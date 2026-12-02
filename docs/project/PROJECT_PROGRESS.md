@@ -369,6 +369,8 @@ status changes when this date is older than them. Stages are those of the
   Lean project that builds), the source translated and elaborated by LeanForth's front end (needs the tactics it
   uses), and the round trip back to Lean. It also informs whether the Lean to LeanForth translator is written in
   Lean or in Forth.
+  Owner, 2026-12-02: a much shorter version of that proof is reported to exist (about 70,000 lines; the figure and
+  its source are not yet checked); find it, and prefer it as the first proof to replicate if it holds up.
 - Very large exports (owner, 2026-11-22; long term, not started): check an export far larger than memory, such as
   the 61.6 GB one above on a 39 GB machine, by reading it as a stream and keeping checked declarations in a disk
   cache managed with some intelligence (what to keep in memory, what to page out and bring back, in what order),
