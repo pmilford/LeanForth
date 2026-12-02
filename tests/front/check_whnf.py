@@ -170,7 +170,7 @@ CASES = [
     ("infer", (PI, NAT, apps(c("Eq", 1), NAT, "#0", "#0")), None),
     ("infer", (PI, (SORT, 0), (SORT, 0)), None),
     ("infer", (PI, (SORT, 1), NAT), None),
-    ("infer", (PI, (PI, NAT, NAT), NAT), "FE1c a nested telescope for a pi domain"),
+    ("infer", (PI, (PI, NAT, NAT), NAT), None),   # nested telescope: statement slice B
     # inferProjType (S2 merge B: n + 0 unfolds to instAddNat.1 n 0): a
     # field, a field applied, a field whose type names an earlier field
     # (Fin.mk's isLt over val, put in as a projection; ill-typed
