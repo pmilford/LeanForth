@@ -315,3 +315,37 @@ reads as another statement 20, numerals whose type only an ascription fixes 20, 
 harness errors 4, a `fun` in the statement 4, an unresolved item 1, a term item 1, a string literal 1.
 **No statement of the 640 needs `Type n` or `Sort n` of a numeral alone** (the `sort-numeral` feature:
 0), the form the owner's decision leaves unsupported.
+
+### Binders in statements (2026-12-02, branch `statement-b`)
+
+Statement slice B (`∀`, `→`, `fun` and `∃` inside terms, the owner's spellings of 2026-12-02):
+`simp-init.lean` now writes a pi as `A B →` when its binder is default and unused, else
+`T KIND: bK  B  ∀`, a lambda as `T KIND: bK  B  fun`, and `Exists` over a lambda as
+`T explicit: bK  P  ∃`, the same in its Lean text (`(A → B)`, `(∀ (bK : T), B)`, `(fun (bK : T) =>
+B)`, `(∃ (bK : T), P)`); bK is named by the local context's size. The same command
+(`INIT_EXPORT=.claude/work/IM/init.ndjson`, the main checkout's `INIT_SNAPSHOT`, pinned Lean 4.35.0,
+Gforth 1.0.0; 3 min 19 s wall), exit 0:
+
+**K = 94 of N = 640** (86 before; L = 636): 7 of the 94 have a binder in their text (6 an arrow, 1 a
+`∀`). **0 accepted with a different term, 0 accepted where Lean's re-run fails, 0 accepted with another
+statement.**
+
+| | theorems |
+|---|---:|
+| N | 640 |
+| cannot be written as LeanForth text | 74 (157 before) |
+| written | 566 (483 before; the plan estimated 586); 83 with a binder: `→` 67, `∀` 21, `fun` 11, `∃` 6 |
+| K: accepted, term node for node Lean's | 94 (86 before) |
+| U: not supported yet (error 99 at `by-simp`) | 395 |
+| refused before `by-simp` (errors 139 40, 131 13, 133 9, 120 8, 117 6, 121 1) | 77 |
+| accepted, statement elaborated differently (a BUG) | 0 |
+
+The statement refusals that grew are the ones statement slice B leaves out on purpose: 139 (40, 29
+before) are local instances (a `Decidable` or `BEq` binder of the statement that an `ite` or a `==`
+needs, plan FE3); 131 (13, 6 before) are coercions, `List.nil` as an operand whose type nothing fixes
+first, as before the slice (`Lean.Omega.IntList explicit: v1  ' v1 List.nil +  ' v1 =`, no binder);
+133 (9) is the implicit-lambda test: a `fun` whose body is another `fun` (`List.foldl (fun x y => f y
+x)`) and a proof argument whose type is a `≠`, against an expected pi whose binder kind LeanForth
+cannot tell. Cannot be written now: a printing Lean reads as another statement 28, numerals whose type
+only an ascription fixes 20, the item `*` 13, a term item 5, Lean's harness errors 4, an erased item 2,
+an unresolved item 1, a string literal 1 (no binder, fun or ∃ among them).

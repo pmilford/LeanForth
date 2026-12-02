@@ -17,8 +17,7 @@
 -- different result means reduceStep's projection, matcher/iota or let steps
 -- were used. One NDJSON line per theorem goes to stdout.
 --
--- Run by hand (no make target yet; the implementing group adds
--- reference-simp-init):
+-- Run by make reference-simp-init (tests/front/simp-init.sh), or by hand:
 --   ulimit -u 500
 --   $TOOLCHAIN/bin/lean --run tests/front/simp-init.lean > OUT.ndjson
 --   python3 tests/front/simp_init_summary.py OUT.ndjson --export INIT.ndjson
@@ -151,10 +150,14 @@ def Lean.Expr.lambdaCount : Expr → Nat
 -- reversed one). Universe parameters are declared with `universe NAME`, in
 -- the theorem's order, and a sort is written as statement slice A reads it
 -- (Prop; Type; `L Type`; `L Sort`, the level L by position: a name,
--- `L n +`, `L M max`, `L M imax`). Anything else (a binder, fun, let or
--- projection in the statement, `Type n` or `Sort n` of a numeral n alone
--- (owner, 2026-12-02), a raw or string literal, a private or escaped name,
--- a `*`, term, erased or ↓/↑ item) cannot be written:
+-- `L n +`, `L M max`, `L M imax`). A binder inside the statement is
+-- written as statement slice B reads it: `T KIND: bK  B  ∀`, `T KIND: bK
+-- B  fun`, `T explicit: bK  P  ∃` for Exists over a fun, `A B →` for a pi
+-- of a default binder its body does not use; bK is named by the local
+-- context's size, so that names along a path never repeat. Anything else
+-- (a let or projection in the statement, `Type n` or `Sort n` of a numeral
+-- n alone (owner, 2026-12-02), a raw or string literal, a private or
+-- escaped name, a `*`, term, erased or ↓/↑ item) cannot be written:
 -- lf_why names it. The statement is printed a second time in Lean's
 -- syntax, with the same arguments (lnTerm), and Lean elaborates it: a
 -- statement Lean reads otherwise than its own is a printing loss (an
@@ -195,6 +198,20 @@ partial def lfNumOnly (e : Expr) : Bool :=
   else false
 
 def lfJoin (xs : List String) : String := " ".intercalate (xs.filter (· != ""))
+
+def lfBinderWord : BinderInfo → String
+  | .default => "explicit:" | .implicit => "implicit:"
+  | .strictImplicit => "strict-implicit:" | .instImplicit => "instance:"
+
+def lnBinder (bi : BinderInfo) (v t : String) : String := match bi with
+  | .implicit => "{" ++ v ++ " : " ++ t ++ "}" | .strictImplicit => s!"⦃{v} : {t}⦄"
+  | .instImplicit => s!"[{v} : {t}]" | .default => s!"({v} : {t})"
+
+-- A bound variable's name: b and the local context's size.
+def lfBound : MetaM String := return s!"b{(← getLCtx).numIndices}"
+
+-- Whether a pi is written as an arrow: a default binder its body does not use.
+def lfArrow? (b : Expr) (bi : BinderInfo) : Bool := !b.hasLooseBVars && bi == .default
 
 -- A level as Sort and Type read it (statement slice A): a name, `B n +`
 -- (addOffset), `A B max`, `A B imax`; a numeral only as max's or imax's operand.
@@ -239,8 +256,10 @@ partial def lfTerm (names : FVarId → Option String) (e : Expr) : LfM String :=
   | .lit (.natVal _) => throwThe String "a raw natural literal"
   | .lit (.strVal _) => throwThe String "a string literal"
   | .sort l => lfSort l
-  | .forallE .. => throwThe String "a binder (∀ or →) in the statement"
-  | .lam .. => throwThe String "a fun in the statement"
+  | .forallE n t b bi =>
+    if lfArrow? b bi then return s!"{← lfTerm names t} {← lfTerm names b} →"
+    lfBinder names n t b bi "∀"
+  | .lam n t b bi => lfBinder names n t b bi "fun"
   | .letE .. => throwThe String "a let in the statement"
   | .proj .. => throwThe String "a projection in the statement"
   | .const n _ => lfApp names n #[]
@@ -257,8 +276,19 @@ partial def lfArgs (names : FVarId → Option String) (bis : Array BinderInfo) (
     if bis.getD j .default == .default then out := out.push (← lfTerm names args[j])
   return out.toList
 
--- A constant applied: a numeral, a notation, or its explicit arguments.
+-- A binder closed by closer: its type, its word and name, its body.
+partial def lfBinder (names : FVarId → Option String) (n : Name) (t b : Expr) (bi : BinderInfo)
+    (closer : String) : LfM String := do
+  let v ← lfBound
+  let ty ← lfTerm names t
+  let s ← ExceptT.mk (withLocalDecl n bi t fun x =>
+    (lfTerm (fun id => if id == x.fvarId! then some v else names id) (b.instantiate1 x)).run)
+  return s!"{ty} {lfBinderWord bi} {v}  {s}  {closer}"
+
+-- A constant applied: a numeral, a notation, ∃, or its explicit arguments.
 partial def lfApp (names : FVarId → Option String) (n : Name) (args : Array Expr) : LfM String := do
+  if n == ``Exists && args.size == 2 then
+    if let .lam bn t b .default := args[1]! then return ← lfBinder names bn t b .default "∃"
   if n == ``OfNat.ofNat && args.size == 3 then
     match args[1]! with
     | .lit (.natVal k) => if k < 1000000000 then return toString k
@@ -298,6 +328,10 @@ partial def lnTerm (names : FVarId → Option String) (e : Expr) : LfM String :=
   | .fvar id => lnLocal names id #[]
   | .mdata _ b => lnTerm names b
   | .sort l => return if l.isZero then "Prop" else s!"(Sort {lnLevel l})"
+  | .forallE n t b bi =>
+    if lfArrow? b bi then return s!"({← lnTerm names t} → {← lnTerm names b})"
+    lnBound names n t b bi "∀" ","
+  | .lam n t b bi => lnBound names n t b bi "fun" " =>"
   | .const n _ => lnApp names n #[]
   | .app .. => match e.getAppFn with
     | .const n _ => lnApp names n e.getAppArgs
@@ -312,7 +346,17 @@ partial def lnArgs (names : FVarId → Option String) (bis : Array BinderInfo) (
     if bis.getD j .default == .default then out := out.push (← lnTerm names args[j])
   return out.toList
 
+partial def lnBound (names : FVarId → Option String) (n : Name) (t b : Expr) (bi : BinderInfo)
+    (head sep : String) : LfM String := do
+  let v ← lfBound
+  let ty ← lnTerm names t
+  let s ← ExceptT.mk (withLocalDecl n bi t fun x =>
+    (lnTerm (fun id => if id == x.fvarId! then some v else names id) (b.instantiate1 x)).run)
+  return s!"({head} {lnBinder bi v ty}{sep} {s})"
+
 partial def lnApp (names : FVarId → Option String) (n : Name) (args : Array Expr) : LfM String := do
+  if n == ``Exists && args.size == 2 then
+    if let .lam bn t b .default := args[1]! then return ← lnBound names bn t b .default "∃" ","
   if n == ``OfNat.ofNat && args.size == 3 then
     match args[1]! with
     | .lit (.natVal k) => return toString k
@@ -332,10 +376,6 @@ partial def lnLocal (names : FVarId → Option String) (id : FVarId) (args : Arr
   return "(" ++ " ".intercalate (s :: (← lnArgs names bis args)) ++ ")"
 end
 
-def lnBinder (bi : BinderInfo) (v t : String) : String := match bi with
-  | .implicit => "{" ++ v ++ " : " ++ t ++ "}" | .strictImplicit => s!"⦃{v} : {t}⦄"
-  | .instImplicit => s!"[{v} : {t}]" | .default => s!"({v} : {t})"
-
 -- Whether Lean elaborates the Lean text of the statement to the theorem's own type.
 def lnReadsSame (text : String) (type : Expr) : TermElabM Bool := do
   match Parser.runParserCategory (← getEnv) `term text with
@@ -347,10 +387,6 @@ def lnReadsSame (text : String) (type : Expr) : TermElabM Bool := do
       let e ← instantiateMVars e
       return !e.hasMVar && e == type
     catch _ => return false
-
-def lfBinderWord : BinderInfo → String
-  | .default => "explicit:" | .implicit => "implicit:"
-  | .strictImplicit => "strict-implicit:" | .instImplicit => "instance:"
 
 -- A bracket item as `' NAME` or `' NAME <-`, resolved as classifyItem does.
 def lfItem (names : FVarId → Option String) (item : String) : TacticM (Except String String) := do
