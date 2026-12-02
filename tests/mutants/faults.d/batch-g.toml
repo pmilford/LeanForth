@@ -145,10 +145,10 @@ reason = "TB2 E1: an empty tuple on a two-field constructor makes a rest referen
 [[fault]]
 id = "var-unscoped-slot"
 file = "src/front/elab-term.fs"
-old = '''  lfa-binder lfa-binder-name @ et-hyp ;'''
-new = '''  dup et-vars slab-at @ swap lfa-binder lfa-binder-name @ lf-mctx-view swap lf-view-named-fvar if nip then outcome-ok ;'''
+old = '''  lf-mctx-view swap lf-view-named-fvar if outcome-ok else -1 outcome-invalid then ;'''
+new = '''  lf-mctx-view swap lf-view-named-fvar if outcome-ok else lf-mctx-view dup lf-view-count 1- lf-view-fvar outcome-ok then ;'''
 test = "$GFORTH tests/front/tactics/batch-g/test.fs"
-reason = "TB2 E1 review 1: a statement variable the goal's context lacks is taken as the binder's own free variable, so a split's cleared h is accepted as a later target (test.fs's p01 and p19 texts; check.py's w-stale-target, w-stale-blank)"
+reason = "TB2 E1 review 1, statement slice B: a variable the goal's context lacks is taken as its newest local, so a split's cleared h passes as a later target (test.fs's p01 and p19 texts; check.py's w-stale-target, w-stale-blank)"
 
 [[fault]]
 id = "trw-room-read-as-absent"

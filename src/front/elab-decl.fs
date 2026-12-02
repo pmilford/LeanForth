@@ -98,8 +98,7 @@ end-structure
 
 \ ---- A fresh start: the elaborator's state empty, the budget full.
 : lf-elab-reset ( -- )
-  lf-elab-pending-reset lf-elab-app-reset lf-elab-term-reset lf-elab-vars-reset
-  lf-meta-budget-start ;
+  lf-elab-pending-reset lf-elab-app-reset lf-elab-term-reset lf-meta-budget-start ;
 action-of lfa-declaration-fresh constant edc-fresh-before
 : edc-fresh ( -- ) edc-fresh-before execute lf-elab-reset ;
 ' edc-fresh is lfa-declaration-fresh
@@ -136,7 +135,7 @@ action-of lfa-run-fresh constant edc-run-before
   edc-new-local ok-then? 0= if exit then lf-mctx-view swap lf-view-push lf-elab-meta
   ok-then? if lf-mctx-view! outcome-ok then ;
 : edc-fvar ( binder type -- binder fvar outcome )
-  lf-lctx-local lf-elab-meta ok-then? 0= if -1 swap exit then dup lf-elab-var+ ;
+  lf-lctx-local lf-elab-meta ;
 : edc-binder ( slot -- outcome )
   lfa-binder dup lfa-binder-domain @ lf-elab-type ok-then? 0= if nip exit then
   edc-fvar dup ok? if drop edc-local else nip nip then ;

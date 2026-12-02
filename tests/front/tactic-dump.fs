@@ -35,7 +35,7 @@ defer .term ( node -- )
 : .node ( node -- )
   dup syn-kind@ case
     syn-k-num of syn-a@ .dec endof
-    syn-k-var of ." v" syn-a@ .dec endof
+    syn-k-var of syn-a@ .name-id endof
     syn-k-const of syn-a@ lfa-decl-name .name-id endof
     syn-k-hyp of dup syn-a@ .name-id ." #" syn-b@ .dec endof
     syn-k-app of ." ( " dup syn-a@ .term .args ."  )" endof

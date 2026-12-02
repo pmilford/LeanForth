@@ -20,7 +20,7 @@ create tree-text 512 allot  variable tree-text#
   0 tree-text# ! s" theorem t Nat explicit: n Nat explicit: m " tree+ tree+
   s"  := n end t" tree+ lf-author-begin tree-text tree-text# @ lf-author-text drop
   lf-author-code 71 <> abort" trees: the statement did not read" ;
-: .var ( slot -- ) if ." m" else ." n" then ;
+: .var ( name -- ) lf-print-name drop ;
 : .const ( decl -- ) lfa-decl-name lf-print-name drop ;
 defer .tree ( node -- )
 : compound? ( node -- flag )

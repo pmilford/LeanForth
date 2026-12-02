@@ -70,7 +70,7 @@ T{ 2 step tac-name @ s" zero" named? 4 step tac-name @ s" succ" named? -> true t
 T{ 2 step tac-arrow @ lfa-pos> 4 step tac-arrow @ lfa-pos> -> 1 70 1 92 }T
 T{ 0 step tac-inner @ 1 step tac-inner @ 2 step tac-inner @ 4 step tac-inner @ -> 1 0 1 1 }T
 \ Arguments: the target n (v0), the names k ih, the rules in order.
-T{ 1 args@ nip 1 0 arg-node kind 1 0 arg-node syn-a@ -> 1 syn-k-var 0 }T
+T{ 1 args@ nip 1 0 arg-node kind 1 0 arg-node syn-a@ s" n" named? -> 1 syn-k-var true }T
 T{ 2 args@ nip 4 args@ nip -> 0 2 }T
 T{ 4 0 arg-name s" k" named? 4 1 arg-name s" ih" named? -> true true }T
 T{ 5 args@ nip 5 0 arg-node kind 5 1 arg-node kind -> 2 syn-k-const syn-k-hyp }T

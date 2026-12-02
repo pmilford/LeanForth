@@ -17933,9 +17933,8 @@ quick = true
 [[fault]]
 id = "fe-budget-not-reset"
 file = "src/front/elab-decl.fs"
-old = '''  lf-elab-pending-reset lf-elab-app-reset lf-elab-term-reset lf-elab-vars-reset
-  lf-meta-budget-start ;'''
-new = '''  lf-elab-pending-reset lf-elab-app-reset lf-elab-term-reset lf-elab-vars-reset ;'''
+old = '''  lf-elab-pending-reset lf-elab-app-reset lf-elab-term-reset lf-meta-budget-start ;'''
+new = '''  lf-elab-pending-reset lf-elab-app-reset lf-elab-term-reset ;'''
 test = "$GFORTH tests/front/elab.fs 2>&1 | grep -q 'all tests passed'"
 reason = "the budget is not given back per declaration (S1 8): after a declaration out of fuel the next one is too"
 

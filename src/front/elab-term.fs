@@ -54,14 +54,14 @@
 \   lf-elab-type ( node -- type outcome ), elabType: against Sort ?u, then
 \   ensureType (isType, else isDefEq of its type with a new Sort; a
 \   coercion to a sort is 131).
-\ - The declaration's variables (syntax var nodes, by binder slot):
-\   lf-elab-vars-reset ( -- ), lf-elab-var+ ( fvar -- outcome ) for the
-\   next slot. A var node means the newest local of its binder's name in
-\   the goal's context, as Lean resolves names; a name the context lacks
-\   is refused (invalid, 76), as a hypothesis' name is.
+\ - A variable (a syntax var node, its binder's name) means the newest
+\   accessible local of that name in the current context, as Lean resolves
+\   names (inside a term's binder, that binder's own: statement slice B);
+\   a name the context lacks is refused (invalid, 76), as a hypothesis'
+\   name is.
 \ Untrusted: only the kernel's check of a finished term decides anything.
 \ State: the slabs et-tree (binop trees, a range each while open),
-\ et-ops (the binop% and binrel% in progress), et-vars, the record et-am
+\ et-ops (the binop% and binrel% in progress), the record et-am
 \ (mkAppM's walk, one at a time) and the cell et-u (the universe level of
 \ the numeral being made, read at once), in the checker context (ADR
 \ 0009). Loads in decimal whatever BASE is, then restores it.
@@ -126,7 +126,6 @@ begin-structure /eo      \ an elabOp or elabBinRelCore in progress
   field: eo-rel          \ true: binrel%
 end-structure
 /eo context-slab: et-ops
-1 cells context-slab: et-vars
 1 cells context-record: et-u   \ a numeral's level u, for OfNat.{u} and OfNat.ofNat.{u}
 
 : et-at! ( node -- ) syn-at@ lf-elab-at! ;
@@ -145,27 +144,22 @@ end-structure
 : et-fr ( -- frames ) lf-elab-frames ;
 : et-failed ( outcome -- -1 outcome frames 0 ) no-result et-fr 0 ;
 
-\ ---- The declaration's variables.
-: lf-elab-vars-reset ( -- ) et-vars slab-clear ;
-: lf-elab-var+ ( fvar -- outcome ) et-vars slab-push ;
-
 \ ---- Heads: a constant, a variable, a hypothesis.
 : et-const ( decl -- f outcome )
   lfa-decl-name et-resolve ['] lf-meta-const-fresh ok-apply ;
 \ A hypothesis, and a variable by its binder's name, is the newest
 \ accessible local of that name in the goal's context, as Lean looks
 \ every name up there (resolveLocalName): after specialize, or revert and
-\ an intro, the local introduced again. A name the context lacks
-\ (cleared, reverted, inaccessible) is refused, invalid (Lean's "Unknown
-\ identifier"), never taken as the binder's own free variable.
+\ an intro, the local introduced again; inside a term's binder, that
+\ binder's own. A name the context lacks (cleared, reverted,
+\ inaccessible, its binder closed) is refused, invalid (Lean's "Unknown
+\ identifier").
 : et-hyp ( name -- f outcome )
   lf-mctx-view swap lf-view-named-fvar if outcome-ok else -1 outcome-invalid then ;
-: et-var ( slot -- f outcome )
-  dup et-vars slab-count index? 0= if drop -1 outcome-invalid exit then
-  lfa-binder lfa-binder-name @ et-hyp ;
+: et-named? ( kind -- flag ) syn-k-var syn-k-hyp one-of2? ;
 : et-head ( node -- f outcome )
-  dup syn-a@ swap syn-kind@ case syn-k-const of et-const endof syn-k-var of et-var endof
-    syn-k-hyp of et-hyp endof nip -1 outcome-invalid rot endcase ;
+  dup syn-a@ swap syn-kind@ dup et-named? if drop et-hyp exit then
+  syn-k-const = if et-const else drop -1 outcome-invalid then ;
 \ Lean's Term.resolveId? for an identifier (Elab/Tactic/ElabTerm.lean's
 \ elabTermForApply): a constant at new level metavariables with no
 \ argument inserted, a variable or a hypothesis; lf-elab-ident? says

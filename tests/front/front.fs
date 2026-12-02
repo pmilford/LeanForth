@@ -42,8 +42,9 @@ T{ st syn-a@ s" Eq" named? -> true }T
 T{ st syn-b@ kind st syn-b@ at -> syn-k-binop 1 31 }T
 T{ st syn-b@ syn-a@ s" HAdd.hAdd" named? -> true }T
 T{ st syn-b@ syn-b@ dup kind over syn-a@ rot at -> syn-k-num 0 1 27 }T
-T{ st syn-b@ syn-c@ dup kind over syn-a@ rot at -> syn-k-var 0 1 29 }T
-T{ st syn-c@ dup kind over syn-a@ rot at -> syn-k-var 0 1 33 }T
+\ A variable's node names its binder (statement slice B: no slot).
+T{ st syn-b@ syn-c@ dup kind over syn-a@ s" n" named? rot at -> syn-k-var true 1 29 }T
+T{ st syn-c@ dup kind over syn-a@ s" n" named? rot at -> syn-k-var true 1 33 }T
 \ The proof n Eq.refl: Eq.refl takes its one explicit argument.
 syn-count 2 - constant proof
 T{ proof kind proof syn-b@ proof at -> syn-k-app 1 1 42 }T
@@ -87,7 +88,8 @@ create op-text 256 allot  variable op-text#
   op-text op-text# @ nfails 2drop ;
 : root-is ( c-addr u -- kind flag ) 2>r lf-front-statement dup kind swap syn-a@ 2r> named? ;
 T{ s" n m -" op-read s" HSub.hSub" root-is -> 71 syn-k-binop true }T
-T{ lf-front-statement dup syn-b@ syn-a@ swap syn-c@ syn-a@ -> 0 1 }T
+T{ lf-front-statement dup syn-b@ syn-a@ s" n" named? swap syn-c@ syn-a@ s" m" named?
+   -> true true }T
 T{ s" n m /" op-read s" HDiv.hDiv" root-is -> 71 syn-k-binop true }T
 T{ s" n m %" op-read s" HMod.hMod" root-is -> 71 syn-k-binop true }T
 T{ s" n m ≠" op-read s" Ne" root-is -> 71 syn-k-binrel true }T
@@ -98,7 +100,9 @@ T{ s" n m >=" op-read s" GE.ge" root-is -> 71 syn-k-binrel true }T
 T{ s" n m <=" op-read s" LE.le" root-is -> 71 syn-k-binrel true }T
 \ Each operator's operands in order, as Lean's macro: n m > is GT.gt n m,
 \ never a flipped <, and n m ≥ is GE.ge n m (review ops-symbols L2).
-: operands ( -- a b ) lf-front-statement dup syn-b@ syn-a@ swap syn-c@ syn-a@ ;
+\ A variable's binder by its name: n 0, m 1.
+: place ( name -- 0|1 ) s" m" named? 1 and ;
+: operands ( -- a b ) lf-front-statement dup syn-b@ syn-a@ place swap syn-c@ syn-a@ place ;
 T{ s" n m >" op-read operands -> 71 0 1 }T
 T{ s" n m ≥" op-read operands -> 71 0 1 }T
 T{ s" n m <" op-read operands -> 71 0 1 }T

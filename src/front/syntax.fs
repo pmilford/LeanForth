@@ -4,7 +4,8 @@
 \ node has a kind, three fields and its position in the author's text
 \ (line * 65536 + column, author/source.fs). Kinds and fields:
 \   syn-k-const   a: the declaration of the run it names (author/constants.fs)
-\   syn-k-var     a: the binder slot of the variable (author/scopes.fs)
+\   syn-k-var     a: its binder's name (a name ID), which the elaborator
+\                 looks up in the local context, as Lean resolves a name
 \   syn-k-num     a: the numeral's value (Lean's num literal, an OfNat numeral)
 \   syn-k-app     a: the function node  b: the number of arguments, which
 \                 are the a fields of the syn-k-arg nodes right after it

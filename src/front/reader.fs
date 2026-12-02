@@ -110,13 +110,17 @@ defer lfn-library-arity ( name -- arity unfolds? true | false )
 : lfn-var-arity ( slot -- n ) lfa-binder lfa-binder-domain @ lfn-type-arity ;
 
 \ A name, run: its node, at the name's position, and how many arguments
-\ it takes.
+\ it takes. A variable's node holds its binder's name, which the
+\ elaborator looks up in the local context as Lean does (statement slice
+\ B): a binder closed inside a term frees its slot for the next one.
 : lfn-ident-node ( item kind -- node )
   over lfa-item-at @ lfn-new swap lfa-item-first @ syn-a! ;
+: lfn-var ( item -- node n )
+  syn-k-var lfn-ident-node dup syn-a@ dup lfn-var-arity >r
+  lfa-binder lfa-binder-name @ syn-a! r> ;
 : lfn-ident ( item -- node n )
   dup lfa-item-kind @ lfa-kind-const =
-  if syn-k-const lfn-ident-node dup syn-a@ lfn-const-arity exit then
-  syn-k-var lfn-ident-node dup syn-a@ lfn-var-arity ;
+  if syn-k-const lfn-ident-node dup syn-a@ lfn-const-arity exit then lfn-var ;
 \ The application of node to the n values below it: a node and n
 \ argument slots, filled from the last, which is on top.
 : lfn-app-new ( node -- app ) syn-k-app over syn-at@ lfn-new swap syn-a! ;

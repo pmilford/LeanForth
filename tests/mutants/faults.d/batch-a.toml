@@ -567,16 +567,16 @@ reason = "TB2: absurd h with h : p leaves the goal p, not ¬p"
 # ---- elab-term.fs: a variable named after specialize or revert (review of 2026-11-21, finding 1)
 [[fault]]
 id = "tb2-var-by-slot"
-file = "src/front/elab-term.fs"
-old = '''  lfa-binder lfa-binder-name @ et-hyp ;'''
-new = '''  et-vars slab-at @ outcome-ok ;'''
+file = "src/front/reader.fs"
+old = '''  lfa-binder lfa-binder-name @ syn-a! r> ;'''
+new = '''  syn-a! r> ;'''
 test = "GFORTH=$GFORTH python3 tests/front/tactics/batch-a/check.py"
-reason = "TB2 review 1: a variable is its binder's slot whatever the goal holds (sp_exact: the old, cleared h, error 98)"
+reason = "TB2 review 1, statement slice B: a variable's node keeps its binder's slot, not its name (the slot read as a name: no local of it, error 76, where a binder closed inside a term frees the slot)"
 
 [[fault]]
 id = "tb2-var-name-kept-old"
 file = "src/front/elab-term.fs"
-old = '''  lfa-binder lfa-binder-name @ et-hyp ;'''
-new = '''  dup et-vars slab-at @ swap lfa-binder lfa-binder-name @ et-hyp nip ;'''
+old = '''  lf-mctx-view swap lf-view-named-fvar if outcome-ok else -1 outcome-invalid then ;'''
+new = '''  lf-mctx-view dup lf-view-count 0> if 0 lf-view-fvar nip outcome-ok else 2drop -1 outcome-invalid then ;'''
 test = "GFORTH=$GFORTH python3 tests/front/tactics/batch-a/check.py"
-reason = "TB2 review 1: the goal's local of the name found but the binder's own variable kept (sp_later: the old h2)"
+reason = "TB2 review 1, statement slice B: a name is the context's first local whatever its name, not the newest local of that name (sp_later: the old h2)"
