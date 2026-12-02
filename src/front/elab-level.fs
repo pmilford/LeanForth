@@ -43,10 +43,12 @@
 \   Lean's term: each name is new and distinct, so mkLevelMax' and
 \   mkLevelIMax' (Lean's updateMax! and updateIMax!) simplify nothing a
 \   metavariable did not (a parameter is as opaque as a metavariable).
+\ - lf-level-mvar-first ( term -- level|0 outcome ): the first unassigned
+\   level metavariable of term in that order, 0 when none (elab-decl.fs:
+\   a def's, which Lean names after the value, is not supported yet).
 \ - lf-level-add-offset ( level n -- level' outcome ): Lean's
 \   Level.addOffset, n successors.
-\ Codes: 455, Lean's Unknown identifier (registered here, before
-\ tactic-core.fs, which reports it for an unknown hypothesis too); 520.
+\ Codes: 520 (455, Lean's Unknown identifier, is elab-pending.fs's).
 \ Untrusted front-end code: the kernel checks the declaration made.
 \ No state of its own: the walks are mvars.fs's search and level walks
 \ (mctx-hwalk, mctx-lwalk), the name table u_1 .. u_8 is written while
@@ -74,17 +76,13 @@ require ./mvars.fs
 require ./level-simp.fs
 require ./elab-pending.fs
 
-\ getFVarId's and the term elaborator's unknown identifier (tactic-core.fs
-\ reports it for a hypothesis name no local has, elab-term.fs for a
-\ universe parameter's name in a term's place).
-455 lfa-lean s" Unknown identifier" lfa-code: lfa-e-tac-unknown-id
 520 lfa-lean s" Universe level offset" lfa-code: lf-e-level-offset
 
 \ ---- Offsets: addOffset, and checkUniverseOffset's bound.
 32 constant el-offset-most     \ maxUniverseOffset's default
 32 constant el-depth-most      \ levels nested deeper are not supported yet
 : lf-level-add-offset ( level n -- level' outcome ) lf-level-succs room-result ;
-: el-n+ ( n -- ) s"  `" lf-elab-rest+ u>decimal lf-elab-rest+ s" `" lf-elab-rest+ ;
+: el-n+ ( n -- ) ['] lf-elab-n+ lf-elab-quoted+ ;
 : el-too-far ( n -- n outcome )
   dup el-n+ s"  exceeds maximum offset" lf-elab-rest+ el-offset-most el-n+
   lf-e-level-offset lf-elab-fail ;
@@ -104,10 +102,12 @@ defer el-level ( node depth -- level outcome )
   over syn-b@ swap el-deeper ok-then? 0= if nip no-result exit then swap el-plus ;
 : el-joined ( l r tag -- level outcome )
   lf-level-tag-max = if lf-meta-max else lf-meta-imax then lf-elab-meta ;
+\ A max's or imax's right side, then its left (Lean's foldrM).
+: el-right ( node depth -- node depth r outcome ) over syn-c@ over el-deeper ;
+: el-left ( node depth r -- node l r outcome ) >r over syn-b@ swap el-deeper r> swap ;
 : el-op ( node depth -- level outcome )
-  over syn-c@ over el-deeper ok-then? 0= if nip nip no-result exit then
-  >r over syn-b@ swap el-deeper r> swap
-  ok-then? if rot syn-a@ el-joined else nip nip no-result then ;
+  el-right ok-then? 0= if nip nip no-result exit then
+  el-left ok-then? if rot syn-a@ el-joined else nip nip no-result then ;
 : el-universe ( node depth -- level outcome ) drop syn-a@ outcome-ok ;
 : el-hole ( node depth -- level outcome ) 2drop lf-level-mvar-new lf-elab-meta ;
 : el-numeral ( node depth -- level outcome ) drop syn-a@ el-number ;
@@ -166,7 +166,7 @@ defer el-level ( node depth -- level outcome )
     lf-tag-constant of elv-const endof nip 0 swap endcase ;
 : elv-tbuild ( node walk -- image )
   over lf-term-binary? if dw-part-images first-nonzero else drop elv-leaf then ;
-: elv-first ( term -- level|0 outcome )
+: lf-level-mvar-first ( term -- level|0 outcome )
   ['] elv-tbuild ['] dw-want-binary elv-twalk dw-on-terms dw-run ;
 
 \ The names: u_i, mkParamName's prefix u with appendIndexAfter i.
@@ -188,9 +188,11 @@ lf-decl-universe-capacity 8 <> [if]
   rot swap lf-level-mvar-assign lf-elab-meta ;
 \ One round: the first unassigned metavariable named; i' 0 when none is left.
 : elv-round ( term i -- term i' outcome )
-  over elv-first ok-then? 0= if nip 0 swap exit then
+  over lf-level-mvar-first ok-then? 0= if nip 0 swap exit then
   ?dup if swap elv-named else drop 0 outcome-ok then ;
-: lf-level-mvar-to-param ( term -- outcome )
-  1 begin elv-round ok-then? while dup 0= until 2drop outcome-ok exit then nip ;
+\ Rounds from index i until none is left or one fails.
+: elv-rounds ( term i -- term outcome )
+  begin elv-round dup ok? 0= if nip exit then drop dup 0= until drop outcome-ok ;
+: lf-level-mvar-to-param ( term -- outcome ) 1 elv-rounds nip ;
 
 base !   \ the BASE this file was loaded with

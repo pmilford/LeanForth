@@ -27,6 +27,9 @@
 \   resolved as before (error 1 for both today).
 \ - A level that no Sort or Type takes stays a term: front/elab-level.fs
 \   answers Lean's Unknown identifier (455) at its universe's name.
+\ - A variable named like one of the declaration's universe parameters
+\   hides the parameter's name; such a variable below Sort or Type is not
+\   supported yet (139), since Lean would read the parameter there.
 \ Untrusted: the nodes say what was written; the kernel checks the
 \ declaration the elaborator makes. No state of its own; the table
 \ lsx-ops is written while loading and read-only afterwards.
@@ -34,6 +37,8 @@
 require ../lib/lib.fs
 require ../lib/texts.fs
 require ../core/levels.fs
+require ../author/errors.fs
+require ../author/declarations.fs
 require ../author/runner.fs
 require ./syntax.fs
 require ./reader.fs
@@ -70,8 +75,21 @@ require ./reader.fs
 \ ---- Prop, Sort and Type: a sort node at the word, its level's node or -1.
 : lsx-sort ( level succ -- t )
   syn-k-sort lfa-here lfn-new swap syn-b! swap syn-a! lfn-value ;
+\ A variable named like a universe parameter of the declaration hides it
+\ from here on, but Lean keeps the two apart ((u : Nat) (α : Type u) is
+\ valid there): such a variable below Sort or Type is not read as the
+\ level yet (139, at the sort, with the reason as its detail; statement
+\ review G1, 2026-12-02), rather than taken as a term.
+: lsx-hiding? ( node -- flag )
+  dup syn-kind@ syn-k-var = if syn-a@ lfa-has-universe? else drop false then ;
+: lsx-hidden ( -- )
+  s" a variable hides the universe parameter of its name" lfa-detail+
+  lfa-e-elab-step lfa-fail ;
+: lsx-hides? ( value -- flag ) ['] lsx-hiding? lsx-of ;
+: lsx-taken? ( value -- flag )
+  dup lf-level-value? if drop true exit then lsx-hides? if lsx-hidden then false ;
 : lsx-level ( [l] -- node|-1 )
-  lfa-above 0> if dup lf-level-value? if lfn>syntax exit then then -1 ;
+  lfa-above 0> if dup lsx-taken? if lfn>syntax exit then then -1 ;
 : lsx-w-prop ( -- t ) -1 0 lsx-sort ;
 : lsx-w-sort ( [l] -- t ) lsx-level 0 lsx-sort ;
 : lsx-w-type ( [l] -- t ) lsx-level 1 lsx-sort ;
@@ -83,9 +101,11 @@ require ./reader.fs
 \ values and the group word's body above the frame, then the node.
 texts-begin texts+ max imax
 texts-end constant lsx-ops
+\ texts-index's test, which takes a cell for the caller: the token needs
+\ none, so lsx-tag passes 0, dropped here.
 : lsx-token? ( x c-addr u -- flag ) lfa-token compare 0= nip ;
 : lsx-tag ( -- tag | -1 )
-  0 ['] lsx-token? lsx-ops texts-index dup 0< 0= lf-level-tag-max and + ;
+  0 ['] lsx-token? lsx-ops texts-index dup 0< if exit then lf-level-tag-max + ;
 : lsx-plain? ( -- flag ) lfa-kernel-form? lfa-ticked? or ;
 : lsx-op ( -- tag | -1 ) lsx-plain? if -1 else lsx-tag then ;
 : lsx-pair? ( a b body -- a b body flag )
@@ -96,6 +116,10 @@ texts-end constant lsx-ops
 : lsx-op-node ( lhs rhs tag -- node )
   syn-k-level-op lfa-here lfn-new swap syn-a! lfn-operands ;
 : lsx-w-op ( a b tag -- t ) >r lfn-two r> lsx-op-node lfn-value ;
+\ lfa-const-run's meaning before this file, run when the word is no level
+\ operation. Every later re-pointing of lfa-const-run must chain to the
+\ meaning it finds (action-of, as here): a plain `is` would drop max and
+\ imax silently.
 action-of lfa-const-run constant lsx-const-before
 : lsx-const-run ( body -- )
   lsx-level-op dup 0< if drop lsx-const-before execute else nip lsx-w-op then ;

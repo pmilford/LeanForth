@@ -360,17 +360,16 @@ end-structure
   dup et-params ok-then? if et-fields-past else nip no-result then ;
 \ The messages of too few items: Lean's words, its plural as it writes it
 \ (fieldsStr "fields" for one field, else "field": BuiltinNotation.lean:72).
-: et-quoted+ ( name -- )
-  s"  `" lf-elab-rest+ ['] lf-elab-rest+ lf-pp-name-to s" `" lf-elab-rest+ ;
+: et-name-text+ ( name -- ) ['] lf-elab-rest+ lf-pp-name-to ;
+: et-quoted+ ( name -- ) ['] et-name-text+ lf-elab-quoted+ ;
 : et-name+ ( name -- ) et-quoted+ s"  " lf-elab-rest+ ;
-: et-n+ ( n -- ) u>decimal lf-elab-rest+ ;
 : et-field-word ( n -- c-addr u ) 1 = if s" fields" else s" field" then ;
 : et-has ( n -- )
-  s" has " lf-elab-rest+ dup et-n+ s"  explicit " lf-elab-rest+
+  s" has " lf-elab-rest+ dup lf-elab-n+ s"  explicit " lf-elab-rest+
   et-field-word lf-elab-rest+ ;
 : et-provided ( k -- )
   case 0 of s" none were" lf-elab-rest+ endof 1 of s" only 1 was" lf-elab-rest+ endof
-    s" only " lf-elab-rest+ dup et-n+ s"  were" lf-elab-rest+ endcase ;
+    s" only " lf-elab-rest+ dup lf-elab-n+ s"  were" lf-elab-rest+ endcase ;
 : et-few-error ( -- -1 outcome )
   s"  provided" lf-elab-rest+ lfa-e-anon-few lf-elab-fail no-result ;
 : et-too-few ( c n k -- -1 outcome )
@@ -378,7 +377,7 @@ end-structure
   et-few-error ;
 : et-was ( k -- c-addr u ) 1 = if s"  was" else s"  were" then ;
 : et-none-error ( k -- -1 outcome )
-  dup et-n+ et-was lf-elab-rest+ s"  provided" lf-elab-rest+
+  dup lf-elab-n+ et-was lf-elab-rest+ s"  provided" lf-elab-rest+
   lfa-e-anon-fields lf-elab-fail no-result ;
 : et-no-fields ( c k -- -1 outcome )
   swap lf-menv-name et-name+ s" does not have explicit fields, but " lf-elab-rest+

@@ -58,7 +58,10 @@
 \   term on the line (the term then shown inline, Lean's inlineExpr) and
 \   what prints below it, xt ( -- outcome ) (Lean's .note), lf-elab-rest
 \   ( -- c-addr u ) and lf-elab-below ( -- xt|0 ) read back (plan row
-\   TB2, batch 3c: the ⟨ ⟩ errors);
+\   TB2, batch 3c: the ⟨ ⟩ errors); lf-elab-quoted+ ( i*x xt -- ) the
+\   text xt ( i*x -- ) appends, after a space between backquotes (Lean's
+\   m!"`{x}`" of a name or a number), and lf-elab-n+ ( n -- ) a number
+\   (statement review S4, 2026-12-02);
 \   lf-elab-error-reset; lf-elab-meta ( outcome -- outcome ) records a
 \   Meta step's failure: no room 60, fuel 138, unsupported 139, else 76.
 \   Elaboration data the instance table refused (instances.fs's
@@ -133,6 +136,12 @@ require ./meta-must.fs
 require ./app-builder.fs
 require ./telescope.fs
 
+\ getFVarId's and the term elaborator's unknown identifier, shared by the
+\ term and tactic layers (tactic-core.fs reports it for a hypothesis name
+\ no local has, elab-term.fs for a universe parameter's name in a term's
+\ place; statement review A, 2026-12-02: its home below both).
+455 lfa-lean s" Unknown identifier" lfa-code: lfa-e-tac-unknown-id
+
 0 constant lf-postpone-yes   1 constant lf-postpone-partial   2 constant lf-postpone-no
 3 constant lf-postpone-check   \ no, a stuck problem left (#check's ignoreStuckTC)
 160 constant ep-rest#   \ characters of an error's rest on its line (more are cut)
@@ -199,6 +208,8 @@ end-structure
 : ep-rest+ ( c-addr u -- )
   ep ep-rest ep-rest# cell-counted-left min ep ep-rest cell-counted+! ;
 : lf-elab-rest+ ( c-addr u -- ) ep-free? 0= if 2drop exit then ep-rest+ ;
+: lf-elab-quoted+ ( i*x xt -- ) s"  `" lf-elab-rest+ execute s" `" lf-elab-rest+ ;
+: lf-elab-n+ ( n -- ) u>decimal lf-elab-rest+ ;
 : lf-elab-below! ( xt -- ) ep-free? 0= if drop exit then ep ep-below ! ;
 : lf-elab-rest ( -- c-addr u ) ep ep-rest cell-count ;
 : lf-elab-below ( -- xt|0 ) ep ep-below @ ;

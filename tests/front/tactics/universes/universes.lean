@@ -14,6 +14,10 @@ theorem un_mixed.{u} {α : Sort u} {β : Sort _} {γ : Type _} (a : α) (c : γ)
     a = a := rfl
 theorem un_skip.{u_1} {β : Sort _} {α : Sort u_1} (a : α) (b : β) : a = a := rfl
 theorem un_order.{v, u} {α : Sort u} {β : Sort v} (a : α) (b : β) : a = a := rfl
+theorem un_const_args (x : PProd PUnit PUnit) (β : Sort _) : x = x := rfl
+theorem un_const_level.{u} (α : Sort u) (x : PUnit) (β : Sort _) (a : α) : x = x := rfl
+theorem un_const_max.{u} (p : Prop) (h : p) (y : PUnit) (α : Sort (max u _)) (a : α) :
+    y = y := rfl
 
 theorem un_max.{u, v} (α : Sort (max u v)) (a : α) : a = a := rfl
 theorem un_imax.{u, v} (α : Sort (imax u v)) (β : Sort (imax u 1)) (a : α) (b : β) :
@@ -59,7 +63,8 @@ def dump (n : Name) : MetaM Unit := do
   IO.println s!"{n} value {← sx i.value}"
 
 #eval do
-  for n in [``un_declared, ``un_auto, ``un_mixed, ``un_skip, ``un_order, ``un_max, ``un_imax,
+  for n in [``un_declared, ``un_auto, ``un_mixed, ``un_skip, ``un_order, ``un_const_args,
+            ``un_const_level, ``un_const_max, ``un_max, ``un_imax,
             ``un_succ, ``un_max_hole, ``un_offsets, ``un_prop, ``un_type, ``un_sort0, ``un_sort_eq,
             ``un_type_eq] do
     dump n

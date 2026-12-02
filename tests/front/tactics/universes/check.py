@@ -13,7 +13,8 @@ sys.path.insert(0, str(ROOT / "tests/front/tactics"))
 import tactic_check  # noqa: E402
 
 D = "tests/front/tactics/universes/"
-FILES = [(D + "un-names.lf", ["un_declared", "un_auto", "un_mixed", "un_skip", "un_order"]),
+FILES = [(D + "un-names.lf", ["un_declared", "un_auto", "un_mixed", "un_skip", "un_order",
+                               "un_const_args", "un_const_level", "un_const_max"]),
          (D + "un-levels.lf", ["un_max", "un_imax", "un_succ", "un_max_hole", "un_offsets"]),
          (D + "un-sorts.lf", ["un_prop", "un_type", "un_sort0", "un_sort_eq", "un_type_eq"])]
 WRONG = [(D + "w-level-term.lf", 455, "Unknown identifier `u`", ""),
@@ -21,7 +22,10 @@ WRONG = [(D + "w-level-term.lf", 455, "Unknown identifier `u`", ""),
          (D + "w-max-term.lf", 455, "Unknown identifier `u`", ""),
          (D + "w-imax-term.lf", 455, "Unknown identifier `imax`", ""),
          (D + "w-offset.lf", 520, "Universe level offset `33` exceeds maximum offset `32`", "")]
-UNSUPPORTED = [(D + "u-hole-eq.lf", 131, "a coercion")]
+UNSUPPORTED = [(D + "u-hole-eq.lf", 131, "a coercion"),
+               (D + "u-hidden-universe.lf", 139,
+                "a variable hides the universe parameter of its name"),
+               (D + "u-def-binder-level.lf", 139, "not supported yet: an elaboration step")]
 # LeanForth's own: Lean says "unused universe parameter 'u'"; Lean's parser refuses u + v
 # and reads Type 2, which LeanForth's Type never takes (the owner's decision of 2026-12-02).
 OWN = [(D + "w-unused.lf", 75, "unused universe parameter"),

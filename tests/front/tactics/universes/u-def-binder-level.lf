@@ -1,0 +1,9 @@
+\ Statement review D1: a def whose only level metavariable is in a
+\ binder's type. Lean accepts it as u_def_binder_level.{u_1}, naming the
+\ level after the value (Term.levelMVarToParam in elabMutualDef), which
+\ is not ported yet: 139, not supported, never "invalid".
+def u_def_binder_level
+  _ Sort explicit: α  α explicit: a
+  α
+:= a
+end u_def_binder_level

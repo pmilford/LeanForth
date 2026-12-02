@@ -145,8 +145,14 @@ action-of lfa-run-fresh constant edc-run-before
 : edc-to-params ( type -- type outcome )
   dup lf-front-close-type lf-level-mvar-to-param ['] lf-instantiate-mvars ok-apply
   lf-elab-meta ;
+\ A def's level metavariable, in a binder's type or the statement: Lean
+\ names it after the value, which is not ported yet (139; statement
+\ review D1, 2026-12-02: one only in a binder's type was left to 74).
+: edc-def-levels ( type -- type outcome )
+  dup lf-front-close-type lf-level-mvar-first ok-then? 0= if nip no-result exit then
+  if lfa-e-elab-step lf-elab-fail else outcome-ok then ;
 : edc-named ( type -- type outcome )
-  lfa-this-kind lf-decl-def = if outcome-ok else edc-to-params then ;
+  lfa-this-kind lf-decl-def = if edc-def-levels else edc-to-params then ;
 : edc-statement ( -- type outcome )
   lf-front-statement lf-elab-type ok-then? 0= if no-result exit then
   lf-postpone-no edc-finish ['] edc-named ok-apply ['] edc-holes ok-apply ;

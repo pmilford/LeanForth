@@ -36,3 +36,27 @@ theorem un_order
   a a =
 := rfl
 end un_order
+
+\ A constant's universe arguments from the left (statement review T1):
+\ x : PProd PUnit PUnit is PProd.{u_1,u_2} PUnit.{u_1} PUnit.{u_2}.
+theorem un_const_args
+  PUnit PUnit PProd explicit: x  _ Sort explicit: β
+  x x =
+:= rfl
+end un_const_args
+
+\ A library constant's level beside a declared u and a hole, and a hole
+\ inside a max after one (statement review T3).
+theorem un_const_level
+  universe u
+  u Sort explicit: α  PUnit explicit: x  _ Sort explicit: β  α explicit: a
+  x x =
+:= rfl
+end un_const_level
+
+theorem un_const_max
+  universe u
+  Prop explicit: p  p explicit: h  PUnit explicit: y  u _ max Sort explicit: α  α explicit: a
+  y y =
+:= rfl
+end un_const_max

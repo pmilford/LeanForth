@@ -896,8 +896,17 @@ or from a constant such as `PUnit` whose level nothing fixes) has them named
 as Lean's levelMVarToParam names them: `u_1`, `u_2`, ... in the order the
 statement meets them, skipping names already declared, after the declared
 ones (pinned Lean: `theorem un_skip.{u_1, u_2}` for `universe u_1` and one
-`_`). A `def` with one is not supported yet (139). Universe names are not
-values: `' u` is error 59.
+`_`). A `def` with one, in its statement or only in a parameter's type, is
+not supported yet (139: Lean names a `def`'s after its value). Universe
+names are not values: `' u` is error 59.
+
+A variable named like a universe parameter hides the parameter's name from
+its binder on. Lean keeps the two apart, so `(u : Nat) (α : Type u)` is valid
+Lean, but in LeanForth `universe u  Nat explicit: u  u Type explicit: α` is
+not supported yet: error 139 at `Type`, with the detail "a variable hides the
+universe parameter of its name" (it is never read as the term `u`). Name the
+variable differently; a binder named `u` after the last `u Sort` or `u Type`
+is fine.
 
 ```text
 \ tests/front/tactics/universes/un-levels.lf

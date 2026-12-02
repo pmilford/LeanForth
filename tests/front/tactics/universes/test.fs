@@ -151,6 +151,17 @@ T{ s-hole hole-named drop lf-term-first@ succs lf-level-first@ -> 1 s" u_1" lfa-
 pu univ hole lmax 0 sort constant s-max-hole
 T{ s-max-hole hole-named drop lf-term-first@ parts lf-level-first@
    -> lf-level-tag-max pu s" u_1" lfa-intern }T
+\ An assigned metavariable's value is walked in its place (statement
+\ review T2): Sort (max ?a ?c), ?a := ?b, ?b met only through ?a: ?b is
+\ u_1, ?c u_2 (Lean's walk instantiates ?a there).
+: lmvar ( -- level ) lf-level-mvar-new ok? 0= abort" universes test: no mvar" ;
+lmvar constant m-a  lmvar constant m-b  lmvar constant m-c
+T{ m-a m-b lf-level-mvar-assign -> outcome-ok }T
+: s-assigned ( -- term )
+  m-a m-c lf-level-max 0= abort" universes test: no max" lf-term-symbolic-sort drop ;
+T{ 0 lfa-this lf-fdecl-universes ! s-assigned lf-level-mvar-to-param -> outcome-ok }T
+T{ m-b lf-level-mvar-value drop lf-level-first@ m-c lf-level-mvar-value drop lf-level-first@
+   -> s" u_1" lfa-intern s" u_2" lfa-intern }T
 T{ s-max ' lf-elab-sort room-sweep swept? s-hole ' hole-named room-sweep swept? -> true true }T
 ' lf-levels sweep-store-xt !
 T{ s-max ' lf-elab-sort room-sweep swept? s-hole ' hole-named room-sweep swept? -> true true }T
@@ -207,6 +218,24 @@ lf-tac-forget
 \ 2. A definition's level hole: Lean names it after the value, which is
 \ not ported, so it is left and refused (139).
 T{ lf-author-begin s" def d _ Type := Nat end d" lf-author-text drop lf-author-code -> 139 }T
+\ So is one only in a binder's type (statement review D1; it was left to
+\ the hand-over's 74, an "invalid" Lean accepts as d.{u_1}).
+T{ lf-author-begin s" def d _ Sort explicit: α  α explicit: a  α := a end d" lf-author-text drop
+   lf-author-code -> 139 }T
+lf-tac-forget
+\ An axiom: the declared u_2, then the hole's u_1 (pinned Lean's
+\ elabAxiom gives q.{u_2, u_1}; statement review T3).
+T{ lf-author-begin
+   s" axiom q universe u_2 _ Sort explicit: α u_2 Sort explicit: β α explicit: a a a = end q"
+   lf-author-text drop lf-author-code univs nip 0 s" u_2" univ-is? 1 s" u_1" univ-is?
+   -> 0 2 true true }T
+lf-tac-forget
+\ A variable named like a universe parameter hides it (statement review
+\ G1): below Sort or Type it is not read as the level yet (139, at the
+\ sort, with the reason); the binder alone, after the universe's last
+\ use as a level, is fine.
+T{ s" universe u Nat explicit: u  u Type explicit: α  α explicit: a  a a =" ran -> 139 }T
+T{ s" universe u u Sort explicit: α  Nat explicit: u  α explicit: a  a a =" ran -> 0 }T
 lf-tac-forget
 \ 5. Whole theorems as text, every heap allocation refused in turn.
 : p-names ( x -- code outcome )

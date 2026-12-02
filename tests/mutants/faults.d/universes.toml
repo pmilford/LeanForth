@@ -7,10 +7,10 @@
 [[fault]]
 id = "sa-op-left-first"
 file = "src/front/elab-level.fs"
-old = '''  over syn-c@ over el-deeper ok-then? 0= if nip nip no-result exit then
-  >r over syn-b@ swap el-deeper r> swap'''
-new = '''  over syn-b@ over el-deeper ok-then? 0= if nip nip no-result exit then
-  >r over syn-c@ swap el-deeper r> swap'''
+old = ''': el-right ( node depth -- node depth r outcome ) over syn-c@ over el-deeper ;
+: el-left ( node depth r -- node l r outcome ) >r over syn-b@ swap el-deeper r> swap ;'''
+new = ''': el-right ( node depth -- node depth r outcome ) over syn-b@ over el-deeper ;
+: el-left ( node depth r -- node l r outcome ) >r over syn-c@ swap el-deeper r> swap ;'''
 test = "$GFORTH tests/front/tactics/universes/test.fs"
 reason = "statement slice A: max and imax elaborate their left side first (Lean's elabLevel folds from the right, so the right side's error wins)"
 
@@ -97,7 +97,7 @@ reason = "statement slice A: a level in a term's place not Lean's Unknown identi
 [[fault]]
 id = "sa-def-named"
 file = "src/front/elab-decl.fs"
-old = '''  lfa-this-kind lf-decl-def = if outcome-ok else edc-to-params then ;'''
+old = '''  lfa-this-kind lf-decl-def = if edc-def-levels else edc-to-params then ;'''
 new = '''  edc-to-params ;'''
 test = "$GFORTH tests/front/tactics/universes/test.fs"
 reason = "statement slice A: a def's level metavariables named after its header (Lean names a def's after its value; not ported: 139)"
@@ -109,3 +109,35 @@ old = '''  dup lf-front-close-type lf-level-mvar-to-param ['] lf-instantiate-mva
 new = '''  dup lf-front-close-type drop outcome-ok ['] lf-instantiate-mvars ok-apply'''
 test = "$GFORTH tests/front/tactics/universes/test.fs"
 reason = "statement slice A: levelMVarToParam not called (a theorem's _ left unnamed)"
+
+[[fault]]
+id = "sa-const-levels-right"
+file = "src/front/elab-level.fs"
+old = '''  lf-const-slot lf-cref-pairs over swap ['] elv-has? find-index'''
+new = '''  lf-const-slot lf-cref-pairs over swap ['] elv-has? find-last-index'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/universes/check.py"
+reason = "statement review T1: a constant's universe arguments searched from the right (Lean's levelMVarToParam walks them from the left: PProd.{u_1,u_2} PUnit.{u_1} PUnit.{u_2})"
+
+[[fault]]
+id = "sab-assigned-not-followed"
+file = "src/front/elab-level.fs"
+old = '''  swap mvl-value-of if swap dw-image else drop 0 then ;'''
+new = '''  2drop 0 ;'''
+test = "$GFORTH tests/front/tactics/universes/test.fs"
+reason = "statement review T2: an assigned level metavariable's value not walked in its place (?b met only through ?a := ?b never named)"
+
+[[fault]]
+id = "sab-def-binder-level"
+file = "src/front/elab-decl.fs"
+old = '''  dup lf-front-close-type lf-level-mvar-first ok-then? 0= if nip no-result exit then'''
+new = '''  dup lf-level-mvar-first ok-then? 0= if nip no-result exit then'''
+test = "$GFORTH tests/front/tactics/universes/test.fs"
+reason = "statement review D1: a def's level metavariable only in a binder's type not found (left to the hand-over's 74, invalid, where Lean accepts)"
+
+[[fault]]
+id = "sab-hidden-universe-taken"
+file = "src/front/level-syntax.fs"
+old = '''  dup lf-level-value? if drop true exit then lsx-hides? if lsx-hidden then false ;'''
+new = '''  lf-level-value? ;'''
+test = "$GFORTH tests/front/tactics/universes/test.fs"
+reason = "statement review G1: a variable that hides a universe parameter below Type taken as a term (a confusing 18 at :=) instead of 139 at the sort"

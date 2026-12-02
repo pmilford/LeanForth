@@ -1,0 +1,11 @@
+\ Statement review G1: Lean's (u : Nat) (α : Type u) reads u in Type u as
+\ the universe parameter, keeping it apart from the variable u. In
+\ LeanForth the variable hides the parameter's name from its binder on,
+\ so u below Type is not read as the level yet (139, at Type, with the
+\ reason as the detail), never taken as the term u.
+theorem u_hidden_universe
+  universe u
+  Nat explicit: u  u Type explicit: α  α explicit: a
+  a a =
+:= rfl
+end u_hidden_universe
