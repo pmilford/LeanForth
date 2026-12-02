@@ -1,0 +1,12 @@
+\ A wrong twin (re-check of small tactics 2, 2026-12-02, L2;
+\ batch-small-2-wrong.lean): at reducible transparency ¬ a ≤ c against
+\ Iff ?a ?a: Init's unification hint for Not is the one candidate, and its
+\ check a ≤ c → False =?= Iff .. fails (Iff is an inductive type), so the
+\ whole comparison is false, as Lean's: "Type mismatch" (96).
+\ Lean: theorem w_wr_not_iff (a c : Nat) : ¬ a ≤ c := by
+\         with_reducible exact Iff.rfl
+theorem w_wr_not_iff
+  Nat explicit: a  Nat explicit: c  a c ≤ ¬
+:= by
+  by-with-reducible ' Iff.rfl by-exact by-end
+end w_wr_not_iff

@@ -436,6 +436,19 @@ T{ not-ab iff-r red-hint ?r free? -> false outcome-ok true }T
 T{ not-ab eqab 0 s" False" cn tpi red-hint -> false outcome-unsupported }T
 T{ 2 elab elab-modules# ! not-ab iff-ab red-hint 1 elab elab-modules# !
    -> false outcome-unsupported }T
+\ A constructor at the other side's head is rigid as an inductive type
+\ is (Lean: a pi against a constructor application fails, and eta for
+\ structures fails on the types; re-check of 2026-12-02, L1).
+T{ not-ab 0 s" Nat.zero" cn red-hint -> false outcome-ok }T
+\ A whnfR in the hint's check that runs out of budget passes exhaustion
+\ on (re-check M1): with budget 3 exhausted, never another answer; each
+\ budget from 1 to 6 gives exhaustion or the answer, false.
+: hint-budget ( n -- flag outcome )
+  lf-meta-budget! not-ab iff-ab red-hint lf-meta-default-budget lf-meta-budget! ;
+T{ 3 hint-budget -> false outcome-exhausted }T
+: budget-ok? ( n -- flag )
+  hint-budget dup outcome-exhausted = if 2drop true else outcome-ok = swap 0= and then ;
+T{ 1 budget-ok? 2 budget-ok? 4 budget-ok? 5 budget-ok? 6 budget-ok? -> true true true true true }T
 \ 26 of Mathlib's 27 hints are keyed at a projection node (Lean's key
 \ .proj; tests/front/unif-hints.lean, MF1): a side whose head is one may
 \ match a hint, as may one whose head is a definition; a variable's

@@ -209,3 +209,19 @@ old = '''  ['] drop 0 0 lf-block-mode ['] twr-weight over lf-mode-weight! ;'''
 new = '''  ['] drop 0 0 lf-block-mode ;'''
 test = "$GFORTH tests/front/tactics/rec-depth/test.fs"
 reason = "review of small tactics 2, Low 2: the transparency blocks weigh the default, not 2, so 118 nested, which LeanForth supports, are refused (rec-depth test.fs's 118 and 119)"
+
+[[fault]]
+id = "sm2-hint-whnf-failure"
+file = "src/front/defeq.fs"
+old = ''': de-rhs-rigid ( s -- flag outcome ) lf-meta-whnf-r ['] de-rigid-ok ok-apply ;'''
+new = ''': de-rhs-rigid ( s -- flag outcome ) lf-meta-whnf-r dup ok? if drop de-rigid-ok else 2drop false outcome-ok then ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "re-check of small tactics 2 (2026-12-02), M1: the hint check's whnfR running out of budget taken as a check that fails, so the comparison goes on (not supported yet) instead of passing exhaustion on (defeq.fs's budget sweep)"
+
+[[fault]]
+id = "sm2-hint-constructor-not-rigid"
+file = "src/front/defeq.fs"
+old = '''  lf-meta-head dup lf-kind-inductive de-kind? swap lf-kind-constructor de-kind? or ;'''
+new = '''  lf-meta-head lf-kind-inductive de-kind? ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "re-check of small tactics 2 (2026-12-02), L1: a constructor at the other side's head not taken as rigid (not supported yet), where Lean answers false (defeq.fs's ¬ a = b against Nat.zero)"

@@ -23,6 +23,10 @@ theorem u_calc_hole (a b : Nat) (h1 : a = b) : a = b := by
     _ := h1
 theorem w_wr_exact (a b : Nat) (h : Nat.pred (Nat.succ a) = b) : a = b := by
   with_reducible exact h
+theorem w_wr_not_iff (a c : Nat) : ¬ a ≤ c := by
+  with_reducible exact Iff.rfl
+theorem w_wr_not_true (a c : Nat) (h : True) : ¬ a ≤ c := by
+  with_reducible exact h
 theorem w_wr_rfl (a : Nat) : a + 0 = a := by
   with_reducible rfl
 theorem w_calc_order (a b c : Nat) (h1 : a = b) (h2 : c = c) : a = b ∧ c = c := by

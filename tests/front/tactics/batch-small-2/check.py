@@ -40,7 +40,13 @@ WRONG = [(D + "w-calc-lhs.lf", 513, "invalid 'calc' step, left-hand side is",
          (D + "w-rw-iff.lf", 89, "unsolved goals", UNSOLVED_IFF),
          (D + "w-rw-all.lf", 89, "unsolved goals", UNSOLVED_IFF),
          (D + "w-wr-rfl.lf", 97, "Tactic `rfl` failed: The left-hand side", "  a + 0"),
-         (D + "w-wr-exact.lf", 96, "Type mismatch", "  h")]
+         (D + "w-wr-exact.lf", 96, "Type mismatch", "  h"),
+         # Not's unification hint fails, so the comparison is false (re-check of 2026-12-02,
+         # L2); Lean prints Iff.rfl's implicit argument hidden, LeanForth as ?m.N: only the
+         # first line is compared there.
+         (D + "w-wr-not-iff.lf", 96, "Type mismatch", ""),
+         (D + "w-wr-not-true.lf", 96, "Type mismatch",
+          "  h\nhas type\n  True\nbut is expected to have type\n  ¬a ≤ c")]
 NOT_YET = "not supported yet"
 UNSUPPORTED = [(D + "u-calc-target.lf", 131, NOT_YET), (D + "u-calc-odd.lf", 99, NOT_YET),
                (D + "u-calc-hole.lf", 99, NOT_YET), (D + "u-wr-inst.lf", 139, NOT_YET)]

@@ -466,6 +466,9 @@ defer lf-meta-synth ( type -- inst flag outcome )
 : de-rhs-rigid ( s -- flag outcome ) lf-meta-whnf-r ['] de-rigid-ok ok-apply ;
 : de-candidate ( s not? -- flag outcome ) if de-rhs-rigid else drop true outcome-ok then ;
 : de-other ( t -- s ) de-t = if de-s else de-t then ;
+\ True when no hint can make the comparison hold: no candidate, or the
+\ one candidate whose check fails (then Lean's whole isDefEq is false
+\ there; re-check of 2026-12-02: "free" of a hint that succeeds).
 : de-hint-free? ( t -- flag outcome )
   elab-init-only? 0= if drop false outcome-ok exit then
   dup de-other swap lf-meta-whnf-r ['] de-not-ok ok-apply ['] de-candidate ok-apply2 ;
