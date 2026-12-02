@@ -78,10 +78,17 @@ T{ nat>nat lv1 sort infer= nat 0 bv 0 bv eq lf-term-pi must l0 sort infer=
    -> true outcome-ok true outcome-ok }T
 T{ l0 sort l0 sort lf-term-pi must lv1 sort infer= -> true outcome-ok }T
 T{ lv1 sort nat lf-term-pi must lv1 lf-level-succ drop sort infer= -> true outcome-ok }T
-\ A domain whose type is no sort (Lean: type expected); a domain that is
-\ itself a pi (its level needs a nested telescope: unsupported).
+\ A domain whose type is no sort (Lean: type expected).
 T{ fk fk lf-term-pi must lf-infer -> -1 outcome-invalid }T
-T{ nat>nat nat lf-term-pi must lf-infer -> -1 outcome-unsupported }T
+\ A domain, or a lambda's body, that is itself a pi: inferred nested
+\ (statement slice B), its binders popped again: (Nat → Nat) → Nat and
+\ (Type → Nat) → Nat, ∀ (T : Type) (f : Nat → Nat), Nat (T's level
+\ after f's nested one), fun x : Nat => Nat → Nat.
+T{ nat>nat nat tpi lv1 sort infer= lv1 sort nat tpi nat tpi lv2 sort infer=
+   -> true outcome-ok true outcome-ok }T
+T{ lv1 sort nat>nat nat tpi tpi lv2 sort infer= -> true outcome-ok }T
+T{ nat nat>nat lam nat lv1 sort tpi infer= -> true outcome-ok }T
+T{ nat>nat nat tpi nat tpi lf-infer drop lf-term-first@ lv1 = -> true }T
 \ A domain whose type of type is a metavariable (Lean would assign it
 \ Sort ?u), a definition alone or an application whnf would unfold.
 nat mv-natural lf-mvar-new made constant ?x
@@ -232,7 +239,8 @@ T{ 0 bv fk x1 fk rb= -> true outcome-ok }T
 \ ---- Resources (class 5) of inferType's paths (S2's coverage debt,
 \ 2026-11-19; tests/support/meta-sweeps.fs): a projection's type
 \ (inferProjType: the structure's type, the constructor's parameters and
-\ fields), a lambda's (its telescope closed into pis), a pi's and a
+\ fields), a lambda's (its telescope closed into pis), a pi's (one with
+\ a pi in a domain, nested) and a
 \ sort's (their levels), an application's, each with every heap
 \ allocation refused in turn (infer's and whnf's slabs given back first)
 \ and with every term refused in turn: the answer or full, never another
@@ -250,6 +258,8 @@ T{ 0 bv fk x1 fk rb= -> true outcome-ok }T
 T{ i-proj heap-sweep swept? i-proj room-sweep swept? -> true true }T
 T{ i-lam heap-sweep swept? i-lam room-sweep swept? -> true true }T
 T{ i-pi heap-sweep swept? i-pi room-sweep swept? -> true true }T
+: i-nested ( -- e xt ) lv1 sort nat>nat nat lf-term-pi must lf-term-pi must ['] lf-infer ;
+T{ i-nested heap-sweep swept? i-nested room-sweep swept? -> true true }T
 T{ i-app heap-sweep swept? i-sort room-sweep swept? -> true true }T
 : lvl ( n -- level ) 0 swap 0 ?do lf-level-succ must loop ;
 : levels-crowded ( e xt -- x outcome )

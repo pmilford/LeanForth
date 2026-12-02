@@ -6,6 +6,8 @@
 \   syn-k-const   a: the declaration of the run it names (author/constants.fs)
 \   syn-k-var     a: its binder's name (a name ID), which the elaborator
 \                 looks up in the local context, as Lean resolves a name
+\                 b: its binder's type node as written (the binder kinds
+\                 of a variable applied to arguments: syn-pi-kind)
 \   syn-k-num     a: the numeral's value (Lean's num literal, an OfNat numeral)
 \   syn-k-app     a: the function node  b: the number of arguments, which
 \                 are the a fields of the syn-k-arg nodes right after it
@@ -36,6 +38,13 @@
 \                 successor more), 0 for Sort and Prop
 \   syn-k-level-op  u v max or u v imax, a universe level's max or imax
 \                 a: the level tag (core/levels.fs)  b, c: the operands
+\   syn-k-binder  a binder inside a term (statement slice B)  a: its name
+\                 (a name ID, 0 for _)  b: its kind (present/binder-table.fs)
+\                 c: its type's node; at its binder word
+\   syn-k-forall  Lean's ∀ x : T, body (forall or ∀ closing the binder)
+\                 b: the binder's node  c: the body's node
+\   syn-k-fun     Lean's fun (x : T) => body (fun or λ), b and c as forall's
+\   syn-k-arrow   Lean's T → U (-> or →)  b: the domain  c: the range
 \ So 0 n + n = is binrel% Eq (binop% HAdd.hAdd 0 n) n, and x y f, with f
 \ taking two explicit arguments, is app f [x, y]. An operator's name is
 \ Lean's hygienic one (HAdd.hAdd✝, Eq✝ in Lean's expansion): it always
@@ -55,6 +64,9 @@
 \ node ), the readers syn-kind@ syn-a@ syn-b@ syn-c@ syn-at@ ( node -- x ),
 \ syn-arg ( node i -- arg ), syn-count ( -- n ), syn-valid? ( node -- flag ),
 \ syn-hole? ( node -- flag ) (a hole of either kind: Lean's isHole),
+\ syn-binder? ( node -- flag ) (a forall, fun or arrow node), syn-pi?
+\ ( node -- flag ), syn-pi-kind@ ( pi -- kind ) and syn-pi-kind ( node k
+\ -- kind true | false ) (a type's binders as written),
 \ syn-first-while ( node xt -- node' ) (down the first operands while xt holds).
 \ State: the store header syn-store, a member of the checker context
 \ (ADR 0009) whose block is on the heap, freed by its teardown word.
@@ -76,6 +88,10 @@ require ../lib/lib.fs
 13 constant syn-k-universe
 14 constant syn-k-sort
 15 constant syn-k-level-op
+16 constant syn-k-binder
+17 constant syn-k-forall
+18 constant syn-k-fun
+19 constant syn-k-arrow
 
 begin-structure /syn
   field: syn-kind
@@ -113,6 +129,16 @@ max-n store-header - /syn cell+ / constant syn-limit
 : syn-c@ ( node -- x ) syn-node syn-c @ ;
 : syn-at@ ( node -- pos ) syn-node syn-at @ ;
 : syn-hole? ( node -- flag ) syn-kind@ syn-k-hole syn-k-synthetic one-of2? ;
+: syn-binder? ( node -- flag ) syn-kind@ syn-k-forall syn-k-arrow 1+ within ;
+\ A type's binders as written (statement slice B): a forall or an arrow;
+\ its binder's kind (an arrow's 0, present/binder-table.fs's explicit
+\ kind); the kind of the k-th (from 0), false past the last.
+: syn-pi? ( node -- flag ) syn-kind@ syn-k-forall syn-k-arrow one-of2? ;
+: syn-pi-kind@ ( pi -- kind )
+  dup syn-kind@ syn-k-arrow = if drop 0 else syn-b@ syn-b@ then ;
+: syn-pi-kind ( node k -- kind true | false )
+  begin over syn-pi? 0= if 2drop false exit then ?dup while 1- swap syn-c@ swap repeat
+  syn-pi-kind@ true ;
 \ The node at the end of a chain of first operands (b) while xt ( node --
 \ flag ) holds: the leaf of a left-nested operator, the base of u 1 + 2 +.
 : syn-first-while ( node xt -- node' )

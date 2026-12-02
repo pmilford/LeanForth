@@ -6,6 +6,8 @@ fx_none type (pi Nat.{} (pi Nat.{} (pi (app (app (app Eq.{1} Nat.{}) #1) #0) (ap
 fx_none value (lam Nat.{} (lam Nat.{} (lam (app (app (app Eq.{1} Nat.{}) #1) #0) #0)))
 fx_blank type (app (app (app Eq.{1} (pi Nat.{} Nat.{})) Nat.succ.{}) Nat.succ.{})
 fx_blank value (app (app (app (app (app funext.{1,1} Nat.{}) (lam Nat.{} Nat.{})) Nat.succ.{}) Nat.succ.{}) (lam Nat.{} (app (app Eq.refl.{1} Nat.{}) (app Nat.succ.{} #0))))
+fx_two type (app (app (app Eq.{1} (pi Nat.{} (pi Nat.{} Nat.{}))) Nat.add.{}) Nat.add.{})
+fx_two value (app (app (app (app (app funext.{1,1} Nat.{}) (lam Nat.{} (pi Nat.{} Nat.{}))) Nat.add.{}) Nat.add.{}) (lam Nat.{} (app (app (app (app (app funext.{1,1} Nat.{}) (lam Nat.{} Nat.{})) (app Nat.add.{} #0)) (app Nat.add.{} #0)) (lam Nat.{} (app (app Eq.refl.{1} Nat.{}) (app (app Nat.add.{} #1) #0))))))
 ii_sub type (pi Nat.{} (pi Nat.{} (app Subsingleton.{1} (app Decidable.{} (app (app (app Eq.{1} Nat.{}) #1) #0)))))
 ii_sub value (lam Nat.{} (lam Nat.{} (app (app inferInstance.{0} (app Subsingleton.{1} (app Decidable.{} (app (app (app Eq.{1} Nat.{}) #1) #0)))) (app instSubsingletonDecidable.{} (app (app (app Eq.{1} Nat.{}) #1) #0)))))
 ii_have type (pi Nat.{} (pi Nat.{} (pi (app (app (app Eq.{1} Nat.{}) #1) #0) (app (app (app Eq.{1} Nat.{}) #2) #1))))

@@ -1,0 +1,110 @@
+# Planted faults of binders inside terms (statement slice B: the binder kinds of
+# src/front/syntax.fs, the closers and arities of src/front/reader.fs,
+# src/front/elab-binders.fs, the kinds as written of src/front/elab-app.fs, the
+# implicit-lambda block of src/front/elab-term.fs, elimMVarDeps' revert in
+# src/front/telescope.fs and the nested pis of src/front/infer.fs), read with
+# faults.toml as one list (scripts/mutants.py).
+
+[[fault]]
+id = "sb-pi-kind-default"
+file = "src/front/syntax.fs"
+old = '''  dup syn-kind@ syn-k-arrow = if drop 0 else syn-b@ syn-b@ then ;'''
+new = '''  drop 0 ;'''
+test = "$GFORTH tests/front/tactics/binders/test.fs"
+reason = "statement slice B: every pi as written is read as explicit, so an implicit binder of a variable's type is counted and given a value"
+
+[[fault]]
+id = "sb-arity-all-binders"
+file = "src/front/reader.fs"
+old = ''': lfn-explicit ( pi -- 0|1 ) syn-pi-kind@ lf-binder-default = 1 and ;'''
+new = ''': lfn-explicit ( pi -- 0|1 ) drop 1 ;'''
+test = "$GFORTH tests/front/tactics/binders/test.fs"
+reason = "statement slice B: a variable of type ∀ {n : Nat}, p takes a value for its implicit binder, which Lean fills by unification"
+
+[[fault]]
+id = "sb-exists-any-binder"
+file = "src/front/reader.fs"
+old = '''  lfa-closing lfn-exists-binder syn-k-fun lfn-close lfn-value'''
+new = '''  lfa-closing syn-k-fun lfn-close lfn-value'''
+test = "$GFORTH tests/front/tactics/binders/test.fs"
+reason = "statement slice B: ∃ over an implicit binder is read, which Lean's parser refuses (524)"
+
+[[fault]]
+id = "sb-arrow-name"
+file = "src/front/elab-binders.fs"
+old = ''': eb-arrow-name ( -- name ) s" a._@._internal._hyg.0" lfa-intern ;'''
+new = ''': eb-arrow-name ( -- name ) s" a" lfa-intern ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/binders/check.py"
+reason = "statement slice B: the arrow's binder is named a, not Lean's a._@._internal._hyg.0 (addMacroScope)"
+
+[[fault]]
+id = "sb-forall-instance-unchecked"
+file = "src/front/elab-binders.fs"
+old = '''  eb-typed ok-then? 0= if no-result exit then over eb-kind-type eb-checked ;'''
+new = '''  eb-typed ;'''
+test = "$GFORTH tests/front/tactics/binders/test.fs"
+reason = "statement slice B: a forall's instance binder is not checked (Lean's checkBinderAnnotations, 521, and checkLocalInstanceParameters, 522)"
+
+[[fault]]
+id = "sb-local-instance-accepted"
+file = "src/front/elab-binders.fs"
+old = ''' if eb-param-next else eb-unused then ;'''
+new = ''' drop eb-param-next ;'''
+test = "$GFORTH tests/front/tactics/binders/test.fs"
+reason = "statement slice B: an instance binder over a parameter with no forward dependency is accepted, which Lean refuses (522)"
+
+[[fault]]
+id = "sb-kinds-written-ignored"
+file = "src/front/elab-app.fs"
+old = '''  ea ea-tstx @ dup 0< if 2drop false exit then swap syn-pi-kind ;'''
+new = '''  drop false ;'''
+test = "$GFORTH tests/front/tactics/binders/test.fs"
+reason = "statement slice B: a variable's binder kinds are not read from its type as written, so its implicit binder is refused (136)"
+
+[[fault]]
+id = "sb-implicit-fun-not-blocked"
+file = "src/front/elab-term.fs"
+old = '''  syn-b@ syn-b@ lf-binder-implicit lf-binder-instance one-of2? ;'''
+new = '''  drop false ;'''
+test = "$GFORTH tests/front/tactics/binders/test.fs"
+reason = "statement slice B: a fun over an implicit binder gets the implicit-lambda test (133), where Lean's blockImplicitLambda elaborates it against the pi"
+
+[[fault]]
+id = "sb-mvars-not-reverted"
+file = "src/front/telescope.fs"
+old = ''': tl-closed ( e -- e ) begin dup tl-offender 0= if exit then tl-inner again ;'''
+new = ''': tl-closed ( e -- e ) ;'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "statement slice B: a metavariable inside the body that sees the bound variable is left, which Lean's elimMVarDeps reverts"
+
+[[fault]]
+id = "sb-infer-pi-not-nested"
+file = "src/front/infer.fs"
+old = ''': if-body ( term -- type outcome ) dup if-tag lf-tag-pi = if if-nested exit then if-app ;'''
+new = ''': if-body ( term -- type outcome ) if-app ;'''
+test = "$GFORTH tests/front/infer.fs"
+reason = "statement slice B: a pi's domain or a lambda's body that is a pi is not inferred ((p → q) → q unsupported)"
+
+[[fault]]
+id = "sb-infer-imax-past-base"
+file = "src/front/infer.fs"
+old = '''  begin over if-xs slab-count < while'''
+new = '''  begin if-xs slab-count 0> while'''
+test = "$GFORTH tests/front/infer.fs"
+reason = "statement slice B: a nested pi's levels take the enclosing telescope's binders too"
+
+[[fault]]
+id = "sb-infer-not-fresh"
+file = "src/front/infer.fs"
+old = '''  if-fresh dup lf-term-root? 0= if outcome-invalid if-fail exit then'''
+new = '''  dup lf-term-root? 0= if outcome-invalid if-fail exit then'''
+test = "$GFORTH tests/front/infer.fs"
+reason = "statement slice B: an inference starts with the binders a failed one left, which a lambda's type then closes over"
+
+[[fault]]
+id = "sb-fun-refusal-stack"
+file = "src/front/elab-binders.fs"
+old = '''  eb-fun-fvar ok-then? if eb-fun-push else nip eb-unexpected then ;'''
+new = '''  eb-fun-fvar ok-then? if eb-fun-push else nip nip eb-unexpected then ;'''
+test = "$GFORTH tests/front/tactics/binders/test.fs"
+reason = "statement slice B: a fun whose binder's local is refused (no room) drops one cell too many, so the visit's frames are lost instead of the refusal passed on"

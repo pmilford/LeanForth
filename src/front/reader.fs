@@ -9,8 +9,9 @@
 \   order (x y f is f x y); a library constant's count is its type's
 \   telescope (lfn-library-arity, which the command line sets: the importer
 \   stage holds the type); a variable's comes from its binder's type as
-\   written: 0 for a variable, or a constant that cannot unfold, at its
-\   head. A count that depends on unfolding a definition stops the run
+\   written: one per arrow and per forall over an explicit binder, then 0
+\   for a variable, a sort or a constant that cannot unfold at its head
+\   (lfn-type-arity). A count that depends on unfolding a definition stops the run
 \   (error 73) until the elaborator's whnf exists (plan FE1c);
 \ - a number is a numeral (Lean's OfNat), at its own position (form.fs);
 \ - _ , ?_ and ?: NAME are holes (plan row TB2, batch 3b; syntax.fs's
@@ -26,7 +27,10 @@
 \   Or, Iff and Dvd.dvd applied as names; <= >= /\ \/ <-> are Lean's ASCII
 \   spellings of ≤ ≥ ∧ ∨ ↔; each word is checked against the printer's
 \   notation table while loading (present/notation-table.fs);
-\ - binder words take a type as written; := takes the statement; by right
+\ - binder words take a type as written; forall (∀), fun (λ) and ∃
+\   close the innermost one around a term, -> (→) is the arrow
+\   (statement slice B, syntax.fs's syn-k-forall, syn-k-fun, syn-k-arrow);
+\   := takes the statement; by right
 \   after := opens a tactic proof; end NAME of a declaration keeps the
 \   proof's node, runs the elaborator (lf-front-elaborate, which
 \   front/elab-decl.fs sets; error 71 without it) and hands the result
@@ -97,16 +101,24 @@ defer lfn-library-arity ( name -- arity unfolds? true | false )
   dup lfa-library? 0= if drop -1 true exit then
   lfa-decl-name lfn-library-arity 0= if -1 true then ;
 : lfn-const-arity ( decl -- n ) lfn-library drop ;
-\ The head of a type as written: 0 when it is a variable, a sort or a
-\ constant that cannot unfold, else -1.
+\ The head of a type as written: 0 when it is a variable, a sort, a
+\ relation (= ≠ < > ≤ ≥: a Prop, statement slice B) or a constant that
+\ cannot unfold, else -1.
 : lfn-const-head ( decl -- n ) lfn-library nip if -1 else 0 then ;
 : lfn-head-arity ( node -- n )
   dup syn-kind@ case
-    syn-k-var of drop 0 endof  syn-k-sort of drop 0 endof
+    syn-k-var of drop 0 endof  syn-k-sort of drop 0 endof  syn-k-binrel of drop 0 endof
     syn-k-const of syn-a@ lfn-const-head endof
     drop -1 swap endcase ;
+\ A type as written: one argument per arrow and per forall over an
+\ explicit binder (statement slice B), then its head's count; -1 when
+\ that is unknown.
+: lfn-explicit ( pi -- 0|1 ) syn-pi-kind@ lf-binder-default = 1 and ;
+: lfn-binders ( node -- n body )
+  0 swap begin dup syn-pi? while dup lfn-explicit rot + swap syn-c@ repeat ;
+: lfn-app-head ( node -- head ) dup syn-kind@ syn-k-app = if syn-a@ then ;
 : lfn-type-arity ( node -- n )
-  dup syn-kind@ syn-k-app = if syn-a@ then lfn-head-arity ;
+  lfn-binders lfn-app-head lfn-head-arity dup 0< if nip else + then ;
 : lfn-var-arity ( slot -- n ) lfa-binder lfa-binder-domain @ lfn-type-arity ;
 
 \ A name, run: its node, at the name's position, and how many arguments
@@ -115,8 +127,9 @@ defer lfn-library-arity ( name -- arity unfolds? true | false )
 \ B): a binder closed inside a term frees its slot for the next one.
 : lfn-ident-node ( item kind -- node )
   over lfa-item-at @ lfn-new swap lfa-item-first @ syn-a! ;
+: lfn-var-type! ( node -- node ) dup syn-a@ lfa-binder lfa-binder-domain @ syn-b! ;
 : lfn-var ( item -- node n )
-  syn-k-var lfn-ident-node dup syn-a@ dup lfn-var-arity >r
+  syn-k-var lfn-ident-node lfn-var-type! dup syn-a@ dup lfn-var-arity >r
   lfa-binder lfa-binder-name @ syn-a! r> ;
 : lfn-ident ( item -- node n )
   dup lfa-item-kind @ lfa-kind-const =
@@ -175,7 +188,7 @@ defer lfn-library-arity ( name -- arity unfolds? true | false )
 \ line gives a word its meaning (lfn-operator:, lfn-notation-name:): the
 \ row is checked while loading (a missing or other spelling aborts), and
 \ the natural meaning finds the word's entry by the token run. The words
-\ are LF-WORDS's (author/words.fs, lfa-natural-words: reserved for the
+\ are LF-WORDS's (author/words.fs, lfa-naturals: reserved for the
 \ printer, error 58 in kernel-form text, where ^ is the universe word),
 \ the only syntax list a run searches (author/groups.fs): Forth's own
 \ - / <= >= are not shadowed outside a run, and \/ /\ are tokens of
@@ -289,6 +302,36 @@ s" Dvd.dvd" lfn-own-name: divides
 : lfn-w-strict ( t -- ) 1 lfa-args lf-binder-strict lfn-binder ;
 : lfn-w-instance ( t -- ) 1 lfa-args lf-binder-instance lfn-binder ;
 
+\ Binders inside terms (statement slice B; owner, 2026-12-02: postfix,
+\ Lean's own symbols): forall (∀) and fun (λ) close the innermost binder
+\ around the one value above it, as the kernel form's words do (author/
+\ declarations.fs's lfa-closing), into a node of its kind whose binder
+\ node keeps the binder's name, kind, type as written and place; the
+\ variable's name and slot are freed. ∃ is Lean's macro
+\ (Init/NotationExtra.lean:89-90, expandExplicitBinders): Exists applied
+\ to the fun it closes, for an explicit binder only (Lean's ∃ takes no
+\ other; else 524 at the binder's word); Lean's ASCII exists is no word
+\ here (author/words.fs: it would hide Exists). -> (→) is Lean's arrow
+\ of the two values below it, the domain first: a b c -> -> is a → (b → c).
+524 outcome-invalid s" ∃ binds an explicit variable only, as Lean's ∃ x : T, p does"
+  lfa-code: lfn-e-exists-binder
+: lfn-binder-node ( binder -- node )
+  syn-k-binder over lfa-binder-at @ lfn-new over lfa-binder-name @ syn-a!
+  over lfa-binder-kind @ syn-b! swap lfa-binder-domain @ syn-c! ;
+: lfn-around ( body kind -- node )
+  lfa-here lfn-new lfa-innermost lfn-binder-node syn-b! swap syn-c! ;
+: lfn-close ( v kind -- node ) swap lfn>syntax swap lfn-around lfa-binder-drop ;
+: lfn-w-forall ( v -- t ) lfa-closing syn-k-forall lfn-close lfn-value ;
+: lfn-w-fun ( v -- t ) lfa-closing syn-k-fun lfn-close lfn-value ;
+: lfn-exists-binder ( -- )
+  lfa-innermost dup lfa-binder-kind @ lf-binder-default = if drop exit then
+  lfa-binder-at @ lfn-e-exists-binder lfa-fail-see ;
+: lfn-w-exists ( v -- t )
+  lfa-closing lfn-exists-binder syn-k-fun lfn-close lfn-value
+  s" Exists" lfn-root-const lfn-const-at lfn-apply ;
+: lfn-w-arrow ( a b -- t )
+  2 lfa-args lfn-two syn-k-arrow lfa-here lfn-new lfn-operands lfn-value ;
+
 \ := takes the statement, as in the kernel form (author/declarations.fs).
 : lfn-w-define ( -- )
   lfa-define-check lfn>syntax lfn-decl lfn-decl-statement ! lfa-define-done ;
@@ -327,6 +370,13 @@ s" Dvd.dvd" lfn-own-name: divides
 ' lfn-w-implicit lfa-natural! implicit:
 ' lfn-w-strict lfa-natural! strict-implicit:
 ' lfn-w-instance lfa-natural! instance:
+' lfn-w-forall lfa-natural! forall
+' lfn-w-forall lfa-natural! ∀
+' lfn-w-fun lfa-natural! fun
+' lfn-w-fun lfa-natural! λ
+' lfn-w-exists lfa-natural! ∃
+' lfn-w-arrow lfa-natural! ->
+' lfn-w-arrow lfa-natural! →
 ' lfn-w-define lfa-natural! :=
 ' lfn-w-by lfa-natural! by
 ' lfn-w-end lfa-natural! end

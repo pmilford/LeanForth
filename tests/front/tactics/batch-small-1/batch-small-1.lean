@@ -17,6 +17,9 @@ theorem fx_none (a b : Nat) (h : a = b) : a = b := by
 theorem fx_blank : Nat.succ = Nat.succ := by
   funext _
   rfl
+theorem fx_two : Nat.add = Nat.add := by
+  funext x y
+  rfl
 theorem ii_sub (a b : Nat) : Subsingleton (Decidable (a = b)) := by
   infer_instance
 theorem ii_have (a b : Nat) (h : a = b) : a = b := by
@@ -102,7 +105,7 @@ def dump (n : Name) : MetaM Unit := do
   IO.println s!"{n} value {← sx i.value}"
 
 #eval do
-  for n in [``fx_one, ``fx_plain, ``fx_none, ``fx_blank, ``ii_sub, ``ii_have, ``ii_and,
+  for n in [``fx_one, ``fx_plain, ``fx_none, ``fx_blank, ``fx_two, ``ii_sub, ``ii_have, ``ii_and,
             ``rn_one, ``rn_newest, ``rn_hole, ``rn_defeq, ``gz_one, ``gz_eq, ``gz_eq_used,
             ``gz_at, ``gz_at_eq, ``gz_at_skip, ``gz_at_two, ``gz_at_dep, ``gz_at_order,
             ``gz_absent, ``sk_one, ``sk_after, ``dn_try] do

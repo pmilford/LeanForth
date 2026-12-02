@@ -1,0 +1,7 @@
+\ A forall whose binder is named _ (statement slice B): Lean's ∀ _ : Nat,
+\ p, whose binder name is a fresh inaccessible one; not supported yet
+\ (523).
+theorem u_anonymous
+  Nat explicit: _  True  forall
+:= by by-sorry
+end u_anonymous

@@ -1,0 +1,7 @@
+\ An instance binder whose type is no class, inside a forall (statement
+\ slice B): Lean's checkBinderAnnotations error, 521. The Lean twin is
+\ binders-wrong.lean's w_binder_class.
+theorem w_binder_class
+  Nat instance: i  i i =  forall
+:= by by-sorry
+end w_binder_class

@@ -43,12 +43,15 @@ require ../front/congr-thms.fs
 \ Instance search (plan FE1e5), which sets defeq.fs's synthesis hooks.
 require ../front/synth.fs
 \ The elaborator (plan S1, FE1e6-7): pending instance problems and default
-\ instances, applications, terms, and the glue that elaborates natural
+\ instances, applications, terms, binders inside terms (statement slice
+\ B, elab-binders.fs: forall, fun, the arrow and the header's binders),
+\ and the glue that elaborates natural
 \ declarations, by-exact's terms and #check (front/elab-decl.fs sets the
 \ reader's, the hand-over's and the tactics' hooks).
 require ../front/elab-pending.fs
 require ../front/elab-app.fs
 require ../front/elab-term.fs
+require ../front/elab-binders.fs
 require ../front/elab-decl.fs
 \ S2's rewriting's Meta words (branch s2-tactics; its tactics, induction
 \ and case are files of front/tactics/ on the tactic library since plan

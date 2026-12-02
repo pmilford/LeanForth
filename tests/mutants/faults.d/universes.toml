@@ -89,8 +89,8 @@ reason = "statement slice A: a variable of a sort type gets no argument count (a
 [[fault]]
 id = "sa-level-as-term"
 file = "src/front/elab-term.fs"
-old = '''  over et-level? if et-unknown exit then over syn-kind@ case'''
-new = '''  over syn-kind@ case'''
+old = '''  over et-level? if et-unknown exit then'''
+new = ''''''
 test = "$GFORTH tests/front/tactics/universes/test.fs"
 reason = "statement slice A: a level in a term's place not Lean's Unknown identifier (455)"
 

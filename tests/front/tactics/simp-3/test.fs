@@ -64,12 +64,15 @@ T{ with-h x-cell 1 x=a simp swap x-cell 1 x=b lf-meta-eqv drop swap s" funext" h
    -> true true }T
 T{ with-h id-x simp swap id-x lf-meta-eqv drop -> lf-simp-none true }T
 \ Two binders by definition: fun x y => x + 0 is fun x y => x. With a
-\ proof, the outer funext's mkAppM must unify β x with fun y => ..'s
-\ type, a unification LeanForth's does not do yet: unsupported.
+\ proof, the outer funext's mkAppM unifies β x with fun y => ..'s type,
+\ a pi whose level is inferred nested (statement slice B; unsupported
+\ before): funext (fun x => funext (fun y => ..)), as Lean's.
 : xy+0 ( -- e ) x0 plus0 xy-cells 2 lf-mk-lambda-fvars ;
 : xy-x ( -- e ) x0 xy-cells 2 lf-mk-lambda-fvars ;
 T{ with-rfl xy+0 simp swap xy-x lf-meta-eqv drop -> lf-simp-none true }T
-T{ with-h xy-cells 2 x=a simp-outcome -> outcome-unsupported }T
+: inner ( h -- lam? body ) lf-term-second@ dup lf-term-tag@ lf-tag-lam = swap lf-term-second@ ;
+T{ with-h xy-cells 2 x=a simp swap xy-cells 2 x=b lf-meta-eqv drop
+   over s" funext" head? rot inner s" funext" head? -> true true true true }T
 
 \ ---- 1. simpForall. A domain that is a proposition: ∀ hp : p, hp = hp
 \ is ∀ hp : p, True (forall_congr of eq_self); with q : Prop and the rule

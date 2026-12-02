@@ -1,7 +1,7 @@
 \ by-funext and by-funext[ x .. ], Lean's funext (plan row TB2, small
 \ tactics 1; src/front/tactics/funext.fs): apply funext, then intro, once
-\ per name or until a pass fails. LeanForth's statements cannot write a
-\ function's type yet, so the functions are the library's (Nat.succ).
+\ per name or until a pass fails. The functions are the library's
+\ (Nat.succ, Nat.add).
 \ Lean twins in batch-small-1.lean.
 \ Lean: theorem fx_one : Nat.succ = Nat.succ := by
 \         funext x
@@ -46,3 +46,16 @@ theorem fx_blank
   by-funext[ _ ]
   by-rfl
 end fx_blank
+
+\ A function of two arguments: the second pass's apply funext settles
+\ ?β x =?= Nat → Nat, the pi's level inferred nested (statement slice B;
+\ not supported before it, 93).
+\ Lean: theorem fx_two : Nat.add = Nat.add := by
+\         funext x y
+\         rfl
+theorem fx_two
+  ' Nat.add ' Nat.add =
+:= by
+  by-funext[ x y ]
+  by-rfl
+end fx_two

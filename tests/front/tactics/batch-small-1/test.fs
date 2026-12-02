@@ -7,7 +7,7 @@
 \ by-funext, by-funext[ ], by-infer-instance, by-rename:, by-generalize:,
 \ by-generalize-eq: (with at[ ]), by-skip, by-done:
 \ 1. outcomes: each word accepted; 89, 110, 125, 380, 460, 482 with their
-\    places; each case not ported (99, 93, 119: unsupported);
+\    places; each case not ported (99, 119: unsupported);
 \ 2. malformed input: an unclosed by-funext[, a by-rename: with no type,
 \    an assigned goal, two pairs for the equation form;
 \ 3. records: the shapes and rows, Lean's names, the codes;
@@ -168,7 +168,8 @@ T{ hs s" by-funext[ ] by-rfl" tactic-ran s" ]" token? -> 460 true }T
 lf-tac-forget
 T{ hs s" by-funext[ x by-rfl" tactic-ran s" by-funext[" token? -> 458 true }T   \ never closed
 lf-tac-forget
-T{ s" ' Nat.add ' Nat.add =" s" by-funext[ x y ] by-rfl" tactic-ran -> 93 }T
+\ Two arguments: ?β x =?= Nat → Nat settled (statement slice B).
+T{ s" ' Nat.add ' Nat.add =" s" by-funext[ x y ] by-rfl" tactic-ran -> 0 }T
 lf-tac-forget
 \ by-infer-instance: the instance, or 125, 110, 119.
 T{ s" Nat explicit: a Nat explicit: b a b = Decidable Subsingleton" s" by-infer-instance"

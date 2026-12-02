@@ -1,0 +1,7 @@
+\ ∃ over an implicit binder (statement slice B): Lean's ∃ takes explicit
+\ binders only (its parser refuses ∃ {x : Nat}, p); LeanForth's own
+\ error 524 at the binder's word.
+theorem w_exists_implicit
+  Nat implicit: x  x x =  ∃
+:= by by-sorry
+end w_exists_implicit

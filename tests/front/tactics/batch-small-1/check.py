@@ -14,9 +14,8 @@ Two wrong twins compare Lean's first line only: LeanForth prints the class of w-
 goal's type (w-ii-class.lf). OWN is w-funext.lf, where Lean names the constant `@funext` and
 LeanForth `funext` (no @ before a bare constant), so --lean does not ask Lean for its text.
 UNSUPPORTED are the texts LeanForth answers not supported yet for (exit 2): u-gen-type.lf and
-u-ii-left-out.lf, which Lean rejects too; u-gen-star.lf (at *) and u-funext-add.lf (a
-function of two arguments), which Lean accepts; u-gen-blank.lf and u-rename-blank.lf, whose _
-Lean's parser refuses."""
+u-ii-left-out.lf, which Lean rejects too; u-gen-star.lf (at *), which Lean accepts;
+u-gen-blank.lf and u-rename-blank.lf, whose _ Lean's parser refuses."""
 import pathlib
 import sys
 
@@ -29,7 +28,7 @@ ENV = tactic_check.Env("tests/front/decide-slice.ndjson", "tests/front/decide-sl
                        "decide-dump")
 FUNEXT = "=Quot.sound"   # funext is proved by Quot.sound
 FILES = [(D + "funext.lf", ["fx_one" + FUNEXT, "fx_plain" + FUNEXT, "fx_none",
-                            "fx_blank" + FUNEXT]),
+                            "fx_blank" + FUNEXT, "fx_two" + FUNEXT]),
          (D + "infer.lf", ["ii_sub", "ii_have", "ii_and"]),
          (D + "rename.lf", ["rn_one", "rn_newest", "rn_hole", "rn_defeq"]),
          (D + "generalize.lf", ["gz_one", "gz_eq", "gz_eq_used", "gz_at", "gz_at_eq",
@@ -46,7 +45,7 @@ OWN = [(D + "w-funext.lf", 380, "Tactic `apply` failed: could not unify the conc
 NOT_YET = "not supported yet"
 UNSUPPORTED = [(D + "u-gen-type.lf", 99, NOT_YET), (D + "u-gen-star.lf", 99, NOT_YET),
                (D + "u-gen-blank.lf", 99, NOT_YET), (D + "u-rename-blank.lf", 99, NOT_YET),
-               (D + "u-funext-add.lf", 93, NOT_YET), (D + "u-ii-left-out.lf", 119, NOT_YET),
+               (D + "u-ii-left-out.lf", 119, NOT_YET),
                (D + "u-ii-local.lf", 139, NOT_YET), (D + "u-ii-hygiene.lf", 139, NOT_YET),
                (D + "u-ii-explicit.lf", 139, NOT_YET), (D + "u-ii-statement.lf", 139, NOT_YET),
                (D + "u-gen-dep.lf", 93, NOT_YET)]

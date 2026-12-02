@@ -1,0 +1,7 @@
+\ forall with no binder of its own to close (statement slice B): the
+\ declaration's binders are no forall's.
+theorem w_forall_unbound
+  Nat explicit: n  n n =  forall
+  forall
+:= by by-sorry
+end w_forall_unbound

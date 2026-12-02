@@ -259,9 +259,9 @@ reason = "small tactics 1 (review finding 1): isClass? stops at isClassQuick?, s
 
 [[fault]]
 id = "sm1-local-instance-header-skipped"
-file = "src/front/elab-decl.fs"
-old = '''  ['] lf-local-classed ok-apply lf-elab-meta ;'''
-new = '''  lf-elab-meta ;'''
+file = "src/front/elab-binders.fs"
+old = '''  ['] lf-local-decl-new 3 2 lf-meta-catch eb-current ;'''
+new = '''  >r >r lf-lctx-local lf-must r> r> 2>r dup 2r> lf-local-new lf-must lf-mctx-view swap lf-view-push lf-must outcome-ok eb-current ;'''
 test = "$GFORTH tests/front/tactics/local-instances/test.fs"
 reason = "small tactics 1 (review finding 1): a header's class-typed parameter is no local instance, where elabBinders' withLocalDecl makes it one (test.fs's q3 shape, the statement's decide: 139)"
 

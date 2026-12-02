@@ -2,7 +2,7 @@
 \ SL1b's simpArrow and simpForall of docs/design/TACTIC_SIMP.md); each
 \ theorem's term equals pinned Lean's node for node (simp-3.lean,
 \ tests/front/tactics/simp-3/check.py). A goal with a binder is made by
-\ by-revert, as LeanForth's statements cannot write -> or ∀ yet.
+\ by-revert here, as before statements could write → and ∀.
 
 \ Lean: theorem simp_binder_arrow (a b c : Nat) (h2 : a = c) (h : a = b) : c = b := by
 \         revert h; simp only [h2]; intro h; exact h

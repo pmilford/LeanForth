@@ -1,0 +1,13 @@
+\ fun (λ) and ∃ inside a statement (statement slice B): funs elaborated
+\ with no expected type, and ∃, Lean's Exists fun x : T => p, whose fun
+\ gets Exists' argument type through propagateExpectedType. The Lean
+\ twins are tests/front/tactics/binders/binders.lean.
+theorem bd_fun
+  Nat explicit: x  x 1 +  fun  Nat explicit: y  y 1 + 0 +  λ  =
+:= rfl
+end bd_fun
+
+theorem bd_exists
+  Nat explicit: x  x x + 4 =  ∃
+:= << 2 rfl >>
+end bd_exists

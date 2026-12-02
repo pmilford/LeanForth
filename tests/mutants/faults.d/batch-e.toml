@@ -184,7 +184,7 @@ reason = "TB2 3b: a name some metavariable has makes a second goal (not 139)"
 [[fault]]
 id = "tb3b-hole-head"
 file = "src/front/elab-term.fs"
-old = '''  syn-a@ dup syn-hole? if drop et-unported else et-head then ;'''
+old = '''  syn-a@ dup et-unnamed? if drop et-unported else et-head then ;'''
 new = '''  syn-a@ et-head ;'''
 test = "$GFORTH tests/front/tactics/batch-e/test.fs"
 reason = "TB2 3b: a hole applied to arguments elaborated as a head (not 139)"
@@ -192,7 +192,7 @@ reason = "TB2 3b: a hole applied to arguments elaborated as a head (not 139)"
 [[fault]]
 id = "tb3b-lambda-for-holes"
 file = "src/front/elab-term.fs"
-old = '''  et-scoped over syn-hole? if et-dispatch exit then'''
+old = '''  et-scoped over et-blocked? if et-dispatch exit then'''
 new = '''  et-scoped'''
 test = "$GFORTH tests/front/tactics/batch-e/test.fs"
 reason = "TB2 3b: a hole takes the implicit-lambda test (133 on a negation, not 461)"

@@ -1,0 +1,19 @@
+\ The arrow (-> or →) as written in postfix (statement slice B): a b c
+\ -> -> is a → (b → c), a b -> c -> is (a → b) → c; an arrow inside a
+\ relation. The Lean twins are tests/front/tactics/binders/binders.lean.
+theorem bd_arrows
+  Prop explicit: p  Prop explicit: q
+  p q ->  p q ->  ->
+:= by by-intro: f by-intro: hp ' f by-apply ' hp by-exact
+end bd_arrows
+
+theorem bd_right
+  Prop explicit: p  Prop explicit: q
+  p q p → →
+:= by by-intro: hp by-intro: hq ' hp by-exact
+end bd_right
+
+theorem bd_type
+  Type explicit: α  α α ->  α α ->  =  ∀
+:= by by-intro: α by-rfl
+end bd_type

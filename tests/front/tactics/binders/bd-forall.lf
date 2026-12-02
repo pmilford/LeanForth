@@ -1,0 +1,34 @@
+\ forall (∀) closing a binder inside a statement (statement slice B):
+\ nested, over an arrow, a name shadowed, a sort with a level, an
+\ instance binder; by-intro: on each forall goal of a binder it takes.
+\ The Lean twins are
+\ tests/front/tactics/binders/binders.lean.
+theorem bd_forall
+  Nat explicit: n  n 0 + n =  forall
+:= by by-intro: n by-rfl
+end bd_forall
+
+theorem bd_nested
+  Nat explicit: a  Nat explicit: b  a b =  b a =  ->  ∀ ∀
+:= by by-intro: a by-intro: b by-intro: h ' h Eq.symm by-exact
+end bd_nested
+
+theorem bd_shadow
+  Nat explicit: n  Nat explicit: n  n n =  forall forall
+:= by by-intro: a by-intro: b by-rfl
+end bd_shadow
+
+theorem bd_sort
+  universe u
+  u Sort explicit: α  α explicit: a  a a =  forall forall
+:= by by-intro: α by-intro: a by-rfl
+end bd_sort
+
+\ An instance binder inside a forall, in a hypothesis (by-intro: on an
+\ instance binder needs local instances, plan FE3: 99); ' h is h not
+\ applied (it takes one value: p, its one explicit binder).
+theorem bd_instance
+  Prop explicit: p  p Decidable instance: d  p p =  forall forall explicit: h
+  ' h ' h =
+:= rfl
+end bd_instance

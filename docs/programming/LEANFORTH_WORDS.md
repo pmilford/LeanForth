@@ -150,7 +150,7 @@ is elaborated yet:
 | `^` | `( a n -- t )` | Lean's `rightact% HPow.hPow a n` (slice S3a-ops C4): the exponent is elaborated apart, analyze and applyCoe never see it (`src/front/elab-term.fs`) |
 | `=`, `≠`, `<`, `>`, `≤`, `≥`, and typed `<=`, `>=` | `( a b -- t )` | Lean's `binrel% Eq a b`, and the same of `Ne`, `LT.lt`, `GT.gt`, `LE.le`, `GE.ge` |
 | `¬`, `∧`, `∨`, `↔`, `∣`, and typed `/\`, `\/`, `<->` | `( p -- t )`, `( a b -- t )` | Lean's notations for the root constants `Not`, `And`, `Or`, `Iff`, `Dvd.dvd`, applied as their names are (38 when the library lacks one) |
-| registering a notation word | | `src/front/reader.fs`: `s" HSub.hSub" syn-k-binop lfn-operator: -`, `s" And" lfn-notation-name: ∧`, one line each, the notation table's Unicode or ASCII row checked while loading; the word itself is made and reserved by `src/author/words.fs`'s `lfa-natural-words` |
+| registering a notation word | | `src/front/reader.fs`: `s" HSub.hSub" syn-k-binop lfn-operator: -`, `s" And" lfn-notation-name: ∧`, one line each, the notation table's Unicode or ASCII row checked while loading; the word itself is made and reserved by `src/author/words.fs`'s `lfa-naturals` |
 | `explicit:` and the other binder words | `( t -- )` | a binder whose type is the tree as written |
 | `:=` | `( t -- )` | the statement, as in the kernel form |
 | `by` | `( -- )` | right after `:=`: a tactic proof follows (69 elsewhere or twice), read by `src/front/tactic-syntax.fs` |
@@ -175,7 +175,8 @@ is elaborated yet:
 | `=>` | | ends a header; alone, error 84 |
 | the tactic words in kernel-form text | | not supported (72) |
 | `Prop`, `[l] Type`, `[l] Sort`, `l1 l2 max`, `l1 l2 imax`, `l n +` | `( -- t )`, `( [l] -- t )`, `( l l -- l )`, `( l n -- l )` | natural form (statement slice A, the owner's decision of 2026-12-02; `src/front/level-syntax.fs`, `src/front/elab-level.fs`): `Type` and `Sort` take the value before them only when it is a level (a universe name, `_`, `l n +`, `l1 l2 max`, `l1 l2 imax`), never a bare numeral; `max` and `imax` are level operations when an operand is a universe name or a level built on one, else the constants of those names; Lean's elabLevel: 520 an offset above 32, 32 a `+` of no numeral, 6 a term in a level's place, 455 a level in a term's place (Unknown identifier), 139 nested deeper than 32; a theorem's or an axiom's level metavariables are named `u_1`, `u_2`, ... (levelMVarToParam), a `def`'s are 139 |
-| the other kernel-form words (`fun`, `var#`, `^`, `level+`, ...) | | not supported yet in natural form (70) |
+| `forall` `∀`, `fun` `λ`, `∃`, `->` `→` | `( b -- t )` for the first three, closing the innermost open binder around the value b above it; `( a b -- t )` for the arrow | natural form (statement slice B, the owner's decision of 2026-12-02; `src/front/reader.fs`'s closers, `src/front/elab-binders.fs`, Lean's Binders.lean): `T explicit: x  b  forall` is Lean's `∀ x : T, b` (any binder kind), `fun` is `fun x : T => b` (blockImplicitLambda for an implicit or instance binder), `∃` is Lean's macro `Exists fun x : T => b` (an explicit binder only, else 524), `a b ->` is `a → b` (binder name `a._@._internal._hyg.0`, default kind); a variable whose binder's type is written as a function type takes one value per arrow and explicit `forall` (`Nat Nat -> explicit: f`, then `0 f`); 521 an instance binder of no class, 522 an instance parameter with no forward dependency (Lean's checkLocalInstanceParameters), 523 a binder named `_` (not supported yet), 13 no binder open; in kernel form `fun`, `forall` and `->` keep their kernel meaning (the Unicode spellings and `∃` are natural form only, 58) |
+| the other kernel-form words (`var#`, `^`, `level+`, ...) | | not supported yet in natural form (70) |
 | `'` and the notation words (`+`, `∧`, `<=`, ...; not `^`) in kernel-form text | | refused (58) |
 
 Each operator word is checked against the printer's notation table while
@@ -524,6 +525,7 @@ internal fault of LeanForth, exit 5 (review N1 of 2026-11-18).
 | 220 | invalid | Occurs check failed: Expression |
 | 300 | full | out of room: a Forth stack, the dictionary or the heap, with its THROW code |
 | 458 | invalid | this list is never closed: its closing word (], >> or ⟩) is missing |
+| 524 | invalid | ∃ binds an explicit variable only, as Lean's ∃ x : T, p does |
 | 455 | invalid | Unknown identifier |
 | 520 | invalid | Universe level offset |
 | 462 | invalid | Invalid `⟨...⟩` notation: The expected type of this term could not be determined |
@@ -532,6 +534,9 @@ internal fault of LeanForth, exit 5 (review N1 of 2026-11-18).
 | 465 | invalid | Invalid `⟨...⟩` notation: The expected type |
 | 466 | invalid | Insufficient number of fields for `⟨...⟩` constructor: Constructor |
 | 467 | invalid | Insufficient number of fields for `⟨...⟩` constructor: Constructor |
+| 521 | invalid | invalid binder annotation, type is not a class instance |
+| 522 | invalid | invalid parametric local instance, parameter with type |
+| 523 | unsupported | a binder named _ inside a term is not supported yet |
 | 459 | invalid | by-revert[ and by-clear[ take names of hypotheses up to ] |
 | 460 | invalid | this list takes one item at least |
 | 468 | invalid | <;> follows no tactic of its block (t1 <;> t2) |

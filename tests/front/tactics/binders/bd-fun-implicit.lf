@@ -1,0 +1,10 @@
+\ A fun over an implicit binder (statement slice B): no implicit lambda
+\ for it (Lean's blockImplicitLambda), its kind kept in the term and in
+\ the type inferred for it. A file of its own: its type's pi is the same
+\ term node as an explicit Nat → Nat, whose binder's name and kind the
+\ presentation table would then hold. The Lean twin is
+\ tests/front/tactics/binders/binders.lean's bd_fun_implicit.
+theorem bd_fun_implicit
+  Nat implicit: n  n  fun  Nat implicit: m  m 0 +  fun  =
+:= rfl
+end bd_fun_implicit

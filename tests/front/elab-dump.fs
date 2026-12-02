@@ -18,7 +18,9 @@ defer dump-data ( -- c-addr u )
 :noname s" tests/front/s1-slice.ndjson" ; is dump-lib
 :noname s" tests/front/s1-slice.elab.ndjson" ; is dump-data
 : dump-must ( outcome -- ) ok? 0= abort" elab-dump: a loading step failed" ;
-: .nm ( name -- ) dup lf-name-prefix@ ?dup if recurse ." ." then lf-name-text type ;
+\ A name, its numeric parts as numbers (an arrow's a._@._internal._hyg.0).
+: .part ( name -- ) dup lf-name-num? if lf-name-payload 0 .r else lf-name-text type then ;
+: .nm ( name -- ) dup lf-name-prefix@ ?dup if recurse ." ." then .part ;
 \ A level: its number when it is one; else a parameter's name, (succ L),
 \ (max L M), (imax L M), ?l for a metavariable (statement slice A; the
 \ Lean twins' pl prints the same).
@@ -45,6 +47,15 @@ defer .lv
 : .const ( t -- ) lf-term-first@ lf-cref-slot dup lf-cref-name@ drop .nm ." .{" .levels ." }" ;
 defer .t
 : .pair ( t c-addr u -- ) ." (" type space dup lf-term-first@ .t space lf-term-second@ .t ." )" ;
+\ A lambda's or pi's binder: nothing, or with binders-dump its name and
+\ kind as the presentation table holds them, NAME:K (K one of d i s c,
+\ as tests/front/tactics/binders/binders.lean prints; ?:? for none).
+defer .binder ( t -- )
+' drop is .binder
+: .kind ( kind -- ) s" disc" drop + c@ emit ;
+: .named ( t -- ) lf-pres-binder@ if swap .nm ." :" .kind else ." ?:?" then space ;
+: .bpair ( t c-addr u -- )
+  ." (" type space dup .binder dup lf-term-first@ .t space lf-term-second@ .t ." )" ;
 \ A let, LET (v, fun x : T => b), as Lean's letE x T v b: (let T v b),
 \ (let-nd T v b) for a have (tests/front/tactics/batch-b/batch-b.lean).
 : .let ( t c-addr u -- )
@@ -59,8 +70,8 @@ defer .t
   dup lf-lit-leaf? if lf-lit-cell 0 .r exit then
   dup lf-term-tag@ case
     lf-tag-let of s" let" .let endof  lf-tag-let-nondep of s" let-nd" .let endof
-    lf-tag-app of s" app" .pair endof  lf-tag-lam of s" lam" .pair endof
-    lf-tag-pi of s" pi" .pair endof  lf-tag-bvar of ." #" lf-term-first@ 0 .r endof
+    lf-tag-app of s" app" .pair endof  lf-tag-lam of s" lam" .bpair endof
+    lf-tag-pi of s" pi" .bpair endof  lf-tag-bvar of ." #" lf-term-first@ 0 .r endof
     lf-tag-constant of .const endof  lf-tag-projection of .proj endof
     >r drop ." ??" r> endcase ; is .t
 : .decl ( decl -- )
@@ -76,6 +87,9 @@ defer .t
 : s2-dump ( c-addr u -- )
   [: s" tests/front/s2-slice.ndjson" ;] is dump-lib
   [: s" tests/front/s2-slice.elab.ndjson" ;] is dump-data elab-dump ;
+\ S2's, each binder's name and kind printed (statement slice B,
+\ tests/front/tactics/binders/check.py).
+: binders-dump ( c-addr u -- ) ['] .named is .binder s2-dump ;
 \ by-decide's slice (tests/front/tactics/decide/check.py; plan S3a).
 : decide-dump ( c-addr u -- )
   [: s" tests/front/decide-slice.ndjson" ;] is dump-lib

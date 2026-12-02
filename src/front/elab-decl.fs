@@ -6,10 +6,11 @@
 \ Lean's order and handed over (front/handover.fs); a #check is
 \ elaborated where it stands.
 \ - The header (elabHeaders): each parameter's type by elabType
-\   (elab-term.fs), a free variable for it whose local, named and of the
-\   kind its binder word wrote, a local instance when its type is a class
-\   (local-instances.fs: an instance problem of that class is then not
-\   supported yet, plan FE3), is pushed on the current view; the
+\   (elab-term.fs), an instance binder's checks (521, 522), a free
+\   variable for it whose local, named and of the kind its binder word
+\   wrote, a local instance when its type is a class (local-instances.fs:
+\   an instance problem of that class is then not supported yet, plan
+\   FE3), is pushed on the current view (elab-binders.fs); the
 \   statement by elabType; synthesizeSyntheticMVarsNoPostponing (where
 \   default instances fire); instantiated; for a theorem or an axiom
 \   (levelMVarToParamHeaders, elabAxiom) its level metavariables named
@@ -88,6 +89,7 @@ require ./tactic-core.fs
 require ./elab-pending.fs
 require ./elab-app.fs
 require ./elab-term.fs
+require ./elab-binders.fs
 require ./local-instances.fs
 
 begin-structure /edc
@@ -125,20 +127,12 @@ action-of lfa-run-fresh constant edc-run-before
 : edc-fail ( outcome -- ) lf-tac-elab-detail lf-elab-code swap lfa-fail-see ;
 : edc-must ( outcome -- ) dup ok? if drop else edc-fail then ;
 
-\ ---- The header: parameters and statement. A parameter whose type is a
-\ class is a local instance (elabBinders' withLocalDecl: withNewFVar,
-\ local-instances.fs).
-: edc-new-local ( binder fvar -- local outcome )
-  swap dup lfa-binder-name @ swap lfa-binder-kind @ lf-local-new
-  ['] lf-local-classed ok-apply lf-elab-meta ;
-: edc-local ( binder fvar -- outcome )
-  edc-new-local ok-then? 0= if exit then lf-mctx-view swap lf-view-push lf-elab-meta
-  ok-then? if lf-mctx-view! outcome-ok then ;
-: edc-fvar ( binder type -- binder fvar outcome )
-  lf-lctx-local lf-elab-meta ;
+\ ---- The header: parameters and statement. Each parameter is
+\ elab-binders.fs's binder step (elabBinderViews: an instance binder's
+\ checks; withLocalDecl, a local instance when its type is a class).
 : edc-binder ( slot -- outcome )
-  lfa-binder dup lfa-binder-domain @ lf-elab-type ok-then? 0= if nip exit then
-  edc-fvar dup ok? if drop edc-local else nip nip then ;
+  lfa-binder dup lfa-binder-name @ swap dup lfa-binder-kind @ swap
+  lfa-binder-domain @ lf-elab-binder ;
 \ The parameters: the binders open at := (an axiom, which has no :=, all
 \ binders open at end).
 : edc-params ( -- n ) lfa-params dup 0< if drop lfa-depth then ;

@@ -22,9 +22,13 @@
 \   elabTypeStx (elab-level.fs); a universe parameter's name, or a level
 \   as written that no Sort or Type took, is Lean's Unknown identifier
 \   (455) where its elaborator fails (elab-level.fs's lf-level-culprit:
-\   no universe name is bound automatically, as autoImplicit false). An
-\   expected type whose whnfForall is a pi is unsupported (133: Lean's
-\   implicit lambda reads its binder's kind, plan FE2), but for an
+\   no universe name is bound automatically, as autoImplicit false); a
+\   forall, fun or arrow is elab-binders.fs's (lf-elab-binder-call,
+\   statement slice B), and as an application's head with $ not
+\   supported yet (139). An expected type whose whnfForall is a pi is
+\   unsupported (133: Lean's implicit lambda reads its binder's kind, plan
+\   FE2), but for a hole or a fun over an implicit or instance binder
+\   (blockImplicitLambda) and for an
 \   application's explicit argument whose binder's declared kind is
 \   explicit or strict implicit (lf-elab-arg-call, elab-app.fs).
 \ - binop% (elabOp): toTree (operands that are binop% are entered,
@@ -240,8 +244,11 @@ end-structure
 : et-hole ( node expected -- mvar outcome )
   over syn-a@ et-taken? if 2drop et-unported exit then et-hole-made ;
 : et-holed ( node expected -- mvar outcome frames 0 ) et-hole et-fr 0 ;
+\ A head that is no name: a hole, or a fun or forall applied with $
+\ (Lean's elabAppFn elaborates it apart, not ported: 139).
+: et-unnamed? ( node -- flag ) dup syn-hole? swap syn-binder? or ;
 : et-fn ( app -- f outcome )
-  syn-a@ dup syn-hole? if drop et-unported else et-head then ;
+  syn-a@ dup et-unnamed? if drop et-unported else et-head then ;
 
 \ ---- elabTerm: the position (Lean's withRef) set for the visit and put
 \ back at its end; the implicit-lambda test; the elaborator by kind.
@@ -255,13 +262,17 @@ end-structure
   lf-term-pi? if lfa-e-elab-lambda lf-elab-fail else outcome-ok then ;
 : et-app-call ( -- ... frames next ) 0 0 et-fr ['] frame-return lf-elab-app-call ;
 : et-num ( node expected -- term outcome frames 0 ) et-numeral et-fr 0 ;
+\ A variable head's binder kinds, from its type as written (elab-app.fs).
+: et-kinds! ( head -- )
+  dup syn-kind@ syn-k-var = if syn-b@ lf-elab-app-kinds! else drop then ;
 : et-atom ( node expected -- ... frames next )
-  swap et-head dup ok? 0= if nip nip et-failed exit then drop
-  swap lf-elab-app-new dup ok? 0= if et-failed exit then drop et-app-call ;
+  over et-head dup ok? 0= if nip nip nip et-failed exit then drop
+  swap lf-elab-app-new dup ok? 0= if nip et-failed exit then drop et-kinds! et-app-call ;
 \ f applied to node's arguments against the expected type (elabApp).
+: et-app-kinds! ( stx -- stx ) dup syn-kind@ syn-k-app = if dup syn-a@ et-kinds! then ;
 : et-app-with ( node f expected -- ... frames next )
   lf-elab-app-new dup ok? 0= if nip et-failed exit then drop
-  lf-elab-app-syntax! et-app-call ;
+  et-app-kinds! lf-elab-app-syntax! et-app-call ;
 : et-app ( node expected -- ... frames next )
   over et-fn ok-then? 0= if nip nip et-failed exit then swap et-app-with ;
 \ ---- elabAnonymousConstructor (Elab/BuiltinNotation.lean:43-102; plan
@@ -417,15 +428,28 @@ defer et-rel ( node expected -- ... frames next )
   drop lf-level-culprit dup et-at! et-culprit+
   lfa-e-tac-unknown-id lf-elab-fail et-failed ;
 : et-level? ( node -- flag ) syn-kind@ syn-k-universe syn-k-level-op one-of2? ;
-: et-dispatch ( node expected -- ... frames next )
-  over syn-hole? if et-holed exit then over et-op-kind? if et-op exit then
-  over et-level? if et-unknown exit then over syn-kind@ case
+\ forall, fun and the arrow: elab-binders.fs's visit (statement slice B),
+\ not supported without it.
+defer lf-elab-binder-call ( node expected -- ... frames next )
+: et-no-binders ( node expected -- -1 outcome frames 0 ) 2drop et-unported et-fr 0 ;
+' et-no-binders is lf-elab-binder-call
+: et-by-kind ( node expected -- ... frames next )
+  over syn-kind@ case
     syn-k-num of et-num endof syn-k-app of et-app endof syn-k-binrel of et-rel endof
     syn-k-anon of et-anon endof syn-k-sort of et-sort endof >r et-atom r> endcase ;
+: et-dispatch ( node expected -- ... frames next )
+  over syn-hole? if et-holed exit then over et-op-kind? if et-op exit then
+  over et-level? if et-unknown exit then
+  over syn-binder? if lf-elab-binder-call exit then et-by-kind ;
 : et-scoped ( node expected frames -- node expected ) drop swap et-at-scope swap ;
-\ (blockImplicitLambda: never for a hole, TermElabM.lean:1744.)
+\ blockImplicitLambda (TermElabM.lean:1744): never for a hole, nor for a
+\ fun over an implicit or instance binder (isLambdaWithImplicit, :1713).
+: et-implicit-fun? ( node -- flag )
+  dup syn-kind@ syn-k-fun <> if drop false exit then
+  syn-b@ syn-b@ lf-binder-implicit lf-binder-instance one-of2? ;
+: et-blocked? ( node -- flag ) dup syn-hole? swap et-implicit-fun? or ;
 : et-visit ( node expected frames -- ... frames next )
-  et-scoped over syn-hole? if et-dispatch exit then
+  et-scoped over et-blocked? if et-dispatch exit then
   dup et-lambda? dup ok? 0= if nip nip et-failed exit then drop et-dispatch ;
 :noname ( node expected frames cont -- ... frames next ) ['] et-visit lf-elab-open ;
 is lf-elab-term-call
@@ -737,5 +761,9 @@ is et-rel
 : lf-elab-ensuring ( node expected -- term outcome )
   over et-at! tuck lf-elab-term ok-then? if swap lf-elab-ensure else nip no-result then ;
 : lf-elab-term-reset ( -- ) et-tree slab-clear et-ops slab-clear ;
+\ elabType's halves for a visit (elab-binders.fs): Sort ?u, the expected
+\ type to visit a type against, and ensureType of what it gave.
+synonym lf-elab-sort-new et-sort-mvar   ( -- sort outcome )
+synonym lf-elab-ensure-type et-ensure-type   ( e -- e outcome )
 
 base !   \ the BASE this file was loaded with

@@ -34,6 +34,9 @@
 \       named name, of kind bi, pushed on the current view (view' the
 \       result, not made current); the local a local instance when its
 \       type is a class (lf-local-classed below)
+\   lf-local-push ( fvar name bi -- fvar view' )  the same for a free
+\       variable made already (elabFunBinderViews' mkLocalDecl after
+\       propagateExpectedType: front/elab-binders.fs)
 \   lf-local-classed ( local -- local' outcome )  deferred: withNewFVar
 \       (Basic.lean:1819) and withNewLocalInstances (:1441), the local
 \       with its class when isClass? of its type finds one; every local
@@ -83,7 +86,10 @@
 \ mkForallFVars' xs, a context where locals follow the xs or that holds only
 \ some of them, and any other metavariable left in e (delayed-assigned,
 \ or inside e) whose context holds one of the xs: all unsupported
-\ (Lean's elimMVarDeps would revert it).
+\ (Lean's elimMVarDeps would revert it), but for one inside e that is
+\ unassigned, assignable and natural or synthetic, its context ending
+\ with the xs: reverted as elimMVar does, assigned ?n xs (statement
+\ slice B: a fun's pending instance problems; tl-closed).
 \ Untrusted: only the kernel's check of the finished term decides.
 \ State: tl-frames (a telescope's frame, one per telescope open,
 \ meta-must.fs's lf-with-record, in the checker context, ADR 0009) and
@@ -130,6 +136,7 @@ defer lf-local-classed ( local -- local' outcome )
   2>r dup 2r> tl-classed lf-mctx-view swap lf-view-push lf-must ;
 : lf-local-decl-new ( type name bi -- fvar view' )
   rot lf-lctx-local lf-must -rot tl-pushed ;
+synonym lf-local-push tl-pushed   ( fvar name bi -- fvar view' )
 \ mkLetDecl: a let variable, or with nondep a have (its value hidden).
 : tl-let-fvar ( type val nondep -- fvar ) if lf-lctx-have else lf-lctx-let then lf-must ;
 : lf-let-decl-new ( type val name nondep -- fvar view' )
@@ -264,6 +271,7 @@ begin-structure /tle
   field: tle-mvar        \ e
   field: tle-n           \ the variables' count
   field: tle-xs          \ and address (2! stores the pair)
+  field: tle-found       \ a metavariable inside e that sees them (tl-closed)
 end-structure
 /tle context-record: tle
 : tle! ( mvar addr n -- ) tle tle-n 2! tle tle-mvar ! ;
@@ -299,15 +307,29 @@ defer tl-bind-in ( e addr n view mode -- e' )
   >r over swap r> tle! dup lf-mvar-open? 0= if exit then
   tle-view tle-sees? 0= if exit then
   tle-tail? 0= if lf-unported then tle tle-xs @ tle tle-n @ tl-revert ;
-\ elimMVarDeps beyond that case: a metavariable left in e (delayed-
-\ assigned, or inside e) that sees one of the variables, or has no
-\ context, is refused (unsupported; Lean would revert it). The test
-\ throws nothing and writes nothing (it runs inside lf-term-holds-with?'s
-\ walk); its context is unused.
+\ elimMVarDeps beyond that case (statement slice B): each metavariable
+\ left inside e that sees one of the variables is reverted as elimMVar
+\ does, when it is unassigned and assignable, natural or synthetic, its
+\ context ending with them (assigned ?n xs, ?n of its kind in the context
+\ before them), and e instantiated again; any other (synthetic opaque,
+\ whose ?n xs Lean puts in e's place, delayed-assigned, not assignable,
+\ with locals after the variables, or with no context) is refused
+\ (unsupported). The test throws nothing and writes only tle-found (it
+\ runs inside lf-term-holds-with?'s walk, whose context is the cell).
 : tl-sees-xs? ( x leaf -- x flag )
   dup lf-mvar? 0= if drop false exit then lf-mvar-view 0= if true exit then tle-sees? ;
-: tl-closed ( e -- e )
-  dup 0 ['] tl-sees-xs? lf-term-holds-with? lf-must if lf-unported then ;
+: tl-keep ( addr leaf -- addr flag )
+  2dup tl-sees-xs? nip if over ! true else drop false then ;
+: tl-offender ( e -- mvar true | false )
+  tle tle-found ['] tl-keep lf-term-holds-with? lf-must dup if tle tle-found @ swap then ;
+: tl-assignable? ( mvar -- flag )
+  dup lf-mvar-open? over lf-mvar-assignable? and 0= if drop false exit then
+  lf-mvar-kind dup if drop mv-opaque <> then ;
+: tl-xs ( -- addr n ) tle tle-n 2@ ;
+: tl-inner ( e mvar -- e' )
+  dup tl-assignable? 0= if lf-unported then
+  dup tl-xs tle! tle-tail? 0= if lf-unported then tl-xs tl-revert drop lf-instantiate! ;
+: tl-closed ( e -- e ) begin dup tl-offender 0= if exit then tl-inner again ;
 : tl-binding ( e addr n view mode -- e' )
   2>r 2>r lf-instantiate! 2r@ tl-elim tl-closed 2r> 2r> tl-bound ;
 ' tl-binding is tl-bind-in

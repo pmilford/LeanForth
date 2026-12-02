@@ -7,9 +7,11 @@
 \ synthesizePendingAndNormalizeFunType,
 \ isNextOutParamOfLocalInstanceAndResult), with no named arguments, no @
 \ and no .. (plan FE2), and TermElabM's ensureHasType. A binder's kind is
-\ read from the head constant's declared type (lf-menv-kinds, S1 4), never
-\ from a term node: a binder that only whnf or an argument shows, or a
-\ binder of a head that is no constant, answers 136 (plan S5).
+\ read from the head constant's declared type (lf-menv-kinds, S1 4), or a
+\ variable head's binder's type as written (lf-elab-app-kinds! ( tnode
+\ -- ), statement slice B: syntax.fs's syn-pi-kind), never from a term
+\ node: a binder that only whnf or an argument shows, or a binder of
+\ another head, answers 136 (plan S5).
 \ - An activation, lf-elab-app-new ( f expected -- outcome ) (expected -1:
 \   none), holds f, the rest of its type (Lean's fType, loose bound
 \   variables for the arguments so far, fArgs), the instance
@@ -97,6 +99,7 @@ begin-structure /ea
   field: ea-support    \ resultIsOutParamSupport
   field: ea-head       \ the head constant's declaration, or -1
   field: ea-stx        \ the syntax application, or -1
+  field: ea-tstx       \ a variable head's type as written (syntax.fs), or -1
   field: ea-next       \ its next argument
   field: ea-xs         \ elaborated arguments: the first in ea-xargs
   field: ea-xi         \ the next of them
@@ -156,11 +159,12 @@ defer lf-elab-arg-call ( node expected frames cont -- ... frames next )
 : ea ( -- addr ) ea-acts slab-last ;
 : ea-fill ( f expected addr -- )
   dup /ea erase tuck ea-expected ! tuck ea-f ! -1 over ea-outparam !
-  true over ea-support ! -1 over ea-head ! -1 over ea-stx !
-  ea-args slab-count over ea-fargs !
-  ea-insts slab-count over ea-inst0 ! ea-xargs slab-count swap ea-xs ! ;
+  true over ea-support ! -1 over ea-head ! -1 over ea-stx ! -1 over ea-tstx !
+  ea-args slab-count over ea-fargs ! ea-insts slab-count over ea-inst0 !
+  ea-xargs slab-count swap ea-xs ! ;
 : lf-elab-app-new ( f expected -- outcome ) ea-acts ['] ea-fill lf-elab-record+ ;
 : lf-elab-app-syntax! ( app -- ) ea ea-stx ! ;
+: lf-elab-app-kinds! ( tnode -- ) ea ea-tstx ! ;
 : lf-elab-app-term+ ( term -- outcome ) ea-xargs slab-push ;
 : lf-elab-app-plain ( -- ) false ea ea-support ! ;
 : ea-end ( term outcome frames -- term outcome frames 0 )
@@ -193,8 +197,10 @@ defer lf-elab-arg-call ( node expected frames cont -- ... frames next )
 : ea-inst-args ( e -- e' outcome )
   ea-reversed ok-then2? if lf-meta-instantiate-rev-beta else nip no-result then
   lf-elab-meta ;
+: ea-written-kind ( k -- kind true | false )
+  ea ea-tstx @ dup 0< if 2drop false exit then swap syn-pi-kind ;
 : ea-kind-of ( k -- kind true | false )
-  ea ea-head @ dup 0< if 2drop false exit then swap lf-menv-kind@ ;
+  ea ea-head @ dup 0< if drop ea-written-kind exit then swap lf-menv-kind@ ;
 : ea-kind ( -- kind true | false ) ea-paramidx ea-kind-of ;
 : ea-closed? ( t -- flag outcome )
   lf-meta-loose lf-elab-meta ok-then? if 0= outcome-ok then ;

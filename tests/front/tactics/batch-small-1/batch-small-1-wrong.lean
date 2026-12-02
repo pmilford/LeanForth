@@ -3,7 +3,7 @@
 -- file must print is Lean's. w_funext is LeanForth's own (check.py's OWN: Lean prints
 -- `@funext`, LeanForth `funext`). The u_* theorems are u-*.lf texts LeanForth answers not
 -- supported yet for, which Lean rejects too (u_gen_type: not type correct; u_ii_left_out: no
--- instance); Lean accepts u_gen_star and u_funext_add, and refuses u_gen_blank and
+-- instance); Lean accepts u_gen_star, and refuses u_gen_blank and
 -- u_rename_blank in its parser, so they are not here.
 set_option linter.unusedVariables false
 

@@ -207,18 +207,36 @@ view0 lf-mctx-view!
 T{ partial-xs -> -4205 }T
 \ mkLambdaFVars leaves no metavariable that sees x (Lean's elimMVarDeps
 \ reverts it): a delayed-assigned one (?n of fun y => ?n y, which ?g of
-\ context x, y gives; ?n's context holds x), or one inside e
-\ (Nat.succ ?g, ?g in view1), is refused, unsupported; one that does not
-\ see x stays (above).
+\ context x, y gives; ?n's context holds x) is refused, unsupported; one
+\ inside e, natural or synthetic (Nat.succ ?g, ?g in view1), is reverted
+\ as elimMVar does (statement slice B): ?g assigned ?n x, ?n new in the
+\ context before x, and e fun x => Nat.succ (?n x); a synthetic opaque
+\ one inside e is refused; one that does not see x stays (above).
 : lam-y ( -- e ) fy xs ! goal @ xs 1 lf-mk-lambda-fvars ;
 : delayed-e ( -- code )
   nat mv-opaque view-xy lf-mvar-new-at made goal ! view-xy lf-mctx-view! lam-y aux goal !
   view1 lf-mctx-view! ['] lam-goal catch view0 lf-mctx-view! ;
 T{ delayed-e -> -4205 }T
 : succ-goal ( -- e ) fx xs ! s" Nat.succ" lf-mk-const0 goal @ lf-mk-app xs 1 lf-mk-lambda-fvars ;
-: inner-e ( -- code ) mv-natural new-in-view1 view1 lf-mctx-view! ['] succ-goal catch
+: inner-e ( kind -- e code ) new-in-view1 view1 lf-mctx-view! ['] succ-goal catch
   view0 lf-mctx-view! ;
-T{ inner-e -> -4205 }T
+: inner-arg ( e -- arg ) lf-term-second@ lf-term-second@ ;
+: inner-aux ( e -- aux ) inner-arg lf-term-first@ ;
+T{ mv-natural inner-e nip -> 0 }T
+T{ mv-natural inner-e drop inner-arg lf-term-second@ lf-term-bvar? -> true }T
+T{ mv-natural inner-e drop inner-aux dup lf-mvar-view drop lf-view-count swap lf-mvar-kind drop
+   -> 0 mv-natural }T
+T{ mv-natural inner-e drop inner-aux goal @ lf-mvar-value drop lf-term-first@ = -> true }T
+T{ mv-synthetic inner-e drop inner-aux lf-mvar-kind drop -> mv-synthetic }T
+T{ mv-opaque inner-e -> -4205 }T
+\ Refused too: a natural one inside e whose context has a local after x
+\ (y), and a leaf of no metavariable of this context (another epoch's).
+: inner-after ( -- code ) view2 nat mv-natural lf-mctx-view lf-mvar-new-at made goal !
+  ['] succ-goal catch view0 lf-mctx-view! ;
+: foreign ( -- e ) 0 12345 lf-mvar-leaf drop ;
+: lam-foreign ( -- e ) fx xs ! s" Nat.succ" lf-mk-const0 foreign lf-mk-app xs 1 lf-mk-lambda-fvars ;
+T{ inner-after -> -4205 }T
+T{ foreign lf-mvar-view view1 lf-mctx-view! ' lam-foreign catch view0 lf-mctx-view! -> false -4205 }T
 
 \ HAdd.hAdd {α β γ} [self : HAdd α β γ] : α → β → γ (a new run).
 lf-author-begin

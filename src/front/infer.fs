@@ -20,7 +20,9 @@
 \   into pis over them (mkForallFVars), each with its lambda's name and
 \   kind.
 \ - a pi (inferForallType): its binders opened, the body's level and the
-\   domains' (getLevel) combined with mkLevelIMax' and normalized.
+\   domains' (getLevel) combined with mkLevelIMax' and normalized; a
+\   domain, or a lambda's body, that is itself a pi is inferred so,
+\   nested (statement slice B).
 \ - a projection e.i, alone or at an application's head (inferProjType,
 \   S2 merge B: n + 0 unfolds to instAddNat.1 n 0): e's type, whnf'd,
 \   must be the inductive type S with one constructor applied to its
@@ -30,8 +32,8 @@
 \ A number literal's type is Nat (Lean's Literal.type).
 \ Never a guess: unsupported for a let or string literal, an
 \ application with any other head, a lambda or pi whose body or domain
-\ is itself a lambda or pi or none of the above (nested telescopes, let
-\ telescopes: plan FE1c), a projection of a structure with indices or
+\ is a lambda, a let or none of the above (let telescopes: plan FE1c),
+\ a projection of a structure with indices or
 \ of a term that is or is headed by a projection, lambda, pi or let (a
 \ nested inference: plan FE1c), a lambda's type holding a
 \ metavariable (mkForallFVars's elimMVarDeps), a level Lean would get by
@@ -280,9 +282,14 @@ lf-tag-fvar lf-tag-mvar lf-tag-symbolic-sort lf-tag-lam 4 lf-tags constant if-in
   dup lf-term-first@ lf-lctx-local ok-then? 0= if if-fail exit then
   dup if-xs slab-push ok-then? 0= if if-fail exit then
   lf-meta-open ;
-: if-telescope ( term -- body outcome )
-  if-xs slab-clear if-lams slab-clear
-  begin dup if-lam? while if-open ok-then? 0= if no-result exit then repeat outcome-ok ;
+: if-fresh ( -- ) if-xs slab-clear if-lams slab-clear ;
+\ Each binder of the node kind tag opened, outermost first, above any an
+\ enclosing telescope opened (lambdaTelescope, forallTelescope).
+: if-opened ( term tag -- body outcome )
+  begin over if-tag over = while
+    swap if-open ok-then? 0= if nip no-result exit then swap
+  repeat drop outcome-ok ;
+: if-telescope ( term -- body outcome ) lf-tag-lam if-opened ;
 : if-abstract ( term n -- term' outcome )
   swap lf-instantiate-mvars ok-then? 0= if nip no-result exit then swap
   over if-holes? if 2drop -1 outcome-unsupported exit then
@@ -296,7 +303,11 @@ lf-tag-fvar lf-tag-mvar lf-tag-symbolic-sort lf-tag-lam 4 lf-tags constant if-in
   if-xs slab-count tuck if-abstract ok-then? 0= if nip no-result exit then
   swap begin dup 0> while 1- tuck if-pi ok-then? 0= if nip no-result exit then swap repeat
   drop outcome-ok ;
-: if-body ( term -- type outcome ) if-app ;
+\ A lambda's body or a pi's domain that is itself a pi: its type by
+\ inferForallType, nested (statement slice B: (p → q) → q, fun x => ∀ y,
+\ p); its binders pushed above the enclosing telescope's and popped again.
+defer if-nested ( pi -- type outcome )
+: if-body ( term -- type outcome ) dup if-tag lf-tag-pi = if if-nested exit then if-app ;
 : if-lambda ( lam -- type outcome )
   if-telescope ['] if-body ok-apply ['] if-close ok-apply ;
 
@@ -319,24 +330,25 @@ lf-tag-fvar lf-tag-mvar lf-tag-symbolic-sort lf-tag-lam 4 lf-tags constant if-in
   lf-whnf-core ['] if-delta ok-apply ['] if-sort-of ok-apply ;
 : if-get-level ( type -- level outcome )
   if-body ['] if-sort-level ok-apply ;
-: if-pi-telescope ( term -- body outcome )
-  if-xs slab-clear if-lams slab-clear
-  begin dup if-pi? while if-open ok-then? 0= if no-result exit then repeat outcome-ok ;
+: if-pi-telescope ( term -- body outcome ) lf-tag-pi if-opened ;
 : if-imax-of ( lvl level -- lvl' outcome ) swap lf-meta-imax ;
-: if-imax-step ( lvl i -- lvl' outcome )
-  if-x lf-fvar-type if-get-level ['] if-imax-of ok-apply2 ;
-: if-imaxes ( lvl -- lvl' outcome )
-  if-xs slab-count begin dup 0> while
-    1- tuck if-imax-step ok-then? 0= if nip no-result exit then swap
-  repeat drop outcome-ok ;
+\ The last binder opened, popped: a nested pi in its domain pushes its own.
+: if-x-pop ( -- fvar ) if-lams slab-drop if-xs slab-pop ;
+: if-imax-step ( lvl -- lvl' outcome )
+  if-x-pop lf-fvar-type if-get-level ['] if-imax-of ok-apply2 ;
+\ The binders above base, the slabs' count when the telescope began.
+: if-imaxes ( base lvl -- lvl' outcome )
+  begin over if-xs slab-count < while
+    if-imax-step ok-then? 0= if nip no-result exit then
+  repeat nip outcome-ok ;
 : if-forall ( pi -- type outcome )
-  if-pi-telescope ['] if-get-level ok-apply ['] if-imaxes ok-apply
+  if-xs slab-count swap if-pi-telescope ['] if-get-level ok-apply ['] if-imaxes ok-apply2
   ['] lf-meta-level-normalize ok-apply ['] if-sort-new ok-apply ;
+' if-forall is if-nested
 
 : if-run ( term -- type outcome )
-  dup lf-term-root? 0= if outcome-invalid if-fail exit then
-  dup if-lam? if if-lambda exit then
-  dup if-pi? if if-forall else if-body then ;
+  if-fresh dup lf-term-root? 0= if outcome-invalid if-fail exit then
+  dup if-lam? if if-lambda else if-body then ;
 \ withInferTypeConfig (InferType.lean:228-234): whnfCore's settings at
 \ their defaults (meta-config.fs) while the type is inferred, put back
 \ after; at the defaults, as Lean, no scope at all.

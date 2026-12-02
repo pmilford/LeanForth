@@ -1,0 +1,28 @@
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"bd_forall","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"⊢ (n : Nat) → n + 0 = n","goals_after":["n : Nat\n⊢ n + 0 = n"],"parent":0,"source":"8:7","step":1,"tactic":"intro","word":"by-intro:"}
+{"goal_before":"n : Nat\n⊢ n + 0 = n","goals_after":[],"parent":0,"source":"8:19","step":2,"tactic":"rfl","word":"by-rfl"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"bd_nested","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":4}}
+{"goal_before":"⊢ (a b : Nat) → a = b → b = a","goals_after":["a : Nat\n⊢ (b : Nat) → a = b → b = a"],"parent":0,"source":"13:7","step":1,"tactic":"intro","word":"by-intro:"}
+{"goal_before":"a : Nat\n⊢ (b : Nat) → a = b → b = a","goals_after":["a b : Nat\n⊢ a = b → b = a"],"parent":0,"source":"13:19","step":2,"tactic":"intro","word":"by-intro:"}
+{"goal_before":"a b : Nat\n⊢ a = b → b = a","goals_after":["a b : Nat\nh : a = b\n⊢ b = a"],"parent":0,"source":"13:31","step":3,"tactic":"intro","word":"by-intro:"}
+{"goal_before":"a b : Nat\nh : a = b\n⊢ b = a","goals_after":[],"parent":0,"source":"13:55","step":4,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"bd_shadow","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":3}}
+{"goal_before":"⊢ Nat → (n : Nat) → n = n","goals_after":["a : Nat\n⊢ (n : Nat) → n = n"],"parent":0,"source":"18:7","step":1,"tactic":"intro","word":"by-intro:"}
+{"goal_before":"a : Nat\n⊢ (n : Nat) → n = n","goals_after":["a b : Nat\n⊢ b = b"],"parent":0,"source":"18:19","step":2,"tactic":"intro","word":"by-intro:"}
+{"goal_before":"a b : Nat\n⊢ b = b","goals_after":[],"parent":0,"source":"18:31","step":3,"tactic":"rfl","word":"by-rfl"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"bd_sort","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":3}}
+{"goal_before":"⊢ (α : Sort u) → (a : α) → a = a","goals_after":["α : Sort u\n⊢ (a : α) → a = a"],"parent":0,"source":"24:7","step":1,"tactic":"intro","word":"by-intro:"}
+{"goal_before":"α : Sort u\n⊢ (a : α) → a = a","goals_after":["α : Sort u\na : α\n⊢ a = a"],"parent":0,"source":"24:20","step":2,"tactic":"intro","word":"by-intro:"}
+{"goal_before":"α : Sort u\na : α\n⊢ a = a","goals_after":[],"parent":0,"source":"24:32","step":3,"tactic":"rfl","word":"by-rfl"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"bd_arrows","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":4}}
+{"goal_before":"p q : Prop\n⊢ (p → q) → p → q","goals_after":["p q : Prop\nf : p → q\n⊢ p → q"],"parent":0,"source":"7:7","step":1,"tactic":"intro","word":"by-intro:"}
+{"goal_before":"p q : Prop\nf : p → q\n⊢ p → q","goals_after":["p q : Prop\nf : p → q\nhp : p\n⊢ q"],"parent":0,"source":"7:19","step":2,"tactic":"intro","word":"by-intro:"}
+{"goal_before":"p q : Prop\nf : p → q\nhp : p\n⊢ q","goals_after":["p q : Prop\nf : p → q\nhp : p\n⊢ p"],"parent":0,"source":"7:36","step":3,"tactic":"apply","word":"by-apply"}
+{"goal_before":"p q : Prop\nf : p → q\nhp : p\n⊢ p","goals_after":[],"parent":0,"source":"7:50","step":4,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"bd_right","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":3}}
+{"goal_before":"p q : Prop\n⊢ p → q → p","goals_after":["p q : Prop\nhp : p\n⊢ q → p"],"parent":0,"source":"13:7","step":1,"tactic":"intro","word":"by-intro:"}
+{"goal_before":"p q : Prop\nhp : p\n⊢ q → p","goals_after":["p q : Prop\nhp : p\nhq : q\n⊢ p"],"parent":0,"source":"13:20","step":2,"tactic":"intro","word":"by-intro:"}
+{"goal_before":"p q : Prop\nhp : p\nhq : q\n⊢ p","goals_after":[],"parent":0,"source":"13:38","step":3,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"bd_type","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"⊢ (α : Type) → (α → α) = (α → α)","goals_after":["α : Type\n⊢ (α → α) = (α → α)"],"parent":0,"source":"18:7","step":1,"tactic":"intro","word":"by-intro:"}
+{"goal_before":"α : Type\n⊢ (α → α) = (α → α)","goals_after":[],"parent":0,"source":"18:20","step":2,"tactic":"rfl","word":"by-rfl"}

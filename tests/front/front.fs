@@ -204,7 +204,7 @@ T{ s\" s\" Dvd.dvd\" lfn-own-name: $" reg s" reader.fs: a word with a meaning of
 T{ s" theorem t Nat explicit: n 0 n + n = := ' Nat.succ n $ end t" nfails -> 71 1 55 }T
 T{ s" zz" lf-words search-wordlist s" <<<" lf-words search-wordlist -> 0 0 }T
 \ The words.fs list: a word reserved already aborts.
-T{ s" lfa-natural-words +" reg s" words.fs: reserved twice" says? -> -2 true }T
+T{ s" lfa-naturals +" reg s" words.fs: reserved twice" says? -> -2 true }T
 T{ s\" theorem t\n 123456789\n 1 = := by end t" nfails -> 71 3 12 }T
 T{ lf-front-statement syn-b@ dup syn-a@ swap at -> 123456789 2 2 }T
 
@@ -222,7 +222,7 @@ T{ s" axiom a Nat end a" nfails -> 71 1 13 }T
 \ text writes u 1 +, read as a level by Sort or Type; statement slice A).
 T{ s" theorem t 0 1 level+ := 0 end t" nfails -> 70 1 15 }T
 T{ lf-author-code lf-author-outcome -> outcome-unsupported }T
-T{ s" theorem t Nat explicit: n n n fun := n end t" nfails -> 70 1 31 }T
+T{ s" theorem t Nat explicit: n n n var# := n end t" nfails -> 70 1 31 }T
 T{ s" theorem t 0 lit# := n end t" nfails -> 70 1 13 }T
 T{ s" kernel-form theorem t Prop explicit: p p := p end t" nrun -> outcome-ok }T
 T{ s" kernel-form kernel-form theorem t Prop explicit: p p := p end t" nrun -> outcome-ok }T
@@ -263,8 +263,10 @@ T{ s" theorem t universe u Nat explicit: n ' u := n end t" nfails see-at -> 59 1
 \ (Nat.add, a definition, heads the variable's type) is not supported yet.
 T{ s" theorem t 1 2 Nat.add explicit: x x := x end t" nfails -> 73 1 35 }T
 T{ lf-author-code lf-author-outcome -> outcome-unsupported }T
-\ So is a type written with an operator: its head needs elaboration.
-T{ s" theorem t 0 0 = explicit: h h := h end t" nfails -> 73 1 29 }T
+\ So is a type written with an arithmetic operator: its head needs
+\ elaboration (a relation's, a Prop, takes none: statement slice B).
+T{ s" theorem t 0 0 + explicit: h h := h end t" nfails -> 73 1 29 }T
+T{ s" theorem t 0 0 = explicit: h h := h end t" nfails -> 71 1 36 }T
 \ The other binder words, a variable as a type (no arguments), and
 \ namespaces in natural form.
 T{ s" theorem t Nat implicit: a Nat strict-implicit: b Nat instance: c a b = := a end t"

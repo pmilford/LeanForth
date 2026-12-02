@@ -1,0 +1,8 @@
+\ An instance binder over a function into a class whose parameter has no
+\ forward dependency (statement slice B): Lean's
+\ checkLocalInstanceParameters error, 522. The Lean twin is
+\ binders-wrong.lean's w_local_instance.
+theorem w_local_instance
+  Prop explicit: p  Nat p Decidable -> instance: d  p p =  forall forall
+:= by by-sorry
+end w_local_instance

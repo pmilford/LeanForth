@@ -10,6 +10,9 @@
 {"tactic_steps":{"axioms":["Quot.sound"],"cut":false,"declaration":"fx_blank","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
 {"goal_before":"⊢ Nat.succ = Nat.succ","goals_after":["x✝ : Nat\n⊢ Nat.succ x✝ = Nat.succ x✝"],"parent":0,"source":"46:3","step":1,"tactic":"funext","word":"by-funext["}
 {"goal_before":"x✝ : Nat\n⊢ Nat.succ x✝ = Nat.succ x✝","goals_after":[],"parent":0,"source":"47:3","step":2,"tactic":"rfl","word":"by-rfl"}
+{"tactic_steps":{"axioms":["Quot.sound"],"cut":false,"declaration":"fx_two","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"⊢ Nat.add = Nat.add","goals_after":["x y : Nat\n⊢ Nat.add x y = Nat.add x y"],"parent":0,"source":"59:3","step":1,"tactic":"funext","word":"by-funext["}
+{"goal_before":"x y : Nat\n⊢ Nat.add x y = Nat.add x y","goals_after":[],"parent":0,"source":"60:3","step":2,"tactic":"rfl","word":"by-rfl"}
 {"tactic_steps":{"axioms":[],"cut":false,"declaration":"ii_sub","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
 {"goal_before":"a b : Nat\n⊢ @Subsingleton (Decidable (a = b))","goals_after":[],"parent":0,"source":"10:3","step":1,"tactic":"infer_instance","word":"by-infer-instance"}
 {"tactic_steps":{"axioms":[],"cut":false,"declaration":"ii_have","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":3}}

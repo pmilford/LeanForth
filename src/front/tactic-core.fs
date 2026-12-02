@@ -310,8 +310,12 @@ end-structure
   ['] tcr-blank. lf-tac-spaced. 0 swap ['] tcr-rest. ok-with nip ;
 : tcr-rest-detail ( term -- )
   ['] tcr-inline. lf-tac-inline lf-elab-below ?dup if ['] execute lf-tac-detail then ;
+\ One without: its term indented, then what lf-elab-below! gave (a note
+\ after indentExpr: elab-binders.fs's 521 and 522).
+: tcr-below. ( -- outcome ) lf-elab-below ?dup if execute else outcome-ok then ;
+: tcr-indented. ( term -- outcome ) lf-tac-indented. dup ok? if drop tcr-below. then ;
 : tcr-term-detail ( term -- )
-  dup 0< if drop else ['] lf-tac-indented. lf-tac-detail then ;
+  dup 0< if drop else ['] tcr-indented. lf-tac-detail then ;
 : lf-tac-elab-detail ( -- )
   lf-elab-error-term lf-elab-rest nip if tcr-rest-detail else tcr-term-detail then ;
 \ (Lean's logged class, tactic-run.fs's lf-tac-log-fail: final when the

@@ -174,6 +174,11 @@ statement, then `:= by`, the tactics, and `end NAME`. Everything is postfix: the
 | not P; a is not b | `a b = ¬` | `¬ a = b`; `a ≠ b` |
 | P if and only if Q | `a b = b a = ↔` | `a = b ↔ b = a` |
 | there is an x equal to a | `' Eq a $ Exists` | `∃ x, a = x` |
+| there is an x with x + x = 4 | `Nat explicit: x  x x + 4 =  ∃` | `∃ x : Nat, x + x = 4` |
+| for every n, n + 0 = n | `Nat explicit: n  n 0 + n =  ∀` (or `forall`) | `∀ n : Nat, n + 0 = n` |
+| if a = b then b = a | `a b =  b a =  →` (or `->`) | `a = b → b = a` |
+| a function f from Nat to Nat, and f 0 | `Nat Nat → explicit: f`, then `0 f` | `(f : Nat → Nat)`, `f 0` |
+| the function x ↦ x + 1 | `Nat explicit: x  x 1 +  fun` (or `λ`) | `fun x : Nat => x + 1` |
 | a is at most b, as a hypothesis and as the statement | `a b ≤ explicit: h`, `a b ≤` | `(h : a ≤ b)`, `: a ≤ b` |
 | the statement True | `True` on the statement's line | `: True` |
 | a hypothesis of an empty or trivial type | `False explicit: h`, `True explicit: h`, `Empty explicit: x` | `(h : False)` |
@@ -190,7 +195,8 @@ ordinary Forth (`:`, `s"`, `if ... then`), the opener is known when a list start
 reported there, and the reader builds a tree of steps that runs later, so a quotation adds nothing.
 
 Three things that trip a first attempt. A tactic needs `:= by`; a bare `:=` before a tactic is error 81. A
-statement in this form cannot hold `→` or `∀` yet, so a goal to introduce is made by `by-revert[ h ]` first. When
+binder word inside the statement belongs to the next `∀`, `fun` or `∃`; one that none closes before `:=` is a
+parameter of the theorem ([Binders inside terms](#binders-inside-terms)). When
 the goal is a negation, `' k by-exact` answers 133 (not supported yet); use `' k by-absurd`, or
 `by-contra[ h ]` and go on from `h`. The line that gives your theorem's verdict is `NAME: accepted`; the lines
 before it are the library's declarations, and a file stops at its first error.
@@ -270,8 +276,9 @@ In **natural form** you write `0 n + n =` and the elaborator (see
 [elaboration](#elaboration)) supplies what Lean would infer: which type
 each number has, which `+` is meant, hidden arguments. In the **kernel
 form** nothing is inferred: every hidden argument and universe level is
-written out, and a few words (`^` as a level, `level+`, `fun`, `forall`,
-`->`) exist only there. The kernel form is what the checker finally works with.
+written out, and a few words (`^` as a level, `level+`, `var#`) exist only
+there; `fun`, `forall` and `->` exist in both, in kernel form around
+finished kernel terms. The kernel form is what the checker finally works with.
 
 ### Postfix order, and what the symbols mean
 
@@ -761,13 +768,14 @@ Errors named in the "Function" cells are codes of `src/author/errors.fs`.
 | `kernel-form` | `( -- )` | none; acts outside declarations | switches the rest of the run to the kernel form | Error 57 inside a declaration. |
 | `\ TEXT` | `( -- )` | the rest of the line | nothing | A comment to the end of the line. |
 | `( TEXT)` | `( -- )` | text up to `)` on the same line | nothing | A comment; without `)` on its line it is error 42. |
-| `->` | `( a b -- t )` | none; kernel form only | takes two types, leaves the function type | `A B ->` is Lean's `A → B`. |
-| `fun` `forall` | `( v -- t )` | none; kernel form only | closes the innermost open binder around the one value above it | A λ (function) or a Π (for all) over that binder; errors 13 no binder open, 12 body not one expression. |
+| `->` `→` | `( a b -- t )` | none; both forms (`→` natural form only) | takes two types, leaves the function type | `A B ->` is Lean's `A → B`; `a b = b a = →` is `a = b → b = a`. In natural form a binder named `a._@._internal._hyg.0`, Lean's, of kind default. |
+| `fun` `λ` `forall` `∀` | `( v -- t )` | none; both forms (`λ`, `∀` natural form only) | closes the innermost open binder around the one value above it | A λ (function) or a Π (for all) over that binder, of the binder's kind; see [Binders inside terms](#binders-inside-terms). Errors 13 no binder open, 12 body not one expression, 521 and 522 Lean's checks of an instance binder, 523 a binder named `_` (not supported yet). |
+| `∃` | `( v -- t )` | none; natural form only | closes the innermost open binder, which must be explicit (524), around the proposition above it | Lean's `∃ x : T, p`, its macro `Exists fun x : T => p`. |
 | `Prop` | `( -- t )` | none; both forms | leaves the sort of propositions, `Sort 0` | Lean's `Prop`. See [Sorts and levels](#sorts-and-levels-in-natural-form). |
 | `Type` `Sort` | natural: `( [l] -- t )`; kernel: see the programming reference | none | natural form: takes the value before it only when it is a level (a universe name, `_`, `L n +`, `L M max`, `L M imax`), else none; leaves `Type L` (`Sort (L+1)`) or `Sort L`, `Type` alone `Sort 1`, `Sort` alone `Sort 0` | Lean's `Type u`, `Sort (max u v)`. A bare numeral is never taken: `2 Type` is the numeral 2 and then `Type` (owner, 2026-12-02). See [Sorts and levels](#sorts-and-levels-in-natural-form). |
 | `max` `imax` | natural: `( l1 l2 -- l )` | none | when one of the two values before it is a universe name or a level built on one: the level `max l1 l2` or `imax l1 l2` (Lean's mkLevelMax', mkLevelIMax'); otherwise the constant of that name, as before | Lean's `max u v`, `imax u v` in a level. In a term's place, Lean's "Unknown identifier" (455). |
 | `^` `var#` `lit#` `proj#` `level+` `level-max` `level-imax` `root:` | see [programming reference](../programming/LEANFORTH_WORDS.md#the-vocabulary) | kernel form only (natural form: error 70) | build kernel expressions and levels | Levels, de Bruijn variables, literals, projections and universe arguments written out. Natural form writes `u 1 +`, `u v max` and `u v imax` instead of `level+`, `level-max`, `level-imax`. |
-| `**` natural spellings `->`, `fun`, `forall`, `∃`, `let:`, `have:`, `show`, `.NAME`, `@`, `++` and more | `( A B -- t )` etc. | designed: [FE2_TERMS.md §2.2](../design/FE2_TERMS.md) | n/a | Today error 70 in natural form; `let:`, `have`, `by` in kernel form are errors 51 and 52 (`_` is built in natural form since tactic batch 3b, `<< >>` and `⟨ ⟩` since batch 3c, [D](#d-tactics); in kernel form they are 52 and 70). |
+| `**` natural spellings `let:`, `have:`, `show`, `.NAME`, `@`, `++`, type ascription, `fun` with patterns and more | `( A B -- t )` etc. | designed: [FE2_TERMS.md §2.2](../design/FE2_TERMS.md) | n/a | Today error 70 in natural form; `let:`, `have`, `by` in kernel form are errors 51 and 52 (`_` is built in natural form since tactic batch 3b, `<< >>` and `⟨ ⟩` since batch 3c, [D](#d-tactics); in kernel form they are 52 and 70). |
 | `**` `variable`, `section`, `set_option` | `( -- )` | designed: [FE2_TERMS.md §2.2](../design/FE2_TERMS.md) | n/a | Commands, not built. |
 
 ### A.2 The words
@@ -844,7 +852,9 @@ binders). The words `implicit:`, `strict-implicit:` and `instance:` exist in
 both forms and give the binder Lean's `{x : T}`, `⦃x : T⦄` and `[x : T]`
 (`tests/front/tactics/universes/un-names.lf`: `u Sort implicit: α` is
 `{α : Sort u}`). The kernel form's `fun`, `forall` and
-`->` close binders (`tests/author/01-identity.lf`, `02-composition.lf`).
+`->` close binders (`tests/author/01-identity.lf`, `02-composition.lf`); in
+natural form they, `∀`, `λ`, `→` and `∃` do so inside a statement
+([Binders inside terms](#binders-inside-terms)).
 
 #### Sorts and levels in natural form
 
@@ -951,10 +961,8 @@ the constants `Not`, `And`, `Or`, `Iff`, `Dvd.dvd` applied (the last also
 as LeanForth's own word `divides`); each has a
 typed spelling (`<=` `>=` `/\` `\/` `<->`, or the name), in the table
 "How to type each symbol" above. `tests/front/check_front.py` compares the
-trees they build with pinned Lean's macro expansion. `→`, `∀` and `∃` are
-**`**: natural spellings are designed in
-[FE2_TERMS.md §2.2-2.3](../design/FE2_TERMS.md); natural-form `fun`,
-`forall`, `Prop`, `->` stop with error 70 today.
+trees they build with pinned Lean's macro expansion. `∀`, `→`, `fun` and
+`∃` are words too, in [Binders inside terms](#binders-inside-terms) below.
 
 **`#check`.** `EXPRESSION #check` (between declarations) elaborates the expression with no
 expected type and prints `EXPRESSION : TYPE` (`edc-w-check`,
@@ -981,6 +989,85 @@ kernel form of `tests/author/*.lf`; inside a declaration, error 57. See
 
 **Comments.** `\ ...` discards the rest of the line (`lfa-w-backslash`,
 `words.fs:18`); `( ... )` skips to `)`, which must be on the same line.
+
+#### Binders inside terms
+
+A binder word (`explicit:`, `implicit:`, `strict-implicit:`, `instance:`)
+opens a binder; inside a statement the next closer takes it, as Lean's
+binders (statement slice B; the owner's decision of 2026-12-02: postfix,
+Lean's own symbols, no separate word where position decides). `∀`
+(typed `forall`) makes "for all", `fun` (typed `λ` or `fun`) a function and
+`∃` "there exists", each over the innermost open binder and the one value
+above it; `→` (typed `->`) takes two types and opens nothing. A binder no
+closer takes before `:=` is a parameter of the theorem. Each is elaborated
+as Lean's `Elab/Binders.lean` does (elabForall, elabFunBinders, elabArrow;
+`∃` through Lean's macro to `Exists fun`), with the binder's name and kind
+kept: the terms equal pinned Lean's node for node (`python3
+tests/front/tactics/binders/check.py`, the Lean twins in
+`tests/front/tactics/binders/binders.lean`).
+
+| Mathematics | LeanForth | Lean |
+|---|---|---|
+| for every natural number n, n + 0 = n | `Nat explicit: n  n 0 + n =  ∀` | `∀ n : Nat, n + 0 = n` |
+| for all a and b, a = b implies b = a | `Nat explicit: a  Nat explicit: b  a b =  b a =  →  ∀ ∀` | `∀ a : Nat, ∀ b : Nat, a = b → b = a` |
+| for every n, n given implicitly | `Nat implicit: n  n n =  ∀` | `∀ {n : Nat}, n = n` |
+| p implies (q implies p) | `p q p → →` | `p → q → p` |
+| (p implies q) implies q | `p q →  q →` | `(p → q) → q` |
+| for a function f from ℕ to ℕ, f(0) = f(0) | `Nat Nat → explicit: f  0 f  0 f =` | `(f : Nat → Nat) : f 0 = f 0` |
+| the function x ↦ x + 1 | `Nat explicit: x  x 1 +  fun` | `fun x : Nat => x + 1` |
+| there is an x in ℕ with x + x = 4 | `Nat explicit: x  x x + 4 =  ∃` | `∃ x : Nat, x + x = 4` |
+| for every proposition p that can be decided, p = p | `Prop explicit: p  p Decidable instance: d  p p =  ∀ ∀` | `∀ (p : Prop) [d : Decidable p], p = p` |
+
+The closers take the binders innermost first: in `∀ ∀` above the first `∀`
+closes `b`, the second `a`. An arrow's binder is Lean's hygienic
+`a._@._internal._hyg.0`, of kind default.
+
+**A function variable takes its arguments by its type as written.** A
+variable whose binder's type is written as a function type takes one value
+from the stack per `→` and per explicit `∀` in that type: after `Nat Nat
+Nat → → explicit: g`, `1 2 g` is `g 1 2`; an implicit `∀` there is filled
+by the elaborator. A type that is a definition unfolding to a function
+(not written as one) is error 73, as for constants; a relation (`a b =
+explicit: h`) takes none. `' f` is `f` unapplied, `f a $` one more
+argument; a hypothesis `h` whose type is a `∀` takes values as well, so
+`' h` names it alone (`' h ' h =`).
+
+```text
+\ tests/front/tactics/binders/bd-forall.lf and bd-arrows.lf
+theorem bd_nested
+  Nat explicit: a  Nat explicit: b  a b =  b a =  ->  ∀ ∀
+:= by by-intro: a by-intro: b by-intro: h ' h Eq.symm by-exact
+end bd_nested
+
+theorem bd_arrows
+  Prop explicit: p  Prop explicit: q
+  p q ->  p q ->  ->
+:= by by-intro: f by-intro: hp ' f by-apply ' hp by-exact
+end bd_arrows
+```
+
+Lean: `theorem bd_nested : ∀ a : Nat, ∀ b : Nat, a = b → b = a := by intro
+a; intro b; intro h; exact Eq.symm h` and `theorem bd_arrows (p q : Prop) :
+(p → q) → p → q := by intro f; intro hp; apply f; exact hp`. `by-intro:`
+takes a `∀` or `→` goal's binder as Lean's `intro`.
+
+Refused as Lean refuses them, with Lean's messages: an instance binder
+whose type is no class (521, "invalid binder annotation, type is not a
+class instance"), an instance binder over a parameter that nothing after
+it uses (522, "invalid parametric local instance, ..."). LeanForth's own
+refusals: `∃` over a binder that is not explicit (524; Lean's `∃` has no
+such binder), a closer with no binder open (13), `∀`, `λ`, `→` or `∃` in
+kernel form (58). Not supported yet: a binder named `_` inside a term
+(523); a `fun` with an explicit binder against an expected `∀` (133, Lean's
+implicit lambda; a proof `:= Nat explicit: n rfl fun` of `∀ n, n = n`,
+where `:= by by-intro: n by-rfl` works); a `fun` or `∀` applied with `$`
+(139); a numeral whose type is left to a default instance under a binder
+(`Nat explicit: k  0 0 =  ∀`, and a hypothesis `0 0 = explicit: h`: 139);
+an instance parameter nothing uses whose own binder is an instance one
+(Lean goes on; LeanForth cannot tell the kind of a shared term: 139);
+`by-intro:` on an instance binder (99, plan FE3). Type ascription, `fun`
+with patterns, anonymous-constructor binders and auto-bound implicits are
+not built.
 
 ---
 
@@ -1047,7 +1134,7 @@ term that results.
 | `$` | `( func value -- func(value) )` | ordinary | pops two (the value on top, the function second), pushes one | One more argument. |
 | `Eq.refl`, `Nat.zero_add`, `congrArg`, ... | `( a -- t )` | ordinary names | as NAME | Any constant of the library named with `--env`; the count of values is its explicit arguments. |
 | `^` | `( c l -- c' )` | ordinary; kernel form only | adds a universe argument to the constant | `Eq.refl 1 ^ Nat $ n $`: explicit universe levels with `^`, every argument with `$`. |
-| `**` `fun`, `show`, `▸`, `calc`, `let:` and `have:` in natural form | | designed: [FE2_TERMS.md §2.2](../design/FE2_TERMS.md) | n/a | Proof-term forms, not built (`⟨ ⟩`, written `<< >>`, is built since tactic batch 3c: [D](#d-tactics)). |
+| `**` `show`, `▸`, `calc`, `let:` and `have:` in natural form | | designed: [FE2_TERMS.md §2.2](../design/FE2_TERMS.md) | n/a | Proof-term forms, not built (`⟨ ⟩`, written `<< >>`, is built since tactic batch 3c: [D](#d-tactics); `fun` since statement slice B, [Binders inside terms](#binders-inside-terms)). |
 
 ### C.2 The words
 
@@ -1304,10 +1391,10 @@ on decide's slice of Init (`--env tests/front/decide-slice.ndjson
 - `t by-specialize` replaces the hypothesis at the head of `t` by `t`
   itself: Lean's `specialize h x` turns `h : ∀ n, P n` into `h : P x`. In
   LeanForth `' h by-specialize ' h by-exact` (`sp_exact`); a term whose
-  head is no hypothesis (`' Nat.le_refl a $`) is 447. Today a hypothesis
-  applied to a term is out of reach of the text: a statement cannot hold
-  `→` or `∀` yet, and a hypothesis `¬ p` applied is the elaborator's 136
-  (`x-sp-not.lf`, not supported yet). As in Lean, a name means the newest
+  head is no hypothesis (`' Nat.le_refl a $`) is 447. A hypothesis
+  applied to a term inside a tactic's text is not supported yet (87, and
+  a hypothesis `¬ p` applied is the elaborator's 136, `x-sp-not.lf`); a
+  `∀` or `→` hypothesis is used by `by-apply`. As in Lean, a name means the newest
   hypothesis of that name in the goal: after `by-specialize` the new `h`,
   and every hypothesis after it, reverted and introduced again, under its
   own name (`sp_later`).
@@ -2186,9 +2273,9 @@ theorem t   0 0 + 1 =   := by   by-rfl   end t
 
 Lean: `rfl`; `exact Nat.zero_add n`; the wrong twin gives Lean's
 "Tactic `rfl` failed: The left-hand side 0 + 0 is not definitionally equal to the right-hand side 1". `by-intro:` is defined (`src/front/tactics/intro.fs`)
-and run by that module's tests with a stand-in statement `p -> p`, because
-natural `Prop` and `->` are still FE2; `tests/front/07-intro-exact.lf` shows
-its form (not an end-to-end checked file today):
+and run end to end on `∀` and `→` statements since statement slice B
+(`tests/front/tactics/binders/`, [Binders inside terms](#binders-inside-terms));
+`tests/front/07-intro-exact.lf` shows its form:
 
 ```text
 \ tests/front/07-intro-exact.lf (the words as written; its statement is replaced in the unit test)
@@ -2888,8 +2975,9 @@ and the target `b + 0 = c` into `b = c` (`simp-at.lf`'s `simp_at_goal`).
 twins in `tests/front/tactics/simp-3/`): a target with an arrow, a `∀`
 or a `fun` is simplified on both sides of the arrow (Lean's
 `implies_congr`), under the `∀`'s variable (`forall_congr`) and in the
-`fun`'s body (`funext`). LeanForth's statements cannot write `→` or `∀`
-yet, so such a goal is made with `by-revert`:
+`fun`'s body (`funext`). Such a goal is written with `→`, `∀` or `fun`
+([Binders inside terms](#binders-inside-terms)), or made with `by-revert`
+as here:
 
 | Form | Example |
 | --- | --- |
@@ -3099,10 +3187,10 @@ ones weigh more than 240: a count up to 234 alone, two nested whose
 counts sum to 232 at most, and fewer with blocks around or inside
 (27 `by-try` around `126 by-iterate`, or inside it).
 
-Not supported yet (exit 2, never accepted): `by-funext` on a function of
-two arguments (`Nat.add = Nat.add`, 93: the unifier does not settle
-`?β x =?= Nat → Nat` yet; LeanForth statements cannot write a function
-type, so the functions are the library's); `by-generalize:` whose result
+`by-funext[ x y ]` on a function of two arguments (`Nat.add = Nat.add`,
+`fx_two`) is accepted since statement slice B, whose nested inference
+settles `?β x =?= Nat → Nat`. Not supported yet (exit 2, never accepted):
+`by-generalize:` whose result
 is not type correct (Lean's error too; 99), `at[ * ]` (99), `at[ ]`
 naming a hypothesis before one it depends on (`at[ hv v ]`, 93; Lean
 refuses it too: "failed to create binder") and a goal where kabstract

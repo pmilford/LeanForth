@@ -1,0 +1,28 @@
+\ Binders whose type is a function's (statement slice B): the variable
+\ takes one value per arrow and per forall over an explicit binder, as
+\ written, and its binder kinds are its type's as written (an implicit
+\ one filled by unification). The Lean twins are
+\ tests/front/tactics/binders/binders.lean.
+theorem bd_fn
+  Nat Nat -> explicit: f
+  0 f  0 f =
+:= rfl
+end bd_fn
+
+theorem bd_fn2
+  Nat Nat Nat -> -> explicit: g
+  1 2 g  1 2 g =
+:= rfl
+end bd_fn2
+
+theorem bd_dep
+  Nat explicit: n  n 0 + n =  forall explicit: h
+  5 0 +  5 =
+:= 5 h
+end bd_dep
+
+theorem bd_implicit
+  Nat implicit: n  n n =  forall explicit: h
+  3 3 =
+:= h
+end bd_implicit

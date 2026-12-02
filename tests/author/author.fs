@@ -38,7 +38,7 @@ T{ s" theorem t Prop explicit: p p := p p over end t" fails -> 1 1 37 }T
 \ kernel-form text it is refused at its column (error 58), never Forth's +.
 T{ s" theorem t Prop explicit: p p := p p + end t" fails -> 58 1 37 }T
 \ So are the notation words of slice S3a-ops (words.fs's
-\ lfa-natural-words), their ASCII spellings too, never Forth's - or <=,
+\ lfa-naturals), their ASCII spellings too, never Forth's - or <=,
 \ and \/ is a word, not the comment word \.
 T{ s" theorem t Prop explicit: p p := p p - end t" fails -> 58 1 37 }T
 T{ s" theorem t Prop explicit: p p := p p <= end t" fails -> 58 1 37 }T

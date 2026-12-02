@@ -196,8 +196,8 @@ reason = "S3a-ops C2: text-trim keeps the spaces at a text's start, so the notat
 [[fault]]
 id = "rd-natural-word-unmeant"
 file = "src/author/words.fs"
-old = '''lfa-natural-words + - * / % = ≠ < > ≤ <= ≥ >= ¬ ∧ /\ ∨ \/ ↔ <-> ∣'''
-new = '''lfa-natural-words + - * / % = ≠ < > ≤ <= ≥ >= ¬ ∧ /\ ∨ \/ ↔ <-> ∣ ⊆'''
+old = '''lfa-naturals + - * / % = ≠ < > ≤ <= ≥ >= ¬ ∧ /\ ∨ \/ ↔ <-> ∣'''
+new = '''lfa-naturals + - * / % = ≠ < > ≤ <= ≥ >= ¬ ∧ /\ ∨ \/ ↔ <-> ∣ ⊆'''
 test = "$GFORTH tests/front/front.fs"
 reason = "re-check of ops-symbols R3: a syntax word words.fs lists and reader.fs gives no meaning would answer error 70 at its use; front.fs walks the syntax words themselves"
 
