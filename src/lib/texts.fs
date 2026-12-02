@@ -19,6 +19,9 @@
 \ is the same search giving that entry's index (0 for the first), else -1
 \ (review s3a-decide B4: a table of names standing for numbers). text-next
 \ ( entry -- entry' ) steps to the next entry (a zero count: the end).
+\ texts-at ( k table -- c-addr u ) is the text at index k (0 for the
+\ first), the empty text (u = 0) for a k at or past the end (statement
+\ review R2, 2026-12-02: a table of names read by number).
 \ Cost: one call of xt per text up to the first hit, a linear search meant
 \ for tables of tens of texts; no memory beyond the table's bytes (one per
 \ text and per character, one for the end, then alignment).
@@ -33,7 +36,7 @@
 \   char r ' starts? stack-words texts-find .   \ prints: swap 2 0
 \
 \ Interface: texts-begin texts+ text, texts-end text-next texts-find
-\ texts-index.
+\ texts-index texts-at.
 \ State: none of its own; a table is dictionary space laid down while
 \ loading. Requires portability.fs and module.fs; helpers are private in
 \ lf-lib-private (ADR 0010). Loads in decimal whatever BASE is.
@@ -67,6 +70,9 @@ lf-lib set-current
 : texts-index ( x xt table -- i | -1 )
   0 begin over c@ while >r texts-hit? r> swap if nip nip nip exit then
     1+ swap text-next swap repeat 2drop 2drop -1 ;
+\ The text at index k; the end's empty text when the table is shorter.
+: texts-at ( k table -- c-addr u )
+  swap 0 ?do dup c@ 0= if leave then text-next loop count ;
 
 module-close
 base !   \ the BASE this file was loaded with

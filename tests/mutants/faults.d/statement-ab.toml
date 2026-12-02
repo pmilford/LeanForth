@@ -1,0 +1,36 @@
+# Planted faults of the statement slices' review fixes (2026-12-02: the
+# Forth reviews of statement slices A and B and the re-check of the rw
+# closing rfl's Not hint), read with faults.toml as one list
+# (scripts/mutants.py).
+
+[[fault]]
+id = "sab-texts-at-from-one"
+file = "src/lib/texts.fs"
+old = '''  swap 0 ?do dup c@ 0= if leave then text-next loop count ;'''
+new = '''  swap 1 ?do dup c@ 0= if leave then text-next loop count ;'''
+test = "$GFORTH tests/lib/texts.fs"
+reason = "statement review R2: texts-at one text short (index k gives the text at k - 1)"
+
+[[fault]]
+id = "sab-texts-at-past-end"
+file = "src/lib/texts.fs"
+old = '''  swap 0 ?do dup c@ 0= if leave then text-next loop count ;'''
+new = '''  swap 0 ?do text-next loop count ;'''
+test = "$GFORTH tests/lib/texts.fs"
+reason = "statement review R2: texts-at steps past a table's end (a read beyond its bytes)"
+
+[[fault]]
+id = "sab-level-succs-one-short"
+file = "src/core/levels.fs"
+old = '''  0 ?do lf-level-succ 0= if false unloop exit then loop true ;'''
+new = '''  1 ?do lf-level-succ 0= if false unloop exit then loop true ;'''
+test = "$GFORTH tests/core/levels.fs"
+reason = "statement review R1: lf-level-succs makes one successor too few (Lean's Level.addOffset)"
+
+[[fault]]
+id = "sab-level-succs-full-kept"
+file = "src/core/levels.fs"
+old = '''  0 ?do lf-level-succ 0= if false unloop exit then loop true ;'''
+new = '''  0 ?do lf-level-succ 0= if true unloop exit then loop true ;'''
+test = "$GFORTH tests/core/levels.fs"
+reason = "statement review R1: lf-level-succs answers true, with no level, on a full store"

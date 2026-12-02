@@ -17,8 +17,8 @@ T{ base-after-load -> 16 }T
 
 \ ---- The interface (ADR 0010).
 T{ [defined] texts-begin [defined] texts+ [defined] text, [defined] texts-end
-   [defined] text-next [defined] texts-find [defined] texts-index
-   -> true true true true true true true }T
+   [defined] text-next [defined] texts-find [defined] texts-index [defined] texts-at
+   -> true true true true true true true true }T
 T{ [defined] text-room [defined] texts-hit? -> false false }T
 
 \ ---- The header's example.
@@ -29,6 +29,12 @@ T{ char s ' starts? stack-words texts-find count s" swap" compare -> 0 }T
 T{ char r ' starts? stack-words texts-find -> 0 }T
 T{ char s ' starts? stack-words texts-index char r ' starts? stack-words texts-index
    -> 2 -1 }T
+\ texts-at: the text at index k, 0 the first; at or past the end the
+\ end's empty text (u = 0), never a read past the table.
+T{ 0 stack-words texts-at s" dup" compare 2 stack-words texts-at s" swap" compare -> 0 0 }T
+T{ 1 stack-words texts-at s" drop" compare 3 stack-words texts-at nip -> 0 0 }T
+texts-begin texts-end constant empty-at
+T{ 9 stack-words texts-at nip 0 empty-at texts-at nip 1 empty-at texts-at nip -> 0 0 0 }T
 
 \ ---- Order and x: the first hit wins; x reaches every call unchanged.
 : same? ( c-addr1 c-addr u -- flag ) rot count compare 0= ;

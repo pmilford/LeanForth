@@ -63,7 +63,7 @@ end-structure
 
 : ln-refuse ( outcome -- ) ln-state ln-dw dw-refuse ;
 : ln-made ( level true | false -- level ) ln-state ln-dw dw-made ;
-: ln-succs ( level k -- level' ) 0 ?do lf-level-succ ln-made loop ;
+: ln-succs ( level k -- level' ) lf-level-succs ln-made ;
 : ln-tag ( level -- tag ) lf-level-tag@ ;
 : ln-zero? ( level -- flag ) ln-tag lf-level-tag-zero = ;
 : ln-max? ( level -- flag ) ln-tag lf-level-tag-max = ;

@@ -201,6 +201,10 @@ create lf-level-hooks /htab-hooks allot
 \ Successor of an existing level; the second field is unused.
 : lf-level-succ ( child -- index true | false )
   dup lf-level-valid? if lf-level-tag-succ swap 0 lf-level-add else drop false then ;
+\ The level with n successors over it (Lean's Level.addOffset); false,
+\ nothing left, when one cannot be made (statement review R1, 2026-12-02).
+: lf-level-succs ( level n -- level' true | false )
+  0 ?do lf-level-succ 0= if false unloop exit then loop true ;
 \ Parameter carrying an opaque, positive name identifier.
 : lf-level-param ( name-id -- index true | false )
   dup 0> if lf-level-tag-param swap 0 lf-level-add else drop false then ;

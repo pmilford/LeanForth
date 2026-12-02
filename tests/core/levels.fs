@@ -80,6 +80,8 @@ T{ 1 lf-level-param -> false }T
 T{ 0 0 lf-level-max -> false }T
 T{ 0 0 lf-level-imax -> false }T
 T{ lf-level-count @ -> lf-level-capacity }T
+\ lf-level-succs on a full store: false, nothing left; 0 successors the level.
+T{ 0 2 lf-level-succs 0 0 lf-level-succs lf-level-count @ -> false 0 true lf-level-capacity }T
 T{ 4 lf-level-read -> lf-level-tag-imax 3 1 true }T
 
 \ Invalid global counts fail before addressing; reset starts a fresh arena.
@@ -161,4 +163,10 @@ T{ 1 0 lf-level-max -> 3 true }T
 T{ 3 lf-level-tag@ 3 lf-level-first@ 3 lf-level-second@ -> lf-level-tag-max 1 0 }T
 T{ 2 lf-level-tag@ 2 lf-level-first@ 2 lf-level-second@ 2 lf-level-read
   -> lf-level-tag-param 7 0 lf-level-tag-param 7 0 true }T
+\ lf-level-succs (Level.addOffset; statement review R1, 2026-12-02): n
+\ successors, each over the one before; an invalid level false.
+T{ 2 3 lf-level-succs -> 6 true }T
+T{ 6 lf-level-first@ 5 lf-level-first@ 4 lf-level-first@ 4 lf-level-tag@
+   -> 5 4 2 lf-level-tag-succ }T
+T{ -1 2 lf-level-succs 99 1 lf-level-succs 2 0 lf-level-succs -> false false 2 true }T
 bye

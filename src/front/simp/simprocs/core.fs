@@ -36,7 +36,7 @@ require ../simprocs.fs
 texts-begin texts+ ite_eq_left_of_eq_true ite_eq_right_of_eq_false
 texts+ dite_eq_left_of_eq_true dite_eq_right_of_eq_false of_eq_true of_eq_false
 texts-end constant spc-names
-: spc-name ( k -- c-addr u ) spc-names swap 0 ?do text-next loop count ;
+: spc-name ( k -- c-addr u ) spc-names texts-at ;
 : spc-arg ( e i -- a ) 5 lf-meta-nth-arg ;   \ of ite or dite
 : spc-branch ( h k -- a ) 1 and 3 + lf-meta-app-arg ;
 : spc-truth ( c -- j )

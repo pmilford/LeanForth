@@ -83,8 +83,7 @@ require ./elab-pending.fs
 \ ---- Offsets: addOffset, and checkUniverseOffset's bound.
 32 constant el-offset-most     \ maxUniverseOffset's default
 32 constant el-depth-most      \ levels nested deeper are not supported yet
-: lf-level-add-offset ( level n -- level' outcome )
-  0 ?do lf-level-succ 0= if -1 outcome-full unloop exit then loop outcome-ok ;
+: lf-level-add-offset ( level n -- level' outcome ) lf-level-succs room-result ;
 : el-n+ ( n -- ) s"  `" lf-elab-rest+ u>decimal lf-elab-rest+ s" `" lf-elab-rest+ ;
 : el-too-far ( n -- n outcome )
   dup el-n+ s"  exceeds maximum offset" lf-elab-rest+ el-offset-most el-n+
@@ -176,7 +175,7 @@ texts-end constant elv-names
 lf-decl-universe-capacity 8 <> [if]
   .( elab-level.fs: names u_1 .. u_8 serve a capacity of 8 universes only) cr abort
 [then]
-: elv-name ( i -- name ) elv-names swap 1 ?do text-next loop count lfa-intern ;
+: elv-name ( i -- name ) 1- elv-names texts-at lfa-intern ;
 \ The next name from index i on that is no universe of the declaration.
 : elv-fresh ( i -- i' name )
   begin dup elv-name dup lfa-has-universe? while drop 1+ repeat swap 1+ swap ;
