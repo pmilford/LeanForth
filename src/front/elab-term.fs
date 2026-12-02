@@ -765,5 +765,11 @@ is et-rel
 \ type to visit a type against, and ensureType of what it gave.
 synonym lf-elab-sort-new et-sort-mvar   ( -- sort outcome )
 synonym lf-elab-ensure-type et-ensure-type   ( e -- e outcome )
+\ A visit's failure, a step not ported (139), the position of a node, and
+\ the value its parent saved first (the expected type), for such visits.
+synonym lf-elab-failed et-failed   ( outcome -- -1 outcome frames 0 )
+synonym lf-elab-unported et-unported   ( -- -1 outcome )
+synonym lf-elab-node-at! et-at!   ( node -- )
+synonym lf-elab-parent et-parent   ( -- x )
 
 base !   \ the BASE this file was loaded with

@@ -84,14 +84,14 @@ require ./elab-term.fs
   lfa-code: lf-e-binder-anonymous
 
 : eb-fr ( -- frames ) lf-elab-frames ;
-: eb-failed ( outcome -- -1 outcome frames 0 ) no-result eb-fr 0 ;
-: eb-unported ( -- -1 outcome ) lfa-e-elab-step lf-elab-fail no-result ;
-: eb-at! ( node -- ) syn-at@ lf-elab-at! ;
+synonym eb-failed lf-elab-failed   ( outcome -- -1 outcome frames 0 )
+synonym eb-unported lf-elab-unported   ( -- -1 outcome )
+synonym eb-at! lf-elab-node-at!   ( node -- )
 \ A forall's or fun's binder node; its type's node; its name and kind.
 : eb-binder ( node -- binder ) syn-b@ ;
 : eb-type-of ( node -- tnode ) eb-binder syn-c@ ;
 : eb-name-kind ( node -- name kind ) eb-binder dup syn-a@ swap syn-b@ ;
-: eb-kind-type ( node -- kind tnode ) eb-binder dup syn-b@ swap syn-c@ ;
+: eb-kind-type ( node -- kind tnode ) dup eb-binder syn-b@ swap eb-type-of ;
 : eb-anonymous? ( node -- flag )
   eb-binder syn-a@ ?dup 0= if true else lf-name-text lfa-underscore? then ;
 : eb-unnamed ( node -- -1 outcome frames 0 )
@@ -197,7 +197,7 @@ require ./elab-term.fs
 \ ---- elabFun: the expected type kept on the frames under the scope's
 \ three (frame-pick 3 once they are saved), replaced by the one
 \ propagateExpectedType gives.
-: eb-expected ( -- expected ) 0 eb-fr frame-pick ;
+synonym eb-expected lf-elab-parent   ( -- expected )
 : eb-expected! ( expected -- ) eb-fr frame-restore drop eb-fr frame-save ;
 : eb-unexpected ( outcome -- -1 outcome frames 0 ) 1 eb-fr frame-drop eb-failed ;
 : eb-domain-defeq ( type pi -- outcome ) lf-term-first@ lf-elab-defeq nip lf-elab-meta ;
