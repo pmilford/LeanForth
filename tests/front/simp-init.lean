@@ -48,9 +48,19 @@ partial def tsize (e : Expr) (cap : Nat) : StateM Nat Unit := do
 
 def treeSize (e : Expr) (cap : Nat := 10000000) : Nat := ((tsize e cap).run 0).2
 
+-- A level as tests/front/elab-dump.fs prints it: a number, or its shape.
 def pl (l : Level) : String := match l.toNat with
   | some n => toString n
-  | none => toString l
+  | none => match l with
+    | .param n => n.toString
+    | .succ x => s!"(succ {pl x})"
+    | .max a b => s!"(max {pl a} {pl b})"
+    | .imax a b => s!"(imax {pl a} {pl b})"
+    | _ => "?l"
+
+-- A declaration's universe parameters before its type, as elab-dump.fs prints them.
+def univs (ls : List Name) : String :=
+  if ls.isEmpty then "" else ".{" ++ ",".intercalate (ls.map toString) ++ "} "
 
 -- tests/front/s2-proofs.lean's printer, with proj, let, mdata, string
 -- literals and free variables added.
@@ -138,9 +148,13 @@ def Lean.Expr.lambdaCount : Expr → Nat
 -- logical connectives), a numeral as itself, any other constant applied to
 -- its explicit arguments (`a1 .. an C`, or `' C a1 $ .. an $` when the
 -- count is not its type's), the bracket items as `' NAME` (`<-` after a
--- reversed one). Anything else (a binder, fun, let or projection in the
--- statement, a sort, a raw or string literal, a private or escaped name,
--- universe parameters, a `*`, term, erased or ↓/↑ item) cannot be written:
+-- reversed one). Universe parameters are declared with `universe NAME`, in
+-- the theorem's order, and a sort is written as statement slice A reads it
+-- (Prop; Type; `L Type`; `L Sort`, the level L by position: a name,
+-- `L n +`, `L M max`, `L M imax`). Anything else (a binder, fun, let or
+-- projection in the statement, `Type n` or `Sort n` of a numeral n alone
+-- (owner, 2026-12-02), a raw or string literal, a private or escaped name,
+-- a `*`, term, erased or ↓/↑ item) cannot be written:
 -- lf_why names it. The statement is printed a second time in Lean's
 -- syntax, with the same arguments (lnTerm), and Lean elaborates it: a
 -- statement Lean reads otherwise than its own is a printing loss (an
@@ -182,6 +196,41 @@ partial def lfNumOnly (e : Expr) : Bool :=
 
 def lfJoin (xs : List String) : String := " ".intercalate (xs.filter (· != ""))
 
+-- A level as Sort and Type read it (statement slice A): a name, `B n +`
+-- (addOffset), `A B max`, `A B imax`; a numeral only as max's or imax's operand.
+partial def lfLevel (l : Level) : LfM String := do
+  let (b, n) := (l.getLevelOffset, l.getOffset)
+  if n > 0 then
+    if b.isZero then return toString n
+    return s!"{← lfLevel b} {n} +"
+  match l with
+  | .param p => return p.toString
+  | .max a c => return s!"{← lfLevel a} {← lfLevel c} max"
+  | .imax a c => return s!"{← lfLevel a} {← lfLevel c} imax"
+  | .zero => return "0"
+  | _ => throwThe String "a level metavariable"
+
+-- Sort 0 Prop, Sort 1 Type, Sort (L + 1) `L Type`, else `L Sort`.
+def lfSort (l : Level) : LfM String := do
+  if l.isZero then return "Prop"
+  match l.toNat with
+  | some 1 => return "Type"
+  | some _ => throwThe String "a Type n or Sort n of a numeral n alone (owner, 2026-12-02)"
+  | none => match l with
+    | .succ b => return s!"{← lfLevel b} Type"
+    | _ => return s!"{← lfLevel l} Sort"
+
+-- The same in Lean's syntax.
+partial def lnLevel (l : Level) : String := match l.toNat with
+  | some n => toString n
+  | none =>
+    let (b, n) := (l.getLevelOffset, l.getOffset)
+    if n > 0 then s!"({lnLevel b} + {n})" else match l with
+    | .param p => p.toString
+    | .max a c => s!"(max {lnLevel a} {lnLevel c})"
+    | .imax a c => s!"(imax {lnLevel a} {lnLevel c})"
+    | _ => "?"
+
 mutual
 partial def lfTerm (names : FVarId → Option String) (e : Expr) : LfM String := do
   match e with
@@ -189,7 +238,7 @@ partial def lfTerm (names : FVarId → Option String) (e : Expr) : LfM String :=
   | .mdata _ b => lfTerm names b
   | .lit (.natVal _) => throwThe String "a raw natural literal"
   | .lit (.strVal _) => throwThe String "a string literal"
-  | .sort _ => throwThe String "a sort (Prop, Type, Sort)"
+  | .sort l => lfSort l
   | .forallE .. => throwThe String "a binder (∀ or →) in the statement"
   | .lam .. => throwThe String "a fun in the statement"
   | .letE .. => throwThe String "a let in the statement"
@@ -248,6 +297,7 @@ partial def lnTerm (names : FVarId → Option String) (e : Expr) : LfM String :=
   match e with
   | .fvar id => lnLocal names id #[]
   | .mdata _ b => lnTerm names b
+  | .sort l => return if l.isZero then "Prop" else s!"(Sort {lnLevel l})"
   | .const n _ => lnApp names n #[]
   | .app .. => match e.getAppFn with
     | .const n _ => lnApp names n e.getAppArgs
@@ -334,10 +384,10 @@ def lfLines (s : String) : List String := Id.run do
 -- The theorem's text, or why it cannot be written, in g's context after introNP.
 def lfText (i : TheoremVal) (name tac : String) (fvars : Array FVarId) (g : MVarId) :
     TacticM (Except String String) := do
-  if !i.levelParams.isEmpty then return .error "universe parameters"
   let names : FVarId → Option String := fun id =>
     (fvars.idxOf? id).map (fun j => s!"v{j + 1}")
-  let mut lines := #[s!"theorem {name}"]
+  let univ := " ".intercalate (i.levelParams.map (s!"universe {·}"))
+  let mut lines := #[s!"theorem {name}"] ++ (if univ == "" then #[] else #[s!"  {univ}"])
   let mut lean := ""
   for h : j in [0 : fvars.size] do
     let d ← fvars[j].getDecl
@@ -354,7 +404,7 @@ def lfText (i : TheoremVal) (name tac : String) (fvars : Array FVarId) (g : MVar
   match ← (lnTerm names (← instantiateMVars (← g.getType))).run with
   | .ok s =>
     let text := if fvars.isEmpty then s else s!"∀ {lean}, {s}"
-    unless ← lnReadsSame text i.type do
+    unless ← Term.withLevelNames i.levelParams (lnReadsSame text i.type) do
       return .error "a printing Lean reads as another statement (an implicit argument the text drops)"
   | .error w => return .error s!"statement: {w}"
   let mut items := #[]
@@ -366,6 +416,87 @@ def lfText (i : TheoremVal) (name tac : String) (fvars : Array FVarId) (g : MVar
   let t := if tac == "simp" then "by-simp" else s!"by-simp[ {lfJoin items.toList} ]"
   return .ok ("\n".intercalate (lines ++ #[":= by", s!"  {t}", s!"end {name}"]).toList ++ "\n")
 
+-- The statement's features, walked as lfTerm prints it (explicit arguments
+-- only), whether or not the text can be written: the statement-language
+-- probe's (.claude/work/briefs/statement-language-architect.md), with
+-- sort-numeral (a Type n or Sort n of a numeral n >= 1 alone) added.
+def addF (r : IO.Ref (Array String)) (s : String) : MetaM Unit :=
+  r.modify fun a => if a.contains s then a else a.push s
+
+partial def fwalk (r : IO.Ref (Array String)) (inB top : Bool) (e : Expr) : MetaM Unit := do
+  match e with
+  | .mdata _ b => fwalk r inB top b
+  | .sort l => addF r (if top && inB then s!"sort-binder" else "sort-term")
+               if l.hasParam then addF r "sort-level-param"
+               if (l.toNat.getD 0) ≥ 2 then addF r "sort-numeral"
+  | .forallE _ t b bi =>
+      addF r (if inB then "pi-in-binder" else if b.hasLooseBVars then "forall-stmt" else "arrow-stmt")
+      if bi != .default then addF r "pi-nondefault-binder"
+      fwalk r true true t; fwalk r inB false b
+  | .lam _ t b _ => addF r "fun"; fwalk r true true t; fwalk r inB false b
+  | .letE _ t v b _ => addF r "let"; fwalk r true true t; fwalk r inB false v; fwalk r inB false b
+  | .proj _ _ b => addF r "proj"; fwalk r inB false b
+  | .lit (.strVal _) => addF r "string"
+  | .lit (.natVal _) => addF r "raw-nat"
+  | .const n _ => fname r n
+  | .app .. =>
+    let args := e.getAppArgs
+    match e.getAppFn with
+    | .const n _ =>
+      if n == ``OfNat.ofNat && args.size == 3 then
+        match args[1]! with
+        | .lit (.natVal k) => if k ≥ 1000000000 then addF r "big-numeral"
+        | _ => addF r "ofnat-nonlit"
+        return
+      if n == ``Char.ofNat then addF r "char"
+      if n == ``Not && args.size == 1 then fwalk r inB false args[0]!; return
+      for (op, ar, _) in lfOps do
+        if n == op && args.size == ar then
+          let (a, b) := (args[ar-2]!, args[ar-1]!)
+          if !args[0]!.isConstOf ``Nat && lfNumOnly a && lfNumOnly b && ar > 2 then addF r "num-ascription"
+          fwalk r inB false a; fwalk r inB false b; return
+      fname r n
+      let some ci := (← getEnv).find? n | addF r "unknown-const"; return
+      let (bis, unf) := lfTele (← getEnv) ci.type #[]
+      if unf || args.size > bis.size then addF r "tick-app"
+      for h : j in [0 : args.size] do
+        if bis.getD j .default == .default then fwalk r inB false args[j]
+    | .fvar id =>
+      let (bis, _) := lfTele (← getEnv) (← instantiateMVars (← id.getType)) #[]
+      for h : j in [0 : args.size] do
+        if bis.getD j .default == .default then fwalk r inB false args[j]
+    | .bvar _ => for a in args do fwalk r inB false a
+    | _ => addF r "app-other"
+  | .fvar _ | .bvar _ => pure ()
+  | _ => addF r "mvar-or-other"
+where fname (r : IO.Ref (Array String)) (n : Name) : MetaM Unit := do
+  if isPrivateName n then addF r "private-name"
+  else if n.hasNum then addF r "numeric-name"
+  else
+    let s := n.toString (escape := true)
+    if s.any (fun c => c == '«' || c == ' ' || c == '»') then addF r "escaped-name"
+
+def featsOf (i : TheoremVal) (fvars : Array FVarId) (g : MVarId) (tac : String) : TacticM (Array String) := do
+  let r ← IO.mkRef (#[] : Array String)
+  if !i.levelParams.isEmpty then addF r "univ"
+  for h : j in [0 : fvars.size] do
+    let d ← fvars[j].getDecl
+    if d.isLet then addF r "let-binder"
+    let t ← instantiateMVars d.type
+    fwalk r true true t
+    if d.binderInfo == .instImplicit then addF r "inst-binder"
+    if d.binderInfo == .implicit then addF r "implicit-binder"
+    if d.binderInfo == .strictImplicit then addF r "strict-binder"
+    if (← isClass? t).isSome then addF r "class-binder"
+  fwalk r false true (← instantiateMVars (← g.getType))
+  let names : FVarId → Option String := fun id => (fvars.idxOf? id).map (fun j => s!"v{j + 1}")
+  if let [_, rest] := tac.splitOn "[" then
+    for item in splitItems (sdropRight rest 1) do
+      match ← lfItem names item with
+      | .ok _ => pure ()
+      | .error w => addF r s!"bracket: {w}"
+  r.get
+
 structure Run where
   closed : Bool
   why : String := ""
@@ -375,6 +506,7 @@ structure Run where
   ok : Nat := 0
   items : Array Json := #[]
   lf : Except String String := .error "not made"
+  feats : Array String := #[]
 
 def countingDisch (att ok : IO.Ref Nat) : Simp.Discharge := fun e => do
   att.modify (· + 1)
@@ -402,7 +534,8 @@ def runSimp (i : TheoremVal) (tac : String) (withItems : Bool) (lfName : String 
       res.modify ({ · with items })
       if withItems then
         let lf ← lfText i lfName tac fvars g
-        res.modify ({ · with lf })
+        let feats ← featsOf i fvars g tac
+        res.modify ({ · with lf, feats })
       let r ← mkSimpContext stx (eraseLocal := false)
       let target ← instantiateMVars (← g.getType)
       let methods := Simp.mkMethods r.simprocs (countingDisch att ok) (wellBehavedDischarge := true)
@@ -495,9 +628,12 @@ def oneTheorem (env : Environment) (mod : Name) (_ls : Array String) (n : Name) 
   let base : List (String × Json) := [("name", toJson (n.toString (escape := false))), ("module", toJson mod.toString),
     ("line", toJson line), ("shape", toJson shape), ("tactic", toJson tac), ("lambdas", toJson i.value.lambdaCount)]
   let t0 ← IO.monoMsNow
+  -- the probe's fields: the statement's features and universe parameters
+  let feats (r : Run) : List (String × Json) :=
+    [("feats", toJson r.feats), ("lps", toJson (i.levelParams.map toString))]
   let lfOut (r : Run) : List (String × Json) := match r.lf with
-    | .ok t => [("lf", toJson t), ("type", toJson (sx i.type))]
-    | .error w => [("lf", Json.null), ("lf_why", toJson w)]
+    | .ok t => [("lf", toJson t), ("type", toJson (univs i.levelParams ++ sx i.type))] ++ feats r
+    | .error w => [("lf", Json.null), ("lf_why", toJson w)] ++ feats r
   match ← runCore env ns opens (runSimp i tac true "THEOREM") with
   | .error m => return Json.mkObj (base ++ [("closed", toJson false), ("why", toJson (errClass m)), ("msg", toJson (stake m 300)),
       ("ms", toJson ((← IO.monoMsNow) - t0))])

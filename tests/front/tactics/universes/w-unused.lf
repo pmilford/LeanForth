@@ -1,0 +1,7 @@
+\ Statement slice A: a declared universe nothing uses (LeanForth's own error 75).
+theorem w_unused
+  universe u
+  Prop explicit: p  p explicit: h
+  p
+:= h
+end w_unused

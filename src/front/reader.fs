@@ -76,8 +76,15 @@ end-structure
 
 \ Syntax values.
 : lfn-value ( node -- value ) lfa-kind-syntax swap 0 lfa-item-new ;
-: lfn-item ( item -- node )
+\ A universe parameter's name taken as an operand is a node of its own
+\ (statement slice A): only Sort and Type read it as a level
+\ (front/level-syntax.fs); as a term it is Lean's unknown identifier.
+: lfn-universe ( item -- node )
+  syn-k-universe over lfa-item-at @ lfn-new swap lfa-item-second @ syn-a! ;
+: lfn-syntax-item ( item -- node )
   dup lfa-item-kind @ lfa-kind-syntax = lfa-e-universe-term lfa-must lfa-item-first @ ;
+: lfn-item ( item -- node )
+  dup lfa-item-kind @ lfa-kind-name = if lfn-universe else lfn-syntax-item then ;
 : lfn-numeral ( n -- node ) syn-k-num lfa-numeral-at lfn-new swap syn-a! ;
 \ A value or a number taken from the stack, as a node.
 : lfn>syntax ( cell -- node ) dup 0< if lfa-take lfn-item else lfn-numeral then ;
@@ -90,12 +97,12 @@ defer lfn-library-arity ( name -- arity unfolds? true | false )
   dup lfa-library? 0= if drop -1 true exit then
   lfa-decl-name lfn-library-arity 0= if -1 true then ;
 : lfn-const-arity ( decl -- n ) lfn-library drop ;
-\ The head of a type as written: 0 when it is a variable or a constant
-\ that cannot unfold, else -1.
+\ The head of a type as written: 0 when it is a variable, a sort or a
+\ constant that cannot unfold, else -1.
 : lfn-const-head ( decl -- n ) lfn-library nip if -1 else 0 then ;
 : lfn-head-arity ( node -- n )
   dup syn-kind@ case
-    syn-k-var of drop 0 endof
+    syn-k-var of drop 0 endof  syn-k-sort of drop 0 endof
     syn-k-const of syn-a@ lfn-const-head endof
     drop -1 swap endcase ;
 : lfn-type-arity ( node -- n )

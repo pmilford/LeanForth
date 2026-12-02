@@ -270,8 +270,8 @@ In **natural form** you write `0 n + n =` and the elaborator (see
 [elaboration](#elaboration)) supplies what Lean would infer: which type
 each number has, which `+` is meant, hidden arguments. In the **kernel
 form** nothing is inferred: every hidden argument and universe level is
-written out, and a few words (`^`, `Sort`, `fun`, `forall`, `->`) exist
-only there. The kernel form is what the checker finally works with.
+written out, and a few words (`^` as a level, `level+`, `fun`, `forall`,
+`->`) exist only there. The kernel form is what the checker finally works with.
 
 ### Postfix order, and what the symbols mean
 
@@ -640,7 +640,8 @@ is a level variable, `u`, that makes a declaration generic: `identity.{u}
 after the declaration's name introduces one. In practice you need one only
 when a statement is about an arbitrary type (`A : Sort u`, "for every type
 A"); a statement about `Nat` or lists of `Nat` needs none. Lean: `Sort u`,
-`Type u`, `Prop`, `universe u`.
+`Type u`, `Prop`, `universe u`; LeanForth's natural form: `u Sort`, `u Type`,
+`Prop`, `universe u` ([Sorts and levels](#sorts-and-levels-in-natural-form)).
 
 ### elaboration
 
@@ -762,8 +763,11 @@ Errors named in the "Function" cells are codes of `src/author/errors.fs`.
 | `( TEXT)` | `( -- )` | text up to `)` on the same line | nothing | A comment; without `)` on its line it is error 42. |
 | `->` | `( a b -- t )` | none; kernel form only | takes two types, leaves the function type | `A B ->` is Lean's `A → B`. |
 | `fun` `forall` | `( v -- t )` | none; kernel form only | closes the innermost open binder around the one value above it | A λ (function) or a Π (for all) over that binder; errors 13 no binder open, 12 body not one expression. |
-| `Prop` `Type` `Sort` `^` `var#` `lit#` `proj#` `level+` `level-max` `level-imax` `root:` | see [programming reference](../programming/LEANFORTH_WORDS.md#the-vocabulary) | kernel form only (natural form: error 70) | build kernel expressions and levels | Levels, de Bruijn variables, literals, projections and universe arguments written out. |
-| `**` natural spellings `->`, `fun`, `forall`, `Prop`, `∃`, `let:`, `have:`, `show`, `.NAME`, `@`, `++` and more | `( A B -- t )` etc. | designed: [FE2_TERMS.md §2.2](../design/FE2_TERMS.md) | n/a | Today error 70 in natural form; `let:`, `have`, `by` in kernel form are errors 51 and 52 (`_` is built in natural form since tactic batch 3b, `<< >>` and `⟨ ⟩` since batch 3c, [D](#d-tactics); in kernel form they are 52 and 70). |
+| `Prop` | `( -- t )` | none; both forms | leaves the sort of propositions, `Sort 0` | Lean's `Prop`. See [Sorts and levels](#sorts-and-levels-in-natural-form). |
+| `Type` `Sort` | natural: `( [l] -- t )`; kernel: see the programming reference | none | natural form: takes the value before it only when it is a level (a universe name, `_`, `L n +`, `L M max`, `L M imax`), else none; leaves `Type L` (`Sort (L+1)`) or `Sort L`, `Type` alone `Sort 1`, `Sort` alone `Sort 0` | Lean's `Type u`, `Sort (max u v)`. A bare numeral is never taken: `2 Type` is the numeral 2 and then `Type` (owner, 2026-12-02). See [Sorts and levels](#sorts-and-levels-in-natural-form). |
+| `max` `imax` | natural: `( l1 l2 -- l )` | none | when one of the two values before it is a universe name or a level built on one: the level `max l1 l2` or `imax l1 l2` (Lean's mkLevelMax', mkLevelIMax'); otherwise the constant of that name, as before | Lean's `max u v`, `imax u v` in a level. In a term's place, Lean's "Unknown identifier" (455). |
+| `^` `var#` `lit#` `proj#` `level+` `level-max` `level-imax` `root:` | see [programming reference](../programming/LEANFORTH_WORDS.md#the-vocabulary) | kernel form only (natural form: error 70) | build kernel expressions and levels | Levels, de Bruijn variables, literals, projections and universe arguments written out. Natural form writes `u 1 +`, `u v max` and `u v imax` instead of `level+`, `level-max`, `level-imax`. |
+| `**` natural spellings `->`, `fun`, `forall`, `∃`, `let:`, `have:`, `show`, `.NAME`, `@`, `++` and more | `( A B -- t )` etc. | designed: [FE2_TERMS.md §2.2](../design/FE2_TERMS.md) | n/a | Today error 70 in natural form; `let:`, `have`, `by` in kernel form are errors 51 and 52 (`_` is built in natural form since tactic batch 3b, `<< >>` and `⟨ ⟩` since batch 3c, [D](#d-tactics); in kernel form they are 52 and 70). |
 | `**` `variable`, `section`, `set_option` | `( -- )` | designed: [FE2_TERMS.md §2.2](../design/FE2_TERMS.md) | n/a | Commands, not built. |
 
 ### A.2 The words
@@ -786,11 +790,11 @@ parameter, `ALGEBRA`, and then runs `geometry` as the next word, which is an
 unknown name (error 1) unless a constant is called that. A second parameter
 needs its own `universe v`. The parameter is a word in the locals until the
 declaration ends; in kernel form `u Sort implicit: A` uses it
-(`tests/author/04-poly-identity.lf`). In natural form no word consumes a
-universe name yet (`Sort`, `Type`, `^` are error 70 there; universe levels of
-library constants are worked out by the elaborator), so a declared parameter
-that the statement does not use is error 75 at `end` ("unused universe
-parameter").
+(`tests/author/04-poly-identity.lf`); in natural form `Sort` and `Type`
+take it as a level (`u Sort implicit: α`, [Sorts and
+levels](#sorts-and-levels-in-natural-form)); universe levels of library
+constants are worked out by the elaborator. A declared parameter that the
+statement does not use is error 75 at `end` ("unused universe parameter").
 
 **`protected KIND NAME`** reads two tokens, the kind and the name; it is the
 only word that reads another declaration word as text
@@ -837,9 +841,68 @@ applied to `Nat`. Every binder before `:=` becomes a parameter of the
 declaration (`lfa-params-tight`, `declarations.fs:149-152`: each parameter's
 frame starts where the declaration's does, so no value stands between
 binders). The words `implicit:`, `strict-implicit:` and `instance:` exist in
-both forms; no checked natural-form file uses them (a binder kind the
-elaboration does not give is error 136). The kernel form's `fun`, `forall` and
+both forms and give the binder Lean's `{x : T}`, `⦃x : T⦄` and `[x : T]`
+(`tests/front/tactics/universes/un-names.lf`: `u Sort implicit: α` is
+`{α : Sort u}`). The kernel form's `fun`, `forall` and
 `->` close binders (`tests/author/01-identity.lf`, `02-composition.lf`).
+
+#### Sorts and levels in natural form
+
+`Prop`, `Type` and `Sort` build sorts; what `Type` and `Sort` take before
+them is read as a universe level, by its position, as Lean's level parser
+reads what follows `Sort` (statement slice A; the owner's decision of
+2026-12-02 in [OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md)). The
+tokenizer and `+` are unchanged: `u 1 +` is a level only because `Type` or
+`Sort` takes it.
+
+| Mathematics | LeanForth | Lean |
+|---|---|---|
+| the propositions, sort 0 | `Prop` | `Prop` |
+| the ordinary types, sort 1 | `Type` | `Type` |
+| sort 0 | `Sort` | `Sort` |
+| the types of level u, sort u + 1 | `u Type` | `Type u` |
+| any sort of level u | `u Sort` | `Sort u` |
+| sort u + 2 | `u 1 + Type` | `Type (u + 1)` |
+| sort max(u, v) | `u v max Sort` | `Sort (max u v)` |
+| sort imax(u, v): 0 when v is 0, else max(u, v) | `u v imax Sort` | `Sort (imax u v)` |
+| a sort of a level still to name | `_ Sort` | `Sort _` |
+
+What `Type` or `Sort` takes: a declared universe name (`universe u`); `_`, a
+new level metavariable; `L n +`, the level L plus the number n (n at most
+32, else error 520, Lean's "Universe level offset `33` exceeds maximum offset
+`32`"; `u v +` is error 32, a count is needed); `L M max` and `L M imax`,
+built with Lean's mkLevelMax' and mkLevelIMax' (so `u 1 imax` is `max u 1`),
+when one of L, M is a universe name or a level built on one (`_ _ max` is
+the constant `max`, error 1); and a numeral inside them. Anything else stays
+on the stack: `Type` alone is `Sort 1`, `Sort` alone `Sort 0`, and a bare
+numeral is never taken, so Lean's `Type 2` has no natural spelling (`2 Type
+explicit: x` leaves two values, error 18; Init's 640 one-line simp
+statements need none). A level in a term's place is Lean's "Unknown
+identifier" (455): `u explicit: x` and `u v max explicit: x` at `u`, `u v
+imax explicit: x` at `imax`.
+
+A theorem or an axiom whose statement leaves level metavariables (from `_`,
+or from a constant such as `PUnit` whose level nothing fixes) has them named
+as Lean's levelMVarToParam names them: `u_1`, `u_2`, ... in the order the
+statement meets them, skipping names already declared, after the declared
+ones (pinned Lean: `theorem un_skip.{u_1, u_2}` for `universe u_1` and one
+`_`). A `def` with one is not supported yet (139). Universe names are not
+values: `' u` is error 59.
+
+```text
+\ tests/front/tactics/universes/un-levels.lf
+theorem un_offsets
+  universe u
+  u 1 max 2 + Sort explicit: α  _ 1 + Sort explicit: β  α explicit: a  β explicit: b
+  a a =
+:= rfl
+end un_offsets
+```
+
+Lean: `theorem un_offsets.{u} (α : Sort (max u 1 + 2)) (β : Sort (_ + 1)) (a : α) (b : β) : a = a := rfl`,
+whose universe parameters are `u, u_1`; LeanForth's statement and proof
+equal pinned Lean's node for node (`python3
+tests/front/tactics/universes/check.py`).
 
 ```text
 \ tests/front/ps-length-append.lf

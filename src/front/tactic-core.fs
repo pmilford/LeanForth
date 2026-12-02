@@ -430,8 +430,8 @@ end-structure
 \ getFVarId of name k: the newest accessible local so named in the main
 \ goal's context (resolveLocalName); else a constant of that name is
 \ Lean's 389, not ported here (99), and no name at all Lean's unknown
-\ identifier, 455 (at the step's word, as getFVarId's 389 is).
-455 lfa-lean s" Unknown identifier" lfa-code: lfa-e-tac-unknown-id
+\ identifier, 455 (at the step's word, as getFVarId's 389 is; registered
+\ in elab-level.fs, whose universe names in a term's place meet it too).
 : tcr-quoted. ( name -- outcome ) s"  " lf-pp-emit lf-tac-.name outcome-ok ;
 : tcr-constant? ( name -- flag ) lf-menv-find nip ok? ;
 : tcr-unknown ( name -- )

@@ -168,7 +168,7 @@ end-structure
 \ ---- annotateFirstHoleWithType: the leaf the left operands lead to,
 \ when the term is an operator's and the leaf is _ (a step _ alone: 99).
 : ecl-op? ( node -- flag ) syn-kind@ syn-k-binop syn-k-binrel syn-k-rightact one-of3? ;
-: ecl-first-leaf ( node -- leaf ) begin dup ecl-op? while syn-b@ repeat ;
+: ecl-first-leaf ( node -- leaf ) ['] ecl-op? syn-first-while ;
 : ecl-plain-hole? ( node -- flag ) syn-kind@ syn-k-hole = ;
 : ecl-annotate ( node type -- node )
   over ecl-plain-hole? if lf-tac-unported then

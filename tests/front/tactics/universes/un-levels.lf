@@ -1,0 +1,39 @@
+\ Levels written in place (statement slice A): what Sort and Type take is
+\ read as a level, as Lean's level parser reads it: u v max, u v imax
+\ (mkLevelMax' and mkLevelIMax', so u 1 imax is max u 1), u 1 + (addOffset)
+\ and _ (a new level metavariable, named u_1 ..). The Lean twins are
+\ tests/front/tactics/universes/universes.lean.
+theorem un_max
+  universe u universe v
+  u v max Sort explicit: α  α explicit: a
+  a a =
+:= rfl
+end un_max
+
+theorem un_imax
+  universe u universe v
+  u v imax Sort explicit: α  u 1 imax Sort explicit: β  α explicit: a  β explicit: b
+  a a =
+:= rfl
+end un_imax
+
+theorem un_succ
+  universe u
+  u 1 + Type explicit: α  α explicit: a
+  a a =
+:= rfl
+end un_succ
+
+theorem un_max_hole
+  universe u
+  u _ max Sort explicit: α  α explicit: a
+  a a =
+:= rfl
+end un_max_hole
+
+theorem un_offsets
+  universe u
+  u 1 max 2 + Sort explicit: α  _ 1 + Sort explicit: β  α explicit: a  β explicit: b
+  a a =
+:= rfl
+end un_offsets

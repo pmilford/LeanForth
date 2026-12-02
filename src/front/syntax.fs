@@ -27,6 +27,14 @@
 \                 row TB2, batch 3c)  b: the number of items, which are
 \                 the a fields of the syn-k-arg nodes right after it, as
 \                 an application's arguments
+\   syn-k-universe  a universe parameter's name taken as an operand (u 1
+\                 +, u v max; statement slice A)  a: its level (a
+\                 parameter of core/levels.fs)
+\   syn-k-sort    Prop, Sort or Type (Lean's sort, elabSort, elabTypeStx)
+\                 a: the level's node, or -1 for none  b: 1 for Type (one
+\                 successor more), 0 for Sort and Prop
+\   syn-k-level-op  u v max or u v imax, a universe level's max or imax
+\                 a: the level tag (core/levels.fs)  b, c: the operands
 \ So 0 n + n = is binrel% Eq (binop% HAdd.hAdd 0 n) n, and x y f, with f
 \ taking two explicit arguments, is app f [x, y]. An operator's name is
 \ Lean's hygienic one (HAdd.hAdd✝, Eq✝ in Lean's expansion): it always
@@ -45,7 +53,8 @@
 \ setters syn-a! syn-b! syn-c! ( node x --
 \ node ), the readers syn-kind@ syn-a@ syn-b@ syn-c@ syn-at@ ( node -- x ),
 \ syn-arg ( node i -- arg ), syn-count ( -- n ), syn-valid? ( node -- flag ),
-\ syn-hole? ( node -- flag ) (a hole of either kind: Lean's isHole).
+\ syn-hole? ( node -- flag ) (a hole of either kind: Lean's isHole),
+\ syn-first-while ( node xt -- node' ) (down the first operands while xt holds).
 \ State: the store header syn-store, a member of the checker context
 \ (ADR 0009) whose block is on the heap, freed by its teardown word.
 
@@ -63,6 +72,9 @@ require ../lib/lib.fs
 10 constant syn-k-hole
 11 constant syn-k-synthetic
 12 constant syn-k-anon
+13 constant syn-k-universe
+14 constant syn-k-sort
+15 constant syn-k-level-op
 
 begin-structure /syn
   field: syn-kind
@@ -100,6 +112,10 @@ max-n store-header - /syn cell+ / constant syn-limit
 : syn-c@ ( node -- x ) syn-node syn-c @ ;
 : syn-at@ ( node -- pos ) syn-node syn-at @ ;
 : syn-hole? ( node -- flag ) syn-kind@ syn-k-hole syn-k-synthetic one-of2? ;
+\ The node at the end of a chain of first operands (b) while xt ( node --
+\ flag ) holds: the leaf of a left-nested operator, the base of u 1 + 2 +.
+: syn-first-while ( node xt -- node' )
+  begin 2dup execute while swap syn-b@ swap repeat drop ;
 \ A type ascribed to a hole (b, c true), or none.
 : syn-ascribe! ( type node -- ) syn-node true over syn-c ! syn-b ! ;
 : syn-ascribed? ( node -- type true | false )

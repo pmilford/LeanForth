@@ -1,0 +1,38 @@
+\ Universe parameters, declared and made (statement slice A): the
+\ declared ones in their order, then u_1, u_2 .. for each _ in the order
+\ Lean's levelMVarToParam meets them, skipping a name declared already.
+\ The Lean twins are tests/front/tactics/universes/universes.lean.
+theorem un_declared
+  universe u
+  u Sort implicit: α  α explicit: a
+  a a =
+:= rfl
+end un_declared
+
+theorem un_auto
+  _ Sort implicit: α  _ Sort implicit: β  α explicit: a  β explicit: b
+  a a =
+:= rfl
+end un_auto
+
+theorem un_mixed
+  universe u
+  u Sort implicit: α  _ Sort implicit: β  _ Type implicit: γ
+  α explicit: a  γ explicit: c  β explicit: b
+  a a =
+:= rfl
+end un_mixed
+
+theorem un_skip
+  universe u_1
+  _ Sort implicit: β  u_1 Sort implicit: α  α explicit: a  β explicit: b
+  a a =
+:= rfl
+end un_skip
+
+theorem un_order
+  universe v universe u
+  u Sort implicit: α  v Sort implicit: β  α explicit: a  β explicit: b
+  a a =
+:= rfl
+end un_order

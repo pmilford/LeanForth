@@ -1,0 +1,7 @@
+\ Statement slice A: a level as written in a term's place, Lean's Unknown identifier at u.
+theorem w_level_term
+  universe u
+  u 1 + explicit: x Prop explicit: p  p explicit: h
+  p
+:= h
+end w_level_term

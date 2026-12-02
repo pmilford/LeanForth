@@ -1,0 +1,7 @@
+\ Statement slice A: u v +, a level's + takes a numeral (LeanForth's own error 32).
+theorem w_add_universe
+  universe u universe v
+  u v + Type explicit: x Prop explicit: p  p explicit: h
+  p
+:= h
+end w_add_universe

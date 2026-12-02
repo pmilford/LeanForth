@@ -18,7 +18,11 @@
 \   and binrel% are Extra.lean's, their operator resolved at the root; a
 \   hole (_, ?_, ?: NAME; plan row TB2, batch 3b) is elabHole or
 \   elabSyntheticHole (see there), with no implicit-lambda test (Lean's
-\   blockImplicitLambda). An
+\   blockImplicitLambda); Prop, Sort and Type are elabProp, elabSort and
+\   elabTypeStx (elab-level.fs); a universe parameter's name, or a level
+\   as written that no Sort or Type took, is Lean's Unknown identifier
+\   (455) where its elaborator fails (elab-level.fs's lf-level-culprit:
+\   no universe name is bound automatically, as autoImplicit false). An
 \   expected type whose whnfForall is a pi is unsupported (133: Lean's
 \   implicit lambda reads its binder's kind, plan FE2), but for an
 \   application's explicit argument whose binder's declared kind is
@@ -95,6 +99,7 @@ require ./infer.fs
 require ./fun-info.fs
 require ./elab-pending.fs
 require ./elab-app.fs
+require ./elab-level.fs
 require ./meta-spine.fs
 require ./meta-must.fs
 require ./app-builder.fs
@@ -350,8 +355,9 @@ end-structure
   dup et-params ok-then? if et-fields-past else nip no-result then ;
 \ The messages of too few items: Lean's words, its plural as it writes it
 \ (fieldsStr "fields" for one field, else "field": BuiltinNotation.lean:72).
-: et-name+ ( name -- )
-  s"  `" lf-elab-rest+ ['] lf-elab-rest+ lf-pp-name-to s" ` " lf-elab-rest+ ;
+: et-quoted+ ( name -- )
+  s"  `" lf-elab-rest+ ['] lf-elab-rest+ lf-pp-name-to s" `" lf-elab-rest+ ;
+: et-name+ ( name -- ) et-quoted+ s"  " lf-elab-rest+ ;
 : et-n+ ( n -- ) u>decimal lf-elab-rest+ ;
 : et-field-word ( n -- c-addr u ) 1 = if s" fields" else s" field" then ;
 : et-has ( n -- )
@@ -407,10 +413,21 @@ defer et-op ( node expected -- ... frames next )
 defer et-rel ( node expected -- ... frames next )
 \ binop% and rightact% are elabOp's (Extra.lean:182).
 : et-op-kind? ( node -- flag ) syn-kind@ syn-k-binop syn-k-rightact one-of2? ;
+\ Prop, Sort and Type; a level as written in a term's place, Lean's
+\ unknown identifier at its universe's name, or at imax.
+: et-sort ( node expected -- term outcome frames 0 ) drop lf-elab-sort et-fr 0 ;
+: et-culprit+ ( node -- )
+  dup syn-kind@ syn-k-universe = if syn-a@ lf-level-first@ et-quoted+ exit then
+  drop s"  `imax`" lf-elab-rest+ ;
+: et-unknown ( node expected -- -1 outcome frames 0 )
+  drop lf-level-culprit dup et-at! et-culprit+
+  lfa-e-tac-unknown-id lf-elab-fail et-failed ;
+: et-level? ( node -- flag ) syn-kind@ syn-k-universe syn-k-level-op one-of2? ;
 : et-dispatch ( node expected -- ... frames next )
   over syn-hole? if et-holed exit then over et-op-kind? if et-op exit then
-  over syn-kind@ case syn-k-num of et-num endof syn-k-app of et-app endof
-    syn-k-binrel of et-rel endof syn-k-anon of et-anon endof >r et-atom r> endcase ;
+  over et-level? if et-unknown exit then over syn-kind@ case
+    syn-k-num of et-num endof syn-k-app of et-app endof syn-k-binrel of et-rel endof
+    syn-k-anon of et-anon endof syn-k-sort of et-sort endof >r et-atom r> endcase ;
 : et-scoped ( node expected frames -- node expected ) drop swap et-at-scope swap ;
 \ (blockImplicitLambda: never for a hole, TermElabM.lean:1744.)
 : et-visit ( node expected frames -- ... frames next )

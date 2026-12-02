@@ -1,0 +1,6 @@
+\ Statement slice A: Lean's Type 2: a numeral is never taken as a level (the owner's decision of 2026-12-02), so it cannot be written yet.
+theorem u_numeral_type
+  2 Type explicit: x Prop explicit: p  p explicit: h
+  p
+:= h
+end u_numeral_type

@@ -280,3 +280,38 @@ builds an auxiliary lemma at the call; LeanForth would declare it itself), then 
 Lean's preprocessing into Eq helpers, then the defeq engine's own refusals. The left-out helpers
 the architect's plan feared (`Nat.succ_ne_self`'s `Eq Nat * *` keys) block 2 here: Init's export
 holds most of them; the simp slice of the unit tests lacks many more.
+
+### Universes and sorts in statements (2026-12-02, branch `statement-a`)
+
+Statement slice A (levels read by position, the owner's decision of 2026-12-02 in
+[OWNER_DECISIONS.md](../../../project/OWNER_DECISIONS.md)): `simp-init.lean` now writes a theorem's universe
+parameters as `universe NAME` lines in its order, and a sort as `Prop`, `Type`, `L Type` or `L Sort` with
+the level by position; it prints levels by their shape (`(succ u)`, `(max u v)`) and a type with its
+universe parameters first (`.{u} ...`), as `tests/front/elab-dump.fs` does; and each row carries the
+statement-language probe's `feats` and `lps` fields. The same command (`INIT_EXPORT=.claude/work/IM/init.ndjson`,
+the main checkout's `INIT_SNAPSHOT`, pinned Lean 4.35.0, Gforth 1.0.0; 2 min 53 s wall), exit 0:
+
+**K = 86 of N = 640** (57 before; L = 636): 11 more with universe parameters, 18 more with a sort and no
+universe. **0 accepted with a different term, 0 accepted where Lean's re-run fails, 0 accepted with another
+statement.**
+
+| | theorems |
+|---|---:|
+| N | 640 |
+| cannot be written as LeanForth text | 157 (255 before) |
+| written | 483 (385 before; the plan estimated 495) |
+| K: accepted, term node for node Lean's | 86 (57 before) |
+| U: not supported yet (error 99 at `by-simp`) | 348 |
+| refused before `by-simp` (errors 139 29, 120 6, 131 6, 117 5, 73 1, 133 1, 121 1) | 49 |
+| accepted, statement elaborated differently (a BUG) | 0 |
+
+None of the statement refusals is a level's: no error 455, 520, 75, 32 or 6. The new ones are texts that
+universe parameters kept from being written before: 29 at error 139 are instance arguments that a binder of
+the statement supplies (`v1 LawfulBEq` with `instance: v2` for `BEq v1`, `ite` with a `Decidable` binder; the
+same 139 holds without universes, as for `Decidable.decide`), local instances, which statement slice A
+leaves out; 6 at error 120 are `GetElem?` instance searches with keys LeanForth cannot build yet. Cannot be
+written: a `∀` or `→` in a binder 67 and in the statement 26 (the next statement slice), a printing Lean
+reads as another statement 20, numerals whose type only an ascription fixes 20, the item `*` 13, Lean's
+harness errors 4, a `fun` in the statement 4, an unresolved item 1, a term item 1, a string literal 1.
+**No statement of the 640 needs `Type n` or `Sort n` of a numeral alone** (the `sort-numeral` feature:
+0), the form the owner's decision leaves unsupported.

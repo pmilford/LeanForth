@@ -174,7 +174,8 @@ is elaborated yet:
 | `by-rewrite[ r … ]`, `by-rw[ r … ]`, run | | as Lean's `rewrite [r, …]` and `rw [r, …]` (plan S2, `src/front/tactics/rewrite.fs` on the tactic library's `meta-tactic/rewrite.fs`, `lf-goal-rewrite`, since plan 9.4.8l I; on `kabstract.fs` and `meta-check.fs`): each rule a hypothesis or a theorem, its equation's left side abstracted wherever it occurs (`kabstract` at reducible transparency), the motive type-checked, `Eq.mpr` and `congrArg` as Lean builds them; `by-rw[` then tries `rfl` at reducible transparency; 215 no occurrence, 216 a motive not type correct, 217 a dependent motive, 218 no equation, 219 a metavariable pattern, 220 the occurs check, 99 a form not ported (a definition as a rule, `Iff`, an instance binder, a rule's argument left to a new goal) |
 | `=>` | | ends a header; alone, error 84 |
 | the tactic words in kernel-form text | | not supported (72) |
-| the other kernel-form words (`Prop`, `fun`, `var#`, `^`, ...) | | not supported yet in natural form (70) |
+| `Prop`, `[l] Type`, `[l] Sort`, `l1 l2 max`, `l1 l2 imax`, `l n +` | `( -- t )`, `( [l] -- t )`, `( l l -- l )`, `( l n -- l )` | natural form (statement slice A, the owner's decision of 2026-12-02; `src/front/level-syntax.fs`, `src/front/elab-level.fs`): `Type` and `Sort` take the value before them only when it is a level (a universe name, `_`, `l n +`, `l1 l2 max`, `l1 l2 imax`), never a bare numeral; `max` and `imax` are level operations when an operand is a universe name or a level built on one, else the constants of those names; Lean's elabLevel: 520 an offset above 32, 32 a `+` of no numeral, 6 a term in a level's place, 455 a level in a term's place (Unknown identifier), 139 nested deeper than 32; a theorem's or an axiom's level metavariables are named `u_1`, `u_2`, ... (levelMVarToParam), a `def`'s are 139 |
+| the other kernel-form words (`fun`, `var#`, `^`, `level+`, ...) | | not supported yet in natural form (70) |
 | `'` and the notation words (`+`, `∧`, `<=`, ...; not `^`) in kernel-form text | | refused (58) |
 
 Each operator word is checked against the printer's notation table while
@@ -523,6 +524,8 @@ internal fault of LeanForth, exit 5 (review N1 of 2026-11-18).
 | 220 | invalid | Occurs check failed: Expression |
 | 300 | full | out of room: a Forth stack, the dictionary or the heap, with its THROW code |
 | 458 | invalid | this list is never closed: its closing word (], >> or ⟩) is missing |
+| 455 | invalid | Unknown identifier |
+| 520 | invalid | Universe level offset |
 | 462 | invalid | Invalid `⟨...⟩` notation: The expected type of this term could not be determined |
 | 463 | invalid | Invalid `⟨...⟩` notation: The expected type |
 | 464 | invalid | Invalid `⟨...⟩` notation: The expected type |
@@ -542,7 +545,6 @@ internal fault of LeanForth, exit 5 (review N1 of 2026-11-18).
 | 457 | invalid | Tactic `rfl` failed: Expected the goal to be a binary relation |
 | 461 | invalid | don't know how to synthesize placeholder |
 | 389 | invalid | Unexpected term |
-| 455 | invalid | Unknown identifier |
 | 380 | invalid | Tactic `apply` failed: could not unify the |
 | 384 | invalid | Tactic `apply` failed: failed to assign synthesized instance |
 | 381 | invalid | Tactic `assumption` failed |

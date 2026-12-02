@@ -2098,3 +2098,36 @@ simproc port table `sp-ports`. That table is the same kind of state: its rows (o
 set, a port's or a guard's) are laid only while the modules load, the writer refuses a row once a context exists
 (`context-sealed?`, as `lfr-open` does), and runs only read it, so it is re-entrant. Their other counts are a new
 file's allowance (0.15 shuffles and 0.5 return-stack operations a word); no existing entry is raised.
+
+## Levels read by position (2026-12-02)
+
+The statement-language plan (`.claude/work/briefs/statement-language-architect.md`, section 3) proposed new
+natural-form words for universe levels: `u 1 level+ Sort` for `Sort (u + 1)`, `u v level-max Sort` and
+`u v level-imax Sort`. The owner, 2026-12-02: "I don't understand why there is a level+, rather than a + that
+infers the types", and "we are able to do your new approach without changing the parser? + is already
+overloaded for other uses". Decision: there are no `level+`, `level-max` or `level-imax` words in natural form
+(they stay kernel-form words). Levels are read by position, as Lean reads them: what `Sort` or `Type` takes is
+read as a level.
+
+1. A level is a universe name (`universe u`); `_`, a new level metavariable, which Lean's levelMVarToParam
+   later names `u_1`, `u_2`, ...; `l n +`, Lean's addOffset (n at most 32); `l1 l2 max` and `l1 l2 imax`,
+   through Lean's mkLevelMax' and mkLevelIMax'; and a numeral inside them, Lean's ofNat.
+2. `Prop` takes nothing. `Type` and `Sort` take the item before them only when it is a level; otherwise `Type`
+   is `Type 0` (`Sort 1`) and `Sort` is `Sort 0`. A bare numeral before `Type` is never taken, so Lean's
+   `Type 2` has no natural spelling; it is reported, not supported. Of Init's 640 one-line simp statements,
+   none needs it (measured 2026-12-02, [simp-init README](../development/measurements/simp-init-2026-11-26/README.md)).
+3. The tokenizer and `+` do not change. What is new: `max` and `imax` take universe-name operands (otherwise
+   they are the constants of those names, as before); `Sort` and `Type` reinterpret the node they take; and a
+   level that reaches term elaboration is Lean's "Unknown identifier" (error 455).
+4. The kernel form is unchanged.
+
+Alternatives considered: (a) separate level words (`level+`, `level-max`, `level-imax`, the plan's proposal),
+which add three words a user must learn and do not match Lean's source, where `+` and `max` in a level are
+the ordinary spellings; (b) a `Type` and `Sort` that always take a level, which would make plain `Type`
+(`Type 0`) need a written `0` and would take any value before it, even a term. The positional reading was
+chosen because it is Lean's own (Lean's level parser reads what follows `Sort` and `Type`, and the same `+`
+and `max` mean level operations there), it needs no parser change and no new overload of `+` (an ordinary
+`+` node becomes a level only when `Sort` or `Type` takes it), and every spelling has a Lean twin that pinned
+Lean elaborates to the same term. Implemented on branch `statement-a` (statement slice A;
+`src/front/level-syntax.fs`, `src/front/elab-level.fs`; tests in `tests/front/tactics/universes/`; user
+documentation in [LANGUAGE_REFERENCE.md](../user/LANGUAGE_REFERENCE.md#sorts-and-levels-in-natural-form)).

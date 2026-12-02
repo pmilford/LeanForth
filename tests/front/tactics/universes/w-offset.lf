@@ -1,0 +1,7 @@
+\ Statement slice A: an offset above maxUniverseOffset, 32.
+theorem w_offset
+  universe u
+  u 33 + Type explicit: x Prop explicit: p  p explicit: h
+  p
+:= h
+end w_offset

@@ -1,0 +1,7 @@
+\ Statement slice A: a universe parameter's name as a binder's type.
+theorem w_universe_term
+  universe u
+  u explicit: x Prop explicit: p  p explicit: h
+  p
+:= h
+end w_universe_term

@@ -271,9 +271,12 @@ T{ s" theorem m3 Nat.zero Nat.zero = := by Nat.zero #check by-rfl end m3" nfails
 T{ s" theorem m4 Nat.zero Nat.zero = := Nat.zero #check Eq.refl end m4" nfails
    -> 140 1 44 }T
 \ A statement left with a level metavariable (PUnit.{?u}): Lean's
-\ levelMVarToParam (pinned Lean: h3.{u_1} : PUnit.{u_1}), not supported
-\ yet (139, S5), at the statement; never handed over.
-T{ s" axiom h3 PUnit end h3" nfails see-at -> 139 1 16 1 10 }T
+\ levelMVarToParam names it (pinned Lean: h3.{u_1} : PUnit.{u_1};
+\ statement slice A, elab-level.fs).
+: univ0 ( -- name ) decl0 lf-fdecl-universe-names drop @ ;
+T{ s" axiom h3 PUnit end h3" nrun decl0 lf-fdecl-universe-names nip -> outcome-ok 1 }T
+T{ univ0 lf-name-text s" u_1" compare ty lf-term-first@ lf-cref-slot lf-cref-pairs drop
+   0 lf-cref-pair@ drop lf-level-first@ univ0 = -> 0 true }T
 \ The budget: three steps are not enough for a declaration (138), the
 \ next declaration has the whole budget again.
 T{ 3 lf-elab-fuel! s" theorem e6 Nat.zero Nat.zero = := by by-rfl end e6" nfails

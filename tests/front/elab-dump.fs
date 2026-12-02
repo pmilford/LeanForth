@@ -19,9 +19,27 @@ defer dump-data ( -- c-addr u )
 :noname s" tests/front/s1-slice.elab.ndjson" ; is dump-data
 : dump-must ( outcome -- ) ok? 0= abort" elab-dump: a loading step failed" ;
 : .nm ( name -- ) dup lf-name-prefix@ ?dup if recurse ." ." then lf-name-text type ;
-: .lv ( level -- )
-  0 swap begin dup lf-level-tag@ lf-level-tag-succ = while lf-level-first@ swap 1+ swap repeat
-  lf-level-tag@ lf-level-tag-zero = if 0 .r else drop ." ?l" then ;
+\ A level: its number when it is one; else a parameter's name, (succ L),
+\ (max L M), (imax L M), ?l for a metavariable (statement slice A; the
+\ Lean twins' pl prints the same).
+: .lv-n ( level -- n level' )
+  0 swap begin dup lf-level-tag@ lf-level-tag-succ = while lf-level-first@ swap 1+ swap repeat ;
+: .lv-num? ( level -- n true | false )
+  .lv-n lf-level-tag@ lf-level-tag-zero = dup 0= if nip then ;
+defer .lv
+: .lv-pair ( level c-addr u -- )
+  ." (" type space dup lf-level-first@ .lv space lf-level-second@ .lv ." )" ;
+: .lv-shape ( level -- )
+  dup lf-level-tag@ case
+    lf-level-tag-param of lf-level-first@ .nm endof
+    lf-level-tag-succ of ." (succ " lf-level-first@ .lv ." )" endof
+    lf-level-tag-max of s" max" .lv-pair endof  lf-level-tag-imax of s" imax" .lv-pair endof
+    >r drop ." ?l" r> endcase ;
+:noname ( level -- ) dup .lv-num? if nip 0 .r else .lv-shape then ; is .lv
+\ A declaration's universe parameters, .{u,v} and a space, when it has any.
+: .univs ( decl -- )
+  lf-fdecl-universe-names dup 0= if 2drop exit then
+  ." .{" 0 ?do i if ." ," then dup i cells + @ .nm loop drop ." } " ;
 : .levels ( slot -- )
   lf-cref-pairs 0 ?do i if ." ," then dup i lf-cref-pair@ drop .lv loop drop ;
 : .const ( t -- ) lf-term-first@ lf-cref-slot dup lf-cref-name@ drop .nm ." .{" .levels ." }" ;
@@ -46,7 +64,7 @@ defer .t
     lf-tag-constant of .const endof  lf-tag-projection of .proj endof
     >r drop ." ??" r> endcase ; is .t
 : .decl ( decl -- )
-  dup lf-fdecl-name @ .nm ."  type " dup lf-fdecl-type @ .t cr
+  dup lf-fdecl-name @ .nm ."  type " dup .univs dup lf-fdecl-type @ .t cr
   dup lf-fdecl-name @ .nm ."  value " lf-fdecl-value @ .t cr ;
 : dump-own ( i -- ) dup lfa-library? if drop else lf-author-decl .decl then ;
 : elab-dump ( c-addr u -- )
@@ -80,7 +98,8 @@ defer .t
 [defined] cli-line [if]
 variable dump-real
 : dump-handed ( type value -- type value )
-  lfa-this lf-fdecl-name @ dup .nm ."  type " 2 pick .t cr .nm ."  value " dup .t cr ;
+  lfa-this lf-fdecl-name @ dup .nm ."  type " lfa-this .univs 2 pick .t cr
+  .nm ."  value " dup .t cr ;
 : dump-closing ( type value -- type value ) dump-real @ execute dump-handed ;
 : cli-dump ( -- code )
   action-of lf-front-closing dump-real ! ['] dump-closing is lf-front-closing cli-line ;

@@ -214,8 +214,9 @@ T{ lf-author-code lf-author-outcome -> outcome-unsupported }T
 T{ s" theorem t Nat explicit: n 0 n + n = := by end t" nfails -> 71 1 43 }T
 T{ s" theorem t Nat explicit: n 0 n + n = := by by-rfl end t" nfails -> 71 1 50 }T
 T{ s" axiom a Nat end a" nfails -> 71 1 13 }T
-\ A kernel-form word in natural text, and the marker.
-T{ s" theorem t Prop explicit: p p := p end t" nfails -> 70 1 11 }T
+\ A kernel-form word in natural text, and the marker (level+: natural
+\ text writes u 1 +, read as a level by Sort or Type; statement slice A).
+T{ s" theorem t 0 1 level+ := 0 end t" nfails -> 70 1 15 }T
 T{ lf-author-code lf-author-outcome -> outcome-unsupported }T
 T{ s" theorem t Nat explicit: n n n fun := n end t" nfails -> 70 1 31 }T
 T{ s" theorem t 0 lit# := n end t" nfails -> 70 1 13 }T
@@ -227,7 +228,7 @@ T{ s" theorem t kernel-form Prop := Prop end t" nfails -> 57 1 11 }T
 T{ s" namespace N kernel-form theorem t Prop explicit: p p := p end t end N" nrun
    -> outcome-ok }T
 \ lf-author-begin starts in natural form again.
-T{ s" theorem t Prop := Prop end t" nfails -> 70 1 11 }T
+T{ s" theorem t 0 1 level+ := 0 end t" nfails -> 70 1 15 }T
 
 \ Malformed natural text: every refusal with its code and place.
 T{ s" theorem t Nat explicit: n 0 + := n end t" nfails -> 3 1 29 }T
@@ -248,8 +249,11 @@ T{ s" theorem t Nat explicit: n n n = := n end u" nfails -> 22 1 38 }T
 T{ s" theorem t Nat explicit: n n n = n := n end t" nfails -> 18 1 35 }T
 T{ s" theorem t Nat explicit: n 1234567890 n = := n end t" nfails -> 35 1 27 }T
 T{ s" theorem t Nat explicit: n 0x3 n = := n end t" nfails -> 35 1 27 }T
-\ A universe parameter is no term; ' takes no universe either.
-T{ s" theorem t universe u Nat explicit: n n u = := n end t" nfails -> 7 1 42 }T
+\ A universe parameter is no term, but the reader takes it as a node
+\ (statement slice A): elaboration answers Lean's Unknown identifier, 455
+\ (tests/front/tactics/universes), here with no library 71 at end; '
+\ takes no universe.
+T{ s" theorem t universe u Nat explicit: n n u = := n end t" nfails -> 71 1 49 }T
 T{ s" theorem t universe u Nat explicit: n ' u := n end t" nfails see-at -> 59 1 40 1 38 }T
 \ The count of a name's arguments that depends on unfolding a definition
 \ (Nat.add, a definition, heads the variable's type) is not supported yet.

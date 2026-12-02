@@ -1,0 +1,7 @@
+\ Statement slice A: imax of two universes as a type: no constant is named imax.
+theorem w_imax_term
+  universe u universe v
+  u v imax explicit: x Prop explicit: p  p explicit: h
+  p
+:= h
+end w_imax_term

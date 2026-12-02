@@ -1,0 +1,7 @@
+\ Statement slice A: max of two universes as a type: Max.max's first argument u is unknown.
+theorem w_max_term
+  universe u universe v
+  u v max explicit: x Prop explicit: p  p explicit: h
+  p
+:= h
+end w_max_term

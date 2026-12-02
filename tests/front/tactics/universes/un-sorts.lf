@@ -1,0 +1,31 @@
+\ Prop, Type and Sort alone (statement slice A): Sort 0, Sort 1 and Sort
+\ 0, as binders' types and in a statement; u Type in a statement. The
+\ Lean twins are tests/front/tactics/universes/universes.lean.
+theorem un_prop
+  Prop explicit: p  p explicit: h
+  p
+:= h
+end un_prop
+
+theorem un_type
+  Type explicit: α  α explicit: a
+  a a =
+:= rfl
+end un_type
+
+theorem un_sort0
+  Sort explicit: p  p explicit: h
+  p
+:= h
+end un_sort0
+
+theorem un_sort_eq
+  Prop Prop =
+:= rfl
+end un_sort_eq
+
+theorem un_type_eq
+  universe u
+  u Type u Type =
+:= rfl
+end un_type_eq

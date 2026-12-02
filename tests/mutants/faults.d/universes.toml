@@ -1,0 +1,111 @@
+# Planted faults of universe levels and sorts in statements (statement slice A:
+# src/front/level-syntax.fs, src/front/elab-level.fs, the sort arm of
+# src/front/reader.fs, the Unknown identifier of src/front/elab-term.fs and the
+# naming call of src/front/elab-decl.fs), read with faults.toml as one list
+# (scripts/mutants.py).
+
+[[fault]]
+id = "sa-op-left-first"
+file = "src/front/elab-level.fs"
+old = '''  over syn-c@ over el-deeper ok-then? 0= if nip nip no-result exit then
+  >r over syn-b@ swap el-deeper r> swap'''
+new = '''  over syn-b@ over el-deeper ok-then? 0= if nip nip no-result exit then
+  >r over syn-c@ swap el-deeper r> swap'''
+test = "$GFORTH tests/front/tactics/universes/test.fs"
+reason = "statement slice A: max and imax elaborate their left side first (Lean's elabLevel folds from the right, so the right side's error wins)"
+
+[[fault]]
+id = "sa-offset-bound"
+file = "src/front/elab-level.fs"
+old = ''': el-offset ( n -- n outcome ) dup el-offset-most > if el-too-far else outcome-ok then ;'''
+new = ''': el-offset ( n -- n outcome ) dup el-offset-most 1+ > if el-too-far else outcome-ok then ;'''
+test = "$GFORTH tests/front/tactics/universes/test.fs"
+reason = "statement slice A: a level offset of 33 accepted (Lean's checkUniverseOffset: at most 32, else 520)"
+
+[[fault]]
+id = "sa-imax-as-max"
+file = "src/front/elab-level.fs"
+old = '''  lf-level-tag-max = if lf-meta-max else lf-meta-imax then lf-elab-meta ;'''
+new = '''  drop lf-meta-max lf-elab-meta ;'''
+test = "$GFORTH tests/front/tactics/universes/test.fs"
+reason = "statement slice A: imax built as max (Lean's mkLevelIMax')"
+
+[[fault]]
+id = "sa-type-no-succ"
+file = "src/front/elab-level.fs"
+old = '''  syn-b@ if lf-level-succ room-result lf-elab-meta else outcome-ok then ;'''
+new = '''  drop outcome-ok ;'''
+test = "$GFORTH tests/front/tactics/universes/test.fs"
+reason = "statement slice A: Type L built as Sort L (Lean: Type L is Sort (L+1))"
+
+[[fault]]
+id = "sa-name-no-skip"
+file = "src/front/elab-level.fs"
+old = '''  begin dup elv-name dup lfa-has-universe? while drop 1+ repeat swap 1+ swap ;'''
+new = '''  dup elv-name swap 1+ swap ;'''
+test = "$GFORTH tests/front/tactics/universes/test.fs"
+reason = "statement slice A: levelMVarToParam's u_i given although a declared universe has that name (Lean skips names in use)"
+
+[[fault]]
+id = "sa-free-assigned"
+file = "src/front/elab-level.fs"
+old = ''': elv-free? ( level -- flag ) dup lf-level-mvar-live? if elv-unset? else drop false then ;'''
+new = ''': elv-free? ( level -- flag ) lf-level-mvar-live? ;'''
+test = "$GFORTH tests/front/tactics/universes/test.fs"
+reason = "statement slice A: an assigned level metavariable taken for a free one and named again"
+
+[[fault]]
+id = "sa-culprit-right"
+file = "src/front/elab-level.fs"
+old = '''  dup syn-b@ dup lf-universe-node? if nip else drop syn-c@ then ;'''
+new = '''  syn-c@ ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/universes/check.py"
+reason = "statement slice A: a max in a term's place reported at its right operand (Lean: Unknown identifier at the first universe name, `u` of max u v)"
+
+[[fault]]
+id = "sa-numeral-level"
+file = "src/front/level-syntax.fs"
+old = '''  lsx-base-kind syn-k-universe syn-k-hole syn-k-level-op one-of3? ;'''
+new = '''  lsx-base-kind dup syn-k-num = swap syn-k-universe syn-k-hole syn-k-level-op one-of3? or ;'''
+test = "$GFORTH tests/front/tactics/universes/test.fs"
+reason = "statement slice A: Type takes a bare numeral (the owner's decision of 2026-12-02: never; 2 Type is 2, then Type)"
+
+[[fault]]
+id = "sa-pair-both"
+file = "src/front/level-syntax.fs"
+old = '''  >r 2dup lf-universe-value? swap lf-universe-value? or r> swap ;'''
+new = '''  >r 2dup lf-universe-value? swap lf-universe-value? and r> swap ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/universes/check.py"
+reason = "statement slice A: u 1 max not read as a level (one universe operand is enough)"
+
+[[fault]]
+id = "sa-sort-arity"
+file = "src/front/reader.fs"
+old = '''    syn-k-var of drop 0 endof  syn-k-sort of drop 0 endof'''
+new = '''    syn-k-var of drop 0 endof'''
+test = "$GFORTH tests/front/tactics/universes/test.fs"
+reason = "statement slice A: a variable of a sort type gets no argument count (a Sort is no function type: 0)"
+
+[[fault]]
+id = "sa-level-as-term"
+file = "src/front/elab-term.fs"
+old = '''  over et-level? if et-unknown exit then over syn-kind@ case'''
+new = '''  over syn-kind@ case'''
+test = "$GFORTH tests/front/tactics/universes/test.fs"
+reason = "statement slice A: a level in a term's place not Lean's Unknown identifier (455)"
+
+[[fault]]
+id = "sa-def-named"
+file = "src/front/elab-decl.fs"
+old = '''  lfa-this-kind lf-decl-def = if outcome-ok else edc-to-params then ;'''
+new = '''  edc-to-params ;'''
+test = "$GFORTH tests/front/tactics/universes/test.fs"
+reason = "statement slice A: a def's level metavariables named after its header (Lean names a def's after its value; not ported: 139)"
+
+[[fault]]
+id = "sa-no-mvar-to-param"
+file = "src/front/elab-decl.fs"
+old = '''  dup lf-front-close-type lf-level-mvar-to-param ['] lf-instantiate-mvars ok-apply'''
+new = '''  dup lf-front-close-type drop outcome-ok ['] lf-instantiate-mvars ok-apply'''
+test = "$GFORTH tests/front/tactics/universes/test.fs"
+reason = "statement slice A: levelMVarToParam not called (a theorem's _ left unnamed)"

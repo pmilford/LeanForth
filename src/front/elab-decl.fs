@@ -11,9 +11,13 @@
 \   (local-instances.fs: an instance problem of that class is then not
 \   supported yet, plan FE3), is pushed on the current view; the
 \   statement by elabType; synthesizeSyntheticMVarsNoPostponing (where
-\   default instances fire); instantiated. A statement left with a
-\   metavariable, term or level, is not supported yet (139: Lean's
-\   levelMVarToParam and a theorem's holes, plan S5).
+\   default instances fire); instantiated; for a theorem or an axiom
+\   (levelMVarToParamHeaders, elabAxiom) its level metavariables named
+\   u_1, u_2 .. over the header closed over the parameters (elab-level.fs's
+\   lf-level-mvar-to-param), and instantiated again. A statement left
+\   with a metavariable, term or level (a definition's level one: Lean
+\   names those after the value, and a Prop-typed one's at the header),
+\   is not supported yet (139, plan S5).
 \ - lf-front-by-statement ( -- type ) (tactic-run.fs's hook) is the
 \   header's statement in the parameters' context; lf-front-elaborate
 \   ( -- type value ) (handover.fs's hook) adds the proof by
@@ -145,9 +149,14 @@ action-of lfa-run-fresh constant edc-run-before
 : edc-finish ( term mode -- term outcome )
   lf-elab-synthesize dup ok? 0= if nip no-result exit then drop
   lf-instantiate-mvars lf-elab-meta ;
+: edc-to-params ( type -- type outcome )
+  dup lf-front-close-type lf-level-mvar-to-param ['] lf-instantiate-mvars ok-apply
+  lf-elab-meta ;
+: edc-named ( type -- type outcome )
+  lfa-this-kind lf-decl-def = if outcome-ok else edc-to-params then ;
 : edc-statement ( -- type outcome )
   lf-front-statement lf-elab-type ok-then? 0= if no-result exit then
-  lf-postpone-no edc-finish ['] edc-holes ok-apply ;
+  lf-postpone-no edc-finish ['] edc-named ok-apply ['] edc-holes ok-apply ;
 : edc-header ( -- type ) edc-binders edc-must edc-statement edc-must ;
 : edc-by-statement ( -- type ) ['] edc-header lf-elab-configured ;
 ' edc-by-statement is lf-front-by-statement
