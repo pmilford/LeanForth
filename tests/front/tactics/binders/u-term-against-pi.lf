@@ -1,0 +1,10 @@
+\ Statement review B, L1: a term elaborated against an expected type that
+\ is a pi is not supported yet (133, Lean's implicit lambda reads the
+\ pi's binder kind, which LeanForth cannot trust yet), not only a fun:
+\ here a hypothesis of exactly the statement's type. Lean accepts
+\ theorem u_term_against_pi (h : ∀ n : Nat, n + 0 = n) : ∀ n : Nat, n + 0 = n := h.
+theorem u_term_against_pi
+  Nat explicit: n  n 0 + n =  ∀ explicit: h
+  Nat explicit: n  n 0 + n =  ∀
+:= ' h
+end u_term_against_pi

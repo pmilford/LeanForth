@@ -1,0 +1,9 @@
+\ Statement review B, L1: by-exact of a hypothesis on a goal p → q is
+\ not supported yet (133, as any term against a pi); Lean accepts
+\ theorem u_exact_arrow (p q : Prop) (h : p → q) : p → q := by exact h.
+\ by-intro: first, or by-apply, works.
+theorem u_exact_arrow
+  Prop explicit: p  Prop explicit: q  p q → explicit: h
+  p q →
+:= by ' h by-exact
+end u_exact_arrow

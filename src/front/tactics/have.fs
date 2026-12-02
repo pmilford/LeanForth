@@ -78,8 +78,9 @@ lf-mode-nested tac-k-have-by lf-tactic-mode!
 \ ---- The declaration: its name (_ not supported yet: lf-tac-name), type
 \ and value.
 \ A term elaborated: no metavariable left open (93); a name the context
-\ lacks (cleared) is refused as it is elaborated (elab-term.fs's et-var
-\ and et-hyp, 76; Lean's unknown identifier).
+\ lacks (cleared) is refused as it is elaborated (elab-term.fs's et-hyp,
+\ which looks a variable or hypothesis up by its name, 76; Lean's unknown
+\ identifier).
 \ Step i's name, its argument k, below i.
 : thv-named ( i goal k -- goal name i ) rot tuck swap lf-tac-name swap ;
 : thv-type ( i -- T ) 0 lf-tac-arg lf-tac-elab-type lf-open-mvar-free ;

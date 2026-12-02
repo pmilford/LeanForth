@@ -1067,9 +1067,17 @@ it uses (522, "invalid parametric local instance, ..."). LeanForth's own
 refusals: `∃` over a binder that is not explicit (524; Lean's `∃` has no
 such binder), a closer with no binder open (13), `∀`, `λ`, `→` or `∃` in
 kernel form (58). Not supported yet: a binder named `_` inside a term
-(523); a `fun` with an explicit binder against an expected `∀` (133, Lean's
-implicit lambda; a proof `:= Nat explicit: n rfl fun` of `∀ n, n = n`,
-where `:= by by-intro: n by-rfl` works); a `fun` or `∀` applied with `$`
+(523); any term elaborated against an expected type that is a `∀` or an
+arrow (133, Lean's implicit lambda, which looks at the expected type's
+binder kind; LeanForth cannot yet trust a pi's recorded kind, since a
+shared pi carries one entry for every use): not only a `fun` with an
+explicit binder (a proof `:= Nat explicit: n rfl fun` of `∀ n, n = n`) but
+also a hypothesis of exactly that type (`:= ' h` with `h : ∀ n, n + 0 = n`
+for the statement `∀ n, n + 0 = n`) and `' h by-exact` on a goal `p → q`.
+Lean accepts all three. The way round: open the binders first with
+`by-intro:` (`:= by by-intro: n by-rfl`), or use `by-apply` (`' h
+by-apply`), which compares the types without elaborating against the pi. A `fun` over an implicit or instance binder is
+elaborated against the pi, as Lean (its blockImplicitLambda); a `fun` or `∀` applied with `$`
 (139); a numeral whose type is left to a default instance under a binder
 (`Nat explicit: k  0 0 =  ∀`, and a hypothesis `0 0 = explicit: h`: 139);
 an instance parameter nothing uses whose own binder is an instance one

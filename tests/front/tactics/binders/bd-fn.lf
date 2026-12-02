@@ -26,3 +26,12 @@ theorem bd_implicit
   3 3 =
 := h
 end bd_implicit
+
+\ A strict-implicit binder takes no value as written (statement review
+\ B, M3): f h is f applied to h, its ⦃n⦄ filled by unification.
+theorem bd_strict
+  Nat explicit: k  k 0 = explicit: h
+  Nat strict-implicit: n  n 0 =  Nat →  ∀ explicit: f
+  h f  h f  =
+:= rfl
+end bd_strict

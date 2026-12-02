@@ -11,3 +11,11 @@ theorem bd_exists
   Nat explicit: x  x x + 4 =  ∃
 := << 2 rfl >>
 end bd_exists
+
+\ A fun over an instance binder against its pi makes no implicit lambda
+\ (Lean's blockImplicitLambda counts instance binders too; statement
+\ review B, M3): elaborated against the pi, as Lean.
+theorem bd_instance_fun
+  True Decidable instance: d  True True =  ∀
+:= True Decidable instance: d  rfl  fun
+end bd_instance_fun

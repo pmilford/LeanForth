@@ -45,6 +45,9 @@ begin-structure /lfa-binder
   field: lfa-binder-at        \ position of the binder word
   field: lfa-binder-entries   \ names defined before this binder's (groups.fs)
 end-structure
+\ A binder's name, kind and domain, its first three fields (statement
+\ review B, reuse note: the elaborator's header binder reads all three).
+: lfa-binder-parts ( binder -- name kind domain ) lfa-binder-name cell-triple@ ;
 store-header context-record: lfa-binders
 /lfa-binder store-most constant lfa-binder-limit
 : lfa-binders-make ( -- )

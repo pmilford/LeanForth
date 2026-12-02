@@ -211,5 +211,14 @@ T{ 0 ' t-fn slab-sweep swept? -> true }T
 ' ea-acts sweep-slab-xt !
 T{ 0 ' t-fn slab-sweep swept? -> true }T
 lf-tac-forget
+\ elab-app.fs's ea-closed? (statement review B, M1): whether a type has
+\ no loose bound variable; a walk refused gives false and the refusal,
+\ the caller's cells kept (an invalid term here; the heap below).
+T{ 111 -7 ea-closed? lf-elab-error-reset -> 111 false outcome-invalid }T
+: mvar-pi ( -- t ) s" Nat" term-of dup mv-natural lf-mvar-new drop lf-term-pi drop ;
+mvar-pi constant m-pi
+: bvar0 ( -- t ) 0 lf-term-bvar 0= abort" binders test: no bvar" ;
+T{ m-pi ea-closed? bvar0 ea-closed? -> true outcome-ok false outcome-ok }T
+T{ m-pi ' ea-closed? heap-sweep swept? -> true }T
 .( binders test.fs: all tests passed) cr
 bye

@@ -202,8 +202,10 @@ defer lf-elab-arg-call ( node expected frames cont -- ... frames next )
 : ea-kind-of ( k -- kind true | false )
   ea ea-head @ dup 0< if drop ea-written-kind exit then swap lf-menv-kind@ ;
 : ea-kind ( -- kind true | false ) ea-paramidx ea-kind-of ;
+\ (A refused walk: false and the refusal, as the callers read it;
+\ statement review B M1, 2026-12-02: the flag was missing.)
 : ea-closed? ( t -- flag outcome )
-  lf-meta-loose lf-elab-meta ok-then? if 0= outcome-ok then ;
+  lf-meta-loose lf-elab-meta ok-then? if 0= outcome-ok else false swap then ;
 
 \ ---- Format 2 facts of the head: the run mode's library declarations.
 : ea-data? ( -- flag ) lf-libdec-stage dup if elab-read-against? then ;

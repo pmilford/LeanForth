@@ -18,8 +18,8 @@ ENV = tactic_check.Env("tests/front/s2-slice.ndjson", "tests/front/s2-slice.elab
                        "binders-dump")
 FILES = [(D + "bd-forall.lf", ["bd_forall", "bd_nested", "bd_shadow", "bd_sort", "bd_instance"]),
          (D + "bd-arrows.lf", ["bd_arrows", "bd_right", "bd_type"]),
-         (D + "bd-fn.lf", ["bd_fn", "bd_fn2", "bd_dep", "bd_implicit"]),
-         (D + "bd-fun.lf", ["bd_fun", "bd_exists"]),
+         (D + "bd-fn.lf", ["bd_fn", "bd_fn2", "bd_dep", "bd_implicit", "bd_strict"]),
+         (D + "bd-fun.lf", ["bd_fun", "bd_exists", "bd_instance_fun"]),
          (D + "bd-fun-implicit.lf", ["bd_fun_implicit"])]
 NOTE = "\nNote: Use the command `set_option checkBinderAnnotations false` to disable the check"
 WRONG = [(D + "w-binder-class.lf", 521, "invalid binder annotation, type is not a class instance",
@@ -28,7 +28,9 @@ WRONG = [(D + "w-binder-class.lf", 521, "invalid binder annotation, type is not 
           "  Nat\ndoes not have forward dependencies, type class resolution cannot use this kind "
           "of local instance because it will not be able to infer a value for this parameter.")]
 UNSUPPORTED = [(D + "u-anonymous.lf", 523, "a binder named _ inside a term"),
-               (D + "u-default-instance.lf", 139, "an elaboration step")]
+               (D + "u-default-instance.lf", 139, "an elaboration step"),
+               (D + "u-term-against-pi.lf", 133, "implicit lambda"),
+               (D + "u-exact-arrow.lf", 133, "implicit lambda")]
 # LeanForth's own: Lean's parser refuses ∃ {x : Nat}, p; a forall with no binder of its own
 # open is a postfix error Lean's syntax cannot make.
 OWN = [(D + "w-exists-implicit.lf", 524, "∃ binds an explicit variable only"),

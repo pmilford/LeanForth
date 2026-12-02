@@ -22,10 +22,13 @@ theorem bd_fn (f : Nat → Nat) : f 0 = f 0 := rfl
 theorem bd_fn2 (g : Nat → Nat → Nat) : g 1 2 = g 1 2 := rfl
 theorem bd_dep (h : ∀ n : Nat, n + 0 = n) : 5 + 0 = 5 := h 5
 theorem bd_implicit (h : ∀ {n : Nat}, n = n) : 3 = 3 := h
+theorem bd_strict (k : Nat) (h : k = 0) (f : ∀ ⦃n : Nat⦄, n = 0 → Nat) : f h = f h := rfl
 
 theorem bd_fun : (fun x : Nat => x + 1) = (fun y : Nat => y + 1 + 0) := rfl
 theorem bd_fun_implicit : (fun {n : Nat} => n) = (fun {m : Nat} => m + 0) := rfl
 theorem bd_exists : ∃ x : Nat, x + x = 4 := ⟨2, rfl⟩
+theorem bd_instance_fun : ∀ [d : Decidable True], True = True :=
+  fun [d : Decidable True] => rfl
 
 def pl (l : Level) : String := match l.toNat with
   | some n => toString n
@@ -63,6 +66,7 @@ def dump (n : Name) : MetaM Unit := do
 
 #eval do
   for n in [``bd_forall, ``bd_nested, ``bd_arrows, ``bd_right, ``bd_shadow, ``bd_sort,
-            ``bd_type, ``bd_instance, ``bd_fn, ``bd_fn2, ``bd_dep, ``bd_implicit, ``bd_fun,
+            ``bd_type, ``bd_instance, ``bd_fn, ``bd_fn2, ``bd_dep, ``bd_implicit, ``bd_strict,
+            ``bd_fun, ``bd_instance_fun,
             ``bd_fun_implicit, ``bd_exists] do
     dump n

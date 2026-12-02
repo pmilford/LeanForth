@@ -102,6 +102,12 @@ synonym eb-at! lf-elab-node-at!   ( node -- )
   lf-elab-meta ok-then? if lf-mctx-view! outcome-ok then ;
 : lf-elab-local ( type name kind -- fvar outcome )
   ['] lf-local-decl-new 3 2 lf-meta-catch eb-current ;
+\ (A fun's binder is a local instance when its type is a class. Lean's
+\ elabFunBinderViews makes one only for LocalDeclKind.ofBinderName's
+\ .default kind: a name beginning with __ is .implDetail and makes none;
+\ _x is .default, as here. A fun binder named __x is not told apart yet:
+\ it fails closed while instance problems over local instances are
+\ refused, FE3.)
 : eb-pushed ( fvar name kind -- fvar outcome )
   ['] lf-local-push 3 2 lf-meta-catch eb-current ;
 
@@ -165,8 +171,8 @@ synonym eb-at! lf-elab-node-at!   ( node -- )
 \ put back.
 \ The binder's local made by xt ( x name kind -- fvar outcome ): a new
 \ one of type x, or the free variable x pushed.
-: eb-local-by ( node x xt -- node fvar view outcome )
-  >r over eb-name-kind lf-mctx-view r> swap >r execute r> swap ;
+: eb-viewed ( x name kind xt -- fvar view outcome ) lf-mctx-view >r execute r> swap ;
+: eb-local-by ( node x xt -- node fvar view outcome ) >r over eb-name-kind r> eb-viewed ;
 : eb-scope ( node type -- node fvar view outcome ) ['] lf-elab-local eb-local-by ;
 : eb-push ( node fvar -- node fvar view outcome ) ['] eb-pushed eb-local-by ;
 \ The scope saved, the body's node given.
@@ -195,9 +201,10 @@ synonym eb-at! lf-elab-node-at!   ( node -- )
   dup eb-fr frame-save eb-type-of ['] eb-forall-typed eb-sorted-call ;
 
 \ ---- elabFun: the expected type kept on the frames under the scope's
-\ three (frame-pick 3 once they are saved), replaced by the one
+\ three (eb-saved-expected once they are saved), replaced by the one
 \ propagateExpectedType gives.
 synonym eb-expected lf-elab-parent   ( -- expected )
+: eb-saved-expected ( -- expected ) 3 eb-fr frame-pick ;
 : eb-expected! ( expected -- ) eb-fr frame-restore drop eb-fr frame-save ;
 : eb-unexpected ( outcome -- -1 outcome frames 0 ) 1 eb-fr frame-drop eb-failed ;
 : eb-domain-defeq ( type pi -- outcome ) lf-term-first@ lf-elab-defeq nip lf-elab-meta ;
@@ -213,13 +220,13 @@ synonym eb-expected lf-elab-parent   ( -- expected )
   dup lf-lctx-local lf-elab-meta ok-then? 0= if nip -1 swap exit then
   tuck eb-expected eb-propagate ok-then? if eb-expected! outcome-ok then ;
 : eb-fun-ensured ( e outcome node expected -- e' outcome )
-  2 pick ok? if swap syn-c@ eb-at! nip lf-elab-ensure else 2drop then ;
+  2swap ok-then? 0= if nip nip no-result exit then rot syn-c@ eb-at! swap lf-elab-ensure ;
 : eb-fun-body ( e outcome frames -- term outcome frames 0 )
   eb-restored 2>r eb-fr frame-restore eb-fun-ensured 2r> ['] lf-mk-lambda-fvars eb-closed
   eb-fr 0 ;
 : eb-fun-push ( node fvar -- ... frames next )
   eb-push ok-then? 0= if nip nip eb-unexpected exit then
-  eb-saved-body 3 eb-fr frame-pick eb-fr ['] eb-fun-body lf-elab-term-call ;
+  eb-saved-body eb-saved-expected eb-fr ['] eb-fun-body lf-elab-term-call ;
 : eb-fun-typed ( type outcome frames -- ... frames next )
   frame-restore eb-typed ok-then? 0= if nip eb-unexpected exit then
   eb-fun-fvar ok-then? if eb-fun-push else nip eb-unexpected then ;
@@ -243,8 +250,8 @@ synonym eb-expected lf-elab-parent   ( -- expected )
   drop dup eb-fr frame-save syn-b@ ['] eb-arrow-dom eb-sorted-call ;
 
 : eb-call ( node expected -- ... frames next )
-  over syn-kind@ syn-k-forall = if eb-forall exit then
-  over syn-kind@ syn-k-fun = if eb-fun exit then eb-arrow ;
+  over syn-kind@ case syn-k-forall of eb-forall endof  syn-k-fun of eb-fun endof
+    >r eb-arrow r> endcase ;
 ' eb-call is lf-elab-binder-call
 
 base !   \ the BASE this file was loaded with

@@ -130,9 +130,7 @@ action-of lfa-run-fresh constant edc-run-before
 \ ---- The header: parameters and statement. Each parameter is
 \ elab-binders.fs's binder step (elabBinderViews: an instance binder's
 \ checks; withLocalDecl, a local instance when its type is a class).
-: edc-binder ( slot -- outcome )
-  lfa-binder dup lfa-binder-name @ swap dup lfa-binder-kind @ swap
-  lfa-binder-domain @ lf-elab-binder ;
+: edc-binder ( slot -- outcome ) lfa-binder lfa-binder-parts lf-elab-binder ;
 \ The parameters: the binders open at := (an axiom, which has no :=, all
 \ binders open at end).
 : edc-params ( -- n ) lfa-params dup 0< if drop lfa-depth then ;

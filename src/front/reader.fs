@@ -103,7 +103,9 @@ defer lfn-library-arity ( name -- arity unfolds? true | false )
 : lfn-const-arity ( decl -- n ) lfn-library drop ;
 \ The head of a type as written: 0 when it is a variable, a sort, a
 \ relation (= ≠ < > ≤ ≥: a Prop, statement slice B) or a constant that
-\ cannot unfold, else -1.
+\ cannot unfold, else -1. (≠ is Lean's Ne, which unfolds to an arrow: in
+\ Lean a hypothesis h : a ≠ b takes a value, h hab; here it takes none,
+\ so h hab fails closed, an arity error 20, or 136 written ' h hab $.)
 : lfn-const-head ( decl -- n ) lfn-library nip if -1 else 0 then ;
 : lfn-head-arity ( node -- n )
   dup syn-kind@ case

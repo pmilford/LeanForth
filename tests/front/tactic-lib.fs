@@ -229,6 +229,15 @@ T{ mv-natural inner-e drop inner-aux dup lf-mvar-view drop lf-view-count swap lf
 T{ mv-natural inner-e drop inner-aux goal @ lf-mvar-value drop lf-term-first@ = -> true }T
 T{ mv-synthetic inner-e drop inner-aux lf-mvar-kind drop -> mv-synthetic }T
 T{ mv-opaque inner-e -> -4205 }T
+\ Two inside e (Nat.add ?g ?h, both in view1): each is reverted, ?g and
+\ ?h both assigned ?n x (statement review B, M3: elimMVarDeps walks all
+\ of e, not only its first offender).
+variable goal2
+: add-goals ( -- e ) fx xs ! s" Nat.add" lf-mk-const0 goal2 @ lf-mk-app goal @ lf-mk-app
+  xs 1 lf-mk-lambda-fvars ;
+: two-e ( -- e code ) mv-natural new-in-view1 goal @ goal2 ! mv-natural new-in-view1
+  view1 lf-mctx-view! ['] add-goals catch view0 lf-mctx-view! ;
+T{ two-e nip goal2 @ lf-mvar-value nip goal @ lf-mvar-value nip -> 0 true true }T
 \ Refused too: a natural one inside e whose context has a local after x
 \ (y), and a leaf of no metavariable of this context (another epoch's).
 : inner-after ( -- code ) view2 nat mv-natural lf-mctx-view lf-mvar-new-at made goal !
