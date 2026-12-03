@@ -407,9 +407,11 @@ T{ ' stamp-and-throw catch lf-env-held@ env-s = ours? -> -79 true true }T
 T{ lf-input-reset lf-env-held@ env-s = ours? -> true false }T
 main-input
 T{ lf-env-held@ env-s = ours? -> true false }T
-env-t lf-env-free drop env-free
-\ A new environment made where env-s was (the row checks the address is
-\ reused, so it cannot silently stop testing this): not the one held.
+\ A new environment made where env-s was (heap-watch.fs's heap-keep gives
+\ its record's block again, since the host's allocator reuses it or not
+\ by the heap's layout; the row checks the address is reused, so it
+\ cannot silently stop testing this): not the one held.
+env-s heap-keep  env-t lf-env-free drop env-free
 8 fresh-env
 T{ lf-env env-s = lf-env-held@ env-s = ours? -> true true false }T
 T{ 3 lf-env-begin lf-env-held@ lf-env = -> outcome-ok true }T
