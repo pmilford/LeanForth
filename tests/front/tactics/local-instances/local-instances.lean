@@ -20,6 +20,8 @@ theorem li_deq {α : Type} [d : DecidableEq α] (a b : α) (h : decide (a = b) =
   exact h
 theorem li_pi_local (h : ∀ [i : Inhabited Nat], Add Nat) (j : Inhabited Nat) (a : Nat) :
     a + a = a + a := rfl
+theorem d_pi_two (h : ∀ [i : Inhabited Nat] [j : BEq Nat], Add Nat) (k : Inhabited Nat)
+    (m : BEq Nat) (a : Nat) : a + a = a + a := rfl
 theorem li_forall : ∀ {α : Type} [i : Add α] (a : α), a + a = a + a := by
   intro α i a
   rfl
@@ -83,7 +85,7 @@ def dump (n : Name) : MetaM Unit := do
 
 #eval do
   for n in [``li_beq, ``li_dec, ``li_default, ``li_shadow, ``li_two, ``li_through, ``li_deq,
-            ``li_pi_local,
+            ``li_pi_local, ``d_pi_two,
             ``li_forall, ``li_fun, ``li_intro, ``li_have, ``li_explicit, ``li_hygiene,
             ``li_have_have, ``li_rw, ``li_exact] do
     dump n

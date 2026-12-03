@@ -170,6 +170,10 @@ T{ dec-ne found? dec-ne ' found? lf-with-classical dec-ne found? -> false true f
 \ (closed, 0) back.
 : open-throw ( -- ) lf-inst-classical? 0= abort" not open" thrown-full throw ;
 T{ ' open-throw ' lf-with-classical catch nip lf-inst-classical? -> thrown-full 0 }T
+\ and the cache emptied then too (popScope in finally): the answer
+\ propDecidable found inside is not taken after the THROW.
+: open-search-throw ( -- ) dec-ne found? drop thrown-full throw ;
+T{ ' open-search-throw ' lf-with-classical catch nip dec-ne found? -> thrown-full false }T
 
 \ ---- lf-goal-symm: a = b to b = a, the goal assigned @Eq.symm.{1} Nat b
 \ a ?h (its a := b and b := a), ?h the new goal (natural, the goal's tag,
@@ -391,5 +395,15 @@ lf-tac-forget
 : p-contra-text ( x -- code outcome ) drop hle s" by-contra: k ' k by-absurd ' h1 by-exact"
   text-full ;
 T{ 0 ' p-cases-text heap-sweep swept? 0 ' p-contra-text heap-sweep swept? -> true true }T
+lf-tac-forget
+
+\ ---- A library without Classical.propDecidable (the S2 slice): open
+\ Classical opens no instance, and a b ≤ by-cases: takes Nat.decLe, as
+\ Lean's by_cases h : a ≤ b does (re-check of 2026-12-03, L1).
+T{ lfc-library-close s" tests/front/s2-slice.ndjson" true lfc-library-open -> outcome-ok }T
+T{ s" tests/front/s2-slice.elab.ndjson" lfc-elab-file! lfc-elab-read lfc-rooms
+   -> outcome-ok outcome-ok }T
+T{ ' lf-inst-classical? ' lf-with-classical catch -> 0 0 }T
+T{ hle s" a b ≤ by-cases: h ' h by-exact ' h by-absurd ' h1 by-exact" tactic-ran -> 0 }T
 lf-tac-forget
 .( batch-c test.fs: all tests passed) cr

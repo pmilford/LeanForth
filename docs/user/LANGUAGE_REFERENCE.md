@@ -1638,7 +1638,11 @@ value written.
   the allowlist, so `--strict-axioms` accepts the theorem: it refuses
   only axioms outside the allowlist. `p q → by-cases: h` is not supported
   yet (93: Lean's instance has a subgoal that is a function type).
-  p no proposition (`a by-cases: h` with `a : Nat`): 99.
+  p no proposition (`a by-cases: h` with `a : Nat`): 99. Lean's `open
+  Classical` covers only the instance search, not the names inside p: write
+  `Classical.em`, not `em` (Lean's `by_cases h : em p = em p` resolves
+  `em`; LeanForth answers error 1). A library without
+  `Classical.propDecidable` opens no scoped instance.
 - `by-contra: NAME` and `by-contra`: proof by contradiction, NAME (or
   `this`) the negation of the goal, the new goal `False`; for a goal ¬q,
   NAME : q. `by-contra: k ' k by-absurd ' h by-exact` (`bk_dec`); Lean

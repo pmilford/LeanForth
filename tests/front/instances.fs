@@ -429,6 +429,11 @@ T{ ge-20-10 keys-of le-10-20 keys-of same-keys? -> true }T
 le-10-20 cands nip constant dec-n
 T{ nat 0 ofnat cands 2drop it-low-tie? le-10-20 cands 2drop it-low-tie? -> true false }T
 T{ nat 0 ofnat cands 2drop it-scoped-push lf-inst-error -> outcome-unsupported 139 }T
+\ Every value is read: Add Nat's getUnify values (the left-out -1 and
+\ -2 of priority 100, then the instance 0 of 1000) put back as 0 and -1,
+\ the value of priority 100 second: still a tie.
+: low-second ( -- ) it-out slab-clear 0 it-out slab-push drop -1 it-out slab-push drop ;
+T{ nat add cands 2drop low-second it-out slab-count it-low-tie? -> 2 true }T
 T{ true lf-inst-classical! le-10-20 cands first-v lf-inst-classical = -> true }T
 T{ le-10-20 cands nip nat add cands nip -> dec-n 1+ 3 }T
 T{ lf-inst-classical lf-inst-priority -> 100 }T

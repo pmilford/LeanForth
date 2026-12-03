@@ -73,3 +73,11 @@ old = ''': tcr-run ( i*x xt i -- j*x ) swap lf-tac-main tcr-start swap lf-with-g
 new = ''': tcr-run ( i*x xt i -- j*x ) swap lf-tac-main tcr-start drop execute ;'''
 test = "$GFORTH tests/front/tactics/local-instances/test.fs"
 reason = "statement slice D: a step runs in the context current before it, not its main goal's (withMainContext), so a have's local instance is missed by the next step's instance problem (test.fs's by-have: e then decide True: 93 expected)"
+
+[[fault]]
+id = "sd-local-val-no-head"
+file = "src/front/synth.fs"
+old = ''': sy-local-val? ( val -- flag ) lf-meta-head lf-meta-fvar? ;'''
+new = ''': sy-local-val? ( val -- flag ) lf-meta-fvar? ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/local-instances/check.py"
+reason = "re-check of statement-cd M2: a Π local's value, an application from its second instance binder on (sy-binder applies it), not seen as the local's, so d_pi_two's second subgoal is never searched (139) where Lean's getInstances orders it"

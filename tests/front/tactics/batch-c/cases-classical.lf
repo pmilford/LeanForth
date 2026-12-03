@@ -72,3 +72,43 @@ theorem bc_and_eq
   by-trivial
   by-trivial
 end bc_and_eq
+
+\ p itself is elaborated inside the scope (Lean's open Classical in
+\ covers the whole refine): decide q's Decidable q is the scoped one.
+theorem r_decide_in_p
+  Prop explicit: q  True
+:= by
+  q Decidable.decide Bool.true = by-cases: h
+  by-trivial
+  by-trivial
+end r_decide_in_p
+
+\ ite's Decidable q inside p: the scoped one; after by-cases the scope
+\ is closed, so by-try's have of an ite fails and leaves the goal.
+theorem w_ite
+  Prop explicit: q  True
+:= by
+  q 1 2 ite  1 = by-cases: h
+  by-trivial
+  by-trivial
+end w_ite
+
+theorem w_ite_after
+  Prop explicit: q  True
+:= by
+  q by-cases: h
+  by-try q 1 2 ite  q 1 2 ite = by-have-by: k by-rfl by-end by-end
+  by-trivial
+  by-trivial
+end w_ite_after
+
+\ A local of Π type with its instance binder second: d p (propDecidable
+\ p), the local's value an application from the second binder on.
+theorem s_pi_and
+  Prop explicit: p
+  Prop explicit: q  q Decidable instance: i  q q ∧ Decidable  ∀ ∀  explicit: d  True
+:= by
+  p p ∧ by-cases: h
+  by-trivial
+  by-trivial
+end s_pi_and

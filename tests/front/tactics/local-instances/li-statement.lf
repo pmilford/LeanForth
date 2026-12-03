@@ -59,3 +59,13 @@ theorem li_pi_local
   a a +  a a +  =
 := rfl
 end li_pi_local
+
+\ Two instance-implicit binders: from the second on the value is an
+\ application (h k), whose head is the local (synth.fs's sy-local-val?):
+\ Lean's h k m, the locals k and m answering the two subgoals.
+theorem d_pi_two
+  Nat Inhabited instance: i  Nat BEq instance: j  Nat Add  ∀ ∀  explicit: h
+  Nat Inhabited explicit: k  Nat BEq explicit: m  Nat explicit: a
+  a a +  a a +  =
+:= rfl
+end d_pi_two

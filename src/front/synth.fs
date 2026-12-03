@@ -96,7 +96,8 @@
 \   of every Decidable goal and subgoal in its priority's place
 \   (instances.fs's lf-inst-classical!), the cache emptied as the scope
 \   opens and as it closes (Meta/Basic.lean:615: modifyEnv empties
-\   Meta.Cache), the state before put back however xt ends.
+\   Meta.Cache), the state before put back however xt ends; without
+\   the library's Classical.propDecidable it opens no instance.
 \ - lf-synth-instance? ( type -- inst found? ), lf-synth-instance! ( type
 \   -- inst ): synthInstance (1026) for the tactic library, through the
 \   hook lf-meta-synth: a search stuck on a metavariable finds none; none
@@ -691,7 +692,12 @@ create sy-scoped ' sy-gens , ' sy-resume , ' sy-entries , ' sy-cnodes , ' sy-ans
 \ (Meta/Basic.lean:615), so the cache is emptied at both ends: no answer
 \ crosses the scope's edge.
 : sy-scope! ( d|0 -- ) lf-inst-classical! sy-cache slab-clear ;
-: sy-classical-decl ( -- d ) s" Classical.propDecidable" lfa-intern lf-menv-find lf-must ;
+\ The scoped instance: the library's Classical.propDecidable, else 0, the
+\ scope closed (no declaration, no scoped instance: the S2 slice's a ≤ b
+\ takes Nat.decLe, as Lean's); a user's own of that name is none.
+: sy-classical-decl ( -- d|0 )
+  s" Classical.propDecidable" lfa-intern lf-menv-find? 0= if 0 then
+  dup lf-libdec-count u< and ;
 : lf-with-classical ( i*x xt -- j*x )
   lf-inst-classical? >r sy-classical-decl sy-scope! catch r> sy-scope! throw ;
 

@@ -470,3 +470,41 @@ old = ''': tcs-find ( -- k true | false ) tcs-tag if tcs-tagged else lf-tac-main
 new = ''': tcs-find ( -- k true | false ) tcs-tag if tcs-tagged else 0 true then ;'''
 test = "$GFORTH tests/front/tactics/batch-c/test.fs"
 reason = "TB2: case _ with no goal left is not Lean's 'no goals' (90)"
+
+[[fault]]
+id = "tb2c-cases-scope-search-only"
+file = "src/front/tactics/by-cases.fs"
+old = '''  swap dup 1 lf-tac-name swap thv-untyped tbs-prop dup lf-decidable-instance ;
+: tbs-tac ( i goal -- goals ) tbs-args lf-goal-by-cases lf-goals2 ;
+: tbs-open ( i goal -- goals ) ['] tbs-tac lf-with-classical ;'''
+new = '''  swap dup 1 lf-tac-name swap thv-untyped tbs-prop dup ['] lf-decidable-instance lf-with-classical ;
+: tbs-tac ( i goal -- goals ) tbs-args lf-goal-by-cases lf-goals2 ;
+: tbs-open ( i goal -- goals ) tbs-tac ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/batch-c/check.py"
+reason = "re-check of statement-cd M1: open Classical only around p's instance search, not around p's elaboration, so decide q in p fails (125) where Lean's open Classical in covers the whole refine (r_decide_in_p)"
+
+[[fault]]
+id = "tb2c-cases-no-classical-refused"
+file = "src/front/synth.fs"
+old = ''': sy-classical-decl ( -- d|0 )
+  s" Classical.propDecidable" lfa-intern lf-menv-find? 0= if 0 then
+  dup lf-libdec-count u< and ;'''
+new = ''': sy-classical-decl ( -- d|0 ) s" Classical.propDecidable" lfa-intern lf-menv-find lf-must ;'''
+test = "$GFORTH tests/front/tactics/batch-c/test.fs"
+reason = "re-check of statement-cd L1: a library without Classical.propDecidable (the S2 slice) refuses every by-cases (93) where Lean's open Classical opens nothing and a <= b takes Nat.decLe"
+
+[[fault]]
+id = "tb2c-cases-throw-cache-kept"
+file = "src/front/synth.fs"
+old = '''  lf-inst-classical? >r sy-classical-decl sy-scope! catch r> sy-scope! throw ;'''
+new = '''  lf-inst-classical? >r sy-classical-decl sy-scope! catch r> over if lf-inst-classical! else sy-scope! then throw ;'''
+test = "$GFORTH tests/front/tactics/batch-c/test.fs"
+reason = "re-check of statement-cd L2: on a THROW the scope closed without emptying the cache, so an answer found under open Classical is taken after it (Lean's popScope in finally empties Meta.Cache)"
+
+[[fault]]
+id = "tb2c-cases-tie-first-only"
+file = "src/front/instances.fs"
+old = ''': it-low-tie? ( -- flag ) it-out slab-count ['] it-low-at? any? ;'''
+new = ''': it-low-tie? ( -- flag ) it-out slab-count 1 min ['] it-low-at? any? ;'''
+test = "$GFORTH tests/front/instances.fs"
+reason = "re-check of statement-cd L3: the tie check reads only getUnify's first value, so a priority-100 value after it is placed where Lean's tree does not record"

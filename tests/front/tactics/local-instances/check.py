@@ -24,7 +24,7 @@ D = "tests/front/tactics/local-instances/"
 ENV = tactic_check.Env("tests/front/decide-slice.ndjson", "tests/front/decide-slice.elab.ndjson",
                        "local-instances-dump")
 FILES = [(D + "li-statement.lf", ["li_beq", "li_dec", "li_default", "li_shadow", "li_two",
-                                  "li_through", "li_deq", "li_pi_local"]),
+                                  "li_through", "li_deq", "li_pi_local", "d_pi_two"]),
          (D + "li-binders.lf", ["li_forall", "li_fun", "li_intro"]),
          (D + "li-tactics.lf", ["li_have", "li_explicit", "li_hygiene", "li_have_have", "li_rw",
                                 "li_exact"])]

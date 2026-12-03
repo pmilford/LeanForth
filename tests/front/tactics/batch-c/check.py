@@ -24,7 +24,9 @@ FILES = [(D + "rw.lf", ["rs_hyp", "rs_lemma", "rs_two", "rs_rewrite"]),
          (D + "exacts.lf", ["ex_two", "ex_none", "ex_app"]),
          (D + "cases.lf", ["bc_dec", "bc_tags", "bc_classical" + CLASSICAL]),
          (D + "cases-classical.lf", [n + CLASSICAL for n in ["bc_and_local", "bc_and_none",
-                                     "bc_or", "bc_not_and", "bc_atom", "bc_and_eq"]]
+                                     "bc_or", "bc_not_and", "bc_atom", "bc_and_eq",
+                                     "r_decide_in_p", "w_ite", "w_ite_after",
+                                     "s_pi_and"]]
           + ["bc_atom_local"]),
          (D + "contra.lf", ["bk_not", "bk_dec", "bk_classical" + CLASSICAL, "bk_ne"]),
          (D + "symm.lf", ["sy_eq", "sy_iff", "sy_ne", "sy_and", "sy_heq"]),

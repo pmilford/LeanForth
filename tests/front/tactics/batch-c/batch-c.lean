@@ -103,6 +103,24 @@ theorem bc_and_eq (p : Prop) (a b : Nat) : True := by
   by_cases h : p ∧ a = b
   trivial
   trivial
+theorem r_decide_in_p (q : Prop) : True := by
+  by_cases h : decide q = true
+  trivial
+  trivial
+theorem w_ite (q : Prop) : True := by
+  by_cases h : (if q then 1 else 2) = 1
+  trivial
+  trivial
+theorem w_ite_after (q : Prop) : True := by
+  by_cases h : q
+  try have k : (if q then 1 else 2) = (if q then 1 else 2) := by rfl
+  trivial
+  trivial
+theorem s_pi_and (p : Prop) (d : ∀ (q : Prop) [i : Decidable q], Decidable (q ∧ q)) :
+    True := by
+  by_cases h : p ∧ p
+  trivial
+  trivial
 -- by_contra.
 theorem bk_not (a b : Nat) (h : ¬a ≤ b) : ¬a ≤ b := by
   by_contra k
@@ -195,7 +213,7 @@ def dump (n : Name) : MetaM Unit := do
   for n in [``rs_hyp, ``rs_lemma, ``rs_two, ``rs_rewrite, ``ra_basic, ``ra_rfl, ``ra_symm,
       ``ra_focus, ``ex_two, ``ex_none, ``ex_app, ``bc_dec, ``bc_tags, ``bc_classical,
       ``bc_and_local, ``bc_and_none, ``bc_or, ``bc_not_and, ``bc_atom, ``bc_atom_local,
-      ``bc_and_eq, ``bk_not,
+      ``bc_and_eq, ``r_decide_in_p, ``w_ite, ``w_ite_after, ``s_pi_and, ``bk_not,
       ``bk_dec, ``bk_classical, ``bk_ne, ``sy_eq, ``sy_iff, ``sy_ne, ``sy_and, ``sy_heq,
       ``ai_two, ``ai_nested, ``ai_all, ``nx_basic, ``nx_name, ``x_ra_le] do
     dump n
