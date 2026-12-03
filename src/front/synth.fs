@@ -86,8 +86,17 @@
 \   lf-meta-const-at.
 \ - lf-synth-tried ( -- addr n ): the instances tried (tryResolve) since
 \   the last search that is not nested began, in order (Lean's
-\   trace.Meta.synthInstance apply lines); lf-synth-error ( -- code ):
+\   trace.Meta.synthInstance apply lines), as instances.fs's cells: an
+\   instance, a left-out one, a local instance (lf-inst-local?) or open
+\   Classical's (lf-inst-classical); lf-synth-error ( -- code ):
 \   the code (src/author/errors.fs) the last failure set, 0 for none.
+\ - lf-with-classical ( i*x xt -- j*x ): open Classical in
+\   (BuiltinTactic.lean:205): xt run with Classical.propDecidable, the
+\   scoped instance of priority low (Init/Classical.lean:81), a candidate
+\   of every Decidable goal and subgoal in its priority's place
+\   (instances.fs's lf-inst-classical!), the cache emptied as the scope
+\   opens and as it closes (Meta/Basic.lean:615: modifyEnv empties
+\   Meta.Cache), the state before put back however xt ends.
 \ - lf-synth-instance? ( type -- inst found? ), lf-synth-instance! ( type
 \   -- inst ): synthInstance (1026) for the tactic library, through the
 \   hook lf-meta-synth: a search stuck on a metavariable finds none; none
@@ -113,7 +122,7 @@
 \ at most lf-synth-max-pending + 1 deep, so the host stack's depth stays
 \ bounded. Untrusted: only the kernel's check of a finished term decides.
 \ State: the record sy (the error, synthPendingDepth, the cache's epoch,
-\ a key's counts, whether a local instance's type is walked), the slab
+\ a key's counts), the slab
 \ sy-calls (a search's goal, kind, cache key, answer, root state and the
 \ counts of the slabs it adds to, sy-scoped, when it began; the newest
 \ is the running one) and the slabs sy-gens, sy-cnodes, sy-entries,
@@ -126,6 +135,7 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 require ../lib/runs.fs
 require ../lib/bounds.fs
 require ../author/errors.fs
+require ../author/declarations.fs
 require ./goals.fs
 require ./meta-env.fs
 require ./lctx-views.fs
@@ -156,7 +166,6 @@ begin-structure /sy
   field: sy-epoch           \ the context's epoch the cache holds terms of
   field: sy-keyed           \ a key's term placeholders so far
   field: sy-lkeyed          \ and its level ones
-  field: sy-local           \ true while a local instance's type is walked (getSubgoals)
 end-structure
 begin-structure /sgen       \ a generator node
   field: sg-mvar   field: sg-key   field: sg-snap
@@ -427,12 +436,16 @@ create sy-scoped ' sy-gens , ' sy-resume , ' sy-entries , ' sy-cnodes , ' sy-ans
   dup sy-pi-free ok-then? if swap scn@ sc-body ! outcome-ok else nip then ;
 \ A local instance's synthesis order (getInstances, SynthInstance.lean
 \ :231-238): the places of its type's instance-implicit binders, read
-\ from the nodes (one whose kind is not known: not supported yet, 139).
-: sy-order-note ( pi -- pi outcome )
-  sy sy-local @ 0= if outcome-ok exit then
+\ from the nodes (one whose kind is not known: not supported yet, 139),
+\ noted while the value walked is a free variable's, so a local's (a
+\ constant's order is the data's, or open Classical's none: its one
+\ binder is explicit, Instances.lean:150 computeSynthOrder).
+: sy-local-val? ( val -- flag ) lf-meta-head lf-meta-fvar? ;
+: sy-order-note ( val pi -- val pi outcome )
+  over sy-local-val? 0= if outcome-ok exit then
   dup lf-binder-of 0= if lfa-e-elab-step sy-refuse nip exit then nip
   lf-binder-instance = if sy-mvars slab-count sy-lorder slab-push else outcome-ok then ;
-: sy-binder-mvar ( pi -- pi m outcome )
+: sy-binder-mvar ( val pi -- val pi m outcome )
   sy-order-note dup ok? 0= if no-result exit then drop
   dup lf-term-first@ mv-natural lf-mvar-new ok-then? if dup sy-mvars slab-push else
   no-result then ;
@@ -449,9 +462,15 @@ create sy-scoped ' sy-gens , ' sy-resume , ' sy-entries , ' sy-cnodes , ' sy-ans
   begin sy-inst-step ok-then? 0= if exit then while repeat outcome-ok ;
 : sy-global-val ( i -- val outcome )
   elab-instance@ 2drop lf-menv-of-data ['] lf-meta-const-fresh ok-apply ;
-: sy-inst-val ( v -- val outcome )   \ a local instance: its free variable
-  dup lf-inst-local? if lf-inst-local-fvar outcome-ok else sy-global-val then ;
-: sy-local! ( v -- v ) dup lf-inst-local? sy sy-local ! sy-lorder slab-clear ;
+: sy-classical-val ( -- val outcome )   \ open Classical's scoped instance
+  lf-inst-classical? lf-meta-const-fresh ;
+: sy-own-val ( v -- val outcome )   \ a local instance: its free variable
+  dup lf-inst-local? if lf-inst-local-fvar outcome-ok else drop sy-classical-val then ;
+\ A local instance or the scoped one: the context's own, not the data's.
+: sy-own? ( v -- flag ) dup lf-inst-local? swap lf-inst-classical = or ;
+: sy-inst-val ( v -- val outcome )
+  dup sy-own? if sy-own-val else sy-global-val then ;
+: sy-local! ( v -- v ) sy-lorder slab-clear ;
 : sy-inst-type ( i -- val type outcome ) sy-inst-val ok-then? if dup lf-infer else
   sy-no2 then ;
 : sy-val! ( val body c -- ) scn@ sc-val cell-pair! ;
@@ -461,8 +480,8 @@ create sy-scoped ' sy-gens , ' sy-resume , ' sy-entries , ' sy-cnodes , ' sy-ans
 : sy-goal-at ( run k order -- run' outcome )   \ the k-th of the order, marked
   swap cells + @ dup sy-mvars slab-count index? 0= if drop outcome-invalid exit then
   sy-mvars slab-at @ dup lf-mvar-mark-inst ok-then? if run-push else nip then ;
-: sy-order ( v -- addr n )   \ synthOrder: the data's, a local instance's sy-lorder
-  dup lf-inst-local? if drop sy-lorder slab-data else elab-instance-order then ;
+: sy-order ( v -- addr n )   \ synthOrder: the data's, the context's own sy-lorder
+  dup sy-own? if drop sy-lorder slab-data else elab-instance-order then ;
 : sy-goals! ( c i -- outcome )
   0 swap sy-order swap ['] sy-goal-at ok-fold
   ok-then? if swap scn@ sc-goals ! outcome-ok else nip then ;
@@ -489,9 +508,9 @@ create sy-scoped ' sy-gens , ' sy-resume , ' sy-entries , ' sy-cnodes , ' sy-ans
 : sy-global-ok ( v -- outcome )
   dup lf-inst-left-out? if drop lfa-e-synth-left-out sy-refuse nip exit then
   lf-inst-verified? if outcome-ok else lfa-e-synth-unchecked sy-refuse nip then ;
-: sy-candidate ( v -- outcome )   \ a local instance is the context's own
+: sy-candidate ( v -- outcome )   \ a local or scoped instance is the context's own
   dup sy-tried slab-push ok-then? 0= if exit then
-  dup lf-inst-local? if drop outcome-ok else sy-global-ok then ;
+  dup sy-own? if drop outcome-ok else sy-global-ok then ;
 : sy-canon? ( g -- flag outcome )   \ a goal without metavariables that has an answer
   sgn@ dup sg-open @ if drop false outcome-ok exit then
   sg-key @ sy-find ok-then? 0= if sy-false exit then
@@ -643,8 +662,10 @@ create sy-scoped ' sy-gens , ' sy-resume , ' sy-entries , ' sy-cnodes , ' sy-ans
   over sy-insts slab-at @ = if 1+ else drop -1 then ;
 : sy-local-cmp ( k local -- k' outcome )
   dup lf-local-class if lf-local-fvar sy-inst-next else drop then outcome-ok ;
+\ The same view holds the same locals (a view is an immutable run).
 : sy-same-locals? ( e -- flag )
-  0 swap sk-view @ ['] sy-local-cmp run-each drop sy-insts slab-count = ;
+  sk-view @ dup lf-mctx-view = if drop true exit then
+  0 swap ['] sy-local-cmp run-each drop sy-insts slab-count = ;
 : sy-key-match? ( e -- flag ) dup sk-depth @ sy sy-pending @ = swap sy-same-locals? and ;
 : sy-cache-hit? ( key i -- key flag outcome )
   skn@ dup sy-key-match? if sk-type @ over lf-meta-eqv else drop false outcome-ok then ;
@@ -664,6 +685,16 @@ create sy-scoped ' sy-gens , ' sy-resume , ' sy-entries , ' sy-cnodes , ' sy-ans
   skn@ tuck sk-result ! sk-key! outcome-ok ;
 \ cacheResult's value: with out-parameters the answer, else the result.
 : sy-cache-value ( inst -- r ) sy-c syc-kind @ sy-outs = if drop sy-c syc-result @ then ;
+\ open Classical in (BuiltinTactic.lean:205 evalOpen): xt run with the
+\ scoped instance in effect, the previous state back however xt ends.
+\ Opening and closing the scope change the environment (pushScope,
+\ activateScoped, popScope), and MetaM's modifyEnv empties Meta.Cache
+\ (Meta/Basic.lean:615), so the cache is emptied at both ends: no answer
+\ crosses the scope's edge.
+: sy-scope! ( d|0 -- ) lf-inst-classical! sy-cache slab-clear ;
+: sy-classical-decl ( -- d ) s" Classical.propDecidable" lfa-intern lf-menv-find lf-must ;
+: lf-with-classical ( i*x xt -- j*x )
+  lf-inst-classical? >r sy-classical-decl sy-scope! catch r> sy-scope! throw ;
 
 \ ---- applyAbstractResult? and applyCachedAbstractResult?: the answer
 \ (none: -1) opened (it keeps nothing of the search: the identity),

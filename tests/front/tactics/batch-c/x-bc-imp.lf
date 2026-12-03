@@ -1,0 +1,15 @@
+\ Not supported yet (plan row TB2, tactic batch 2b): by_cases h : p → q.
+\ Lean's search under open Classical answers forall_prop_decidable p
+\ (fun _ => q) (Classical.propDecidable p) (fun h => Classical.propDecidable
+\ q), whose second subgoal is a pi; LeanForth answers 93 (fails closed).
+\ Lean: theorem x_bc_imp (p q : Prop) : True := by
+\         by_cases h : p → q
+\         trivial
+\         trivial
+theorem x_bc_imp
+  Prop explicit: p  Prop explicit: q  True
+:= by
+  p q → by-cases: h
+  by-trivial
+  by-trivial
+end x_bc_imp

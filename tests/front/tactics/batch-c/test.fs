@@ -150,12 +150,26 @@ T{ ab-le lf-mk-decidable dup 1 s" Decidable" lf-meta-app-of? swap lf-term-second
 ab-le goal constant ga  ba-le goal constant gb
 T{ ga gb lf-goals2 dup run-count over 0 run@ rot 1 run@ -> 2 ga gb }T
 
-\ ---- lf-decidable-instance: Nat.decLe a b found; Nonempty Nat has none:
-\ Classical.propDecidable (Nonempty Nat).
+\ ---- lf-decidable-instance: Nat.decLe a b found; Nonempty Nat has none
+\ (122, failed to synthesize) but under open Classical (synth.fs's
+\ lf-with-classical): Classical.propDecidable (Nonempty Nat), while
+\ Nat.decLe, of priority 1000, still comes first.
 s" Nonempty" nat 1 lf-mk-app-m constant ne-nat
 : classical? ( inst -- flag ) 1 s" Classical.propDecidable" lf-meta-app-of? ;
+: in-classical ( p -- inst ) ['] lf-decidable-instance lf-with-classical ;
 T{ ab-le lf-decidable-instance lf-meta-head s" Nat.decLe" lf-meta-const-named? -> true }T
-T{ ne-nat lf-decidable-instance dup classical? swap lf-term-second@ ne-nat eqv? -> true true }T
+T{ ne-nat ' lf-decidable-instance catch nip lf-meta-failed nip -> -4204 122 }T
+T{ ne-nat in-classical dup classical? swap lf-term-second@ ne-nat eqv? -> true true }T
+T{ ab-le in-classical lf-meta-head s" Nat.decLe" lf-meta-const-named? -> true }T
+\ The cache emptied as the scope opens and as it closes: the answer none,
+\ found before, is not taken inside, nor the answer found inside after.
+ne-nat lf-mk-decidable constant dec-ne
+: found? ( type -- flag ) lf-synth-instance? nip ;
+T{ dec-ne found? dec-ne ' found? lf-with-classical dec-ne found? -> false true false }T
+\ The scope closed however xt ends: a THROW thrown on, the state before
+\ (closed, 0) back.
+: open-throw ( -- ) lf-inst-classical? 0= abort" not open" thrown-full throw ;
+T{ ' open-throw ' lf-with-classical catch nip lf-inst-classical? -> thrown-full 0 }T
 
 \ ---- lf-goal-symm: a = b to b = a, the goal assigned @Eq.symm.{1} Nat b
 \ a ?h (its a := b and b := a), ?h the new goal (natural, the goal's tag,

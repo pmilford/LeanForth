@@ -4,11 +4,13 @@
 \ for tactics/by-cases.fs. Each word throws on failure (meta-must.fs).
 \ Public words:
 \   lf-mk-decidable ( p -- t )  Decidable p
-\   lf-decidable-instance ( p -- inst )  the instance of Decidable p that
-\       by_cases' open Classical in finds: instance search (synth.fs's
-\       lf-synth-instance?), else Classical.propDecidable p, the scoped
-\       instance of priority low that open Classical adds, tried last
-\       (Classical.propDecidable depends on the axioms propext,
+\   lf-decidable-instance ( p -- inst )  the instance of Decidable p, by
+\       instance search (synth.fs's lf-synth-instance!: none is Lean's
+\       "failed to synthesize", 122). Run inside synth.fs's
+\       lf-with-classical (by_cases' open Classical in), the search has
+\       Classical.propDecidable, the scoped instance of priority low, as
+\       a candidate of the goal and of every subgoal in its priority's
+\       place (Classical.propDecidable depends on the axioms propext,
 \       Classical.choice and Quot.sound, which the checker's axiom report
 \       then lists)
 \   lf-goal-by-cases ( goal name p inst -- pos neg )  in goal's context
@@ -22,14 +24,12 @@
 \       delayed-assigned the goal)
 \ Not ported: the macro scopes Lean's tags pos and neg carry (the macro's
 \ hygiene; by-case: erases them, as Lean's case does, so only their
-\ printing differs); an instance of priority low or lower, which Lean
-\ tries only after Classical.propDecidable (none in Init: the instances'
-\ priorities in the elaboration data are 100 and up).
+\ printing differs).
 \ Lean call list: getMainTarget -> lf-goal-target (assert.fs);
 \ withLocalDecl -> lf-local-decl-new, lf-with-view; mkFreshExprMVar
 \ (syntheticOpaque, named) -> lf-goal-new; mkLambdaFVars ->
 \ lf-mk-lambda-fvars; mkApp -> lf-mk-app-n; getLevel -> lf-level!;
-\ synthInstance? -> lf-synth-instance?; assign -> lf-mvar-assign.
+\ synthInstance -> lf-synth-instance!; assign -> lf-mvar-assign.
 \ Untrusted: only the kernel's check of the finished term decides.
 \ State: mbc-frames (a frame per call open, meta-must.fs's lf-with-record),
 \ in the checker context (ADR 0009); no other. Loads in decimal whatever
@@ -51,9 +51,7 @@ require ../synth.fs
 require ./assert.fs
 
 : lf-mk-decidable ( p -- t ) s" Decidable" lf-mk-const0 swap lf-mk-app ;
-: mbc-classical ( p -- inst ) s" Classical.propDecidable" lf-mk-const0 swap lf-mk-app ;
-: lf-decidable-instance ( p -- inst )
-  dup lf-mk-decidable lf-synth-instance? if nip else drop mbc-classical then ;
+: lf-decidable-instance ( p -- inst ) lf-mk-decidable lf-synth-instance! ;
 
 begin-structure /mbc
   field: mbc-goal        \ the goal

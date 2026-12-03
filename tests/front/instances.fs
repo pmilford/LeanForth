@@ -419,6 +419,20 @@ T{ str-hi lf-dt-path nip nip -> outcome-unsupported }T
 : le-10-20 ( -- t ) 10 num 20 num s" LE.le" le-rel decidable ;
 T{ ge-nat keys-of le-nat keys-of same-keys? ge-nat keys-of tag0 -> true elab-key-const 5 }T
 T{ ge-20-10 keys-of le-10-20 keys-of same-keys? -> true }T
+\ open Classical's scoped instance (lf-inst-classical!, by_cases' open
+\ Classical in): Classical.propDecidable, priority low (100), one more
+\ candidate of a Decidable goal, first by priority (below Nat.decLe's
+\ 1000), so tried last; none of Add's; none once closed (0). A value of
+\ priority 100 among getUnify's (OfNat Nat 0's instOfNatNat) is a tie,
+\ not supported yet (139); Decidable (10 ≤ 20)'s have none. No search
+\ runs here, so any declaration does.
+le-10-20 cands nip constant dec-n
+T{ nat 0 ofnat cands 2drop it-low-tie? le-10-20 cands 2drop it-low-tie? -> true false }T
+T{ nat 0 ofnat cands 2drop it-scoped-push lf-inst-error -> outcome-unsupported 139 }T
+T{ true lf-inst-classical! le-10-20 cands first-v lf-inst-classical = -> true }T
+T{ le-10-20 cands nip nat add cands nip -> dec-n 1+ 3 }T
+T{ lf-inst-classical lf-inst-priority -> 100 }T
+T{ 0 lf-inst-classical! le-10-20 cands nip lf-inst-classical? -> dec-n 0 }T
 \ Each unfolding is reduced again (reduce e): outParam (outParam Nat)
 \ is Nat after two.
 : outp ( t -- t' ) >r lv1 1 s" outParam" cn r> app ;

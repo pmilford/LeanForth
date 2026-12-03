@@ -23,6 +23,9 @@ FILES = [(D + "rw.lf", ["rs_hyp", "rs_lemma", "rs_two", "rs_rewrite"]),
          (D + "rwa.lf", ["ra_basic", "ra_rfl", "ra_symm", "ra_focus"]),
          (D + "exacts.lf", ["ex_two", "ex_none", "ex_app"]),
          (D + "cases.lf", ["bc_dec", "bc_tags", "bc_classical" + CLASSICAL]),
+         (D + "cases-classical.lf", [n + CLASSICAL for n in ["bc_and_local", "bc_and_none",
+                                     "bc_or", "bc_not_and", "bc_atom", "bc_and_eq"]]
+          + ["bc_atom_local"]),
          (D + "contra.lf", ["bk_not", "bk_dec", "bk_classical" + CLASSICAL, "bk_ne"]),
          (D + "symm.lf", ["sy_eq", "sy_iff", "sy_ne", "sy_and", "sy_heq"]),
          (D + "intros.lf", ["ai_two", "ai_nested", "ai_all", "nx_basic", "nx_name"]),
@@ -46,6 +49,7 @@ WRONG = [(D + "w-rs.lf", 215, "  b", "in the target expression\n  a + 0 = a"),
          (D + "w-nx.lf", 96, "Type mismatch", mismatch("h2", "b ≤ a", "a ≤ b"))]
 UNSUPPORTED = [(D + "x-rs-iff.lf", 99, "not supported yet: this case of the tactic"),
                (D + "x-bc-type.lf", 99, "not supported yet: this case of the tactic"),
+               (D + "x-bc-imp.lf", 93, "not supported yet: a type inference"),
                (D + "x-sy-le.lf", 99, "not supported yet: this case of the tactic")]
 
 if __name__ == "__main__":

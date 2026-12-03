@@ -43,6 +43,34 @@
 {"goal_before":"case pos\nhp h : @Nonempty Nat\n⊢ @Nonempty Nat","goals_after":["case neg\nhp : @Nonempty Nat\nh : ¬@Nonempty Nat\n⊢ @Nonempty Nat"],"parent":0,"source":"54:7","step":2,"tactic":"exact","word":"by-exact"}
 {"goal_before":"case neg\nhp : @Nonempty Nat\nh : ¬@Nonempty Nat\n⊢ @Nonempty Nat","goals_after":["case neg\nhp : @Nonempty Nat\nh : ¬@Nonempty Nat\n⊢ @Nonempty Nat"],"parent":0,"source":"55:7","step":3,"tactic":"absurd","word":"by-absurd"}
 {"goal_before":"case neg\nhp : @Nonempty Nat\nh : ¬@Nonempty Nat\n⊢ @Nonempty Nat","goals_after":[],"parent":0,"source":"56:8","step":4,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":["Classical.choice","propext","Quot.sound"],"cut":false,"declaration":"bc_and_local","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":3}}
+{"goal_before":"p q : Prop\nd : Decidable p\n⊢ True","goals_after":["case pos\np q : Prop\nd : Decidable p\nh : p ∧ q\n⊢ True","case neg\np q : Prop\nd : Decidable p\nh : ¬(p ∧ q)\n⊢ True"],"parent":0,"source":"16:11","step":1,"tactic":"by_cases","word":"by-cases:"}
+{"goal_before":"case pos\np q : Prop\nd : Decidable p\nh : p ∧ q\n⊢ True","goals_after":["case neg\np q : Prop\nd : Decidable p\nh : ¬(p ∧ q)\n⊢ True"],"parent":0,"source":"17:3","step":2,"tactic":"trivial","word":"by-trivial"}
+{"goal_before":"case neg\np q : Prop\nd : Decidable p\nh : ¬(p ∧ q)\n⊢ True","goals_after":[],"parent":0,"source":"18:3","step":3,"tactic":"trivial","word":"by-trivial"}
+{"tactic_steps":{"axioms":["Classical.choice","propext","Quot.sound"],"cut":false,"declaration":"bc_and_none","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":3}}
+{"goal_before":"p q : Prop\n⊢ True","goals_after":["case pos\np q : Prop\nh : p ∧ q\n⊢ True","case neg\np q : Prop\nh : ¬(p ∧ q)\n⊢ True"],"parent":0,"source":"25:11","step":1,"tactic":"by_cases","word":"by-cases:"}
+{"goal_before":"case pos\np q : Prop\nh : p ∧ q\n⊢ True","goals_after":["case neg\np q : Prop\nh : ¬(p ∧ q)\n⊢ True"],"parent":0,"source":"26:3","step":2,"tactic":"trivial","word":"by-trivial"}
+{"goal_before":"case neg\np q : Prop\nh : ¬(p ∧ q)\n⊢ True","goals_after":[],"parent":0,"source":"27:3","step":3,"tactic":"trivial","word":"by-trivial"}
+{"tactic_steps":{"axioms":["Classical.choice","propext","Quot.sound"],"cut":false,"declaration":"bc_or","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":3}}
+{"goal_before":"p q : Prop\n⊢ True","goals_after":["case pos\np q : Prop\nh : p ∨ q\n⊢ True","case neg\np q : Prop\nh : ¬(p ∨ q)\n⊢ True"],"parent":0,"source":"34:11","step":1,"tactic":"by_cases","word":"by-cases:"}
+{"goal_before":"case pos\np q : Prop\nh : p ∨ q\n⊢ True","goals_after":["case neg\np q : Prop\nh : ¬(p ∨ q)\n⊢ True"],"parent":0,"source":"35:3","step":2,"tactic":"trivial","word":"by-trivial"}
+{"goal_before":"case neg\np q : Prop\nh : ¬(p ∨ q)\n⊢ True","goals_after":[],"parent":0,"source":"36:3","step":3,"tactic":"trivial","word":"by-trivial"}
+{"tactic_steps":{"axioms":["Classical.choice","propext","Quot.sound"],"cut":false,"declaration":"bc_not_and","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":3}}
+{"goal_before":"p q : Prop\n⊢ True","goals_after":["case pos\np q : Prop\nh : ¬(p ∧ q)\n⊢ True","case neg\np q : Prop\nh : ¬¬(p ∧ q)\n⊢ True"],"parent":0,"source":"44:14","step":1,"tactic":"by_cases","word":"by-cases:"}
+{"goal_before":"case pos\np q : Prop\nh : ¬(p ∧ q)\n⊢ True","goals_after":["case neg\np q : Prop\nh : ¬¬(p ∧ q)\n⊢ True"],"parent":0,"source":"45:3","step":2,"tactic":"trivial","word":"by-trivial"}
+{"goal_before":"case neg\np q : Prop\nh : ¬¬(p ∧ q)\n⊢ True","goals_after":[],"parent":0,"source":"46:3","step":3,"tactic":"trivial","word":"by-trivial"}
+{"tactic_steps":{"axioms":["Classical.choice","propext","Quot.sound"],"cut":false,"declaration":"bc_atom","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":3}}
+{"goal_before":"p : Prop\n⊢ True","goals_after":["case pos\np : Prop\nh : p\n⊢ True","case neg\np : Prop\nh : ¬p\n⊢ True"],"parent":0,"source":"53:5","step":1,"tactic":"by_cases","word":"by-cases:"}
+{"goal_before":"case pos\np : Prop\nh : p\n⊢ True","goals_after":["case neg\np : Prop\nh : ¬p\n⊢ True"],"parent":0,"source":"54:3","step":2,"tactic":"trivial","word":"by-trivial"}
+{"goal_before":"case neg\np : Prop\nh : ¬p\n⊢ True","goals_after":[],"parent":0,"source":"55:3","step":3,"tactic":"trivial","word":"by-trivial"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"bc_atom_local","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":3}}
+{"goal_before":"p : Prop\nd : Decidable p\n⊢ True","goals_after":["case pos\np : Prop\nd : Decidable p\nh : p\n⊢ True","case neg\np : Prop\nd : Decidable p\nh : ¬p\n⊢ True"],"parent":0,"source":"61:5","step":1,"tactic":"by_cases","word":"by-cases:"}
+{"goal_before":"case pos\np : Prop\nd : Decidable p\nh : p\n⊢ True","goals_after":["case neg\np : Prop\nd : Decidable p\nh : ¬p\n⊢ True"],"parent":0,"source":"62:3","step":2,"tactic":"trivial","word":"by-trivial"}
+{"goal_before":"case neg\np : Prop\nd : Decidable p\nh : ¬p\n⊢ True","goals_after":[],"parent":0,"source":"63:3","step":3,"tactic":"trivial","word":"by-trivial"}
+{"tactic_steps":{"axioms":["Classical.choice","propext","Quot.sound"],"cut":false,"declaration":"bc_and_eq","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":3}}
+{"goal_before":"p : Prop\na b : Nat\n⊢ True","goals_after":["case pos\np : Prop\na b : Nat\nh : p ∧ a = b\n⊢ True","case neg\np : Prop\na b : Nat\nh : ¬(p ∧ a = b)\n⊢ True"],"parent":0,"source":"71:15","step":1,"tactic":"by_cases","word":"by-cases:"}
+{"goal_before":"case pos\np : Prop\na b : Nat\nh : p ∧ a = b\n⊢ True","goals_after":["case neg\np : Prop\na b : Nat\nh : ¬(p ∧ a = b)\n⊢ True"],"parent":0,"source":"72:3","step":2,"tactic":"trivial","word":"by-trivial"}
+{"goal_before":"case neg\np : Prop\na b : Nat\nh : ¬(p ∧ a = b)\n⊢ True","goals_after":[],"parent":0,"source":"73:3","step":3,"tactic":"trivial","word":"by-trivial"}
 {"tactic_steps":{"axioms":[],"cut":false,"declaration":"bk_not","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":3}}
 {"goal_before":"a b : Nat\nh : ¬a ≤ b\n⊢ ¬a ≤ b","goals_after":["a b : Nat\nh : ¬a ≤ b\nk : a ≤ b\n⊢ False"],"parent":0,"source":"14:3","step":1,"tactic":"by_contra","word":"by-contra:"}
 {"goal_before":"a b : Nat\nh : ¬a ≤ b\nk : a ≤ b\n⊢ False","goals_after":["a b : Nat\nh : ¬a ≤ b\nk : a ≤ b\n⊢ ¬a ≤ b"],"parent":0,"source":"15:7","step":2,"tactic":"absurd","word":"by-absurd"}

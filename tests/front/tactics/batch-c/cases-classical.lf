@@ -1,0 +1,74 @@
+\ p by-cases: h under Lean's open Classical in (Init/ByCases.lean:26):
+\ Classical.propDecidable (Init/Classical.lean:81, a scoped instance of
+\ priority low) is a candidate of the goal Decidable p and of every
+\ subgoal of the search, tried after the instances of higher priority
+\ (src/front/synth.fs's lf-with-classical). Twins in batch-c.lean.
+
+\ Lean: instDecidableAnd p q d (Classical.propDecidable q): the local d
+\ for p, the scoped instance for q.
+\ Lean: theorem bc_and_local (p q : Prop) [d : Decidable p] : True := by
+\         by_cases h : p ∧ q
+\         trivial
+\         trivial
+theorem bc_and_local
+  Prop explicit: p  Prop explicit: q  p Decidable instance: d  True
+:= by
+  p q ∧ by-cases: h
+  by-trivial
+  by-trivial
+end bc_and_local
+
+\ Lean: instDecidableAnd p q (propDecidable p) (propDecidable q).
+theorem bc_and_none
+  Prop explicit: p  Prop explicit: q  True
+:= by
+  p q ∧ by-cases: h
+  by-trivial
+  by-trivial
+end bc_and_none
+
+\ Lean: instDecidableOr p q (propDecidable p) (propDecidable q).
+theorem bc_or
+  Prop explicit: p  Prop explicit: q  True
+:= by
+  p q ∨ by-cases: h
+  by-trivial
+  by-trivial
+end bc_or
+
+\ Lean: instDecidableNot (p ∧ q) (instDecidableAnd ...): the scoped
+\ instance only at the leaves.
+theorem bc_not_and
+  Prop explicit: p  Prop explicit: q  True
+:= by
+  p q ∧ ¬ by-cases: h
+  by-trivial
+  by-trivial
+end bc_not_and
+
+\ An atom: the scoped instance; with a local Decidable p, the local.
+theorem bc_atom
+  Prop explicit: p  True
+:= by
+  p by-cases: h
+  by-trivial
+  by-trivial
+end bc_atom
+
+theorem bc_atom_local
+  Prop explicit: p  p Decidable instance: d  True
+:= by
+  p by-cases: h
+  by-trivial
+  by-trivial
+end bc_atom_local
+
+\ Nat equality has a global instance, which Lean takes, not the scoped
+\ one; under ∧ each side its own.
+theorem bc_and_eq
+  Prop explicit: p  Nat explicit: a  Nat explicit: b  True
+:= by
+  p a b = ∧ by-cases: h
+  by-trivial
+  by-trivial
+end bc_and_eq

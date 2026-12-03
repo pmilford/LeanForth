@@ -71,8 +71,9 @@
 \ - lf-inst-candidates ( type -- addr n outcome ): getInstances: the goal
 \   past its pis must be a class application (else invalid, error 110,
 \   "type class instance expected"); getUnify; stably sorted by priority
-\   (src/lib/sort.fs, as Lean's insertionSort), ascending; erased values
-\   dropped; then the local instances of the class (SynthInstance.lean
+\   (src/lib/sort.fs, as Lean's insertionSort), ascending, with open
+\   Classical's scoped instance among them while it is in effect (below);
+\   erased values dropped; then the local instances of the class (SynthInstance.lean
 \   :230-239: the current view's locals whose class name, the one
 \   local-instances.fs marked, is the class's), oldest first, each as
 \   lf-inst-local ( fvar -- v ) of its free variable (lf-inst-local? ( v
@@ -81,6 +82,15 @@
 \   any global one. Unsupported: a goal that is or becomes a pi; invalid
 \   when the context's view is not live. The cells live as
 \   lf-inst-unify's.
+\ - lf-inst-classical! ( d|0 -- ), lf-inst-classical? ( -- d|0 ): open
+\   Classical in effect, as Classical.propDecidable's declaration d, or
+\   not, 0 (synth.fs's lf-with-classical sets it for by_cases,
+\   Init/ByCases.lean:26). While it is, every goal of class
+\   Decidable has the candidate lf-inst-classical ( -- v ),
+\   Classical.propDecidable (Init/Classical.lean:81, a scoped instance of
+\   priority low, 100), sorted with getUnify's values by priority (a
+\   value of priority 100 among them: not supported yet, 139, as where
+\   Lean's tree puts the scoped one among equals is not recorded).
 \ - lf-default-instances ( class -- addr n outcome ): getDefaultInstances:
 \   one cell per rank of the class's default instances, from rank 0 (Lean's
 \   list, the most recent first): the default-instance record
@@ -90,7 +100,8 @@
 \   reaches a gap answers unsupported. At most 65,536 cells (the
 \   reader's elab-default-rank-most); they stay valid until the next
 \   lf-default-instances or lf-inst-reset.
-\ - lf-inst-priority ( v -- p ), lf-inst-left-out? ( v -- flag ),
+\ - lf-inst-priority ( v -- p ) (lf-inst-classical's too),
+\   lf-inst-left-out? ( v -- flag ),
 \   lf-inst-verified? ( v -- flag ) (an instance whose class and keys were
 \   checked equal; false for any other value), lf-inst-check ( i --
 \   outcome ) (§4 steps 1-2 alone, nothing kept: ok, invalid on a
@@ -113,7 +124,8 @@
 \ roots' pass or the refusal, the data's generation, the record checked
 \ last, a key comparison's ends, the sort, and the tree, a ranked-record
 \ index of src/front/data-index.fs whose kind is it-kind, with a status
-\ per instance, given back by lf-inst-reset and the context's teardown)
+\ per instance, given back by lf-inst-reset and the context's teardown),
+\ the cell it-open (open Classical in effect; lf-inst-reset keeps it)
 \ and the slabs it-dstatus (per default record: unchecked, class ok,
 \ unverified or verified, as an instance's status), it-defaults
 \ (lf-default-instances' answer) and it-out (a query's values), in the
@@ -154,6 +166,7 @@ end-structure
 1 cells context-slab: it-dstatus
 1 cells context-slab: it-defaults
 1 cells context-slab: it-out
+1 cells context-record: it-open   \ open Classical: propDecidable's declaration, else 0
 : it-dt ( -- tree ) it it-rix ;
 :noname ( -- ) it-dt lf-rix-free ; context-teardown
 
@@ -169,13 +182,23 @@ end-structure
 : lf-inst-checked# ( -- n ) it-same-data it it-checked @ ;
 : lf-inst-unverified# ( -- n ) it-same-data it it-unverified-n @ ;
 : lf-inst-left-out? ( v -- flag ) 0< ;
-\ A local instance's cell: its free variable plus lf-inst-local-tag.
-1 1 cells 8 * 2 - lshift constant lf-inst-local-tag
+\ A local instance's cell: its free variable plus lf-inst-local-tag
+\ (2^(n-2) for n-bit cells, whatever the address unit).
+max-n 2/ 1+ constant lf-inst-local-tag
 : lf-inst-local ( fvar -- v ) lf-inst-local-tag + ;
 : lf-inst-local? ( v -- flag ) lf-inst-local-tag dup 2* within ;
 : lf-inst-local-fvar ( v -- fvar ) lf-inst-local-tag - ;
-: lf-inst-priority ( v -- p )
+\ open Classical's scoped instance Classical.propDecidable (Init/
+\ Classical.lean:81, priority low: 100, Init/Notation.lean:137) as a
+\ cell: below every local instance's, above every instance's index.
+lf-inst-local-tag 1- constant lf-inst-classical
+100 constant it-prio-low
+: lf-inst-classical! ( d|0 -- ) it-open ! ;
+: lf-inst-classical? ( -- d|0 ) it-open @ ;
+: it-data-priority ( v -- p )
   dup lf-inst-left-out? if invert elab-left-out@ 2drop else elab-instance@ nip nip then ;
+: lf-inst-priority ( v -- p )
+  dup lf-inst-classical = if drop it-prio-low else it-data-priority then ;
 : it-keys ( v -- k n ) dup lf-inst-left-out? if invert elab-left-out-keys else
   elab-instance-keys then ;
 : it-root-key ( v -- k ) it-keys drop ;
@@ -424,10 +447,28 @@ end-structure
   it-goal-body ok-then? 0= if -1 -1 rot exit then
   dup lf-class? ok-then? 0= if nip -1 -1 rot exit then
   if outcome-ok else lfa-e-not-class it-fail -1 swap then ;
-: it-globals ( body -- outcome )
-  lf-inst-unify nip nip dup ok? if drop it-sort dup ok? if it-drop-erased then then ;
+\ open Classical (Init/ByCases.lean:26; Elab/Open.lean's activateScoped
+\ adds the namespace's scoped instances to the instance tree): while it
+\ is in effect, Classical.propDecidable, keys Decidable and a star, is a
+\ candidate of every Decidable goal, sorted by priority with getUnify's
+\ values. A value of its priority among them answers not supported yet
+\ (139): where the tree puts the scoped value among equals is not
+\ recorded (none in Init, whose Decidable instances are of priority 1000).
+: it-low-at? ( k -- flag ) it-out slab-at @ lf-inst-priority it-prio-low = ;
+: it-low-tie? ( -- flag ) it-out slab-count ['] it-low-at? any? ;
+: it-scoped-push ( -- outcome )
+  it-low-tie? if lfa-e-elab-step it it-error ! outcome-unsupported exit then
+  lf-inst-classical it-out slab-push ;
+: it-scoped-named ( name -- outcome )
+  s" Decidable" rot lf-meta-name? if it-scoped-push else outcome-ok then ;
+: it-scoped ( class -- outcome )
+  lf-inst-classical? if lf-class-name ['] it-scoped-named ok-with nip else drop outcome-ok
+  then ;
+: it-globals ( body class -- outcome )
+  swap lf-inst-unify nip nip ['] it-scoped ok-with nip
+  dup ok? if drop it-sort dup ok? if it-drop-erased then then ;
 : it-candidates ( type -- outcome )
-  it-class-body ok-then2? 0= if exit then swap it-globals ['] it-locals ok-with nip ;
+  it-class-body ok-then2? 0= if exit then tuck it-globals ['] it-locals ok-with nip ;
 : lf-inst-candidates ( type -- addr n outcome )
   it-out slab-clear lf-inst-classes ok-then? if it-candidates then it-out it-cells ;
 

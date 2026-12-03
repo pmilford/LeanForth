@@ -74,6 +74,35 @@ theorem bc_classical (hp : Nonempty Nat) : Nonempty Nat := by
   exact h
   absurd h
   exact hp
+-- by_cases' open Classical in: Classical.propDecidable a candidate of every subgoal.
+theorem bc_and_local (p q : Prop) [d : Decidable p] : True := by
+  by_cases h : p ∧ q
+  trivial
+  trivial
+theorem bc_and_none (p q : Prop) : True := by
+  by_cases h : p ∧ q
+  trivial
+  trivial
+theorem bc_or (p q : Prop) : True := by
+  by_cases h : p ∨ q
+  trivial
+  trivial
+theorem bc_not_and (p q : Prop) : True := by
+  by_cases h : ¬(p ∧ q)
+  trivial
+  trivial
+theorem bc_atom (p : Prop) : True := by
+  by_cases h : p
+  trivial
+  trivial
+theorem bc_atom_local (p : Prop) [d : Decidable p] : True := by
+  by_cases h : p
+  trivial
+  trivial
+theorem bc_and_eq (p : Prop) (a b : Nat) : True := by
+  by_cases h : p ∧ a = b
+  trivial
+  trivial
 -- by_contra.
 theorem bk_not (a b : Nat) (h : ¬a ≤ b) : ¬a ≤ b := by
   by_contra k
@@ -164,7 +193,9 @@ def dump (n : Name) : MetaM Unit := do
 
 #eval do
   for n in [``rs_hyp, ``rs_lemma, ``rs_two, ``rs_rewrite, ``ra_basic, ``ra_rfl, ``ra_symm,
-      ``ra_focus, ``ex_two, ``ex_none, ``ex_app, ``bc_dec, ``bc_tags, ``bc_classical, ``bk_not,
+      ``ra_focus, ``ex_two, ``ex_none, ``ex_app, ``bc_dec, ``bc_tags, ``bc_classical,
+      ``bc_and_local, ``bc_and_none, ``bc_or, ``bc_not_and, ``bc_atom, ``bc_atom_local,
+      ``bc_and_eq, ``bk_not,
       ``bk_dec, ``bk_classical, ``bk_ne, ``sy_eq, ``sy_iff, ``sy_ne, ``sy_and, ``sy_heq,
       ``ai_two, ``ai_nested, ``ai_all, ``nx_basic, ``nx_name, ``x_ra_le] do
     dump n

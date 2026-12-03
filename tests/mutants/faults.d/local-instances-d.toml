@@ -43,9 +43,17 @@ test = "$GFORTH tests/front/tactics/local-instances/test.fs"
 reason = "statement slice D: a local instance's synthesis order left empty, so the subgoal of its instance-implicit binder is never searched and the answer keeps a hole (118), where Lean's getInstances orders it (h j in li_pi_local)"
 
 [[fault]]
+id = "sd-local-order-not-local"
+file = "src/front/synth.fs"
+old = ''': sy-local-val? ( val -- flag ) lf-meta-head lf-meta-fvar? ;'''
+new = ''': sy-local-val? ( val -- flag ) drop false ;'''
+test = "$GFORTH tests/front/tactics/local-instances/test.fs"
+reason = "review statement-cd 3: a local instance's value not seen as a free variable's, so its synthesis order stays empty and the subgoal of its instance-implicit binder is never searched (118 in li_pi_local), where Lean's getInstances orders it"
+
+[[fault]]
 id = "sd-local-value-global"
 file = "src/front/synth.fs"
-old = '''  dup lf-inst-local? if lf-inst-local-fvar outcome-ok else sy-global-val then ;'''
+old = '''  dup sy-own? if sy-own-val else sy-global-val then ;'''
 new = '''  sy-global-val ;'''
 test = "$GFORTH tests/front/synth.fs"
 reason = "statement slice D: a local instance's cell read as a global instance record, where Lean's candidate value is the free variable itself"

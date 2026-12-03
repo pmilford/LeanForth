@@ -7,16 +7,19 @@
 \ 93 for a metavariable left open, 99 for a cleared hypothesis named),
 \ and a Prop (Meta.isProp; else not supported yet, 99, where Lean
 \ answers the application's type mismatch); its Decidable instance by
-\ search, else Classical.propDecidable (open Classical's scoped instance:
-\ meta-tactic/by-cases.fs's lf-decidable-instance; the axiom report then
-\ lists propext, Classical.choice and Quot.sound); the main goal assigned
+\ search (meta-tactic/by-cases.fs's lf-decidable-instance), all of it
+\ under open Classical (synth.fs's lf-with-classical: the scoped instance
+\ Classical.propDecidable, priority low, a candidate of every Decidable
+\ goal and subgoal; a term holding it makes the axiom report list
+\ propext, Classical.choice and Quot.sound); the main goal assigned
 \ the dite (lf-goal-by-cases) and the goals pos (h : p) and neg (h : ¬p)
 \ in its place, in that order (refine's new goals, tagged as the holes
 \ name them). Not supported yet: _ for the name (99), and the form with
 \ no name (Lean's by_cases p, whose h is inaccessible).
 \ Lean call list: refine's withMainContext, replaceMainGoal ->
 \ lf-lift-meta-tactic; elabTerm c none -> thv-untyped; isProp ->
-\ lf-meta-is-prop (fun-info.fs); the instance -> lf-decidable-instance;
+\ lf-meta-is-prop (fun-info.fs); open Classical in -> lf-with-classical;
+\ the instance -> lf-decidable-instance;
 \ the dite and its holes -> lf-goal-by-cases.
 \ Untrusted: only the kernel's check of the finished term decides.
 \ State: none of its own.
@@ -34,5 +37,6 @@ s" by_cases" tac-k-by-cases lf-tactic-lean!
 : tbs-args ( i goal -- goal name p inst )
   swap dup 1 lf-tac-name swap thv-untyped tbs-prop dup lf-decidable-instance ;
 : tbs-tac ( i goal -- goals ) tbs-args lf-goal-by-cases lf-goals2 ;
-: tbs-run ( i -- ) dup ['] tbs-tac lf-lift-meta-tactic ;
+: tbs-open ( i goal -- goals ) ['] tbs-tac lf-with-classical ;
+: tbs-run ( i -- ) dup ['] tbs-open lf-lift-meta-tactic ;
 ' tbs-run tac-k-by-cases lf-tactic-action!

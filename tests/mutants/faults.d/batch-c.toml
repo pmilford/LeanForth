@@ -205,19 +205,59 @@ reason = "TB2: exacts skips its first term"
 # ---- meta-tactic/by-cases.fs, tactics/by-cases.fs
 [[fault]]
 id = "tb2c-cases-always-classical"
-file = "src/front/meta-tactic/by-cases.fs"
-old = '''  dup lf-mk-decidable lf-synth-instance? if nip else drop mbc-classical then ;'''
-new = '''  mbc-classical ;'''
+file = "src/front/instances.fs"
+old = '''  dup lf-inst-classical = if drop it-prio-low else it-data-priority then ;'''
+new = '''  dup lf-inst-classical = if drop 1000000 else it-data-priority then ;'''
 test = "$GFORTH tests/front/tactics/batch-c/test.fs"
-reason = "TB2: by_cases uses Classical.propDecidable even where an instance exists"
+reason = "TB2, review statement-cd 1: by_cases tries Classical.propDecidable before the instances of higher priority, so a ≤ b takes it, not Nat.decLe (Init/Classical.lean:81: priority low)"
 
 [[fault]]
 id = "tb2c-cases-never-classical"
-file = "src/front/meta-tactic/by-cases.fs"
-old = '''  dup lf-mk-decidable lf-synth-instance? if nip else drop mbc-classical then ;'''
-new = '''  lf-mk-decidable lf-synth-instance! ;'''
+file = "src/front/tactics/by-cases.fs"
+old = ''': tbs-open ( i goal -- goals ) ['] tbs-tac lf-with-classical ;'''
+new = ''': tbs-open ( i goal -- goals ) tbs-tac ;'''
 test = "$GFORTH tests/front/tactics/batch-c/test.fs"
-reason = "TB2: by_cases on a proposition with no instance is 122, not open Classical's propDecidable"
+reason = "TB2, review statement-cd 1: by_cases without open Classical: Nonempty Nat is 122, not open Classical's propDecidable (Init/ByCases.lean:26)"
+
+[[fault]]
+id = "tb2c-cases-scope-cache-kept"
+file = "src/front/synth.fs"
+old = ''': sy-scope! ( d|0 -- ) lf-inst-classical! sy-cache slab-clear ;'''
+new = ''': sy-scope! ( d|0 -- ) lf-inst-classical! ;'''
+test = "$GFORTH tests/front/tactics/batch-c/test.fs"
+reason = "review statement-cd 1: the instance cache crosses open Classical's edge, so Decidable (Nonempty Nat)'s none found before is taken inside, and propDecidable found inside is taken after (Meta/Basic.lean:615: modifyEnv empties Meta.Cache)"
+
+[[fault]]
+id = "tb2c-cases-scope-kept-open"
+file = "src/front/synth.fs"
+old = '''  lf-inst-classical? >r sy-classical-decl sy-scope! catch r> sy-scope! throw ;'''
+new = '''  lf-inst-classical? >r sy-classical-decl sy-scope! catch r> drop throw ;'''
+test = "$GFORTH tests/front/tactics/batch-c/test.fs"
+reason = "review statement-cd 1: open Classical stays in effect after by_cases, so a later search (decide) sees propDecidable (evalOpen's popScope)"
+
+[[fault]]
+id = "tb2c-cases-scoped-unverified"
+file = "src/front/synth.fs"
+old = ''': sy-own? ( v -- flag ) dup lf-inst-local? swap lf-inst-classical = or ;'''
+new = ''': sy-own? ( v -- flag ) lf-inst-local? ;'''
+test = "$GFORTH tests/front/tactics/batch-c/test.fs"
+reason = "review statement-cd 1: the scoped instance read as a record of the data, refused as unchecked (120), where Lean tries Classical.propDecidable"
+
+[[fault]]
+id = "tb2c-cases-scoped-any-class"
+file = "src/front/instances.fs"
+old = '''  s" Decidable" rot lf-meta-name? if it-scoped-push else outcome-ok then ;'''
+new = '''  drop it-scoped-push ;'''
+test = "$GFORTH tests/front/instances.fs"
+reason = "review statement-cd 1: Classical.propDecidable a candidate of every class, where its keys (Decidable, a star) make it one of Decidable goals only"
+
+[[fault]]
+id = "tb2c-cases-scoped-tie-placed"
+file = "src/front/instances.fs"
+old = '''  it-low-tie? if lfa-e-elab-step it it-error ! outcome-unsupported exit then'''
+new = ''''''
+test = "$GFORTH tests/front/instances.fs"
+reason = "review statement-cd 1: a value of priority low among getUnify's placed before the scoped one, an order Lean's tree does not record; LeanForth answers not supported yet (139)"
 
 [[fault]]
 id = "tb2c-cases-neg-not-negated"

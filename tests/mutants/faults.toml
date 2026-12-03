@@ -16766,8 +16766,8 @@ reason = "s1-synth review L4: a context view that is not live reads as one witho
 [[fault]]
 id = "fe-inst-local-ignored"
 file = "src/front/instances.fs"
-old = '''  it-class-body ok-then2? 0= if exit then swap it-globals ['] it-locals ok-with nip ;'''
-new = '''  it-class-body ok-then2? 0= if exit then nip it-globals ;'''
+old = '''  it-class-body ok-then2? 0= if exit then tuck it-globals ['] it-locals ok-with nip ;'''
+new = '''  it-class-body ok-then2? 0= if exit then it-globals ;'''
 test = "$GFORTH tests/front/instances.fs"
 reason = "statement slice D (re-targeted from FE1E 2.7's guard): getInstances drops the context's local instances, so a global instance is taken where Lean's search tries the local one first (SynthInstance.lean:230-239)"
 
