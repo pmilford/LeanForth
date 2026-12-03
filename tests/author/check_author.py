@@ -167,7 +167,7 @@ FAULTS = [
     ("4: Gforth 1.0's recognizers left as they are", "any",
      [("src/author/runner.fs", "['] lfa-recognize is rec-forth ;", ";")]),
     ("5: an unclosed ( comment", "any",
-     [("src/author/words.fs", "[char] ) parse lfa-closed? lfa-e-comment-end lfa-must",
+     [("src/author/words.fs", "[char] ) lfa-e-comment-end lfa-parse-closed 2drop",
        "[char] ) parse 2drop")]),
     ("5: leading zeros in numeric name parts", "any",
      [(DECLS, "  2dup lfa-leading-zero? 0= lfa-e-bad-name lfa-must\n", "")]),
