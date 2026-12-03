@@ -1,0 +1,8 @@
+\ Wrong twin (statement slice D): no Decidable p in the context, none
+\ global: Lean's "failed to synthesize instance of type class" (error
+\ 125).
+\ Lean: theorem w_li_none (p : Prop) : decide p = decide p := rfl
+theorem w_li_none
+  Prop explicit: p  p Decidable.decide  p Decidable.decide =
+:= rfl
+end w_li_none

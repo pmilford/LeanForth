@@ -17,11 +17,11 @@
 \   when lf-class-whnf? of its type finds a class, else the local as it
 \   is. Every local the tactic library pushes (telescope.fs) and every
 \   parameter of a declaration's header (elab-decl.fs) goes through it.
-\ So instances.fs's getInstances, which reads the class marks of the
-\ current view's locals, answers unsupported for a class a local instance
-\ of the context has (FE1E §2.7: synthesis from local instances is plan
-\ FE3), where it would otherwise take a global instance in place of
-\ Lean's local one (review finding 1: p16, p17, q3, q4).
+\ instances.fs's getInstances reads the class marks of the current view's
+\ locals: the local instances of the class asked are candidates after
+\ the global ones, so a search tries them first (statement slice D;
+\ review finding 1: p16, p17, q3, q4), and synth.fs's cache key holds
+\ the marked locals.
 \ Example: the header (d : Decidable True) gives d the class Decidable;
 \ (h : a ≠ b) none (Ne unfolds at reducible transparency to a = b →
 \ False); (h : ∀ x, x ≠ b) is not supported yet.
@@ -54,9 +54,8 @@ require ./instances.fs
 
 \ ---- withNewFVar: the class's name in the context's names, the one
 \ instances.fs's guard compares with the class asked for.
-: li-named ( d -- name outcome ) lf-menv-name outcome-ok ;
-: li-name ( class -- name outcome ) lf-menv-of-data ['] li-named ok-apply ;
-: li-mark ( local class -- local' outcome ) li-name ['] lf-local-instance ok-apply2 ;
+: li-mark ( local class -- local' outcome )
+  lf-class-name ['] lf-local-instance ok-apply2 ;
 : li-typed ( local -- local' outcome )
   dup lf-local-fvar lf-fvar-type lf-class-whnf? ok-then? 0= if exit then
   if li-mark else outcome-ok then ;

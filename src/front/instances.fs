@@ -47,6 +47,9 @@
 \   may unfold, a let, a projection, a lambda head, an assigned
 \   metavariable whose value's head is no constant) unsupported (plan S2,
 \   with delta).
+\ - lf-class-name ( class -- name outcome ): a class record's name in the
+\   context's names (the one a local instance is marked with, Lean's
+\   LocalInstance.className).
 \ - lf-inst-unify ( type -- addr n outcome ): getUnify at reducible
 \   transparency: the values whose keys may unify with type, in Lean's
 \   order, as cells: an instance i (0 or more) or a left-out instance j
@@ -69,10 +72,15 @@
 \   past its pis must be a class application (else invalid, error 110,
 \   "type class instance expected"); getUnify; stably sorted by priority
 \   (src/lib/sort.fs, as Lean's insertionSort), ascending; erased values
-\   dropped. A search tries them from the last. Unsupported: a goal that
-\   is or becomes a pi, a local instance of the class in the context
-\   (FE1E §2.7; invalid when the context's view is not live). The cells
-\   live as lf-inst-unify's.
+\   dropped; then the local instances of the class (SynthInstance.lean
+\   :230-239: the current view's locals whose class name, the one
+\   local-instances.fs marked, is the class's), oldest first, each as
+\   lf-inst-local ( fvar -- v ) of its free variable (lf-inst-local? ( v
+\   -- flag ), lf-inst-local-fvar ( v -- fvar )). A search tries them from
+\   the last, so the newest local instance first, every local one before
+\   any global one. Unsupported: a goal that is or becomes a pi; invalid
+\   when the context's view is not live. The cells live as
+\   lf-inst-unify's.
 \ - lf-default-instances ( class -- addr n outcome ): getDefaultInstances:
 \   one cell per rank of the class's default instances, from rank 0 (Lean's
 \   list, the most recent first): the default-instance record
@@ -115,6 +123,7 @@
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/sort.fs
 require ../lib/bounds.fs
+require ../lib/runs.fs
 require ../author/errors.fs
 require ./discr-keys.fs
 require ./lctx-views.fs
@@ -160,6 +169,11 @@ end-structure
 : lf-inst-checked# ( -- n ) it-same-data it it-checked @ ;
 : lf-inst-unverified# ( -- n ) it-same-data it it-unverified-n @ ;
 : lf-inst-left-out? ( v -- flag ) 0< ;
+\ A local instance's cell: its free variable plus lf-inst-local-tag.
+1 1 cells 8 * 2 - lshift constant lf-inst-local-tag
+: lf-inst-local ( fvar -- v ) lf-inst-local-tag + ;
+: lf-inst-local? ( v -- flag ) lf-inst-local-tag dup 2* within ;
+: lf-inst-local-fvar ( v -- fvar ) lf-inst-local-tag - ;
 : lf-inst-priority ( v -- p )
   dup lf-inst-left-out? if invert elab-left-out@ 2drop else elab-instance@ nip nip then ;
 : it-keys ( v -- k n ) dup lf-inst-left-out? if invert elab-left-out-keys else
@@ -381,16 +395,19 @@ end-structure
   dup lf-term-pi? if drop -1 outcome-unsupported exit then
   dup lf-meta-whnf ok-then? 0= if nip no-result exit then
   lf-term-pi? if drop -1 outcome-unsupported else outcome-ok then ;
-: it-local? ( name view i -- flag ) lf-view-local lf-local-class = ;
-\ Unsupported when the context has a local instance of the class.
-\ The class's name in the context's names (fed or run mode).
-: it-class-name ( class -- name outcome )
-  lf-menv-of-data ok-then? if lf-menv-name outcome-ok then ;
-: it-local-free ( class -- outcome )
-  it-class-name ok-then? 0= if exit then
+\ The class's name in the context's names (fed or run mode), the one
+\ local-instances.fs marks a local instance with (withNewFVar).
+: it-named ( d -- name outcome ) lf-menv-name outcome-ok ;
+: lf-class-name ( class -- name outcome ) lf-menv-of-data ['] it-named ok-apply ;
+\ The context's local instances of the class (className ==), oldest
+\ first, after the global ones (SynthInstance.lean:230-239).
+: it-local-at ( name local -- name outcome )
+  2dup lf-local-class = if lf-local-fvar lf-inst-local it-out slab-push else drop
+  outcome-ok then ;
+: it-locals ( class -- outcome )
+  lf-class-name ok-then? 0= if exit then
   lf-mctx-view dup lf-view-valid? 0= if 2drop outcome-invalid exit then
-  dup lf-view-count 0 ?do 2dup i it-local? if 2drop outcome-unsupported unloop exit then
-  loop 2drop outcome-ok ;
+  ['] it-local-at run-each nip ;
 \ Lean's insertionSort by priority (SynthInstance.lean:214), ascending:
 \ lib/sort.fs sorts stably, so equal priorities keep getUnify's order.
 : it-prio-at ( a-addr -- p ) @ lf-inst-priority ;
@@ -407,10 +424,10 @@ end-structure
   it-goal-body ok-then? 0= if -1 -1 rot exit then
   dup lf-class? ok-then? 0= if nip -1 -1 rot exit then
   if outcome-ok else lfa-e-not-class it-fail -1 swap then ;
-: it-candidates ( type -- outcome )
-  it-class-body ok-then2? 0= if exit then
-  it-local-free dup ok? 0= if nip exit then drop
+: it-globals ( body -- outcome )
   lf-inst-unify nip nip dup ok? if drop it-sort dup ok? if it-drop-erased then then ;
+: it-candidates ( type -- outcome )
+  it-class-body ok-then2? 0= if exit then swap it-globals ['] it-locals ok-with nip ;
 : lf-inst-candidates ( type -- addr n outcome )
   it-out slab-clear lf-inst-classes ok-then? if it-candidates then it-out it-cells ;
 

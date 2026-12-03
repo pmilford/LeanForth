@@ -1,0 +1,10 @@
+\ Wrong twin (statement slice D): a local instance of the class for
+\ another proposition (Decidable q) is tried for Decidable p and does not
+\ unify; no global one either: Lean's "failed to synthesize instance of
+\ type class" (error 125).
+\ Lean: theorem w_li_other (p q : Prop) [d : Decidable q] : decide p = decide p := rfl
+theorem w_li_other
+  Prop explicit: p  Prop explicit: q  q Decidable instance: d
+  p Decidable.decide  p Decidable.decide =
+:= rfl
+end w_li_other

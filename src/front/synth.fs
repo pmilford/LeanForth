@@ -20,7 +20,11 @@
 \   synthesize").
 \ - main: a new metavariable of the type, its table key and the root's
 \   generator; then step (656) until the root has an answer or both
-\   stacks are empty. resume (639) takes the newest (consumer, answer):
+\   stacks are empty. A local instance of the context (instances.fs's
+\   getInstances puts them after the global ones) is a candidate whose
+\   value is its free variable and whose synthesis order is the places of
+\   its type's instance-implicit binders (231-238), read from the nodes
+\   while getSubgoals walks the type. resume (639) takes the newest (consumer, answer):
 \   in the consumer's state the answer is unified with its next subgoal
 \   (tryAnswer, 428), then consume. Else generate (594) on the newest
 \   generator: none left, or canonInstances (a goal without
@@ -49,10 +53,12 @@
 \   metavariable the search makes; terms and levels are numbered apart,
 \   which gives the equalities of Lean's one count. Keys compare by
 \   Lean's Expr == (term-eqv.fs).
-\ - The cache (Meta.Cache.synthInstance): by the cache key's type and
-\   synthPendingDepth, when the context has no local instance (with one
-\   it is not used, which changes no answer); emptied with the context
-\   (mctx-epoch@). Lean's __wild__ wildcards are the loose bound
+\ - The cache (Meta.Cache.synthInstance): by SynthInstanceCacheKey, the
+\   context's local instances (compared in order by their free
+\   variables), the cache key's type and synthPendingDepth, so an answer
+\   found under one set of local instances is never reused under
+\   another; emptied with the context (mctx-epoch@); none when the
+\   context's view is not live. Lean's __wild__ wildcards are the loose bound
 \   variable sy-tc-base - 1 and the level parameter named __wild__.
 \   A failed attempt keeps it (it is not in tactic-run.fs's tac-state
 \   chain), as Lean's Meta.SavedState.restore keeps Meta.State.cache
@@ -96,7 +102,8 @@
 \ openAbstractMVarsResult), a tried candidate the export left out (119)
 \ or whose check could not finish (120; S1 §9: only when tried), Lean's
 \ check of a result that holds metavariables (121:
-\ checkMayHaveSideEffects); a local instance (instances.fs). Invalid
+\ checkMayHaveSideEffects); a local instance whose type has a binder
+\ whose kind the nodes do not record (139). Invalid
 \ 111: an out-parameter past the class's arguments. Fuel: each step and
 \ each node a walk visits spends one step of meta-config.fs's budget;
 \ Lean's maxHeartbeats is not reproduced (owner, 2026-11-12, FE1E §3.7).
@@ -106,14 +113,14 @@
 \ at most lf-synth-max-pending + 1 deep, so the host stack's depth stays
 \ bounded. Untrusted: only the kernel's check of a finished term decides.
 \ State: the record sy (the error, synthPendingDepth, the cache's epoch,
-\ a key's counts), the slab sy-calls (a search's goal, kind, cache key,
-\ answer, root state and the counts of the slabs it adds to, sy-scoped,
-\ when it began; the newest is the running one) and the slabs sy-gens,
-\ sy-cnodes, sy-entries, sy-answers, sy-resume, sy-cache, sy-cands,
-\ sy-todo, sy-found, sy-tcl, sy-args, sy-mvars, sy-lv and sy-tried, in the
+\ a key's counts, whether a local instance's type is walked), the slab
+\ sy-calls (a search's goal, kind, cache key, answer, root state and the
+\ counts of the slabs it adds to, sy-scoped, when it began; the newest
+\ is the running one) and the slabs sy-gens, sy-cnodes, sy-entries,
+\ sy-answers, sy-resume, sy-cache, sy-cands, sy-todo, sy-found, sy-tcl,
+\ sy-args, sy-mvars, sy-lv, sy-tried, sy-lorder and sy-insts, in the
 \ checker context (ADR 0009); sy-scoped is a read-only table of their
-\ words. Loads in decimal whatever BASE is, then
-\ restores it.
+\ words. Loads in decimal whatever BASE is, then restores it.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/runs.fs
@@ -121,6 +128,8 @@ require ../lib/bounds.fs
 require ../author/errors.fs
 require ./goals.fs
 require ./meta-env.fs
+require ./lctx-views.fs
+require ./telescope.fs
 require ./instances.fs
 require ./defeq.fs
 require ./meta-must.fs
@@ -147,6 +156,7 @@ begin-structure /sy
   field: sy-epoch           \ the context's epoch the cache holds terms of
   field: sy-keyed           \ a key's term placeholders so far
   field: sy-lkeyed          \ and its level ones
+  field: sy-local           \ true while a local instance's type is walked (getSubgoals)
 end-structure
 begin-structure /sgen       \ a generator node
   field: sg-mvar   field: sg-key   field: sg-snap
@@ -164,7 +174,8 @@ begin-structure /scon       \ a consumer node
 end-structure
 begin-structure /sent  field: se-key  field: se-waiters  field: se-answers  end-structure
 begin-structure /sans  field: sa-expr  field: sa-type  field: sa-size  end-structure
-begin-structure /sche  field: sk-type  field: sk-depth  field: sk-result  end-structure
+begin-structure /sche  field: sk-type  field: sk-depth  field: sk-view  field: sk-result
+end-structure
 /sy context-record: sy
 /syc context-slab: sy-calls
 /sgen context-slab: sy-gens
@@ -181,6 +192,8 @@ begin-structure /sche  field: sk-type  field: sk-depth  field: sk-result  end-st
 1 cells context-slab: sy-mvars
 1 cells context-slab: sy-lv
 1 cells context-slab: sy-tried
+1 cells context-slab: sy-lorder   \ a local instance's synthesis order
+1 cells context-slab: sy-insts    \ a cache lookup's local instances
 
 \ The slabs a search adds to, given back at its end (sy-leave), in the
 \ order of syc-gens .. syc-tcl.
@@ -412,10 +425,17 @@ create sy-scoped ' sy-gens , ' sy-resume , ' sy-entries , ' sy-cnodes , ' sy-ans
 : sy-body! ( c -- outcome )
   dup scn@ sc-mvar @ lf-mvar-type 0= if drop outcome-invalid exit then
   dup sy-pi-free ok-then? if swap scn@ sc-body ! outcome-ok else nip then ;
+\ A local instance's synthesis order (getInstances, SynthInstance.lean
+\ :231-238): the places of its type's instance-implicit binders, read
+\ from the nodes (one whose kind is not known: not supported yet, 139).
+: sy-order-note ( pi -- pi outcome )
+  sy sy-local @ 0= if outcome-ok exit then
+  dup lf-binder-of 0= if lfa-e-elab-step sy-refuse nip exit then nip
+  lf-binder-instance = if sy-mvars slab-count sy-lorder slab-push else outcome-ok then ;
 : sy-binder-mvar ( pi -- pi m outcome )
+  sy-order-note dup ok? 0= if no-result exit then drop
   dup lf-term-first@ mv-natural lf-mvar-new ok-then? if dup sy-mvars slab-push else
-  no-result
-  then ;
+  no-result then ;
 : sy-binder ( val pi -- val' type outcome )
   sy-binder-mvar ok-then? 0= if nip nip sy-no2 exit then
   tuck lf-meta-open ok-then? 0= if nip nip sy-no2 exit then >r lf-meta-app r>
@@ -427,19 +447,24 @@ create sy-scoped ' sy-gens , ' sy-resume , ' sy-entries , ' sy-cnodes , ' sy-ans
   dup lf-term-pi? if sy-binder true swap else false outcome-ok then ;
 : sy-telescope ( val type -- val' body outcome )
   begin sy-inst-step ok-then? 0= if exit then while repeat outcome-ok ;
-: sy-inst-val ( i -- val outcome )
+: sy-global-val ( i -- val outcome )
   elab-instance@ 2drop lf-menv-of-data ['] lf-meta-const-fresh ok-apply ;
+: sy-inst-val ( v -- val outcome )   \ a local instance: its free variable
+  dup lf-inst-local? if lf-inst-local-fvar outcome-ok else sy-global-val then ;
+: sy-local! ( v -- v ) dup lf-inst-local? sy sy-local ! sy-lorder slab-clear ;
 : sy-inst-type ( i -- val type outcome ) sy-inst-val ok-then? if dup lf-infer else
   sy-no2 then ;
 : sy-val! ( val body c -- ) scn@ sc-val cell-pair! ;
 : sy-inst! ( c i -- outcome )   \ getSubgoals: the value and the type's body
-  sy-mvars slab-clear sy-inst-type ok-then? if sy-telescope ok-then? if
+  sy-mvars slab-clear sy-local! sy-inst-type ok-then? if sy-telescope ok-then? if
     rot sy-val! outcome-ok exit then then nip nip ;
 : sy-goal-at ( run k order -- run' outcome )   \ the k-th of the order, marked
   swap cells + @ dup sy-mvars slab-count index? 0= if drop outcome-invalid exit then
   sy-mvars slab-at @ dup lf-mvar-mark-inst ok-then? if run-push else nip then ;
+: sy-order ( v -- addr n )   \ synthOrder: the data's, a local instance's sy-lorder
+  dup lf-inst-local? if drop sy-lorder slab-data else elab-instance-order then ;
 : sy-goals! ( c i -- outcome )
-  0 swap elab-instance-order swap ['] sy-goal-at ok-fold
+  0 swap sy-order swap ['] sy-goal-at ok-fold
   ok-then? if swap scn@ sc-goals ! outcome-ok else nip then ;
 : sy-prepare ( c i -- outcome )
   over sy-body! ok-then? 0= if nip exit then 2dup sy-inst! ok-then? 0= if nip exit then
@@ -461,10 +486,12 @@ create sy-scoped ' sy-gens , ' sy-resume , ' sy-entries , ' sy-cnodes , ' sy-ans
 \ ---- generate: the newest generator's next candidate, from the last,
 \ tried in its state (S1 §9: a left-out or unverified one answers
 \ unsupported then); none left, or canonInstances, pops it.
-: sy-candidate ( v -- outcome )
-  dup sy-tried slab-push ok-then? 0= if exit then
+: sy-global-ok ( v -- outcome )
   dup lf-inst-left-out? if drop lfa-e-synth-left-out sy-refuse nip exit then
   lf-inst-verified? if outcome-ok else lfa-e-synth-unchecked sy-refuse nip then ;
+: sy-candidate ( v -- outcome )   \ a local instance is the context's own
+  dup sy-tried slab-push ok-then? 0= if exit then
+  dup lf-inst-local? if drop outcome-ok else sy-global-ok then ;
 : sy-canon? ( g -- flag outcome )   \ a goal without metavariables that has an answer
   sgn@ dup sg-open @ if drop false outcome-ok exit then
   sg-key @ sy-find ok-then? 0= if sy-false exit then
@@ -597,29 +624,44 @@ create sy-scoped ' sy-gens , ' sy-resume , ' sy-entries , ' sy-cnodes , ' sy-ans
   dup sy-c syc-type ! dup sy-mvar? ok-then? 0= if nip exit then
   if sy-mvar-kind else sy-no-mvars sy-kinded then ;
 
-\ ---- The cache: entries of this context's epoch, by key type and
-\ synthPendingDepth; used only when the context has no local instance.
+\ ---- The cache: entries of this context's epoch, by SynthInstanceCacheKey
+\ (Meta/Basic.lean:354; SynthInstance.lean:973): the local instances,
+\ the key's type and synthPendingDepth. An entry keeps the view it was
+\ made in; its local instances (the locals with a class, in order) must
+\ be the search's, LocalInstance's == comparing the free variables
+\ (MetavarContext.lean:275), which sy-insts holds during the lookup.
+\ A context whose view is not live uses no cache.
 : skn@ ( i -- addr ) sy-cache slab-at ;
-: sy-local-free? ( view i -- view flag ) over swap lf-view-local lf-local-class 0= ;
-: sy-cache-ok? ( -- flag )
-  lf-mctx-view dup lf-view-valid? 0= if drop false exit then
-  dup lf-view-count ['] sy-local-free? all? nip ;
+: sy-cache-ok? ( -- flag ) lf-mctx-view lf-view-valid? ;
 : sy-cache-fresh ( -- )
   mctx-epoch@ sy sy-epoch @ <> if sy-cache slab-clear mctx-epoch@ sy sy-epoch ! then ;
+: sy-inst+ ( local -- outcome )
+  dup lf-local-class if lf-local-fvar sy-insts slab-push else drop outcome-ok then ;
+: sy-insts! ( -- outcome ) sy-insts slab-clear lf-mctx-view ['] sy-inst+ run-each ;
+: sy-inst-next ( k fvar -- k' )   \ k + 1 when the search's k-th is fvar, else -1
+  over 0 sy-insts slab-count within 0= if 2drop -1 exit then
+  over sy-insts slab-at @ = if 1+ else drop -1 then ;
+: sy-local-cmp ( k local -- k' outcome )
+  dup lf-local-class if lf-local-fvar sy-inst-next else drop then outcome-ok ;
+: sy-same-locals? ( e -- flag )
+  0 swap sk-view @ ['] sy-local-cmp run-each drop sy-insts slab-count = ;
+: sy-key-match? ( e -- flag ) dup sk-depth @ sy sy-pending @ = swap sy-same-locals? and ;
 : sy-cache-hit? ( key i -- key flag outcome )
-  skn@ dup sk-depth @ sy sy-pending @ = if sk-type @ over lf-meta-eqv else drop false
-  outcome-ok then ;
+  skn@ dup sy-key-match? if sk-type @ over lf-meta-eqv else drop false outcome-ok then ;
 : sy-cache-find ( key -- i found? outcome )
+  sy-insts! ok-then? 0= if no-result-flag exit then
   0 sy-cache slab-count ['] sy-cache-hit? sy-hit ;
 : sy-cache-result ( i -- r ) skn@ sk-result @ ;
 : sy-cache-lookup ( -- i found? outcome )   \ the entry
   sy-cache-ok? 0= if -1 sy-c syc-ckey ! then sy-cache-fresh
   sy-c syc-ckey @ dup 0< if false outcome-ok exit then sy-cache-find ;
+: sk-key! ( e -- )
+  sy-c syc-ckey @ over sk-type ! lf-mctx-view over sk-view !
+  sy sy-pending @ swap sk-depth ! ;
 : sy-cache-put ( r -- outcome )   \ cacheResult
   sy-c syc-ckey @ 0< if drop outcome-ok exit then
   1 sy-cache slab-claim ok-then? 0= if nip exit then
-  skn@ tuck sk-result ! sy-c syc-ckey @ over sk-type ! sy sy-pending @ swap sk-depth !
-  outcome-ok ;
+  skn@ tuck sk-result ! sk-key! outcome-ok ;
 \ cacheResult's value: with out-parameters the answer, else the result.
 : sy-cache-value ( inst -- r ) sy-c syc-kind @ sy-outs = if drop sy-c syc-result @ then ;
 

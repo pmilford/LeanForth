@@ -14,18 +14,18 @@ reason = "TB1: getIntrosSize reads a let's binder (a lambda) for its body, so bi
 [[fault]]
 id = "tb1-intro-explicit-only"
 file = "src/front/meta-tactic/goal.fs"
-old = ''': mti-introduced ( kind -- kind ) dup lf-binder-instance < 0= if lf-tac-unported then ;'''
-new = ''': mti-introduced ( kind -- kind ) dup lf-binder-default <> if lf-tac-unported then ;'''
+old = ''': mti-node-kind ( pi -- kind ) lf-binder-of 0= if lf-tac-unported then nip ;'''
+new = ''': mti-node-kind ( pi -- kind ) lf-binder-of 0= if lf-tac-unported then nip dup lf-binder-default <> if lf-tac-unported then ;'''
 test = "$GFORTH tests/front/tactics/intros/test.fs"
 reason = "TB1: kinds 0 back to explicit only: an implicit or strict-implicit binder refused (99) where Lean's intro and intros introduce it"
 
 [[fault]]
 id = "tb1-intro-instance-accepted"
 file = "src/front/meta-tactic/goal.fs"
-old = ''': mti-introduced ( kind -- kind ) dup lf-binder-instance < 0= if lf-tac-unported then ;'''
-new = ''': mti-introduced ( kind -- kind ) dup lf-binder-instance 1+ < 0= if lf-tac-unported then ;'''
+old = ''': mti-node-kind ( pi -- kind ) lf-binder-of 0= if lf-tac-unported then nip ;'''
+new = ''': mti-node-kind ( pi -- kind ) lf-binder-of 0= if lf-tac-unported then nip dup lf-binder-instance = if lf-tac-unported then ;'''
 test = "$GFORTH tests/front/tactics/intros/test.fs"
-reason = "TB1: an instance binder introduced with no local instance (Lean adds one, plan FE3), never refused"
+reason = "statement slice D: an instance binder refused (99) again, where Lean's intro introduces it and makes its local a local instance (the id kept from TB1, whose fault was the reverse)"
 
 [[fault]]
 id = "tb1-intro-names-zero-read"

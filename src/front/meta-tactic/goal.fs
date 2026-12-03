@@ -66,8 +66,8 @@
 \       94 with the goal, or 93 where whnf's delta might still make one
 \       (infer.fs's lf-whnf-firm?); not supported yet (99): a let
 \       (mkLambdaFVars has no let case), and with kinds 0 a binder of no
-\       known kind or an instance one (a local instance is plan FE3). The
-\       current context is put back.
+\       known kind (an instance one's local is a local instance when its
+\       type is a class). The current context is put back.
 \   lf-goal-intro-names ( goal names n -- goal' xs )  introN n with the
 \       names of the run names (Lean's givenNames, useNamesForExplicitOnly
 \       false: a name for every binder in turn; 0, Lean's _, and every
@@ -80,7 +80,7 @@
 \       inaccessible flag back from the first n locals of the run kept (an
 \       anonymous one a fresh inaccessible a, Intro.lean:116), so a name
 \       Lean hides stays hidden (TACTIC_PATTERNS.md section 3, review 2);
-\       an instance binder is not supported yet (99, plan FE3); xs a run;
+\       an instance binder's local a local instance as above; xs a run;
 \       n 0 gives goal itself and 0; kept shorter than n is thrown invalid
 \   lf-binder-domain ( pi -- dom )  a binder's domain head-beta reduced
 \       (introN's and Meta induction's d.headBeta)
@@ -307,14 +307,14 @@ end-structure
 : mti-given ( addr -- x ) ?dup if mti-at @ else 0 then ;
 \ Not supported yet (99): a let (telescope.fs's mkLambdaFVars has no let
 \ case); with no kinds given, a binder whose kind is not known (the
-\ node's record, which a shared node may hide) or is instance implicit
-\ (a local instance, plan FE3). Else the binder's kind is the caller's,
-\ or the node's (Lean's c of introNImp's forallE case): explicit,
-\ implicit or strict implicit, kept in the frame.
+\ node's record, which a shared node may hide). Else the binder's kind
+\ is the caller's, or the node's (Lean's c of introNImp's forallE case):
+\ explicit, implicit, strict implicit or instance implicit, all four
+\ introduced (an instance binder's local a local instance when its type
+\ is a class: withNewLocalInstances, Intro.lean:59, statement slice D),
+\ kept in the frame.
 : mti-unlet ( pi -- pi ) dup lf-let? if lf-tac-unported then ;
-: mti-introduced ( kind -- kind ) dup lf-binder-instance < 0= if lf-tac-unported then ;
-: mti-node-kind ( pi -- kind ) lf-binder-of 0= if lf-tac-unported then nip
-  mti-introduced ;
+: mti-node-kind ( pi -- kind ) lf-binder-of 0= if lf-tac-unported then nip ;
 : mti-kind ( pi -- kind ) mti mti-kinds @ ?dup if nip mti-at @ else mti-node-kind then ;
 : mti-kind! ( pi -- pi ) dup mti-kind mti mti-k ! ;
 \ The name given, else the binder's own (a when it has none) made
@@ -382,8 +382,7 @@ end-structure
 : lf-goal-intro-names ( goal names n -- goal' xs ) ['] mtn-run mtk-framed ;
 \ introNP's: each kept local's name, and its kind with its inaccessible flag.
 : mtk-flags ( local -- flags )
-  dup lf-local-binder mti-introduced swap lf-local-inaccessible? lf-local-inaccessible
-  and or ;
+  dup lf-local-binder swap lf-local-inaccessible? lf-local-inaccessible and or ;
 : mtk-local ( local -- ) dup lf-local-name mtk mtk-name ! mtk-flags mtk mtk-kind ! ;
 : mtk-step ( goal kept i -- goal' kept ) over swap run@ mtk-local swap true mtk-one swap ;
 : mtk-run ( goal kept n -- goal' xs )

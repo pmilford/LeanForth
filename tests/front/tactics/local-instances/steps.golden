@@ -1,0 +1,38 @@
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"li_beq","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"α : Type\ni : @BEq α\na : α\nh : @BEq.beq α i a a = Bool.true\n⊢ @BEq.beq α i a a = Bool.true","goals_after":[],"parent":0,"source":"12:11","step":1,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"li_dec","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"p : Prop\nd : Decidable p\nh : Decidable.decide p d = Bool.true\n⊢ Decidable.decide p d = Bool.true","goals_after":[],"parent":0,"source":"18:11","step":1,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"li_through","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"α : Type\ni : @Add α\na b : α\nh : a + b = b\n⊢ a + b = b","goals_after":[],"parent":0,"source":"43:11","step":1,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"li_deq","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"α : Type\nd : @DecidableEq α\na b : α\nh : Decidable.decide (a = b) (@d a b) = Bool.true\n⊢ Decidable.decide (a = b) (@d a b) = Bool.true","goals_after":[],"parent":0,"source":"50:11","step":1,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"li_forall","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":4}}
+{"goal_before":"⊢ {α : Type} → [i : @Add α] → (a : α) → a + a = a + a","goals_after":["α : Type\n⊢ [i : @Add α] → (a : α) → a + a = a + a"],"parent":0,"source":"10:7","step":1,"tactic":"intro","word":"by-intro:"}
+{"goal_before":"α : Type\n⊢ [i : @Add α] → (a : α) → a + a = a + a","goals_after":["α : Type\ni : @Add α\n⊢ (a : α) → a + a = a + a"],"parent":0,"source":"10:20","step":2,"tactic":"intro","word":"by-intro:"}
+{"goal_before":"α : Type\ni : @Add α\n⊢ (a : α) → a + a = a + a","goals_after":["α : Type\ni : @Add α\na : α\n⊢ a + a = a + a"],"parent":0,"source":"10:32","step":3,"tactic":"intro","word":"by-intro:"}
+{"goal_before":"α : Type\ni : @Add α\na : α\n⊢ a + a = a + a","goals_after":[],"parent":0,"source":"10:44","step":4,"tactic":"rfl","word":"by-rfl"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"li_intro","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"p : Prop\n⊢ [d : Decidable p] → Decidable.decide p d = Decidable.decide p d","goals_after":["p : Prop\nd : Decidable p\n⊢ Decidable.decide p d = Decidable.decide p d"],"parent":0,"source":"22:3","step":1,"tactic":"intro","word":"by-intro:"}
+{"goal_before":"p : Prop\nd : Decidable p\n⊢ Decidable.decide p d = Decidable.decide p d","goals_after":[],"parent":0,"source":"23:30","step":2,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"li_have","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":3}}
+{"goal_before":"a b : Nat\nd : Decidable (a = b)\nh : a = b\n⊢ a = b","goals_after":["a b : Nat\nd : Decidable (a = b)\nh : a = b\n⊢ Decidable (a = b)"],"parent":0,"source":"13:19","step":1,"tactic":"have","word":"by-have-by:"}
+{"goal_before":"a b : Nat\nd : Decidable (a = b)\nh : a = b\n⊢ Decidable (a = b)","goals_after":[],"parent":1,"source":"14:5","step":2,"tactic":"infer_instance","word":"by-infer-instance"}
+{"goal_before":"a b : Nat\nd : Decidable (a = b)\nh : a = b\ne : Decidable (a = b)\n⊢ a = b","goals_after":[],"parent":0,"source":"16:7","step":3,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"li_explicit","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":3}}
+{"goal_before":"d : Decidable True\n⊢ True = True","goals_after":["d : Decidable True\n⊢ Decidable True"],"parent":0,"source":"22:18","step":1,"tactic":"have","word":"by-have-by:"}
+{"goal_before":"d : Decidable True\n⊢ Decidable True","goals_after":[],"parent":1,"source":"23:5","step":2,"tactic":"infer_instance","word":"by-infer-instance"}
+{"goal_before":"d e : Decidable True\n⊢ True = True","goals_after":[],"parent":0,"source":"25:3","step":3,"tactic":"rfl","word":"by-rfl"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"li_hygiene","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":3}}
+{"goal_before":"a b : Nat\ninferInstance : Decidable (a = b)\nh : a = b\n⊢ a = b","goals_after":["a b : Nat\ninferInstance : Decidable (a = b)\nh : a = b\n⊢ Decidable (a = b)"],"parent":0,"source":"31:19","step":1,"tactic":"have","word":"by-have-by:"}
+{"goal_before":"a b : Nat\ninferInstance : Decidable (a = b)\nh : a = b\n⊢ Decidable (a = b)","goals_after":[],"parent":1,"source":"32:5","step":2,"tactic":"infer_instance","word":"by-infer-instance"}
+{"goal_before":"a b : Nat\ninferInstance : Decidable (a = b)\nh : a = b\nd : Decidable (a = b)\n⊢ a = b","goals_after":[],"parent":0,"source":"34:7","step":3,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"li_have_have","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":5}}
+{"goal_before":"a : Nat\nh : a = a\n⊢ a = a","goals_after":["a : Nat\nh : a = a\n⊢ Decidable (a = a)"],"parent":0,"source":"40:19","step":1,"tactic":"have","word":"by-have-by:"}
+{"goal_before":"a : Nat\nh : a = a\n⊢ Decidable (a = a)","goals_after":[],"parent":1,"source":"41:19","step":2,"tactic":"exact","word":"by-exact"}
+{"goal_before":"a : Nat\nh : a = a\ne : Decidable (a = a)\n⊢ a = a","goals_after":["a : Nat\nh : a = a\ne : Decidable (a = a)\n⊢ Decidable (a = a)"],"parent":0,"source":"43:19","step":3,"tactic":"have","word":"by-have-by:"}
+{"goal_before":"a : Nat\nh : a = a\ne : Decidable (a = a)\n⊢ Decidable (a = a)","goals_after":[],"parent":3,"source":"44:5","step":4,"tactic":"infer_instance","word":"by-infer-instance"}
+{"goal_before":"a : Nat\nh : a = a\ne f : Decidable (a = a)\n⊢ a = a","goals_after":[],"parent":0,"source":"46:7","step":5,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"li_rw","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"α : Type\ni : @Add α\na b : α\nh : a + b = b\n⊢ a + b = b","goals_after":[],"parent":0,"source":"53:7","step":1,"tactic":"rw","word":"by-rw["}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"li_exact","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"p : Prop\nd : Decidable p\n⊢ Decidable.decide p d = Decidable.decide p d","goals_after":[],"parent":0,"source":"58:34","step":1,"tactic":"exact","word":"by-exact"}

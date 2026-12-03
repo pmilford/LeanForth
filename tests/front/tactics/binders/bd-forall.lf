@@ -24,8 +24,8 @@ theorem bd_sort
 := by by-intro: α by-intro: a by-rfl
 end bd_sort
 
-\ An instance binder inside a forall, in a hypothesis (by-intro: on an
-\ instance binder needs local instances, plan FE3: 99); ' h is h not
+\ An instance binder inside a forall, in a hypothesis (by-intro: takes
+\ an instance binder too: ../local-instances/li-binders.lf); ' h is h not
 \ applied (it takes one value: p, its one explicit binder).
 theorem bd_instance
   Prop explicit: p  p Decidable instance: d  p p =  forall forall explicit: h

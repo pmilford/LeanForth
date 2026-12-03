@@ -16766,10 +16766,10 @@ reason = "s1-synth review L4: a context view that is not live reads as one witho
 [[fault]]
 id = "fe-inst-local-ignored"
 file = "src/front/instances.fs"
-old = '''  dup lf-view-count 0 ?do 2dup i it-local? if 2drop outcome-unsupported unloop exit then'''
-new = '''  dup lf-view-count 0 ?do 2dup i it-local? if 2drop outcome-ok unloop exit then'''
+old = '''  it-class-body ok-then2? 0= if exit then swap it-globals ['] it-locals ok-with nip ;'''
+new = '''  it-class-body ok-then2? 0= if exit then nip it-globals ;'''
 test = "$GFORTH tests/front/instances.fs"
-reason = "FE1E 2.7: a local instance of the goal's class is ignored instead of answering unsupported"
+reason = "statement slice D (re-targeted from FE1E 2.7's guard): getInstances drops the context's local instances, so a global instance is taken where Lean's search tries the local one first (SynthInstance.lean:230-239)"
 
 [[fault]]
 id = "fe-meta-whnf-d-mode"
@@ -17394,8 +17394,8 @@ reason = "review s1-synth-b M1 (F2): resume's new node keeps the consumer's size
 [[fault]]
 id = "fe-synth-cache-any-depth"
 file = "src/front/synth.fs"
-old = '''  skn@ dup sk-depth @ sy sy-pending @ = if sk-type @ over lf-meta-eqv else drop false'''
-new = '''  skn@ dup sk-depth @ drop true if sk-type @ over lf-meta-eqv else drop false'''
+old = ''': sy-key-match? ( e -- flag ) dup sk-depth @ sy sy-pending @ = swap sy-same-locals? and ;'''
+new = ''': sy-key-match? ( e -- flag ) sy-same-locals? ;'''
 test = "$GFORTH tests/front/synth.fs"
 reason = "review s1-synth-b M1 (F3): the cache ignores synthPendingDepth, so an entry made at one depth answers at another"
 

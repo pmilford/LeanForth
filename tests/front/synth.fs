@@ -223,13 +223,40 @@ T{ 1 at-pending 0 at-pending -> 1 0 }T
 : add-hole ( -- ) l0 ?tv add0 synth nip nip outcome-unsupported <> abort" add-hole" ;
 T{ mctx-epoch@ 1+ sy sy-epoch ! ' add-nat attempt cache# nat add0 synth nip nip tried# -> 1 1 outcome-ok 0 }T
 T{ ' add-hole attempt cache# l0 ?tv add0 synth nip nip tried# 0> -> 1 1 outcome-unsupported true }T
-: add-local ( -- old )
-  lf-mctx-view dup nat add0 lf-lctx-local made 0 0 lf-local-new made
-  s" Add" menv-name lf-local-instance made lf-view-push made lf-mctx-view! ;
-T{ add-local sy-cache-ok? swap lf-mctx-view! sy-cache-ok? -> false true }T
-\ A search with a local instance in the context: no cache, and
-\ instances.fs's rule (unsupported).
-T{ add-local nat add0 synth rot drop rot lf-mctx-view! -> false outcome-unsupported }T
+\ Local instances (getInstances, SynthInstance.lean:230-239, after the
+\ global ones, a search trying from the last): an Add Nat local of the
+\ context is tried first and taken, its free variable the answer; of
+\ two, the newer. The cache key holds the context's local instances
+\ (SynthInstanceCacheKey, Meta/Basic.lean:354): the entry made with
+\ none (instAddNat) is not used under a local (a search, one tried),
+\ the local's own entry is then hit (none tried), and back outside the
+\ first entry again; a context view that is not live uses no cache.
+variable outer   variable d1   variable d2
+: add-local ( -- fvar )
+  nat add0 lf-lctx-local made dup 0 0 lf-local-new made s" Add" menv-name
+  lf-local-instance made lf-mctx-view swap lf-view-push made lf-mctx-view! ;
+: back ( -- ) outer @ lf-mctx-view! ;
+: by-local ( fvar -- same? flag outcome n ) nat add0 synth >r >r = r> r> tried# ;
+lf-mctx-view outer !
+T{ mctx-epoch@ 1+ sy sy-epoch ! add-nat tried# -> 1 }T
+T{ add-local dup d1 ! by-local -> true true outcome-ok 1 }T
+T{ d1 @ by-local -> true true outcome-ok 0 }T
+T{ back nat add0 synth s" instAddNat" c0 same? tried# -> true true outcome-ok 0 }T
+T{ add-local drop add-local dup d2 ! by-local back -> true true outcome-ok 1 }T
+T{ d2 @ lf-fvar-live? d1 @ d2 @ <> -> true true }T
+\ An entry made under a local is not used outside it either (its key has
+\ more local instances than the context: a search, one tried).
+T{ mctx-epoch@ 1+ sy sy-epoch ! add-local by-local -> true true outcome-ok 1 }T
+T{ back nat add0 synth s" instAddNat" c0 same? tried# -> true true outcome-ok 1 }T
+T{ lf-mctx-view 999999 lf-mctx-view! sy-cache-ok? swap lf-mctx-view! -> false }T
+\ A local instance of Π type whose binder's kind is not known (a node
+\ with no binder record, which a shared node may be): its synthesis
+\ order cannot be read, not supported yet (139), never another order.
+: pi-local ( -- )
+  nat nat add0 tpi lf-lctx-local made dup 0 0 lf-local-new made s" Add" menv-name
+  lf-local-instance made lf-mctx-view swap lf-view-push made lf-mctx-view! drop ;
+T{ pi-local mctx-epoch@ 1+ sy sy-epoch ! nat add0 synth lf-synth-error back
+   -> -1 false outcome-unsupported 139 }T
 \ synthPending passes on a failure that is not the stuck signal.
 T{ add? mv-synthetic lf-mvar-new made lf-synth-pending -> false outcome-unsupported }T
 
@@ -461,11 +488,11 @@ T{ ' via-opaque in-scopes -> true outcome-ok true 0 true }T
   2drop tried# ;
 T{ other-cache ' via-proj in-scopes -> 1 true }T
 \ synthPending searches in the metavariable's own local context: its
-\ local instance means no cache and instances.fs's rule (unsupported),
-\ not the current context's answer.
-: pending-in-local ( -- flag outcome )
-  add-local nat add0 mv-synthetic lf-mvar-new made swap lf-mctx-view! lf-synth-pending ;
-T{ other-cache pending-in-local -> false outcome-unsupported }T
+\ local instance is the answer, not the current context's instAddNat.
+: pending-in-local ( -- same? flag outcome )
+  add-local nat add0 mv-synthetic lf-mvar-new made back dup lf-synth-pending
+  2>r lf-mvar-value drop = 2r> ;
+T{ other-cache pending-in-local -> true true outcome-ok }T
 
 \ ---- Exhausted: each budget from 0 answers exhausted or the answer, and
 \ nothing is left behind (Decidable (2 <= 3 /\ 1 < 2): two levels).

@@ -749,7 +749,7 @@ Errors named in the "Function" cells are codes of `src/author/errors.fs`.
 | `explicit: VAR-NAME` | `( v -- )`: the type of the new variable | one name | adds the **parameter** VAR-NAME of that type to the declaration being written: an entry in the declaration's binder list (name, kind explicit, type, position), and a word VAR-NAME in the locals that stands for the variable until the declaration ends (no word for `[anonymous]` or a number-like name). A user of the finished theorem supplies a value for it | Lean's `(name : T)`. `Nat explicit: n` reads "a parameter `n`, of type `Nat`". Errors 3 no type below, 2 no name, 65 too many binders. |
 | `implicit: VAR-NAME` | `( v -- )` | one name | the same entry and word, with kind implicit | Lean's `{name : T}`: Lean infers the argument from the other ones. |
 | `strict-implicit: VAR-NAME` | `( v -- )` | one name | as `implicit:`, kind strict implicit | Lean's `⦃name : T⦄`: inferred only once a later explicit argument is given. |
-| `instance: VAR-NAME` | `( v -- )` | one name | as `implicit:`, kind instance | Lean's `[name : T]`: found by instance search. Inside the declaration a parameter whose type is a class, of any binder kind, is a local instance: an instance problem of that class there is not supported yet (139, plan FE3; [D.11](#d11-by-funext-by-infer-instance-by-rename-by-generalize-by-skip-by-done-by-iterate)). |
+| `instance: VAR-NAME` | `( v -- )` | one name | as `implicit:`, kind instance | Lean's `[name : T]`: found by instance search. Inside the declaration a parameter whose type is a class, of any binder kind, is a local instance: instance search tries it before the global instances, the newest first ([D.11](#d11-by-funext-by-infer-instance-by-rename-by-generalize-by-skip-by-done-by-iterate)). |
 | `:=` | `( s -- )`: the statement | reads nothing; acts once per declaration | takes the statement off the stack and stores it in the declaration (in natural form as syntax, in kernel form as the finished type); the binders open now become the declaration's parameters | Ends the statement and starts the proof ("is proved by"; in a `def`, "is defined as"). Errors 458 a list still open (at its word), 17 not allowed here (outside a declaration, in an axiom, or a second `:=`), 18 the statement is not exactly one expression or a value sits between binders. |
 | `end NAME` | `( -- )` | one name; inside a declaration it completes it, outside it leaves a namespace | completes the declaration: closes its binders around statement and proof, records its type and value, and makes the word NAME for later declarations; or leaves the namespaces | NAME must repeat the declaration's name (error 22) or name the namespaces to leave (22, 23). In natural form it runs the elaborator and the tactics (errors 19 `:=` missing, 20 proof not one expression, 21 binder still open, 82 block open, 86 value left over). |
 | `namespace NAME` | `( -- )` | one name, may be dotted | enters one [namespace](#namespace) per part | Between declarations only (error 24); `namespace A.B` enters `A`, then `A.B`; more than 16 namespaces entered and opened together is error 25. |
@@ -1111,7 +1111,9 @@ elaborated against the pi, as Lean (its blockImplicitLambda); a `fun` or `∀` a
 (`Nat explicit: k  0 0 =  ∀`, and a hypothesis `0 0 = explicit: h`: 139);
 an instance parameter nothing uses whose own binder is an instance one
 (Lean goes on; LeanForth cannot tell the kind of a shared term: 139);
-`by-intro:` on an instance binder (99, plan FE3). `fun` with patterns,
+a binder named `__x` (Lean makes it an implementation detail, no local
+instance: 139). `by-intro:` takes an instance binder too; its local, of a
+class type, is a local instance. `fun` with patterns,
 anonymous-constructor binders and auto-bound implicits are not built.
 
 #### Type ascriptions and string literals
@@ -2257,7 +2259,7 @@ A statement's hypothesis is written with a tick when it stands alone,
 | `by-rename: HYP-NAME` | `( T -- )` (top: T) | parsing: one name after it, on its line | read: a step holding T; HYP-NAME a hypothesis word. Run: the newest hypothesis whose type is definitionally T (T's holes filled by the search, which is then undone) renamed HYP-NAME in a new main goal (see [D.11](#d11-by-funext-by-infer-instance-by-rename-by-generalize-by-skip-by-done-by-iterate)) | Renames a hypothesis found by its type; none: 482; `_`: 99. | `rename T => HYP-NAME` |
 | `by-funext` | `( -- )` | ordinary | read: a step. Run: `apply funext`, then a hidden variable introduced, again until `apply funext` fails (that pass undone) | Turns a goal `f = g` between functions into `f x = g x`; on a goal that is no equation of functions nothing changes; a function of two arguments: 93 (not supported yet). | `funext` |
 | `by-funext[ NAME ... ]` | `( -- )` | parsing: names up to `]` as `by-intro[`, one at least (460) | read: a step; each name a hypothesis word (`_` a hidden one). Run: for each name, `apply funext`, then the name introduced | The same with the variables named; a goal that is no equation of functions: 380. | `funext x y` |
-| `by-infer-instance` | `( -- )` | ordinary | read: a step. Run: `by-exact` of `inferInstance`, its instance found by instance search | Closes a goal that is a class (`Decidable (a = b)`, `Subsingleton (Decidable p)`); none found: 125; the goal no class: 110; a search that meets an instance the export left out: 119 (not supported yet); a class of which the context holds a local instance (a parameter or hypothesis of class type): 139 (not supported yet). | `infer_instance` |
+| `by-infer-instance` | `( -- )` | ordinary | read: a step. Run: `by-exact` of `inferInstance`, its instance found by instance search | Closes a goal that is a class (`Decidable (a = b)`, `Subsingleton (Decidable p)`); none found: 125; the goal no class: 110; a search that meets an instance the export left out: 119 (not supported yet). The context's local instances of the class (a parameter or hypothesis of class type) are tried first, the newest first, as Lean. | `infer_instance` |
 | `by-generalize: NAME` | `( e -- )` (top: e) | parsing: one name after it, on its line; a trailing `at[ h ... ]` may follow | read: a step holding e; NAME a hypothesis word. Run: e's occurrences in the goal, and in the hypotheses of `at[ ]` (taken out and put back), replaced by a new variable NAME | Abstracts e into a variable; a result that is not type correct, `at[ * ]` or `_`: 99 (not supported yet). | `generalize e = NAME`, `... at h` |
 | `by-generalize-eq: HYP-NAME NAME` | `( e -- )` (top: e) | parsing: two names after it, on its line; a trailing `at[ h ... ]` may follow | read: as `by-generalize:`, HYP-NAME a hypothesis word too. Run: as `by-generalize:`, then HYP-NAME : e = NAME | The same, keeping the equation; errors as `by-generalize:`. | `generalize HYP-NAME : e = NAME` |
 | `by-skip` | `( -- )` | ordinary | read: a step. Run: nothing | Does nothing, with goals or none. | `skip` |
@@ -3296,21 +3298,39 @@ refuses it too: "failed to create binder") and a goal where kabstract
 must compare `a + b` with another sum (99: `b + a`, and nested sums such
 as `a + b + (a + b)` or `(a + b) + c`, which Lean accepts); `_` as a
 name of `by-rename:` or `by-generalize:` (99; Lean's parser refuses it);
-an instance search that meets an instance the export left out (119);
-and any instance search for a class of which the context holds a local
-instance (139, below). Several arguments (`generalize e1 = x, e2 = y`)
+and an instance search that meets an instance the export left out
+(119). Several arguments (`generalize e1 = x, e2 = y`)
 and term patterns after `funext` have no form.
 
 Local instances: a parameter, or a hypothesis a tactic adds (`by-intro:`,
 `by-have-by:`, `by-obtain[`, `by-rintro[`, `by-generalize:`'s), whose type is a class
 (`Decidable p`, `DecidableEq Nat`, also written `explicit:`) is a local
-instance, as Lean's `withLocalDecl` makes it. Instance search from local
-instances is not ported yet (plan FE3): every instance problem of that
-class, in the statement or in a tactic, is error 139 (not supported yet,
-exit 2), where Lean would use the local instance (and, in
-`(d : Decidable True) : decide True = true := by rfl`, then refuse the
-proof). The check asks the class only: `(d : Decidable True)` stops a
-search for `Decidable (a = b)` too. Not supported yet either (error 93,
+instance, as Lean's `withLocalDecl` makes it, in the statement and in
+each goal's own context. Instance search tries the local instances of the
+class asked before every global instance, the newest first (Lean's
+getInstances, `Meta/SynthInstance.lean:230-239`, and the search's order
+from the last candidate): with `[i1 : Add α] [i2 : Add α]` the sum takes
+`i2`, and a local `[i : Add Nat]` shadows Nat's own instance. A local of
+the class for another type (`[d : Decidable q]` for `Decidable p`) is
+tried and fails, and the search goes on. A local whose type is a `∀` with
+instance binders (`h : ∀ [i : Inhabited Nat], Add Nat`) answers with its
+binders searched first, as Lean's synthesis order. The search's cache
+holds the local instances in its key (Lean's `SynthInstanceCacheKey`), so
+an answer found without a local is not reused under one. Lean then
+refuses `(d : Decidable True) : decide True = true := by rfl`, since
+`decide True` with `d` does not reduce; LeanForth's `by-rfl` answers not
+supported yet there (93). Not supported yet: a goal that is itself a pi
+class problem, such as `DecidableEq α` (133, implicit lambda; the search
+would answer 117), and a binder named `__x` (139). Examples
+(`tests/front/tactics/local-instances/`, each term equal to pinned Lean's):
+
+| Mathematics | LeanForth | Lean |
+|---|---|---|
+| for a type α with an addition i, a + b = b gives a + b = b (the sum uses i) | `Type implicit: α  α Add instance: i  α explicit: a  α explicit: b  a b +  b =  explicit: h  a b +  b =` with `:= by ' h by-exact` | `theorem li_through {α : Type} [i : Add α] (a b : α) (h : a + b = b) : a + b = b := by exact h` |
+| with two additions i1, i2 on ℕ, a + a = a + a (the sum uses i2) | `Nat Add instance: i1  Nat Add instance: i2  Nat explicit: a  a a +  a a +  =` with `:= rfl` | `theorem li_two [i1 : Add Nat] [i2 : Add Nat] (a : Nat) : a + a = a + a := rfl` |
+| for a proposition p with a decision d, decide p = decide p (both use d) | `Prop explicit: p  p Decidable instance: d  p Decidable.decide  p Decidable.decide =` with `:= by p Decidable.decide Eq.refl by-exact` | `theorem li_exact (p : Prop) [d : Decidable p] : decide p = decide p := by exact Eq.refl (decide p)` |
+
+Not supported yet either (error 93,
 exit 2): a local whose type is a pi whose body is a definition, such as
 `(h : ∀ x, x ≠ b)` (Lean unfolds it under the binders to decide whether
 it is a class), most often reached by `by-have` of a library lemma whose

@@ -1,0 +1,59 @@
+\ Tactics whose instance problems a local instance answers (statement
+\ slice D): by-infer-instance under a have (the header's instance
+\ parameter, an explicit one, one named inferInstance, which the macro's
+\ hygiene keeps apart from the constant, and a have's own local), each
+\ goal's own context; by-rw[ with a hypothesis over a local instance;
+\ by-exact elaborating a term whose instance is a local one. The Lean
+\ twins are local-instances.lean (li_have, li_explicit and li_hygiene
+\ were batch-small-1's u-ii-local, u-ii-explicit and u-ii-hygiene,
+\ refused before slice D).
+theorem li_have
+  Nat explicit: a  Nat explicit: b  a b = Decidable instance: d  a b = explicit: h  a b =
+:= by
+  a b = Decidable by-have-by: e
+    by-infer-instance
+  by-end
+  ' h by-exact
+end li_have
+
+theorem li_explicit
+  True Decidable explicit: d  True True =
+:= by
+  True Decidable by-have-by: e
+    by-infer-instance
+  by-end
+  by-rfl
+end li_explicit
+
+theorem li_hygiene
+  Nat explicit: a  Nat explicit: b  a b = Decidable explicit: inferInstance  a b = explicit: h  a b =
+:= by
+  a b = Decidable by-have-by: d
+    by-infer-instance
+  by-end
+  ' h by-exact
+end li_hygiene
+
+theorem li_have_have
+  Nat explicit: a  a a =  explicit: h  a a =
+:= by
+  a a = Decidable by-have-by: e
+    a a Nat.decEq by-exact
+  by-end
+  a a = Decidable by-have-by: f
+    by-infer-instance
+  by-end
+  ' h by-exact
+end li_have_have
+
+theorem li_rw
+  Type implicit: α  α Add instance: i  α explicit: a  α explicit: b
+  a b +  b =  explicit: h
+  a b +  b =
+:= by by-rw[ ' h ]
+end li_rw
+
+theorem li_exact
+  Prop explicit: p  p Decidable instance: d  p Decidable.decide p Decidable.decide =
+:= by p Decidable.decide Eq.refl by-exact
+end li_exact

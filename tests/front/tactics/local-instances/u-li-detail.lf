@@ -1,0 +1,9 @@
+\ Not supported yet (139; statement slice D): a binder named __i is an
+\ implementation detail in Lean (LocalDeclKind.ofBinderName,
+\ Elab/BindersUtil.lean:21), never a local instance, so Lean's a + a
+\ takes Nat's own instance; LeanForth does not make such locals yet.
+\ Lean: theorem u_li_detail (__i : Add Nat) (a : Nat) : a + a = a + a := rfl
+theorem u_li_detail
+  Nat Add explicit: __i  Nat explicit: a  a a +  a a +  =
+:= rfl
+end u_li_detail

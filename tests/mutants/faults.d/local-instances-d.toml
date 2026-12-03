@@ -1,0 +1,67 @@
+# Planted faults of statement slice D (local instances in instance search:
+# src/front/instances.fs's getInstances, src/front/synth.fs's search and
+# cache key, src/front/elab-binders.fs's implementation-detail binders).
+
+[[fault]]
+id = "sd-local-order-oldest-first"
+file = "src/front/instances.fs"
+old = '''  ['] it-local-at run-each nip ;'''
+new = '''  dup lf-view-count 0 ?do dup dup lf-view-count 1- i - lf-view-local rot swap it-local-at drop swap loop 2drop outcome-ok ;'''
+test = "$GFORTH tests/front/instances.fs"
+reason = "statement slice D: the local instances put newest first, so the search (from the last) tries the oldest first, where Lean's getInstances pushes them in the context's order and the newest is tried first (tests/front/instances.fs's two locals)"
+
+[[fault]]
+id = "sd-local-any-class"
+file = "src/front/instances.fs"
+old = '''  2dup lf-local-class = if lf-local-fvar lf-inst-local it-out slab-push else drop'''
+new = '''  dup lf-local-class if lf-local-fvar lf-inst-local it-out slab-push else drop'''
+test = "$GFORTH tests/front/instances.fs"
+reason = "statement slice D: a local instance of any class is a candidate, where Lean's getInstances keeps those whose className is the goal's (a Nonempty local for Add Nat)"
+
+[[fault]]
+id = "sd-cache-key-no-locals"
+file = "src/front/synth.fs"
+old = ''': sy-key-match? ( e -- flag ) dup sk-depth @ sy sy-pending @ = swap sy-same-locals? and ;'''
+new = ''': sy-key-match? ( e -- flag ) sk-depth @ sy sy-pending @ = ;'''
+test = "$GFORTH tests/front/synth.fs"
+reason = "statement slice D: the cache key without the local instances, so instAddNat found with none is reused under a local Add Nat, where Lean's SynthInstanceCacheKey holds localInsts (Meta/Basic.lean:354)"
+
+[[fault]]
+id = "sd-pending-outer-context"
+file = "src/front/synth.fs"
+old = '''  lf-mctx-view >r lf-mctx-view! lf-synth-instance r> lf-mctx-view! ;'''
+new = '''  drop lf-synth-instance ;'''
+test = "$GFORTH tests/front/synth.fs"
+reason = "statement slice D: synthPending searches in the current context, not the metavariable's own (Lean's withLCtx of its lctx and localInstances), so a local instance of the metavariable's context is missed"
+
+[[fault]]
+id = "sd-local-order-unread"
+file = "src/front/synth.fs"
+old = '''  lf-binder-instance = if sy-mvars slab-count sy-lorder slab-push else outcome-ok then ;'''
+new = '''  drop outcome-ok ;'''
+test = "$GFORTH tests/front/tactics/local-instances/test.fs"
+reason = "statement slice D: a local instance's synthesis order left empty, so the subgoal of its instance-implicit binder is never searched and the answer keeps a hole (118), where Lean's getInstances orders it (h j in li_pi_local)"
+
+[[fault]]
+id = "sd-local-value-global"
+file = "src/front/synth.fs"
+old = '''  dup lf-inst-local? if lf-inst-local-fvar outcome-ok else sy-global-val then ;'''
+new = '''  sy-global-val ;'''
+test = "$GFORTH tests/front/synth.fs"
+reason = "statement slice D: a local instance's cell read as a global instance record, where Lean's candidate value is the free variable itself"
+
+[[fault]]
+id = "sd-detail-binder-kept"
+file = "src/front/elab-binders.fs"
+old = '''  lf-name-root dup lf-name-str? if eb-dunder? else drop false then ;'''
+new = '''  drop false ;'''
+test = "$GFORTH tests/front/tactics/local-instances/test.fs"
+reason = "statement slice D: a binder named __i made a local instance, where Lean's ofBinderName makes it an implementation detail and its a + a takes Nat's own instance (u-li-detail.lf: 139)"
+
+[[fault]]
+id = "sd-tactic-outer-context"
+file = "src/front/tactic-core.fs"
+old = ''': tcr-run ( i*x xt i -- j*x ) swap lf-tac-main tcr-start swap lf-with-goal ;'''
+new = ''': tcr-run ( i*x xt i -- j*x ) swap lf-tac-main tcr-start drop execute ;'''
+test = "$GFORTH tests/front/tactics/local-instances/test.fs"
+reason = "statement slice D: a step runs in the context current before it, not its main goal's (withMainContext), so a have's local instance is missed by the next step's instance problem (test.fs's by-have: e then decide True: 93 expected)"

@@ -1,0 +1,61 @@
+\ Local instances in statements (statement slice D; getInstances,
+\ SynthInstance.lean:230-239): a BEq, Decidable or Inhabited parameter
+\ used by the statement; an Add Nat parameter shadowing Nat's own
+\ instance (Lean tries the local first); of two, the newer; one needed
+\ through a global instance (instHAdd's [Add α]); a DecidableEq
+\ parameter, a Π-typed local instance (DecidableEq α unfolds to ∀ a b,
+\ Decidable (a = b)). The Lean twins are local-instances.lean.
+theorem li_beq
+  Type implicit: α  α BEq instance: i  α explicit: a
+  a a BEq.beq Bool.true =  explicit: h
+  a a BEq.beq Bool.true =
+:= by ' h by-exact
+end li_beq
+
+theorem li_dec
+  Prop explicit: p  p Decidable instance: d  p Decidable.decide Bool.true =  explicit: h
+  p Decidable.decide Bool.true =
+:= by ' h by-exact
+end li_dec
+
+theorem li_default
+  Type implicit: α  α Inhabited instance: i
+  Inhabited.default α :  Inhabited.default =
+:= rfl
+end li_default
+
+theorem li_shadow
+  Nat Add instance: i  Nat explicit: a
+  a a +  a a +  =
+:= rfl
+end li_shadow
+
+theorem li_two
+  Nat Add instance: i1  Nat Add instance: i2  Nat explicit: a
+  a a +  a a +  =
+:= rfl
+end li_two
+
+theorem li_through
+  Type implicit: α  α Add instance: i  α explicit: a  α explicit: b
+  a b +  b =  explicit: h
+  a b +  b =
+:= by ' h by-exact
+end li_through
+
+theorem li_deq
+  Type implicit: α  α DecidableEq instance: d  α explicit: a  α explicit: b
+  a b =  Decidable.decide Bool.true =  explicit: h
+  a b =  Decidable.decide Bool.true =
+:= by ' h by-exact
+end li_deq
+
+\ A local instance of Π type with an instance-implicit binder: its
+\ synthesis order is that binder (getInstances, SynthInstance.lean
+\ :231-238), a subgoal Inhabited Nat that the newest local, j, answers;
+\ so the Add Nat that instHAdd needs is h j, tried before instAddNat.
+theorem li_pi_local
+  Nat Inhabited instance: i  Nat Add  ∀  explicit: h  Nat Inhabited explicit: j  Nat explicit: a
+  a a +  a a +  =
+:= rfl
+end li_pi_local

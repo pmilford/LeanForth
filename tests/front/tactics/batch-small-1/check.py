@@ -46,8 +46,6 @@ NOT_YET = "not supported yet"
 UNSUPPORTED = [(D + "u-gen-type.lf", 99, NOT_YET), (D + "u-gen-star.lf", 99, NOT_YET),
                (D + "u-gen-blank.lf", 99, NOT_YET), (D + "u-rename-blank.lf", 99, NOT_YET),
                (D + "u-ii-left-out.lf", 119, NOT_YET),
-               (D + "u-ii-local.lf", 139, NOT_YET), (D + "u-ii-hygiene.lf", 139, NOT_YET),
-               (D + "u-ii-explicit.lf", 139, NOT_YET), (D + "u-ii-statement.lf", 139, NOT_YET),
                (D + "u-gen-dep.lf", 93, NOT_YET)]
 
 if __name__ == "__main__":

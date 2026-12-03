@@ -97,6 +97,9 @@ defer .binder ( t -- )
 : decide-dump ( c-addr u -- )
   [: s" tests/front/decide-slice.ndjson" ;] is dump-lib
   [: s" tests/front/decide-slice.elab.ndjson" ;] is dump-data elab-dump ;
+\ The same, each binder's name and kind printed (statement slice D,
+\ tests/front/tactics/local-instances/check.py).
+: local-instances-dump ( c-addr u -- ) ['] .named is .binder decide-dump ;
 \ Simp's slice (tests/front/tactics/simp-1/check.py; plan row FE9).
 : simp-dump ( c-addr u -- )
   [: s" tests/front/simp-slice.ndjson" ;] is dump-lib

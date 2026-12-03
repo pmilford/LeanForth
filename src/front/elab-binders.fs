@@ -113,16 +113,23 @@ synonym eb-at! lf-elab-node-at!   ( node -- )
 \ ---- withLocalDecl's local, made current.
 : eb-current ( fvar view' outcome -- fvar outcome )
   lf-elab-meta ok-then? if lf-mctx-view! outcome-ok then ;
+\ A binder's local is of LocalDeclKind.ofBinderName's kind (BindersUtil
+\ .lean:21; withLocalDecl, Binders.lean:221; elabFunBinderViews, :434):
+\ a name whose first part begins with __ (Name.isImplementationDetail,
+\ Data/Name.lean:167) makes an implementation detail, which is no local
+\ instance (:444; Meta/Basic.lean:1417); not ported (139). _x is
+\ .default, as here.
+: eb-dunder? ( str-id -- flag ) lf-name-text 2 min s" __" compare 0= ;
+: eb-detail? ( name -- flag )
+  lf-name-root dup lf-name-str? if eb-dunder? else drop false then ;
+: eb-detail ( x name kind -- -1 outcome )
+  drop 2drop s" a binder named __x (an implementation detail)" lfa-detail+
+  lfa-e-elab-step lf-elab-fail no-result ;
 : lf-elab-local ( type name kind -- fvar outcome )
+  over eb-detail? if eb-detail exit then
   ['] lf-local-decl-new 3 2 lf-meta-catch eb-current ;
-\ (A fun's binder is a local instance when its type is a class. Lean's
-\ elabFunBinderViews makes one only for LocalDeclKind.ofBinderName's
-\ .default kind: a name beginning with __ is .implDetail and makes none;
-\ _x is .default, as here. A fun binder named __x is not told apart yet:
-\ it fails closed while instance problems over local instances are
-\ refused, FE3.)
 : eb-pushed ( fvar name kind -- fvar outcome )
-  ['] lf-local-push 3 2 lf-meta-catch eb-current ;
+  over eb-detail? if eb-detail exit then ['] lf-local-push 3 2 lf-meta-catch eb-current ;
 
 \ ---- checkBinderAnnotations and checkLocalInstanceParameters.
 : eb-note. ( -- outcome )

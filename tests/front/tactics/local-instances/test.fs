@@ -4,26 +4,31 @@
 \ TEST_COVERAGE_REVIEW.md:
 \ 1. outcomes: isClass? (lf-class-whnf?) a class, none, none past whnf
 \    (Ne, a projection), a class past whnf (DecidableEq), unsupported
-\    under binders; through text, every instance problem of a class a
-\    local instance has is not supported yet (139): a header parameter
-\    (explicit or instance implicit, named inferInstance too), a
-\    DecidableEq parameter, a have's local, intro's local after revert,
-\    and the statement's own decide (Lean's rfl then fails); a local of
-\    no class leaves the search as it was; the locals of by-let:,
+\    under binders; through text, an instance problem of a class a
+\    local instance has is answered by it (statement slice D): a header
+\    parameter (explicit or instance implicit, named inferInstance too),
+\    a DecidableEq parameter, a have's local, intro's local after revert
+\    are taken (0), and the statement's own decide True with a local
+\    Decidable True leaves rfl a goal it cannot close by reduction (Lean
+\    refuses it; LeanForth's rfl answers not supported yet, 93); a local
+\    of no class leaves the search as it was; the locals of by-let:,
 \    by-have: with a term, by-obtain[, by-generalize: and by-intros are
 \    marked, by-rename: keeps the mark, by-clear drops it; a class only
 \    past default whnf (id) is none, isClassExpensive? being reducible;
+\    a local instance of Π type with an instance-implicit binder ordered
+\    by it (accepted), a binder named __i not supported yet (139);
 \ 2. malformed input: none of its own (the types are the elaborator's);
 \ 3. records: the local's class is the class's name in the context's
 \    names, the one instances.fs's guard compares;
 \ 4. interfaces: lf-local-classed keeps a local of no class as it is;
 \ 5. resources: the locals' slab given room for j in turn, each run
 \    through text (tests/support/meta-sweeps.fs): the answer or full;
-\    every heap allocation refused in turn, a parameter of type Ne;
+\    every heap allocation refused in turn, a parameter of type Ne; the
+\    search's slabs of local instances (it-out, sy-insts, sy-lorder)
+\    given room for j in turn;
 \ 6. state: a new copy for the mark, the local before unchanged.
-\ The texts that pinned Lean accepts with its local instance are in
-\ ../batch-small-1/ (u-ii-local*.lf, exit 2). Nothing here accepts a
-\ theorem: only the kernel's check does.
+\ The terms are compared with pinned Lean's in check.py here (li-*.lf).
+\ Nothing here accepts a theorem: only the kernel's check does.
 require ../../../support/tester.fs
 include ../../../support/heap-watch.fs
 include ../../../support/meta-sweeps.fs
@@ -82,49 +87,51 @@ T{ ln lf-local-classed made ln = ln lf-local-class -> true 0 }T
 T{ fx fb ne fx all-x local-of lf-local-classed nip -> outcome-unsupported }T
 fresh
 
-\ ---- 1. Through text: a local instance of the class asked is not
-\ supported yet (139); a local of no class leaves the search alone.
+\ ---- 1. Through text: a local instance of the class asked answers the
+\ problem (0; the terms are compared with pinned Lean's in check.py's
+\ li-*.lf); a local of no class leaves the
+\ search alone.
 : hh ( -- c-addr u ) s" Nat explicit: a Nat explicit: b a b = explicit: h a b =" ;
 : hd ( -- c-addr u ) s" Nat explicit: a Nat explicit: b a b = Decidable instance: d a b = explicit: h a b =" ;
 : have-ii ( -- c-addr u ) s" a b = Decidable by-have-by: e by-infer-instance by-end ' h by-exact" ;
-T{ hd have-ii tactic-ran -> 139 }T
+T{ hd have-ii tactic-ran -> 0 }T
 lf-tac-forget
 T{ s" Nat explicit: a Nat explicit: b a b = Decidable explicit: inferInstance a b = explicit: h a b ="
-   have-ii tactic-ran -> 139 }T
+   have-ii tactic-ran -> 0 }T
 lf-tac-forget
 T{ s" Nat DecidableEq explicit: d Nat explicit: a Nat explicit: b a b = explicit: h a b =" have-ii
-   tactic-ran -> 139 }T
+   tactic-ran -> 0 }T
 lf-tac-forget
 T{ s" True Decidable explicit: d True True =" s" True Decidable by-have-by: e by-infer-instance by-end by-rfl"
-   tactic-ran -> 139 }T
+   tactic-ran -> 0 }T
 lf-tac-forget
 \ The statement's decide (Lean elaborates it with d, and rfl fails).
-T{ s" True Decidable explicit: d True Decidable.decide Bool.true =" s" by-rfl" tactic-ran -> 139 }T
+T{ s" True Decidable explicit: d True Decidable.decide Bool.true =" s" by-rfl" tactic-ran -> 93 }T
 lf-tac-forget
 \ A have's local is one (assert, then intro), and intro's after revert.
 T{ hh s" a b = Decidable by-have-by: e by-infer-instance by-end a b = Decidable by-have-by: f by-infer-instance by-end ' h by-exact"
-   tactic-ran -> 139 }T
+   tactic-ran -> 0 }T
 lf-tac-forget
 T{ s" True Decidable explicit: d True True =" s" ' d by-revert by-intro: e True Decidable by-have-by: f by-infer-instance by-end by-rfl"
-   tactic-ran -> 139 }T
+   tactic-ran -> 0 }T
 lf-tac-forget
 \ A local of another class, or of none (Ne past whnf), changes nothing;
-\ one of the class for another type is not supported yet either (the
-\ guard asks the class, not the type: Lean would try d and fail).
+\ one of the class for another type is tried and fails, the global
+\ instance then taken (as Lean, which tries d first).
 T{ hh have-ii tactic-ran -> 0 }T
 T{ s" Nat explicit: a Nat explicit: b a b ≠ explicit: k a b = explicit: h a b =" have-ii tactic-ran -> 0 }T
 T{ s" Nat Inhabited explicit: i Nat explicit: a Nat explicit: b a b = explicit: h a b =" have-ii tactic-ran
    -> 0 }T
 T{ s" True Decidable explicit: d Nat explicit: a Nat explicit: b a b = explicit: h a b =" have-ii tactic-ran
-   -> 139 }T
+   -> 0 }T
 lf-tac-forget
 
 \ ---- 1, 6. The other paths that make a local (re-check of the Forth
 \ review, finding 2; probes li09-li14, li18, li20 and li01 of 2026-11-26
 \ against pinned Lean): by-let:'s local (a dependent let; Lean uses e),
 \ by-have:'s with a term, by-obtain['s, by-generalize:'s and by-intros'
-\ after revert are local instances (139: Lean uses them, or with
-\ Decidable True refuses rfl), by-rename: keeps the mark (Lean uses e2)
+\ after revert are local instances (0: Lean uses them; with Decidable
+\ True Lean refuses rfl, LeanForth's rfl 93), by-rename: keeps the mark (Lean uses e2)
 \ and by-clear removes the local with it (accepted, as Lean); a type that
 \ is a class only past whnf at default transparency is none, as id is
 \ implicit_reducible (Prelude.lean:131) and isClassExpensive? runs
@@ -132,20 +139,20 @@ lf-tac-forget
 : dec-k ( -- c-addr u ) s" True Decidable.decide Bool.true = by-have-by: k by-rfl by-end ' h by-exact" ;
 : hdt ( -- c-addr u ) s" Nat explicit: a Nat explicit: b True Decidable explicit: d a b = explicit: h a b =" ;
 T{ hh s" True Decidable instDecidableTrue by-let: e True Decidable by-have-by: f by-infer-instance by-end ' h by-exact"
-   tactic-ran -> 139 }T   lf-tac-forget
+   tactic-ran -> 0 }T   lf-tac-forget
 T{ hh s" True Decidable instDecidableTrue by-have: e True Decidable.decide Bool.true = by-have-by: k by-rfl by-end ' h by-exact"
-   tactic-ran -> 139 }T   lf-tac-forget
+   tactic-ran -> 93 }T   lf-tac-forget
 T{ s" Nat explicit: a Nat explicit: b ' Eq instDecidableTrue $ Exists explicit: h2 a b = explicit: h a b ="
    s" ' h2 by-obtain[ << d _ >> ] True Decidable.decide Bool.true = by-have-by: k by-rfl by-end ' h by-exact"
-   tactic-ran -> 139 }T   lf-tac-forget
+   tactic-ran -> 93 }T   lf-tac-forget
 T{ hh s" instDecidableTrue by-generalize: d True Decidable by-have-by: f by-infer-instance by-end ' h by-exact"
-   tactic-ran -> 139 }T   lf-tac-forget
+   tactic-ran -> 0 }T   lf-tac-forget
 T{ hh s" instDecidableTrue by-generalize: d True Decidable.decide Bool.true = by-have-by: k by-rfl by-end ' h by-exact"
-   tactic-ran -> 139 }T   lf-tac-forget
+   tactic-ran -> 93 }T   lf-tac-forget
 T{ hdt s" by-revert[ d ] by-intros True Decidable.decide Bool.true = by-have-by: k by-rfl by-end ' h by-exact"
-   tactic-ran -> 139 }T   lf-tac-forget
+   tactic-ran -> 93 }T   lf-tac-forget
 T{ hdt s" True Decidable by-rename: e2 True Decidable by-have-by: e by-infer-instance by-end ' h by-exact"
-   tactic-ran -> 139 }T   lf-tac-forget
+   tactic-ran -> 0 }T   lf-tac-forget
 T{ hdt s" ' d by-clear True Decidable.decide Bool.true = by-have-by: k by-rfl by-end ' h by-exact" tactic-ran
    -> 0 }T
 T{ s" Nat explicit: a Nat explicit: b True Decidable id explicit: d a b = explicit: h a b ="
@@ -153,13 +160,52 @@ T{ s" Nat explicit: a Nat explicit: b True Decidable id explicit: d a b = explic
 T{ s" Nat explicit: a Nat explicit: b True Decidable id explicit: d a b = explicit: h a b =" dec-k
    tactic-ran -> 0 }T
 
+\ ---- 1. Statement slice D: a local instance of Π type whose binder is
+\ instance implicit has that binder as its synthesis order (getInstances,
+\ SynthInstance.lean:231-238), a subgoal the newest local answers
+\ (accepted; the term is pinned Lean's in li-statement.lf's li_pi_local);
+\ a binder named __i is an implementation detail in Lean, no local
+\ instance: not supported yet (139).
+: pi-local ( -- c-addr u )
+  s" Nat Inhabited instance: i  Nat Add  ∀  explicit: h  Nat Inhabited explicit: j  Nat explicit: a  a a +  a a +  =" ;
+T{ pi-local s" by-rfl" tactic-ran -> 0 }T   lf-tac-forget
+T{ s" Nat Add explicit: __i  Nat explicit: a  a a +  a a +  =" s" by-rfl" tactic-ran -> 139 }T
+lf-tac-forget
+T{ s" Nat Add explicit: __i  Nat explicit: a  a a = " s" by-rfl" tactic-ran -> 139 }T
+lf-tac-forget
+\ One underscore is no implementation detail: _i is a local instance.
+T{ s" Nat Add explicit: _i  Nat explicit: a  a a +  a a +  =" s" by-rfl" tactic-ran -> 0 }T
+lf-tac-forget
+\ A fun's binder named __x too (elabFunBinderViews' kind, Binders.lean
+\ :434); the anonymous name is none (isImplementationDetail of anonymous
+\ is false).
+T{ s" Nat explicit: __x  __x  fun  Nat explicit: y  y  fun  =" s" by-rfl" tactic-ran -> 139 }T
+lf-tac-forget
+T{ 0 eb-detail? -> false }T
+
+\ ---- 2. Malformed input: a class record the context's names do not
+\ hold: invalid, never a search without the local instances.
+T{ 999999 it-locals -> outcome-invalid }T
+
 \ ---- 5. Resources: the locals' slab short of room, each j in turn; every
-\ heap allocation refused in turn: the answer, or full.
+\ heap allocation refused in turn: the answer, or full. Slice D: the
+\ search's slabs of local instances (getInstances' cells it-out, the
+\ cache lookup's sy-insts, a local's synthesis order sy-lorder) short of
+\ room, each j in turn.
 : p-mark ( x -- code outcome ) drop hd have-ii text-full ;
 : p-ne ( x -- code outcome )
   drop s" Nat explicit: a Nat explicit: b a b ≠ explicit: k a b = explicit: h a b =" s" ' h by-exact" text-full ;
+: p-pi ( x -- code outcome ) drop pi-local s" by-rfl" text-full ;
 ' lv-locals sweep-slab-xt !
 T{ 0 ' p-mark slab-sweep swept? -> true }T
 T{ 0 ' p-ne heap-sweep swept? -> true }T
+' it-out sweep-slab-xt !
+T{ 0 ' p-mark slab-sweep swept? -> true }T
+' sy-insts sweep-slab-xt !
+T{ 0 ' p-mark slab-sweep swept? -> true }T
+' sy-lorder sweep-slab-xt !
+T{ 0 ' p-pi slab-sweep swept? -> true }T
+' sy-tried sweep-slab-xt !
+T{ 0 ' p-mark slab-sweep swept? -> true }T
 lf-tac-forget
 .( local-instances test.fs: all tests passed) cr

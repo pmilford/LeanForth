@@ -9,8 +9,8 @@
 \   (elab-term.fs), an instance binder's checks (521, 522), a free
 \   variable for it whose local, named and of the kind its binder word
 \   wrote, a local instance when its type is a class (local-instances.fs:
-\   an instance problem of that class is then not supported yet, plan
-\   FE3), is pushed on the current view (elab-binders.fs); the
+\   instance search tries it first, synth.fs), is pushed on the current
+\   view (elab-binders.fs); the
 \   statement by elabType; synthesizeSyntheticMVarsNoPostponing (where
 \   default instances fire); instantiated; for a theorem or an axiom
 \   (levelMVarToParamHeaders, elabAxiom) its level metavariables named

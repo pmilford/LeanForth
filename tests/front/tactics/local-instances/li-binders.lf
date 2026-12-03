@@ -1,0 +1,24 @@
+\ Local instances bound under ∀ and fun (statement slice D): a binder of
+\ a class type is a local instance while its body is elaborated
+\ (withLocalDecl's withNewFVar, Meta/Basic.lean:1819; a fun's,
+\ Elab/Binders.lean:444, of any binder kind); by-intro: on an instance
+\ binder makes its local a local instance in the new goal's context
+\ (introNImp's withNewLocalInstances, Intro.lean:59), which by-exact's
+\ elaboration then uses. The Lean twins are local-instances.lean.
+theorem li_forall
+  Type implicit: α  α Add instance: i  α explicit: a  a a +  a a +  =  ∀ ∀ ∀
+:= by by-intro: α by-intro: i by-intro: a by-rfl
+end li_forall
+
+theorem li_fun
+  Nat Add explicit: i  Nat explicit: a  a a +  fun fun
+  Nat Add explicit: i  Nat explicit: a  a a +  fun fun  =
+:= rfl
+end li_fun
+
+theorem li_intro
+  Prop explicit: p  p Decidable instance: d  p Decidable.decide p Decidable.decide =  ∀
+:= by
+  by-intro: d
+  p Decidable.decide Eq.refl by-exact
+end li_intro

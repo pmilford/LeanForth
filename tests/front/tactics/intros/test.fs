@@ -83,10 +83,11 @@ create xs 3 cells allot
 \ A let (telescope.fs's mkLambdaFVars has no let case): 99.
 T{ let-nat goal intros-code lf-author-code frames0? -> lf-author-throw 99 true }T
 lf-tac-forget
-\ An instance binder (a local instance, plan FE3) and a binder of no known
+\ An instance binder is introduced with its kind (statement slice D: its
+\ local a local instance when its type is a class); a binder of no known
 \ kind (no binder record): 99.
-T{ nat nat s" i" lf-binder-instance pi-named goal intros-code lf-author-code frames0?
-   -> lf-author-throw 99 true }T
+T{ nat nat s" i" lf-binder-instance pi-named goal lf-goal-intros 0 local-at lf-local-binder
+   frames0? -> lf-binder-instance true }T
 lf-tac-forget
 T{ nat nat lf-term-pi lf-made! goal intros-code lf-author-code frames0? -> lf-author-throw 99 true }T
 lf-tac-forget

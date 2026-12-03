@@ -15,9 +15,8 @@ reason = "TB2 E1: one minor premise tags its goal t.intro, not the parent's t (t
 [[fault]]
 id = "intro-kept-drops-flag"
 file = "src/front/meta-tactic/goal.fs"
-old = '''  dup lf-local-binder mti-introduced swap lf-local-inaccessible? lf-local-inaccessible
-  and or ;'''
-new = '''  lf-local-binder mti-introduced ;'''
+old = '''  dup lf-local-binder swap lf-local-inaccessible? lf-local-inaccessible and or ;'''
+new = '''  lf-local-binder ;'''
 test = "$GFORTH tests/front/tactics/batch-g/test.fs"
 reason = "TB2 E1: a hidden local comes back accessible after revert and intro (test.fs's g1'' 2 hidden?; check.py's w-hidden-extra would be accepted)"
 

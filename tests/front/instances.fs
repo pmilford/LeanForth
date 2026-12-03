@@ -220,13 +220,26 @@ T{ ?n lf-inst-unify nip nip nat lf-inst-unify rot drop
 : nonempty-nat ( -- t ) lv1 1 s" Nonempty" cn nat app ;
 T{ nonempty-nat lf-inst-unify rot dup @ invert elab-left-out@ drop nip
    swap cell+ @ invert elab-left-out@ drop nip -> 2 outcome-ok 0 1 }T
-\ A local instance of the class in the context is unsupported (FE1E
-\ §2.7); a context view that is not live is invalid, never read as none.
-: add-local ( -- view )
-  lf-mctx-view dup nat add0 lf-lctx-local made 0 0 lf-local-new made
-  s" Add" menv-name lf-local-instance made lf-view-push made lf-mctx-view! ;
-T{ add-local nat add lf-inst-candidates nip nip swap lf-mctx-view!
-   -> outcome-unsupported }T
+\ getInstances' local instances (SynthInstance.lean:230-239): the
+\ context's of the class, oldest first, after the global ones, each its
+\ free variable as a cell (lf-inst-local); one of another class is not
+\ a candidate; a context view that is not live is invalid, never read
+\ as none.
+: local-of ( type c-addr u -- fvar )
+  2>r lf-lctx-local made dup 0 0 lf-local-new made 2r> menv-name lf-local-instance made
+  lf-mctx-view swap lf-view-push made lf-mctx-view! ;
+: add-local ( -- view fvar ) lf-mctx-view nat add0 s" Add" local-of ;
+: local-v? ( v fvar -- flag ) over lf-inst-local? -rot swap lf-inst-local-fvar = and ;
+: from-end ( addr n k -- v ) - cells + @ ;
+: newest-two ( view f1 f2 -- view flag1 flag2 )
+  nat add cands 2dup 1 from-end >r 2 from-end rot local-v? swap r> swap local-v? ;
+T{ add-local nat add cands nip nip swap lf-mctx-view! -> 4 }T
+T{ add-local nat add cands last-v swap local-v? swap lf-mctx-view! -> true }T
+T{ add-local nat add0 s" Add" local-of newest-two rot lf-mctx-view! -> true true }T
+T{ lf-mctx-view lv1 1 s" Nonempty" cn nat app s" Nonempty" local-of drop
+   nat add cands nip swap lf-mctx-view! -> 3 }T
+T{ 0 lf-inst-local? -1 lf-inst-local? 5 lf-inst-local lf-inst-local? 5 lf-inst-local
+   lf-inst-local-fvar -> false false true 5 }T
 T{ lf-mctx-view 999999 lf-mctx-view! nat add lf-inst-candidates nip nip swap lf-mctx-view!
    -> outcome-invalid }T
 T{ nat add cands nip -> 3 }T

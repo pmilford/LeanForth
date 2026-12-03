@@ -156,8 +156,9 @@ T{ s" by-intro: h end t" proof nrun err -> outcome-invalid 94 1 43 }T
 ' true-p stating
 T{ s" by-intro: h end t" proof nrun err -> outcome-unsupported 93 1 43 }T
 \ ---- 2. Not supported yet (99): the name rfl, a binder of no known kind,
-\ an instance-implicit binder (a local instance, plan FE3), a let. An
-\ implicit or strict-implicit binder is introduced with its kind, as
+\ a let. An implicit, strict-implicit or instance-implicit binder (its
+\ local a local instance when its type is a class, statement slice D)
+\ is introduced with its kind, as
 \ Lean's intro does (plan row TB1, 2026-11-19; until then 99; its pinned
 \ comparison is tests/front/tactics/intros/implicit.fs).
 ' imp-p stating
@@ -166,7 +167,8 @@ T{ s" by-intro: rfl end t" proof nrun err -> outcome-unsupported 99 1 43 }T
 T{ s" by-intro: h end t" proof nrun err -> outcome-unsupported 99 1 43 }T
 : instance-pi ( -- type ) p-prop p @ p @ s" a" lf-binder-instance pi-of ;
 ' instance-pi stating
-T{ s" by-intro: h end t" proof nrun err -> outcome-unsupported 99 1 43 }T
+T{ s" by-intro: h by-sorry end t" proof nrun new-local dup lf-local-name s" h" name=
+   swap lf-local-flags -> outcome-ok true lf-binder-instance }T
 ' implicit-pi stating
 T{ s" by-intro: h by-sorry end t" proof nrun new-local dup lf-local-name s" h" name=
    swap lf-local-flags -> outcome-ok true lf-binder-implicit }T
