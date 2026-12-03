@@ -249,6 +249,13 @@ T{ d2 @ lf-fvar-live? d1 @ d2 @ <> -> true true }T
 T{ mctx-epoch@ 1+ sy sy-epoch ! add-local by-local -> true true outcome-ok 1 }T
 T{ back nat add0 synth s" instAddNat" c0 same? tried# -> true true outcome-ok 1 }T
 T{ lf-mctx-view 999999 lf-mctx-view! sy-cache-ok? swap lf-mctx-view! -> false }T
+\ The key holds local instances, not the view: under another view with
+\ the same ones (a local of no class added) the entry is hit, none tried
+\ (the walk of sy-same-locals?; the same view answers at once).
+: add-plain ( -- ) nat lf-lctx-local made dup 0 0 lf-local-new made
+  lf-mctx-view swap lf-view-push made lf-mctx-view! drop ;
+T{ mctx-epoch@ 1+ sy sy-epoch ! add-local dup d1 ! by-local -> true true outcome-ok 1 }T
+T{ add-plain d1 @ by-local back -> true true outcome-ok 0 }T
 \ A local instance of Π type whose binder's kind is not known (a node
 \ with no binder record, which a shared node may be): its synthesis
 \ order cannot be read, not supported yet (139), never another order.
