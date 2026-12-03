@@ -153,8 +153,8 @@ action-of lfa-run-fresh constant edc-run-before
 \ body over them. The current view's locals are the parameters, one per
 \ pi of the closed header (edc-binders makes each of the default kind:
 \ no implementation detail, which lf-front-close-type would skip).
-: edc-under ( pi x' -- body ) swap lf-term-second@ swap lf-meta-instantiate1 lf-must ;
-: edc-retyped ( pi x -- body ) over lf-term-first@ lf-mctx-retype lf-must edc-under ;
+: edc-retyped ( pi x -- body )
+  over lf-term-first@ lf-mctx-retype lf-must lf-meta-open lf-must ;
 : edc-param ( pi i -- body ) lf-mctx-view swap lf-view-fvar edc-retyped ;
 : edc-reopen ( type -- type' ) lf-mctx-view lf-view-count 0 ?do i edc-param loop ;
 : edc-reopened ( type -- type' outcome ) ['] edc-reopen 1 1 lf-meta-catch ;
