@@ -377,3 +377,33 @@ largest reasons: a `<-` theorem item 149 (Lean's auxiliary lemma), a rule whose 
 a definition or simproc to unfold 45, unification 37, congruence 34. Cannot be written now: a printing
 Lean reads as another statement 28, the item `*` 13, a term item 5, Lean's harness errors 4, an erased
 item 2, an unresolved item 1.
+
+### Local instances (2026-12-03, branch `statement-cd2`)
+
+Statement slice D: instance search takes the local instances of the context (a parameter or
+hypothesis whose type is a class), after the global ones and tried first, the newest first (Lean's
+getInstances, `Meta/SynthInstance.lean:230-239`), and the synthesis cache's key holds them
+(`SynthInstanceCacheKey`, `Meta/Basic.lean:354`). The same command (`INIT_EXPORT=.claude/work/IM/init.ndjson`,
+the main checkout's `INIT_SNAPSHOT`, pinned Lean 4.35.0, Gforth 1.0.0; 3 min 18 s wall), exit 0:
+
+**K = 106 of N = 640** (94 before; L = 636). **0 accepted with a different term, 0 accepted where
+Lean's re-run fails, 0 accepted with another statement, 0 not accepted by the kernel.**
+
+| | theorems |
+|---|---:|
+| N | 640 |
+| cannot be written as LeanForth text | 53 (53 before) |
+| written | 587 (587 before) |
+| K: accepted, term node for node Lean's | 106 (94 before) |
+| U: not supported yet (error 99 at `by-simp`) | 425 (416 before) |
+| refused before `by-simp` (errors 131 16, 139 15, 133 10, 120 8, 117 6, 121 1) | 56 (77 before: 139 40, 131 13, 133 9, 120 8, 117 6, 121 1) |
+| accepted, statement elaborated differently (a BUG) | 0 |
+
+The 25 statements that no longer answer 139 (the counts' differences; the run does not list them
+one by one) went as follows: 12 accepted with Lean's term, 9 reach `by-simp` and answer 99 there,
+and 4 stop at a later statement step (131 3, 133 1). The 15 still at 139 are other elaboration
+steps: 14 of their texts have no instance binder, and the one that has (a `Monad` and a
+`LawfulMonad` parameter, for `List.mapM'_eq_mapM`) stops at a term reference inside a `fun`; the
+slice's own 139 (a local instance of Π type whose binder kind is not known) needs a local whose
+type is a pi. U's largest reasons: a `<-` theorem item 149, a rule whose statement is no `Eq` 55, a
+definition or simproc to unfold 48, unification 37, congruence 33. Cannot be written: as before.
