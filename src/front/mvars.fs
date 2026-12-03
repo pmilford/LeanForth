@@ -117,7 +117,8 @@
 \ lf-level-mvar-depth ( level -- depth ), lf-level-mvar-assign
 \ ( level value -- outcome ), lf-mvar-occurs? ( mvar term -- flag outcome ),
 \ lf-level-mvar-occurs?, lf-level-assignable-mvar? ( level -- flag
-\ outcome ), lf-level-stale-mvar?, lf-level-instantiate-mvars ( level -- level'
+\ outcome ), lf-level-stale-mvar?, lf-level-has-mvar? (Level.hasMVar: any
+\ metavariable, assigned or not), lf-level-instantiate-mvars ( level -- level'
 \ outcome ), lf-instantiate-mvars ( term -- term' outcome ),
 \ lf-level-instantiate-named and lf-instantiate-named (the same after
 \ elab-level.fs's naming, with levelMVarToParam's updateMax!),

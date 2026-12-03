@@ -348,7 +348,11 @@ sweep-keep-view
 : context-anew ( -- ) frames-anew sweep-view-anew ;
 ' context-anew sweep-slabs-xt !
 : w-ab ( -- t ) wa wb lf-mk-eq ;
-: w-goal ( -- goal ) wb wa lf-mk-eq goal ;
+\ A run's own goal is one of its requests: refused, the run ends full
+\ (lf-must, caught by caught1) rather than the test aborting (the heap's
+\ state, which the locals' runs share, decides whether it asks).
+: s-goal ( type -- goal ) 0 lf-mctx-view lf-goal-new lf-must ;
+: w-goal ( -- goal ) wb wa lf-mk-eq s-goal ;
 : caught1 ( i*x xt in -- x outcome ) 1 lf-meta-catch ;
 : s-insert ( -- e ) 0 wa wb lf-fsubst-insert wa lf-fsubst-get ;
 : s-append ( -- e ) 0 wa wb lf-fsubst-insert 0 wb wa lf-fsubst-insert lf-fsubst-append wa lf-fsubst-get ;
@@ -357,7 +361,7 @@ sweep-keep-view
 : s-info ( -- n ) s" And.casesOn" decl lf-recursor-info lf-rinfo-minors ;
 : s-induction ( -- n ) w-goal wh s" And.casesOn" decl 0 lf-goal-induction lf-subgoals# ;
 : s-cases ( -- n ) w-goal wk 0 false lf-goal-cases lf-subgoals# ;
-: s-generalize ( -- n ) w-ab goal wa lf-run1 0 lf-run+ lf-goal-generalize drop run-count ;
+: s-generalize ( -- n ) w-ab s-goal wa lf-run1 0 lf-run+ lf-goal-generalize drop run-count ;
 : s-revert ( -- goal kept ) w-goal wh lf-run1 lf-goal-revert-kept ;
 : s-revert# ( -- n ) s-revert nip run-count ;
 : s-intro-kept ( -- t ) s-revert 1 lf-goal-intro-kept drop lf-goal-type ;
