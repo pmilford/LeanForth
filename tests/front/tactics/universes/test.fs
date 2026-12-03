@@ -15,8 +15,9 @@
 \ 4. workflows: theorems run as text, their universe parameters' names
 \    and order read from the declaration;
 \ 5. resources: every heap allocation refused in turn, and room for j
-\    more levels or terms, over the sort's elaboration and the naming:
-\    the answer or full, never another answer;
+\    more levels or terms, over the sort's elaboration and the naming,
+\    and a theorem's and a definition's whole run: the answer or full,
+\    never another answer;
 \ 6. state: a refused declaration leaves the next one's names from u_1;
 \ 7. regression pins: u 1 imax is max u 1 (mkLevelIMax'), u u max is u,
 \    the right side of a max elaborated first (its error wins).
@@ -205,6 +206,12 @@ T{ s" universe u u u ' max Sort explicit: x Prop explicit: p p explicit: h p" h-
 T{ lf-author-begin s" kernel-form axiom k universe u universe v u v max Sort end k"
    lf-author-text drop lf-author-code -> 1 }T
 lf-tac-forget
+\ Another constant after two universes' names is no level operation
+\ (lsx-tag finds no tag): Nat is resolved as before, x's type, and u and
+\ v are left over (18), where max would have taken them.
+T{ s" universe u universe v u v Nat explicit: x Prop explicit: p p explicit: h p" h-ran
+   -> 18 }T
+lf-tac-forget
 \ A level in a term's place: Lean's Unknown identifier (455) at the
 \ universe's name, or at imax.
 T{ s" universe u u explicit: x Prop explicit: p p explicit: h p" h-ran -> 455 }T
@@ -223,6 +230,15 @@ T{ lf-author-begin s" def d _ Type := Nat end d" lf-author-text drop lf-author-c
 T{ lf-author-begin s" def d _ Sort explicit: α  α explicit: a  α := a end d" lf-author-text drop
    lf-author-code -> 139 }T
 lf-tac-forget
+\ A definition with no level hole passes; 5. with every heap allocation
+\ refused in turn (the hole's walk too), it ends full, never another answer.
+: def-ran ( -- code )
+  lf-author-begin s" def d Type := Nat end d" lf-author-text drop lf-author-code ;
+: def-full ( x -- code outcome )
+  drop def-ran dup full-code? if drop -1 outcome-full else outcome-ok then ;
+T{ def-ran -> 0 }T
+T{ 0 ' def-full heap-sweep swept? -> true }T
+lf-tac-forget
 \ An axiom: the declared u_2, then the hole's u_1 (pinned Lean's
 \ elabAxiom gives q.{u_2, u_1}; statement review T3).
 T{ lf-author-begin
@@ -236,6 +252,9 @@ lf-tac-forget
 \ use as a level, is fine.
 T{ s" universe u Nat explicit: u  u Type explicit: α  α explicit: a  a a =" ran -> 139 }T
 T{ s" universe u u Sort explicit: α  Nat explicit: u  α explicit: a  a a =" ran -> 0 }T
+\ A term below Type that is no variable (a sort) neither hides a universe
+\ nor is a level: Type = Type.
+T{ s" Type Type =" ran -> 0 }T
 lf-tac-forget
 \ 5. Whole theorems as text, every heap allocation refused in turn.
 : p-names ( x -- code outcome )
