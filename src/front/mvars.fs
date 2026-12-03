@@ -115,6 +115,8 @@
 \ lf-level-mvar-occurs?, lf-level-assignable-mvar? ( level -- flag
 \ outcome ), lf-level-stale-mvar?, lf-level-instantiate-mvars ( level -- level'
 \ outcome ), lf-instantiate-mvars ( term -- term' outcome ),
+\ lf-level-instantiate-named and lf-instantiate-named (the same after
+\ elab-level.fs's naming, with levelMVarToParam's updateMax!),
 \ lf-mvar-type-instantiated ( mvar -- type outcome ), lf-depends-on?.
 \ State: the record mctx (the current view, three walk records of
 \ dag-walk.fs and the spine table, heap blocks that live only while a walk
@@ -138,6 +140,7 @@ require ../core/mvar-leaves.fs
 require ../present/binder-table.fs
 require ./dag-walk.fs
 require ../core/let-terms.fs
+require ./level-params.fs
 require ./level-map.fs
 require ./instantiate.fs
 require ./meta-spine.fs
@@ -178,6 +181,7 @@ begin-structure /mctx
   /dw +field mctx-lwalk   \ the level walks
   /dw +field mctx-hwalk   \ the search for a metavariable, inside a term walk
   field: mctx-delays      \ while terms are instantiated: a delayed step may apply
+  field: mctx-named       \ while terms are instantiated: levelMVarToParam's levels
   field: mctx-spine       \ heap, while terms are instantiated: the spine table
 end-structure
 /mctx context-record: mctx
@@ -385,8 +389,6 @@ end-structure
   over mvl-binary? if mvl-pair-pending exit then
   over mvl-succ? if swap mvl-first swap dw-want exit then
   swap mvl-value-of if swap dw-want else drop false then ;
-: mvl-pair-images ( node walk -- i1 i2 )
-  over mvl-first over dw-image >r swap mvl-second swap dw-image r> swap ;
 : mvl-walk ( build -- walk ) ['] mvl-pending mctx mctx-lwalk dw-on-levels ;
 \ The level walk seeks the target, or with the target -1 an assignable
 \ metavariable (Lean's isLevelMVarAssignable: live, made at the
@@ -400,7 +402,7 @@ end-structure
   mv-target @ case -1 of mvl-open? endof -2 of mvl-stale? endof tuck = swap endcase ;
 : mvl-occurs-build ( node walk -- 0|1 )
   over mvl-hit? if 2drop 1 exit then
-  over mvl-binary? if mvl-pair-images or exit then
+  over mvl-binary? if lf-meta-level-images or exit then
   over mvl-succ? if swap mvl-first swap dw-image exit then
   swap mvl-value-of if swap dw-image else drop 0 then ;
 : lf-level-mvar-occurs? ( mvar level -- flag outcome )
@@ -647,22 +649,39 @@ end-structure
   dup lf-mvar-delayed if 2drop 2drop false exit then lf-mvar-value dup if nip then 0= ;
 
 \ ---- Instantiation. Levels: a part that changes is rebuilt; an assigned
-\ metavariable is its value's image.
+\ metavariable is its value's image. As Lean's C++ instantiate_lmvars_fn
+\ (lean_instantiate_level_mvars, Lean/MetavarContext.lean:593-599), a max
+\ or imax a part of which changes is rebuilt by update_max: mk_max or
+\ mk_imax (level-simp.fs), so max ?u ?v with 1 and 2 is 2; one whose parts
+\ do not change is kept as it is, unsimplified.
+\ lf-level-instantiate-named ( level -- level' outcome ), after
+\ elab-level.fs's lf-level-mvar-to-param has named a declaration's level
+\ metavariables (assigning each its parameter), gives levelMVarToParam's
+\ level (Lean/MetavarContext.lean:1462-1479; the header was instantiated
+\ before, MutualDef.lean:1155): a level without a metavariable is kept,
+\ as Lean's main keeps a term without one; in one with a metavariable, a
+\ max or imax goes through Lean's updateMax! or updateIMax!, so imax 1 ?u
+\ named u_1 stays imax 1 u_1 and max 1 (succ ?u) is succ u_1.
 : mvl-made ( new true | false -- level ) mctx mctx-lwalk dw-made ;
-: mvl-same-pair? ( i1 i2 node -- i1 i2 flag )
-  >r 2dup r@ mvl-second = swap r> mvl-first = and ;
-: mvl-pair-build ( node walk -- image )
-  over >r mvl-pair-images r@ mvl-same-pair? if 2drop r> exit then
-  r> mvl-tag lf-level-binary mvl-made ;
+: mvl-kept ( level outcome -- level )
+  dup ok? if drop else mctx mctx-lwalk dw-refuse then ;
+: mvl-pair-build ( node walk -- image ) lf-meta-level-parts lf-meta-update-core mvl-kept ;
+: mvl-named-pair ( node walk -- image ) lf-meta-level-parts lf-meta-update mvl-kept ;
 : mvl-succ-build ( node walk -- image )
   over mvl-first swap dw-image 2dup swap mvl-first = if drop exit then
   nip lf-level-succ mvl-made ;
 : mvl-leaf-build ( node walk -- image )
   over mvl-value-of if swap dw-image nip else drop then ;
-: mvl-build ( node walk -- image )
-  over mvl-binary? if mvl-pair-build exit then
+: mvl-unary-build ( node walk -- image )
   over mvl-succ? if mvl-succ-build else mvl-leaf-build then ;
+: mvl-build ( node walk -- image )
+  over mvl-binary? if mvl-pair-build else mvl-unary-build then ;
+: mvl-named-build ( node walk -- image )
+  over mvl-binary? if mvl-named-pair else mvl-unary-build then ;
 : lf-level-instantiate-mvars ( level -- level' outcome ) ['] mvl-build mvl-walk dw-run ;
+: lf-level-instantiate-named ( level -- level' outcome )
+  dup lf-level-instantiate-mvars ok-then? 0= if nip no-result exit then
+  over = if outcome-ok exit then ['] mvl-named-build mvl-walk dw-run ;
 
 \ Terms, as Lean's instantiateMVars (its C++ instantiate_mvars, compared
 \ with pinned Lean by tests/front/check_meta.py): a binary node whose
@@ -833,9 +852,11 @@ end-structure
   if mv-beta-at else mv-delay-at then ;
 : mv-pair-build ( node walk -- image ) over mv-app? if mv-app-build else mv-rebuild then ;
 \ A Sort's level and a constant's universe arguments get their images
-\ (level-map.fs rebuilds the node when one changes).
-: mv-level-image ( level -- level' )
-  lf-level-instantiate-mvars dup ok? if drop else mv-refuse then ;
+\ (level-map.fs rebuilds the node when one changes): instantiateMVars's,
+\ or after naming levelMVarToParam's (mctx-named).
+: mv-level-of ( level -- level' outcome )
+  mctx mctx-named @ if lf-level-instantiate-named else lf-level-instantiate-mvars then ;
+: mv-level-image ( level -- level' ) mv-level-of dup ok? if drop else mv-refuse then ;
 : mv-sort-build ( node -- image ) ['] mv-level-image lf-meta-sort-remap mv-refuse ;
 : mv-const-build ( node -- image ) ['] mv-level-image lf-meta-const-remap mv-refuse ;
 : mv-leaf-build ( node walk -- image )
@@ -851,9 +872,13 @@ end-structure
 : mv-inst-run ( term -- term' outcome )
   mv-any-delay mctx mctx-delays !
   ['] mv-build ['] mv-inst-pending mv-twalk dw-on-terms dw-run ;
-: lf-instantiate-mvars ( term -- term' outcome )
-  mv-spine-block 0= if drop -1 outcome-full exit then
+: mv-instantiate ( term named? -- term' outcome )
+  mctx mctx-named ! mv-spine-block 0= if drop -1 outcome-full exit then
   mv-inst-run mctx mctx-spine heap-release ;
+: lf-instantiate-mvars ( term -- term' outcome ) false mv-instantiate ;
+\ The same once lf-level-mvar-to-param has named the level metavariables:
+\ their parents get Lean's updateMax! and updateIMax! (levelMVarToParam).
+: lf-instantiate-named ( term -- term' outcome ) true mv-instantiate ;
 \ A metavariable's type, instantiated (Lean's instantiateMVars
 \ (<- mvarId.getType)); invalid for one that is not live.
 : lf-mvar-type-instantiated ( mvar -- type outcome )

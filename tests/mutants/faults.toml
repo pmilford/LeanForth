@@ -11021,8 +11021,8 @@ reason = "FE1c: a constant keeps its universe parameters after instantiateLevelP
 [[fault]]
 id = "fe-lsimp-subsumption-skipped"
 file = "src/front/level-simp.fs"
-old = '''  dup ls-zero? lm-u and ?dup if exit then lm-subsumes ?dup if exit then'''
-new = '''  dup ls-zero? lm-u and ?dup if exit then'''
+old = '''  lm-same ?dup if exit then lm-zeros ?dup if exit then lm-subsumes ?dup if exit then'''
+new = '''  lm-same ?dup if exit then lm-zeros ?dup if exit then'''
 test = "$GFORTH tests/front/meta.fs"
 reason = "FE1c: mkLevelMax' 2 1 makes max 2 1 where Lean's subsumption rule gives 2"
 
@@ -11045,8 +11045,8 @@ reason = "FE1c: level equality takes two parameters of different names as equal"
 [[fault]]
 id = "fe-lparams-max-always-new"
 file = "src/front/level-params.fs"
-old = '''  lp-l-parts if lm-simp-max else drop lf-meta-max then lp-l-result ;'''
-new = '''  lp-l-parts drop drop lf-meta-max lp-l-result ;'''
+old = ''': lp-l-binary ( node walk -- image ) lf-meta-level-parts lf-meta-update lp-l-result ;'''
+new = ''': lp-l-binary ( node walk -- image ) lf-meta-level-parts drop false lf-meta-update lp-l-result ;'''
 test = "$GFORTH tests/front/meta.fs"
 reason = "FE1c: a max whose parts stay is made again where Lean's updateMax! keeps it (simpLevelMax')"
 
@@ -12671,8 +12671,8 @@ reason = "FE1c tidy-up d: a delayed assignment whose pending value still holds a
 [[fault]]
 id = "fe-inst-spine-table-unchecked"
 file = "src/front/mvars.fs"
-old = '''  mv-spine-block 0= if drop -1 outcome-full exit then'''
-new = '''  mv-spine-block drop'''
+old = '''  mctx mctx-named ! mv-spine-block 0= if drop -1 outcome-full exit then'''
+new = '''  mctx mctx-named ! mv-spine-block drop'''
 test = "$GFORTH tests/front/meta-heap.fs"
 reason = "FE1c tidy-up d: instantiateMVars runs with no spine table when the heap refuses it, instead of answering full"
 

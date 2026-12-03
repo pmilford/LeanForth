@@ -1,0 +1,38 @@
+\ Levels instantiated (review N1 of the statement slices, 2026-12-02): the
+\ Sort an Eq's type argument gets, and a constant's universe arguments,
+\ once their level metavariables are assigned or named, as Lean's
+\ instantiateMVars (C++ mk_max and mk_imax: max 1 2 is 2, max 1 (succ w)
+\ stays) and levelMVarToParam (updateIMax!) build them. The Lean twins are
+\ tests/front/tactics/universes/universes.lean.
+theorem lmv_types
+  Type explicit: x  x Type Prod  x Type Prod = explicit: h
+  h h =
+:= rfl
+end lmv_types
+
+theorem lmv_pprod
+  Nat True PProd  Nat True PProd = explicit: h
+  h h =
+:= rfl
+end lmv_pprod
+
+theorem lmv_succ
+  universe w
+  w Sort Nat PProd  w Sort Nat PProd = explicit: h
+  h h =
+:= rfl
+end lmv_succ
+
+theorem lmv_param_max
+  universe u universe v
+  u v max Sort Nat PProd explicit: x
+  x x =
+:= rfl
+end lmv_param_max
+
+theorem lmv_imax_hole
+  universe u
+  u _ imax Sort explicit: α  α explicit: a
+  a a =
+:= rfl
+end lmv_imax_hole

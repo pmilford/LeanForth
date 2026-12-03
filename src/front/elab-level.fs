@@ -39,10 +39,10 @@
 \   at most lf-decl-universe-capacity (8) parameters: one more is not
 \   supported yet (139), so the index never passes 8. Naming one at a
 \   time (the first unassigned one found, then the walk again) gives
-\   Lean's names; the caller instantiates term afterwards, which gives
-\   Lean's term: each name is new and distinct, so mkLevelMax' and
-\   mkLevelIMax' (Lean's updateMax! and updateIMax!) simplify nothing a
-\   metavariable did not (a parameter is as opaque as a metavariable).
+\   Lean's names; the caller instantiates term afterwards with mvars.fs's
+\   lf-instantiate-named, which rebuilds a max or imax over a named one
+\   with Lean's updateMax! and updateIMax!, as levelMVarToParam does
+\   (imax 1 ?u named u_1 is imax 1 u_1, max 1 (succ ?u) is succ u_1).
 \ - lf-level-mvar-first ( term -- level|0 outcome ): the first unassigned
 \   level metavariable of term in that order, 0 when none (elab-decl.fs:
 \   a def's, which Lean names after the value, is not supported yet).
@@ -151,7 +151,7 @@ defer el-level ( node depth -- level outcome )
 : elv-free? ( level -- flag ) dup lf-level-mvar-live? if elv-unset? else drop false then ;
 : elv-build ( node walk -- image )
   over elv-free? if drop exit then
-  over mvl-binary? if mvl-pair-images first-nonzero exit then
+  over mvl-binary? if lf-meta-level-images first-nonzero exit then
   over mvl-succ? if swap mvl-first swap dw-image exit then
   swap mvl-value-of if swap dw-image else drop 0 then ;
 : elv-twalk ( -- walk ) mctx mctx-hwalk ;

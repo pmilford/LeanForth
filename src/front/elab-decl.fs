@@ -141,7 +141,7 @@ action-of lfa-run-fresh constant edc-run-before
   lf-elab-synthesize dup ok? 0= if nip no-result exit then drop
   lf-instantiate-mvars lf-elab-meta ;
 : edc-to-params ( type -- type outcome )
-  dup lf-front-close-type lf-level-mvar-to-param ['] lf-instantiate-mvars ok-apply
+  dup lf-front-close-type lf-level-mvar-to-param ['] lf-instantiate-named ok-apply
   lf-elab-meta ;
 \ A def's level metavariable, in a binder's type or the statement: Lean
 \ names it after the value, which is not ported yet (139; statement

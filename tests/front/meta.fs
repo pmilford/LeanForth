@@ -429,6 +429,37 @@ T{ u v limx ls-tag -> lf-level-tag-imax }T
 T{ u zero 7 lm-simp-imax -> zero outcome-ok }T
 T{ u v 7 lm-simp-max u v 7 lm-simp-imax one two 7 lm-simp-max
    -> 7 outcome-ok 7 outcome-ok two outcome-ok }T
+\ Lean's C++ mk_max and mk_imax (review N1, 2026-12-02; pinned Lean's
+\ instantiateLevelMVars gives the same): two explicit levels the deeper
+\ (max 2 1 is 2); max (u+1) 1 and max 1 (u+1) stay maxes (mkLevelMax'
+\ gives u+1); an argument of a max on either side, zero, equal and the
+\ same base as mkLevelMax'; imax 1 u and imax 0 u are u (mkLevelIMax'
+\ keeps imax 1 u); v never zero gives mk_max; else a new imax.
+: kmx ( a b -- l ) lf-meta-mk-max ok? 0= abort" kmx" ;
+: kimx ( a b -- l ) lf-meta-mk-imax ok? 0= abort" kimx" ;
+T{ two one kmx one two kmx u u kmx zero u kmx u zero kmx -> two two u u u }T
+T{ u lsucc one kmx dup ls-tag swap lf-level-first@ ld-pred -> lf-level-tag-max u }T
+T{ one u lsucc kmx dup ls-tag swap lf-level-first@ -> lf-level-tag-max one }T
+T{ u v lmax dup u kmx = u v lmax dup v swap kmx = -> true true }T
+T{ u 2 lsuccs dup u lsucc kmx = u u 3 lsuccs kmx lm-offset -> true 3 }T
+T{ one u kimx zero u kimx one u limx ls-tag -> u u lf-level-tag-imax }T
+T{ u one kimx dup ls-tag swap lf-level-second@ u zero kimx u u kimx -> lf-level-tag-max one zero u }T
+T{ two u kimx ls-tag u v kimx ls-tag -> lf-level-tag-imax lf-level-tag-imax }T
+T{ u lsucc one kimx ls-tag u lsucc one limx ls-tag -> lf-level-tag-max lf-level-tag-succ }T
+\ Rebuilding m1 (max (u+1) 1, raw) and i1 (imax 1 u): Lean's updateMax!
+\ (lf-meta-update) simplifies when kept and when made; C++ update_max
+\ (lf-meta-update-core) keeps the node, else mk_max or mk_imax.
+u lsucc constant u1
+u1 one lmax constant m1
+one u limax constant i1
+T{ u1 one m1 true lf-meta-update u1 one m1 false lf-meta-update
+   -> u1 outcome-ok u1 outcome-ok }T
+T{ u1 one m1 true lf-meta-update-core u1 one m1 false lf-meta-update-core swap ls-tag
+   -> m1 outcome-ok outcome-ok lf-level-tag-max }T
+T{ one u i1 true lf-meta-update one u i1 false lf-meta-update swap ls-tag
+   -> i1 outcome-ok outcome-ok lf-level-tag-imax }T
+T{ one u i1 true lf-meta-update-core one u i1 false lf-meta-update-core
+   -> i1 outcome-ok u outcome-ok }T
 \ Deep: equality and isNeverZero over 10,000 successors in loops.
 T{ u 10000 lsuccs u 10000 lsuccs l= zero 10000 lsuccs v lmax nz? -> true true }T
 T{ cuv ps ls -1 lf-meta-instantiate-level-params 99999 2 ilp

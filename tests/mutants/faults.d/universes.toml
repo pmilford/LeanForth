@@ -1,7 +1,8 @@
 # Planted faults of universe levels and sorts in statements (statement slice A:
 # src/front/level-syntax.fs, src/front/elab-level.fs, the sort arm of
 # src/front/reader.fs, the Unknown identifier of src/front/elab-term.fs and the
-# naming call of src/front/elab-decl.fs), read with faults.toml as one list
+# naming call of src/front/elab-decl.fs; the re-check's N1: the level rebuilds of
+# src/front/mvars.fs and src/front/level-simp.fs), read with faults.toml as one list
 # (scripts/mutants.py).
 
 [[fault]]
@@ -105,8 +106,8 @@ reason = "statement slice A: a def's level metavariables named after its header 
 [[fault]]
 id = "sa-no-mvar-to-param"
 file = "src/front/elab-decl.fs"
-old = '''  dup lf-front-close-type lf-level-mvar-to-param ['] lf-instantiate-mvars ok-apply'''
-new = '''  dup lf-front-close-type drop outcome-ok ['] lf-instantiate-mvars ok-apply'''
+old = '''  dup lf-front-close-type lf-level-mvar-to-param ['] lf-instantiate-named ok-apply'''
+new = '''  dup lf-front-close-type drop outcome-ok ['] lf-instantiate-named ok-apply'''
 test = "$GFORTH tests/front/tactics/universes/test.fs"
 reason = "statement slice A: levelMVarToParam not called (a theorem's _ left unnamed)"
 
@@ -141,3 +142,51 @@ old = '''  dup lf-level-value? if drop true exit then lsx-hides? if lsx-hidden t
 new = '''  lf-level-value? ;'''
 test = "$GFORTH tests/front/tactics/universes/test.fs"
 reason = "statement review G1: a variable that hides a universe parameter below Type taken as a term (a confusing 18 at :=) instead of 139 at the sort"
+
+[[fault]]
+id = "n1-inst-max-raw"
+file = "src/front/mvars.fs"
+old = ''': mvl-pair-build ( node walk -- image ) lf-meta-level-parts lf-meta-update-core mvl-kept ;'''
+new = ''': mvl-pair-build ( node walk -- image ) lf-meta-level-parts >r lf-level-tag@ lf-level-binary room-result r> drop mvl-kept ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/universes/check.py"
+reason = "statement re-check N1: instantiateMVars rebuilds a max with no simplification (Eq's Sort (max 1 2) where pinned Lean has Sort 2)"
+
+[[fault]]
+id = "n1-inst-lean-rules"
+file = "src/front/mvars.fs"
+old = ''': mvl-pair-build ( node walk -- image ) lf-meta-level-parts lf-meta-update-core mvl-kept ;'''
+new = ''': mvl-pair-build ( node walk -- image ) lf-meta-level-parts lf-meta-update mvl-kept ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/universes/check.py"
+reason = "statement re-check N1: instantiateMVars with mkLevelMax' instead of Lean's C++ mk_max (lmv_succ's Sort (max 1 (succ w)) becomes Sort (succ w))"
+
+[[fault]]
+id = "n1-named-core-rules"
+file = "src/front/mvars.fs"
+old = ''': mvl-named-pair ( node walk -- image ) lf-meta-level-parts lf-meta-update mvl-kept ;'''
+new = ''': mvl-named-pair ( node walk -- image ) lf-meta-level-parts lf-meta-update-core mvl-kept ;'''
+test = "$GFORTH tests/front/front.fs"
+reason = "statement re-check N1: levelMVarToParam's rebuild with C++ mk_imax (imax 1 ?u named u_1 becomes u_1 where Lean keeps imax 1 u_1)"
+
+[[fault]]
+id = "n1-named-every-level"
+file = "src/front/mvars.fs"
+old = '''  over = if outcome-ok exit then ['] mvl-named-build mvl-walk dw-run ;'''
+new = '''  drop ['] mvl-named-build mvl-walk dw-run ;'''
+test = "$GFORTH tests/front/front.fs"
+reason = "statement re-check N1: levelMVarToParam's simplification applied to a level with no metavariable (Lean's main keeps it)"
+
+[[fault]]
+id = "n1-mk-imax-no-one"
+file = "src/front/level-simp.fs"
+old = ''': lk-irules ( u v -- u v code ) li-right ?dup if exit then over ls-low? li-left ;'''
+new = ''': lk-irules ( u v -- u v code ) li-right ?dup if exit then over ls-zero? li-left ;'''
+test = "$GFORTH tests/front/meta.fs"
+reason = "statement re-check N1: C++ mk_imax without is_one (imax 1 u stays where instantiateLevelMVars gives u)"
+
+[[fault]]
+id = "n1-mk-max-no-in-max"
+file = "src/front/level-simp.fs"
+old = '''  lk-in-max ?dup if exit then lm-bases ;'''
+new = '''  lm-bases ;'''
+test = "$GFORTH tests/front/meta.fs"
+reason = "statement re-check N1: C++ mk_max without the max-argument rule (max (max u v) u stays a new max)"

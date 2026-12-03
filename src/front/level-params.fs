@@ -24,7 +24,12 @@
 \ Outcomes: ok; invalid for a negative count or a term or level not in
 \ the store; full when a store or the heap has no room. Untrusted
 \ front-end code.
-\ Words: lf-meta-level-params, lf-meta-instantiate-level-params.
+\ - lf-meta-level-images ( node walk -- i1 i2 ) and lf-meta-level-parts
+\   ( node walk -- i1 i2 node kept? ): a max's or imax's parts' images in
+\   a level walk, the second with whether they are its own; mvars.fs's
+\   level walks use them too.
+\ Words: lf-meta-level-params, lf-meta-instantiate-level-params,
+\ lf-meta-level-images, lf-meta-level-parts.
 \ State: the record lp-state (the substitution and the walks), a member of
 \ the checker context (ADR 0009).
 
@@ -71,15 +76,16 @@ end-structure
   r> lp-second-pending ;
 : lp-lrefuse ( outcome -- ) lp-state lp-ldw dw-refuse ;
 : lp-l-result ( w outcome -- w ) dup ok? if drop else lp-lrefuse then ;
-: lp-l-images ( node walk -- i1 i2 )
+\ A max's or imax's parts' images in a level walk, and with kept? when
+\ both are its own parts (Lean's ptrEq test in updateMax!), shared with
+\ mvars.fs's instantiation.
+: lf-meta-level-images ( node walk -- i1 i2 )
   over lf-level-first@ over dw-image -rot swap lf-level-second@ swap dw-image ;
 : lp-l-same? ( i1 i2 node -- i1 i2 flag )
   >r 2dup r@ lf-level-second@ = swap r> lf-level-first@ = and ;
-: lp-l-parts ( node walk -- i1 i2 node kept? ) over >r lp-l-images r@ lp-l-same? r> swap ;
-: lp-l-max ( node walk -- image )
-  lp-l-parts if lm-simp-max else drop lf-meta-max then lp-l-result ;
-: lp-l-imax ( node walk -- image )
-  lp-l-parts if lm-simp-imax else drop lf-meta-imax then lp-l-result ;
+: lf-meta-level-parts ( node walk -- i1 i2 node kept? )
+  over >r lf-meta-level-images r@ lp-l-same? r> swap ;
+: lp-l-binary ( node walk -- image ) lf-meta-level-parts lf-meta-update lp-l-result ;
 : lp-l-succ ( node walk -- image )
   over lf-level-first@ swap dw-image 2dup swap lf-level-first@ = if drop exit then
   nip lf-level-succ room-result lp-l-result ;
@@ -89,8 +95,8 @@ end-structure
 : lp-l-build ( node walk -- image )
   over lf-level-params? 0= if drop exit then
   over ls-tag case lf-level-tag-param of drop lp-l-param endof
-    lf-level-tag-succ of lp-l-succ endof  lf-level-tag-max of lp-l-max endof
-    lf-level-tag-imax of lp-l-imax endof  >r drop r> endcase ;
+    lf-level-tag-succ of lp-l-succ endof  lf-level-tag-max of lp-l-binary endof
+    lf-level-tag-imax of lp-l-binary endof  >r drop r> endcase ;
 ' lp-l-build ' lp-l-pending 2constant lp-l-hooks
 : lp-lwalk ( -- walk ) lp-l-hooks lp-state lp-ldw dw-on-levels ;
 : lp-level ( level -- level' outcome )

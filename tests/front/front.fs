@@ -617,8 +617,9 @@ mv-natural new constant m2
 T{ m2 cy prop app lf-mvar-assign m2 lf-mvar-value -> outcome-invalid false }T
 T{ prop lf-mvar-assignable? -> false }T
 
-\ Level max: a part that changes is rebuilt, a level with none is kept,
-\ and the occurs check looks through max.
+\ Level max: a part that changes is rebuilt by Lean's C++ mk_max (max ?w 1
+\ with ?w 1 is 1), a level with none is kept (max 1 0 too), and the
+\ occurs check looks through max.
 lf-mctx-reset
 T{ lf-level-mvar-new nip -> outcome-ok }T
 lf-level-count @ 1- constant w
@@ -627,8 +628,31 @@ w one lmax constant wmax
 one 0 lmax constant fixed
 T{ w wmax lf-level-mvar-assign w lf-level-mvar-value -> outcome-invalid false }T
 T{ w one lf-level-mvar-assign w 99999 lf-level-mvar-assign -> outcome-ok outcome-invalid }T
-T{ wmax lf-level-instantiate-mvars swap dup wmax = swap mvl-first -> outcome-ok false one }T
+T{ wmax lf-level-instantiate-mvars -> one outcome-ok }T
 T{ fixed lf-level-instantiate-mvars -> fixed outcome-ok }T
+\ The two instantiations (review N1, 2026-12-02), with n1x and n1y named
+\ the parameter n1p: instantiateMVars's C++ update_max keeps max (n1p+1) 1
+\ a max and makes imax 1 n1p n1p; levelMVarToParam's updateMax!
+\ (lf-level-instantiate-named) makes n1p+1 and keeps imax 1 n1p, and keeps
+\ a level with no metavariable as it is (fixed; pmax, max (n1p+1) 1).
+: limax ( a b -- level ) lf-level-tag-imax lf-level-binary 0= abort" imax" ;
+0 s" p" lf-name-str drop lf-level-param drop constant n1p
+T{ lf-level-mvar-new nip lf-level-mvar-new nip -> outcome-ok outcome-ok }T
+lf-level-count @ 2 - constant n1x  lf-level-count @ 1- constant n1y
+n1x lf-level-succ drop one lmax constant xmax
+one n1y limax constant yimax
+n1p lf-level-succ drop one lmax constant pmax
+T{ n1x n1p lf-level-mvar-assign n1y n1p lf-level-mvar-assign -> outcome-ok outcome-ok }T
+T{ xmax lf-level-instantiate-mvars drop dup lf-level-tag@ swap mvl-first mvl-first
+   -> lf-level-tag-max n1p }T
+T{ xmax lf-level-instantiate-named drop dup lf-level-tag@ swap mvl-first -> lf-level-tag-succ n1p }T
+T{ yimax lf-level-instantiate-mvars yimax lf-level-instantiate-named drop lf-level-tag@
+   -> n1p outcome-ok lf-level-tag-imax }T
+T{ pmax lf-level-instantiate-named fixed lf-level-instantiate-named
+   -> pmax outcome-ok fixed outcome-ok }T
+T{ yimax sort-of dup lf-instantiate-mvars drop lf-term-first@
+   swap lf-instantiate-named drop lf-term-first@ lf-level-tag@ -> n1p lf-level-tag-imax }T
+T{ 99999 lf-level-instantiate-named -> -1 outcome-invalid }T
 \ The occurs check follows an assigned level metavariable to its value;
 \ a Sort over a level with none is kept.
 T{ lf-level-mvar-new nip -> outcome-ok }T

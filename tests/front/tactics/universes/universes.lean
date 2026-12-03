@@ -33,6 +33,16 @@ theorem un_sort0 (p : Sort) (h : p) : p := h
 theorem un_sort_eq : Prop = Prop := rfl
 theorem un_type_eq.{u} : Type u = Type u := rfl
 
+-- Levels instantiated (review N1, 2026-12-02): instantiateMVars's C++ mk_max (lmv_types,
+-- lmv_pprod, lmv_succ: max 1 (succ w), where mkLevelMax' would give succ w),
+-- levelMVarToParam's updateIMax! (lmv_imax_hole), a constant's level a max (lmv_param_max).
+set_option linter.checkUnivs false
+theorem lmv_types (x : Type) (h : Prod x Type = Prod x Type) : h = h := rfl
+theorem lmv_pprod (h : PProd Nat True = PProd Nat True) : h = h := rfl
+theorem lmv_succ.{w} (h : PProd (Sort w) Nat = PProd (Sort w) Nat) : h = h := rfl
+theorem lmv_param_max.{u, v} (x : PProd (Sort (max u v)) Nat) : x = x := rfl
+theorem lmv_imax_hole.{u} (α : Sort (imax u _)) (a : α) : a = a := rfl
+
 def pl (l : Level) : String := match l.toNat with
   | some n => toString n
   | none => match l with
@@ -66,5 +76,6 @@ def dump (n : Name) : MetaM Unit := do
   for n in [``un_declared, ``un_auto, ``un_mixed, ``un_skip, ``un_order, ``un_const_args,
             ``un_const_level, ``un_const_max, ``un_max, ``un_imax,
             ``un_succ, ``un_max_hole, ``un_offsets, ``un_prop, ``un_type, ``un_sort0, ``un_sort_eq,
-            ``un_type_eq] do
+            ``un_type_eq, ``lmv_types, ``lmv_pprod, ``lmv_succ, ``lmv_param_max,
+            ``lmv_imax_hole] do
     dump n

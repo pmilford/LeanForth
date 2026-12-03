@@ -14,7 +14,20 @@
 \   which gives d where mkLevelMax' would make a new node;
 \ - lf-meta-imax ( u v -- w outcome ): mkLevelIMax' (v never zero: the
 \   max; v zero or u zero: v; u == v: u; else a new imax), and
-\   lm-simp-imax, simpLevelIMax'.
+\   lm-simp-imax, simpLevelIMax';
+\ - lf-meta-mk-max and lf-meta-mk-imax ( u v -- w outcome ): Lean's C++
+\   mk_max (level.cpp 81-104) and mk_imax (112-123), which its
+\   instantiateLevelMVars (the extern lean_instantiate_level_mvars,
+\   Lean/MetavarContext.lean:593-599) uses through update_max (308-315)
+\   for a max or imax a part of which changes. mk_max differs from
+\   mkLevelMax' in its first rule, two explicit levels give the deeper
+\   (the first on a tie), and has no rule for an explicit level below
+\   the other's offset (max (succ u) 1 stays a max); mk_imax gives v when
+\   u is zero or one (imax 1 u is u). Pinned Lean shows both
+\   (tests/front/tactics/universes/universes.lean, the lmv theorems);
+\ - lf-meta-update ( u v node kept? -- w outcome ): Lean's updateMax! and
+\   updateIMax! (Level.lean:575-595), and lf-meta-update-core, its C++
+\   update_max (level.cpp 308-315), node rebuilt over parts u v.
 \ Equality and isNeverZero keep their pending pairs on a heap stack, so
 \ no level's depth needs the host's stacks (plan task 6.2.0).
 \ Outcomes: ok; full when the store or the heap has no room. Untrusted.
@@ -102,16 +115,18 @@ require ../core/levels.fs
   ['] lf-level-first@ lm-arg= ?dup if exit then ['] lf-level-second@ lm-arg= ;
 \ subsumes u v: take u; subsumes v u: take v.
 : lm-subsumes ( u v -- u v code ) 2dup lm-above? if lm-u else lm-in-max then ;
-\ (lm-subsumes gives u, the next rule or an end; u becomes v.)
+\ (A rule run on the pair swapped, v u: its u is v.)
 : lm-flip ( code -- code' ) dup lm-u = if drop lm-v then ;
-: lm-subsumed ( u v -- u v code ) swap lm-subsumes lm-flip >r swap r> ;
+: lm-flipped ( v u code -- u v code' ) lm-flip >r swap r> ;
+: lm-subsumed ( u v -- u v code ) swap lm-subsumes lm-flipped ;
 : lm-higher ( u v -- code ) lm-offset swap lm-offset <= if lm-u else lm-v then ;
 : lm-bases ( u v -- u v code )
   2dup ld-base swap ld-base lf-meta-level= dup ok? 0= if nip lm-ends + exit then
   drop if 2dup lm-higher else lm-next then ;
+: lm-zeros ( u v -- u v code )
+  over ls-zero? lm-v and ?dup if exit then dup ls-zero? lm-u and ;
 : lm-rules ( u v -- u v code )
-  lm-same ?dup if exit then over ls-zero? lm-v and ?dup if exit then
-  dup ls-zero? lm-u and ?dup if exit then lm-subsumes ?dup if exit then
+  lm-same ?dup if exit then lm-zeros ?dup if exit then lm-subsumes ?dup if exit then
   lm-subsumed ?dup if exit then lm-bases ;
 : lm-take ( u v code -- w outcome )
   dup lm-ends < if lm-u = if drop else nip then outcome-ok exit then
@@ -121,14 +136,45 @@ require ../core/levels.fs
 : lm-simp-max ( u v d -- w outcome )
   >r lm-rules ?dup if r> drop lm-take else 2drop r> outcome-ok then ;
 
-\ mkLevelIMaxCore's rules.
-: li-rules ( u v -- u v code )
-  dup lf-meta-never-zero? lm-max lm-when ?dup if exit then
-  dup ls-zero? lm-v and ?dup if exit then
-  over ls-zero? lm-v and ?dup if exit then lm-same ;
-: li-take ( u v code -- w outcome )
-  dup lm-max = if drop lf-meta-max else lm-take then ;
+\ mkLevelIMaxCore's rules: v never zero, the max; v zero, v; then u
+\ passing the left side's test (flag), v; u == v, u. li-take ends a
+\ code, the max by xt ( u v -- w outcome ).
+: li-right ( u v -- u v code )
+  dup lf-meta-never-zero? lm-max lm-when ?dup if exit then dup ls-zero? lm-v and ;
+: li-left ( u v flag -- u v code ) lm-v and ?dup if exit then lm-same ;
+: li-rules ( u v -- u v code ) li-right ?dup if exit then over ls-zero? li-left ;
+: li-take ( u v code xt -- w outcome )
+  over lm-max = if nip execute else drop lm-take then ;
 : lf-meta-imax ( u v -- w outcome )
-  li-rules ?dup if li-take else lf-level-imax room-result then ;
+  li-rules ?dup if ['] lf-meta-max li-take else lf-level-imax room-result then ;
 : lm-simp-imax ( u v d -- w outcome )
-  >r li-rules ?dup if r> drop li-take else 2drop r> outcome-ok then ;
+  >r li-rules ?dup if r> drop ['] lf-meta-max li-take else 2drop r> outcome-ok then ;
+
+\ Lean's C++ mk_max: both explicit, the deeper; equal; a zero side; one
+\ side an argument of the other's max (the second's first); same base.
+: lk-explicit ( u v -- u v code )
+  2dup ls-explicit? swap ls-explicit? and if 2dup lm-higher else lm-next then ;
+: lk-in-max ( u v -- u v code ) swap lm-in-max lm-flipped ?dup if exit then lm-in-max ;
+: lk-rules ( u v -- u v code )
+  lk-explicit ?dup if exit then lm-same ?dup if exit then lm-zeros ?dup if exit then
+  lk-in-max ?dup if exit then lm-bases ;
+: lf-meta-mk-max ( u v -- w outcome )
+  lk-rules ?dup if lm-take else lf-level-max room-result then ;
+\ mk_imax: mkLevelIMaxCore's rules with a left side zero or one (is_one).
+: ls-one? ( level -- flag ) dup ls-succ? if ld-pred ls-zero? else drop false then ;
+: ls-low? ( level -- flag ) dup ls-zero? swap ls-one? or ;
+: lk-irules ( u v -- u v code ) li-right ?dup if exit then over ls-low? li-left ;
+: lf-meta-mk-imax ( u v -- w outcome )
+  lk-irules ?dup if ['] lf-meta-mk-max li-take else lf-level-imax room-result then ;
+
+\ Rebuilding node, a max or an imax, over parts u v (kept? when they are
+\ its own): Lean's updateMax! and updateIMax! (Level.lean:575-595; when
+\ kept simpLevelMax' or simpLevelIMax', else mkLevelMax' or mkLevelIMax')
+\ and its C++ update_max (level.cpp 308-315; when kept the node, else
+\ mk_max or mk_imax).
+: lm-simp ( u v node -- w outcome ) dup ls-max? if lm-simp-max else lm-simp-imax then ;
+: lm-make ( u v node -- w outcome ) ls-max? if lf-meta-max else lf-meta-imax then ;
+: lk-make ( u v node -- w outcome ) ls-max? if lf-meta-mk-max else lf-meta-mk-imax then ;
+: lf-meta-update ( u v node kept? -- w outcome ) if lm-simp else lm-make then ;
+: lf-meta-update-core ( u v node kept? -- w outcome )
+  if nip nip outcome-ok else lk-make then ;
