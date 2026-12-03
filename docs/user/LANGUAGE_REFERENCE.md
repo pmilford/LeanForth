@@ -888,8 +888,12 @@ on the stack: `Type` alone is `Sort 1`, `Sort` alone `Sort 0`, and a bare
 numeral is never taken, so Lean's `Type 2` has no natural spelling (`2 Type
 explicit: x` leaves two values, error 18; Init's 640 one-line simp
 statements need none). A level in a term's place is Lean's "Unknown
-identifier" (455): `u explicit: x` and `u v max explicit: x` at `u`, `u v
-imax explicit: x` at `imax`.
+identifier" (455), reported at `end` with the place it names: `u explicit: x`
+and `u v max explicit: x` name `u`, `u v imax explicit: x` names `imax`; when
+the variable is then applied (`x x =`), error 73 at `x` comes first. A `rfl`
+or `<< >>` proof term that does not typecheck (`n 1 + n =` by `rfl`) is
+answered 131, not supported, where Lean says type mismatch; `by-rfl` on it is
+refused (97).
 
 A theorem or an axiom whose statement leaves level metavariables (from `_`,
 or from a constant such as `PUnit` whose level nothing fixes) has them named
