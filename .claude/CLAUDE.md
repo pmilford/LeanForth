@@ -22,6 +22,10 @@ OpenAI Codex. Codex-era docs (`docs/project/CODEX_HANDOFF.md`, `prompts/FIRST_CO
   `ELAN_HOME` pointing at `.tools/elan`**: elan otherwise downloads a 3 GB
   toolchain into `~/.elan`. `.claude/settings.local.json` sets `ELAN_HOME` on
   this machine. Prefer the toolchain binary above.
+- The C++ source of the pinned Lean commit (kernel, runtime, library; `lean --githash` = tag v4.35.0 =
+  `eb6cafb7`) is at `.tools/lean-src/v4.35.0/` (owner, 2026-12-02): read it for rules Lean implements in C++
+  (`src/kernel/level.cpp`, `src/library/instantiate_mvars.cpp`) instead of inferring them from probes. After a
+  toolchain change, download the archive of the new `lean --githash` the same way.
 - `.tools/` is gitignored, machine-local (~3 GB) and the user's data. Never
   delete it or anything else that was not explicitly planned (see `AGENTS.md`).
 

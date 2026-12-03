@@ -947,7 +947,7 @@ The fixes are `b0a83a72..8e6e7d90` (`e0a66d7d`, `6ee8538c`, `bdf02220`: `mv-view
 
 | Finding | Resolution |
 |---|---|
-| B1 | Fixed in `e0a66d7d`. Lean: `levelMVarToParamHeaders` runs `levelMVarToParam` on `header.type`, the closed header, binders included, then `instantiateMVars` (Elab/MutualDef.lean:1148-1160); `elabFunValues` elaborates the value under `forallBoundedTelescope header.type header.numParams` (MutualDef.lean:536), so the value's free variables have the rebuilt binder types. `elab-decl.fs`'s `edc-to-params` now closes the header, names it, rebuilds the whole closed type with `lf-instantiate-named`, and opens it again (`edc-reopen`, `edc-param`, `edc-retyped` with `instantiate.fs`'s `lf-meta-open`, `edc-reopened`): each parameter's local is put in place on a new free variable of its rebuilt binder's type by `mvars.fs`'s new `lf-mctx-retype` (Lean's setType; the core keeps a free variable's type with it, as `meta-tactic/assert.fs`'s replaceLocalDeclDefEq does), the statement is the rebuilt type's body over them. Twins equal to pinned Lean node for node: `lmv_binder_type` (q6), `lmv_binder` (q1), `lmv_binder_eq` (q2), `lmv_binder_by` (q3, whose step log shows `Y : Sort u_1`) in `universes/un-instantiated.lf` and `universes.lean`. Unit tests of `lf-mctx-retype` in `front.fs` (the local moved, the other kept; a free variable the view does not hold: invalid; a full local context: full; the view unchanged on both). Faults `n1-header-binders-kept` (the old flow) and `n1-retype-view-kept` caught; `sa-no-mvar-to-param`'s old text follows the changed line. Optional and auto-parameter annotations, which `forallBoundedTelescope`'s `cleanupAnnotations` would strip, cannot be written in a natural-form header yet. |
+| B1 | Fixed in `e0a66d7d`. Lean: `levelMVarToParamHeaders` runs `levelMVarToParam` on `header.type`, the closed header, binders included, then `instantiateMVars` (Elab/MutualDef.lean:1148-1160); `elabFunValues` elaborates the value under `forallBoundedTelescope header.type header.numParams` (MutualDef.lean:536), so the value's free variables have the rebuilt binder types. `elab-decl.fs`'s `edc-to-params` now closes the header, names it, rebuilds the whole closed type with `lf-instantiate-named`, and opens it again (`edc-reopen`, `edc-param`, `edc-retyped` with `instantiate.fs`'s `lf-meta-open`, `edc-reopened`): each parameter's local is put in place on a new free variable of its rebuilt binder's type by `mvars.fs`'s new `lf-mctx-retype` (Lean's setType; the core keeps a free variable's type with it, as `meta-tactic/assert.fs`'s replaceLocalDeclDefEq does), the statement is the rebuilt type's body over them. Twins equal to pinned Lean node for node: `lmv_binder_type` (q6), `lmv_binder` (q1), `lmv_binder_eq` (q2), `lmv_binder_by` (q3, whose step log shows `Y : Sort u_1`) in `universes/un-instantiated.lf` and `universes.lean`. Unit tests of `lf-mctx-retype` in `front.fs` (the local moved, the other kept; a free variable the view does not hold: invalid; a full local context: full; the view unchanged on both). Faults `n1-header-binders-kept` (the old flow) and `n1-retype-view-kept` caught; `sa-no-mvar-to-param`'s old text follows the changed line. Optional and auto-parameter annotations, which `forallBoundedTelescope`'s `cleanupAnnotations` would strip, ~~cannot be written in a natural-form header~~ (corrected by the third re-check, R1: they can be written and are accepted, see below) yet. |
 | B2 | Fixed in `e0a66d7d`. Lean: `visitLevel` (MetavarContext.lean:1462-1476) rebuilds `succ` by `updateSucc!`, `max` and `imax` by `updateMax!`/`updateIMax!` (Level.lean:575-595: `simpLevelMax'`/`simpLevelIMax'` when both parts are pointer-equal, else `mkLevelMax'`/`mkLevelIMax'`, the same rules), keeps `zero` and a parameter, descends into an assigned metavariable's value (`some v => visitLevel v`), and names an unassigned one; `main` (1478-1492) returns a term with no metavariable as it is (`!e.hasMVar`), visits a Sort's level, and for a constant with one `us.mapM visitLevel`, every level. `lf-level-instantiate-named` is now `visitLevel` alone (`['] lf-meta-update mvl-run`); the term walk decides per node: `mv-kept?` (only after naming, `mv-named?`) keeps a Sort or constant none of whose levels has a metavariable, by the new `lf-level-has-mvar?` (Level.hasMVar: the occurs walk's target -3, any metavariable, assigned or not); `mv-sort-mvar?`, `mv-const-mvar?` (`find-index` over the constant's pairs), `mv-arg-mvar?`, `mv-has-mvar?`. The comment above `mvl-made` and `elab-level.fs`'s description (`6ee8538c`) say this. The fault `n1-named-every-level` now pins the right contract (a node with no metavariable kept: `Sort (max (n1p+1) 1)` stays); new faults `n1-named-per-level` (the old per-level keep: B2 itself), `n1-named-sort-mvar-skipped`, `n1-has-mvar-never`, all caught. p3's rows: `PProd.{max 1 (succ w), ?b}` to `PProd.{succ w, u_1}` end to end in `lmv_binder` and `lmv_binder_eq` (its statement's copy of h's type) against pinned Lean, and as unit rows in `front.fs` (`C.{max (n1p+1) 1, ?x}` gives `C.{n1p+1, n1p}`); `PProd.{max 1 (succ w), 1}` kept: `C.{max (n1p+1) 1, max 1 0}` kept; `Sort (max (max 1 (succ w)) ?c)`: a Sort with a metavariable visited, `Sort (max (succ ?x) 1)` becomes `Sort (n1p+1)`, while a Sort without one is kept. (Row 3 cannot be written in a statement as such: `elabLevel`'s `mkLevelMax'` makes `max 1 (w+1)` `succ w` at the source, as Lean's does.) Refusal sweeps (`tests/support/meta-sweeps.fs`) of the named walk in `infer.fs`: a constant over `max ?a ?b` and `max 1 0`, and a Sort over `max ?a ?b`, with each heap request refused in turn and each term or level refused: the answer or full, never another term. |
 | P1 | No change needed; twins added. Lean's `isLevelDefEqAuxImpl` (Meta/LevelDefEq.lean:145-175) peels successors, compares by `getLevelOffset`, then instantiates and normalizes both sides (151-157) and starts again when either changes, before `solve` (101-143) in both orders. `level-defeq.fs`'s `ld-round` does that in that order (`ld-peel`, `ld-bases`, `ld-normal` = `lf-level-instantiate-mvars` then `level-normalize.fs`'s `lf-meta-level-normalize`, then `ld-solve2`). Pinned Lean's own trace of q1 (`set_option trace.Meta.isLevelDefEq.step true`) shows `?u.4 := max (max 1 ?u.5) ?u.6` and `?u.6 := max (max 1 ?u.7) ?u.8`: Lean too assigns the unnormalized-looking level, because `Level.normalize` (Level.lean:382) keeps that form (the explicit 1 survives, no other argument having an offset; the arguments sorted 1, ?a, ?b and joined from the left by `mkMaxAux`). The `max 1 (succ w)` of q1-q3 came from B1 and B2: Lean's `levelMVarToParam` visits every level of h's `PProd.{?c, ?d}` (?d becomes u_1), and `updateMax!` makes `max 1 (succ w)` `succ w`. With B1 and B2 fixed, q1, q2 and q3 equal pinned Lean (`lmv_binder`, `lmv_binder_eq`, `lmv_binder_by`; q2's `Eq.{max (succ w) u_1}` against `rfl.{max u_1 (succ w)}` is pinned there). |
 | L1 | Fixed in `e0a66d7d`: the reviewer's two killing rows in `meta.fs` (`simpLevelMax' u 0` is u; `simpLevelIMax' u 0` is 0) and one for the made branch; fault `n1-update-kept-swapped` (F7) caught by `meta.fs`. Style note: tried in `e0a66d7d` (`lm-simp`, `lm-make`, `lk-make`) and withdrawn in `0587f3b1`: each split word is the recorded `a? if b else c then` idiom of the duplicates baseline, and the four-item effect `( u v node kept? -- w outcome )` mirrors `updateMax! lvl lhs rhs` with its kept test (said in the comment). The fault's old text is the kept line of `lf-meta-update`. |
@@ -956,3 +956,266 @@ The fixes are `b0a83a72..8e6e7d90` (`e0a66d7d`, `6ee8538c`, `bdf02220`: `mv-view
 | q9, q10, q12, q13, q14 | Not changed. They write `max 1 _`, `imax 1 _`, `max _ 1`, `imax _ 1` and `imax _ _`: two operands neither of which is a universe name. The owner's decision "Levels read by position" (OWNER_DECISIONS.md, point 3) has `max` and `imax` take universe-name operands, and otherwise be the constants of those names (error 1 today, failing closed). Reading `_` alone as a level operand would change that decision, so it is a question for the owner, not a local fix in `level-syntax.fs`. |
 
 No golden changed: `universes.golden` gains the four new twins' eight lines from pinned Lean (`check.py --lean --write-golden`), `universes/steps.golden` gains `lmv_binder_by`'s log; no other line moved. The re-check of these fixes by an independent reviewer has not been done yet.
+
+
+## Addendum to the second re-check: the rules compared with pinned Lean's C++ source
+
+The C++ source of the pinned commit (eb6cafb7, tag v4.35.0) was downloaded on 2026-12-02 at the owner's word; the re-checker then compared the words with it line by line.
+
+RE-CHECK: level instantiation (N1), addendum: compared line by line with pinned Lean's C++ source
+
+This adds to my earlier report; the findings and verdict there stand. Range reviewed: 0a06c806..b0a83a72.
+Findings by severity (unchanged): blocking 0 on trust or soundness; high 1 (B1); medium 2 (B2, P1); low 1 (L1); 1 style note plus 1 doc note.
+- The C++ source confirms the implementer's rule claims rule by rule, and LeanForth's "unchanged" test is equivalent to Lean's `is_eqp`.
+- The verdict stays blocking only because of B1 (header binder types miss the levelMVarToParam rebuild) and B2 (a constant's universe argument with no metavariable is kept). Both are Lean-side levelMVarToParam differences, outside the C++ rules.
+
+Source read: `/home/peter/code/LeanForth/.tools/lean-src/v4.35.0/lean4-eb6cafb7290e8bd5f2937522d8d804f58f02bafc/src/` — `kernel/level.cpp` and `library/instantiate_mvars.cpp`.
+
+## mk_max (level.cpp:81-104) against `lf-meta-mk-max` (level-simp.fs: `lk-rules`, `lm-or-max`)
+
+| C++ rule, in order | LeanForth | Same? |
+|---|---|---|
+| 1. both `is_explicit`: `get_depth(l1) >= get_depth(l2) ? l1 : l2` (82-83). For succ^n 0 the depth is n. | `lk-explicit` → `lm-higher`: `kv <= ku` takes u, so a tie gives the first | yes |
+| 2. `l1 == l2` gives l1 (84). `operator==` (level.cpp:125) is structural: kind, hash, then eqp, then the parts. | `lm-same`: `lf-meta-level=`, structural | yes |
+| 3. `is_zero(l1)` gives l2; 4. `is_zero(l2)` gives l1 (86-89) | `lm-zeros`, in the same order | yes |
+| 5. `is_max(l2)` and l1 is one of its sides gives l2 (90-91) | `lk-in-max` first half: `swap lm-in-max lm-flipped` | yes |
+| 6. `is_max(l1)` and l2 is one of its sides gives l1 (92-93) | `lk-in-max` second half: `lm-in-max` | yes |
+| 7. `to_offset` (67-74) with equal bases gives the higher offset (95-99) | `lm-bases`: `ld-base` equality by `lf-meta-level=`, then `lm-higher`. C++ asserts the offsets differ; equal ones were caught by rule 2. | yes |
+| 8. else `mk_max_core(l1, l2)` | `lm-or-max`: `lf-level-max room-result`, same operand order, full is refused | yes |
+
+- Rules 5 and 6 match only max, never imax, in both C++ (`is_max`) and LeanForth (`ls-max?`).
+- Rule 6 settles the doubt I raised in my first report: pinned Lean really has the symmetric "in max" rule. The empirical cases c20 and c22 agree.
+- No mkLevelMax' rule "explicit below the other's offset" exists in mk_max. That is why `max (succ w) 1` stays a max.
+
+## mk_imax (level.cpp:112-123) against `lf-meta-mk-imax` (`lk-irules` = `li-rules`, then `ls-one?`; `li-or-imax`)
+
+| C++ rule, in order | LeanForth | Same? |
+|---|---|---|
+| `is_not_zero(l2)` gives `mk_max(l1, l2)` (113-114) | `li-right`: `lf-meta-never-zero?` gives lm-max; `li-take` executes `lf-meta-mk-max` | yes |
+| `is_zero(l2)` gives l2 (115-116) | `li-right` second test | yes |
+| `is_zero(l1) \|\| is_one(l1)` gives l2 (117-118) | the zero test in `li-rules`, then `ls-one?` in `lk-irules` | yes, see below |
+| `l1 == l2` gives l1 (119-120) | `lm-same` inside `li-left` | yes |
+| else `mk_imax_core` | `lf-level-imax room-result` | yes |
+
+- LeanForth tests "equal" before "one". This differs from C++ only when l1 = 1 = l2, and the never-zero rule has already taken that case. The comment in level-simp.fs says so.
+- `is_one` (level.cpp:110) is `l == mk_level_one()`, structural succ zero. `ls-one?` is `ld-offset 1 = swap ls-zero? and`. Same.
+- `is_not_zero` (level.cpp:160-172) returns false for zero, param and mvar, true for succ, `or` over a max's sides, and an imax's right side. That is Lean's `isNeverZero`, which `lf-meta-never-zero?` ports. Cases c32, c53 and c54 agree empirically.
+
+## update_max (level.cpp:308-315) and instantiate_lmvars_all_fn (instantiate_mvars.cpp:118-178, export :872-879)
+
+- `visit` returns l itself when `!has_mvar(l)`, and returns an unassigned mvar itself.
+  - It returns an assigned mvar's value `a` as is when `a` has no mvar. Otherwise it returns `visit(a)` and writes it back.
+  - For succ it calls `update_succ` (eqp on the child, else `mk_succ`, :302-306). For max and imax it calls `update_max`.
+- `update_max` keeps l when both new sides are `is_eqp` to the old ones. Otherwise it calls `mk_max` for a max and `mk_imax` for an imax.
+- LeanForth's `lf-meta-update-core ( u v node kept? -- )`: when kept, the node (`nip nip outcome-ok`); else `ls-max?`, then `lf-meta-mk-max` or `lf-meta-mk-imax`. `mvl-succ-build` keeps the node when its child's image is the child.
+- So `lf-level-instantiate-mvars` follows the C++ visit rule for rule. The cache and the write-back of `a_new` change neither the result's structure nor its eqp.
+
+## Is the "unchanged" test equivalent to is_eqp?
+
+LeanForth's test is `lf-meta-level-parts` / `lp-l-same?`: the images' store indices `=` the node's part indices. In `lf-level-instantiate-named` it is `over =` on the whole level. It is equivalent to C++ `is_eqp` structurally, for these reasons:
+1. In both systems, an unchanged child's image is the child itself:
+   - C++: `!has_mvar`, or an unassigned mvar, returns l; update_succ and update_max return l when nothing changed.
+   - LeanForth: `mvl-succ-build` and `mvl-pair-build` return the node when kept, and a leaf with no value is its own image.
+   So no change gives eqp in C++ and the same index in LeanForth.
+2. A change always removes an assigned mvar from that subtree. An image cannot be structurally equal to its original: the assigned mvar no longer occurs, and the occurs check stops a value from containing its own mvar. C++ always gets a new object here. LeanForth gets a different index whether or not the store hash-conses.
+   - My trace showed the walk making fresh indices for equal structures: `(s (s ?2))` gave 92, then 96 on a second call. So LeanForth's indices are not canonical across walks, but that does not matter for this test.
+   - The only way to break the equivalence would be a walk that rebuilds an unchanged child under a new index. No build word does that.
+3. Structural tests inside the rules (`l1 == l2`, the in-max sides, the bases) use `lf-meta-level=` in LeanForth and structural `operator==` in C++. Same.
+
+The Lean-side `updateMax!` / `updateIMax!` use `ptrEq` (Level.lean:575-595). `lf-meta-update` uses the same kept? flag, so the same argument holds there.
+
+## Where this leaves the findings
+
+- The C++ half of 687d3c88 is right by source and by my 60 empirical cases.
+- B1 and B2 are both about the Lean-side `LevelMVarToParam.main` / `visitLevel` (MetavarContext.lean:1462-1495), not the C++:
+  - B1: Lean runs it on the closed header type, so binder domains are rebuilt; edc-to-params rebuilds only the open body (repro q6).
+  - B2: `.const _ us => updateConst! (us.mapM visitLevel)` rebuilds every universe argument of a constant that has an mvar; mvars.fs keeps the arguments with none (repro: `MetavarContext.levelMVarToParam` on `PProd.{max 1 (succ w), ?b}` gives `PProd.{succ w, u_1}`).
+- P1 (level defeq does not normalize before assigning) and L1 (fault F7 survives; the killing rows are in my first report) are unchanged.
+
+What was run for this addendum: I read the two C++ files above, read-only; nothing else was run. This AI review does not replace the project's required human review.
+
+## Third re-check of 2026-12-02 (the level fixes `b0a83a72..56a50b4b`)
+
+RE-CHECK: levels, third fix
+
+Range: b0a83a72..56a50b4b (branch statement-ab4). The source changes are e0a66d7d, 6ee8538c, bdf02220, 0587f3b1 and 8e6e7d90, plus the batch-g test change ffddf042. The two record commits were read only.
+
+Findings by severity: blocking 0 on trust or soundness; high 1 (R1, a difference from Lean in an accepted term, already present at base); medium 1 (T1); low 3 (T2, S1, S2).
+
+**Verdict: blocking, under the rule that a difference from Lean in an accepted term blocks.**
+- **R1 is not a regression of this range.** Base gives the same wrong term. But it sits in the code B1 rewrote, and the B1 Resolution says such headers "cannot be written". They can, and they are accepted.
+- **B1, B2 and P1 are right against pinned Lean.**
+  - About 93 theorems were compared node for node with pinned Lean. No accepted term differs from Lean at head except R1.
+  - 39 accepted theorems moved from DIFF at base to equal at head.
+  - Every refusal is the same at base and head, and none is ever accepted.
+  - `git diff b0a83a72 56a50b4b -- src/kernel src/core src/import` is empty.
+- **No new module-level state.** `mctx-view`, `mctx-levels` and `mctx-lupdate` are fields of the `/mctx` context record.
+
+This AI review does not replace the required human review.
+
+## Findings
+
+**R1 (high; blocking by rule; present at base): the re-opened header does not apply `cleanupAnnotations`, so the value's lambda domains keep `optParam` and `outParam`.**
+- Code: `src/front/elab-decl.fs:156-157` (`edc-retyped`).
+- Lean: forallBoundedTelescope runs with `cleanupAnnotations := true` (MutualDef.lean:536, Meta/Basic.lean:1497, Expr.lean:1754). The declaration's type stays `header.type`, annotations kept; only the fvars' types are cleaned.
+- Repro (s2 env; Lean twins in `p/t.head.lean`):
+  - t1, `Nat 5 optParam explicit: x  True := True.intro`:
+    - Lean value: `(lam Nat.{} True.intro)`
+    - head and base: `(lam (app (app optParam.{1} Nat) 5…) True.intro)`
+  - t2 and t3 (`α outParam explicit: a`): Lean `lam #0`, LeanForth `lam (outParam #0)`.
+  - t4 (tactic proof, by-exact): the same as t1.
+  - All four are accepted, exit 0.
+- Once the variable is used (o1-o3), LeanForth refuses with 73, which is fail-closed.
+- Fix:
+  - Clean the new local's type and keep the closed header as the declaration's type.
+  - Close only the value over the new fvars (lf-front-close re-closes the type today, which would strip the annotations from the type too).
+  - Code:
+    ```forth
+    \ Expr.cleanupAnnotations (Expr.lean:1754): mdata and type annotations peeled to a fixed point.
+    : lf-meta-cleanup-annotations ( t -- t' )
+      begin dup lf-annot-strip lf-meta-consume-annotations tuck = until ;
+    : edc-retyped ( pi x -- body )
+      over lf-term-first@ lf-meta-cleanup-annotations lf-mctx-retype lf-must lf-meta-open lf-must ;
+    ```
+    `lf-meta-cleanup-annotations` belongs beside `lf-meta-consume-annotations` in term-eqv.fs.
+  - `edc-header` and `edc-whole`, and `lf-front-by-statement`'s caller (tactic-run.fs:1157), must take the declaration type from `edc-to-params`'s closed type.
+  - Add t1-t4 as twins.
+- Correct the B1 Resolution sentence ("cannot be written in a natural-form header yet") and the comments at elab-decl.fs:21 and :148-155: they say "as forallBoundedTelescope" without the annotation cleanup.
+- Alternative: record a plan row that names t1-t4. Keep the merge blocked until the owner accepts that.
+
+**T1 (medium, test gap): the header re-open's refusal path is never tested.**
+- Code: `edc-reopened`, elab-decl.fs:160.
+- No test or sweep runs a theorem header with `lf-mctx-retype`, `lf-view-refvar` or `lf-meta-open` refused. Only `lf-mctx-retype` alone is tested (front.fs:589-602).
+- My probe D1 (`lf-mctx-retype` full on its second call) shows the path is fail-closed: f8 and f12 give exit 3, "error 60 … the term store is full", and nothing is accepted.
+- Pin it: in universes/test.fs, or front.fs with `real-elaborate`, lower `lf-lctx-capacity!` to `store-count` + 1 and elaborate a two-parameter theorem with a level hole.
+  - Expect full, then the capacity restored.
+  - Or run a heap sweep of `edc-by-statement`.
+- Add a fault that turns `edc-reopened`'s result into ok.
+- Side note: the message says "term store" when the local context was the store that was full. The generic full message predates this range.
+
+**T2 (low, test gap): `lf-level-has-mvar?` has no direct unit rows (mvars.fs:426), and my fault M4 survives.**
+- M4 (`-3` changed to `-1`, any metavariable to assignable only) survives front.fs, infer.fs and universes/test.fs.
+- In the header the two are equal at depth 0, so the "any metavariable" contract is unpinned.
+- Add rows to front.fs:
+  - no metavariable: false;
+  - an assigned metavariable: true;
+  - a metavariable made below `lf-mctx-level-depth`: true, where `lf-level-assignable-mvar?` gives false;
+  - 99999: invalid.
+- Add a fault `n1-has-mvar-assignable`.
+
+**S1 (low, style): `mv-refvar` (mvars.fs:254) uses four return-stack moves for a rotation.**
+```forth
+: mv-refvar ( fvar fvar' -- outcome ) lf-mctx-view -rot lf-view-refvar mv-view! ;
+```
+
+**S2 (low, style): `mv-named?` (mvars.fs:880) reads the walk's mode from the identity of the xt in `mctx-levels`.**
+- A wrapper of `lf-level-instantiate-named` would silently lose the `!e.hasMVar` gate.
+- Clearer: `mv-instantiate` sets the Sort and constant build words (or a mode flag field in `/mctx`) next to `mctx-levels`.
+
+## Item answers
+
+1. **B1 re-open.**
+   - **What could still hold old free variables:**
+     - Names resolve through the view (`lf-view-named-fvar`).
+     - Local instances are the class marks of the view's locals; `lf-local-refvar` keeps name, flags and class.
+     - The pending list is emptied by `edc-finish` (postpone-no) before the re-open.
+     - Remaining term metavariables are refused by `edc-holes` (74/139, as at base).
+     - `lfr-xs` re-reads the view.
+     - Dependent binder types get the earlier new fvars through `lf-meta-open`, in order.
+   - **Tests:**
+     - M6 (new fvar not in the view) and M8 (parameters reversed) are caught. End to end they are refused (131/215/218), never accepted.
+     - Binder names and kinds (binders-dump against Lean with names; implicit, strict-implicit and instance binders) are equal at head for k1-k6, f8 and e7.
+   - **Theorems without level metavariables** (n1, n2, n4, n5, n6, n7, g1): dumps are byte-identical at base and head, and equal to Lean.
+   - **Assumption:** view count = pi count holds because no detail local is ever made in a header (grep). It is documented, not checked.
+2. **B2 against MetavarContext.lean:1462-1492, read line by line.** It matches: `!e.hasMVar` skips the node; a Sort gets `visitLevel` of its level; a constant with any metavariable gets every level visited. Other nodes are rebuilt only when children change. An unassigned `mvar` is kept and its type not visited (moot: such statements are refused). Delayed assignments are moot after `instantiateMVars`. An assigned level metavariable's value is visited (`mvl-pending` / `mvl-leaf-build`). The cache has no effect on results.
+   - Naming order: pre-order over the instantiated closed type. Lean instantiates too: MutualDef `mkForallFVars'` then `instantiateMVarsProfiling`.
+   - User-written levels cannot be "unsimplified": `elabLevel` builds with `mkLevelMax'`, and `.lf` has no `.{}` on constants.
+   - Constructed contrast:
+     - g2: a constant with no level metavariable keeps `PProd.{max 1 (succ w), 1}` although the theorem has holes, in Lean and at head.
+     - f-series: a constant with one gets `succ w`. Lean = head.
+3. **P1 confirmed with pinned Lean's trace (`Meta.isLevelDefEq.step`).**
+   - q1: `?u.4 := max (max 1 ?u.5) ?u.6`, exactly as claimed.
+   - Cases where `normalize` does change the assigned level: rh `?u.9 := max (?u.2 + 1) ?u.4` (1 dropped, sorted), ri `max (?u.2+1) (?u.4+1)`, rg `max 1 ?u.2`. re and rj also compared. LeanForth's final terms equal Lean's in all six.
+   - imax cases (ra-rd) are refused by LeanForth (136) at both base and head.
+   - `ld-round` (peel, `ld-bases`, `ld-normal`, `ld-solve2` in both orders) matches LevelDefEq.lean:145-175.
+4. **Resolution entries.**
+   - All true except B1's last sentence (R1).
+   - New and re-pointed faults spot-checked, all caught: `n1-named-per-level` and `n1-named-every-level` (front.fs), `sa-no-mvar-to-param` (universes test), `n1-update-kept-swapped` (meta.fs).
+   - The `n1-named-every-level` contract (a node with no metavariable kept) is right.
+   - batch-g:
+     - At head with the old `goal` helper, the d-sweep aborts (verified); base passes.
+     - With `s-goal` a refused goal ends full. Any other refusal outcome is still counted bad, and later refusal indices still reach the tactic's own requests.
+     - This does not weaken the sweep.
+5. **Fail-closed and state.**
+   - On failure `lf-mctx-retype` leaves the view unchanged. Tested for invalid and full. When `lf-view-refvar` fails, only one unused core fvar is left behind.
+   - No new VARIABLE, VALUE or CREATE in src (test-only `create n1pairs`).
+   - kernel/core/import diff empty.
+
+## Probe table (head / base / pinned Lean 4.35.0)
+
+| Probes | Base | Head |
+|---|---|---|
+| f1,f3,f5,f6,f7,f8,f10,f11,f12,f13,f14,f15 (q1/q6 headers with dependents; rfl, by-rfl, by-have, by-induction, instance binder, Eq.refl h, by-exact, by-rw ←, term `e`) | DIFF | = Lean |
+| e11, s1, s3 (by-simp[ ], simp env), c1, c3 (by-calc[ ], patterns env), ax1, ax2 (axioms) | DIFF | = Lean |
+| k3, k4, k5, k6, f8 (binder names and kinds) | DIFF | = Lean |
+| d1-d5,d7,d8,d10,d12-d14,d17,d18; e1-e3,e5-e7,e10,e13,e14,e16-e18; s2, c2; re-rj; g1, g2; k1, k2, e7 | = | = Lean |
+| n1, n2, n4, n5, n6, n7 (no level metavariable) | = | = Lean, byte-identical to base |
+| **t1-t4 (optParam/outParam binder)** | **DIFF** | **DIFF (R1)** |
+| w1-w6 (Lean rejects) | refused 74/131/131/139/131/1 | same |
+| d9, d15, d16, n3, e15, ra-rd, g4, g6, p1*, o1-o3, x1, x2 (refused by LeanForth with 93/99/131/136/139/73) | refused | same, never accepted |
+
+## Faults of my own (copies in `rc-n2/m/`)
+
+| Fault | Result |
+|---|---|
+| M1 `edc-reopen` skips the last parameter | caught, universes/test.fs; end to end refused |
+| M2 retype with the old type (`lf-fvar-type`) | caught, universes/test.fs |
+| M3 `mv-const-mvar?` checks only the first level | caught, front.fs |
+| M4 `has-mvar` -3 changed to -1 | **survived** front, infer, universes (T2) |
+| M5 `lf-mctx-retype` does nothing | caught, front.fs |
+| M6 new fvar not put in the view (leak) | caught, universes/test.fs; end to end refused |
+| M7 `mv-kept?` inverted | caught, front, infer, universes |
+| M8 parameters re-opened in reverse | caught, universes/test.fs; end to end refused |
+| D1 retype full on the second call | f8 and f12 exit 3 (full), not accepted |
+
+## Reuse
+- **Searched:** grep of src/front for the retype shape (`lf-lctx-local` with `lf-view-refvar`: assert.fs's `mat-retyped-view`), telescope.fs (`lf-binder-local`, the shared withLocalDecl), the uses of `lf-meta-open lf-must`, and the annotation words (`lf-meta-consume-annotations`, `lf-annot-strip`); FORTH_LIBRARY.md.
+- **Duplicates and callers:** `check-duplicates.py` reports 184 baseline groups, none new or grown. `check-lib-callers.py` is clean.
+- **No blocking reuse finding.** Retyping in place, rather than popping the header locals and pushing new ones with `lf-binder-local`, is justified in the comment. The two-word phrase shared with assert.fs is too small to extract.
+- R1's fix should add `lf-meta-cleanup-annotations` to term-eqv.fs, not to elab-decl.fs.
+
+## Forth style
+- `forth-metrics.py --words 10` on elab-decl.fs, mvars.fs, elab-level.fs and level-simp.fs:
+  - 409 words: 76% of one or two lines, 23% of three to five, none longer.
+  - No word without a stack comment; 0 globals; 5 context members; 4 deep shuffles; 38 return-stack ops; no line over 90 characters.
+- Changes from base:
+  - mvars.fs: 244 words, rstack 15 → 254 words, rstack 19 (baseline 26).
+  - elab-decl.fs: 42 → 46 words.
+- New words are one or two lines. Style notes S1 and S2 are above.
+
+## What was run
+- All commands ran under `ulimit -u 500`, in `rc-n2/`, on archives of head and base.
+- Gforth 1.0.0:
+  - `bin/leanforth check` with the s2, simp and patterns envs.
+  - `elab-dump.fs` (s2-dump, binders-dump, simp-dump, patterns-dump).
+  - front.fs, infer.fs, meta.fs, batch-g/test.fs and universes/test.fs at head (all pass), and on the fault copies.
+- Pinned Lean binary, called directly: `p/{probes,e,f,g,r,k,w,o,t2,sc,x}.lean` and `p/t.lean` (trace).
+- Not run: make check, make tier, cover-changed, mutants.py, universes/check.py, gforth-fast, Gforth 0.7.3, the Init harness.
+
+## Not checked
+- autoParam binders (need tactic syntax).
+- mdata in binder types.
+- `make cover-changed` over the touched files.
+- universes/check.py's goldens (the implementer's run).
+- The re-open's cost on large headers: O(n²) `lf-view-refvar` rebuilds, expected small.
+- Parallel runs.
+
+Files: probes and outputs are in /tmp/claude-1000/-home-peter-code-LeanForth/69a89404-3a7f-48aa-b333-1f7651c5eb48/scratchpad/rc-n2/p/ (the `split-*` folders and `*.lean.out`), and the fault copies in /tmp/claude-1000/-home-peter-code-LeanForth/69a89404-3a7f-48aa-b333-1f7651c5eb48/scratchpad/rc-n2/m/.
+
+### Resolution (coordinator, 2026-12-02, 20:38)
+
+| Finding | Resolution |
+|---|---|
+| R1 | **Not fixed here; first task of the next branch (plan 9.4.8z17 (a)).** The difference is older than this group: main `51e7e2ee`, before the merge, accepts `theorem t1 (x : optParam Nat 5) : True := True.intro` with the same value, `lam (optParam Nat 5) True.intro` where Lean has `lam Nat True.intro` (run by the coordinator: `bin/leanforth check` and `tests/front/elab-dump.fs s2-dump` on main). The branch does not introduce or change it, and 39 theorems that differed from Lean before it are equal after it, so the merge was not held. The types are definitionally equal and the kernel checks the term; what differs is the written form of the value's binder types. The false sentence of B1's Resolution is struck above. |
+| T1, T2 | Not fixed here: plan 9.4.8z17 (b), with the reviewer's tests and faults. The paths fail closed (the reviewer's D1 run). |
+| S1, S2 | Plan 9.4.8z17 (c). |
