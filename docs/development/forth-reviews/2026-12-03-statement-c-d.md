@@ -164,7 +164,11 @@ This AI review does not replace the human review the project requires.
 The fixes are `6ee3cc3a` (findings 1, 3, 7, 9, 10's documentation) and
 `3bfb8f15` (findings 2, 4, 5, 6, 8 and the language reference), on
 `90ab4d7f`; the commit that adds this report also prints finding 10's
-cells in `tests/front/synth-init.fs`.
+cells in `tests/front/synth-init.fs`. `5e24c6d0` adds the test of
+finding 9's walk (another view, the same local instances: a hit), and
+`fdbb9ea4` folds `sy-own-val` into `sy-inst-val` and `it-data-priority`
+into `lf-inst-priority`, whose two-word forms had joined two duplicate
+groups of the same shape.
 
 1. **Fixed in `6ee3cc3a`.** Lean's rule: `by_cases h : p` is
    `open Classical in refine if h : p then ?pos else ?neg`
