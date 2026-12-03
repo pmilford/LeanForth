@@ -1,0 +1,2 @@
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"lmv_binder_by","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"A : Type w\nY : Sort u_1\nh : @PProd (@PProd A True) Y\n⊢ h = h","goals_after":[],"parent":0,"source":"64:3","step":1,"tactic":"rfl","word":"by-rfl"}

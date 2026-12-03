@@ -15,7 +15,12 @@
 \   default instances fire); instantiated; for a theorem or an axiom
 \   (levelMVarToParamHeaders, elabAxiom) its level metavariables named
 \   u_1, u_2 .. over the header closed over the parameters (elab-level.fs's
-\   lf-level-mvar-to-param), and instantiated again. A statement left
+\   lf-level-mvar-to-param), the closed header rebuilt as levelMVarToParam
+\   rebuilds it (mvars.fs's lf-instantiate-named), binders included, and
+\   the parameters put on new free variables of the rebuilt binders'
+\   types, as elabFunValues opens the header again (forallBoundedTelescope
+\   header.type, MutualDef.lean:536), the statement its body over them. A
+\   statement left
 \   with a metavariable, term or level (a definition's level one: Lean
 \   names those after the value, and a Prop-typed one's at the header),
 \   is not supported yet (139, plan S5).
@@ -140,9 +145,22 @@ action-of lfa-run-fresh constant edc-run-before
 : edc-finish ( term mode -- term outcome )
   lf-elab-synthesize dup ok? 0= if nip no-result exit then drop
   lf-instantiate-mvars lf-elab-meta ;
+\ The header named (levelMVarToParamHeaders, MutualDef.lean:1148-1160):
+\ levelMVarToParam over the closed header, binders included; then the
+\ header opened again on it (elabFunValues' forallBoundedTelescope,
+\ MutualDef.lean:536): each parameter's local put on a new free variable
+\ of its rebuilt binder's type in place (mvars.fs's lf-mctx-retype), the
+\ body over them. The current view's locals are the parameters, one per
+\ pi of the closed header (edc-binders makes each of the default kind:
+\ no implementation detail, which lf-front-close-type would skip).
+: edc-under ( pi x' -- body ) swap lf-term-second@ swap lf-meta-instantiate1 lf-must ;
+: edc-retyped ( pi x -- body ) over lf-term-first@ lf-mctx-retype lf-must edc-under ;
+: edc-param ( pi i -- body ) lf-mctx-view swap lf-view-fvar edc-retyped ;
+: edc-reopen ( type -- type' ) lf-mctx-view lf-view-count 0 ?do i edc-param loop ;
+: edc-reopened ( type -- type' outcome ) ['] edc-reopen 1 1 lf-meta-catch ;
 : edc-to-params ( type -- type outcome )
-  dup lf-front-close-type lf-level-mvar-to-param ['] lf-instantiate-named ok-apply
-  lf-elab-meta ;
+  lf-front-close-type dup lf-level-mvar-to-param ['] lf-instantiate-named ok-apply
+  ['] edc-reopened ok-apply lf-elab-meta ;
 \ A def's level metavariable, in a binder's type or the statement: Lean
 \ names it after the value, which is not ported yet (139; statement
 \ review D1, 2026-12-02: one only in a binder's type was left to 74). The

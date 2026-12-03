@@ -42,6 +42,15 @@ theorem lmv_pprod (h : PProd Nat True = PProd Nat True) : h = h := rfl
 theorem lmv_succ.{w} (h : PProd (Sort w) Nat = PProd (Sort w) Nat) : h = h := rfl
 theorem lmv_param_max.{u, v} (x : PProd (Sort (max u v)) Nat) : x = x := rfl
 theorem lmv_imax_hole.{u} (α : Sort (imax u _)) (a : α) : a = a := rfl
+-- The closed header rebuilt by levelMVarToParam, binders included (second re-check of
+-- 2026-12-02, B1 and B2): h's PProd.{succ w, u_1} and Eq's Sort (succ u_1).
+theorem lmv_binder.{w} (A : Sort (w+1)) (Y : Sort _) (h : PProd (PProd A True) Y) : True :=
+  True.intro
+theorem lmv_binder_eq.{w} (A : Sort (w+1)) (Y : Sort _) (h : PProd (PProd A True) Y) :
+    h = h := rfl
+theorem lmv_binder_by.{w} (A : Sort (w+1)) (Y : Sort _) (h : PProd (PProd A True) Y) :
+    h = h := by rfl
+theorem lmv_binder_type (α : Type _) (h : Prod α Nat = Prod α Nat) : h = h := rfl
 
 def pl (l : Level) : String := match l.toNat with
   | some n => toString n
@@ -77,5 +86,6 @@ def dump (n : Name) : MetaM Unit := do
             ``un_const_level, ``un_const_max, ``un_max, ``un_imax,
             ``un_succ, ``un_max_hole, ``un_offsets, ``un_prop, ``un_type, ``un_sort0, ``un_sort_eq,
             ``un_type_eq, ``lmv_types, ``lmv_pprod, ``lmv_succ, ``lmv_param_max,
-            ``lmv_imax_hole] do
+            ``lmv_imax_hole, ``lmv_binder, ``lmv_binder_eq, ``lmv_binder_by,
+            ``lmv_binder_type] do
     dump n

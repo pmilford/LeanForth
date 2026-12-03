@@ -460,6 +460,12 @@ T{ one u i1 true lf-meta-update one u i1 false lf-meta-update swap ls-tag
    -> i1 outcome-ok outcome-ok lf-level-tag-imax }T
 T{ one u i1 true lf-meta-update-core one u i1 false lf-meta-update-core
    -> i1 outcome-ok u outcome-ok }T
+\ Kept parts take the node's own rule (second re-check L1, the reviewer's
+\ F7): simpLevelMax' u 0 is u, simpLevelIMax' u 0 is 0.
+T{ u zero u zero lmax true lf-meta-update -> u outcome-ok }T
+T{ u zero u zero limax true lf-meta-update -> zero outcome-ok }T
+T{ u zero u zero limax false lf-meta-update u zero u zero lmax false lf-meta-update
+   -> zero outcome-ok u outcome-ok }T
 \ Deep: equality and isNeverZero over 10,000 successors in loops.
 T{ u 10000 lsuccs u 10000 lsuccs l= zero 10000 lsuccs v lmax nz? -> true true }T
 T{ cuv ps ls -1 lf-meta-instantiate-level-params 99999 2 ilp

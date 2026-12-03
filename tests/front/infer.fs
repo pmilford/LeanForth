@@ -278,6 +278,23 @@ T{ abmax ' lf-level-instantiate-mvars levels-crowded nip
    abmax ' lf-level-instantiate-named levels-crowded nip -> outcome-full outcome-full }T
 T{ abmax lf-level-instantiate-mvars nip abmax lf-level-instantiate-named nip
    -> outcome-ok outcome-ok }T
+\ levelMVarToParam's term walk (second re-check B2): a constant over abmax
+\ and max 1 0 (no metavariable) tests each level for one and visits both,
+\ a Sort over abmax its level; with each heap request refused in turn and
+\ with each term or level refused: the answer or full, never another term.
+create n1pairs 4 cells allot
+: n1pair! ( addr level -- ) dup lf-level-identity drop swap rot 2! ;
+1 lvl 0 lvl lf-level-tag-max lf-level-binary drop constant n1fixed
+n1pairs abmax n1pair!  n1pairs 2 cells + n1fixed n1pair!
+0 s" C" lf-name-str drop lf-name-generation @ n1pairs 2 lf-cref-new must
+lf-cterm-new must drop constant n1c
+: i-named ( -- e xt ) n1c ['] lf-instantiate-named ;
+: i-named-sort ( -- e xt ) abmax sort ['] lf-instantiate-named ;
+T{ i-named heap-sweep swept? i-named room-sweep swept? -> true true }T
+' lf-levels sweep-store-xt !
+T{ i-named room-sweep swept? i-named-sort room-sweep swept? -> true true }T
+' lf-terms sweep-store-xt !
+T{ i-named-sort heap-sweep swept? -> true }T
 9 lvl sort constant sort9
 T{ sort9 ' lf-infer levels-crowded sort9 sort9 lf-term-pi must ' lf-infer levels-crowded
    -> -1 outcome-full -1 outcome-full }T

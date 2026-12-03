@@ -586,6 +586,20 @@ T{ mv-natural new dup x lf-mvar-sees? swap y2 lf-mvar-sees? -> true true }T
 T{ blind x lf-mvar-sees? blind y2 lf-mvar-sees? -> false false }T
 lf-view-empty lf-mctx-view!
 T{ mv-natural new x lf-mvar-sees? -> false }T
+\ lf-mctx-retype (second re-check B1): x's local put on a new free
+\ variable of type prop in place, y2's kept; a free variable the view
+\ does not hold is invalid, a full local context full, the view kept.
+lf-mctx-view x push y2 push lf-mctx-view!
+T{ x prop lf-mctx-retype nip lf-mctx-view lf-view-count -> outcome-ok 2 }T
+T{ lf-mctx-view 0 lf-view-fvar dup x = swap lf-fvar-type lf-mctx-view 1 lf-view-fvar
+   -> false prop y2 }T
+lf-mctx-view constant v-retyped
+T{ x prop lf-mctx-retype nip lf-mctx-view v-retyped = -> outcome-invalid true }T
+lf-lctx store-limit @ constant lctx-was
+T{ lf-lctx store-count @ lf-lctx-capacity! -> outcome-ok }T
+T{ y2 prop lf-mctx-retype lf-mctx-view v-retyped = -> -1 outcome-full true }T
+T{ lctx-was lf-lctx-capacity! -> outcome-ok }T
+lf-view-empty lf-mctx-view!
 
 \ Out of room: a context whose store may hold one more metavariable
 \ makes it, then refuses the next (full), changing nothing.
@@ -633,8 +647,11 @@ T{ fixed lf-level-instantiate-mvars -> fixed outcome-ok }T
 \ The two instantiations (review N1, 2026-12-02), with n1x and n1y named
 \ the parameter n1p: instantiateMVars's C++ update_max keeps max (n1p+1) 1
 \ a max and makes imax 1 n1p n1p; levelMVarToParam's updateMax!
-\ (lf-level-instantiate-named) makes n1p+1 and keeps imax 1 n1p, and keeps
-\ a level with no metavariable as it is (fixed; pmax, max (n1p+1) 1).
+\ (lf-level-instantiate-named, visitLevel) makes n1p+1 and keeps imax 1
+\ n1p, and simplifies a level with no metavariable too (pmax, max (n1p+1)
+\ 1, is n1p+1; fixed, max 1 0, is 1); its term walk keeps a Sort or a
+\ constant with no level metavariable (Lean's main: !e.hasMVar), and
+\ visits every level of a constant with one (second re-check B2).
 : limax ( a b -- level ) lf-level-tag-imax lf-level-binary 0= abort" imax" ;
 0 s" p" lf-name-str drop lf-level-param drop constant n1p
 T{ lf-level-mvar-new nip lf-level-mvar-new nip -> outcome-ok outcome-ok }T
@@ -648,8 +665,23 @@ T{ xmax lf-level-instantiate-mvars drop dup lf-level-tag@ swap mvl-first mvl-fir
 T{ xmax lf-level-instantiate-named drop dup lf-level-tag@ swap mvl-first -> lf-level-tag-succ n1p }T
 T{ yimax lf-level-instantiate-mvars yimax lf-level-instantiate-named drop lf-level-tag@
    -> n1p outcome-ok lf-level-tag-imax }T
-T{ pmax lf-level-instantiate-named fixed lf-level-instantiate-named
-   -> pmax outcome-ok fixed outcome-ok }T
+T{ pmax lf-level-instantiate-named drop dup lf-level-tag@ swap mvl-first
+   fixed lf-level-instantiate-named -> lf-level-tag-succ n1p one outcome-ok }T
+T{ pmax sort-of dup lf-instantiate-named drop = pmax sort-of dup lf-instantiate-mvars drop =
+   xmax sort-of dup lf-instantiate-named drop = -> true true false }T
+create n1pairs 4 cells allot
+: n1pair! ( addr level -- ) dup lf-level-identity drop swap rot 2! ;
+: const-over2 ( a b -- term )
+  n1pairs 2 cells + swap n1pair! n1pairs swap n1pair!
+  0 s" C" lf-name-str drop lf-name-generation @ n1pairs 2 lf-cref-new 0= abort" cref"
+  lf-cterm-new 0= abort" cterm" drop ;
+: const-level2 ( term k -- level )
+  swap lf-term-first@ lf-cref-slot lf-cref-pairs drop swap lf-cref-pair@ drop ;
+: n1-levels ( term -- l0 l1 ) dup 0 const-level2 swap 1 const-level2 ;
+T{ pmax n1x const-over2 lf-instantiate-named drop n1-levels
+   swap dup lf-level-tag@ swap mvl-first -> n1p lf-level-tag-succ n1p }T
+T{ pmax fixed const-over2 dup lf-instantiate-named drop = -> true }T
+T{ pmax n1x const-over2 lf-instantiate-mvars drop n1-levels -> pmax n1p }T
 T{ yimax sort-of dup lf-instantiate-mvars drop lf-term-first@
    swap lf-instantiate-named drop lf-term-first@ lf-level-tag@ -> n1p lf-level-tag-imax }T
 T{ 99999 lf-level-instantiate-named -> -1 outcome-invalid }T

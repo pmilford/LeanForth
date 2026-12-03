@@ -18,7 +18,8 @@ FILES = [(D + "un-names.lf", ["un_declared", "un_auto", "un_mixed", "un_skip", "
          (D + "un-levels.lf", ["un_max", "un_imax", "un_succ", "un_max_hole", "un_offsets"]),
          (D + "un-sorts.lf", ["un_prop", "un_type", "un_sort0", "un_sort_eq", "un_type_eq"]),
          (D + "un-instantiated.lf", ["lmv_types", "lmv_pprod", "lmv_succ", "lmv_param_max",
-                                     "lmv_imax_hole"])]
+                                     "lmv_imax_hole", "lmv_binder", "lmv_binder_eq",
+                                     "lmv_binder_by", "lmv_binder_type"])]
 WRONG = [(D + "w-level-term.lf", 455, "Unknown identifier `u`", ""),
          (D + "w-universe-term.lf", 455, "Unknown identifier `u`", ""),
          (D + "w-max-term.lf", 455, "Unknown identifier `u`", ""),

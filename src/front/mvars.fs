@@ -86,7 +86,11 @@
 \   variable or an unassigned metavariable whose context holds it.
 \ Words: lf-mctx-reset, lf-mctx-depth, lf-mctx-level-depth, mctx-epoch@
 \ ( -- n );
-\ lf-mctx-view ( -- view ), lf-mctx-view! ( view -- ); lf-locals-mark
+\ lf-mctx-view ( -- view ), lf-mctx-view! ( view -- ); lf-mctx-retype
+\ ( fvar type -- fvar' outcome ): the current view's local of fvar put on
+\ a new free variable of type, in place (Lean's setType: the core keeps a
+\ free variable's type with it; lctx-views.fs's lf-view-refvar), the
+\ view unchanged when it fails; lf-locals-mark
 \ ( -- view mark ), lf-locals-back ( view mark -- ): a scope of locals held
 \ across steps that return in between (defeq.fs's binders, simp/main.fs's
 \ binder visits): the view and the term mark (lf-lctx-drop's) taken, then
@@ -244,6 +248,10 @@ end-structure
 \ this view, set the result, run, set the old view back.
 : lf-mctx-view ( -- view ) mctx mctx-view @ ;
 : lf-mctx-view! ( view -- ) mctx mctx-view ! ;
+: mv-view! ( view' outcome -- outcome ) dup ok? if drop lf-mctx-view! outcome-ok else nip then ;
+: mv-refvar ( fvar fvar' -- outcome ) >r >r lf-mctx-view r> r> lf-view-refvar mv-view! ;
+: lf-mctx-retype ( fvar type -- fvar' outcome )
+  lf-lctx-local ok-then? if tuck mv-refvar else nip -1 swap then ;
 \ The mark lf-lctx-drop takes: the first term number not yet made.
 : lf-term-mark ( -- mark ) lf-term-base lf-term-count @ + ;
 : lf-locals-mark ( -- view mark ) lf-mctx-view lf-term-mark ;
@@ -393,14 +401,16 @@ end-structure
 : mvl-walk ( build -- walk ) ['] mvl-pending mctx mctx-lwalk dw-on-levels ;
 \ The level walk seeks the target, or with the target -1 an assignable
 \ metavariable (Lean's isLevelMVarAssignable: live, made at the
-\ context's levelAssignDepth or deeper), with -2 a stale one.
+\ context's levelAssignDepth or deeper), with -2 a stale one, with -3
+\ any (Lean's Level.hasMVar: assigned or not).
 : mvl-depth-open? ( level -- flag ) lf-level-mvar-depth lf-mctx-level-depth < 0= ;
 : mvl-open? ( level -- flag )
   dup lf-level-mvar-live? if mvl-depth-open? else drop false then ;
 : mvl-stale? ( level -- flag )
   dup lf-level-mvar? if lf-level-mvar-live? 0= else drop false then ;
 : mvl-hit? ( node -- flag )
-  mv-target @ case -1 of mvl-open? endof -2 of mvl-stale? endof tuck = swap endcase ;
+  mv-target @ case -1 of mvl-open? endof -2 of mvl-stale? endof
+    -3 of lf-level-mvar? endof tuck = swap endcase ;
 : mvl-occurs-build ( node walk -- 0|1 )
   over mvl-hit? if 2drop 1 exit then
   over mvl-binary? if lf-meta-level-images or exit then
@@ -411,6 +421,7 @@ end-structure
 \ Lean's hasAssignableLevelMVar; a stale metavariable anywhere.
 : lf-level-assignable-mvar? ( level -- flag outcome ) -1 swap lf-level-mvar-occurs? ;
 : lf-level-stale-mvar? ( level -- flag outcome ) -2 swap lf-level-mvar-occurs? ;
+: lf-level-has-mvar? ( level -- flag outcome ) -3 swap lf-level-mvar-occurs? ;
 
 \ ---- Scopes: one undo trail shaped as a tree (S1 §3). While a scope is
 \ open, each change of a record's field (an assignment, plain, level or
@@ -657,12 +668,15 @@ end-structure
 \ do not change is kept as it is, unsimplified.
 \ lf-level-instantiate-named ( level -- level' outcome ), after
 \ elab-level.fs's lf-level-mvar-to-param has named a declaration's level
-\ metavariables (assigning each its parameter), gives levelMVarToParam's
-\ level (Lean/MetavarContext.lean:1462-1479; the header was instantiated
-\ before, MutualDef.lean:1155): a level without a metavariable is kept,
-\ as Lean's main keeps a term without one; in one with a metavariable, a
-\ max or imax goes through Lean's updateMax! or updateIMax!, so imax 1 ?u
-\ named u_1 stays imax 1 u_1 and max 1 (succ ?u) is succ u_1.
+\ metavariables (assigning each its parameter), is levelMVarToParam's
+\ visitLevel (Lean/MetavarContext.lean:1462-1476; the header was
+\ instantiated before, MutualDef.lean:1155): every max or imax, with a
+\ metavariable below it or not, goes through Lean's updateMax! or
+\ updateIMax! (Level.lean:575-595), an assigned metavariable's value
+\ visited in its place; so imax 1 ?u named u_1 stays imax 1 u_1, max 1
+\ (succ ?u) is succ u_1, and max 1 (succ w) is succ w. Whether a level is
+\ visited at all is its term's question (mv-kept? below): Lean's main
+\ keeps a Sort or constant that holds no metavariable.
 : mvl-made ( new true | false -- level ) mctx mctx-lwalk dw-made ;
 : mvl-kept ( level outcome -- level )
   dup ok? if drop else mctx mctx-lwalk dw-refuse then ;
@@ -680,9 +694,7 @@ end-structure
 : mvl-run ( level xt -- level' outcome )
   mctx mctx-lupdate ! ['] mvl-build mvl-walk dw-run ;
 : lf-level-instantiate-mvars ( level -- level' outcome ) ['] lf-meta-update-core mvl-run ;
-: lf-level-instantiate-named ( level -- level' outcome )
-  dup lf-level-instantiate-mvars ok-then? 0= if nip no-result exit then
-  over = if outcome-ok exit then ['] lf-meta-update mvl-run ;
+: lf-level-instantiate-named ( level -- level' outcome ) ['] lf-meta-update mvl-run ;
 
 \ Terms, as Lean's instantiateMVars (its C++ instantiate_mvars, compared
 \ with pinned Lean by tests/front/check_meta.py): a binary node whose
@@ -855,10 +867,27 @@ end-structure
 \ A Sort's level and a constant's universe arguments get their images
 \ (level-map.fs rebuilds the node when one changes): instantiateMVars's,
 \ or after naming levelMVarToParam's (mctx-levels, which mv-instantiate sets).
+\ levelMVarToParam's main (MetavarContext.lean:1478-1492) keeps a node
+\ that holds no level metavariable (!e.hasMVar); a Sort with one gets its
+\ level's visitLevel; a constant with one in any argument gets every
+\ argument's, one without a metavariable too (us.mapM visitLevel).
+\ (instantiateMVars needs no such test: a level with no metavariable is
+\ its own image there.)
 : mv-level-image ( level -- level' )
   mctx mctx-levels @ execute dup ok? if drop else mv-refuse then ;
-: mv-sort-build ( node -- image ) ['] mv-level-image lf-meta-sort-remap mv-refuse ;
-: mv-const-build ( node -- image ) ['] mv-level-image lf-meta-const-remap mv-refuse ;
+: mv-named? ( -- flag ) mctx mctx-levels @ ['] lf-level-instantiate-named = ;
+: mv-has-mvar? ( level -- flag ) lf-level-has-mvar? dup ok? if drop else mv-refuse then ;
+: mv-arg-mvar? ( addr k -- addr flag ) over swap lf-cref-pair@ drop mv-has-mvar? ;
+: mv-sort-mvar? ( node -- flag ) lf-term-first@ mv-has-mvar? ;
+: mv-const-mvar? ( node -- flag )
+  lf-const-slot lf-cref-pairs ['] mv-arg-mvar? find-index dup if nip then ;
+: mv-kept? ( node xt -- flag ) mv-named? if execute 0= else 2drop false then ;
+: mv-sort-build ( node -- image )
+  dup ['] mv-sort-mvar? mv-kept? if exit then
+  ['] mv-level-image lf-meta-sort-remap mv-refuse ;
+: mv-const-build ( node -- image )
+  dup ['] mv-const-mvar? mv-kept? if exit then
+  ['] mv-level-image lf-meta-const-remap mv-refuse ;
 : mv-leaf-build ( node walk -- image )
   over mv-value-of if swap dw-image nip else drop then ;
 : mv-leaf-kind ( node walk -- image )

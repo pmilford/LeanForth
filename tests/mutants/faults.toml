@@ -11259,16 +11259,16 @@ reason = "FE1b: a rebuilt binder loses its name and kind (Lean's terms keep them
 [[fault]]
 id = "fe-sort-level-kept"
 file = "src/front/mvars.fs"
-old = ''': mv-sort-build ( node -- image ) ['] mv-level-image lf-meta-sort-remap mv-refuse ;'''
-new = ''': mv-sort-build ( node -- image ) ;'''
+old = '''  ['] mv-level-image lf-meta-sort-remap mv-refuse ;'''
+new = '''  ;'''
 test = "$GFORTH tests/front/front.fs"
 reason = "FE1b: Sort ?u keeps ?u after ?u is assigned"
 
 [[fault]]
 id = "fe-const-levels-kept"
 file = "src/front/mvars.fs"
-old = ''': mv-const-build ( node -- image ) ['] mv-level-image lf-meta-const-remap mv-refuse ;'''
-new = ''': mv-const-build ( node -- image ) ;'''
+old = '''  ['] mv-level-image lf-meta-const-remap mv-refuse ;'''
+new = '''  ;'''
 test = "$GFORTH tests/front/front.fs"
 reason = "FE1b: a constant over ?u keeps ?u after ?u is assigned"
 

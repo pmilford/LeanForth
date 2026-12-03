@@ -106,8 +106,8 @@ reason = "statement slice A: a def's level metavariables named after its header 
 [[fault]]
 id = "sa-no-mvar-to-param"
 file = "src/front/elab-decl.fs"
-old = '''  dup lf-front-close-type lf-level-mvar-to-param ['] lf-instantiate-named ok-apply'''
-new = '''  dup lf-front-close-type drop outcome-ok ['] lf-instantiate-named ok-apply'''
+old = '''  lf-front-close-type dup lf-level-mvar-to-param ['] lf-instantiate-named ok-apply'''
+new = '''  lf-front-close-type dup drop outcome-ok ['] lf-instantiate-named ok-apply'''
 test = "$GFORTH tests/front/tactics/universes/test.fs"
 reason = "statement slice A: levelMVarToParam not called (a theorem's _ left unnamed)"
 
@@ -170,18 +170,69 @@ reason = "statement re-check N1: instantiateMVars with mkLevelMax' instead of Le
 [[fault]]
 id = "n1-named-core-rules"
 file = "src/front/mvars.fs"
-old = '''  over = if outcome-ok exit then ['] lf-meta-update mvl-run ;'''
-new = '''  over = if outcome-ok exit then ['] lf-meta-update-core mvl-run ;'''
+old = ''': lf-level-instantiate-named ( level -- level' outcome ) ['] lf-meta-update mvl-run ;'''
+new = ''': lf-level-instantiate-named ( level -- level' outcome ) ['] lf-meta-update-core mvl-run ;'''
 test = "$GFORTH tests/front/front.fs"
 reason = "statement re-check N1: levelMVarToParam's rebuild with C++ mk_imax (imax 1 ?u named u_1 becomes u_1 where Lean keeps imax 1 u_1)"
 
 [[fault]]
 id = "n1-named-every-level"
 file = "src/front/mvars.fs"
-old = '''  over = if outcome-ok exit then ['] lf-meta-update mvl-run ;'''
-new = '''  drop ['] lf-meta-update mvl-run ;'''
+old = ''': mv-kept? ( node xt -- flag ) mv-named? if execute 0= else 2drop false then ;'''
+new = ''': mv-kept? ( node xt -- flag ) 2drop false ;'''
 test = "$GFORTH tests/front/front.fs"
-reason = "statement re-check N1: levelMVarToParam's simplification applied to a level with no metavariable (Lean's main keeps it)"
+reason = "second statement re-check B2: levelMVarToParam's visitLevel applied to a Sort or constant with no level metavariable (Lean's main keeps it, !e.hasMVar: Sort (max (n1p+1) 1) becomes Sort (n1p+1))"
+
+[[fault]]
+id = "n1-named-per-level"
+file = "src/front/mvars.fs"
+old = ''': lf-level-instantiate-named ( level -- level' outcome ) ['] lf-meta-update mvl-run ;'''
+new = ''': lf-level-instantiate-named ( level -- level' outcome )
+  dup lf-level-has-mvar? drop if ['] lf-meta-update mvl-run else outcome-ok then ;'''
+test = "$GFORTH tests/front/front.fs"
+reason = "second statement re-check B2: a constant's level with no metavariable kept although another of its levels has one (Lean's main visits every level: C.{max (n1p+1) 1, ?x} becomes C.{n1p+1, n1p})"
+
+[[fault]]
+id = "n1-named-sort-mvar-skipped"
+file = "src/front/mvars.fs"
+old = ''': mv-sort-mvar? ( node -- flag ) lf-term-first@ mv-has-mvar? ;'''
+new = ''': mv-sort-mvar? ( node -- flag ) drop false ;'''
+test = "$GFORTH tests/front/front.fs"
+reason = "second statement re-check B2: a Sort whose level holds a metavariable kept by levelMVarToParam (Sort (max (succ ?x) 1) stays where Lean visits it)"
+
+[[fault]]
+id = "n1-has-mvar-never"
+file = "src/front/mvars.fs"
+old = '''    -3 of lf-level-mvar? endof tuck = swap endcase ;'''
+new = '''    -3 of drop false endof tuck = swap endcase ;'''
+test = "$GFORTH tests/front/front.fs"
+reason = "second statement re-check B2: Level.hasMVar never true (a Sort or constant over a named metavariable kept unnamed)"
+
+[[fault]]
+id = "n1-header-binders-kept"
+file = "src/front/elab-decl.fs"
+old = '''  lf-front-close-type dup lf-level-mvar-to-param ['] lf-instantiate-named ok-apply
+  ['] edc-reopened ok-apply lf-elab-meta ;'''
+new = '''  dup lf-front-close-type lf-level-mvar-to-param ['] lf-instantiate-named ok-apply
+  lf-elab-meta ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/universes/check.py"
+reason = "second statement re-check B1: the header's binders keep their types; only the statement is rebuilt by levelMVarToParam (lmv_binder_type's Sort (max (succ u_1) 1) where Lean has Sort (succ u_1))"
+
+[[fault]]
+id = "n1-retype-view-kept"
+file = "src/front/mvars.fs"
+old = ''': mv-view! ( view' outcome -- outcome ) dup ok? if drop lf-mctx-view! outcome-ok else nip then ;'''
+new = ''': mv-view! ( view' outcome -- outcome ) dup ok? if 2drop outcome-ok else nip then ;'''
+test = "$GFORTH tests/front/front.fs"
+reason = "second statement re-check B1: lf-mctx-retype makes the new free variable but leaves the view's local on the old one"
+
+[[fault]]
+id = "n1-update-kept-swapped"
+file = "src/front/level-simp.fs"
+old = ''': lm-simp ( u v node -- w outcome ) dup ls-max? if lm-simp-max else lm-simp-imax then ;'''
+new = ''': lm-simp ( u v node -- w outcome ) dup ls-max? if lm-simp-imax else lm-simp-max then ;'''
+test = "$GFORTH tests/front/meta.fs"
+reason = "second statement re-check L1 (the reviewer's F7): updateMax!'s kept parts simplified by simpLevelIMax' and updateIMax!'s by simpLevelMax' (max u 0 kept would be 0)"
 
 [[fault]]
 id = "n1-mk-imax-no-one"

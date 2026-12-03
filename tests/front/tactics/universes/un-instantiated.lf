@@ -36,3 +36,36 @@ theorem lmv_imax_hole
   a a =
 := rfl
 end lmv_imax_hole
+
+\ A binder's type rebuilt as levelMVarToParam rebuilds the closed header
+\ (second re-check of 2026-12-02, B1 and B2): h's PProd gets succ w where
+\ the C++ instantiation alone leaves max 1 (succ w), in the type, in the
+\ value's binders and in the statement's copy; Lean assigns the same
+\ unnormalized max (max 1 ?a) ?b first (its normalize keeps that form).
+theorem lmv_binder
+  universe w
+  w 1 + Sort explicit: A  _ Sort explicit: Y  A True PProd Y PProd explicit: h
+  True
+:= True.intro
+end lmv_binder
+
+theorem lmv_binder_eq
+  universe w
+  w 1 + Sort explicit: A  _ Sort explicit: Y  A True PProd Y PProd explicit: h
+  h h =
+:= rfl
+end lmv_binder_eq
+
+theorem lmv_binder_by
+  universe w
+  w 1 + Sort explicit: A  _ Sort explicit: Y  A True PProd Y PProd explicit: h
+  h h =
+:= by
+  by-rfl
+end lmv_binder_by
+
+theorem lmv_binder_type
+  _ Type explicit: α  α Nat Prod  α Nat Prod = explicit: h
+  h h =
+:= rfl
+end lmv_binder_type
