@@ -154,40 +154,40 @@ reason = "statement re-check F-1: every variable below Type or Sort refused as h
 [[fault]]
 id = "n1-inst-max-raw"
 file = "src/front/mvars.fs"
-old = ''': mvl-pair-build ( node walk -- image ) lf-meta-level-parts lf-meta-update-core mvl-kept ;'''
-new = ''': mvl-pair-build ( node walk -- image ) lf-meta-level-parts >r lf-level-tag@ lf-level-binary room-result r> drop mvl-kept ;'''
+old = '''  lf-meta-level-parts mctx mctx-lupdate @ execute mvl-kept ;'''
+new = '''  lf-meta-level-parts >r lf-level-tag@ lf-level-binary room-result r> drop mvl-kept ;'''
 test = "GFORTH=$GFORTH python3 tests/front/tactics/universes/check.py"
 reason = "statement re-check N1: instantiateMVars rebuilds a max with no simplification (Eq's Sort (max 1 2) where pinned Lean has Sort 2)"
 
 [[fault]]
 id = "n1-inst-lean-rules"
 file = "src/front/mvars.fs"
-old = ''': mvl-pair-build ( node walk -- image ) lf-meta-level-parts lf-meta-update-core mvl-kept ;'''
-new = ''': mvl-pair-build ( node walk -- image ) lf-meta-level-parts lf-meta-update mvl-kept ;'''
+old = ''': lf-level-instantiate-mvars ( level -- level' outcome ) ['] lf-meta-update-core mvl-run ;'''
+new = ''': lf-level-instantiate-mvars ( level -- level' outcome ) ['] lf-meta-update mvl-run ;'''
 test = "GFORTH=$GFORTH python3 tests/front/tactics/universes/check.py"
 reason = "statement re-check N1: instantiateMVars with mkLevelMax' instead of Lean's C++ mk_max (lmv_succ's Sort (max 1 (succ w)) becomes Sort (succ w))"
 
 [[fault]]
 id = "n1-named-core-rules"
 file = "src/front/mvars.fs"
-old = ''': mvl-named-pair ( node walk -- image ) lf-meta-level-parts lf-meta-update mvl-kept ;'''
-new = ''': mvl-named-pair ( node walk -- image ) lf-meta-level-parts lf-meta-update-core mvl-kept ;'''
+old = '''  over = if outcome-ok exit then ['] lf-meta-update mvl-run ;'''
+new = '''  over = if outcome-ok exit then ['] lf-meta-update-core mvl-run ;'''
 test = "$GFORTH tests/front/front.fs"
 reason = "statement re-check N1: levelMVarToParam's rebuild with C++ mk_imax (imax 1 ?u named u_1 becomes u_1 where Lean keeps imax 1 u_1)"
 
 [[fault]]
 id = "n1-named-every-level"
 file = "src/front/mvars.fs"
-old = '''  over = if outcome-ok exit then ['] mvl-named-build mvl-walk dw-run ;'''
-new = '''  drop ['] mvl-named-build mvl-walk dw-run ;'''
+old = '''  over = if outcome-ok exit then ['] lf-meta-update mvl-run ;'''
+new = '''  drop ['] lf-meta-update mvl-run ;'''
 test = "$GFORTH tests/front/front.fs"
 reason = "statement re-check N1: levelMVarToParam's simplification applied to a level with no metavariable (Lean's main keeps it)"
 
 [[fault]]
 id = "n1-mk-imax-no-one"
 file = "src/front/level-simp.fs"
-old = ''': lk-irules ( u v -- u v code ) li-right ?dup if exit then over ls-low? li-left ;'''
-new = ''': lk-irules ( u v -- u v code ) li-right ?dup if exit then over ls-zero? li-left ;'''
+old = ''': lk-irules ( u v -- u v code ) li-rules ?dup if exit then over ls-one? lm-v and ;'''
+new = ''': lk-irules ( u v -- u v code ) li-rules ;'''
 test = "$GFORTH tests/front/meta.fs"
 reason = "statement re-check N1: C++ mk_imax without is_one (imax 1 u stays where instantiateLevelMVars gives u)"
 
