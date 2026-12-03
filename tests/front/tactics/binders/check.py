@@ -18,7 +18,8 @@ ENV = tactic_check.Env("tests/front/s2-slice.ndjson", "tests/front/s2-slice.elab
                        "binders-dump")
 FILES = [(D + "bd-forall.lf", ["bd_forall", "bd_nested", "bd_shadow", "bd_sort", "bd_instance"]),
          (D + "bd-arrows.lf", ["bd_arrows", "bd_right", "bd_type"]),
-         (D + "bd-fn.lf", ["bd_fn", "bd_fn2", "bd_dep", "bd_implicit", "bd_strict"]),
+         (D + "bd-fn.lf", ["bd_fn", "bd_fn2", "bd_dep", "bd_implicit", "bd_strict",
+                           "bd_header_kinds"]),
          (D + "bd-fun.lf", ["bd_fun", "bd_exists", "bd_instance_fun"]),
          (D + "bd-fun-implicit.lf", ["bd_fun_implicit"])]
 NOTE = "\nNote: Use the command `set_option checkBinderAnnotations false` to disable the check"

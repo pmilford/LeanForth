@@ -35,3 +35,11 @@ theorem bd_strict
   h f  h f  =
 := rfl
 end bd_strict
+
+\ Header binders of every kind (statement re-check F-2): the declared
+\ statement's pis keep the implicit, strict-implicit and instance kinds.
+theorem bd_header_kinds
+  Type implicit: α  Nat strict-implicit: n  True Decidable instance: d  α explicit: a
+  a a =
+:= rfl
+end bd_header_kinds

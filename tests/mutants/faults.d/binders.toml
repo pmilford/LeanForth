@@ -140,3 +140,11 @@ old = '''  lf-meta-loose lf-elab-meta ok-then? if 0= outcome-ok else false swap 
 new = '''  lf-meta-loose lf-elab-meta ok-then? if 0= outcome-ok then ;'''
 test = "$GFORTH tests/front/tactics/binders/test.fs"
 reason = "statement review B, M1: ea-closed? leaves no flag under a refusal (the callers then eat a cell of theirs)"
+
+[[fault]]
+id = "sb-header-kind-default"
+file = "src/front/elab-decl.fs"
+old = ''': edc-binder ( slot -- outcome ) lfa-binder lfa-binder-parts lf-elab-binder ;'''
+new = ''': edc-binder ( slot -- outcome ) lfa-binder lfa-binder-parts >r drop 0 r> lf-elab-binder ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/binders/check.py"
+reason = "statement re-check F-2: every header binder elaborated as explicit (bd_header_kinds' {α} ⦃n⦄ [d] become (α) (n) (d))"
