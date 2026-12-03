@@ -519,3 +519,219 @@ Files: report inputs and probes are in `/tmp/claude-1000/-home-peter-code-LeanFo
 | `lf-mk-forall1`/`lf-mk-lambda1` | Not applied: a plan row. Each caller keeps its variable in its own record field (`eb-x`, `mgq-x`, `mes-target`, simp's frames) and passes that field's address; a one-variable word would need a new context cell to save one store each. |
 
 Open, as plan rows: M4 (the printer's constant heads and `=>`), L2, the `__x` fun binder, `lf-mk-forall1`/`lf-mk-lambda1`.
+
+## Re-check of 2026-12-02
+
+Range reviewed: 890501f5..0a06c806, branch statement-ab2, ten commits from 79786df3 to 0a06c806.
+Findings by severity: blocking 0, high 0, medium 3 (F-1, F-2, N1), low 3 (F-3, F-4, F-5), plus 2 style notes. N1 is new and outside the fix range.
+
+**Verdict: not blocking.** No probe found LeanForth accepting something Lean refuses, and no fix accepts a text with a different meaning.
+- Each Resolution entry is fixed as stated, by the commit it names.
+- Every old fault planted back is killed by the new tests.
+- One Resolution claim is false (G1, F-1): it says every working text still works.
+- Two planted faults of my own survive the fast suites (F-1, F-2). Under the "110% coverage" rule, these two tests should be added in this branch before the merge. Each is one test and one fault.
+
+This AI review does not replace the project's required human review.
+
+### Findings
+
+**F-1 (medium): G1's refusal blocks texts that worked at 890501f5, Lean-equal, and no test pins the rule.**
+- Code: `src/front/level-syntax.fs` `lsx-taken?` and `lsx-hiding?` (lines 83-90 at head).
+- The Resolution says the chosen refusal "keeps every working text". That is not true:
+  - `probes/g1a.lf`, `universe u  u Sort implicit: β  Type explicit: u  u Type Prod explicit: p  p p =  := rfl`: accepted at base, equal to pinned Lean's `{β : Sort u} (u : Type) (p : Prod u Type)` node for node. At head it is error 139, "a variable hides the universe parameter of its name".
+  - g1b (`u Sort =`, that is u = Prop): accepted at base, equal to Lean; 139 at head.
+  - g1e (the same with a `∀`-bound u): accepted at base; 139 at head.
+- These are fail-closed, and refusing is defensible: in postfix, `u Type` cannot be told apart from "u, then Type". But the claim, and LANGUAGE_REFERENCE's example (an 18 text), present it as costing nothing.
+- Test gap: my fault f1 makes `lsx-hiding?` refuse every variable before Type or Sort (`syn-kind@ syn-k-var =`). It survives `universes/test.fs`, `universes/check.py` and `binders/check.py`. No test has a variable that is not a universe's name before `Type` or `Sort`.
+- Fix:
+  - correct the Resolution's wording;
+  - add a sentence to LANGUAGE_REFERENCE: a variable named like a universe parameter is refused before Sort or Type even when it is meant as a term (`u Type Prod`);
+  - in `universes/test.fs`, add `T{ s" universe u u Sort implicit: β Type explicit: x  x Type Prod explicit: p  p p =" ran -> 0 }T` and g1a as an UNSUPPORTED row in `check.py`;
+  - add a fault `sab-any-variable-hides` (f1's change) to universes.toml.
+
+**F-2 (medium, test gap of a changed word): a header binder's kind is never compared in make test.**
+- Code: `src/front/elab-decl.fs:133` `edc-binder`, changed in 72e23344 to use `lfa-binder-parts`.
+- My fault f5 (`lfa-binder-parts >r drop 0 r> lf-elab-binder`, so every header binder is elaborated as explicit) changes the declared statement. `un_declared` becomes `(pi α:d …)` where Lean has `α:i`.
+- It survives `binders/check.py`, `universes/check.py` (whose golden prints no kinds), `tests/front/front.fs`, `intros/test.fs`, `tactic-run.fs` and `handover.fs`.
+- Only `reference-simp-init` (daily, not make check) would see it.
+- Fix: add a theorem with `implicit:`, `strict-implicit:` and `instance:` header binders to `binders/bd-fn.lf`, with its twin in `binders.lean`. `binders-dump` compares kinds. Add the fault `sb-header-kind-default` to binders.toml.
+
+**N1 (medium, new, outside the fix range, introduced by statement slices A and B): accepted theorems whose Eq has an unsimplified Sort level.**
+- `probes/mx1.lf` (`Type explicit: x  x Type Prod  x Type Prod = explicit: h  h h =`):
+  - head gives `Eq.{3} (Sort (max 1 2))`;
+  - pinned Lean gives `Eq.{3} Type.{1}`, that is Sort 2. I checked Lean's Expr directly, and `inferType (Prod.{0,1} Nat Type)` is `Type.{1}`.
+- `probes/mx3.lf` (`Nat True PProd  Nat True PProd = explicit: h  h h =`): head gives `Eq.{2} (Sort (max (max 1 1) 0))`; Lean gives Sort 1. Main 51e7e2ee refuses it (73).
+- g1e at base shows the same.
+- Lean's `instantiateLevelMVars` and `instantiateLevelParams` simplify through updateMax!, which is mkLevelMax'. The Sort that LeanForth infers for an Eq's type argument is not simplified.
+- It is irrelevant to the kernel (the levels are equal), but it breaks the "equal to Lean node for node" claim, and the reviews' 48-probe "equal" tables missed it.
+- Fix: a plan row plus mx1 and mx3 as golden probes. Look first at where `level-map.fs` and `infer.fs` instantiate the inferred sort.
+
+**F-3 (low): D1's location points at the statement, not the binder.**
+- `u-def-binder-level.lf`, d4 and d9 answer `139 … see line:col 3:3`, which is the statement. The hole is in the binder at 2:3.
+- `edc-def-levels` cannot say where the hole is. Either word the detail as "a level hole in the header" or point at the first binder whose type holds one.
+
+**F-4 (low, test support): `heap-keep` hands the kept block to the next ALLOCATE whatever its size.**
+- `tests/support/heap-watch.fs` `heap-given`. environment.fs is safe only because `fresh-env` allocates the record first, and the address-reuse row would show otherwise.
+- `heap-kept` and `heap-again` rely on Gforth zero-filling a VARIABLE, which Forth-2012 leaves undefined.
+- Fix: `heap-keep ( addr u -- )`, so the block is given only to an ALLOCATE of size u; and `0 heap-kept ! 0 heap-again !` after the definitions.
+
+**F-5 (low): the harness self-test exercises only `judged`.**
+- Fault on both sides (both printers dropping kinds) would still pass.
+- Fix: add to `self_test` one run of `cli-dump-kinds` on a one-line `.lf` with an `implicit:` binder, asserting `(pi i `.
+
+### Item 1: Resolution entries (old code planted back)
+
+| Fault (in m/ copies) | Test | Result |
+|---|---|---|
+| D1 old `edc-named` (`if outcome-ok`) | `universes/test.fs`, `universes/check.py` | killed (unit 139 row; u-def-binder-level exit 4 vs 2) |
+| T1 F10 `find-last-index` | `universes/check.py` | killed (un_const_args) |
+| M1 old `ea-closed?` | `binders/test.fs` | killed (WRONG NUMBER OF RESULTS) |
+| M3 F2 `lfn-explicit` counts strict | `binders/check.py` | killed (bd-fn.lf error 3) |
+| M3 F20 instance fun not blocked | `binders/check.py` | killed (bd-fun 133) |
+| M3 F13 `tl-closed` one pass | `tactic-lib.fs` | killed |
+| Re-check M1 (F4) whnfR failure taken as "not free" | `defeq.fs` | killed (`3 hint-budget`) |
+| Re-check L1 (F1) constructor not rigid | `defeq.fs` | killed |
+| G1 old `lsx-taken?` (`lf-level-value?`) | `universes/test.fs`, `universes/check.py` | killed |
+
+The other entries, checked by reading or probe:
+- R1, R2, T2, T3, S1-S5, L3, the `require` move and 455's new home are all as stated.
+- L4 holds against pinned Lean's source: `Name.isImplementationDetail` is a name starting with `__` (Lean/Data/Name.lean:167), so `_x` is `.default`.
+- A Lean probe confirms it: `fun (__d : Decidable True) => decide True` uses `instDecidableTrue`, while `_d` uses `_d`.
+
+### Item 2: new logic
+
+- **D1.**
+  - Defs without a level hole are unchanged. d1, d3, d6 and d8 are accepted with dumps byte-identical between base and head and equal to Lean; d7 gives 131 on main, base and head.
+  - Main cannot read Type or Sort (70), so the main comparison covers d1, d7 and d9.
+  - Theorem and axiom paths are untouched: `edc-named`'s else branch is unchanged, and t10 is equal to Lean.
+  - d4, d5 and d9 moved from 74 (invalid) to 139 (unsupported); Lean accepts all three with `.{u_1}`.
+- **G1.** It can refuse a text accepted at base that Lean accepts: yes (F-1). Probes in both orders:
+  - binder after the use (g1c): accepted, equal to Lean;
+  - binder before the use (g1a, g1b, g1e): 139.
+  - An undeclared name (g1d) gives 18 on both trees; Lean with autoImplicit false refuses it.
+  - A hiding variable is never silently read as the level: the reader resolves the variable, including a `∀`-bound one (g1e), and `lsx-hidden` fails the run. When a universe name is read as a level, that agrees with Lean's `Type u`.
+  - Side effect: g1i (a `fun` binder) moves from 130 (invalid; Lean refuses it too) to 139 (unsupported).
+- **`lf-level-succs`.** `lf-level-add-offset` gives the same results (level' ok, or -1 full). `ln-succs` now records one refusal instead of k, and returns 0 instead of succ^m(0) after a refusal. The outcome is identical because `dw-refuse` keeps the first refusal, and the walk's image is discarded on refusal. The core change only adds a word. `git diff 890501f5 0a06c806 -- src/kernel` is empty.
+- **`texts-at`.**
+  - k past the end gives the empty text (tested). A negative k also gives the empty text: it stops at the end, as I read the code.
+  - Callers: `spc-name` (0..5); `elv-name` (i-1). cap8 gives u_1..u_8, equal to Lean's list. cap9 gives 139 on base and head.
+- **`ea-closed?`.** Success gives `flag ok`; failure gives `false outcome`. I traced all four callers on both paths and they are balanced: `ea-opt-step` gives `t false false outcome`; `ea-r-some` and `ea-r-last` give `false outcome`; `ea-r-reduced` gives `-1 outcome`. My fault f2 (flag true on failure) is killed.
+- **Harness (76034a35).**
+  - Pinned Lean's `sxk`, copied verbatim from simp-init.lean, prints strings identical to LeanForth's `cli-dump-kinds` for un_declared, un_mixed and k_inner (nested `∀{n}` and `∀⦃m⦄`).
+  - With fault f5, the LeanForth line becomes `(pi d Sort u …)`, so the harness reports "other statement".
+  - Removing the type comparison in `judged` makes `self_test` raise "a binder kind other than Lean's is not seen".
+  - I did not re-run the full Init harness.
+- **455.** w-revert-unknown, w-at-unknown and w-level-term give the same code, message and location on base and head. tactic-registry.golden changes only a byte in row 524's text.
+- **`heap-keep` (453ab07e).**
+  - With nothing kept, ALLOCATE and FREE behave exactly as before: no change to counts or sweeps, and FREE of 0 still goes to the host.
+  - My fault f4 (`heap-given` never gives) fails environment.fs's address-reuse row. So the row still tests a fresh environment at the held one's address, and the host allocator did not reuse the address here.
+
+### Item 3: open plan rows
+
+None of the four can change a verdict.
+- M4 (printer, `=>`): only message and step-log text.
+- L2 (`ac-lam-of`): only binder names and kinds of lambdas. The kernel ignores them, and a kind difference in a statement would now show in the Init harness.
+- `__x`: by reading, LeanForth wrongly makes a local instance, and instance problems over local instances are refused (FE3), so it fails closed. Not probed: s2-slice has no `decide`.
+- `lf-mk-forall1`: style only.
+
+### Probe table (LeanForth vs pinned Lean 4.35.0)
+
+"=" means node for node, with names, kinds and level lists.
+
+| Probe | base 890501f5 | head | Lean |
+|---|---|---|---|
+| g1a u before `Type`, as a term | accepted = | 139 | accepts |
+| g1b `u Sort =` | accepted = | 139 | accepts |
+| g1e `∀`-bound u before Type | accepted (N1 diff) | 139 | accepts |
+| g1c binder after use | accepted = | accepted = | accepts |
+| g1d undeclared u | 18 | 18 | refuses (unknown universe) |
+| g1f u as a term only | accepted = | accepted = | accepts |
+| g1L Lean's `(u : Nat) (α : Type u)` (u-hidden-universe) | 18 | 139 | accepts |
+| g1g `u 1 + Type` / g1h `u _ max Sort` | 18 / 1 | same | accept |
+| d1 / d3 / d6 / d8 defs, no hole | accepted = | accepted, same dump | accept |
+| d2 `_ Sort := Prop` | 139 | 139 | accepts (Sort 1) |
+| d4 `_ Sort` binder (D1) | 74 | 139 | d4.{u_1} |
+| d5 `_ Type` implicit binder | 74 | 139 | d5.{u_1} |
+| d9 PUnit binder | 74 (main 74) | 139 | d9.{u_1} |
+| d7 `Nat := True` | 131 (main 131) | 131 | Type mismatch |
+| t10 theorem, PUnit binder | accepted = | accepted = | t10.{u_1} |
+| d11 / d12 | 131 | 131 | accept |
+| cap8 / cap9 | accepted (u_1..u_8 =) / 139 | same | u_1..u_8 / — |
+| un_declared, un_mixed, k_inner via sxk vs cli-dump-kinds | — | identical strings | — |
+| mx1 / mx3 Eq of types | — | `Sort (max 1 2)` / `Sort (max (max 1 1) 0)` | Sort 2 / Sort 1 (N1) |
+| mx2 | — | = (`Eq.{1}`) | = |
+| w-revert-unknown, w-at-unknown, w-level-term | 455 | 455, same text | — |
+
+### Faults of my own
+
+| Fault | Result |
+|---|---|
+| f1 `lsx-hiding?` true for every variable | **survived** universes test.fs and check.py, binders check.py (F-1) |
+| f2 `ea-closed?` true flag on failure | killed (binders/test.fs) |
+| f3 `edc-def-levels` walk refusal leaves the type (one extra cell) | survived universes/test.fs. Probably unobservable, as the author run restores the stack; not proven |
+| f4 `heap-given` never gives | killed (environment.fs) |
+| f5 `edc-binder` header kinds default | **survived** six suites (F-2) |
+| f6 `lf-elab-quoted+` without its space | killed (universes/check.py) |
+| f7 `lf-level-succs` n=0 on an invalid level gives false | survived levels.fs; equivalent in practice |
+
+### Reuse
+
+- What I searched:
+  - `check-duplicates.py`: 187 baseline groups, none new or grown.
+  - `check-lib-callers.py`: clean; bigint.fs is allowed by a plan row.
+  - grep over `src/` for n-successor loops and k-th-text loops: none left outside `levels.fs` and `texts.fs`. The kernel's `lf-lnorm-succs` stays under its gate, and the author's `lfa-succs` (lookup first) has its stated reason.
+- `lfa-binder-parts` and `lf-elab-quoted+` / `lf-elab-n+` have callers.
+- No reuse finding.
+
+Re-entrancy: no new module state in `src/`. The two new VARIABLEs are in `tests/support/heap-watch.fs`, written only by a test's `heap-keep` and its next FREE and ALLOCATE.
+
+### Forth style
+
+Metrics (`forth-metrics.py --words 10`, 15 changed src files): 1321 words, 70% of one or two lines, 29% of three to five, 1 of six lines. That one is `lf-level-params-of` in `core/levels.fs`, which this range did not change. None is missing a stack comment, and there are no locals. The changed words are all one or two lines. 78 deep shuffles and 228 return-stack operations in total.
+
+Style notes:
+- `lsx-taken?` is a `?` word that also fails the run (`lsx-hidden`). Split the test from the refusal, or rename it (`lsx-level-or-refuse`).
+- `elab-dump.fs` `.t-kinds` resets `.binder` to `drop`, not to its previous action. That is harmless for the CLI path; `action-of` would be safer.
+- `eb-call` (CASE), `eb-fun-ensured`, `el-op` and `elv-rounds` are clean. I traced their stack effects and they match the old code.
+
+### What was run
+
+- Everything ran under `ulimit -u 500`, in `<scratchpad>/rc-ab/`:
+  - archives of head (0a06c806), base (890501f5) and main (51e7e2ee);
+  - fault copies in `m/`.
+- Gforth 1.0.0 (`.tools/gforth/bin/gforth`):
+  - `bin/leanforth check` on about 35 probe files;
+  - `tests/front/elab-dump.fs` (`binders-dump`, `s2-dump`, `cli-dump-kinds`);
+  - unit tests: universes/test.fs, binders/test.fs, defeq.fs, tactic-lib.fs, core/levels.fs, lib/texts.fs, core/environment.fs, front.fs, intros/test.fs, tactic-run.fs, handover.fs;
+  - end-to-end: universes/check.py and binders/check.py at `LEANFORTH_TEST_JOBS=4`;
+  - all on head and on the fault copies.
+- Pinned Lean was run directly from its toolchain binary on `lean/p.lean`, `pd.lean`, `p2.lean`, `p3.lean`, `mx.lean`, `mx2.lean`, `mx3.lean`, `sk.lean` and `ix.lean`.
+- Also run: forth-metrics, check-duplicates, check-lib-callers, and Python imports of `check_simp_init.self_test` (original and mutant).
+- Not run: elan proxies, make check, make tier, mutants.py, agents.
+
+### Not checked
+
+- The full Init simp harness (I relied on the implementer's 566 written, K 94, 0 different) and the `lnReadsSame` kinds check under Lean.
+- `make cover-changed`, gforth-fast and Gforth 0.7.3.
+- The `__x` fun binder end to end (s2-slice has no `decide`).
+- Whether f3's walk-refusal branch is reached under the sweep.
+- The batch-small-2 wrong twins (w-wr-not-iff, w-wr-not-true) against Lean.
+- Whether N1 also reaches statements in the Init harness.
+
+Files: probes are in `.../rc-ab/probes/`, Lean twins and outputs in `.../rc-ab/lean/`, fault copies in `.../rc-ab/m/` with logs `.../rc-ab/log.*.txt`, and helper scripts `run.sh`, `dump.sh`, `t.sh` and `plant.py` in `.../rc-ab/`. Here `...` is `<scratchpad>`.
+
+### Resolution (re-check, 2026-12-02)
+
+| Finding | Resolution |
+|---|---|
+| N1 | Fixed in `687d3c88` (front end only), not left as a plan row. Pinned Lean's `instantiateLevelMVars` is C++ (`@[extern "lean_instantiate_level_mvars"]`, Lean/MetavarContext.lean:593-599): its `update_max` (level.cpp 308-315) rebuilds a max or imax a part of which changed with `mk_max`/`mk_imax` (level.cpp 81-104, 112-123), which differ from `mkLevelMax'` (two explicit levels give the deeper; no "explicit below the other's offset" rule, so `max (succ w) 1` stays; `mk_imax` gives `v` for a left side `1`), and keeps an unchanged node unsimplified. `levelMVarToParam` (MetavarContext.lean:1462-1479) rebuilds with Lean's `updateMax!`/`updateIMax!` (Level.lean:575-595), after the header was instantiated (MutualDef.lean:1148-1160). A pinned-Lean MetaM probe confirmed each rule (`max (u+1) 1` stays, `imax 1 u` is `u` in `instantiateLevelMVars`; `Sort (imax 1 _)` named `u_1` stays `imax 1 u_1`). `mvars.fs`'s `mvl-pair-build`, which made a raw node, now uses `level-simp.fs`'s new `lf-meta-mk-max`/`lf-meta-mk-imax` (built from the `mkLevelMax'` rule words) through `lf-meta-update-core`; `lf-instantiate-named` gives `levelMVarToParam`'s rebuild after `elab-level.fs`'s naming (`edc-to-params`); `level-params.fs`'s `lf-meta-level-parts` replaces `mvl-pair-images` and its copy. mx1 and mx3 now give `Sort 2` and `Sort 1`, equal to pinned Lean; Lean twins `lmv_types` (mx1), `lmv_pprod` (mx3), `lmv_succ` (`Sort (max 1 (succ w))`, which `mkLevelMax'` would make `succ w`), `lmv_param_max` (a constant's level a max) and `lmv_imax_hole` in `universes/un-instantiated.lf`; unit tests in `meta.fs` and `front.fs`; faults `n1-inst-max-raw`, `n1-inst-lean-rules`, `n1-named-core-rules`, `n1-named-every-level`, `n1-mk-imax-no-one`, `n1-mk-max-no-in-max`, all caught. No golden changed: `universes.golden` only gains the new twins' lines; `make reference-front` passes (S1/S2 `--lean` included) and `make reference-simp-init` gives 566 written, K 94, 0 different, 0 BUG. |
+| F-1 | Fixed in `d277499e`: the G1 Resolution's false sentence corrected (struck through, with what holds); LANGUAGE_REFERENCE says the refusal holds for a variable meant as a term (`u Type Prod`); `universes/test.fs` pins `x Type Prod` (0) and `u Type Prod` (139); `u-universe-as-term.lf` (g1a) is an UNSUPPORTED row of `universes/check.py`; fault `sab-any-variable-hides` caught. |
+| F-2 | Fixed in `ed645cd0`: `bd_header_kinds` (`{α : Type} ⦃n : Nat⦄ [d : Decidable True] (a : α)`) in `binders/bd-fn.lf` with its twin; `binders.golden` gains its two lines from pinned Lean (kinds i, s, c, d); fault `sb-header-kind-default` caught by `binders/check.py`. |
+| F-3 | Fixed in `6842b3ce`: the refusal (`edc-def-hole`) carries the detail "a level hole in the header: a def's universes are named after its value"; the location stays the statement's. |
+| F-4 | Fixed in `66c34626`: `heap-keep ( addr u -- )` gives the block only to an ALLOCATE of u bytes; the variables are set to 0 explicitly; `environment.fs` passes the record's own size. |
+| F-5 | Fixed in `66c34626`: `check_simp_init.py`'s self-test runs `cli-dump-kinds` on a one-line text with an `implicit:` binder and asserts `(pi i `. |
+| Style: `lsx-taken?` | Renamed `lsx-level-or-refuse` in `d277499e`. |
+| Style: `.t-kinds` | Gives `.binder` its previous action back (`action-of`), `66c34626`. |
+| Faults f3, f7 | Not changed: as the re-check says, f3 is probably unobservable and f7 equivalent in practice. |
+
+The fixes `0a06c806..66c34626` have not been re-checked by an independent reviewer yet.
