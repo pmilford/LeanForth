@@ -18,12 +18,16 @@
 \ - lf-elab-sort ( node -- term outcome ): a sort node: Sort l for Sort,
 \   Sort (l + 1) for Type, l 0 when none is written (Prop and Sort alone
 \   are Sort 0, Type alone Sort 1).
-\ - lf-level-culprit ( node -- node' ): where a level as written that
+\ - lf-level-culprit ( node -- node|-1 ): where a level as written that
 \   reached a term's place fails as Lean's term elaborator meets it, with
-\   no auto-bound universe (autoImplicit false): imax, which names no
-\   constant, else the first universe parameter's name from the left
+\   no auto-bound universe (autoImplicit false): the first imax, which
+\   names no constant, or universe parameter's name in elaboration order
 \   (max is Max.max, + HAdd.hAdd: their arguments are elaborated in
-\   order). elab-term.fs gives Lean's Unknown identifier, 455, there.
+\   order, left first); elab-term.fs gives Lean's Unknown identifier,
+\   455, there. -1 when none fails (a max of holes and numerals, Lean's
+\   Max.max of terms, which natural text has no constant for: error 1,
+\   the name unknown, as level-syntax.fs reads it; or one nested deeper
+\   than el-depth-most).
 \ - lf-level-mvar-to-param ( term -- outcome ): Lean's levelMVarToParam
 \   as Term.levelMVarToParam calls it (prefix u, the index from 1, every
 \   unassigned level metavariable named, none excepted): each unassigned
@@ -135,14 +139,24 @@ defer el-level ( node depth -- level outcome )
   dup el-sort-level ok-then? 0= if nip no-result exit then
   swap el-typed ok-then? if lf-term-symbolic-sort room-result else no-result then ;
 
-\ ---- A level as written in a term's place: the node Lean fails at.
+\ ---- A level as written in a term's place: the node Lean fails at,
+\ first in elaboration order (a max's sides and a +'s base, left first),
+\ or -1 when none fails (deeper than el-depth-most: -1).
 : el-max? ( node -- flag )
   dup syn-kind@ syn-k-level-op = if syn-a@ lf-level-tag-max = else drop false then ;
-: el-max-side ( node -- node' )
-  dup syn-b@ dup lf-universe-node? if nip else drop syn-c@ then ;
-: el-next ( node -- node' | -1 )
-  dup lf-level-add? if syn-b@ exit then dup el-max? if el-max-side else drop -1 then ;
-: lf-level-culprit ( node -- node' ) begin dup el-next dup 0< 0= while nip repeat drop ;
+defer el-culprit ( node depth -- node|-1 )
+: el-in ( node depth xt -- node|-1 ) rot swap execute swap el-culprit ;
+: el-sides ( node depth -- node|-1 )
+  1+ 2dup ['] syn-b@ el-in dup 0< if drop ['] syn-c@ el-in else nip nip then ;
+: el-leaf-fails ( node -- node|-1 )
+  dup syn-kind@ syn-k-universe syn-k-level-op one-of2? 0= if drop -1 then ;
+: el-fails ( node depth -- node|-1 )
+  over lf-level-add? if 1+ swap syn-b@ swap el-culprit exit then
+  over el-max? if el-sides else drop el-leaf-fails then ;
+: el-culprit-at ( node depth -- node|-1 )
+  dup el-depth-most > if 2drop -1 else el-fails then ;
+' el-culprit-at is el-culprit
+: lf-level-culprit ( node -- node|-1 ) 0 el-culprit ;
 
 \ ---- levelMVarToParam. The search: a walk down a term's binary nodes
 \ (mvars.fs's search walk) whose image is the first unassigned level

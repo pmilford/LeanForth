@@ -1,2 +1,6 @@
 {"tactic_steps":{"axioms":[],"cut":false,"declaration":"lmv_binder_by","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
 {"goal_before":"A : Type w\nY : Sort u_1\nh : @PProd (@PProd A True) Y\n⊢ h = h","goals_after":[],"parent":0,"source":"64:3","step":1,"tactic":"rfl","word":"by-rfl"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"un_out_param_by","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"α : Type\na : α\n⊢ True","goals_after":[],"parent":0,"source":"22:3","step":1,"tactic":"trivial","word":"by-trivial"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"un_opt_param_by","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"x : Nat\n⊢ True","goals_after":[],"parent":0,"source":"29:16","step":1,"tactic":"exact","word":"by-exact"}

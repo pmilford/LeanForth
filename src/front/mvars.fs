@@ -187,6 +187,7 @@ begin-structure /mctx
   /dw +field mctx-hwalk   \ the search for a metavariable, inside a term walk
   field: mctx-delays      \ while terms are instantiated: a delayed step may apply
   field: mctx-levels      \ while terms are instantiated: their levels' instantiation
+  field: mctx-named       \ while terms are instantiated: levelMVarToParam's walk
   field: mctx-lupdate     \ while a level is instantiated: its max and imax rebuild
   field: mctx-spine       \ heap, while terms are instantiated: the spine table
 end-structure
@@ -251,7 +252,7 @@ end-structure
 : lf-mctx-view! ( view -- ) mctx mctx-view ! ;
 : mv-view! ( view' outcome -- outcome )
   dup ok? if drop lf-mctx-view! outcome-ok else nip then ;
-: mv-refvar ( fvar fvar' -- outcome ) >r >r lf-mctx-view r> r> lf-view-refvar mv-view! ;
+: mv-refvar ( fvar fvar' -- outcome ) lf-mctx-view -rot lf-view-refvar mv-view! ;
 : lf-mctx-retype ( fvar type -- fvar' outcome )
   lf-lctx-local ok-then? if tuck mv-refvar else nip -1 swap then ;
 \ The mark lf-lctx-drop takes: the first term number not yet made.
@@ -868,7 +869,8 @@ end-structure
 : mv-pair-build ( node walk -- image ) over mv-app? if mv-app-build else mv-rebuild then ;
 \ A Sort's level and a constant's universe arguments get their images
 \ (level-map.fs rebuilds the node when one changes): instantiateMVars's,
-\ or after naming levelMVarToParam's (mctx-levels, which mv-instantiate sets).
+\ or after naming levelMVarToParam's (mctx-levels and the walk's mode
+\ mctx-named, which mv-instantiate sets).
 \ levelMVarToParam's main (MetavarContext.lean:1478-1492) keeps a node
 \ that holds no level metavariable (!e.hasMVar); a Sort with one gets its
 \ level's visitLevel; a constant with one in any argument gets every
@@ -877,7 +879,7 @@ end-structure
 \ its own image there.)
 : mv-level-image ( level -- level' )
   mctx mctx-levels @ execute dup ok? if drop else mv-refuse then ;
-: mv-named? ( -- flag ) mctx mctx-levels @ ['] lf-level-instantiate-named = ;
+: mv-named? ( -- flag ) mctx mctx-named @ ;
 : mv-has-mvar? ( level -- flag ) lf-level-has-mvar? mv-refuse ;
 : mv-arg-mvar? ( addr k -- addr flag ) over swap lf-cref-pair@ drop mv-has-mvar? ;
 : mv-sort-mvar? ( node -- flag ) lf-term-first@ mv-has-mvar? ;
@@ -903,15 +905,16 @@ end-structure
 : mv-inst-run ( term -- term' outcome )
   mv-any-delay mctx mctx-delays !
   ['] mv-build ['] mv-inst-pending mv-twalk dw-on-terms dw-run ;
-: mv-instantiate ( term xt -- term' outcome )
-  mctx mctx-levels ! mv-spine-block 0= if drop -1 outcome-full exit then
+\ xt instantiates the levels; named? is levelMVarToParam's walk.
+: mv-instantiate ( term xt named? -- term' outcome )
+  mctx mctx-named ! mctx mctx-levels ! mv-spine-block 0= if drop -1 outcome-full exit then
   mv-inst-run mctx mctx-spine heap-release ;
 : lf-instantiate-mvars ( term -- term' outcome )
-  ['] lf-level-instantiate-mvars mv-instantiate ;
+  ['] lf-level-instantiate-mvars false mv-instantiate ;
 \ The same once lf-level-mvar-to-param has named the level metavariables:
 \ their parents get Lean's updateMax! and updateIMax! (levelMVarToParam).
 : lf-instantiate-named ( term -- term' outcome )
-  ['] lf-level-instantiate-named mv-instantiate ;
+  ['] lf-level-instantiate-named true mv-instantiate ;
 \ A metavariable's type, instantiated (Lean's instantiateMVars
 \ (<- mvarId.getType)); invalid for one that is not live.
 : lf-mvar-type-instantiated ( mvar -- type outcome )

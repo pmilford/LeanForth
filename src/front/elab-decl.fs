@@ -17,20 +17,26 @@
 \   u_1, u_2 .. over the header closed over the parameters (elab-level.fs's
 \   lf-level-mvar-to-param), the closed header rebuilt as levelMVarToParam
 \   rebuilds it (mvars.fs's lf-instantiate-named), binders included, and
-\   the parameters put on new free variables of the rebuilt binders'
-\   types, as elabFunValues opens the header again (forallBoundedTelescope
-\   header.type, MutualDef.lean:536), the statement its body over them. A
-\   statement left
+\   the closed header kept as the declaration's type (header.type,
+\   annotations kept), then opened again as elabFunValues opens it
+\   (forallBoundedTelescope header.type with cleanupAnnotations := true,
+\   MutualDef.lean:536, Meta/Basic.lean:1497): each parameter put on a new
+\   free variable of its rebuilt binder's type with the optParam,
+\   autoParam, outParam and semiOutParam at its top taken off (term-
+\   eqv.fs's lf-meta-cleanup-annotations), the statement the body over
+\   them; a def's header, which has no level metavariable to name, is
+\   opened again the same way. A statement left
 \   with a metavariable, term or level (a definition's level one: Lean
 \   names those after the value, and a Prop-typed one's at the header),
 \   is not supported yet (139, plan S5).
-\ - lf-front-by-statement ( -- type ) (tactic-run.fs's hook) is the
-\   header's statement in the parameters' context; lf-front-elaborate
-\   ( -- type value ) (handover.fs's hook) adds the proof by
-\   elabTermEnsuringType against the statement (a coercion is 131),
-\   synthesizeSyntheticMVarsNoPostponing and instantiation, and closes
-\   both over the parameters (tactic-run.fs's lf-front-close; an axiom's
-\   value is -1).
+\ - lf-front-by-statement ( -- type statement ) (tactic-run.fs's hook)
+\   is the declaration's type and the header's statement in the
+\   parameters' context; lf-front-elaborate ( -- type value )
+\   (handover.fs's hook) adds the proof by elabTermEnsuringType against
+\   the statement (a coercion is 131), synthesizeSyntheticMVarsNoPostponing
+\   and instantiation, the value closed over the parameters (mkLambdaFVars
+\   xs val: tactic-run.fs's lf-front-close-value; an axiom's value is -1)
+\   and the declaration's type.
 \ - lf-tac-elab ( node expected postpone? -- term outcome )
 \   (tactic-core.fs's hook, S2_INTERFACE 7): Lean's Tactic.elabTerm,
 \   elabTerm against expected (-1: none; any other value is a term), then
@@ -84,6 +90,7 @@ require ../author/declarations.fs
 require ../author/scopes.fs
 require ./syntax.fs
 require ./mvars.fs
+require ./term-eqv.fs
 require ./lctx-views.fs
 require ./meta-config.fs
 require ./reader.fs
@@ -99,6 +106,7 @@ require ./local-instances.fs
 
 begin-structure /edc
   field: edc-checks      \ #check lines run in this run
+  field: edc-type        \ the declaration's type: its header closed (edc-reopened)
 end-structure
 /edc context-record: edc
 : lf-elab-checks ( -- n ) edc edc-checks @ ;
@@ -107,7 +115,7 @@ end-structure
 : lf-elab-reset ( -- )
   lf-elab-pending-reset lf-elab-app-reset lf-elab-term-reset lf-meta-budget-start ;
 action-of lfa-declaration-fresh constant edc-fresh-before
-: edc-fresh ( -- ) edc-fresh-before execute lf-elab-reset ;
+: edc-fresh ( -- ) edc-fresh-before execute lf-elab-reset -1 edc edc-type ! ;
 ' edc-fresh is lfa-declaration-fresh
 action-of lfa-run-fresh constant edc-run-before
 : edc-run-fresh ( -- ) edc-run-before execute 0 edc edc-checks ! ;
@@ -146,18 +154,23 @@ action-of lfa-run-fresh constant edc-run-before
   lf-elab-synthesize dup ok? 0= if nip no-result exit then drop
   lf-instantiate-mvars lf-elab-meta ;
 \ The header named (levelMVarToParamHeaders, MutualDef.lean:1148-1160):
-\ levelMVarToParam over the closed header, binders included; then the
-\ header opened again on it (elabFunValues' forallBoundedTelescope,
-\ MutualDef.lean:536): each parameter's local put on a new free variable
-\ of its rebuilt binder's type in place (mvars.fs's lf-mctx-retype), the
-\ body over them. The current view's locals are the parameters, one per
-\ pi of the closed header (edc-binders makes each of the default kind:
-\ no implementation detail, which lf-front-close-type would skip).
+\ levelMVarToParam over the closed header, binders included; the closed
+\ header kept as the declaration's type (header.type); then the header
+\ opened again on it (elabFunValues' forallBoundedTelescope with
+\ cleanupAnnotations := true, MutualDef.lean:536, Meta/Basic.lean:1497):
+\ each parameter's local put on a new free variable of its rebuilt
+\ binder's type, its annotations at the top cleaned (Expr.lean:1754), in
+\ place (mvars.fs's lf-mctx-retype), the body over them. The current
+\ view's locals are the parameters, one per pi of the closed header
+\ (edc-binders makes each of the default kind: no implementation detail,
+\ which lf-front-close-type would skip).
 : edc-retyped ( pi x -- body )
-  over lf-term-first@ lf-mctx-retype lf-must lf-meta-open lf-must ;
+  over lf-term-first@ lf-meta-cleanup-annotations lf-mctx-retype lf-must
+  lf-meta-open lf-must ;
 : edc-param ( pi i -- body ) lf-mctx-view swap lf-view-fvar edc-retyped ;
 : edc-reopen ( type -- type' ) lf-mctx-view lf-view-count 0 ?do i edc-param loop ;
-: edc-reopened ( type -- type' outcome ) ['] edc-reopen 1 1 lf-meta-catch ;
+: edc-reopened ( type -- type' outcome )
+  dup edc edc-type ! ['] edc-reopen 1 1 lf-meta-catch ;
 : edc-to-params ( type -- type outcome )
   lf-front-close-type dup lf-level-mvar-to-param ['] lf-instantiate-named ok-apply
   ['] edc-reopened ok-apply lf-elab-meta ;
@@ -170,14 +183,15 @@ action-of lfa-run-fresh constant edc-run-before
   lfa-detail+ lfa-e-elab-step lf-elab-fail ;
 : edc-def-levels ( type -- type outcome )
   dup lf-front-close-type lf-level-mvar-first ok-then? 0= if nip no-result exit then
-  if edc-def-hole else outcome-ok then ;
+  if edc-def-hole else lf-front-close-type edc-reopened then ;
 : edc-named ( type -- type outcome )
   lfa-this-kind lf-decl-def = if edc-def-levels else edc-to-params then ;
 : edc-statement ( -- type outcome )
   lf-front-statement lf-elab-type ok-then? 0= if no-result exit then
   lf-postpone-no edc-finish ['] edc-named ok-apply ['] edc-holes ok-apply ;
-: edc-header ( -- type ) edc-binders edc-must edc-statement edc-must ;
-: edc-by-statement ( -- type ) ['] edc-header lf-elab-configured ;
+: edc-header ( -- type statement )
+  edc-binders edc-must edc-statement edc-must edc edc-type @ swap ;
+: edc-by-statement ( -- type statement ) ['] edc-header lf-elab-configured ;
 ' edc-by-statement is lf-front-by-statement
 
 \ ---- A term proof (elabFunValues), or an axiom's statement alone.
@@ -186,8 +200,7 @@ action-of lfa-run-fresh constant edc-run-before
   lf-postpone-no edc-finish ;
 : edc-axiom? ( -- flag ) lf-front-proof 0< ;
 : edc-whole ( -- type value )
-  edc-header edc-axiom? if lf-front-close-type -1 exit then
-  dup edc-value edc-must lf-front-close ;
+  edc-header edc-axiom? if drop -1 exit then edc-value edc-must lf-front-close-value ;
 : edc-elaborate ( -- type value ) ['] edc-whole lf-elab-configured ;
 ' edc-elaborate is lf-front-elaborate
 

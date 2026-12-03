@@ -43,7 +43,12 @@
 \   lf-meta-out-param? ( t -- flag ) t is outParam a or semiOutParam a;
 \   lf-meta-consume-annotations ( t -- t' ) consumeTypeAnnotations: from
 \   optParam a b and autoParam a b a, from outParam a and semiOutParam a
-\   a, again while one is at the top (nested ones stay).
+\   a, again while one is at the top (nested ones stay);
+\   lf-meta-cleanup-annotations ( t -- t' ) cleanupAnnotations
+\   (Expr.lean:1754): the metadata at the top (consumeMData) and those
+\   annotations taken off, again until neither changes t
+\   (forallBoundedTelescope's cleanupAnnotations := true, Meta/
+\   Basic.lean:1497, as elabFunValues opens a header, MutualDef.lean:536).
 \ The pairs still to compare wait on a heap stack (plan task 6.2.0).
 \ Outcomes: ok; full when the heap has no room; invalid for a term that
 \ is not live. Untrusted front-end code.
@@ -52,6 +57,7 @@
 
 require ../lib/lib.fs
 require ../core/terms.fs
+require ../core/annotations.fs
 require ../core/names.fs
 require ../core/name-equal.fs
 require ../core/constant-references.fs
@@ -167,6 +173,8 @@ lf-tag-lam lf-tag-pi lf-tag-let lf-tag-let-nondep 4 lf-tags constant eq-named-ta
   dup lf-meta-opt-auto? if lf-term-first@ lf-term-second@ true exit then
   dup lf-meta-out-param? if lf-term-second@ true else false then ;
 : lf-meta-consume-annotations ( t -- t' ) begin eq-unwrapped 0= until ;
+: lf-meta-cleanup-annotations ( t -- t' )
+  begin dup lf-annot-strip lf-meta-consume-annotations tuck = until ;
 
 
 \ etaExpanded?: the lambdas taken off, then the body's arguments, from the

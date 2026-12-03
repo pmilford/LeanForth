@@ -194,10 +194,33 @@ T{ 8 seven-text ran -> 139 }T
 lf-tac-forget
 \ 6. The next declaration's names start from u_1 again.
 T{ s" _ Type implicit: α α explicit: a a a =" ran 0 s" u_1" univ-is? -> 0 true }T
-\ max and imax of no universe stay names (error 1, as before), so do
-\ they in kernel form and after '.
+\ max and imax of holes and numerals are levels when Sort or Type takes
+\ them (plan 9.4.8z17 (h)); with a term among the two they stay names
+\ (error 1, as before), so do they in kernel form and after '.
 : h-ran ( c-addr u -- code ) s" ' h by-exact" tactic-ran ;
-T{ s" _ _ max Sort explicit: x Prop explicit: p p explicit: h p" h-ran -> 1 }T
+T{ s" _ _ max Sort explicit: x Prop explicit: p p explicit: h p" h-ran -> 0 }T
+T{ s" 1 2 max 1 + Type explicit: x Prop explicit: p p explicit: h p" h-ran -> 0 }T
+T{ s" Prop explicit: q q _ max Sort explicit: x Prop explicit: p p explicit: h p" h-ran
+   -> 1 }T
+\ With a universe among the two the other may be any value: a term there
+\ is no level (6).
+T{ s" universe u Prop explicit: q u q max Sort explicit: x Prop explicit: p p explicit: h p"
+   h-ran -> 6 }T
+\ No Sort or Type takes them: a max of holes and numerals is error 1 at
+\ max (Lean's Max.max, not built), an imax Lean's Unknown identifier, and
+\ a universe in a max of one Unknown identifier there.
+T{ s" _ _ max explicit: x Prop explicit: p p explicit: h p" h-ran -> 1 }T
+T{ s" 1 _ imax explicit: x Prop explicit: p p explicit: h p" h-ran -> 455 }T
+T{ s" universe u _ 1 max u max explicit: x Prop explicit: p p explicit: h p" h-ran
+   -> 455 }T
+lf-tac-forget
+\ A constant named max (the text's own def): the name's reading, as
+\ before, not a level (its arguments' count is not known yet: 73).
+: max-text ( -- c-addr u )
+  0 tt-text# ! s" def max Nat explicit: a Nat explicit: b Nat := a end max " tt+
+  s" theorem t 1 2 max 1 = := by by-rfl end t" tt+ tt-text tt-text# @ ;
+T{ lf-author-begin max-text lf-author-text drop lf-author-code -> 73 }T
+lf-tac-forget
 T{ s" universe u universe v u v max Sort explicit: x Prop explicit: p p explicit: h p" h-ran
    -> 0 }T
 T{ s" universe u universe v u v imax Sort explicit: x Prop explicit: p p explicit: h p" h-ran
@@ -238,6 +261,25 @@ lf-tac-forget
   drop def-ran dup full-code? if drop -1 outcome-full else outcome-ok then ;
 T{ def-ran -> 0 }T
 T{ 0 ' def-full heap-sweep swept? -> true }T
+lf-tac-forget
+\ The parameters' locals and the re-opened header's new ones (statement
+\ re-check T1): the local context with room for j more, every j from 0
+\ until the run is accepted; each refused run ends full, never another
+\ answer, and the re-open is reached (more than the two parameters'
+\ locals refused); the capacity comes back.
+variable lroom-fulls  variable lroom-bad
+: lroom-text ( -- code outcome )
+  s" _ Type explicit: α  α explicit: a  a a =" s" by-rfl" text-full ;
+: lroom-runs ( j -- code outcome )
+  lf-lctx sweep-room! >r lroom-text r> lf-lctx-capacity! ok? 0= abort" capacity" ;
+: lroom-run ( j -- done? )
+  lroom-runs outcome-full = if drop 1 lroom-fulls +! false exit then
+  if 1 lroom-bad +! then true ;
+: lroom-sweep ( -- fulls bad )
+  0 lroom-fulls ! 0 lroom-bad ! -1 begin 1+ dup lroom-run until drop
+  lroom-fulls @ lroom-bad @ ;
+lf-lctx-capacity constant lroom-was
+T{ lroom-sweep over 2 > -rot swept? lf-lctx-capacity lroom-was = -> true true true }T
 lf-tac-forget
 \ An axiom: the declared u_2, then the hole's u_1 (pinned Lean's
 \ elabAxiom gives q.{u_2, u_1}; statement review T3).

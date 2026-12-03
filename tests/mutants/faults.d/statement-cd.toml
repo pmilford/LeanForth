@@ -1,0 +1,109 @@
+# Planted faults of the statement branch statement-cd: the leftovers of statement slices A
+# and B (plan 9.4.8z17: the header re-opened with its annotations cleaned, R1; the re-open's
+# refusal and Level.hasMVar, T1 and T2; the walk's mode, S2; holes and numerals as a level's
+# max and imax operands, (h)) and statement slice C (type ascription and string literals),
+# read with faults.toml as one list (scripts/mutants.py).
+
+[[fault]]
+id = "cd-reopen-annotations-kept"
+file = "src/front/elab-decl.fs"
+old = '''  over lf-term-first@ lf-meta-cleanup-annotations lf-mctx-retype lf-must'''
+new = '''  over lf-term-first@ lf-mctx-retype lf-must'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/universes/check.py"
+reason = "plan 9.4.8z17 (a), re-check R1: the re-opened header's locals keep optParam and outParam, so the value's lambdas keep them where Lean's forallBoundedTelescope cleans them"
+
+[[fault]]
+id = "cd-decl-type-cleaned"
+file = "src/front/elab-decl.fs"
+old = '''  edc-binders edc-must edc-statement edc-must edc edc-type @ swap ;'''
+new = '''  edc-binders edc-must edc-statement edc-must dup lf-front-close-type swap ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/universes/check.py"
+reason = "plan 9.4.8z17 (a), re-check R1: the declaration's type closed over the cleaned locals, losing optParam and outParam, where Lean keeps header.type"
+
+[[fault]]
+id = "cd-def-not-reopened"
+file = "src/front/elab-decl.fs"
+old = '''  if edc-def-hole else lf-front-close-type edc-reopened then ;'''
+new = '''  if edc-def-hole else outcome-ok then ;'''
+test = "$GFORTH tests/front/tactics/universes/test.fs"
+reason = "plan 9.4.8z17 (a): a def's header not opened again, so its type is not kept (elabFunValues opens every kind's header)"
+
+[[fault]]
+id = "cd-cleanup-once"
+file = "src/front/term-eqv.fs"
+old = '''  begin dup lf-annot-strip lf-meta-consume-annotations tuck = until ;'''
+new = '''  lf-annot-strip lf-meta-consume-annotations ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "plan 9.4.8z17 (a): cleanupAnnotations one pass only, an mdata under optParam kept (Lean's runs to a fixed point)"
+
+[[fault]]
+id = "cd-cleanup-no-mdata"
+file = "src/front/term-eqv.fs"
+old = '''  begin dup lf-annot-strip lf-meta-consume-annotations tuck = until ;'''
+new = '''  begin dup lf-meta-consume-annotations tuck = until ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "plan 9.4.8z17 (a): cleanupAnnotations without consumeMData, an mdata at the top kept"
+
+[[fault]]
+id = "cd-reopen-result-ok"
+file = "src/front/elab-decl.fs"
+old = '''  dup edc edc-type ! ['] edc-reopen 1 1 lf-meta-catch ;'''
+new = '''  dup edc edc-type ! ['] edc-reopen 1 1 lf-meta-catch drop outcome-ok ;'''
+test = "$GFORTH tests/front/tactics/universes/test.fs"
+reason = "plan 9.4.8z17 (b), re-check T1: the header's re-open refused (the local context full) taken as done"
+
+[[fault]]
+id = "n1-has-mvar-assignable"
+file = "src/front/mvars.fs"
+old = ''': lf-level-has-mvar? ( level -- flag outcome ) -3 swap lf-level-mvar-occurs? ;'''
+new = ''': lf-level-has-mvar? ( level -- flag outcome ) -1 swap lf-level-mvar-occurs? ;'''
+test = "$GFORTH tests/front/front.fs"
+reason = "plan 9.4.8z17 (b), re-check T2: Level.hasMVar as hasAssignableLevelMVar, a metavariable made below the depth or assigned not counted"
+
+[[fault]]
+id = "cd-named-mode-lost"
+file = "src/front/mvars.fs"
+old = '''  ['] lf-level-instantiate-named true mv-instantiate ;'''
+new = '''  ['] lf-level-instantiate-named false mv-instantiate ;'''
+test = "$GFORTH tests/front/front.fs"
+reason = "plan 9.4.8z17 (c), re-check S2: levelMVarToParam's walk without its mode, a Sort or constant with no level metavariable rebuilt (Lean's !e.hasMVar keeps it)"
+
+[[fault]]
+id = "cd-level-ops-universe-only"
+file = "src/front/level-syntax.fs"
+old = '''  2dup lsx-universe? if 2drop true else lsx-operands? lsx-unresolved? and then ;'''
+new = '''  lsx-universe? ;'''
+test = "$GFORTH tests/front/tactics/universes/test.fs"
+reason = "plan 9.4.8z17 (h): max and imax of holes and numerals stay names where Sort or Type takes them (Lean's Sort (max 1 _))"
+
+[[fault]]
+id = "cd-level-ops-resolution-ignored"
+file = "src/front/level-syntax.fs"
+old = ''': lsx-unresolved? ( -- flag ) lfa-name-space lfa-resolve dup if nip then 0= ;'''
+new = ''': lsx-unresolved? ( -- flag ) true ;'''
+test = "$GFORTH tests/front/tactics/universes/test.fs"
+reason = "plan 9.4.8z17 (h): a constant named max taken as a level's max when its operands are numerals"
+
+[[fault]]
+id = "cd-level-operand-numeral"
+file = "src/front/level-syntax.fs"
+old = '''  dup 0< if ['] lsx-operand-node? lsx-of else drop true then ;'''
+new = '''  dup 0< if ['] lsx-operand-node? lsx-of else drop false then ;'''
+test = "$GFORTH tests/front/tactics/universes/test.fs"
+reason = "plan 9.4.8z17 (h): a numeral no operand of a level's max (Lean's Sort (max 1 2))"
+
+[[fault]]
+id = "cd-culprit-left-only"
+file = "src/front/elab-level.fs"
+old = '''  1+ 2dup ['] syn-b@ el-in dup 0< if drop ['] syn-c@ el-in else nip nip then ;'''
+new = '''  1+ ['] syn-b@ el-in ;'''
+test = "$GFORTH tests/front/tactics/universes/test.fs"
+reason = "plan 9.4.8z17 (h): a max in a term's place looked at on its left only, Lean's Unknown identifier at u on the right missed"
+
+[[fault]]
+id = "cd-no-max-unknown-id"
+file = "src/front/elab-term.fs"
+old = ''': et-no-max ( node -- -1 outcome frames 0 ) et-at! lfa-e-unknown lf-elab-fail et-failed ;'''
+new = ''': et-no-max ( node -- -1 outcome frames 0 ) et-at! lfa-e-tac-unknown-id lf-elab-fail et-failed ;'''
+test = "$GFORTH tests/front/tactics/universes/test.fs"
+reason = "plan 9.4.8z17 (h): a max of holes and numerals in a term's place Lean's Unknown identifier, where Lean reads Max.max (not built: error 1, the name unknown)"

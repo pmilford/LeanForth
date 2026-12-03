@@ -66,7 +66,10 @@ create us 4 2* cells allot
 : zero-add ( u -- type ) >r 0 num 0 num plus r> num eq-nat ;
 : s1-true ( -- type ) 0 zero-add ;
 : s1-false ( -- type ) 1 zero-add ;
-: stating ( xt -- ) is lf-front-by-statement ;
+\ A stand-in statement; the declaration's type is it closed over the binders.
+defer stand-statement ( -- statement )
+: stand-in-statement ( -- type statement ) stand-statement dup lf-front-close-type swap ;
+: stating ( xt -- ) is stand-statement ['] stand-in-statement is lf-front-by-statement ;
 : detail ( -- c-addr u ) 0 lfa-detail slab-at lfa-detail slab-count ;
 
 \ ---- 1. Through the command line and the kernel: the slice's 437

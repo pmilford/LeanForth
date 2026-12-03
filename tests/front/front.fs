@@ -433,12 +433,21 @@ T{ true lf-mctx-depth{ drop dscope ! lf-mctx-level-depth lu0 lf-level-assignable
 variable scope2
 T{ false lf-mctx-depth{ drop scope2 ! lf-mctx-level-depth lu0 lf-level-assignable-mvar?
    -> 2 false outcome-ok }T
+\ Level.hasMVar (statement re-check T2): any metavariable, one made below
+\ the depth too, where hasAssignableLevelMVar is false.
+T{ lu0 lf-level-has-mvar? -> true outcome-ok }T
 \ The outer dscope while the inner is open, or a depth dscope closed as a
 \ mark, is refused; in order, each closes.
 T{ dscope @ }lf-mctx-depth scope2 @ lf-mctx-rollback scope2 @ lf-mctx-commit
    -> outcome-invalid outcome-invalid outcome-invalid }T
 T{ scope2 @ }lf-mctx-depth dscope @ }lf-mctx-depth lf-mctx-depth lf-mctx-level-depth
    -> outcome-ok outcome-ok 0 0 }T
+\ hasMVar: none in a level with no metavariable; an assigned one counts;
+\ a level not in the store is invalid.
+T{ one lf-level-has-mvar? -> false outcome-ok }T
+T{ lf-level-mvar-new drop dup one lf-level-mvar-assign swap lf-level-has-mvar?
+   -> outcome-ok true outcome-ok }T
+T{ 99999 lf-level-has-mvar? nip -> outcome-invalid }T
 \ With the level store sharing by content, a new level metavariable of the
 \ same number is another leaf (another epoch), and the old one stays stale.
 true lf-term-sharing! lf-mctx-reset

@@ -87,7 +87,10 @@ variable a-level   \ the level the stand-in made for Type
   0 sort dup s" q" binder lf-lctx-let made s" x" 0 local-of pushed prop-p ;
 : aux-p ( -- type )
   0 sort lf-lctx-local made s" t" lf-local-aux-decl local-of pushed prop-p ;
-: stating ( xt -- ) is lf-front-by-statement ;
+\ A stand-in statement; the declaration's type is it closed over the binders.
+defer stand-statement ( -- statement )
+: stand-in-statement ( -- type statement ) stand-statement dup lf-front-close-type swap ;
+: stating ( xt -- ) is stand-statement ['] stand-in-statement is lf-front-by-statement ;
 \ The text's own declaration: the last that is no library constant's
 \ entry (those the text names follow the declaration that names them).
 : decl0 ( -- decl ) lf-author-count begin 1- dup lfa-library? 0= until lf-author-decl ;
@@ -756,7 +759,7 @@ variable rw-runs   variable rw-locals
   1 rw-runs +! lf-lctx-count @ >r rw-action execute lf-lctx-count @ r> - rw-locals +! ;
 T{ s" tests/front/s2-slice.ndjson" true lfc-library-open -> outcome-ok }T
 T{ s" tests/front/s2-slice.elab.ndjson" lfc-elab-file! lfc-elab-read -> outcome-ok }T
-' counted-rw tac-k-rw lf-tactic-action!  ' edc-by-statement stating
+' counted-rw tac-k-rw lf-tactic-action!  ' edc-by-statement is lf-front-by-statement
 : rw-file ( -- outcome ) s" tests/front/01-zero-add-rw.lf" ['] lfc-run lfc-making ;
 T{ 0 rw-runs ! 0 rw-locals ! rw-file rw-runs @ rw-locals @ -> outcome-ok 1 2 }T
 rw-action tac-k-rw lf-tactic-action!  ' lfr-unelaborated stating

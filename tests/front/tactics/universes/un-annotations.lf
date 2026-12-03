@@ -1,0 +1,36 @@
+\ A binder's type annotations (third statement re-check R1, plan 9.4.8z17 (a)):
+\ the declaration's type keeps optParam and outParam; the value's lambdas,
+\ opened by elabFunValues' forallBoundedTelescope with cleanupAnnotations,
+\ do not. Term and tactic proofs, with and without a level hole. The Lean
+\ twins are tests/front/tactics/universes/universes.lean.
+theorem un_opt_param
+  Nat 5 optParam explicit: x
+  True
+:= True.intro
+end un_opt_param
+
+theorem un_out_param
+  _ Type explicit: α  α outParam explicit: a
+  True
+:= True.intro
+end un_out_param
+
+theorem un_out_param_by
+  Type explicit: α  α outParam explicit: a
+  True
+:= by
+  by-trivial
+end un_out_param_by
+
+theorem un_opt_param_by
+  Nat 5 optParam explicit: x
+  True
+:= by
+  ' True.intro by-exact
+end un_opt_param_by
+
+theorem un_out_opt_param
+  Nat outParam 5 optParam explicit: x
+  True
+:= True.intro
+end un_out_opt_param

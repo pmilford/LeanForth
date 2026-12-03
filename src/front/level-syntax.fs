@@ -19,12 +19,18 @@
 \   taken, so _ Type is Lean's Type _; f applied to _ and Type is written
 \   ' f _ $ Type $.
 \ - max and imax stay names (export Max (max) is not built, so no
-\   constant has either name yet); with a universe parameter among the
-\   two values below them (lf-universe-value?), in natural text with no '
-\   pending, they build the level's max or imax of the two instead
-\   (lfa-const-run's natural meaning here, before the name is resolved),
-\   as Lean's level parser reads max and imax; otherwise the name is
-\   resolved as before (error 1 for both today).
+\   constant has either name yet); in natural text with no ' pending,
+\   they build the level's max or imax of the two values below them
+\   instead (lfa-const-run's natural meaning here, before the name is
+\   resolved), as Lean's level parser reads max and imax, when a
+\   universe parameter is among the two (lf-universe-value?), or when
+\   both are level operands (_, a numeral, a max or imax, each with any
+\   + n after it; the owner's decision of 2026-12-02 on item (h): Sort
+\   (max 1 _), imax _ _, max _ 1) and no constant has the name there;
+\   otherwise the name is resolved as before (error 1 for both today).
+\   Such a max of holes and numerals that no Sort or Type takes is, in
+\   a term's place, error 1 at max, as the name's reading gave
+\   (elab-term.fs); Lean reads Max.max there, which is not built.
 \ - A level that no Sort or Type takes stays a term: front/elab-level.fs
 \   answers Lean's Unknown identifier (455) at its universe's name.
 \ - A variable named like one of the declaration's universe parameters
@@ -111,9 +117,21 @@ texts-end constant lsx-ops
   0 ['] lsx-token? lsx-ops texts-index dup 0< if exit then lf-level-tag-max + ;
 : lsx-plain? ( -- flag ) lfa-kernel-form? lfa-ticked? or ;
 : lsx-op ( -- tag | -1 ) lsx-plain? if -1 else lsx-tag then ;
+\ An operand of a level's max or imax: a numeral, or a level as written
+\ or a numeral's node, each with any + n after it.
+: lsx-num? ( node -- flag ) lsx-base-kind syn-k-num = ;
+: lsx-operand-node? ( node -- flag ) dup lf-level-node? swap lsx-num? or ;
+: lsx-operand? ( value -- flag )
+  dup 0< if ['] lsx-operand-node? lsx-of else drop true then ;
+: lsx-operands? ( a b -- flag ) lsx-operand? swap lsx-operand? and ;
+\ No constant has the token's name here (the resolution the name's
+\ reading makes, run before it: its errors stop the run the same way).
+: lsx-unresolved? ( -- flag ) lfa-name-space lfa-resolve dup if nip then 0= ;
+: lsx-universe? ( a b -- flag ) lf-universe-value? swap lf-universe-value? or ;
+: lsx-levels? ( a b -- flag )
+  2dup lsx-universe? if 2drop true else lsx-operands? lsx-unresolved? and then ;
 : lsx-pair? ( a b body -- a b body flag )
-  lfa-above 3 < if false exit then
-  >r 2dup lf-universe-value? swap lf-universe-value? or r> swap ;
+  lfa-above 3 < if false exit then >r 2dup lsx-levels? r> swap ;
 : lsx-level-op ( a b body -- a b body tag | a b body -1 )
   lsx-pair? if lsx-op else -1 then ;
 : lsx-op-node ( lhs rhs tag -- node )

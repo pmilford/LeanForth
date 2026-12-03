@@ -88,7 +88,10 @@ variable p  variable q
 : bare-pi ( -- type ) p-prop p @ p @ lf-term-pi 0= abort" pi" ;   \ no kind known
 : implicit-pi ( -- type ) p-prop p @ p @ s" a" lf-binder-implicit pi-of ;
 : let-p ( -- type ) p-prop prop p @ p @ lf-term-lam 0= abort" lam" 0 lf-let-make 0= abort" let" ;
-: stating ( xt -- ) is lf-front-by-statement ;
+\ A stand-in statement; the declaration's type is it closed over the binders.
+defer stand-statement ( -- statement )
+: stand-in-statement ( -- type statement ) stand-statement dup lf-front-close-type swap ;
+: stating ( xt -- ) is stand-statement ['] stand-in-statement is lf-front-by-statement ;
 \ Stand-in elaboration (plan FE1e): a hypothesis by its name in the
 \ current context, any other term the one chosen.
 variable chosen
@@ -311,7 +314,9 @@ T{ s" by-rfl end t" proof nrun err -> outcome-unsupported 93 1 43 }T
   p-prop prop s" q" binder q ! p @ q @ prop mv-natural lf-mvar-new made arrow eq-of ;
 ' eq-hole stating
 T{ s" by-rfl end t" proof nrun err -> outcome-invalid 97 1 43 }T
-T{ detail s\"   p\nis not definitionally equal to the right-hand side\n  q → ?m.1\n\n"
+\ (The declaration's type, the statement closed over p and q before the
+\ run as Lean's header.type, abstracts the hole: mkForallFVars' ?m.2 p q.)
+T{ detail s\"   p\nis not definitionally equal to the right-hand side\n  q → ?m.2 p q\n\n"
    search nip nip -> true }T
 
 \ Sides that differ but are definitionally equal (two proofs of p, by

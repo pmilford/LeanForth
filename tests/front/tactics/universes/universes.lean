@@ -51,6 +51,21 @@ theorem lmv_binder_eq.{w} (A : Sort (w+1)) (Y : Sort _) (h : PProd (PProd A True
 theorem lmv_binder_by.{w} (A : Sort (w+1)) (Y : Sort _) (h : PProd (PProd A True) Y) :
     h = h := by rfl
 theorem lmv_binder_type (α : Type _) (h : Prod α Nat = Prod α Nat) : h = h := rfl
+-- A binder's type annotations (third re-check R1): kept in the type, cleaned in the value's
+-- lambdas (elabFunValues' forallBoundedTelescope, cleanupAnnotations := true).
+theorem un_opt_param (x : optParam Nat 5) : True := True.intro
+theorem un_out_param (α : Type _) (a : outParam α) : True := True.intro
+theorem un_out_param_by (α : Type) (a : outParam α) : True := by trivial
+theorem un_opt_param_by (x : optParam Nat 5) : True := by exact True.intro
+theorem un_out_opt_param (x : optParam (outParam Nat) 5) : True := True.intro
+-- Holes and numerals as a level's max and imax operands (plan 9.4.8z17 (h)).
+theorem un_max_one_hole (α : Sort (max 1 _)) (a : α) : a = a := rfl
+theorem un_imax_one_hole (α : Sort (imax 1 _)) (a : α) : a = a := rfl
+theorem un_max_hole_one (α : Sort (max _ 1)) (a : α) : a = a := rfl
+theorem un_imax_hole_one (α : Sort (imax _ 1)) (a : α) : a = a := rfl
+theorem un_imax_holes (α : Sort (imax _ _)) (a : α) : a = a := rfl
+theorem un_nested_holes (α : Type (imax (max 1 _) _ + 1)) (a : α) : a = a := rfl
+theorem un_max_numerals (α : Sort (max 1 2)) (a : α) : a = a := rfl
 
 def pl (l : Level) : String := match l.toNat with
   | some n => toString n
@@ -87,5 +102,8 @@ def dump (n : Name) : MetaM Unit := do
             ``un_succ, ``un_max_hole, ``un_offsets, ``un_prop, ``un_type, ``un_sort0, ``un_sort_eq,
             ``un_type_eq, ``lmv_types, ``lmv_pprod, ``lmv_succ, ``lmv_param_max,
             ``lmv_imax_hole, ``lmv_binder, ``lmv_binder_eq, ``lmv_binder_by,
-            ``lmv_binder_type] do
+            ``lmv_binder_type, ``un_opt_param, ``un_out_param, ``un_out_param_by,
+            ``un_opt_param_by, ``un_out_opt_param, ``un_max_one_hole, ``un_imax_one_hole,
+            ``un_max_hole_one, ``un_imax_hole_one, ``un_imax_holes, ``un_nested_holes,
+            ``un_max_numerals] do
     dump n

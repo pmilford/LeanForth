@@ -195,9 +195,11 @@ fields `tac-kind`, `tac-parent`, `tac-at`, `tac-from`, `tac-to`,
 `tac-arrow`, `tac-name`, `tac-first`, `tac-count`, `tac-inner`) and
 `lf-tactic-arg ( j -- x pos )`; a hypothesis reads as a syntax node of
 kind `syn-k-hyp`. The runner (`src/front/tactic-run.fs`, plan FE1g-3)
-adds the statement's hook `lf-front-by-statement ( -- type )`, which plan
-FE1e fills (the binders' locals pushed on the current view, the
-statement's type in their context; until then error 71), the entry
+adds the statement's hook `lf-front-by-statement ( -- type statement )`,
+which plan FE1e fills (the binders' locals pushed on the current view, the
+declaration's type, Lean's closed header.type, and the statement's type in
+their context; until then error 71; since plan 9.4.8z17 (a) the type is
+the elaborator's, not the statement closed after the run), the entry
 `lf-tactic-by ( type -- goal )` (Lean's runTactic), the fuel words
 `lf-tactic-fuel! ( n -- )` and `lf-tactic-fuel-default ( -- )`, the row
 setter `lf-tactic-action! ( xt kind -- )` that later steps use while

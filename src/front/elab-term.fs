@@ -22,7 +22,9 @@
 \   elabTypeStx (elab-level.fs); a universe parameter's name, or a level
 \   as written that no Sort or Type took, is Lean's Unknown identifier
 \   (455) where its elaborator fails (elab-level.fs's lf-level-culprit:
-\   no universe name is bound automatically, as autoImplicit false); a
+\   no universe name is bound automatically, as autoImplicit false), and
+\   a max of holes and numerals error 1 at max (no constant has the
+\   name, as level-syntax.fs reads it); a
 \   forall, fun or arrow is elab-binders.fs's (lf-elab-binder-call,
 \   statement slice B), and as an application's head with $ not
 \   supported yet (139). An expected type whose whnfForall is a pi is
@@ -423,9 +425,12 @@ defer et-rel ( node expected -- ... frames next )
 : et-culprit+ ( node -- )
   dup syn-kind@ syn-k-universe = if syn-a@ lf-level-first@ et-quoted+ exit then
   drop s"  `imax`" lf-elab-rest+ ;
+\ None (a max of holes and numerals, Max.max of terms in Lean): no
+\ constant has the name max, error 1 at it (level-syntax.fs).
+: et-no-max ( node -- -1 outcome frames 0 ) et-at! lfa-e-unknown lf-elab-fail et-failed ;
 : et-unknown ( node expected -- -1 outcome frames 0 )
-  drop lf-level-culprit dup et-at! et-culprit+
-  lfa-e-tac-unknown-id lf-elab-fail et-failed ;
+  drop dup lf-level-culprit dup 0< if drop et-no-max exit then
+  nip dup et-at! et-culprit+ lfa-e-tac-unknown-id lf-elab-fail et-failed ;
 : et-level? ( node -- flag ) syn-kind@ syn-k-universe syn-k-level-op one-of2? ;
 \ forall, fun and the arrow: elab-binders.fs's visit (statement slice B),
 \ not supported without it.

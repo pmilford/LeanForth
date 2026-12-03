@@ -488,6 +488,14 @@ T{ nat outp zero opt outp consumed nat same? nat zero opt outp consumed nat same
 T{ opt1 annot? out2 annot? out0 annot? nat annot? -> false false false false false false false false }T
 T{ opt1 dup consumed = out2 dup consumed = nat dup consumed = -> true true true }T
 T{ nat outp nat lf-term-pi drop dup consumed = -> true }T
+\ cleanupAnnotations (Expr.lean:1754; plan 9.4.8z17 (a)): the metadata at
+\ the top and those annotations taken off, again until neither changes
+\ the term; one inside stays.
+: md ( t -- t' ) lf-annot-match lf-annot ok? 0= abort" annot" ;
+: cleaned ( t -- t' ) lf-meta-cleanup-annotations ;
+T{ nat outp md cleaned nat same? nat md zero opt cleaned nat same? nat md outp cleaned nat same?
+   -> true true true }T
+T{ nat outp nat lf-term-pi drop dup cleaned = nat dup cleaned = -> true true }T
 \ The body under every leading pi (lf-meta-forall-body): Nat → Nat →
 \ Bool gives Bool, a body's annotation kept; no pi, the term itself.
 : pi2 ( -- t ) nat nat bool lf-term-pi drop lf-term-pi drop ;

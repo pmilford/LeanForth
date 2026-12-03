@@ -1,0 +1,6 @@
+\ Plan 9.4.8z17 (h): max of a hole and a numeral that no Sort or Type takes stays the name max, which no constant has (Lean reads Max.max, not built): error 1.
+theorem w_max_holes
+  _ 1 max explicit: x Prop explicit: p  p explicit: h
+  p
+:= h
+end w_max_holes

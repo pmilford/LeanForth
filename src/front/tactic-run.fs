@@ -5,21 +5,23 @@
 \ Elab/SyntheticMVars.lean's runTactic and Elab/MutualDef.lean's end of a
 \ declaration (mkForallFVars, mkLambdaFVars).
 \ End NAME of a tactic proof read whole (tactic-syntax.fs) runs it:
-\ 1. lf-front-by-statement ( -- type ), the hook FE1e's := by fills: it
-\    elaborates the declaration's binders, each a free variable whose
-\    local it pushes on the current view (mvars.fs, lf-mctx-view), and
-\    gives the statement's type in their context (front/elab-decl.fs; without
+\ 1. lf-front-by-statement ( -- type statement ), the hook FE1e's := by
+\    fills: it elaborates the declaration's binders, each a free variable
+\    whose local it pushes on the current view (mvars.fs, lf-mctx-view),
+\    and gives the declaration's type (Lean's header.type, closed) and
+\    the statement's type in their context (front/elab-decl.fs; without
 \    it the run stops, not supported yet, error 71, as a term proof's end
-\    does); tests set a stand-in that builds the type directly.
+\    does); tests set a stand-in that builds the statement directly and
+\    closes it (lf-front-close-type).
 \ 2. lf-tactic-by ( type -- goal ), Lean's runTactic: the type
 \    instantiated, a new goal of it (synthetic opaque, untagged, in the
 \    current view), the goal list [goal], the steps run in order, and at
 \    the end of the proof no goal left (else error 89 at by: unsolved
 \    goals, with the goals as Lean prints them).
 \ 3. The binders (Lean's xs: the view's locals of the default kind, oldest
-\    first; a let among them is not supported yet) close the type (Lean's
-\    mkForallFVars) and the goal's instantiated value (mkLambdaFVars), and
-\    FE1f's hand-over (handover.fs) checks and records them.
+\    first; a let among them is not supported yet) close the goal's
+\    instantiated value (mkLambdaFVars), and FE1f's hand-over
+\    (handover.fs) checks and records it with the declaration's type.
 \ Running: an open block is a frame on a heap stack (no host recursion):
 \ its step, the next step to look at and the goals outside it. The loop
 \ runs the top frame's next child step, or ends the block: Lean's done
@@ -106,9 +108,9 @@
 \ lf-tac-without-modifying ( i*x xt -- j*x ) (withoutModifyingState: xt
 \ from a save put back however xt ends, its THROW passed on after),
 \ lf-tac-forget ( -- ), lf-open-parts ( -- n ), lf-open-parts. ( -- ),
-\ lf-front-close ( type value -- type' value' ) and lf-front-close-type
-\ ( type -- type' ) (a term proof's or an axiom's closing over the
-\ current view's binders, as a tactic proof's, front/elab-decl.fs).
+\ lf-front-close-value ( value -- value' ) and lf-front-close-type
+\ ( type -- type' ) (a term proof's value, a header's statement, closed
+\ over the current view's binders as a tactic proof's, front/elab-decl.fs).
 \ The step log (S2 6, s2-steps): lf-steps-record! ( flag -- ) keeps one
 \ (cli: check --steps); then each step the loop runs gets an entry
 \ (/tlg: its kind and word, position, the entry of its block, the main goal before
@@ -1129,15 +1131,14 @@ lfr-states# 2* 0 xt-table: lfr-states
   lf-meta-catch lfr-close-must ;
 
 \ ---- End NAME of a tactic proof (tactic-syntax.fs's lf-tactic-proof-end).
-defer lf-front-by-statement ( -- type )
-: lfr-unelaborated ( -- type ) lfa-e-elaborate lfa-fail ;
+defer lf-front-by-statement ( -- type statement )
+: lfr-unelaborated ( -- type statement ) lfa-e-elaborate lfa-fail ;
 ' lfr-unelaborated is lf-front-by-statement
-: lfr-assemble ( type goal -- type' value )
-  ['] lf-mk-lambda-fvars lfr-close swap ['] lf-mk-forall-fvars lfr-close swap ;
-\ For a term proof or an axiom (front/elab-decl.fs): the type and value,
-\ or the type alone, closed over the current view's binders in the same
-\ way.
-: lf-front-close ( type value -- type' value' ) lfr-xs lfr-assemble ;
+\ The goal's value closed over the binders (mkLambdaFVars xs val).
+: lfr-lambdas ( goal -- value ) ['] lf-mk-lambda-fvars lfr-close ;
+\ For a term proof (front/elab-decl.fs): the value closed in the same
+\ way; a statement closed over the binders (mkForallFVars, a header's).
+: lf-front-close-value ( value -- value' ) lfr-xs lfr-lambdas ;
 : lf-front-close-type ( type -- type' ) lfr-xs ['] lf-mk-forall-fvars lfr-close ;
 \ The declaration's step log, also when the log was cut (it says so); a
 \ declaration whose record or name finds no room cuts the log, left out.
@@ -1154,7 +1155,7 @@ defer lf-front-by-statement ( -- type )
   1 trun-log-decls slab-claim ok-then? if trun-log-decls slab-at lfg-record exit then
   drop 2drop lfg-cut ;
 : lfr-proof-end ( -- )
-  lf-front-by-statement lfr-xs dup lf-tactic-by lfr-assemble lf-front-hand-over
+  lf-front-by-statement lfr-xs lf-tactic-by lfr-lambdas lf-front-hand-over
   lfg-decl lfa-declared ;
 ' lfr-proof-end is lf-tactic-proof-end
 

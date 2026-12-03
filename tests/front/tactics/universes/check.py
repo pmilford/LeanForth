@@ -19,12 +19,19 @@ FILES = [(D + "un-names.lf", ["un_declared", "un_auto", "un_mixed", "un_skip", "
          (D + "un-sorts.lf", ["un_prop", "un_type", "un_sort0", "un_sort_eq", "un_type_eq"]),
          (D + "un-instantiated.lf", ["lmv_types", "lmv_pprod", "lmv_succ", "lmv_param_max",
                                      "lmv_imax_hole", "lmv_binder", "lmv_binder_eq",
-                                     "lmv_binder_by", "lmv_binder_type"])]
+                                     "lmv_binder_by", "lmv_binder_type"]),
+         (D + "un-annotations.lf", ["un_opt_param", "un_out_param", "un_out_param_by",
+                                    "un_opt_param_by", "un_out_opt_param"]),
+         (D + "un-level-operands.lf", ["un_max_one_hole", "un_imax_one_hole", "un_max_hole_one",
+                                       "un_imax_hole_one", "un_imax_holes", "un_nested_holes",
+                                       "un_max_numerals"])]
 WRONG = [(D + "w-level-term.lf", 455, "Unknown identifier `u`", ""),
          (D + "w-universe-term.lf", 455, "Unknown identifier `u`", ""),
          (D + "w-max-term.lf", 455, "Unknown identifier `u`", ""),
          (D + "w-imax-term.lf", 455, "Unknown identifier `imax`", ""),
-         (D + "w-offset.lf", 520, "Universe level offset `33` exceeds maximum offset `32`", "")]
+         (D + "w-offset.lf", 520, "Universe level offset `33` exceeds maximum offset `32`", ""),
+         (D + "w-imax-holes.lf", 455, "Unknown identifier `imax`", ""),
+         (D + "w-max-nested.lf", 455, "Unknown identifier `u`", "")]
 UNSUPPORTED = [(D + "u-hole-eq.lf", 131, "a coercion"),
                (D + "u-hidden-universe.lf", 139,
                 "a variable hides the universe parameter of its name"),
@@ -32,10 +39,12 @@ UNSUPPORTED = [(D + "u-hole-eq.lf", 131, "a coercion"),
                 "a variable hides the universe parameter of its name"),
                (D + "u-def-binder-level.lf", 139, "a level hole in the header")]
 # LeanForth's own: Lean says "unused universe parameter 'u'"; Lean's parser refuses u + v
-# and reads Type 2, which LeanForth's Type never takes (the owner's decision of 2026-12-02).
+# and reads Type 2, which LeanForth's Type never takes (the owner's decision of 2026-12-02);
+# Lean reads max _ 1 in a term's place as Max.max, which natural text has no constant for.
 OWN = [(D + "w-unused.lf", 75, "unused universe parameter"),
        (D + "w-add-universe.lf", 32, "a count (a number) is needed here"),
-       (D + "w-numeral-type.lf", 18, "the statement before := must be exactly one term")]
+       (D + "w-numeral-type.lf", 18, "the statement before := must be exactly one term"),
+       (D + "w-max-holes.lf", 1, "unknown name: no syntax word")]
 
 
 def own(_golden):

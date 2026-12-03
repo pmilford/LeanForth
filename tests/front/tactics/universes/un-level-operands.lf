@@ -1,0 +1,46 @@
+\ Holes and numerals as the operands of a level's max and imax, read as
+\ levels because Sort or Type takes the result (the owner's decision of
+\ 2026-12-02 on plan 9.4.8z17 (h): "full compatibility with lean"), nested
+\ and with an offset. The Lean twins are
+\ tests/front/tactics/universes/universes.lean.
+theorem un_max_one_hole
+  1 _ max Sort explicit: α  α explicit: a
+  a a =
+:= rfl
+end un_max_one_hole
+
+theorem un_imax_one_hole
+  1 _ imax Sort explicit: α  α explicit: a
+  a a =
+:= rfl
+end un_imax_one_hole
+
+theorem un_max_hole_one
+  _ 1 max Sort explicit: α  α explicit: a
+  a a =
+:= rfl
+end un_max_hole_one
+
+theorem un_imax_hole_one
+  _ 1 imax Sort explicit: α  α explicit: a
+  a a =
+:= rfl
+end un_imax_hole_one
+
+theorem un_imax_holes
+  _ _ imax Sort explicit: α  α explicit: a
+  a a =
+:= rfl
+end un_imax_holes
+
+theorem un_nested_holes
+  1 _ max _ imax 1 + Type explicit: α  α explicit: a
+  a a =
+:= rfl
+end un_nested_holes
+
+theorem un_max_numerals
+  1 2 max Sort explicit: α  α explicit: a
+  a a =
+:= rfl
+end un_max_numerals

@@ -876,21 +876,32 @@ tokenizer and `+` are unchanged: `u 1 +` is a level only because `Type` or
 | sort max(u, v) | `u v max Sort` | `Sort (max u v)` |
 | sort imax(u, v): 0 when v is 0, else max(u, v) | `u v imax Sort` | `Sort (imax u v)` |
 | a sort of a level still to name | `_ Sort` | `Sort _` |
+| sort max(1, l), l still to name | `1 _ max Sort` | `Sort (max 1 _)` |
+| sort imax(l1, l2) + 2, both still to name | `_ _ imax 1 + Type` | `Type (imax _ _ + 1)` |
 
 What `Type` or `Sort` takes: a declared universe name (`universe u`); `_`, a
 new level metavariable; `L n +`, the level L plus the number n (n at most
 32, else error 520, Lean's "Universe level offset `33` exceeds maximum offset
 `32`"; `u v +` is error 32, a count is needed); `L M max` and `L M imax`,
 built with Lean's mkLevelMax' and mkLevelIMax' (so `u 1 imax` is `max u 1`),
-when one of L, M is a universe name or a level built on one (`_ _ max` is
-the constant `max`, error 1); and a numeral inside them. Anything else stays
+when one of L, M is a universe name or a level built on one, or when both
+are `_`, numerals or levels built on them (`1 _ max Sort` is Lean's
+`Sort (max 1 _)`, `1 2 max Sort` is `Sort 2`; the owner's decision of
+2026-12-02, "full compatibility with lean"); and a numeral inside them. With
+a term among the two (`q _ max`) `max` stays the name it is, which no
+constant has (error 1). Anything else stays
 on the stack: `Type` alone is `Sort 1`, `Sort` alone `Sort 0`, and a bare
 numeral is never taken, so Lean's `Type 2` has no natural spelling (`2 Type
 explicit: x` leaves two values, error 18; Init's 640 one-line simp
 statements need none). A level in a term's place is Lean's "Unknown
 identifier" (455), reported at `end` with the place it names: `u explicit: x`
-and `u v max explicit: x` name `u`, `u v imax explicit: x` names `imax`; when
-the variable is then applied (`x x =`), error 73 at `x` comes first. A `rfl`
+and `u v max explicit: x` name `u`, `u v imax explicit: x` and `_ 1 imax
+explicit: x` name `imax`, `_ 1 max u max explicit: x` names `u` (Lean
+elaborates `max (max _ 1) u` from the left). A max of holes and numerals in a
+term's place (`_ 1 max explicit: x`) is error 1 at `max`: Lean reads it as
+`Max.max`, which natural text has no constant for (`export Max (max)` is not
+built). When the variable is then applied (`x x =`), error 73 at `x` comes
+first. A `rfl`
 or `<< >>` proof term that does not typecheck (`n 1 + n =` by `rfl`) is
 answered 131, not supported, where Lean says type mismatch; `by-rfl` on it is
 refused (97).
@@ -903,6 +914,15 @@ ones (pinned Lean: `theorem un_skip.{u_1, u_2}` for `universe u_1` and one
 `_`). A `def` with one, in its statement or only in a parameter's type, is
 not supported yet (139: Lean names a `def`'s after its value). Universe
 names are not values: `' u` is error 59.
+
+A parameter whose type is an `optParam` or `outParam` keeps it in the
+declaration's type, while the proof sees the parameter at the type without
+it, as Lean's elabFunValues opens the header again (cleanupAnnotations):
+`Nat 5 optParam explicit: x  True := True.intro` is Lean's `theorem t (x :
+optParam Nat 5) : True := True.intro`, whose value is `fun (x : Nat) =>
+True.intro` (`tests/front/tactics/universes/un-annotations.lf`). Such a
+parameter used in the statement (`x x =`) is not supported yet (73: its
+type's head unfolds).
 
 A variable named like a universe parameter hides the parameter's name from
 its binder on. Lean keeps the two apart, so `(u : Nat) (α : Type u)` is valid

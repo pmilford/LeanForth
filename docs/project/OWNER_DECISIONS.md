@@ -2131,3 +2131,16 @@ and `max` mean level operations there), it needs no parser change and no new ove
 Lean elaborates to the same term. Implemented on branch `statement-a` (statement slice A;
 `src/front/level-syntax.fs`, `src/front/elab-level.fs`; tests in `tests/front/tactics/universes/`; user
 documentation in [LANGUAGE_REFERENCE.md](../user/LANGUAGE_REFERENCE.md#sorts-and-levels-in-natural-form)).
+
+Holes and numerals as operands of `max` and `imax` (2026-12-02, plan 9.4.8z17 (h)). The owner, asked whether
+`_` and numerals may be the operands of a level's `max` and `imax` (Lean accepts `Sort (max 1 _)`, `imax _ _`,
+`max _ 1`): "for underscore numbers and max, yes, it should work, full compatibility with lean". Decision:
+`max` and `imax` build the level's max or imax when a universe name is among their two operands (as before), or
+when both are `_`, numerals or levels built on them and no constant has the name there; `Sort` or `Type`
+taking the result makes it a level, as in Lean (nested and with `+ n` too). A bare numeral directly before
+`Type` or `Sort` is still never taken (point 2 above), and a `max` with a term among its operands stays the
+name it is. A max of holes and numerals that no `Sort` or `Type` takes is error 1 at `max` in a term's place:
+Lean reads it as `Max.max`, which natural text has no constant for yet (`export Max (max)` is not built); an
+imax there is Lean's "Unknown identifier `imax`" (455). Implemented on branch `statement-cd`
+(`src/front/level-syntax.fs`'s `lsx-levels?`, `src/front/elab-level.fs`'s `lf-level-culprit`; twins in
+`tests/front/tactics/universes/un-level-operands.lf`, equal to pinned Lean node for node).

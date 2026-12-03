@@ -58,8 +58,8 @@ reason = "statement slice A: an assigned level metavariable taken for a free one
 [[fault]]
 id = "sa-culprit-right"
 file = "src/front/elab-level.fs"
-old = '''  dup syn-b@ dup lf-universe-node? if nip else drop syn-c@ then ;'''
-new = '''  syn-c@ ;'''
+old = '''  1+ 2dup ['] syn-b@ el-in dup 0< if drop ['] syn-c@ el-in else nip nip then ;'''
+new = '''  1+ ['] syn-c@ el-in ;'''
 test = "GFORTH=$GFORTH python3 tests/front/tactics/universes/check.py"
 reason = "statement slice A: a max in a term's place reported at its right operand (Lean: Unknown identifier at the first universe name, `u` of max u v)"
 
@@ -74,10 +74,10 @@ reason = "statement slice A: Type takes a bare numeral (the owner's decision of 
 [[fault]]
 id = "sa-pair-both"
 file = "src/front/level-syntax.fs"
-old = '''  >r 2dup lf-universe-value? swap lf-universe-value? or r> swap ;'''
-new = '''  >r 2dup lf-universe-value? swap lf-universe-value? and r> swap ;'''
-test = "GFORTH=$GFORTH python3 tests/front/tactics/universes/check.py"
-reason = "statement slice A: u 1 max not read as a level (one universe operand is enough)"
+old = ''': lsx-universe? ( a b -- flag ) lf-universe-value? swap lf-universe-value? or ;'''
+new = ''': lsx-universe? ( a b -- flag ) lf-universe-value? swap lf-universe-value? and ;'''
+test = "$GFORTH tests/front/tactics/universes/test.fs"
+reason = "statement slice A: u q max, q a term, not read as a level (one universe operand is enough; a term there is error 6)"
 
 [[fault]]
 id = "sa-sort-arity"

@@ -1,0 +1,6 @@
+\ Plan 9.4.8z17 (h): imax of a hole and a numeral that no Sort or Type takes, as a type: no constant is named imax.
+theorem w_imax_holes
+  _ 1 imax explicit: x Prop explicit: p  p explicit: h
+  p
+:= h
+end w_imax_holes
