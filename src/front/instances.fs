@@ -195,10 +195,9 @@ lf-inst-local-tag 1- constant lf-inst-classical
 100 constant it-prio-low
 : lf-inst-classical! ( d|0 -- ) it-open ! ;
 : lf-inst-classical? ( -- d|0 ) it-open @ ;
-: it-data-priority ( v -- p )
-  dup lf-inst-left-out? if invert elab-left-out@ 2drop else elab-instance@ nip nip then ;
 : lf-inst-priority ( v -- p )
-  dup lf-inst-classical = if drop it-prio-low else it-data-priority then ;
+  dup lf-inst-classical = if drop it-prio-low exit then
+  dup lf-inst-left-out? if invert elab-left-out@ 2drop else elab-instance@ nip nip then ;
 : it-keys ( v -- k n ) dup lf-inst-left-out? if invert elab-left-out-keys else
   elab-instance-keys then ;
 : it-root-key ( v -- k ) it-keys drop ;

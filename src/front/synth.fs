@@ -464,12 +464,11 @@ create sy-scoped ' sy-gens , ' sy-resume , ' sy-entries , ' sy-cnodes , ' sy-ans
   elab-instance@ 2drop lf-menv-of-data ['] lf-meta-const-fresh ok-apply ;
 : sy-classical-val ( -- val outcome )   \ open Classical's scoped instance
   lf-inst-classical? lf-meta-const-fresh ;
-: sy-own-val ( v -- val outcome )   \ a local instance: its free variable
-  dup lf-inst-local? if lf-inst-local-fvar outcome-ok else drop sy-classical-val then ;
 \ A local instance or the scoped one: the context's own, not the data's.
 : sy-own? ( v -- flag ) dup lf-inst-local? swap lf-inst-classical = or ;
-: sy-inst-val ( v -- val outcome )
-  dup sy-own? if sy-own-val else sy-global-val then ;
+: sy-inst-val ( v -- val outcome )   \ a local instance: its free variable
+  dup lf-inst-local? if lf-inst-local-fvar outcome-ok exit then
+  dup lf-inst-classical = if drop sy-classical-val exit then sy-global-val ;
 : sy-local! ( v -- v ) sy-lorder slab-clear ;
 : sy-inst-type ( i -- val type outcome ) sy-inst-val ok-then? if dup lf-infer else
   sy-no2 then ;

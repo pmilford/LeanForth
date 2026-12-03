@@ -206,8 +206,8 @@ reason = "TB2: exacts skips its first term"
 [[fault]]
 id = "tb2c-cases-always-classical"
 file = "src/front/instances.fs"
-old = '''  dup lf-inst-classical = if drop it-prio-low else it-data-priority then ;'''
-new = '''  dup lf-inst-classical = if drop 1000000 else it-data-priority then ;'''
+old = '''  dup lf-inst-classical = if drop it-prio-low exit then'''
+new = '''  dup lf-inst-classical = if drop 1000000 exit then'''
 test = "$GFORTH tests/front/tactics/batch-c/test.fs"
 reason = "TB2, review statement-cd 1: by_cases tries Classical.propDecidable before the instances of higher priority, so a ≤ b takes it, not Nat.decLe (Init/Classical.lean:81: priority low)"
 

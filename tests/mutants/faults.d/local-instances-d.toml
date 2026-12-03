@@ -53,8 +53,8 @@ reason = "review statement-cd 3: a local instance's value not seen as a free var
 [[fault]]
 id = "sd-local-value-global"
 file = "src/front/synth.fs"
-old = '''  dup sy-own? if sy-own-val else sy-global-val then ;'''
-new = '''  sy-global-val ;'''
+old = '''  dup lf-inst-local? if lf-inst-local-fvar outcome-ok exit then'''
+new = '''  dup lf-inst-local? if sy-global-val exit then'''
 test = "$GFORTH tests/front/synth.fs"
 reason = "statement slice D: a local instance's cell read as a global instance record, where Lean's candidate value is the free variable itself"
 
