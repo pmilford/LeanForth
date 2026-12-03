@@ -312,3 +312,167 @@ refuses them); all 24 faults of `faults.d/batch-small-2.toml` caught, with `fe-d
 `tf-synth-failure-is-125`; `make cover-changed` (every block on a changed line ran);
 `forth-metrics.py`, `check-duplicates.py`, `check-forth-quality.py`, `mutants.py --check`. The
 tier's run is recorded in the hand-back.
+
+---
+
+## Re-check of 2026-12-02
+
+An independent forth-reviewer re-check of the fixes `95cf7f93` and
+`95ee1d6a` (range `df773359..95ee1d6a`: rw's closing rfl at the tactics'
+transparency and Init's unification hint on a Not side), saved as
+written, then its Resolution.
+
+RE-CHECK: rw closing rfl and the Not hint
+
+**Range:** `df773359..95ee1d6a`. That covers fix 95cf7f93, the record dee785cd and the follow-up 95ee1d6a. I checked it on a scratch copy of main 820ecf9a; src/ and tests/ have not changed since 95ee1d6a.
+
+**Findings:** blocking 0, high 0, medium 1, low 2, style notes 2.
+
+**Verdict: not blocking.** Both parts of the fix match Lean.
+- (a) In 30 probes, LeanForth never accepts what Lean refuses, and never gives a hard refusal where Lean accepts. The only differences are 4 "not supported" answers, all from gaps that existed before.
+- (b) Lean's sources show that "false" is Lean's answer for the whole comparison there, not just for the hint.
+- What is missing is tests: two planted faults survive (findings M1 and L1).
+
+## Is (b) faithful? Yes
+- **Where hints run.** `isDefEqOnFailure` is at ExprDefEq.lean:2186-2190. It tries `unstuckMVar t`, then `unstuckMVar s`, then `tryUnificationHints t s <||> tryUnificationHints s t`.
+  - It runs only at the end of `isExprDefEqExpensive` (2410-2435), after eta, proj, whnfCore, Nat/offset, `isDefEqDelta` (1849), eta-struct and `isDefEqApp`.
+  - With the default `throwOnStuckAfterApp=false` (97-98), `isDefEqAppFallback` (2393-2408) then tries `isDefEqLateSpecialCases` (2373: string literal, `isDefEqUnitLike` at 2341), and otherwise answers false.
+- **A `Not` side reaches the hint only at reducible or instances transparency.** At default and all, `Not` is a delta candidate, so `isDefEqDelta` unfolds it to `p → False` before the failure step. This matches the comment that the rule matters for rw's `with_reducible rfl`.
+- **The one candidate fails, and Lean has nothing left that can say true** (UnificationHint.lean:99-130).
+  - `tryCandidate` checks `Not ?p =?= t`, then `?p → False =?= s`, at reducible, with hints switched off, under `checkpointDefEq` (so no assignment survives).
+  - A pi is never equal to an application headed by an inductive type or a constructor.
+  - The late cases cannot help: `isDefEqUnitLike` needs the type of t to be a structure, and here it is `Prop`, a sort.
+  - Proof irrelevance (tried earlier) needs t to be a proof; `Not p` has type Prop, so it never is.
+  - Eta for structures needs a constructor application whose type equals Prop, which is impossible.
+  - So false is the answer of the whole isDefEq at that point, not just of the hint.
+- **`Not p h` (two arguments).** Lean's index key has 2 arguments where the hint pattern has 1, so there is no candidate. LeanForth's `lf-not-app?` requires exactly one argument (term-eqv.fs:151,161), so it has none either. They agree.
+- **How the side is reduced before lookup.** Lean's index uses whnfR with `iota := false, proj := .no` (UnificationHint.lean:31). LeanForth reduces further, so it can see a `Not` that Lean's key misses. Then Lean has no candidate (false) and LeanForth's candidate fails (false), so they agree whenever the other side has an inductive or constructor head; otherwise LeanForth says unsupported. This never splits true against false.
+- **Metavariable sides.** LeanForth skips a hint on a metavariable t, as Lean does (`t.isMVar → false`). An other side headed by a metavariable is not "rigid", so the answer is unsupported.
+- **Both directions** are tried, as in Lean (`de-other`, defeq.fs:468).
+
+I found no input where Lean's isDefEq is true (or assigns a metavariable) and the new rule answers false.
+
+## Probe table: LeanForth (scratch main) vs pinned Lean 4.35.0
+Each probe was run with `bin/leanforth check` on the decide slice; all theorems take `a b (c) : Nat`.
+
+| # | proof (Lean form) | Lean | LeanForth |
+|---|---|---|---|
+| p01 | `id a = b := by rw [h]` | unsolved goals | 89 ✓ |
+| p02 | same, then `rfl` | accepted | accepted ✓ |
+| p03 | same, then `exact rfl` | accepted | accepted ✓ |
+| p04 | `try rw [h]`, then `rfl` | accepted | accepted ✓ |
+| p05 | `rw [h] at h2`, goal `id c = c` | unsolved goals | 89 ✓ |
+| p06 | `rw [h] at h2`, goal `c = c` | accepted | accepted ✓ |
+| p07 | p05, then `rfl` | accepted | accepted ✓ |
+| p08 | `rwa [h]`, h2 : b = b, goal `id a = b` | accepted | accepted ✓ |
+| p09 | `rwa [h]`, goal `a ≠ c` | accepted | accepted ✓ |
+| p10 | `rw [h]` on `¬a=c ↔ ¬b=c` | accepted | accepted ✓ |
+| p11 | `with_reducible exact h` (h : ¬a≤c), goal True | Type mismatch | 96 ✓ (new false) |
+| p12 | `exact h`, same, at default | Type mismatch | 136 not supported (old gap) |
+| p15 | `with_reducible exact h` (h : a≤c ∧ True), goal ¬a≤c | Type mismatch | 96 ✓ |
+| p16 | `with_reducible exact Iff.rfl`, goal ¬a≤c | Type mismatch | 96 ✓ |
+| p19 | `a + 0 = b := by rw [h]` | unsolved goals | 89 ✓ |
+| p20 | `with_unfolding_all rw [h]`, then `rfl` | accepted | accepted ✓ |
+| p21 | `with_reducible rw [h]`, then `exact rfl` | accepted | accepted ✓ |
+| p23 | `rw [h]; exact h2` on ¬ | accepted | 133 not supported (documented gap) |
+| p24 | `with_reducible exact h`, ¬a≤c against itself | accepted | accepted ✓ |
+| p25 | `with_reducible exact h` (h : a ≠ c), goal ¬a=c | accepted | accepted ✓ |
+| p27 | `with_reducible exact h` (h : ¬a≤c), goal a≤c ∧ True | Type mismatch | 96 ✓ |
+| p28 | `with_reducible exact h` (h : True), goal ¬a≤c (Not on the other side) | Type mismatch | 96 ✓ |
+| p31 | `0 + a = b := by rw [h]` | unsolved goals | 89 ✓ |
+| p32 | `first \| rw [h]; done \| rw [h]; rfl` | accepted | accepted ✓ |
+| p33 | `with_reducible rw [h]`, then `exact h2` on ¬ | accepted | 133 (same gap as p23) |
+| p34 | `with_reducible_and_instances exact h`, goal True | Type mismatch | 139 not supported (old gap, u-wr-inst) |
+| p35 | `rwa [h] at h2`, goal `id b = c` | accepted | accepted ✓ |
+| p36 | `rwa [h] at h2`, goal `id c = c` | "Type mismatch: The rewritten hypothesis" | 456, same text ✓ |
+| p37 | `with_reducible_and_instances rw [h]`, then `exact rfl` | accepted | accepted ✓ |
+| p38 | `first \| rw [h]; done \| rwa [h]` on ¬ | accepted | accepted ✓ |
+
+The cases where Lean answers true through the hint (`¬p` against `p → False`) cannot be written in natural form, which has no `->`. The unit test `not-ab eqab False tpi red-hint` answers unsupported there, which fails closed.
+
+## Findings
+
+**M1 (medium, test class 5 and the no-coverage-debt sweep rule): running out of budget inside the new hint check is never tested.**
+- Code: `de-rhs-rigid`, src/front/defeq.fs:466 (and the first whnfR in `de-hint-free?`, :471). The failure path is hidden in `ok-apply`, so `make cover-changed` cannot see it.
+- My fault F4 changed it to `lf-meta-whnf-r dup ok? if drop de-rigid-ok else 2drop false outcome-ok then`. It survives tests/front/defeq.fs and batch-d/test.fs.
+- Yet the behaviour visibly changes: with `3 lf-meta-budget!`, `not-ab iff-ab red-hint` answers exhausted (2) on main and unsupported (5) under F4. Budgets 1-2 and 4 give exhausted, 5 and up give `false ok`, both times. A heap sweep gives 27 refusals, 0 bad, both times.
+- Fix, in tests/front/defeq.fs:
+  ```forth
+  T{ 3 lf-meta-budget! not-ab iff-ab red-hint lf-meta-default-budget lf-meta-budget!
+     -> false outcome-exhausted }T
+  ```
+  Add a budget sweep (each n from 1 to 6 gives exhausted, or the final `false outcome-ok`), and the fault `sm2-hint-whnf-failure` in faults.d/batch-small-2.toml.
+
+**L1 (low, class 1 and mutation): the constructor branch of `de-rigid-head?` is never tested.**
+- Code: defeq.fs:463-464.
+- My fault F1 (`lf-meta-head lf-kind-inductive de-kind? ;`) survives defeq.fs and batch-d.
+- A well-typed comparison cannot reach this branch (a constructor application is never a Prop). It is still correct: Lean answers false (a pi against a constructor application, and eta-struct fails on the types).
+- Fix: add a unit test with `not-ab` against a constructor constant the test's environment holds (for example `0 s" True.intro" cn`, if loaded), expecting `false outcome-ok`, plus a fault. Or remove the alternative with an "unreachable:" justification.
+
+**L2 (low, class 8, Lean compatibility): no Lean-compared wrong twin where (b)'s new false decides the verdict.**
+- The only end-to-end path that reaches it is batch-d's `rwa_not`, where `assumption` hides it.
+- Fix: add p16 (`by-with-reducible ' Iff.rfl by-exact by-end` on `a c ≤ ¬`) and p28 (Not on the other side) to batch-small-2's WRONG list with Lean's "Type mismatch" (96), and their twins to batch-small-2-wrong.lean.
+
+## Faults (scratch copies, focused tests only)
+| # | Fault | Result |
+|---|---|---|
+| F1 | `de-rigid-head?` without the constructor check | **survives** defeq.fs and batch-d (L1) |
+| F2 | `lf-tac-at` sets the frame but not the transparency in force (`drop catch` for `['] lf-meta-at catch`) | caught by batch-small-2/test.fs (`hiff ... by-rw[ -> 89`) |
+| F3 | `lf-tac-at` puts the frame back only on a normal return, not on THROW | caught by batch-small-2/test.fs (`throws7` probe) |
+| F4 | budget failure in `de-rhs-rigid` becomes "not free" | **survives** defeq.fs (M1) |
+| F4b | budget failure becomes "hint fails" | equivalent at the inputs tried (a later step runs out of budget anyway) |
+
+## Reuse (step 3a)
+- **Searched:**
+  - src/lib/outcome.fs: there is no pure "map in an outcome chain" word, so the two small adapters `de-not-ok` and `de-rigid-ok` are not copies of a library word.
+  - All of src/ for predicates on inductive or constructor kinds. whnf.fs's `wc-ctor-app?` has a different contract; print-lf.fs only has a CASE.
+- **Reused:** `lf-not-app?` (term-eqv.fs), `de-kind?`, `lf-meta-at` (meta-config.fs:102).
+- **Scripts:** `check-duplicates.py` reports 188 baseline groups, none new or grown. `check-lib-callers.py` is clean.
+- **No reuse finding.**
+
+## Re-entrancy (step 4a)
+- One new global: `defer lf-tac-transparency-to` (meta-must.fs:257). It is written only at load time (meta-must.fs:259, tactic-run.fs:1015), the same pattern as the existing `lf-tac-transparency`. Like the other DEFERs, it has no sealed check.
+- `lf-tac-at` writes only the runner's top frame (`tfr-transp`) and the transparency in force (a context member). No new module state.
+
+## Forth style
+- **Metrics:** `forth-metrics.py --words 10` on defeq.fs and meta-must.fs gives 360 words: 66% of one or two lines, 33% of three to five, none longer. No missing stack comments, 0 globals, 2 context members; the longest word is 5 lines.
+- **Note: the name `de-hint-free?`** now also covers "a candidate exists but fails". A comment, or a name like `de-no-hint-holds?`, would help.
+- **Note: 95ee1d6a repeats a three-line registration phrase three times** (with-reducible.fs:45-57). If no checker forces one row per line, name the phrase:
+  ```forth
+  : twr-rows ( c-addr u mode kind -- ) tuck lf-tactic-mode! ['] lf-tac-all over lf-tactic-action! lf-tactic-lean! ;
+  ```
+  The commit title ("set one by one") suggests a checker does force it; I did not verify that.
+
+## What was run
+- Pinned Lean 4.35.0 on probes.lean and probes2.lean.
+- `bin/leanforth check` with `GFORTH=.tools/gforth/bin/gforth` on 30 probe files.
+- `gforth tests/front/defeq.fs`, `tests/front/tactics/batch-small-2/test.fs` and `tests/front/tactics/batch-d/test.fs`, on the base copy and on the fault copies.
+- Budget, fuel and heap sweeps added to a copy of defeq.fs.
+- forth-metrics, check-duplicates and check-lib-callers.
+- Everything under `ulimit -u 500`. No make check, tier or mutants.py, and no agents.
+
+All files are under /tmp/claude-1000/-home-peter-code-LeanForth/69a89404-3a7f-48aa-b333-1f7651c5eb48/scratchpad/.
+- The scratchpad already held files from earlier sessions.
+- `lf/` already existed; I checked that its src/, tests/ and bin/ exactly match HEAD's tracked files.
+- I deleted and re-copied only `lf-f1` to `lf-f4` there.
+
+## Not checked
+- The `p → False` and `Not p h` shapes end to end (no natural-form syntax for them). They are argued from the sources above.
+- Kernel-form probes.
+- gforth-fast.
+- batch-small-2's `check.py` (the Lean-compared run end to end).
+- Whether the first whnfR in `de-hint-free?` can fail on its own.
+- D.13 in LANGUAGE_REFERENCE.md beyond its first lines.
+
+An AI re-check does not replace the project's human review.
+### Resolution of the re-check (2026-12-02)
+
+| Finding | Resolution |
+|---|---|
+| M1 | Fixed in `5eb4990d`: `tests/front/defeq.fs` runs the hint's check out of budget (budget 3: exhausted) and sweeps budgets 1 to 6 (each gives exhaustion or the answer, false); fault `sm2-hint-whnf-failure` (whnfR's failure taken as a failed check) is caught. |
+| L1 | Fixed in `5eb4990d`: a constructor at the other side's head is rigid (`¬ a = b` against `Nat.zero`: false, as Lean's); fault `sm2-hint-constructor-not-rigid` is caught. |
+| L2 | Fixed in `5eb4990d`: wrong twins `w-wr-not-iff.lf` (p16: `with_reducible exact Iff.rfl` on `¬ a ≤ c`) and `w-wr-not-true.lf` (p28: the Not on the goal's side), with pinned Lean's "Type mismatch" (96) in `batch-small-2-wrong.lean`; p16's detail is not compared, as Lean hides Iff.rfl's implicit argument where LeanForth prints `?m.N`. |
+| Style: `de-hint-free?` | Kept its name (faults quote it); a comment says what "free" means: no hint can make the comparison hold, the failed candidate included (`5eb4990d`). |
+| Style: with-reducible.fs's three registrations | Kept: the plug-in check reads each row setter's kind one by one (`scripts/check-tactic-plugins.py`; the first review's S5, `95ee1d6a`). |
+
+No finding of the re-check is open.
