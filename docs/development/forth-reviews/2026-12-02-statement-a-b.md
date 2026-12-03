@@ -317,6 +317,7 @@ The session scratchpad is shared with another agent.
 | S4 | Fixed in `1c2c2e30`: `lf-elab-quoted+` and `lf-elab-n+` in `elab-pending.fs`, used by `el-n+` and `et-quoted+`. |
 | S5 | Fixed in `1c2c2e30`: a one-line comment on `lsx-token?`'s dummy x. |
 | Docs | LANGUAGE_REFERENCE's def sentence and the G1 paragraph, LEANFORTH_WORDS's def wording (`1c2c2e30`). |
+| Coverage of the fixes | Tested in `0501881e` (`make cover-changed` found the blocks never run): `universes/test.fs` runs a def with no level hole (`edc-def-levels`' pass) and the same run with every heap allocation refused in turn (its walk's refusal ends full), `Type Type =` (`lsx-hiding?` on a node that is no variable) and `u v Nat` (`lsx-tag` finds no tag; 18). |
 
 No finding of report A is open.
 
