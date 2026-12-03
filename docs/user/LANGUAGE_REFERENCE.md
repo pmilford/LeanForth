@@ -1166,7 +1166,8 @@ kernel form (58). Not supported yet: a backslash in a string (526; Lean
 reads escapes such as `\n` there), a string with no closing `"` on its
 line (525: LeanForth's own rule, as Lean's string may go on over several
 lines), a term whose type differs from the ascribed one (131:
-Lean tries a coercion, then says type mismatch; plan FE4), Lean's `(e :)`
+Lean tries a coercion, then says type mismatch; plan FE4), a wrong `rfl`
+proof such as `1 Nat : 2 =` (131 too, exit 2, where Lean rejects it), Lean's `(e :)`
 (no spelling), and a numeral at a type whose `OfNat` instance the loaded
 library lacks (119).
 
