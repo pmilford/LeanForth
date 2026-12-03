@@ -265,6 +265,19 @@ T{ i-app heap-sweep swept? i-sort room-sweep swept? -> true true }T
 : levels-crowded ( e xt -- x outcome )
   lf-levels store-limit @ >r lf-levels store-count @ lf-levels store-limit! drop execute
   r> lf-levels store-limit! drop ;
+\ A max whose metavariables' values make a level no store holds yet,
+\ max q r (review N1: mvars.fs's mvl-kept): with no room for a level
+\ both instantiations end full, never another level; with room, ok.
+0 s" q" lf-name-str drop lf-level-param drop constant n1q
+0 s" r" lf-name-str drop lf-level-param drop constant n1r
+T{ lf-level-mvar-new nip lf-level-mvar-new nip -> outcome-ok outcome-ok }T
+lf-level-count @ 2 - constant n1a  lf-level-count @ 1- constant n1b
+n1a n1b lf-level-tag-max lf-level-binary drop constant abmax
+T{ n1a n1q lf-level-mvar-assign n1b n1r lf-level-mvar-assign -> outcome-ok outcome-ok }T
+T{ abmax ' lf-level-instantiate-mvars levels-crowded nip
+   abmax ' lf-level-instantiate-named levels-crowded nip -> outcome-full outcome-full }T
+T{ abmax lf-level-instantiate-mvars nip abmax lf-level-instantiate-named nip
+   -> outcome-ok outcome-ok }T
 9 lvl sort constant sort9
 T{ sort9 ' lf-infer levels-crowded sort9 sort9 lf-term-pi must ' lf-infer levels-crowded
    -> -1 outcome-full -1 outcome-full }T

@@ -92,11 +92,12 @@ end-structure
 : lp-mapped ( param -- level true | false )
   lf-level-first@ lp-index if lp-arg true else false then ;
 : lp-l-param ( node -- image ) dup lp-mapped if nip then ;
+\ A level holding a parameter is a parameter, a successor, a max or an
+\ imax; the last two, the case's default, rebuild their two parts.
 : lp-l-build ( node walk -- image )
   over lf-level-params? 0= if drop exit then
   over ls-tag case lf-level-tag-param of drop lp-l-param endof
-    lf-level-tag-succ of lp-l-succ endof  lf-level-tag-max of lp-l-binary endof
-    lf-level-tag-imax of lp-l-binary endof  >r drop r> endcase ;
+    lf-level-tag-succ of lp-l-succ endof  >r lp-l-binary r> endcase ;
 ' lp-l-build ' lp-l-pending 2constant lp-l-hooks
 : lp-lwalk ( -- walk ) lp-l-hooks lp-state lp-ldw dw-on-levels ;
 : lp-level ( level -- level' outcome )
