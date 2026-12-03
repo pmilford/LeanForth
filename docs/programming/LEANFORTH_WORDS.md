@@ -525,8 +525,8 @@ internal fault of LeanForth, exit 5 (review N1 of 2026-11-18).
 | 220 | invalid | Occurs check failed: Expression |
 | 300 | full | out of room: a Forth stack, the dictionary or the heap, with its THROW code |
 | 458 | invalid | this list is never closed: its closing word (], >> or ⟩) is missing |
-| 524 | invalid | ∃ binds an explicit variable only, as Lean's ∃ x : T, p does |
 | 455 | invalid | Unknown identifier |
+| 524 | invalid | ∃ binds an explicit variable only, as Lean's ∃ x : T, p does |
 | 520 | invalid | Universe level offset |
 | 462 | invalid | Invalid `⟨...⟩` notation: The expected type of this term could not be determined |
 | 463 | invalid | Invalid `⟨...⟩` notation: The expected type |
