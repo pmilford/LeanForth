@@ -17908,8 +17908,8 @@ quick = true
 [[fault]]
 id = "fe-numeral-prop-error"
 file = "src/front/elab-term.fs"
-old = '''  if lfa-e-elab-numeral else lfa-e-elab-numeral-u then lf-elab-fail ;'''
-new = '''  drop lfa-e-elab-numeral-u lf-elab-fail ;'''
+old = '''  if et-prop-numeral else drop lfa-e-elab-numeral-u lf-elab-fail then ;'''
+new = '''  2drop lfa-e-elab-numeral-u lf-elab-fail ;'''
 test = "$GFORTH tests/front/elab.fs 2>&1 | grep -q 'all tests passed'"
 reason = "a numeral against a proposition reported as the universe-polymorphic case (128), not Lean's 127"
 

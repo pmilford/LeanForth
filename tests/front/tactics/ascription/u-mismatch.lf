@@ -1,0 +1,8 @@
+\ Not supported yet: an ascription the term's type does not meet, where Lean tries a
+\ coercion and then answers its type mismatch (coercions: plan FE4; Lean: theorem u_mismatch
+\ (n : Nat) : (n : Bool) = (n : Bool) := rfl).
+theorem u_mismatch
+  Nat explicit: n
+  n Bool :  n Bool :  =
+:= rfl
+end u_mismatch

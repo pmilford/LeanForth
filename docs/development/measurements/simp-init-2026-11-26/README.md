@@ -349,3 +349,31 @@ x)`) and a proof argument whose type is a `≠`, against an expected pi whose bi
 cannot tell. Cannot be written now: a printing Lean reads as another statement 28, numerals whose type
 only an ascription fixes 20, the item `*` 13, a term item 5, Lean's harness errors 4, an erased item 2,
 an unresolved item 1, a string literal 1 (no binder, fun or ∃ among them).
+
+### Type ascriptions and string literals (2026-12-02, branch `statement-cd`)
+
+Statement slice C (`e T :`, Lean's `(e : T)`, and `s" text"`, Lean's `"text"`): `simp-init.lean` now
+writes numerals alone at a type other than `Nat` with the left one ascribed that type (`2 Int :  3 +`,
+Lean `((2 : Int) + 3)`) and a string literal with no quote, backslash or control character as
+`s" text"` (Lean `"text"`). The same command (`INIT_EXPORT=.claude/work/IM/init.ndjson`, the main
+checkout's `INIT_SNAPSHOT`, pinned Lean 4.35.0, Gforth 1.0.0; wall time not taken), exit 0:
+
+**K = 94 of N = 640** (94 before; L = 636). **0 accepted with a different term, 0 accepted where
+Lean's re-run fails, 0 accepted with another statement.**
+
+| | theorems |
+|---|---:|
+| N | 640 |
+| cannot be written as LeanForth text | 53 (74 before) |
+| written | 587 (566 before; the plan estimated 607) |
+| K: accepted, term node for node Lean's | 94 (94 before) |
+| U: not supported yet (error 99 at `by-simp`) | 416 (395 before) |
+| refused before `by-simp` (errors 139 40, 131 13, 133 9, 120 8, 117 6, 121 1) | 77 |
+| accepted, statement elaborated differently (a BUG) | 0 |
+
+The 21 texts written now (20 with an ascribed numeral, 1 with a string) all elaborate to Lean's
+statement and all reach `by-simp`, which answers 99 on each: no statement refusal is new. U's
+largest reasons: a `<-` theorem item 149 (Lean's auxiliary lemma), a rule whose statement is no `Eq` 55,
+a definition or simproc to unfold 45, unification 37, congruence 34. Cannot be written now: a printing
+Lean reads as another statement 28, the item `*` 13, a term item 5, Lean's harness errors 4, an erased
+item 2, an unresolved item 1.

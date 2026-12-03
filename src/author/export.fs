@@ -73,6 +73,7 @@ require ../core/let-terms.fs
 require ../core/levels.fs
 require ../core/names.fs
 require ../core/literals.fs
+require ../core/string-literals.fs
 require ../core/projections.fs
 require ../core/constant-references.fs
 require ../core/constant-term-boundary.fs
@@ -247,6 +248,8 @@ end-structure
   s" const" lfx-inner lf-const-slot
   dup lf-cref-name@ drop s" name" lfx-member lf-cref-pairs lfx-levels-of lfx-close ;
 : lfx-lit ( term -- ) lf-lit-cell u>decimal s" natVal" lfx-text ;
+\ A string literal (statement slice C's s"), as lean4export writes one.
+: lfx-str ( term -- ) lf-str-text s" strVal" lfx-text ;
 : lfx-proj ( term -- )
   s" proj" lfx-inner dup lf-proj-leaf lf-proj-idx s" idx" lfx-member
   dup lf-proj-struct s" struct" lfx-ref lf-proj-leaf lf-proj-name s" typeName" lfx-member
@@ -255,7 +258,7 @@ end-structure
 : lfx-other ( term tag -- )
   case lf-tag-constant of lfx-const endof lf-tag-lit of lfx-lit endof
     lf-tag-projection of lfx-proj endof lf-tag-let of lfx-let endof
-    lf-tag-let-nondep of lfx-let endof
+    lf-tag-let-nondep of lfx-let endof  lf-tag-str of lfx-str endof
     >r drop outcome-unsupported lfx-refuse r> endcase ;
 : lfx-body ( term -- )
   dup lf-term-tag@ case

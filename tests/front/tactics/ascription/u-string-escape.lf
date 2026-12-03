@@ -1,0 +1,6 @@
+\ Not supported yet: a backslash, which starts an escape in Lean's string literal (Lean:
+\ theorem u_string_escape : "a\nb" = "a\nb" := rfl).
+theorem u_string_escape
+  s" a\nb" s" a\nb" =
+:= rfl
+end u_string_escape

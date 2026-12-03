@@ -66,7 +66,7 @@ def check_steps(name, logs):
     the goals after each step, their tags and order; --write-steps writes it)."""
     path = TACTICS / name / "steps.golden"
     if "--write-steps" in sys.argv:
-        path.write_text("\n".join(logs) + "\n", encoding="utf-8")
+        path.write_text("".join(log + "\n" for log in logs), encoding="utf-8")   # none: empty
     if logs != path.read_text(encoding="utf-8").splitlines():
         raise Failure(f"the step logs differ from {path.relative_to(ROOT)} "
                       f"(--write-steps after a review)")

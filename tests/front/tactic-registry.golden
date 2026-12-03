@@ -148,6 +148,8 @@
 458	1	-	this list is never closed: its closing word (], >> or ⟩) is missing
 455	1	lean	Unknown identifier
 524	1	-	∃ binds an explicit variable only, as Lean's ∃ x : T, p does
+525	1	lean	unterminated string literal
+526	5	-	a backslash escape in a string literal is not supported yet
 520	1	lean	Universe level offset
 462	1	lean	Invalid `⟨...⟩` notation: The expected type of this term could not be determined
 463	1	lean	Invalid `⟨...⟩` notation: The expected type
@@ -312,6 +314,7 @@ reserved ∀ word
 reserved λ word
 reserved ∃ word
 reserved → word
+reserved : word
 reserved by-absurd word
 reserved by-and-intros word
 reserved by-apply word

@@ -45,7 +45,11 @@ T{ s" theorem t Prop explicit: p p := p p <= end t" fails -> 58 1 37 }T
 T{ s" theorem t Prop explicit: p p := p p \/ end t" fails -> 58 1 37 }T
 T{ s" theorem t Prop explicit: p p := p p ∧ end t" fails -> 58 1 37 }T
 T{ s" theorem t Prop explicit: p p := swap p end t" fails -> 1 1 33 }T
-T{ s" : x ; theorem t" fails -> 1 1 1 }T
+\ : is a type ascription's word of natural LeanForth (statement slice C):
+\ in kernel-form text it is refused at its column (58), never Forth's
+\ colon; ; is an unknown name.
+T{ s" : x ; theorem t" fails -> 58 1 1 }T
+T{ s" ; theorem t" fails -> 1 1 1 }T
 T{ s\" theorem t\n  CHAR Prop" fails -> 1 2 3 }T
 \ Syntax words are case-sensitive too.
 T{ s" theorem t PROP := Prop end t" fails -> 1 1 11 }T

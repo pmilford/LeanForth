@@ -1,0 +1,5 @@
+\ Wrong: Bool has no OfNat instance (Lean: theorem w_no_ofnat : (5 : Bool) = (5 : Bool) := rfl).
+theorem w_no_ofnat
+  5 Bool :  5 Bool :  =
+:= rfl
+end w_no_ofnat

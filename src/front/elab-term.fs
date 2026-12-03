@@ -24,7 +24,9 @@
 \   (455) where its elaborator fails (elab-level.fs's lf-level-culprit:
 \   no universe name is bound automatically, as autoImplicit false), and
 \   a max of holes and numerals error 1 at max (no constant has the
-\   name, as level-syntax.fs reads it); a
+\   name, as level-syntax.fs reads it); a string literal is elabStrLit
+\   (the literal the reader made); a type ascription is elab-binders.fs's
+\   (lf-elab-ascription-call, statement slice C); a
 \   forall, fun or arrow is elab-binders.fs's (lf-elab-binder-call,
 \   statement slice B), and as an application's head with $ not
 \   supported yet (139). An expected type whose whnfForall is a pi is
@@ -182,10 +184,16 @@ end-structure
 : et-type-for ( expected -- T outcome )   \ mkFreshTypeMVarFor
   et-type-mvar ok-then? 0= if nip no-result exit then
   over 0< if nip outcome-ok exit then tuck lf-elab-defeq lf-elab-meta nip ;
+\ 127 shows the expected type as Lean's does: m!"...a proposition{indentExpr
+\ expectedType} : Prop" (BuiltinTerm.lean:220; 128's type after it is not
+\ shown yet).
+: et-prop. ( -- outcome ) s"  : Prop" lf-pp-emit outcome-ok ;
+: et-prop-numeral ( expected -- outcome )
+  ['] et-prop. lf-elab-below! lfa-e-elab-numeral lf-elab-fail-term ;
 : et-numeral-error ( expected -- outcome )
   dup 0< if drop lfa-e-universe-level lf-elab-fail exit then
-  lf-meta-is-prop lf-elab-meta ok-then? 0= if exit then
-  if lfa-e-elab-numeral else lfa-e-elab-numeral-u then lf-elab-fail ;
+  dup lf-meta-is-prop lf-elab-meta ok-then? 0= if nip exit then
+  if et-prop-numeral else drop lfa-e-elab-numeral-u lf-elab-fail then ;
 : et-dec-level ( T expected -- u outcome )
   swap lf-meta-dec-level dup outcome-invalid = 0= if rot drop lf-elab-meta exit then
   2drop et-numeral-error no-result ;
@@ -437,21 +445,29 @@ defer et-rel ( node expected -- ... frames next )
 defer lf-elab-binder-call ( node expected -- ... frames next )
 : et-no-binders ( node expected -- -1 outcome frames 0 ) 2drop et-unported et-fr 0 ;
 ' et-no-binders is lf-elab-binder-call
+\ A type ascription (e : T): elab-binders.fs's visit too (statement slice C).
+defer lf-elab-ascription-call ( node expected -- ... frames next )
+' et-no-binders is lf-elab-ascription-call
+\ elabStrLit (BuiltinTerm.lean:198): mkStrLit, the literal the reader made.
+: et-str ( node expected -- t outcome frames 0 ) drop syn-a@ outcome-ok et-fr 0 ;
 : et-by-kind ( node expected -- ... frames next )
   over syn-kind@ case
     syn-k-num of et-num endof syn-k-app of et-app endof syn-k-binrel of et-rel endof
-    syn-k-anon of et-anon endof syn-k-sort of et-sort endof >r et-atom r> endcase ;
+    syn-k-anon of et-anon endof syn-k-sort of et-sort endof syn-k-str of et-str endof
+    syn-k-ascription of lf-elab-ascription-call endof >r et-atom r> endcase ;
 : et-dispatch ( node expected -- ... frames next )
   over syn-hole? if et-holed exit then over et-op-kind? if et-op exit then
   over et-level? if et-unknown exit then
   over syn-binder? if lf-elab-binder-call exit then et-by-kind ;
 : et-scoped ( node expected frames -- node expected ) drop swap et-at-scope swap ;
-\ blockImplicitLambda (TermElabM.lean:1744): never for a hole, nor for a
-\ fun over an implicit or instance binder (isLambdaWithImplicit, :1713).
+\ blockImplicitLambda (TermElabM.lean:1744): never for a hole, a type
+\ ascription (isTypeAscription, :1731), nor a fun over an implicit or
+\ instance binder (isLambdaWithImplicit, :1713).
 : et-implicit-fun? ( node -- flag )
   dup syn-kind@ syn-k-fun <> if drop false exit then
   syn-b@ syn-b@ lf-binder-implicit lf-binder-instance one-of2? ;
-: et-blocked? ( node -- flag ) dup syn-hole? swap et-implicit-fun? or ;
+: et-blocked? ( node -- flag )
+  dup syn-hole? over syn-ascription? or swap et-implicit-fun? or ;
 : et-visit ( node expected frames -- ... frames next )
   et-scoped over et-blocked? if et-dispatch exit then
   dup et-lambda? dup ok? 0= if nip nip et-failed exit then drop et-dispatch ;

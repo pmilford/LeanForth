@@ -52,6 +52,8 @@
 require ../lib/lib.fs
 require ../lib/name-table.fs
 require ../lib/text-run.fs
+require ../lib/bytes.fs
+require ../core/string-literals.fs
 require ../present/notation-table.fs
 require ../present/print-job.fs
 require ../author/runner.fs
@@ -117,10 +119,11 @@ defer lfn-library-arity ( name -- arity unfolds? true | false )
 \ that is unknown.
 : lfn-explicit ( pi -- 0|1 ) syn-pi-kind@ lf-binder-default = 1 and ;
 : lfn-binders ( node -- n body )
-  0 swap begin dup syn-pi? while dup lfn-explicit rot + swap syn-c@ repeat ;
+  0 swap begin dup syn-pi? while dup lfn-explicit rot + swap syn-pi-body repeat ;
+\ A type ascribed a type, (T : S), counts as T (statement slice C).
 : lfn-app-head ( node -- head ) dup syn-kind@ syn-k-app = if syn-a@ then ;
 : lfn-type-arity ( node -- n )
-  lfn-binders lfn-app-head lfn-head-arity dup 0< if nip else + then ;
+  syn-bare lfn-binders lfn-app-head lfn-head-arity dup 0< if nip else + then ;
 : lfn-var-arity ( slot -- n ) lfa-binder lfa-binder-domain @ lfn-type-arity ;
 
 \ A name, run: its node, at the name's position, and how many arguments
@@ -331,8 +334,30 @@ s" Dvd.dvd" lfn-own-name: divides
 : lfn-w-exists ( v -- t )
   lfa-closing lfn-exists-binder syn-k-fun lfn-close lfn-value
   s" Exists" lfn-root-const lfn-const-at lfn-apply ;
-: lfn-w-arrow ( a b -- t )
-  2 lfa-args lfn-two syn-k-arrow lfa-here lfn-new lfn-operands lfn-value ;
+: lfn-two-values ( a b -- lhs rhs ) 2 lfa-args lfn-two ;
+: lfn-pair ( lhs rhs kind -- t ) lfa-here lfn-new lfn-operands lfn-value ;
+: lfn-w-arrow ( a b -- t ) lfn-two-values syn-k-arrow lfn-pair ;
+
+\ Type ascription and string literals (statement slice C; the owner's
+\ spellings of 2026-12-02). e T : is Lean's (e : T), of the two values
+\ below it, the term first (syntax.fs's syn-k-ascription; Lean's (e :),
+\ with no type, has no spelling). s" text" is Lean's string literal
+\ "text": the text after s" and one blank up to the next " (Forth's s"),
+\ which must be on the same line (else Lean's message, error 525), made a
+\ literal term at once (syntax.fs's syn-k-str); a backslash, which starts
+\ an escape in Lean's literal, is not supported yet (526), so the text is
+\ always the literal's own characters.
+525 lfa-lean s" unterminated string literal" lfa-code: lfn-e-string-end
+526 outcome-unsupported s" a backslash escape in a string literal is not supported yet"
+  lfa-code: lfn-e-string-escape
+: lfn-w-ascribe ( e T -- t ) lfn-two-values syn-k-ascription lfn-pair ;
+: lfn-escape-free ( c-addr u -- c-addr u )
+  2dup [char] \ byte-scan nip 0= lfn-e-string-escape lfa-must ;
+: lfn-string-text ( "text<">" -- c-addr u )
+  [char] " parse 2dup lfa-closed? lfn-e-string-end lfa-must lfa-read! lfn-escape-free ;
+: lfn-string-node ( t -- node ) syn-k-str lfa-here lfn-new swap syn-a! ;
+: lfn-w-string ( "text<">" -- t )
+  lfn-string-text lf-str-new nip ok? lfa-e-terms-full lfa-must lfn-string-node lfn-value ;
 
 \ := takes the statement, as in the kernel form (author/declarations.fs).
 : lfn-w-define ( -- )
@@ -379,6 +404,8 @@ s" Dvd.dvd" lfn-own-name: divides
 ' lfn-w-exists lfa-natural! ∃
 ' lfn-w-arrow lfa-natural! ->
 ' lfn-w-arrow lfa-natural! →
+' lfn-w-ascribe lfa-natural! :
+' lfn-w-string lfa-natural! s"
 ' lfn-w-define lfa-natural! :=
 ' lfn-w-by lfa-natural! by
 ' lfn-w-end lfa-natural! end

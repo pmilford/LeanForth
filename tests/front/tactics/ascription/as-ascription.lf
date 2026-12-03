@@ -1,0 +1,41 @@
+\ Type ascriptions (statement slice C): e T : is Lean's (e : T). Each theorem's type and
+\ value equal pinned Lean's twin in ascription.lean node for node (check.py).
+
+\ (0 : Int) = 0: the numeral elaborated against Int, OfNat Int 0's instance.
+theorem as_int
+  0 Int :  0 =
+:= rfl
+end as_int
+
+\ (n : Nat) = n: a variable ascribed its own type.
+theorem as_var
+  Nat explicit: n
+  n Nat :  n =
+:= rfl
+end as_var
+
+\ (0 : _) = 0: the type a hole; the numeral's type falls to Nat, the default instance.
+theorem as_hole_type
+  0 _ :  0 =
+:= rfl
+end as_hole_type
+
+\ ((0 : Nat) : Nat) = 0: an ascription ascribed.
+theorem as_nested
+  0 Nat :  Nat :  0 =
+:= rfl
+end as_nested
+
+\ (h : p) = h: a proof ascribed its proposition.
+theorem as_prop
+  Prop explicit: p  p explicit: h
+  h p :  h =
+:= rfl
+end as_prop
+
+\ (x : (Nat : Type)): a binder's type ascribed; x takes no argument, as Nat.
+theorem as_binder_type
+  Nat Type :  explicit: x
+  x x =
+:= rfl
+end as_binder_type

@@ -29,8 +29,9 @@
 \   parameters (invalid otherwise, Lean's "invalid projection"); the
 \   constructor's type at those, its fields before i put in as e.j, then
 \   field i's domain with its parameter annotations consumed.
-\ A number literal's type is Nat (Lean's Literal.type).
-\ Never a guess: unsupported for a let or string literal, an
+\ A number literal's type is Nat, a string literal's String (Lean's
+\ Literal.type; the string's since statement slice C).
+\ Never a guess: unsupported for a let, an
 \ application with any other head, a lambda or pi whose body or domain
 \ is a lambda, a let or none of the above (let telescopes: plan FE1c),
 \ a projection of a structure with indices or
@@ -85,6 +86,7 @@ require ../core/constant-references.fs
 require ../core/constant-term-boundary.fs
 require ../core/input.fs
 require ../core/projections.fs
+require ../core/string-literals.fs
 require ../core/name-equal.fs
 require ./mvars.fs
 require ./instantiate.fs
@@ -131,10 +133,11 @@ end-structure
 \ A number's type (Lean's Literal.type; branch s2-tactics: Meta.check of
 \ rewriting's motive meets OfNat.ofNat Nat 1 (instOfNatNat 1)).
 : if-lit ( lit -- type outcome ) drop lf-meta-nat ;
+: if-str ( lit -- type outcome ) drop lf-meta-string ;
 : if-leaf ( term tag -- type outcome )
   case lf-tag-constant of if-const endof  lf-tag-fvar of if-fvar endof
     lf-tag-mvar of if-mvar endof  lf-tag-symbolic-sort of if-sort endof
-    lf-tag-lit of if-lit endof  lf-tag-bvar of outcome-invalid if-fail endof
+    lf-tag-lit of if-lit endof  lf-tag-str of if-str endof  lf-tag-bvar of if-bad endof
     >r outcome-unsupported if-fail r> endcase ;
 
 \ ---- Applications (inferAppType): the arguments in if-args. As Lean's,

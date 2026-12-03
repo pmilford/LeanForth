@@ -94,6 +94,12 @@ T{ var pu univ 33 num plus lmax err -> 520 }T
 : pluses ( node n -- node ) 0 ?do 1 num plus loop ;
 T{ pu univ 32 pluses lvl succs -> 32 pu }T
 T{ pu univ 33 pluses err -> 139 }T
+\ The culprit search (lf-level-culprit) looks no deeper than 32: the
+\ universe under 32 left-nested maxes of a numeral is found, under 33 it
+\ is not looked at, and nothing else fails (-1).
+: maxes ( node n -- node ) 0 ?do 1 num lmax loop ;
+T{ pu univ dup 32 maxes lf-level-culprit = -> true }T
+T{ pu univ 33 maxes lf-level-culprit -> -1 }T
 
 \ ---- lf-elab-sort: Prop and Sort alone Sort 0, Type alone Sort 1.
 : sorted ( node -- level ) lf-elab-sort ok? 0= abort" universes test: no sort" lf-term-first@ ;

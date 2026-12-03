@@ -1,0 +1,6 @@
+\ Wrong: a string literal with no closing quote on its line (Lean: theorem w_string_end : "ab
+\ at the end of the file).
+theorem w_string_end
+  s" ab
+:= rfl
+end w_string_end

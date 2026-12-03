@@ -2,7 +2,9 @@
 \ (src/front/elab-decl.fs) builds them: for each, "NAME type SX" and
 \ "NAME value SX", SX the S-expression of tests/front/s1-now.lean's
 \ printer ((app F A), (lam T B), (pi T B), #i, Name.{levels}, Sort l, a
-\ literal's value; (let T V B) and (let-nd T V B), batch-b.lean's; (proj S i E),
+\ literal's value, a string literal's text in quotes as Lean's JSON
+\ (none of the characters JSON escapes: statement slice C's reader takes
+\ no backslash); (let T V B) and (let-nd T V B), batch-b.lean's; (proj S i E),
 \ simp-2.lean's), so tests/front/check_elab.py compares them with pinned
 \ Lean's node for node. The library and its elaboration data are the S1
 \ slice's (run mode, as the command line binds them).
@@ -68,6 +70,7 @@ defer .binder ( t -- )
 :noname ( t -- )
   dup lf-term-tag@ lf-tag-symbolic-sort = if ." Sort " lf-term-first@ .lv exit then
   dup lf-lit-leaf? if lf-lit-cell 0 .r exit then
+  dup lf-str-leaf? if [char] " emit lf-str-text type [char] " emit exit then
   dup lf-term-tag@ case
     lf-tag-let of s" let" .let endof  lf-tag-let-nondep of s" let-nd" .let endof
     lf-tag-app of s" app" .pair endof  lf-tag-lam of s" lam" .bpair endof

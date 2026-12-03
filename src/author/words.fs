@@ -194,7 +194,8 @@ require ./library.fs
 \ meaning with lfn-operator:) and the anonymous constructor's brackets
 \ << >> ⟨ ⟩ (plan row TB2, batch 3c; reader.fs's lfn-w-anon), and Lean's
 \ spellings ∀ λ → of forall, fun and ->, and ∃ (statement slice B;
-\ reader.fs's lfn-w-forall), each reserved for the printer here. Lean's
+\ reader.fs's lfn-w-forall), and : of a type ascription (statement slice
+\ C; reader.fs's lfn-w-ascribe), each reserved for the printer here. Lean's
 \ ASCII exists is not one: a syntax word is found whatever its case, so
 \ it would hide the constant Exists.
 : lfa-naturals ( "word ..." -- )
@@ -202,6 +203,9 @@ require ./library.fs
     2dup lf-pf-reserved? abort" words.fs: reserved twice"
     lf-pf-reserve-more >in ! ['] lfa-w-natural-only lfa-word repeat 2drop drop ;
 lfa-naturals + - * / % = ≠ < > ≤ <= ≥ >= ¬ ∧ /\ ∨ \/ ↔ <-> ∣ divides << >> ⟨ ⟩ ∀ λ ∃ →
+\ (: through EVALUATE, so that no : token stands outside a colon
+\ definition in this file's text, where scripts/forth-metrics.py reads one.)
+s" lfa-naturals :" evaluate
 ' lfa-w-tactic lfa-word-both by-induction
 ' lfa-w-tactic lfa-word-both by-case:
 ' lfa-w-tactic lfa-word-both by-next

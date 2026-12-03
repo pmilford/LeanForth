@@ -16,7 +16,9 @@
 \   OfNat.ofNat.{0} Nat k (instOfNatNat k) (lf-meta-nat-lit ( u -- term
 \   outcome ), mkNatLit; lf-meta-nat-of-lit ( lit -- term outcome ) the
 \   same of a raw literal leaf, a value of any size).
-\ - lf-meta-nat ( -- term outcome ): the constant Nat.
+\ - lf-meta-nat ( -- term outcome ): the constant Nat; lf-meta-string
+\   ( -- term outcome ) the constant String (a string literal's type,
+\   Lean's Literal.type; statement slice C).
 \ - lf-meta-ctor-if-lit ( e -- e' outcome ): toCtorIfLit (WHNF.lean:23)
 \   for a natural literal: 0 is Nat.zero, v > 0 Nat.succ of the raw
 \   literal v - 1 (unsupported beyond a cell); any other term is itself
@@ -104,6 +106,7 @@ end-structure
   dup ok? 0= if nip nip no-result exit then
   drop lf-term-app room-result ;
 : lf-meta-nat ( -- term outcome ) s" Nat" 0 no-const ;
+: lf-meta-string ( -- term outcome ) s" String" 0 no-const ;
 : no-lit ( u -- term outcome ) lf-hterm-cell lf-made-term ;
 
 \ ---- mkNatLit and mkNatAdd.

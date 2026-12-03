@@ -1,0 +1,26 @@
+\ String literals (statement slice C): s" text" is Lean's "text", the text after s" and one
+\ blank up to the next quote. Each theorem equals pinned Lean's twin node for node.
+
+\ "ab" = "ab"
+theorem as_str
+  s" ab" s" ab" =
+:= rfl
+end as_str
+
+\ "∀α β" = "∀α β": any UTF-8 text, blanks kept.
+theorem as_str_unicode
+  s" ∀α β" s" ∀α β" =
+:= rfl
+end as_str_unicode
+
+\ ("a" : String) = "a"
+theorem as_str_ascribed
+  s" a" String :  s" a" =
+:= rfl
+end as_str_ascribed
+
+\ "" = ""
+theorem as_str_empty
+  s" " s" " =
+:= rfl
+end as_str_empty

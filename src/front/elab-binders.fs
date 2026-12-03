@@ -1,4 +1,5 @@
-\ Binders inside terms (statement slice B), ports of Lean 4.35.0's
+\ Binders inside terms (statement slice B) and type ascriptions (slice
+\ C), ports of Lean 4.35.0's
 \ Elab/Binders.lean over the natural reader's nodes (syntax.fs's
 \ syn-k-forall, syn-k-fun and syn-k-arrow, each with one binder), and the
 \ binder step the declaration's header shares. Each node is a visit of
@@ -27,6 +28,18 @@
 \   the range outside any binder, and Lean's mkForall of them, the binder
 \   named a._@._internal._hyg.0 (addMacroScope `_internal `a
 \   reservedMacroScope) and explicit.
+\ - type ascription (statement slice C; syntax.fs's syn-k-ascription, e
+\   T :; elabTypeAscription, BuiltinNotation.lean:428): the type by
+\   elabType (the same visit as a binder's type) inside withSynthesize
+\   with postpone := .yes (elab-pending.fs's lf-elab-synth{, then
+\   }lf-elab-synth with lf-postpone-yes, default instances included; the
+\   list put back when the type fails), the term against it (the
+\   elaborator's visit with its implicit-lambda test), then
+\   ensureHasType at the ascription (a mismatch is a coercion Lean would
+\   try, not ported: 131). So a numeral ascribed a type is elabNumLit
+\   against it (OfNat of that type). It is never an implicit lambda's
+\   place (blockImplicitLambda, elab-term.fs). Lean's (e :) has no
+\   spelling.
 \ A binder named _ (or anonymous) is not supported yet (523: Lean names
 \ it x✝ with a macro scope). The binder's local stays in the
 \ local-context store after its scope, as Lean's does for a metavariable
@@ -253,5 +266,28 @@ synonym eb-expected lf-elab-parent   ( -- expected )
   over syn-kind@ case syn-k-forall of eb-forall endof  syn-k-fun of eb-fun endof
     >r eb-arrow r> endcase ;
 ' eb-call is lf-elab-binder-call
+
+\ ---- elabTypeAscription (BuiltinNotation.lean:428), (e : T): T by
+\ elabType inside withSynthesize (postpone := .yes), e against T, then
+\ ensureHasType T e at the ascription. The node stays on the frames
+\ (lf-elab-parent), under the pending list set aside while T is visited.
+\ withSynthesize's end: the synthesis when T was made, the list back.
+: eb-synth ( outcome saved -- outcome )
+  over ok? if nip lf-postpone-yes }lf-elab-synth else }lf-elab-window then ;
+: eb-ascribed ( e outcome T node -- e' outcome )
+  2swap ok-then? 0= if nip nip no-result exit then swap eb-at! swap lf-elab-ensure ;
+: eb-ascribed-end ( e outcome frames -- e' outcome frames 0 )
+  frame-restore eb-fr frame-restore eb-ascribed eb-fr 0 ;
+: eb-against ( T -- ... frames next )
+  lf-elab-parent syn-b@ over eb-fr frame-save
+  swap eb-fr ['] eb-ascribed-end lf-elab-term-call ;
+: eb-type-ensured ( T outcome -- T outcome ) lf-elab-parent syn-c@ eb-ensured ;
+: eb-ascribed-type ( T outcome frames -- ... frames next )
+  frame-restore >r eb-type-ensured r> eb-synth
+  ok-then? if eb-against else 1 eb-fr frame-drop eb-failed then ;
+: eb-ascription ( node expected -- ... frames next )
+  drop dup eb-fr frame-save lf-elab-synth{ eb-fr frame-save
+  syn-c@ ['] eb-ascribed-type eb-sorted-call ;
+' eb-ascription is lf-elab-ascription-call
 
 base !   \ the BASE this file was loaded with

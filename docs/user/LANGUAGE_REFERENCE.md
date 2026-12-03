@@ -775,7 +775,9 @@ Errors named in the "Function" cells are codes of `src/author/errors.fs`.
 | `Type` `Sort` | natural: `( [l] -- t )`; kernel: see the programming reference | none | natural form: takes the value before it only when it is a level (a universe name, `_`, `L n +`, `L M max`, `L M imax`), else none; leaves `Type L` (`Sort (L+1)`) or `Sort L`, `Type` alone `Sort 1`, `Sort` alone `Sort 0` | Lean's `Type u`, `Sort (max u v)`. A bare numeral is never taken: `2 Type` is the numeral 2 and then `Type` (owner, 2026-12-02). See [Sorts and levels](#sorts-and-levels-in-natural-form). |
 | `max` `imax` | natural: `( l1 l2 -- l )` | none | when one of the two values before it is a universe name or a level built on one: the level `max l1 l2` or `imax l1 l2` (Lean's mkLevelMax', mkLevelIMax'); otherwise the constant of that name, as before | Lean's `max u v`, `imax u v` in a level. In a term's place, Lean's "Unknown identifier" (455). |
 | `^` `var#` `lit#` `proj#` `level+` `level-max` `level-imax` `root:` | see [programming reference](../programming/LEANFORTH_WORDS.md#the-vocabulary) | kernel form only (natural form: error 70) | build kernel expressions and levels | Levels, de Bruijn variables, literals, projections and universe arguments written out. Natural form writes `u 1 +`, `u v max` and `u v imax` instead of `level+`, `level-max`, `level-imax`. |
-| `**` natural spellings `let:`, `have:`, `show`, `.NAME`, `@`, `++`, type ascription, `fun` with patterns and more | `( A B -- t )` etc. | designed: [FE2_TERMS.md §2.2](../design/FE2_TERMS.md) | n/a | Today error 70 in natural form; `let:`, `have`, `by` in kernel form are errors 51 and 52 (`_` is built in natural form since tactic batch 3b, `<< >>` and `⟨ ⟩` since batch 3c, [D](#d-tactics); in kernel form they are 52 and 70). |
+| `:` | `( e T -- t )` | none; natural form only (58 in kernel form) | takes a term and a type, leaves the term elaborated at that type | Lean's type ascription `(e : T)`: `0 Int :` is `(0 : Int)`; see [Type ascriptions and string literals](#type-ascriptions-and-string-literals). Error 3 with fewer than two values. |
+| `s" TEXT"` | `( -- t )` | the text up to `"` on the same line | leaves the string | In natural form Lean's string literal `"TEXT"`, of type `String`: 525 no closing `"` on the line, 526 a backslash (Lean's escapes, not supported yet). In kernel form a sketch's text, as before. |
+| `**` natural spellings `let:`, `have:`, `show`, `.NAME`, `@`, `++`, `(e :)`, `fun` with patterns and more | `( A B -- t )` etc. | designed: [FE2_TERMS.md §2.2](../design/FE2_TERMS.md) | n/a | Today error 70 in natural form; `let:`, `have`, `by` in kernel form are errors 51 and 52 (`_` is built in natural form since tactic batch 3b, `<< >>` and `⟨ ⟩` since batch 3c, [D](#d-tactics); in kernel form they are 52 and 70). |
 | `**` `variable`, `section`, `set_option` | `( -- )` | designed: [FE2_TERMS.md §2.2](../design/FE2_TERMS.md) | n/a | Commands, not built. |
 
 ### A.2 The words
@@ -1109,9 +1111,62 @@ elaborated against the pi, as Lean (its blockImplicitLambda); a `fun` or `∀` a
 (`Nat explicit: k  0 0 =  ∀`, and a hypothesis `0 0 = explicit: h`: 139);
 an instance parameter nothing uses whose own binder is an instance one
 (Lean goes on; LeanForth cannot tell the kind of a shared term: 139);
-`by-intro:` on an instance binder (99, plan FE3). Type ascription, `fun`
-with patterns, anonymous-constructor binders and auto-bound implicits are
-not built.
+`by-intro:` on an instance binder (99, plan FE3). `fun` with patterns,
+anonymous-constructor binders and auto-bound implicits are not built.
+
+#### Type ascriptions and string literals
+
+`e T :` is Lean's type ascription `(e : T)` and `s" text"` Lean's string
+literal `"text"` (statement slice C). The ascription is elaborated as
+Lean's elabTypeAscription (`Elab/BuiltinNotation.lean:428`): `T` as a type
+first, its pending instances synthesized, then `e` against `T`, then
+`e`'s type checked against `T`. So a numeral takes the ascribed type's
+`OfNat` instance (`0 Int :` is `@OfNat.ofNat Int 0 _`), and `_` as the
+type is filled from `e`. A string literal is the literal itself
+(`Expr.lit (.strVal "text")`, Lean's elabStrLit), of type `String`. The
+terms equal pinned Lean's node for node (`python3
+tests/front/tactics/ascription/check.py`, the Lean twins in
+`tests/front/tactics/ascription/ascription.lean`).
+
+| Mathematics | LeanForth | Lean |
+|---|---|---|
+| zero, as an integer, equals zero | `0 Int :  0 =` | `(0 : Int) = 0` |
+| n, as a natural number, equals n | `Nat explicit: n  n Nat :  n =` | `(n : Nat) : (n : Nat) = n` |
+| zero at a type left to be found, equals zero | `0 _ :  0 =` | `(0 : _) = 0` |
+| the string "ab" equals "ab" | `s" ab" s" ab" =` | `"ab" = "ab"` |
+| the string "∀α β" equals itself | `s" ∀α β" s" ∀α β" =` | `"∀α β" = "∀α β"` |
+| the string "a", as a String, equals "a" | `s" a" String :  s" a" =` | `("a" : String) = "a"` |
+| for x in ℕ (its type ascribed Type), x = x | `Nat Type :  explicit: x  x x =` | `(x : (Nat : Type)) : x = x` |
+
+```text
+\ tests/front/tactics/ascription/as-ascription.lf and as-strings.lf
+theorem as_int
+  0 Int :  0 =
+:= rfl
+end as_int
+
+theorem as_str
+  s" ab" s" ab" =
+:= rfl
+end as_str
+```
+
+Lean: `theorem as_int : (0 : Int) = 0 := rfl` and `theorem as_str :
+"ab" = "ab" := rfl`. A type ascribed to a binder's type counts as that
+type: a variable whose type is `Nat Nat -> Type :` takes one argument, as
+one of type `Nat Nat ->` does (`0 f`).
+
+Refused as Lean refuses them, with Lean's messages: a numeral ascribed a
+proposition (127, "numerals are data in Lean, but the expected type is a
+proposition" with the type and `: Prop` below), a string with no closing
+`"` on its line (525, "unterminated string literal"), a type that is no
+sort (130). LeanForth's own: `:` with fewer than two values (3), `:` in
+kernel form (58). Not supported yet: a backslash in a string (526; Lean
+reads escapes such as `\n` there), a string over several lines (525 at
+its first line), a term whose type differs from the ascribed one (131:
+Lean tries a coercion, then says type mismatch; plan FE4), Lean's `(e :)`
+(no spelling), and a numeral at a type whose `OfNat` instance the loaded
+library lacks (119).
 
 ---
 

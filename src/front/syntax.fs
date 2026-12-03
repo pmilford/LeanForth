@@ -45,6 +45,11 @@
 \                 b: the binder's node  c: the body's node
 \   syn-k-fun     Lean's fun (x : T) => body (fun or λ), b and c as forall's
 \   syn-k-arrow   Lean's T → U (-> or →)  b: the domain  c: the range
+\   syn-k-ascription  Lean's (e : T) (statement slice C: e T :)  b: the
+\                 term's node  c: the type's node; at :
+\   syn-k-str     Lean's string literal "s" (statement slice C: s" s")
+\                 a: the literal's term (core/string-literals.fs), made
+\                 as it is read
 \ So 0 n + n = is binrel% Eq (binop% HAdd.hAdd 0 n) n, and x y f, with f
 \ taking two explicit arguments, is app f [x, y]. An operator's name is
 \ Lean's hygienic one (HAdd.hAdd✝, Eq✝ in Lean's expansion): it always
@@ -64,6 +69,7 @@
 \ node ), the readers syn-kind@ syn-a@ syn-b@ syn-c@ syn-at@ ( node -- x ),
 \ syn-arg ( node i -- arg ), syn-count ( -- n ), syn-valid? ( node -- flag ),
 \ syn-hole? ( node -- flag ) (a hole of either kind: Lean's isHole),
+\ syn-ascription? ( node -- flag ) (Lean's isTypeAscription),
 \ syn-binder? ( node -- flag ) (a forall, fun or arrow node), syn-pi?
 \ ( node -- flag ), syn-pi-kind@ ( pi -- kind ) and syn-pi-kind ( node k
 \ -- kind true | false ) (a type's binders as written),
@@ -92,6 +98,8 @@ require ../lib/lib.fs
 17 constant syn-k-forall
 18 constant syn-k-fun
 19 constant syn-k-arrow
+20 constant syn-k-ascription
+21 constant syn-k-str
 
 begin-structure /syn
   field: syn-kind
@@ -129,20 +137,26 @@ max-n store-header - /syn cell+ / constant syn-limit
 : syn-c@ ( node -- x ) syn-node syn-c @ ;
 : syn-at@ ( node -- pos ) syn-node syn-at @ ;
 : syn-hole? ( node -- flag ) syn-kind@ syn-k-hole syn-k-synthetic one-of2? ;
+: syn-ascription? ( node -- flag ) syn-kind@ syn-k-ascription = ;
 : syn-binder? ( node -- flag ) syn-kind@ syn-k-forall syn-k-arrow 1+ within ;
 \ A type's binders as written (statement slice B): a forall or an arrow;
 \ its binder's kind (an arrow's 0, present/binder-table.fs's explicit
 \ kind); the kind of the k-th (from 0), false past the last.
-: syn-pi? ( node -- flag ) syn-kind@ syn-k-forall syn-k-arrow one-of2? ;
-: syn-pi-kind@ ( pi -- kind )
-  dup syn-kind@ syn-k-arrow = if drop 0 else syn-b@ syn-b@ then ;
-: syn-pi-kind ( node k -- kind true | false )
-  begin over syn-pi? 0= if 2drop false exit then ?dup while 1- swap syn-c@ swap repeat
-  syn-pi-kind@ true ;
 \ The node at the end of a chain of first operands (b) while xt ( node --
 \ flag ) holds: the leaf of a left-nested operator, the base of u 1 + 2 +.
 : syn-first-while ( node xt -- node' )
   begin 2dup execute while swap syn-b@ swap repeat drop ;
+\ A type as written under its ascriptions: (T : S) is T (statement slice
+\ C), as are a pi's body (syn-pi-body) and its binders' kinds.
+: syn-bare ( node -- node' ) ['] syn-ascription? syn-first-while ;
+: syn-pi-body ( pi -- node ) syn-c@ syn-bare ;
+: syn-pi? ( node -- flag ) syn-kind@ syn-k-forall syn-k-arrow one-of2? ;
+: syn-pi-kind@ ( pi -- kind )
+  dup syn-kind@ syn-k-arrow = if drop 0 else syn-b@ syn-b@ then ;
+: syn-pi-kind ( node k -- kind true | false )
+  swap syn-bare swap
+  begin over syn-pi? 0= if 2drop false exit then
+  ?dup while 1- swap syn-pi-body swap repeat syn-pi-kind@ true ;
 \ A type ascribed to a hole (b, c true), or none.
 : syn-ascribe! ( type node -- ) syn-node true over syn-c ! syn-b ! ;
 : syn-ascribed? ( node -- type true | false )

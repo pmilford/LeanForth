@@ -252,7 +252,7 @@ end-structure
 : lf-mctx-view! ( view -- ) mctx mctx-view ! ;
 : mv-view! ( view' outcome -- outcome )
   dup ok? if drop lf-mctx-view! outcome-ok else nip then ;
-: mv-refvar ( fvar fvar' -- outcome ) lf-mctx-view -rot lf-view-refvar mv-view! ;
+: mv-refvar ( fvar fvar' -- outcome ) 2>r lf-mctx-view 2r> lf-view-refvar mv-view! ;
 : lf-mctx-retype ( fvar type -- fvar' outcome )
   lf-lctx-local ok-then? if tuck mv-refvar else nip -1 swap then ;
 \ The mark lf-lctx-drop takes: the first term number not yet made.

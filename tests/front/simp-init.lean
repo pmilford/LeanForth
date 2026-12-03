@@ -172,9 +172,13 @@ def Lean.Expr.lambdaCount : Expr → Nat
 -- written as statement slice B reads it: `T KIND: bK  B  ∀`, `T KIND: bK
 -- B  fun`, `T explicit: bK  P  ∃` for Exists over a fun, `A B →` for a pi
 -- of a default binder its body does not use; bK is named by the local
--- context's size, so that names along a path never repeat. Anything else
+-- context's size, so that names along a path never repeat. As statement
+-- slice C reads them: a string literal `s" text"`, and numerals alone at a
+-- type other than Nat with the left one ascribed it (`a T :  b +`).
+-- Anything else
 -- (a let or projection in the statement, `Type n` or `Sort n` of a numeral
--- n alone (owner, 2026-12-02), a raw or string literal, a private or
+-- n alone (owner, 2026-12-02), a raw literal, a string with a quote,
+-- backslash or control character, a private or
 -- escaped name, a `*`, term, erased or ↓/↑ item) cannot be written:
 -- lf_why names it. The statement is printed a second time in Lean's
 -- syntax, with the same arguments (lnTerm), and Lean elaborates it: a
@@ -216,6 +220,16 @@ partial def lfNumOnly (e : Expr) : Bool :=
   else false
 
 def lfJoin (xs : List String) : String := " ".intercalate (xs.filter (· != ""))
+
+-- A string statement slice C writes as `s" text"`: no quote, no backslash
+-- (an escape, 526), no control character, not starting with a space.
+def lfPlainString (s : String) : Bool :=
+  !s.any (fun c => c == '"' || c == '\\' || c.toNat < 32 || c.toNat == 127) && !s.startsWith " "
+
+-- Numerals alone at a type other than Nat: the left one is ascribed that
+-- type (statement slice C, `a T :`), else the default instance makes them Nat.
+def lfAscribed? (args : Array Expr) (ar : Nat) : Bool :=
+  ar > 2 && !args[0]!.isConstOf ``Nat && lfNumOnly args[ar-2]! && lfNumOnly args[ar-1]!
 
 def lfBinderWord : BinderInfo → String
   | .default => "explicit:" | .implicit => "implicit:"
@@ -272,7 +286,8 @@ partial def lfTerm (names : FVarId → Option String) (e : Expr) : LfM String :=
   | .fvar id => lfLocal names id #[]
   | .mdata _ b => lfTerm names b
   | .lit (.natVal _) => throwThe String "a raw natural literal"
-  | .lit (.strVal _) => throwThe String "a string literal"
+  | .lit (.strVal s) => if lfPlainString s then return s!"s\" {s}\""
+                        else throwThe String "a string literal with a quote, backslash or control character"
   | .sort l => lfSort l
   | .forallE n t b bi =>
     if lfArrow? b bi then return s!"{← lfTerm names t} {← lfTerm names b} →"
@@ -316,8 +331,8 @@ partial def lfApp (names : FVarId → Option String) (n : Name) (args : Array Ex
   for (op, ar, w) in lfOps do
     if n == op && args.size == ar then
       let (a, b) := (args[ar-2]!, args[ar-1]!)
-      if !args[0]!.isConstOf ``Nat && lfNumOnly a && lfNumOnly b && ar > 2 then
-        throwThe String "numerals of a type other than Nat no variable fixes (a type ascription)"
+      if lfAscribed? args ar then
+        return s!"{← lfTerm names a} {← lfTerm names args[0]!} :  {← lfTerm names b} {w}"
       return s!"{← lfTerm names a} {← lfTerm names b} {w}"
   let some ci := (← getEnv).find? n | throwThe String "an unknown constant"
   let (bis, unf) := lfTele (← getEnv) ci.type #[]
@@ -345,6 +360,7 @@ partial def lnTerm (names : FVarId → Option String) (e : Expr) : LfM String :=
   match e with
   | .fvar id => lnLocal names id #[]
   | .mdata _ b => lnTerm names b
+  | .lit (.strVal s) => return s!"\"{s}\""
   | .sort l => return if l.isZero then "Prop" else s!"(Sort {lnLevel l})"
   | .forallE n t b bi =>
     if lfArrow? b bi then return s!"({← lnTerm names t} → {← lnTerm names b})"
@@ -382,6 +398,8 @@ partial def lnApp (names : FVarId → Option String) (n : Name) (args : Array Ex
   if n == ``Not && args.size == 1 then return s!"(¬ {← lnTerm names args[0]!})"
   for (op, ar, w) in lfOps do
     if n == op && args.size == ar then
+      if lfAscribed? args ar then
+        return s!"(({← lnTerm names args[ar-2]!} : {← lnTerm names args[0]!}) {w} {← lnTerm names args[ar-1]!})"
       return s!"({← lnTerm names args[ar-2]!} {w} {← lnTerm names args[ar-1]!})"
   let some ci := (← getEnv).find? n | throwThe String "an unknown constant"
   let (bis, _) := lfTele (← getEnv) ci.type #[]

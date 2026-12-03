@@ -107,3 +107,99 @@ old = ''': et-no-max ( node -- -1 outcome frames 0 ) et-at! lfa-e-unknown lf-ela
 new = ''': et-no-max ( node -- -1 outcome frames 0 ) et-at! lfa-e-tac-unknown-id lf-elab-fail et-failed ;'''
 test = "$GFORTH tests/front/tactics/universes/test.fs"
 reason = "plan 9.4.8z17 (h): a max of holes and numerals in a term's place Lean's Unknown identifier, where Lean reads Max.max (not built: error 1, the name unknown)"
+
+[[fault]]
+id = "sc-string-escape-taken"
+file = "src/front/reader.fs"
+old = '''  2dup [char] \ byte-scan nip 0= lfn-e-string-escape lfa-must ;'''
+new = '''  ;'''
+test = "$GFORTH tests/front/tactics/ascription/test.fs"
+reason = "statement slice C: a backslash taken as itself, where Lean's literal reads an escape (a newline for n): another string than Lean's"
+
+[[fault]]
+id = "sc-string-unclosed-taken"
+file = "src/front/reader.fs"
+old = '''  [char] " parse 2dup lfa-closed? lfn-e-string-end lfa-must lfa-read! lfn-escape-free ;'''
+new = '''  [char] " parse lfa-read! lfn-escape-free ;'''
+test = "$GFORTH tests/front/tactics/ascription/test.fs"
+reason = "statement slice C: a string with no closing quote taken to the end of its line, where Lean answers unterminated string literal"
+
+[[fault]]
+id = "sc-ascription-swapped"
+file = "src/front/reader.fs"
+old = ''': lfn-w-ascribe ( e T -- t ) lfn-two-values syn-k-ascription lfn-pair ;'''
+new = ''': lfn-w-ascribe ( e T -- t ) lfn-two-values swap syn-k-ascription lfn-pair ;'''
+test = "$GFORTH tests/front/tactics/ascription/test.fs"
+reason = "statement slice C: e T : read as (T : e), the type elaborated as the term"
+
+[[fault]]
+id = "sc-arity-ascribed"
+file = "src/front/reader.fs"
+old = '''  syn-bare lfn-binders lfn-app-head lfn-head-arity dup 0< if nip else + then ;'''
+new = '''  lfn-binders lfn-app-head lfn-head-arity dup 0< if nip else + then ;'''
+test = "$GFORTH tests/front/tactics/ascription/test.fs"
+reason = "statement slice C: a variable whose type is ascribed ((x : (Nat : Type))) counted as unknown (73), not as its type"
+
+[[fault]]
+id = "sc-kinds-ascribed"
+file = "src/front/syntax.fs"
+old = '''  swap syn-bare swap'''
+new = '''  '''
+test = "$GFORTH tests/front/tactics/ascription/test.fs"
+reason = "statement slice C: a function variable whose type is ascribed has no binder kinds as written (136), where its type's arrow gives them"
+
+[[fault]]
+id = "sc-ascription-unensured"
+file = "src/front/elab-binders.fs"
+old = '''  2swap ok-then? 0= if nip nip no-result exit then swap eb-at! swap lf-elab-ensure ;'''
+new = '''  2swap ok-then? 0= if nip nip no-result exit then swap eb-at! drop outcome-ok ;'''
+test = "$GFORTH tests/front/tactics/ascription/test.fs"
+reason = "statement slice C: ensureHasType T e left out, so (n : Bool) with n : Nat is taken as n: a statement Lean refuses accepted"
+
+[[fault]]
+id = "sc-ascription-no-expected"
+file = "src/front/elab-binders.fs"
+old = '''  swap eb-fr ['] eb-ascribed-end lf-elab-term-call ;'''
+new = '''  drop -1 eb-fr ['] eb-ascribed-end lf-elab-term-call ;'''
+test = "$GFORTH tests/front/tactics/ascription/test.fs"
+reason = "statement slice C: the term elaborated with no expected type (Lean's elabTerm e type), so (0 : True) is a coercion (131), not Lean's numerals are data (127)"
+
+[[fault]]
+id = "sc-ascription-type-unensured"
+file = "src/front/elab-binders.fs"
+old = ''': eb-type-ensured ( T outcome -- T outcome ) lf-elab-parent syn-c@ eb-ensured ;'''
+new = ''': eb-type-ensured ( T outcome -- T outcome ) ;'''
+test = "$GFORTH tests/front/tactics/ascription/test.fs"
+reason = "statement slice C: elabType's ensureType left out, a proof taken as the ascribed type where Lean answers type expected (130)"
+
+[[fault]]
+id = "sc-string-type-nat"
+file = "src/front/infer.fs"
+old = ''': if-str ( lit -- type outcome ) drop lf-meta-string ;'''
+new = ''': if-str ( lit -- type outcome ) drop lf-meta-nat ;'''
+test = "$GFORTH tests/front/tactics/ascription/test.fs"
+reason = "statement slice C: a string literal's type Nat, not String (Lean's Literal.type)"
+
+[[fault]]
+id = "sc-string-record-nat"
+file = "src/author/export.fs"
+old = ''': lfx-str ( term -- ) lf-str-text s" strVal" lfx-text ;'''
+new = ''': lfx-str ( term -- ) lf-str-text s" natVal" lfx-text ;'''
+test = "$GFORTH tests/front/tactics/ascription/test.fs"
+reason = "statement slice C: a string literal written to the kernel as a natural-number record"
+
+[[fault]]
+id = "sc-ascription-implicit-lambda"
+file = "src/front/elab-term.fs"
+old = '''  dup syn-hole? over syn-ascription? or swap et-implicit-fun? or ;'''
+new = '''  dup syn-hole? swap et-implicit-fun? or ;'''
+test = "$GFORTH tests/front/tactics/ascription/test.fs"
+reason = "statement slice C: an ascription made an implicit lambda's place, where Lean's blockImplicitLambda (isTypeAscription) blocks it"
+
+[[fault]]
+id = "sc-numeral-prop-type-hidden"
+file = "src/front/elab-term.fs"
+old = '''  ['] et-prop. lf-elab-below! lfa-e-elab-numeral lf-elab-fail-term ;'''
+new = '''  drop lfa-e-elab-numeral lf-elab-fail ;'''
+test = "$GFORTH tests/front/tactics/ascription/test.fs"
+reason = "statement slice C: 127 without Lean's indented expected type and : Prop"
