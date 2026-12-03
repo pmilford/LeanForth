@@ -145,10 +145,14 @@ action-of lfa-run-fresh constant edc-run-before
   lf-elab-meta ;
 \ A def's level metavariable, in a binder's type or the statement: Lean
 \ names it after the value, which is not ported yet (139; statement
-\ review D1, 2026-12-02: one only in a binder's type was left to 74).
+\ review D1, 2026-12-02: one only in a binder's type was left to 74). The
+\ place is the statement's, so the detail names the header (re-check F-3).
+: edc-def-hole ( -- outcome )
+  s" a level hole in the header: a def's universes are named after its value"
+  lfa-detail+ lfa-e-elab-step lf-elab-fail ;
 : edc-def-levels ( type -- type outcome )
   dup lf-front-close-type lf-level-mvar-first ok-then? 0= if nip no-result exit then
-  if lfa-e-elab-step lf-elab-fail else outcome-ok then ;
+  if edc-def-hole else outcome-ok then ;
 : edc-named ( type -- type outcome )
   lfa-this-kind lf-decl-def = if edc-def-levels else edc-to-params then ;
 : edc-statement ( -- type outcome )
