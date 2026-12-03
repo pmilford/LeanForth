@@ -232,3 +232,234 @@ groups of the same shape.
 10. **Fixed.** synth.fs's header documents `lf-synth-tried`'s cells
     (`6ee3cc3a`); `tests/front/synth-init.fs` prints a local's cell as
     `<local>` and the scoped one by name (this report's commit).
+
+## Re-check of 2026-12-03
+
+The independent re-check of the fixes (range `90ab4d7f..56abbd5b`), in full.
+
+**RE-CHECK: statement-cd fixes**
+**Range:** 90ab4d7f..56abbd5b (branch statement-cd3: 6ee3cc3a, 3bfb8f15, 13bd5991, 5e24c6d0, fdbb9ea4, 9377896e, 56abbd5b).
+**Findings:** blocking 0, medium 2 (test gaps), low 4.
+
+**Verdict: NOT BLOCKING.**
+- 46 by-cases probes are accepted by both LeanForth and pinned Lean 4.35.0. In every one the type, the value (node for node) and the axiom list are equal.
+- Every other probe fails closed in LeanForth (exit 2 or 4), so no accepted term or axiom list differs from Lean.
+- The original finding 1 exists at main d9fcfe6a and is fixed by this branch:
+  - Lean builds `by_cases h : p ↔ q` from the parts: `instDecidableIff (propDecidable p) (propDecidable q)`. Head does the same.
+  - Main accepts `Classical.propDecidable (p ↔ q)` for the whole proposition. `p ∧ True` behaves the same way (main term dumped with `decide-dump`).
+- No finding below changes an accepted term. Medium findings 1 and 2 are tests that prove they would catch it if one did.
+
+Everything was read-only. I worked only in `.../rc-cd/`:
+- trees `head` (56abbd5b), `base` (90ab4d7f), `main` (d9fcfe6a) and `mut` (fault copy, restored after every fault);
+- probes in `rc-cd/probes/` (`run.py` is the earlier harness plus an axiom-list comparison through `Lean.collectAxioms`; `p1`–`p7`, `m7`, `m7b`, `s2/`, `str/`, `nt/`);
+- the fault runner in `rc-cd/tools/` (`mut.py`, `faults1.json`, `faults2.json`).
+
+Engines: Gforth 1.0.0 (`.tools/gforth/bin/gforth`) and the pinned Lean toolchain binary, every command under `ulimit -u 500`. At most 4 test jobs ran at once. No make targets and no elan proxies were used, and nothing outside rc-cd was written.
+
+### Lean's rule, checked against the source
+
+- **The macro:** `by_cases h : p` is `open Classical in refine if h : p then ?pos else ?neg` (Init/ByCases.lean:25-26).
+- **The scoped instance:** `propDecidable` is `scoped instance (priority := low)` (Init/Classical.lean:81), and `low` is 100 (Init/Notation.lean:137).
+- **Candidate order:** getInstances (SynthInstance.lean:202-241):
+  - stably insertion-sorts getUnify's result by ascending priority;
+  - drops erased instances;
+  - appends the locals last.
+  - The generator starts at `currInstanceIdx := instances.size` (:254) and walks down, so the highest priority is tried first, locals before globals, and propDecidable last among the globals.
+  - LeanForth refuses a priority-100 tie (139), so where Lean puts the scoped instance among equals never matters.
+- **Data:** in the decide slice all 212 Decidable instances (12 exported, 200 left out) are at priority 1000.
+- **Other scoped instances:** Init has no other scoped instance in namespace Classical, and neither do Batteries or the Mathlib checkout (no `scoped[Classical]` either). Fixing the candidate by name is therefore exact there. The exporter records global instances only (`scripts/export_elab.lean:15`).
+- **Cache:** evalOpen (BuiltinTactic.lean:205-213) runs pushScope, then elabOpenDecl (activateScoped), then the tactic, then popScope in `finally`. Each step calls `modifyEnv`, and MetaM's `modifyEnv` empties the whole `Meta.Cache`, synthInstance included (Meta/Basic.lean:615).
+  - So Lean really clears the cache on entry, on exit and on a throw.
+  - `SavedState.restore` does not restore the cache (:624-626), so after a failed `try` it stays empty. LeanForth's cache is not in the tactic state chain either, so the two match.
+- **by_contra:** Batteries' `by_contra` (copied in `batch-c.lean:16-24`) does not open Classical, as the Resolution says.
+
+### Findings
+
+**M1. MEDIUM (test gap): nothing tests that p's elaboration runs inside the scope.**
+- What the code does: the scope covers the whole tactic, p's elaboration included (`src/front/tactics/by-cases.fs:40`, `tbs-open` wraps `tbs-tac`). This is correct: twin `r_decide_in_p` is equal to Lean.
+- Fault M15 moves `lf-with-classical` around `lf-decidable-instance` only. It survives `batch-c/test.fs` and `batch-c/check.py`.
+- With M15, `q Decidable.decide Bool.true = by-cases: h` answers 125 ("failed to synthesize Decidable q"). Lean accepts `by_cases h : decide q = true` with `@decide q (Classical.propDecidable q)`.
+- Fix:
+  - add `r_decide_in_p` to `tests/front/tactics/batch-c/cases-classical.lf` and `batch-c.lean`;
+  - add `w_ite` (`q 1 2 ite 1 = by-cases: h`) and `w_ite_after`, also equal to Lean;
+  - add M15 to `faults.d/batch-c.toml`.
+
+**M2. MEDIUM (test gap, fix 3): only a Π-local whose instance binder comes first is tested.**
+- Where: `sy-local-val?` (`src/front/synth.fs:443`).
+- Fault M10 (`: sy-local-val? ( val -- flag ) lf-meta-fvar? ;`, without `lf-meta-head`) survives `synth.fs`, `local-instances/test.fs` and `local-instances/check.py`.
+- It is not equivalent: `sy-binder` applies `val` to each new metavariable, so from the second binder on `val` is an application.
+- With M10 these two probes, both equal to Lean at head, become not supported (fail closed):
+  - `d_pi_two` (`h : ∀ [i : Inhabited Nat] [j : BEq Nat], Add Nat`) becomes 139;
+  - `s_pi_and` (`d : ∀ (q : Prop) [i : Decidable q], Decidable (q ∧ q)`, by_cases on `p ∧ p`; Lean: `d p (propDecidable p)`) becomes 93.
+- Fix: add both as twins (local-instances and batch-c) and add M10 as a fault.
+
+**L1. LOW (regression, fails closed): by-cases refuses every proposition in an environment without `Classical.propDecidable`.**
+- Where: `synth.fs:694` `sy-classical-decl` calls `lf-must`.
+- Reproduction: `a b ≤ by-cases: h` against `tests/front/s2-slice.ndjson`.
+  - Head: exit 2, error 93, whose message ("a type inference … FE1c") is misleading.
+  - Base and main: accepted with `Nat.decLe`, as Lean gives.
+- No test runs by-cases outside the decide slice.
+- Fix: no declaration means no scoped instance. Use `: sy-classical-decl ( -- d|0 ) s" Classical.propDecidable" lfa-intern lf-menv-find? 0= if 0 then ;` (0 means closed). Prefer finding it in the library rather than among the user's own declarations. Add the s2 probe as a test.
+
+**L2. LOW (test gap): emptying the cache when the tactic throws is untested.**
+- Fault M7 (on throw, restore the scope without emptying the cache) survives T1, T3 and T5. The unit test `open-throw` (`batch-c/test.fs:171-172`) searches nothing.
+- It cannot be reached from LeanForth text today: every error I could raise inside the scope is "not supported" and ends the check (probes `m7_*`: 131, 99, 93).
+- Fix:
+```forth
+: open-search-throw ( -- ) dec-ne found? drop thrown-full throw ;
+T{ ' open-search-throw ' lf-with-classical catch nip dec-ne found? -> thrown-full false }T
+```
+
+**L3. LOW (test gap): the tie check passes even if it reads only the first value.**
+- Fault M3 (`it-out slab-count 1 min ['] it-low-at? any?`, `instances.fs:457`) survives. The unit test's `OfNat Nat 0` (`tests/front/instances.fs:430`) has its priority-100 value first.
+- Fix: add a case where a priority-100 value is not the first getUnify value (for example Add's candidates, where `instAddNat` is 1000 and `Lean.Grind.*.toAdd` is 100, if that is their order).
+
+**L4. LOW (differs from Lean on input Lean accepts; also at main): names in p are not opened by `open Classical`.**
+- Probe `t_em_open_name`:
+  - LeanForth: `p em p em = by-cases: h` gives error 1 (exit 4).
+  - Lean accepts `by_cases h : em p = em p`, resolving `em` to `Classical.em`.
+- The reader resolves p's names before it meets `by-cases:`. With `Classical.em` written out (`t_em_explicit`) the term equals Lean's.
+- Fix: say so in `docs/user/LANGUAGE_REFERENCE.md:1625` (write `Classical.X`), or answer not supported.
+
+**Already present at base, fails closed, not counted** (Lean accepts all of these):
+- `q_not_local` (`[d : Decidable p]`, `¬p`): 93, also at base and main;
+- `s_pi_and_inst` / `s_pi_and_inst_local` (Π instance binder): 139, also at base;
+- `q_exists`, `q_forall`, `q_imp_local`, `s_pred` (`[d : ∀ x, Decidable (P x)]`), `v_str_eq`, `v_list_eq`: 93;
+- `v_int_le`, `x_beq_tyvar`, `x_beq_nat`: 119 (left-out instance).
+
+### Probes, by-cases (LeanForth / Lean; "=" means type, value and axiom list equal node for node)
+
+| Group | Equal to Lean | Other outcomes |
+|---|---|---|
+| Search order, p1 | True, False, `p ↔ q`, `¬p`, `¬¬p`, `a ≠ b`, `a < b`, a local of the whole `p ∧ q` (the local, no axiom), `p ∨ q` with only q local, `a = b` over α without a local (propDecidable), `a = b` over α with a local DecidableEq (the local), `Nonempty Nat ∧ a ≤ b`, `p = q` on Props, `b = true` on Bool, `p ∧ True`, `2 ≤ 3` and `0 = 0` (numerals defaulted, `Nat.decLe` / `instDecidableEqNat`, no axiom), `p ↔ a = a`, `p ∨ (q ∧ r)` with q local | 93: `¬p` with a local, ∃, ∀, `p → q` with locals |
+| Scope and cache, p2 | infer_instance inside `try` in both branches (fails, as in Lean), a failed search before by_cases (plain, and `p ∧ q` with a local), nested by_cases (p then q; p then p again), `decide q` inside p, `decide q` after (fails), `decide q` before (fails) then inside, `first` with a failing alternative then a passing one, `first … \| skip` then infer_instance | `decide` in a branch: both refuse with the same message (251) |
+| Π-locals, p3 | `s_pi_and`, `s_pi_atom` (`∀ q, Decidable q`), `s_pi_wrong_shape`, two locals (the newest wins) | 139 (also at base): `s_pi_and_inst`, `s_pi_and_inst_local`; 93: `s_pred`, `s_pred_and` |
+| intro and have, p4 | `intro p d` (instance binder and explicit binder), `have d : Decidable p := …` then by_cases on p and on `p ∧ q` (Lean uses d), explicit `Classical.em` | finding L4 |
+| Relations, p5 | `≥`, `>`, `b = true ∧ p`, `a + b ≤ b`, `Nonempty Nat ∨ True`, `p ≠ q` on Props | 93: strings, lists; 119: Int; `dvd` not in the slice |
+| ite, hole, BEq, p6/p7 | `ite` in p, `ite` with a local, `ite` after (fails) | hole: LeanForth 93, Lean "stuck"; BEq: 119 |
+| s2 slice | | `a b ≤`: head 93, base and main accepted (finding L1) |
+
+- Also re-run: the first review's slice D probes `d1 d2 d3 d5 d7 d8 d9 d10` (38 theorems) on head. Results are identical to that review's (finding 3's change keeps Lean's synthesis order).
+
+### Planted faults (my own, in rc-cd/mut)
+
+| Fault | Result |
+|---|---|
+| M1 `it-prio-low` 1000 (ties everything) | killed (`instances.fs`) |
+| M2 scoped priority 999 | killed (`instances.fs`) |
+| M3 tie check reads only the first value | **SURVIVED** (finding L3) |
+| M4 scope left open, cache emptied | killed (`batch-c/test.fs`) |
+| M5 cache not emptied on entry | killed (`batch-c/test.fs`) |
+| M6 cache not emptied on exit | killed (`batch-c/test.fs`) |
+| M7 cache not emptied on throw | **SURVIVED** (finding L2) |
+| M8 scoped instance appended after the locals | killed (`instances.fs`) |
+| M9 `sy-order` uses the data's order for the scoped instance | killed (`batch-c/test.fs`) |
+| M10 `sy-local-val?` without `lf-meta-head` | **SURVIVED** the tests; killed by my twins `d_pi_two` and `s_pi_and` (finding M2) |
+| M11 `sy-same-locals?` always true | killed (`synth.fs`) |
+| M12 fast path inverted | killed (`synth.fs`) |
+| M13 scoped instance also offered to Add | killed (`instances.fs`) |
+| M14 scope left open after a throw | killed (`batch-c/test.fs`) |
+| M15 scope only around the search | **SURVIVED** the tests; killed by my twin `r_decide_in_p` (finding M1) |
+| M16 `lfa-parse-closed` checks for `"` whatever the char | killed (`tests/author/author.fs`) |
+| M17 `lfa-rest-has?` does not restore `>IN` | killed (`author.fs`) |
+| M18 ascribed type with postpone `.no` (first review's M9) | killed (`ascription/test.fs`) |
+
+### The other fixes (item 4)
+
+- **2:** `lfa-parse-closed` (`words.fs:24-25`) serves the ( comment, `note"` and `s"`. Its stack effect is correct and M16 and M17 are killed. Unterminated ( comment gives 42; a string over a line end gives 525.
+- **3:** see above (correct; test gap M2).
+- **4:** 525 is now not supported (exit 2) with LeanForth's own message (probe `u5`). The docs agree.
+- **5:** the look-ahead change is correct.
+  - A 300-character `s"` text is accepted, `(` inside the text is fine, and `s"` inside a ( comment or after `\` is fine.
+  - `abs"` gives error 1; it is not a string opener.
+  - A `note"` text ends at the first `"` in both the look-ahead and the real reader.
+  - The look-ahead and the reader cannot disagree for lower-case `s"`.
+  - Upper-case `S"` is no LeanForth word (error 1). Because `lfa-token=` is case-sensitive, a long `S"` text still reports 62 before that 1. That is trivial and fails closed.
+- **6:** `elab-binders.fs:283`'s postponement is now pinned (M18 killed).
+- **7:** `max-n 2/ 1+` is 2^(n-2) for any cell width. `lf-inst-classical` is the tag minus 1, below every local's cell and above every instance index.
+- **8:** `tests/scripts/test_forth_metrics.py` passes (7 tests). `git diff 90ab4d7f 56abbd5b -- tests/forth-quality-baseline.json 'tests/duplicates-baseline*'` is empty, so no baseline was raised.
+  - Within the entries: synth.fs return-stack operations 32→34 (≤35), instances.fs shuffles 9→10 (≤15), name-text.fs 12→8.
+  - Tokenizer edge: `postpone ;` resets its "inside a definition" flag. That affects only the three `postpone ;` sites, and none of them has a `char` or `lfa-natural!` after it.
+- **9:** the fast path keeps the key's meaning (the same view holds the same local instances); M11 and M12 are killed. `nt-shown`/`nt-put-char` is behaviour-preserving: `nt-text` gives byte-identical output at head and base for 17 names (backslash, `»`, `«q»`, dots, π, control characters, invalid and truncated UTF-8, zero-width space, emoji, empty).
+- **10:** documented.
+
+### Trust and state (item 5)
+
+- `git diff 90ab4d7f 56abbd5b -- src/kernel src/core src/import` is empty.
+- **New mutable state:** only `it-open`, a `context-record:` in instances.fs. Only `lf-with-classical` writes it, during one by-cases run, and restores it however the run ends.
+- **New load-time constants:** `lf-inst-classical`, `it-prio-low`, and the changed `lf-inst-local-tag`. No new VARIABLE, VALUE or CREATE.
+- The scoped candidate is not checked against the data (`sy-own?`); the kernel checks the finished term, and its axioms are reported.
+
+### Reuse
+
+- `scripts/check-duplicates.py`: 184 baseline groups, none new or grown. `--new-words --base 90ab4d7f --head 56abbd5b`: no new small copies. `scripts/check-lib-callers.py`: OK.
+- Grep by shape:
+  - The `x@ >r x! catch r> x! throw` binder pattern appears 8 times in src (`lf-with-view`, `lf-meta-with`, `in-base`, the term printer). Each is a one-liner with its own setter, and no library word does this generically. `lf-with-classical` follows the `lf-with-*` pattern and must also empty the cache, so it is not a copy.
+  - `lfa-rest-has?` has no other copy.
+  - `it-low-tie?` reuses `any?`, and the sort reuses `lib/sort.fs`.
+- I did not read FORTH_LIBRARY.md in full; I searched by name and shape instead.
+
+### Forth style
+
+- `forth-metrics.py --words 10` on the 8 changed src files: 624 words, 70% of 1–2 lines, 29% of 3–5, none longer.
+  - 71 globals, all load-time defining words (65 lfa-word tables in words.fs, 5 CREATE, 1 name-table); 5 context records.
+  - 31 deep shuffles, 94 return-stack operations, 1 line over 90 characters (words.fs, already there).
+- New words are 1–3 lines with correct stack comments.
+- Cell kinds (instance, left-out, local, classical) are now tested in `sy-own?`, `sy-inst-val` and `lf-inst-priority`, each with 2–3 guarded exits. That is acceptable; a `lf-inst-kind` table would be the next step if a fifth kind appears. No style finding.
+
+### Not checked
+
+- gforth-fast and Gforth 0.7.3; `make test`, `make check`, `make cover-changed`, `scripts/pre-tier.sh` (the implementer's runs were not repeated). The unit tests T1–T4 and `batch-c/check.py` pass on head in my own runs.
+- The implementer's own faults (not re-run).
+- A data instance actually at priority 100 for Decidable (none exists; unit test only).
+- by-cases under `<;>`.
+- Mathlib-scale environments, parallel and 32-bit hosts.
+
+This AI review does not replace the project's required human review.
+
+### Resolution (branch statement-cd4, 2026-12-03)
+
+All six findings are closed in `e2a6e9c7`. The tests and the Lean twins are in
+that commit too, and so are the five new faults; each fault is caught.
+
+- **M1. Fixed in `e2a6e9c7`.** Three twins were added to
+  `tests/front/tactics/batch-c/cases-classical.lf` and `batch-c.lean`:
+  `r_decide_in_p`, `w_ite` and `w_ite_after`. The golden was regenerated
+  from pinned Lean with `check.py --lean --write-golden`: 8 lines added,
+  none changed. Each twin's type and value equal Lean's, and the axioms are
+  `propext`, `Classical.choice` and `Quot.sound`. Fault
+  `tb2c-cases-scope-search-only` is the reviewer's M15 and is caught by
+  `batch-c/check.py`.
+- **M2. Fixed in `e2a6e9c7`.** `d_pi_two` was added to
+  `local-instances/li-statement.lf` and `local-instances.lean`, and
+  `s_pi_and` to batch-c. Both goldens were regenerated from pinned Lean,
+  with lines added only. Fault `sd-local-val-no-head`
+  (`faults.d/local-instances-d.toml`) is the reviewer's M10 and is caught
+  by `local-instances/check.py`.
+- **L1. Fixed in `e2a6e9c7`.**
+  - Change: `sy-classical-decl` (`src/front/synth.fs`) now answers
+    `d|0`, and 0 means the scope stays closed. It takes the declaration
+    only from the library (`d` below `lf-libdec-count`), so a user's own
+    declaration named `Classical.propDecidable` is no scoped instance.
+  - Test: `batch-c/test.fs` now ends over the S2 slice. There
+    `lf-with-classical` opens nothing, and `a b ≤ by-cases: h` is accepted
+    with `Nat.decLe` again.
+  - Fault: `tb2c-cases-no-classical-refused` puts back the refusing word,
+    and the test catches it.
+  - Not tested: a user's own declaration of that name. No test declares
+    one.
+- **L2. Fixed in `e2a6e9c7`.** The reviewer's `open-search-throw` test was
+  added to `batch-c/test.fs`. Fault `tb2c-cases-throw-cache-kept` is the
+  reviewer's M7 and is caught.
+- **L3. Fixed in `e2a6e9c7`.** In the whnf slice, getUnify gives Add Nat's
+  values in the order -1 (100), -2 (100), 0 (1000), and OfNat Nat 0's in
+  the order -418 (100), -419 (300), 17 (1000). Neither has a priority-100
+  value after the first, so the test builds the case itself:
+  `tests/front/instances.fs` refills `it-out` with the instance 0 (1000)
+  first and -1 (100) second, and checks that the tie is still seen. Fault
+  `tb2c-cases-tie-first-only` is the reviewer's M3 and is caught.
+- **L4. Documented in `e2a6e9c7`.** `docs/user/LANGUAGE_REFERENCE.md`'s
+  by-cases entry now says that `open Classical` covers only the instance
+  search, not the names in p: write `Classical.em`, not `em`. It also says
+  that a library without `Classical.propDecidable` opens no scoped
+  instance.
