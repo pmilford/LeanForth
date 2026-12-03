@@ -248,7 +248,8 @@ end-structure
 \ this view, set the result, run, set the old view back.
 : lf-mctx-view ( -- view ) mctx mctx-view @ ;
 : lf-mctx-view! ( view -- ) mctx mctx-view ! ;
-: mv-view! ( view' outcome -- outcome ) dup ok? if drop lf-mctx-view! outcome-ok else nip then ;
+: mv-view! ( view' outcome -- outcome )
+  dup ok? if drop lf-mctx-view! outcome-ok else nip then ;
 : mv-refvar ( fvar fvar' -- outcome ) >r >r lf-mctx-view r> r> lf-view-refvar mv-view! ;
 : lf-mctx-retype ( fvar type -- fvar' outcome )
   lf-lctx-local ok-then? if tuck mv-refvar else nip -1 swap then ;

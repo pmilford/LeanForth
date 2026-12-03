@@ -221,8 +221,8 @@ reason = "second statement re-check B1: the header's binders keep their types; o
 [[fault]]
 id = "n1-retype-view-kept"
 file = "src/front/mvars.fs"
-old = ''': mv-view! ( view' outcome -- outcome ) dup ok? if drop lf-mctx-view! outcome-ok else nip then ;'''
-new = ''': mv-view! ( view' outcome -- outcome ) dup ok? if 2drop outcome-ok else nip then ;'''
+old = '''  dup ok? if drop lf-mctx-view! outcome-ok else nip then ;'''
+new = '''  dup ok? if 2drop outcome-ok else nip then ;'''
 test = "$GFORTH tests/front/front.fs"
 reason = "second statement re-check B1: lf-mctx-retype makes the new free variable but leaves the view's local on the old one"
 
