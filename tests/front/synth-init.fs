@@ -60,8 +60,11 @@ variable cn-k  variable cn-name
 : c1 ( t c-addr u -- t' ) 2>r lv? 1 2r> cn swap app ;     \ C.{?u} t
 : c1z ( t c-addr u -- t' ) 2>r 0 1 2r> cn swap app ;       \ C.{0} t
 : hop ( c-addr u a b c -- t ) >r >r >r 2>r lv? lv? lv? 3 2r> cn r> app r> app r> app ;
-: .value ( v -- )
+: .data-value ( v -- )
   dup lf-inst-left-out? if drop ." <left out>" else elab-instance@ 2drop elab-decl-name .dotted then ;
+: .value ( v -- )   \ also a local instance's cell and open Classical's
+  dup lf-inst-local? if drop ." <local>" exit then
+  dup lf-inst-classical = if drop ." Classical.propDecidable" exit then .data-value ;
 : .values ( addr n -- ) dup 0 ?do over i cells + @ .value i 1+ over < if ." , " then loop 2drop ;
 : problem ( type c-addr u -- )
   ." problem " type ." : " false lf-mctx-depth{ made >r
