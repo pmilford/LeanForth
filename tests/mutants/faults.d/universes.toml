@@ -144,6 +144,14 @@ test = "$GFORTH tests/front/tactics/universes/test.fs"
 reason = "statement review G1: a variable that hides a universe parameter below Type taken as a term (a confusing 18 at :=) instead of 139 at the sort"
 
 [[fault]]
+id = "sab-any-variable-hides"
+file = "src/front/level-syntax.fs"
+old = '''  dup syn-kind@ syn-k-var = if syn-a@ lfa-has-universe? else drop false then ;'''
+new = '''  syn-kind@ syn-k-var = ;'''
+test = "$GFORTH tests/front/tactics/universes/test.fs"
+reason = "statement re-check F-1: every variable below Type or Sort refused as hiding a universe parameter (x Type Prod gives 139)"
+
+[[fault]]
 id = "n1-inst-max-raw"
 file = "src/front/mvars.fs"
 old = ''': mvl-pair-build ( node walk -- image ) lf-meta-level-parts lf-meta-update-core mvl-kept ;'''

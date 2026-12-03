@@ -1,0 +1,11 @@
+\ Statement re-check F-1: a variable named like a universe parameter is
+\ refused below Type or Sort even when it is meant as a term. Lean accepts
+\ {β : Sort u} (u : Type) (p : Prod u Type) : p = p, reading u as the
+\ variable (Prod u Type); in postfix, u Type cannot be told apart from
+\ Type u, so LeanForth answers 139 at Type. Name the variable differently.
+theorem u_universe_as_term
+  universe u
+  u Sort implicit: β  Type explicit: u  u Type Prod explicit: p
+  p p =
+:= rfl
+end u_universe_as_term

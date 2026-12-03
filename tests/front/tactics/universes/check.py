@@ -27,6 +27,8 @@ WRONG = [(D + "w-level-term.lf", 455, "Unknown identifier `u`", ""),
 UNSUPPORTED = [(D + "u-hole-eq.lf", 131, "a coercion"),
                (D + "u-hidden-universe.lf", 139,
                 "a variable hides the universe parameter of its name"),
+               (D + "u-universe-as-term.lf", 139,
+                "a variable hides the universe parameter of its name"),
                (D + "u-def-binder-level.lf", 139, "not supported yet: an elaboration step")]
 # LeanForth's own: Lean says "unused universe parameter 'u'"; Lean's parser refuses u + v
 # and reads Type 2, which LeanForth's Type never takes (the owner's decision of 2026-12-02).

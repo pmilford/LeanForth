@@ -86,10 +86,13 @@ require ./reader.fs
   s" a variable hides the universe parameter of its name" lfa-detail+
   lfa-e-elab-step lfa-fail ;
 : lsx-hides? ( value -- flag ) ['] lsx-hiding? lsx-of ;
-: lsx-taken? ( value -- flag )
+\ True when value is read as the level; a variable hiding a universe
+\ parameter fails the run (lsx-hidden) and gives false (re-check style
+\ note: a test that also refuses is no ? word).
+: lsx-level-or-refuse ( value -- flag )
   dup lf-level-value? if drop true exit then lsx-hides? if lsx-hidden then false ;
 : lsx-level ( [l] -- node|-1 )
-  lfa-above 0> if dup lsx-taken? if lfn>syntax exit then then -1 ;
+  lfa-above 0> if dup lsx-level-or-refuse if lfn>syntax exit then then -1 ;
 : lsx-w-prop ( -- t ) -1 0 lsx-sort ;
 : lsx-w-sort ( [l] -- t ) lsx-level 0 lsx-sort ;
 : lsx-w-type ( [l] -- t ) lsx-level 1 lsx-sort ;

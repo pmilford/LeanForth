@@ -255,6 +255,13 @@ T{ s" universe u u Sort explicit: α  Nat explicit: u  α explicit: a  a a =" ra
 \ A term below Type that is no variable (a sort) neither hides a universe
 \ nor is a level: Type = Type.
 T{ s" Type Type =" ran -> 0 }T
+\ Only a variable named like a universe parameter hides it (re-check
+\ F-1): x below Type, x Type Prod, is the term x; u there is 139 even
+\ when meant as a term (u-universe-as-term.lf), where Lean reads Prod u Type.
+T{ s" universe u u Sort implicit: β  Type explicit: x  x Type Prod explicit: p  p p ="
+   ran -> 0 }T
+T{ s" universe u u Sort implicit: β  Type explicit: u  u Type Prod explicit: p  p p ="
+   ran -> 139 }T
 lf-tac-forget
 \ 5. Whole theorems as text, every heap allocation refused in turn.
 : p-names ( x -- code outcome )

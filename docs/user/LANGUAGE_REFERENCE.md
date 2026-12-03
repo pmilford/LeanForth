@@ -904,9 +904,12 @@ A variable named like a universe parameter hides the parameter's name from
 its binder on. Lean keeps the two apart, so `(u : Nat) (α : Type u)` is valid
 Lean, but in LeanForth `universe u  Nat explicit: u  u Type explicit: α` is
 not supported yet: error 139 at `Type`, with the detail "a variable hides the
-universe parameter of its name" (it is never read as the term `u`). Name the
-variable differently; a binder named `u` after the last `u Sort` or `u Type`
-is fine.
+universe parameter of its name" (it is never read as the term `u`). The
+refusal holds even when the variable is meant as a term: in
+`universe u  u Sort implicit: β  Type explicit: u  u Type Prod explicit: p`,
+`u Type Prod` (Lean's `Prod u Type`) is refused at `Type` too, since in
+postfix `u Type` cannot be told apart from `Type u`. Name the variable
+differently; a binder named `u` after the last `u Sort` or `u Type` is fine.
 
 ```text
 \ tests/front/tactics/universes/un-levels.lf
