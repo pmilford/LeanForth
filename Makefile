@@ -224,6 +224,7 @@ check-portable-forth:
 # (scripts/check-outcome-steps.py; review of cleanup-families-3, H1).
 check-forth-quality:
 	$(RUN) python3 tests/scripts/test_check_forth_quality.py
+	$(RUN) python3 tests/scripts/test_forth_metrics.py
 	$(RUN) python3 tests/scripts/test_check_progress.py
 	$(RUN) python3 scripts/check-forth-quality.py
 	$(RUN) python3 tests/scripts/test_check_lib_callers.py

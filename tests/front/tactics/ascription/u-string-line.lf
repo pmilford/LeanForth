@@ -1,6 +1,7 @@
-\ Wrong: a string literal with no closing quote on its line (Lean: theorem w_string_end : "ab
-\ at the end of the file).
-theorem w_string_end
+\ Not supported yet: a string literal with no closing quote on its line
+\ (525, LeanForth's own rule: Lean's string may go on over several lines,
+\ and reads on to the next quote).
+theorem u_string_line
   s" ab
 := rfl
-end w_string_end
+end u_string_line

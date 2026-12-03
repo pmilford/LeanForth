@@ -776,7 +776,7 @@ Errors named in the "Function" cells are codes of `src/author/errors.fs`.
 | `max` `imax` | natural: `( l1 l2 -- l )` | none | when one of the two values before it is a universe name or a level built on one: the level `max l1 l2` or `imax l1 l2` (Lean's mkLevelMax', mkLevelIMax'); otherwise the constant of that name, as before | Lean's `max u v`, `imax u v` in a level. In a term's place, Lean's "Unknown identifier" (455). |
 | `^` `var#` `lit#` `proj#` `level+` `level-max` `level-imax` `root:` | see [programming reference](../programming/LEANFORTH_WORDS.md#the-vocabulary) | kernel form only (natural form: error 70) | build kernel expressions and levels | Levels, de Bruijn variables, literals, projections and universe arguments written out. Natural form writes `u 1 +`, `u v max` and `u v imax` instead of `level+`, `level-max`, `level-imax`. |
 | `:` | `( e T -- t )` | none; natural form only (58 in kernel form) | takes a term and a type, leaves the term elaborated at that type | Lean's type ascription `(e : T)`: `0 Int :` is `(0 : Int)`; see [Type ascriptions and string literals](#type-ascriptions-and-string-literals). Error 3 with fewer than two values. |
-| `s" TEXT"` | `( -- t )` | the text up to `"` on the same line | leaves the string | In natural form Lean's string literal `"TEXT"`, of type `String`: 525 no closing `"` on the line, 526 a backslash (Lean's escapes, not supported yet). In kernel form a sketch's text, as before. |
+| `s" TEXT"` | `( -- t )` | the text up to `"` on the same line | leaves the string | In natural form Lean's string literal `"TEXT"`, of type `String`: 525 no closing `"` on the line (LeanForth's rule; not supported yet), 526 a backslash (Lean's escapes, not supported yet). In kernel form a sketch's text, as before. |
 | `**` natural spellings `let:`, `have:`, `show`, `.NAME`, `@`, `++`, `(e :)`, `fun` with patterns and more | `( A B -- t )` etc. | designed: [FE2_TERMS.md §2.2](../design/FE2_TERMS.md) | n/a | Today error 70 in natural form; `let:`, `have`, `by` in kernel form are errors 51 and 52 (`_` is built in natural form since tactic batch 3b, `<< >>` and `⟨ ⟩` since batch 3c, [D](#d-tactics); in kernel form they are 52 and 70). |
 | `**` `variable`, `section`, `set_option` | `( -- )` | designed: [FE2_TERMS.md §2.2](../design/FE2_TERMS.md) | n/a | Commands, not built. |
 
@@ -1160,12 +1160,12 @@ one of type `Nat Nat ->` does (`0 f`).
 
 Refused as Lean refuses them, with Lean's messages: a numeral ascribed a
 proposition (127, "numerals are data in Lean, but the expected type is a
-proposition" with the type and `: Prop` below), a string with no closing
-`"` on its line (525, "unterminated string literal"), a type that is no
-sort (130). LeanForth's own: `:` with fewer than two values (3), `:` in
+proposition" with the type and `: Prop` below), a type that is no sort
+(130). LeanForth's own: `:` with fewer than two values (3), `:` in
 kernel form (58). Not supported yet: a backslash in a string (526; Lean
-reads escapes such as `\n` there), a string over several lines (525 at
-its first line), a term whose type differs from the ascribed one (131:
+reads escapes such as `\n` there), a string with no closing `"` on its
+line (525: LeanForth's own rule, as Lean's string may go on over several
+lines), a term whose type differs from the ascribed one (131:
 Lean tries a coercion, then says type mismatch; plan FE4), Lean's `(e :)`
 (no spelling), and a numeral at a type whose `OfNat` instance the loaded
 library lacks (119).
@@ -1625,12 +1625,19 @@ value written.
 - `p by-cases: NAME` (top `p`, a proposition): two goals, `pos` with
   NAME : p and `neg` with NAME : ¬p. Mathematically: either p holds or it
   does not. `a b ≤ by-cases: h ' h by-exact ' h by-absurd ' h1 by-exact`
-  (`bc_dec`); Lean: `by_cases h : a ≤ b`. The proof uses p's `Decidable`
-  instance (`bc_dec`: axioms none), or, when none exists,
-  `Classical.propDecidable`, with which the kernel's report lists the
-  axioms `propext`, `Classical.choice` and `Quot.sound` (`bc_classical` on
-  `Nonempty Nat`). All three are on the allowlist, so `--strict-axioms`
-  accepts the theorem: it refuses only axioms outside the allowlist.
+  (`bc_dec`); Lean: `by_cases h : a ≤ b`. Like Lean's `by_cases`, which
+  is `open Classical in refine if h : p then ?pos else ?neg`, the step
+  searches p's `Decidable` instance with `Classical.propDecidable` (a
+  scoped instance of low priority) as one more candidate of the goal and
+  of every subgoal, tried after the instances of higher priority: `a ≤ b`
+  takes `Nat.decLe` (`bc_dec`: axioms none), `Nonempty Nat` the scoped one
+  (`bc_classical`), and `p ∧ q` with a local `Decidable p` named `d` takes
+  `instDecidableAnd d (Classical.propDecidable q)` (`bc_and_local`). With
+  `Classical.propDecidable` in the term the kernel's report lists the
+  axioms `propext`, `Classical.choice` and `Quot.sound`. All three are on
+  the allowlist, so `--strict-axioms` accepts the theorem: it refuses
+  only axioms outside the allowlist. `p q → by-cases: h` is not supported
+  yet (93: Lean's instance has a subgoal that is a function type).
   p no proposition (`a by-cases: h` with `a : Nat`): 99.
 - `by-contra: NAME` and `by-contra`: proof by contradiction, NAME (or
   `this`) the negation of the goal, the new goal `False`; for a goal ¬q,
@@ -2281,7 +2288,7 @@ A statement's hypothesis is written with a tick when it stands alone,
 | `by-subst[` | `( -- )` | ordinary; names up to `]` (455) | read: a step of hypothesis names. Run: by-subst of each in turn | The same, several at once. | `subst h1 h2` |
 | `by-subst-vars` | `( -- )` | ordinary | Run: subst of every local in turn until none goes | Every equation with a variable side used. | `subst_vars` |
 | `by-exacts[` | `( -- )` | ordinary; opens a term block that `]` closes (no `<-`) | read: a step whose terms are the values up to `]`. Run: `by-exact` of each, then no goal may be left | Closes the goals one term each; a mismatch: 96; a goal left: 89. | `exacts [` (Batteries) |
-| `by-cases: HYP-NAME` | `( p -- )` (top: p) | parsing: one name after it, on its line | read: a step holding p; HYP-NAME a hypothesis word. Run: assigns the main goal `dite p` of two new goals, `pos` (HYP-NAME : p) and `neg` (HYP-NAME : ¬p), which take its place | Splits on whether p holds; p's `Decidable` instance, else `Classical.propDecidable` (the report's axioms then `propext`, `Classical.choice`, `Quot.sound`, which `--strict-axioms` accepts); p no proposition or `_`: 99. | `by_cases HYP-NAME : p` |
+| `by-cases: HYP-NAME` | `( p -- )` (top: p) | parsing: one name after it, on its line | read: a step holding p; HYP-NAME a hypothesis word. Run: assigns the main goal `dite p` of two new goals, `pos` (HYP-NAME : p) and `neg` (HYP-NAME : ¬p), which take its place | Splits on whether p holds; p's `Decidable` instance by a search under `open Classical`, as Lean's: `Classical.propDecidable`, priority low, a candidate of the goal and of every subgoal after the instances of higher priority (with it the report's axioms are `propext`, `Classical.choice`, `Quot.sound`, which `--strict-axioms` accepts); p no proposition or `_`: 99; an instance whose subgoal is a function type (`p → q`): 93. | `by_cases HYP-NAME : p` |
 | `by-contra: HYP-NAME` | `( -- )` | parsing: one name after it, on its line | read: a step whose pattern is HYP-NAME; HYP-NAME a hypothesis word or one of the leaf patterns (`_` hidden, `-` cleared, `rfl` substituted). Run: `by-contra-core`, then `by-rintro[`'s walk on the same step | Proves the goal p from HYP-NAME : ¬p and the goal `False` (for p = ¬q, HYP-NAME : q); `rfl` substitutes the equation (478 when it is none, Lean's). | `by_contra HYP-NAME` (Batteries) |
 | `by-contra[` | `( -- )` | ordinary; reads one pattern up to `]` itself (472-474, 458, 72) | read: a step whose pattern items follow, postfix, a sequence node last. Run: `by-contra-core`, then `by-rintro[`'s walk on the same step | The same, the negation taken apart by the pattern (tuples, alternatives, `_`, `-`, `rfl`). | `by_contra PATTERN` (Batteries) |
 | `by-contra` | `( -- )` | ordinary; `this` a hypothesis word | read: a step. Run: as `by-contra: this` | The same, the hypothesis named `this`. | `by_contra` (Batteries) |

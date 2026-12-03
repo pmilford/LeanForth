@@ -173,11 +173,14 @@ end-structure
 : lfa-group-ahead ( c-addr u -- )
   2dup lfa-ahead? if 2dup lfa-token-at lf-consts lfa-group drop else 2drop then ;
 \ The text a parsing word reads is no token (review M1): \ ends the line's
-\ tokens, ( skips to its ), note" and ai-note" to their " (words.fs).
+\ tokens, ( skips to its ), note", ai-note" (words.fs) and s" (a string
+\ literal, front/reader.fs; review statement-cd 5) to their ".
 : lfa-token= ( c-addr u c-addr2 u2 -- flag ) compare 0= ;
 : lfa-comment? ( c-addr u -- flag ) s" \" lfa-token= ;
-: lfa-quote? ( c-addr u -- flag )
+: lfa-note? ( c-addr u -- flag )
   2dup s\" note\"" lfa-token= if 2drop true exit then s\" ai-note\"" lfa-token= ;
+: lfa-quote? ( c-addr u -- flag )
+  2dup lfa-note? if 2drop true exit then s\" s\"" lfa-token= ;
 : lfa-closer ( c-addr u -- char|0 )
   2dup lfa-quote? if 2drop [char] " exit then s" (" lfa-token= [char] ) and ;
 : lfa-past ( c-addr u char -- c-addr' u' ) byte-scan dup if 1 /string then ;

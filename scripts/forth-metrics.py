@@ -48,6 +48,18 @@ MEMBERS = {"context-record:", "context-store:", "context-walk:", "context-walk2:
 NAMING = {"'", "[']", "postpone", "char", "[char]", "[defined]", "[undefined]"}
 # Words whose use in a colon definition makes it read a name too.
 READERS = {"create", "parse-name", "parse", "word"}
+# Words that read the next word of the source as text: [char] (also inside
+# a colon definition, where it runs at once), CHAR and the project's
+# lfa-natural! (author/groups.fs), and lfa-naturals (author/words.fs) the
+# rest of its line, these outside a definition only (inside one they are
+# compiled and read nothing then). That text is no comment, string or
+# definition start ([char] \ is a character, lfa-natural! : a
+# reservation), so it is yielded as PLAIN + the text, one word that matches
+# no keyword.
+NEXT_TEXT = {"[char]"}
+NEXT_TEXT_OUTSIDE = {"char", "lfa-natural!"}
+LINE_TEXT_OUTSIDE = {"lfa-naturals"}
+PLAIN = "\x00"
 
 
 def tokens(text):
@@ -56,8 +68,9 @@ def tokens(text):
     Paren comments are yielded as the single token "(comment)" so the caller
     can see a stack comment's position.
     """
+    inside = False   # within a colon definition
     for number, line in enumerate(text.splitlines(), 1):
-        i, n = 0, len(line)
+        i, n, text_next, text_line = 0, len(line), False, False
         while i < n:
             while i < n and line[i].isspace():
                 i += 1
@@ -68,6 +81,15 @@ def tokens(text):
                 j += 1
             word = line[i:j]
             low = word.lower()
+            if text_next or text_line:
+                text_next = False
+                yield number, PLAIN + low
+                i = j
+                continue
+            text_next = low in NEXT_TEXT or (not inside and low in NEXT_TEXT_OUTSIDE)
+            text_line = not inside and low in LINE_TEXT_OUTSIDE
+            if low in (":", ":noname", ";"):
+                inside = low != ";"
             if low == "\\":
                 break
             if low == "(":

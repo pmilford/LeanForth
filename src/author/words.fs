@@ -17,7 +17,13 @@ require ./library.fs
 \ its line, or the text after it would silently become comment.
 : lfa-w-backslash ( -- ) source nip >in ! lfa-read! ;
 : lfa-closed? ( c-addr u -- flag ) chars + source chars + <> ;
-: lfa-w-paren ( -- ) [char] ) parse lfa-closed? lfa-e-comment-end lfa-must lfa-read! ;
+\ Whether char ends a text on the rest of this line (>IN kept).
+: lfa-rest-has? ( char -- flag ) >in @ swap parse lfa-closed? swap >in ! ;
+\ The text up to char on this line, read (lfa-read!); a line without
+\ char: the error code. For ( comments, notes and string literals.
+: lfa-parse-closed ( char code -- c-addr u )
+  over lfa-rest-has? swap lfa-must parse lfa-read! ;
+: lfa-w-paren ( -- ) [char] ) lfa-e-comment-end lfa-parse-closed 2drop ;
 
 \ Declarations: theorem NAME, def NAME, axiom NAME, import-stub NAME;
 \ end NAME closes a declaration or a namespace.
@@ -110,8 +116,7 @@ require ./library.fs
 : lfa-w-label ( t -- t' )
   1 lfa-args lfa-here >r lfa-name-token lfa-label-free lf-note-label lfa-annotate
   r> lf-note-source! ;
-: lfa-note-text ( -- c-addr u )
-  [char] " parse 2dup lfa-closed? lfa-e-note-end lfa-must lfa-read! ;
+: lfa-note-text ( -- c-addr u ) [char] " lfa-e-note-end lfa-parse-closed ;
 : lfa-w-note ( t -- t' )
   1 lfa-args lfa-here >r lfa-note-text lf-note-person lfa-annotate r> lf-note-source! ;
 : lfa-w-ai-note ( t -- t' )
@@ -202,10 +207,7 @@ require ./library.fs
   begin >in @ parse-name dup while
     2dup lf-pf-reserved? abort" words.fs: reserved twice"
     lf-pf-reserve-more >in ! ['] lfa-w-natural-only lfa-word repeat 2drop drop ;
-lfa-naturals + - * / % = ≠ < > ≤ <= ≥ >= ¬ ∧ /\ ∨ \/ ↔ <-> ∣ divides << >> ⟨ ⟩ ∀ λ ∃ →
-\ (: through EVALUATE, so that no : token stands outside a colon
-\ definition in this file's text, where scripts/forth-metrics.py reads one.)
-s" lfa-naturals :" evaluate
+lfa-naturals + - * / % = ≠ < > ≤ <= ≥ >= ¬ ∧ /\ ∨ \/ ↔ <-> ∣ divides << >> ⟨ ⟩ ∀ λ ∃ → :
 ' lfa-w-tactic lfa-word-both by-induction
 ' lfa-w-tactic lfa-word-both by-case:
 ' lfa-w-tactic lfa-word-both by-next

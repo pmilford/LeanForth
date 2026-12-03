@@ -945,6 +945,10 @@ T{ s\" def d 0 Type := Lib.c note\" ( Zzz.u end d" lib-fails -> 37 1 23 }T
 \ ai-note" ends nothing either (Lib.m, first named here, after it).
 T{ s" def d 0 Type := Lib.c ( Zzz.v end d" lib-fails -> 42 1 23 }T
 T{ s\" def d 0 Type := Prop ai-note\" a \\ b\" Lib.m $ end d" with-lib -> outcome-ok }T
+\ Nor is the text of s" (a sketch's text in kernel form, a string literal
+\ in natural form; review statement-cd 5): Zzz.s gets no group word.
+: s-text ( -- c-addr u ) s\" def d 0 Type := Lib.c s\" Zzz.s \" end d" ;
+T{ s-text lib-fails 2drop drop s" Zzz.s" lf-consts search-wordlist -> 0 }T
 
 \ In natural form, with no front end loaded (src/front/), a name is not
 \ supported yet (error 70).

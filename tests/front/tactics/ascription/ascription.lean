@@ -19,6 +19,7 @@ theorem as_str : "ab" = "ab" := rfl
 theorem as_str_unicode : "∀α β" = "∀α β" := rfl
 theorem as_str_ascribed : ("a" : String) = "a" := rfl
 theorem as_str_empty : "" = "" := rfl
+theorem as_str_long : "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" := rfl
 
 def pl (l : Level) : String := match l.toNat with
   | some n => toString n
@@ -51,5 +52,6 @@ def dump (n : Name) : MetaM Unit := do
 
 #eval do
   for n in [``as_int, ``as_var, ``as_hole_type, ``as_nested, ``as_prop, ``as_binder_type,
-            ``as_str, ``as_str_unicode, ``as_str_ascribed, ``as_str_empty] do
+            ``as_str, ``as_str_unicode, ``as_str_ascribed, ``as_str_empty,
+            ``as_str_long] do
     dump n

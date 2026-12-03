@@ -108,6 +108,13 @@ T{ s\" s\" ab" ran s\" s\" a\\b\" s\" a\\b\" =" ran -> 525 526 }T
 T{ s" Nat explicit: n  n Bool :  n Bool :  =" ran s" 0 True :  True.intro =" ran -> 131 127 }T
 T{ s" 0 True.intro :  0 =" ran s" 5 Bool :  5 Bool :  =" ran -> 130 119 }T
 T{ s" 0 :  0 =" ran s" kernel-form axiom k Prop explicit: p p p : end k" thm -> 3 58 }T
+\ The ascribed type's instance problems are postponed (withSynthesize's
+\ postpone := .yes, BuiltinNotation.lean:430): Add ?α in _ _ + _ = stays
+\ pending for e and the expected type to settle, as in Lean, which accepts
+\ theorem t : 0 + 0 = 0 := (rfl : _ + _ = _); LeanForth then stops at a
+\ later step not ported yet (139), never at the ascription (postpone := .no
+\ would answer the stuck problem there).
+T{ s" theorem t 0 0 + 0 = := rfl _ _ + _ = : end t" thm -> 139 }T
 \ 127 shows the expected type, as Lean's indentExpr, then " : Prop".
 : detail ( -- c-addr u ) 0 lfa-detail slab-at lfa-detail slab-count ;
 T{ s" 0 True :  True.intro =" ran detail s"   True : Prop" search nip nip -> 127 true }T

@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Tests of scripts/forth-metrics.py's tokenizer (make check-forth-quality;
+review statement-cd 8): the word after [char] or CHAR, and the reservations
+of lfa-natural! and lfa-naturals, are text, never a comment, a string or a
+definition start; comments and strings are still removed; and a definition's
+counts see the words after [char] \\ on its line."""
+import importlib.util
+import pathlib
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+spec = importlib.util.spec_from_file_location("fm", ROOT / "scripts/forth-metrics.py")
+fm = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(fm)
+
+
+def words(text):
+    return [t for _, t in fm.tokens(text)]
+
+
+def plain(word):
+    return fm.PLAIN + word
+
+
+class Tokens(unittest.TestCase):
+    def test_comments_and_strings_removed(self):
+        self.assertEqual(words('a ( x -- y ) b s" c d" e \\ f g'), ["a", "(comment)", "b", 's"', "e"])
+        self.assertEqual(words('.( a b) c'), [".(", "c"])
+
+    def test_char_backslash_is_no_comment(self):
+        self.assertEqual(words(": w [char] \\ = r> ;"), [":", "w", "[char]", plain("\\"), "=", "r>", ";"])
+        self.assertEqual(words("char ( emit"), ["char", plain("("), "emit"])
+
+    def test_char_in_definition_compiled(self):
+        # CHAR in a colon definition is compiled: it reads at run time.
+        self.assertEqual(words(": w char ; x"), [":", "w", "char", ";", "x"])
+
+    def test_reservations(self):
+        self.assertEqual(words("' w lfa-natural! : x"), ["'", "w", "lfa-natural!", plain(":"), "x"])
+        self.assertEqual(words('lfa-naturals + \\ ( : s"\nx'),
+                         ["lfa-naturals", plain("+"), plain("\\"), plain("("), plain(":"), plain('s"'), "x"])
+
+    def test_parsing_word_compiled(self):
+        self.assertEqual(words(": r lfa-naturals ; : s ;"), [":", "r", "lfa-naturals", ";", ":", "s", ";"])
+
+
+class Analyse(unittest.TestCase):
+    def run_on(self, text, tmp="metrics-probe.fs"):
+        path = pathlib.Path(self.tmp) / tmp
+        path.write_text(text, encoding="utf-8")
+        return fm.analyse(path)
+
+    def setUp(self):
+        import tempfile
+        self.dir = tempfile.TemporaryDirectory()
+        self.tmp = self.dir.name
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def test_rstack_after_char_backslash_counted(self):
+        defs, stats = self.run_on(": w ( c -- ) >r [char] \\ = r@ r> 2drop ;\n")
+        self.assertEqual([d["name"] for d in defs], ["w"])
+        self.assertEqual(defs[0]["rstack"], 3)
+
+    def test_reserved_colon_starts_no_definition(self):
+        defs, _ = self.run_on("' x lfa-natural! :\nlfa-naturals + :\n: real ( -- ) ;\n")
+        self.assertEqual([d["name"] for d in defs], ["real"])
+
+
+if __name__ == "__main__":
+    unittest.main()

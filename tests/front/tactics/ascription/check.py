@@ -5,8 +5,8 @@ src/front/elab-term.fs): the harness and its usage are tests/front/tactics/tacti
 with this folder's own Lean twins and golden, dumped by tests/front/elab-dump.fs's s2-dump.
 Each accepted theorem's type and value equal pinned Lean's node for node; each wrong twin is
 refused with Lean's first line and detail; each file not supported yet answers exit 2 with
-its code. A string with no closing quote on its line is Lean's unterminated string literal
-(525; Lean's own reads on to the next quote, a LeanForth string ends on its line)."""
+its code. A string with no closing quote on its line is not supported yet (525, LeanForth's
+own rule: Lean's string reads on to the next quote, over several lines)."""
 import pathlib
 import sys
 
@@ -19,15 +19,16 @@ ENV = tactic_check.Env("tests/front/s2-slice.ndjson", "tests/front/s2-slice.elab
                        "s2-dump")
 FILES = [(D + "as-ascription.lf", ["as_int", "as_var", "as_hole_type", "as_nested", "as_prop",
                                    "as_binder_type"]),
-         (D + "as-strings.lf", ["as_str", "as_str_unicode", "as_str_ascribed", "as_str_empty"])]
+         (D + "as-strings.lf", ["as_str", "as_str_unicode", "as_str_ascribed", "as_str_empty",
+                                 "as_str_long"])]
 WRONG = [(D + "w-numeral-prop.lf", 127,
-          "numerals are data in Lean, but the expected type is a proposition", "  True : Prop"),
-         (D + "w-string-end.lf", 525, "unterminated string literal", "")]
+          "numerals are data in Lean, but the expected type is a proposition", "  True : Prop")]
 # Not supported yet: Lean's escapes; a mismatch, where Lean tries a coercion (plan FE4) and
 # then answers its type mismatch; and OfNat Bool 5, which the S2 slice's instance search
 # cannot refute (an instance of Init the slice leaves out, 119), where Lean answers "failed
 # to synthesize".
 UNSUPPORTED = [(D + "u-string-escape.lf", 526, "a backslash escape in a string literal"),
+               (D + "u-string-line.lf", 525, "a string literal that does not end on its line"),
                (D + "u-mismatch.lf", 131, "a coercion"),
                (D + "u-no-ofnat.lf", 119, "an instance the export left out")]
 

@@ -343,18 +343,21 @@ s" Dvd.dvd" lfn-own-name: divides
 \ below it, the term first (syntax.fs's syn-k-ascription; Lean's (e :),
 \ with no type, has no spelling). s" text" is Lean's string literal
 \ "text": the text after s" and one blank up to the next " (Forth's s"),
-\ which must be on the same line (else Lean's message, error 525), made a
-\ literal term at once (syntax.fs's syn-k-str); a backslash, which starts
-\ an escape in Lean's literal, is not supported yet (526), so the text is
-\ always the literal's own characters.
-525 lfa-lean s" unterminated string literal" lfa-code: lfn-e-string-end
+\ made a literal term at once (syntax.fs's syn-k-str). LeanForth's own
+\ rule, not Lean's: the closing " must be on the same line (Lean's string
+\ may go on over several lines; not supported yet, 525). A backslash,
+\ which starts an escape in Lean's literal, is not supported yet (526),
+\ so the text is always the literal's own characters.
+525 outcome-unsupported
+  s" a string literal that does not end on its line is not supported yet"
+  lfa-code: lfn-e-string-end
 526 outcome-unsupported s" a backslash escape in a string literal is not supported yet"
   lfa-code: lfn-e-string-escape
 : lfn-w-ascribe ( e T -- t ) lfn-two-values syn-k-ascription lfn-pair ;
 : lfn-escape-free ( c-addr u -- c-addr u )
   2dup [char] \ byte-scan nip 0= lfn-e-string-escape lfa-must ;
 : lfn-string-text ( "text<">" -- c-addr u )
-  [char] " parse 2dup lfa-closed? lfn-e-string-end lfa-must lfa-read! lfn-escape-free ;
+  [char] " lfn-e-string-end lfa-parse-closed lfn-escape-free ;
 : lfn-string-node ( t -- node ) syn-k-str lfa-here lfn-new swap syn-a! ;
 : lfn-w-string ( "text<">" -- t )
   lfn-string-text lf-str-new nip ok? lfa-e-terms-full lfa-must lfn-string-node lfn-value ;

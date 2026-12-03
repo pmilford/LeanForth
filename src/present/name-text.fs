@@ -140,13 +140,16 @@ here nt-rest - 2 cells / constant nt-rest#
 
 \ ---- Escaped text, one character at a time (see the header).
 : nt-escaped? ( code -- flag ) dup tr-banned? swap $bb = or ;
-\ The character code, n bytes at the start of c-addr u: escaped, a
-\ backslash doubled, or as it is; then the rest.
-: nt-shown ( c-addr u code n -- c-addr' u' )
-  >r dup nt-escaped? if s" \u{" nt-escape r> /string exit then
-  [char] \ = if s" \\" nt-put else over r@ nt-put then r> /string ;
-: nt-out-char ( c-addr u -- c-addr' u' )
-  2dup nt-char ?dup if nt-shown else s" \x{" nt-escape 1 /string then ;
+\ The character code, n bytes at c-addr: escaped, a backslash doubled,
+\ or as it is; n.
+: nt-shown ( c-addr code n -- n )
+  over nt-escaped? if swap s" \u{" nt-escape nip exit then
+  swap [char] \ = if nip s" \\" nt-put else tuck nt-put then ;
+\ The first character of c-addr u shown (a byte that starts none
+\ escaped); its length.
+: nt-put-char ( c-addr u -- n )
+  over swap nt-char ?dup if nt-shown exit then nip s" \x{" nt-escape 1 ;
+: nt-out-char ( c-addr u -- c-addr' u' ) 2dup nt-put-char /string ;
 : nt-escaped ( c-addr u -- ) begin dup while nt-out-char repeat 2drop ;
 
 \ ---- The tokens of Init's syntax that are identifiers, which Lean's

@@ -3193,8 +3193,8 @@ reason = "subscript signs such as ₊ count as identifier characters, which Lean
 [[fault]]
 id = "cli-name-backslash-kept"
 file = "src/present/name-text.fs"
-old = '''  [char] \ = if s" \\" nt-put else over r@ nt-put then r> /string ;'''
-new = '''  drop over r@ nt-put r> /string ;'''
+old = '''  swap [char] \ = if nip s" \\" nt-put else tuck nt-put then ;'''
+new = '''  nip tuck nt-put ;'''
 test = "$GFORTH tests/cli/leanforth.fs"
 reason = "a backslash in a name is not escaped, so a name can show the text of an escape it does not hold"
 

@@ -119,10 +119,18 @@ reason = "statement slice C: a backslash taken as itself, where Lean's literal r
 [[fault]]
 id = "sc-string-unclosed-taken"
 file = "src/front/reader.fs"
-old = '''  [char] " parse 2dup lfa-closed? lfn-e-string-end lfa-must lfa-read! lfn-escape-free ;'''
+old = '''  [char] " lfn-e-string-end lfa-parse-closed lfn-escape-free ;'''
 new = '''  [char] " parse lfa-read! lfn-escape-free ;'''
 test = "$GFORTH tests/front/tactics/ascription/test.fs"
-reason = "statement slice C: a string with no closing quote taken to the end of its line, where Lean answers unterminated string literal"
+reason = "statement slice C, review statement-cd 4: a string with no closing quote taken to the end of its line, where LeanForth's rule answers not supported yet (525)"
+
+[[fault]]
+id = "sc-parse-closed-unchecked"
+file = "src/author/words.fs"
+old = '''  over lfa-rest-has? swap lfa-must parse lfa-read! ;'''
+new = '''  drop parse lfa-read! ;'''
+test = "$GFORTH tests/front/tactics/ascription/test.fs"
+reason = "review statement-cd 2: the shared reader of comments, notes and strings takes a text with no closing character to the end of its line, where the string's 525 is expected"
 
 [[fault]]
 id = "sc-ascription-swapped"
@@ -203,3 +211,19 @@ old = '''  ['] et-prop. lf-elab-below! lfa-e-elab-numeral lf-elab-fail-term ;'''
 new = '''  drop lfa-e-elab-numeral lf-elab-fail ;'''
 test = "$GFORTH tests/front/tactics/ascription/test.fs"
 reason = "statement slice C: 127 without Lean's indented expected type and : Prop"
+
+[[fault]]
+id = "sc-lookahead-string-token"
+file = "src/author/runner.fs"
+old = '''  2dup lfa-note? if 2drop true exit then s\" s\"" lfa-token= ;'''
+new = '''  lfa-note? ;'''
+test = "$GFORTH tests/author/author.fs"
+reason = "review statement-cd 5: the look-ahead reads a string literal's text as tokens, so a word in it gets a group word and one longer than 240 characters fails with error 62"
+
+[[fault]]
+id = "sc-ascription-type-not-postponed"
+file = "src/front/elab-binders.fs"
+old = '''  over ok? if nip lf-postpone-yes }lf-elab-synth else }lf-elab-window then ;'''
+new = '''  over ok? if nip lf-postpone-no }lf-elab-synth else }lf-elab-window then ;'''
+test = "$GFORTH tests/front/tactics/ascription/test.fs"
+reason = "review statement-cd 6 (M9): the ascribed type synthesized with postpone := .no, so Add ?α in (rfl : _ + _ = _) is a stuck problem at the ascription, where Lean's withSynthesize (postpone := .yes) leaves it for e and the expected type (BuiltinNotation.lean:430)"
