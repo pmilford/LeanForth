@@ -13,12 +13,13 @@
 \ not added; at most heap-watch-most), heap-watched-frees counts the FREEs
 \ given a watched block since, and heap-unwatch forgets the blocks and
 \ the count.
-\ A block given again: heap-keep ( addr -- ) makes the next FREE of addr
-\ keep the block, still held, and the next ALLOCATE give it back (the
-\ caller asks for its size), as an allocator that reuses the address
-\ would; a test that makes a record where a freed one was cannot rely on
-\ the host's allocator, whose reuse depends on the heap's layout (it did
-\ not reuse it under coverage at some checkout paths, 2026-12-02).
+\ A block given again: heap-keep ( addr u -- ) makes the next FREE of
+\ addr, a block of u bytes, keep the block, still held, and the next
+\ ALLOCATE of u bytes give it back (one of another size is the host's),
+\ as an allocator that reuses the address would; a test that makes a
+\ record where a freed one was cannot rely on the host's allocator, whose
+\ reuse depends on the heap's layout (it did not reuse it under coverage
+\ at some checkout paths, 2026-12-02).
 
 variable live-blocks               \ blocks allocated and not yet freed
 variable last-freed                \ the address most recently freed
@@ -39,11 +40,15 @@ heap-unwatch
   false heap-watched# @ 0 ?do over heap-watched i cells + @ = or loop nip ;
 : heap-watch-free ( addr -- addr ) dup heap-watched? if 1 heap-watched-frees +! then ;
 variable heap-kept                 \ the block the next FREE of it keeps; 0 none
+variable heap-kept-size            \ its size, the only one ALLOCATE gives it for
 variable heap-again                \ the kept block the next ALLOCATE gives; 0 none
-: heap-keep ( addr -- ) heap-kept ! 0 heap-again ! ;
+0 heap-kept !  0 heap-kept-size !  0 heap-again !
+: heap-keep ( addr u -- ) heap-kept-size ! heap-kept ! 0 heap-again ! ;
 : heap-keeps? ( addr -- flag )
   dup heap-kept @ <> over 0= or if drop false exit then heap-again ! 0 heap-kept ! true ;
-: heap-given ( -- addr true | false ) heap-again @ dup if 0 heap-again ! true then ;
+: heap-fits? ( u -- flag ) heap-kept-size @ = heap-again @ 0<> and ;
+: heap-given ( u -- u addr true | u false )
+  dup heap-fits? if heap-again @ 0 heap-again ! true else false then ;
 wordlist constant heap-watch
 get-current heap-watch set-current
 : allocate ( u -- addr ior )

@@ -272,21 +272,36 @@ def judged(row, entry):
     return "other term" if value != row.get("term") else "k"
 
 
-def self_test():
+SELF_TEST_LF = "theorem st_kinds  Nat implicit: n  n n =  := rfl  end st_kinds\n"
+
+
+def self_test(work):
     """A kind-wrong table (statement review B, M2, 2026-12-02): a statement equal to Lean's but
     for one binder's kind is another statement, never K; Lean's row and LeanForth's dump both
-    print kinds ((pi K T B), simp-init.lean's sxk and elab-dump.fs's cli-dump-kinds)."""
+    print kinds ((pi K T B), simp-init.lean's sxk and elab-dump.fs's cli-dump-kinds). The dump's
+    side too (re-check F-5): cli-dump-kinds on a one-line text with an implicit binder prints
+    (pi i, so both printers dropping kinds cannot pass."""
     row = {"closed": True, "type": "(pi i Nat.{} (pi d #0 Sort 0))", "term": "(lam i Nat.{} #0)"}
     same = ("accepted", row["type"], row["term"])
     kind_wrong = ("accepted", "(pi d Nat.{} (pi d #0 Sort 0))", row["term"])
     if judged(row, same) != "k" or judged(row, kind_wrong) != "other statement":
         raise Failure("harness self-test: a binder kind other than Lean's is not seen")
+    path = work / "self-test.lf"
+    path.write_text(SELF_TEST_LF, encoding="utf-8")
+    argv = [GFORTH, "src/main.fs", "tests/front/elab-dump.fs", "-e", "cli-dump-kinds (bye)",
+            "check", "--env", "tests/front/s2-slice.ndjson",
+            "--elab-data", "tests/front/s2-slice.elab.ndjson", str(path)]
+    done = subprocess.run(argv, cwd=ROOT, stdin=subprocess.DEVNULL, capture_output=True,
+                          text=True, timeout=600)
+    if "st_kinds type (pi i " not in done.stdout + done.stderr:
+        raise Failure("harness self-test: cli-dump-kinds prints no implicit kind:\n"
+                      + done.stdout + done.stderr)
 
 
 def main(argv):
-    self_test()
     lean, export, data, snapshot, work = (pathlib.Path(a).resolve() for a in argv[1:6])
     work.mkdir(parents=True, exist_ok=True)
+    self_test(work)
     rows = lean_rows(lean)
     names = write_texts(rows, work)
     if "--only" in argv:

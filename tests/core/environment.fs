@@ -353,6 +353,7 @@ require ../support/store-faults.fs
 : ours? ( -- flag ) lf-env-ours dup if nip then ;
 8 fresh-env
 lf-env constant env-s
+lf-input-count lf-env-bytes constant env-s-bytes   \ its block's size
 env-s lf-envh-identity @ constant id-s
 ' syn-check 3 checked-run
 T{ lf-env-held@ 3 lf-env-begin lf-env-held@ env-s = -> 0 outcome-ok true }T
@@ -411,7 +412,7 @@ T{ lf-env-held@ env-s = ours? -> true false }T
 \ its record's block again, since the host's allocator reuses it or not
 \ by the heap's layout; the row checks the address is reused, so it
 \ cannot silently stop testing this): not the one held.
-env-s heap-keep  env-t lf-env-free drop env-free
+env-s env-s-bytes heap-keep  env-t lf-env-free drop env-free
 8 fresh-env
 T{ lf-env env-s = lf-env-held@ env-s = ours? -> true true false }T
 T{ 3 lf-env-begin lf-env-held@ lf-env = -> outcome-ok true }T

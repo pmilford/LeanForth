@@ -119,7 +119,8 @@ variable dump-real
 : .kind-only ( t -- ) lf-pres-binder-name nip .kind space ;
 defer .typed ( t -- )
 ' .t is .typed
-: .t-kinds ( t -- ) ['] .kind-only is .binder .t ['] drop is .binder ;
+\ (.binder's own action back after, as action-of had it: re-check style note.)
+: .t-kinds ( t -- ) action-of .binder swap ['] .kind-only is .binder .t is .binder ;
 : dump-handed ( type value -- type value )
   lfa-this lf-fdecl-name @ dup .nm ."  type " lfa-this .univs 2 pick .typed cr
   .nm ."  value " dup .t cr ;
