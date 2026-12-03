@@ -877,7 +877,7 @@ end-structure
 : mv-level-image ( level -- level' )
   mctx mctx-levels @ execute dup ok? if drop else mv-refuse then ;
 : mv-named? ( -- flag ) mctx mctx-levels @ ['] lf-level-instantiate-named = ;
-: mv-has-mvar? ( level -- flag ) lf-level-has-mvar? dup ok? if drop else mv-refuse then ;
+: mv-has-mvar? ( level -- flag ) lf-level-has-mvar? mv-refuse ;
 : mv-arg-mvar? ( addr k -- addr flag ) over swap lf-cref-pair@ drop mv-has-mvar? ;
 : mv-sort-mvar? ( node -- flag ) lf-term-first@ mv-has-mvar? ;
 : mv-const-mvar? ( node -- flag )

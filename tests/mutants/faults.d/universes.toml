@@ -229,8 +229,8 @@ reason = "second statement re-check B1: lf-mctx-retype makes the new free variab
 [[fault]]
 id = "n1-update-kept-swapped"
 file = "src/front/level-simp.fs"
-old = ''': lm-simp ( u v node -- w outcome ) dup ls-max? if lm-simp-max else lm-simp-imax then ;'''
-new = ''': lm-simp ( u v node -- w outcome ) dup ls-max? if lm-simp-imax else lm-simp-max then ;'''
+old = '''  if dup ls-max? if lm-simp-max else lm-simp-imax then exit then'''
+new = '''  if dup ls-max? if lm-simp-imax else lm-simp-max then exit then'''
 test = "$GFORTH tests/front/meta.fs"
 reason = "second statement re-check L1 (the reviewer's F7): updateMax!'s kept parts simplified by simpLevelIMax' and updateIMax!'s by simpLevelMax' (max u 0 kept would be 0)"
 

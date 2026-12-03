@@ -173,11 +173,11 @@ require ../core/levels.fs
 \ its own): Lean's updateMax! and updateIMax! (Level.lean:575-595; when
 \ kept simpLevelMax' or simpLevelIMax', else mkLevelMax' or mkLevelIMax')
 \ and its C++ update_max (level.cpp 308-315; when kept the node, else
-\ mk_max or mk_imax). Each of the three ( u v node -- w outcome ) asks
-\ the node whether it is a max or an imax.
-: lm-simp ( u v node -- w outcome ) dup ls-max? if lm-simp-max else lm-simp-imax then ;
-: lm-make ( u v node -- w outcome ) ls-max? if lf-meta-max else lf-meta-imax then ;
-: lk-make ( u v node -- w outcome ) ls-max? if lf-meta-mk-max else lf-meta-mk-imax then ;
-: lf-meta-update ( u v node kept? -- w outcome ) if lm-simp else lm-make then ;
+\ mk_max or mk_imax). (The four-item effect mirrors updateMax! lvl lhs
+\ rhs with the kept test; split per kind, the choice of max or imax
+\ would be written three more times.)
+: lf-meta-update ( u v node kept? -- w outcome )
+  if dup ls-max? if lm-simp-max else lm-simp-imax then exit then
+  ls-max? if lf-meta-max else lf-meta-imax then ;
 : lf-meta-update-core ( u v node kept? -- w outcome )
-  if nip nip outcome-ok else lk-make then ;
+  if nip nip outcome-ok else ls-max? if lf-meta-mk-max else lf-meta-mk-imax then then ;
