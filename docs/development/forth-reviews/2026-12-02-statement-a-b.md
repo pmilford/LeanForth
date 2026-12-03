@@ -734,4 +734,4 @@ Files: probes are in `.../rc-ab/probes/`, Lean twins and outputs in `.../rc-ab/l
 | Style: `.t-kinds` | Gives `.binder` its previous action back (`action-of`), `66c34626`. |
 | Faults f3, f7 | Not changed: as the re-check says, f3 is probably unobservable and f7 equivalent in practice. |
 
-The fixes `0a06c806..66c34626` have not been re-checked by an independent reviewer yet.
+`885a6fc5` adds the coverage `make cover-changed` asked for: a full level store under both instantiations (`infer.fs`), and `lp-l-build`'s max and imax as its case's default, which left an unreachable branch. The fixes `0a06c806..885a6fc5` have not been re-checked by an independent reviewer yet.
