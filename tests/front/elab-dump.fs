@@ -108,13 +108,23 @@ defer .binder ( t -- )
 \ with the type and value below it; decide's check.py --init, against
 \ Init's snapshot, plan S3a-ops); its exit code:
 \   gforth-fast src/main.fs tests/front/elab-dump.fs -e "cli-dump (bye)" check ...
-\ Only after src/main.fs, which has the command line.
+\ Only after src/main.fs, which has the command line. cli-dump-kinds
+\ prints each pi's and lambda's binder kind in the type, (pi K T B), K
+\ as .kind prints it, d for none, as the exporter reads it (lf-pres-
+\ binder-name; the Init simp harness,
+\ tests/front/check_simp_init.py: Lean's Expr == ignores binder kinds;
+\ statement review B, M2, 2026-12-02).
 [defined] cli-line [if]
 variable dump-real
+: .kind-only ( t -- ) lf-pres-binder-name nip .kind space ;
+defer .typed ( t -- )
+' .t is .typed
+: .t-kinds ( t -- ) ['] .kind-only is .binder .t ['] drop is .binder ;
 : dump-handed ( type value -- type value )
-  lfa-this lf-fdecl-name @ dup .nm ."  type " lfa-this .univs 2 pick .t cr
+  lfa-this lf-fdecl-name @ dup .nm ."  type " lfa-this .univs 2 pick .typed cr
   .nm ."  value " dup .t cr ;
 : dump-closing ( type value -- type value ) dump-real @ execute dump-handed ;
 : cli-dump ( -- code )
   action-of lf-front-closing dump-real ! ['] dump-closing is lf-front-closing cli-line ;
+: cli-dump-kinds ( -- code ) ['] .t-kinds is .typed cli-dump ;
 [then]

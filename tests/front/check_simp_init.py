@@ -16,7 +16,7 @@ WORK a folder for the texts and the runs.
 2. tests/front/simp-init.fs (Gforth 1.0) runs every file against EXPORT and DATA in one process:
    ok, or the authoring error with the backtrace of its first unsupported throw.
 3. The texts that ran go into one file, WORK/ran.lf, checked by bin/leanforth's own check
-   against SNAPSHOT and DATA (gforth-fast src/main.fs tests/front/elab-dump.fs, cli-dump: each
+   against SNAPSHOT and DATA (gforth-fast src/main.fs tests/front/elab-dump.fs, cli-dump-kinds: each
    declaration printed as it is handed to the kernel); a text that stops there is taken out
    and the file checked again.
 4. Each theorem the kernel accepted is compared with Lean's: its type with Lean's statement
@@ -220,7 +220,8 @@ def phase2(names, ran, snapshot, data, work):
         path = work / "ran.lf"
         path.write_text("".join((work / "lf" / f"{n}.lf").read_text(encoding="utf-8") for n in left),
                         encoding="utf-8")
-        argv = [engine, "src/main.fs", "tests/front/elab-dump.fs", "-e", "cli-dump (bye)", "check",
+        argv = [engine, "src/main.fs", "tests/front/elab-dump.fs", "-e", "cli-dump-kinds (bye)",
+                "check",
                 "--snapshot", str(snapshot), "--elab-data", str(data), str(path)]
         done = subprocess.run(argv, cwd=ROOT, stdin=subprocess.DEVNULL, capture_output=True,
                               text=True, timeout=3600)
@@ -257,7 +258,33 @@ def theorem_at(left, work, line):
     raise Failure(f"ran.lf: no theorem holds line {line}")
 
 
+def judged(row, entry):
+    """Phase 2's (verdict, type, value) of a theorem against its Lean row: "not accepted",
+    "unclosed" (accepted where Lean's re-run fails), "other statement" (the type, binder
+    kinds included, differs), "other term", or "k"."""
+    verdict, typ, value = entry
+    if verdict != "accepted":
+        return "not accepted"
+    if not row.get("closed"):
+        return "unclosed"
+    if typ != row.get("type"):
+        return "other statement"
+    return "other term" if value != row.get("term") else "k"
+
+
+def self_test():
+    """A kind-wrong table (statement review B, M2, 2026-12-02): a statement equal to Lean's but
+    for one binder's kind is another statement, never K; Lean's row and LeanForth's dump both
+    print kinds ((pi K T B), simp-init.lean's sxk and elab-dump.fs's cli-dump-kinds)."""
+    row = {"closed": True, "type": "(pi i Nat.{} (pi d #0 Sort 0))", "term": "(lam i Nat.{} #0)"}
+    same = ("accepted", row["type"], row["term"])
+    kind_wrong = ("accepted", "(pi d Nat.{} (pi d #0 Sort 0))", row["term"])
+    if judged(row, same) != "k" or judged(row, kind_wrong) != "other statement":
+        raise Failure("harness self-test: a binder kind other than Lean's is not seen")
+
+
 def main(argv):
+    self_test()
     lean, export, data, snapshot, work = (pathlib.Path(a).resolve() for a in argv[1:6])
     work.mkdir(parents=True, exist_ok=True)
     rows = lean_rows(lean)
@@ -281,17 +308,17 @@ def main(argv):
         code, line, frames = ran1.get(n, (-3, 0, []))
         by_simp = row["lf"].count("\n") - 1
         if n in checked:
-            verdict, typ, value = checked[n]
-            if verdict != "accepted":
+            verdict = judged(row, checked[n])
+            if verdict == "not accepted":
                 not_accepted.append(n)
-                detail[n] = f"phase 2 verdict {verdict}"
-            elif not row.get("closed"):
+                detail[n] = f"phase 2 verdict {checked[n][0]}"
+            elif verdict == "unclosed":
                 bugs.append(f"{n} {row['name']}: accepted where Lean's re-run fails ({row.get('why')})")
-            elif typ != row.get("type"):
+            elif verdict == "other statement":
                 other_statement.append(n)
                 detail[n] = "statement elaborated differently"
                 bugs.append(f"{n} {row['name']}: accepted with a statement other than Lean's")
-            elif value != row.get("term"):
+            elif verdict == "other term":
                 bugs.append(f"{n} {row['name']}: accepted with a term other than Lean's")
             else:
                 k.append(n)

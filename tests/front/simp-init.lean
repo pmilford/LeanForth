@@ -61,21 +61,39 @@ def pl (l : Level) : String := match l.toNat with
 def univs (ls : List Name) : String :=
   if ls.isEmpty then "" else ".{" ++ ",".intercalate (ls.map toString) ++ "} "
 
+-- A binder's kind as elab-dump.fs's .kind prints it: d, i, s or c.
+def bk : BinderInfo → String
+  | .default => "d" | .implicit => "i" | .strictImplicit => "s" | .instImplicit => "c"
+
 -- tests/front/s2-proofs.lean's printer, with proj, let, mdata, string
--- literals and free variables added.
-partial def sx : Expr → String
+-- literals and free variables added; with kinds, each pi's and lambda's
+-- binder kind after its tag, (pi K T B), as elab-dump.fs's cli-dump-kinds
+-- prints a statement (Expr's == ignores binder kinds; statement review
+-- B, M2, 2026-12-02).
+partial def sxb (kinds : Bool) : Expr → String
   | .bvar i => s!"#{i}"
   | .const n us => n.toString ++ ".{" ++ String.intercalate "," (us.map pl) ++ "}"
-  | .app f a => s!"(app {sx f} {sx a})"
-  | .lam _ t b _ => s!"(lam {sx t} {sx b})"
-  | .forallE _ t b _ => s!"(pi {sx t} {sx b})"
-  | .letE _ t v b _ => s!"(let {sx t} {sx v} {sx b})"
+  | .app f a => s!"(app {sxb kinds f} {sxb kinds a})"
+  | .lam _ t b bi => s!"(lam {kd kinds bi}{sxb kinds t} {sxb kinds b})"
+  | .forallE _ t b bi => s!"(pi {kd kinds bi}{sxb kinds t} {sxb kinds b})"
+  | .letE _ t v b _ => s!"(let {sxb kinds t} {sxb kinds v} {sxb kinds b})"
   | .sort l => "Sort " ++ pl l
   | .lit (.natVal n) => toString n
   | .lit (.strVal s) => (toJson s).compress
-  | .proj s i b => s!"(proj {s} {i} {sx b})"
-  | .mdata _ b => sx b
+  | .proj s i b => s!"(proj {s} {i} {sxb kinds b})"
+  | .mdata _ b => sxb kinds b
   | e => s!"?? {e}"
+where kd (kinds : Bool) (bi : BinderInfo) : String := if kinds then bk bi ++ " " else ""
+def sx : Expr → String := sxb false
+def sxk : Expr → String := sxb true
+
+-- Every binder's kind, in the order sxb meets them.
+partial def kindsOf : Expr → List BinderInfo
+  | .forallE _ t b bi | .lam _ t b bi => bi :: (kindsOf t ++ kindsOf b)
+  | .app f a => kindsOf f ++ kindsOf a
+  | .letE _ t v b _ => kindsOf t ++ kindsOf v ++ kindsOf b
+  | .proj _ _ b | .mdata _ b => kindsOf b
+  | _ => []
 
 def family (n : Name) : String :=
   let s := n.toString (escape := false)
@@ -385,7 +403,8 @@ def lnReadsSame (text : String) (type : Expr) : TermElabM Bool := do
       let e ← Term.elabTerm stx none
       Term.synthesizeSyntheticMVarsNoPostponing
       let e ← instantiateMVars e
-      return !e.hasMVar && e == type
+      -- == ignores binder kinds: the printed text must give the same ones too.
+      return !e.hasMVar && e == type && kindsOf e == kindsOf type
     catch _ => return false
 
 -- A bracket item as `' NAME` or `' NAME <-`, resolved as classifyItem does.
@@ -668,7 +687,7 @@ def oneTheorem (env : Environment) (mod : Name) (_ls : Array String) (n : Name) 
   let feats (r : Run) : List (String × Json) :=
     [("feats", toJson r.feats), ("lps", toJson (i.levelParams.map toString))]
   let lfOut (r : Run) : List (String × Json) := match r.lf with
-    | .ok t => [("lf", toJson t), ("type", toJson (univs i.levelParams ++ sx i.type))] ++ feats r
+    | .ok t => [("lf", toJson t), ("type", toJson (univs i.levelParams ++ sxk i.type))] ++ feats r
     | .error w => [("lf", Json.null), ("lf_why", toJson w)] ++ feats r
   match ← runCore env ns opens (runSimp i tac true "THEOREM") with
   | .error m => return Json.mkObj (base ++ [("closed", toJson false), ("why", toJson (errClass m)), ("msg", toJson (stake m 300)),
