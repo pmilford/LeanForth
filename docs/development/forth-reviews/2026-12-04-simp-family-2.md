@@ -510,8 +510,8 @@ R4 to R8 may be fixed in the same round or recorded. After the fix, an independe
 
 ### Resolution of the re-check
 
-The second fix agent's commits on branch `simp-family-2d`, `30214336..d1963b1c` (`91e37745`, `a4b818c1`,
-`d1963b1c`; this record and the log row in the commit after them); not yet re-checked by an independent
+The second fix agent's commits on branch `simp-family-2d`, `30214336..1df1e14c` (`91e37745`, `a4b818c1`,
+`d1963b1c`, `1df1e14c`; this record and the log row in `9e913c83`); not yet re-checked by an independent
 reviewer. Every fault named runs from `tests/mutants/faults.d/simp-family-2.toml` and was caught
 (`scripts/mutants.py --only`, 19 ids), except the gap said under R4.
 
@@ -574,3 +574,5 @@ reviewer. Every fault named runs from `tests/mutants/faults.d/simp-family-2.toml
 - **R6** — not done: `cell-with` stays in `lib/decimal.fs`; plan 9.4.8z19, slice 3.
 - **R7** — `meta-must.fs` requires `../lib/frame.fs` (`d1963b1c`).
 - **R8** — not done (optional); plan 9.4.8z19, slice 3.
+- Also: `aux-lemma.fs`'s `lf-aux-on-branch?`, whose only caller was a removed test, dropped in `1df1e14c`
+  (`make cover-changed` found its block never run).
