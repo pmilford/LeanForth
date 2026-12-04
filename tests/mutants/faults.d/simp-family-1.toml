@@ -130,8 +130,8 @@ reason = "review M2 r03: a rule given after -' of itself stays erased (uneraseSi
 [[fault]]
 id = "aux-texts-not-cut"
 file = "src/front/aux-lemma.fs"
-old = '''  dup @ lfa-decls-cut dup cell+ @ lf-menv-texts-cut 2 cells + @ aux-cache slab-cut ;'''
-new = '''  dup @ lfa-decls-cut dup cell+ @ drop 2 cells + @ aux-cache slab-cut ;'''
+old = '''  dup auxs-decls @ lfa-decls-cut  dup auxs-texts @ lf-menv-texts-cut'''
+new = '''  dup auxs-decls @ lfa-decls-cut'''
 test = "$GFORTH tests/front/tactics/simp-5/test.fs"
 reason = "review M2 r06: a failed alternative's helper text stays visible to the meta environment, naming a declaration record the next helper reuses (a stale handle)"
 
@@ -166,3 +166,19 @@ old = ''': sar-rule ( i k -- ) 2dup sar-named? if 2drop exit then 2dup lf-tac-ar
 new = ''': sar-rule ( i k -- ) 2dup lf-tac-arg-mod sar-item ;'''
 test = "$GFORTH tests/front/tactics/simp-5/test.fs"
 reason = "review M5: the argument after -' (its NAME) also read as a rule, so -' Nat.not_lt after ' Nat.not_lt <- puts the rule back instead of erasing it"
+
+[[fault]]
+id = "aux-decls-not-cut"
+file = "src/front/aux-lemma.fs"
+old = '''  dup auxs-decls @ lfa-decls-cut  dup auxs-texts @ lf-menv-texts-cut'''
+new = '''  dup auxs-texts @ lf-menv-texts-cut'''
+test = "$GFORTH tests/front/tactics/simp-5/test.fs"
+reason = "review M6 (the reviewer's r05): a failed alternative's helper declarations kept, so its helper is still written to the export"
+
+[[fault]]
+id = "aux-cache-not-cut"
+file = "src/front/aux-lemma.fs"
+old = '''  auxs-cache @ aux-cache slab-cut ;'''
+new = '''  drop ;'''
+test = "$GFORTH tests/front/tactics/simp-5/test.fs"
+reason = "review M6 (the reviewer's r07): a failed alternative's helper kept in the cache, so the next alternative reuses a declaration that was dropped"

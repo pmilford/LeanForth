@@ -90,7 +90,10 @@ begin-structure /auxc       \ a helper made: its key and its declaration
   field: auxc-type  field: auxc-defeq  field: auxc-d  field: auxc-rfl
 end-structure
 /auxc context-slab: aux-cache
-3 cells context-slab: aux-saves   \ a tactic's saves: decls, texts, cache
+begin-structure /auxs       \ a tactic's save: the counts as they stood
+  field: auxs-decls  field: auxs-texts  field: auxs-cache
+end-structure
+/auxs context-slab: aux-saves
 
 \ A kind: the token of a word giving its infix. Every kind's tag is
 \ inferred (mkAuxLemma's inferRfl, which simp's call passes true,
@@ -210,12 +213,13 @@ end-structure
 
 \ ---- In a tactic's saved state: the declarations, the visible texts
 \ and the cache as they were, put back on a failure (tactic-run.fs).
-: aux-keep ( -- outcome )
-  aux-saves slab-claim-one ok-then? 0= if exit then
-  lfa-decl-count over ! lf-menv-texts# over cell+ ! aux-cache slab-count swap 2 cells + !
-  outcome-ok ;
+: aux-fill ( addr -- )
+  lfa-decl-count over auxs-decls !  lf-menv-texts# over auxs-texts !
+  aux-cache slab-count swap auxs-cache ! ;
+: aux-keep ( -- outcome ) aux-saves slab-claim-one ok-then? if aux-fill outcome-ok then ;
 : aux-cut ( addr -- )
-  dup @ lfa-decls-cut dup cell+ @ lf-menv-texts-cut 2 cells + @ aux-cache slab-cut ;
+  dup auxs-decls @ lfa-decls-cut  dup auxs-texts @ lf-menv-texts-cut
+  auxs-cache @ aux-cache slab-cut ;
 : aux-kept ( undo? -- outcome )
   aux-saves slab-last swap if aux-cut else drop then aux-saves slab-drop outcome-ok ;
 ' aux-keep ' aux-kept tac-state:
