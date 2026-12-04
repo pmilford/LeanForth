@@ -19,6 +19,8 @@
 \ - lf-meta-eta-expanded ( e -- f flag outcome ): etaExpanded?: e is
 \   fun x1 .. xn => f x1 .. xn (n >= 0) with no xi in f: flag true and f;
 \   else false and e. Lean assumes e closed; so does this.
+\ - lf-head-lambdas ( e -- n ): getNumHeadLambdas, the lambdas at e's
+\   head counted through annotations (simp's #2042 arity check).
 \ - LBool, Lean's three-valued answer: lf-lb-false, lf-lb-true,
 \   lf-lb-undef, and lf-lb ( flag -- lbool ).
 \ - lf-meta-name? ( c-addr u name -- flag ): the name is the dotted text
@@ -179,8 +181,12 @@ lf-tag-lam lf-tag-pi lf-tag-let lf-tag-let-nondep 4 lf-tags constant eq-named-ta
 
 \ etaExpanded?: the lambdas taken off, then the body's arguments, from the
 \ last, must be #0, #1, ... and what is left must have no loose variable.
-: eq-lams ( e -- body n )
-  0 swap begin dup lf-term-lam? while lf-term-second@ swap 1+ swap repeat swap ;
+: eq-under-lam ( n lam -- n+1 body ) lf-term-second@ swap 1+ swap ;
+: eq-lams ( e -- body n ) 0 swap begin dup lf-term-lam? while eq-under-lam repeat swap ;
+\ getNumHeadLambdas (Expr.lean:1629-1632): through annotations (mdata)
+\ above and between the lambdas, where etaExpanded?'s stop.
+: lf-head-lambdas ( e -- n )
+  0 swap begin lf-annot-strip dup lf-term-lam? while eq-under-lam repeat drop ;
 : eq-arg-i? ( body i -- flag )
   over lf-term-app? if swap lf-term-second@ swap lf-term-bvar-is? else 2drop false then ;
 : eq-peel ( body n -- f flag )

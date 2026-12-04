@@ -291,10 +291,18 @@ reason = "the equations' priority left on for the rules added after them (mkSimp
 [[fault]]
 id = "simp-unfold-partial-app"
 file = "src/front/simp/main.fs"
-old = '''  lf-menv-value 0= if drop false exit then sm-lambdas swap lf-meta-args# > 0= ;'''
+old = '''  lf-menv-value 0= if drop false exit then lf-head-lambdas swap lf-meta-args# > 0= ;'''
 new = '''  2drop true ;'''
 test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
 reason = "unfoldDeclToUnfold?'s check for #2042 dropped (Main.lean:184): a partial application of bne unfolded"
+
+[[fault]]
+id = "head-lambdas-annotation-stops"
+file = "src/front/term-eqv.fs"
+old = '''  0 swap begin lf-annot-strip dup lf-term-lam? while eq-under-lam repeat drop ;'''
+new = '''  0 swap begin dup lf-term-lam? while eq-under-lam repeat drop ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "review simp-family-2 M1: getNumHeadLambdas stopping at an annotation (Expr.lean:1631 goes through mdata): too few lambdas counted, so simp would unfold a partial application Lean leaves"
 
 [[fault]]
 id = "simp-unfold-irreducible"

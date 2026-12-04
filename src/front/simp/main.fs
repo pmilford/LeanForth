@@ -190,11 +190,9 @@ lf-tag-let lf-tag-let-nondep lf-tag-projection lf-tag-annotation lf-tag-lit 5 lf
 \ irreducible f, else unfoldDefinition? with f's transparency ignored
 \ (lf-meta-unfold-at at lf-tr-all), under withSimpMetaConfig.
 : sm-unfold? ( c -- flag ) lf-const-name lf-menv-find lf-must lf-simp-unfold? ;
-: sm-lambdas ( value -- n )
-  0 swap begin dup lf-term-lam? while lf-term-second@ swap 1+ swap repeat drop ;
 : sm-arity-ok? ( e d -- flag )   \ #2042
   dup lf-menv-smart? lf-must if 2drop true exit then
-  lf-menv-value 0= if drop false exit then sm-lambdas swap lf-meta-args# > 0= ;
+  lf-menv-value 0= if drop false exit then lf-head-lambdas swap lf-meta-args# > 0= ;
 : sm-irreducible? ( d -- flag ) lf-menv-status lf-must elab-irreducible = ;
 : sm-any ( e -- e' flag outcome ) lf-tr-all lf-meta-unfold-at ;
 : sm-unfold-any ( e -- e' ) ['] sm-any lf-with-simp-meta lf-must drop ;

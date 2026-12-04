@@ -183,6 +183,14 @@ T{ fk fx lf-meta-eqv -1 fk lf-meta-eqv -> false outcome-ok false outcome-invalid
 T{ 0 s" Nat.add" cn 0 s" Nat.mul" cn lf-meta-eqv -> false outcome-ok }T
 T{ nat fu 0 bv app lam lf-meta-eta-expanded -> fu true outcome-ok }T
 T{ nat 0 bv lam lf-meta-eta-expanded rot drop -> false outcome-ok }T
+\ getNumHeadLambdas (lf-head-lambdas) counts through annotations above
+\ and between the lambdas (review simp-family-2 M1); etaExpanded?'s
+\ lambdas stop at one.
+: an ( t -- t' ) lf-annot-match lf-annot ok? 0= abort" annotation" ;
+: lam-an-lam ( -- t ) nat nat 0 bv lam an lam an ;
+T{ lam-an-lam lf-head-lambdas nat 0 bv lam lf-head-lambdas fu lf-head-lambdas -> 2 1 0 }T
+T{ lam-an-lam lf-term-lam? lam-an-lam eq-lams nip -> false 0 }T
+T{ lam-an-lam lf-annot-strip eq-lams nip -> 1 }T
 T{ succ s" Nat.succ" lf-meta-const-named? succ s" Nat" lf-meta-const-named? -> true false }T
 T{ fk s" Nat" lf-meta-const-named? succ s" succ" lf-meta-const-named? -> false false }T
 \ Names of any number of parts (core/statement-match.fs's lf-name-dotted?).
