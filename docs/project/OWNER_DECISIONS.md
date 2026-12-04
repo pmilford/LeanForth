@@ -2166,6 +2166,6 @@ and the recommendation yes to both: "approve your suggestions for q1 and q2 cont
 
 The two reads of both sides' second children in `src/kernel/defeq.fs` (`lf-bd-advance` and `lf-ar-visit`, each
 `lf-term-second@ swap lf-term-second@ swap` replaced by `lf-terms-second@`, a review finding of simp family slice
-1) are carried out as behaviour-preserving refactoring of kernel code under "The kernel is code like any other"
-(2026-11-19), with no new decision, on branch `simp-family-2` (plan 9.4.8z19, 2026-12-03: written and tested,
-not reviewed, not merged).
+1) were made as behaviour-preserving refactoring of kernel code under "The kernel is code like any other"
+(2026-11-19), with no new decision: branch `simp-family-2`, the first half of simp family slice 2 (plan
+9.4.8z19, commit 22f59060).
