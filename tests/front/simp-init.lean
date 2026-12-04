@@ -641,8 +641,13 @@ def runCore (env : Environment) (ns : Name) (opens : List OpenDecl) (x : TermEla
     fileName := "<simp-init>", fileMap := default, currNamespace := ns, openDecls := opens,
     maxHeartbeats := 200000 * 1000, maxRecDepth := defaultMaxRecDepth, initHeartbeats := ← IO.getNumHeartbeats,
     options := ({} : Options) }
+  -- Helper theorems (mkAuxLemma) named as in the theorem THEOREM's own
+  -- elaboration, which LeanForth's text declares: THEOREM._simp_1_k, the
+  -- child index 1 of an asynchronously elaborated proof (CoreM.lean:
+  -- 102-125, MutualDef.lean:1237-1241; simp family slice 1, review B3).
+  let ngen : DeclNameGenerator := { namePrefix := `THEOREM, parentIdxs := [1] }
   try
-    let (a, _) ← ((x.run' {}).run' {} {}).toIO ctx { env }
+    let (a, _) ← ((x.run' {}).run' {} {}).toIO ctx { env, auxDeclNGen := ngen }
     return .ok a
   catch e => return .error (toString e)
 

@@ -272,7 +272,15 @@ def judged(row, entry):
     return "other term" if value != row.get("term") else "k"
 
 
-SELF_TEST_LF = "theorem st_kinds  Nat implicit: n  n n =  := rfl  end st_kinds\n"
+def helpers_named(n, entry):
+    """Phase 2's entry with the text's helper theorems (simp family slice 1: n._simp_1_k, n the
+    text's theorem name) named as Lean's re-run names them, THEOREM._simp_1_k (simp-init.lean's
+    runCore: the theorem THEOREM's name generator): the same helper, another theorem name."""
+    verdict, typ, value = entry
+    return verdict, typ, value.replace(f"{n}._simp_", "THEOREM._simp_")
+
+
+SELF_TEST_LF ="theorem st_kinds  Nat implicit: n  n n =  := rfl  end st_kinds\n"
 
 
 def self_test(work):
@@ -323,7 +331,7 @@ def main(argv):
         code, line, frames = ran1.get(n, (-3, 0, []))
         by_simp = row["lf"].count("\n") - 1
         if n in checked:
-            verdict = judged(row, checked[n])
+            verdict = judged(row, helpers_named(n, checked[n]))
             if verdict == "not accepted":
                 not_accepted.append(n)
                 detail[n] = f"phase 2 verdict {checked[n][0]}"
