@@ -25,10 +25,11 @@
 \ - lf-goal-simp-local ( goal fvar T' h -- goal' ): applySimpResultToLocalDecl
 \   (854-864, mayCloseGoal false: unfold at h's, Meta/Tactic/Unfold.lean:
 \   42) of the result T' h for the hypothesis fvar, in goal's context:
-\   with no proof, replaceLocalDeclDefEq; with one, Core (838-849): goal
-\   itself when T' == fvar's type, else T' asserted under fvar's user
-\   name with proof Eq.mp.{u} T T' h fvar, fvar cleared when nothing
-\   depends on it (tryClear) and the new hypothesis introduced (intro1P).
+\   with no proof, replaceLocalDeclDefEq; with one, Core (838-849): T'
+\   (which must differ from fvar's type: the caller checks, as Lean's
+\   unfoldLocalDecl does) asserted under fvar's user name with proof
+\   Eq.mp.{u} T T' h fvar, fvar cleared when nothing depends on it
+\   (tryClear) and the new hypothesis introduced (intro1P).
 \ Each hypothesis h is simplified with eraseTheorem (.fvar h) (Main.lean:
 \ 886; theorems.fs's lf-simp-without): the rules '* made of h (origin
 \ .fvar h, args.fs) are not used on h itself (twin simp_star_at), and the
@@ -122,14 +123,19 @@ end-structure
 \ ---- applySimpResultToLocalDecl (824-864) with mayCloseGoal false. With
 \ a proof: Eq.mp.{u} T T' h fvar, then Core: asserted under fvar's name,
 \ fvar cleared when nothing needs it, introduced again (intro1P).
-: sg-local ( goal fvar -- local ) swap lf-goal-view swap lf-view-local-of ;
-: sg-fvar-mp ( fvar T' h -- T' val ) >r over lf-fvar-type over r> 4 roll sg-mp ;
-: sg-same? ( fvar T' -- flag ) swap lf-fvar-type lf-meta-eqv lf-must ;
-: sg-core ( goal fvar T' val -- goal' )
-  2over sg-local >r r@ lf-local-name -rot 2>r >r swap r> 2r>
-  lf-goal-assert swap lf-goal-try-clear r> lf-goal-intro1-as drop ;
+\ The goal and fvar sit in a record of their own (sg's fields). Core's
+\ case T' == fvar's type (goal itself) is the caller's: unfold's only
+\ caller refuses an unchanged type first (unfoldLocalDecl,
+\ Meta/Tactic/Unfold.lean:42-43, `unreachable!` after it).
+: sg-local ( -- local ) sg-goal@ lf-goal-view sg-fvar@ lf-view-local-of ;
+: sg-fvar-mp ( T' h -- T' val ) >r sg-fvar@ lf-fvar-type over r> sg-fvar@ sg-mp ;
+: sg-core ( T' val -- goal' )
+  2>r sg-goal@ sg-local lf-local-name 2r> lf-goal-assert sg-fvar@ lf-goal-try-clear
+  sg-local lf-goal-intro1-as drop ;
+: sg-local-run ( goal fvar T' h -- goal' )
+  2swap sg sg-fvar ! sg sg-goal ! sg-fvar-mp sg-core ;
 : lf-goal-simp-local ( goal fvar T' h -- goal' )
   dup lf-simp-none? if drop lf-goal-replace-local-decl-defeq exit then
-  2 pick -rot sg-fvar-mp 2 pick 2 pick sg-same? if 2drop drop exit then sg-core ;
+  sg-frames ['] sg-local-run lf-with-record ;
 
 base !   \ the BASE this file was loaded with

@@ -1,0 +1,225 @@
+\ Unit tests of simp only [f] of a definition (simp family slice 2, plan
+\ row 9.4.8z19): simp/preprocess.fs's lf-simp-add-unfold-decl
+\ (mkSimpEntryOfDeclToUnfold), simp/theorems.fs's toUnfold words and
+\ lf-simp-with-prio, simp/main.fs's unfold? and simpMatch, simp/args.fs's
+\ error 516, defeq.fs's isDefEqProjInst, over the equation slice and its
+\ format-4.2 data, by the classes of
+\ docs/development/TEST_COVERAGE_REVIEW.md:
+\ 1. outcomes: a structural recursion, a definition by cases (its matcher
+\    reduced by simpMatch), its name erased (its equation rewrites), the
+\    name and the equation erased (no progress, 500), given again after
+\    -' (back), a reducible definition (toUnfold alone), a constructor and
+\    a class's projection (nothing unfolds: 500), <- on a definition (516,
+\    also of the text), a definition of the text (93: no key for its
+\    constant), equations the export left out (99), a recursive
+\    definition without smart unfolding (its equations alone);
+\ 2. interfaces: each kind's entries (equation theorems, priorities
+\    100 - i, toUnfold), spu-prio past 100 equations, the toUnfold flags
+\    of a text declaration (add, erase, add again), unfold?'s partial
+\    application check (#2042) and irreducible guard, lf-any-head!'s flag
+\    read once, isDefEqProjInst: false where no side is a class projection;
+\ 3. stack effects: each T{ }T checks the depth;
+\ 5. resources: every heap allocation of a run refused in turn: the
+\    answer or full;
+\ 6. state: the priority back after a throw; a refused run leaves the
+\    next one working.
+\ The end-to-end runs against pinned Lean are check.py's. Nothing here
+\ accepts a theorem: only the kernel's check does.
+include ../../../support/heap-watch.fs
+require ../../../support/tester.fs
+include ../../../support/meta-sweeps.fs
+require ../../../../src/load/checker.fs
+require ../../../../src/load/front.fs
+require ../../../../src/cli/check-lf.fs
+require ../../../support/tactic-text.fs
+decimal
+
+4000000 lf-term-capacity! drop  100000 lf-cref-capacity! drop
+T{ s" tests/front/eqns-slice.ndjson" true lfc-library-open -> outcome-ok }T
+: elab-open ( c-addr u -- outcome outcome ) lfc-elab-file! lfc-elab-read lfc-rooms ;
+T{ s" tests/front/eqns-slice.elab.ndjson" elab-open -> outcome-ok outcome-ok }T
+lf-author-begin
+: ran ( c-addr u c-addr' u' -- code ) tactic-ran lf-tac-forget ;
+: made ( x outcome -- x ) ok? 0= abort" simp-unfold: not made" ;
+: decl ( c-addr u -- d ) lfa-intern lf-menv-find made ;
+: add-goal ( -- c-addr u )
+  s" Nat explicit: n Nat explicit: m n m Nat.succ Nat.add n m Nat.add Nat.succ =" ;
+: pred-goal ( -- c-addr u ) s" Nat explicit: n n Nat.succ Nat.pred n =" ;
+: bne-beq ( -- c-addr u )
+  s" Type implicit: α α BEq instance: i α explicit: a α explicit: b a b BEq.beq Bool.true =" ;
+: bne-not ( -- c-addr u )
+  s" Type implicit: α α BEq instance: i α explicit: a α explicit: b a b bne a b BEq.beq Bool.not =" ;
+: dbl-def ( -- c-addr u ) s" def dbl Nat explicit: n Nat := n n Nat.add end dbl" ;
+
+\ ---- A probe tactic: probe-xt run inside the proof, the goal kept.
+variable probe-xt  ' noop probe-xt !
+: probe ( i -- ) drop probe-xt @ execute ;
+tac-shape-plain lf-tactic: by-probe constant tac-k-probe
+' probe tac-k-probe lf-tactic-action!
+create got 8 cells allot
+: got! ( x i -- ) cells got + ! ;
+: got@ ( i -- x ) cells got + @ ;
+: probed ( xt -- code )
+  probe-xt ! pred-goal s" by-probe by-simp-only[ ' Nat.pred ]" ran ['] noop probe-xt ! ;
+
+\ ---- 1. Outcomes through LeanForth text.
+T{ add-goal s" by-simp-only[ ' Nat.add ]" ran -> 0 }T
+T{ pred-goal s" by-simp-only[ ' Nat.pred ]" ran -> 0 }T
+T{ pred-goal s" by-simp-only[ ' Nat.pred -' Nat.pred ]" ran -> 0 }T
+T{ add-goal s" by-simp-only[ ' Nat.add -' Nat.add -' Nat.add.eq_2 ]" ran -> 500 }T
+T{ add-goal s" by-simp-only[ ' Nat.add -' Nat.add -' Nat.add.eq_2 ' Nat.add ]" ran -> 0 }T
+\ GE.ge, reducible (ignoreEquations): toUnfold alone, unfolded.
+T{ s" Nat explicit: n Nat explicit: m m n ≤ explicit: h n m ≥"
+   s" by-simp-only[ ' GE.ge ] ' h by-exact" ran -> 0 }T
+\ A constructor (no equations: toUnfold, unfoldDefinition? none): 500. A
+\ class's projection function the set names, which reduceProjFn?
+\ unfolds at instances transparency (Main.lean:91-104; i.1 a b here):
+\ not supported yet, never no progress. Not named, it is left as it is:
+\ bne a b unfolds to !(a == b), and rfl closes the goal.
+T{ s" Nat explicit: n Nat explicit: m n Nat.succ m Nat.succ =" s" by-simp-only[ ' Nat.succ ]"
+   ran -> 500 }T
+T{ bne-beq s" by-simp-only[ ' BEq.beq ]" ran -> 99 }T
+T{ bne-not s" by-simp-only[ ' bne ]" ran -> 0 }T
+\ <- on a definition: 516, of the library and of the text; a definition
+\ of the text: 93 (discr-keys.fs keys only the data's constants).
+T{ pred-goal s" by-simp-only[ ' Nat.pred <- ]" ran -> 516 }T
+dbl-def tt-prelude 2!
+T{ s" Nat explicit: n n n Nat.add ' dbl n $ =" s" by-simp-only[ ' dbl <- ]" ran -> 516 }T
+T{ s" Nat explicit: n ' dbl n $ n n Nat.add =" s" by-simp-only[ ' dbl ]" ran -> 93 }T
+0 0 tt-prelude 2!
+\ Equations the export left out (Nat.mul): not supported yet, never none.
+T{ s" Nat explicit: n n Nat.zero Nat.mul Nat.zero =" s" by-simp-only[ ' Nat.mul ]" ran -> 99 }T
+\ 6. After every refusal above, a run still works.
+T{ pred-goal s" by-simp-only[ ' Nat.pred ]" ran -> 0 }T
+
+\ ---- 2. mkSimpEntryOfDeclToUnfold's entries: the theorems, the first's
+\ and the last's priority (-1: none), and whether d is to unfold.
+: thm-prio ( i -- n ) dup 0 lf-simp-thms# within if lf-simp-thm-prio else drop -1 then ;
+: entries ( d -- n p0 p1 unfold? )
+  lf-simp-set-new dup lf-simp-add-unfold-decl lf-simp-unfold?
+  lf-simp-thms# 0 thm-prio lf-simp-thms# 1- thm-prio 3 roll ;
+: entries! ( c-addr u -- ) decl entries 3 got! 2 got! 1 got! 0 got! ;
+: got4 ( -- n p0 p1 unfold? ) 0 got@ 1 got@ 2 got@ 3 got@ ;
+: e-add ( -- ) s" Nat.add" entries! ;
+: e-pred ( -- ) s" Nat.pred" entries! ;
+: e-bne ( -- ) s" bne" entries! ;
+: e-succ ( -- ) s" Nat.succ" entries! ;
+: e-beq ( -- ) s" BEq.beq" entries! ;
+: e-ge ( -- ) s" GE.ge" entries! ;
+T{ ' e-add probed got4 -> 0 2 100 99 true }T
+T{ ' e-pred probed got4 -> 0 2 100 99 true }T
+T{ ' e-bne probed got4 -> 0 1 100 100 true }T
+T{ ' e-succ probed got4 -> 0 0 -1 -1 true }T
+T{ ' e-beq probed got4 -> 0 0 -1 -1 true }T
+T{ ' e-ge probed got4 -> 0 0 -1 -1 true }T
+\ reduceProjFn?'s refusal alone (sm-proj-unfolds?): a class projection
+\ once the set names it, a structure projection (Array.toList) always, a
+\ definition never.
+: p-proj ( -- )
+  lf-simp-set-new s" BEq.beq" decl dup sm-proj-unfolds? 0 got!
+  dup lf-simp-add-unfold sm-proj-unfolds? 1 got!
+  s" Array.toList" decl sm-proj-unfolds? 2 got! s" Nat.add" decl sm-proj-unfolds? 3 got! ;
+T{ ' p-proj probed got4 -> 0 false true true false }T
+\ Past 100 equations: 1 for each, 0 for the last.
+T{ 3 0 spu-prio 3 2 spu-prio 100 99 spu-prio 101 0 spu-prio 101 100 spu-prio
+   -> 100 98 1 1 0 }T
+\ lf-simp-with-prio: its rules at n, the default back after, a throw too.
+T{ 7 ' sth-prio-now lf-simp-with-prio sth-prio-now -> 7 lf-simp-default-prio }T
+: prio-throw ( -- ) 55 throw ;
+T{ 0 ' prio-throw ' lf-simp-with-prio catch nip nip sth-prio-now -> 55 lf-simp-default-prio }T
+\ lf-with-simp-neutral: neutral inside, nested too; the default after,
+\ a throw too.
+: neutral? ( -- flag ) mcfg mcfg-neutral @ 0<> ;
+: neutral2 ( -- flag flag ) ['] neutral? lf-with-simp-neutral neutral? ;
+T{ ' neutral2 lf-with-simp-neutral neutral? -> true true false }T
+T{ ' prio-throw ' lf-with-simp-neutral catch nip neutral? -> 55 false }T
+\ toUnfold of a declaration of the text: added, erased, added again.
+: t-flags ( -- )
+  lf-simp-set-new s" dbl" decl dup lf-simp-unfold? 0 got!
+  dup lf-simp-add-unfold dup lf-simp-unfold? 1 got!
+  dup false lf-simp-decl-origin lf-simp-erase dup lf-simp-unfold? 2 got!
+  dup lf-simp-add-unfold lf-simp-unfold? 3 got! ;
+dbl-def tt-prelude 2!
+T{ ' t-flags probed got4 -> 0 false true false true }T
+0 0 tt-prelude 2!
+\ unfold?'s #2042 check: bne (no smart unfolding) unapplied is not
+\ unfolded, applied to its four arguments it is; Nat.add (smart
+\ unfolding) skips the check. An irreducible definition (Nat.div) is not
+\ unfolded (unfoldDefinitionAny?): the term back as it was.
+: bne-at ( -- e ) s" bne" 0 lf-mk-const1 ;
+T{ bne-at s" bne" decl sm-arity-ok? s" Nat.add" lf-mk-const0 s" Nat.add" decl sm-arity-ok?
+   -> false true }T
+T{ bne-at dup s" bne" decl sm-unfold-decl = -> true }T
+T{ s" bne" decl sm-irreducible? s" Nat.div" decl sm-irreducible? -> false true }T
+: div00 ( -- e ) s" Nat.div" lf-mk-const0 s" Nat.zero" lf-mk-const0 dup 2 lf-mk-app-n ;
+T{ div00 dup s" Nat.div" decl sm-unfold-decl = -> true }T
+\ lf-any-head!: read once (lf-any-head? clears it); unfold.fs's head
+\ lookup at transparency all with it, the configured one without. So
+\ Nat.pred Nat.zero (implicit_reducible) unfolds at reducible
+\ transparency (unfoldDefinition?'s ignoreTransparency).
+T{ true lf-any-head! lf-any-head? lf-any-head? -> true false }T
+T{ true lf-any-head! uf-head-mode uf-head-mode lf-defeq-mode = -> lf-tr-all true }T
+: pz ( -- e ) s" Nat.pred" lf-mk-const0 s" Nat.zero" lf-mk-const0 lf-mk-app ;
+: pz-unfolded ( -- e' ) pz s" Nat.pred" decl sm-unfold-decl ;
+T{ ' pz-unfolded lf-tr-reducible lf-meta-at pz lf-meta-eqv lf-must -> false }T
+\ isDefEqProjInst: no side's head a class projection, so dbl n =?= n + n
+\ at implicit transparency answers false (Lean's strict check of
+\ dbl.eq_1), not unsupported.
+: p-strict ( -- )
+  lf-tac-main lf-goal-type lf-instantiate! dup lf-term-first@ lf-term-second@
+  swap lf-term-second@ ['] lf-meta-defeq lf-tr-implicit lf-meta-at 1 got! 0 got! ;
+' p-strict probe-xt !
+dbl-def tt-prelude 2!
+T{ s" Nat explicit: n ' dbl n $ n n Nat.add =" s" by-probe ' dbl by-unfold by-rfl" ran
+   0 got@ 1 got@ -> 0 false outcome-ok }T
+0 0 tt-prelude 2!
+' noop probe-xt !
+
+\ ---- eqns.fs and aux-lemma.fs's realizeConst. A matcher and a
+\ constructor have no equation theorems (shouldGenerateEqnThms). A
+\ definition of the text: dbl.eq_1 made once, its tag (the strict check:
+\ false) kept and read back by lf-defeq-tag?; asked again in the same
+\ theorem, the file's declaration answers.
+: eqns# ( c-addr u -- n ) decl lf-eqns-get nip ;
+T{ s" Nat.pow.match_1" eqns# s" Nat.succ" eqns# -> 0 0 }T
+: eq1 ( -- d ) s" dbl" decl lf-eqns-get drop @ ;
+: p-realize ( -- ) eq1 0 got! eq1 1 got! 0 got@ lf-defeq-tag? 2 got! ;
+dbl-def tt-prelude 2!
+T{ ' p-realize probed 0 got@ 1 got@ = 2 got@ -> 0 true false }T
+0 0 tt-prelude 2!
+\ Meta.unfold's refusals: a let anywhere in e (letToHave, not ported),
+\ a raw literal reached with the neutral configuration (foldRawNatLit).
+: refused1 ( x xt -- outcome ) catch ?dup if nip lf-meta-outcome else drop outcome-ok then ;
+: refused2 ( x y xt -- outcome )
+  catch ?dup if nip nip lf-meta-outcome else 2drop outcome-ok then ;
+: zero-c ( -- e ) s" Nat.zero" lf-mk-const0 ;
+T{ zero-c zero-c lf-tag-let lf-term-binary drop 0 ' lf-simp-unfold refused2
+   -> outcome-unsupported }T
+T{ 5 lf-nat-lit drop ' sm-uf-reduce refused1 -> outcome-unsupported }T
+\ reduceMatcher? of no term: invalid.
+T{ -1 lf-reduce-matcher -> -1 false outcome-invalid }T
+\ A binder in a dependent argument is scanned in unfold's walk (the
+\ type Nat -> Nat of the Eq of two functions); the walk under the
+\ lambdas after it is not supported yet (93; Lean unfolds there).
+T{ s" Nat explicit: n Nat explicit: x x n Nat.add fun Nat explicit: x x n Nat.add fun ="
+   s" ' Nat.add by-unfold by-rfl" ran -> 93 }T
+
+\ ---- 1. A recursive definition without smart unfolding (Nat.add with
+\ its smart-unfolding record dropped, tests/front/test_eqn_data.py): its
+\ equations, not its name (unfoldEvenWithEqns false); eq_2 rewrites.
+T{ s" tests/front/eqn-data/no-sunfold-add.elab.ndjson" elab-open -> outcome-ok outcome-ok }T
+T{ ' e-add probed got4 -> 0 2 100 99 false }T
+T{ add-goal s" by-simp-only[ ' Nat.add ]" ran -> 0 }T
+T{ s" tests/front/eqns-slice.elab.ndjson" elab-open -> outcome-ok outcome-ok }T
+
+\ ---- 5. Every heap allocation of a run refused in turn: the answer or full.
+: su-anew ( -- )
+  sm-acts sweep-slab-anew sm-xs sweep-slab-anew sr-frames sweep-slab-anew
+  sr-xs sweep-slab-anew aux-branch sweep-slab-anew aux-tags sweep-slab-anew
+  sg-frames sweep-slab-anew eqs-out sweep-slab-anew simp-thms sweep-slab-anew ;
+' su-anew sweep-slabs-xt !
+: p-pred ( x -- code outcome ) drop pred-goal s" by-simp-only[ ' Nat.pred ]" text-full ;
+T{ 0 ' p-pred heap-sweep swept? -> true }T   lf-tac-forget
+' noop sweep-slabs-xt !
+.( simp-unfold test.fs: all tests passed) cr
+bye

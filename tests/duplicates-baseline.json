@@ -1073,7 +1073,7 @@
   "tokens": 6
  },
  "8c62bb325216": {
-  "copies": 8,
+  "copies": 9,
   "kind": "shape",
   "members": [
    "src/core/levels.fs:lf-level-child-params?",
@@ -1081,6 +1081,7 @@
    "src/front/mvars.fs:mv-value-of",
    "src/front/mvars.fs:mvl-value-of",
    "src/front/mvars.fs:mvl-open?",
+   "src/front/simp/theorems.fs:so-unfold-name?",
    "src/kernel/environment.fs:lf-env-valid?",
    "src/kernel/mixed-open.fs:lf-open-quick?",
    "src/present/print-forth.fs:lf-pf-declarable?"
@@ -1328,7 +1329,7 @@
   "tokens": 6
  },
  "aca78af72b77": {
-  "copies": 10,
+  "copies": 9,
   "kind": "shape",
   "members": [
    "src/core/level-scope.fs:lf-lscope-context-valid?",
@@ -1336,7 +1337,6 @@
    "src/front/defeq-delta.fs:dd-packed-step",
    "src/front/elab-data.fs:ed-wrapped?",
    "src/front/mvars.fs:mv-free?",
-   "src/front/simp/theorems.fs:so-unfold-name?",
    "src/kernel/environment.fs:lf-env-skipped?",
    "src/present/binder-table.fs:lf-pres-current",
    "src/present/print-analysis.fs:lf-pp-applied?",
@@ -1376,7 +1376,7 @@
   "tokens": 10
  },
  "b441222231c7": {
-  "copies": 21,
+  "copies": 23,
   "kind": "shape",
   "members": [
    "src/cli/leanforth.fs:cli-fed-report",
@@ -1385,6 +1385,8 @@
    "src/core/names.fs:lf-name-ops",
    "src/front/elab-app.fs:ea-strict",
    "src/front/instantiate.fs:in-leaf",
+   "src/front/simp/main.fs:sm-kept-node?",
+   "src/front/simp/main.fs:sm-split?",
    "src/front/whnf.fs:wc-srec",
    "src/import/run-replay.fs:rp-verdict-code",
    "src/kernel/env-schedule.fs:lf-sch-settled",
@@ -1761,12 +1763,11 @@
   "tokens": 11
  },
  "eba24912d740": {
-  "copies": 4,
+  "copies": 3,
   "kind": "shape",
   "members": [
    "src/cli/check-run.fs:ck-carried?",
    "src/core/terms.fs:lf-term-root?",
-   "src/front/simp/theorems.fs:lf-simp-unfold?",
    "src/present/print-forth.fs:lf-pf-capturable?"
   ],
   "reason": "false positive: the guarded test `dup a? if b else drop false then` (or with 2dup/2drop) of two different words",

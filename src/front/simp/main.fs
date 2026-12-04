@@ -168,26 +168,33 @@ end-structure
 : sm-decl-iota? ( d -- flag )   \ reduceRecMatcher? may fire
   dup sm-kind-iota? if drop true exit then
   dup lf-menv-matcher? lf-must if drop true exit then lf-menv-aux-recursor? lf-must ;
-: sm-struct-proj? ( d -- flag )   \ reduceProjFn? unfolds a structure's
-  dup lf-menv-proj-fn? lf-must if lf-menv-proj-class? lf-must 0= else drop false then ;
+\ reduceProjFn? (Main.lean:76-104) unfolds a structure's projection, and a
+\ class's when the set names it (simp [LT.lt]: isDeclToUnfold, 91); a
+\ class projection the set does not name is none.
+: sm-proj-unfolds? ( d -- flag )
+  dup lf-menv-proj-fn? lf-must 0= if drop false exit then
+  dup lf-menv-proj-class? lf-must if lf-simp-unfold? else drop true then ;
 : sm-iota-check ( app? d -- ) swap if sm-decl-iota? if lf-unported then else drop then ;
 : sm-head-check ( e -- )
   dup lf-term-app? swap sm-head-decl 0= if drop exit then
-  dup sm-struct-proj? if lf-unported then sm-iota-check ;
+  dup sm-proj-unfolds? if lf-unported then sm-iota-check ;
 \ zeta, proj, mdata and foldRawNatLit's nodes.
 lf-tag-let lf-tag-let-nondep lf-tag-projection lf-tag-annotation lf-tag-lit 5 lf-tags
   constant sm-odd-tags
 : sm-odd-tag? ( tag -- flag ) sm-odd-tags lf-tag-in? ;
 \ unfold? (Main.lean:189-206; autoUnfold off): a head the set unfolds
 \ (simp/theorems.fs's lf-simp-unfold?: simp [f]'s names, the default
-\ set's simp_unfold records) that is no projection function:
+\ set's simp_unfold records) that is no projection function (unfold?'s
+\ none for one, 197; every projection the set names is refused before,
+\ by sm-head-check as reduceProjFn?'s):
 \ unfoldDeclToUnfold? (172-187): when f has no smart unfolding, none for
 \ a partial application (f's value's head lambdas more than e's
 \ arguments, #2042); then unfoldDefinitionAny? (70): none for an
 \ irreducible f, else unfoldDefinition? with f's transparency ignored
 \ (meta-config.fs's lf-any-head!), under withSimpMetaConfig.
-: sm-unfold? ( e -- flag ) sm-head-decl if lf-simp-unfold? else false then ;
-: sm-lambdas ( value -- n ) 0 swap begin dup lf-term-lam? while lf-term-second@ swap 1+ swap repeat drop ;
+: sm-unfold? ( c -- flag ) lf-const-name lf-menv-find lf-must lf-simp-unfold? ;
+: sm-lambdas ( value -- n )
+  0 swap begin dup lf-term-lam? while lf-term-second@ swap 1+ swap repeat drop ;
 : sm-arity-ok? ( e d -- flag )   \ #2042
   dup lf-menv-smart? lf-must if 2drop true exit then
   lf-menv-value 0= if drop false exit then sm-lambdas swap lf-meta-args# > 0= ;
@@ -196,9 +203,8 @@ lf-tag-let lf-tag-let-nondep lf-tag-projection lf-tag-annotation lf-tag-lit 5 lf
 : sm-unfold-any ( e -- e' ) ['] sm-any lf-with-simp-meta lf-must drop ;
 : sm-unfold-decl ( e d -- e' )
   2dup sm-arity-ok? 0= if drop exit then sm-irreducible? if exit then sm-unfold-any ;
-: sm-unfold-step ( e -- e' )
-  dup sm-head-decl 0= if exit then dup lf-menv-proj-fn? lf-must if drop exit then
-  dup lf-simp-unfold? if sm-unfold-decl else drop then ;
+: sm-unfold-step ( e -- e' )   \ a projection function the set names: sm-head-check's
+  dup sm-head-decl 0= if exit then dup lf-simp-unfold? if sm-unfold-decl else drop then ;
 : sm-uf-reduce ( e -- e' )   \ neutralConfig: beta, proj, iota, zeta, unfold? off
   dup lf-term-tag@ lf-tag-lit = if lf-unported then ;
 : sm-reduce-step ( e -- e' )
@@ -254,7 +260,7 @@ defer lf-simp-dprocs? ( e post? -- flag )   ' lf-simp-no-dprocs is lf-simp-dproc
 64 constant sm-scan-most
 1 cells context-slab: sm-scan
 : sm-plain-const? ( c -- flag )
-  dup sm-unfold? 0= swap lf-const-name lf-menv-find lf-must sm-struct-proj? 0= and ;
+  dup sm-unfold? 0= swap lf-const-name lf-menv-find lf-must sm-proj-unfolds? 0= and ;
 : sm-iota-of? ( c -- flag ) lf-const-name lf-menv-find lf-must sm-decl-iota? ;
 : sm-head-ok? ( h -- flag )   \ a node's head: itself when no application
   dup lf-term-tag@ case
@@ -410,7 +416,8 @@ defer sm-loop-call ( e cont -- e frames xt )
   lf-simp-done = if sm-joined sm-finish else sm-joined sm-post-continue then ;
 \ postDefault (Rewrite.lean:542): rewritePost, then the post simprocs.
 : sm-post ( e2 h2 -- ... )
-  sm-unfolding? if sm-finish exit then over lf-simp-post false lf-simp-rewrite? if sm-joined sm-post-continue exit then
+  sm-unfolding? if sm-finish exit then
+  over lf-simp-post false lf-simp-rewrite? if sm-joined sm-post-continue exit then
   over true lf-simp-procs sm-post-stepped ;
 : sm-stepped ( e2 h2 frames -- ... ) sm-joined-h sm-post ;
 : sm-step-call ( e -- e frames xt ) ['] sm-stepped ['] sm-step sm-call ;
@@ -430,7 +437,8 @@ defer sm-loop-call ( e cont -- e frames xt )
   dup lf-term-app? 0= if drop false exit then
   sm-head-decl if lf-menv-matcher? lf-must else false then ;
 : sm-match? ( e -- e' true | e false )
-  dup sm-matcher-app? 0= if false exit then ['] lf-reduce-matcher lf-with-simp-meta lf-must ;
+  dup sm-matcher-app? 0= if false exit then
+  ['] lf-reduce-matcher lf-with-simp-meta lf-must ;
 : sm-match-check ( e -- e )
   dup dup lf-term-app? swap sm-head-decl if sm-iota-check else drop then ;
 \ The pre simprocs' step (simpLoop, Main.lean:691): done cached as it is,
@@ -444,7 +452,8 @@ defer sm-loop-call ( e cont -- e frames xt )
 \ continue.
 : sm-uf-reduced ( e' h -- e'' h ) >r lf-reduce-matcher lf-must drop r> ;
 : sm-uf-pre ( e -- e' h true | e false )
-  dup sm sm-unfold @ 1- lf-simp-try-theorem? if rot drop sm-uf-reduced true else false then ;
+  dup sm sm-unfold @ 1- lf-simp-try-theorem? 0= if false exit then
+  rot drop sm-uf-reduced true ;
 : sm-uf-loop ( e -- ... ) sm-uf-pre if sm-finish else lf-simp-none sm-pre-continue then ;
 : sm-pre-match ( e -- ... )
   sm-match? if lf-simp-none sm-again exit then
@@ -466,7 +475,8 @@ defer sm-loop-call ( e cont -- e frames xt )
   1 2 sm-cache memo-ready lf-must ;
 : sm-ready ( max -- )
   sm-frames frame-busy? if lf-unported then
-  sm sm-max ! 0 sm sm-steps ! 0 sm sm-unfold ! sm-acts slab-clear sm-xs slab-clear sm-cache-ready
+  sm sm-max ! 0 sm sm-steps ! 0 sm sm-unfold !
+  sm-acts slab-clear sm-xs slab-clear sm-cache-ready
   lf-simp-rewrite-reset sm-frames frame-reset max-n sm-frames frame-budget drop ;
 : sm-root ( e frames cont -- e frames xt ) nip sm-simp-call ;
 : sm-walk ( e -- e' h ) sm-frames ['] sm-root frame-through drop ;

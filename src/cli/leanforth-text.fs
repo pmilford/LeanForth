@@ -22,7 +22,6 @@ require ./check-lf.fs
 require ../front/meta-config.fs
 require ../front/elab-decl.fs
 require ../front/step-log.fs
-require ../front/eqns.fs
 require ./leanforth.fs
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
@@ -93,7 +92,6 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
   lfc-failed? if cli-text-error exit then lfc-refused? if cli-records-error exit then
   cli-fed-tally cli-fed-report cli-open-parts cli-steps-write ;
 : cli-text-load ( -- outcome )
-  0 cli-file lf-file-module!
   cli-library-file lfc-env! cli-elab-file lfc-elab-file!
   0 cli-file cli-checked? ck-lf-load ;
 : cli-text-loaded ( -- outcome )

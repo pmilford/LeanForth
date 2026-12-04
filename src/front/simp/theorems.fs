@@ -166,7 +166,8 @@ end-structure
 : so-decl-kind? ( o -- flag ) so-kind dup so-k-data = swap so-k-text = or ;
 : so-unfold-of ( o -- o' ) so-key so-unfold ;
 : so-unfold-data? ( o -- flag )
-  dup so-kind so-k-data = lf-simp-default? and if so-key simp-unfold? else drop false then ;
+  dup so-kind so-k-data = lf-simp-default? and 0= if drop false exit then
+  so-key simp-unfold? ;
 : so-unfolds? ( o -- flag )   \ o a .decl origin
   dup so-unfold-of so-flags@ dup so-erased and if 2drop false exit then
   so-in and if drop true else so-unfold-data? then ;

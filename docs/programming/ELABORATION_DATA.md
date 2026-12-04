@@ -989,8 +989,10 @@ format 4.1 and Init alone, 186 of 640 equal to Lean's node for node, 80 helpers 
 Tests: `tests/front/eqn-data.fs` (the equation slice `tests/front/eqns-slice.ndjson`, cut by
 `scripts/export-slice.py` from the roots of `tests/front/eqns-slice.roots` in the export with equations and
 re-exported by `scripts/ndjson-reexport.sh` (the slice of that export is not yet the re-exporter's fixed point:
-its name indices start at 2), and its 4.2 data; 27 fixtures of
-`tests/front/eqn-data/`; a heap sweep; a context freed), `tests/front/test_eqn_data.py` (the fixtures; the
+its name indices start at 2), and its 4.2 data; 30 fixtures of
+`tests/front/eqn-data/`; a heap sweep; a context freed), `tests/front/test_eqn_data.py` (the fixtures, and one
+whole file, `no-sunfold-add.elab.ndjson`: the slice's data without `Nat.add`'s smart-unfolding record, which
+`tests/front/tactics/simp-unfold/test.fs` reads for a recursive definition without smart unfolding; the
 finisher kept, left-out and dropped records and its two refusals); faults in `tests/mutants/faults.d/eqn-data.toml`.
 
 ## Unification hints: not in the data

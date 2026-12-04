@@ -122,8 +122,8 @@ equivalent = "review simp-family-1-d M2: the rule '* adds for an erased hypothes
 [[fault]]
 id = "simp-unerase-skipped"
 file = "src/front/simp/args.fs"
-old = '''  sar-node-decl swap 2dup lf-simp-decl-origin lf-simp-unerase'''
-new = '''  sar-node-decl swap 2dup lf-simp-decl-origin drop'''
+old = '''  swap 2dup lf-simp-decl-origin lf-simp-unerase true swap lf-simp-add-const ;'''
+new = '''  swap 2dup lf-simp-decl-origin drop true swap lf-simp-add-const ;'''
 test = "$GFORTH tests/front/tactics/simp-5/test.fs"
 reason = "review M2 r03: a rule given after -' of itself stays erased (uneraseSimpEntry, Elab/Tactic/Simp.lean:440): simp only [Nat.add_zero, -Nat.add_zero, Nat.add_zero] makes no progress"
 
@@ -178,8 +178,8 @@ reason = "review M6 (the reviewer's r05): a failed alternative's helper declarat
 [[fault]]
 id = "aux-cache-not-cut"
 file = "src/front/aux-lemma.fs"
-old = '''  auxs-cache @ aux-cache slab-cut ;'''
-new = '''  drop ;'''
+old = '''  dup auxs-cache @ aux-cache slab-cut  dup auxs-branch @ aux-branch slab-cut'''
+new = '''  dup auxs-branch @ aux-branch slab-cut'''
 test = "$GFORTH tests/front/tactics/simp-5/test.fs"
 reason = "review M6 (the reviewer's r07): a failed alternative's helper kept in the cache, so the next alternative reuses a declaration that was dropped"
 

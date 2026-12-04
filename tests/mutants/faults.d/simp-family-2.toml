@@ -122,24 +122,24 @@ reason = "a live memo made ready keeps its entries: a transform or simp run woul
 [[fault]]
 id = "unfold-eq-def-ignored"
 file = "src/front/meta-tactic/unfold.fs"
-old = '''  dup lf-menv-find lf-must muf-eq-def? if lf-unported then lf-delta-expand ;'''
-new = '''  lf-delta-expand ;'''
+old = '''  dup lf-menv-find lf-must lf-unfold-eqn-get if nip muf-simp exit then'''
+new = '''  dup lf-menv-find lf-must lf-unfold-eqn-get if drop then'''
 test = "$GFORTH tests/front/tactics/unfold/test.fs"
 reason = "unfold delta-expands a recursive definition, where Lean rewrites with its eq_def through Simp.main (Unfold.lean:21-31)"
 
 [[fault]]
 id = "unfold-left-out-is-none"
-file = "src/front/meta-tactic/unfold.fs"
-old = '''  lf-menv-elab if lf-unfold-eqn-for lf-must nip else false then ;'''
-new = '''  lf-menv-elab if lf-unfold-eqn-for drop nip else false then ;'''
+file = "src/front/eqns.fs"
+old = '''  dup lf-unfold-eqn-for lf-must 0= if 2drop false exit then'''
+new = '''  dup lf-unfold-eqn-for drop 0= if 2drop false exit then'''
 test = "$GFORTH tests/front/tactics/unfold/test.fs"
 reason = "a definition whose equation data the export left out is taken to have no eq_def (none), where it is unknown"
 
 [[fault]]
 id = "unfold-same-not-refused"
 file = "src/front/tactics/unfold.fs"
-old = '''  2dup lf-meta-eqv lf-tac-must if drop swap tuf-failed then nip nip ;'''
-new = '''  nip nip ;'''
+old = '''  >r 2dup lf-meta-eqv lf-tac-must if drop swap tuf-failed then nip nip r> ;'''
+new = '''  >r nip nip r> ;'''
 test = "$GFORTH tests/front/tactics/unfold/test.fs"
 reason = "unfold that changes nothing succeeds, where Lean fails with 'Tactic `unfold` failed to unfold' (Unfold.lean:36-37)"
 
@@ -178,8 +178,8 @@ reason = "the terms are elaborated outside the main goal's context (evalUnfold's
 [[fault]]
 id = "unfold-let-not-zeta"
 file = "src/front/tactics/unfold.fs"
-old = '''  dup lf-meta-fvar? if lf-zeta-delta-fvar else lf-const-name lf-unfold-decl then ;'''
-new = '''  dup lf-meta-fvar? if drop else lf-const-name lf-unfold-decl then ;'''
+old = ''': tuf-let ( t fvar -- t' h ) lf-zeta-delta-fvar lf-simp-none ;'''
+new = ''': tuf-let ( t fvar -- t' h ) drop lf-simp-none ;'''
 test = "$GFORTH tests/front/tactics/unfold/test.fs"
 reason = "a let variable is left in place, where Lean's zetaDeltaFVars puts its value in"
 
@@ -198,3 +198,124 @@ old = ''': tuf-local-name ( e hyp -- name ) over lf-meta-fvar? if nip else drop 
 new = ''': tuf-local-name ( e hyp -- name ) drop tuf-name ;'''
 test = "GFORTH=$GFORTH python3 tests/front/tactics/unfold/check.py"
 reason = "error 507 at a hypothesis names the let variable, where Lean's zetaDeltaLocalDecl prints the hypothesis (Unfold.lean:58)"
+
+[[fault]]
+id = "unfold-matcher-not-reduced"
+file = "src/front/simp/main.fs"
+old = ''': sm-uf-reduced ( e' h -- e'' h ) >r lf-reduce-matcher lf-must drop r> ;'''
+new = ''': sm-uf-reduced ( e' h -- e'' h ) ;'''
+test = "$GFORTH tests/front/tactics/unfold/test.fs"
+reason = "Meta.unfold's pre takes the eq_def's result without reduceMatcher? (Unfold.lean:25): Nat.add Nat.zero Nat.zero stays a match, not Nat.zero"
+
+# ---- simp [f]: mkSimpEntryOfDeclToUnfold, toUnfold, unfold?, simpMatch, 516
+[[fault]]
+id = "simp-unfold-one-priority"
+file = "src/front/simp/preprocess.fs"
+old = ''': spu-prio ( n i -- prio ) over 100 > if 1+ = if 0 else 1 then exit then nip 100 swap - ;'''
+new = ''': spu-prio ( n i -- prio ) 2drop 100 ;'''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "every equation at priority 100, where mkSimpEntryOfDeclToUnfold gives the i-th 100 - i (SimpTheorems.lean:576)"
+
+[[fault]]
+id = "simp-unfold-even-always"
+file = "src/front/simp/preprocess.fs"
+old = '''  dup lf-menv-smart? lf-must if drop true else spu-recursive? 0= then ;'''
+new = '''  drop true ;'''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "a recursive definition without smart unfolding put in toUnfold beside its equations (unfoldEvenWithEqns, SimpTheorems.lean:550)"
+
+[[fault]]
+id = "simp-unfold-projection-eqns"
+file = "src/front/simp/preprocess.fs"
+old = '''  dup lf-menv-proj-fn? lf-must if drop true else lf-menv-reducible? lf-must then ;'''
+new = '''  lf-menv-reducible? lf-must ;'''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "a projection function's equations asked for (ignoreEquations, SimpTheorems.lean:534): BEq.beq's are left out, so simp [BEq.beq] is refused"
+
+[[fault]]
+id = "simp-unfold-erase-keeps-name"
+file = "src/front/simp/theorems.fs"
+old = '''  dup so-decl-kind? if so-unfold-of dup so-in so-clear so-erased so-set else drop then ;'''
+new = '''  drop ;'''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "eraseCore keeps the name in toUnfold (SimpTheorems.lean:615): simp only [Nat.add, -Nat.add, -Nat.add.eq_2] still unfolds Nat.add"
+
+[[fault]]
+id = "simp-unfold-add-stays-erased"
+file = "src/front/simp/theorems.fs"
+old = '''  false lf-simp-decl-origin so-unfold-of dup so-erased so-clear so-in so-set ;'''
+new = '''  false lf-simp-decl-origin so-unfold-of so-in so-set ;'''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "addDeclToUnfoldCore after an erase leaves the name out (SimpTheorems.lean:654 inserts it again)"
+
+[[fault]]
+id = "simp-prio-not-restored"
+file = "src/front/simp/theorems.fs"
+old = '''  sts sts-prio @ >r swap 1+ sts sts-prio ! catch r> sts sts-prio ! throw ;'''
+new = '''  sts sts-prio @ >r swap 1+ sts sts-prio ! catch r> drop throw ;'''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "the equations' priority left on for the rules added after them (mkSimpTheoremFromConst's prio is the call's own)"
+
+[[fault]]
+id = "simp-unfold-partial-app"
+file = "src/front/simp/main.fs"
+old = '''  lf-menv-value 0= if drop false exit then sm-lambdas swap lf-meta-args# > 0= ;'''
+new = '''  2drop true ;'''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "unfoldDeclToUnfold?'s check for #2042 dropped (Main.lean:184): a partial application of bne unfolded"
+
+[[fault]]
+id = "simp-unfold-irreducible"
+file = "src/front/simp/main.fs"
+old = '''  2dup sm-arity-ok? 0= if drop exit then sm-irreducible? if exit then sm-unfold-any ;'''
+new = '''  2dup sm-arity-ok? 0= if drop exit then drop sm-unfold-any ;'''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "unfoldDefinitionAny? unfolds an irreducible definition (Main.lean:70: never; Mathlib's irreducible_def relies on it)"
+
+[[fault]]
+id = "simp-class-proj-named-none"
+file = "src/front/simp/main.fs"
+old = '''  dup lf-menv-proj-class? lf-must if lf-simp-unfold? else drop true then ;'''
+new = '''  dup lf-menv-proj-class? lf-must if drop false else drop true then ;'''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "reduceProjFn?'s unfolding of a class projection the set names (Main.lean:91) taken as none: simp only [BEq.beq] answers no progress where Lean unfolds to i.1 a b (Init's Option.some_lt_some was accepted with a term other than Lean's)"
+
+[[fault]]
+id = "simp-match-not-reduced"
+file = "src/front/simp/main.fs"
+old = '''  ['] lf-reduce-matcher lf-with-simp-meta lf-must ;'''
+new = '''  false ;'''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "simpMatch's reduceRecMatcher? not tried (Rewrite.lean:378): Nat.pred (Nat.succ n) unfolds to a match that is refused"
+
+[[fault]]
+id = "unfold-head-transparency-kept"
+file = "src/front/unfold.fs"
+old = ''': uf-head-mode ( -- mode ) lf-any-head? if lf-tr-all else lf-defeq-mode then ;'''
+new = ''': uf-head-mode ( -- mode ) lf-defeq-mode ;'''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "unfoldDefinitionAny? at the configured transparency, not ignoring it (WHNF.lean:89): Nat.pred not unfolded at reducible"
+
+[[fault]]
+id = "simp-symm-definition-ignored"
+file = "src/front/simp/args.fs"
+old = '''  swap if sar-symm-unfold then lf-simp-add-unfold-decl ;'''
+new = '''  nip lf-simp-add-unfold-decl ;'''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "<- on a definition taken, where Lean throws error 516 (Elab/Tactic/Simp.lean:279)"
+
+[[fault]]
+id = "defeq-proj-inst-any-definition"
+file = "src/front/defeq.fs"
+old = '''  de-mode-inst? 0= if false exit then de-t de-proj-class? de-s de-proj-class? or ;'''
+new = '''  de-mode-inst? 0= if false exit then true ;'''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "isDefEqProjInst refused for any side, where only a class projection head may unfold (ExprDefEq.lean:2356, isProjInst): dbl n =?= Nat.add n n at implicit transparency unsupported, not false"
+
+[[fault]]
+id = "simp-neutral-leaks"
+file = "src/front/meta-config.fs"
+old = ''': lf-with-simp-neutral ( i*x xt -- j*x ) 1 mcfg-neutral+! catch -1 mcfg-neutral+! throw ;'''
+new = ''': lf-with-simp-neutral ( i*x xt -- j*x ) 1 mcfg-neutral+! catch throw ;'''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "Meta.unfold's Simp.neutralConfig left on after the run (Unfold.lean:14-17 passes it to that Simp.main alone): a later simp of the same context would run without beta, iota and zeta"

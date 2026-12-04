@@ -770,9 +770,11 @@ defer de-args-post ( -- )
 \ none), isDefEqStringLit (a string literal against String.ofList cs: not
 \ ported), isDefEqUnitLike.
 : de-mode-inst? ( -- flag ) df df-mode @ lf-tr-instances lf-tr-implicit one-of2? ;
+\ A head no declaration names is no projection (getProjectionFnInfo?
+\ none); type inference refuses such a term before the late step.
 : de-proj-class? ( t -- flag )
   lf-meta-head dup de-const? 0= if drop false exit then
-  de-decl 0= if false exit then lf-menv-proj-class? de-must and ;
+  de-decl dup if drop lf-menv-proj-class? de-must and then ;
 : de-str? ( t -- flag ) lf-term-tag@ lf-tag-str = ;
 : de-of-list? ( t -- flag ) lf-meta-head s" String.ofList" lf-meta-const-named? ;
 : de-str-list? ( a b -- flag ) de-of-list? swap de-str? and ;

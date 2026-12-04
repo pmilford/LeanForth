@@ -223,13 +223,14 @@ end-structure
 \ unfolding, or not recursive), or when there are none.
 : spu-ignore? ( d -- flag )
   dup lf-menv-proj-fn? lf-must if drop true else lf-menv-reducible? lf-must then ;
-: spu-recursive? ( d -- flag ) lf-menv-elab if lf-recursive? lf-must else false then ;
+: spu-recursive? ( d -- flag ) lf-menv-elab dup if drop lf-recursive? lf-must then ;
 : spu-even? ( d -- flag )
   dup lf-menv-smart? lf-must if drop true else spu-recursive? 0= then ;
 : spu-prio ( n i -- prio ) over 100 > if 1+ = if 0 else 1 then exit then nip 100 swap - ;
 : spu-add ( eqn -- ) true false lf-simp-add-const ;
 : spu-eqn ( n i eqn -- )
-  dup false lf-simp-decl-origin lf-simp-unerase -rot spu-prio ['] spu-add lf-simp-with-prio ;
+  dup false lf-simp-decl-origin lf-simp-unerase
+  -rot spu-prio ['] spu-add lf-simp-with-prio ;
 : spu-eqn-at ( a n i -- a n ) >r over r@ cells + @ over r> rot spu-eqn ;
 : spu-eqns ( a n -- ) dup 0 ?do i spu-eqn-at loop 2drop ;
 : lf-simp-add-unfold-decl ( d -- )

@@ -212,12 +212,14 @@ T{ s" Eq.ndrec" lf-mk-const0 sm-unfold? lf-simp-set-new s" Eq.ndrec" lf-mk-const
    -> true false }T
 T{ with-add0 x=x true lf-simp-procs nip nip -> lf-simp-continue }T
 \ And in the walk: namedPattern Nat x x rfl, its head a definition the
-\ set unfolds, is refused at reduceStep.
+\ set unfolds, is unfolded at reduceStep (unfold?, Main.lean:189: its
+\ value's four head lambdas no more than its four arguments): x, with no
+\ proof (simp family slice 2; unsupported before).
 : named-x ( -- e )
   s" namedPattern" nat lf-level! lf-mk-const1 nat lf-mk-app x0 lf-mk-app x0 lf-mk-app
   x0 lf-mk-eq-refl lf-mk-app ;
 lf-simp-default
-T{ named-x ' simp thrown -> outcome-unsupported }T
+T{ named-x simp -> x0 lf-simp-none }T
 
 \ ---- Every heap allocation of a default-set run refused in turn (its
 \ roots, the theorem records made as a root is built): full or the

@@ -273,7 +273,10 @@ CASES = [
     ("inst", hadd("k", "x"), apps(ADD_ADD, "k", "x"),
      "S2 merge B isDefEqProjInst (ExprDefEq.lean:2356)"),
     ("impl", pair("a", "b"), pair("a", "?n"), None),
-    ("inst", ADD, "k", "FE1c isDefEqProjInst (projection facts, FE1d2)"),
+    # isDefEqProjInst: Nat.add is no class projection (isProjInst,
+    # WHNF.lean:755), and the bare constant has no unfolding (its smart
+    # unfolding): false, as Lean (simp family slice 2).
+    ("inst", ADD, "k", None),
     # Lazy delta's choices (review s2-unfold-a H1): a projection function
     # on one side only unfolds the other side (?n := Prod.fst ..., not a);
     # without metavariables the side of the greater height unfolds first

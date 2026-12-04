@@ -2239,7 +2239,7 @@ A statement's hypothesis is written with a tick when it stands alone,
 | `by-specialize` | `( t -- )` | ordinary | read: a step holding t. Run: a new hypothesis of t's type, named as t's head hypothesis, which goes when nothing depends on it | Replaces the hypothesis h by t = h applied; t's head no hypothesis: 447; a hole of t left open is a new goal before the new main one (Lean's allowNaturalHoles), which text cannot reach yet: a hypothesis applied to a hole is 136. | `specialize t` |
 | `by-revert` | `( h -- )` | ordinary | read: a step holding h. Run: replaces the main goal by one with h, and the hypotheses that depend on it, as binders | Puts h back into the goal; h no hypothesis: 389; a `let` among them: 93. | `revert h` |
 | `by-delta` | `( f -- )` | ordinary | read: a step holding f. Run: replaces the main goal by one with f unfolded, assigned `id` of it | Unfolds the definition f in the goal; nothing to unfold (a theorem's name too): 448; f no constant: 99. | `delta f` |
-| `by-unfold` | `( f -- )` | ordinary; a trailing `at[ h ... ]` may follow | read: a step holding f. Run: in the main goal's context, f elaborated; at each place, the place's type unfolded and changed in place (`id` of the new target; a hypothesis replaced definitionally) | Unfolds the definition f, or the let variable f, at the goal or the hypotheses named (D.14); nothing changed: 507; a local with no value: 508; a recursive definition, or one whose data the export left out: 93; f no constant or local, `at[ * ]`: 99. | `unfold f` |
+| `by-unfold` | `( f -- )` | ordinary; a trailing `at[ h ... ]` may follow | read: a step holding f. Run: in the main goal's context, f elaborated; at each place, the place's type unfolded and changed in place (`id` of the new target; a hypothesis replaced definitionally) | Unfolds the definition f, or the let variable f, at the goal or the hypotheses named (D.14); a recursive definition by its `eq_def` through simp, with a proof; nothing changed: 507; a local with no value: 508; a definition whose data the export left out: 93; f no constant or local, `at[ * ]`: 99. | `unfold f` |
 | `by-unfold[ f ... ]` | `( -- )` | parsing: a list of terms up to `]`; a trailing `at[ h ... ]` may follow | read: a step holding the terms. Run: `by-unfold` of each in order, each at every place named | As `by-unfold`, for several names in order; `<-`: 99. | `unfold f g` |
 | `by-contradiction` | `( -- )` | ordinary | read: a step. Run: assigns the main goal a proof from contradictory hypotheses, removes it | Closes the goal from `False`, `¬p` and `p`, `a ≠ a`, a statement `decide` refutes, or a hypothesis of a type with no constructor and no index (`Empty`: exfalso, then cases); none: 449; an indexed family's case split or `noConfusion` it would need: 99 (not supported yet). | `contradiction` |
 | `by-trivial` | `( -- )` | ordinary | read: a step. Run: the first of Lean's rules for `trivial` that closes the goal | Closes simple goals (`True`, `a = a`, `∧` of such, closed decidable ones, contradictions, a hypothesis); all fail: 381; a rule not supported yet: 99. | `trivial` |
@@ -2268,8 +2268,8 @@ A statement's hypothesis is written with a tick when it stands alone,
 | `'*` | `( r1 ... rn -- )` | ordinary; only right inside `by-simp-only[` or `by-simp[` (83 elsewhere) | read: the values so far become the bracket's rules, then an item of its own | Adds every hypothesis that is a proposition, after the other items, less those `-'` takes out ([D.10](#d10-by-simp-only--simp-only)). | `*` |
 | `by-rwa[` | `( -- )` | ordinary; opens a rule block that `]` closes | read: as `by-rw[`. Run: rewrites with each rule, then `rfl` (reducible) or else `assumption` | Rewrites, then closes the goal; neither closes it: 381; `rfl` failing on a goal that is no `=` (a `≤`, a negation) falls to the hypothesis, as Lean's. With `at[ h ]`, rewrites h and closes the goal with it (456 when its type differs). | `rwa [` |
 | `by-simp` | `( -- )` | ordinary | read: a step. Run: simplifies the main goal's target, or the hypotheses of a trailing `at[ ]`, with Lean's default simp set (format 4.1's data; see [D.12](#d12-by-simp-simp-with-the-default-set)) | Closes the goal when it becomes `True`; nothing changed: 500; a simproc not ported yet that could fire, a lemma the export lacks, a side condition, a definition to unfold: 99; data with two simp records of one root key and rank, or a gap in its ranks: 504 (exit 4). | `simp` |
-| `by-simp[` | `( -- )` | ordinary; opens a rule block that `]` closes | read: a block step. Run: as `by-simp`, with the bracket's rules added to the default set (each after the lemmas it holds under the same key), and a trailing `at[ ]` ([D.12](#d12-by-simp-simp-with-the-default-set)) | The rules and items as `by-simp-only[`'s (501, 502, 503, 506; helper theorems `THM._simp_1_k`); a definition, a simproc: 99; otherwise as `by-simp`. | `simp [` |
-| `by-simp-only[` | `( -- )` | ordinary; opens a rule block that `]` closes | read: a block step. Run: simplifies the main goal's target, or the hypotheses of a trailing `at[ ]` (`at[ * ]`: every hypothesis nothing depends on, and the target), with the rules, `eq_self` and `iff_self` (see [D.10](#d10-by-simp-only--simp-only)) | Rewrites the goal with the equations given (and those `↔`, `¬`, `≠`, `∧` and `∀` hypotheses give) until none applies; closes it when it becomes `True` (or a hypothesis `False`); nothing changed: 500; a variable that is no proposition: 501; `<-` on a rule to `True`: 502, to `False` (a `¬` or `≠`): 503; a library rule equivalent to `x = x`: 506; a library theorem that is no plain equation, or with `<-`, made into helper theorems `THM._simp_1_k`, each with a verdict line of its own; `-' NAME` and `'*` items; a case not ported yet: 99. | `simp only [` |
+| `by-simp[` | `( -- )` | ordinary; opens a rule block that `]` closes | read: a block step. Run: as `by-simp`, with the bracket's rules added to the default set (each after the lemmas it holds under the same key), and a trailing `at[ ]` ([D.12](#d12-by-simp-simp-with-the-default-set)) | The rules and items as `by-simp-only[`'s (501, 502, 503, 506, 516; helper theorems `THM._simp_1_k`; a library definition's equations and name to unfold, [D.12](#d12-by-simp-simp-with-the-default-set)); a simproc: 99; otherwise as `by-simp`. | `simp [` |
+| `by-simp-only[` | `( -- )` | ordinary; opens a rule block that `]` closes | read: a block step. Run: simplifies the main goal's target, or the hypotheses of a trailing `at[ ]` (`at[ * ]`: every hypothesis nothing depends on, and the target), with the rules, `eq_self` and `iff_self` (see [D.10](#d10-by-simp-only--simp-only)) | Rewrites the goal with the equations given (and those `↔`, `¬`, `≠`, `∧` and `∀` hypotheses give) until none applies; closes it when it becomes `True` (or a hypothesis `False`); nothing changed: 500; a variable that is no proposition: 501; `<-` on a rule to `True`: 502, to `False` (a `¬` or `≠`): 503; a library rule equivalent to `x = x`: 506; a library theorem that is no plain equation, or with `<-`, made into helper theorems `THM._simp_1_k`, each with a verdict line of its own; a library definition: its equations and its name to unfold (`simp only [f]`, [D.12](#d12-by-simp-simp-with-the-default-set)), with `<-`: 516; `-' NAME` and `'*` items; a definition of the text: 93; a case not ported yet: 99. | `simp only [` |
 | `at[ HYP-NAME ... ]` | `( -- )` | parsing: names up to `]`, over lines (458 at `at[` when a LeanForth word other than `_` and `*`, or the text's end, comes first); right after `by-rw[ ]`, `by-rewrite[ ]`, `by-rwa[ ]`, `by-change`, `by-symm`, `by-delta`, `by-simp-only[ ]`, `by-simp`, `by-simp[ ]` (453 elsewhere) | read: the names (and `\|-` or `⊢` for the goal, or `*` alone) become the step's location | Runs the tactic at each hypothesis named, then at the goal when named (455 unknown name, reported at the tactic's word; `*`: 99, except the simp words' `at[ * ]` (D.10, D.12); no name, `_`, `*` among names: 454). | `at h ⊢` |
 | `by-intro[ HYP-NAME ... ]` | `( -- )` | parsing: names up to `]`, over lines (458 at `by-intro[` when a LeanForth word other than `_` and `*`, or the text's end, comes first), `_` an inaccessible one, none allowed | read: a step; each name a hypothesis word. Run: `by-intro:`'s step for each name in turn; none: one inaccessible | Introduces the goal's first binders as the names; too many: 94; `rfl`: 99; `*`: 84. | `intro a b c` |
 | `by-revert[ HYP-NAME ... ]` | `( -- )` | parsing: names of hypotheses up to `]`, over lines (458 at `by-revert[` when a LeanForth word other than `_` and `*`, or the text's end, comes first; 459 for `_` or `*`; 460 for none) | read: a step. Run: the main goal's locals so named reverted at once, with those depending on them | Puts the hypotheses back into the goal in the context's order; unknown name: 455 (at `by-revert[`; Lean reports it at the name); a constant: 99. | `revert h k` |
@@ -3480,7 +3480,8 @@ Not supported yet (error 99, exit 2), never another route than Lean's:
   the lemma that rewrites;
 - a lemma with a side condition (the discharger is not ported), a lemma
   whose recorded index keys are not its statement's (Lean's `no_index`),
-  a definition the set unfolds (`simp_unfold`);
+  a projection or matcher head the set's names to unfold (`simp_unfold`)
+  would reduce (its other names unfold as `simp [f]`'s, below);
 - data without the default set (format 4, or none).
 
 **Brackets and locations: `by-simp[ ]`, `at[ ]`.** `by-simp[ ' r1 .. ' rn ]`
@@ -3527,9 +3528,64 @@ A library theorem with `<-` or one that is no plain equation becomes
 helper theorems `THM._simp_1_k` as in D.10, and `-' NAME` and `'*` work
 as there; `-' Nat.add_zero` takes a lemma of the default set out
 (simp family slice 1). Not supported yet in the brackets (99): a
-definition to unfold (`simp [f]`), a simproc, a term and `↓`/`↑` items,
-and the cases D.10 lists; Lean's errors 501, 502, 503 and 506 as in
-D.10.
+simproc, a term and `↓`/`↑` items, and the cases D.10 lists; Lean's
+errors 501, 502, 503 and 506 as in D.10.
+
+**A definition in the brackets: `simp [f]`** (simp family slice 2). In
+mathematics, "simplify, unfolding the definition of pred" turns
+pred(succ n) into n. In `by-simp-only[ ]` and `by-simp[ ]`, a tick of a
+library definition f is Lean's `simp [f]`, which adds what Lean's
+`mkSimpEntryOfDeclToUnfold` adds:
+
+- f's equation theorems (`f.eq_1`, `f.eq_2`, ..., realized in the file
+  when the data says Lean does so on demand), the i-th at priority
+  100 - i (past 100 equations: 1, and 0 for the last);
+- f itself as a name to unfold, when f is not recursive or has smart
+  unfolding (every structural recursion), or has no equations; a
+  reducible definition or a projection function is only a name to
+  unfold.
+
+simp unfolds a name to unfold before it tries the rules (Lean's
+`reduceStep`: not a partial application of a definition without smart
+unfolding, never an irreducible one), with no proof; a match the
+unfolding leaves is reduced when its discriminant is a constructor
+(Lean's `simpMatch`). `-' f` takes both the name and, as `-' f.eq_k`,
+each equation out; `' f` again puts them back.
+
+| Form | Example |
+|---|---|
+| Mathematics | $\mathrm{pred}(\mathrm{succ}\ n) = n$, by the definition of pred |
+| LeanForth | `n Nat.succ Nat.pred n =` proved by `by-simp-only[ ' Nat.pred ]` |
+| Lean | `theorem s_pred (n : Nat) : Nat.pred (Nat.succ n) = n := by simp only [Nat.pred]` |
+
+```text
+theorem s_pred
+  Nat explicit: n
+  n Nat.succ Nat.pred n =
+:= by
+  by-simp-only[ ' Nat.pred ]
+end s_pred
+```
+
+Every example of `tests/front/tactics/simp-unfold/simp-unfold.lf` (a
+structural recursion `Nat.add`, `Nat.pow`, `bne` at a universe level,
+`-' Nat.pred`, the same at a hypothesis) runs as
+
+```console
+$ bin/leanforth check --env tests/front/eqns-slice.ndjson \
+    --elab-data tests/front/eqns-slice.elab.ndjson tests/front/tactics/simp-unfold/simp-unfold.lf
+```
+
+and its `check.py` compares each term with pinned Lean's node for node.
+Errors: `' f <-` of a definition is Lean's 516 "Invalid \`←\` modifier:
+\`f\` is a declaration name to be unfolded" (Lean's hint after it is not
+printed); f and every equation erased leaves no progress, 500. Not
+supported yet: a definition of the LeanForth file (93: a rule whose left
+side names a constant of the text has no index key yet); equations the
+export left out (99); a class projection named (`' BEq.beq`, which Lean
+unfolds to the instance's field at instances transparency), a structure
+projection, a matcher that does not reduce (Lean's `simpMatchCore` and
+the splitter), `dsimp`'s names, 99.
 
 **Dependent arguments.** Where Lean's simp would run `dsimp` on an
 argument (a type, or an argument others depend on), `by-simp` keeps the
@@ -3709,18 +3765,45 @@ theorem uf_let (n m : Nat) : n + m = n + m := by
   rfl
 ```
 
+A recursive definition of the library is unfolded as Lean does it: not by its value (a
+recursor or well-founded fixed point) but by rewriting with its `eq_def` equation through
+simp, then reducing the matcher the equation leaves where its discriminant is a constructor.
+The equation is realized in the user's file when the data says Lean does so on demand
+(`src/front/eqns.fs`), and the change has a proof (`Eq.mpr` at the goal, `Eq.mp` at a
+hypothesis), Lean's term node for node:
+
+```text
+theorem uf_rec_at
+  Nat explicit: n  Nat explicit: m
+  n Nat.zero Nat.add m = explicit: k
+  n m =
+:= by
+  ' Nat.add by-unfold at[ k ]
+  ' k by-exact
+end uf_rec_at
+```
+
+```lean
+theorem uf_rec_at (n m : Nat) (k : Nat.add n Nat.zero = m) : n = m := by
+  unfold Nat.add at k
+  exact k
+```
+
+`Nat.add n Nat.zero` becomes the equation's match on `Nat.zero`, which reduces to `n`;
+`Nat.add n n` (`uf_rec`) keeps its match, since `n` is no constructor.
+
 Errors, each Lean's message (the wrong twins `w-*.lf` and `unfold-wrong.lean`): nothing to
 unfold at a place, 507 "Tactic \`unfold\` failed to unfold \`dbl\` in" with the term (a
 constructor's or a theorem's name too, which have no value to put in); a local with no value
 (a binder, a `by-have:`'s name), 508 "Tactic \`unfold\` failed: Local variable \`n\` has no
-definition". Not supported yet: a recursive definition (`' Nat.add by-unfold`: Lean rewrites
-with its `eq_def` equation through simp, not ported) and a definition whose equation data the
-export left out (whether it has an `eq_def` is not known), both 93, never treated as having
-none; a term that is no constant or local (Lean's "is not a global or local constant"),
-`at[ * ]` and `<-` in the list, 99. A definition of the LeanForth file is never recursive
-(LeanForth's text has no recursive `def`), so it always unfolds by its value. Size: each
-place is one pass over its type, with no recursion (`transform.fs` keeps its own stack of
-384 frames, 93 past it; Lean's `Core.transform` recurses on the native stack).
+definition". Not supported yet: a definition whose equation data the export left out
+(whether it has an `eq_def` is not known; `x-left.lf`), 93, never treated as having none; a
+term that is no constant or local (Lean's "is not a global or local constant"), `at[ * ]`
+and `<-` in the list, 99. A definition of the LeanForth file is never recursive (LeanForth's
+text has no recursive `def`), so it always unfolds by its value. Size: each place is one
+pass over its type, with no recursion (`transform.fs` keeps its own stack of 384 frames, 93
+past it; Lean's `Core.transform` recurses on the native stack); a recursive definition's
+rewrite is one simp run, with simp's own step limit.
 
 ---
 

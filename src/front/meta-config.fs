@@ -83,7 +83,7 @@ begin-structure /mcfg
   field: mcfg-flags    \ Lean's Config flags (the bits above)
   field: mcfg-mode     \ the transparency
   field: mcfg-budget   \ steps left in this context (per context until s1-elab)
-  field: mcfg-neutral  \ true: simp runs with Simp.neutralConfig (lf-with-simp-neutral)
+  field: mcfg-neutral  \ nonzero: Simp.neutralConfig (lf-with-simp-neutral's depth)
   field: mcfg-any      \ true: the next head's unfolding ignores the transparency
 end-structure
 /mcfg context-record: mcfg
@@ -188,10 +188,12 @@ lf-meta-no-iota lf-meta-no-beta or lf-meta-no-zeta or constant mcfg-neutral-bits
 : mcfg-ctx ( flags kind -- flags' kind' )
   mcfg mcfg-neutral @ if drop mcfg-neutral-bits or lf-proj-no then ;
 : lf-with-simp-index ( i*x xt -- j*x ) mcfg-in-force lf-proj-no mcfg-ctx mcfg-with-simp ;
-: lf-with-simp-meta ( i*x xt -- j*x ) mcfg-in-force lf-proj-delta mcfg-ctx mcfg-with-simp ;
-: mcfg-neutral! ( flag -- ) mcfg mcfg-neutral ! ;
-: lf-with-simp-neutral ( i*x xt -- j*x )
-  mcfg mcfg-neutral @ >r true mcfg-neutral! catch r> mcfg-neutral! throw ;
+: lf-with-simp-meta ( i*x xt -- j*x )
+  mcfg-in-force lf-proj-delta mcfg-ctx mcfg-with-simp ;
+\ The depth of lf-with-simp-neutral's runs: one more inside, one less
+\ after, a throw included (no saved value: nonzero is neutral).
+: mcfg-neutral+! ( n -- ) mcfg mcfg-neutral +! ;
+: lf-with-simp-neutral ( i*x xt -- j*x ) 1 mcfg-neutral+! catch -1 mcfg-neutral+! throw ;
 : lf-any-head! ( flag -- ) mcfg mcfg-any ! ;
 : lf-any-head? ( -- flag ) mcfg mcfg-any @ false lf-any-head! ;
 

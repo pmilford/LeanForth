@@ -58,8 +58,9 @@ s" unfold" tac-k-unfold-list lf-tactic-lean!
   lf-fvar-user-name ['] tuf-no-def. lf-tac-inline lfa-e-unfold-no-def lf-tac-stop ;
 
 \ ---- A term's change and the name its error gives.
+: tuf-let ( t fvar -- t' h ) lf-zeta-delta-fvar lf-simp-none ;
 : tuf-change ( t e -- t' h )
-  dup lf-meta-fvar? if lf-zeta-delta-fvar lf-simp-none else lf-const-name lf-unfold-decl then ;
+  dup lf-meta-fvar? if tuf-let else lf-const-name lf-unfold-decl then ;
 : tuf-name ( e -- name ) dup lf-meta-fvar? if lf-fvar-user-name else lf-const-name then ;
 : tuf-local-name ( e hyp -- name ) over lf-meta-fvar? if nip else drop then tuf-name ;
 \ t' and its proof when it differs from t, else error 507 naming name.
@@ -73,13 +74,15 @@ s" unfold" tac-k-unfold-list lf-tactic-lean!
 \ applySimpResultToTarget (Simp/Main.lean): replaceTargetEq with a proof,
 \ else replaceTargetDefEq.
 : tuf-target-apply ( goal t' h -- goal' )
-  dup lf-simp-none? if drop lf-goal-replace-target-defeq else lf-goal-replace-target-eq then ;
+  dup lf-simp-none? 0= if lf-goal-replace-target-eq exit then
+  drop lf-goal-replace-target-defeq ;
 : tuf-target-op ( e goal -- goal' )
   tuck lf-goal-type lf-instantiate! swap tuf-changed tuf-target-apply ;
 : tuf-local-new ( e hyp -- t0 t' h ) lf-fvar-type tuck lf-instantiate! swap tuf-change ;
+: tuf-local-checked ( e hyp -- t' h ) 2dup tuf-local-name -rot tuf-local-new tuf-check ;
 \ applySimpResultToLocalDecl (simp/goal.fs's lf-goal-simp-local).
 : tuf-local-op ( e hyp goal -- goal' )
-  -rot dup >r 2dup tuf-local-name -rot tuf-local-new tuf-check r> -rot lf-goal-simp-local ;
+  swap rot over tuf-local-checked lf-goal-simp-local ;
 : tuf-at-target ( i e -- i e ) 2dup swap ['] tuf-target-op lf-lift-meta-tactic1 ;
 : tuf-at-local ( i e hyp -- i e )
   >r 2dup swap r> swap ['] tuf-local-op lf-lift-meta-tactic1 ;

@@ -1,4 +1,4 @@
-{"elab_data":{"export_sha256":"86183b5a5bea2a2afe87dee1413e56850b079e191c702409ac6a94d7a770f31a","format":"leanforth-elab-data","format_version":"4.2","lean_githash":"eb6cafb7290e8bd5f2937522d8d804f58f02bafc","lean_version":"4.35.0","modules":["Init"],"records":{"backward_defeq":3,"binder_kinds":0,"class":0,"congr":0,"default_instance":0,"eliminator":0,"eqns":2,"eqns_left_out":2,"ext":3,"instance":0,"instance_left_out":0,"match_eqns":1,"matcher":1,"projection":0,"realized":0,"recursive":13,"reducibility":0,"simp_left_out":0,"simp_lemma":0,"simp_set":0,"simp_unfold":0,"simproc":0,"sunfold":0,"tag":0},"records_sha256":"7961b96e927742b9af652eef2970128e4acaed8de5ead11e6ffb2130716c8d82"}}
+{"elab_data":{"export_sha256":"86183b5a5bea2a2afe87dee1413e56850b079e191c702409ac6a94d7a770f31a","format":"leanforth-elab-data","format_version":"4.2","lean_githash":"eb6cafb7290e8bd5f2937522d8d804f58f02bafc","lean_version":"4.35.0","modules":["Init"],"records":{"backward_defeq":8,"binder_kinds":0,"class":0,"congr":0,"default_instance":0,"eliminator":0,"eqns":4,"eqns_left_out":2,"ext":3,"instance":0,"instance_left_out":0,"match_eqns":1,"matcher":1,"projection":0,"realized":0,"recursive":13,"reducibility":0,"simp_left_out":0,"simp_lemma":0,"simp_set":0,"simp_unfold":0,"simproc":0,"sunfold":0,"tag":0},"records_sha256":"f76cc24cd4f9cd16f42147970a0426eac53f43d1223057903ed27bcbab2fcd8a"}}
 {"matcher":{"alt_infos":[{"has_unit_thunk":true,"num_fields":0,"num_overlaps":0},{"has_unit_thunk":false,"num_fields":1,"num_overlaps":0}],"discr_names":[null],"name":["Nat","pow","match_1"],"num_discrs":1,"num_params":0,"u_elim_pos":0}}
 {"recursive":{"name":["List","append"]}}
 {"recursive":{"name":["List","concat"]}}
@@ -14,6 +14,8 @@
 {"recursive":{"name":["Nat","pow"]}}
 {"recursive":{"name":["Nat","sub"]}}
 {"eqns":{"eqns":[["Nat","add","eq_1"],["Nat","add","eq_2"]],"name":["Nat","add"],"on_demand":true,"unfold":["Nat","add","eq_def"],"unfold_on_demand":true}}
+{"eqns":{"eqns":[["Nat","pow","eq_1"],["Nat","pow","eq_2"]],"name":["Nat","pow"],"on_demand":true,"unfold":["Nat","pow","eq_def"],"unfold_on_demand":true}}
+{"eqns":{"eqns":[["Nat","pred","eq_1"],["Nat","pred","eq_2"]],"name":["Nat","pred"],"on_demand":true,"unfold":null,"unfold_on_demand":false}}
 {"eqns":{"eqns":[["bne","eq_1"]],"name":["bne"],"on_demand":false,"unfold":null,"unfold_on_demand":false}}
 {"match_eqns":{"eqns":[["_private","LeanForthEqns",0,"Nat","pow","match_1","eq_2"],["_private","LeanForthEqns",0,"Nat","pow","match_1","eq_1"]],"matcher":["Nat","pow","match_1"],"module":["LeanForthEqns"],"splitter":["_private","LeanForthEqns",0,"Nat","pow","match_1","splitter"]}}
 {"ext":{"keys":["other"],"name":["propext"],"priority":1000,"rank":0}}
@@ -21,6 +23,11 @@
 {"ext":{"keys":[{"arity":2,"const":["Prod"]},"star","star"],"name":["Prod","ext"],"priority":1000,"rank":0}}
 {"backward_defeq":{"name":["Nat","add","eq_1"]}}
 {"backward_defeq":{"name":["Nat","add","eq_2"]}}
+{"backward_defeq":{"name":["Nat","pow","eq_1"]}}
+{"backward_defeq":{"name":["Nat","pow","eq_2"]}}
+{"backward_defeq":{"name":["Nat","pred","eq_1"]}}
+{"backward_defeq":{"name":["Nat","pred","eq_2"]}}
 {"backward_defeq":{"name":["bne","eq_1"]}}
+{"backward_defeq":{"name":["ne_eq"]}}
 {"eqns_left_out":{"name":["Add","add"]}}
 {"eqns_left_out":{"name":["And","casesOn"]}}

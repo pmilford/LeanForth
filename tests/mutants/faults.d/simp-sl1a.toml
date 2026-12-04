@@ -138,7 +138,7 @@ reason = "SL1a: isPerm (SimpTheorems.lean:291) decided by the heads alone, so h 
 [[fault]]
 id = "synth-class-quick"
 file = "src/front/simp/rewrite.fs"
-old = ''': sr-class? ( type -- flag ) lf-class? lf-must dup if nip then ;'''
+old = ''': sr-class? ( type -- flag ) lf-class-whnf? lf-must dup if nip then ;'''
 new = ''': sr-class? ( type -- flag ) lf-meta-class-none? 0= ;'''
 test = "$GFORTH tests/front/tactics/simp-1/test.fs"
 reason = "SL1a: synthesizeArgs (Rewrite.lean:58) asks isClassQuick?'s undecided answer for isClass?, so an unassigned Nat argument needs an instance"

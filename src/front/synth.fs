@@ -790,8 +790,7 @@ create sy-scoped ' sy-gens , ' sy-resume , ' sy-entries , ' sy-cnodes , ' sy-ans
 : sy-opaque? ( mvar -- flag outcome )
   lf-mvar-kind if mv-opaque = outcome-ok else false outcome-invalid then ;
 : sy-class-type? ( mvar -- flag outcome )   \ isClass? (local-instances.fs)
-  lf-mvar-type drop lf-class-whnf? ok-then? if if drop true else false then outcome-ok else
-  false swap then ;
+  lf-mvar-type drop lf-class-whnf? swap if nip true else false then swap ;
 : sy-pending-ok? ( mvar -- flag outcome )   \ synthPendingImp's tests
   dup sy-opaque? ok-then? 0= if sy-false exit then if drop false outcome-ok exit then
   sy-class-type? ok-then? if sy sy-pending @ lf-synth-max-pending > 0= and outcome-ok else

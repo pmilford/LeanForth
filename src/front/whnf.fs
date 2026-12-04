@@ -883,29 +883,27 @@ constant wc-resumers
 
 \ ---- whnf (lf-meta-whnf) and unfoldDefinition? (lf-meta-unfold).
 : lf-meta-whnf ( e -- e' outcome ) wc-full-act false wc-run ;
-\ The delta step, then any frame it left resumed (the smart path's, when
-\ reduceMatcher? answers none at once: e itself, plan 9.4.8l AB), as
-\ the loop resumes them; a failure of either is the answer.
-: wc-unfold-run ( e -- e' outcome )
-  wc-delta ok-then2? if wc-next ok-then2? else false then
+\ A first step xt (the delta step, the matcher step), then any frame it
+\ left resumed (the smart path's, when reduceMatcher? answers none at
+\ once: e itself, plan 9.4.8l AB), as the loop resumes them; a failure
+\ of either is the answer.
+: wc-step-run ( e xt -- e' outcome )
+  execute ok-then2? if wc-next ok-then2? else false then
   0= if no-result exit then if wc-loop else outcome-ok then ;
 : wc-answer ( e' outcome -- e' flag outcome )
   dup ok? if wc wc-unfolded @ else false then swap ;
 : lf-meta-unfold ( e -- e' flag outcome )
   dup lf-term-root? 0= if drop -1 false outcome-invalid exit then
-  wc-unfold-act false wc-enter wc-unfold-run wc-leave wc-answer ;
+  wc-unfold-act false wc-enter ['] wc-delta wc-step-run wc-leave wc-answer ;
 \ reduceMatcher? (WHNF.lean:509-541), public (simp family slice 2: unfold's
 \ pre step and simpMatch): e a matcher's full application whose body's
 \ whnf (whnfMatcher, the smart path's matcher step above) picks an
 \ alternative gives that alternative applied with head beta and true
 \ (.reduced), reduced no further; any other e gives e and false (.stuck,
 \ .partialApp, .notMatcher).
-: wm-match-run ( e -- e' outcome )
-  wc-smatch ok-then2? if wc-next ok-then2? else false then
-  0= if no-result exit then if wc-loop else outcome-ok then ;
 : lf-reduce-matcher ( e -- e' flag outcome )
   dup lf-term-root? 0= if drop -1 false outcome-invalid exit then
-  wc-sm-fail wc-sm! wc-core-act false wc-enter dup wm-match-run wc-leave
+  wc-sm-fail wc-sm! wc-core-act false wc-enter dup ['] wc-smatch wc-step-run wc-leave
   ok-then? 0= if nip no-result-flag exit then
   wc wc-sm-out @ wc-sm-reduced = if nip true else drop false then outcome-ok ;
 \ whnfR and whnfD: whnf at reducible or default transparency, the

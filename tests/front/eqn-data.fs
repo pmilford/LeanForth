@@ -81,7 +81,7 @@ T{ s" add" s" eq_1" nat3 lf-backward-defeq? s" add" s" eq_def" nat3 lf-backward-
    -> true outcome-ok false outcome-ok }T
 
 \ The good fixture: the same records with two left out.
-T{ fixture good fx eq-kept eqn-left-kind elab-count -> outcome-ok 6 2 }T
+T{ fixture good fx eq-kept eqn-left-kind elab-count -> outcome-ok 8 2 }T
 
 \ A format-4.1 file has no equation kinds: error 11 at the first.
 T{ fixture v41-recursive fx elab-error-line elab-error-code -> outcome-invalid 3 11 }T
@@ -92,32 +92,32 @@ T{ fixture v41-recursive fx elab-error-line elab-error-code -> outcome-invalid 3
 T{ fixture eqns-order refused -> outcome-invalid 16 37 0 }T
 T{ fixture eqns-other refused -> outcome-invalid 16 37 0 }T
 T{ fixture unfold-eq1 refused -> outcome-invalid 16 37 0 }T
-T{ fixture unfold-demand refused -> outcome-invalid 17 37 0 }T
-T{ fixture eqns-none refused -> outcome-invalid 17 37 0 }T
-T{ fixture eqns-twice refused -> outcome-invalid 27 53 0 }T
-T{ fixture eqns-thm refused -> outcome-invalid 17 14 0 }T
-T{ fixture eqns-def refused -> outcome-invalid 17 14 0 }T
-T{ fixture eqns-unknown refused -> outcome-invalid 17 12 0 }T
-T{ fixture eqns-flag refused -> outcome-invalid 17 10 0 }T
-T{ fixture eqns-member refused -> outcome-invalid 17 10 0 }T
-T{ fixture match-module refused -> outcome-invalid 18 10 0 }T
+T{ fixture unfold-demand refused -> outcome-invalid 19 37 0 }T
+T{ fixture eqns-none refused -> outcome-invalid 19 37 0 }T
+T{ fixture eqns-twice refused -> outcome-invalid 34 53 0 }T
+T{ fixture eqns-thm refused -> outcome-invalid 19 14 0 }T
+T{ fixture eqns-def refused -> outcome-invalid 19 14 0 }T
+T{ fixture eqns-unknown refused -> outcome-invalid 19 12 0 }T
+T{ fixture eqns-flag refused -> outcome-invalid 19 10 0 }T
+T{ fixture eqns-member refused -> outcome-invalid 19 10 0 }T
+T{ fixture match-module refused -> outcome-invalid 20 10 0 }T
 T{ fixture unfold-other refused -> outcome-invalid 16 37 0 }T
-T{ fixture match-module-two refused -> outcome-invalid 18 10 0 }T
-T{ fixture match-thm refused -> outcome-invalid 18 14 0 }T
-T{ fixture match-split refused -> outcome-invalid 18 37 0 }T
-T{ fixture match-split-thm refused -> outcome-invalid 18 14 0 }T
-T{ fixture match-order refused -> outcome-invalid 18 37 0 }T
-T{ fixture match-not refused -> outcome-invalid 18 14 0 }T
-T{ fixture rec-twice refused -> outcome-invalid 27 53 0 }T
+T{ fixture match-module-two refused -> outcome-invalid 20 10 0 }T
+T{ fixture match-thm refused -> outcome-invalid 20 14 0 }T
+T{ fixture match-split refused -> outcome-invalid 20 37 0 }T
+T{ fixture match-split-thm refused -> outcome-invalid 20 14 0 }T
+T{ fixture match-order refused -> outcome-invalid 20 37 0 }T
+T{ fixture match-not refused -> outcome-invalid 20 14 0 }T
+T{ fixture rec-twice refused -> outcome-invalid 34 53 0 }T
 T{ fixture rec-thm refused -> outcome-invalid 8 14 0 }T
-T{ fixture ext-cut refused -> outcome-invalid 21 30 0 }T
-T{ fixture ext-twice refused -> outcome-invalid 27 53 0 }T
-T{ fixture back-def refused -> outcome-invalid 24 14 0 }T
-T{ fixture left-twice refused -> outcome-invalid 27 53 0 }T
+T{ fixture ext-cut refused -> outcome-invalid 23 30 0 }T
+T{ fixture ext-twice refused -> outcome-invalid 34 53 0 }T
+T{ fixture back-def refused -> outcome-invalid 30 14 0 }T
+T{ fixture left-twice refused -> outcome-invalid 34 53 0 }T
 \ Left out and given equations or templates, either first (review L4).
-T{ fixture left-eqns refused -> outcome-invalid 27 53 0 }T
-T{ fixture eqns-left refused -> outcome-invalid 18 53 0 }T
-T{ fixture left-match refused -> outcome-invalid 27 53 0 }T
+T{ fixture left-eqns refused -> outcome-invalid 34 53 0 }T
+T{ fixture eqns-left refused -> outcome-invalid 20 53 0 }T
+T{ fixture left-match refused -> outcome-invalid 34 53 0 }T
 \ After a refusal nothing answers; the next read works again.
 T{ eqn-data? s" add" nat lf-eqns-for -> false 0 0 outcome-unsupported }T
 T{ fixture good fx eqn-data? -> outcome-ok true }T

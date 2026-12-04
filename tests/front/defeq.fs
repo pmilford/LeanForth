@@ -126,9 +126,17 @@ T{ own-mark succ ?h app 0 ofnat fk 1 ofnat hadd hadd dq ?h inst
 T{ lf-tr-reducible lf-defeq-mode! 0 s" Nat.add" cn 0 s" Nat.mul" cn dq
    lf-tr-default lf-defeq-mode! -> false outcome-ok }T
 T{ 0 s" Nat.add" cn 0 s" Nat.mul" cn dq -> false outcome-ok }T
-\ isDefEqProjInst at instances transparency might unfold a definition.
+\ isDefEqProjInst at instances transparency unfolds only a class's
+\ projection (isProjInst, WHNF.lean:755): Nat.add is none, and the bare
+\ constant has no unfolding (smart unfolding), so false, as Lean.
 T{ lf-tr-instances lf-defeq-mode! 0 s" Nat.add" cn fk dq lf-tr-default lf-defeq-mode!
-   -> false outcome-unsupported }T
+   -> false outcome-ok }T
+\ A head no declaration names (a malformed term): type inference refuses
+\ it before the late step, invalid.
+0 s" LeanForthNone" lf-name-str drop lf-name-generation @ lv-pairs 0 lf-cref-new must
+  lf-cterm-new must drop constant unk
+T{ lf-tr-instances lf-defeq-mode! unk fk dq lf-tr-default lf-defeq-mode!
+   -> false outcome-invalid }T
 T{ own-mark lf-tr-none lf-defeq-mode! ?n fk dq own-back own-mark lf-tr-all lf-defeq-mode!
    ?n fk dq own-back lf-tr-default lf-defeq-mode! -> true outcome-ok true outcome-ok }T
 

@@ -216,8 +216,8 @@ reason = "the default simprocs never asked: if True then x else y is not x by re
 [[fault]]
 id = "pre-simprocs-unasked"
 file = "src/front/simp/main.fs"
-old = '''  sm-pre if sm-again else sm-match-check false lf-simp-procs sm-pre-stepped then ;'''
-new = '''  sm-pre if sm-again else sm-match-check lf-simp-none sm-pre-continue then ;'''
+old = '''  sm-match-check false lf-simp-procs sm-pre-stepped ;'''
+new = '''  sm-match-check lf-simp-none sm-pre-continue ;'''
 test = "$GFORTH tests/front/tactics/simp-4/test.fs"
 reason = "the pre simprocs never asked: if True then x else x is rewritten by ite_self at the post step, where Lean's reduceIte fires first"
 
@@ -232,8 +232,8 @@ reason = "the post simprocs never asked: 2 + 3 is left as it is, not 5 by Nat.re
 [[fault]]
 id = "unfold-head-ignored"
 file = "src/front/simp/main.fs"
-old = ''': sm-unfold? ( e -- flag ) sm-data-head if lf-simp-unfold? else false then ;'''
-new = ''': sm-unfold? ( e -- flag ) drop false ;'''
+old = ''': sm-unfold? ( c -- flag ) lf-const-name lf-menv-find lf-must lf-simp-unfold? ;'''
+new = ''': sm-unfold? ( c -- flag ) drop false ;'''
 test = "$GFORTH tests/front/tactics/simp-4/test.fs"
 reason = "a head the default set unfolds (Eq.ndrec) is not refused: reduceStep would unfold it in Lean"
 
@@ -432,7 +432,7 @@ reason = "by-simp at[ h ] simplifies the target alone: h : ¬True is never False
 [[fault]]
 id = "dsimp-scan-top-only"
 file = "src/front/simp/main.fs"
-old = '''  dup sm-parts? if sm-parts else drop then dup sm-scan slab-since sm-scan-most > ;'''
+old = '''  dup sm-split? if sm-parts else drop then dup sm-scan slab-since sm-scan-most > ;'''
 new = '''  drop dup sm-scan slab-since sm-scan-most > ;'''
 test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
 reason = "the dsimp scan looks at the argument's top node alone: f (2 + 3) is kept, though dsimp's Nat.reduceAdd would change its part"
@@ -448,8 +448,8 @@ reason = "a numeral's raw literal scanned (doNotVisitOfNat ignored): the numeral
 [[fault]]
 id = "dsimp-scan-unbounded"
 file = "src/front/simp/main.fs"
-old = '''  dup sm-parts? if sm-parts else drop then dup sm-scan slab-since sm-scan-most > ;'''
-new = '''  dup sm-parts? if sm-parts else drop then false ;'''
+old = '''  dup sm-split? if sm-parts else drop then dup sm-scan slab-since sm-scan-most > ;'''
+new = '''  dup sm-split? if sm-parts else drop then false ;'''
 test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
 reason = "the scan's list on the data stack has no bound: a term of seventy nested applications is scanned whole"
 
@@ -584,7 +584,7 @@ reason = "review M1: a rewrite's metavariables left on sr-xs after it"
 [[fault]]
 id = "sg4r-bracket-prio-kept"
 file = "src/front/simp/theorems.fs"
-old = '''  dup >r sth tuck sth-rfl ! tuck sth-post ! lf-simp-default-prio swap sth-prio ! r> ;'''
+old = '''  dup >r sth tuck sth-rfl ! tuck sth-post ! sth-prio-now swap sth-prio ! r> ;'''
 new = '''  dup >r sth tuck sth-rfl ! tuck sth-post ! drop r> ;'''
 test = "$GFORTH tests/front/tactics/simp-4/test.fs"
 reason = "review M1: a default lemma given again as a bracket rule keeps the data's priority, where Lean's mkSimpTheoremFromConst gives it eval_prio default (1000)"

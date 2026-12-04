@@ -132,6 +132,15 @@ CASES = {
 }
 
 
+# Whole files other tests load: the slice's own data with Nat.add's smart-unfolding record
+# dropped, so that a recursive definition has equations and no smart unfolding
+# (tests/front/tactics/simp-unfold/test.fs: mkSimpEntryOfDeclToUnfold's unfoldEvenWithEqns
+# false, the name not to unfold).
+FULL = [r for r in LINES[1:] if r]
+S_ADD = next(r for r in FULL if r.startswith('{"sunfold":') and '"name":["Nat","add"]' in r)
+WHOLE = {"no-sunfold-add": assemble([r for r in FULL if r != S_ADD])}
+
+
 def fail(message):
     print(f"test_eqn_data.py: FAIL: {message}", file=sys.stderr)
     sys.exit(1)
@@ -139,7 +148,8 @@ def fail(message):
 
 def fixtures(write):
     FIXTURES.mkdir(exist_ok=True)
-    for name, (data, _, _, _) in CASES.items():
+    texts = [(name, case[0]) for name, case in CASES.items()] + list(WHOLE.items())
+    for name, data in texts:
         path = FIXTURES / f"{name}.elab.ndjson"
         if write:
             path.write_text(data, encoding="utf-8")
@@ -156,14 +166,16 @@ def finisher_cases():
     decls = ee.export_decls(SLICE)[0]
     eqns = raw("eqns", name=["Nat", "add"], eqns=[["Nat", "add", "eq_1"], ["Nat", "add", "eq_2"]],
                on_demand=True, unfold=["Nat", "add", "eq_def"], unfold_on_demand=True)
-    pow_ = raw("eqns", name=["Nat", "pow"], eqns=[["Nat", "pow", "eq_1"]], on_demand=True,
-               unfold=None, unfold_on_demand=False)
+    # Nat.mul is in the slice, its equation not (the slice's roots name Nat.pow's since
+    # simp family slice 2).
+    mul = raw("eqns", name=["Nat", "mul"], eqns=[["Nat", "mul", "eq_1"]], on_demand=True,
+              unfold=None, unfold_on_demand=False)
     gone = raw("eqns", name=["List", "zipWith"], eqns=[["List", "zipWith", "eq_1"]],
                on_demand=True, unfold=None, unfold_on_demand=False)
     rec = raw("recursive", name=["Nat", "add"])
-    out = [line for _, line in es.eqn_records([rec, eqns, pow_, gone], decls)]
+    out = [line for _, line in es.eqn_records([rec, eqns, mul, gone], decls)]
     want = [ee.text({"recursive": rec[1]}), ee.text({"eqns": eqns[1]}),
-            ee.text({"eqns_left_out": {"name": ["Nat", "pow"]}})]
+            ee.text({"eqns_left_out": {"name": ["Nat", "mul"]}})]
     if out != want:
         fail(f"eqn_records: {out}")
     for records, why in (([eqns], "not recursive"),
@@ -181,7 +193,8 @@ def finisher_cases():
 def main(argv):
     fixtures("--write-fixtures" in argv)
     finisher_cases()
-    print(f"equation data (format 4.2): all tests passed ({len(CASES)} fixtures, 3 finisher cases)")
+    print(f"equation data (format 4.2): all tests passed ({len(CASES)} fixtures, "
+          f"{len(WHOLE)} whole file, 3 finisher cases)")
     return 0
 
 
