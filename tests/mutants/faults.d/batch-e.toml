@@ -479,8 +479,8 @@ reason = "TB2 3b: a name no local has passed on as a variable (not Lean's Unknow
 [[fault]]
 id = "tb3b-arg-names-first"
 file = "src/front/tactic-core.fs"
-old = '''  0 over lf-tac-args# 0 ?do over i lf-tac-arg run-push lf-tac-must loop nip ;'''
-new = '''  0 over lf-tac-args# 0 ?do over 0 lf-tac-arg run-push lf-tac-must loop nip ;'''
+old = ''': tcr-name+ ( run i k -- run' ) lf-tac-arg run-push lf-tac-must ;'''
+new = ''': tcr-name+ ( run i k -- run' ) drop 0 lf-tac-arg run-push lf-tac-must ;'''
 test = "$GFORTH tests/front/tactics/batch-e/test.fs"
 reason = "TB2 3b: every name of the list read as its first"
 

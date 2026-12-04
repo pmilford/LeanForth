@@ -286,7 +286,7 @@ reason = "TB2 3a: closeUsingFVar's mismatch is exact's 96 instead of Lean's rwa 
 [[fault]]
 id = "tb3a-rwa-rules-skipped"
 file = "src/front/tactics/rwa.fs"
-old = ''': trwa-rules ( fvar i -- fvar' ) lf-tac-args# 0 ?do i trwa-rule loop ;'''
+old = ''': trwa-rules ( fvar i -- fvar' ) ['] trwa-rule lf-tac-args-fold ;'''
 new = ''': trwa-rules ( fvar i -- fvar' ) drop ;'''
 test = "GFORTH=$GFORTH python3 tests/front/tactics/batch-d/check.py"
 reason = "TB2 3a: rwa at h closes with h unrewritten"

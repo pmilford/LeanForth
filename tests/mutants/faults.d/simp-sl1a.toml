@@ -154,16 +154,16 @@ reason = "SL1a: a Sort in its symbolic form (the elaborator's) is no plain leaf 
 [[fault]]
 id = "symm-ignored"
 file = "src/front/simp/preprocess.fs"
-old = ''': spp-eq ( e -- p ) spp-inv? if lf-mk-eq-symm then ;'''
-new = ''': spp-eq ( e -- p ) ;'''
+old = '''  dup spp-sides 2dup spp-check spp-inv? 0= if 2drop exit then'''
+new = '''  dup spp-sides 2dup spp-check 2drop exit'''
 test = "$GFORTH tests/front/tactics/simp-1/test.fs"
 reason = "SL1a-2: preprocess (SimpTheorems.lean:338) with inv makes Eq.symm h; ignored, ' h <- rewrites left to right"
 
 [[fault]]
 id = "prop-shapes-taken"
 file = "src/front/simp/preprocess.fs"
-old = '''  dup lf-and-app? if spp-split false exit then spp-leaf-of true ;'''
-new = '''  spp-leaf-of true ;'''
+old = '''  dup lf-and-app? if spp-split exit then spp-leaf-of spp-leaf ;'''
+new = '''  spp-leaf-of spp-leaf ;'''
 test = "$GFORTH tests/front/tactics/simp-2/test.fs"
 reason = "SL1b (was SL1a-2's refusal): preprocess (SimpTheorems.lean:380) splits an And hypothesis into h.1 and h.2; taken as (p ∧ q) = True, h : a ≤ b ∧ b ≤ a no longer rewrites b ≤ a"
 

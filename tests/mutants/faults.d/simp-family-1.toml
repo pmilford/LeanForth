@@ -1,0 +1,86 @@
+# Planted faults of simp family slice 1 (the plan .claude/work/briefs/
+# simp-family-plan.md section 4 and its review): simp's helper theorems
+# (src/front/aux-lemma.fs, Lean's mkAuxLemma), the erased and converse
+# rules (src/front/simp/theorems.fs), the items -' and '* (src/front/
+# simp/args.fs, src/front/tactic-syntax.fs) and the preprocessing of a
+# rule (src/front/simp/preprocess.fs).
+
+[[fault]]
+id = "aux-cache-ignores-defeq"
+file = "src/front/aux-lemma.fs"
+old = '''  dup auxc-defeq @ ar-defeq = 0= if drop false exit then'''
+new = ''''''
+test = "$GFORTH tests/front/tactics/simp-5/test.fs"
+reason = "the cache's key without the defeq flag (AuxLemma.lean:47): a helper asked for with defeq true reuses the one made with false, two helpers where Lean makes three"
+
+[[fault]]
+id = "aux-counter-not-advanced"
+file = "src/front/aux-lemma.fs"
+old = '''  ar-type ar-value ar-src ar-kind lf-aux-decl-name aux-record aux-handed aux-next ;'''
+new = '''  ar-type ar-value ar-src ar-kind lf-aux-decl-name aux-record aux-handed ;'''
+test = "$GFORTH tests/front/tactics/simp-5/test.fs"
+reason = "the counter not moved on after a helper: after a failed first alternative the second makes _simp_1_1 again, where Lean's counter, kept across the restore, gives _simp_1_2"
+
+[[fault]]
+id = "aux-counter-rolled-back"
+file = "src/front/aux-lemma.fs"
+old = ''': aux-cut ( addr -- )'''
+new = ''': aux-cut ( addr -- ) 1 aux aux-idx !'''
+test = "$GFORTH tests/front/tactics/simp-5/test.fs"
+reason = "the counter put back with the declarations on a failure: the second alternative's helper is _simp_1_1, Lean's _simp_1_2"
+
+[[fault]]
+id = "aux-strict-skipped"
+file = "src/front/aux-lemma.fs"
+old = '''  over swap lf-rfl-proof? if aux-strict? else drop false then ;'''
+new = '''  over swap lf-rfl-proof? if drop true else drop false then ;'''
+test = "$GFORTH tests/front/tactics/simp-5/test.fs"
+reason = "inferDefEqAttr's strict check left out (DefEqAttrib.lean:169): every rfl proof tagged, and the check not supported yet for n + 0 = n no longer refused"
+
+[[fault]]
+id = "aux-tag-after-made"
+file = "src/front/aux-lemma.fs"
+old = ''': aux-made-new ( -- d rfl ) aux-tag aux-new swap 2dup aux-remember ;'''
+new = ''': aux-made-new ( -- d rfl ) aux-new aux-tag 2dup aux-remember ;'''
+test = "$GFORTH tests/front/tactics/simp-5/test.fs"
+reason = "the tag found after the helper is made: a tag not supported yet stops the run with a helper already handed to the kernel"
+
+[[fault]]
+id = "simp-converse-kept"
+file = "src/front/simp/theorems.fs"
+old = '''  dup so-converse-erased dup so-out so-clear dup so-in so-set sts sts-origin ! ;'''
+new = '''  dup so-out so-clear dup so-in so-set sts sts-origin ! ;'''
+test = "$GFORTH tests/front/tactics/simp-5/test.fs"
+reason = "eraseFwdIfBwd left out (SimpTheorems.lean:615): a rule and its converse both in the set, which loops in Lean's simp"
+
+[[fault]]
+id = "simp-erase-missing-marks"
+file = "src/front/simp/theorems.fs"
+old = '''  if lf-simp-erase-core else so-converse-erased then ;'''
+new = '''  drop lf-simp-erase-core ;'''
+test = "$GFORTH tests/front/tactics/simp-5/test.fs"
+reason = "erasing a rule not in the set marks it erased (Lean only warns and changes nothing, SimpTheorems.lean:640)"
+
+[[fault]]
+id = "simp-bool-theorems-swapped"
+file = "src/front/simp/preprocess.fs"
+old = '''  1 = if s" Bool.of_not_eq_true" else s" Bool.of_not_eq_false" then ;'''
+new = '''  1 = if s" Bool.of_not_eq_false" else s" Bool.of_not_eq_true" then ;'''
+test = "$GFORTH tests/front/tactics/simp-5/test.fs"
+reason = "preprocess's Not (b = true) case proved by the theorem of Not (b = false) (SimpTheorems.lean:372-376)"
+
+[[fault]]
+id = "simp-bad-rewrite-unchecked"
+file = "src/front/simp/preprocess.fs"
+old = ''': spp-bad? ( lhs' rhs -- flag ) over lf-meta-fvar? if lf-eqv! else 2drop false then ;'''
+new = ''': spp-bad? ( lhs' rhs -- flag ) 2drop false ;'''
+test = "$GFORTH tests/front/tactics/simp-5/test.fs"
+reason = "checkBadRewrite left out (SimpTheorems.lean:306): a rule whose left side reduces to a variable equal to its right side accepted, where Lean gives error 506"
+
+[[fault]]
+id = "simp-item-kind-misplaced"
+file = "src/front/tactic-syntax.fs"
+old = ''': lft-mod! ( i code -- ) swap lft-arg-next 1- tac-args store-slot targ-mod ! ;'''
+new = ''': lft-mod! ( i code -- ) swap lft-arg-next tac-args store-slot targ-mod ! ;'''
+test = "$GFORTH tests/front/tactics/simp-5/test.fs"
+reason = "the kind of an item -' or '* stored on the argument after its own: '* is read as a rule and refused"

@@ -181,24 +181,24 @@ reason = "TB2: rwa rewrites with rw, whose rfl closes the goal before rwa's own 
 [[fault]]
 id = "tb2c-exacts-no-done"
 file = "src/front/tactics/exacts.fs"
-old = ''': tes-run ( i -- ) dup lf-tac-args# 0 ?do dup i tex-exact loop lf-tac-done ;'''
-new = ''': tes-run ( i -- ) dup lf-tac-args# 0 ?do dup i tex-exact loop drop ;'''
+old = ''': tes-run ( i -- ) dup ['] tex-exact lf-tac-args-each lf-tac-done ;'''
+new = ''': tes-run ( i -- ) dup ['] tex-exact lf-tac-args-each drop ;'''
 test = "$GFORTH tests/front/tactics/batch-c/test.fs"
 reason = "TB2: exacts leaves goals open instead of done's 89"
 
 [[fault]]
 id = "tb2c-exacts-first-term"
 file = "src/front/tactics/exacts.fs"
-old = ''': tes-run ( i -- ) dup lf-tac-args# 0 ?do dup i tex-exact loop lf-tac-done ;'''
-new = ''': tes-run ( i -- ) dup lf-tac-args# 0 ?do dup 0 tex-exact loop lf-tac-done ;'''
+old = ''': tes-run ( i -- ) dup ['] tex-exact lf-tac-args-each lf-tac-done ;'''
+new = ''': tes-run ( i -- ) dup [: drop 0 tex-exact ;] lf-tac-args-each lf-tac-done ;'''
 test = "$GFORTH tests/front/tactics/batch-c/test.fs"
 reason = "TB2: exacts closes every goal with its first term"
 
 [[fault]]
 id = "tb2c-exacts-one-short"
 file = "src/front/tactics/exacts.fs"
-old = ''': tes-run ( i -- ) dup lf-tac-args# 0 ?do dup i tex-exact loop lf-tac-done ;'''
-new = ''': tes-run ( i -- ) dup lf-tac-args# 1 ?do dup i tex-exact loop lf-tac-done ;'''
+old = ''': tes-run ( i -- ) dup ['] tex-exact lf-tac-args-each lf-tac-done ;'''
+new = ''': tes-run ( i -- ) dup [: dup if tex-exact else 2drop then ;] lf-tac-args-each lf-tac-done ;'''
 test = "$GFORTH tests/front/tactics/batch-c/test.fs"
 reason = "TB2: exacts skips its first term"
 
