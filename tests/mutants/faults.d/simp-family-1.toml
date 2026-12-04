@@ -84,3 +84,12 @@ old = ''': lft-mod! ( i code -- ) swap lft-arg-next 1- tac-args store-slot targ-
 new = ''': lft-mod! ( i code -- ) swap lft-arg-next tac-args store-slot targ-mod ! ;'''
 test = "$GFORTH tests/front/tactics/simp-5/test.fs"
 reason = "the kind of an item -' or '* stored on the argument after its own: '* is read as a rule and refused"
+
+# --- Review simp-family-1-d (2026-12-03): B1 and M2/M3's faults, each caught.
+[[fault]]
+id = "simp-hyp-erase-theorem-skipped"
+file = "src/front/simp/goal.fs"
+old = '''  lf-simp-o-fvar lf-simp-origin ['] sg-simp lf-simp-without ;'''
+new = '''  drop sg-simp ;'''
+test = "$GFORTH tests/front/tactics/simp-5/test.fs"
+reason = "review B1: simpGoal's eraseTheorem (.fvar h) left out (Main.lean:886): simp only [*] at h rewrites h with h itself, True ∧ True where Lean gives p ∧ True"

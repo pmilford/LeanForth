@@ -37,8 +37,10 @@
 \   declaration's name out of toUnfold); lf-simp-erase ( o -- ) erase (a
 \   lemma or a name to unfold, else its converse where that is a lemma,
 \   else nothing: Lean's warning, which LeanForth does not print);
-\   lf-simp-unerase ( o -- ); lf-simp-thm-erased? ( t -- flag ), the
-\   rewrite's inErasedSet test (Rewrite.lean:283).
+\   lf-simp-unerase ( o -- ); lf-simp-without ( i*x o xt -- j*x ),
+\   eraseTheorem (Main.lean:886): xt run with o erased, its flags put
+\   back after; lf-simp-thm-erased? ( t -- flag ), the rewrite's
+\   inErasedSet test (Rewrite.lean:283).
 \ A theorem whose proof is in the set already takes its record again
 \   (insertVal's BEq SimpTheorem compares proofs, Basic.lean:139).
 \ - lf-simp-pre lf-simp-post ( -- tree ); lf-simp-thms# ( -- n );
@@ -169,6 +171,12 @@ begin-structure /so  field: so-id  field: so-flags  end-structure
   dup so-in so-clear dup so-erased so-out or so-set
   dup so-decl? over 0< 0= and if 3 rshift so-unfold so-erased so-set else drop then ;
 : lf-simp-unerase ( o -- ) so-erased so-clear ;   \ unerase (640)
+\ eraseTheorem (Main.lean:886): xt run with o erased (eraseCore), o's
+\ flags put back after, as Lean erases it in a copy of the context. A
+\ throw ends the simp call, whose set the tactic then makes anew.
+: so-flags! ( flags o -- ) so-entry so-flags ! ;
+: lf-simp-without ( i*x o xt -- j*x )
+  over dup so-flags@ 2>r swap lf-simp-erase-core execute 2r> swap so-flags! ;
 : lf-simp-thm-erased? ( t -- flag )   \ inErasedSet (Rewrite.lean:283)
   simp-origins slab-count if sth sth-origin @ lf-simp-erased? else drop false then ;
 \ erase (675) of a declaration's origin: eraseCore when it is a lemma or

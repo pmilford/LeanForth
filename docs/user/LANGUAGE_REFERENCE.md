@@ -2983,7 +2983,9 @@ and a name:
   hold changes nothing (Lean only warns). Given again later in the list,
   the rule is back (`-' Nat.add_zero ' Nat.add_zero`);
 - `'*`: every hypothesis that is a proposition, after the other rules
-  (Lean's `*`); `'* -' h` leaves `h` out;
+  (Lean's `*`); `'* -' h` leaves `h` out; with `at[ h ]`, `h`'s own
+  rule is not used on `h` itself, only the others are (Lean's
+  `simp only [*] at h`, which erases `h` while it simplifies `h`);
 - nothing at all: `by-simp-only[ ]` uses only `eq_self` and `iff_self`.
 
 Rules are separated by spaces, not commas: Lean's

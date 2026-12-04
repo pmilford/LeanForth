@@ -7,8 +7,8 @@
 [[fault]]
 id = "at-erases-bracket-h"
 file = "src/front/simp/goal.fs"
-old = '''  dup sg sg-fvar ! lf-fvar-type lf-instantiate! dup sg sg-max @ lf-simp'''
-new = '''  dup sg sg-fvar ! lf-simp-set-new lf-fvar-type lf-instantiate! dup sg sg-max @ lf-simp'''
+old = '''  dup sg sg-fvar ! dup lf-fvar-type lf-instantiate! tuck swap sg-simp-hyp'''
+new = '''  dup sg sg-fvar ! lf-simp-set-new dup lf-fvar-type lf-instantiate! tuck swap sg-simp-hyp'''
 test = "$GFORTH tests/front/tactics/simp-2/test.fs"
 reason = "SL1a-2: eraseTheorem (.fvar h) taken to erase the bracket rules too (origin .stx), so simp only [h] at h leaves h, where Lean rewrites it to True"
 

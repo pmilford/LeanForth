@@ -1,0 +1,11 @@
+\ Lean: theorem w_star_at_self (a b : Nat) (h : a = b) : a = b := by
+\   simp only [*] at h
+\ Lean's error 500: h's own rule ('* 's) is erased while h is simplified
+\ (eraseTheorem, Main.lean:886), so nothing rewrites h.
+theorem w_star_at_self
+  Nat explicit: a Nat explicit: b
+  a b = explicit: h
+  a b =
+:= by
+  by-simp-only[ '* ] at[ h ]
+end w_star_at_self

@@ -6,3 +6,4 @@ theorem refl_n (n : Nat) : n = n := rfl
 theorem w_bad (a : Nat) : a = a := by simp only [refl_n]
 theorem w_erase_inv (a b : Nat) (h : ¬a < b) : b ≤ a := by
   simp only [← Nat.not_lt, -Nat.not_lt]; assumption
+theorem w_star_at_self (a b : Nat) (h : a = b) : a = b := by simp only [*] at h

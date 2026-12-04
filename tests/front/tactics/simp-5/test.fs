@@ -260,6 +260,13 @@ T{ o-t 0< o-t lf-simp-erase o-t lf-simp-erased? -> true false }T
 T{ pq s" by-simp-only[ '* ]" ran -> 0 }T
 T{ pq s" by-simp-only[ '* -' hq ]" ran -> 0 }T
 T{ pq s" by-simp-only[ -' hq '* ]" ran lf-tac-forget -> 99 }T
+\ simp at h without h's own rule (eraseTheorem, Main.lean:886): '* 's
+\ rule of h is not used on h (else h is True ∧ True, 96), hq's is; with
+\ h alone, no progress (500).
+T{ s" Prop explicit: p Prop explicit: q q explicit: hq p q ∧ explicit: h p True ∧"
+   s" by-simp-only[ '* ] at[ h ] ' h by-exact" ran -> 0 }T
+T{ s" Nat explicit: a Nat explicit: b a b = explicit: h a b =" s" by-simp-only[ '* ] at[ h ]"
+   ran lf-tac-forget -> 500 }T
 \ A hypothesis a tactic made: -' h after '* drops it, so nothing is left
 \ to rewrite p (Lean's "no progress"); an item no name: 99.
 T{ s" Prop explicit: p p p →" s" by-intro: h by-simp-only[ '* -' h ]" ran lf-tac-forget

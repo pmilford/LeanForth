@@ -88,6 +88,18 @@ theorem simp_star_erase
   by-simp-only[ '* -' hq ]
 end simp_star_erase
 
+\ Each hypothesis simplified without its own rule (eraseTheorem,
+\ Main.lean:886): '* 's rule of h is not used on h, hq's is.
+\ Lean: theorem simp_star_at (p q : Prop) (hq : q) (h : p ∧ q) : p ∧ True := by
+\   simp only [*] at h; exact h
+theorem simp_star_at
+  Prop explicit: p Prop explicit: q
+  q explicit: hq p q ∧ explicit: h
+  p True ∧
+:= by
+  by-simp-only[ '* ] at[ h ] ' h by-exact
+end simp_star_at
+
 \ Two helpers in one call: _simp_1_1 and _simp_1_2 (one counter).
 \ Lean: theorem simp_two_helpers (a b c d : Nat) (h : ¬a < b) (k : c = d) :
 \   b ≤ a ∧ a + c = a + d := by

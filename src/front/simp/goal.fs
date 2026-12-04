@@ -22,9 +22,11 @@
 \   closed, else the goal reached; when that is goal itself, Lean's error
 \   500 "`simp` made no progress" (failIfUnchanged, Main.lean:909: once,
 \   for all the locations together).
-\ eraseTheorem (.fvar h) (Main.lean:886) erases nothing here: simp only's
-\ rules have origin .decl or .stx (a hypothesis in the brackets,
-\ Elab/Tactic/Simp.lean:363), never .fvar (simp [*]'s, slice SL3a), so
+\ Each hypothesis h is simplified with eraseTheorem (.fvar h) (Main.lean:
+\ 886; theorems.fs's lf-simp-without): the rules '* made of h (origin
+\ .fvar h, args.fs) are not used on h itself (twin simp_star_at), and the
+\ target is simplified with them. A hypothesis given in the brackets has
+\ an origin .stx (Elab/Tactic/Simp.lean:363), never erased here, so
 \ `simp only [h] at h` rewrites h with itself (twin w-at-self).
 \ Lean call list: instantiateMVars -> lf-instantiate!; simp -> lf-simp;
 \ mkFalseElim -> lf-mk-false-elim; mkConst Eq.mp, getLevel -> sg-mp;
@@ -84,8 +86,11 @@ end-structure
   sg-goal@ sg-fvar@ sg-now rot lf-goal-replace-local-decl-defeq sg sg-goal ! false ;
 
 \ ---- Each hypothesis, then the target; the goal closed answers true.
+: sg-simp ( T -- T' h ) sg sg-max @ lf-simp ;
+: sg-simp-hyp ( T fvar -- T' h )   \ eraseTheorem (.fvar fvar), Main.lean:886
+  lf-simp-o-fvar lf-simp-origin ['] sg-simp lf-simp-without ;
 : sg-hyp ( fvar -- closed? )
-  dup sg sg-fvar ! lf-fvar-type lf-instantiate! dup sg sg-max @ lf-simp
+  dup sg sg-fvar ! dup lf-fvar-type lf-instantiate! tuck swap sg-simp-hyp
   dup lf-simp-none? if drop sg-defeq else sg-proved then ;
 : sg-hyps ( fvars -- closed? ) ['] sg-hyp run-any? ;
 : sg-target? ( -- closed? )
