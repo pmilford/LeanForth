@@ -763,10 +763,16 @@ defer de-args-post ( -- )
   de-t de-infer 0= if drop exit then lf-meta-nat de-must 0= if 2drop exit then
   ['] de-off-k de-solve de-deeper ;
 
-\ ---- isDefEqLateSpecialCases: isDefEqProjInst (unsupported where it
-\ might unfold), isDefEqStringLit (a string literal against
-\ String.ofList cs: not ported), isDefEqUnitLike.
+\ ---- isDefEqLateSpecialCases (ExprDefEq.lean:2373): isDefEqProjInst
+\ (2356; unsupported at instances or implicit transparency where a side's
+\ head is a class's projection function, isProjInst (WHNF.lean:755),
+\ which unfoldProjInstWhenInstances? may unfold; any other side gives
+\ none), isDefEqStringLit (a string literal against String.ofList cs: not
+\ ported), isDefEqUnitLike.
 : de-mode-inst? ( -- flag ) df df-mode @ lf-tr-instances lf-tr-implicit one-of2? ;
+: de-proj-class? ( t -- flag )
+  lf-meta-head dup de-const? 0= if drop false exit then
+  de-decl 0= if false exit then lf-menv-proj-class? de-must and ;
 : de-str? ( t -- flag ) lf-term-tag@ lf-tag-str = ;
 : de-of-list? ( t -- flag ) lf-meta-head s" String.ofList" lf-meta-const-named? ;
 : de-str-list? ( a b -- flag ) de-of-list? swap de-str? and ;
@@ -786,7 +792,8 @@ defer de-args-post ( -- )
   else drop false then ;
 : de-late-u ( r -- ) lf-lb-true = if lf-lb-true else lf-lb-undef then de-return ;
 : de-late-type ( -- type flag ) de-t de-infer if de-whnf-m else false then ;
-: de-proj-inst? ( -- flag ) de-mode-inst? de-t de-head-defn? de-s de-head-defn? or and ;
+: de-proj-inst? ( -- flag )
+  de-mode-inst? 0= if false exit then de-t de-proj-class? de-s de-proj-class? or ;
 : de-late-unit ( type -- ) de-s de-infer 0= if 2drop exit then ['] de-late-u de-solve ;
 : de-late ( -- )
   de-proj-inst? de-string-lit? or if outcome-unsupported de-abort exit then

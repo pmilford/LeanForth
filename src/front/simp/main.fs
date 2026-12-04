@@ -48,11 +48,17 @@
 \ beta-reduces a lambda head; what else it does is unsupported here, never
 \ skipped: a projection or let node, a raw natural literal, a head that a
 \ structure's projection function, a recursor, a quotient's, a matcher
-\ or an auxiliary definition is (iota and unfold?, which simpMatch shares).
-\ A head the set unfolds (theorems.fs's lf-simp-unfold?: unfold?) is
-\ unsupported. Lean's methods (Rewrite.lean:536-546, mkMethods 652):
-\ pre is rewritePre, simpMatch (unsupported where a matcher or recursor
-\ head may reduce), then the pre simprocs; post is rewritePost, then the
+\ or an auxiliary definition is (iota, which simpMatch shares). Then
+\ unfold? (189-206, autoUnfold off): a head the set unfolds (theorems.fs's
+\ lf-simp-unfold?, isDeclToUnfold) and no projection function is
+\ unfolded as unfoldDeclToUnfold? does: none for a partial application
+\ of a definition without smart unfolding (#2042), none for an
+\ irreducible one, else unfoldDefinition? (whnf.fs's lf-meta-unfold)
+\ with the head's transparency ignored (meta-config.fs's lf-any-head!),
+\ under withSimpMetaConfig. Lean's methods (Rewrite.lean:536-546, mkMethods 652):
+\ pre is rewritePre, simpMatch (a matcher's application reduceMatcher?
+\ reduces visited again with no proof; unsupported where a matcher or
+\ recursor head may still reduce), then the pre simprocs; post is rewritePost, then the
 \ post simprocs; simpGround, simpArith and simpUsingDecide are off by
 \ default (Simp.Config), so not asked. The simprocs are the hook
 \ lf-simp-procs ( e post? -- e' h step ), simp/types.fs's Step, done,
@@ -172,21 +178,34 @@ end-structure
 lf-tag-let lf-tag-let-nondep lf-tag-projection lf-tag-annotation lf-tag-lit 5 lf-tags
   constant sm-odd-tags
 : sm-odd-tag? ( tag -- flag ) sm-odd-tags lf-tag-in? ;
-\ unfold? (Main.lean): a head the set unfolds (simp/theorems.fs's
-\ lf-simp-unfold?, the default set's simp_unfold records) is unfolded,
-\ not ported: unsupported.
-: sm-data-head ( e -- d true | false )
-  lf-meta-head dup lf-term-const?
-  if lf-const-name lf-menv-data-decl else drop false then ;
-: sm-unfold? ( e -- flag ) sm-data-head if lf-simp-unfold? else false then ;
+\ unfold? (Main.lean:189-206; autoUnfold off): a head the set unfolds
+\ (simp/theorems.fs's lf-simp-unfold?: simp [f]'s names, the default
+\ set's simp_unfold records) that is no projection function:
+\ unfoldDeclToUnfold? (172-187): when f has no smart unfolding, none for
+\ a partial application (f's value's head lambdas more than e's
+\ arguments, #2042); then unfoldDefinitionAny? (70): none for an
+\ irreducible f, else unfoldDefinition? with f's transparency ignored
+\ (meta-config.fs's lf-any-head!), under withSimpMetaConfig.
+: sm-unfold? ( e -- flag ) sm-head-decl if lf-simp-unfold? else false then ;
+: sm-lambdas ( value -- n ) 0 swap begin dup lf-term-lam? while lf-term-second@ swap 1+ swap repeat drop ;
+: sm-arity-ok? ( e d -- flag )   \ #2042
+  dup lf-menv-smart? lf-must if 2drop true exit then
+  lf-menv-value 0= if drop false exit then sm-lambdas swap lf-meta-args# > 0= ;
+: sm-irreducible? ( d -- flag ) lf-menv-status lf-must elab-irreducible = ;
+: sm-any ( e -- e' flag outcome ) true lf-any-head! lf-meta-unfold false lf-any-head! ;
+: sm-unfold-any ( e -- e' ) ['] sm-any lf-with-simp-meta lf-must drop ;
+: sm-unfold-decl ( e d -- e' )
+  2dup sm-arity-ok? 0= if drop exit then sm-irreducible? if exit then sm-unfold-any ;
+: sm-unfold-step ( e -- e' )
+  dup sm-head-decl 0= if exit then dup lf-menv-proj-fn? lf-must if drop exit then
+  dup lf-simp-unfold? if sm-unfold-decl else drop then ;
 : sm-uf-reduce ( e -- e' )   \ neutralConfig: beta, proj, iota, zeta, unfold? off
   dup lf-term-tag@ lf-tag-lit = if lf-unported then ;
 : sm-reduce-step ( e -- e' )
   dup lf-meta-head dup lf-mvar? if drop lf-instantiate! exit then
   sm-unfolding? if drop sm-uf-reduce exit then
   lf-term-lam? if lf-meta-head-beta lf-must exit then
-  dup lf-term-tag@ sm-odd-tag? if lf-unported then dup sm-head-check
-  dup sm-unfold? if lf-unported then ;
+  dup lf-term-tag@ sm-odd-tag? if lf-unported then dup sm-head-check sm-unfold-step ;
 
 \ ---- isOfNatNatLit, isOfScientificLit, isCharLit (Main.lean:39-64).
 : sm-raw? ( e -- flag ) lf-tag-lit lf-term-tag? ;
@@ -400,9 +419,18 @@ defer sm-loop-call ( e cont -- e frames xt )
   if drop sm-step-call else nip ['] sm-trans-cache sm-loop-call then ;
 : sm-pre ( e -- e1 h1 true | e false )
   dup lf-simp-pre false lf-simp-rewrite? if rot drop true else false then ;
-\ simpMatch (Rewrite.lean:376): an application whose head reduceRecMatcher?
-\ or a matcher's equations may reduce is unsupported, before a pre
-\ simproc runs (reduceStep's check refuses it again).
+\ simpMatch (Rewrite.lean:376-387): a matcher's application that
+\ reduceRecMatcher? reduces (reduceMatcher?, whnf.fs's lf-reduce-matcher,
+\ under withSimpMetaConfig) is visited again, with no proof; any other
+\ application whose head reduceRecMatcher? or a matcher's equations may
+\ reduce is unsupported (simpMatchDiscrs?, simpMatchCore and the
+\ recursors are not ported), before a pre simproc runs (reduceStep's
+\ check refuses it again).
+: sm-matcher-app? ( e -- flag )
+  dup lf-term-app? 0= if drop false exit then
+  sm-head-decl if lf-menv-matcher? lf-must else false then ;
+: sm-match? ( e -- e' true | e false )
+  dup sm-matcher-app? 0= if false exit then ['] lf-reduce-matcher lf-with-simp-meta lf-must ;
 : sm-match-check ( e -- e )
   dup dup lf-term-app? swap sm-head-decl if sm-iota-check else drop then ;
 \ The pre simprocs' step (simpLoop, Main.lean:691): done cached as it is,
@@ -418,10 +446,12 @@ defer sm-loop-call ( e cont -- e frames xt )
 : sm-uf-pre ( e -- e' h true | e false )
   dup sm sm-unfold @ 1- lf-simp-try-theorem? if rot drop sm-uf-reduced true else false then ;
 : sm-uf-loop ( e -- ... ) sm-uf-pre if sm-finish else lf-simp-none sm-pre-continue then ;
+: sm-pre-match ( e -- ... )
+  sm-match? if lf-simp-none sm-again exit then
+  sm-match-check false lf-simp-procs sm-pre-stepped ;
 : sm-loop ( e frames -- ... )
   drop sm-cached if sm-done exit then sm-count dup sm-push
-  sm-unfolding? if sm-uf-loop exit then
-  sm-pre if sm-again else sm-match-check false lf-simp-procs sm-pre-stepped then ;
+  sm-unfolding? if sm-uf-loop exit then sm-pre if sm-again else sm-pre-match then ;
 :noname ( e cont -- e frames xt ) ['] sm-loop sm-call ; is sm-loop-call
 : sm-proof? ( e -- flag )
   dup lf-meta-proof-quick lf-must dup lf-lb-undef =

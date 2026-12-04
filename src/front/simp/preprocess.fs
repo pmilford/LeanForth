@@ -39,6 +39,16 @@
 \   d's, defeq inv and d's defeq tag) whose constant is the set's theorem
 \   (full keys, its helper's tag its rfl flag); else d itself. Each
 \   theorem's origin is .decl d post inv (lf-simp-decl-origin).
+\ - lf-simp-add-unfold-decl ( d -- ): mkSimpEntryOfDeclToUnfold
+\   (SimpTheorems.lean:559-590) of a definition d, for simp [d]: a
+\   projection function or reducible d (ignoreEquations, 534) goes in
+\   toUnfold (theorems.fs's lf-simp-add-unfold); else d's equation
+\   theorems (eqns.fs's lf-eqns-get: realized in the user's file where
+\   Lean does it on demand, unsupported when the data left them out), the
+\   i-th of n added as above (post, not inv, origin un-erased first) at
+\   priority 100 - i (more than 100: 1, the last 0; lf-simp-with-prio),
+\   and d in toUnfold too when it has smart unfolding or is not recursive
+\   (unfoldEvenWithEqns, 550); d with no equations in toUnfold alone.
 \ Lean call list: whnf -> lf-whnf-r!; forallTelescopeReducing ->
 \ lf-forall-open; mkAppN -> lf-mk-app; mkLambdaFVars, mkForallFVars ->
 \ lf-mk-lambda-fvars, lf-mk-forall-fvars; mkEq -> lf-mk-eq; mkEqSymm ->
@@ -66,6 +76,7 @@ require ../telescope.fs
 require ../tactic-msg.fs
 require ../discr-keys.fs
 require ../aux-lemma.fs
+require ../eqns.fs
 require ./theorems.fs
 
 502 lfa-lean
@@ -203,5 +214,27 @@ end-structure
 : lf-simp-add-const ( d post inv -- )
   spp-request ['] spp-const-walk lf-with-new-locals
   if lf-simp-add-decl-as exit then ['] spp-helpers lf-with-simp-keys ;
+
+\ ---- mkSimpEntryOfDeclToUnfold (559-590): ignoreEquations (534) puts
+\ a projection function or reducible definition in toUnfold alone; else
+\ getEqnsFor?'s theorems (eqns.fs), the i-th of n at priority 100 - i
+\ (more than 100: 1, the last 0), each un-erased first (Elab/Tactic/
+\ Simp.lean:440); toUnfold too when unfoldEvenWithEqns (550: smart
+\ unfolding, or not recursive), or when there are none.
+: spu-ignore? ( d -- flag )
+  dup lf-menv-proj-fn? lf-must if drop true else lf-menv-reducible? lf-must then ;
+: spu-recursive? ( d -- flag ) lf-menv-elab if lf-recursive? lf-must else false then ;
+: spu-even? ( d -- flag )
+  dup lf-menv-smart? lf-must if drop true else spu-recursive? 0= then ;
+: spu-prio ( n i -- prio ) over 100 > if 1+ = if 0 else 1 then exit then nip 100 swap - ;
+: spu-add ( eqn -- ) true false lf-simp-add-const ;
+: spu-eqn ( n i eqn -- )
+  dup false lf-simp-decl-origin lf-simp-unerase -rot spu-prio ['] spu-add lf-simp-with-prio ;
+: spu-eqn-at ( a n i -- a n ) >r over r@ cells + @ over r> rot spu-eqn ;
+: spu-eqns ( a n -- ) dup 0 ?do i spu-eqn-at loop 2drop ;
+: lf-simp-add-unfold-decl ( d -- )
+  dup spu-ignore? if lf-simp-add-unfold exit then
+  dup lf-eqns-get dup 0= if 2drop lf-simp-add-unfold exit then
+  spu-eqns dup spu-even? if lf-simp-add-unfold else drop then ;
 
 base !   \ the BASE this file was loaded with

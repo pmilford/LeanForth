@@ -60,8 +60,13 @@
 \ theorem is tried: a left-out lemma unsupported, a data lemma's keys
 \ recomputed once (sth-decl-keys) and compared with its record's (any
 \ difference unsupported, Lean's no_index included), a perm one
-\ unsupported; lf-simp-unfold? ( d -- flag ), a definition the default
-\ set unfolds. A rule added to the default set (lf-simp-add-decl,
+\ unsupported; lf-simp-unfold? ( d -- flag ), isDeclToUnfold (662) of a
+\ declaration: one simp [f] put in toUnfold (lf-simp-add-unfold ( d -- ),
+\ addDeclToUnfoldCore 654, un-erasing it) or a simp_unfold record of the
+\ default set's data, and not erased since (eraseCore of its .decl origin
+\ takes it out). lf-simp-with-prio ( i*x n xt -- j*x ): xt run with the
+\ rules it adds at priority n (mkSimpTheoremFromConst's prio, 465), the
+\ default 1000 back after. A rule added to the default set (lf-simp-add-decl,
 \ lf-simp-add-hyp) forces its root first (lf-rix-force), so it goes in
 \ after the root's values and a lemma the set holds keeps its record.
 \ Throws as meta-must.fs's words do. Untrusted: a theorem only proposes
@@ -99,6 +104,7 @@ end-structure
 begin-structure /sts
   field: sts-default
   field: sts-stx      \ the last .stx origin's number
+  field: sts-prio     \ the priority of the rules added now + 1; 0 the default
 end-structure
 /sts context-record: sts
 \ Origins (SimpTheorems.lean:73-118): simp-set-data.fs's one cell, its
@@ -152,15 +158,21 @@ end-structure
 : lf-simp-stx-origin ( -- o )
   1 sts sts-stx +! sts sts-stx @ so-k-stx false lf-simp-origin ;
 : lf-simp-fvar-origin ( fvar -- o ) so-k-fvar false lf-simp-origin ;
-\ A data declaration's key, else none.
-: so-data-key ( o -- key true | false )
-  dup so-kind so-k-data = if so-key true else drop false then ;
-\ toUnfold (isDeclToUnfold, 662): the default set's simp_unfold records,
-\ less the names erased (eraseCore, 615).
-: so-unfold ( d -- o ) so-k-unfold false lf-simp-origin ;
-: so-unfolds? ( d -- flag )
-  dup simp-unfold? if so-unfold lf-simp-erased? 0= else drop false then ;
-: lf-simp-unfold? ( d -- flag ) lf-simp-default? if so-unfolds? else drop false then ;
+\ toUnfold (isDeclToUnfold, 662): the names simp [f] put in
+\ (addDeclToUnfoldCore, 654: so-in on the name's own origin, keyed as a
+\ .decl origin is) and the default set's simp_unfold records, less the
+\ names erased (eraseCore, 615).
+: so-unfold ( key -- o ) so-k-unfold false lf-simp-origin ;
+: so-decl-kind? ( o -- flag ) so-kind dup so-k-data = swap so-k-text = or ;
+: so-unfold-of ( o -- o' ) so-key so-unfold ;
+: so-unfold-data? ( o -- flag )
+  dup so-kind so-k-data = lf-simp-default? and if so-key simp-unfold? else drop false then ;
+: so-unfolds? ( o -- flag )   \ o a .decl origin
+  dup so-unfold-of so-flags@ dup so-erased and if 2drop false exit then
+  so-in and if drop true else so-unfold-data? then ;
+: lf-simp-unfold? ( d -- flag ) false lf-simp-decl-origin so-unfolds? ;
+: lf-simp-add-unfold ( d -- )
+  false lf-simp-decl-origin so-unfold-of dup so-erased so-clear so-in so-set ;
 \ isLemma (668): an entry's word, else the default set's data.
 : so-data? ( o -- flag )
   dup so-kind so-k-data = lf-simp-default? and if simp-lemma-of? else drop false then ;
@@ -171,7 +183,7 @@ end-structure
 \ toUnfold (toUnfoldThms are not in the data: none to erase).
 : lf-simp-erase-core ( o -- )
   dup so-in so-clear dup so-erased so-out or so-set
-  so-data-key if so-unfold so-erased so-set then ;
+  dup so-decl-kind? if so-unfold-of dup so-in so-clear so-erased so-set else drop then ;
 : lf-simp-unerase ( o -- ) so-erased so-clear ;   \ unerase (640)
 \ eraseTheorem (Main.lean:886): xt run with o erased (eraseCore), o's
 \ flags put back after, as Lean erases it in a copy of the context. A
@@ -184,7 +196,7 @@ end-structure
 \ the name one to unfold; else its converse's when that is a lemma; else
 \ Lean's warning "does not have the [simp] attribute" (689), which
 \ changes nothing (LeanForth prints no warning).
-: so-unfold-name? ( o -- flag ) so-data-key if lf-simp-unfold? else false then ;
+: so-unfold-name? ( o -- flag ) dup so-decl-kind? if so-unfolds? else drop false then ;
 \ The converse of a declaration's origin erased where it is a lemma
 \ (erase's second case; addSimpTheorem's eraseFwdIfBwd, 634).
 : so-erased-if-lemma ( o -- ) dup lf-simp-lemma? if lf-simp-erase-core else drop then ;
@@ -206,8 +218,11 @@ end-structure
   1 simp-thms slab-claim lf-must dup >r sth dup /sth erase
   tuck sth-decl? ! sth-proof ! r> ;
 : sth-claim ( proof decl? -- t ) 2dup sth-find 0= if sth-new exit then nip nip ;
+: sth-prio-now ( -- n ) sts sts-prio @ 1- dup 0< if drop lf-simp-default-prio then ;
+: lf-simp-with-prio ( i*x n xt -- j*x )
+  sts sts-prio @ >r swap 1+ sts sts-prio ! catch r> sts sts-prio ! throw ;
 : sth-flags! ( post rfl t -- t )
-  dup >r sth tuck sth-rfl ! tuck sth-post ! lf-simp-default-prio swap sth-prio ! r> ;
+  dup >r sth tuck sth-rfl ! tuck sth-post ! sth-prio-now swap sth-prio ! r> ;
 : sth-tree ( post -- tree ) if simp-post-tree else simp-pre-tree then ;
 \ Lean adds a rule to a set whose trees hold every lemma already
 \ (Elab/Tactic/Simp.lean:434): the default set's root of the rule's

@@ -278,11 +278,12 @@ T{ 12345 so-k-stx true lf-simp-origin dup so-key over so-kind rot so-inv?
    -> 12345 so-k-stx true }T
 T{ 7 so-k-data false lf-simp-origin dup 0< swap so-decl? 7 so-k-fvar true lf-simp-origin so-decl?
    -> false true false }T
-\ The kind's three bits (so-k-unfold, 5, back whole), a text origin no
-\ data key, a left-out lemma's origin not data declaration 0's, and the
-\ converse inv flipped (re-check L-b, L-d).
+\ The kind's three bits (so-k-unfold, 5, back whole), a text origin a
+\ declaration's (toUnfold keys it), a .stx origin none, a left-out
+\ lemma's origin not data declaration 0's, and the converse inv flipped
+\ (re-check L-b, L-d).
 T{ 9 so-k-unfold false lf-simp-origin dup so-kind swap so-key -> so-k-unfold 9 }T
-T{ o-t so-data-key -> false }T
+T{ o-t so-decl-kind? lf-simp-stx-origin so-decl-kind? -> true false }T
 T{ -1 sth-v-origin 0 so-k-data false lf-simp-origin = -> false }T
 T{ o-az so-converse o-az' = o-az' so-converse o-az = -> true true }T
 

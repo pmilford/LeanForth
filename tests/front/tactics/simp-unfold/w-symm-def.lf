@@ -1,0 +1,16 @@
+\ <- on a definition (elabDeclToUnfoldOrTheorem, Elab/Tactic/Simp.lean:
+\ 279): Lean's error 516; Lean's hint after it is not printed.
+\ Lean: theorem w_symm_def (n : Nat) : Nat.add n n = dbl n := by
+\         simp only [← dbl]
+def dbl
+  Nat explicit: n
+  Nat
+:= n n Nat.add
+end dbl
+
+theorem w_symm_def
+  Nat explicit: n
+  n n Nat.add ' dbl n $ =
+:= by
+  by-simp-only[ ' dbl <- ]
+end w_symm_def

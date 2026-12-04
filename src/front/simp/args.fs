@@ -15,13 +15,18 @@
 \   written with <- (Lean's ←): lf-simp-add-term, with Lean's errors 502
 \   and 503 for <- on a rule to True or to False. A variable a that is no
 \   proposition and no let is Lean's error 501 "Invalid argument: Variable
-\   `a` is not a proposition or let-declaration". -' NAME erases a rule,
+\   `a` is not a proposition or let-declaration". A constant whose type
+\   is no proposition (a definition) is mkSimpEntryOfDeclToUnfold's
+\   (preprocess.fs's lf-simp-add-unfold-decl: its equation theorems, or
+\   the name in toUnfold, or both); with <- Lean's error 516 "Invalid `←`
+\   modifier: `f` is a declaration name to be unfolded" (Lean's hint
+\   after it is not printed). -' NAME erases a rule,
 \   '* adds every hypothesis that is a proposition after the other items
 \   (below). Lean elaborates every item before it applies any; one pass in
 \   order is the same here, as no elaboration reads the set and no
-\   application fails. Not supported yet (99): any other rule (a
-\   definition to unfold, a let variable, a simproc, a term: SL3a), a
-\   theorem LeanForth's text declared (its defeq tag).
+\   application fails. Not supported yet (99): any other rule (a let
+\   variable, a simproc, a term: SL3a), a theorem LeanForth's text
+\   declared (its defeq tag).
 \ - lf-simp-locs ( goal i -- goal target? fvars ): whether the target is
 \   a location, and the hypotheses named, in order, resolved in the main
 \   goal's context after the set (tactic-core.fs's lf-with-location; no
@@ -44,6 +49,7 @@ require ./theorems.fs
 require ./preprocess.fs
 
 501 lfa-lean s" Invalid argument: Variable" lfa-code: lfa-e-simp-not-prop
+516 lfa-lean s" Invalid `←` modifier:" lfa-code: lfa-e-simp-symm-unfold
 
 begin-structure /sar
   field: sar-star   \ true: '* came (starArg)
@@ -53,9 +59,19 @@ end-structure
 \ ---- The rules, each in order (elabSimpArgs, :411-471). A constant:
 \ its origin un-erased (uneraseSimpEntry, :440), then mkSimpTheoremFromConst.
 : sar-node-decl ( node -- d ) syn-a@ lfa-decl-name lf-menv-find lf-must ;
+: sar-thm ( symm? d -- )
+  swap 2dup lf-simp-decl-origin lf-simp-unerase true swap lf-simp-add-const ;
+\ A declaration whose type is no proposition (elabDeclToUnfoldOrTheorem,
+\ :268-285): with <- Lean's error 516, else mkSimpEntryOfDeclToUnfold.
+: sar-unfold-name. ( name -- outcome )
+  s"  " lf-pp-emit lf-tac-.name s"  is a declaration name to be unfolded" lf-pp-emit
+  outcome-ok ;
+: sar-symm-unfold ( d -- )
+  lf-menv-name ['] sar-unfold-name. lf-tac-inline lfa-e-simp-symm-unfold lf-tac-stop ;
+: sar-unfold ( symm? d -- )
+  swap if sar-symm-unfold then lf-simp-add-unfold-decl ;
 : sar-decl ( symm? node -- )
-  sar-node-decl swap 2dup lf-simp-decl-origin lf-simp-unerase
-  true swap lf-simp-add-const ;
+  sar-node-decl dup lf-menv-type lf-is-prop! if sar-thm else sar-unfold then ;
 \ A variable that is no proposition: a let (to unfold, slice SL3a), else
 \ Lean's error naming it (Elab/Tactic/Simp.lean:292).
 : sar-var-end. ( -- outcome )

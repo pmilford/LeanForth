@@ -1,0 +1,19 @@
+\ Not supported yet (93): simp [f] of a definition of the text. Its
+\ equation dbl.eq_1 is realized (eqns.fs), but a rule whose left side
+\ names a constant of the text has no discrimination-tree key yet
+\ (discr-keys.fs keys only the data's constants).
+\ Lean: def dbl (n : Nat) : Nat := Nat.add n n
+\       theorem x_text (n : Nat) : dbl n = Nat.add n n := by
+\         simp only [dbl]
+def dbl
+  Nat explicit: n
+  Nat
+:= n n Nat.add
+end dbl
+
+theorem x_text
+  Nat explicit: n
+  ' dbl n $ n n Nat.add =
+:= by
+  by-simp-only[ ' dbl ]
+end x_text

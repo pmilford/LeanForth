@@ -145,9 +145,11 @@ require ./term-eqv.fs
 : uf-when-instances ( e const -- e' code outcome )
   uf-inst-mode? if uf-proj-inst else drop uf-none-of then ;
 
-\ ---- An application: getUnfoldableConst? at its head.
+\ ---- An application: getUnfoldableConst? at its head (any definition
+\ when the caller ignores the transparency: meta-config.fs's lf-any-head?).
+: uf-head-mode ( -- mode ) lf-any-head? if lf-tr-all else lf-defeq-mode then ;
 : uf-app-head ( e const -- e' code outcome )
-  dup lf-const-name lf-defeq-mode lf-menv-unfoldable
+  dup lf-const-name uf-head-mode lf-menv-unfoldable
   ok-then? 0= if nip nip nip uf-fail exit then
   if swap uf-known else drop uf-when-instances then ;
 : uf-spine ( e -- e' code outcome )
@@ -156,7 +158,7 @@ require ./term-eqv.fs
 
 \ ---- A constant: getUnfoldableConstNoEx? (an unknown name: none).
 : uf-const-d ( const -- d flag outcome )
-  lf-const-name lf-defeq-mode lf-menv-unfoldable
+  lf-const-name uf-head-mode lf-menv-unfoldable
   dup outcome-invalid = if 2drop false outcome-ok then ;
 : uf-const-known ( const d -- e' code outcome )
   dup lf-menv-smart? ok-then? 0= if nip nip uf-fail exit then

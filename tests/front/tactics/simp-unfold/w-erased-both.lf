@@ -1,0 +1,10 @@
+\ The name to unfold and the one equation that matches both erased after
+\ simp [Nat.add] added them: nothing rewrites, no progress.
+\ Lean: theorem w_erased_both (n : Nat) : Nat.add n (Nat.succ n) = Nat.succ (Nat.add n n) := by
+\         simp only [Nat.add, -Nat.add, -Nat.add.eq_2]
+theorem w_erased_both
+  Nat explicit: n
+  n n Nat.succ Nat.add  n n Nat.add Nat.succ =
+:= by
+  by-simp-only[ ' Nat.add -' Nat.add -' Nat.add.eq_2 ]
+end w_erased_both

@@ -1,0 +1,88 @@
+\ simp only [f] of a library definition f (simp family slice 2, plan row
+\ 9.4.8z19; tests/front/tactics/simp-unfold/simp-unfold.lean), against
+\ the equation slice (tests/front/eqns-slice.ndjson, format 4.2 data):
+\ mkSimpEntryOfDeclToUnfold's equation theorems at priority 100 - i and
+\ its name to unfold, unfold? and simpMatch.
+
+\ A structural recursion: its equations (Nat.add.eq_2 at priority 99)
+\ and, as it has smart unfolding, Nat.add to unfold, which reduceStep
+\ does first (no proof); then eq_self.
+\ Lean: theorem s_add (n m : Nat) : Nat.add n (Nat.succ m) = Nat.succ (Nat.add n m) := by
+\         simp only [Nat.add]
+theorem s_add
+  Nat explicit: n  Nat explicit: m
+  n m Nat.succ Nat.add  n m Nat.add Nat.succ =
+:= by
+  by-simp-only[ ' Nat.add ]
+end s_add
+
+\ The same at a hypothesis: a definitional change (h itself the proof).
+\ Lean: theorem s_add_hyp (n m : Nat) (h : Nat.add n Nat.zero = m) : n = m := by
+\         simp only [Nat.add] at h
+\         exact h
+theorem s_add_hyp
+  Nat explicit: n  Nat explicit: m
+  n Nat.zero Nat.add m = explicit: h
+  n m =
+:= by
+  by-simp-only[ ' Nat.add ] at[ h ]
+  ' h by-exact
+end s_add_hyp
+
+\ Another structural recursion, its result another recursive call.
+\ Lean: theorem s_pow (n m : Nat) : Nat.pow n (Nat.succ m) = Nat.mul (Nat.pow n m) n := by
+\         simp only [Nat.pow]
+theorem s_pow
+  Nat explicit: n  Nat explicit: m
+  n m Nat.succ Nat.pow  n m Nat.pow n Nat.mul =
+:= by
+  by-simp-only[ ' Nat.pow ]
+end s_pow
+
+\ A definition by cases with no recursion: its equations and its name to
+\ unfold (unfoldEvenWithEqns).
+\ Lean: theorem s_pred (n : Nat) : Nat.pred (Nat.succ n) = n := by
+\         simp only [Nat.pred]
+theorem s_pred
+  Nat explicit: n
+  n Nat.succ Nat.pred n =
+:= by
+  by-simp-only[ ' Nat.pred ]
+end s_pred
+
+\ -' Nat.pred erases the name to unfold, not its equations: the post rule
+\ Nat.pred.eq_2 (an rfl theorem: no proof) rewrites, then eq_self.
+\ Lean: theorem s_erased (n : Nat) : Nat.pred (Nat.succ n) = n := by
+\         simp only [Nat.pred, -Nat.pred]
+theorem s_erased
+  Nat explicit: n
+  n Nat.succ Nat.pred n =
+:= by
+  by-simp-only[ ' Nat.pred -' Nat.pred ]
+end s_erased
+
+\ A definition with a universe level and implicit arguments, no
+\ recursion: unfolded at the occurrence's level (the value's head
+\ lambdas no more than its arguments, #2042), then eq_self.
+\ Lean: theorem s_bne {α : Type} [i : BEq α] (a b : α) : bne a b = !(a == b) := by
+\         simp only [bne]
+theorem s_bne
+  Type implicit: α  α BEq instance: i  α explicit: a  α explicit: b
+  a b bne  a b BEq.beq Bool.not =
+:= by
+  by-simp-only[ ' bne ]
+end s_bne
+
+\ The same at a hypothesis: a definitional change.
+\ Lean: theorem s_bne_hyp {α : Type} [i : BEq α] (a b : α) (h : bne a b = true) :
+\           (!(a == b)) = true := by
+\         simp only [bne] at h
+\         exact h
+theorem s_bne_hyp
+  Type implicit: α  α BEq instance: i  α explicit: a  α explicit: b
+  a b bne Bool.true = explicit: h
+  a b BEq.beq Bool.not Bool.true =
+:= by
+  by-simp-only[ ' bne ] at[ h ]
+  ' h by-exact
+end s_bne_hyp
