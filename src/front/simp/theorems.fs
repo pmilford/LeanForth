@@ -18,7 +18,10 @@
 \   Lean's defeq tag (aux-lemma.fs's lf-defeq-tag?: a helper's own, else
 \   simp-data.fs's simp-defeq?); a perm theorem (isPerm, 291, below)
 \   unsupported until SL3d (acLt). lf-simp-add-decl ( d post -- ): the
-\   same with origin .decl d post false.
+\   same with origin .decl d post false. lf-simp-thm-of ( d -- t ): a
+\   record of declaration d in no tree (origin .decl d, rfl its defeq
+\   tag), the theorem tryTheorem? is given directly (Meta.unfold's pre,
+\   simpMatchCore).
 \ - lf-simp-add-hyp-as ( h post o -- ): mkSimpTheoremCore of the proof
 \   h, a hypothesis or the term preprocess made of one (the caller's:
 \   simp/preprocess.fs), origin o (.stx, Elab/Tactic/Simp.lean:363, or
@@ -249,6 +252,8 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-constant lf-tag-fvar lf-tag-mvar lf-tag-
   -rot over sth-decl-keys 2>r 2r@ drop over sth-forced
   sth-decl-flags swap sth-origin-of 2r> sth-insert ;
 : lf-simp-add-decl ( d post -- ) over false lf-simp-decl-origin lf-simp-add-decl-as ;
+: lf-simp-thm-of ( d -- t )
+  dup false lf-simp-decl-origin swap false sth-decl-flags tuck sth sth-origin ! ;
 : sth-body ( type -- body ) 0 swap -1 ['] 2drop lf-forall-meta-telescope-reducing nip ;
 : sth-hyp-path ( h -- k n )
   lf-infer! lf-instantiate! sth-body lf-whnf-r! sth-lhs lf-dt-path-head lf-must ;

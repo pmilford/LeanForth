@@ -37,11 +37,12 @@ create fx-buf 128 allot
 T{ s" add" nat lf-eqns-for s" add" nat lf-recursive? s" add" nat lf-unfold-eqn-for nip
    -> 0 0 outcome-unsupported false outcome-unsupported false outcome-unsupported }T
 
-\ The slice's own data: 13 recursive definitions, 2 with equations, 177
-\ left out, 1 matcher's templates, 3 ext lemmas, 3 backward_defeq tags.
+\ The slice's own data: 13 recursive definitions, 4 with equations
+\ (Nat.add, bne, Nat.pow, Nat.pred), 177 left out, 1 matcher's
+\ templates, 3 ext lemmas, 8 backward_defeq tags.
 T{ s" tests/front/eqns-slice.elab.ndjson" fx eqn-data? eq-kept eqn-recursive-kind elab-count
    eqn-backward-kind elab-count eqn-left-kind elab-count
-   -> outcome-ok true 6 13 3 177 }T
+   -> outcome-ok true 8 13 8 177 }T
 \ Nat.add: recursive, eq_1 and eq_2 and eq_def, all made in the user's file.
 T{ s" add" nat lf-eqns-for rot rot cells@ -> outcome-ok
    s" add" s" eq_1" nat3 s" add" s" eq_2" nat3 2 }T
@@ -53,9 +54,12 @@ T{ s" bne" top lf-eqns-for rot rot cells@ s" bne" top lf-eqns-on-demand?
    -> outcome-ok 0 s" bne" part s" eq_1" part lib stage-find drop 1 false }T
 T{ s" bne" top lf-recursive? s" bne" top lf-unfold-eqn-for nip s" bne" top lf-unfold-on-demand?
    -> false outcome-ok false outcome-ok false }T
-\ Nat.pow: recursive, its equations left out of the slice: unsupported.
-T{ s" pow" nat lf-recursive? s" pow" nat lf-eqns-for s" pow" nat lf-unfold-eqn-for nip
+\ Nat.mul: recursive, its equations left out of the slice: unsupported.
+T{ s" mul" nat lf-recursive? s" mul" nat lf-eqns-for s" mul" nat lf-unfold-eqn-for nip
    -> true outcome-ok 0 0 outcome-unsupported false outcome-unsupported }T
+\ Nat.pred: not recursive, eq_1 and eq_2 on demand, no eq_def.
+T{ s" pred" nat lf-recursive? s" pred" nat lf-eqns-on-demand? s" pred" nat lf-unfold-eqn-for nip
+   -> false outcome-ok true false outcome-ok }T
 \ A declaration with no record (a theorem): none; ite's equations, left
 \ out of the slice: unsupported.
 T{ s" add" s" eq_1" nat3 lf-eqns-for s" add" s" eq_1" nat3 lf-recursive?

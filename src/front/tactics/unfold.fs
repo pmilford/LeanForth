@@ -6,11 +6,13 @@
 \ (withMainContext), elaborated as elabTermForApply does:
 \ - a constant f: at the main goal's target (unfoldTarget) and at each
 \   hypothesis at[ ] names (unfoldLocalDecl), the type instantiated and
-\   unfolded (meta-tactic/unfold.fs's lf-unfold-decl); a result equal to
-\   it (Lean's ==: the target instantiated, a hypothesis's type as it
-\   stands) is error 507, "Tactic `unfold` failed to unfold `f` in" with
-\   the term below; else, with no proof (the delta path),
-\   replaceTargetDefEq (@id T goal') or replaceLocalDeclDefEq.
+\   unfolded (meta-tactic/unfold.fs's lf-unfold-decl: f's eq_def through
+\   Simp.main for a recursive definition, else deltaExpand); a result
+\   equal to it (Lean's ==: the target instantiated, a hypothesis's type
+\   as it stands) is error 507, "Tactic `unfold` failed to unfold `f` in"
+\   with the term below; else applySimpResultToTarget (replaceTargetEq
+\   with the eq_def path's proof, replaceTargetDefEq, @id T goal', with
+\   none) or, with no proof, replaceLocalDeclDefEq.
 \ - a let variable x: zetaDeltaFVars x (transform.fs's
 \   lf-zeta-delta-fvar), the same error naming x at the target and the
 \   hypothesis at a hypothesis (as Lean's zetaDeltaLocalDecl prints its
@@ -19,8 +21,10 @@
 \   `unfold` failed: Local variable `x` has no definition".
 \ Not supported yet: any other term (Lean's "expression e is not a
 \ global or local constant"), <- in the list and at[ * ] (withLocation's
-\ wildcard), 99; a definition with an eq_def or whose data the export
-\ left out (meta-tactic/unfold.fs), 93.
+\ wildcard), a hypothesis whose unfolding has a proof (the eq_def path:
+\ applySimpResultToLocalDeclCore), 99; a definition whose data the export
+\ left out, or a step of the eq_def path not ported (meta-tactic/
+\ unfold.fs, simp/main.fs), 93.
 \ Lean call list: getMainGoal, withMainContext -> lf-tac-main,
 \ lf-with-goal; elabTermForApply -> lf-tac-elab-for-apply; isLetVar ->
 \ lf-fvar-let?; withLocation -> lf-with-location; unfold ->
@@ -54,24 +58,28 @@ s" unfold" tac-k-unfold-list lf-tactic-lean!
   lf-fvar-user-name ['] tuf-no-def. lf-tac-inline lfa-e-unfold-no-def lf-tac-stop ;
 
 \ ---- A term's change and the name its error gives.
-: tuf-change ( t e -- t' )
-  dup lf-meta-fvar? if lf-zeta-delta-fvar else lf-const-name lf-unfold-decl then ;
+: tuf-change ( t e -- t' h )
+  dup lf-meta-fvar? if lf-zeta-delta-fvar lf-simp-none else lf-const-name lf-unfold-decl then ;
 : tuf-name ( e -- name ) dup lf-meta-fvar? if lf-fvar-user-name else lf-const-name then ;
 : tuf-local-name ( e hyp -- name ) over lf-meta-fvar? if nip else drop then tuf-name ;
-\ t' when it differs from t, else error 507 naming name.
-: tuf-check ( name t t' -- t' )
-  2dup lf-meta-eqv lf-tac-must if drop swap tuf-failed then nip nip ;
+\ t' and its proof when it differs from t, else error 507 naming name.
+: tuf-check ( name t t' h -- t' h )
+  >r 2dup lf-meta-eqv lf-tac-must if drop swap tuf-failed then nip nip r> ;
 
 \ ---- At the target and at a hypothesis, each run by
 \ lf-lift-meta-tactic1 in the main goal's context (withLocation's
 \ withMainContext, Location.lean:31-42).
-: tuf-changed ( t e -- t' ) dup tuf-name -rot over swap tuf-change tuf-check ;
+: tuf-changed ( t e -- t' h ) dup tuf-name -rot over swap tuf-change tuf-check ;
+\ applySimpResultToTarget (Simp/Main.lean): replaceTargetEq with a proof,
+\ else replaceTargetDefEq.
+: tuf-target-apply ( goal t' h -- goal' )
+  dup lf-simp-none? if drop lf-goal-replace-target-defeq else lf-goal-replace-target-eq then ;
 : tuf-target-op ( e goal -- goal' )
-  tuck lf-goal-type lf-instantiate! swap tuf-changed lf-goal-replace-target-defeq ;
-: tuf-local-new ( e hyp -- t0 t' ) lf-fvar-type tuck lf-instantiate! swap tuf-change ;
+  tuck lf-goal-type lf-instantiate! swap tuf-changed tuf-target-apply ;
+: tuf-local-new ( e hyp -- t0 t' h ) lf-fvar-type tuck lf-instantiate! swap tuf-change ;
+\ applySimpResultToLocalDecl (simp/goal.fs's lf-goal-simp-local).
 : tuf-local-op ( e hyp goal -- goal' )
-  -rot dup >r 2dup tuf-local-name -rot tuf-local-new tuf-check
-  r> swap lf-goal-replace-local-decl-defeq ;
+  -rot dup >r 2dup tuf-local-name -rot tuf-local-new tuf-check r> -rot lf-goal-simp-local ;
 : tuf-at-target ( i e -- i e ) 2dup swap ['] tuf-target-op lf-lift-meta-tactic1 ;
 : tuf-at-local ( i e hyp -- i e )
   >r 2dup swap r> swap ['] tuf-local-op lf-lift-meta-tactic1 ;

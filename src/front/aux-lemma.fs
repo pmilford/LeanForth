@@ -39,6 +39,22 @@
 \   (withEqLhsRhs, DefEqAttrib.lean:37-44, 169), found before the helper
 \   is made (a comparison not supported yet, as n + 0 = n's, which needs
 \   isDefEqProjInst, stops before anything is made, 93).
+\ - lf-aux-realized ( name -- flag ): realizeConst's counter step
+\   (Meta/Basic.lean:2728-2748): a constant not yet on the theorem's
+\   branch (containsOnBranch) is put there and moves the counter on by one
+\   (Core.wrapAsyncAsSnapshot's mkChild), true; one there already changes
+\   nothing, false. A constant an earlier theorem of the file realized is
+\   not on this theorem's branch: pinned Lean's two theorems each
+\   realizing dbl.eq_1 both name their next helper _simp_1_2 (simp family
+\   slice 2's probe, review SHOULD FIX 13).
+\ - lf-aux-realize ( type value src name -- d ): the declaration a
+\   realization makes in the user's file: a theorem name of type and value
+\   (closed terms over src's universe parameters, all kept), handed to the
+\   kernel before the theorem being made, visible at once; the file's own
+\   declaration of that name when an earlier theorem made it (a
+\   realization is shared across the file). Its tag is inferDefEqAttr's
+\   (as a helper's), lf-defeq-tag?'s answer for d while the theorem runs.
+\   The counter is the caller's (lf-aux-realized).
 \ - lf-aux-simp ( -- kind ): simp's kind, infix _simp, the tag inferred.
 \ - lf-rfl-proof? ( type proof -- flag ): isRflProofCore
 \   (DefEqAttrib.lean:121-141): under the binders both have, Eq.refl a or
@@ -57,7 +73,8 @@
 \ an unknown tag, or where the hand-over refuses. Untrusted: each helper
 \ goes to the kernel, which checks it like any theorem.
 \ State: the record aux (the counter and a name part being built) and
-\ the slab aux-cache, reset when a
+\ the slabs aux-cache, aux-branch (the names realized on the theorem's
+\ branch) and aux-tags (the realized declarations' tags), reset when a
 \ declaration starts (author/form.fs's lfa-declaration-fresh), and the
 \ slab aux-saves, one entry a save open, forgotten with the saves a run
 \ left open (tactic-run.fs's lfr-forget-saves).
@@ -90,8 +107,14 @@ begin-structure /auxc       \ a helper made: its key and its declaration
   field: auxc-type  field: auxc-defeq  field: auxc-d  field: auxc-rfl
 end-structure
 /auxc context-slab: aux-cache
+1 cells context-slab: aux-branch   \ names realized on the theorem's branch
+begin-structure /auxt       \ a declaration realized in the file: its tag
+  field: auxt-d  field: auxt-rfl
+end-structure
+/auxt context-slab: aux-tags
 begin-structure /auxs       \ a tactic's save: the counts as they stood
   field: auxs-decls  field: auxs-texts  field: auxs-cache
+  field: auxs-branch  field: auxs-tags
 end-structure
 /auxs context-slab: aux-saves
 
@@ -104,7 +127,8 @@ end-structure
 
 \ ---- A declaration starts: its counter at 1, its cache empty.
 action-of lfa-declaration-fresh constant aux-fresh-before
-: aux-fresh ( -- ) aux-fresh-before execute 1 aux aux-idx ! aux-cache slab-clear ;
+: aux-fresh ( -- )
+  aux-fresh-before execute 1 aux aux-idx ! aux-cache aux-branch aux-tags 3 slabs-clear ;
 ' aux-fresh is lfa-declaration-fresh
 \ Only inside a theorem's proof (review item 8): tactics run inside the
 \ declaration being made, whose counter this is.
@@ -131,8 +155,12 @@ action-of lfa-declaration-fresh constant aux-fresh-before
 : aux-d? ( d i -- d flag ) aux-at auxc-d @ over = ;
 : aux-made ( d -- i true | false )   \ a helper of this theorem: its entry
   aux-cache slab-count ['] aux-d? find-index ;
+: aux-t ( i -- addr ) aux-tags slab-at ;
+: aux-t-d? ( d i -- d flag ) aux-t auxt-d @ over = ;
+: aux-tagged ( d -- i true | false ) aux-tags slab-count ['] aux-t-d? find-index ;
 : lf-defeq-tag? ( d -- flag )
   dup aux-made if nip aux-at auxc-rfl @ exit then
+  dup aux-tagged if nip aux-t auxt-rfl @ exit then
   lf-menv-elab 0= if lf-unported then simp-defeq? lf-must ;
 
 \ ---- isRflProofCore (DefEqAttrib.lean:121-141).
@@ -211,15 +239,36 @@ end-structure
 : lf-aux-lemma ( type value src defeq kind -- d rfl )
   aux-in-theorem auxr! aux-hit 0= if aux-made-new then ;
 
+\ ---- realizeConst (Meta/Basic.lean:2728-2748): the branch's names, the
+\ counter moved for each new one; the file's declaration made once, its
+\ tag kept for the theorem.
+: aux-b-named? ( name i -- name flag ) aux-branch slab-at @ over = ;
+: aux-on-branch? ( name -- flag )
+  aux-branch slab-count ['] aux-b-named? find-index dup if nip then ;
+: lf-aux-realized ( name -- flag )
+  aux-in-theorem dup aux-on-branch? if drop false exit then
+  aux-branch slab-push lf-must aux-next true ;
+: aux-file-decl ( name -- d true | false )
+  dup lfa-declared? if lf-menv-find lf-must true else drop false then ;
+: aux-tag! ( d rfl -- )
+  aux-tags slab-claim-one lf-must tuck auxt-rfl ! auxt-d ! ;
+: aux-realize-new ( type value src name -- d )
+  dup aux-file-decl if nip nip nip nip exit then aux-record aux-handed ;
+: lf-aux-realize ( type value src name -- d )
+  aux-in-theorem 2over aux-inferred >r aux-realize-new
+  dup aux-tagged if drop r> drop exit then dup r> aux-tag! ;
+
 \ ---- In a tactic's saved state: the declarations, the visible texts
 \ and the cache as they were, put back on a failure (tactic-run.fs).
 : aux-fill ( addr -- )
   lfa-decl-count over auxs-decls !  lf-menv-texts# over auxs-texts !
-  aux-cache slab-count swap auxs-cache ! ;
+  aux-cache slab-count over auxs-cache !  aux-branch slab-count over auxs-branch !
+  aux-tags slab-count swap auxs-tags ! ;
 : aux-keep ( -- outcome ) aux-saves slab-claim-one ok-then? if aux-fill outcome-ok then ;
 : aux-cut ( addr -- )
   dup auxs-decls @ lfa-decls-cut  dup auxs-texts @ lf-menv-texts-cut
-  auxs-cache @ aux-cache slab-cut ;
+  dup auxs-cache @ aux-cache slab-cut  dup auxs-branch @ aux-branch slab-cut
+  auxs-tags @ aux-tags slab-cut ;
 : aux-kept ( undo? -- outcome )
   aux-saves slab-last swap if aux-cut else drop then aux-saves slab-drop outcome-ok ;
 ' aux-keep ' aux-kept tac-state:

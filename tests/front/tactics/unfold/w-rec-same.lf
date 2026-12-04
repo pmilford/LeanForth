@@ -1,0 +1,13 @@
+\ Wrong twin (unfold-wrong.lean's w_rec_same): Nat.add is recursive, so
+\ unfold runs Simp.main with its eq_def; no Nat.add in the target, the
+\ result is the target itself: error 507.
+\ Lean: theorem w_rec_same (n : Nat) : n = n := by
+\         unfold Nat.add
+\         rfl
+theorem w_rec_same
+  Nat explicit: n
+  n n =
+:= by
+  ' Nat.add by-unfold
+  by-rfl
+end w_rec_same

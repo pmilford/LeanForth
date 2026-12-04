@@ -26,6 +26,10 @@
 \   unsupported (resolveBinderNameHint, 152); the result refused when it
 \   holds an assignable metavariable; then addExtraArgs
 \   (simp/types.fs's lf-simp-extra-args).
+\ - lf-simp-try-theorem? ( e t -- e' h true | false ): tryTheorem?
+\   (Rewrite.lean:187-188, tryTheoremCore with no extra argument) of the
+\   theorem record t at e, as above but with no index and no erased or
+\   usable check (Meta.unfold's pre and simpMatchCore give it one theorem).
 \ - lf-simp-rfl-match? ( e tree -- flag ): whether a theorem with the rfl
 \   flag is among e's candidates (the dsimp guard of simp/main.fs).
 \ - lf-simp-synthesize ( first n slab -- flag ): synthesizeArgs of the n
@@ -57,6 +61,7 @@ require ../../lib/sort.fs
 require ../../lib/context.fs
 require ../../core/terms.fs
 require ../instances.fs
+require ../local-instances.fs
 require ./types.fs
 require ./theorems.fs
 
@@ -106,10 +111,11 @@ end-structure
 : sr-unifies? ( -- flag ) sr-sides drop sr-e0 ['] lf-defeq! lf-with-simp-meta ;
 
 \ ---- synthesizeArgs (58, with tactic.skipAssignedInstances's default):
-\ an unassigned argument of a class (isClass?, instances.fs's lf-class?)
-\ or of a proposition.
+\ an unassigned argument of a class (isClass?, local-instances.fs's
+\ lf-class-whnf?: isClassQuick?, else isClassExpensive?) or of a
+\ proposition.
 : sr-open? ( x -- flag ) lf-instantiate! lf-mvar? ;
-: sr-class? ( type -- flag ) lf-class? lf-must dup if nip then ;
+: sr-class? ( type -- flag ) lf-class-whnf? lf-must dup if nip then ;
 \ synthesizeInstance: trySynthInstance's instance, assigned when isDefEq
 \ at reducible and instances transparency agrees.
 : sr-instance? ( x type -- flag )
@@ -164,6 +170,7 @@ defer lf-simp-discharge ( x type -- flag )
 : sr-popped ( x1 x2 true -- x1 x2 true | false -- false )
   dup if >r 2>r sr-pop 2r> r> else sr-pop then ;
 : lf-simp-rewrite? ( e tree rfl-only -- e' h true | false ) sr-push sr-rewrite sr-popped ;
+: lf-simp-try-theorem? ( e t -- e' h true | false ) sr-push 0 sr-try sr-popped ;
 : sr-rfl-at? ( i -- flag ) sr-pair drop lf-simp-thm-rfl? ;
 : sr-rfl-any? ( e tree -- flag ) sr-cands-of false swap 0 ?do i sr-rfl-at? or loop ;
 : lf-simp-rfl-match? ( e tree -- flag ) sr-push sr-rfl-any? sr-pop ;

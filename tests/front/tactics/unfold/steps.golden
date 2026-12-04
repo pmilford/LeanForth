@@ -15,13 +15,19 @@
 {"goal_before":"n : Nat\n⊢ dbl n = n → True","goals_after":["n : Nat\nk : dbl n = n\n⊢ True"],"parent":0,"source":"82:3","step":1,"tactic":"intro","word":"by-intro["}
 {"goal_before":"n : Nat\nk : dbl n = n\n⊢ True","goals_after":["n : Nat\nk : n + n = n\n⊢ True"],"parent":0,"source":"83:9","step":2,"tactic":"unfold","word":"by-unfold"}
 {"goal_before":"n : Nat\nk : n + n = n\n⊢ True","goals_after":[],"parent":0,"source":"84:3","step":3,"tactic":"trivial","word":"by-trivial"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"uf_rec","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"n : Nat\n⊢ Nat.add n n = Nat.add n n","goals_after":["n : Nat\n⊢ @Nat.add.match_1 (fun x x_1 ↦ Nat) n n (fun a ↦ a) (fun a b ↦ Nat.succ (Nat.add a b)) = @Nat.add.match_1 (fun x x_1 ↦ Nat) n n (fun a ↦ a) fun a b ↦ Nat.succ (Nat.add a b)"],"parent":0,"source":"98:13","step":1,"tactic":"unfold","word":"by-unfold"}
+{"goal_before":"n : Nat\n⊢ @Nat.add.match_1 (fun x x_1 ↦ Nat) n n (fun a ↦ a) (fun a b ↦ Nat.succ (Nat.add a b)) = @Nat.add.match_1 (fun x x_1 ↦ Nat) n n (fun a ↦ a) fun a b ↦ Nat.succ (Nat.add a b)","goals_after":[],"parent":0,"source":"99:3","step":2,"tactic":"rfl","word":"by-rfl"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"uf_rec_at","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"n m : Nat\nk : Nat.add n Nat.zero = m\n⊢ n = m","goals_after":["n m : Nat\nk : n = m\n⊢ n = m"],"parent":0,"source":"112:13","step":1,"tactic":"unfold","word":"by-unfold"}
+{"goal_before":"n m : Nat\nk : n = m\n⊢ n = m","goals_after":[],"parent":0,"source":"113:7","step":2,"tactic":"exact","word":"by-exact"}
 {"tactic_steps":{"axioms":[],"cut":false,"declaration":"uf_let","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":4}}
-{"goal_before":"n m : Nat\n⊢ n + m = n + m","goals_after":["n m : Nat\nx : Nat := n + m\n⊢ n + m = n + m"],"parent":0,"source":"97:13","step":1,"tactic":"let","word":"by-let:"}
-{"goal_before":"n m : Nat\nx : Nat := n + m\n⊢ n + m = n + m","goals_after":["n m : Nat\nx : Nat := n + m\n⊢ x = n + m"],"parent":0,"source":"98:13","step":2,"tactic":"show","word":"by-show"}
-{"goal_before":"n m : Nat\nx : Nat := n + m\n⊢ x = n + m","goals_after":["n m : Nat\nx : Nat := n + m\n⊢ n + m = n + m"],"parent":0,"source":"99:7","step":3,"tactic":"unfold","word":"by-unfold"}
-{"goal_before":"n m : Nat\nx : Nat := n + m\n⊢ n + m = n + m","goals_after":[],"parent":0,"source":"100:3","step":4,"tactic":"rfl","word":"by-rfl"}
+{"goal_before":"n m : Nat\n⊢ n + m = n + m","goals_after":["n m : Nat\nx : Nat := n + m\n⊢ n + m = n + m"],"parent":0,"source":"126:13","step":1,"tactic":"let","word":"by-let:"}
+{"goal_before":"n m : Nat\nx : Nat := n + m\n⊢ n + m = n + m","goals_after":["n m : Nat\nx : Nat := n + m\n⊢ x = n + m"],"parent":0,"source":"127:13","step":2,"tactic":"show","word":"by-show"}
+{"goal_before":"n m : Nat\nx : Nat := n + m\n⊢ x = n + m","goals_after":["n m : Nat\nx : Nat := n + m\n⊢ n + m = n + m"],"parent":0,"source":"128:7","step":3,"tactic":"unfold","word":"by-unfold"}
+{"goal_before":"n m : Nat\nx : Nat := n + m\n⊢ n + m = n + m","goals_after":[],"parent":0,"source":"129:3","step":4,"tactic":"rfl","word":"by-rfl"}
 {"tactic_steps":{"axioms":[],"cut":false,"declaration":"uf_let_at","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":4}}
-{"goal_before":"n m : Nat\nh : n + m = n\n⊢ n + m = n","goals_after":["n m : Nat\nh : n + m = n\nx : Nat := n + m\n⊢ n + m = n"],"parent":0,"source":"114:13","step":1,"tactic":"let","word":"by-let:"}
-{"goal_before":"n m : Nat\nh : n + m = n\nx : Nat := n + m\n⊢ n + m = n","goals_after":["n m : Nat\nh : n + m = n\nx : Nat := n + m\nk : x = n\n⊢ n + m = n"],"parent":0,"source":"115:13","step":2,"tactic":"have","word":"by-have:"}
-{"goal_before":"n m : Nat\nh : n + m = n\nx : Nat := n + m\nk : x = n\n⊢ n + m = n","goals_after":["n m : Nat\nh : n + m = n\nx : Nat := n + m\nk : n + m = n\n⊢ n + m = n"],"parent":0,"source":"116:7","step":3,"tactic":"unfold","word":"by-unfold"}
-{"goal_before":"n m : Nat\nh : n + m = n\nx : Nat := n + m\nk : n + m = n\n⊢ n + m = n","goals_after":[],"parent":0,"source":"117:7","step":4,"tactic":"exact","word":"by-exact"}
+{"goal_before":"n m : Nat\nh : n + m = n\n⊢ n + m = n","goals_after":["n m : Nat\nh : n + m = n\nx : Nat := n + m\n⊢ n + m = n"],"parent":0,"source":"143:13","step":1,"tactic":"let","word":"by-let:"}
+{"goal_before":"n m : Nat\nh : n + m = n\nx : Nat := n + m\n⊢ n + m = n","goals_after":["n m : Nat\nh : n + m = n\nx : Nat := n + m\nk : x = n\n⊢ n + m = n"],"parent":0,"source":"144:13","step":2,"tactic":"have","word":"by-have:"}
+{"goal_before":"n m : Nat\nh : n + m = n\nx : Nat := n + m\nk : x = n\n⊢ n + m = n","goals_after":["n m : Nat\nh : n + m = n\nx : Nat := n + m\nk : n + m = n\n⊢ n + m = n"],"parent":0,"source":"145:7","step":3,"tactic":"unfold","word":"by-unfold"}
+{"goal_before":"n m : Nat\nh : n + m = n\nx : Nat := n + m\nk : n + m = n\n⊢ n + m = n","goals_after":[],"parent":0,"source":"146:7","step":4,"tactic":"exact","word":"by-exact"}

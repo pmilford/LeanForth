@@ -25,6 +25,9 @@ theorem w_intro (n : Nat) : ∀ m : Nat, m = n → True := by
   intro m k
   unfold dbl at k
   trivial
+theorem w_rec_same (n : Nat) : n = n := by
+  unfold Nat.add
+  rfl
 theorem w_have (n : Nat) (h : n = n) : n = n := by
   have k : n = n := h
   unfold k

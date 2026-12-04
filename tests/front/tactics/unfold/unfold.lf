@@ -84,6 +84,35 @@ theorem uf_intro
   by-trivial
 end uf_intro
 
+\ A recursive definition of the library: its eq_def (realized in this
+\ file, as Lean does on demand) through Simp.main with Meta.unfold's
+\ methods; the match it leaves stays (n is no constructor), the proof
+\ Eq.mpr (id (congr (congrArg Eq (Nat.add.eq_def n n)) ..)).
+\ Lean: theorem uf_rec (n : Nat) : Nat.add n n = Nat.add n n := by
+\         unfold Nat.add
+\         rfl
+theorem uf_rec
+  Nat explicit: n
+  n n Nat.add n n Nat.add =
+:= by
+  ' Nat.add by-unfold
+  by-rfl
+end uf_rec
+
+\ The same at a hypothesis: Eq.mp of the proof, asserted under k's name,
+\ k cleared, the new k introduced (applySimpResultToLocalDecl).
+\ Lean: theorem uf_rec_at (n m : Nat) (k : Nat.add n Nat.zero = m) : n = m := by
+\         unfold Nat.add at k
+\         exact k
+theorem uf_rec_at
+  Nat explicit: n  Nat explicit: m
+  n Nat.zero Nat.add m = explicit: k
+  n m =
+:= by
+  ' Nat.add by-unfold at[ k ]
+  ' k by-exact
+end uf_rec_at
+
 \ A let variable at the target: zetaDeltaFVars.
 \ Lean: theorem uf_let (n m : Nat) : n + m = n + m := by
 \         let x : Nat := n + m

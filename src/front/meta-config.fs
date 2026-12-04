@@ -83,6 +83,7 @@ begin-structure /mcfg
   field: mcfg-flags    \ Lean's Config flags (the bits above)
   field: mcfg-mode     \ the transparency
   field: mcfg-budget   \ steps left in this context (per context until s1-elab)
+  field: mcfg-neutral  \ true: simp runs with Simp.neutralConfig (lf-with-simp-neutral)
 end-structure
 /mcfg context-record: mcfg
 : lf-defeq-flags! ( flags -- ) mcfg mcfg-flags ! ;
@@ -155,6 +156,12 @@ align here 5 , 4 , 1 , 2 , 0 , 3 , constant mcfg-ranks
 \   keys; lf-with-simp-meta, mkMetaConfig (Types.lean:162: the flags in
 \   force, zetaDelta off, proj := yesWithDelta), for unification and
 \   reduction.
+\ - lf-with-simp-neutral ( i*x xt -- j*x ): xt run with Simp's
+\   configuration Simp.neutralConfig (Init/MetaTypes.lean:427-440: beta,
+\   iota, zeta and zetaDelta off, proj off; Meta.unfold's, Meta/Tactic/
+\   Unfold.lean:14-17) in place of the default for the last two above
+\   (mkIndexConfig and mkMetaConfig read it), given back after, a throw
+\   included.
 512 constant lf-meta-no-iota   1024 constant lf-meta-no-beta
 2048 constant lf-meta-no-zeta   4096 constant lf-meta-no-zeta-delta
 0 constant lf-proj-no   1 constant lf-proj-yes   2 constant lf-proj-delta
@@ -171,8 +178,15 @@ lf-meta-no-iota lf-meta-no-beta or lf-meta-no-zeta or lf-meta-no-zeta-delta or
 : lf-with-simp-keys ( i*x xt -- j*x )
   lf-meta-default lf-meta-no-iota or lf-proj-no mcfg-with-simp ;
 : mcfg-in-force ( -- flags ) lf-defeq-flags lf-meta-defaults ;
-: lf-with-simp-index ( i*x xt -- j*x ) mcfg-in-force lf-proj-no mcfg-with-simp ;
-: lf-with-simp-meta ( i*x xt -- j*x ) mcfg-in-force lf-proj-delta mcfg-with-simp ;
+lf-meta-no-iota lf-meta-no-beta or lf-meta-no-zeta or constant mcfg-neutral-bits
+\ Simp's configuration in a context's flags: the neutral one's bits, proj off.
+: mcfg-ctx ( flags kind -- flags' kind' )
+  mcfg mcfg-neutral @ if drop mcfg-neutral-bits or lf-proj-no then ;
+: lf-with-simp-index ( i*x xt -- j*x ) mcfg-in-force lf-proj-no mcfg-ctx mcfg-with-simp ;
+: lf-with-simp-meta ( i*x xt -- j*x ) mcfg-in-force lf-proj-delta mcfg-ctx mcfg-with-simp ;
+: mcfg-neutral! ( flag -- ) mcfg mcfg-neutral ! ;
+: lf-with-simp-neutral ( i*x xt -- j*x )
+  mcfg mcfg-neutral @ >r true mcfg-neutral! catch r> mcfg-neutral! throw ;
 
 \ ---- The budget of each declaration (branch s1-elab; S1 §8; added at the
 \ end of this file, which branch s2-unfold also changes): --elab-fuel N

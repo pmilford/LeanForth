@@ -25,6 +25,12 @@ theorem uf_intro (n : Nat) : dbl n = n → True := by
   intro k
   unfold dbl at k
   trivial
+theorem uf_rec (n : Nat) : Nat.add n n = Nat.add n n := by
+  unfold Nat.add
+  rfl
+theorem uf_rec_at (n m : Nat) (k : Nat.add n Nat.zero = m) : n = m := by
+  unfold Nat.add at k
+  exact k
 theorem uf_let (n m : Nat) : n + m = n + m := by
   let x : Nat := n + m
   show x = n + m
@@ -59,5 +65,6 @@ def dump (n : Name) : MetaM Unit := do
   IO.println s!"{n} value {← sx v}"
 
 #eval do
-  for n in [``dbl, ``tpl, ``uf_target, ``uf_at, ``uf_two, ``uf_lib, ``uf_intro, ``uf_let, ``uf_let_at] do
+  for n in [``dbl, ``tpl, ``uf_target, ``uf_at, ``uf_two, ``uf_lib, ``uf_intro, ``uf_rec, ``uf_rec_at,
+            ``uf_let, ``uf_let_at] do
     dump n

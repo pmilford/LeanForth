@@ -8,6 +8,16 @@
 \   and maxSteps max (lf-simp-max-steps, Lean's default 100000), at
 \   reducible transparency with the elaborator's flags (withSimpContext,
 \   Types.lean:963). The result as simp/types.fs's.
+\ - lf-simp-unfold ( e t -- e' h ): Simp.main of e with Meta.unfold's
+\   context and methods (Meta/Tactic/Unfold.lean:14-29): Simp.neutralConfig
+\   (meta-config.fs's lf-with-simp-neutral: beta, iota, zeta, proj, unfold?
+\   off), letToHave (a let in e not supported yet), the set's congruence
+\   lemmas; pre tryTheorem? of the theorem record t (rewrite.fs's
+\   lf-simp-try-theorem?, withReducible), its result's matcher reduced
+\   (whnf.fs's lf-reduce-matcher) and done, else continue; post done;
+\   reduceStep only a metavariable head (a raw literal, foldRawNatLit,
+\   unsupported); the dsimp guard keeps every node but a raw literal, let,
+\   projection or annotation. t must be in lf-simp-set-new's empty set.
 \ - lf-simp-steps ( -- n ): the steps the last lf-simp took (numSteps).
 \ - lf-simp-nested ( e -- e' h ): Simp.simp of e inside the walk running
 \   (a simproc's or the discharger's nested simp, Lean's simp in SimpM):
@@ -102,7 +112,10 @@ require ./rewrite.fs
 100000 constant lf-simp-max-steps
 384 constant sm-depth-max
 
-begin-structure /sm  field: sm-steps  field: sm-max  end-structure
+begin-structure /sm
+  field: sm-steps  field: sm-max
+  field: sm-unfold   \ Meta.unfold's theorem record + 1 (lf-simp-unfold), else 0
+end-structure
 /sm context-record: sm
 /memo context-record: sm-cache
 :noname ( -- ) sm-cache memo-free ; context-teardown
@@ -122,6 +135,7 @@ end-structure
 : sm-push ( e -- ) 1 sm-acts slab-claim lf-must drop sa dup /sa erase sa-e ! ;
 : sm-pop ( -- ) sm-acts slab-drop ;
 : lf-simp-steps ( -- n ) sm sm-steps @ ;
+: sm-unfolding? ( -- flag ) sm sm-unfold @ 0<> ;
 
 \ ---- Visits: opened with their continuation (frame-open), refused as
 \ the frames refuse (fuel, room) or beyond sm-depth-max.
@@ -165,8 +179,11 @@ lf-tag-let lf-tag-let-nondep lf-tag-projection lf-tag-annotation lf-tag-lit 5 lf
   lf-meta-head dup lf-term-const?
   if lf-const-name lf-menv-data-decl else drop false then ;
 : sm-unfold? ( e -- flag ) sm-data-head if lf-simp-unfold? else false then ;
+: sm-uf-reduce ( e -- e' )   \ neutralConfig: beta, proj, iota, zeta, unfold? off
+  dup lf-term-tag@ lf-tag-lit = if lf-unported then ;
 : sm-reduce-step ( e -- e' )
   dup lf-meta-head dup lf-mvar? if drop lf-instantiate! exit then
+  sm-unfolding? if drop sm-uf-reduce exit then
   lf-term-lam? if lf-meta-head-beta lf-must exit then
   dup lf-term-tag@ sm-odd-tag? if lf-unported then dup sm-head-check
   dup sm-unfold? if lf-unported then ;
@@ -235,13 +252,24 @@ lf-tag-sort lf-tag-symbolic-sort 2 lf-tags constant sm-still-tags
   dup sm-shape-ok? 0= if drop false exit then
   dup sm-dprocs? if drop false else sm-rfl-free? then ;
 : sm-parts? ( s -- flag ) dup lf-term-app? swap sm-literal? 0= and ;
+\ With Meta.unfold's methods (dpre continue, dpost done) and Simp's
+\ neutral configuration, dsimpReduce changes only an orphan raw literal
+\ (foldRawNatLit, not ported): any node is kept but a raw literal, a let,
+\ a projection or an annotation (those not ported here), and a binder's
+\ parts are visited too.
+lf-tag-lam lf-tag-pi 2 lf-tags constant sm-binder-tags
+: sm-uf-node-kept? ( s -- flag ) lf-term-tag@ sm-odd-tag? 0= ;
+: sm-uf-parts? ( s -- flag )
+  dup lf-term-tag@ sm-binder-tags lf-tag-in? if drop true else sm-parts? then ;
+: sm-kept-node? ( s -- flag ) sm-unfolding? if sm-uf-node-kept? else sm-node-kept? then ;
+: sm-split? ( s -- flag ) sm-unfolding? if sm-uf-parts? else sm-parts? then ;
 : sm-scan+ ( s -- ) sm-scan slab-push lf-must ;
 : sm-parts ( s -- ) dup lf-term-first@ sm-scan+ lf-term-second@ sm-scan+ ;
 \ One node off the list above base: true when it is not kept or the list
 \ grew too long.
 : sm-scan-step ( base -- base flag )
-  sm-scan slab-pop dup sm-node-kept? 0= if drop true exit then
-  dup sm-parts? if sm-parts else drop then dup sm-scan slab-since sm-scan-most > ;
+  sm-scan slab-pop dup sm-kept-node? 0= if drop true exit then
+  dup sm-split? if sm-parts else drop then dup sm-scan slab-since sm-scan-most > ;
 : sm-scan-more? ( base -- base flag ) dup sm-scan slab-count < ;
 : sm-scan-all ( base -- base flag )
   begin sm-scan-more? while sm-scan-step if false exit then repeat true ;
@@ -363,7 +391,7 @@ defer sm-loop-call ( e cont -- e frames xt )
   lf-simp-done = if sm-joined sm-finish else sm-joined sm-post-continue then ;
 \ postDefault (Rewrite.lean:542): rewritePost, then the post simprocs.
 : sm-post ( e2 h2 -- ... )
-  over lf-simp-post false lf-simp-rewrite? if sm-joined sm-post-continue exit then
+  sm-unfolding? if sm-finish exit then over lf-simp-post false lf-simp-rewrite? if sm-joined sm-post-continue exit then
   over true lf-simp-procs sm-post-stepped ;
 : sm-stepped ( e2 h2 frames -- ... ) sm-joined-h sm-post ;
 : sm-step-call ( e -- e frames xt ) ['] sm-stepped ['] sm-step sm-call ;
@@ -383,8 +411,16 @@ defer sm-loop-call ( e cont -- e frames xt )
   dup lf-simp-done = if drop sm-finish exit then
   lf-simp-visit = if sm-again else sm-pre-continue then ;
 \ preDefault (Rewrite.lean:536): rewritePre, simpMatch, the pre simprocs.
+\ Meta.unfold's pre (Meta/Tactic/Unfold.lean:21-29): tryTheorem? of its
+\ theorem, the result's matcher reduced (reduceMatcher?), done; else
+\ continue.
+: sm-uf-reduced ( e' h -- e'' h ) >r lf-reduce-matcher lf-must drop r> ;
+: sm-uf-pre ( e -- e' h true | e false )
+  dup sm sm-unfold @ 1- lf-simp-try-theorem? if rot drop sm-uf-reduced true else false then ;
+: sm-uf-loop ( e -- ... ) sm-uf-pre if sm-finish else lf-simp-none sm-pre-continue then ;
 : sm-loop ( e frames -- ... )
   drop sm-cached if sm-done exit then sm-count dup sm-push
+  sm-unfolding? if sm-uf-loop exit then
   sm-pre if sm-again else sm-match-check false lf-simp-procs sm-pre-stepped then ;
 :noname ( e cont -- e frames xt ) ['] sm-loop sm-call ; is sm-loop-call
 : sm-proof? ( e -- flag )
@@ -400,7 +436,7 @@ defer sm-loop-call ( e cont -- e frames xt )
   1 2 sm-cache memo-ready lf-must ;
 : sm-ready ( max -- )
   sm-frames frame-busy? if lf-unported then
-  sm sm-max ! 0 sm sm-steps ! sm-acts slab-clear sm-xs slab-clear sm-cache-ready
+  sm sm-max ! 0 sm sm-steps ! 0 sm sm-unfold ! sm-acts slab-clear sm-xs slab-clear sm-cache-ready
   lf-simp-rewrite-reset sm-frames frame-reset max-n sm-frames frame-budget drop ;
 : sm-root ( e frames cont -- e frames xt ) nip sm-simp-call ;
 : sm-walk ( e -- e' h ) sm-frames ['] sm-root frame-through drop ;
@@ -414,8 +450,16 @@ defer sm-loop-call ( e cont -- e frames xt )
 : sm-marked ( e -- e' h ) ['] sm-scoped lf-commit-when drop ;
 : sm-forget ( -- ) sm-frames frame-reset sm-acts slab-clear lf-simp-rewrite-reset ;
 : sm-guarded ( e -- e' h ) ['] sm-marked catch ?dup if sm-forget throw then ;
-: lf-simp ( e max -- e' h )
-  sm-ready ['] sm-guarded lf-defeq-flags lf-defeq-elab or lf-tr-reducible lf-meta-with ;
+: sm-main ( e -- e' h )
+  ['] sm-guarded lf-defeq-flags lf-defeq-elab or lf-tr-reducible lf-meta-with ;
+: lf-simp ( e max -- e' h ) sm-ready sm-main ;
+\ Meta.unfold: letToHave (a let in e: not supported yet), then the run
+\ with Simp.neutralConfig.
+: sm-let-node? ( node -- flag ) lf-term-tag@ lf-tag-let = ;
+: sm-unfold-main ( e -- e' h ) ['] sm-main lf-with-simp-neutral ;
+: lf-simp-unfold ( e t -- e' h )
+  over ['] sm-let-node? lf-term-holds-node? lf-must if lf-unported then
+  lf-simp-max-steps sm-ready 1+ sm sm-unfold ! sm-unfold-main ;
 
 \ ---- simpTargetCore (Main.lean:781) and applySimpResultToTarget.
 : sm-true? ( e -- flag ) s" True" lf-meta-const-named? ;

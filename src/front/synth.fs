@@ -142,6 +142,7 @@ require ./meta-env.fs
 require ./lctx-views.fs
 require ./telescope.fs
 require ./instances.fs
+require ./local-instances.fs
 require ./defeq.fs
 require ./meta-must.fs
 
@@ -788,8 +789,8 @@ create sy-scoped ' sy-gens , ' sy-resume , ' sy-entries , ' sy-cnodes , ' sy-ans
   if lf-synth-some else lf-synth-none then outcome-ok ;
 : sy-opaque? ( mvar -- flag outcome )
   lf-mvar-kind if mv-opaque = outcome-ok else false outcome-invalid then ;
-: sy-class-type? ( mvar -- flag outcome )
-  lf-mvar-type drop lf-class? ok-then? if if drop true else false then outcome-ok else
+: sy-class-type? ( mvar -- flag outcome )   \ isClass? (local-instances.fs)
+  lf-mvar-type drop lf-class-whnf? ok-then? if if drop true else false then outcome-ok else
   false swap then ;
 : sy-pending-ok? ( mvar -- flag outcome )   \ synthPendingImp's tests
   dup sy-opaque? ok-then? 0= if sy-false exit then if drop false outcome-ok exit then

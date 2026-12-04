@@ -15,8 +15,8 @@ import tactic_check  # noqa: E402
 D = "tests/front/tactics/unfold/"
 ENV = tactic_check.Env("tests/front/eqns-slice.ndjson", "tests/front/eqns-slice.elab.ndjson",
                        "eqns-dump")
-FILES = [(D + "unfold.lf", ["dbl", "tpl", "uf_target", "uf_at", "uf_two", "uf_lib", "uf_intro", "uf_let",
-                            "uf_let_at"])]
+FILES = [(D + "unfold.lf", ["dbl", "tpl", "uf_target", "uf_at", "uf_two", "uf_lib", "uf_intro", "uf_rec",
+                            "uf_rec_at", "uf_let", "uf_let_at"])]
 FAILED = "Tactic `unfold` failed to unfold"
 WRONG = [(D + "w-same.lf", 507, FAILED + " `dbl` in", "  n + n = n + n"),
          (D + "w-two.lf", 507, FAILED + " `dbl` in", "  n + n = n + n + n"),
@@ -24,12 +24,13 @@ WRONG = [(D + "w-same.lf", 507, FAILED + " `dbl` in", "  n + n = n + n"),
           ""),
          (D + "w-let-same.lf", 507, FAILED + " `k` in", "  n = m"),
          (D + "w-ctor.lf", 507, FAILED + " `Nat.zero` in", "  Nat.zero = Nat.zero"),
+         (D + "w-rec-same.lf", 507, FAILED + " `Nat.add` in", "  n = n"),
          (D + "w-intro.lf", 507, FAILED + " `dbl` in", "  m = n"),
          (D + "w-have.lf", 508, "Tactic `unfold` failed: Local variable `k` has no definition",
           "")]
 NOT_YET = "not supported yet: this case of the tactic"
 NOT_KNOWN = "not supported yet: a type inference, reduction"
-UNSUPPORTED = [(D + "x-rec.lf", 93, NOT_KNOWN), (D + "x-left.lf", 93, NOT_KNOWN),
+UNSUPPORTED = [(D + "x-left.lf", 93, NOT_KNOWN),
                (D + "x-not-const.lf", 99, NOT_YET), (D + "x-symm.lf", 99, NOT_YET)]
 
 if __name__ == "__main__":

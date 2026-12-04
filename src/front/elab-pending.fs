@@ -129,6 +129,7 @@ require ./infer.fs
 require ./defeq.fs
 require ./defeq-delta.fs
 require ./instances.fs
+require ./local-instances.fs
 require ./synth.fs
 require ./handover.fs
 require ../lib/decimal.fs
@@ -266,10 +267,11 @@ end-structure
   else drop then ;
 ' ep-unfold. is lf-delta-unfolded
 
-\ ---- The instance tables (front/instances.fs): isClass? and
-\ getDefaultInstances, deferred so that a test can stand in for them.
+\ ---- The instance tables (front/instances.fs): isClass?
+\ (local-instances.fs's lf-class-whnf?) and getDefaultInstances,
+\ deferred so that a test can stand in for them.
 defer lf-elab-class? ( type -- class true outcome | false outcome )
-' lf-class? is lf-elab-class?
+' lf-class-whnf? is lf-elab-class?
 defer lf-elab-default-instances ( class -- addr n outcome )
 : ep-default-instances ( class -- addr n outcome )
   lf-default-instances dup ep-data-refused? if ep-data-refused then ;

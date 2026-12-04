@@ -37,6 +37,7 @@
 \ unsupported), then unfoldDefinition? (front/unfold.fs, lf-unfold-step):
 \ when it unfolds, whnf again on the result. lf-meta-unfold ( e -- e' flag outcome ) is
 \ unfoldDefinition? alone: the result and true, or e and false (none).
+\ lf-reduce-matcher ( e -- e' flag outcome ) is reduceMatcher? (below).
 \ Where unfold.fs asks for a class field (reduceProj? at instances
 \ transparency), the structure's whnf runs at instances and, when it is a
 \ constructor, the field applied to the unfolded term's arguments with
@@ -893,6 +894,20 @@ constant wc-resumers
 : lf-meta-unfold ( e -- e' flag outcome )
   dup lf-term-root? 0= if drop -1 false outcome-invalid exit then
   wc-unfold-act false wc-enter wc-unfold-run wc-leave wc-answer ;
+\ reduceMatcher? (WHNF.lean:509-541), public (simp family slice 2: unfold's
+\ pre step and simpMatch): e a matcher's full application whose body's
+\ whnf (whnfMatcher, the smart path's matcher step above) picks an
+\ alternative gives that alternative applied with head beta and true
+\ (.reduced), reduced no further; any other e gives e and false (.stuck,
+\ .partialApp, .notMatcher).
+: wm-match-run ( e -- e' outcome )
+  wc-smatch ok-then2? if wc-next ok-then2? else false then
+  0= if no-result exit then if wc-loop else outcome-ok then ;
+: lf-reduce-matcher ( e -- e' flag outcome )
+  dup lf-term-root? 0= if drop -1 false outcome-invalid exit then
+  wc-sm-fail wc-sm! wc-core-act false wc-enter dup wm-match-run wc-leave
+  ok-then? 0= if nip no-result-flag exit then
+  wc wc-sm-out @ wc-sm-reduced = if nip true else drop false then outcome-ok ;
 \ whnfR and whnfD: whnf at reducible or default transparency, the
 \ configured one restored.
 : wm-at ( e mode -- e' outcome ) ['] lf-meta-whnf swap lf-meta-at ;
