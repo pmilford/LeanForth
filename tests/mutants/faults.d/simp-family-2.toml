@@ -392,6 +392,48 @@ id = "eqns-split-eq-def-ignored"
 file = "src/front/eqns.fs"
 old = '''  dup eqs-unfold-demand? if drop false exit then eqs-of-data eqs-body eqs-has-match? ;'''
 new = '''  eqs-of-data eqs-body eqs-has-match? ;'''
-test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs && GFORTH=$GFORTH python3 tests/front/tactics/unfold/check.py"
 reason = "review B2: a recursive definition whose eq_def is realized with its equations taken to split at the caller's level, where the eq_def's own realization made the matchers' equations"
-gap = "no input of the equation slice reaches it: its recursive definitions with equations, Nat.add and Nat.pow, hold no matcher in their values (Nat.rec), so the split test answers false either way; the Init harness (SIMP_INIT_EQNS=1 make reference-simp-init) compares every helper after simp [f] of Init's recursive definitions with pinned Lean's"
+gap = "no input of the equation slice reaches it: the recursive definitions it realizes on demand with their eq_def, Nat.add and Nat.pow (counter.lf's cnt3 and cnt8), hold no matcher constant in their kernel values, so the split test answers false with or without the eq_def test; Init's recursive definitions are compared helper for helper by SIMP_INIT_EQNS=1 make reference-simp-init"
+
+# Review simp-family-2 B4: the reviewer's planted faults of the helper counter, on today's
+# text, caught by counter.lf's twins (tests/front/tactics/unfold/check.py).
+[[fault]]
+id = "rv-eqs-realized-no-bump"
+file = "src/front/eqns.fs"
+old = ''': eqs-realized ( d -- d ) dup lf-menv-name lf-aux-realized drop ;'''
+new = ''': eqs-realized ( d -- d ) ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/unfold/check.py"
+reason = "review B4: a realization that does not move the counter: cnt1's helper named cnt1._simp_1_1 where Lean says _simp_1_2"
+
+[[fault]]
+id = "rv-eqs-unfold-first-skipped"
+file = "src/front/eqns.fs"
+old = '''  dup eqs-unfold-demand? 0= if exit then'''
+new = '''  exit'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/unfold/check.py"
+reason = "review B4: simp [Nat.add] without the eq_def realized before its equations (mkEqns' unfoldThmType): cnt3._simp_1_3 where Lean says _simp_1_4"
+
+[[fault]]
+id = "rv-aux-branch-ignored"
+file = "src/front/aux-lemma.fs"
+old = '''  aux-in-theorem dup aux-on-branch? if drop false exit then'''
+new = '''  aux-in-theorem'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/unfold/check.py"
+reason = "review B4: a constant on the branch already realized again: cnt2h's second hypothesis moves the counter, cnt2h._simp_1_3 where Lean says _simp_1_2"
+
+[[fault]]
+id = "rv-aux-cut-branch-kept"
+file = "src/front/aux-lemma.fs"
+old = '''  dup auxs-cache @ aux-cache slab-cut  dup auxs-branch @ aux-branch slab-cut'''
+new = '''  dup auxs-cache @ aux-cache slab-cut'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/unfold/check.py"
+reason = "review B4: a failed alternative's realization left on the branch: cnt6_again's unfold would not realize Nat.add.eq_def again, cnt6_again._simp_1_2 where Lean says _simp_1_3"
+
+[[fault]]
+id = "rv-unfold-eqn-demand-ignored"
+file = "src/front/eqns.fs"
+old = '''  eqs-of-data swap lf-unfold-on-demand? if eqs-realized then true ;'''
+new = '''  eqs-of-data nip true ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/unfold/check.py"
+reason = "review B4: unfold's eq_def realized in the file without moving the counter: cnt9._simp_1_1 where Lean says _simp_1_2"

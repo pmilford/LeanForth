@@ -44,6 +44,37 @@ theorem uf_let_at (n m : Nat) (h : n + m = n) : n + m = n := by
 theorem uf_eq_def (n : Nat) : Int.natAbs (Int.ofNat n) = n := by
   unfold Int.natAbs
   rfl
+-- counter.lf's twins (review simp-family-2 B4): the helper counter after
+-- equation realizations.
+theorem uf2h (n m : Nat) (h : Nat.add n Nat.zero = m) (k : Nat.add m Nat.zero = n) : n = m := by
+  unfold Nat.add at h k
+  exact h
+theorem cnt2h (n m : Nat) (h : Nat.add n Nat.zero = m) (k : Nat.add m Nat.zero = n) :
+    (Nat.succ n = Nat.zero) = False := by
+  unfold Nat.add at h k
+  simp only [Nat.succ_ne_zero]
+theorem cnt1 (n : Nat) (h : Nat.add n Nat.zero = n) : (Nat.succ n = Nat.zero) = False := by
+  unfold Nat.add at h
+  simp only [Nat.succ_ne_zero]
+theorem cnt1_again (n : Nat) (h : Nat.add n Nat.zero = n) : (Nat.succ n = Nat.zero) = False := by
+  unfold Nat.add at h
+  simp only [Nat.succ_ne_zero]
+theorem cnt3 (n : Nat) (h : Nat.add n Nat.zero = n) : (Nat.succ n = Nat.zero) = False := by
+  simp only [Nat.add] at h
+  simp only [Nat.succ_ne_zero]
+theorem cnt6 (n : Nat) (h : Nat.add n Nat.zero = n) : (Nat.succ n = Nat.zero) = False := by
+  first | (unfold Nat.add at h; done) | skip
+  simp only [Nat.succ_ne_zero]
+theorem cnt6_again (n : Nat) (h : Nat.add n Nat.zero = n) : (Nat.succ n = Nat.zero) = False := by
+  first | (unfold Nat.add at h; done) | skip
+  unfold Nat.add at h
+  simp only [Nat.succ_ne_zero]
+theorem cnt8 (n m : Nat) (h : Nat.pow n (Nat.succ m) = n) : (Nat.succ n = Nat.zero) = False := by
+  simp only [Nat.pow] at h
+  simp only [Nat.succ_ne_zero]
+theorem cnt9 (n m : Nat) (h : Nat.pow n (Nat.succ m) = n) : (Nat.succ n = Nat.zero) = False := by
+  unfold Nat.pow at h
+  simp only [Nat.succ_ne_zero]
 
 def pl (l : Level) : String := match l.toNat with
   | some n => toString n
@@ -69,5 +100,9 @@ def dump (n : Name) : MetaM Unit := do
 
 #eval do
   for n in [``dbl, ``tpl, ``uf_target, ``uf_at, ``uf_two, ``uf_lib, ``uf_intro, ``uf_rec, ``uf_rec_at,
-            ``uf_let, ``uf_let_at, ``uf_eq_def] do
+            ``uf_let, ``uf_let_at, ``uf_eq_def, ``uf2h, ``cnt2h, `cnt2h._simp_1_2, ``cnt1,
+            `cnt1._simp_1_2, ``cnt1_again,
+            `cnt1_again._simp_1_2, ``cnt3, `cnt3._simp_1_4, ``cnt6, `cnt6._simp_1_2, ``cnt6_again,
+            `cnt6_again._simp_1_3, ``cnt8,
+            `cnt8._simp_1_4, ``cnt9, `cnt9._simp_1_2] do
     dump n

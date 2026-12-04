@@ -990,11 +990,13 @@ Tests: `tests/front/eqn-data.fs` (the equation slice `tests/front/eqns-slice.ndj
 `scripts/export-slice.py` from the roots of `tests/front/eqns-slice.roots` in the export with equations and
 re-exported by `scripts/ndjson-reexport.sh` (the slice of that export is not yet the re-exporter's fixed point:
 its name indices start at 2), and its 4.2 data; 30 fixtures of
-`tests/front/eqn-data/`; a heap sweep; a context freed), `tests/front/test_eqn_data.py` (the fixtures, and two
+`tests/front/eqn-data/`; a heap sweep; a context freed), `tests/front/test_eqn_data.py` (the fixtures, and three
 whole files: `no-sunfold-add.elab.ndjson`, the slice's data without `Nat.add`'s smart-unfolding record, which
-`tests/front/tactics/simp-unfold/test.fs` reads for a recursive definition without smart unfolding, and
+`tests/front/tactics/simp-unfold/test.fs` reads for a recursive definition without smart unfolding;
 `no-unfold-natabs.elab.ndjson`, the slice's data without `Int.natAbs`'s `eq_def` as the exporter wrote it before
-2026-12-04, which `tests/front/tactics/unfold/test.fs` reads for a refusal; the finisher kept, left-out and dropped
+2026-12-04, which `tests/front/tactics/unfold/test.fs` reads for a refusal; and `no-eqns-add.elab.ndjson`, `Nat.add`'s
+on-demand record with its `eq_def` and no equations, which the reader accepts and `simp-unfold/test.fs` reads for
+the helper counter's first-equation test; the finisher kept, left-out and dropped
 records, pinned Lean's own left-out records and its refusal); faults in `tests/mutants/faults.d/eqn-data.toml`.
 
 ## Unification hints: not in the data

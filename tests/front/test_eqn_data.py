@@ -146,8 +146,15 @@ S_ADD = next(r for r in FULL if r.startswith('{"sunfold":') and '"name":["Nat","
 E_ABS = next(r for r in FULL if r.startswith('{"eqns":') and '"name":["Int","natAbs"]' in r)
 OLD_ABS = E_ABS.replace('"unfold":["Int","natAbs","eq_def"]', '"unfold":null')
 assert OLD_ABS != E_ABS
+# And Nat.add's on-demand record with its eq_def and no equations, which the reader accepts
+# (tests/front/tactics/simp-unfold/test.fs: no first equation, so mkEqns' split is not
+# counted; review simp-family-2 B2).
+E_ADD = next(r for r in FULL if r.startswith('{"eqns":') and '"name":["Nat","add"]' in r)
+NONE_ADD = E_ADD.replace('"eqns":[["Nat","add","eq_1"],["Nat","add","eq_2"]]', '"eqns":[]')
+assert NONE_ADD != E_ADD
 WHOLE = {"no-sunfold-add": assemble([r for r in FULL if r != S_ADD]),
-         "no-unfold-natabs": assemble([OLD_ABS if r == E_ABS else r for r in FULL])}
+         "no-unfold-natabs": assemble([OLD_ABS if r == E_ABS else r for r in FULL]),
+         "no-eqns-add": assemble([NONE_ADD if r == E_ADD else r for r in FULL])}
 
 
 def fail(message):

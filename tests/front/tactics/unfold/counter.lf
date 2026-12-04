@@ -1,0 +1,150 @@
+\ The helper counter after equation realizations (review simp-family-2
+\ B4; Lean twins in unfold.lean, against the equation slice): realizeConst
+\ moves the counter once for each constant new on the theorem's branch
+\ (Meta/Basic.lean:2728-2748), so the helper simp makes after an unfold
+\ or simp [f] is named after the realizations before it, as Lean names it.
+
+\ unfold at two hypotheses: Nat.add.eq_def realized once.
+\ Lean: theorem uf2h (n m : Nat) (h : Nat.add n Nat.zero = m)
+\           (k : Nat.add m Nat.zero = n) : n = m := by
+\         unfold Nat.add at h k
+\         exact h
+theorem uf2h
+  Nat explicit: n  Nat explicit: m
+  n Nat.zero Nat.add m = explicit: h
+  m Nat.zero Nat.add n = explicit: k
+  n m =
+:= by
+  ' Nat.add by-unfold at[ h k ]
+  ' h by-exact
+end uf2h
+
+\ The same at two hypotheses, then a helper: Nat.add.eq_def asked for
+\ twice, on the branch after the first, so it moves the counter once:
+\ cnt2h._simp_1_2.
+\ Lean: theorem cnt2h (n m : Nat) (h : Nat.add n Nat.zero = m)
+\           (k : Nat.add m Nat.zero = n) : (Nat.succ n = Nat.zero) = False := by
+\         unfold Nat.add at h k
+\         simp only [Nat.succ_ne_zero]
+theorem cnt2h
+  Nat explicit: n  Nat explicit: m
+  n Nat.zero Nat.add m = explicit: h
+  m Nat.zero Nat.add n = explicit: k
+  n Nat.succ Nat.zero = False =
+:= by
+  ' Nat.add by-unfold at[ h k ]
+  by-simp-only[ ' Nat.succ_ne_zero ]
+end cnt2h
+
+\ Nat.add.eq_def realized (1), then the helper: cnt1._simp_1_2.
+\ Lean: theorem cnt1 (n : Nat) (h : Nat.add n Nat.zero = n) :
+\           (Nat.succ n = Nat.zero) = False := by
+\         unfold Nat.add at h
+\         simp only [Nat.succ_ne_zero]
+theorem cnt1
+  Nat explicit: n
+  n Nat.zero Nat.add n = explicit: h
+  n Nat.succ Nat.zero = False =
+:= by
+  ' Nat.add by-unfold at[ h ]
+  by-simp-only[ ' Nat.succ_ne_zero ]
+end cnt1
+
+\ The same again in a second theorem: an earlier theorem's realization is
+\ not on this theorem's branch, so it moves the counter again:
+\ cnt1_again._simp_1_2.
+\ Lean: theorem cnt1_again (n : Nat) (h : Nat.add n Nat.zero = n) :
+\           (Nat.succ n = Nat.zero) = False := by
+\         unfold Nat.add at h
+\         simp only [Nat.succ_ne_zero]
+theorem cnt1_again
+  Nat explicit: n
+  n Nat.zero Nat.add n = explicit: h
+  n Nat.succ Nat.zero = False =
+:= by
+  ' Nat.add by-unfold at[ h ]
+  by-simp-only[ ' Nat.succ_ne_zero ]
+end cnt1_again
+
+\ simp [Nat.add]: eq_def, eq_1 and eq_2 realized (3): cnt3._simp_1_4.
+\ Lean: theorem cnt3 (n : Nat) (h : Nat.add n Nat.zero = n) :
+\           (Nat.succ n = Nat.zero) = False := by
+\         simp only [Nat.add] at h
+\         simp only [Nat.succ_ne_zero]
+theorem cnt3
+  Nat explicit: n
+  n Nat.zero Nat.add n = explicit: h
+  n Nat.succ Nat.zero = False =
+:= by
+  by-simp-only[ ' Nat.add ] at[ h ]
+  by-simp-only[ ' Nat.succ_ne_zero ]
+end cnt3
+
+\ A first alternative that realized Nat.add.eq_def and failed: the
+\ realization is undone with it, its bump is not (Lean's counter is never
+\ put back): cnt6._simp_1_2.
+\ Lean: theorem cnt6 (n : Nat) (h : Nat.add n Nat.zero = n) :
+\           (Nat.succ n = Nat.zero) = False := by
+\         first | (unfold Nat.add at h; done) | skip
+\         simp only [Nat.succ_ne_zero]
+theorem cnt6
+  Nat explicit: n
+  n Nat.zero Nat.add n = explicit: h
+  n Nat.succ Nat.zero = False =
+:= by
+  by-first
+  | ' Nat.add by-unfold at[ h ] by-done
+  | by-skip
+  by-end
+  by-simp-only[ ' Nat.succ_ne_zero ]
+end cnt6
+
+\ The failed alternative's realization undone with it: Nat.add.eq_def is
+\ no longer on the branch, so the unfold after it realizes it again and
+\ moves the counter once more: cnt6_again._simp_1_3.
+\ Lean: theorem cnt6_again (n : Nat) (h : Nat.add n Nat.zero = n) :
+\           (Nat.succ n = Nat.zero) = False := by
+\         first | (unfold Nat.add at h; done) | skip
+\         unfold Nat.add at h
+\         simp only [Nat.succ_ne_zero]
+theorem cnt6_again
+  Nat explicit: n
+  n Nat.zero Nat.add n = explicit: h
+  n Nat.succ Nat.zero = False =
+:= by
+  by-first
+  | ' Nat.add by-unfold at[ h ] by-done
+  | by-skip
+  by-end
+  ' Nat.add by-unfold at[ h ]
+  by-simp-only[ ' Nat.succ_ne_zero ]
+end cnt6_again
+
+\ simp [Nat.pow]: eq_def (with Nat.pow.match_1's equations inside its own
+\ realization), eq_1 and eq_2 (3): cnt8._simp_1_4.
+\ Lean: theorem cnt8 (n m : Nat) (h : Nat.pow n (Nat.succ m) = n) :
+\           (Nat.succ n = Nat.zero) = False := by
+\         simp only [Nat.pow] at h
+\         simp only [Nat.succ_ne_zero]
+theorem cnt8
+  Nat explicit: n  Nat explicit: m
+  n m Nat.succ Nat.pow n = explicit: h
+  n Nat.succ Nat.zero = False =
+:= by
+  by-simp-only[ ' Nat.pow ] at[ h ]
+  by-simp-only[ ' Nat.succ_ne_zero ]
+end cnt8
+
+\ unfold Nat.pow: its eq_def alone (1): cnt9._simp_1_2.
+\ Lean: theorem cnt9 (n m : Nat) (h : Nat.pow n (Nat.succ m) = n) :
+\           (Nat.succ n = Nat.zero) = False := by
+\         unfold Nat.pow at h
+\         simp only [Nat.succ_ne_zero]
+theorem cnt9
+  Nat explicit: n  Nat explicit: m
+  n m Nat.succ Nat.pow n = explicit: h
+  n Nat.succ Nat.zero = False =
+:= by
+  ' Nat.pow by-unfold at[ h ]
+  by-simp-only[ ' Nat.succ_ne_zero ]
+end cnt9

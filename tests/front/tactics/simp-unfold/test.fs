@@ -238,6 +238,10 @@ T{ s" Nat explicit: n Nat explicit: x x n Nat.add fun Nat explicit: x x n Nat.ad
 T{ s" tests/front/eqn-data/no-sunfold-add.elab.ndjson" elab-open -> outcome-ok outcome-ok }T
 T{ ' e-add probed got4 -> 0 2 100 99 false }T
 T{ add-goal s" by-simp-only[ ' Nat.add ]" ran -> 0 }T
+\ Nat.add's on-demand record with no equations (the reader accepts one
+\ with an eq_def): no first equation new on the branch (B2).
+T{ s" tests/front/eqn-data/no-eqns-add.elab.ndjson" elab-open -> outcome-ok outcome-ok }T
+T{ s" Nat.add" data-of eqs-first-new? -> false }T
 T{ s" tests/front/eqns-slice.elab.ndjson" elab-open -> outcome-ok outcome-ok }T
 
 \ ---- 5. Every heap allocation of a run refused in turn: the answer or full.

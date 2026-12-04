@@ -16,7 +16,17 @@ D = "tests/front/tactics/unfold/"
 ENV = tactic_check.Env("tests/front/eqns-slice.ndjson", "tests/front/eqns-slice.elab.ndjson",
                        "eqns-dump")
 FILES = [(D + "unfold.lf", ["dbl", "tpl", "uf_target", "uf_at", "uf_two", "uf_lib", "uf_intro", "uf_rec",
-                            "uf_rec_at", "uf_let", "uf_let_at", "uf_eq_def"])]
+                            "uf_rec_at", "uf_let", "uf_let_at", "uf_eq_def"]),
+         # The helper counter after realizations (review simp-family-2 B4): each helper is
+         # checked and dumped like a theorem, its name equal to Lean's.
+         (D + "counter.lf", ["uf2h", "cnt2h._simp_1_2=propext", "cnt2h=propext",
+                             "cnt1._simp_1_2=propext", "cnt1=propext",
+                             "cnt1_again._simp_1_2=propext", "cnt1_again=propext",
+                             "cnt3._simp_1_4=propext", "cnt3=propext",
+                             "cnt6._simp_1_2=propext", "cnt6=propext",
+                             "cnt6_again._simp_1_3=propext", "cnt6_again=propext",
+                             "cnt8._simp_1_4=propext", "cnt8=propext",
+                             "cnt9._simp_1_2=propext", "cnt9=propext"])]
 FAILED = "Tactic `unfold` failed to unfold"
 WRONG = [(D + "w-same.lf", 507, FAILED + " `dbl` in", "  n + n = n + n"),
          (D + "w-two.lf", 507, FAILED + " `dbl` in", "  n + n = n + n + n"),

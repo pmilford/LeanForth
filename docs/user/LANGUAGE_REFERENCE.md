@@ -3778,7 +3778,11 @@ So is a definition that is not recursive but whose `eq_def` the library already 
 (`Int.natAbs`, whose `Int.natAbs.eq_def` Init made: `unfold.lf`'s `uf_eq_def`, where
 `Int.natAbs (Int.ofNat n) = n` becomes `n = n`); any other is unfolded by its value. The
 equation is realized in the user's file when the data says Lean does so on demand
-(`src/front/eqns.fs`), and the change has a proof (`Eq.mpr` at the goal, `Eq.mp` at a
+(`src/front/eqns.fs`), once per theorem, moving the helper counter as Lean's `realizeConst`
+does, so a helper `simp` makes after it has Lean's name (`unfold/counter.lf`: after
+`' Nat.add by-unfold at[ h ]` the next helper is `THM._simp_1_2`, after
+`by-simp-only[ ' Nat.add ] at[ h ]`, which realizes `eq_def`, `eq_1` and `eq_2`,
+`THM._simp_1_4`), and the change has a proof (`Eq.mpr` at the goal, `Eq.mp` at a
 hypothesis) unless the equation is an `rfl` theorem, Lean's term node for node:
 
 ```text

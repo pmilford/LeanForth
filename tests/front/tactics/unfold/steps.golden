@@ -34,3 +34,35 @@
 {"tactic_steps":{"axioms":[],"cut":false,"declaration":"uf_eq_def","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
 {"goal_before":"n : Nat\n⊢ Int.natAbs (Int.ofNat n) = n","goals_after":["n : Nat\n⊢ n = n"],"parent":0,"source":"160:16","step":1,"tactic":"unfold","word":"by-unfold"}
 {"goal_before":"n : Nat\n⊢ n = n","goals_after":[],"parent":0,"source":"161:3","step":2,"tactic":"rfl","word":"by-rfl"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"uf2h","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"n m : Nat\nh : Nat.add n Nat.zero = m\nk : Nat.add m Nat.zero = n\n⊢ n = m","goals_after":["n m : Nat\nh : n = m\nk : m = n\n⊢ n = m"],"parent":0,"source":"18:13","step":1,"tactic":"unfold","word":"by-unfold"}
+{"goal_before":"n m : Nat\nh : n = m\nk : m = n\n⊢ n = m","goals_after":[],"parent":0,"source":"19:7","step":2,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"cnt2h","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"n m : Nat\nh : Nat.add n Nat.zero = m\nk : Nat.add m Nat.zero = n\n⊢ (Nat.succ n = Nat.zero) = False","goals_after":["n m : Nat\nh : n = m\nk : m = n\n⊢ (Nat.succ n = Nat.zero) = False"],"parent":0,"source":"35:13","step":1,"tactic":"unfold","word":"by-unfold"}
+{"goal_before":"n m : Nat\nh : n = m\nk : m = n\n⊢ (Nat.succ n = Nat.zero) = False","goals_after":[],"parent":0,"source":"36:3","step":2,"tactic":"simp","word":"by-simp-only["}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"cnt1","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"n : Nat\nh : Nat.add n Nat.zero = n\n⊢ (Nat.succ n = Nat.zero) = False","goals_after":["n : Nat\nh : n = n\n⊢ (Nat.succ n = Nat.zero) = False"],"parent":0,"source":"49:13","step":1,"tactic":"unfold","word":"by-unfold"}
+{"goal_before":"n : Nat\nh : n = n\n⊢ (Nat.succ n = Nat.zero) = False","goals_after":[],"parent":0,"source":"50:3","step":2,"tactic":"simp","word":"by-simp-only["}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"cnt1_again","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"n : Nat\nh : Nat.add n Nat.zero = n\n⊢ (Nat.succ n = Nat.zero) = False","goals_after":["n : Nat\nh : n = n\n⊢ (Nat.succ n = Nat.zero) = False"],"parent":0,"source":"65:13","step":1,"tactic":"unfold","word":"by-unfold"}
+{"goal_before":"n : Nat\nh : n = n\n⊢ (Nat.succ n = Nat.zero) = False","goals_after":[],"parent":0,"source":"66:3","step":2,"tactic":"simp","word":"by-simp-only["}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"cnt3","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"n : Nat\nh : Nat.add n Nat.zero = n\n⊢ (Nat.succ n = Nat.zero) = False","goals_after":["n : Nat\nh : True\n⊢ (Nat.succ n = Nat.zero) = False"],"parent":0,"source":"79:3","step":1,"tactic":"simp","word":"by-simp-only["}
+{"goal_before":"n : Nat\nh : True\n⊢ (Nat.succ n = Nat.zero) = False","goals_after":[],"parent":0,"source":"80:3","step":2,"tactic":"simp","word":"by-simp-only["}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"cnt6","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":4}}
+{"goal_before":"n : Nat\nh : Nat.add n Nat.zero = n\n⊢ (Nat.succ n = Nat.zero) = False","goals_after":["n : Nat\nh : Nat.add n Nat.zero = n\n⊢ (Nat.succ n = Nat.zero) = False"],"parent":0,"source":"95:3","step":1,"tactic":"first","word":"by-first"}
+{"goal_before":"n : Nat\nh : Nat.add n Nat.zero = n\n⊢ (Nat.succ n = Nat.zero) = False","goals_after":["n : Nat\nh : Nat.add n Nat.zero = n\n⊢ (Nat.succ n = Nat.zero) = False"],"parent":1,"source":"97:3","step":2,"tactic":"alternative","word":"|"}
+{"goal_before":"n : Nat\nh : Nat.add n Nat.zero = n\n⊢ (Nat.succ n = Nat.zero) = False","goals_after":["n : Nat\nh : Nat.add n Nat.zero = n\n⊢ (Nat.succ n = Nat.zero) = False"],"parent":2,"source":"97:5","step":3,"tactic":"skip","word":"by-skip"}
+{"goal_before":"n : Nat\nh : Nat.add n Nat.zero = n\n⊢ (Nat.succ n = Nat.zero) = False","goals_after":[],"parent":0,"source":"99:3","step":4,"tactic":"simp","word":"by-simp-only["}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"cnt6_again","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":5}}
+{"goal_before":"n : Nat\nh : Nat.add n Nat.zero = n\n⊢ (Nat.succ n = Nat.zero) = False","goals_after":["n : Nat\nh : Nat.add n Nat.zero = n\n⊢ (Nat.succ n = Nat.zero) = False"],"parent":0,"source":"115:3","step":1,"tactic":"first","word":"by-first"}
+{"goal_before":"n : Nat\nh : Nat.add n Nat.zero = n\n⊢ (Nat.succ n = Nat.zero) = False","goals_after":["n : Nat\nh : Nat.add n Nat.zero = n\n⊢ (Nat.succ n = Nat.zero) = False"],"parent":1,"source":"117:3","step":2,"tactic":"alternative","word":"|"}
+{"goal_before":"n : Nat\nh : Nat.add n Nat.zero = n\n⊢ (Nat.succ n = Nat.zero) = False","goals_after":["n : Nat\nh : Nat.add n Nat.zero = n\n⊢ (Nat.succ n = Nat.zero) = False"],"parent":2,"source":"117:5","step":3,"tactic":"skip","word":"by-skip"}
+{"goal_before":"n : Nat\nh : Nat.add n Nat.zero = n\n⊢ (Nat.succ n = Nat.zero) = False","goals_after":["n : Nat\nh : n = n\n⊢ (Nat.succ n = Nat.zero) = False"],"parent":0,"source":"119:13","step":4,"tactic":"unfold","word":"by-unfold"}
+{"goal_before":"n : Nat\nh : n = n\n⊢ (Nat.succ n = Nat.zero) = False","goals_after":[],"parent":0,"source":"120:3","step":5,"tactic":"simp","word":"by-simp-only["}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"cnt8","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"n m : Nat\nh : Nat.pow n (Nat.succ m) = n\n⊢ (Nat.succ n = Nat.zero) = False","goals_after":["n m : Nat\nh : Nat.mul (Nat.pow n m) n = n\n⊢ (Nat.succ n = Nat.zero) = False"],"parent":0,"source":"134:3","step":1,"tactic":"simp","word":"by-simp-only["}
+{"goal_before":"n m : Nat\nh : Nat.mul (Nat.pow n m) n = n\n⊢ (Nat.succ n = Nat.zero) = False","goals_after":[],"parent":0,"source":"135:3","step":2,"tactic":"simp","word":"by-simp-only["}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"cnt9","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"n m : Nat\nh : Nat.pow n (Nat.succ m) = n\n⊢ (Nat.succ n = Nat.zero) = False","goals_after":["n m : Nat\nh : Nat.mul (Nat.pow n m) n = n\n⊢ (Nat.succ n = Nat.zero) = False"],"parent":0,"source":"148:13","step":1,"tactic":"unfold","word":"by-unfold"}
+{"goal_before":"n m : Nat\nh : Nat.mul (Nat.pow n m) n = n\n⊢ (Nat.succ n = Nat.zero) = False","goals_after":[],"parent":0,"source":"149:3","step":2,"tactic":"simp","word":"by-simp-only["}
