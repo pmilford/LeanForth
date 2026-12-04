@@ -213,6 +213,7 @@
 456	1	lean	Type mismatch: The rewritten hypothesis
 502	1	lean	Invalid `←` modifier: Cannot be applied to a rule that rewrites to `True`
 503	1	lean	Invalid `←` modifier: Cannot be applied to simp theorems of the form `¬ P`
+506	1	lean	Invalid simp theorem: Equation is equivalent to
 500	1	lean	`simp` made no progress
 501	1	lean	Invalid argument: Variable
 504	1	-	elaboration data refused: two simp records of a root key with one rank, or a gap
@@ -283,6 +284,8 @@ reserved | word
 reserved => word
 reserved by-sorry word
 reserved } word
+reserved -' word
+reserved '* word
 reserved #check word
 reserved + word
 reserved - word

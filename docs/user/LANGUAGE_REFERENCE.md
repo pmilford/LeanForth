@@ -2259,10 +2259,12 @@ A statement's hypothesis is written with a tick when it stands alone,
 | `by-rewrite[` | `( -- )` | ordinary; opens a rule block that `]` closes | read: as `by-rw[`. Run: rewrites with each rule, no `by-rfl` | The same without the closing `rfl`. | `rewrite [` |
 | `]` | `( r1 ... rn -- )` | ordinary | read: the n values become the block's rules (or terms), in order; closes it | Ends the list of `by-rw[`, `by-rewrite[`, `by-rwa[`, `by-simp-only[`, `by-simp[`, `by-exacts[` or `by-exists[`; with none open, error 83; with a `<<` open inside the list, 458 at `<<` (its `>>` is missing). | `]` |
 | `<-` | `( r -- )` (top: the rule just written) | ordinary; only inside `by-rw[`, `by-rewrite[`, `by-rwa[`, `by-simp-only[` or `by-simp[` (83 elsewhere), after a rule (86) | read: the values so far become the bracket's rules, the last one marked right to left | Rewrites with r from right to left. | `← r` |
+| `-' NAME` | `( r1 ... rn -- )` | parsing: NAME as `'` reads it; only right inside `by-simp-only[` or `by-simp[` (83 elsewhere) | read: the values so far become the bracket's rules, then an item of its own: NAME's rule taken out | Takes the rule NAME out of simp's set ([D.10](#d10-by-simp-only--simp-only)); a rule the set does not hold: nothing (Lean's warning); a hypothesis before `'*`, NAME with `<-`, a simproc: 99. | `-NAME` |
+| `'*` | `( r1 ... rn -- )` | ordinary; only right inside `by-simp-only[` or `by-simp[` (83 elsewhere) | read: the values so far become the bracket's rules, then an item of its own | Adds every hypothesis that is a proposition, after the other items, less those `-'` takes out ([D.10](#d10-by-simp-only--simp-only)). | `*` |
 | `by-rwa[` | `( -- )` | ordinary; opens a rule block that `]` closes | read: as `by-rw[`. Run: rewrites with each rule, then `rfl` (reducible) or else `assumption` | Rewrites, then closes the goal; neither closes it: 381; `rfl` failing on a goal that is no `=` (a `≤`, a negation) falls to the hypothesis, as Lean's. With `at[ h ]`, rewrites h and closes the goal with it (456 when its type differs). | `rwa [` |
 | `by-simp` | `( -- )` | ordinary | read: a step. Run: simplifies the main goal's target, or the hypotheses of a trailing `at[ ]`, with Lean's default simp set (format 4.1's data; see [D.12](#d12-by-simp-simp-with-the-default-set)) | Closes the goal when it becomes `True`; nothing changed: 500; a simproc not ported yet that could fire, a lemma the export lacks, a side condition, a definition to unfold: 99; data with two simp records of one root key and rank, or a gap in its ranks: 504 (exit 4). | `simp` |
-| `by-simp[` | `( -- )` | ordinary; opens a rule block that `]` closes | read: a block step. Run: as `by-simp`, with the bracket's rules added to the default set (each after the lemmas it holds under the same key), and a trailing `at[ ]` ([D.12](#d12-by-simp-simp-with-the-default-set)) | The rules as `by-simp-only[`'s (501, 502, 503); a theorem with `<-`, a definition, a simproc: 99; otherwise as `by-simp`. | `simp [` |
-| `by-simp-only[` | `( -- )` | ordinary; opens a rule block that `]` closes | read: a block step. Run: simplifies the main goal's target, or the hypotheses of a trailing `at[ ]` (`at[ * ]`: every hypothesis nothing depends on, and the target), with the rules, `eq_self` and `iff_self` (see [D.10](#d10-by-simp-only--simp-only)) | Rewrites the goal with the equations given (and those `↔`, `¬`, `≠`, `∧` and `∀` hypotheses give) until none applies; closes it when it becomes `True` (or a hypothesis `False`); nothing changed: 500; a variable that is no proposition: 501; `<-` on a rule to `True`: 502, to `False` (a `¬` or `≠`): 503; a case not ported yet: 99. | `simp only [` |
+| `by-simp[` | `( -- )` | ordinary; opens a rule block that `]` closes | read: a block step. Run: as `by-simp`, with the bracket's rules added to the default set (each after the lemmas it holds under the same key), and a trailing `at[ ]` ([D.12](#d12-by-simp-simp-with-the-default-set)) | The rules and items as `by-simp-only[`'s (501, 502, 503, 506; helper theorems `THM._simp_1_k`); a definition, a simproc: 99; otherwise as `by-simp`. | `simp [` |
+| `by-simp-only[` | `( -- )` | ordinary; opens a rule block that `]` closes | read: a block step. Run: simplifies the main goal's target, or the hypotheses of a trailing `at[ ]` (`at[ * ]`: every hypothesis nothing depends on, and the target), with the rules, `eq_self` and `iff_self` (see [D.10](#d10-by-simp-only--simp-only)) | Rewrites the goal with the equations given (and those `↔`, `¬`, `≠`, `∧` and `∀` hypotheses give) until none applies; closes it when it becomes `True` (or a hypothesis `False`); nothing changed: 500; a variable that is no proposition: 501; `<-` on a rule to `True`: 502, to `False` (a `¬` or `≠`): 503; a library rule equivalent to `x = x`: 506; a library theorem that is no plain equation, or with `<-`, made into helper theorems `THM._simp_1_k`, each with a verdict line of its own; `-' NAME` and `'*` items; a case not ported yet: 99. | `simp only [` |
 | `at[ HYP-NAME ... ]` | `( -- )` | parsing: names up to `]`, over lines (458 at `at[` when a LeanForth word other than `_` and `*`, or the text's end, comes first); right after `by-rw[ ]`, `by-rewrite[ ]`, `by-rwa[ ]`, `by-change`, `by-symm`, `by-delta`, `by-simp-only[ ]`, `by-simp`, `by-simp[ ]` (453 elsewhere) | read: the names (and `\|-` or `⊢` for the goal, or `*` alone) become the step's location | Runs the tactic at each hypothesis named, then at the goal when named (455 unknown name, reported at the tactic's word; `*`: 99, except the simp words' `at[ * ]` (D.10, D.12); no name, `_`, `*` among names: 454). | `at h ⊢` |
 | `by-intro[ HYP-NAME ... ]` | `( -- )` | parsing: names up to `]`, over lines (458 at `by-intro[` when a LeanForth word other than `_` and `*`, or the text's end, comes first), `_` an inaccessible one, none allowed | read: a step; each name a hypothesis word. Run: `by-intro:`'s step for each name in turn; none: one inaccessible | Introduces the goal's first binders as the names; too many: 94; `rfl`: 99; `*`: 84. | `intro a b c` |
 | `by-revert[ HYP-NAME ... ]` | `( -- )` | parsing: names of hypotheses up to `]`, over lines (458 at `by-revert[` when a LeanForth word other than `_` and `*`, or the text's end, comes first; 459 for `_` or `*`; 460 for none) | read: a step. Run: the main goal's locals so named reverted at once, with those depending on them | Puts the hypotheses back into the goal in the context's order; unknown name: 455 (at `by-revert[`; Lean reports it at the name); a constant: 99. | `revert h k` |
@@ -2963,6 +2965,25 @@ and a name:
   (Lean's `eq_true h`) (slice SL1b, `src/front/simp/preprocess.fs`);
 - `' h <-`: the equation `h : a = b` right to left (Lean's `← h`), so
   `b` is rewritten to `a` (by `Eq.symm h`); the same for an `↔`;
+- a library theorem that is no plain equation, or one written with `<-`
+  (`' Nat.lt_irrefl`, `¬ n < n`; `' Nat.not_lt <-`, `a ≤ b` to `¬ b < a`):
+  as Lean, the cases above are made into helper theorems, one per rule,
+  named after the theorem being proved, `THM._simp_1_1`, `THM._simp_1_2`
+  and so on (Lean's `mkAuxLemma`; simp family slice 1,
+  `src/front/aux-lemma.fs`). Each helper is checked by the kernel like any
+  theorem, gets a verdict line of its own before its theorem's, and is
+  written to the export even when the proof that made it failed and
+  another was taken (as Lean keeps the number: a `by-first` whose first
+  alternative made `_simp_1_1` and failed makes `_simp_1_2`). The same
+  helper asked for twice in one proof is made once. A name the text or
+  the library already has is skipped;
+- `-' NAME`: the rule `NAME` taken out of the set (Lean's `-NAME`): a
+  library theorem, or one of `eq_self`'s companions; `-' Nat.not_lt` after
+  `' Nat.not_lt <-` takes out the reversed rule. A rule the set does not
+  hold changes nothing (Lean only warns). Given again later in the list,
+  the rule is back (`-' Nat.add_zero ' Nat.add_zero`);
+- `'*`: every hypothesis that is a proposition, after the other rules
+  (Lean's `*`); `'* -' h` leaves `h` out;
 - nothing at all: `by-simp-only[ ]` uses only `eq_self` and `iff_self`.
 
 Rules are separated by spaces, not commas: Lean's
@@ -3181,7 +3202,12 @@ equation, `' h <-` with `h : a ≤ b`, error 502 "Invalid `←` modifier:
 Cannot be applied to a rule that rewrites to `True`", with Lean's note
 naming `a ≤ b`; and `<-` on a negation (or a `≠`), error 503 "Invalid
 `←` modifier: Cannot be applied to simp theorems of the form `¬ P`",
-with Lean's note that the rule would rewrite `a ≤ b` to `False`.
+with Lean's note that the rule would rewrite `a ≤ b` to `False`; the
+same two for a library theorem with `<-` (`' Nat.not_lt <-` is fine,
+`' Nat.lt_irrefl <-` is 503). A library rule whose left side, reduced, is
+a variable its right side equals (`refl_n : ∀ n, n = n` given as a rule)
+is error 506, "Invalid simp theorem: Equation is equivalent to", with the
+equation (Lean's `checkBadRewrite`).
 
 **Not supported yet** (exit 2, error 99 at `by-simp-only[`; Lean accepts
 each):
@@ -3189,10 +3215,14 @@ each):
 - a hypothesis changed by definition that another hypothesis or the
   target depends on;
 - a let variable as a rule (Lean unfolds it);
-- a library theorem written with `<-` (Lean makes an auxiliary lemma);
+- a helper theorem needed outside a theorem's proof (in a `def`), a
+  helper that holds by definition used from right to left
+  (`' Nat.add_zero <-`: its rule is `dsimp`'s), and a helper whose
+  definitional check at Lean's implicit transparency reaches a step not
+  ported (`n + 0 = n` proved by `rfl`: error 93); `-' h` before `'*`,
+  `-' NAME <-`, and taking out a simproc;
 - a hypothesis that is an `∧` inside an `∧` (`h.2.2`: its type is a
-  nested inference, plan FE1c), the negation of an equation to `true` or
-  `false` (Lean's `Bool.of_not_eq_true`), and an implication used as a
+  nested inference, plan FE1c), and an implication used as a
   rule (`h : c → a = b`: proving `c` needs simp's discharger, slice SL2);
   a `∀` hypothesis is a rule, but no LeanForth statement can hold one yet
   (it is unit-tested);
@@ -3483,10 +3513,13 @@ becomes `True` (`eq_self`); Lean's term is the same node for node
 (`tests/front/tactics/simp-4/brackets.lf`, with `simp [← h]`, `simp at h`,
 `at h ⊢`, `at *`, a hypothesis that becomes `False` and `simp [h1] at h2`).
 
-Not supported yet in the brackets (99): a theorem with `<-` (Lean builds an
-auxiliary lemma at the call), a definition to unfold (`simp [f]`), a
-simproc, `*`, a term, `-x` and `↓`/`↑` items; Lean's errors 501, 502 and
-503 as in D.10.
+A library theorem with `<-` or one that is no plain equation becomes
+helper theorems `THM._simp_1_k` as in D.10, and `-' NAME` and `'*` work
+as there; `-' Nat.add_zero` takes a lemma of the default set out
+(simp family slice 1). Not supported yet in the brackets (99): a
+definition to unfold (`simp [f]`), a simproc, a term and `↓`/`↑` items,
+and the cases D.10 lists; Lean's errors 501, 502, 503 and 506 as in
+D.10.
 
 **Dependent arguments.** Where Lean's simp would run `dsimp` on an
 argument (a type, or an argument others depend on), `by-simp` keeps the
@@ -3502,7 +3535,7 @@ Init and pinned Lean's re-run: 57 are accepted with Lean's term node for
 node, none with another term; 385 can be written in LeanForth today, and the
 rest answer 99 for the reasons above, the largest a bracket theorem with
 `<-` ([measurement](../development/measurements/simp-init-2026-11-26/README.md#the-harness-make-reference-simp-init-simp-group-4-pass-3)).
-`simp only`'s and `simp`'s options (`config[ ]`, `-'`, `'*`), `simp_all`,
+`simp only`'s and `simp`'s option `config[ ]`, `simp_all`,
 `simpa`, `simp_rw` and `dsimp` are not built yet (`**` in the tables above).
 
 ---

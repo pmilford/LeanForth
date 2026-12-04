@@ -100,7 +100,8 @@ end-structure
 : sc-fn-done ( f' hf frames -- ... )
   drop sc-fn-result sm-fr@ nip -rot lf-simp-trans sc-cut sm-pop sm-done ;
 : sc-visit-fn ( e1 h1 -- ... ) sm-fr! sc-e1 lf-meta-head ['] sc-fn-done sm-simp-call ;
-\ The automatic theorem's proof, its values pushed on sm-xs from base.
+\ The automatic theorem's proof, its values pushed on sm-xs from base
+\ (sc-forall pushes a pi's locals the same way).
 : sc-v+ ( x -- ) sm-xs slab-push lf-must ;
 : sc-vals ( base -- addr n ) dup sm-xs slab-at swap sm-xs slab-since ;
 : sc-old ( i -- a ) >r sm-act-e sm-n r> lf-term-arg ;
@@ -213,8 +214,7 @@ end-structure
 \ arguments, Lean's zs, not supported yet) unified with the result, and
 \ the hypothesis with the proof over the locals.
 : sc-h ( -- mvar ) sc-hyps drop sc sc-k @ cells + @ sa sa-xs @ + sm-xs slab-at @ ;
-: sc-x+ ( fvar -- ) sm-xs slab-push lf-must ;
-: sc-forall ( t -- body ) ['] sc-x+ lf-forall-open ;
+: sc-forall ( t -- body ) ['] sc-v+ lf-forall-open ;
 : sc-hxs-n ( -- addr n ) sc sc-hxs @ dup sm-xs slab-at swap sm-xs slab-since ;
 : sc-m ( -- m ) sc sc-htype @ lf-simp-sides nip lf-meta-head-args 0<> sc-refuse ;
 : sc-m-ok? ( e' -- flag ) sc-m swap ['] lf-defeq! lf-with-simp-meta ;

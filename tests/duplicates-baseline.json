@@ -533,12 +533,13 @@
   "tokens": 14
  },
  "4ade1c7c68a9": {
-  "copies": 5,
+  "copies": 6,
   "kind": "shape",
   "members": [
    "src/author/export.fs:lfx-reached",
    "src/core/reach.fs:lr-level-visit",
    "src/core/reach.fs:lr-visit",
+   "src/front/simp/theorems.fs:so-erased-if-lemma",
    "src/front/tactic-run.fs:lfr-pass-or-skip",
    "src/front/tactic-run.fs:lfr-then-end"
   ],
@@ -1783,11 +1784,12 @@
   "tokens": 7
  },
  "e16da60270e8": {
-  "copies": 2,
+  "copies": 3,
   "kind": "shape",
   "members": [
    "src/core/statement-match.fs:lf-stmt-lbinary",
-   "src/core/terms.fs:lf-term-given?"
+   "src/core/terms.fs:lf-term-given?",
+   "src/front/aux-lemma.fs:aux-inferred"
   ],
   "reason": "false positive: the guarded test `dup a? if b else drop false then` (or with 2dup/2drop) of two different words",
   "tokens": 9
@@ -1834,11 +1836,12 @@
   "tokens": 11
  },
  "eba24912d740": {
-  "copies": 3,
+  "copies": 4,
   "kind": "shape",
   "members": [
    "src/cli/check-run.fs:ck-carried?",
    "src/core/terms.fs:lf-term-root?",
+   "src/front/simp/theorems.fs:lf-simp-unfold?",
    "src/present/print-forth.fs:lf-pf-capturable?"
   ],
   "reason": "false positive: the guarded test `dup a? if b else drop false then` (or with 2dup/2drop) of two different words",

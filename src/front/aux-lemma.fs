@@ -79,13 +79,9 @@ require ./simp-data.fs
 require ./handover.fs
 require ./tactic-run.fs
 
-\ Room for a name part: an infix of up to 20 bytes, _1_ and a k of up
-\ to 20 digits (every kind's infix is shorter: lf-aux-simp's 5).
-48 constant aux-text-room
 begin-structure /aux
-  field: aux-idx            \ the counter: DeclNameGenerator.idx
-  field: aux-len            \ bytes of the name part built
-  aux-text-room +field aux-text
+  field: aux-idx              \ the counter: DeclNameGenerator.idx
+  /lfa-text +field aux-text   \ the name part being built (namespaces.fs)
 end-structure
 /aux context-record: aux
 begin-structure /auxc       \ a helper made: its key and its declaration
@@ -110,17 +106,16 @@ action-of lfa-declaration-fresh constant aux-fresh-before
 : aux-in-theorem ( -- ) lfa-this-kind lf-decl-theorem = 0= if lf-unported then ;
 
 \ ---- mkUniqueName: <infix>_1_<k>, the first k free.
-: aux+ ( c-addr u -- ) tuck aux aux-text aux aux-len @ + swap move aux aux-len +! ;
+: aux+ ( c-addr u -- ) aux aux-text lfa-text+ ;
 : aux-part ( kind k -- c-addr u )
-  0 aux aux-len ! swap aux-infix aux+ s" _1_" aux+ u>decimal aux+
-  aux aux-text aux aux-len @ ;
+  aux aux-text lfa-text-clear swap aux-infix aux+ s" _1_" aux+ u>decimal aux+
+  aux aux-text lfa-text ;
 : aux-this ( -- name ) lfa-this lf-fdecl-name @ ;
 : aux-name-at ( kind k -- name )
   aux-part aux-this -rot lf-name-str 0= if outcome-full lf-must then ;
 \ isConflict: a declaration of the file, or one the library has.
-: aux-found ( x true | false -- flag ) dup if nip then ;
 : aux-taken? ( name -- flag )
-  dup lfa-decl-find aux-found swap lf-menv-find? aux-found or ;
+  dup lfa-declared? swap lf-menv-find? dup if nip then or ;
 : aux-next ( -- ) 1 aux aux-idx +! ;
 : aux-free ( kind -- name )
   begin dup aux aux-idx @ aux-name-at dup aux-taken? while drop aux-next repeat nip ;
