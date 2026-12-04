@@ -3585,13 +3585,14 @@ side names a constant of the text has no index key yet); equations the
 export left out (99); a class projection named (`' BEq.beq`, which Lean
 unfolds to the instance's field at instances transparency), a structure
 projection, a matcher that does not reduce (Lean's `simpMatchCore` and
-the splitter), `dsimp`'s names, 99. A helper theorem made later in the
-same proof, after the equations of a definition with a match were
-realized in it (`' Nat.pred`, whose equations Lean makes by splitting
-the match, which realizes the matcher's equations too and moves the
-helper counter once more than the data says: `x-cnt4.lf`, where Lean
-names the helper `cnt4._simp_1_4`), is not supported yet (99), never
-given another name than Lean's.
+the splitter), `dsimp`'s names, a definition whose equations Lean gives as
+none (`' PEmpty.elim`), 99. A helper theorem made later in the same proof
+has Lean's name: the equation data says which constants Lean realizes in
+the file for each definition, the matcher's splitter as well when Lean
+splits a match (`' Nat.pred`: `unfold/counter.lf`'s `cnt4`, whose helper
+is `cnt4._simp_1_4` as in Lean). With equation data written before
+2026-12-04, which does not say so, such a helper is not supported yet
+(99), never given another name than Lean's.
 
 **Dependent arguments.** Where Lean's simp would run `dsimp` on an
 argument (a type, or an argument others depend on), `by-simp` keeps the
@@ -3782,7 +3783,9 @@ equation is realized in the user's file when the data says Lean does so on deman
 does, so a helper `simp` makes after it has Lean's name (`unfold/counter.lf`: after
 `' Nat.add by-unfold at[ h ]` the next helper is `THM._simp_1_2`, after
 `by-simp-only[ ' Nat.add ] at[ h ]`, which realizes `eq_def`, `eq_1` and `eq_2`,
-`THM._simp_1_4`), and the change has a proof (`Eq.mpr` at the goal, `Eq.mp` at a
+`THM._simp_1_4`; a constant another realization brought, as the splitter of `Nat.pow`'s
+match that its `eq_def` brings, moves nothing when realized again: `counter.lf`'s
+`brought`), and the change has a proof (`Eq.mpr` at the goal, `Eq.mp` at a
 hypothesis) unless the equation is an `rfl` theorem, Lean's term node for node:
 
 ```text

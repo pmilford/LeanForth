@@ -83,25 +83,29 @@ require ./app-builder.fs
 \ then the constants their realizations brought, on the branch with the
 \ counter kept. Data that names none (written before 2026-12-04): the
 \ counter not known after an on-demand realization.
+: eqs-each ( a n xt -- ) -rot cells bounds ?do i @ over execute cell +loop drop ;
 : eqs-move ( d' -- ) eqs-name lf-aux-realized drop ;
 : eqs-bring ( d' -- ) eqs-name lf-aux-brought ;
-: eqs-moves ( a n -- ) cells bounds ?do i @ eqs-move cell +loop ;
-: eqs-brings ( a n -- ) cells bounds ?do i @ eqs-bring cell +loop ;
-: eqs-eqns-moved ( d' -- )
-  dup lf-eqns-known? 0= if lf-eqns-on-demand? if lf-aux-unsure then exit then
-  dup lf-eqns-moves eqs-moves lf-eqns-brings eqs-brings ;
-: eqs-unfold-moved ( d' -- )
-  dup lf-eqns-known? 0= if lf-unfold-on-demand? if lf-aux-unsure then exit then
-  dup lf-unfold-moves eqs-moves lf-unfold-brings eqs-brings ;
+\ A call: its on-demand flag, its moves and its brings ( d' -- x ).
+here ' lf-eqns-on-demand? , ' lf-eqns-moves , ' lf-eqns-brings ,
+constant eqs-eqns-call
+here ' lf-unfold-on-demand? , ' lf-unfold-moves , ' lf-unfold-brings ,
+constant eqs-unfold-call
+: eqs-moved ( d' call -- )
+  over lf-eqns-known? 0= if @ execute if lf-aux-unsure then exit then
+  2dup cell+ @ execute ['] eqs-move eqs-each
+  2 cells + @ execute ['] eqs-bring eqs-each ;
+: eqs-eqns-moved ( d' -- ) eqs-eqns-call eqs-moved ;
+: eqs-unfold-moved ( d' -- ) eqs-unfold-call eqs-moved ;
 
 \ ---- A library definition: the data's theorems. getEqnsFor? giving no
 \ equations (some #[], PEmpty.elim's), after which simp adds no entry
-\ (SimpTheorems.lean:567-571): not supported yet.
-: eqs-empty? ( d' -- flag ) dup lf-eqns-known? swap lf-eqns-for lf-must nip 0= and ;
-: eqs-thms ( a n -- ) cells bounds ?do i @ eqs-of-data eqs-push cell +loop ;
+\ (SimpTheorems.lean:567-571): not supported yet (plan 9.4.8z19, slice 3).
+: eqs-empty? ( d' -- flag ) lf-eqns-for lf-must nip 0= ;
+: eqs-thm ( d' -- ) eqs-of-data eqs-push ;
 : eqs-library ( d' -- )
   dup eqs-empty? outcome-unsupported and lf-must
-  dup eqs-eqns-moved lf-eqns-for lf-must eqs-thms ;
+  dup eqs-eqns-moved lf-eqns-for lf-must ['] eqs-thm eqs-each ;
 
 \ ---- A definition of the text: name.eq_1, its one equation.
 lf-tag-let lf-tag-let-nondep lf-tag-annotation 3 lf-tags constant eqs-expand-tags

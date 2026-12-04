@@ -22,9 +22,18 @@
 \   unfold, its name.eq_def as getUnfoldEqnFor? with nonRec false gives
 \   it (:312-332: the library's own, recursive definition or not, else a
 \   recursive definition's realized one) or null; unfold_on_demand (false
-\   without one). Names that are not these, or neither equations nor eq_def, are
-\   error 37. simp's toUnfoldThms of a definition it unfolds
-\   (SimpTheorems.lean:609) are its eqns record's theorems.
+\   without one). Names that are not these, or neither equations nor
+\   eq_def nor the moves, are error 37. simp's toUnfoldThms of a definition
+\   it unfolds (SimpTheorems.lean:609) are its eqns record's theorems.
+\   Optional (2026-12-04), all four or none (none: not known): eqns_moves,
+\   the constants getEqnsFor? realizes at the caller's level in a fresh
+\   environment, in order (each moves the helper counter unless on the
+\   branch: realizeConst, Meta/Basic.lean:2728-2748; mkEqns' eq_def,
+\   splitters and eq_N, Elab/PreDefinition/Eqns.lean:285-308), and
+\   eqns_brings, the others that came with them (realized in the nested
+\   realizations' own state: on the branch, no move); unfold_moves and
+\   unfold_brings the same for getUnfoldEqnFor?. A record of no equations
+\   (getEqnsFor? some #[]) only with them.
 \ eqns_left_out: name, a definition or matcher of the library whose
 \   equations or templates the export lacks, or whose realization threw
 \   in pinned Lean: they answer unsupported.
@@ -62,7 +71,10 @@
 \ lf-match-eqns-for ( m -- r flag outcome ), lf-match-eqns@ ( r -- a n ),
 \ lf-match-splitter ( r -- d ); lf-ext@ ( x -- d priority ), lf-ext-keys
 \ ( x -- k n ), lf-ext-rank ( x -- rank ); lf-eqns-count, lf-match-count,
-\ lf-ext-count ( -- n ). Unchecked: x below lf-ext-count, r a record.
+\ lf-ext-count ( -- n ); lf-eqns-known? ( d -- flag ): whether d's record
+\ names its moves; lf-eqns-moves, lf-eqns-brings, lf-unfold-moves,
+\ lf-unfold-brings ( d -- a n ): their declarations, n cells from a (none
+\ when not known or no record). Unchecked: x below lf-ext-count, r a record.
 \
 \ Example (tests/front/eqn-data.fs; the test export's Nat.add):
 \   s" tests/front/eqns-slice.elab.ndjson" lib digest elab-read .   \ 0
@@ -197,17 +209,18 @@ eqr-form ' eqd-units-clear s" recursive" elab-add-kind42 constant eqn-recursive-
 
 \ ---- eqns's moves (2026-12-04): four lists of declarations, all four or
 \ none (none: not known), each a span of eqd-thms in the record.
-create eqd-move-keys
+here
   s" eqns_moves" counted, s" eqns_brings" counted, s" unfold_moves" counted,
   s" unfold_brings" counted, 0 0 counted,
+constant eqd-move-keys
 : eqd-held# ( value -- n )   \ how many of the four value has
   0 eqd-move-keys begin dup count nip while
     >r over r@ elab-member 0< 0= if 1+ then r> counted-next repeat drop nip ;
-: eqd-decl-item ( item -- outcome ) elab-decl ok-then? if eqd-thms slab-push elab-roomed then ;
-: eqd-span-open ( span -- ) eqd-thms slab-count swap ! ;
-: eqd-span-close ( span -- ) eqd-thms slab-count over @ - swap cell+ ! ;
+: eqd-decl-item ( item -- outcome )
+  elab-decl ok-then? if eqd-thms slab-push elab-roomed then ;
 : eqd-span! ( index span -- outcome )
-  dup eqd-span-open >r ['] eqd-decl-item elab-array-items r> eqd-span-close ;
+  dup eqd-thms elab-span-open >r ['] eqd-decl-item elab-array-items
+  r> eqd-thms elab-span-close ;
 : eqd-spans! ( value span -- outcome )
   eqd-move-keys begin dup count nip while
     >r over r@ elab-member over eqd-span! ok-then? 0= if r> drop nip exit then
@@ -215,9 +228,9 @@ create eqd-move-keys
   repeat drop 2drop outcome-ok ;
 : eqd-unknown ( addr -- outcome )   \ not known: four empty spans
   false over eqd-known ! eqd-moves 8 cells erase outcome-ok ;
+\ Some of the four but not all: the first one missing is malformed.
 : eqe-moves ( value i -- outcome )
-  eqd-eqn over eqd-held# dup 0= if drop nip eqd-unknown exit then
-  4 <> if 2drop elab-malformed exit then
+  eqd-eqn over eqd-held# 0= if nip eqd-unknown exit then
   true over eqd-known ! eqd-moves eqd-spans! ;
 here 0 , ' eqd-eqns ,
   ' sdc-ready , ' eqe-name , ' eqe-list , ' eqe-demand , ' eqe-unfold ,
@@ -226,7 +239,8 @@ here 0 , ' eqd-eqns ,
 eqe-form elab-keys-here
   s" eqns" counted, s" name" counted, s" on_demand" counted, s" unfold" counted,
   s" unfold_on_demand" counted, s" ?" counted, s" eqns_moves" counted,
-  s" eqns_brings" counted, s" unfold_moves" counted, s" unfold_brings" counted, 0 0 counted,
+  s" eqns_brings" counted, s" unfold_moves" counted, s" unfold_brings" counted,
+  0 0 counted,
 eqe-form ' eqe-clear s" eqns" elab-add-kind42 constant eqn-eqns-kind
 
 here 0 , ' eqd-units ,  ' sdc-ready , ' eql-name , 0 , constant eql-form
@@ -300,14 +314,15 @@ eqb-form ' eqd-units-clear s" backward_defeq" elab-add-kind42 constant eqn-backw
   sd-index memo@ if true else 0 false then outcome-ok ;
 : lf-eqns-for ( d -- a n outcome )
   eqd-eqns-role eqd-record >r if eqd-eqn eqd-thms@ else drop 0 0 then r> ;
-: eqd-eqns-field ( d field-xt -- x )
-  >r eqd-eqns-role eqd-record drop if eqd-eqn r> execute @ else r> 2drop false then ;
+: eqd-eqn? ( d -- addr true | false )
+  eqd-eqns-role eqd-record drop if eqd-eqn true else drop false then ;
+: eqd-eqns-field ( d field-xt -- x ) >r eqd-eqn? if r> execute @ else r> drop false then ;
 : lf-eqns-on-demand? ( d -- flag ) ['] eqd-demand eqd-eqns-field ;
 : lf-unfold-on-demand? ( d -- flag ) ['] eqd-unfold-demand eqd-eqns-field ;
 : lf-eqns-known? ( d -- flag ) ['] eqd-known eqd-eqns-field ;
-: eqd-span@ ( span -- a n ) 2@ eqd-thms slab-at swap ;   \ 2@: the count, then the first
+: eqd-span@ ( span -- a n ) 2@ eqd-thms slab-at swap ;   \ 2@: the count, the first
 : eqd-span-field ( d field-xt -- a n )
-  >r eqd-eqns-role eqd-record drop if eqd-eqn r> execute eqd-span@ else r> 2drop 0 0 then ;
+  >r eqd-eqn? if r> execute eqd-span@ else r> drop 0 0 then ;
 : lf-eqns-moves ( d -- a n ) ['] eqd-moves eqd-span-field ;
 : lf-eqns-brings ( d -- a n ) ['] eqd-brings eqd-span-field ;
 : lf-unfold-moves ( d -- a n ) ['] eqd-umoves eqd-span-field ;

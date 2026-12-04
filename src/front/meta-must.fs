@@ -165,6 +165,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/lib.fs
+require ../lib/frame.fs   \ frame-admit-max, frame-open (lf-frame-open)
 require ../lib/slab.fs
 require ../lib/runs.fs
 require ../core/input.fs

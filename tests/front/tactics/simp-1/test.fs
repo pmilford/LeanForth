@@ -207,6 +207,13 @@ T{ s" Decidable.decide" lf-mk-const0 p0 lf-mk-app i0 lf-mk-app kept? -> true lf-
 \ More visits in progress than sm-depth-max: unsupported, never Lean's error.
 : deep ( -- e ) n0 200 0 do s" Nat.succ" lf-mk-const0 swap lf-mk-app loop ;
 T{ deep unsupported? sm-frames frame-busy? -> true false }T
+\ The boundary (re-check R4): 127 Nat.succ around n0 simplified, 128
+\ refused. Which bound refuses first is not determined: one visit more
+\ than sm-depth-max admitted refuses the same terms (fault rc-sm-old-bound,
+\ a recorded gap; plan 9.4.8z19, slice 3).
+: succs ( k -- e ) n0 swap 0 ?do s" Nat.succ" lf-mk-const0 swap lf-mk-app loop ;
+T{ 127 succs dup simp lf-simp-steps 2>r swap lf-meta-eqv drop 2r> -> true lf-simp-none 255 }T
+T{ 128 succs unsupported? sm-frames frame-busy? -> true false }T
 \ Two candidates (hf1 fails to unify, hf2 rewrites; hf3 and hf2 of equal
 \ priority in order); a rule whose two sides are metavariables is a perm
 \ theorem (Subsingleton.elim): unsupported.

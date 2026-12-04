@@ -96,6 +96,10 @@ T{ 383 deep rep 383 deep eqv? -> false }T
 : throw-pre ( e -- e' step ) dup z = if 77 throw then lf-tf-continue ;
 T{ f z app ' throw-pre ' lf-tf-post-none t-code -> 77 }T
 T{ f x app rep f y app eqv? -> true }T
+\ The thrown run's activations and images are gone after the next run
+\ (re-check R5): none pile up.
+T{ f z app ' throw-pre ' lf-tf-post-none t-code f x app rep drop
+   xf-acts slab-count xf-vals slab-count -> 77 0 0 }T
 
 \ ---- Sweeps: the k-th allocation refused (the frames, the parts'
 \ images and the cache given back first), room for j more terms: full or

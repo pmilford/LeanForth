@@ -435,30 +435,120 @@ new = '''  aux-fresh-before execute 1 aux aux-idx !'''
 test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
 reason = "review B2: the counter left not known into the next declaration, whose own counter starts at 1: its helper refused"
 
+# Re-check R1 (2026-12-04): the moves the data names replace the split test of B2 (its
+# faults eqns-split-unmarked, eqns-split-first-ignored and eqns-split-eq-def-ignored, whose
+# words are gone); tests/front/check_eqn_moves.py compares the rule with pinned Lean on Init.
 [[fault]]
-id = "eqns-split-unmarked"
+id = "eqns-moves-dropped"
 file = "src/front/eqns.fs"
-old = '''  dup eqs-first-new? over eqs-splits? and if lf-aux-unsure then ;'''
-new = '''  ;'''
+old = '''  2dup cell+ @ execute ['] eqs-move eqs-each'''
+new = '''  2dup cell+ @ execute 2drop'''
 test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
-reason = "review B2: Nat.pred's equations realized with no count of the matcher equations mkEqns realizes at the caller's level: a later helper named one too low"
+reason = "re-check R1: no call moving the counter for its moves: simp [Nat.pred] moves nothing where Lean's mkEqns realizes Nat.pow.match_1's splitter, eq_1 and eq_2 at the caller's level (cnt4._simp_1_4)"
 
 [[fault]]
-id = "eqns-split-first-ignored"
+id = "eqns-brings-dropped"
 file = "src/front/eqns.fs"
-old = '''  dup eqs-first-new? over eqs-splits? and if lf-aux-unsure then ;'''
-new = '''  dup drop true over eqs-splits? and if lf-aux-unsure then ;'''
+old = '''  2 cells + @ execute ['] eqs-bring eqs-each ;'''
+new = '''  2drop ;'''
 test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
-reason = "review B2: equations already on the branch taken as made again, where Lean finds them (alreadyGenerated?) and runs no mkEqns: a known counter refused"
+reason = "re-check R1: no call putting its brings on the branch: after Nat.pow's eq_def or equations, which bring Nat.pow.match_1's splitter, Nat.pred's equations move it again, 3 where Lean moves 2"
 
 [[fault]]
-id = "eqns-split-eq-def-ignored"
+id = "eqns-unsure-dropped"
 file = "src/front/eqns.fs"
-old = '''  dup eqs-unfold-demand? if drop false exit then eqs-of-data eqs-body eqs-has-match? ;'''
-new = '''  eqs-of-data eqs-body eqs-has-match? ;'''
+old = '''  over lf-eqns-known? 0= if @ execute if lf-aux-unsure then exit then'''
+new = '''  over lf-eqns-known? 0= if 2drop exit then'''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "re-check R1: data without moves taken as moving nothing: a helper named on a counter that is not known (no-moves fixture, cnt-goal)"
+
+[[fault]]
+id = "eqns-flag-swapped"
+file = "src/front/eqns.fs"
+old = '''here ' lf-eqns-on-demand? , ' lf-eqns-moves , ' lf-eqns-brings ,'''
+new = '''here ' lf-unfold-on-demand? , ' lf-eqns-moves , ' lf-eqns-brings ,'''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "re-check R3: simp [f] judged by unfold's flag: Nat.add's equations on demand with its eq_def held (held-def-add) leave the counter known"
+
+[[fault]]
+id = "unfold-moves-swapped"
+file = "src/front/eqns.fs"
+old = '''here ' lf-unfold-on-demand? , ' lf-unfold-moves , ' lf-unfold-brings ,'''
+new = '''here ' lf-unfold-on-demand? , ' lf-eqns-moves , ' lf-eqns-brings ,'''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "re-check R1: unfold taking getEqnsFor?'s moves for its own: List.merge's unfold moves 5 where Lean moves 1 (its eq_def)"
+
+[[fault]]
+id = "unfold-flag-swapped"
+file = "src/front/eqns.fs"
+old = '''here ' lf-unfold-on-demand? , ' lf-unfold-moves , ' lf-unfold-brings ,'''
+new = '''here ' lf-eqns-on-demand? , ' lf-unfold-moves , ' lf-unfold-brings ,'''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "re-check R3: unfold judged by the equations' flag: Nat.add's eq_def held by the library (held-def-add) leaves the counter not known"
+
+[[fault]]
+id = "unfold-brings-dropped"
+file = "src/front/eqns.fs"
+old = '''here ' lf-unfold-on-demand? , ' lf-unfold-moves , ' lf-unfold-brings ,'''
+new = '''here ' lf-unfold-on-demand? , ' lf-unfold-moves , ' lf-unfold-moves ,'''
 test = "$GFORTH tests/front/tactics/simp-unfold/test.fs && GFORTH=$GFORTH python3 tests/front/tactics/unfold/check.py"
-reason = "review B2: a recursive definition whose eq_def is realized with its equations taken to split at the caller's level, where the eq_def's own realization made the matchers' equations"
-gap = "no input of the equation slice reaches it: the recursive definitions it realizes on demand with their eq_def, Nat.add and Nat.pow (counter.lf's cnt3 and cnt8), hold no matcher constant in their kernel values, so the split test answers false with or without the eq_def test; Init's recursive definitions are compared helper for helper by SIMP_INIT_EQNS=1 make reference-simp-init"
+reason = "re-check R1: unfold Nat.pow's eq_def brings the splitter; without it simp [Nat.pred] moves 3, brought._simp_1_5 where Lean says _simp_1_4"
+
+[[fault]]
+id = "eqns-empty-taken"
+file = "src/front/eqns.fs"
+old = '''  dup eqs-empty? outcome-unsupported and lf-must'''
+new = '''  dup drop'''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "re-check R1: simp [PEmpty.elim] (getEqnsFor? some #[]) taken as no entry at all where it is not ported: not unsupported"
+
+[[fault]]
+id = "aux-brought-moves"
+file = "src/front/aux-lemma.fs"
+old = ''': lf-aux-brought ( name -- ) aux-in-theorem aux-onto drop ;'''
+new = ''': lf-aux-brought ( name -- ) aux-in-theorem aux-onto if aux-next then ;'''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs && GFORTH=$GFORTH python3 tests/front/tactics/unfold/check.py"
+reason = "re-check R1: a constant brought by another's realization moves the caller's counter, which Lean's nested realization (its own state) does not: unfold Nat.pow moves 2"
+
+[[fault]]
+id = "eqd-moves-some-taken"
+file = "src/front/eqn-data.fs"
+old = '''  eqd-eqn over eqd-held# 0= if nip eqd-unknown exit then'''
+new = '''  eqd-eqn over eqd-held# 4 < if nip eqd-unknown exit then'''
+test = "$GFORTH tests/front/eqn-data.fs"
+reason = "re-check R1: an eqns record with some of the four moves members read as not known (moves-some fixture accepted)"
+
+[[fault]]
+id = "eqd-moves-unknown-kept"
+file = "src/front/eqn-data.fs"
+old = '''  false over eqd-known ! eqd-moves 8 cells erase outcome-ok ;'''
+new = '''  true over eqd-known ! eqd-moves 8 cells erase outcome-ok ;'''
+test = "$GFORTH tests/front/eqn-data.fs && $GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "re-check R1: data without moves read as moving nothing: the counter taken as known"
+
+[[fault]]
+id = "eqd-some-known-ignored"
+file = "src/front/eqn-data.fs"
+old = '''  dup eqd-n @ 0<> over eqd-unfold @ 0< 0= or swap eqd-known @ or ;'''
+new = '''  dup eqd-n @ 0<> swap eqd-unfold @ 0< 0= or ;'''
+test = "$GFORTH tests/front/eqn-data.fs"
+reason = "re-check R1: PEmpty.elim's record (no equations, no eq_def, its moves) refused: the slice's own data not read"
+
+[[fault]]
+id = "ed-shape-optional-unchecked"
+file = "src/front/elab-data.fs"
+old = '''  ed-optional# swap ed-required# + swap ed-view members? ;'''
+new = '''  2drop drop true ;'''
+test = "$GFORTH tests/front/eqn-data.fs"
+reason = "re-check R1: a record with a member no table names accepted once its required keys are there (moves-extra fixture)"
+
+[[fault]]
+id = "finisher-moves-unchecked"
+file = "scripts/export_simp.py"
+old = '''    return (kind, moves_kept(body, decls) if kind == "eqns" else body)'''
+new = '''    return (kind, body)'''
+test = "python3 tests/front/test_eqn_data.py"
+reason = "re-check R1: moves naming a constant the export lacks kept, which the reader refuses (unknown declaration)"
 
 # Review simp-family-2 B4: the reviewer's planted faults of the helper counter, on today's
 # text, caught by counter.lf's twins (tests/front/tactics/unfold/check.py).
@@ -473,16 +563,16 @@ reason = "review B4: a realization that does not move the counter: cnt1's helper
 [[fault]]
 id = "rv-eqs-unfold-first-skipped"
 file = "src/front/eqns.fs"
-old = '''  dup eqs-unfold-demand? 0= if exit then'''
-new = '''  exit'''
+old = ''': eqs-move ( d' -- ) eqs-name lf-aux-realized drop ;'''
+new = ''': eqs-move ( d' -- ) eqs-name lf-aux-brought ;'''
 test = "GFORTH=$GFORTH python3 tests/front/tactics/unfold/check.py"
-reason = "review B4: simp [Nat.add] without the eq_def realized before its equations (mkEqns' unfoldThmType): cnt3._simp_1_3 where Lean says _simp_1_4"
+reason = "review B4 (re-check R1: the data's moves, eq_def first): simp [Nat.add] moving nothing for its eq_def and equations: cnt3._simp_1_1 where Lean says _simp_1_4"
 
 [[fault]]
 id = "rv-aux-branch-ignored"
 file = "src/front/aux-lemma.fs"
-old = '''  aux-in-theorem dup aux-on-branch? if drop false exit then'''
-new = '''  aux-in-theorem'''
+old = '''  dup aux-on-branch? if drop false exit then aux-branch slab-push lf-must true ;'''
+new = '''  aux-branch slab-push lf-must true ;'''
 test = "GFORTH=$GFORTH python3 tests/front/tactics/unfold/check.py"
 reason = "review B4: a constant on the branch already realized again: cnt2h's second hypothesis moves the counter, cnt2h._simp_1_3 where Lean says _simp_1_2"
 
@@ -497,8 +587,8 @@ reason = "review B4: a failed alternative's realization left on the branch: cnt6
 [[fault]]
 id = "rv-unfold-eqn-demand-ignored"
 file = "src/front/eqns.fs"
-old = '''  eqs-of-data swap lf-unfold-on-demand? if eqs-realized then true ;'''
-new = '''  eqs-of-data nip true ;'''
+old = '''  swap eqs-unfold-moved eqs-of-data true ;'''
+new = '''  nip eqs-of-data true ;'''
 test = "GFORTH=$GFORTH python3 tests/front/tactics/unfold/check.py"
 reason = "review B4: unfold's eq_def realized in the file without moving the counter: cnt9._simp_1_1 where Lean says _simp_1_2"
 
@@ -593,6 +683,24 @@ old = '''  lf-mvar-type drop lf-class-whnf? swap if nip true else false then swa
 new = '''  lf-mvar-type drop lf-class? swap if nip true else false then swap ;'''
 test = "$GFORTH tests/front/tactics/local-instances/test.fs"
 reason = "review L5: synthPendingImp's isClass? as the quick test alone: DecidableEq Nat, a reducible alias of a class, refused before the search"
+
+# Re-check R4 and R5 (2026-12-04): the reviewer's surviving faults, caught now.
+[[fault]]
+id = "rc-sm-old-bound"
+file = "src/front/simp/main.fs"
+old = ''': sm-call ( x cont xt -- x frames xt ) sm-frames sm-depth-max lf-frame-open ;'''
+new = ''': sm-call ( x cont xt -- x frames xt ) sm-frames sm-depth-max 1+ lf-frame-open ;'''
+test = "$GFORTH tests/front/tactics/simp-1/test.fs"
+reason = "re-check R4: one visit more than sm-depth-max in progress admitted"
+gap = "no term found that reaches exactly one visit past sm-depth-max: simp-1/test.fs's boundary pair (127 Nat.succ around n0 simplified, 128 refused) and four other shapes (Nat.add of n0 and Nat.succ chains, 122 to 127 deep) are accepted and refused alike with and without the fault, so a refusal comes first from elsewhere (not determined); plan 9.4.8z19, slice 3"
+
+[[fault]]
+id = "rc-xf-start-no-clear"
+file = "src/front/transform.fs"
+old = '''  xf xf-post ! xf xf-pre ! xf-acts xf-vals 2 slabs-clear'''
+new = '''  xf xf-post ! xf xf-pre !'''
+test = "$GFORTH tests/front/transform.fs"
+reason = "re-check R5: a thrown run's activations and images left in the slabs, piling up after every throw"
 
 # Review simp-family-2 L7: decimal.fs's cell-with, in-base's phrase for any cell.
 [[fault]]

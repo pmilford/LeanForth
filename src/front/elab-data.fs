@@ -1827,6 +1827,8 @@ synonym elab-array-items ed-array-items  ( index xt -- outcome )
 synonym elab-type-pis ed-type-pis        ( d -- n )
 synonym elab-numbers ed-numbers          ( span index -- outcome ) \ u32s into elab-orders
 synonym elab-span@ ed-span@              ( span -- addr n )
+synonym elab-span-open ed-span-open      ( span slab -- ) \ a span begun at slab's count
+synonym elab-span-close ed-span-close    ( span slab -- ) \ its count, the units since
 synonym elab-text= ed-text=              ( index c-addr u -- flag )
 synonym elab-string ed-text              ( index -- c-addr u true | false ) \ a string's
 synonym elab-tier ed-tier                ( -- tier ) \ the stage's names and terms

@@ -943,7 +943,7 @@ kinds is refused (error 11), as is a malformed member (errors 10-14, 30, 37, 53)
 | Record | Members | From (Lean 4.35.0) |
 | --- | --- | --- |
 | `recursive` | `name` (a definition) | `isRecursiveDefinition`, the `recExt` set (Elab/PreDefinition/RecExt.lean:32) |
-| `eqns` | `name` (a definition), `eqns` (its theorems `name.eq_1` ... `name.eq_n` in order, n at least 1), `on_demand` (Init's environment lacks them: Lean realizes them in the user's file, `realizeConst`, which also moves the `_simp_N` helper counter), `unfold` (`name.eq_def` as `getUnfoldEqnFor?` with `nonRec` false gives it: the library's own, recursive or not, else a `recursive` definition's realized one; else null), `unfold_on_demand` | `getEqnsFor?` (Meta/Eqns.lean:255), `getUnfoldEqnFor?` (:312-332: the environment's eq_def first, :316-318; a realized one only for recursive definitions unless `nonRec`), names by `mkEqLikeNameFor` (:79) |
+| `eqns` | `name` (a definition), `eqns` (its theorems `name.eq_1` ... `name.eq_n` in order; none only with the moves below, for a `getEqnsFor?` of `some #[]`, as `PEmpty.elim`'s), `on_demand` (Init's environment lacks them: Lean realizes them in the user's file, `realizeConst`, which also moves the `_simp_N` helper counter), `unfold` (`name.eq_def` as `getUnfoldEqnFor?` with `nonRec` false gives it: the library's own, recursive or not, else a `recursive` definition's realized one; else null), `unfold_on_demand`; optional (2026-12-04, all four or none: see "The moves" below) `eqns_moves`, `eqns_brings`, `unfold_moves`, `unfold_brings` | `getEqnsFor?` (Meta/Eqns.lean:255), `getUnfoldEqnFor?` (:312-332: the environment's eq_def first, :316-318; a realized one only for recursive definitions unless `nonRec`), names by `mkEqLikeNameFor` (:79) |
 | `eqns_left_out` | `name` (a definition or matcher whose theorems the export lacks, or whose realization threw in pinned Lean) | the finisher; the exporter |
 | `match_eqns` | `matcher`, `eqns` (templates `_private.<module>.0.<matcher>.eq_k` in order), `splitter` (`<...>.splitter`), `module` (`["LeanForthEqns"]`) | `Match.getEquationsFor` (Meta/Match/MatchEqs.lean:143-151, `mkPrivateName`) |
 | `ext` | `name` (a declaration: `propext` is one), `priority`, `keys` (one term), `rank` | `Ext.extExtension`'s tree (Elab/Tactic/Ext.lean), its ranked values; data only, for the next batch |
@@ -958,9 +958,38 @@ replaces `LeanForthEqns` with that module and checks the instance with the kerne
 **Read** by `src/front/eqn-data.fs` (kinds added with `elab-add-kind42`): `lf-recursive? ( d -- flag outcome )`,
 `lf-eqns-for ( d -- a n outcome )`, `lf-unfold-eqn-for ( d -- thm flag outcome )`, `lf-eqns-on-demand?`,
 `lf-unfold-on-demand?`, `lf-match-eqns-for ( m -- r flag outcome )` with `lf-match-eqns@` and
-`lf-match-splitter`, `lf-ext@`, `lf-ext-keys`, `lf-ext-rank`, `lf-backward-defeq?`. A declaration with no record
+`lf-match-splitter`, `lf-ext@`, `lf-ext-keys`, `lf-ext-rank`, `lf-backward-defeq?`, and (2026-12-04)
+`lf-eqns-known? ( d -- flag )` with `lf-eqns-moves`, `lf-eqns-brings`, `lf-unfold-moves`, `lf-unfold-brings ( d --
+a n )` (cells of declarations; none when not known). A declaration with no record
 answers none (`0 0 outcome-ok`); older data, or a declaration left out, answers unsupported, never none. The
-callers (`by-unfold`, `simp [f]`) come in simp family slice 2.
+callers are `by-unfold` and `simp [f]` (simp family slice 2, `src/front/eqns.fs`).
+
+**The moves** (review simp-family-2, re-check R1, 2026-12-04). A helper `_simp_N` takes its N from a counter
+(`auxDeclNGen`, CoreM.lean:576-583) that `realizeConst` (Meta/Basic.lean:2728-2748) moves once for each constant
+it realizes at the caller's level, unless the constant is on the caller's branch already; the realization runs in
+a state of its own, so the constants it realizes in turn move nothing there but come onto the branch with it. What
+`getEqnsFor?` realizes there is more than its `eq_N`: mkEqns' `eq_def` (Elab/PreDefinition/Eqns.lean:30-39), the
+splitters of the matches it splits (:285-308, through `Match.getEquationsFor`, Match/MatchEqs.lean:143-151), a
+well-founded definition's copied `eq_def` (WF/Eqns.lean:52-74). The exporter therefore runs each call in a fresh
+environment (the one just after the import) and writes, in order, the constants of its `Meta.realizeConst` trace
+nodes (`eqns_moves`, `unfold_moves`: as many as the counter moved, each one of the constants that came) and the
+other constants that came (`eqns_brings`, `unfold_brings`). Every one is new by construction: the exporter stops
+if a call realizes a constant Init holds. `eqns.fs` moves the counter (`lf-aux-realized`) for each move not on the
+branch and puts the brings on it (`lf-aux-brought`). The four members are optional, so data written before them
+is still format 4.2 and is read: without them a call whose result the library holds moves nothing and one realized
+on demand leaves the counter not known (`lf-aux-unsure`: a helper after it is not supported yet, never misnamed).
+Some of the four but not all is refused (error 10), a name not declared too (12). The exporter leaves the four
+out when the trace and the counter disagree or a call throws (3 definitions of Init), the finisher when a move is
+a constant the export lacks (28 more, as `congr_simp` theorems); a brought constant the export lacks is dropped
+(every call that moves it is then not known). Init's data of 2026-12-04: 10,456 `eqns` records, 10,425 with their
+moves. `tests/front/check_eqn_moves.py DATA EXPORT` compares the rule with pinned Lean's counter
+(`tests/front/eqn-moves.lean`, about 30 s) for every Init definition, each call alone and in turn, and for each pair
+of calls on two definitions where one brings what the other moves; on 2026-12-04: 10,626 definitions (36 not in
+the export, skipped), 53,022 sequences (72 across two definitions), 52,893 the same, 129 marked (125 not known, 4
+unsupported), 0 unmarked differences; planted faults (brings dropped, brings counted as moves) give 72 and 2,169.
+The commands: `ELAB_FORMAT=4.2 LEAN=... scripts/export-elab.sh DATA EXPORT Init` on the export
+`scripts/export-eqns.sh` writes (with its manifest), then `LEAN=... python3 tests/front/check_eqn_moves.py DATA
+EXPORT`.
 
 **The Init equation layer.** `scripts/export-eqns.sh OUTPUT [--layer-only] Init` writes Init's export byte for byte
 (SHA-256 `c1b2071a...`) followed by the equation theorems, splitters, matcher templates and the 1,917 `_simp_N`
@@ -989,15 +1018,20 @@ format 4.1 and Init alone, 186 of 640 equal to Lean's node for node, 80 helpers 
 Tests: `tests/front/eqn-data.fs` (the equation slice `tests/front/eqns-slice.ndjson`, cut by
 `scripts/export-slice.py` from the roots of `tests/front/eqns-slice.roots` in the export with equations and
 re-exported by `scripts/ndjson-reexport.sh` (the slice of that export is not yet the re-exporter's fixed point:
-its name indices start at 2), and its 4.2 data; 30 fixtures of
-`tests/front/eqn-data/`; a heap sweep; a context freed), `tests/front/test_eqn_data.py` (the fixtures, and three
-whole files: `no-sunfold-add.elab.ndjson`, the slice's data without `Nat.add`'s smart-unfolding record, which
-`tests/front/tactics/simp-unfold/test.fs` reads for a recursive definition without smart unfolding;
+its name indices start at 2; since 2026-12-04 with `List.merge`, well-founded, and `PEmpty.elim`, whose
+`getEqnsFor?` gives no equations), and its 4.2 data; 34 fixtures of
+`tests/front/eqn-data/` (four of them moves refused: some members, not a list, an unknown name, another member);
+the moves of `Nat.add`, `Nat.pred` and `bne`; a heap sweep; a context freed), `tests/front/test_eqn_data.py` (the
+fixtures, and four whole files: `no-sunfold-add.elab.ndjson`, the slice's data without `Nat.add`'s smart-unfolding
+record, which `tests/front/tactics/simp-unfold/test.fs` reads for a recursive definition without smart unfolding;
 `no-unfold-natabs.elab.ndjson`, the slice's data without `Int.natAbs`'s `eq_def` as the exporter wrote it before
-2026-12-04, which `tests/front/tactics/unfold/test.fs` reads for a refusal; and `no-eqns-add.elab.ndjson`, `Nat.add`'s
-on-demand record with its `eq_def` and no equations, which the reader accepts and `simp-unfold/test.fs` reads for
-the helper counter's first-equation test; the finisher kept, left-out and dropped
-records, pinned Lean's own left-out records and its refusal); faults in `tests/mutants/faults.d/eqn-data.toml`.
+2026-12-04, which `tests/front/tactics/unfold/test.fs` reads for a refusal; `no-moves.elab.ndjson`, the slice's
+data without the moves (as written before 2026-12-04), and `held-def-add.elab.ndjson`, `Nat.add`'s `eq_def` held
+by the library and its equations on demand, which `simp-unfold/test.fs` reads for the counter not known and for
+each call's own flag; the finisher kept, left-out and dropped records and moves, pinned Lean's own left-out
+records and its refusal); `tests/front/tactics/unfold/counter.lf`'s twins (`cnt4`, `brought`, `pred2`,
+`pred_first`, each helper named as pinned Lean names it); the sweep above; faults in
+`tests/mutants/faults.d/eqn-data.toml` and `simp-family-2.toml`.
 
 ## Unification hints: not in the data
 
