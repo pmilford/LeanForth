@@ -374,16 +374,16 @@ reason = "review B2: the counter left not known into the next declaration, whose
 [[fault]]
 id = "eqns-split-unmarked"
 file = "src/front/eqns.fs"
-old = ''': eqs-match-bumps ( d' -- d' ) dup eqs-first-new? over eqs-splits? and if lf-aux-unsure then ;'''
-new = ''': eqs-match-bumps ( d' -- d' ) ;'''
+old = '''  dup eqs-first-new? over eqs-splits? and if lf-aux-unsure then ;'''
+new = '''  ;'''
 test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
 reason = "review B2: Nat.pred's equations realized with no count of the matcher equations mkEqns realizes at the caller's level: a later helper named one too low"
 
 [[fault]]
 id = "eqns-split-first-ignored"
 file = "src/front/eqns.fs"
-old = ''': eqs-match-bumps ( d' -- d' ) dup eqs-first-new? over eqs-splits? and if lf-aux-unsure then ;'''
-new = ''': eqs-match-bumps ( d' -- d' ) dup drop true over eqs-splits? and if lf-aux-unsure then ;'''
+old = '''  dup eqs-first-new? over eqs-splits? and if lf-aux-unsure then ;'''
+new = '''  dup drop true over eqs-splits? and if lf-aux-unsure then ;'''
 test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
 reason = "review B2: equations already on the branch taken as made again, where Lean finds them (alreadyGenerated?) and runs no mkEqns: a known counter refused"
 

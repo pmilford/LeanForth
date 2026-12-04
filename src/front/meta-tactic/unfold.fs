@@ -6,7 +6,8 @@
 \       eq_def theorem (getUnfoldEqnFor? with nonRec false: eqns.fs's
 \       lf-unfold-eqn-get, the data's eq_def: the library's own, recursive
 \       definition or not, else a recursive definition's, realized in the
-\       user's file where Lean does so, the helper counter moved), Simp.main of e with Meta.unfold's methods (simp/main.fs's
+\       user's file where Lean does so, the helper counter moved),
+\       Simp.main of e with Meta.unfold's methods (simp/main.fs's
 \       lf-simp-unfold: neutral configuration, pre tryTheorem? of the
 \       eq_def and reduceMatcher? of its result, done): the result and its
 \       proof h; a declaration of the user's file has none (no data, and

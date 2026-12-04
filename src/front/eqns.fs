@@ -61,6 +61,7 @@ require ./app-builder.fs
 : eqs-push ( d -- ) eqs-out slab-push lf-must ;
 : eqs-answer ( -- a n ) eqs-out slab-data ;
 : eqs-of-data ( d' -- d ) lf-menv-of-data lf-must ;
+: eqs-name ( d' -- name ) eqs-of-data lf-menv-name ;
 \ realizeConst's counter: d's name on the theorem's branch.
 : eqs-realized ( d -- d ) dup lf-menv-name lf-aux-realized drop ;
 \ A term holding a matcher's constant (every constant of a term is
@@ -74,7 +75,8 @@ require ./app-builder.fs
 
 \ ---- A library definition: the data's theorems.
 : eqs-data-thm ( demand? d' -- demand? ) eqs-of-data over if eqs-realized then eqs-push ;
-: eqs-unfold-demand? ( d' -- flag ) dup lf-recursive? lf-must swap lf-unfold-on-demand? and ;
+: eqs-unfold-demand? ( d' -- flag )
+  dup lf-recursive? lf-must swap lf-unfold-on-demand? and ;
 \ A recursive definition's eq_def first, when realized on demand (an
 \ unfold_on_demand record always names it: eqn-data.fs refuses another).
 : eqs-unfold-first ( d' -- d' )
@@ -86,12 +88,14 @@ require ./app-builder.fs
 \ realizing the matcher's equations: bumps the data does not count yet,
 \ so the counter is not known after (review simp-family-2 B2).
 : eqs-first-new? ( d' -- flag )
-  lf-eqns-for lf-must if @ eqs-of-data lf-menv-name lf-aux-on-branch? 0= else drop false then ;
+  lf-eqns-for lf-must if @ eqs-name lf-aux-on-branch? 0= else drop false then ;
 : eqs-splits? ( d' -- flag )
   dup eqs-unfold-demand? if drop false exit then eqs-of-data eqs-body eqs-has-match? ;
-: eqs-match-bumps ( d' -- d' ) dup eqs-first-new? over eqs-splits? and if lf-aux-unsure then ;
+: eqs-match-bumps ( d' -- d' )
+  dup eqs-first-new? over eqs-splits? and if lf-aux-unsure then ;
 : eqs-demand ( d' -- flag )
-  dup lf-eqns-on-demand? 0= if drop false exit then eqs-match-bumps eqs-unfold-first drop true ;
+  dup lf-eqns-on-demand? 0= if drop false exit then
+  eqs-match-bumps eqs-unfold-first drop true ;
 : eqs-thms ( demand? a n -- ) cells bounds ?do i @ eqs-data-thm cell +loop drop ;
 : eqs-library ( d' -- ) dup eqs-demand swap lf-eqns-for lf-must eqs-thms ;
 
@@ -128,7 +132,7 @@ lf-tag-let lf-tag-let-nondep lf-tag-annotation 3 lf-tags constant eqs-expand-tag
 \ not (Meta/Eqns.lean:316-318), and realizes one for a recursive d: data
 \ that names none for a recursive d, or while the library holds d.eq_def,
 \ is unsupported, never delta (review simp-family-2 B1).
-: eqs-eq-def ( d' -- name ) eqs-of-data lf-menv-name s" eq_def" lf-name-str lf-made! ;
+: eqs-eq-def ( d' -- name ) eqs-name s" eq_def" lf-name-str lf-made! ;
 : eqs-eq-def-held? ( d' -- flag ) eqs-eq-def lf-menv-find? dup if nip then ;
 : eqs-unnamed ( d' thm -- false )
   drop dup lf-recursive? lf-must swap eqs-eq-def-held? or
