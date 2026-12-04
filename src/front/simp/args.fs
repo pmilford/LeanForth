@@ -47,7 +47,6 @@ require ./preprocess.fs
 
 begin-structure /sar
   field: sar-star   \ true: '* came (starArg)
-  field: sar-skip   \ the argument a -' took (its NAME), else -1
 end-structure
 /sar context-record: sar
 
@@ -95,14 +94,17 @@ end-structure
     syn-k-const of sar-erase-decl endof
     syn-k-var of sar-erase-local endof   syn-k-hyp of sar-erase-local endof
     lf-tac-unported endcase ;
+\ -' NAME is two arguments (tactic-syntax.fs: -' runs before NAME is
+\ read), the item, then NAME's value: the item takes it, and the value
+\ is passed over as the argument after an erase item.
 : sar-erase ( i k -- )
-  1+ dup sar sar-skip ! 2dup lf-tac-arg-symm? if lf-tac-unported then
-  lf-tac-arg sar-erase-node ;
+  1+ 2dup lf-tac-arg-symm? if lf-tac-unported then lf-tac-arg sar-erase-node ;
+: sar-named? ( i k -- flag )
+  dup 0= if 2drop false exit then 1- lf-tac-arg-mod lf-tac-mod-erase = ;
 : sar-item ( i k mod -- )
   dup lf-tac-mod-erase = if drop sar-erase exit then
   lf-tac-mod-star = if 2drop true sar sar-star ! exit then sar-lemma ;
-: sar-rule ( i k -- )
-  dup sar sar-skip @ = if 2drop exit then 2dup lf-tac-arg-mod sar-item ;
+: sar-rule ( i k -- ) 2dup sar-named? if 2drop exit then 2dup lf-tac-arg-mod sar-item ;
 \ '* (applyStarArg, :392-402): after the other items, every hypothesis
 \ that is a proposition (goal.fs's lf-prop-hyps) and not erased as .fvar
 \ h, preprocessed as a term with origin .fvar h.
@@ -111,7 +113,7 @@ end-structure
   false swap lf-simp-add-term outcome-ok ;
 : sar-star-all ( -- ) lf-prop-hyps ?dup if ['] sar-star-one run-each lf-must then ;
 : lf-simp-args ( i -- )
-  false sar sar-star ! -1 sar sar-skip ! ['] sar-rule lf-tac-args-each
+  false sar sar-star ! ['] sar-rule lf-tac-args-each
   sar sar-star @ if sar-star-all then ;
 
 \ ---- simpLocation: whether the target is a location, and the hypotheses

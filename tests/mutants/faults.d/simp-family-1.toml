@@ -48,8 +48,8 @@ reason = "the tag found after the helper is made: a tag not supported yet stops 
 [[fault]]
 id = "simp-converse-kept"
 file = "src/front/simp/theorems.fs"
-old = '''  dup so-converse-erased dup so-out so-clear dup so-in so-set sts sts-origin ! ;'''
-new = '''  dup so-out so-clear dup so-in so-set sts sts-origin ! ;'''
+old = ''': sth-origin! ( o -- o ) dup so-converse-erased dup so-out so-clear dup so-in so-set ;'''
+new = ''': sth-origin! ( o -- o ) dup so-out so-clear dup so-in so-set ;'''
 test = "$GFORTH tests/front/tactics/simp-5/test.fs"
 reason = "eraseFwdIfBwd left out (SimpTheorems.lean:615): a rule and its converse both in the set, which loops in Lean's simp"
 
@@ -138,16 +138,16 @@ reason = "review M2 r06: a failed alternative's helper text stays visible to the
 [[fault]]
 id = "simp-converse-only-for-inv"
 file = "src/front/simp/theorems.fs"
-old = '''  dup so-converse-erased dup so-out so-clear dup so-in so-set sts sts-origin ! ;'''
-new = '''  dup dup 1 and if so-converse-erased else drop then dup so-out so-clear dup so-in so-set sts sts-origin ! ;'''
+old = ''': sth-origin! ( o -- o ) dup so-converse-erased dup so-out so-clear dup so-in so-set ;'''
+new = ''': sth-origin! ( o -- o ) dup dup 1 and if so-converse-erased else drop then dup so-out so-clear dup so-in so-set ;'''
 test = "$GFORTH tests/front/tactics/simp-5/test.fs"
 reason = "review M2 r08: eraseFwdIfBwd only for a rule given with <- (SimpTheorems.lean:634 erases the converse of a forward rule too): simp only [← Nat.not_lt, Nat.not_lt] keeps both"
 
 [[fault]]
 id = "handover-aux-left-on"
 file = "src/front/handover.fs"
-old = '''  true lfh lfh-aux ! ['] lf-handover catch false lfh lfh-aux ! throw ;'''
-new = '''  true lfh lfh-aux ! ['] lf-handover catch throw ;'''
+old = '''  lfh lfh-aux ! rot lfh-start'''
+new = '''  lfh lfh-aux @ or lfh lfh-aux ! rot lfh-start'''
 test = "$GFORTH tests/front/tactics/simp-5/test.fs"
 reason = "review M2 r11: the helpers' hand-over mode left on after a helper, so a later definition's unused universe parameter is accepted (Lean's error 75)"
 
@@ -158,3 +158,11 @@ old = '''  spp spp-global @ 0= if 2drop exit then'''
 new = ''''''
 test = "$GFORTH tests/front/tactics/simp-5/test.fs"
 reason = "review M2 r12: checkBadRewrite run on a hypothesis too (Lean runs it in global mode only, SimpTheorems.lean:306, 453-473): h : a = a gives 506"
+
+[[fault]]
+id = "simp-erase-name-taken-as-rule"
+file = "src/front/simp/args.fs"
+old = ''': sar-rule ( i k -- ) 2dup sar-named? if 2drop exit then 2dup lf-tac-arg-mod sar-item ;'''
+new = ''': sar-rule ( i k -- ) 2dup lf-tac-arg-mod sar-item ;'''
+test = "$GFORTH tests/front/tactics/simp-5/test.fs"
+reason = "review M5: the argument after -' (its NAME) also read as a rule, so -' Nat.not_lt after ' Nat.not_lt <- puts the rule back instead of erasing it"

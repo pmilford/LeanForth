@@ -125,15 +125,18 @@ end-structure
 : lfh-axiom? ( -- flag ) lfh-decl@ lf-fdecl-kind @ lf-decl-def > ;
 : lfh-shaped? ( value -- flag ) lfh-axiom? if -1 = else 0< 0= then ;
 : lfh-marked ( type value -- outcome ) lfh-mark lf-scratch-mark ok-then2? if lfh-go then ;
-: lf-handover ( decl type value -- outcome )
-  rot lfh-start dup lfh-shaped? if lfh-marked else 2drop outcome-invalid then ;
+\ Each hand-over sets its whole request, whether it is a helper's too,
+\ so no mode outlives it (review simp-family-1-d M5).
+: lfh-hand ( decl type value aux? -- outcome )
+  lfh lfh-aux ! rot lfh-start
+  dup lfh-shaped? if lfh-marked else 2drop outcome-invalid then ;
+: lf-handover ( decl type value -- outcome ) false lfh-hand ;
 \ A helper theorem (front/aux-lemma.fs): the same, but a universe
 \ parameter its type does not use is kept, as Lean's mkAuxLemma gives
 \ addDecl the constant's whole list (SimpTheorems.lean:466; no
 \ sortDeclLevelParams). lf-front-aux-handed ( decl -- ) runs after each
 \ helper made (tests/front/elab-dump.fs prints it); none here.
-: lf-handover-aux ( decl type value -- outcome )
-  true lfh lfh-aux ! ['] lf-handover catch false lfh lfh-aux ! throw ;
+: lf-handover-aux ( decl type value -- outcome ) true lfh-hand ;
 defer lf-front-aux-handed ( decl -- )
 ' drop is lf-front-aux-handed
 

@@ -94,7 +94,6 @@ end-structure
 /rix context-record: simp-post-tree   \ default set's (lf-simp-set-data!)
 begin-structure /sts
   field: sts-default
-  field: sts-origin   \ the origin of the theorem being added
   field: sts-stx      \ the last .stx origin's number
 end-structure
 /sts context-record: sts
@@ -188,9 +187,10 @@ end-structure
 : lf-simp-erase ( o -- )
   dup lf-simp-lemma? over so-unfold-name? or
   if lf-simp-erase-core else so-converse-erased then ;
-\ addSimpTheorem's (643): eraseFwdIfBwd, then lemmaNames.
-: sth-origin! ( o -- )
-  dup so-converse-erased dup so-out so-clear dup so-in so-set sts sts-origin ! ;
+\ addSimpTheorem's (643): eraseFwdIfBwd, then lemmaNames; the origin
+\ kept on theorem t's record (review simp-family-1-d M5).
+: sth-origin! ( o -- o ) dup so-converse-erased dup so-out so-clear dup so-in so-set ;
+: sth-origin-of ( t o -- t ) sth-origin! over sth sth-origin ! ;
 
 \ ---- The record: found by its proof, else claimed.
 : sth-same? ( proof decl? t -- flag ) sth dup sth-proof @ swap sth-decl? @ d= ;
@@ -201,8 +201,7 @@ end-structure
   tuck sth-decl? ! sth-proof ! r> ;
 : sth-claim ( proof decl? -- t ) 2dup sth-find 0= if sth-new exit then nip nip ;
 : sth-flags! ( post rfl t -- t )
-  dup >r sth tuck sth-rfl ! tuck sth-post ! lf-simp-default-prio over sth-prio !
-  sts sts-origin @ swap sth-origin ! r> ;
+  dup >r sth tuck sth-rfl ! tuck sth-post ! lf-simp-default-prio swap sth-prio ! r> ;
 : sth-tree ( post -- tree ) if simp-post-tree else simp-pre-tree then ;
 \ Lean adds a rule to a set whose trees hold every lemma already
 \ (Elab/Tactic/Simp.lean:434): the default set's root of the rule's
@@ -242,16 +241,17 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-constant lf-tag-fvar lf-tag-mvar lf-tag-
 \ Its root built first, so that a lemma the default set holds already
 \ keeps its record (insertVal's equality by proof: replaced in place).
 : sth-forced ( k post -- ) sth-tree lf-rix-force lf-must ;
+: sth-decl-flags ( d post -- t ) over lf-defeq-tag? rot true sth-claim sth-flags! ;
 : lf-simp-add-decl-as ( d post o -- )
-  sth-origin! over sth-decl-keys 2>r 2r@ drop over sth-forced
-  over lf-defeq-tag? rot true sth-claim sth-flags! 2r> sth-insert ;
+  -rot over sth-decl-keys 2>r 2r@ drop over sth-forced
+  sth-decl-flags swap sth-origin-of 2r> sth-insert ;
 : lf-simp-add-decl ( d post -- ) over false lf-simp-decl-origin lf-simp-add-decl-as ;
 : sth-body ( type -- body ) 0 swap -1 ['] 2drop lf-forall-meta-telescope-reducing nip ;
 : sth-hyp-path ( h -- k n )
   lf-infer! lf-instantiate! sth-body lf-whnf-r! sth-lhs lf-dt-path-head lf-must ;
 : sth-hyp-keyed ( h -- k n ) ['] sth-hyp-path lf-with-simp-index ;
 : lf-simp-add-hyp-as ( h post o -- )
-  sth-origin! over false sth-claim false swap sth-flags! swap
+  -rot over false sth-claim false swap sth-flags! rot sth-origin-of swap
   ['] sth-hyp-keyed lf-with-new-depth sth-insert ;
 : lf-simp-add-hyp ( h post -- ) lf-simp-stx-origin lf-simp-add-hyp-as ;
 

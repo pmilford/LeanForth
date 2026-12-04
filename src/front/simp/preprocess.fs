@@ -82,9 +82,10 @@ begin-structure /spo  field: spo-proof  field: spo-type  end-structure
 /spw context-slab: spp-work
 1 cells context-slab: spp-xs
 /spo context-slab: spp-out
+\ The walk's mode for one call (inv, global, the constant's source),
+\ read deep in the walk; post and the origin go on the stack.
 begin-structure /spp
-  field: spp-inv  field: spp-n  field: spp-global  field: spp-e
-  field: spp-origin  field: spp-source  field: spp-post
+  field: spp-inv  field: spp-n  field: spp-global  field: spp-e  field: spp-source
 end-structure
 /spp context-record: spp
 : spp-n@ ( -- n ) spp spp-n @ ;
@@ -173,10 +174,10 @@ end-structure
 \ ---- Term mode (preprocessProof, 486; mkSimpTheoremFromExpr, 499-502).
 : spp-term ( h -- ) false spp spp-global ! dup lf-infer! lf-instantiate! spp-walk ;
 : spp-indexed ( h -- ) ['] spp-term lf-with-simp-index ;
-: spp-add ( i -- ) spp-out slab-at spo-proof @ true spp spp-origin @ lf-simp-add-hyp-as ;
+: spp-add ( o i -- o ) spp-out slab-at spo-proof @ over true swap lf-simp-add-hyp-as ;
 : lf-simp-add-term ( h inv o -- )
-  spp spp-origin ! spp spp-inv ! ['] spp-indexed lf-with-new-locals
-  spp-out slab-count 0 ?do i spp-add loop ;
+  swap spp spp-inv ! swap ['] spp-indexed lf-with-new-locals
+  spp-out slab-count 0 ?do i spp-add loop drop ;
 
 \ ---- Global mode (mkSimpTheoremFromConst, 453-473).
 : spp-src ( -- d ) spp spp-source @ ;
@@ -191,15 +192,16 @@ end-structure
 : spp-const-walk ( -- plain? ) ['] spp-const-body lf-with-simp-keys ;
 \ Each part a helper theorem (465-470), then the set's theorem.
 : spp-defeq ( -- flag ) spp-inv? dup if drop spp-src lf-defeq-tag? then ;
-: spp-helper ( i -- )
-  spp-out slab-at dup spo-type @ lf-instantiate! swap spo-proof @ lf-instantiate!
-  spp-src spp-defeq lf-aux-simp lf-aux-lemma drop
-  spp spp-post @ spp spp-origin @ lf-simp-add-decl-as ;
-: spp-helpers ( -- ) spp-out slab-count 0 ?do i spp-helper loop ;
+: spp-part ( i -- type proof )
+  spp-out slab-at dup spo-type @ lf-instantiate! swap spo-proof @ lf-instantiate! ;
+: spp-helper ( post o i -- )
+  spp-part spp-src spp-defeq lf-aux-simp lf-aux-lemma drop -rot lf-simp-add-decl-as ;
+: spp-helpers ( post o -- ) spp-out slab-count 0 ?do 2dup i spp-helper loop 2drop ;
+\ The request: the walk's mode and source kept, d's origin .decl d post inv.
+: spp-request ( d post inv -- d post o )
+  dup spp spp-inv ! >r over spp spp-source ! over r> lf-simp-decl-origin ;
 : lf-simp-add-const ( d post inv -- )
-  dup spp spp-inv ! >r swap dup spp spp-source ! r> lf-simp-decl-origin spp spp-origin !
-  spp spp-post ! ['] spp-const-walk lf-with-new-locals
-  if spp-src spp spp-post @ spp spp-origin @ lf-simp-add-decl-as exit then
-  ['] spp-helpers lf-with-simp-keys ;
+  spp-request ['] spp-const-walk lf-with-new-locals
+  if lf-simp-add-decl-as exit then >r nip r> ['] spp-helpers lf-with-simp-keys ;
 
 base !   \ the BASE this file was loaded with

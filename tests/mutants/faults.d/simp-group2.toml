@@ -215,7 +215,7 @@ id = "simp-target-before-hyps"
 file = "src/front/simp/goal.fs"
 old = '''  sg-hyps if 0 exit then sg-target? if 0 exit then sg-finish sg-progress ;'''
 new = '''  sg-target? if drop 0 exit then sg-hyps if 0 exit then sg-finish sg-progress ;'''
-test = "$GFORTH tests/front/tactics/simp-2/test.fs"
+test = "GFORTH=$GFORTH python3 tests/front/tactics/simp-2/check.py"
 reason = "review M1: simpGoal simplifies the hypotheses before the target (Main.lean:883-901); target first, a hypothesis that becomes False no longer closes the goal before a target simp cannot enter (p48 answers 99), and the term differs (simp_at_false_first)"
 
 [[fault]]
