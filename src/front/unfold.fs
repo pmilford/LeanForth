@@ -6,7 +6,11 @@
 \ which is defined there because a class projection needs whnf's machine
 \ (reduceProj? below).
 \ lf-unfold-step ( e -- e' code outcome ), at the configured transparency
-\ (meta-config.fs), in the environment of front/meta-env.fs:
+\ (meta-config.fs), in the environment of front/meta-env.fs, and
+\ lf-unfold-step-at ( e mode -- e' code outcome ), the same with the
+\ head's unfoldability checked at transparency mode (lf-tr-all:
+\ unfoldDefinition?'s ignoreTransparency, WHNF.lean:844, for simp's
+\ unfoldDefinitionAny?):
 \ - f a1 .. an with a constant f that getUnfoldableConst? gives
 \   (GetUnfoldableConst.lean:78: a definition the transparency unfolds;
 \   an unknown name is invalid, as Lean throws): none (lf-unfold-none)
@@ -145,32 +149,32 @@ require ./term-eqv.fs
 : uf-when-instances ( e const -- e' code outcome )
   uf-inst-mode? if uf-proj-inst else drop uf-none-of then ;
 
-\ ---- An application: getUnfoldableConst? at its head (any definition
-\ when the caller ignores the transparency: meta-config.fs's lf-any-head?).
-: uf-head-mode ( -- mode ) lf-any-head? if lf-tr-all else lf-defeq-mode then ;
-: uf-app-head ( e const -- e' code outcome )
-  dup lf-const-name uf-head-mode lf-menv-unfoldable
+\ ---- An application: getUnfoldableConst? at its head, at transparency
+\ mode (all when the caller ignores the transparency).
+: uf-app-head ( e const mode -- e' code outcome )
+  over lf-const-name swap lf-menv-unfoldable
   ok-then? 0= if nip nip nip uf-fail exit then
   if swap uf-known else drop uf-when-instances then ;
-: uf-spine ( e -- e' code outcome )
-  dup uf-args lf-meta-spine ok-then? 0= if nip uf-fail exit then
-  dup lf-term-const? if uf-app-head else drop uf-none-of then ;
+: uf-spine ( e mode -- e' code outcome )
+  over uf-args lf-meta-spine ok-then? 0= if nip nip uf-fail exit then
+  dup lf-term-const? if swap uf-app-head else 2drop uf-none-of then ;
 
 \ ---- A constant: getUnfoldableConstNoEx? (an unknown name: none).
-: uf-const-d ( const -- d flag outcome )
-  lf-const-name uf-head-mode lf-menv-unfoldable
+: uf-const-d ( const mode -- d flag outcome )
+  swap lf-const-name swap lf-menv-unfoldable
   dup outcome-invalid = if 2drop false outcome-ok then ;
 : uf-const-known ( const d -- e' code outcome )
   dup lf-menv-smart? ok-then? 0= if nip nip uf-fail exit then
   if drop uf-none-of exit then
   2dup swap lf-meta-arity? 0= if drop uf-none-of exit then
   swap uf-value ok-then? if lf-unfold-made outcome-ok else uf-fail then ;
-: uf-const ( const -- e' code outcome )
-  dup uf-const-d ok-then? 0= if nip nip uf-fail exit then
+: uf-const ( const mode -- e' code outcome )
+  over swap uf-const-d ok-then? 0= if nip nip uf-fail exit then
   if uf-const-known else drop uf-none-of then ;
 
-: lf-unfold-step ( e -- e' code outcome )
-  dup lf-meta-app? if uf-spine exit then
-  dup lf-term-const? if uf-const else uf-none-of then ;
+: lf-unfold-step-at ( e mode -- e' code outcome )
+  over lf-meta-app? if uf-spine exit then
+  over lf-term-const? if uf-const else drop uf-none-of then ;
+: lf-unfold-step ( e -- e' code outcome ) lf-defeq-mode lf-unfold-step-at ;
 
 base !   \ the BASE this file was loaded with

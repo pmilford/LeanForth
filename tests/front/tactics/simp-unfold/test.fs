@@ -16,8 +16,8 @@
 \ 2. interfaces: each kind's entries (equation theorems, priorities
 \    100 - i, toUnfold), spu-prio past 100 equations, the toUnfold flags
 \    of a text declaration (add, erase, add again), unfold?'s partial
-\    application check (#2042) and irreducible guard, lf-any-head!'s flag
-\    read once, isDefEqProjInst: false where no side is a class projection;
+\    application check (#2042) and irreducible guard, lf-meta-unfold-at's
+\    mode, isDefEqProjInst: false where no side is a class projection;
 \ 3. stack effects: each T{ }T checks the depth;
 \ 5. resources: every heap allocation of a run refused in turn: the
 \    answer or full;
@@ -181,13 +181,19 @@ T{ bne-at dup s" bne" decl sm-unfold-decl = -> true }T
 T{ s" bne" decl sm-irreducible? s" Nat.div" decl sm-irreducible? -> false true }T
 : div00 ( -- e ) s" Nat.div" lf-mk-const0 s" Nat.zero" lf-mk-const0 dup 2 lf-mk-app-n ;
 T{ div00 dup s" Nat.div" decl sm-unfold-decl = -> true }T
-\ lf-any-head!: read once (lf-any-head? clears it); unfold.fs's head
-\ lookup at transparency all with it, the configured one without. So
-\ Nat.pred Nat.zero (implicit_reducible) unfolds at reducible
-\ transparency (unfoldDefinition?'s ignoreTransparency).
-T{ true lf-any-head! lf-any-head? lf-any-head? -> true false }T
-T{ true lf-any-head! uf-head-mode uf-head-mode lf-defeq-mode = -> lf-tr-all true }T
+\ lf-meta-unfold-at (unfoldDefinition?'s ignoreTransparency, review
+\ simp-family-2 M2: the mode on the stack, no register): the head's
+\ unfoldability at the mode given, at the configured one by lf-meta-unfold,
+\ before and after. So Nat.pred Nat.zero (implicit_reducible), and
+\ Nat.pred alone, unfold at reducible transparency with lf-tr-all only.
 : pz ( -- e ) s" Nat.pred" lf-mk-const0 s" Nat.zero" lf-mk-const0 lf-mk-app ;
+: pr ( -- e ) s" Nat.pred" lf-mk-const0 ;
+: unf-at? ( e mode -- flag ) lf-meta-unfold-at lf-must nip ;
+: unf? ( e -- flag ) lf-meta-unfold lf-must nip ;
+: any-heads ( -- flag flag flag flag flag flag )
+  pz unf? pz lf-tr-all unf-at? pz unf? pr unf? pr lf-tr-all unf-at? pr unf? ;
+T{ ' any-heads lf-tr-reducible lf-meta-at -> false true false false true false }T
+T{ -1 lf-tr-all lf-meta-unfold-at -> -1 false outcome-invalid }T
 : pz-unfolded ( -- e' ) pz s" Nat.pred" decl sm-unfold-decl ;
 T{ ' pz-unfolded lf-tr-reducible lf-meta-at pz lf-meta-eqv lf-must -> false }T
 \ isDefEqProjInst: no side's head a class projection, so dbl n =?= n + n

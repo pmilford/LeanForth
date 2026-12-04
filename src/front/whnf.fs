@@ -36,7 +36,9 @@
 \ literal, or Bool.true or Bool.false; an exponent above 256 answers
 \ unsupported), then unfoldDefinition? (front/unfold.fs, lf-unfold-step):
 \ when it unfolds, whnf again on the result. lf-meta-unfold ( e -- e' flag outcome ) is
-\ unfoldDefinition? alone: the result and true, or e and false (none).
+\ unfoldDefinition? alone: the result and true, or e and false (none);
+\ lf-meta-unfold-at ( e mode -- e' flag outcome ) the same with the head's
+\ unfoldability at transparency mode (lf-tr-all: ignoreTransparency).
 \ lf-reduce-matcher ( e -- e' flag outcome ) is reduceMatcher? (below).
 \ Where unfold.fs asks for a class field (reduceProj? at instances
 \ transparency), the structure's whnf runs at instances and, when it is a
@@ -781,10 +783,13 @@ wc-smatch-kind 1+ constant wc-srec-kind
   dup lf-unfold-none = if 2drop wc-done exit then
   dup lf-unfold-made = if drop nip wc-advance exit then
   dup lf-unfold-ask-smart = if drop wc-smart else wc-ask then ;
-: wc-unfold ( e -- e' flag outcome )
-  dup lf-unfold-step ok-then2? if wc-unfold-code else wc-drop-fail then ;
-: wc-unfold-spent ( e -- e' flag outcome )
-  lf-meta-spend? if wc-unfold else outcome-exhausted wc-drop-fail then ;
+\ unfoldDefinition?'s step, one step of fuel spent first, the head's
+\ unfoldability at transparency mode.
+: wc-unfold-at ( e mode -- e' flag outcome )
+  over swap lf-unfold-step-at ok-then2? if wc-unfold-code else wc-drop-fail then ;
+: wc-unfold-spent-at ( e mode -- e' flag outcome )
+  lf-meta-spend? if wc-unfold-at else drop outcome-exhausted wc-drop-fail then ;
+: wc-unfold-spent ( e -- e' flag outcome ) lf-defeq-mode wc-unfold-spent-at ;
 \ ---- reduceNat? (whnfImp, WHNF.lean:1068-1074; front/reduce-nat.fs):
 \ when whnfCore leaves e an application reduceNat? matches, each argument
 \ withNatValue's test lets through is put in whnf as a part (kind
@@ -892,9 +897,13 @@ constant wc-resumers
   0= if no-result exit then if wc-loop else outcome-ok then ;
 : wc-answer ( e' outcome -- e' flag outcome )
   dup ok? if wc wc-unfolded @ else false then swap ;
-: lf-meta-unfold ( e -- e' flag outcome )
-  dup lf-term-root? 0= if drop -1 false outcome-invalid exit then
-  wc-unfold-act false wc-enter ['] wc-delta wc-step-run wc-leave wc-answer ;
+\ unfoldDefinition? with the head's unfoldability at transparency mode
+\ (lf-tr-all: its ignoreTransparency, WHNF.lean:844), the rest at the
+\ configured one.
+: lf-meta-unfold-at ( e mode -- e' flag outcome )
+  over lf-term-root? 0= if 2drop -1 false outcome-invalid exit then
+  wc-unfold-act false wc-enter ['] wc-unfold-spent-at wc-step-run wc-leave wc-answer ;
+: lf-meta-unfold ( e -- e' flag outcome ) lf-defeq-mode lf-meta-unfold-at ;
 \ reduceMatcher? (WHNF.lean:509-541), public (simp family slice 2: unfold's
 \ pre step and simpMatch): e a matcher's full application whose body's
 \ whnf (whnfMatcher, the smart path's matcher step above) picks an

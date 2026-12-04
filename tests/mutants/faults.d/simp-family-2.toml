@@ -323,10 +323,34 @@ reason = "simpMatch's reduceRecMatcher? not tried (Rewrite.lean:378): Nat.pred (
 [[fault]]
 id = "unfold-head-transparency-kept"
 file = "src/front/unfold.fs"
-old = ''': uf-head-mode ( -- mode ) lf-any-head? if lf-tr-all else lf-defeq-mode then ;'''
-new = ''': uf-head-mode ( -- mode ) lf-defeq-mode ;'''
+old = '''  over lf-const-name swap lf-menv-unfoldable'''
+new = '''  drop dup lf-const-name lf-defeq-mode lf-menv-unfoldable'''
 test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
 reason = "unfoldDefinitionAny? at the configured transparency, not ignoring it (WHNF.lean:89): Nat.pred not unfolded at reducible"
+
+[[fault]]
+id = "unfold-const-transparency-kept"
+file = "src/front/unfold.fs"
+old = '''  swap lf-const-name swap lf-menv-unfoldable'''
+new = '''  drop lf-const-name lf-defeq-mode lf-menv-unfoldable'''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "review simp-family-2 M2: a constant's unfoldability (getUnfoldableConstNoEx?) at the configured transparency where the caller passed all: Nat.pred alone not unfolded at reducible"
+
+[[fault]]
+id = "simp-unfold-any-at-configured"
+file = "src/front/simp/main.fs"
+old = ''': sm-any ( e -- e' flag outcome ) lf-tr-all lf-meta-unfold-at ;'''
+new = ''': sm-any ( e -- e' flag outcome ) lf-meta-unfold ;'''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "review simp-family-2 M2: unfoldDefinitionAny? (Simp/Main.lean:70) without ignoreTransparency: Nat.pred Nat.zero not unfolded by simp [Nat.pred] under withSimpMetaConfig's reducible transparency"
+
+[[fault]]
+id = "unfold-at-mode-dropped"
+file = "src/front/whnf.fs"
+old = '''  wc-unfold-act false wc-enter ['] wc-unfold-spent-at wc-step-run wc-leave wc-answer ;'''
+new = '''  drop wc-unfold-act false wc-enter ['] wc-unfold-spent wc-step-run wc-leave wc-answer ;'''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "review simp-family-2 M2: lf-meta-unfold-at's mode dropped, the head checked at the configured transparency"
 
 [[fault]]
 id = "simp-symm-definition-ignored"

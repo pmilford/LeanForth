@@ -53,9 +53,9 @@
 \ lf-simp-unfold?, isDeclToUnfold) and no projection function is
 \ unfolded as unfoldDeclToUnfold? does: none for a partial application
 \ of a definition without smart unfolding (#2042), none for an
-\ irreducible one, else unfoldDefinition? (whnf.fs's lf-meta-unfold)
-\ with the head's transparency ignored (meta-config.fs's lf-any-head!),
-\ under withSimpMetaConfig. Lean's methods (Rewrite.lean:536-546, mkMethods 652):
+\ irreducible one, else unfoldDefinition? with the head's transparency
+\ ignored (whnf.fs's lf-meta-unfold-at at lf-tr-all), under
+\ withSimpMetaConfig. Lean's methods (Rewrite.lean:536-546, mkMethods 652):
 \ pre is rewritePre, simpMatch (a matcher's application reduceMatcher?
 \ reduces visited again with no proof; unsupported where a matcher or
 \ recursor head may still reduce), then the pre simprocs; post is rewritePost, then the
@@ -188,7 +188,7 @@ lf-tag-let lf-tag-let-nondep lf-tag-projection lf-tag-annotation lf-tag-lit 5 lf
 \ a partial application (f's value's head lambdas more than e's
 \ arguments, #2042); then unfoldDefinitionAny? (70): none for an
 \ irreducible f, else unfoldDefinition? with f's transparency ignored
-\ (meta-config.fs's lf-any-head!), under withSimpMetaConfig.
+\ (lf-meta-unfold-at at lf-tr-all), under withSimpMetaConfig.
 : sm-unfold? ( c -- flag ) lf-const-name lf-menv-find lf-must lf-simp-unfold? ;
 : sm-lambdas ( value -- n )
   0 swap begin dup lf-term-lam? while lf-term-second@ swap 1+ swap repeat drop ;
@@ -196,7 +196,7 @@ lf-tag-let lf-tag-let-nondep lf-tag-projection lf-tag-annotation lf-tag-lit 5 lf
   dup lf-menv-smart? lf-must if 2drop true exit then
   lf-menv-value 0= if drop false exit then sm-lambdas swap lf-meta-args# > 0= ;
 : sm-irreducible? ( d -- flag ) lf-menv-status lf-must elab-irreducible = ;
-: sm-any ( e -- e' flag outcome ) true lf-any-head! lf-meta-unfold false lf-any-head! ;
+: sm-any ( e -- e' flag outcome ) lf-tr-all lf-meta-unfold-at ;
 : sm-unfold-any ( e -- e' ) ['] sm-any lf-with-simp-meta lf-must drop ;
 : sm-unfold-decl ( e d -- e' )
   2dup sm-arity-ok? 0= if drop exit then sm-irreducible? if exit then sm-unfold-any ;

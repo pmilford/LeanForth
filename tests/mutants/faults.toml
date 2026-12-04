@@ -16479,8 +16479,8 @@ reason = "S1 appendix D: instantiateForall refuses a type that is a pi only afte
 [[fault]]
 id = "fe-whnf-budget-free"
 file = "src/front/whnf.fs"
-old = '''  lf-meta-spend? if wc-unfold else outcome-exhausted wc-drop-fail then ;'''
-new = '''  wc-unfold ;'''
+old = '''  lf-meta-spend? if wc-unfold-at else drop outcome-exhausted wc-drop-fail then ;'''
+new = '''  wc-unfold-at ;'''
 test = "$GFORTH tests/front/whnf.fs"
 reason = "S1 §8, S2: whnf and unfoldDefinition? spend none of the declaration's budget"
 

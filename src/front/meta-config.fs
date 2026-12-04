@@ -84,7 +84,6 @@ begin-structure /mcfg
   field: mcfg-mode     \ the transparency
   field: mcfg-budget   \ steps left in this context (per context until s1-elab)
   field: mcfg-neutral  \ nonzero: Simp.neutralConfig (lf-with-simp-neutral's depth)
-  field: mcfg-any      \ true: the next head's unfolding ignores the transparency
 end-structure
 /mcfg context-record: mcfg
 : lf-defeq-flags! ( flags -- ) mcfg mcfg-flags ! ;
@@ -163,10 +162,6 @@ align here 5 , 4 , 1 , 2 , 0 , 3 , constant mcfg-ranks
 \   Unfold.lean:14-17) in place of the default for the last two above
 \   (mkIndexConfig and mkMetaConfig read it), given back after, a throw
 \   included.
-\ - lf-any-head! ( flag -- ), lf-any-head? ( -- flag ): unfoldDefinition?'s
-\   ignoreTransparency (WHNF.lean:844, for simp's unfoldDefinitionAny?,
-\   Simp/Main.lean:70): when set, the next unfoldability check of a head
-\   (unfold.fs) reads it, which clears it, and takes transparency all.
 512 constant lf-meta-no-iota   1024 constant lf-meta-no-beta
 2048 constant lf-meta-no-zeta   4096 constant lf-meta-no-zeta-delta
 0 constant lf-proj-no   1 constant lf-proj-yes   2 constant lf-proj-delta
@@ -194,8 +189,6 @@ lf-meta-no-iota lf-meta-no-beta or lf-meta-no-zeta or constant mcfg-neutral-bits
 \ after, a throw included (no saved value: nonzero is neutral).
 : mcfg-neutral+! ( n -- ) mcfg mcfg-neutral +! ;
 : lf-with-simp-neutral ( i*x xt -- j*x ) 1 mcfg-neutral+! catch -1 mcfg-neutral+! throw ;
-: lf-any-head! ( flag -- ) mcfg mcfg-any ! ;
-: lf-any-head? ( -- flag ) mcfg mcfg-any @ false lf-any-head! ;
 
 \ ---- The budget of each declaration (branch s1-elab; S1 §8; added at the
 \ end of this file, which branch s2-unfold also changes): --elab-fuel N
