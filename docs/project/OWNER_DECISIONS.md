@@ -2163,3 +2163,9 @@ and the recommendation yes to both: "approve your suggestions for q1 and q2 cont
    measured when it is built.
 2. The spelling of Lean's `unfold`: `' f by-unfold` and `by-unfold[ ' f ' g ]`, both with `at[ h ]`,
    mirroring `' f by-delta`. No tokenizer change.
+
+The two reads of both sides' second children in `src/kernel/defeq.fs` (`lf-bd-advance` and `lf-ar-visit`, each
+`lf-term-second@ swap lf-term-second@ swap` replaced by `lf-terms-second@`, a review finding of simp family slice
+1) are carried out as behaviour-preserving refactoring of kernel code under "The kernel is code like any other"
+(2026-11-19), with no new decision, on branch `simp-family-2` (plan 9.4.8z19, 2026-12-03: written and tested,
+not reviewed, not merged).

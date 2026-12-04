@@ -97,7 +97,8 @@ REASONS = [
 ]
 GROUPS = [("simproc family", ("simproc family",)), ("left-out helper", ("left-out",)),
           ("conditional rule", ("conditional",)), ("unfold", ("unfold",)),
-          ("matcher", ("matcher",)), ("<- theorem item", ("with <-",))]
+          ("matcher", ("matcher",)), ("<- theorem item", ("with <-",)),
+          ("isDefEq", ("unification",)), ("congruence", ("congruence",))]
 
 
 class Failure(Exception):
@@ -117,15 +118,25 @@ def enclosing(path, line):
     return "?", text
 
 
-def reason(frames):
-    """The reason of a refusal, from its backtrace's frames (file, line, word called)."""
+def caller(frames):
+    """The first frame outside the skipped files and meta-must.fs, as 'file word': the word
+    that asked the Meta layer (simp family slice 2: the isDefEq refusals by caller)."""
     for path, line, _ in frames:
+        if not any(skip in path for skip in SKIPPED) and not path.endswith("meta-must.fs"):
+            return f"{path.split('/src/front/', 1)[-1]} {enclosing(path, line)[0]}"
+    return "?"
+
+
+def reason(frames):
+    """The reason of a refusal, from its backtrace's frames (file, line, word called); a Meta
+    layer's refusal names the word that asked it."""
+    for k, (path, line, _) in enumerate(frames):
         if any(skip in path for skip in SKIPPED):
             continue
         word, text = enclosing(path, line)
         if path.endswith("meta-must.fs"):
             if word in META:
-                return META[word]
+                return f"{META[word]} (from {caller(frames[k + 1:])})"
             continue
         rel = path.split("/src/front/", 1)[-1]
         for where, name, holds, why in REASONS:

@@ -602,8 +602,10 @@ internal fault of LeanForth, exit 5 (review N1 of 2026-11-18).
 | 447 | invalid | 'specialize' requires a term of the form `h x_1 .. x_n` where `h` appears in the local context |
 | 446 | invalid | goal index `2` is out of bounds |
 | 451 | invalid | Symmetry lemmas only apply to binary relations, not |
+| 507 | invalid | Tactic `unfold` failed to unfold |
+| 508 | invalid | Tactic `unfold` failed: Local variable |
 
-What follows the first line of eleven of these messages (the table gives the first line, as `src/author/errors.fs` holds it):
+What follows the first line of thirteen of these messages (the table gives the first line, as `src/author/errors.fs` holds it):
 
 - 122: Meta's synthInstance, the tactic library's: mkAppM's, mkAppOptM's and apply's instance binders, `by-decide`'s instance; the type indented and Lean's hint follow.
 - 250: the proposition indented, then "is false".
@@ -617,6 +619,8 @@ What follows the first line of eleven of these messages (the table gives the fir
   replaces (never reported: the last alternative's error is).
 - 451: the target indented.
 - 506: the rule's equation indented (`checkBadRewrite`: its left side, reduced, a variable equal to its right side; simp family slice 1).
+- 507: the name in backticks and " in" on the first line, then the term indented (`by-unfold`, `src/front/tactics/unfold.fs`; simp family slice 2).
+- 508: the local's name in backticks, then " has no definition", on the first line.
 
 Codes come in ranges (`src/author/errors.fs`): 1 to 73 the words, the
 runner, the stores and natural text read (FE1a); 74 to 79 elaboration and
