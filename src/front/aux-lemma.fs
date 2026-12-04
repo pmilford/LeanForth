@@ -51,8 +51,6 @@
 \   with another's realization (realizeConst's nested realizations run
 \   in a state of their own, realizeAndReport, and move nothing on the
 \   caller's side): on the branch, the counter kept.
-\ - lf-aux-on-branch? ( name -- flag ): containsOnBranch alone, nothing
-\   moved.
 \ - lf-aux-unsure ( -- ): the counter moved by realizations the caller
 \   cannot count (equation data that does not name them, eqns.fs):
 \   until the next declaration starts, each helper name asked for
@@ -263,7 +261,6 @@ end-structure
   dup aux-on-branch? if drop false exit then aux-branch slab-push lf-must true ;
 : lf-aux-realized ( name -- flag ) aux-in-theorem aux-onto dup if aux-next then ;
 : lf-aux-brought ( name -- ) aux-in-theorem aux-onto drop ;
-: lf-aux-on-branch? ( name -- flag ) aux-in-theorem aux-on-branch? ;
 : lf-aux-unsure ( -- ) aux-in-theorem true aux aux-unsure ! ;
 : aux-file-decl ( name -- d true | false )
   dup lfa-declared? if lf-menv-find lf-must true else drop false then ;
