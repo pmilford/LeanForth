@@ -1,0 +1,19 @@
+\ Not supported yet (99): simp [Nat.pred] at h realizes Nat.pred's
+\ equations here, and Lean's mkEqns splits Nat.pred's match at this level
+\ (splitMatch?, Elab/PreDefinition/Eqns.lean:285-308), realizing
+\ Nat.pow.match_1's equations: one bump more than the data counts (review
+\ simp-family-2 B2). Pinned Lean names the next helper cnt4._simp_1_4,
+\ where counting only Nat.pred.eq_1 and eq_2 gives _simp_1_3: the counter
+\ is marked not known, and the helper the second simp needs is refused.
+\ Lean: theorem cnt4 (n : Nat) (h : Nat.pred (Nat.succ n) = n) :
+\           (Nat.succ n = Nat.zero) = False := by
+\         simp only [Nat.pred] at h
+\         simp only [Nat.succ_ne_zero]
+theorem cnt4
+  Nat explicit: n
+  n Nat.succ Nat.pred n = explicit: h
+  n Nat.succ Nat.zero = False =
+:= by
+  by-simp-only[ ' Nat.pred ] at[ h ]
+  by-simp-only[ ' Nat.succ_ne_zero ]
+end cnt4

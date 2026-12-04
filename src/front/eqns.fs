@@ -13,7 +13,11 @@
 \   Lean realizes them in the user's file (on_demand) each moves the
 \   counter as realizeConst does (aux-lemma.fs's lf-aux-realized), after
 \   the eq_def of a recursive definition when that is realized too
-\   (mkEqns' unfoldThmType, Elab/PreDefinition/Eqns.lean:30-39, 352). A
+\   (mkEqns' unfoldThmType, Elab/PreDefinition/Eqns.lean:30-39, 352);
+\   where mkEqns would split a match at the caller's level instead (no
+\   eq_def realized with the equations), the counter is marked not known
+\   (aux-lemma.fs's lf-aux-unsure: a later helper is not supported yet,
+\   review simp-family-2 B2: the data does not name those matchers). A
 \   definition of the text: its one equation name.eq_1 : ∀ xs, f xs =
 \   body, proved by fun xs => Eq.refl (f xs) (mkEqns of a definition with
 \   no recursion: mkEqnTypes keeps the goal whole, mkEqnProof closes it by
@@ -59,27 +63,42 @@ require ./app-builder.fs
 : eqs-of-data ( d' -- d ) lf-menv-of-data lf-must ;
 \ realizeConst's counter: d's name on the theorem's branch.
 : eqs-realized ( d -- d ) dup lf-menv-name lf-aux-realized drop ;
+\ A term holding a matcher's constant (every constant of a term is
+\ declared, in the library or the text).
+: eqs-matcher-leaf? ( leaf -- flag )
+  dup lf-term-const? 0= if drop false exit then
+  lf-const-name lf-menv-find lf-must lf-menv-matcher? lf-must ;
+: eqs-has-match? ( term -- flag ) ['] eqs-matcher-leaf? lf-term-holds? lf-must ;
+\ A definition's value: unsupported for one with none (an opaque).
+: eqs-body ( d -- value ) lf-menv-value 0= outcome-unsupported and lf-must ;
 
 \ ---- A library definition: the data's theorems.
 : eqs-data-thm ( demand? d' -- demand? ) eqs-of-data over if eqs-realized then eqs-push ;
+: eqs-unfold-demand? ( d' -- flag ) dup lf-recursive? lf-must swap lf-unfold-on-demand? and ;
 \ A recursive definition's eq_def first, when realized on demand (an
 \ unfold_on_demand record always names it: eqn-data.fs refuses another).
 : eqs-unfold-first ( d' -- d' )
-  dup lf-recursive? lf-must over lf-unfold-on-demand? and 0= if exit then
+  dup eqs-unfold-demand? 0= if exit then
   dup lf-unfold-eqn-for lf-must drop eqs-of-data eqs-realized drop ;
+\ Lean runs mkEqns here when the first equation is new on the branch; with
+\ no eq_def realized with them, its mkEqnTypes splits each match of the
+\ body at this level (splitMatch?, Elab/PreDefinition/Eqns.lean:285-308),
+\ realizing the matcher's equations: bumps the data does not count yet,
+\ so the counter is not known after (review simp-family-2 B2).
+: eqs-first-new? ( d' -- flag )
+  lf-eqns-for lf-must if @ eqs-of-data lf-menv-name lf-aux-on-branch? 0= else drop false then ;
+: eqs-splits? ( d' -- flag )
+  dup eqs-unfold-demand? if drop false exit then eqs-of-data eqs-body eqs-has-match? ;
+: eqs-match-bumps ( d' -- d' ) dup eqs-first-new? over eqs-splits? and if lf-aux-unsure then ;
 : eqs-demand ( d' -- flag )
-  dup lf-eqns-on-demand? 0= if drop false exit then eqs-unfold-first drop true ;
+  dup lf-eqns-on-demand? 0= if drop false exit then eqs-match-bumps eqs-unfold-first drop true ;
 : eqs-thms ( demand? a n -- ) cells bounds ?do i @ eqs-data-thm cell +loop drop ;
 : eqs-library ( d' -- ) dup eqs-demand swap lf-eqns-for lf-must eqs-thms ;
 
 \ ---- A definition of the text: name.eq_1, its one equation.
-: eqs-matcher-leaf? ( leaf -- flag )   \ the text's constants are all declared
-  dup lf-term-const? 0= if drop false exit then
-  lf-const-name lf-menv-find lf-must lf-menv-matcher? lf-must ;
 lf-tag-let lf-tag-let-nondep lf-tag-annotation 3 lf-tags constant eqs-expand-tags
 : eqs-whole? ( body -- flag )
-  dup lf-term-tag@ eqs-expand-tags lf-tag-in? 0=
-  swap ['] eqs-matcher-leaf? lf-term-holds? lf-must 0= and ;
+  dup lf-term-tag@ eqs-expand-tags lf-tag-in? 0= swap eqs-has-match? 0= and ;
 : eqs-open ( lam -- body )
   dup dup lf-term-first@ lf-binder-local dup eqs-xs slab-push lf-must
   lf-meta-open lf-must ;
@@ -93,7 +112,7 @@ lf-tag-let lf-tag-let-nondep lf-tag-annotation 3 lf-tags constant eqs-expand-tag
 : eqs-made ( d body -- d' )
   over eqs-lhs tuck swap eqs-type swap eqs-value rot dup eqs-eq1 lf-aux-realize ;
 : eqs-gen-open ( d -- d' )
-  dup lf-menv-value 0= outcome-unsupported and lf-must eqs-telescope
+  dup eqs-body eqs-telescope
   dup eqs-whole? 0= outcome-unsupported and lf-must eqs-made ;
 : eqs-generated ( d -- ) ['] eqs-gen-open lf-with-new-locals eqs-realized eqs-push ;
 

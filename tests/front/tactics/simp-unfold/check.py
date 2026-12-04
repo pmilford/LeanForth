@@ -25,7 +25,8 @@ WRONG = [(D + "w-symm-def.lf", 516,
           "Invalid `←` modifier: `dbl` is a declaration name to be unfolded", ""),
          (D + "w-erased-both.lf", 500, NO_PROGRESS, "")]
 NOT_KNOWN = "not supported yet: a type inference, reduction"
-UNSUPPORTED = [(D + "x-text.lf", 93, NOT_KNOWN)]
+NOT_YET = "not supported yet: this case of the tactic"
+UNSUPPORTED = [(D + "x-text.lf", 93, NOT_KNOWN), (D + "x-cnt4.lf", 99, NOT_YET)]
 
 if __name__ == "__main__":
     tactic_check.main("simp-unfold", FILES, WRONG, UNSUPPORTED, env=ENV,

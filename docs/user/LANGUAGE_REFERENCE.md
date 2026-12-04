@@ -3585,7 +3585,13 @@ side names a constant of the text has no index key yet); equations the
 export left out (99); a class projection named (`' BEq.beq`, which Lean
 unfolds to the instance's field at instances transparency), a structure
 projection, a matcher that does not reduce (Lean's `simpMatchCore` and
-the splitter), `dsimp`'s names, 99.
+the splitter), `dsimp`'s names, 99. A helper theorem made later in the
+same proof, after the equations of a definition with a match were
+realized in it (`' Nat.pred`, whose equations Lean makes by splitting
+the match, which realizes the matcher's equations too and moves the
+helper counter once more than the data says: `x-cnt4.lf`, where Lean
+names the helper `cnt4._simp_1_4`), is not supported yet (99), never
+given another name than Lean's.
 
 **Dependent arguments.** Where Lean's simp would run `dsimp` on an
 argument (a type, or an argument others depend on), `by-simp` keeps the

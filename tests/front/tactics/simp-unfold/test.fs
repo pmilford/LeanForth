@@ -89,6 +89,16 @@ T{ s" Nat explicit: n ' dbl n $ n n Nat.add =" s" by-simp-only[ ' dbl ]" ran -> 
 0 0 tt-prelude 2!
 \ Equations the export left out (Nat.mul): not supported yet, never none.
 T{ s" Nat explicit: n n Nat.zero Nat.mul Nat.zero =" s" by-simp-only[ ' Nat.mul ]" ran -> 99 }T
+\ Nat.pred's equations realized here split its match at this level in
+\ Lean (Nat.pow.match_1's equations: a bump the data does not count,
+\ review simp-family-2 B2): the counter is not known, so the helper the
+\ second simp needs is not supported yet; the next theorem's counter is
+\ known again (the same helper made).
+: cnt-goal ( -- c-addr u )
+  s" Nat explicit: n n Nat.succ Nat.pred n = explicit: h n Nat.succ Nat.zero = False =" ;
+T{ cnt-goal s" by-simp-only[ ' Nat.pred ] at[ h ] by-simp-only[ ' Nat.succ_ne_zero ]" ran
+   -> 99 }T
+T{ cnt-goal s" by-simp-only[ ' Nat.succ_ne_zero ]" ran -> 0 }T
 \ 6. After every refusal above, a run still works.
 T{ pred-goal s" by-simp-only[ ' Nat.pred ]" ran -> 0 }T
 
@@ -127,6 +137,24 @@ T{ 3 0 spu-prio 3 2 spu-prio 100 99 spu-prio 101 0 spu-prio 101 100 spu-prio
 T{ 7 ' sth-prio-now lf-simp-with-prio sth-prio-now -> 7 lf-simp-default-prio }T
 : prio-throw ( -- ) 55 throw ;
 T{ 0 ' prio-throw ' lf-simp-with-prio catch nip nip sth-prio-now -> 55 lf-simp-default-prio }T
+\ eqns.fs's mkEqns split (review simp-family-2 B2): Nat.pred's match is
+\ split here (no eq_def realized with its equations), Nat.add's inside its
+\ eq_def's realization, bne has none; its first equation new on the
+\ branch until realized.
+: data-of ( c-addr u -- d' ) decl lf-menv-elab drop ;
+T{ s" Nat.pred" data-of eqs-splits? s" Nat.add" data-of eqs-splits? s" bne" data-of eqs-splits?
+   -> true false false }T
+: pred-eq1 ( -- name ) s" Nat.pred" data-of lf-eqns-for drop drop @ eqs-of-data lf-menv-name ;
+: p-first ( -- )
+  s" Nat.pred" data-of eqs-first-new? 0 got!  pred-eq1 lf-aux-realized 1 got!
+  s" Nat.pred" data-of eqs-first-new? 2 got!  pred-eq1 lf-aux-on-branch? 3 got! ;
+T{ ' p-first probed got4 -> 0 true true false true }T
+\ Its equations on the branch already: Lean finds them (alreadyGenerated?)
+\ and runs no mkEqns, so the counter stays known and the helper is made.
+: p-eq1 ( -- ) pred-eq1 lf-aux-realized drop ;
+: cnt-text ( -- c-addr u )
+  s" by-probe by-simp-only[ ' Nat.pred ] at[ h ] by-simp-only[ ' Nat.succ_ne_zero ]" ;
+T{ ' p-eq1 probe-xt ! cnt-goal cnt-text ran ' noop probe-xt ! -> 0 }T
 \ lf-with-simp-neutral: neutral inside, nested too; the default after,
 \ a throw too.
 : neutral? ( -- flag ) mcfg mcfg-neutral @ 0<> ;

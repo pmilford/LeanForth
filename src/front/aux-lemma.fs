@@ -47,6 +47,13 @@
 \   not on this theorem's branch: pinned Lean's two theorems each
 \   realizing dbl.eq_1 both name their next helper _simp_1_2 (simp family
 \   slice 2's probe, review SHOULD FIX 13).
+\ - lf-aux-on-branch? ( name -- flag ): containsOnBranch alone, nothing
+\   moved.
+\ - lf-aux-unsure ( -- ): the counter moved by realizations the caller
+\   cannot count (a matcher's equations mkEqns realizes, review
+\   simp-family-2 B2): until the next declaration starts, each helper
+\   name asked for (lf-aux-decl-name) is not supported yet, never a
+\   name other than Lean's.
 \ - lf-aux-realize ( type value src name -- d ): the declaration a
 \   realization makes in the user's file: a theorem name of type and value
 \   (closed terms over src's universe parameters, all kept), handed to the
@@ -100,6 +107,7 @@ require ./tactic-run.fs
 
 begin-structure /aux
   field: aux-idx              \ the counter: DeclNameGenerator.idx
+  field: aux-unsure           \ true: realizations moved it by an amount not known
   /lfa-text +field aux-text   \ the name part being built (namespaces.fs)
 end-structure
 /aux context-record: aux
@@ -128,7 +136,8 @@ end-structure
 \ ---- A declaration starts: its counter at 1, its cache empty.
 action-of lfa-declaration-fresh constant aux-fresh-before
 : aux-fresh ( -- )
-  aux-fresh-before execute 1 aux aux-idx ! aux-cache aux-branch aux-tags 3 slabs-clear ;
+  aux-fresh-before execute 1 aux aux-idx ! false aux aux-unsure !
+  aux-cache aux-branch aux-tags 3 slabs-clear ;
 ' aux-fresh is lfa-declaration-fresh
 \ Only inside a theorem's proof (review item 8): tactics run inside the
 \ declaration being made, whose counter this is.
@@ -148,7 +157,8 @@ action-of lfa-declaration-fresh constant aux-fresh-before
 : aux-next ( -- ) 1 aux aux-idx +! ;
 : aux-free ( kind -- name )
   begin dup aux aux-idx @ aux-name-at dup aux-taken? while drop aux-next repeat nip ;
-: lf-aux-decl-name ( kind -- name ) aux-in-theorem aux-free ;
+: lf-aux-decl-name ( kind -- name )
+  aux-in-theorem aux aux-unsure @ if lf-unported then aux-free ;
 
 \ ---- Lean's defeq tag of a declaration.
 : aux-at ( i -- addr ) aux-cache slab-at ;
@@ -248,6 +258,8 @@ end-structure
 : lf-aux-realized ( name -- flag )
   aux-in-theorem dup aux-on-branch? if drop false exit then
   aux-branch slab-push lf-must aux-next true ;
+: lf-aux-on-branch? ( name -- flag ) aux-in-theorem aux-on-branch? ;
+: lf-aux-unsure ( -- ) aux-in-theorem true aux aux-unsure ! ;
 : aux-file-decl ( name -- d true | false )
   dup lfa-declared? if lf-menv-find lf-must true else drop false then ;
 : aux-tag! ( d rfl -- )
