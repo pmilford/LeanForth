@@ -496,6 +496,9 @@ create lf-tbind-hooks /htab-hooks allot
 : lf-term-second@ ( index -- second )
   lf-term-base 2dup u< if drop lf-tin-second@
   else - lf-term-at lf-term-second-at + u32@ then ;
+\ Two nodes' second fields at once (two binders' bodies, two
+\ applications' arguments), unchecked as lf-term-second@.
+: lf-terms-second@ ( a b -- a' b' ) lf-term-second@ swap lf-term-second@ swap ;
 \ The node's kind, by its tag, unchecked as lf-term-tag@: a tag; an
 \ application, lambda, Pi or bound variable; a binary node (two
 \ children) or a binder (lambda or Pi). A constant's is

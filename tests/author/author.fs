@@ -703,10 +703,17 @@ T{ 7 forth-level-tag 8 forth-level-tag -1 forth-level-tag
    -> outcome-invalid outcome-invalid outcome-invalid }T
 context-main context-use  tags-context context-free throw
 \ An import stub without a type prints as it was written (review N1).
-: printed ( -- c-addr u outcome )
-  0 fout# ! ['] fout+ lf-print-unicode lf-print-setup 1000 lf-author-print >r fout fout# @ r> ;
+: printed-by ( fuel -- c-addr u outcome )
+  0 fout# ! ['] fout+ lf-print-unicode lf-print-setup lf-author-print >r fout fout# @ r> ;
+: printed ( -- c-addr u outcome ) 1000 printed-by ;
 T{ s" import-stub X end X" run printed rot rot s\" import-stub X\nend X\n" compare
    -> outcome-ok outcome-ok 0 }T
+\ A definition whose type and value share a binder prints it once, as a
+\ parameter line (print-forth.fs's lf-pf-def-next, its bodies by
+\ lf-terms-second@); out of fuel inside that line: exhausted.
+T{ s" def f Prop explicit: x Prop := x end f" run printed rot rot
+   s\" def f\n  Prop explicit: x\n  Prop\n:=\n  x\nend f\n" compare -> outcome-ok outcome-ok 0 }T
+T{ 1 printed-by nip nip -> outcome-exhausted }T
 \ Number literals and projections: n lit# and i proj# NAME build the leaves,
 \ shared when equal, and print as the words that built them.
 T{ s" import-stub Nat end Nat import-stub Prod end Prod def f Prod explicit: p Nat := 0 proj# Prod p $ end f def g Nat := 7 lit# end g def h Nat := 7 lit# end h"

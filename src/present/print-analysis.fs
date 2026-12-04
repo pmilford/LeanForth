@@ -129,13 +129,12 @@ defer lf-pp-same-step ( a b frames -- ... frames next )
 : lf-pp-cmp-depth ( -- addr ) lf-pp-frames frame-context ;
 : lf-pp-var-same? ( i j -- flag ) over lf-pp-cmp-depth @ < if = else swap 1+ = then ;
 : lf-pp-firsts ( a b -- a1 b1 ) lf-term-first@ swap lf-term-first@ swap ;
-: lf-pp-seconds ( a b -- a2 b2 ) lf-term-second@ swap lf-term-second@ swap ;
 : lf-pp-same-second ( outcome frames -- ... frames next )
-  ['] lf-pp-seconds ['] lf-pp-same-call lf-pp-seconds-then ;
+  ['] lf-terms-second@ ['] lf-pp-same-call lf-pp-seconds-then ;
 \ (frame-up works on any results below the frames: it touches only them.)
 : lf-pp-same-body ( outcome frames -- ... frames next )
   >r r@ lf-pp-restore2 rot ok-then2? 0= if r> 0 exit then
-  lf-pp-seconds 1 r@ frame-context+! r> ['] frame-up lf-pp-same-call ;
+  lf-terms-second@ 1 r@ frame-context+! r> ['] frame-up lf-pp-same-call ;
 : lf-pp-same-pair ( a b frames cont -- ... frames next )
   2>r 2dup 2r@ drop lf-pp-save2 lf-pp-firsts 2r> lf-pp-same-call ;
 : lf-pp-same-app ( a b frames -- ... frames next ) ['] lf-pp-same-second lf-pp-same-pair ;

@@ -338,4 +338,7 @@ tb0 tb1 lf-term-app drop tb2 lf-term-app drop constant tb012
 T{ tb012 0 lf-term-fns tb012 2 lf-term-fns tb012 1 lf-term-fns lf-term-second@
    -> tb012 tb0 tb1 }T
 T{ tb012 2 0 lf-term-arg tb012 2 1 lf-term-arg tb012 1 0 lf-term-arg -> tb1 tb2 tb2 }T
+\ lf-terms-second@ (review simp-family-1-d B2): two nodes' second
+\ fields, in order: of (#0 #1) #2 and (#0 #1), #2 and #1.
+T{ tb012 tb012 1 lf-term-fns lf-terms-second@ -> tb2 tb1 }T
 bye

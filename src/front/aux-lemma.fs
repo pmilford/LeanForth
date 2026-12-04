@@ -133,9 +133,8 @@ action-of lfa-declaration-fresh constant aux-fresh-before
   lf-menv-elab 0= if lf-unported then simp-defeq? lf-must ;
 
 \ ---- isRflProofCore (DefEqAttrib.lean:121-141).
-: aux-bodies ( type proof -- type' proof' ) lf-term-second@ swap lf-term-second@ swap ;
 : aux-peel ( type proof -- type' proof' flag )   \ both binders: their bodies
-  over lf-term-pi? over lf-term-lam? and dup if >r aux-bodies r> then ;
+  over lf-term-pi? over lf-term-lam? and dup if >r lf-terms-second@ r> then ;
 : aux-refl? ( proof -- flag )
   dup 2 s" Eq.refl" lf-meta-app-of? swap 2 s" rfl" lf-meta-app-of? or ;
 : aux-symm? ( proof -- flag ) 4 s" Eq.symm" lf-meta-app-of? ;

@@ -540,14 +540,14 @@ lf-pp-tags ' lf-pf-invalid-step xt-table: lf-pf-steps
 : lf-pf-shares? ( type value -- flag )
   over lf-tag-pi lf-pp-is? over lf-tag-lam lf-pp-is? and 0= if 2drop false exit then
   2dup lf-term-first@ swap lf-term-first@ <> if 2drop false exit then lf-pf-same-binder? ;
-: lf-pf-bodies ( type value -- type' value' ) lf-term-second@ swap lf-term-second@ swap ;
 : lf-pf-body ( term frames cont -- ... frames next ) 2 lf-pf-open lf-pf-term ;
 \ A definition: its parameters while type and value share them (both
 \ wait while one prints), then the type (the value waits), := and the
 \ value.
 defer lf-pf-def-params ( type value frames -- ... frames next )
 : lf-pf-def-next ( outcome frames -- ... frames next )
-  >r r@ lf-pp-restore2 rot ok-then2? if lf-pf-bodies r> lf-pf-def-params else r> 0 then ;
+  >r r@ lf-pp-restore2 rot ok-then2?
+  if lf-terms-second@ r> lf-pf-def-params else r> 0 then ;
 : lf-pf-def-value ( outcome frames -- ... frames next )
   >r r@ frame-restore swap ok-then? 0= if r> 0 exit then
   0 lf-pf-open s" :=" lf-pf-text r> ['] frame-return lf-pf-body ;
