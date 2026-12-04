@@ -33,26 +33,30 @@
 \   same term as here, where binders stay closed (the head beta of a
 \   value over arguments with loose bound variables is instantiate.fs's
 \   to refuse where it is not ported).
-\ Machine: no host recursion (plan task 6.2.0): a visit is a frame of the
-\ context slab xf-frames (its node, the node its parts are taken from,
-\ the next part and what the result returned to it is for), the parts'
-\ images wait on the context slab xf-vals; one run at a time (a pre or
-\ post that runs a transform again is unsupported), at most xf-depth-max
-\ visits in progress (more unsupported, never Lean's maxRecDepth error,
-\ whose start LeanForth does not know). The cache is the context memo
-\ xf-cache, emptied at each run's start.
-\ Throws as meta-must.fs's words do (the hooks' throws pass through; the
-\ frames are emptied at the next run). Untrusted: the kernel checks
-\ every finished term. State: xf-frames, xf-vals, xf-cache and the record
-\ xf (the run's hooks, whether a run is in progress); zetaDeltaFVars's
-\ record tzd (its variable) and slab tzd-args (an application's
-\ arguments), all in the checker context (ADR 0009).
+\ Machine: no host recursion (plan task 6.2.0): visits on lib/frame.fs's
+\ frames xf-frames, as simp/main.fs's: a node met is its cached image,
+\ else a visit opened with the step that continues with its image (pre's
+\ visit, post's visit or a part's); a visit's own values (its node, the
+\ node its parts are taken from, the next part) in an activation record
+\ of the context slab xf-acts, the newest the visit running; the parts'
+\ images wait on the context slab xf-vals. One run at a time (a pre or
+\ post that runs a transform again is unsupported); at most xf-depth-max
+\ visits in progress (meta-must.fs's lf-frame-open: more unsupported,
+\ never Lean's maxRecDepth error, whose start LeanForth does not know).
+\ The cache is the context memo xf-cache, emptied at each run's start.
+\ Throws as meta-must.fs's words do (the hooks' throws pass through, the
+\ frames left idle). Untrusted: the kernel checks every
+\ finished term. State: xf-frames, xf-acts, xf-vals, xf-cache and the
+\ record xf (the run's hooks); zetaDeltaFVars's record tzd (its
+\ variable) and slab tzd-args (an application's arguments), all in the
+\ checker context (ADR 0009).
 \ Loads in decimal whatever BASE is, then restores it.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/lib.fs
 require ../lib/slab.fs
 require ../lib/memo.fs
+require ../lib/frame.fs
 require ../lib/context.fs
 require ../core/terms.fs
 require ../core/annotations.fs
@@ -69,26 +73,23 @@ require ./meta-must.fs
 : lf-tf-pre-none ( e -- e step ) lf-tf-continue ;
 : lf-tf-post-none ( e -- e step ) lf-tf-done ;
 
-begin-structure /xf  field: xf-pre  field: xf-post  field: xf-busy  end-structure
+begin-structure /xf  field: xf-pre  field: xf-post  end-structure
 /xf context-record: xf
-\ What a result returned to a frame is for: a part's image, the image of
-\ pre's visit (given to post next) or post's visit (the frame's image).
-0 constant xf-for-part   1 constant xf-for-post   2 constant xf-for-image
-begin-structure /xff
-  field: xff-key   \ the node visited (the cache's key)
-  field: xff-e     \ the node its parts are taken from (pre's continue)
-  field: xff-k     \ its next part
-  field: xff-n     \ its parts
-  field: xff-base  \ its first part's image in xf-vals
-  field: xff-for   \ what the next result returned is for
+' frame-return context-frames: xf-frames   \ its visitor: frame-open never runs it
+begin-structure /xfa
+  field: xfa-key   \ the node visited (the cache's key)
+  field: xfa-e     \ the node its parts are taken from (pre's continue)
+  field: xfa-k     \ its next part
+  field: xfa-n     \ its parts
+  field: xfa-base  \ its first part's image in xf-vals
 end-structure
-/xff context-slab: xf-frames
+/xfa context-slab: xf-acts
 1 cells context-slab: xf-vals
 /memo context-record: xf-cache
 :noname ( -- ) xf-cache memo-free ; context-teardown
-: xff ( -- addr ) xf-frames slab-last ;
-: xf-n ( -- n ) xff xff-n @ ;   : xf-e ( -- e ) xff xff-e @ ;
-: xf-base ( -- i ) xff xff-base @ ;
+: xa ( -- addr ) xf-acts slab-last ;
+: xf-n ( -- n ) xa xfa-n @ ;   : xf-e ( -- e ) xa xfa-e @ ;
+: xf-base ( -- i ) xa xfa-base @ ;
 
 \ ---- The cache.
 : xf-cached ( e -- image true | e false )
@@ -118,53 +119,56 @@ end-structure
   dup lf-annot? if 0 xf-image@ swap lf-meta-annot-over lf-must exit then
   0 xf-image@ 1 xf-image@ rot lf-meta-rebuilt lf-must ;
 
-\ ---- Frames: a visit opened, its image remembered and returned.
-: xf-open ( key -- )
-  xf-frames slab-count xf-depth-max > if lf-unported then
-  xf-frames slab-claim-one lf-must dup /xff erase tuck xff-key !
-  xf-vals slab-count swap xff-base ! ;
-: xf-for! ( for -- ) xff xff-for ! ;
-\ The frame's image: cached under its node, its parts' images dropped.
-: xf-finish ( image -- image false )
-  xff xff-key @ xf-remember xf-base xf-vals slab-cut xf-frames slab-drop false ;
-\ post's step on x: the image, or x visited for the frame's image.
-: xf-post-of ( x -- x' enter? )
-  xf xf-post @ execute lf-tf-visit = if xf-for-image xf-for! true else xf-finish then ;
+\ ---- Visits: steps ( ... frames -- ... frames next ) of lib/frame.fs.
+\ A node entered with the step cont that takes its image ( image frames
+\ -- ... ): its cached image handed to cont at once, else a visit opened
+\ (xf-visit its first step) whose activation holds the node.
+defer xf-pre-of ( e -- ... )
+: xf-push ( key -- )
+  xf-acts slab-claim-one lf-must dup /xfa erase tuck xfa-key !
+  xf-vals slab-count swap xfa-base ! ;
+: xf-visit ( e frames -- ... ) drop dup xf-push xf-pre-of ;
+: xf-enter ( e cont -- ... )
+  >r xf-cached if xf-frames r> exit then
+  r> ['] xf-visit xf-frames xf-depth-max lf-frame-open ;
+\ The visit's image: cached under its node, its parts' images dropped,
+\ its activation popped, returned to its continuation.
+: xf-finish ( image -- image frames 0 )
+  xa xfa-key @ xf-remember xf-base xf-vals slab-cut xf-acts slab-drop xf-frames 0 ;
+\ post's step on x: the image, or x visited for the image.
+: xf-post-visited ( image frames -- ... ) drop xf-finish ;
+: xf-post-of ( x -- ... )
+  xf xf-post @ execute lf-tf-visit = if ['] xf-post-visited xf-enter else xf-finish then ;
+: xf-pre-visited ( image frames -- ... ) drop xf-post-of ;
+\ A part's image kept; the next part visited, or the node rebuilt.
+defer xf-part-call ( x -- ... )
+: xf-k+ ( -- k flag ) xa xfa-k dup @ 1+ tuck swap ! dup xf-n < ;
+: xf-next-part ( -- ... )
+  xf-k+ if xf-e swap xf-part xf-part-call exit then drop xf-e xf-rebuilt xf-post-of ;
+: xf-part-done ( image frames -- ... ) drop xf-vals slab-push lf-must xf-next-part ;
+:noname ( x -- ... ) ['] xf-part-done xf-enter ; is xf-part-call
 \ pre's continue on e: its first part visited, or with none post at once.
-: xf-parts ( e -- x enter? )
-  dup xff xff-e ! dup xf-parts# dup xff xff-n !
-  0= if xf-post-of exit then xf-for-part xf-for! 0 xf-part true ;
-: xf-pre-of ( e -- x enter? )
+: xf-parts ( e -- ... )
+  dup xa xfa-e ! dup xf-parts# dup xa xfa-n !
+  0= if xf-post-of exit then 0 xf-part xf-part-call ;
+:noname ( e -- ... )
   xf xf-pre @ execute case
     lf-tf-done of xf-finish endof
-    lf-tf-visit of xf-for-post xf-for! true endof
-    drop xf-parts 0 endcase ;
-\ A node entered: its cached image returned, else a visit opened.
-: xf-enter ( e -- x enter? )
-  xf-cached if false exit then dup xf-open xf-pre-of ;
-\ A part's image kept; the next part visited, or the node rebuilt.
-: xf-k+ ( -- k flag ) xff xff-k dup @ 1+ tuck swap ! dup xf-n < ;
-: xf-next-part ( -- x enter? )
-  xf-k+ if xf-e swap xf-part true exit then drop xf-e xf-rebuilt xf-post-of ;
-: xf-returned ( r -- x enter? )
-  xff xff-for @ case
-    xf-for-part of xf-vals slab-push lf-must xf-next-part endof
-    xf-for-post of xf-post-of endof
-    drop xf-finish 0 endcase ;
+    lf-tf-visit of ['] xf-pre-visited xf-enter endof
+    drop xf-parts 0 endcase ; is xf-pre-of
 
-\ ---- The run.
-: xf-step ( x enter? -- x' enter?' ) if xf-enter else xf-returned then ;
-\ Until a result is returned with no visit open.
-: xf-busy? ( x enter? -- x enter? flag ) dup if true else xf-frames slab-count 0<> then ;
-: xf-run ( e -- e' ) true begin xf-busy? while xf-step repeat drop ;
-\ A run's start: refused while one is in progress, the cache made ready
-\ (full when the heap refuses it) before the run is marked in progress.
+\ ---- The run: refused while one is in progress (before anything is
+\ touched), the cache made ready (full when the heap refuses it), the
+\ frames given fuel enough; a throw leaves the frames idle (the next
+\ start empties the activations and images).
 : xf-start ( pre post -- )
-  xf xf-busy @ if lf-unported then 1 1 xf-cache memo-ready lf-must
-  xf xf-post ! xf xf-pre ! true xf xf-busy ! xf-frames xf-vals 2 slabs-clear ;
-: xf-end ( -- ) false xf xf-busy ! ;
+  xf-frames frame-busy? if lf-unported then 1 1 xf-cache memo-ready lf-must
+  xf xf-post ! xf xf-pre ! xf-acts xf-vals 2 slabs-clear
+  max-n xf-frames frame-budget drop ;
+: xf-root ( e frames cont -- ... ) nip xf-enter ;
+: xf-run ( e -- e' ) xf-frames ['] xf-root frame-through drop ;
 : lf-transform ( e pre post -- e' )
-  xf-start ['] xf-run catch xf-end throw ;
+  xf-start ['] xf-run catch ?dup if xf-frames frame-reset throw then ;
 
 \ ---- zetaDeltaFVars of one let variable: its record (the variable, one
 \ run at a time as the transform's).

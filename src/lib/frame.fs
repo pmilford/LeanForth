@@ -82,7 +82,7 @@
 \ frame-job frame-block frame-used frame-capacity frame-spare frame-need
 \ frame-init frames: frame-free frame-busy? frame-reset frame-budget
 \ frame-overrun frame-save frame-restore frame-pick frame-drop
-\ frame-sound? frame-room@ frame-room? frame-admit frame-refuse
+\ frame-sound? frame-room@ frame-room? frame-admit frame-admit-max frame-refuse
 \ frame-return frame-opened frame-left frame-open frame-call
 \ frame-open-or frame-context+! frame-up frame-under frame-loop
 \ frame-steps frame-through frame-start frame-run, public in lf-lib; the
@@ -186,6 +186,12 @@ lf-lib set-current
   dup frame-sound? 0= if drop outcome-invalid exit then
   dup frame-fuel @ 0> 0= if drop outcome-exhausted exit then
   frame-need swap frame-room? room>outcome ;
+\ frame-admit with at most max visits in progress: the record's refusal
+\ first, then unsupported when max are in progress already (a pass that
+\ stands in for a limit it cannot match exactly, such as Lean's
+\ maxRecDepth, whose start it does not know: simp/main.fs, transform.fs).
+: frame-admit-max ( max frames -- outcome )
+  dup frame-admit ok-then? if frame-depth @ > 0= outcome-unsupported and else nip then ;
 \ A refused visit continues at once with no result and the outcome.
 : frame-refuse ( x frames cont outcome -- -1 outcome frames cont )
   2>r nip -1 swap 2r> -rot ;

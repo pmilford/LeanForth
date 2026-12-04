@@ -1101,6 +1101,13 @@ T{ 1 0 admit-of f1 frame-capacity @ -> 6 0 }T
 T{ 0 0 admit-of heap-refusals @ -> 2 1 }T
 0 heap-refusals !
 T{ 1 0 admit-of f1 frame-capacity @ frame-need < -> 0 false }T
+\ frame-admit-max: frame-admit's refusal first (no fuel: exhausted), then
+\ unsupported when max visits are in progress already, else ok.
+: admit-max ( fuel depth max -- outcome )
+  rot f1 frame-fuel ! swap f1 frame-depth ! f1 frame-admit-max 0 f1 frame-depth ! ;
+T{ 1 2 3 admit-max 1 3 3 admit-max 1 4 3 admit-max 0 3 3 admit-max 0 0 0 admit-max ->
+   outcome-ok outcome-unsupported outcome-unsupported outcome-exhausted outcome-exhausted }T
+T{ 1 0 1 admit-max 1 0 0 admit-max -> outcome-ok outcome-unsupported }T
 \ A growth the heap refuses ends the pass full, at any depth: no result,
 \ nothing in progress, the stack and context as before.
 f1 frame-free  5 0 100 leaves-run 2drop

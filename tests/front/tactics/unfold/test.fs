@@ -136,7 +136,7 @@ T{ s" bne" data-of 0 eqs-unnamed -> false }T
 
 \ ---- 5. Every heap allocation refused in turn: the answer or full.
 : uf-anew ( -- )
-  xf-frames sweep-slab-anew xf-vals sweep-slab-anew xf-cache memo-free
+  xf-frames frame-free xf-acts sweep-slab-anew xf-vals sweep-slab-anew xf-cache memo-free
   tzd-args sweep-slab-anew mdl-args sweep-slab-anew ;
 ' uf-anew sweep-slabs-xt !
 : p-target ( x -- code outcome ) drop nk s" ' dbl by-unfold at[ k ] ' k by-exact" text-full ;

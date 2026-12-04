@@ -87,6 +87,12 @@ T{ t1 rep f y app prop gv y app lam app eqv? -> true }T
 : deep ( n -- t ) x swap 0 ?do prop swap lam loop ;
 T{ 300 deep rep 300 deep eqv? 300 deep rep lf-term-lam? -> false true }T
 T{ 400 deep ' rep-pre ' lf-tf-post-none t-code -> thrown-unsupported }T
+\ At most xf-depth-max visits in progress (review simp-family-2 L1): 383
+\ binders and x below them are 384; 384 binders would be 385.
+T{ 383 deep rep lf-term-lam? xf-frames frame-busy? -> true false }T
+T{ 384 deep ' rep-pre ' lf-tf-post-none t-code xf-frames frame-busy?
+   -> thrown-unsupported false }T
+T{ 383 deep rep 383 deep eqv? -> false }T
 : throw-pre ( e -- e' step ) dup z = if 77 throw then lf-tf-continue ;
 T{ f z app ' throw-pre ' lf-tf-post-none t-code -> 77 }T
 T{ f x app rep f y app eqv? -> true }T
@@ -95,7 +101,8 @@ T{ f x app rep f y app eqv? -> true }T
 \ images and the cache given back first), room for j more terms: full or
 \ the answer, never another.
 : rep-pass ( e -- e' outcome ) ['] rep 1 1 lf-meta-catch ;
-: xf-anew ( -- ) xf-frames sweep-slab-anew xf-vals sweep-slab-anew xf-cache memo-free ;
+: xf-anew ( -- )
+  xf-frames frame-free xf-acts sweep-slab-anew xf-vals sweep-slab-anew xf-cache memo-free ;
 ' xf-anew sweep-slabs-xt !
 T{ t1 ' rep-pass heap-sweep swept? -> true }T
 T{ 1 heap-refusals ! xf-anew t1 rep-pass t1 rep-pass nip -> -1 outcome-full outcome-ok }T

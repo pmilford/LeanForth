@@ -15,6 +15,15 @@
 \                                     that run, then x (a frame's list)
 \   lf-run1 ( x -- run )              the run of x alone
 \   lf-run2 ( x y -- run )            the run of x then y
+\   lf-frame-open ( x cont xt frames max -- x frames xt )  a visit of a
+\                                     pass on lib/frame.fs opened
+\                                     (frame-open) once frame-admit-max
+\                                     admits it: the record's refusal
+\                                     thrown, and unsupported with max
+\                                     visits in progress already (Lean's
+\                                     maxRecDepth, whose start LeanForth
+\                                     does not know: simp/main.fs,
+\                                     transform.fs)
 \   lf-with-new-depth ( i*x xt -- j*x )  withNewMCtxDepth: xt one
 \                                     metavariable depth deeper, closed
 \                                     on both paths (app-builder.fs's
@@ -192,6 +201,8 @@ end-structure
 : lf-run+! ( x addr -- ) tuck @ swap lf-run+ swap ! ;
 : lf-run1 ( x -- run ) run-one lf-must ;
 : lf-run2 ( x y -- run ) >r lf-run1 r> lf-run+ ;
+: lf-frame-open ( x cont xt frames max -- x frames xt )
+  over frame-admit-max lf-must -rot frame-open ;
 \ A failure's outcome, any other code thrown on.
 : lfm-caught ( code -- outcome ) dup lf-meta-thrown? 0= if throw then lf-meta-outcome ;
 : lfm-drop-under ( i*x o out in -- o out ) 0 ?do rot drop loop ;

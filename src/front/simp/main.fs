@@ -144,11 +144,8 @@ end-structure
 : sm-unfolding? ( -- flag ) sm sm-unfold @ 0<> ;
 
 \ ---- Visits: opened with their continuation (frame-open), refused as
-\ the frames refuse (fuel, room) or beyond sm-depth-max.
-: sm-open ( x frames cont xt -- x frames xt )
-  >r over frame-admit lf-must over frame-depth @ sm-depth-max > if lf-unported then
-  r> frame-open ;
-: sm-call ( x cont xt -- x frames xt ) >r >r sm-frames r> r> sm-open ;
+\ the frames refuse (fuel, room) or with sm-depth-max in progress.
+: sm-call ( x cont xt -- x frames xt ) sm-frames sm-depth-max lf-frame-open ;
 : sm-done ( e h -- e h frames 0 ) sm-frames 0 ;
 
 \ ---- The cache and the steps (Main.lean:672-686).
