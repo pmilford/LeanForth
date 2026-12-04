@@ -149,7 +149,11 @@
 \ elab-add-kind41 ( form clear c-addr u -- kind ), each after every kind
 \ format 4 reads (else it aborts), read in a format-4.1 file alone (in
 \ format 4 unknown, error 11, and not counted in its header);
-\ elab-format41? ( -- flag ): the data read is of format 4.1.
+\ elab-format41? ( -- flag ): the data read is of format 4.1 or 4.2.
+\ Format 4.2 (the text "4.2"; simp family data piece D): format 4.1 and
+\ the kinds added by elab-add-kind42 ( form clear c-addr u -- kind ), each
+\ after every kind of 4.1, read in a format-4.2 file alone (front/
+\ eqn-data.fs's equation data; error 53 is its); elab-format42? ( -- flag ).
 \
 \ Example (the export read but not sealed, its manifest checked):
 \   create lib /stage allot   12 lib stage-init drop
@@ -338,7 +342,8 @@ begin-structure /elab
   field: elab-v31                    \ true: the header says format 3.1 or 3.2
   field: elab-v32                    \ true: it says 3.2 (binder kinds) or 4
   field: elab-v4                     \ true: it says 4 (the kinds other files add)
-  field: elab-v41                    \ true: it says 4.1 (also elab-add-kind41's)
+  field: elab-v41                    \ true: it says 4.1 or 4.2 (also elab-add-kind41's)
+  field: elab-v42                    \ true: it says 4.2 (also elab-add-kind42's)
 end-structure
 /elab context-record: elab
 /ed-fact context-slab: elab-facts
@@ -367,7 +372,7 @@ begin-structure /ed-kind
   field: ed-kind-number  \ elab-kinds + its place
   field: ed-kind-form    \ the record's form, read by ed-on-form
   field: ed-kind-clear   \ ( -- ), run by every reset
-  field: ed-kind-v41     \ true: read in format 4.1 alone (elab-add-kind41)
+  field: ed-kind-level   \ the format it is read from: 0 for 4, 1 for 4.1, 2 for 4.2
 end-structure
 elab-kinds-most elab-kinds - constant ed-added-most
 begin-structure /ed-added
@@ -389,13 +394,15 @@ create ed-added  /ed-added allot  ed-added /ed-added erase
 : ed-added-clears ( -- ) ed-names ['] ed-clear-entry name-table-each ;
 : ed-v4? ( -- flag ) elab elab-v4 @ ;
 : ed-v41? ( -- flag ) elab elab-v41 @ ;
-\ The added kinds format 4 reads: those before the first of format 4.1.
-: ed-v41-kind? ( x i -- x flag ) elab-kinds + ed-kind-data ed-kind-v41 @ ;
-: ed-added-v4# ( -- n )
-  0 ed-added# ['] ed-v41-kind? find-index 0= if ed-added# then ;
-\ The added kinds the file's format reads: all of them in 4.1, else
-\ those of format 4 (the difference added under 4.1's flag).
-: ed-added-read# ( -- n ) ed-added-v4# ed-added# over - ed-v41? and + ;
+: ed-v42? ( -- flag ) elab elab-v42 @ ;
+\ The file's level: 0 for format 4, 1 for 4.1, 2 for 4.2.
+: ed-format-level ( -- level ) ed-v41? 1 and ed-v42? 1 and + ;
+\ The added kinds a level reads: those before the first of a later
+\ format (they are added in the order of their formats).
+: ed-above? ( level i -- level flag ) elab-kinds + ed-kind-data ed-kind-level @ over > ;
+: ed-added-upto# ( level -- n ) ed-added# ['] ed-above? find-index 0= if ed-added# then ;
+: ed-added-v4# ( -- n ) 0 ed-added-upto# ;
+: ed-added-read# ( -- n ) ed-format-level ed-added-upto# ;
 
 : ed-view ( -- view ) elab elab-json ;
 : ed-stage ( -- stage ) elab elab-stage @ ;
@@ -430,6 +437,7 @@ create ed-added  /ed-added allot  ed-added /ed-added erase
 49 constant elab-e-real-twice   \ its realized theorems (format 4.1)
 50 constant elab-e-simp-rfl   51 constant elab-e-simp-left   \ front/simp-set-data.fs's
 52 constant elab-e-simp-set   \ (format 4.1: the default simp set)
+53 constant elab-e-eqn-twice   \ front/eqn-data.fs's (format 4.2: the equation data)
 create ed-messages
   s" none" counted,
   s" file missing or unreadable" counted,
@@ -484,6 +492,7 @@ create ed-messages
   s" a simp lemma's rfl flag not its proof's defeq tag" counted,
   s" a left-out simp lemma the library has" counted,
   s" a simp set other than the default one, or given twice" counted,
+  s" a declaration given twice in the equation data" counted,
   0 0 counted,
 : ed-message ( code -- c-addr u ) ed-messages swap counted-nth count ;
 : ed-line ( -- n ) elab elab-reader reader-line# ;
@@ -702,10 +711,14 @@ create ed-reason-names  s" erased" counted, s" not_exported" counted, 0 0 counte
 : ed-added-file ( c-addr u -- kind ) ed-names name-table-find ed-added-push ;
 : ed-add ( form clear c-addr u -- kind )
   ed-added-open ed-added-room ed-kind-new ed-entry, ed-added-file ;
-: elab-add-kind ( form clear c-addr u -- kind )
-  ed-added-v4# ed-added# <> abort" elab-add-kind: format 4 after a 4.1 kind" ed-add ;
-: elab-add-kind41 ( form clear c-addr u -- kind )
-  ed-add true over ed-kind-data ed-kind-v41 ! ;
+\ A kind read from a level on is added after every kind of an earlier or
+\ the same format: else it aborts, before anything is added.
+: ed-check-order ( level -- )
+  ed-added-upto# ed-added# <> abort" elab-add-kind: after a later format's kind" ;
+: ed-level! ( kind level -- kind ) over ed-kind-data ed-kind-level ! ;
+: elab-add-kind ( form clear c-addr u -- kind ) 0 ed-check-order ed-add ;
+: elab-add-kind41 ( form clear c-addr u -- kind ) 1 ed-check-order ed-add 1 ed-level! ;
+: elab-add-kind42 ( form clear c-addr u -- kind ) 2 ed-check-order ed-add 2 ed-level! ;
 \ The kinds of formats 3 and 3.1, which have no binder_kinds: the table's
 \ entries before it, copied when loaded.
 : ed-table-copy, ( addr u -- ) here swap dup allot move ;
@@ -1615,7 +1628,9 @@ create ed-head-keys
 : ed-v4! ( flag -- ) dup elab elab-v4 ! dup elab elab-v31 ! elab elab-v32 ! ;
 : ed-head-v4 ( index -- flag ) s" 4" ed-natural= dup ed-v4! ;
 : ed-head-v4-or-3 ( index -- flag ) dup ed-head-v4 swap ed-head-v3? or ;
-: ed-head-v41 ( index -- flag ) s" 4.1" ed-text= dup elab elab-v41 ! ;
+: ed-head-v42 ( index -- flag ) s" 4.2" ed-text= dup elab elab-v42 ! ;
+: ed-head-v41 ( index -- flag )
+  dup ed-head-v42 swap s" 4.1" ed-text= or dup elab elab-v41 ! ;
 : ed-head-v4x ( index -- flag )
   dup ed-head-v41 if drop true dup ed-v4! else ed-head-v4-or-3 then ;
 : ed-head-version ( value i -- outcome )
@@ -1788,6 +1803,7 @@ synonym elab-refuse ed-bad               ( code -- outcome )
 synonym elab-malformed ed-malformed      ( -- outcome )
 synonym elab-roomed ed-roomed            ( outcome -- outcome ) \ a failure: error 22
 synonym elab-e-unfit ed-e-unfit          ( -- 37 )
+synonym elab-e-wrong-kind ed-e-wrong-kind  ( -- 14 )
 synonym elab-put ed-put                  ( addr x outcome xt -- outcome )
 synonym elab-on-form ed-on-form          ( value form -- outcome )
 synonym elab-array-items ed-array-items  ( index xt -- outcome )
@@ -1802,6 +1818,8 @@ synonym elab-bool ed-bool                ( index -- flag outcome )
 synonym elab-name ed-name                ( index -- n outcome ) \ -1: not the tier's
 synonym elab-name-shape ed-name-shape    ( index -- outcome )
 synonym elab-has? ed-has?                ( n -- flag ) \ name n has a declaration
+synonym elab-null? ed-null?              ( index -- flag )
+synonym elab-a-def ed-a-def              ( index -- d outcome ) \ a definition's
 /ed-value constant /elab-value           \ keys, their count, a rank: elab-keys-read's
 synonym elab-value-keys ed-keys@         ( value -- k n )
 synonym elab-value-rank! ed-value-rank!  ( value index -- outcome )
@@ -1814,6 +1832,7 @@ synonym elab-value-rank! ed-value-rank!  ( value index -- outcome )
   elab elab-foreign ! ed-keys-read false elab elab-foreign ! ;
 : elab-format4? ( -- flag ) elab-loaded? ed-v4? and ;
 : elab-format41? ( -- flag ) elab-format4? ed-v41? and ;
+: elab-format42? ( -- flag ) elab-format41? ed-v42? and ;
 : ed-tagged-at? ( tag d -- tag flag ) over elab-tagged? ;
 : elab-tag-count ( tag -- n ) elab-facts slab-count ['] ed-tagged-at? count-index ;
 

@@ -1,0 +1,11 @@
+Nat.add.eq_1
+Nat.add.eq_2
+Nat.add.eq_def
+bne.eq_1
+_private.LeanForthEqns.0.Nat.pow.match_1.eq_1
+_private.LeanForthEqns.0.Nat.pow.match_1.eq_2
+_private.LeanForthEqns.0.Nat.pow.match_1.splitter
+PUnit.ext
+Prod.ext
+dite_congr
+ite_congr

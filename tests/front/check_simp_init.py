@@ -8,7 +8,8 @@ docs/development/measurements/simp-init-2026-11-26).
 LEAN.ndjson is tests/front/simp-init.lean's output: one line per measured theorem with pinned
 Lean's re-run (closed or not, its term), and the theorem as LeanForth text ("lf") or why it
 cannot be written ("lf_why"). EXPORT is Init's export (its manifest beside it, naming DATA's
-records), DATA its format-4.1 elaboration data, SNAPSHOT Init's snapshot (make parallel-init),
+records), DATA its format-4.1 elaboration data (4.2 with SIMP_INIT_EQNS=1, EXPORT then Init
+with its equations, tests/front/simp-init.sh), SNAPSHOT that export's snapshot (make parallel-init),
 WORK a folder for the texts and the runs.
 
 1. N: the theorems of shape `simp` and `simp [..]`; each one that can be written is a file
@@ -20,7 +21,10 @@ WORK a folder for the texts and the runs.
    declaration printed as it is handed to the kernel); a text that stops there is taken out
    and the file checked again.
 4. Each theorem the kernel accepted is compared with Lean's: its type with Lean's statement
-   and its value with Lean's re-run term, node for node. K counts those equal to both.
+   and its value with Lean's re-run term, node for node, and each helper theorem the text
+   handed to the kernel (n._simp_1_k) with the one Lean's re-run made: the same names, and
+   for each its universe parameters, type and value (review B3, second half). K counts those
+   equal to all.
 
 5. The fixed cases of tests/front/simp-init-cases/ (each file's Lean twin in its first lines,
    which pinned Lean proves: the review of simp group 4's B1 probes) run in step 2 beside the
@@ -31,8 +35,9 @@ WORK a folder for the texts and the runs.
 
 The report says K of N; U, the theorems not supported (error 99) by reason, the reason
 the word that refused (the backtrace's first frame outside meta-must.fs); the other
-errors by code; the theorems that cannot be written by why. Three counts must be 0, else
-the run fails and names them (a BUG): accepted with a term other than Lean's, accepted where
+errors by code; the theorems that cannot be written by why. Four counts must be 0, else
+the run fails and names them (a BUG): accepted with a term other than Lean's, accepted with a
+helper theorem other than Lean's, accepted where
 Lean's re-run fails, and accepted with a statement LeanForth elaborates differently from
 Lean's (the dumped types differ): simp-init.lean writes a text only when pinned Lean reads
 its Lean twin as the theorem's own statement (review of simp group 4, M2), so a difference
@@ -237,6 +242,7 @@ def phase2(names, ran, snapshot, data, work):
         stopped[bad] = (int(m.group(1)), line)
         left.remove(bad)
     verdicts, dumped = {}, collections.defaultdict(dict)
+    helpers = collections.defaultdict(lambda: collections.defaultdict(dict))
     for line in out.splitlines():
         v = VERDICT.match(line)
         if v:
@@ -244,7 +250,11 @@ def phase2(names, ran, snapshot, data, work):
         d = re.match(r"^(si_\d+) (type|value) (.*)$", line)
         if d:
             dumped[d.group(1)][d.group(2)] = d.group(3)
-    return {n: (verdicts.get(n), dumped[n].get("type"), dumped[n].get("value")) for n in left}, stopped
+        h = re.match(r"^(si_\d+)\.(_simp_\S+) (type|value) (.*)$", line)
+        if h:
+            helpers[h.group(1)][h.group(2)][h.group(3)] = h.group(4)
+    return {n: (verdicts.get(n), dumped[n].get("type"), dumped[n].get("value"), helpers[n])
+            for n in left}, stopped
 
 
 def theorem_at(left, work, line):
@@ -259,25 +269,38 @@ def theorem_at(left, work, line):
 
 
 def judged(row, entry):
-    """Phase 2's (verdict, type, value) of a theorem against its Lean row: "not accepted",
-    "unclosed" (accepted where Lean's re-run fails), "other statement" (the type, binder
-    kinds included, differs), "other term", or "k"."""
-    verdict, typ, value = entry
+    """Phase 2's (verdict, type, value, helpers) of a theorem against its Lean row: "not
+    accepted", "unclosed" (accepted where Lean's re-run fails), "other statement" (the type,
+    binder kinds included, differs), "other term", "other helper" (the helper theorems the
+    text handed to the kernel differ from those of Lean's re-run, by name, universe parameters,
+    type or value: review B3, second half), or "k"."""
+    verdict, typ, value, helpers = entry
     if verdict != "accepted":
         return "not accepted"
     if not row.get("closed"):
         return "unclosed"
     if typ != row.get("type"):
         return "other statement"
-    return "other term" if value != row.get("term") else "k"
+    if value != row.get("term"):
+        return "other term"
+    return "other helper" if helpers != lean_helpers(row) else "k"
+
+
+def lean_helpers(row):
+    """simp-init.lean's helper_decls of a row: {THEOREM._simp_1_k: {type, value}}."""
+    return {h["name"]: {"type": h["type"], "value": h["value"]} for h in row.get("helper_decls", [])}
 
 
 def helpers_named(n, entry):
     """Phase 2's entry with the text's helper theorems (simp family slice 1: n._simp_1_k, n the
     text's theorem name) named as Lean's re-run names them, THEOREM._simp_1_k (simp-init.lean's
-    runCore: the theorem THEOREM's name generator): the same helper, another theorem name."""
-    verdict, typ, value = entry
-    return verdict, typ, value.replace(f"{n}._simp_", "THEOREM._simp_")
+    runCore: the theorem THEOREM's name generator): the same helper, another theorem name; the
+    helpers' own declarations too, {THEOREM._simp_1_k: {type, value}}."""
+    verdict, typ, value, helpers = entry
+    def named(text):
+        return text.replace(f"{n}._simp_", "THEOREM._simp_")
+    return verdict, typ, named(value), {f"THEOREM.{h}": {k: named(t) for k, t in d.items()}
+                                        for h, d in helpers.items()}
 
 
 SELF_TEST_LF ="theorem st_kinds  Nat implicit: n  n n =  := rfl  end st_kinds\n"
@@ -290,10 +313,21 @@ def self_test(work):
     side too (re-check F-5): cli-dump-kinds on a one-line text with an implicit binder prints
     (pi i, so both printers dropping kinds cannot pass."""
     row = {"closed": True, "type": "(pi i Nat.{} (pi d #0 Sort 0))", "term": "(lam i Nat.{} #0)"}
-    same = ("accepted", row["type"], row["term"])
-    kind_wrong = ("accepted", "(pi d Nat.{} (pi d #0 Sort 0))", row["term"])
+    same = ("accepted", row["type"], row["term"], {})
+    kind_wrong = ("accepted", "(pi d Nat.{} (pi d #0 Sort 0))", row["term"], {})
     if judged(row, same) != "k" or judged(row, kind_wrong) != "other statement":
         raise Failure("harness self-test: a binder kind other than Lean's is not seen")
+    # A helper's universe parameters, type or value other than Lean's, or one helper more or
+    # less, is another helper, never K (review B3, second half).
+    helper = {"type": ".{u} (pi d Sort u Prop)", "value": "(lam d Sort u True.intro)"}
+    row = dict(row, helper_decls=[dict(helper, name="THEOREM._simp_1_1")])
+    entry = helpers_named("si_0001", ("accepted", row["type"], row["term"], {"_simp_1_1": helper}))
+    wrong = [{"_simp_1_1": dict(helper, type=helper["type"].replace(".{u} ", ""))},
+             {"_simp_1_1": dict(helper, value="(lam d Sort u trivial)")},
+             {}, {"_simp_1_1": helper, "_simp_1_2": helper}]
+    if judged(row, entry) != "k" or any(judged(row, helpers_named("si_0001", ("accepted", row["type"],
+                                                   row["term"], h))) != "other helper" for h in wrong):
+        raise Failure("harness self-test: a helper theorem other than Lean's is not seen")
     path = work / "self-test.lf"
     path.write_text(SELF_TEST_LF, encoding="utf-8")
     argv = [GFORTH, "src/main.fs", "tests/front/elab-dump.fs", "-e", "cli-dump-kinds (bye)",
@@ -322,6 +356,7 @@ def main(argv):
     checked, stopped = phase2(names, ran, snapshot, data, work)
     report = collections.OrderedDict()
     k, bugs, other_statement, unwritten = [], [], [], collections.Counter()
+    helpers_equal = 0
     unsupported, errors, not_accepted = collections.Counter(), collections.Counter(), []
     detail = {}
     for row in rows:
@@ -343,8 +378,11 @@ def main(argv):
                 bugs.append(f"{n} {row['name']}: accepted with a statement other than Lean's")
             elif verdict == "other term":
                 bugs.append(f"{n} {row['name']}: accepted with a term other than Lean's")
+            elif verdict == "other helper":
+                bugs.append(f"{n} {row['name']}: accepted with a helper theorem other than Lean's")
             else:
                 k.append(n)
+                helpers_equal += len(lean_helpers(row))
             continue
         if n in stopped:
             code, line = stopped[n]
@@ -370,6 +408,7 @@ def main(argv):
                   unsupported=sum(unsupported.values()), unsupported_by_reason=dict(unsupported.most_common()),
                   unsupported_groups=dict(groups.most_common()), errors=dict(errors.most_common()),
                   statement_differs=len(other_statement), not_accepted=not_accepted,
+                  helpers_equal=helpers_equal,
                   cases={n: ran1.get(n, (-3,))[0] for n in cases},
                   unwritten=dict(unwritten.most_common()), accepted=k, detail=detail)
     (work / "report.json").write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n",
@@ -387,7 +426,9 @@ def main(argv):
           f"(a BUG); {len(not_accepted)} not accepted by the kernel")
     for why, count in unwritten.most_common():
         print(f"  {count:4d}  cannot be written: {why}")
-    print(f"  {sum(1 for b in bugs if 'other than' in b)} accepted with a different term; "
+    print(f"  {sum(1 for b in bugs if 'term other than' in b)} accepted with a different term; "
+          f"{sum(1 for b in bugs if 'helper theorem other than' in b)} with a different helper "
+          f"theorem ({helpers_equal} helpers equal to Lean's: universe parameters, type, value); "
           f"{sum(1 for b in bugs if 'fails' in b)} accepted where Lean's re-run fails")
     if bugs or not_accepted:
         for b in bugs + [f"{n}: not accepted by the kernel" for n in not_accepted]:

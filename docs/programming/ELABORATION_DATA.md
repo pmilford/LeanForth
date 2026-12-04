@@ -406,7 +406,7 @@ printed with its text (`at line 2 (error 12): unknown name`):
 | 4 | `not one JSON value within the limits` | invalid (full past 65,536 tokens or 8 levels) | a line that is not JSON |
 | 5 | `no header` | invalid | line 1 is not `{"elab_data": {...}}` |
 | 6 | `not elaboration data` | invalid | the header's format is another |
-| 7 | `another format version` | unsupported | `format_version` is none of the numbers 3 and 4 and the texts `"3.1"` and `"3.2"` (formats 1 and 2 among them, and `"4.1"`) |
+| 7 | `another format version` | unsupported | `format_version` is none of the numbers 3 and 4 and the texts `"3.1"`, `"3.2"`, `"4.1"` and `"4.2"` (formats 1 and 2 among them, and `"4.3"`) |
 | 8 | `another Lean version` | unsupported | written by another Lean version or revision |
 | 9 | `elaboration data of another export` | invalid | `export_sha256` is not the library's |
 | 10 | `malformed line` | invalid | a member missing, added or of the wrong type; a malformed name or key; discriminant names that are not one per discriminant; an inert node in a format-3 file, or whose `key` is no text |
@@ -452,6 +452,7 @@ printed with its text (`at line 2 (error 12): unknown name`):
 | 50 | `a simp lemma's rfl flag not its proof's defeq tag` | invalid | a `simp_lemma` whose `rfl` differs from its proof's `defeq` tag (format 4.1; `src/front/simp-set-data.fs`) |
 | 51 | `a left-out simp lemma the library has` | invalid | a `simp_left_out` record whose `origin` and `proof` are both declarations of the library (format 4.1) |
 | 52 | `a simp set other than the default one, or given twice` | invalid | a `simp_set` record other than `{"name":["simp"],"simprocs":["simprocAttr"]}`, a second one, or a lemma, left-out lemma or definition to unfold of another `set` (format 4.1) |
+| 53 | `a declaration given twice in the equation data` | invalid | a second record of one kind (`recursive`, `eqns`, `eqns_left_out`, `match_eqns`, `ext`, `backward_defeq`) for one declaration (format 4.2; `src/front/eqn-data.fs`). An `eqns_left_out` beside an `eqns` or `match_eqns` of the same declaration is read; the declaration then answers unsupported |
 
 Misuse is refused before anything runs:
 
@@ -928,6 +929,69 @@ accepted. The data are as trusted as the export that wrote them (`scripts/export
 without it. The check's data line ends with ", N default simp lemmas, N left out, N simprocs, N definitions to unfold" for such data (`cli-elab-simp-set`). Tests: `tests/front/simp-data.fs` (the slice's data, 21 fixtures of `tests/front/simp-data/`, a heap
 sweep), `tests/front/test_simp_data.py` (the fixtures; `export_simp.py` kept, left-out and dropped records, format 4
 byte for byte, three refusals); faults in `tests/mutants/faults.d/simp-group4.toml`.
+
+## Format 4.2: the equation data
+
+Simp family, data piece D (2026-12-03; brief `.claude/work/briefs/simp-data-piece-implementer.md`) adds what
+`unfold`, `simp [f]` and, in the next batch, `ext` need. `ELAB_FORMAT=4.2 scripts/export-elab.sh OUTPUT EXPORT
+MODULE...` writes it: `scripts/export_simp.lean --format=4.2` makes pinned Lean realize every equation theorem of
+the modules' definitions under the main module `LeanForthEqns`, and `scripts/export_simp.py` finishes the records
+against EXPORT. `"format_version":"4.2"` (a text); the header counts every kind of 4.1 and the six below. A 4.1
+file is read as before and every question below answers unsupported for it; a 4.1 file holding one of these
+kinds is refused (error 11), as is a malformed member (errors 10-14, 30, 37, 53).
+
+| Record | Members | From (Lean 4.35.0) |
+| --- | --- | --- |
+| `recursive` | `name` (a definition) | `isRecursiveDefinition`, the `recExt` set (Elab/PreDefinition/RecExt.lean:32) |
+| `eqns` | `name` (a definition), `eqns` (its theorems `name.eq_1` ... `name.eq_n` in order, n at least 1), `on_demand` (Init's environment lacks them: Lean realizes them in the user's file, `realizeConst`, which also moves the `_simp_N` helper counter), `unfold` (`name.eq_def`, only for a `recursive` definition, else null; the finisher refuses another), `unfold_on_demand` | `getEqnsFor?` (Meta/Eqns.lean:255), `getUnfoldEqnFor?` (:312, eq_def only for recursive definitions unless `nonRec`), names by `mkEqLikeNameFor` (:79) |
+| `eqns_left_out` | `name` (a definition or matcher whose theorems the export lacks) | the finisher |
+| `match_eqns` | `matcher`, `eqns` (templates `_private.<module>.0.<matcher>.eq_k` in order), `splitter` (`<...>.splitter`), `module` (`["LeanForthEqns"]`) | `Match.getEquationsFor` (Meta/Match/MatchEqs.lean:143-151, `mkPrivateName`) |
+| `ext` | `name` (a declaration: `propext` is one), `priority`, `keys` (one term), `rank` | `Ext.extExtension`'s tree (Elab/Tactic/Ext.lean), its ranked values; data only, for the next batch |
+| `backward_defeq` | `name` (a theorem) | the `backward_defeq` tag |
+
+The matcher templates are private to a module. LeanForth names a `.lf` file's module as `lean FILE` does
+(`moduleNameOfFileName`, Shell.lean:542-551: `tests/x.lf` is `tests.x`, a file outside the current folder
+`_stdin`); the Init harness (`tests/front/simp-init.lean`) uses the theorem's Init module. A user of a template
+replaces `LeanForthEqns` with that module and checks the instance with the kernel. Simp's `toUnfold` set is format
+4.1's `simp_unfold` (31 definitions in Init); 4.2 adds each one's equations through `eqns`.
+
+**Read** by `src/front/eqn-data.fs` (kinds added with `elab-add-kind42`): `lf-recursive? ( d -- flag outcome )`,
+`lf-eqns-for ( d -- a n outcome )`, `lf-unfold-eqn-for ( d -- thm flag outcome )`, `lf-eqns-on-demand?`,
+`lf-unfold-on-demand?`, `lf-match-eqns-for ( m -- r flag outcome )` with `lf-match-eqns@` and
+`lf-match-splitter`, `lf-ext@`, `lf-ext-keys`, `lf-ext-rank`, `lf-backward-defeq?`. A declaration with no record
+answers none (`0 0 outcome-ok`); older data, or a declaration left out, answers unsupported, never none. The
+callers (`by-unfold`, `simp [f]`) come in simp family slice 2.
+
+**The Init equation layer.** `scripts/export-eqns.sh OUTPUT [--layer-only] Init` writes Init's export byte for byte
+(SHA-256 `c1b2071a...`) followed by the equation theorems, splitters, matcher templates and the 1,917 `_simp_N`
+helpers of the default simp set that leanexport leaves out (internal names), with their dependencies; LeanForth's
+kernel checks it like any export. Measured 2026-12-03 (Lean 4.35.0, Gforth 1.0, 10 cores, `--jobs 6`):
+
+| What | Init | Init with equations |
+| --- | --- | --- |
+| Definitions with equations | | 10,491 (10,180 of their eq_N realized on demand) |
+| eq_N / eq_def theorems | | 11,572 / 383 (162 on demand); 383 recursive definitions |
+| Matchers: equations, splitters | | 2,625: 5,047 equations, 2,625 splitters (6 matchers fail in Lean) |
+| Export (bytes, lines) | 345,690,182, 6,452,982 | 382,014,531 (+10.5%), 7,017,432; SHA-256 `46177ccb...` |
+| Lean: realize, write | | 14.7 s, 98.8 s (115 s wall, 2.9 GB) |
+| Kernel check, layer on Init's snapshot | | 136.7 s wall (240.9 s CPU), 19,514 checked, 822 MB |
+| Kernel check, whole export | | 470.0 s wall (2,253 s CPU), 78,863 accepted, 1.15 GB |
+| Snapshot | 132,923,392 | 147,247,104 (+10.8%); layer alone 14,368,768 |
+
+`leanforth check --snapshot INIT.lfsn --save-snapshot LAYER.lfsn OUTPUT` saves the layer; `--elab-data` does not
+yet go with a layered snapshot, so the Init simp harness (`SIMP_INIT_EQNS=1 make reference-simp-init
+INIT_SNAPSHOT=S`) takes the whole export's snapshot (`leanforth check --save-snapshot S OUTPUT`). Its counts on
+2026-12-03, each theorem's helper theorems compared with pinned Lean's too (universe parameters, type, value): with
+format 4.1 and Init alone, 186 of 640 equal to Lean's node for node, 80 helpers equal, 48 refused for a left-out
+`_simp_N` helper; with format 4.2 and the equation layer, 217 equal, 110 helpers equal, no left-out helper; in both,
+0 accepted with another term, statement or helper.
+
+Tests: `tests/front/eqn-data.fs` (the equation slice `tests/front/eqns-slice.ndjson`, cut by
+`scripts/export-slice.py` from the roots of `tests/front/eqns-slice.roots` in the export with equations and
+re-exported by `scripts/ndjson-reexport.sh` (the slice of that export is not yet the re-exporter's fixed point:
+its name indices start at 2), and its 4.2 data; 27 fixtures of
+`tests/front/eqn-data/`; a heap sweep; a context freed), `tests/front/test_eqn_data.py` (the fixtures; the
+finisher kept, left-out and dropped records and its two refusals); faults in `tests/mutants/faults.d/eqn-data.toml`.
 
 ## Unification hints: not in the data
 

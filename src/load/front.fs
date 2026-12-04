@@ -30,6 +30,7 @@ require ../front/meta-env.fs
 \ format 4.1's default simp set, simp group 4).
 require ../front/simp-data.fs
 require ../front/simp-set-data.fs
+require ../front/eqn-data.fs
 require ../front/term-find.fs
 require ../front/unfold.fs
 require ../front/whnf.fs

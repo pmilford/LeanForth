@@ -24,6 +24,9 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 [undefined] ndrop [if] : ndrop ( xn .. x1 n -- ) 0 ?do drop loop ; [then]
 \ A range for ?DO: the end and the start of u address units from addr.
 [undefined] bounds [if] : bounds ( addr u -- addr+u addr ) over + swap ; [then]
+\ A word that does nothing, for a table or hook that needs an execution
+\ token (front/simp-data.fs's elab-put conversion; plan z12 (f)).
+[undefined] noop [if] : noop ( -- ) ; [then]
 
 \ The standard output and error streams' file ids, which both Gforths
 \ name and Forth-2012 does not: elsewhere the POSIX device files, opened

@@ -580,6 +580,22 @@ structure Run where
   items : Array Json := #[]
   lf : Except String String := .error "not made"
   feats : Array String := #[]
+  helpers : Array Json := #[]
+
+-- Every helper theorem the run made (THEOREM._simp_1_k, mkAuxLemma; runCore's
+-- name generator), used by its term or not (a bracket lemma's helper is made
+-- when the simp set is built, Meta/Tactic/Simp/SimpTheorems.lean
+-- mkSimpTheoremsFromConst, whether a rewrite uses it or not), each with its
+-- universe parameters, type (binder kinds printed) and value, as
+-- elab-dump.fs's dump-aux prints the one LeanForth hands to its kernel
+-- (review B3, second half; the harness compares them,
+-- tests/front/check_simp_init.py). The names run k = 1, 2, ... (mkUniqueName,
+-- CoreM.lean:102-111); a run makes far fewer than 64.
+def helperDecls (env : Environment) : Array Json :=
+  ((List.range 64).filterMap fun k => let c := `THEOREM ++ Name.mkSimple s!"_simp_1_{k + 1}"
+    (env.find? c).map fun ci => Json.mkObj [("name", toJson (c.toString (escape := false))),
+      ("type", toJson (univs ci.levelParams ++ sxk ci.type)),
+      ("value", toJson ((ci.value? (allowOpaque := true)).map sx))]).toArray
 
 def countingDisch (att ok : IO.Ref Nat) : Simp.Discharge := fun e => do
   att.modify (· + 1)
@@ -624,7 +640,7 @@ def runSimp (i : TheoremVal) (tac : String) (withItems : Bool) (lfName : String 
   let v ← instantiateMVars g0
   let r ← res.get
   if r.closed && v.hasMVar then return { r with closed := false, why := "mvars" }
-  return { r with value := v, att := ← att.get, ok := ← ok.get }
+  return { r with value := v, att := ← att.get, ok := ← ok.get, helpers := helperDecls (← getEnv) }
 
 def errClass (m : String) : String :=
   if has m "heartbeats" then "heartbeats"
@@ -750,6 +766,7 @@ def oneTheorem (env : Environment) (mod : Name) (_ls : Array String) (n : Name) 
       ("congr", nm (cs.filter congrNames.contains)),
       ("congr_simp", nm (cs.filter fun c => c.toString.endsWith "congr_simp")),
       ("helpers", nm (cs.filter fun c => match c with | .str _ s => s.startsWith "_simp_" | _ => false)),
+      ("helper_decls", toJson r.helpers),
       ("casts", nm (cs.filter castConsts.contains)),
       ("reduce_ablation", toJson (abl)), ("same_as_stored", toJson (v == i.value)),
       ("size", toJson (sz)), ("ms", toJson (ms)), ("term", if sz ≤ maxSx then toJson (sx v) else Json.null)]

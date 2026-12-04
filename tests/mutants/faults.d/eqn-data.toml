@@ -1,0 +1,43 @@
+# Planted faults of format 4.2's equation data (simp family, data piece D;
+# docs/programming/ELABORATION_DATA.md, "Format 4.2: the equation data"):
+# the reader src/front/eqn-data.fs, caught by tests/front/eqn-data.fs.
+
+[[fault]]
+id = "eqn-index-any-eq"
+file = "src/front/eqn-data.fs"
+old = '''      3 /string r> u>decimal compare 0= exit then then'''
+new = '''      2drop r> drop true exit then then'''
+test = "$GFORTH tests/front/eqn-data.fs"
+reason = "any eq_ name at any place: Nat.add's eq_2 listed before eq_1 is read, and simp would rewrite with its equations in another order than Lean's getEqnsFor?"
+
+[[fault]]
+id = "eqn-unfold-demand-free"
+file = "src/front/eqn-data.fs"
+old = '''  dup eqd-unfold @ dup 0< if drop eqd-unfold-demand @ 0= exit then'''
+new = '''  dup eqd-unfold @ dup 0< if 2drop true exit then'''
+test = "$GFORTH tests/front/eqn-data.fs"
+reason = "an eq_def flagged as made on demand for a definition that has none (bne) is read"
+
+[[fault]]
+id = "eqn-left-out-forgotten"
+file = "src/front/eqn-data.fs"
+old = '''  over eqd-left? eqn-data? 0= or if 2drop 0 false outcome-unsupported exit then'''
+new = '''  eqn-data? 0= if 2drop 0 false outcome-unsupported exit then'''
+test = "$GFORTH tests/front/eqn-data.fs"
+reason = "a definition whose equations the export lacks (Nat.pow) answers none instead of unsupported: unfold would report that Nat.pow has no equations"
+
+[[fault]]
+id = "eqn-match-order-free"
+file = "src/front/eqn-data.fs"
+old = '''  swap eqd-thms-fit? and sd-fit ;'''
+new = '''  nip sd-fit ;'''
+test = "$GFORTH tests/front/eqn-data.fs"
+reason = "a matcher's equation templates are read in any order: Nat.pow.match_1's eq_2 before eq_1"
+
+[[fault]]
+id = "eqn-twice-kept"
+file = "src/front/eqn-data.fs"
+old = '''  2dup sd-index memo-at if 2drop drop elab-e-eqn-twice elab-refuse exit then'''
+new = '''  2dup sd-index memo-at drop'''
+test = "$GFORTH tests/front/eqn-data.fs"
+reason = "a second record of one declaration overwrites the first instead of refusing the file (error 53)"

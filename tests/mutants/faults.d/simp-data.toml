@@ -287,16 +287,16 @@ reason = "SD-b: a realized record (format 4.1's kind) is read in a format-4 file
 [[fault]]
 id = "realized-v4-counted"
 file = "src/front/elab-data.fs"
-old = '''  0 ed-added# ['] ed-v41-kind? find-index 0= if ed-added# then ;'''
-new = '''  ed-added# ;'''
+old = ''': ed-added-upto# ( level -- n ) ed-added# ['] ed-above? find-index 0= if ed-added# then ;'''
+new = ''': ed-added-upto# ( level -- n ) drop ed-added# ;'''
 test = "$GFORTH tests/front/simp-data.fs"
 reason = "SD-b: format 4's header must then count the realized kind, so SD-a's format-4 files are refused"
 
 [[fault]]
 id = "kind4-after-kind41"
 file = "src/front/elab-data.fs"
-old = '''  ed-added-v4# ed-added# <> abort" elab-add-kind: format 4 after a 4.1 kind" ed-add ;'''
-new = '''  ed-add ;'''
+old = '''  ed-added-upto# ed-added# <> abort" elab-add-kind: after a later format's kind" ;'''
+new = '''  drop ;'''
 test = "$GFORTH tests/front/elab-kinds.fs"
 reason = "SD-b: a format-4 kind added after a 4.1 kind would leave the kinds format 4 reads no prefix of the registry"
 

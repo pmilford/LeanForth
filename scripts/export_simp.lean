@@ -52,6 +52,7 @@ sorts them. It reads no file and writes nothing but standard output and
 standard error.
 -/
 import Lean
+import LeanExport.Basic
 
 open Lean Meta
 
@@ -203,24 +204,188 @@ def simprocRecords (env : Environment) : MetaM (Array Json) := do
          ("rank", toJson rank), ("dsimproc", toJson proofless)]
   return out
 
-def allRecords : MetaM (Array Json) := do
+/-! ## Format 4.2: the equation data (simp family, data piece D)
+
+The owner's decision of 2026-12-03 (docs/project/OWNER_DECISIONS.md, "simp
+family: equation data, format 4.2 and `by-unfold`"). Lean makes the
+equation theorems of a definition and the equations of a matcher on demand,
+in the file that first needs them; this part makes pinned Lean realize them
+all for the library, as a user's file would, and writes:
+
+  recursive       a definition recExt tags (Meta/RecExt.lean:32)
+  eqns            a definition's equation theorems f.eq_N (getEqnsFor?,
+                  Meta/Eqns.lean:255) in order, and for a recursive
+                  definition its f.eq_def (getUnfoldEqnFor?, :312; a
+                  non-recursive one gets none, as unfold then uses delta,
+                  Meta/Tactic/Unfold.lean:19-31), each with whether it was
+                  in the library already (alreadyGenerated?, :225) or Lean
+                  realizes it on demand in the user's file (realizeConst,
+                  Meta/Basic.lean:2734-2746, which bumps the helper counter)
+  match_eqns      a matcher's equations and splitter (Match.getEquationsFor,
+                  Meta/Match/MatchEqs.lean:143), realized here under the
+                  private prefix of module LeanForthEqns (:151, mkPrivateName):
+                  templates, whose statement and proof a user's file re-makes
+                  under its own module's prefix
+  ext             an @[ext] lemma (extExtension, Meta/Tactic/Ext.lean:39):
+                  its name, priority, keys and rank; data for the next batch
+  backward_defeq  a theorem with the backward_defeq tag (DefEqAttrib.lean:86)
+
+and, with --export, the library's export as leanexport writes it (byte for
+byte the same lines first: the same constants in the same order) followed
+by the realized constants and the default set's _simp_N helpers that
+leanexport leaves out as internal names (LeanExport/Basic.lean:463-466),
+each with its dependencies; --layer-only writes the realized constants and
+helpers alone, closed under their dependencies. -/
+
+/-- The module whose private prefix the matchers' templates take. -/
+def templateModule : Name := `LeanForthEqns
+
+structure DefEqns where
+  defn : Name
+  eqns : Array Name
+  eqnsOnDemand : Bool
+  unfold : Option Name
+  unfoldOnDemand : Bool
+
+structure Realized where
+  defs : Array DefEqns := #[]
+  recursive : Array Name := #[]
+  matchers : Array (Name × Match.MatchEqns) := #[]
+  defFails : Nat := 0
+  matchFails : Nat := 0
+
+def sortNames (ns : Array Name) : Array Name := ns.qsort (fun a b => Name.cmp a b == .lt)
+
+/-- The definitions a user can name (not internal, not matchers), sorted. -/
+def userDefs (env : Environment) : Array Name := sortNames <|
+  env.constants.toList.foldl (init := #[]) fun acc (n, ci) =>
+    if ci matches .defnInfo _ && !n.isInternal && !isMatcherCore env n then acc.push n else acc
+
+def matchers (env : Environment) : Array Name := sortNames <|
+  env.constants.toList.foldl (init := #[]) fun acc (n, _) =>
+    if isMatcherCore env n then acc.push n else acc
+
+/-- Realizes a definition's equations (and eq_def when recursive), noting
+which were in the library before. -/
+def realizeDef (env0 : Environment) (d : Name) : MetaM (Option DefEqns × Bool) := do
+  let eqns := (← getEqnsFor? d).getD #[]
+  let recursive ← isRecursiveDefinition d
+  let unfold ← if recursive then getUnfoldEqnFor? d else pure none
+  if eqns.isEmpty && unfold.isNone then return (none, recursive)
+  let onDemand (n : Name) := !env0.contains n
+  return (some { defn := d, eqns, eqnsOnDemand := eqns[0]?.any onDemand,
+                 unfold, unfoldOnDemand := unfold.any onDemand }, recursive)
+
+def realizeAll : MetaM Realized := do
+  let env0 ← getEnv
+  let mut r : Realized := {}
+  for d in userDefs env0 do
+    try
+      let (e?, recursive) ← realizeDef env0 d
+      if recursive then r := { r with recursive := r.recursive.push d }
+      if let some e := e? then r := { r with defs := r.defs.push e }
+    catch _ => r := { r with defFails := r.defFails + 1 }
+  for m in matchers env0 do
+    try r := { r with matchers := r.matchers.push (m, ← Match.getEquationsFor m) }
+    catch _ => r := { r with matchFails := r.matchFails + 1 }
+  return r
+
+def namesJson (ns : Array Name) : Json := Json.arr (ns.map nameJson)
+
+def realizedRecords42 (r : Realized) : Array Json :=
+  r.recursive.map (fun d => record "recursive" [("name", nameJson d)])
+  ++ r.defs.map (fun e => record "eqns"
+      [("name", nameJson e.defn), ("eqns", namesJson e.eqns), ("on_demand", toJson e.eqnsOnDemand),
+       ("unfold", (e.unfold.map nameJson).getD Json.null), ("unfold_on_demand", toJson e.unfoldOnDemand)])
+  ++ r.matchers.map (fun (m, me) => record "match_eqns"
+      [("matcher", nameJson m), ("eqns", namesJson me.eqnNames), ("splitter", nameJson me.splitterName),
+       ("module", nameJson templateModule)])
+
+def extRecords (env : Environment) : MetaM (Array Json) := do
+  let s := Ext.extExtension.getState env
+  let mut out := #[]
+  for (_, rank, t) in rankedValues s.tree do
+    out := out.push <| record "ext"
+      [("name", nameJson t.declName), ("priority", toJson t.priority), ("keys", ← keysJson t.keys),
+       ("rank", toJson rank)]
+  return out
+
+def backwardDefeqRecords (env : Environment) : Array Json := Id.run do
+  let mut out := #[]
+  for (name, _) in env.constants.toList do
+    if backwardDefeqAttr.hasTag env name then
+      out := out.push <| record "backward_defeq" [("name", nameJson name)]
+  return out
+
+/-- The default set's proofs that are _simp_N helpers, which leanexport
+leaves out as internal names. -/
+def simpHelpers (env : Environment) : Array Name := Id.run do
+  let s := simpExtension.getState env
+  let mut out : NameSet := {}
+  for tree in [s.pre, s.post] do
+    for (_, _, t) in rankedValues tree do
+      if let some p := t.proof.constName? then
+        if let .str _ last := p then
+          if p.isInternal && last.startsWith "_simp_" then out := out.insert p
+  return sortNames out.toArray
+
+/-- The constants this part adds: equations, matcher templates, helpers. -/
+def layerNames (r : Realized) (env : Environment) : Array Name :=
+  r.defs.foldl (fun acc e => acc ++ e.eqns ++ e.unfold.toArray) #[]
+  ++ r.matchers.foldl (fun acc (_, me) => acc ++ me.eqnNames.push me.splitterName) #[]
+  ++ simpHelpers env
+
+def allRecords (format42 : Bool) : MetaM (Array Json) := do
+  let r ← if format42 then realizeAll else pure {}
   let env ← getEnv
-  return defeqRecords env ++ (← congrRecords env) ++ (← realizedRecords env)
+  let base := defeqRecords env ++ (← congrRecords env) ++ (← realizedRecords env)
     ++ (← defaultSetRecords env) ++ (← simprocRecords env)
+  if !format42 then return base
+  return base ++ realizedRecords42 r ++ (← extRecords env) ++ backwardDefeqRecords env
+
+/-- The export (--export): the library's constants as leanexport lists
+them, unless layerOnly, then the layer's; timings and counts on stderr. -/
+def writeExport (layerOnly : Bool) : MetaM Unit := do
+  let library := (← getEnv).constants.toList.map Prod.fst |>.filter (!·.isInternal)
+  let t0 ← IO.monoMsNow
+  let r ← realizeAll
+  let env ← getEnv
+  let extra := layerNames r env
+  let t1 ← IO.monoMsNow
+  let names := if layerOnly then extra.toList else library ++ extra.toList
+  LeanExport.dumpEnv env (some names)
+  let t2 ← IO.monoMsNow
+  let eqns := r.defs.foldl (fun n e => n + e.eqns.size) 0
+  let demand := r.defs.foldl (fun n e => n + if e.eqnsOnDemand then e.eqns.size else 0) 0
+  let unfolds := r.defs.filter (·.unfold.isSome) |>.size
+  let unfoldDemand := r.defs.filter (·.unfoldOnDemand) |>.size
+  let meqns := r.matchers.foldl (fun n (_, me) => n + me.eqnNames.size) 0
+  IO.eprintln s!"export_simp --export: {r.defs.size} definitions with equations, {eqns} eq_N \
+    ({demand} on demand), {unfolds} eq_def ({unfoldDemand} on demand), {r.recursive.size} recursive, \
+    {r.matchers.size} matchers: {meqns} equations and {r.matchers.size} splitters, \
+    {(simpHelpers env).size} _simp_N helpers; {extra.size} constants added; \
+    {r.defFails} definitions and {r.matchFails} matchers failed; realized in {t1 - t0} ms, \
+    written in {t2 - t1} ms"
 
 def main (args : List String) : IO UInt32 := do
-  if args.isEmpty then
-    IO.eprintln "usage: lean --run scripts/export_simp.lean MODULE..."
+  let (flags, mods) := args.partition (·.startsWith "--")
+  let known := ["--format=4.2", "--export", "--layer-only"]
+  if mods.isEmpty || flags.any (!known.contains ·) then
+    IO.eprintln "usage: lean --run scripts/export_simp.lean [--format=4.2 | --export [--layer-only]] MODULE..."
     return 2
-  let modules := args.toArray.map String.toName
+  let modules := mods.toArray.map String.toName
   initSearchPath (← findSysroot)
   -- The extensions' states are made from the imported entries only with
   -- loadExts, which needs initializers enabled (Lean's own `lean` does so).
   unsafe enableInitializersExecution
   let env ← importModules (modules.map fun m => { module := m }) {} (loadExts := true)
+  let env := env.setMainModule templateModule
   let ctx : Core.Context := { fileName := "<export_simp>", fileMap := default,
                               maxHeartbeats := 0 }
-  let (records, _, _) ← (allRecords.toIO ctx { env })
+  if flags.contains "--export" then
+    let _ ← (writeExport (flags.contains "--layer-only")).toIO ctx { env }
+    return 0
+  let (records, _, _) ← (allRecords (flags.contains "--format=4.2")).toIO ctx { env }
   let out ← IO.getStdout
   out.putStrLn <| Json.compress <| Json.mkObj
     [("lean", Json.mkObj [("githash", Json.str Lean.githash),

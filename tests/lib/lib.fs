@@ -48,6 +48,7 @@ T{ 0 fb' 0<= execute 1 fb' 0<= execute -1 fb' 0>= execute 0 fb' 0>= execute
    -> true false false true }T
 T{ 1 2 3 fb' -rot execute -> 3 1 2 }T
 T{ 1 2 3 4 3 fb' ndrop execute 5 0 fb' ndrop execute -> 1 5 }T
+T{ 1 2 fb' noop execute -> 1 2 }T
 T{ fb' max-n execute fb' cell execute -> max-n cell }T
 T{ s" " fb' stdout execute write-file s" " fb' stderr execute write-file -> 0 0 }T
 T{ stdout fb' flush-file execute -> 0 }T

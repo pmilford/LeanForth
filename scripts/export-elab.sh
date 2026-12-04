@@ -26,7 +26,8 @@
 #              the project's .tools toolchain)
 #   LEAN_PATH  where Lean finds the modules' .olean files, as for
 #              scripts/export.sh (Init needs none)
-#   ELAB_FORMAT  3 (the default), 4 or 4.1
+#   ELAB_FORMAT  3 (the default), 4, 4.1 or 4.2 (also the equation data, for an
+#              EXPORT that holds the realized equations: scripts/export-eqns.sh)
 set -eu
 
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -40,8 +41,9 @@ export_file=$2
 shift 2
 case ${ELAB_FORMAT:-3} in
   3) simp= ;;
-  4|4.1) simp=yes ;;
-  *) printf 'ELAB_FORMAT is 3, 4 or 4.1, not %s\n' "$ELAB_FORMAT" >&2; exit 2 ;;
+  4|4.1) simp=yes; simp_flag= ;;
+  4.2) simp=yes; simp_flag=--format=4.2 ;;
+  *) printf 'ELAB_FORMAT is 3, 4, 4.1 or 4.2, not %s\n' "$ELAB_FORMAT" >&2; exit 2 ;;
 esac
 
 # Never run an elan proxy, nor anything not known to be a toolchain's Lean
@@ -67,7 +69,7 @@ PATH="$toolchain/bin:$PATH" "$lean" -DwarningAsError=true --run \
   "$here/scripts/export_elab.lean" "$@" >"$raw"
 if [ -n "$simp" ]; then
   PATH="$toolchain/bin:$PATH" "$lean" -DwarningAsError=true --run \
-    "$here/scripts/export_simp.lean" "$@" >"$simp_raw"
+    "$here/scripts/export_simp.lean" ${simp_flag:+"$simp_flag"} "$@" >"$simp_raw"
   # Both programs ran on the same modules with the same Lean: the simp
   # header is the plain one with "simp": true last (Lean sorts the keys).
   # The key's name comes from a variable: a quoted folder name on this line would

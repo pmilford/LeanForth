@@ -1093,6 +1093,8 @@ test-differential: reference-manifest
 test-elab-data:
 	$(RUN) $(GFORTH) tests/front/elab-data.fs
 	$(RUN) $(GFORTH) tests/front/simp-data.fs
+	$(RUN) $(GFORTH) tests/front/eqn-data.fs
+	$(RUN) python3 tests/front/test_eqn_data.py
 	$(RUN) $(GFORTH) tests/front/elab-kinds.fs
 	$(RUN) $(GFORTH) tests/front/elab-check-lf.fs
 	$(RUN) python3 tests/scripts/test_mathlib_slice.py
@@ -1314,6 +1316,9 @@ reference-decide-init:
 # Lean's, U by reason, and no theorem accepted with another term or where Lean's run fails
 # (about 4 minutes). Part of make daily only, after make parallel-init (its INIT_SNAPSHOT),
 # never of make check. Its tests/front/simp-init.fs runs on Gforth 1.0 itself (its backtrace).
+# Each helper theorem a text hands to the kernel is compared with Lean's too (review B3).
+# SIMP_INIT_EQNS=1 (in the environment) runs it on Init with its equation layer, format-4.2
+# data and INIT_SNAPSHOT that export's snapshot (docs/programming/ELABORATION_DATA.md).
 reference-simp-init: RUN := timeout 3600
 reference-simp-init:
 	LEAN=$(LEAN) GFORTH=$(LEANFORTH_GFORTH) GFORTH_FAST=$(GFORTH_FAST) $(RUN) \

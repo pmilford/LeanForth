@@ -35,6 +35,23 @@ With --format 4 the default set's records are dropped, so the output is
 export_elab.py's format 4 byte for byte. The header counts every kind, the
 records' SHA-256 covers every line after it, and --bind names it in EXPORT's
 manifest, as export_elab.py does.
+
+With --format 4.2 (simp family, data piece D; ELABORATION_DATA.md "Format 4.2:
+the equation data") it also writes export_simp.lean --format=4.2's equation data,
+for an export that holds the realized equations (scripts/export-eqns.sh):
+
+  recursive       a definition recExt tags, kept when the export has it
+  eqns            a definition's equation theorems and eq_def with their
+                  on-demand flags, kept when the export has the definition and
+                  every theorem; eqns_left_out (its name) when it has the
+                  definition but not every theorem; it refuses theorems that are
+                  no theorems of the export and an eq_def of a definition no
+                  recursive record names
+  match_eqns      a matcher's equation templates and splitter, kept when the
+                  export has them all; eqns_left_out (the matcher) when it has
+                  the matcher but not them
+  ext             an @[ext] lemma, kept when the export has it and its root key
+  backward_defeq  a theorem's tag, kept when the export has the theorem
 """
 import argparse
 import hashlib
@@ -48,13 +65,20 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import export_elab as ee  # noqa: E402
 
 SET_KINDS = ("simp_set", "simp_lemma", "simp_left_out", "simp_unfold", "simproc")
+FORMAT_EQNS = "4.2"
+EQN_KINDS = ("recursive", "eqns", "eqns_left_out", "match_eqns", "ext", "backward_defeq")
 # The simp_set member "simprocs" is written in two parts: no quoted word of a script
 # scripts/changed-tests.py reads may be a folder name of the checkout (src/front/simp/simprocs).
 MEMBERS = {"simp_set": {"name", "simproc" "s"},
            "simp_lemma": {"set", "origin", "inv", "post", "proof", "priority", "perm", "rfl",
                           "backward_rfl", "keys", "rank"},
            "simp_unfold": {"set", "name"},
-           "simproc": {"name", "keys", "post", "rank", "dsimproc"}}
+           "simproc": {"name", "keys", "post", "rank", "dsimproc"},
+           "recursive": {"name"},
+           "eqns": {"name", "eqns", "on_demand", "unfold", "unfold_on_demand"},
+           "match_eqns": {"matcher", "eqns", "splitter", "module"},
+           "ext": {"name", "priority", "keys", "rank"},
+           "backward_defeq": {"name"}}
 
 
 def split(raw):
@@ -123,26 +147,73 @@ def order(kind, body):
     return SET_KINDS.index(kind), place, ee.text({kind: body})
 
 
+def theorems(names, decls, what):
+    """Whether the export has every name, refusing one that is no theorem of it."""
+    have = [n for n in names if n in decls]
+    for n in have:
+        if decls[n] != "thm":
+            raise ee.ElabError(f"{what}: {n} is no theorem of the export")
+    return len(have) == len(names)
+
+
+def eqn_record(kind, body, decls, recursive):
+    """An equation-data record as written, or None when it is left out."""
+    if kind in ("recursive", "backward_defeq"):
+        return (kind, body) if ee.name_of(body["name"]) in decls else None
+    if kind == "ext":
+        ee.check_keys(body["keys"])
+        names = [ee.name_of(body["name"])] + [n for n, _ in ee.key_names(body["keys"])]
+        return (kind, body) if all(n in decls for n in names) else None
+    owner = ee.name_of(body["name" if kind == "eqns" else "matcher"])
+    if owner not in decls:
+        return None
+    names = [ee.name_of(n) for n in body["eqns"]]
+    if kind == "eqns" and body["unfold"] is not None:
+        if owner not in recursive:
+            raise ee.ElabError(f"{owner}: an eq_def of a definition that is not recursive")
+        names.append(ee.name_of(body["unfold"]))
+    whole = theorems(names, decls, owner)
+    if kind == "match_eqns":
+        whole = whole and ee.name_of(body["splitter"]) in decls
+    return (kind, body) if whole else ("eqns_left_out", {"name": body["name" if kind == "eqns" else "matcher"]})
+
+
+def eqn_records(mine, decls):
+    """The equation data's records, finished, in their kinds' order."""
+    recursive = {ee.name_of(b["name"]) for k, b in mine if k == "recursive"}
+    records = [eqn_record(k, b, decls, recursive) for k, b in mine if k in EQN_KINDS]
+    return sorted((EQN_KINDS.index(k), ee.text({k: b})) for k, b in
+                  (r for r in records if r is not None))
+
+
 def finish(raw, export, form):
     """The data's text (format form), the default set's records left out, and
     export_elab.finish's report (left out by kind, foreign bodies, binder kinds)."""
     rest, mine = split(raw)
+    eqns = form == FORMAT_EQNS
     with tempfile.NamedTemporaryFile(suffix=".ndjson") as tmp:
         tmp.write(rest)
         tmp.flush()
-        data, left, foreign, same = ee.finish(tmp.name, export, form)
-    if form != ee.FORMAT_REALIZED:
+        data, left, foreign, same = ee.finish(tmp.name, export, ee.FORMAT_REALIZED if eqns else form)
+    if form not in (ee.FORMAT_REALIZED, FORMAT_EQNS):
         return data, len(mine), (left, foreign, same)
     decls = ee.export_decls(export)[0]
-    records = [r for r in (finished(k, b, decls) for k, b in mine) if r is not None]
+    sets = [(k, b) for k, b in mine if k in SET_KINDS]
+    records = [r for r in (finished(k, b, decls) for k, b in sets) if r is not None]
     check_ranks(records)
     head_line, body = data.split("\n", 1)
     body += "".join(line + "\n" for _, _, line in sorted(order(k, b) for k, b in records))
     head = json.loads(head_line)
     counts = head["elab_data"]["records"]
     counts.update({k: sum(1 for x, _ in records if x == k) for k in SET_KINDS})
+    dropped = len(sets) - len(records)
+    if eqns:
+        lines = eqn_records(mine, decls)
+        body += "".join(line + "\n" for _, line in lines)
+        counts.update({k: sum(1 for i, _ in lines if EQN_KINDS[i] == k) for k in EQN_KINDS})
+        head["elab_data"]["format_version"] = FORMAT_EQNS
     head["elab_data"]["records_sha256"] = hashlib.sha256(body.encode()).hexdigest()
-    return ee.text(head) + "\n" + body, len(mine) - len(records), (left, foreign, same)
+    return ee.text(head) + "\n" + body, dropped, (left, foreign, same)
 
 
 def main(argv=None):
@@ -151,9 +222,9 @@ def main(argv=None):
     parser.add_argument("export", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--bind", action="store_true")
-    parser.add_argument("--format", choices=("4", ee.FORMAT_REALIZED), required=True)
+    parser.add_argument("--format", choices=("4", ee.FORMAT_REALIZED, FORMAT_EQNS), required=True)
     args = parser.parse_args(argv)
-    form = ee.FORMAT_REALIZED if args.format == ee.FORMAT_REALIZED else ee.FORMAT_SIMP
+    form = args.format if args.format != "4" else ee.FORMAT_SIMP
     try:
         data, dropped, _ = finish(args.raw, args.export, form)
     except (ee.ElabError, OSError, ValueError, KeyError, TypeError) as error:
@@ -164,7 +235,7 @@ def main(argv=None):
         ee.bind(args.export, data)
     counts = json.loads(data.split("\n", 1)[0])["elab_data"]["records"]
     print(f"{args.output}: format {args.format}; "
-          + ", ".join(f"{counts.get(k, 0)} {k}" for k in SET_KINDS)
+          + ", ".join(f"{counts.get(k, 0)} {k}" for k in SET_KINDS + EQN_KINDS if k in counts)
           + f"; {dropped} default-set records left out or dropped")
     return 0
 

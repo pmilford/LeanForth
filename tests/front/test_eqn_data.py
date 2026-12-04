@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+"""Tests of format 4.2's equation data (simp family, data piece D; docs/programming/
+ELABORATION_DATA.md, "Format 4.2: the equation data"), outside Forth:
+
+  python3 tests/front/test_eqn_data.py [--write-fixtures]
+
+1. The fixtures of tests/front/eqn-data/ (read by tests/front/eqn-data.fs, the reader's unit
+   tests): a good file of the equation test slice's own records (tests/front/eqns-slice.elab.
+   ndjson, which scripts/export-elab.sh wrote with ELAB_FORMAT=4.2 for tests/front/
+   eqns-slice.ndjson, cut by scripts/export-slice.py from Init's export with its equations,
+   roots tests/front/eqns-slice.roots) and one damaged copy per refusal, each a format-4.2
+   file whose header counts its records. --write-fixtures writes them; without it, each must
+   be as this file writes it.
+2. The finisher's equation part (scripts/export_simp.py's eqn_records): records kept, an
+   eqns_left_out for a definition or matcher whose theorems the export lacks, records of
+   declarations the export lacks dropped, and its refusals (a theorem of the export that is
+   no theorem, an eq_def of a definition no recursive record names).
+"""
+import hashlib
+import json
+import os
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+import export_elab as ee  # noqa: E402
+import export_simp as es  # noqa: E402
+
+DATA = ROOT / "tests/front/eqns-slice.elab.ndjson"
+SLICE = ROOT / "tests/front/eqns-slice.ndjson"
+FIXTURES = ROOT / "tests/front/eqn-data"
+LINES = DATA.read_text(encoding="utf-8").split("\n")
+HEAD = json.loads(LINES[0])["elab_data"]
+
+
+def kind(line):
+    return next(iter(json.loads(line)))
+
+
+MATCHER = next(r for r in LINES if r.startswith('{"matcher":') and '"name":["Nat","pow","match_1"]' in r)
+OWN = [r for r in LINES[1:] if r and kind(r) in es.EQN_KINDS]
+GOOD = [MATCHER] + [r for r in OWN if kind(r) != "eqns_left_out"] + \
+    [r for r in OWN if kind(r) == "eqns_left_out"][:2]
+E_ADD = next(r for r in GOOD if r.startswith('{"eqns":') and '"name":["Nat","add"]' in r)
+E_BNE = next(r for r in GOOD if r.startswith('{"eqns":') and '"name":["bne"]' in r)
+M_POW = next(r for r in GOOD if r.startswith('{"match_eqns":'))
+R_ADD = '{"recursive":{"name":["Nat","add"]}}'
+X_PROD = next(r for r in GOOD if r.startswith('{"ext":') and '"Prod","ext"' in r)
+B_BNE = '{"backward_defeq":{"name":["bne","eq_1"]}}'
+L_ONE = next(r for r in GOOD if r.startswith('{"eqns_left_out":'))
+
+
+def assemble(lines, version="4.2"):
+    """A file of lines for the test slice, its header counting them."""
+    body = "".join(r + "\n" for r in lines)
+    counts = {k: 0 for k in HEAD["records"]}
+    for line in lines:
+        counts[kind(line)] += 1
+    if version == "4.1":
+        for k in es.EQN_KINDS:
+            del counts[k]
+    head = dict(HEAD, format_version=version, records=counts,
+                records_sha256=hashlib.sha256(body.encode()).hexdigest())
+    return ee.text({"elab_data": head}) + "\n" + body
+
+
+def swap(old, new):
+    assert old in GOOD, old
+    return assemble([new if r == old else r for r in GOOD])
+
+
+def at(record):
+    """A record's line in GOOD's file (the header is line 1)."""
+    return GOOD.index(record) + 2
+
+
+# name: (file text, outcome, line, code), as tests/front/eqn-data.fs expects them.
+CASES = {
+    "good": (assemble(GOOD), "ok", 0, 0),
+    "v41-recursive": (assemble(GOOD, "4.1"), "invalid", 3, 11),
+    "eqns-order": (swap(E_ADD, E_ADD.replace('"eq_1"],["Nat","add","eq_2"]',
+                                             '"eq_2"],["Nat","add","eq_1"]')), "invalid", at(E_ADD), 37),
+    "eqns-other": (swap(E_ADD, E_ADD.replace('["Nat","add","eq_2"]', '["bne","eq_1"]')),
+                   "invalid", at(E_ADD), 37),
+    "unfold-eq1": (swap(E_ADD, E_ADD.replace('"unfold":["Nat","add","eq_def"]',
+                                             '"unfold":["Nat","add","eq_1"]')), "invalid", at(E_ADD), 37),
+    "unfold-other": (swap(E_ADD, E_ADD.replace('"unfold":["Nat","add","eq_def"]', '"unfold":["bne","eq_1"]')),
+                     "invalid", at(E_ADD), 37),
+    "unfold-demand": (swap(E_BNE, E_BNE.replace('"unfold_on_demand":false', '"unfold_on_demand":true')),
+                      "invalid", at(E_BNE), 37),
+    "eqns-none": (swap(E_BNE, E_BNE.replace('[["bne","eq_1"]]', "[]")), "invalid", at(E_BNE), 37),
+    "eqns-twice": (assemble(GOOD + [E_BNE]), "invalid", len(GOOD) + 2, 53),
+    "eqns-thm": (swap(E_BNE, E_BNE.replace('"name":["bne"]', '"name":["bne","eq_1"]')),
+                 "invalid", at(E_BNE), 14),
+    "eqns-def": (swap(E_BNE, E_BNE.replace('"eqns":[["bne","eq_1"]]', '"eqns":[["bne"]]')),
+                 "invalid", at(E_BNE), 14),
+    "eqns-unknown": (swap(E_BNE, E_BNE.replace('"eqns":[["bne","eq_1"]]', '"eqns":[["bne","eq_9"]]')),
+                     "invalid", at(E_BNE), 12),
+    "eqns-flag": (swap(E_BNE, E_BNE.replace('"on_demand":false', '"on_demand":0')),
+                  "invalid", at(E_BNE), 10),
+    "eqns-member": (swap(E_BNE, E_BNE.replace(',"unfold_on_demand":false', "")),
+                    "invalid", at(E_BNE), 10),
+    "match-module": (swap(M_POW, M_POW.replace('"module":["LeanForthEqns"]', '"module":["Other"]')),
+                     "invalid", at(M_POW), 10),
+    "match-module-two": (swap(M_POW, M_POW.replace('"module":["LeanForthEqns"]', '"module":["LeanForthEqns","X"]')),
+                         "invalid", at(M_POW), 10),
+    "match-thm": (swap(M_POW, M_POW.replace('"matcher":["Nat","pow","match_1"]', '"matcher":["bne","eq_1"]')),
+                  "invalid", at(M_POW), 14),
+    "match-split": (swap(M_POW, M_POW.replace(
+        '"splitter":["_private","LeanForthEqns",0,"Nat","pow","match_1","splitter"]', '"splitter":["bne"]')),
+        "invalid", at(M_POW), 37),
+    "match-split-thm": (swap(M_POW, M_POW.replace('"match_1","splitter"]', '"match_1","eq_2"]')),
+                        "invalid", at(M_POW), 14),
+    "match-order": (swap(M_POW, M_POW.replace('"match_1","eq_1"],["_private"', '"match_1","eq_2"],["_private"', 1)
+                         .replace('"match_1","eq_2"]],', '"match_1","eq_1"]],')), "invalid", at(M_POW), 37),
+    "match-not": (swap(M_POW, M_POW.replace('"matcher":["Nat","pow","match_1"]', '"matcher":["bne"]')),
+                  "invalid", at(M_POW), 14),
+    "rec-twice": (assemble(GOOD + [R_ADD]), "invalid", len(GOOD) + 2, 53),
+    "rec-thm": (swap(R_ADD, '{"recursive":{"name":["bne","eq_1"]}}'), "invalid", at(R_ADD), 14),
+    "ext-cut": (swap(X_PROD, X_PROD.replace(',"star","star"', "")), "invalid", at(X_PROD), 30),
+    "ext-twice": (assemble(GOOD + [X_PROD]), "invalid", len(GOOD) + 2, 53),
+    "back-def": (swap(B_BNE, '{"backward_defeq":{"name":["bne"]}}'), "invalid", at(B_BNE), 14),
+    "left-twice": (assemble(GOOD + [L_ONE]), "invalid", len(GOOD) + 2, 53),
+}
+
+
+def fail(message):
+    print(f"test_eqn_data.py: FAIL: {message}", file=sys.stderr)
+    sys.exit(1)
+
+
+def fixtures(write):
+    FIXTURES.mkdir(exist_ok=True)
+    for name, (data, _, _, _) in CASES.items():
+        path = FIXTURES / f"{name}.elab.ndjson"
+        if write:
+            path.write_text(data, encoding="utf-8")
+        elif not path.exists() or path.read_text(encoding="utf-8") != data:
+            fail(f"{path.relative_to(ROOT)} is not as this file writes it (--write-fixtures)")
+
+
+def raw(kind_, **body):
+    return kind_, body
+
+
+def finisher_cases():
+    """export_simp.eqn_records on hand-made raw records against the test slice."""
+    decls = ee.export_decls(SLICE)[0]
+    eqns = raw("eqns", name=["Nat", "add"], eqns=[["Nat", "add", "eq_1"], ["Nat", "add", "eq_2"]],
+               on_demand=True, unfold=["Nat", "add", "eq_def"], unfold_on_demand=True)
+    pow_ = raw("eqns", name=["Nat", "pow"], eqns=[["Nat", "pow", "eq_1"]], on_demand=True,
+               unfold=None, unfold_on_demand=False)
+    gone = raw("eqns", name=["List", "zipWith"], eqns=[["List", "zipWith", "eq_1"]],
+               on_demand=True, unfold=None, unfold_on_demand=False)
+    rec = raw("recursive", name=["Nat", "add"])
+    out = [line for _, line in es.eqn_records([rec, eqns, pow_, gone], decls)]
+    want = [ee.text({"recursive": rec[1]}), ee.text({"eqns": eqns[1]}),
+            ee.text({"eqns_left_out": {"name": ["Nat", "pow"]}})]
+    if out != want:
+        fail(f"eqn_records: {out}")
+    for records, why in (([eqns], "not recursive"),
+                         ([rec, raw("eqns", name=["Nat", "add"], eqns=[["Nat", "add"]], on_demand=True,
+                                    unfold=None, unfold_on_demand=False)], "no theorem")):
+        try:
+            es.eqn_records(records, decls)
+        except ee.ElabError as error:
+            if why not in str(error):
+                fail(f"eqn_records refused for another reason: {error}")
+        else:
+            fail(f"eqn_records took {records}")
+
+
+def main(argv):
+    fixtures("--write-fixtures" in argv)
+    finisher_cases()
+    print(f"equation data (format 4.2): all tests passed ({len(CASES)} fixtures, 3 finisher cases)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

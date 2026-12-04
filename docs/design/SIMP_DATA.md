@@ -325,8 +325,14 @@ plug-in design's slice (a2) has merged, using its registration words.
 2. **Theorems Lean makes on demand and the export leaves out** (`_simp_N` helpers, equation and `match` theorems):
    (a) export them with the library, (b) carry them in the data, or (c) make them in Forth? *Recommendation: (a) for
    those of the library, plus (c) for the helpers of the user's own bracket lemmas,* which Lean makes anew in each
-   proof. (a) keeps proofs identical to Lean's; its cost is regenerating every export, snapshot and binding, under
-   the same [import] gate. Until then those lemmas answer unsupported.
+   proof. Its cost is regenerating every export, snapshot and binding, under the same [import] gate. Until then
+   those lemmas answer unsupported. *Correction (review of the simp family plan, B4, 2026-12-03):* (a) alone does
+   not keep proofs identical to Lean's. A `match` equation or splitter is private to the module that realizes it
+   (`Meta/Match/MatchEqs.lean:151`): a layer made once names it after its own module, never the user file's, so the
+   data carries it as a template that each file re-makes under its own private prefix. A library definition's
+   `f.eq_N` has Lean's public name, but most are realized in the user's file (`realizeConst`), which moves the
+   `_simp_N` helper counter there; the data flags those (`on_demand`). Format 4.2 does both
+   ([ELABORATION_DATA.md](../programming/ELABORATION_DATA.md#format-42-the-equation-data)).
 3. **Port simprocs family by family, most used first, each compared with pinned Lean; when an unported simproc
    matches a term, `simp` answers unsupported** rather than skipping it? *Recommendation: yes;* a silent skip could let
    `simp` succeed by another route than Lean's.
