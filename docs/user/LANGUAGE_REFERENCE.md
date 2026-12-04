@@ -2971,17 +2971,20 @@ and a name:
   named after the theorem being proved, `THM._simp_1_1`, `THM._simp_1_2`
   and so on (Lean's `mkAuxLemma`; simp family slice 1,
   `src/front/aux-lemma.fs`). Each helper is checked by the kernel like any
-  theorem, gets a verdict line of its own before its theorem's, and is
-  written to the export even when the proof that made it failed and
-  another was taken (as Lean keeps the number: a `by-first` whose first
-  alternative made `_simp_1_1` and failed makes `_simp_1_2`). The same
+  theorem and gets a verdict line of its own before its theorem's. A
+  helper made by an alternative that failed is dropped with it, but its
+  number is kept, as Lean keeps it: a `by-first` whose first alternative
+  made `_simp_1_1` and failed makes `_simp_1_2`, and only `_simp_1_2` is
+  written to the export. The same
   helper asked for twice in one proof is made once. A name the text or
   the library already has is skipped;
 - `-' NAME`: the rule `NAME` taken out of the set (Lean's `-NAME`): a
   library theorem, or one of `eq_self`'s companions; `-' Nat.not_lt` after
   `' Nat.not_lt <-` takes out the reversed rule. A rule the set does not
   hold changes nothing (Lean only warns). Given again later in the list,
-  the rule is back (`-' Nat.add_zero ' Nat.add_zero`);
+  the rule is back (`' Nat.add_zero -' Nat.add_zero ' Nat.add_zero`
+  rewrites with `Nat.add_zero`, as Lean's
+  `simp only [Nat.add_zero, -Nat.add_zero, Nat.add_zero]` does);
 - `'*`: every hypothesis that is a proposition, after the other rules
   (Lean's `*`); `'* -' h` leaves `h` out; with `at[ h ]`, `h`'s own
   rule is not used on `h` itself, only the others are (Lean's
