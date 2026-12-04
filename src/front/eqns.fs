@@ -113,8 +113,8 @@ lf-tag-let lf-tag-let-nondep lf-tag-annotation 3 lf-tags constant eqs-expand-tag
 : eqs-type ( lhs body -- type ) lf-mk-eq eqs-xs-n lf-mk-forall-fvars ;
 : eqs-value ( lhs -- value ) lf-mk-eq-refl eqs-xs-n lf-mk-lambda-fvars ;
 : eqs-eq1 ( d -- name ) lf-menv-name s" eq_1" lf-name-str lf-made! ;
-: eqs-made ( d body -- d' )
-  over eqs-lhs tuck swap eqs-type swap eqs-value rot dup eqs-eq1 lf-aux-realize ;
+: eqs-statement ( d body -- type value ) swap eqs-lhs tuck swap eqs-type swap eqs-value ;
+: eqs-made ( d body -- d' ) over >r eqs-statement r> dup eqs-eq1 lf-aux-realize ;
 : eqs-gen-open ( d -- d' )
   dup eqs-body eqs-telescope
   dup eqs-whole? 0= outcome-unsupported and lf-must eqs-made ;

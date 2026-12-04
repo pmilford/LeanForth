@@ -21,7 +21,8 @@ T{ base-after-load -> 16 }T
 T{ [defined] in-decimal [defined] u>decimal [defined] n>decimal [defined] ud>decimal
    [defined] d>decimal [defined] digits>u -> true true true true true true }T
 T{ [defined] decimal>u [defined] cell-digits -> true true }T
-T{ [defined] in-base [defined] u>hex [defined] skip-zeros -> true true true }T
+T{ [defined] in-base [defined] u>hex [defined] skip-zeros [defined] cell-with
+   -> true true true true }T
 T{ [defined] decimal-digit? [defined] hex-byte! [defined] type-left -> true true true }T
 T{ [defined] ud>text [defined] d>text [defined] decimal-width [defined] digit+
    [defined] unpadded>u [defined] hex-char -> false false false false false false }T
@@ -68,6 +69,16 @@ T{ 1 2 3 ' sum3 16 in-base 4 5 ' + 7 ' in-base rs-checked -> 6 9 }T
 : hex-thrower ( -- ) base @ 16 <> abort" not hex" -78 throw ;
 T{ ' hex-thrower 16 ' in-base catch nip nip base @ -> -78 10 }T
 T{ 2 base ! ' hex-thrower 10000 ' in-base catch nip nip base @ decimal -> -78 2 }T
+\ cell-with: any cell, set for the word and given back after it and
+\ after a THROW (passed on with its code), nested; the word's results kept.
+variable cw   5 cw !
+: cw-seen ( -- n ) cw @ ;
+: cw-thrower ( -- ) cw @ 7 <> abort" not 7" -79 throw ;
+: cw-nested ( -- a b ) ['] cw-seen 8 cw cell-with cw @ ;
+T{ ' cw-seen 7 cw cell-with cw @ -> 7 5 }T
+T{ 1 2 3 ' sum3 9 cw cell-with cw @ 4 5 ' + 7 cw ' cell-with rs-checked -> 6 5 9 }T
+T{ ' cw-thrower 7 cw ' cell-with catch nip nip nip cw @ -> -79 5 }T
+T{ ' cw-nested 6 cw cell-with cw @ -> 8 6 5 }T
 
 \ ---- u>hex: the hexadecimal digits of an unsigned cell, as the host's #
 \ writes them, whatever BASE is.

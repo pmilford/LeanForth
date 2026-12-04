@@ -3,8 +3,8 @@
 \ of Init in an authoring run, by the classes of docs/development/
 \ TEST_COVERAGE_REVIEW.md:
 \ 1. outcomes: isClass? (lf-class-whnf?) a class, none, none past whnf
-\    (Ne, a projection), a class past whnf (DecidableEq), unsupported
-\    under binders; through text, an instance problem of a class a
+\    (Ne, a projection), a class past whnf (DecidableEq; also at
+\    synthPending's class test), unsupported under binders; through text, an instance problem of a class a
 \    local instance has is answered by it (statement slice D): a header
 \    parameter (explicit or instance implicit, named inferInstance too),
 \    a DecidableEq parameter, a have's local, intro's local after revert
@@ -86,6 +86,17 @@ fa fb ne local-of constant ln
 T{ ln lf-local-classed made ln = ln lf-local-class -> true 0 }T
 T{ fx fb ne fx all-x local-of lf-local-classed nip -> outcome-unsupported }T
 fresh
+\ At synthPending's class test (synth.fs's sy-class-type?, isClass?;
+\ review simp-family-2 L5): a synthetic metavariable whose type is a
+\ reducible alias of a class (DecidableEq Nat, past whnfR a Π into
+\ Decidable) passes it, as in Lean, where the quick test alone (undef)
+\ used to refuse it; the search of a Π goal (Lean's preprocess under
+\ forallTelescopeReducing) is not ported, so the answer is unsupported,
+\ never false (no class) and never filled.
+s" DecidableEq" nat 1 lf-mk-app-m mv-synthetic lf-mvar-new made constant deq-mv
+: assigned? ( mvar -- flag ) lf-mvar-value dup if nip then ;
+T{ deq-mv sy-pending-ok? -> true outcome-ok }T
+T{ deq-mv lf-synth-pending deq-mv assigned? -> false outcome-unsupported false }T
 
 \ ---- 1. Through text: a local instance of the class asked answers the
 \ problem (0; the terms are compared with pinned Lean's in check.py's

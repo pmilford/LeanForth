@@ -12,7 +12,9 @@
 \   as it stands) is error 507, "Tactic `unfold` failed to unfold `f` in"
 \   with the term below; else applySimpResultToTarget (replaceTargetEq
 \   with the eq_def path's proof, replaceTargetDefEq, @id T goal', with
-\   none) or, with no proof, replaceLocalDeclDefEq.
+\   none) or applySimpResultToLocalDecl (simp/goal.fs's
+\   lf-goal-simp-local: the hypothesis replaced by Eq.mp of the proof,
+\   or by replaceLocalDeclDefEq with none).
 \ - a let variable x: zetaDeltaFVars x (transform.fs's
 \   lf-zeta-delta-fvar), the same error naming x at the target and the
 \   hypothesis at a hypothesis (as Lean's zetaDeltaLocalDecl prints its
@@ -21,18 +23,17 @@
 \   `unfold` failed: Local variable `x` has no definition".
 \ Not supported yet: any other term (Lean's "expression e is not a
 \ global or local constant"), <- in the list and at[ * ] (withLocation's
-\ wildcard), a hypothesis whose unfolding has a proof (the eq_def path:
-\ applySimpResultToLocalDeclCore), 99; a definition whose data the export
-\ left out, or a step of the eq_def path not ported (meta-tactic/
-\ unfold.fs, simp/main.fs), 93.
+\ wildcard), 99; a definition whose data the export left out or does not
+\ name the library's eq_def, or a step of the eq_def path not ported
+\ (meta-tactic/unfold.fs, eqns.fs, simp/main.fs), 93.
 \ Lean call list: getMainGoal, withMainContext -> lf-tac-main,
 \ lf-with-goal; elabTermForApply -> lf-tac-elab-for-apply; isLetVar ->
 \ lf-fvar-let?; withLocation -> lf-with-location; unfold ->
 \ lf-unfold-decl; zetaDeltaFVars -> lf-zeta-delta-fvar; == ->
 \ lf-meta-eqv; replaceMainGoal -> lf-lift-meta-tactic1;
 \ replaceTargetDefEq -> lf-goal-replace-target-defeq (meta-tactic/
-\ goal.fs); replaceLocalDeclDefEq -> lf-goal-replace-local-decl-defeq
-\ (meta-tactic/assert.fs).
+\ goal.fs); applySimpResultToLocalDecl -> lf-goal-simp-local (simp/
+\ goal.fs).
 \ Untrusted: only the kernel's check of the finished term decides.
 \ State: none of its own.
 
@@ -63,9 +64,11 @@ s" unfold" tac-k-unfold-list lf-tactic-lean!
   dup lf-meta-fvar? if tuf-let else lf-const-name lf-unfold-decl then ;
 : tuf-name ( e -- name ) dup lf-meta-fvar? if lf-fvar-user-name else lf-const-name then ;
 : tuf-local-name ( e hyp -- name ) over lf-meta-fvar? if nip else drop then tuf-name ;
-\ t' and its proof when it differs from t, else error 507 naming name.
-: tuf-check ( name t t' h -- t' h )
-  >r 2dup lf-meta-eqv lf-tac-must if drop swap tuf-failed then nip nip r> ;
+\ t' (and its proof) when it differs from t, else error 507 naming name,
+\ with t.
+: tuf-differs ( name t t' -- t' )
+  2dup lf-meta-eqv lf-tac-must if drop swap tuf-failed then nip nip ;
+: tuf-check ( name t t' h -- t' h ) >r tuf-differs r> ;
 
 \ ---- At the target and at a hypothesis, each run by
 \ lf-lift-meta-tactic1 in the main goal's context (withLocation's

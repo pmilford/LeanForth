@@ -81,6 +81,7 @@ require ../../lib/lib.fs
 require ../../lib/slab.fs
 require ../../lib/context.fs
 require ../../lib/memo.fs
+require ../../lib/decimal.fs
 require ../discr-tree.fs
 require ../aux-lemma.fs
 require ../data-index.fs
@@ -220,8 +221,7 @@ end-structure
   tuck sth-decl? ! sth-proof ! r> ;
 : sth-claim ( proof decl? -- t ) 2dup sth-find 0= if sth-new exit then nip nip ;
 : sth-prio-now ( -- n ) sts sts-prio @ 1- dup 0< if drop lf-simp-default-prio then ;
-: lf-simp-with-prio ( i*x n xt -- j*x )
-  sts sts-prio @ >r swap 1+ sts sts-prio ! catch r> sts sts-prio ! throw ;
+: lf-simp-with-prio ( i*x n xt -- j*x ) swap 1+ sts sts-prio cell-with ;
 : sth-flags! ( post rfl t -- t )
   dup >r sth tuck sth-rfl ! tuck sth-post ! sth-prio-now swap sth-prio ! r> ;
 : sth-tree ( post -- tree ) if simp-post-tree else simp-pre-tree then ;

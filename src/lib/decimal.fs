@@ -6,7 +6,8 @@
 \ and for json.fs's digit reader, moved here.
 \
 \ The method. in-base runs a word with BASE set under CATCH and restores
-\ BASE on both paths, passing a THROW on; in-decimal is in-base with ten.
+\ BASE on both paths, passing a THROW on (cell-with, the same for any
+\ cell); in-decimal is in-base with ten.
 \ The text words build pictured numeric output (<# #s #>) inside in-base,
 \ so their text is the host's transient pictured-output buffer: valid
 \ until the next pictured output (another number formatted, by these
@@ -35,7 +36,7 @@
 \   decimal s" 42x" decimal>number type d.  s" 042" decimal-digits? .  \ x42 -1
 \   \ prints: 255-16FF7 -1 42 -1 1234 0 256x42 -1
 \
-\ Interface: in-base in-decimal u>decimal n>decimal ud>decimal d>decimal
+\ Interface: cell-with in-base in-decimal u>decimal n>decimal ud>decimal d>decimal
 \ .decimal type-right type-left u>hex decimal>number decimal-digits?
 \ decimal-digit? hex-byte! skip-zeros digits>u decimal>u
 \ cell-digits. State:
@@ -50,11 +51,16 @@ require ./module.fs
 lf-lib-private module-open
 
 lf-lib set-current
+\ Run xt with the cell at addr set to x, then give the cell back its old
+\ value, also when xt throws (the THROW is then passed on): in-base's
+\ phrase for any cell (review simp-family-2 L7; also front/simp/
+\ theorems.fs's lf-simp-with-prio).
+: cell-with ( i*x xt x addr -- j*x ) dup @ over 2>r ! catch 2r> ! throw ;
 \ Run xt with BASE base, or decimal, then give BASE back as it was, also
 \ when xt throws (the THROW is then passed on). Precondition: base is 2 to
 \ 36, as BASE must be for the standard's number conversion (with base 1
 \ #s never ends; base 0 divides by zero).
-: in-base ( i*x xt base -- j*x ) base @ >r base ! catch r> base ! throw ;
+: in-base ( i*x xt base -- j*x ) base cell-with ;
 : in-decimal ( i*x xt -- j*x ) 10 in-base ;
 lf-lib-private set-current
 : ud>text ( ud -- c-addr u ) <# #s #> ;

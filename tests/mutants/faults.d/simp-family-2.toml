@@ -170,8 +170,8 @@ reason = "a definition whose equation data the export left out is taken to have 
 [[fault]]
 id = "unfold-same-not-refused"
 file = "src/front/tactics/unfold.fs"
-old = '''  >r 2dup lf-meta-eqv lf-tac-must if drop swap tuf-failed then nip nip r> ;'''
-new = '''  >r nip nip r> ;'''
+old = '''  2dup lf-meta-eqv lf-tac-must if drop swap tuf-failed then nip nip ;'''
+new = '''  nip nip ;'''
 test = "$GFORTH tests/front/tactics/unfold/test.fs"
 reason = "unfold that changes nothing succeeds, where Lean fails with 'Tactic `unfold` failed to unfold' (Unfold.lean:36-37)"
 
@@ -283,8 +283,8 @@ reason = "addDeclToUnfoldCore after an erase leaves the name out (SimpTheorems.l
 [[fault]]
 id = "simp-prio-not-restored"
 file = "src/front/simp/theorems.fs"
-old = '''  sts sts-prio @ >r swap 1+ sts sts-prio ! catch r> sts sts-prio ! throw ;'''
-new = '''  sts sts-prio @ >r swap 1+ sts sts-prio ! catch r> drop throw ;'''
+old = ''': lf-simp-with-prio ( i*x n xt -- j*x ) swap 1+ sts sts-prio cell-with ;'''
+new = ''': lf-simp-with-prio ( i*x n xt -- j*x ) swap 1+ sts sts-prio ! execute ;'''
 test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
 reason = "the equations' priority left on for the rules added after them (mkSimpTheoremFromConst's prio is the call's own)"
 
@@ -575,3 +575,38 @@ old = ''': tuf-local-new ( e hyp -- t0 t' h ) lf-fvar-type tuck lf-instantiate! 
 new = ''': tuf-local-new ( e hyp -- t0 t' h ) lf-fvar-type lf-instantiate! tuck swap tuf-change ;'''
 test = "$GFORTH tests/front/tactics/unfold/test.fs"
 reason = "review M4: unfoldLocalDecl's result compared with the instantiated type, where Lean compares with the type as it stands (Meta/Tactic/Unfold.lean:40-42): a hypothesis whose type holds an assigned metavariable refused 507"
+
+# Review simp-family-2 L6: eqs-statement, factored out of eqs-made.
+[[fault]]
+id = "eqs-statement-sides-swapped"
+file = "src/front/eqns.fs"
+old = ''': eqs-statement ( d body -- type value ) swap eqs-lhs tuck swap eqs-type swap eqs-value ;'''
+new = ''': eqs-statement ( d body -- type value ) swap eqs-lhs tuck eqs-type swap eqs-value ;'''
+test = '''$GFORTH tests/front/tactics/simp-unfold/test.fs && GFORTH=$GFORTH python3 tests/front/tactics/simp-unfold/check.py'''
+reason = "review L6 (the reviewer's rv-eqs-type-swapped on the factored word): the text's eq_1 stated body = lhs, still kernel-correct, not Lean's statement"
+
+# Review simp-family-2 L5: isClass? (quick, then at reducible) at synthPending's class test.
+[[fault]]
+id = "synth-pending-class-quick"
+file = "src/front/synth.fs"
+old = '''  lf-mvar-type drop lf-class-whnf? swap if nip true else false then swap ;'''
+new = '''  lf-mvar-type drop lf-class? swap if nip true else false then swap ;'''
+test = "$GFORTH tests/front/tactics/local-instances/test.fs"
+reason = "review L5: synthPendingImp's isClass? as the quick test alone: DecidableEq Nat, a reducible alias of a class, refused before the search"
+
+# Review simp-family-2 L7: decimal.fs's cell-with, in-base's phrase for any cell.
+[[fault]]
+id = "lib-cell-with-not-set"
+file = "src/lib/decimal.fs"
+old = ''': cell-with ( i*x xt x addr -- j*x ) dup @ over 2>r ! catch 2r> ! throw ;'''
+new = ''': cell-with ( i*x xt x addr -- j*x ) dup @ over 2>r 2drop catch 2r> ! throw ;'''
+test = "$GFORTH tests/lib/decimal.fs"
+reason = "review L7: the word runs with the cell as it was, not set to x"
+
+[[fault]]
+id = "lib-cell-with-old-lost"
+file = "src/lib/decimal.fs"
+old = ''': cell-with ( i*x xt x addr -- j*x ) dup @ over 2>r ! catch 2r> ! throw ;'''
+new = ''': cell-with ( i*x xt x addr -- j*x ) 2dup 2>r ! catch 2r> ! throw ;'''
+test = "$GFORTH tests/lib/decimal.fs"
+reason = "review L7: the cell left at x after the word, its old value lost"

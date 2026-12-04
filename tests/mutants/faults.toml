@@ -18771,8 +18771,8 @@ reason = "reuse-k1: a build whose sort the heap refused goes on over the unsorte
 [[fault]]
 id = "lib-decimal-base-lost-on-throw"
 file = "src/lib/decimal.fs"
-old = ''': in-base ( i*x xt base -- j*x ) base @ >r base ! catch r> base ! throw ;'''
-new = ''': in-base ( i*x xt base -- j*x ) base @ >r base ! execute r> base ! ;'''
+old = ''': cell-with ( i*x xt x addr -- j*x ) dup @ over 2>r ! catch 2r> ! throw ;'''
+new = ''': cell-with ( i*x xt x addr -- j*x ) dup @ over 2>r ! execute 2r> ! ;'''
 test = "$GFORTH tests/lib/decimal.fs"
 reason = "a THROW out of the word leaves BASE decimal: the hand-written copies' bug"
 
