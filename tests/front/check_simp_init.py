@@ -118,11 +118,14 @@ def enclosing(path, line):
     return "?", text
 
 
+PASSING = ("meta-must.fs", "meta-config.fs")   # the Meta layer's faces and its with-config wrapper
+
+
 def caller(frames):
-    """The first frame outside the skipped files and meta-must.fs, as 'file word': the word
-    that asked the Meta layer (simp family slice 2: the isDefEq refusals by caller)."""
+    """The first frame outside the skipped files and PASSING, as 'file word': the word that
+    asked the Meta layer (simp family slice 2: the isDefEq refusals by caller)."""
     for path, line, _ in frames:
-        if not any(skip in path for skip in SKIPPED) and not path.endswith("meta-must.fs"):
+        if not any(skip in path for skip in SKIPPED + PASSING):
             return f"{path.split('/src/front/', 1)[-1]} {enclosing(path, line)[0]}"
     return "?"
 
