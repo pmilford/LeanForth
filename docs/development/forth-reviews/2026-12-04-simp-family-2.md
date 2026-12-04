@@ -259,17 +259,16 @@ not yet re-checked by an independent reviewer. Every fault named below runs from
   `uf_eq_def` (unfold `Int.natAbs`) equals pinned Lean's term node for node on the equation slice, which gained
   `Int.natAbs`; a fixture of the old data answers not supported. Faults `eq-def-held-ignored`,
   `eq-def-recursive-ignored`, `eqn-finisher-threw-dropped`, `eqn-finisher-left-out-twice`.
-- **B2** — fixed in `298d5203` and `9f962166`, fail-closed rather than as the review's literal "93 for simp [f]".
-  When `simp [f]` realizes the equations of an on-demand record whose first equation is new on the branch, with
-  no `eq_def` realized with them, and f's value holds a matcher (Lean's `mkEqns` then splits at the caller's
-  level, `Elab/PreDefinition/Eqns.lean:285-308`, one more `realizeConst` bump the data does not count), the
-  helper counter is marked not known (`aux-lemma.fs`'s `lf-aux-unsure`) and any later helper name in that
-  declaration is not supported (99), never a name other than Lean's. Proofs that make no later helper
-  (`s_pred`, `s_erased`) keep Lean's terms; the review's `c-cnt4` is pinned as `x-cnt4.lf` (99). The data
-  naming those matchers, which would make the case work, is not done. Faults `aux-unsure-ignored`,
-  `aux-unsure-kept`, `eqns-split-unmarked`, `eqns-split-first-ignored`; `eqns-split-eq-def-ignored` is a recorded
-  gap (no definition of the slice's data with on-demand equations, a matcher and an `eq_def` realized with them).
-  The whole fixture `no-eqns-add` reaches `eqs-first-new?`'s no-equations branch.
+- **B2** — first fixed in `298d5203` and `9f962166` by a test of the kernel value for a matcher, which marked
+  the helper counter not known (`aux-lemma.fs`'s `lf-aux-unsure`) for a non-recursive definition with a match.
+  The re-check below (R1) showed that test incomplete: 61 recursive definitions of Init (`Nat.fold`, the
+  well-founded ones) were given a helper name other than Lean's, so this entry's "never a name other than Lean's"
+  was false for them. Fixed by data on branch `simp-family-2d` (`91e37745`, see the re-check's Resolution): the
+  exporter writes, per definition, the constants each call realizes at the caller's level, and `eqns.fs` moves
+  the counter by them; the split test, its words and its faults (`eqns-split-unmarked`,
+  `eqns-split-first-ignored`, the gap `eqns-split-eq-def-ignored`) and the fixture `no-eqns-add` are gone. The
+  review's `c-cnt4` is accepted with Lean's `cnt4._simp_1_4` (`counter.lf`; `x-cnt4.lf` removed). Faults
+  `aux-unsure-ignored` and `aux-unsure-kept` stay.
 - **B3, with L1** — fixed in `d02c64d1`. `lf-transform` is a `lib/frame.fs` pass (`xf-frames`, a context frames
   member; activation records in the context slab `xf-acts`; `frame-through`), and `sm-open`'s admission and depth
   check is one word for both walks: `lib/frame.fs`'s `frame-admit-max` and `meta-must.fs`'s `lf-frame-open`. At
@@ -308,3 +307,270 @@ not yet re-checked by an independent reviewer. Every fault named below runs from
 - **L7** — fixed in `b35be33a`: `lib/decimal.fs`'s `cell-with`, used by `in-base` and `lf-simp-with-prio`, with
   tests and faults `lib-cell-with-not-set` and `lib-cell-with-old-lost`. `kernel/caches.fs`'s `lf-cache-empty`
   is left as it is.
+
+## Re-check of 2026-12-04
+
+**Range reviewed:** `493129e7..30214336` (branch `simp-family-2c`, 14 commits). I read it in the worktree `a worktree`, which is clean at `30214336`.
+**Findings:** 1 BLOCKING, 2 MEDIUM, 5 LOW.
+**Verdict:** may merge: **no**.
+- B1, B3, B4, M1, M2, M3, M4, L2, L5, L6 and L7 are fixed as their Resolution entries say.
+- B2's fail-closed condition is incomplete. LeanForth accepts a term whose helper name differs from pinned Lean's, for 61 recursive definitions of Init. I reproduced this end to end.
+- Merge conditions are under "Verdict" at the end.
+
+### BLOCKING
+
+**R1. B2 is not closed: a recursive definition whose `eq_def` is realized on demand gets one or two more counter moves in Lean than `eqns.fs` counts, and nothing marks the counter as unknown.**
+- Where:
+  - `src/front/eqns.fs:92-95`. `eqs-splits?` returns false for every recursive definition whose `eq_def` is on demand; for the others it tests the kernel value for a matcher constant.
+  - `src/front/aux-lemma.fs:160-161`.
+- Why the condition is wrong:
+  - The fix assumes that when the `eq_def` is realized on demand, the matcher equations are realized inside that realization.
+  - That holds for `Nat.add` and `Nat.pow`. It does not hold when the `eq_def`'s proof never splits. Two examples:
+    - Structural definitions whose `eq_def` is proved without a split, such as `Nat.fold`.
+    - WF definitions, whose `eq_def` is copied from a private one by `copyPrivateUnfoldTheorem` (`Elab/PreDefinition/WF/Eqns.lean:52-74`).
+  - In those cases `mkEqnTypes` then splits at the caller's level (`Elab/PreDefinition/Eqns.lean:285-308`), which realizes the matcher's splitter: one more `realizeConst` move per matcher.
+  - The kernel value is also the wrong thing to test for recursive definitions. Lean splits the `eq_def`'s right-hand side, not the compiled value. The implementer's own gap note says `Nat.add` and `Nat.pow` have no matcher in their kernel values.
+- Measured with pinned Lean:
+  - `simp-s2-recheck/lean/Sweep.lean` covers all 11,300 Init definitions, each starting from the same environment.
+  - It compares `auxDeclNGen.idx` before and after `getEqnsFor?` with `eqns.fs`'s model (one move for an on-demand `eq_def` of a recursive definition, one per on-demand equation, unknown when the split test fires).
+  - Result: 10,686 agree, 552 are marked unknown (fail closed), and **61 recursive definitions differ while not marked**.
+  - Examples: `Nat.fold`, `Nat.foldRev`, `Nat.dfoldRev`, `Nat.any`, `Nat.all`, `List.merge`, `List.mergeSort`, `List.findIdx?.go`, `List.findM?`, `Array.binSearchAux` (2 extra), `Array.foldrM.fold`, `Substring.Raw.prevn`, `BitVec.resRec` (2 extra), `Std.Internal.List.getEntry?`. The full list is in `lean/sweep.out`.
+- Reproduction (Lean twin in `lean/Fold.lean` and `Fold2.lean`):
+  ```
+  theorem t2 (n : Nat) (f : (i : Nat) → i < 0 → Nat → Nat) (h : Nat.fold 0 f n = n) : (Nat.succ n = Nat.zero) = False := by
+    simp only [Nat.fold] at h
+    simp only [Nat.succ_ne_zero]
+  ```
+  - Pinned Lean names the helper `t2._simp_1_5`.
+  - I ran `simp-s2-recheck/fold.lf` with `bin/leanforth check --snapshot simp-d/init-2.lfsn --elab-data simp-d/init-eqns.elab.ndjson`. That data's record for recursive definitions is the same as the new exporter writes.
+  - LeanForth prints `t2._simp_1_4: accepted` and `t2: accepted`. The goals after step 1 are the same as Lean's (`h : True`). Only the helper name differs.
+- Also untrue as written:
+  - The Resolution's "never a name other than Lean's".
+  - `docs/user/LANGUAGE_REFERENCE.md:3588-3594` and `:3782` ("so a helper `simp` makes after it has Lean's name").
+  - The recorded gap of fault `eqns-split-eq-def-ignored` (`faults.d/simp-family-2.toml:455-461`). The exclusion it targets is not merely untested: this branch of the condition is wrong. Nothing shows that the `SIMP_INIT_EQNS=1 make reference-simp-init` it cites was run, or that it covers this case.
+- A related gap (`PEmpty.elim`): `getEqnsFor?` gives `some #[]` and moves the counter once (a split at the caller's level). The exporter drops the record (`scripts/export_simp.lean:285`, `if eqns.isEmpty && unfold.isNone`), so LeanForth sees "no equations" and does not know about the move.
+- Fix: make the data say what Lean does, rather than guessing from the kernel value.
+  - Best: the exporter names, for each on-demand `eqns` record, the matchers whose splitter Lean realizes at the caller's level. Find them by comparing the environment before and after `getEqnsFor?` in a fresh environment, as `Sweep.lean` does. `eqs-match-bumps` then calls `lf-aux-realized` on each splitter name, which already knows the branch.
+  - Smallest fail-closed version: the exporter writes a flag, or the count of extra moves measured in a fresh environment, and `eqns.fs` calls `lf-aux-unsure` when it is non-zero, recursive or not. The non-recursive matcher test can stay as a guard.
+  - Write a record for `some #[]` too.
+- Tests:
+  - A `Nat.fold` twin (or `List.merge`). It needs `Nat.fold` and its equations added to `tests/front/eqns-slice.roots`.
+  - A unit test that `eqs-match-bumps` marks it.
+  - Turn `eqns-split-eq-def-ignored` into a caught fault, or retire it with the new rule.
+
+### MEDIUM
+
+**R2. No plan row is cited for B2's real fix.**
+- The Resolution says "the data naming those matchers … is not done" but cites no row.
+- I found no row in `IMPLEMENTATION_PLAN.md` or `PROJECT_PROGRESS.md`.
+- AGENTS.md requires a fix before the merge or a plan task. Add a row, for example 9.4.8z19 slice 3 "equation data names caller-level matcher splits", cite it in the Resolution, and remove the claim R1 shows to be false.
+
+**R3. The new word `eqs-unfold-demand?` (`src/front/eqns.fs:78-79`) has no test that tells its `and` apart from `or`.**
+- My fault `rc-unfold-demand-or` survived `simp-unfold/test.fs`, `simp-unfold/check.py` and `unfold/check.py`.
+- The untested case: a recursive definition whose `eq_def` the library holds (not on demand) and whose equations are on demand. Lean realizes no `eq_def` there and splits at the caller's level. The mutant would realize the `eq_def` again and also skip the split mark.
+- Test: a fixture like `no-eqns-add`, with `Nat.add`'s `unfold_on_demand` false and its equations on demand. Check that `simp [Nat.add]` moves the counter by the equations only and is marked unknown. This depends on R1's fix.
+
+### LOW
+
+- **R4. simp's new depth bound is untested at the boundary.**
+  - `rc-sm-old-bound` survives: `sm-call` with `sm-depth-max 1+`, which is the old behaviour.
+  - `tests/front/tactics/simp-1/test.fs:207-209` only checks a 200-deep `Nat.succ` (about 400 visits).
+  - Add a boundary pair, as `transform.fs` has, at exactly `sm-depth-max` visits in progress and one fewer.
+- **R5. `xf-start`'s clearing of `xf-acts` and `xf-vals` after a thrown run is untested.**
+  - `rc-xf-start-no-clear` survives. Results do not change, but stale activations and images pile up after every throw.
+  - Test: after `throw-pre`'s run and one successful run, `xf-acts slab-count xf-vals slab-count -> 0 0`. Or assert that `lf-transform`'s throw path leaves them empty.
+- **R6. `cell-with`'s home.**
+  - It is correct, including on THROW: it restores the cell and passes the code on, and the nested and return-stack tests pass.
+  - But it is a general scoping word placed in the decimal-number library. That makes `src/front/simp/theorems.fs:84` require `lib/decimal.fs` only to get it.
+  - Suggested: move it to `lib/lib.fs`, or a small scope library, and keep `in-base` as `base cell-with`.
+- **R7. `src/front/meta-must.fs` uses `frame-admit-max` and `frame-open` (`lf-frame-open`, `:204-205`) without `require ../lib/frame.fs`.**
+  - It loads only through another file (`gforth src/front/meta-must.fs` alone works). Add the require.
+- **R8 (style). `lf-frame-open ( x cont xt frames max -- x frames xt )` takes five items.**
+  - Suggested factoring: keep the limit in the frames record, set once where the member is made, and let `frame-admit` refuse at that depth.
+    ```forth
+    \ frame.fs: a frames record's limit (0: none), checked by frame-admit
+    : frame-limit! ( max frames -- ) frame-max ! ;
+    : lf-frame-open ( x cont xt frames -- x frames xt ) dup frame-admit lf-must -rot frame-open ;
+    ```
+  - This is optional. The current word is correct and is shared by both walks.
+
+### Items checked, in the order asked
+
+**1. B1: fail-closed, and equal to Lean where accepted.**
+- Old Init data (written before the fix, no `unfold` for `Int.natAbs`): `natabs.lf` on the Init snapshot now answers 93, where it used to accept a different term.
+- New-format data: I patched a copy of the Init data so that `Int.natAbs`, `Char.utf8Size`, `Rat.divInt`, `UInt8.utf8ByteSize` and `Sum.instBEq.beq` name their library `eq_def` (`patch-b1-data.py`, with `records_sha256` recomputed). `b1.lf` is accepted for `u_natabs`, `u_utf8` and `u_divint`:
+  - The axioms equal Lean's: none, none, and propext/Classical.choice/Quot.sound.
+  - `u_natabs`'s goal after `unfold` is `n = n`, as Lean's.
+  - `u_utf8` and `u_divint` were not compared node for node (no slice holds them).
+- The private form:
+  - `Meta/Eqns.lean:79-83`: in a file that is not a module, `setExporting` does nothing (`Environment.lean:650-652`). So `hasExposedBody` is true for every imported definition with a value, and `mkEqLikeNameFor` gives the public name.
+  - Probe `Survey.lean`: 8 non-recursive Init definitions have only a private `eq_def` (for example `Char.succ?`, `List.minOn?`). For all 8, `getUnfoldEqnFor?` returns none, so Lean uses delta.
+  - LeanForth looks up only the public name, so it also uses delta. The claim holds.
+- The exporter's order (`getEqnsFor?` then `getUnfoldEqnFor?`) cannot realize a non-recursive definition's `eq_def` on the way. `layerNames` adds recursive definitions' `eq_def`s only, as before.
+
+**2. B2:** incomplete; see R1 and R2. The other cases asked about:
+- Second use in the same theorem, realization by an earlier theorem, several definitions in one theorem: consistent with Lean, or fail-closed.
+- `simp [f]` of a non-recursive definition with two matchers, and `unfold` then `simp [f]`: fail-closed.
+- A failed `first` alternative: the mark is not rolled back. That is correct, since Lean never puts the counter back (`CoreM.lean:421-424`), and it is fail-closed.
+- Recursive definitions: wrong for 61 Init definitions (R1).
+- Only one non-recursive definition differs, `PEmpty.elim`, which has no record (R1).
+
+**3. B3: behaviour preserved apart from the bound.**
+- Checked against `Transform.lean:44-72`:
+  - The cache is checked before the depth.
+  - pre's done, visit and continue, and post's done, visit and continue, are as Lean's.
+  - Parts are visited in Lean's order: an application's head then its arguments, a binder's two parts, an annotation's child.
+  - The image is cached under the original node.
+  - The value-then-lambda order of a let is the earlier, documented difference.
+- `frame-admit-max` traced: the refusal path leaves only the outcome (`ok-then?` drops the argument).
+- `lf-frame-open`'s stack order equals the old `sm-open`'s.
+- In `whnf.fs`, `lf-meta-unfold` used to start at `wc-delta`. For `wc-unfold-act`, `wc-full?` is false, so `wc-delta` was `wc-unfold-spent`; the change is equivalent.
+
+**4. M2, M1, L7, L5.**
+- M2: as Lean, because `matchConstAux` and `getConstInfoNoEx?` both take `ignoreTransparency` (WHNF.lean:844-912). No reference to `lf-unfold-step`, `lf-any-head` or `mcfg-any` is left.
+- M1 (`lf-head-lambdas`) equals `getNumHeadLambdas`.
+- L7: see R6.
+- L5: commit message and test are present.
+
+**5. Resolution entries.** Each is true except B2's claim (R1, R2). The named faults exist and are caught (below).
+- The known gap `eqns-split-eq-def-ignored` is not acceptable as recorded (R1).
+- The OWNER_DECISIONS paragraph is accurate: `22f59060` is an ancestor of the head and changes `src/kernel/defeq.fs`. It is still a dated record inside the decisions log, which the owner may accept.
+
+**6. Anything the fixes broke.**
+- Trust is unchanged: realized equations and helpers still go to the kernel, and the wrong helper name in R1 is a kernel-checked helper.
+- No rollback path broke.
+- Re-entrancy: no new VARIABLE, VALUE or written CREATE. New state:
+  - The `aux-unsure` field of the `aux` context record, written by `lf-aux-unsure` inside a theorem and reset by `aux-fresh` at each declaration's start.
+  - The context slab `xf-acts` and the context frames `xf-frames`.
+  - The `mcfg-any` field is removed.
+
+### Planted faults
+
+**My 13** (`simp-s2-recheck/faults/faults.toml`, `run.out`; `scripts/mutants.py --jobs 4`, 4m54s): 10 caught, 3 survived.
+- Caught: `rc-eq-def-suffix-eq1`, `rc-admit-max-wrong-outcome`, `rc-frame-open-all-unported`, `rc-xf-no-cache`, `rc-meta-unfold-any`, `rc-head-lambdas-top-only`, `rc-eqs-splits-always`, `rc-eqs-match-bumps-or`, `rc-xf-annot-child-skipped`, `rc-unfold-fuel-unsupported`.
+- Survived:
+  - `rc-unfold-demand-or`: R3, test given there.
+  - `rc-sm-old-bound`: R4.
+  - `rc-xf-start-no-clear`: R5.
+
+**The implementer's** (`--only`, 18 ids, `impl-run.out`): 17 caught; `eqns-split-eq-def-ignored` survives as its recorded gap.
+
+### Reuse
+
+What I searched and found:
+- `lib/frame.fs` is now used by `transform.fs`. `frame-admit-max` is a library word with both walks as callers, through `lf-frame-open`.
+- I grepped `src` for the catch-and-restore phrase (`catch … throw ;`, 12 hits). The remaining ones go through setter words or `+!`; none is a plain-cell copy of `cell-with`.
+- `lf-head-lambdas` and `eq-lams` share `eq-under-lam`.
+- `check-duplicates.py`: "183 baseline groups … none new or grown".
+- `check-lib-callers.py`: OK.
+- No re-implementation found beyond R6's placement question.
+
+### Forth style
+
+`python3 scripts/forth-metrics.py --words 10` on the 15 changed Forth files:
+- 937 words: 73% are 1-2 lines, 26% are 3-5, none is longer.
+- Globals: 2, both `lf-tactic:` in `tactics/unfold.fs`, which existed before this range. Context members: 17.
+- 45 deep shuffles and 177 return-stack operations.
+- 2 lines over 90 characters, in `lib/frame.fs:250` and `:265`; both existed before this range.
+- `transform.fs` has 40 words and 1 deep shuffle; `eqns.fs` has 35 words and 0 deep shuffles.
+- Style findings: R8 (five-item word), R6 (placement). No raw offsets, emulated locals, or `PICK`/`ROLL`.
+
+### What was and was not run
+
+**Run:**
+- Pinned Lean 4.35.0 directly, on `Survey`, `Bumps`, `Sweep` (whole Init), `PEmpty`, `Fold`, `Fold2`, `NonRec` and `B1`.
+- `bin/leanforth check` on the Init snapshot `simp-d/init-2.lfsn`:
+  - `natabs.lf` with the old data.
+  - `fold.lf` with the old data.
+  - `b1.lf` with the patched data.
+- `gforth` loading `meta-must.fs` alone.
+- `forth-metrics.py`, `check-duplicates.py`, `check-lib-callers.py`.
+- `mutants.py` for my list and the `--only` list.
+
+**Not run:**
+- `make tier`, `test`, `check` and `cover-changed` (the tier is recorded as passed on this head), gforth-fast, Gforth 0.7.3, `reference-simp-init`.
+- A regeneration of the Init equation data. I used a patched copy of the old data instead, and deleted it after the run; `patch-b1-data.py` rebuilds it.
+- A node-for-node comparison of `u_utf8` and `u_divint`.
+
+All probes are under `simp-s2-recheck/` (92 KB: `lean/`, `faults/`, `fold.lf`, `fold.short`, `b1.lf`, `b1.short`, `natabs.lf`, `natabs-old.out`, `patch-b1-data.py`). No `/tmp` folders were created.
+
+**Uncertainties:**
+- `Sweep.lean` measures moves in a fresh environment. A theorem confirmed the count for `Nat.fold`, and the counter tests (cnt3, cnt8, cnt4) agree with it. Moves that depend on what is already on the branch can differ, but in the direction the matcher names would handle.
+- I did not check which first part LeanForth's projection node visits; that is unchanged in this range.
+
+### Verdict
+
+May merge: **no**. Conditions:
+1. Fix R1 by data, or as the interim fail-closed flag, with the `Nat.fold` twin and a caught fault.
+2. Correct the Resolution, `LANGUAGE_REFERENCE.md` and the gap record.
+3. Cite a plan row for the full fix (R2).
+4. Add R3's test.
+
+R4 to R8 may be fixed in the same round or recorded. After the fix, an independent re-check of R1 and R3 only is enough. This AI review does not replace the owner's required review.
+
+### Resolution of the re-check
+
+The second fix agent's commits on branch `simp-family-2d`, `30214336..d1963b1c` (`91e37745`, `a4b818c1`,
+`d1963b1c`; this record and the log row in the commit after them); not yet re-checked by an independent
+reviewer. Every fault named runs from `tests/mutants/faults.d/simp-family-2.toml` and was caught
+(`scripts/mutants.py --only`, 19 ids), except the gap said under R4.
+
+- **R1** — fixed by data in `91e37745`, as the re-check's "Best" fix. `scripts/export_simp.lean --format=4.2`
+  runs `getEqnsFor?` and `getUnfoldEqnFor?` for each definition in a fresh environment and writes, in four
+  optional members of its `eqns` record, the constants of the call's `Meta.realizeConst` trace nodes (those
+  realized at the caller's level, each a counter move: Meta/Basic.lean:2728-2748; checked to be as many as
+  `auxDeclNGen` moved and each one of the constants that came) and the others that came with them (realized in
+  the nested realizations' own state: on the branch, no move). It writes a record for `some #[]` too
+  (`PEmpty.elim`). `eqns.fs` moves the counter through `lf-aux-realized` for each move not on the branch and
+  puts the brings on it with the new `lf-aux-brought`; it no longer tests the kernel value (Lean:
+  Elab/PreDefinition/Eqns.lean:285-308, WF/Eqns.lean:52-74, Match/MatchEqs.lean:143-151). Data written before
+  (no members) leaves the counter not known after every on-demand realization. The members are optional, so
+  format 4.2 is unchanged and needs no version bump (`elab-data.fs`'s key tables take a `?` mark before the
+  optional keys); documented in `docs/programming/ELABORATION_DATA.md`, "The moves". One deviation from the
+  brief: the moves are not tagged "in Init", since every constant a fresh-environment call realizes is new by
+  construction; the exporter stops if one is not.
+  - Init's data regenerated into `.claude/work/simp-d2/init-eqns.elab.ndjson` (`ELAB_FORMAT=4.2 LEAN=...
+    scripts/export-elab.sh .claude/work/simp-d2/init-eqns.elab.ndjson .claude/work/simp-d2/init-eqns.ndjson
+    Init`, the export a link to `simp-d`'s, its manifest written beside the link): 10,456 `eqns` records,
+    10,425 with their moves (3 not known in Lean, 28 dropped by the finisher for a `congr_simp` the export
+    lacks).
+  - The sweep (`a4b818c1`): `tests/front/eqn-moves.lean` measures pinned Lean's counter for every Init
+    definition, each call alone and in turn (E, U, UE, EU, EE) and for the 72 pairs of calls on two
+    definitions where one brings what the other moves; `tests/front/check_eqn_moves.py` compares that with
+    eqns.fs's rule on the data: 10,626 definitions (36 not in the export, skipped), 53,022 sequences, 52,893
+    the same, 129 marked (125 not known, 4 unsupported), **0 unmarked differences**. Planted in the model:
+    brings dropped gives 72 differences, brings counted as moves 2,169.
+  - `Nat.fold` end to end on Init's snapshot with the new data (`gforth-fast src/main.fs
+    tests/front/elab-dump.fs -e "cli-dump-kinds (bye)" check --snapshot .claude/work/simp-d/init-2.lfsn
+    --elab-data .claude/work/simp-d2/init-eqns.elab.ndjson fold.lf`): `fold1._simp_1_5`, `fold2._simp_1_5`
+    (a second use), `fold_first._simp_1_9` (a failed `first` alternative), `fold_unfold._simp_1_5`, each
+    accepted and each the name pinned Lean gives.
+  - The equation slice gains `List.merge` (well-founded) and `PEmpty.elim` (`Nat.fold`'s closure was 1,304
+    declarations, about 4 MB); twins in `counter.lf`, each helper equal to pinned Lean's node for node:
+    `cnt4._simp_1_4` (the review's `c-cnt4`, accepted; `x-cnt4.lf` removed), `brought._simp_1_4` (unfold
+    `Nat.pow`, whose `eq_def` brings the splitter, then simp [`Nat.pred`]), `pred2._simp_1_4` (a second
+    use), `pred_first._simp_1_7` (a failed `first` alternative). `List.merge` itself cannot be stated in a
+    `.lf` text yet (its `le` argument is an auto-param: 133); its moves are unit-tested in
+    `simp-unfold/test.fs` (eqns 5, unfold 1 then eqns 4).
+  - Unit tests of the moves (`simp-unfold/test.fs`: Nat.pred again 0, bne 0, brought 2, old data not
+    known, `PEmpty.elim` unsupported; `eqn-data.fs`: the accessors, four refused fixtures). Faults
+    `eqns-moves-dropped`, `eqns-brings-dropped`, `eqns-unsure-dropped`, `unfold-moves-swapped`,
+    `unfold-brings-dropped`, `eqns-empty-taken`, `aux-brought-moves`, `eqd-moves-some-taken`,
+    `eqd-moves-unknown-kept`, `eqd-some-known-ignored`, `ed-shape-optional-unchecked`,
+    `finisher-moves-unchecked`; `eqns-split-eq-def-ignored` retired with its words.
+  - `simp [f]` of a definition whose equations are none (`some #[]`) answers unsupported (Lean adds no entry;
+    not ported): plan 9.4.8z19, slice 3.
+- **R2** — B2's fix is done (R1), and the first Resolution's B2 entry now says what is true; the items left
+  are in plan 9.4.8z19, slice 3 (`PLAN_DRAFT.md`).
+- **R3** — fixture `held-def-add` (`Nat.add`'s `eq_def` held, its equations on demand, no moves): unfold leaves
+  the counter known, simp [`Nat.add`] does not (`simp-unfold/test.fs`). `eqs-unfold-demand?` is gone; faults
+  `eqns-flag-swapped` and `unfold-flag-swapped` swap each call's flag.
+- **R4** — partly: `simp-1/test.fs` pins the boundary (127 `Nat.succ` around a variable simplified, 128
+  refused), but fault `rc-sm-old-bound` still survives: no term found refuses at exactly one visit past
+  `sm-depth-max` (five shapes, 122 to 127 deep, refused alike with and without it), so another bound refuses
+  first. A recorded gap; plan 9.4.8z19, slice 3.
+- **R5** — `transform.fs`: after the throwing run and one more, `xf-acts` and `xf-vals` are empty; fault
+  `rc-xf-start-no-clear`.
+- **R6** — not done: `cell-with` stays in `lib/decimal.fs`; plan 9.4.8z19, slice 3.
+- **R7** — `meta-must.fs` requires `../lib/frame.fs` (`d1963b1c`).
+- **R8** — not done (optional); plan 9.4.8z19, slice 3.
