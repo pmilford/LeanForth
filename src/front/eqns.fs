@@ -25,9 +25,10 @@
 \   than format 4.2, or a definition the export left out: unsupported,
 \   never none.
 \ - lf-unfold-eqn-get ( d -- thm true | false ): getUnfoldEqnFor? d with
-\   nonRec false: the data's eq_def (written for a recursive definition
-\   alone), its realization moving the counter; none for a definition of
-\   the text (LeanForth's text names no eq_def and makes no recursive
+\   nonRec false: the data's eq_def, its realization moving the counter;
+\   unsupported when the data names none for a recursive definition or
+\   while the library holds name.eq_def; none for a definition of the
+\   text (LeanForth's text names no eq_def and makes no recursive
 \   definition).
 \ Match.getEquationsFor (a matcher's equations under the text's private
 \ prefix, from the data's templates) waits for its caller, simpMatchCore
@@ -104,9 +105,18 @@ lf-tag-let lf-tag-let-nondep lf-tag-annotation 3 lf-tags constant eqs-expand-tag
 : lf-eqns-get ( d -- a n )
   eqs-out slab-clear dup eqs-generates? 0= if drop 0 0 exit then
   dup lf-menv-elab if nip eqs-library else eqs-generated then eqs-answer ;
+\ getUnfoldEqnFor? takes the environment's d.eq_def first, recursive d or
+\ not (Meta/Eqns.lean:316-318), and realizes one for a recursive d: data
+\ that names none for a recursive d, or while the library holds d.eq_def,
+\ is unsupported, never delta (review simp-family-2 B1).
+: eqs-eq-def ( d' -- name ) eqs-of-data lf-menv-name s" eq_def" lf-name-str lf-made! ;
+: eqs-eq-def-held? ( d' -- flag ) eqs-eq-def lf-menv-find? dup if nip then ;
+: eqs-unnamed ( d' thm -- false )
+  drop dup lf-recursive? lf-must swap eqs-eq-def-held? or
+  outcome-unsupported and lf-must false ;
 : lf-unfold-eqn-get ( d -- thm true | false )
   lf-menv-elab 0= if false exit then
-  dup lf-unfold-eqn-for lf-must 0= if 2drop false exit then
+  dup lf-unfold-eqn-for lf-must 0= if eqs-unnamed exit then
   eqs-of-data swap lf-unfold-on-demand? if eqs-realized then true ;
 
 base !   \ the BASE this file was loaded with
