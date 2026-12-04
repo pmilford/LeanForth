@@ -88,7 +88,7 @@ end-structure
 \ ---- Each hypothesis, then the target; the goal closed answers true.
 : sg-simp ( T -- T' h ) sg sg-max @ lf-simp ;
 : sg-simp-hyp ( T fvar -- T' h )   \ eraseTheorem (.fvar fvar), Main.lean:886
-  lf-simp-o-fvar lf-simp-origin ['] sg-simp lf-simp-without ;
+  lf-simp-fvar-origin ['] sg-simp lf-simp-without ;
 : sg-hyp ( fvar -- closed? )
   dup sg sg-fvar ! dup lf-fvar-type lf-instantiate! tuck swap sg-simp-hyp
   dup lf-simp-none? if drop sg-defeq else sg-proved then ;

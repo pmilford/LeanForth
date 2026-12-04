@@ -74,7 +74,6 @@
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/lib.fs
 require ../lib/slab.fs
-require ../lib/find.fs
 require ../lib/decimal.fs
 require ./elab-data.fs
 require ./simp-data.fs
@@ -142,7 +141,7 @@ end-structure
 : eqd-bad-nth? ( addr k -- addr flag )
   over swap 2dup eqd-thm@ eqd-name -rot swap eqd-base @ swap 1+ eqd-eq-named? 0= ;
 : eqd-thms-fit? ( addr -- flag )
-  dup eqd-n @ ['] eqd-bad-nth? find-index dup if nip then 0= ;
+  dup eqd-n @ ['] eqd-bad-nth? any? nip 0= ;
 
 \ ---- recursive, eqns_left_out, backward_defeq: one name each.
 : eqr-name ( value i -- outcome ) drop ['] elab-a-def eqd-rec-role eqd-name-filed ;

@@ -137,8 +137,8 @@
   "kind": "shape",
   "members": [
    "src/cli/leanforth.fs:count-command",
-   "src/program/ir-run.fs:irx-block",
-   "src/front/tactic-syntax.fs:lft-block-end"
+   "src/front/tactic-syntax.fs:lft-block-end",
+   "src/program/ir-run.fs:irx-block"
   ],
   "reason": "false positive: a two-way choice on a flag or a field between two different words",
   "tokens": 7
@@ -182,16 +182,6 @@
   ],
   "reason": "false positive: a two-way choice on a flag or a field between two different words",
   "tokens": 8
- },
- "1cda9a9d4dcc": {
-  "copies": 2,
-  "kind": "shape",
-  "members": [
-   "src/front/tactic-syntax.fs:lft-w-bar",
-   "src/front/tactic-syntax.fs:lft-w-by-end"
-  ],
-  "reason": "accepted: words of one file that differ in the steps, fields or continuations they call (a parallel store, a second test, the next state); one shared word would take those as execution tokens and be as long as each copy (cleanup-families-3; the clean-up's rule of 2026-11-19, plan 9.4.8l: a family stays as copies when a shared word would be as long as each copy or would cost an EXECUTE on a hot path)",
-  "tokens": 7
  },
  "20086de961a5": {
   "copies": 2,
@@ -509,11 +499,10 @@
   "tokens": 17
  },
  "465b1376b48b": {
-  "copies": 6,
+  "copies": 5,
   "kind": "shape",
   "members": [
    "src/cli/check-run.fs:ck-left",
-   "src/front/elab-term.fs:et-coe-at",
    "src/front/infer.fs:if-induct-data",
    "src/front/tactic-run.fs:lfr-any-end",
    "src/kernel/defeq.fs:lf-lz-unknown",
@@ -537,8 +526,8 @@
   "kind": "shape",
   "members": [
    "src/author/export.fs:lfx-reached",
-   "src/core/reach.fs:lr-level-visit",
    "src/core/reach.fs:lr-visit",
+   "src/core/reach.fs:lr-level-visit",
    "src/front/simp/theorems.fs:so-erased-if-lemma",
    "src/front/tactic-run.fs:lfr-pass-or-skip",
    "src/front/tactic-run.fs:lfr-then-end"
@@ -587,16 +576,6 @@
   "reason": "planned: 9.4.8k front batch (reuse-front, after s2-unfold merge A): every copy in src/front",
   "tokens": 7
  },
- "51c2be37e123": {
-  "copies": 2,
-  "kind": "shape",
-  "members": [
-   "src/front/level-simp.fs:lm-simp-max",
-   "src/front/level-simp.fs:lm-simp-imax"
-  ],
-  "reason": "accepted: words of one file that differ in the steps, fields or continuations they call (a parallel store, a second test, the next state); one shared word would take those as execution tokens and be as long as each copy (cleanup-families-3; the clean-up's rule of 2026-11-19, plan 9.4.8l: a family stays as copies when a shared word would be as long as each copy or would cost an EXECUTE on a hot path)",
-  "tokens": 12
- },
  "526a341cbecf": {
   "copies": 2,
   "kind": "shape",
@@ -617,16 +596,6 @@
   ],
   "reason": "false positive: the guarded test `dup a? if b else drop true then`, each store's own two tests (terms, levels, references)",
   "tokens": 8
- },
- "559df7caca39": {
-  "copies": 2,
-  "kind": "shape",
-  "members": [
-   "src/front/simp/args.fs:lf-simp-args",
-   "src/front/tactics/funext.fs:tfx-names"
-  ],
-  "reason": "planned: 9.4.8z12 (b), one lf-tac-args-each for the per-argument loops (funext's tfx-names, generalize's tgz-names, simp's lf-simp-args and the older copies), once branch small-tactics-2's edits of tactic-run.fs have landed (both copies met on main's merge of small tactics 1 with simp group 4)",
-  "tokens": 9
  },
  "56076e76423f": {
   "copies": 2,
@@ -657,16 +626,6 @@
   ],
   "reason": "false positive: two fields zeroed, different records",
   "tokens": 8
- },
- "571c308731c4": {
-  "copies": 2,
-  "kind": "shape",
-  "members": [
-   "src/front/infer.fs:if-telescope",
-   "src/front/infer.fs:if-pi-telescope"
-  ],
-  "reason": "accepted: words of one file that differ in the steps, fields or continuations they call (a parallel store, a second test, the next state); one shared word would take those as execution tokens and be as long as each copy (cleanup-families-3; the clean-up's rule of 2026-11-19, plan 9.4.8l: a family stays as copies when a shared word would be as long as each copy or would cost an EXECUTE on a hot path)",
-  "tokens": 17
  },
  "5861f8e38f7b": {
   "copies": 2,
@@ -985,11 +944,10 @@
   "tokens": 8
  },
  "7f21cb86891b": {
-  "copies": 3,
+  "copies": 2,
   "kind": "shape",
   "members": [
    "src/cli/tally.fs:verdict>code",
-   "src/front/level-simp.fs:li-take",
    "src/program/ir-reader.fs:ir-char"
   ],
   "reason": "planned: 9.4.8k front batch (reuse-front, after s2-unfold merge A): every copy in src/front",
@@ -1036,11 +994,9 @@
   "tokens": 8
  },
  "8554ef660cf9": {
-  "copies": 5,
+  "copies": 3,
   "kind": "shape",
   "members": [
-   "src/front/constructions.fs:front-binders",
-   "src/front/ctor-idx.fs:xs-binders",
    "src/import/feed.fs:feed-decls-all",
    "src/kernel/env-schedule.fs:lf-sch-members",
    "src/kernel/env-snapshot.fs:put-slots"
@@ -1224,16 +1180,6 @@
   "reason": "accepted: the items on the IR's data and return stacks above the frame, one line each (the two stacks and their frame fields)",
   "tokens": 6
  },
- "95fde6cfeb20": {
-  "copies": 2,
-  "kind": "shape",
-  "members": [
-   "src/front/level-params.fs:lp-image",
-   "src/front/mvars.fs:mv-level-image"
-  ],
-  "reason": "planned: 9.4.8k front batch (reuse-front, after s2-unfold merge A): every copy in src/front",
-  "tokens": 8
- },
  "9692120167cb": {
   "copies": 2,
   "kind": "shape",
@@ -1390,11 +1336,11 @@
    "src/front/defeq-delta.fs:dd-packed-step",
    "src/front/elab-data.fs:ed-wrapped?",
    "src/front/mvars.fs:mv-free?",
+   "src/front/simp/theorems.fs:so-unfold-name?",
    "src/kernel/environment.fs:lf-env-skipped?",
    "src/present/binder-table.fs:lf-pres-current",
    "src/present/print-analysis.fs:lf-pp-applied?",
-   "src/program/ir-reader.fs:ir-more?",
-   "src/front/tactic-syntax.fs:lft-alt?"
+   "src/program/ir-reader.fs:ir-more?"
   ],
   "reason": "false positive: the short-circuit test `a if b else false then` (a && b), nine times with nine different tests and continuations in nine files; a word taking b's xt would be no shorter and would run an EXECUTE on every call (cleanup-families-2)",
   "tokens": 6
@@ -1575,16 +1521,6 @@
   "reason": "false positive: the guarded test `dup a? if b else drop false then` (or with 2dup/2drop) of two different words",
   "tokens": 6
  },
- "c65dfd6ca1dc": {
-  "copies": 2,
-  "kind": "shape",
-  "members": [
-   "src/core/terms.fs:lf-tin-other@",
-   "src/kernel/env-publish.fs:lf-env-hand-over-at"
-  ],
-  "reason": "false positive: a two-way choice on a flag or a field between two different words",
-  "tokens": 8
- },
  "c67bf49b2c9b": {
   "copies": 2,
   "kind": "shape",
@@ -1649,11 +1585,10 @@
   "tokens": 7
  },
  "ca3a2c479aab": {
-  "copies": 4,
+  "copies": 3,
   "kind": "shape",
   "members": [
    "src/front/tactic-syntax.fs:lft-bare-alt",
-   "src/front/tactic-syntax.fs:lft-header",
    "src/kernel/env-schedule.fs:lf-sch-builtins-make",
    "src/program/verify-runner.fs:pv-work"
   ],
@@ -1669,16 +1604,6 @@
   ],
   "reason": "false positive: a flag's two outcomes, each module its own failure record",
   "tokens": 7
- },
- "ccfa4020f3d4": {
-  "copies": 2,
-  "kind": "copy",
-  "members": [
-   "src/front/level-params.fs:lp-l-same?",
-   "src/front/mvars.fs:mvl-same-pair?"
-  ],
-  "reason": "planned: 9.4.8k front batch (reuse-front, after s2-unfold merge A): every copy in src/front",
-  "tokens": 10
  },
  "ce6289a7e339": {
   "copies": 3,

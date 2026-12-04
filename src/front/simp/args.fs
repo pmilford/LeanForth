@@ -88,7 +88,7 @@ end-structure
   false lf-simp-decl-origin lf-simp-erase ;
 : sar-erase-local ( node -- )
   sar sar-star @ 0= if lf-tac-unported then
-  lf-tac-elab-for-apply lf-simp-o-fvar lf-simp-origin lf-simp-erase-core ;
+  lf-tac-elab-for-apply lf-simp-fvar-origin lf-simp-erase-core ;
 : sar-erase-node ( node -- )
   dup syn-kind@ case
     syn-k-const of sar-erase-decl endof
@@ -109,7 +109,7 @@ end-structure
 \ that is a proposition (goal.fs's lf-prop-hyps) and not erased as .fvar
 \ h, preprocessed as a term with origin .fvar h.
 : sar-star-one ( fvar -- outcome )
-  dup lf-simp-o-fvar lf-simp-origin dup lf-simp-erased? if 2drop outcome-ok exit then
+  dup lf-simp-fvar-origin dup lf-simp-erased? if 2drop outcome-ok exit then
   false swap lf-simp-add-term outcome-ok ;
 : sar-star-all ( -- ) lf-prop-hyps ?dup if ['] sar-star-one run-each lf-must then ;
 : lf-simp-args ( i -- )

@@ -75,7 +75,6 @@
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../../lib/lib.fs
 require ../../lib/slab.fs
-require ../../lib/find.fs
 require ../../lib/context.fs
 require ../../author/errors.fs
 require ../../core/input.fs
@@ -189,7 +188,7 @@ end-structure
   mcd-equation mcd-last ;
 : mcd-local? ( x k -- x flag ) dup lf-local-detail-at? if drop false else mcd-rules then ;
 : mcd-locals ( -- flag )
-  0 lf-mctx-view lf-view-count ['] mcd-local? find-index dup if nip then ;
+  0 lf-mctx-view lf-view-count ['] mcd-local? any? nip ;
 : mcd-elim? ( leaf -- flag ) s" False.elim" lf-meta-const-named? ;
 : mcd-nested ( -- )
   mcd-target ['] mcd-elim? lf-term-holds? lf-must if lf-tac-unported then ;

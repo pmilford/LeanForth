@@ -106,7 +106,6 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 require ../lib/lib.fs
 require ../lib/runs.fs
 require ../lib/slab.fs
-require ../lib/find.fs
 require ../core/terms.fs
 require ../core/let-terms.fs
 require ../core/local-context.fs
@@ -299,7 +298,7 @@ end-structure
   dup tle-index 0= if drop false exit then swap tle-view lf-view-count tle tle-n @ - + = ;
 \ Whether a context holds one of the variables.
 : tle-holds? ( view i -- view flag ) tle-x over swap lf-view-has? ;
-: tle-sees? ( view -- flag ) tle tle-n @ ['] tle-holds? find-index dup if nip then ;
+: tle-sees? ( view -- flag ) tle tle-n @ ['] tle-holds? any? nip ;
 : tle-tail? ( -- flag ) tle tle-n @ ['] tle-placed? all? ;
 \ ?n's type, kind and context; ?n xs; e delayed-assigned or assigned.
 : tl-aux-kind ( -- kind )

@@ -44,10 +44,19 @@
 \ i: simp-lemma-proof ( i -- d ),
 \ simp-lemma-rfl? and simp-lemma-perm? ( i -- flag ), its origin
 \ simp-lemma-origin ( i -- d ) and simp-lemma-inv? ( i -- flag ) (Lean's
-\ Origin .decl d _ inv); simp-lemma-count ( -- n ); simp-lemma-of? ( d
-\ inv -- flag ), whether a kept lemma has that origin (the set's
-\ lemmaNames, SimpTheorems.lean:602; a left-out lemma's origin is not
-\ kept, so erasing it leaves it to be refused where it is reached). A
+\ Origin .decl d _ inv), simp-lemma-o ( i -- o ) as one origin cell;
+\ simp-lemma-count ( -- n ); simp-lemma-of? ( o -- flag ), whether a
+\ kept lemma has origin o (the set's lemmaNames, SimpTheorems.lean:602;
+\ a left-out lemma's origin is not kept, so erasing it leaves it to be
+\ refused where it is reached).
+\ Simp's origins (Lean's Origin, SimpTheorems.lean:73-118) as one
+\ non-negative cell, the one encoding simp/theorems.fs uses too (review
+\ simp-family-1-d M4): lf-simp-origin ( key kind inv? -- o ), its key
+\ (a data declaration, a text declaration, a free variable or a number),
+\ kind (so-k-data, so-k-text, so-k-fvar, so-k-stx, so-k-none: a
+\ left-out lemma's, equal to no other; so-k-unfold: a name in the set's
+\ toUnfold) and inv (bit 0); so-key, so-kind ( o -- x ), so-inv?
+\ so-decl? ( o -- flag ). A
 \ simproc p: simp-proc-keys ( p -- k n ), simp-proc-rank
 \ ( p -- rank ), simp-proc-dsimproc? and simp-proc-post? ( p -- flag ),
 \ simp-proc-name ( p --
@@ -65,7 +74,6 @@
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/lib.fs
 require ../lib/slab.fs
-require ../lib/find.fs
 require ./elab-data.fs
 require ./simp-data.fs
 
@@ -256,11 +264,17 @@ ssp-form ' ssp-clear s" simproc" elab-add-kind41 constant simp-proc-kind
 : simp-lemma-origin ( i -- d ) ssl ssl-origin @ ;
 : simp-lemma-inv? ( i -- flag ) ssl ssl-inv @ ;
 : simp-lemma-count ( -- n ) ss-lemmas slab-count ;
-: ssl-key ( d inv -- key ) 1 and swap 2* or ;
-: ssl-key-at ( i -- key ) dup simp-lemma-origin swap simp-lemma-inv? ssl-key ;
-: ssl-of? ( key i -- key flag ) ssl-key-at over = ;
-: simp-lemma-of? ( d inv -- flag )
-  ssl-key simp-lemma-count ['] ssl-of? find-index dup if nip then ;
+0 constant so-k-data   1 constant so-k-text    2 constant so-k-fvar
+3 constant so-k-stx    4 constant so-k-none    5 constant so-k-unfold
+: lf-simp-origin ( key kind inv? -- o ) 1 and >r swap 3 lshift or 1 lshift r> or ;
+: so-key ( o -- key ) 4 rshift ;
+: so-kind ( o -- kind ) 2/ 7 and ;
+: so-inv? ( o -- flag ) 1 and 0<> ;
+: so-decl? ( o -- flag ) so-kind so-k-fvar < ;   \ .decl: a data or a text declaration
+: simp-lemma-o ( i -- o )
+  dup simp-lemma-origin so-k-data rot simp-lemma-inv? lf-simp-origin ;
+: ssl-of? ( o i -- o flag ) simp-lemma-o over = ;
+: simp-lemma-of? ( o -- flag ) simp-lemma-count ['] ssl-of? any? nip ;
 : simp-proc-keys ( p -- k n ) ssp ssp-value elab-value-keys ;
 : simp-proc-rank ( p -- rank ) ssp ssp-value elab-value-rank@ ;
 : simp-proc-dsimproc? ( p -- flag ) ssp ssp-dsimproc @ ;

@@ -21,6 +21,5 @@ src/front/simp-set-data.fs:ssl-rank!  a kept lemma's step of its form table, bes
 src/front/simp-set-data.fs:ssj-rank!  a left-out lemma's step of its form table, beside ssl-rank! a kept lemma's: both call the one member word ss-rank!
 src/front/data-index.fs:lf-rix-status  a record's status cell read (data-index.fs's slab of cells), not core/input.fs's rule cell: two records' readers
 src/front/tactic-core.fs:lf-tac-arg-mod  a field of the step's argument beside lf-tac-arg-symm?'s and lf-tac-arg-span's, each its own reader of the record
-src/front/simp-set-data.fs:ssl-key  a simp origin's key (declaration and direction in one cell, as Lean's Origin.decl), not term-printer.fs's packed print flags of src/present
 src/front/eqn-data.fs:eqe-list  an eqns record's step of its form table (its record in eqd-eqns), beside eqm-list a match_eqns record's (eqd-matches): both call the one member word eqd-list
 src/front/eqn-data.fs:eqm-list  a match_eqns record's step of its form table (its record in eqd-matches), beside eqe-list an eqns record's: both call the one member word eqd-list

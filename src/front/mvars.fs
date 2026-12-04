@@ -884,7 +884,7 @@ end-structure
 : mv-arg-mvar? ( addr k -- addr flag ) over swap lf-cref-pair@ drop mv-has-mvar? ;
 : mv-sort-mvar? ( node -- flag ) lf-term-first@ mv-has-mvar? ;
 : mv-const-mvar? ( node -- flag )
-  lf-const-slot lf-cref-pairs ['] mv-arg-mvar? find-index dup if nip then ;
+  lf-const-slot lf-cref-pairs ['] mv-arg-mvar? any? nip ;
 : mv-kept? ( node xt -- flag ) mv-named? if execute 0= else 2drop false then ;
 : mv-sort-build ( node -- image )
   dup ['] mv-sort-mvar? mv-kept? if exit then

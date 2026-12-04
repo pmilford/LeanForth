@@ -57,7 +57,6 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 require ../../lib/lib.fs
 require ../../lib/slab.fs
 require ../../lib/context.fs
-require ../../lib/find.fs
 require ../../core/terms.fs
 require ../congr-thms.fs
 require ../synth.fs
@@ -108,7 +107,7 @@ end-structure
 : sc-kind<> ( addr i -- addr flag ) 2dup cells + @ swap sc-kind <> ;
 : sc-kinds= ( addr n -- flag )
   dup sm-n <> if 2drop false exit then
-  ['] sc-kind<> find-index dup if nip then 0= ;
+  ['] sc-kind<> any? nip 0= ;
 : sc-head ( -- f ) sm-act-e lf-meta-head ;
 \ mkCongrSimpForConst?: f.congr_simp, when the library realized it with
 \ the kinds computed.

@@ -89,7 +89,8 @@ T{ s" t._simp_1_1" helper? s" t._simp_1_2" helper? s" t._simp_1_3" helper?
 T{ aa s" by-probe by-rfl" ran 0 got@ drop -> 0 true }T
 T{ s" Nat.not_lt" decl lf-defeq-tag? -> false }T
 T{ s" t" decl ' lf-defeq-tag? outcome-of nip -> outcome-unsupported }T
-s" t" decl false lf-simp-decl-origin constant o-t   \ no data: a negative origin
+s" t" decl constant d-t
+d-t false lf-simp-decl-origin constant o-t   \ no data: a text origin, t's own
 \ A file's t._simp_1_1 is taken (mkUniqueName's isConflict): skipped.
 \ (The slice's helpers of Init are all private: no text theorem can be
 \ named after their theorems, so a library name taken is not tested.)
@@ -268,9 +269,15 @@ T{ lf-simp-set-new az true lf-simp-add-decl az true o-az' lf-simp-add-decl-as
    o-az lf-simp-lemma? o-az lf-simp-erased? o-az' lf-simp-lemma? -> false true true }T
 \ Each .stx origin its own; a .fvar origin no declaration's.
 T{ lf-simp-stx-origin lf-simp-stx-origin = -> false }T
-T{ x0 lf-simp-o-fvar lf-simp-origin dup lf-simp-erase lf-simp-erased? -> false }T
+T{ x0 lf-simp-fvar-origin dup lf-simp-erase lf-simp-erased? -> false }T
 \ A text theorem's origin (no data): no rule of the set, nothing erased.
-T{ o-t 0< o-t lf-simp-erase o-t lf-simp-erased? -> true false }T
+T{ o-t so-kind o-t so-key d-t = o-t lf-simp-erase o-t lf-simp-erased?
+   -> so-k-text true false }T
+\ The one encoding (simp-set-data.fs, review M4): key, kind and inv back.
+T{ 12345 so-k-stx true lf-simp-origin dup so-key over so-kind rot so-inv?
+   -> 12345 so-k-stx true }T
+T{ 7 so-k-data false lf-simp-origin dup 0< swap so-decl? 7 so-k-fvar true lf-simp-origin so-decl?
+   -> false true false }T
 
 \ ---- 1. -' and '* (elabSimpArgs, Elab/Tactic/Simp.lean:411-471): '*
 \ adds the propositions, -' h after it drops h; -' h before '* not

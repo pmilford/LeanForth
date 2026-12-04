@@ -27,11 +27,12 @@
 \   head-only keys (lf-dt-path-head, noIndexAtArgs true, 509); rfl false
 \   (isRflProof of a term that is no constant). lf-simp-add-hyp ( h post
 \   -- ): the same with a new .stx origin.
-\ - Origins (SimpTheorems.lean:73-118, 599-690): lf-simp-decl-origin ( d
-\   inv -- o ), lf-simp-stx-origin ( -- o ) (a new one each call),
-\   lf-simp-origin ( key code -- o ) (lf-simp-o-fvar with a free
-\   variable); a theorem added erases its origin's converse where that is
-\   a lemma (eraseFwdIfBwd) and puts its origin in lemmaNames;
+\ - Origins (SimpTheorems.lean:73-118, 599-690; one cell, encoded by
+\   simp-set-data.fs's lf-simp-origin): lf-simp-decl-origin ( d inv --
+\   o ), lf-simp-stx-origin ( -- o ) (a new one each call),
+\   lf-simp-fvar-origin ( fvar -- o ); a theorem added erases its
+\   origin's converse where that is a lemma (eraseFwdIfBwd) and puts its
+\   origin in lemmaNames;
 \   lf-simp-lemma? ( o -- flag ) isLemma; lf-simp-erased? ( o -- flag );
 \   lf-simp-erase-core ( o -- ) eraseCore (erased, out of lemmaNames, a
 \   declaration's name out of toUnfold); lf-simp-erase ( o -- ) erase (a
@@ -97,15 +98,12 @@ begin-structure /sts
   field: sts-stx      \ the last .stx origin's number
 end-structure
 /sts context-record: sts
-\ Origins (SimpTheorems.lean:73-118): one cell, a key times 8 plus a code:
-\ .decl d _ inv (key d's data declaration, or a text declaration's d
-\ inverted; code 0, 1 with inv), .fvar h (key h, 2), .stx (a number of
-\ its own, 3); 4 a left-out lemma's (its origin not kept: never equal to
-\ another), 5 a declaration's name in the set's toUnfold.
-0 constant lf-simp-o-decl   1 constant lf-simp-o-inv   2 constant lf-simp-o-fvar
-3 constant lf-simp-o-stx   4 constant sth-o-none   5 constant sth-o-unfold
-: lf-simp-origin ( key code -- o ) swap 8 * + ;
-: so-decl? ( o -- flag ) 7 and 2 < ;
+\ Origins (SimpTheorems.lean:73-118): simp-set-data.fs's one cell, its
+\ key and kind: .decl d _ inv (d's data declaration, so-k-data, or a text
+\ declaration d, so-k-text; inv its bit), .fvar h (h, so-k-fvar), .stx (a
+\ number of its own, so-k-stx); a left-out lemma's (so-k-none: its origin
+\ not kept, never equal to another); a declaration's name in the set's
+\ toUnfold (its data declaration, so-k-unfold).
 \ The set's lemmaNames, erased and toUnfold (599-610) as flags of the
 \ origins named so far: simp-origins, a memo (lib/memo.fs) from an
 \ origin to its flags, none for an origin not in it; the default set's
@@ -143,22 +141,26 @@ end-structure
 : so-set ( o bits -- ) over so-flags@ or swap so-flags! ;
 : so-clear ( o bits -- ) invert over so-flags@ and swap so-flags! ;
 : lf-simp-erased? ( o -- flag ) so-flags@ so-erased and 0<> ;
-\ Origin keys: a declaration's (its data declaration, else d inverted),
-\ a hypothesis's or term's (mkFreshId, Elab/Tactic/Simp.lean:362, 369).
-: lf-simp-decl-origin ( d inv -- o )
-  1 and >r dup lf-menv-elab if nip else invert then r> lf-simp-origin ;
+\ Origin keys: a declaration's (its data declaration, else d itself), a
+\ hypothesis's or term's (mkFreshId, Elab/Tactic/Simp.lean:362, 369).
+: so-decl-key ( d -- key kind )
+  dup lf-menv-elab if nip so-k-data else so-k-text then ;
+: lf-simp-decl-origin ( d inv -- o ) >r so-decl-key r> lf-simp-origin ;
 : lf-simp-stx-origin ( -- o )
-  1 sts sts-stx +! sts sts-stx @ lf-simp-o-stx lf-simp-origin ;
+  1 sts sts-stx +! sts sts-stx @ so-k-stx false lf-simp-origin ;
+: lf-simp-fvar-origin ( fvar -- o ) so-k-fvar false lf-simp-origin ;
+\ A data declaration's key, else none.
+: so-data-key ( o -- key true | false )
+  dup so-kind so-k-data = if so-key true else drop false then ;
 \ toUnfold (isDeclToUnfold, 662): the default set's simp_unfold records,
 \ less the names erased (eraseCore, 615).
-: so-unfold ( d -- o ) sth-o-unfold lf-simp-origin ;
+: so-unfold ( d -- o ) so-k-unfold false lf-simp-origin ;
 : so-unfolds? ( d -- flag )
   dup simp-unfold? if so-unfold lf-simp-erased? 0= else drop false then ;
 : lf-simp-unfold? ( d -- flag ) lf-simp-default? if so-unfolds? else drop false then ;
 \ isLemma (668): an entry's word, else the default set's data.
 : so-data? ( o -- flag )
-  dup 0< over so-decl? 0= or lf-simp-default? 0= or if drop false exit then
-  dup 3 rshift swap 1 and simp-lemma-of? ;
+  dup so-kind so-k-data = lf-simp-default? and if simp-lemma-of? else drop false then ;
 : lf-simp-lemma? ( o -- flag )
   dup so-flags@ dup so-in and if 2drop true exit then so-out and if drop false exit then
   so-data? ;
@@ -166,7 +168,7 @@ end-structure
 \ toUnfold (toUnfoldThms are not in the data: none to erase).
 : lf-simp-erase-core ( o -- )
   dup so-in so-clear dup so-erased so-out or so-set
-  dup so-decl? over 0< 0= and if 3 rshift so-unfold so-erased so-set else drop then ;
+  so-data-key if so-unfold so-erased so-set then ;
 : lf-simp-unerase ( o -- ) so-erased so-clear ;   \ unerase (640)
 \ eraseTheorem (Main.lean:886): xt run with o erased (eraseCore), o's
 \ flags put back after, as Lean erases it in a copy of the context. A
@@ -179,7 +181,7 @@ end-structure
 \ the name one to unfold; else its converse's when that is a lemma; else
 \ Lean's warning "does not have the [simp] attribute" (689), which
 \ changes nothing (LeanForth prints no warning).
-: so-unfold-name? ( o -- flag ) dup 0< if drop false else 3 rshift lf-simp-unfold? then ;
+: so-unfold-name? ( o -- flag ) so-data-key if lf-simp-unfold? else false then ;
 \ The converse of a declaration's origin erased where it is a lemma
 \ (erase's second case; addSimpTheorem's eraseFwdIfBwd, 634).
 : so-erased-if-lemma ( o -- ) dup lf-simp-lemma? if lf-simp-erase-core else drop then ;
@@ -267,8 +269,7 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-constant lf-tag-fvar lf-tag-mvar lf-tag-
 : sth-v-rfl ( v -- flag ) dup 0< if drop true else simp-lemma-rfl? then ;
 : sth-v-data ( v -- x ) dup 0< if drop -1 else 1+ then ;
 : sth-v-origin ( v -- o )
-  dup 0< if drop 0 sth-o-none lf-simp-origin exit then
-  dup simp-lemma-origin swap simp-lemma-inv? 1 and lf-simp-origin ;
+  dup 0< if drop 0 so-k-none false lf-simp-origin else simp-lemma-o then ;
 : sth-put ( v addr xt off -- v addr ) >r >r over r> execute over r> + ! ;
 : sth-fill ( v addr -- )
   dup /sth erase true over sth-decl? !  ['] sth-v-rfl 0 sth-rfl sth-put

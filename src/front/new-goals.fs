@@ -45,7 +45,6 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 require ../lib/lib.fs
 require ../lib/bounds.fs
 require ../lib/runs.fs
-require ../lib/find.fs
 require ../lib/decimal.fs
 require ../author/errors.fs
 require ./mvars.fs
@@ -81,7 +80,7 @@ require ./meta-tactic/goal.fs
 : tng-placeholder ( mvar -- )
   dup lf-elab-hole drop nip if drop lf-tac-unported then
   ['] tng-context. lf-tac-detail lfa-e-tac-placeholder lf-tac-stop ;
-: tng-others? ( mvars -- flag ) dup run-count ['] tng-other? find-index dup if nip then ;
+: tng-others? ( mvars -- flag ) dup run-count ['] tng-other? any? nip ;
 : lf-tac-log-unassigned ( mvars -- )
   dup run-count 0= if drop exit then
   dup tng-others? if drop lfa-e-tac-unassigned lf-tac-fail then run-last tng-placeholder ;

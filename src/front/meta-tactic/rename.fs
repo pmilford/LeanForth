@@ -25,7 +25,6 @@ require ../../lib/lib.fs
 require ../../lib/slab.fs
 require ../../lib/runs.fs
 require ../../lib/context.fs
-require ../../lib/find.fs
 require ../../core/name-equal.fs
 require ../../author/errors.fs
 require ../mvars.fs
@@ -56,7 +55,7 @@ end-structure
 : mrn-newer ( j k -- j flag )   \ local k, newer than j, the user can name
   mrn-local dup mrn-user? if mrn-named-as? else drop false then ;
 : mrn-same? ( j k -- j flag ) 2dup < if mrn-newer else drop false then ;
-: mrn-shadowed? ( j -- flag ) mrn-count ['] mrn-same? find-index dup if nip then ;
+: mrn-shadowed? ( j -- flag ) mrn-count ['] mrn-same? any? nip ;
 : mrn-renames? ( j -- flag ) dup mrn-shadowed? swap mrn-local lf-local-inaccessible? or ;
 
 \ ---- A local's turn: the last name left, _ renaming none.

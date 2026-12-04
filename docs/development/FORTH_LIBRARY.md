@@ -1177,7 +1177,10 @@ searches of at most 7 declarations (4.45 on average), and goals.fs's
 first open goal (since replaced, above) 33 searches of 1 goal; the other
 callers were not reached by that text.
 Tested in `tests/lib/lib.fs` (both engines); fault
-`rfa-find-index-off-by-one`.
+`rfa-find-index-off-by-one`. A caller that needs only whether some k
+holds uses `any? nip` (`outcome.fs`), not `find-index dup if nip then`:
+eight such copies in `src/front` were replaced (review simp-family-1-d
+M4, 2026-12-03).
 
 `find-last-index ( x n xt -- k true | false )` (`find.fs`, review
 tactic-a2ii B3b, 2026-11-18) is the same search from the end, k = n-1 down
