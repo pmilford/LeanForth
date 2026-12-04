@@ -64,7 +64,7 @@
 \
 \ Interface: /memo memo-init memo-free memo-live? memo-count memo-bytes
 \ memo-find memo-put memo-at memo-claim memo@ memo! memo-clear memo-empty
-\ memo-cut memo-check! memo-admit! memo-small. State: none of its own;
+\ memo-ready memo-cut memo-check! memo-admit! memo-small. State: none of its own;
 \ every word takes a memo record made by the caller (in the dictionary or
 \ inside a larger record, which may move: a member of a checker context
 \ moves while modules load), which owns its heap blocks (the table and
@@ -220,6 +220,12 @@ lf-lib set-current
 : memo-empty ( memo -- )
   dup memo-live? 0= if drop exit then
   dup memo-small? if memo-clear else memo-remake then ;
+\ A memo made ready for a new run: a live one emptied (memo-empty, its
+\ shape and hooks kept: kcells and vcells unread), else made with that
+\ shape (memo-init); full when the heap refuses either table.
+: memo-ready ( kcells vcells memo -- outcome )
+  dup memo-live? 0= if memo-init exit then
+  nip nip dup memo-empty memo-live? if outcome-ok else outcome-full then ;
 \ Take out the entries from the n-th on, newest first.
 : memo-cut ( n memo -- )
   swap 0 max swap begin 2dup memo-count < while dup memo-drop-last repeat 2drop ;

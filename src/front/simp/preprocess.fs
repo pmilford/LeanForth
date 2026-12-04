@@ -196,12 +196,12 @@ end-structure
   spp-out slab-at dup spo-type @ lf-instantiate! swap spo-proof @ lf-instantiate! ;
 : spp-helper ( post o i -- )
   spp-part spp-src spp-defeq lf-aux-simp lf-aux-lemma drop -rot lf-simp-add-decl-as ;
-: spp-helpers ( post o -- ) spp-out slab-count 0 ?do 2dup i spp-helper loop 2drop ;
+: spp-helpers ( d post o -- ) spp-out slab-count 0 ?do 2dup i spp-helper loop 2drop drop ;
 \ The request: the walk's mode and source kept, d's origin .decl d post inv.
 : spp-request ( d post inv -- d post o )
   dup spp spp-inv ! >r over spp spp-source ! over r> lf-simp-decl-origin ;
 : lf-simp-add-const ( d post inv -- )
   spp-request ['] spp-const-walk lf-with-new-locals
-  if lf-simp-add-decl-as exit then rot drop ['] spp-helpers lf-with-simp-keys ;
+  if lf-simp-add-decl-as exit then ['] spp-helpers lf-with-simp-keys ;
 
 base !   \ the BASE this file was loaded with

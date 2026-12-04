@@ -107,7 +107,8 @@ end-structure
 
 \ ---- Shared steps.
 : eqd-has? ( d role -- flag ) sd-index memo-at 0<> ;
-: eqd-listed? ( d -- flag ) dup eqd-eqns-role eqd-has? swap eqd-match-role eqd-has? or ;
+: eqd-listed? ( d -- flag )
+  dup eqd-eqns-role eqd-has? if drop true else eqd-match-role eqd-has? then ;
 \ d filed under role already, or both left out and given equations or
 \ templates (review simp-family-1-d L4).
 : eqd-taken? ( d role -- flag )

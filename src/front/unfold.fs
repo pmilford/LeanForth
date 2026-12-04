@@ -77,16 +77,14 @@ require ./term-eqv.fs
 
 \ ---- deltaDefinition and deltaBetaDefinition: d's value with const's
 \ universe arguments for its parameters (instantiateValueLevelParams);
-\ applied to the arguments in uf-args, a lambda value with head beta
-\ (betaRev), any other as it is.
+\ applied to the arguments in uf-args (betaRev: instantiate.fs's
+\ lf-meta-beta-rev).
 : uf-at-levels ( value d -- value' outcome )
   lf-menv-params >r 0 uf-levels slab-at r> lf-meta-instantiate-level-params ;
 : uf-value ( d const -- value outcome )
   uf-levels lf-meta-levels-fill ok-then? 0= if no-result exit then
   dup lf-menv-value 0= if drop-invalid no-result exit then swap uf-at-levels ;
-: uf-beta ( value -- e' outcome )
-  dup lf-term-lam? swap uf-args lf-meta-apply-all
-  ok-then? 0= if nip no-result exit then swap if lf-meta-head-beta else outcome-ok then ;
+: uf-beta ( value -- e' outcome ) uf-args lf-meta-beta-rev ;
 : uf-delta-beta ( d const -- e' outcome )
   uf-value ['] uf-beta ok-apply ;
 \ instantiateValueLevelParams: d's value with const's universe arguments.

@@ -37,6 +37,8 @@ require ../front/whnf.fs
 require ../front/beta-inst.fs
 require ../front/infer.fs
 require ../front/defeq-delta.fs
+\ Core.transform and zetaDeltaFVars (simp family slice 2).
+require ../front/transform.fs
 require ../front/goal-print.fs
 require ../front/instances.fs
 \ Simp's congruence argument kinds (plan FE9 slice SL1a-1).

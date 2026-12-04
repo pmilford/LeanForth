@@ -173,16 +173,16 @@ reason = "TB2: a type with an open metavariable taken (findMaxFVar would look at
 [[fault]]
 id = "tb2-delta-no-args"
 file = "src/front/meta-tactic/delta.fs"
-old = '''  mdl-args lf-meta-spine ['] mdl-value ok-apply ['] mdl-beta ok-apply mdl-made ;'''
-new = '''  mdl-args lf-meta-spine ['] mdl-value ok-apply mdl-made ;'''
+old = '''  mdl-args lf-meta-spine ['] mdl-value ok-apply ['] mdl-beta ok-apply lf-must ;'''
+new = '''  mdl-args lf-meta-spine ['] mdl-value ok-apply lf-must ;'''
 test = "$GFORTH tests/front/tactics/batch-a/test.fs"
 reason = "TB2: delta? puts in the value without the application's arguments"
 
 [[fault]]
 id = "tb2-delta-no-beta"
 file = "src/front/meta-tactic/delta.fs"
-old = '''  mdl-args lf-meta-apply-all ['] lf-meta-head-beta ok-apply ['] mdl-zeta ok-apply ;'''
-new = '''  mdl-args lf-meta-apply-all ['] mdl-zeta ok-apply ;'''
+old = ''': mdl-beta ( value -- e outcome ) mdl-args lf-meta-beta-rev ['] mdl-zeta ok-apply ;'''
+new = ''': mdl-beta ( value -- e outcome ) mdl-args lf-meta-apply-all ['] mdl-zeta ok-apply ;'''
 test = "$GFORTH tests/front/tactics/batch-a/test.fs"
 reason = "TB2: delta? without betaRev (the value's lambdas left applied)"
 
@@ -203,28 +203,12 @@ test = "$GFORTH tests/front/tactics/batch-a/test.fs"
 reason = "TB2: a theorem's name leaves the term as it is, where Lean would put the proof in"
 
 [[fault]]
-id = "tb2-delta-revisit-ignored"
+id = "tb2-delta-revisit-skipped"
 file = "src/front/meta-tactic/delta.fs"
-old = '''  lf-annot-strip lf-term-lam? if mdl-head? else drop false then ;'''
-new = '''  2drop false ;'''
+old = '''  dup mdl-head? if mdl-delta lf-tf-visit else lf-tf-continue then ;'''
+new = '''  dup mdl-head? if mdl-delta lf-tf-done else lf-tf-continue then ;'''
 test = "$GFORTH tests/front/tactics/batch-a/test.fs"
-reason = "TB2 review 3: an argument of name with a lambda image is put in, leaving a redex Lean expands"
-
-[[fault]]
-id = "tb2-delta-revisit-any-lambda"
-file = "src/front/meta-tactic/delta.fs"
-old = '''  lf-annot-strip lf-term-lam? if mdl-head? else drop false then ;'''
-new = '''  lf-annot-strip lf-term-lam? nip ;'''
-test = "$GFORTH tests/front/tactics/batch-a/test.fs"
-reason = "TB2 review 3: any lambda argument refused, though Lean keeps one not of name ((fun x => x) a)"
-
-[[fault]]
-id = "tb2-delta-images-unchecked"
-file = "src/front/meta-tactic/delta.fs"
-old = '''  mdl mdl-decl @ swap lf-unfold-value ['] mdl-images ok-and ;'''
-new = '''  mdl mdl-decl @ swap lf-unfold-value mdl-images drop ;'''
-test = "$GFORTH tests/front/tactics/batch-a/test.fs"
-reason = "TB2 review 3: the arguments' revisit check made but its unsupported dropped"
+reason = "TB2 review 3 (simp family slice 2): delta?'s term not visited again (Core.transform's .visit), leaving @id (N → N) Nat.succ a where Lean expands it to Nat.succ a"
 
 # ---- meta-tactic/contradiction.fs
 [[fault]]

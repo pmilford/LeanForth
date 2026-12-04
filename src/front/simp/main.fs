@@ -397,7 +397,7 @@ defer sm-loop-call ( e cont -- e frames xt )
 
 \ ---- Simp.main: the run.
 : sm-cache-ready ( -- )
-  sm-cache memo-live? if sm-cache memo-clear else 1 2 sm-cache memo-init lf-must then ;
+  1 2 sm-cache memo-ready lf-must ;
 : sm-ready ( max -- )
   sm-frames frame-busy? if lf-unported then
   sm sm-max ! 0 sm sm-steps ! sm-acts slab-clear sm-xs slab-clear sm-cache-ready

@@ -30,6 +30,7 @@ T{ [defined] memo-find [defined] memo-put [defined] memo-at [defined] memo-claim
    [defined] memo@ [defined] memo! -> true true true true true true }T
 T{ [defined] memo-clear [defined] memo-empty [defined] memo-cut [defined] memo-check!
    [defined] memo-admit! [defined] memo-small -> true true true true true true }T
+T{ [defined] memo-ready -> true }T
 T{ [defined] memo-table [defined] memo-hash [defined] memo-add [defined] memo-probe
    [defined] memo-mix [defined] memo-hooks -> false false false false false false }T
 T{ memo-small -> 1024 }T
@@ -209,6 +210,14 @@ T{ 2000 puts 1 heap-refusals ! c memo-empty c dead? blocks -> false 0 0 0 }T
 T{ 3 put -> outcome-invalid }T
 1 1 c memo-init made
 T{ 3 put c memo-count admits @ -> outcome-ok 1 2000 }T
+\ memo-ready: a live memo emptied, its shape kept (the shape given is not
+\ read); a memo that is not live made; full when the heap refuses either.
+T{ 9 9 c memo-ready c memo-count c memo-live? -> outcome-ok 0 true }T
+T{ 3 put c memo-count 3 0 c memo@ -> outcome-ok 1 1003 true }T
+T{ 2000 puts 1 heap-refusals ! 1 1 c memo-ready c dead? blocks -> outcome-full false 0 0 0 }T
+T{ 1 heap-refusals ! 1 1 c memo-ready c dead? -> outcome-full false 0 0 }T
+T{ 1 1 c memo-ready c dead? -> outcome-ok true 0 16 u32s }T
+T{ 3 put c memo-count -> outcome-ok 1 }T
 c memo-free
 T{ blocks -> 0 }T
 

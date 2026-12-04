@@ -18,3 +18,102 @@ old = '''  dup eqd-left-role = if drop eqd-listed? exit then'''
 new = '''  dup eqd-left-role = if 2drop false exit then'''
 test = "$GFORTH tests/front/eqn-data.fs"
 reason = "review simp-family-1-d L4: an eqns_left_out record after an eqns or match_eqns record of the same declaration read, where the reader refuses it with error 53"
+
+# ---- src/front/transform.fs (Core.transform, zetaDeltaFVars)
+[[fault]]
+id = "transform-cache-ignored"
+file = "src/front/transform.fs"
+old = '''  dup 0 xf-cache memo@ if nip true else false then ;'''
+new = '''  false ;'''
+test = "$GFORTH tests/front/transform.fs"
+reason = "checkCache dropped: a shared node visited again (pre called four times on f x x where Lean calls it three times)"
+
+[[fault]]
+id = "transform-pre-visit-no-post"
+file = "src/front/transform.fs"
+old = '''    lf-tf-visit of xf-for-post xf-for! true endof'''
+new = '''    lf-tf-visit of xf-for-image xf-for! true endof'''
+test = "$GFORTH tests/front/transform.fs"
+reason = "pre's .visit e gives visit e, without visitPost on its image (Transform.lean:61)"
+
+[[fault]]
+id = "transform-post-visit-not-visited"
+file = "src/front/transform.fs"
+old = '''  xf xf-post @ execute lf-tf-visit = if xf-for-image xf-for! true else xf-finish then ;'''
+new = '''  xf xf-post @ execute drop xf-finish ;'''
+test = "$GFORTH tests/front/transform.fs"
+reason = "post's .visit e taken as the image, not visited (Transform.lean:57)"
+
+[[fault]]
+id = "transform-continue-old-node"
+file = "src/front/transform.fs"
+old = '''    drop xf-parts 0 endcase ;'''
+new = '''    2drop xff xff-key @ xf-parts 0 endcase ;'''
+test = "$GFORTH tests/front/transform.fs"
+reason = "pre's .continue e' visits the old node's parts instead of e''s (Transform.lean:63)"
+
+[[fault]]
+id = "transform-node-always-rebuilt"
+file = "src/front/transform.fs"
+old = '''  xf-app-kept? if exit then'''
+new = '''  xf-app-kept? drop'''
+test = "$GFORTH tests/front/transform.fs"
+reason = "an application whose parts are unchanged made again (with sharing off another node), where Lean's mkAppN of the same parts keeps the term"
+
+[[fault]]
+id = "transform-depth-unlimited"
+file = "src/front/transform.fs"
+old = '''  xf-frames slab-count xf-depth-max > if lf-unported then'''
+new = ''''''
+test = "$GFORTH tests/front/transform.fs"
+reason = "no limit on the visits in progress: a term 400 binders deep transformed where the module answers unsupported"
+
+[[fault]]
+id = "transform-busy-after-throw"
+file = "src/front/transform.fs"
+old = '''  xf-start ['] xf-run catch xf-end throw ;'''
+new = '''  xf-start xf-run xf-end ;'''
+test = "$GFORTH tests/front/transform.fs"
+reason = "a hook's throw leaves the run marked in progress: every later transform refused"
+
+[[fault]]
+id = "transform-busy-before-cache"
+file = "src/front/transform.fs"
+old = '''  xf xf-busy @ if lf-unported then 1 1 xf-cache memo-ready lf-must'''
+new = '''  true xf xf-busy ! 1 1 xf-cache memo-ready lf-must'''
+test = "$GFORTH tests/front/transform.fs"
+reason = "the run marked in progress before the cache is made: a heap refusal there leaves every later transform refused, and a nested run is no longer refused"
+
+[[fault]]
+id = "zeta-delta-head-only-alone"
+file = "src/front/transform.fs"
+old = ''': tzd-head? ( e -- flag ) lf-meta-app-head tzd tzd-fvar @ = ;'''
+new = ''': tzd-head? ( e -- flag ) tzd tzd-fvar @ = ;'''
+test = "$GFORTH tests/front/transform.fs"
+reason = "zetaDeltaFVars tests e itself, not e.getAppFn: v x keeps v and leaves a redex"
+
+# ---- src/front/instantiate.fs (Expr.betaRev)
+[[fault]]
+id = "beta-rev-annotation-kept"
+file = "src/front/instantiate.fs"
+old = '''  swap lf-annot-strip dup lf-term-lam? >r swap lf-meta-apply-all'''
+new = '''  swap dup lf-term-lam? >r swap lf-meta-apply-all'''
+test = "$GFORTH tests/front/transform.fs"
+reason = "betaRev's preserveMData false: an annotation at the value's head kept, so an annotated lambda is not reduced"
+
+[[fault]]
+id = "beta-rev-application-reduced"
+file = "src/front/instantiate.fs"
+old = '''  r> if ['] lf-meta-head-beta ok-apply then ;'''
+new = '''  r> drop ['] lf-meta-head-beta ok-apply ;'''
+test = "$GFORTH tests/front/transform.fs"
+reason = "betaRev reduces only a lambda value: ((fun a => a) y) x would be reduced to y x"
+
+# ---- src/lib/memo.fs
+[[fault]]
+id = "memo-ready-not-emptied"
+file = "src/lib/memo.fs"
+old = '''  nip nip dup memo-empty memo-live? if outcome-ok else outcome-full then ;'''
+new = '''  nip nip drop outcome-ok ;'''
+test = "$GFORTH tests/lib/memo.fs"
+reason = "a live memo made ready keeps its entries: a transform or simp run would find the last run's images"

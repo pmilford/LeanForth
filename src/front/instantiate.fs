@@ -32,6 +32,11 @@
 \   lf-meta-head-beta-keep ( term -- term' outcome ) keeps it there
 \   instead (preserveMData, deltaBetaDefinition's smart path). Every walk
 \   here carries an annotation with its key (Lean's mdata).
+\ - lf-meta-beta-rev ( f slab -- e outcome ): Expr.betaRev f with the
+\   arguments of a spine slab (meta-spine.fs's lf-meta-spine, last first):
+\   f with none; else f, the annotations at its head dropped, applied to
+\   them, a lambda with head beta (deltaBetaDefinition, delta?,
+\   Expr.beta; a value that is itself an application is not reduced).
 \ Each walk keeps its pending (node, depth) items on a heap stack and
 \ makes the image of each pair once (a memo table, as the cache of Lean's
 \ replace), so a DAG costs its size and no depth needs the host's stacks
@@ -181,3 +186,11 @@ end-structure
   in-state in-mdata ! dup lf-term-root? if hb-target else drop -1 outcome-invalid then ;
 : lf-meta-head-beta ( term -- term' outcome ) false hb-run ;
 : lf-meta-head-beta-keep ( term -- term' outcome ) true hb-run ;
+\ Expr.betaRev f args (Expr.lean:1592) with useZeta and preserveMData
+\ false, the arguments in slab as lf-meta-spine leaves them (last
+\ first): f itself with none; else f without the annotations at its head
+\ applied to them, with head beta when that is a lambda.
+: lf-meta-beta-rev ( f slab -- e outcome )
+  dup slab-count 0= if drop outcome-ok exit then
+  swap lf-annot-strip dup lf-term-lam? >r swap lf-meta-apply-all
+  r> if ['] lf-meta-head-beta ok-apply then ;
