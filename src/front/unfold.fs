@@ -5,12 +5,11 @@
 \ lf-meta-unfold ( e -- e' flag outcome ), Lean's unfoldDefinition? itself,
 \ which is defined there because a class projection needs whnf's machine
 \ (reduceProj? below).
-\ lf-unfold-step ( e -- e' code outcome ), at the configured transparency
-\ (meta-config.fs), in the environment of front/meta-env.fs, and
-\ lf-unfold-step-at ( e mode -- e' code outcome ), the same with the
-\ head's unfoldability checked at transparency mode (lf-tr-all:
-\ unfoldDefinition?'s ignoreTransparency, WHNF.lean:844, for simp's
-\ unfoldDefinitionAny?):
+\ lf-unfold-step-at ( e mode -- e' code outcome ), in the environment of
+\ front/meta-env.fs, the head's unfoldability checked at transparency
+\ mode (whnf.fs passes the configured one, meta-config.fs's
+\ lf-defeq-mode; lf-tr-all: unfoldDefinition?'s ignoreTransparency,
+\ WHNF.lean:844, for simp's unfoldDefinitionAny?):
 \ - f a1 .. an with a constant f that getUnfoldableConst? gives
 \   (GetUnfoldableConst.lean:78: a definition the transparency unfolds;
 \   an unknown name is invalid, as Lean throws): none (lf-unfold-none)
@@ -175,6 +174,5 @@ require ./term-eqv.fs
 : lf-unfold-step-at ( e mode -- e' code outcome )
   over lf-meta-app? if uf-spine exit then
   over lf-term-const? if uf-const else drop uf-none-of then ;
-: lf-unfold-step ( e -- e' code outcome ) lf-defeq-mode lf-unfold-step-at ;
 
 base !   \ the BASE this file was loaded with

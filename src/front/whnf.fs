@@ -34,7 +34,7 @@
 \ S3a: Nat.succ or one of the fourteen operations whose arguments pass
 \ withNatValue's test and whose whnf are literals or Nat.zero folds to a
 \ literal, or Bool.true or Bool.false; an exponent above 256 answers
-\ unsupported), then unfoldDefinition? (front/unfold.fs, lf-unfold-step):
+\ unsupported), then unfoldDefinition? (front/unfold.fs, lf-unfold-step-at):
 \ when it unfolds, whnf again on the result. lf-meta-unfold ( e -- e' flag outcome ) is
 \ unfoldDefinition? alone: the result and true, or e and false (none);
 \ lf-meta-unfold-at ( e mode -- e' flag outcome ) the same with the head's
