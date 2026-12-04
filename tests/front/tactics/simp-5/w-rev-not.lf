@@ -1,0 +1,8 @@
+\ Lean: theorem w_rev_not (a : Nat) : ¬a < a := by simp only [← Nat.lt_irrefl]
+\ Lean's error 503: ← on a rule of the form ¬ P (SimpTheorems.lean:369).
+theorem w_rev_not
+  Nat explicit: a
+  a a < Not
+:= by
+  by-simp-only[ ' Nat.lt_irrefl <- ]
+end w_rev_not

@@ -1,0 +1,8 @@
+\ Lean: theorem w_rev_true (a : Nat) : a ≤ a := by simp only [← Nat.le_refl]
+\ Lean's error 502: ← on a rule that rewrites to True (SimpTheorems.lean:386).
+theorem w_rev_true
+  Nat explicit: a
+  a a ≤
+:= by
+  by-simp-only[ ' Nat.le_refl <- ]
+end w_rev_true

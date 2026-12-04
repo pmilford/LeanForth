@@ -17,5 +17,5 @@ require ./exact.fs
 tac-shape-list lf-tactic: by-exacts[ constant tac-k-exacts
 s" exacts" tac-k-exacts lf-tactic-lean!
 
-: tes-run ( i -- ) dup lf-tac-args# 0 ?do dup i tex-exact loop lf-tac-done ;
+: tes-run ( i -- ) dup ['] tex-exact lf-tac-args-each lf-tac-done ;
 ' tes-run tac-k-exacts lf-tactic-action!

@@ -58,8 +58,8 @@ s" rwa" tac-k-rwa lf-tactic-lean!
 : trwa-close-fvar ( fvar -- ) lf-tac-step ['] trwa-using lf-tac-step-run ;
 : trwa-close-at ( fvar -- )
   ['] lf-tac-rfl-reducible lf-tac-try-lean if drop exit then trwa-close-fvar ;
-: trwa-rule ( fvar k -- fvar' ) lf-tac-step trw-local ;
-: trwa-rules ( fvar i -- fvar' ) lf-tac-args# 0 ?do i trwa-rule loop ;
+: trwa-rule ( fvar i k -- fvar' ) nip lf-tac-step trw-local ;
+: trwa-rules ( fvar i -- fvar' ) ['] trwa-rule lf-tac-args-fold ;
 : trwa-at ( i -- ) dup 0 lf-tac-loc-fvar swap trwa-rules trwa-close-at ;
 \ One hypothesis named, alone: evalRwaAt; any other location the legacy macro.
 : trwa-one? ( i -- flag )

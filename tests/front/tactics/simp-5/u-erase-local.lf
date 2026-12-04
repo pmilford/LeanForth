@@ -1,0 +1,12 @@
+\ Lean: theorem u_erase_local (p q : Prop) (hp : p) (hq : q) : p := by
+\   simp only [-hq, *]
+\ Not supported yet (99): before * Lean resolves -hq as a global constant
+\ (elabSimpArg, Elab/Tactic/Simp.lean:333-351), which LeanForth's reader
+\ has found as the hypothesis.
+theorem u_erase_local
+  Prop explicit: p Prop explicit: q
+  p explicit: hp q explicit: hq
+  p
+:= by
+  by-simp-only[ -' hq '* ]
+end u_erase_local

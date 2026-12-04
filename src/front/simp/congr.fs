@@ -213,11 +213,8 @@ end-structure
 \ arguments, Lean's zs, not supported yet) unified with the result, and
 \ the hypothesis with the proof over the locals.
 : sc-h ( -- mvar ) sc-hyps drop sc sc-k @ cells + @ sa sa-xs @ + sm-xs slab-at @ ;
-: sc-open-pi ( pi -- body ) dup lf-term-first@ sm-local ;
-: sc-reduced ( t -- t' pi? )
-  dup lf-whnf! dup lf-term-pi? if nip true else drop false then ;
-: sc-forall ( t -- body )
-  begin dup lf-term-pi? if sc-open-pi true else sc-reduced then 0= until ;
+: sc-x+ ( fvar -- ) sm-xs slab-push lf-must ;
+: sc-forall ( t -- body ) ['] sc-x+ lf-forall-open ;
 : sc-hxs-n ( -- addr n ) sc sc-hxs @ dup sm-xs slab-at swap sm-xs slab-since ;
 : sc-m ( -- m ) sc sc-htype @ lf-simp-sides nip lf-meta-head-args 0<> sc-refuse ;
 : sc-m-ok? ( e' -- flag ) sc-m swap ['] lf-defeq! lf-with-simp-meta ;

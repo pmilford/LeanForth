@@ -148,8 +148,10 @@ defer lf-simp-discharge ( x type -- flag )
 : sr-try ( e t n -- e' h true | false )
   srt srt-n ! dup srt srt-thm ! swap srt srt-e ! ['] sr-go lf-with-new-depth ;
 
-: sr-skip? ( rfl-only t -- flag ) lf-simp-thm-rfl? 0= and ;
-\ A candidate passed over (rfl-only), else checked before it is tried
+: sr-skip? ( rfl-only t -- flag )
+  dup lf-simp-thm-erased? if 2drop true exit then lf-simp-thm-rfl? 0= and ;
+\ A candidate passed over (its origin erased, Rewrite.lean:256's
+\ inErasedSet; or rfl-only), else checked before it is tried
 \ (theorems.fs's lf-simp-thm-usable: one the library lacks unsupported).
 : sr-candidate ( e rfl-only i -- e rfl-only e' h true | e rfl-only false )
   sr-pair >r 2dup sr-skip? if r> 2drop false exit then

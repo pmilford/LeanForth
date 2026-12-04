@@ -222,6 +222,10 @@ lfa-naturals + - * / % = ≠ < > ≤ <= ≥ >= ¬ ∧ /\ ∨ \/ ↔ <-> ∣ divi
 ' lfa-w-tactic lfa-word-both by-rewrite[
 ' lfa-w-tactic lfa-word-both ]
 ' lfa-w-tactic lfa-word-both <-
+' lfa-w-tactic lfa-word-both -'
+[defined] warnings [if] warnings @ warnings off [then]   \ '* spelt as a word
+' lfa-w-tactic lfa-word-both '*
+[defined] warnings [if] warnings ! [then]
 ' lfa-w-tactic lfa-word-both at[
 ' lfa-w-tactic lfa-word-both |
 ' lfa-w-tactic lfa-word-both =>

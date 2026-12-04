@@ -131,7 +131,14 @@ defer .typed ( t -- )
   lfa-this lf-fdecl-name @ dup .nm ."  type " lfa-this .univs 2 pick .typed cr
   .nm ."  value " dup .t cr ;
 : dump-closing ( type value -- type value ) dump-real @ execute dump-handed ;
+\ A helper theorem (front/aux-lemma.fs) as it is handed to the kernel,
+\ before the theorem whose proof made it (the Init simp harness, simp
+\ family slice 1).
+: dump-aux ( decl -- )
+  dup lf-fdecl-name @ .nm ."  type " dup .univs dup lf-fdecl-type @ .typed cr
+  dup lf-fdecl-name @ .nm ."  value " lf-fdecl-value @ .t cr ;
 : cli-dump ( -- code )
-  action-of lf-front-closing dump-real ! ['] dump-closing is lf-front-closing cli-line ;
+  action-of lf-front-closing dump-real ! ['] dump-closing is lf-front-closing
+  ['] dump-aux is lf-front-aux-handed cli-line ;
 : cli-dump-kinds ( -- code ) ['] .t-kinds is .typed cli-dump ;
 [then]

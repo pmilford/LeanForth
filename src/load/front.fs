@@ -60,6 +60,9 @@ require ../front/kabstract.fs
 require ../front/meta-check.fs
 \ The step log the runner keeps (branch s2-steps), written by check --steps.
 require ../front/step-log.fs
+\ Helper theorems a tactic declares in the user's file (simp family
+\ slice 1: Lean's mkAuxLemma), handed to the kernel before their theorem.
+require ../front/aux-lemma.fs
 \ The tactics that register themselves (tactic plug-in design, slices
 \ a2-ii and a2-iii): by-apply, by-assumption, by-constructor, on the
 \ tactic library and its goal operations (front/meta-tactic/).

@@ -42,8 +42,12 @@
 \ simp-lemma-keys ( v -- k n ), simp-lemma-rank ( v -- rank ),
 \ simp-lemma-prio ( v -- p ), simp-lemma-post? ( v -- flag ); of a record
 \ i: simp-lemma-proof ( i -- d ),
-\ simp-lemma-rfl? and simp-lemma-perm? ( i -- flag ); simp-lemma-count
-\ ( -- n ). A simproc p: simp-proc-keys ( p -- k n ), simp-proc-rank
+\ simp-lemma-rfl? and simp-lemma-perm? ( i -- flag ), its origin
+\ simp-lemma-origin ( i -- d ) and simp-lemma-inv? ( i -- flag ) (Lean's
+\ Origin .decl d _ inv); simp-lemma-count ( -- n ); simp-lemma-of? ( d
+\ inv -- flag ), whether a kept lemma has that origin (the set's
+\ lemmaNames, SimpTheorems.lean:602; a left-out lemma's origin is not
+\ kept, so erasing it leaves it to be refused where it is reached). A simproc p: simp-proc-keys ( p -- k n ), simp-proc-rank
 \ ( p -- rank ), simp-proc-dsimproc? and simp-proc-post? ( p -- flag ),
 \ simp-proc-name ( p --
 \ c-addr u ) (valid until the next read), simp-proc-count ( -- n ).
@@ -60,6 +64,7 @@
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/lib.fs
 require ../lib/slab.fs
+require ../lib/find.fs
 require ./elab-data.fs
 require ./simp-data.fs
 
@@ -67,6 +72,7 @@ begin-structure /ssl   \ a lemma, kept or left out
   /elab-value +field ssl-value   \ its keys and rank (elab-data.fs's)
   field: ssl-post   field: ssl-prio
   field: ssl-proof   field: ssl-rfl   field: ssl-perm   \ a kept lemma's
+  field: ssl-origin   field: ssl-inv   \ a kept lemma's origin: .decl origin _ inv
 end-structure
 begin-structure /ssp   \ a simproc entry
   /elab-value +field ssp-value   field: ssp-post   field: ssp-dsimproc
@@ -130,14 +136,15 @@ sss-form elab-keys-here  s" name" counted, s" simprocs" counted, 0 0 counted,
 sss-form ' sss-clear s" simp_set" elab-add-kind41 constant simp-set-kind
 
 \ ---- simp_lemma.
-: ssl-origin ( value i -- outcome ) drop c" origin" elab-member elab-decl nip ;
+: ssl-origin! ( value i -- outcome )
+  ssl ssl-origin swap c" origin" elab-member elab-decl sd-at! ;
 : ssl-proof! ( value i -- outcome )
   ssl ssl-proof swap c" proof" elab-member sd-theorem sd-at! ;
 : ssl-post! ( value i -- outcome ) ssl ss-post! ;
 : ssl-rfl! ( value i -- outcome ) ssl ssl-rfl c" rfl" ss-bool-at ;
 : ssl-perm! ( value i -- outcome ) ssl ssl-perm c" perm" ss-bool-at ;
 : ssl-flags ( value i -- outcome )
-  drop dup c" inv" ss-flag ok-then? if c" backward_rfl" ss-flag then ;
+  over swap ssl ssl-inv c" inv" ss-bool-at ok-then? if c" backward_rfl" ss-flag then ;
 : ssl-prio! ( value i -- outcome ) ssl ss-prio! ;
 : ssl-keys! ( value i -- outcome ) ssl ssl-value false ss-keys ;
 : ssl-rank! ( value i -- outcome ) ssl ss-rank! ;
@@ -148,7 +155,7 @@ sss-form ' sss-clear s" simp_set" elab-add-kind41 constant simp-set-kind
 : ssl-phase ( value i -- outcome ) nip dup ssl ssl-post @ false ss-phase ;
 : ssl-clear ( -- ) ss-lemmas ss-pre ss-post 3 slabs-clear ;
 here 0 , ' ss-lemmas ,
-  ' ss-set , ' ssl-origin , ' ssl-proof! , ' ssl-post! , ' ssl-rfl! , ' ssl-perm! ,
+  ' ss-set , ' ssl-origin! , ' ssl-proof! , ' ssl-post! , ' ssl-rfl! , ' ssl-perm! ,
   ' ssl-flags , ' ssl-prio! , ' ssl-keys! , ' ssl-rank! , ' ssl-rfl-tag , ' ssl-phase ,
   0 , constant ssl-form
 ssl-form elab-keys-here
@@ -245,7 +252,13 @@ ssp-form ' ssp-clear s" simproc" elab-add-kind41 constant simp-proc-kind
 : simp-lemma-proof ( i -- d ) ssl ssl-proof @ ;
 : simp-lemma-rfl? ( i -- flag ) ssl ssl-rfl @ ;
 : simp-lemma-perm? ( i -- flag ) ssl ssl-perm @ ;
+: simp-lemma-origin ( i -- d ) ssl ssl-origin @ ;
+: simp-lemma-inv? ( i -- flag ) ssl ssl-inv @ ;
 : simp-lemma-count ( -- n ) ss-lemmas slab-count ;
+: ssl-key ( d inv -- key ) 1 and swap 2* or ;
+: ssl-of? ( key i -- key flag ) dup simp-lemma-origin swap simp-lemma-inv? ssl-key over = ;
+: simp-lemma-of? ( d inv -- flag )
+  ssl-key simp-lemma-count ['] ssl-of? find-index dup if nip then ;
 : simp-proc-keys ( p -- k n ) ssp ssp-value elab-value-keys ;
 : simp-proc-rank ( p -- rank ) ssp ssp-value elab-value-rank@ ;
 : simp-proc-dsimproc? ( p -- flag ) ssp ssp-dsimproc @ ;

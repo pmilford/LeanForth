@@ -73,7 +73,11 @@
 \ targ-at, its position, targ-symm, true for a rule written right to
 \ left (<-, Lean's ←), and targ-span, a pattern item's span (the
 \ arguments its node covers, itself included; pattern-syntax.fs), else
-\ 0. Positions are author/source.fs's. The parent links are the stack of
+\ 0; targ-mod, in by-simp['s and by-simp-only['s brackets
+\ (tac-shape-simp-rules), lf-tac-mod-erase for -' NAME (Lean's simpErase
+\ -id: an argument of its own, x 0, before NAME's value, which is the
+\ next argument) and lf-tac-mod-star for '* (simpStar *, x 0), else
+\ lf-tac-mod-rule (Elab/Tactic/Simp.lean:340-342). Positions are author/source.fs's. The parent links are the stack of
 \ open blocks, so nesting is limited only by the
 \ heap. Only positions are kept, not the text: reading a block again
 \ (FE5's combinators) is the runner's to arrange (plan FE1g-3).
@@ -86,7 +90,8 @@
 \ lf-tactic-step ( i -- addr ) (unchecked, valid until the next step),
 \ lf-tactic-arg ( j -- x pos ) (unchecked), lf-tactic-arg-symm? ( j --
 \ flag ) (unchecked: argument j a rule written right to left),
-\ lf-tactic-arg-span ( j -- n ) (unchecked: its span), the kinds
+\ lf-tactic-arg-span ( j -- n ) (unchecked: its span),
+\ lf-tactic-arg-mod ( j -- code ) (unchecked: its targ-mod), the kinds
 \ and fields above;
 \ lf-tactic-proof-end ( -- ), deferred: what end NAME does with a proof
 \ read whole, its by block closed (the runner's, tactic-run.fs).
@@ -137,7 +142,11 @@ begin-structure /targ
   field: targ-at
   field: targ-symm      \ a rule written right to left (<-)
   field: targ-span      \ a pattern item's span (pattern-syntax.fs), else 0
+  field: targ-mod       \ a simp bracket's item: lf-tac-mod-rule, -erase or -star
 end-structure
+0 constant lf-tac-mod-rule    \ a rule (a value, maybe with <-)
+1 constant lf-tac-mod-erase   \ -' : the next argument's constant or hypothesis erased
+2 constant lf-tac-mod-star    \ '* : every hypothesis that is a proposition
 \ Forth's interpreter runs the text a word at a time and the data stack
 \ holds the author's values, so what one word leaves for the next lives
 \ here, in the checker context (ADR 0009), for one declaration.
@@ -193,6 +202,7 @@ action-of lfa-declaration-fresh constant lft-fresh-before
 : lf-tactic-arg ( j -- x pos ) tac-args store-slot dup targ-x @ swap targ-at @ ;
 : lf-tactic-arg-symm? ( j -- flag ) tac-args store-slot targ-symm @ ;
 : lf-tactic-arg-span ( j -- n ) tac-args store-slot targ-span @ ;
+: lf-tactic-arg-mod ( j -- code ) tac-args store-slot targ-mod @ ;
 \ A new step of kind at the current token, in the open block, its text
 \ from where the step before ended, its arguments to come.
 : lft-blank ( addr -- addr ) dup /tac erase -1 over tac-to ! -1 over tac-arrow ! ;
@@ -295,6 +305,7 @@ begin-structure /lft-shape
   field: shape-at        \ true: a trailing at[ may follow (tac-shape-at)
   field: shape-some      \ true: a list of one item at least (tac-shape-list+)
   field: shape-block     \ a block's flags (tac-shape-block, below), else 0
+  field: shape-simp      \ true: simp's items -' and '* too (tac-shape-simp-rules)
 end-structure
 : tac-shape-new ( n k xt -- shape )
   align here /lft-shape allot dup /lft-shape erase
@@ -355,6 +366,9 @@ end-structure
 \ T e word: name, have's and let's.
 2 1 tac-shape-term-names constant tac-shape-decl
 0 0 ' lft-build-rules tac-shape-new tac-shape-at constant tac-shape-rules
+\ by-simp['s and by-simp-only['s: rules, -' and '* (simpArgs), then at[.
+0 0 ' lft-build-rules tac-shape-new tac-shape-at true over shape-simp !
+  constant tac-shape-simp-rules
 0 0 ' lft-build-rules tac-shape-new constant tac-shape-list
 0 0 ' lft-build-rules tac-shape-new true over shape-some ! constant tac-shape-list+
 0 0 ' lft-build-binders tac-shape-new constant tac-shape-binders
@@ -362,7 +376,8 @@ end-structure
 0 0 ' lft-build-hyps tac-shape-new constant tac-shape-hyps
 \ Whether the open block is a bracket of rules.
 \ (A block read by no shape, by's or a header's, has shape 0.)
-: lft-rules? ( -- flag ) lft-open lft-shape@ tac-shape-rules = ;
+: lft-simp-shape? ( shape|0 -- flag ) dup if shape-simp @ then ;
+: lft-rules? ( -- flag ) lft-open lft-shape@ dup tac-shape-rules = swap lft-simp-shape? or ;
 
 \ A block's flags (tac-shape-block, below): tac-block, tac-block-cuts
 \ (names given inside it go at its end), tac-block-self (closed by its
@@ -483,6 +498,16 @@ end-structure
   lfa-same-binders ;
 : lft-w-symm ( v1 .. vn -- )
   lft-in-rules lfa-above dup 0> lfa-e-tac-values lfa-must lft-rules lft-symm! ;
+\ -' NAME and '* : right inside a simp bracket (tac-shape-simp-rules; else
+\ 83), the values so far its rules, then an item of their own (targ-mod);
+\ -' then reads NAME as ' does (reader.fs), its value the next argument.
+: lft-in-simp ( -- ) lft-in-rules lft-open lft-shape@ lft-simp-shape? lfa-e-tac-closer lfa-must ;
+: lft-item ( v1 .. vn code -- )
+  >r lft-in-simp lfa-above lft-rules lft-open 0 lfa-here lft-arg+
+  lft-arg-next 1- tac-args store-slot r> swap targ-mod ! ;
+: lft-erase-name ( -- ) lfn-peek lf-pf-reserved? 0= lfa-e-tick lfa-must lfn-w-tick ;
+: lft-w-erase ( v1 .. vn -- ) lf-tac-mod-erase lft-item lft-erase-name ;
+: lft-w-star ( v1 .. vn -- ) lf-tac-mod-star lft-item ;
 
 \ Headers: TAG NAMES... => on the opener's line. A line that ends first
 \ stops the run at the last token read (=> is missing).
@@ -700,4 +725,6 @@ defer lf-tactic-proof-end ( -- )
 ' lft-w-rewrite lfa-natural! by-rewrite[
 ' lft-w-bracket-end lfa-natural! ]
 ' lft-w-symm lfa-natural! <-
+' lft-w-erase lfa-natural! -'
+' lft-w-star lfa-natural! '*
 ' lft-w-at lfa-natural! at[

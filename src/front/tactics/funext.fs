@@ -39,5 +39,5 @@ s" funext" tac-k-funext-names lf-tactic-lean!
 : tfx-repeat ( i -- ) drop begin ['] tfx-once lf-tac-try-lean 0= until ;
 ' tfx-repeat tac-k-funext lf-tactic-action!
 : tfx-named ( i k -- ) over swap lf-tac-arg swap tfx-pass ;
-: tfx-names ( i -- ) dup lf-tac-args# 0 ?do dup i tfx-named loop drop ;
+: tfx-names ( i -- ) ['] tfx-named lf-tac-args-each ;
 ' tfx-names tac-k-funext-names lf-tactic-action!

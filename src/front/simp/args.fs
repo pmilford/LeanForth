@@ -41,10 +41,17 @@ require ./preprocess.fs
 
 501 lfa-lean s" Invalid argument: Variable" lfa-code: lfa-e-simp-not-prop
 
-\ ---- The rules, each in order (elabSimpArgs).
+begin-structure /sar
+  field: sar-star   \ true: '* came (starArg)
+  field: sar-skip   \ the argument a -' took (its NAME), else -1
+end-structure
+/sar context-record: sar
+
+\ ---- The rules, each in order (elabSimpArgs, :411-471). A constant:
+\ its origin un-erased (uneraseSimpEntry, :440), then mkSimpTheoremFromConst.
+: sar-node-decl ( node -- d ) syn-a@ lfa-decl-name lf-menv-find lf-must ;
 : sar-decl ( symm? node -- )
-  swap if lf-tac-unported then syn-a@ lfa-decl-name lf-menv-find lf-must
-  dup lf-menv-type lf-is-prop! 0= if lf-tac-unported then true lf-simp-add-decl ;
+  sar-node-decl swap 2dup lf-simp-decl-origin lf-simp-unerase true swap lf-simp-add-const ;
 \ A variable that is no proposition: a let (to unfold, slice SL3a), else
 \ Lean's error naming it (Elab/Tactic/Simp.lean:292).
 : sar-var-end. ( -- outcome )
@@ -56,13 +63,48 @@ require ./preprocess.fs
 \ A hypothesis's or a variable's node elaborates to its free variable.
 : sar-hyp ( symm? node -- )
   lf-tac-elab-for-apply dup lf-infer! lf-is-prop! 0= if dup sar-not-prop then
-  swap lf-simp-add-term ;
-: sar-rule ( i k -- )
+  swap lf-simp-stx-origin lf-simp-add-term ;
+: sar-lemma ( i k -- )
   2dup lf-tac-arg-symm? -rot lf-tac-arg dup syn-kind@ case
     syn-k-const of sar-decl endof
     syn-k-var of sar-hyp endof   syn-k-hyp of sar-hyp endof
     lf-tac-unported endcase ;
-: lf-simp-args ( i -- ) dup lf-tac-args# 0 ?do dup i sar-rule loop drop ;
+\ -' NAME (simpErase, :332-351, 446-455): after '* a hypothesis's origin
+\ .fvar h erased at once (eraseCore); a constant's .decl c _ false through
+\ erase (theorems.fs's lf-simp-erase: Lean's warning for a name not in
+\ the set changes nothing). Not supported yet (99): a hypothesis before
+\ '* (Lean resolves NAME as a global constant), a simproc's name (Lean
+\ erases it from the simprocs: eraseSimproc), NAME with <-.
+: sar-simproc? ( d -- flag )
+  lf-menv-type dup s" Lean.Meta.Simp.Simproc" lf-meta-const-named?
+  swap s" Lean.Meta.Simp.DSimproc" lf-meta-const-named? or ;
+: sar-erase-decl ( node -- )
+  sar-node-decl dup sar-simproc? if lf-tac-unported then
+  false lf-simp-decl-origin lf-simp-erase ;
+: sar-erase-local ( node -- )
+  sar sar-star @ 0= if lf-tac-unported then
+  lf-tac-elab-for-apply lf-simp-o-fvar lf-simp-origin lf-simp-erase-core ;
+: sar-erase ( i k -- )
+  1+ dup sar sar-skip ! 2dup lf-tac-arg-symm? if lf-tac-unported then
+  lf-tac-arg dup syn-kind@ case
+    syn-k-const of sar-erase-decl endof
+    syn-k-var of sar-erase-local endof   syn-k-hyp of sar-erase-local endof
+    lf-tac-unported endcase ;
+: sar-item ( i k mod -- )
+  dup lf-tac-mod-erase = if drop sar-erase exit then
+  lf-tac-mod-star = if 2drop true sar sar-star ! exit then sar-lemma ;
+: sar-rule ( i k -- )
+  dup sar sar-skip @ = if 2drop exit then 2dup lf-tac-arg-mod sar-item ;
+\ '* (applyStarArg, :392-402): after the other items, every hypothesis
+\ that is a proposition (goal.fs's lf-prop-hyps) and not erased as .fvar
+\ h, preprocessed as a term with origin .fvar h.
+: sar-star-one ( fvar -- outcome )
+  dup lf-simp-o-fvar lf-simp-origin dup lf-simp-erased? if 2drop outcome-ok exit then
+  false swap lf-simp-add-term outcome-ok ;
+: sar-star-all ( -- ) lf-prop-hyps ?dup if ['] sar-star-one run-each lf-must then ;
+: lf-simp-args ( i -- )
+  false sar sar-star ! -1 sar sar-skip ! ['] sar-rule lf-tac-args-each
+  sar sar-star @ if sar-star-all then ;
 
 \ ---- simpLocation: whether the target is a location, and the hypotheses
 \ named, in order (getFVarIds in the main goal's context, after the set);

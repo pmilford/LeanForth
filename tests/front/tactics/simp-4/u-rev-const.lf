@@ -1,6 +1,8 @@
 \ Lean: theorem u_rev_const (a : Nat) : a = a + 0 := by simp [← Nat.add_zero]
-\ Not supported yet (99): a constant with <- is Lean's auxiliary lemma
-\ (mkSimpTheoremsFromConst's preprocess, slice SL3d).
+\ Not supported yet (99): the helper theorem u_rev_const._simp_1_1 (a = a + 0,
+\ simp family slice 1) is made, but the rule it gives is rfl and its left
+\ side a variable, so dsimp of a dependent argument could change it
+\ (simp/main.fs's sm-dsimp).
 theorem u_rev_const
   Nat explicit: a
   a a 0 + =

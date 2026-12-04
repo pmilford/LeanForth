@@ -101,7 +101,8 @@ require ../meta-tactic/assert.fs
 : trw-at-local ( k i fvar -- k i ) -rot 2dup 2>r trw-local drop 2r> ;
 : trw-at-target ( k i -- k i ) 2dup ['] trw-target-run lf-tac-step-run ;
 : trw-rule ( k i -- ) dup ['] trw-at-local ['] trw-at-target lf-with-location 2drop ;
-: trw-rules ( i -- ) dup lf-tac-args# 0 ?do i over trw-rule loop drop ;
+: trw-rule-of ( i k -- ) swap trw-rule ;
+: trw-rules ( i -- ) ['] trw-rule-of lf-tac-args-each ;
 
 \ ---- try (with_reducible rfl).
 : trw-w-rw ( i -- ) trw-rules ['] lf-tac-rfl-reducible lf-tac-try-lean drop ;

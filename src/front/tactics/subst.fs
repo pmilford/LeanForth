@@ -37,8 +37,8 @@ s" subst" tac-k-subst lf-tactic-lean!
 tac-shape-hyps lf-tactic: by-subst[ constant tac-k-subst-list
 s" subst" tac-k-subst-list lf-tactic-lean!
 : tsb-name-tac ( name goal -- goal' ) swap lf-tac-name-fvar tsb-fvar ;
-: tsb-one ( i k -- i ) over swap lf-tac-arg over ['] tsb-name-tac lf-lift-meta-tactic1 ;
-: tsb-list ( i -- ) dup lf-tac-args# 0 ?do i tsb-one loop drop ;
+: tsb-one ( i k -- ) over swap lf-tac-arg swap ['] tsb-name-tac lf-lift-meta-tactic1 ;
+: tsb-list ( i -- ) ['] tsb-one lf-tac-args-each ;
 ' tsb-list tac-k-subst-list lf-tactic-action!
 
 tac-shape-plain lf-tactic: by-subst-vars constant tac-k-subst-vars

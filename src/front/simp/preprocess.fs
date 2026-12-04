@@ -1,37 +1,60 @@
-\ Simp's rules made from a term (plan row FE9, simp slice SL1b of
-\ docs/design/TACTIC_SIMP.md): Lean 4.35.0's mkSimpTheoremFromExpr for a
-\ term that is no constant (src/lean/Lean/Meta/Tactic/Simp/
-\ SimpTheorems.lean:492-502) with its preprocess (319-390, isGlobal
-\ false), as elabSimpArgs gives it a hypothesis (Elab/Tactic/Simp.lean:289).
-\ - lf-simp-add-term ( h inv -- ): under mkIndexConfig at reducible
-\   transparency (lf-with-simp-index), h's type whnf'd, then by its shape:
-\   a pi: a new local x of its binder (forallTelescopeReducing, one binder
-\   at a time), h x walked on, and every proof it gives is fun x => proof
-\   (mkLambdaFVars); an Eq: h, with inv Eq.symm h; an Iff: propext h, with
-\   inv its Eq.symm; Not p: eq_false h, of p = False (with inv Lean's error
-\   503 "Invalid `←` modifier: Cannot be applied to simp theorems of the
-\   form `¬ P`", its note naming p; p an Eq to Bool.true or Bool.false,
-\   Lean's Bool.of_not_eq_true or _false, not supported yet); an And: its
-\   projections h.1 and h.2 walked on, the left first; anything else p:
-\   eq_true h, of p = True (with inv Lean's error 502 "Invalid `←`
-\   modifier: Cannot be applied to a rule that rewrites to `True`", its
-\   note naming p). The proofs, in Lean's order, then each added to the
-\   set (simp/theorems.fs's lf-simp-add-hyp, post, origin .stx). A Ne is
-\   no case of its own: whnf at reducible unfolds it (a reducible
-\   definition) to Not, before Lean's ne? test, which so never holds here.
-\   A pi whose binder's kind is unknown is unsupported (telescope.fs).
+\ Simp's rules that need preprocess (plan row FE9, simp slice SL1b of
+\ docs/design/TACTIC_SIMP.md; simp family slice 1): Lean 4.35.0's
+\ preprocess (src/lean/Lean/Meta/Tactic/Simp/SimpTheorems.lean:319-390)
+\ in both its modes, for mkSimpTheoremFromExpr's term (492-502) and for
+\ mkSimpTheoremFromConst's constant (453-473).
+\ - preprocess e type inv: type whnf'd (reducible, as both modes run),
+\   then by its shape: a pi: its binders opened as locals
+\   (forallTelescopeReducing, telescope.fs's lf-forall-open), e applied
+\   to them walked on, every part closed over them (mkLambdaFVars and
+\   mkForallFVars); an Eq: (e, type), with inv (Eq.symm e, rhs = lhs); an
+\   Iff: (propext e, lhs = rhs), with inv (Eq.symm (propext e), rhs =
+\   lhs); Not p: with inv Lean's error 503 "Invalid `←` modifier: Cannot
+\   be applied to simp theorems of the form `¬ P`", its note naming p;
+\   p an Eq to Bool.true (Bool.false): (Bool.of_not_eq_true e, lhs =
+\   Bool.false) (of_not_eq_false, = Bool.true); else (eq_false e, p =
+\   False); an And: its projections e.1 and e.2 walked on, the left first,
+\   with the And's two sides as types; anything else p: with inv Lean's
+\   error 502 "Invalid `←` modifier: Cannot be applied to a rule that
+\   rewrites to `True`", its note naming p; else (eq_true e, p = True).
+\   A Ne is no case of its own: whnf at reducible unfolds it (a reducible
+\   definition) to Not, before Lean's ne? test, which so never holds
+\   (review SHOULD FIX 3). In global mode an Eq's and an Iff's sides go
+\   through checkBadRewrite (306): the left side reduced (discr-keys.fs's
+\   lf-dt-reduce-root under simpGlobalConfig) a free variable that is the
+\   right side: Lean's error 506 "Invalid simp theorem: Equation is
+\   equivalent to" with the equation.
+\ - lf-simp-add-term ( h inv o -- ): a hypothesis or term h, under
+\   mkIndexConfig (lf-with-simp-index), preprocessed in term mode, each
+\   part's proof added to the set with origin o (simp/theorems.fs's
+\   lf-simp-add-hyp-as: head-only keys, post).
+\ - lf-simp-add-const ( d post inv -- ): mkSimpTheoremFromConst d, under
+\   simpGlobalConfig (lf-with-simp-keys): C.{us} (d at its own universe
+\   parameters, meta-env.fs's lf-meta-const-own) of a type that must be a
+\   proposition (else unsupported: Lean's error "Expected a proposition"
+\   is not ported); with inv, or when shouldPreprocess (311: the type's
+\   telescope body no Eq; an Eq's sides go through checkBadRewrite), each
+\   part preprocessed in global mode becomes a helper theorem
+\   (aux-lemma.fs's lf-aux-lemma, kind _simp, its universe parameters
+\   d's, defeq inv and d's defeq tag) whose constant is the set's theorem
+\   (full keys, its helper's tag its rfl flag); else d itself. Each
+\   theorem's origin is .decl d post inv (lf-simp-decl-origin).
 \ Lean call list: whnf -> lf-whnf-r!; forallTelescopeReducing ->
-\ spp-open (lf-local-decl-new); mkAppN -> lf-mk-app; mkLambdaFVars ->
-\ lf-mk-lambda-fvars; mkEqSymm -> lf-mk-eq-symm; mkPropExt -> lf-mk-app-m
-\ of propext; mkEqFalse -> lf-mk-eq-false; mkProj -> lf-proj-of;
-\ mkEqTrue -> lf-mk-eq-true; mkSimpTheoremCore -> lf-simp-add-hyp.
-\ Throws as meta-must.fs's words do, the two errors as tactic errors.
-\ Untrusted: a rule only proposes rewrites whose proofs the kernel checks.
-\ State: the walk's slabs spp-work (the terms to walk, the next on top,
-\ each with the count of binders over it), spp-xs (the locals open, which
-\ a term with fewer binders cuts back; a local cut stays in the view, as
-\ no term made later names it) and spp-out (the proofs), and the record
-\ spp, each valid within one call; the locals are dropped at its end.
+\ lf-forall-open; mkAppN -> lf-mk-app; mkLambdaFVars, mkForallFVars ->
+\ lf-mk-lambda-fvars, lf-mk-forall-fvars; mkEq -> lf-mk-eq; mkEqSymm ->
+\ lf-mk-eq-symm; mkPropExt, mkAppM -> lf-mk-app-m; mkEqFalse ->
+\ lf-mk-eq-false; mkProj -> lf-proj-of; mkEqTrue -> lf-mk-eq-true;
+\ reduceDT -> lf-dt-reduce-root; mkAuxLemma -> lf-aux-lemma;
+\ mkSimpTheoremCore -> lf-simp-add-hyp-as, lf-simp-add-decl-as.
+\ Throws as meta-must.fs's words do, the errors as tactic errors.
+\ Untrusted: a rule only proposes rewrites whose proofs the kernel checks;
+\ a helper theorem is checked by the kernel like any other.
+\ State: the walk's slabs spp-work (the terms to walk with their types,
+\ the next on top, each with the count of locals over it), spp-xs (the
+\ locals open, which a term with fewer cuts back; a local cut stays in the
+\ view, as no term made later names it) and spp-out (the parts: proof
+\ and type), and the record spp, each valid within one call; the locals
+\ are dropped at its end.
 \ Loads in decimal whatever BASE is, then restores it.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
@@ -41,6 +64,8 @@ require ../../lib/context.fs
 require ../../core/projections.fs
 require ../telescope.fs
 require ../tactic-msg.fs
+require ../discr-keys.fs
+require ../aux-lemma.fs
 require ./theorems.fs
 
 502 lfa-lean
@@ -49,15 +74,25 @@ require ./theorems.fs
 503 lfa-lean
   s" Invalid `←` modifier: Cannot be applied to simp theorems of the form `¬ P`"
   lfa-code: lfa-e-simp-symm-not
+506 lfa-lean s" Invalid simp theorem: Equation is equivalent to"
+  lfa-code: lfa-e-simp-bad-rewrite
 
-2 cells context-slab: spp-work
+begin-structure /spw  field: spw-e  field: spw-type  field: spw-n  end-structure
+begin-structure /spo  field: spo-proof  field: spo-type  end-structure
+/spw context-slab: spp-work
 1 cells context-slab: spp-xs
-1 cells context-slab: spp-out
-begin-structure /spp  field: spp-inv  field: spp-n  end-structure
+/spo context-slab: spp-out
+begin-structure /spp
+  field: spp-inv  field: spp-n  field: spp-global  field: spp-e
+  field: spp-origin  field: spp-source  field: spp-post
+end-structure
 /spp context-record: spp
 : spp-n@ ( -- n ) spp spp-n @ ;
 : spp-inv? ( -- flag ) spp spp-inv @ ;
-: spp-push ( e n -- ) spp-work slab-2push lf-must ;
+: spp-push ( e type n -- )
+  spp-work slab-claim-one lf-must tuck spw-n ! tuck spw-type ! spw-e ! ;
+: spp-pop ( -- e type n )
+  spp-work slab-last dup spw-e @ over spw-type @ rot spw-n @ spp-work slab-drop ;
 
 \ ---- The refusals of inv, their note naming p (SimpTheorems.lean:370, 387).
 : spp-to. ( c-addr u -- outcome )
@@ -71,46 +106,98 @@ begin-structure /spp  field: spp-inv  field: spp-n  end-structure
 : spp-false. ( p -- outcome ) ['] spp-to-false. spp-note. ;
 : spp-refuse ( p xt code -- ) >r lf-tac-inline r> lf-tac-stop ;
 
-\ ---- The leaves: a proof of an Eq, closed over the binders open.
-: spp-leaf ( p -- ) spp-xs slab-base spp-n@ lf-mk-lambda-fvars spp-out slab-push lf-must ;
-: spp-eq ( e -- p ) spp-inv? if lf-mk-eq-symm then ;
-: spp-iff ( e -- p ) s" propext" rot 1 lf-mk-app-m spp-eq ;
-: spp-bool? ( p -- flag )   \ p.eq? with Bool.true or Bool.false on the right
-  lf-eq? 0= if false exit then nip nip
-  dup s" Bool.true" lf-meta-const-named? swap s" Bool.false" lf-meta-const-named? or ;
-: spp-not ( e p -- p' )
-  dup spp-bool? if lf-unported then
-  spp-inv? if dup ['] spp-false. lfa-e-simp-symm-not spp-refuse then drop lf-mk-eq-false ;
-: spp-true ( e t -- p )
-  spp-inv? if dup ['] spp-true. lfa-e-simp-symm-true spp-refuse then drop lf-mk-eq-true ;
+\ ---- checkBadRewrite (306), in global mode only.
+: spp-reduced ( lhs -- lhs' ) ['] lf-dt-reduce-root lf-with-simp-keys lf-must ;
+: spp-bad? ( lhs' rhs -- flag ) over lf-meta-fvar? if lf-eqv! else 2drop false then ;
+: spp-bad ( lhs' rhs -- )
+  lf-mk-eq ['] lf-tac-indented. lf-tac-detail lfa-e-simp-bad-rewrite lf-tac-stop ;
+: spp-check ( lhs rhs -- )
+  spp spp-global @ 0= if 2drop exit then
+  swap spp-reduced swap 2dup spp-bad? if spp-bad else 2drop then ;
 
-\ ---- The inner nodes: a pi's binder opened, an And's two projections.
-: spp-open ( e pi -- )
-  dup lf-term-first@ lf-binder-local
-  dup spp-xs slab-push lf-must lf-mk-app spp-n@ 1+ spp-push ;
-: spp-proj ( e name i -- ) lf-proj-of lf-must spp-n@ spp-push ;
-: spp-split ( e t -- )   \ h.2 below h.1, so h.1 is walked first
-  lf-meta-head lf-const-name 2dup 1 spp-proj 0 spp-proj ;
+\ ---- The leaves: a part and its type, closed over the locals open.
+: spp-xs-n ( -- addr n ) spp-xs slab-base spp-n@ ;
+: spp-leaf ( p t -- )
+  spp-xs-n lf-mk-forall-fvars >r spp-xs-n lf-mk-lambda-fvars
+  spp-out slab-claim-one lf-must tuck spo-proof ! r> swap spo-type ! ;
+: spp-sides ( t -- lhs rhs ) lf-eq? drop rot drop ;
+: spp-eq ( e t -- p t' )
+  dup spp-sides 2dup spp-check spp-inv? 0= if 2drop exit then
+  rot drop swap lf-mk-eq >r lf-mk-eq-symm r> ;
+: spp-iff ( e t -- p t' )
+  lf-meta-args2 2dup spp-check spp-inv? if swap then lf-mk-eq >r
+  s" propext" rot 1 lf-mk-app-m spp-inv? if lf-mk-eq-symm then r> ;
+\ Not p with p an Eq to Bool.true or Bool.false (372-376), else p = False.
+: spp-bool-thm ( e c-addr u -- p ) rot 1 lf-mk-app-m ;
+: spp-not-true ( e lhs -- p t )
+  s" Bool.false" lf-mk-const0 lf-mk-eq >r s" Bool.of_not_eq_true" spp-bool-thm r> ;
+: spp-not-false ( e lhs -- p t )
+  s" Bool.true" lf-mk-const0 lf-mk-eq >r s" Bool.of_not_eq_false" spp-bool-thm r> ;
+: spp-bool-side ( b -- code )   \ 1 Bool.true, 2 Bool.false, else 0
+  dup s" Bool.true" lf-meta-const-named? if drop 1 exit then
+  s" Bool.false" lf-meta-const-named? 2 and ;
+: spp-not-bool ( e p -- p' t true | e p false )
+  dup lf-eq? 0= if false exit then
+  spp-bool-side ?dup 0= if 2drop false exit then
+  >r nip nip r> 1 = if spp-not-true else spp-not-false then true ;
+: spp-not-eq ( e p -- p' t ) s" False" lf-mk-const0 lf-mk-eq >r lf-mk-eq-false r> ;
+: spp-not ( e p -- p' t )
+  spp-inv? if dup ['] spp-false. lfa-e-simp-symm-not spp-refuse then
+  spp-not-bool 0= if spp-not-eq then ;
+: spp-true ( e t -- p t' )
+  spp-inv? if dup ['] spp-true. lfa-e-simp-symm-true spp-refuse then
+  dup s" True" lf-mk-const0 lf-mk-eq >r drop lf-mk-eq-true r> ;
+
+\ ---- The inner nodes: a pi's binders opened, an And's two projections.
+: spp-x+ ( fvar -- ) dup spp-xs slab-push lf-must spp spp-e @ swap lf-mk-app spp spp-e ! ;
+: spp-open ( e t -- )
+  swap spp spp-e ! ['] spp-x+ lf-forall-open spp spp-e @ swap spp-xs slab-count spp-push ;
+: spp-proj ( e name i type -- ) >r lf-proj-of lf-must r> spp-n@ spp-push ;
+: spp-split ( e t -- )   \ e.2 below e.1, so e.1 is walked first
+  dup lf-meta-args2 2>r lf-meta-head lf-const-name
+  2dup 1 2r> swap >r spp-proj 0 r> spp-proj ;
 
 \ ---- preprocess's go: one term of the worklist.
-: spp-leaf-of ( e t -- p )   \ an Eq, an Iff, a Not or anything else
-  dup lf-eq-app? if drop spp-eq exit then
-  dup lf-iff-app? if drop spp-iff exit then
+: spp-leaf-of ( e t -- p t' )   \ an Eq, an Iff, a Not or anything else
+  dup lf-eq-app? if spp-eq exit then
+  dup lf-iff-app? if spp-iff exit then
   dup lf-not-app? if lf-term-second@ spp-not exit then spp-true ;
-: spp-shaped ( e t -- p true | false )
-  dup lf-term-pi? if spp-open false exit then
-  dup lf-and-app? if spp-split false exit then spp-leaf-of true ;
-: spp-type ( e -- t ) lf-infer! lf-instantiate! lf-whnf-r! ;
-: spp-go ( e n -- true outcome )
-  dup spp spp-n ! spp-xs slab-cut dup spp-type spp-shaped if spp-leaf then
-  true outcome-ok ;
+: spp-shaped ( e t -- )
+  dup lf-term-pi? if spp-open exit then
+  dup lf-and-app? if spp-split exit then spp-leaf-of spp-leaf ;
+: spp-go ( e t n -- ) dup spp spp-n ! spp-xs slab-cut lf-whnf-r! spp-shaped ;
+: spp-walk ( e t -- )
+  spp-work slab-clear spp-xs slab-clear spp-out slab-clear
+  0 spp-push begin spp-work slab-count while spp-pop spp-go repeat ;
 
-: spp-walk ( h inv -- )
-  spp spp-inv ! spp-work slab-clear spp-xs slab-clear spp-out slab-clear
-  0 spp-push spp-work ['] spp-go slab-2all? lf-must drop ;
-: spp-indexed ( h inv -- ) ['] spp-walk lf-with-simp-index ;
-: spp-add ( i -- ) spp-out slab-at @ true lf-simp-add-hyp ;
-: lf-simp-add-term ( h inv -- )
-  ['] spp-indexed lf-with-new-locals spp-out slab-count 0 ?do i spp-add loop ;
+\ ---- Term mode (preprocessProof, 486; mkSimpTheoremFromExpr, 499-502).
+: spp-term ( h -- ) false spp spp-global ! dup lf-infer! lf-instantiate! spp-walk ;
+: spp-indexed ( h -- ) ['] spp-term lf-with-simp-index ;
+: spp-add ( i -- ) spp-out slab-at spo-proof @ true spp spp-origin @ lf-simp-add-hyp-as ;
+: lf-simp-add-term ( h inv o -- )
+  spp spp-origin ! spp spp-inv ! ['] spp-indexed lf-with-new-locals
+  spp-out slab-count 0 ?do i spp-add loop ;
+
+\ ---- Global mode (mkSimpTheoremFromConst, 453-473).
+: spp-src ( -- d ) spp spp-source @ ;
+: spp-should? ( type -- flag )   \ shouldPreprocess (311)
+  ['] drop lf-forall-open dup lf-eq-app? if spp-sides spp-check false else drop true then ;
+: spp-const-body ( -- plain? )   \ true: d itself is the theorem
+  true spp spp-global ! spp-src lf-meta-const-own lf-must dup lf-infer! lf-instantiate!
+  dup lf-is-prop! 0= if lf-unported then
+  spp-inv? 0= if dup spp-should? 0= if 2drop true exit then then spp-walk false ;
+: spp-const-walk ( -- plain? ) ['] spp-const-body lf-with-simp-keys ;
+\ Each part a helper theorem (465-470), then the set's theorem.
+: spp-defeq ( -- flag ) spp-inv? dup if drop spp-src lf-defeq-tag? then ;
+: spp-helper ( i -- )
+  spp-out slab-at dup spo-type @ lf-instantiate! swap spo-proof @ lf-instantiate!
+  spp-src spp-defeq lf-aux-simp lf-aux-lemma drop
+  spp spp-post @ spp spp-origin @ lf-simp-add-decl-as ;
+: spp-helpers ( -- ) spp-out slab-count 0 ?do i spp-helper loop ;
+: lf-simp-add-const ( d post inv -- )
+  dup spp spp-inv ! >r swap dup spp spp-source ! r> lf-simp-decl-origin spp spp-origin !
+  spp spp-post ! ['] spp-const-walk lf-with-new-locals
+  if spp-src spp spp-post @ spp spp-origin @ lf-simp-add-decl-as exit then
+  ['] spp-helpers lf-with-simp-keys ;
 
 base !   \ the BASE this file was loaded with

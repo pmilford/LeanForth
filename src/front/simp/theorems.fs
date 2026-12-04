@@ -54,7 +54,9 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 require ../../lib/lib.fs
 require ../../lib/slab.fs
 require ../../lib/context.fs
+require ../../lib/find.fs
 require ../discr-tree.fs
+require ../aux-lemma.fs
 require ../data-index.fs
 require ../simp-data.fs
 require ../simp-set-data.fs
@@ -68,18 +70,38 @@ begin-structure /sth
   field: sth-post   field: sth-prio   field: sth-rfl
   field: sth-data    \ the default set's lemma record + 1, -1 a left-out one, 0 none
   field: sth-checked \ true: the lemma's keys recomputed and found its record's
+  field: sth-origin  \ its origin (below)
 end-structure
 /sth context-slab: simp-thms
 /rix context-record: simp-pre-tree    \ data-index.fs's: a plain tree, or the
 /rix context-record: simp-post-tree   \ default set's (lf-simp-set-data!)
-begin-structure /sts  field: sts-default  end-structure
+begin-structure /sts
+  field: sts-default
+  field: sts-origin   \ the origin of the theorem being added
+  field: sts-stx      \ the last .stx origin's number
+end-structure
 /sts context-record: sts
+\ Origins (SimpTheorems.lean:73-118): one cell, a key times 8 plus a code:
+\ .decl d _ inv (key d's data declaration, or a text declaration's d
+\ inverted; code 0, 1 with inv), .fvar h (key h, 2), .stx (a number of
+\ its own, 3); 4 a left-out lemma's (its origin not kept: never equal to
+\ another), 5 a declaration's name in the set's toUnfold.
+0 constant lf-simp-o-decl   1 constant lf-simp-o-inv   2 constant lf-simp-o-fvar
+3 constant lf-simp-o-stx   4 constant sth-o-none   5 constant sth-o-unfold
+: lf-simp-origin ( key code -- o ) swap 8 * + ;
+: so-decl? ( o -- flag ) 7 and 2 < ;
+\ The set's lemmaNames, erased and toUnfold (599-610) as flags of the
+\ origins named so far (simp-origins); the default set's lemmaNames are
+\ its data's (simp-set-data.fs's simp-lemma-of?) unless an entry says.
+1 constant so-erased   2 constant so-in   4 constant so-out
+begin-structure /so  field: so-id  field: so-flags  end-structure
+/so context-slab: simp-origins
 : sth-trees-free ( -- ) simp-pre-tree lf-rix-free simp-post-tree lf-rix-free ;
 ' sth-trees-free context-teardown
 1000 constant lf-simp-default-prio
 : lf-simp-set-new ( -- )
   simp-thms slab-clear sth-trees-free 0 simp-pre-tree lf-rix-kind!
-  0 simp-post-tree lf-rix-kind! false sts sts-default ! ;
+  0 simp-post-tree lf-rix-kind! sts /sts erase simp-origins slab-clear ;
 : lf-simp-set-data! ( pre-kind post-kind -- )
   simp-post-tree lf-rix-kind! simp-pre-tree lf-rix-kind! true sts sts-default ! ;
 : lf-simp-default? ( -- flag ) sts sts-default @ ;
@@ -87,7 +109,6 @@ begin-structure /sts  field: sts-default  end-structure
 : sth-rooted ( tree -- tree ) dup lf-rix-roots lf-must ;
 : lf-simp-pre ( -- tree ) simp-pre-tree sth-rooted ;
 : lf-simp-post ( -- tree ) simp-post-tree sth-rooted ;
-: lf-simp-unfold? ( d -- flag ) lf-simp-default? if simp-unfold? else drop false then ;
 : lf-simp-thms# ( -- n ) simp-thms slab-count ;
 : sth ( t -- addr ) simp-thms slab-at ;
 : lf-simp-thm-proof ( t -- x ) sth sth-proof @ ;
@@ -95,6 +116,57 @@ begin-structure /sts  field: sts-default  end-structure
 : lf-simp-thm-post? ( t -- flag ) sth sth-post @ ;
 : lf-simp-thm-prio ( t -- n ) sth sth-prio @ ;
 : lf-simp-thm-rfl? ( t -- flag ) sth sth-rfl @ ;
+
+\ ---- The origins named so far: an entry found, or made with no flags.
+: so ( j -- addr ) simp-origins slab-at ;
+: so-has? ( o j -- o flag ) so so-id @ over = ;
+: so-find ( o -- addr true | false )
+  simp-origins slab-count ['] so-has? find-index dup if swap so swap then ;
+: so-flags@ ( o -- flags ) so-find if so-flags @ else 0 then ;
+: so-entry ( o -- addr )
+  dup so-find if nip exit then
+  simp-origins slab-claim-one lf-must tuck so-id ! 0 over so-flags ! ;
+: so-set ( o bits -- ) swap so-entry so-flags tuck @ or swap ! ;
+: so-clear ( o bits -- ) swap so-find if so-flags tuck @ swap invert and swap ! else drop then ;
+: lf-simp-erased? ( o -- flag ) so-flags@ so-erased and 0<> ;
+\ Origin keys: a declaration's (its data declaration, else d inverted),
+\ a hypothesis's or term's (mkFreshId, Elab/Tactic/Simp.lean:362, 369).
+: lf-simp-decl-origin ( d inv -- o )
+  1 and >r dup lf-menv-elab if nip else invert then r> lf-simp-origin ;
+: lf-simp-stx-origin ( -- o ) 1 sts sts-stx +! sts sts-stx @ lf-simp-o-stx lf-simp-origin ;
+\ toUnfold (isDeclToUnfold, 662): the default set's simp_unfold records,
+\ less the names erased (eraseCore, 615).
+: so-unfold ( d -- o ) sth-o-unfold lf-simp-origin ;
+: lf-simp-unfold? ( d -- flag )
+  lf-simp-default? if dup simp-unfold? if so-unfold lf-simp-erased? 0= exit then then drop false ;
+\ isLemma (668): an entry's word, else the default set's data.
+: so-data? ( o -- flag )
+  dup 0< over so-decl? 0= or lf-simp-default? 0= or if drop false exit then
+  dup 3 rshift swap 1 and simp-lemma-of? ;
+: lf-simp-lemma? ( o -- flag )
+  dup so-flags@ dup so-in and if 2drop true exit then so-out and if drop false exit then
+  so-data? ;
+\ eraseCore (612): erased, out of lemmaNames, a declaration's name out of
+\ toUnfold (toUnfoldThms are not in the data: none to erase).
+: lf-simp-erase-core ( o -- )
+  dup so-in so-clear dup so-erased so-out or so-set
+  dup so-decl? over 0< 0= and if 3 rshift so-unfold so-erased so-set else drop then ;
+: lf-simp-unerase ( o -- ) so-erased so-clear ;   \ unerase (640)
+: lf-simp-thm-erased? ( t -- flag )   \ inErasedSet (Rewrite.lean:283)
+  simp-origins slab-count if sth sth-origin @ lf-simp-erased? else drop false then ;
+\ erase (675) of a declaration's origin: eraseCore when it is a lemma or
+\ the name one to unfold; else its converse's when that is a lemma; else
+\ Lean's warning "does not have the [simp] attribute" (689), which
+\ changes nothing (LeanForth prints no warning).
+: so-unfold-name? ( o -- flag ) dup 0< if drop false else 3 rshift lf-simp-unfold? then ;
+: lf-simp-erase ( o -- )
+  dup lf-simp-lemma? over so-unfold-name? or if lf-simp-erase-core exit then
+  1 xor dup lf-simp-lemma? if lf-simp-erase-core else drop then ;
+\ addSimpTheorem's (643): eraseFwdIfBwd (634: the converse of a
+\ declaration's origin erased where it is a lemma), then lemmaNames.
+: so-converse-erased ( o -- )
+  dup so-decl? 0= if drop exit then 1 xor dup lf-simp-lemma? if lf-simp-erase-core else drop then ;
+: sth-origin! ( o -- ) dup so-converse-erased dup so-out so-clear dup so-in so-set sts sts-origin ! ;
 
 \ ---- The record: found by its proof, else claimed.
 : sth-same? ( proof decl? t -- flag ) sth dup sth-proof @ swap sth-decl? @ d= ;
@@ -105,7 +177,8 @@ begin-structure /sts  field: sts-default  end-structure
   tuck sth-decl? ! sth-proof ! r> ;
 : sth-claim ( proof decl? -- t ) 2dup sth-find 0= if sth-new exit then nip nip ;
 : sth-flags! ( post rfl t -- t )
-  dup >r sth tuck sth-rfl ! tuck sth-post ! lf-simp-default-prio swap sth-prio ! r> ;
+  dup >r sth tuck sth-rfl ! tuck sth-post ! lf-simp-default-prio over sth-prio !
+  sts sts-origin @ swap sth-origin ! r> ;
 : sth-tree ( post -- tree ) if simp-post-tree else simp-pre-tree then ;
 \ Lean adds a rule to a set whose trees hold every lemma already
 \ (Elab/Tactic/Simp.lean:434): the default set's root of the rule's
@@ -142,20 +215,21 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-constant lf-tag-fvar lf-tag-mvar lf-tag-
 : sth-decl-path ( d -- k n ) lf-const-meta-applied nip sth-lhs lf-dt-path lf-must ;
 : sth-decl-keyed ( d -- k n ) ['] sth-decl-path lf-with-simp-keys ;
 : sth-decl-keys ( d -- k n ) ['] sth-decl-keyed lf-with-new-depth ;
-: sth-decl-rfl ( d -- flag ) lf-menv-elab 0= if lf-unported then simp-defeq? lf-must ;
 \ Its root built first, so that a lemma the default set holds already
 \ keeps its record (insertVal's equality by proof: replaced in place).
 : sth-forced ( k post -- ) sth-tree lf-rix-force lf-must ;
-: lf-simp-add-decl ( d post -- )
-  over sth-decl-keys 2>r 2r@ drop over sth-forced
-  over sth-decl-rfl rot true sth-claim sth-flags! 2r> sth-insert ;
+: lf-simp-add-decl-as ( d post o -- )
+  sth-origin! over sth-decl-keys 2>r 2r@ drop over sth-forced
+  over lf-defeq-tag? rot true sth-claim sth-flags! 2r> sth-insert ;
+: lf-simp-add-decl ( d post -- ) over false lf-simp-decl-origin lf-simp-add-decl-as ;
 : sth-body ( type -- body ) 0 swap -1 ['] 2drop lf-forall-meta-telescope-reducing nip ;
 : sth-hyp-path ( h -- k n )
   lf-infer! lf-instantiate! sth-body lf-whnf-r! sth-lhs lf-dt-path-head lf-must ;
 : sth-hyp-keyed ( h -- k n ) ['] sth-hyp-path lf-with-simp-index ;
-: lf-simp-add-hyp ( h post -- )
-  over false sth-claim false swap sth-flags! swap ['] sth-hyp-keyed lf-with-new-depth
-  sth-insert ;
+: lf-simp-add-hyp-as ( h post o -- )
+  sth-origin! over false sth-claim false swap sth-flags! swap
+  ['] sth-hyp-keyed lf-with-new-depth sth-insert ;
+: lf-simp-add-hyp ( h post -- ) lf-simp-stx-origin lf-simp-add-hyp-as ;
 
 \ ---- The default set's lemmas (simp/default-set.fs's trees): a record
 \ per value of the data, made when its root is built.
@@ -168,11 +242,14 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-constant lf-tag-fvar lf-tag-mvar lf-tag-
   dup 0< if drop -1 outcome-ok else simp-lemma-proof lf-menv-of-data sth-undecoded then ;
 : sth-v-rfl ( v -- flag ) dup 0< if drop true else simp-lemma-rfl? then ;
 : sth-v-data ( v -- x ) dup 0< if drop -1 else 1+ then ;
+: sth-v-origin ( v -- o )
+  dup 0< if drop 0 sth-o-none lf-simp-origin exit then
+  dup simp-lemma-origin swap simp-lemma-inv? 1 and lf-simp-origin ;
 : sth-put ( v addr xt off -- v addr ) >r >r over r> execute over r> + ! ;
 : sth-fill ( v addr -- )
   dup /sth erase true over sth-decl? !  ['] sth-v-rfl 0 sth-rfl sth-put
   ['] simp-lemma-post? 0 sth-post sth-put  ['] simp-lemma-prio 0 sth-prio sth-put
-  ['] sth-v-data 0 sth-data sth-put 2drop ;
+  ['] sth-v-data 0 sth-data sth-put  ['] sth-v-origin 0 sth-origin sth-put 2drop ;
 : sth-proof! ( x addr -- ) over 0< if -1 over sth-data ! then sth-proof ! ;
 : lf-simp-data-entry ( v -- t outcome )
   dup sth-v-proof ok-then? 0= if nip no-result exit then

@@ -134,6 +134,9 @@
 \       of type with goal's tag (the goal words' new goals)
 \   lf-local-detail-at? ( k -- flag )  LocalDecl.isImplementationDetail of
 \       local k of the current context
+\   lf-prop-hyps ( -- fvars )  getPropHyps (Meta/Tactic/Util.lean:148):
+\       the locals of the current context that are no implementation
+\       detail and whose type is a proposition, in order (simp's *)
 \   lf-goal-nondep-prop-hyps ( goal -- fvars )  MVarId.getNondepPropHyps
 \       (Meta/Tactic/Util.lean:98): goal's hypotheses that are
 \       propositions, no let (a have counts) and no implementation
@@ -221,6 +224,9 @@ require ../telescope.fs
   lf-mctx-fvar lf-run+ 2dup run-last mtg-used? if run-drop-last lf-must then ;
 : mtg-nondep ( goal -- fvars ) 0 lf-mctx-view lf-view-count 0 ?do i mtg-hyp loop nip ;
 : lf-goal-nondep-prop-hyps ( goal -- fvars ) dup ['] mtg-nondep lf-with-goal ;
+: mtg-prop-at ( run k -- run' )
+  dup lf-local-detail-at? if drop exit then lf-mctx-fvar dup mtg-prop? if lf-run+ else drop then ;
+: lf-prop-hyps ( -- fvars ) 0 lf-mctx-view lf-view-count 0 ?do i mtg-prop-at loop ;
 : mtg-eq ( goal goal' -- eq ) lf-goal-type swap lf-goal-type swap lf-mk-eq ;
 : mtg-hint ( goal goal' h -- goal goal' h' )
   >r 2dup mtg-eq r> swap lf-mk-expected-prop-hint ;

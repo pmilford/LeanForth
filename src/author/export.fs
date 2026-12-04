@@ -17,7 +17,8 @@
 \ a projection's leaf, in store order, numbered from 1 and from 0 (the
 \ stores only append, so a node's parts come before it and every record
 \ names earlier ones only); then each theorem, definition and axiom in the
-\ order it ended, with its universe parameters, type and value. A
+\ order it ended, with its universe parameters, type and value, a
+\ theorem's helper theorems (front/aux-lemma.fs) just before it. A
 \ definition's hints are regular with Lean's height (getMaxHeight): one
 \ more than the greatest height of a definition its value names, the
 \ file's own or the library's (lfa-decl-height). Import stubs and library
@@ -331,7 +332,17 @@ lf-tag-app lf-tag-bvar lf-tag-constant lf-tag-pi 4 lf-tags constant lfx-before-i
   dup lfa-decl-kind case lf-decl-theorem of lfa-decl lfx-thm endof
     lf-decl-def of lfx-definition endof lf-decl-axiom of lfa-decl lfx-axiom endof
     nip endcase ;
-: lfx-declarations ( -- ) lfa-decl-count 0 ?do i lfx-declaration loop ;
+\ A theorem's helpers (constants.fs's lfa-decl-owner) first, in the order
+\ they were made, as Lean's addDecl adds each before the theorem that
+\ names it (Meta/Tactic/AuxLemma.lean:64): they lie between it and the
+\ next record of the file's own (a library record may come between).
+: lfx-own? ( j -- flag ) dup lfa-library? 0= swap lfa-helper? 0= and ;
+: lfx-helper-of? ( i j -- i flag ) lfa-decl-owner@ over 1+ = ;
+: lfx-helpers ( i -- i )
+  lfa-decl-count over 1+ ?do i lfx-own? if leave then
+    i lfx-helper-of? if i lfx-declaration then loop ;
+: lfx-in-order ( i -- ) dup lfa-helper? if drop exit then lfx-helpers lfx-declaration ;
+: lfx-declarations ( -- ) lfa-decl-count 0 ?do i lfx-in-order loop ;
 
 \ Public word; see the header.
 : lfx-start ( sink -- ) lfx lfx-sink ! outcome-ok lfx lfx-outcome ! ;

@@ -27,6 +27,9 @@
 \   SimpTheorems.lean:502, 509): as lf-dt-path, but every argument of an
 \   application (not a projection's structure, not an arrow's domain) is
 \   a star.
+\ - lf-dt-reduce-root ( e -- e' outcome ): reduceDT e with root := true
+\   (Main.lean:227-240) alone, outside a path (simp's checkBadRewrite,
+\   SimpTheorems.lean:306), under the configuration in force.
 \ - lf-dt-match-key ( e root? list -- k list' outcome ): getMatchKeyArgs
 \   (Main.lean:421, isMatch true), as lf-dt-key but a metavariable is
 \   always other, never a star (getMatch, discr-tree.fs).
@@ -241,6 +244,10 @@ constant dk-key-heads
   if true outcome-ok else dk-eta then ;
 : dk-reduce ( e -- e' outcome )
   begin dk-reduce-step ok-then? 0= if nip no-result exit then 0= until outcome-ok ;
+\ DiscrTree.reduceDT e (root := true) alone, outside a path (simp's
+\ checkBadRewrite, SimpTheorems.lean:306): the root flag set for it.
+: lf-dt-reduce-root ( e -- e' outcome )
+  dk-root? >r true dk dk-root ! dk-reduce r> dk dk-root ! ;
 
 \ ---- isOffset (Main.lean:156-170), mkPath's nested constants only; a
 \ numeral last argument is tested first, which gives Lean's answer with

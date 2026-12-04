@@ -1,0 +1,217 @@
+\ Helper theorems in the user's file (plan row FE9, simp family slice 1;
+\ .claude/work/briefs/simp-family-plan.md recommendation 1 with its
+\ review's B1, B2, SHOULD FIX 1, 5 and 8): Lean 4.35.0's mkAuxLemma
+\ (src/lean/Lean/Meta/Tactic/AuxLemma.lean:43-78), mkAuxDeclName and
+\ mkUniqueName (CoreM.lean:149-155, 102-120) and inferDefEqAttr
+\ (DefEqAttrib.lean:121-141, 159-188). A tactic that restates a theorem
+\ (simp's ← and non-Eq rules, SimpTheorems.lean:453-469) declares the
+\ restatement as a theorem of its own, named after the theorem being
+\ proved, and its proof names it: the declaration is handed to the
+\ kernel before that theorem (author/export.fs), so the kernel checks it.
+\ - lf-aux-decl-name ( kind -- name ): THM.<infix>_1_<k>, THM the theorem
+\   being made, 1 its elaboration's child index (Lean elaborates a
+\   theorem's proof asynchronously, MutualDef.lean:1237-1241 and
+\   1316-1320: wrapAsyncAsSnapshot's mkChild), k the first index at or
+\   above the theorem's counter that no declaration has (mkUniqueName's
+\   isConflict: the library's and the file's names); the counter set to
+\   k (setDeclNGen). One counter a declaration, from 1, shared by every
+\   kind; never put back when a tactic fails (Core.SavedState.restore,
+\   CoreM.lean:421-424, keeps auxDeclNGen); each helper's addDecl moves it
+\   on by one (AddDecl.lean:169-171, Core.wrapAsync's mkChild,
+\   CoreM.lean:576-583). Outside a theorem (a definition: Lean's
+\   synchronous elaboration, THM._simp_k with no child index, and the
+\   file's shared cache, AuxLemma.lean:29-30): not supported yet (review
+\   item 8).
+\ - lf-aux-lemma ( type value src defeq kind -- d rfl ): mkAuxLemma
+\   (levelParams := src's, cache := true): a helper of type and value
+\   (closed terms over src's universe parameters, all kept as Lean keeps
+\   them, used or not: handover.fs's lf-handover-aux) made at once, or
+\   the one this theorem made already for the same key: its type equal up
+\   to alpha-equivalence (Lean's BEq Expr is Expr.eqv, Expr.lean:811;
+\   term-eqv.fs's lf-meta-eqv), the same defeq flag and the same universe
+\   parameter names (AuxLemma.lean:70-74; isPrivate is the same for every
+\   key of a file). d is its declaration (meta-env.fs, visible at once,
+\   as addDecl makes it), rfl whether it carries Lean's defeq tag: defeq
+\   (the caller's: simp passes inv and the source's tag, SimpTheorems.lean:
+\   467-469), else, for a kind that infers it, inferDefEqAttr's strict
+\   tag: lf-rfl-proof? of its value and lhs and rhs definitionally equal
+\   at implicit transparency, its type opened at transparency all
+\   (withEqLhsRhs, DefEqAttrib.lean:37-44, 175).
+\ - lf-aux-simp ( -- kind ): simp's kind, infix _simp, the tag inferred.
+\ - lf-rfl-proof? ( type proof -- flag ): isRflProofCore
+\   (DefEqAttrib.lean:121-141): under the binders both have, Eq.refl a or
+\   rfl a, Eq.symm of one, or an application of a constant with Lean's
+\   defeq tag (lf-defeq-tag?), for a type that is an Eq.
+\ - lf-defeq-tag? ( d -- flag ): Lean's defeq tag of declaration d: a
+\   helper's own, else the elaboration data's (simp-data.fs's
+\   simp-defeq?); a text theorem's, or one the data lacks, unsupported.
+\   The data holds no backward_defeq tag: a head tagged backward_defeq
+\   alone counts as untagged, which the strict check would refuse anyway
+\   for every theorem Lean tags so itself (DefEqAttrib.lean:175-188).
+\ Rollback: a tactic's saved state (tactic-run.fs's tac-state:) keeps the
+\ declarations, the visible texts and the cache; a failed branch drops
+\ the helpers it made, never the counter.
+\ Throws as meta-must.fs's words do: unsupported outside a theorem, for
+\ an unknown tag, or where the hand-over refuses. Untrusted: each helper
+\ goes to the kernel, which checks it like any theorem.
+\ State: the record aux (the counter and the declaration it is for, a
+\ name part being built), the slabs aux-cache and aux-saves, all reset
+\ when a declaration starts (author/form.fs's lfa-declaration-fresh).
+\ Loads in decimal whatever BASE is, then restores it.
+
+base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
+require ../lib/lib.fs
+require ../lib/slab.fs
+require ../lib/context.fs
+require ../lib/decimal.fs
+require ../author/declarations.fs
+require ./meta-must.fs
+require ./meta-env.fs
+require ./meta-config.fs
+require ./term-eqv.fs
+require ./telescope.fs
+require ./instantiate.fs
+require ./app-builder.fs
+require ./simp-data.fs
+require ./handover.fs
+require ./tactic-run.fs
+
+48 constant aux-text-room
+begin-structure /aux
+  field: aux-idx            \ the counter: DeclNameGenerator.idx
+  field: aux-for            \ the declaration it is for, its index + 1
+  field: aux-len            \ bytes of the name part built
+  aux-text-room +field aux-text
+end-structure
+/aux context-record: aux
+begin-structure /auxc       \ a helper made: its key and its declaration
+  field: auxc-type  field: auxc-defeq  field: auxc-d  field: auxc-rfl
+end-structure
+/auxc context-slab: aux-cache
+3 cells context-slab: aux-saves   \ a tactic's saves: decls, texts, cache
+
+\ A kind: whether its tag is inferred (inferRfl), then its infix.
+: aux-kind: ( infer? "name" "infix" -- )
+  create , parse-name dup c, here swap dup allot move align ;
+true aux-kind: lf-aux-simp _simp
+: aux-infer? ( kind -- flag ) @ ;
+: aux-infix ( kind -- c-addr u ) cell+ count ;
+
+\ ---- A declaration starts: its counter at 1, its cache empty.
+action-of lfa-declaration-fresh constant aux-fresh-before
+: aux-fresh ( -- )
+  aux-fresh-before execute 1 aux aux-idx ! lfa-current lfa-current-decl @ 1+ aux aux-for !
+  aux-cache slab-clear aux-saves slab-clear ;
+' aux-fresh is lfa-declaration-fresh
+\ Only inside a theorem's proof, the counter its own (review item 8).
+: aux-theorem? ( -- flag )
+  lfa-this-kind lf-decl-theorem = lfa-current lfa-current-decl @ 1+ aux aux-for @ = and ;
+: aux-in-theorem ( -- ) aux-theorem? 0= if lf-unported then ;
+
+\ ---- mkUniqueName: <infix>_1_<k>, the first k free.
+: aux+ ( c-addr u -- )
+  dup aux aux-len @ + aux-text-room > if lf-unported then
+  tuck aux aux-text aux aux-len @ + swap move aux aux-len +! ;
+: aux-part ( kind k -- c-addr u )
+  0 aux aux-len ! swap aux-infix aux+ s" _1_" aux+ u>decimal aux+
+  aux aux-text aux aux-len @ ;
+: aux-name-at ( kind k -- name )
+  aux-part lfa-this lf-fdecl-name @ -rot lf-name-str 0= if outcome-full lf-must then ;
+\ isConflict: a declaration of the file, or one the library has.
+: aux-taken? ( name -- flag )
+  dup lfa-decl-find if 2drop true exit then lf-menv-find? dup if nip then ;
+: aux-free ( kind -- name )
+  begin dup aux aux-idx @ aux-name-at dup aux-taken? while drop 1 aux aux-idx +! repeat nip ;
+: lf-aux-decl-name ( kind -- name ) aux-in-theorem aux-free ;
+
+\ ---- Lean's defeq tag of a declaration.
+: aux-made ( d -- i true | false )   \ a helper of this theorem: its entry
+  aux-cache slab-count 0 ?do dup i aux-cache slab-at auxc-d @ =
+    if drop i true unloop exit then loop drop false ;
+: lf-defeq-tag? ( d -- flag )
+  dup aux-made if nip aux-cache slab-at auxc-rfl @ exit then
+  lf-menv-elab 0= if lf-unported then simp-defeq? lf-must ;
+
+\ ---- isRflProofCore (DefEqAttrib.lean:121-141).
+: aux-peel ( type proof -- type' proof' flag )   \ both binders: their bodies
+  over lf-term-pi? over lf-term-lam? and dup if >r lf-term-second@ swap lf-term-second@ swap r> then ;
+: aux-refl? ( proof -- flag )
+  dup 2 s" Eq.refl" lf-meta-app-of? swap 2 s" rfl" lf-meta-app-of? or ;
+: aux-symm? ( proof -- flag ) 4 s" Eq.symm" lf-meta-app-of? ;
+: aux-head-tagged? ( proof -- flag )
+  lf-meta-head dup lf-term-const? 0= if drop false exit then
+  lf-meta-const-decl lf-must lf-defeq-tag? ;
+: aux-rfl-leaf? ( proof -- flag )
+  begin dup aux-symm? while 3 lf-meta-app-arg repeat
+  dup aux-refl? if drop true else aux-head-tagged? then ;
+: lf-rfl-proof? ( type proof -- flag )
+  begin aux-peel 0= until over lf-term-pi? if 2drop false exit then
+  swap lf-eq-app? if aux-rfl-leaf? else drop false then ;
+
+\ ---- inferDefEqAttr's strict check (DefEqAttrib.lean:175): the type's
+\ binders opened (forallTelescopeReducing at transparency all, then
+\ whnf), its sides compared at implicit transparency.
+: aux-sides ( type -- lhs rhs )
+  ['] drop lf-forall-open lf-whnf! lf-eq? 0= if lf-unported then rot drop ;
+: aux-strict ( type -- flag ) ['] aux-sides lf-tr-all lf-meta-at ['] lf-defeq! lf-tr-implicit lf-meta-at ;
+: aux-strict? ( type -- flag ) ['] aux-strict lf-with-new-locals ;
+: aux-inferred ( type value -- flag ) over swap lf-rfl-proof? if aux-strict? else drop false then ;
+
+\ ---- The call's request, kept while it runs (it makes no helper inside).
+begin-structure /auxr
+  field: auxr-type  field: auxr-value  field: auxr-src  field: auxr-defeq  field: auxr-kind
+end-structure
+/auxr context-record: auxr
+: auxr! ( type value src defeq kind -- )
+  auxr auxr-kind ! 0<> auxr auxr-defeq ! auxr auxr-src ! auxr auxr-value ! auxr auxr-type ! ;
+: ar-type ( -- type ) auxr auxr-type @ ;
+: ar-value ( -- value ) auxr auxr-value @ ;
+: ar-src ( -- d ) auxr auxr-src @ ;
+: ar-defeq ( -- flag ) auxr auxr-defeq @ ;
+: ar-kind ( -- kind ) auxr auxr-kind @ ;
+
+\ ---- The cache (AuxLemma.lean:70-74): defeq, the universe parameter
+\ names, then the type up to alpha-equivalence.
+: aux-params= ( d src -- flag )
+  lf-menv-params rot lf-menv-params rot over = if cells= else drop 2drop false then ;
+: aux-same? ( e -- flag )
+  dup auxc-defeq @ ar-defeq = 0= if drop false exit then
+  dup auxc-d @ ar-src aux-params= 0= if drop false exit then
+  auxc-type @ ar-type lf-meta-eqv lf-must ;
+: aux-hit ( -- d rfl true | false )
+  aux-cache slab-count 0 ?do i aux-cache slab-at dup aux-same?
+    if dup auxc-d @ swap auxc-rfl @ true unloop exit then drop loop false ;
+: aux-remember ( type defeq d rfl -- )
+  1 aux-cache slab-claim lf-must aux-cache slab-at >r r@ auxc-rfl ! r@ auxc-d !
+  r@ auxc-defeq ! r> auxc-type ! ;
+
+\ ---- A new helper: named, recorded, handed over, visible, the counter
+\ on (addDecl), then its tag (AuxLemma.lean:52-69).
+: aux-record ( src name -- i )
+  lfa-helper-new swap lf-menv-params rot dup >r lfa-helper-universes! r> ;
+: aux-handed ( type value i -- d )
+  lfa-decl dup >r -rot lf-handover-aux lf-must r@ lf-menv-add lf-must
+  r@ lf-front-aux-handed r> lf-fdecl-name @ lf-menv-find lf-must ;
+: aux-new ( -- d )
+  ar-type ar-value ar-src ar-kind lf-aux-decl-name aux-record aux-handed 1 aux aux-idx +! ;
+: aux-tag ( -- rfl )
+  ar-defeq if true exit then
+  ar-kind aux-infer? if ar-type ar-value aux-inferred else false then ;
+: aux-made-new ( -- d rfl )
+  aux-new aux-tag 2dup ar-type ar-defeq 2swap aux-remember ;
+: lf-aux-lemma ( type value src defeq kind -- d rfl )
+  aux-in-theorem auxr! aux-hit 0= if aux-made-new then ;
+
+\ ---- In a tactic's saved state: the declarations, the visible texts
+\ and the cache as they were, put back on a failure (tactic-run.fs).
+: aux-keep ( -- outcome )
+  aux-saves slab-claim-one ok-then? 0= if exit then
+  lfa-decl-count over ! lf-menv-texts# over cell+ ! aux-cache slab-count swap 2 cells + !
+  outcome-ok ;
+: aux-cut ( addr -- )
+  dup @ lfa-decls-cut dup cell+ @ lf-menv-texts-cut 2 cells + @ aux-cache slab-cut ;
+: aux-kept ( undo? -- outcome )
+  aux-saves slab-last swap if aux-cut else drop then aux-saves slab-drop outcome-ok ;
+' aux-keep ' aux-kept tac-state:
+
+base !   \ the BASE this file was loaded with

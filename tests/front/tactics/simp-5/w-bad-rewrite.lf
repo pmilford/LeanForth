@@ -1,0 +1,17 @@
+\ Lean: theorem refl_n (n : Nat) : n = n := rfl
+\       theorem w_bad (a : Nat) : a = a := by simp only [refl_n]
+\ Lean's error 506 (checkBadRewrite, SimpTheorems.lean:306): the rule's left
+\ side is a variable equal to its right side.
+theorem refl_n
+  Nat explicit: n
+  n n =
+:= by
+  by-rfl
+end refl_n
+
+theorem w_bad
+  Nat explicit: a
+  a a =
+:= by
+  by-simp-only[ ' refl_n ]
+end w_bad

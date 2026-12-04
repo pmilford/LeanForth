@@ -26,7 +26,9 @@
 \   kind (a theorem's or definition's must be a node, an axiom's -1);
 \   unsupported for a marker reached or an instantiation
 \   step not ported yet (the beta step and delayed assignments, plan
-\   FE1c); full for no room.
+\   FE1c); full for no room. lf-handover-aux ( decl type value --
+\   outcome ) hands over a helper theorem (front/aux-lemma.fs) the same
+\   way, an unused universe parameter kept (Lean's mkAuxLemma).
 \ - In natural text, end NAME runs the elaborator (lf-front-elaborate, a
 \   deferred word front/elab-decl.fs sets; error 71, not supported yet,
 \   without it), then lf-front-hand-over, which stops the run at end NAME
@@ -59,6 +61,7 @@ begin-structure /lfh
   /lf-scratch +field lfh-scratch   \ the stores as they stood at the start
   field: lfh-decl                  \ the declaration handed over
   field: lfh-why                   \ the error of the last refusal, for end NAME
+  field: lfh-aux                   \ true: a helper theorem (lf-handover-aux)
 end-structure
 /lfh context-record: lfh
 
@@ -87,7 +90,8 @@ end-structure
 : lfh-free? ( addr k -- addr flag ) cells over + @ lf-reach-param? 0= ;
 : lfh-unused? ( addr n -- flag ) ['] lfh-free? any? nip ;
 : lfh-def? ( -- flag ) lfh-decl@ lf-fdecl-kind @ lf-decl-def = ;
-: lfh-unused-of ( type-unused? -- flag ) lfh-def? if drop lfh-names lfh-unused? then ;
+: lfh-unused-of ( type-unused? -- flag )
+  lfh lfh-aux @ if drop false exit then lfh-def? if drop lfh-names lfh-unused? then ;
 : lfh-refuse ( code -- outcome ) lfh-why! outcome-invalid ;
 \ A marker (Lean's mdata, which lean4export does not write) is refused
 \ before anything else: it is no part of Lean's declaration.
@@ -123,6 +127,15 @@ end-structure
 : lfh-marked ( type value -- outcome ) lfh-mark lf-scratch-mark ok-then2? if lfh-go then ;
 : lf-handover ( decl type value -- outcome )
   rot lfh-start dup lfh-shaped? if lfh-marked else 2drop outcome-invalid then ;
+\ A helper theorem (front/aux-lemma.fs): the same, but a universe
+\ parameter its type does not use is kept, as Lean's mkAuxLemma gives
+\ addDecl the constant's whole list (SimpTheorems.lean:466; no
+\ sortDeclLevelParams). lf-front-aux-handed ( decl -- ) runs after each
+\ helper made (tests/front/elab-dump.fs prints it); none here.
+: lf-handover-aux ( decl type value -- outcome )
+  true lfh lfh-aux ! ['] lf-handover catch false lfh lfh-aux ! throw ;
+defer lf-front-aux-handed ( decl -- )
+' drop is lf-front-aux-handed
 
 \ ---- Natural text: end NAME.
 \ The elaborator (plan FE1e): the declaration's type and value, closed

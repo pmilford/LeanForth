@@ -1,0 +1,23 @@
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"simp_rev_iff","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"a b : Nat\nh : ¬a < b\n⊢ b ≤ a","goals_after":["a b : Nat\nh : ¬a < b\n⊢ ¬a < b"],"parent":0,"source":"11:3","step":1,"tactic":"simp","word":"by-simp-only["}
+{"goal_before":"a b : Nat\nh : ¬a < b\n⊢ ¬a < b","goals_after":[],"parent":0,"source":"11:35","step":2,"tactic":"assumption","word":"by-assumption"}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"simp_iff","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"a b c : Nat\nh : b = c\n⊢ a + b = a + c","goals_after":["a b c : Nat\nh : b = c\n⊢ b = c"],"parent":0,"source":"21:3","step":1,"tactic":"simp","word":"by-simp-only["}
+{"goal_before":"a b c : Nat\nh : b = c\n⊢ b = c","goals_after":[],"parent":0,"source":"21:45","step":2,"tactic":"assumption","word":"by-assumption"}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"simp_iff_twice","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"a b c : Nat\nh : b = c\n⊢ a + b = a + c","goals_after":["a b c : Nat\nh : b = c\n⊢ b = c"],"parent":0,"source":"30:3","step":1,"tactic":"simp","word":"by-simp-only["}
+{"goal_before":"a b c : Nat\nh : b = c\n⊢ b = c","goals_after":[],"parent":0,"source":"30:71","step":2,"tactic":"assumption","word":"by-assumption"}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"simp_not_at","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a : Nat\nh : a < a\n⊢ False","goals_after":[],"parent":0,"source":"40:3","step":1,"tactic":"simp","word":"by-simp-only["}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"simp_ne_at","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"n : Nat\nh : Nat.succ n = 0\n⊢ False","goals_after":[],"parent":0,"source":"50:3","step":1,"tactic":"simp","word":"by-simp-only["}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"simp_bool_hyp","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"b : Bool\nh : ¬b = Bool.true\n⊢ b = Bool.false","goals_after":[],"parent":0,"source":"60:3","step":1,"tactic":"simp","word":"by-simp-only["}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"simp_and_hyp","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"p q : Prop\nhpq : p ∧ q\n⊢ q","goals_after":[],"parent":0,"source":"69:3","step":1,"tactic":"simp","word":"by-simp-only["}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"simp_star","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"p : Prop\nh : p\n⊢ p","goals_after":[],"parent":0,"source":"78:3","step":1,"tactic":"simp","word":"by-simp-only["}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"simp_star_erase","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"p q : Prop\nhp : p\nhq : q\n⊢ p","goals_after":[],"parent":0,"source":"88:3","step":1,"tactic":"simp","word":"by-simp-only["}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"simp_erase_default","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a b : Nat\nh : a + 0 = b\n⊢ a + 0 = b","goals_after":[],"parent":0,"source":"98:3","step":1,"tactic":"simp","word":"by-simp["}

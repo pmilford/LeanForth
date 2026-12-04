@@ -80,6 +80,25 @@ end-structure
   lfa-decl-new dup lfa-current lfa-current-decl ! lfa-decl
   tuck lfa-decl-at ! tuck lf-fdecl-name ! tuck lf-fdecl-kind !
   -1 over lf-fdecl-type ! -1 over lf-fdecl-value ! lf-note-count swap lfa-decl-notes ! ;
+\ A helper theorem named name (Lean's mkAuxLemma; front/aux-lemma.fs),
+\ made while the declaration being made is elaborated: a theorem record
+\ owned by it (export.fs writes it first), at its position, with no notes,
+\ no type or value yet; the declaration being made stays current (review
+\ B2 of the simp-family plan, 2026-12-03).
+: lfa-helper-fill ( name decl -- )
+  lf-decl-theorem over lf-fdecl-kind ! tuck lf-fdecl-name !
+  -1 over lf-fdecl-type ! -1 swap lf-fdecl-value ! ;
+: lfa-helper-place ( decl -- )
+  lfa-this lfa-decl-at @ over lfa-decl-at ! lf-note-count 2dup swap lfa-decl-notes !
+  swap lfa-decl-notes-end ! ;
+: lfa-helper-new ( name -- i )
+  lfa-decl-new tuck lfa-decl tuck lfa-helper-fill dup lfa-helper-place
+  lfa-current lfa-current-decl @ 1+ swap lfa-decl-owner ! ;
+\ Its universe parameters: the n names at addr (more than a declaration
+\ holds: 116, as universe NAME's).
+: lfa-helper-universes! ( addr n i -- )
+  over lf-decl-universe-capacity > 0= lfa-e-many-levels lfa-must
+  lfa-decl 2dup lf-fdecl-universes ! lf-fdecl-universe swap cells move ;
 : lfa-open-scope ( depth -- )
   lfa-scope lfa-scope-base ! -1 lfa-params! lfa-items-reset
   lfa-entry# lfa-current lfa-current-entries ! lfa-declaration-fresh ;

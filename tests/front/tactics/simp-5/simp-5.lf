@@ -1,0 +1,99 @@
+\ Simp family slice 1 (plan row FE9): rules that need Lean's preprocess
+\ and helper theorems, erased rules and '* . Lean twins: simp-5.lean.
+\ Lean: theorem simp_rev_iff (a b : Nat) (h : ¬a < b) : b ≤ a := by
+\   simp only [← Nat.not_lt]; assumption
+\ (the helper simp_rev_iff._simp_1_1 : ∀ a b, (b ≤ a) = ¬a < b)
+theorem simp_rev_iff
+  Nat explicit: a Nat explicit: b
+  a b < Not explicit: h
+  b a ≤
+:= by
+  by-simp-only[ ' Nat.not_lt <- ] by-assumption
+end simp_rev_iff
+
+\ Lean: theorem simp_iff (a b c : Nat) (h : b = c) : a + b = a + c := by
+\   simp only [Nat.add_left_cancel_iff]; assumption
+theorem simp_iff
+  Nat explicit: a Nat explicit: b Nat explicit: c
+  b c = explicit: h
+  a b + a c + =
+:= by
+  by-simp-only[ ' Nat.add_left_cancel_iff ] by-assumption
+end simp_iff
+
+\ The same rule twice: one helper (mkAuxLemma's cache).
+theorem simp_iff_twice
+  Nat explicit: a Nat explicit: b Nat explicit: c
+  b c = explicit: h
+  a b + a c + =
+:= by
+  by-simp-only[ ' Nat.add_left_cancel_iff ' Nat.add_left_cancel_iff ] by-assumption
+end simp_iff_twice
+
+\ Lean: theorem simp_not_at (a : Nat) (h : a < a) : False := by
+\   simp only [Nat.lt_irrefl] at h
+theorem simp_not_at
+  Nat explicit: a
+  a a < explicit: h
+  False
+:= by
+  by-simp-only[ ' Nat.lt_irrefl ] at[ h ]
+end simp_not_at
+
+\ Lean: theorem simp_ne_at (n : Nat) (h : n.succ = 0) : False := by
+\   simp only [Nat.succ_ne_zero] at h
+theorem simp_ne_at
+  Nat explicit: n
+  n Nat.succ 0 = explicit: h
+  False
+:= by
+  by-simp-only[ ' Nat.succ_ne_zero ] at[ h ]
+end simp_ne_at
+
+\ Lean: theorem simp_bool_hyp (b : Bool) (h : ¬b = true) : b = false := by
+\   simp only [h]
+theorem simp_bool_hyp
+  Bool explicit: b
+  b Bool.true = Not explicit: h
+  b Bool.false =
+:= by
+  by-simp-only[ ' h ]
+end simp_bool_hyp
+
+\ Lean: theorem simp_and_hyp (p q : Prop) (hpq : p ∧ q) : q := by simp only [hpq]
+theorem simp_and_hyp
+  Prop explicit: p Prop explicit: q
+  p q ∧ explicit: hpq
+  q
+:= by
+  by-simp-only[ ' hpq ]
+end simp_and_hyp
+
+\ Lean: theorem simp_star (p : Prop) (h : p) : p := by simp only [*]
+theorem simp_star
+  Prop explicit: p
+  p explicit: h
+  p
+:= by
+  by-simp-only[ '* ]
+end simp_star
+
+\ Lean: theorem simp_star_erase (p q : Prop) (hp : p) (hq : q) : p := by
+\   simp only [*, -hq]
+theorem simp_star_erase
+  Prop explicit: p Prop explicit: q
+  p explicit: hp q explicit: hq
+  p
+:= by
+  by-simp-only[ '* -' hq ]
+end simp_star_erase
+
+\ Lean: theorem simp_erase_default (a b : Nat) (h : a + 0 = b) : a + 0 = b := by
+\   simp [-Nat.add_zero, h]
+theorem simp_erase_default
+  Nat explicit: a Nat explicit: b
+  a 0 + b = explicit: h
+  a 0 + b =
+:= by
+  by-simp[ -' Nat.add_zero ' h ]
+end simp_erase_default

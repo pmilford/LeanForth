@@ -30,7 +30,7 @@ require ../simp/preprocess.fs
 require ../simp/goal.fs
 require ../simp/args.fs
 
-tac-shape-rules lf-tactic: by-simp-only[ constant tac-k-simp-only
+tac-shape-simp-rules lf-tactic: by-simp-only[ constant tac-k-simp-only
 s" simp" tac-k-simp-only lf-tactic-lean!
 
 \ ---- The set: simpOnlyBuiltins, then each rule in order.

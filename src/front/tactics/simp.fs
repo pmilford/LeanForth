@@ -55,6 +55,6 @@ s" simp" tac-k-simp lf-tactic-lean!
   ['] tsm-ported catch lf-simp-data-refused? lf-simp-set-new tsm-refused throw ;
 ' tsm-run tac-k-simp lf-tactic-action!
 
-tac-shape-rules lf-tactic: by-simp[ constant tac-k-simp-rules
+tac-shape-simp-rules lf-tactic: by-simp[ constant tac-k-simp-rules
 s" simp" tac-k-simp-rules lf-tactic-lean!
 ' tsm-run tac-k-simp-rules lf-tactic-action!

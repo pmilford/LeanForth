@@ -1,0 +1,12 @@
+\ Lean: def u_def_helper (a b : Nat) (h : ¬a < b) : b ≤ a := by
+\   simp only [← Nat.not_lt]; assumption
+\ Not supported yet (99): a helper theorem outside a theorem's proof (a
+\ definition is elaborated at once, its helpers u_def_helper._simp_1 in
+\ the file's shared cache: AuxLemma.lean:29-30, MutualDef.lean:1237).
+def u_def_helper
+  Nat explicit: a Nat explicit: b
+  a b < Not explicit: h
+  b a ≤
+:= by
+  by-simp-only[ ' Nat.not_lt <- ] by-assumption
+end u_def_helper

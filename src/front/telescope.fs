@@ -50,6 +50,11 @@
 \       given to xt ( acc mvar kind -- acc' ) in order; a body that is no
 \       pi is put through whnf (the transparency in force) and walked on
 \       when that gives a pi, else returned as it was before whnf
+\   lf-forall-open ( type xt -- body )  forallTelescopeReducing's walk
+\       (Basic.lean:1714-1747): each binder opened as a new local
+\       (lf-binder-local), given to xt ( fvar -- ) in order, a body that is
+\       no pi whnf'd likewise; the locals left open for the caller's
+\       scope (lf-with-new-locals)
 \   lf-let-decl-new ( type val name nondep -- fvar view' )  mkFreshFVarId
 \       and LocalContext.mkLetDecl: a new let variable of type and value
 \       val (with nondep a have, its value hidden: Lean's nondep := true),
@@ -150,6 +155,17 @@ synonym lf-local-push tl-pushed   ( fvar name bi -- fvar view' )
 \ mvars.fs's lf-locals-mark and lf-locals-back hold.
 : lf-binder-local ( pi type -- fvar )
   swap lf-binder-of 0= if lf-unported then lf-local-decl-new lf-mctx-view! ;
+\ forallTelescopeReducing (Basic.lean:1714-1747): each binder of type
+\ opened as a new local (lf-binder-local), a type that is no pi whnf'd at
+\ the transparency in force to find one; the body as it stands once none
+\ shows. xt ( fvar -- ) sees each local, in order; they stay open, for
+\ the caller's scope (lf-with-new-locals) to drop.
+: tl-open-pi ( xt pi -- xt body )
+  dup dup lf-term-first@ lf-binder-local tuck lf-meta-open lf-must
+  -rot over execute swap ;
+: tl-pi-reduced ( t -- t' pi? ) dup lf-whnf! dup lf-term-pi? if nip true else drop false then ;
+: lf-forall-open ( type xt -- body )
+  swap begin dup lf-term-pi? if tl-open-pi true else tl-pi-reduced then 0= until nip ;
 
 \ ---- forallMetaTelescopeReducing: a frame per telescope open.
 begin-structure /tlf

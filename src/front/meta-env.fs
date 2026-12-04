@@ -69,7 +69,12 @@
 \ lf-menv-reset ( -- ); lf-menv-add ( decl -- outcome ) a text
 \ declaration (author's lf-fdecl record) made visible, full when there is
 \ no room (nothing kept), invalid for a kind that is none of
-\ lf-decl-theorem .. lf-decl-stub; lf-menv-find ( name -- d outcome ) the
+\ lf-decl-theorem .. lf-decl-stub; lf-menv-texts# ( -- n ) the text
+\ declarations visible, lf-menv-texts-cut ( n -- ) those from the n-th on
+\ forgotten, newest first (a tactic's state put back: aux-lemma.fs's
+\ helpers); lf-meta-const-own ( d -- term outcome ) d's constant at its
+\ own universe parameters (Lean's mkConst d (levelParams.map
+\ mkLevelParam)), full when a store has no room; lf-menv-find ( name -- d outcome ) the
 \ declaration of a name, invalid when none has it (Lean: unknown
 \ constant), full or unsupported when a library declaration cannot be
 \ decoded (d -1 whenever the outcome is not ok); lf-menv-name,
@@ -275,6 +280,11 @@ end-structure
   over lf-menv-params nip ['] me-level-by ok-each nip
   ok-then? if me-named me-made else no-result then ;
 : lf-meta-const-with ( d xt -- term outcome ) ['] me-with me-scope ;
+: me-param-at ( addr k -- addr outcome ) over swap cells + @ lf-level-param
+  if me-pair+ else outcome-full then ;
+: me-own ( d -- term outcome )
+  dup lf-menv-params ['] me-param-at ok-each nip ok-then? if me-named me-made else no-result then ;
+: lf-meta-const-own ( d -- term outcome ) ['] me-own me-scope ;
 
 \ ---- Reducibility status: the elaboration data's record of the stage's
 \ declaration of the same name (the feed keeps the stage's name numbers).
@@ -518,6 +528,11 @@ create me-text-kinds-of   \ per lf-decl-* kind (present/print-forth.fs); 0: none
   me-texts slab-at dup /mtx erase me-text-made dup ok? 0= if me-texts slab-drop then
     ;
 : lf-menv-add ( decl -- outcome ) dup me-kind-known? if me-add else drop-invalid then ;
+: lf-menv-texts# ( -- n ) me-texts-current me-texts slab-count ;
+: me-text-drop ( -- )   \ the newest text, its parameters and kinds with it
+  me-texts slab-last dup mtx-params @ me-tparams slab-cut
+  mtx-kinds @ me-tkinds slab-cut me-texts slab-drop ;
+: lf-menv-texts-cut ( n -- ) begin dup lf-menv-texts# < while me-text-drop repeat drop ;
 
 \ Whether a name is Acc.rec or WellFounded.rec (reduceRec's isWFRec).
 : me-wf? ( prefix -- flag ) dup s" Acc" me-top? swap s" WellFounded" me-top? or ;

@@ -36,7 +36,12 @@
 \       rwRule's symm flag, withRWRulesSeq); lf-tac-arg-span ( i k -- n )
 \       a pattern item's span (pattern-syntax.fs), 0 for any other
 \       argument; lf-tac-name ( i k -- name ) argument k, a name, _ (0)
-\       not supported yet (99: Lean's parser wants an identifier there)
+\       not supported yet (99: Lean's parser wants an identifier there);
+\       lf-tac-arg-mod ( i k -- code ) a simp bracket's item kind
+\       (tactic-syntax.fs: lf-tac-mod-rule, -erase, -star);
+\       lf-tac-args-each ( i xt -- ) xt ( i k -- ) of each argument k in
+\       order, and lf-tac-args-fold ( x i xt -- x' ) with xt ( x i k --
+\       x' ) (Lean's loops over getArgs)
 \   lf-tac-row ( kind -- )  kind's run word on the step running
 \       (lf-tac-step): a tactic Lean writes as another one, run on the
 \       same step (lf-tac-eval)
@@ -293,6 +298,14 @@ end-structure
 : lf-tac-arg-at ( i k -- pos ) tcr-arg nip ;
 : lf-tac-arg-symm? ( i k -- flag ) tcr-arg-index lf-tactic-arg-symm? ;
 : lf-tac-arg-span ( i k -- n ) tcr-arg-index lf-tactic-arg-span ;
+: lf-tac-arg-mod ( i k -- code ) tcr-arg-index lf-tactic-arg-mod ;
+\ Each argument of step i, in order: xt ( i k -- ) of each (simp's rules,
+\ exacts' terms, a list's names); xt ( x i k -- x' ) folding x through
+\ them (rwa's hypothesis, a run of names).
+: lf-tac-args-each ( i xt -- )
+  over lf-tac-args# 0 ?do 2dup i swap execute loop 2drop ;
+: tcr-fold-step ( x i xt k -- x' i xt ) -rot 2>r 2r@ drop swap 2r@ nip execute 2r> ;
+: lf-tac-args-fold ( x i xt -- x' ) over lf-tac-args# 0 ?do i tcr-fold-step loop 2drop ;
 : lf-tac-only ( goal -- ) lf-goals1 lf-goals! lf-tac-must ;
 
 \ ---- A row on the step running; with_reducible rfl.
@@ -446,8 +459,8 @@ end-structure
 : lf-tac-loc-fvar ( i k -- fvar ) lf-tac-loc-hyp lf-tac-name-fvar ;
 \ Step i's arguments as a run (a header's or a list's names, 0 for _),
 \ and getFVarIds of them (by-revert[ and by-clear['s).
-: lf-tac-arg-names ( i -- names )
-  0 over lf-tac-args# 0 ?do over i lf-tac-arg run-push lf-tac-must loop nip ;
+: tcr-name+ ( run i k -- run' ) lf-tac-arg run-push lf-tac-must ;
+: lf-tac-arg-names ( i -- names ) 0 swap ['] tcr-name+ lf-tac-args-fold ;
 : tcr-fvar+ ( run name -- run' outcome ) lf-tac-name-fvar run-push ;
 : lf-tac-arg-fvars ( i -- fvars )
   0 swap lf-tac-arg-names ['] tcr-fvar+ run-each lf-tac-must ;
