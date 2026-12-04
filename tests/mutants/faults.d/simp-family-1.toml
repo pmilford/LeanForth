@@ -101,3 +101,60 @@ old = ''': so-clear ( o bits -- ) invert over so-flags@ and swap so-flags! ;'''
 new = ''': so-clear ( o bits -- ) over so-flags@ and swap so-flags! ;'''
 test = "$GFORTH tests/front/tactics/simp-5/test.fs"
 reason = "review B3: the origins' memo cleared of every flag but the ones named: an un-erased rule stays erased (unerase, SimpTheorems.lean:640)"
+
+[[fault]]
+id = "simp-helper-defeq-dropped"
+file = "src/front/simp/preprocess.fs"
+old = ''': spp-defeq ( -- flag ) spp-inv? dup if drop spp-src lf-defeq-tag? then ;'''
+new = ''': spp-defeq ( -- flag ) false ;'''
+test = "$GFORTH tests/front/tactics/simp-5/test.fs"
+reason = "review M2 r01 and M3 (the plan's fault 'defeq := inv && tag dropped'): a helper of <- on a rule with Lean's defeq tag made untagged (SimpTheorems.lean:467-469)"
+
+[[fault]]
+id = "simp-star-ignores-erased"
+file = "src/front/simp/args.fs"
+old = '''  dup lf-simp-o-fvar lf-simp-origin dup lf-simp-erased? if 2drop outcome-ok exit then'''
+new = '''  dup lf-simp-o-fvar lf-simp-origin'''
+test = "$GFORTH tests/front/tactics/simp-5/test.fs"
+reason = "review M2 r02: '* adds a hypothesis -' erased (applyStarArg's test, Elab/Tactic/Simp.lean:392-402)"
+equivalent = "review simp-family-1-d M2: the rule '* adds for an erased hypothesis keeps its origin .fvar h, which stays erased, so the rewrite's inErasedSet test (Rewrite.lean:283, rewrite.fs's lf-simp-thm-erased?) skips it every time: no term and no answer changes, only the set holds one more record"
+
+[[fault]]
+id = "simp-unerase-skipped"
+file = "src/front/simp/args.fs"
+old = '''  sar-node-decl swap 2dup lf-simp-decl-origin lf-simp-unerase'''
+new = '''  sar-node-decl swap 2dup lf-simp-decl-origin drop'''
+test = "$GFORTH tests/front/tactics/simp-5/test.fs"
+reason = "review M2 r03: a rule given after -' of itself stays erased (uneraseSimpEntry, Elab/Tactic/Simp.lean:440): simp only [Nat.add_zero, -Nat.add_zero, Nat.add_zero] makes no progress"
+
+[[fault]]
+id = "aux-texts-not-cut"
+file = "src/front/aux-lemma.fs"
+old = '''  dup @ lfa-decls-cut dup cell+ @ lf-menv-texts-cut 2 cells + @ aux-cache slab-cut ;'''
+new = '''  dup @ lfa-decls-cut dup cell+ @ drop 2 cells + @ aux-cache slab-cut ;'''
+test = "$GFORTH tests/front/tactics/simp-5/test.fs"
+reason = "review M2 r06: a failed alternative's helper text stays visible to the meta environment, naming a declaration record the next helper reuses (a stale handle)"
+
+[[fault]]
+id = "simp-converse-only-for-inv"
+file = "src/front/simp/theorems.fs"
+old = '''  dup so-converse-erased dup so-out so-clear dup so-in so-set sts sts-origin ! ;'''
+new = '''  dup dup 1 and if so-converse-erased else drop then dup so-out so-clear dup so-in so-set sts sts-origin ! ;'''
+test = "$GFORTH tests/front/tactics/simp-5/test.fs"
+reason = "review M2 r08: eraseFwdIfBwd only for a rule given with <- (SimpTheorems.lean:634 erases the converse of a forward rule too): simp only [← Nat.not_lt, Nat.not_lt] keeps both"
+
+[[fault]]
+id = "handover-aux-left-on"
+file = "src/front/handover.fs"
+old = '''  true lfh lfh-aux ! ['] lf-handover catch false lfh lfh-aux ! throw ;'''
+new = '''  true lfh lfh-aux ! ['] lf-handover catch throw ;'''
+test = "$GFORTH tests/front/tactics/simp-5/test.fs"
+reason = "review M2 r11: the helpers' hand-over mode left on after a helper, so a later definition's unused universe parameter is accepted (Lean's error 75)"
+
+[[fault]]
+id = "simp-bad-rewrite-in-term-mode"
+file = "src/front/simp/preprocess.fs"
+old = '''  spp spp-global @ 0= if 2drop exit then'''
+new = ''''''
+test = "$GFORTH tests/front/tactics/simp-5/test.fs"
+reason = "review M2 r12: checkBadRewrite run on a hypothesis too (Lean runs it in global mode only, SimpTheorems.lean:306, 453-473): h : a = a gives 506"

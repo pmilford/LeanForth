@@ -117,6 +117,15 @@ T{ s" Nat explicit: a Nat explicit: b Nat explicit: c b c = explicit: h a b + a 
   s" by-first | by-simp-only[ ' Nat.not_lt <- ] by-done | by-simp-only[ ' Nat.not_lt <- ] by-assumption by-end" ;
 T{ not-lt first-text ran handed @ s" t._simp_1_1" helper? s" t._simp_1_2" helper?
    -> 0 2 false true }T
+\ The dropped helper's visible text is cut with it (review M2, r06): no
+\ stale text naming a reused record.
+: visible? ( c-addr u -- flag ) lfa-intern lf-menv-find? dup if nip then ;
+T{ s" t._simp_1_1" visible? s" t._simp_1_2" visible? -> false true }T
+\ The helpers' hand-over mode ends with the helper (review M2, r11): a
+\ definition after a theorem that made one is still refused for an
+\ unused universe parameter (75).
+T{ s" theorem t1 Nat explicit: a Nat explicit: b a b < Not explicit: h b a ≤ := by by-simp-only[ ' Nat.not_lt <- ] by-assumption end t1 def d universe u Prop := True end d"
+   text-ran lf-tac-forget -> 75 }T
 \ The export writes a helper once, before its theorem (export.fs's
 \ lfx-helpers; addDecl, AuxLemma.lean:64): of t1, its helper and t2 the
 \ helper's record first.
@@ -147,6 +156,16 @@ T{ s" Nat explicit: a a a < Not" s" by-simp-only[ ' Nat.lt_irrefl <- ]" ran lf-t
 T{ aa s" by-simp-only[ ' Nat.le_refl <- ]" ran lf-tac-forget -> 502 }T
 T{ s" theorem r Nat explicit: n n n = := by by-rfl end r theorem t Nat explicit: a a a = := by by-simp-only[ ' r ] end t"
    text-ran lf-tac-forget -> 506 }T
+\ checkBadRewrite runs in global mode only (review M2, r12): a
+\ hypothesis a = a is no 506 (pinned Lean accepts simp only [h, k] with
+\ h : a = a, k : a = b); here a perm rule, not supported yet (99, SL3d).
+T{ s" Nat explicit: a Nat explicit: b a a = explicit: h a b = explicit: k a b ="
+   s" by-simp-only[ ' h ' k ]" ran lf-tac-forget -> 99 }T
+\ <- on a rule with Lean's defeq tag: its helper tagged, defeq := inv and
+\ the source's tag (SimpTheorems.lean:467-469; review M2, r01).
+T{ s" Nat explicit: a Nat explicit: b a b Nat.succ + 7 = explicit: h a b + Nat.succ 7 ="
+   s" by-simp-only[ ' Nat.add_succ <- ] ' h by-exact" ran s" t._simp_1_1" decl lf-defeq-tag?
+   -> 0 true }T
 \ Bool hypotheses: ¬ b = true and ¬ b = false (Bool.of_not_eq_true,
 \ Bool.of_not_eq_false); an And's two parts.
 T{ s" Bool explicit: b b Bool.true = Not explicit: h b Bool.false =" s" by-simp-only[ ' h ]" ran
@@ -277,6 +296,12 @@ T{ aa s" by-probe by-rfl" ran lf-tac-forget -> 99 }T
 T{ not-lt s" by-simp-only[ -' Nat.not_lt <- ] by-assumption" ran lf-tac-forget -> 99 }T
 T{ s" Nat explicit: a Nat explicit: b a b = explicit: h a 0 + b ="
    s" by-simp-only[ -' Nat.add_zero ' Nat.add_zero ] ' h by-exact" ran -> 0 }T
+\ Given, erased and given again: un-erased (review M2, r03).
+T{ s" Nat explicit: a Nat explicit: b a b = explicit: h a 0 + b ="
+   s" by-simp-only[ ' Nat.add_zero -' Nat.add_zero ' Nat.add_zero ] ' h by-exact" ran -> 0 }T
+\ A forward rule after its converse erases the converse too
+\ (eraseFwdIfBwd, SimpTheorems.lean:634; review M2, r08).
+T{ not-lt s" by-simp-only[ ' Nat.not_lt <- ' Nat.not_lt ] at[ h ] by-assumption" ran -> 0 }T
 T{ not-lt s" by-simp-only[ ' Nat.not_lt <- -' Nat.not_lt ] by-assumption" ran lf-tac-forget
    -> 500 }T
 T{ s" Nat explicit: a Nat explicit: b a 0 + b = explicit: h a 0 + b ="

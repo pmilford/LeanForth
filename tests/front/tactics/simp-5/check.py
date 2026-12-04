@@ -29,7 +29,11 @@ FILES = [(D + "simp-5.lf", ["simp_rev_iff._simp_1_1=propext", "simp_rev_iff=prop
                             "simp_two_helpers._simp_1_1=propext",
                             "simp_two_helpers._simp_1_2=propext", "simp_two_helpers=propext",
                             "simp_restore._simp_1_2=propext", "simp_restore=propext",
-                            "simp_unerase", "simp_erase_missing=propext",
+                            "simp_unerase", "simp_unerase2", "simp_rev_defeq._simp_1_1",
+                            "simp_rev_defeq",
+                            "simp_fwd_bwd._simp_1_1=propext",
+                            "simp_fwd_bwd._simp_1_2=propext", "simp_fwd_bwd=propext",
+                            "simp_erase_missing=propext",
                             "simp_erase_default=propext"])]
 SYMM_NOT = "Invalid `←` modifier: Cannot be applied to simp theorems of the form `¬ P`"
 NOTE = ("\nNote: This simp theorem will rewrite `{}` to `{}`, which should not be applied "

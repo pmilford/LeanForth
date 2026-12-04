@@ -78,11 +78,13 @@ theorem simp_star
   by-simp-only[ '* ]
 end simp_star
 
-\ Lean: theorem simp_star_erase (p q : Prop) (hp : p) (hq : q) : p := by
+\ -' hq after '* : hq is not used, so the proof is hp's, where without
+\ the erase it would be hq's (review simp-family-1-d M2).
+\ Lean: theorem simp_star_erase (p : Prop) (hq : p) (hp : p) : p := by
 \   simp only [*, -hq]
 theorem simp_star_erase
-  Prop explicit: p Prop explicit: q
-  p explicit: hp q explicit: hq
+  Prop explicit: p
+  p explicit: hq p explicit: hp
   p
 := by
   by-simp-only[ '* -' hq ]
@@ -138,6 +140,41 @@ theorem simp_unerase
 := by
   by-simp-only[ -' Nat.add_zero ' Nat.add_zero ] ' h by-exact
 end simp_unerase
+
+\ A rule given, erased and given again: in the set (review M2).
+\ Lean: theorem simp_unerase2 (a b : Nat) (h : a = b) : a + 0 = b := by
+\   simp only [Nat.add_zero, -Nat.add_zero, Nat.add_zero]; exact h
+theorem simp_unerase2
+  Nat explicit: a Nat explicit: b
+  a b = explicit: h
+  a 0 + b =
+:= by
+  by-simp-only[ ' Nat.add_zero -' Nat.add_zero ' Nat.add_zero ] ' h by-exact
+end simp_unerase2
+
+\ <- on a rule with Lean's defeq tag: the helper tagged (defeq := inv
+\ and the tag), so the rewrite is by definition (review M2).
+\ Lean: theorem simp_rev_defeq (a b : Nat) (h : a + Nat.succ b = 7) :
+\   Nat.succ (a + b) = 7 := by simp only [← Nat.add_succ]; exact h
+theorem simp_rev_defeq
+  Nat explicit: a Nat explicit: b
+  a b Nat.succ + 7 = explicit: h
+  a b + Nat.succ 7 =
+:= by
+  by-simp-only[ ' Nat.add_succ <- ] ' h by-exact
+end simp_rev_defeq
+
+\ The forward rule after its converse erases the converse
+\ (eraseFwdIfBwd; review M2).
+\ Lean: theorem simp_fwd_bwd (a b : Nat) (h : ¬a < b) : b ≤ a := by
+\   simp only [← Nat.not_lt, Nat.not_lt] at h; assumption
+theorem simp_fwd_bwd
+  Nat explicit: a Nat explicit: b
+  a b < Not explicit: h
+  b a ≤
+:= by
+  by-simp-only[ ' Nat.not_lt <- ' Nat.not_lt ] at[ h ] by-assumption
+end simp_fwd_bwd
 
 \ Erasing a rule the set does not hold: Lean only warns.
 \ Lean: theorem simp_erase_missing (a b : Nat) (h : a = b) : a = b := by
