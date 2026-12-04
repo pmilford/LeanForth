@@ -15,12 +15,13 @@
 \    '* and -' h after it, -' h before it (99);
 \ 2. interfaces: lf-rfl-proof?'s answers, lf-defeq-tag? (a helper's, the
 \    data's, a text theorem's unsupported), the origin words, a
-\    preprocessed rule's tag inferred strictly (the data's answer for an
-\    rfl theorem; false for sides equal only by unfolding id);
-\    lf-forall-open through a Not;
+\    helper's tag inferred strictly (n = n and id n = n tagged, as pinned
+\    Lean's mkAuxLemma; n + 0 = n not supported yet, 93);
+\    lf-forall-open through a Not, lf-meta-const-own, lf-prop-hyps
+\    without an implementation detail, the export's order;
 \ 3. resources: the helper cache, the tactic saves and the origins each
-\    limited in turn, and every heap allocation of a helper's run refused
-\    in turn: the answer or full.
+\    limited in turn, every heap allocation of a helper's run refused in
+\    turn, a full name table and no room for a level: the answer or full.
 \ The end-to-end runs against pinned Lean are check.py's. Nothing here
 \ accepts a theorem: only the kernel's check does.
 include ../../../support/heap-watch.fs
@@ -88,6 +89,7 @@ T{ s" t._simp_1_1" helper? s" t._simp_1_2" helper? s" t._simp_1_3" helper?
 T{ aa s" by-probe by-rfl" ran 0 got@ drop -> 0 true }T
 T{ s" Nat.not_lt" decl lf-defeq-tag? -> false }T
 T{ s" t" decl ' lf-defeq-tag? outcome-of nip -> outcome-unsupported }T
+s" t" decl false lf-simp-decl-origin constant o-t   \ no data: a negative origin
 \ A file's t._simp_1_1 is taken (mkUniqueName's isConflict): skipped.
 \ (The slice's helpers of Init are all private: no text theorem can be
 \ named after their theorems, so a library name taken is not tested.)
@@ -95,6 +97,13 @@ T{ s" t" decl ' lf-defeq-tag? outcome-of nip -> outcome-unsupported }T
 ' p-one probe-xt !
 T{ s" theorem t._simp_1_1 Nat explicit: a a a = := by by-rfl end t._simp_1_1 theorem t Nat explicit: a a a = := by by-probe by-rfl end t"
    text-ran s" t._simp_1_2" helper? -> 0 true }T
+\ The name table full when a helper is named: full, never another answer.
+variable name-cap
+: p-name-full ( -- )
+  lf-name-capacity name-cap ! 999 aux aux-idx ! lf-name-count @ lf-name-capacity! drop
+  lf-aux-simp ['] lf-aux-decl-name catch name-cap @ lf-name-capacity! drop throw drop ;
+' p-name-full probe-xt !
+T{ aa s" by-probe by-rfl" text-full nip -> outcome-full }T   lf-tac-forget
 
 \ ---- 1. Rules through helpers (simp's ← and non-Eq rules): one helper,
 \ two, the same rule twice once; a failed alternative's helper dropped,
@@ -108,6 +117,24 @@ T{ s" Nat explicit: a Nat explicit: b Nat explicit: c b c = explicit: h a b + a 
   s" by-first | by-simp-only[ ' Nat.not_lt <- ] by-done | by-simp-only[ ' Nat.not_lt <- ] by-assumption by-end" ;
 T{ not-lt first-text ran handed @ s" t._simp_1_1" helper? s" t._simp_1_2" helper?
    -> 0 2 false true }T
+\ The export writes a helper once, before its theorem (export.fs's
+\ lfx-helpers; addDecl, AuxLemma.lean:64): of t1, its helper and t2 the
+\ helper's record first.
+variable helper-in  variable first-thm  variable thms
+: num-after ( c-addr u k-addr k-u -- n )
+  dup >r search 0= abort" simp-5: no key" r> /string 0 0 2swap >number 2drop d>s ;
+: line-has? ( c-addr u k-addr k-u -- c-addr u flag ) 2over 2swap search nip nip ;
+: helper-line ( c-addr u -- c-addr u )
+  s\" \"str\":\"_simp_1_1\"" line-has? if 2dup s\" {\"in\":" num-after helper-in ! then ;
+: thm-line ( c-addr u -- c-addr u )
+  s\" {\"thm\":" line-has? 0= if exit then 1 thms +!
+  first-thm @ 0< if 2dup s\" \"name\":" num-after first-thm ! then ;
+: order-sink ( c-addr u -- outcome ) helper-line thm-line 2drop outcome-ok ;
+: two-thms ( -- c-addr u )
+  s" theorem t1 Nat explicit: a Nat explicit: b a b < Not explicit: h b a ≤ := by by-simp-only[ ' Nat.not_lt <- ] by-assumption end t1 theorem t2 Nat explicit: a a a = := by by-rfl end t2" ;
+T{ two-thms text-ran -> 0 }T
+T{ -1 helper-in ! -1 first-thm ! 0 thms ! ' order-sink lf-author-export-reached
+   first-thm @ helper-in @ = thms @ -> outcome-ok true 3 }T
 \ Preprocess's shapes from a library rule: a Not (eq_false), a Ne, an
 \ Iff, a rule to True (eq_true); Lean's 503 and 502 for ← on them, 506
 \ for a variable equal to itself.
@@ -134,9 +161,10 @@ T{ s" Prop explicit: p Prop explicit: q p q ∧ explicit: h q" s" by-simp-only[ 
 \ a free variable, a type no Eq, a pi with no lambda: false.
 lf-tac-forget
 s" Nat" lf-mk-const0 constant nat
-: binder ( type c-addr u -- fvar )
-  lfa-intern swap lf-lctx-local made tuck swap 0 lf-local-new made
+: binder-as ( type c-addr u flags -- fvar )
+  >r lfa-intern swap lf-lctx-local made tuck swap r> lf-local-new made
   lf-mctx-view swap lf-view-push made lf-mctx-view! ;
+: binder ( type c-addr u -- fvar ) 0 binder-as ;
 nat s" x" binder constant x0
 : x=x ( -- e ) x0 x0 lf-mk-eq ;
 : refl ( e -- e' ) s" Eq.refl" rot 1 lf-mk-app-m ;
@@ -181,6 +209,28 @@ variable opened
 : open-not ( -- body ) 0 opened ! s" True" lf-mk-const0 lf-mk-not ['] opened+ lf-forall-open ;
 T{ ' open-not lf-with-new-locals s" False" lf-meta-const-named? opened @ -> true 1 }T
 
+\ ---- 2. lf-prop-hyps ('* 's hypotheses): a proposition's local, not an
+\ implementation detail's (an auxDecl).
+: true-t ( -- e ) s" True" lf-mk-const0 ;
+lf-prop-hyps run-count constant hyps0
+true-t s" hp" binder drop  true-t s" hd" lf-local-aux-decl binder-as drop
+T{ lf-prop-hyps run-count hyps0 - -> 1 }T
+lf-tac-forget
+
+\ ---- 2. lf-meta-const-own: Eq.refl at its own universe u, its type the
+\ declaration's; with no room for a level, full (a room sweep).
+s" Eq.refl" decl constant d-refl
+T{ d-refl lf-meta-const-own made lf-infer! d-refl lf-menv-type lf-meta-eqv -> true outcome-ok }T
+: p-own ( d -- x outcome ) lf-meta-const-own ;
+' lf-levels sweep-store-xt !
+T{ d-refl ' p-own room-sweep swept? -> true }T
+' lf-terms sweep-store-xt !
+
+\ ---- 2. Preprocess's Bool rules: Bool.of_not_eq_true's right side
+\ false, Bool.of_not_eq_false's true.
+T{ 1 spp-bool-rhs s" Bool.false" lf-meta-const-named? 2 spp-bool-rhs s" Bool.true" lf-meta-const-named?
+   -> true true }T
+
 \ ---- 2. Origins and erasure in an empty set (SimpTheorems.lean:599-690).
 lf-simp-set-new
 az false lf-simp-decl-origin constant o-az
@@ -200,6 +250,8 @@ T{ lf-simp-set-new az true lf-simp-add-decl az true o-az' lf-simp-add-decl-as
 \ Each .stx origin its own; a .fvar origin no declaration's.
 T{ lf-simp-stx-origin lf-simp-stx-origin = -> false }T
 T{ x0 lf-simp-o-fvar lf-simp-origin dup lf-simp-erase lf-simp-erased? -> false }T
+\ A text theorem's origin (no data): no rule of the set, nothing erased.
+T{ o-t 0< o-t lf-simp-erase o-t lf-simp-erased? -> true false }T
 
 \ ---- 1. -' and '* (elabSimpArgs, Elab/Tactic/Simp.lean:411-471): '*
 \ adds the propositions, -' h after it drops h; -' h before '* not
@@ -208,6 +260,13 @@ T{ x0 lf-simp-o-fvar lf-simp-origin dup lf-simp-erase lf-simp-erased? -> false }
 T{ pq s" by-simp-only[ '* ]" ran -> 0 }T
 T{ pq s" by-simp-only[ '* -' hq ]" ran -> 0 }T
 T{ pq s" by-simp-only[ -' hq '* ]" ran lf-tac-forget -> 99 }T
+\ A hypothesis a tactic made: -' h after '* drops it, so nothing is left
+\ to rewrite p (Lean's "no progress"); an item no name: 99.
+T{ s" Prop explicit: p p p →" s" by-intro: h by-simp-only[ '* -' h ]" ran lf-tac-forget
+   -> 500 }T
+: p-erase-num ( -- ) syn-k-num 0 syn-new drop sar-erase-node ;
+' p-erase-num probe-xt !
+T{ aa s" by-probe by-rfl" ran lf-tac-forget -> 99 }T
 T{ not-lt s" by-simp-only[ -' Nat.not_lt <- ] by-assumption" ran lf-tac-forget -> 99 }T
 T{ s" Nat explicit: a Nat explicit: b a b = explicit: h a 0 + b ="
    s" by-simp-only[ -' Nat.add_zero ' Nat.add_zero ] ' h by-exact" ran -> 0 }T

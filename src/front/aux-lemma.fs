@@ -33,10 +33,12 @@
 \   key of a file). d is its declaration (meta-env.fs, visible at once,
 \   as addDecl makes it), rfl whether it carries Lean's defeq tag: defeq
 \   (the caller's: simp passes inv and the source's tag, SimpTheorems.lean:
-\   467-469), else, for a kind that infers it, inferDefEqAttr's strict
-\   tag: lf-rfl-proof? of its value and lhs and rhs definitionally equal
-\   at implicit transparency, its type opened at transparency all
-\   (withEqLhsRhs, DefEqAttrib.lean:37-44, 175).
+\   467-469), else inferDefEqAttr's strict tag (every kind infers it):
+\   lf-rfl-proof? of its value and lhs and rhs definitionally equal at
+\   implicit transparency, its type opened at transparency all
+\   (withEqLhsRhs, DefEqAttrib.lean:37-44, 169), found before the helper
+\   is made (a comparison not supported yet, as n + 0 = n's, which needs
+\   isDefEqProjInst, stops before anything is made, 93).
 \ - lf-aux-simp ( -- kind ): simp's kind, infix _simp, the tag inferred.
 \ - lf-rfl-proof? ( type proof -- flag ): isRflProofCore
 \   (DefEqAttrib.lean:121-141): under the binders both have, Eq.refl a or
@@ -54,8 +56,8 @@
 \ Throws as meta-must.fs's words do: unsupported outside a theorem, for
 \ an unknown tag, or where the hand-over refuses. Untrusted: each helper
 \ goes to the kernel, which checks it like any theorem.
-\ State: the record aux (the counter and the declaration it is for, a
-\ name part being built) and the slab aux-cache, reset when a
+\ State: the record aux (the counter and a name part being built) and
+\ the slab aux-cache, reset when a
 \ declaration starts (author/form.fs's lfa-declaration-fresh), and the
 \ slab aux-saves, one entry a save open, forgotten with the saves a run
 \ left open (tactic-run.fs's lfr-forget-saves).
@@ -90,12 +92,12 @@ end-structure
 /auxc context-slab: aux-cache
 3 cells context-slab: aux-saves   \ a tactic's saves: decls, texts, cache
 
-\ A kind: the token of a word giving its infix and whether its tag is
-\ inferred (mkAuxLemma's inferRfl).
-: aux-simp ( -- c-addr u infer? ) s" _simp" true ;
+\ A kind: the token of a word giving its infix. Every kind's tag is
+\ inferred (mkAuxLemma's inferRfl, which simp's call passes true,
+\ Meta/Tactic/Simp/SimpTheorems.lean:465); a kind without would add it.
+: aux-simp ( -- c-addr u ) s" _simp" ;
 ' aux-simp constant lf-aux-simp
-: aux-infer? ( kind -- flag ) execute nip nip ;
-: aux-infix ( kind -- c-addr u ) execute drop ;
+: aux-infix ( kind -- c-addr u ) execute ;
 
 \ ---- A declaration starts: its counter at 1, its cache empty.
 action-of lfa-declaration-fresh constant aux-fresh-before
@@ -147,11 +149,13 @@ action-of lfa-declaration-fresh constant aux-fresh-before
   begin aux-peel 0= until over lf-term-pi? if 2drop false exit then
   swap lf-eq-app? if aux-rfl-leaf? else drop false then ;
 
-\ ---- inferDefEqAttr's strict check (DefEqAttrib.lean:175): the type's
+\ ---- inferDefEqAttr's strict check (DefEqAttrib.lean:169): the type's
 \ binders opened (forallTelescopeReducing at transparency all, then
-\ whnf), its sides compared at implicit transparency.
+\ whnf), its sides compared at implicit transparency. The type is an Eq
+\ (lf-rfl-proof? found it one, and whnf keeps it), so the refusal of
+\ another (Lean's "Not a definitional equality") is only a guard.
 : aux-sides ( type -- lhs rhs )
-  ['] drop lf-forall-open lf-whnf! lf-eq? 0= if lf-unported then rot drop ;
+  ['] drop lf-forall-open lf-whnf! lf-eq? 0= outcome-unsupported and lf-must rot drop ;
 : aux-strict ( type -- flag )
   ['] aux-sides lf-tr-all lf-meta-at ['] lf-defeq! lf-tr-implicit lf-meta-at ;
 : aux-strict? ( type -- flag ) ['] aux-strict lf-with-new-locals ;
@@ -200,9 +204,7 @@ end-structure
   r@ lf-front-aux-handed r> lf-fdecl-name @ lf-menv-find lf-must ;
 : aux-new ( -- d )
   ar-type ar-value ar-src ar-kind lf-aux-decl-name aux-record aux-handed aux-next ;
-: aux-tag ( -- rfl )
-  ar-defeq if true exit then
-  ar-kind aux-infer? if ar-type ar-value aux-inferred else false then ;
+: aux-tag ( -- rfl ) ar-defeq if true exit then ar-type ar-value aux-inferred ;
 : aux-made-new ( -- d rfl ) aux-tag aux-new swap 2dup aux-remember ;
 : lf-aux-lemma ( type value src defeq kind -- d rfl )
   aux-in-theorem auxr! aux-hit 0= if aux-made-new then ;
