@@ -451,7 +451,8 @@ ERRORS = ["file missing or unreadable", "no line, or a line without its line fee
           "a function's realized congruence theorem given twice",
           "a simp lemma's rfl flag not its proof's defeq tag",
           "a left-out simp lemma the library has",
-          "a simp set other than the default one, or given twice"]
+          "a simp set other than the default one, or given twice",
+          "a declaration given twice in the equation data"]
 
 
 def refusal(line, reason):
