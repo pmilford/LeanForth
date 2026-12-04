@@ -212,7 +212,8 @@ T{ deep unsupported? sm-frames frame-busy? -> true false }T
 \ than sm-depth-max admitted refuses the same terms (fault rc-sm-old-bound,
 \ a recorded gap; plan 9.4.8z19, slice 3).
 : succs ( k -- e ) n0 swap 0 ?do s" Nat.succ" lf-mk-const0 swap lf-mk-app loop ;
-T{ 127 succs dup simp lf-simp-steps 2>r swap lf-meta-eqv drop 2r> -> true lf-simp-none 255 }T
+: simp-same ( e -- flag h steps ) dup simp lf-simp-steps 2>r swap lf-meta-eqv drop 2r> ;
+T{ 127 succs simp-same -> true lf-simp-none 255 }T
 T{ 128 succs unsupported? sm-frames frame-busy? -> true false }T
 \ Two candidates (hf1 fails to unify, hf2 rewrites; hf3 and hf2 of equal
 \ priority in order); a rule whose two sides are metavariables is a perm
