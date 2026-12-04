@@ -160,6 +160,12 @@ T{ ' p-eq1 probe-xt ! cnt-goal cnt-text ran ' noop probe-xt ! -> 0 }T
 : neutral? ( -- flag ) mcfg mcfg-neutral @ 0<> ;
 : neutral2 ( -- flag flag ) ['] neutral? lf-with-simp-neutral neutral? ;
 T{ ' neutral2 lf-with-simp-neutral neutral? -> true true false }T
+\ Inside, a context's configuration is Simp.neutralConfig's (review
+\ simp-family-2 M4): iota, beta and zeta off, projections off
+\ (MetaTypes.lean:427-440); outside, as given.
+lf-meta-no-iota lf-meta-no-beta or lf-meta-no-zeta or constant neutral-bits
+: n-ctx ( -- flags kind ) 0 lf-proj-delta mcfg-ctx ;
+T{ ' n-ctx lf-with-simp-neutral n-ctx -> neutral-bits lf-proj-no 0 lf-proj-delta }T
 T{ ' prio-throw ' lf-with-simp-neutral catch nip neutral? -> 55 false }T
 \ toUnfold of a declaration of the text: added, erased, added again.
 : t-flags ( -- )
@@ -207,6 +213,18 @@ dbl-def tt-prelude 2!
 T{ s" Nat explicit: n ' dbl n $ n n Nat.add =" s" by-probe ' dbl by-unfold by-rfl" ran
    0 got@ 1 got@ -> 0 false outcome-ok }T
 0 0 tt-prelude 2!
+\ A class projection on either side (review simp-family-2 M4): n + m
+\ =?= Nat.add n m at instances transparency, in both orders, reaches
+\ isDefEqProjInst (WHNF.lean's unfoldProjInst? of HAdd.hAdd on the side
+\ that has it), not ported: unsupported both ways, never false.
+: inst-defeq ( t s -- flag outcome ) ['] lf-meta-defeq lf-tr-instances lf-meta-at ;
+: p-inst ( -- )
+  lf-tac-main lf-goal-type lf-instantiate! dup lf-term-first@ lf-term-second@
+  swap lf-term-second@ 2dup inst-defeq 1 got! 0 got! swap inst-defeq 3 got! 2 got! ;
+' p-inst probe-xt !
+T{ s" Nat explicit: n Nat explicit: m n m + n m Nat.add =" s" by-probe by-rfl" ran
+   0 got@ 1 got@ 2 got@ 3 got@
+   -> 0 false outcome-unsupported false outcome-unsupported }T
 ' noop probe-xt !
 
 \ ---- eqns.fs and aux-lemma.fs's realizeConst. A matcher and a
@@ -230,6 +248,23 @@ T{ ' p-realize probed 0 got@ 1 got@ = 2 got@ -> 0 true false }T
 T{ zero-c zero-c lf-tag-let lf-term-binary drop 0 ' lf-simp-unfold refused2
    -> outcome-unsupported }T
 T{ 5 lf-nat-lit drop ' sm-uf-reduce refused1 -> outcome-unsupported }T
+\ The generator of a text definition's eq_1 (review simp-family-2 M3; its
+\ end-to-end caller, simp [f] of a text definition, waits for text
+\ constants in the index keys, plan 9.4.8z19 slice 3): eqs-whole?, where
+\ mkEqnTypes keeps the goal whole, is false for a let or an annotation at
+\ the body's top (expandRHS?) or a matcher's constant anywhere in it
+\ (splitMatch?), which the generator refuses; a definition whose type is
+\ a proposition has no equations (shouldGenerateEqnThms).
+: m1-c ( -- e ) s" Nat.pow.match_1" 0 lf-mk-const1 ;
+: ann-c ( -- e ) zero-c lf-annot-match lf-annot lf-must ;
+T{ zero-c eqs-whole? zero-c zero-c lf-tag-let lf-term-binary drop eqs-whole? ann-c eqs-whole?
+   -> true false false }T
+T{ s" Nat.succ" lf-mk-const0 m1-c lf-mk-app eqs-whole? -> false }T
+: p-tp ( -- ) s" tp" eqns# 0 got! ;
+: tp-def ( -- c-addr u ) s" def tp True := True.intro end tp" ;
+tp-def tt-prelude 2!
+T{ ' p-tp probed 0 got@ -> 0 0 }T
+0 0 tt-prelude 2!
 \ reduceMatcher? of no term: invalid.
 T{ -1 lf-reduce-matcher -> -1 false outcome-invalid }T
 \ A binder in a dependent argument is scanned in unfold's walk (the
@@ -244,6 +279,11 @@ T{ s" Nat explicit: n Nat explicit: x x n Nat.add fun Nat explicit: x x n Nat.ad
 T{ s" tests/front/eqn-data/no-sunfold-add.elab.ndjson" elab-open -> outcome-ok outcome-ok }T
 T{ ' e-add probed got4 -> 0 2 100 99 false }T
 T{ add-goal s" by-simp-only[ ' Nat.add ]" ran -> 0 }T
+\ An equation erased, then the definition named again: the equation is
+\ back (addSimpTheorem takes its origin out of the erased set), so eq_2
+\ rewrites; without the name again, no progress (review simp-family-2 M4).
+T{ add-goal s" by-simp-only[ ' Nat.add -' Nat.add.eq_2 ]" ran -> 500 }T
+T{ add-goal s" by-simp-only[ ' Nat.add -' Nat.add.eq_2 ' Nat.add ]" ran -> 0 }T
 \ Nat.add's on-demand record with no equations (the reader accepts one
 \ with an eq_def): no first equation new on the branch (B2).
 T{ s" tests/front/eqn-data/no-eqns-add.elab.ndjson" elab-open -> outcome-ok outcome-ok }T

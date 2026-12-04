@@ -501,3 +501,77 @@ old = '''  eqs-of-data swap lf-unfold-on-demand? if eqs-realized then true ;'''
 new = '''  eqs-of-data nip true ;'''
 test = "GFORTH=$GFORTH python3 tests/front/tactics/unfold/check.py"
 reason = "review B4: unfold's eq_def realized in the file without moving the counter: cnt9._simp_1_1 where Lean says _simp_1_2"
+
+# Review simp-family-2 M3 and M4: the reviewer's surviving faults, on today's text, with the
+# tests that now catch them.
+[[fault]]
+id = "rv-eqs-matcher-allowed"
+file = "src/front/eqns.fs"
+old = '''  dup lf-term-tag@ eqs-expand-tags lf-tag-in? 0= swap eqs-has-match? 0= and ;'''
+new = '''  lf-term-tag@ eqs-expand-tags lf-tag-in? 0= ;'''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "review M3: a text definition's body applying a matcher kept whole, where mkEqnTypes splits it (splitMatch?)"
+
+[[fault]]
+id = "rv-eqs-let-allowed"
+file = "src/front/eqns.fs"
+old = '''  dup lf-term-tag@ eqs-expand-tags lf-tag-in? 0= swap eqs-has-match? 0= and ;'''
+new = '''  eqs-has-match? 0= ;'''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "review M3: a text definition's body with a let or an annotation at its top kept whole, where mkEqnTypes expands it (expandRHS?)"
+
+[[fault]]
+id = "rv-eqs-generates-proof"
+file = "src/front/eqns.fs"
+old = '''  lf-menv-type lf-is-prop! 0= ;'''
+new = '''  drop true ;'''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "review M3: a definition whose type is a proposition given an equation, where shouldGenerateEqnThms (Meta/Eqns.lean:144-151) gives none"
+
+[[fault]]
+id = "rv-neutral-proj-kept"
+file = "src/front/meta-config.fs"
+old = '''  mcfg mcfg-neutral @ if drop mcfg-neutral-bits or lf-proj-no then ;'''
+new = '''  mcfg mcfg-neutral @ if swap mcfg-neutral-bits or swap then ;'''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "review M4: Simp.neutralConfig's proj off ignored: projections reduced inside Meta.unfold's simp"
+
+[[fault]]
+id = "rv-neutral-beta-on"
+file = "src/front/meta-config.fs"
+old = '''lf-meta-no-iota lf-meta-no-beta or lf-meta-no-zeta or constant mcfg-neutral-bits'''
+new = '''lf-meta-no-iota lf-meta-no-zeta or constant mcfg-neutral-bits'''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "review M4: Simp.neutralConfig's beta off ignored (Init/MetaTypes.lean:427-440)"
+
+[[fault]]
+id = "rv-spu-eqn-not-unerased"
+file = "src/front/simp/preprocess.fs"
+old = '''  dup false lf-simp-decl-origin lf-simp-unerase'''
+new = ''''''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "review M4: an equation erased and its definition named again stays erased: simp only [Nat.add, -Nat.add.eq_2, Nat.add] without smart unfolding makes no progress"
+
+[[fault]]
+id = "rv-de-proj-inst-one-side"
+file = "src/front/defeq.fs"
+old = '''  de-mode-inst? 0= if false exit then de-t de-proj-class? de-s de-proj-class? or ;'''
+new = '''  de-mode-inst? 0= if false exit then de-t de-proj-class? ;'''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "review M4: isDefEqProjInst (not ported, unsupported) reached only when the left side is a class projection: Nat.add n m =?= n + m at instances answers otherwise"
+
+[[fault]]
+id = "rv-tzd-value-not-instantiated"
+file = "src/front/transform.fs"
+old = '''  tzd-args lf-meta-spine lf-must lf-fvar-value lf-instantiate!'''
+new = '''  tzd-args lf-meta-spine lf-must lf-fvar-value'''
+test = "$GFORTH tests/front/transform.fs"
+reason = "review M4: zetaDeltaFVars's value not instantiated (Transform.lean:229): an assigned metavariable left in the image"
+
+[[fault]]
+id = "rv-tuf-local-compare-instantiated"
+file = "src/front/tactics/unfold.fs"
+old = ''': tuf-local-new ( e hyp -- t0 t' h ) lf-fvar-type tuck lf-instantiate! swap tuf-change ;'''
+new = ''': tuf-local-new ( e hyp -- t0 t' h ) lf-fvar-type lf-instantiate! tuck swap tuf-change ;'''
+test = "$GFORTH tests/front/tactics/unfold/test.fs"
+reason = "review M4: unfoldLocalDecl's result compared with the instantiated type, where Lean compares with the type as it stands (Meta/Tactic/Unfold.lean:40-42): a hypothesis whose type holds an assigned metavariable refused 507"

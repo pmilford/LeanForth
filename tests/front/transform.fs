@@ -121,6 +121,13 @@ T{ gv v x app app v lf-zeta-delta-fvar gv x app eqv? -> true }T
 T{ u x app dup v lf-zeta-delta-fvar = -> true }T
 T{ u x app u lf-zeta-delta-fvar gv x app eqv? u u lf-zeta-delta-fvar gv ann eqv? -> true true }T
 T{ v v x app app v lf-zeta-delta-fvar -> x }T
+\ A value holding an assigned metavariable: instantiated first, as
+\ zetaDeltaFVars does (Transform.lean:229; review simp-family-2 M4).
+: mvar ( type -- mvar ) mv-natural lf-mvar-new ok? 0= abort" mvar" ;
+prop mvar constant mx
+T{ mx x lf-mvar-assign -> outcome-ok }T
+prop mx let-var constant vm
+T{ vm vm lf-zeta-delta-fvar gv vm app vm lf-zeta-delta-fvar gv x app eqv? -> x true }T
 
 \ ---- lf-meta-beta-rev: no arguments, f itself; a lambda's head beta;
 \ an annotation at the head dropped; an application kept.

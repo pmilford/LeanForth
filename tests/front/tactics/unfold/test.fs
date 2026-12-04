@@ -127,6 +127,17 @@ T{ s" Nat" lf-mk-const0 s" no.such.decl" nm-of ' lf-unfold-decl code2 -> thrown-
   lf-mk-app lf-mk-app ;
 T{ az s" Int.natAbs" nm-of lf-unfold-decl lf-simp-none? swap s" Nat.zero" lf-meta-const-named?
    -> true true }T
+\ tuf-local-new: a hypothesis's type as it stands, and the change of its
+\ instantiated type (unfoldLocalDecl compares r.expr with the type as
+\ fvarId.getType gives it, Meta/Tactic/Unfold.lean:40-42; review
+\ simp-family-2 M4):
+\ h : ?p with ?p := Nat.zero = Nat.zero, unfolding Nat (no change).
+: zprop ( -- p ) s" Nat.zero" lf-mk-const0 dup lf-mk-eq ;
+0 lf-term-sort drop mv-natural lf-mvar-new lf-must constant mp
+T{ mp zprop lf-mvar-assign -> outcome-ok }T
+mp lf-lctx-local lf-must constant hp
+: hp-new ( -- t' none? stands? ) s" Nat" lf-mk-const0 hp tuf-local-new lf-simp-none? rot mp = ;
+T{ hp-new rot zprop lf-meta-eqv lf-must -> true true true }T
 \ No eq_def named: unsupported for a recursive definition (Nat.mul) or
 \ one whose eq_def the library holds (Int.natAbs), else none (bne).
 : data-of ( c-addr u -- d' ) nm-of lf-menv-find? drop lf-menv-elab drop ;
