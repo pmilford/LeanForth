@@ -47,7 +47,8 @@
 \   decision above); its first caller is that batch's ext.
 \ backward_defeq: name, a theorem Lean tags backward_defeq
 \   (DefEqAttrib.lean:86), the equation theorems' as Lean infers them.
-\ A declaration given twice as one kind is error 53; members, names and
+\ A declaration given twice as one kind, or both left out and with an
+\ eqns or match_eqns record, is error 53; members, names and
 \ numbers are checked as elab-data.fs checks them (errors 10-14, 19, 22).
 \
 \ Questions, each unsupported (never "none") for data older than 4.2:
@@ -105,9 +106,18 @@ end-structure
 : eqx ( x -- addr ) eqd-exts slab-at ;
 
 \ ---- Shared steps.
-\ x filed under declaration d and role, once (error 53).
+: eqd-has? ( d role -- flag ) sd-index memo-at 0<> ;
+: eqd-listed? ( d -- flag ) dup eqd-eqns-role eqd-has? swap eqd-match-role eqd-has? or ;
+\ d filed under role already, or both left out and given equations or
+\ templates (review simp-family-1-d L4).
+: eqd-taken? ( d role -- flag )
+  2dup eqd-has? if 2drop true exit then
+  dup eqd-left-role = if drop eqd-listed? exit then
+  eqd-eqns-role eqd-match-role 1+ within if eqd-left-role eqd-has? else drop false then ;
+\ x filed under declaration d and role, once and never beside a clashing
+\ record (error 53).
 : eqd-index ( x d role -- outcome )
-  2dup sd-index memo-at if 2drop drop elab-e-eqn-twice elab-refuse exit then
+  2dup eqd-taken? if 2drop drop elab-e-eqn-twice elab-refuse exit then
   sd-index memo! elab-roomed ;
 \ Record i of slab (an /eqd record) filed under its declaration and role.
 : eqd-index-at ( i slab role -- outcome ) >r over swap slab-at eqd-decl @ r> eqd-index ;
@@ -247,7 +257,7 @@ eqb-form ' eqd-units-clear s" backward_defeq" elab-add-kind42 constant eqn-backw
 : lf-recursive? ( d -- flag outcome ) eqd-rec-role eqd-role? ;
 : lf-backward-defeq? ( d -- flag outcome ) eqd-back-role eqd-role? ;
 \ d's record of a role: unsupported when the data is older or left d out.
-: eqd-left? ( d -- flag ) eqd-left-role sd-index memo@ dup if nip then ;
+: eqd-left? ( d -- flag ) eqd-left-role eqd-has? ;
 : eqd-record ( d role -- r flag outcome )
   over eqd-left? eqn-data? 0= or if 2drop 0 false outcome-unsupported exit then
   sd-index memo@ if true else 0 false then outcome-ok ;

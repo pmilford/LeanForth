@@ -185,7 +185,7 @@ end-structure
 \ The converse of a declaration's origin erased where it is a lemma
 \ (erase's second case; addSimpTheorem's eraseFwdIfBwd, 634).
 : so-erased-if-lemma ( o -- ) dup lf-simp-lemma? if lf-simp-erase-core else drop then ;
-: so-converse-erased ( o -- ) dup so-decl? if 1 xor so-erased-if-lemma else drop then ;
+: so-converse-erased ( o -- ) dup so-decl? if so-converse so-erased-if-lemma else drop then ;
 : lf-simp-erase ( o -- )
   dup lf-simp-lemma? over so-unfold-name? or
   if lf-simp-erase-core else so-converse-erased then ;

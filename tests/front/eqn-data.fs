@@ -110,6 +110,10 @@ T{ fixture ext-cut refused -> outcome-invalid 21 30 0 }T
 T{ fixture ext-twice refused -> outcome-invalid 27 53 0 }T
 T{ fixture back-def refused -> outcome-invalid 24 14 0 }T
 T{ fixture left-twice refused -> outcome-invalid 27 53 0 }T
+\ Left out and given equations or templates, either first (review L4).
+T{ fixture left-eqns refused -> outcome-invalid 27 53 0 }T
+T{ fixture eqns-left refused -> outcome-invalid 18 53 0 }T
+T{ fixture left-match refused -> outcome-invalid 27 53 0 }T
 \ After a refusal nothing answers; the next read works again.
 T{ eqn-data? s" add" nat lf-eqns-for -> false 0 0 outcome-unsupported }T
 T{ fixture good fx eqn-data? -> outcome-ok true }T

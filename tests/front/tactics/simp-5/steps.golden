@@ -48,3 +48,10 @@
 {"goal_before":"a b : Nat\nh : a = b\n⊢ a = b","goals_after":[],"parent":0,"source":"187:3","step":1,"tactic":"simp","word":"by-simp-only["}
 {"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"simp_erase_default","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
 {"goal_before":"a b : Nat\nh : a + 0 = b\n⊢ a + 0 = b","goals_after":[],"parent":0,"source":"197:3","step":1,"tactic":"simp","word":"by-simp["}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"simp_star_tgt","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"p : Prop\nh : p\n⊢ p","goals_after":[],"parent":0,"source":"209:3","step":1,"tactic":"simp","word":"by-simp-only["}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"simp_star_two","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"p q r : Prop\nh1 : p ∧ q\nh2 : q ∧ r\n⊢ True ∧ r","goals_after":["p q r : Prop\nh1 : p ∧ True\nh2 : True ∧ r\n⊢ True ∧ r"],"parent":0,"source":"219:3","step":1,"tactic":"simp","word":"by-simp-only["}
+{"goal_before":"p q r : Prop\nh1 : p ∧ True\nh2 : True ∧ r\n⊢ True ∧ r","goals_after":[],"parent":0,"source":"219:39","step":2,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"simp_star_wild","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"p q : Prop\nhq : q\nh : p ∧ q\n⊢ p","goals_after":[],"parent":0,"source":"228:3","step":1,"tactic":"simp","word":"by-simp-only["}

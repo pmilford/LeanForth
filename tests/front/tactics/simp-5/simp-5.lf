@@ -196,3 +196,34 @@ theorem simp_erase_default
 := by
   by-simp[ -' Nat.add_zero ' h ]
 end simp_erase_default
+
+\ Each hypothesis's own rule put back after its simp (eraseTheorem in a
+\ copy of the context, Main.lean:886; re-check R2): the target uses h's
+\ rule; h2 is rewritten with the original h1's rule.
+\ Lean: theorem simp_star_tgt (p : Prop) (h : p) : p := by simp only [*] at h ⊢
+theorem simp_star_tgt
+  Prop explicit: p
+  p explicit: h
+  p
+:= by
+  by-simp-only[ '* ] at[ h |- ]
+end simp_star_tgt
+
+\ Lean: theorem simp_star_two (p q r : Prop) (h1 : p ∧ q) (h2 : q ∧ r) : True ∧ r := by
+\   simp only [*] at h1 h2; exact h2
+theorem simp_star_two
+  Prop explicit: p Prop explicit: q Prop explicit: r
+  p q ∧ explicit: h1 q r ∧ explicit: h2
+  True r ∧
+:= by
+  by-simp-only[ '* ] at[ h1 h2 ] ' h2 by-exact
+end simp_star_two
+
+\ Lean: theorem simp_star_wild (p q : Prop) (hq : q) (h : p ∧ q) : p := by simp only [*] at *
+theorem simp_star_wild
+  Prop explicit: p Prop explicit: q
+  q explicit: hq p q ∧ explicit: h
+  p
+:= by
+  by-simp-only[ '* ] at[ * ]
+end simp_star_wild

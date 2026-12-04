@@ -37,7 +37,7 @@ reason = "a matcher's equation templates are read in any order: Nat.pow.match_1'
 [[fault]]
 id = "eqn-twice-kept"
 file = "src/front/eqn-data.fs"
-old = '''  2dup sd-index memo-at if 2drop drop elab-e-eqn-twice elab-refuse exit then'''
-new = '''  2dup sd-index memo-at drop'''
+old = '''  2dup eqd-has? if 2drop true exit then'''
+new = ''''''
 test = "$GFORTH tests/front/eqn-data.fs"
 reason = "a second record of one declaration overwrites the first instead of refusing the file (error 53)"

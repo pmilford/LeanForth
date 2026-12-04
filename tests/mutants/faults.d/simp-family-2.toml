@@ -1,0 +1,20 @@
+# Planted faults of simp family slice 2 (plan row 9.4.8z19; the plan
+# .claude/work/briefs/simp-family-plan.md section 4 and its review):
+# the re-check's leftovers of slice 1, then src/front/transform.fs,
+# the equation theorems, by-unfold, simp [f] and the default discharger.
+
+[[fault]]
+id = "simp-without-flags-never-restored"
+file = "src/front/simp/theorems.fs"
+old = '''  over dup so-flags@ 2>r swap lf-simp-erase-core execute 2r> swap so-flags! ;'''
+new = '''  over dup so-flags@ 2>r swap lf-simp-erase-core execute 2r> 2drop ;'''
+test = "$GFORTH tests/front/tactics/simp-5/test.fs"
+reason = "re-check R2 (x01): eraseTheorem's flags never put back (Main.lean:886 erases in a copy of the context): simp only [*] at h ⊢ no longer closes the target with h's rule"
+
+[[fault]]
+id = "eqns-left-out-beside-eqns-read"
+file = "src/front/eqn-data.fs"
+old = '''  dup eqd-left-role = if drop eqd-listed? exit then'''
+new = '''  dup eqd-left-role = if 2drop false exit then'''
+test = "$GFORTH tests/front/eqn-data.fs"
+reason = "review simp-family-1-d L4: an eqns_left_out record after an eqns or match_eqns record of the same declaration read, where the reader refuses it with error 53"

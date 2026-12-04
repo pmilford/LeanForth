@@ -278,6 +278,13 @@ T{ 12345 so-k-stx true lf-simp-origin dup so-key over so-kind rot so-inv?
    -> 12345 so-k-stx true }T
 T{ 7 so-k-data false lf-simp-origin dup 0< swap so-decl? 7 so-k-fvar true lf-simp-origin so-decl?
    -> false true false }T
+\ The kind's three bits (so-k-unfold, 5, back whole), a text origin no
+\ data key, a left-out lemma's origin not data declaration 0's, and the
+\ converse inv flipped (re-check L-b, L-d).
+T{ 9 so-k-unfold false lf-simp-origin dup so-kind swap so-key -> so-k-unfold 9 }T
+T{ o-t so-data-key -> false }T
+T{ -1 sth-v-origin 0 so-k-data false lf-simp-origin = -> false }T
+T{ o-az so-converse o-az' = o-az' so-converse o-az = -> true true }T
 
 \ ---- 1. -' and '* (elabSimpArgs, Elab/Tactic/Simp.lean:411-471): '*
 \ adds the propositions, -' h after it drops h; -' h before '* not
@@ -293,6 +300,11 @@ T{ s" Prop explicit: p Prop explicit: q q explicit: hq p q ∧ explicit: h p Tru
    s" by-simp-only[ '* ] at[ h ] ' h by-exact" ran -> 0 }T
 T{ s" Nat explicit: a Nat explicit: b a b = explicit: h a b =" s" by-simp-only[ '* ] at[ h ]"
    ran lf-tac-forget -> 500 }T
+\ h's rule back after h's simp (re-check R2): the target closed by it;
+\ h2 rewritten with h1's rule.
+T{ s" Prop explicit: p p explicit: h p" s" by-simp-only[ '* ] at[ h |- ]" ran -> 0 }T
+T{ s" Prop explicit: p Prop explicit: q Prop explicit: r p q ∧ explicit: h1 q r ∧ explicit: h2 True r ∧"
+   s" by-simp-only[ '* ] at[ h1 h2 ] ' h2 by-exact" ran -> 0 }T
 \ A hypothesis a tactic made: -' h after '* drops it, so nothing is left
 \ to rewrite p (Lean's "no progress"); an item no name: 99.
 T{ s" Prop explicit: p p p →" s" by-intro: h by-simp-only[ '* -' h ]" ran lf-tac-forget
@@ -328,6 +340,12 @@ T{ s" Nat explicit: a Nat explicit: b a 0 + b = explicit: h a 0 + b ="
 : origins-anew ( -- ) simp-origins memo-free ;
 ' origins-anew sweep-slabs-xt !
 T{ 0 ' p-star heap-sweep swept? -> true }T   lf-tac-forget
+\ With a location: the flags put back after h's simp refused in turn too
+\ (memo! may allocate for a key it holds; re-check L-e).
+: p-star-at ( x -- code outcome )
+  drop s" Prop explicit: p Prop explicit: q q explicit: hq p q ∧ explicit: h p True ∧"
+  s" by-simp-only[ '* ] at[ h ] ' h by-exact" text-full ;
+T{ 0 ' p-star-at heap-sweep swept? -> true }T   lf-tac-forget
 : aux-anew ( -- ) aux-cache sweep-slab-anew origins-anew ;
 ' aux-anew sweep-slabs-xt !
 T{ 0 ' p-first heap-sweep swept? -> true }T   lf-tac-forget

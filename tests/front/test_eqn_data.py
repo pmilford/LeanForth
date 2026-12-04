@@ -49,6 +49,8 @@ R_ADD = '{"recursive":{"name":["Nat","add"]}}'
 X_PROD = next(r for r in GOOD if r.startswith('{"ext":') and '"Prod","ext"' in r)
 B_BNE = '{"backward_defeq":{"name":["bne","eq_1"]}}'
 L_ONE = next(r for r in GOOD if r.startswith('{"eqns_left_out":'))
+L_BNE = '{"eqns_left_out":{"name":["bne"]}}'
+L_POW_M = '{"eqns_left_out":{"name":["Nat","pow","match_1"]}}'
 
 
 def assemble(lines, version="4.2"):
@@ -122,6 +124,11 @@ CASES = {
     "ext-twice": (assemble(GOOD + [X_PROD]), "invalid", len(GOOD) + 2, 53),
     "back-def": (swap(B_BNE, '{"backward_defeq":{"name":["bne"]}}'), "invalid", at(B_BNE), 14),
     "left-twice": (assemble(GOOD + [L_ONE]), "invalid", len(GOOD) + 2, 53),
+    # A declaration left out and given equations or templates (review simp-family-1-d L4),
+    # either record first.
+    "left-eqns": (assemble(GOOD + [L_BNE]), "invalid", len(GOOD) + 2, 53),
+    "eqns-left": (assemble([L_BNE] + GOOD), "invalid", at(E_BNE) + 1, 53),
+    "left-match": (assemble(GOOD + [L_POW_M]), "invalid", len(GOOD) + 2, 53),
 }
 
 

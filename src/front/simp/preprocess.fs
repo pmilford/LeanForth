@@ -202,6 +202,6 @@ end-structure
   dup spp spp-inv ! >r over spp spp-source ! over r> lf-simp-decl-origin ;
 : lf-simp-add-const ( d post inv -- )
   spp-request ['] spp-const-walk lf-with-new-locals
-  if lf-simp-add-decl-as exit then >r nip r> ['] spp-helpers lf-with-simp-keys ;
+  if lf-simp-add-decl-as exit then rot drop ['] spp-helpers lf-with-simp-keys ;
 
 base !   \ the BASE this file was loaded with

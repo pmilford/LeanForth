@@ -32,6 +32,10 @@ theorem simp_fwd_bwd (a b : Nat) (h : ¬a < b) : b ≤ a := by
   simp only [← Nat.not_lt, Nat.not_lt] at h; assumption
 theorem simp_erase_missing (a b : Nat) (h : a = b) : a = b := by simp only [-Nat.add_zero, h]
 theorem simp_erase_default (a b : Nat) (h : a + 0 = b) : a + 0 = b := by simp [-Nat.add_zero, h]
+theorem simp_star_tgt (p : Prop) (h : p) : p := by simp only [*] at h ⊢
+theorem simp_star_two (p q r : Prop) (h1 : p ∧ q) (h2 : q ∧ r) : True ∧ r := by
+  simp only [*] at h1 h2; exact h2
+theorem simp_star_wild (p q : Prop) (hq : q) (h : p ∧ q) : p := by simp only [*] at *
 
 def pl (l : Level) : String := match l.toNat with
   | some n => toString n
@@ -61,7 +65,7 @@ def dump (n : Name) : MetaM Unit := do
       ``simp_bool_hyp, ``simp_and_hyp, ``simp_star, ``simp_star_erase, ``simp_star_at, ``simp_two_helpers,
       ``simp_restore, ``simp_unerase, ``simp_unerase2, ``simp_rev_defeq, ``simp_fwd_bwd,
       ``simp_erase_missing,
-      ``simp_erase_default] : List Name) do
+      ``simp_erase_default, ``simp_star_tgt, ``simp_star_two, ``simp_star_wild] : List Name) do
     for k in [1, 2, 3] do
       let h := Name.str n s!"_simp_1_{k}"
       if (← getEnv).contains h then dump h

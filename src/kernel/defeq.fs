@@ -379,7 +379,7 @@ defer lf-bd-pair ( t s frames -- ... frames next )
   dup lf-dq-spend dup ok? if drop ['] lf-bd-pair exit then
   rot drop rot drop swap lf-bd-fail ;
 : lf-bd-advance ( t s frames -- ... frames next )
-  >r lf-term-second@ swap lf-term-second@ swap 2dup r@ lf-bd-kind lf-dq-both?
+  >r lf-terms-second@ 2dup r@ lf-bd-kind lf-dq-both?
   r> swap if lf-bd-next else lf-bd-bodies then ;
 \ The binder's free variable, of the right side's domain read with the
 \ visit's free variables (var_s_type, 761, 769).
@@ -443,7 +443,7 @@ defer lf-ap-arg ( frames -- ... frames next )
   r@ lf-dq-spend dup ok? if drop r> lf-ar-visit else nip nip r> lf-dq-failed then ;
 :noname ( t s frames -- ... frames next )
   >r 2dup lf-dq-apps? 0= if lf-dq-app? 0= swap lf-dq-app? 0= and r> lf-dq-answer exit then
-  r> lf-dq-save2 >r lf-term-second@ swap lf-term-second@ swap r> ['] lf-ar-next lf-dq-call
+  r> lf-dq-save2 >r lf-terms-second@ r> ['] lf-ar-next lf-dq-call
   ; is lf-ar-visit
 
 \ ---------------------------------------------------------------------------

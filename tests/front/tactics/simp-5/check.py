@@ -34,7 +34,8 @@ FILES = [(D + "simp-5.lf", ["simp_rev_iff._simp_1_1=propext", "simp_rev_iff=prop
                             "simp_fwd_bwd._simp_1_1=propext",
                             "simp_fwd_bwd._simp_1_2=propext", "simp_fwd_bwd=propext",
                             "simp_erase_missing=propext",
-                            "simp_erase_default=propext"])]
+                            "simp_erase_default=propext", "simp_star_tgt",
+                            "simp_star_two=propext", "simp_star_wild"])]
 SYMM_NOT = "Invalid `←` modifier: Cannot be applied to simp theorems of the form `¬ P`"
 NOTE = ("\nNote: This simp theorem will rewrite `{}` to `{}`, which should not be applied "
         "in the reverse direction")

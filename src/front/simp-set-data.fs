@@ -56,7 +56,11 @@
 \ kind (so-k-data, so-k-text, so-k-fvar, so-k-stx, so-k-none: a
 \ left-out lemma's, equal to no other; so-k-unfold: a name in the set's
 \ toUnfold) and inv (bit 0); so-key, so-kind ( o -- x ), so-inv?
-\ so-decl? ( o -- flag ). A
+\ so-decl? ( o -- flag ), so-converse ( o -- o' ) (Origin.converse,
+\ SimpTheorems.lean:101: inv flipped). The key takes the cell's bits
+\ above the low four: below 2^59 on 64-bit cells, 2^27 on 32-bit ones
+\ (a larger key collides; declarations, free variables and .stx numbers
+\ are indices far below either bound). A
 \ simproc p: simp-proc-keys ( p -- k n ), simp-proc-rank
 \ ( p -- rank ), simp-proc-dsimproc? and simp-proc-post? ( p -- flag ),
 \ simp-proc-name ( p --
@@ -270,6 +274,7 @@ ssp-form ' ssp-clear s" simproc" elab-add-kind41 constant simp-proc-kind
 : so-key ( o -- key ) 4 rshift ;
 : so-kind ( o -- kind ) 2/ 7 and ;
 : so-inv? ( o -- flag ) 1 and 0<> ;
+: so-converse ( o -- o' ) 1 xor ;
 : so-decl? ( o -- flag ) so-kind so-k-fvar < ;   \ .decl: a data or a text declaration
 : simp-lemma-o ( i -- o )
   dup simp-lemma-origin so-k-data rot simp-lemma-inv? lf-simp-origin ;
