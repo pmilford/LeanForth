@@ -11,10 +11,12 @@ ELABORATION_DATA.md, "Format 4.2: the equation data"), outside Forth:
    roots tests/front/eqns-slice.roots) and one damaged copy per refusal, each a format-4.2
    file whose header counts its records. --write-fixtures writes them; without it, each must
    be as this file writes it.
-2. The finisher's equation part (scripts/export_simp.py's eqn_records): records kept, an
-   eqns_left_out for a definition or matcher whose theorems the export lacks, records of
-   declarations the export lacks dropped, and its refusals (a theorem of the export that is
-   no theorem, an eq_def of a definition no recursive record names).
+2. The finisher's equation part (scripts/export_simp.py's eqn_records): records kept (an
+   eq_def of a definition no recursive record names among them: the library's own, as
+   Int.natAbs.eq_def), an eqns_left_out for a definition or matcher whose theorems the export
+   lacks, pinned Lean's own eqns_left_out (a realization that threw) kept once, records of
+   declarations the export lacks dropped, and its refusal (a theorem of the export that is no
+   theorem).
 """
 import hashlib
 import json
@@ -138,7 +140,14 @@ CASES = {
 # false, the name not to unfold).
 FULL = [r for r in LINES[1:] if r]
 S_ADD = next(r for r in FULL if r.startswith('{"sunfold":') and '"name":["Nat","add"]' in r)
-WHOLE = {"no-sunfold-add": assemble([r for r in FULL if r != S_ADD])}
+# And the slice's data as the exporter wrote it before review simp-family-2 B1: no eq_def for
+# Int.natAbs, which is not recursive, though the library holds Int.natAbs.eq_def
+# (tests/front/tactics/unfold/test.fs: unsupported, never delta).
+E_ABS = next(r for r in FULL if r.startswith('{"eqns":') and '"name":["Int","natAbs"]' in r)
+OLD_ABS = E_ABS.replace('"unfold":["Int","natAbs","eq_def"]', '"unfold":null')
+assert OLD_ABS != E_ABS
+WHOLE = {"no-sunfold-add": assemble([r for r in FULL if r != S_ADD]),
+         "no-unfold-natabs": assemble([OLD_ABS if r == E_ABS else r for r in FULL])}
 
 
 def fail(message):
@@ -173,14 +182,23 @@ def finisher_cases():
     gone = raw("eqns", name=["List", "zipWith"], eqns=[["List", "zipWith", "eq_1"]],
                on_demand=True, unfold=None, unfold_on_demand=False)
     rec = raw("recursive", name=["Nat", "add"])
-    out = [line for _, line in es.eqn_records([rec, eqns, mul, gone], decls)]
-    want = [ee.text({"recursive": rec[1]}), ee.text({"eqns": eqns[1]}),
-            ee.text({"eqns_left_out": {"name": ["Nat", "mul"]}})]
+    # Int.natAbs is not recursive; its eq_def is the library's own (review simp-family-2 B1).
+    nat_abs = raw("eqns", name=["Int", "natAbs"],
+                  eqns=[["Int", "natAbs", "eq_1"], ["Int", "natAbs", "eq_2"]], on_demand=False,
+                  unfold=["Int", "natAbs", "eq_def"], unfold_on_demand=False)
+    # Pinned Lean's own left-out records (a realization that threw, review L4): kept once when
+    # the export has the name (Nat.mul: also left out by the finisher), dropped when not.
+    threw = [raw("eqns_left_out", name=["Nat", "mul"]), raw("eqns_left_out", name=["Nat", "pred"]),
+             raw("eqns_left_out", name=["List", "zipWith"])]
+    out = [line for _, line in es.eqn_records([rec, eqns, mul, gone, nat_abs] + threw, decls)]
+    want = [ee.text({"recursive": rec[1]}), ee.text({"eqns": nat_abs[1]}), ee.text({"eqns": eqns[1]}),
+            ee.text({"eqns_left_out": {"name": ["Nat", "mul"]}}),
+            ee.text({"eqns_left_out": {"name": ["Nat", "pred"]}})]
     if out != want:
         fail(f"eqn_records: {out}")
-    for records, why in (([eqns], "not recursive"),
-                         ([rec, raw("eqns", name=["Nat", "add"], eqns=[["Nat", "add"]], on_demand=True,
-                                    unfold=None, unfold_on_demand=False)], "no theorem")):
+    for records, why in (([rec, raw("eqns", name=["Nat", "add"], eqns=[["Nat", "add"]], on_demand=True,
+                                    unfold=None, unfold_on_demand=False)], "no theorem"),
+                         ([("eqns", dict(nat_abs[1], unfold=["Int", "natAbs"]))], "no theorem")):
         try:
             es.eqn_records(records, decls)
         except ee.ElabError as error:
@@ -194,7 +212,7 @@ def main(argv):
     fixtures("--write-fixtures" in argv)
     finisher_cases()
     print(f"equation data (format 4.2): all tests passed ({len(CASES)} fixtures, "
-          f"{len(WHOLE)} whole file, 3 finisher cases)")
+          f"{len(WHOLE)} whole files, 3 finisher cases)")
     return 0
 
 

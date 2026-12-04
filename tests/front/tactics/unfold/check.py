@@ -16,7 +16,7 @@ D = "tests/front/tactics/unfold/"
 ENV = tactic_check.Env("tests/front/eqns-slice.ndjson", "tests/front/eqns-slice.elab.ndjson",
                        "eqns-dump")
 FILES = [(D + "unfold.lf", ["dbl", "tpl", "uf_target", "uf_at", "uf_two", "uf_lib", "uf_intro", "uf_rec",
-                            "uf_rec_at", "uf_let", "uf_let_at"])]
+                            "uf_rec_at", "uf_let", "uf_let_at", "uf_eq_def"])]
 FAILED = "Tactic `unfold` failed to unfold"
 WRONG = [(D + "w-same.lf", 507, FAILED + " `dbl` in", "  n + n = n + n"),
          (D + "w-two.lf", 507, FAILED + " `dbl` in", "  n + n = n + n + n"),

@@ -3768,9 +3768,12 @@ theorem uf_let (n m : Nat) : n + m = n + m := by
 A recursive definition of the library is unfolded as Lean does it: not by its value (a
 recursor or well-founded fixed point) but by rewriting with its `eq_def` equation through
 simp, then reducing the matcher the equation leaves where its discriminant is a constructor.
-The equation is realized in the user's file when the data says Lean does so on demand
+So is a definition that is not recursive but whose `eq_def` the library already holds
+(`Int.natAbs`, whose `Int.natAbs.eq_def` Init made: `unfold.lf`'s `uf_eq_def`, where
+`Int.natAbs (Int.ofNat n) = n` becomes `n = n`); any other is unfolded by its value. The
+equation is realized in the user's file when the data says Lean does so on demand
 (`src/front/eqns.fs`), and the change has a proof (`Eq.mpr` at the goal, `Eq.mp` at a
-hypothesis), Lean's term node for node:
+hypothesis) unless the equation is an `rfl` theorem, Lean's term node for node:
 
 ```text
 theorem uf_rec_at
@@ -3797,7 +3800,9 @@ unfold at a place, 507 "Tactic \`unfold\` failed to unfold \`dbl\` in" with the 
 constructor's or a theorem's name too, which have no value to put in); a local with no value
 (a binder, a `by-have:`'s name), 508 "Tactic \`unfold\` failed: Local variable \`n\` has no
 definition". Not supported yet: a definition whose equation data the export left out
-(whether it has an `eq_def` is not known; `x-left.lf`), 93, never treated as having none; a
+(whether it has an `eq_def` is not known; `x-left.lf`), or data that names no `eq_def` for a
+recursive definition or one whose `eq_def` the library holds (data written before
+2026-12-04), 93, never treated as having none; a
 term that is no constant or local (Lean's "is not a global or local constant"), `at[ * ]`
 and `<-` in the list, 99. A definition of the LeanForth file is never recursive (LeanForth's
 text has no recursive `def`), so it always unfolds by its value. Size: each place is one

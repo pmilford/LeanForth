@@ -214,13 +214,19 @@ all for the library, as a user's file would, and writes:
 
   recursive       a definition recExt tags (Meta/RecExt.lean:32)
   eqns            a definition's equation theorems f.eq_N (getEqnsFor?,
-                  Meta/Eqns.lean:255) in order, and for a recursive
-                  definition its f.eq_def (getUnfoldEqnFor?, :312; a
-                  non-recursive one gets none, as unfold then uses delta,
-                  Meta/Tactic/Unfold.lean:19-31), each with whether it was
-                  in the library already (alreadyGenerated?, :225) or Lean
+                  Meta/Eqns.lean:255) in order, and its f.eq_def as
+                  getUnfoldEqnFor? with nonRec false gives it (:312-332):
+                  the library's, recursive or not (:316-318, which unfold
+                  then rewrites with, Meta/Tactic/Unfold.lean:19-31), else
+                  a recursive definition's realized one; none for a
+                  non-recursive definition the library holds none for
+                  (unfold then uses delta); each with whether it was in
+                  the library already (alreadyGenerated?, :225) or Lean
                   realizes it on demand in the user's file (realizeConst,
                   Meta/Basic.lean:2734-2746, which bumps the helper counter)
+  eqns_left_out   a definition or matcher whose realization threw here:
+                  its name, so that a user's file answers unsupported
+                  rather than "no equations"
   match_eqns      a matcher's equations and splitter (Match.getEquationsFor,
                   Meta/Match/MatchEqs.lean:143), realized here under the
                   private prefix of module LeanForthEqns (:151, mkPrivateName):
@@ -246,11 +252,14 @@ structure DefEqns where
   eqnsOnDemand : Bool
   unfold : Option Name
   unfoldOnDemand : Bool
+  recursive : Bool
 
 structure Realized where
   defs : Array DefEqns := #[]
   recursive : Array Name := #[]
   matchers : Array (Name × Match.MatchEqns) := #[]
+  /-- The definitions and matchers whose realization threw (left out). -/
+  failed : Array Name := #[]
   defFails : Nat := 0
   matchFails : Nat := 0
 
@@ -265,16 +274,18 @@ def matchers (env : Environment) : Array Name := sortNames <|
   env.constants.toList.foldl (init := #[]) fun acc (n, _) =>
     if isMatcherCore env n then acc.push n else acc
 
-/-- Realizes a definition's equations (and eq_def when recursive), noting
-which were in the library before. -/
+/-- Realizes a definition's equations and its eq_def as a user's unfold
+gets it (getUnfoldEqnFor? with nonRec false: the library's, recursive or
+not, else a recursive definition's realized), noting which were in the
+library before. -/
 def realizeDef (env0 : Environment) (d : Name) : MetaM (Option DefEqns × Bool) := do
   let eqns := (← getEqnsFor? d).getD #[]
   let recursive ← isRecursiveDefinition d
-  let unfold ← if recursive then getUnfoldEqnFor? d else pure none
+  let unfold ← getUnfoldEqnFor? d
   if eqns.isEmpty && unfold.isNone then return (none, recursive)
   let onDemand (n : Name) := !env0.contains n
   return (some { defn := d, eqns, eqnsOnDemand := eqns[0]?.any onDemand,
-                 unfold, unfoldOnDemand := unfold.any onDemand }, recursive)
+                 unfold, unfoldOnDemand := unfold.any onDemand, recursive }, recursive)
 
 def realizeAll : MetaM Realized := do
   let env0 ← getEnv
@@ -284,10 +295,10 @@ def realizeAll : MetaM Realized := do
       let (e?, recursive) ← realizeDef env0 d
       if recursive then r := { r with recursive := r.recursive.push d }
       if let some e := e? then r := { r with defs := r.defs.push e }
-    catch _ => r := { r with defFails := r.defFails + 1 }
+    catch _ => r := { r with defFails := r.defFails + 1, failed := r.failed.push d }
   for m in matchers env0 do
     try r := { r with matchers := r.matchers.push (m, ← Match.getEquationsFor m) }
-    catch _ => r := { r with matchFails := r.matchFails + 1 }
+    catch _ => r := { r with matchFails := r.matchFails + 1, failed := r.failed.push m }
   return r
 
 def namesJson (ns : Array Name) : Json := Json.arr (ns.map nameJson)
@@ -300,6 +311,7 @@ def realizedRecords42 (r : Realized) : Array Json :=
   ++ r.matchers.map (fun (m, me) => record "match_eqns"
       [("matcher", nameJson m), ("eqns", namesJson me.eqnNames), ("splitter", nameJson me.splitterName),
        ("module", nameJson templateModule)])
+  ++ r.failed.map (fun d => record "eqns_left_out" [("name", nameJson d)])
 
 def extRecords (env : Environment) : MetaM (Array Json) := do
   let s := Ext.extExtension.getState env
@@ -329,9 +341,11 @@ def simpHelpers (env : Environment) : Array Name := Id.run do
           if p.isInternal && last.startsWith "_simp_" then out := out.insert p
   return sortNames out.toArray
 
-/-- The constants this part adds: equations, matcher templates, helpers. -/
+/-- The constants this part adds: equations, matcher templates, helpers.
+A non-recursive definition's eq_def is the library's own (getUnfoldEqnFor?
+realizes none for it), already among the library's constants. -/
 def layerNames (r : Realized) (env : Environment) : Array Name :=
-  r.defs.foldl (fun acc e => acc ++ e.eqns ++ e.unfold.toArray) #[]
+  r.defs.foldl (fun acc e => acc ++ e.eqns ++ (if e.recursive then e.unfold.toArray else #[])) #[]
   ++ r.matchers.foldl (fun acc (_, me) => acc ++ me.eqnNames.push me.splitterName) #[]
   ++ simpHelpers env
 
@@ -357,7 +371,7 @@ def writeExport (layerOnly : Bool) : MetaM Unit := do
   let t2 ← IO.monoMsNow
   let eqns := r.defs.foldl (fun n e => n + e.eqns.size) 0
   let demand := r.defs.foldl (fun n e => n + if e.eqnsOnDemand then e.eqns.size else 0) 0
-  let unfolds := r.defs.filter (·.unfold.isSome) |>.size
+  let unfolds := r.defs.filter (fun e => e.recursive && e.unfold.isSome) |>.size
   let unfoldDemand := r.defs.filter (·.unfoldOnDemand) |>.size
   let meqns := r.matchers.foldl (fun n (_, me) => n + me.eqnNames.size) 0
   IO.eprintln s!"export_simp --export: {r.defs.size} definitions with equations, {eqns} eq_N \

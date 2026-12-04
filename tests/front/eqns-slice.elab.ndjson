@@ -1,4 +1,4 @@
-{"elab_data":{"export_sha256":"86183b5a5bea2a2afe87dee1413e56850b079e191c702409ac6a94d7a770f31a","format":"leanforth-elab-data","format_version":"4.2","lean_githash":"eb6cafb7290e8bd5f2937522d8d804f58f02bafc","lean_version":"4.35.0","modules":["Init"],"records":{"backward_defeq":8,"binder_kinds":8,"class":19,"congr":2,"default_instance":8,"eliminator":0,"eqns":4,"eqns_left_out":177,"ext":3,"instance":20,"instance_left_out":524,"match_eqns":1,"matcher":51,"projection":28,"realized":0,"recursive":13,"reducibility":145,"simp_left_out":3044,"simp_lemma":4,"simp_set":1,"simp_unfold":2,"simproc":199,"sunfold":13,"tag":51},"records_sha256":"7ad0b0f075253046dd48f09c45bc942728b58effe8e38da57c34b0db488e2e8c"}}
+{"elab_data":{"export_sha256":"3cc0aec2f1b9d2384828b92aedfef3e89cdb3a134f5bb30e3dfa17852cbe1478","format":"leanforth-elab-data","format_version":"4.2","lean_githash":"eb6cafb7290e8bd5f2937522d8d804f58f02bafc","lean_version":"4.35.0","modules":["Init"],"records":{"backward_defeq":11,"binder_kinds":8,"class":19,"congr":2,"default_instance":8,"eliminator":0,"eqns":5,"eqns_left_out":179,"ext":3,"instance":20,"instance_left_out":524,"match_eqns":1,"matcher":52,"projection":28,"realized":0,"recursive":13,"reducibility":148,"simp_left_out":3054,"simp_lemma":4,"simp_set":1,"simp_unfold":2,"simproc":202,"sunfold":13,"tag":56},"records_sha256":"422698a7098b7d46f2f5d8d194488bfaf58e3e6f4357e64d1931b153674b0d25"}}
 {"class":{"name":["Add"],"out_level_params":[],"out_params":[]}}
 {"class":{"name":["BEq"],"out_level_params":[],"out_params":[]}}
 {"class":{"name":["Decidable"],"out_level_params":[],"out_params":[]}}
@@ -605,6 +605,9 @@
 {"reducibility":{"name":["Fin","Internal","ofNat"],"status":"implicit_reducible"}}
 {"reducibility":{"name":["Fin","val"],"status":"reducible"}}
 {"reducibility":{"name":["GE","ge"],"status":"reducible"}}
+{"reducibility":{"name":["Int","casesOn"],"status":"reducible"}}
+{"reducibility":{"name":["Int","natAbs"],"status":"implicit_reducible"}}
+{"reducibility":{"name":["Int","neg","match_1"],"status":"instance_reducible"}}
 {"reducibility":{"name":["List","append","_f"],"status":"reducible"}}
 {"reducibility":{"name":["List","append","match_1"],"status":"instance_reducible"}}
 {"reducibility":{"name":["List","append"],"status":"implicit_reducible"}}
@@ -735,6 +738,11 @@
 {"tag":{"name":["Eq","ndrec"],"tag":"aux_recursor"}}
 {"tag":{"name":["HAdd","hAdd"],"tag":"match_pattern"}}
 {"tag":{"name":["HMul","hMul"],"tag":"match_pattern"}}
+{"tag":{"name":["Int","casesOn"],"tag":"aux_recursor"}}
+{"tag":{"name":["Int","casesOn"],"tag":"cases_on"}}
+{"tag":{"name":["Int","natAbs","eq_1"],"tag":"defeq"}}
+{"tag":{"name":["Int","natAbs","eq_2"],"tag":"defeq"}}
+{"tag":{"name":["Int","natAbs","eq_def"],"tag":"defeq"}}
 {"tag":{"name":["List","below"],"tag":"aux_recursor"}}
 {"tag":{"name":["List","brecOn"],"tag":"aux_recursor"}}
 {"tag":{"name":["List","brecOn"],"tag":"brec_on"}}
@@ -771,6 +779,7 @@
 {"matcher":{"alt_infos":[{"has_unit_thunk":false,"num_fields":1,"num_overlaps":0},{"has_unit_thunk":false,"num_fields":1,"num_overlaps":0}],"discr_names":[null,null],"name":["Bool","Reflects","match_1"],"num_discrs":2,"num_params":0,"u_elim_pos":0}}
 {"matcher":{"alt_infos":[{"has_unit_thunk":false,"num_fields":1,"num_overlaps":0},{"has_unit_thunk":false,"num_fields":1,"num_overlaps":0}],"discr_names":[null,null],"name":["_private","Init","Prelude",0,"Bool","ne_true_of_eq_false","match_1_1"],"num_discrs":2,"num_params":0,"u_elim_pos":null}}
 {"matcher":{"alt_infos":[{"has_unit_thunk":false,"num_fields":1,"num_overlaps":0},{"has_unit_thunk":false,"num_fields":1,"num_overlaps":0}],"discr_names":[null],"name":["Decidable","byCases","match_1"],"num_discrs":1,"num_params":1,"u_elim_pos":0}}
+{"matcher":{"alt_infos":[{"has_unit_thunk":false,"num_fields":1,"num_overlaps":0},{"has_unit_thunk":false,"num_fields":1,"num_overlaps":0}],"discr_names":[null],"name":["Int","neg","match_1"],"num_discrs":1,"num_params":0,"u_elim_pos":0}}
 {"matcher":{"alt_infos":[{"has_unit_thunk":false,"num_fields":1,"num_overlaps":0},{"has_unit_thunk":false,"num_fields":1,"num_overlaps":0}],"discr_names":[null],"name":["_private","Init","Prelude",0,"Nat","eq_or_lt_of_le","match_1_1"],"num_discrs":1,"num_params":2,"u_elim_pos":null}}
 {"matcher":{"alt_infos":[{"has_unit_thunk":false,"num_fields":1,"num_overlaps":0},{"has_unit_thunk":false,"num_fields":1,"num_overlaps":0}],"discr_names":[null],"name":["_private","Init","Prelude",0,"Nat","lt_or_ge","match_1_1"],"num_discrs":1,"num_params":2,"u_elim_pos":null}}
 {"matcher":{"alt_infos":[{"has_unit_thunk":false,"num_fields":1,"num_overlaps":0},{"has_unit_thunk":false,"num_fields":1,"num_overlaps":0}],"discr_names":[null],"name":["_private","Init","Prelude",0,"Nat","lt_or_ge","match_1_3"],"num_discrs":1,"num_params":2,"u_elim_pos":null}}
@@ -1127,6 +1136,16 @@
 {"simp_left_out":{"keys":[{"arity":1,"const":["ByteArray","IsValidUTF8"]},{"arity":0,"const":["ByteArray","empty"]}],"origin":["ByteArray","isValidUTF8_empty"],"post":true,"priority":1000,"proof":["ByteArray","isValidUTF8_empty","_simp_1"],"rank":0,"reason":"not_exported","set":["simp"]}}
 {"simp_left_out":{"keys":[{"arity":1,"const":["ByteArray","emptyWithCapacity"]},{"lit":"0"}],"origin":["ByteArray","emptyWithCapacity_eq_empty"],"post":true,"priority":1000,"proof":["ByteArray","emptyWithCapacity_eq_empty"],"rank":0,"reason":"not_exported","set":["simp"]}}
 {"simp_left_out":{"keys":[{"arity":1,"const":["Char","ofNat"]},{"arity":1,"const":["Char","toNat"]},"star"],"origin":["Char","ofNat_toNat"],"post":true,"priority":1000,"proof":["Char","ofNat_toNat"],"rank":0,"reason":"not_exported","set":["simp"]}}
+{"simp_left_out":{"keys":[{"arity":1,"const":["Int","natAbs"]},{"lit":"0"}],"origin":["Int","natAbs_zero"],"post":true,"priority":1000,"proof":["Int","natAbs_zero"],"rank":0,"reason":"not_exported","set":["simp"]}}
+{"simp_left_out":{"keys":[{"arity":1,"const":["Int","natAbs"]},{"lit":"1"}],"origin":["Int","natAbs_one"],"post":true,"priority":1000,"proof":["Int","natAbs_one"],"rank":1,"reason":"not_exported","set":["simp"]}}
+{"simp_left_out":{"keys":[{"arity":1,"const":["Int","natAbs"]},{"arity":2,"const":["Int","tmod"]},"star","star"],"origin":["Int","natAbs_tmod"],"post":true,"priority":1000,"proof":["Int","natAbs_tmod"],"rank":2,"reason":"not_exported","set":["simp"]}}
+{"simp_left_out":{"keys":[{"arity":1,"const":["Int","natAbs"]},{"arity":1,"const":["Int","ofNat"]},"star"],"origin":["Int","natAbs_ofNat'"],"post":true,"priority":1000,"proof":["Int","natAbs_ofNat'"],"rank":3,"reason":"not_exported","set":["simp"]}}
+{"simp_left_out":{"keys":[{"arity":1,"const":["Int","natAbs"]},{"arity":3,"const":["NatCast","natCast"]},{"arity":0,"const":["Int"]},"star","star"],"origin":["Int","natAbs_natCast"],"post":true,"priority":1000,"proof":["Int","natAbs_natCast"],"rank":4,"reason":"not_exported","set":["simp"]}}
+{"simp_left_out":{"keys":[{"arity":1,"const":["Int","natAbs"]},{"arity":2,"const":["Int","tdiv"]},"star","star"],"origin":["Int","natAbs_tdiv"],"post":true,"priority":1000,"proof":["Int","natAbs_tdiv"],"rank":5,"reason":"not_exported","set":["simp"]}}
+{"simp_left_out":{"keys":[{"arity":1,"const":["Int","natAbs"]},{"arity":6,"const":["HPow","hPow"]},{"arity":0,"const":["Int"]},{"arity":0,"const":["Nat"]},{"arity":0,"const":["Int"]},"star","star","star"],"origin":["Int","natAbs_pow"],"post":true,"priority":1000,"proof":["Int","natAbs_pow"],"rank":6,"reason":"not_exported","set":["simp"]}}
+{"simp_left_out":{"keys":[{"arity":1,"const":["Int","natAbs"]},{"arity":1,"const":["Int","negSucc"]},"star"],"origin":["Int","natAbs_negSucc"],"post":true,"priority":1000,"proof":["Int","natAbs_negSucc"],"rank":7,"reason":"not_exported","set":["simp"]}}
+{"simp_left_out":{"keys":[{"arity":1,"const":["Int","natAbs"]},{"arity":3,"const":["Neg","neg"]},{"arity":0,"const":["Int"]},"star","star"],"origin":["Int","natAbs_neg"],"post":true,"priority":1000,"proof":["Int","natAbs_neg"],"rank":8,"reason":"not_exported","set":["simp"]}}
+{"simp_left_out":{"keys":[{"arity":1,"const":["Int","ofNat"]},"star"],"origin":["Int","ofNat_eq_natCast"],"post":true,"priority":1000,"proof":["Int","ofNat_eq_natCast"],"rank":0,"reason":"not_exported","set":["simp"]}}
 {"simp_left_out":{"keys":[{"arity":1,"const":["List","toByteArray"]},{"arity":6,"const":["HAppend","hAppend"]},{"arity":1,"const":["List"]},{"arity":0,"const":["UInt8"]},{"arity":1,"const":["List"]},{"arity":0,"const":["UInt8"]},{"arity":1,"const":["List"]},{"arity":0,"const":["UInt8"]},"star","star","star"],"origin":["List","toByteArray_append"],"post":true,"priority":1000,"proof":["List","toByteArray_append"],"rank":0,"reason":"not_exported","set":["simp"]}}
 {"simp_left_out":{"keys":[{"arity":1,"const":["List","toByteArray"]},{"arity":1,"const":["List","nil"]},{"arity":0,"const":["UInt8"]}],"origin":["List","toByteArray_nil"],"post":true,"priority":1000,"proof":["List","toByteArray_nil"],"rank":1,"reason":"not_exported","set":["simp"]}}
 {"simp_left_out":{"keys":[{"arity":1,"const":["List","utf8Encode"]},{"arity":1,"const":["String","toList"]},"star"],"origin":["String","utf8Encode_toList"],"post":true,"priority":1000,"proof":["String","utf8Encode_toList"],"rank":0,"reason":"not_exported","set":["simp"]}}
@@ -3926,6 +3945,9 @@
 {"simproc":{"dsimproc":true,"keys":[{"arity":5,"const":["ite"]},"star","star","star","star","star"],"name":["dreduceIte"],"post":false,"rank":1}}
 {"simproc":{"dsimproc":true,"keys":[{"arity":0,"idx":0,"proj":["BitVec"]},"star"],"name":["BitVec","reduceBitVecToFin"],"post":true,"rank":0}}
 {"simproc":{"dsimproc":true,"keys":[{"arity":0,"idx":0,"proj":["Char"]},"star"],"name":["Char","reduceVal"],"post":true,"rank":0}}
+{"simproc":{"dsimproc":true,"keys":[{"arity":1,"const":["Int","natAbs"]},"star"],"name":["Int","reduceAbs"],"post":true,"rank":0}}
+{"simproc":{"dsimproc":true,"keys":[{"arity":1,"const":["Int","negSucc"]},"star"],"name":["Int","reduceNegSucc"],"post":true,"rank":0}}
+{"simproc":{"dsimproc":true,"keys":[{"arity":1,"const":["Int","ofNat"]},"star"],"name":["Int","reduceOfNat"],"post":true,"rank":0}}
 {"simproc":{"dsimproc":true,"keys":[{"arity":1,"const":["Nat","succ"]},"star"],"name":["Nat","reduceSucc"],"post":true,"rank":0}}
 {"simproc":{"dsimproc":false,"keys":[{"arity":1,"const":["Not"]},{"arity":3,"const":["Eq"]},{"arity":0,"const":["Int16"]},"star","star"],"name":["Int16","reduceNe","_@","Lean","Meta","Tactic","Simp","BuiltinSimprocs","SInt",1259268813,"_hygCtx","_hyg",9],"post":true,"rank":0}}
 {"simproc":{"dsimproc":false,"keys":[{"arity":1,"const":["Not"]},{"arity":3,"const":["Eq"]},{"arity":0,"const":["UInt64"]},"star","star"],"name":["UInt64","reduceNe","_@","Lean","Meta","Tactic","Simp","BuiltinSimprocs","UInt",869070958,"_hygCtx","_hyg",9],"post":true,"rank":1}}
@@ -4131,6 +4153,7 @@
 {"recursive":{"name":["Nat","mul"]}}
 {"recursive":{"name":["Nat","pow"]}}
 {"recursive":{"name":["Nat","sub"]}}
+{"eqns":{"eqns":[["Int","natAbs","eq_1"],["Int","natAbs","eq_2"]],"name":["Int","natAbs"],"on_demand":false,"unfold":["Int","natAbs","eq_def"],"unfold_on_demand":false}}
 {"eqns":{"eqns":[["Nat","add","eq_1"],["Nat","add","eq_2"]],"name":["Nat","add"],"on_demand":true,"unfold":["Nat","add","eq_def"],"unfold_on_demand":true}}
 {"eqns":{"eqns":[["Nat","pow","eq_1"],["Nat","pow","eq_2"]],"name":["Nat","pow"],"on_demand":true,"unfold":["Nat","pow","eq_def"],"unfold_on_demand":true}}
 {"eqns":{"eqns":[["Nat","pred","eq_1"],["Nat","pred","eq_2"]],"name":["Nat","pred"],"on_demand":true,"unfold":null,"unfold_on_demand":false}}
@@ -4184,6 +4207,8 @@
 {"eqns_left_out":{"name":["HMul","hMul"]}}
 {"eqns_left_out":{"name":["HPow","hPow"]}}
 {"eqns_left_out":{"name":["HSub","hSub"]}}
+{"eqns_left_out":{"name":["Int","casesOn"]}}
+{"eqns_left_out":{"name":["Int","neg","match_1"]}}
 {"eqns_left_out":{"name":["LE","le"]}}
 {"eqns_left_out":{"name":["LT","lt"]}}
 {"eqns_left_out":{"name":["List","append","match_1"]}}
@@ -4316,6 +4341,9 @@
 {"ext":{"keys":["other"],"name":["propext"],"priority":1000,"rank":0}}
 {"ext":{"keys":[{"arity":0,"const":["PUnit"]}],"name":["PUnit","ext"],"priority":1000,"rank":0}}
 {"ext":{"keys":[{"arity":2,"const":["Prod"]},"star","star"],"name":["Prod","ext"],"priority":1000,"rank":0}}
+{"backward_defeq":{"name":["Int","natAbs","eq_1"]}}
+{"backward_defeq":{"name":["Int","natAbs","eq_2"]}}
+{"backward_defeq":{"name":["Int","natAbs","eq_def"]}}
 {"backward_defeq":{"name":["Nat","add","eq_1"]}}
 {"backward_defeq":{"name":["Nat","add","eq_2"]}}
 {"backward_defeq":{"name":["Nat","pow","eq_1"]}}

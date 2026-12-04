@@ -31,3 +31,6 @@
 {"goal_before":"n m : Nat\nh : n + m = n\nx : Nat := n + m\n⊢ n + m = n","goals_after":["n m : Nat\nh : n + m = n\nx : Nat := n + m\nk : x = n\n⊢ n + m = n"],"parent":0,"source":"144:13","step":2,"tactic":"have","word":"by-have:"}
 {"goal_before":"n m : Nat\nh : n + m = n\nx : Nat := n + m\nk : x = n\n⊢ n + m = n","goals_after":["n m : Nat\nh : n + m = n\nx : Nat := n + m\nk : n + m = n\n⊢ n + m = n"],"parent":0,"source":"145:7","step":3,"tactic":"unfold","word":"by-unfold"}
 {"goal_before":"n m : Nat\nh : n + m = n\nx : Nat := n + m\nk : n + m = n\n⊢ n + m = n","goals_after":[],"parent":0,"source":"146:7","step":4,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"uf_eq_def","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"n : Nat\n⊢ Int.natAbs (Int.ofNat n) = n","goals_after":["n : Nat\n⊢ n = n"],"parent":0,"source":"160:16","step":1,"tactic":"unfold","word":"by-unfold"}
+{"goal_before":"n : Nat\n⊢ n = n","goals_after":[],"parent":0,"source":"161:3","step":2,"tactic":"rfl","word":"by-rfl"}

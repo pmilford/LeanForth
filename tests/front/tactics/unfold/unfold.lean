@@ -41,6 +41,9 @@ theorem uf_let_at (n m : Nat) (h : n + m = n) : n + m = n := by
   have k : x = n := h
   unfold x at k
   exact k
+theorem uf_eq_def (n : Nat) : Int.natAbs (Int.ofNat n) = n := by
+  unfold Int.natAbs
+  rfl
 
 def pl (l : Level) : String := match l.toNat with
   | some n => toString n
@@ -66,5 +69,5 @@ def dump (n : Name) : MetaM Unit := do
 
 #eval do
   for n in [``dbl, ``tpl, ``uf_target, ``uf_at, ``uf_two, ``uf_lib, ``uf_intro, ``uf_rec, ``uf_rec_at,
-            ``uf_let, ``uf_let_at] do
+            ``uf_let, ``uf_let_at, ``uf_eq_def] do
     dump n

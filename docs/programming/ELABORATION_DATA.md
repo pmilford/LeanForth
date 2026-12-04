@@ -943,8 +943,8 @@ kinds is refused (error 11), as is a malformed member (errors 10-14, 30, 37, 53)
 | Record | Members | From (Lean 4.35.0) |
 | --- | --- | --- |
 | `recursive` | `name` (a definition) | `isRecursiveDefinition`, the `recExt` set (Elab/PreDefinition/RecExt.lean:32) |
-| `eqns` | `name` (a definition), `eqns` (its theorems `name.eq_1` ... `name.eq_n` in order, n at least 1), `on_demand` (Init's environment lacks them: Lean realizes them in the user's file, `realizeConst`, which also moves the `_simp_N` helper counter), `unfold` (`name.eq_def`, only for a `recursive` definition, else null; the finisher refuses another), `unfold_on_demand` | `getEqnsFor?` (Meta/Eqns.lean:255), `getUnfoldEqnFor?` (:312, eq_def only for recursive definitions unless `nonRec`), names by `mkEqLikeNameFor` (:79) |
-| `eqns_left_out` | `name` (a definition or matcher whose theorems the export lacks) | the finisher |
+| `eqns` | `name` (a definition), `eqns` (its theorems `name.eq_1` ... `name.eq_n` in order, n at least 1), `on_demand` (Init's environment lacks them: Lean realizes them in the user's file, `realizeConst`, which also moves the `_simp_N` helper counter), `unfold` (`name.eq_def` as `getUnfoldEqnFor?` with `nonRec` false gives it: the library's own, recursive or not, else a `recursive` definition's realized one; else null), `unfold_on_demand` | `getEqnsFor?` (Meta/Eqns.lean:255), `getUnfoldEqnFor?` (:312-332: the environment's eq_def first, :316-318; a realized one only for recursive definitions unless `nonRec`), names by `mkEqLikeNameFor` (:79) |
+| `eqns_left_out` | `name` (a definition or matcher whose theorems the export lacks, or whose realization threw in pinned Lean) | the finisher; the exporter |
 | `match_eqns` | `matcher`, `eqns` (templates `_private.<module>.0.<matcher>.eq_k` in order), `splitter` (`<...>.splitter`), `module` (`["LeanForthEqns"]`) | `Match.getEquationsFor` (Meta/Match/MatchEqs.lean:143-151, `mkPrivateName`) |
 | `ext` | `name` (a declaration: `propext` is one), `priority`, `keys` (one term), `rank` | `Ext.extExtension`'s tree (Elab/Tactic/Ext.lean), its ranked values; data only, for the next batch |
 | `backward_defeq` | `name` (a theorem) | the `backward_defeq` tag |
@@ -990,10 +990,12 @@ Tests: `tests/front/eqn-data.fs` (the equation slice `tests/front/eqns-slice.ndj
 `scripts/export-slice.py` from the roots of `tests/front/eqns-slice.roots` in the export with equations and
 re-exported by `scripts/ndjson-reexport.sh` (the slice of that export is not yet the re-exporter's fixed point:
 its name indices start at 2), and its 4.2 data; 30 fixtures of
-`tests/front/eqn-data/`; a heap sweep; a context freed), `tests/front/test_eqn_data.py` (the fixtures, and one
-whole file, `no-sunfold-add.elab.ndjson`: the slice's data without `Nat.add`'s smart-unfolding record, which
-`tests/front/tactics/simp-unfold/test.fs` reads for a recursive definition without smart unfolding; the
-finisher kept, left-out and dropped records and its two refusals); faults in `tests/mutants/faults.d/eqn-data.toml`.
+`tests/front/eqn-data/`; a heap sweep; a context freed), `tests/front/test_eqn_data.py` (the fixtures, and two
+whole files: `no-sunfold-add.elab.ndjson`, the slice's data without `Nat.add`'s smart-unfolding record, which
+`tests/front/tactics/simp-unfold/test.fs` reads for a recursive definition without smart unfolding, and
+`no-unfold-natabs.elab.ndjson`, the slice's data without `Int.natAbs`'s `eq_def` as the exporter wrote it before
+2026-12-04, which `tests/front/tactics/unfold/test.fs` reads for a refusal; the finisher kept, left-out and dropped
+records, pinned Lean's own left-out records and its refusal); faults in `tests/mutants/faults.d/eqn-data.toml`.
 
 ## Unification hints: not in the data
 

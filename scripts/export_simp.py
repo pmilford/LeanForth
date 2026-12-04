@@ -41,15 +41,17 @@ the equation data") it also writes export_simp.lean --format=4.2's equation data
 for an export that holds the realized equations (scripts/export-eqns.sh):
 
   recursive       a definition recExt tags, kept when the export has it
-  eqns            a definition's equation theorems and eq_def with their
-                  on-demand flags, kept when the export has the definition and
-                  every theorem; eqns_left_out (its name) when it has the
-                  definition but not every theorem; it refuses theorems that are
-                  no theorems of the export and an eq_def of a definition no
-                  recursive record names
+  eqns            a definition's equation theorems and eq_def (a recursive
+                  definition's, or the library's own of any definition) with
+                  their on-demand flags, kept when the export has the
+                  definition and every theorem; eqns_left_out (its name) when
+                  it has the definition but not every theorem; it refuses
+                  theorems that are no theorems of the export
   match_eqns      a matcher's equation templates and splitter, kept when the
                   export has them all; eqns_left_out (the matcher) when it has
                   the matcher but not them
+  eqns_left_out   a definition or matcher whose realization threw in pinned
+                  Lean, kept when the export has it
   ext             an @[ext] lemma, kept when the export has it and its root key
   backward_defeq  a theorem's tag, kept when the export has the theorem
 """
@@ -76,6 +78,7 @@ MEMBERS = {"simp_set": {"name", "simproc" "s"},
            "simproc": {"name", "keys", "post", "rank", "dsimproc"},
            "recursive": {"name"},
            "eqns": {"name", "eqns", "on_demand", "unfold", "unfold_on_demand"},
+           "eqns_left_out": {"name"},
            "match_eqns": {"matcher", "eqns", "splitter", "module"},
            "ext": {"name", "priority", "keys", "rank"},
            "backward_defeq": {"name"}}
@@ -156,9 +159,9 @@ def theorems(names, decls, what):
     return len(have) == len(names)
 
 
-def eqn_record(kind, body, decls, recursive):
+def eqn_record(kind, body, decls):
     """An equation-data record as written, or None when it is left out."""
-    if kind in ("recursive", "backward_defeq"):
+    if kind in ("recursive", "backward_defeq", "eqns_left_out"):
         return (kind, body) if ee.name_of(body["name"]) in decls else None
     if kind == "ext":
         ee.check_keys(body["keys"])
@@ -169,8 +172,6 @@ def eqn_record(kind, body, decls, recursive):
         return None
     names = [ee.name_of(n) for n in body["eqns"]]
     if kind == "eqns" and body["unfold"] is not None:
-        if owner not in recursive:
-            raise ee.ElabError(f"{owner}: an eq_def of a definition that is not recursive")
         names.append(ee.name_of(body["unfold"]))
     whole = theorems(names, decls, owner)
     if kind == "match_eqns":
@@ -179,11 +180,11 @@ def eqn_record(kind, body, decls, recursive):
 
 
 def eqn_records(mine, decls):
-    """The equation data's records, finished, in their kinds' order."""
-    recursive = {ee.name_of(b["name"]) for k, b in mine if k == "recursive"}
-    records = [eqn_record(k, b, decls, recursive) for k, b in mine if k in EQN_KINDS]
-    return sorted((EQN_KINDS.index(k), ee.text({k: b})) for k, b in
-                  (r for r in records if r is not None))
+    """The equation data's records, finished, in their kinds' order, each once (a
+    definition left out by both pinned Lean and the export)."""
+    records = [eqn_record(k, b, decls) for k, b in mine if k in EQN_KINDS]
+    return sorted({(EQN_KINDS.index(k), ee.text({k: b})) for k, b in
+                   (r for r in records if r is not None)})
 
 
 def finish(raw, export, form):

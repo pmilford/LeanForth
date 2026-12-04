@@ -19,13 +19,15 @@
 \   whether Lean realizes them in the user's file (realizeConst, which
 \   bumps the helper counter: Meta/Basic.lean:2734-2746) rather than
 \   finding them in the library (alreadyGenerated?, Meta/Eqns.lean:225);
-\   unfold, its name.eq_def (getUnfoldEqnFor?, :312: written for a
-\   recursive definition alone) or null; unfold_on_demand (false without
-\   one). Names that are not these, or neither equations nor eq_def, are
+\   unfold, its name.eq_def as getUnfoldEqnFor? with nonRec false gives
+\   it (:312-332: the library's own, recursive definition or not, else a
+\   recursive definition's realized one) or null; unfold_on_demand (false
+\   without one). Names that are not these, or neither equations nor eq_def, are
 \   error 37. simp's toUnfoldThms of a definition it unfolds
 \   (SimpTheorems.lean:609) are its eqns record's theorems.
 \ eqns_left_out: name, a definition or matcher of the library whose
-\   equations or templates the export lacks: they answer unsupported.
+\   equations or templates the export lacks, or whose realization threw
+\   in pinned Lean: they answer unsupported.
 \ match_eqns: matcher, a definition with a matcher record; eqns, its
 \   equations' templates and splitter, the splitter (a definition), as
 \   pinned Lean realized them under the private prefix of module

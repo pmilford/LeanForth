@@ -89,6 +89,15 @@ T{ s" Nat explicit: n n n + n n + =" s" ' instHAdd by-unfold by-rfl" ran -> 93 }
 T{ nn s" ' dbl n $ by-unfold by-rfl" ran -> 99 }T
 T{ nn s" by-unfold[ ' dbl <- ] by-rfl" ran -> 99 }T
 T{ nn s" ' dbl by-unfold at[ * ] by-rfl" ran -> 99 }T
+\ Int.natAbs, not recursive, its eq_def in the library: rewritten with it
+\ (review simp-family-2 B1); with data that names none (as the exporter
+\ wrote it before), not supported yet, never delta.
+: abs-goal ( -- c-addr u ) s" Nat explicit: n ' Int.natAbs ' Int.ofNat n $ $ n =" ;
+T{ abs-goal s" ' Int.natAbs by-unfold by-rfl" ran -> 0 }T
+: elab-open ( c-addr u -- outcome outcome ) lfc-elab-file! lfc-elab-read lfc-rooms ;
+T{ s" tests/front/eqn-data/no-unfold-natabs.elab.ndjson" elab-open -> outcome-ok outcome-ok }T
+T{ abs-goal s" ' Int.natAbs by-unfold by-rfl" ran -> 93 }T
+T{ s" tests/front/eqns-slice.elab.ndjson" elab-open -> outcome-ok outcome-ok }T
 \ 6. After every refusal above, a run still works.
 T{ nn s" ' dbl by-unfold by-rfl" ran -> 0 }T
 
@@ -112,6 +121,18 @@ T{ zz s" Nat.add" nm-of lf-unfold-decl lf-simp-none? swap s" Nat.zero" lf-meta-c
 T{ s" instHAdd" 0 lf-mk-const1 s" instHAdd" nm-of ' lf-unfold-decl code2
    -> thrown-unsupported }T
 T{ s" Nat" lf-mk-const0 s" no.such.decl" nm-of ' lf-unfold-decl code2 -> thrown-invalid }T
+\ Int.natAbs (Int.ofNat Nat.zero): its eq_def's match reduced to Nat.zero,
+\ no proof (the eq_def is an rfl theorem, as Lean's id-wrapped term).
+: az ( -- e ) s" Int.natAbs" lf-mk-const0 s" Int.ofNat" lf-mk-const0 s" Nat.zero" lf-mk-const0
+  lf-mk-app lf-mk-app ;
+T{ az s" Int.natAbs" nm-of lf-unfold-decl lf-simp-none? swap s" Nat.zero" lf-meta-const-named?
+   -> true true }T
+\ No eq_def named: unsupported for a recursive definition (Nat.mul) or
+\ one whose eq_def the library holds (Int.natAbs), else none (bne).
+: data-of ( c-addr u -- d' ) nm-of lf-menv-find? drop lf-menv-elab drop ;
+T{ s" Nat.mul" data-of 0 ' eqs-unnamed catch nip nip -> thrown-unsupported }T
+T{ s" Int.natAbs" data-of 0 ' eqs-unnamed catch nip nip -> thrown-unsupported }T
+T{ s" bne" data-of 0 eqs-unnamed -> false }T
 
 \ ---- 5. Every heap allocation refused in turn: the answer or full.
 : uf-anew ( -- )

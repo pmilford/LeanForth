@@ -145,3 +145,18 @@ theorem uf_let_at
   ' x by-unfold at[ k ]
   ' k by-exact
 end uf_let_at
+
+\ Int.natAbs, not recursive, its eq_def in the library (Init.Omega.Int):
+\ getUnfoldEqnFor? gives that eq_def (Meta/Eqns.lean:316-318), so the
+\ goal is rewritten with it through Simp.main and its matcher reduced,
+\ never delta (review simp-family-2 B1).
+\ Lean: theorem uf_eq_def (n : Nat) : Int.natAbs (Int.ofNat n) = n := by
+\         unfold Int.natAbs
+\         rfl
+theorem uf_eq_def
+  Nat explicit: n
+  ' Int.natAbs ' Int.ofNat n $ $ n =
+:= by
+  ' Int.natAbs by-unfold
+  by-rfl
+end uf_eq_def

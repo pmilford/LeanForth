@@ -30,3 +30,7 @@ Eq.symm
 iff_self
 propext
 congrFun'
+Int.natAbs
+Int.natAbs.eq_def
+Int.natAbs.eq_1
+Int.natAbs.eq_2
