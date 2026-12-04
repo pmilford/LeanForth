@@ -46,9 +46,10 @@ lfa-decl-capacity /lfa-decl 0 context-store: lfa-decls
 : lfa-decl-owner@ ( i -- owner+1 ) lfa-decl lfa-decl-owner @ ;
 : lfa-helper? ( i -- flag ) lfa-decl-owner@ 0<> ;
 \ The records from the n-th on taken out, newest first (a tactic's state
-\ put back: aux-lemma.fs's helpers).
-: lfa-decls-cut ( n -- )
-  begin dup lfa-decl-count < while lfa-decls store-drop repeat drop ;
+\ put back: aux-lemma.fs's helpers), none below the store's base: an n
+\ below it ends there (review simp-family-1-d L1), not in a loop.
+: lfa-decls-over? ( n -- n flag ) dup lfa-decl-count < lfa-decls store-above-base? and ;
+: lfa-decls-cut ( n -- ) begin lfa-decls-over? while lfa-decls store-drop repeat drop ;
 \ The record of name, the file's or the library's: one at most, as no
 \ declaration takes a name declared before (error 28), the library's too.
 : lfa-decl-named? ( name i -- name flag ) lfa-decl-name over = ;

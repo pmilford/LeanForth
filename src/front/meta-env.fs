@@ -533,6 +533,8 @@ create me-text-kinds-of   \ per lf-decl-* kind (present/print-forth.fs); 0: none
 : me-text-drop ( -- )   \ the newest text, its parameters and kinds with it
   me-texts slab-last dup mtx-params @ me-tparams slab-cut
   mtx-kinds @ me-tkinds slab-cut me-texts slab-drop ;
+\ Each pass drops one text, so the loop ends (an n below 0 would empty
+\ the slab and then throw slab.fs's underflow, review simp-family-1-d L1).
 : lf-menv-texts-cut ( n -- ) begin dup lf-menv-texts# < while me-text-drop repeat drop ;
 
 \ Whether a name is Acc.rec or WellFounded.rec (reduceRec's isWFRec).

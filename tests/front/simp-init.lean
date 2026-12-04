@@ -661,6 +661,10 @@ def runCore (env : Environment) (ns : Name) (opens : List OpenDecl) (x : TermEla
   -- elaboration, which LeanForth's text declares: THEOREM._simp_1_k, the
   -- child index 1 of an asynchronously elaborated proof (CoreM.lean:
   -- 102-125, MutualDef.lean:1237-1241; simp family slice 1, review B3).
+  -- Not modelled: the counter's state across a restore. Async is off here,
+  -- so nothing advances it after a failed alternative; that matters only
+  -- for `first` or `try` in a tactic text this harness runs; each of its
+  -- texts is one simp call (review simp-family-1-d L3).
   let ngen : DeclNameGenerator := { namePrefix := `THEOREM, parentIdxs := [1] }
   try
     let (a, _) ← ((x.run' {}).run' {} {}).toIO ctx { env, auxDeclNGen := ngen }

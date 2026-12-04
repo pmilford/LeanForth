@@ -332,5 +332,11 @@ T{ 0 ' p-star heap-sweep swept? -> true }T   lf-tac-forget
 ' aux-anew sweep-slabs-xt !
 T{ 0 ' p-first heap-sweep swept? -> true }T   lf-tac-forget
 ' noop sweep-slabs-xt !
+\ The saves' cuts (review L1): a count above the store's or the texts'
+\ cuts nothing; one below the store's base (0) stops there, as does a
+\ cut of the texts to none.
+T{ lfa-decl-count dup 1+ lfa-decls-cut lfa-decl-count = -> true }T
+T{ lf-menv-texts# dup 1+ lf-menv-texts-cut lf-menv-texts# = -> true }T
+T{ -1 lfa-decls-cut lfa-decl-count 0 lf-menv-texts-cut lf-menv-texts# -> 0 0 }T
 .( simp-5 test.fs: all tests passed) cr
 bye

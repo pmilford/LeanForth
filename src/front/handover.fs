@@ -135,7 +135,10 @@ end-structure
 \ parameter its type does not use is kept, as Lean's mkAuxLemma gives
 \ addDecl the constant's whole list (SimpTheorems.lean:466; no
 \ sortDeclLevelParams). lf-front-aux-handed ( decl -- ) runs after each
-\ helper made (tests/front/elab-dump.fs prints it); none here.
+\ helper made (tests/front/elab-dump.fs prints it); none here. A test's
+\ hook, like lf-front-closing below: set before a run starts, never by a
+\ run or a worker (no seal check, as elab-dump.fs's cli-dump sets both
+\ hooks when it is called; review simp-family-1-d L8).
 : lf-handover-aux ( decl type value -- outcome ) true lfh-hand ;
 defer lf-front-aux-handed ( decl -- )
 ' drop is lf-front-aux-handed

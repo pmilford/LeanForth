@@ -218,16 +218,21 @@ require ../telescope.fs
 : mtg-used? ( goal c -- flag )
   lf-mctx-view lf-view-count ['] mtg-uses? any? if 2drop true exit then
   swap lf-goal-type lf-instantiate! swap lf-depends-on? lf-must ;
+\ A run of the current context's locals: the step xt ( i*x run k -- i*x
+\ run' outcome ) for each local k in order, from the empty run (review
+\ simp-family-1-d L6).
+: mtg-locals ( i*x xt -- i*x fvars )
+  0 swap lf-mctx-view lf-view-count swap ok-each lf-must ;
 \ A candidate pushed, then taken back when it is used.
-: mtg-hyp ( goal run k -- goal run' )
-  dup mtg-candidate? 0= if drop exit then
-  lf-mctx-fvar lf-run+ 2dup run-last mtg-used? if run-drop-last lf-must then ;
-: mtg-nondep ( goal -- fvars ) 0 lf-mctx-view lf-view-count 0 ?do i mtg-hyp loop nip ;
+: mtg-hyp ( goal run k -- goal run' outcome )
+  dup mtg-candidate? 0= if drop outcome-ok exit then
+  lf-mctx-fvar lf-run+ 2dup run-last mtg-used? if run-drop-last else outcome-ok then ;
+: mtg-nondep ( goal -- fvars ) ['] mtg-hyp mtg-locals nip ;
 : lf-goal-nondep-prop-hyps ( goal -- fvars ) dup ['] mtg-nondep lf-with-goal ;
-: mtg-prop-at ( run k -- run' )
-  dup lf-local-detail-at? if drop exit then
-  lf-mctx-fvar dup mtg-prop? if lf-run+ else drop then ;
-: lf-prop-hyps ( -- fvars ) 0 lf-mctx-view lf-view-count 0 ?do i mtg-prop-at loop ;
+: mtg-prop-at ( run k -- run' outcome )
+  dup lf-local-detail-at? if drop outcome-ok exit then
+  lf-mctx-fvar dup mtg-prop? if lf-run+ else drop then outcome-ok ;
+: lf-prop-hyps ( -- fvars ) ['] mtg-prop-at mtg-locals ;
 : mtg-eq ( goal goal' -- eq ) lf-goal-type swap lf-goal-type swap lf-mk-eq ;
 : mtg-hint ( goal goal' h -- goal goal' h' )
   >r 2dup mtg-eq r> swap lf-mk-expected-prop-hint ;

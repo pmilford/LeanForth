@@ -134,8 +134,10 @@ T{ lf-simp-set-new hu0 false add-term lf-simp-thms# -> outcome-unsupported 0 }T
 : add0 ( -- t ) s" Nat.add_zero" decl lf-menv-type ;
 s" And" lf-mk-const0 add0 add0 2 lf-mk-app-n s" hm" binder constant hm0
 : bound-arg? ( t -- flag ) lf-simp-thm-proof lf-term-second@ lf-term-second@ lf-term-bvar? ;
-T{ lf-simp-set-new hm0 false add-term lf-simp-thms# 0 bound-arg? 1 bound-arg?
-   -> outcome-ok 2 true true }T
+\ Both theorems made before either is read (lf-simp-thm-proof does not
+\ check its number; the tester stops at a failure; review L5).
+T{ lf-simp-set-new hm0 false add-term lf-simp-thms# -> outcome-ok 2 }T
+T{ 0 bound-arg? 1 bound-arg? -> true true }T
 \ Inverted: fun n => Eq.symm (h n), whose left side is a bare variable.
 T{ lf-simp-set-new hz0 true add-term 0 lf-simp-thm-proof lf-term-second@ lf-meta-head
    s" Eq.symm" lf-meta-const-named? -> outcome-ok true }T

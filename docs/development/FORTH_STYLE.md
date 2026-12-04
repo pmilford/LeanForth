@@ -40,6 +40,12 @@ as automatic verdicts.
 - The return stack is for short, local parking: every `>R` has its `R>` in the
   same word on every path, never across `EXIT` without `R>`/`RDROP` first, and
   never across `DO ... LOOP` boundaries unless the loop is entirely inside.
+- Accepted idiom: a word that runs a caller's xt in a loop may keep the xt
+  as the index of an outer loop that runs once and read it with `J` in the
+  inner loop (`dup 1+ swap ?do ... ?do i j execute ... loop loop`), so the
+  xt needs no return-stack cell of its own; legal Forth-2012, as in
+  `outcome.fs`'s `ok-each`, `all?` and `any?`, `find.fs` and
+  `tactic-core.fs`'s `lf-tac-args-fold` (review simp-family-1-d L9).
 - Every colon definition has a stack comment immediately after its name,
   `( in -- out )`, using meaningful names (`( node -- type status )`), and
   documents flags (`f`) versus status codes.
