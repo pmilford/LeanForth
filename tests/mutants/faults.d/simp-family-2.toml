@@ -117,3 +117,84 @@ old = '''  nip nip dup memo-empty memo-live? if outcome-ok else outcome-full the
 new = '''  nip nip drop outcome-ok ;'''
 test = "$GFORTH tests/lib/memo.fs"
 reason = "a live memo made ready keeps its entries: a transform or simp run would find the last run's images"
+
+# ---- src/front/meta-tactic/unfold.fs and src/front/tactics/unfold.fs
+[[fault]]
+id = "unfold-eq-def-ignored"
+file = "src/front/meta-tactic/unfold.fs"
+old = '''  dup lf-menv-find lf-must muf-eq-def? if lf-unported then lf-delta-expand ;'''
+new = '''  lf-delta-expand ;'''
+test = "$GFORTH tests/front/tactics/unfold/test.fs"
+reason = "unfold delta-expands a recursive definition, where Lean rewrites with its eq_def through Simp.main (Unfold.lean:21-31)"
+
+[[fault]]
+id = "unfold-left-out-is-none"
+file = "src/front/meta-tactic/unfold.fs"
+old = '''  lf-menv-elab if lf-unfold-eqn-for lf-must nip else false then ;'''
+new = '''  lf-menv-elab if lf-unfold-eqn-for drop nip else false then ;'''
+test = "$GFORTH tests/front/tactics/unfold/test.fs"
+reason = "a definition whose equation data the export left out is taken to have no eq_def (none), where it is unknown"
+
+[[fault]]
+id = "unfold-same-not-refused"
+file = "src/front/tactics/unfold.fs"
+old = '''  2dup lf-meta-eqv lf-tac-must if drop swap tuf-failed then nip nip ;'''
+new = '''  nip nip ;'''
+test = "$GFORTH tests/front/tactics/unfold/test.fs"
+reason = "unfold that changes nothing succeeds, where Lean fails with 'Tactic `unfold` failed to unfold' (Unfold.lean:36-37)"
+
+[[fault]]
+id = "unfold-any-local"
+file = "src/front/tactics/unfold.fs"
+old = '''  dup lf-fvar-let? 0= if tuf-no-def then ;'''
+new = '''  ;'''
+test = "$GFORTH tests/front/tactics/unfold/test.fs"
+reason = "unfold of a local with no value is not refused with Lean's 'Local variable has no definition' (Elab/Tactic/Unfold.lean:38-39)"
+
+[[fault]]
+id = "unfold-any-term"
+file = "src/front/tactics/unfold.fs"
+old = '''  dup lf-term-const? if exit then dup lf-meta-fvar? 0= if lf-tac-unported then'''
+new = '''  dup lf-term-const? if exit then dup lf-meta-fvar? 0= if exit then'''
+test = "$GFORTH tests/front/tactics/unfold/test.fs"
+reason = "a term that is no constant or local is taken on, where Lean refuses it (Elab/Tactic/Unfold.lean:42)"
+
+[[fault]]
+id = "unfold-symm-ignored"
+file = "src/front/tactics/unfold.fs"
+old = '''  2dup lf-tac-arg-symm? if lf-tac-unported then'''
+new = '''  2dup 2drop'''
+test = "$GFORTH tests/front/tactics/unfold/test.fs"
+reason = "<- in by-unfold[ ] is dropped silently, where Lean's syntax has no such item"
+
+[[fault]]
+id = "unfold-elab-outside-goal"
+file = "src/front/tactics/unfold.fs"
+old = ''': tuf-term ( i k -- e ) lf-tac-main ['] tuf-elab lf-with-goal ;'''
+new = ''': tuf-term ( i k -- e ) tuf-elab ;'''
+test = "$GFORTH tests/front/tactics/unfold/test.fs"
+reason = "the terms are elaborated outside the main goal's context (evalUnfold's withMainContext): a let variable a tactic made is unknown"
+
+[[fault]]
+id = "unfold-let-not-zeta"
+file = "src/front/tactics/unfold.fs"
+old = '''  dup lf-meta-fvar? if lf-zeta-delta-fvar else lf-const-name lf-unfold-decl then ;'''
+new = '''  dup lf-meta-fvar? if drop else lf-const-name lf-unfold-decl then ;'''
+test = "$GFORTH tests/front/tactics/unfold/test.fs"
+reason = "a let variable is left in place, where Lean's zetaDeltaFVars puts its value in"
+
+[[fault]]
+id = "unfold-hyp-name-for-const"
+file = "src/front/tactics/unfold.fs"
+old = ''': tuf-local-name ( e hyp -- name ) over lf-meta-fvar? if nip else drop then tuf-name ;'''
+new = ''': tuf-local-name ( e hyp -- name ) nip tuf-name ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/unfold/check.py"
+reason = "error 507 at a hypothesis names the hypothesis for a constant too, where Lean names the constant (unfoldLocalDecl, Unfold.lean:46)"
+
+[[fault]]
+id = "unfold-let-hyp-named-var"
+file = "src/front/tactics/unfold.fs"
+old = ''': tuf-local-name ( e hyp -- name ) over lf-meta-fvar? if nip else drop then tuf-name ;'''
+new = ''': tuf-local-name ( e hyp -- name ) drop tuf-name ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/unfold/check.py"
+reason = "error 507 at a hypothesis names the let variable, where Lean's zetaDeltaLocalDecl prints the hypothesis (Unfold.lean:58)"

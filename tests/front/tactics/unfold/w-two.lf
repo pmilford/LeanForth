@@ -1,0 +1,25 @@
+\ Wrong twin (unfold-wrong.lean's w_two): dbl unfolded at k, then the
+\ target holds no dbl: error 507 for it (withLocation tries each place).
+\ Lean: theorem w_two (n : Nat) (k : dbl n = tpl n) : n + n = n + n + n := by
+\         unfold dbl tpl at k ⊢
+\         exact k
+def dbl
+  Nat explicit: n
+  Nat
+:= n n +
+end dbl
+
+def tpl
+  Nat explicit: n
+  Nat
+:= n n + n +
+end tpl
+
+theorem w_two
+  Nat explicit: n
+  ' dbl n $ ' tpl n $ = explicit: k
+  n n + n n + n + =
+:= by
+  by-unfold[ ' dbl ' tpl ] at[ k |- ]
+  ' k by-exact
+end w_two

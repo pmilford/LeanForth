@@ -1,0 +1,15 @@
+\ Wrong twin (unfold-wrong.lean's w_have): a have's local has no value
+\ (isLetVar is false for it): 508.
+\ Lean: theorem w_have (n : Nat) (h : n = n) : n = n := by
+\         have k : n = n := h
+\         unfold k
+\         exact k
+theorem w_have
+  Nat explicit: n
+  n n = explicit: h
+  n n =
+:= by
+  n n = ' h by-have: k
+  ' k by-unfold
+  ' k by-exact
+end w_have

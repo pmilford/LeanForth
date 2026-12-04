@@ -1,0 +1,63 @@
+-- The Lean twins of tests/front/tactics/unfold/unfold.lf (simp family slice 2, plan row
+-- 9.4.8z19): each declaration's type and value as S-expressions (tests/front/tactics/
+-- goal-layer.lean's printer), which tactic_check.py compares with LeanForth's
+-- (tests/front/elab-dump.fs's eqns-dump) and keeps in unfold.golden.
+import Lean
+open Lean Meta Elab Tactic
+set_option linter.unusedVariables false
+
+def dbl (n : Nat) : Nat := n + n
+def tpl (n : Nat) : Nat := n + n + n
+theorem uf_target (n : Nat) : dbl n = n + n := by
+  unfold dbl
+  rfl
+theorem uf_at (n m : Nat) (k : dbl n = m) : n + n = m := by
+  unfold dbl at k
+  exact k
+theorem uf_two (n : Nat) (k : dbl n = tpl n) : dbl n = tpl n := by
+  unfold dbl tpl at k ⊢
+  exact k
+theorem uf_lib {α : Type} [i : BEq α] (a b : α) : bne a b = bne b a → True := by
+  unfold bne
+  intro h
+  trivial
+theorem uf_intro (n : Nat) : dbl n = n → True := by
+  intro k
+  unfold dbl at k
+  trivial
+theorem uf_let (n m : Nat) : n + m = n + m := by
+  let x : Nat := n + m
+  show x = n + m
+  unfold x
+  rfl
+theorem uf_let_at (n m : Nat) (h : n + m = n) : n + m = n := by
+  let x : Nat := n + m
+  have k : x = n := h
+  unfold x at k
+  exact k
+
+def pl (l : Level) : String := match l.toNat with
+  | some n => toString n
+  | none => "?l"
+
+partial def sx : Expr → MetaM String
+  | .bvar i => return s!"#{i}"
+  | .const n us => return n.toString ++ ".{" ++ String.intercalate "," (us.map pl) ++ "}"
+  | .app f a => return s!"(app {← sx f} {← sx a})"
+  | .lam _ t b _ => return s!"(lam {← sx t} {← sx b})"
+  | .forallE _ t b _ => return s!"(pi {← sx t} {← sx b})"
+  | .letE _ t v b nd => return s!"({if nd then "let-nd" else "let"} {← sx t} {← sx v} {← sx b})"
+  | .sort l => return "Sort " ++ pl l
+  | .lit (.natVal n) => return toString n
+  | .mdata _ e => sx e
+  | e => return s!"?? {e}"
+
+def dump (n : Name) : MetaM Unit := do
+  let some i := (← getEnv).find? n | IO.println s!"{n} ??"
+  IO.println s!"{n} type {← sx i.type}"
+  let some v := i.value? (allowOpaque := true) | IO.println s!"{n} value ??"
+  IO.println s!"{n} value {← sx v}"
+
+#eval do
+  for n in [``dbl, ``tpl, ``uf_target, ``uf_at, ``uf_two, ``uf_lib, ``uf_intro, ``uf_let, ``uf_let_at] do
+    dump n

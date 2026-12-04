@@ -1,0 +1,11 @@
+\ Wrong twin (unfold-wrong.lean's w_ctor): Nat.zero is a constructor, no
+\ equation and no delta (deltaExpand unfolds definitions alone): 507.
+\ Lean: theorem w_ctor : Nat.zero = Nat.zero := by
+\         unfold Nat.zero
+\         rfl
+theorem w_ctor
+  Nat.zero Nat.zero =
+:= by
+  ' Nat.zero by-unfold
+  by-rfl
+end w_ctor

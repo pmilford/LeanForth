@@ -1502,10 +1502,13 @@ on decide's slice of Init (`--env tests/front/decide-slice.ndjson
   own name (`sp_later`).
 - `' f by-delta` unfolds the definition `f` everywhere in the goal: `' GE.ge
   by-delta` turns `a ≥ b` into `b ≤ a` (`de_ge`); Lean: `delta GE.ge`.
-  Nothing to unfold: 448, "did not delta reduce [f]". A theorem's name is
-  not supported yet (93), nor `f` applied to `f` given too few arguments to
-  be used up (`@id (N → N) (@id N)`: Lean unfolds the inner one again where
-  it lands, 93).
+  Nothing to unfold: 448, "did not delta reduce [f]"; a theorem's name,
+  like an inductive type's, has no value to put in (Lean's `hasValue`
+  without opaque values), so it is 448 too. Each unfolded value is
+  visited again as Lean's `Core.transform` does: `@id (N → N) (@id N) a`
+  becomes `a` (since simp family slice 2, `src/front/transform.fs`).
+  `' f by-unfold` (D.14) is Lean's `unfold f`, which differs for a
+  recursive definition.
 - `by-contradiction` closes any goal from contradictory hypotheses:
   `h : False` (`cn_false`), `h : ¬ p` beside `h2 : p` (`cn_not`, the
   hypotheses `a b ≤ ¬` and `a b ≤`), `h : a ≠ a` (`cn_ne`), or a closed
@@ -1602,7 +1605,7 @@ value written.
   batch 3a; until batch 3b written `at: h1 h2` to the end of the line,
   owner 2026-11-22: a list never ends at the end of a line) amends the
   tactic just before it: `by-rw[`, `by-rewrite[`, `by-rwa[`, `by-change`,
-  `by-symm`, `by-delta`. A list sits between its bracket word and `]`, on
+  `by-symm`, `by-delta`, `by-unfold`, `by-unfold[`. A list sits between its bracket word and `]`, on
   as many lines as it needs since batch 3c (458 at `at[` when `]` never
   comes); `|-` (or `⊢`) among the
   names is the goal; `at[ * ]` is read but not supported yet (99). Each
@@ -2235,7 +2238,9 @@ A statement's hypothesis is written with a tick when it stands alone,
 | `by-swap` | `( -- )` | ordinary | read: a step. Run: the second goal becomes the first | Swaps the first two goals; fewer than two: 446. | `swap` (Batteries) |
 | `by-specialize` | `( t -- )` | ordinary | read: a step holding t. Run: a new hypothesis of t's type, named as t's head hypothesis, which goes when nothing depends on it | Replaces the hypothesis h by t = h applied; t's head no hypothesis: 447; a hole of t left open is a new goal before the new main one (Lean's allowNaturalHoles), which text cannot reach yet: a hypothesis applied to a hole is 136. | `specialize t` |
 | `by-revert` | `( h -- )` | ordinary | read: a step holding h. Run: replaces the main goal by one with h, and the hypotheses that depend on it, as binders | Puts h back into the goal; h no hypothesis: 389; a `let` among them: 93. | `revert h` |
-| `by-delta` | `( f -- )` | ordinary | read: a step holding f. Run: replaces the main goal by one with f unfolded, assigned `id` of it | Unfolds the definition f in the goal; nothing to unfold: 448; f no constant: 99; a theorem: 93. | `delta f` |
+| `by-delta` | `( f -- )` | ordinary | read: a step holding f. Run: replaces the main goal by one with f unfolded, assigned `id` of it | Unfolds the definition f in the goal; nothing to unfold (a theorem's name too): 448; f no constant: 99. | `delta f` |
+| `by-unfold` | `( f -- )` | ordinary; a trailing `at[ h ... ]` may follow | read: a step holding f. Run: in the main goal's context, f elaborated; at each place, the place's type unfolded and changed in place (`id` of the new target; a hypothesis replaced definitionally) | Unfolds the definition f, or the let variable f, at the goal or the hypotheses named (D.14); nothing changed: 507; a local with no value: 508; a recursive definition, or one whose data the export left out: 93; f no constant or local, `at[ * ]`: 99. | `unfold f` |
+| `by-unfold[ f ... ]` | `( -- )` | parsing: a list of terms up to `]`; a trailing `at[ h ... ]` may follow | read: a step holding the terms. Run: `by-unfold` of each in order, each at every place named | As `by-unfold`, for several names in order; `<-`: 99. | `unfold f g` |
 | `by-contradiction` | `( -- )` | ordinary | read: a step. Run: assigns the main goal a proof from contradictory hypotheses, removes it | Closes the goal from `False`, `¬p` and `p`, `a ≠ a`, a statement `decide` refutes, or a hypothesis of a type with no constructor and no index (`Empty`: exfalso, then cases); none: 449; an indexed family's case split or `noConfusion` it would need: 99 (not supported yet). | `contradiction` |
 | `by-trivial` | `( -- )` | ordinary | read: a step. Run: the first of Lean's rules for `trivial` that closes the goal | Closes simple goals (`True`, `a = a`, `∧` of such, closed decidable ones, contradictions, a hypothesis); all fail: 381; a rule not supported yet: 99. | `trivial` |
 | `by-absurd` | `( h -- )` | ordinary | read: a step holding h. Run: assigns the main goal `absurd` of h and a new goal, which takes its place | Leaves the goal `p` for `h : ¬p`, else `¬p` for `h : p`. | `absurd h` (Batteries) |
@@ -3633,6 +3638,89 @@ reducible as Lean's `with_reducible rfl` does, its `exact Iff.rfl` included, so 
 leaves `Nat.pred (Nat.succ b) = b ↔ b = b` open (Lean's "unsolved goals", 89), inside a
 `by-with-unfolding-all` block too (`w-rw-iff.lf`, `w-rw-all.lf`). Depth: each block weighs 2 units of the 240 (D.2): 118 nested are supported,
 Lean takes 167.
+
+### D.14 `by-unfold`, `by-unfold[ ]`
+
+Simp family slice 2 (plan row 9.4.8z19; `src/front/tactics/unfold.fs` over
+`src/front/meta-tactic/unfold.fs`, `delta.fs` and `src/front/transform.fs`). Every example
+below is a theorem of `tests/front/tactics/unfold/unfold.lf`, copied whole; `check.py` there
+checks each one's term node for node against pinned Lean's twin (`unfold.lean`), against the
+equation slice (`tests/front/eqns-slice.ndjson` and its format-4.2 data,
+`tests/front/eqns-slice.elab.ndjson`), so the file is the runnable form of this section:
+
+```console
+$ bin/leanforth check --env tests/front/eqns-slice.ndjson \
+    --elab-data tests/front/eqns-slice.elab.ndjson tests/front/tactics/unfold/unfold.lf
+...
+uf_target: accepted; axioms: none
+```
+
+In mathematics, "by the definition of dbl" replaces dbl(n) by n + n. `' dbl by-unfold` does
+that in the goal, `at[ k ]` in the hypothesis k, `at[ k |- ]` in both:
+
+```text
+def dbl
+  Nat explicit: n
+  Nat
+:= n n +
+end dbl
+
+theorem uf_at
+  Nat explicit: n  Nat explicit: m
+  ' dbl n $ m = explicit: k
+  n n + m =
+:= by
+  ' dbl by-unfold at[ k ]
+  ' k by-exact
+end uf_at
+```
+
+```lean
+def dbl (n : Nat) : Nat := n + n
+theorem uf_at (n m : Nat) (k : dbl n = m) : n + n = m := by
+  unfold dbl at k
+  exact k
+```
+
+The goal is changed definitionally, with no proof of its own: at the goal the new one is
+wrapped in `id` of the old type (Lean's `replaceTargetDefEq`), at a hypothesis the
+hypothesis is replaced (`replaceLocalDeclDefEq`). `by-unfold[ ' dbl ' tpl ]` unfolds each
+name in order (`uf_two`); a library definition unfolds at its occurrence's universe level and
+arguments (`' bne by-unfold`, `uf_lib`). A let variable is unfolded to its value (Lean's
+`zetaDelta`):
+
+```text
+theorem uf_let
+  Nat explicit: n  Nat explicit: m
+  n m + n m + =
+:= by
+  Nat n m + by-let: x
+  x n m + = by-show
+  ' x by-unfold
+  by-rfl
+end uf_let
+```
+
+```lean
+theorem uf_let (n m : Nat) : n + m = n + m := by
+  let x : Nat := n + m
+  show x = n + m
+  unfold x
+  rfl
+```
+
+Errors, each Lean's message (the wrong twins `w-*.lf` and `unfold-wrong.lean`): nothing to
+unfold at a place, 507 "Tactic \`unfold\` failed to unfold \`dbl\` in" with the term (a
+constructor's or a theorem's name too, which have no value to put in); a local with no value
+(a binder, a `by-have:`'s name), 508 "Tactic \`unfold\` failed: Local variable \`n\` has no
+definition". Not supported yet: a recursive definition (`' Nat.add by-unfold`: Lean rewrites
+with its `eq_def` equation through simp, not ported) and a definition whose equation data the
+export left out (whether it has an `eq_def` is not known), both 93, never treated as having
+none; a term that is no constant or local (Lean's "is not a global or local constant"),
+`at[ * ]` and `<-` in the list, 99. A definition of the LeanForth file is never recursive
+(LeanForth's text has no recursive `def`), so it always unfolds by its value. Size: each
+place is one pass over its type, with no recursion (`transform.fs` keeps its own stack of
+384 frames, 93 past it; Lean's `Core.transform` recurses on the native stack).
 
 ---
 

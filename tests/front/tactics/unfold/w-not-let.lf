@@ -1,0 +1,11 @@
+\ Wrong twin (unfold-wrong.lean's w_not_let): n has no value, error 508.
+\ Lean: theorem w_not_let (n : Nat) : n = n := by
+\         unfold n
+\         rfl
+theorem w_not_let
+  Nat explicit: n
+  n n =
+:= by
+  ' n by-unfold
+  by-rfl
+end w_not_let

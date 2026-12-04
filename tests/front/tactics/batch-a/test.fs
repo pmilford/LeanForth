@@ -219,7 +219,10 @@ T{ ge-const s" GE.ge" lfa-intern lf-delta-expand lf-term-lam? -> true }T
 T{ sab s" GE.ge" lfa-intern lf-delta-expand sab = -> true }T
 T{ sa sb ge s" Nat" lfa-intern lf-delta-expand sa sb ge eqv? -> true }T
 T{ s" GE.ge" lf-mk-const0 dup s" GE.ge" lfa-intern lf-delta-expand = -> true }T
-T{ sab s" Nat.le_refl" lfa-intern ' lf-delta-expand code2 -> thrown-unsupported }T
+\ A theorem: no value at allowOpaque false (Declaration.lean:495-500),
+\ the term as it is, the theorem's constant too.
+T{ s" Nat.le_refl" lf-mk-const0 sa lf-mk-app dup s" Nat.le_refl" lfa-intern lf-delta-expand =
+   -> true }T
 T{ sab s" No.such.name" lfa-intern ' lf-delta-expand code2 -> thrown-invalid }T
 \ betaRev of an argument with a loose bound variable under a binder of the
 \ value, not ported: fun y => @Function.const Nat Nat y.

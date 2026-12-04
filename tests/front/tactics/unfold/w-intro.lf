@@ -1,0 +1,20 @@
+\ Wrong twin (unfold-wrong.lean's w_intro): no dbl in k, whose type
+\ names m, a local the tactic made: 507, printed in the goal's context.
+\ Lean: theorem w_intro (n : Nat) : ∀ m : Nat, m = n → True := by
+\         intro m k
+\         unfold dbl at k
+\         trivial
+def dbl
+  Nat explicit: n
+  Nat
+:= n n +
+end dbl
+
+theorem w_intro
+  Nat explicit: n
+  Nat explicit: m  m n =  True →  ∀
+:= by
+  by-intro[ m k ]
+  ' dbl by-unfold at[ k ]
+  by-trivial
+end w_intro

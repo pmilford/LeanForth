@@ -104,6 +104,11 @@ defer .binder ( t -- )
 : simp-dump ( c-addr u -- )
   [: s" tests/front/simp-slice.ndjson" ;] is dump-lib
   [: s" tests/front/simp-slice.elab.ndjson" ;] is dump-data elab-dump ;
+\ The equation slice and its format-4.2 data (tests/front/tactics/unfold/
+\ check.py; simp family slice 2).
+: eqns-dump ( c-addr u -- )
+  [: s" tests/front/eqns-slice.ndjson" ;] is dump-lib
+  [: s" tests/front/eqns-slice.elab.ndjson" ;] is dump-data elab-dump ;
 \ The case patterns' slice (tests/front/tactics/batch-h2/check.py; plan
 \ row TB2, piece E).
 : patterns-dump ( c-addr u -- )

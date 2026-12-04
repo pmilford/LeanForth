@@ -50,4 +50,5 @@ require ./subst.fs
 require ./swap.fs
 require ./symm.fs
 require ./trivial.fs
+require ./unfold.fs
 require ./with-reducible.fs

@@ -1,0 +1,15 @@
+\ Wrong twin (unfold-wrong.lean's w_let_same): no x in k, error 507
+\ naming k (Lean's zetaDeltaLocalDecl prints the hypothesis).
+\ Lean: theorem w_let_same (n m : Nat) (k : n = m) : n = m := by
+\         let x : Nat := n + m
+\         unfold x at k
+\         exact k
+theorem w_let_same
+  Nat explicit: n  Nat explicit: m
+  n m = explicit: k
+  n m =
+:= by
+  Nat n m + by-let: x
+  ' x by-unfold at[ k ]
+  ' k by-exact
+end w_let_same

@@ -1,0 +1,12 @@
+\ Not supported yet (93): the slice's export left out instHAdd's
+\ equation data, so whether it has an eq_def is not known: never "none".
+\ Lean: theorem x_left (n : Nat) : n + n = n + n := by
+\         unfold instHAdd
+\         rfl
+theorem x_left
+  Nat explicit: n
+  n n + n n + =
+:= by
+  ' instHAdd by-unfold
+  by-rfl
+end x_left

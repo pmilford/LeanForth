@@ -10,12 +10,16 @@
 \ library and its elaboration data open. text-full ( c-addr1 u1 c-addr2
 \ u2 -- code outcome ): the same run as a sweep's pass (meta-sweeps.fs):
 \ -1 and full when the run ended with a full store or heap, else its
-\ code and ok (a refusal must never become another error). State:
-\ test-only buffer; single-threaded.
+\ code and ok (a refusal must never become another error). tt-prelude
+\ ( -- addr ): a text (c-addr u, 2!) put before the theorem in each run,
+\ such as the definitions it unfolds; none by default. State: test-only
+\ buffer; single-threaded.
 create tt-text 1024 allot  variable tt-text#
+2variable tt-prelude  0 0 tt-prelude 2!
 : tt+ ( c-addr u -- ) tuck tt-text tt-text# @ + swap move tt-text# +! ;
 : tactic-ran ( c-addr1 u1 c-addr2 u2 -- code )
-  2>r 0 tt-text# ! s" theorem t " tt+ tt+ s"  := by " tt+ 2r> tt+ s"  end t" tt+
+  2>r 0 tt-text# ! tt-prelude 2@ tt+ s"  theorem t " tt+ tt+
+  s"  := by " tt+ 2r> tt+ s"  end t" tt+
   lf-author-begin tt-text tt-text# @ lf-author-text drop lf-author-code ;
 : full-code? ( code -- flag ) dup if lf-author-outcome outcome-full = then ;
 : text-full ( c-addr u c-addr' u' -- code outcome )

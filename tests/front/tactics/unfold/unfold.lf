@@ -1,0 +1,118 @@
+\ by-unfold and by-unfold[ ] (simp family slice 2, plan row 9.4.8z19;
+\ tests/front/tactics/unfold/unfold.lean), against the equation slice
+\ (tests/front/eqns-slice.ndjson, format 4.2 data).
+\ dbl and tpl, definitions of this file: no equation data, not recursive.
+\ Lean: def dbl (n : Nat) : Nat := n + n
+def dbl
+  Nat explicit: n
+  Nat
+:= n n +
+end dbl
+
+\ Lean: def tpl (n : Nat) : Nat := n + n + n
+def tpl
+  Nat explicit: n
+  Nat
+:= n n + n +
+end tpl
+
+\ unfold dbl at the target: delta, the goal assigned @id (dbl n = n + n) ?g.
+\ Lean: theorem uf_target (n : Nat) : dbl n = n + n := by
+\         unfold dbl
+\         rfl
+theorem uf_target
+  Nat explicit: n
+  ' dbl n $ n n + =
+:= by
+  ' dbl by-unfold
+  by-rfl
+end uf_target
+
+\ unfold dbl at k: replaceLocalDeclDefEq, k : n + n = m.
+\ Lean: theorem uf_at (n m : Nat) (k : dbl n = m) : n + n = m := by
+\         unfold dbl at k
+\         exact k
+theorem uf_at
+  Nat explicit: n  Nat explicit: m
+  ' dbl n $ m = explicit: k
+  n n + m =
+:= by
+  ' dbl by-unfold at[ k ]
+  ' k by-exact
+end uf_at
+
+\ Two names in order, each at a hypothesis and the target.
+\ Lean: theorem uf_two (n : Nat) (k : dbl n = tpl n) : dbl n = tpl n := by
+\         unfold dbl tpl at k ⊢
+\         exact k
+theorem uf_two
+  Nat explicit: n
+  ' dbl n $ ' tpl n $ = explicit: k
+  ' dbl n $ ' tpl n $ =
+:= by
+  by-unfold[ ' dbl ' tpl ] at[ k |- ]
+  ' k by-exact
+end uf_two
+
+\ A definition of the library, with a universe level and implicit
+\ arguments (bne: not recursive, so no eq_def): its value instantiated at
+\ the occurrence's level and applied.
+\ Lean: theorem uf_lib {α : Type} [i : BEq α] (a b : α) : bne a b = bne b a → True := by
+\         unfold bne
+\         intro h
+\         trivial
+theorem uf_lib
+  Type implicit: α  α BEq instance: i  α explicit: a  α explicit: b
+  a b bne b a bne =  True →
+:= by
+  ' bne by-unfold
+  by-intro[ h ]
+  by-trivial
+end uf_lib
+
+\ A hypothesis a tactic made, unfolded in the goal's own context.
+\ Lean: theorem uf_intro (n : Nat) : dbl n = n → True := by
+\         intro k
+\         unfold dbl at k
+\         trivial
+theorem uf_intro
+  Nat explicit: n
+  ' dbl n $ n =  True →
+:= by
+  by-intro[ k ]
+  ' dbl by-unfold at[ k ]
+  by-trivial
+end uf_intro
+
+\ A let variable at the target: zetaDeltaFVars.
+\ Lean: theorem uf_let (n m : Nat) : n + m = n + m := by
+\         let x : Nat := n + m
+\         show x = n + m
+\         unfold x
+\         rfl
+theorem uf_let
+  Nat explicit: n  Nat explicit: m
+  n m + n m + =
+:= by
+  Nat n m + by-let: x
+  x n m + = by-show
+  ' x by-unfold
+  by-rfl
+end uf_let
+
+\ A let variable at a hypothesis.
+\ Lean: theorem uf_let_at (n m : Nat) (h : n + m = n) : n + m = n := by
+\         let x : Nat := n + m
+\         have k : x = n := h
+\         unfold x at k
+\         exact k
+theorem uf_let_at
+  Nat explicit: n  Nat explicit: m
+  n m + n = explicit: h
+  n m + n =
+:= by
+  Nat n m + by-let: x
+  x n = ' h by-have: k
+  ' x by-unfold at[ k ]
+  ' k by-exact
+end uf_let_at

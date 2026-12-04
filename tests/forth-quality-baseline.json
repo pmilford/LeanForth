@@ -1199,6 +1199,14 @@
   "shuffles": 0,
   "words": 16
  },
+ "src/front/tactics/unfold.fs": {
+  "globals": 2,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 4,
+  "shuffles": 3,
+  "words": 20
+ },
  "src/front/telescope.fs": {
   "globals": 0,
   "long lines": 0,

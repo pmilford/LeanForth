@@ -1,0 +1,17 @@
+\ Wrong twin (unfold-wrong.lean's w_same): no dbl in the target, error 507.
+\ Lean: theorem w_same (n : Nat) : n + n = n + n := by
+\         unfold dbl
+\         rfl
+def dbl
+  Nat explicit: n
+  Nat
+:= n n +
+end dbl
+
+theorem w_same
+  Nat explicit: n
+  n n + n n + =
+:= by
+  ' dbl by-unfold
+  by-rfl
+end w_same

@@ -195,12 +195,12 @@ test = "$GFORTH tests/front/tactics/batch-a/test.fs"
 reason = "TB2: delta? without its universe-argument count test"
 
 [[fault]]
-id = "tb2-delta-theorem"
+id = "tb2-delta-theorem-unfolded"
 file = "src/front/meta-tactic/delta.fs"
-old = ''': mdl-theorem ( kind -- kind ) dup lf-kind-theorem = if lf-unported then ;'''
-new = ''': mdl-theorem ( kind -- kind ) ;'''
+old = ''': lf-delta-expand ( e name -- e' ) mdl-kind lf-kind-definition = if mdl-run then ;'''
+new = ''': lf-delta-expand ( e name -- e' ) mdl-kind lf-kind-inductive <> if mdl-run then ;'''
 test = "$GFORTH tests/front/tactics/batch-a/test.fs"
-reason = "TB2: a theorem's name leaves the term as it is, where Lean would put the proof in"
+reason = "simp family slice 2: delta? unfolds a theorem, whose hasValue is false at allowOpaque false (Declaration.lean:495-500)"
 
 [[fault]]
 id = "tb2-delta-revisit-skipped"

@@ -220,6 +220,8 @@
 447	1	lean	'specialize' requires a term of the form `h x_1 .. x_n` where `h` appears in the local context
 446	1	lean	goal index `2` is out of bounds
 451	1	lean	Symmetry lemmas only apply to binary relations, not
+507	1	lean	Tactic `unfold` failed to unfold
+508	1	lean	Tactic `unfold` failed: Local variable
 reserved \ word
 reserved ( word
 reserved theorem word
@@ -386,6 +388,8 @@ reserved by-subst[ word
 reserved by-subst-vars word
 reserved by-swap word
 reserved by-symm word
+reserved by-unfold word
+reserved by-unfold[ word
 reserved by-with-reducible word
 reserved by-with-reducible-and-instances word
 reserved by-with-unfolding-all word
@@ -468,6 +472,8 @@ kind 76 by-subst[ 0 subst run
 kind 77 by-subst-vars 0 subst_vars run
 kind 78 by-swap 0 swap run
 kind 79 by-symm 0 symm run
-kind 80 by-with-reducible 0 with_reducible run
-kind 81 by-with-reducible-and-instances 0 with_reducible_and_instances run
-kind 82 by-with-unfolding-all 0 with_unfolding_all run
+kind 80 by-unfold 0 unfold run
+kind 81 by-unfold[ 0 unfold run
+kind 82 by-with-reducible 0 with_reducible run
+kind 83 by-with-reducible-and-instances 0 with_reducible_and_instances run
+kind 84 by-with-unfolding-all 0 with_unfolding_all run

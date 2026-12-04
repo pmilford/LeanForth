@@ -1,0 +1,15 @@
+\ Not supported yet (99): <- in by-unfold[ ] (Lean's unfold has no <-:
+\ its syntax refuses it before the tactic runs).
+def dbl
+  Nat explicit: n
+  Nat
+:= n n +
+end dbl
+
+theorem x_symm
+  Nat explicit: n
+  ' dbl n $ n n + =
+:= by
+  by-unfold[ ' dbl <- ]
+  by-rfl
+end x_symm

@@ -1,0 +1,17 @@
+\ Not supported yet (99): a term that is neither a constant nor a local
+\ (Lean's "expression dbl n is not a global or local constant").
+\ Lean: theorem x_not_const (n : Nat) : dbl n = n + n := by
+\         unfold (dbl n)
+def dbl
+  Nat explicit: n
+  Nat
+:= n n +
+end dbl
+
+theorem x_not_const
+  Nat explicit: n
+  ' dbl n $ n n + =
+:= by
+  ' dbl n $ by-unfold
+  by-rfl
+end x_not_const

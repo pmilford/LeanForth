@@ -15,10 +15,10 @@
 \       there); f alone becomes its value; every other node is rebuilt
 \       from its parts' images. Bound variables stay loose, as
 \       Core.transform leaves them. A name that is no definition (an
-\       inductive type, an axiom, an opaque one: no value, Lean's hasValue
-\       false) leaves e as it is; a theorem, whose value Lean would put in,
-\       is not supported yet (thrown unsupported: the runner's 93); an
-\       unknown name is invalid (a fault: the tactic gives a constant).
+\       inductive type, an axiom, an opaque one, a theorem: Lean's
+\       hasValue with allowOpaque false, Declaration.lean:495-500, is
+\       false for each) leaves e as it is; an unknown name is invalid (a
+\       fault: the tactic gives a constant).
 \ Not ported (unsupported): head beta of an argument with loose bound
 \ variables under a binder of f's value (instantiate.fs); and the zeta
 \ step betaRev's useZeta takes when a let sits between f's lambdas with
@@ -83,8 +83,6 @@ end-structure
 \ name leaves e (no value), a theorem's is not ported.
 : mdl-kind ( name -- kind )
   dup mdl mdl-name ! lf-menv-find lf-must dup mdl mdl-decl ! lf-menv-kind ;
-: mdl-theorem ( kind -- kind ) dup lf-kind-theorem = if lf-unported then ;
 : mdl-run ( e -- e' ) ['] mdl-pre ['] lf-tf-post-none lf-transform ;
-: lf-delta-expand ( e name -- e' )
-  mdl-kind mdl-theorem lf-kind-definition = if mdl-run then ;
+: lf-delta-expand ( e name -- e' ) mdl-kind lf-kind-definition = if mdl-run then ;
 base !   \ the BASE this file was loaded with
