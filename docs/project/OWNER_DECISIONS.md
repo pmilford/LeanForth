@@ -2144,3 +2144,22 @@ Lean reads it as `Max.max`, which natural text has no constant for yet (`export 
 imax there is Lean's "Unknown identifier `imax`" (455). Implemented on branch `statement-cd`
 (`src/front/level-syntax.fs`'s `lsx-levels?`, `src/front/elab-level.fs`'s `lf-level-culprit`; twins in
 `tests/front/tactics/universes/un-level-operands.lf`, equal to pinned Lean node for node).
+
+## simp family: equation data, format 4.2 and `by-unfold` (2026-12-03)
+
+The owner, asked two questions with the plan of the simp family batch (after its independent plan review)
+and the recommendation yes to both: "approve your suggestions for q1 and q2 continue". Decisions:
+
+1. One data-format change, made once for this batch and the next. The equation theorems of Init's
+   definitions (`f.eq_1`, and `f.eq_def` for recursive definitions only), about 10,000, are generated once
+   with pinned Lean as a second layer on the Init snapshot, each checked by LeanForth's kernel; the data
+   marks which of them Lean creates on demand in the user's file. The equations of pattern matches (about
+   7,500) are private to the file that first needs them in Lean, so they come as templates and LeanForth
+   re-creates each in the user's file, checked by the kernel there. The front end's hint file goes from
+   format 4.1 to 4.2: a "recursive" mark on functions, the `@[ext]` lemma list, the equation names of the
+   definitions simp unfolds by default, and the on-demand mark; it stays untrusted, a 4.1 file is still
+   read, and an old reader refuses 4.2. Known cost: a proof that names a layer theorem Lean's Init does not
+   hold cannot be replayed by Lean against plain Init. Snapshot growth and the layer's check time are to be
+   measured when it is built.
+2. The spelling of Lean's `unfold`: `' f by-unfold` and `by-unfold[ ' f ' g ]`, both with `at[ h ]`,
+   mirroring `' f by-delta`. No tokenizer change.
