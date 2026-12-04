@@ -3,21 +3,25 @@
 \ from tactics/simp-only.fs so that simp only [..] and simp [..] share
 \ them): Lean 4.35.0's elabSimpArgs (src/lean/Lean/Elab/Tactic/Simp.lean:
 \ 336-370 and 268-300) and simpLocation's locations (761-778).
-\ - lf-simp-args ( i -- ): each rule of tactic step i, in order, added to
-\   simp's set as it stands (simp/theorems.fs: simp only's builtins, or
+\ - lf-simp-args ( i -- ): each item of tactic step i, in order, applied
+\   to simp's set as it stands (simp/theorems.fs: simp only's builtins, or
 \   the default set, where a rule's root is built first and the rule goes
 \   in after its values, Lean's insertion into thmsArray[0], 434). A rule
 \   naming a constant whose type is a proposition is
-\   mkSimpTheoremFromConst's theorem (lf-simp-add-decl); one naming a
-\   hypothesis or a variable of proposition type h is mkSimpTheoremFromExpr's
-\   of h, inverted when written with <- (Lean's ←): simp/preprocess.fs's
-\   lf-simp-add-term, with Lean's errors 502 and 503 for <- on a rule to
-\   True or to False. A variable a that is no proposition and no let is
-\   Lean's error 501 "Invalid argument: Variable `a` is not a proposition
-\   or let-declaration". Not supported yet (99): a constant with <-
-\   (Lean's auxiliary lemma, slice SL3d), any other rule (a definition to
-\   unfold, a let variable, a simproc, a term: SL3a), a theorem
-\   LeanForth's text declared (its rfl flag).
+\   mkSimpTheoremFromConst's (simp/preprocess.fs's lf-simp-add-const: the
+\   constant itself for an equation, else helper theorems, also for <-),
+\   its origin un-erased first; one naming a hypothesis or a variable of
+\   proposition type h is mkSimpTheoremFromExpr's of h, inverted when
+\   written with <- (Lean's ←): lf-simp-add-term, with Lean's errors 502
+\   and 503 for <- on a rule to True or to False. A variable a that is no
+\   proposition and no let is Lean's error 501 "Invalid argument: Variable
+\   `a` is not a proposition or let-declaration". -' NAME erases a rule,
+\   '* adds every hypothesis that is a proposition after the other items
+\   (below). Lean elaborates every item before it applies any; one pass in
+\   order is the same here, as no elaboration reads the set and no
+\   application fails. Not supported yet (99): any other rule (a
+\   definition to unfold, a let variable, a simproc, a term: SL3a), a
+\   theorem LeanForth's text declared (its defeq tag).
 \ - lf-simp-locs ( goal i -- goal target? fvars ): whether the target is
 \   a location, and the hypotheses named, in order, resolved in the main
 \   goal's context after the set (tactic-core.fs's lf-with-location; no
@@ -51,7 +55,8 @@ end-structure
 \ its origin un-erased (uneraseSimpEntry, :440), then mkSimpTheoremFromConst.
 : sar-node-decl ( node -- d ) syn-a@ lfa-decl-name lf-menv-find lf-must ;
 : sar-decl ( symm? node -- )
-  sar-node-decl swap 2dup lf-simp-decl-origin lf-simp-unerase true swap lf-simp-add-const ;
+  sar-node-decl swap 2dup lf-simp-decl-origin lf-simp-unerase
+  true swap lf-simp-add-const ;
 \ A variable that is no proposition: a let (to unfold, slice SL3a), else
 \ Lean's error naming it (Elab/Tactic/Simp.lean:292).
 : sar-var-end. ( -- outcome )
@@ -74,22 +79,25 @@ end-structure
 \ erase (theorems.fs's lf-simp-erase: Lean's warning for a name not in
 \ the set changes nothing). Not supported yet (99): a hypothesis before
 \ '* (Lean resolves NAME as a global constant), a simproc's name (Lean
-\ erases it from the simprocs: eraseSimproc), NAME with <-.
+\ erases it from the simprocs: eraseSimproc; known by its type, which the
+\ simp slice has none of), NAME with <-.
 : sar-simproc? ( d -- flag )
   lf-menv-type dup s" Lean.Meta.Simp.Simproc" lf-meta-const-named?
   swap s" Lean.Meta.Simp.DSimproc" lf-meta-const-named? or ;
 : sar-erase-decl ( node -- )
-  sar-node-decl dup sar-simproc? if lf-tac-unported then
+  sar-node-decl dup sar-simproc? outcome-unsupported and lf-must
   false lf-simp-decl-origin lf-simp-erase ;
 : sar-erase-local ( node -- )
   sar sar-star @ 0= if lf-tac-unported then
   lf-tac-elab-for-apply lf-simp-o-fvar lf-simp-origin lf-simp-erase-core ;
-: sar-erase ( i k -- )
-  1+ dup sar sar-skip ! 2dup lf-tac-arg-symm? if lf-tac-unported then
-  lf-tac-arg dup syn-kind@ case
+: sar-erase-node ( node -- )
+  dup syn-kind@ case
     syn-k-const of sar-erase-decl endof
     syn-k-var of sar-erase-local endof   syn-k-hyp of sar-erase-local endof
     lf-tac-unported endcase ;
+: sar-erase ( i k -- )
+  1+ dup sar sar-skip ! 2dup lf-tac-arg-symm? if lf-tac-unported then
+  lf-tac-arg sar-erase-node ;
 : sar-item ( i k mod -- )
   dup lf-tac-mod-erase = if drop sar-erase exit then
   lf-tac-mod-star = if 2drop true sar sar-star ! exit then sar-lemma ;

@@ -38,7 +38,7 @@ T{ s" tests/front/simp-slice.elab.ndjson" lfc-elab-file! lfc-elab-read lfc-rooms
 : simp ( e -- e' h ) lf-simp-max-steps lf-simp ;
 : simp-outcome ( e -- outcome ) ['] simp catch dup if nip lf-meta-outcome else nip nip then ;
 : head? ( e c-addr u -- flag ) rot lf-meta-head -rot lf-meta-const-named? ;
-: add-hyp ( h -- ) false ['] lf-simp-add-term catch abort" simp-3: no rule" ;
+: add-hyp ( h -- ) false lf-simp-stx-origin ['] lf-simp-add-term catch abort" simp-3: no rule" ;
 : with-self ( -- ) lf-simp-set-new s" eq_self" decl true lf-simp-add-decl ;
 
 \ ---- 1. simpLambda. fun x => x + 0 (from Nat.add_zero's statement) is

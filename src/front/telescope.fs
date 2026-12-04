@@ -162,8 +162,9 @@ synonym lf-local-push tl-pushed   ( fvar name bi -- fvar view' )
 \ the caller's scope (lf-with-new-locals) to drop.
 : tl-open-pi ( xt pi -- xt body )
   dup dup lf-term-first@ lf-binder-local tuck lf-meta-open lf-must
-  -rot over execute swap ;
-: tl-pi-reduced ( t -- t' pi? ) dup lf-whnf! dup lf-term-pi? if nip true else drop false then ;
+  >r over execute r> ;
+: tl-pi-reduced ( t -- t' pi? )
+  dup lf-whnf! dup lf-term-pi? if nip true else drop false then ;
 : lf-forall-open ( type xt -- body )
   swap begin dup lf-term-pi? if tl-open-pi true else tl-pi-reduced then 0= until nip ;
 

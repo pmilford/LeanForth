@@ -55,8 +55,10 @@
 \ an unknown tag, or where the hand-over refuses. Untrusted: each helper
 \ goes to the kernel, which checks it like any theorem.
 \ State: the record aux (the counter and the declaration it is for, a
-\ name part being built), the slabs aux-cache and aux-saves, all reset
-\ when a declaration starts (author/form.fs's lfa-declaration-fresh).
+\ name part being built) and the slab aux-cache, reset when a
+\ declaration starts (author/form.fs's lfa-declaration-fresh), and the
+\ slab aux-saves, one entry a save open, forgotten with the saves a run
+\ left open (tactic-run.fs's lfr-forget-saves).
 \ Loads in decimal whatever BASE is, then restores it.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
@@ -64,6 +66,7 @@ require ../lib/lib.fs
 require ../lib/slab.fs
 require ../lib/context.fs
 require ../lib/decimal.fs
+require ../lib/find.fs
 require ../author/declarations.fs
 require ./meta-must.fs
 require ./meta-env.fs
@@ -76,10 +79,11 @@ require ./simp-data.fs
 require ./handover.fs
 require ./tactic-run.fs
 
+\ Room for a name part: an infix of up to 20 bytes, _1_ and a k of up
+\ to 20 digits (every kind's infix is shorter: lf-aux-simp's 5).
 48 constant aux-text-room
 begin-structure /aux
   field: aux-idx            \ the counter: DeclNameGenerator.idx
-  field: aux-for            \ the declaration it is for, its index + 1
   field: aux-len            \ bytes of the name part built
   aux-text-room +field aux-text
 end-structure
@@ -90,51 +94,51 @@ end-structure
 /auxc context-slab: aux-cache
 3 cells context-slab: aux-saves   \ a tactic's saves: decls, texts, cache
 
-\ A kind: whether its tag is inferred (inferRfl), then its infix.
-: aux-kind: ( infer? "name" "infix" -- )
-  create , parse-name dup c, here swap dup allot move align ;
-true aux-kind: lf-aux-simp _simp
-: aux-infer? ( kind -- flag ) @ ;
-: aux-infix ( kind -- c-addr u ) cell+ count ;
+\ A kind: the token of a word giving its infix and whether its tag is
+\ inferred (mkAuxLemma's inferRfl).
+: aux-simp ( -- c-addr u infer? ) s" _simp" true ;
+' aux-simp constant lf-aux-simp
+: aux-infer? ( kind -- flag ) execute nip nip ;
+: aux-infix ( kind -- c-addr u ) execute drop ;
 
 \ ---- A declaration starts: its counter at 1, its cache empty.
 action-of lfa-declaration-fresh constant aux-fresh-before
-: aux-fresh ( -- )
-  aux-fresh-before execute 1 aux aux-idx ! lfa-current lfa-current-decl @ 1+ aux aux-for !
-  aux-cache slab-clear aux-saves slab-clear ;
+: aux-fresh ( -- ) aux-fresh-before execute 1 aux aux-idx ! aux-cache slab-clear ;
 ' aux-fresh is lfa-declaration-fresh
-\ Only inside a theorem's proof, the counter its own (review item 8).
-: aux-theorem? ( -- flag )
-  lfa-this-kind lf-decl-theorem = lfa-current lfa-current-decl @ 1+ aux aux-for @ = and ;
-: aux-in-theorem ( -- ) aux-theorem? 0= if lf-unported then ;
+\ Only inside a theorem's proof (review item 8): tactics run inside the
+\ declaration being made, whose counter this is.
+: aux-in-theorem ( -- ) lfa-this-kind lf-decl-theorem = 0= if lf-unported then ;
 
 \ ---- mkUniqueName: <infix>_1_<k>, the first k free.
-: aux+ ( c-addr u -- )
-  dup aux aux-len @ + aux-text-room > if lf-unported then
-  tuck aux aux-text aux aux-len @ + swap move aux aux-len +! ;
+: aux+ ( c-addr u -- ) tuck aux aux-text aux aux-len @ + swap move aux aux-len +! ;
 : aux-part ( kind k -- c-addr u )
   0 aux aux-len ! swap aux-infix aux+ s" _1_" aux+ u>decimal aux+
   aux aux-text aux aux-len @ ;
+: aux-this ( -- name ) lfa-this lf-fdecl-name @ ;
 : aux-name-at ( kind k -- name )
-  aux-part lfa-this lf-fdecl-name @ -rot lf-name-str 0= if outcome-full lf-must then ;
+  aux-part aux-this -rot lf-name-str 0= if outcome-full lf-must then ;
 \ isConflict: a declaration of the file, or one the library has.
+: aux-found ( x true | false -- flag ) dup if nip then ;
 : aux-taken? ( name -- flag )
-  dup lfa-decl-find if 2drop true exit then lf-menv-find? dup if nip then ;
+  dup lfa-decl-find aux-found swap lf-menv-find? aux-found or ;
+: aux-next ( -- ) 1 aux aux-idx +! ;
 : aux-free ( kind -- name )
-  begin dup aux aux-idx @ aux-name-at dup aux-taken? while drop 1 aux aux-idx +! repeat nip ;
+  begin dup aux aux-idx @ aux-name-at dup aux-taken? while drop aux-next repeat nip ;
 : lf-aux-decl-name ( kind -- name ) aux-in-theorem aux-free ;
 
 \ ---- Lean's defeq tag of a declaration.
+: aux-at ( i -- addr ) aux-cache slab-at ;
+: aux-d? ( d i -- d flag ) aux-at auxc-d @ over = ;
 : aux-made ( d -- i true | false )   \ a helper of this theorem: its entry
-  aux-cache slab-count 0 ?do dup i aux-cache slab-at auxc-d @ =
-    if drop i true unloop exit then loop drop false ;
+  aux-cache slab-count ['] aux-d? find-index ;
 : lf-defeq-tag? ( d -- flag )
-  dup aux-made if nip aux-cache slab-at auxc-rfl @ exit then
+  dup aux-made if nip aux-at auxc-rfl @ exit then
   lf-menv-elab 0= if lf-unported then simp-defeq? lf-must ;
 
 \ ---- isRflProofCore (DefEqAttrib.lean:121-141).
+: aux-bodies ( type proof -- type' proof' ) lf-term-second@ swap lf-term-second@ swap ;
 : aux-peel ( type proof -- type' proof' flag )   \ both binders: their bodies
-  over lf-term-pi? over lf-term-lam? and dup if >r lf-term-second@ swap lf-term-second@ swap r> then ;
+  over lf-term-pi? over lf-term-lam? and dup if >r aux-bodies r> then ;
 : aux-refl? ( proof -- flag )
   dup 2 s" Eq.refl" lf-meta-app-of? swap 2 s" rfl" lf-meta-app-of? or ;
 : aux-symm? ( proof -- flag ) 4 s" Eq.symm" lf-meta-app-of? ;
@@ -153,17 +157,21 @@ action-of lfa-declaration-fresh constant aux-fresh-before
 \ whnf), its sides compared at implicit transparency.
 : aux-sides ( type -- lhs rhs )
   ['] drop lf-forall-open lf-whnf! lf-eq? 0= if lf-unported then rot drop ;
-: aux-strict ( type -- flag ) ['] aux-sides lf-tr-all lf-meta-at ['] lf-defeq! lf-tr-implicit lf-meta-at ;
+: aux-strict ( type -- flag )
+  ['] aux-sides lf-tr-all lf-meta-at ['] lf-defeq! lf-tr-implicit lf-meta-at ;
 : aux-strict? ( type -- flag ) ['] aux-strict lf-with-new-locals ;
-: aux-inferred ( type value -- flag ) over swap lf-rfl-proof? if aux-strict? else drop false then ;
+: aux-inferred ( type value -- flag )
+  over swap lf-rfl-proof? if aux-strict? else drop false then ;
 
 \ ---- The call's request, kept while it runs (it makes no helper inside).
 begin-structure /auxr
-  field: auxr-type  field: auxr-value  field: auxr-src  field: auxr-defeq  field: auxr-kind
+  field: auxr-type  field: auxr-value  field: auxr-src
+  field: auxr-defeq  field: auxr-kind
 end-structure
 /auxr context-record: auxr
 : auxr! ( type value src defeq kind -- )
-  auxr auxr-kind ! 0<> auxr auxr-defeq ! auxr auxr-src ! auxr auxr-value ! auxr auxr-type ! ;
+  auxr auxr-kind ! 0<> auxr auxr-defeq ! auxr auxr-src !
+  auxr auxr-value ! auxr auxr-type ! ;
 : ar-type ( -- type ) auxr auxr-type @ ;
 : ar-value ( -- value ) auxr auxr-value @ ;
 : ar-src ( -- d ) auxr auxr-src @ ;
@@ -173,32 +181,34 @@ end-structure
 \ ---- The cache (AuxLemma.lean:70-74): defeq, the universe parameter
 \ names, then the type up to alpha-equivalence.
 : aux-params= ( d src -- flag )
-  lf-menv-params rot lf-menv-params rot over = if cells= else drop 2drop false then ;
+  lf-menv-params cells rot lf-menv-params cells compare 0= ;
 : aux-same? ( e -- flag )
   dup auxc-defeq @ ar-defeq = 0= if drop false exit then
   dup auxc-d @ ar-src aux-params= 0= if drop false exit then
   auxc-type @ ar-type lf-meta-eqv lf-must ;
+: aux-same-at? ( x i -- x flag ) aux-at aux-same? ;
 : aux-hit ( -- d rfl true | false )
-  aux-cache slab-count 0 ?do i aux-cache slab-at dup aux-same?
-    if dup auxc-d @ swap auxc-rfl @ true unloop exit then drop loop false ;
-: aux-remember ( type defeq d rfl -- )
-  1 aux-cache slab-claim lf-must aux-cache slab-at >r r@ auxc-rfl ! r@ auxc-d !
-  r@ auxc-defeq ! r> auxc-type ! ;
+  0 aux-cache slab-count ['] aux-same-at? find-index 0= if false exit then
+  aux-at dup auxc-d @ swap auxc-rfl @ true ;
+: aux-remember ( d rfl -- )   \ under the request's key
+  aux-cache slab-claim-one lf-must >r r@ auxc-rfl ! r@ auxc-d !
+  ar-defeq r@ auxc-defeq ! ar-type r> auxc-type ! ;
 
 \ ---- A new helper: named, recorded, handed over, visible, the counter
-\ on (addDecl), then its tag (AuxLemma.lean:52-69).
+\ on (addDecl), and its tag (AuxLemma.lean:52-69). The tag reads only
+\ the type and value, so it is found first: a check not supported yet
+\ stops before anything is made.
 : aux-record ( src name -- i )
   lfa-helper-new swap lf-menv-params rot dup >r lfa-helper-universes! r> ;
 : aux-handed ( type value i -- d )
   lfa-decl dup >r -rot lf-handover-aux lf-must r@ lf-menv-add lf-must
   r@ lf-front-aux-handed r> lf-fdecl-name @ lf-menv-find lf-must ;
 : aux-new ( -- d )
-  ar-type ar-value ar-src ar-kind lf-aux-decl-name aux-record aux-handed 1 aux aux-idx +! ;
+  ar-type ar-value ar-src ar-kind lf-aux-decl-name aux-record aux-handed aux-next ;
 : aux-tag ( -- rfl )
   ar-defeq if true exit then
   ar-kind aux-infer? if ar-type ar-value aux-inferred else false then ;
-: aux-made-new ( -- d rfl )
-  aux-new aux-tag 2dup ar-type ar-defeq 2swap aux-remember ;
+: aux-made-new ( -- d rfl ) aux-tag aux-new swap 2dup aux-remember ;
 : lf-aux-lemma ( type value src defeq kind -- d rfl )
   aux-in-theorem auxr! aux-hit 0= if aux-made-new then ;
 

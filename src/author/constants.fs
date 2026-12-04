@@ -30,7 +30,7 @@ begin-structure /lfa-decl
   field: lfa-decl-notes-end         \ index after its last one
   field: lfa-decl-at                \ position of its declaration word
   field: lfa-decl-height            \ a library definition's height (Lean's hint), else 0
-  field: lfa-decl-owner             \ a helper theorem's declaration (its index + 1), else 0
+  field: lfa-decl-owner             \ a helper's theorem (its index + 1), else 0
 end-structure
 lfa-decl-capacity /lfa-decl 0 context-store: lfa-decls
 
@@ -47,7 +47,8 @@ lfa-decl-capacity /lfa-decl 0 context-store: lfa-decls
 : lfa-helper? ( i -- flag ) lfa-decl-owner@ 0<> ;
 \ The records from the n-th on taken out, newest first (a tactic's state
 \ put back: aux-lemma.fs's helpers).
-: lfa-decls-cut ( n -- ) begin dup lfa-decl-count < while lfa-decls store-drop repeat drop ;
+: lfa-decls-cut ( n -- )
+  begin dup lfa-decl-count < while lfa-decls store-drop repeat drop ;
 \ The record of name, the file's or the library's: one at most, as no
 \ declaration takes a name declared before (error 28), the library's too.
 : lfa-decl-named? ( name i -- name flag ) lfa-decl-name over = ;

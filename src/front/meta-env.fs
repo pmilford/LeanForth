@@ -280,10 +280,11 @@ end-structure
   over lf-menv-params nip ['] me-level-by ok-each nip
   ok-then? if me-named me-made else no-result then ;
 : lf-meta-const-with ( d xt -- term outcome ) ['] me-with me-scope ;
-: me-param-at ( addr k -- addr outcome ) over swap cells + @ lf-level-param
-  if me-pair+ else outcome-full then ;
+: me-param-at ( addr k -- addr outcome )
+  over swap cells + @ lf-level-param if me-pair+ else outcome-full then ;
 : me-own ( d -- term outcome )
-  dup lf-menv-params ['] me-param-at ok-each nip ok-then? if me-named me-made else no-result then ;
+  dup lf-menv-params ['] me-param-at ok-each nip
+  ok-then? if me-named me-made else no-result then ;
 : lf-meta-const-own ( d -- term outcome ) ['] me-own me-scope ;
 
 \ ---- Reducibility status: the elaboration data's record of the stage's

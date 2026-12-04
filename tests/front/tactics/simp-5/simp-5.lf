@@ -88,6 +88,56 @@ theorem simp_star_erase
   by-simp-only[ '* -' hq ]
 end simp_star_erase
 
+\ Two helpers in one call: _simp_1_1 and _simp_1_2 (one counter).
+\ Lean: theorem simp_two_helpers (a b c d : Nat) (h : ¬a < b) (k : c = d) :
+\   b ≤ a ∧ a + c = a + d := by
+\   simp only [← Nat.not_lt, Nat.add_left_cancel_iff]; constructor; assumption; assumption
+theorem simp_two_helpers
+  Nat explicit: a Nat explicit: b Nat explicit: c Nat explicit: d
+  a b < Not explicit: h c d = explicit: k
+  b a ≤ a c + a d + = ∧
+:= by
+  by-simp-only[ ' Nat.not_lt <- ' Nat.add_left_cancel_iff ]
+  by-constructor by-assumption by-assumption
+end simp_two_helpers
+
+\ A failed alternative's helper is dropped, the counter kept: the second
+\ is _simp_1_2 (Core.SavedState.restore keeps auxDeclNGen).
+\ Lean: theorem simp_restore (a b : Nat) (h : ¬a < b) : b ≤ a := by
+\   first | (simp only [← Nat.not_lt]; done) | (simp only [← Nat.not_lt]; assumption)
+theorem simp_restore
+  Nat explicit: a Nat explicit: b
+  a b < Not explicit: h
+  b a ≤
+:= by
+  by-first
+  | by-simp-only[ ' Nat.not_lt <- ] by-done
+  | by-simp-only[ ' Nat.not_lt <- ] by-assumption
+  by-end
+end simp_restore
+
+\ A rule erased, then given again: un-erased (elabSimpArgs).
+\ Lean: theorem simp_unerase (a b : Nat) (h : a = b) : a + 0 = b := by
+\   simp only [-Nat.add_zero, Nat.add_zero]; exact h
+theorem simp_unerase
+  Nat explicit: a Nat explicit: b
+  a b = explicit: h
+  a 0 + b =
+:= by
+  by-simp-only[ -' Nat.add_zero ' Nat.add_zero ] ' h by-exact
+end simp_unerase
+
+\ Erasing a rule the set does not hold: Lean only warns.
+\ Lean: theorem simp_erase_missing (a b : Nat) (h : a = b) : a = b := by
+\   simp only [-Nat.add_zero, h]
+theorem simp_erase_missing
+  Nat explicit: a Nat explicit: b
+  a b = explicit: h
+  a b =
+:= by
+  by-simp-only[ -' Nat.add_zero ' h ]
+end simp_erase_missing
+
 \ Lean: theorem simp_erase_default (a b : Nat) (h : a + 0 = b) : a + 0 = b := by
 \   simp [-Nat.add_zero, h]
 theorem simp_erase_default

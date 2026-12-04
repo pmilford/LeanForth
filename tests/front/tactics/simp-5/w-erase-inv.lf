@@ -1,0 +1,12 @@
+\ Lean: theorem w_erase_inv (a b : Nat) (h : ¬a < b) : b ≤ a := by
+\   simp only [← Nat.not_lt, -Nat.not_lt]; assumption
+\ Lean's error 500: -Nat.not_lt erases the reversed rule too (erase,
+\ SimpTheorems.lean:675-684, the converse origin), so simp makes no
+\ progress.
+theorem w_erase_inv
+  Nat explicit: a Nat explicit: b
+  a b < Not explicit: h
+  b a ≤
+:= by
+  by-simp-only[ ' Nat.not_lt <- -' Nat.not_lt ] by-assumption
+end w_erase_inv

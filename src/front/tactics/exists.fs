@@ -27,8 +27,8 @@ s" exists" tac-k-exists lf-tactic-lean!
 : txs-hole ( i -- hole ) lf-tac-step-at 0 swap syn-k-synthetic swap txs-node ;
 : txs-outer ( i -- node )
   dup lf-tac-args# 1+ swap lf-tac-step-at syn-k-anon swap txs-node ;
-: txs-arg ( node i k -- node ) tuck lf-tac-arg >r over swap r> syn-arg! ;
-: txs-fill ( i node -- i node ) over ['] txs-arg lf-tac-args-fold ;
+: txs-fill ( i node -- i node )
+  over lf-tac-args# 0 ?do 2dup swap i lf-tac-arg i swap syn-arg! loop ;
 : txs-anon ( i -- node ) dup txs-hole swap dup txs-outer txs-fill nip swap syn-last! ;
 : txs-tac ( i goal -- goals ) swap txs-anon swap lf-tac-refine ;
 : txs-run ( i -- )

@@ -16,6 +16,13 @@ theorem simp_bool_hyp (b : Bool) (h : ¬b = true) : b = false := by simp only [h
 theorem simp_and_hyp (p q : Prop) (hpq : p ∧ q) : q := by simp only [hpq]
 theorem simp_star (p : Prop) (h : p) : p := by simp only [*]
 theorem simp_star_erase (p q : Prop) (hp : p) (hq : q) : p := by simp only [*, -hq]
+theorem simp_two_helpers (a b c d : Nat) (h : ¬a < b) (k : c = d) : b ≤ a ∧ a + c = a + d := by
+  simp only [← Nat.not_lt, Nat.add_left_cancel_iff]; constructor; assumption; assumption
+theorem simp_restore (a b : Nat) (h : ¬a < b) : b ≤ a := by
+  first | (simp only [← Nat.not_lt]; done) | (simp only [← Nat.not_lt]; assumption)
+theorem simp_unerase (a b : Nat) (h : a = b) : a + 0 = b := by
+  simp only [-Nat.add_zero, Nat.add_zero]; exact h
+theorem simp_erase_missing (a b : Nat) (h : a = b) : a = b := by simp only [-Nat.add_zero, h]
 theorem simp_erase_default (a b : Nat) (h : a + 0 = b) : a + 0 = b := by simp [-Nat.add_zero, h]
 
 def pl (l : Level) : String := match l.toNat with
@@ -43,7 +50,8 @@ def dump (n : Name) : MetaM Unit := do
 -- Each theorem's helpers first (THM._simp_1_1, _1_2, ...), then the theorem.
 #eval do
   for n in ([``simp_rev_iff, ``simp_iff, ``simp_iff_twice, ``simp_not_at, ``simp_ne_at,
-      ``simp_bool_hyp, ``simp_and_hyp, ``simp_star, ``simp_star_erase,
+      ``simp_bool_hyp, ``simp_and_hyp, ``simp_star, ``simp_star_erase, ``simp_two_helpers,
+      ``simp_restore, ``simp_unerase, ``simp_erase_missing,
       ``simp_erase_default] : List Name) do
     for k in [1, 2, 3] do
       let h := Name.str n s!"_simp_1_{k}"

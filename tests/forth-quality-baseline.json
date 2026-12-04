@@ -104,7 +104,7 @@
   "words": 31
  },
  "src/author/words.fs": {
-  "globals": 65,
+  "globals": 67,
   "long lines": 1,
   "long words": 0,
   "rstack": 12,
@@ -1203,7 +1203,7 @@
   "globals": 0,
   "long lines": 0,
   "long words": 0,
-  "rstack": 33,
+  "rstack": 35,
   "shuffles": 6,
   "words": 63
  },

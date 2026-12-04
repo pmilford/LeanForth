@@ -115,10 +115,11 @@ lf-tac-forget
 \ whose binder is unknown (no record), unsupported. h : a = b -> a + 0 = a is a
 \ conditional rule, refused (unsupported) when tried: its condition needs
 \ the discharger (slice SL2). h : ¬ (x = true) of a Bool x: Lean's
-\ Bool.of_not_eq_true, not supported yet.
+\ Bool.of_not_eq_true (simp family slice 1).
 : decl ( c-addr u -- d ) lfa-intern lf-menv-find made ;
 : simp ( e -- e' h ) lf-simp-max-steps lf-simp ;
-: add-term ( h inv -- outcome ) ['] lf-simp-add-term catch dup if nip nip lf-meta-outcome then ;
+: add-term ( h inv -- outcome )
+  lf-simp-stx-origin ['] lf-simp-add-term catch dup if nip nip nip lf-meta-outcome then ;
 : simp-outcome ( e -- outcome ) ['] simp catch dup if nip lf-meta-outcome else nip nip then ;
 s" Nat.add_zero" decl lf-menv-type s" hz" binder constant hz0
 T{ lf-simp-set-new hz0 false add-term lf-simp-thms# -> outcome-ok 1 }T
@@ -144,17 +145,16 @@ T{ lf-simp-set-new hi0 false add-term -> outcome-ok }T
 T{ a+0 simp-outcome -> outcome-unsupported }T
 s" Bool" lf-mk-const0 s" x" binder constant x0
 x0 s" Bool.true" lf-mk-const0 lf-mk-eq lf-mk-not s" hb" binder constant hb0
-T{ lf-simp-set-new hb0 false add-term -> outcome-unsupported }T
-\ The same below a binder, h : ∀ x : Bool, ¬ x = true: the walk throws
-\ after it opened x's local, which it drops (lf-with-new-locals): the
-\ view and the local context as they were.
+T{ lf-simp-set-new hb0 false add-term -> outcome-ok }T
+\ The same below a binder, h : ∀ x : Bool, ¬ x = true: the walk opens
+\ x's local, which it drops at its end (lf-with-new-locals): the view as
+\ it was, one rule fun x => Bool.of_not_eq_true (h x).
 create x-cell x0 ,
 x0 s" Bool.true" lf-mk-const0 lf-mk-eq lf-mk-not x-cell 1 lf-mk-forall-fvars
 s" hv" binder constant hv0
-: hv-kept ( -- view-kept? lctx-kept? outcome )
-  lf-lctx-count @ lf-mctx-view lf-simp-set-new hv0 false add-term >r lf-mctx-view =
-  swap lf-lctx-count @ = r> ;
-T{ hv-kept -> true true outcome-unsupported }T
+: hv-kept ( -- view-kept? outcome )
+  lf-mctx-view lf-simp-set-new hv0 false add-term >r lf-mctx-view = r> ;
+T{ hv-kept lf-simp-thms# -> true outcome-ok 1 }T
 \ The walk's locals dropped at its end: the context as it was.
 T{ lf-mctx-view lf-view-count lf-simp-set-new hz0 false add-term drop lf-mctx-view lf-view-count
    = -> true }T

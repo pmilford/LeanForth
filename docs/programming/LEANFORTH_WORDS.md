@@ -595,6 +595,7 @@ internal fault of LeanForth, exit 5 (review N1 of 2026-11-18).
 | 456 | invalid | Type mismatch: The rewritten hypothesis |
 | 502 | invalid | Invalid `←` modifier: Cannot be applied to a rule that rewrites to `True` |
 | 503 | invalid | Invalid `←` modifier: Cannot be applied to simp theorems of the form `¬ P` |
+| 506 | invalid | Invalid simp theorem: Equation is equivalent to |
 | 500 | invalid | `simp` made no progress |
 | 501 | invalid | Invalid argument: Variable |
 | 504 | invalid | elaboration data refused: two simp records of a root key with one rank, or a gap |
@@ -602,7 +603,7 @@ internal fault of LeanForth, exit 5 (review N1 of 2026-11-18).
 | 446 | invalid | goal index `2` is out of bounds |
 | 451 | invalid | Symmetry lemmas only apply to binary relations, not |
 
-What follows the first line of ten of these messages (the table gives the first line, as `src/author/errors.fs` holds it):
+What follows the first line of eleven of these messages (the table gives the first line, as `src/author/errors.fs` holds it):
 
 - 122: Meta's synthInstance, the tactic library's: mkAppM's, mkAppOptM's and apply's instance binders, `by-decide`'s instance; the type indented and Lean's hint follow.
 - 250: the proposition indented, then "is false".
@@ -615,6 +616,7 @@ What follows the first line of ten of these messages (the table gives the first 
 - 450: guard_target's, inside by-contra-core's first alternative, which the next alternative
   replaces (never reported: the last alternative's error is).
 - 451: the target indented.
+- 506: the rule's equation indented (`checkBadRewrite`: its left side, reduced, a variable equal to its right side; simp family slice 1).
 
 Codes come in ranges (`src/author/errors.fs`): 1 to 73 the words, the
 runner, the stores and natural text read (FE1a); 74 to 79 elaboration and

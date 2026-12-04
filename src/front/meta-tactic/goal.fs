@@ -225,7 +225,8 @@ require ../telescope.fs
 : mtg-nondep ( goal -- fvars ) 0 lf-mctx-view lf-view-count 0 ?do i mtg-hyp loop nip ;
 : lf-goal-nondep-prop-hyps ( goal -- fvars ) dup ['] mtg-nondep lf-with-goal ;
 : mtg-prop-at ( run k -- run' )
-  dup lf-local-detail-at? if drop exit then lf-mctx-fvar dup mtg-prop? if lf-run+ else drop then ;
+  dup lf-local-detail-at? if drop exit then
+  lf-mctx-fvar dup mtg-prop? if lf-run+ else drop then ;
 : lf-prop-hyps ( -- fvars ) 0 lf-mctx-view lf-view-count 0 ?do i mtg-prop-at loop ;
 : mtg-eq ( goal goal' -- eq ) lf-goal-type swap lf-goal-type swap lf-mk-eq ;
 : mtg-hint ( goal goal' h -- goal goal' h' )

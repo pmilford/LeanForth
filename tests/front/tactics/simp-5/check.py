@@ -25,7 +25,11 @@ FILES = [(D + "simp-5.lf", ["simp_rev_iff._simp_1_1=propext", "simp_rev_iff=prop
                             "simp_not_at._simp_1_1=propext", "simp_not_at=propext",
                             "simp_ne_at._simp_1_1=propext", "simp_ne_at=propext",
                             "simp_bool_hyp=propext", "simp_and_hyp", "simp_star",
-                            "simp_star_erase", "simp_erase_default=propext"])]
+                            "simp_star_erase", "simp_two_helpers._simp_1_1=propext",
+                            "simp_two_helpers._simp_1_2=propext", "simp_two_helpers=propext",
+                            "simp_restore._simp_1_2=propext", "simp_restore=propext",
+                            "simp_unerase", "simp_erase_missing=propext",
+                            "simp_erase_default=propext"])]
 SYMM_NOT = "Invalid `←` modifier: Cannot be applied to simp theorems of the form `¬ P`"
 NOTE = ("\nNote: This simp theorem will rewrite `{}` to `{}`, which should not be applied "
         "in the reverse direction")
@@ -34,7 +38,8 @@ WRONG = [(D + "w-rev-not.lf", 503, SYMM_NOT, NOTE.format("n < n", "False")),
           "Invalid `←` modifier: Cannot be applied to a rule that rewrites to `True`",
           NOTE.format("n ≤ n", "True")),
          (D + "w-bad-rewrite.lf", 506, "Invalid simp theorem: Equation is equivalent to",
-          "  n = n")]
+          "  n = n"),
+         (D + "w-erase-inv.lf", 500, "`simp` made no progress", "")]
 NOT_YET = "not supported yet: this case of the tactic"
 UNSUPPORTED = [(D + "u-erase-local.lf", 99, NOT_YET), (D + "u-def-helper.lf", 99, NOT_YET)]
 

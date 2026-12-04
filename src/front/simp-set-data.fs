@@ -47,7 +47,8 @@
 \ Origin .decl d _ inv); simp-lemma-count ( -- n ); simp-lemma-of? ( d
 \ inv -- flag ), whether a kept lemma has that origin (the set's
 \ lemmaNames, SimpTheorems.lean:602; a left-out lemma's origin is not
-\ kept, so erasing it leaves it to be refused where it is reached). A simproc p: simp-proc-keys ( p -- k n ), simp-proc-rank
+\ kept, so erasing it leaves it to be refused where it is reached). A
+\ simproc p: simp-proc-keys ( p -- k n ), simp-proc-rank
 \ ( p -- rank ), simp-proc-dsimproc? and simp-proc-post? ( p -- flag ),
 \ simp-proc-name ( p --
 \ c-addr u ) (valid until the next read), simp-proc-count ( -- n ).
@@ -256,7 +257,8 @@ ssp-form ' ssp-clear s" simproc" elab-add-kind41 constant simp-proc-kind
 : simp-lemma-inv? ( i -- flag ) ssl ssl-inv @ ;
 : simp-lemma-count ( -- n ) ss-lemmas slab-count ;
 : ssl-key ( d inv -- key ) 1 and swap 2* or ;
-: ssl-of? ( key i -- key flag ) dup simp-lemma-origin swap simp-lemma-inv? ssl-key over = ;
+: ssl-key-at ( i -- key ) dup simp-lemma-origin swap simp-lemma-inv? ssl-key ;
+: ssl-of? ( key i -- key flag ) ssl-key-at over = ;
 : simp-lemma-of? ( d inv -- flag )
   ssl-key simp-lemma-count ['] ssl-of? find-index dup if nip then ;
 : simp-proc-keys ( p -- k n ) ssp ssp-value elab-value-keys ;

@@ -8,23 +8,37 @@
 \   (elab-keys.fs) of the key scope its caller opened (discr-keys.fs's
 \   lf-dt-scoped around the whole simp call), so they live as long as the
 \   set is used.
-\ - lf-simp-add-decl ( d post -- ): mkSimpTheoremFromConst d (453), not
-\   inverted, at the default priority 1000, origin .decl: d's type under
-\   simpGlobalConfig (meta-config.fs's lf-with-simp-keys), one
+\ - lf-simp-add-decl-as ( d post o -- ): mkSimpTheoremCore (502) of the
+\   constant d (an equation, or a helper theorem simp/preprocess.fs's
+\   lf-simp-add-const made), at the default priority 1000, origin o: d's
+\   type under simpGlobalConfig (meta-config.fs's lf-with-simp-keys), one
 \   metavariable depth deeper, through forallMetaTelescopeReducing (its
-\   level parameters fresh level metavariables), must be an Eq
-\   (shouldPreprocess, 311: any other proposition needs a helper theorem
-\   `_simp_1` and is unsupported until SL3d); its left side's full keys
-\   (mkPath, noIndexAtArgs false, 470); its rfl flag Lean's defeq tag
-\   (isRflProof of a constant: simp-data.fs's simp-defeq?); a perm theorem
-\   (isPerm, 291, below) unsupported until SL3d (acLt).
-\ - lf-simp-add-hyp ( h post -- ): mkSimpTheoremCore (502) of the proof
+\   level parameters fresh level metavariables), must be an Eq; its left
+\   side's full keys (mkPath, noIndexAtArgs false, 470); its rfl flag
+\   Lean's defeq tag (aux-lemma.fs's lf-defeq-tag?: a helper's own, else
+\   simp-data.fs's simp-defeq?); a perm theorem (isPerm, 291, below)
+\   unsupported until SL3d (acLt). lf-simp-add-decl ( d post -- ): the
+\   same with origin .decl d post false.
+\ - lf-simp-add-hyp-as ( h post o -- ): mkSimpTheoremCore of the proof
 \   h, a hypothesis or the term preprocess made of one (the caller's:
-\   simp/preprocess.fs), origin .stx (Elab/Tactic/Simp.lean:363): its
-\   type, through forallMetaTelescopeReducing and whnf'd under
-\   mkIndexConfig (lf-with-simp-index), must be an Eq;
+\   simp/preprocess.fs), origin o (.stx, Elab/Tactic/Simp.lean:363, or
+\   .fvar for '*): its type, through forallMetaTelescopeReducing and
+\   whnf'd under mkIndexConfig (lf-with-simp-index), must be an Eq;
 \   head-only keys (lf-dt-path-head, noIndexAtArgs true, 509); rfl false
-\   (isRflProof of a term that is no constant).
+\   (isRflProof of a term that is no constant). lf-simp-add-hyp ( h post
+\   -- ): the same with a new .stx origin.
+\ - Origins (SimpTheorems.lean:73-118, 599-690): lf-simp-decl-origin ( d
+\   inv -- o ), lf-simp-stx-origin ( -- o ) (a new one each call),
+\   lf-simp-origin ( key code -- o ) (lf-simp-o-fvar with a free
+\   variable); a theorem added erases its origin's converse where that is
+\   a lemma (eraseFwdIfBwd) and puts its origin in lemmaNames;
+\   lf-simp-lemma? ( o -- flag ) isLemma; lf-simp-erased? ( o -- flag );
+\   lf-simp-erase-core ( o -- ) eraseCore (erased, out of lemmaNames, a
+\   declaration's name out of toUnfold); lf-simp-erase ( o -- ) erase (a
+\   lemma or a name to unfold, else its converse where that is a lemma,
+\   else nothing: Lean's warning, which LeanForth does not print);
+\   lf-simp-unerase ( o -- ); lf-simp-thm-erased? ( t -- flag ), the
+\   rewrite's inErasedSet test (Rewrite.lean:283).
 \ A theorem whose proof is in the set already takes its record again
 \   (insertVal's BEq SimpTheorem compares proofs, Basic.lean:139).
 \ - lf-simp-pre lf-simp-post ( -- tree ); lf-simp-thms# ( -- n );
@@ -127,18 +141,21 @@ begin-structure /so  field: so-id  field: so-flags  end-structure
   dup so-find if nip exit then
   simp-origins slab-claim-one lf-must tuck so-id ! 0 over so-flags ! ;
 : so-set ( o bits -- ) swap so-entry so-flags tuck @ or swap ! ;
-: so-clear ( o bits -- ) swap so-find if so-flags tuck @ swap invert and swap ! else drop then ;
+: so-off ( addr bits -- ) invert over @ and swap ! ;
+: so-clear ( o bits -- ) swap so-find if so-flags swap so-off else drop then ;
 : lf-simp-erased? ( o -- flag ) so-flags@ so-erased and 0<> ;
 \ Origin keys: a declaration's (its data declaration, else d inverted),
 \ a hypothesis's or term's (mkFreshId, Elab/Tactic/Simp.lean:362, 369).
 : lf-simp-decl-origin ( d inv -- o )
   1 and >r dup lf-menv-elab if nip else invert then r> lf-simp-origin ;
-: lf-simp-stx-origin ( -- o ) 1 sts sts-stx +! sts sts-stx @ lf-simp-o-stx lf-simp-origin ;
+: lf-simp-stx-origin ( -- o )
+  1 sts sts-stx +! sts sts-stx @ lf-simp-o-stx lf-simp-origin ;
 \ toUnfold (isDeclToUnfold, 662): the default set's simp_unfold records,
 \ less the names erased (eraseCore, 615).
 : so-unfold ( d -- o ) sth-o-unfold lf-simp-origin ;
-: lf-simp-unfold? ( d -- flag )
-  lf-simp-default? if dup simp-unfold? if so-unfold lf-simp-erased? 0= exit then then drop false ;
+: so-unfolds? ( d -- flag )
+  dup simp-unfold? if so-unfold lf-simp-erased? 0= else drop false then ;
+: lf-simp-unfold? ( d -- flag ) lf-simp-default? if so-unfolds? else drop false then ;
 \ isLemma (668): an entry's word, else the default set's data.
 : so-data? ( o -- flag )
   dup 0< over so-decl? 0= or lf-simp-default? 0= or if drop false exit then
@@ -159,14 +176,16 @@ begin-structure /so  field: so-id  field: so-flags  end-structure
 \ Lean's warning "does not have the [simp] attribute" (689), which
 \ changes nothing (LeanForth prints no warning).
 : so-unfold-name? ( o -- flag ) dup 0< if drop false else 3 rshift lf-simp-unfold? then ;
+\ The converse of a declaration's origin erased where it is a lemma
+\ (erase's second case; addSimpTheorem's eraseFwdIfBwd, 634).
+: so-erased-if-lemma ( o -- ) dup lf-simp-lemma? if lf-simp-erase-core else drop then ;
+: so-converse-erased ( o -- ) dup so-decl? if 1 xor so-erased-if-lemma else drop then ;
 : lf-simp-erase ( o -- )
-  dup lf-simp-lemma? over so-unfold-name? or if lf-simp-erase-core exit then
-  1 xor dup lf-simp-lemma? if lf-simp-erase-core else drop then ;
-\ addSimpTheorem's (643): eraseFwdIfBwd (634: the converse of a
-\ declaration's origin erased where it is a lemma), then lemmaNames.
-: so-converse-erased ( o -- )
-  dup so-decl? 0= if drop exit then 1 xor dup lf-simp-lemma? if lf-simp-erase-core else drop then ;
-: sth-origin! ( o -- ) dup so-converse-erased dup so-out so-clear dup so-in so-set sts sts-origin ! ;
+  dup lf-simp-lemma? over so-unfold-name? or
+  if lf-simp-erase-core else so-converse-erased then ;
+\ addSimpTheorem's (643): eraseFwdIfBwd, then lemmaNames.
+: sth-origin! ( o -- )
+  dup so-converse-erased dup so-out so-clear dup so-in so-set sts sts-origin ! ;
 
 \ ---- The record: found by its proof, else claimed.
 : sth-same? ( proof decl? t -- flag ) sth dup sth-proof @ swap sth-decl? @ d= ;

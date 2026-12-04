@@ -128,18 +128,18 @@ end-structure
   lf-meta-args2 2dup spp-check spp-inv? if swap then lf-mk-eq >r
   s" propext" rot 1 lf-mk-app-m spp-inv? if lf-mk-eq-symm then r> ;
 \ Not p with p an Eq to Bool.true or Bool.false (372-376), else p = False.
-: spp-bool-thm ( e c-addr u -- p ) rot 1 lf-mk-app-m ;
-: spp-not-true ( e lhs -- p t )
-  s" Bool.false" lf-mk-const0 lf-mk-eq >r s" Bool.of_not_eq_true" spp-bool-thm r> ;
-: spp-not-false ( e lhs -- p t )
-  s" Bool.true" lf-mk-const0 lf-mk-eq >r s" Bool.of_not_eq_false" spp-bool-thm r> ;
 : spp-bool-side ( b -- code )   \ 1 Bool.true, 2 Bool.false, else 0
   dup s" Bool.true" lf-meta-const-named? if drop 1 exit then
   s" Bool.false" lf-meta-const-named? 2 and ;
+: spp-bool-thm ( code -- c-addr u )
+  1 = if s" Bool.of_not_eq_true" else s" Bool.of_not_eq_false" then ;
+: spp-bool-rhs ( code -- t ) 1 = if s" Bool.false" else s" Bool.true" then lf-mk-const0 ;
+: spp-not-bool-of ( e lhs code -- p t )
+  >r swap r@ spp-bool-thm rot 1 lf-mk-app-m swap r> spp-bool-rhs lf-mk-eq ;
 : spp-not-bool ( e p -- p' t true | e p false )
   dup lf-eq? 0= if false exit then
   spp-bool-side ?dup 0= if 2drop false exit then
-  >r nip nip r> 1 = if spp-not-true else spp-not-false then true ;
+  2swap 2drop spp-not-bool-of true ;
 : spp-not-eq ( e p -- p' t ) s" False" lf-mk-const0 lf-mk-eq >r lf-mk-eq-false r> ;
 : spp-not ( e p -- p' t )
   spp-inv? if dup ['] spp-false. lfa-e-simp-symm-not spp-refuse then
@@ -181,10 +181,12 @@ end-structure
 \ ---- Global mode (mkSimpTheoremFromConst, 453-473).
 : spp-src ( -- d ) spp spp-source @ ;
 : spp-should? ( type -- flag )   \ shouldPreprocess (311)
-  ['] drop lf-forall-open dup lf-eq-app? if spp-sides spp-check false else drop true then ;
+  ['] drop lf-forall-open dup lf-eq-app? 0= if drop true exit then
+  spp-sides spp-check false ;
+: spp-const-type ( -- e type )   \ the constant at its own universes
+  spp-src lf-meta-const-own lf-must dup lf-infer! lf-instantiate! ;
 : spp-const-body ( -- plain? )   \ true: d itself is the theorem
-  true spp spp-global ! spp-src lf-meta-const-own lf-must dup lf-infer! lf-instantiate!
-  dup lf-is-prop! 0= if lf-unported then
+  true spp spp-global ! spp-const-type dup lf-is-prop! 0= if lf-unported then
   spp-inv? 0= if dup spp-should? 0= if 2drop true exit then then spp-walk false ;
 : spp-const-walk ( -- plain? ) ['] spp-const-body lf-with-simp-keys ;
 \ Each part a helper theorem (465-470), then the set's theorem.

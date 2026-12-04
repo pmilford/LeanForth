@@ -77,9 +77,10 @@
 \ (tac-shape-simp-rules), lf-tac-mod-erase for -' NAME (Lean's simpErase
 \ -id: an argument of its own, x 0, before NAME's value, which is the
 \ next argument) and lf-tac-mod-star for '* (simpStar *, x 0), else
-\ lf-tac-mod-rule (Elab/Tactic/Simp.lean:340-342). Positions are author/source.fs's. The parent links are the stack of
-\ open blocks, so nesting is limited only by the
-\ heap. Only positions are kept, not the text: reading a block again
+\ lf-tac-mod-rule (Elab/Tactic/Simp.lean:340-342). Positions are
+\ author/source.fs's. The parent links are the stack of open blocks, so
+\ nesting is limited only by the heap. Only positions are kept, not the
+\ text: reading a block again
 \ (FE5's combinators) is the runner's to arrange (plan FE1g-3).
 \
 \ Untrusted: a record says what was written; tactics will only ever build
@@ -377,7 +378,8 @@ end-structure
 \ Whether the open block is a bracket of rules.
 \ (A block read by no shape, by's or a header's, has shape 0.)
 : lft-simp-shape? ( shape|0 -- flag ) dup if shape-simp @ then ;
-: lft-rules? ( -- flag ) lft-open lft-shape@ dup tac-shape-rules = swap lft-simp-shape? or ;
+: lft-rules? ( -- flag )
+  lft-open lft-shape@ dup tac-shape-rules = swap lft-simp-shape? or ;
 
 \ A block's flags (tac-shape-block, below): tac-block, tac-block-cuts
 \ (names given inside it go at its end), tac-block-self (closed by its
@@ -501,13 +503,14 @@ end-structure
 \ -' NAME and '* : right inside a simp bracket (tac-shape-simp-rules; else
 \ 83), the values so far its rules, then an item of their own (targ-mod);
 \ -' then reads NAME as ' does (reader.fs), its value the next argument.
-: lft-in-simp ( -- ) lft-in-rules lft-open lft-shape@ lft-simp-shape? lfa-e-tac-closer lfa-must ;
-: lft-item ( v1 .. vn code -- )
-  >r lft-in-simp lfa-above lft-rules lft-open 0 lfa-here lft-arg+
-  lft-arg-next 1- tac-args store-slot r> swap targ-mod ! ;
+: lft-in-simp ( -- )
+  lft-in-rules lft-open lft-shape@ lft-simp-shape? lfa-e-tac-closer lfa-must ;
+: lft-item ( v1 .. vn -- i )
+  lft-in-simp lfa-above lft-rules lft-open 0 lfa-here lft-arg+ ;
+: lft-mod! ( i code -- ) swap lft-arg-next 1- tac-args store-slot targ-mod ! ;
 : lft-erase-name ( -- ) lfn-peek lf-pf-reserved? 0= lfa-e-tick lfa-must lfn-w-tick ;
-: lft-w-erase ( v1 .. vn -- ) lf-tac-mod-erase lft-item lft-erase-name ;
-: lft-w-star ( v1 .. vn -- ) lf-tac-mod-star lft-item ;
+: lft-w-erase ( v1 .. vn -- ) lft-item lf-tac-mod-erase lft-mod! lft-erase-name ;
+: lft-w-star ( v1 .. vn -- ) lft-item lf-tac-mod-star lft-mod! ;
 
 \ Headers: TAG NAMES... => on the opener's line. A line that ends first
 \ stops the run at the last token read (=> is missing).

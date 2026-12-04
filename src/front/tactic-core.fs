@@ -304,8 +304,10 @@ end-structure
 \ them (rwa's hypothesis, a run of names).
 : lf-tac-args-each ( i xt -- )
   over lf-tac-args# 0 ?do 2dup i swap execute loop 2drop ;
-: tcr-fold-step ( x i xt k -- x' i xt ) -rot 2>r 2r@ drop swap 2r@ nip execute 2r> ;
-: lf-tac-args-fold ( x i xt -- x' ) over lf-tac-args# 0 ?do i tcr-fold-step loop 2drop ;
+\ xt kept as the index of an outer loop run once, read with J (as
+\ lib/outcome.fs's ok-each keeps its step).
+: lf-tac-args-fold ( x i xt -- x' )
+  dup 1+ swap ?do dup lf-tac-args# 0 ?do tuck i j execute swap loop loop drop ;
 : lf-tac-only ( goal -- ) lf-goals1 lf-goals! lf-tac-must ;
 
 \ ---- A row on the step running; with_reducible rfl.
