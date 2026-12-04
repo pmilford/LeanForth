@@ -93,3 +93,11 @@ old = '''  lf-simp-o-fvar lf-simp-origin ['] sg-simp lf-simp-without ;'''
 new = '''  drop sg-simp ;'''
 test = "$GFORTH tests/front/tactics/simp-5/test.fs"
 reason = "review B1: simpGoal's eraseTheorem (.fvar h) left out (Main.lean:886): simp only [*] at h rewrites h with h itself, True ∧ True where Lean gives p ∧ True"
+
+[[fault]]
+id = "simp-origin-clear-keeps-bits"
+file = "src/front/simp/theorems.fs"
+old = ''': so-clear ( o bits -- ) invert over so-flags@ and swap so-flags! ;'''
+new = ''': so-clear ( o bits -- ) over so-flags@ and swap so-flags! ;'''
+test = "$GFORTH tests/front/tactics/simp-5/test.fs"
+reason = "review B3: the origins' memo cleared of every flag but the ones named: an un-erased rule stays erased (unerase, SimpTheorems.lean:640)"

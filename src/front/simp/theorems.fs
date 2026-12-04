@@ -62,15 +62,16 @@
 \ after the root's values and a lemma the set holds keeps its record.
 \ Throws as meta-must.fs's words do. Untrusted: a theorem only proposes
 \ a rewrite whose proof the kernel checks. State: the slab simp-thms, the
-\ two tree records and the record sts (the set is the default one),
-\ given back by lf-simp-set-new and the teardown.
+\ two tree records, the record sts (the set is the default one) and the
+\ memo simp-origins, emptied by lf-simp-set-new and given back by the
+\ teardown.
 \ Loads in decimal whatever BASE is, then restores it.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../../lib/lib.fs
 require ../../lib/slab.fs
 require ../../lib/context.fs
-require ../../lib/find.fs
+require ../../lib/memo.fs
 require ../discr-tree.fs
 require ../aux-lemma.fs
 require ../data-index.fs
@@ -107,17 +108,19 @@ end-structure
 : lf-simp-origin ( key code -- o ) swap 8 * + ;
 : so-decl? ( o -- flag ) 7 and 2 < ;
 \ The set's lemmaNames, erased and toUnfold (599-610) as flags of the
-\ origins named so far (simp-origins); the default set's lemmaNames are
-\ its data's (simp-set-data.fs's simp-lemma-of?) unless an entry says.
+\ origins named so far: simp-origins, a memo (lib/memo.fs) from an
+\ origin to its flags, none for an origin not in it; the default set's
+\ lemmaNames are its data's (simp-set-data.fs's simp-lemma-of?) unless
+\ an entry says.
 1 constant so-erased   2 constant so-in   4 constant so-out
-begin-structure /so  field: so-id  field: so-flags  end-structure
-/so context-slab: simp-origins
+/memo context-record: simp-origins
 : sth-trees-free ( -- ) simp-pre-tree lf-rix-free simp-post-tree lf-rix-free ;
 ' sth-trees-free context-teardown
+:noname ( -- ) simp-origins memo-free ; context-teardown
 1000 constant lf-simp-default-prio
 : lf-simp-set-new ( -- )
   simp-thms slab-clear sth-trees-free 0 simp-pre-tree lf-rix-kind!
-  0 simp-post-tree lf-rix-kind! sts /sts erase simp-origins slab-clear ;
+  0 simp-post-tree lf-rix-kind! sts /sts erase simp-origins memo-clear ;
 : lf-simp-set-data! ( pre-kind post-kind -- )
   simp-post-tree lf-rix-kind! simp-pre-tree lf-rix-kind! true sts sts-default ! ;
 : lf-simp-default? ( -- flag ) sts sts-default @ ;
@@ -133,18 +136,13 @@ begin-structure /so  field: so-id  field: so-flags  end-structure
 : lf-simp-thm-prio ( t -- n ) sth sth-prio @ ;
 : lf-simp-thm-rfl? ( t -- flag ) sth sth-rfl @ ;
 
-\ ---- The origins named so far: an entry found, or made with no flags.
-: so ( j -- addr ) simp-origins slab-at ;
-: so-has? ( o j -- o flag ) so so-id @ over = ;
-: so-find ( o -- addr true | false )
-  simp-origins slab-count ['] so-has? find-index dup if swap so swap then ;
-: so-flags@ ( o -- flags ) so-find if so-flags @ else 0 then ;
-: so-entry ( o -- addr )
-  dup so-find if nip exit then
-  simp-origins slab-claim-one lf-must tuck so-id ! 0 over so-flags ! ;
-: so-set ( o bits -- ) swap so-entry so-flags tuck @ or swap ! ;
-: so-off ( addr bits -- ) invert over @ and swap ! ;
-: so-clear ( o bits -- ) swap so-find if so-flags swap so-off else drop then ;
+\ ---- The origins named so far: an origin's flags, 0 for one not named;
+\ the memo made at its first write (a key of one cell, a value of one).
+: so-flags@ ( o -- flags ) 0 simp-origins memo@ 0= if 0 then ;
+: so-live ( -- ) simp-origins memo-live? 0= if 1 1 simp-origins memo-init lf-must then ;
+: so-flags! ( flags o -- ) so-live 0 simp-origins memo! lf-must ;
+: so-set ( o bits -- ) over so-flags@ or swap so-flags! ;
+: so-clear ( o bits -- ) invert over so-flags@ and swap so-flags! ;
 : lf-simp-erased? ( o -- flag ) so-flags@ so-erased and 0<> ;
 \ Origin keys: a declaration's (its data declaration, else d inverted),
 \ a hypothesis's or term's (mkFreshId, Elab/Tactic/Simp.lean:362, 369).
@@ -174,11 +172,10 @@ begin-structure /so  field: so-id  field: so-flags  end-structure
 \ eraseTheorem (Main.lean:886): xt run with o erased (eraseCore), o's
 \ flags put back after, as Lean erases it in a copy of the context. A
 \ throw ends the simp call, whose set the tactic then makes anew.
-: so-flags! ( flags o -- ) so-entry so-flags ! ;
 : lf-simp-without ( i*x o xt -- j*x )
   over dup so-flags@ 2>r swap lf-simp-erase-core execute 2r> swap so-flags! ;
 : lf-simp-thm-erased? ( t -- flag )   \ inErasedSet (Rewrite.lean:283)
-  simp-origins slab-count if sth sth-origin @ lf-simp-erased? else drop false then ;
+  simp-origins memo-count if sth sth-origin @ lf-simp-erased? else drop false then ;
 \ erase (675) of a declaration's origin: eraseCore when it is a lemma or
 \ the name one to unfold; else its converse's when that is a lemma; else
 \ Lean's warning "does not have the [simp] attribute" (689), which

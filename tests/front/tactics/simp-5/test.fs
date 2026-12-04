@@ -291,8 +291,12 @@ T{ s" Nat explicit: a Nat explicit: b a 0 + b = explicit: h a 0 + b ="
 : p-first ( x -- code outcome ) drop not-lt first-text text-full ;
 ' aux-saves sweep-slab-xt !   T{ 0 ' p-first slab-sweep swept? -> true }T   lf-tac-forget
 : p-star ( x -- code outcome ) drop pq s" by-simp-only[ '* -' hq ]" text-full ;
-' simp-origins sweep-slab-xt !   T{ 0 ' p-star slab-sweep swept? -> true }T   lf-tac-forget
-: aux-anew ( -- ) aux-cache sweep-slab-anew simp-origins sweep-slab-anew ;
+\ The origins' memo given back before each pass, so that its table's and
+\ entries' allocations are refused in turn.
+: origins-anew ( -- ) simp-origins memo-free ;
+' origins-anew sweep-slabs-xt !
+T{ 0 ' p-star heap-sweep swept? -> true }T   lf-tac-forget
+: aux-anew ( -- ) aux-cache sweep-slab-anew origins-anew ;
 ' aux-anew sweep-slabs-xt !
 T{ 0 ' p-first heap-sweep swept? -> true }T   lf-tac-forget
 ' noop sweep-slabs-xt !
