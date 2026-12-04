@@ -388,3 +388,165 @@ fault named below is in `tests/mutants/faults.d/simp-family-1.toml` and caught b
   both hooks when it is called; handover.fs says so.
 - **L9, fixed in `5472ea42`.** FORTH_STYLE.md §2 accepts an xt kept as the index of a loop run once and read
   with `J` (`ok-each`, `all?`, `any?`, `find.fs`, `lf-tac-args-fold`).
+
+## Re-check of 2026-12-03
+
+Independent forth-reviewer, range `cdbf836c..f9aeae87`; its report follows with headings demoted and scratch paths shortened.
+
+**Range reviewed:** `cdbf836c..f9aeae87` on branch simp-family-d2: nine fix commits plus the review record. Read in the worktree `the branch's worktree`.
+**Findings:** 1 BLOCKING, 1 MEDIUM, 6 LOW.
+**Verdict:** may merge: **no**. Both open items are cheap:
+- record plan row 9.4.8z19 (documentation only);
+- add the restore twins described in the MEDIUM finding, or give them a plan row.
+
+The code fixes themselves are sound. They match pinned Lean in every probe I ran, I found no new trust or rollback problem, and the quality ratchet holds. An AI review does not replace the human review that AGENTS.md requires.
+
+### BLOCKING
+
+**R1. The deferrals cite a plan row that does not exist.**
+- The Resolution entries L2 and L4, M7's first caller of `eqn-data.fs`, and the LOG.md row (line 183) all cite "plan 9.4.8z19, slice 2".
+- No such row exists on the branch or on main. `docs/project/PLAN_DRAFT.md` ends at 9.4.8z18 (lines 856-857), and nothing under `docs/project/` mentions z19.
+- B2 also leaves the two remaining copies of the phrase that `lf-terms-second@` now names, with no row at all: `src/kernel/defeq.fs:382` and `:446`.
+- Under the reuse rule ("fixed before the merge or cites a plan row, never left as a note"), and under the original review's own condition for M7 (a library with no caller), this blocks the merge.
+- **Fix:** add row 9.4.8z19 to PLAN_DRAFT.md. It should name four items:
+  - slice 2's simproc fixture and the test of `sar-erase-decl`'s guard (L2);
+  - the read-time refusal of `eqns_left_out` next to `eqns` (L4);
+  - `eqn-data.fs`'s first caller;
+  - the two kernel copies.
+- For the kernel copies there is a cheaper alternative: replace the two lines with `lf-terms-second@` now. The branch already touches `core/terms.fs`, so its tier is the full one anyway.
+
+### MEDIUM
+
+**R2. B1's restore half is untested. Lean's "erase only while h is simplified" is only half pinned.**
+- In `src/front/simp/theorems.fs:176-177`, `lf-simp-without` erases o, runs xt, then puts o's flags back.
+- Every repository test of `'*` with a location has a single hypothesis and no target. The cases are `test.fs:292-295`, `simp-5.lf:102` and `w-star-at-self.lf`. A grep of `tests/` for `'* .*at[` finds nothing else. So nothing observes the restore.
+- Two of my planted faults survive both simp-5's unit test and its end-to-end check. My probes catch both:
+  - **x01** (`2r> 2drop`): the flags are never restored;
+  - **x14** (`2r> nip 0 swap so-flags!`): the flags are restored to zero.
+- **Reproduce:** plant x01, then, from the worktree, run
+  `python3 .../simp-sd-recheck/check2.py .../simp-sd-recheck/r1.lf .../simp-sd-recheck/r1.golden r_tgt r_two=propext`
+  - `r_tgt` gets no progress (500);
+  - `r_two` gets "has type q ∧ r but is expected to have type True ∧ r".
+- **Fix:** add these twins from `simp-sd-recheck/r1.lf` and `r1.lean` (all equal to Lean node for node) to simp-5:
+  - `r_tgt`: `(h : p) : p := by simp only [*] at h ⊢`. The target uses h's rule, and Lean's proof is just `h`.
+  - `r_two`: `(h1 : p ∧ q) (h2 : q ∧ r) : True ∧ r := by simp only [*] at h1 h2; exact h2`. h2 is rewritten with the original h1's rule, `eq_true h1.2`.
+  - optionally `r_wild` (`simp only [*] at *`).
+
+  Then plant x01 as a fault in `faults.d/simp-family-1.toml`.
+
+### LOW
+
+- **L-a. A duplicates group grew, unmentioned, and its reason is now stale.**
+  - The rewrite added the new `so-unfold-name?` to group `aca78af72b77` (`tests/duplicates-baseline.json:1330`) and dropped a stale member, `lft-alt?`. The count therefore stayed at 10.
+  - The reason still says "nine times … in nine files". It should say ten.
+  - The Resolution says only that the rewrite "dropped groups no longer in the code".
+  - The member is a fair false positive (`key true | false` then `if … else false then`).
+- **L-b. Three survivors show interface gaps in the origin encoding.** Each needs one unit line in `test.fs`:
+  - **x03** (`so-kind` reading 2 bits): equivalent today, because no code applies `so-kind` to a `so-k-none` or `so-k-unfold` origin. Add a round trip of kind 5.
+  - **x04** (`so-data-key` accepting text origins): this would let `-' text_thm` reach the unfold flags of a data declaration whose index equals the text handle. Add `o-t so-data-key -> false`.
+  - **x13** (left-out origin encoded as data key 0): erasing data declaration 0 would then skip every left-out lemma, where today they answer unsupported. Add a test that the left-out origin is not `0 so-k-data false lf-simp-origin`.
+- **L-c. x06 cannot be reached with the slice.** x06 drops inv in `simp-lemma-o`. All 194 of the slice's data lemmas have `"inv":false`. Add an inv data lemma with slice 2's fixture (R1's row).
+- **L-d. Two style points:**
+  - `so-converse-erased` (`theorems.fs:188`) uses a raw `1 xor`, the last bit-level operation outside simp-set-data.fs. Add `: so-converse ( o -- o' ) 1 xor ;` next to `so-inv?`.
+  - `lf-simp-add-const`'s `>r nip r>` is `rot drop`.
+- **L-e. A refusal at restore is not in the heap sweep.**
+  - The `so-flags!` that puts the flags back calls `memo!`. That can ask the table for memory even for an existing key (memo.fs:37-39).
+  - It fails closed, with a throw after the hypothesis was simplified.
+  - The sweep `p-star` (`test.fs:325-330`) has no `at[ h ]`. Add a `p-star-at` heap sweep.
+- **L-f. Key width is unstated.**
+  - `lf-simp-origin` shifts the key left by 4 bits, and the old encoding shifted it by 3.
+  - On 64-bit cells this is safe. On a 32-bit Forth, keys from 2^27 up collide.
+  - State the bound in the encoding's comment (`simp-set-data.fs:52-59`).
+
+### The checks asked for
+
+**1. B1 is faithful to Lean.**
+- Lean's `simpGoal` rebinds `ctx` inside the loop (`Meta/Tactic/Simp/Main.lean:886`, pinned source). So:
+  - each hypothesis erases only its own `.fvar`, from the unerased context;
+  - the target uses the original `ctx` (`:903`);
+  - rules come from the original fvars, because `applyStarArg` runs before `simpGoal`, and new hypotheses are asserted only after the loop.
+- LeanForth restores the flags exactly. For an `.fvar` origin, `lf-simp-erase-core` touches only that origin's entry.
+- On a throw or unsupported answer the flags are not restored. Both entries, `tso-run` (`simp-only.fs:47`) and the simp tactic (`simp.fs:55`), call `lf-simp-set-new` after `catch`, and these are the only callers of `lf-goal-simp`.
+- My twins, all equal to pinned Lean node for node, with the same axioms:
+  - `r_two` and `r_two_rev` (`at h1 h2` and `at h2 h1`, with the old-fvar rule);
+  - `r_three`;
+  - `r_tgt` (`at h ⊢`);
+  - `r_wild` (`at *`);
+  - `r_default` (`simp [*] at h` with the default set);
+  - `r_erased_kept` (`[*, -hq] at h ⊢`).
+
+**2. M4 and M5 preserve behaviour.**
+- Traced by hand:
+  - `lf-simp-origin`, `simp-lemma-o`, `so-data?`, `so-unfold-name?`, `lf-simp-erase-core`, `sth-v-origin`;
+  - `lf-simp-add-decl-as` and `lf-simp-add-hyp-as`. Their origin is now written after the claim; no word in between reads the flags.
+  - `spp-request`, `spp-helper(s)`, `lf-simp-add-term`, `lfh-hand`.
+  - `sar-named?`. It equals the old `sar-skip` for every input where `sar-erase` does not throw. An erase item is always followed by its NAME, and a chain of erase items already throws 99.
+- Probes, all equal to Lean:
+  - `o_bf` (`[not_lt, ← not_lt]`, both helpers);
+  - `o_un_bwd`;
+  - `o_erase_bwd_twice`;
+  - `o_star_un` (`[*, -hq, hq]`);
+  - text rules: `t_erase_text` (Lean's "does not have the [simp] attribute" warning), `t_text_un`, `t_text_erased`, `t_text_star`, `my_t` and `my_and`, with their helpers.
+- I also re-ran the original reviewer's probes on this head (`probe`, `probe4`, `probe5`, `probe6`; 34 declarations): all equal.
+- **Planted faults (15 of mine; list in `simp-sd-recheck/list/faults.toml`, outcomes in `outcomes.txt`):**
+  - Caught by the branch's tests (6): x02 (inv bit unmasked), x05 (data lemmas counted in `simp only`), x08 (aux never set), x09 (source not stored), x12 (one text too many saved), x15 (text key read as data).
+  - Caught by the 200 s timeout of simp-5's unit test (1): x11 (`lfa-decls-over?` without the base check; the infinite loop).
+  - Caught only by my probes, real gap R2 (2): x01 and x14.
+  - Survived, equivalent (2): x07 (`sar-named?`'s k=0 guard dropped; it reads the previous argument slot, never an erase item) and x10 (helpers forced to post; there is no `↓` syntax).
+  - Survived, test gaps L-b and L-c (4): x03, x04, x06, x13.
+
+**3. Baselines.**
+- `check-duplicates.py` finds the same 183 group keys in `cdbf836c`'s code and in the head's.
+- The 7 dropped entries and 5 dropped members were already absent from `cdbf836c`'s code; they were stale.
+- No group was added. One group gained `so-unfold-name?` (L-a).
+- `tests/forth-quality-baseline.json` is unchanged, and `check-forth-quality.py` says the ratchet holds.
+- All 8 `find-index dup if nip then` copies became `any? nip`. That is the same flag, with x dropped. No copy is left, and each file still loads `lib/lib.fs`, which requires `outcome.fs`.
+
+**4. The Resolution entries.**
+- Each cited commit does what its entry says.
+- `scripts/mutants.py --only` on the branch's 16 new and 3 retargeted faults: 18 caught, and `simp-star-ignores-erased` survived as its listed equivalent.
+- r12 is really caught by its own test. In a scratch copy the fault makes `test.fs:163-164` fail: it expects 99 and gets 506, because `spp-check` runs before the perm-rule 99. The test pins a not-supported answer where Lean accepts, but it still tells the fault apart.
+- The L2 and L4 wording is honest apart from the missing row (R1).
+- The "no number moved" claim for `make reference-simp-init` was not re-run.
+
+**5. Nothing broken.**
+- A helper still reaches "accepted" only through the kernel. `lfh-aux` now only relaxes error 75 for helpers, and is set on every hand-over.
+- Rollback: `aux-cut` keeps its order, the base stop of `lfa-decls-cut` is tested, and an empty `me-texts` throws `slab-underflow` (slab.fs:275).
+
+### Reuse
+- Searched: `check-duplicates.py` (base and head), `check-lib-callers.py` (it passes), and `src/lib` for a save-run-restore word. None exists, so `lf-simp-without` is specific to simp.
+- Grepped `src/` for the `lf-terms-second@` phrase (the two kernel copies, R1), for `find-index dup if nip then` (none left) and for raw `1 xor` in simp (L-d).
+- The memo use of `lib/memo.fs` is correct: it is made at first write, cleared by set-new and freed at teardown.
+
+### Re-entrancy
+- No new VARIABLE, VALUE or CREATEd table.
+- `simp-origins` is a context record (`/memo context-record:`) and its heap is freed at teardown.
+- `sts-origin`, `sar-skip`, `spp-post` and `spp-origin` are gone.
+- `lf-front-aux-handed` is unchanged (L8, a test hook that is set before a run).
+
+### Forth style
+- `forth-metrics.py --words 10` on the 20 changed files: 1,721 words. 77% are one or two lines, 22% three to five.
+- 8 words have 6-7 lines, all old and untouched: `print-analysis.fs` `lf-pp-same-by` and `lf-pp-lsame-by`, three in `terms.fs`, two in `print-forth.fs`.
+- 24 globals (none new), 26 context members, 110 deep shuffles, 474 return-stack operations.
+- The new words are short and well factored. Style findings: L-d only.
+
+### What was run, and what was not
+- **Run:**
+  - pinned Lean 4.35.0 (the toolchain binary) on `r1`, `r2` and `r3.lean`: 17 theorems and 11 helpers, all equal node for node;
+  - pinned Gforth 1.0.0 through `bin/leanforth check` and tactic_check;
+  - `scripts/mutants.py`: my list at 3 jobs, the branch's ids at 1 job;
+  - check-duplicates, check-lib-callers, check-forth-quality and forth-metrics.
+- **Not run:** the tier, gforth-fast, Gforth 0.7.3, `make cover-changed` and `make reference-simp-init`.
+- **Left behind:** I stopped my first fault run at 22:21 to lower the job count. It left `/tmp/leanforth-mutants-q2hi5yzx` (303 MB), very probably mine judging by its time. I did not delete it; remove it by name if you agree.
+- **Scratch files:** everything is in `.../simp-sd-recheck/`:
+  - `r1`, `r2`, `r3` `.lf`, `.lean`, `.golden`;
+  - `check2.py`;
+  - `list/faults.toml`, `outcomes.txt`;
+  - `mutants-mine.log`, `mutants-branch.log`;
+  - `tree/`, a pristine copy of the head.
+
+### Resolution of the re-check (coordinator, 2026-12-03, 22:50)
+
+- R1: plan row 9.4.8z19 is added to `docs/project/PLAN_DRAFT.md` in the commit that adds this section. Its slice 2 carries L2's simproc fixture, L4's read-time refusal, `eqn-data.fs`'s first caller and the kernel's two copies of the phrase `lf-terms-second@` names (`src/kernel/defeq.fs:382`, `:446`).
+- R2 and L-a to L-f (tests of the restore half with the twins `r_tgt`, `r_two` and `r_wild` and the fault x01; the stale reason of the duplicates group; unit lines for the origin encoding; an inv data lemma in the fixture; `so-converse` and `rot drop`; a heap sweep with `at[ h ]`; the key-width comment): not fixed before the merge; they are the first task of slice 2 in plan row 9.4.8z19, on the branch that continues this one. The code they test equals pinned Lean in every probe of the re-check.
+- The scratch folder the re-check names under `/tmp` is left as it is.
