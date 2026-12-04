@@ -46,7 +46,13 @@ for an export that holds the realized equations (scripts/export-eqns.sh):
                   their on-demand flags, kept when the export has the
                   definition and every theorem; eqns_left_out (its name) when
                   it has the definition but not every theorem; it refuses
-                  theorems that are no theorems of the export
+                  theorems that are no theorems of the export. The moves
+                  (eqns_moves, eqns_brings, unfold_moves, unfold_brings:
+                  all four or none) are kept when the export has every
+                  constant the two moves lists name, else left out (not
+                  known); a brought constant the export lacks is dropped
+                  from its list (every record that moves it is left
+                  without its moves, so no question asks for it)
   match_eqns      a matcher's equation templates and splitter, kept when the
                   export has them all; eqns_left_out (the matcher) when it has
                   the matcher but not them
@@ -82,6 +88,14 @@ MEMBERS = {"simp_set": {"name", "simproc" "s"},
            "match_eqns": {"matcher", "eqns", "splitter", "module"},
            "ext": {"name", "priority", "keys", "rank"},
            "backward_defeq": {"name"}}
+# An eqns record's moves (2026-12-04), all four or none: none is "not known".
+MOVES = ("eqns_moves", "eqns_brings", "unfold_moves", "unfold_brings")
+
+
+def shapes(kind):
+    """The member sets a record of the kind may have."""
+    base = MEMBERS[kind]
+    return (base, base | set(MOVES)) if kind == "eqns" else (base,)
 
 
 def split(raw):
@@ -93,7 +107,7 @@ def split(raw):
         kind = next(iter(record)) if isinstance(record, dict) and len(record) == 1 else None
         if kind in MEMBERS:
             body = record[next(iter(record))]
-            if not isinstance(body, dict) or set(body) != MEMBERS[kind]:
+            if not isinstance(body, dict) or set(body) not in shapes(kind):
                 raise ee.ElabError(f"not a {kind} record: {line[:80]!r}")
             mine.append((kind, body))
         else:
@@ -176,7 +190,21 @@ def eqn_record(kind, body, decls):
     whole = theorems(names, decls, owner)
     if kind == "match_eqns":
         whole = whole and ee.name_of(body["splitter"]) in decls
-    return (kind, body) if whole else ("eqns_left_out", {"name": body["name" if kind == "eqns" else "matcher"]})
+    if not whole:
+        return ("eqns_left_out", {"name": body["name" if kind == "eqns" else "matcher"]})
+    return (kind, moves_kept(body, decls) if kind == "eqns" else body)
+
+
+def moves_kept(body, decls):
+    """An eqns record with its moves as the export can name them: none (not known) when a
+    moves list names a constant the export lacks; a brought one it lacks dropped."""
+    if MOVES[0] not in body:
+        return body
+    rest = {k: v for k, v in body.items() if k not in MOVES}
+    moved = [ee.name_of(n) for k in (MOVES[0], MOVES[2]) for n in body[k]]
+    if not all(n in decls for n in moved):
+        return rest
+    return dict(body, **{k: [n for n in body[k] if ee.name_of(n) in decls] for k in (MOVES[1], MOVES[3])})
 
 
 def eqn_records(mine, decls):

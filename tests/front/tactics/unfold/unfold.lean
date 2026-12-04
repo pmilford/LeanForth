@@ -75,6 +75,23 @@ theorem cnt8 (n m : Nat) (h : Nat.pow n (Nat.succ m) = n) : (Nat.succ n = Nat.ze
 theorem cnt9 (n m : Nat) (h : Nat.pow n (Nat.succ m) = n) : (Nat.succ n = Nat.zero) = False := by
   unfold Nat.pow at h
   simp only [Nat.succ_ne_zero]
+theorem cnt4 (n : Nat) (h : Nat.pred (Nat.succ n) = n) : (Nat.succ n = Nat.zero) = False := by
+  simp only [Nat.pred] at h
+  simp only [Nat.succ_ne_zero]
+theorem brought (n m : Nat) (h1 : Nat.pow n (Nat.succ m) = n) (h2 : Nat.pred (Nat.succ n) = n) :
+    (Nat.succ n = Nat.zero) = False := by
+  unfold Nat.pow at h1
+  simp only [Nat.pred] at h2
+  simp only [Nat.succ_ne_zero]
+theorem pred2 (n : Nat) (h1 : Nat.pred (Nat.succ n) = n) (h2 : Nat.pred (Nat.succ n) = n) :
+    (Nat.succ n = Nat.zero) = False := by
+  simp only [Nat.pred] at h1
+  simp only [Nat.pred] at h2
+  simp only [Nat.succ_ne_zero]
+theorem pred_first (n : Nat) (h : Nat.pred (Nat.succ n) = n) : (Nat.succ n = Nat.zero) = False := by
+  first | (simp only [Nat.pred] at h; done) | skip
+  simp only [Nat.pred] at h
+  simp only [Nat.succ_ne_zero]
 
 def pl (l : Level) : String := match l.toNat with
   | some n => toString n
@@ -104,5 +121,7 @@ def dump (n : Name) : MetaM Unit := do
             `cnt1._simp_1_2, ``cnt1_again,
             `cnt1_again._simp_1_2, ``cnt3, `cnt3._simp_1_4, ``cnt6, `cnt6._simp_1_2, ``cnt6_again,
             `cnt6_again._simp_1_3, ``cnt8,
-            `cnt8._simp_1_4, ``cnt9, `cnt9._simp_1_2] do
+            `cnt8._simp_1_4, ``cnt9, `cnt9._simp_1_2, ``cnt4, `cnt4._simp_1_4, ``brought,
+            `brought._simp_1_4, ``pred2, `pred2._simp_1_4, ``pred_first,
+            `pred_first._simp_1_7] do
     dump n

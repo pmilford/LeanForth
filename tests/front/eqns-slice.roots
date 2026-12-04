@@ -34,3 +34,15 @@ Int.natAbs
 Int.natAbs.eq_def
 Int.natAbs.eq_1
 Int.natAbs.eq_2
+List.merge
+List.merge.eq_1
+List.merge.eq_2
+List.merge.eq_3
+List.merge.eq_def
+_private.LeanForthEqns.0.List.merge.match_1.eq_1
+_private.LeanForthEqns.0.List.merge.match_1.eq_2
+_private.LeanForthEqns.0.List.merge.match_1.eq_3
+_private.LeanForthEqns.0.List.merge.match_1.splitter
+PEmpty.elim
+_private.LeanForthEqns.0.PEmpty.elim.match_1.splitter
+exists_prop_congr

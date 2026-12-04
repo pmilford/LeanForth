@@ -90,15 +90,16 @@ T{ s" Nat explicit: n ' dbl n $ n n Nat.add =" s" by-simp-only[ ' dbl ]" ran -> 
 \ Equations the export left out (Nat.mul): not supported yet, never none.
 T{ s" Nat explicit: n n Nat.zero Nat.mul Nat.zero =" s" by-simp-only[ ' Nat.mul ]" ran -> 99 }T
 \ Nat.pred's equations realized here split its match at this level in
-\ Lean (Nat.pow.match_1's equations: a bump the data does not count,
-\ review simp-family-2 B2): the counter is not known, so the helper the
-\ second simp needs is not supported yet; the next theorem's counter is
-\ known again (the same helper made).
+\ Lean (Nat.pow.match_1's splitter: one move the data names, review
+\ simp-family-2 re-check R1): the helper the second simp needs is made
+\ (pinned Lean's cnt4._simp_1_4, tests/front/tactics/unfold/counter.lf).
 : cnt-goal ( -- c-addr u )
   s" Nat explicit: n n Nat.succ Nat.pred n = explicit: h n Nat.succ Nat.zero = False =" ;
 T{ cnt-goal s" by-simp-only[ ' Nat.pred ] at[ h ] by-simp-only[ ' Nat.succ_ne_zero ]" ran
-   -> 99 }T
-T{ cnt-goal s" by-simp-only[ ' Nat.succ_ne_zero ]" ran -> 0 }T
+   -> 0 }T
+\ getEqnsFor? giving no equations (PEmpty.elim's some #[]): Lean's simp
+\ then adds no entry, not ported: not supported yet, never its toUnfold.
+T{ pred-goal s" by-simp-only[ ' PEmpty.elim ' Nat.pred ]" ran -> 99 }T
 \ 6. After every refusal above, a run still works.
 T{ pred-goal s" by-simp-only[ ' Nat.pred ]" ran -> 0 }T
 
@@ -137,24 +138,36 @@ T{ 3 0 spu-prio 3 2 spu-prio 100 99 spu-prio 101 0 spu-prio 101 100 spu-prio
 T{ 7 ' sth-prio-now lf-simp-with-prio sth-prio-now -> 7 lf-simp-default-prio }T
 : prio-throw ( -- ) 55 throw ;
 T{ 0 ' prio-throw ' lf-simp-with-prio catch nip nip sth-prio-now -> 55 lf-simp-default-prio }T
-\ eqns.fs's mkEqns split (review simp-family-2 B2): Nat.pred's match is
-\ split here (no eq_def realized with its equations), Nat.add's inside its
-\ eq_def's realization, bne has none; its first equation new on the
-\ branch until realized.
-: data-of ( c-addr u -- d' ) decl lf-menv-elab drop ;
-T{ s" Nat.pred" data-of eqs-splits? s" Nat.add" data-of eqs-splits? s" bne" data-of eqs-splits?
-   -> true false false }T
-: pred-eq1 ( -- name ) s" Nat.pred" data-of lf-eqns-for drop drop @ eqs-of-data lf-menv-name ;
-: p-first ( -- )
-  s" Nat.pred" data-of eqs-first-new? 0 got!  pred-eq1 lf-aux-realized 1 got!
-  s" Nat.pred" data-of eqs-first-new? 2 got!  pred-eq1 lf-aux-on-branch? 3 got! ;
-T{ ' p-first probed got4 -> 0 true true false true }T
-\ Its equations on the branch already: Lean finds them (alreadyGenerated?)
-\ and runs no mkEqns, so the counter stays known and the helper is made.
-: p-eq1 ( -- ) pred-eq1 lf-aux-realized drop ;
-: cnt-text ( -- c-addr u )
-  s" by-probe by-simp-only[ ' Nat.pred ] at[ h ] by-simp-only[ ' Nat.succ_ne_zero ]" ;
-T{ ' p-eq1 probe-xt ! cnt-goal cnt-text ran ' noop probe-xt ! -> 0 }T
+\ eqns.fs's moves (review simp-family-2 re-check R1): the counter moved
+\ once for each of the data's moves not yet on the branch, the constants
+\ that came with them on the branch, the counter kept. Nat.pred: Nat.pow.
+\ match_1's splitter, eq_1, eq_2 (3), again nothing; Nat.pow's eq_def (1)
+\ brings that splitter, so Nat.pred's equations then move 2 (pinned
+\ Lean's brought._simp_1_4, counter.lf); Nat.pow's equations (3) bring it
+\ too; bne's equation is the library's (0). The counter stays known.
+: idx ( -- n ) aux aux-idx @ ;
+: unsure? ( -- flag ) aux aux-unsure @ 0<> ;
+: eqns-get ( c-addr u -- ) decl lf-eqns-get 2drop ;
+: unfold-get ( c-addr u -- ) decl lf-unfold-eqn-get if drop then ;
+: moved ( c-addr u xt -- n ) idx >r execute idx r> - ;
+: p-pred-again ( -- )
+  s" Nat.pred" ['] eqns-get moved 0 got!  s" Nat.pred" ['] eqns-get moved 1 got!
+  s" bne" ['] eqns-get moved 2 got!  unsure? 3 got! ;
+T{ ' p-pred-again probed got4 -> 0 3 0 0 false }T
+: p-brought ( -- )
+  s" Nat.pow" ['] unfold-get moved 0 got!  s" Nat.pred" ['] eqns-get moved 1 got! ;
+T{ ' p-brought probed 0 got@ 1 got@ -> 0 1 2 }T
+: p-brought-eqns ( -- )
+  s" Nat.pow" ['] eqns-get moved 0 got!  s" Nat.pred" ['] eqns-get moved 1 got! ;
+T{ ' p-brought-eqns probed 0 got@ 1 got@ -> 0 3 2 }T
+\ List.merge: eq_def, its matcher's splitter (mkEqns' split: its eq_def
+\ realized with no split), eq_1, eq_2, eq_3; unfold first: 1, then 4.
+: p-merge ( -- )
+  s" List.merge" ['] eqns-get moved 0 got!  s" List.merge" ['] unfold-get moved 1 got! ;
+T{ ' p-merge probed 0 got@ 1 got@ -> 0 5 0 }T
+: p-merge-unfold ( -- )
+  s" List.merge" ['] unfold-get moved 0 got!  s" List.merge" ['] eqns-get moved 1 got! ;
+T{ ' p-merge-unfold probed 0 got@ 1 got@ -> 0 1 4 }T
 \ lf-with-simp-neutral: neutral inside, nested too; the default after,
 \ a throw too.
 : neutral? ( -- flag ) mcfg mcfg-neutral @ 0<> ;
@@ -268,10 +281,13 @@ T{ ' p-tp probed 0 got@ -> 0 0 }T
 \ reduceMatcher? of no term: invalid.
 T{ -1 lf-reduce-matcher -> -1 false outcome-invalid }T
 \ A binder in a dependent argument is scanned in unfold's walk (the
-\ type Nat -> Nat of the Eq of two functions); the walk under the
-\ lambdas after it is not supported yet (93; Lean unfolds there).
+\ type Nat -> Nat of the Eq of two functions), and the walk goes on
+\ under the lambdas after it, as Lean's (Core.transform visits a
+\ binder's body): Nat.add unfolds there and by-rfl closes the goal. (It
+\ answered 93 while the equation slice lacked a declaration the check
+\ reads; the slice since 2026-12-04, with List.merge's closure, has it.)
 T{ s" Nat explicit: n Nat explicit: x x n Nat.add fun Nat explicit: x x n Nat.add fun ="
-   s" ' Nat.add by-unfold by-rfl" ran -> 93 }T
+   s" ' Nat.add by-unfold by-rfl" ran -> 0 }T
 
 \ ---- 1. A recursive definition without smart unfolding (Nat.add with
 \ its smart-unfolding record dropped, tests/front/test_eqn_data.py): its
@@ -284,10 +300,24 @@ T{ add-goal s" by-simp-only[ ' Nat.add ]" ran -> 0 }T
 \ rewrites; without the name again, no progress (review simp-family-2 M4).
 T{ add-goal s" by-simp-only[ ' Nat.add -' Nat.add.eq_2 ]" ran -> 500 }T
 T{ add-goal s" by-simp-only[ ' Nat.add -' Nat.add.eq_2 ' Nat.add ]" ran -> 0 }T
-\ Nat.add's on-demand record with no equations (the reader accepts one
-\ with an eq_def): no first equation new on the branch (B2).
-T{ s" tests/front/eqn-data/no-eqns-add.elab.ndjson" elab-open -> outcome-ok outcome-ok }T
-T{ s" Nat.add" data-of eqs-first-new? -> false }T
+\ Data without moves (written before 2026-12-04, test_eqn_data.py's
+\ no-moves): an on-demand realization leaves the counter not known, so
+\ the helper the second simp needs is not supported yet; equations the
+\ library holds (bne) leave it known; the next theorem's is known again.
+T{ s" tests/front/eqn-data/no-moves.elab.ndjson" elab-open -> outcome-ok outcome-ok }T
+: p-old ( -- ) s" bne" eqns-get unsure? 0 got!  s" Nat.pred" eqns-get unsure? 1 got! ;
+T{ ' p-old probed 0 got@ 1 got@ -> 0 false true }T
+: p-old-unfold ( -- ) s" Nat.add" unfold-get unsure? 0 got! ;
+T{ ' p-old-unfold probed 0 got@ -> 0 true }T
+T{ cnt-goal s" by-simp-only[ ' Nat.pred ] at[ h ] by-simp-only[ ' Nat.succ_ne_zero ]" ran
+   -> 99 }T
+T{ cnt-goal s" by-simp-only[ ' Nat.succ_ne_zero ]" ran -> 0 }T
+\ Each call's own flag (re-check R3): Nat.add's eq_def held by the library
+\ (held-def-add), its equations on demand: unfold leaves the counter
+\ known, simp [Nat.add] does not.
+T{ s" tests/front/eqn-data/held-def-add.elab.ndjson" elab-open -> outcome-ok outcome-ok }T
+: p-held ( -- ) s" Nat.add" unfold-get unsure? 0 got!  s" Nat.add" eqns-get unsure? 1 got! ;
+T{ ' p-held probed 0 got@ 1 got@ -> 0 false true }T
 T{ s" tests/front/eqns-slice.elab.ndjson" elab-open -> outcome-ok outcome-ok }T
 
 \ ---- 5. Every heap allocation of a run refused in turn: the answer or full.

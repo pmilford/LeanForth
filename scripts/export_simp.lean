@@ -223,8 +223,17 @@ all for the library, as a user's file would, and writes:
                   (unfold then uses delta); each with whether it was in
                   the library already (alreadyGenerated?, :225) or Lean
                   realizes it on demand in the user's file (realizeConst,
-                  Meta/Basic.lean:2734-2746, which bumps the helper counter)
-  eqns_left_out   a definition or matcher whose realization threw here:
+                  Meta/Basic.lean:2734-2746, which bumps the helper counter);
+                  also when getEqnsFor? gives no equations (`some #[]`).
+                  With (2026-12-04) eqns_moves and eqns_brings: the
+                  constants getEqnsFor? realizes at the caller's level when
+                  it runs in a fresh environment (each moves the counter;
+                  "Realizations at the caller's level" below), in order,
+                  and the others that came with them; unfold_moves and
+                  unfold_brings the same for getUnfoldEqnFor?. Left out
+                  when not known (the trace and the counter disagree, or
+                  a call throws in a fresh environment)
+  eqns_left_out  a definition or matcher whose realization threw here:
                   its name, so that a user's file answers unsupported
                   rather than "no equations"
   match_eqns      a matcher's equations and splitter (Match.getEquationsFor,
@@ -246,6 +255,69 @@ helpers alone, closed under their dependencies. -/
 /-- The module whose private prefix the matchers' templates take. -/
 def templateModule : Name := `LeanForthEqns
 
+/-! ### Realizations at the caller's level
+
+realizeConst (Meta/Basic.lean:2728-2748) returns at once for a constant
+already on the caller's branch (containsOnBranch); otherwise it opens a
+`Meta.realizeConst` trace node named after the constant and realizes it
+through Core.wrapAsyncAsSnapshot, whose mkChild moves the caller's
+helper counter (auxDeclNGen, CoreM.lean:576-583) by one. The realization
+itself runs in a state of its own (realizeAndReport), so the realizations
+nested in it move nothing on the caller's side and leave no node there;
+their constants come onto the caller's branch with it. -/
+
+/-- The headers of a message's `Meta.realizeConst` trace nodes, in order. -/
+partial def realizeNodes : MessageData → Array MessageData
+  | .withContext _ m => realizeNodes m
+  | .withNamingContext _ m => realizeNodes m
+  | .trace data header children =>
+      let inner := children.foldl (fun acc c => acc ++ realizeNodes c) #[]
+      if data.cls == `Meta.realizeConst then #[header] ++ inner else inner
+  | .compose a b => realizeNodes a ++ realizeNodes b
+  | .nest _ m => realizeNodes m
+  | .group m => realizeNodes m
+  | .tagged _ m => realizeNodes m
+  | _ => #[]
+
+/-- The constants made in the main module on the branch, in order. -/
+def branchNames (env : Environment) : BaseIO (Array Name) := do
+  return (← env.getLocalConstantInfos (skipTheoremSubDecls := true)).map (·.name)
+
+/-- What one call puts on the caller's branch: the constants realizeConst
+realizes at the caller's level (each moved the counter), in order, and
+the others that came with them. -/
+structure Moves where
+  moves : Array Name
+  brings : Array Name
+
+/-- What act realizes at the caller's level when it runs in env0, the
+environment just after the import: each `Meta.realizeConst` node, which
+must be one of the constants that came and as many as the counter moved;
+none when act throws or the two disagree. Every constant that came is
+new: realizeConst realizes nothing the library holds (stops otherwise). -/
+def callerMoves (env0 : Environment) (act : MetaM Unit) : MetaM (Option Moves) :=
+  withoutModifyingEnv do
+    setEnv env0
+    let before := NameSet.ofArray (← branchNames env0)
+    let i0 := (← getThe Core.State).auxDeclNGen.idx
+    let old ← getTraces
+    modifyTraces fun _ => {}
+    let ran ← try withOptions (·.setBool `trace.Meta.realizeConst true) act; pure true
+              catch _ => pure false
+    let traces ← getTraces
+    modifyTraces fun _ => old
+    let moved := (← getThe Core.State).auxDeclNGen.idx - i0
+    let came := (← branchNames (← getEnv)).filter (!before.contains ·)
+    if let some n := came.find? env0.contains then
+      throwError "{n}: realized again although the library holds it"
+    let heads ← (traces.toArray.foldl (fun acc t => acc ++ realizeNodes t.msg) #[]).mapM (·.toString)
+    unless ran && heads.size == moved do return none
+    let mut moves := #[]
+    for h in heads do
+      let [n] := came.toList.filter (toString · == h) | return none
+      moves := moves.push n
+    return some { moves, brings := came.filter (!moves.contains ·) }
+
 structure DefEqns where
   defn : Name
   eqns : Array Name
@@ -253,6 +325,9 @@ structure DefEqns where
   unfold : Option Name
   unfoldOnDemand : Bool
   recursive : Bool
+  /-- getEqnsFor?'s and getUnfoldEqnFor?'s moves, each in a fresh
+  environment; none when one of them is not known. -/
+  moves : Option (Moves × Moves)
 
 structure Realized where
   defs : Array DefEqns := #[]
@@ -277,22 +352,32 @@ def matchers (env : Environment) : Array Name := sortNames <|
 /-- Realizes a definition's equations and its eq_def as a user's unfold
 gets it (getUnfoldEqnFor? with nonRec false: the library's, recursive or
 not, else a recursive definition's realized), noting which were in the
-library before. -/
-def realizeDef (env0 : Environment) (d : Name) : MetaM (Option DefEqns × Bool) := do
-  let eqns := (← getEqnsFor? d).getD #[]
+library before and what each call realizes at the caller's level in a
+fresh environment. A record also when getEqnsFor? gives no equations
+(`some #[]`, as PEmpty.elim's: its split still realizes a splitter). -/
+def realizeDef (env0 : Environment) (withMoves : Bool) (d : Name) :
+    MetaM (Option DefEqns × Bool) := do
+  let measure (act : MetaM Unit) := if withMoves then callerMoves env0 act else pure none
+  let eqnMoves ← measure (discard <| getEqnsFor? d)
+  let unfoldMoves ← measure (discard <| getUnfoldEqnFor? d)
+  let eqns? ← getEqnsFor? d
+  let eqns := eqns?.getD #[]
   let recursive ← isRecursiveDefinition d
   let unfold ← getUnfoldEqnFor? d
-  if eqns.isEmpty && unfold.isNone then return (none, recursive)
+  if eqns?.isNone && unfold.isNone then return (none, recursive)
   let onDemand (n : Name) := !env0.contains n
   return (some { defn := d, eqns, eqnsOnDemand := eqns[0]?.any onDemand,
-                 unfold, unfoldOnDemand := unfold.any onDemand, recursive }, recursive)
+                 unfold, unfoldOnDemand := unfold.any onDemand, recursive,
+                 moves := do return (← eqnMoves, ← unfoldMoves) }, recursive)
 
-def realizeAll : MetaM Realized := do
+/-- Every definition and matcher realized; withMoves: each definition's
+moves measured too (the data's, not the export's). -/
+def realizeAll (withMoves : Bool) : MetaM Realized := do
   let env0 ← getEnv
   let mut r : Realized := {}
   for d in userDefs env0 do
     try
-      let (e?, recursive) ← realizeDef env0 d
+      let (e?, recursive) ← realizeDef env0 withMoves d
       if recursive then r := { r with recursive := r.recursive.push d }
       if let some e := e? then r := { r with defs := r.defs.push e }
     catch _ => r := { r with defFails := r.defFails + 1, failed := r.failed.push d }
@@ -303,11 +388,18 @@ def realizeAll : MetaM Realized := do
 
 def namesJson (ns : Array Name) : Json := Json.arr (ns.map nameJson)
 
+/-- The moves' members of an eqns record, none when they are not known. -/
+def movesMembers : Option (Moves × Moves) → List (String × Json)
+  | none => []
+  | some (e, u) => [("eqns_moves", namesJson e.moves), ("eqns_brings", namesJson e.brings),
+                    ("unfold_moves", namesJson u.moves), ("unfold_brings", namesJson u.brings)]
+
 def realizedRecords42 (r : Realized) : Array Json :=
   r.recursive.map (fun d => record "recursive" [("name", nameJson d)])
-  ++ r.defs.map (fun e => record "eqns"
+  ++ r.defs.map (fun e => record "eqns" <|
       [("name", nameJson e.defn), ("eqns", namesJson e.eqns), ("on_demand", toJson e.eqnsOnDemand),
-       ("unfold", (e.unfold.map nameJson).getD Json.null), ("unfold_on_demand", toJson e.unfoldOnDemand)])
+       ("unfold", (e.unfold.map nameJson).getD Json.null), ("unfold_on_demand", toJson e.unfoldOnDemand)]
+      ++ movesMembers e.moves)
   ++ r.matchers.map (fun (m, me) => record "match_eqns"
       [("matcher", nameJson m), ("eqns", namesJson me.eqnNames), ("splitter", nameJson me.splitterName),
        ("module", nameJson templateModule)])
@@ -350,7 +442,11 @@ def layerNames (r : Realized) (env : Environment) : Array Name :=
   ++ simpHelpers env
 
 def allRecords (format42 : Bool) : MetaM (Array Json) := do
-  let r ← if format42 then realizeAll else pure {}
+  let r ← if format42 then realizeAll true else pure {}
+  if format42 then
+    let known := r.defs.filter (·.moves.isSome) |>.size
+    IO.eprintln s!"export_simp --format=4.2: {r.defs.size} eqns records, {known} with their moves, \
+      {r.defs.size - known} without (not known)"
   let env ← getEnv
   let base := defeqRecords env ++ (← congrRecords env) ++ (← realizedRecords env)
     ++ (← defaultSetRecords env) ++ (← simprocRecords env)
@@ -362,7 +458,7 @@ them, unless layerOnly, then the layer's; timings and counts on stderr. -/
 def writeExport (layerOnly : Bool) : MetaM Unit := do
   let library := (← getEnv).constants.toList.map Prod.fst |>.filter (!·.isInternal)
   let t0 ← IO.monoMsNow
-  let r ← realizeAll
+  let r ← realizeAll false
   let env ← getEnv
   let extra := layerNames r env
   let t1 ← IO.monoMsNow

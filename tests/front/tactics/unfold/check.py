@@ -26,7 +26,12 @@ FILES = [(D + "unfold.lf", ["dbl", "tpl", "uf_target", "uf_at", "uf_two", "uf_li
                              "cnt6._simp_1_2=propext", "cnt6=propext",
                              "cnt6_again._simp_1_3=propext", "cnt6_again=propext",
                              "cnt8._simp_1_4=propext", "cnt8=propext",
-                             "cnt9._simp_1_2=propext", "cnt9=propext"])]
+                             "cnt9._simp_1_2=propext", "cnt9=propext",
+                             # The moves the data names (re-check R1, 2026-12-04).
+                             "cnt4._simp_1_4=propext", "cnt4=propext",
+                             "brought._simp_1_4=propext", "brought=propext",
+                             "pred2._simp_1_4=propext", "pred2=propext",
+                             "pred_first._simp_1_7=propext", "pred_first=propext"])]
 FAILED = "Tactic `unfold` failed to unfold"
 WRONG = [(D + "w-same.lf", 507, FAILED + " `dbl` in", "  n + n = n + n"),
          (D + "w-two.lf", 507, FAILED + " `dbl` in", "  n + n = n + n + n"),

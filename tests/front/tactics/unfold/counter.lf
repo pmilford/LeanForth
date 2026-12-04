@@ -148,3 +148,80 @@ theorem cnt9
   ' Nat.pow by-unfold at[ h ]
   by-simp-only[ ' Nat.succ_ne_zero ]
 end cnt9
+
+\ simp [Nat.pred]: Nat.pow.match_1's splitter (mkEqns splits Nat.pred's
+\ match at this level: splitMatch?, Elab/PreDefinition/Eqns.lean:285-308,
+\ Match.getEquationsFor, Match/MatchEqs.lean:143-151), eq_1 and eq_2 (3;
+\ re-check R1, until 2026-12-04 the 99 pin x-cnt4): cnt4._simp_1_4.
+\ Lean: theorem cnt4 (n : Nat) (h : Nat.pred (Nat.succ n) = n) :
+\           (Nat.succ n = Nat.zero) = False := by
+\         simp only [Nat.pred] at h
+\         simp only [Nat.succ_ne_zero]
+theorem cnt4
+  Nat explicit: n
+  n Nat.succ Nat.pred n = explicit: h
+  n Nat.succ Nat.zero = False =
+:= by
+  by-simp-only[ ' Nat.pred ] at[ h ]
+  by-simp-only[ ' Nat.succ_ne_zero ]
+end cnt4
+
+\ unfold Nat.pow realizes its eq_def (1), whose realization realizes
+\ Nat.pow.match_1's splitter in its own state: it comes onto the branch
+\ without moving the counter (Meta/Basic.lean:2734-2746). simp
+\ [Nat.pred] then finds the splitter there and moves eq_1 and eq_2 (2):
+\ brought._simp_1_4.
+\ Lean: theorem brought (n m : Nat) (h1 : Nat.pow n (Nat.succ m) = n)
+\           (h2 : Nat.pred (Nat.succ n) = n) : (Nat.succ n = Nat.zero) = False := by
+\         unfold Nat.pow at h1
+\         simp only [Nat.pred] at h2
+\         simp only [Nat.succ_ne_zero]
+theorem brought
+  Nat explicit: n  Nat explicit: m
+  n m Nat.succ Nat.pow n = explicit: h1
+  n Nat.succ Nat.pred n = explicit: h2
+  n Nat.succ Nat.zero = False =
+:= by
+  ' Nat.pow by-unfold at[ h1 ]
+  by-simp-only[ ' Nat.pred ] at[ h2 ]
+  by-simp-only[ ' Nat.succ_ne_zero ]
+end brought
+
+\ A second use: Nat.pred's equations and the splitter on the branch,
+\ nothing moves: pred2._simp_1_4.
+\ Lean: theorem pred2 (n : Nat) (h1 : Nat.pred (Nat.succ n) = n)
+\           (h2 : Nat.pred (Nat.succ n) = n) : (Nat.succ n = Nat.zero) = False := by
+\         simp only [Nat.pred] at h1
+\         simp only [Nat.pred] at h2
+\         simp only [Nat.succ_ne_zero]
+theorem pred2
+  Nat explicit: n
+  n Nat.succ Nat.pred n = explicit: h1
+  n Nat.succ Nat.pred n = explicit: h2
+  n Nat.succ Nat.zero = False =
+:= by
+  by-simp-only[ ' Nat.pred ] at[ h1 ]
+  by-simp-only[ ' Nat.pred ] at[ h2 ]
+  by-simp-only[ ' Nat.succ_ne_zero ]
+end pred2
+
+\ A failed first alternative that realized the splitter and Nat.pred's
+\ equations (3): they leave the branch with it, the counter stays moved,
+\ and the simp after it realizes them again (3): pred_first._simp_1_7.
+\ Lean: theorem pred_first (n : Nat) (h : Nat.pred (Nat.succ n) = n) :
+\           (Nat.succ n = Nat.zero) = False := by
+\         first | (simp only [Nat.pred] at h; done) | skip
+\         simp only [Nat.pred] at h
+\         simp only [Nat.succ_ne_zero]
+theorem pred_first
+  Nat explicit: n
+  n Nat.succ Nat.pred n = explicit: h
+  n Nat.succ Nat.zero = False =
+:= by
+  by-first
+  | by-simp-only[ ' Nat.pred ] at[ h ] by-done
+  | by-skip
+  by-end
+  by-simp-only[ ' Nat.pred ] at[ h ]
+  by-simp-only[ ' Nat.succ_ne_zero ]
+end pred_first

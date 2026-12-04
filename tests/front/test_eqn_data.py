@@ -40,19 +40,27 @@ def kind(line):
     return next(iter(json.loads(line)))
 
 
-MATCHER = next(r for r in LINES if r.startswith('{"matcher":') and '"name":["Nat","pow","match_1"]' in r)
 OWN = [r for r in LINES[1:] if r and kind(r) in es.EQN_KINDS]
-GOOD = [MATCHER] + [r for r in OWN if kind(r) != "eqns_left_out"] + \
+# The matcher records of the matchers with templates (their match_eqns records need them).
+TEMPLATED = [json.loads(r)["match_eqns"]["matcher"] for r in OWN if kind(r) == "match_eqns"]
+MATCHERS = [r for r in LINES if r.startswith('{"matcher":') and json.loads(r)["matcher"]["name"] in TEMPLATED]
+GOOD = MATCHERS + [r for r in OWN if kind(r) != "eqns_left_out"] + \
     [r for r in OWN if kind(r) == "eqns_left_out"][:2]
 E_ADD = next(r for r in GOOD if r.startswith('{"eqns":') and '"name":["Nat","add"]' in r)
 E_BNE = next(r for r in GOOD if r.startswith('{"eqns":') and '"name":["bne"]' in r)
-M_POW = next(r for r in GOOD if r.startswith('{"match_eqns":'))
+M_POW = next(r for r in GOOD if r.startswith('{"match_eqns":') and '"matcher":["Nat","pow","match_1"]' in r)
 R_ADD = '{"recursive":{"name":["Nat","add"]}}'
 X_PROD = next(r for r in GOOD if r.startswith('{"ext":') and '"Prod","ext"' in r)
 B_BNE = '{"backward_defeq":{"name":["bne","eq_1"]}}'
 L_ONE = next(r for r in GOOD if r.startswith('{"eqns_left_out":'))
 L_BNE = '{"eqns_left_out":{"name":["bne"]}}'
 L_POW_M = '{"eqns_left_out":{"name":["Nat","pow","match_1"]}}'
+
+
+def no_moves(line):
+    """An eqns record's line as the exporter wrote it before 2026-12-04: no moves members."""
+    body = json.loads(line)["eqns"]
+    return ee.text({"eqns": {k: v for k, v in body.items() if k not in es.MOVES}})
 
 
 def assemble(lines, version="4.2"):
@@ -70,7 +78,7 @@ def assemble(lines, version="4.2"):
 
 
 def swap(old, new):
-    assert old in GOOD, old
+    assert old in GOOD and new != old, old
     return assemble([new if r == old else r for r in GOOD])
 
 
@@ -82,7 +90,7 @@ def at(record):
 # name: (file text, outcome, line, code), as tests/front/eqn-data.fs expects them.
 CASES = {
     "good": (assemble(GOOD), "ok", 0, 0),
-    "v41-recursive": (assemble(GOOD, "4.1"), "invalid", 3, 11),
+    "v41-recursive": (assemble(GOOD, "4.1"), "invalid", len(MATCHERS) + 2, 11),
     "eqns-order": (swap(E_ADD, E_ADD.replace('"eq_1"],["Nat","add","eq_2"]',
                                              '"eq_2"],["Nat","add","eq_1"]')), "invalid", at(E_ADD), 37),
     "eqns-other": (swap(E_ADD, E_ADD.replace('["Nat","add","eq_2"]', '["bne","eq_1"]')),
@@ -93,7 +101,19 @@ CASES = {
                      "invalid", at(E_ADD), 37),
     "unfold-demand": (swap(E_BNE, E_BNE.replace('"unfold_on_demand":false', '"unfold_on_demand":true')),
                       "invalid", at(E_BNE), 37),
-    "eqns-none": (swap(E_BNE, E_BNE.replace('[["bne","eq_1"]]', "[]")), "invalid", at(E_BNE), 37),
+    # No equations and no eq_def: only with the moves (getEqnsFor?'s `some #[]`, as
+    # PEmpty.elim's record in GOOD); without them, refused.
+    "eqns-none": (swap(E_BNE, no_moves(E_BNE.replace('[["bne","eq_1"]]', "[]"))), "invalid", at(E_BNE), 37),
+    # The moves (2026-12-04): all four members or none, each a list of declarations.
+    "moves-some": (swap(E_ADD, E_ADD.replace(',"unfold_moves":[["Nat","add","eq_def"]]', "")),
+                   "invalid", at(E_ADD), 10),
+    "moves-list": (swap(E_ADD, E_ADD.replace('"unfold_moves":[["Nat","add","eq_def"]]', '"unfold_moves":0')),
+                   "invalid", at(E_ADD), 10),
+    "moves-unknown": (swap(E_ADD, E_ADD.replace('"unfold_moves":[["Nat","add","eq_def"]]',
+                                                '"unfold_moves":[["Nat","add","eq_9"]]')),
+                      "invalid", at(E_ADD), 12),
+    "moves-extra": (swap(E_BNE, E_BNE.replace('"eqns_brings":[]', '"eqns_brings":[],"eqns_also":[]')),
+                    "invalid", at(E_BNE), 10),
     "eqns-twice": (assemble(GOOD + [E_BNE]), "invalid", len(GOOD) + 2, 53),
     "eqns-thm": (swap(E_BNE, E_BNE.replace('"name":["bne"]', '"name":["bne","eq_1"]')),
                  "invalid", at(E_BNE), 14),
@@ -146,15 +166,21 @@ S_ADD = next(r for r in FULL if r.startswith('{"sunfold":') and '"name":["Nat","
 E_ABS = next(r for r in FULL if r.startswith('{"eqns":') and '"name":["Int","natAbs"]' in r)
 OLD_ABS = E_ABS.replace('"unfold":["Int","natAbs","eq_def"]', '"unfold":null')
 assert OLD_ABS != E_ABS
-# And Nat.add's on-demand record with its eq_def and no equations, which the reader accepts
-# (tests/front/tactics/simp-unfold/test.fs: no first equation, so mkEqns' split is not
-# counted; review simp-family-2 B2).
-E_ADD = next(r for r in FULL if r.startswith('{"eqns":') and '"name":["Nat","add"]' in r)
-NONE_ADD = E_ADD.replace('"eqns":[["Nat","add","eq_1"],["Nat","add","eq_2"]]', '"eqns":[]')
-assert NONE_ADD != E_ADD
+# And the slice's data with no moves (as the exporter wrote it before 2026-12-04): every
+# on-demand realization leaves the helper counter not known (tests/front/tactics/simp-unfold/
+# test.fs; review simp-family-2 re-check R1).
+OLD_MOVES = [no_moves(r) if r.startswith('{"eqns":') else r for r in FULL
+             if not r.startswith('{"eqns":{"eqns":[],')]   # nor a record of some #[]
+assert OLD_MOVES != FULL
+# And that data with Nat.add's eq_def held by the library and its equations on demand: unfold
+# leaves the counter known, simp [Nat.add] does not (re-check R3: each call's own flag).
+OLD_ADD = next(r for r in OLD_MOVES if r.startswith('{"eqns":') and '"name":["Nat","add"]' in r)
+HELD_ADD = OLD_ADD.replace('"unfold_on_demand":true', '"unfold_on_demand":false')
+assert HELD_ADD != OLD_ADD
 WHOLE = {"no-sunfold-add": assemble([r for r in FULL if r != S_ADD]),
          "no-unfold-natabs": assemble([OLD_ABS if r == E_ABS else r for r in FULL]),
-         "no-eqns-add": assemble([NONE_ADD if r == E_ADD else r for r in FULL])}
+         "no-moves": assemble(OLD_MOVES),
+         "held-def-add": assemble([HELD_ADD if r == OLD_ADD else r for r in OLD_MOVES])}
 
 
 def fail(message):
@@ -203,6 +229,17 @@ def finisher_cases():
             ee.text({"eqns_left_out": {"name": ["Nat", "pred"]}})]
     if out != want:
         fail(f"eqn_records: {out}")
+    # The moves (2026-12-04): kept when the export has every moved constant, a brought one it
+    # lacks dropped; a moved one it lacks leaves the record without them (not known).
+    lacks = ["_private", "LeanForthEqns", 0, "Nat", "add", "match_1", "eq_1"]
+    moves = dict(eqns_moves=[["Nat", "add", "eq_def"]], eqns_brings=[lacks],
+                 unfold_moves=[["Nat", "add", "eq_def"]], unfold_brings=[])
+    kept = es.eqn_records([("eqns", dict(eqns[1], **moves))], decls)
+    if kept != [(1, ee.text({"eqns": dict(eqns[1], **dict(moves, eqns_brings=[]))}))]:
+        fail(f"eqn_records, moves: {kept}")
+    unknown = es.eqn_records([("eqns", dict(eqns[1], **dict(moves, unfold_moves=[lacks])))], decls)
+    if unknown != [(1, ee.text({"eqns": eqns[1]}))]:
+        fail(f"eqn_records, moves not known: {unknown}")
     for records, why in (([rec, raw("eqns", name=["Nat", "add"], eqns=[["Nat", "add"]], on_demand=True,
                                     unfold=None, unfold_on_demand=False)], "no theorem"),
                          ([("eqns", dict(nat_abs[1], unfold=["Int", "natAbs"]))], "no theorem")):
@@ -219,7 +256,7 @@ def main(argv):
     fixtures("--write-fixtures" in argv)
     finisher_cases()
     print(f"equation data (format 4.2): all tests passed ({len(CASES)} fixtures, "
-          f"{len(WHOLE)} whole files, 3 finisher cases)")
+          f"{len(WHOLE)} whole files, 5 finisher cases)")
     return 0
 
 

@@ -47,13 +47,17 @@
 \   not on this theorem's branch: pinned Lean's two theorems each
 \   realizing dbl.eq_1 both name their next helper _simp_1_2 (simp family
 \   slice 2's probe, review SHOULD FIX 13).
+\ - lf-aux-brought ( name -- ): a constant that came onto the branch
+\   with another's realization (realizeConst's nested realizations run
+\   in a state of their own, realizeAndReport, and move nothing on the
+\   caller's side): on the branch, the counter kept.
 \ - lf-aux-on-branch? ( name -- flag ): containsOnBranch alone, nothing
 \   moved.
 \ - lf-aux-unsure ( -- ): the counter moved by realizations the caller
-\   cannot count (a matcher's equations mkEqns realizes, review
-\   simp-family-2 B2): until the next declaration starts, each helper
-\   name asked for (lf-aux-decl-name) is not supported yet, never a
-\   name other than Lean's.
+\   cannot count (equation data that does not name them, eqns.fs):
+\   until the next declaration starts, each helper name asked for
+\   (lf-aux-decl-name) is not supported yet, never a name other than
+\   Lean's.
 \ - lf-aux-realize ( type value src name -- d ): the declaration a
 \   realization makes in the user's file: a theorem name of type and value
 \   (closed terms over src's universe parameters, all kept), handed to the
@@ -255,9 +259,10 @@ end-structure
 : aux-b-named? ( name i -- name flag ) aux-branch slab-at @ over = ;
 : aux-on-branch? ( name -- flag )
   aux-branch slab-count ['] aux-b-named? find-index dup if nip then ;
-: lf-aux-realized ( name -- flag )
-  aux-in-theorem dup aux-on-branch? if drop false exit then
-  aux-branch slab-push lf-must aux-next true ;
+: aux-onto ( name -- flag )   \ put on the branch: whether it was not there
+  dup aux-on-branch? if drop false exit then aux-branch slab-push lf-must true ;
+: lf-aux-realized ( name -- flag ) aux-in-theorem aux-onto dup if aux-next then ;
+: lf-aux-brought ( name -- ) aux-in-theorem aux-onto drop ;
 : lf-aux-on-branch? ( name -- flag ) aux-in-theorem aux-on-branch? ;
 : lf-aux-unsure ( -- ) aux-in-theorem true aux aux-unsure ! ;
 : aux-file-decl ( name -- d true | false )

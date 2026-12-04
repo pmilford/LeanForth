@@ -37,12 +37,13 @@ create fx-buf 128 allot
 T{ s" add" nat lf-eqns-for s" add" nat lf-recursive? s" add" nat lf-unfold-eqn-for nip
    -> 0 0 outcome-unsupported false outcome-unsupported false outcome-unsupported }T
 
-\ The slice's own data: 13 recursive definitions, 5 with equations
-\ (Nat.add, bne, Nat.pow, Nat.pred, Int.natAbs), 179 left out, 1
-\ matcher's templates, 3 ext lemmas, 11 backward_defeq tags.
+\ The slice's own data: 15 recursive definitions, 7 eqns records (Nat.add,
+\ bne, Nat.pow, Nat.pred, Int.natAbs, List.merge, and PEmpty.elim's with
+\ no equations), 235 left out, 3 matchers' templates, 4 ext lemmas, 12
+\ backward_defeq tags.
 T{ s" tests/front/eqns-slice.elab.ndjson" fx eqn-data? eq-kept eqn-recursive-kind elab-count
    eqn-backward-kind elab-count eqn-left-kind elab-count
-   -> outcome-ok true 9 13 11 179 }T
+   -> outcome-ok true 14 15 12 235 }T
 \ Nat.add: recursive, eq_1 and eq_2 and eq_def, all made in the user's file.
 T{ s" add" nat lf-eqns-for rot rot cells@ -> outcome-ok
    s" add" s" eq_1" nat3 s" add" s" eq_2" nat3 2 }T
@@ -82,50 +83,75 @@ T{ s" add" s" eq_1" nat3 lf-eqns-on-demand? s" ite" top lf-unfold-on-demand? -> 
 T{ pm lf-match-eqns-for rot dup lf-match-splitter swap lf-match-eqns@ cells@
    -> true outcome-ok s" splitter" tpl s" eq_1" tpl s" eq_2" tpl 2 }T
 T{ s" bne" top lf-match-eqns-for -> 0 false outcome-ok }T
-\ The ext lemmas in file order (propext, PUnit.ext, Prod.ext), each rank 0.
-T{ 0 lf-ext@ 2 lf-ext@ 2 lf-ext-rank 2 lf-ext-keys nip
+\ The ext lemmas in file order (funext, propext, PUnit.ext, Prod.ext),
+\ each rank 0.
+T{ 1 lf-ext@ 3 lf-ext@ 3 lf-ext-rank 3 lf-ext-keys nip
    -> s" propext" top 1000 0 s" Prod" part s" ext" part lib stage-find drop 1000 0 3 }T
 T{ s" add" s" eq_1" nat3 lf-backward-defeq? s" add" s" eq_def" nat3 lf-backward-defeq?
    -> true outcome-ok false outcome-ok }T
+\ The moves (2026-12-04): Nat.add's getEqnsFor? realizes eq_def, eq_1 and
+\ eq_2 at the caller's level, bringing its matcher's splitter (the
+\ slice lacks the matcher's equations: the finisher dropped them);
+\ getUnfoldEqnFor? eq_def alone. Nat.pred's moves Nat.pow.match_1's
+\ splitter first. bne's eq_1 is the library's: nothing moves. A
+\ declaration with no record knows none.
+: add-split ( -- d )
+  0 s" _private" part s" LeanForthEqns" part 0 lib stage-tier name-seek-num drop
+  s" Nat" part s" add" part s" match_1" part s" splitter" part lib stage-find drop ;
+T{ s" add" nat lf-eqns-known? s" add" nat lf-eqns-moves cells@ s" add" nat lf-eqns-brings cells@
+   -> true s" add" s" eq_def" nat3 s" add" s" eq_1" nat3 s" add" s" eq_2" nat3 3 add-split 1 }T
+T{ s" add" nat lf-unfold-moves cells@ s" add" nat lf-unfold-brings cells@
+   -> s" add" s" eq_def" nat3 1 add-split 1 }T
+T{ s" pred" nat lf-eqns-moves cells@ s" pred" nat lf-eqns-brings nip
+   -> s" splitter" tpl s" pred" s" eq_1" nat3 s" pred" s" eq_2" nat3 3 2 }T
+T{ s" bne" top lf-eqns-known? s" bne" top lf-eqns-moves nip s" bne" top lf-unfold-moves nip
+   -> true 0 0 }T
+T{ s" add" s" eq_1" nat3 lf-eqns-known? s" add" s" eq_1" nat3 lf-eqns-moves nip -> false 0 }T
 
 \ The good fixture: the same records with two left out.
-T{ fixture good fx eq-kept eqn-left-kind elab-count -> outcome-ok 9 2 }T
+T{ fixture good fx eq-kept eqn-left-kind elab-count -> outcome-ok 14 2 }T
 
 \ A format-4.1 file has no equation kinds: error 11 at the first.
-T{ fixture v41-recursive fx elab-error-line elab-error-code -> outcome-invalid 3 11 }T
+T{ fixture v41-recursive fx elab-error-line elab-error-code -> outcome-invalid 5 11 }T
 
 \ Every damaged file refused: outcome, line, code; nothing eq-kept.
 : refused ( c-addr u -- outcome line code eq-kept )
   fx elab-error-line elab-error-code eq-kept ;
-T{ fixture eqns-order refused -> outcome-invalid 17 37 0 }T
-T{ fixture eqns-other refused -> outcome-invalid 17 37 0 }T
-T{ fixture unfold-eq1 refused -> outcome-invalid 17 37 0 }T
-T{ fixture unfold-demand refused -> outcome-invalid 20 37 0 }T
-T{ fixture eqns-none refused -> outcome-invalid 20 37 0 }T
-T{ fixture eqns-twice refused -> outcome-invalid 38 53 0 }T
-T{ fixture eqns-thm refused -> outcome-invalid 20 14 0 }T
-T{ fixture eqns-def refused -> outcome-invalid 20 14 0 }T
-T{ fixture eqns-unknown refused -> outcome-invalid 20 12 0 }T
-T{ fixture eqns-flag refused -> outcome-invalid 20 10 0 }T
-T{ fixture eqns-member refused -> outcome-invalid 20 10 0 }T
-T{ fixture match-module refused -> outcome-invalid 21 10 0 }T
-T{ fixture unfold-other refused -> outcome-invalid 17 37 0 }T
-T{ fixture match-module-two refused -> outcome-invalid 21 10 0 }T
-T{ fixture match-thm refused -> outcome-invalid 21 14 0 }T
-T{ fixture match-split refused -> outcome-invalid 21 37 0 }T
-T{ fixture match-split-thm refused -> outcome-invalid 21 14 0 }T
-T{ fixture match-order refused -> outcome-invalid 21 37 0 }T
-T{ fixture match-not refused -> outcome-invalid 21 14 0 }T
-T{ fixture rec-twice refused -> outcome-invalid 38 53 0 }T
-T{ fixture rec-thm refused -> outcome-invalid 8 14 0 }T
-T{ fixture ext-cut refused -> outcome-invalid 24 30 0 }T
-T{ fixture ext-twice refused -> outcome-invalid 38 53 0 }T
-T{ fixture back-def refused -> outcome-invalid 34 14 0 }T
-T{ fixture left-twice refused -> outcome-invalid 38 53 0 }T
+T{ fixture eqns-order refused -> outcome-invalid 22 37 0 }T
+T{ fixture eqns-other refused -> outcome-invalid 22 37 0 }T
+T{ fixture unfold-eq1 refused -> outcome-invalid 22 37 0 }T
+T{ fixture unfold-demand refused -> outcome-invalid 25 37 0 }T
+T{ fixture eqns-none refused -> outcome-invalid 25 37 0 }T
+\ The moves (2026-12-04): all four members or none, each a list of
+\ declarations; another member is refused too.
+T{ fixture moves-some refused -> outcome-invalid 22 10 0 }T
+T{ fixture moves-list refused -> outcome-invalid 22 10 0 }T
+T{ fixture moves-unknown refused -> outcome-invalid 22 12 0 }T
+T{ fixture moves-extra refused -> outcome-invalid 25 10 0 }T
+T{ fixture eqns-twice refused -> outcome-invalid 48 53 0 }T
+T{ fixture eqns-thm refused -> outcome-invalid 25 14 0 }T
+T{ fixture eqns-def refused -> outcome-invalid 25 14 0 }T
+T{ fixture eqns-unknown refused -> outcome-invalid 25 12 0 }T
+T{ fixture eqns-flag refused -> outcome-invalid 25 10 0 }T
+T{ fixture eqns-member refused -> outcome-invalid 25 10 0 }T
+T{ fixture match-module refused -> outcome-invalid 28 10 0 }T
+T{ fixture unfold-other refused -> outcome-invalid 22 37 0 }T
+T{ fixture match-module-two refused -> outcome-invalid 28 10 0 }T
+T{ fixture match-thm refused -> outcome-invalid 28 14 0 }T
+T{ fixture match-split refused -> outcome-invalid 28 37 0 }T
+T{ fixture match-split-thm refused -> outcome-invalid 28 14 0 }T
+T{ fixture match-order refused -> outcome-invalid 28 37 0 }T
+T{ fixture match-not refused -> outcome-invalid 28 14 0 }T
+T{ fixture rec-twice refused -> outcome-invalid 48 53 0 }T
+T{ fixture rec-thm refused -> outcome-invalid 12 14 0 }T
+T{ fixture ext-cut refused -> outcome-invalid 33 30 0 }T
+T{ fixture ext-twice refused -> outcome-invalid 48 53 0 }T
+T{ fixture back-def refused -> outcome-invalid 44 14 0 }T
+T{ fixture left-twice refused -> outcome-invalid 48 53 0 }T
 \ Left out and given equations or templates, either first (review L4).
-T{ fixture left-eqns refused -> outcome-invalid 38 53 0 }T
-T{ fixture eqns-left refused -> outcome-invalid 21 53 0 }T
-T{ fixture left-match refused -> outcome-invalid 38 53 0 }T
+T{ fixture left-eqns refused -> outcome-invalid 48 53 0 }T
+T{ fixture eqns-left refused -> outcome-invalid 26 53 0 }T
+T{ fixture left-match refused -> outcome-invalid 48 53 0 }T
 \ After a refusal nothing answers; the next read works again.
 T{ eqn-data? s" add" nat lf-eqns-for -> false 0 0 outcome-unsupported }T
 T{ fixture good fx eqn-data? -> outcome-ok true }T

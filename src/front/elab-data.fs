@@ -725,10 +725,27 @@ create ed-reason-names  s" erased" counted, s" not_exported" counted, 0 0 counte
 create ed-v3-kinds
   ed-kind-names elab-binders ed-kind-name over - ed-table-copy, 0 0 counted,
 
-\ ---- Members of the object value: shape? holds when it has exactly the
-\ table's keys; ed-member gives a key's value, -1 when absent.
+\ ---- Members of the object value: shape? holds when it has each of the
+\ table's keys once and no other member, where the keys after an entry
+\ "?" may be absent (members a later version of a format adds: absent,
+\ not known); ed-member gives a key's value, -1 when absent.
 : ed-member ( value key -- index ) swap ed-view json-find 0= if -1 then ;
-: ed-shape? ( value table -- flag ) swap ed-view exact-keys? ;
+: ed-holds? ( value key -- flag ) swap ed-view has-key? ;
+: ed-key-mark? ( key -- flag ) count s" ?" compare 0= ;
+: ed-keys-end? ( key -- flag ) dup count nip 0= swap ed-key-mark? or ;
+\ The keys from key to the mark or the table's end, each held by value.
+: ed-required ( value key -- value key' flag )
+  begin dup ed-keys-end? 0= while 2dup ed-holds? 0= if false exit then counted-next repeat
+  true ;
+: ed-required# ( table -- n )
+  0 swap begin dup ed-keys-end? 0= while counted-next swap 1+ swap repeat drop ;
+\ How many of the keys after the mark value holds (none without one).
+: ed-optional# ( value key -- n )
+  dup count nip 0= if 2drop 0 exit then counted-next 0 -rot
+  begin dup count nip while 2dup ed-holds? if rot 1+ -rot then counted-next repeat 2drop ;
+: ed-shape? ( value table -- flag )
+  2dup ed-required 0= if 2drop 2drop false exit then
+  ed-optional# swap ed-required# + swap ed-view members? ;
 : ed-text ( index -- c-addr u true | false ) ed-view json-string-of ;
 : ed-text= ( index c-addr u -- flag ) rot ed-text if compare 0= else 2drop false then ;
 : ed-array? ( index -- flag ) json-array ed-view json-items-of dup if nip then ;
