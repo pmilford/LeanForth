@@ -246,7 +246,7 @@ All under `.claude/work/simp-s2-review/`:
 
 ## Resolution
 
-The fix agent's commits on branch `simp-family-2c`, `493129e7..b35be33a` and the commit that adds this record;
+The fix agent's commits on branch `simp-family-2c`, `493129e7..1b28e16b` (`72e61c3a` added this record);
 not yet re-checked by an independent reviewer. Every fault named below runs from
 `tests/mutants/faults.d/simp-family-2.toml` (or `faults.toml`) and was caught, except where a gap is said.
 
@@ -284,9 +284,9 @@ not yet re-checked by an independent reviewer. Every fault named below runs from
 - **M1** — fixed in `a64139ed`: `term-eqv.fs`'s `lf-head-lambdas` (`getNumHeadLambdas`, through annotations)
   beside `eq-lams`, used by `sm-arity-ok?`; unit test with an annotation between lambdas; fault
   `head-lambdas-annotation-stops`.
-- **M2** — fixed in `c8761ae4`: `whnf.fs`'s `lf-meta-unfold-at ( e mode -- e' flag outcome )` and `unfold.fs`'s
-  `lf-unfold-step-at` take the head transparency on the stack; the `mcfg-any` field and its two words are gone,
-  so `rv-sm-any-not-reset` has no text left. Faults `unfold-const-transparency-kept`,
+- **M2** — fixed in `c8761ae4` and `1b28e16b`: `whnf.fs`'s `lf-meta-unfold-at ( e mode -- e' flag outcome )`
+  and `unfold.fs`'s `lf-unfold-step-at` take the head transparency on the stack (`lf-unfold-step`, left with no
+  caller, removed); the `mcfg-any` field and its two words are gone, so `rv-sm-any-not-reset` has no text left. Faults `unfold-const-transparency-kept`,
   `simp-unfold-any-at-configured`, `unfold-at-mode-dropped`.
 - **M3** — unit tests in `c4a908af`: `eqs-whole?` false for a let or an annotation at the body's top and for a
   matcher's constant anywhere, and `lf-eqns-get` of a definition whose type is a proposition is `0 0`. The
@@ -301,7 +301,7 @@ not yet re-checked by an independent reviewer. Every fault named below runs from
   `Meta/Tactic/Unfold.lean:40-42`).
 - **L2** — fixed in `b35be33a`.
 - **L3** — the paragraph is a dated record without status words, naming branch `simp-family-2` and commit
-  `22f59060`, in the commit that adds this record.
+  `22f59060`, in `72e61c3a`, the commit that added this record.
 - **L5** — `b35be33a`: its commit message records the `isClass?` change of `0c1495ce`; test at synthPending's
   class test (`DecidableEq Nat`), fault `synth-pending-class-quick`.
 - **L6** — fixed in `b35be33a`: `tuf-differs` and `eqs-statement`; fault `eqs-statement-sides-swapped`.
