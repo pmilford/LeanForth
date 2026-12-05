@@ -73,3 +73,20 @@ old = '''  dup sae sae-fvar @ lf-simp-fvar-origin lf-simp-erase-core'''
 new = '''  dup sae sae-id @ lf-simp-erase-core'''
 test = "python3 tests/front/tactics/simp-all/check.py"
 reason = "loop (SimpAll.lean:100) erases .fvar h alone, so an earlier change's .other rule stays: erasing the entry's current origin keeps h1 in w-stale.lf, whose goal is then not Lean's"
+
+# ---- simp/simp-all.fs: the rounds' bound (l1)
+[[fault]]
+id = "s4c-rounds-one-more"
+file = "src/front/simp/simp-all.fs"
+old = ''': sal-spend ( -- ) -1 sal sal-rounds +! sal sal-rounds @ 0> 0= if lf-unported then ;'''
+new = ''': sal-spend ( -- ) -1 sal sal-rounds +! sal sal-rounds @ 0< if lf-unported then ;'''
+test = "$GFORTH tests/front/tactics/simp-all/test.fs"
+reason = "a call given n rounds takes n + 1: the bound that stands in for Lean's maxHeartbeats is off by one"
+
+[[fault]]
+id = "s4c-rounds-unbounded"
+file = "src/front/simp/simp-all.fs"
+old = '''  begin sal-round if true exit then sal sal-mod @ while sal-spend repeat false ;'''
+new = '''  begin sal-round if true exit then sal sal-mod @ while repeat false ;'''
+test = "$GFORTH tests/front/tactics/simp-all/test.fs"
+reason = "simp_all's rounds unbounded: a run that never settles would go on until a store fills (Lean stops it by maxHeartbeats)"

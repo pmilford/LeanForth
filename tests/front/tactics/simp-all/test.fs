@@ -87,6 +87,15 @@ lf-simp-only-set
 p0 goal constant g5
 T{ g5 simp-all-goal g5 lf-instantiate! s" False.elim" head? -> 0 true }T
 
+\ ---- 5. The rounds' bound (sal-rounds-max; Lean's loop has none but
+\ maxHeartbeats): h1 : a + 0 = b with the target p takes two rounds (h1
+\ changes, then nothing): with two allowed a new goal (a b p q h1'), with
+\ one not supported (99), the entries and frames given back.
+anew  a+0 b0 lf-mk-eq s" h1" binder drop
+: rounds ( n -- g' | 0 ) s" Nat.add_zero" only-rule p0 goal swap lf-goal-simp-all-rounds ;
+T{ 2 rounds lf-goal-view lf-view-count 1 ' rounds thrown drained? -> 5 outcome-unsupported true }T
+T{ sal-rounds-max 1000 = -> true }T
+
 \ ---- 1, 3. lf-apply-simp-result (applySimpResult, Main.lean:807-822):
 \ T' False closes the goal by False.elim, of Eq.mp's proof or of the
 \ value itself (false); else the new value and T' (true): val when T' is

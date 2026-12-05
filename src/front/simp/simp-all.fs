@@ -33,7 +33,11 @@
 \   error 509 "simp_all made no progress" (simpAll, 155-156:
 \   failIfUnchanged, simp_all's default).
 \   Not supported (thrown, as main.fs refuses): what +contextual adds a
-\   rule for (a binder that is a proof, an arrow of two propositions).
+\   rule for (a binder that is a proof, an arrow of two propositions),
+\   and a run past sal-rounds-max rounds (Lean's loop is stopped only by
+\   maxHeartbeats).
+\ - lf-goal-simp-all-rounds ( goal n -- goal' | 0 ): the same with at
+\   most n rounds (tests of the bound).
 \ Lean call list: getPropHyps, addTheorem -> lf-simp-add-prop-hyps;
 \ getNondepPropHyps -> lf-goal-nondep-prop-hyps; instantiateMVars ->
 \ lf-instantiate!; eraseTheorem (per step) -> lf-simp-without; simpStep
@@ -78,6 +82,7 @@ begin-structure /sal
   field: sal-base      \ the call's first entry in sal-entries
   field: sal-asserts   \ toAssert: a run of (local type value) triples
   field: sal-clears    \ toClear: a run of free variables
+  field: sal-rounds    \ the rounds this call may still take
 end-structure
 /sal context-slab: sal-frames
 : sal ( -- frame ) sal-frames slab-last ;
@@ -122,7 +127,15 @@ end-structure
   dup sal-goal@ = if drop false exit then sal sal-goal ! true sal sal-mod ! false ;
 : sal-round ( -- closed? )
   false sal sal-mod ! sal-n ['] sal-entry any? if true exit then sal-target ;
-: sal-loop ( -- closed? ) begin sal-round if true exit then sal sal-mod @ 0= until false ;
+\ Lean's loop has no bound of its own: it repeats while a round changes
+\ something, and only maxHeartbeats stops a run that never settles, which
+\ LeanForth does not reproduce (meta-config.fs's budget counts Meta's
+\ steps, not rounds). Past the call's rounds (sal-rounds-max unless a
+\ caller gives fewer) a run is not supported (99), never a guess.
+1000 constant sal-rounds-max
+: sal-spend ( -- ) -1 sal sal-rounds +! sal sal-rounds @ 0> 0= if lf-unported then ;
+: sal-loop ( -- closed? )
+  begin sal-round if true exit then sal sal-mod @ while sal-spend repeat false ;
 
 \ ---- main's end (130-147): True cleared, the rest from the first change
 \ on asserted again and cleared.
@@ -145,11 +158,12 @@ end-structure
 \ ---- The call: its frame, its entries cut back, the goal's context.
 : sal-body ( -- goal' | 0 ) sal-init sal-loop if 0 exit then sal-finish sal-progress ;
 : sal-contextual ( -- goal' | 0 ) ['] sal-body lf-with-simp-contextual ;
-: sal-fill ( goal -- )
-  lf-goal-not-assigned dup sal sal-orig ! sal sal-goal !
+: sal-fill ( goal n -- )
+  sal sal-rounds ! lf-goal-not-assigned dup sal sal-orig ! sal sal-goal !
   sal-entries slab-count sal sal-base ! ;
-: sal-run ( goal -- goal' | 0 ) sal-fill sal sal-orig @ ['] sal-contextual lf-with-goal ;
-: sal-scoped ( goal -- goal' | 0 ) sal-entries ['] sal-run lf-with-cut ;
-: lf-goal-simp-all ( goal -- goal' | 0 ) sal-frames ['] sal-scoped lf-with-record ;
+: sal-run ( goal n -- goal' | 0 ) sal-fill sal sal-orig @ ['] sal-contextual lf-with-goal ;
+: sal-scoped ( goal n -- goal' | 0 ) sal-entries ['] sal-run lf-with-cut ;
+: lf-goal-simp-all-rounds ( goal n -- goal' | 0 ) sal-frames ['] sal-scoped lf-with-record ;
+: lf-goal-simp-all ( goal -- goal' | 0 ) sal-rounds-max lf-goal-simp-all-rounds ;
 
 base !   \ the BASE this file was loaded with
