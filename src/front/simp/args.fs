@@ -41,7 +41,8 @@
 \   default set (simp's, simpa's), where a root of the data refused while
 \   xt ran (default-set.fs's lf-simp-data-refused?) is error 504 in place
 \   of xt's own outcome. Both are here, where simp faces the tactics, so
-\   that the data layer (default-set.fs) requires no tactic file.
+\   that the data layer (default-set.fs) requires no tactic file directly
+\   (it still loads tactic-run.fs through theorems.fs and aux-lemma.fs).
 \ - lf-simp-locs ( goal i -- goal target? fvars ): whether the target is
 \   a location, and the hypotheses named, in order, resolved in the main
 \   goal's context after the set (tactic-core.fs's lf-with-location; no

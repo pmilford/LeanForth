@@ -309,6 +309,8 @@ begin-structure /ed-bk
 end-structure
 \ An eliminator's key, kind and target types (cells), as the table
 \ compares it; ed-key-one holds the type of a key made for one type.
+\ ed-key-types and ed-key-types# stay adjacent: ed-key-types@ reads them
+\ as a pair (cell-pair@).
 begin-structure /ed-key
   field: ed-key-kind   field: ed-key-types   field: ed-key-types#   field: ed-key-one
 end-structure
