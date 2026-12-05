@@ -1,0 +1,14 @@
+\ Lean: theorem w_stale (a b c : Nat) (p q : Prop) (h1 : p ∧ a + 0 = b) (h2 : b + 0 = c) :
+\   q := by simp_all only [Nat.add_zero, true_and]
+\ Refused as Lean refuses it (error 89), with Lean's goal: Lean's loop
+\ erases a changed hypothesis's .fvar h alone (SimpAll.lean:100), so the
+\ rule of h1's first change (p ∧ a = b: p = True and a = b) stays in the
+\ set; when h1 has become p ∧ a = c, that stale rule makes it True and it
+\ is cleared, leaving h2 : b = c alone. (Reviewer probe a23.)
+theorem w_stale
+  Nat explicit: a Nat explicit: b Nat explicit: c  Prop explicit: p Prop explicit: q
+  p a 0 + b = ∧ explicit: h1  b 0 + c = explicit: h2
+  q
+:= by
+  by-simp-all-only[ ' Nat.add_zero ' true_and ]
+end w_stale

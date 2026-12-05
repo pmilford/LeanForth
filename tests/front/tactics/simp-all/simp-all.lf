@@ -148,3 +148,17 @@ theorem sa_rhs
 := by
   by-simp-all-only[ ' Nat.add_zero ]
 end sa_rhs
+
+\ The hypotheses of w-stale.lf (Lean's stale rule: SimpAll.lean:100
+\ erases .fvar h alone, so the rule of an earlier change stays in the
+\ set) with a target they close: Lean's term node for node. (Reviewer
+\ probe a24.)
+\ Lean: theorem sa_stale_close (a b c : Nat) (p : Prop) (h1 : p ∧ a + 0 = b)
+\   (h2 : b + 0 = c) : a = c := by simp_all only [Nat.add_zero, true_and]
+theorem sa_stale_close
+  Nat explicit: a Nat explicit: b Nat explicit: c  Prop explicit: p
+  p a 0 + b = ∧ explicit: h1  b 0 + c = explicit: h2
+  a c =
+:= by
+  by-simp-all-only[ ' Nat.add_zero ' true_and ]
+end sa_stale_close

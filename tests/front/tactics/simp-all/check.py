@@ -21,7 +21,7 @@ FILES = [(D + "simp-all.lf", ["sa_hyp=propext", "sa_p2=propext", "sa_rules=prope
                               "sa_false=propext", "sa_false_hyp", "sa_true", "sa_each=propext",
                               "sa_named=propext", "sa_and=propext", "sa_after=propext",
                               "sa_default=propext", "sa_default_rules=propext",
-                              "sa_late=propext", "sa_rhs=propext"])]
+                              "sa_late=propext", "sa_rhs=propext", "sa_stale_close=propext"])]
 NO_PROGRESS = "simp_all made no progress"
 UNSOLVED = "unsolved goals"
 WRONG = [(D + "w-no-progress.lf", 509, NO_PROGRESS, ""),
@@ -32,7 +32,8 @@ WRONG = [(D + "w-no-progress.lf", 509, NO_PROGRESS, ""),
          (D + "w-p2.lf", 89, UNSOLVED, "a b : Nat\nh1 : a = 3\nh2 : b = 3\n⊢ 3 = 4"),
          (D + "w-false.lf", 89, UNSOLVED, "a : Nat\np : Prop\nh : ¬a = 1\n⊢ p"),
          (D + "w-star.lf", 515, "unexpected token '*'; expected ']'", ""),
-         (D + "w-named.lf", 89, UNSOLVED, "a b : Nat\nh : a = b\np : Prop\nhq : b + 1 = 3\n⊢ p")]
+         (D + "w-named.lf", 89, UNSOLVED, "a b : Nat\nh : a = b\np : Prop\nhq : b + 1 = 3\n⊢ p"),
+         (D + "w-stale.lf", 89, UNSOLVED, "a b c : Nat\np q : Prop\nh2 : b = c\n⊢ q")]
 NOT_YET = "not supported yet: this case of the tactic"
 UNSUPPORTED = [(D + "u-arrow.lf", 99, NOT_YET)]
 

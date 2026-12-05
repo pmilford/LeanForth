@@ -28,6 +28,8 @@ theorem sa_default_rules (p : Prop) (h : p ∧ True) : p ∧ p := by simp_all [a
 theorem sa_late (a b : Nat) (p : Prop) (h2 : ¬b = a) (h1 : a + 0 = b) : p ∨ a + 0 = 0 := by
   simp_all only [Nat.add_zero, not_true_eq_false]
 theorem sa_rhs (a b : Nat) (h : a = b + 0) : a = b := by simp_all only [Nat.add_zero]
+theorem sa_stale_close (a b c : Nat) (p : Prop) (h1 : p ∧ a + 0 = b) (h2 : b + 0 = c) :
+    a = c := by simp_all only [Nat.add_zero, true_and]
 -- u-arrow.lf's, which LeanForth does not support yet (contextual): Lean accepts it.
 theorem u_arrow (a : Nat) (p : Prop) (h : a + 0 = a → p) : p := by
   simp_all only [Nat.add_zero]
@@ -57,5 +59,5 @@ def dump (n : Name) : MetaM Unit := do
 #eval do
   for n in [``sa_hyp, ``sa_p2, ``sa_rules, ``sa_false, ``sa_false_hyp, ``sa_true, ``sa_each,
       ``sa_named, ``sa_and, ``sa_after, ``sa_default, ``sa_default_rules, ``sa_late,
-      ``sa_rhs] do
+      ``sa_rhs, ``sa_stale_close] do
     dump n

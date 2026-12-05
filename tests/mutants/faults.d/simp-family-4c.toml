@@ -64,3 +64,12 @@ old = '''  dup lf-meta-head-args >r s" OfNat.ofNat" lf-meta-const-named? r@ 2 > 
 new = '''  dup lf-meta-head-args >r s" OfNat.ofNat" lf-meta-const-named? r@ 3 = and'''
 test = "$GFORTH tests/front/tactics/dsimp/test.fs"
 reason = "isOfNatNatLit takes 3 or more arguments (Main.lean:40): a function-typed numeral applied is visited by dsimp, its annotated argument refused"
+
+# ---- simp/simp-all.fs: Lean's stale .other rule (m1)
+[[fault]]
+id = "s4c-sal-erase-id"
+file = "src/front/simp/simp-all.fs"
+old = '''  dup sae sae-fvar @ lf-simp-fvar-origin lf-simp-erase-core'''
+new = '''  dup sae sae-id @ lf-simp-erase-core'''
+test = "python3 tests/front/tactics/simp-all/check.py"
+reason = "loop (SimpAll.lean:100) erases .fvar h alone, so an earlier change's .other rule stays: erasing the entry's current origin keeps h1 in w-stale.lf, whose goal is then not Lean's"

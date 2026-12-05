@@ -17,3 +17,5 @@ theorem w_false (a : Nat) (p : Prop) (h : ¬(a + 0 = 1)) : p := by
 theorem w_star (a b : Nat) (h : a = b) : b = a := by simp_all only [*]
 theorem w_named (a b : Nat) (h : a = b) (hq : a + 1 = 3) (p : Prop) : p := by
   simp_all only [h]
+theorem w_stale (a b c : Nat) (p q : Prop) (h1 : p ∧ a + 0 = b) (h2 : b + 0 = c) : q := by
+  simp_all only [Nat.add_zero, true_and]
