@@ -35,8 +35,10 @@
 \   images bound again by lf-mk-lambda-fvars (lf-mk-forall-fvars), the
 \   locals dropped, and that given to post (the node itself when every
 \   image is its part; the inner binders are never given to pre or post);
-\   an application's argument at an instance-implicit parameter of its
-\   head's image (getFunInfoNArgs, fun-info.fs's lf-meta-fun-info) is its
+\   an application's argument at a parameter of its head's image that
+\   FunInfo marks isInstance (getFunInfoNArgs, fun-info.fs's
+\   lf-meta-fun-deps and lf-param-instance?: a class type under a binder
+\   that is not explicit) is its
 \   own image, not visited; a let is unsupported (visitLet not ported,
 \   so usedLetOnly, which only drops let variables, never applies).
 \ - lf-zeta-delta-fvar ( e fvar -- e' ): zetaDeltaFVars e #[fvar]: every
@@ -156,23 +158,25 @@ end-structure
   dup lf-meta-app? if xf-app exit then
   xf-n 1 = if xf-one exit then 0 xf-image@ 1 xf-image@ rot lf-meta-rebuilt lf-must ;
 
-\ ---- skipInstances (Meta's): an argument at an instance-implicit
-\ parameter of the head's image (part 0's) is its own image, unvisited
-\ (getFunInfoNArgs). A lambda head's parameter i is its binder i
-\ (inferType's pi has the lambda's binders), its kind as its record
-\ gives it (telescope.fs's lf-binder-of, which withLocalDecl reads too;
-\ fun-info.fs refuses a recorded store binder); one past its lambdas or
-\ with no record unsupported.
+\ ---- skipInstances (Meta's, Transform.lean:138-146): an argument at a
+\ parameter of the head's image (part 0's) that FunInfo marks isInstance
+\ (getFunInfoNArgs; fun-info.fs's lf-param-instance?: a class type past
+\ the pis under a binder that is not explicit, FunInfo.lean:111) is its
+\ own image, unvisited. A lambda head's parameter i is its binder i
+\ (inferType's pi has the lambda's binders): its kind as its record gives
+\ it (telescope.fs's lf-pi-kind, which withLocalDecl reads too; fun-info.fs
+\ refuses a recorded store binder) and its domain (lf-type-instance?);
+\ one past its lambdas or with no record unsupported.
 : xf-lam-at ( lam i -- lam' flag )
   begin over lf-term-lam? over 0> and while 1- swap lf-term-second@ swap repeat
   drop dup lf-term-lam? ;
+: xf-binder ( lam -- type kind ) dup lf-term-first@ swap lf-pi-kind 0= if lf-unported then ;
 : xf-lam-instance? ( i lam -- flag )
-  swap xf-lam-at if lf-binder-of else drop false then 0= if lf-unported then
-  nip lf-binder-instance = ;
+  swap xf-lam-at 0= if lf-unported then xf-binder lf-type-instance? lf-must ;
 : xf-instance? ( k -- flag )   \ part k > 0 of an application
   1- 0 xf-image@ dup lf-term-lam? if xf-lam-instance? exit then
-  xf-n 1- lf-meta-fun-info lf-must over >
-  if lf-meta-param drop lf-binder-instance = else drop false then ;
+  xf-n 1- lf-meta-fun-deps lf-must over >
+  if lf-param-instance? lf-must else drop false then ;
 : xf-skip? ( k -- flag )
   dup 0= xf-meta? 0= or xf-e lf-meta-app? 0= or if drop false exit then xf-instance? ;
 

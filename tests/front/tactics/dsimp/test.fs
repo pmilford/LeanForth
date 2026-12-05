@@ -241,17 +241,42 @@ s" id" to-unfold
 T{ sm-depth-max 1- ids lf-simp-reduce sm-depth-max ids ' lf-simp-reduce thrown
    -> a0 outcome-unsupported }T
 
-\ ---- 2. skipInstances at a lambda head (transform.fs): fun [i : Nat] =>
-\ Nat.zero applied to an annotated a: the argument at the instance
-\ binder is not visited (dsimp would refuse the annotation), the
-\ application beta-reduced to Nat.zero; at a default binder it is
-\ visited, unsupported; (fun i => f) a b: b past the head's lambdas,
-\ unsupported.
+\ ---- 2. skipInstances (transform.fs): an argument is skipped when
+\ FunInfo's isInstance holds (FunInfo.lean:111: a class type under a
+\ binder that is not explicit), not by the binder's kind alone. At a
+\ lambda head: fun {i : Decidable q} => Nat.zero applied to an
+\ annotated d is Nat.zero (the argument not visited: dsimp would refuse
+\ the annotation), and so is fun [i : Decidable q] => ..; at
+\ fun [i : Nat] => Nat.zero (no class) and at a default binder the
+\ argument is visited, unsupported; (fun i => f) a b: b past the head's
+\ lambdas, unsupported.
 : annot-a ( -- e ) a0 lf-annot-match lf-annot made ;
 nat nat lf-term-pi lf-made! s" f" binder constant f0
+0 lf-term-sort lf-made! s" r" binder constant r0
+: dec-r ( -- t ) s" Decidable" c0 r0 lf-mk-app ;
+dec-r s" dr" binder constant dr0
+: lam-dq ( kind -- lam )
+  >r dec-r s" Nat.zero" c0 lf-term-lam lf-made! dup s" i" lfa-intern r> lf-pres-binder! made ;
+: annot-dq ( -- e ) dr0 lf-annot-match lf-annot made ;
 lf-simp-only-set
-T{ lf-binder-instance lam0 annot-a lf-mk-app dsimped zero? -> true }T
+T{ lf-binder-implicit lam-dq annot-dq lf-mk-app dsimped zero? -> true }T
+T{ lf-binder-instance lam-dq annot-dq lf-mk-app dsimped zero? -> true }T
+T{ lf-binder-instance lam0 annot-a lf-mk-app ' dsimped thrown -> outcome-unsupported }T
 T{ lf-binder-default lam0 annot-a lf-mk-app ' dsimped thrown -> outcome-unsupported }T
+\ At a constant head: @inferInstance Nat a, its [i : α] no class (α a
+\ variable): visited, unsupported for an annotated a (Lean visits it);
+\ @ite_self Nat r d a, its {d : Decidable r} a class: d not visited by
+\ Meta.transform with skipInstances (a pre that refuses an annotation),
+\ which visits ite_self's explicit a.
+: inst-nat ( e -- e' ) s" inferInstance" nat lf-level! lf-mk-const1 nat lf-mk-app swap lf-mk-app ;
+T{ a0 inst-nat same? annot-a inst-nat ' dsimped thrown -> true outcome-unsupported }T
+: no-annot ( e -- e step ) dup lf-annot? if lf-unported then lf-tf-continue ;
+: no-annot-run ( e -- e' ) ['] no-annot ['] lf-tf-post-none lf-meta-transform ;
+: ite-self ( d a -- e )
+  >r >r s" ite_self" nat lf-level! lf-mk-const1 nat lf-mk-app r0 lf-mk-app r> lf-mk-app
+  r> lf-mk-app ;
+T{ annot-dq a0 ite-self dup no-annot-run eqv? dr0 annot-a ite-self ' no-annot-run thrown
+   -> true outcome-unsupported }T
 : lam-f ( -- lam ) nat f0 lf-term-lam lf-made! dup s" i" lfa-intern lf-binder-default
   lf-pres-binder! made ;
 T{ lam-f a0 lf-mk-app b0 lf-mk-app ' dsimped thrown -> outcome-unsupported }T

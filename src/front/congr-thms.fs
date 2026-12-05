@@ -16,13 +16,11 @@
 \   whose earlier parameters is eq (shouldUseSubsingletonInst), else
 \   fixed; any other eq; then every parameter a later eq or fixed one
 \   depends on is fixed.
-\ - lf-param-instance? ( i -- flag outcome ): FunInfo's isInstance of
-\   parameter i of the last lf-meta-fun-deps, as the kinds read it.
 \ - lf-congr-plain? ( n -- flag ): every kind fixed or eq (mkCongrSimp?'s
 \   test: simp builds its proof with congrArg, congrFun' and congr).
-\ isInstance (FunInfo.lean:111: a class type under a binder that is not
-\ explicit) and isDecInst (:117: Decidable past the pis) are read from
-\ the parameter type's head name (fun-info.fs's lf-param-head): a head
+\ isInstance is fun-info.fs's lf-param-instance? (FunInfo.lean:111), and
+\ isDecInst (:117: Decidable past the pis) is read from the parameter
+\ type's head name the same way (fun-info.fs's lf-param-head): a head
 \ that is a definition, which Lean's isClass? and forallTelescopeReducing
 \ unfold, answers unsupported where it decides, as does an undecided
 \ head; an instance parameter of a constructor (getClassSubobjectMask?,
@@ -41,7 +39,6 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 require ../lib/lib.fs
 require ../lib/slab.fs
 require ./meta-env.fs
-require ./elab-data.fs
 require ./fun-info.fs
 
 0 constant lf-ck-fixed   1 constant lf-ck-eq   2 constant lf-ck-cast
@@ -55,29 +52,22 @@ end-structure
 : ck-kind! ( kind i -- ) ck-kinds slab-at ! ;
 : ck-bit? ( mask i -- flag ) 1 swap lshift and 0<> ;
 
-\ ---- A head name's facts.
-: ck-decl-kind ( name -- kind ) lf-menv-find ok? if lf-menv-kind else drop -1 then ;
-: ck-defn? ( name -- flag ) ck-decl-kind lf-kind-definition = ;
-: ck-class? ( name -- flag )
-  lf-menv-data-decl if elab-class-of dup if nip then else false then ;
+\ ---- A parameter's facts.
 : ck-ctor! ( f -- )
-  dup lf-term-const? if lf-const-name ck-decl-kind lf-kind-constructor =
+  dup lf-term-const? if lf-const-name lf-name-decl-kind lf-kind-constructor =
   else drop false then
   cks cks-ctor ! ;
-: ck-undecided ( name -- flag outcome )
-  ck-defn? if false outcome-unsupported else false outcome-ok then ;
-: ck-named-inst ( name -- flag outcome )
-  dup ck-class? 0= if ck-undecided exit then
-  drop cks cks-ctor @ if false outcome-unsupported else true outcome-ok then ;
-\ isInstance: a class past the pis, under a binder that is not explicit.
+\ isInstance (fun-info.fs's lf-param-instance?); an instance parameter of
+\ a constructor (getClassSubobjectMask?, a class constructor's subobject
+\ fields) unsupported (SL2).
+: ck-subobject ( flag -- flag outcome )
+  dup cks cks-ctor @ and if drop false outcome-unsupported else outcome-ok then ;
 : ck-instance? ( i -- flag outcome )
-  dup lf-meta-param drop lf-binder-default = if drop false outcome-ok exit then
-  lf-param-head dup 0< if drop false outcome-unsupported exit then
-  ?dup if ck-named-inst else false outcome-ok then ;
+  lf-param-instance? ok-then? if ck-subobject else false swap then ;
 \ isDecInst: Decidable past the pis.
 : ck-dec-inst? ( i -- flag outcome )
   lf-param-head dup s" Decidable" lf-name-dotted?
-  if drop true outcome-ok else ck-undecided then ;
+  if drop true outcome-ok else lf-head-other then ;
 
 \ ---- getCongrSimpKinds' loop (CongrTheorems.lean:189-211).
 : ck-eq-at? ( mask j -- flag )
@@ -114,8 +104,5 @@ end-structure
   ok-then? if ck-kinds-run else no-result then ;
 : lf-congr-plain? ( n -- flag )
   true swap 0 ?do i lf-congr-kind lf-ck-eq lf-ck-fixed one-of2? and loop ;
-\ FunInfo's isInstance of parameter i of the last lf-meta-fun-deps (no
-\ constructor's subobject question: simpAppUsingCongr's, simp/main.fs).
-: lf-param-instance? ( i -- flag outcome ) false cks cks-ctor ! ck-instance? ;
 
 base !   \ the BASE this file was loaded with

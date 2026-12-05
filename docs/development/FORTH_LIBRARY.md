@@ -2190,9 +2190,11 @@ files (`src/front/simp/theorems.fs` inserts, `rewrite.fs` queries with
 `tests/front/simp-meta.fs`. The same branch adds the shared Meta words
 those files need: meta-config.fs's whnfCore settings and simp's three
 scopes, `lf-with-new-depth` (meta-must.fs), `lf-meta-fun-deps`
-(fun-info.fs), `lf-congr-simp-kinds` and `lf-param-instance? ( i -- flag
-outcome )` (FunInfo's isInstance of parameter i, simp's congruence step;
-both in the new `congr-thms.fs`) and app-builder.fs's `mkOfEqTrue`, `mkEqTrue`,
+(fun-info.fs), `lf-congr-simp-kinds` (the new `congr-thms.fs`) and
+`lf-param-instance? ( i -- flag outcome )` (FunInfo's isInstance of
+parameter i, simp's congruence step; moved to fun-info.fs by simp family
+slice 4's review B2, where Meta.transform's skipInstances uses it too,
+with `lf-type-instance?` for a lambda head's binder) and app-builder.fs's `mkOfEqTrue`, `mkEqTrue`,
 `mkEqFalse`, the shortcuts of `mkCongrFun` and `mkCongr`,
 `lf-arrow? ( t -- flag )` (Expr.isArrow: a pi whose body has no loose
 bound variable; simp's dependent arguments) and

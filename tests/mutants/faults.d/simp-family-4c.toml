@@ -21,3 +21,28 @@ old = '''  sar sar-kind ! false sar sar-star ! swap sar-starless swap ['] sar-ru
 new = '''  sar sar-kind ! false sar sar-star ! over >r ['] sar-rule lf-tac-args-from r> sar-starless drop'''
 test = "$GFORTH tests/front/tactics/dsimp/test.fs"
 reason = "Lean's parser refuses '* before any item is elaborated: checked after the items, -' h before '* answers 99, not 515"
+
+# ---- fun-info.fs and transform.fs: FunInfo's isInstance (B2)
+[[fault]]
+id = "s4c-instance-by-kind"
+file = "src/front/transform.fs"
+old = '''  if lf-param-instance? lf-must else drop false then ;'''
+new = '''  if lf-meta-param drop lf-binder-instance = else drop false then ;'''
+test = "$GFORTH tests/front/tactics/dsimp/test.fs"
+reason = "skipInstances by the binder's kind, not FunInfo's isInstance (FunInfo.lean:111): @ite_self's {d : Decidable r} visited, @inferInstance's [i : α] skipped"
+
+[[fault]]
+id = "s4c-lambda-instance-by-kind"
+file = "src/front/transform.fs"
+old = '''  swap xf-lam-at 0= if lf-unported then xf-binder lf-type-instance? lf-must ;'''
+new = '''  swap xf-lam-at 0= if lf-unported then xf-binder nip lf-binder-instance = ;'''
+test = "$GFORTH tests/front/tactics/dsimp/test.fs"
+reason = "a lambda head's skipInstances by the binder's kind: fun {i : Decidable r} => .. visits its class argument, fun [i : Nat] => .. skips a non-class one"
+
+[[fault]]
+id = "s4c-explicit-class-instance"
+file = "src/front/fun-info.fs"
+old = '''  swap lf-binder-default = if drop false outcome-ok else fi-class-name then ;'''
+new = '''  nip fi-class-name ;'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "isInstance needs a binder that is not explicit (FunInfo.lean:111: a structure's explicit class fields are no instances)"

@@ -31,6 +31,18 @@
 \   lf-param-fwd-deps? ( i -- flag ), lf-param-head ( i -- name ) (its
 \   type's head past the pis: a constant's name, 0 none, -1 undecided)
 \   and lf-fun-result-deps ( -- mask ); valid as lf-meta-param is.
+\ - lf-param-instance? ( i -- flag outcome ): FunInfo's isInstance of
+\   parameter i of the last lf-meta-fun-deps (FunInfo.lean:111): its
+\   type's head past the pis a class, its binder not explicit (simp's
+\   congruence kinds and simpAppUsingCongr, Meta.transform's
+\   skipInstances); lf-type-instance? ( type kind -- flag outcome ) the
+\   same of a binder's type and kind (a lambda head's parameter,
+\   transform.fs) and lf-kind-instance? ( kind name -- flag outcome ) of
+\   a kind and a type's head name. A head that is a definition (isClass?
+\   unfolds it) or undecided answers unsupported; lf-head-other ( name
+\   -- false outcome ) is that answer for a head that is not the one
+\   sought (isDecInst's Decidable, congr-thms.fs), and lf-name-decl-kind
+\   ( name -- kind ) the kind of name's declaration, -1 for none.
 \ - lf-meta-class-none? ( type -- flag ): Lean's isClassQuick? answers
 \   none: past its pis, the head is a free variable, an unassigned
 \   metavariable, a Sort, a literal or a bound variable (false: it might
@@ -64,6 +76,7 @@ require ../present/binder-table.fs
 require ./mvars.fs
 require ./instantiate.fs
 require ./meta-spine.fs
+require ./elab-data.fs
 require ./meta-env.fs
 require ./whnf.fs
 require ./infer.fs
@@ -261,3 +274,22 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-fvar lf-tag-lit lf-tag-bvar 5 lf-tags
 : lf-param-head ( i -- name ) fi-deps slab-at cell+ @ ;
 : lf-param-fwd-deps? ( i -- flag ) 1 swap lshift fi-state fi-fwd @ and 0<> ;
 : lf-fun-result-deps ( -- mask ) fi-state fi-result @ ;
+
+\ ---- isInstance (FunInfo.lean:111): className? (isClass? of the
+\ parameter's type) is some and the binder is not explicit. The class is
+\ read from the type's head name past the pis (fi-head-name): a constant
+\ the elaboration data records as a class is one; a definition, which
+\ isClass? unfolds, and an undecided head (-1) answer unsupported; any
+\ other constant and 0 are none.
+: lf-name-decl-kind ( name -- kind ) lf-menv-find ok? if lf-menv-kind else drop -1 then ;
+: lf-head-other ( name -- false outcome )
+  lf-name-decl-kind lf-kind-definition = if false outcome-unsupported else false outcome-ok then ;
+: fi-class? ( name -- flag ) lf-menv-data-decl if elab-class-of dup if nip then else false then ;
+: fi-class-name ( name -- flag outcome )
+  dup 0< if drop false outcome-unsupported exit then ?dup 0= if false outcome-ok exit then
+  dup fi-class? if drop true outcome-ok else lf-head-other then ;
+: lf-kind-instance? ( kind name -- flag outcome )
+  swap lf-binder-default = if drop false outcome-ok else fi-class-name then ;
+: lf-type-instance? ( type kind -- flag outcome ) swap fi-head-name lf-kind-instance? ;
+: lf-param-instance? ( i -- flag outcome )
+  dup lf-meta-param drop swap lf-param-head lf-kind-instance? ;

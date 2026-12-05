@@ -213,14 +213,24 @@ T{ pj0 lf-proj-no mcfg-proj-bits with-bits pj0 lf-proj-yes mcfg-proj-bits with-b
    -> pj0 outcome-ok pj0 outcome-ok }T
 \ A type whose head past the pis is a lambda: undecided, -1.
 T{ lam-n n0 lf-mk-app fi-head-name -> -1 }T
-\ The head-name facts of congr-thms.fs one by one: Nat no class, so no
-\ instance; id a definition Lean would unfold, undecided; a class under a
-\ constructor (getClassSubobjectMask?, SL2) unsupported; a name no
-\ declaration has no kind.
+\ isInstance's head-name facts (fun-info.fs) one by one, under an
+\ implicit binder: Nat no class, so no instance; id a definition Lean
+\ would unfold, undecided; Decidable a class, an instance; an undecided
+\ head (-1) unsupported, none (0) no instance; a name no declaration has
+\ no kind and no class. Under an explicit binder a class is no instance
+\ (FunInfo.lean:111); under an inst-implicit one Nat is none. A class
+\ under a constructor (getClassSubobjectMask?, SL2) is unsupported
+\ (congr-thms.fs).
 : nm ( c-addr u -- name ) lfa-intern ;
-T{ s" Nat" nm ck-named-inst s" id" nm ck-named-inst -> false outcome-ok false outcome-unsupported }T
-T{ true cks cks-ctor ! s" Decidable" nm ck-named-inst false cks cks-ctor ! -> false outcome-unsupported }T
-T{ s" No.such.name" nm dup ck-decl-kind swap ck-class? -> -1 false }T
+: imp? ( name -- flag outcome ) lf-binder-implicit swap lf-kind-instance? ;
+T{ s" Nat" nm imp? s" id" nm imp? -> false outcome-ok false outcome-unsupported }T
+T{ s" Decidable" nm imp? -1 imp? 0 imp? -> true outcome-ok false outcome-unsupported false outcome-ok }T
+T{ s" No.such.name" nm dup lf-name-decl-kind swap imp? -> -1 false outcome-ok }T
+T{ lf-binder-default s" Decidable" nm lf-kind-instance? lf-binder-instance s" Nat" nm lf-kind-instance?
+   -> false outcome-ok false outcome-ok }T
+T{ true cks cks-ctor ! true ck-subobject false ck-subobject false cks cks-ctor !
+   -> false outcome-unsupported false outcome-ok }T
+T{ true ck-subobject -> true outcome-ok }T
 \ On ite's facts with its instance's head changed: undecided (-1) and a
 \ definition head refused; Decidable with no eq parameter before it fixed.
 T{ ite-c lf-congr-simp-kinds -> 5 outcome-ok }T
