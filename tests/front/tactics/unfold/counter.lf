@@ -225,3 +225,26 @@ theorem pred_first
   by-simp-only[ ' Nat.pred ] at[ h ]
   by-simp-only[ ' Nat.succ_ne_zero ]
 end pred_first
+
+\ Two definitions in one simp list, in both orders (second re-check of
+\ 2026-12-04). Nat.pow's equations move its eq_def, eq_1 and eq_2 (3)
+\ and bring Nat.pow.match_1's splitter, so Nat.pred's then move only
+\ eq_1 and eq_2 (2): pow_pred._simp_1_6. Nat.pred's first move the
+\ splitter too (3), then Nat.pow's 3: pred_pow._simp_1_7.
+\ Lean: theorem pow_pred (n : Nat) : (Nat.succ n = Nat.zero) = False := by
+\         simp only [Nat.pow, Nat.pred, Nat.succ_ne_zero]
+theorem pow_pred
+  Nat explicit: n
+  n Nat.succ Nat.zero = False =
+:= by
+  by-simp-only[ ' Nat.pow ' Nat.pred ' Nat.succ_ne_zero ]
+end pow_pred
+
+\ Lean: theorem pred_pow (n : Nat) : (Nat.succ n = Nat.zero) = False := by
+\         simp only [Nat.pred, Nat.pow, Nat.succ_ne_zero]
+theorem pred_pow
+  Nat explicit: n
+  n Nat.succ Nat.zero = False =
+:= by
+  by-simp-only[ ' Nat.pred ' Nat.pow ' Nat.succ_ne_zero ]
+end pred_pow

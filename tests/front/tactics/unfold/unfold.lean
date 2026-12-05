@@ -92,6 +92,10 @@ theorem pred_first (n : Nat) (h : Nat.pred (Nat.succ n) = n) : (Nat.succ n = Nat
   first | (simp only [Nat.pred] at h; done) | skip
   simp only [Nat.pred] at h
   simp only [Nat.succ_ne_zero]
+theorem pow_pred (n : Nat) : (Nat.succ n = Nat.zero) = False := by
+  simp only [Nat.pow, Nat.pred, Nat.succ_ne_zero]
+theorem pred_pow (n : Nat) : (Nat.succ n = Nat.zero) = False := by
+  simp only [Nat.pred, Nat.pow, Nat.succ_ne_zero]
 
 def pl (l : Level) : String := match l.toNat with
   | some n => toString n
@@ -123,5 +127,6 @@ def dump (n : Name) : MetaM Unit := do
             `cnt6_again._simp_1_3, ``cnt8,
             `cnt8._simp_1_4, ``cnt9, `cnt9._simp_1_2, ``cnt4, `cnt4._simp_1_4, ``brought,
             `brought._simp_1_4, ``pred2, `pred2._simp_1_4, ``pred_first,
-            `pred_first._simp_1_7] do
+            `pred_first._simp_1_7, ``pow_pred, `pow_pred._simp_1_6, ``pred_pow,
+            `pred_pow._simp_1_7] do
     dump n

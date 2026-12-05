@@ -31,7 +31,10 @@ FILES = [(D + "unfold.lf", ["dbl", "tpl", "uf_target", "uf_at", "uf_two", "uf_li
                              "cnt4._simp_1_4=propext", "cnt4=propext",
                              "brought._simp_1_4=propext", "brought=propext",
                              "pred2._simp_1_4=propext", "pred2=propext",
-                             "pred_first._simp_1_7=propext", "pred_first=propext"])]
+                             "pred_first._simp_1_7=propext", "pred_first=propext",
+                             # Two definitions, both orders (second re-check, 2026-12-04).
+                             "pow_pred._simp_1_6=propext", "pow_pred=propext",
+                             "pred_pow._simp_1_7=propext", "pred_pow=propext"])]
 FAILED = "Tactic `unfold` failed to unfold"
 WRONG = [(D + "w-same.lf", 507, FAILED + " `dbl` in", "  n + n = n + n"),
          (D + "w-two.lf", 507, FAILED + " `dbl` in", "  n + n = n + n + n"),
