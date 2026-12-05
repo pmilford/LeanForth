@@ -130,8 +130,8 @@ reason = "reduce's loop one step past its bound: id applied 384 times reduced, w
 [[fault]]
 id = "sf4-false-annotated"
 file = "src/front/simp/goal.fs"
-old = '''  lf-meta-cleanup-annotations s" False" lf-meta-const-named? ;'''
-new = '''  s" False" lf-meta-const-named? ;'''
+old = ''': lf-simp-false? ( e -- flag ) lf-meta-cleanup-annotations sm-false? ;'''
+new = ''': lf-simp-false? ( e -- flag ) sm-false? ;'''
 test = "$GFORTH tests/front/tactics/dsimp/test.fs"
 reason = "isFalse without cleanupAnnotations: h : optParam False d does not close the goal"
 

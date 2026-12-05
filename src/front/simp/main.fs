@@ -559,6 +559,7 @@ defer sm-loop-call ( e cont -- e frames xt )
 
 \ ---- simpTargetCore (Main.lean:781) and applySimpResultToTarget.
 : sm-true? ( e -- flag ) s" True" lf-meta-const-named? ;
+: sm-false? ( e -- flag ) s" False" lf-meta-const-named? ;
 : sm-close ( goal h -- 0 )
   dup lf-simp-none? if drop s" True.intro" lf-mk-const0 else lf-mk-of-eq-true then
   lf-mvar-assign lf-must 0 ;

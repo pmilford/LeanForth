@@ -112,8 +112,7 @@ end-structure
 : sg-mp-of ( T -- f ) dup lf-level! >r s" Eq.mp" r> lf-mk-const1 swap lf-mk-app ;
 : sg-mp ( T T' h val -- e ) 2>r >r sg-mp-of r> 2r> 3 lf-mk-app-n ;
 \ isFalse, isTrue (cleanupAnnotations first: optParam False d is False).
-: lf-simp-false? ( e -- flag )
-  lf-meta-cleanup-annotations s" False" lf-meta-const-named? ;
+: lf-simp-false? ( e -- flag ) lf-meta-cleanup-annotations sm-false? ;
 : lf-simp-true? ( e -- flag ) lf-meta-cleanup-annotations sm-true? ;
 : sg-false-elim ( goal val -- )
   over lf-goal-type swap lf-mk-false-elim lf-mvar-assign lf-must ;
