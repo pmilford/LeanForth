@@ -121,3 +121,16 @@ theorem sa_only_assume
 := by
   by-simpa-only[ ' and_true ]
 end sa_only_assume
+
+\ Under by-try: h : q does not fit p (517), so try rolls the step back
+\ and hp closes the goal.
+\ Lean: theorem sa_try (p q : Prop) (hp : p) (h : q) : p := by
+\   try simpa using h
+\   exact hp
+theorem sa_try
+  Prop explicit: p Prop explicit: q  p explicit: hp  q explicit: h
+  p
+:= by
+  by-try ' h by-simpa-using by-end
+  ' hp by-exact
+end sa_try

@@ -3960,8 +3960,9 @@ theorem sa_assumption (p : Prop) (hp : p) : p ∧ True := by simpa
 The other twins of the file: an rfl lemma at `h` (the term is `h` itself) and at the target
 (`id`), rules and `only`, `this`, a target simp closes alone (then `e` is never elaborated,
 as in Lean, but its names must still be known: see the differences below), `h` or `this`
-simplified to `False` (which closes any goal), and a term that is no local
-(`' And.intro ' hp $ ' True.intro $ by-simpa-using`).
+simplified to `False` (which closes any goal), a term that is no local
+(`' And.intro ' hp $ ' True.intro $ by-simpa-using`), and a mismatch under `by-try`, rolled
+back (`sa_try`).
 
 Errors, each Lean's message (the wrong twins `w-*.lf` and `simpa-wrong.lean`): the simplified
 `e` does not fit the simplified target, 517 "Type mismatch: After simplification, term" with
@@ -4065,7 +4066,9 @@ theorem sr_binder_target (h : ∀ n : Nat, n = 0 → False) : ∀ n : Nat, n + 0
 ```
 
 The other twins of the file: a rule right to left (`' h1 <-`), two rules at one hypothesis
-(`at[ h ]`), and a last rule that closes the goal.
+(`at[ h ]`), a rule at every hypothesis and the target (`at[ * ]`, `sr_at_star`), a last rule
+that closes the goal, and a step that fails under `by-try` (`sr_try`: the whole step is
+rolled back, also the rules that had already rewritten).
 
 Errors, each Lean's message (the wrong twins `w-*.lf` and `simp-rw-wrong.lean`): a rule that
 changes nothing, at the target or at a hypothesis, 500 "\`simp\` made no progress" (also when
@@ -4077,7 +4080,6 @@ no goal for the rule). Lean reports both at the rule, LeanForth at `by-simp-rw[`
 (`∀ n, f (n + 0) = 0`) and a hypothesis with a `∀` in its type that the first `simp only`
 leaves as it is (`at[ h ]` with `h : ∀ n, n + 0 = 0 → False`: the check that the type is
 unchanged, Lean's `Expr.equal`, is not supported yet for terms with binders); and `config[ ]`.
-`at[ * ]` runs as `by-simp-only[ ]`'s but has no twin of its own here.
 
 ---
 

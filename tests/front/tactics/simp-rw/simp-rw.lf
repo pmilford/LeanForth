@@ -87,3 +87,30 @@ theorem sr_closes
 := by
   by-simp-rw[ ' Nat.add_zero ]
 end sr_closes
+
+\ at[ * ]: every hypothesis and the target; ha : p becomes q, as the
+\ target does, so ha closes it.
+\ Lean: theorem sr_at_star (p q : Prop) (h1 : p = q) (ha : p) : p := by
+\   simp_rw [h1] at *
+\   exact ha
+theorem sr_at_star
+  Prop explicit: p Prop explicit: q  p q = explicit: h1  p explicit: ha
+  p
+:= by
+  by-simp-rw[ ' h1 ] at[ * ]
+  ' ha by-exact
+end sr_at_star
+
+\ Under by-try: h2 finds nothing once h1 has run (500), so try rolls the
+\ whole step back and the goal is still p.
+\ Lean: theorem sr_try (p q r : Prop) (h1 : p = q) (h2 : r = p) (hq : q) : p := by
+\   try simp_rw [h1, h2]
+\   exact Eq.mpr h1 hq
+theorem sr_try
+  Prop explicit: p Prop explicit: q Prop explicit: r  p q = explicit: h1  r p = explicit: h2
+  q explicit: hq
+  p
+:= by
+  by-try by-simp-rw[ ' h1 ' h2 ] by-end
+  ' h1 ' hq Eq.mpr by-exact
+end sr_try

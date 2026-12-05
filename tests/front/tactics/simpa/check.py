@@ -7,7 +7,8 @@ twins (simpa.lean, simpa-wrong.lean) and golden (simpa.golden): each theorem's s
 proof equal Lean's node for node. using h with h : p ∧ True (Eq.mp (and_true p) h); an rfl
 lemma at h (h itself); an rfl change of the target (id); with rules; only; no using, closed by
 assumption; a hypothesis this; the target closed by simp alone (h never elaborated); h and this
-simplified to False, which closes the goal; using a term that is no local. Wrong twins (Lean's messages): h that does not fit (517), only without
+simplified to False, which closes the goal; using a term that is no local; a mismatch under
+by-try, rolled back. Wrong twins (Lean's messages): h that does not fit (517), only without
 the rule, a rule left out, a type that fits only past reducible transparency, assumption
 failing with and without this (381), a term that does not fit, a term that leaves its
 implicit argument open (95, at the step; each side's own text)."""
@@ -25,7 +26,7 @@ FILES = [(D + "simpa.lf", ["sa_and_true=propext", "sa_rfl_hyp", "sa_rfl_target",
                            "sa_only=propext", "sa_assumption=propext", "sa_this=propext",
                            "sa_closed=propext", "sa_false=propext", "sa_this_false=propext",
                            "sa_term=propext", "sa_rules_assume",
-                           "sa_only_assume=propext"])]
+                           "sa_only_assume=propext", "sa_try"])]
 MISMATCH = "Type mismatch: After simplification, term"
 EXPECTED = "but is expected to have type\n  p"
 ASSUMPTION = "Tactic `assumption` failed"

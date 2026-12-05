@@ -10,3 +10,7 @@ sr_at_two type (pi Sort 0 (pi Sort 0 (pi Sort 0 (pi (app (app (app Eq.{1} Sort 0
 sr_at_two value (lam Sort 0 (lam Sort 0 (lam Sort 0 (lam (app (app (app Eq.{1} Sort 0) #2) #1) (lam (app (app (app Eq.{1} Sort 0) #2) #1) (lam #4 (app (app (app (app Eq.mp.{0} #4) #3) #1) (app (app (app (app Eq.mp.{0} #5) #4) #2) #0))))))))
 sr_closes type (pi Nat.{} (app (app (app Eq.{1} Nat.{}) (app (app (app (app (app (app HAdd.hAdd.{0,0,0} Nat.{}) Nat.{}) Nat.{}) (app (app instHAdd.{0} Nat.{}) instAddNat.{})) #0) (app (app (app OfNat.ofNat.{0} Nat.{}) 0) (app instOfNatNat.{} 0)))) #0))
 sr_closes value (lam Nat.{} (app (app of_eq_true.{} (app (app (app Eq.{1} Nat.{}) #0) #0)) (app (app eq_self.{1} Nat.{}) #0)))
+sr_at_star type (pi Sort 0 (pi Sort 0 (pi (app (app (app Eq.{1} Sort 0) #1) #0) (pi #2 #3))))
+sr_at_star value (lam Sort 0 (lam Sort 0 (lam (app (app (app Eq.{1} Sort 0) #1) #0) (lam #2 (app (app (app (app Eq.mpr.{0} #3) #2) (app (app id.{0} (app (app (app Eq.{1} Sort 0) #3) #2)) #1)) (app (app (app (app Eq.mp.{0} #3) #2) #1) #0))))))
+sr_try type (pi Sort 0 (pi Sort 0 (pi Sort 0 (pi (app (app (app Eq.{1} Sort 0) #2) #1) (pi (app (app (app Eq.{1} Sort 0) #1) #3) (pi #3 #5))))))
+sr_try value (lam Sort 0 (lam Sort 0 (lam Sort 0 (lam (app (app (app Eq.{1} Sort 0) #2) #1) (lam (app (app (app Eq.{1} Sort 0) #1) #3) (lam #3 (app (app (app (app Eq.mpr.{0} #5) #4) #2) #0)))))))

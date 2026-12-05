@@ -59,6 +59,12 @@ theorem sr_at_two (p q r : Prop) (h1 : p = q) (h2 : q = r) (h : p) : r := by
   exact h
 theorem sr_closes (a : Nat) : a + 0 = a := by
   simp_rw [Nat.add_zero]
+theorem sr_at_star (p q : Prop) (h1 : p = q) (ha : p) : p := by
+  simp_rw [h1] at *
+  exact ha
+theorem sr_try (p q r : Prop) (h1 : p = q) (h2 : r = p) (hq : q) : p := by
+  try simp_rw [h1, h2]
+  exact Eq.mpr h1 hq
 def pl (l : Level) : String := match l.toNat with
   | some n => toString n
   | none => "?l"
@@ -83,7 +89,7 @@ def dump (n : Name) : MetaM Unit := do
 
 #eval do
   for n in ([``sr_order, ``sr_order_only, ``sr_binder_target, ``sr_symm,
-      ``sr_at_two, ``sr_closes]
+      ``sr_at_two, ``sr_closes, ``sr_at_star, ``sr_try]
       : List Name) do
     for k in [1, 2, 3] do
       let h := Name.str n s!"_simp_1_{k}"
