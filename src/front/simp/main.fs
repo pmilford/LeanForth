@@ -192,10 +192,12 @@ synonym lf-simp-unfolding? sm-unfolding?   ( -- flag )
 : sm-i ( -- i ) sa sa-i @ ;   : sm-n ( -- n ) sa sa-n @ ;
 : sm-finish ( e' h -- e' h frames 0 ) sm-act-e sm-remember sm-pop sm-done ;
 
-\ ---- isOfNatNatLit, isOfScientificLit, isCharLit (Main.lean:39-64).
+\ ---- isOfNatNatLit, isOfScientificLit, isCharLit (Main.lean:39-64);
+\ isOfNatNatLit takes 3 or more arguments (a numeral of a function type
+\ applied, :40).
 : sm-raw? ( e -- flag ) lf-tag-lit lf-term-tag? ;
 : sm-of-nat? ( e -- flag )
-  dup lf-meta-head-args >r s" OfNat.ofNat" lf-meta-const-named? r@ 3 = and
+  dup lf-meta-head-args >r s" OfNat.ofNat" lf-meta-const-named? r@ 2 > and
   if 1 r> lf-meta-nth-arg sm-raw? else r> 2drop false then ;
 : sm-char? ( e -- flag )
   dup 1 s" Char.ofNat" lf-meta-app-of? if lf-term-second@ sm-raw? else drop false then ;

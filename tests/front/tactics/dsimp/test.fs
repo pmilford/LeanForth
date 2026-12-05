@@ -277,6 +277,16 @@ T{ a0 inst-nat same? annot-a inst-nat ' dsimped thrown -> true outcome-unsupport
   r> lf-mk-app ;
 T{ annot-dq a0 ite-self dup no-annot-run eqv? dr0 annot-a ite-self ' no-annot-run thrown
    -> true outcome-unsupported }T
+
+\ ---- 1. isOfNatNatLit takes 3 or more arguments (Main.lean:40):
+\ @OfNat.ofNat (Nat -> Nat) 1 i a, a numeral of a function type applied,
+\ is a literal dsimp does not visit (doNotVisitOfNat), so its annotated a
+\ stays; visited, a would be refused.
+: raw# ( u -- lit ) lit# 1 3 lf-meta-nth-arg ;
+: ofnat-fn ( c-addr u -- e ) 0 1 lf-mk-const nat->nat lf-mk-app 1 raw# lf-mk-app ;
+s" OfNat" ofnat-fn s" i1" binder constant i1
+lf-simp-only-set
+T{ s" OfNat.ofNat" ofnat-fn i1 lf-mk-app annot-a lf-mk-app same? -> true }T
 : lam-f ( -- lam ) nat f0 lf-term-lam lf-made! dup s" i" lfa-intern lf-binder-default
   lf-pres-binder! made ;
 T{ lam-f a0 lf-mk-app b0 lf-mk-app ' dsimped thrown -> outcome-unsupported }T

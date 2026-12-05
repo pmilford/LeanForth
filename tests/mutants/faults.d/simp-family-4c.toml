@@ -46,3 +46,21 @@ old = '''  swap lf-binder-default = if drop false outcome-ok else fi-class-name 
 new = '''  nip fi-class-name ;'''
 test = "$GFORTH tests/front/simp-meta.fs"
 reason = "isInstance needs a binder that is not explicit (FunInfo.lean:111: a structure's explicit class fields are no instances)"
+
+# ---- meta-env.fs: a constructor's arity (B3)
+[[fault]]
+id = "s4c-ctor-arity-params-only"
+file = "src/front/meta-env.fs"
+old = ''': me-ctor-fields+ ( d n -- n' outcome ) swap lf-menv-data lf-ict-fields lf-more-field + outcome-ok ;'''
+new = ''': me-ctor-fields+ ( d n -- n' outcome ) nip outcome-ok ;'''
+test = "$GFORTH tests/front/meta-env.fs"
+reason = "a constructor's arity without its fields: Nat.succ's 0, so whnf and isDefEqEtaStruct would take a partial application for a full one"
+
+# ---- simp/main.fs: isOfNatNatLit's argument count (M1)
+[[fault]]
+id = "s4c-of-nat-three-only"
+file = "src/front/simp/main.fs"
+old = '''  dup lf-meta-head-args >r s" OfNat.ofNat" lf-meta-const-named? r@ 2 > and'''
+new = '''  dup lf-meta-head-args >r s" OfNat.ofNat" lf-meta-const-named? r@ 3 = and'''
+test = "$GFORTH tests/front/tactics/dsimp/test.fs"
+reason = "isOfNatNatLit takes 3 or more arguments (Main.lean:40): a function-typed numeral applied is visited by dsimp, its annotated argument refused"
