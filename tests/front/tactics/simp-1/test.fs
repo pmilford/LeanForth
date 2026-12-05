@@ -193,10 +193,11 @@ T{ nat>nat simp -> nat>nat lf-simp-none }T
   lf-mctx-view swap lf-view-push made lf-mctx-view! ;
 nat n0 s" x" let-binder constant x0
 T{ x0 unsupported? -> true }T
-\ Literals: Char.ofNat 65 is kept whole (one step); OfNat.ofNat at four
-\ arguments is no literal (isAppOfArity 3): it is visited, and dsimp of
-\ its argument 5, a fixed one, folds the raw literal, a change of a fixed
-\ argument simp/congr.fs does not carry yet (unsupported, not kept).
+\ Literals: Char.ofNat 65 is kept whole (one step); so is OfNat.ofNat at
+\ four arguments, a numeral of a function type applied (isOfNatNatLit
+\ takes 3 or more, Main.lean:40; simpApp returns it as it is: review
+\ simp-family-4 M1, which found the earlier answer here, unsupported
+\ after a visit, not Lean's).
 T{ s" Char.ofNat" lf-mk-const0 65 nlit lf-mk-app kept? lf-simp-steps -> true lf-simp-none 1 }T
 \ OfScientific.ofScientific _ _ m _ e with m and e raw literals is
 \ a literal too (isOfScientificLit); simp's slice declares no OfScientific,
@@ -211,7 +212,7 @@ ofnat-f s" i5" binder constant i5
 : five-n ( -- e )
   s" OfNat.ofNat" zero-level lf-mk-const1 nat>nat lf-mk-app 5 nlit lf-mk-app i5 lf-mk-app
   n0 lf-mk-app ;
-T{ five-n unsupported? -> true }T
+T{ five-n kept? lf-simp-steps -> true lf-simp-none 1 }T
 \ dsimp keeps a sort (@Eq Prop p p), a type variable (@Eq α x x) and the
 \ type argument Nat -> Nat of @id (Nat -> Nat) f n (its telescope
 \ visited), n an argument past id's two parameters.
