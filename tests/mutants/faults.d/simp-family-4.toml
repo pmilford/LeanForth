@@ -18,8 +18,8 @@ id = "sf4-annotation-taken"
 file = "src/front/simp/dsimp.fs"
 old = '''  dup lf-annot? if lf-unported then'''
 new = ''''''
-test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
-reason = "an annotation (mdata) node dsimp'd, whose operands the Nat dsimprocs read without consumeMData: kept where it is refused"
+test = "$GFORTH tests/front/tactics/dsimp/test.fs"
+reason = "an annotation (mdata) node dsimp'd, whose operands the Nat dsimprocs read without consumeMData: a pre rule rewrites a + 0 through it where it is refused"
 
 [[fault]]
 id = "sf4-reduce-not-visited"
@@ -27,7 +27,7 @@ file = "src/front/simp/dsimp.fs"
 old = '''  2dup lf-eqv! if drop lf-tf-done else nip lf-tf-visit then ;'''
 new = '''  nip lf-tf-done ;'''
 test = "$GFORTH tests/front/tactics/dsimp/test.fs"
-reason = "dsimpReduce's changed result done, not visited: (fun y => a + y) 0 stays a + 0 after beta, where Nat.add_zero makes it a"
+reason = "dsimpReduce's changed result done, not visited: (fun y => a + y = b) 0 stays a + 0 = b after beta, where Nat.add_zero makes it a = b"
 
 [[fault]]
 id = "sf4-rewrite-not-reset"
@@ -281,7 +281,7 @@ file = "src/front/simp/main.fs"
 old = '''  sm-unfolding? if drop sm-fold-lit exit then'''
 new = ''''''
 test = "$GFORTH tests/front/tactics/unfold/test.fs"
-reason = "Meta.unfold's run (Simp.neutralConfig: beta, proj, iota and zeta off) reduces as dsimp does"
+reason = "Meta.unfold's run (Simp.neutralConfig: beta, proj, iota and zeta off) reduces as dsimp does: (Nat.zero, ..).1 reduced where it is refused"
 
 # ---- simp/congr.fs: a fixed argument dsimp changes
 [[fault]]
@@ -290,4 +290,4 @@ file = "src/front/simp/congr.fs"
 old = '''  lf-ck-fixed = if sm-arg dup sm-dsimp lf-eqv! 0= if lf-unported then then 1 sa sa-i +! ;'''
 new = '''  drop 1 sa sa-i +! ;'''
 test = "$GFORTH tests/front/tactics/dsimp/test.fs"
-reason = "tryAutoCongrTheorem?'s fixed argument changed by dsimp (Lean's argsNew carries it, #4339, not ported) kept as the old one: ite's Fin (a + 0) not refused"
+reason = "tryAutoCongrTheorem?'s fixed argument changed by dsimp (Lean's argsNew carries it, #4339, not ported) kept as the old one: @ite (Fin (a + 0)) p d x x not refused"

@@ -127,6 +127,14 @@ T{ s" Nat" lf-mk-const0 s" no.such.decl" nm-of ' lf-unfold-decl code2 -> thrown-
   lf-mk-app lf-mk-app ;
 T{ az s" Int.natAbs" nm-of lf-unfold-decl lf-simp-none? swap s" Nat.zero" lf-meta-const-named?
    -> true true }T
+\ Its run reduces no projection (Simp.neutralConfig, proj off): at
+\ (Nat.zero, Nat.add Nat.zero Nat.zero).1 = Nat.add Nat.zero Nat.zero the
+\ walk meets the node, whose visit (simpProj) is not ported: unsupported,
+\ never reduced first.
+: prod-z ( -- e ) s" Prod.mk" 0 0 2 lf-mk-const s" Nat" lf-mk-const0 dup 2 lf-mk-app-n
+  s" Nat.zero" lf-mk-const0 zz 2 lf-mk-app-n ;
+: fst-z ( -- e ) prod-z s" Prod" lfa-intern 0 lf-proj-of lf-must zz lf-mk-eq ;
+T{ fst-z s" Nat.add" nm-of ' lf-unfold-decl code2 -> thrown-unsupported }T
 \ tuf-local-new: a hypothesis's type as it stands, and the change of its
 \ instantiated type (unfoldLocalDecl compares r.expr with the type as
 \ fvarId.getType gives it, Meta/Tactic/Unfold.lean:40-42; review

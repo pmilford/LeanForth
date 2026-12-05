@@ -162,6 +162,10 @@ create y-cell y0 ,
 : lam-ay ( -- lam ) a0 y0 +n y-cell 1 lf-mk-lambda-fvars ;
 s" Nat.add_zero" only-rule
 T{ lam-ay 0 lit# lf-mk-app dsimped -> a0 }T
+\ There dpost's rewrite sees through the redex (DiscrTree's whnfR); under
+\ Eq it cannot: (fun y => a + y = b) 0 is a + 0 = b after beta, then a = b.
+T{ a0 y0 +n b0 lf-mk-eq y-cell 1 lf-mk-lambda-fvars 0 lit# lf-mk-app dsimped a=b eqv?
+   -> true }T
 \ Under binders (Meta's telescopes bound again): fun y => y + 0 is
 \ fun y => y, (y : Nat) -> Fin (y + 0) is (y : Nat) -> Fin y (Lean:
 \ dsimp only [Nat.add_zero], probes of 2026-12-05); a let is refused.
@@ -170,6 +174,10 @@ T{ y0 0 lit# +n y-cell 1 lf-mk-lambda-fvars dsimped y0 y-cell 1 lf-mk-lambda-fva
    -> true }T
 T{ y0 0 lit# +n fin y-cell 1 lf-mk-forall-fvars dsimped y0 fin y-cell 1 lf-mk-forall-fvars
    eqv? -> true }T
+\ 2. An annotation (mdata) node is refused at pre, before a pre rule
+\ (Nat.add_zero as a pre theorem) could rewrite it through the annotation.
+lf-simp-only-set s" Nat.add_zero" decl false lf-simp-add-decl
+T{ a0 0 lit# +n lf-annot-match lf-annot made ' dsimped thrown -> outcome-unsupported }T
 \ 4. A refusal inside a rewrite (a left-out lemma of the default set at
 \ a = a, whose rfl flag is not known) leaves the rewrite's slabs empty.
 lf-simp-default
@@ -253,6 +261,18 @@ T{ lam-f a0 lf-mk-app b0 lf-mk-app ' dsimped thrown -> outcome-unsupported }T
 : discharged ( x type -- outcome )
   ['] lf-simp-discharge-default catch ?dup if nip nip lf-meta-outcome else drop outcome-ok then ;
 T{ h0 a+0 b0 lf-mk-eq discharged -> outcome-unsupported }T
+
+\ ---- 2. simp's automatic congruence at @ite (Fin (a + 0)) q d x x: its
+\ fixed type argument dsimped to Fin a, which Lean carries on (#4339):
+\ not supported yet (simp/congr.fs's sc-kept), never kept as it was.
+0 lf-term-sort lf-made! s" q" binder constant q0
+s" Decidable" c0 q0 lf-mk-app s" dq" binder constant dq0
+a0 0 lit# +n fin s" x" binder constant x0
+: ite-x ( -- e ) a0 0 lit# +n fin dup lf-level! s" ite" rot lf-mk-const1 swap lf-mk-app
+  q0 lf-mk-app dq0 lf-mk-app x0 lf-mk-app x0 lf-mk-app ;
+: simped ( e -- e' h ) lf-simp-max-steps lf-simp ;
+s" Nat.add_zero" only-rule
+T{ ite-x ' simped thrown -> outcome-unsupported }T
 
 \ ---- 1, 4. dsimp's spellings as text: accepted, 514 (a non-rfl lemma,
 \ a hypothesis as a rule, a local that is no proposition unchanged), 99
