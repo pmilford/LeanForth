@@ -1377,7 +1377,7 @@
   "tokens": 10
  },
  "b441222231c7": {
-  "copies": 23,
+  "copies": 21,
   "kind": "shape",
   "members": [
    "src/cli/leanforth.fs:cli-fed-report",
@@ -1386,8 +1386,6 @@
    "src/core/names.fs:lf-name-ops",
    "src/front/elab-app.fs:ea-strict",
    "src/front/instantiate.fs:in-leaf",
-   "src/front/simp/main.fs:sm-kept-node?",
-   "src/front/simp/main.fs:sm-split?",
    "src/front/whnf.fs:wc-srec",
    "src/import/run-replay.fs:rp-verdict-code",
    "src/kernel/env-schedule.fs:lf-sch-settled",
