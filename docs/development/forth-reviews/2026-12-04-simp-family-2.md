@@ -804,8 +804,9 @@ L1 to L5 may be fixed or recorded. This AI review does not replace the owner's r
 
 ### Resolution of the second re-check
 
-The closing agent's commits on branch `simp-family-2e`, `20251e5d..ae6d48ff` (`a0f8bd35`, `a84d0de0`,
-`ae6d48ff`; this record and its log row in the commit that adds them); not re-checked by an independent
+The closing agent's commits on branch `simp-family-2e`, `20251e5d..a5203a73` (`a0f8bd35`, `a84d0de0`,
+`ae6d48ff`, `a5203a73`; this record and its log row in `e5481f78`, the citation of `a5203a73` in the commit
+after it); not re-checked by an independent
 reviewer (tests, a five-line reuse fix, the span field, the left-out record and documentation). Every fault named
 runs from `tests/mutants/faults.d/simp-family-2.toml` and was caught (`scripts/mutants.py --only`, 8 ids:
 the four new ones and the four whose text the fixes touch).
@@ -815,7 +816,8 @@ the four new ones and the four whose text the fixes touch).
   `eqd-held#` is `eqd-move-keys elab-held#` (a new face, `synonym elab-held# ed-held#`), without its loop of
   return-stack operations. Fault `ed-held-counts-all` (every key counted held), caught by
   `tests/front/eqn-data.fs`.
-- **M1** — fixed in `a84d0de0`. `scripts/export_simp.py`'s `moves_kept` now gives the record's kind too: a
+- **M1** — fixed in `a84d0de0` (its comments name no source file since `a5203a73`: a script the Lean cache
+  reads may name none, `tests/scripts/test_check_layers.py`). `scripts/export_simp.py`'s `moves_kept` now gives the record's kind too: a
   record of no equations and no `eq_def` whose moves name a constant the export lacks, or that has none, is
   written as `eqns_left_out` (unsupported); `scripts/export_simp.lean`'s `realizeDef` throws for such a
   definition when it measures moves, so `realizeAll` leaves it out as it does a realization that threw
