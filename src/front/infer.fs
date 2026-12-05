@@ -332,7 +332,7 @@ defer if-lam-head ( lam -- type outcome )
 : if-close-at ( base type -- base type' outcome ) over if-xs slab-count if-over ;
 : if-closing ( base type -- type' outcome ) if-above ['] if-pi-last ok-fold ;
 : if-close ( base type -- type' outcome )
-  if-ready ['] if-close-at ok-apply ['] if-closing ok-apply2 ;
+  if-ready ok-then? 0= if nip no-result exit then if-close-at ['] if-closing ok-apply2 ;
 \ A lambda's body or a pi's domain that is itself a pi: its type by
 \ inferForallType, nested (statement slice B: (p → q) → q, fun x => ∀ y,
 \ p); its binders pushed above the enclosing telescope's and popped again.
