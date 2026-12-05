@@ -99,3 +99,12 @@ old = '''  dup lf-simp-reduce dup lf-meta-fvar? if sm-fvar then'''
 new = '''  dup lf-simp-reduce'''
 test = "$GFORTH tests/front/tactics/dsimp/test.fs"
 reason = "dsimpReduce's reduceFVar dropped: a let variable kept as it is, where LeanForth cannot tell whether the set unfolds it (99)"
+
+# ---- app-builder.fs: mkAppN f e.getAppArgs (l2)
+[[fault]]
+id = "s4c-app-args-dropped"
+file = "src/front/app-builder.fs"
+old = '''  abl-args lf-meta-spine lf-must drop abl-args lf-meta-apply-all lf-must ;'''
+new = '''  abl-args lf-meta-spine lf-must drop abl-args slab-count 1- 0 max abl-args slab-cut abl-args lf-meta-apply-all lf-must ;'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "mkAppN f e.getAppArgs with e's last argument lost: reduceProjCont? and reduceIte's proofs would not be Lean's"

@@ -13,6 +13,8 @@
 \   lf-mk-app ( f a -- e ), lf-mk-app-n ( f a1..an n -- e )  mkApp, mkAppN
 \   lf-mk-app-cells ( f addr n -- e )  mkAppN of the n arguments in cells
 \       at addr
+\   lf-mk-app-args-of ( f e -- f' )   mkAppN f e.getAppArgs: f applied to
+\       e's arguments in order (f when e is no application)
 \   lf-mk-eq ( a b -- e )                 mkEq (40)
 \   lf-mk-not ( p -- e )                  mkNot (Expr.lean): Not p
 \   lf-mk-eq-refl ( a -- h )              mkEqRefl (65)
@@ -105,7 +107,7 @@
 \ first callers); mkHEq, mkHEqRefl and mkHEqOfEq (no caller yet).
 \ Untrusted: only the kernel's check of the finished term decides.
 \ State: abl-cells (one call's levels or arguments, read before any other
-\ builder runs), abm-frames (a frame per mkAppM open, meta-must.fs's
+\ builder runs), abl-args (lf-mk-app-args-of's arguments, the same), abm-frames (a frame per mkAppM open, meta-must.fs's
 \ lf-with-record) and abr-frames (one per mkEqNDRec or mkEqRec open), in
 \ the checker context (ADR 0009). Loads in decimal whatever BASE is, then restores it.
 
@@ -153,6 +155,12 @@ abl-most cells context-record: abl-cells
 : abl-fold ( f addr n -- e ) ['] lf-mk-app cells-each ;
 : lf-mk-app-n ( f a1..an n -- e ) abl-stored abl-fold ;
 : lf-mk-app-cells ( f addr n -- e ) abl-fold ;
+\ mkAppN f e.getAppArgs: e's arguments taken once into abl-args
+\ (meta-spine.fs's lf-meta-spine, O(n), no host recursion), f applied to
+\ them in order; f itself when e is no application.
+1 cells context-slab: abl-args
+: lf-mk-app-args-of ( f e -- f' )
+  abl-args lf-meta-spine lf-must drop abl-args lf-meta-apply-all lf-must ;
 : abl-app2 ( a b f -- e ) >r swap r> swap lf-mk-app swap lf-mk-app ;   \ mkApp2 f a b
 
 \ ---- Shapes and AppBuilder's helpers.

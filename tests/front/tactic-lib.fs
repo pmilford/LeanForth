@@ -404,6 +404,13 @@ T{ hadd-kk hadd-lean lf-meta-eqv abm-frames slab-count lf-mctx-marks -> true out
 : types2 ( c-addr u -- code ) nat nat 2 ['] lf-mk-app-m catch dup if >r 2drop 2drop drop r> then ;
 T{ s" Append.append" types2 abm-frames slab-count lf-mctx-marks -> -4204 0 0 }T
 T{ s" HAdd.hAdd" types2 lf-synth-error abm-frames slab-count -> -4205 119 0 }T
+\ lf-mk-app-args-of (mkAppN f e.getAppArgs): HAdd.hAdd's head given
+\ back its six arguments, in order, is the term again; f on k (no
+\ application) is f itself; k on them has k's six, the last k.
+: hadd-head ( -- f ) s" HAdd.hAdd" 0 0 0 3 lf-mk-const ;
+T{ hadd-head hadd-lean lf-mk-app-args-of hadd-lean lf-meta-eqv -> true outcome-ok }T
+T{ hadd-lean fk lf-mk-app-args-of hadd-lean lf-meta-eqv -> true outcome-ok }T
+T{ fk hadd-lean lf-mk-app-args-of dup lf-meta-args# swap 5 lf-meta-app-arg -> 6 fk }T
 \ lf-defeq-elab-at: isDefEq at the transparency asked for, the
 \ configuration in force put back (with the slice's
 \ elaboration data, which holds the reducibility attributes): id Nat is Nat at default, not at

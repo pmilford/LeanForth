@@ -241,11 +241,11 @@ synonym lf-simp-unfolding? sm-unfolding?   ( -- flag )
 \ parameters, meta-env.fs's lf-menv-proj-params) is a constructor application
 \ (isConstructorApp; a raw literal is one, litToCtor): neither ported
 \ (unsupported, for any constructor application: a superset); else none.
-: sm-arg+ ( f e i -- f' e ) over swap lf-meta-app-arg rot swap lf-mk-app swap ;
-: sm-reapplied ( f e -- f' ) dup lf-meta-args# 0 ?do i sm-arg+ loop drop ;
+\ reduceProjCont?'s mkAppN f r.getAppArgs is app-builder.fs's
+\ lf-mk-app-args-of.
 : sm-proj-cont ( r -- e' true | false )
   dup lf-meta-head dup lf-proj? 0= if 2drop false exit then
-  sm-proj-node if swap sm-reapplied true else drop false then ;
+  sm-proj-node if swap lf-mk-app-args-of true else drop false then ;
 \ unfoldDefinition?'s none gives e back, whose head is no projection node.
 : sm-struct-proj ( e -- e' true | false ) lf-meta-unfold lf-must drop sm-proj-cont ;
 \ The projection's numParams: its record is there, proj-class? found it.

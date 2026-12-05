@@ -53,7 +53,7 @@ texts-end constant spc-names
 \ arguments and pr.
 : spc-const ( e k -- e c )
   spc-name lfa-intern over lf-meta-head lf-const-levels lf-mk-const-id ;
-: spc-applied ( e f -- e f' ) 5 0 do over i spc-arg lf-mk-app loop ;
+: spc-applied ( e f -- e f' ) over lf-mk-app-args-of ;   \ mkApp5 f α c i tb eb
 : spc-proof ( pr e k -- h k ) tuck spc-const spc-applied nip rot lf-mk-app swap ;
 \ reduceDIte's term: (branch (of_eq c pr)).headBeta.
 : spc-of-eq ( h k -- q )
