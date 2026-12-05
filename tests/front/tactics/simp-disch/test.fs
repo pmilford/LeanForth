@@ -138,3 +138,6 @@ T{ q0 simp drop true? dis-stopped? -> true false }T
   nip -1 swap dup lf-meta-thrown? 0= if throw then lf-meta-outcome ;
 lf-simp-set-new h1 hyp+ h2 hyp+ hr hyp+
 T{ q0 ' simp-pass heap-sweep nip dis-depth @ -> 0 0 }T
+
+.( simp-disch test.fs: all tests passed) cr
+bye

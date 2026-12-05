@@ -252,3 +252,5 @@ T{ lib stage-free -> }T
 : add-kind ( c-addr u -- ior )
   0 ['] noop 2swap ['] elab-add-kind catch dup if nip nip nip nip else nip then ;
 T{ context-sealed? s" late" add-kind s" late" ed-kind-index -> true -2 false }T
+
+bye
