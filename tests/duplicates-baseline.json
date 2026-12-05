@@ -194,10 +194,11 @@
   "tokens": 9
  },
  "20e1dd7452bb": {
-  "copies": 2,
+  "copies": 3,
   "kind": "shape",
   "members": [
    "src/core/compact-tier.fs:tier-mark",
+   "src/front/eqn-data.fs:eqd-spans!",
    "src/kernel/mixed-compare.fs:lf-mcompare-args"
   ],
   "reason": "false positive: an ok-each loop (outcome.fs) over different steps, the shared word already",

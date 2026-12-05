@@ -739,10 +739,13 @@ create ed-v3-kinds
   true ;
 : ed-required# ( table -- n )
   0 swap begin dup ed-keys-end? 0= while counted-next swap 1+ swap repeat drop ;
+\ How many of the keys from key to the table's end value holds.
+: ed-held# ( value key -- n )
+  0 -rot begin dup count nip while
+    2dup ed-holds? if rot 1+ -rot then counted-next repeat 2drop ;
 \ How many of the keys after the mark value holds (none without one).
 : ed-optional# ( value key -- n )
-  dup count nip 0= if 2drop 0 exit then counted-next 0 -rot
-  begin dup count nip while 2dup ed-holds? if rot 1+ -rot then counted-next repeat 2drop ;
+  dup count nip if counted-next ed-held# else 2drop 0 then ;
 : ed-shape? ( value table -- flag )
   2dup ed-required 0= if 2drop 2drop false exit then
   ed-optional# swap ed-required# + swap ed-view members? ;
@@ -1813,6 +1816,7 @@ create ed-head-steps
 \ ( -- slab ) of the slab a record is claimed in, then its steps ( value
 \ i -- outcome ), run in turn while ok, ended by 0.
 synonym elab-member ed-member            ( value key -- index )
+synonym elab-held# ed-held#              ( value key -- n ) \ keys to the table's end held
 synonym elab-u32 ed-u32                  ( index -- u outcome )
 synonym elab-decl ed-decl                ( index -- d outcome )
 synonym elab-of-kind ed-of-kind          ( d kind -- d outcome )

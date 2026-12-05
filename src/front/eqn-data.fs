@@ -98,6 +98,10 @@ require ./simp-set-data.fs
 \ Roles in sd-index (key: the declaration, the role).
 3 constant eqd-rec-role   4 constant eqd-eqns-role   5 constant eqd-match-role
 6 constant eqd-back-role   7 constant eqd-ext-role   8 constant eqd-left-role
+\ An eqns record's moves (2026-12-04): eqd-move-keys's four lists, each a
+\ span (first n) of eqd-thms.
+4 constant eqd-moves#
+eqd-moves# 2* cells constant /eqd-spans
 
 begin-structure /eqd   \ an eqns or a match_eqns record
   field: eqd-decl                \ the definition, or the matcher
@@ -107,11 +111,11 @@ begin-structure /eqd   \ an eqns or a match_eqns record
   field: eqd-unfold-demand       \ eqns: Lean realizes eq_def in the user's file
   field: eqd-base                \ the name its theorems are children of
   field: eqd-known               \ eqns: its moves were written (2026-12-04)
-  2 cells +field eqd-moves       \ eqns: getEqnsFor?'s moves, a span (first n)
-  2 cells +field eqd-brings      \   of eqd-thms, and what came with them;
-  2 cells +field eqd-umoves      \   getUnfoldEqnFor?'s the same, in the
-  2 cells +field eqd-ubrings     \   order of eqd-move-keys
+  /eqd-spans +field eqd-spans    \ eqns: getEqnsFor?'s moves and what came
+                                 \   with them, getUnfoldEqnFor?'s the same
 end-structure
+\ The record at addr's span k, k below eqd-moves# (eqd-move-keys's order).
+: eqd-span ( addr k -- span ) 2* cells swap eqd-spans + ;
 begin-structure /eqx   \ an ext record
   /elab-value +field eqx-value
   field: eqx-prio   field: eqx-decl   \ one pair: 2@ gives decl prio
@@ -213,25 +217,23 @@ here
   s" eqns_moves" counted, s" eqns_brings" counted, s" unfold_moves" counted,
   s" unfold_brings" counted, 0 0 counted,
 constant eqd-move-keys
-: eqd-held# ( value -- n )   \ how many of the four value has
-  0 eqd-move-keys begin dup count nip while
-    >r over r@ elab-member 0< 0= if 1+ then r> counted-next repeat drop nip ;
+: eqd-held# ( value -- n ) eqd-move-keys elab-held# ;   \ how many of the four
+: eqd-move-key ( k -- key ) eqd-move-keys swap counted-nth ;
 : eqd-decl-item ( item -- outcome )
   elab-decl ok-then? if eqd-thms slab-push elab-roomed then ;
 : eqd-span! ( index span -- outcome )
   dup eqd-thms elab-span-open >r ['] eqd-decl-item elab-array-items
   r> eqd-thms elab-span-close ;
-: eqd-spans! ( value span -- outcome )
-  eqd-move-keys begin dup count nip while
-    >r over r@ elab-member over eqd-span! ok-then? 0= if r> drop nip exit then
-    2 cells + r> counted-next
-  repeat drop 2drop outcome-ok ;
+\ Span k of the record at addr from value's member key k.
+: eqd-span-read ( value addr k -- value addr outcome )
+  2dup-under tuck eqd-span >r eqd-move-key elab-member r> eqd-span! ;
+: eqd-spans! ( value addr -- outcome ) eqd-moves# ['] eqd-span-read ok-each nip nip ;
 : eqd-unknown ( addr -- outcome )   \ not known: four empty spans
-  false over eqd-known ! eqd-moves 8 cells erase outcome-ok ;
+  false over eqd-known ! eqd-spans /eqd-spans erase outcome-ok ;
 \ Some of the four but not all: the first one missing is malformed.
 : eqe-moves ( value i -- outcome )
   eqd-eqn over eqd-held# 0= if nip eqd-unknown exit then
-  true over eqd-known ! eqd-moves eqd-spans! ;
+  true over eqd-known ! eqd-spans! ;
 here 0 , ' eqd-eqns ,
   ' sdc-ready , ' eqe-name , ' eqe-list , ' eqe-demand , ' eqe-unfold ,
   ' eqe-unfold-demand , ' eqe-moves ,
@@ -321,12 +323,13 @@ eqb-form ' eqd-units-clear s" backward_defeq" elab-add-kind42 constant eqn-backw
 : lf-unfold-on-demand? ( d -- flag ) ['] eqd-unfold-demand eqd-eqns-field ;
 : lf-eqns-known? ( d -- flag ) ['] eqd-known eqd-eqns-field ;
 : eqd-span@ ( span -- a n ) 2@ eqd-thms slab-at swap ;   \ 2@: the count, the first
-: eqd-span-field ( d field-xt -- a n )
-  >r eqd-eqn? if r> execute eqd-span@ else r> drop 0 0 then ;
-: lf-eqns-moves ( d -- a n ) ['] eqd-moves eqd-span-field ;
-: lf-eqns-brings ( d -- a n ) ['] eqd-brings eqd-span-field ;
-: lf-unfold-moves ( d -- a n ) ['] eqd-umoves eqd-span-field ;
-: lf-unfold-brings ( d -- a n ) ['] eqd-ubrings eqd-span-field ;
+\ d's span k (eqd-move-keys's order), none without an eqns record.
+: eqd-span-of ( d k -- a n )
+  swap eqd-eqn? if swap eqd-span eqd-span@ else drop 0 0 then ;
+: lf-eqns-moves ( d -- a n ) 0 eqd-span-of ;
+: lf-eqns-brings ( d -- a n ) 1 eqd-span-of ;
+: lf-unfold-moves ( d -- a n ) 2 eqd-span-of ;
+: lf-unfold-brings ( d -- a n ) 3 eqd-span-of ;
 : lf-unfold-eqn-for ( d -- thm flag outcome )
   eqd-eqns-role eqd-record >r
   if eqd-eqn eqd-unfold @ dup 0< if drop 0 false else true then else false then r> ;
