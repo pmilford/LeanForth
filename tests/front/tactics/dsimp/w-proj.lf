@@ -1,0 +1,9 @@
+\ Lean: theorem w_proj (a : Nat) : (a, 0).1 = 0 := by dsimp only
+\ Refused as Lean refuses it (error 89): the projection reduces to a,
+\ and a = 0 stays open (the wrong twin of ds_proj).
+theorem w_proj
+  Nat explicit: a
+  ' Prod.fst ' Prod.mk a $ 0 $ $  0  =
+:= by
+  by-dsimp-only[ ]
+end w_proj

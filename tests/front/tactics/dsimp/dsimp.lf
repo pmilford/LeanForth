@@ -1,0 +1,136 @@
+\ Simp family slice 4 (plan row 9.4.8z19): dsimp in its three spellings
+\ (src/front/tactics/dsimp.fs, simp/dsimp.fs) over simp's slice of Init.
+\ Lean twins: dsimp.lean, each term node for node pinned Lean's; the
+\ wrong twins w-*.lf, dsimp-wrong.lean. (dsimp's kind of bracket, a
+\ definition to unfold alone, over the equation slice: the unit tests of
+\ ../simp-unfold/.)
+
+\ An rfl lemma used (Nat.add_zero): the sides become equal, closed by
+\ Eq.refl.
+\ Lean: theorem ds_rfl (a : Nat) : a + 0 = a := by dsimp only [Nat.add_zero]
+theorem ds_rfl
+  Nat explicit: a
+  a 0 +  a  =
+:= by
+  by-dsimp-only[ ' Nat.add_zero ]
+end ds_rfl
+
+\ An Eq whose sides are defeq is closed by Eq.refl, though dsimp changed
+\ nothing.
+\ Lean: theorem ds_eq_refl (a : Nat) : a = a := by dsimp only
+theorem ds_eq_refl
+  Nat explicit: a
+  a a =
+:= by
+  by-dsimp-only[ ]
+end ds_eq_refl
+
+\ at h: h's type changed by definition, h itself the proof.
+\ Lean: theorem ds_at (a b : Nat) (h : a + 0 = b) : a = b := by
+\   dsimp only [Nat.add_zero] at h
+\   exact h
+theorem ds_at
+  Nat explicit: a Nat explicit: b  a 0 + b = explicit: h
+  a b =
+:= by
+  by-dsimp-only[ ' Nat.add_zero ] at[ h ]
+  ' h by-exact
+end ds_at
+
+\ at h and the target: both changed by definition.
+\ Lean: theorem ds_at_both (a b : Nat) (h : a + 0 = b) : a + 0 = b := by
+\   dsimp only [Nat.add_zero] at h ⊢
+\   exact h
+theorem ds_at_both
+  Nat explicit: a Nat explicit: b  a 0 + b = explicit: h
+  a 0 + b =
+:= by
+  by-dsimp-only[ ' Nat.add_zero ] at[ h |- ]
+  ' h by-exact
+end ds_at_both
+
+\ The target changed by definition, then closed by h.
+\ Lean: theorem ds_target (a b : Nat) (h : a = b) : a + 0 = b := by
+\   dsimp only [Nat.add_zero]
+\   exact h
+theorem ds_target
+  Nat explicit: a Nat explicit: b  a b = explicit: h
+  a 0 + b =
+:= by
+  by-dsimp-only[ ' Nat.add_zero ]
+  ' h by-exact
+end ds_target
+
+\ A hypothesis False closes the goal (False.elim), changed or not.
+\ Lean: theorem ds_false (p : Prop) (h : False) : p := by dsimp only at h
+theorem ds_false
+  Prop explicit: p  False explicit: h
+  p
+:= by
+  by-dsimp-only[ ] at[ h ]
+end ds_false
+
+\ A target True is closed by True.intro, changed or not.
+\ Lean: theorem ds_true : True := by dsimp only
+theorem ds_true
+  True
+:= by
+  by-dsimp-only[ ]
+end ds_true
+
+\ proj: Prod.fst, a structure's projection function, unfolded and its
+\ projection reduced; the sides become equal, closed by Eq.refl.
+\ Lean: theorem ds_proj (a b : Nat) : (a, b).1 = a := by dsimp only
+theorem ds_proj
+  Nat explicit: a Nat explicit: b
+  ' Prod.fst ' Prod.mk a $ b $ $  a  =
+:= by
+  by-dsimp-only[ ]
+end ds_proj
+
+\ [f] of a library definition: Nat.pred to unfold alone (toUnfold, no
+\ equation lemma), its match on a + 1 reduced (iota: reduceMatcher).
+\ Lean: theorem ds_unfold (a : Nat) : Nat.pred (a + 1) = a := by dsimp only [Nat.pred]
+theorem ds_unfold
+  Nat explicit: a
+  ' Nat.pred a 1 + $  a  =
+:= by
+  by-dsimp-only[ ' Nat.pred ]
+end ds_unfold
+
+\ No eta: fun x => f x stays, and the sides are defeq: Eq.refl.
+\ Lean: theorem ds_eta : (fun x => Nat.succ x) = Nat.succ := by dsimp only
+theorem ds_eta
+  Nat explicit: x  ' Nat.succ x $  fun  ' Nat.succ  =
+:= by
+  by-dsimp-only[ ]
+end ds_eta
+
+\ The default set's dsimproc Nat.reduceAdd: 2 + 3 becomes 5 in the
+\ type of a local that is no proof (replaceLocalDeclDefEq changes the
+\ goal's context only, so the term does not show it; without the change
+\ dsimp would fail with no progress). Under an Eq or an arrow the
+\ slice's default set reaches lemmas its export lacks, whose rfl flag
+\ LeanForth cannot know: not supported yet (u-default-eq.lf).
+\ Lean: theorem ds_default (x : Fin (2 + 3)) : True := by
+\   dsimp at x
+\   exact True.intro
+theorem ds_default
+  ' Fin 2 3 + $ explicit: x
+  True
+:= by
+  by-dsimp at[ x ]
+  ' True.intro by-exact
+end ds_default
+
+\ The default set and a rule: Nat.add_zero in a local's type.
+\ Lean: theorem ds_rules (a : Nat) (x : Fin (a + 0)) : True := by
+\   dsimp [Nat.add_zero] at x
+\   exact True.intro
+theorem ds_rules
+  Nat explicit: a  ' Fin a 0 + $ explicit: x
+  True
+:= by
+  by-dsimp[ ' Nat.add_zero ] at[ x ]
+  ' True.intro by-exact
+end ds_rules

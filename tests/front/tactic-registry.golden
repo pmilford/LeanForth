@@ -205,19 +205,20 @@
 253	1	lean	Tactic `decide` failed to reduce
 254	5	-	`native_decide` is not supported: it trusts Lean's compiler (`Lean.ofReduceBool`), never accepted (ADR 0021 D7)
 448	1	lean	Tactic `delta` failed: did not delta reduce
+500	1	lean	`simp` made no progress
+514	1	lean	`dsimp` made no progress
+502	1	lean	Invalid `←` modifier: Cannot be applied to a rule that rewrites to `True`
+503	1	lean	Invalid `←` modifier: Cannot be applied to simp theorems of the form `¬ P`
+506	1	lean	Invalid simp theorem: Equation is equivalent to
+501	1	lean	Invalid argument: Variable
+516	1	lean	Invalid `←` modifier:
+504	1	-	elaboration data refused: two simp records of a root key with one rank, or a gap
 385	1	lean	Tactic `left` failed: target is not an inductive datatype
 386	1	lean	Tactic `left` failed: left tactic works for inductive types with exactly 2 constructors
 482	1	lean	Failed to find a hypothesis with type
 387	1	lean	Tactic `right` failed: target is not an inductive datatype
 388	1	lean	Tactic `right` failed: right tactic works for inductive types with exactly 2 constructors
 456	1	lean	Type mismatch: The rewritten hypothesis
-502	1	lean	Invalid `←` modifier: Cannot be applied to a rule that rewrites to `True`
-503	1	lean	Invalid `←` modifier: Cannot be applied to simp theorems of the form `¬ P`
-506	1	lean	Invalid simp theorem: Equation is equivalent to
-500	1	lean	`simp` made no progress
-501	1	lean	Invalid argument: Variable
-516	1	lean	Invalid `←` modifier:
-504	1	-	elaboration data refused: two simp records of a root key with one rank, or a gap
 517	1	lean	Type mismatch: After simplification, term
 447	1	lean	'specialize' requires a term of the form `h x_1 .. x_n` where `h` appears in the local context
 446	1	lean	goal index `2` is out of bounds
@@ -357,6 +358,9 @@ reserved by-decide word
 reserved by-native-decide word
 reserved by-delta word
 reserved by-done word
+reserved by-dsimp word
+reserved by-dsimp[ word
+reserved by-dsimp-only[ word
 reserved by-exacts[ word
 reserved by-exfalso word
 reserved by-trivial word
@@ -448,48 +452,51 @@ kind 43 by-decide 0 decide run
 kind 44 by-native-decide 0 native_decide run
 kind 45 by-delta 0 delta run
 kind 46 by-done 0 done run
-kind 47 by-exacts[ 0 exacts run
-kind 48 by-exfalso 0 exfalso run
-kind 49 by-trivial 0 trivial run
-kind 50 by-exists[ 0 exists run
-kind 51 by-funext 0 funext run
-kind 52 by-funext[ 0 funext run
-kind 53 by-generalize: 0 generalize run
-kind 54 by-generalize-eq: 0 generalize run
-kind 55 by-infer-instance 0 infer_instance run
-kind 56 by-intro[ 0 intro run
-kind 57 by-intros 0 intros run
-kind 58 by-iterate 0 iterate run
-kind 59 by-left 0 left run
-kind 60 by-obtain[ 0 obtain run
-kind 61 by-rcases[ 0 rcases run
-kind 62 by-refine 0 refine run
-kind 63 by-rename-i[ 0 rename_i run
-kind 64 by-rename: 0 rename run
-kind 65 by-replace: 0 replace run
-kind 66 by-revert 0 revert run
-kind 67 by-revert[ 0 revert run
-kind 68 by-right 0 right run
-kind 69 by-rwa[ 0 rwa run
-kind 70 by-simp-only[ 0 simp run
-kind 71 by-simp-rw[ 0 simp_rw run
-kind 72 by-simp 0 simp run
-kind 73 by-simp[ 0 simp run
-kind 74 by-simpa 0 simpa run
-kind 75 by-simpa[ 0 simpa run
-kind 76 by-simpa-only[ 0 simpa run
-kind 77 by-simpa-using 0 simpa run
-kind 78 by-simpa-using[ 0 simpa run
-kind 79 by-simpa-only-using[ 0 simpa run
-kind 80 by-skip 0 skip run
-kind 81 by-specialize 0 specialize run
-kind 82 by-subst 0 subst run
-kind 83 by-subst[ 0 subst run
-kind 84 by-subst-vars 0 subst_vars run
-kind 85 by-swap 0 swap run
-kind 86 by-symm 0 symm run
-kind 87 by-unfold 0 unfold run
-kind 88 by-unfold[ 0 unfold run
-kind 89 by-with-reducible 0 with_reducible run
-kind 90 by-with-reducible-and-instances 0 with_reducible_and_instances run
-kind 91 by-with-unfolding-all 0 with_unfolding_all run
+kind 47 by-dsimp 0 dsimp run
+kind 48 by-dsimp[ 0 dsimp run
+kind 49 by-dsimp-only[ 0 dsimp run
+kind 50 by-exacts[ 0 exacts run
+kind 51 by-exfalso 0 exfalso run
+kind 52 by-trivial 0 trivial run
+kind 53 by-exists[ 0 exists run
+kind 54 by-funext 0 funext run
+kind 55 by-funext[ 0 funext run
+kind 56 by-generalize: 0 generalize run
+kind 57 by-generalize-eq: 0 generalize run
+kind 58 by-infer-instance 0 infer_instance run
+kind 59 by-intro[ 0 intro run
+kind 60 by-intros 0 intros run
+kind 61 by-iterate 0 iterate run
+kind 62 by-left 0 left run
+kind 63 by-obtain[ 0 obtain run
+kind 64 by-rcases[ 0 rcases run
+kind 65 by-refine 0 refine run
+kind 66 by-rename-i[ 0 rename_i run
+kind 67 by-rename: 0 rename run
+kind 68 by-replace: 0 replace run
+kind 69 by-revert 0 revert run
+kind 70 by-revert[ 0 revert run
+kind 71 by-right 0 right run
+kind 72 by-rwa[ 0 rwa run
+kind 73 by-simp-only[ 0 simp run
+kind 74 by-simp-rw[ 0 simp_rw run
+kind 75 by-simp 0 simp run
+kind 76 by-simp[ 0 simp run
+kind 77 by-simpa 0 simpa run
+kind 78 by-simpa[ 0 simpa run
+kind 79 by-simpa-only[ 0 simpa run
+kind 80 by-simpa-using 0 simpa run
+kind 81 by-simpa-using[ 0 simpa run
+kind 82 by-simpa-only-using[ 0 simpa run
+kind 83 by-skip 0 skip run
+kind 84 by-specialize 0 specialize run
+kind 85 by-subst 0 subst run
+kind 86 by-subst[ 0 subst run
+kind 87 by-subst-vars 0 subst_vars run
+kind 88 by-swap 0 swap run
+kind 89 by-symm 0 symm run
+kind 90 by-unfold 0 unfold run
+kind 91 by-unfold[ 0 unfold run
+kind 92 by-with-reducible 0 with_reducible run
+kind 93 by-with-reducible-and-instances 0 with_reducible_and_instances run
+kind 94 by-with-unfolding-all 0 with_unfolding_all run

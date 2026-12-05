@@ -1,0 +1,10 @@
+\ Lean: theorem w_no_progress (a : Nat) : a = 1 + 1 := by dsimp only
+\ Refused as Lean refuses it (error 514): without the default set no
+\ dsimproc reduces 1 + 1, and a and 1 + 1 are not defeq at reducible
+\ transparency, so nothing changes (the wrong twin of ds_eq_refl).
+theorem w_no_progress
+  Nat explicit: a
+  a 1 1 + =
+:= by
+  by-dsimp-only[ ]
+end w_no_progress

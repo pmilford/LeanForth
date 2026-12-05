@@ -1,0 +1,9 @@
+\ Lean: theorem w_unfold (a : Nat) : Nat.pred (a + 1) = a + 1 := by dsimp only [Nat.pred]
+\ Refused as Lean refuses it (error 89): Nat.pred (a + 1) becomes a, and
+\ a = a + 1 stays open (the wrong twin of ds_unfold).
+theorem w_unfold
+  Nat explicit: a
+  ' Nat.pred a 1 + $  a 1 +  =
+:= by
+  by-dsimp-only[ ' Nat.pred ]
+end w_unfold

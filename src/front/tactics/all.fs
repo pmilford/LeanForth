@@ -18,6 +18,7 @@ require ./contradiction.fs
 require ./decide.fs
 require ./delta.fs
 require ./done.fs
+require ./dsimp.fs
 require ./exact.fs
 require ./exacts.fs
 require ./exfalso.fs

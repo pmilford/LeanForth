@@ -1,0 +1,9 @@
+\ Lean: theorem w_default (x : Fin 5) : True := by dsimp at x
+\ Refused as Lean refuses it (error 514): the default set leaves Fin 5
+\ as it is (the wrong twin of ds_default and ds_rules).
+theorem w_default
+  ' Fin 5 $ explicit: x
+  True
+:= by
+  by-dsimp at[ x ]
+end w_default

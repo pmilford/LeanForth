@@ -1,0 +1,293 @@
+# Planted faults of simp family slice 4 (plan row 9.4.8z19): dsimp (src/front/simp/
+# dsimp.fs's dsimpImpl, simp/main.fs's reduceStep, simp/goal.fs's dsimpGoal, simp/args.fs's
+# dsimp kind, transform.fs's skipInstances at a lambda head, tactics/dsimp.fs). Group 4's
+# dsimp scan faults now plant in simp/dsimp.fs (simp-group4.toml: dsimp-proof-visited,
+# dsimp-numeral-visited, dsimp-continue-moved, sg4r-rfl-pre-only).
+
+# ---- simp/dsimp.fs
+[[fault]]
+id = "sf4-literal-dpost-continue"
+file = "src/front/simp/dsimp.fs"
+old = '''  true dsp-d dup lf-tf-continue = if drop lf-tf-done then ;'''
+new = '''  true dsp-d ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
+reason = "doNotVisitOfNat's dpost continue kept as continue, not done: the numeral 7's raw literal is visited and folded into a numeral again"
+
+[[fault]]
+id = "sf4-annotation-taken"
+file = "src/front/simp/dsimp.fs"
+old = '''  dup lf-annot? if lf-unported then'''
+new = ''''''
+test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
+reason = "an annotation (mdata) node dsimp'd, whose operands the Nat dsimprocs read without consumeMData: kept where it is refused"
+
+[[fault]]
+id = "sf4-reduce-not-visited"
+file = "src/front/simp/dsimp.fs"
+old = '''  2dup lf-eqv! if drop lf-tf-done else nip lf-tf-visit then ;'''
+new = '''  nip lf-tf-done ;'''
+test = "$GFORTH tests/front/tactics/dsimp/test.fs"
+reason = "dsimpReduce's changed result done, not visited: (fun y => a + y) 0 stays a + 0 after beta, where Nat.add_zero makes it a"
+
+[[fault]]
+id = "sf4-rewrite-not-reset"
+file = "src/front/simp/dsimp.fs"
+old = ''': dsp-guarded ( e -- e' ) ['] lf-dsimp catch ?dup if lf-simp-rewrite-reset throw then ;'''
+new = ''': dsp-guarded ( e -- e' ) lf-dsimp ;'''
+test = "$GFORTH tests/front/tactics/dsimp/test.fs"
+reason = "a refusal inside a rewrite leaves its candidates and metavariables on the rewrite's slabs"
+
+# ---- simp/main.fs: reduceStep
+[[fault]]
+id = "sf4-proj-field-off"
+file = "src/front/simp/main.fs"
+old = '''  over sm-ctor? 0= if 2drop false exit then lf-menv-ctor-params lf-must + sm-arg? ;'''
+new = '''  over sm-ctor? 0= if 2drop false exit then lf-menv-ctor-params lf-must + 1+ sm-arg? ;'''
+test = "$GFORTH tests/front/tactics/dsimp/test.fs"
+reason = "projectCore? reads the field after the one named: (a, b).1 is b"
+
+[[fault]]
+id = "sf4-struct-proj-none"
+file = "src/front/simp/main.fs"
+old = ''': sm-struct-proj ( e -- e' true | false ) lf-meta-unfold lf-must drop sm-proj-cont ;'''
+new = ''': sm-struct-proj ( e -- e' true | false ) drop false ;'''
+test = "$GFORTH tests/front/tactics/dsimp/test.fs"
+reason = "reduceProjFn? of a structure's projection function never unfolds: Prod.fst (a, b) kept, not a"
+
+[[fault]]
+id = "sf4-class-proj-ctor-taken"
+file = "src/front/simp/main.fs"
+old = '''  sm-major if sm-ctor-like? if lf-unported then then false ;'''
+new = '''  2drop false ;'''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "a class projection whose instance is a constructor or a literal (Lean unfolds it, Main.lean:107-118) taken as none"
+
+[[fault]]
+id = "sf4-match-not-reduced"
+file = "src/front/simp/main.fs"
+old = '''  dup sm-matcher-of? 0= if lf-unported then lf-reduce-matcher lf-must'''
+new = '''  dup sm-matcher-of? 0= if lf-unported then false'''
+test = "$GFORTH tests/front/tactics/dsimp/test.fs"
+reason = "reduceRecMatcher?'s reduceMatcher? never tried: Nat.pred (a + 1) with Nat.pred to unfold stays a match"
+
+[[fault]]
+id = "sf4-recursor-taken"
+file = "src/front/simp/main.fs"
+old = '''  dup sm-matcher-of? 0= if lf-unported then lf-reduce-matcher lf-must'''
+new = '''  lf-reduce-matcher lf-must'''
+test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
+reason = "a recursor's or a quotient's iota (reduceRecMatcher? past reduceMatcher?, not ported) answered as no match: Nat.rec's application kept where it is refused"
+
+[[fault]]
+id = "sf4-beta-hidden-lambda"
+file = "src/front/simp/main.fs"
+old = '''  dup lf-term-app? if dup lf-meta-head sm-hidden-lam? if lf-unported then then ;'''
+new = '''  ;'''
+test = "$GFORTH tests/front/tactics/dsimp/test.fs"
+reason = "a beta-redex whose lambda hides behind an annotation (Lean's headBeta, not ported) kept as it is"
+
+[[fault]]
+id = "sf4-zeta-kept"
+file = "src/front/simp/main.fs"
+old = ''': sm-zeta-check ( e -- e ) dup lf-term-tag@ sm-let-tags lf-tag-in? if lf-unported then ;'''
+new = ''': sm-zeta-check ( e -- e ) ;'''
+test = "$GFORTH tests/front/tactics/dsimp/test.fs"
+reason = "a let (reduceStep's zeta, not ported) kept as it is"
+
+[[fault]]
+id = "sf4-fold-under-unfold"
+file = "src/front/simp/main.fs"
+old = '''  dup sm-raw? 0= if exit then sm-ofnat-unfolds? if exit then lf-meta-nat-of-lit lf-must ;'''
+new = '''  dup sm-raw? 0= if exit then lf-meta-nat-of-lit lf-must ;'''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "foldRawNatLit with OfNat.ofNat to unfold (Main.lean:242 skips it): the raw literal folded"
+
+[[fault]]
+id = "sf4-proj-fn-unfolded"
+file = "src/front/simp/main.fs"
+old = '''  dup lf-menv-proj-fn? lf-must if drop exit then'''
+new = ''''''
+test = "$GFORTH tests/front/tactics/dsimp/test.fs"
+reason = "unfold? of a projection function (Main.lean:197 gives none): Prod.fst p with Prod.fst to unfold becomes p.1"
+
+[[fault]]
+id = "sf4-mvar-head-kept"
+file = "src/front/simp/main.fs"
+old = '''  dup lf-meta-head dup lf-mvar? if drop lf-instantiate! exit then'''
+new = '''  dup lf-meta-head'''
+test = "$GFORTH tests/front/tactics/dsimp/test.fs"
+reason = "reduceStep's assigned head metavariable not instantiated (Main.lean:215): ?m a kept, not Nat.zero"
+
+[[fault]]
+id = "sf4-reduce-bound-past"
+file = "src/front/simp/main.fs"
+old = '''  sm-depth-max 0 do dup sm-reduce-step tuck lf-eqv! if unloop exit then loop lf-unported ;'''
+new = '''  sm-depth-max 1+ 0 do dup sm-reduce-step tuck lf-eqv! if unloop exit then loop lf-unported ;'''
+test = "$GFORTH tests/front/tactics/dsimp/test.fs"
+reason = "reduce's loop one step past its bound: id applied 384 times reduced, where the header's bound refuses it"
+
+# ---- simp/goal.fs: dsimpGoal
+[[fault]]
+id = "sf4-false-annotated"
+file = "src/front/simp/goal.fs"
+old = ''': sg-false? ( e -- flag ) lf-meta-cleanup-annotations s" False" lf-meta-const-named? ;'''
+new = ''': sg-false? ( e -- flag ) s" False" lf-meta-const-named? ;'''
+test = "$GFORTH tests/front/tactics/dsimp/test.fs"
+reason = "isFalse without cleanupAnnotations: h : optParam False d does not close the goal"
+
+[[fault]]
+id = "sf4-true-annotated"
+file = "src/front/simp/goal.fs"
+old = '''  lf-meta-cleanup-annotations sm-true? 0= if false exit then'''
+new = '''  sm-true? 0= if false exit then'''
+test = "$GFORTH tests/front/tactics/dsimp/test.fs"
+reason = "isTrue without cleanupAnnotations: the target optParam True True.intro is not closed by True.intro"
+
+[[fault]]
+id = "sf4-false-after"
+file = "src/front/simp/goal.fs"
+old = '''  over sg-false? if 2drop dg-false exit then if 2drop false else dg-hyp-new then ;'''
+new = '''  if 2drop false else dg-hyp-new then ;'''
+test = "$GFORTH tests/front/tactics/dsimp/test.fs"
+reason = "a hypothesis dsimp'd to False does not close the goal (Main.lean:944)"
+
+[[fault]]
+id = "sf4-refl-default"
+file = "src/front/simp/goal.fs"
+old = '''  2dup ['] lf-defeq! lf-with-reducible 0= if 2drop false exit then'''
+new = '''  2dup lf-defeq! 0= if 2drop false exit then'''
+test = "$GFORTH tests/front/tactics/dsimp/test.fs"
+reason = "the target's sides compared at default transparency, not withReducible (Main.lean:954): Nat.pred (a + 1) = a closed where Lean says no progress"
+
+[[fault]]
+id = "sf4-target-not-replaced"
+file = "src/front/simp/goal.fs"
+old = '''  sg-goal@ swap lf-goal-replace-target-defeq sg sg-goal ! false ;'''
+new = '''  drop false ;'''
+test = "$GFORTH tests/front/tactics/dsimp/test.fs"
+reason = "a changed target not put in place (replaceTargetDefEq): a + 0 = b gives the goal back unchanged, 514"
+
+[[fault]]
+id = "sf4-hyp-not-replaced"
+file = "src/front/simp/goal.fs"
+old = '''  sg-goal@ rot sg-now rot lf-goal-replace-local-decl-defeq sg sg-goal ! false ;'''
+new = '''  2drop false ;'''
+test = "$GFORTH tests/front/tactics/dsimp/test.fs"
+reason = "a changed hypothesis not put in place (replaceLocalDeclDefEq): h : a + 0 = b stays, 514"
+
+[[fault]]
+id = "sf4-simp-progress-code"
+file = "src/front/simp/goal.fs"
+old = '''  sg-goal@ lfa-e-dsimp-progress sg-progress-or ;'''
+new = '''  sg-goal@ lfa-e-simp-progress sg-progress-or ;'''
+test = "$GFORTH tests/front/tactics/dsimp/test.fs"
+reason = "dsimp's no progress reported as simp's 500, not Lean's \"`dsimp` made no progress\" (514)"
+
+# ---- simp/args.fs, discharge.fs, default-set.fs, transform.fs, tactics/dsimp.fs
+[[fault]]
+id = "sf4-dsimp-args-equations"
+file = "src/front/simp/args.fs"
+old = '''  sar sar-kind @ sar-k-dsimp = if lf-simp-add-unfold else lf-simp-add-unfold-decl then ;'''
+new = '''  lf-simp-add-unfold-decl ;'''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "dsimp's brackets add a definition's equations (Lean's dsimp kind: addDeclToUnfoldCore alone): Nat.add gives two theorems"
+
+[[fault]]
+id = "sf4-rule-kind-stale"
+file = "src/front/simp/args.fs"
+old = ''': lf-simp-rule ( i k -- ) sar-k-simp sar sar-kind ! sar-one ;'''
+new = ''': lf-simp-rule ( i k -- ) sar-one ;'''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "simp_rw's rule takes the kind a dsimp left: Nat.add after dsimp's arguments gives no equation"
+
+[[fault]]
+id = "sf4-discharge-outside-walk"
+file = "src/front/simp/discharge.fs"
+old = '''  lf-simp-walking? 0= if lf-unported then
+  dis-stopped?'''
+new = '''  dis-stopped?'''
+test = "$GFORTH tests/front/tactics/dsimp/test.fs"
+reason = "the default discharger outside a simp walk runs a nested simp on no run (invalid), where dsimp's discharge is not supported yet"
+
+[[fault]]
+id = "sf4-simproc-in-dsimp"
+file = "src/front/simp/default-set.fs"
+old = '''  over simp-proc-dsimproc? if lf-simproc-try else 2drop lf-simp-pass then ;'''
+new = '''  lf-simproc-try ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
+reason = "dsimp tries a simproc (tryD continues for one): 2 < 3 decided by Nat.reduceLTLE"
+
+[[fault]]
+id = "sf4-lambda-instance-visited"
+file = "src/front/transform.fs"
+old = '''  nip lf-binder-instance = ;'''
+new = '''  2drop false ;'''
+test = "$GFORTH tests/front/tactics/dsimp/test.fs"
+reason = "skipInstances ignored at a lambda head: the annotated argument at fun [i] => Nat.zero's instance binder visited and refused"
+
+[[fault]]
+id = "sf4-lambda-head-fun-info"
+file = "src/front/transform.fs"
+old = '''  1- 0 xf-image@ dup lf-term-lam? if xf-lam-instance? exit then'''
+new = '''  1- 0 xf-image@'''
+test = "$GFORTH tests/front/tactics/dsimp/test.fs"
+reason = "a lambda head's kinds asked of getFunInfo, which refuses a recorded binder: fun [i] => Nat.zero applied refused"
+
+[[fault]]
+id = "sf4-only-swapped"
+file = "src/front/tactics/dsimp.fs"
+old = ''': tds-set ( i only? -- ) if lf-simp-only-set else lf-simp-default then lf-dsimp-args ;'''
+new = ''': tds-set ( i only? -- ) if lf-simp-default else lf-simp-only-set then lf-dsimp-args ;'''
+test = "$GFORTH tests/front/tactics/dsimp/test.fs"
+reason = "by-dsimp-only[ ] with the default set and by-dsimp without it: Nat.reduceAdd never makes Fin (2 + 3) Fin 5"
+
+[[fault]]
+id = "sf4-dsimp-args-simp-kind"
+file = "src/front/tactics/dsimp.fs"
+old = ''': tds-set ( i only? -- ) if lf-simp-only-set else lf-simp-default then lf-dsimp-args ;'''
+new = ''': tds-set ( i only? -- ) if lf-simp-only-set else lf-simp-default then lf-simp-args ;'''
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "dsimp's brackets read with simp's kind: Nat.mul, whose equations the export left out, refused (99) where dsimp unfolds it alone"
+
+# ---- mvars.fs: a scope of locals with a slab of its free variables
+[[fault]]
+id = "sf4-scope-slab-kept"
+file = "src/front/mvars.fs"
+old = ''': lf-scope-leave ( scope -- ) dup lf-scope-at slab-cut lf-scope-back ;'''
+new = ''': lf-scope-leave ( scope -- ) lf-scope-back ;'''
+test = "$GFORTH tests/front/front.fs"
+reason = "leaving a scope keeps the free variables pushed in it on the slab"
+
+[[fault]]
+id = "sf4-scope-xs-from-zero"
+file = "src/front/mvars.fs"
+old = ''': lf-scope-at ( scope -- k slab ) lf-scope-slab 2@ ;'''
+new = ''': lf-scope-at ( scope -- k slab ) lf-scope-slab @ 0 swap ;'''
+test = "$GFORTH tests/front/front.fs"
+reason = "a scope's variables counted from the slab's start: the 7 pushed before it is one of them"
+
+# ---- simp/main.fs: reduceStep's beta and Meta.unfold's neutral config
+[[fault]]
+id = "sf4-head-beta-skipped"
+file = "src/front/simp/main.fs"
+old = '''  lf-term-lam? if lf-meta-head-beta lf-must exit then sm-step-rest ;'''
+new = '''  drop sm-step-rest ;'''
+test = "$GFORTH tests/front/tactics/dsimp/test.fs"
+reason = "reduceStep's beta skipped: (fun y => a + y) 0 kept, where Nat.add_zero makes it a after beta"
+
+[[fault]]
+id = "sf4-unfold-mode-reduces"
+file = "src/front/simp/main.fs"
+old = '''  sm-unfolding? if drop sm-fold-lit exit then'''
+new = ''''''
+test = "$GFORTH tests/front/tactics/unfold/test.fs"
+reason = "Meta.unfold's run (Simp.neutralConfig: beta, proj, iota and zeta off) reduces as dsimp does"
+
+# ---- simp/congr.fs: a fixed argument dsimp changes
+[[fault]]
+id = "sf4-congr-fixed-changed-kept"
+file = "src/front/simp/congr.fs"
+old = '''  lf-ck-fixed = if sm-arg dup sm-dsimp lf-eqv! 0= if lf-unported then then 1 sa sa-i +! ;'''
+new = '''  drop 1 sa sa-i +! ;'''
+test = "$GFORTH tests/front/tactics/dsimp/test.fs"
+reason = "tryAutoCongrTheorem?'s fixed argument changed by dsimp (Lean's argsNew carries it, #4339, not ported) kept as the old one: ite's Fin (a + 0) not refused"

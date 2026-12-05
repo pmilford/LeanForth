@@ -1,0 +1,9 @@
+\ Lean: theorem w_unsolved (a : Nat) : a + 0 = 1 := by dsimp only [Nat.add_zero]
+\ Refused as Lean refuses it (error 89): the target becomes a = 1, whose
+\ sides are not defeq, so it stays open (the wrong twin of ds_target).
+theorem w_unsolved
+  Nat explicit: a
+  a 0 + 1 =
+:= by
+  by-dsimp-only[ ' Nat.add_zero ]
+end w_unsolved

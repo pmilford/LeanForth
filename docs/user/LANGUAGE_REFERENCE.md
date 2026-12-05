@@ -2271,13 +2271,16 @@ A statement's hypothesis is written with a tick when it stands alone,
 | `by-simp[` | `( -- )` | ordinary; opens a rule block that `]` closes | read: a block step. Run: as `by-simp`, with the bracket's rules added to the default set (each after the lemmas it holds under the same key), and a trailing `at[ ]` ([D.12](#d12-by-simp-simp-with-the-default-set)) | The rules and items as `by-simp-only[`'s (501, 502, 503, 506, 516; helper theorems `THM._simp_1_k`; a library definition's equations and name to unfold, [D.12](#d12-by-simp-simp-with-the-default-set)); a simproc: 99; otherwise as `by-simp`. | `simp [` |
 | `by-simp-only[` | `( -- )` | ordinary; opens a rule block that `]` closes | read: a block step. Run: simplifies the main goal's target, or the hypotheses of a trailing `at[ ]` (`at[ * ]`: every hypothesis nothing depends on, and the target), with the rules, `eq_self` and `iff_self` (see [D.10](#d10-by-simp-only--simp-only)) | Rewrites the goal with the equations given (and those `↔`, `¬`, `≠`, `∧` and `∀` hypotheses give) until none applies; closes it when it becomes `True` (or a hypothesis `False`); nothing changed: 500; a variable that is no proposition: 501; `<-` on a rule to `True`: 502, to `False` (a `¬` or `≠`): 503; a library rule equivalent to `x = x`: 506; a library theorem that is no plain equation, or with `<-`, made into helper theorems `THM._simp_1_k`, each with a verdict line of its own; a library definition: its equations and its name to unfold (`simp only [f]`, [D.12](#d12-by-simp-simp-with-the-default-set)), with `<-`: 516; `-' NAME` and `'*` items; a definition of the text: 93; a case not ported yet: 99. | `simp only [` |
 | `by-simp-rw[` | `( -- )` | ordinary; opens a rule block that `]` closes; takes `<-` and `at[ ]`, not simp's `-' NAME` and `'*` (83) | read: a block step. Run: on the main goal alone, `by-simp-only[ ]` with no rule at the location (no error when unchanged), then `by-simp-only[ ' r ]` with each rule in turn ([D.16](#d16-by-simp-rw-)) | Rewrites with each rule in order, also under binders; a rule that changes nothing: 500; the goal closed before a rule: 90; otherwise as `by-simp-only[` (99). | `simp_rw [` |
+| `by-dsimp` | `( -- )` | ordinary; a trailing `at[ ]` may follow | read: a step. Run: the main goal's target, or the hypotheses of a trailing `at[ ]`, simplified by definitional steps alone with the default set's `rfl` lemmas and dsimprocs; each new type put in place by definition, no proof ([D.17](#d17-by-dsimp-by-dsimp--by-dsimp-only-)) | Closes the goal at a hypothesis that becomes `False`, a target that becomes `True`, or an `=` whose sides are definitionally equal at reducible transparency; nothing changed: 514; a lemma the export lacks that could match, a `let`, a class projection, a recursor to reduce: 99. | `dsimp` |
+| `by-dsimp[` | `( -- )` | ordinary; opens a rule block that `]` closes; a trailing `at[ ]` may follow | read: a block step. Run: as `by-dsimp`, with the bracket's rules added: an `rfl` theorem, or a definition to unfold alone (no equation lemma) ([D.17](#d17-by-dsimp-by-dsimp--by-dsimp-only-)) | As `by-dsimp`; a theorem whose proof is no `rfl` is not used (Lean's dsimp skips it). | `dsimp [` |
+| `by-dsimp-only[` | `( -- )` | ordinary; opens a rule block that `]` closes; a trailing `at[ ]` may follow | read: a block step. Run: as `by-dsimp[`, with the rules alone ([D.17](#d17-by-dsimp-by-dsimp--by-dsimp-only-)) | As `by-dsimp`, with Lean's own reductions (beta, a structure projection of a constructor, a `match` on a constructor) and the rules. | `dsimp only [` |
 | `by-simpa` | `( -- )` | ordinary | read: a step. Run: the main goal's target simplified with the default set (no error when unchanged), then a hypothesis named `this` simplified, then the goal closed by a hypothesis whose type matches ([D.15](#d15-by-simpa-by-simpa--by-simpa-only--and-their-using-forms)) | Closes the goal as Lean's `simpa`; the target simplified to `True` closes it alone; no hypothesis fits: 381; otherwise as `by-simp` (99, 504). | `simpa` |
 | `by-simpa[` | `( -- )` | ordinary; opens a rule block that `]` closes; no `at[ ]` | read: a block step. Run: as `by-simpa`, the rules added to the default set | The rules and items as `by-simp[`'s; otherwise as `by-simpa`. | `simpa [` |
 | `by-simpa-only[` | `( -- )` | ordinary; opens a rule block that `]` closes; no `at[ ]` | read: a block step. Run: as `by-simpa` with `by-simp-only[`'s set (the rules, `eq_self`, `iff_self`) | The rules and items as `by-simp-only[`'s; otherwise as `by-simpa`. | `simpa only [` |
 | `by-simpa-using` | `( e -- )` | ordinary | read: a step holding e. Run: the target simplified as `by-simpa`'s; unless that closes it, e elaborated, noted as a hypothesis, simplified, and the goal closed by it when its type and the target agree at reducible transparency | Lean's `simpa using e`; the types differ: 517 with e, its type and the target; e holding the goal: 220; an `h` of an implicit `∀` type: 99. | `simpa using e` |
 | `by-simpa-using[` | `( e -- )` | ordinary; opens a rule block that `]` closes; no `at[ ]` | read: a block step holding e, the rules after it. Run: as `by-simpa-using`, the rules added to the default set | As `by-simpa-using`, the rules as `by-simp[`'s. | `simpa [..] using e` |
 | `by-simpa-only-using[` | `( e -- )` | ordinary; opens a rule block that `]` closes; no `at[ ]` | read: as `by-simpa-using[`. Run: as `by-simpa-using` with `by-simp-only[`'s set | As `by-simpa-using`, the rules as `by-simp-only[`'s. | `simpa only [..] using e` |
-| `at[ HYP-NAME ... ]` | `( -- )` | parsing: names up to `]`, over lines (458 at `at[` when a LeanForth word other than `_` and `*`, or the text's end, comes first); right after `by-rw[ ]`, `by-rewrite[ ]`, `by-rwa[ ]`, `by-change`, `by-symm`, `by-delta`, `by-simp-only[ ]`, `by-simp`, `by-simp[ ]`, `by-simp-rw[ ]` (453 elsewhere) | read: the names (and `\|-` or `⊢` for the goal, or `*` alone) become the step's location | Runs the tactic at each hypothesis named, then at the goal when named (455 unknown name, reported at the tactic's word; `*`: 99, except the simp words' `at[ * ]` (D.10, D.12); no name, `_`, `*` among names: 454). | `at h ⊢` |
+| `at[ HYP-NAME ... ]` | `( -- )` | parsing: names up to `]`, over lines (458 at `at[` when a LeanForth word other than `_` and `*`, or the text's end, comes first); right after `by-rw[ ]`, `by-rewrite[ ]`, `by-rwa[ ]`, `by-change`, `by-symm`, `by-delta`, `by-simp-only[ ]`, `by-simp`, `by-simp[ ]`, `by-simp-rw[ ]`, `by-dsimp`, `by-dsimp[ ]`, `by-dsimp-only[ ]` (453 elsewhere) | read: the names (and `\|-` or `⊢` for the goal, or `*` alone) become the step's location | Runs the tactic at each hypothesis named, then at the goal when named (455 unknown name, reported at the tactic's word; `*`: 99, except the simp and dsimp words' `at[ * ]` (D.10, D.12, D.17); no name, `_`, `*` among names: 454). | `at h ⊢` |
 | `by-intro[ HYP-NAME ... ]` | `( -- )` | parsing: names up to `]`, over lines (458 at `by-intro[` when a LeanForth word other than `_` and `*`, or the text's end, comes first), `_` an inaccessible one, none allowed | read: a step; each name a hypothesis word. Run: `by-intro:`'s step for each name in turn; none: one inaccessible | Introduces the goal's first binders as the names; too many: 94; `rfl`: 99; `*`: 84. | `intro a b c` |
 | `by-revert[ HYP-NAME ... ]` | `( -- )` | parsing: names of hypotheses up to `]`, over lines (458 at `by-revert[` when a LeanForth word other than `_` and `*`, or the text's end, comes first; 459 for `_` or `*`; 460 for none) | read: a step. Run: the main goal's locals so named reverted at once, with those depending on them | Puts the hypotheses back into the goal in the context's order; unknown name: 455 (at `by-revert[`; Lean reports it at the name); a constant: 99. | `revert h k` |
 | `by-clear[ HYP-NAME ... ]` | `( -- )` | as `by-revert[` | read: a step. Run: each named local cleared from the main goal, newest first | Removes the hypotheses; 440, 441, 442 as `by-clear`; names as `by-revert[`. | `clear h k` |
@@ -3257,8 +3260,9 @@ each):
 - the goal's parts below a `let` or a `match`; a `∀` whose domain, a
   proposition, is rewritten with a proof (Lean's
   `forall_prop_domain_congr`); a `fun` of two or more variables whose
-  body is rewritten with a proof; a `∀` that is no proposition; a
-  rewrite inside an argument other terms depend on (Lean's `dsimp`);
+  body is rewritten with a proof; a `∀` that is no proposition; inside
+  an argument other terms depend on, which Lean simplifies with `dsimp`,
+  a case D.17 lists as not supported yet;
 - a rewrite Lean proves with an automatic congruence theorem the
   library does not hold (Lean then makes it in the user's file), whose
   argument kinds differ from the ones Lean computes, of a function that
@@ -3670,13 +3674,12 @@ hypothesis no hypothesis of the goal proves (Lean then tries `unifyEq?`),
 and a nested simp that reaches a step not ported (the default set's
 `Std.le_refl._simp_1` at `b ≤ a`).
 
-**Dependent arguments.** Where Lean's simp would run `dsimp` on an
-argument (a type, or an argument others depend on), `by-simp` keeps the
-argument only when `dsimp` would give it back: every part of it a sort, a
-variable or a constant applied (no lambda, matcher, recursor or structure
-projection head, no definition the set unfolds), a numeral counted as one
-part, and no `rfl` lemma or dsimproc of the set a candidate at any part;
-anything else is not supported yet (99).
+**Dependent arguments.** Where Lean's simp runs `dsimp` (an argument
+that is a type or that others depend on, a binder's domain, a term that is
+no proposition), `by-simp` runs LeanForth's `dsimp` (D.17) with the simp
+call's set: its `rfl` lemmas, dsimprocs and definitions to unfold. A case
+D.17 lists as not supported yet is 99 here too, and so is an argument a
+congruence theorem keeps fixed that `dsimp` changes (simp family slice 4).
 
 **On all of Init.** `make reference-simp-init` (part of `make daily`) runs
 Init's 640 one-line `simp` and `simp [..]` proofs as LeanForth text against
@@ -3684,8 +3687,9 @@ Init and pinned Lean's re-run: 57 are accepted with Lean's term node for
 node, none with another term; 385 can be written in LeanForth today, and the
 rest answer 99 for the reasons above, the largest a bracket theorem with
 `<-` ([measurement](../development/measurements/simp-init-2026-11-26/README.md#the-harness-make-reference-simp-init-simp-group-4-pass-3)).
-`simp only`'s and `simp`'s option `config[ ]`, `simp_all` and `dsimp` are not
-built yet (`**` in the tables above); `simpa` is D.15's, `simp_rw` D.16's.
+`simp only`'s and `simp`'s option `config[ ]` and `simp_all` are not
+built yet (`**` in the tables above); `simpa` is D.15's, `simp_rw` D.16's,
+`dsimp` D.17's.
 
 ---
 
@@ -4080,6 +4084,108 @@ no goal for the rule). Lean reports both at the rule, LeanForth at `by-simp-rw[`
 (`∀ n, f (n + 0) = 0`) and a hypothesis with a `∀` in its type that the first `simp only`
 leaves as it is (`at[ h ]` with `h : ∀ n, n + 0 = 0 → False`: the check that the type is
 unchanged, Lean's `Expr.equal`, is not supported yet for terms with binders); and `config[ ]`.
+
+### D.17 `by-dsimp`, `by-dsimp[ ]`, `by-dsimp-only[ ]`
+
+Simp family slice 4 (plan row 9.4.8z19; `src/front/tactics/dsimp.fs`, `lf-goal-dsimp` of
+`src/front/simp/goal.fs` and `lf-dsimp` of `src/front/simp/dsimp.fs`, ports of Lean's
+`evalDSimp`, `dsimpGoal` and `dsimpImpl`, `Lean/Elab/Tactic/Simp.lean` and
+`Lean/Meta/Tactic/Simp/Main.lean`). `dsimp` simplifies by definitional steps alone: rules that
+hold by `rfl` (an `rfl` simp lemma such as `Nat.add_zero : n + 0 = n`), dsimprocs (simprocs
+that need no proof, such as `Nat.reduceAdd`, which makes `2 + 3` the numeral `5`), definitions
+named to unfold, and Lean's own reductions: beta, a structure's projection of a constructor, a
+`match` on a constructor, a raw literal made a numeral. Each step holds by definition, so no
+proof is built: the new type simply replaces the old one (the target's proof is the same goal
+under `id`; a hypothesis keeps its name).
+
+| LeanForth | Lean | Rules |
+| --- | --- | --- |
+| `by-dsimp` | `dsimp` | the default simp set's `rfl` lemmas and dsimprocs |
+| `by-dsimp[ ' r .. ]` | `dsimp [r, ..]` | those and the rules |
+| `by-dsimp-only[ ' r .. ]` | `dsimp only [r, ..]` | the rules alone |
+
+A rule is a theorem, used when it holds by `rfl` (Lean's dsimp skips any other: `dsimp only
+[Nat.add_comm]` makes no progress), or a definition, which is unfolded alone, without its
+equation lemmas: `' Nat.pred` is `dsimp only [Nat.pred]` (D.12's `simp only [Nat.pred]` uses
+the equations). `at[ h ]`, `at[ h |- ]` and `at[ * ]` work as `by-simp-only[ ]`'s. At each
+place, in order (the hypotheses, then the target):
+
+- a hypothesis that becomes `False` closes the goal (`False.elim`);
+- a target that becomes `True` is closed by `True.intro`; a target `a = b` whose sides are
+  definitionally equal with reducible definitions alone is closed by `Eq.refl a`, also when
+  dsimp changed nothing (`a = a` by `by-dsimp-only[ ]`);
+- any other new type replaces the old one.
+
+Nothing changed and no goal closed: error 514 "\`dsimp\` made no progress", as Lean says it.
+Every example below is a theorem of `tests/front/tactics/dsimp/dsimp.lf`, copied whole;
+`check.py` there checks each one's term node for node against pinned Lean's twin
+(`dsimp.lean`), and the wrong twins (`w-*.lf`, `dsimp-wrong.lean`) against Lean's errors:
+
+```console
+$ bin/leanforth check --env tests/front/simp-slice.ndjson \
+    --elab-data tests/front/simp-slice.elab.ndjson tests/front/tactics/dsimp/dsimp.lf
+...
+ds_at: accepted; axioms: none
+...
+ds_unfold: accepted; axioms: none
+```
+
+In mathematics: from h : a + 0 = b, prove a = b. Since a + 0 is a by the definition of
+addition (n + 0 = n is `Nat.add_zero`, proved by `rfl`), h already says a = b; dsimp rewrites
+h's type to a = b without a proof step, and h proves the goal:
+
+```text
+theorem ds_at
+  Nat explicit: a Nat explicit: b  a 0 + b = explicit: h
+  a b =
+:= by
+  by-dsimp-only[ ' Nat.add_zero ] at[ h ]
+  ' h by-exact
+end ds_at
+```
+
+```lean
+theorem ds_at (a b : Nat) (h : a + 0 = b) : a = b := by
+  dsimp only [Nat.add_zero] at h
+  exact h
+```
+
+Unfolding a definition: pred(a + 1) = a, because pred is defined by cases (pred 0 = 0 and
+pred (n + 1) = n). dsimp unfolds `Nat.pred` to its `match`, the `match` on a + 1 takes its
+second case, and the target becomes a = a, closed by `Eq.refl`:
+
+```text
+theorem ds_unfold
+  Nat explicit: a
+  ' Nat.pred a 1 + $  a  =
+:= by
+  by-dsimp-only[ ' Nat.pred ]
+end ds_unfold
+```
+
+```lean
+theorem ds_unfold (a : Nat) : Nat.pred (a + 1) = a := by dsimp only [Nat.pred]
+```
+
+The other twins of the file: an `Eq` closed by `Eq.refl` with nothing changed, `at[ h |- ]`,
+a target changed and then closed by a hypothesis, a hypothesis `False`, a target `True`, a
+projection `(a, b).1` reduced to `a`, no eta (`fun x => Nat.succ x` stays, and its sides are
+defeq), and the default set's `Nat.reduceAdd` making `x : Fin (2 + 3)` into `x : Fin 5`
+(`by-dsimp at[ x ]`, with `by-dsimp[ ' Nat.add_zero ]` the same with a rule).
+
+Errors, each Lean's message: nothing changed and no goal closed, 514 (a rule that holds by
+no `rfl`; a target `False` or a hypothesis `q` that stays as it is; `fun x => Nat.succ x =
+Nat.pred`, unchanged and not defeq; `x : Fin 5` under `by-dsimp`); a proof that ends after a
+change that does not close the goal leaves it open: 89 "unsolved goals" with the goal
+(`w-unsolved.lf`, `w-proj.lf`, `w-unfold.lf`). Not
+supported yet (99): a lemma of the default set that the export left out and that could match
+(LeanForth cannot know whether it holds by `rfl`): with the simp slice of Init (its default
+set holds such lemmas for `=`, `→`, `≤`, `<` and `==`), `by-dsimp at[ h ]` with
+`h : a = 2 + 3` (`u-default-eq.lf`; `by-dsimp-only[ ]` is not affected); a `let` (Lean's
+zeta), an annotation node, a beta step whose function an annotation hides, a recursor or
+quotient to reduce (a `match` reduces), a class projection (Lean unfolds the instance), an
+application of a local function, a rule with a side condition (dsimp's discharger), a term
+needing more reduction steps than LeanForth's bound, and `config[ ]`.
 
 ---
 

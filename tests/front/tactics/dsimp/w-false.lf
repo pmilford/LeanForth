@@ -1,0 +1,9 @@
+\ Lean: theorem w_false (p q : Prop) (h : q) : p := by dsimp only at h
+\ Refused as Lean refuses it (error 514): h's type is no False and does
+\ not change (the wrong twin of ds_false).
+theorem w_false
+  Prop explicit: p  Prop explicit: q  q explicit: h
+  p
+:= by
+  by-dsimp-only[ ] at[ h ]
+end w_false

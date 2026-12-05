@@ -1,0 +1,10 @@
+\ Lean: theorem w_at (a : Nat) (h : a = 0) : a = 0 := by dsimp only [Nat.add_zero] at h ⊢
+\ Refused as Lean refuses it (error 514): neither h nor the target has
+\ an a + 0 to rewrite, and the target's sides are not defeq (the wrong
+\ twin of ds_at and ds_at_both).
+theorem w_at
+  Nat explicit: a  a 0 = explicit: h
+  a 0 =
+:= by
+  by-dsimp-only[ ' Nat.add_zero ] at[ h |- ]
+end w_at

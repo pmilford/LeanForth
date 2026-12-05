@@ -1,0 +1,8 @@
+\ Lean: theorem w_true : False := by dsimp only
+\ Refused as Lean refuses it (error 514): the target is no True and does
+\ not change (the wrong twin of ds_true).
+theorem w_true
+  False
+:= by
+  by-dsimp-only[ ]
+end w_true

@@ -1,0 +1,13 @@
+\ Lean: theorem u_default_eq (a : Nat) (h : a = 5) : a = 2 + 3 := by
+\   dsimp
+\   exact h
+\ Not supported yet (99): under the Eq, the simp slice's default set
+\ reaches lemmas its export lacks, whose rfl flag LeanForth cannot know,
+\ so it cannot tell whether Lean's dsimp uses them.
+theorem u_default_eq
+  Nat explicit: a  a 5 = explicit: h
+  a 2 3 + =
+:= by
+  by-dsimp
+  ' h by-exact
+end u_default_eq

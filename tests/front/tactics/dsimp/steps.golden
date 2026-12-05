@@ -1,0 +1,29 @@
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"ds_rfl","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a : Nat\n⊢ a + 0 = a","goals_after":[],"parent":0,"source":"15:3","step":1,"tactic":"dsimp","word":"by-dsimp-only["}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"ds_eq_refl","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a : Nat\n⊢ a = a","goals_after":[],"parent":0,"source":"25:3","step":1,"tactic":"dsimp","word":"by-dsimp-only["}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"ds_at","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"a b : Nat\nh : a + 0 = b\n⊢ a = b","goals_after":["a b : Nat\nh : a = b\n⊢ a = b"],"parent":0,"source":"36:3","step":1,"tactic":"dsimp","word":"by-dsimp-only["}
+{"goal_before":"a b : Nat\nh : a = b\n⊢ a = b","goals_after":[],"parent":0,"source":"37:7","step":2,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"ds_at_both","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"a b : Nat\nh : a + 0 = b\n⊢ a + 0 = b","goals_after":["a b : Nat\nh : a = b\n⊢ a = b"],"parent":0,"source":"48:3","step":1,"tactic":"dsimp","word":"by-dsimp-only["}
+{"goal_before":"a b : Nat\nh : a = b\n⊢ a = b","goals_after":[],"parent":0,"source":"49:7","step":2,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"ds_target","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"a b : Nat\nh : a = b\n⊢ a + 0 = b","goals_after":["a b : Nat\nh : a = b\n⊢ a = b"],"parent":0,"source":"60:3","step":1,"tactic":"dsimp","word":"by-dsimp-only["}
+{"goal_before":"a b : Nat\nh : a = b\n⊢ a = b","goals_after":[],"parent":0,"source":"61:7","step":2,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"ds_false","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"p : Prop\nh : False\n⊢ p","goals_after":[],"parent":0,"source":"70:3","step":1,"tactic":"dsimp","word":"by-dsimp-only["}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"ds_true","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"⊢ True","goals_after":[],"parent":0,"source":"78:3","step":1,"tactic":"dsimp","word":"by-dsimp-only["}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"ds_proj","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a b : Nat\n⊢ @Prod.fst Nat Nat (@Prod.mk Nat Nat a b) = a","goals_after":[],"parent":0,"source":"88:3","step":1,"tactic":"dsimp","word":"by-dsimp-only["}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"ds_unfold","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a : Nat\n⊢ Nat.pred (a + 1) = a","goals_after":[],"parent":0,"source":"98:3","step":1,"tactic":"dsimp","word":"by-dsimp-only["}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"ds_eta","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"⊢ (fun x ↦ Nat.succ x) = Nat.succ","goals_after":[],"parent":0,"source":"106:3","step":1,"tactic":"dsimp","word":"by-dsimp-only["}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"ds_default","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"x : Fin (2 + 3)\n⊢ True","goals_after":["x : Fin 5\n⊢ True"],"parent":0,"source":"122:3","step":1,"tactic":"dsimp","word":"by-dsimp"}
+{"goal_before":"x : Fin 5\n⊢ True","goals_after":[],"parent":0,"source":"123:16","step":2,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"ds_rules","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"a : Nat\nx : Fin (a + 0)\n⊢ True","goals_after":["a : Nat\nx : Fin a\n⊢ True"],"parent":0,"source":"134:3","step":1,"tactic":"dsimp","word":"by-dsimp["}
+{"goal_before":"a : Nat\nx : Fin a\n⊢ True","goals_after":[],"parent":0,"source":"135:16","step":2,"tactic":"exact","word":"by-exact"}

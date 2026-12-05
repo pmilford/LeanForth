@@ -991,6 +991,14 @@
   "shuffles": 0,
   "words": 1
  },
+ "src/front/tactics/dsimp.fs": {
+  "globals": 3,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 0,
+  "shuffles": 1,
+  "words": 7
+ },
  "src/front/tactics/exacts.fs": {
   "globals": 1,
   "long lines": 0,

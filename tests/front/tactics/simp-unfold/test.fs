@@ -102,6 +102,23 @@ T{ cnt-goal s" by-simp-only[ ' Nat.pred ] at[ h ] by-simp-only[ ' Nat.succ_ne_ze
 T{ pred-goal s" by-simp-only[ ' PEmpty.elim ' Nat.pred ]" ran -> 99 }T
 \ 6. After every refusal above, a run still works.
 T{ pred-goal s" by-simp-only[ ' Nat.pred ]" ran -> 0 }T
+\ dsimp's brackets (simp/args.fs's lf-dsimp-args, simp family slice 4):
+\ Nat.add named goes to toUnfold alone (Lean's addDeclToUnfoldCore for
+\ the dsimp kind), no equation theorem; simp's (lf-simp-args) gives its
+\ two equations too (mkSimpEntryOfDeclToUnfold; to unfold as well, its
+\ smart unfolding).
+add-goal s" by-dsimp-only[ ' Nat.add ]" tactic-ran drop
+: kinds ( xt -- n unfold? )
+  lf-simp-set-new 1 swap execute lf-simp-thms# s" Nat.add" decl lf-simp-unfold? ;
+T{ ' lf-dsimp-args kinds ' lf-simp-args kinds -> 0 true 2 true }T
+\ lf-simp-rule (simp_rw's) is simp's kind after a dsimp's arguments.
+: rule-after-dsimp ( -- n )
+  ['] lf-dsimp-args kinds 2drop lf-simp-set-new 1 0 lf-simp-rule lf-simp-thms# ;
+T{ rule-after-dsimp -> 2 }T
+lf-tac-forget lf-simp-set-new
+\ by-dsimp-only[ ] takes dsimp's kind: Nat.mul, whose equations the
+\ export left out (simp's 99 above), is to unfold alone.
+T{ s" Nat explicit: n n Nat.zero Nat.mul Nat.zero =" s" by-dsimp-only[ ' Nat.mul ]" ran -> 0 }T
 
 \ ---- 2. mkSimpEntryOfDeclToUnfold's entries: the theorems, the first's
 \ and the last's priority (-1: none), and whether d is to unfold.
@@ -123,14 +140,33 @@ T{ ' e-bne probed got4 -> 0 1 100 100 true }T
 T{ ' e-succ probed got4 -> 0 0 -1 -1 true }T
 T{ ' e-beq probed got4 -> 0 0 -1 -1 true }T
 T{ ' e-ge probed got4 -> 0 0 -1 -1 true }T
-\ reduceProjFn?'s refusal alone (sm-proj-unfolds?): a class projection
-\ once the set names it, a structure projection (Array.toList) always, a
-\ definition never.
-: p-proj ( -- )
-  lf-simp-set-new s" BEq.beq" decl dup sm-proj-unfolds? 0 got!
-  dup lf-simp-add-unfold sm-proj-unfolds? 1 got!
-  s" Array.toList" decl sm-proj-unfolds? 2 got! s" Nat.add" decl sm-proj-unfolds? 3 got! ;
-T{ ' p-proj probed got4 -> 0 false true true false }T
+\ reduceProjFn? (main.fs's sm-proj-fn): a class projection the set does
+\ not name is none when its instance argument (numParams on: BEq.beq's
+\ second) is no constructor application, refused (the probe's 93,
+\ unsupported in a meta step) when it is one or a
+\ raw literal (isConstructorApp: unfoldDefinitionAny? not ported), and
+\ when the set names it (withReducibleAndInstances); a structure
+\ projection's partial application none (its unfolding a lambda, no
+\ projection to reduce), its application to a constructor the field
+\ (reduceProjCont?); a definition none.
+: z-lvl ( -- l ) lf-level-zero-node ;
+: nat-c ( -- e ) s" Nat" lf-mk-const0 ;
+: beq-at ( major -- e ) s" BEq.beq" z-lvl lf-mk-const1 nat-c lf-mk-app swap lf-mk-app ;
+: proj-fn? ( e -- flag ) sm-proj-fn dup if nip then ;
+: to-list ( -- e ) s" Array.toList" z-lvl lf-mk-const1 nat-c lf-mk-app ;
+: nil-nat ( -- e ) s" List.nil" z-lvl lf-mk-const1 nat-c lf-mk-app ;
+: arr ( -- e ) s" Array.mk" z-lvl lf-mk-const1 nat-c lf-mk-app nil-nat lf-mk-app ;
+: p-none ( -- )
+  lf-simp-set-new s" Nat.add" lf-mk-const0 beq-at proj-fn? 0 got!
+  to-list proj-fn? 1 got!  s" Nat.add" lf-mk-const0 proj-fn? 2 got!
+  to-list arr lf-mk-app sm-proj-fn 3 got! nil-nat lf-meta-eqv drop 4 got! ;
+T{ ' p-none probed 0 got@ 1 got@ 2 got@ 3 got@ 4 got@ -> 0 false false false true true }T
+: p-ctor ( -- ) s" Nat.zero" lf-mk-const0 beq-at proj-fn? drop ;
+: p-lit ( -- ) 5 lf-nat-lit made beq-at proj-fn? drop ;
+: p-named ( -- )
+  lf-simp-set-new s" BEq.beq" decl lf-simp-add-unfold s" Nat.add" lf-mk-const0 beq-at
+  proj-fn? drop ;
+T{ ' p-ctor probed ' p-lit probed ' p-named probed -> 93 93 93 }T
 \ Past 100 equations: 1 for each, 0 for the last.
 T{ 3 0 spu-prio 3 2 spu-prio 100 99 spu-prio 101 0 spu-prio 101 100 spu-prio
    -> 100 98 1 1 0 }T
@@ -262,15 +298,19 @@ T{ s" Nat.pow.match_1" eqns# s" Nat.succ" eqns# -> 0 0 }T
 dbl-def tt-prelude 2!
 T{ ' p-realize probed 0 got@ 1 got@ = 2 got@ -> 0 true false }T
 0 0 tt-prelude 2!
-\ Meta.unfold's refusals: a let anywhere in e (letToHave, not ported),
-\ a raw literal reached with the neutral configuration (foldRawNatLit).
+\ Meta.unfold's refusal of a let anywhere in e (letToHave, not ported).
+\ foldRawNatLit, reduceStep's last step and the neutral configuration's
+\ only one: a raw literal made OfNat.ofNat Nat 5 (instOfNatNat 5), kept
+\ raw when the set unfolds OfNat.ofNat (#788).
 : refused1 ( x xt -- outcome ) catch ?dup if nip lf-meta-outcome else drop outcome-ok then ;
 : refused2 ( x y xt -- outcome )
   catch ?dup if nip nip lf-meta-outcome else 2drop outcome-ok then ;
 : zero-c ( -- e ) s" Nat.zero" lf-mk-const0 ;
 T{ zero-c zero-c lf-tag-let lf-term-binary drop 0 ' lf-simp-unfold refused2
    -> outcome-unsupported }T
-T{ 5 lf-nat-lit drop ' sm-uf-reduce refused1 -> outcome-unsupported }T
+T{ lf-simp-set-new 5 lf-nat-lit made sm-fold-lit sm-of-nat? -> true }T
+T{ s" OfNat.ofNat" decl lf-simp-add-unfold 5 lf-nat-lit made sm-fold-lit sm-raw? -> true }T
+T{ lf-simp-set-new 5 lf-nat-lit made sm-reduce sm-of-nat? -> true }T
 \ The generator of a text definition's eq_1 (review simp-family-2 M3; its
 \ end-to-end caller, simp [f] of a text definition, waits for text
 \ constants in the index keys, plan 9.4.8z19 slice 3): eqs-whole?, where

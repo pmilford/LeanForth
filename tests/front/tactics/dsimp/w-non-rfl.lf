@@ -1,0 +1,10 @@
+\ Lean: theorem w_non_rfl (a : Nat) : 0 + a = a := by dsimp only [Nat.zero_add]
+\ Refused as Lean refuses it (error 514): Nat.zero_add is proved by
+\ induction, not by rfl, so dsimp does not use it (the wrong twin of
+\ ds_rfl).
+theorem w_non_rfl
+  Nat explicit: a
+  0 a +  a  =
+:= by
+  by-dsimp-only[ ' Nat.zero_add ]
+end w_non_rfl

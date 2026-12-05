@@ -1,0 +1,8 @@
+\ Lean: theorem w_eta : (fun x => Nat.succ x) = Nat.pred := by dsimp only
+\ Refused as Lean refuses it (error 514): nothing changes, and the sides
+\ are not defeq (the wrong twin of ds_eta).
+theorem w_eta
+  Nat explicit: x  ' Nat.succ x $  fun  ' Nat.pred  =
+:= by
+  by-dsimp-only[ ]
+end w_eta
