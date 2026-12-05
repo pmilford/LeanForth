@@ -159,6 +159,10 @@ T{ ?n 0 s" instOfNatNat" cn fk app ofnat-of lf-whnf-stuck -> ?n true outcome-ok 
 T{ l0 1 s" Array.toList" cn nat app ?n app lf-whnf-stuck -> false outcome-ok }T
 T{ 0 s" List.toByteArray" cn ?n app lf-whnf-stuck -> false outcome-unsupported }T
 T{ 0 s" List.toByteArray" cn fk app lf-whnf-stuck -> false outcome-ok }T
+\ White-box: a class projection's major with no projection record (which
+\ ws-class rules out) is past every argument count, unsupported (review
+\ simp-family-4 re-check R7).
+T{ s" Nat.add" menv-decl ws-proj-fn -> false outcome-unsupported }T
 \ A K-like recursor is never stuck (isRecStuck?).
 : eq-rec ( major -- t ) >r lv1 lv1 2 s" Eq.rec" cn nat app fa app fm app fx app fa app r> app ;
 T{ ?h eq-rec lf-whnf-stuck ?h eq-rec lf-whnf-core -> false outcome-ok -1 outcome-unsupported }T
