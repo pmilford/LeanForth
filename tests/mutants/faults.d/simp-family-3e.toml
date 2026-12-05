@@ -1,0 +1,18 @@
+# Planted faults of simp family slice 3's closing round (plan row 9.4.8z19): the
+# re-check's faults that survived or had no home (its N2 and N3), each now caught.
+
+[[fault]]
+id = "sf3e-tier-free-last-kept"
+file = "src/import/snapshot-tier.fs"
+old = ''': tf-owned-blocks ( tf -- addr n ) dup tf-blocks swap tf-owned @ ;'''
+new = ''': tf-owned-blocks ( tf -- addr n ) dup tf-blocks swap tf-owned @ 1- 0 max ;'''
+test = "$GFORTH tests/core/snapshot-tier.fs"
+reason = "the last block a tier record owns is never freed, a leak (the re-check's rc-tier-free-last-kept)"
+
+[[fault]]
+id = "sf3e-tier-free-owned-kept"
+file = "src/import/snapshot-tier.fs"
+old = '''  dup tf-owned-blocks ['] tf-block-free cells-each 0 swap tf-owned ! ;'''
+new = '''  dup tf-owned-blocks ['] tf-block-free cells-each drop ;'''
+test = "$GFORTH tests/core/snapshot-tier.fs"
+reason = "tf-owned not zeroed after the free: a second tier-sections-free frees the same blocks again (re-check N2, its rc-tier-free-owned-kept)"

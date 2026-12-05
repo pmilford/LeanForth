@@ -18,7 +18,8 @@
 \ byte changed (rejected), a cut file, a heap that refuses (full), a
 \ table that may not grow (full), and the misuses: saving a stage not
 \ sealed, loading into a stage read before. Every heap block is given
-\ back (heap-watch.fs). tests/core/test_stage.py covers loading in
+\ back (heap-watch.fs), and a record freed again after its save frees
+\ nothing. tests/core/test_stage.py covers loading in
 \ another process and stage-continue. Scratch files go to LF_TEST_SCRATCH's
 \ folder, else /tmp (tests/support/scratch.fs).
 include ../support/tester.fs
@@ -125,6 +126,12 @@ T{ stage-another save-a load-b-any sb stage-seal file-b sb tf tier-save stages= 
 meta-githash write-meta
 T{ stage-another save-a load-b-any sb stage-other? 4 s" abc" meta-is? both-free
    -> 0 0 0 true true }T
+\ A save gives back every block its record owns and owns none after it,
+\ so freeing the record again frees nothing (re-check N2 of simp family
+\ slice 3: tf-owned zeroed, never a second free of the same blocks).
+: freed-again ( -- owned blocks )
+  tf tf-owned @ live-blocks @ tf tier-sections-free live-blocks @ - ;
+T{ composition true stage-a save-a freed-again sa stage-free -> 0 0 0 0 }T
 T{ live-blocks @ blocks-at-start - -> 0 }T
 
 \ ---- Both ways: the verdict and fuel of every declaration, the stage fed
