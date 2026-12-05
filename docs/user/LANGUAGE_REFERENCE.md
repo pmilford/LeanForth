@@ -3650,8 +3650,9 @@ end d_hyp
 
 `a - b + b` matches `Nat.sub_add_cancel`'s left side; its condition
 `b ≤ a` becomes `True` by `h`, so `a - b + b` becomes `a` and `a = a`
-becomes `True`. With `' Nat.le_add_right` instead of `' h`, the nested
-simp proves `a ≤ a + c` by that rule; with hypotheses `h1 : p → q`,
+becomes `True`. In the file's `d_nested`, `a + c - a + a = a + c` by
+`by-simp-only[ ' Nat.sub_add_cancel ' Nat.le_add_right ]`, the condition
+is `a ≤ a + c`, which the nested simp proves by `Nat.le_add_right`; with hypotheses `h1 : p → q`,
 `h2 : r → p` and `hr : r`, `by-simp-only[ ' h1 ' h2 ' hr ]` proves `q` two
 conditions deep. Every example of
 `tests/front/tactics/simp-disch/disch.lf` runs as
@@ -3958,17 +3959,35 @@ theorem sa_assumption (p : Prop) (hp : p) : p ∧ True := by simpa
 
 The other twins of the file: an rfl lemma at `h` (the term is `h` itself) and at the target
 (`id`), rules and `only`, `this`, a target simp closes alone (then `e` is never elaborated,
-as in Lean), `h` or `this` simplified to `False` (which closes any goal), and a term that is
-no local (`' And.intro ' hp $ ' True.intro $ by-simpa-using`).
+as in Lean, but its names must still be known: see the differences below), `h` or `this`
+simplified to `False` (which closes any goal), and a term that is no local
+(`' And.intro ' hp $ ' True.intro $ by-simpa-using`).
 
 Errors, each Lean's message (the wrong twins `w-*.lf` and `simpa-wrong.lean`): the simplified
 `e` does not fit the simplified target, 517 "Type mismatch: After simplification, term" with
 `e`, its type and the target (also when the two agree only by unfolding a definition, which
 reducible transparency does not do); no hypothesis closes the goal without `using`, 381
-"Tactic \`assumption\` failed" with the goal; `e` holding the goal itself, 220 (not reachable
-from LeanForth text). Lean prints the two types of a 517 with `@` where only implicit
-arguments differ, and a structure built by a constructor as `⟨..⟩`; LeanForth prints them
-plainly. Not supported yet (99): an `h` whose simplified type starts with an implicit `∀`
+"Tactic \`assumption\` failed" with the goal; `e` leaving a metavariable it made unassigned
+(`' And.left _ $ by-simpa-using`), 95 at the step (`w-hole.lf`: Lean names the argument,
+"don't know how to synthesize implicit argument \`b\`", LeanForth says the term leaves a
+metavariable unassigned); `e` holding the goal itself, 220 (not reachable from LeanForth
+text).
+
+Where LeanForth differs from Lean (each fails closed or prints the same error differently):
+
+- `e`'s names are looked up when the text is read, before any tactic runs, so an unknown
+  name is error 1 even when simp closes the target alone and Lean, which then never
+  elaborates `e`, accepts (`' foo by-simpa-using` on `a = a`).
+- The printed types of an error, whose code and first line are Lean's: a structure built by
+  a constructor Lean prints as `⟨..⟩`, LeanForth as the application. Lean prints the two
+  types of a 517 with `@` where only implicit arguments differ, LeanForth plainly; and
+  LeanForth prints `@id Prop p` where Lean prints `id p` (a 517 whose target is `id p`),
+  the other way round. A non-dependent
+  `∀` LeanForth may print as Lean does not: `∀ (a : True), q` where Lean prints `True → q`
+  (h's type in a 517), and `Nat → True` where Lean prints `∀ (n : Nat), True` (an
+  unsolved goal, 89). The printer is not changed for these.
+
+Not supported yet (99): an `h` whose simplified type starts with an implicit `∀`
 (Lean applies it to new metavariables), and every case `by-simp` does not support (the
 default set's Nat simprocs at an equation of two variables, for one). Not ported: Lean's
 `unnecessarySimpa` linter (a warning; the proof is the same), `simpa?`, `simpa!`, `using!`,
