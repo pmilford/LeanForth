@@ -33,15 +33,15 @@ reason = "every definition head left undecided: id, which whnf with reducible tr
 [[fault]]
 id = "s4d-defn-class-all-none"
 file = "src/front/fun-info.fs"
-old = '''  fi-whnfr-moves? ok-then? if if outcome-unsupported else outcome-ok then then false swap ;'''
-new = '''  drop false outcome-ok ;'''
+old = '''  fi-whnfr-moves? ok-then? if if outcome-unsupported else outcome-ok then then'''
+new = '''  drop outcome-ok'''
 test = "$GFORTH tests/front/simp-meta.fs"
 reason = "every definition head taken for no class: DecidableEq, which whnfR unfolds to Decidable (a class), not an instance"
 
 [[fault]]
 id = "s4d-defn-class-matcher-left"
 file = "src/front/fun-info.fs"
-old = '''  dup lf-menv-matcher? ok-found? if rot drop exit then lf-menv-aux-def? ;'''
-new = '''  lf-menv-aux-def? ;'''
+old = '''  if drop true outcome-ok else fi-core-moves? then ;'''
+new = '''  if drop true outcome-ok else lf-menv-aux-def? then ;'''
 test = "$GFORTH tests/front/simp-meta.fs"
 reason = "a matcher head taken for no class, though whnfCore reduces it whatever its status (WHNF.lean:659)"

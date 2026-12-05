@@ -64,8 +64,8 @@ reason = "Eq.mpr's proof of e = e' and dischargeRfl's proof swapped: d_rfl's ter
 [[fault]]
 id = "simp-disch-of-true-any"
 file = "src/front/simp/discharge.fs"
-old = '''  over lf-meta-true? if lf-simp-proof'''
-new = '''  over drop true if lf-simp-proof'''
+old = '''  over lf-meta-true?'''
+new = '''  over drop true'''
 test = "$GFORTH tests/front/tactics/simp-disch/test.fs"
 reason = "a nested simp's result taken for True whatever it is: h1's condition p, left p, counted proved"
 

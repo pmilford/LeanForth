@@ -294,11 +294,18 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-fvar lf-tag-lit lf-tag-bvar 5 lf-tags
 : lf-head-other ( name -- false outcome )
   false swap lf-name-decl-kind lf-kind-definition =
   if outcome-unsupported else outcome-ok then ;
-: fi-whnfr-moves? ( d -- flag outcome )   \ whnfR may unfold an application of d
-  dup lf-menv-reducible? ok-found? if rot drop exit then
-  dup lf-menv-matcher? ok-found? if rot drop exit then lf-menv-aux-def? ;
+\ Whether whnfR may unfold an application of definition d: whnfCore a
+\ matcher or an auxiliary recursor (fi-core-moves?), delta a reducible
+\ definition (fi-whnfr-moves?).
+: fi-core-moves? ( d -- flag outcome )
+  dup lf-menv-matcher? ok-then? 0= if nip false swap exit then
+  if drop true outcome-ok else lf-menv-aux-def? then ;
+: fi-whnfr-moves? ( d -- flag outcome )
+  dup lf-menv-reducible? ok-then? 0= if nip false swap exit then
+  if drop true outcome-ok else fi-core-moves? then ;
 : fi-defn-class ( d -- false outcome )
-  fi-whnfr-moves? ok-then? if if outcome-unsupported else outcome-ok then then false swap ;
+  fi-whnfr-moves? ok-then? if if outcome-unsupported else outcome-ok then then
+  false swap ;
 : fi-decl-class ( d -- false outcome )
   dup lf-menv-kind lf-kind-definition = if fi-defn-class else drop false outcome-ok then ;
 : fi-not-class ( name -- false outcome )   \ a name the data records no class of

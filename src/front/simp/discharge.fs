@@ -107,7 +107,8 @@ require ./main.fs
 : dis-mpr ( e e' h p -- proof )
   2>r s" Eq.mpr" lf-level-zero-node lf-mk-const1 -rot 2r> 4 lf-mk-app-n ;
 : dis-of-true ( e e' h -- p true | false )
-  over lf-meta-true? if lf-simp-proof lf-mk-of-eq-true nip true else 2drop drop false then ;
+  over lf-meta-true?
+  if lf-simp-proof lf-mk-of-eq-true nip true else 2drop drop false then ;
 : dis-simped ( e e' h -- p true | false )
   over dis-rfl if >r over swap lf-simp-proof r> dis-mpr true exit then dis-of-true ;
 
