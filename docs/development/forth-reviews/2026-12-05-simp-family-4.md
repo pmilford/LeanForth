@@ -856,13 +856,14 @@ This AI review does not replace the project's required human review.
 ## Resolution of the re-check
 
 The closing round's commits on branch `simp-family-4d`, from `f5a69d0e`: `aa2d93b5`, `715c34e9`, `5f02dff9`,
-`8de8dd6d`, `95998f0f` (documentation), `f64caf13`, `b6013a13` and the commit that adds this section. **These
-commits are not themselves re-checked** by an independent reviewer. No file of `src/kernel`, `src/core`,
+`8de8dd6d`, `95998f0f` (documentation), `f64caf13`, `b6013a13`, `73cdb32e` (this section), `c343f73b` and the
+commit that updates this section. **These commits are not themselves re-checked** by an independent reviewer. No file of `src/kernel`, `src/core`,
 `src/import`, `src/cli` or `src/lib` changed. Every fault named below was run with `scripts/mutants.py --only`
 and caught: the five new faults of `faults.d/simp-family-4d.toml` and the four whose text changed
 (`simp-disch-eqn-any-last-body`, `simp-disch-of-true-any`, `sf4-false-annotated`, `sf4-true-annotated`), 9 of
 9; after `b6013a13`, the four whose text changed again or whose word did (`simp-disch-of-true-any`,
-`s4d-defn-class-all-none`, `s4d-defn-class-matcher-left`, `s4d-defn-class-all-undecided`), 4 of 4.
+`s4d-defn-class-all-none`, `s4d-defn-class-matcher-left`, `s4d-defn-class-all-undecided`), 4 of 4; after
+`c343f73b`, the three R5 faults again, 3 of 3.
 
 - **R1 (Blocking)** — fixed in `aa2d93b5`, as the re-check gives it: `meta-env.fs`'s `lf-menv-class? ( name
   -- flag )`; `fun-info.fs`'s `fi-class?` is gone and `fi-class-name` calls it; `discr-keys.fs`'s
@@ -880,7 +881,7 @@ and caught: the five new faults of `faults.d/simp-family-4d.toml` and the four w
   R4 and R5's reducible half in the row).
 - **R4 (Low)** — not in this round: plan 9.4.8z19, clean-up list (it changes `kernel/defeq.fs`, which needs
   the full tier).
-- **R5 (Low)** — first half fixed in `f64caf13` (and `b6013a13`), from Lean's source: `isClassQuickConst?`
+- **R5 (Low)** — first half fixed in `f64caf13` (and `b6013a13`, `c343f73b`), from Lean's source: `isClassQuickConst?`
   answers undef for a definition (`Meta/Basic.lean:1384-1390`, through `getConstTemp?`), and
   `isClassExpensive?` (`:1554-1556`) runs the telescope `withReducible`; that whnf unfolds a reducible
   definition (`canUnfoldDefault`, `GetUnfoldableConst.lean:17-31`: under reducible only status reducible)
@@ -891,7 +892,8 @@ and caught: the five new faults of `faults.d/simp-family-4d.toml` and the four w
   every definition for `congr-thms.fs`'s isDecInst, whose `forallTelescopeReducing` runs at the ambient
   transparency (`FunInfo.lean:117`). Tests in `tests/front/simp-meta.fs` through `lf-kind-instance?`: `id`
   (implicit-reducible) no class, and its congruence kind eq while isDecInst still refuses it; `DecidableEq`
-  (reducible) and the matcher `Nat.decEq.match_1` unsupported. Faults `s4d-defn-class-all-undecided`,
+  (reducible) and the matcher `Nat.decEq.match_1` unsupported; in `tests/front/defeq.fs`, `Nat.add` no class
+  with the data and unsupported without it (its status unknown). Faults `s4d-defn-class-all-undecided`,
   `s4d-defn-class-all-none`, `s4d-defn-class-matcher-left`. The reducible half (whnfR and the telescope):
   plan 9.4.8z19, clean-up list.
 - **R6 (Low)** — fixed in `5f02dff9`: `term-eqv.fs`'s `lf-meta-true?` and `lf-meta-false?` (Lean's
@@ -913,4 +915,8 @@ and caught: the five new faults of `faults.d/simp-family-4d.toml` and the four w
 - **Found in this round** — `b6013a13`: `check-forth-quality.py --strict` found two `rot` shuffles
   (`fi-whnfr-moves?`) and a line over 90 characters in `fun-info.fs` and in `discharge.fs`; the word now
   chains through `ok-then?` as `discr-keys.fs`'s `dk-stuck-const?` does, the lines are split, the ratchet
-  holds, and no answer changed.
+  holds, and no answer changed. `c343f73b`: `make cover-changed` then found that chain's two failure
+  branches never run, the second unreachable (the matcher fact and the reducibility status need the same
+  elaboration data); `fi-defn-class` now asks the three tests through `outcome.fs`'s `ok-any?`
+  (`fi-moves-at`), which stops at a true answer or a failure, so no failure branch of `fun-info.fs`'s own
+  remains; no answer changed.
