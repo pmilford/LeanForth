@@ -368,7 +368,7 @@ def realizeDef (env0 : Environment) (withMoves : Bool) (d : Name) :
   let unfold ← getUnfoldEqnFor? d
   if eqns?.isNone && unfold.isNone then return (none, recursive)
   let moves : Option (Moves × Moves) := do return (← eqnMoves, ← unfoldMoves)
-  -- `some #[]` with no eq_def is read only with its moves (src/front/eqn-data.fs
+  -- `some #[]` with no eq_def is read only with its moves (the Forth reader's
   -- eqd-some?): without them, the data leaves the definition out (eqns_left_out)
   if withMoves && eqns.isEmpty && unfold.isNone && moves.isNone then
     throwError "{d}: no equations, no eq_def and its moves not known"

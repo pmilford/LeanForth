@@ -202,8 +202,9 @@ def moves_kept(body, decls):
     """An eqns record's (kind, body) with its moves as the export can name them: none (not
     known) when there are none or a moves list names a constant the export lacks; a brought
     one it lacks dropped. A record of no equations and no eq_def (getEqnsFor?'s `some #[]`)
-    is read only with its moves (src/front/eqn-data.fs eqd-some?): without them it is
-    written as eqns_left_out (unsupported), not as a record the reader refuses."""
+    is read only with its moves (the Forth reader's eqd-some?; no file named here, since a
+    script the Lean cache reads may name no source file): without them it is written as
+    eqns_left_out (unsupported), not as a record the reader refuses."""
     moved = [ee.name_of(n) for k in (MOVES[0], MOVES[2]) for n in body.get(k, [])]
     if MOVES[0] in body and all(n in decls for n in moved):
         return "eqns", dict(body, **{k: [n for n in body[k] if ee.name_of(n) in decls]
