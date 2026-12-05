@@ -576,3 +576,276 @@ reviewer. Every fault named runs from `tests/mutants/faults.d/simp-family-2.toml
 - **R8** — not done (optional); plan 9.4.8z19, slice 3.
 - Also: `aux-lemma.fs`'s `lf-aux-on-branch?`, whose only caller was a removed test, dropped in `5ee893b9`
   (`make cover-changed` found its block never run).
+
+## Second re-check of 2026-12-04
+
+**Range reviewed:** `30214336..20251e5d` (branch `simp-family-2d`, 8 commits). I read it in a worktree, which is clean at `20251e5d`.
+**Findings:** 1 BLOCKING (duplication rule only, a small fix), 1 MEDIUM, 5 LOW.
+**R1 is closed.** The fix follows Lean, the sweep reproduces its claimed numbers, and every helper name LeanForth accepted in my 13 end-to-end probes equals pinned Lean's.
+
+### BLOCKING
+
+**B1 (reuse rule). Two new words count, in the same way, how many keys of a counted-string table a JSON object holds.**
+- The two words:
+  - `src/front/elab-data.fs:743` `ed-optional#` counts the keys after the `?` mark that the value holds (through `has-key?`).
+  - `src/front/eqn-data.fs:216` `eqd-held#` counts the four moves keys the value holds (through `elab-member`).
+- The owner's rule of 2026-11-18 blocks a copy of a word written in the same branch. Suggested factoring, which also removes `eqd-held#`'s loop of return-stack operations:
+```forth
+\ elab-data.fs: how many of the keys from key to the table's end value holds
+: ed-held# ( value key -- n )
+  0 -rot begin dup count nip while
+    2dup ed-holds? if rot 1+ -rot then counted-next repeat 2drop ;
+: ed-optional# ( value key -- n )   \ the keys after the mark; none without one
+  dup count nip if counted-next ed-held# else 2drop 0 then ;
+synonym elab-held# ed-held#              ( value key -- n )
+\ eqn-data.fs
+: eqd-held# ( value -- n ) eqd-move-keys elab-held# ;
+```
+
+### MEDIUM
+
+**M1. The writer can produce an `eqns` record that its own reader refuses, and that refusal makes the whole data file invalid.**
+- Where:
+  - `scripts/export_simp.py:198-207` (`moves_kept`).
+  - `scripts/export_simp.lean:367-371` (`realizeDef`).
+- The problem:
+  - A `getEqnsFor?` that gives `some #[]` (no equations) and has no `eq_def` is only valid together with its moves (`eqd-some?`, `eqn-data.fs:202`).
+  - Two paths write it without them:
+    - The finisher strips the moves when a moved constant is missing from the export.
+    - The exporter leaves them out when `callerMoves` gives none.
+  - In both cases the reader refuses the file with error 37, and the whole data becomes unusable.
+- Reproduction: `es.eqn_records` on a `PEmpty.elim` record (with `eqns_moves` naming a constant the slice lacks, or with no moves at all) returns `{"eqns":{"eqns":[],"name":["PEmpty","elim"],...,"unfold":null,...}}`, with no moves members.
+- Impact: it fails closed and Init does not reach it (all 4 such records keep their moves). A Mathlib export could reach it.
+- Fix:
+  - Write such a record as `eqns_left_out` (unsupported), in `moves_kept` and in `realizeDef`.
+  - Add a finisher test and a fault.
+
+### LOW
+
+- **L1. Fault `rc2-split-partial` survives** (`export_simp.py:110`).
+  - The mutant lets `split` accept any subset of the four members.
+  - No test checks that the finisher refuses three of the four. The Forth reader still refuses such a record later, or the finisher fails with a `KeyError`.
+  - Add to `finisher_cases`: `es.split` of a line with three of the members raises `ElabError`.
+- **L2. A reader from before this branch refuses the new data as malformed, not as another format version.**
+  - I ran main `fba67b20`'s reader on its own `good` fixture with the four members added: outcome invalid, line 17, error 10.
+  - The project's precedent (3.1, 3.2) bumps the version so that old readers answer error 7, unsupported.
+  - My judgement: no bump is strictly needed, because no tagged release reads 4.2 and the refusal fails closed.
+  - Either state this in `ELABORATION_DATA.md:967` ("The moves"), or label the data "4.3".
+- **L3. `LANGUAGE_REFERENCE.md:3588-3595` says only data written before 2026-12-04 gives 99.**
+  - Init's new data still has no moves for 31 definitions: 3 that Lean could not measure, and 28 the finisher dropped.
+  - Example: `Array.binSearchAux`. LeanForth answers 99 (my probe); Lean names the helper `binsearch._simp_1_5`.
+  - Add "or a definition whose moves the data could not record (31 of Init's, such as `Array.binSearchAux`)".
+- **L4. The sweep is a Python re-model of the rule, and nothing runs it automatically.**
+  - It is classed `manual` in `tests/test-classes.txt` and is not in the daily run.
+  - Tests do tie the model to the Forth: `simp-unfold/test.fs` (Nat.pred, Nat.pow, List.merge, bne, dbl, `held-def-add`, old data), the four `counter.lf` twins and my 13 probes all agree with it.
+  - Suggested:
+    - Run `check_eqn_moves.py` in the daily `reference-simp-init` run, which already builds this export and data.
+    - Add a unit test that runs `model()` on the slice's data for the sequences `simp-unfold/test.fs` measures, so the two cannot drift apart.
+- **L5 (style).**
+  - `eqd-spans!` (`eqn-data.fs:224`) and `eqd-unknown` (`:229`) depend on the four span fields being adjacent: they step by `2 cells +` and erase `8 cells`. These are raw offsets.
+    - Suggested: one `8 cells +field eqd-spans` (four spans, in `eqd-move-keys` order) with `: eqd-span ( addr k -- span ) 2* cells swap eqd-spans + ;`.
+  - `eqs-each ( a n xt -- )` (`eqns.fs:86`) is a general loop over the cells of an array, and no library has one. It is a candidate for `lib/bounds.fs` as `cells-each`. No copy exists today, so this is not blocking.
+
+### The four items asked
+
+**1. R1's fix is right.**
+- **What a "move" and a "bring" are.** The distinction is Lean's own (Meta/Basic.lean:2728-2748).
+  - A move is a constant `realizeConst` realizes at the caller's level. It is not yet on the branch, so it opens a `Meta.realizeConst` node and `wrapAsyncAsSnapshot`'s `mkChild` moves `auxDeclNGen` once.
+  - A bring is a constant realized inside that realization (`realizeAndReport`, in a state of its own). It comes onto the caller's branch without a move.
+  - `mkEqns` runs at the caller's level (Elab/PreDefinition/Eqns.lean:351-372). So `unfoldThmType`'s `eq_def`, `mkEqnTypes`'s split (splitter, :285-308) and each `eq_N` are moves, and `alreadyGenerated?` makes a second call move nothing.
+- **The exporter's checks.** `callerMoves` requires that the trace nodes equal the counter's movement and that each node is exactly one of the constants that came. Otherwise it writes "not known". It stops if a constant the library holds is realized again. These checks are sound guards.
+- **`eqs-moved`.** It does the following, as Lean does:
+  - Moves the counter for each move not yet on the branch.
+  - Puts the brings on the branch without moving it. The branch's save and cut covers brings too, so a failed `first` alternative rolls them back.
+  - Without moves in the data, uses each call's own on-demand flag to mark the counter not known.
+- **The sweep.** It compares the Python model with pinned Lean's counter, not with the Forth code path (see L4).
+  - I re-ran it, about 22 s in Lean and 7 s in Python. The result is exactly as claimed: 10,626 definitions, 36 skipped, 53,022 sequences, 52,893 the same, 129 marked (125 not known, 4 unsupported), 0 unmarked differences.
+  - The two model faults gave 72 and 2,169 differences, as claimed.
+  - It did not cover two definitions that move the same constant: 58 constants are shared this way (for example, `Except.toBool` and `Except.toOption` share a splitter). I measured all 694 such ordered pairs; the model agreed on every one, 0 unmarked differences.
+- **End-to-end probes** (`probes.lf` and `lean/Probes.lean`): `bin/leanforth check` on the snapshot `init-2.lfsn` with the new data in `simp-d2`. Every accepted helper name equals pinned Lean's:
+
+| Probe | What it tests | Helper (LeanForth = Lean) |
+| --- | --- | --- |
+| `fold_h` | `simp only [Nat.fold] at h` | `_simp_1_5` |
+| `fold_simp_unfold` | simp, then unfold, of `Nat.fold` | `_simp_1_5` |
+| `merge_first` | WF definition, a failed `first` alternative | `_simp_1_6` |
+| `merge_first2` | two failed alternatives | `_simp_1_11` |
+| `merge_list` | `List.merge` in the simp list | `_simp_1_6` |
+| `succ_merge` | the helper made before the realization | `_simp_1_1` |
+| `pow_pred` | two definitions, one order | `_simp_1_6` |
+| `pred_pow` | the same two, the other order | `_simp_1_7` |
+| `except2` | a shared splitter, one order | `_simp_1_6` |
+| `except2r` | the same, the other order | `_simp_1_6` |
+| `resrec` | `BitVec.resRec`, `eq_def` held | `_simp_1_6` |
+| `merge_again` | a second theorem re-using the realization | `_simp_1_6` |
+| `unfold_first_merge` | a failed `unfold`, then simp | `_simp_1_7` |
+
+- **Cases that answer 99 instead of a name** (all fail closed):
+  - `binsearch` (data says not known).
+  - `pempty` (`some #[]`).
+  - `foldrm` and `foldrm_rev`, in both orders. This is not about the counter; I did not diagnose it.
+  - 99 inside a `first` alternative propagates and is never caught. Probes `first_pempty` and `first_unsure`; Lean errors with "No goals" on the pempty twin.
+- **Old data (`simp-d`, no moves):**
+  - `fold_h`, `merge_first`, `pred_pow` and `except2` answer 99.
+  - `succ_merge` (helper first) is accepted as `_simp_1_1`, which is right.
+  - No name was ever wrong.
+
+**2. The reader.** My fixtures in `fx/` were each refused with outcome invalid, its line and code, and nothing was kept:
+
+| Fixture | Error |
+| --- | --- |
+| a number among the items | 10 |
+| a string instead of a list | 10 |
+| all four null | 10 |
+| a duplicate key with one missing | 10 |
+| a duplicate key with all four present | 10 |
+| two of the four members | 10 |
+| a brought name not declared | 12 |
+
+- With the branch's own fixtures (3 of 4, not a list, an unknown move, an extra member), "all four or none" is enforced.
+- An absent member's index -1 fails `ed-array?`, so the reader refuses it as malformed.
+- It is documented in `ELABORATION_DATA.md` ("The moves").
+- On the version bump, see L2.
+
+**3. R3 and `has-key?`.**
+- R3's test now tells the two flags apart. I planted `rc2-flag-or` and `rc2-flag-and`, each using both flags in the not-known branch; both were caught by `held-def-add` and `p-old`.
+- `has-key?` (`src/import/manifest.fs:130`) is `json-find dup if nip then`, a pure reader, and the front end already reaches it through `all-keys?`. Adding it to the allowlist is appropriate. Under the owner's decision of 2026-11-19 it is reported, not asked.
+- Pre-existing, not this branch's: these general JSON key words live in `import/manifest.fs` rather than `lib/json.fs`.
+
+**4. Resolution entries.**
+- The R1 numbers are confirmed: the data's 10,456 `eqns` records, 10,425 of them with moves, and the 3 not known plus 28 dropped (from the exporter's stderr). The sweep's numbers are above.
+- R2, R3, R5 and R7 are as stated.
+- R4's rest, R6, R8 and `PEmpty.elim` all cite plan row 9.4.8z19, slice 3 (`PLAN_DRAFT.md:858`).
+- The corrections at `LANGUAGE_REFERENCE.md:3588-3595` and `:3782-3788` are true, apart from L3.
+
+### Planted faults
+
+Run with `scripts/mutants.py --list` on its own faults file, `--jobs 4` (24 s): 12 planted, 11 caught, 1 survived.
+- Caught:
+  - `rc2-flag-or`, `rc2-flag-and`
+  - `rc2-each-drops-last`
+  - `rc2-held-inverted`
+  - `rc2-span-step`
+  - `rc2-optional-all`, `rc2-optional-none`
+  - `rc2-finisher-brings-kept`
+  - `rc2-finisher-unfold-moves-unchecked`
+  - `rc2-brought-not-on-branch`
+  - `rc2-empty-after-moves`
+- Survived: `rc2-split-partial`. L1 gives the test to add.
+- I did not plant faults in the Lean exporter (`callerMoves`): catching one needs Init's data regenerated.
+
+### Reuse
+
+What I searched:
+- `check-duplicates.py`: 183 baseline groups, none new or grown.
+- `check-lib-callers.py`: OK; only `bigint.fs` is noted, which has a plan row.
+- grep of `src/` for a loop over each cell (only a kernel "all" variant in `mixed-open.fs:304`).
+- `FORTH_LIBRARY.md`'s loop words (`ok-each`, `all?`, `any?`: none is a plain each-cell loop).
+- `manifest.fs`'s key-table words (`keys-size`, `keys-all?`, `exact-keys?`).
+
+What I found: B1, and `eqs-each` (L5).
+
+### Forth style
+
+`python3 scripts/forth-metrics.py --words 10` on the 5 changed Forth files (`eqns.fs`, `eqn-data.fs`, `elab-data.fs`, `aux-lemma.fs`, `meta-must.fs`):
+- 774 words: 80% are 1-2 lines, 19% are 3-5, none is longer.
+- 70 CREATE globals, all in `elab-data.fs` and all from before this range; 4 context members.
+- 39 deep shuffles, 99 return-stack operations, 0 lines over 90 characters.
+- `eqns.fs`: 35 words, 1 deep shuffle. `eqd-spans!` is 5 lines.
+
+Re-entrancy:
+- New tables (`eqd-move-keys`, `eqs-eqns-call`, `eqs-unfold-call`) are written only while the files load.
+- Brings live in the context slab `aux-branch`.
+- No new VARIABLE or VALUE.
+- Forth-2012 portable: `bytes.fs` (which `eqn-data.fs` now requires) provides `counted-next`, and `lib.fs` provides `bounds`.
+
+Style findings: B1, L5.
+
+### What was and was not run
+
+**Run:**
+- Pinned Lean 4.35.0 directly: `eqn-moves.lean` twice (the 72 crossing pairs, then the 694 shared-move pairs), `Probes.lean` and `First.lean`.
+- `check_eqn_moves.py` on the new data.
+- `bin/leanforth check` with `GFORTH=.tools/gforth/bin/gforth`:
+  - 7 runs with the new data.
+  - 5 runs with the old `simp-d` data.
+- gforth reader probes, in the worktree and on main `fba67b20`.
+- The finisher probe in Python.
+- `mutants.py` on my 12 faults.
+- `forth-metrics.py`, `check-duplicates.py`, `check-lib-callers.py`.
+
+**Not run:**
+- The tier, `make test`, `make check` or `cover-changed` (the tier is recorded as passed on this head).
+- The implementer's fault list.
+- gforth-fast, Gforth 0.7.3.
+- An Init data regeneration.
+
+### Uncertainties
+
+- Moves are measured in a fresh environment, and the sweep covers only two-call sequences. Longer interactions were checked only by the 13 probes, the 4 twins and the unit tests.
+- I did not diagnose why `foldrm` answers 99.
+
+**Scratch:** the re-checker's own folder (1.9 MB):
+- `probes.lf`, `probes-a.lf`, `probe-*.lf`, `old-*.lf`, `*.short`
+- `lean/`
+- `fx/`
+- `faults/` (`faults.toml`, `run.out`)
+- `seqs*.ndjson`, `moves*.out`
+
+No `/tmp` folders were created.
+
+### Verdict
+
+May merge: **yes**, with these conditions:
+1. Fix B1 before the merge: one shared `ed-held#`, about five lines.
+2. Fix M1, or record it with its test under plan 9.4.8z19, slice 3.
+
+L1 to L5 may be fixed or recorded. This AI review does not replace the owner's required review.
+
+### Resolution of the second re-check
+
+The closing agent's commits on branch `simp-family-2e`, `20251e5d..ae6d48ff` (`a0f8bd35`, `a84d0de0`,
+`ae6d48ff`; this record and its log row in the commit that adds them); not re-checked by an independent
+reviewer (tests, a five-line reuse fix, the span field, the left-out record and documentation). Every fault named
+runs from `tests/mutants/faults.d/simp-family-2.toml` and was caught (`scripts/mutants.py --only`, 8 ids:
+the four new ones and the four whose text the fixes touch).
+
+- **B1** — fixed in `a0f8bd35`, as sketched: `elab-data.fs`'s `ed-held# ( value key -- n )` counts the keys
+  from key to the table's end that value holds; `ed-optional#` is one line on it, and `eqn-data.fs`'s
+  `eqd-held#` is `eqd-move-keys elab-held#` (a new face, `synonym elab-held# ed-held#`), without its loop of
+  return-stack operations. Fault `ed-held-counts-all` (every key counted held), caught by
+  `tests/front/eqn-data.fs`.
+- **M1** — fixed in `a84d0de0`. `scripts/export_simp.py`'s `moves_kept` now gives the record's kind too: a
+  record of no equations and no `eq_def` whose moves name a constant the export lacks, or that has none, is
+  written as `eqns_left_out` (unsupported); `scripts/export_simp.lean`'s `realizeDef` throws for such a
+  definition when it measures moves, so `realizeAll` leaves it out as it does a realization that threw
+  (`withMoves` false, the export's own run, is unchanged). Init's 4 such records keep their moves, so neither
+  Init's data nor the slice's changed and neither was regenerated. Finisher test in
+  `tests/front/test_eqn_data.py` (`PEmpty.elim` kept with its moves, left out with a moved constant the slice
+  lacks and with none); fault `finisher-some-empty-kept`. The Lean change is elaborated by pinned Lean (`lean
+  --run scripts/export_simp.lean` prints its usage) but no test runs its path: catching a fault there needs
+  an export in which `callerMoves` gives none for such a definition, which Init does not have.
+- **L1** — fixed in `a84d0de0`: `split_cases` in `tests/front/test_eqn_data.py` (a line with all four moves
+  members and one with none taken, three of the four refused); fault `finisher-split-partial` (the re-check's
+  `rc2-split-partial`), caught.
+- **L2** — fixed in `a84d0de0`: `docs/programming/ELABORATION_DATA.md`, "The moves", says a reader from before
+  the members refuses data holding them as malformed (error 10), failing closed, with no version bump because
+  no released reader reads format 4.2.
+- **L3** — fixed in `a84d0de0`: `docs/user/LANGUAGE_REFERENCE.md` adds "or a definition whose moves the data
+  could not record (31 of Init's, such as `Array.binSearchAux`)".
+- **L4** — not done: running `check_eqn_moves.py` in the daily `reference-simp-init` run and a unit test tying
+  its `model()` to the Forth on the slice's data are plan 9.4.8z19, slice 3.
+- **L5** — the first half fixed in `a0f8bd35`: one field `eqd-spans` (`/eqd-spans`, `eqd-moves#` spans in
+  `eqd-move-keys`'s order) with `eqd-span ( addr k -- span )`; `eqd-spans!` is an `ok-each` over
+  `eqd-span-read`, `eqd-unknown` erases `/eqd-spans`, and the `lf-eqns-moves` family reads `eqd-span-of ( d k
+  -- a n )`. No raw `2 cells +` or `8 cells` is left. `check-duplicates.py` then counted `eqd-spans!` in the
+  false-positive group `20e1dd7452bb` (an `ok-each` loop then `nip nip`, beside `tier-mark` and
+  `lf-mcompare-args`), whose baseline entry lists it, its reason unchanged. Fault `eqd-span-overlap` (the spans
+  one cell apart), caught; `eqd-moves-unknown-kept` re-pointed. The second half, `eqns.fs`'s `eqs-each` as a
+  library `cells-each`, is plan 9.4.8z19, slice 3.
+- **End-to-end probes** — `ae6d48ff`: `pow_pred` and `pred_pow` (two definitions in one simp list, both
+  orders) as twins in `tests/front/tactics/unfold/counter.lf`, `pow_pred._simp_1_6` and `pred_pow._simp_1_7`,
+  each equal to pinned Lean's node for node (`check.py --lean --write-golden`, then `check.py`). The failed
+  `first` probes use `List.merge`, which a `.lf` text cannot state yet (its auto-param, 133); `pred_first`
+  already pins a failed alternative on the slice. The 99 answers the re-check lists (`foldrm`, a 99 inside
+  `first`) are not diagnosed here.
