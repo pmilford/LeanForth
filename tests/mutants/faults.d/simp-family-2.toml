@@ -441,7 +441,7 @@ reason = "review B2: the counter left not known into the next declaration, whose
 [[fault]]
 id = "eqns-moves-dropped"
 file = "src/front/eqns.fs"
-old = '''  2dup cell+ @ execute ['] eqs-move eqs-each'''
+old = '''  2dup cell+ @ execute ['] eqs-move cells-each'''
 new = '''  2dup cell+ @ execute 2drop'''
 test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
 reason = "re-check R1: no call moving the counter for its moves: simp [Nat.pred] moves nothing where Lean's mkEqns realizes Nat.pow.match_1's splitter, eq_1 and eq_2 at the caller's level (cnt4._simp_1_4)"
@@ -449,7 +449,7 @@ reason = "re-check R1: no call moving the counter for its moves: simp [Nat.pred]
 [[fault]]
 id = "eqns-brings-dropped"
 file = "src/front/eqns.fs"
-old = '''  2 cells + @ execute ['] eqs-bring eqs-each ;'''
+old = '''  2 cells + @ execute ['] eqs-bring cells-each ;'''
 new = '''  2drop ;'''
 test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
 reason = "re-check R1: no call putting its brings on the branch: after Nat.pow's eq_def or equations, which bring Nat.pow.match_1's splitter, Nat.pred's equations move it again, 3 where Lean moves 2"

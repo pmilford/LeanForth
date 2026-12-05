@@ -1,0 +1,19 @@
+# Planted faults of simp family slice 3b (plan row 9.4.8z19): slice 3a's leftovers
+# (lib/bounds.fs's cells-each, lib/frame.fs's record limit, simp's depth bound), then
+# meta-tactic/note.fs, tactics/simpa.fs and tactics/simp-rw.fs.
+
+[[fault]]
+id = "ce-cells-each-xt-below"
+file = "src/lib/bounds.fs"
+old = '''  dup 1+ swap ?do 0 max cells bounds ?do i @ j execute cell +loop loop ;'''
+new = '''  -rot 0 max cells bounds ?do i @ over execute cell +loop drop ;'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "the step finds the xt under its cell's value (eqns.fs's eqs-each's shape): a fold through the values below reads the xt"
+
+[[fault]]
+id = "ce-cells-each-last-lost"
+file = "src/lib/bounds.fs"
+old = '''  dup 1+ swap ?do 0 max cells bounds ?do i @ j execute cell +loop loop ;'''
+new = '''  dup 1+ swap ?do 1- 0 max cells bounds ?do i @ j execute cell +loop loop ;'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "the last of the n cells never given to the step"

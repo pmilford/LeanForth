@@ -94,6 +94,16 @@ T{ 9 some-cells 5 ' cells-index rs-checked -> 2 true }T
 \ reuse-1a L1); none in an empty or negative range.
 T{ 9 some-cells 5 cells-has? 7 some-cells 5 cells-has? 4 some-cells 0 cells-has? -> true false false }T
 T{ 0 some-cells 5 cells-has? 0 some-cells 4 cells-has? 4 some-cells -1 cells-has? -> true false false }T
+\ cells-each (simp family slice 3b, from eqns.fs's eqs-each): each cell
+\ in order, first first, to a step that finds the values below alone (a
+\ fold: a sum; a count; the order, by a step that keeps the last two);
+\ none for n 0 or negative; the return stack as it was.
+: ce-last2 ( a b x -- b x ) rot drop ;
+T{ 0 some-cells 5 ' + cells-each 0 some-cells 3 ' + cells-each -> 11 12 }T
+T{ 0 0 some-cells 5 ' ce-last2 cells-each -> -1 0 }T
+T{ 0 0 some-cells 2 ' ce-last2 cells-each -> 4 -1 }T
+T{ 7 some-cells 0 ' + cells-each 7 some-cells -2 ' + cells-each -> 7 7 }T
+T{ 0 some-cells 4 ' + ' cells-each rs-checked -> 11 }T
 \ cell-at@, pair-at, record-at (reuse-d): element i of an array of
 \ cells, the address of pair i, of record i of a size; with the rs check.
 T{ 0 some-cells cell-at@ 4 some-cells cell-at@ 2 some-cells ' cell-at@ rs-checked -> 4 0 9 }T

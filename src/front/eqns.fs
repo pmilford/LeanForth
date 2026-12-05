@@ -47,6 +47,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/lib.fs
+require ../lib/bounds.fs
 require ../lib/slab.fs
 require ../lib/context.fs
 require ./eqn-data.fs
@@ -83,7 +84,6 @@ require ./app-builder.fs
 \ then the constants their realizations brought, on the branch with the
 \ counter kept. Data that names none (written before 2026-12-04): the
 \ counter not known after an on-demand realization.
-: eqs-each ( a n xt -- ) -rot cells bounds ?do i @ over execute cell +loop drop ;
 : eqs-move ( d' -- ) eqs-name lf-aux-realized drop ;
 : eqs-bring ( d' -- ) eqs-name lf-aux-brought ;
 \ A call: its on-demand flag, its moves and its brings ( d' -- x ).
@@ -93,8 +93,8 @@ here ' lf-unfold-on-demand? , ' lf-unfold-moves , ' lf-unfold-brings ,
 constant eqs-unfold-call
 : eqs-moved ( d' call -- )
   over lf-eqns-known? 0= if @ execute if lf-aux-unsure then exit then
-  2dup cell+ @ execute ['] eqs-move eqs-each
-  2 cells + @ execute ['] eqs-bring eqs-each ;
+  2dup cell+ @ execute ['] eqs-move cells-each
+  2 cells + @ execute ['] eqs-bring cells-each ;
 : eqs-eqns-moved ( d' -- ) eqs-eqns-call eqs-moved ;
 : eqs-unfold-moved ( d' -- ) eqs-unfold-call eqs-moved ;
 
@@ -105,7 +105,7 @@ constant eqs-unfold-call
 : eqs-thm ( d' -- ) eqs-of-data eqs-push ;
 : eqs-library ( d' -- )
   dup eqs-empty? outcome-unsupported and lf-must
-  dup eqs-eqns-moved lf-eqns-for lf-must ['] eqs-thm eqs-each ;
+  dup eqs-eqns-moved lf-eqns-for lf-must ['] eqs-thm cells-each ;
 
 \ ---- A definition of the text: name.eq_1, its one equation.
 lf-tag-let lf-tag-let-nondep lf-tag-annotation 3 lf-tags constant eqs-expand-tags

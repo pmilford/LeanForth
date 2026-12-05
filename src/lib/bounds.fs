@@ -5,7 +5,7 @@
 \ set (a negative u) never fits. No state.
 \ Interface: cell-pair@ cell-pair! cell-triple@ cell-triple! between? upto?
 \ range-at in-ranges? cells-zero? cells= index? cells-index cells-has?
-\ cell-at@ pair-at record-at first-nonzero ascii-upper? first-or-second one-of2?
+\ cells-each cell-at@ pair-at record-at first-nonzero ascii-upper? first-or-second one-of2?
 \ one-of3? cell-tally cell-spend? epoch+ d+! d-floor timed cell-with cell-counted,
 \ cell-count cell-counted! cell-counted+! cell-counted-left cell-counted+?. Requires
 \ portability.fs, outcome.fs (any?, 2dup-under) and module.fs; helpers are
@@ -23,6 +23,7 @@
 \   3 4 index?  4 4 index?  0 -1 index?    \ true false false
 \   5 primes 4 cells-index                 \ 2 true
 \   4 primes 4 cells-index  7 primes 4 cells-has?    \ false true
+\   0 primes 4 ' + cells-each              \ 17: a sum folded through them
 \   primes cell+ odds 3 cells=  primes odds 3 cells=   \ true false
 \   create digits 48 , 57 ,  65 , 70 ,       \ 0-9 and A-F
 \   char 7 digits 2 in-ranges?  char G digits 2 in-ranges?   \ true false
@@ -87,6 +88,14 @@ lf-lib set-current
   0 max 0 ?do 2dup i cells + @ = if 2drop i true unloop exit then loop 2drop false ;
 \ Whether one of the n cells from addr holds x.
 : cells-has? ( x addr n -- flag ) cells-index dup if nip then ;
+\ Run xt ( i*x x -- i*x ) on each of the n cells from a-addr in order,
+\ the first first; n <= 0 runs none. The values below a-addr are the
+\ steps' to read and replace, keeping their number (a step that changes
+\ them makes a fold). xt is the index of an outer loop run once, read
+\ with J (as outcome.fs's ok-each keeps its step), so each step finds
+\ i*x and its cell's value alone. A step must not change the n cells.
+: cells-each ( i*x a-addr n xt -- i*x )
+  dup 1+ swap ?do 0 max cells bounds ?do i @ j execute cell +loop loop ;
 \ Element i of an array of cells at a-addr; the address of pair i of an
 \ array of cell pairs (2@ and 2! read and write it); the address of
 \ record i, of size bytes each, from a-addr. Unchecked: the caller keeps
