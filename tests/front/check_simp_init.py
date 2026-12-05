@@ -12,8 +12,11 @@ records), DATA its format-4.1 elaboration data (4.2 with SIMP_INIT_EQNS=1, EXPOR
 with its equations, tests/front/simp-init.sh), SNAPSHOT that export's snapshot (make parallel-init),
 WORK a folder for the texts and the runs.
 
-1. N: the theorems of shape `simp` and `simp [..]`; each one that can be written is a file
-   WORK/lf/si_NNNN.lf with by-simp or by-simp[ ... ].
+1. N: the theorems of shape `simp` and `simp [..]`, and (simp family slice 3c) the shape simpa:
+   `simpa`, `simpa [..]` and `simpa only [..]`, each with or without `using e` (written only when
+   e is a name); each one that can be written is a file WORK/lf/si_NNNN.lf with by-simp,
+   by-simp[ ... ] or simpa's word. The report gives N, written, equal (K), different and not
+   supported yet for each shape too.
 2. tests/front/simp-init.fs (Gforth 1.0) runs every file against EXPORT and DATA in one process:
    ok, or the authoring error with the backtrace of its first unsupported throw.
 3. The texts that ran go into one file, WORK/ran.lf, checked by bin/leanforth's own check
@@ -189,9 +192,29 @@ def simprocs_listed(data):
                   for t in found ^ listed)
 
 
+SHAPES = ("bare", "brackets", "simpa")
+
+
 def lean_rows(path):
     rows = [json.loads(line) for line in open(path, encoding="utf-8") if line.startswith("{")]
-    return [r for r in rows if r.get("shape") in ("bare", "brackets")]
+    return [r for r in rows if r.get("shape") in SHAPES]
+
+
+def by_shape(rows, names, k, bugs, unsupported_names):
+    """Per shape: N, written, K, different (accepted with a term or helper other than Lean's) and
+    not supported yet, with its reasons (UNSUPPORTED_NAMES: each text's reason; simp family
+    slice 3c: simpa's one-liners counted beside simp's)."""
+    out = collections.OrderedDict()
+    for shape in SHAPES:
+        mine = [r for r in rows if r["shape"] == shape]
+        written = [n for n, r in names.items() if r["shape"] == shape]
+        why = collections.Counter(unsupported_names[n] for n in written if n in unsupported_names)
+        out[shape] = {"N": len(mine), "written": len(written),
+                      "K": sum(1 for n in written if n in k),
+                      "different": sum(1 for n in written for b in bugs if b.startswith(f"{n} ")
+                                       and "other than Lean's" in b),
+                      "unsupported": sum(why.values()), "reasons": dict(why.most_common())}
+    return out
 
 
 def write_texts(rows, work):
@@ -375,6 +398,7 @@ def main(argv):
     k, bugs, other_statement, unwritten = [], [], [], collections.Counter()
     helpers_equal = 0
     unsupported, errors, not_accepted = collections.Counter(), collections.Counter(), []
+    unsupported_names = {}
     detail = {}
     for row in rows:
         if not row.get("lf"):
@@ -408,9 +432,11 @@ def main(argv):
         if code == 99 and line == by_simp:
             why = reason(frames)
             unsupported[why] += 1
+            unsupported_names[n] = why
             detail[n] = why
         else:
-            where = "by-simp" if line == by_simp else "statement"
+            word = "by-simpa" if row["shape"] == "simpa" else "by-simp"
+            where = word if line == by_simp else "statement"
             errors[f"error {code} at the {where}"] += 1
             detail.setdefault(n, f"error {code} at the {where}")
     for n in cases:
@@ -421,8 +447,9 @@ def main(argv):
     groups = collections.Counter()
     for why, count in unsupported.items():
         groups[group(why)] += count
+    shapes = by_shape(rows, names, set(k), bugs, unsupported_names)
     report.update(N=len(rows), L=lean_closed, written=len(names), K=len(k), bugs=bugs,
-                  unsupported=sum(unsupported.values()), unsupported_by_reason=dict(unsupported.most_common()),
+                  shapes=shapes, unsupported=sum(unsupported.values()), unsupported_by_reason=dict(unsupported.most_common()),
                   unsupported_groups=dict(groups.most_common()), errors=dict(errors.most_common()),
                   statement_differs=len(other_statement), not_accepted=not_accepted,
                   helpers_equal=helpers_equal,
@@ -433,6 +460,12 @@ def main(argv):
     print(f"reference-simp-init: {len(k)} of {len(rows)} accepted with terms equal to pinned Lean's "
           f"re-run node for node (L = {lean_closed} closed by Lean's re-run); {len(names)} written, "
           f"{len(rows) - len(names)} cannot be written")
+    for shape, c in shapes.items():
+        print(f"  shape {shape}: N {c['N']}, written {c['written']}, equal {c['K']}, different "
+              f"{c['different']}, not supported yet {c['unsupported']}")
+        if shape == "simpa":   # the few of the new shape by reason (all shapes' in report.json)
+            for why, count in c["reasons"].items():
+                print(f"    {count:4d}  {why}")
     print(f"  U = {sum(unsupported.values())} not supported yet (99) by reason group: "
           + ", ".join(f"{g} {c}" for g, c in groups.most_common()))
     for why, count in unsupported.most_common():

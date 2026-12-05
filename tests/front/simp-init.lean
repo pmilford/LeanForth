@@ -8,7 +8,10 @@
 -- findDeclarationRanges?, ends in `:= by simp`, `:= by simp [..]` or
 -- `:= by simp only [..]` on one line, after the first `:=` outside brackets
 -- (the shapes docs/design/TACTIC_SIMP.md counted with grep; `[..]` holds no
--- `]`). For each one it introduces as many binders as the stored value has
+-- `]`), and (simp family slice 3c) `:= by simpa`, `simpa [..]` or `simpa
+-- only [..]`, each with or without `using e`, which it re-runs as the
+-- tactic itself (evalTactic: Lean's evalSimpa) and writes as LeanForth
+-- text only when e is a name. For each simp one it introduces as many binders as the stored value has
 -- leading lambdas, elaborates the tactic text with Lean's own mkSimpContext
 -- in the theorem's namespace (plus the module's top-level `open`s), and runs
 -- Simp.main on the target with the default methods, the discharger wrapped
@@ -130,6 +133,34 @@ def splitItems (s : String) : List String := Id.run do
     if c == ',' && d == 0 then out := out.push (strim cur); cur := "" else cur := cur.push c
   if strim cur != "" then out := out.push (strim cur)
   return out.toList
+
+-- `simpa`, `simpa [..]` and `simpa only [..]`, each with or without
+-- `using e` on the rest of the line (simp family slice 3c): whether only,
+-- the bracket's text and the term, or none for any other text (simpa?,
+-- simpa!, a configuration, a bracket holding `]`).
+def simpaParts (tac : String) : Option (Bool × Option String × Option String) := Id.run do
+  if !(tac == "simpa" || tac.startsWith "simpa ") then return none
+  let mut r := strim (sdrop tac 5)
+  let only := r.startsWith "only "
+  if only then r := strim (sdrop r 5)
+  let mut items := none
+  if r.startsWith "[" then
+    let inner := (r.splitOn "]").head!
+    items := some (sdrop inner 1)
+    r := strim (sdrop r (inner.length + 1))
+  else if only then return none
+  if r == "" then return some (only, items, none)
+  if !(r.startsWith "using ") then return none
+  return some (only, items, some (strim (sdrop r 6)))
+
+-- A shape's bracket items, split.
+def itemsOf (tac : String) : List String :=
+  match simpaParts tac with
+  | some (_, some s, _) => splitItems s
+  | some _ => []
+  | none => match tac.splitOn "[" with
+    | [_, rest] => splitItems (sdropRight rest 1)
+    | _ => []
 
 def classifyItem (item : String) : TacticM Json := do
   let mut t := item; let mut arrow := false; let mut erase := false
@@ -446,6 +477,15 @@ def lfItem (names : FVarId → Option String) (item : String) : TacticM (Except 
     | .error w => return .error s!"an item: {w}"
   | _ => return .error "an unresolved item"
 
+-- simpa's `using e` as `' NAME`: a name only, a binder's or a constant's,
+-- as lfItem resolves it (any other term is not written: its elaboration
+-- in LeanForth's postfix is not compared here).
+def lfUsing (names : FVarId → Option String) (e : String) : TacticM (Except String String) := do
+  if e.isEmpty || e.any (fun c => c == ' ' || c == '(' || c == '⟨' || c == '←' || c == '-' ||
+      c == '↓' || c == '↑' || c == '*' || c == '<') then
+    return .error "a term other than a name"
+  lfItem names e
+
 -- Postfix tokens as lines below 900 characters (a LeanForth line has fewer than 1024).
 def lfLines (s : String) : List String := Id.run do
   let mut out := #[]; let mut cur := ""
@@ -481,12 +521,20 @@ def lfText (i : TheoremVal) (name tac : String) (fvars : Array FVarId) (g : MVar
       return .error "a printing Lean reads as another statement (an implicit argument the text drops)"
   | .error w => return .error s!"statement: {w}"
   let mut items := #[]
-  if let [_, rest] := tac.splitOn "[" then
-    for item in splitItems (sdropRight rest 1) do
-      match ← lfItem names item with
-      | .ok s => items := items.push s
-      | .error w => return .error s!"bracket: {w}"
-  let t := if tac == "simp" then "by-simp" else s!"by-simp[ {lfJoin items.toList} ]"
+  for item in itemsOf tac do
+    match ← lfItem names item with
+    | .ok s => items := items.push s
+    | .error w => return .error s!"bracket: {w}"
+  let t ← match simpaParts tac with
+    | none => pure (if tac == "simp" then "by-simp" else s!"by-simp[ {lfJoin items.toList} ]")
+    | some (only, its, using?) =>
+      let word := "by-simpa" ++ (if only then "-only" else "") ++ (if using?.isSome then "-using" else "")
+      let word := if its.isSome then s!"{word}[ {lfJoin items.toList} ]" else word
+      match using? with
+      | none => pure word
+      | some e => match ← lfUsing names e with
+        | .ok s => pure s!"{s} {word}"
+        | .error w => return .error s!"using: {w}"
   return .ok ("\n".intercalate (lines ++ #[":= by", s!"  {t}", s!"end {name}"]).toList ++ "\n")
 
 -- The statement's features, walked as lfTerm prints it (explicit arguments
@@ -563,11 +611,10 @@ def featsOf (i : TheoremVal) (fvars : Array FVarId) (g : MVarId) (tac : String) 
     if (← isClass? t).isSome then addF r "class-binder"
   fwalk r false true (← instantiateMVars (← g.getType))
   let names : FVarId → Option String := fun id => (fvars.idxOf? id).map (fun j => s!"v{j + 1}")
-  if let [_, rest] := tac.splitOn "[" then
-    for item in splitItems (sdropRight rest 1) do
-      match ← lfItem names item with
-      | .ok _ => pure ()
-      | .error w => addF r s!"bracket: {w}"
+  for item in itemsOf tac do
+    match ← lfItem names item with
+    | .ok _ => pure ()
+    | .error w => addF r s!"bracket: {w}"
   r.get
 
 structure Run where
@@ -603,6 +650,15 @@ def countingDisch (att ok : IO.Ref Nat) : Simp.Discharge := fun e => do
   if r.isSome then ok.modify (· + 1)
   return r
 
+def errClass (m : String) : String :=
+  if has m "heartbeats" then "heartbeats"
+  else if has m "maximum number of steps" then "max-steps"
+  else if has m "maximum recursion depth" then "max-rec-depth"
+  else if has m "unknown identifier" || has m "unknown constant" then "unknown-identifier"
+  else if has m "ambiguous" then "ambiguous"
+  else if has m "parse:" then "parse"
+  else "error"
+
 -- One run of `tac` on theorem `i`: intro, mkSimpContext, Simp.main, close.
 def runSimp (i : TheoremVal) (tac : String) (withItems : Bool) (lfName : String := "") :
     TermElabM Run := do
@@ -615,16 +671,21 @@ def runSimp (i : TheoremVal) (tac : String) (withItems : Bool) (lfName : String 
   let att ← IO.mkRef 0; let ok ← IO.mkRef 0
   let _ ← Tactic.run g do
     g.withContext do
-      let items ← if withItems then
-        match tac.splitOn "[" with
-        | [_, rest] => (splitItems (sdropRight rest 1)).toArray.mapM classifyItem
-        | _ => pure #[]
-        else pure #[]
+      let items ← if withItems then (itemsOf tac).toArray.mapM classifyItem else pure #[]
       res.modify ({ · with items })
       if withItems then
         let lf ← lfText i lfName tac fvars g
         let feats ← featsOf i fvars g tac
         res.modify ({ · with lf, feats })
+      -- simpa: the tactic itself (Lean's evalSimpa), its failure recorded
+      -- with the text kept (a text LeanForth then accepts is a BUG).
+      if (simpaParts tac).isSome then
+        try
+          evalTactic stx
+          if (← getUnsolvedGoals).isEmpty then res.modify ({ · with closed := true })
+          else res.modify ({ · with why := "unsolved" })
+        catch e => res.modify ({ · with why := s!"simpa-fails:{errClass (← e.toMessageData.toString)}" })
+        return
       let r ← mkSimpContext stx (eraseLocal := false)
       let target ← instantiateMVars (← g.getType)
       let methods := Simp.mkMethods r.simprocs (countingDisch att ok) (wellBehavedDischarge := true)
@@ -640,16 +701,8 @@ def runSimp (i : TheoremVal) (tac : String) (withItems : Bool) (lfName : String 
   let v ← instantiateMVars g0
   let r ← res.get
   if r.closed && v.hasMVar then return { r with closed := false, why := "mvars" }
+  if r.closed && (v.find? (·.isConstOf ``sorryAx)).isSome then return { r with closed := false, why := "sorry" }
   return { r with value := v, att := ← att.get, ok := ← ok.get, helpers := helperDecls (← getEnv) }
-
-def errClass (m : String) : String :=
-  if has m "heartbeats" then "heartbeats"
-  else if has m "maximum number of steps" then "max-steps"
-  else if has m "maximum recursion depth" then "max-rec-depth"
-  else if has m "unknown identifier" || has m "unknown constant" then "unknown-identifier"
-  else if has m "ambiguous" then "ambiguous"
-  else if has m "parse:" then "parse"
-  else "error"
 
 def runCore (env : Environment) (ns : Name) (opens : List OpenDecl) (x : TermElabM α) :
     IO (Except String α) := do
@@ -692,11 +745,13 @@ def afterAssign (t : String) : Option String := Id.run do
       return some (String.ofList (cs.toList.drop (j + 2)))
   return none
 
--- `simp`, `simp [..]` or `simp only [..]` with its shape, or none.
+-- `simp`, `simp [..]` or `simp only [..]` with its shape, simpa's
+-- one-liners (simpaParts) as the shape simpa, or none.
 def shapeOf (rest : String) : Option (String × String) :=
   if rest.any (· == '\n') || !rest.startsWith " by simp" then none else
   let tac := strim (sdrop rest 4)
-  if tac == "simp" then some ("bare", tac)
+  if (simpaParts tac).isSome then some ("simpa", tac)
+  else if tac == "simp" then some ("bare", tac)
   else if tac.startsWith "simp [" && tac.endsWith "]" && (sdropRight (sdrop tac 6) 1).all (· != ']') then
     some ("brackets", tac)
   else if tac.startsWith "simp only [" && tac.endsWith "]" && (sdropRight (sdrop tac 11) 1).all (· != ']') then
@@ -758,8 +813,10 @@ def oneTheorem (env : Environment) (mod : Name) (_ls : Array String) (n : Name) 
     let nm (xs : Array Name) := toJson (xs.map (·.toString (escape := false)))
     let funextNested := (v.find? fun s => s.isAppOf ``funext &&
       ((s.getAppArgs.back?.map (·.find? (·.isAppOf ``funext))).join).isSome).isSome
-    -- the ablation: reduceStep's proj, iota/matcher and let steps off
-    let abl ← match ← runCore env ns opens (runSimp i ("simp -iota -proj -zeta" ++ sdrop tac 4) false) with
+    -- the ablation: reduceStep's proj, iota/matcher and let steps off (not
+    -- for simpa, whose run is the tactic itself)
+    let abl ← if shape == "simpa" then pure "not-run" else
+      match ← runCore env ns opens (runSimp i ("simp -iota -proj -zeta" ++ sdrop tac 4) false) with
       | .error m => pure s!"fails:{errClass m}"
       | .ok r2 => pure (if !r2.closed then s!"fails:{r2.why}" else if r2.value == v then "same" else "differs")
     let sz := treeSize v
