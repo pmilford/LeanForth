@@ -1,0 +1,12 @@
+# Planted faults of the closing round of simp family slice 4 (plan row 9.4.8z19; the re-check
+# in docs/development/forth-reviews/2026-12-05-simp-family-4.md): isClass of a name in one
+# place (R1) and skipInstances at a lambda head's second binder (R2).
+
+# ---- meta-env.fs: isClass of a name, read once for FunInfo and the discrimination keys (R1)
+[[fault]]
+id = "s4d-class-any-data"
+file = "src/front/meta-env.fs"
+old = '''  lf-menv-data-decl if elab-class-of dup if nip then else false then ;'''
+new = '''  lf-menv-data-decl dup if nip then ;'''
+test = "$GFORTH tests/front/meta-env.fs"
+reason = "isClass of a name without its class record: Nat, with data but no record, taken for a class, so FunInfo marks its parameters instances and a projection of it keyed as a star"

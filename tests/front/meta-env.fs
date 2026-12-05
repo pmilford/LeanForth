@@ -110,6 +110,12 @@ T{ s" Nat.add" menv-decl lf-menv-ctor-params -> -1 outcome-unsupported }T
 T{ s" Nat.succ" menv-decl lf-menv-ctor-arity s" HAdd.mk" menv-decl lf-menv-ctor-arity
    -> 1 outcome-ok 4 outcome-ok }T
 T{ s" Nat.add" menv-decl lf-menv-ctor-arity -> -1 outcome-unsupported }T
+\ isClass of a name, from its class record: HAdd and Decidable are
+\ classes; Nat, HAdd.hAdd and a name no declaration has are not (fault
+\ s4d-class-any-data).
+T{ s" HAdd" menv-name lf-menv-class? s" Decidable" menv-name lf-menv-class? -> true true }T
+T{ s" Nat" menv-name lf-menv-class? s" HAdd.hAdd" menv-name lf-menv-class? -> false false }T
+T{ 0 s" motive" menv-part lf-menv-class? -> false }T
 \ The other two names isAuxRecursor lists; HEq.ndrec is no Eq.ndrec (the
 \ data's answer). (Nat.succ's and Nat's namespace's names are
 \ core/nat-ops.fs's since review s3a-decide B1: tests/core/nat-ops.fs.)
@@ -175,8 +181,9 @@ menv-lib lf-menv-stage!
 T{ s" Nat.add" status -> -1 outcome-unsupported }T
 T{ menv-data menv-lib menv-digest elab-read elab-error-code -> outcome-invalid 24 }T
 T{ s" Nat.add" status s" Prod.fst" unfolds -> -1 outcome-unsupported -1 }T
-\ No data: no projection record, so no numParams.
+\ No data: no projection record, so no numParams; no class record.
 T{ s" HAdd.hAdd" menv-decl lf-menv-proj-params -> false }T
+T{ s" HAdd" menv-name lf-menv-class? -> false }T
 \ The fed input as loading left it, also after the run mode's reset
 \ (lfc-empty's) forgot the decoded library and the text list (S1 §1, trust
 \ point 3; fault fe-env-intact).

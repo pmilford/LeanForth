@@ -274,8 +274,7 @@ constant dk-key-heads
   dk-lit-small ['] dk-lit-key ok-apply ;
 \ A projection (Main.lean:290-299): its structure goes on before the
 \ arguments; under mkPath a class's structure is no_index, a star.
-: dk-class-struct? ( leaf -- flag )
-  lf-proj-name lf-menv-data-decl if elab-class-of dup if nip then else false then ;
+: dk-class-struct? ( leaf -- flag ) lf-proj-name lf-menv-class? ;
 : dk-struct ( proj -- term )
   dup lf-proj-struct swap lf-proj-leaf dk-class-struct? dk dk-path @ and
   if drop lf-dt-star then ;

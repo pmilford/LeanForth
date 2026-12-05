@@ -285,11 +285,9 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-fvar lf-tag-lit lf-tag-bvar 5 lf-tags
 : lf-head-other ( name -- false outcome )
   false swap lf-name-decl-kind lf-kind-definition =
   if outcome-unsupported else outcome-ok then ;
-: fi-class? ( name -- flag )
-  lf-menv-data-decl if elab-class-of dup if nip then else false then ;
 : fi-class-name ( name -- flag outcome )
   dup 0< if drop false outcome-unsupported exit then ?dup 0= if false outcome-ok exit then
-  dup fi-class? if drop true outcome-ok else lf-head-other then ;
+  dup lf-menv-class? if drop true outcome-ok else lf-head-other then ;
 : lf-kind-instance? ( kind name -- flag outcome )
   swap lf-binder-default = if drop false outcome-ok else fi-class-name then ;
 : lf-type-instance? ( type kind -- flag outcome ) swap fi-head-name lf-kind-instance? ;
