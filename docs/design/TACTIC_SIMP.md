@@ -377,9 +377,11 @@ three passes on one branch; what differs from sections 1-6 above:
 - **Not built in group 4:** the discharger (D was 14.8% of L, under the plan's 15%: cut first), `<-` on a
   theorem (Lean's auxiliary lemma), unfolding, perm lemmas, UInt/SInt simproc actions (guards only), helpers
   LeanForth would build (group 5).
-- **The harness.** `make reference-simp-init` (daily): 57 of Init's 640 one-line simp proofs accepted with
-  Lean's term node for node, none with another term; the reasons for the rest are counted by the word that
-  refused (`docs/development/measurements/simp-init-2026-11-26/README.md`).
+- **The harness.** `make reference-simp-init` (daily): at the end of group 4 (2026-11-26), 57 of Init's 640
+  one-line simp proofs accepted with Lean's term node for node, none with another term; the reasons for the
+  rest are counted by the word that refused (`docs/development/measurements/simp-init-2026-11-26/README.md`).
+  On 2026-12-05 (simp family slice 4) 252 of the 640 with Init's equation layer (`SIMP_INIT_EQNS=1`), 200
+  without, none with another term (LANGUAGE_REFERENCE.md D.12 gives the rest by reason).
 
 ## Changes after review
 

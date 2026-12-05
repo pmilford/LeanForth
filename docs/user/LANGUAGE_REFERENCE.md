@@ -3688,11 +3688,23 @@ D.17 lists as not supported yet is 99 here too, and so is an argument a
 congruence theorem keeps fixed that `dsimp` changes (simp family slice 4).
 
 **On all of Init.** `make reference-simp-init` (part of `make daily`) runs
-Init's 640 one-line `simp` and `simp [..]` proofs as LeanForth text against
-Init and pinned Lean's re-run: 57 are accepted with Lean's term node for
-node, none with another term; 385 can be written in LeanForth today, and the
-rest answer 99 for the reasons above, the largest a bracket theorem with
-`<-` ([measurement](../development/measurements/simp-init-2026-11-26/README.md#the-harness-make-reference-simp-init-simp-group-4-pass-3)).
+Init's 640 one-line `simp` and `simp [..]` proofs (and `simpa`'s and
+`simp_all`'s, D.15 and D.18) as LeanForth text against Init and pinned
+Lean's re-run. On 2026-12-05 (simp family slice 4), 587 of the 640 can be
+written in LeanForth (53 cannot: chiefly a statement Lean prints so that it
+reads as another, or an item `*` or a term in the brackets). With Init's
+equation layer (`SIMP_INIT_EQNS=1`), each of the 587 ends in exactly one
+way: 252 accepted with Lean's term node for node (none with another term);
+279 answer 99, the largest reasons a lemma whose recorded keys are not its
+statement's (Lean's `no_index`, 72), unification LeanForth does not do yet
+(48), a simproc family of which only the guard is ported (43) and a
+congruence not built yet (48 in all); and 56 stop at the statement, whose
+elaboration needs a step not ported yet (a coercion, error 131; an instance
+search, 117, 120 and 121; an implicit lambda, 133; another step, 139).
+Without the layer (Init's export alone) 200 are accepted, 331 answer 99 (53
+of them a lemma the export leaves out, 42 a definition without its
+equations) and the same 56 stop at the statement
+([first measurement](../development/measurements/simp-init-2026-11-26/README.md#the-harness-make-reference-simp-init-simp-group-4-pass-3)).
 `simp only`'s and `simp`'s option `config[ ]` is not built yet (`**` in
 the tables above); `simpa` is D.15's, `simp_rw` D.16's, `dsimp` D.17's,
 `simp_all` D.18's.
@@ -4115,8 +4127,10 @@ A rule is a theorem, used when it holds by `rfl` (Lean's dsimp skips any other: 
 equation lemmas: `' Nat.pred` is `dsimp only [Nat.pred]` (D.12's `simp only [Nat.pred]` uses
 the equations). The other items are `by-simp[ ]`'s (D.12), except `'*`, which is no item
 (dsimp's syntax has none, as `simp_all`'s, D.18): error 515 "unexpected token '*'; expected
-']'", wherever it stands in the brackets. `at[ h ]`, `at[ h |- ]` and `at[ * ]` work as
-`by-simp-only[ ]`'s. At each place, in order (the hypotheses, then the target):
+']'", wherever it stands in the brackets. `at[ h ]`, `at[ h |- ]` and `at[ * ]` name the
+places as `by-simp-only[ ]`'s do, except for a hypothesis another local depends on, which
+LeanForth does not support yet (99, below). At each place, in order (the hypotheses, then the
+target):
 
 - a hypothesis that becomes `False` closes the goal (`False.elim`);
 - a target that becomes `True` is closed by `True.intro`; a target `a = b` whose sides are
@@ -4189,8 +4203,11 @@ change that does not close the goal leaves it open: 89 "unsolved goals" with the
 supported yet (99): a lemma of the default set that the export left out and that could match
 (LeanForth cannot know whether it holds by `rfl`): with the simp slice of Init (its default
 set holds such lemmas for `=`, `→`, `≤`, `<` and `==`), `by-dsimp at[ h ]` with
-`h : a = 2 + 3` (`u-default-eq.lf`; `by-dsimp-only[ ]` is not affected); a `let` (Lean's
-zeta), an annotation node, a beta step whose function an annotation hides, a recursor or
+`h : a = 2 + 3` (`u-default-eq.lf`; `by-dsimp-only[ ]` is not affected); a hypothesis that
+changes while another local depends on it (`x : Fin (n + 0)` and `h : x.val + 0 = 0`,
+`by-dsimp-only[ ' Nat.add_zero ] at[ x h ]`: Lean's `replaceLocalDeclDefEq` changes x's
+type in place, which LeanForth does not port for that case yet); a `let` (Lean's zeta), a
+`let` variable, an annotation node, a beta step whose function an annotation hides, a recursor or
 quotient to reduce (a `match` reduces), a class projection (Lean unfolds the instance), an
 application of a local function, a rule with a side condition (dsimp's discharger), a term
 needing more reduction steps than LeanForth's bound, and `config[ ]`.
@@ -4259,22 +4276,32 @@ hypothesis that becomes `False` (`sa_false`), or is `False` from the start; one 
 `True` and is removed; two hypotheses that rewrite each other; a hypothesis named in brackets
 (`' h`: the same rule as `simp_all`'s own, left out in h's own step); a goal left open and
 closed by the next step; the default set with and without rules; a hypothesis that becomes
-`False` only in the second round, after the target changed (`sa_late`); and a changed
-hypothesis whose old rule must no longer be used (`sa_rhs`).
+`False` only in the second round, after the target changed (`sa_late`); a changed
+hypothesis whose old rule must no longer be used (`sa_rhs`); and, as in Lean, the rule of a
+hypothesis's earlier change kept after it changes again (Lean takes out only the hypothesis's
+own rule, `SimpAll.lean:100`): in `sa_stale_close` (h1 : p ∧ a + 0 = b, h2 : b + 0 = c,
+target a = c), the rules of h1's first change (p = True and a = b) stay in the set after h1
+changes again and are used in the later rounds, with Lean's term node for node.
 
 Errors, each Lean's message: nothing changed and no goal closed, 509 (also when `-' h` takes
 out the only rule that would change something); a proof that ends with the goal open leaves
 it: 89 "unsolved goals" with the goal, the hypotheses in Lean's order (`w-order.lf`) and one
-that became `True` gone (`w-true.lf`); `'*` in brackets, 515. Not supported yet (99): what
-`simp_all`'s contextual simplification adds a rule for, a binder over a proof (`∀ h : p, ..`)
-and an arrow between two propositions (`h : a + 0 = a → p`, `u-arrow.lf`, which Lean
-accepts); and every case `by-simp` refuses (D.12).
+that became `True` gone (`w-true.lf`), also by such a kept rule (`w-stale.lf`); `'*` in
+brackets, 515. Not supported yet (99): what `simp_all`'s contextual simplification adds a
+rule for, a binder over a proof (`∀ h : p, ..`) and an arrow between two propositions
+(`h : a + 0 = a → p`, `u-arrow.lf`, which Lean accepts); a run still changing something after
+1000 rounds (Lean's loop has no bound of its own and stops only at `maxHeartbeats`, which
+LeanForth does not count); and every case `by-simp` refuses (D.12).
 
 **On all of Init.** `make reference-simp-init` (part of `make daily`) runs Init's 121 one-line
-`simp_all` proofs as LeanForth text too, beside `simp`'s: with Init's equation layer
-(`SIMP_INIT_EQNS=1`) 118 can be written, 96 are accepted with pinned Lean's term node for node
-and none with another term; 15 answer 99, 10 of them for unification LeanForth does not do yet
-and 2 for the contextual arrow above (2026-12-05).
+`simp_all` proofs as LeanForth text too, beside `simp`'s (2026-12-05): 118 can be written
+(3 cannot). With Init's equation layer (`SIMP_INIT_EQNS=1`) each of the 118 ends in exactly one
+way: 96 accepted with pinned Lean's term node for node (none with another term); 15 answer 99
+(10 for unification LeanForth does not do yet, 2 for the contextual arrow above, 2 for a lemma
+whose recorded keys are not its statement's, Lean's `no_index`, 1 for a congruence not built
+yet); and 7 stop at the statement, whose elaboration needs a step not ported yet (D.12). Without
+the layer 65 are accepted, 46 answer 99 (33 a lemma the export leaves out, 10 unification, 2
+the contextual arrow, 1 congruence) and the same 7 stop at the statement.
 
 ---
 
