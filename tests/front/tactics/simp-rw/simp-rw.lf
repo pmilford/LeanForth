@@ -1,0 +1,89 @@
+\ Simp family slice 3c (plan row 9.4.8z19): simp_rw, Mathlib's
+\ (src/front/tactics/simp-rw.fs). Lean twins: simp-rw.lean, each term node
+\ for node pinned Lean's.
+
+\ Two rules in order: h1 turns q into r, then h2 p into q, so p ∧ q
+\ becomes q ∧ r (simp only [h1, h2], sr_order_only below, makes r ∧ r).
+\ Lean: theorem sr_order (p q r : Prop) (h1 : q = r) (h2 : p = q) (hq : q) (hr : r) :
+\     p ∧ q := by
+\   simp_rw [h1, h2]
+\   exact And.intro hq hr
+theorem sr_order
+  Prop explicit: p Prop explicit: q Prop explicit: r  q r = explicit: h1  p q = explicit: h2
+  q explicit: hq  r explicit: hr
+  p q ∧
+:= by
+  by-simp-rw[ ' h1 ' h2 ]
+  ' And.intro ' hq $ ' hr $ by-exact
+end sr_order
+
+\ The same rules at once, rewritten until none applies: r ∧ r.
+\ Lean: theorem sr_order_only (p q r : Prop) (h1 : q = r) (h2 : p = q) (hq : q) (hr : r) :
+\     p ∧ q := by
+\   simp only [h1, h2]
+\   exact And.intro hr hr
+theorem sr_order_only
+  Prop explicit: p Prop explicit: q Prop explicit: r  q r = explicit: h1  p q = explicit: h2
+  q explicit: hq  r explicit: hr
+  p q ∧
+:= by
+  by-simp-only[ ' h1 ' h2 ]
+  ' And.intro ' hr $ ' hr $ by-exact
+end sr_order_only
+
+\ Under a binder, in the target: ∀ n, n + 0 = 0 → False becomes
+\ ∀ n, n = 0 → False. (Not supported yet, as by-simp-only[ ]'s, 99: a
+\ variable's function under the binder, f (n + 0), simp's congruence;
+\ at[ h ] for an h with a ∀ in its type that simp only [] leaves as it
+\ is, Expr.equal on terms with binders.)
+\ Lean: theorem sr_binder_target (h : ∀ n : Nat, n = 0 → False) :
+\     ∀ n : Nat, n + 0 = 0 → False := by
+\   simp_rw [Nat.add_zero]
+\   intro n
+\   intro hn
+\   exact h n hn
+theorem sr_binder_target
+  Nat explicit: n  n 0 = False ->  ∀ explicit: h
+  Nat explicit: n  n 0 + 0 = False ->  ∀
+:= by
+  by-simp-rw[ ' Nat.add_zero ]
+  by-intro: n
+  by-intro: hn
+  ' h ' n $ ' hn $ by-exact
+end sr_binder_target
+
+\ Right to left: h1 : q = p turns p into q.
+\ Lean: theorem sr_symm (p q : Prop) (h1 : q = p) (h : q) : p := by
+\   simp_rw [← h1]
+\   exact h
+theorem sr_symm
+  Prop explicit: p Prop explicit: q  q p = explicit: h1  q explicit: h
+  p
+:= by
+  by-simp-rw[ ' h1 <- ]
+  ' h by-exact
+end sr_symm
+
+\ Two rules at a hypothesis: h : p becomes q, then r (the second rule
+\ finds the h the first one made).
+\ Lean: theorem sr_at_two (p q r : Prop) (h1 : p = q) (h2 : q = r) (h : p) : r := by
+\   simp_rw [h1, h2] at h
+\   exact h
+theorem sr_at_two
+  Prop explicit: p Prop explicit: q Prop explicit: r  p q = explicit: h1  q r = explicit: h2
+  p explicit: h
+  r
+:= by
+  by-simp-rw[ ' h1 ' h2 ] at[ h ]
+  ' h by-exact
+end sr_at_two
+
+\ The last rule closes the goal: a + 0 = a becomes a = a, then True.
+\ Lean: theorem sr_closes (a : Nat) : a + 0 = a := by
+\   simp_rw [Nat.add_zero]
+theorem sr_closes
+  Nat explicit: a
+  a 0 + a =
+:= by
+  by-simp-rw[ ' Nat.add_zero ]
+end sr_closes

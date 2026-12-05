@@ -153,7 +153,7 @@ s" simpa" tac-k-simpa-only-using lf-tactic-lean!
 : tsa-lifted ( i flags -- ) over ['] tsa-tac lf-lift-meta-tactic ;
 : tsa-ported ( i flags -- ) ['] tsa-lifted lf-tac-ported ;
 : tsa-run ( i flags -- )
-  dup tsa-f-only and if ['] tsa-ported catch lf-simp-set-new throw exit then
+  dup tsa-f-only and if ['] tsa-ported lf-simp-only-guard exit then
   ['] tsa-ported lf-simp-default-guard ;
 : tsa-simpa ( i -- ) 0 tsa-run ;
 : tsa-simpa-only ( i -- ) tsa-f-only tsa-run ;

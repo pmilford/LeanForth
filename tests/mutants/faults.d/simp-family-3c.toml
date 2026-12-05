@@ -129,3 +129,59 @@ old = '''  ?dup if tsa-closed else 2drop then ;'''
 new = '''  dup 0= abort" closed" tsa-closed ;'''
 test = "$GFORTH tests/front/tactics/simpa/test.fs"
 reason = "h simplified to False, which closes the goal (Simpa.lean:128), is taken as an error"
+
+[[fault]]
+id = "sf3c-rw-first-fails"
+file = "src/front/tactics/simp-rw.fs"
+old = '''swap lf-simp-only-set false srw-simp ;'''
+new = '''swap lf-simp-only-set true srw-simp ;'''
+test = "$GFORTH tests/front/tactics/simp-rw/test.fs"
+reason = "simp_rw's first simp only [] fails when it changes nothing, where SimpRw.lean:72 sets failIfUnchanged false"
+
+[[fault]]
+id = "sf3c-rw-no-plain"
+file = "src/front/tactics/simp-rw.fs"
+old = '''  dup dup ['] srw-plain-tac lf-lift-meta-tactic ['] srw-each lf-tac-args-each ;'''
+new = '''  ['] srw-each lf-tac-args-each ;'''
+test = "$GFORTH tests/front/tactics/simp-rw/test.fs"
+reason = "simp_rw skips its first simp only [] (SimpRw.lean:72), so a goal it closes is not closed before the rules"
+
+[[fault]]
+id = "sf3c-rw-rule-unchanged-ok"
+file = "src/front/tactics/simp-rw.fs"
+old = '''  lf-simp-only-set -rot over swap lf-simp-rule true srw-simp ;'''
+new = '''  lf-simp-only-set -rot over swap lf-simp-rule false srw-simp ;'''
+test = "$GFORTH tests/front/tactics/simp-rw/test.fs"
+reason = "a rule of simp_rw that changes nothing is accepted, where each rule's simp only fails (error 500)"
+
+[[fault]]
+id = "sf3c-rw-set-kept"
+file = "src/front/tactics/simp-rw.fs"
+old = '''  lf-simp-only-set -rot over swap lf-simp-rule true srw-simp ;'''
+new = '''  -rot over swap lf-simp-rule true srw-simp ;'''
+test = "$GFORTH tests/front/tactics/simp-rw/test.fs"
+reason = "each rule's simp only keeps the rules before it, where simp_rw runs simp only [r] with r alone"
+
+[[fault]]
+id = "sf3c-rw-first-rule-only"
+file = "src/front/tactics/simp-rw.fs"
+old = '''  lf-simp-only-set -rot over swap lf-simp-rule true srw-simp ;'''
+new = '''  lf-simp-only-set -rot drop 0 over swap lf-simp-rule true srw-simp ;'''
+test = "$GFORTH tests/front/tactics/simp-rw/test.fs"
+reason = "every step of simp_rw uses its first rule"
+
+[[fault]]
+id = "sf3c-rw-unfocused"
+file = "src/front/tactics/simp-rw.fs"
+old = '''lf-tac-focus swap srw-steps lf-tac-unfocus ;'''
+new = '''srw-steps ;'''
+test = "$GFORTH tests/front/tactics/simp-rw/test.fs"
+reason = "simp_rw without Lean's focus: a rule after the main goal closed runs on the next goal instead of error 90"
+
+[[fault]]
+id = "sf3c-only-guard-kept"
+file = "src/front/simp/args.fs"
+old = '''catch lf-simp-set-new throw ;'''
+new = '''catch throw ;'''
+test = "$GFORTH tests/front/tactics/simp-rw/test.fs"
+reason = "simp's set is kept after a simp only tactic, its rules and their memory held"

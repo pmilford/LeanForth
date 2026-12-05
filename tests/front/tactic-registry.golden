@@ -381,6 +381,7 @@ reserved by-revert[ word
 reserved by-right word
 reserved by-rwa[ word
 reserved by-simp-only[ word
+reserved by-simp-rw[ word
 reserved by-simp word
 reserved by-simp[ word
 reserved by-simpa word
@@ -471,23 +472,24 @@ kind 67 by-revert[ 0 revert run
 kind 68 by-right 0 right run
 kind 69 by-rwa[ 0 rwa run
 kind 70 by-simp-only[ 0 simp run
-kind 71 by-simp 0 simp run
-kind 72 by-simp[ 0 simp run
-kind 73 by-simpa 0 simpa run
-kind 74 by-simpa[ 0 simpa run
-kind 75 by-simpa-only[ 0 simpa run
-kind 76 by-simpa-using 0 simpa run
-kind 77 by-simpa-using[ 0 simpa run
-kind 78 by-simpa-only-using[ 0 simpa run
-kind 79 by-skip 0 skip run
-kind 80 by-specialize 0 specialize run
-kind 81 by-subst 0 subst run
-kind 82 by-subst[ 0 subst run
-kind 83 by-subst-vars 0 subst_vars run
-kind 84 by-swap 0 swap run
-kind 85 by-symm 0 symm run
-kind 86 by-unfold 0 unfold run
-kind 87 by-unfold[ 0 unfold run
-kind 88 by-with-reducible 0 with_reducible run
-kind 89 by-with-reducible-and-instances 0 with_reducible_and_instances run
-kind 90 by-with-unfolding-all 0 with_unfolding_all run
+kind 71 by-simp-rw[ 0 simp_rw run
+kind 72 by-simp 0 simp run
+kind 73 by-simp[ 0 simp run
+kind 74 by-simpa 0 simpa run
+kind 75 by-simpa[ 0 simpa run
+kind 76 by-simpa-only[ 0 simpa run
+kind 77 by-simpa-using 0 simpa run
+kind 78 by-simpa-using[ 0 simpa run
+kind 79 by-simpa-only-using[ 0 simpa run
+kind 80 by-skip 0 skip run
+kind 81 by-specialize 0 specialize run
+kind 82 by-subst 0 subst run
+kind 83 by-subst[ 0 subst run
+kind 84 by-subst-vars 0 subst_vars run
+kind 85 by-swap 0 swap run
+kind 86 by-symm 0 symm run
+kind 87 by-unfold 0 unfold run
+kind 88 by-unfold[ 0 unfold run
+kind 89 by-with-reducible 0 with_reducible run
+kind 90 by-with-reducible-and-instances 0 with_reducible_and_instances run
+kind 91 by-with-unfolding-all 0 with_unfolding_all run

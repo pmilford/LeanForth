@@ -29,9 +29,15 @@
 \   declared (its defeq tag).
 \ - lf-simp-args-from ( i k0 -- ): the same from step i's argument k0 on
 \   (simpa's rules, after its term: tactics/simpa.fs).
+\ - lf-simp-rule ( i k -- ): argument k of step i alone, a rule (a
+\   constant's, a hypothesis's or a variable's, <- kept), as the items
+\   above apply it (simp_rw's one rule a simp only: tactics/simp-rw.fs).
 \ - lf-simp-only-set ( -- ): simp's set made simp only's
 \   (mkSimpContext's simpOnlyBuiltins, Elab/Tactic/Simp.lean:565-567):
 \   eq_self and iff_self in a new set (no simprocs), the rules to follow.
+\ - lf-simp-only-guard ( i*x xt -- j*x ): xt run, simp's set made new
+\   after it, whether it threw or not (the simp only tactics' runs;
+\   default-set.fs's lf-simp-default-guard is the default set's).
 \ - lf-simp-locs ( goal i -- goal target? fvars ): whether the target is
 \   a location, and the hypotheses named, in order, resolved in the main
 \   goal's context after the set (tactic-core.fs's lf-with-location; no
@@ -90,7 +96,7 @@ end-structure
 : sar-hyp ( symm? node -- )
   lf-tac-elab-for-apply dup lf-infer! lf-is-prop! 0= if dup sar-not-prop then
   swap lf-simp-stx-origin lf-simp-add-term ;
-: sar-lemma ( i k -- )
+: lf-simp-rule ( i k -- )
   2dup lf-tac-arg-symm? -rot lf-tac-arg dup syn-kind@ case
     syn-k-const of sar-decl endof
     syn-k-var of sar-hyp endof   syn-k-hyp of sar-hyp endof
@@ -127,7 +133,7 @@ end-structure
   dup 0= if 2drop false exit then 1- lf-tac-arg-mod lf-tac-mod-erase = ;
 : sar-item ( i k mod -- )
   dup lf-tac-mod-erase = if drop sar-erase exit then
-  lf-tac-mod-star = if 2drop true sar sar-star ! exit then sar-lemma ;
+  lf-tac-mod-star = if 2drop true sar sar-star ! exit then lf-simp-rule ;
 : sar-rule ( i k -- ) 2dup sar-named? if 2drop exit then 2dup lf-tac-arg-mod sar-item ;
 \ '* (applyStarArg, :392-402): after the other items, every hypothesis
 \ that is a proposition (goal.fs's lf-prop-hyps) and not erased as .fvar
@@ -146,6 +152,7 @@ end-structure
 : sar-builtin ( c-addr u -- ) lfa-intern lf-menv-find lf-must true lf-simp-add-decl ;
 : lf-simp-only-set ( -- )
   lf-simp-set-new s" eq_self" sar-builtin s" iff_self" sar-builtin ;
+: lf-simp-only-guard ( i*x xt -- j*x ) catch lf-simp-set-new throw ;
 
 \ ---- simpLocation: whether the target is a location, and the hypotheses
 \ named, in order (getFVarIds in the main goal's context, after the set);

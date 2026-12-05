@@ -43,6 +43,7 @@ require ./right.fs
 require ./rintro.fs
 require ./rwa.fs
 require ./simp-only.fs
+require ./simp-rw.fs
 require ./simp.fs
 require ./simpa.fs
 require ./skip.fs

@@ -1,0 +1,12 @@
+\ Wrong twin of sr_at_two: and_true does not fire on the hypothesis h : q
+\ (500).
+\ Lean: theorem w_at (p q : Prop) (h : q) : q := by
+\   simp_rw [and_true] at h
+\   exact h
+theorem w_at
+  Prop explicit: p Prop explicit: q  q explicit: h
+  q
+:= by
+  by-simp-rw[ ' and_true ] at[ h ]
+  ' h by-exact
+end w_at

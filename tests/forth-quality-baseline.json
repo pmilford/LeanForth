@@ -1143,6 +1143,14 @@
   "shuffles": 1,
   "words": 16
  },
+ "src/front/tactics/simp-rw.fs": {
+  "globals": 1,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 2,
+  "shuffles": 1,
+  "words": 10
+ },
  "src/front/tactics/simp.fs": {
   "globals": 2,
   "long lines": 0,

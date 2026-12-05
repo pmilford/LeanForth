@@ -43,5 +43,5 @@ s" simp" tac-k-simp-only lf-tactic-lean!
 : tso-tac ( i goal -- goals ) ['] tso-inner lf-dt-scoped ;
 : tso-lifted ( i -- ) dup ['] tso-tac lf-lift-meta-tactic ;
 : tso-ported ( i -- ) ['] tso-lifted lf-tac-ported ;
-: tso-run ( i -- ) ['] tso-ported catch lf-simp-set-new throw ;
+: tso-run ( i -- ) ['] tso-ported lf-simp-only-guard ;
 ' tso-run tac-k-simp-only lf-tactic-action!

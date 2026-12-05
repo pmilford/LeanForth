@@ -1,0 +1,19 @@
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"sr_order","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"p q r : Prop\nh1 : q = r\nh2 : p = q\nhq : q\nhr : r\n⊢ p ∧ q","goals_after":["p q r : Prop\nh1 : q = r\nh2 : p = q\nhq : q\nhr : r\n⊢ q ∧ r"],"parent":0,"source":"16:3","step":1,"tactic":"simp_rw","word":"by-simp-rw["}
+{"goal_before":"p q r : Prop\nh1 : q = r\nh2 : p = q\nhq : q\nhr : r\n⊢ q ∧ r","goals_after":[],"parent":0,"source":"17:29","step":2,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"sr_order_only","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"p q r : Prop\nh1 : q = r\nh2 : p = q\nhq : q\nhr : r\n⊢ p ∧ q","goals_after":["p q r : Prop\nh1 : q = r\nh2 : p = q\nhq : q\nhr : r\n⊢ r ∧ r"],"parent":0,"source":"30:3","step":1,"tactic":"simp","word":"by-simp-only["}
+{"goal_before":"p q r : Prop\nh1 : q = r\nh2 : p = q\nhq : q\nhr : r\n⊢ r ∧ r","goals_after":[],"parent":0,"source":"31:29","step":2,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"sr_binder_target","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":4}}
+{"goal_before":"h : (n : Nat) → n = 0 → False\n⊢ (n : Nat) → n + 0 = 0 → False","goals_after":["h : (n : Nat) → n = 0 → False\n⊢ (n : Nat) → n = 0 → False"],"parent":0,"source":"49:3","step":1,"tactic":"simp_rw","word":"by-simp-rw["}
+{"goal_before":"h : (n : Nat) → n = 0 → False\n⊢ (n : Nat) → n = 0 → False","goals_after":["h : (n : Nat) → n = 0 → False\nn : Nat\n⊢ n = 0 → False"],"parent":0,"source":"50:3","step":2,"tactic":"intro","word":"by-intro:"}
+{"goal_before":"h : (n : Nat) → n = 0 → False\nn : Nat\n⊢ n = 0 → False","goals_after":["h : (n : Nat) → n = 0 → False\nn : Nat\nhn : n = 0\n⊢ False"],"parent":0,"source":"51:3","step":3,"tactic":"intro","word":"by-intro:"}
+{"goal_before":"h : (n : Nat) → n = 0 → False\nn : Nat\nhn : n = 0\n⊢ False","goals_after":[],"parent":0,"source":"52:20","step":4,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"sr_symm","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"p q : Prop\nh1 : q = p\nh : q\n⊢ p","goals_after":["p q : Prop\nh1 : q = p\nh : q\n⊢ q"],"parent":0,"source":"63:3","step":1,"tactic":"simp_rw","word":"by-simp-rw["}
+{"goal_before":"p q : Prop\nh1 : q = p\nh : q\n⊢ q","goals_after":[],"parent":0,"source":"64:7","step":2,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"sr_at_two","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"p q r : Prop\nh1 : p = q\nh2 : q = r\nh : p\n⊢ r","goals_after":["p q r : Prop\nh1 : p = q\nh2 : q = r\nh : r\n⊢ r"],"parent":0,"source":"77:3","step":1,"tactic":"simp_rw","word":"by-simp-rw["}
+{"goal_before":"p q r : Prop\nh1 : p = q\nh2 : q = r\nh : r\n⊢ r","goals_after":[],"parent":0,"source":"78:7","step":2,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"sr_closes","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a : Nat\n⊢ a + 0 = a","goals_after":[],"parent":0,"source":"88:3","step":1,"tactic":"simp_rw","word":"by-simp-rw["}

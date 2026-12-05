@@ -1,0 +1,12 @@
+\ Wrong twin of sr_order (simp-rw.lf): and_true does not fire on q, so its
+\ simp only makes no progress, error 500.
+\ Lean: theorem w_no_fire (p q : Prop) (h : q) : q := by
+\   simp_rw [and_true]
+\   exact h
+theorem w_no_fire
+  Prop explicit: p Prop explicit: q  q explicit: h
+  q
+:= by
+  by-simp-rw[ ' and_true ]
+  ' h by-exact
+end w_no_fire

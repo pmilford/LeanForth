@@ -1,0 +1,10 @@
+\ Wrong twin of sr_closes: the first simp only (no rule) closes a = a, so
+\ no goal is left for the rule: error 90 (Lean's focus).
+\ Lean: theorem w_closed (a : Nat) : a = a := by
+\   simp_rw [Nat.add_zero]
+theorem w_closed
+  Nat explicit: a
+  a a =
+:= by
+  by-simp-rw[ ' Nat.add_zero ]
+end w_closed

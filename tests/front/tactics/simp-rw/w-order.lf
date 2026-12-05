@@ -1,0 +1,13 @@
+\ Wrong twin of sr_order: in order, h1 finds no q in p (500), where
+\ simp only [h1, h2] would rewrite p to q and then to r.
+\ Lean: theorem w_order (p q r : Prop) (h1 : q = r) (h2 : p = q) (hr : r) : p := by
+\   simp_rw [h1, h2]
+\   exact hr
+theorem w_order
+  Prop explicit: p Prop explicit: q Prop explicit: r  q r = explicit: h1  p q = explicit: h2
+  r explicit: hr
+  p
+:= by
+  by-simp-rw[ ' h1 ' h2 ]
+  ' hr by-exact
+end w_order
