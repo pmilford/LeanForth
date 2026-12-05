@@ -99,10 +99,12 @@ require ./simprocs/guards.fs
   over ds-out slab-count >r swap ds-procs ['] ds-query lf-with-simp-index
   r> dup ds-out slab-since 2/ ;
 : ds-pair ( base k -- p extra ) 2* + ds-out slab-at 2@ swap ;
-: ds-cand-with ( e base e0 h0 step0 k xt -- e base e' h step flag )
-  >r >r 2drop drop 2dup r> ds-pair r> execute dup lf-simp-continue <> ;
+\ A candidate's step on e (the last answer dropped), and whether it ends
+\ the search (any? keeps the six cells between steps).
+: ds-take ( e base e0 h0 step0 k -- e base e p extra ) >r 2drop drop 2dup r> ds-pair ;
+: ds-stop? ( e' h step -- e' h step flag ) dup lf-simp-continue <> ;
 : ds-cand? ( e base e0 h0 step0 k -- e base e' h step flag )
-  ['] lf-simproc-try ds-cand-with ;
+  ds-take lf-simproc-try ds-stop? ;
 : ds-first ( e base n xt -- e' h step )
   2>r over lf-simp-pass 2r> any? drop >r 2swap ds-out slab-cut drop r> ;
 : ds-procs-run ( e post? -- e' h step )
@@ -113,8 +115,7 @@ require ./simprocs/guards.fs
 \ proof.
 : ds-try-d ( e p extra -- e' h step )
   over simp-proc-dsimproc? if lf-simproc-try else 2drop lf-simp-pass then ;
-: ds-dcand? ( e base e0 h0 step0 k -- e base e' h step flag )
-  ['] ds-try-d ds-cand-with ;
+: ds-dcand? ( e base e0 h0 step0 k -- e base e' h step flag ) ds-take ds-try-d ds-stop? ;
 : ds-dprocs-run ( e post? -- e' step )
   lf-simp-default? 0= if lf-simp-no-dprocs exit then
   ds-cands ['] ds-dcand? ds-first nip ;
