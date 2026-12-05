@@ -195,6 +195,14 @@ T{ s" Prop explicit: p  p True ∧ explicit: this  p" s" by-simpa" ran
 : s-rfl ( -- c-addr u ) s" Nat explicit: a Nat explicit: b  a 0 + b = explicit: h  a b =" ;
 T{ s-rfl s" ' h by-simpa-only-using[ ' Nat.add_zero ]" ran
    s-rfl s" ' h by-simpa-only-using[ ]" ran -> 0 517 }T
+\ 517's detail names h's type first, then the goal's, as Lean's
+\ throwTypeMismatchError (re-check N3 of simp family slice 3: the order
+\ tsa-check gives tsa-mismatch).
+: detail-has? ( c-addr u -- flag )
+  0 lfa-detail slab-at lfa-detail slab-count 2swap search nip nip ;
+T{ s-rfl s" ' h by-simpa-only-using[ ]" tactic-ran
+   s\" has type\n  a + 0 = b\nbut is expected to have type\n  a = b" detail-has? lf-tac-forget
+   -> 517 true }T
 \ h of an implicit ∀ type, which elaborating h would apply: not
 \ supported yet (99), at e's elaboration; h : True → ∀ {n}, p n, which
 \ true_implies would make one, stops before (simp's congruence, 99).
