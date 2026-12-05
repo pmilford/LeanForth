@@ -9,7 +9,8 @@ lemma at h (h itself); an rfl change of the target (id); with rules; only; no us
 assumption; a hypothesis this; the target closed by simp alone (h never elaborated); h and this
 simplified to False, which closes the goal; using a term that is no local. Wrong twins (Lean's messages): h that does not fit (517), only without
 the rule, a rule left out, a type that fits only past reducible transparency, assumption
-failing with and without this (381), a term that does not fit."""
+failing with and without this (381), a term that does not fit, a term that leaves its
+implicit argument open (95, at the step; each side's own text)."""
 import pathlib
 import sys
 
@@ -36,7 +37,25 @@ WRONG = [(D + "w-mismatch.lf", 517, MISMATCH, f"  h\n has type\n  p ∧ q\n{EXPE
          (D + "w-this.lf", 381, ASSUMPTION, "\np q : Prop\nthis : q\n⊢ p"),
          (D + "w-term.lf", 517, MISMATCH, "")]
 UNSUPPORTED = []
+# e leaving a metavariable it made open (Lean's logUnassignedAndAbort, at simpa's step): Lean
+# names the argument, LeanForth says the term leaves one, so each side's text is its own;
+# plain mode checks LeanForth's error 95 at the step, --lean pinned Lean's message.
+HOLE = D + "w-hole.lf"
+HOLE_LEAN = [(HOLE, 95, "don't know how to synthesize implicit argument `b`", "")]
+HOLE_OWN = ("error 95 at line:col 11:18 (token `by-simpa-using`): don't know how to "
+            "synthesize: the term leaves a metavariable it made unassigned")
+
+
+def hole(_golden):
+    """w-hole.lf: exit 4, error 95 at by-simpa-using, not a later error at end."""
+    code, out = tactic_check.s2.outcome(next(tactic_check.s2.run_many(
+        [tactic_check.check_argv(ENV, HOLE)])))
+    if code != 4 or HOLE_OWN not in out:
+        raise tactic_check.Failure(f"{HOLE}: exit {code}, expected 4 and {HOLE_OWN!r}\n{out}")
+    return "an open metavariable of e refused at the step (error 95)"
+
 
 if __name__ == "__main__":
-    tactic_check.main("simpa", FILES, WRONG, UNSUPPORTED, env=ENV, lean=D + "simpa.lean",
+    tactic_check.main("simpa", FILES, WRONG + (HOLE_LEAN if "--lean" in sys.argv else []),
+                      UNSUPPORTED, extra=hole, env=ENV, lean=D + "simpa.lean",
                       lean_wrong=D + "simpa-wrong.lean", golden=ROOT / D / "simpa.golden")

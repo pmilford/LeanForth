@@ -185,3 +185,28 @@ old = '''catch lf-simp-set-new throw ;'''
 new = '''catch throw ;'''
 test = "$GFORTH tests/front/tactics/simp-rw/test.fs"
 reason = "simp's set is kept after a simp only tactic, its rules and their memory held"
+
+# ---- From the Forth review of slice 3 (findings 2 and 3).
+[[fault]]
+id = "sf3c-simpa-unassigned-not-logged"
+file = "src/front/tactics/simpa.fs"
+old = '''  tsa-check 2swap swap lf-fresh-mvars lf-tac-log-unassigned lf-goal-checked-assign ;'''
+new = '''  tsa-check 2swap 2drop lf-goal-checked-assign ;'''
+test = "$GFORTH tests/front/tactics/simpa/test.fs"
+reason = "logUnassignedAndAbort of e's new metavariables skipped: And.left _ is refused at end (74), not at simpa's step (95)"
+
+[[fault]]
+id = "sf3c-simpa-count-after-elab"
+file = "src/front/tactics/simpa.fs"
+old = '''  lf-mvar-count swap -1 true lf-tac-elab-term lf-instantiate! swap ;'''
+new = '''  -1 true lf-tac-elab-term lf-instantiate! lf-mvar-count ;'''
+test = "$GFORTH tests/front/tactics/simpa/test.fs"
+reason = "mvarCounterSaved read after e's elaboration: none of e's metavariables counts as new, so And.left _ is refused at end (74), not at simpa's step (95)"
+
+[[fault]]
+id = "sf3c-default-guard-set-kept"
+file = "src/front/simp/default-set.fs"
+old = '''  catch lf-simp-data-refused? lf-simp-set-new ds-refused throw ;'''
+new = '''  catch lf-simp-data-refused? ds-refused throw ;'''
+test = "$GFORTH tests/front/tactics/simpa/test.fs"
+reason = "simp's default set left filled after a by-simp or by-simpa step, accepted or refused: its rules and their memory held"

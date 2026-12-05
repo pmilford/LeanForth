@@ -21,9 +21,12 @@
 \    assigned goal or a variable the goal lacks); lf-tac-args-from from
 \    0, 1 and past the end; tsa-applies? on each kind of type; the occurs
 \    check's 220; every spelling of simpa as text, accepted, 517, 381,
-\    99, closed by the target, by h or this simplified to False;
+\    99, closed by the target, by h or this simplified to False; a term
+\    leaving a metavariable open (95 at the step);
 \ 2. malformed input: at[ ] after simpa's bracket (453), no term before
 \    by-simpa-using;
+\ 4. state: simp's set emptied after by-simpa, by-simpa-using and
+\    by-simp, accepted or refused;
 \ 5. resources: a simpa run with and without using, every heap
 \    allocation refused in turn.
 \ (tactic-lib.fs tests lf-has-type-after-term.'s text.)
@@ -205,6 +208,19 @@ s-rule s" ' h by-simpa-using[ ' hq ]" tactic-ran drop
 T{ 1 lf-tactic-step tac-kind @ tac-k-simpa-using-rules = 1 lf-tac-args# 1 1 seen-from
    -> true 2 2 }T
 lf-tac-forget
+\ e leaving a metavariable it made open (And.left _, its implicit b):
+\ logUnassignedAndAbort at simpa's own step, error 95, never the later
+\ "elaboration incomplete" at end (74); the count kept before e.
+T{ s-and s" ' And.left _ $ by-simpa-using" ran -> 95 }T
+\ State: simp's set emptied after each step, accepted or refused
+\ (simp/default-set.fs's lf-simp-default-guard; simp-rw's test checks
+\ lf-simp-only-guard): by-simpa, by-simpa-using and by-simp.
+: emptied ( c-addr u c-addr' u' -- code n ) tactic-ran lf-simp-thms# lf-tac-forget ;
+T{ s" Prop explicit: p Prop explicit: q  p False ∧ explicit: this  q" s" by-simpa" emptied
+   s-and s" by-simpa" emptied -> 0 0 381 0 }T
+T{ s-and s" ' h by-simpa-using" emptied s-rule s" ' h by-simpa-using" emptied -> 0 0 517 0 }T
+T{ s" Nat explicit: a  a a =" s" by-simp" emptied
+   s" Prop explicit: p  p explicit: hp  p" s" by-simp" emptied -> 0 0 500 0 }T
 \ Malformed: a location after simpa's bracket (453), no term before
 \ by-simpa-using (a value missing).
 T{ s-and s" by-simpa[ ] at[ h ]" ran 453 = s-and s" by-simpa-using" ran 0<> -> true true }T

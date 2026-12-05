@@ -1,0 +1,12 @@
+\ Wrong twin of sa_term (simpa.lf): e is And.left _, which leaves its
+\ implicit argument open. simpa refuses at its own step, error 95 (Lean's
+\ logUnassignedAndAbort: Lean names the argument, "don't know how to
+\ synthesize implicit argument `b`"; check.py compares LeanForth's text).
+\ Lean: theorem w_hole (p : Prop) (h : p ∧ True) : p := by
+\   simpa using And.left _
+theorem w_hole
+  Prop explicit: p  p True ∧ explicit: h
+  p
+:= by
+  ' And.left _ $ by-simpa-using
+end w_hole

@@ -16,3 +16,6 @@ theorem w_assumption (p q : Prop) (hq : q) : p ∧ True := by simpa
 theorem w_this (p q : Prop) (this : q ∧ True) : p := by simpa
 -- A term that is no local, simplified to q, against p.
 theorem w_term (p q : Prop) (hp : p) (hq : q) : p := by simpa using And.intro hq True.intro
+-- A term that leaves its implicit argument open (logUnassignedAndAbort; LeanForth's text is
+-- its own, check.py's HOLE).
+theorem w_hole (p : Prop) (h : p ∧ True) : p := by simpa using And.left _
