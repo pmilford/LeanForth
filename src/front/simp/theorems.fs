@@ -278,9 +278,14 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-constant lf-tag-fvar lf-tag-mvar lf-tag-
 : sth-forced ( k post -- ) sth-tree lf-rix-force lf-must ;
 : sth-decl-flags ( d post -- t ) over lf-defeq-tag? rot true sth-claim sth-flags! ;
 : sth-perm! ( t k n perm -- t k n ) 2over drop sth sth-perm ! ;
+\ d's keys, then the root of the first built before d's record is claimed
+\ (sth-claim then finds a record of the default set's, which keeps it; a
+\ claim first would make a second record: fault bracket-before-root).
+: sth-keys-rooted ( d post -- d post k n perm )
+  over sth-decl-keys 2over swap sth-forced ;
+: sth-decl-record ( o d post k -- t k ) >r sth-decl-flags swap sth-origin-of r> ;
 : lf-simp-add-decl-as ( d post o -- )
-  -rot over sth-decl-keys >r 2>r 2r@ drop over sth-forced
-  sth-decl-flags swap sth-origin-of 2r> r> sth-perm! sth-insert ;
+  -rot sth-keys-rooted 2>r sth-decl-record 2r> sth-perm! sth-insert ;
 : lf-simp-add-decl ( d post -- ) over false lf-simp-decl-origin lf-simp-add-decl-as ;
 : lf-simp-thm-of ( d -- t )
   dup false lf-simp-decl-origin swap false sth-decl-flags tuck sth sth-origin ! ;
