@@ -100,9 +100,9 @@ wording to tighten. Plan row 9.4.8z19 is therefore recorded as "works end to end
 - Items 1 and 2 ("proved by `by-simp-only[ .. ]`" in the three-form tables): not changed here.
   The phrase names the tactic text that closes the statement and is used the same way in every
   tactic section since batch 1 (24 places); the term such text builds is checked by LeanForth's
-  kernel. Changing it is one edit across all sections and is the owner's call (open question).
+  kernel. The owner decided on 2026-12-05 to keep the phrase (`docs/project/OWNER_DECISIONS.md`, "Wording, converters and clean-up").
 - Not checked by the done checker and not claimed: the plain harness run (265; the fix round
   ran it on 2026-12-05), CI, the review log, coverage classes (the tiers and reviews record them).
-- What Done still needs: the wording decision above; Init evidence for `simpa` (0 of 26 today:
+- What Done still needs: Init evidence for `simpa` (0 of 26 today:
   22 cannot be written) and for `dsimp` and `unfold` (not counted); hand-translated proofs
   (plan 9.4.8z20).

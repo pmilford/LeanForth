@@ -2169,3 +2169,16 @@ The two reads of both sides' second children in `src/kernel/defeq.fs` (`lf-bd-ad
 1) were made as behaviour-preserving refactoring of kernel code under "The kernel is code like any other"
 (2026-11-19), with no new decision: branch `simp-family-2`, the first half of simp family slice 2 (plan
 9.4.8z19, commit 22f59060).
+
+## Wording, converters and clean-up (2026-12-05)
+
+1. The language reference keeps "proved by `by-simp-only[ .. ]`" in its example tables (the done checker of the
+   simp family batch had suggested "checked by LeanForth's kernel after ..."): the phrase names the tactic text
+   that closes the statement, and the term that text builds is checked by LeanForth's kernel.
+2. A LeanForth to Lean converter is wanted beside the Lean to LeanForth converter, "at least partly as a way to
+   check the system", and both are to be designed at the same time (plan 9.4.8z21, longer term).
+3. The paragraph above on the two reads in `src/kernel/defeq.fs`, written by an implementing agent, stays (the
+   coordinator's recommendation, which the owner followed: it records a behaviour-preserving kernel refactoring
+   under the decision of 2026-11-19 and states no new decision).
+4. Every question to the owner comes with the coordinator's recommendation.
+5. Work is mostly paused from 2026-12-05: what was in flight was closed, and nothing new starts until asked.

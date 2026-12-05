@@ -353,6 +353,8 @@ status changes when this date is older than them. Stages are those of the
   version then current, with the matching Mathlib, and measure the port effort (kernel and import against the new
   export format, the front end's ported functions, every tactic's twins); a tool that lists the tactic files whose
   cited Lean, Batteries or Mathlib source changed between two pins comes first.
+- (2026-12-05: the owner asked again for both converters, designed together, the LeanForth to Lean one also as a
+  check of the system; now plan row 9.4.8z21. Conversions are still done by hand.)
 - A Lean to LeanForth translator and a LeanForth to Lean translator (owner, 2026-11-22; long term, not started,
   not specified): automatic translation of source text, statements and tactic proofs, in both directions. Today
   only checked terms print as LeanForth text, and every tactic test's Lean twin is written by hand. Notes for the
