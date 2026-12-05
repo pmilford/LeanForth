@@ -30,8 +30,6 @@
 \   (Rewrite.lean:187-188, tryTheoremCore with no extra argument) of the
 \   theorem record t at e, as above but with no index and no erased or
 \   usable check (Meta.unfold's pre and simpMatchCore give it one theorem).
-\ - lf-simp-rfl-match? ( e tree -- flag ): whether a theorem with the rfl
-\   flag is among e's candidates (the dsimp guard of simp/main.fs).
 \ - lf-simp-synthesize ( first n slab -- flag ): synthesizeArgs of the n
 \   metavariables in the cells of slab from cell first (also
 \   simp/congr.fs's, for a congruence lemma): false when one is left that
@@ -173,8 +171,5 @@ defer lf-simp-discharge ( x type -- flag )
   dup if >r 2>r sr-pop 2r> r> else sr-pop then ;
 : lf-simp-rewrite? ( e tree rfl-only -- e' h true | false ) sr-push sr-rewrite sr-popped ;
 : lf-simp-try-theorem? ( e t -- e' h true | false ) sr-push 0 sr-try sr-popped ;
-: sr-rfl-at? ( i -- flag ) sr-pair drop lf-simp-thm-rfl? ;
-: sr-rfl-any? ( e tree -- flag ) sr-cands-of false swap 0 ?do i sr-rfl-at? or loop ;
-: lf-simp-rfl-match? ( e tree -- flag ) sr-push sr-rfl-any? sr-pop ;
 
 base !   \ the BASE this file was loaded with

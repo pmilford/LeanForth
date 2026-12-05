@@ -25,7 +25,8 @@
 \ - congrDefault: when the kinds (congr-thms.fs) are all fixed or eq, or
 \   their number is not the application's, simpAppUsingCongr (main.fs);
 \   else tryAutoCongrTheorem?: an eq argument simplified, a fixed one
-\   dsimp'd (main.fs's guard), a cast or subsingleton instance kept;
+\   dsimp'd (main.fs's sm-dsimp; one dsimp changes, which Lean's argsNew
+\   carries, #4339, not supported yet), a cast or subsingleton instance kept;
 \   nothing changed, the application as it is; no proof and no cast, the
 \   head over the new arguments; else the automatic theorem's proof
 \   (Types.lean:868-905): the library's realized theorem f.congr_simp
@@ -150,7 +151,7 @@ defer sc-auto-args ( -- ... )
   sm-i sc-result! 1 sa sa-i +! sc-auto-args ;
 : sc-kept ( kind -- )
   dup lf-ck-cast = if sc-has-cast sc-flag! then
-  lf-ck-fixed = if sm-arg sm-dsimp drop then 1 sa sa-i +! ;
+  lf-ck-fixed = if sm-arg dup sm-dsimp lf-eqv! 0= if lf-unported then then 1 sa sa-i +! ;
 :noname ( -- ... )
   begin sm-more? while sm-i sc-kind dup lf-ck-eq = if drop sm-arg ['] sc-eq-done
   sm-simp-call exit then sc-kept repeat sc-auto-finish ; is sc-auto-args
@@ -227,9 +228,9 @@ end-structure
 : sc-alive ( ok -- ) 0= sc sc-dead @ or sc sc-dead ! ;
 : sc-mod-or ( flag -- ) sc sc-mod @ or sc sc-mod ! ;
 : sc-live? ( -- flag ) sc sc-mod @ sc sc-dead @ 0= and ;
-: sc-hyp-close ( -- ) sa sa-scope 2@ lf-locals-back sc sc-hxs @ sm-xs slab-cut ;
+: sc-hyp-close ( -- ) sa sa-scope lf-scope-back sc sc-hxs @ sm-xs slab-cut ;
 : sc-hyp-open ( -- ... )
-  lf-locals-mark sa sa-scope 2! sc-h lf-infer! lf-instantiate! sc-forall dup sc sc-htype !
+  sa sa-scope lf-scope-locals sc-h lf-infer! lf-instantiate! sc-forall dup sc sc-htype !
   lf-simp-sides drop lf-instantiate! dup sc sc-lhs ! ;
 
 \ The lemma's end: its result, or none and the next lemma (the

@@ -609,6 +609,20 @@ T{ lf-lctx store-count @ lf-lctx-capacity! -> outcome-ok }T
 T{ y2 prop lf-mctx-retype lf-mctx-view v-retyped = -> -1 outcome-full true }T
 T{ lctx-was lf-lctx-capacity! -> outcome-ok }T
 lf-view-empty lf-mctx-view!
+\ A scope (lf-scope-enter, lf-scope-xs, lf-scope-leave): the view and a
+\ slab's count kept on entry, the variables pushed since (x and y2, not
+\ the 7 before), and both put back on leaving.
+create a-scope /lf-scope allot
+create scope-xs /slab allot   1 cells 16 scope-xs slab-init drop
+7 scope-xs slab-push drop
+a-scope scope-xs lf-scope-enter
+lf-mctx-view x push lf-mctx-view!
+x scope-xs slab-push drop  y2 scope-xs slab-push drop
+T{ a-scope lf-scope-xs swap @ -> 2 x }T
+T{ a-scope lf-scope-xs drop cell+ @ -> y2 }T
+a-scope lf-scope-leave
+T{ scope-xs slab-count lf-mctx-view lf-view-count -> 1 0 }T
+scope-xs slab-free
 
 \ Out of room: a context whose store may hold one more metavariable
 \ makes it, then refuses the next (full), changing nothing.

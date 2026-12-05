@@ -97,6 +97,14 @@ T{ s" Eq.refl" ' lf-menv-aux-recursor? fact s" Nat.succ" ' lf-menv-aux-recursor?
 T{ -1 lf-menv-matcher? lf-input-count lf-menv-aux-recursor? -1 lf-menv-smart?
    -> false outcome-invalid false outcome-invalid false outcome-invalid }T
 T{ -1 lf-menv-proj-fn? -> false outcome-invalid }T
+\ numParams: a projection function's (its record's), none for another
+\ definition; a constructor's (its inductive data's), unsupported for a
+\ declaration with no inductive data.
+T{ s" HAdd.hAdd" menv-decl lf-menv-proj-params s" Nat.add" menv-decl lf-menv-proj-params
+   -> 3 true false }T
+T{ s" Nat.succ" menv-decl lf-menv-ctor-params s" HAdd.mk" menv-decl lf-menv-ctor-params
+   -> 0 outcome-ok 3 outcome-ok }T
+T{ s" Nat.add" menv-decl lf-menv-ctor-params -> -1 outcome-unsupported }T
 \ The other two names isAuxRecursor lists; HEq.ndrec is no Eq.ndrec (the
 \ data's answer). (Nat.succ's and Nat's namespace's names are
 \ core/nat-ops.fs's since review s3a-decide B1: tests/core/nat-ops.fs.)
@@ -162,6 +170,8 @@ menv-lib lf-menv-stage!
 T{ s" Nat.add" status -> -1 outcome-unsupported }T
 T{ menv-data menv-lib menv-digest elab-read elab-error-code -> outcome-invalid 24 }T
 T{ s" Nat.add" status s" Prod.fst" unfolds -> -1 outcome-unsupported -1 }T
+\ No data: no projection record, so no numParams.
+T{ s" HAdd.hAdd" menv-decl lf-menv-proj-params -> false }T
 \ The fed input as loading left it, also after the run mode's reset
 \ (lfc-empty's) forgot the decoded library and the text list (S1 §1, trust
 \ point 3; fault fe-env-intact).

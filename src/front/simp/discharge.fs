@@ -119,7 +119,10 @@ require ./main.fs
 : dis-try ( x type -- flag ) dis-default if lf-defeq! else drop false then ;
 : dis-deeper ( x type -- flag ) ['] dis-try dis-depth @ 1+ dis-depth cell-with ;
 : dis-stopped? ( -- flag ) dis-depth @ dis-depth-max < 0= lf-simp-unfolding? or ;
+\ Outside a simp walk (a dsimp of a goal, simp/dsimp.fs) no context of a
+\ run is open (its lctxInitIndices, its nested simp): unsupported.
 : lf-simp-discharge-default ( x type -- flag )
+  lf-simp-walking? 0= if lf-unported then
   dis-stopped? if 2drop false else dis-deeper then ;
 ' lf-simp-discharge-default is lf-simp-discharge
 

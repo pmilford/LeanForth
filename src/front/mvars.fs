@@ -94,7 +94,16 @@
 \ ( -- view mark ), lf-locals-back ( view mark -- ): a scope of locals held
 \ across steps that return in between (defeq.fs's binders, simp/main.fs's
 \ binder visits): the view and the term mark (lf-lctx-drop's) taken, then
-\ both put back, every local made since dropped;
+\ both put back, every local made since dropped; a scope record
+\ (/lf-scope: the two, a slab and its count) for a scope whose free
+\ variables go on that slab (simp/main.fs's binder visits, transform.fs's
+\ telescopes): lf-scope-enter ( scope slab -- ) keeps them,
+\ lf-scope-leave ( scope -- ) puts the view and terms back and cuts the
+\ slab back, lf-scope-xs ( scope -- addr n ) the variables pushed since
+\ (their address and count), lf-scope-k ( scope -- addr ) the count's
+\ field; lf-scope-locals ( scope -- ) and lf-scope-back ( scope -- ) keep
+\ and put back the view and term mark alone (simp/congr.fs's hypothesis,
+\ whose slab count is the lemma's);
 \ lf-mctx-mark ( -- mark outcome ), lf-mctx-rollback ( mark -- outcome ),
 \ lf-mctx-rollback-to ( mark -- outcome ) (every newer scope too),
 \ lf-mctx-commit ( mark -- outcome ), lf-mctx-marks ( -- n ), lf-mctx-latest
@@ -259,6 +268,21 @@ end-structure
 : lf-term-mark ( -- mark ) lf-term-base lf-term-count @ + ;
 : lf-locals-mark ( -- view mark ) lf-mctx-view lf-term-mark ;
 : lf-locals-back ( view mark -- ) lf-lctx-drop lf-mctx-view! ;
+\ The pairs are read with 2@: the view and the term mark (lf-locals-mark's
+\ order), then the slab and its count (lf-scope-k after lf-scope-slab, so
+\ 2@ of lf-scope-slab gives k slab).
+begin-structure /lf-scope
+  2 cells +field lf-scope-mark   \ the view and the term mark at its entry
+  field: lf-scope-slab           \ the slab of its free variables
+  field: lf-scope-k              \ that slab's count at its entry
+end-structure
+: lf-scope-locals ( scope -- ) >r lf-locals-mark r> lf-scope-mark 2! ;
+: lf-scope-back ( scope -- ) lf-scope-mark 2@ lf-locals-back ;
+: lf-scope-enter ( scope slab -- )
+  2dup swap lf-scope-slab ! slab-count over lf-scope-k ! lf-scope-locals ;
+: lf-scope-at ( scope -- k slab ) lf-scope-slab 2@ ;
+: lf-scope-leave ( scope -- ) dup lf-scope-at slab-cut lf-scope-back ;
+: lf-scope-xs ( scope -- addr n ) dup lf-scope-at slab-at swap lf-scope-at slab-since ;
 \ Local k of the view in force, as a free variable.
 : lf-mctx-fvar ( k -- fvar ) lf-mctx-view swap lf-view-fvar ;
 : lf-mctx-reset ( -- )

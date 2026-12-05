@@ -25,9 +25,9 @@
 \   (simp/simprocs.fs's lf-simproc-try: a port found by the record's
 \   name, or its family's guard, which answers unsupported where Lean's
 \   simproc may fire), the first step other than continue answering;
-\   lf-simp-dprocs? ( e post? -- flag ), the dsimp guard's, is any
-\   dsimproc candidate (dsimp is not ported). A set that is not the
-\   default one has no simprocs.
+\   its hook lf-simp-dprocs ( e post? -- e' step ), dsimp's (simp/
+\   dsimp.fs), the same over the candidates that are dsimprocs (tryD: a
+\   simproc continues). A set that is not the default one has no simprocs.
 \ A lemma the library lacks (simp_left_out) answers unsupported when the
 \ rewrite reaches it in candidate order, and each data lemma's keys are
 \ recomputed when it is first tried (theorems.fs's lf-simp-thm-usable).
@@ -99,20 +99,25 @@ require ./simprocs/guards.fs
   over ds-out slab-count >r swap ds-procs ['] ds-query lf-with-simp-index
   r> dup ds-out slab-since 2/ ;
 : ds-pair ( base k -- p extra ) 2* + ds-out slab-at 2@ swap ;
+: ds-cand-with ( e base e0 h0 step0 k xt -- e base e' h step flag )
+  >r >r 2drop drop 2dup r> ds-pair r> execute dup lf-simp-continue <> ;
 : ds-cand? ( e base e0 h0 step0 k -- e base e' h step flag )
-  >r 2drop drop 2dup r> ds-pair lf-simproc-try dup lf-simp-continue <> ;
-: ds-first ( e base n -- e' h step )
-  >r over lf-simp-pass r> ['] ds-cand? any? drop >r 2swap ds-out slab-cut drop r> ;
-: ds-procs-of ( e post? -- e' h step ) ds-cands ds-first ;
+  ['] lf-simproc-try ds-cand-with ;
+: ds-first ( e base n xt -- e' h step )
+  2>r over lf-simp-pass 2r> any? drop >r 2swap ds-out slab-cut drop r> ;
 : ds-procs-run ( e post? -- e' h step )
-  lf-simp-default? if ds-procs-of else lf-simp-no-procs then ;
+  lf-simp-default? if ds-cands ['] ds-cand? ds-first else lf-simp-no-procs then ;
 ' ds-procs-run is lf-simp-procs
-\ dsimp's question (the dsimp guard, simp/main.fs): a dsimproc candidate.
-: ds-dsimproc? ( e base k -- e base flag ) over swap ds-pair drop simp-proc-dsimproc? ;
-: ds-dprocs? ( e post? -- flag )
-  ds-cands ['] ds-dsimproc? any? -rot ds-out slab-cut drop ;
-: ds-dprocs-run ( e post? -- flag )
-  lf-simp-default? if ds-dprocs? else lf-simp-no-dprocs then ;
-' ds-dprocs-run is lf-simp-dprocs?
+\ dsimprocCore (Simproc.lean:250, SimprocEntry.tryD 212): the candidates
+\ that are dsimprocs tried, a simproc continues; a dsimproc's step has no
+\ proof.
+: ds-try-d ( e p extra -- e' h step )
+  over simp-proc-dsimproc? if lf-simproc-try else 2drop lf-simp-pass then ;
+: ds-dcand? ( e base e0 h0 step0 k -- e base e' h step flag )
+  ['] ds-try-d ds-cand-with ;
+: ds-dprocs-run ( e post? -- e' step )
+  lf-simp-default? 0= if lf-simp-no-dprocs exit then
+  ds-cands ['] ds-dcand? ds-first nip ;
+' ds-dprocs-run is lf-simp-dprocs
 
 base !   \ the BASE this file was loaded with

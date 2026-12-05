@@ -34,8 +34,9 @@ require ../types.fs
 require ../simprocs.fs
 
 \ ---- getNatValue?. An annotated operand (consumeMData) never reaches a
-\ post port: the walk refuses it at its own reduceStep first (main.fs's
-\ sm-odd-tags), before its parent's post step.
+\ post port: the walk refuses it at its own simpStep first (main.fs's
+\ sm-leaf: the mdata case not ported), before its parent's post step;
+\ dsimp (simp/dsimp.fs) refuses one at its pre.
 : sn-raw ( a -- lit true | false ) dup lf-lit-leaf? if true else drop false then ;
 : sn-nat-type? ( t -- flag ) lf-whnf-d! lf-meta-head s" Nat" lf-meta-const-named? ;
 : sn-of-nat ( a -- lit true | false )

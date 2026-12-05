@@ -23,16 +23,16 @@ reason = "one frame for every call: the nested rewrite writes its theorem, term 
 [[fault]]
 id = "nested-steps-own"
 file = "src/front/simp/main.fs"
-old = '''  sm-frames frame-busy? 0= if outcome-invalid lf-must then sm-walk ;'''
-new = '''  sm-frames frame-busy? 0= if outcome-invalid lf-must then sm sm-steps @ >r sm-walk r> sm sm-steps ! ;'''
+old = '''  lf-simp-walking? 0= if outcome-invalid lf-must then sm-walk ;'''
+new = '''  lf-simp-walking? 0= if outcome-invalid lf-must then sm sm-steps @ >r sm-walk r> sm sm-steps ! ;'''
 test = "$GFORTH tests/front/tactics/simp-4/test.fs"
 reason = "a nested walk's steps not counted in the run's numSteps: f (x + 0) takes fewer steps than the plain run"
 
 [[fault]]
 id = "nested-cache-cut"
 file = "src/front/simp/main.fs"
-old = '''  sm-frames frame-busy? 0= if outcome-invalid lf-must then sm-walk ;'''
-new = '''  sm-frames frame-busy? 0= if outcome-invalid lf-must then sm-cache memo-count >r sm-walk r> sm-cache memo-cut ;'''
+old = '''  lf-simp-walking? 0= if outcome-invalid lf-must then sm-walk ;'''
+new = '''  lf-simp-walking? 0= if outcome-invalid lf-must then sm-cache memo-count >r sm-walk r> sm-cache memo-cut ;'''
 test = "$GFORTH tests/front/tactics/simp-4/test.fs"
 reason = "a nested walk's cache entries dropped (Lean's nested simp keeps them): the outer walk visits x + 0 again and takes more steps than the plain run"
 
@@ -47,7 +47,7 @@ reason = "withPreservedCache keeps the nested walk's entries: the outer walk fin
 [[fault]]
 id = "nested-outside-walk"
 file = "src/front/simp/main.fs"
-old = '''  sm-frames frame-busy? 0= if outcome-invalid lf-must then sm-walk ;'''
+old = '''  lf-simp-walking? 0= if outcome-invalid lf-must then sm-walk ;'''
 new = '''  sm-walk ;'''
 test = "$GFORTH tests/front/tactics/simp-4/test.fs"
 reason = "a nested walk outside a run is not refused: it runs on idle frames with no budget instead of answering invalid"
@@ -208,7 +208,7 @@ reason = "a bracket lemma claims its record before its root is built: or_self ge
 [[fault]]
 id = "simproc-skipped"
 file = "src/front/simp/default-set.fs"
-old = '''  lf-simp-default? if ds-procs-of else lf-simp-no-procs then ;'''
+old = '''  lf-simp-default? if ds-cands ['] ds-cand? ds-first else lf-simp-no-procs then ;'''
 new = '''  drop lf-simp-pass ;'''
 test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
 reason = "the default simprocs never asked: if True then x else y is not x by reduceIte"
@@ -234,8 +234,8 @@ id = "unfold-head-ignored"
 file = "src/front/simp/main.fs"
 old = ''': sm-unfold? ( c -- flag ) lf-const-name lf-menv-find lf-must lf-simp-unfold? ;'''
 new = ''': sm-unfold? ( c -- flag ) drop false ;'''
-test = "$GFORTH tests/front/tactics/simp-4/test.fs"
-reason = "a head the default set unfolds (Eq.ndrec) is not refused: reduceStep would unfold it in Lean"
+test = "$GFORTH tests/front/tactics/dsimp/test.fs"
+reason = "a numeral whose OfNat.ofNat is to be unfolded is not visited (doNotVisitOfNat's continue lost; simp family slice 4 moved the word's last caller to simp/dsimp.fs): dsimp keeps 5 instead of refusing its class projection"
 
 [[fault]]
 id = "data-keys-unchecked"
@@ -336,8 +336,8 @@ reason = "a port run on a term of another head: Nat.reduceGT decides 2 < 3 (an L
 [[fault]]
 id = "ds-out-not-cut"
 file = "src/front/simp/default-set.fs"
-old = '''  >r over lf-simp-pass r> ['] ds-cand? any? drop >r 2swap ds-out slab-cut drop r> ;'''
-new = '''  >r over lf-simp-pass r> ['] ds-cand? any? drop >r 2swap 2drop drop r> ;'''
+old = '''  2>r over lf-simp-pass 2r> any? drop >r 2swap ds-out slab-cut drop r> ;'''
+new = '''  2>r over lf-simp-pass 2r> any? drop >r 2swap 2drop drop r> ;'''
 test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
 reason = "a query's candidates left on ds-out: the slab grows with every step"
 
@@ -430,28 +430,28 @@ test = "$GFORTH tests/front/tactics/simp-4/test.fs"
 reason = "by-simp at[ h ] simplifies the target alone: h : ¬True is never False, so 1 = 2 is not closed"
 
 [[fault]]
-id = "dsimp-scan-top-only"
-file = "src/front/simp/main.fs"
-old = '''  dup sm-split? if sm-parts else drop then dup sm-scan slab-since sm-scan-most > ;'''
-new = '''  drop dup sm-scan slab-since sm-scan-most > ;'''
-test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
-reason = "the dsimp scan looks at the argument's top node alone: f (2 + 3) is kept, though dsimp's Nat.reduceAdd would change its part"
+id = "dsimp-proof-visited"
+file = "src/front/simp/dsimp.fs"
+old = '''  dup sm-proof? if lf-tf-done else lf-tf-continue then ;'''
+new = '''  lf-tf-continue ;'''
+test = "$GFORTH tests/front/tactics/dsimp/test.fs"
+reason = "a proof visited (doNotVisitProofs ignored; simp family slice 4 replaced group 4's dsimp scan by dsimp itself): Eq.refl (2 + 3) becomes Eq.refl 5"
 
 [[fault]]
-id = "dsimp-scan-numeral-visited"
-file = "src/front/simp/main.fs"
-old = ''': sm-parts? ( s -- flag ) dup lf-term-app? swap sm-literal? 0= and ;'''
-new = ''': sm-parts? ( s -- flag ) lf-term-app? ;'''
+id = "dsimp-numeral-visited"
+file = "src/front/simp/dsimp.fs"
+old = '''  dup sm-literal? if dsp-literal exit then'''
+new = ''''''
 test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
-reason = "a numeral's raw literal scanned (doNotVisitOfNat ignored): the numeral 7 is refused"
+reason = "a numeral's raw literal visited (doNotVisitOfNat ignored): dsimpReduce folds the raw 7 inside the numeral 7 into a numeral again"
 
 [[fault]]
-id = "dsimp-scan-unbounded"
-file = "src/front/simp/main.fs"
-old = '''  dup sm-split? if sm-parts else drop then dup sm-scan slab-since sm-scan-most > ;'''
-new = '''  dup sm-split? if sm-parts else drop then false ;'''
+id = "dsimp-continue-moved"
+file = "src/front/simp/dsimp.fs"
+old = '''  drop tuck <> if lf-unported then lf-tf-continue ;'''
+new = '''  drop nip lf-tf-continue ;'''
 test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
-reason = "the scan's list on the data stack has no bound: a term of seventy nested applications is scanned whole"
+reason = "a dsimproc's continue with a new term taken (dandThen's continue some not ported): the stand-in hook's y given for x instead of unsupported"
 
 # The review of simp group 4 (docs/development/forth-reviews/2026-11-26-simp-group-4.md):
 # B1 every simproc by its row, B2 a rank taken twice or a gap refused, B3 the rows sealed,
@@ -559,11 +559,11 @@ reason = "review M1: reduceDIte's False branch takes the then branch: dite False
 
 [[fault]]
 id = "sg4r-rfl-pre-only"
-file = "src/front/simp/main.fs"
-old = '''  dup lf-simp-pre lf-simp-rfl-match? swap lf-simp-post lf-simp-rfl-match? or 0= ;'''
-new = '''  lf-simp-pre lf-simp-rfl-match? 0= ;'''
+file = "src/front/simp/dsimp.fs"
+old = ''': dsp-tree ( post? -- tree ) if lf-simp-post else lf-simp-pre then ;'''
+new = ''': dsp-tree ( post? -- tree ) drop lf-simp-pre ;'''
 test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
-reason = "review M1: the dsimp scan looks for rfl candidates in the pre tree only, where Lean's rfl lemmas are post"
+reason = "review M1 (group 4's scan, now dsimp itself): dsimp's post rewrite reads the pre tree, where Lean's rfl lemmas are post: x + 0 is not x by Nat.add_zero"
 
 [[fault]]
 id = "sg4r-left-out-not-rfl"

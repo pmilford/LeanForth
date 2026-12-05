@@ -89,10 +89,15 @@ T{ c0 simp lf-simp-steps -> c0 lf-simp-none 1 }T
 
 \ ---- 1. Refusals: unsupported, never an answer.
 : unsupported? ( e -- flag ) ['] simp code1 lf-meta-outcome outcome-unsupported = ;
-\ @Eq (Nat -> Nat) f f: the type argument is a pi, which dsimp would
-\ visit (dsimp-guard-off).
+\ @Eq (Nat -> Nat) f f: the type argument is a pi, whose telescope dsimp
+\ visits (simp/dsimp.fs): a pi with no binder record (made here, not by
+\ Lean) refused (withLocalDecl needs its name), one with a record kept.
 nat nat lf-term-pi lf-made! s" f" binder constant f0
 T{ f0 f0 lf-mk-eq unsupported? -> true }T
+: named-pi ( -- t )
+  nat nat lf-term-pi lf-made! dup s" x" lfa-intern lf-binder-default lf-pres-binder! made ;
+named-pi s" fr" binder constant fr0
+T{ fr0 fr0 lf-mk-eq simp nip -> lf-simp-none }T
 \ ite has an @[congr] lemma, ite_congr (simp group 3): nothing to
 \ rewrite, so not modified; the automatic congruence keeps the term.
 0 lf-term-symbolic-sort lf-made! s" p" binder constant p0
@@ -106,11 +111,13 @@ T{ ite-n simp nip -> lf-simp-none }T
 \ discharge.fs) simplifies p again, which tries eq_true again, two
 \ discharges deep, where the third is refused (maxDischargeDepth): p is
 \ not proved, so p stays (the rule skipped, no error). Outside a simp run
-\ the discharger's nested simp is invalid (main.fs's lf-simp-nested).
+\ (dsimp's rewrite) the discharge is unsupported (discharge.fs), not the
+\ nested simp's invalid (main.fs's lf-simp-nested).
 s" eq_true" set-of
 : rw-post ( e -- ) lf-simp-post false lf-simp-rewrite? drop 2drop ;
 T{ p0 simp -> p0 lf-simp-none }T
-T{ p0 ' rw-post code1 lf-meta-outcome -> outcome-invalid }T
+T{ p0 ' rw-post code1 lf-meta-outcome -> outcome-unsupported }T
+T{ p0 ' lf-simp-nested code1 lf-meta-outcome -> outcome-invalid }T
 \ ite_congr: Lean's isPerm holds (its sides' metavariables unify), so
 \ it is a perm theorem: unsupported (acLt, SL3d).
 : add-ite-congr ( -- ) s" ite_congr" set-of ;
@@ -152,7 +159,8 @@ T{ ' extra-h catch lf-meta-outcome -> outcome-unsupported }T
 T{ nat lf-arrow? nat>nat lf-arrow? -> false true }T
 
 \ ---- 6. reduceStep: an instantiated metavariable head (?m := f) and a
-\ beta-redex reduce, then the loop runs again; a raw literal refused.
+\ beta-redex reduce, then the loop runs again; a raw literal is folded
+\ (foldRawNatLit: OfNat.ofNat Nat 5 (instOfNatNat 5), a literal, kept).
 : did ( outcome -- ) ok? 0= abort" simp-1: not done" ;
 : kept? ( e -- flag h ) dup simp >r lf-meta-eqv drop r> ;
 nat>nat mv-natural lf-mvar-new made constant mf  mf f0 lf-mvar-assign did
@@ -160,16 +168,18 @@ nat mv-natural lf-mvar-new made constant m1
 T{ mf n0 lf-mk-app simp swap f-n lf-meta-eqv drop m1 simp -> lf-simp-none true m1 lf-simp-none }T
 T{ nat n0 lf-term-lam lf-made! a0 lf-mk-app simp swap n0 lf-meta-eqv drop -> lf-simp-none true }T
 : nlit ( u -- e ) lf-nat-lit made ;   \ a raw literal
-T{ 5 nlit unsupported? -> true }T
-\ The heads reduceRecMatcher? and reduceProjFn? would unfold: Nat.rec,
-\ Nat.add's matcher, Prod.fst.
+T{ 5 nlit simp swap sm-literal? -> lf-simp-none true }T
+\ A recursor's head (reduceRec, not ported) and a matcher's partial
+\ application (stuck; simpMatch's equations not ported) refused; Prod.fst
+\ Nat Nat, a projection function's partial application: its unfolding is
+\ a lambda, no projection (reduceProjCont? none), so kept.
 : motive1 ( -- e ) nat nat lf-term-lam lf-made! ;
 T{ s" Nat.rec" nat lf-level! lf-mk-const1 motive1 lf-mk-app unsupported? -> true }T
 T{ s" Nat.add.match_1" nat lf-level! lf-mk-const1 nat motive1 lf-term-lam lf-made! lf-mk-app
    unsupported? -> true }T
 : zero-level ( -- l ) p0 lf-level! ;
-T{ s" Prod.fst" zero-level zero-level 2 lf-mk-const nat lf-mk-app nat lf-mk-app unsupported?
-   -> true }T
+T{ s" Prod.fst" zero-level zero-level 2 lf-mk-const nat lf-mk-app nat lf-mk-app kept?
+   -> true lf-simp-none }T
 \ Leaves: a sort and a proof kept; a let variable refused. An arrow of
 \ types is simpArrow's (simp group 3): both sides kept, the arrow itself.
 T{ nat lf-infer! kept? h1 simp -> true lf-simp-none h1 lf-simp-none }T
@@ -180,8 +190,9 @@ T{ nat>nat simp -> nat>nat lf-simp-none }T
 nat n0 s" x" let-binder constant x0
 T{ x0 unsupported? -> true }T
 \ Literals: Char.ofNat 65 is kept whole (one step); OfNat.ofNat at four
-\ arguments is no literal (isAppOfArity 3): it is visited, and its type
-\ argument, a pi, is one dsimp would visit (unsupported, not kept).
+\ arguments is no literal (isAppOfArity 3): it is visited, and dsimp of
+\ its argument 5, a fixed one, folds the raw literal, a change of a fixed
+\ argument simp/congr.fs does not carry yet (unsupported, not kept).
 T{ s" Char.ofNat" lf-mk-const0 65 nlit lf-mk-app kept? lf-simp-steps -> true lf-simp-none 1 }T
 \ OfScientific.ofScientific _ _ m _ e with m and e raw literals is
 \ a literal too (isOfScientificLit); simp's slice declares no OfScientific,
@@ -197,14 +208,14 @@ ofnat-f s" i5" binder constant i5
   s" OfNat.ofNat" zero-level lf-mk-const1 nat>nat lf-mk-app 5 nlit lf-mk-app i5 lf-mk-app
   n0 lf-mk-app ;
 T{ five-n unsupported? -> true }T
-\ The dsimp guard keeps a sort (@Eq Prop p p) and a type variable (@Eq α
-\ x x); it refuses the type argument Nat -> Nat of @id (Nat -> Nat) f n,
-\ before n, an argument past id's two parameters.
+\ dsimp keeps a sort (@Eq Prop p p), a type variable (@Eq α x x) and the
+\ type argument Nat -> Nat of @id (Nat -> Nat) f n (its telescope
+\ visited), n an argument past id's two parameters.
 T{ p0 p0 lf-mk-eq kept? -> true lf-simp-none }T
 nat lf-infer! s" α" binder constant al0   al0 s" y" binder constant y0
 T{ y0 y0 lf-mk-eq kept? -> true lf-simp-none }T
-: id-f-n ( -- e ) s" id" nat>nat lf-level! lf-mk-const1 nat>nat lf-mk-app f0 lf-mk-app n0 lf-mk-app ;
-T{ id-f-n unsupported? -> true }T
+: id-f-n ( -- e ) s" id" named-pi lf-level! lf-mk-const1 named-pi lf-mk-app fr0 lf-mk-app n0 lf-mk-app ;
+T{ id-f-n kept? -> true lf-simp-none }T
 \ Decidable.decide p i: its instance's congruence kind is not fixed or eq
 \ (subsingletonInst): the automatic congruence (simp group 3), nothing
 \ to rewrite, so the term itself.
@@ -287,10 +298,6 @@ T{ p0 p0 s" Iff" lf-mk-const0 -rot 2 lf-mk-app-n lf-iff-app? p0 lf-mk-not lf-not
 T{ p0 lf-iff-app? p0 lf-not-app? -> false false }T
 \ isClass?: Nat is no class, Decidable p is one (synth-class-quick).
 T{ nat sr-class? s" Decidable" lf-mk-const0 p0 lf-mk-app sr-class? -> false true }T
-\ The dsimp guard's question: an rfl theorem among the candidates.
-T{ nat lf-simp-post lf-simp-rfl-match? -> false }T
-s" Nat.add_zero" set-of
-T{ n+0 lf-simp-post lf-simp-rfl-match? -> true }T
 \ rfl-only passes over a theorem without the rfl flag (eq_self).
 s" eq_self" set-of
 : n=n ( -- e ) n0 n0 lf-mk-eq ;

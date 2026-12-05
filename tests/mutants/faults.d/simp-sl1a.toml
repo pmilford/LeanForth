@@ -122,10 +122,10 @@ reason = "SL1a: the step check runs after the increment (Main.lean:683-686 check
 [[fault]]
 id = "dsimp-guard-off"
 file = "src/front/simp/main.fs"
-old = ''': sm-dsimp ( a -- a ) dup sm-kept? 0= if lf-unported then ;'''
-new = ''': sm-dsimp ( a -- a ) ;'''
+old = ''': sm-dsimp ( a -- a' ) sm-unfolding? if exit then lf-simp-dsimp ;'''
+new = ''': sm-dsimp ( a -- a' ) ;'''
 test = "$GFORTH tests/front/tactics/simp-1/test.fs"
-reason = "SL1a: an argument dsimp would visit (dsimp is not ported) is kept as it is, where Lean's dsimp may change it"
+reason = "SL1a (dsimp itself since simp family slice 4): a fixed argument simp hands to dsimp (congrArgs) kept as it is: @Eq (Nat -> Nat) f f, whose pi has no binder record, kept where dsimp's withLocalDecl refuses it"
 
 [[fault]]
 id = "perm-heads-only"

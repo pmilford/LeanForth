@@ -116,6 +116,10 @@
 \ data read against the library, has none); lf-menv-of-data ( d' -- d
 \ outcome ) the converse, as lf-menv-find (fed: the input's newest of
 \ that name; run: d', decoded);
+\ lf-menv-proj-params ( d -- n true | false ) a projection function's
+\ numParams (getProjectionFnInfo?), false without a projection record;
+\ lf-menv-ctor-params ( d -- n outcome ) a constructor's numParams,
+\ unsupported without inductive data;
 \ lf-menv-wf-rec? ( name -- flag ) whether a name is Acc.rec or
 \ WellFounded.rec (reduceRec's isWFRec), lf-menv-dite? ( name -- flag )
 \ whether it is dite (unfoldNestedDIte).
@@ -477,6 +481,16 @@ texts-end constant me-uint-op-texts
   me-run? if me-decoded else elab-decl-name lf-menv-find then ;
 \ The elaboration data's declaration of d's name; false when it has none.
 : lf-menv-elab ( d -- d' true | false ) lf-menv-name lf-menv-data-decl ;
+\ A projection function's numParams (getProjectionFnInfo?'s, format 2's
+\ projection record); false when the data has none.
+: lf-menv-proj-params ( d -- n true | false )
+  lf-menv-elab 0= if false exit then elab-projection-of 0= if false exit then
+  elab-projection@ drop nip true ;
+\ A constructor's numParams (ConstructorVal's, its inductive data);
+\ unsupported without data (a text declaration).
+: lf-menv-ctor-params ( d -- n outcome )
+  lf-menv-data ?dup 0= if -1 outcome-unsupported exit then
+  lf-ict-params lf-more-field outcome-ok ;
 \ A definition's sunfold record (Lean's find? of f._sunfold) and its
 \ rec_arg (getStructuralRecArgPos?, S2 merge B); false when none.
 : lf-menv-sunfold ( d -- s true | false )

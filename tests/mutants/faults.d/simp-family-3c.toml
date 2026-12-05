@@ -5,8 +5,8 @@
 [[fault]]
 id = "sf3c-progress-flag-ignored"
 file = "src/front/simp/goal.fs"
-old = '''  dup sg sg-orig @ = sg sg-fail @ and if lfa-e-simp-progress lf-tac-stop then ;'''
-new = '''  dup sg sg-orig @ = if lfa-e-simp-progress lf-tac-stop then ;'''
+old = '''  over sg sg-orig @ = sg sg-fail @ and if lf-tac-stop then drop ;'''
+new = '''  over sg sg-orig @ = if lf-tac-stop then drop ;'''
 test = "$GFORTH tests/front/tactics/simpa/test.fs"
 reason = "failIfUnchanged false is error 500 all the same: simpa fails when simp leaves its target as it is (Simpa.lean:77)"
 

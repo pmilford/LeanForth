@@ -116,6 +116,8 @@ T{ s" Eq.refl" d-of dup lf-menv-kind swap lf-menv-data lf-ict-induct lf-more-fie
 T{ s" Nat" d-of lf-menv-data lf-ity-ctors@ nip s" Nat.rec" d-of lf-menv-data lf-irc-rules@ nip
    -> 2 2 }T
 T{ s" Nat.rec" d-of lf-menv-data lf-irc-rules@ drop lf-irule-ctor s" Nat.zero" nm = -> true }T
+\ No data read: no declaration's record, so no projection's numParams.
+T{ s" HAdd.hAdd" d-of lf-menv-proj-params -> false }T
 \ Decoded facts as the stage holds them: Nat.add's height (regular, 1),
 \ Eq.rec a K recursor and Nat.rec none, Nat recursive and Eq not.
 T{ s" Nat.add" d-of dup lf-menv-hint nip swap ck-stage staged-hint@ -> 1 1 }T

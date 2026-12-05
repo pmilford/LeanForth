@@ -602,9 +602,6 @@ wc-smatch-kind 1+ constant wc-srec-kind
 \ Lean's auxiliary parent projections (diamonds,
 \ getAuxParentProjectionInfo?) are not in the data: a definition named
 \ S.toP answers unsupported.
-: ws-params ( d -- n true | false )
-  lf-menv-elab 0= if false exit then elab-projection-of 0= if false exit then
-  elab-projection@ drop nip true ;
 : ws-to-name? ( d -- flag )
   lf-menv-name dup lf-name-tag@ lf-name-tag-str <> if drop false exit then
   lf-name-text 2 min s" to" compare 0= ;
@@ -633,6 +630,7 @@ wc-smatch-kind 1+ constant wc-srec-kind
   else 2drop false outcome-ok then ;
 : ws-struct ( d n -- mvar true outcome | false outcome )
   ws-arg@ dup lf-meta-mvar-free? if drop ws-later else nip ws-plain then ;
+synonym ws-params lf-menv-proj-params   ( d -- n true | false )
 : ws-proj-fn ( d -- mvar true outcome | false outcome )
   dup ws-params 0= if drop false outcome-unsupported exit then
   dup wc-args slab-count < 0= if 2drop false outcome-unsupported exit then ws-struct ;

@@ -279,39 +279,52 @@ T{ ds-out slab-count fake ds-out slab-count -> 0 2 }T
 T{ two+three true stepped nip nip ds-out slab-count -> lf-simp-done 2 }T
 ds-out slab-clear
 T{ two+three true cands# x0 true cands# -> 1 0 }T
-\ dsimp's question: a dsimproc candidate (none of a variable's).
-T{ x0 false lf-simp-dprocs? x0 true lf-simp-dprocs? -> false false }T
-T{ two+three true lf-simp-dprocs? 2<3 true lf-simp-dprocs? -> true false }T
-\ The dsimp guard refuses a node a dsimproc could change (a stand-in
-\ hook answering yes), and a pre simproc's done is cached as it is (a
-\ stand-in answering y for every term at its pre step).
-: yes ( e post? -- flag ) 2drop true ;
+\ dsimp's dsimprocs (dsimprocCore, tryD): the candidates that are
+\ dsimprocs, Nat.reduceAdd's done 5 at 2 + 3; a variable has none, and
+\ 2 < 3's candidate is a simproc (continue).
+: dstep ( e post? -- e' step ) lf-simp-dprocs ;
+T{ x0 false dstep x0 true dstep -> x0 lf-simp-continue x0 lf-simp-continue }T
+T{ two+three true dstep swap lit-value 2<3 true dstep nip -> lf-simp-done 5 lf-simp-continue }T
+\ A pre simproc's done is cached as it is (a stand-in answering y for
+\ every term at its pre step).
 : pre-y ( e post? -- e' h step ) if lf-simp-pass else drop y0 lf-simp-none lf-simp-done then ;
-' yes is lf-simp-dprocs?
-T{ x0 sm-kept? -> false }T
-' ds-dprocs-run is lf-simp-dprocs?   ' pre-y is lf-simp-procs
+' pre-y is lf-simp-procs
 T{ x0 simp lf-simp-steps -> y0 lf-simp-none 1 }T
 ' ds-procs-run is lf-simp-procs
-\ The dsimp scan (pass 3): every node of an argument dsimp would visit.
-\ Kept: f (g x) (variables applied), a numeral (its raw literal not
-\ visited, doNotVisitOfNat), Nat; refused: 2 + 3 (Nat.reduceAdd, a
-\ dsimproc, at the top), f (2 + 3) (at a part), a raw literal (folded
-\ by dsimpReduce), a lambda, an application of a lambda (beta), f x
-\ with too many nodes to scan.
+\ dsimp (simp/dsimp.fs) with the default set: f (g x), a numeral (its raw
+\ literal not visited, doNotVisitOfNat), Nat and f applied 70 times kept;
+\ 2 + 3 reduced (Nat.reduceAdd, a dsimproc), at the top and as a part; a
+\ raw literal folded (dsimpReduce); a beta-redex reduced; a lambda kept;
+\ a recursor's application and a string literal (no key in the index,
+\ discr-keys.fs) refused.
+: dsimped ( e -- e' ) lf-dsimp-main ;
+: same? ( e -- flag ) dup dsimped lf-meta-eqv drop ;
 : f(g(x)) ( -- e ) f0 g0 x0 lf-mk-app lf-mk-app ;
 create x-cell x0 ,
 : lam-x ( -- e ) x0 x-cell 1 lf-mk-lambda-fvars ;
-T{ f(g(x)) sm-kept? 7 lit# sm-kept? nat sm-kept? -> true true true }T
-T{ two+three sm-kept? f0 two+three lf-mk-app sm-kept? 7 raw sm-kept? -> false false false }T
-T{ lam-x sm-kept? lam-x x0 lf-mk-app sm-kept? -> false false }T
-\ A recursor's application (iota) and a string literal refused.
 : str-ab ( -- e ) s" ab" lf-str-new made drop ;
-T{ s" Nat.rec" 0 lf-mk-const1 x0 lf-mk-app sm-kept? str-ab sm-kept? -> false false }T
 : deep ( n -- e ) x0 swap 0 ?do f0 swap lf-mk-app loop ;
-T{ 30 deep sm-kept? 70 deep sm-kept? -> true false }T
-\ A set that is not the default one: no simprocs.
+T{ f(g(x)) same? 7 lit# same? nat same? 70 deep same? -> true true true true }T
+T{ two+three dsimped lit-value f0 two+three lf-mk-app dsimped lf-term-second@ lit-value -> 5 5 }T
+T{ 7 raw dsimped lit-value lam-x x0 lf-mk-app dsimped lam-x same? -> 7 x0 true }T
+: motive ( -- e ) nat x-cell 1 lf-mk-lambda-fvars ;   \ fun x => Nat
+T{ s" Nat.rec" nat lf-level! lf-mk-const1 motive lf-mk-app ' dsimped thrown
+   str-ab ' dsimped thrown -> outcome-unsupported outcome-unsupported }T
+\ A dsimproc's continue with a new term (a stand-in hook) is refused; its
+\ continue with the term given is continue none.
+: moved ( e post? -- e' step ) 2drop y0 lf-simp-continue ;
+: stayed ( e post? -- e' step ) drop lf-simp-continue ;
+' moved is lf-simp-dprocs
+T{ x0 ' dsimped thrown -> outcome-unsupported }T
+' stayed is lf-simp-dprocs
+T{ x0 same? -> true }T
+' ds-dprocs-run is lf-simp-dprocs
+\ An annotation (mdata) node is refused.
+T{ x0 lf-annot-match lf-annot made ' dsimped thrown -> outcome-unsupported }T
+\ A set that is not the default one: no simprocs, no dsimprocs.
 lf-simp-set-new
-T{ two+three dup true lf-simp-procs passed? two+three true lf-simp-dprocs? -> true false }T
+T{ two+three dup true lf-simp-procs passed? two+three true dstep nip -> true lf-simp-continue }T
+T{ two+three same? -> true }T
 lf-simp-default
 
 \ ---- 4. Every heap allocation of a run with simprocs refused in turn:
@@ -327,12 +340,12 @@ lf-simp-default
 T{ cond5 x0 y0 ite ' procs-pass heap-sweep nip -> 0 }T
 ' noop sweep-slabs-xt !
 
-\ ---- The dsimp scan's tests and a rewrite's cut (review M1): a node a
-\ post rfl lemma matches (Nat.add_zero, rfl and post) is not free of rfl
-\ candidates; a left-out lemma may be rfl (its proof is not known); a
-\ rule's metavariables (sr-xs) are cut back once its rewrite is done.
+\ ---- A rewrite's cut (review M1) and dsimp's rfl theorems: x + 0 is x
+\ by Nat.add_zero (rfl, post), in simp and in dsimp; a left-out lemma
+\ may be rfl (its proof is not known); a rule's metavariables (sr-xs) are
+\ cut back once its rewrite is done.
 lf-simp-default
-T{ x0 0 lit# +n sm-rfl-free? -1 sth-v-rfl -> false true }T
+T{ x0 0 lit# +n dsimped x0 lf-meta-eqv drop -1 sth-v-rfl -> true true }T
 T{ x0 0 lit# +n simp 2drop sr-xs slab-count -> 0 }T
 
 \ ---- 5. Sealed (review B3), last, as a context made seals the table

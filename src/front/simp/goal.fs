@@ -33,6 +33,20 @@
 \   unfoldLocalDecl does) asserted under fvar's user name with proof
 \   Eq.mp.{u} T T' h fvar, fvar cleared when nothing depends on it
 \   (tryClear) and the new hypothesis introduced (intro1P).
+\ - lf-goal-dsimp ( goal target? fvars -- goal' | 0 ): dsimpGoal (929-960)
+\   in goal's context (checkNotAssigned first): each hypothesis of fvars
+\   in order, its type T instantiated and dsimp'd (simp/dsimp.fs's
+\   lf-dsimp-main) to T': False closes the goal so far, assigned
+\   False.elim of its target and the hypothesis at fvar's place in it;
+\   else T' other than T (==) replaces the type at fvar's place
+\   (replaceLocalDeclDefEq). Then with target? the target of the goal so
+\   far (not instantiated, as Lean's getType) dsimp'd to T': True closes
+\   it with True.intro; an Eq (its metadata consumed) whose sides are
+\   isDefEq at reducible closes it with Eq.refl lhs (mkEqRefl), changed
+\   or not; else T' other than T replaces it (replaceTargetDefEq). 0 when
+\   the goal was closed, else the goal reached; the goal given is Lean's
+\   error 514 "`dsimp` made no progress" (failIfUnchanged, 959). Unlike
+\   simpGoal no theorem is erased for a hypothesis and none asserted.
 \ Each hypothesis h is simplified with eraseTheorem (.fvar h) (Main.lean:
 \ 886; theorems.fs's lf-simp-without): the rules '* made of h (origin
 \ .fvar h, args.fs) are not used on h itself (twin simp_star_at), and the
@@ -43,7 +57,9 @@
 \ mkFalseElim -> lf-mk-false-elim; mkConst Eq.mp, getLevel -> sg-mp;
 \ replaceLocalDeclDefEq -> lf-goal-replace-local-decl-defeq; simpTarget
 \ -> lf-goal-simp-target; assertHypotheses -> lf-goal-assert-hyps;
-\ tryClearMany -> lf-goal-try-clear-many.
+\ tryClearMany -> lf-goal-try-clear-many; dsimp -> lf-dsimp-main;
+\ mkEqRefl -> lf-mk-eq-refl; replaceTargetDefEq ->
+\ lf-goal-replace-target-defeq.
 \ Throws as meta-must.fs's words do. Untrusted: the kernel checks the
 \ finished term. State: sg-frames (a frame per call open, meta-must.fs's
 \ lf-with-record), in the checker context (ADR 0009).
@@ -60,8 +76,10 @@ require ../meta-tactic/assert.fs
 require ./main.fs
 require ./congr.fs   \ main.fs's congruence, through its hook sm-congr
 require ./discharge.fs   \ rewrite.fs's discharger, through its hook lf-simp-discharge
+require ./dsimp.fs   \ main.fs's dsimp, through its hook lf-simp-dsimp
 
 500 lfa-lean s" `simp` made no progress" lfa-code: lfa-e-simp-progress
+514 lfa-lean s" `dsimp` made no progress" lfa-code: lfa-e-dsimp-progress
 begin-structure /sg
   field: sg-orig      \ the goal given (Lean's mvarId)
   field: sg-goal      \ the goal so far (Lean's mvarIdNew)
@@ -81,7 +99,8 @@ end-structure
 \ ---- applySimpResult: Eq.mp.{u} T T' h val (u T's level), False.elim.
 : sg-mp-of ( T -- f ) dup lf-level! >r s" Eq.mp" r> lf-mk-const1 swap lf-mk-app ;
 : sg-mp ( T T' h val -- e ) 2>r >r sg-mp-of r> 2r> 3 lf-mk-app-n ;
-: sg-false? ( e -- flag ) s" False" lf-meta-const-named? ;
+\ isFalse (cleanupAnnotations first: optParam False d is False).
+: sg-false? ( e -- flag ) lf-meta-cleanup-annotations s" False" lf-meta-const-named? ;
 : sg-close ( val -- )
   sg-goal@ dup lf-goal-type rot lf-mk-false-elim lf-mvar-assign lf-must ;
 : sg-kept ( val T' -- )
@@ -113,9 +132,10 @@ end-structure
 \ ---- assertHypotheses, then tryClearMany (the last first).
 : sg-finish ( -- goal' )
   sg-goal@ sg sg-asserts @ lf-goal-assert-hyps sg sg-clears @ lf-goal-try-clear-many ;
-\ failIfUnchanged: the goal reached is the one given.
-: sg-progress ( goal' -- goal' )
-  dup sg sg-orig @ = sg sg-fail @ and if lfa-e-simp-progress lf-tac-stop then ;
+\ failIfUnchanged: the goal reached is the one given, error code.
+: sg-progress-or ( goal' code -- goal' )
+  over sg sg-orig @ = sg sg-fail @ and if lf-tac-stop then drop ;
+: sg-progress ( goal' -- goal' ) lfa-e-simp-progress sg-progress-or ;
 
 : sg-fill ( goal target? fvars -- fvars )
   swap sg sg-target ! swap lf-goal-not-assigned dup sg sg-orig ! sg sg-goal !
@@ -127,6 +147,41 @@ end-structure
 : lf-goal-simp-with ( goal target? fvars fail? -- goal' | 0 )
   sg-frames ['] sg-run lf-with-record ;
 : lf-goal-simp ( goal target? fvars -- goal' | 0 ) true lf-goal-simp-with ;
+
+\ ---- dsimpGoal (Main.lean:929-960) on sg's record: each hypothesis's
+\ type dsimp'd; False closes the goal so far (False.elim of the
+\ hypothesis at fvar's place), another change replaces that type by
+\ definition. Then the target (getType, not instantiated): True closes
+\ it, an Eq whose sides isDefEq at reducible closes it by Eq.refl lhs,
+\ another change replaces it by definition.
+: dg-false ( fvar -- true ) sg-now sg-close true ;
+: dg-hyp-new ( fvar T' -- false )
+  sg-goal@ rot sg-now rot lf-goal-replace-local-decl-defeq sg sg-goal ! false ;
+: dg-hyp ( fvar -- closed? )
+  dup lf-fvar-type lf-instantiate! dup lf-dsimp-main tuck lf-eqv!
+  over sg-false? if 2drop dg-false exit then if 2drop false else dg-hyp-new then ;
+: dg-assign ( value -- true ) sg-goal@ swap lf-mvar-assign lf-must true ;
+: dg-refl-of ( lhs rhs -- closed? )
+  2dup ['] lf-defeq! lf-with-reducible 0= if 2drop false exit then
+  drop lf-mk-eq-refl dg-assign ;
+: dg-refl? ( T' -- closed? )
+  lf-annot-strip lf-eq? 0= if false exit then rot drop dg-refl-of ;
+: dg-target-new ( T T' -- false )
+  tuck lf-eqv! if drop false exit then
+  sg-goal@ swap lf-goal-replace-target-defeq sg sg-goal ! false ;
+: dg-true? ( T' -- closed? )   \ isTrue (cleanupAnnotations first)
+  lf-meta-cleanup-annotations sm-true? 0= if false exit then
+  s" True.intro" lf-mk-const0 dg-assign ;
+: dg-target? ( -- closed? )
+  sg sg-target @ 0= if false exit then sg-goal@ lf-goal-type dup lf-dsimp-main
+  dup dg-true? if 2drop true exit then
+  dup dg-refl? if 2drop true else dg-target-new then ;
+: dg-body ( fvars -- goal' | 0 )
+  ['] dg-hyp run-any? if 0 exit then dg-target? if 0 exit then
+  sg-goal@ lfa-e-dsimp-progress sg-progress-or ;
+: dg-run ( goal target? fvars -- goal' | 0 )
+  true sg sg-fail ! sg-fill sg-goal@ ['] dg-body lf-with-goal ;
+: lf-goal-dsimp ( goal target? fvars -- goal' | 0 ) sg-frames ['] dg-run lf-with-record ;
 
 \ ---- applySimpResultToLocalDecl (824-864) with mayCloseGoal false. With
 \ a proof: Eq.mp.{u} T T' h fvar, then Core: asserted under fvar's name,

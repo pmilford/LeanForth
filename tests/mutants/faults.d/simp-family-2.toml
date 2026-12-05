@@ -79,8 +79,8 @@ reason = "review simp-family-2 L1: xf-depth-max + 1 visits in progress, where th
 [[fault]]
 id = "transform-busy-after-throw"
 file = "src/front/transform.fs"
-old = '''  xf-start ['] xf-run catch ?dup if xf-frames frame-reset throw then ;'''
-new = '''  xf-start xf-run ;'''
+old = '''  ['] xf-scoped catch ?dup if xf-frames frame-reset throw then ;'''
+new = '''  xf-scoped ;'''
 test = "$GFORTH tests/front/transform.fs"
 reason = "a hook's throw leaves the frames busy: every later transform refused"
 
@@ -315,10 +315,10 @@ reason = "unfoldDefinitionAny? unfolds an irreducible definition (Main.lean:70: 
 [[fault]]
 id = "simp-class-proj-named-none"
 file = "src/front/simp/main.fs"
-old = '''  dup lf-menv-proj-class? lf-must if lf-simp-unfold? else drop true then ;'''
-new = '''  dup lf-menv-proj-class? lf-must if drop false else drop true then ;'''
+old = '''  dup lf-simp-unfold? if lf-unported then'''
+new = ''''''
 test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
-reason = "reduceProjFn?'s unfolding of a class projection the set names (Main.lean:91) taken as none: simp only [BEq.beq] answers no progress where Lean unfolds to i.1 a b (Init's Option.some_lt_some was accepted with a term other than Lean's)"
+reason = "reduceProjFn?'s unfolding of a class projection the set names (Main.lean:91) taken as none: simp only [BEq.beq] answers no progress where Lean unfolds to i.1 a b (Init's Option.some_lt_some was accepted with a term other than Lean's; simp family slice 4 moved the check into reduceStep's sm-class-proj)"
 
 [[fault]]
 id = "simp-match-not-reduced"
@@ -363,8 +363,8 @@ reason = "review simp-family-2 M2: lf-meta-unfold-at's mode dropped, the head ch
 [[fault]]
 id = "simp-symm-definition-ignored"
 file = "src/front/simp/args.fs"
-old = '''  swap if sar-symm-unfold then lf-simp-add-unfold-decl ;'''
-new = '''  nip lf-simp-add-unfold-decl ;'''
+old = '''  swap if sar-symm-unfold then'''
+new = '''  nip'''
 test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
 reason = "<- on a definition taken, where Lean throws error 516 (Elab/Tactic/Simp.lean:279)"
 
@@ -696,7 +696,7 @@ reason = "re-check R4: one visit more than sm-depth-max in progress admitted: 12
 [[fault]]
 id = "rc-xf-start-no-clear"
 file = "src/front/transform.fs"
-old = '''  xf xf-post ! xf xf-pre ! xf-acts xf-vals 2 slabs-clear'''
+old = '''  xf xf-post ! xf xf-pre ! xf-acts xf-vals xf-xs 3 slabs-clear'''
 new = '''  xf xf-post ! xf xf-pre !'''
 test = "$GFORTH tests/front/transform.fs"
 reason = "re-check R5: a thrown run's activations and images left in the slabs, piling up after every throw"
