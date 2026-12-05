@@ -214,8 +214,10 @@ T{ pj0 lf-proj-no mcfg-proj-bits with-bits pj0 lf-proj-yes mcfg-proj-bits with-b
 \ A type whose head past the pis is a lambda: undecided, -1.
 T{ lam-n n0 lf-mk-app fi-head-name -> -1 }T
 \ isInstance's head-name facts (fun-info.fs) one by one, under an
-\ implicit binder: Nat no class, so no instance; id a definition Lean
-\ would unfold, undecided; Decidable a class, an instance; an undecided
+\ implicit binder: Nat no class, so no instance; id, a definition that
+\ whnf with reducible transparency leaves (isClassExpensive?), no class;
+\ DecidableEq (reducible) and the matcher Nat.decEq.match_1, which it
+\ unfolds, undecided; Decidable a class, an instance; an undecided
 \ head (-1) unsupported, none (0) no instance; a name no declaration has
 \ no kind and no class. Under an explicit binder a class is no instance
 \ (FunInfo.lean:111); under an inst-implicit one Nat is none. A class
@@ -223,7 +225,9 @@ T{ lam-n n0 lf-mk-app fi-head-name -> -1 }T
 \ (congr-thms.fs).
 : nm ( c-addr u -- name ) lfa-intern ;
 : imp? ( name -- flag outcome ) lf-binder-implicit swap lf-kind-instance? ;
-T{ s" Nat" nm imp? s" id" nm imp? -> false outcome-ok false outcome-unsupported }T
+T{ s" Nat" nm imp? s" id" nm imp? -> false outcome-ok false outcome-ok }T
+T{ s" DecidableEq" nm imp? s" Nat.decEq.match_1" nm imp?
+   -> false outcome-unsupported false outcome-unsupported }T
 T{ s" Decidable" nm imp? -1 imp? 0 imp? -> true outcome-ok false outcome-unsupported false outcome-ok }T
 T{ s" No.such.name" nm dup lf-name-decl-kind swap imp? -> -1 false outcome-ok }T
 T{ lf-binder-default s" Decidable" nm lf-kind-instance? lf-binder-instance s" Nat" nm lf-kind-instance?
@@ -231,11 +235,13 @@ T{ lf-binder-default s" Decidable" nm lf-kind-instance? lf-binder-instance s" Na
 T{ true cks cks-ctor ! true ck-subobject false ck-subobject false cks cks-ctor !
    -> false outcome-unsupported false outcome-ok }T
 T{ true ck-subobject -> true outcome-ok }T
-\ On ite's facts with its instance's head changed: undecided (-1) and a
-\ definition head refused; Decidable with no eq parameter before it fixed.
+\ On ite's facts with its instance's head changed: undecided (-1)
+\ refused; id, no class (above), so eq, while isDecInst, whose whnf runs
+\ at the ambient transparency, refuses it; Decidable with no eq parameter
+\ before it fixed.
 T{ ite-c lf-congr-simp-kinds -> 5 outcome-ok }T
 : param-head! ( name i -- ) fi-deps slab-at cell+ ! ;
 T{ -1 2 param-head! 2 ck-instance? s" id" nm 2 param-head! 2 ck-plain-kind 2 ck-inst-kind
-   -> false outcome-unsupported -1 outcome-unsupported -1 outcome-unsupported }T
+   -> false outcome-unsupported lf-ck-eq outcome-ok -1 outcome-unsupported }T
 T{ s" Decidable" nm 2 param-head! lf-ck-fixed 1 ck-kind! 2 ck-inst-kind -> lf-ck-fixed outcome-ok }T
 bye

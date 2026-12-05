@@ -38,10 +38,14 @@
 \   skipInstances); lf-type-instance? ( type kind -- flag outcome ) the
 \   same of a binder's type and kind (a lambda head's parameter,
 \   transform.fs) and lf-kind-instance? ( kind name -- flag outcome ) of
-\   a kind and a type's head name. A head that is a definition (isClass?
-\   unfolds it) or undecided answers unsupported; lf-head-other ( name
-\   -- false outcome ) is that answer for a head that is not the one
-\   sought (isDecInst's Decidable, congr-thms.fs), and lf-name-decl-kind
+\   a kind and a type's head name. An undecided head, and a definition
+\   that whnf with reducible transparency may unfold (isClassExpensive?:
+\   a reducible one, a matcher or an auxiliary recursor), answer
+\   unsupported; any other definition is no class. lf-head-other ( name
+\   -- false outcome ) answers for a head that is not the one sought,
+\   unsupported for any definition (isDecInst's Decidable, whose
+\   telescope whnf runs at the ambient transparency, congr-thms.fs), and
+\   lf-name-decl-kind
 \   ( name -- kind ) the kind of name's declaration, -1 for none.
 \ - lf-meta-class-none? ( type -- flag ): Lean's isClassQuick? answers
 \   none: past its pis, the head is a free variable, an unassigned
@@ -278,16 +282,30 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-fvar lf-tag-lit lf-tag-bvar 5 lf-tags
 \ ---- isInstance (FunInfo.lean:111): className? (isClass? of the
 \ parameter's type) is some and the binder is not explicit. The class is
 \ read from the type's head name past the pis (fi-head-name): a constant
-\ the elaboration data records as a class is one; a definition, which
-\ isClass? unfolds, and an undecided head (-1) answer unsupported; any
-\ other constant and 0 are none.
+\ the elaboration data records as a class is one; an undecided head (-1)
+\ answers unsupported; any other constant and 0 are none, except a
+\ definition: isClassQuickConst? leaves it undecided (Basic.lean:1384-1390)
+\ and isClassExpensive? (1554-1556) puts the type through whnf with
+\ reducible transparency, which unfolds a reducible definition and, by
+\ whnfCore whatever their status, a matcher or an auxiliary recursor
+\ (WHNF.lean:659-672): unsupported (not ported); any other stays, and a
+\ definition is no class (addClass): none.
 : lf-name-decl-kind ( name -- kind ) lf-menv-find ok? if lf-menv-kind else drop -1 then ;
 : lf-head-other ( name -- false outcome )
   false swap lf-name-decl-kind lf-kind-definition =
   if outcome-unsupported else outcome-ok then ;
+: fi-whnfr-moves? ( d -- flag outcome )   \ whnfR may unfold an application of d
+  dup lf-menv-reducible? ok-found? if rot drop exit then
+  dup lf-menv-matcher? ok-found? if rot drop exit then lf-menv-aux-def? ;
+: fi-defn-class ( d -- false outcome )
+  fi-whnfr-moves? ok-then? if if outcome-unsupported else outcome-ok then then false swap ;
+: fi-decl-class ( d -- false outcome )
+  dup lf-menv-kind lf-kind-definition = if fi-defn-class else drop false outcome-ok then ;
+: fi-not-class ( name -- false outcome )   \ a name the data records no class of
+  lf-menv-find ok? if fi-decl-class else drop false outcome-ok then ;
 : fi-class-name ( name -- flag outcome )
   dup 0< if drop false outcome-unsupported exit then ?dup 0= if false outcome-ok exit then
-  dup lf-menv-class? if drop true outcome-ok else lf-head-other then ;
+  dup lf-menv-class? if drop true outcome-ok else fi-not-class then ;
 : lf-kind-instance? ( kind name -- flag outcome )
   swap lf-binder-default = if drop false outcome-ok else fi-class-name then ;
 : lf-type-instance? ( type kind -- flag outcome ) swap fi-head-name lf-kind-instance? ;

@@ -1,6 +1,7 @@
 # Planted faults of the closing round of simp family slice 4 (plan row 9.4.8z19; the re-check
 # in docs/development/forth-reviews/2026-12-05-simp-family-4.md): isClass of a name in one
-# place (R1) and skipInstances at a lambda head's second binder (R2).
+# place (R1), skipInstances at a lambda head's second binder (R2) and isClass? of a definition
+# head that whnf with reducible transparency leaves (R5, its first half).
 
 # ---- meta-env.fs: isClass of a name, read once for FunInfo and the discrimination keys (R1)
 [[fault]]
@@ -19,3 +20,28 @@ old = '''  swap xf-lam-at if dup lf-term-first@ swap lf-pi-kind else false then 
 new = '''  dup lf-term-first@ >r swap xf-lam-at if r> swap lf-pi-kind else r> drop false then ;'''
 test = "$GFORTH tests/front/tactics/dsimp/test.fs"
 reason = "a lambda head's parameter i classed by binder 0's domain with binder i's kind: fun (x : Nat) {i : Decidable r} => .. visits its class argument, fun {i : Decidable r} {x : Nat} => .. skips its Nat one"
+
+# ---- fun-info.fs: isClass? of a definition head (R5, its first half)
+[[fault]]
+id = "s4d-defn-class-all-undecided"
+file = "src/front/fun-info.fs"
+old = '''  dup lf-menv-class? if drop true outcome-ok else fi-not-class then ;'''
+new = '''  dup lf-menv-class? if drop true outcome-ok else lf-head-other then ;'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "every definition head left undecided: id, which whnf with reducible transparency leaves, refused where Lean's isClassExpensive? answers none"
+
+[[fault]]
+id = "s4d-defn-class-all-none"
+file = "src/front/fun-info.fs"
+old = '''  fi-whnfr-moves? ok-then? if if outcome-unsupported else outcome-ok then then false swap ;'''
+new = '''  drop false outcome-ok ;'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "every definition head taken for no class: DecidableEq, which whnfR unfolds to Decidable (a class), not an instance"
+
+[[fault]]
+id = "s4d-defn-class-matcher-left"
+file = "src/front/fun-info.fs"
+old = '''  dup lf-menv-matcher? ok-found? if rot drop exit then lf-menv-aux-def? ;'''
+new = '''  lf-menv-aux-def? ;'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "a matcher head taken for no class, though whnfCore reduces it whatever its status (WHNF.lean:659)"
