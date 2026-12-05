@@ -15,8 +15,8 @@
 \    head metavariable instantiated; every spelling of dsimp as text,
 \    accepted, 514 and 99;
 \ 2. interfaces and refusals: an argument at a lambda head's instance
-\    binder not visited, at a default one visited, past its lambdas
-\    unsupported; a let, a beta-redex behind an annotation, the default
+\    binder not visited, at a default one visited (at its first and its
+\    second binder), past its lambdas unsupported; a let, a beta-redex behind an annotation, the default
 \    discharger outside a walk unsupported; reduce's bound pinned; an
 \    assigned goal invalid; a location naming no local refused (a
 \    definition named in dsimp's brackets is unfolded alone, simp's with
@@ -52,9 +52,11 @@ T{ s" tests/front/simp-slice.elab.ndjson" lfc-elab-file! lfc-elab-read lfc-rooms
   lfa-intern swap lf-lctx-local made tuck swap 0 lf-local-new made
   lf-mctx-view swap lf-view-push made lf-mctx-view! ;
 : goal ( type -- g ) 0 lf-mctx-view lf-goal-new made ;
+\ A lambda's or pi's binder name and kind, recorded in the binder table.
+: named ( lam c-addr u kind -- lam ) >r lfa-intern over swap r> lf-pres-binder! made ;
 : eqv? ( a b -- flag ) lf-meta-eqv made ;
 : head? ( e c-addr u -- flag ) rot lf-meta-head -rot lf-meta-const-named? ;
-: thrown ( x xt -- outcome ) catch ?dup if nip lf-meta-outcome else 2drop outcome-ok then ;
+: thrown ( x xt -- outcome ) catch ?dup if nip lf-meta-outcome else drop outcome-ok then ;
 : code-of ( x xt -- code ) catch dup if nip then ;
 : lit# ( u -- e ) lf-meta-nat-lit made ;
 : nat3 ( c-addr u -- f ) 0 0 0 3 lf-mk-const nat lf-mk-app nat lf-mk-app nat lf-mk-app ;
@@ -200,8 +202,7 @@ lf-simp-only-set
 T{ s" Prod.fst" prod-nn pair lf-mk-app dsimped pair proj0 dsimped -> a0 a0 }T
 \ (Nat.succ, b).1 a: the projection reduced and its argument put back,
 \ Nat.succ a (reduceProjCont?; Lean: dsimp only closes (f, b).1 a = f a).
-: nat->nat ( -- t )
-  nat nat lf-term-pi lf-made! dup s" x" lfa-intern lf-binder-default lf-pres-binder! made ;
+: nat->nat ( -- t ) nat nat lf-term-pi lf-made! s" x" lf-binder-default named ;
 : prod-fn ( c-addr u -- f ) 0 0 2 lf-mk-const nat->nat lf-mk-app nat lf-mk-app ;
 : fpair ( -- e ) s" Prod.mk" prod-fn s" Nat.succ" c0 lf-mk-app b0 lf-mk-app ;
 T{ s" Prod.fst" prod-fn fpair lf-mk-app a0 lf-mk-app dsimped s" Nat.succ" c0 a0 lf-mk-app eqv?
@@ -228,8 +229,7 @@ T{ a0 1 lit# +n pred dsimped -> a0 }T
 \ isHeadBetaTargetFn false, not ported); a head metavariable instantiated
 \ (?m a, ?m := fun i => Nat.zero, is Nat.zero); id applied 383 times
 \ reduced (each step one id), 384 times past the bound: unsupported.
-: lam0 ( kind -- lam )
-  >r nat s" Nat.zero" c0 lf-term-lam lf-made! dup s" i" lfa-intern r> lf-pres-binder! made ;
+: lam0 ( kind -- lam ) >r nat s" Nat.zero" c0 lf-term-lam lf-made! s" i" r> named ;
 : zero? ( e -- flag ) s" Nat.zero" c0 eqv? ;
 lf-simp-only-set
 T{ a0 lf-binder-default lam0 false lf-let-make lf-made! ' lf-simp-reduce thrown
@@ -261,14 +261,26 @@ nat nat lf-term-pi lf-made! s" f" binder constant f0
 0 lf-term-sort lf-made! s" r" binder constant r0
 : dec-r ( -- t ) s" Decidable" c0 r0 lf-mk-app ;
 dec-r s" dr" binder constant dr0
-: lam-dq ( kind -- lam )
-  >r dec-r s" Nat.zero" c0 lf-term-lam lf-made! dup s" i" lfa-intern r> lf-pres-binder! made ;
+: lam-dq ( kind -- lam ) >r dec-r s" Nat.zero" c0 lf-term-lam lf-made! s" i" r> named ;
 : annot-dq ( -- e ) dr0 lf-annot-match lf-annot made ;
 lf-simp-only-set
 T{ lf-binder-implicit lam-dq annot-dq lf-mk-app dsimped zero? -> true }T
 T{ lf-binder-instance lam-dq annot-dq lf-mk-app dsimped zero? -> true }T
 T{ lf-binder-instance lam0 annot-a lf-mk-app ' dsimped thrown -> outcome-unsupported }T
 T{ lf-binder-default lam0 annot-a lf-mk-app ' dsimped thrown -> outcome-unsupported }T
+\ At a lambda head's second binder (fault s4d-lam-binder-head-type): fun
+\ (x : Nat) {i : Decidable r} => Nat.zero applied to a and an annotated
+\ d skips d, a class under an implicit binder; fun {i : Decidable r}
+\ {x : Nat} => Nat.zero applied to d and an annotated a visits a (no
+\ class), unsupported. Binder 0's type read for binder 1 turns both round.
+: lam-nat-dq ( -- lam )
+  dec-r s" Nat.zero" c0 lf-term-lam lf-made! s" i" lf-binder-implicit named
+  nat swap lf-term-lam lf-made! s" x" lf-binder-default named ;
+: lam-dq-nat ( -- lam )
+  nat s" Nat.zero" c0 lf-term-lam lf-made! s" x" lf-binder-implicit named
+  dec-r swap lf-term-lam lf-made! s" i" lf-binder-implicit named ;
+T{ lam-nat-dq a0 lf-mk-app annot-dq lf-mk-app dsimped zero? -> true }T
+T{ lam-dq-nat dr0 lf-mk-app annot-a lf-mk-app ' dsimped thrown -> outcome-unsupported }T
 \ At a constant head: @inferInstance Nat a, its [i : α] no class (α a
 \ variable): visited, unsupported for an annotated a (Lean visits it);
 \ @ite_self Nat r d a, its {d : Decidable r} a class: d not visited by
@@ -293,8 +305,7 @@ T{ annot-dq a0 ite-self dup no-annot-run eqv? dr0 annot-a ite-self ' no-annot-ru
 s" OfNat" ofnat-fn s" i1" binder constant i1
 lf-simp-only-set
 T{ s" OfNat.ofNat" ofnat-fn i1 lf-mk-app annot-a lf-mk-app same? -> true }T
-: lam-f ( -- lam ) nat f0 lf-term-lam lf-made! dup s" i" lfa-intern lf-binder-default
-  lf-pres-binder! made ;
+: lam-f ( -- lam ) nat f0 lf-term-lam lf-made! s" i" lf-binder-default named ;
 T{ lam-f a0 lf-mk-app b0 lf-mk-app ' dsimped thrown -> outcome-unsupported }T
 
 \ ---- 2. The default discharger outside a simp walk (a dsimp of a goal
@@ -311,7 +322,7 @@ s" Decidable" c0 q0 lf-mk-app s" dq" binder constant dq0
 a0 0 lit# +n fin s" x" binder constant x0
 : ite-x ( -- e ) a0 0 lit# +n fin dup lf-level! s" ite" rot lf-mk-const1 swap lf-mk-app
   q0 lf-mk-app dq0 lf-mk-app x0 lf-mk-app x0 lf-mk-app ;
-: simped ( e -- e' h ) lf-simp-max-steps lf-simp ;
+: simped ( e -- e' ) lf-simp-max-steps lf-simp drop ;
 s" Nat.add_zero" only-rule
 T{ ite-x ' simped thrown -> outcome-unsupported }T
 
