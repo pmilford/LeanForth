@@ -90,3 +90,12 @@ old = '''  begin sal-round if true exit then sal sal-mod @ while sal-spend repea
 new = '''  begin sal-round if true exit then sal sal-mod @ while repeat false ;'''
 test = "$GFORTH tests/front/tactics/simp-all/test.fs"
 reason = "simp_all's rounds unbounded: a run that never settles would go on until a store fills (Lean stops it by maxHeartbeats)"
+
+# ---- simp/dsimp.fs: a let variable at dsimpReduce (l5)
+[[fault]]
+id = "s4c-dsimp-let-kept"
+file = "src/front/simp/dsimp.fs"
+old = '''  dup lf-simp-reduce dup lf-meta-fvar? if sm-fvar then'''
+new = '''  dup lf-simp-reduce'''
+test = "$GFORTH tests/front/tactics/dsimp/test.fs"
+reason = "dsimpReduce's reduceFVar dropped: a let variable kept as it is, where LeanForth cannot tell whether the set unfolds it (99)"

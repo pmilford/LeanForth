@@ -155,6 +155,12 @@ T{ 5 lit# same? -> true }T
 : id-a ( -- e ) s" id" nat lf-level! lf-mk-const1 nat lf-mk-app a0 lf-mk-app ;
 s" id" to-unfold
 T{ id-a dsimped -> a0 }T
+\ 2. A let variable at dsimpReduce: reduceFVar (zetaDelta off) keeps it
+\ unless the set unfolds it, which LeanForth cannot tell yet: not
+\ supported (main.fs's sm-fvar), also as the result of id l.
+nat 0 lit# lf-lctx-let made constant l0
+: id-l ( -- e ) s" id" nat lf-level! lf-mk-const1 nat lf-mk-app l0 lf-mk-app ;
+T{ l0 ' dsimped thrown id-l ' dsimped thrown -> outcome-unsupported outcome-unsupported }T
 \ dsimpReduce's result visited again: (fun y => a + y) 0 is a + 0 after
 \ beta, a term no visit has seen, which Nat.add_zero makes a.
 nat s" y" binder constant y0
