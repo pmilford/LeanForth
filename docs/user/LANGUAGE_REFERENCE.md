@@ -2267,7 +2267,7 @@ A statement's hypothesis is written with a tick when it stands alone,
 | `-' NAME` | `( r1 ... rn -- )` | parsing: NAME as `'` reads it; only right inside `by-simp-only[` or `by-simp[` (83 elsewhere) | read: the values so far become the bracket's rules, then an item of its own: NAME's rule taken out | Takes the rule NAME out of simp's set ([D.10](#d10-by-simp-only--simp-only)); a rule the set does not hold: nothing (Lean's warning); a hypothesis before `'*`, NAME with `<-`, a simproc: 99. | `-NAME` |
 | `'*` | `( r1 ... rn -- )` | ordinary; only right inside `by-simp-only[` or `by-simp[` (83 elsewhere) | read: the values so far become the bracket's rules, then an item of its own | Adds every hypothesis that is a proposition, after the other items, less those `-'` takes out ([D.10](#d10-by-simp-only--simp-only)). | `*` |
 | `by-rwa[` | `( -- )` | ordinary; opens a rule block that `]` closes | read: as `by-rw[`. Run: rewrites with each rule, then `rfl` (reducible) or else `assumption` | Rewrites, then closes the goal; neither closes it: 381; `rfl` failing on a goal that is no `=` (a `≤`, a negation) falls to the hypothesis, as Lean's. With `at[ h ]`, rewrites h and closes the goal with it (456 when its type differs). | `rwa [` |
-| `by-simp` | `( -- )` | ordinary | read: a step. Run: simplifies the main goal's target, or the hypotheses of a trailing `at[ ]`, with Lean's default simp set (format 4.1's data; see [D.12](#d12-by-simp-simp-with-the-default-set)) | Closes the goal when it becomes `True`; nothing changed: 500; a simproc not ported yet that could fire, a lemma the export lacks, a side condition, a definition to unfold: 99; data with two simp records of one root key and rank, or a gap in its ranks: 504 (exit 4). | `simp` |
+| `by-simp` | `( -- )` | ordinary | read: a step. Run: simplifies the main goal's target, or the hypotheses of a trailing `at[ ]`, with Lean's default simp set (format 4.1's data; see [D.12](#d12-by-simp-simp-with-the-default-set)) | Closes the goal when it becomes `True`; nothing changed: 500; a simproc not ported yet that could fire, a lemma the export lacks, a side condition the discharger cannot finish yet, a definition to unfold: 99; data with two simp records of one root key and rank, or a gap in its ranks: 504 (exit 4). | `simp` |
 | `by-simp[` | `( -- )` | ordinary; opens a rule block that `]` closes | read: a block step. Run: as `by-simp`, with the bracket's rules added to the default set (each after the lemmas it holds under the same key), and a trailing `at[ ]` ([D.12](#d12-by-simp-simp-with-the-default-set)) | The rules and items as `by-simp-only[`'s (501, 502, 503, 506, 516; helper theorems `THM._simp_1_k`; a library definition's equations and name to unfold, [D.12](#d12-by-simp-simp-with-the-default-set)); a simproc: 99; otherwise as `by-simp`. | `simp [` |
 | `by-simp-only[` | `( -- )` | ordinary; opens a rule block that `]` closes | read: a block step. Run: simplifies the main goal's target, or the hypotheses of a trailing `at[ ]` (`at[ * ]`: every hypothesis nothing depends on, and the target), with the rules, `eq_self` and `iff_self` (see [D.10](#d10-by-simp-only--simp-only)) | Rewrites the goal with the equations given (and those `↔`, `¬`, `≠`, `∧` and `∀` hypotheses give) until none applies; closes it when it becomes `True` (or a hypothesis `False`); nothing changed: 500; a variable that is no proposition: 501; `<-` on a rule to `True`: 502, to `False` (a `¬` or `≠`): 503; a library rule equivalent to `x = x`: 506; a library theorem that is no plain equation, or with `<-`, made into helper theorems `THM._simp_1_k`, each with a verdict line of its own; a library definition: its equations and its name to unfold (`simp only [f]`, [D.12](#d12-by-simp-simp-with-the-default-set)), with `<-`: 516; `-' NAME` and `'*` items; a definition of the text: 93; a case not ported yet: 99. | `simp only [` |
 | `at[ HYP-NAME ... ]` | `( -- )` | parsing: names up to `]`, over lines (458 at `at[` when a LeanForth word other than `_` and `*`, or the text's end, comes first); right after `by-rw[ ]`, `by-rewrite[ ]`, `by-rwa[ ]`, `by-change`, `by-symm`, `by-delta`, `by-simp-only[ ]`, `by-simp`, `by-simp[ ]` (453 elsewhere) | read: the names (and `\|-` or `⊢` for the goal, or `*` alone) become the step's location | Runs the tactic at each hypothesis named, then at the goal when named (455 unknown name, reported at the tactic's word; `*`: 99, except the simp words' `at[ * ]` (D.10, D.12); no name, `_`, `*` among names: 454). | `at h ⊢` |
@@ -3232,16 +3232,17 @@ each):
   ported (`n + 0 = n` proved by `rfl`: error 93); `-' h` before `'*`,
   `-' NAME <-`, and taking out a simproc;
 - a hypothesis that is an `∧` inside an `∧` (`h.2.2`: its type is a
-  nested inference, plan FE1c), and an implication used as a
-  rule (`h : c → a = b`: proving `c` needs simp's discharger, slice SL2);
-  a `∀` hypothesis is a rule, but no LeanForth statement can hold one yet
-  (it is unit-tested);
+  nested inference, plan FE1c); an implication or `∀` hypothesis used as
+  a rule (`h : c → a = b`) works, its condition proved by simp's default
+  discharger (D.12, "Rules with a side condition");
 - a rule whose two sides are the same term or may swap (`h : True`, used
   as `True = True`, or `Nat.add_comm`: Lean's permutation rules);
 - a definition to unfold (`' Nat.add`), a term in `<< >>`, a theorem
   declared earlier in the same LeanForth text;
-- a library theorem that needs a side condition proved (Lean's
-  discharger; an instance it needs is found, as Lean finds it);
+- a side condition the discharger leaves to a step not ported yet: an
+  equation theorem's hypothesis no local proves (Lean's `unifyEq?`), or a
+  nested simp that reaches a case of this list (D.12, "Rules with a side
+  condition"); an instance a rule needs is found, as Lean finds it;
 - unification Lean does that LeanForth's does not yet (`6` against
   `2 * 3`);
 - the goal's parts below a `let` or a `match`; a `∀` whose domain, a
@@ -3478,7 +3479,10 @@ Not supported yet (error 99, exit 2), never another route than Lean's:
 - a lemma the library's export lacks (a `_simp_N` helper, or a lemma of
   a module the export leaves out) reached in Lean's candidate order before
   the lemma that rewrites;
-- a lemma with a side condition (the discharger is not ported), a lemma
+- a side condition whose nested simp reaches a step not ported (with
+  the default set, `b ≤ a` meets `Std.le_refl._simp_1`, whose
+  unification the front end cannot finish yet:
+  `tests/front/tactics/simp-disch/u-default-set.lf`), a lemma
   whose recorded index keys are not its statement's (Lean's `no_index`),
   a projection or matcher head the set's names to unfold (`simp_unfold`)
   would reduce (its other names unfold as `simp [f]`'s, below);
@@ -3594,6 +3598,64 @@ is `cnt4._simp_1_4` as in Lean). With equation data written before
 2026-12-04, which does not say so, or a definition whose moves the data
 could not record (31 of Init's, such as `Array.binSearchAux`), such a
 helper is not supported yet (99), never given another name than Lean's.
+
+**Rules with a side condition: the discharger** (simp family slice 3a).
+A rule may hold only under a condition: `Nat.sub_add_cancel : m ≤ n →
+n - m + m = n` rewrites `a - b + b` to `a` only when `b ≤ a` holds. In
+`by-simp-only[ ]` and `by-simp[ ]` such a rule, a library theorem or a
+hypothesis `h : c → l = r` or `h : c → p` (also under `∀`), is used as
+Lean's simp uses it: once its left side matches, each condition is handed
+to Lean's default discharger, which
+- simplifies the condition with the same rules (a nested simp); when it
+  becomes `True`, its proof proves the condition (`of_eq_true`);
+- closes an equation whose one side is still unknown by `rfl`;
+- proves a hypothesis of the shape `x = 0 → False` (a `match`
+  equation's "this case did not apply") by a hypothesis of the goal of
+  that type, the newest first;
+- goes at most two conditions deep (Lean's `maxDischargeDepth`, 2): a
+  condition of a condition of a condition is not proved.
+
+A condition it does not prove skips the rule, without an error (another
+rule may still apply; nothing changed is 500). Lean does not use the
+goal's other hypotheses for an ordinary condition: `h : b ≤ a` must be
+in the brackets.
+
+| Form | Example |
+|---|---|
+| Mathematics | from $h : b \le a$, $(a - b) + b = a$ |
+| LeanForth | `Nat explicit: a  Nat explicit: b  b a ≤ explicit: h  a b - b + a =` proved by `by-simp-only[ ' Nat.sub_add_cancel ' h ]` |
+| Lean | `theorem d_hyp (a b : Nat) (h : b ≤ a) : a - b + b = a := by simp only [Nat.sub_add_cancel, h]` |
+
+```
+theorem d_hyp
+  Nat explicit: a Nat explicit: b
+  b a ≤ explicit: h
+  a b - b + a =
+:= by
+  by-simp-only[ ' Nat.sub_add_cancel ' h ]
+end d_hyp
+```
+
+`a - b + b` matches `Nat.sub_add_cancel`'s left side; its condition
+`b ≤ a` becomes `True` by `h`, so `a - b + b` becomes `a` and `a = a`
+becomes `True`. With `' Nat.le_add_right` instead of `' h`, the nested
+simp proves `a ≤ a + c` by that rule; with hypotheses `h1 : p → q`,
+`h2 : r → p` and `hr : r`, `by-simp-only[ ' h1 ' h2 ' hr ]` proves `q` two
+conditions deep. Every example of
+`tests/front/tactics/simp-disch/disch.lf` runs as
+
+```console
+$ bin/leanforth check --env tests/front/simp-slice.ndjson \
+    --elab-data tests/front/simp-slice.elab.ndjson tests/front/tactics/simp-disch/disch.lf
+```
+
+and its `check.py` compares each term with pinned Lean's node for node,
+with four wrong twins Lean refuses as LeanForth does (500: a condition in
+the context only, one the nested simp cannot prove, no `rfl`, three
+conditions deep). Not supported yet (99): an equation theorem's
+hypothesis no hypothesis of the goal proves (Lean then tries `unifyEq?`),
+and a nested simp that reaches a step not ported (the default set's
+`Std.le_refl._simp_1` at `b ≤ a`).
 
 **Dependent arguments.** Where Lean's simp would run `dsimp` on an
 argument (a type, or an argument others depend on), `by-simp` keeps the

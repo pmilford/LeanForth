@@ -32,6 +32,7 @@
 \   lf-meta-const-named? ( t c-addr u -- flag ): t is that constant
 \   (isConstOf); lf-meta-head ( t -- head ): getAppFn; lf-meta-head-name
 \   ( t -- name true | false ): getAppFn.constName?;
+\   lf-meta-mvar-headed? ( t -- flag ): getAppFn.isMVar;
 \   lf-meta-app-of? ( t n c-addr u -- flag ): t has n arguments and the
 \   constant of the dotted name at its head (Lean's match_expr shapes);
 \   lf-meta-nth-arg ( t i n -- a ): argument i, the first 0, of such a t;
@@ -154,6 +155,8 @@ lf-tag-lam lf-tag-pi lf-tag-let lf-tag-let-nondep 4 lf-tags constant eq-named-ta
 \ The name of the constant at t's head (Lean's getAppFn.constName?).
 : lf-meta-head-name ( t -- name true | false )
   lf-meta-head dup lf-term-const? if lf-const-name true else drop false then ;
+\ Whether t's head is a metavariable (Lean's getAppFn.isMVar).
+: lf-meta-mvar-headed? ( t -- flag ) lf-meta-head lf-mvar? ;
 \ Shapes: n arguments and a constant of the name at the head (Lean's
 \ match_expr); argument i, the first 0, of t with n arguments.
 : lf-meta-app-of? ( t n c-addr u -- flag )

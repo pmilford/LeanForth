@@ -99,7 +99,27 @@ lv1 1 s" outParam" cn lf-lctx-local made constant fo
 T{ fdom nat lf-term-pi must lf-infer fo nat lf-term-pi must lf-infer
    -> -1 outcome-unsupported -1 outcome-invalid }T
 T{ nat fk 0 bv let lf-infer -> -1 outcome-unsupported }T
-T{ nat 0 bv lam fk app lf-infer -> -1 outcome-unsupported }T
+\ A lambda at an application's head (a beta redex, as simp's rewrite with
+\ a hypothesis rule makes): its type inferred nested, then the arguments
+\ put in (inferAppType): (fun x => x) k is Nat; (fun x => Eq.refl x) k is
+\ k = k. Inside a lambda its binders are closed and popped above the
+\ enclosing one's: fun y => (fun x => Eq.refl x) y is ∀ y, y = y (the
+\ enclosing y must stay free while the inner pi is made, then be closed).
+T{ nat 0 bv lam fk app nat infer= -> true outcome-ok }T
+T{ nat 0 bv eq-refl lam fk app fk fk eq infer= -> true outcome-ok }T
+T{ nat nat 0 bv eq-refl lam 0 bv app lam  nat 0 bv 0 bv eq lf-term-pi must infer=
+   -> true outcome-ok }T
+\ The inner body over the enclosing binder too: fun y => (fun x => x = y)
+\ y is Nat → Prop; fun y => (fun x => x) y is Nat → Nat.
+T{ nat nat 0 bv 1 bv eq lam 0 bv app lam  nat l0 sort lf-term-pi must infer=
+   -> true outcome-ok }T
+T{ nat nat 0 bv lam 0 bv app lam nat>nat infer= -> true outcome-ok }T
+\ The enclosing binder of another type than the inner one's: fun (y :
+\ Prop) => (fun x : Nat => x) k is Prop → Nat (closed over the
+\ enclosing y too, the inner pi would take k for y: Nat → Nat).
+T{ l0 sort nat 0 bv lam fk app lam  l0 sort nat lf-term-pi must infer= -> true outcome-ok }T
+\ A head lambda whose type keeps a metavariable: unsupported, as a lambda.
+T{ nat fu lam fk app lf-infer -> -1 outcome-unsupported }T
 \ A lambda argument put in for a bound variable at an application's head
 \ is applied by a beta step: Nat.rec's type `motive t` with a lambda
 \ motive; under a binder of the type the argument is that binder's loose

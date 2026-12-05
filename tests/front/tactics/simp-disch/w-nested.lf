@@ -1,0 +1,11 @@
+\ Wrong twin of d_nested: the nested simp cannot prove b ≤ a + c with
+\ Nat.le_add_right (its left side n ≤ n + k needs b to be a), so the rule
+\ is skipped and simp makes no progress.
+\ Lean: theorem w_nested (a b c : Nat) : a + c - b + b = a + c := by
+\   simp only [Nat.sub_add_cancel, Nat.le_add_right]
+theorem w_nested
+  Nat explicit: a Nat explicit: b Nat explicit: c
+  a c + b - b + a c + =
+:= by
+  by-simp-only[ ' Nat.sub_add_cancel ' Nat.le_add_right ]
+end w_nested

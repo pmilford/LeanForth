@@ -1,0 +1,14 @@
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"d_hyp","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a b : Nat\nh : b ≤ a\n⊢ a - b + b = a","goals_after":[],"parent":0,"source":"14:3","step":1,"tactic":"simp","word":"by-simp-only["}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"d_nested","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a c : Nat\n⊢ a + c - a + a = a + c","goals_after":[],"parent":0,"source":"25:3","step":1,"tactic":"simp","word":"by-simp-only["}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"d_rfl","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"x : Nat\nhr : (a b : Nat) → a = b → a + 0 = b\n⊢ x + 0 = x","goals_after":[],"parent":0,"source":"37:3","step":1,"tactic":"simp","word":"by-simp-only["}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"d_skip","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a b : Nat\n⊢ a - b + b + 0 = a - b + b","goals_after":[],"parent":0,"source":"48:3","step":1,"tactic":"simp","word":"by-simp-only["}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"d_depth2","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"p q r : Prop\nh1 : p → q\nh2 : r → p\nhr : r\n⊢ q","goals_after":[],"parent":0,"source":"60:3","step":1,"tactic":"simp","word":"by-simp-only["}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"d_assume","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"x : Nat\np : Prop\nh0 : x = 0 → False\nh1 : ∀ (a : x = 0 → False), p\n⊢ p","goals_after":[],"parent":0,"source":"74:3","step":1,"tactic":"simp","word":"by-simp-only["}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"d_assume2","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"x : Nat\np : Prop\nh0 : (n : Nat) → x = n + 1 → False\nh1 : ∀ (a : (n : Nat) → x = n + 1 → False), p\n⊢ p","goals_after":[],"parent":0,"source":"86:3","step":1,"tactic":"simp","word":"by-simp-only["}

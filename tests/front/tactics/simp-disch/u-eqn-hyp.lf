@@ -1,0 +1,14 @@
+\ Not supported yet (99): an equation theorem's hypothesis (x = 0 →
+\ False) that no local of the context proves goes on to Lean's
+\ dischargeEqnThmHypothesis? (unifyEq?), not ported yet; LeanForth
+\ answers 99, never a skipped rule. Lean refuses it: its unifyEq? and
+\ nested simp both fail, so `simp` made no progress.
+\ Lean: theorem u_eqn_hyp (x : Nat) (p : Prop) (h1 : (x = 0 → False) → p) : p := by
+\   simp only [h1]
+theorem u_eqn_hyp
+  Nat explicit: x Prop explicit: p
+  x 0 = False -> p -> explicit: h1
+  p
+:= by
+  by-simp-only[ ' h1 ]
+end u_eqn_hyp

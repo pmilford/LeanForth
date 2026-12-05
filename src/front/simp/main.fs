@@ -19,6 +19,13 @@
 \   unsupported); the dsimp guard keeps every node but a raw literal, let,
 \   projection or annotation. t must be in lf-simp-set-new's empty set.
 \ - lf-simp-steps ( -- n ): the steps the last lf-simp took (numSteps).
+\ - lf-simp-lctx-init ( -- n ): the locals of the context the run began
+\   in (Simp.Context.lctxInitIndices, Types.lean:117, set when the
+\   context is made, :196): a binder visit's locals come after them
+\   (simp/discharge.fs's dischargeUsingAssumption? passes those over).
+\ - lf-simp-unfolding? ( -- flag ): whether the run is Meta.unfold's
+\   (lf-simp-unfold), whose methods have no discharger (Methods.discharge?'s
+\   default none, Types.lean:429).
 \ - lf-simp-nested ( e -- e' h ): Simp.simp of e inside the walk running
 \   (a simproc's or the discharger's nested simp, Lean's simp in SimpM):
 \   its visits on the same frames, from the cells then in use (frame.fs's
@@ -121,6 +128,7 @@ require ./rewrite.fs
 begin-structure /sm
   field: sm-steps  field: sm-max
   field: sm-unfold   \ Meta.unfold's theorem record + 1 (lf-simp-unfold), else 0
+  field: sm-lctx0    \ the locals when the run began (lctxInitIndices)
 end-structure
 /sm context-record: sm
 /memo context-record: sm-cache
@@ -142,6 +150,8 @@ end-structure
 : sm-pop ( -- ) sm-acts slab-drop ;
 : lf-simp-steps ( -- n ) sm sm-steps @ ;
 : sm-unfolding? ( -- flag ) sm sm-unfold @ 0<> ;
+synonym lf-simp-unfolding? sm-unfolding?   ( -- flag )
+: lf-simp-lctx-init ( -- n ) sm sm-lctx0 @ ;
 
 \ ---- Visits: opened with their continuation (frame-open), refused as
 \ the frames refuse (fuel, room) or with sm-depth-max in progress.
@@ -470,7 +480,7 @@ defer sm-loop-call ( e cont -- e frames xt )
   1 2 sm-cache memo-ready lf-must ;
 : sm-ready ( max -- )
   sm-frames frame-busy? if lf-unported then
-  sm sm-max ! 0 sm sm-steps ! 0 sm sm-unfold !
+  sm sm-max ! 0 sm sm-steps ! 0 sm sm-unfold ! lf-mctx-view lf-view-count sm sm-lctx0 !
   sm-acts slab-clear sm-xs slab-clear sm-cache-ready
   lf-simp-rewrite-reset sm-frames frame-reset max-n sm-frames frame-budget drop ;
 : sm-root ( e frames cont -- e frames xt ) nip sm-simp-call ;

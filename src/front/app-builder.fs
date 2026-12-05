@@ -7,6 +7,7 @@
 \ Public words (stack effect; the Lean function, AppBuilder.lean line):
 \   lf-mk-const ( c-addr u l1..ln n -- e )  mkConst name [l1, ..., ln]
 \   lf-mk-const0 ( c-addr u -- e ), lf-mk-const1 ( c-addr u l -- e )
+\   lf-level-zero-node ( -- l )            Level.zero, for lf-mk-const1
 \   lf-mk-const-id ( name l1..ln n -- e )  the same of a name ID
 \       (Expr.constLevels! is core/constant-term-boundary.fs's lf-const-levels)
 \   lf-mk-app ( f a -- e ), lf-mk-app-n ( f a1..an n -- e )  mkApp, mkAppN
@@ -134,7 +135,7 @@ require ./synth.fs
 require ./telescope.fs
 
 16 constant abl-most     \ levels or arguments a builder call takes
-0 constant abl-level-zero   \ the zero level's node (core/levels.fs)
+0 constant lf-level-zero-node   \ Level.zero: core/levels.fs's record 0
 abl-most cells context-record: abl-cells
 \ x1 .. xn kept in order (x1 first) in abl-cells.
 : abl-stored ( x1..xn n -- addr n )
@@ -203,7 +204,7 @@ abl-most cells context-record: abl-cells
   over abl-refl? if nip exit then dup abl-refl? if drop exit then
   over abl-infer-d over abl-infer-d >r abl-eq r> abl-eq >r 2drop r> abl-trans ;
 : lf-mk-expected-prop-hint ( h p -- h' )
-  s" id" abl-level-zero lf-mk-const1 swap lf-mk-app swap lf-mk-app ;
+  s" id" lf-level-zero-node lf-mk-const1 swap lf-mk-app swap lf-mk-app ;
 
 \ ---- mkExpectedTypeHint (35), mkAbsurd (77), mkFalseElim (83): the
 \ constant at the level of the type it proves (getLevel).

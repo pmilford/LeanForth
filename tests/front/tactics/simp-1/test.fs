@@ -102,10 +102,15 @@ s" Decidable" lf-mk-const0 p0 lf-mk-app s" i" binder constant i0
   n0 lf-mk-app ;
 T{ ite-n simp nip -> lf-simp-none }T
 \ eq_true (h : p) : p = True as a rule at p: h, a proposition, is left
-\ unassigned by the left side (the discharger, SL2): unsupported.
+\ unassigned by the left side, so the default discharger (simp/
+\ discharge.fs) simplifies p again, which tries eq_true again, two
+\ discharges deep, where the third is refused (maxDischargeDepth): p is
+\ not proved, so p stays (the rule skipped, no error). Outside a simp run
+\ the discharger's nested simp is invalid (main.fs's lf-simp-nested).
 s" eq_true" set-of
 : rw-post ( e -- ) lf-simp-post false lf-simp-rewrite? drop 2drop ;
-T{ p0 ' rw-post code1 lf-meta-outcome -> outcome-unsupported }T
+T{ p0 simp -> p0 lf-simp-none }T
+T{ p0 ' rw-post code1 lf-meta-outcome -> outcome-invalid }T
 \ ite_congr: Lean's isPerm holds (its sides' metavariables unify), so
 \ it is a perm theorem: unsupported (acLt, SL3d).
 : add-ite-congr ( -- ) s" ite_congr" set-of ;
@@ -255,9 +260,12 @@ f0 a0 lf-mk-app g0 a0 lf-mk-app lf-mk-eq s" hfg" binder constant hfg0
 lf-simp-set-new  hfg0 true lf-simp-add-hyp
 T{ f0 a0 lf-mk-app simp nip -> hfg0 }T
 \ synthesizeArgs: b and c of Nat.eq_add_of_sub_eq (a = c + b) are left
-\ unassigned but need nothing; its hypothesis b ≤ a needs the discharger.
+\ unassigned but need nothing; its hypothesis ?b ≤ n goes to the default
+\ discharger, whose nested simp tries the rule again on ?b and n, two
+\ discharges deep, and gives ?b ≤ n back: not proved, so n stays (pinned
+\ Lean: simp only [Nat.eq_add_of_sub_eq] makes no progress on p n).
 s" Nat.eq_add_of_sub_eq" set-of
-T{ n0 unsupported? -> true }T
+T{ n0 simp -> n0 lf-simp-none }T
 \ Std.le_refl._simp_1 at n <= n: its instance of the class Std.Refl is
 \ left unassigned, which instance synthesis would fill (SL1a-2).
 s" Std.le_refl._simp_1" set-of

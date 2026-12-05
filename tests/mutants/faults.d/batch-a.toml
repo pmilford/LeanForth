@@ -9,7 +9,7 @@
 id = "tb2-hint-level-zero"
 file = "src/front/app-builder.fs"
 old = '''  dup s" id" abl-const-of swap lf-mk-app swap lf-mk-app ;'''
-new = '''  s" id" abl-level-zero lf-mk-const1 swap lf-mk-app swap lf-mk-app ;'''
+new = '''  s" id" lf-level-zero-node lf-mk-const1 swap lf-mk-app swap lf-mk-app ;'''
 test = "$GFORTH tests/front/tactics/batch-a/test.fs"
 reason = "TB2: mkExpectedTypeHint's id at level 0 whatever the type's level (Lean: getLevel)"
 
@@ -17,7 +17,7 @@ reason = "TB2: mkExpectedTypeHint's id at level 0 whatever the type's level (Lea
 id = "tb2-false-elim-level-zero"
 file = "src/front/app-builder.fs"
 old = '''  swap dup s" False.elim" abl-const-of swap lf-mk-app swap lf-mk-app ;'''
-new = '''  swap s" False.elim" abl-level-zero lf-mk-const1 swap lf-mk-app swap lf-mk-app ;'''
+new = '''  swap s" False.elim" lf-level-zero-node lf-mk-const1 swap lf-mk-app swap lf-mk-app ;'''
 test = "$GFORTH tests/front/tactics/batch-a/test.fs"
 reason = "TB2: mkFalseElim at level 0 whatever the target's level"
 
@@ -74,8 +74,8 @@ reason = "TB2: the goal assigned the new goal itself, not @id target goal' (mkEx
 [[fault]]
 id = "tb2-local-with-type-oldest"
 file = "src/front/meta-tactic/assumption.fs"
-old = '''  lf-mctx-view lf-view-count ['] mas-fits? find-last-index ;'''
-new = '''  lf-mctx-view lf-view-count ['] mas-fits? find-index ;'''
+old = ''': lf-local-index-below? ( type n -- k true | false ) ['] mas-fits? find-last-index ;'''
+new = ''': lf-local-index-below? ( type n -- k true | false ) ['] mas-fits? find-index ;'''
 test = "$GFORTH tests/front/tactics/batch-a/test.fs"
 reason = "TB2: findLocalDeclWithType? takes the oldest local that fits, not the newest"
 

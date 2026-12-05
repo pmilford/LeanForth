@@ -144,7 +144,10 @@ T{ lf-simp-set-new hz0 true add-term 0 lf-simp-thm-proof lf-term-second@ lf-meta
 : a=b->a+0=a ( -- t ) a=b a+0 a0 lf-mk-eq lf-term-pi lf-made! s" hc" lfa-intern lf-binder-named ;
 a=b->a+0=a s" hi" binder constant hi0
 T{ lf-simp-set-new hi0 false add-term -> outcome-ok }T
-T{ a+0 simp-outcome -> outcome-unsupported }T
+\ Its hypothesis a = b goes to the default discharger (simp/discharge.fs):
+\ simplified, it stays a = b, no side a metavariable (dischargeRfl) and no
+\ True, so the rule is skipped and a + 0 stays.
+T{ a+0 simp swap a+0 lf-meta-eqv drop -> lf-simp-none true }T
 s" Bool" lf-mk-const0 s" x" binder constant x0
 x0 s" Bool.true" lf-mk-const0 lf-mk-eq lf-mk-not s" hb" binder constant hb0
 T{ lf-simp-set-new hb0 false add-term -> outcome-ok }T

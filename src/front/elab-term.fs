@@ -331,7 +331,7 @@ end-structure
   et-type? ok-then2? 0= if no-result exit then if drop et-postponed else outcome-ok then ;
 : et-anon-whnf ( t -- t' outcome )
   lf-meta-whnf lf-elab-meta ok-then? 0= if no-result exit then
-  dup lf-meta-head lf-mvar? 0= if outcome-ok exit then
+  dup lf-meta-mvar-headed? 0= if outcome-ok exit then
   drop lfa-e-anon-unknown lf-elab-fail no-result ;
 \ Its inductive type's one constructor.
 : et-type-error ( t code -- -1 outcome ) lf-elab-fail-term no-result ;

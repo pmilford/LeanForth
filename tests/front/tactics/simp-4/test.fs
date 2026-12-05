@@ -104,10 +104,13 @@ T{ rewrite-slabs -> 0 0 0 }T
 true disch-yes !
 T{ a0 simp swap c0 = swap dup lf-meta-head h1 = swap lf-term-second@ hp0 = -> true true true }T
 disch0 is lf-simp-discharge
-\ Without a discharger (not ported yet): unsupported, as before, and
-\ the rewrite's frames forgotten with the throw.
+\ The default discharger (simp/discharge.fs, the hook's own since slice
+\ 3a of the simp family): p simplified stays p, neither True nor an
+\ equation, so h1 is skipped and h2 rewrites a to b; the rewrite's frames
+\ given back.
 with-hyps
-T{ a0 ' simp thrown rewrite-slabs -> outcome-unsupported 0 0 0 }T
+T{ ' lf-simp-discharge defer@ ' lf-simp-discharge-default = -> true }T
+T{ a0 simp rewrite-slabs -> b0 h2 0 0 0 }T
 
 \ ---- 3. Every heap allocation of a nested run refused in turn: full or
 \ the answer.

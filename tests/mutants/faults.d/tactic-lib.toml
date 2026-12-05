@@ -264,8 +264,8 @@ reason = "a2-i mkCongrArg (AppBuilder.lean:212): fType.arrow? not checked; a fun
 [[fault]]
 id = "lib-prop-hint-order"
 file = "src/front/app-builder.fs"
-old = '''  s" id" abl-level-zero lf-mk-const1 swap lf-mk-app swap lf-mk-app ;'''
-new = '''  s" id" abl-level-zero lf-mk-const1 rot lf-mk-app swap lf-mk-app ;'''
+old = '''  s" id" lf-level-zero-node lf-mk-const1 swap lf-mk-app swap lf-mk-app ;'''
+new = '''  s" id" lf-level-zero-node lf-mk-const1 rot lf-mk-app swap lf-mk-app ;'''
 test = "GFORTH=$GFORTH python3 tests/front/check_whnf.py --golden"
 reason = "a2-i mkExpectedPropHint (AppBuilder.lean:29): id's arguments swapped (rw's replaceTargetEq uses it)"
 

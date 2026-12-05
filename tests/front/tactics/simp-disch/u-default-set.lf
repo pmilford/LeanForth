@@ -1,0 +1,13 @@
+\ Not supported yet (99), Lean accepts it: with the default simp set the
+\ discharger's nested simp of b ≤ a tries Std.le_refl._simp_1, whose
+\ unification with b ≤ a the front end's isDefEq cannot finish yet (the
+\ Init harness's sr-unifies? refusals, simp family slice 3a item 5).
+\ Lean: theorem u_default (a b : Nat) (h : b ≤ a) : a - b + b = a := by
+\   simp [Nat.sub_add_cancel, h]
+theorem u_default
+  Nat explicit: a Nat explicit: b
+  b a ≤ explicit: h
+  a b - b + a =
+:= by
+  by-simp[ ' Nat.sub_add_cancel ' h ]
+end u_default

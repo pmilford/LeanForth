@@ -13,8 +13,8 @@ reason = "a2-iii: findLocalDeclWithType? takes an implementation detail"
 [[fault]]
 id = "assumption-oldest-first"
 file = "src/front/meta-tactic/assumption.fs"
-old = '''  lf-mctx-view lf-view-count ['] mas-fits? find-last-index ;'''
-new = '''  lf-mctx-view lf-view-count ['] mas-fits? find-index ;'''
+old = ''': lf-local-index-below? ( type n -- k true | false ) ['] mas-fits? find-last-index ;'''
+new = ''': lf-local-index-below? ( type n -- k true | false ) ['] mas-fits? find-index ;'''
 test = "GFORTH=$GFORTH python3 tests/front/tactics/assumption/check.py"
 reason = "a2-iii: the oldest local that fits is taken, not the newest (as_newest takes h1)"
 

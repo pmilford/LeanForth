@@ -889,7 +889,7 @@ defer de-quick-x ( -- )
 : de-quick-other ( -- )
   de-eqv? if lf-lb-true de-return exit then
   de-t de-s de-eta1 de-s de-t de-eta1 or if lf-lb-true de-return exit then
-  de-t lf-meta-head lf-mvar? de-s lf-meta-head lf-mvar? or
+  de-t lf-meta-mvar-headed? de-s lf-meta-mvar-headed? or
   if de-quick-heads else lf-lb-undef de-return then ;
 : de-quick-same ( tag -- )
   case lf-tag-lit of de-quick-lit endof  lf-tag-str of de-quick-str endof

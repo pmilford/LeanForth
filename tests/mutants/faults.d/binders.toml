@@ -88,8 +88,8 @@ reason = "statement slice B: a pi's domain or a lambda's body that is a pi is no
 [[fault]]
 id = "sb-infer-imax-past-base"
 file = "src/front/infer.fs"
-old = '''  begin over if-xs slab-count < while'''
-new = '''  begin if-xs slab-count 0> while'''
+old = ''': if-imaxes ( base lvl -- lvl' outcome ) if-above ['] if-imax-step ok-fold ;'''
+new = ''': if-imaxes ( base lvl -- lvl' outcome ) nip 0 swap if-above ['] if-imax-step ok-fold ;'''
 test = "$GFORTH tests/front/infer.fs"
 reason = "statement slice B: a nested pi's levels take the enclosing telescope's binders too"
 

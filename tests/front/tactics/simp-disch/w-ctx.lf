@@ -1,0 +1,13 @@
+\ Wrong twin: h in the context but not among the rules. Lean's default
+\ discharger does not look at the context for an ordinary side condition
+\ (only an equation theorem's hypothesis goes to the assumption path),
+\ so b ≤ a stays and simp makes no progress.
+\ Lean: theorem w_ctx (a b : Nat) (h : b ≤ a) : a - b + b = a := by
+\   simp only [Nat.sub_add_cancel]
+theorem w_ctx
+  Nat explicit: a Nat explicit: b
+  b a ≤ explicit: h
+  a b - b + a =
+:= by
+  by-simp-only[ ' Nat.sub_add_cancel ]
+end w_ctx

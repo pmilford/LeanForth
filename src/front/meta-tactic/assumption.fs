@@ -16,6 +16,9 @@
 \       with plain isDefEq (the configuration in force): the place k of
 \       the newest local, no implementation detail, whose type is defeq
 \       type (contradiction's search for h : p beside h' : ¬ p)
+\   lf-local-index-below? ( type n -- k true | false )  the same among
+\       the context's first n locals only (simp's dischargeUsingAssumption?,
+\       Simp/Rewrite.lean:576: no local at or past lctxInitIndices)
 \ Lean call list: withContext -> lf-with-goal (meta-must.fs);
 \ checkNotAssigned -> lf-goal-not-assigned (goal.fs); getType ->
 \ lf-goal-type; getLCtx/findDeclRevM? -> the goal's view (lctx-views.fs,
@@ -49,8 +52,9 @@ require ./goal.fs
 : mas-fits? ( type k -- type flag )
   lf-mctx-view swap lf-view-local dup lf-local-detail? if drop false exit then
   lf-local-fvar lf-fvar-type over swap lf-defeq! ;
+: lf-local-index-below? ( type n -- k true | false ) ['] mas-fits? find-last-index ;
 : lf-local-index-with-type? ( type -- k true | false )
-  lf-mctx-view lf-view-count ['] mas-fits? find-last-index ;
+  lf-mctx-view lf-view-count lf-local-index-below? ;
 \ assumption's search, with synthetic opaque metavariables assignable.
 : mas-find ( type -- k true | false )
   ['] lf-local-index-with-type? lf-with-assignable-opaque ;

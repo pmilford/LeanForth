@@ -55,6 +55,8 @@
 \       (lf-binder-local), given to xt ( fvar -- ) in order, a body that is
 \       no pi whnf'd likewise; the locals left open for the caller's
 \       scope (lf-with-new-locals)
+\   lf-forall-telescope ( type xt -- body )  forallTelescope (Basic.lean:
+\       1595): the same with no whnf; the body the first node that is no pi
 \   lf-let-decl-new ( type val name nondep -- fvar view' )  mkFreshFVarId
 \       and LocalContext.mkLetDecl: a new let variable of type and value
 \       val (with nondep a have, its value hidden: Lean's nondep := true),
@@ -166,6 +168,11 @@ synonym lf-local-push tl-pushed   ( fvar name bi -- fvar view' )
   dup lf-whnf! dup lf-term-pi? if nip true else drop false then ;
 : lf-forall-open ( type xt -- body )
   swap begin dup lf-term-pi? if tl-open-pi true else tl-pi-reduced then 0= until nip ;
+\ forallTelescope (Basic.lean:1595, forallTelescopeReducingAuxAux with
+\ reducing false, :1586): the same with no whnf, the body the first node
+\ that is no pi (simp's dischargeRfl, simp/discharge.fs).
+: lf-forall-telescope ( type xt -- body )
+  swap begin dup lf-term-pi? while tl-open-pi repeat nip ;
 
 \ ---- forallMetaTelescopeReducing: a frame per telescope open.
 begin-structure /tlf

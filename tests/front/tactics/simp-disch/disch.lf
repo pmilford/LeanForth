@@ -1,0 +1,87 @@
+\ Simp family slice 3a (plan row 9.4.8z19): rules with a side condition,
+\ proved by simp's default discharger (src/front/simp/discharge.fs). Lean
+\ twins: disch.lean, each term node for node pinned Lean's.
+
+\ Through a hypothesis in the rule list: the side condition b ≤ a is
+\ simplified, h makes it True, of_eq_true (eq_true h) is h.
+\ Lean: theorem d_hyp (a b : Nat) (h : b ≤ a) : a - b + b = a := by
+\   simp only [Nat.sub_add_cancel, h]
+theorem d_hyp
+  Nat explicit: a Nat explicit: b
+  b a ≤ explicit: h
+  a b - b + a =
+:= by
+  by-simp-only[ ' Nat.sub_add_cancel ' h ]
+end d_hyp
+
+\ By the nested simp with another rule (Nat.le_add_right, a helper
+\ d_nested._simp_1_1 made of it): of_eq_true of the helper's proof.
+\ Lean: theorem d_nested (a c : Nat) : a + c - a + a = a + c := by
+\   simp only [Nat.sub_add_cancel, Nat.le_add_right]
+theorem d_nested
+  Nat explicit: a Nat explicit: c
+  a c + a - a + a c + =
+:= by
+  by-simp-only[ ' Nat.sub_add_cancel ' Nat.le_add_right ]
+end d_nested
+
+\ By rfl (dischargeRfl): hr's a = b with b a metavariable the left side
+\ x + 0 leaves; Eq.mpr (x = x) (x = x) (Eq.refl _) (rfl x).
+\ Lean: theorem d_rfl (x : Nat) (hr : ∀ a b : Nat, a = b → a + 0 = b) :
+\   x + 0 = x := by simp only [hr]
+theorem d_rfl
+  Nat explicit: x
+  Nat explicit: a Nat explicit: b  a b =  a 0 + b =  ->  ∀ ∀ explicit: hr
+  x 0 + x =
+:= by
+  by-simp-only[ ' hr ]
+end d_rfl
+
+\ Not dischargeable: b ≤ a stays, so Nat.sub_add_cancel is skipped (no
+\ error) and Nat.add_zero does the rest.
+\ Lean: theorem d_skip (a b : Nat) : a - b + b + 0 = a - b + b := by
+\   simp only [Nat.sub_add_cancel, Nat.add_zero]
+theorem d_skip
+  Nat explicit: a Nat explicit: b
+  a b - b + 0 +  a b - b + =
+:= by
+  by-simp-only[ ' Nat.sub_add_cancel ' Nat.add_zero ]
+end d_skip
+
+\ Two discharges deep, the most (maxDischargeDepth 2): q needs p (h1),
+\ p needs r (h2), r is True by hr.
+\ Lean: theorem d_depth2 (p q r : Prop) (h1 : p → q) (h2 : r → p) (hr : r) : q := by
+\   simp only [h1, h2, hr]
+theorem d_depth2
+  Prop explicit: p Prop explicit: q Prop explicit: r
+  p q -> explicit: h1  r p -> explicit: h2  r explicit: hr
+  q
+:= by
+  by-simp-only[ ' h1 ' h2 ' hr ]
+end d_depth2
+
+\ An equation-theorem hypothesis (isEqnThmHypothesis: x = 0 → False)
+\ proved by a local of the context, h0, not in the rule list
+\ (dischargeUsingAssumption?).
+\ Lean: theorem d_assume (x : Nat) (p : Prop) (h0 : x = 0 → False)
+\   (h1 : (x = 0 → False) → p) : p := by simp only [h1]
+theorem d_assume
+  Nat explicit: x Prop explicit: p
+  x 0 = False -> explicit: h0
+  x 0 = False -> p -> explicit: h1
+  p
+:= by
+  by-simp-only[ ' h1 ]
+end d_assume
+
+\ The same under a binder the body uses: ∀ n, x = n + 1 → False.
+\ Lean: theorem d_assume2 (x : Nat) (p : Prop) (h0 : ∀ n, x = n + 1 → False)
+\   (h1 : (∀ n, x = n + 1 → False) → p) : p := by simp only [h1]
+theorem d_assume2
+  Nat explicit: x Prop explicit: p
+  Nat explicit: n  x n 1 + = False ->  ∀ explicit: h0
+  Nat explicit: n  x n 1 + = False ->  ∀  p -> explicit: h1
+  p
+:= by
+  by-simp-only[ ' h1 ]
+end d_assume2

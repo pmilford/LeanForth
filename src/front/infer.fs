@@ -7,7 +7,8 @@
 \   instantiated (inferConstType; another number of levels is invalid, as
 \   Lean throws); a free variable: its local declaration's type; a
 \   metavariable: its declaration's type; Sort u: Sort (u + 1);
-\ - an application f a1 .. an whose head is one of those (inferAppType):
+\ - an application f a1 .. an whose head is one of those or a lambda
+\   (a beta redex; the lambda's type nested as below) (inferAppType):
 \   the head's type with each pi's bound variable instantiated by the
 \   next argument, with beta where a bound variable heads an application
 \   (instantiateBetaRevRange); a type that is no pi is reduced by whnfCore
@@ -194,8 +195,9 @@ lf-tag-fvar lf-tag-mvar lf-tag-symbolic-sort lf-tag-lam 4 lf-tags constant if-in
 : if-flush-rest ( type j -- type' outcome ) if-n swap if-flush ;
 : if-args-in ( type -- type' outcome )
   0 if-n ['] if-enter ok-each ['] if-flush-rest ok-apply2 ;
-\ A spine's head is no application; a lambda, pi or let there answers
-\ unsupported (if-leaf), a projection is inferred below. The head's type
+\ A spine's head is no application; a pi or let there answers
+\ unsupported (if-leaf), a projection and a lambda are inferred below
+\ (if-head-type). The head's type
 \ comes first, then the arguments fill if-args: inferring a projection's
 \ structure uses if-args too.
 : if-leaf-type ( head -- type outcome ) dup if-tag if-leaf ;
@@ -264,8 +266,16 @@ lf-tag-fvar lf-tag-mvar lf-tag-symbolic-sort lf-tag-lam 4 lf-tags constant if-in
 : if-proj-type ( p -- type outcome )
   if-p ! if-e-type ['] if-params-in ok-apply ['] if-fields ok-apply
   ['] if-domain ok-apply ;
+\ A lambda at an application's head (a beta redex: simp's rewrite with a
+\ hypothesis rule, fun h => eq_true (h1 h) applied): its type by
+\ inferLambdaType (below), its binders above the enclosing telescope's
+\ and popped again, as Lean's inferAppType infers any head. A
+\ projection's structure headed by a lambda stays unsupported (if-leaf:
+\ its body's projections would share if-state's record).
+defer if-lam-head ( lam -- type outcome )
 : if-head-type ( head -- type outcome )
-  dup lf-proj? if if-proj-type else if-leaf-type then ;
+  dup lf-proj? if if-proj-type exit then
+  dup if-lam? if if-lam-head exit then if-leaf-type ;
 : if-app ( term -- type outcome ) ['] if-head-type if-body-by ;
 
 \ ---- Lambdas (inferLambdaType, with mkForallFVars): each binder opened
@@ -278,7 +288,9 @@ lf-tag-fvar lf-tag-mvar lf-tag-symbolic-sort lf-tag-lam 4 lf-tags constant if-in
 1 cells context-slab: if-xs     \ the telescope's free variables, first first
 1 cells context-slab: if-lams   \ and the lambdas they opened
 : if-x ( i -- fvar ) if-xs slab-at @ ;
-: if-xs-at ( -- addr ) 0 if-xs slab-at ;
+\ The variables from cell base to cell i of if-xs: those a telescope
+\ opened above an enclosing one's (base: the count when it began).
+: if-span ( base i -- addr n ) over - swap if-xs slab-at swap ;
 : if-holes? ( term -- flag ) lf-meta-mvar-free? 0= ;
 : if-open ( lam -- body outcome )
   dup if-lams slab-push ok-then? 0= if no-result exit then
@@ -293,26 +305,42 @@ lf-tag-fvar lf-tag-mvar lf-tag-symbolic-sort lf-tag-lam 4 lf-tags constant if-in
     swap if-open ok-then? 0= if nip no-result exit then swap
   repeat drop outcome-ok ;
 : if-telescope ( term -- body outcome ) lf-tag-lam if-opened ;
-: if-abstract ( term n -- term' outcome )
-  swap lf-instantiate-mvars ok-then? 0= if nip no-result exit then swap
-  over if-holes? if 2drop -1 outcome-unsupported exit then
-  if-xs-at swap lf-meta-abstract ;
+\ A term instantiated first (mkBinding's instantiateMVars); one that still
+\ holds a metavariable (elimMVarDeps) unsupported. Then abstracted over
+\ the variables of if-xs from cell base to cell i.
+: if-ready ( term -- term' outcome )
+  lf-instantiate-mvars ok-then? 0= if no-result exit then
+  dup if-holes? if drop -1 outcome-unsupported else outcome-ok then ;
+: if-over ( term base i -- term' outcome ) if-span lf-meta-abstract ;
 : if-pi-named ( i pi -- pi outcome ) swap if-lams slab-at @ lf-meta-named ;
 : if-pi-made ( body i dom -- pi outcome )
   rot lf-term-pi room-result ['] if-pi-named ok-apply2 ;
-: if-pi ( body i -- pi outcome )
-  dup if-x lf-fvar-type over if-abstract ['] if-pi-made ok-apply3 ;
-: if-close ( type -- type' outcome )
-  if-xs slab-count tuck if-abstract ok-then? 0= if nip no-result exit then
-  swap begin dup 0> while 1- tuck if-pi ok-then? 0= if nip no-result exit then swap repeat
-  drop outcome-ok ;
+\ Variable i's domain over the variables from base before it.
+: if-dom-over ( base i dom -- dom' outcome ) -rot if-over ;
+: if-dom ( base i -- dom outcome )
+  dup if-x lf-fvar-type if-ready ['] if-dom-over ok-apply3 ;
+: if-pi ( body base i -- pi outcome ) tuck if-dom ['] if-pi-made ok-apply3 ;
+\ mkForallFVars over the variables above base: the type abstracted over
+\ them, then a pi for each, the newest first, each popped once closed, so
+\ that the enclosing telescope's are left as they were.
+: if-x-drop ( -- ) if-xs slab-drop if-lams slab-drop ;
+\ ok-fold's arguments for a step ( x k base -- x' outcome ) run once for
+\ each variable above base, each step popping one.
+: if-above ( base x -- x n base ) swap dup if-xs slab-since swap ;
+: if-pi-last ( type k base -- pi outcome )
+  nip if-xs slab-count 1- if-pi if-x-drop ;
+: if-close-at ( base type -- base type' outcome ) over if-xs slab-count if-over ;
+: if-closing ( base type -- type' outcome ) if-above ['] if-pi-last ok-fold ;
+: if-close ( base type -- type' outcome )
+  if-ready ['] if-close-at ok-apply ['] if-closing ok-apply2 ;
 \ A lambda's body or a pi's domain that is itself a pi: its type by
 \ inferForallType, nested (statement slice B: (p → q) → q, fun x => ∀ y,
 \ p); its binders pushed above the enclosing telescope's and popped again.
 defer if-nested ( pi -- type outcome )
 : if-body ( term -- type outcome ) dup if-tag lf-tag-pi = if if-nested exit then if-app ;
 : if-lambda ( lam -- type outcome )
-  if-telescope ['] if-body ok-apply ['] if-close ok-apply ;
+  if-xs slab-count swap if-telescope ['] if-body ok-apply ['] if-close ok-apply2 ;
+' if-lambda is if-lam-head
 
 \ ---- Pis (inferForallType): the binders opened (forallTelescope), the
 \ body's level and each domain's (getLevel: the type of the type, by
@@ -337,13 +365,10 @@ defer if-nested ( pi -- type outcome )
 : if-imax-of ( lvl level -- lvl' outcome ) swap lf-meta-imax ;
 \ The last binder opened, popped: a nested pi in its domain pushes its own.
 : if-x-pop ( -- fvar ) if-lams slab-drop if-xs slab-pop ;
-: if-imax-step ( lvl -- lvl' outcome )
-  if-x-pop lf-fvar-type if-get-level ['] if-imax-of ok-apply2 ;
+: if-imax-step ( lvl k base -- lvl' outcome )
+  2drop if-x-pop lf-fvar-type if-get-level ['] if-imax-of ok-apply2 ;
 \ The binders above base, the slabs' count when the telescope began.
-: if-imaxes ( base lvl -- lvl' outcome )
-  begin over if-xs slab-count < while
-    if-imax-step ok-then? 0= if nip no-result exit then
-  repeat nip outcome-ok ;
+: if-imaxes ( base lvl -- lvl' outcome ) if-above ['] if-imax-step ok-fold ;
 : if-forall ( pi -- type outcome )
   if-xs slab-count swap if-pi-telescope ['] if-get-level ok-apply ['] if-imaxes ok-apply2
   ['] lf-meta-level-normalize ok-apply ['] if-sort-new ok-apply ;

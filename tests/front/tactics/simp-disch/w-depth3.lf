@@ -1,0 +1,12 @@
+\ Wrong twin of d_depth2: q needs p, p needs r, r needs s: a third
+\ discharge, past maxDischargeDepth (2), is refused, so nothing is proved
+\ and simp makes no progress.
+\ Lean: theorem w_depth3 (p q r s : Prop) (h1 : p → q) (h2 : r → p) (h3 : s → r)
+\   (hs : s) : q := by simp only [h1, h2, h3, hs]
+theorem w_depth3
+  Prop explicit: p Prop explicit: q Prop explicit: r Prop explicit: s
+  p q -> explicit: h1  r p -> explicit: h2  s r -> explicit: h3  s explicit: hs
+  q
+:= by
+  by-simp-only[ ' h1 ' h2 ' h3 ' hs ]
+end w_depth3

@@ -176,7 +176,7 @@ reason = "TB2 3c: an expected type whose whnfR is a metavariable's application i
 [[fault]]
 id = "tb3c-whnf-mvar-unchecked"
 file = "src/front/elab-term.fs"
-old = '''  dup lf-meta-head lf-mvar? 0= if outcome-ok exit then'''
+old = '''  dup lf-meta-mvar-headed? 0= if outcome-ok exit then'''
 new = '''  outcome-ok exit'''
 test = "$GFORTH tests/front/tactics/batch-f/test.fs"
 reason = "TB2 3c: an expected type whose whnf is a metavariable's application is 463, not Lean's 462"

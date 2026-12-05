@@ -40,7 +40,8 @@
 \ - lf-simp-discharge ( x type -- flag ): the discharger's hook
 \   (Methods.discharge?, Rewrite.lean:637): a proof of the proposition
 \   type assigned to the metavariable x, true; false when it finds none.
-\   Until the discharger is ported (slice SL2) it answers unsupported.
+\   simp/discharge.fs plugs Lean's default discharger into it (simp/
+\   goal.fs loads it); until then it answers unsupported.
 \ Re-entrant: each call keeps a frame of its own (srt, the newest of the
 \ slab sr-frames), and its candidates and its theorem's metavariables
 \ above the bases its frame records in sr-cands and sr-xs, read by
@@ -121,7 +122,8 @@ end-structure
 : sr-instance? ( x type -- flag )
   lf-try-synth lf-must lf-synth-some =
   if ['] lf-defeq! lf-tr-instances lf-meta-at else 2drop false then ;
-\ The discharger (Methods.discharge?): until slice SL2 unsupported.
+\ The discharger (Methods.discharge?): simp/discharge.fs's; unsupported
+\ until it is loaded.
 defer lf-simp-discharge ( x type -- flag )
 :noname ( x type -- flag ) 2drop lf-unported false ; is lf-simp-discharge
 \ One metavariable: an instance found for a class; a proposition left to

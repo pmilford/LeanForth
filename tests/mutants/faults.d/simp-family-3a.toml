@@ -1,0 +1,97 @@
+# Planted faults of simp family slice 3a (plan row 9.4.8z19; the brief
+# .claude/work/briefs/simp-slice-3a-implementer.md): simp's default
+# discharger (src/front/simp/discharge.fs), the assumption search it
+# uses, and the front end's inference of a lambda at an application's
+# head (src/front/infer.fs), which a hypothesis rule's proof makes.
+
+# ---- src/front/simp/discharge.fs (discharge?', dischargeDefault?)
+[[fault]]
+id = "simp-disch-depth-max-three"
+file = "src/front/simp/discharge.fs"
+old = '''2 constant dis-depth-max   \ Simp.Config.maxDischargeDepth's default'''
+new = '''3 constant dis-depth-max   \ Simp.Config.maxDischargeDepth's default'''
+test = "$GFORTH tests/front/tactics/simp-disch/test.fs"
+reason = "maxDischargeDepth 3, not Lean's 2: q needing p, r and s three discharges deep is proved where Lean leaves q"
+
+[[fault]]
+id = "simp-disch-depth-kept-after-throw"
+file = "src/front/simp/discharge.fs"
+old = ''': dis-deeper ( x type -- flag ) ['] dis-try dis-depth @ 1+ dis-depth cell-with ;'''
+new = ''': dis-deeper ( x type -- flag ) 1 dis-depth +! dis-try -1 dis-depth +! ;'''
+test = "$GFORTH tests/front/tactics/simp-disch/test.fs"
+reason = "withIncDischargeDepth's depth not given back when the discharge throws (an equation theorem's hypothesis unsupported): the next run starts one discharge deep"
+
+[[fault]]
+id = "simp-disch-unfold-discharges"
+file = "src/front/simp/discharge.fs"
+old = ''': dis-stopped? ( -- flag ) dis-depth @ dis-depth-max < 0= lf-simp-unfolding? or ;'''
+new = ''': dis-stopped? ( -- flag ) dis-depth @ dis-depth-max < 0= ;'''
+test = "$GFORTH tests/front/tactics/simp-disch/test.fs"
+reason = "Meta.unfold's run discharges (its methods have discharge? none, Types.lean:429): q proved by h1 and hp inside unfold"
+
+[[fault]]
+id = "simp-disch-eqn-binder-used-inverted"
+file = "src/front/simp/discharge.fs"
+old = '''  dup lf-term-first@ dis-eq-or-heq? if drop true else lf-arrow? 0= then ;'''
+new = '''  dup lf-term-first@ dis-eq-or-heq? if drop true else lf-arrow? then ;'''
+test = "$GFORTH tests/front/tactics/simp-disch/test.fs"
+reason = "isEqnThmHypothesis's hasLooseBVar 0 inverted: ∀ n, x = n → False is no equation theorem hypothesis, Nat → False is one"
+
+[[fault]]
+id = "simp-disch-eqn-any-last-body"
+file = "src/front/simp/discharge.fs"
+old = '''  s" False" lf-meta-const-named? ;'''
+new = '''  drop true ;'''
+test = "$GFORTH tests/front/tactics/simp-disch/test.fs"
+reason = "isEqnThmHypothesis's last body not checked to be False: x = x → p taken for a match equation's hypothesis"
+
+[[fault]]
+id = "simp-disch-rfl-both-sides"
+file = "src/front/simp/discharge.fs"
+old = ''': dis-rfl-sides? ( a b -- flag ) lf-meta-mvar-headed? swap lf-meta-mvar-headed? or ;'''
+new = ''': dis-rfl-sides? ( a b -- flag ) lf-meta-mvar-headed? swap lf-meta-mvar-headed? and ;'''
+test = "$GFORTH tests/front/tactics/simp-disch/test.fs"
+reason = "dischargeRfl asks a metavariable at both sides' heads, not at either: ?m = x is not closed by rfl"
+
+[[fault]]
+id = "simp-disch-mpr-args-swapped"
+file = "src/front/simp/discharge.fs"
+old = '''  2>r s" Eq.mpr" lf-level-zero-node lf-mk-const1 -rot 2r> 4 lf-mk-app-n ;'''
+new = '''  2>r s" Eq.mpr" lf-level-zero-node lf-mk-const1 -rot 2r> swap 4 lf-mk-app-n ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/simp-disch/check.py"
+reason = "Eq.mpr's proof of e = e' and dischargeRfl's proof swapped: d_rfl's term no longer Lean's (the kernel refuses it)"
+
+[[fault]]
+id = "simp-disch-of-true-any"
+file = "src/front/simp/discharge.fs"
+old = '''  over s" True" lf-meta-const-named?'''
+new = '''  over drop true'''
+test = "$GFORTH tests/front/tactics/simp-disch/test.fs"
+reason = "a nested simp's result taken for True whatever it is: h1's condition p, left p, counted proved"
+
+# ---- src/front/simp/main.fs (lctxInitIndices, which the assumption search
+# reads; its newest-first order is batch-a.toml's tb2-local-with-type-oldest)
+[[fault]]
+id = "simp-disch-lctx-init-zero"
+file = "src/front/simp/main.fs"
+old = '''  sm sm-max ! 0 sm sm-steps ! 0 sm sm-unfold ! lf-mctx-view lf-view-count sm sm-lctx0 !'''
+new = '''  sm sm-max ! 0 sm sm-steps ! 0 sm sm-unfold ! 0 sm sm-lctx0 !'''
+test = "$GFORTH tests/front/tactics/simp-disch/test.fs"
+reason = "the run's lctxInitIndices recorded as 0: dischargeUsingAssumption? searches no local, so h0b no longer proves the equation theorem's hypothesis"
+
+# ---- src/front/infer.fs (inferAppType with a lambda head)
+[[fault]]
+id = "fe-infer-lambda-head-unsupported"
+file = "src/front/infer.fs"
+old = '''  dup if-lam? if if-lam-head exit then if-leaf-type ;'''
+new = '''  if-leaf-type ;'''
+test = "$GFORTH tests/front/infer.fs"
+reason = "a lambda at an application's head (a beta redex) unsupported again: (fun x => x) k has no type"
+
+[[fault]]
+id = "fe-infer-close-base-ignored"
+file = "src/front/infer.fs"
+old = '''  if-xs slab-count swap if-telescope ['] if-body ok-apply ['] if-close ok-apply2 ;'''
+new = '''  0 swap if-telescope ['] if-body ok-apply ['] if-close ok-apply2 ;'''
+test = "$GFORTH tests/front/infer.fs"
+reason = "a nested lambda closed over the enclosing telescope's variables too: fun y => (fun x => Eq.refl x) y gets a wrong type"

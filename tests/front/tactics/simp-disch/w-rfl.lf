@@ -1,0 +1,12 @@
+\ Wrong twin of d_rfl: hc's side condition x = y has no metavariable at
+\ the head of either side (dischargeRfl needs one), and the nested simp
+\ leaves it, so the rule is skipped and simp makes no progress.
+\ Lean: theorem w_rfl (x y : Nat) (hc : ∀ a b : Nat, a = b → a + b = b) :
+\   x + y = y := by simp only [hc]
+theorem w_rfl
+  Nat explicit: x Nat explicit: y
+  Nat explicit: a Nat explicit: b  a b =  a b + b =  ->  ∀ ∀ explicit: hc
+  x y + y =
+:= by
+  by-simp-only[ ' hc ]
+end w_rfl

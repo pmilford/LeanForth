@@ -196,7 +196,7 @@ texts-end constant no-ops6
   dup lf-meta-head lf-mvar-value 0= if drop 1 outcome-ok exit then
   over lf-mvar? if nip no-push 0 swap else 2drop 0 outcome-unsupported then ;
 : no-step ( t -- code outcome )
-  dup lf-meta-head lf-mvar? if no-mvar-step exit then
+  dup lf-meta-mvar-headed? if no-mvar-step exit then
   dup lf-term-tag@ lf-tag-lit = if no-lit-step exit then
   dup 0 s" Nat.zero" lf-meta-app-of? if drop 0 outcome-ok exit then
   dup lf-meta-app? if no-app-step else drop 1 outcome-ok then ;
