@@ -79,6 +79,18 @@ new = '''  sm sm-max ! 0 sm sm-steps ! 0 sm sm-unfold ! 0 sm sm-lctx0 !'''
 test = "$GFORTH tests/front/tactics/simp-disch/test.fs"
 reason = "the run's lctxInitIndices recorded as 0: dischargeUsingAssumption? searches no local, so h0b no longer proves the equation theorem's hypothesis"
 
+# The other direction (Forth review of simp family slice 3, finding 6): no
+# bound at all, every local searched. Equivalent today; the unit test comes
+# when simp's dsimp accepts a proposition-pi domain.
+[[fault]]
+id = "simp-disch-lctx-bound-ignored"
+file = "src/front/simp/discharge.fs"
+old = '''  lf-simp-lctx-init ['] lf-local-index-below? lf-with-simp-meta'''
+new = '''  lf-mctx-view lf-view-count ['] lf-local-index-below? lf-with-simp-meta'''
+test = "$GFORTH tests/front/tactics/simp-disch/test.fs"
+reason = "dischargeUsingAssumption? searches every local, also those a binder visit opened (Lean skips an index at or past lctxInitIndices)"
+equivalent = "Forth review of simp family slice 3, finding 6: no input reaches a local opened after the run began whose type fits an equation theorem's hypothesis (a pi ending in False): a binder visit's local of such a type is refused before, by sm-dsimp (simp/main.fs, called from sm-bind), and with a domain of the shape not (y = y) lf-defeq! refuses first (meta-tactic/assumption.fs)"
+
 # ---- src/front/infer.fs (inferAppType with a lambda head)
 [[fault]]
 id = "fe-infer-lambda-head-unsupported"
