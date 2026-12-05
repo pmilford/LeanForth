@@ -5,11 +5,12 @@
 \ set (a negative u) never fits. No state.
 \ Interface: cell-pair@ cell-pair! cell-triple@ cell-triple! between? upto?
 \ range-at in-ranges? cells-zero? cells= index? cells-index cells-has?
-\ cells-each cell-at@ pair-at record-at first-nonzero ascii-upper? first-or-second one-of2?
-\ one-of3? cell-tally cell-spend? epoch+ d+! d-floor timed cell-with cell-counted,
-\ cell-count cell-counted! cell-counted+! cell-counted-left cell-counted+?. Requires
-\ portability.fs, outcome.fs (any?, 2dup-under) and module.fs; helpers are
-\ private in lf-lib-private (ADR 0010).
+\ cells-each cell-at@ pair-at record-at first-nonzero ascii-upper?
+\ first-or-second one-of2? one-of3? cell-tally cell-spend? epoch+ d+! d-floor
+\ timed cell-with cell-counted, cell-count cell-counted! cell-counted+!
+\ cell-counted-left cell-counted+?. Requires portability.fs, outcome.fs
+\ (any?, 2dup-under) and module.fs; helpers are private in lf-lib-private
+\ (ADR 0010).
 \ Example:
 \   create primes 2 , 3 , 5 , 7 ,   create odds 3 , 5 , 7 ,
 \   3 4 index? .  4 4 index? .  5 primes 4 cells-index . .

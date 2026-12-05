@@ -95,16 +95,16 @@ reason = "a run in a hook not refused: it empties the cache, the frames and the 
 [[fault]]
 id = "frame-admit-max-one-more"
 file = "src/lib/frame.fs"
-old = '''  dup frame-admit ok-then? if dup frame-max @ swap frame-depth @ > 0= outcome-unsupported and then ;'''
-new = '''  dup frame-admit ok-then? if dup frame-max @ 1+ swap frame-depth @ > 0= outcome-unsupported and then ;'''
+old = ''': frame-at-max? ( frames -- flag ) dup frame-max @ swap frame-depth @ > 0= ;'''
+new = ''': frame-at-max? ( frames -- flag ) dup frame-max @ 1+ swap frame-depth @ > 0= ;'''
 test = "$GFORTH tests/lib/lib.fs"
 reason = "max + 1 visits admitted in progress (review simp-family-2 L1's off by one, in the shared word)"
 
 [[fault]]
 id = "frame-admit-max-refusal-ignored"
 file = "src/lib/frame.fs"
-old = '''  dup frame-admit ok-then? if dup frame-max @ swap frame-depth @ > 0= outcome-unsupported and then ;'''
-new = '''  dup frame-max @ swap frame-depth @ > 0= outcome-unsupported and ;'''
+old = '''  dup frame-admit ok-then? if frame-at-max? outcome-unsupported and then ;'''
+new = '''  frame-at-max? outcome-unsupported and ;'''
 test = "$GFORTH tests/lib/lib.fs"
 reason = "the record's own refusal (no fuel, no room, an unsound stack) not asked: a visit opened past it"
 

@@ -80,8 +80,8 @@
 \
 \ Interface: /frames frame-fuel frame-depth frame-visitor frame-context
 \ frame-job frame-block frame-used frame-capacity frame-max frame-spare
-\ frame-need frame-init frame-limit! frames: frame-free frame-busy? frame-reset frame-budget
-\ frame-overrun frame-save frame-restore frame-pick frame-drop
+\ frame-need frame-init frame-limit! frames: frame-free frame-busy?
+\ frame-reset frame-budget frame-overrun frame-save frame-restore frame-pick frame-drop
 \ frame-sound? frame-room@ frame-room? frame-admit frame-admit-max frame-refuse
 \ frame-return frame-opened frame-left frame-open frame-call
 \ frame-open-or frame-context+! frame-up frame-under frame-loop
@@ -196,8 +196,11 @@ lf-lib set-current
 \ cannot match exactly, such as Lean's maxRecDepth, whose start it does
 \ not know: simp/main.fs, transform.fs). frame-admit, the kernel passes'
 \ admission, does not read the limit, so their visits cost no more.
+lf-lib-private set-current
+: frame-at-max? ( frames -- flag ) dup frame-max @ swap frame-depth @ > 0= ;
+lf-lib set-current
 : frame-admit-max ( frames -- outcome )
-  dup frame-admit ok-then? if dup frame-max @ swap frame-depth @ > 0= outcome-unsupported and then ;
+  dup frame-admit ok-then? if frame-at-max? outcome-unsupported and then ;
 \ A refused visit continues at once with no result and the outcome.
 : frame-refuse ( x frames cont outcome -- -1 outcome frames cont )
   2>r nip -1 swap 2r> -rot ;
