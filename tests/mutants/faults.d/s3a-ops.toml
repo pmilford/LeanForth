@@ -204,8 +204,8 @@ reason = "re-check of ops-symbols R3: a syntax word words.fs lists and reader.fs
 [[fault]]
 id = "decide-init-axiom-unseen"
 file = "tests/front/tactics/decide/check.py"
-old = '''    return re.search(rf"^{re.escape(name)}: accepted \(checked in this run[^)]*\); axioms: none$", out,'''
-new = '''    return re.search(rf"^{re.escape(name)}: accepted \(checked in this run[^)]*\); axioms: ", out,'''
+old = '''                     rf"{re.escape(axioms)}$", out, re.M) is not None'''
+new = '''                     rf"", out, re.M) is not None'''
 test = "python3 tests/scripts/test_mathlib_slice.py"
 reason = "re-check of ops-symbols R1: a theorem accepted with an axiom passes the Init comparison, as it did while the check read any line's \"axioms: none\""
 

@@ -132,6 +132,10 @@ class NoInitSnapshot(unittest.TestCase):
         self.assertFalse(check.clean(with_axiom, "t"))
         self.assertFalse(check.clean(other, "t"))
         self.assertFalse(check.clean(good.replace("t: accepted", "tt: accepted"), "t"))
+        # NAME=AXIOMS: the axioms pinned Lean's #print axioms gives (dc_dvd's propext).
+        self.assertTrue(check.clean(with_axiom, "t=propext"))
+        self.assertFalse(check.clean(good, "t=propext"))
+        self.assertFalse(check.clean(with_axiom, "t=propext, Quot.sound"))
 
     def test_a_users_run_skips_and_says_so(self):
         done = self.run_check(False)
