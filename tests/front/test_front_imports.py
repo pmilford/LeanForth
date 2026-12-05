@@ -67,6 +67,7 @@ ALLOWED = {
     "exact-keys?": "whether a JSON object has exactly a list's keys",
     "all-keys?": "whether a JSON object has every key of a list",
     "members?": "whether a JSON object has n members",
+    "has-key?": "whether a JSON object has a key (elab-data.fs's optional members)",
     "natural-at": "a JSON value's digits",
     "hex-text?": "whether a text is n hex digits",
     "pinned-lean-version": "a constant text",

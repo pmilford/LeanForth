@@ -188,6 +188,11 @@ T{ ' prio-throw ' lf-with-simp-neutral catch nip neutral? -> 55 false }T
   dup lf-simp-add-unfold lf-simp-unfold? 3 got! ;
 dbl-def tt-prelude 2!
 T{ ' t-flags probed got4 -> 0 false true false true }T
+\ A definition of the text: its dbl.eq_1 realized in the theorem moves the
+\ counter once (eqs-realized), a second use not at all.
+: p-text ( -- )
+  s" dbl" ['] eqns-get moved 0 got!  s" dbl" ['] eqns-get moved 1 got! ;
+T{ ' p-text probed 0 got@ 1 got@ -> 0 1 0 }T
 0 0 tt-prelude 2!
 \ unfold?'s #2042 check: bne (no smart unfolding) unapplied is not
 \ unfolded, applied to its four arguments it is; Nat.add (smart

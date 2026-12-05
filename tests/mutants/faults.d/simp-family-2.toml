@@ -557,8 +557,8 @@ id = "rv-eqs-realized-no-bump"
 file = "src/front/eqns.fs"
 old = ''': eqs-realized ( d -- d ) dup lf-menv-name lf-aux-realized drop ;'''
 new = ''': eqs-realized ( d -- d ) ;'''
-test = "GFORTH=$GFORTH python3 tests/front/tactics/unfold/check.py"
-reason = "review B4: a realization that does not move the counter: cnt1's helper named cnt1._simp_1_1 where Lean says _simp_1_2"
+test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "review B4: a realization that does not move the counter; since the moves come from the data only a definition of the text reaches it (p-text: dbl.eq_1 realized moves 1, not 0)"
 
 [[fault]]
 id = "rv-eqs-unfold-first-skipped"
