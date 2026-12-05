@@ -284,6 +284,7 @@ status changes when this date is older than them. Stages are those of the
   way (2,890 declarations); their receipts wait for schema 0.4.
 
 **Next**
+- Hand-translated proofs (plan 9.4.8z20; owner, 2026-12-04): translate several significant Lean proofs that use only what LeanForth already has into `.lf` files by hand and check them, as a second kind of test beside the per-tactic twins and the Init harness; then one such proof with every feature batch. First round after the simp family batch (plan 9.4.8z19).
 - Library reuse (plan 9.4.8, owner 2026-11-13, high priority, kernel included): the rule is in AGENTS.md ("Reuse
   first"), the Forth reviewer's procedure and the design checklist; its checks (9.4.8f: libraries without callers, a
   duplicate-code ratchet, plan rows for proposed libraries, a generated word index) run by `make test`. On main since
