@@ -308,6 +308,15 @@ T{ s" Nat explicit: a  ' Nat.pred a $  a  = explicit: h  True"
    s" by-dsimp-only[ ' Nat.pred ] at[ h ] ' True.intro by-exact" ran -> 0 }T
 \ 2. A location that names no local is refused.
 T{ s" Nat explicit: a  a a =" s" by-dsimp-only[ ] at[ zz ]" ran 0<> -> true }T
+\ 2. '* in dsimp's brackets: dsimp's syntax has no simpStar
+\ (Init/Tactics.lean:743-744), Lean's parse error 515, wherever it stands
+\ and before any item is applied (-' h before it is not refused first).
+: hab ( -- c-addr u ) s" Nat explicit: a Nat explicit: b  a b = explicit: h  a b =" ;
+T{ hab s" by-dsimp-only[ '* ]" emptied -> 515 0 }T
+T{ hab s" by-dsimp[ '* ]" emptied -> 515 0 }T
+T{ hab s" by-dsimp-only[ ' Nat.add_zero '* ]" emptied -> 515 0 }T
+T{ hab s" by-dsimp-only[ '* -' h ]" emptied -> 515 0 }T
+T{ hab s" by-dsimp-only[ -' h '* ]" emptied -> 515 0 }T
 
 \ ---- 5. A by-dsimp run, every heap allocation refused in turn.
 : p-text ( x -- code outcome )

@@ -13,3 +13,4 @@ theorem w_proj (a : Nat) : (a, 0).1 = 0 := by dsimp only
 theorem w_unfold (a : Nat) : Nat.pred (a + 1) = a + 1 := by dsimp only [Nat.pred]
 theorem w_eta : (fun x => Nat.succ x) = Nat.pred := by dsimp only
 theorem w_default (x : Fin 5) : True := by dsimp at x
+theorem w_star (a b : Nat) (h : a = b) : a = b := by dsimp only [Nat.add_zero, *]

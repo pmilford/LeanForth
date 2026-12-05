@@ -1,0 +1,10 @@
+\ Lean: theorem w_star (a b : Nat) (h : a = b) : a = b := by dsimp only [Nat.add_zero, *]
+\ Refused as Lean refuses it (error 515): dsimp's brackets take no '*
+\ (its syntax has no simpStar, Init/Tactics.lean:743-744; Lean's parse
+\ error), whatever stands before it.
+theorem w_star
+  Nat explicit: a Nat explicit: b  a b = explicit: h
+  a b =
+:= by
+  by-dsimp-only[ ' Nat.add_zero '* ]
+end w_star

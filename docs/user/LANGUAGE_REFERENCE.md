@@ -2265,7 +2265,7 @@ A statement's hypothesis is written with a tick when it stands alone,
 | `]` | `( r1 ... rn -- )` | ordinary | read: the n values become the block's rules (or terms), in order; closes it | Ends the list of `by-rw[`, `by-rewrite[`, `by-rwa[`, `by-simp-only[`, `by-simp[`, the four `by-simpa` brackets, `by-simp-rw[`, `by-exacts[` or `by-exists[`; with none open, error 83; with a `<<` open inside the list, 458 at `<<` (its `>>` is missing). | `]` |
 | `<-` | `( r -- )` (top: the rule just written) | ordinary; only inside `by-rw[`, `by-rewrite[`, `by-rwa[`, `by-simp-only[`, `by-simp[`, `by-simp-rw[` or a `by-simpa` bracket (83 elsewhere), after a rule (86) | read: the values so far become the bracket's rules, the last one marked right to left | Rewrites with r from right to left. | `← r` |
 | `-' NAME` | `( r1 ... rn -- )` | parsing: NAME as `'` reads it; only right inside `by-simp-only[`, `by-simp[` or a `by-simpa` bracket (83 elsewhere) | read: the values so far become the bracket's rules, then an item of its own: NAME's rule taken out | Takes the rule NAME out of simp's set ([D.10](#d10-by-simp-only--simp-only)); a rule the set does not hold: nothing (Lean's warning); a hypothesis before `'*`, NAME with `<-`, a simproc: 99. | `-NAME` |
-| `'*` | `( r1 ... rn -- )` | ordinary; only right inside `by-simp-only[`, `by-simp[` or a `by-simpa` bracket (83 elsewhere) | read: the values so far become the bracket's rules, then an item of its own | Adds every hypothesis that is a proposition, after the other items, less those `-'` takes out ([D.10](#d10-by-simp-only--simp-only)). | `*` |
+| `'*` | `( r1 ... rn -- )` | ordinary; only right inside a simp-family bracket: `by-simp-only[`, `by-simp[`, `by-simpa`'s, `by-dsimp`'s or `by-simp-all`'s (83 elsewhere) | read: the values so far become the bracket's rules, then an item of its own | Adds every hypothesis that is a proposition, after the other items, less those `-'` takes out ([D.10](#d10-by-simp-only--simp-only)). In a `by-dsimp` or `by-simp-all` bracket, whose Lean syntax has no `*`: 515, before any item is applied ([D.17](#d17-by-dsimp-by-dsimp--by-dsimp-only-), [D.18](#d18-by-simp-all-by-simp-all--by-simp-all-only-)). | `*` |
 | `by-rwa[` | `( -- )` | ordinary; opens a rule block that `]` closes | read: as `by-rw[`. Run: rewrites with each rule, then `rfl` (reducible) or else `assumption` | Rewrites, then closes the goal; neither closes it: 381; `rfl` failing on a goal that is no `=` (a `≤`, a negation) falls to the hypothesis, as Lean's. With `at[ h ]`, rewrites h and closes the goal with it (456 when its type differs). | `rwa [` |
 | `by-simp` | `( -- )` | ordinary | read: a step. Run: simplifies the main goal's target, or the hypotheses of a trailing `at[ ]`, with Lean's default simp set (format 4.1's data; see [D.12](#d12-by-simp-simp-with-the-default-set)) | Closes the goal when it becomes `True`; nothing changed: 500; a simproc not ported yet that could fire, a lemma the export lacks, a side condition the discharger cannot finish yet, a definition to unfold: 99; data with two simp records of one root key and rank, or a gap in its ranks: 504 (exit 4). | `simp` |
 | `by-simp[` | `( -- )` | ordinary; opens a rule block that `]` closes | read: a block step. Run: as `by-simp`, with the bracket's rules added to the default set (each after the lemmas it holds under the same key), and a trailing `at[ ]` ([D.12](#d12-by-simp-simp-with-the-default-set)) | The rules and items as `by-simp-only[`'s (501, 502, 503, 506, 516; helper theorems `THM._simp_1_k`; a library definition's equations and name to unfold, [D.12](#d12-by-simp-simp-with-the-default-set)); a simproc: 99; otherwise as `by-simp`. | `simp [` |
@@ -4113,8 +4113,10 @@ under `id`; a hypothesis keeps its name).
 A rule is a theorem, used when it holds by `rfl` (Lean's dsimp skips any other: `dsimp only
 [Nat.add_comm]` makes no progress), or a definition, which is unfolded alone, without its
 equation lemmas: `' Nat.pred` is `dsimp only [Nat.pred]` (D.12's `simp only [Nat.pred]` uses
-the equations). `at[ h ]`, `at[ h |- ]` and `at[ * ]` work as `by-simp-only[ ]`'s. At each
-place, in order (the hypotheses, then the target):
+the equations). The other items are `by-simp[ ]`'s (D.12), except `'*`, which is no item
+(dsimp's syntax has none, as `simp_all`'s, D.18): error 515 "unexpected token '*'; expected
+']'", wherever it stands in the brackets. `at[ h ]`, `at[ h |- ]` and `at[ * ]` work as
+`by-simp-only[ ]`'s. At each place, in order (the hypotheses, then the target):
 
 - a hypothesis that becomes `False` closes the goal (`False.elim`);
 - a target that becomes `True` is closed by `True.intro`; a target `a = b` whose sides are
@@ -4183,7 +4185,7 @@ Errors, each Lean's message: nothing changed and no goal closed, 514 (a rule tha
 no `rfl`; a target `False` or a hypothesis `q` that stays as it is; `fun x => Nat.succ x =
 Nat.pred`, unchanged and not defeq; `x : Fin 5` under `by-dsimp`); a proof that ends after a
 change that does not close the goal leaves it open: 89 "unsolved goals" with the goal
-(`w-unsolved.lf`, `w-proj.lf`, `w-unfold.lf`). Not
+(`w-unsolved.lf`, `w-proj.lf`, `w-unfold.lf`); `'*` in brackets, 515 (`w-star.lf`). Not
 supported yet (99): a lemma of the default set that the export left out and that could match
 (LeanForth cannot know whether it holds by `rfl`): with the simp slice of Init (its default
 set holds such lemmas for `=`, `→`, `≤`, `<` and `==`), `by-dsimp at[ h ]` with

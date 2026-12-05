@@ -156,8 +156,8 @@ reason = "simpArrow (Main.lean): an arrow from a proposition to a type is no imp
 [[fault]]
 id = "sa4b-star-taken"
 file = "src/front/simp/args.fs"
-old = '''  sar-simp-all? if lfa-e-simp-all-star lf-tac-stop then true sar sar-star ! ;'''
-new = '''  true sar sar-star ! ;'''
+old = '''  sar sar-kind @ sar-k-simp <> over sar-star? and if lfa-e-star-item lf-tac-stop then ;'''
+new = '''  ;'''
 test = "$GFORTH tests/front/tactics/simp-all/test.fs"
 reason = "simp_all's syntax has no simpStar (Init/Tactics.lean:735-736): '* taken, not Lean's parse error 515"
 

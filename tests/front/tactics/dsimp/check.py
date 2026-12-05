@@ -30,7 +30,8 @@ WRONG = [(D + "w-no-progress.lf", 514, NO_PROGRESS, ""),
          (D + "w-proj.lf", 89, UNSOLVED, "a : Nat\n⊢ a = 0"),
          (D + "w-unfold.lf", 89, UNSOLVED, "a : Nat\n⊢ a = a + 1"),
          (D + "w-eta.lf", 514, NO_PROGRESS, ""),
-         (D + "w-default.lf", 514, NO_PROGRESS, "")]
+         (D + "w-default.lf", 514, NO_PROGRESS, ""),
+         (D + "w-star.lf", 515, "unexpected token '*'; expected ']'", "")]
 NOT_YET = "not supported yet: this case of the tactic"
 UNSUPPORTED = [(D + "u-default-eq.lf", 99, NOT_YET)]
 

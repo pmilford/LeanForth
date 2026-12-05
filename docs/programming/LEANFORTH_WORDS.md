@@ -642,8 +642,8 @@ the hand-over (FE1c, FE1e, FE1f; 74 to 77 used); 80 to 99 tactic proofs
 (`src/front/tactics/decide.fs`, plan S3a; 255 to 269 kept for S3b); 500
 to 539 `simp`'s family (500 "no progress", `src/front/tactics/simp-only.fs`,
 plan FE9 slice SL1a; 514 `dsimp`'s, `src/front/simp/goal.fs`, simp family slice 4; 509
-`simp_all`'s, `src/front/simp/simp-all.fs`, and 515 its `'*`, `src/front/simp/args.fs`,
-simp family slice 4b); 122
+`simp_all`'s, `src/front/simp/simp-all.fs`, and 515 a `'*` in `dsimp`'s or `simp_all`'s
+brackets, `src/front/simp/args.fs`, simp family slice 4b); 122
 Meta's synthInstance found none (the tactic library's "failed to
 synthesize", with the type and Lean's hint: mkAppM's, mkAppOptM's,
 apply's and decide's instances); 110 to 124 instances (S1: 110 and 112 to 116 are

@@ -35,9 +35,10 @@
 \   not the rfl one).
 \ - lf-simp-all-args ( i -- ): the same for simp_all (SimpKind.simpAll,
 \   eraseLocal true, :804): -' h of a hypothesis erases its .fvar h
-\   without '*; '* is Lean's parse error 515 "unexpected token '*';
-\   expected ']'" (simp_all's syntax has no simpStar, Init/Tactics.lean:
-\   735-736).
+\   without '*.
+\   '* anywhere in dsimp's or simp_all's brackets is Lean's parse error
+\   515 "unexpected token '*'; expected ']'", before any item is applied
+\   (their syntax has no simpStar, Init/Tactics.lean:735-736, 743-744).
 \ - lf-simp-rule ( i k -- ): argument k of step i alone, a rule (a
 \   constant's, a hypothesis's or a variable's, <- kept), as the items
 \   above apply it (simp_rw's one rule a simp only: tactics/simp-rw.fs).
@@ -78,7 +79,7 @@ require ./default-set.fs
 
 501 lfa-lean s" Invalid argument: Variable" lfa-code: lfa-e-simp-not-prop
 516 lfa-lean s" Invalid `←` modifier:" lfa-code: lfa-e-simp-symm-unfold
-515 lfa-lean s" unexpected token '*'; expected ']'" lfa-code: lfa-e-simp-all-star
+515 lfa-lean s" unexpected token '*'; expected ']'" lfa-code: lfa-e-star-item
 
 begin-structure /sar
   field: sar-star   \ true: '* came (starArg)
@@ -155,18 +156,24 @@ end-structure
   1+ 2dup lf-tac-arg-symm? if lf-tac-unported then lf-tac-arg sar-erase-node ;
 : sar-named? ( i k -- flag )
   dup 0= if 2drop false exit then 1- lf-tac-arg-mod lf-tac-mod-erase = ;
-\ '* : simp_all's syntax has none (Lean's parse error, 515).
-: sar-star-item ( -- )
-  sar-simp-all? if lfa-e-simp-all-star lf-tac-stop then true sar sar-star ! ;
+\ '* (simpStar): simp's alone, sar-starless refused it for the others.
+: sar-star-item ( -- ) true sar sar-star ! ;
 : sar-item ( i k mod -- )
   dup lf-tac-mod-erase = if drop sar-erase exit then
   lf-tac-mod-star = if 2drop sar-star-item exit then sar-one ;
 : sar-rule ( i k -- ) 2dup sar-named? if 2drop exit then 2dup lf-tac-arg-mod sar-item ;
+\ '* in dsimp's or simp_all's brackets: their syntax has no simpStar
+\ (Init/Tactics.lean:735-736, 743-744), so Lean's parser refuses the step
+\ before any item is elaborated (515).
+: sar-star-or ( flag i k -- flag' ) lf-tac-arg-mod lf-tac-mod-star = or ;
+: sar-star? ( i -- flag ) false swap ['] sar-star-or lf-tac-args-fold ;
+: sar-starless ( i -- i )
+  sar sar-kind @ sar-k-simp <> over sar-star? and if lfa-e-star-item lf-tac-stop then ;
 \ '* (applyStarArg, :392-402): after the other items, every hypothesis
 \ that is a proposition and not erased as .fvar h, origin .fvar h
 \ (preprocess.fs's lf-simp-add-prop-hyps).
 : sar-args ( i k0 kind -- )
-  sar sar-kind ! false sar sar-star ! ['] sar-rule lf-tac-args-from
+  sar sar-kind ! false sar sar-star ! swap sar-starless swap ['] sar-rule lf-tac-args-from
   sar sar-star @ if lf-simp-add-prop-hyps then ;
 : lf-simp-args-from ( i k0 -- ) sar-k-simp sar-args ;
 : lf-simp-args ( i -- ) 0 lf-simp-args-from ;

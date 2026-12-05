@@ -1,0 +1,23 @@
+# Planted faults of the fixes to simp family slice 4 (plan row 9.4.8z19; review
+# docs/development/forth-reviews/2026-12-05-simp-family-4.md): '* refused for dsimp (B1),
+# FunInfo's isInstance shared by simp's congruence and dsimp's skipInstances (B2), the
+# constructor's parameters read once (B3), isOfNatNatLit's argument count (M1), the stale
+# .other rule of simp_all (m1), simp_all's round bound (l1), a let variable under dsimp (l5),
+# and mkAppN f e.getAppArgs (l2).
+
+# ---- simp/args.fs: '* in dsimp's brackets (B1)
+[[fault]]
+id = "s4c-dsimp-star-taken"
+file = "src/front/simp/args.fs"
+old = '''  sar sar-kind @ sar-k-simp <> over sar-star? and if lfa-e-star-item lf-tac-stop then ;'''
+new = '''  sar sar-kind @ sar-k-simp-all = over sar-star? and if lfa-e-star-item lf-tac-stop then ;'''
+test = "$GFORTH tests/front/tactics/dsimp/test.fs"
+reason = "dsimp's syntax has no simpStar (Init/Tactics.lean:743-744): '* taken by dsimp, not Lean's parse error 515"
+
+[[fault]]
+id = "s4c-star-after-items"
+file = "src/front/simp/args.fs"
+old = '''  sar sar-kind ! false sar sar-star ! swap sar-starless swap ['] sar-rule lf-tac-args-from'''
+new = '''  sar sar-kind ! false sar sar-star ! over >r ['] sar-rule lf-tac-args-from r> sar-starless drop'''
+test = "$GFORTH tests/front/tactics/dsimp/test.fs"
+reason = "Lean's parser refuses '* before any item is elaborated: checked after the items, -' h before '* answers 99, not 515"

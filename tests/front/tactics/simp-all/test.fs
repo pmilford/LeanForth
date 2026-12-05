@@ -181,12 +181,13 @@ T{ s" Prop explicit: p  p True ∧ explicit: h  p p ∧" s" by-simp-all[ ' and_s
 \ simp_all's brackets: -' h erases h's rule and entry without '*
 \ (eraseLocal): a = b stays (509), and so does h, which Nat.add_zero
 \ would change (509); hq's rule erased leaves the target q (89); '* is
-\ Lean's parse error 515.
+\ Lean's parse error 515, before any item is applied.
 T{ hab s" by-simp-all-only[ -' h ]" emptied -> 509 0 true }T
 T{ s" Nat explicit: a Nat explicit: b  a 0 + b = explicit: h  Prop explicit: p  p"
    s" by-simp-all-only[ ' Nat.add_zero -' h ]" ran -> 509 }T
 T{ pq s" by-simp-all[ -' hq ]" ran -> 89 }T
 T{ hab s" by-simp-all-only[ '* ]" emptied -> 515 0 true }T
+T{ hab s" by-simp-all-only[ -' h '* ]" emptied -> 515 0 true }T
 \ 7. The goal closed is the goal so far: h2 becomes False in the second
 \ round, after the target changed in the first (check.py's sa_late).
 T{ s" Nat explicit: a Nat explicit: b  Prop explicit: p  b a = ¬ explicit: h2  a 0 + b = explicit: h1  p a 0 + 0 = ∨"
