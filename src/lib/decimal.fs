@@ -6,8 +6,8 @@
 \ and for json.fs's digit reader, moved here.
 \
 \ The method. in-base runs a word with BASE set under CATCH and restores
-\ BASE on both paths, passing a THROW on (cell-with, the same for any
-\ cell); in-decimal is in-base with ten.
+\ BASE on both paths, passing a THROW on (bounds.fs's cell-with, the same
+\ for any cell); in-decimal is in-base with ten.
 \ The text words build pictured numeric output (<# #s #>) inside in-base,
 \ so their text is the host's transient pictured-output buffer: valid
 \ until the next pictured output (another number formatted, by these
@@ -36,26 +36,22 @@
 \   decimal s" 42x" decimal>number type d.  s" 042" decimal-digits? .  \ x42 -1
 \   \ prints: 255-16FF7 -1 42 -1 1234 0 256x42 -1
 \
-\ Interface: cell-with in-base in-decimal u>decimal n>decimal ud>decimal d>decimal
+\ Interface: in-base in-decimal u>decimal n>decimal ud>decimal d>decimal
 \ .decimal type-right type-left u>hex decimal>number decimal-digits?
 \ decimal-digit? hex-byte! skip-zeros digits>u decimal>u
 \ cell-digits. State:
-\ none. Requires portability.fs and module.fs; helpers private in
-\ lf-lib-private (ADR 0010). Loads in decimal whatever BASE is, then
-\ restores it.
+\ none. Requires portability.fs, bounds.fs (cell-with) and module.fs;
+\ helpers private in lf-lib-private (ADR 0010). Loads in decimal whatever
+\ BASE is, then restores it.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./portability.fs
+require ./bounds.fs
 require ./module.fs
 
 lf-lib-private module-open
 
 lf-lib set-current
-\ Run xt with the cell at addr set to x, then give the cell back its old
-\ value, also when xt throws (the THROW is then passed on): in-base's
-\ phrase for any cell (review simp-family-2 L7; also front/simp/
-\ theorems.fs's lf-simp-with-prio).
-: cell-with ( i*x xt x addr -- j*x ) dup @ over 2>r ! catch 2r> ! throw ;
 \ Run xt with BASE base, or decimal, then give BASE back as it was, also
 \ when xt throws (the THROW is then passed on). Precondition: base is 2 to
 \ 36, as BASE must be for the standard's number conversion (with base 1

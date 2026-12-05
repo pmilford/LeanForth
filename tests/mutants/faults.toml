@@ -18770,7 +18770,7 @@ reason = "reuse-k1: a build whose sort the heap refused goes on over the unsorte
 
 [[fault]]
 id = "lib-decimal-base-lost-on-throw"
-file = "src/lib/decimal.fs"
+file = "src/lib/bounds.fs"
 old = ''': cell-with ( i*x xt x addr -- j*x ) dup @ over 2>r ! catch 2r> ! throw ;'''
 new = ''': cell-with ( i*x xt x addr -- j*x ) dup @ over 2>r ! execute 2r> ! ;'''
 test = "$GFORTH tests/lib/decimal.fs"

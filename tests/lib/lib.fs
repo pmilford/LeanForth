@@ -117,6 +117,19 @@ T{ 5 7 9 three-cells cell-triple! three-cells @ three-cells cell+ @ three-cells 
 T{ three-cells cell-triple@ -> 5 7 9 }T
 T{ 0 some-cells pair-at cell-triple@ 1 some-cells pair-at cell-triple@ -> 4 -1 9 9 -1 0 }T
 T{ -1 0 1 three-cells ' cell-triple! rs-checked three-cells ' cell-triple@ rs-checked -> -1 0 1 }T
+\ cell-with (moved from decimal.fs, re-check R6 of simp family slice 2):
+\ any cell, set for the word and given back after it and after a THROW
+\ (passed on with its code), nested; the word's results kept, the return
+\ stack as it was.
+variable cw   5 cw !
+: cw-seen ( -- n ) cw @ ;
+: cw-sum3 ( a b c -- n ) + + ;
+: cw-thrower ( -- ) cw @ 7 <> abort" not 7" -79 throw ;
+: cw-nested ( -- a b ) ['] cw-seen 8 cw cell-with cw @ ;
+T{ ' cw-seen 7 cw cell-with cw @ -> 7 5 }T
+T{ 1 2 3 ' cw-sum3 9 cw cell-with cw @ 4 5 ' + 7 cw ' cell-with rs-checked -> 6 5 9 }T
+T{ ' cw-thrower 7 cw ' cell-with catch nip nip nip cw @ -> -79 5 }T
+T{ ' cw-nested 6 cw cell-with cw @ -> 8 6 5 }T
 \ cell-tally (reuse-d): one more in cell i of an array of counts.
 create tallies 0 , 5 , 0 ,
 T{ 1 tallies cell-tally 1 tallies cell-tally 2 tallies cell-tally -> }T

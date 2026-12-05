@@ -6,7 +6,7 @@
 \ Interface: cell-pair@ cell-pair! cell-triple@ cell-triple! between? upto?
 \ range-at in-ranges? cells-zero? cells= index? cells-index cells-has?
 \ cell-at@ pair-at record-at first-nonzero ascii-upper? first-or-second one-of2?
-\ one-of3? cell-tally cell-spend? epoch+ d+! d-floor timed cell-counted,
+\ one-of3? cell-tally cell-spend? epoch+ d+! d-floor timed cell-with cell-counted,
 \ cell-count cell-counted! cell-counted+! cell-counted-left cell-counted+?. Requires
 \ portability.fs, outcome.fs (any?, 2dup-under) and module.fs; helpers are
 \ private in lf-lib-private (ADR 0010).
@@ -34,6 +34,8 @@
 \                                     \ 4 1: added across the low cell
 \   7 0 3 0 d-floor  3 0 7 0 d-floor  \ 4 0  0 0: a difference, never below 0
 \   ' noop ' utime timed               \ ud: the microseconds noop took
+\   variable depth  1 depth !  : seen ( -- n ) depth @ ;
+\   ' seen 2 depth cell-with  depth @   \ 2 1: set for seen, then given back
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./portability.fs
@@ -129,6 +131,14 @@ lf-lib set-current
 \ through, with no time.
 : timed ( i*x xt clock -- j*x d )
   tuck execute 2>r swap >r execute r> execute 2r> d-floor ;
+\ Run xt with the cell at addr set to x, then give the cell back its old
+\ value, also when xt throws (the THROW is then passed on): a value in
+\ force for one call and its callees, as a reader scope (decimal.fs's
+\ in-base is base cell-with; front/simp/theorems.fs's lf-simp-with-prio;
+\ front/simp/discharge.fs's discharge depth). The old value and addr wait
+\ on the return stack, so xt finds the stack as cell-with's caller left it
+\ below xt. Moved here from decimal.fs (re-check R6 of simp family slice 2).
+: cell-with ( i*x xt x addr -- j*x ) dup @ over 2>r ! catch 2r> ! throw ;
 \ A cell-counted array or text: its count in the first cell, its cells
 \ or bytes after it. cell-counted, compiles text of any length as one
 \ (its length in a cell, then its bytes), then aligns: for tables of

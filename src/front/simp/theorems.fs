@@ -81,7 +81,7 @@ require ../../lib/lib.fs
 require ../../lib/slab.fs
 require ../../lib/context.fs
 require ../../lib/memo.fs
-require ../../lib/decimal.fs
+require ../../lib/bounds.fs
 require ../discr-tree.fs
 require ../aux-lemma.fs
 require ../data-index.fs

@@ -702,21 +702,21 @@ new = '''  xf xf-post ! xf xf-pre !'''
 test = "$GFORTH tests/front/transform.fs"
 reason = "re-check R5: a thrown run's activations and images left in the slabs, piling up after every throw"
 
-# Review simp-family-2 L7: decimal.fs's cell-with, in-base's phrase for any cell.
+# Review simp-family-2 L7: cell-with (bounds.fs since slice 3a), in-base's phrase for any cell.
 [[fault]]
 id = "lib-cell-with-not-set"
-file = "src/lib/decimal.fs"
+file = "src/lib/bounds.fs"
 old = ''': cell-with ( i*x xt x addr -- j*x ) dup @ over 2>r ! catch 2r> ! throw ;'''
 new = ''': cell-with ( i*x xt x addr -- j*x ) dup @ over 2>r 2drop catch 2r> ! throw ;'''
-test = "$GFORTH tests/lib/decimal.fs"
+test = "$GFORTH tests/lib/lib.fs"
 reason = "review L7: the word runs with the cell as it was, not set to x"
 
 [[fault]]
 id = "lib-cell-with-old-lost"
-file = "src/lib/decimal.fs"
+file = "src/lib/bounds.fs"
 old = ''': cell-with ( i*x xt x addr -- j*x ) dup @ over 2>r ! catch 2r> ! throw ;'''
 new = ''': cell-with ( i*x xt x addr -- j*x ) 2dup 2>r ! catch 2r> ! throw ;'''
-test = "$GFORTH tests/lib/decimal.fs"
+test = "$GFORTH tests/lib/lib.fs"
 reason = "review L7: the cell left at x after the word, its old value lost"
 
 # Second re-check of simp family slice 2 (2026-12-04): B1's shared count, M1, L1 and L5's
