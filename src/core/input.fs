@@ -281,7 +281,7 @@ create lf-input-slabs ' lf-lit-limbs , ' lf-str-bytes ,
 \ The fingerprint: cells, then bytes, mixed in order with lib/bytes.fs's
 \ fnv-step and bytes-mix (within one host only; never compared across
 \ machines or written out).
-: lf-fp-cells ( h addr n -- h' ) 0 ?do dup @ rot swap fnv-step swap cell+ loop drop ;
+: lf-fp-cells ( h addr n -- h' ) ['] fnv-step cells-each ;
 : lf-fp-width ( store -- n ) store-width @ 1 cells / ;
 : lf-fp-records ( h count store -- h' )
   tuck lf-fp-width * swap store-records swap lf-fp-cells ;

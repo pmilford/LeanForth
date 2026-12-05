@@ -527,7 +527,7 @@ lf-lib-private set-current
 : jobs-done ( addr n -- k|-1 )
   0 ?do dup i cells + @ ?dup if job-done @ if drop i unloop exit then then loop
   drop -1 ;
-: jobs-any? ( addr n -- flag ) cells bounds false -rot ?do i @ 0<> or 1 cells +loop ;
+: jobs-any? ( addr n -- flag ) cells-zero? 0= ;
 : jobs-await ( addr n -- k )
   pool-lock begin 2dup jobs-done dup 0< while drop change-wait repeat nip nip
   pool-unlock ;
