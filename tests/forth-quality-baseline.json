@@ -1151,6 +1151,14 @@
   "shuffles": 0,
   "words": 6
  },
+ "src/front/tactics/simpa.fs": {
+  "globals": 6,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 0,
+  "shuffles": 5,
+  "words": 34
+ },
  "src/front/tactics/skip.fs": {
   "globals": 1,
   "long lines": 0,

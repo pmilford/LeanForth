@@ -42,3 +42,90 @@ new = '''  rot lf-tac-indented. ['] tmg-break tmg-after. ;'''
 test = "$GFORTH tests/front/tactic-lib.fs"
 reason = "error 517's types follow e without the space mkTypeMismatchError puts after its header (TermElabM.lean:1130)"
 
+[[fault]]
+id = "sf3c-rules-from-zero"
+file = "src/front/tactics/simpa.fs"
+old = ''': tsa-k0 ( flags -- k0 ) tsa-using? negate ;'''
+new = ''': tsa-k0 ( flags -- k0 ) drop 0 ;'''
+test = "$GFORTH tests/front/tactics/simpa/test.fs"
+reason = "the term after using is read as a rule too: h rewrites itself to True"
+
+[[fault]]
+id = "sf3c-target-fails-unchanged"
+file = "src/front/tactics/simpa.fs"
+old = ''': tsa-target ( goal -- g | 0 ) true 0 false lf-goal-simp-with ;'''
+new = ''': tsa-target ( goal -- g | 0 ) true 0 true lf-goal-simp-with ;'''
+test = "$GFORTH tests/front/tactics/simpa/test.fs"
+reason = "simpa's target simp fails when it changes nothing (Lean sets failIfUnchanged false, Simpa.lean:77)"
+
+[[fault]]
+id = "sf3c-local-fails-unchanged"
+file = "src/front/tactics/simpa.fs"
+old = '''  swap lf-run1 false swap false lf-goal-simp-with ;'''
+new = '''  swap lf-run1 false swap true lf-goal-simp-with ;'''
+test = "$GFORTH tests/front/tactics/simpa/test.fs"
+reason = "h unchanged by simp is error 500 instead of the type mismatch 517"
+
+[[fault]]
+id = "sf3c-fits-default-transparency"
+file = "src/front/tactics/simpa.fs"
+old = ''': tsa-fits? ( gType hType -- flag ) 2dup lf-defeq! drop ['] tsa-defeq lf-with-reducible ;'''
+new = ''': tsa-fits? ( gType hType -- flag ) 2dup lf-defeq! drop tsa-defeq ;'''
+test = "$GFORTH tests/front/tactics/simpa/test.fs"
+reason = "the final check at default transparency accepts a + 0 = b for a = b, which Lean refuses at reducible (Simpa.lean:121)"
+
+[[fault]]
+id = "sf3c-oldest-local"
+file = "src/front/tactics/simpa.fs"
+old = ''': tsa-newest ( goal -- fvar ) lf-goal-view dup lf-view-count 1- lf-view-fvar ;'''
+new = ''': tsa-newest ( goal -- fvar ) lf-goal-view 0 lf-view-fvar ;'''
+test = "$GFORTH tests/front/tactics/simpa/test.fs"
+reason = "h's result taken as the oldest local, not the newest: the goal closed by the wrong hypothesis"
+
+[[fault]]
+id = "sf3c-copy-unassigned"
+file = "src/front/tactics/simpa.fs"
+old = '''  tuck lf-mvar-assign lf-must ;'''
+new = '''  nip ;'''
+test = "$GFORTH tests/front/tactics/simpa/test.fs"
+reason = "g never assigned its copy (Simpa.lean:137): the proof keeps the goal open"
+
+[[fault]]
+id = "sf3c-no-this"
+file = "src/front/tactics/simpa.fs"
+old = '''  lf-goal-view s" this" lfa-intern lf-view-named-fvar ;'''
+new = '''  drop false ;'''
+test = "$GFORTH tests/front/tactics/simpa/test.fs"
+reason = "a hypothesis named this is not simplified before assumption (Simpa.lean:139-146)"
+
+[[fault]]
+id = "sf3c-only-ignored"
+file = "src/front/tactics/simpa.fs"
+old = '''  dup tsa-k0 swap tsa-f-only and if lf-simp-only-set else lf-simp-default then'''
+new = '''  dup tsa-k0 swap drop lf-simp-default'''
+test = "$GFORTH tests/front/tactics/simpa/test.fs"
+reason = "simpa only uses the default set: only [] closes what it must not"
+
+[[fault]]
+id = "sf3c-occurs-inverted"
+file = "src/front/tactics/simpa.fs"
+old = '''  2dup lf-occurs-check if exit then'''
+new = '''  2dup lf-occurs-check 0= if exit then'''
+test = "$GFORTH tests/front/tactics/simpa/test.fs"
+reason = "every term after using fails the occurs check (220), one holding the goal passes"
+
+[[fault]]
+id = "sf3c-applies-never"
+file = "src/front/tactics/simpa.fs"
+old = '''  -1 0 lf-binder-kind-at if tsa-kind-applies? else true then ;'''
+new = '''  -1 0 lf-binder-kind-at if drop then false ;'''
+test = "$GFORTH tests/front/tactics/simpa/test.fs"
+reason = "an h of an implicit ∀ type is compared unapplied, where Lean's elaboration would apply it"
+
+[[fault]]
+id = "sf3c-false-not-closing"
+file = "src/front/tactics/simpa.fs"
+old = '''  ?dup if tsa-closed else 2drop then ;'''
+new = '''  dup 0= abort" closed" tsa-closed ;'''
+test = "$GFORTH tests/front/tactics/simpa/test.fs"
+reason = "h simplified to False, which closes the goal (Simpa.lean:128), is taken as an error"

@@ -1,0 +1,13 @@
+\ Wrong twin of sa_rfl_hyp (simpa.lf): without Nat.add_zero, a + 0 = b
+\ and a = b are one type by unfolding Nat's addition, which reducible
+\ transparency does not do: Lean's error 517. (Lean then prints both
+\ types with @Eq Nat, addPPExplicitToExposeDiff, which LeanForth does not
+\ port: check.py compares the message up to "has type".)
+\ Lean: theorem w_reducible (a b : Nat) (h : a + 0 = b) : a = b := by
+\   simpa only [] using h
+theorem w_reducible
+  Nat explicit: a Nat explicit: b  a 0 + b = explicit: h
+  a b =
+:= by
+  ' h by-simpa-only-using[ ]
+end w_reducible

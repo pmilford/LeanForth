@@ -1,0 +1,9 @@
+\ Wrong twin of sa_this (simpa.lf): this becomes q (shown simplified in
+\ the goal of the error), which does not close p: error 381.
+\ Lean: theorem w_this (p q : Prop) (this : q ∧ True) : p := by simpa
+theorem w_this
+  Prop explicit: p Prop explicit: q  q True ∧ explicit: this
+  p
+:= by
+  by-simpa
+end w_this

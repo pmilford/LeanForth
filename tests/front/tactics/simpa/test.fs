@@ -135,6 +135,25 @@ gr' hp s" k" lfa-intern lf-goal-rename made constant gr''
 T{ gr'' hp local-in lf-local-inaccessible? -> false }T
 T{ gr hp h-name lf-goal-rename-fresh nip -> outcome-invalid }T
 T{ goal-p hp h-name lf-goal-rename-fresh nip -> outcome-invalid }T
+
+\ ---- simpa's own words, on the goals above: tsa-applies?, a pi whose
+\ binder is implicit (or not known) would be applied; an explicit one,
+\ or no pi, not.
+: arrow ( a b -- t ) lf-term-pi lf-made! s" a" lfa-intern lf-binder-named ;
+T{ p0 p0 arrow tsa-applies? p0 tsa-applies? -> false false }T
+: eq-refl-type ( -- t ) s" Eq.refl" lfa-intern lf-menv-find lf-must lf-menv-type ;
+T{ eq-refl-type tsa-applies? -> true }T
+\ A pi with no binder recorded (kind not known): taken as applied, so
+\ unsupported, never compared unapplied.
+T{ prop p0 lf-term-pi lf-made! tsa-applies? -> true }T
+\ tsa-types: h of such a type is not supported yet (thrown unsupported,
+\ which lf-tac-ported makes 99).
+lf-meta-throw-base outcome-unsupported - constant thrown-unsupported
+eq-refl-type s" k" binder constant k0
+T{ goal-p k0 ' tsa-types code-of2 goal-p hp tsa-types 2swap 2drop -> thrown-unsupported p0 p0 }T
+\ The occurs check: e holding g is error 220.
+T{ goal-p goal-p ' tsa-occurs code-of2 0<> lf-author-code -> true 220 }T
+lf-tac-forget
 \ lf-tac-args-from: after by-simp-only[ ' hq ' and_true ], step 1's
 \ arguments are hq and and_true; from 1 only and_true; from past the
 \ end none.
@@ -144,6 +163,57 @@ variable seen
 s" Prop explicit: p Prop explicit: q  q p = explicit: hq  p explicit: h  q True ∧"
 s" by-simp-only[ ' hq ' and_true ] ' h by-exact" tactic-ran drop
 T{ 1 lf-tac-args# 1 0 seen-from 1 1 seen-from 1 2 seen-from 1 5 seen-from -> 2 3 2 0 0 }T
+lf-tac-forget
+
+\ ---- 1. simpa's spellings run as text (each a new authoring run: the
+\ variables above are gone): each twin of simpa.lf accepted,
+\ the wrong twins' errors (517 the type mismatch, 381 assumption's).
+: ran ( c-addr u c-addr' u' -- code ) tactic-ran lf-tac-forget ;
+: s-and ( -- c-addr u ) s" Prop explicit: p  p True ∧ explicit: h  p" ;
+T{ s-and s" ' h by-simpa-using" ran s-and s" ' h by-simpa-only-using[ ' and_true ]" ran
+   -> 0 0 }T
+T{ s-and s" by-simpa" ran s-and s" ' h by-simpa-only-using[ ]" ran -> 381 517 }T
+T{ s" Prop explicit: p  p explicit: hp  p True ∧" s" by-simpa-only[ ' and_true ]" ran
+   s" Prop explicit: p Prop explicit: q  q explicit: hq  p True ∧" s" by-simpa" ran
+   -> 0 381 }T
+: s-rule ( -- c-addr u ) s" Prop explicit: p Prop explicit: q  q p = explicit: hq  q explicit: h  p" ;
+T{ s-rule s" ' h by-simpa-using[ ' hq ]" ran s-rule s" ' h by-simpa-using" ran -> 0 517 }T
+T{ s" Prop explicit: p Prop explicit: q  q p = explicit: hq  p explicit: h  q"
+   s" by-simpa[ ' hq ]" ran -> 0 }T
+\ Closed by the target's simp; by h or this become False.
+T{ s" Nat explicit: a  False explicit: h  a a =" s" ' h by-simpa-using" ran -> 0 }T
+T{ s" Prop explicit: p Prop explicit: q  p False ∧ explicit: h  q" s" ' h by-simpa-using" ran
+   -> 0 }T
+T{ s" Prop explicit: p Prop explicit: q  p False ∧ explicit: this  q" s" by-simpa" ran -> 0 }T
+\ this simplified but not closing: then assumption, by it or by none.
+T{ s" Prop explicit: p  p True ∧ explicit: this  p" s" by-simpa" ran
+   s" Prop explicit: p Prop explicit: q  q True ∧ explicit: this  p" s" by-simpa" ran -> 0 381 }T
+\ The rfl twins: h itself and id; without the rule only past reducible.
+: s-rfl ( -- c-addr u ) s" Nat explicit: a Nat explicit: b  a 0 + b = explicit: h  a b =" ;
+T{ s-rfl s" ' h by-simpa-only-using[ ' Nat.add_zero ]" ran
+   s-rfl s" ' h by-simpa-only-using[ ]" ran -> 0 517 }T
+\ h of an implicit ∀ type, which elaborating h would apply: not
+\ supported yet (99), at e's elaboration; h : True → ∀ {n}, p n, which
+\ true_implies would make one, stops before (simp's congruence, 99).
+T{ s" Nat Prop -> explicit: p  Nat implicit: n  n p  ∀ explicit: h  0 p"
+   s" ' h by-simpa-only-using[ ]" ran -> 99 }T
+T{ s" Nat Prop -> explicit: p  True Nat implicit: n  n p  ∀ -> explicit: h  0 p"
+   s" ' h by-simpa-using" ran -> 99 }T
+\ e by-simpa-using[ ' hq ] reads one step whose arguments are e, then
+\ the rules (tac-shape-term-simp-rules).
+s-rule s" ' h by-simpa-using[ ' hq ]" tactic-ran drop
+T{ 1 lf-tactic-step tac-kind @ tac-k-simpa-using-rules = 1 lf-tac-args# 1 1 seen-from
+   -> true 2 2 }T
+lf-tac-forget
+\ Malformed: a location after simpa's bracket (453), no term before
+\ by-simpa-using (a value missing).
+T{ s-and s" by-simpa[ ] at[ h ]" ran 453 = s-and s" by-simpa-using" ran 0<> -> true true }T
+
+\ ---- 5. Resources: a simpa run, every heap allocation refused in turn.
+: p-using ( x -- code outcome ) drop s-and s" ' h by-simpa-only-using[ ' and_true ]" text-full ;
+: p-assume ( x -- code outcome )
+  drop s" Prop explicit: p  p explicit: hp  p True ∧" s" by-simpa-only[ ' and_true ]" text-full ;
+T{ 0 ' p-using heap-sweep swept? 0 ' p-assume heap-sweep swept? -> true true }T
 lf-tac-forget
 
 .( simpa test.fs: all tests passed) cr

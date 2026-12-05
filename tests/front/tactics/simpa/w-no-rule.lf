@@ -1,0 +1,8 @@
+\ Wrong twin of sa_rules (simpa.lf): without the rule hq, h : q stays q.
+\ Lean: theorem w_no_rule (p q : Prop) (hq : q = p) (h : q) : p := by simpa using h
+theorem w_no_rule
+  Prop explicit: p Prop explicit: q  q p = explicit: hq  q explicit: h
+  p
+:= by
+  ' h by-simpa-using
+end w_no_rule

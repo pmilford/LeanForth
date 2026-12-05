@@ -1,0 +1,123 @@
+\ Simp family slice 3c (plan row 9.4.8z19): simpa in its six spellings
+\ (src/front/tactics/simpa.fs). Lean twins: simpa.lean, each term node
+\ for node pinned Lean's.
+
+\ using h, h : p ∧ True: h simplified by and_true to p, which closes p.
+\ Lean: theorem sa_and_true (p : Prop) (h : p ∧ True) : p := by simpa using h
+theorem sa_and_true
+  Prop explicit: p  p True ∧ explicit: h
+  p
+:= by
+  ' h by-simpa-using
+end sa_and_true
+
+\ An rfl lemma at h (Nat.add_zero: its type changed by definition, no
+\ proof step): the term is h itself. (simp only: the default set's Nat
+\ simprocs at a = b are not supported yet.)
+\ Lean: theorem sa_rfl_hyp (a b : Nat) (h : a + 0 = b) : a = b := by
+\   simpa only [Nat.add_zero] using h
+theorem sa_rfl_hyp
+  Nat explicit: a Nat explicit: b  a 0 + b = explicit: h
+  a b =
+:= by
+  ' h by-simpa-only-using[ ' Nat.add_zero ]
+end sa_rfl_hyp
+
+\ An rfl change of the target: id (a + 0 = b) h.
+\ Lean: theorem sa_rfl_target (a b : Nat) (h : a = b) : a + 0 = b := by
+\   simpa only [Nat.add_zero] using h
+theorem sa_rfl_target
+  Nat explicit: a Nat explicit: b  a b = explicit: h
+  a 0 + b =
+:= by
+  ' h by-simpa-only-using[ ' Nat.add_zero ]
+end sa_rfl_target
+
+\ With a rule: hq : q = p rewrites h's q.
+\ Lean: theorem sa_rules (p q : Prop) (hq : q = p) (h : q) : p := by simpa [hq] using h
+theorem sa_rules
+  Prop explicit: p Prop explicit: q  q p = explicit: hq  q explicit: h
+  p
+:= by
+  ' h by-simpa-using[ ' hq ]
+end sa_rules
+
+\ only: and_true alone.
+\ Lean: theorem sa_only (p : Prop) (h : p ∧ True) : p := by simpa only [and_true] using h
+theorem sa_only
+  Prop explicit: p  p True ∧ explicit: h
+  p
+:= by
+  ' h by-simpa-only-using[ ' and_true ]
+end sa_only
+
+\ No using: the target p ∧ True becomes p, closed by the hypothesis hp.
+\ Lean: theorem sa_assumption (p : Prop) (hp : p) : p ∧ True := by simpa
+theorem sa_assumption
+  Prop explicit: p  p explicit: hp
+  p True ∧
+:= by
+  by-simpa
+end sa_assumption
+
+\ No using, a hypothesis this: simplified too, then assumption.
+\ Lean: theorem sa_this (p : Prop) (this : p ∧ True) : p := by simpa
+theorem sa_this
+  Prop explicit: p  p True ∧ explicit: this
+  p
+:= by
+  by-simpa
+end sa_this
+
+\ The target closed by simp alone: h is not even elaborated.
+\ Lean: theorem sa_closed (a : Nat) (h : False) : a = a := by simpa using h
+theorem sa_closed
+  Nat explicit: a  False explicit: h
+  a a =
+:= by
+  ' h by-simpa-using
+end sa_closed
+
+\ h simplified to False (and_false) closes the goal: no type compared.
+\ Lean: theorem sa_false (p q : Prop) (h : p ∧ False) : q := by simpa using h
+theorem sa_false
+  Prop explicit: p Prop explicit: q  p False ∧ explicit: h
+  q
+:= by
+  ' h by-simpa-using
+end sa_false
+
+\ this simplified to False closes the goal: no assumption.
+\ Lean: theorem sa_this_false (p q : Prop) (this : p ∧ False) : q := by simpa
+theorem sa_this_false
+  Prop explicit: p Prop explicit: q  p False ∧ explicit: this
+  q
+:= by
+  by-simpa
+end sa_this_false
+
+\ using a term that is no local: And.intro hp True.intro.
+\ Lean: theorem sa_term (p : Prop) (hp : p) : p := by simpa using And.intro hp True.intro
+theorem sa_term
+  Prop explicit: p  p explicit: hp
+  p
+:= by
+  ' And.intro ' hp $ ' True.intro $ by-simpa-using
+end sa_term
+
+\ simpa [rules] with no using, and simpa only [rules].
+\ Lean: theorem sa_rules_assume (p q : Prop) (hq : q = p) (h : p) : q := by simpa [hq]
+theorem sa_rules_assume
+  Prop explicit: p Prop explicit: q  q p = explicit: hq  p explicit: h
+  q
+:= by
+  by-simpa[ ' hq ]
+end sa_rules_assume
+
+\ Lean: theorem sa_only_assume (p : Prop) (h : p) : p ∧ True := by simpa only [and_true]
+theorem sa_only_assume
+  Prop explicit: p  p explicit: h
+  p True ∧
+:= by
+  by-simpa-only[ ' and_true ]
+end sa_only_assume

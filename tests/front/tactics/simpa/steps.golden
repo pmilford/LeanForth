@@ -1,0 +1,26 @@
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"sa_and_true","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"p : Prop\nh : p ∧ True\n⊢ p","goals_after":[],"parent":0,"source":"11:7","step":1,"tactic":"simpa","word":"by-simpa-using"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"sa_rfl_hyp","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a b : Nat\nh : a + 0 = b\n⊢ a = b","goals_after":[],"parent":0,"source":"23:7","step":1,"tactic":"simpa","word":"by-simpa-only-using["}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"sa_rfl_target","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a b : Nat\nh : a = b\n⊢ a + 0 = b","goals_after":[],"parent":0,"source":"33:7","step":1,"tactic":"simpa","word":"by-simpa-only-using["}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"sa_rules","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"p q : Prop\nhq : q = p\nh : q\n⊢ p","goals_after":[],"parent":0,"source":"42:7","step":1,"tactic":"simpa","word":"by-simpa-using["}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"sa_only","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"p : Prop\nh : p ∧ True\n⊢ p","goals_after":[],"parent":0,"source":"51:7","step":1,"tactic":"simpa","word":"by-simpa-only-using["}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"sa_assumption","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"p : Prop\nhp : p\n⊢ p ∧ True","goals_after":[],"parent":0,"source":"60:3","step":1,"tactic":"simpa","word":"by-simpa"}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"sa_this","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"p : Prop\nthis : p ∧ True\n⊢ p","goals_after":[],"parent":0,"source":"69:3","step":1,"tactic":"simpa","word":"by-simpa"}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"sa_closed","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a : Nat\nh : False\n⊢ a = a","goals_after":[],"parent":0,"source":"78:7","step":1,"tactic":"simpa","word":"by-simpa-using"}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"sa_false","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"p q : Prop\nh : p ∧ False\n⊢ q","goals_after":[],"parent":0,"source":"87:7","step":1,"tactic":"simpa","word":"by-simpa-using"}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"sa_this_false","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"p q : Prop\nthis : p ∧ False\n⊢ q","goals_after":[],"parent":0,"source":"96:3","step":1,"tactic":"simpa","word":"by-simpa"}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"sa_term","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"p : Prop\nhp : p\n⊢ p","goals_after":[],"parent":0,"source":"105:37","step":1,"tactic":"simpa","word":"by-simpa-using"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"sa_rules_assume","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"p q : Prop\nhq : q = p\nh : p\n⊢ q","goals_after":[],"parent":0,"source":"114:3","step":1,"tactic":"simpa","word":"by-simpa["}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"sa_only_assume","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"p : Prop\nh : p\n⊢ p ∧ True","goals_after":[],"parent":0,"source":"122:3","step":1,"tactic":"simpa","word":"by-simpa-only["}

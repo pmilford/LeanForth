@@ -1,0 +1,18 @@
+-- Pinned Lean refuses each wrong twin of tests/front/tactics/simpa/ (w-*.lf, plan row
+-- 9.4.8z19, simp family slice 3c: simpa) with the message its LeanForth twin prints
+-- (tactic_check.py --lean compares them).
+set_option linter.unusedVariables false
+-- h simplified (nothing to do) does not fit the target: error 517.
+theorem w_mismatch (p q : Prop) (h : p ∧ q) : p := by simpa using h
+-- only, without and_true: h stays p ∧ True.
+theorem w_only (p : Prop) (h : p ∧ True) : p := by simpa only [] using h
+-- Without the rule hq, h stays q.
+theorem w_no_rule (p q : Prop) (hq : q = p) (h : q) : p := by simpa using h
+-- a + 0 = b and a = b are not the same at reducible transparency.
+theorem w_reducible (a b : Nat) (h : a + 0 = b) : a = b := by simpa only [] using h
+-- No hypothesis fits the simplified target p: assumption fails.
+theorem w_assumption (p q : Prop) (hq : q) : p ∧ True := by simpa
+-- this becomes q, which does not close p.
+theorem w_this (p q : Prop) (this : q ∧ True) : p := by simpa
+-- A term that is no local, simplified to q, against p.
+theorem w_term (p q : Prop) (hp : p) (hq : q) : p := by simpa using And.intro hq True.intro

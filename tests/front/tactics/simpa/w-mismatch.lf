@@ -1,0 +1,9 @@
+\ Wrong twin of sa_and_true (simpa.lf): h : p ∧ q stays as it is and does
+\ not fit p, Lean's error 517 with h, its type and the target.
+\ Lean: theorem w_mismatch (p q : Prop) (h : p ∧ q) : p := by simpa using h
+theorem w_mismatch
+  Prop explicit: p Prop explicit: q  p q ∧ explicit: h
+  p
+:= by
+  ' h by-simpa-using
+end w_mismatch

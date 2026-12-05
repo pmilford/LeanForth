@@ -1,0 +1,12 @@
+\ Wrong twin of sa_term (simpa.lf): And.intro hq True.intro simplified to
+\ q, against p: error 517 with the term. (Lean prints the term as
+\ ⟨hq, True.intro⟩, LeanForth's printer as the application with its
+\ implicit arguments: check.py compares the message's first line.)
+\ Lean: theorem w_term (p q : Prop) (hp : p) (hq : q) : p := by
+\   simpa using And.intro hq True.intro
+theorem w_term
+  Prop explicit: p Prop explicit: q  p explicit: hp  q explicit: hq
+  p
+:= by
+  ' And.intro ' hq $ ' True.intro $ by-simpa-using
+end w_term

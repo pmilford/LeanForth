@@ -605,8 +605,9 @@ internal fault of LeanForth, exit 5 (review N1 of 2026-11-18).
 | 451 | invalid | Symmetry lemmas only apply to binary relations, not |
 | 507 | invalid | Tactic `unfold` failed to unfold |
 | 508 | invalid | Tactic `unfold` failed: Local variable |
+| 517 | invalid | Type mismatch: After simplification, term |
 
-What follows the first line of fifteen of these messages (the table gives the first line, as `src/author/errors.fs` holds it):
+What follows the first line of sixteen of these messages (the table gives the first line, as `src/author/errors.fs` holds it):
 
 - 122: Meta's synthInstance, the tactic library's: mkAppM's, mkAppOptM's and apply's instance binders, `by-decide`'s instance; the type indented and Lean's hint follow.
 - 250: the proposition indented, then "is false".
@@ -623,6 +624,7 @@ What follows the first line of fifteen of these messages (the table gives the fi
 - 507: the name in backticks and " in" on the first line, then the term indented (`by-unfold`, `src/front/tactics/unfold.fs`; simp family slice 2).
 - 508: the local's name in backticks, then " has no definition", on the first line.
 - 516: the name in backticks, then " is a declaration name to be unfolded", on the first line (`simp [<- f]` of a definition, `src/front/simp/args.fs`; simp family slice 2). Lean's hint after it (use `rw`, or `←` with an equation lemma) is not printed yet.
+- 517: the term indented, " has type" (after a space, as `mkTypeMismatchError` puts one after its header), its type indented, "but is expected to have type", the target indented (`by-simpa-using`, `src/front/tactics/simpa.fs`; simp family slice 3c).
 
 Codes come in ranges (`src/author/errors.fs`): 1 to 73 the words, the
 runner, the stores and natural text read (FE1a); 74 to 79 elaboration and

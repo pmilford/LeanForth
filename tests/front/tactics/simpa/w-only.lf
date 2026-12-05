@@ -1,0 +1,9 @@
+\ Wrong twin of sa_only (simpa.lf): only, without and_true, leaves
+\ h : p ∧ True as it is (the default set is not used).
+\ Lean: theorem w_only (p : Prop) (h : p ∧ True) : p := by simpa only [] using h
+theorem w_only
+  Prop explicit: p  p True ∧ explicit: h
+  p
+:= by
+  ' h by-simpa-only-using[ ]
+end w_only

@@ -1,0 +1,9 @@
+\ Wrong twin of sa_assumption (simpa.lf): the target p ∧ True becomes p,
+\ and no hypothesis fits it: MVarId.assumption's error 381 with the goal.
+\ Lean: theorem w_assumption (p q : Prop) (hq : q) : p ∧ True := by simpa
+theorem w_assumption
+  Prop explicit: p Prop explicit: q  q explicit: hq
+  p True ∧
+:= by
+  by-simpa
+end w_assumption
