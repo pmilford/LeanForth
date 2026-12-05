@@ -19,11 +19,18 @@ ELABORATION_DATA.md, "Format 4.2: the equation data"), outside Forth:
    theorem); the moves kept, or left out when not known, and a record of no equations and no
    eq_def without them written as eqns_left_out; its split refusing an eqns record with three
    of the four moves members.
+3. tests/front/check_eqn_moves.py's model of eqns.fs's counter (which make reference-eqn-moves
+   compares with pinned Lean's on all of Init each night) against the Forth's own moves: each
+   "moves" line of tests/front/tactics/simp-unfold/test.fs, which measures src/front/eqns.fs
+   call by call over the data of the elab-open line above it, gives the same moves in the
+   model (-1 where the counter is not known), so a change to either that the other lacks
+   fails here or there (slice 3b).
 """
 import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import sys
 import tempfile
 
@@ -31,6 +38,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 import export_elab as ee  # noqa: E402
 import export_simp as es  # noqa: E402
+sys.path.insert(0, str(ROOT / "tests/front"))
+import check_eqn_moves as cem  # noqa: E402
 
 DATA = ROOT / "tests/front/eqns-slice.elab.ndjson"
 SLICE = ROOT / "tests/front/eqns-slice.ndjson"
@@ -286,11 +295,62 @@ def split_cases():
                 fail(f"split {'refused' if ok else 'took'} {sorted(body['eqns'])}")
 
 
+UNFOLD_TEST = ROOT / "tests/front/tactics/simp-unfold/test.fs"
+OPENED = re.compile(r'T\{ s" (tests/front/[^"]+\.elab\.ndjson)" elab-open ')
+MOVES = re.compile(r'T\{ ((?:s" [^"]+" [EU]-call )+)moves -> 0((?: -?\d+)+) \}T')
+CALL = re.compile(r's" ([^"]+)" ([EU])-call')
+# The moves lines simp-unfold/test.fs holds (a line the patterns miss is not compared).
+MEASURED = 8
+
+
+def measured():
+    """simp-unfold/test.fs's moves lines: (data, [(name, call)], [move or -1, ...])."""
+    data, found = None, []
+    for line in UNFOLD_TEST.read_text(encoding="utf-8").splitlines():
+        opened, moves = OPENED.match(line), MOVES.match(line)
+        if opened:
+            data = opened.group(1)
+        elif moves:
+            found.append((data, CALL.findall(moves.group(1)), [int(n) for n in moves.group(2).split()]))
+    return found
+
+
+def modelled(data, calls):
+    """check_eqn_moves.py's model of the same calls in turn: each call's move, -1 once the
+    counter is not known, any other reason it makes no claim as given."""
+    eqns, left = cem.records(ROOT / data)
+    sequence = [(cem.key(name.split(".")), which) for name, which in calls]
+    out, before = [], 0
+    for k in range(1, len(sequence) + 1):
+        got = cem.model(eqns, left, sequence[:k])
+        if got == "not known":
+            out.append(-1)
+        elif isinstance(got, str):
+            out.append(got)
+        else:
+            out.append(got - before)
+            before = got
+    return out
+
+
+def tie_cases():
+    found = measured()
+    if len(found) != MEASURED:
+        fail(f"simp-unfold/test.fs: {len(found)} moves lines read, {MEASURED} expected")
+    for data, calls, moves in found:
+        got = modelled(data, calls)
+        if got != moves:
+            fail(f"check_eqn_moves.py's model of {calls} over {data}: {got}, eqns.fs {moves}")
+    return len(found)
+
+
 def main(argv):
     fixtures("--write-fixtures" in argv)
     finisher_cases()
+    tied = tie_cases()
     print(f"equation data (format 4.2): all tests passed ({len(CASES)} fixtures, "
-          f"{len(WHOLE)} whole files, 8 finisher cases, 3 split cases)")
+          f"{len(WHOLE)} whole files, 8 finisher cases, 3 split cases, {tied} sequences of "
+          f"eqns.fs's moves as check_eqn_moves.py models them)")
     return 0
 
 

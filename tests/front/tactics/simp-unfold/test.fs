@@ -140,34 +140,39 @@ T{ 7 ' sth-prio-now lf-simp-with-prio sth-prio-now -> 7 lf-simp-default-prio }T
 T{ 0 ' prio-throw ' lf-simp-with-prio catch nip nip sth-prio-now -> 55 lf-simp-default-prio }T
 \ eqns.fs's moves (review simp-family-2 re-check R1): the counter moved
 \ once for each of the data's moves not yet on the branch, the constants
-\ that came with them on the branch, the counter kept. Nat.pred: Nat.pow.
-\ match_1's splitter, eq_1, eq_2 (3), again nothing; Nat.pow's eq_def (1)
-\ brings that splitter, so Nat.pred's equations then move 2 (pinned
-\ Lean's brought._simp_1_4, counter.lf); Nat.pow's equations (3) bring it
-\ too; bne's equation is the library's (0). The counter stays known.
+\ that came with them on the branch, the counter kept. Each "moves" line
+\ runs its calls in turn in one proof, E-call getEqnsFor? (lf-eqns-get),
+\ U-call getUnfoldEqnFor? (lf-unfold-eqn-get), and gives the code and the
+\ counter's move at each call, -1 once it is not known, over the data of
+\ the elab-open line above it. tests/front/test_eqn_data.py reads these
+\ lines and checks that tests/front/check_eqn_moves.py's model, which
+\ make reference-eqn-moves compares with pinned Lean on all of Init each
+\ night, gives the same moves (slice 3b).
 : idx ( -- n ) aux aux-idx @ ;
 : unsure? ( -- flag ) aux aux-unsure @ 0<> ;
 : eqns-get ( c-addr u -- ) decl lf-eqns-get 2drop ;
 : unfold-get ( c-addr u -- ) decl lf-unfold-eqn-get if drop then ;
-: moved ( c-addr u xt -- n ) idx >r execute idx r> - ;
-: p-pred-again ( -- )
-  s" Nat.pred" ['] eqns-get moved 0 got!  s" Nat.pred" ['] eqns-get moved 1 got!
-  s" bne" ['] eqns-get moved 2 got!  unsure? 3 got! ;
-T{ ' p-pred-again probed got4 -> 0 3 0 0 false }T
-: p-brought ( -- )
-  s" Nat.pow" ['] unfold-get moved 0 got!  s" Nat.pred" ['] eqns-get moved 1 got! ;
-T{ ' p-brought probed 0 got@ 1 got@ -> 0 1 2 }T
-: p-brought-eqns ( -- )
-  s" Nat.pow" ['] eqns-get moved 0 got!  s" Nat.pred" ['] eqns-get moved 1 got! ;
-T{ ' p-brought-eqns probed 0 got@ 1 got@ -> 0 3 2 }T
+: moved ( c-addr u xt -- n ) idx >r execute idx r> - unsure? if drop -1 then ;
+begin-structure /call  2 cells +field call-name  field: call-xt  end-structure
+create calls 4 /call * allot  variable #calls
+: call+ ( c-addr u xt -- ) calls #calls @ /call * + tuck call-xt ! call-name 2!  1 #calls +! ;
+: E-call ( c-addr u -- ) ['] eqns-get call+ ;
+: U-call ( c-addr u -- ) ['] unfold-get call+ ;
+: call-moved ( i -- n ) /call * calls + dup call-name 2@ rot call-xt @ moved ;
+: p-calls ( -- ) #calls @ 0 ?do i call-moved i got! loop ;
+: moves ( -- code n1 .. nk ) ['] p-calls probed  #calls @ 0 ?do i got@ loop  0 #calls ! ;
+\ Nat.pred: Nat.pow.match_1's splitter, eq_1, eq_2 (3), again nothing;
+\ Nat.pow's eq_def (1) brings that splitter, so Nat.pred's equations then
+\ move 2 (pinned Lean's brought._simp_1_4, counter.lf); Nat.pow's
+\ equations (3) bring it too; bne's equation is the library's (0). The
+\ counter stays known.
+T{ s" Nat.pred" E-call s" Nat.pred" E-call s" bne" E-call moves -> 0 3 0 0 }T
+T{ s" Nat.pow" U-call s" Nat.pred" E-call moves -> 0 1 2 }T
+T{ s" Nat.pow" E-call s" Nat.pred" E-call moves -> 0 3 2 }T
 \ List.merge: eq_def, its matcher's splitter (mkEqns' split: its eq_def
 \ realized with no split), eq_1, eq_2, eq_3; unfold first: 1, then 4.
-: p-merge ( -- )
-  s" List.merge" ['] eqns-get moved 0 got!  s" List.merge" ['] unfold-get moved 1 got! ;
-T{ ' p-merge probed 0 got@ 1 got@ -> 0 5 0 }T
-: p-merge-unfold ( -- )
-  s" List.merge" ['] unfold-get moved 0 got!  s" List.merge" ['] eqns-get moved 1 got! ;
-T{ ' p-merge-unfold probed 0 got@ 1 got@ -> 0 1 4 }T
+T{ s" List.merge" E-call s" List.merge" U-call moves -> 0 5 0 }T
+T{ s" List.merge" U-call s" List.merge" E-call moves -> 0 1 4 }T
 \ lf-with-simp-neutral: neutral inside, nested too; the default after,
 \ a throw too.
 : neutral? ( -- flag ) mcfg mcfg-neutral @ 0<> ;
@@ -310,10 +315,8 @@ T{ add-goal s" by-simp-only[ ' Nat.add -' Nat.add.eq_2 ' Nat.add ]" ran -> 0 }T
 \ the helper the second simp needs is not supported yet; equations the
 \ library holds (bne) leave it known; the next theorem's is known again.
 T{ s" tests/front/eqn-data/no-moves.elab.ndjson" elab-open -> outcome-ok outcome-ok }T
-: p-old ( -- ) s" bne" eqns-get unsure? 0 got!  s" Nat.pred" eqns-get unsure? 1 got! ;
-T{ ' p-old probed 0 got@ 1 got@ -> 0 false true }T
-: p-old-unfold ( -- ) s" Nat.add" unfold-get unsure? 0 got! ;
-T{ ' p-old-unfold probed 0 got@ -> 0 true }T
+T{ s" bne" E-call s" Nat.pred" E-call moves -> 0 0 -1 }T
+T{ s" Nat.add" U-call moves -> 0 -1 }T
 T{ cnt-goal s" by-simp-only[ ' Nat.pred ] at[ h ] by-simp-only[ ' Nat.succ_ne_zero ]" ran
    -> 99 }T
 T{ cnt-goal s" by-simp-only[ ' Nat.succ_ne_zero ]" ran -> 0 }T
@@ -321,8 +324,7 @@ T{ cnt-goal s" by-simp-only[ ' Nat.succ_ne_zero ]" ran -> 0 }T
 \ (held-def-add), its equations on demand: unfold leaves the counter
 \ known, simp [Nat.add] does not.
 T{ s" tests/front/eqn-data/held-def-add.elab.ndjson" elab-open -> outcome-ok outcome-ok }T
-: p-held ( -- ) s" Nat.add" unfold-get unsure? 0 got!  s" Nat.add" eqns-get unsure? 1 got! ;
-T{ ' p-held probed 0 got@ 1 got@ -> 0 false true }T
+T{ s" Nat.add" U-call s" Nat.add" E-call moves -> 0 0 -1 }T
 T{ s" tests/front/eqns-slice.elab.ndjson" elab-open -> outcome-ok outcome-ok }T
 
 \ ---- 5. Every heap allocation of a run refused in turn: the answer or full.

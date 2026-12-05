@@ -992,7 +992,11 @@ the export, skipped), 53,022 sequences (72 across two definitions), 52,893 the s
 unsupported), 0 unmarked differences; planted faults (brings dropped, brings counted as moves) give 72 and 2,169.
 The commands: `ELAB_FORMAT=4.2 LEAN=... scripts/export-elab.sh DATA EXPORT Init` on the export
 `scripts/export-eqns.sh` writes (with its manifest), then `LEAN=... python3 tests/front/check_eqn_moves.py DATA
-EXPORT`.
+EXPORT`; `make reference-eqn-moves LEAN=...` runs both (`tests/front/eqn-moves.sh`, with
+`tests/front/init-data.sh`, which `make reference-simp-init` shares; `INIT_EXPORT=` an export of SHA-256
+`46177ccb...` skips the export, about 4 minutes without), and `make daily` runs it every night (slice 3b).
+`tests/front/test_eqn_data.py` ties the script's model to `src/front/eqns.fs` on the sequences the slice's
+unit tests measure (`tests/front/tactics/simp-unfold/test.fs`): the same moves, the same not-known calls.
 
 **The Init equation layer.** `scripts/export-eqns.sh OUTPUT [--layer-only] Init` writes Init's export byte for byte
 (SHA-256 `c1b2071a...`) followed by the equation theorems, splitters, matcher templates and the 1,917 `_simp_N`

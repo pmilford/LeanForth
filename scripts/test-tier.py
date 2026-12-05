@@ -127,7 +127,8 @@ FULL_SUITES = (
 # then by-decide and the symbol words against the Init snapshot that run wrote, node for node
 # pinned Lean's (make reference-decide-init; review of ops-symbols B3, 2026-11-20), and by-simp
 # on Init's one-line simp proofs against the same snapshot (make reference-simp-init; simp
-# group 4, pass 3).
+# group 4, pass 3), and the equation data's counter moves against pinned Lean's on all of Init
+# (make reference-eqn-moves; review simp-family-2, second re-check L4).
 DAILY_SUITES = (
     {"label": "coverage-check", "goals": ["coverage-check"]},
     {"label": "testfast", "goals": ["test-unit"], "engine": "fast"},
@@ -136,6 +137,7 @@ DAILY_SUITES = (
     {"label": "parallel-init", "goals": ["parallel-init"]},
     {"label": "reference-decide-init", "goals": ["reference-decide-init"]},
     {"label": "reference-simp-init", "goals": ["reference-simp-init"]},
+    {"label": "reference-eqn-moves", "goals": ["reference-eqn-moves"]},
 )
 
 

@@ -34,3 +34,28 @@ old = ''': frame-limit! ( max frames -- ) frame-max ! ;'''
 new = ''': frame-limit! ( max frames -- ) 2drop ;'''
 test = "$GFORTH tests/lib/lib.fs && $GFORTH tests/front/tactics/simp-1/test.fs"
 reason = "the limit never kept: simp's walk past sm-depth-max visits in progress"
+
+# Slice 3a's L4 leftovers: check_eqn_moves.py's model tied to eqns.fs's moves (test_eqn_data.py).
+[[fault]]
+id = "cem-model-brings-dropped"
+file = "tests/front/check_eqn_moves.py"
+old = '''        branch.update(brings)'''
+new = '''        pass'''
+test = "python3 tests/front/test_eqn_data.py"
+reason = "the model forgets what a call brings: Nat.pow's eq_def then Nat.pred's equations move 3 in the model, 2 in eqns.fs"
+
+[[fault]]
+id = "cem-model-moves-counted-again"
+file = "tests/front/check_eqn_moves.py"
+old = '''            if moved not in branch:'''
+new = '''            if True:'''
+test = "python3 tests/front/test_eqn_data.py"
+reason = "the model counts a move already on the branch again: Nat.pred's equations twice move 6 in the model, 3 in eqns.fs"
+
+[[fault]]
+id = "cem-tie-reads-nothing"
+file = "tests/front/test_eqn_data.py"
+old = '''        elif moves:'''
+new = '''        elif moves and False:'''
+test = "python3 tests/front/test_eqn_data.py"
+reason = "the tie reads no moves line of simp-unfold/test.fs and compares nothing"

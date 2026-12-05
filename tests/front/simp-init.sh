@@ -2,7 +2,7 @@
 # by-simp on Init's one-line simp proofs against pinned Lean (simp group 4, pass 3; make
 # reference-simp-init, part of make daily only): Init exported with the pinned leanexport
 # (checked by its SHA-256, as tests/front/synth-init.sh), its format-4.1 elaboration data
-# written by scripts/export-elab.sh, pinned Lean's re-run of the one-line simp proofs with each
+# written by scripts/export-elab.sh (both by tests/front/init-data.sh), pinned Lean's re-run of the one-line simp proofs with each
 # theorem as LeanForth text (tests/front/simp-init.lean), then tests/front/check_simp_init.py:
 # every text run by tests/front/simp-init.fs, the ones that ran checked by bin/leanforth's check
 # against Init's snapshot (SNAPSHOT, which make parallel-init writes), each accepted term
@@ -31,30 +31,14 @@ if [ ! -f "$snapshot" ]; then
 fi
 lean=$(python3 "$(dirname "$0")/../../scripts/lean_pin.py" pinned)   # $LEAN or the pinned Lean, never a proxy
 toolchain=$("$lean" --print-prefix)
-leanexport=${LEANEXPORT:-$toolchain/bin/leanexport}
+format=4.1
 if [ "${SIMP_INIT_EQNS:-}" = 1 ]; then
-  format=4.2 pin=46177ccbf40eccf5f2a13be8fc81976a68a5884812fd59962fa93486b8b81737
-else
-  format=4.1 pin=c1b2071a6d2132ace8c4711499f078aab2117d925213d5a222a1fe843a59a179
+  format=4.2
 fi
 work=$(mktemp -d)
 names="init.ndjson init.ndjson.manifest.json init.elab.ndjson lean.ndjson"
 trap 'for n in $names; do rm -f "$work/$n"; done; rm -rf "$work/run"; rmdir "$work"' EXIT
-if [ -n "${INIT_EXPORT:-}" ]; then
-  ln -s "$(cd "$(dirname "$INIT_EXPORT")" && pwd)/$(basename "$INIT_EXPORT")" "$work/init.ndjson"
-elif [ "$format" = 4.2 ]; then
-  LEAN="$lean" bash scripts/export-eqns.sh "$work/init.ndjson" Init >/dev/null
-else
-  PATH="$toolchain/bin:$PATH" "$leanexport" Init >"$work/init.ndjson"
-fi
-digest=$(sha256sum "$work/init.ndjson" | cut -c1-64)
-if [ "$digest" != "$pin" ]; then
-  printf 'Unexpected Init export: %s\n' "$digest" >&2
-  exit 1
-fi
-python3 scripts/export_manifest.py "$work/init.ndjson"
-ELAB_FORMAT=$format LEAN="$lean" bash scripts/export-elab.sh "$work/init.elab.ndjson" "$work/init.ndjson" \
-  Init >/dev/null
+LEAN="$lean" bash "$(dirname "$0")/init-data.sh" "$format" "$work"
 PATH="$toolchain/bin:$PATH" "$lean" -DwarningAsError=true --run tests/front/simp-init.lean >"$work/lean.ndjson"
 python3 tests/front/check_simp_init.py "$work/lean.ndjson" "$work/init.ndjson" "$work/init.elab.ndjson" \
   "$snapshot" "$work/run"

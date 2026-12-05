@@ -1325,6 +1325,15 @@ reference-simp-init:
 	LEAN=$(LEAN) GFORTH=$(LEANFORTH_GFORTH) GFORTH_FAST=$(GFORTH_FAST) $(RUN) \
 	bash tests/front/simp-init.sh $(INIT_SNAPSHOT)
 .PHONY: reference-simp-init
+# The equation data's counter moves against pinned Lean's on all of Init (tests/front/eqn-moves.sh,
+# review simp-family-2's second re-check L4): Init with its equation layer and format-4.2 data,
+# as reference-simp-init's SIMP_INIT_EQNS=1 run builds them (tests/front/init-data.sh), then
+# tests/front/check_eqn_moves.py, failing on any unmarked difference from eqns.fs's rule (about
+# 4 minutes). Part of make daily only, never of make check.
+reference-eqn-moves: RUN := timeout 3600
+reference-eqn-moves:
+	LEAN=$(LEAN) $(RUN) bash tests/front/eqn-moves.sh
+.PHONY: reference-eqn-moves
 
 .PHONY: test-front test-front-e2e test-showcase reference-front reference-constructions reference-binder-kinds
 test: test-front test-front-e2e test-showcase
