@@ -3586,8 +3586,11 @@ and its `check.py` compares each term with pinned Lean's node for node.
 Errors: `' f <-` of a definition is Lean's 516 "Invalid \`←\` modifier:
 \`f\` is a declaration name to be unfolded" (Lean's hint after it is not
 printed); f and every equation erased leaves no progress, 500. Not
-supported yet: a definition of the LeanForth file (93: a rule whose left
-side names a constant of the text has no index key yet); equations the
+supported yet: a definition of the LeanForth file (99: making its
+equation `dbl.eq_1`, Lean's inferDefEqAttr compares its two sides at
+implicit transparency, and `dbl n` against `n + n` reaches
+isDefEqProjInst, which is not ported; past that, a rule whose left side
+names a constant of the text has no index key yet, 93); equations the
 export left out (99); a class projection named (`' BEq.beq`, which Lean
 unfolds to the instance's field at instances transparency), a structure
 projection, a matcher that does not reduce (Lean's `simpMatchCore` and
