@@ -417,9 +417,9 @@ This AI review does not replace the project's required human review of trusted s
 
 The fix agent's commits on branch `simp-family-4c`, from `e2ede14c`: `d257c90b`, `ff6f6ada`, `717b67c8`,
 `86fb87bb`, `17660674`, `105473c3`, `73c0f914`, `84c54875`, `6fd1d615`, `9e832c40`, `ee88e137`, `b5b5f43d`,
-`16a2112d`, `15b3cfb1`, `413d683f` (lines over 90 characters wrapped), `0f1f7855` (documentation) and the commit that adds this record; not yet re-checked by an
+`16a2112d`, `15b3cfb1`, `413d683f` (lines over 90 characters wrapped), `0f1f7855` (documentation), `619b9b0d` (two refusals the branch coverage check found never run) and the commit that adds this record; not yet re-checked by an
 independent reviewer. No file of `src/kernel`, `src/core`, `src/import`, `src/cli` or `src/lib` changed. Every
-fault named below was run with `scripts/mutants.py --only` and caught: the 12 new faults of `faults.d/simp-family-4c.toml` and the three whose text changed (`sa4b-star-taken`, `sf4-lambda-instance-visited`, `sf4-false-annotated`), 15 of 15.
+fault named below was run with `scripts/mutants.py --only` and caught: the 12 new faults of `faults.d/simp-family-4c.toml` and the three whose text changed (`sa4b-star-taken`, `sf4-lambda-instance-visited`, `sf4-false-annotated`), 15 of 15; after `413d683f` and `619b9b0d`, the four whose text changed or that are new there (`s4c-ctor-arity-params-only`, `s4c-lambda-instance-by-kind`, `sf4-lambda-instance-visited`, `s4c-proj-major-unchecked`), 4 of 4.
 
 - **B1 (Blocking)** — fixed in `d257c90b`. `lfa-e-star-item` (515, Lean's "unexpected token '*'; expected
   ']'") replaces the simp_all-only code word; `sar-starless` refuses `'*` for every kind but simp before any
@@ -502,3 +502,12 @@ fault named below was run with `scripts/mutants.py --only` and caught: the 12 ne
   (seven of its words and one comment; forth-metrics), each word unchanged; fault
   `s4c-ctor-arity-params-only`'s text follows and was run again (caught). On the 15 changed source files,
   from `e2ede14c`: deep shuffles 78 → 78, return-stack operations 181 → 178, no line over 90 characters.
+- **Found by `make cover-changed`** — fixed in `619b9b0d`: two refusals on changed lines that no test
+  reaches. B2's `xf-binder` refused a lambda binder without a record on its own, but the lambda head is
+  visited first, which needs that record; `xf-lam-binder` now answers a binder past the head's lambdas
+  and one without a record with one refusal, as the code before B2 did (the past-lambdas test reaches it).
+  B3's rename touched `ws-proj-fn`'s refusal of a class projection without its record, which `ws-class`'s
+  answer rules out; a missing record is now -1 (`outcome.fs`'s `room-result`), past every count, so the
+  short-spine refusal answers it. Faults `s4c-lambda-instance-by-kind` and `sf4-lambda-instance-visited`
+  follow the new text; `s4c-proj-major-unchecked` pins the short spine (a class projection applied to its
+  parameters alone).
