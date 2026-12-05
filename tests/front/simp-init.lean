@@ -701,7 +701,7 @@ def runSimp (i : TheoremVal) (tac : String) (withItems : Bool) (lfName : String 
   let v ← instantiateMVars g0
   let r ← res.get
   if r.closed && v.hasMVar then return { r with closed := false, why := "mvars" }
-  if r.closed && (v.find? (·.isConstOf ``sorryAx)).isSome then return { r with closed := false, why := "sorry" }
+  if r.closed && (v.find? (·.isConstOf ``sorryAx)).isSome then return { r with closed := false, why := "sorryAx" }
   return { r with value := v, att := ← att.get, ok := ← ok.get, helpers := helperDecls (← getEnv) }
 
 def runCore (env : Environment) (ns : Name) (opens : List OpenDecl) (x : TermElabM α) :

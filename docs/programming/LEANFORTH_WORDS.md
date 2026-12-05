@@ -600,12 +600,12 @@ internal fault of LeanForth, exit 5 (review N1 of 2026-11-18).
 | 501 | invalid | Invalid argument: Variable |
 | 516 | invalid | Invalid `←` modifier: |
 | 504 | invalid | elaboration data refused: two simp records of a root key with one rank, or a gap |
+| 517 | invalid | Type mismatch: After simplification, term |
 | 447 | invalid | 'specialize' requires a term of the form `h x_1 .. x_n` where `h` appears in the local context |
 | 446 | invalid | goal index `2` is out of bounds |
 | 451 | invalid | Symmetry lemmas only apply to binary relations, not |
 | 507 | invalid | Tactic `unfold` failed to unfold |
 | 508 | invalid | Tactic `unfold` failed: Local variable |
-| 517 | invalid | Type mismatch: After simplification, term |
 
 What follows the first line of sixteen of these messages (the table gives the first line, as `src/author/errors.fs` holds it):
 
