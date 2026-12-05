@@ -628,9 +628,11 @@ wc-smatch-kind 1+ constant wc-srec-kind
   else 2drop false outcome-ok then ;
 : ws-struct ( d n -- mvar true outcome | false outcome )
   ws-arg@ dup lf-meta-mvar-free? if drop ws-later else nip ws-plain then ;
+\ The major at numParams; no record (which ws-class's answer rules out)
+\ is -1 (room-result's), past every count: unsupported as a short spine.
 : ws-proj-fn ( d -- mvar true outcome | false outcome )
-  dup lf-menv-proj-params 0= if drop false outcome-unsupported exit then
-  dup wc-args slab-count < 0= if 2drop false outcome-unsupported exit then ws-struct ;
+  dup lf-menv-proj-params room-result drop
+  dup wc-args slab-count u< 0= if 2drop false outcome-unsupported exit then ws-struct ;
 : ws-class ( d -- mvar true outcome | false outcome )
   dup lf-menv-proj-class? ok-then? 0= if nip false swap exit then
   if ws-proj-fn else drop false outcome-ok then ;

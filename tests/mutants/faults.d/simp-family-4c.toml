@@ -34,8 +34,8 @@ reason = "skipInstances by the binder's kind, not FunInfo's isInstance (FunInfo.
 [[fault]]
 id = "s4c-lambda-instance-by-kind"
 file = "src/front/transform.fs"
-old = '''  swap xf-lam-at 0= if lf-unported then xf-binder lf-type-instance? lf-must ;'''
-new = '''  swap xf-lam-at 0= if lf-unported then xf-binder nip lf-binder-instance = ;'''
+old = '''  xf-lam-binder 0= if lf-unported then lf-type-instance? lf-must ;'''
+new = '''  xf-lam-binder 0= if lf-unported then nip lf-binder-instance = ;'''
 test = "$GFORTH tests/front/tactics/dsimp/test.fs"
 reason = "a lambda head's skipInstances by the binder's kind: fun {i : Decidable r} => .. visits its class argument, fun [i : Nat] => .. skips a non-class one"
 
@@ -108,3 +108,12 @@ old = '''  abl-args lf-meta-spine lf-must drop abl-args lf-meta-apply-all lf-mus
 new = '''  abl-args lf-meta-spine lf-must drop abl-args slab-count 1- 0 max abl-args slab-cut abl-args lf-meta-apply-all lf-must ;'''
 test = "$GFORTH tests/front/tactic-lib.fs"
 reason = "mkAppN f e.getAppArgs with e's last argument lost: reduceProjCont? and reduceIte's proofs would not be Lean's"
+
+# ---- whnf.fs: getStuckMVar?'s class projection, its major's place (B3)
+[[fault]]
+id = "s4c-proj-major-unchecked"
+file = "src/front/whnf.fs"
+old = '''  dup wc-args slab-count u< 0= if 2drop false outcome-unsupported exit then ws-struct ;'''
+new = '''  dup wc-args slab-count u> if 2drop false outcome-unsupported exit then ws-struct ;'''
+test = "$GFORTH tests/front/whnf.fs"
+reason = "a class projection applied to its parameters alone is read past its spine for a major it lacks (Lean: args[numParams]? is none)"

@@ -220,8 +220,8 @@ reason = "dsimp tries a simproc (tryD continues for one): 2 < 3 decided by Nat.r
 [[fault]]
 id = "sf4-lambda-instance-visited"
 file = "src/front/transform.fs"
-old = '''  swap xf-lam-at 0= if lf-unported then xf-binder lf-type-instance? lf-must ;'''
-new = '''  swap xf-lam-at 0= if lf-unported then xf-binder 2drop false ;'''
+old = '''  xf-lam-binder 0= if lf-unported then lf-type-instance? lf-must ;'''
+new = '''  xf-lam-binder 0= if lf-unported then 2drop false ;'''
 test = "$GFORTH tests/front/tactics/dsimp/test.fs"
 reason = "skipInstances ignored at a lambda head: the annotated argument at fun [i : Decidable r] => Nat.zero's instance binder visited and refused"
 
