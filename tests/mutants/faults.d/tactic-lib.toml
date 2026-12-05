@@ -130,8 +130,8 @@ reason = "s1-synth review L3 (moved to the library's telescope, a2-i): forallMet
 [[fault]]
 id = "lib-telescope-frame-kept"
 file = "src/front/meta-must.fs"
-old = '''  over dup slab-count 2>r swap mm-frame catch 2r> swap slab-cut throw ;'''
-new = '''  over dup slab-count 2>r swap mm-frame catch dup if 2r> 2drop throw then 2r> swap slab-cut throw ;'''
+old = ''': mm-cut-catch ( i*x xt slab n -- j*x ) 2>r catch 2r> swap slab-cut throw ;'''
+new = ''': mm-cut-catch ( i*x xt slab n -- j*x ) 2>r catch dup if 2r> 2drop throw then 2r> swap slab-cut throw ;'''
 test = "$GFORTH tests/front/tactic-lib.fs"
 reason = "a2-i: a telescope that fails leaves its frame, and the next telescope reads the wrong one"
 
@@ -338,8 +338,8 @@ reason = "a2-i review F2: congrArg? takes congrFun's argument a for its proof h 
 [[fault]]
 id = "lib-record-frame-kept"
 file = "src/front/meta-must.fs"
-old = '''  over dup slab-count 2>r swap mm-frame catch 2r> swap slab-cut throw ;'''
-new = '''  over dup slab-count 2>r swap mm-frame catch 2r> 2drop throw ;'''
+old = ''': lf-with-record ( i*x slab xt -- j*x ) swap dup slab-count over mm-frame mm-cut-catch ;'''
+new = ''': lf-with-record ( i*x slab xt -- j*x ) swap dup slab-count over mm-frame 2drop execute ;'''
 test = "$GFORTH tests/front/tactic-lib.fs"
 reason = "9.4.8l-I lf-with-record: a call's frame never freed (the next call reads the wrong one)"
 
@@ -853,7 +853,7 @@ reason = "TB1 C1: liftMetaTactic1's [goal] is the empty list, so the new goal is
 [[fault]]
 id = "tb1-with-cells-not-cut"
 file = "src/front/meta-must.fs"
-old = '''  over dup slab-count 2>r -rot mm-cells swap catch 2r> swap slab-cut throw ;'''
+old = '''  over dup slab-count 2>r -rot mm-cells swap 2r> mm-cut-catch ;'''
 new = '''  -rot mm-cells swap execute ;'''
 test = "$GFORTH tests/front/tactic-lib.fs"
 reason = "TB1 C1: lf-with-cells leaves its cells claimed on both paths (the slab grows with every call)"

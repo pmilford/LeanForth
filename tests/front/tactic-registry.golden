@@ -212,6 +212,7 @@
 506	1	lean	Invalid simp theorem: Equation is equivalent to
 501	1	lean	Invalid argument: Variable
 516	1	lean	Invalid `←` modifier:
+515	1	lean	unexpected token '*'; expected ']'
 504	1	-	elaboration data refused: two simp records of a root key with one rank, or a gap
 385	1	lean	Tactic `left` failed: target is not an inductive datatype
 386	1	lean	Tactic `left` failed: left tactic works for inductive types with exactly 2 constructors
@@ -219,6 +220,7 @@
 387	1	lean	Tactic `right` failed: target is not an inductive datatype
 388	1	lean	Tactic `right` failed: right tactic works for inductive types with exactly 2 constructors
 456	1	lean	Type mismatch: The rewritten hypothesis
+509	1	lean	simp_all made no progress
 517	1	lean	Type mismatch: After simplification, term
 447	1	lean	'specialize' requires a term of the form `h x_1 .. x_n` where `h` appears in the local context
 446	1	lean	goal index `2` is out of bounds
@@ -384,6 +386,9 @@ reserved by-revert word
 reserved by-revert[ word
 reserved by-right word
 reserved by-rwa[ word
+reserved by-simp-all word
+reserved by-simp-all[ word
+reserved by-simp-all-only[ word
 reserved by-simp-only[ word
 reserved by-simp-rw[ word
 reserved by-simp word
@@ -478,25 +483,28 @@ kind 69 by-revert 0 revert run
 kind 70 by-revert[ 0 revert run
 kind 71 by-right 0 right run
 kind 72 by-rwa[ 0 rwa run
-kind 73 by-simp-only[ 0 simp run
-kind 74 by-simp-rw[ 0 simp_rw run
-kind 75 by-simp 0 simp run
-kind 76 by-simp[ 0 simp run
-kind 77 by-simpa 0 simpa run
-kind 78 by-simpa[ 0 simpa run
-kind 79 by-simpa-only[ 0 simpa run
-kind 80 by-simpa-using 0 simpa run
-kind 81 by-simpa-using[ 0 simpa run
-kind 82 by-simpa-only-using[ 0 simpa run
-kind 83 by-skip 0 skip run
-kind 84 by-specialize 0 specialize run
-kind 85 by-subst 0 subst run
-kind 86 by-subst[ 0 subst run
-kind 87 by-subst-vars 0 subst_vars run
-kind 88 by-swap 0 swap run
-kind 89 by-symm 0 symm run
-kind 90 by-unfold 0 unfold run
-kind 91 by-unfold[ 0 unfold run
-kind 92 by-with-reducible 0 with_reducible run
-kind 93 by-with-reducible-and-instances 0 with_reducible_and_instances run
-kind 94 by-with-unfolding-all 0 with_unfolding_all run
+kind 73 by-simp-all 0 simp_all run
+kind 74 by-simp-all[ 0 simp_all run
+kind 75 by-simp-all-only[ 0 simp_all run
+kind 76 by-simp-only[ 0 simp run
+kind 77 by-simp-rw[ 0 simp_rw run
+kind 78 by-simp 0 simp run
+kind 79 by-simp[ 0 simp run
+kind 80 by-simpa 0 simpa run
+kind 81 by-simpa[ 0 simpa run
+kind 82 by-simpa-only[ 0 simpa run
+kind 83 by-simpa-using 0 simpa run
+kind 84 by-simpa-using[ 0 simpa run
+kind 85 by-simpa-only-using[ 0 simpa run
+kind 86 by-skip 0 skip run
+kind 87 by-specialize 0 specialize run
+kind 88 by-subst 0 subst run
+kind 89 by-subst[ 0 subst run
+kind 90 by-subst-vars 0 subst_vars run
+kind 91 by-swap 0 swap run
+kind 92 by-symm 0 symm run
+kind 93 by-unfold 0 unfold run
+kind 94 by-unfold[ 0 unfold run
+kind 95 by-with-reducible 0 with_reducible run
+kind 96 by-with-reducible-and-instances 0 with_reducible_and_instances run
+kind 97 by-with-unfolding-all 0 with_unfolding_all run

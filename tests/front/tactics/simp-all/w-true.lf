@@ -1,0 +1,9 @@
+\ Lean: theorem w_true (a : Nat) (h : a + 0 = a) (p : Prop) : p := by simp_all only [Nat.add_zero]
+\ Refused as Lean refuses it (error 89): h becomes True and is cleared,
+\ the goal p stays open (the wrong twin of sa_true).
+theorem w_true
+  Nat explicit: a  a 0 + a = explicit: h  Prop explicit: p
+  p
+:= by
+  by-simp-all-only[ ' Nat.add_zero ]
+end w_true

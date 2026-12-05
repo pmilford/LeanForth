@@ -130,23 +130,23 @@ reason = "reduce's loop one step past its bound: id applied 384 times reduced, w
 [[fault]]
 id = "sf4-false-annotated"
 file = "src/front/simp/goal.fs"
-old = ''': sg-false? ( e -- flag ) lf-meta-cleanup-annotations s" False" lf-meta-const-named? ;'''
-new = ''': sg-false? ( e -- flag ) s" False" lf-meta-const-named? ;'''
+old = '''  lf-meta-cleanup-annotations s" False" lf-meta-const-named? ;'''
+new = '''  s" False" lf-meta-const-named? ;'''
 test = "$GFORTH tests/front/tactics/dsimp/test.fs"
 reason = "isFalse without cleanupAnnotations: h : optParam False d does not close the goal"
 
 [[fault]]
 id = "sf4-true-annotated"
 file = "src/front/simp/goal.fs"
-old = '''  lf-meta-cleanup-annotations sm-true? 0= if false exit then'''
-new = '''  sm-true? 0= if false exit then'''
+old = ''': lf-simp-true? ( e -- flag ) lf-meta-cleanup-annotations sm-true? ;'''
+new = ''': lf-simp-true? ( e -- flag ) sm-true? ;'''
 test = "$GFORTH tests/front/tactics/dsimp/test.fs"
 reason = "isTrue without cleanupAnnotations: the target optParam True True.intro is not closed by True.intro"
 
 [[fault]]
 id = "sf4-false-after"
 file = "src/front/simp/goal.fs"
-old = '''  over sg-false? if 2drop dg-false exit then if 2drop false else dg-hyp-new then ;'''
+old = '''  over lf-simp-false? if 2drop dg-false exit then if 2drop false else dg-hyp-new then ;'''
 new = '''  if 2drop false else dg-hyp-new then ;'''
 test = "$GFORTH tests/front/tactics/dsimp/test.fs"
 reason = "a hypothesis dsimp'd to False does not close the goal (Main.lean:944)"

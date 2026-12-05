@@ -47,6 +47,15 @@
 \   the goal was closed, else the goal reached; the goal given is Lean's
 \   error 514 "`dsimp` made no progress" (failIfUnchanged, 959). Unlike
 \   simpGoal no theorem is erased for a hypothesis and none asserted.
+\ - lf-apply-simp-result ( goal val T T' h -- val' T' true | false ):
+\   applySimpResult (807-822, mayCloseGoal) of simp's result T' h for the
+\   value val of type T: T' False (isFalse) assigns goal False.elim of
+\   its type and Eq.mp.{0} T False h val (val itself with no proof), false;
+\   else true and the value of T': Eq.mp.{u} T T' h val (u T's level);
+\   with no proof val when T' is T (==), else mkExpectedTypeHint val T'
+\   (simpStep's, simp_all: simp/simp-all.fs).
+\ - lf-simp-false? lf-simp-true? ( e -- flag ): Expr.isFalse, isTrue
+\   (cleanupAnnotations first: optParam False d is False).
 \ Each hypothesis h is simplified with eraseTheorem (.fvar h) (Main.lean:
 \ 886; theorems.fs's lf-simp-without): the rules '* made of h (origin
 \ .fvar h, args.fs) are not used on h itself (twin simp_star_at), and the
@@ -55,6 +64,8 @@
 \ `simp only [h] at h` rewrites h with itself (twin w-at-self).
 \ Lean call list: instantiateMVars -> lf-instantiate!; simp -> lf-simp;
 \ mkFalseElim -> lf-mk-false-elim; mkConst Eq.mp, getLevel -> sg-mp;
+\ applySimpResult -> lf-apply-simp-result; mkExpectedTypeHint ->
+\ lf-mk-expected-type-hint;
 \ replaceLocalDeclDefEq -> lf-goal-replace-local-decl-defeq; simpTarget
 \ -> lf-goal-simp-target; assertHypotheses -> lf-goal-assert-hyps;
 \ tryClearMany -> lf-goal-try-clear-many; dsimp -> lf-dsimp-main;
@@ -96,25 +107,39 @@ end-structure
 : sg-fvar@ ( -- fvar ) sg sg-fvar @ ;
 : sg-assert+ ( x -- ) sg sg-asserts lf-run+! ;
 
-\ ---- applySimpResult: Eq.mp.{u} T T' h val (u T's level), False.elim.
+\ ---- applySimpResult (807-822): Eq.mp.{u} T T' h val (u T's level, 0
+\ for T' False), False.elim of the goal's type.
 : sg-mp-of ( T -- f ) dup lf-level! >r s" Eq.mp" r> lf-mk-const1 swap lf-mk-app ;
 : sg-mp ( T T' h val -- e ) 2>r >r sg-mp-of r> 2r> 3 lf-mk-app-n ;
-\ isFalse (cleanupAnnotations first: optParam False d is False).
-: sg-false? ( e -- flag ) lf-meta-cleanup-annotations s" False" lf-meta-const-named? ;
-: sg-close ( val -- )
-  sg-goal@ dup lf-goal-type rot lf-mk-false-elim lf-mvar-assign lf-must ;
+\ isFalse, isTrue (cleanupAnnotations first: optParam False d is False).
+: lf-simp-false? ( e -- flag )
+  lf-meta-cleanup-annotations s" False" lf-meta-const-named? ;
+: lf-simp-true? ( e -- flag ) lf-meta-cleanup-annotations sm-true? ;
+: sg-false-elim ( goal val -- )
+  over lf-goal-type swap lf-mk-false-elim lf-mvar-assign lf-must ;
+\ The value of T': with a proof Eq.mp; else val, @id T' val when T' is
+\ not T (mkExpectedTypeHint), and val itself for False.
+: sg-hinted ( val T T' -- val' ) tuck lf-eqv! if drop else lf-mk-expected-type-hint then ;
+: sg-mp-val ( val T T' h -- val' ) >r rot r> swap sg-mp ;
+: sg-val ( val T T' h -- val' ) dup lf-simp-none? if drop sg-hinted else sg-mp-val then ;
+: sg-false-val ( val T T' h -- val' )
+  dup lf-simp-none? if 2drop drop else sg-mp-val then ;
+: lf-apply-simp-result ( goal val T T' h -- val' T' true | false )
+  over lf-simp-false? if sg-false-val sg-false-elim false exit then
+  over >r sg-val nip r> true ;
+: sg-close ( val -- ) sg-goal@ swap sg-false-elim ;
 : sg-kept ( val T' -- )
   lf-mctx-view sg-fvar@ lf-view-local-of sg-assert+ sg-assert+ sg-assert+
   sg-fvar@ sg sg-clears lf-run+! ;
 : sg-proved ( T T' h -- closed? )
-  over >r sg-fvar@ sg-mp r> dup sg-false? if drop sg-close true exit then sg-kept false ;
+  2>r >r sg-goal@ sg-fvar@ r> 2r> lf-apply-simp-result if sg-kept false else true then ;
 \ The hypothesis at fvar's place in the goal so far: fvar, or the free
 \ variable a change by definition put there (Lean keeps fvarId and
 \ changes its type in mvarIdNew's context, so at[ h h ] meets h' there).
 : sg-place ( fvar -- k ) sg sg-orig @ lf-goal-view swap lf-view-find lf-found ;
 : sg-now ( fvar -- fvar' ) sg-place sg-goal@ lf-goal-view swap lf-view-fvar ;
 : sg-defeq ( T T' -- closed? )
-  nip dup sg-false? if drop sg-fvar@ sg-close true exit then
+  nip dup lf-simp-false? if drop sg-fvar@ sg-close true exit then
   sg-goal@ sg-fvar@ sg-now rot lf-goal-replace-local-decl-defeq sg sg-goal ! false ;
 
 \ ---- Each hypothesis, then the target; the goal closed answers true.
@@ -159,7 +184,7 @@ end-structure
   sg-goal@ rot sg-now rot lf-goal-replace-local-decl-defeq sg sg-goal ! false ;
 : dg-hyp ( fvar -- closed? )
   dup lf-fvar-type lf-instantiate! dup lf-dsimp-main tuck lf-eqv!
-  over sg-false? if 2drop dg-false exit then if 2drop false else dg-hyp-new then ;
+  over lf-simp-false? if 2drop dg-false exit then if 2drop false else dg-hyp-new then ;
 : dg-assign ( value -- true ) sg-goal@ swap lf-mvar-assign lf-must true ;
 : dg-refl-of ( lhs rhs -- closed? )
   2dup ['] lf-defeq! lf-with-reducible 0= if 2drop false exit then
@@ -170,7 +195,7 @@ end-structure
   tuck lf-eqv! if drop false exit then
   sg-goal@ swap lf-goal-replace-target-defeq sg sg-goal ! false ;
 : dg-true? ( T' -- closed? )   \ isTrue (cleanupAnnotations first)
-  lf-meta-cleanup-annotations sm-true? 0= if false exit then
+  lf-simp-true? 0= if false exit then
   s" True.intro" lf-mk-const0 dg-assign ;
 : dg-target? ( -- closed? )
   sg sg-target @ 0= if false exit then sg-goal@ lf-goal-type dup lf-dsimp-main

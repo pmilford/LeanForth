@@ -1,0 +1,10 @@
+\ Lean: theorem w_erase (a b : Nat) (h : a = b) : a = b := by simp_all only [-h]
+\ Refused as Lean refuses it (error 509): -' h erases h's own rule
+\ (simp_all's eraseLocal, no '* needed), so the target a = b is left
+\ as it is (the wrong twin of sa_hyp).
+theorem w_erase
+  Nat explicit: a Nat explicit: b  a b = explicit: h
+  a b =
+:= by
+  by-simp-all-only[ -' h ]
+end w_erase

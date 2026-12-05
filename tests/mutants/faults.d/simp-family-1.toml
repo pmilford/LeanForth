@@ -112,12 +112,12 @@ reason = "review M2 r01 and M3 (the plan's fault 'defeq := inv && tag dropped'):
 
 [[fault]]
 id = "simp-star-ignores-erased"
-file = "src/front/simp/args.fs"
-old = '''  dup lf-simp-fvar-origin dup lf-simp-erased? if 2drop outcome-ok exit then'''
-new = '''  dup lf-simp-fvar-origin'''
+file = "src/front/simp/preprocess.fs"
+old = '''  dup lf-simp-fvar-erased? if drop outcome-ok exit then'''
+new = ''''''
 test = "$GFORTH tests/front/tactics/simp-5/test.fs"
 reason = "review M2 r02: '* adds a hypothesis -' erased (applyStarArg's test, Elab/Tactic/Simp.lean:392-402)"
-equivalent = "review simp-family-1-d M2: the rule '* adds for an erased hypothesis keeps its origin .fvar h, which stays erased, so the rewrite's inErasedSet test (Rewrite.lean:283, rewrite.fs's lf-simp-thm-erased?) skips it every time: no term and no answer changes, only the set holds one more record"
+equivalent = "review simp-family-1-d M2: the rule '* adds for an erased hypothesis keeps its origin .fvar h, which stays erased, so the rewrite's inErasedSet test (Rewrite.lean:283, rewrite.fs's lf-simp-thm-erased?) skips it every time: no term and no answer changes, only the set holds one more record (simp family slice 4b: the word moved to preprocess.fs's spp-hyp, shared with simp_all, which never un-erases an origin either)"
 
 [[fault]]
 id = "simp-unerase-skipped"

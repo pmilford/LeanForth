@@ -1,9 +1,0 @@
-\ Lean: theorem u_hyp_prop (h : True) : True := by simp only [h]
-\ h : True is used as eq_true h : True = True, whose two sides are equal:
-\ Lean's isPerm holds, and perm theorems are not supported yet (SL3d).
-theorem u_hyp_prop
-  True explicit: h
-  True
-:= by
-  by-simp-only[ ' h ]
-end u_hyp_prop

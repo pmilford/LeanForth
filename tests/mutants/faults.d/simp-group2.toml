@@ -15,8 +15,8 @@ reason = "SL1a-2: eraseTheorem (.fvar h) taken to erase the bracket rules too (o
 [[fault]]
 id = "false-hyp-kept"
 file = "src/front/simp/goal.fs"
-old = '''  over >r sg-fvar@ sg-mp r> dup sg-false? if drop sg-close true exit then sg-kept false ;'''
-new = '''  over >r sg-fvar@ sg-mp r> dup sg-false? 0 and if drop sg-close true exit then sg-kept false ;'''
+old = '''  over lf-simp-false? if sg-false-val sg-false-elim false exit then'''
+new = '''  over lf-simp-false? 0 and if sg-false-val sg-false-elim false exit then'''
 test = "$GFORTH tests/front/tactics/simp-2/test.fs"
 reason = "SL1a-2: applySimpResult's mayCloseGoal ignored, so a hypothesis simplified to False is asserted and the goal left open"
 
@@ -161,8 +161,8 @@ reason = "SL1b: a term walked after another's binders closes over its own binder
 [[fault]]
 id = "forall-keys-unopened"
 file = "src/front/simp/theorems.fs"
-old = '''  lf-infer! lf-instantiate! sth-body lf-whnf-r! sth-lhs lf-dt-path-head lf-must ;'''
-new = '''  lf-infer! lf-instantiate! lf-whnf-r! sth-lhs lf-dt-path-head lf-must ;'''
+old = '''  lf-infer! lf-instantiate! sth-body lf-whnf-r! lf-simp-sides'''
+new = '''  lf-infer! lf-instantiate! lf-whnf-r! lf-simp-sides'''
 test = "$GFORTH tests/front/tactics/simp-2/test.fs"
 reason = "SL1b: mkSimpTheoremKeys (SimpTheorems.lean:398) opens the type's binders first; unopened, h : ∀ n, n + 0 = n is no Eq and refused"
 
@@ -221,8 +221,8 @@ reason = "review M1: simpGoal simplifies the hypotheses before the target (Main.
 [[fault]]
 id = "simp-close-orig-goal"
 file = "src/front/simp/goal.fs"
-old = '''  sg-goal@ dup lf-goal-type rot lf-mk-false-elim lf-mvar-assign lf-must ;'''
-new = '''  sg sg-orig @ dup lf-goal-type rot lf-mk-false-elim lf-mvar-assign lf-must ;'''
+old = ''': sg-close ( val -- ) sg-goal@ swap sg-false-elim ;'''
+new = ''': sg-close ( val -- ) sg sg-orig @ swap sg-false-elim ;'''
 test = "$GFORTH tests/front/tactics/simp-2/test.fs"
 reason = "review M2: a False hypothesis closes mvarIdNew, the goal so far; closing the goal given fails once an earlier hypothesis changed by definition assigned it (p32 answers 93)"
 

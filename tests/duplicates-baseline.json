@@ -1764,11 +1764,12 @@
   "tokens": 11
  },
  "eba24912d740": {
-  "copies": 3,
+  "copies": 4,
   "kind": "shape",
   "members": [
    "src/cli/check-run.fs:ck-carried?",
    "src/core/terms.fs:lf-term-root?",
+   "src/front/simp/main.fs:sm-ctx-arrow?",
    "src/present/print-forth.fs:lf-pf-capturable?"
   ],
   "reason": "false positive: the guarded test `dup a? if b else drop false then` (or with 2dup/2drop) of two different words",
@@ -1898,6 +1899,16 @@
    "src/front/constructions.fs:cases-value"
   ],
   "reason": "accepted: words of one file that differ in the steps, fields or continuations they call (a parallel store, a second test, the next state); one shared word would take those as execution tokens and be as long as each copy (cleanup-families-3; the clean-up's rule of 2026-11-19, plan 9.4.8l: a family stays as copies when a shared word would be as long as each copy or would cost an EXECUTE on a hot path)",
+  "tokens": 6
+ },
+ "fc8626296052": {
+  "copies": 2,
+  "kind": "shape",
+  "members": [
+   "src/front/elab-pending.fs:ep-window-at",
+   "src/front/simp/simp-all.fs:sae"
+  ],
+  "reason": "accepted: two modules' own frame, base field and slab (`f f-base @ + s slab-at`, the i-th unit of the frame's window); a shared word would take all three and be as long as each copy (the clean-up's rule of 2026-11-19, plan 9.4.8l); the idiom `k + s slab-at` is at about 15 sites of src/front, a slab-window word in src/lib/slab.fs a clean-up candidate (simp family slice 4b's report)",
   "tokens": 6
  },
  "fd7de67d1368": {

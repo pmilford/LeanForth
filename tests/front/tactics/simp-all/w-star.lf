@@ -1,0 +1,9 @@
+\ Lean: theorem w_star (a b : Nat) (h : a = b) : b = a := by simp_all only [*]
+\ Refused as Lean refuses it (error 515): simp_all's brackets take no
+\ '* (its syntax has no simpStar; Lean's parse error).
+theorem w_star
+  Nat explicit: a Nat explicit: b  a b = explicit: h
+  b a =
+:= by
+  by-simp-all-only[ '* ]
+end w_star

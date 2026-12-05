@@ -16,8 +16,10 @@
 \   level parameters fresh level metavariables), must be an Eq; its left
 \   side's full keys (mkPath, noIndexAtArgs false, 470); its rfl flag
 \   Lean's defeq tag (aux-lemma.fs's lf-defeq-tag?: a helper's own, else
-\   simp-data.fs's simp-defeq?); a perm theorem (isPerm, 291, below)
-\   unsupported until SL3d (acLt). lf-simp-add-decl ( d post -- ): the
+\   simp-data.fs's simp-defeq?); its perm flag isPerm (291, below) of
+\   its sides, after the keys as Lean does: rewrite.fs refuses a perm
+\   theorem only where it would rewrite (acLt, Rewrite.lean:141, not
+\   ported until SL3d). lf-simp-add-decl ( d post -- ): the
 \   same with origin .decl d post false. lf-simp-thm-of ( d -- t ): a
 \   record of declaration d in no tree (origin .decl d, rfl its defeq
 \   tag), the theorem tryTheorem? is given directly (Meta.unfold's pre,
@@ -28,15 +30,20 @@
 \   .fvar for '*): its type, through forallMetaTelescopeReducing and
 \   whnf'd under mkIndexConfig (lf-with-simp-index), must be an Eq;
 \   head-only keys (lf-dt-path-head, noIndexAtArgs true, 509); rfl false
-\   (isRflProof of a term that is no constant). lf-simp-add-hyp ( h post
+\   (isRflProof of a term that is no constant); its perm flag as above
+\   (h : True is True = True, a perm theorem). lf-simp-add-hyp ( h post
 \   -- ): the same with a new .stx origin.
 \ - Origins (SimpTheorems.lean:73-118, 599-690; one cell, encoded by
 \   simp-set-data.fs's lf-simp-origin): lf-simp-decl-origin ( d inv --
 \   o ), lf-simp-stx-origin ( -- o ) (a new one each call),
+\   lf-simp-other-origin ( -- o ) (.other, a new one each call: mkFreshId,
+\   SimpAll.lean:101, numbered with the .stx ones as Lean's fresh ids are),
 \   lf-simp-fvar-origin ( fvar -- o ); a theorem added erases its
 \   origin's converse where that is a lemma (eraseFwdIfBwd) and puts its
 \   origin in lemmaNames;
 \   lf-simp-lemma? ( o -- flag ) isLemma; lf-simp-erased? ( o -- flag );
+\   lf-simp-fvar-erased? ( fvar -- flag ) isErased (.fvar fvar) ('* and
+\   simp_all's initEntries);
 \   lf-simp-erase-core ( o -- ) eraseCore (erased, out of lemmaNames, a
 \   declaration's name out of toUnfold); lf-simp-erase ( o -- ) erase (a
 \   lemma or a name to unfold, else its converse where that is a lemma,
@@ -49,8 +56,8 @@
 \   (insertVal's BEq SimpTheorem compares proofs, Basic.lean:139).
 \ - lf-simp-pre lf-simp-post ( -- tree ); lf-simp-thms# ( -- n );
 \   lf-simp-thm-proof ( t -- x ) (the declaration, or the free variable),
-\   lf-simp-thm-decl? lf-simp-thm-post? lf-simp-thm-rfl? ( t -- flag ),
-\   lf-simp-thm-prio ( t -- n ).
+\   lf-simp-thm-decl? lf-simp-thm-post? lf-simp-thm-rfl? lf-simp-thm-perm?
+\   ( t -- flag ), lf-simp-thm-prio ( t -- n ).
 \ The default set (simp/default-set.fs, simp group 4): lf-simp-set-data!
 \ ( pre-kind post-kind -- ) makes the trees ranked-record indexes
 \ (data-index.fs) of format 4.1's lemmas, each root built at its first
@@ -98,6 +105,7 @@ begin-structure /sth
   field: sth-data    \ the default set's lemma record + 1, -1 a left-out one, 0 none
   field: sth-checked \ true: the lemma's keys recomputed and found its record's
   field: sth-origin  \ its origin (below)
+  field: sth-perm    \ true: isPerm of its sides (a rule's; a data lemma's is sth-check's)
 end-structure
 /sth context-slab: simp-thms
 /rix context-record: simp-pre-tree    \ data-index.fs's: a plain tree, or the
@@ -141,6 +149,7 @@ end-structure
 : lf-simp-thm-decl? ( t -- flag ) sth sth-decl? @ ;
 : lf-simp-thm-post? ( t -- flag ) sth sth-post @ ;
 : lf-simp-thm-prio ( t -- n ) sth sth-prio @ ;
+: lf-simp-thm-perm? ( t -- flag ) sth sth-perm @ ;
 : lf-simp-thm-rfl? ( t -- flag ) sth sth-rfl @ ;
 
 \ ---- The origins named so far: an origin's flags, 0 for one not named;
@@ -156,9 +165,11 @@ end-structure
 : so-decl-key ( d -- key kind )
   dup lf-menv-elab if nip so-k-data else so-k-text then ;
 : lf-simp-decl-origin ( d inv -- o ) >r so-decl-key r> lf-simp-origin ;
-: lf-simp-stx-origin ( -- o )
-  1 sts sts-stx +! sts sts-stx @ so-k-stx false lf-simp-origin ;
+: so-fresh ( kind -- o ) 1 sts sts-stx +! sts sts-stx @ swap false lf-simp-origin ;
+: lf-simp-stx-origin ( -- o ) so-k-stx so-fresh ;
+: lf-simp-other-origin ( -- o ) so-k-other so-fresh ;
 : lf-simp-fvar-origin ( fvar -- o ) so-k-fvar false lf-simp-origin ;
+: lf-simp-fvar-erased? ( fvar -- flag ) lf-simp-fvar-origin lf-simp-erased? ;
 \ toUnfold (isDeclToUnfold, 662): the names simp [f] put in
 \ (addDeclToUnfoldCore, 654: so-in on the name's own origin, keyed as a
 \ .decl origin is) and the default set's simp_unfold records, less the
@@ -256,27 +267,31 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-constant lf-tag-fvar lf-tag-mvar lf-tag-
   over lf-meta-args# over lf-meta-args# over <> if drop 2drop false exit then
   dup 0= if drop sth-inner? exit then
   >r 2dup sth-heads? if r> sth-args? else r> drop 2drop false then ;
-: sth-lhs ( type -- lhs ) lf-simp-sides 2dup sth-perm? if lf-unported then drop ;
-: sth-decl-path ( d -- k n ) lf-const-meta-applied nip sth-lhs lf-dt-path lf-must ;
-: sth-decl-keyed ( d -- k n ) ['] sth-decl-path lf-with-simp-keys ;
-: sth-decl-keys ( d -- k n ) ['] sth-decl-keyed lf-with-new-depth ;
+\ mkSimpTheoremCore (502-511): the left side's keys, then isPerm.
+: sth-keyed-sides ( lhs rhs k n -- k n perm ) 2swap sth-perm? ;
+: sth-decl-path ( d -- k n perm )
+  lf-const-meta-applied nip lf-simp-sides over lf-dt-path lf-must sth-keyed-sides ;
+: sth-decl-keyed ( d -- k n perm ) ['] sth-decl-path lf-with-simp-keys ;
+: sth-decl-keys ( d -- k n perm ) ['] sth-decl-keyed lf-with-new-depth ;
 \ Its root built first, so that a lemma the default set holds already
 \ keeps its record (insertVal's equality by proof: replaced in place).
 : sth-forced ( k post -- ) sth-tree lf-rix-force lf-must ;
 : sth-decl-flags ( d post -- t ) over lf-defeq-tag? rot true sth-claim sth-flags! ;
+: sth-perm! ( t k n perm -- t k n ) 2over drop sth sth-perm ! ;
 : lf-simp-add-decl-as ( d post o -- )
-  -rot over sth-decl-keys 2>r 2r@ drop over sth-forced
-  sth-decl-flags swap sth-origin-of 2r> sth-insert ;
+  -rot over sth-decl-keys >r 2>r 2r@ drop over sth-forced
+  sth-decl-flags swap sth-origin-of 2r> r> sth-perm! sth-insert ;
 : lf-simp-add-decl ( d post -- ) over false lf-simp-decl-origin lf-simp-add-decl-as ;
 : lf-simp-thm-of ( d -- t )
   dup false lf-simp-decl-origin swap false sth-decl-flags tuck sth sth-origin ! ;
 : sth-body ( type -- body ) 0 swap -1 ['] 2drop lf-forall-meta-telescope-reducing nip ;
-: sth-hyp-path ( h -- k n )
-  lf-infer! lf-instantiate! sth-body lf-whnf-r! sth-lhs lf-dt-path-head lf-must ;
-: sth-hyp-keyed ( h -- k n ) ['] sth-hyp-path lf-with-simp-index ;
+: sth-hyp-path ( h -- k n perm )
+  lf-infer! lf-instantiate! sth-body lf-whnf-r! lf-simp-sides
+  over lf-dt-path-head lf-must sth-keyed-sides ;
+: sth-hyp-keyed ( h -- k n perm ) ['] sth-hyp-path lf-with-simp-index ;
 : lf-simp-add-hyp-as ( h post o -- )
   -rot over false sth-claim false swap sth-flags! rot sth-origin-of swap
-  ['] sth-hyp-keyed lf-with-new-depth sth-insert ;
+  ['] sth-hyp-keyed lf-with-new-depth sth-perm! sth-insert ;
 : lf-simp-add-hyp ( h post -- ) lf-simp-stx-origin lf-simp-add-hyp-as ;
 
 \ ---- The default set's lemmas (simp/default-set.fs's trees): a record
@@ -314,7 +329,7 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-constant lf-tag-fvar lf-tag-mvar lf-tag-
   rot over <> if 2drop drop false exit then ['] sth-key-at= all? nip nip ;
 : sth-record ( t -- i ) sth sth-data @ 1- ;
 : sth-same-keys ( t -- )
-  dup sth-record simp-lemma-keys rot lf-simp-thm-proof sth-decl-keys sth-keys=
+  dup sth-record simp-lemma-keys rot lf-simp-thm-proof sth-decl-keys drop sth-keys=
   0= if lf-unported then ;
 : sth-check ( t -- )
   dup sth-record simp-lemma-perm? if lf-unported then

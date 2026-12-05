@@ -1,0 +1,12 @@
+\ Lean: theorem u_arrow (a : Nat) (p : Prop) (h : a + 0 = a → p) : p := by
+\   simp_all only [Nat.add_zero]
+\ simp_all simplifies with contextual := true: an arrow between two
+\ propositions takes its premise as a rule for its conclusion
+\ (implies_congr_ctx, withNewLemmas), not ported yet, so not supported
+\ yet (99) where Lean accepts.
+theorem u_arrow
+  Nat explicit: a  Prop explicit: p  a 0 + a = p → explicit: h
+  p
+:= by
+  by-simp-all-only[ ' Nat.add_zero ]
+end u_arrow

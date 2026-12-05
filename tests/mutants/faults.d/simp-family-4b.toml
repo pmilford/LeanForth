@@ -1,0 +1,170 @@
+# Planted faults of simp family slice 4b (plan row 9.4.8z19): simp_all (src/front/simp/
+# simp-all.fs's SimpAll.main, tactics/simp-all.fs), the words it added elsewhere (meta-must.fs's
+# lf-with-cut, simp/goal.fs's lf-apply-simp-result, simp/theorems.fs's origins and perm flag,
+# simp/main.fs's contextual refusals, simp/args.fs's simp_all items) and the perm check moved
+# from a rule's addition to its rewrite (simp/rewrite.fs).
+
+# ---- simp/simp-all.fs
+[[fault]]
+id = "sa4b-entry-erased"
+file = "src/front/simp/simp-all.fs"
+old = '''  dup lf-simp-fvar-erased? if drop outcome-ok exit then'''
+new = ''''''
+test = "$GFORTH tests/front/tactics/simp-all/test.fs"
+reason = "initEntries (SimpAll.lean:44): an erased hypothesis made an entry, so simp_all only [Nat.add_zero, -h] simplifies h (Lean: no progress, 509)"
+
+[[fault]]
+id = "sa4b-old-rule-kept"
+file = "src/front/simp/simp-all.fs"
+old = '''  dup sae sae-fvar @ lf-simp-fvar-origin lf-simp-erase-core'''
+new = ''''''
+test = "python3 tests/front/tactics/simp-all/check.py"
+reason = "loop (SimpAll.lean:100): a changed hypothesis's old rule .fvar h not erased, so h : a = b + 0 still rewrites a to b + 0 and sa_rhs's term is not Lean's"
+
+[[fault]]
+id = "sa4b-no-hint"
+file = "src/front/simp/simp-all.fs"
+old = '''  lf-simp-other-origin >r 2dup lf-mk-expected-type-hint false r@ lf-simp-add-term r> ;'''
+new = '''  lf-simp-other-origin >r over false r@ lf-simp-add-term r> ;'''
+test = "python3 tests/front/tactics/simp-all/check.py"
+reason = "loop (SimpAll.lean:102): the new rule's proof without mkExpectedTypeHint, so the terms that use it are not Lean's"
+
+[[fault]]
+id = "sa4b-true-kept"
+file = "src/front/simp/simp-all.fs"
+old = '''  sae dup sae-type @ lf-simp-true? if sae-fvar @ sal-clear+ outcome-ok exit then'''
+new = '''  sae'''
+test = "$GFORTH tests/front/tactics/simp-all/test.fs"
+reason = "main (SimpAll.lean:134): a hypothesis that became True asserted again, not cleared"
+
+[[fault]]
+id = "sa4b-order-lost"
+file = "src/front/simp/simp-all.fs"
+old = '''  swap over sae-changed? or if sal-kept true else drop false then outcome-ok ;'''
+new = '''  nip dup sae-changed? if sal-kept true else drop false then outcome-ok ;'''
+test = "$GFORTH tests/front/tactics/simp-all/test.fs"
+reason = "main (SimpAll.lean:136-145, #2334): only the changed hypotheses asserted again, so an unchanged one after them moves before them"
+
+[[fault]]
+id = "sa4b-close-orig"
+file = "src/front/simp/simp-all.fs"
+old = '''  2>r sal-goal@ over sae sae-proof @ rot sae sae-type @ 2r> lf-apply-simp-result ;'''
+new = '''  2>r sal sal-orig @ over sae sae-proof @ rot sae sae-type @ 2r> lf-apply-simp-result ;'''
+test = "$GFORTH tests/front/tactics/simp-all/test.fs"
+reason = "loop (SimpAll.lean:84): a hypothesis that becomes False closes the goal given, which the target's change already assigned (sa_late)"
+
+[[fault]]
+id = "sa4b-closed-ignored"
+file = "src/front/simp/simp-all.fs"
+old = '''  dup dup sal-simped sal-applied 0= if drop true exit then'''
+new = '''  dup dup sal-simped sal-applied 0= if drop false exit then'''
+test = "$GFORTH tests/front/tactics/simp-all/test.fs"
+reason = "loop (SimpAll.lean:85): a goal closed by a False hypothesis is not the run's answer, so the loop goes on with an assigned goal"
+
+[[fault]]
+id = "sa4b-no-progress-unseen"
+file = "src/front/simp/simp-all.fs"
+old = '''  dup sal sal-orig @ = if lfa-e-simp-all-progress lf-tac-stop then ;'''
+new = '''  ;'''
+test = "$GFORTH tests/front/tactics/simp-all/test.fs"
+reason = "simpAll (SimpAll.lean:155-156): the goal unchanged is no error, Lean's 509 lost"
+
+[[fault]]
+id = "sa4b-not-contextual"
+file = "src/front/simp/simp-all.fs"
+old = ''': sal-contextual ( -- goal' | 0 ) ['] sal-body lf-with-simp-contextual ;'''
+new = ''': sal-contextual ( -- goal' | 0 ) sal-body ;'''
+test = "$GFORTH tests/front/tactics/simp-all/test.fs"
+reason = "simp_all's ConfigCtx (Elab/Tactic/Simp.lean:194): contextual off, so an arrow between two propositions is simplified without its premise as a rule, not refused (99)"
+
+[[fault]]
+id = "sa4b-entries-kept"
+file = "src/front/meta-must.fs"
+old = ''': lf-with-cut ( i*x slab xt -- j*x ) swap dup slab-count mm-cut-catch ;'''
+new = ''': lf-with-cut ( i*x slab xt -- j*x ) nip execute ;'''
+test = "$GFORTH tests/front/tactics/simp-all/test.fs"
+reason = "lf-with-cut leaves what xt claimed, so simp_all's entries outlive the call"
+
+# ---- simp/goal.fs: applySimpResult
+[[fault]]
+id = "sa4b-hint-dropped"
+file = "src/front/simp/goal.fs"
+old = ''': sg-hinted ( val T T' -- val' ) tuck lf-eqv! if drop else lf-mk-expected-type-hint then ;'''
+new = ''': sg-hinted ( val T T' -- val' ) 2drop ;'''
+test = "$GFORTH tests/front/tactics/simp-all/test.fs"
+reason = "applySimpResult (Main.lean:818): a type changed without a proof gives the value without mkExpectedTypeHint"
+
+[[fault]]
+id = "sa4b-false-proof-dropped"
+file = "src/front/simp/goal.fs"
+old = '''  dup lf-simp-none? if 2drop drop else sg-mp-val then ;'''
+new = '''  2drop drop ;'''
+test = "$GFORTH tests/front/tactics/simp-all/test.fs"
+reason = "applySimpResult (Main.lean:811-813): a type simplified to False with a proof closes the goal with the value itself, not Eq.mp of it"
+
+# ---- simp/theorems.fs, simp/rewrite.fs: origins, perm theorems
+[[fault]]
+id = "sa4b-other-kind"
+file = "src/front/simp/theorems.fs"
+old = ''': lf-simp-other-origin ( -- o ) so-k-other so-fresh ;'''
+new = ''': lf-simp-other-origin ( -- o ) so-k-stx so-fresh ;'''
+test = "$GFORTH tests/front/tactics/simp-all/test.fs"
+reason = "Origin.other (SimpAll.lean:101) made a .stx origin"
+
+[[fault]]
+id = "sa4b-perm-flag-lost"
+file = "src/front/simp/theorems.fs"
+old = ''': sth-perm! ( t k n perm -- t k n ) 2over drop sth sth-perm ! ;'''
+new = ''': sth-perm! ( t k n perm -- t k n ) drop ;'''
+test = "$GFORTH tests/front/tactics/simp-1/test.fs"
+reason = "mkSimpTheoremCore (SimpTheorems.lean:511): isPerm not recorded, so a perm rule rewrites without acLt"
+
+[[fault]]
+id = "sa4b-perm-unchecked"
+file = "src/front/simp/rewrite.fs"
+old = ''': sr-perm-check ( -- ) srt srt-thm @ lf-simp-thm-perm? if lf-unported then ;'''
+new = ''': sr-perm-check ( -- ) ;'''
+test = "$GFORTH tests/front/tactics/simp-1/test.fs"
+reason = "tryTheoremCore (Rewrite.lean:141-148): a perm theorem rewrites k a b to k b a without acLt, which is not ported"
+
+# ---- simp/main.fs: contextual
+[[fault]]
+id = "sa4b-proof-binder-taken"
+file = "src/front/simp/main.fs"
+old = '''  lf-simp-contextual? if lf-is-prop! else drop false then ;'''
+new = '''  drop false ;'''
+test = "$GFORTH tests/front/tactics/simp-all/test.fs"
+reason = "simpForall under contextual (Main.lean, withNewLemmas): a binder over a proof walked without its rule, not refused"
+
+[[fault]]
+id = "sa4b-arrow-taken"
+file = "src/front/simp/main.fs"
+old = ''': sm-ctx-arrow? ( e -- flag ) lf-simp-contextual? if sm-props? else drop false then ;'''
+new = ''': sm-ctx-arrow? ( e -- flag ) drop false ;'''
+test = "$GFORTH tests/front/tactics/simp-all/test.fs"
+reason = "simpArrow under contextual (implies_congr_ctx): an arrow between two propositions walked without its premise as a rule, not refused"
+
+[[fault]]
+id = "sa4b-arrow-domain-only"
+file = "src/front/simp/main.fs"
+old = '''  dup lf-term-first@ lf-is-prop! if lf-term-second@ lf-is-prop! else drop false then ;'''
+new = '''  lf-term-first@ lf-is-prop! ;'''
+test = "$GFORTH tests/front/tactics/simp-all/test.fs"
+reason = "simpArrow (Main.lean): an arrow from a proposition to a type is no implication, refused all the same"
+
+# ---- simp/args.fs: simp_all's items
+[[fault]]
+id = "sa4b-star-taken"
+file = "src/front/simp/args.fs"
+old = '''  sar-simp-all? if lfa-e-simp-all-star lf-tac-stop then true sar sar-star ! ;'''
+new = '''  true sar sar-star ! ;'''
+test = "$GFORTH tests/front/tactics/simp-all/test.fs"
+reason = "simp_all's syntax has no simpStar (Init/Tactics.lean:735-736): '* taken, not Lean's parse error 515"
+
+[[fault]]
+id = "sa4b-erase-local-refused"
+file = "src/front/simp/args.fs"
+old = '''  sar sar-star @ sar-simp-all? or 0= if lf-tac-unported then'''
+new = '''  sar sar-star @ 0= if lf-tac-unported then'''
+test = "$GFORTH tests/front/tactics/simp-all/test.fs"
+reason = "evalSimpAll's eraseLocal (Elab/Tactic/Simp.lean:804): -' h of a hypothesis refused without '* (99)"

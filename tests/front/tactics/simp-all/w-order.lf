@@ -1,0 +1,13 @@
+\ Lean: theorem w_order (a b : Nat) (h1 : a + 0 = b) (h2 : b = 1) (p : Prop) : p := by
+\   simp_all only [Nat.add_zero]
+\ Refused as Lean refuses it (error 89): the goal p stays open. The
+\ context Lean prints is the evidence for the order (#2334): h1 changed
+\ (a = 1), so from h1 on every hypothesis is asserted again in its old
+\ order after p, and the old ones cleared.
+theorem w_order
+  Nat explicit: a Nat explicit: b  a 0 + b = explicit: h1  b 1 = explicit: h2
+  Prop explicit: p
+  p
+:= by
+  by-simp-all-only[ ' Nat.add_zero ]
+end w_order

@@ -28,6 +28,11 @@
 \   mkIndexConfig (lf-with-simp-index), preprocessed in term mode, each
 \   part's proof added to the set with origin o (simp/theorems.fs's
 \   lf-simp-add-hyp-as: head-only keys, post).
+\ - lf-simp-add-prop-hyps ( -- ): every hypothesis of the current context
+\   that is a proposition (meta-tactic/goal.fs's lf-prop-hyps, getPropHyps)
+\   and whose origin .fvar h is not erased, added as above with origin
+\   .fvar h, in order (applyStarArg, Elab/Tactic/Simp.lean:392-402: simp's
+\   '*; SimpAll.lean:43-49: simp_all's rules).
 \ - lf-simp-add-const ( d post inv -- ): mkSimpTheoremFromConst d, under
 \   simpGlobalConfig (lf-with-simp-keys): C.{us} (d at its own universe
 \   parameters, meta-env.fs's lf-meta-const-own) of a type that must be a
@@ -55,7 +60,8 @@
 \ lf-mk-eq-symm; mkPropExt, mkAppM -> lf-mk-app-m; mkEqFalse ->
 \ lf-mk-eq-false; mkProj -> lf-proj-of; mkEqTrue -> lf-mk-eq-true;
 \ reduceDT -> lf-dt-reduce-root; mkAuxLemma -> lf-aux-lemma;
-\ mkSimpTheoremCore -> lf-simp-add-hyp-as, lf-simp-add-decl-as.
+\ mkSimpTheoremCore -> lf-simp-add-hyp-as, lf-simp-add-decl-as;
+\ getPropHyps -> lf-prop-hyps.
 \ Throws as meta-must.fs's words do, the errors as tactic errors.
 \ Untrusted: a rule only proposes rewrites whose proofs the kernel checks;
 \ a helper theorem is checked by the kernel like any other.
@@ -71,12 +77,14 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 require ../../lib/lib.fs
 require ../../lib/slab.fs
 require ../../lib/context.fs
+require ../../lib/runs.fs
 require ../../core/projections.fs
 require ../telescope.fs
 require ../tactic-msg.fs
 require ../discr-keys.fs
 require ../aux-lemma.fs
 require ../eqns.fs
+require ../meta-tactic/goal.fs
 require ./theorems.fs
 
 502 lfa-lean
@@ -189,6 +197,11 @@ end-structure
 : lf-simp-add-term ( h inv o -- )
   swap spp spp-inv ! swap ['] spp-indexed lf-with-new-locals
   spp-out slab-count 0 ?do i spp-add loop drop ;
+\ Each proposition hypothesis h not erased as .fvar h, origin .fvar h.
+: spp-hyp ( fvar -- outcome )
+  dup lf-simp-fvar-erased? if drop outcome-ok exit then
+  false over lf-simp-fvar-origin lf-simp-add-term outcome-ok ;
+: lf-simp-add-prop-hyps ( -- ) lf-prop-hyps ?dup if ['] spp-hyp run-each lf-must then ;
 
 \ ---- Global mode (mkSimpTheoremFromConst, 453-473).
 : spp-src ( -- d ) spp spp-source @ ;

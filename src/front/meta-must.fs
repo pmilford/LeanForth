@@ -132,6 +132,10 @@
 \                                     however xt ends; addr is valid while
 \                                     nothing else claims on slab
 \                                     (slab.fs), so xt never nests a claim
+\   lf-with-cut ( i*x slab xt -- j*x ) xt ( i*x -- j*x ) run, slab cut
+\                                     back to its count before however xt
+\                                     ends: the units xt claimed on slab
+\                                     (simp_all's entries) given back
 \                                     on the same slab
 \   lf-goal-type lf-goal-tag lf-goal-view lf-goal-kind ( goal -- x )
 \                                     MVarId.getType (as stored), getTag, the
@@ -325,11 +329,14 @@ defer lf-tac-transparency-to ( mode -- )
 \ so the last unit is always the innermost open call's.
 : mm-frame ( slab -- )
   1 over slab-claim lf-must over slab-at swap slab-unit erase ;
-: lf-with-record ( i*x slab xt -- j*x )
-  over dup slab-count 2>r swap mm-frame catch 2r> swap slab-cut throw ;
+\ xt run, then slab cut back to n, however xt ends (its throw passed on).
+: mm-cut-catch ( i*x xt slab n -- j*x ) 2>r catch 2r> swap slab-cut throw ;
+: lf-with-record ( i*x slab xt -- j*x ) swap dup slab-count over mm-frame mm-cut-catch ;
 \ n cells claimed on top of slab, the first's address to xt, the slab cut
 \ back to its count before however xt ends.
 : mm-cells ( n slab -- addr ) tuck slab-claim lf-must swap slab-at ;
 : lf-with-cells ( i*x n slab xt -- j*x )
-  over dup slab-count 2>r -rot mm-cells swap catch 2r> swap slab-cut throw ;
+  over dup slab-count 2>r -rot mm-cells swap 2r> mm-cut-catch ;
+\ xt run, slab cut back to its count before however xt ends.
+: lf-with-cut ( i*x slab xt -- j*x ) swap dup slab-count mm-cut-catch ;
 base !   \ the BASE this file was loaded with

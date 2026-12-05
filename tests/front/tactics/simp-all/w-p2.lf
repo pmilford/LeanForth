@@ -1,0 +1,9 @@
+\ Lean: theorem w_p2 (a b : Nat) (h1 : a = b) (h2 : b = 3) : a = 4 := by simp_all only
+\ Refused as Lean refuses it (error 89): h1 becomes a = 3, the target
+\ 3 = 4, which simp only cannot decide (the wrong twin of sa_p2).
+theorem w_p2
+  Nat explicit: a Nat explicit: b  a b = explicit: h1  b 3 = explicit: h2
+  a 4 =
+:= by
+  by-simp-all-only[ ]
+end w_p2

@@ -1,8 +1,9 @@
 -- Pinned Lean twins of tests/front/tactics/simp-1/*.lf (plan row FE9, simp slice SL1a-1:
 -- simp only on the target): tactic_check.py --lean writes simp-1.golden from this file's
--- terms, which LeanForth's must equal node for node. u_def, u_hyp_prop and u_literal are the
--- texts LeanForth answers 99 (not supported yet) for; Lean accepts them (u_at, accepted
--- since slice SL1a-2, is tests/front/tactics/simp-2/'s simp_at_defeq).
+-- terms, which LeanForth's must equal node for node. u_def and u_literal are the texts
+-- LeanForth answers 99 (not supported yet) for; Lean accepts them (u_at, accepted since slice
+-- SL1a-2, is tests/front/tactics/simp-2/'s simp_at_defeq; simp_hyp_true, once u_hyp_prop, is
+-- accepted since simp family slice 4b: a perm rule is refused at a rewrite, not when added).
 import Lean
 open Lean Meta Elab Tactic
 set_option linter.unusedVariables false
@@ -38,7 +39,7 @@ theorem simp_chain (a b c : Nat) (h : a = b) (h2 : b = c) : a = c := by
   simp only [h, h2]
 theorem simp_one_mul (n : Nat) : 1 * n = n := by
   simp only [Nat.one_mul]
-theorem u_hyp_prop (h : True) : True := by
+theorem simp_hyp_true (h : True) : True := by
   simp only [h]
 theorem u_def (a : Nat) : Nat.add a 0 = a := by
   simp only [Nat.add]
@@ -71,5 +72,5 @@ def dump (n : Name) : MetaM Unit := do
   for n in [``simp_add_zero, ``simp_hyp, ``simp_hyp_whole, ``simp_true, ``simp_self,
       ``simp_symm, ``simp_prop, ``simp_same_head, ``simp_mul_zero, ``simp_mul_one,
       ``simp_mul_one_twice, ``simp_zero_add_mul_one, ``simp_sub_self, ``simp_chain,
-      ``simp_one_mul, ``u_hyp_prop, ``u_def, ``u_literal] do
+      ``simp_one_mul, ``simp_hyp_true, ``u_def, ``u_literal] do
     dump n

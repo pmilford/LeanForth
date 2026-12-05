@@ -1,0 +1,12 @@
+\ Lean: theorem simp_hyp_true (h : True) : True := by simp only [h]
+\ h : True is used as eq_true h : True = True, whose two sides are equal:
+\ Lean's isPerm holds, a perm theorem. Its rewrite of True gives True,
+\ the term itself, which Lean passes over before it asks acLt
+\ (Rewrite.lean:132-141), so no acLt is needed, and the target True is
+\ closed (simp_all clears such a hypothesis: ../simp-all/'s sa_true).
+theorem simp_hyp_true
+  True explicit: h
+  True
+:= by
+  by-simp-only[ ' h ]
+end simp_hyp_true

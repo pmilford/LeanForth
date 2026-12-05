@@ -22,7 +22,9 @@
 \   else the value applied to the metavariables, refused (none) when it
 \   holds an assignable metavariable (hasAssignableMVar,
 \   app-builder.fs's lf-meta-has-assignable?); the result refused when
-\   it equals e (Lean's ==, term-eqv.fs); a type with binderNameHint
+\   it equals e (Lean's ==, term-eqv.fs); else a perm theorem
+\   (theorems.fs's lf-simp-thm-perm?) unsupported (acLt, 141-148, not
+\   ported until SL3d); a type with binderNameHint
 \   unsupported (resolveBinderNameHint, 152); the result refused when it
 \   holds an assignable metavariable; then addExtraArgs
 \   (simp/types.fs's lf-simp-extra-args).
@@ -144,8 +146,12 @@ defer lf-simp-discharge ( x type -- flag )
 : sr-hint? ( type -- flag ) ['] sr-hint-node? lf-term-holds-node? lf-must ;
 : sr-rhs ( -- rhs ) sr-sides nip lf-instantiate! ;
 : sr-same? ( rhs -- flag ) sr-e0 lf-instantiate! lf-eqv! ;
+\ A perm theorem rewrites only to a term acLt calls smaller (141-148):
+\ acLt is not ported (SL3d), so a perm theorem that gets this far is
+\ unsupported; one whose result equals e was refused above, as in Lean.
+: sr-perm-check ( -- ) srt srt-thm @ lf-simp-thm-perm? if lf-unported then ;
 : sr-result ( h -- e' h true | false )
-  sr-rhs dup sr-same? if 2drop false exit then
+  sr-rhs dup sr-same? if 2drop false exit then sr-perm-check
   srt srt-type @ sr-hint? if lf-unported then
   dup lf-meta-has-assignable? if 2drop false exit then sr-extras true ;
 : sr-go ( t -- e' h true | false )

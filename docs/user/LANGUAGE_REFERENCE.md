@@ -2280,6 +2280,9 @@ A statement's hypothesis is written with a tick when it stands alone,
 | `by-simpa-using` | `( e -- )` | ordinary | read: a step holding e. Run: the target simplified as `by-simpa`'s; unless that closes it, e elaborated, noted as a hypothesis, simplified, and the goal closed by it when its type and the target agree at reducible transparency | Lean's `simpa using e`; the types differ: 517 with e, its type and the target; e holding the goal: 220; an `h` of an implicit `∀` type: 99. | `simpa using e` |
 | `by-simpa-using[` | `( e -- )` | ordinary; opens a rule block that `]` closes; no `at[ ]` | read: a block step holding e, the rules after it. Run: as `by-simpa-using`, the rules added to the default set | As `by-simpa-using`, the rules as `by-simp[`'s. | `simpa [..] using e` |
 | `by-simpa-only-using[` | `( e -- )` | ordinary; opens a rule block that `]` closes; no `at[ ]` | read: as `by-simpa-using[`. Run: as `by-simpa-using` with `by-simp-only[`'s set | As `by-simpa-using`, the rules as `by-simp-only[`'s. | `simpa only [..] using e` |
+| `by-simp-all` | `( -- )` | ordinary; no `at[ ]` | read: a step. Run: on the main goal, every proposition hypothesis a rule; each hypothesis nothing depends on simplified in turn with the others (its own rule left out), then the target, round after round until nothing changes; changed hypotheses put back in their order, one that became `True` removed ([D.18](#d18-by-simp-all-by-simp-all--by-simp-all-only-)) | Closes the goal at a hypothesis that becomes `False` or a target that becomes `True`; nothing changed: 509; a binder over a proof or an arrow between two propositions (Lean's contextual rules): 99; otherwise as `by-simp` (99). | `simp_all` |
+| `by-simp-all[` | `( -- )` | ordinary; opens a rule block that `]` closes; no `at[ ]` | read: a block step. Run: as `by-simp-all`, the rules added to the default set | The rules and items as `by-simp[`'s, but `-' h` takes a hypothesis out without `'*`, and `'*` is Lean's parse error 515; otherwise as `by-simp-all`. | `simp_all [` |
+| `by-simp-all-only[` | `( -- )` | ordinary; opens a rule block that `]` closes; no `at[ ]` | read: a block step. Run: as `by-simp-all` with `by-simp-only[`'s set (the rules, `eq_self`, `iff_self`) and the hypotheses | As `by-simp-all[`. | `simp_all only [` |
 | `at[ HYP-NAME ... ]` | `( -- )` | parsing: names up to `]`, over lines (458 at `at[` when a LeanForth word other than `_` and `*`, or the text's end, comes first); right after `by-rw[ ]`, `by-rewrite[ ]`, `by-rwa[ ]`, `by-change`, `by-symm`, `by-delta`, `by-simp-only[ ]`, `by-simp`, `by-simp[ ]`, `by-simp-rw[ ]`, `by-dsimp`, `by-dsimp[ ]`, `by-dsimp-only[ ]` (453 elsewhere) | read: the names (and `\|-` or `⊢` for the goal, or `*` alone) become the step's location | Runs the tactic at each hypothesis named, then at the goal when named (455 unknown name, reported at the tactic's word; `*`: 99, except the simp and dsimp words' `at[ * ]` (D.10, D.12, D.17); no name, `_`, `*` among names: 454). | `at h ⊢` |
 | `by-intro[ HYP-NAME ... ]` | `( -- )` | parsing: names up to `]`, over lines (458 at `by-intro[` when a LeanForth word other than `_` and `*`, or the text's end, comes first), `_` an inaccessible one, none allowed | read: a step; each name a hypothesis word. Run: `by-intro:`'s step for each name in turn; none: one inaccessible | Introduces the goal's first binders as the names; too many: 94; `rfl`: 99; `*`: 84. | `intro a b c` |
 | `by-revert[ HYP-NAME ... ]` | `( -- )` | parsing: names of hypotheses up to `]`, over lines (458 at `by-revert[` when a LeanForth word other than `_` and `*`, or the text's end, comes first; 459 for `_` or `*`; 460 for none) | read: a step. Run: the main goal's locals so named reverted at once, with those depending on them | Puts the hypotheses back into the goal in the context's order; unknown name: 455 (at `by-revert[`; Lean reports it at the name); a constant: 99. | `revert h k` |
@@ -3247,8 +3250,11 @@ each):
   nested inference, plan FE1c); an implication or `∀` hypothesis used as
   a rule (`h : c → a = b`) works, its condition proved by simp's default
   discharger (D.12, "Rules with a side condition");
-- a rule whose two sides are the same term or may swap (`h : True`, used
-  as `True = True`, or `Nat.add_comm`: Lean's permutation rules);
+- a permutation rule (its two sides the same up to swapping variables:
+  `Nat.add_comm`) where its rewrite changes the term: Lean then rewrites
+  only toward a smaller term in its own order (`acLt`), not ported yet; a
+  rule whose rewrite gives the term itself (`h : True`, used as
+  `True = True`; `Nat.add_comm` at `a + a`) is no rewrite, as in Lean;
 - a definition to unfold (`' Nat.add`), a term in `<< >>`, a theorem
   declared earlier in the same LeanForth text;
 - a side condition the discharger leaves to a step not ported yet: an
@@ -3687,9 +3693,9 @@ Init and pinned Lean's re-run: 57 are accepted with Lean's term node for
 node, none with another term; 385 can be written in LeanForth today, and the
 rest answer 99 for the reasons above, the largest a bracket theorem with
 `<-` ([measurement](../development/measurements/simp-init-2026-11-26/README.md#the-harness-make-reference-simp-init-simp-group-4-pass-3)).
-`simp only`'s and `simp`'s option `config[ ]` and `simp_all` are not
-built yet (`**` in the tables above); `simpa` is D.15's, `simp_rw` D.16's,
-`dsimp` D.17's.
+`simp only`'s and `simp`'s option `config[ ]` is not built yet (`**` in
+the tables above); `simpa` is D.15's, `simp_rw` D.16's, `dsimp` D.17's,
+`simp_all` D.18's.
 
 ---
 
@@ -4186,6 +4192,81 @@ zeta), an annotation node, a beta step whose function an annotation hides, a rec
 quotient to reduce (a `match` reduces), a class projection (Lean unfolds the instance), an
 application of a local function, a rule with a side condition (dsimp's discharger), a term
 needing more reduction steps than LeanForth's bound, and `config[ ]`.
+
+### D.18 `by-simp-all`, `by-simp-all[ ]`, `by-simp-all-only[ ]`
+
+Simp family slice 4 (plan row 9.4.8z19; `src/front/tactics/simp-all.fs` and `lf-goal-simp-all`
+of `src/front/simp/simp-all.fs`, ports of Lean's `evalSimpAll`, `Lean/Elab/Tactic/Simp.lean`,
+and `SimpAll.main`, `Lean/Meta/Tactic/Simp/SimpAll.lean`). `simp_all` simplifies every
+hypothesis with all the others and the target with all of them, until nothing changes: each
+proposition hypothesis is a rule, and each hypothesis nothing else depends on is simplified in
+turn, its own rule left out for its own step.
+
+| LeanForth | Lean | Rules |
+| --- | --- | --- |
+| `by-simp-all` | `simp_all` | the default simp set and the hypotheses |
+| `by-simp-all[ ' r .. ]` | `simp_all [r, ..]` | those and the rules |
+| `by-simp-all-only[ ' r .. ]` | `simp_all only [r, ..]` | the rules, `eq_self`, `iff_self` and the hypotheses |
+
+The items are `by-simp[ ]`'s (D.12), with two differences, both Lean's: `-' h` takes a
+hypothesis out without `'*` (it is then neither a rule nor simplified), and `'*` is no item
+(`simp_all`'s syntax has none): error 515 "unexpected token '*'; expected ']'". There is no
+`at[ ]` (453). A round, as Lean's:
+
+- each hypothesis in context order, simplified with the rules as they stand; a hypothesis that
+  becomes `False` closes the goal (`False.elim`); one whose type changed gets its new type and
+  proof, and its new type replaces its old rule (the next hypotheses use it);
+- then the target, closed when it becomes `True`;
+- another round while the last one changed something.
+
+At the end every hypothesis that became `True` is removed, and from the first changed
+hypothesis on, each one (changed or not) is put back under its name, so the context keeps its
+order. Nothing changed and no goal closed: error 509 "simp_all made no progress", as Lean
+says it. Every example below is a theorem of `tests/front/tactics/simp-all/simp-all.lf`, copied
+whole; `check.py` there checks each one's term node for node against pinned Lean's twin
+(`simp-all.lean`), and the wrong twins (`w-*.lf`, `simp-all-wrong.lean`) against Lean's errors:
+
+```console
+$ bin/leanforth check --env tests/front/simp-slice.ndjson \
+    --elab-data tests/front/simp-slice.elab.ndjson tests/front/tactics/simp-all/simp-all.lf
+...
+sa_p2: accepted; axioms: propext
+...
+sa_late: accepted; axioms: propext
+...
+```
+
+In mathematics: from h1 : a = b and h2 : b = 3, prove a = 3. h2 rewrites h1 to a = 3; h1, now
+a = 3, rewrites the target to 3 = 3, which is true:
+
+```text
+theorem sa_p2
+  Nat explicit: a Nat explicit: b  a b = explicit: h1  b 3 = explicit: h2
+  a 3 =
+:= by
+  by-simp-all-only[ ]
+end sa_p2
+```
+
+```lean
+theorem sa_p2 (a b : Nat) (h1 : a = b) (h2 : b = 3) : a = 3 := by simp_all only
+```
+
+The other twins of the file: a hypothesis that closes the target; rules in brackets; a
+hypothesis that becomes `False` (`sa_false`), or is `False` from the start; one that becomes
+`True` and is removed; two hypotheses that rewrite each other; a hypothesis named in brackets
+(`' h`: the same rule as `simp_all`'s own, left out in h's own step); a goal left open and
+closed by the next step; the default set with and without rules; a hypothesis that becomes
+`False` only in the second round, after the target changed (`sa_late`); and a changed
+hypothesis whose old rule must no longer be used (`sa_rhs`).
+
+Errors, each Lean's message: nothing changed and no goal closed, 509 (also when `-' h` takes
+out the only rule that would change something); a proof that ends with the goal open leaves
+it: 89 "unsolved goals" with the goal, the hypotheses in Lean's order (`w-order.lf`) and one
+that became `True` gone (`w-true.lf`); `'*` in brackets, 515. Not supported yet (99): what
+`simp_all`'s contextual simplification adds a rule for, a binder over a proof (`∀ h : p, ..`)
+and an arrow between two propositions (`h : a + 0 = a → p`, `u-arrow.lf`, which Lean
+accepts); and every case `by-simp` refuses (D.12).
 
 ---
 

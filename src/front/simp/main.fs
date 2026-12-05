@@ -28,6 +28,17 @@
 \   in (Simp.Context.lctxInitIndices, Types.lean:117, set when the
 \   context is made, :196): a binder visit's locals come after them
 \   (simp/discharge.fs's dischargeUsingAssumption? passes those over).
+\ - lf-with-simp-contextual ( i*x xt -- j*x ): xt's runs with +contextual
+\   (Simp.Config.contextual, simp_all's ConfigCtx, Init/MetaTypes.lean:
+\   421); lf-simp-contextual? ( -- flag ) whether it is on. Lean then adds
+\   a binder's proof variable, and an arrow's premise, as a rule for the
+\   body (withNewLemmas, simpArrow's implies_congr_ctx): not ported, so a
+\   binder whose domain is a proposition and an arrow of two propositions
+\   are unsupported. Every other binder visit gives Lean's result: Lean
+\   opens a fresh cache there (withFreshCache) with the same rules, and
+\   its discharger's dischargeUsingAssumption? may then use the binder's
+\   variables, none of which is a proof. Lean may take more steps there,
+\   so near maxSteps (100000) a run LeanForth ends Lean could stop.
 \ - lf-simp-unfolding? ( -- flag ): whether the run is Meta.unfold's
 \   (lf-simp-unfold), whose methods have no discharger (Methods.discharge?'s
 \   default none, Types.lean:429).
@@ -161,6 +172,11 @@ end-structure
 : sm-unfolding? ( -- flag ) sm sm-unfold @ 0<> ;
 synonym lf-simp-unfolding? sm-unfolding?   ( -- flag )
 : lf-simp-lctx-init ( -- n ) sm sm-lctx0 @ ;
+\ Simp.Config.contextual, true in simp_all's ConfigCtx (Init/MetaTypes.lean:
+\ 421): set for the runs of lf-with-simp-contextual's xt, false after.
+1 cells context-record: sm-ctxl
+: lf-simp-contextual? ( -- flag ) sm-ctxl @ ;
+: lf-with-simp-contextual ( i*x xt -- j*x ) true sm-ctxl cell-with ;
 
 \ ---- Visits: opened with their continuation (frame-open), refused as
 \ the frames refuse (fuel, room) or with sm-depth-max in progress.
@@ -385,7 +401,12 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-lit lf-tag-str 4 lf-tags constant sm-pla
 \ withLocalDecl: a local of type dom on sm-xs, pi's body opened with it.
 : sm-local ( pi dom -- body )
   over swap lf-binder-local dup sm-xs slab-push lf-must lf-meta-open lf-must ;
-: sm-bind ( pi -- body ) dup lf-term-first@ sm-dsimp sm-local ;   \ the domain dsimp'd
+\ withNewLemmas under +contextual (268): a variable that is a proof (its
+\ domain a proposition) would be a rule for the body: not ported yet.
+: sm-proof-binder? ( dom -- flag )
+  lf-simp-contextual? if lf-is-prop! else drop false then ;
+: sm-bind ( pi -- body )   \ the domain dsimp'd
+  dup lf-term-first@ sm-dsimp dup sm-proof-binder? if lf-unported then sm-local ;
 : sm-binder-done ( e' h -- e' h frames 0 ) sm-unscope sm-pop sm-done ;
 \ mkAppM c (fun x => h): funext, forall_congr.
 : sm-under ( h addr c-addr u -- h' ) 2>r 1 lf-mk-lambda-fvars 2r> rot 1 lf-mk-app-m ;
@@ -423,7 +444,12 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-lit lf-tag-str 4 lf-tags constant sm-pla
   sm-pop sm-done ;
 : sm-arrow-dom ( p' hp frames -- ... )
   drop sm-fr! sm-act-e lf-term-second@ ['] sm-arrow-done sm-simp-call ;
-: sm-arrow ( e -- ... ) ['] sm-arrow-dom sm-domain ;
+\ Under +contextual an arrow of two propositions is simplified with its
+\ premise a rule (339-357: implies_congr_ctx): not ported yet.
+: sm-props? ( e -- flag )
+  dup lf-term-first@ lf-is-prop! if lf-term-second@ lf-is-prop! else drop false then ;
+: sm-ctx-arrow? ( e -- flag ) lf-simp-contextual? if sm-props? else drop false then ;
+: sm-arrow ( e -- ... ) dup sm-ctx-arrow? if lf-unported then ['] sm-arrow-dom sm-domain ;
 : sm-pi ( e -- ... )   \ simpForall; no proposition: dsimp e
   dup lf-arrow? if sm-arrow exit then
   dup lf-is-prop! 0= if sm-dsimp lf-simp-none sm-done exit then

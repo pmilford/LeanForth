@@ -55,7 +55,8 @@
 \ (a data declaration, a text declaration, a free variable or a number),
 \ kind (so-k-data, so-k-text, so-k-fvar, so-k-stx, so-k-none: a
 \ left-out lemma's, equal to no other; so-k-unfold: a name in the set's
-\ toUnfold) and inv (bit 0); so-key, so-kind ( o -- x ), so-inv?
+\ toUnfold; so-k-other: Origin.other, simp_all's rule of a changed
+\ hypothesis) and inv (bit 0); so-key, so-kind ( o -- x ), so-inv?
 \ so-decl? ( o -- flag ), so-converse ( o -- o' ) (Origin.converse,
 \ SimpTheorems.lean:101: inv flipped). The key takes the cell's bits
 \ above the low four: below 2^59 on 64-bit cells, 2^27 on 32-bit ones
@@ -270,6 +271,7 @@ ssp-form ' ssp-clear s" simproc" elab-add-kind41 constant simp-proc-kind
 : simp-lemma-count ( -- n ) ss-lemmas slab-count ;
 0 constant so-k-data   1 constant so-k-text    2 constant so-k-fvar
 3 constant so-k-stx    4 constant so-k-none    5 constant so-k-unfold
+6 constant so-k-other
 : lf-simp-origin ( key kind inv? -- o ) 1 and >r swap 3 lshift or 1 lshift r> or ;
 : so-key ( o -- key ) 4 rshift ;
 : so-kind ( o -- kind ) 2/ 7 and ;

@@ -5,8 +5,9 @@ SL1a-1 of docs/design/TACTIC_SIMP.md): src/front/tactics/simp-only.fs over simp'
 against simp's slice of Init (tests/front/simp-slice.ndjson and its format-4 elaboration
 data), with this slice's own Lean twins (simp-1.lean, simp-1-wrong.lean) and golden
 (simp-1.golden). UNSUPPORTED are the texts LeanForth answers 99 (not supported yet) for,
-which Lean accepts (simp-1.lean): h : True (True = True, a perm theorem), a definition to
-unfold, and 6 unified with 2 * 3 (LeanForth's unifier answers unsupported). at[ ] is
+which Lean accepts (simp-1.lean): a definition to unfold, and 6 unified with 2 * 3
+(LeanForth's unifier answers unsupported); h : True (True = True, a perm theorem whose rewrite
+gives the term itself) is accepted since simp family slice 4b (hyp-true.lf). at[ ] is
 tests/front/tactics/simp-2/'s (slice SL1a-2)."""
 import pathlib
 import sys
@@ -24,13 +25,13 @@ FILES = [(D + "simp-only.lf", ["simp_add_zero=propext", "simp_hyp=propext",
                                "simp_same_head=propext", "simp_mul_zero=propext",
                                "simp_mul_one=propext", "simp_mul_one_twice=propext",
                                "simp_zero_add_mul_one=propext", "simp_sub_self=propext",
-                               "simp_chain=propext", "simp_one_mul=propext"])]
+                               "simp_chain=propext", "simp_one_mul=propext"]),
+         (D + "hyp-true.lf", ["simp_hyp_true"])]
 WRONG = [(D + "w-no-progress.lf", 500, "`simp` made no progress", ""),
          (D + "w-head-only.lf", 500, "`simp` made no progress", ""),
          (D + "w-unused-rule-closes.lf", 90, "No goals to be solved", "")]
 NOT_YET = "not supported yet: this case of the tactic"
-UNSUPPORTED = [(D + "u-hyp-prop.lf", 99, NOT_YET),
-               (D + "u-def.lf", 99, NOT_YET),
+UNSUPPORTED = [(D + "u-def.lf", 99, NOT_YET),
                (D + "u-literal.lf", 99, NOT_YET)]
 
 if __name__ == "__main__":

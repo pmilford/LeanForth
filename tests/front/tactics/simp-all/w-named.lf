@@ -1,0 +1,12 @@
+\ Lean: theorem w_named (a b : Nat) (h : a = b) (hq : a + 1 = 3) (p : Prop) : p := by
+\   simp_all only [h]
+\ Refused as Lean refuses it (error 89): the rule [h] is simp_all's own
+\ rule for h (one proof), erased in h's step, so h stays a = b; hq
+\ becomes b + 1 = 3 and goes after p (the wrong twin of sa_named).
+theorem w_named
+  Nat explicit: a Nat explicit: b  a b = explicit: h  a 1 + 3 = explicit: hq
+  Prop explicit: p
+  p
+:= by
+  by-simp-all-only[ ' h ]
+end w_named

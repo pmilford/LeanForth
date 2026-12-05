@@ -119,15 +119,19 @@ T{ p0 simp -> p0 lf-simp-none }T
 T{ p0 ' rw-post code1 lf-meta-outcome -> outcome-unsupported }T
 T{ p0 ' lf-simp-nested code1 lf-meta-outcome -> outcome-invalid }T
 \ ite_congr: Lean's isPerm holds (its sides' metavariables unify), so
-\ it is a perm theorem: unsupported (acLt, SL3d).
+\ it is a perm theorem, added with its flag set (mkSimpTheoremCore,
+\ SimpTheorems.lean:511); only a rewrite to another term refuses it
+\ (rewrite.fs: acLt, SL3d).
+: last-perm? ( -- flag ) lf-simp-thms# 1- lf-simp-thm-perm? ;
 : add-ite-congr ( -- ) s" ite_congr" set-of ;
-T{ ' add-ite-congr catch lf-meta-outcome -> outcome-unsupported }T
+T{ ' add-ite-congr catch last-perm? -> 0 true }T
 \ A hypothesis that is no equation (h : p), and a perm theorem.
 p0 s" hp" binder constant hp0
 : add-hp ( -- ) hp0 true lf-simp-add-hyp ;
 T{ ' add-hp catch lf-meta-outcome -> outcome-unsupported }T
-: add-comm ( -- ) s" Nat.add_comm" decl true lf-simp-add-decl ;
-T{ ' add-comm catch lf-meta-outcome -> outcome-unsupported }T
+\ eq_self is no perm theorem (a = a and True differ).
+T{ s" eq_self" set-of last-perm? -> false }T
+lf-simp-set-new   \ the tests below run on an empty set
 \ A nested call is refused (the frames busy), unsupported.
 : nested ( -- ) true sm-frames frame-depth ! n0 simp 2drop ;
 T{ ' nested catch lf-meta-outcome 0 sm-frames frame-depth ! -> outcome-unsupported }T
@@ -241,7 +245,7 @@ T{ 126 succs simp nip lf-simp-none? 127 succs unsupported? sm-frames frame-busy?
    -> false true false }T
 \ Two candidates (hf1 fails to unify, hf2 rewrites; hf3 and hf2 of equal
 \ priority in order); a rule whose two sides are metavariables is a perm
-\ theorem (Subsingleton.elim): unsupported.
+\ theorem (Subsingleton.elim), its flag set.
 f0 a0 lf-mk-app c0 lf-mk-eq s" hf1" binder constant hf1
 f0 b0 lf-mk-app c0 lf-mk-eq s" hf2" binder constant hf2
 f0 b0 lf-mk-app a0 lf-mk-eq s" hf3" binder constant hf3
@@ -250,7 +254,7 @@ T{ f0 b0 lf-mk-app simp -> c0 hf2 }T
 lf-simp-set-new  hf2 true lf-simp-add-hyp  hf3 true lf-simp-add-hyp
 T{ f0 b0 lf-mk-app simp -> c0 hf2 }T
 : add-elim ( -- ) s" Subsingleton.elim" set-of ;
-T{ ' add-elim catch lf-meta-outcome -> outcome-unsupported }T
+T{ ' add-elim catch last-perm? -> 0 true }T
 \ f a, with f = g and a = b: congr's proof (both changed); with f = g as a
 \ pre theorem, f a is rewritten whole, with an extra argument: Lean's
 \ congrFun h a, not supported yet (SL1b).
@@ -278,6 +282,19 @@ T{ f0 a0 lf-mk-app simp swap f0 b0 lf-mk-app lf-meta-eqv drop -> hfab0 true }T
 f0 a0 lf-mk-app g0 a0 lf-mk-app lf-mk-eq s" hfg" binder constant hfg0
 lf-simp-set-new  hfg0 true lf-simp-add-hyp
 T{ f0 a0 lf-mk-app simp nip -> hfg0 }T
+\ A perm hypothesis at use (tryTheoremCore, Rewrite.lean:132-148):
+\ hk : ∀ x y, k x y = k y x at k a b would give k b a, which needs acLt
+\ (not ported, SL3d): unsupported, never a rewrite; at k a a it gives
+\ k a a, the term itself, passed over (none) before acLt, as in Lean.
+nat nat nat lf-term-pi lf-made! lf-term-pi lf-made! s" k" binder constant k0
+: k2 ( x y -- e ) >r k0 swap lf-mk-app r> lf-mk-app ;
+nat s" x" binder constant x0   nat s" y" binder constant y0
+create xy-cells x0 , y0 ,
+x0 y0 k2 y0 x0 k2 lf-mk-eq xy-cells 2 lf-mk-forall-fvars s" hk" binder constant hk0
+lf-simp-set-new  hk0 true lf-simp-add-hyp
+T{ lf-simp-thms# 1- lf-simp-thm-perm? -> true }T
+T{ a0 b0 k2 ' rw-post code1 lf-meta-outcome -> outcome-unsupported }T
+T{ a0 a0 k2 lf-simp-post false lf-simp-rewrite? -> false }T
 \ synthesizeArgs: b and c of Nat.eq_add_of_sub_eq (a = c + b) are left
 \ unassigned but need nothing; its hypothesis ?b ≤ n goes to the default
 \ discharger, whose nested simp tries the rule again on ?b and n, two
@@ -347,20 +364,29 @@ T{ s" Nat explicit: a a a =" s" by-simp-only[ ' a ]" tactic-ran lf-tac-forget ->
 T{ abc s" by-simp-only[ << ' h >> ] ' k by-exact" ran99 -> true }T
 \ preprocess: h : b = a with <- is Eq.symm h (a = c becomes b = c, which
 \ k closes); h : a <= b is eq_true h
-\ (with and_self: closed); h : True (True = True, a perm theorem), a
-\ constant with <-, an And or Iff of True and True (perm theorems again)
-\ answer 99; a proposition with <- is Lean's 502; a Not hypothesis is a
-\ rule since SL1b (simp/preprocess.fs; True closed as ever).
+\ (with and_self: closed); h : True (True = True, a perm theorem), an
+\ And or Iff of True and True (perm theorems again) are rules whose
+\ rewrite of True gives True, passed over before acLt as Lean does
+\ (Rewrite.lean:132-141), so True is closed; a constant with <- answers
+\ 99; a proposition with <- is Lean's 502; a Not hypothesis is a rule
+\ since SL1b (simp/preprocess.fs; True closed as ever). A perm rule
+\ whose rewrite gives another term (∀ x y, x + y = y + x at a + b) needs
+\ acLt, not ported (SL3d): 99; at a + a it gives the term itself, passed
+\ over, and a + a = a + a is closed by eq_self.
 T{ s" Nat explicit: a Nat explicit: b Nat explicit: c b a = explicit: h b c = explicit: k a c ="
    s" by-simp-only[ ' h <- ] ' k by-exact" tactic-ran -> 0 }T
 T{ s" Nat explicit: a Nat explicit: b a b ≤ explicit: h a b ≤ a b ≤ ∧"
    s" by-simp-only[ ' h ' and_self ]" tactic-ran -> 0 }T
-T{ s" True explicit: h True" s" by-simp-only[ ' h ]" ran99 -> true }T   \ True = True: a perm theorem
+T{ s" True explicit: h True" s" by-simp-only[ ' h ]" tactic-ran -> 0 }T   \ True = True: a perm theorem
 T{ s" Nat explicit: n n 0 + n =" s" by-simp-only[ ' Nat.add_zero <- ]" ran99 -> true }T
 T{ s" True explicit: h True" s" by-simp-only[ ' h <- ]" tactic-ran lf-tac-forget -> 502 }T
 T{ s" Nat explicit: a a 0 = Not explicit: h True" s" by-simp-only[ ' h ]" tactic-ran -> 0 }T
-T{ s" True True ∧ explicit: h True" s" by-simp-only[ ' h ]" ran99 -> true }T
-T{ s" True True ↔ explicit: h True" s" by-simp-only[ ' h ]" ran99 -> true }T
+T{ s" True True ∧ explicit: h True" s" by-simp-only[ ' h ]" tactic-ran -> 0 }T
+T{ s" True True ↔ explicit: h True" s" by-simp-only[ ' h ]" tactic-ran -> 0 }T
+T{ s" Nat explicit: a Nat explicit: b  Nat explicit: x Nat explicit: y  x y + y x + = ∀ ∀ explicit: h  a b + b a + ="
+   s" by-simp-only[ ' h ]" ran99 -> true }T
+T{ s" Nat explicit: a  Nat explicit: x Nat explicit: y  x y + y x + = ∀ ∀ explicit: h  a a + a a + ="
+   s" by-simp-only[ ' h ]" tactic-ran -> 0 }T
 \ A theorem LeanForth's text declared has no defeq tag recorded (99).
 : text-ran ( c-addr u -- code ) lf-author-begin lf-author-text drop lf-author-code ;
 T{ s" theorem z0 Nat explicit: n n 0 + n = := by by-simp-only[ ' Nat.add_zero ] end z0 theorem t Nat explicit: m m 0 + m = := by by-simp-only[ ' z0 ] end t"

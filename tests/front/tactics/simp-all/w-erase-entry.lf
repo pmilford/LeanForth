@@ -1,0 +1,11 @@
+\ Lean: theorem w_erase_entry (a b : Nat) (h : a + 0 = b) (p : Prop) : p := by
+\   simp_all only [Nat.add_zero, -h]
+\ Refused as Lean refuses it (error 509): an erased hypothesis is no
+\ rule and no entry either (initEntries), so h is not simplified,
+\ though Nat.add_zero would change it, and the target p stays.
+theorem w_erase_entry
+  Nat explicit: a Nat explicit: b  a 0 + b = explicit: h  Prop explicit: p
+  p
+:= by
+  by-simp-all-only[ ' Nat.add_zero -' h ]
+end w_erase_entry

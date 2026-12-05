@@ -33,6 +33,11 @@
 \   definition is the name to unfold alone, no equation (:281-282;
 \   awkward case 14: dsimp uses no equation theorem, whose defeq tag is
 \   not the rfl one).
+\ - lf-simp-all-args ( i -- ): the same for simp_all (SimpKind.simpAll,
+\   eraseLocal true, :804): -' h of a hypothesis erases its .fvar h
+\   without '*; '* is Lean's parse error 515 "unexpected token '*';
+\   expected ']'" (simp_all's syntax has no simpStar, Init/Tactics.lean:
+\   735-736).
 \ - lf-simp-rule ( i k -- ): argument k of step i alone, a rule (a
 \   constant's, a hypothesis's or a variable's, <- kept), as the items
 \   above apply it (simp_rw's one rule a simp only: tactics/simp-rw.fs).
@@ -58,7 +63,8 @@
 \ rule's node (a constant's declaration, else lf-tac-elab-for-apply: an
 \ identifier with no argument inserted, so a ¬ hypothesis's type is not
 \ unfolded); isProp -> lf-meta-is-prop; mkSimpTheoremFromExpr ->
-\ lf-simp-add-term; getFVarIds -> lf-with-location; getNondepPropHyps ->
+\ lf-simp-add-term; applyStarArg -> lf-simp-add-prop-hyps; getFVarIds ->
+\ lf-with-location; getNondepPropHyps ->
 \ lf-goal-nondep-prop-hyps.
 \ Throws as the tactic words do. Untrusted: a rule only proposes
 \ rewrites the kernel checks. State: none of its own.
@@ -72,13 +78,15 @@ require ./default-set.fs
 
 501 lfa-lean s" Invalid argument: Variable" lfa-code: lfa-e-simp-not-prop
 516 lfa-lean s" Invalid `←` modifier:" lfa-code: lfa-e-simp-symm-unfold
+515 lfa-lean s" unexpected token '*'; expected ']'" lfa-code: lfa-e-simp-all-star
 
 begin-structure /sar
   field: sar-star   \ true: '* came (starArg)
-  field: sar-kind   \ SimpKind: sar-k-simp or sar-k-dsimp
+  field: sar-kind   \ SimpKind: sar-k-simp, sar-k-dsimp or sar-k-simp-all
 end-structure
 /sar context-record: sar
-0 constant sar-k-simp   1 constant sar-k-dsimp
+0 constant sar-k-simp   1 constant sar-k-dsimp   2 constant sar-k-simp-all
+: sar-simp-all? ( -- flag ) sar sar-kind @ sar-k-simp-all = ;
 
 \ ---- The rules, each in order (elabSimpArgs, :411-471). A constant:
 \ its origin un-erased (uneraseSimpEntry, :440), then mkSimpTheoremFromConst.
@@ -116,8 +124,9 @@ end-structure
     syn-k-var of sar-hyp endof   syn-k-hyp of sar-hyp endof
     lf-tac-unported endcase ;
 : lf-simp-rule ( i k -- ) sar-k-simp sar sar-kind ! sar-one ;
-\ -' NAME (simpErase, :332-351, 446-455): after '* a hypothesis's origin
-\ .fvar h erased at once (eraseCore); a constant's .decl c _ false through
+\ -' NAME (simpErase, :332-351, 446-455): after '*, or in simp_all's
+\ brackets (eraseLocal), a hypothesis's origin .fvar h erased at once
+\ (eraseCore); a constant's .decl c _ false through
 \ erase (theorems.fs's lf-simp-erase: Lean's warning for a name not in
 \ the set changes nothing). Not supported yet (99): a hypothesis before
 \ '* (Lean resolves NAME as a global constant), a constant of a
@@ -132,7 +141,7 @@ end-structure
   sar-node-decl dup sar-simproc? outcome-unsupported and lf-must
   false lf-simp-decl-origin lf-simp-erase ;
 : sar-erase-local ( node -- )
-  sar sar-star @ 0= if lf-tac-unported then
+  sar sar-star @ sar-simp-all? or 0= if lf-tac-unported then
   lf-tac-elab-for-apply lf-simp-fvar-origin lf-simp-erase-core ;
 : sar-erase-node ( node -- )
   dup syn-kind@ case
@@ -146,23 +155,23 @@ end-structure
   1+ 2dup lf-tac-arg-symm? if lf-tac-unported then lf-tac-arg sar-erase-node ;
 : sar-named? ( i k -- flag )
   dup 0= if 2drop false exit then 1- lf-tac-arg-mod lf-tac-mod-erase = ;
+\ '* : simp_all's syntax has none (Lean's parse error, 515).
+: sar-star-item ( -- )
+  sar-simp-all? if lfa-e-simp-all-star lf-tac-stop then true sar sar-star ! ;
 : sar-item ( i k mod -- )
   dup lf-tac-mod-erase = if drop sar-erase exit then
-  lf-tac-mod-star = if 2drop true sar sar-star ! exit then sar-one ;
+  lf-tac-mod-star = if 2drop sar-star-item exit then sar-one ;
 : sar-rule ( i k -- ) 2dup sar-named? if 2drop exit then 2dup lf-tac-arg-mod sar-item ;
 \ '* (applyStarArg, :392-402): after the other items, every hypothesis
-\ that is a proposition (goal.fs's lf-prop-hyps) and not erased as .fvar
-\ h, preprocessed as a term with origin .fvar h.
-: sar-star-one ( fvar -- outcome )
-  dup lf-simp-fvar-origin dup lf-simp-erased? if 2drop outcome-ok exit then
-  false swap lf-simp-add-term outcome-ok ;
-: sar-star-all ( -- ) lf-prop-hyps ?dup if ['] sar-star-one run-each lf-must then ;
+\ that is a proposition and not erased as .fvar h, origin .fvar h
+\ (preprocess.fs's lf-simp-add-prop-hyps).
 : sar-args ( i k0 kind -- )
   sar sar-kind ! false sar sar-star ! ['] sar-rule lf-tac-args-from
-  sar sar-star @ if sar-star-all then ;
+  sar sar-star @ if lf-simp-add-prop-hyps then ;
 : lf-simp-args-from ( i k0 -- ) sar-k-simp sar-args ;
 : lf-simp-args ( i -- ) 0 lf-simp-args-from ;
 : lf-dsimp-args ( i -- ) 0 sar-k-dsimp sar-args ;
+: lf-simp-all-args ( i -- ) 0 sar-k-simp-all sar-args ;
 
 \ ---- simp only's set (mkSimpContext, :565-567): simpOnlyBuiltins,
 \ eq_self and iff_self, in a new set.

@@ -1,0 +1,150 @@
+\ Simp family slice 4b (plan row 9.4.8z19): simp_all in its three
+\ spellings (src/front/tactics/simp-all.fs, simp/simp-all.fs) over
+\ simp's slice of Init. Lean twins: simp-all.lean, each term node for
+\ node pinned Lean's; the wrong twins w-*.lf, simp-all-wrong.lean.
+
+\ A hypothesis closes the target: h is a rule a = b, the target a = b
+\ becomes b = b, then True (eq_self).
+\ Lean: theorem sa_hyp (a b : Nat) (h : a = b) : a = b := by simp_all only
+theorem sa_hyp
+  Nat explicit: a Nat explicit: b  a b = explicit: h
+  a b =
+:= by
+  by-simp-all-only[ ]
+end sa_hyp
+
+\ Two hypotheses: h1 simplified with h2 (a = 3, congrArg (Eq a) h2),
+\ then the target with the new h1.
+\ Lean: theorem sa_p2 (a b : Nat) (h1 : a = b) (h2 : b = 3) : a = 3 := by simp_all only
+theorem sa_p2
+  Nat explicit: a Nat explicit: b  a b = explicit: h1  b 3 = explicit: h2
+  a 3 =
+:= by
+  by-simp-all-only[ ]
+end sa_p2
+
+\ A rule in brackets: h becomes a = b (Nat.add_zero, an rfl lemma: no
+\ proof, the new type a hint), then the target b = a with it.
+\ Lean: theorem sa_rules (a b : Nat) (h : a + 0 = b) : b = a := by simp_all only [Nat.add_zero]
+theorem sa_rules
+  Nat explicit: a Nat explicit: b  a 0 + b = explicit: h
+  b a =
+:= by
+  by-simp-all-only[ ' Nat.add_zero ]
+end sa_rules
+
+\ A hypothesis that becomes False closes the goal (False.elim).
+\ Lean: theorem sa_false (a : Nat) (p : Prop) (h : ¬(a + 0 = a)) : p := by
+\   simp_all only [Nat.add_zero, not_true_eq_false]
+theorem sa_false
+  Nat explicit: a  Prop explicit: p  a 0 + a = ¬ explicit: h
+  p
+:= by
+  by-simp-all-only[ ' Nat.add_zero ' not_true_eq_false ]
+end sa_false
+
+\ A hypothesis False, unchanged, closes the goal at once.
+\ Lean: theorem sa_false_hyp (p : Prop) (h : False) : p := by simp_all only
+theorem sa_false_hyp
+  Prop explicit: p  False explicit: h
+  p
+:= by
+  by-simp-all-only[ ]
+end sa_false_hyp
+
+\ A hypothesis that becomes True (a + 0 = a): cleared; hp closes p.
+\ Lean: theorem sa_true (a : Nat) (h : a + 0 = a) (p : Prop) (hp : p) : p := by
+\   simp_all only [Nat.add_zero]
+theorem sa_true
+  Nat explicit: a  a 0 + a = explicit: h  Prop explicit: p  p explicit: hp
+  p
+:= by
+  by-simp-all-only[ ' Nat.add_zero ]
+end sa_true
+
+\ Two hypotheses rewriting each other: h1 becomes a = b, h2 with it
+\ b = 2, then h1 with h2 a = 2, which closes the target.
+\ Lean: theorem sa_each (a b : Nat) (h1 : a + 0 = b) (h2 : b + 0 = 2) : a = 2 := by
+\   simp_all only [Nat.add_zero]
+theorem sa_each
+  Nat explicit: a Nat explicit: b  a 0 + b = explicit: h1  b 0 + 2 = explicit: h2
+  a 2 =
+:= by
+  by-simp-all-only[ ' Nat.add_zero ]
+end sa_each
+
+\ A hypothesis named in brackets is the same rule as simp_all's own
+\ (one proof), erased in its own step: h stays a = b, hq becomes
+\ b + 1 = 3, which closes the target.
+\ Lean: theorem sa_named (a b : Nat) (h : a = b) (hq : a + 1 = 3) : b + 1 = 3 := by
+\   simp_all only [h]
+theorem sa_named
+  Nat explicit: a Nat explicit: b  a b = explicit: h  a 1 + 3 = explicit: hq
+  b 1 + 3 =
+:= by
+  by-simp-all-only[ ' h ]
+end sa_named
+
+\ A lemma in brackets (and_self): p ∧ q becomes True ∧ True, then True.
+\ Lean: theorem sa_and (p q : Prop) (hp : p) (hq : q) : p ∧ q := by simp_all only [and_self]
+theorem sa_and
+  Prop explicit: p Prop explicit: q  p explicit: hp  q explicit: hq
+  p q ∧
+:= by
+  by-simp-all-only[ ' and_self ]
+end sa_and
+
+\ A goal left open (q ∨ True), closed by the next step.
+\ Lean: theorem sa_after (a b : Nat) (h : a + 0 = b) (p q : Prop) (hp : p) : q ∨ p := by
+\   simp_all only [Nat.add_zero]
+\   exact Or.inr True.intro
+theorem sa_after
+  Nat explicit: a Nat explicit: b  a 0 + b = explicit: h
+  Prop explicit: p Prop explicit: q  p explicit: hp
+  q p ∨
+:= by
+  by-simp-all-only[ ' Nat.add_zero ]
+  ' Or.inr ' True.intro $ by-exact
+end sa_after
+
+\ The default set: h becomes p (and_true), then the target p ∧ q with
+\ h and hq True ∧ True, then True (and_self).
+\ Lean: theorem sa_default (p q : Prop) (h : p ∧ True) (hq : q) : p ∧ q := by simp_all
+theorem sa_default
+  Prop explicit: p Prop explicit: q  p True ∧ explicit: h  q explicit: hq
+  p q ∧
+:= by
+  by-simp-all
+end sa_default
+
+\ The default set and a rule in brackets.
+\ Lean: theorem sa_default_rules (p : Prop) (h : p ∧ True) : p ∧ p := by simp_all [and_self]
+theorem sa_default_rules
+  Prop explicit: p  p True ∧ explicit: h
+  p p ∧
+:= by
+  by-simp-all[ ' and_self ]
+end sa_default_rules
+
+\ A hypothesis that becomes False only in the second round, after the
+\ target changed in the first: the goal closed is the new one (h1
+\ becomes a = b, the target p ∨ b = 0; then h2 ¬b = b, False).
+\ Lean: theorem sa_late (a b : Nat) (p : Prop) (h2 : ¬b = a) (h1 : a + 0 = b) :
+\   p ∨ a + 0 = 0 := by simp_all only [Nat.add_zero, not_true_eq_false]
+theorem sa_late
+  Nat explicit: a Nat explicit: b  Prop explicit: p  b a = ¬ explicit: h2
+  a 0 + b = explicit: h1
+  p a 0 + 0 = ∨
+:= by
+  by-simp-all-only[ ' Nat.add_zero ' not_true_eq_false ]
+end sa_late
+
+\ A changed hypothesis's old rule is erased (a = b + 0 rewrote a to
+\ b + 0); its new one, a = b, rewrites the target.
+\ Lean: theorem sa_rhs (a b : Nat) (h : a = b + 0) : a = b := by simp_all only [Nat.add_zero]
+theorem sa_rhs
+  Nat explicit: a Nat explicit: b  a b 0 + = explicit: h
+  a b =
+:= by
+  by-simp-all-only[ ' Nat.add_zero ]
+end sa_rhs

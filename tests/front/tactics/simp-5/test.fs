@@ -159,9 +159,10 @@ T{ s" theorem r Nat explicit: n n n = := by by-rfl end r theorem t Nat explicit:
    text-ran lf-tac-forget -> 506 }T
 \ checkBadRewrite runs in global mode only (review M2, r12): a
 \ hypothesis a = a is no 506 (pinned Lean accepts simp only [h, k] with
-\ h : a = a, k : a = b); here a perm rule, not supported yet (99, SL3d).
+\ h : a = a, k : a = b): h is a perm rule whose rewrite of a gives a,
+\ passed over before acLt, so k rewrites and the goal closes (slice 4b).
 T{ s" Nat explicit: a Nat explicit: b a a = explicit: h a b = explicit: k a b ="
-   s" by-simp-only[ ' h ' k ]" ran lf-tac-forget -> 99 }T
+   s" by-simp-only[ ' h ' k ]" ran lf-tac-forget -> 0 }T
 \ <- on a rule with Lean's defeq tag: its helper tagged, defeq := inv and
 \ the source's tag (SimpTheorems.lean:467-469; review M2, r01).
 T{ s" Nat explicit: a Nat explicit: b a b Nat.succ + 7 = explicit: h a b + Nat.succ 7 ="

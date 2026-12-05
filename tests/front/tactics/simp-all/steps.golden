@@ -1,0 +1,29 @@
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"sa_hyp","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a b : Nat\nh : a = b\n⊢ a = b","goals_after":[],"parent":0,"source":"13:3","step":1,"tactic":"simp_all","word":"by-simp-all-only["}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"sa_p2","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a b : Nat\nh1 : a = b\nh2 : b = 3\n⊢ a = 3","goals_after":[],"parent":0,"source":"23:3","step":1,"tactic":"simp_all","word":"by-simp-all-only["}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"sa_rules","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a b : Nat\nh : a + 0 = b\n⊢ b = a","goals_after":[],"parent":0,"source":"33:3","step":1,"tactic":"simp_all","word":"by-simp-all-only["}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"sa_false","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a : Nat\np : Prop\nh : ¬a + 0 = a\n⊢ p","goals_after":[],"parent":0,"source":"43:3","step":1,"tactic":"simp_all","word":"by-simp-all-only["}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"sa_false_hyp","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"p : Prop\nh : False\n⊢ p","goals_after":[],"parent":0,"source":"52:3","step":1,"tactic":"simp_all","word":"by-simp-all-only["}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"sa_true","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a : Nat\nh : a + 0 = a\np : Prop\nhp : p\n⊢ p","goals_after":[],"parent":0,"source":"62:3","step":1,"tactic":"simp_all","word":"by-simp-all-only["}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"sa_each","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a b : Nat\nh1 : a + 0 = b\nh2 : b + 0 = 2\n⊢ a = 2","goals_after":[],"parent":0,"source":"73:3","step":1,"tactic":"simp_all","word":"by-simp-all-only["}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"sa_named","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a b : Nat\nh : a = b\nhq : a + 1 = 3\n⊢ b + 1 = 3","goals_after":[],"parent":0,"source":"85:3","step":1,"tactic":"simp_all","word":"by-simp-all-only["}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"sa_and","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"p q : Prop\nhp : p\nhq : q\n⊢ p ∧ q","goals_after":[],"parent":0,"source":"94:3","step":1,"tactic":"simp_all","word":"by-simp-all-only["}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"sa_after","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"a b : Nat\nh : a + 0 = b\np q : Prop\nhp : p\n⊢ q ∨ p","goals_after":["a b : Nat\np q : Prop\nh : a = b\nhp : p\n⊢ q ∨ True"],"parent":0,"source":"106:3","step":1,"tactic":"simp_all","word":"by-simp-all-only["}
+{"goal_before":"a b : Nat\np q : Prop\nh : a = b\nhp : p\n⊢ q ∨ True","goals_after":[],"parent":0,"source":"107:27","step":2,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"sa_default","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"p q : Prop\nh : p ∧ True\nhq : q\n⊢ p ∧ q","goals_after":[],"parent":0,"source":"117:3","step":1,"tactic":"simp_all","word":"by-simp-all"}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"sa_default_rules","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"p : Prop\nh : p ∧ True\n⊢ p ∧ p","goals_after":[],"parent":0,"source":"126:3","step":1,"tactic":"simp_all","word":"by-simp-all["}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"sa_late","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a b : Nat\np : Prop\nh2 : ¬b = a\nh1 : a + 0 = b\n⊢ p ∨ a + 0 = 0","goals_after":[],"parent":0,"source":"139:3","step":1,"tactic":"simp_all","word":"by-simp-all-only["}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"sa_rhs","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a b : Nat\nh : a = b + 0\n⊢ a = b","goals_after":[],"parent":0,"source":"149:3","step":1,"tactic":"simp_all","word":"by-simp-all-only["}

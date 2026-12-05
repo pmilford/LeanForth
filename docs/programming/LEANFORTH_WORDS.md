@@ -594,6 +594,7 @@ internal fault of LeanForth, exit 5 (review N1 of 2026-11-18).
 | 506 | invalid | Invalid simp theorem: Equation is equivalent to |
 | 501 | invalid | Invalid argument: Variable |
 | 516 | invalid | Invalid `←` modifier: |
+| 515 | invalid | unexpected token '*'; expected ']' |
 | 504 | invalid | elaboration data refused: two simp records of a root key with one rank, or a gap |
 | 385 | invalid | Tactic `left` failed: target is not an inductive datatype |
 | 386 | invalid | Tactic `left` failed: left tactic works for inductive types with exactly 2 constructors |
@@ -601,6 +602,7 @@ internal fault of LeanForth, exit 5 (review N1 of 2026-11-18).
 | 387 | invalid | Tactic `right` failed: target is not an inductive datatype |
 | 388 | invalid | Tactic `right` failed: right tactic works for inductive types with exactly 2 constructors |
 | 456 | invalid | Type mismatch: The rewritten hypothesis |
+| 509 | invalid | simp_all made no progress |
 | 517 | invalid | Type mismatch: After simplification, term |
 | 447 | invalid | 'specialize' requires a term of the form `h x_1 .. x_n` where `h` appears in the local context |
 | 446 | invalid | goal index `2` is out of bounds |
@@ -639,7 +641,9 @@ the hand-over (FE1c, FE1e, FE1f; 74 to 77 used); 80 to 99 tactic proofs
 250 to 254 `by-decide` and `by-native-decide`
 (`src/front/tactics/decide.fs`, plan S3a; 255 to 269 kept for S3b); 500
 to 539 `simp`'s family (500 "no progress", `src/front/tactics/simp-only.fs`,
-plan FE9 slice SL1a; 514 `dsimp`'s, `src/front/simp/goal.fs`, simp family slice 4); 122
+plan FE9 slice SL1a; 514 `dsimp`'s, `src/front/simp/goal.fs`, simp family slice 4; 509
+`simp_all`'s, `src/front/simp/simp-all.fs`, and 515 its `'*`, `src/front/simp/args.fs`,
+simp family slice 4b); 122
 Meta's synthInstance found none (the tactic library's "failed to
 synthesize", with the type and Lean's hint: mkAppM's, mkAppOptM's,
 apply's and decide's instances); 110 to 124 instances (S1: 110 and 112 to 116 are
