@@ -1427,7 +1427,15 @@ that review (N1, a pointer-walking copy its search missed) also `core/input.fs`'
 `lf-fp-cells`, `['] fnv-step cells-each`: the input fingerprint, once when the
 input is sealed, over every cell of each loaded store's records and identities,
 the references' universe pairs and the inductive data, so every cell of the
-input (bounded by the input's size, not counted on a run). `app-builder.fs`'s
+input (bounded by the input's size, not counted on a run). These six callers'
+sizes are bounds read from the code; counting them on an Init run is a task
+of plan 9.4.8z19's clean-up list. *Speed of the hottest caller* (2026-12-05,
+the re-check's measurement, Gforth 1.0.0, WSL2, load about 2.3, 5 million
+calls, ns a call, the old inline loop → `cells-each`): `memo-hash` with a key
+of 1, 2 and 3 cells takes 5-6 → 8, 11 → 11 and 14-15 → 15 on `gforth-fast`,
+29-31 → 35-37, 54 → 62-65 and 83-84 → 86-87 on `gforth`: about 2 ns more for a
+1-cell memo on the default engine, none for the kernel caches' 2 cells, 4-20%
+more on `gforth` (the `--checked` engine). `app-builder.fs`'s
 `abm-synths` keeps its loop: it finds its frame again for each instance,
 because synthesis may grow the slab that holds the frame. Tested in `tests/lib/lib.fs` (both engines): a sum, the
 order (a step that keeps the last two), none for 0 and a negative count, the
