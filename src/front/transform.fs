@@ -170,7 +170,8 @@ end-structure
 : xf-lam-at ( lam i -- lam' flag )
   begin over lf-term-lam? over 0> and while 1- swap lf-term-second@ swap repeat
   drop dup lf-term-lam? ;
-: xf-binder ( lam -- type kind ) dup lf-term-first@ swap lf-pi-kind 0= if lf-unported then ;
+: xf-binder ( lam -- type kind )
+  dup lf-term-first@ swap lf-pi-kind 0= if lf-unported then ;
 : xf-lam-instance? ( i lam -- flag )
   swap xf-lam-at 0= if lf-unported then xf-binder lf-type-instance? lf-must ;
 : xf-instance? ( k -- flag )   \ part k > 0 of an application

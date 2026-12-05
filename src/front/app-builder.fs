@@ -107,8 +107,9 @@
 \ first callers); mkHEq, mkHEqRefl and mkHEqOfEq (no caller yet).
 \ Untrusted: only the kernel's check of the finished term decides.
 \ State: abl-cells (one call's levels or arguments, read before any other
-\ builder runs), abl-args (lf-mk-app-args-of's arguments, the same), abm-frames (a frame per mkAppM open, meta-must.fs's
-\ lf-with-record) and abr-frames (one per mkEqNDRec or mkEqRec open), in
+\ builder runs), abl-args (lf-mk-app-args-of's arguments, the same),
+\ abm-frames (a frame per mkAppM open, meta-must.fs's lf-with-record) and
+\ abr-frames (one per mkEqNDRec or mkEqRec open), in
 \ the checker context (ADR 0009). Loads in decimal whatever BASE is, then restores it.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end

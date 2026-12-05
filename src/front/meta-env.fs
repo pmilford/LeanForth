@@ -493,8 +493,10 @@ texts-end constant me-uint-op-texts
 : lf-menv-ctor-params ( d -- n outcome )
   lf-menv-data ?dup 0= if -1 outcome-unsupported exit then
   lf-ict-params lf-more-field outcome-ok ;
-: me-ctor-fields+ ( d n -- n' outcome ) swap lf-menv-data lf-ict-fields lf-more-field + outcome-ok ;
-: lf-menv-ctor-arity ( d -- n outcome ) dup lf-menv-ctor-params ['] me-ctor-fields+ ok-apply2 ;
+: me-ctor-fields+ ( d n -- n' outcome )
+  swap lf-menv-data lf-ict-fields lf-more-field + outcome-ok ;
+: lf-menv-ctor-arity ( d -- n outcome )
+  dup lf-menv-ctor-params ['] me-ctor-fields+ ok-apply2 ;
 \ A definition's sunfold record (Lean's find? of f._sunfold) and its
 \ rec_arg (getStructuralRecArgPos?, S2 merge B); false when none.
 : lf-menv-sunfold ( d -- s true | false )

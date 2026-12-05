@@ -161,9 +161,11 @@ end-structure
 : sal-fill ( goal n -- )
   sal sal-rounds ! lf-goal-not-assigned dup sal sal-orig ! sal sal-goal !
   sal-entries slab-count sal sal-base ! ;
-: sal-run ( goal n -- goal' | 0 ) sal-fill sal sal-orig @ ['] sal-contextual lf-with-goal ;
+: sal-run ( goal n -- goal' | 0 )
+  sal-fill sal sal-orig @ ['] sal-contextual lf-with-goal ;
 : sal-scoped ( goal n -- goal' | 0 ) sal-entries ['] sal-run lf-with-cut ;
-: lf-goal-simp-all-rounds ( goal n -- goal' | 0 ) sal-frames ['] sal-scoped lf-with-record ;
+: lf-goal-simp-all-rounds ( goal n -- goal' | 0 )
+  sal-frames ['] sal-scoped lf-with-record ;
 : lf-goal-simp-all ( goal -- goal' | 0 ) sal-rounds-max lf-goal-simp-all-rounds ;
 
 base !   \ the BASE this file was loaded with

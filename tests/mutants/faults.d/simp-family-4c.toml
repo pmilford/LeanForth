@@ -51,8 +51,8 @@ reason = "isInstance needs a binder that is not explicit (FunInfo.lean:111: a st
 [[fault]]
 id = "s4c-ctor-arity-params-only"
 file = "src/front/meta-env.fs"
-old = ''': me-ctor-fields+ ( d n -- n' outcome ) swap lf-menv-data lf-ict-fields lf-more-field + outcome-ok ;'''
-new = ''': me-ctor-fields+ ( d n -- n' outcome ) nip outcome-ok ;'''
+old = '''  swap lf-menv-data lf-ict-fields lf-more-field + outcome-ok ;'''
+new = '''  nip outcome-ok ;'''
 test = "$GFORTH tests/front/meta-env.fs"
 reason = "a constructor's arity without its fields: Nat.succ's 0, so whnf and isDefEqEtaStruct would take a partial application for a full one"
 
