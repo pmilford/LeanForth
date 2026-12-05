@@ -220,3 +220,4 @@ T{ 0 ' p-pi slab-sweep swept? -> true }T
 T{ 0 ' p-mark slab-sweep swept? -> true }T
 lf-tac-forget
 .( local-instances test.fs: all tests passed) cr
+bye

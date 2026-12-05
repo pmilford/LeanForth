@@ -177,3 +177,4 @@ T{ 0 ' read-good heap-sweep swap 0> -> 0 true }T
 T{ live-blocks @ in-fresh live-blocks @ = -> true }T
 T{ elab-reset eq-kept eqn-data? -> 0 false }T
 T{ lib stage-free -> }T
+bye

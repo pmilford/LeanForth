@@ -261,3 +261,4 @@ T{ 0 ' p-rec heap-sweep swept? 0 ' p-reduced heap-sweep swept? 0 ' p-rintro heap
    -> true true true }T
 lf-tac-forget
 .( batch-h test.fs: all tests passed) cr
+bye

@@ -290,3 +290,4 @@ T{ 0 ' p-anon heap-sweep swept? 0 ' p-exists heap-sweep swept? 0 ' p-lines heap-
    -> true true true }T
 lf-tac-forget
 .( batch-f test.fs: all tests passed) cr
+bye

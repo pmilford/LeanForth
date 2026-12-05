@@ -167,3 +167,4 @@ T{ 0 ' d-rule6 heap-sweep swept? -> true }T
 T{ 0 ' p-contra heap-sweep swept? -> true }T
 lf-tac-forget
 .( batch-h2 test.fs: all tests passed) cr
+bye

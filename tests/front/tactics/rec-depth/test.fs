@@ -156,3 +156,4 @@ T{ rd-one s" 999999999 by-iterate" 3 rd-lines s" by-skip" rd-line s" by-end" 3 r
 T{ refused-focus s" by-focus" token? -> 99 true }T
 T{ lfr-depth lf-goals run-count -> 60 2 }T   lf-tac-forget
 .( rec-depth test.fs: all tests passed) cr
+bye

@@ -337,3 +337,4 @@ T{ 0 ' p-brace heap-sweep swept? 0 ' p-have-by heap-sweep swept? -> true true }T
 T{ 0 ' p-focus heap-sweep swept? 0 ' p-trivial heap-sweep swept? -> true true }T
 lf-tac-forget
 .( blocks-1 test.fs: all tests passed) cr
+bye

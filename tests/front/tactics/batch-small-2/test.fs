@@ -349,3 +349,4 @@ T{ 0 ' p-calc heap-sweep swept? 0 ' p-ext heap-sweep swept?
    0 ' p-wr heap-sweep swept? -> true true true }T
 lf-tac-forget
 .( batch-small-2 test.fs: all tests passed) cr
+bye

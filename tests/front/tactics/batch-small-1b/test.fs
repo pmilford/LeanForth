@@ -112,3 +112,4 @@ lf-tac-forget
 T{ 0 ' p-two heap-sweep swept? 0 ' p-zero heap-sweep swept? -> true true }T
 lf-tac-forget
 .( batch-small-1b test.fs: all tests passed) cr
+bye

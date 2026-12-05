@@ -485,3 +485,4 @@ T{ s" Nat.add" nm lf-menv-find -> -1 outcome-invalid }T
 T{ lfc-library-close lf-libdec-count lfc-empty lfc-rooms-back -> 0 outcome-ok }T
 T{ depth -> 0 }T
 cr .( menv-run.fs: all tests passed) cr
+bye

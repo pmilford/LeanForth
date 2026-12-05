@@ -148,3 +148,4 @@ T{ prop 0 bv lam y app beta prop 0 bv lam y app x app eqv? -> true }T
 f x app y app args
 T{ prop prop 1 bv lam lam beta -> x }T
 T{ prop prop 0 bv lam ann lam beta y eqv? -> true }T
+bye

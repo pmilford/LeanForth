@@ -228,3 +228,4 @@ T{ ite-c lf-congr-simp-kinds -> 5 outcome-ok }T
 T{ -1 2 param-head! 2 ck-instance? s" id" nm 2 param-head! 2 ck-plain-kind 2 ck-inst-kind
    -> false outcome-unsupported -1 outcome-unsupported -1 outcome-unsupported }T
 T{ s" Decidable" nm 2 param-head! lf-ck-fixed 1 ck-kind! 2 ck-inst-kind -> lf-ck-fixed outcome-ok }T
+bye

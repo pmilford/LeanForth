@@ -407,3 +407,4 @@ T{ ' lf-inst-classical? ' lf-with-classical catch -> 0 0 }T
 T{ hle s" a b ≤ by-cases: h ' h by-exact ' h by-absurd ' h1 by-exact" tactic-ran -> 0 }T
 lf-tac-forget
 .( batch-c test.fs: all tests passed) cr
+bye

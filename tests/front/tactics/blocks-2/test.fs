@@ -302,3 +302,4 @@ T{ 0 ' p-then slab-sweep swept? 0 ' p-all slab-sweep swept? 0 ' p-chain slab-swe
    -> true true true }T
 lf-tac-forget
 .( blocks-2 test.fs: all tests passed) cr
+bye

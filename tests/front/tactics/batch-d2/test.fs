@@ -28,3 +28,4 @@ lf-author-begin
 T{ 0 ' p-change-text heap-sweep swept? tlc-frames slab-count -> true 0 }T
 lf-tac-forget
 .( batch-d2 test.fs: all tests passed) cr
+bye

@@ -315,3 +315,4 @@ T{ bc-le ' p-symm-at both-swept -> true true }T
 T{ 0 ' p-rw-text heap-sweep swept? 0 ' p-rwa-text heap-sweep swept? -> true true }T
 lf-tac-forget
 .( batch-d test.fs: all tests passed) cr
+bye

@@ -222,7 +222,7 @@ T{ m2 m1 pair from0 lf-fresh-mvars dup run-count over 0 run@ rot 1 run@ -> 2 m1 
 T{ m2 m1 pair m1 lf-term-first@ 1+ lf-fresh-mvars dup run-count swap 0 run@ -> 1 m2 }T
 T{ m3 m1 lf-mvar-assign m3 m1 pair from0 lf-fresh-mvars run-count -> outcome-ok 1 }T
 T{ m1 m1 pair from0 lf-fresh-mvars run-count -> 1 }T
-s" a" nm nat lf-lctx-local made constant fa
+nat lf-lctx-local made constant fa
 nat goal constant d1
 nat goal constant p1
 T{ fa lf-delay-fvar d1 p1 1 lf-mvar-delay -> outcome-ok outcome-ok }T
@@ -343,3 +343,4 @@ T{ 0 ' p-refine heap-sweep swept? 0 ' p-names heap-sweep swept? -> true true }T
 T{ 0 ' p-lists heap-sweep swept? tcl-frames slab-count tng-frames slab-count -> true 0 0 }T
 lf-tac-forget
 .( batch-e test.fs: all tests passed) cr
+bye

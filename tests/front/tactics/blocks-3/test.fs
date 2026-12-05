@@ -354,3 +354,4 @@ T{ 0 ' p-try slab-sweep swept? 0 ' p-first slab-sweep swept? 0 ' p-any slab-swee
    0 ' p-repeat slab-sweep swept? -> true true true true }T
 lf-tac-forget
 .( blocks-3 test.fs: all tests passed) cr
+bye

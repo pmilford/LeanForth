@@ -385,3 +385,4 @@ T{ 0 ' d10 heap-sweep swept? 0 ' d11 heap-sweep swept? -> true true }T
 ' frames-anew sweep-slabs-xt !
 lf-tac-forget
 .( batch-g test.fs: all tests passed) cr
+bye

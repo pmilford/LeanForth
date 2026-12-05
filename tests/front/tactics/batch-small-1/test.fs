@@ -294,3 +294,4 @@ T{ 0 ' p-rename heap-sweep swept? 0 ' p-gen heap-sweep swept? 0 ' p-done heap-sw
    -> true true true }T
 lf-tac-forget
 .( batch-small-1 test.fs: all tests passed) cr
+bye
