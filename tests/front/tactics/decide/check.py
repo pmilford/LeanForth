@@ -18,14 +18,16 @@ file giving the same output, and --jobs 2 the same verdicts.
 With --init SNAPSHOT ELAB (make reference-decide-init, part of make daily): the files whose
 numerals need first candidates a slice cannot hold (dc-init.lf, dc-ops-init.lf, the talk's
 other theorems with symbol words, dc-symbols-init.lf, and in ASCII spellings,
-dc-ascii-init.lf: FilePath's HDiv, String's HSub, Fin's NatPow; plan S3a-ops; and the symbol
-words on Int variables, numeral powers and `∣`, sy-vars-init.lf), and the slice's files,
+dc-ascii-init.lf: FilePath's HDiv, String's HSub, Fin's NatPow; plan S3a-ops; the symbol
+words on Int variables, numeral powers and `∣`, sy-vars-init.lf; decide on `∣`,
+dc-dvd-init.lf and sy-dvd-init.lf: Nat.decidable_dvd, whose keys need the type of a
+lambda-headed application, simp family slice 3), and the slice's files,
 against Init's snapshot and elaboration data, through the command line's check with each term
-dumped (tests/front/elab-dump.fs's cli-dump): each theorem accepted with no axiom and its type
-and value node for node pinned Lean's (goal-layer.golden), each ASCII file's terms equal to its
-symbol file's; the wrong twins of those operators refused with Lean's message (error 250), and
-decide on `∣` not supported yet (error 93, exit 2). Without the snapshot or the data a user's
-run prints "SKIPPED, NOT RUN" and exits 0, and a recorded run (REQUIRE_INIT_SNAPSHOT=1, set by
+dumped (tests/front/elab-dump.fs's cli-dump): each theorem accepted with pinned Lean's axioms
+(none; propext for `∣`) and its type and value node for node pinned Lean's
+(goal-layer.golden), each ASCII file's terms equal to its symbol file's; the wrong twins of
+those operators refused with Lean's message (error 250). Without the snapshot or the data a
+user's run prints "SKIPPED, NOT RUN" and exits 0, and a recorded run (REQUIRE_INIT_SNAPSHOT=1, set by
 scripts/tested-tree.py) fails; a snapshot not of this build's verdict version fails and says so.
 
 Usage: GFORTH=... python3 tests/front/tactics/decide/check.py
@@ -69,7 +71,9 @@ FILES = [(D + "dc-arith.lf", ["dc_add", "dc_lt", "dc_le", "dc_mul", "dc_mod", "d
                             "d_leap", "d_perfect", "d_mul_big"]), *PAIRS[0], VARS]
 INIT_FILES = [(D + "dc-init.lf", ["dc_sub", "dc_div", "dc_pow", "dc_word"]),
               (D + "dc-ops-init.lf", ["d_divmod", "d_mersenne", "d_euler", "d_taxicab",
-                                      "d_pow_cmp"]), *PAIRS[1], VARS_INIT] + FILES
+                                      "d_pow_cmp"]), *PAIRS[1], VARS_INIT,
+              (D + "dc-dvd-init.lf", ["dc_dvd=propext"]),
+              (D + "sy-dvd-init.lf", ["sy_dvd=propext"])] + FILES
 FALSE = "Tactic `decide` proved that the proposition"
 FVARS = "Expected type must not contain free variables"
 REVERT = "\n\nHint: Use the `+revert` option to automatically clean up and revert free variables"
@@ -99,14 +103,13 @@ WRONG = [(D + "w-dc-add.lf", 250, FALSE, "  2 + 2 = 5\nis false"),
 UNSUPPORTED = [(D + "x-dc-native.lf", 254, "`native_decide` is not supported: it trusts Lean's "
                 "compiler (`Lean.ofReduceBool`), never accepted (ADR 0021 D7)"),
                (D + "x-dc-pow.lf", 93, "not supported yet: a type inference, reduction")]
-# Against Init only (--init): wrong twins whose `/` and `^` need Init's first candidates, and
-# decide on `∣` (Nat.decidable_dvd unverified: inferType of a lambda-headed application, FE1c).
+# Against Init only (--init): wrong twins whose `/` and `^` need Init's first candidates.
 INIT_WRONG = [(D + "w-dc-euler.lf", 250, FALSE, "  2 ^ 32 + 1 = 641 * 6700419\nis false"),
               (D + "w-dc-divmod.lf", 250, FALSE, "  17 / 5 = 3 ∧ 17 % 5 = 3\nis false"),
               (D + "w-sy-euler.lf", 250, FALSE, "  2 ^ 32 + 1 = 641 * 6700419\nis false"),
               (D + "w-sy-divmod.lf", 250, FALSE, "  17 / 5 = 3 ∧ 17 % 5 = 3\nis false")]
-INIT_UNSUPPORTED = [(D + "x-dc-dvd.lf", 93, "not supported yet: a type inference, reduction"),
-                    (D + "x-sy-dvd.lf", 93, "not supported yet: a type inference, reduction")]
+# Not supported yet against Init only: none since decide on `∣` (dc-dvd-init.lf) is accepted.
+INIT_UNSUPPORTED = []
 # #check of symbol words against Init: pinned Lean's lines for c-sy-check.lean (--lean).
 CHECKS = (D + "c-sy-check.lf", D + "c-sy-check.lean",
           ["3 ∣ 12 : Prop", "3 ∣ 12 : Prop", "2 ^ 10 : Nat", "2 ^ 3 ^ 2 : Nat",
@@ -168,7 +171,7 @@ def same_terms(want, files_dumps):
     """Each theorem's type and value equal to pinned Lean's (the golden) node for node, and
     each ASCII file's to its symbol file's (PAIRS: as_X to sy_X)."""
     for path, names, lines in files_dumps:
-        for name in names:
+        for name in (tactic_check.theorem_axioms(entry)[0] for entry in names):
             for part in ("type", "value"):
                 key = f"{name} {part}"
                 if key not in lines or want.get(key) != lines[key]:
@@ -191,11 +194,14 @@ STALE = ("(this build: ", "carry: a snapshot of verdict version",
          "the snapshot was refused")
 
 
-def clean(out, name):
-    """Whether NAME's own verdict line says accepted in this run with no axiom (re-check of
-    ops-symbols R1: a snapshot run prints thousands of other lines that end "axioms: none")."""
-    return re.search(rf"^{re.escape(name)}: accepted \(checked in this run[^)]*\); axioms: none$", out,
-                     re.M) is not None
+def clean(out, entry):
+    """Whether the theorem's own verdict line says accepted in this run with the axioms its
+    entry gives, NAME (none) or NAME=AXIOMS (pinned Lean's #print axioms: dc_dvd's propext,
+    from Nat.decidable_dvd) (re-check of ops-symbols R1: a snapshot run prints thousands of
+    other lines that end "axioms: none")."""
+    name, axioms = tactic_check.theorem_axioms(entry)
+    return re.search(rf"^{re.escape(name)}: accepted \(checked in this run[^)]*\); axioms: "
+                     rf"{re.escape(axioms)}$", out, re.M) is not None
 
 
 def missing_input(snapshot, data):
@@ -226,8 +232,8 @@ def skip_or_fail(why):
 
 def init_mode(snapshot, data):
     """INIT_FILES against Init's snapshot, through the command line's check with each term
-    dumped (tests/front/elab-dump.fs's cli-dump): each theorem accepted with no axiom, its
-    terms node for node pinned Lean's, the ASCII file's the symbol file's; INIT_WRONG refused
+    dumped (tests/front/elab-dump.fs's cli-dump): each theorem accepted with its entry's axioms,
+    its terms node for node pinned Lean's, the ASCII file's the symbol file's; INIT_WRONG refused
     with Lean's message and INIT_UNSUPPORTED answered not supported (exit 2), never accepted.
     Without the snapshot or the data, skip_or_fail; a snapshot not of this build's verdict
     version fails and says so."""
@@ -273,8 +279,8 @@ def init_mode(snapshot, data):
               file=sys.stderr)
         sys.exit(1)
     print(f"decide --init: {sum(len(n) for _, n in INIT_FILES)} theorems of {len(INIT_FILES)} "
-          f"files accepted against Init's snapshot, axioms none, their terms node for node "
-          f"pinned Lean's (each ASCII file's its symbol file's); {len(INIT_WRONG)} wrong twins "
+          f"files accepted against Init's snapshot, axioms as pinned Lean's, their terms node for "
+          f"node pinned Lean's (each ASCII file's its symbol file's); {len(INIT_WRONG)} wrong twins "
           f"refused with Lean's messages; {len(INIT_UNSUPPORTED)} not supported yet (exit 2); "
           f"{len(CHECKS[2])} #check lines as pinned Lean's")
 

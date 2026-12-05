@@ -1,0 +1,12 @@
+\ decide on a divisibility, against all of Init (check.py --init; plan row
+\ S3, slice S3a-ops C1): Nat.decidable_dvd's keys hold the application
+\ (fun a b => a ∣ b) ?a ?b, whose type src/front/infer.fs infers since
+\ the lambda-head inference of simp family slice 3, so the instance is
+\ found as Lean finds it and the proof is accepted, its type and value
+\ node for node pinned Lean's (goal-layer.golden) and sy-dvd-init.lf's.
+\ Lean: theorem dc_dvd : 3 ∣ 12 := by decide
+theorem dc_dvd
+  3 12 Dvd.dvd
+:= by
+  by-decide
+end dc_dvd

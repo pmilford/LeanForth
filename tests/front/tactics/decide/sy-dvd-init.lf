@@ -1,0 +1,11 @@
+\ decide on a divisibility with the symbol word, against all of Init
+\ (check.py --init; plan row S3, slice S3a-ops C3): the word ∣ builds
+\ Dvd.dvd 3 12 as Lean does (c-sy-check.lf), and decide proves it with
+\ Nat.decidable_dvd (dc-dvd-init.lf), its type and value node for node
+\ pinned Lean's (goal-layer.golden) and dc-dvd-init.lf's.
+\ Lean: theorem sy_dvd : 3 ∣ 12 := by decide
+theorem sy_dvd
+  3 12 ∣
+:= by
+  by-decide
+end sy_dvd

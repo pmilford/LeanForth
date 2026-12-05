@@ -2702,11 +2702,11 @@ and, the files without `-init`, on decide's slice in every test run. Wrong twins
 `w-dc-divmod.lf`, `w-sy-euler.lf`, `w-sy-divmod.lf` (250), `w-dc-fvar.lf`,
 `w-dc-fvar0.lf` (251), `w-dc-nonempty.lf` (122), `w-dc-choice.lf`,
 `w-dc-choice-bool.lf` (253), `w-dc-none.lf` (90), each refused with Lean's
-first message. Not yet: `3 12 divides` (`3 ∣ 12` in Lean; also `3 12 Dvd.dvd`) stops
-with error 93, never a verdict (`x-sy-dvd.lf`, `x-dc-dvd.lf`: the keys of
-`Nat.decidable_dvd` need the type of an application whose head is a
-function literal, plan FE1c); `3 12 ∣ #check` prints `3 ∣ 12 : Prop` as
-Lean does (`c-sy-check.lf`); a hypothesis whose type has numerals
+first message. A divisibility, `3 12 divides` (`3 ∣ 12` in Lean; also
+`3 12 ∣` and `3 12 Dvd.dvd`), is proved by `by-decide` against all of Init
+with Lean's term, through `Nat.decidable_dvd` (`dc-dvd-init.lf`,
+`sy-dvd-init.lf`); `3 12 ∣ #check` prints `3 ∣ 12 : Prop` as
+Lean does (`c-sy-check.lf`). Not yet: a hypothesis whose type has numerals
 (`1 1 = explicit: h`) stops with 139 (plan FE2).
 
 `by-native-decide` is Lean's `native_decide`. Lean runs the compiled

@@ -141,7 +141,7 @@ theorem d_mersenne : 2 ^ 11 - 1 = 23 * 89 := by decide
 theorem d_euler : 2 ^ 32 + 1 = 641 * 6700417 := by decide
 theorem d_taxicab : 1 ^ 3 + 12 ^ 3 = 1729 ∧ 9 ^ 3 + 10 ^ 3 = 1729 := by decide
 theorem d_pow_cmp : 2 ^ 10 = 1024 ∧ 2 ^ 10 > 1000 := by decide
-theorem x_dc_dvd : 3 ∣ 12 := by decide
+theorem dc_dvd : 3 ∣ 12 := by decide
 -- Plan row S3, slice S3a-ops C2-C5 (tests/front/tactics/decide/dc-symbols.lf, dc-ascii.lf on
 -- decide's slice; dc-symbols-init.lf, dc-ascii-init.lf on Init: divmod, mersenne, euler,
 -- taxicab, pow_cmp): the talk's theorems with Lean's symbols, then in Lean's ASCII notation (Ne,
@@ -174,7 +174,7 @@ theorem as_not : Not (2 + 2 = 5) := by decide
 theorem as_or : 10 < 20 \/ 20 < 10 := by decide
 theorem as_iff : 2 + 2 = 4 <-> 3 <= 3 := by decide
 theorem as_pow_cmp : 2 ^ 10 = 1024 /\ 2 ^ 10 > 1000 := by decide
-theorem x_sy_dvd : 3 ∣ 12 := by decide
+theorem sy_dvd : 3 ∣ 12 := by decide
 -- Every symbol word on variables (review of ops-symbols B3, 2026-11-20): the statement's
 -- elaboration alone, proved from a hypothesis False. sv_ on decide's slice
 -- (tests/front/tactics/decide/sy-vars.lf, check.py), si_ on Init (sy-vars-init.lf,
@@ -280,7 +280,7 @@ def dumpBinders (n : Name) : MetaM Unit := do
       ``dc_div, ``dc_mod, ``dc_not, ``dc_and, ``dc_or, ``dc_true, ``dc_bool, ``dc_hyp, ``dc_gcd,
       ``dc_pow, ``dc_word, ``d_mul, ``d_pythag, ``d_gauss, ``d_gt, ``d_ge, ``d_ne, ``d_compare,
       ``d_leap, ``d_perfect, ``d_mul_big, ``d_divmod, ``d_mersenne, ``d_euler, ``d_taxicab,
-      ``d_pow_cmp, ``sy_mul, ``sy_pythag, ``sy_gauss, ``sy_divmod, ``sy_gcd, ``sy_compare,
+      ``d_pow_cmp, ``dc_dvd, ``sy_dvd, ``sy_mul, ``sy_pythag, ``sy_gauss, ``sy_divmod, ``sy_gcd, ``sy_compare,
       ``sy_leap, ``sy_mersenne, ``sy_euler, ``sy_taxicab, ``sy_not, ``sy_or, ``sy_iff,
       ``sy_pow_cmp, ``as_mul, ``as_pythag, ``as_gauss, ``as_divmod, ``as_gcd, ``as_compare,
       ``as_leap, ``as_mersenne, ``as_euler, ``as_taxicab, ``as_not, ``as_or, ``as_iff,
