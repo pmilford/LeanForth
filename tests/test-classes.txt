@@ -199,7 +199,6 @@ tests/front/simp_init_summary.py   manual  the simp-init measurement's summary (
 tests/front/simp-init.sh           manual  make reference-simp-init's script (daily, not make check)
 tests/front/check_simp_init.py     manual  make reference-simp-init's comparison (daily, not make check)
 tests/front/simp-init.fs           manual  make reference-simp-init's LeanForth runs (daily, not make check)
-tests/front/check_eqn_moves.py     manual  make reference-eqn-moves's comparison: the equation data's moves against pinned Lean's counter on all of Init (daily, not make check; ELABORATION_DATA.md, "The moves")
 tests/front/eqn-moves.sh           manual  make reference-eqn-moves's script (daily, not make check)
 tests/front/init-data.sh           manual  Init's export and elaboration data for make reference-simp-init and make reference-eqn-moves (daily, not make check)
 tests/lib/sha256-bench.fs          manual  report-only benchmark
