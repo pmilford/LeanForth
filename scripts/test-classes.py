@@ -23,13 +23,17 @@ check (a daily row: no target of make daily, or a leaf of make check, or a path)
 test program under tests/ (.fs, .py, .sh) that no target of make check runs
 (scripts/changed-tests.py's closure of the recipes: named paths, Forth loads, Python imports)
 and that no row names; a path row whose file is missing or that a target already reaches (the
-row is then stale); a target row classed manual. Exit status 0, 1 for problems, 2 for a usage
-error.
+row is then stale); a target row classed manual; a Forth test file that a recipe runs directly
+(the last argument of a Gforth command, no -e after it) whose last line of code does not end
+with bye, or include or require a file that does (re-check N8 of simp family slice 3: without
+it Gforth waits for input when stdin stays open, until the target's timeout). Exit status 0, 1
+for problems, 2 for a usage error.
 """
 import argparse
 import fnmatch
 import importlib.util
 import os
+import re
 import subprocess
 import sys
 
@@ -139,6 +143,59 @@ def problems_of(rows, leaves, reached, programs, daily=()):
     return found
 
 
+COMMANDS = re.compile(r";|&&|\|\||\|")
+LOADS = ("include", "require", "included", "required")
+
+
+def forth_runs(texts):
+    """{path: [target]} of the Forth test files the recipes run directly, from TEXTS ({target:
+    make -n text}): the last argument of a Gforth command (a word whose base name starts with
+    gforth), a .fs file under tests/, before any redirection."""
+    runs = {}
+    for target, text in texts.items():
+        for command in (c for line in text.splitlines() for c in COMMANDS.split(line)):
+            words = command.split()
+            starts = [i for i, w in enumerate(words) if os.path.basename(w).startswith("gforth")]
+            if not starts:
+                continue
+            args = []
+            for word in words[starts[0] + 1:]:
+                if word[:1] in "<>" or word[:2] == "2>":
+                    break
+                args.append(word)
+            path = os.path.normpath(args[-1]) if args else ""
+            if path.startswith("tests/") and path.endswith(".fs"):
+                runs.setdefault(path, []).append(target)
+    return runs
+
+
+def last_code_line(path):
+    """PATH's last line that is neither blank nor a \\ comment, split into words ([] for none)."""
+    with open(path, encoding="utf-8") as stream:
+        lines = [line.split() for line in stream.read().splitlines()]
+    code = [words for words in lines if words and words[0] != "\\"]
+    return code[-1] if code else []
+
+
+def ends_with_bye(path, seen=()):
+    """Whether the Forth file PATH ends with bye: its last line of code ends with the word, or is
+    an include or require of a file (relative to PATH's folder) that ends with bye."""
+    words = last_code_line(path)
+    if words and words[-1].lower() == "bye":
+        return True
+    if len(words) == 2 and words[0].lower() in LOADS and path not in seen:
+        loaded = os.path.normpath(os.path.join(os.path.dirname(path), words[1]))
+        return os.path.isfile(loaded) and ends_with_bye(loaded, (*seen, path))
+    return False
+
+
+def bye_problems(runs, ends=ends_with_bye):
+    """The problems of RUNS (forth_runs's): each directly-run file must end with bye."""
+    return [f"test file {path}: run directly by {', '.join(sorted(targets))} but does not end with bye "
+            f"(Gforth then waits for input while stdin is open)"
+            for path, targets in sorted(runs.items()) if not ends(path)]
+
+
 def tracked_programs():
     listed = subprocess.run(["git", "ls-files", "tests"], capture_output=True, text=True, check=True).stdout
     return sorted(p for p in listed.splitlines() if os.path.splitext(p)[1] in PROGRAMS)
@@ -151,7 +208,8 @@ def check():
     reach = test_tier.Reach(test_tier.make_database()[0])
     reached = set().union(*reach.uses.values()) if reach.uses else set()
     daily = {goal for suite in test_tier.DAILY_SUITES for goal in suite["goals"]}
-    return found + problems_of(rows, reach.every, reached, tracked_programs(), daily)
+    return (found + problems_of(rows, reach.every, reached, tracked_programs(), daily)
+            + bye_problems(forth_runs(reach.text)))
 
 
 def main(argv=None):

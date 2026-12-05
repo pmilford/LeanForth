@@ -908,7 +908,11 @@ the real Makefile finds a tactic's targets from `tests/front/tactics/NAME/`.
 `make check-test-classes` (in `make test`) runs `tests/scripts/test_test_classes.py`
 (the table's rows; a target, a test file in neither class, a stale or
 malformed row and a missing table fail on a throw-away repository) and then
-`scripts/test-classes.py` on the real tree.
+`scripts/test-classes.py` on the real tree. Since 2026-12-05 (re-check N8 of
+simp family slice 3) it also fails on a Forth test file that a recipe runs
+directly (the last argument of a Gforth command) and that does not end with
+`bye`, itself or through the file its last line includes: Gforth would
+otherwise wait for input while stdin stays open, until the target's timeout.
 
 ### Unit and end-to-end tests (owner, 2026-11-14)
 

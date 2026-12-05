@@ -3,10 +3,12 @@
 tests once): the table's rows and their problems; on a throw-away repository
 (tests/scripts/tier_fixture.py) a classified tree passes, and a target or test file in neither
 class, a stale row and a malformed table fail; the Makefile's make test-unit and make test-e2e
-are the table's classes."""
+are the table's classes; a Forth test file run directly must end with bye."""
 import importlib.util
+import os
 import pathlib
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -78,10 +80,23 @@ class Rows(unittest.TestCase):
 
 
 class Tree(unittest.TestCase):
-    """scripts/test-classes.py on a throw-away repository shaped like LeanForth's."""
+    """scripts/test-classes.py on a throw-away repository shaped like LeanForth's, whose Forth
+    tests that a recipe runs directly end with bye."""
+
+    RUN_DIRECTLY = ("tests/lib/a.fs", "tests/front/f.fs", "tests/core/c.fs", "tests/cli/cli.fs")
 
     def setUp(self):
         self.repo = tier_fixture.Repo()
+        for path in self.RUN_DIRECTLY:
+            self.repo.write(path, tier_fixture.FILES[path] + "bye\n")
+        self.repo.commit("bye")
+
+    def test_directly_run_test_without_bye_fails(self):
+        self.repo.write("tests/core/c.fs", tier_fixture.FILES["tests/core/c.fs"])
+        run = self.check()
+        self.assertEqual(run.returncode, 1)
+        self.assertIn("test file tests/core/c.fs: run directly by test-core but does not end with bye",
+                      run.stderr)
 
     def tearDown(self):
         self.repo.close()
@@ -207,6 +222,42 @@ class Discovery(unittest.TestCase):
         self.assertEqual(run.stdout.strip(),
                          "[" + " ".join(f"test-tactic-{n}" for n in unit) + "]["
                          + " ".join(f"test-tactic-{n}-e2e" for n in e2e) + "]")
+
+
+class Bye(unittest.TestCase):
+    """Re-check N8 of simp family slice 3: every Forth test file a recipe runs directly ends with
+    bye, itself or through the file its last line includes."""
+
+    def test_forth_runs(self):
+        texts = {"t1": "timeout 600 /x/gforth tests/a.fs\n",
+                 "t2": "/x/gforth-fast tests/b.fs -e bye\n",
+                 "t3": "echo go; gforth tests/c.fs < /dev/null 2>&1 | tee log\n",
+                 "t4": "python3 tests/d.py && gforth ./tests/../tests/a.fs\n",
+                 "t5": "gforth src/e.fs\ngforth\n"}
+        self.assertEqual(tc.forth_runs(texts), {"tests/a.fs": ["t1", "t4"], "tests/c.fs": ["t3"]})
+
+    def test_ends_with_bye(self):
+        files = {"a.fs": "1 .\nbye\n\\ a comment after it\n\n", "b.fs": ".( done) cr BYE\n",
+                 "c.fs": "bye\n.( done) cr\n", "d.fs": "include ./a.fs\n", "e.fs": "require ./c.fs\n",
+                 "f.fs": "require ./f.fs\n", "g.fs": "include ./missing.fs\n", "h.fs": "\\ only\n\n"}
+        with tempfile.TemporaryDirectory() as folder:
+            for name, text in files.items():
+                pathlib.Path(folder, name).write_text(text)
+            ends = {name: tc.ends_with_bye(os.path.join(folder, name)) for name in files}
+        self.assertEqual(ends, {"a.fs": True, "b.fs": True, "c.fs": False, "d.fs": True, "e.fs": False,
+                                "f.fs": False, "g.fs": False, "h.fs": False})
+
+    def test_bye_problems(self):
+        runs = {"tests/x.fs": ["t2", "t1"], "tests/y.fs": ["t3"]}
+        found = tc.bye_problems(runs, ends=lambda path: path == "tests/y.fs")
+        self.assertEqual(len(found), 1)
+        self.assertIn("test file tests/x.fs: run directly by t1, t2 but does not end with bye", found[0])
+        self.assertEqual(tc.bye_problems(runs, ends=lambda path: True), [])
+
+    def test_the_project_s_tactic_tests(self):
+        tests = sorted((ROOT / "tests/front/tactics").glob("*/test.fs"))
+        self.assertTrue(tests)
+        self.assertEqual([str(p) for p in tests if not tc.ends_with_bye(str(p))], [])
 
 
 class RealTree(unittest.TestCase):
