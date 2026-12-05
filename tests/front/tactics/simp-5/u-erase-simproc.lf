@@ -1,0 +1,26 @@
+\ Lean (with `import Lean`):
+\   axiom myproc : Lean.Meta.Simp.Simproc
+\   theorem u_erase_simproc (a : Nat) : a + 0 = a := by
+\     simp only [Nat.add_zero, -myproc]
+\ Not supported yet (99): sar-erase-decl's guard (simp/args.fs) refuses
+\ -' NAME when NAME's type is Lean.Meta.Simp.Simproc or DSimproc. Lean
+\ asks isSimproc (Meta/Tactic/Simp/Simproc.lean:76), whether NAME has
+\ simproc keys registered, and erases a simproc from the simprocs
+\ (Elab/Tactic/Simp.lean:340, 456); LeanForth's data has no such
+\ registry, so every constant of a simproc's type stops here. This one
+\ is registered nowhere: Lean warns that it has no [simp] attribute and
+\ the proof is accepted.
+axiom Lean.Meta.Simp.Simproc
+  Type
+end Lean.Meta.Simp.Simproc
+
+axiom myproc
+  ' Lean.Meta.Simp.Simproc
+end myproc
+
+theorem u_erase_simproc
+  Nat explicit: a
+  a 0 + a =
+:= by
+  by-simp-only[ ' Nat.add_zero -' myproc ]
+end u_erase_simproc

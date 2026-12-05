@@ -179,6 +179,13 @@ T{ 0 simp-proc-name s" Char.isValue" compare -> 0 }T
 T{ fixture lemma-pre set-refused false false simp-values# 0 false false simp-value
    true false simp-values#
    -> outcome-ok 0 0 4 1 0 1 }T
+\ An inv lemma (Lean's @[simp ←]): its origin .decl d _ true, a lemma of
+\ the set, its converse .decl d _ false none (slice 1's review, L-c).
+T{ fixture lemma-inv-true set-refused 0 simp-lemma-inv? 0 simp-lemma-o dup so-inv?
+   over simp-lemma-of? rot so-converse simp-lemma-of?
+   -> outcome-ok 0 0 4 true true true false }T
+T{ fixture set41 set-refused 0 simp-lemma-o dup so-inv? swap so-converse simp-lemma-of?
+   -> outcome-ok 0 0 4 false false }T
 T{ fixture good41 set-refused simp-default? -> outcome-ok 0 0 0 false }T
 T{ fixture set-twice set-refused -> outcome-invalid 13 52 0 }T
 T{ fixture set-other set-refused -> outcome-invalid 8 52 0 }T

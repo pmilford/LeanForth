@@ -3230,7 +3230,9 @@ each):
   (`' Nat.add_zero <-`: its rule is `dsimp`'s), and a helper whose
   definitional check at Lean's implicit transparency reaches a step not
   ported (`n + 0 = n` proved by `rfl`: error 93); `-' h` before `'*`,
-  `-' NAME <-`, and taking out a simproc;
+  `-' NAME <-`, and taking out a constant whose type is a simproc's
+  (`Lean.Meta.Simp.Simproc`: LeanForth cannot tell whether it is
+  registered, `tests/front/tactics/simp-5/u-erase-simproc.lf`);
 - a hypothesis that is an `∧` inside an `∧` (`h.2.2`: its type is a
   nested inference, plan FE1c); an implication or `∀` hypothesis used as
   a rule (`h : c → a = b`) works, its condition proved by simp's default

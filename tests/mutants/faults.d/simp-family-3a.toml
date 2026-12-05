@@ -95,3 +95,21 @@ old = '''  if-xs slab-count swap if-telescope ['] if-body ok-apply ['] if-close 
 new = '''  0 swap if-telescope ['] if-body ok-apply ['] if-close ok-apply2 ;'''
 test = "$GFORTH tests/front/infer.fs"
 reason = "a nested lambda closed over the enclosing telescope's variables too: fun y => (fun x => Eq.refl x) y gets a wrong type"
+
+# ---- slice 1's review (L-c) and slice 2's plan: an inv data lemma and
+# the guard of -' for a constant of a simproc's type.
+[[fault]]
+id = "simp-lemma-o-inv-dropped"
+file = "src/front/simp-set-data.fs"
+old = '''  dup simp-lemma-origin so-k-data rot simp-lemma-inv? lf-simp-origin ;'''
+new = '''  dup simp-lemma-origin so-k-data rot drop false lf-simp-origin ;'''
+test = "$GFORTH tests/front/simp-data.fs"
+reason = "an inv data lemma's origin .decl d _ false: erasing d would erase it as a lemma where Lean erases its converse (x06 of slice 1's review)"
+
+[[fault]]
+id = "simp-erase-simproc-guard-dropped"
+file = "src/front/simp/args.fs"
+old = '''  sar-node-decl dup sar-simproc? outcome-unsupported and lf-must'''
+new = '''  sar-node-decl'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/simp-5/check.py"
+reason = "-' of a constant of a simproc's type erased as a theorem name: u-erase-simproc.lf accepted where LeanForth cannot tell a registered simproc"

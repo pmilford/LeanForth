@@ -48,7 +48,8 @@ WRONG = [(D + "w-rev-not.lf", 503, SYMM_NOT, NOTE.format("n < n", "False")),
          (D + "w-erase-inv.lf", 500, "`simp` made no progress", ""),
          (D + "w-star-at-self.lf", 500, "`simp` made no progress", "")]
 NOT_YET = "not supported yet: this case of the tactic"
-UNSUPPORTED = [(D + "u-erase-local.lf", 99, NOT_YET), (D + "u-def-helper.lf", 99, NOT_YET)]
+UNSUPPORTED = [(D + "u-erase-local.lf", 99, NOT_YET), (D + "u-def-helper.lf", 99, NOT_YET),
+               (D + "u-erase-simproc.lf", 99, NOT_YET)]
 
 if __name__ == "__main__":
     tactic_check.main("simp-5", FILES, WRONG, UNSUPPORTED, env=ENV, lean=D + "simp-5.lean",

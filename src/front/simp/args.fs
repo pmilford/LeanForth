@@ -93,9 +93,11 @@ end-structure
 \ .fvar h erased at once (eraseCore); a constant's .decl c _ false through
 \ erase (theorems.fs's lf-simp-erase: Lean's warning for a name not in
 \ the set changes nothing). Not supported yet (99): a hypothesis before
-\ '* (Lean resolves NAME as a global constant), a simproc's name (Lean
-\ erases it from the simprocs: eraseSimproc; known by its type, which the
-\ simp slice has none of), NAME with <-.
+\ '* (Lean resolves NAME as a global constant), a constant of a
+\ simproc's type (Lean asks isSimproc, Simproc.lean:76, whether NAME has
+\ simproc keys registered, and erases a simproc from the simprocs:
+\ eraseSimproc; LeanForth's data has no such registry, so it stops at
+\ the type: tests/front/tactics/simp-5/u-erase-simproc.lf), NAME with <-.
 : sar-simproc? ( d -- flag )
   lf-menv-type dup s" Lean.Meta.Simp.Simproc" lf-meta-const-named?
   swap s" Lean.Meta.Simp.DSimproc" lf-meta-const-named? or ;
