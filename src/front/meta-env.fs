@@ -119,7 +119,9 @@
 \ lf-menv-proj-params ( d -- n true | false ) a projection function's
 \ numParams (getProjectionFnInfo?), false without a projection record;
 \ lf-menv-ctor-params ( d -- n outcome ) a constructor's numParams,
-\ unsupported without inductive data;
+\ unsupported without inductive data; lf-menv-ctor-arity ( d -- n
+\ outcome ) its numParams + numFields (an application of it with that
+\ many arguments is a full one), unsupported the same way;
 \ lf-menv-wf-rec? ( name -- flag ) whether a name is Acc.rec or
 \ WellFounded.rec (reduceRec's isWFRec), lf-menv-dite? ( name -- flag )
 \ whether it is dite (unfoldNestedDIte).
@@ -491,6 +493,9 @@ texts-end constant me-uint-op-texts
 : lf-menv-ctor-params ( d -- n outcome )
   lf-menv-data ?dup 0= if -1 outcome-unsupported exit then
   lf-ict-params lf-more-field outcome-ok ;
+: me-ctor-fields+ ( d n -- n' outcome ) swap lf-menv-data lf-ict-fields lf-more-field + outcome-ok ;
+: lf-menv-ctor-arity ( d -- n outcome )
+  dup lf-menv-ctor-params ok-then? if me-ctor-fields+ else nip no-result then ;
 \ A definition's sunfold record (Lean's find? of f._sunfold) and its
 \ rec_arg (getStructuralRecArgPos?, S2 merge B); false when none.
 : lf-menv-sunfold ( d -- s true | false )

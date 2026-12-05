@@ -329,12 +329,11 @@ wc-smatch-kind 1+ constant wc-srec-kind
   dup lf-ity-indices lf-more-field 0= over lf-ity-ctors@ nip 1 = and
   swap lf-ity-flags lf-more-field lf-ity-rec-bit and 0= and ;
 : wc-ctor? ( mhead -- flag ) wc-kind lf-kind-constructor = ;
-\ A constructor's parameters and fields. Called only after wc-ctor?
-\ found mhead's declaration, so its second lookup cannot fail (the
-\ outcome dropped here and in wc-ctor-params is ok).
-: wc-ctor-arity ( mhead -- n )
-  lf-meta-const-decl drop lf-menv-data dup lf-ict-params lf-more-field
-  swap lf-ict-fields lf-more-field + ;
+\ A constructor's parameters and fields (meta-env.fs's
+\ lf-menv-ctor-arity). Called only after wc-ctor? found mhead's
+\ declaration, a constructor, so neither lookup can fail (the outcomes
+\ dropped here and in wc-ctor-params are ok).
+: wc-ctor-arity ( mhead -- n ) lf-meta-const-decl drop lf-menv-ctor-arity drop ;
 : wc-exact? ( mhead -- flag )
   dup wc-ctor? if wc-ctor-arity wc-margs slab-count = else drop false then ;
 : wc-eta? ( mhead data -- flag ) lf-structure-like? if wc-exact? 0= else drop false then ;
@@ -396,8 +395,7 @@ wc-smatch-kind 1+ constant wc-srec-kind
 : wc-lower ( -- ) lf-defeq-mode wc-at-most-i lf-defeq-mode! ;
 : wc-proj-at ( p -- k ) lf-proj-leaf lf-proj-idx ;
 \ Only after wc-ctor? (wc-project), as wc-ctor-arity.
-: wc-ctor-params ( ctor -- n )
-  lf-meta-const-decl drop lf-menv-data lf-ict-params lf-more-field ;
+: wc-ctor-params ( ctor -- n ) lf-meta-const-decl drop lf-menv-ctor-params drop ;
 : wc-field ( rhead p -- x true | false )
   wc-proj-at swap wc-ctor-params + dup wc-margs slab-count <
   if wc-margs lf-meta-arg true else drop false then ;
@@ -630,9 +628,8 @@ wc-smatch-kind 1+ constant wc-srec-kind
   else 2drop false outcome-ok then ;
 : ws-struct ( d n -- mvar true outcome | false outcome )
   ws-arg@ dup lf-meta-mvar-free? if drop ws-later else nip ws-plain then ;
-synonym ws-params lf-menv-proj-params   ( d -- n true | false )
 : ws-proj-fn ( d -- mvar true outcome | false outcome )
-  dup ws-params 0= if drop false outcome-unsupported exit then
+  dup lf-menv-proj-params 0= if drop false outcome-unsupported exit then
   dup wc-args slab-count < 0= if 2drop false outcome-unsupported exit then ws-struct ;
 : ws-class ( d -- mvar true outcome | false outcome )
   dup lf-menv-proj-class? ok-then? 0= if nip false swap exit then

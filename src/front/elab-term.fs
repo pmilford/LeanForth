@@ -359,8 +359,7 @@ end-structure
   et-known ['] et-anon-whnf ok-apply
   ['] et-anon-name ok-apply ['] et-ctor-decl ok-apply ;
 \ numExplicitFields.
-: et-params ( c -- p outcome )
-  lf-menv-data ?dup if lf-ict-params lf-more-field outcome-ok else et-unported then ;
+: et-params ( c -- p outcome ) lf-menv-ctor-params dup ok? 0= if 2drop et-unported then ;
 : et-past ( addr n k -- addr' n' ) tuck - -rot cells + swap ;
 : et-explicit? ( addr k -- addr flag ) over cell-at@ lf-binder-default = ;
 : et-fields-past ( c p -- n outcome )

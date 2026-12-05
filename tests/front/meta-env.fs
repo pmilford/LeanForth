@@ -105,6 +105,11 @@ T{ s" HAdd.hAdd" menv-decl lf-menv-proj-params s" Nat.add" menv-decl lf-menv-pro
 T{ s" Nat.succ" menv-decl lf-menv-ctor-params s" HAdd.mk" menv-decl lf-menv-ctor-params
    -> 0 outcome-ok 3 outcome-ok }T
 T{ s" Nat.add" menv-decl lf-menv-ctor-params -> -1 outcome-unsupported }T
+\ A constructor's arity, numParams + numFields: Nat.succ 0 + 1, HAdd.mk
+\ 3 + 1; unsupported without inductive data.
+T{ s" Nat.succ" menv-decl lf-menv-ctor-arity s" HAdd.mk" menv-decl lf-menv-ctor-arity
+   -> 1 outcome-ok 4 outcome-ok }T
+T{ s" Nat.add" menv-decl lf-menv-ctor-arity -> -1 outcome-unsupported }T
 \ The other two names isAuxRecursor lists; HEq.ndrec is no Eq.ndrec (the
 \ data's answer). (Nat.succ's and Nat's namespace's names are
 \ core/nat-ops.fs's since review s3a-decide B1: tests/core/nat-ops.fs.)

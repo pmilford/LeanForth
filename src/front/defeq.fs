@@ -815,9 +815,7 @@ defer de-args-post ( -- )
   if de-t de-nat-op? de-s de-nat-op? or
   else false then ;
 : de-ctor? ( t -- flag ) lf-meta-head lf-kind-constructor de-kind? ;
-: de-ctor-arity ( ctor -- n )
-  de-decl drop de-data
-  dup lf-ict-params lf-more-field swap lf-ict-fields lf-more-field + ;
+: de-ctor-arity ( ctor -- n ) de-decl drop lf-menv-ctor-arity drop ;
 : de-ctor-induct ( ctor -- data true | false )
   de-decl drop de-data lf-ict-induct lf-more-field de-named-data ;
 : de-induct-nonrec? ( ctor -- flag )
