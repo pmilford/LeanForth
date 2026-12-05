@@ -365,8 +365,7 @@ end-structure
 : et-fields-past ( c p -- n outcome )
   swap lf-menv-kinds rot 2dup < if 2drop drop et-unported exit then
   et-past ['] et-explicit? count-index outcome-ok ;
-: et-fields ( c -- n outcome )
-  dup et-params ok-then? if et-fields-past else nip no-result then ;
+: et-fields ( c -- n outcome ) dup et-params ['] et-fields-past ok-apply2 ;
 \ The messages of too few items: Lean's words, its plural as it writes it
 \ (fieldsStr "fields" for one field, else "field": BuiltinNotation.lean:72).
 : et-name-text+ ( name -- ) ['] lf-elab-rest+ lf-pp-name-to ;
