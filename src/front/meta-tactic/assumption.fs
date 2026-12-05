@@ -11,6 +11,9 @@
 \       opaque metavariables assignable); the goal assigned its free
 \       variable. None: Lean's throwTacticEx with no message, error 381,
 \       "Tactic `assumption` failed" and the goal.
+\   lf-goal-assumption-plain ( goal -- )  MVarId.assumption itself, as
+\       simpa calls it (Elab/Tactic/Simpa.lean:143, 148): the same with
+\       synthetic opaque metavariables not assignable
 \   lf-local-index-with-type? ( type -- k true | false )
 \       findLocalDeclWithType? (:15-23) itself, in the current context,
 \       with plain isDefEq (the configuration in force): the place k of
@@ -59,8 +62,11 @@ require ./goal.fs
 : mas-find ( type -- k true | false )
   ['] lf-local-index-with-type? lf-with-assignable-opaque ;
 : mas-none ( goal -- ) lfa-e-assumption lf-tac-ex ;
-: mas-run ( goal -- )
-  lf-goal-not-assigned dup lf-goal-type lf-instantiate! mas-find
+\ The search xt ( type -- k true | false ) of the goal's type.
+: mas-run ( goal xt -- )
+  over lf-goal-not-assigned lf-goal-type lf-instantiate! swap execute
   if lf-mctx-fvar lf-mvar-assign lf-must exit then mas-none ;
-: lf-goal-assumption ( goal -- ) dup ['] mas-run lf-with-goal ;
+: mas-in ( goal xt -- ) over ['] mas-run lf-with-goal ;   \ in goal's context
+: lf-goal-assumption ( goal -- ) ['] mas-find mas-in ;
+: lf-goal-assumption-plain ( goal -- ) ['] lf-local-index-with-type? mas-in ;
 base !   \ the BASE this file was loaded with

@@ -27,13 +27,19 @@
 \   application fails. Not supported yet (99): any other rule (a let
 \   variable, a simproc, a term: SL3a), a theorem LeanForth's text
 \   declared (its defeq tag).
+\ - lf-simp-args-from ( i k0 -- ): the same from step i's argument k0 on
+\   (simpa's rules, after its term: tactics/simpa.fs).
+\ - lf-simp-only-set ( -- ): simp's set made simp only's
+\   (mkSimpContext's simpOnlyBuiltins, Elab/Tactic/Simp.lean:565-567):
+\   eq_self and iff_self in a new set (no simprocs), the rules to follow.
 \ - lf-simp-locs ( goal i -- goal target? fvars ): whether the target is
 \   a location, and the hypotheses named, in order, resolved in the main
 \   goal's context after the set (tactic-core.fs's lf-with-location; no
 \   at[ ] is the target alone); for at[ * ] (Location.wildcard) the target
 \   and every hypothesis of the main goal that is a proposition nothing
 \   else depends on (meta-tactic/goal.fs's lf-goal-nondep-prop-hyps).
-\ Lean call list: elabSimpArgs -> lf-simp-args; Term.resolveId? -> the
+\ Lean call list: elabSimpArgs -> lf-simp-args; simpOnlyBuiltins'
+\ foldlM addConst -> lf-simp-only-set; Term.resolveId? -> the
 \ rule's node (a constant's declaration, else lf-tac-elab-for-apply: an
 \ identifier with no argument inserted, so a ¬ hypothesis's type is not
 \ unfolded); isProp -> lf-meta-is-prop; mkSimpTheoremFromExpr ->
@@ -130,9 +136,16 @@ end-structure
   dup lf-simp-fvar-origin dup lf-simp-erased? if 2drop outcome-ok exit then
   false swap lf-simp-add-term outcome-ok ;
 : sar-star-all ( -- ) lf-prop-hyps ?dup if ['] sar-star-one run-each lf-must then ;
-: lf-simp-args ( i -- )
-  false sar sar-star ! ['] sar-rule lf-tac-args-each
+: lf-simp-args-from ( i k0 -- )
+  false sar sar-star ! ['] sar-rule lf-tac-args-from
   sar sar-star @ if sar-star-all then ;
+: lf-simp-args ( i -- ) 0 lf-simp-args-from ;
+
+\ ---- simp only's set (mkSimpContext, :565-567): simpOnlyBuiltins,
+\ eq_self and iff_self, in a new set.
+: sar-builtin ( c-addr u -- ) lfa-intern lf-menv-find lf-must true lf-simp-add-decl ;
+: lf-simp-only-set ( -- )
+  lf-simp-set-new s" eq_self" sar-builtin s" iff_self" sar-builtin ;
 
 \ ---- simpLocation: whether the target is a location, and the hypotheses
 \ named, in order (getFVarIds in the main goal's context, after the set);

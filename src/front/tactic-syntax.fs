@@ -276,6 +276,11 @@ action-of lfa-declaration-fresh constant lft-fresh-before
 \   tac-shape-rules  by-x[ ... ]: no value; the word opens a bracket whose
 \       values up to ] are its rules, in order (by-rw['s), each one left to
 \       right or, followed by <-, right to left;
+\   tac-shape-simp ( shape -- shape )  the shape's list made to take
+\       simp's items -' NAME and '* too: tac-shape-simp-rules (by-simp['s,
+\       with at[), tac-shape-simp-list (by-simpa['s, no at[) and
+\       tac-shape-term-simp-rules (e by-simpa-using['s: one value, then
+\       the bracket; the value argument 0, the items from argument 1);
 \   tac-shape-list  by-x[ ... ]: the same, its values terms (no <-:
 \       Lean's exacts [e1, e2]); tac-shape-list+ the same with one term at
 \       least (460; Lean's term,+: by-exists['s, batch 3c);
@@ -367,9 +372,17 @@ end-structure
 \ T e word: name, have's and let's.
 2 1 tac-shape-term-names constant tac-shape-decl
 0 0 ' lft-build-rules tac-shape-new tac-shape-at constant tac-shape-rules
-\ by-simp['s and by-simp-only['s: rules, -' and '* (simpArgs), then at[.
-0 0 ' lft-build-rules tac-shape-new tac-shape-at true over shape-simp !
+\ The shape made to take simp's items too, -' and '* (Lean's simpArgs).
+: tac-shape-simp ( shape -- shape ) true over shape-simp ! ;
+\ by-simp['s and by-simp-only['s: simp's items, then at[; by-simpa['s
+\ and by-simpa-only['s: no location (Lean's simpa takes none).
+0 0 ' lft-build-rules tac-shape-new tac-shape-simp tac-shape-at
   constant tac-shape-simp-rules
+0 0 ' lft-build-rules tac-shape-new tac-shape-simp constant tac-shape-simp-list
+\ e by-simpa-using['s: one value, then a bracket of simp's items, the
+\ value argument 0 and the items after it.
+: lft-build-term-rules ( v i shape -- ) lft-values lft-build-rules ;
+1 0 ' lft-build-term-rules tac-shape-new tac-shape-simp constant tac-shape-term-simp-rules
 0 0 ' lft-build-rules tac-shape-new constant tac-shape-list
 0 0 ' lft-build-rules tac-shape-new true over shape-some ! constant tac-shape-list+
 0 0 ' lft-build-binders tac-shape-new constant tac-shape-binders

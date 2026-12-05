@@ -23,8 +23,8 @@ reason = "SL1a-2: applySimpResult's mayCloseGoal ignored, so a hypothesis simpli
 [[fault]]
 id = "progress-unchecked"
 file = "src/front/simp/goal.fs"
-old = '''  dup sg sg-orig @ = if lfa-e-simp-progress lf-tac-stop then ;'''
-new = '''  dup sg sg-orig @ = drop ;'''
+old = '''  dup sg sg-orig @ = sg sg-fail @ and if lfa-e-simp-progress lf-tac-stop then ;'''
+new = '''  dup sg sg-orig @ = sg sg-fail @ and drop ;'''
 test = "$GFORTH tests/front/tactics/simp-2/test.fs"
 reason = "SL1a-2: failIfUnchanged skipped, so simp at h with nothing to rewrite succeeds where Lean says no progress"
 

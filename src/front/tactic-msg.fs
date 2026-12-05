@@ -31,6 +31,12 @@
 \       mkHasTypeButIsExpectedMsg (Meta/Check.lean:224): e indented, then
 \       its type and the type expected; when both types' own types can be
 \       inferred and are not defeq (lf-tac-defeq), each named "of sort"
+\   lf-has-type-after-term. ( e type expected -- outcome )  the same
+\       after a header (mkTypeMismatchError with some header,
+\       TermElabM.lean:1128-1132: m!"{header} " ahead of the types), as
+\       simpa's "Type mismatch: After simplification, term{indentExpr
+\       e}\n" makes it (Elab/Tactic/Simpa.lean:123-124): e indented, a
+\       line break and a space, then the types
 \   lf-tac-inline ( x xt -- )  a detail xt ( x -- outcome ) printed on
 \       the message's own line, unless an error is recorded already
 \   lf-tac-failed ( xt code -- )  an error at the step running whose
@@ -90,7 +96,7 @@ require ./meta-must.fs
 \ A term framed: indented, x as xt prints it, the goal.
 : lf-tac-framed-with. ( goal x xt term -- outcome )
   lf-tac-indented. swap ok-with nip ['] lf-tac-goal-below. ok-with nip ;
-: tmg-has. ( type -- outcome ) >r s\" \nhas type\n" r> lf-tac-line. ;
+: tmg-has. ( type -- outcome ) >r s\" has type\n" r> lf-tac-line. ;
 : tmg-but. ( expected -- outcome )
   >r s\" \nbut is expected to have type\n" r> lf-tac-line. ;
 : tmg-of. ( sort -- outcome ) s\" \nof sort " lf-pp-emit lf-tac-inline. ;
@@ -113,8 +119,16 @@ require ./meta-must.fs
   swap dup tmg-has. tmg-and-sort ['] tmg-but-sorted. ok-with nip ;
 : tmg-types. ( type expected -- outcome )
   tmg-sorts? 0= if tmg-plain. exit then tmg-sorted. ;
+\ e indented, then the break xt ( -- ) prints and the types (the first
+\ part that does not print ends the message, its outcome kept).
+: tmg-break ( -- ) s\" \n" lf-pp-emit ;
+: tmg-break-space ( -- ) s\" \n " lf-pp-emit ;
+: tmg-after. ( type expected outcome xt -- outcome )
+  swap dup ok? if drop execute tmg-types. else nip nip nip then ;
 : lf-has-type-but-expected. ( e type expected -- outcome )
-  rot lf-tac-indented. dup ok? if drop tmg-types. else nip nip then ;
+  rot lf-tac-indented. ['] tmg-break tmg-after. ;
+: lf-has-type-after-term. ( e type expected -- outcome )
+  rot lf-tac-indented. ['] tmg-break-space tmg-after. ;
 
 \ ---- Details and errors (tactic-run.fs's lf-tac-detail, lf-tac-stop).
 : lf-tac-inline ( x xt -- ) lf-author-code if 2drop exit then lf-tac-detail lfa-inline ;

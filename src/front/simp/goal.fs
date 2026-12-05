@@ -22,6 +22,9 @@
 \   closed, else the goal reached; when that is goal itself, Lean's error
 \   500 "`simp` made no progress" (failIfUnchanged, Main.lean:909: once,
 \   for all the locations together).
+\ - lf-goal-simp-with ( goal target? fvars fail? -- goal' | 0 ): the same
+\   with failIfUnchanged given: false, the goal itself is no error
+\   (simpa's simpGoal calls, Elab/Tactic/Simpa.lean:77; simp_rw's first).
 \ - lf-goal-simp-local ( goal fvar T' h -- goal' ): applySimpResultToLocalDecl
 \   (854-864, mayCloseGoal false: unfold at h's, Meta/Tactic/Unfold.lean:
 \   42) of the result T' h for the hypothesis fvar, in goal's context:
@@ -67,6 +70,7 @@ begin-structure /sg
   field: sg-fvar      \ the hypothesis at hand
   field: sg-asserts   \ toAssert: a run of (local type value) triples
   field: sg-clears    \ the hypotheses simplified with a proof, a run
+  field: sg-fail      \ true: the goal unchanged is error 500 (failIfUnchanged)
 end-structure
 /sg context-slab: sg-frames
 : sg ( -- frame ) sg-frames slab-last ;
@@ -111,15 +115,18 @@ end-structure
   sg-goal@ sg sg-asserts @ lf-goal-assert-hyps sg sg-clears @ lf-goal-try-clear-many ;
 \ failIfUnchanged: the goal reached is the one given.
 : sg-progress ( goal' -- goal' )
-  dup sg sg-orig @ = if lfa-e-simp-progress lf-tac-stop then ;
+  dup sg sg-orig @ = sg sg-fail @ and if lfa-e-simp-progress lf-tac-stop then ;
 
 : sg-fill ( goal target? fvars -- fvars )
   swap sg sg-target ! swap lf-goal-not-assigned dup sg sg-orig ! sg sg-goal !
   lf-simp-max-steps sg sg-max ! 0 sg sg-asserts ! 0 sg sg-clears ! ;
 : sg-body ( fvars -- goal' | 0 )
   sg-hyps if 0 exit then sg-target? if 0 exit then sg-finish sg-progress ;
-: sg-run ( goal target? fvars -- goal' | 0 ) sg-fill sg-goal@ ['] sg-body lf-with-goal ;
-: lf-goal-simp ( goal target? fvars -- goal' | 0 ) sg-frames ['] sg-run lf-with-record ;
+: sg-run ( goal target? fvars fail? -- goal' | 0 )
+  sg sg-fail ! sg-fill sg-goal@ ['] sg-body lf-with-goal ;
+: lf-goal-simp-with ( goal target? fvars fail? -- goal' | 0 )
+  sg-frames ['] sg-run lf-with-record ;
+: lf-goal-simp ( goal target? fvars -- goal' | 0 ) true lf-goal-simp-with ;
 
 \ ---- applySimpResultToLocalDecl (824-864) with mayCloseGoal false. With
 \ a proof: Eq.mp.{u} T T' h fvar, then Core: asserted under fvar's name,

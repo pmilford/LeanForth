@@ -19,7 +19,7 @@
 \   (failIfUnchanged: once, for all the locations together).
 \ - config[ ] (SL5) is not supported yet; the reader does not take it.
 \ Lean call list: getMainGoal, replaceMainGoal -> lf-lift-meta-tactic;
-\ simpOnlyBuiltins -> tso-builtin; elabSimpArgs -> lf-simp-args;
+\ simpOnlyBuiltins -> lf-simp-only-set; elabSimpArgs -> lf-simp-args;
 \ simpLocation's locations -> lf-simp-locs; simpGoal -> lf-goal-simp.
 \ Untrusted: only the kernel's check of the finished term decides.
 \ State: none of its own; simp's set (simp/theorems.fs) is emptied after
@@ -33,10 +33,9 @@ require ../simp/args.fs
 tac-shape-simp-rules lf-tactic: by-simp-only[ constant tac-k-simp-only
 s" simp" tac-k-simp-only lf-tactic-lean!
 
-\ ---- The set: simpOnlyBuiltins, then each rule in order.
-: tso-builtin ( c-addr u -- ) lfa-intern lf-menv-find lf-must true lf-simp-add-decl ;
-: tso-set ( i -- )
-  lf-simp-set-new s" eq_self" tso-builtin s" iff_self" tso-builtin lf-simp-args ;
+\ ---- The set: simpOnlyBuiltins (args.fs's lf-simp-only-set), then each
+\ rule in order.
+: tso-set ( i -- ) lf-simp-only-set lf-simp-args ;
 
 \ ---- simpGoal: closed, or the new goal (no progress is its error 500).
 : tso-inner ( i goal -- goals )

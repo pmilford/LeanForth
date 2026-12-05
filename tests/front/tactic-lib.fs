@@ -492,6 +492,13 @@ T{ zero -1 nat has. has-type compare -> outcome-invalid 0 }T
 T{ zero nat -1 has. s\"   Nat.zero\nhas type\n  Nat\nbut is expected to have type\n  " compare
    -> outcome-invalid 0 }T
 T{ -1 nat nat has. s"   " compare -> outcome-invalid 0 }T
+\ After simpa's header (error 517, slice 3c): " has type" after a space,
+\ as mkTypeMismatchError puts one after a header (TermElabM.lean:1130);
+\ a term that does not print cuts it as above.
+: after. ( e type expected -- outcome c-addr u ) ['] lf-has-type-after-term. sunk ;
+T{ zero nat nat after. s\"   Nat.zero\n has type\n  Nat\nbut is expected to have type\n  Nat"
+   compare -> outcome-ok 0 }T
+T{ -1 nat nat after. s"   " compare -> outcome-invalid 0 }T
 \ (Nat.zero's sort Nat, against 0 = 0's Prop: named; x : (fun y => y) Nat
 \ against Nat.zero's Nat: equal, so plain, also when isDefEq runs out.)
 T{ zero zero zero zero lf-mk-eq has. s\" of sort `Nat`" search nip nip -> outcome-ok true }T

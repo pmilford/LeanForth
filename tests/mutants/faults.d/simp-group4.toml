@@ -509,9 +509,9 @@ reason = "review B2: a refused root leaves no mark, so by-simp reports the walk'
 
 [[fault]]
 id = "sg4r-ranks-not-reported"
-file = "src/front/tactics/simp.fs"
-old = ''': tsm-refused ( code flag -- code ) if drop lfa-e-simp-ranks lf-tac-stop then ;'''
-new = ''': tsm-refused ( code flag -- code ) drop ;'''
+file = "src/front/simp/default-set.fs"
+old = ''': ds-refused ( code flag -- code ) if drop lfa-e-simp-ranks lf-tac-stop then ;'''
+new = ''': ds-refused ( code flag -- code ) drop ;'''
 test = "GFORTH=$GFORTH python3 tests/front/test_simp_data.py"
 reason = "review B2 and L4: data with a rank taken twice or a gap answer error 93 (exit 2) instead of error 504 (exit 4)"
 

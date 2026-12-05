@@ -1,0 +1,44 @@
+# Planted faults of simp family slice 3c (plan row 9.4.8z19): the words simpa shares
+# (simp/goal.fs's failIfUnchanged flag, meta-tactic/assumption.fs's plain MVarId.assumption,
+# lctx-views.fs's fresh rename, tactic-core.fs's arguments from k0), then tactics/simpa.fs.
+
+[[fault]]
+id = "sf3c-progress-flag-ignored"
+file = "src/front/simp/goal.fs"
+old = '''  dup sg sg-orig @ = sg sg-fail @ and if lfa-e-simp-progress lf-tac-stop then ;'''
+new = '''  dup sg sg-orig @ = if lfa-e-simp-progress lf-tac-stop then ;'''
+test = "$GFORTH tests/front/tactics/simpa/test.fs"
+reason = "failIfUnchanged false is error 500 all the same: simpa fails when simp leaves its target as it is (Simpa.lean:77)"
+
+[[fault]]
+id = "sf3c-assumption-plain-assignable"
+file = "src/front/meta-tactic/assumption.fs"
+old = ''': lf-goal-assumption-plain ( goal -- ) ['] lf-local-index-with-type? mas-in ;'''
+new = ''': lf-goal-assumption-plain ( goal -- ) ['] mas-find mas-in ;'''
+test = "$GFORTH tests/front/tactics/simpa/test.fs"
+reason = "simpa's MVarId.assumption assigns synthetic opaque metavariables, which only evalAssumption's withAssignableSyntheticOpaque allows"
+
+[[fault]]
+id = "sf3c-rename-fresh-accessible"
+file = "src/front/lctx-views.fs"
+old = '''  lf-local-renamed ok-then? if dup lv-loc lv-inaccessible outcome-ok then ;'''
+new = '''  lf-local-renamed ;'''
+test = "$GFORTH tests/front/tactics/simpa/test.fs"
+reason = "mkFreshUserName's name stays accessible: simpa's noted h shadows the user's h, whose name prints h✝ in error 517"
+
+[[fault]]
+id = "sf3c-args-from-zero"
+file = "src/front/tactic-core.fs"
+old = '''  swap 2 pick lf-tac-args# tuck min ?do 2dup i swap execute loop 2drop ;'''
+new = '''  swap 2 pick lf-tac-args# tuck min drop 0 ?do 2dup i swap execute loop 2drop ;'''
+test = "$GFORTH tests/front/tactics/simpa/test.fs"
+reason = "k0 ignored: simpa's term after using is read as one of its rules too (the min guard itself, k0 past the end, is 1 5 seen-from's: without it the loop runs until the timeout)"
+
+[[fault]]
+id = "sf3c-has-type-no-space"
+file = "src/front/tactic-msg.fs"
+old = '''  rot lf-tac-indented. ['] tmg-break-space tmg-after. ;'''
+new = '''  rot lf-tac-indented. ['] tmg-break tmg-after. ;'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "error 517's types follow e without the space mkTypeMismatchError puts after its header (TermElabM.lean:1130)"
+

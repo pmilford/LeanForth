@@ -13,6 +13,20 @@
 \ 3. stack effects: each T{ }T checks the depth;
 \ 5. resources: every heap allocation of a note refused in turn: full
 \    thrown, or the answer.
+\ Slice 3c, the words simpa shares, then simpa (tactics/simpa.fs):
+\ 1. outcomes: lf-goal-simp-with's failIfUnchanged flag (the goal
+\    itself, or 500); lf-goal-assumption-plain refusing to assign a
+\    synthetic opaque metavariable that lf-goal-assumption assigns;
+\    lf-goal-rename-fresh (inaccessible, the same variable, invalid on an
+\    assigned goal or a variable the goal lacks); lf-tac-args-from from
+\    0, 1 and past the end; tsa-applies? on each kind of type; the occurs
+\    check's 220; every spelling of simpa as text, accepted, 517, 381,
+\    99, closed by the target, by h or this simplified to False;
+\ 2. malformed input: at[ ] after simpa's bracket (453), no term before
+\    by-simpa-using;
+\ 5. resources: a simpa run with and without using, every heap
+\    allocation refused in turn.
+\ (tactic-lib.fs tests lf-has-type-after-term.'s text.)
 \ Nothing here accepts a theorem: only the kernel's check does.
 include ../../../support/heap-watch.fs
 require ../../../support/tester.fs
@@ -86,6 +100,51 @@ T{ x=x ' note-pass heap-sweep swap 0> lf-mctx-view view-before = -> 0 true true 
   g2' swap ['] lf-occurs-check catch ?dup if nip nip -1 swap meta-caught exit then
   outcome-ok ;
 T{ g2 ' occurs-pass heap-sweep swap 0> -> 0 true }T
+
+\ ==== Slice 3c: simpa (tactics/simpa.fs) and the words it shares.
+\ ---- 1. lf-goal-simp-with: an unchanged goal is the answer with
+\ failIfUnchanged false, error 500 with true (lf-goal-simp's).
+x=x lf-infer! constant prop
+prop s" p" binder constant p0
+p0 goal constant goal-p
+: code-of ( a b c d xt -- code ) catch dup if nip nip nip nip then ;
+: code-of2 ( a b xt -- code ) catch dup if nip nip then ;
+lf-simp-only-set
+T{ goal-p true 0 false lf-goal-simp-with -> goal-p }T
+T{ goal-p true 0 true ' lf-goal-simp-with code-of 0<> lf-author-code -> true 500 }T
+lf-tac-forget lf-simp-set-new
+\ lf-goal-assumption-plain: a goal whose type is a synthetic opaque ?m
+\ (Prop): MVarId.assumption alone cannot assign ?m (error 381), under
+\ withAssignableSyntheticOpaque the newest hypothesis, hp, closes it.
+p0 s" hp" binder constant hp
+prop goal constant ?m
+?m goal constant gm
+: code1 ( x xt -- code ) catch dup if nip then ;
+T{ gm ' lf-goal-assumption-plain code1 0<> lf-author-code gm lf-goal-assigned? -> true 381 false }T
+lf-tac-forget
+T{ gm lf-goal-assumption gm lf-instantiate! ?m lf-instantiate! -> hp p0 }T
+\ lf-goal-rename-fresh: the same free variable, the name given,
+\ inaccessible; the old goal assigned the new one; lf-goal-rename's name
+\ accessible again; an assigned goal, or a variable it lacks, invalid.
+p0 goal constant gr
+: local-in ( goal fvar -- local ) swap lf-goal-view swap lf-view-local-of ;
+gr hp h-name lf-goal-rename-fresh made constant gr'
+T{ gr' hp local-in dup lf-local-name h-name = swap lf-local-inaccessible? -> true true }T
+T{ gr lf-goal-assigned? gr' lf-goal-type p0 = -> true true }T
+gr' hp s" k" lfa-intern lf-goal-rename made constant gr''
+T{ gr'' hp local-in lf-local-inaccessible? -> false }T
+T{ gr hp h-name lf-goal-rename-fresh nip -> outcome-invalid }T
+T{ goal-p hp h-name lf-goal-rename-fresh nip -> outcome-invalid }T
+\ lf-tac-args-from: after by-simp-only[ ' hq ' and_true ], step 1's
+\ arguments are hq and and_true; from 1 only and_true; from past the
+\ end none.
+variable seen
+: seen+ ( i k -- ) nip 1 swap lshift seen @ or seen ! ;
+: seen-from ( i k0 -- bits ) 0 seen ! ['] seen+ lf-tac-args-from seen @ ;
+s" Prop explicit: p Prop explicit: q  q p = explicit: hq  p explicit: h  q True ∧"
+s" by-simp-only[ ' hq ' and_true ] ' h by-exact" tactic-ran drop
+T{ 1 lf-tac-args# 1 0 seen-from 1 1 seen-from 1 2 seen-from 1 5 seen-from -> 2 3 2 0 0 }T
+lf-tac-forget
 
 .( simpa test.fs: all tests passed) cr
 bye

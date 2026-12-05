@@ -40,8 +40,9 @@
 \       lf-tac-arg-mod ( i k -- code ) a simp bracket's item kind
 \       (tactic-syntax.fs: lf-tac-mod-rule, -erase, -star);
 \       lf-tac-args-each ( i xt -- ) xt ( i k -- ) of each argument k in
-\       order, and lf-tac-args-fold ( x i xt -- x' ) with xt ( x i k --
-\       x' ) (Lean's loops over getArgs)
+\       order, lf-tac-args-from ( i k0 xt -- ) the same from argument k0
+\       on (none when k0 >= lf-tac-args#), and lf-tac-args-fold ( x i xt
+\       -- x' ) with xt ( x i k -- x' ) (Lean's loops over getArgs)
 \   lf-tac-row ( kind -- )  kind's run word on the step running
 \       (lf-tac-step): a tactic Lean writes as another one, run on the
 \       same step (lf-tac-eval)
@@ -300,10 +301,12 @@ end-structure
 : lf-tac-arg-span ( i k -- n ) tcr-arg-index lf-tactic-arg-span ;
 : lf-tac-arg-mod ( i k -- code ) tcr-arg-index lf-tactic-arg-mod ;
 \ Each argument of step i, in order: xt ( i k -- ) of each (simp's rules,
-\ exacts' terms, a list's names); xt ( x i k -- x' ) folding x through
-\ them (rwa's hypothesis, a run of names).
-: lf-tac-args-each ( i xt -- )
-  over lf-tac-args# 0 ?do 2dup i swap execute loop 2drop ;
+\ exacts' terms, a list's names), or of each from k0 on (simpa's rules
+\ after its term); xt ( x i k -- x' ) folding x through them (rwa's
+\ hypothesis, a run of names).
+: lf-tac-args-from ( i k0 xt -- )
+  swap 2 pick lf-tac-args# tuck min ?do 2dup i swap execute loop 2drop ;
+: lf-tac-args-each ( i xt -- ) 0 swap lf-tac-args-from ;
 \ xt kept as the index of an outer loop run once, read with J (as
 \ lib/outcome.fs's ok-each keeps its step).
 : lf-tac-args-fold ( x i xt -- x' )

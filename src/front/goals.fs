@@ -27,7 +27,10 @@
 \   of each other local (meta-tactic/goal.fs's lf-goal-clear! names the
 \   first that does).
 \ - lf-goal-rename ( goal fvar name -- goal' outcome ): MVarId.rename,
-\   the same with fvar's local renamed (refused when assigned or absent).
+\   the same with fvar's local renamed (refused when assigned or absent);
+\   lf-goal-rename-fresh ( goal fvar name -- goal' outcome ) the same to
+\   mkFreshUserName name, inaccessible (simpa's h, Elab/Tactic/
+\   Simpa.lean:112-113).
 \ The proof state pst (Lean's Tactic.State, plus the root goal): the goal
 \ list and the declaration's goal ?g. FE1g-3's runner adds its fields.
 \ - lf-pst-open ( goal -- outcome ): goals [goal], root goal;
@@ -116,11 +119,15 @@ end-structure
 : lf-goal-clear ( goal fvar -- goal' outcome )
   2dup gl-clearable dup ok? if drop gl-cleared else nip nip no-result then ;
 
-\ Renaming (MVarId.rename).
-: gl-renamed ( goal fvar name -- goal' outcome )
-  >r over gl-view swap r> lf-view-rename ['] gl-replace ok-apply2 ;
-: lf-goal-rename ( goal fvar name -- goal' outcome )
-  rot dup gl-open? if -rot gl-renamed else drop 2drop -1 outcome-invalid then ;
+\ Renaming (MVarId.rename), the view renamed by xt ( view fvar name --
+\ view' outcome ).
+: gl-renamed ( goal fvar name xt -- goal' outcome )
+  2>r over gl-view swap 2r> execute ['] gl-replace ok-apply2 ;
+: gl-rename ( goal fvar name xt -- goal' outcome )
+  2over drop gl-open? if gl-renamed else 2drop 2drop -1 outcome-invalid then ;
+: lf-goal-rename ( goal fvar name -- goal' outcome ) ['] lf-view-rename gl-rename ;
+: lf-goal-rename-fresh ( goal fvar name -- goal' outcome )
+  ['] lf-view-rename-fresh gl-rename ;
 
 \ ---- The proof state.
 : lf-pst-root ( -- goal ) pst pst-root @ ;

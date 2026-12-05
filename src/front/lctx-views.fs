@@ -21,7 +21,9 @@
 \   isImplementationDetail: not of the default kind) ( local -- flag );
 \   lf-fvar-ldecl? ( fvar -- flag ) a let or a have (LocalDecl.ldecl);
 \   lf-local-renamed ( local name -- local' outcome ) (setUserName: the
-\   new name is the user's, accessible); lf-local-instance ( local class
+\   new name is the user's, accessible); lf-local-renamed-fresh ( local
+\   name -- local' outcome ) the same to mkFreshUserName name (macro
+\   scopes: inaccessible, printed name✝); lf-local-instance ( local class
 \   -- local' outcome ); lf-local-refvar ( local fvar -- local' outcome )
 \   (the same local on another live free variable, whose type the core
 \   keeps: Lean's setType, meta-tactic/assert.fs's replaceLocalDeclDefEq);
@@ -33,7 +35,9 @@
 \ - lf-view-erase ( view fvar -- view' outcome ): erase (no change when
 \   the view does not hold it);
 \ - lf-view-rename ( view fvar name -- view' outcome ): setUserName in
-\   place (invalid when the view does not hold it); lf-view-refvar ( view
+\   place (invalid when the view does not hold it); lf-view-rename-fresh
+\   ( view fvar name -- view' outcome ) the same, inaccessible
+\   (lf-local-renamed-fresh); lf-view-refvar ( view
 \   fvar fvar' -- view' outcome ): fvar's local on fvar' (lf-local-refvar)
 \   in place, the same refusals (Lean's setType);
 \ - lf-view-find ( view fvar -- i true | false ): its place;
@@ -134,6 +138,12 @@ end-structure
 : lf-local-renamed ( local name -- local' outcome )
   lv-renamable? 0= if 2drop -1 outcome-invalid exit then
   swap lv-copy ok-then? if tuck lv-name! outcome-ok else nip no-result then ;
+\ mkFreshUserName name, then the rename: name with macro scopes, so
+\ inaccessible (printed name✝).
+: lv-inaccessible ( addr -- )
+  dup loc-flags @ lf-local-inaccessible or swap loc-flags ! ;
+: lf-local-renamed-fresh ( local name -- local' outcome )
+  lf-local-renamed ok-then? if dup lv-loc lv-inaccessible outcome-ok then ;
 : lf-local-refvar ( local fvar -- local' outcome )
   2dup lf-fvar-live? swap lf-local-valid? and 0= if 2drop -1 outcome-invalid exit then
   swap lv-copy ok-then? if tuck lv-loc loc-fvar ! outcome-ok else nip no-result then ;
@@ -190,6 +200,8 @@ end-structure
   2>r over swap lf-view-find if 2r> lv-changed-at exit then
   2r> 2drop drop -1 outcome-invalid ;
 : lf-view-rename ( view fvar name -- view' outcome ) ['] lf-local-renamed lv-change ;
+: lf-view-rename-fresh ( view fvar name -- view' outcome )
+  ['] lf-local-renamed-fresh lv-change ;
 : lf-view-refvar ( view fvar fvar' -- view' outcome ) ['] lf-local-refvar lv-change ;
 
 \ Lean's isSubPrefixOf: walking view2, each of view1's free variables in
