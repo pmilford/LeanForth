@@ -269,6 +269,12 @@ T{ eqab lf-meta-is-prop nat lf-meta-is-prop -> true outcome-ok false outcome-ok 
 T{ succ 1 lf-meta-fun-info 0 lf-meta-param -> 1 outcome-ok lf-binder-default false }T
 T{ nat l0 sort lf-meta-class-none? fk lf-meta-class-none? -> nat true true }T
 T{ nat lf-meta-class-none? -> false }T
+\ isClass? of a definition head (fun-info.fs's fi-not-class): Nat.add,
+\ which whnf with reducible transparency leaves, no class; without
+\ elaboration data its reducibility is unknown: unsupported.
+: imp-head ( c-addr u -- flag outcome ) menv-name lf-binder-implicit swap lf-kind-instance? ;
+T{ s" Nat.add" imp-head -> false outcome-ok }T
+T{ 0 lf-menv-stage! s" Nat.add" imp-head menv-lib lf-menv-stage! -> false outcome-unsupported }T
 \ (A projection's type is inferred since S2 merge B: p.0 : Nat is no proof.)
 T{ fk lf-meta-is-prop fp 0 proj lf-meta-is-prop -> false outcome-ok false outcome-ok }T
 T{ fs 1 lf-meta-fun-info ?t 1 lf-meta-fun-info fp 0 proj 1 lf-meta-fun-info
