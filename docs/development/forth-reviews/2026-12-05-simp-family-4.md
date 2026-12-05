@@ -511,3 +511,406 @@ fault named below was run with `scripts/mutants.py --only` and caught: the 12 ne
   short-spine refusal answers it. Faults `s4c-lambda-instance-by-kind` and `sf4-lambda-instance-visited`
   follow the new text; `s4c-proj-major-unchecked` pins the short spine (a class projection applied to its
   parameters alone).
+
+## Re-check of 2026-12-05
+
+Re-check: simp family slice 4 fixes (e2ede14c..f5a69d0e), by an independent forth-reviewer, as it wrote it; headings one level down, its machine-local paths left out.
+
+**Range reviewed:** `e2ede14c..f5a69d0e` (branch simp-family-4c, 19 commits, head f5a69d0e). I worked in a read-only worktree of the branch, which I left unchanged (`git status` is clean at f5a69d0e).
+
+**New findings by severity:** Blocking 1, Major 0, Minor 2, Low 6 (9 in total, R1–R9).
+
+**Verdict: may merge after fixes.**
+- R1 needs a three-line fix or a plan row.
+- R2 needs two tests and a fault; the tests are already written.
+- R3 needs the cited tasks entered in the plan row.
+- The Low findings are fixed in the branch or listed in the same plan row.
+
+All 15 findings of the first review are closed or correctly answered. No file under src/kernel, core, import, cli or lib changed, so no owner gate applies. Nothing lets an untrusted result authorise a proof.
+
+---
+
+### The first review's 15 findings
+
+| # | Status | Evidence |
+|---|---|---|
+| **B1** | closed | q02, q03 and q18 now answer 515 (before: accepted, accepted, 99). New probes x05 (`-' h '*` at[ h ]) and x06 (`by-dsimp[ '* ] at[ h ]`) give 515 at head and 99 at e2ede14c; pinned Lean gives "unexpected token '*'; expected ']'" for all of them. Plain simp is unchanged: x01 `simp only [*]` and x03 `simp [*]` give identical dumps at base and head, equal to Lean's; slice 3's p14 (`simpa only using [*]`) dump is identical. My faults rc-starless-all-kinds and rc-star-last-only are caught. |
+| **B2** | closed (see R2, R5) | Details below. |
+| **B3** | closed (see R4) | Details below. |
+| **M1** | closed | Details below. |
+| m1 | closed | My old fault rv-sal-erase-id still passes simp-all/test.fs but is now caught by check.py through `w-stale.lf`. a23 and a24 re-run unchanged. |
+| m2 | closed | D.17 text read; q05 still answers 99. |
+| m3 | closed | The figures add up: 252+279+56 = 587, 200+331+56 = 587, 96+15+7 = 118, 10+2+2+1 = 15, 65+46+7 = 118. I did not re-run the Init harness. |
+| m4 | closed | Same as my sketch; stack effects traced. |
+| m5 | closed, accepted | Details below. |
+| l1 | closed | Details below. |
+| l2 | closed (see R3) | Details below. |
+| l3 | no change, as recommended | — |
+| l4 | closed | Group b441222231c7 now has 21 copies; check-duplicates reports "none new or grown". |
+| l5 | closed (see R8) | rv-dsp-reduce-no-fvar is now caught by dsimp/test.fs:163. |
+| l6 | explanation correct | Details below. |
+
+**B2 details.**
+- The new rule is Lean's `isInstance := className?.isSome && !binderInfo.isExplicit` (FunInfo.lean:111), with className? from isClassQuick? / isClassQuickConst? (Basic.lean):
+  - a class gives some;
+  - a definition gives undef, which LeanForth answers as unsupported;
+  - any other constant, and a free variable, Sort, literal or bound variable, give none;
+  - a lambda, let or projection head gives undef, which LeanForth answers as unsupported.
+- **Application heads:** decided on the head's image, with the same `i < infos.size` cut as Transform.lean:138-146.
+- **Lambda heads:** decided from binder i's domain and its recorded kind.
+- **The move changed nothing for simp or congr.** I traced the old and new bodies case by case: explicit binder, head -1, head 0, class, class under a constructor, definition, other constant, and `ck-undecided` versus `lf-head-other`. All are identical.
+  - One difference: the old `lf-param-instance?` also stored false into `cks-ctor`.
+  - `cks-ctor` is written only by `ck-ctor!` at the start of `lf-congr-simp-kinds` and read only by `ck-subobject`, so no caller depended on that reset.
+- `skipInstances` is on by default: `instances := false` (Init/MetaTypes.lean:236).
+
+**B3 details.**
+- The four callers behave as before:
+  - `wc-ctor-arity` and `wc-ctor-params`: data is always present for a library constructor, and text declarations are never constructors (meta-env.fs `me-text-kinds-of`).
+  - `de-ctor-arity`.
+  - `et-params` / `et-fields`: the failure path still gives -1 and the same outcome.
+- My fault rc-ctor-arity-params-twice is caught by meta-env.fs, whnf.fs and defeq.fs.
+- The reason for leaving the kernel's readers alone holds for `lf-menv-ctor-arity`: the kernel loads no front-end file. It misses the shared core layout (R4).
+
+**M1 details.**
+- Lean: `simpApp` returns `{ expr := e }` for an isOfNatNatLit term (Main.lean:650-652), and `doNotVisitOfNat` (:486-503) marks it done after `dpost`. LeanForth's `dsp-literal` does the same.
+- Pinned Lean on my probes:
+  - m1a (`simp only [Nat.add_zero] at h`, with `h : (1 : Nat → Nat) (a + 0) = b`): "simp made no progress".
+  - m1b (`dsimp only [Nat.add_zero] at h`, same h): "dsimp made no progress".
+  - So the `a + 0` inside a 4-argument numeral is not visited. simp-1's new expectation (kept whole, `lf-simp-none`, 1 step) is Lean's answer.
+- No LeanForth text reaches this case. The instance binder `Nat Nat → 1 OfNat instance: i` elaborates (m1x is accepted), but a numeral ascribed a function type stops at the statement (m1w: 133), and applied (m1a–m1e, m1y, m1z) gives error 76. The unit tests in dsimp/test.fs and simp-1/test.fs are the only cover.
+
+**m5 details.**
+- The implementer was right not to follow my sketch. Planted as fault rc-m5-sketch-order, the sketch is caught by simp-4/test.fs in 7.6 s.
+- My sketch also reused the name `sth-rooted`, which is already a different word at theorems.fs:143.
+- One `2over` replaces the `2r@`; deep shuffles plus return-stack operations stay at 41, as before.
+- I found no factoring that grows neither count without changing `sth-forced` or `sth-decl-keys`. Six live values (o d post k n perm) need either `2over` or a return-stack pair to reach k and post under n and perm.
+- theorems.fs is not in the style baseline, and it is within the per-word allowance.
+
+**l1 details.**
+- The bound fails closed: `lf-unported` is thrown inside `lf-with-cut` and `lf-with-record`, and the test checks `drained?`.
+- n is the maximum number of rounds. One nit: n ≤ 0 still runs one round.
+- A Lean-accepted proof needing more than 1000 rounds is implausible. Each round must change an entry, and simp rewrites each hypothesis to normal form within a round, so chains do not cost a round per link; Lean's heartbeats would end such a run first.
+- q23 is unchanged.
+
+**l2 details.**
+- `lf-mk-app-args-of` equals the old loops:
+  - `sm-reapplied`: arguments a0 first.
+  - `spc-applied`: the ite and dite rows have arity 5, and `lf-simproc-try` strips extra arguments, so e has exactly 5.
+- `lf-made!` is `outcome-full lf-must`, so a full store fails exactly as `lf-meta-app lf-must` does.
+- The four sites left alone are rightly left: each applies f to a different array (new metavariables, generalized terms, reverted free variables, congruence arguments). But the plan task cited for them does not exist (R3).
+
+**l6 details.**
+- The explanation is right: Forth-2012 `?DO` skips only when start equals limit, so `0 1 ?do` runs through the whole cell range.
+- The same fault on the shared word (rc-app-args-first-lost) is caught at once by tactic-lib.fs, dsimp/test.fs (9 s) and simp-procs/test.fs. No hang.
+
+**619b9b0d** contains only refusal changes, both fail-closed, with no behaviour change:
+- `xf-lam-binder`: a binder past the lambdas and a binder without a record both still end in `lf-unported`.
+- `ws-proj-fn`: with no projection record, -1 `u<` count is false, so the answer is unsupported, as before. For n ≥ 0, `u<` equals `<`.
+
+**Re-pointed faults** still mean what their names say: sf4-false-annotated, sf4-lambda-instance-visited, sa4b-star-taken, and the new s4c-proj-major-unchecked, which pins n = count. The only baseline change is the duplicates group of l4; the quality baseline is untouched and the ratchet holds.
+
+---
+
+### New findings
+
+#### Blocking
+
+**R1. `fi-class?` duplicates `dk-class-struct?`'s body (reuse).**
+- **Where:** `src/front/fun-info.fs:288-289`
+  `lf-menv-data-decl if elab-class-of dup if nip then else false then`
+  is the same as the tail of `src/front/discr-keys.fs:277-278`, `dk-class-struct?`.
+- **History:** the copy is older. It was `congr-thms.fs`'s `ck-class?` (simp group 4), alongside discr-keys.fs from FE1e2 (0309efa8). This round's B2 move gave it a new home, and neither earlier review flagged it.
+- **Why check-duplicates misses it:** the discr-keys copy has an `lf-proj-name` prefix.
+- **Fix:** put the word in meta-env.fs, which both files load (meta-env.fs requires elab-data.fs).
+  ```forth
+  \ meta-env.fs: isClass of a name, as the elaboration data records it.
+  : lf-menv-class? ( name -- flag )
+    lf-menv-data-decl if elab-class-of dup if nip then else false then ;
+  \ fun-info.fs: fi-class? deleted; fi-class-name calls lf-menv-class?
+  \ discr-keys.fs:277
+  : dk-class-struct? ( leaf -- flag ) lf-proj-name lf-menv-class? ;
+  ```
+- **Optional:** `lf-name-decl-kind` (fun-info.fs:284) is a name lookup that belongs in the same place.
+
+#### Minor
+
+**R2. No test of skipInstances at a lambda head's second or later binder (coverage gap).**
+- **Fault:** rc-lam-binder-head-type takes binder 0's domain with binder i's kind in `xf-lam-binder` (`transform.fs:173-174`). It survives dsimp/test.fs, dsimp/check.py and simp-meta.fs.
+- **Why:** every lambda-head test uses a one-binder lambda.
+- **Tests:** these two catch it. I ran them in a scratch tree: they pass at head, and with the fault planted the first throws -4205.
+  ```forth
+  : named ( lam c-addr u kind -- lam ) >r lfa-intern over swap r> lf-pres-binder! made ;
+  : lam-nat-dq ( -- lam )   \ fun (x : Nat) {i : Decidable r} => Nat.zero
+    dec-r s" Nat.zero" c0 lf-term-lam lf-made! s" i" lf-binder-implicit named
+    nat swap lf-term-lam lf-made! s" x" lf-binder-default named ;
+  : lam-dq-nat ( -- lam )   \ fun {i : Decidable r} {x : Nat} => Nat.zero
+    nat s" Nat.zero" c0 lf-term-lam lf-made! s" x" lf-binder-implicit named
+    dec-r swap lf-term-lam lf-made! s" i" lf-binder-implicit named ;
+  lf-simp-only-set
+  T{ lam-nat-dq a0 lf-mk-app annot-dq lf-mk-app dsimped zero? -> true }T
+  T{ lam-dq-nat dr0 lf-mk-app annot-a lf-mk-app ' dsimped thrown -> outcome-unsupported }T
+  ```
+  Ready to paste: the reviewer's scratch copy of `tests/front/tactics/dsimp/test.fs`, lines 287-299.
+- **Also:** add the fault to `faults.d/simp-family-4c.toml`.
+
+**R3. The record cites plan tasks that are not in the plan (process).**
+- **Where:** the Resolution (`2026-12-05-simp-family-4.md:485-488`) and LOG.md say the shared "f applied to x(i)" word for `ap-applied`, `mgz-applied`, `mrv-applied` and `sc-head-over` is "a task of plan 9.4.8z19's clean-up list". l3 also cites that list for a sixth copy.
+- **Problem:** `docs/project/PLAN_DRAFT.md:858` (row 9.4.8z19) lists only the slice-3 items, and main has nothing either. AGENTS.md: a review's proposal is a plan task, "never only a note in a report".
+- **Fix:** add both items, plus R4, R5 and any Low finding left unfixed, to the row's clean-up list.
+
+#### Low
+
+**R4. The constructor arity (numParams + numFields) is computed in two places on the same core layout.**
+- **Where:** `src/kernel/defeq.fs:614-616` (`lf-dq-full-ctor?`) and `src/front/meta-env.fs:496-499`. The latter also calls `lf-menv-data` twice.
+- **Fix:** both files load `core/input.fs`, which owns the `lf-ict-*` layout.
+  ```forth
+  \ core/input.fs, beside the lf-ict-* constants
+  : lf-ict-arity ( data -- n )   \ numParams + numFields: a full application's arguments
+    dup lf-ict-params lf-more-field swap lf-ict-fields lf-more-field + ;
+  \ kernel/defeq.fs
+  : lf-dq-full-ctor? ( s decl -- flag ) lf-idecl-data lf-ict-arity swap lf-dq-count = ;
+  \ meta-env.fs
+  : me-ctor-fields+ ( d n -- n' outcome ) drop lf-menv-data lf-ict-arity outcome-ok ;
+  ```
+- The kernel change needs the full tier, so a plan row is enough.
+
+**R5. A class type behind a definition is now refused (99) by dsimp's skipInstances; Lean skips it.**
+- **Examples:** `[DecidableEq α]`, `[DecidablePred p]`, `[DecidableRel r]` (all abbrevs).
+- **Where:** `fun-info.fs:285-292`.
+- **Lean:** isClassExpensive? (Basic.lean:1554-1556) unfolds reducible definitions to `Decidable` and skips the argument.
+- **History:** dsimp skipped these by binder kind before this round. It now shares simp's congruence refusal. This fails closed.
+- **Reachability:** no LeanForth text reaches it today. Probe d01 stops at the statement with 117: a DecidableEq instance problem is a function type.
+- **Plan:**
+  - A non-reducible definition head is already none in Lean, because isClassExpensive? runs withReducible. That case can answer false/ok now, using `lf-menv-reducible?`.
+  - A reducible definition head needs the whnfR-and-telescope step.
+
+**R6. Two copies of the True/False constant test remain after `sm-false?` was added.**
+- **Where:** `src/front/simp/discharge.fs:78` (`s" False" lf-meta-const-named?`) and `:110` (`s" True" …`). discharge.fs loads main.fs, so it can use `sm-false?` and `sm-true?`.
+- **Lower layer:** `app-builder.fs:398-399` cannot reach main.fs.
+- **Better fix:** move both words beside `lf-meta-const-named?` in `term-eqv.fs:151`, so that all five sites use them.
+  ```forth
+  : lf-meta-true? ( e -- flag ) s" True" lf-meta-const-named? ;
+  : lf-meta-false? ( e -- flag ) s" False" lf-meta-const-named? ;
+  ```
+
+**R7. `ws-proj-fn` uses `room-result drop` to turn "no projection record" into -1** (`src/front/whnf.fs:634`). `room-result` means a store is full, so the line reads as a full-store path. Say it plainly instead:
+```forth
+: ws-proj-fn ( d -- mvar true outcome | false outcome )
+  dup lf-menv-proj-params 0= if -1 then
+  dup wc-args slab-count u< 0= if 2drop false outcome-unsupported exit then ws-struct ;
+```
+
+**R8. The dsimp test's `thrown` drops one cell too many on success** (`tests/front/tactics/dsimp/test.fs:57`).
+- It was copied from simp-4/test.fs:40, where the xt is `simp ( e -- e' h )`. Here it serves `dsimped ( e -- e' )`.
+- When an expected throw does not happen, the test aborts with "Stack underflow" instead of INCORRECT RESULT. This is what rv-dsp-reduce-no-fvar showed at :163.
+- It never makes a test pass wrongly, because the depth changes. The fix round added four more uses (6 → 10).
+- **Fix:**
+  ```forth
+  : thrown ( x xt -- outcome ) catch ?dup if nip lf-meta-outcome else drop outcome-ok then ;
+  ```
+
+**R9. Three word-table rows omit dsimp's and simp_all's brackets** (`docs/user/LANGUAGE_REFERENCE.md:2265-2267`).
+- The `]`, `<-` and `-' NAME` rows say "83 elsewhere". The fix round updated only the adjacent `'*` row.
+- `-'` works in those brackets: tests `by-simp-all-only[ -' h ]` (509) and `by-dsimp-only[ -' h '* ]` (515).
+- `<-` is read there too: k01 `by-simp-all-only[ ' h <- ]` is accepted; k02 in dsimp answers 99, not 83.
+- **Fix:** add the four bracket words to all three rows.
+
+---
+
+### Probes (LeanForth at f5a69d0e, the recorded run at e2ede14c, pinned Lean 4.35.0)
+
+| ID | Probe | e2ede14c | f5a69d0e | Lean | Result |
+|---|---|---|---|---|---|
+| q02 | `by-dsimp-only[ '* ]` | acc | 515 | parse error | B1 closed |
+| q03 | `[ ' Nat.add_zero '* ]` | acc | 515 | parse error | closed |
+| q18 | `by-dsimp[ '* ]` | 99 | 515 | parse error | closed |
+| x05 | `by-dsimp-only[ -' h '* ] at[ h ]` | 99 | 515 | parse error | closed |
+| x06 | `by-dsimp[ '* ] at[ h ]` | 99 | 515 | parse error | closed |
+| x04 | `by-simp-all-only[ ' Nat.add_zero -' h '* ]` | 515 | 515 | parse error | same |
+| x01 | `by-simp-only[ '* ]` | acc | acc, dump identical | acc | EQ |
+| x03 | `by-simp[ '* ]` | acc | acc, dump identical | acc | EQ |
+| x02 | `simp only [Nat.add_zero, *, -hq]` | 500 | 500 | no progress | same |
+| m1a / m1b | (1 : ℕ→ℕ) (a+0) under simp / dsimp | — | 76 at statement | no progress | Lean confirms M1 |
+| m1c–e | the same with progress elsewhere (simp, dsimp, simp_all) | — | 76 | acc | not reachable |
+| m1x / m1w | instance binder only / numeral at a function type | — | acc / 133 | — | where it stops |
+| d01 / d02 | `id instBEqOfDecidableEq` under dsimp / simp | 117 | 117 | acc / (my d02 has a type error) | R5 not reachable |
+| k01 / k02 | `<-` in simp_all / dsimp brackets | — | acc / 99 | — | R9 |
+
+**Earlier probes re-run, LeanForth side:**
+- **22 of my slice-4 probes:**
+  - dsimp: q01 q04 q05 q07 q10 q15 q17 q23
+  - simp: s01 s02 r01 r03
+  - simp_all: a05 a14 a18 a22 a23 a24
+  - simpa: p14
+  - B1: q02 q03 q18
+  - Every output is identical to the record (accepted dumps identical) except the B1 three. q23 differs only in a timing line that is in the record.
+- **All 52 slice-3 probes:** 50 identical check outputs, 30 identical dumps. p77 and p78 match the first review's re-run.
+
+### Planted faults (scratch copies via `scripts/mutants.py`)
+
+10 run in one list: 9 caught, 1 survived. One more was run separately and caught.
+
+| Fault | Word | Caught by | Result |
+|---|---|---|---|
+| rc-starless-all-kinds | sar-starless (plain simp refused too) | simp-5/test.fs:295, simp-5/check.py | caught |
+| rc-star-last-only | sar-star-or (last argument only) | dsimp/test.fs (`'* -' h`) | caught; simp-all test and both check.py pass |
+| rc-kind-instance-inst-only | lf-kind-instance? (`[..]` binders only) | simp-meta.fs, dsimp/test.fs:268 | caught |
+| rc-class-undecided-none | fi-class-name (-1 taken as none) | simp-meta.fs only | caught |
+| rc-lam-binder-head-type | xf-lam-binder | none | **SURVIVED → R2** (my scratch tests catch it) |
+| rc-ctor-arity-params-twice | me-ctor-fields+ | meta-env.fs, whnf.fs, defeq.fs | caught |
+| rc-app-args-first-lost | lf-mk-app-args-of | tactic-lib.fs, dsimp test, simp-procs | caught, no hang |
+| rc-subobject-any-param | ck-subobject | simp-meta.fs, simp-1 | caught |
+| rv-sal-erase-id (m1) | sal-new | simp-all/check.py (w-stale.lf) | caught |
+| rv-dsp-reduce-no-fvar (l5) | dsp-reduce | dsimp/test.fs:163 | caught (stack underflow, R8) |
+| rc-m5-sketch-order (separate run) | lf-simp-add-decl-as | simp-4/test.fs | caught: the implementer was right |
+
+---
+
+### Reuse (step 3a)
+
+**Searched:**
+- `lib/outcome.fs` (`ok-apply2`, `room-result`, `ok-then?`), `meta-spine.fs`, and app-builder.fs (`lf-mk-app-cells`, `lf-mk-app-n`).
+- grep across all of `src/`, by name and by shape:
+  - True/False constant tests
+  - `lf-menv-data-decl if elab-class-of`, `elab-class-of`, `lf-menv-find ok? if`
+  - `lf-ict-params` / `lf-ict-fields`, kernel included
+  - `?do … lf-mk-app loop`, `getAppArgs`, `lf-tac-args-fold`
+  - the tests' `thrown` helpers
+
+**Tools:**
+- `check-duplicates.py`: "183 baseline groups … none new or grown".
+- `--new-words --base e2ede14c --head f5a69d0e`: "none".
+- `check-lib-callers.py`: OK (bigint.fs has tests only, plan FE1i-4).
+- `check-forth-quality.py --warn`: "ratchet holds".
+
+**Findings:** R1, R4, R6.
+
+**Reused well:**
+- `ok-apply2` in `et-fields` and `lf-menv-ctor-arity`.
+- `lf-meta-spine` and `lf-meta-apply-all` in `lf-mk-app-args-of`.
+- One `lf-param-instance?` now serves simp, congr and transform.
+- `sm-false?` sits beside `sm-true?`.
+
+### Re-entrancy (step 4a)
+
+No new module-level mutable state.
+- New: `abl-args` (a context-slab, app-builder.fs, written at run time inside each context).
+- The `sal-rounds` field of `/sal`, in the context-slab `sal-frames`.
+- The constant `sal-rounds-max`.
+- The synonym `ws-params` is gone.
+
+### Coverage classes (new words of the round)
+
+- `sar-starless`: outcomes 515 and accepted, five malformed forms, the emptied-set state, plus a Lean twin `w-star.lf`.
+- `lf-kind-instance?` and its family: every branch in simp-meta.fs; transform through dsimp/test.fs (lambda head at binder ≥ 1 missing: R2).
+- `lf-menv-ctor-arity`: ok and unsupported.
+- `lf-mk-app-args-of`: rebuild, a non-application, order. No exhaustion test of its own: it is one line through `lf-must`.
+- `lf-goal-simp-all-rounds`: bound at 2 and 1, `drained?`.
+- M1, m1 and l5: tests and twins present.
+
+---
+
+### Forth style
+
+**`python3 scripts/forth-metrics.py --words 10` on the 15 changed src files:**
+- 1632 words: 69% of 1–2 lines, 30% of 3–5, none longer; no word lacks a stack comment.
+- Globals 11 (ME-TABLE 10 and CREATE 1, all pre-existing in meta-env.fs); context members 22; no locals.
+- 78 deep shuffles, 178 return-stack operations (from e2ede14c: 78 → 78 and 181 → 178); no line over 90 characters.
+- The longest definitions are 5 lines, all in defeq.fs and unchanged.
+
+**Style findings:** R6 and R7. The rest of the round reads well:
+- `ds-take` and `ds-stop?` (m4);
+- `sth-keys-rooted` with its comment on the root-first order;
+- `sar-star?` on `lf-tac-args-fold`;
+- `xf-lam-binder` folding both refusals into one;
+- `sal-loop` as `while … repeat`.
+
+---
+
+### What was run
+
+Everything ran under `ulimit -u 500`, with at most 5 processes at once and pinned tools by absolute path.
+- **Probes:** `bin/leanforth check` plus `tests/front/elab-dump.fs` in the worktree. A `git archive e2ede14c` base tree for the base column. Pinned Lean (`lean -j 1 -DwarningAsError=true`) on 13 new twins.
+- **Faults:** `scripts/mutants.py --root <worktree> --tmpdir <scratch>`. Two lists, controls passed. A wrapper logged which test caught each fault.
+- **One hand-planted fault** in a scratch `git archive` tree, for my R2 tests.
+- **Checks:** forth-metrics, check-duplicates (two forms), check-lib-callers, check-forth-quality.
+
+### Not checked
+
+- I did not repeat the suites the tier already passed on f5a69d0e (tree ae1309cb): make test, check or tier, `make cover-changed`, gforth-fast, Gforth 0.7.3.
+- I did not re-run the implementer's 19 faults.
+- I did not run the Init harness; the m3 figures are the implementer's, and I checked only that they add up.
+- No Lean twins for k01 and k02.
+- **Performance:** dsimp now runs `lf-meta-fun-deps`, which builds dependency masks and stops at 62 parameters (beyond that: 99), at every visited application. Not measured.
+- **Unrelated observation:** a function-typed numeral applied (`1 Nat Nat → : a $`) stops with error 76, "malformed elaboration", which is an invalid outcome rather than unsupported. It fails closed and predates this branch.
+
+This AI review does not replace the project's required human review.
+
+**Scratch folder** (the reviewer's, machine-local, not in the repository):
+- `probes/` (spec1.txt, spec2.txt, outputs)
+- `out/` (re-runs; s3-rerun.txt)
+- `mut/` and `mut2/` (fault lists, run.log, `which/*.log`)
+- `tree/` (the scratch copy of the dsimp test with R2's tests)
+- `base/` (e2ede14c archive)
+
+## Resolution of the re-check
+
+The closing round's commits on branch `simp-family-4d`, from `f5a69d0e`: `aa2d93b5`, `715c34e9`, `5f02dff9`,
+`8de8dd6d`, `95998f0f` (documentation), `f64caf13`, `b6013a13` and the commit that adds this section. **These
+commits are not themselves re-checked** by an independent reviewer. No file of `src/kernel`, `src/core`,
+`src/import`, `src/cli` or `src/lib` changed. Every fault named below was run with `scripts/mutants.py --only`
+and caught: the five new faults of `faults.d/simp-family-4d.toml` and the four whose text changed
+(`simp-disch-eqn-any-last-body`, `simp-disch-of-true-any`, `sf4-false-annotated`, `sf4-true-annotated`), 9 of
+9; after `b6013a13`, the four whose text changed again or whose word did (`simp-disch-of-true-any`,
+`s4d-defn-class-all-none`, `s4d-defn-class-matcher-left`, `s4d-defn-class-all-undecided`), 4 of 4.
+
+- **R1 (Blocking)** — fixed in `aa2d93b5`, as the re-check gives it: `meta-env.fs`'s `lf-menv-class? ( name
+  -- flag )`; `fun-info.fs`'s `fi-class?` is gone and `fi-class-name` calls it; `discr-keys.fs`'s
+  `dk-class-struct?` is `lf-proj-name lf-menv-class?`. The other readers of `elab-class-of` were searched:
+  `synth.fs`'s `sy-head-class` (the class record), `instances.fs`'s `it-class-of` (the declaration) and
+  `elab-app.fs`'s `ea-class-outs` (the out-parameters) answer with the record, not a flag, so they stay.
+  Tests in `tests/front/meta-env.fs`: a class (HAdd, Decidable), a declaration with data but no class record
+  (Nat, HAdd.hAdd), a name no declaration has, no data. Fault `s4d-class-any-data`. The optional move of
+  `lf-name-decl-kind` into `meta-env.fs` is left: plan 9.4.8z19, clean-up list.
+- **R2 (Minor)** — fixed in `715c34e9`: the re-check's two tests in `tests/front/tactics/dsimp/test.fs`
+  (`fun (x : Nat) {i : Decidable r}` skips its class argument, `fun {i : Decidable r} {x : Nat}` visits its
+  Nat one), with the helper `named` (a binder's name and kind) now also writing the file's other lambdas and
+  its pi. Fault `s4d-lam-binder-head-type` (the re-check's `rc-lam-binder-head-type`), caught by that test.
+- **R3 (Minor)** — not in this round: plan 9.4.8z19, clean-up list (the coordinator enters the cited tasks,
+  R4 and R5's reducible half in the row).
+- **R4 (Low)** — not in this round: plan 9.4.8z19, clean-up list (it changes `kernel/defeq.fs`, which needs
+  the full tier).
+- **R5 (Low)** — first half fixed in `f64caf13` (and `b6013a13`), from Lean's source: `isClassQuickConst?`
+  answers undef for a definition (`Meta/Basic.lean:1384-1390`, through `getConstTemp?`), and
+  `isClassExpensive?` (`:1554-1556`) runs the telescope `withReducible`; that whnf unfolds a reducible
+  definition (`canUnfoldDefault`, `GetUnfoldableConst.lean:17-31`: under reducible only status reducible)
+  and, by `whnfCore` whatever the status, a matcher (`reduceMatcher?`) or an auxiliary recursor
+  (`isAuxDef`, `WHNF.lean:659-672`); `isClassApp?` then finds no class, since no definition is one
+  (`addClass`). `fun-info.fs`'s `fi-not-class` answers so: a definition that is reducible, a matcher or an
+  auxiliary recursor is still unsupported, any other is no class (false, ok). `lf-head-other` keeps refusing
+  every definition for `congr-thms.fs`'s isDecInst, whose `forallTelescopeReducing` runs at the ambient
+  transparency (`FunInfo.lean:117`). Tests in `tests/front/simp-meta.fs` through `lf-kind-instance?`: `id`
+  (implicit-reducible) no class, and its congruence kind eq while isDecInst still refuses it; `DecidableEq`
+  (reducible) and the matcher `Nat.decEq.match_1` unsupported. Faults `s4d-defn-class-all-undecided`,
+  `s4d-defn-class-all-none`, `s4d-defn-class-matcher-left`. The reducible half (whnfR and the telescope):
+  plan 9.4.8z19, clean-up list.
+- **R6 (Low)** — fixed in `5f02dff9`: `term-eqv.fs`'s `lf-meta-true?` and `lf-meta-false?` (Lean's
+  `Expr.isTrue`, `isFalse`) beside `lf-meta-const-named?`, used by `app-builder.fs`'s `abl-false?` (twice),
+  `discharge.fs`'s `dis-eqn-walk` and `dis-of-true`, `goal.fs`'s `lf-simp-true?` and `lf-simp-false?`,
+  `simp/main.fs`'s `sm-target-done` and the simprocs' `spc-truth`; `sm-true?` and `sm-false?` are gone, one
+  definition each. Tests in `tests/front/defeq.fs`; the simp-disch and simp-5 tests use the words in place
+  of their own copies. Faults whose text follows: `simp-disch-eqn-any-last-body`, `simp-disch-of-true-any`,
+  `sf4-false-annotated`, `sf4-true-annotated`.
+- **R7 (Low)** — fixed in `8de8dd6d`, as the re-check proposes (stack effect checked: `d n` or `d -1` on both
+  paths): `ws-proj-fn` writes `0= if -1 then`. `tests/front/whnf.fs` reaches the no-record path white-box,
+  since `ws-class` rules it out.
+- **R8 (Low)** — fixed in `715c34e9`: the dsimp test's `thrown` drops one cell; its `simped` drops simp's
+  proof, so every xt the test passes to `thrown` leaves one cell.
+- **R9 (Low)** — fixed in `95998f0f`: the `]`, `<-` and `-' NAME` rows of `docs/user/LANGUAGE_REFERENCE.md`
+  name `by-dsimp[`, `by-dsimp-only[`, `by-simp-all[` and `by-simp-all-only[`; the `<-` row says a dsimp
+  bracket answers 99. The re-check's probes k01 (`<-` in `by-simp-all-only[`, accepted) and k02 (in
+  `by-dsimp-only[`, 99) were run again at that head with the same answers.
+- **Found in this round** — `b6013a13`: `check-forth-quality.py --strict` found two `rot` shuffles
+  (`fi-whnfr-moves?`) and a line over 90 characters in `fun-info.fs` and in `discharge.fs`; the word now
+  chains through `ok-then?` as `discr-keys.fs`'s `dk-stuck-const?` does, the lines are split, the ratchet
+  holds, and no answer changed.
