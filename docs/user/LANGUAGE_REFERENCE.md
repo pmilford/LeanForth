@@ -3507,6 +3507,15 @@ Not supported yet (error 99, exit 2), never another route than Lean's:
   would reduce (its other names unfold as `simp [f]`'s, below);
 - data without the default set (format 4, or none).
 
+These limits meet ordinary goals with the small test slices (found by the done check of
+2026-12-05): with `tests/front/simp-slice.ndjson`, `by-simp[ ' Nat.sub_add_cancel ' h ]`
+on `a - b + b = a` answers 99 (the side condition above) where
+`by-simp-only[ ' Nat.sub_add_cancel ' h ]` is accepted; with
+`tests/front/eqns-slice.ndjson`, `by-simp[ ' Nat.pred ]` on
+`Nat.pred (Nat.succ (Nat.succ n)) = Nat.succ n` and `by-simp[ ' Nat.add ]` on
+`Nat.add n (Nat.succ m) = Nat.succ (Nat.add n m)` answer 99, where
+`by-simp[ ' Nat.pred ]` on `Nat.pred (Nat.succ n) = n` and the `only` forms are accepted.
+
 **Brackets and locations: `by-simp[ ]`, `at[ ]`.** `by-simp[ ' r1 .. ' rn ]`
 is Lean's `simp [r1, .., rn]`: the default set with each rule added, in
 order, after the lemmas the set holds under the same key (Lean inserts
@@ -4203,7 +4212,10 @@ change that does not close the goal leaves it open: 89 "unsolved goals" with the
 supported yet (99): a lemma of the default set that the export left out and that could match
 (LeanForth cannot know whether it holds by `rfl`): with the simp slice of Init (its default
 set holds such lemmas for `=`, `→`, `≤`, `<` and `==`), `by-dsimp at[ h ]` with
-`h : a = 2 + 3` (`u-default-eq.lf`; `by-dsimp-only[ ]` is not affected); a hypothesis that
+`h : a = 2 + 3` (`u-default-eq.lf`; `by-dsimp-only[ ]` is not affected), and so with that
+slice plain `by-dsimp` and `by-dsimp[ ' Nat.add_zero ]` on any goal or hypothesis that is an
+equation of natural numbers (`4 + 3 = 7` too) answer 99, while `by-dsimp at[ x ]` with
+`x : Fin (4 + 3)` is accepted; a hypothesis that
 changes while another local depends on it (`x : Fin (n + 0)` and `h : x.val + 0 = 0`,
 `by-dsimp-only[ ' Nat.add_zero ] at[ x h ]`: Lean's `replaceLocalDeclDefEq` changes x's
 type in place, which LeanForth does not port for that case yet); a `let` (Lean's zeta), a
@@ -4291,7 +4303,9 @@ brackets, 515. Not supported yet (99): what `simp_all`'s contextual simplificati
 rule for, a binder over a proof (`∀ h : p, ..`) and an arrow between two propositions
 (`h : a + 0 = a → p`, `u-arrow.lf`, which Lean accepts); a run still changing something after
 1000 rounds (Lean's loop has no bound of its own and stops only at `maxHeartbeats`, which
-LeanForth does not count); and every case `by-simp` refuses (D.12).
+LeanForth does not count); and every case `by-simp` refuses (D.12): with the simp slice,
+`by-simp-all[ ' Nat.add_zero ]` with `h : a + 0 = b` and the goal `b = a` answers 99, which
+Lean accepts.
 
 **On all of Init.** `make reference-simp-init` (part of `make daily`) runs Init's 121 one-line
 `simp_all` proofs as LeanForth text too, beside `simp`'s (2026-12-05): 118 can be written
