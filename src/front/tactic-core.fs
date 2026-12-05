@@ -303,12 +303,13 @@ end-structure
 \ Each argument of step i, in order: xt ( i k -- ) of each (simp's rules,
 \ exacts' terms, a list's names), or of each from k0 on (simpa's rules
 \ after its term); xt ( x i k -- x' ) folding x through them (rwa's
-\ hypothesis, a run of names).
+\ hypothesis, a run of names). In both, xt is kept as the index of an
+\ outer loop run once, read with J (as lib/outcome.fs's ok-each keeps its
+\ step); step i's arguments run from k0 (none when k0 >= their number).
+: tcr-args-from ( i k0 -- i n k0' ) over lf-tac-args# tuck min ;
 : lf-tac-args-from ( i k0 xt -- )
-  swap 2 pick lf-tac-args# tuck min ?do 2dup i swap execute loop 2drop ;
+  dup 1+ swap ?do tcr-args-from ?do dup i j execute loop loop drop ;
 : lf-tac-args-each ( i xt -- ) 0 swap lf-tac-args-from ;
-\ xt kept as the index of an outer loop run once, read with J (as
-\ lib/outcome.fs's ok-each keeps its step).
 : lf-tac-args-fold ( x i xt -- x' )
   dup 1+ swap ?do dup lf-tac-args# 0 ?do tuck i j execute swap loop loop drop ;
 : lf-tac-only ( goal -- ) lf-goals1 lf-goals! lf-tac-must ;

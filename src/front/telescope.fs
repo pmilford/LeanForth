@@ -15,7 +15,8 @@
 \       synthetic for an instance binder, else natural, named as the binder
 \   lf-binder-kind-at ( pi d k -- kind true | false )  the kind of binder
 \       pi, the k-th (from 0) of declaration d's type: THE source of
-\       binder kinds for a telescope; see below
+\       binder kinds for a telescope; see below; lf-pi-kind ( pi -- kind
+\       true | false ) the same with no declaration (d -1): the node's own
 \   lf-with-local-decl ( i*x type name bi xt -- j*x )  withLocalDecl
 \       (Basic.lean:1835): xt ( i*x fvar -- j*x ) runs with a new free
 \       variable of type in a new local whose view is current; the view
@@ -123,9 +124,9 @@ require ./meta-must.fs
 : lf-binder-of ( pi -- name kind true | false ) lf-pres-binder@ ;
 : tl-decl-kind ( d k -- kind true | false )
   over 0< if 2drop false else lf-menv-kind@ then ;
-: tl-node-kind ( pi -- kind true | false ) lf-binder-of dup if >r nip r> then ;
+: lf-pi-kind ( pi -- kind true | false ) lf-binder-of dup if >r nip r> then ;
 : lf-binder-kind-at ( pi d k -- kind true | false )
-  tl-decl-kind if nip true else tl-node-kind then ;
+  tl-decl-kind if nip true else lf-pi-kind then ;
 : lf-binder-kind! ( pi d k -- kind )
   lf-binder-kind-at 0= if lf-unported then ;
 \ A walk's binder kind: d and k in two cells at addr (d first).

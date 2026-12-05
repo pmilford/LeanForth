@@ -36,8 +36,12 @@
 \   (mkSimpContext's simpOnlyBuiltins, Elab/Tactic/Simp.lean:565-567):
 \   eq_self and iff_self in a new set (no simprocs), the rules to follow.
 \ - lf-simp-only-guard ( i*x xt -- j*x ): xt run, simp's set made new
-\   after it, whether it threw or not (the simp only tactics' runs;
-\   default-set.fs's lf-simp-default-guard is the default set's).
+\   after it, whether it threw or not (the simp only tactics' runs);
+\   lf-simp-default-guard ( i*x xt -- j*x ) the same for a step on the
+\   default set (simp's, simpa's), where a root of the data refused while
+\   xt ran (default-set.fs's lf-simp-data-refused?) is error 504 in place
+\   of xt's own outcome. Both are here, where simp faces the tactics, so
+\   that the data layer (default-set.fs) requires no tactic file.
 \ - lf-simp-locs ( goal i -- goal target? fvars ): whether the target is
 \   a location, and the hypotheses named, in order, resolved in the main
 \   goal's context after the set (tactic-core.fs's lf-with-location; no
@@ -59,6 +63,7 @@ require ../tactic-api.fs
 require ../meta-tactic/goal.fs
 require ./theorems.fs
 require ./preprocess.fs
+require ./default-set.fs
 
 501 lfa-lean s" Invalid argument: Variable" lfa-code: lfa-e-simp-not-prop
 516 lfa-lean s" Invalid `←` modifier:" lfa-code: lfa-e-simp-symm-unfold
@@ -153,6 +158,15 @@ end-structure
 : lf-simp-only-set ( -- )
   lf-simp-set-new s" eq_self" sar-builtin s" iff_self" sar-builtin ;
 : lf-simp-only-guard ( i*x xt -- j*x ) catch lf-simp-set-new throw ;
+\ A run on the default set (default-set.fs): the data refused while it ran
+\ is error 504 in place of the run's own outcome (exit 4), the set made new
+\ first.
+504 outcome-invalid
+  s" elaboration data refused: two simp records of a root key with one rank, or a gap"
+  lfa-code: lfa-e-simp-ranks
+: sar-refused ( code flag -- code ) if drop lfa-e-simp-ranks lf-tac-stop then ;
+: lf-simp-default-guard ( i*x xt -- j*x )
+  catch lf-simp-data-refused? lf-simp-set-new sar-refused throw ;
 
 \ ---- simpLocation: whether the target is a location, and the hypotheses
 \ named, in order (getFVarIds in the main goal's context, after the set);

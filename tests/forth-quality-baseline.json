@@ -836,7 +836,7 @@
   "long lines": 0,
   "long words": 0,
   "rstack": 11,
-  "shuffles": 3,
+  "shuffles": 2,
   "words": 6
  },
  "src/front/tactic-induction.fs": {

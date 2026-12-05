@@ -15,10 +15,9 @@
 \   would unfold them (simp/main.fs). Data without the default set
 \   (simp-set-data.fs's simp-default?: another format, or 4.1 without
 \   the simp_set record) is unsupported (a throw).
-\ - lf-simp-default-guard ( i*x xt -- j*x ): xt run (a tactic's step on
-\   the default set: simp's, simpa's); a root of the data refused while
-\   it ran (lf-simp-data-refused?) is error 504 in place of xt's own
-\   outcome, and simp's set is made new however it ends.
+\ - lf-simp-data-refused? ( -- flag ): whether a root of the data was
+\   refused (simp/args.fs's lf-simp-default-guard, a tactic's step on the
+\   default set, makes it error 504).
 \ - The default simprocs, an index per phase over the data's simproc
 \   entries, queried by getMatchWithExtra at simp's index configuration
 \   (Simproc.lean:230, simprocCore): simp/main.fs's hook lf-simp-procs
@@ -43,8 +42,7 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 require ../../lib/lib.fs
 require ../../lib/slab.fs
 require ../../lib/context.fs
-require ../../author/errors.fs
-require ../tactic-run.fs
+require ../meta-must.fs
 require ../data-index.fs
 require ../simp-set-data.fs
 require ../meta-config.fs
@@ -89,14 +87,6 @@ require ./simprocs/guards.fs
 : lf-simp-default ( -- )
   simp-default? 0= if lf-unported then ds-out slab-clear
   lf-simp-set-new ds-kind ds-kind lf-simp-set-data! ds-procs-new ;
-\ A run on the default set: the data refused while it ran is error 504 in
-\ place of the run's own outcome (exit 4), the set made new first.
-504 outcome-invalid
-  s" elaboration data refused: two simp records of a root key with one rank, or a gap"
-  lfa-code: lfa-e-simp-ranks
-: ds-refused ( code flag -- code ) if drop lfa-e-simp-ranks lf-tac-stop then ;
-: lf-simp-default-guard ( i*x xt -- j*x )
-  catch lf-simp-data-refused? lf-simp-set-new ds-refused throw ;
 
 \ ---- simprocCore (Simproc.lean:230; simprocArrayCore, 300, of the one
 \ set): e's candidates in its phase, getMatchWithExtra's (p, extra)

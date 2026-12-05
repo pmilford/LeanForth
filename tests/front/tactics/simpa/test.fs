@@ -213,7 +213,7 @@ lf-tac-forget
 \ "elaboration incomplete" at end (74); the count kept before e.
 T{ s-and s" ' And.left _ $ by-simpa-using" ran -> 95 }T
 \ State: simp's set emptied after each step, accepted or refused
-\ (simp/default-set.fs's lf-simp-default-guard; simp-rw's test checks
+\ (simp/args.fs's lf-simp-default-guard; simp-rw's test checks
 \ lf-simp-only-guard): by-simpa, by-simpa-using and by-simp.
 : emptied ( c-addr u c-addr' u' -- code n ) tactic-ran lf-simp-thms# lf-tac-forget ;
 T{ s" Prop explicit: p Prop explicit: q  p False ∧ explicit: this  q" s" by-simpa" emptied

@@ -120,21 +120,24 @@ s" simpa" tac-k-simpa-only-using lf-tactic-lean!
   dup lf-binder-implicit = swap lf-binder-instance = or ;
 : tsa-applies? ( type -- flag )
   dup lf-term-pi? 0= if drop false exit then
-  -1 0 lf-binder-kind-at if tsa-kind-applies? else true then ;
+  lf-pi-kind if tsa-kind-applies? else true then ;
 : tsa-types ( g3 h -- g3 h gType hType )
   over lf-goal-type over lf-infer! dup tsa-applies? if lf-unported then ;
 : tsa-defeq ( gType hType -- flag ) ['] lf-defeq! lf-with-assignable-opaque ;
 : tsa-fits? ( gType hType -- flag ) 2dup lf-defeq! drop ['] tsa-defeq lf-with-reducible ;
-: tsa-mismatch ( e g3 h gType hType -- )
-  swap 2swap 2drop 3 ['] lf-has-type-after-term. lf-tac-detail-n
-  lfa-e-simpa-mismatch lf-tac-stop ;
+: tsa-mismatch ( e hType gType -- )
+  3 ['] lf-has-type-after-term. lf-tac-detail-n lfa-e-simpa-mismatch lf-tac-stop ;
 : tsa-check ( e g3 h -- e g3 h )
-  tsa-types 2dup tsa-fits? if 2drop exit then tsa-mismatch ;
-: tsa-close ( saved e g3 h -- )
-  tsa-check 2swap swap lf-fresh-mvars lf-tac-log-unassigned lf-goal-checked-assign ;
+  tsa-types 2dup tsa-fits? if 2drop exit then 2swap 2drop swap tsa-mismatch ;
+\ logUnassignedAndAbort (filterOldMVars): e's metavariables made after
+\ saved, left unassigned.
+: tsa-log ( saved e -- ) swap lf-fresh-mvars lf-tac-log-unassigned ;
+: tsa-close ( saved e g3 h -- ) tsa-check 2swap tsa-log lf-goal-checked-assign ;
 : tsa-closed ( saved e g'' -- ) tsa-hidden over ['] tsa-close lf-with-goal ;
+\ gCopy with e noted on it as h.
+: tsa-noted-copy ( g e -- h g' ) swap tsa-copy swap tsa-noted ;
 : tsa-using ( g node -- )
-  tsa-elab -rot tsa-occurs tuck swap tsa-copy swap tsa-noted tsa-simp-local
+  tsa-elab -rot tsa-occurs tuck tsa-noted-copy tsa-simp-local
   ?dup if tsa-closed else 2drop then ;
 
 \ ---- Without using: this simplified, if there is one, then assumption.

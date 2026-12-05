@@ -29,8 +29,8 @@ reason = "mkFreshUserName's name stays accessible: simpa's noted h shadows the u
 [[fault]]
 id = "sf3c-args-from-zero"
 file = "src/front/tactic-core.fs"
-old = '''  swap 2 pick lf-tac-args# tuck min ?do 2dup i swap execute loop 2drop ;'''
-new = '''  swap 2 pick lf-tac-args# tuck min drop 0 ?do 2dup i swap execute loop 2drop ;'''
+old = ''': tcr-args-from ( i k0 -- i n k0' ) over lf-tac-args# tuck min ;'''
+new = ''': tcr-args-from ( i k0 -- i n k0' ) over lf-tac-args# tuck min drop 0 ;'''
 test = "$GFORTH tests/front/tactics/simpa/test.fs"
 reason = "k0 ignored: simpa's term after using is read as one of its rules too (the min guard itself, k0 past the end, is 1 5 seen-from's: without it the loop runs until the timeout)"
 
@@ -117,8 +117,8 @@ reason = "every term after using fails the occurs check (220), one holding the g
 [[fault]]
 id = "sf3c-applies-never"
 file = "src/front/tactics/simpa.fs"
-old = '''  -1 0 lf-binder-kind-at if tsa-kind-applies? else true then ;'''
-new = '''  -1 0 lf-binder-kind-at if drop then false ;'''
+old = '''  lf-pi-kind if tsa-kind-applies? else true then ;'''
+new = '''  lf-pi-kind if drop then false ;'''
 test = "$GFORTH tests/front/tactics/simpa/test.fs"
 reason = "an h of an implicit ∀ type is compared unapplied, where Lean's elaboration would apply it"
 
@@ -190,8 +190,8 @@ reason = "simp's set is kept after a simp only tactic, its rules and their memor
 [[fault]]
 id = "sf3c-simpa-unassigned-not-logged"
 file = "src/front/tactics/simpa.fs"
-old = '''  tsa-check 2swap swap lf-fresh-mvars lf-tac-log-unassigned lf-goal-checked-assign ;'''
-new = '''  tsa-check 2swap 2drop lf-goal-checked-assign ;'''
+old = ''': tsa-log ( saved e -- ) swap lf-fresh-mvars lf-tac-log-unassigned ;'''
+new = ''': tsa-log ( saved e -- ) 2drop ;'''
 test = "$GFORTH tests/front/tactics/simpa/test.fs"
 reason = "logUnassignedAndAbort of e's new metavariables skipped: And.left _ is refused at end (74), not at simpa's step (95)"
 
@@ -205,8 +205,8 @@ reason = "mvarCounterSaved read after e's elaboration: none of e's metavariables
 
 [[fault]]
 id = "sf3c-default-guard-set-kept"
-file = "src/front/simp/default-set.fs"
-old = '''  catch lf-simp-data-refused? lf-simp-set-new ds-refused throw ;'''
-new = '''  catch lf-simp-data-refused? ds-refused throw ;'''
+file = "src/front/simp/args.fs"
+old = '''  catch lf-simp-data-refused? lf-simp-set-new sar-refused throw ;'''
+new = '''  catch lf-simp-data-refused? sar-refused throw ;'''
 test = "$GFORTH tests/front/tactics/simpa/test.fs"
 reason = "simp's default set left filled after a by-simp or by-simpa step, accepted or refused: its rules and their memory held"
