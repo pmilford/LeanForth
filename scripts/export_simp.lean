@@ -233,7 +233,9 @@ all for the library, as a user's file would, and writes:
                   unfold_brings the same for getUnfoldEqnFor?. Left out
                   when not known (the trace and the counter disagree, or
                   a call throws in a fresh environment)
-  eqns_left_out  a definition or matcher whose realization threw here:
+  eqns_left_out  a definition or matcher whose realization threw here, or
+                  a definition of no equations and no eq_def whose moves
+                  are not known (the reader takes that only with them):
                   its name, so that a user's file answers unsupported
                   rather than "no equations"
   match_eqns      a matcher's equations and splitter (Match.getEquationsFor,
@@ -365,10 +367,14 @@ def realizeDef (env0 : Environment) (withMoves : Bool) (d : Name) :
   let recursive ← isRecursiveDefinition d
   let unfold ← getUnfoldEqnFor? d
   if eqns?.isNone && unfold.isNone then return (none, recursive)
+  let moves : Option (Moves × Moves) := do return (← eqnMoves, ← unfoldMoves)
+  -- `some #[]` with no eq_def is read only with its moves (src/front/eqn-data.fs
+  -- eqd-some?): without them, the data leaves the definition out (eqns_left_out)
+  if withMoves && eqns.isEmpty && unfold.isNone && moves.isNone then
+    throwError "{d}: no equations, no eq_def and its moves not known"
   let onDemand (n : Name) := !env0.contains n
   return (some { defn := d, eqns, eqnsOnDemand := eqns[0]?.any onDemand,
-                 unfold, unfoldOnDemand := unfold.any onDemand, recursive,
-                 moves := do return (← eqnMoves, ← unfoldMoves) }, recursive)
+                 unfold, unfoldOnDemand := unfold.any onDemand, recursive, moves }, recursive)
 
 /-- Every definition and matcher realized; withMoves: each definition's
 moves measured too (the data's, not the export's). -/

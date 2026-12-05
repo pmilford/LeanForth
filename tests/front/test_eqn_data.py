@@ -16,13 +16,16 @@ ELABORATION_DATA.md, "Format 4.2: the equation data"), outside Forth:
    Int.natAbs.eq_def), an eqns_left_out for a definition or matcher whose theorems the export
    lacks, pinned Lean's own eqns_left_out (a realization that threw) kept once, records of
    declarations the export lacks dropped, and its refusal (a theorem of the export that is no
-   theorem).
+   theorem); the moves kept, or left out when not known, and a record of no equations and no
+   eq_def without them written as eqns_left_out; its split refusing an eqns record with three
+   of the four moves members.
 """
 import hashlib
 import json
 import os
 from pathlib import Path
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -240,6 +243,17 @@ def finisher_cases():
     unknown = es.eqn_records([("eqns", dict(eqns[1], **dict(moves, unfold_moves=[lacks])))], decls)
     if unknown != [(1, ee.text({"eqns": eqns[1]}))]:
         fail(f"eqn_records, moves not known: {unknown}")
+    # No equations and no eq_def (getEqnsFor?'s `some #[]`): kept with its moves; without them
+    # (a moved constant the export lacks, or none written) left out, never a record the
+    # reader refuses (second re-check M1).
+    pempty = json.loads(next(r for r in OWN if '"name":["PEmpty","elim"]' in r))["eqns"]
+    left = [(2, ee.text({"eqns_left_out": {"name": ["PEmpty", "elim"]}}))]
+    for body, want in ((pempty, [(1, ee.text({"eqns": pempty}))]),
+                       (dict(pempty, eqns_moves=[lacks]), left),
+                       ({k: v for k, v in pempty.items() if k not in es.MOVES}, left)):
+        got = es.eqn_records([("eqns", body)], decls)
+        if got != want:
+            fail(f"eqn_records, no equations: {got}")
     for records, why in (([rec, raw("eqns", name=["Nat", "add"], eqns=[["Nat", "add"]], on_demand=True,
                                     unfold=None, unfold_on_demand=False)], "no theorem"),
                          ([("eqns", dict(nat_abs[1], unfold=["Int", "natAbs"]))], "no theorem")):
@@ -250,13 +264,33 @@ def finisher_cases():
                 fail(f"eqn_records refused for another reason: {error}")
         else:
             fail(f"eqn_records took {records}")
+    split_cases()
+
+
+def split_cases():
+    """export_simp.split: an eqns record with all four moves members or none; three of the
+    four refused (second re-check L1)."""
+    line = json.loads(E_ADD)
+    three = {"eqns": {k: v for k, v in line["eqns"].items() if k != es.MOVES[2]}}
+    with tempfile.TemporaryDirectory() as tmp:
+        raw_file = Path(tmp) / "raw.ndjson"
+        for body, ok in ((line, True), (json.loads(no_moves(E_ADD)), True), (three, False)):
+            raw_file.write_text(LINES[0] + "\n" + ee.text(body) + "\n", encoding="utf-8")
+            try:
+                taken = es.split(raw_file)[1] == [("eqns", body["eqns"])]
+            except ee.ElabError as error:
+                if "not a eqns record" not in str(error):
+                    fail(f"split refused for another reason: {error}")
+                taken = False
+            if taken != ok:
+                fail(f"split {'refused' if ok else 'took'} {sorted(body['eqns'])}")
 
 
 def main(argv):
     fixtures("--write-fixtures" in argv)
     finisher_cases()
     print(f"equation data (format 4.2): all tests passed ({len(CASES)} fixtures, "
-          f"{len(WHOLE)} whole files, 5 finisher cases)")
+          f"{len(WHOLE)} whole files, 8 finisher cases, 3 split cases)")
     return 0
 
 

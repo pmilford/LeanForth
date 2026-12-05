@@ -3591,8 +3591,9 @@ has Lean's name: the equation data says which constants Lean realizes in
 the file for each definition, the matcher's splitter as well when Lean
 splits a match (`' Nat.pred`: `unfold/counter.lf`'s `cnt4`, whose helper
 is `cnt4._simp_1_4` as in Lean). With equation data written before
-2026-12-04, which does not say so, such a helper is not supported yet
-(99), never given another name than Lean's.
+2026-12-04, which does not say so, or a definition whose moves the data
+could not record (31 of Init's, such as `Array.binSearchAux`), such a
+helper is not supported yet (99), never given another name than Lean's.
 
 **Dependent arguments.** Where Lean's simp would run `dsimp` on an
 argument (a type, or an argument others depend on), `by-simp` keeps the

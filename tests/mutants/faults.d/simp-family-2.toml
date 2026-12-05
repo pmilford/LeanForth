@@ -521,8 +521,8 @@ reason = "re-check R1: an eqns record with some of the four moves members read a
 [[fault]]
 id = "eqd-moves-unknown-kept"
 file = "src/front/eqn-data.fs"
-old = '''  false over eqd-known ! eqd-moves 8 cells erase outcome-ok ;'''
-new = '''  true over eqd-known ! eqd-moves 8 cells erase outcome-ok ;'''
+old = '''  false over eqd-known ! eqd-spans /eqd-spans erase outcome-ok ;'''
+new = '''  true over eqd-known ! eqd-spans /eqd-spans erase outcome-ok ;'''
 test = "$GFORTH tests/front/eqn-data.fs && $GFORTH tests/front/tactics/simp-unfold/test.fs"
 reason = "re-check R1: data without moves read as moving nothing: the counter taken as known"
 
@@ -545,8 +545,8 @@ reason = "re-check R1: a record with a member no table names accepted once its r
 [[fault]]
 id = "finisher-moves-unchecked"
 file = "scripts/export_simp.py"
-old = '''    return (kind, moves_kept(body, decls) if kind == "eqns" else body)'''
-new = '''    return (kind, body)'''
+old = '''    return moves_kept(body, decls) if kind == "eqns" else (kind, body)'''
+new = '''    return kind, body'''
 test = "python3 tests/front/test_eqn_data.py"
 reason = "re-check R1: moves naming a constant the export lacks kept, which the reader refuses (unknown declaration)"
 
@@ -718,3 +718,37 @@ old = ''': cell-with ( i*x xt x addr -- j*x ) dup @ over 2>r ! catch 2r> ! throw
 new = ''': cell-with ( i*x xt x addr -- j*x ) 2dup 2>r ! catch 2r> ! throw ;'''
 test = "$GFORTH tests/lib/decimal.fs"
 reason = "review L7: the cell left at x after the word, its old value lost"
+
+# Second re-check of simp family slice 2 (2026-12-04): B1's shared count, M1, L1 and L5's
+# span field.
+[[fault]]
+id = "ed-held-counts-all"
+file = "src/front/elab-data.fs"
+old = '''    2dup ed-holds? if rot 1+ -rot then counted-next repeat 2drop ;'''
+new = '''    rot 1+ -rot counted-next repeat 2drop ;'''
+test = "$GFORTH tests/front/eqn-data.fs"
+reason = "second re-check B1: every key of the table counted as held: a record without the moves read as having them, and its members miscounted"
+
+[[fault]]
+id = "eqd-span-overlap"
+file = "src/front/eqn-data.fs"
+old = ''': eqd-span ( addr k -- span ) 2* cells swap eqd-spans + ;'''
+new = ''': eqd-span ( addr k -- span ) cells swap eqd-spans + ;'''
+test = "$GFORTH tests/front/eqn-data.fs && $GFORTH tests/front/tactics/simp-unfold/test.fs"
+reason = "second re-check L5: the four spans laid one cell apart, each overwriting the last's count"
+
+[[fault]]
+id = "finisher-some-empty-kept"
+file = "scripts/export_simp.py"
+old = '''    if not body["eqns"] and body["unfold"] is None:'''
+new = '''    if False:'''
+test = "python3 tests/front/test_eqn_data.py"
+reason = "second re-check M1: PEmpty.elim's record (no equations, no eq_def) written without its moves, which the reader refuses (error 37)"
+
+[[fault]]
+id = "finisher-split-partial"
+file = "scripts/export_simp.py"
+old = '''            if not isinstance(body, dict) or set(body) not in shapes(kind):'''
+new = '''            if not isinstance(body, dict) or not (MEMBERS[kind] <= set(body) <= MEMBERS[kind] | set(MOVES)):'''
+test = "python3 tests/front/test_eqn_data.py"
+reason = "second re-check L1: the finisher takes an eqns record with three of the four moves members"

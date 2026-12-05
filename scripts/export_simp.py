@@ -52,7 +52,10 @@ for an export that holds the realized equations (scripts/export-eqns.sh):
                   constant the two moves lists name, else left out (not
                   known); a brought constant the export lacks is dropped
                   from its list (every record that moves it is left
-                  without its moves, so no question asks for it)
+                  without its moves, so no question asks for it). A
+                  record of no equations and no eq_def without its moves
+                  is written as eqns_left_out: the reader takes it only
+                  with them
   match_eqns      a matcher's equation templates and splitter, kept when the
                   export has them all; eqns_left_out (the matcher) when it has
                   the matcher but not them
@@ -192,19 +195,22 @@ def eqn_record(kind, body, decls):
         whole = whole and ee.name_of(body["splitter"]) in decls
     if not whole:
         return ("eqns_left_out", {"name": body["name" if kind == "eqns" else "matcher"]})
-    return (kind, moves_kept(body, decls) if kind == "eqns" else body)
+    return moves_kept(body, decls) if kind == "eqns" else (kind, body)
 
 
 def moves_kept(body, decls):
-    """An eqns record with its moves as the export can name them: none (not known) when a
-    moves list names a constant the export lacks; a brought one it lacks dropped."""
-    if MOVES[0] not in body:
-        return body
-    rest = {k: v for k, v in body.items() if k not in MOVES}
-    moved = [ee.name_of(n) for k in (MOVES[0], MOVES[2]) for n in body[k]]
-    if not all(n in decls for n in moved):
-        return rest
-    return dict(body, **{k: [n for n in body[k] if ee.name_of(n) in decls] for k in (MOVES[1], MOVES[3])})
+    """An eqns record's (kind, body) with its moves as the export can name them: none (not
+    known) when there are none or a moves list names a constant the export lacks; a brought
+    one it lacks dropped. A record of no equations and no eq_def (getEqnsFor?'s `some #[]`)
+    is read only with its moves (src/front/eqn-data.fs eqd-some?): without them it is
+    written as eqns_left_out (unsupported), not as a record the reader refuses."""
+    moved = [ee.name_of(n) for k in (MOVES[0], MOVES[2]) for n in body.get(k, [])]
+    if MOVES[0] in body and all(n in decls for n in moved):
+        return "eqns", dict(body, **{k: [n for n in body[k] if ee.name_of(n) in decls]
+                                     for k in (MOVES[1], MOVES[3])})
+    if not body["eqns"] and body["unfold"] is None:
+        return "eqns_left_out", {"name": body["name"]}
+    return "eqns", {k: v for k, v in body.items() if k not in MOVES}
 
 
 def eqn_records(mine, decls):

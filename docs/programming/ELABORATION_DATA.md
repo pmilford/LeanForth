@@ -981,7 +981,10 @@ on demand leaves the counter not known (`lf-aux-unsure`: a helper after it is no
 Some of the four but not all is refused (error 10), a name not declared too (12). The exporter leaves the four
 out when the trace and the counter disagree or a call throws (3 definitions of Init), the finisher when a move is
 a constant the export lacks (28 more, as `congr_simp` theorems); a brought constant the export lacks is dropped
-(every call that moves it is then not known). Init's data of 2026-12-04: 10,456 `eqns` records, 10,425 with their
+(every call that moves it is then not known). A record of no equations and no `eq_def` is read only with its
+moves, so both write it without them as `eqns_left_out` (unsupported; none of Init's). A reader from before
+these members (main up to `fba67b20`) refuses data holding them as malformed (error 10), failing closed; the
+version stays 4.2 because no released reader reads format 4.2. Init's data of 2026-12-04: 10,456 `eqns` records, 10,425 with their
 moves. `tests/front/check_eqn_moves.py DATA EXPORT` compares the rule with pinned Lean's counter
 (`tests/front/eqn-moves.lean`, about 30 s) for every Init definition, each call alone and in turn, and for each pair
 of calls on two definitions where one brings what the other moves; on 2026-12-04: 10,626 definitions (36 not in
