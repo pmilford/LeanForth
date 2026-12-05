@@ -17,3 +17,20 @@ old = '''  dup 1+ swap ?do 0 max cells bounds ?do i @ j execute cell +loop loop 
 new = '''  dup 1+ swap ?do 1- 0 max cells bounds ?do i @ j execute cell +loop loop ;'''
 test = "$GFORTH tests/lib/lib.fs"
 reason = "the last of the n cells never given to the step"
+
+# Re-check R8 of slice 2: the frames record keeps its own limit (frame-limit!).
+[[fault]]
+id = "frame-init-limit-zero"
+file = "src/lib/frame.fs"
+old = ''': frame-init ( xt frames -- ) dup /frames erase max-n over frame-max ! frame-visitor ! ;'''
+new = ''': frame-init ( xt frames -- ) dup /frames erase frame-visitor ! ;'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "a record made with no limit set holds 0, so frame-admit-max refuses its first visit"
+
+[[fault]]
+id = "frame-limit-not-stored"
+file = "src/lib/frame.fs"
+old = ''': frame-limit! ( max frames -- ) frame-max ! ;'''
+new = ''': frame-limit! ( max frames -- ) 2drop ;'''
+test = "$GFORTH tests/lib/lib.fs && $GFORTH tests/front/tactics/simp-1/test.fs"
+reason = "the limit never kept: simp's walk past sm-depth-max visits in progress"

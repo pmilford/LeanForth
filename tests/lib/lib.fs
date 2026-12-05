@@ -1125,12 +1125,21 @@ T{ 0 0 admit-of heap-refusals @ -> 2 1 }T
 0 heap-refusals !
 T{ 1 0 admit-of f1 frame-capacity @ frame-need < -> 0 false }T
 \ frame-admit-max: frame-admit's refusal first (no fuel: exhausted), then
-\ unsupported when max visits are in progress already, else ok.
+\ unsupported when the record's limit (frame-limit!) of visits are in
+\ progress already, else ok. A record frame-init made has no limit
+\ (max-n), which frame-limit! sets and frame-free keeps.
 : admit-max ( fuel depth max -- outcome )
-  rot f1 frame-fuel ! swap f1 frame-depth ! f1 frame-admit-max 0 f1 frame-depth ! ;
+  f1 frame-limit! f1 frame-depth ! f1 frame-fuel ! f1 frame-admit-max
+  0 f1 frame-depth ! max-n f1 frame-limit! ;
 T{ 1 2 3 admit-max 1 3 3 admit-max 1 4 3 admit-max 0 3 3 admit-max 0 0 0 admit-max ->
    outcome-ok outcome-unsupported outcome-unsupported outcome-exhausted outcome-exhausted }T
 T{ 1 0 1 admit-max 1 0 0 admit-max -> outcome-ok outcome-unsupported }T
+' leaves-visit frames: f-limit
+T{ f-limit frame-max @ 7 f-limit frame-limit! f-limit frame-free f-limit frame-max @
+   -> max-n 7 }T
+T{ 1 f-limit frame-budget 1 f-limit frame-depth ! f-limit frame-admit-max -> true outcome-ok }T
+T{ 2 f-limit frame-limit! 2 f-limit frame-depth ! f-limit frame-admit-max -> outcome-unsupported }T
+0 f-limit frame-depth !  f-limit frame-free
 \ A growth the heap refuses ends the pass full, at any depth: no result,
 \ nothing in progress, the stack and context as before.
 f1 frame-free  5 0 100 leaves-run 2drop

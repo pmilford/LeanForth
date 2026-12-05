@@ -212,14 +212,22 @@ T{ s" Decidable.decide" lf-mk-const0 p0 lf-mk-app i0 lf-mk-app kept? -> true lf-
 \ More visits in progress than sm-depth-max: unsupported, never Lean's error.
 : deep ( -- e ) n0 200 0 do s" Nat.succ" lf-mk-const0 swap lf-mk-app loop ;
 T{ deep unsupported? sm-frames frame-busy? -> true false }T
-\ The boundary (re-check R4): 127 Nat.succ around n0 simplified, 128
-\ refused. Which bound refuses first is not determined: one visit more
-\ than sm-depth-max admitted refuses the same terms (fault rc-sm-old-bound,
-\ a recorded gap; plan 9.4.8z19, slice 3).
+\ The boundary (re-check R4). Each node of the walk holds three visits
+\ in progress (simpImpl's, simpLoop's, simpStep's), its head's or
+\ argument's three more: k Nat.succ around n0 hold 3k + 3 at n0, so 127
+\ hold sm-depth-max exactly, simplified, and 128 hold 387, refused.
 : succs ( k -- e ) n0 swap 0 ?do s" Nat.succ" lf-mk-const0 swap lf-mk-app loop ;
 : simp-same ( e -- flag h steps ) dup simp lf-simp-steps 2>r swap lf-meta-eqv drop 2r> ;
 T{ 127 succs simp-same -> true lf-simp-none 255 }T
 T{ 128 succs unsupported? sm-frames frame-busy? -> true false }T
+\ One visit past sm-depth-max (slice 3b, fault rc-sm-old-bound): a pre
+\ rule n = a at n0 makes simpLoop visit its result a again (visitPre's
+\ rewrite, then a's step), one visit more, 3k + 4: 127 Nat.succ need
+\ sm-depth-max + 1 at once, refused; 126 need 382, rewritten.
+n0 a0 lf-mk-eq s" hna" binder constant hna
+lf-simp-set-new  hna false lf-simp-add-hyp
+T{ 126 succs simp nip lf-simp-none? 127 succs unsupported? sm-frames frame-busy?
+   -> false true false }T
 \ Two candidates (hf1 fails to unify, hf2 rewrites; hf3 and hf2 of equal
 \ priority in order); a rule whose two sides are metavariables is a perm
 \ theorem (Subsingleton.elim): unsupported.

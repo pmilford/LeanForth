@@ -134,6 +134,7 @@ end-structure
 /memo context-record: sm-cache
 :noname ( -- ) sm-cache memo-free ; context-teardown
 ' frame-return context-frames: sm-frames   \ its visitor: frame-open never runs it
+:noname ( -- ) sm-depth-max sm-frames frame-limit! ; context-setup
 begin-structure /sa
   field: sa-e   \ the visit's term: simpLoop's e, or the application
   field: sa-h   \ a proof kept across a child's visit
@@ -155,7 +156,7 @@ synonym lf-simp-unfolding? sm-unfolding?   ( -- flag )
 
 \ ---- Visits: opened with their continuation (frame-open), refused as
 \ the frames refuse (fuel, room) or with sm-depth-max in progress.
-: sm-call ( x cont xt -- x frames xt ) sm-frames sm-depth-max lf-frame-open ;
+: sm-call ( x cont xt -- x frames xt ) sm-frames lf-frame-open ;
 : sm-done ( e h -- e h frames 0 ) sm-frames 0 ;
 
 \ ---- The cache and the steps (Main.lean:672-686).

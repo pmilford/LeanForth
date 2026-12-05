@@ -41,7 +41,8 @@
 \ of the context slab xf-acts, the newest the visit running; the parts'
 \ images wait on the context slab xf-vals. One run at a time (a pre or
 \ post that runs a transform again is unsupported); at most xf-depth-max
-\ visits in progress (meta-must.fs's lf-frame-open: more unsupported,
+\ visits in progress (the frames' limit, set where they are made, read by
+\ meta-must.fs's lf-frame-open: more unsupported,
 \ never Lean's maxRecDepth error, whose start LeanForth does not know).
 \ The cache is the context memo xf-cache, emptied at each run's start.
 \ Throws as meta-must.fs's words do (the hooks' throws pass through, the
@@ -76,6 +77,7 @@ require ./meta-must.fs
 begin-structure /xf  field: xf-pre  field: xf-post  end-structure
 /xf context-record: xf
 ' frame-return context-frames: xf-frames   \ its visitor: frame-open never runs it
+:noname ( -- ) xf-depth-max xf-frames frame-limit! ; context-setup
 begin-structure /xfa
   field: xfa-key   \ the node visited (the cache's key)
   field: xfa-e     \ the node its parts are taken from (pre's continue)
@@ -130,7 +132,7 @@ defer xf-pre-of ( e -- ... )
 : xf-visit ( e frames -- ... ) drop dup xf-push xf-pre-of ;
 : xf-enter ( e cont -- ... )
   >r xf-cached if xf-frames r> exit then
-  r> ['] xf-visit xf-frames xf-depth-max lf-frame-open ;
+  r> ['] xf-visit xf-frames lf-frame-open ;
 \ The visit's image: cached under its node, its parts' images dropped,
 \ its activation popped, returned to its continuation.
 : xf-finish ( image -- image frames 0 )

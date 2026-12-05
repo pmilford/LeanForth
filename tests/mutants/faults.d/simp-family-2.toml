@@ -63,16 +63,16 @@ reason = "an application whose parts are unchanged made again (with sharing off 
 [[fault]]
 id = "transform-depth-unlimited"
 file = "src/front/transform.fs"
-old = '''  r> ['] xf-visit xf-frames xf-depth-max lf-frame-open ;'''
-new = '''  r> ['] xf-visit xf-frames max-n lf-frame-open ;'''
+old = ''':noname ( -- ) xf-depth-max xf-frames frame-limit! ; context-setup'''
+new = ''':noname ( -- ) max-n xf-frames frame-limit! ; context-setup'''
 test = "$GFORTH tests/front/transform.fs"
 reason = "no limit on the visits in progress: a term 400 binders deep transformed where the module answers unsupported"
 
 [[fault]]
 id = "rv-xf-depth-one-more"
 file = "src/front/transform.fs"
-old = '''  r> ['] xf-visit xf-frames xf-depth-max lf-frame-open ;'''
-new = '''  r> ['] xf-visit xf-frames xf-depth-max 1+ lf-frame-open ;'''
+old = ''':noname ( -- ) xf-depth-max xf-frames frame-limit! ; context-setup'''
+new = ''':noname ( -- ) xf-depth-max 1+ xf-frames frame-limit! ; context-setup'''
 test = "$GFORTH tests/front/transform.fs"
 reason = "review simp-family-2 L1: xf-depth-max + 1 visits in progress, where the header says at most xf-depth-max: a term 384 binders deep transformed"
 
@@ -95,24 +95,24 @@ reason = "a run in a hook not refused: it empties the cache, the frames and the 
 [[fault]]
 id = "frame-admit-max-one-more"
 file = "src/lib/frame.fs"
-old = '''  dup frame-admit ok-then? if frame-depth @ > 0= outcome-unsupported and else nip then ;'''
-new = '''  dup frame-admit ok-then? if frame-depth @ 1+ > 0= outcome-unsupported and else nip then ;'''
+old = '''  dup frame-admit ok-then? if dup frame-max @ swap frame-depth @ > 0= outcome-unsupported and then ;'''
+new = '''  dup frame-admit ok-then? if dup frame-max @ 1+ swap frame-depth @ > 0= outcome-unsupported and then ;'''
 test = "$GFORTH tests/lib/lib.fs"
 reason = "max + 1 visits admitted in progress (review simp-family-2 L1's off by one, in the shared word)"
 
 [[fault]]
 id = "frame-admit-max-refusal-ignored"
 file = "src/lib/frame.fs"
-old = '''  dup frame-admit ok-then? if frame-depth @ > 0= outcome-unsupported and else nip then ;'''
-new = '''  frame-depth @ > 0= outcome-unsupported and ;'''
+old = '''  dup frame-admit ok-then? if dup frame-max @ swap frame-depth @ > 0= outcome-unsupported and then ;'''
+new = '''  dup frame-max @ swap frame-depth @ > 0= outcome-unsupported and ;'''
 test = "$GFORTH tests/lib/lib.fs"
 reason = "the record's own refusal (no fuel, no room, an unsound stack) not asked: a visit opened past it"
 
 [[fault]]
 id = "frame-open-refusal-not-thrown"
 file = "src/front/meta-must.fs"
-old = '''  over frame-admit-max lf-must -rot frame-open ;'''
-new = '''  over frame-admit-max drop -rot frame-open ;'''
+old = '''  dup frame-admit-max lf-must -rot frame-open ;'''
+new = '''  dup frame-admit-max drop -rot frame-open ;'''
 test = "$GFORTH tests/front/transform.fs && $GFORTH tests/front/tactics/simp-1/test.fs"
 reason = "a refused visit opened all the same: a term 400 binders deep transformed, simp past sm-depth-max"
 
@@ -688,11 +688,10 @@ reason = "review L5: synthPendingImp's isClass? as the quick test alone: Decidab
 [[fault]]
 id = "rc-sm-old-bound"
 file = "src/front/simp/main.fs"
-old = ''': sm-call ( x cont xt -- x frames xt ) sm-frames sm-depth-max lf-frame-open ;'''
-new = ''': sm-call ( x cont xt -- x frames xt ) sm-frames sm-depth-max 1+ lf-frame-open ;'''
+old = ''':noname ( -- ) sm-depth-max sm-frames frame-limit! ; context-setup'''
+new = ''':noname ( -- ) sm-depth-max 1+ sm-frames frame-limit! ; context-setup'''
 test = "$GFORTH tests/front/tactics/simp-1/test.fs"
-reason = "re-check R4: one visit more than sm-depth-max in progress admitted"
-gap = "no term found that reaches exactly one visit past sm-depth-max: simp-1/test.fs's boundary pair (127 Nat.succ around n0 simplified, 128 refused) and four other shapes (Nat.add of n0 and Nat.succ chains, 122 to 127 deep) are accepted and refused alike with and without the fault, so a refusal comes first from elsewhere (not determined); plan 9.4.8z19, slice 3"
+reason = "re-check R4: one visit more than sm-depth-max in progress admitted: 127 Nat.succ around n with a pre rule n = a, which need sm-depth-max + 1 visits at once, simplified (simp-1/test.fs, slice 3b; every node holds three visits, so the shapes tried before met the bound at multiples of three)"
 
 [[fault]]
 id = "rc-xf-start-no-clear"
