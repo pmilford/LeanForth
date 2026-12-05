@@ -59,3 +59,36 @@ old = '''        elif moves:'''
 new = '''        elif moves and False:'''
 test = "python3 tests/front/test_eqn_data.py"
 reason = "the tie reads no moves line of simp-unfold/test.fs and compares nothing"
+
+# meta-tactic/note.fs: MVarId.note and occursCheck.
+[[fault]]
+id = "note-name-hidden"
+file = "src/front/meta-tactic/note.fs"
+old = ''': mnt-intro1 ( goal name -- fvar goal' ) lf-run1 1 lf-goal-intro-names 0 run@ swap ;'''
+new = ''': mnt-intro1 ( goal name -- fvar goal' ) drop 0 lf-run1 1 lf-goal-intro-names 0 run@ swap ;'''
+test = "$GFORTH tests/front/tactics/simpa/test.fs"
+reason = "intro1 for intro1P: the hypothesis's name made inaccessible, where Lean keeps the binder's name"
+
+[[fault]]
+id = "note-type-of-goal"
+file = "src/front/meta-tactic/note.fs"
+old = ''': mnt-typed ( goal name value -- goal name type value ) dup lf-infer! swap ;'''
+new = ''': mnt-typed ( goal name value -- goal name type value ) 2 pick lf-goal-type swap ;'''
+test = "$GFORTH tests/front/tactics/simpa/test.fs"
+reason = "the hypothesis given the goal's type, not the value's"
+
+[[fault]]
+id = "occurs-check-inverted"
+file = "src/front/meta-tactic/note.fs"
+old = ''': lf-occurs-check ( mvar e -- flag ) lf-mvar-occurs? lf-must 0= ;'''
+new = ''': lf-occurs-check ( mvar e -- flag ) lf-mvar-occurs? lf-must ;'''
+test = "$GFORTH tests/front/tactics/simpa/test.fs"
+reason = "occursCheck's answer inverted: true where e holds the goal"
+
+[[fault]]
+id = "occurs-check-refusal-ignored"
+file = "src/front/meta-tactic/note.fs"
+old = ''': lf-occurs-check ( mvar e -- flag ) lf-mvar-occurs? lf-must 0= ;'''
+new = ''': lf-occurs-check ( mvar e -- flag ) lf-mvar-occurs? drop 0= ;'''
+test = "$GFORTH tests/front/tactics/simpa/test.fs"
+reason = "a walk's refusal (full) taken as an answer"
