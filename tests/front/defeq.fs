@@ -193,6 +193,9 @@ T{ lam-an-lam lf-term-lam? lam-an-lam eq-lams nip -> false 0 }T
 T{ lam-an-lam lf-annot-strip eq-lams nip -> 1 }T
 T{ succ s" Nat.succ" lf-meta-const-named? succ s" Nat" lf-meta-const-named? -> true false }T
 T{ fk s" Nat" lf-meta-const-named? succ s" succ" lf-meta-const-named? -> false false }T
+\ isTrue and isFalse: the constant True, False; no other constant or term.
+T{ 0 s" True" cn lf-meta-true? 0 s" False" cn lf-meta-true? fk lf-meta-true? -> true false false }T
+T{ 0 s" False" cn lf-meta-false? succ lf-meta-false? fk lf-meta-false? -> true false false }T
 \ Names of any number of parts (core/statement-match.fs's lf-name-dotted?).
 : abc ( -- id )
   0 s" A" lf-name-str drop s" B" lf-name-str drop s" C" lf-name-str drop ;

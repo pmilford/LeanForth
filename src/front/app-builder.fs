@@ -395,8 +395,7 @@ end-structure
 \ matchEq?); HEq α a β b. contradiction's tests (meta-tactic/
 \ contradiction.fs). Each X-at word leaves t below false, for the retry.
 : abl-false? ( t -- flag )
-  dup s" False" lf-meta-const-named? if drop true exit then
-  lf-whnf! s" False" lf-meta-const-named? ;
+  dup lf-meta-false? if drop true exit then lf-whnf! lf-meta-false? ;
 : abl-closed-body? ( pi -- flag ) lf-term-second@ lf-meta-loose lf-must 0= ;
 : abl-arrow? ( t -- dom body true | false )   \ Expr.arrow?
   dup lf-term-pi? if dup abl-closed-body? else false then

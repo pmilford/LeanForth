@@ -30,7 +30,9 @@
 \   took at most two parts, and no caller passes more; defeq.fs tests
 \   three);
 \   lf-meta-const-named? ( t c-addr u -- flag ): t is that constant
-\   (isConstOf); lf-meta-head ( t -- head ): getAppFn; lf-meta-head-name
+\   (isConstOf); lf-meta-true? and lf-meta-false? ( t -- flag ): t is
+\   the constant True, False (isTrue, isFalse); lf-meta-head ( t --
+\   head ): getAppFn; lf-meta-head-name
 \   ( t -- name true | false ): getAppFn.constName?;
 \   lf-meta-mvar-headed? ( t -- flag ): getAppFn.isMVar;
 \   lf-meta-app-of? ( t n c-addr u -- flag ): t has n arguments and the
@@ -151,6 +153,8 @@ lf-tag-lam lf-tag-pi lf-tag-let lf-tag-let-nondep 4 lf-tags constant eq-named-ta
 : lf-meta-const-named? ( t c-addr u -- flag )
   rot dup lf-term-const? if lf-const-name lf-meta-name?
   else drop 2drop false then ;
+: lf-meta-true? ( t -- flag ) s" True" lf-meta-const-named? ;
+: lf-meta-false? ( t -- flag ) s" False" lf-meta-const-named? ;
 : lf-meta-head ( t -- head ) lf-meta-head-args drop ;
 \ The name of the constant at t's head (Lean's getAppFn.constName?).
 : lf-meta-head-name ( t -- name true | false )

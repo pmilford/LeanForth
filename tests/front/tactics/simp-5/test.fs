@@ -228,7 +228,7 @@ T{ aa s" by-probe by-rfl" ran handed @ -> 93 0 }T
 variable opened
 : opened+ ( fvar -- ) drop 1 opened +! ;
 : open-not ( -- body ) 0 opened ! s" True" lf-mk-const0 lf-mk-not ['] opened+ lf-forall-open ;
-T{ ' open-not lf-with-new-locals s" False" lf-meta-const-named? opened @ -> true 1 }T
+T{ ' open-not lf-with-new-locals lf-meta-false? opened @ -> true 1 }T
 
 \ ---- 2. lf-prop-hyps ('* 's hypotheses): a proposition's local, not an
 \ implementation detail's (an auxDecl).

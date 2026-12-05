@@ -558,13 +558,11 @@ defer sm-loop-call ( e cont -- e frames xt )
   lf-simp-max-steps sm-ready 1+ sm sm-unfold ! sm-unfold-main ;
 
 \ ---- simpTargetCore (Main.lean:781) and applySimpResultToTarget.
-: sm-true? ( e -- flag ) s" True" lf-meta-const-named? ;
-: sm-false? ( e -- flag ) s" False" lf-meta-const-named? ;
 : sm-close ( goal h -- 0 )
   dup lf-simp-none? if drop s" True.intro" lf-mk-const0 else lf-mk-of-eq-true then
   lf-mvar-assign lf-must 0 ;
 : sm-target-done ( goal target e' h -- goal' | 0 )
-  over sm-true? if nip nip sm-close exit then
+  over lf-meta-true? if nip nip sm-close exit then
   dup lf-simp-none? 0= if rot drop lf-goal-replace-target-eq exit then
   drop tuck lf-eqv! if drop else lf-goal-replace-target-defeq then ;
 : sm-target ( goal max -- goal' | 0 )

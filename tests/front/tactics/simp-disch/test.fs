@@ -39,7 +39,6 @@ T{ s" tests/front/simp-slice.elab.ndjson" lfc-elab-file! lfc-elab-read lfc-rooms
 : simp ( e -- e' h ) lf-simp-max-steps lf-simp ;
 : thrown ( x xt -- outcome ) catch ?dup if nip lf-meta-outcome else 2drop outcome-ok then ;
 : hyp+ ( fvar -- ) false lf-simp-stx-origin lf-simp-add-term ;   \ simp only [h]
-: true? ( e -- flag ) s" True" lf-meta-const-named? ;
 nat s" x" binder constant x0   nat s" y" binder constant y0
 x0 x0 lf-mk-eq constant x=x
 x=x lf-infer! constant prop
@@ -65,7 +64,7 @@ p0 q0 arrow s" h1" binder constant h1   r0 p0 arrow s" h2" binder constant h2
 s0 r0 arrow s" h3" binder constant h3   r0 s" hr" binder constant hr
 s0 s" hs" binder constant hs
 lf-simp-set-new h1 hyp+ h2 hyp+ hr hyp+
-T{ q0 simp drop true? dis-depth @ -> true 0 }T
+T{ q0 simp drop lf-meta-true? dis-depth @ -> true 0 }T
 lf-simp-set-new h1 hyp+ h2 hyp+ h3 hyp+ hs hyp+
 T{ q0 simp dis-depth @ -> q0 lf-simp-none 0 }T
 \ Not proved: h1 alone, p stays p (no rfl, no True): skipped.
@@ -74,7 +73,7 @@ T{ q0 simp -> q0 lf-simp-none }T
 \ One discharge deep is allowed at depth 1 (h1 with hp), none at 2.
 p0 s" hp" binder constant hp
 lf-simp-set-new h1 hyp+ hp hyp+
-T{ q0 ' simp 1 dis-depth cell-with drop true? -> true }T
+T{ q0 ' simp 1 dis-depth cell-with drop lf-meta-true? -> true }T
 T{ q0 ' simp 2 dis-depth cell-with -> q0 lf-simp-none }T
 
 \ ---- 3. dischargeRfl: an equation with a metavariable at the head of a
@@ -127,9 +126,9 @@ variable unfold-stop
 ' lf-simp-discharge defer@ constant disch0
 lf-simp-set-new h1 hyp+ hp hyp+
 ' in-unfold is lf-simp-discharge
-T{ q0 simp drop true? unfold-stop @ -> true true }T
+T{ q0 simp drop lf-meta-true? unfold-stop @ -> true true }T
 disch0 is lf-simp-discharge
-T{ q0 simp drop true? dis-stopped? -> true false }T
+T{ q0 simp drop lf-meta-true? dis-stopped? -> true false }T
 
 \ ---- 6. Every heap allocation of a run that discharges two deep refused
 \ in turn: full or the answer.

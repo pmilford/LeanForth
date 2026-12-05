@@ -130,16 +130,16 @@ reason = "reduce's loop one step past its bound: id applied 384 times reduced, w
 [[fault]]
 id = "sf4-false-annotated"
 file = "src/front/simp/goal.fs"
-old = ''': lf-simp-false? ( e -- flag ) lf-meta-cleanup-annotations sm-false? ;'''
-new = ''': lf-simp-false? ( e -- flag ) sm-false? ;'''
+old = ''': lf-simp-false? ( e -- flag ) lf-meta-cleanup-annotations lf-meta-false? ;'''
+new = ''': lf-simp-false? ( e -- flag ) lf-meta-false? ;'''
 test = "$GFORTH tests/front/tactics/dsimp/test.fs"
 reason = "isFalse without cleanupAnnotations: h : optParam False d does not close the goal"
 
 [[fault]]
 id = "sf4-true-annotated"
 file = "src/front/simp/goal.fs"
-old = ''': lf-simp-true? ( e -- flag ) lf-meta-cleanup-annotations sm-true? ;'''
-new = ''': lf-simp-true? ( e -- flag ) sm-true? ;'''
+old = ''': lf-simp-true? ( e -- flag ) lf-meta-cleanup-annotations lf-meta-true? ;'''
+new = ''': lf-simp-true? ( e -- flag ) lf-meta-true? ;'''
 test = "$GFORTH tests/front/tactics/dsimp/test.fs"
 reason = "isTrue without cleanupAnnotations: the target optParam True True.intro is not closed by True.intro"
 

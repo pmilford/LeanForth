@@ -40,7 +40,7 @@ reason = "isEqnThmHypothesis's hasLooseBVar 0 inverted: ∀ n, x = n → False i
 [[fault]]
 id = "simp-disch-eqn-any-last-body"
 file = "src/front/simp/discharge.fs"
-old = '''  s" False" lf-meta-const-named? ;'''
+old = '''  lf-meta-false? ;'''
 new = '''  drop true ;'''
 test = "$GFORTH tests/front/tactics/simp-disch/test.fs"
 reason = "isEqnThmHypothesis's last body not checked to be False: x = x → p taken for a match equation's hypothesis"
@@ -64,8 +64,8 @@ reason = "Eq.mpr's proof of e = e' and dischargeRfl's proof swapped: d_rfl's ter
 [[fault]]
 id = "simp-disch-of-true-any"
 file = "src/front/simp/discharge.fs"
-old = '''  over s" True" lf-meta-const-named?'''
-new = '''  over drop true'''
+old = '''  over lf-meta-true? if lf-simp-proof'''
+new = '''  over drop true if lf-simp-proof'''
 test = "$GFORTH tests/front/tactics/simp-disch/test.fs"
 reason = "a nested simp's result taken for True whatever it is: h1's condition p, left p, counted proved"
 

@@ -40,7 +40,7 @@ texts-end constant spc-names
 : spc-arg ( e i -- a ) 5 lf-meta-nth-arg ;   \ of ite or dite
 : spc-branch ( h k -- a ) 1 and 3 + lf-meta-app-arg ;
 : spc-truth ( c -- j )
-  dup sm-true? if drop 0 exit then sm-false? if 1 else -1 then ;
+  dup lf-meta-true? if drop 0 exit then lf-meta-false? if 1 else -1 then ;
 \ simp c, then r.getProof and c's branch; neither True nor False: none.
 : spc-cond ( e -- pr e j true | e false )
   dup 1 spc-arg lf-simp-nested over spc-truth

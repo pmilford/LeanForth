@@ -75,7 +75,7 @@ require ./main.fs
   begin dup lf-term-pi? while
     dup dis-binder-ok? 0= if drop false exit then dis-open
   repeat
-  s" False" lf-meta-const-named? ;
+  lf-meta-false? ;
 : lf-simp-eqn-hyp? ( e -- flag )
   dup lf-term-pi? if ['] dis-eqn-walk lf-with-new-locals else drop false then ;
 
@@ -107,8 +107,7 @@ require ./main.fs
 : dis-mpr ( e e' h p -- proof )
   2>r s" Eq.mpr" lf-level-zero-node lf-mk-const1 -rot 2r> 4 lf-mk-app-n ;
 : dis-of-true ( e e' h -- p true | false )
-  over s" True" lf-meta-const-named?
-  if lf-simp-proof lf-mk-of-eq-true nip true else 2drop drop false then ;
+  over lf-meta-true? if lf-simp-proof lf-mk-of-eq-true nip true else 2drop drop false then ;
 : dis-simped ( e e' h -- p true | false )
   over dis-rfl if >r over swap lf-simp-proof r> dis-mpr true exit then dis-of-true ;
 
