@@ -1408,11 +1408,23 @@ not change the n cells. *Cost*: linear in n, no memory, no recursion.
 *Speed* (2026-12-04, Gforth 1.0.0, WSL2, load about 3, a step of `drop`): 3.3
 ns a cell on `gforth` (the hand-written `eqs-each` 2.9), 2.1 ns on
 `gforth-fast` (2.1); a call of one cell 11 ns on `gforth` (5.4), 3.1 ns on
-`gforth-fast` (2.4). *Callers* (`front/eqns.fs`): a definition's equation
+`gforth-fast` (2.4). *Callers*: `front/eqns.fs`, a definition's equation
 theorems (`eqs-library`: on Init's equation data, 1 for 9,848 of 10,455
 definitions, at most 25) and each call's moves and brings (`eqs-moved`: 0 to 5
 in the equation slice's data, `List.merge`'s eq_def, splitter and three
-equations the most). Tested in `tests/lib/lib.fs` (both engines): a sum, the
+equations the most). Since 2026-12-05 (Forth review of simp family slice 3,
+finding 1) also the five hand loops it replaced, with the sizes their code
+bounds (not counted on a run): `front/app-builder.fs`'s `abl-fold` (mkAppN:
+`lf-mk-app-n`'s 2 to 6 arguments, at most `abl-most`, 16; `lf-mk-app-cells`'s
+equation, `calc` and congruence arguments); `front/elab-data.fs`'s
+`ed-key-hash` (an eliminator's target types); `lib/memo.fs`'s `memo-hash`
+(every memo lookup and rehash, the hottest caller: a key of 1, 2 or 3 cells,
+the kernel's caches 2 and its replace memo 3); `author/export.fs`'s
+`lfx-params` (a declaration's universe parameters, 0 to 2 in the author
+examples); and `import/snapshot-tier.fs`'s `tier-sections-free` (the heap
+blocks a snapshot tier file owns, at most 7 of its 12). `app-builder.fs`'s
+`abm-synths` keeps its loop: it finds its frame again for each instance,
+because synthesis may grow the slab that holds the frame. Tested in `tests/lib/lib.fs` (both engines): a sum, the
 order (a step that keeps the last two), none for 0 and a negative count, the
 return stack; faults `ce-cells-each-xt-below` (the step finding the xt under its
 value, `eqs-each`'s shape) and `ce-cells-each-last-lost`; `eqns.fs`'s faults

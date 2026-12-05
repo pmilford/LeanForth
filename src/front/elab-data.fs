@@ -604,9 +604,10 @@ create ed-messages
 : ed-key! ( i key -- )
   >r dup elab-eliminator@ drop r@ ed-key-kind ! elab-eliminator-types r@ ed-key-types# !
   r> ed-key-types ! ;
-: ed-key-cells ( key -- addr u ) dup ed-key-types @ swap ed-key-types# @ cells ;
+: ed-key-types@ ( key -- addr n ) ed-key-types cell-pair@ ;   \ ed-key-types# next
+: ed-key-cells ( key -- addr u ) ed-key-types@ cells ;
 : ed-key-hash ( key -- h )
-  dup ed-key-kind @ hash-fmix swap ed-key-cells bounds ?do i @ hash-step 1 cells +loop ;
+  dup ed-key-kind @ hash-fmix swap ed-key-types@ ['] hash-step cells-each ;
 : ed-same-kind? ( key1 key2 -- flag ) ed-key-kind @ swap ed-key-kind @ = ;
 : ed-same-key? ( key1 key2 -- flag )
   2dup ed-same-kind? >r ed-key-cells rot ed-key-cells compare 0= r> and ;

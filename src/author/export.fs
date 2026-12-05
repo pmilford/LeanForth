@@ -307,7 +307,7 @@ lf-tag-app lf-tag-bvar lf-tag-constant lf-tag-pi 4 lf-tags constant lfx-before-i
 \ Declarations: {"thm":{...}}, {"def":{...}}, {"axiom":{...}}.
 : lfx-params ( decl -- )
   s" levelParams" lfx-key lfx-w jw-open-array dup lf-fdecl-universe
-  swap lf-fdecl-universes @ 0 ?do dup i cells + @ lfx-u loop drop lfx-w jw-close-array ;
+  swap lf-fdecl-universes @ ['] lfx-u cells-each lfx-w jw-close-array ;
 : lfx-all ( decl -- )
   s" all" lfx-key lfx-w jw-open-array lf-fdecl-name @ lfx-u lfx-w jw-close-array ;
 : lfx-head ( decl -- ) dup lfx-params lf-fdecl-name @ s" name" lfx-member ;

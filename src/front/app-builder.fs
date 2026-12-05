@@ -150,7 +150,7 @@ abl-most cells context-record: abl-cells
 : lf-mk-const0 ( c-addr u -- e ) 0 lf-mk-const ;
 : lf-mk-const1 ( c-addr u l -- e ) 1 lf-mk-const ;
 : lf-mk-app ( f a -- e ) lf-term-app lf-made! ;
-: abl-fold ( f addr n -- e ) 0 ?do dup i cells + @ >r swap r> lf-mk-app swap loop drop ;
+: abl-fold ( f addr n -- e ) ['] lf-mk-app cells-each ;
 : lf-mk-app-n ( f a1..an n -- e ) abl-stored abl-fold ;
 : lf-mk-app-cells ( f addr n -- e ) abl-fold ;
 : abl-app2 ( a b f -- e ) >r swap r> swap lf-mk-app swap lf-mk-app ;   \ mkApp2 f a b
@@ -330,6 +330,9 @@ end-structure
 \ synthesize", synth.fs's lf-synth-instance!), the result instantiated
 \ and closed.
 : abm-synth ( mvar -- ) dup lf-mvar-type drop lf-synth-instance! lf-mvar-assign lf-must ;
+\ Not cells-each: abm is found again for each instance, because
+\ lf-synth-instance! reaches defeq's deferred hooks, which may open a nested
+\ mkAppM frame and grow abm-frames, and a RESIZE may move this frame.
 : abm-synths ( -- ) abm abm-insts# @ 0 ?do abm abm-insts i cells + @ abm-synth loop ;
 : abl-assignable? ( leaf -- flag )
   dup lf-mvar? if lf-mvar-assignable? else drop false then ;

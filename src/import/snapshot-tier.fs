@@ -70,6 +70,7 @@
 \ whatever BASE is, then restores it.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
+require ../lib/bounds.fs
 require ../lib/outcome.fs
 require ../lib/u32.fs
 require ../lib/slab.fs
@@ -154,8 +155,10 @@ end-structure
   dup tf-owned @ tf-blocks# = if 2drop outcome-full no-result exit then
   swap 1 max allocate if 2drop outcome-full no-result exit then
   tuck swap tf-own outcome-ok ;
+: tf-owned-blocks ( tf -- addr n ) dup tf-blocks swap tf-owned @ ;
+: tf-block-free ( addr -- ) free drop ;
 : tier-sections-free ( tf -- )
-  dup tf-owned @ 0 ?do dup tf-blocks i cells + @ free drop loop 0 swap tf-owned ! ;
+  dup tf-owned-blocks ['] tf-block-free cells-each 0 swap tf-owned ! ;
 \ n 32-bit fields at addr as little-endian bytes: a copy the record owns,
 \ or addr itself where packed memory already is so (tf-le).
 : tf-copy ( addr n tf -- addr' outcome )

@@ -109,8 +109,7 @@ lf-lib-private set-current
 \ A cell into a hash: its low 32 bits, then its high bits when any is set
 \ (two shifts: one by the cell's width would be ambiguous on a 32-bit host).
 : memo-mix ( h x -- h' ) tuck hash-step swap 16 rshift 16 rshift ?dup if hash-step then ;
-: memo-hash ( key memo -- h )
-  0 swap memo-kcells @ 0 ?do over i cells + @ memo-mix loop nip ;
+: memo-hash ( key memo -- h ) memo-kcells @ 0 -rot ['] memo-mix cells-each ;
 \ The table's hooks: entry n's hash, and whether its key is the one at key
 \ (the table is the memo's first field, so htab is the memo).
 : memo-rehash ( n htab -- h ) tuck memo-entry swap memo-hash ;
@@ -177,7 +176,7 @@ lf-lib-private set-current
   1 over memo-entries slab-claim ok-then? 0= if >r drop 2drop 0 r> exit then
   swap memo-enter outcome-ok ;
 : memo-place ( key memo -- a-addr outcome )
-  2dup memo-look if rot drop swap memo-value-at outcome-ok else swap memo-add then ;
+  2dup memo-look if swap memo-value-at nip outcome-ok else swap memo-add then ;
 lf-lib set-current
 \ The value cells of key's entry, found (whatever the check hook says) or
 \ added, for the caller to write: a-addr and ok; or 0 and full (no room,

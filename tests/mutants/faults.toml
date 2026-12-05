@@ -1558,7 +1558,7 @@ reason = "a sparse index is taken as its ordinal: a reference to it then names n
 [[fault]]
 id = "ndjson-index-repeat-ignored"
 file = "src/lib/memo.fs"
-old = '''  2dup memo-look if rot drop swap memo-value-at outcome-ok else swap memo-add then ;'''
+old = '''  2dup memo-look if swap memo-value-at nip outcome-ok else swap memo-add then ;'''
 new = '''  2dup memo-look if drop nip memo-probe outcome-ok else swap memo-add then ;'''
 test = "$GFORTH tests/core/ndjson.fs"
 reason = "an index given again keeps naming the first record, where Lean's Export.Parse takes the later one"
@@ -5807,7 +5807,7 @@ quick = true
 [[fault]]
 id = "lf-export-level-params-reversed"
 file = "src/author/export.fs"
-old = '''  swap lf-fdecl-universes @ 0 ?do dup i cells + @ lfx-u loop drop lfx-w jw-close-array ;'''
+old = '''  swap lf-fdecl-universes @ ['] lfx-u cells-each lfx-w jw-close-array ;'''
 new = '''  swap lf-fdecl-universes @ dup 0 ?do over over 1- i - cells + @ lfx-u loop 2drop lfx-w jw-close-array ;'''
 test = "GFORTH=$GFORTH python3 tests/author/check_author.py --records"
 reason = "H1: a declaration's universe parameters reversed: PairSort.{v, u} for PairSort.{u, v}"
@@ -18609,7 +18609,7 @@ reason = "a value the check hook refuses (stale) is found"
 [[fault]]
 id = "lib-memo-overwrite-lost"
 file = "src/lib/memo.fs"
-old = '''  2dup memo-look if rot drop swap memo-value-at outcome-ok else swap memo-add then ;'''
+old = '''  2dup memo-look if swap memo-value-at nip outcome-ok else swap memo-add then ;'''
 new = '''  2dup memo-look if drop nip memo-probe outcome-ok else swap memo-add then ;'''
 test = "$GFORTH tests/lib/memo.fs"
 reason = "a put of a key present writes beside the entry: the old value stays"
