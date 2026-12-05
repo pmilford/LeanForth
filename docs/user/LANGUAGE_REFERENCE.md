@@ -4268,6 +4268,12 @@ that became `True` gone (`w-true.lf`); `'*` in brackets, 515. Not supported yet 
 and an arrow between two propositions (`h : a + 0 = a → p`, `u-arrow.lf`, which Lean
 accepts); and every case `by-simp` refuses (D.12).
 
+**On all of Init.** `make reference-simp-init` (part of `make daily`) runs Init's 121 one-line
+`simp_all` proofs as LeanForth text too, beside `simp`'s: with Init's equation layer
+(`SIMP_INIT_EQNS=1`) 118 can be written, 96 are accepted with pinned Lean's term node for node
+and none with another term; 15 answer 99, 10 of them for unification LeanForth does not do yet
+and 2 for the contextual arrow above (2026-12-05).
+
 ---
 
 ## E. Vocabulary tools

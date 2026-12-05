@@ -14,9 +14,10 @@ WORK a folder for the texts and the runs.
 
 1. N: the theorems of shape `simp` and `simp [..]`, and (simp family slice 3c) the shape simpa:
    `simpa`, `simpa [..]` and `simpa only [..]`, each with or without `using e` (written only when
-   e is a name); each one that can be written is a file WORK/lf/si_NNNN.lf with by-simp,
-   by-simp[ ... ] or simpa's word. The report gives N, written, equal (K), different and not
-   supported yet for each shape too.
+   e is a name), and (simp family slice 4b) the shape simp_all: `simp_all`, `simp_all [..]`,
+   `simp_all only` and `simp_all only [..]`; each one that can be written is a file
+   WORK/lf/si_NNNN.lf with by-simp, by-simp[ ... ], simpa's word or simp_all's. The report
+   gives N, written, equal (K), different and not supported yet for each shape too.
 2. tests/front/simp-init.fs (Gforth 1.0) runs every file against EXPORT and DATA in one process:
    ok, or the authoring error with the backtrace of its first unsupported throw.
 3. The texts that ran go into one file, WORK/ran.lf, checked by bin/leanforth's own check
@@ -96,6 +97,10 @@ REASONS = [
     ("simp/main.fs", "sm-beta-check", None, "reduceStep: beta behind an annotation"),
     ("simp/main.fs", "sm-zeta-check", None, "reduceStep: a let (zeta)"),
     ("simp/main.fs", "sm-reduce", None, "reduceStep: past reduce's bound"),
+    ("simp/main.fs", "sm-bind", "sm-proof-binder? if lf-unported",
+     "contextual (simp_all): a binder over a proof"),
+    ("simp/main.fs", "sm-arrow", "sm-ctx-arrow? if lf-unported",
+     "contextual (simp_all): an arrow between two propositions"),
     ("simp/main.fs", None, None, "walk (main.fs {word})"),
     ("simp/dsimp.fs", "dsp-pre", None, "dsimp: an annotation (mdata) node"),
     ("simp/dsimp.fs", "dsp-check", None, "dsimp: a dsimproc's continue with a new term"),
@@ -112,7 +117,8 @@ REASONS = [
 GROUPS = [("simproc family", ("simproc family",)), ("left-out helper", ("left-out",)),
           ("conditional rule", ("conditional",)), ("unfold", ("unfold",)),
           ("matcher", ("matcher",)), ("<- theorem item", ("with <-",)),
-          ("isDefEq", ("unification",)), ("congruence", ("congruence",))]
+          ("isDefEq", ("unification",)), ("congruence", ("congruence",)),
+          ("contextual", ("contextual",))]
 
 
 class Failure(Exception):
@@ -200,7 +206,8 @@ def simprocs_listed(data):
                   for t in found ^ listed)
 
 
-SHAPES = ("bare", "brackets", "simpa")
+SHAPES = ("bare", "brackets", "simpa", "simp_all")
+WORD = {"simpa": "by-simpa", "simp_all": "by-simp-all"}   # a shape's word (simp's otherwise)
 
 
 def lean_rows(path):
@@ -443,7 +450,7 @@ def main(argv):
             unsupported_names[n] = why
             detail[n] = why
         else:
-            word = "by-simpa" if row["shape"] == "simpa" else "by-simp"
+            word = WORD.get(row["shape"], "by-simp")
             where = word if line == by_simp else "statement"
             errors[f"error {code} at the {where}"] += 1
             detail.setdefault(n, f"error {code} at the {where}")
@@ -471,7 +478,7 @@ def main(argv):
     for shape, c in shapes.items():
         print(f"  shape {shape}: N {c['N']}, written {c['written']}, equal {c['K']}, different "
               f"{c['different']}, not supported yet {c['unsupported']}")
-        if shape == "simpa":   # the few of the new shape by reason (all shapes' in report.json)
+        if shape in WORD:   # the few of the newer shapes by reason (all shapes' in report.json)
             for why, count in c["reasons"].items():
                 print(f"    {count:4d}  {why}")
     print(f"  U = {sum(unsupported.values())} not supported yet (99) by reason group: "

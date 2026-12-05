@@ -11,7 +11,9 @@
 -- `]`), and (simp family slice 3c) `:= by simpa`, `simpa [..]` or `simpa
 -- only [..]`, each with or without `using e`, which it re-runs as the
 -- tactic itself (evalTactic: Lean's evalSimpa) and writes as LeanForth
--- text only when e is a name. For each simp one it introduces as many binders as the stored value has
+-- text only when e is a name, and (simp family slice 4b) `:= by simp_all`,
+-- `simp_all [..]`, `simp_all only` or `simp_all only [..]`, re-run as the
+-- tactic itself too (evalSimpAll). For each simp one it introduces as many binders as the stored value has
 -- leading lambdas, elaborates the tactic text with Lean's own mkSimpContext
 -- in the theorem's namespace (plus the module's top-level `open`s), and runs
 -- Simp.main on the target with the default methods, the discharger wrapped
@@ -153,12 +155,29 @@ def simpaParts (tac : String) : Option (Bool × Option String × Option String) 
   if !(r.startsWith "using ") then return none
   return some (only, items, some (strim (sdrop r 6)))
 
+-- `simp_all`, `simp_all [..]`, `simp_all only` and `simp_all only [..]`
+-- (simp family slice 4b): whether only and the bracket's text, or none for
+-- any other text (simp_all?, simp_all!, a configuration, a bracket holding
+-- `]`, text after the bracket).
+def simpAllParts (tac : String) : Option (Bool × Option String) := Id.run do
+  if !(tac == "simp_all" || tac.startsWith "simp_all ") then return none
+  let mut r := strim (sdrop tac 8)
+  let only := r == "only" || r.startsWith "only "
+  if only then r := strim (sdrop r 4)
+  if r == "" then return some (only, none)
+  if !(r.startsWith "[" && r.endsWith "]") then return none
+  let inner := sdropRight (sdrop r 1) 1
+  if inner.any (· == ']') then return none
+  return some (only, some inner)
+
 -- A shape's bracket items, split.
 def itemsOf (tac : String) : List String :=
-  match simpaParts tac with
-  | some (_, some s, _) => splitItems s
-  | some _ => []
-  | none => match tac.splitOn "[" with
+  match simpaParts tac, simpAllParts tac with
+  | some (_, some s, _), _ => splitItems s
+  | some _, _ => []
+  | none, some (_, some s) => splitItems s
+  | none, some _ => []
+  | none, none => match tac.splitOn "[" with
     | [_, rest] => splitItems (sdropRight rest 1)
     | _ => []
 
@@ -525,9 +544,12 @@ def lfText (i : TheoremVal) (name tac : String) (fvars : Array FVarId) (g : MVar
     match ← lfItem names item with
     | .ok s => items := items.push s
     | .error w => return .error s!"bracket: {w}"
-  let t ← match simpaParts tac with
-    | none => pure (if tac == "simp" then "by-simp" else s!"by-simp[ {lfJoin items.toList} ]")
-    | some (only, its, using?) =>
+  let t ← match simpaParts tac, simpAllParts tac with
+    | none, some (only, its) => pure <|
+      if only then s!"by-simp-all-only[ {lfJoin items.toList} ]"
+      else if its.isSome then s!"by-simp-all[ {lfJoin items.toList} ]" else "by-simp-all"
+    | none, none => pure (if tac == "simp" then "by-simp" else s!"by-simp[ {lfJoin items.toList} ]")
+    | some (only, its, using?), _ =>
       let word := "by-simpa" ++ (if only then "-only" else "") ++ (if using?.isSome then "-using" else "")
       let word := if its.isSome then s!"{word}[ {lfJoin items.toList} ]" else word
       match using? with
@@ -677,14 +699,17 @@ def runSimp (i : TheoremVal) (tac : String) (withItems : Bool) (lfName : String 
         let lf ← lfText i lfName tac fvars g
         let feats ← featsOf i fvars g tac
         res.modify ({ · with lf, feats })
-      -- simpa: the tactic itself (Lean's evalSimpa), its failure recorded
-      -- with the text kept (a text LeanForth then accepts is a BUG).
-      if (simpaParts tac).isSome then
+      -- simpa and simp_all: the tactic itself (Lean's evalSimpa,
+      -- evalSimpAll), its failure recorded with the text kept (a text
+      -- LeanForth then accepts is a BUG).
+      let whole := if (simpaParts tac).isSome then some "simpa"
+        else if (simpAllParts tac).isSome then some "simp_all" else none
+      if let some kind := whole then
         try
           evalTactic stx
           if (← getUnsolvedGoals).isEmpty then res.modify ({ · with closed := true })
           else res.modify ({ · with why := "unsolved" })
-        catch e => res.modify ({ · with why := s!"simpa-fails:{errClass (← e.toMessageData.toString)}" })
+        catch e => res.modify ({ · with why := s!"{kind}-fails:{errClass (← e.toMessageData.toString)}" })
         return
       let r ← mkSimpContext stx (eraseLocal := false)
       let target ← instantiateMVars (← g.getType)
@@ -746,11 +771,13 @@ def afterAssign (t : String) : Option String := Id.run do
   return none
 
 -- `simp`, `simp [..]` or `simp only [..]` with its shape, simpa's
--- one-liners (simpaParts) as the shape simpa, or none.
+-- one-liners (simpaParts) as the shape simpa, simp_all's (simpAllParts)
+-- as the shape simp_all, or none.
 def shapeOf (rest : String) : Option (String × String) :=
   if rest.any (· == '\n') || !rest.startsWith " by simp" then none else
   let tac := strim (sdrop rest 4)
   if (simpaParts tac).isSome then some ("simpa", tac)
+  else if (simpAllParts tac).isSome then some ("simp_all", tac)
   else if tac == "simp" then some ("bare", tac)
   else if tac.startsWith "simp [" && tac.endsWith "]" && (sdropRight (sdrop tac 6) 1).all (· != ']') then
     some ("brackets", tac)
@@ -814,8 +841,8 @@ def oneTheorem (env : Environment) (mod : Name) (_ls : Array String) (n : Name) 
     let funextNested := (v.find? fun s => s.isAppOf ``funext &&
       ((s.getAppArgs.back?.map (·.find? (·.isAppOf ``funext))).join).isSome).isSome
     -- the ablation: reduceStep's proj, iota/matcher and let steps off (not
-    -- for simpa, whose run is the tactic itself)
-    let abl ← if shape == "simpa" then pure "not-run" else
+    -- for simpa and simp_all, whose run is the tactic itself)
+    let abl ← if shape == "simpa" || shape == "simp_all" then pure "not-run" else
       match ← runCore env ns opens (runSimp i ("simp -iota -proj -zeta" ++ sdrop tac 4) false) with
       | .error m => pure s!"fails:{errClass m}"
       | .ok r2 => pure (if !r2.closed then s!"fails:{r2.why}" else if r2.value == v then "same" else "differs")
