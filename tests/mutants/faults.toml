@@ -15356,8 +15356,8 @@ reason = "FE1c review M3: a quasi-pattern assignment without Lean's isTypeCorrec
 [[fault]]
 id = "fe-defeq-taint-ignored"
 file = "src/front/defeq.fs"
-old = '''  df df-taint @ if drop outcome-unsupported de-abort exit then'''
-new = '''  false if drop outcome-unsupported de-abort exit then'''
+old = '''  df df-taint @ if drop c" processAssignment' (level taint)" de-refuse exit then'''
+new = '''  false if drop c" processAssignment' (level taint)" de-refuse exit then'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "FE1c review M3: processAssignment' retries after a level comparison failed on ?u"
 
@@ -15444,8 +15444,8 @@ reason = "FE1c review M3: isDefEqMVarSelf tries constApprox on a read-only metav
 [[fault]]
 id = "fe-defeq-hints-off"
 file = "src/front/defeq.fs"
-old = '''  de-hint-free? ok-then? 0= if de-abort exit then
-  0= if outcome-unsupported de-abort then ;'''
+old = '''  de-hint-free? c" tryUnificationHints" de-as ok-then? 0= if de-abort exit then
+  0= if c" tryUnificationHints" de-refuse then ;'''
 new = '''  drop ;'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "FE1c review M3/L4: a failure under a definition head ignores unification hints"
@@ -16942,7 +16942,7 @@ reason = "review s1-meta-b H2: a refused decode gives its handle with full, whic
 [[fault]]
 id = "fe-defeq-named-unguarded"
 file = "src/front/defeq.fs"
-old = '''  lf-menv-find de-must if de-data true else drop false then ;'''
+old = '''  lf-menv-find c" getConstInfo" de-as de-must if de-data true else drop false then ;'''
 new = '''  lf-menv-find drop de-data true ;'''
 test = "$GFORTH tests/front/menv-run.fs"
 reason = "review s1-meta-b H2: isDefEqUnitLike reads a constructor's data whose decode was refused"
@@ -17063,7 +17063,7 @@ equivalent = "getDecLevel normalizes first, as Lean's does: an imax whose right 
 [[fault]]
 id = "fe-defeq-synth-flag"
 file = "src/front/defeq.fs"
-old = ''': de-synth-pending ( mvar -- ) de-synth-try if outcome-unsupported de-abort then ;'''
+old = ''': de-synth-pending ( mvar -- ) de-synth-try if c" unstuckMVar" de-refuse then ;'''
 new = ''': de-synth-pending ( mvar -- ) de-synth-try drop ;'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "review s1-meta-b M3 (F17): a synthPending hook that fills the metavariable is ignored, so the retry Lean makes is skipped"
@@ -17740,8 +17740,8 @@ reason = "a table key's placeholder assignments are kept: the goal's metavariabl
 [[fault]]
 id = "fe-defeq-nested-not-restored"
 file = "src/front/defeq.fs"
-old = '''  de-aside dup ok? 0= if nip nip false swap exit then drop catch de-back throw ;'''
-new = '''  de-aside dup ok? 0= if nip nip false swap exit then drop catch throw ;'''
+old = '''  catch df df-why @ de-back swap throw de-kept ;'''
+new = '''  catch df df-why @ swap throw de-kept ;'''
 test = "$GFORTH tests/front/synth.fs"
 reason = "the unification that called a synthesis hook is not brought back: it goes on with the nested search's machine"
 
@@ -18388,8 +18388,8 @@ reason = "S2: a call leaves the transparency its last part ran at (instances aft
 [[fault]]
 id = "fe-delta-heuristic-skipped"
 file = "src/front/defeq-delta.fs"
-old = '''  dd-mvars? if true exit then de-x dd-nontrivial? dup de-aborted? or if exit then'''
-new = '''  false exit de-x dd-nontrivial? dup de-aborted? or if exit then'''
+old = '''  dd-mvars? if drop true exit then dup dd-nontrivial? dup de-aborted? or if nip exit then'''
+new = '''  drop false exit dup dd-nontrivial? dup de-aborted? or if nip exit then'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "S2: tryHeuristic never compares the arguments first: id ?n against id k unfolds both sides, where pinned Lean unfolds nothing"
 
@@ -19951,8 +19951,8 @@ reason = "review s2-unfold-a H1: whnfAtMostI keeps implicit transparency, so whn
 [[fault]]
 id = "fe-defeq-expensive-at-defeq"
 file = "src/front/defeq.fs"
-old = '''  else ['] de-exp-nat ['] de-whnf-c de-rewhnf then ;'''
-new = '''  else ['] de-exp-nat ['] de-whnf de-rewhnf then ;'''
+old = ''': de-proj-rest ( -- ) ['] de-exp-nat ['] de-whnf-c de-rewhnf ;'''
+new = ''': de-proj-rest ( -- ) ['] de-exp-nat ['] de-whnf de-rewhnf ;'''
 test = "GFORTH=$GFORTH python3 tests/front/check_defeq.py --golden"
 reason = "review s2-unfold-a M1: isExprDefEqExpensive's whnfCore reduces a projection's structure by whnfAtMostI, so k =?= (id P (Prod.mk (fun x => x) 0)).1 k answers unsupported where Lean's whnfCore (proj := yesWithDelta) gives true"
 
@@ -20007,8 +20007,9 @@ reason = "review s2-unfold-a re-check M2-new: an index of a second smart-unfoldi
 [[fault]]
 id = "fe-defeq-whnf-c-default"
 file = "src/front/defeq.fs"
-old = ''': de-whnf-c ( t -- t' flag ) ['] lf-whnf-core de-mode-at de-must ;'''
-new = ''': de-whnf-c ( t -- t' flag ) ['] lf-whnf-core lf-tr-default lf-meta-at de-must ;'''
+old = ''': de-whnf-c ( t -- t' flag ) ['] lf-whnf-core de-mode-at c" whnfCore" de-as de-must ;'''
+new = ''': de-whnf-c ( t -- t' flag ) ['] lf-whnf-core lf-tr-default lf-meta-at c" whnfCore" de-as
+  de-must ;'''
 test = "GFORTH=$GFORTH python3 tests/front/check_defeq.py --golden"
 reason = "review s2-unfold-a re-check M1-new: isExprDefEqExpensive's whnfCore runs at default whatever the call's transparency, so at reducible and instances k =?= (id P (Prod.mk (fun x => x) 0)).1 k unfolds id and answers true (pinned Lean: false)"
 
@@ -20307,8 +20308,8 @@ reason = "S2 4 (introN): an alternative's fields all taken as explicit, whatever
 [[fault]]
 id = "s2-hint-fuel-unsupported"
 file = "src/front/defeq.fs"
-old = '''  de-hint-free? ok-then? 0= if de-abort exit then'''
-new = '''  de-hint-free? ok-then? 0= if drop false then'''
+old = '''  de-hint-free? c" tryUnificationHints" de-as ok-then? 0= if de-abort exit then'''
+new = '''  de-hint-free? c" tryUnificationHints" de-as ok-then? 0= if drop false then'''
 test = "$GFORTH tests/front/s2-sweeps.fs"
 reason = "review s2-tactics fix round: the hint key's whnfR running out of fuel reported as not supported yet (93), where the run is out of fuel (91)"
 
