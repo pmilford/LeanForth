@@ -102,6 +102,22 @@ T{ succ ?n app gs unknown ?n app gs fk ?n app gs ?n idn gs
 T{ 0 s" Nat.add" cn ?n app fk app gs ?n to-byte gs nat gs
    -> false outcome-ok false outcome-ok false outcome-ok }T
 T{ ?n lf-annot-match lf-annot made gs -> ?n true outcome-ok }T
+\ Without a metavariable (a let variable's value may hold one: Lean's
+\ hasExprMVar does not look) a definition or a theorem has none; a
+\ theorem not named S.toP (Eq.symm) none; one so named (gs-thm, white-box
+\ with BitVec.toFin's declaration) unsupported: the auxiliary parent
+\ projection to a Prop is a theorem.
+T{ 0 s" Nat.add" cn fy app fk app gs lv1 1 s" Eq.symm" cn nat app fy app gs
+   lv1 1 s" Eq.symm" cn nat app ?n app gs -> false outcome-ok false outcome-ok false outcome-ok }T
+T{ ws-todo slab-clear ?n s" BitVec.toFin" menv-decl gs-thm -> outcome-unsupported gs-out }T
+T{ ?n s" BitVec.toFin" menv-decl lf-kind-theorem gs-plain -> outcome-unsupported gs-out }T
+\ A class projection without a metavariable, its instance a let variable
+\ whose value is ?n: none (Lean's hasExprMVar test comes first).
+T{ nat fy fk fk add-of gs -> false outcome-ok }T
+\ gs-class (white-box) of a definition without a projection's numParams:
+\ no instance looked at, its explicit arguments first to last.
+T{ ws-todo slab-clear 0 s" Nat.add" cn ?n app fk app wc-args lf-meta-spine 2drop
+   s" Nat.add" menv-decl gs-class ws-todo slab-pop ws-todo slab-count -> ?n gs-on fk 0 }T
 \ An auxiliary parent projection maybe (gs-aux?, white-box): a name S.toP
 \ with hints abbrev (BitVec.toFin's), not one of another hint
 \ (UInt32.toNat) or name (Nat.add); its refusal and its none.

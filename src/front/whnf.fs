@@ -1016,10 +1016,19 @@ constant wc-resumers
 : gs-defn ( e d -- x code )
   swap lf-meta-mvar-free? if drop gs-pop exit then
   dup lf-menv-proj-fn? ['] gs-fn? gs-ok2 ;
+\ A theorem (an opaque constant if unsafe) named S.toP may be the
+\ auxiliary parent projection to a Prop (Elab/Structure.lean:1420):
+\ unsupported; any other kind (a constructor, an axiom) has none.
+: gs-to-pop ( d -- x code ) ws-to-name? outcome-unsupported and gs-or-pop ;
+: gs-thm ( e d -- x code ) swap lf-meta-mvar-free? if drop gs-pop else gs-to-pop then ;
+: gs-prop? ( kind -- flag ) dup lf-kind-theorem = swap lf-kind-opaque = or ;
+: gs-plain ( e d kind -- x code )
+  dup lf-kind-definition = if drop gs-defn exit then
+  gs-prop? if gs-thm else 2drop gs-pop then ;
+: gs-quot ( e d -- x code ) nip gs-quot-at gs-whnf-at ;
 : gs-kind ( e d -- x code )
   dup wc-recursor? if nip gs-rec exit then
-  dup lf-menv-kind dup lf-kind-quotient = if drop nip gs-quot-at gs-whnf-at exit then
-  lf-kind-definition = if gs-defn else 2drop gs-pop then ;
+  dup lf-menv-kind dup lf-kind-quotient = if drop gs-quot else gs-plain then ;
 \ The head's declaration (find?): none for an unknown constant.
 : gs-known ( e d true | e false -- x code ) if gs-kind else drop gs-pop then ;
 : gs-const ( e head -- x code ) lf-meta-const-known ['] gs-known gs-ok2 ;

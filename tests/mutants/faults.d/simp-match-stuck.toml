@@ -1,0 +1,163 @@
+# Planted faults of getStuckMVar? complete (simp batch 2, task S): whnf.fs's
+# lf-meta-stuck-mvar, arm by arm (WHNF.lean:295-377), and defeq.fs's
+# isDefEqOnFailure calling it (de-stuck-mvar).
+
+# ---- whnf.fs: the walk and its waiting arguments
+[[fault]]
+id = "sms-budget-unspent"
+file = "src/front/whnf.fs"
+old = '''  lf-meta-spend? 0= if drop outcome-exhausted gs-out exit then
+  dup lf-term-root? 0= if drop outcome-invalid gs-out exit then
+  lf-annot-strip'''
+new = '''  dup lf-term-root? 0= if drop outcome-invalid gs-out exit then
+  lf-annot-strip'''
+test = "$GFORTH tests/front/defeq-stuck.fs"
+reason = "a getStuckMVar? step spends none of meta-config.fs's budget: no budget left answers the metavariable, not exhausted"
+
+[[fault]]
+id = "sms-mdata-kept"
+file = "src/front/whnf.fs"
+old = '''  lf-annot-strip dup ws-reaches-none? ['] gs-reach gs-ok2 ;'''
+new = '''  dup ws-reaches-none? ['] gs-reach gs-ok2 ;'''
+test = "$GFORTH tests/front/defeq-stuck.fs"
+reason = "an annotation (mdata) is not looked through (WHNF.lean:324): an annotated metavariable answers none"
+
+[[fault]]
+id = "sms-marker-passed"
+file = "src/front/whnf.fs"
+old = '''  ws-todo slab-pop dup -1 = if drop outcome-unsupported gs-out else gs-on then ;'''
+new = '''  ws-todo slab-pop gs-on ;'''
+test = "$GFORTH tests/front/defeq-stuck.fs"
+reason = "an argument past the data's binder kinds (getFunInfo reduces the type) is looked at as the term -1, invalid, not unsupported"
+
+[[fault]]
+id = "sms-failure-ignored"
+file = "src/front/whnf.fs"
+old = '''  over ok? if nip execute else drop nip nip gs-out then ;'''
+new = '''  drop execute ;'''
+test = "$GFORTH tests/front/defeq-stuck.fs"
+reason = "a decode failure of a step (a class projection's facts without the data) is dropped: none, not unsupported"
+
+[[fault]]
+id = "sms-part-not-reduced"
+file = "src/front/whnf.fs"
+old = ''': gs-whnf ( part -- x code ) lf-meta-whnf gs-then ;'''
+new = ''': gs-whnf ( part -- x code ) gs-on ;'''
+test = "$GFORTH tests/front/defeq-stuck.fs"
+reason = "the parts Lean reduces by whnf (a major premise, a projection's structure, an instance) are looked at unreduced: (fun y => y) ?n has none"
+
+[[fault]]
+id = "sms-head-no-recheck"
+file = "src/front/whnf.fs"
+old = '''  dup lf-meta-head dup lf-mvar? if nip gs-mvar else drop gs-on then ;'''
+new = '''  lf-meta-head gs-mvar ;'''
+test = "$GFORTH tests/front/defeq-stuck.fs"
+reason = "an assigned metavariable at the head answers its value's head, where Lean looks at the instantiated term again (WHNF.lean:327-330)"
+
+# ---- whnf.fs: recursors and quotients (isRecStuck?, isQuotRecStuck?)
+[[fault]]
+id = "sms-rec-k-looked-at"
+file = "src/front/whnf.fs"
+old = '''  lf-menv-data wc wc-data ! wc-k? if gs-pop else wc-major-at gs-whnf-at then ;'''
+new = '''  lf-menv-data wc wc-data ! wc-major-at gs-whnf-at ;'''
+test = "$GFORTH tests/front/defeq-stuck.fs"
+reason = "a K-like recursor (Eq.rec) looks at its major premise, where Lean's isRecStuck? answers none (WHNF.lean:296-298)"
+
+[[fault]]
+id = "sms-quot-lift-at-4"
+file = "src/front/whnf.fs"
+old = '''  lf-menv-name lf-name-text 2dup s" lift" compare 0= if 2drop 5 exit then'''
+new = '''  lf-menv-name lf-name-text 2dup s" lift" compare 0= if 2drop 4 exit then'''
+test = "$GFORTH tests/front/defeq-stuck.fs"
+reason = "Quot.lift's major premise is argument 5 (WHNF.lean:317), not 4"
+
+[[fault]]
+id = "sms-quot-ind-at-3"
+file = "src/front/whnf.fs"
+old = '''  s" ind" compare if -1 else 4 then ;'''
+new = '''  s" ind" compare if -1 else 3 then ;'''
+test = "$GFORTH tests/front/defeq-stuck.fs"
+reason = "Quot.ind's major premise is argument 4 (WHNF.lean:318), not 3"
+
+# ---- whnf.fs: projection functions and their arguments
+[[fault]]
+id = "sms-args-reversed"
+file = "src/front/whnf.fs"
+old = ''': gs-arg-back ( d k -- d outcome ) wc-args slab-count 1- swap - over swap gs-arg ;'''
+new = ''': gs-arg-back ( d k -- d outcome ) over swap gs-arg ;'''
+test = "$GFORTH tests/front/defeq-stuck.fs"
+reason = "a class projection's explicit arguments looked at from the last: Add.add Nat _ ?n ?h answers ?h, Lean's loop ?n"
+
+[[fault]]
+id = "sms-implicit-looked-at"
+file = "src/front/whnf.fs"
+old = '''  lf-binder-default = if wc-args lf-meta-arg ws-todo slab-push else drop outcome-ok then ;'''
+new = '''  drop wc-args lf-meta-arg ws-todo slab-push ;'''
+test = "$GFORTH tests/front/defeq-stuck.fs"
+reason = "every argument of a class projection looked at, where Lean looks only at the explicit ones (pinfo.isExplicit)"
+
+[[fault]]
+id = "sms-past-kinds-none"
+file = "src/front/whnf.fs"
+old = '''  ws-reaches-none? ok-then? 0= if exit then if outcome-ok else -1 ws-todo slab-push then ;'''
+new = '''  ws-reaches-none? ok-then? 0= if exit then drop outcome-ok ;'''
+test = "$GFORTH tests/front/defeq-stuck.fs"
+reason = "an argument past the data's binder kinds answers none, where getFunInfo's reduced type may count it explicit: unsupported"
+
+[[fault]]
+id = "sms-instance-skipped"
+file = "src/front/whnf.fs"
+old = '''  lf-menv-proj-params 0= if -1 then gs-whnf-at ;'''
+new = '''  drop gs-pop ;'''
+test = "$GFORTH tests/front/defeq-stuck.fs"
+reason = "a class projection's instance is not looked at first (WHNF.lean:350-352): Add.add Nat ?q k k has none"
+
+[[fault]]
+id = "sms-any-proj-fn"
+file = "src/front/whnf.fs"
+old = ''': gs-class? ( d flag -- x code ) if gs-class else drop gs-pop then ;'''
+new = ''': gs-class? ( d flag -- x code ) drop gs-class ;'''
+test = "$GFORTH tests/front/defeq-stuck.fs"
+reason = "a projection function of no class (Array.toList) looks at its arguments, where Lean answers none unless fromClass"
+
+[[fault]]
+id = "sms-mvar-free-looked-at"
+file = "src/front/whnf.fs"
+old = '''  swap lf-meta-mvar-free? if drop gs-pop exit then
+  dup lf-menv-proj-fn? ['] gs-fn? gs-ok2 ;'''
+new = '''  nip dup lf-menv-proj-fn? ['] gs-fn? gs-ok2 ;'''
+test = "$GFORTH tests/front/defeq-stuck.fs"
+reason = "a definition's application without a metavariable is looked at: its instance, a let variable whose value is ?n, answers ?n where Lean's hasExprMVar test answers none"
+
+[[fault]]
+id = "sms-aux-any-hint"
+file = "src/front/whnf.fs"
+old = '''  dup lf-menv-hint drop lf-hint-abbrev = swap lf-menv-hint-known? 0= or ;'''
+new = '''  drop true ;'''
+test = "$GFORTH tests/front/defeq-stuck.fs"
+reason = "every definition named S.toP may be an auxiliary parent projection, though its known hints are not abbrev (List.toByteArray, Int8.toBitVec): unsupported where Lean answers none"
+
+[[fault]]
+id = "sms-theorem-none"
+file = "src/front/whnf.fs"
+old = '''  gs-prop? if gs-thm else 2drop gs-pop then ;'''
+new = '''  drop 2drop gs-pop ;'''
+test = "$GFORTH tests/front/defeq-stuck.fs"
+reason = "a theorem named S.toP (the auxiliary parent projection to a Prop, Elab/Structure.lean:1420) answers none, where Lean may look at its instance"
+
+[[fault]]
+id = "sms-head-proj-none"
+file = "src/front/whnf.fs"
+old = '''  lf-tag-projection = if nip lf-proj-struct gs-whnf else 2drop gs-pop then ;'''
+new = '''  2drop gs-pop ;'''
+test = "$GFORTH tests/front/defeq-stuck.fs"
+reason = "an applied projection answers none, where Lean looks at its structure's whnf (WHNF.lean:375)"
+
+# ---- defeq.fs: isDefEqOnFailure's getStuckMVar?
+[[fault]]
+id = "sms-defeq-partial-stuck"
+file = "src/front/defeq.fs"
+old = '''  ['] lf-meta-stuck-mvar de-mode-at c" getStuckMVar?" de-as'''
+new = '''  ['] lf-whnf-stuck de-mode-at c" getStuckMVar?" de-as'''
+test = "GFORTH=$GFORTH python3 tests/front/check_defeq.py --golden"
+reason = "isDefEqOnFailure uses the partial getStuckMVar? without whnf: OfNat.ofNat Nat ?o (instOfNatNat ?o) unsupported, where pinned Lean answers false"
