@@ -70,6 +70,7 @@ test-elab-data                     unit
 test-instances                     unit
 test-author                        unit
 test-front                         unit
+test-front-defeq-stuck             unit    tests/front/defeq-stuck.fs: getStuckMVar? complete and its isDefEq use
 test-coverage                      unit    tests/support/test_coverage.py, tests/scripts/test_coverage_debt.py (make cover, cover-debt), test_cover_changed.py (cover-changed)
 test-mutants                       unit
 test-reexport                      unit

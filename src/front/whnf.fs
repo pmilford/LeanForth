@@ -89,7 +89,18 @@
 \ whose value holds one or a free variable (nothing whnf reaches holds
 \ one); unsupported where it would need whnf
 \ or a definition's facts; full when the walk for let variables has no
-\ room. lf-meta-whnf-r is whnfR (reducible), lf-meta-whnf-d whnfD (default), each
+\ room. It runs inside a whnf activation too (the smart path's stuck
+\ match), where whnf of a part cannot run. lf-meta-stuck-mvar ( term --
+\ mvar true outcome | false outcome ) is getStuckMVar? complete, for
+\ callers outside whnf (defeq.fs's isDefEqOnFailure and trySynthPending):
+\ every arm, the parts Lean reduces reduced by lf-meta-whnf (a
+\ projection's structure, a recursor's or a quotient's major premise, a
+\ class projection's instance), a class projection's explicit arguments
+\ looked at in order after its instance; unsupported only for an
+\ argument past the data's binder kinds that may reach a metavariable
+\ and for a definition that may be an auxiliary parent projection;
+\ whnf's failures pass on. lf-meta-whnf-r is whnfR (reducible),
+\ lf-meta-whnf-d whnfD (default), each
 \ at its transparency whatever the configured one, which it gives back;
 \ lf-meta-whnf-forall ( e -- e' outcome ) whnfForall (whnf's result when
 \ it is a pi, else e); lf-meta-instantiate-forall ( e addr n -- e'
@@ -102,7 +113,9 @@
 \ lf-meta-unfold's answer, the transparency and flags on entry, the recursor or
 \ matcher step's term, head, data and declaration, a matcher's sizes) and
 \ the slabs wc-args, wc-margs, wc-levels, wc-hs (the open matchers'
-\ alternative variables) and wc-frames, in the checker context. Loads
+\ alternative variables), wc-frames and ws-todo (lf-meta-stuck-mvar's
+\ waiting arguments; one call at a time per context: whnf never calls
+\ it), in the checker context. Loads
 \ in decimal whatever BASE is, then restores it.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
@@ -157,6 +170,7 @@ end-structure
 1 cells context-slab: wc-margs    \ the major premise's arguments, last first
 1 cells context-slab: wc-levels   \ the recursor's universe arguments
 1 cells context-slab: wc-hs       \ open matchers' alternatives' variables
+1 cells context-slab: ws-todo     \ lf-meta-stuck-mvar's waiting arguments
 begin-structure /wcf
   field: wcf-kind    \ wc-proj-kind, wc-rec-kind or unfold.fs's ask code
   field: wcf-term    \ the step's term
@@ -934,5 +948,117 @@ constant wc-resumers
 : lf-meta-instantiate-forall ( e addr n -- e' outcome )
   dup 0< if drop 2drop outcome-invalid no-result exit then
   swap ['] wm-inst-at ok-fold ok-or-none ;
+
+\ ---- getStuckMVar? (WHNF.lean:322-377, with isRecStuck? and
+\ isQuotRecStuck?, 295-319), every arm, the parts Lean reduces by whnf
+\ reduced (lf-meta-whnf): lf-meta-stuck-mvar. A step looks at one term
+\ and answers ( x code ): gs-on and the term Lean looks at next, gs-mvar
+\ and the metavariable, gs-none, or a failure as outcome.fs's no-result
+\ gives it ( -1 outcome; the codes are negative, no outcome). A class
+\ projection's explicit arguments, which Lean looks at after its
+\ instance and in order, wait on ws-todo, the first on top; gs-none goes
+\ on with the next, none left answers none.
+-1 constant gs-none   -2 constant gs-mvar   -3 constant gs-on
+\ ok-apply2 for a step that answers a code, not an outcome: xt ( a b --
+\ x code ) when the outcome is ok, else the failure.
+: gs-ok2 ( a b outcome xt -- x code ) swap ok-then2? if execute else nip no-result then ;
+: gs-pop ( -- x code )
+  ws-todo slab-count 0= if 0 gs-none exit then
+  ws-todo slab-pop dup -1 = if drop outcome-unsupported no-result else gs-on then ;
+\ xt ( a -- x code ) on a when the flag is true, else none here: the next
+\ waiting term.
+: gs-if ( a flag xt -- x code ) swap if execute exit then 2drop gs-pop ;
+\ A failure, or (ok) none here.
+: gs-or-pop ( outcome -- x code ) dup ['] no-result gs-if ;
+: gs-then ( x outcome -- x code ) ok-then? if gs-on else no-result then ;
+: gs-whnf ( part -- x code ) lf-meta-whnf gs-then ;
+\ Argument k's whnf, or none for a shorter application (k -1: no place).
+: gs-whnf-at ( k -- x code )
+  dup wc-args slab-count u< if wc-args lf-meta-arg gs-whnf else drop gs-pop then ;
+\ A metavariable at the head: instantiateMVars, then a metavariable still
+\ at the head is the one stuck, else the instantiated term goes on.
+: gs-inst ( e -- x code )
+  lf-instantiate-mvars ok-then? 0= if no-result exit then
+  dup lf-meta-head dup lf-mvar? if nip gs-mvar else drop gs-on then ;
+\ isRecStuck?: none for a K-like recursor, else its major premise.
+: gs-rec ( d -- x code )
+  lf-menv-data wc wc-data ! wc-k? if gs-pop else wc-major-at gs-whnf-at then ;
+\ isQuotRecStuck?: Quot.lift's major premise is argument 5, Quot.ind's 4;
+\ Quot and Quot.mk have none.
+: gs-quot-at ( d -- k )
+  lf-menv-name lf-name-text 2dup s" lift" compare 0= if 2drop 5 exit then
+  s" ind" compare if -1 else 4 then ;
+\ getFunInfo's explicit parameters (the data's binder kinds, as ws-seen?
+\ reads them), pushed from the last: an argument past the kinds that may
+\ reach a metavariable waits as -1, unsupported (getFunInfo reduces the
+\ type further).
+: gs-unknown ( e -- outcome )
+  ws-reaches-none? ok-then? 0= if exit then if outcome-ok else -1 ws-todo slab-push then ;
+: gs-arg ( d i -- outcome )
+  tuck lf-menv-kind@ 0= if wc-args lf-meta-arg gs-unknown exit then
+  lf-binder-default = if wc-args lf-meta-arg ws-todo slab-push else drop outcome-ok then ;
+: gs-arg-back ( d k -- d outcome ) wc-args slab-count 1- swap - over swap gs-arg ;
+: gs-args ( d -- outcome ) wc-args slab-count ['] gs-arg-back ok-each nip ;
+\ A class's projection function: its instance (at numParams), then its
+\ explicit arguments; a projection function of no class has none.
+: gs-class ( d -- x code )
+  dup gs-args ok-then? 0= if no-result exit then
+  lf-menv-proj-params 0= if -1 then gs-whnf-at ;
+: gs-class? ( d flag -- x code ) ['] gs-class gs-if ;
+: gs-proj-fn ( d -- x code ) dup lf-menv-proj-class? ['] gs-class? gs-ok2 ;
+\ Any other definition: none without metavariables; one that may be an
+\ auxiliary parent projection (getAuxParentProjectionInfo?, not in the
+\ data: Lean's mkCoercionToCopiedParent, Elab/Structure.lean:1410, names
+\ it S.toP with hints abbrev; a text declaration's are not known)
+\ unsupported; a known hint other than abbrev rules it out (Int8.toBitVec).
+: gs-aux? ( d -- flag )
+  dup ws-to-name? 0= if drop false exit then
+  dup lf-menv-hint drop lf-hint-abbrev = swap lf-menv-hint-known? 0= or ;
+: gs-aux-pop ( d -- x code ) gs-aux? outcome-unsupported and gs-or-pop ;
+: gs-fn? ( d flag -- x code ) if gs-proj-fn else gs-aux-pop then ;
+: gs-defn ( e d -- x code )
+  swap lf-meta-mvar-free? if drop gs-pop exit then
+  dup lf-menv-proj-fn? ['] gs-fn? gs-ok2 ;
+\ A theorem (an opaque constant if unsafe) named S.toP may be the
+\ auxiliary parent projection to a Prop (Elab/Structure.lean:1420):
+\ unsupported; any other kind (a constructor, an axiom) has none.
+: gs-to-pop ( d -- x code ) ws-to-name? outcome-unsupported and gs-or-pop ;
+: gs-thm ( e d -- x code ) swap lf-meta-mvar-free? if drop gs-pop else gs-to-pop then ;
+: gs-prop? ( kind -- flag ) dup lf-kind-theorem = swap lf-kind-opaque = or ;
+: gs-plain ( e d kind -- x code )
+  dup lf-kind-definition = if drop gs-defn exit then
+  gs-prop? if gs-thm else 2drop gs-pop then ;
+: gs-quot ( e d -- x code ) nip gs-quot-at gs-whnf-at ;
+: gs-kind ( e d -- x code )
+  dup wc-recursor? if nip gs-rec exit then
+  dup lf-menv-kind dup lf-kind-quotient = if drop gs-quot else gs-plain then ;
+\ The head's declaration (find?): none for an unknown constant.
+: gs-known ( e d true | e false -- x code ) ['] gs-kind gs-if ;
+: gs-const ( e head -- x code ) lf-meta-const-known ['] gs-known gs-ok2 ;
+: gs-head ( e head -- x code )
+  dup lf-term-tag@ dup lf-tag-mvar = if 2drop gs-inst exit then
+  dup lf-tag-constant = if drop gs-const exit then
+  lf-tag-projection = if nip lf-proj-struct gs-whnf else 2drop gs-pop then ;
+: gs-app ( e -- x code ) dup wc-args lf-meta-spine ['] gs-head gs-ok2 ;
+: gs-look ( e -- x code )
+  dup lf-term-tag@ dup lf-tag-mvar = if drop gs-inst exit then
+  dup lf-tag-app = if drop gs-app exit then
+  lf-tag-projection = if lf-proj-struct gs-whnf else drop gs-pop then ;
+\ An annotation (mdata) is looked through; a term that reaches no
+\ metavariable has none stuck (lf-whnf-stuck).
+: gs-reach ( e none? -- x code ) 0= ['] gs-look gs-if ;
+: gs-step ( e -- x code )
+  lf-meta-spend? 0= if drop outcome-exhausted no-result exit then
+  dup lf-term-root? 0= if drop outcome-invalid no-result exit then
+  lf-annot-strip dup ws-reaches-none? ['] gs-reach gs-ok2 ;
+: gs-answer ( x code -- mvar true outcome | false outcome )
+  dup gs-mvar = if drop true outcome-ok exit then
+  dup gs-none = if 2drop false outcome-ok else nip false swap then ;
+\ lf-meta-stuck-mvar ( e -- mvar true outcome | false outcome ): Lean's
+\ getStuckMVar? at the configured transparency: the metavariable that
+\ blocks e's reduction, or none; a whnf's failure passes on; each step
+\ spends one of meta-config.fs's budget (none left: exhausted).
+: lf-meta-stuck-mvar ( e -- mvar true outcome | false outcome )
+  ws-todo slab-clear begin gs-step dup gs-on = while drop repeat gs-answer ;
 
 base !   \ the BASE this file was loaded with

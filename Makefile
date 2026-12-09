@@ -1233,6 +1233,13 @@ test-front:
 	@out=$$($(RUN) $(GFORTH) tests/front/elab.fs 2>&1) || \
 	  { printf '%s\n' "$$out" | tail -20 >&2; exit 1; }; echo "elab.fs: all tests passed"
 
+# getStuckMVar? complete (whnf.fs's lf-meta-stuck-mvar) and isDefEqOnFailure's
+# use of it (simp batch 2, task S; tests/front/defeq-stuck.fs).
+test-front-defeq-stuck:
+	$(RUN) $(GFORTH) tests/front/defeq-stuck.fs
+.PHONY: test-front-defeq-stuck
+test: test-front-defeq-stuck
+
 # The front end end to end: LeanForth text (.lf) checked by bin/leanforth
 # check against the tactic, S1 and S2 slices, golden (tactics, elaborator, S2).
 test-front-e2e:

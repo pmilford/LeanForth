@@ -407,16 +407,18 @@ is de-bind-dom
   de-bind-save 0= if exit then
   begin de-same-binder? while de-bind-one 0= if exit then repeat de-bind-dom ;
 
-\ ---- isDefEqOnFailure: a stuck metavariable (getStuckMVar?, whnf.fs)
-\ that synthPending would not touch (synthetic opaque, or a type that is
-\ no class), and unification hints: Init's one hint (Not p =?= p ->
-\ False) can match only a definition at the head. Anything else
+\ ---- isDefEqOnFailure: a stuck metavariable (getStuckMVar?, whnf.fs's
+\ lf-meta-stuck-mvar at the activation's transparency, its whnf of parts
+\ there too) that synthPending would not touch (synthetic opaque, or a
+\ type that is no class), and unification hints: Init's one hint (Not p
+\ =?= p -> False) can match only a definition at the head. Anything else
 \ answers unsupported; this never answers true. Under isDefEqStuckEx a
 \ stuck metavariable made at an outer depth is Lean's stuck signal: the
 \ flag stuck? (raised by the caller), the rest skipped as Lean's throw
 \ skips it.
 : de-stuck-mvar ( t -- mvar true | false )
-  lf-whnf-stuck c" getStuckMVar?" de-as dup ok? 0= if nip de-abort false exit then drop ;
+  ['] lf-meta-stuck-mvar de-mode-at c" getStuckMVar?" de-as
+  dup ok? 0= if nip de-abort false exit then drop ;
 : de-opaque? ( mvar -- flag ) lf-mvar-kind if mv-opaque = else true then ;
 \ The synthesis hooks (S1 appendix D): Lean's synthPending
 \ (SynthInstance.lean:1037) and synthInstance (ExprDefEq.lean:626),
