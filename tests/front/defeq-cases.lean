@@ -294,6 +294,12 @@ run_meta do
   dstuckCase (mkSort lu) (mkSort Level.one)
   dstuckCase (mkSort lu) (mkSort lu)
   stuckCase (mkSort lu) (mkSort Level.one)
+  redCase (mkApp (mkApp (mkApp (mkConst `OfNat.ofNat [Level.zero]) (mkConst `Nat [])) o) (mkApp (mkConst `instOfNatNat []) o)) k
+  redCase k (mkApp (mkApp (mkApp (mkConst `OfNat.ofNat [Level.zero]) (mkConst `Nat [])) o) (mkApp (mkConst `instOfNatNat []) o))
+  stuckCase k (mkApp (mkApp (mkApp (mkConst `OfNat.ofNat [Level.zero]) (mkConst `Nat [])) o) (mkApp (mkConst `instOfNatNat []) o))
+  redCase (mkApp (mkApp (mkApp (mkApp (mkConst `Nat.rec [Level.one]) (mkLambda `y .default (mkConst `Nat []) (mkConst `Nat []))) z) (mkLambda `y .default (mkConst `Nat []) (mkLambda `y .default (mkConst `Nat []) (mkBVar 0)))) (mkApp (mkLambda `y .default (mkConst `Nat []) (mkBVar 0)) o)) k
+  eqCase (mkApp (mkApp (mkApp (mkApp (mkConst `Nat.rec [Level.one]) (mkLambda `y .default (mkConst `Nat []) (mkConst `Nat []))) z) (mkLambda `y .default (mkConst `Nat []) (mkLambda `y .default (mkConst `Nat []) (mkBVar 0)))) (mkApp (mkLambda `y .default (mkConst `Nat []) (mkBVar 0)) o)) k
+  dstuckCase (mkApp (mkApp (mkApp (mkApp (mkConst `Nat.rec [Level.one]) (mkLambda `y .default (mkConst `Nat []) (mkConst `Nat []))) z) (mkLambda `y .default (mkConst `Nat []) (mkLambda `y .default (mkConst `Nat []) (mkBVar 0)))) (mkApp (mkLambda `y .default (mkConst `Nat []) (mkBVar 0)) o)) k
   kabsCase (mkApp (mkApp (mkConst `Nat.add []) (mkRawNatLit 2)) (mkRawNatLit 2)) (mkRawNatLit 2)
   kabsCase (mkApp (mkApp (mkConst `Nat.add []) (mkRawNatLit 2)) (mkRawNatLit 3)) (mkRawNatLit 3)
   kabsCase (mkApp (mkApp (mkConst `Nat.add []) (mkRawNatLit 2)) (mkRawNatLit 3)) (mkRawNatLit 4)

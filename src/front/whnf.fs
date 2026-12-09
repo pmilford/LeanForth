@@ -99,7 +99,8 @@
 \ looked at in order after its instance; unsupported only for an
 \ argument past the data's binder kinds that may reach a metavariable
 \ and for a definition that may be an auxiliary parent projection;
-\ whnf's failures pass on. lf-meta-whnf-r is whnfR (reducible), lf-meta-whnf-d whnfD (default), each
+\ whnf's failures pass on. lf-meta-whnf-r is whnfR (reducible),
+\ lf-meta-whnf-d whnfD (default), each
 \ at its transparency whatever the configured one, which it gives back;
 \ lf-meta-whnf-forall ( e -- e' outcome ) whnfForall (whnf's result when
 \ it is a pi, else e); lf-meta-instantiate-forall ( e addr n -- e'
@@ -960,6 +961,12 @@ constant wc-resumers
 : gs-pop ( -- x code )
   ws-todo slab-count 0= if 0 gs-none exit then
   ws-todo slab-pop dup -1 = if drop outcome-unsupported gs-out else gs-on then ;
+\ A failure, or (ok) none here: the next waiting term.
+: gs-or-pop ( outcome -- x code ) ?dup if gs-out else gs-pop then ;
+\ Two cells a b with an outcome: xt ( a b -- x code ) when it is ok, else
+\ the failure.
+: gs-ok2 ( a b outcome xt -- x code )
+  over ok? if nip execute else drop nip nip gs-out then ;
 : gs-then ( x outcome -- x code ) ok-then? if gs-on else gs-out then ;
 : gs-whnf ( part -- x code ) lf-meta-whnf gs-then ;
 \ Argument k's whnf, or none for a shorter application (k -1: no place).
@@ -992,48 +999,49 @@ constant wc-resumers
 \ A class's projection function: its instance (at numParams), then its
 \ explicit arguments; a projection function of no class has none.
 : gs-class ( d -- x code )
-  dup gs-args ok-then? 0= if nip gs-out exit then
+  dup gs-args ok-then? 0= if gs-out exit then
   lf-menv-proj-params 0= if -1 then gs-whnf-at ;
-: gs-proj-fn ( d -- x code )
-  dup lf-menv-proj-class? ok-then? 0= if nip gs-out exit then
-  if gs-class else drop gs-pop then ;
+: gs-class? ( d flag -- x code ) if gs-class else drop gs-pop then ;
+: gs-proj-fn ( d -- x code ) dup lf-menv-proj-class? ['] gs-class? gs-ok2 ;
 \ Any other definition: none without metavariables; one that may be an
 \ auxiliary parent projection (getAuxParentProjectionInfo?, not in the
 \ data: Lean's mkCoercionToCopiedParent, Elab/Structure.lean:1410, names
-\ it S.toP with hints abbrev) unsupported; a known hint other than abbrev
-\ rules it out (Int8.toBitVec).
+\ it S.toP with hints abbrev; a text declaration's are not known)
+\ unsupported; a known hint other than abbrev rules it out (Int8.toBitVec).
 : gs-aux? ( d -- flag )
   dup ws-to-name? 0= if drop false exit then
-  dup lf-menv-hint-known? if lf-menv-hint drop lf-hint-abbrev = else drop true then ;
+  dup lf-menv-hint drop lf-hint-abbrev = swap lf-menv-hint-known? 0= or ;
+: gs-aux-pop ( d -- x code ) gs-aux? outcome-unsupported and gs-or-pop ;
+: gs-fn? ( d flag -- x code ) if gs-proj-fn else gs-aux-pop then ;
 : gs-defn ( e d -- x code )
   swap lf-meta-mvar-free? if drop gs-pop exit then
-  dup lf-menv-proj-fn? ok-then? 0= if nip gs-out exit then
-  if gs-proj-fn exit then gs-aux? if outcome-unsupported gs-out else gs-pop then ;
+  dup lf-menv-proj-fn? ['] gs-fn? gs-ok2 ;
 : gs-kind ( e d -- x code )
   dup wc-recursor? if nip gs-rec exit then
   dup lf-menv-kind dup lf-kind-quotient = if drop nip gs-quot-at gs-whnf-at exit then
   lf-kind-definition = if gs-defn else 2drop gs-pop then ;
-: gs-const ( e head -- x code )
-  lf-meta-const-known ok-then? 0= if nip gs-out exit then
-  if gs-kind else drop gs-pop then ;
-: gs-app ( e -- x code )
-  dup wc-args lf-meta-spine ok-then? 0= if nip gs-out exit then
-  dup lf-term-tag@ case
-    lf-tag-mvar of drop gs-inst endof  lf-tag-constant of gs-const endof
-    lf-tag-projection of nip lf-proj-struct gs-whnf endof  >r 2drop gs-pop r> endcase ;
+\ The head's declaration (find?): none for an unknown constant.
+: gs-known ( e d true | e false -- x code ) if gs-kind else drop gs-pop then ;
+: gs-const ( e head -- x code ) lf-meta-const-known ['] gs-known gs-ok2 ;
+: gs-head ( e head -- x code )
+  dup lf-term-tag@ dup lf-tag-mvar = if 2drop gs-inst exit then
+  dup lf-tag-constant = if drop gs-const exit then
+  lf-tag-projection = if nip lf-proj-struct gs-whnf else 2drop gs-pop then ;
+: gs-app ( e -- x code ) dup wc-args lf-meta-spine ['] gs-head gs-ok2 ;
 : gs-look ( e -- x code )
-  lf-annot-strip dup lf-term-tag@ case
-    lf-tag-mvar of gs-inst endof  lf-tag-app of gs-app endof
-    lf-tag-projection of lf-proj-struct gs-whnf endof  >r drop gs-pop r> endcase ;
-\ A term that reaches no metavariable has none stuck (lf-whnf-stuck).
+  dup lf-term-tag@ dup lf-tag-mvar = if drop gs-inst exit then
+  dup lf-tag-app = if drop gs-app exit then
+  lf-tag-projection = if lf-proj-struct gs-whnf else drop gs-pop then ;
+\ An annotation (mdata) is looked through; a term that reaches no
+\ metavariable has none stuck (lf-whnf-stuck).
+: gs-reach ( e none? -- x code ) if drop gs-pop else gs-look then ;
 : gs-step ( e -- x code )
   lf-meta-spend? 0= if drop outcome-exhausted gs-out exit then
   dup lf-term-root? 0= if drop outcome-invalid gs-out exit then
-  dup ws-reaches-none? ok-then? 0= if nip gs-out exit then
-  if drop gs-pop else gs-look then ;
+  lf-annot-strip dup ws-reaches-none? ['] gs-reach gs-ok2 ;
 : gs-answer ( x code -- mvar true outcome | false outcome )
-  case gs-mvar of true outcome-ok endof  gs-none of drop false outcome-ok endof
-    >r false swap r> endcase ;
+  dup gs-mvar = if drop true outcome-ok exit then
+  gs-none = if drop false outcome-ok else false swap then ;
 \ lf-meta-stuck-mvar ( e -- mvar true outcome | false outcome ): Lean's
 \ getStuckMVar? at the configured transparency: the metavariable that
 \ blocks e's reduction, or none; a whnf's failure passes on; each step

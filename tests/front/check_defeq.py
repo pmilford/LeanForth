@@ -142,6 +142,8 @@ HMUL_U = apps(c("HMul.hMul", 0, 0, 0), NAT, NAT, NAT,
 EQAB = apps(c("Eq", 1), NAT, "a", "b")
 REFL_A = apps(c("Eq.refl", 1), NAT, "a")
 MOTIVE, STEP = lam(NAT), lam(lam("#0"))
+OFNAT_O = apps(c("OfNat.ofNat", 0), NAT, "?o", apps(c("instOfNatNat"), "?o"))
+REC_ID_O = apps(REC, MOTIVE, "z", STEP, apps(lam("#0"), "?o"))
 
 # (kind, t, s, gap): gap None, or the plan item that closes it (LeanForth
 # answers unsupported).
@@ -432,6 +434,18 @@ CASES = [
     ("dstuck", (SORT, "u"), (SORT, 1), None),
     ("dstuck", (SORT, "u"), (SORT, "u"), None),
     ("stuck", (SORT, "u"), (SORT, 1), None),
+    # getStuckMVar? complete (simp batch 2, task S): a class projection's
+    # instance by whnf, then its explicit arguments (OfNat.ofNat Nat ?o
+    # (instOfNatNat ?o) at reducible: stuck on ?o, which synthPending
+    # leaves, a synthetic opaque one; no hint: false), on either side; a
+    # recursor's major premise by whnf ((fun y => y) ?o), false, and one
+    # depth deeper under isDefEqStuckEx the stuck signal.
+    ("red", OFNAT_O, "k", None),
+    ("red", "k", OFNAT_O, None),
+    ("stuck", "k", OFNAT_O, None),
+    ("red", REC_ID_O, "k", None),
+    ("eq", REC_ID_O, "k", None),
+    ("dstuck", REC_ID_O, "k", None),
     # kabstract at reducible transparency (rw's), the pattern a literal:
     # its head compared by value (HeadIndex .lit), each equal literal in a
     # node of its own abstracted (review C3 of 2026-11-18).
