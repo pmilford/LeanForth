@@ -51,6 +51,12 @@ T{ x y app hint? other args3 x app y app z app hint? prop hint? -> false false f
 T{ x y z hint ann hint? bnh ann ann hint? x ann bnh app hint? -> true true true }T
 T{ x ann y app hint? prop x ann lam ann hint? -> false false }T
 T{ bnh ann ' bh-const? lf-term-holds? bnh ann through -> false outcome-ok true outcome-ok }T
+\ The annotation node itself is never shown to the test, and its key
+\ (a number, not a term) is never walked: x's is the one leaf tested
+\ (second re-check S1).
+variable tested
+: not-x ( leaf -- flag ) 1 tested +! x <> ;
+T{ 0 tested ! x ann ' not-x lf-term-holds-through? tested @ -> false outcome-ok 1 }T
 \ A shared annotation is walked once: both parts are the same node.
 T{ bnh ann dup app through x ann dup app through -> true outcome-ok false outcome-ok }T
 
