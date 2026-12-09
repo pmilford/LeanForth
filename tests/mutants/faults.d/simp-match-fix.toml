@@ -9,3 +9,19 @@ old = '''  tuck lf-meta-spine nip ['] lf-meta-apply-all ok-apply2 ;'''
 new = '''  tuck lf-meta-spine nip nip nip ;'''
 test = "$GFORTH tests/front/whnf.fs"
 reason = "simp-match-fix (review B4): lf-meta-app-args-of answers f without e's arguments (mkAppN f e.getAppArgs as f)"
+
+[[fault]]
+id = "fix-stuck-failure-not-false"
+file = "src/front/whnf.fs"
+old = ''': gs-answer ( flag outcome -- flag outcome ) dup ok? 0= if nip false swap then ;'''
+new = ''': gs-answer ( flag outcome -- flag outcome ) ;'''
+test = "$GFORTH tests/front/defeq-stuck.fs"
+reason = "simp-match-fix (review B3): getStuckMVar?'s failure keeps a step's -1 (ok-apply's) for its flag, so lf-meta-stuck-mvar answers true with a failure where its shape says false"
+
+[[fault]]
+id = "fix-stuck-walk-past-mvar"
+file = "src/front/whnf.fs"
+old = ''': gs-stop? ( flag outcome -- flag outcome stop? ) 2dup ok? 0= or ;'''
+new = ''': gs-stop? ( flag outcome -- flag outcome stop? ) dup ok? 0= ;'''
+test = "$GFORTH tests/front/defeq-stuck.fs"
+reason = "simp-match-fix (review B3): the stuck walk goes on past the metavariable it found, to the next waiting term"

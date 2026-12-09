@@ -109,22 +109,24 @@ T{ ?n lf-annot-match lf-annot made gs -> ?n true outcome-ok }T
 \ projection to a Prop is a theorem.
 T{ 0 s" Nat.add" cn fy app fk app gs lv1 1 s" Eq.symm" cn nat app fy app gs
    lv1 1 s" Eq.symm" cn nat app ?n app gs -> false outcome-ok false outcome-ok false outcome-ok }T
-T{ ws-todo slab-clear ?n s" BitVec.toFin" menv-decl gs-thm -> outcome-unsupported no-result }T
-T{ ?n s" BitVec.toFin" menv-decl lf-kind-theorem gs-plain -> outcome-unsupported no-result }T
+T{ ws-todo slab-clear ?n s" BitVec.toFin" menv-decl gs-thm -> false outcome-unsupported }T
+T{ ?n s" BitVec.toFin" menv-decl lf-kind-theorem gs-plain -> false outcome-unsupported }T
 \ A class projection without a metavariable, its instance a let variable
 \ whose value is ?n: none (Lean's hasExprMVar test comes first).
 T{ nat fy fk fk add-of gs -> false outcome-ok }T
 \ gs-class (white-box) of a definition without a projection's numParams:
-\ no instance looked at, its explicit arguments first to last.
+\ no instance looked at, its explicit arguments waiting first to last.
 T{ ws-todo slab-clear 0 s" Nat.add" cn ?n app fk app wc-args lf-meta-spine 2drop
-   s" Nat.add" menv-decl gs-class ws-todo slab-pop ws-todo slab-count -> ?n gs-on fk 0 }T
+   s" Nat.add" menv-decl gs-class ws-todo slab-pop ws-todo slab-pop ws-todo slab-count
+   -> false outcome-ok ?n fk 0 }T
 \ An auxiliary parent projection maybe (gs-aux?, white-box): a name S.toP
 \ with hints abbrev (BitVec.toFin's), not one of another hint
-\ (UInt32.toNat) or name (Nat.add); its refusal and its none.
+\ (UInt32.toNat) or name (Nat.add); for a definition that is no
+\ projection function (gs-fn?), its refusal and its none.
 T{ s" BitVec.toFin" menv-decl gs-aux? s" UInt32.toNat" menv-decl gs-aux?
    s" Nat.add" menv-decl gs-aux? -> true false false }T
-T{ ws-todo slab-clear s" BitVec.toFin" menv-decl gs-aux-pop s" Nat.add" menv-decl gs-aux-pop
-   -> outcome-unsupported no-result 0 gs-none }T
+T{ ws-todo slab-clear s" BitVec.toFin" menv-decl false gs-fn? s" Nat.add" menv-decl false gs-fn?
+   ws-todo slab-count -> false outcome-unsupported false outcome-ok 0 }T
 
 \ ---- Failures: no term (a loose bound variable reaches none: Lean's
 \ none); the budget spent before a step and in a part's whnf; a part's
