@@ -151,6 +151,9 @@ T{ load-work $80000000 1 12 slot poke32 $80000000 1 28 slot poke32 resign attemp
    -> outcome-invalid }T
 T{ load-work $80000000 1 12 slot poke32 resign attempt -> outcome-invalid }T   \ count alone
 T{ load-work $80000000 1 20 slot poke32 resign attempt -> outcome-invalid }T   \ offset alone
+\ Unit size 2^31 times count 2^33 is 2^64, past a cell (sec-bytes' u*?):
+\ wrapped, it would be the empty section's length 0.
+T{ load-work $80000000 1 4 slot poke32 2 1 12 slot poke32 resign attempt -> outcome-invalid }T
 \ Spare fields and unused slots must be zero.
 T{ load-work 1 20 poke32 resign attempt -> outcome-invalid }T
 T{ load-work 1 90 poke32 resign attempt -> outcome-invalid }T

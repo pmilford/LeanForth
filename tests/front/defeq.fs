@@ -1113,6 +1113,26 @@ variable fuel-xt
 : pred-pair ( -- t s ) fx pred fx id1 pred ;
 T{ ' pred-pair fuels-sound? exhausts @ 0> ' reduce-pair fuels-sound? exhausts @ 0>
    -> true true true true }T
+\ The size checks simp batch 2 left unrun (simp-match-final); Lean's
+\ answers read from ExprDefEq.lean. unfoldBothDefEq's last arm (1713):
+\ one name at both heads, a constant against an application, false
+\ (dd-same); isDefEqArgs' sizes (425): Prod Nat against Prod Nat Nat,
+\ no delta candidate, isDefEqApp false (de-args); isDefEqMVarSelf's
+\ sizes (1954): ?t k against ?t, either way, false, ?t left free
+\ (de-mvar-self).
+: id-1 ( -- t ) lv1 1 s" id" cn ;
+: prod-n ( -- t ) l0 l0 2 s" Prod" cn nat app ;
+T{ id-1 id-1 nat app dq id-1 nat app id-1 dq -> false outcome-ok false outcome-ok }T
+T{ prod-n prod-nn dq prod-nn prod-n dq -> false outcome-ok false outcome-ok }T
+T{ own-mark ?t fk app ?t dq ?t ?t fk app dq ?t free? own-back
+   -> false outcome-ok false outcome-ok true }T
+\ no-name's refusal (nat-offset.fs): the name query's slab given back
+\ before each run, so that its first claim allocates, and each heap
+\ allocation refused in turn: Nat's constant (lf-meta-nat) or full.
+: meta-nat ( e -- t outcome ) drop lf-meta-nat ;
+: query-anew ( -- ) lf-name-query-cells sweep-slab-anew ;
+T{ ' query-anew sweep-slabs-xt ! fk ' meta-nat heap-sweep ' noop sweep-slabs-xt ! swept?
+   -> true }T
 T{ clean? -> true }T
 
 \ ---- A text declaration's hints (meta-env.fs records no height): lazy

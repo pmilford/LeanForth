@@ -76,3 +76,48 @@ old = '''  lf-lb-true = if de-t de-x lf-meta-offset-add de-iso-set de-iso-walk''
 new = '''  drop true if de-t de-x lf-meta-offset-add de-iso-set de-iso-walk'''
 test = "GFORTH=$GFORTH python3 tests/front/check_defeq.py --golden"
 reason = "simp-match-fix (review M2, the reviewer's R13): isOffset? takes an addition's layer when matchesInstance answers false: ?h + 2 by the instance ?I against 6 answers true (?h := 4) where Lean answers false"
+
+# ---- simp-match-final: the size checks and refusals cover-changed found unrun
+[[fault]]
+id = "final-same-head-shapes-equal"
+file = "src/front/defeq-delta.fs"
+old = '''  de-t lf-meta-app? de-s lf-meta-app? and if dd-apps else de-no then ;'''
+new = '''  de-t lf-meta-app? de-s lf-meta-app? and if dd-apps else lf-lb-true de-return then ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "simp-match-final: unfoldBothDefEq's last arm (a constant against an application of one name) answers true where Lean answers false (id against id Nat)"
+
+[[fault]]
+id = "final-args-sizes-equal"
+file = "src/front/defeq.fs"
+old = '''  de-t lf-meta-args# de-s lf-meta-args# <> if de-no exit then
+  de-cells slab-count'''
+new = '''  de-t lf-meta-args# de-s lf-meta-args# <> if lf-lb-true de-return exit then
+  de-cells slab-count'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "simp-match-final: isDefEqArgs answers true for argument lists of two sizes (Prod Nat against Prod Nat Nat) where Lean answers false"
+
+[[fault]]
+id = "final-mvar-self-sizes-equal"
+file = "src/front/defeq.fs"
+old = '''  de-t lf-meta-args# de-s lf-meta-args# <> if de-no exit then
+  ['] de-ms-k'''
+new = '''  de-t lf-meta-args# de-s lf-meta-args# <> if lf-lb-true de-return exit then
+  ['] de-ms-k'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "simp-match-final: isDefEqMVarSelf answers true for one metavariable applied to two numbers of arguments (?t k against ?t) where Lean answers false"
+
+[[fault]]
+id = "final-no-name-refusal-skipped"
+file = "src/front/nat-offset.fs"
+old = '''  0 -rot begin no-split 2>r lf-nat-intern ok-then? 0= if 2r> 2drop no-result exit then'''
+new = '''  0 -rot begin no-split 2>r lf-nat-intern ok-then? 0= if drop 0 then'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "simp-match-final: a name part the names store refuses is taken as the anonymous prefix, so Nat's constant is made under another name instead of answering full"
+
+[[fault]]
+id = "final-sec-bytes-wraps"
+file = "src/lib/sections.fs"
+old = '''  u*? 0= if drop false exit then'''
+new = '''  *'''
+test = "$GFORTH tests/lib/sections.fs"
+reason = "simp-match-final: a section's unit size times count past a cell wraps (2^31 by 2^33 to 0, the empty section's length) and is accepted"
