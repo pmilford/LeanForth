@@ -164,7 +164,8 @@ require ./source.fs
 110 constant lfa-e-not-class     \ getInstances' goal is no class application
 112 constant lfa-e-inst-class    \ an instance record's class is not its type's
 113 constant lfa-e-inst-keys     \ an instance record's keys are not its type's
-114 constant lfa-e-inst-wide     \ unsupported: recorded keys wider than the type's
+\ 114 (recorded keys wider than the type's) retired: simp batch 2 compares
+\ such keys (front/elab-keys.fs).
 115 constant lfa-e-inst-root     \ an instance filed under another class's root key
 116 constant lfa-e-default-class \ a default instance whose type is not of its class
 \ Instance search (src/front/synth.fs, plan FE1e5; 117-121 each a rule not
@@ -451,9 +452,6 @@ create lfa-catalogue
   lfa-e-inst-keys
   s" elaboration data refused: an instance's recorded keys differ from its type's"
   lfa-invalid,
-  lfa-e-inst-wide
-  s" not supported yet: an instance's recorded keys are wider than its type's (no_index)"
-  lfa-unsupported,
   lfa-e-inst-root
   s" elaboration data refused: an instance is filed under another root key than its class"
   lfa-invalid,

@@ -484,7 +484,6 @@ internal fault of LeanForth, exit 5 (review N1 of 2026-11-18).
 | 111 | invalid | type class resolution failed, insufficient number of arguments |
 | 112 | invalid | elaboration data refused: an instance is recorded under a class its type is not of |
 | 113 | invalid | elaboration data refused: an instance's recorded keys differ from its type's |
-| 114 | unsupported | not supported yet: an instance's recorded keys are wider than its type's (no_index) |
 | 115 | invalid | elaboration data refused: an instance is filed under another root key than its class |
 | 116 | invalid | elaboration data refused: a default instance's type is not of its recorded class |
 | 117 | unsupported | not supported yet: an instance problem whose type is a function type (plan FE1e5b) |

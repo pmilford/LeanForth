@@ -102,7 +102,6 @@
 111	1	lean	type class resolution failed, insufficient number of arguments
 112	1	-	elaboration data refused: an instance is recorded under a class its type is not of
 113	1	-	elaboration data refused: an instance's recorded keys differ from its type's
-114	5	-	not supported yet: an instance's recorded keys are wider than its type's (no_index)
 115	1	-	elaboration data refused: an instance is filed under another root key than its class
 116	1	-	elaboration data refused: a default instance's type is not of its recorded class
 117	5	-	not supported yet: an instance problem whose type is a function type (plan FE1e5b)
