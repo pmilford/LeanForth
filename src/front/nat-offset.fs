@@ -180,9 +180,9 @@ texts-end constant no-hinsts
 : no-g4 ( t op -- flag ) swap 1 4 lf-meta-nth-arg swap no-inst? ;
 : no-g5 ( t op -- flag ) drop 2 5 lf-meta-nth-arg no-pow? ;
 : no-g6 ( t op -- flag ) swap 3 6 lf-meta-nth-arg swap no-h? ;
+\ n is 2, 4, 5 or 6 (no-op-of's operations): 6 the last case.
 : no-guard? ( t op n -- flag )
-  case 2 of 2drop true endof 4 of no-g4 endof 5 of no-g5 endof 6 of no-g6 endof
-    nip nip false swap endcase ;
+  case 2 of 2drop true endof 4 of no-g4 endof 5 of no-g5 endof drop no-g6 0 endcase ;
 
 \ ---- evalNat (Offset.lean:28), in Lean's order with no host recursion:
 \ no-stack holds the terms still to evaluate, the first on top, and,

@@ -139,6 +139,10 @@ T{ own-mark ?y fk app fk app fk fk nat-add dq ?y inst 0 s" Nat.add" cn same own-
    -> true outcome-ok true }T
 T{ 0 lf-defeq-flags! ?t fk app succ fk app dq lf-defeq-elab lf-defeq-flags! -> false outcome-ok }T
 T{ ?t fk app ?t fx app dq ?t 2 nlit app succ fk app dq -> false outcome-ok false outcome-ok }T
+\ First-order approximation fails against a definition's application:
+\ Lean unfolds it (not ported), unsupported.
+T{ ?t 2 nlit app fk fk nat-add dq s" processAssignment (foApprox: v unfolded)" why=
+   -> false outcome-unsupported true }T
 \ ?o, synthetic opaque and made after ?n, is out of ?n's scope (Lean: false).
 T{ own-mark ?n ?h dq ?n inst own-back ?n ?o dq -> true outcome-ok ?h false outcome-ok }T
 T{ ?o fk dq -> false outcome-ok }T
@@ -350,6 +354,31 @@ T{ fx fk 2 nlit hadd-by lf-meta-offset 2swap 2drop -> false outcome-unsupported 
 \ never dropped.
 T{ succ fk app -1 nlit s" Nat.add" nat-op lf-meta-offset 2swap 2drop
    -> false outcome-unsupported }T
+\ The instance test's constants refused at each room of the term store
+\ (room-sweep), and its comparison's work slab at each size (slab-sweep):
+\ full or the answer, never another.
+: off-pass ( e -- flag outcome ) lf-meta-offset 2swap 2drop ;
+fx fk 2 nlit hadd-by constant foreign-sum
+T{ foreign-sum ' off-pass room-sweep swept? -> true }T
+' eq-pairs sweep-slab-xt !
+T{ foreign-sum ' off-pass slab-sweep swept? -> true }T
+\ HPow.hPow whose instance is no instHPow has no value (Lean's guard).
+T{ 2 nlit 5 nlit pow-inst s" HPow.hPow" op6 lf-meta-eval-nat -> 0 false outcome-ok }T
+\ A literal beyond a cell (2^64) has no cell value: evalNat, an offset's
+\ addend and isDefEqOffsetNat's evalNat of either side answer
+\ unsupported, naming the step, never a guess.
+create two64 0 , 1 ,
+: big ( -- t ) two64 2 lf-hterm-lit must drop ;
+: big-mul ( -- t ) big 2 nlit s" instMulNat" inst0 s" instHMul" hinst s" HMul.hMul" op6 ;
+: off-why ( flag outcome -- flag outcome flag ) s" isDefEqOffsetNat (evalNat)" why= ;
+T{ big lf-meta-eval-nat fk big s" Nat.add" nat-op lf-meta-offset 2swap 2drop
+   -> 0 false outcome-unsupported false outcome-unsupported }T
+T{ 3 nlit big-mul dq off-why big-mul 3 nlit dq off-why
+   -> false outcome-unsupported true false outcome-unsupported true }T
+T{ succ fk app big-mul dq off-why big-mul succ fk app dq off-why
+   -> false outcome-unsupported true false outcome-unsupported true }T
+T{ succ fk app fk big s" Nat.add" nat-op dq s" isDefEqOffsetNat (isOffset?)" why=
+   -> false outcome-unsupported true }T
 \ whnf's fixed points, isProp, getFunInfoNArgs, isClassQuick?.
 T{ fk lf-meta-whnf-final? succ fk app lf-meta-whnf-final? succ 2 nlit app lf-meta-whnf-final?
    -> true outcome-ok true outcome-ok false outcome-ok }T
@@ -545,6 +574,11 @@ T{ succ fk app fx dq 3 nlit fu fk app dq fu fk app 3 nlit dq
 T{ succ fk app ' hmk-pass slab-sweep swept? -> true }T
 ' de-frames sweep-slab-xt !
 T{ succ fk app ' hmk-pass slab-sweep swept? -> true }T
+\ And the term store at each room (room-sweep): matchesInstance's
+\ instance and ifNatExpr's Nat made, full or the answer.
+fk hmk1 constant fk-hmk1
+: hmk-room ( s -- flag outcome ) fk-hmk1 swap dq ;
+T{ succ fk app ' hmk-room room-sweep swept? -> true }T
 ' no-vals sweep-slab-xt !
 T{ 2 ofnat 3 ofnat hadd ' eval-pass slab-sweep swept? -> true }T
 \ isDefEqMVarSelf: a read-only ?t (one depth deeper) is false even under
@@ -934,6 +968,34 @@ T{ s" Nat" ctor-of nowhere de-single-ctor s" Prod" ctor-of s" String.Pos.Raw" ct
    -> 0 0 0 true }T
 T{ fk spr fx dq fk 0 s" Nat" projn fx dq fk 0 s" LeanForthNone" projn fx dq
    -> false outcome-invalid false outcome-invalid false outcome-invalid }T
+\ The term store refused at each room (room-sweep) while ?l := String.Pos.Raw.mk k
+\ is made: full or true, nothing left assigned.
+?l spr constant ?l-spr
+: single-room ( s -- flag outcome ) own-mark ?l-spr swap dq own-back ;
+T{ fk ' single-room room-sweep swept? ?l free? -> true true }T
+\ And the Meta budget at each size (its inferType and whnf spend it):
+\ exhausted or true, nothing left assigned.
+variable exhausts
+: spent-sound? ( flag outcome -- ok? )
+  dup outcome-exhausted = if 2drop 1 exhausts +! true else outcome-ok = and then ;
+: single-budget ( k -- ok? )
+  lf-meta-budget! own-mark ?l-spr fk dq own-back lf-meta-default-budget lf-meta-budget!
+  spent-sound? ;
+: budgets-sound? ( -- flag ) 0 exhausts ! true 80 1 do i single-budget and loop ;
+T{ budgets-sound? exhausts @ 0> ?l free? -> true true true }T
+\ With the type's arguments (?bv := BitVec.ofFin 8 v): the term store and
+\ the constant references at each room, full or true.
+?bv 0 s" BitVec" projn constant ?bv-0
+: bv-room ( s -- flag outcome ) own-mark ?bv-0 swap dq own-back ;
+T{ fv8 ' bv-room room-sweep swept? ?bv free? -> true true }T
+' lf-crefs sweep-store-xt !
+T{ fv8 ' bv-room room-sweep swept? ?bv free? -> true true }T
+' lf-terms sweep-store-xt !
+\ isDefEqStringLit (a string literal against String.ofList cs, not
+\ ported): unsupported, either side.
+: of-list ( -- t ) 0 s" String.ofList" cn fk app ;
+T{ s" ab" slit of-list at-red s" isDefEqStringLit" why= of-list s" ab" slit at-red
+   s" isDefEqStringLit" why= -> false outcome-unsupported true false outcome-unsupported true }T
 \ Fuel: isDefEqDeltaStep spends a step of the call's fuel.
 T{ 4 lf-defeq-fuel! fa fb pair idp pr0 fa fk pair idp pr0 dq 0 lf-defeq-fuel!
    -> false outcome-exhausted }T
