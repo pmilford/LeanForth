@@ -125,3 +125,11 @@ old = '''  sar-node-decl dup sar-simproc? outcome-unsupported and lf-must'''
 new = '''  sar-node-decl'''
 test = "GFORTH=$GFORTH python3 tests/front/tactics/simp-5/check.py"
 reason = "-' of a constant of a simproc's type erased as a theorem name: u-erase-simproc.lf accepted where LeanForth cannot tell a registered simproc"
+
+[[fault]]
+id = "discharge-hook-default-silent"
+file = "src/front/simp/rewrite.fs"
+old = ''':noname ( x type -- flag ) 2drop lf-unported false ; is lf-simp-discharge'''
+new = ''':noname ( x type -- flag ) 2drop false ; is lf-simp-discharge'''
+test = "$GFORTH tests/front/tactics/simp-disch/test.fs"
+reason = "nightly 2026-12-08: with no discharger loaded, rewrite.fs's hook answers \"not proved\" (the rule silently skipped) instead of unsupported"

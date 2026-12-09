@@ -8,7 +8,8 @@
 \ lf-dtree-match and lf-dtree-match-extra (a prefix with its extra
 \ count, the star root again, none for an empty tree); meta-must.fs's
 \ lf-with-new-depth; fun-info.fs's dependency facts; congr-thms.fs's
-\ kinds (Eq, HAdd.hAdd, ite's subsingleton instance) and its refusals;
+\ kinds (Eq, HAdd.hAdd, ite's subsingleton instance) and its refusals
+\ (isInstance refused: no kind);
 \ app-builder.fs's shortcuts; a heap sweep of the kinds (full or the same
 \ answer, never another). Nothing here accepts a theorem.
 include ../support/heap-watch.fs
@@ -244,4 +245,9 @@ T{ ite-c lf-congr-simp-kinds -> 5 outcome-ok }T
 T{ -1 2 param-head! 2 ck-instance? s" id" nm 2 param-head! 2 ck-plain-kind 2 ck-inst-kind
    -> false outcome-unsupported lf-ck-eq outcome-ok -1 outcome-unsupported }T
 T{ s" Decidable" nm 2 param-head! lf-ck-fixed 1 ck-kind! 2 ck-inst-kind -> lf-ck-fixed outcome-ok }T
+\ isInstance refused gives no kind, never eq: an undecided head, and an
+\ instance parameter of a constructor (getClassSubobjectMask?, SL2).
+T{ -1 2 param-head! 2 ck-plain-kind -> -1 outcome-unsupported }T
+T{ s" Decidable" nm 2 param-head! true cks cks-ctor ! 2 ck-plain-kind false cks cks-ctor !
+   -> -1 outcome-unsupported }T
 bye

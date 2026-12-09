@@ -12,7 +12,8 @@
 \    supported outside a theorem (99); preprocess's shapes (Iff, Not,
 \    Bool, And, True) and Lean's 502, 503 and 506; erased rules, erase
 \    of a missing rule (nothing), un-erase on add, the converse erased;
-\    '* and -' h after it, -' h before it (99);
+\    '* and -' h after it, -' h before it (99); a constant whose type is
+\    no proposition unsupported;
 \ 2. interfaces: lf-rfl-proof?'s answers, lf-defeq-tag? (a helper's, the
 \    data's, a text theorem's unsupported), the origin words, a
 \    helper's tag inferred strictly (n = n and id n = n tagged, as pinned
@@ -251,6 +252,13 @@ T{ d-refl ' p-own room-sweep swept? -> true }T
 \ false, Bool.of_not_eq_false's true.
 T{ 1 spp-bool-rhs s" Bool.false" lf-meta-const-named? 2 spp-bool-rhs s" Bool.true" lf-meta-const-named?
    -> true true }T
+
+\ ---- 1. lf-simp-add-const of a constant whose type is no proposition
+\ (Nat.succ : Nat -> Nat): unsupported (Lean's "Expected a proposition"
+\ is not ported). simp [d]'s item unfolds such a d (simp/args.fs), so
+\ the word is called directly.
+: add-succ ( -- ) s" Nat.succ" decl true false lf-simp-add-const ;
+T{ lf-simp-set-new ' add-succ outcome-of -> outcome-unsupported }T
 
 \ ---- 2. Origins and erasure in an empty set (SimpTheorems.lean:599-690).
 lf-simp-set-new

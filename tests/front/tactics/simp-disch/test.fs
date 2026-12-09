@@ -3,7 +3,8 @@
 \ lf-simp-discharge) over the simp slice and its format-4.1 data, by the
 \ classes of docs/development/TEST_COVERAGE_REVIEW.md (check.py beside
 \ this file compares the proofs with pinned Lean's node for node):
-\ 1. outcomes: lf-simp-eqn-hyp? true and false for each part of
+\ 1. outcomes: the hook unsupported before discharge.fs is loaded;
+\    lf-simp-eqn-hyp? true and false for each part of
 \    isEqnThmHypothesis; a condition proved by a rule of the list, two
 \    discharges deep, not proved (the rule skipped, no error), three deep
 \    (refused at maxDischargeDepth); dischargeRfl at a metavariable side
@@ -18,6 +19,10 @@ include ../../../support/heap-watch.fs
 require ../../../support/tester.fs
 include ../../../support/meta-sweeps.fs
 require ../../../../src/load/checker.fs
+\ rewrite.fs alone first, so its hook's own answer is kept before
+\ discharge.fs (front.fs) replaces it.
+require ../../../../src/front/simp/rewrite.fs
+' lf-simp-discharge defer@ constant disch-none
 require ../../../../src/load/front.fs
 require ../../../../src/cli/check-lf.fs
 require ../../../support/tactic-text.fs
@@ -42,6 +47,11 @@ T{ s" tests/front/simp-slice.elab.ndjson" lfc-elab-file! lfc-elab-read lfc-rooms
 nat s" x" binder constant x0   nat s" y" binder constant y0
 x0 x0 lf-mk-eq constant x=x
 x=x lf-infer! constant prop
+
+\ ---- 1. The hook as rewrite.fs leaves it, no discharger loaded:
+\ unsupported, never a condition proved or skipped.
+: hook-none ( -- flag ) x0 prop disch-none execute ;
+T{ ' hook-none catch lf-meta-outcome -> outcome-unsupported }T
 
 \ ---- 1. isEqnThmHypothesis: every binder's domain an equation or used
 \ by its body, the last body False.

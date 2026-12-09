@@ -215,3 +215,11 @@ old = '''  dup lf-local-detail-at? if drop outcome-ok exit then
 new = '''  lf-mctx-fvar dup mtg-prop? if lf-run+ else drop then outcome-ok ;'''
 test = "$GFORTH tests/front/tactics/simp-5/test.fs"
 reason = "review L6: '* (getPropHyps) takes an implementation detail's local too, as a rule of the set"
+
+[[fault]]
+id = "const-prop-unchecked"
+file = "src/front/simp/preprocess.fs"
+old = '''  true spp spp-global ! spp-const-type dup lf-is-prop! 0= if lf-unported then'''
+new = '''  true spp spp-global ! spp-const-type'''
+test = "$GFORTH tests/front/tactics/simp-5/test.fs"
+reason = "nightly 2026-12-08: mkSimpTheoremFromConst of a constant whose type is no proposition (Nat.succ) preprocessed as a rule instead of unsupported (Lean refuses it)"

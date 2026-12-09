@@ -251,3 +251,11 @@ old = ''': lf-term-arg ( app n i -- a ) - 1- lf-term-fns lf-term-second@ ;'''
 new = ''': lf-term-arg ( app n i -- a ) nip lf-term-fns lf-term-second@ ;'''
 test = "$GFORTH tests/core/terms.fs"
 reason = "B1: argument i counted from the last argument, not the first (Expr.getArg!)"
+
+[[fault]]
+id = "plain-kind-refusal-eq"
+file = "src/front/congr-thms.fs"
+old = '''  dup ck-instance? ok-then? 0= if nip no-result exit then'''
+new = '''  dup ck-instance? ok-then? 0= if drop false then'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "nightly 2026-12-08: isInstance refused (an undecided head, a constructor's instance parameter) taken as no instance, so the argument is eq where LeanForth cannot tell Lean's kind"
