@@ -19,8 +19,10 @@ instances and implicit transparency; stuck and dstuck the elaborator's with
 isDefEqStuckEx (the stuck signal, S1 §2; Lean's line "stuck" is its
 isDefEqStuck exception), at this depth and one deeper, guard
 isDefEqGuarded with isDefEqStuckEx. Made last: the free variable
-d : Nat -> PUnit.{1}, the level metavariable ?lu (level "u") and the
-metavariable ?l : String.Pos.Raw. A projection is of Prod unless its
+d : Nat -> PUnit.{1}, the level metavariable ?lu (level "u"), the
+metavariable ?l : String.Pos.Raw, the free variable H ("ih" here) and
+the metavariable ?I ("?im"), both of type HAdd Nat Nat Nat. A
+projection is of Prod unless its
 fourth item names the structure.
 The lines must be equal, except for the cases listed as gaps, where
 LeanForth must answer unsupported (a step not ported; the plan item is
@@ -58,9 +60,9 @@ LIMIT = 300
 LEAN_FILE = ROOT / "tests/front/defeq-cases.lean"
 GOLDEN = ROOT / "tests/front/defeq.golden"
 
-FVARS = set("mzskxabpgjecuvwid")
+FVARS = set("mzskxabpgjecuvwid") | {"ih"}
 MVARS = {"?n": "n", "?h": "h", "?f": "f", "?q": "q", "?r": "r", "?t": "t", "?y": "y", "?o": "o",
-         "?l": "l"}
+         "?l": "l", "?im": "im"}
 LAM, LET, PROJ, SORT, PI, LIT = "lam", "let", "proj", "sort", "pi", "lit"
 FLIT = "flit"   # a literal in a node of its own (no sharing), as authoring runs make them
 FSORT = "fsort"   # a Sort in a node of its own, likewise
@@ -413,6 +415,19 @@ CASES = [
     ("eq", succ("?h"), apps(c("Nat.pow"), (LIT, 2), (LIT, 3)), None),
     ("eq", succ("?h"), hsub((LIT, 7), (LIT, 2), c("instSubNat")), None),
     ("eq", succ("?h"), hsub((LIT, 7), (LIT, 2), c("instMulNat")), None),
+    # matchesInstance's false arm and its depth (review M2 of 2026-12-09):
+    # ?h + 2 against 6 by the instance variable H and by the instance
+    # metavariable ?I: Lean false for both. matchesInstance answers false
+    # (?I cannot be assigned one depth deeper), so no offset layer is
+    # taken and ?h stays free; LeanForth then stops at ?I's synthPending.
+    # For H, LeanForth's matchesInstance itself stops at structure eta
+    # (H against HAdd.mk's fields). A layer taken on false, or
+    # matchesInstance at this depth (?I := instHAdd Nat instAddNat), would
+    # answer true with ?h := 4.
+    ("eq", apps(c("HAdd.hAdd", 0, 0, 0), NAT, NAT, NAT, "ih", "?h", ofnat(2)), ofnat(6),
+     "FE1c structure eta with fields (isDefEqEtaStruct in matchesInstance)"),
+    ("eq", apps(c("HAdd.hAdd", 0, 0, 0), NAT, NAT, NAT, "?im", "?h", ofnat(2)), ofnat(6),
+     "FE1e synthPending (class facts, FE1e1), after matchesInstance's false"),
     # A constructor short of its arguments; a proof argument skipped.
     ("eq", "p", apps(PROD_MK, NAT, NAT, "a"), None),
     ("eq", apps("i", "e"), apps("i", (PROJ, 0, "p")), None),
@@ -634,7 +649,10 @@ LEAN_SETUP = """run_meta do
   withLocalDeclD `d (mkForall `y .default nat (mkConst ``PUnit [Level.one])) fun d => do
   let lu ← mkFreshLevelMVar
   let l ← mkFreshExprMVar (mkConst ``String.Pos.Raw) (userName := `l)
-  let _ := (m, z, k, x, p, g, n, h, q, r, t, y, j, e, c, u, v, w, i, o, d, lu, l)
+  let hnat := mkApp3 (mkConst ``HAdd [Level.zero, Level.zero, Level.zero]) nat nat nat
+  withLocalDeclD `H hnat fun ih => do
+  let im ← mkFreshExprMVar hnat (userName := `I)
+  let _ := (m, z, k, x, p, g, n, h, q, r, t, y, j, e, c, u, v, w, i, o, d, lu, l, ih, im)
 """
 
 

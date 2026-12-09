@@ -67,3 +67,12 @@ old = '''  off-t de-off@ off-k1 de-off@ off-s de-off@ off-k2 de-off@ ;'''
 new = '''  off-s de-off@ off-k1 de-off@ off-t de-off@ off-k2 de-off@ ;'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "simp-match-fix (review M1): isDefEqOffsetNat's two offsets compared with their terms swapped (s' + k1 against t' + k2)"
+
+# ---- src/front/defeq.fs: matchesInstance's false arm (review M2)
+[[fault]]
+id = "fix-match-false-taken"
+file = "src/front/defeq.fs"
+old = '''  lf-lb-true = if de-t de-x lf-meta-offset-add de-iso-set de-iso-walk'''
+new = '''  drop true if de-t de-x lf-meta-offset-add de-iso-set de-iso-walk'''
+test = "GFORTH=$GFORTH python3 tests/front/check_defeq.py --golden"
+reason = "simp-match-fix (review M2, the reviewer's R13): isOffset? takes an addition's layer when matchesInstance answers false: ?h + 2 by the instance ?I against 6 answers true (?h := 4) where Lean answers false"

@@ -3,8 +3,9 @@
 \ order, the metavariables ?r : Nat, ?t : Nat -> Nat and ?y : Nat -> Nat
 \ -> Nat, the free variables j : Nat, e c : a = b, u : Nat -> Nat, v w :
 \ PUnit.{1}, i : a = b -> Nat, the synthetic opaque ?o : Nat, the free
-\ variable d : Nat -> PUnit.{1}, the level metavariable ?lu and the
-\ metavariable ?l : String.Pos.Raw, as
+\ variable d : Nat -> PUnit.{1}, the level metavariable ?lu, the
+\ metavariable ?l : String.Pos.Raw, the free variable H and the
+\ metavariable ?I, both of type HAdd Nat Nat Nat (fih and ?im here), as
 \ tests/front/defeq-cases.lean makes them (names unique without case:
 \ Gforth's are case-insensitive). One line per case: "true", then both
 \ sides with their metavariables instantiated, or "false", or "stuck"
@@ -52,6 +53,9 @@ nat punit tpi char d local constant fd
 lf-level-mvar-new made constant lvu
 lvu lf-level-succ must constant lvu1
 0 s" String.Pos.Raw" cn mv-natural lf-mvar-new made constant ?l  ?l char l named
+: hadd-nat ( -- t ) l0 l0 l0 3 s" HAdd" cn nat app nat app nat app ;
+hadd-nat char H local constant fih
+hadd-nat mv-natural lf-mvar-new made constant ?im  ?im char I named
 
 : defeq-show ( t s flag outcome -- )
   dup lf-meta-stuck = if 2drop 2drop ." stuck" cr exit then

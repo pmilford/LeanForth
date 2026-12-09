@@ -176,6 +176,8 @@ true (app Nat.succ.{} (app (app (app OfNat.ofNat.{0} Nat.{}) 7) (app instOfNatNa
 true (app Nat.succ.{} (app (app (app OfNat.ofNat.{0} Nat.{}) 4) (app instOfNatNat.{} 4))) (app (app (app (app (app (app HSub.hSub.{0,0,0} Nat.{}) Nat.{}) Nat.{}) (app (app instHSub.{0} Nat.{}) instSubNat.{})) 7) 2)
 true (app Nat.succ.{} (app (app (app OfNat.ofNat.{0} Nat.{}) 13) (app instOfNatNat.{} 13))) (app (app (app (app (app (app HSub.hSub.{0,0,0} Nat.{}) Nat.{}) Nat.{}) (app (app instHSub.{0} Nat.{}) instMulNat.{})) 7) 2)
 false
+false
+false
 true (app i e) (app i (proj 0 p))
 stuck
 false

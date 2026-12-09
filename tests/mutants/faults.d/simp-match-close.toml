@@ -31,9 +31,8 @@ id = "close-match-instance-same-depth"
 file = "src/front/defeq.fs"
 old = '''  ['] de-iso-k de-then ['] de-top-x de-invoke de-deeper lf-tr-instances df df-mode ! ;'''
 new = '''  ['] de-iso-k de-then ['] de-top-x de-invoke lf-tr-instances df df-mode ! ;'''
-test = "$GFORTH tests/front/defeq.fs"
-reason = "simp-match-cover: isOffset?'s matchesInstance runs at the caller's depth, not one deeper (Offset.lean:75), so an outer instance metavariable could be assigned"
-gap = "no case found yet: k + 1 by the instance ?hi (tests/front/defeq.fs) stays unsupported with ?hi free at the caller's depth too (probed 2026-12-09), so the depth is not observable there; a case where the instance comparison assigns at the caller's depth is still needed"
+test = "GFORTH=$GFORTH python3 tests/front/check_defeq.py --golden"
+reason = "simp-match-cover: isOffset?'s matchesInstance runs at the caller's depth, not one deeper (Offset.lean:75), so an outer instance metavariable could be assigned: ?h + 2 by the instance ?I against 6 answers true (?I := instHAdd Nat instAddNat, ?h := 4) where Lean answers false (simp-match-fix, review M2)"
 
 [[fault]]
 id = "close-singleton-type-default"
