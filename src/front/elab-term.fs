@@ -88,6 +88,7 @@ require ../lib/bounds.fs
 require ../lib/find.fs
 require ../lib/decimal.fs
 require ../core/input.fs
+require ../core/nat-ops.fs
 require ../present/binder-table.fs
 require ../present/print-job.fs
 require ../present/print-names.fs
@@ -197,8 +198,6 @@ end-structure
 : et-dec-level ( T expected -- u outcome )
   swap lf-meta-dec-level dup outcome-invalid = 0= if rot drop lf-elab-meta exit then
   2drop et-numeral-error no-result ;
-: et-lit ( n -- lit outcome )
-  lf-hterm-cell lf-made-term ;
 \ OfNat.{u} ?T lit, the instance's type; @OfNat.ofNat.{u} ?T lit ?i
 \ from it and the instance metavariable.
 : et-of-nat-type ( T lit -- type outcome )
@@ -215,7 +214,7 @@ end-structure
 : et-numeral ( node expected -- term outcome )
   over et-num. drop dup et-type-for ok-then? 0= if nip nip no-result exit then
   tuck swap et-dec-level ok-then? 0= if nip nip no-result exit then
-  et-u ! swap syn-a@ et-lit ['] et-of-nat ok-apply2 ;
+  et-u ! swap syn-a@ lf-nat-lit ['] et-of-nat ok-apply2 ;
 
 \ ---- elabHole and elabSyntheticHole (Elab/BuiltinTerm.lean:64-109; plan
 \ row TB2, batch 3b): mkFreshExprMVar of the expected type (none: a

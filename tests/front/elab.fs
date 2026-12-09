@@ -562,7 +562,7 @@ T{ depth -> 0 }T
 \ row TB1; with room, the term).
 0 et-u !
 s" Nat" lf-mk-const0 constant nat-c
-nat-c 2 et-lit drop et-of-nat-type drop constant ofnat-2
+nat-c 2 lf-nat-lit drop et-of-nat-type drop constant ofnat-2
 : room1 ( -- limit ) lf-terms dup store-limit @ swap dup store-count @ 1+ swap store-limit! drop ;
 : ofnat-full ( type i -- term outcome )
   lf-term-sharing? >r false lf-term-sharing! room1 >r et-of-nat-value

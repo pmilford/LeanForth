@@ -461,7 +461,7 @@ T{ lf-elab-pending-reset lf-elab-error-reset ' pend-starved ' lf-tac-with-synth 
 lf-tac-forget
 : level0 ( -- u ) s" True" lf-mk-const0 lf-level! ;
 : ofnat-mv ( -- t ) s" OfNat" level0 lf-mk-const1 type0 mv-natural lf-mvar-new made lf-mk-app
-  1 et-lit made lf-mk-app ;
+  1 lf-nat-lit made lf-mk-app ;
 : pend-ofnat ( -- ) ofnat-mv mv-synthetic lf-mvar-new made lf-elab-pend drop ;
 T{ lf-elab-pending-reset lf-elab-error-reset ' pend-ofnat lf-tac-with-synth pends -> 0 }T
 : class-gap ( type -- false outcome ) drop false outcome-unsupported ;
