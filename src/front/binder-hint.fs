@@ -27,7 +27,8 @@
 \ (BinderNameHint.lean:58-75, mkFreshUserName); the kernel, Lean's ==
 \ and the comparisons with pinned Lean ignore binder names, so the term
 \ is node for node Lean's. Nor simp's resolving of a congruence lemma's
-\ hypotheses (Simp/Main.lean:610).
+\ hypotheses (Simp/Main.lean:610), which changes the term simp works on:
+\ such a lemma is refused (unsupported) by congr.fs (sc-telescope).
 \ Untrusted: the kernel checks every finished term, and binderNameHint
 \ unfolds to e by delta.
 \ State: the walk record bh-walk (offset-walk.fs's /ow) in the checker
