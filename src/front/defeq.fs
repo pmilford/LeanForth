@@ -773,20 +773,25 @@ defer de-args-post ( -- )
 : de-value-off ( v1 b k2 -- code )
   rot 2dup u> if 2drop drop lf-lb-false de-off-const
   else swap - de-lit swap de-off-pair then ;
+\ isOffset? and evalNat of a side, an unsupported answer named.
+: de-offset-of ( e -- s k flag flag' )
+  lf-meta-offset c" isDefEqOffsetNat (isOffset?)" de-as de-must ;
+: de-value-of ( e -- n flag flag' )
+  lf-meta-eval-nat c" isDefEqOffsetNat (evalNat)" de-as de-must ;
 : de-off-a ( a k1 -- code )
-  de-s lf-meta-offset de-must 0= if 2drop 2drop drop 0 exit then
+  de-s de-offset-of 0= if 2drop 2drop drop 0 exit then
   if de-off-both exit then 2drop
-  de-s lf-meta-eval-nat de-must 0= if 2drop 2drop 0 exit then
+  de-s de-value-of 0= if 2drop 2drop 0 exit then
   if de-off-value else 2drop drop 0 then ;
 : de-off-v ( v1 -- code )
-  de-s lf-meta-offset de-must 0= if 2drop 2drop 0 exit then
+  de-s de-offset-of 0= if 2drop 2drop 0 exit then
   if de-value-off exit then 2drop
-  de-s lf-meta-eval-nat de-must 0= if 2drop drop 0 exit then
+  de-s de-value-of 0= if 2drop drop 0 exit then
   if = lf-lb de-off-const else 2drop 0 then ;
 : de-off-code ( -- code )
-  de-t lf-meta-offset de-must 0= if 2drop drop 0 exit then
+  de-t de-offset-of 0= if 2drop drop 0 exit then
   if de-off-a exit then 2drop
-  de-t lf-meta-eval-nat de-must 0= if 2drop 0 exit then
+  de-t de-value-of 0= if 2drop 0 exit then
   if de-off-v else drop 0 then ;
 : de-off-k ( r -- )
   lf-lb-true = 0= if lf-lb-undef de-return exit then

@@ -61,6 +61,18 @@ false
 true p (app (app (app (app Prod.mk.{0,0} Nat.{}) Nat.{}) (proj 0 p)) (proj 1 p))
 false
 false
+true (proj 0 p) (proj 0 (app (app id.{1} (app (app Prod.{0,0} Nat.{}) Nat.{})) p))
+true (proj 0 (app (app id.{1} (app (app Prod.{0,0} Nat.{}) Nat.{})) (app (app (app (app Prod.mk.{0,0} Nat.{}) Nat.{}) a) b))) (proj 0 (app (app id.{1} (app (app Prod.{0,0} Nat.{}) Nat.{})) (app (app (app (app Prod.mk.{0,0} Nat.{}) Nat.{}) a) k)))
+false
+true (proj 0 (app (app id.{1} (app (app Prod.{0,0} Nat.{}) Nat.{})) (app (app (app (app Prod.mk.{0,0} Nat.{}) Nat.{}) a) b))) (proj 0 (app (app id.{1} (app (app Prod.{0,0} Nat.{}) Nat.{})) (app (app (app (app Prod.mk.{0,0} Nat.{}) Nat.{}) a) b)))
+false
+false
+false
+true (proj 0 instAddNat.{}) (proj 0 (app (app id.{1} (app Add.{0} Nat.{})) instAddNat.{}))
+true (proj 0 p) (proj 0 (app (app id.{1} (app (app Prod.{0,0} Nat.{}) Nat.{})) p))
+true (proj 0 (app String.Pos.Raw.mk.{} k)) k
+true k (proj 0 (app String.Pos.Raw.mk.{} k))
+false
 true (app (app (app (app Nat.rec.{1} (lam Nat.{} Nat.{})) z) (lam Nat.{} (lam Nat.{} #0))) Nat.zero.{}) z
 true (app (lam Nat.{} (app Nat.succ.{} #0)) k) (app Nat.succ.{} k)
 false

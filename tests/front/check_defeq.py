@@ -19,7 +19,9 @@ instances and implicit transparency; stuck and dstuck the elaborator's with
 isDefEqStuckEx (the stuck signal, S1 §2; Lean's line "stuck" is its
 isDefEqStuck exception), at this depth and one deeper, guard
 isDefEqGuarded with isDefEqStuckEx. Made last: the free variable
-d : Nat -> PUnit.{1} and the level metavariable ?lu (level "u").
+d : Nat -> PUnit.{1}, the level metavariable ?lu (level "u") and the
+metavariable ?l : String.Pos.Raw. A projection is of Prod unless its
+fourth item names the structure.
 The lines must be equal, except for the cases listed as gaps, where
 LeanForth must answer unsupported (a step not ported; the plan item is
 named) and Lean's answer is shown. A harness self-test first checks that
@@ -57,7 +59,8 @@ LEAN_FILE = ROOT / "tests/front/defeq-cases.lean"
 GOLDEN = ROOT / "tests/front/defeq.golden"
 
 FVARS = set("mzskxabpgjecuvwid")
-MVARS = {"?n": "n", "?h": "h", "?f": "f", "?q": "q", "?r": "r", "?t": "t", "?y": "y", "?o": "o"}
+MVARS = {"?n": "n", "?h": "h", "?f": "f", "?q": "q", "?r": "r", "?t": "t", "?y": "y", "?o": "o",
+         "?l": "l"}
 LAM, LET, PROJ, SORT, PI, LIT = "lam", "let", "proj", "sort", "pi", "lit"
 FLIT = "flit"   # a literal in a node of its own (no sharing), as authoring runs make them
 FSORT = "fsort"   # a Sort in a node of its own, likewise
@@ -106,6 +109,13 @@ HADD_MK = apps(c("HAdd.mk", 0, 0, 0), NAT, NAT, NAT,
 ID1, FST, MUL, PRED = c("id", 1), c("Prod.fst", 0, 0), c("Nat.mul"), c("Nat.pred")
 UNIT_TYPE, DEC_LT = c("Unit"), c("Nat.decLt")
 PROD_F = apps(c("Prod", 0, 0), NAT2, NAT)
+
+
+def idp(e):
+    return apps(ID1, apps(c("Prod", 0, 0), NAT, NAT), e)
+
+
+ADD_PROJ = (PROJ, 0, c("instAddNat"), "Add")
 
 
 def mk_f(f, n):
@@ -193,7 +203,29 @@ CASES = [
     ("eq", pair("a", "b"), pair("b", "a"), None),
     ("eq", "p", pair((PROJ, 0, "p"), (PROJ, 1, "p")), "FE1c structure eta with fields"),
     ("eq", pair("a", "b"), "p", "FE1c structure eta with fields"),
-    ("eq", (PROJ, 0, "p"), "a", "FE1c projections (isDefEqProj)"),
+    # isDefEqProj (simp batch 2, B1): two projections of one structure and
+    # field by isDefEqProjDelta -- one side unfolds; both unfold (id's
+    # tryHeuristic fails without metavariables) and tryReduceProjs compares
+    # the fields alone; the heuristic assigns ?n; another field; reducible
+    # (id stays), and a class's projections (withImplicitConfig); under
+    # isDefEqStuckEx the port cannot tell type class resolution, where
+    # Lean compares the structures instead. Field 0 of a one-field
+    # structure against v (isDefEqSingleton) assigns ?l := String.Pos.Raw.mk
+    # v; one depth deeper ?l is not assignable (isDefEqOnFailure's
+    # synthPending of ?l follows); Prod has two fields.
+    ("eq", (PROJ, 0, "p"), "a", None),
+    ("eq", (PROJ, 0, "p"), (PROJ, 0, idp("p")), None),
+    ("eq", (PROJ, 0, idp(pair("a", "b"))), (PROJ, 0, idp(pair("a", "k"))), None),
+    ("eq", (PROJ, 0, idp(pair("a", "b"))), (PROJ, 0, idp(pair("k", "b"))), None),
+    ("eq", (PROJ, 0, idp(pair("a", "?n"))), (PROJ, 0, idp(pair("a", "b"))), None),
+    ("eq", (PROJ, 0, idp(pair("a", "?n"))), (PROJ, 0, idp(pair("b", "b"))), None),
+    ("eq", (PROJ, 0, "p"), (PROJ, 1, "p"), None),
+    ("red", (PROJ, 0, "p"), (PROJ, 0, idp("p")), None),
+    ("red", ADD_PROJ, (PROJ, 0, apps(ID1, apps(c("Add", 0), NAT), c("instAddNat")), "Add"), None),
+    ("stuck", (PROJ, 0, "p"), (PROJ, 0, idp("p")), "FE1c inTypeClassResolution (no Meta flag)"),
+    ("eq", (PROJ, 0, "?l", "String.Pos.Raw"), "k", None),
+    ("eq", "k", (PROJ, 0, "?l", "String.Pos.Raw"), None),
+    ("deep", (PROJ, 0, "?l", "String.Pos.Raw"), "k", "FE1e synthPending (class facts, FE1e1)"),
     # whnfCore of both sides.
     ("eq", apps(REC, MOTIVE, "z", STEP, ZERO), "z", None),
     ("eq", apps(lam(succ("#0")), "k"), succ("k"), None),
@@ -340,8 +372,7 @@ CASES = [
     # isExprDefEqAux's whnfCoreAtDefEq leaves the projection (id stays at
     # instances); Lean then reduces it in isExprDefEqExpensive, after
     # isDefEqProj.
-    ("meta", "a", (PROJ, 0, apps(ID1, apps(c("Prod", 0, 0), NAT, NAT), pair("a", "b"))),
-     "FE1c projections (isDefEqProj)"),
+    ("meta", "a", (PROJ, 0, idp(pair("a", "b"))), None),
     # Offsets and values are unsigned cells (review B1).
     ("eq", succ("?h"), (LIT, 2**63), None),
     ("eq", succ(hadd("?h", ofnat(2**63))), (LIT, 5), None),
@@ -393,6 +424,11 @@ LEAN_LEVELS = {0: "Level.zero", 1: "Level.one", 2: "(mkLevelSucc Level.one)", "u
 FORTH_LEVELS = {0: "l0", 1: "lv1", 2: "lv2", "u": "lvu", "u1": "lvu1"}
 
 
+def proj_struct(t):
+    """A projection's structure: its fourth item, else Prod."""
+    return t[3] if len(t) > 3 else "Prod"
+
+
 class Failure(Exception):
     pass
 
@@ -409,7 +445,7 @@ def lean(t):
         if tag == PI:
             return f"(mkForall `y .default {lean(t[1])} {lean(t[2])})"
         if tag == PROJ:
-            return f"(mkProj `Prod {t[1]} {lean(t[2])})"
+            return f"(mkProj `{proj_struct(t)} {t[1]} {lean(t[2])})"
         if tag in (SORT, FSORT):
             return f"(mkSort {LEAN_LEVELS[t[1]]})"
         if tag in (LIT, FLIT):
@@ -433,7 +469,7 @@ def forth(t):
         if tag == PI:
             return f"{forth(t[1])} {forth(t[2])} tpi"
         if tag == PROJ:
-            return f"{forth(t[2])} {t[1]} proj"
+            return f'{forth(t[2])} {t[1]} s" {proj_struct(t)}" projn'
         if tag == SORT:
             return f"{FORTH_LEVELS[t[1]]} sort"
         if tag == LIT:
@@ -555,7 +591,8 @@ LEAN_SETUP = """run_meta do
   let o ← mkFreshExprMVar nat (kind := .syntheticOpaque) (userName := `o)
   withLocalDeclD `d (mkForall `y .default nat (mkConst ``PUnit [Level.one])) fun d => do
   let lu ← mkFreshLevelMVar
-  let _ := (m, z, k, x, p, g, n, h, q, r, t, y, j, e, c, u, v, w, i, o, d, lu)
+  let l ← mkFreshExprMVar (mkConst ``String.Pos.Raw) (userName := `l)
+  let _ := (m, z, k, x, p, g, n, h, q, r, t, y, j, e, c, u, v, w, i, o, d, lu, l)
 """
 
 

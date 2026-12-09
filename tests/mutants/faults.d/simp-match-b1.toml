@@ -1,0 +1,76 @@
+# Planted faults of simp batch 2, task B1 (src/front/defeq.fs's lf-defeq-why and
+# isDefEqProj with isDefEqSingleton, src/front/defeq-delta.fs's isDefEqProjDelta),
+# read with faults.toml as one list (scripts/mutants.py). Each is caught by
+# tests/front/defeq.fs.
+
+[[fault]]
+id = "b1-why-last-wins"
+file = "src/front/defeq.fs"
+old = ''': de-why! ( cstr -- ) de-aborted? df df-why @ or if drop else df df-why ! then ;'''
+new = ''': de-why! ( cstr -- ) de-aborted? if drop else df df-why ! then ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "simp batch 2, B1: a later step's name replaces the step that refused, so a hook's nested refusal (isDefEqNat) is reported as synthPending (defeq.fs's synth-nested twin)"
+
+[[fault]]
+id = "b1-proj-any-field"
+file = "src/front/defeq.fs"
+old = '''  2dup lf-proj-idx swap lf-proj-idx ='''
+new = '''  2dup 2drop true'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "simp batch 2, B1: isDefEqProj compares two projections of other fields by their structures, so p.1 =?= p.2 answers true where Lean's answers false"
+
+[[fault]]
+id = "b1-proj-any-structure"
+file = "src/front/defeq.fs"
+old = '''  if lf-proj-name swap lf-proj-name lf-name-same? else 2drop false then ;'''
+new = '''  if 2drop true else 2drop false then ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "simp batch 2, B1: isDefEqProj compares field 0 of two structures by their structures (m == n dropped), so p.0 as Prod's and as String.Pos.Raw's answer true"
+
+[[fault]]
+id = "b1-proj-stuck-delta"
+file = "src/front/defeq.fs"
+old = '''  lf-defeq-stuck de-flag? if c" isDefEqProj (inTypeClassResolution)" de-refuse exit then'''
+new = ''''''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "simp batch 2, B1: under isDefEqStuckEx (instance synthesis, where Lean compares the structures in inTypeClassResolution) isDefEqProjDelta answers instead of unsupported"
+
+[[fault]]
+id = "b1-proj-class-no-bump"
+file = "src/front/defeq.fs"
+old = '''  de-t de-class-proj? ['] de-pass ['] de-proj-delta-x de-call if de-bump then ;'''
+new = '''  de-t de-class-proj? ['] de-pass ['] de-proj-delta-x de-call drop ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "simp batch 2, B1: a class's projections are compared at reducible transparency, not withImplicitConfig, so instAddNat.1 =?= (id (Add Nat) instAddNat).1 answers false where Lean's answers true"
+
+[[fault]]
+id = "b1-project-no-params"
+file = "src/front/defeq.fs"
+old = '''  over lf-meta-head de-ctor-params + de-arg? ;'''
+new = '''  nip de-arg? ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "simp batch 2, B1: projectCore? takes a constructor's parameter for its field, so tryReduceProjs compares Nat with Nat and (id P (a, b)).1 =?= (id P (k, b)).1 answers true"
+
+[[fault]]
+id = "b1-single-class"
+file = "src/front/defeq.fs"
+old = '''  de-x lf-menv-class? if de-no exit then'''
+new = ''''''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "simp batch 2, B1: isDefEqSingleton assigns a class's metavariable (?ia := Add.mk Nat.add) where Lean leaves it to instance synthesis"
+
+[[fault]]
+id = "b1-single-any-head"
+file = "src/front/defeq.fs"
+old = '''  dup de-assignable-head? if de-single-assign else drop de-no then ;'''
+new = '''  de-single-assign ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "simp batch 2, B1: isDefEqSingleton assigns through a structure whose whnf is no assignable metavariable (a free variable, or ?l one depth deeper)"
+
+[[fault]]
+id = "b1-reduce-projs-structs"
+file = "src/front/defeq-delta.fs"
+old = '''  de-t de-x de-project if de-s de-x de-project if dd-compare exit then drop then'''
+new = ''''''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "simp batch 2, B1: tryReduceProjs compares the structures, never their fields, so (id P (a, b)).1 =?= (id P (a, k)).1 answers false where Lean's answers true"

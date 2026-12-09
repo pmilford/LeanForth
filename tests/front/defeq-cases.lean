@@ -100,7 +100,8 @@ run_meta do
   let o ← mkFreshExprMVar nat (kind := .syntheticOpaque) (userName := `o)
   withLocalDeclD `d (mkForall `y .default nat (mkConst ``PUnit [Level.one])) fun d => do
   let lu ← mkFreshLevelMVar
-  let _ := (m, z, k, x, p, g, n, h, q, r, t, y, j, e, c, u, v, w, i, o, d, lu)
+  let l ← mkFreshExprMVar (mkConst ``String.Pos.Raw) (userName := `l)
+  let _ := (m, z, k, x, p, g, n, h, q, r, t, y, j, e, c, u, v, w, i, o, d, lu, l)
   eqCase k k
   eqCase k x
   eqCase (mkConst `Nat []) (mkConst `Nat [])
@@ -164,6 +165,18 @@ run_meta do
   eqCase p (mkApp (mkApp (mkApp (mkApp (mkConst `Prod.mk [Level.zero, Level.zero]) (mkConst `Nat [])) (mkConst `Nat [])) (mkProj `Prod 0 p)) (mkProj `Prod 1 p))
   eqCase (mkApp (mkApp (mkApp (mkApp (mkConst `Prod.mk [Level.zero, Level.zero]) (mkConst `Nat [])) (mkConst `Nat [])) a) b) p
   eqCase (mkProj `Prod 0 p) a
+  eqCase (mkProj `Prod 0 p) (mkProj `Prod 0 (mkApp (mkApp (mkConst `id [Level.one]) (mkApp (mkApp (mkConst `Prod [Level.zero, Level.zero]) (mkConst `Nat [])) (mkConst `Nat []))) p))
+  eqCase (mkProj `Prod 0 (mkApp (mkApp (mkConst `id [Level.one]) (mkApp (mkApp (mkConst `Prod [Level.zero, Level.zero]) (mkConst `Nat [])) (mkConst `Nat []))) (mkApp (mkApp (mkApp (mkApp (mkConst `Prod.mk [Level.zero, Level.zero]) (mkConst `Nat [])) (mkConst `Nat [])) a) b))) (mkProj `Prod 0 (mkApp (mkApp (mkConst `id [Level.one]) (mkApp (mkApp (mkConst `Prod [Level.zero, Level.zero]) (mkConst `Nat [])) (mkConst `Nat []))) (mkApp (mkApp (mkApp (mkApp (mkConst `Prod.mk [Level.zero, Level.zero]) (mkConst `Nat [])) (mkConst `Nat [])) a) k)))
+  eqCase (mkProj `Prod 0 (mkApp (mkApp (mkConst `id [Level.one]) (mkApp (mkApp (mkConst `Prod [Level.zero, Level.zero]) (mkConst `Nat [])) (mkConst `Nat []))) (mkApp (mkApp (mkApp (mkApp (mkConst `Prod.mk [Level.zero, Level.zero]) (mkConst `Nat [])) (mkConst `Nat [])) a) b))) (mkProj `Prod 0 (mkApp (mkApp (mkConst `id [Level.one]) (mkApp (mkApp (mkConst `Prod [Level.zero, Level.zero]) (mkConst `Nat [])) (mkConst `Nat []))) (mkApp (mkApp (mkApp (mkApp (mkConst `Prod.mk [Level.zero, Level.zero]) (mkConst `Nat [])) (mkConst `Nat [])) k) b)))
+  eqCase (mkProj `Prod 0 (mkApp (mkApp (mkConst `id [Level.one]) (mkApp (mkApp (mkConst `Prod [Level.zero, Level.zero]) (mkConst `Nat [])) (mkConst `Nat []))) (mkApp (mkApp (mkApp (mkApp (mkConst `Prod.mk [Level.zero, Level.zero]) (mkConst `Nat [])) (mkConst `Nat [])) a) n))) (mkProj `Prod 0 (mkApp (mkApp (mkConst `id [Level.one]) (mkApp (mkApp (mkConst `Prod [Level.zero, Level.zero]) (mkConst `Nat [])) (mkConst `Nat []))) (mkApp (mkApp (mkApp (mkApp (mkConst `Prod.mk [Level.zero, Level.zero]) (mkConst `Nat [])) (mkConst `Nat [])) a) b)))
+  eqCase (mkProj `Prod 0 (mkApp (mkApp (mkConst `id [Level.one]) (mkApp (mkApp (mkConst `Prod [Level.zero, Level.zero]) (mkConst `Nat [])) (mkConst `Nat []))) (mkApp (mkApp (mkApp (mkApp (mkConst `Prod.mk [Level.zero, Level.zero]) (mkConst `Nat [])) (mkConst `Nat [])) a) n))) (mkProj `Prod 0 (mkApp (mkApp (mkConst `id [Level.one]) (mkApp (mkApp (mkConst `Prod [Level.zero, Level.zero]) (mkConst `Nat [])) (mkConst `Nat []))) (mkApp (mkApp (mkApp (mkApp (mkConst `Prod.mk [Level.zero, Level.zero]) (mkConst `Nat [])) (mkConst `Nat [])) b) b)))
+  eqCase (mkProj `Prod 0 p) (mkProj `Prod 1 p)
+  redCase (mkProj `Prod 0 p) (mkProj `Prod 0 (mkApp (mkApp (mkConst `id [Level.one]) (mkApp (mkApp (mkConst `Prod [Level.zero, Level.zero]) (mkConst `Nat [])) (mkConst `Nat []))) p))
+  redCase (mkProj `Add 0 (mkConst `instAddNat [])) (mkProj `Add 0 (mkApp (mkApp (mkConst `id [Level.one]) (mkApp (mkConst `Add [Level.zero]) (mkConst `Nat []))) (mkConst `instAddNat [])))
+  stuckCase (mkProj `Prod 0 p) (mkProj `Prod 0 (mkApp (mkApp (mkConst `id [Level.one]) (mkApp (mkApp (mkConst `Prod [Level.zero, Level.zero]) (mkConst `Nat [])) (mkConst `Nat []))) p))
+  eqCase (mkProj `String.Pos.Raw 0 l) k
+  eqCase k (mkProj `String.Pos.Raw 0 l)
+  deepCase (mkProj `String.Pos.Raw 0 l) k
   eqCase (mkApp (mkApp (mkApp (mkApp (mkConst `Nat.rec [Level.one]) (mkLambda `y .default (mkConst `Nat []) (mkConst `Nat []))) z) (mkLambda `y .default (mkConst `Nat []) (mkLambda `y .default (mkConst `Nat []) (mkBVar 0)))) (mkConst `Nat.zero [])) z
   eqCase (mkApp (mkLambda `y .default (mkConst `Nat []) (mkApp (mkConst `Nat.succ []) (mkBVar 0))) k) (mkApp (mkConst `Nat.succ []) k)
   eqCase (mkApp (mkApp (mkApp (mkApp (mkConst `Nat.rec [Level.one]) (mkLambda `y .default (mkConst `Nat []) (mkConst `Nat []))) z) (mkLambda `y .default (mkConst `Nat []) (mkLambda `y .default (mkConst `Nat []) (mkBVar 0)))) n) k

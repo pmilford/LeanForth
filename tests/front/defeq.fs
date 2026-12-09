@@ -44,10 +44,17 @@ create xs 2 cells allot  fj xs !  fk xs cell+ !
 create xk 1 cells allot  fk xk !
 create xq 1 cells allot  fq xq !
 create xaj 2 cells allot  fa xaj !  fj xaj cell+ !
-lf-lctx-count @ constant lctx0  lf-mctx-view constant view0
+0 s" String" cn anon constant fstr   0 s" String.Pos.Raw" cn anon constant fspr
+lf-lctx-count @ constant lctx0
+\ The local context and view clean? expects: as here, or (clean-here) as
+\ when a later section starts.
+2variable clean-at
+: clean-here ( -- ) lf-lctx-count @ lf-mctx-view clean-at 2! ;
+clean-here
 \ No mark open, no new depth, the local context as before.
-: clean? ( -- flag )
-  lf-mctx-marks 0= lf-mctx-depth 0= and lf-lctx-count @ lctx0 = and lf-mctx-view view0 = and ;
+: clean-from? ( count view -- flag )
+  lf-mctx-view = swap lf-lctx-count @ = and lf-mctx-marks 0= and lf-mctx-depth 0= and ;
+: clean? ( -- flag ) clean-at 2@ clean-from? ;
 : ofnat ( n -- t ) >r l0 1 s" OfNat.ofNat" cn nat app r@ nlit app
   0 s" instOfNatNat" cn r> nlit app app ;
 : hadd ( a b -- t ) >r >r l0 l0 l0 3 s" HAdd.hAdd" cn nat app nat app nat app
@@ -58,7 +65,8 @@ lf-defeq-elab lf-defeq-flags!
 
 \ ---- Every outcome.
 T{ fk fk dq fk fx dq -> true outcome-ok false outcome-ok }T
-T{ fp 0 proj fa dq -> false outcome-unsupported }T
+T{ fp 0 proj fa dq 3 nlit succ succ succ zero app app app dq
+   -> false outcome-ok false outcome-unsupported }T
 T{ -1 fk dq fk -1 dq -> false outcome-invalid false outcome-invalid }T
 T{ 0 bv fk dq -> false outcome-invalid }T
 T{ fs fk app fx dq -> false outcome-invalid }T
@@ -80,6 +88,14 @@ T{ lit3 dq 2drop -1 fk dq lf-defeq-why nip -> false outcome-invalid 0 }T
   df df-why @ 0 df df-why ! outcome-unsupported df df-outcome ! s" a Meta step" why=
   swap df df-why ! outcome-ok df df-outcome ! ;
 T{ unnamed? -> true }T
+\ isOffset? of a sum whose HAdd instance is no Nat's node for node (?hi;
+\ Lean asks isDefEq at instances), on either side.
+: hadd-i ( a b inst -- t ) >r >r >r l0 l0 l0 3 s" HAdd.hAdd" cn nat app nat app nat app
+  r> app r> app r> app ;
+l0 l0 l0 3 s" HAdd" cn nat app nat app nat app mv-natural lf-mvar-new made constant ?hi
+T{ fk 1 ofnat ?hi hadd-i succ fk app dq s" isDefEqOffsetNat (isOffset?)" why=
+   succ fk app fk 1 ofnat ?hi hadd-i dq s" isDefEqOffsetNat (isOffset?)" why=
+   -> false outcome-unsupported true false outcome-unsupported true }T
 
 \ ---- Answers kept or rolled back: a true answer keeps its assignments,
 \ a false or failed one none (checkpointDefEq).
@@ -87,7 +103,9 @@ T{ own-mark ?n fk dq ?n inst fk = own-back -> true outcome-ok true }T
 T{ own-mark fa fb pair fa ?n pair dq ?n free? own-back -> true outcome-ok false }T
 T{ ?n free? ?n fa pair fb fb pair dq ?n free? -> true false outcome-ok true }T
 T{ own-mark ?n fb pair fa fb pair dq ?n inst own-back -> true outcome-ok fa }T
-T{ ?n fp 0 proj pair fa fb pair dq ?n free? clean? -> false outcome-unsupported true true }T
+T{ ?n fp 0 proj pair fa fb pair dq ?n free? clean? -> false outcome-ok true true }T
+T{ ?n 3 nlit pair fa succ succ succ zero app app app pair dq ?n free? clean?
+   -> false outcome-unsupported true true }T
 T{ own-mark lf-mctx-marks fk ?n dq 2drop lf-mctx-marks own-back -> 1 1 }T
 T{ ?n succ ?n app dq ?n free? -> false outcome-ok true }T
 
@@ -173,7 +191,8 @@ T{ ?o fk lf-defeq-elab lf-defeq-stuck or with-flags -> false lf-meta-stuck }T
 T{ ?o fk lf-defeq-elab lf-defeq-stuck or with-flags outcome-sane -> false outcome-invalid }T
 T{ ?o fk guarded clean? own-mark ?n fk guarded ?n lf-mvar-value nip own-back
    -> false outcome-ok true true outcome-ok true }T
-T{ fp 0 proj fa guarded -1 fk guarded -> false outcome-unsupported false outcome-invalid }T
+T{ 3 nlit succ succ succ zero app app app guarded -1 fk guarded
+   -> false outcome-unsupported false outcome-invalid }T
 \ A configuration scope (meta-config.fs, Lean's withConfig): saved and
 \ given back whole.
 T{ lf-meta-config lf-tr-none lf-defeq-mode! 0 lf-defeq-flags! lf-defeq-flags lf-defeq-mode
@@ -760,5 +779,100 @@ T{ prod-mk de-induct-nonrec? nonrec-nowhere? prod-mk de-induct-nonrec? -> true f
 : bind-pass ( s -- flag outcome ) nat 0 bv lam swap dq ;
 ' de-cells sweep-slab-xt !
 T{ nat nat 0 bv lam 0 bv app lam ' bind-pass slab-sweep swept? -> true }T
+
+\ ---- isDefEqProj (simp batch 2, B1; ExprDefEq.lean:2244-2322;
+\ check_defeq.py compares these answers with pinned Lean's). Two
+\ projections of one structure and field, by isDefEqProjDelta: one side
+\ unfolds (id); both unfold and tryReduceProjs compares the fields alone
+\ (true and its false twin); tryHeuristic assigns ?n (and its false
+\ twin, nothing left assigned); another field or structure false; at
+\ reducible id stays (false) but a class's projections are compared at
+\ implicit transparency (withImplicitConfig: instAddNat unfolds, true).
+: pr0 ( e -- t ) 0 proj ;
+: idp ( e -- t ) >r lv1 1 s" id" cn l0 l0 2 s" Prod" cn nat app nat app app r> app ;
+: spr ( e -- t ) 0 s" String.Pos.Raw" projn ;
+: add0 ( e -- t ) 0 s" Add" projn ;
+: inst-add ( -- t ) 0 s" instAddNat" cn ;
+: id-add ( -- t ) lv1 1 s" id" cn l0 1 s" Add" cn nat app app inst-add app ;
+: at-red ( t s -- flag outcome ) lf-tr-reducible lf-defeq-mode! dq lf-tr-default lf-defeq-mode! ;
+0 s" Fin" cn 256 nlit app anon constant fv8
+clean-here   \ since the let and the locals made above
+T{ fp pr0 fp idp pr0 dq fa fb pair idp pr0 fa fk pair idp pr0 dq
+   -> true outcome-ok true outcome-ok }T
+T{ fa fb pair idp pr0 fk fb pair idp pr0 dq fp pr0 fp 1 proj dq fp pr0 fspr spr dq
+   -> false outcome-ok false outcome-ok false outcome-ok }T
+T{ fp pr0 fp spr dq -> false outcome-ok }T
+T{ own-mark fa ?n pair idp pr0 fa fb pair idp pr0 dq ?n fb assigns? own-back clean?
+   -> true outcome-ok true true }T
+T{ fa ?n pair idp pr0 fb fb pair idp pr0 dq ?n free? clean? -> false outcome-ok true true }T
+T{ fp pr0 fp idp pr0 at-red inst-add add0 id-add add0 at-red -> false outcome-ok true outcome-ok }T
+\ Unsupported: under isDefEqStuckEx (type class resolution not told
+\ apart); without defeq-delta.fs's isDefEqProjDelta (the deferred word
+\ put back); projectCore? of a string literal (id String "ab" unfolded);
+\ tryReduceProjs comparing Prod.mk a b with p (structure eta with fields).
+: under-stuck ( t s -- flag outcome ) lf-defeq-elab lf-defeq-stuck or with-flags ;
+: no-delta ( t s -- flag outcome )
+  ['] de-proj-delta-none is de-proj-delta-x dq ['] dd-proj-delta is de-proj-delta-x ;
+: id-str ( e -- t ) >r lv1 1 s" id" cn 0 s" String" cn app r> app ;
+: str0 ( e -- t ) 0 s" String" projn ;
+T{ fp pr0 fp idp pr0 under-stuck s" isDefEqProj (inTypeClassResolution)" why=
+   -> false outcome-unsupported true }T
+T{ fp pr0 fp idp pr0 no-delta s" isDefEqProjDelta (not loaded)" why= fp pr0 fp idp pr0 dq
+   -> false outcome-unsupported true true outcome-ok }T
+T{ s" ab" slit id-str str0 fstr str0 dq s" projectCore? (a string literal)" why=
+   -> false outcome-unsupported true }T
+\ (Both unfolded, the literals differ at once: isDefEqQuick false, then
+\ tryReduceProjs.)
+T{ s" ab" slit id-str str0 s" cd" slit id-str str0 dq s" projectCore? (a string literal)" why=
+   -> false outcome-unsupported true }T
+T{ fa fb pair idp pr0 fp pr0 dq s" isDefEqEtaStruct (fields)" why= clean?
+   -> false outcome-unsupported true true }T
+\ isDefEqSingleton: field 0 of String.Pos.Raw (one field) against k
+\ assigns ?l := String.Pos.Raw.mk k, either side; one depth deeper ?l is
+\ not assignable, and a free variable's field is no metavariable (false,
+\ the hook of synthPending answering false: none is loaded); a class
+\ (Add: ?ia's field against Nat.add) is never one; Prod has two fields;
+\ a Nat (not String.Pos.Raw), a Nat projected as a structure and a name
+\ without a declaration are malformed. With a parameter: ?bv : BitVec 8
+\ against v : Fin 256 assigns ?bv := BitVec.ofFin 8 v (the type's
+\ arguments, then v).
+: spr-mk ( v -- t ) >r 0 s" String.Pos.Raw.mk" cn r> app ;
+: no-synth ( t s -- flag outcome )
+  ['] synth-no is lf-meta-synth-pending dq ['] de-synth-later is lf-meta-synth-pending ;
+l0 1 s" Add" cn nat app mv-natural lf-mvar-new made constant ?ia
+0 s" BitVec" cn 8 nlit app mv-natural lf-mvar-new made constant ?bv
+: bv0 ( e -- t ) 0 s" BitVec" projn ;
+: of-fin ( v -- t ) >r 0 s" BitVec.ofFin" cn 8 nlit app r> app ;
+T{ own-mark ?l spr fk dq ?l fk spr-mk assigns? own-back clean? -> true outcome-ok true true }T
+T{ own-mark fk ?l spr dq ?l fk spr-mk assigns? own-back clean? -> true outcome-ok true true }T
+T{ deeper ?l spr fk no-synth shallower fspr spr fk no-synth ?l free?
+   -> false outcome-ok false outcome-ok true }T
+T{ ?ia add0 0 s" Nat.add" cn no-synth ?ia free? fp pr0 fa dq -> false outcome-ok true false outcome-ok }T
+T{ own-mark ?bv bv0 fv8 dq ?bv fv8 of-fin assigns? own-back clean? -> true outcome-ok true true }T
+\ getNonRecStructureCtor? with one field: none for Nat (no structure),
+\ a name without a declaration or Prod (two fields); String.Pos.Raw.mk.
+: ctor-of ( c-addr u -- ctor|0 ) menv-name de-single-ctor ;
+T{ s" Nat" ctor-of nowhere de-single-ctor s" Prod" ctor-of s" String.Pos.Raw" ctor-of 0<>
+   -> 0 0 0 true }T
+T{ fk spr fx dq fk 0 s" Nat" projn fx dq fk 0 s" LeanForthNone" projn fx dq
+   -> false outcome-invalid false outcome-invalid false outcome-invalid }T
+\ Fuel: isDefEqDeltaStep spends a step of the call's fuel.
+T{ 4 lf-defeq-fuel! fa fb pair idp pr0 fa fk pair idp pr0 dq 0 lf-defeq-fuel!
+   -> false outcome-exhausted }T
+\ Resources: each heap allocation refused in turn (unfolding, the
+\ structures' projections, String.Pos.Raw.mk k), and each room of the
+\ machine's frames (each activation's call): full or the answer, nothing
+\ left behind.
+: heur-pair ( -- t s ) fa ?h pair idp pr0 fa fb pair idp pr0 ;
+: reduce-pair ( -- t s ) fa fb pair idp pr0 fa fk pair idp pr0 ;
+: single-pair ( -- t s ) ?l spr fk ;
+: bv-pair ( -- t s ) ?bv bv0 fv8 ;
+T{ ' heur-pair refusals-sound? fulls @ 0> ' reduce-pair refusals-sound? fulls @ 0>
+   -> true true true true }T
+T{ ' single-pair refusals-sound? fulls @ 0> ?l free? ' bv-pair refusals-sound? fulls @ 0>
+   -> true true true true true }T
+: reduce-pass ( s -- flag outcome ) fa fb pair idp pr0 swap dq ;
+' de-frames sweep-slab-xt !
+T{ fa fk pair idp pr0 ' reduce-pass slab-sweep swept? -> true }T
 
 bye

@@ -116,8 +116,10 @@ lf-tac-forget
 T{ s" True Decidable explicit: d True True =" s" True Decidable by-have-by: e by-infer-instance by-end by-rfl"
    tactic-ran -> 0 }T
 lf-tac-forget
-\ The statement's decide (Lean elaborates it with d, and rfl fails).
-T{ s" True Decidable explicit: d True Decidable.decide Bool.true =" s" by-rfl" tactic-ran -> 93 }T
+\ The statement's decide (Lean elaborates it with d, and rfl fails: 97,
+\ the sides not definitionally equal, since isDefEqProj is ported, simp
+\ batch 2 B1; before it, unsupported, 93).
+T{ s" True Decidable explicit: d True Decidable.decide Bool.true =" s" by-rfl" tactic-ran -> 97 }T
 lf-tac-forget
 \ A have's local is one (assert, then intro), and intro's after revert.
 T{ hh s" a b = Decidable by-have-by: e by-infer-instance by-end a b = Decidable by-have-by: f by-infer-instance by-end ' h by-exact"
@@ -142,7 +144,8 @@ lf-tac-forget
 \ against pinned Lean): by-let:'s local (a dependent let; Lean uses e),
 \ by-have:'s with a term, by-obtain['s, by-generalize:'s and by-intros'
 \ after revert are local instances (0: Lean uses them; with Decidable
-\ True Lean refuses rfl, LeanForth's rfl 93), by-rename: keeps the mark (Lean uses e2)
+\ True Lean refuses rfl, LeanForth's rfl 97 as well since isDefEqProj
+\ is ported, simp batch 2 B1), by-rename: keeps the mark (Lean uses e2)
 \ and by-clear removes the local with it (accepted, as Lean); a type that
 \ is a class only past whnf at default transparency is none, as id is
 \ implicit_reducible (Prelude.lean:131) and isClassExpensive? runs
@@ -152,16 +155,16 @@ lf-tac-forget
 T{ hh s" True Decidable instDecidableTrue by-let: e True Decidable by-have-by: f by-infer-instance by-end ' h by-exact"
    tactic-ran -> 0 }T   lf-tac-forget
 T{ hh s" True Decidable instDecidableTrue by-have: e True Decidable.decide Bool.true = by-have-by: k by-rfl by-end ' h by-exact"
-   tactic-ran -> 93 }T   lf-tac-forget
+   tactic-ran -> 97 }T   lf-tac-forget
 T{ s" Nat explicit: a Nat explicit: b ' Eq instDecidableTrue $ Exists explicit: h2 a b = explicit: h a b ="
    s" ' h2 by-obtain[ << d _ >> ] True Decidable.decide Bool.true = by-have-by: k by-rfl by-end ' h by-exact"
-   tactic-ran -> 93 }T   lf-tac-forget
+   tactic-ran -> 97 }T   lf-tac-forget
 T{ hh s" instDecidableTrue by-generalize: d True Decidable by-have-by: f by-infer-instance by-end ' h by-exact"
    tactic-ran -> 0 }T   lf-tac-forget
 T{ hh s" instDecidableTrue by-generalize: d True Decidable.decide Bool.true = by-have-by: k by-rfl by-end ' h by-exact"
-   tactic-ran -> 93 }T   lf-tac-forget
+   tactic-ran -> 97 }T   lf-tac-forget
 T{ hdt s" by-revert[ d ] by-intros True Decidable.decide Bool.true = by-have-by: k by-rfl by-end ' h by-exact"
-   tactic-ran -> 93 }T   lf-tac-forget
+   tactic-ran -> 97 }T   lf-tac-forget
 T{ hdt s" True Decidable by-rename: e2 True Decidable by-have-by: e by-infer-instance by-end ' h by-exact"
    tactic-ran -> 0 }T   lf-tac-forget
 T{ hdt s" ' d by-clear True Decidable.decide Bool.true = by-have-by: k by-rfl by-end ' h by-exact" tactic-ran
