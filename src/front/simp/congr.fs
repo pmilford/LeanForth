@@ -21,7 +21,9 @@
 \   lf-simp-synthesize), and the right side and the proof instantiated,
 \   none when either keeps an assignable metavariable. Not supported
 \   yet: an Iff lemma or hypothesis (propext, mkIffOfEq), more arguments
-\   than the lemma's left side takes (congrArgs), binderNameHint.
+\   than the lemma's left side takes (congrArgs), a lemma whose type
+\   holds binderNameHint (binder-hint.fs's test; Lean resolves it in the
+\   hypotheses, Main.lean:610).
 \ - congrDefault: when the kinds (congr-thms.fs) are all fixed or eq, or
 \   their number is not the application's, simpAppUsingCongr (main.fs);
 \   else tryAutoCongrTheorem?: an eq argument simplified, a fixed one
@@ -64,6 +66,7 @@ require ../synth.fs
 require ../app-builder.fs
 require ../simp-data.fs
 require ../telescope.fs
+require ../binder-hint.fs
 require ./types.fs
 require ./rewrite.fs
 require ./main.fs
@@ -197,7 +200,7 @@ end-structure
 : sc-close ( -- ) sc sc-scope @ }lf-mctx-depth lf-must sa sa-xs @ sm-xs slab-cut ;
 : sc-telescope ( -- )
   sc-decl dup lf-meta-const-fresh lf-must dup sc sc-thm ! lf-infer!
-  dup sr-hint? sc-refuse 0 swap rot ['] sc-new-x
+  dup lf-has-binder-name-hint? sc-refuse 0 swap rot ['] sc-new-x
   lf-forall-meta-telescope-reducing nip sm-xs slab-count sc sc-hxs ! sc sc-type ! ;
 : sc-sides ( -- lhs rhs ) sc sc-type @ lf-simp-sides ;
 \ An Iff, or more arguments than the left side takes: not supported yet.

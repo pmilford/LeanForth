@@ -1,0 +1,20 @@
+\ Wrong twin of hint_simp (hint.lf): hr does not fit the resolved goal q,
+\ which stays unsolved (89, the goal printed as q, not binderNameHint p p q).
+\ Lean: theorem w_hint_simp (p q r : Prop) (h : p = binderNameHint p p q) (hr : r) : p := by
+\   simp only [h, hr]
+def binderNameHint
+  universe u universe v universe w
+  u Sort implicit: α  v Sort implicit: β  w Sort implicit: γ
+  α explicit: x  β explicit: binder  γ explicit: e
+  γ
+:= e
+end binderNameHint
+
+theorem w_hint_simp
+  Prop explicit: p  Prop explicit: q  Prop explicit: r
+  p  ' binderNameHint p $ ' p $ q $  =  explicit: h
+  r explicit: hr
+  p
+:= by
+  by-simp-only[ ' h ' hr ]
+end w_hint_simp

@@ -28,9 +28,28 @@ theorem sa_proj (p q : Prop) (h : (p ∧ True) ∧ q) : p := by simpa using h.1
 theorem sa_try (p q : Prop) (hp : p) (h : q) : p := by
   try simpa using h
   exact hp
+-- hint.lf: binderNameHint resolved in simp's and rw's results (Init's binderNameHint; the
+-- LeanForth file declares the same one, which the simp slice lacks).
+theorem hint_simp (p q : Prop) (h : p = binderNameHint p p q) (hq : q) : p := by
+  simp only [h, hq]
+theorem hint_rw (p q : Prop) (h : p = binderNameHint p p q) (hq : q) : p := by
+  rw [h]
+  simp only [hq]
+theorem hint_simpa (p q : Prop) (h : p = binderNameHint p p q) (hq : q) : p := by
+  simpa only [h] using hq
+-- Levels and universe parameters as tests/front/tactics/universes/universes.lean prints them
+-- (binderNameHint's).
 def pl (l : Level) : String := match l.toNat with
   | some n => toString n
-  | none => "?l"
+  | none => match l with
+    | .param n => n.toString
+    | .succ x => s!"(succ {pl x})"
+    | .max a b => s!"(max {pl a} {pl b})"
+    | .imax a b => s!"(imax {pl a} {pl b})"
+    | _ => "?l"
+
+def univs (ls : List Name) : String :=
+  if ls.isEmpty then "" else ".{" ++ ",".intercalate (ls.map toString) ++ "} "
 
 partial def sx : Expr → MetaM String
   | .bvar i => return s!"#{i}"
@@ -45,15 +64,22 @@ partial def sx : Expr → MetaM String
   | .proj s i e => return s!"(proj {s} {i} {← sx e})"
   | e => return s!"?? {e}"
 
+-- A theorem's, or a definition's (binderNameHint, which hint.lf declares), type and value.
+def typeValue : Option ConstantInfo → Option (List Name × Expr × Expr)
+  | some (.thmInfo i) => some (i.levelParams, i.type, i.value)
+  | some (.defnInfo i) => some (i.levelParams, i.type, i.value)
+  | _ => none
+
 def dump (n : Name) : MetaM Unit := do
-  let some (.thmInfo i) := (← getEnv).find? n | IO.println s!"{n} ??"
-  IO.println s!"{n} type {← sx i.type}"
-  IO.println s!"{n} value {← sx i.value}"
+  let some (ls, t, v) := typeValue ((← getEnv).find? n) | IO.println s!"{n} ??"
+  IO.println s!"{n} type {univs ls}{← sx t}"
+  IO.println s!"{n} value {← sx v}"
 
 #eval do
   for n in ([``sa_and_true, ``sa_rfl_hyp, ``sa_rfl_target, ``sa_rules, ``sa_only,
       ``sa_assumption, ``sa_this, ``sa_closed, ``sa_false, ``sa_this_false, ``sa_term,
-      ``sa_rules_assume, ``sa_only_assume, ``sa_symm, ``sa_app, ``sa_proj, ``sa_try]
+      ``sa_rules_assume, ``sa_only_assume, ``sa_symm, ``sa_app, ``sa_proj, ``sa_try,
+      ``binderNameHint, ``hint_simp, ``hint_rw, ``hint_simpa]
       : List Name) do
     for k in [1, 2, 3] do
       let h := Name.str n s!"_simp_1_{k}"

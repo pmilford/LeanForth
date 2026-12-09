@@ -24,3 +24,10 @@ theorem w_proj (p q : Prop) (h : q ∧ (p ∧ True)) : p := by simpa using h.1
 -- A term that leaves its implicit argument open (logUnassignedAndAbort; LeanForth's text is
 -- its own, check.py's HOLE).
 theorem w_hole (p : Prop) (h : p ∧ True) : p := by simpa using And.left _
+-- hint.lf's wrong twins: each goal printed with binderNameHint resolved, as q.
+theorem w_hint_simp (p q r : Prop) (h : p = binderNameHint p p q) (hr : r) : p := by
+  simp only [h, hr]
+theorem w_hint_rw (p q : Prop) (h : p = binderNameHint p p q) : p := by
+  rw [h]
+theorem w_hint_simpa (p q r : Prop) (h : p = binderNameHint p p q) (hr : r) : p := by
+  simpa only [h] using hr

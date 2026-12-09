@@ -24,8 +24,9 @@
 \   app-builder.fs's lf-meta-has-assignable?); the result refused when
 \   it equals e (Lean's ==, term-eqv.fs); else a perm theorem
 \   (theorems.fs's lf-simp-thm-perm?) unsupported (acLt, 141-148, not
-\   ported until SL3d); a type with binderNameHint
-\   unsupported (resolveBinderNameHint, 152); the result refused when it
+\   ported until SL3d); when the type holds binderNameHint, the result
+\   resolved (152, binder-hint.fs's lf-resolve-binder-name-hint: its
+\   binder renaming, display only, not ported); the result refused when it
 \   holds an assignable metavariable; then addExtraArgs
 \   (simp/types.fs's lf-simp-extra-args).
 \ - lf-simp-try-theorem? ( e t -- e' h true | false ): tryTheorem?
@@ -63,6 +64,7 @@ require ../../lib/context.fs
 require ../../core/terms.fs
 require ../instances.fs
 require ../local-instances.fs
+require ../binder-hint.fs
 require ./types.fs
 require ./theorems.fs
 
@@ -142,17 +144,17 @@ defer lf-simp-discharge ( x type -- flag )
 : sr-proof ( -- h true | false )
   sr-rfl? if lf-simp-none true exit then
   srt srt-app @ lf-instantiate! dup lf-meta-has-assignable? if drop false else true then ;
-: sr-hint-node? ( node -- flag ) s" binderNameHint" lf-meta-const-named? ;
-: sr-hint? ( type -- flag ) ['] sr-hint-node? lf-term-holds-node? lf-must ;
 : sr-rhs ( -- rhs ) sr-sides nip lf-instantiate! ;
 : sr-same? ( rhs -- flag ) sr-e0 lf-instantiate! lf-eqv! ;
 \ A perm theorem rewrites only to a term acLt calls smaller (141-148):
 \ acLt is not ported (SL3d), so a perm theorem that gets this far is
 \ unsupported; one whose result equals e was refused above, as in Lean.
 : sr-perm-check ( -- ) srt srt-thm @ lf-simp-thm-perm? if lf-unported then ;
+\ The result's binderNameHint resolved when the theorem's type holds one.
+: sr-resolved ( rhs -- rhs' )
+  srt srt-type @ lf-has-binder-name-hint? if lf-resolve-binder-name-hint then ;
 : sr-result ( h -- e' h true | false )
-  sr-rhs dup sr-same? if 2drop false exit then sr-perm-check
-  srt srt-type @ sr-hint? if lf-unported then
+  sr-rhs dup sr-same? if 2drop false exit then sr-perm-check sr-resolved
   dup lf-meta-has-assignable? if 2drop false exit then sr-extras true ;
 : sr-go ( t -- e' h true | false )
   sr-open sr-unifies? 0= if false exit then

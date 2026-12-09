@@ -1,0 +1,20 @@
+\ Wrong twin of hint_simpa (hint.lf): hr : r does not fit the target
+\ simplified to q (517, the expected type printed resolved, as q).
+\ Lean: theorem w_hint_simpa (p q r : Prop) (h : p = binderNameHint p p q) (hr : r) : p := by
+\   simpa only [h] using hr
+def binderNameHint
+  universe u universe v universe w
+  u Sort implicit: α  v Sort implicit: β  w Sort implicit: γ
+  α explicit: x  β explicit: binder  γ explicit: e
+  γ
+:= e
+end binderNameHint
+
+theorem w_hint_simpa
+  Prop explicit: p  Prop explicit: q  Prop explicit: r
+  p  ' binderNameHint p $ ' p $ q $  =  explicit: h
+  r explicit: hr
+  p
+:= by
+  ' hr by-simpa-only-using[ ' h ]
+end w_hint_simpa

@@ -1,0 +1,19 @@
+\ Wrong twin of hint_rw (hint.lf): nothing closes the new goal, which
+\ stays unsolved (89, the goal printed resolved, as q).
+\ Lean: theorem w_hint_rw (p q : Prop) (h : p = binderNameHint p p q) : p := by
+\   rw [h]
+def binderNameHint
+  universe u universe v universe w
+  u Sort implicit: α  v Sort implicit: β  w Sort implicit: γ
+  α explicit: x  β explicit: binder  γ explicit: e
+  γ
+:= e
+end binderNameHint
+
+theorem w_hint_rw
+  Prop explicit: p  Prop explicit: q
+  p  ' binderNameHint p $ ' p $ q $  =  explicit: h
+  p
+:= by
+  by-rw[ ' h ]
+end w_hint_rw

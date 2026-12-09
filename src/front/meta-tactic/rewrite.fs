@@ -17,7 +17,9 @@
 \       and lhs abstracted (kabstract.fs's kabstract at reducible
 \       transparency, in the elaborator's flags): no occurrence 215 with
 \       the pattern, the target and the goal; new the abstracted e with
-\       rhs put in, instantiated; the motive fun _a : α => abstracted,
+\       rhs put in, instantiated, and its binderNameHint resolved when rhs
+\       holds one (binder-hint.fs; the binder renaming, display only, not
+\       ported); the motive fun _a : α => abstracted,
 \       checked by Meta.check at transparency all (meta-check.fs: not type
 \       correct 216 with the motive and the failing application) and for
 \       dependence (217, under withLocalDeclD _a α: the instantiated
@@ -26,8 +28,8 @@
 \       metavariables still unassigned, a run (Lean's newMVarIds). goal
 \       is not assigned. Not supported yet (99, slice LA): an Iff (propext),
 \       either way, an instance binder (postprocessAppMVars); Lean's
-\       otherMVarIds (getMVarsNoDelayed of heq), appendParentTag and
-\       binderNameHint are not ported (the caller refuses new goals).
+\       otherMVarIds (getMVarsNoDelayed of heq) and appendParentTag are
+\       not ported (the caller refuses new goals).
 \ Errors are thrown as authoring errors at the step running
 \ (tactic-run.fs's lf-tac-stop), Meta failures as outcomes (meta-must.fs).
 \ Not ported: addPPExplicitToExposeDiff in 215's text (plan 8.6), 216's
@@ -58,6 +60,7 @@ require ../meta-check.fs
 require ../tactic-run.fs
 require ../tactic-msg.fs
 require ../meta-must.fs
+require ../binder-hint.fs
 require ../app-builder.fs
 require ../telescope.fs
 require ./goal.fs
@@ -132,8 +135,12 @@ end-structure
   mrw mrw-e @ lf-instantiate! dup mrw mrw-e ! mrw mrw-lhs @
   ['] lf-meta-kabstract lf-defeq-elab lf-tr-reducible lf-meta-with lf-must
   0= if ['] mrw-pattern. lfa-e-tac-no-pattern lf-tac-failed then dup mrw mrw-abst ! ;
+\ eNew (Rewrite.lean:52-54): binderNameHint resolved when rhs, as the
+\ equation gives it, holds one.
+: mrw-resolved ( new -- new' )
+  mrw mrw-rhs @ lf-has-binder-name-hint? if lf-resolve-binder-name-hint then ;
 : mrw-new ( abst -- new )
-  mrw mrw-rhs @ lf-meta-instantiate1 lf-must lf-instantiate!
+  mrw mrw-rhs @ lf-meta-instantiate1 lf-must lf-instantiate! mrw-resolved
   mrw mrw-e @ lf-infer! mrw mrw-etype ! ;
 
 \ ---- The motive: fun _a : α => abst, type correct at all (216), not
