@@ -62,7 +62,7 @@ reason = "simp batch 2, B1: isDefEqSingleton assigns a class's metavariable (?ia
 [[fault]]
 id = "b1-single-any-head"
 file = "src/front/defeq.fs"
-old = '''  dup de-assignable-head? if de-single-assign else drop de-no then ;'''
+old = '''  dup de-assignable? if de-single-assign else drop de-no then ;'''
 new = '''  de-single-assign ;'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "simp batch 2, B1: isDefEqSingleton assigns through a structure whose whnf is no assignable metavariable (a free variable, or ?l one depth deeper)"
