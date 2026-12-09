@@ -17,8 +17,8 @@ reason = "a getStuckMVar? step spends none of meta-config.fs's budget: no budget
 [[fault]]
 id = "sms-mdata-kept"
 file = "src/front/whnf.fs"
-old = '''  lf-annot-strip dup ws-reaches-none? ['] gs-reach ok-apply2 ;'''
-new = '''  dup ws-reaches-none? ['] gs-reach ok-apply2 ;'''
+old = '''  lf-annot-strip dup ws-reaches-none? ['] gs-reach gs-ok2 ;'''
+new = '''  dup ws-reaches-none? ['] gs-reach gs-ok2 ;'''
 test = "$GFORTH tests/front/defeq-stuck.fs"
 reason = "an annotation (mdata) is not looked through (WHNF.lean:324): an annotated metavariable answers none"
 
@@ -33,7 +33,7 @@ reason = "an argument past the data's binder kinds (getFunInfo reduces the type)
 [[fault]]
 id = "sms-failure-ignored"
 file = "src/front/whnf.fs"
-old = ''': gs-proj-fn ( d -- x code ) dup lf-menv-proj-class? ['] gs-class? ok-apply2 ;'''
+old = ''': gs-proj-fn ( d -- x code ) dup lf-menv-proj-class? ['] gs-class? gs-ok2 ;'''
 new = ''': gs-proj-fn ( d -- x code ) dup lf-menv-proj-class? drop gs-class? ;'''
 test = "$GFORTH tests/front/defeq-stuck.fs"
 reason = "a decode failure of a class projection's facts (without the data) is dropped: none, not unsupported"
@@ -124,8 +124,8 @@ reason = "a projection function of no class (Array.toList) looks at its argument
 id = "sms-mvar-free-looked-at"
 file = "src/front/whnf.fs"
 old = '''  swap lf-meta-mvar-free? if drop gs-pop exit then
-  dup lf-menv-proj-fn? ['] gs-fn? ok-apply2 ;'''
-new = '''  nip dup lf-menv-proj-fn? ['] gs-fn? ok-apply2 ;'''
+  dup lf-menv-proj-fn? ['] gs-fn? gs-ok2 ;'''
+new = '''  nip dup lf-menv-proj-fn? ['] gs-fn? gs-ok2 ;'''
 test = "$GFORTH tests/front/defeq-stuck.fs"
 reason = "a definition's application without a metavariable is looked at: its instance, a let variable whose value is ?n, answers ?n where Lean's hasExprMVar test answers none"
 

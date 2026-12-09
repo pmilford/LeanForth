@@ -954,11 +954,14 @@ constant wc-resumers
 \ reduced (lf-meta-whnf): lf-meta-stuck-mvar. A step looks at one term
 \ and answers ( x code ): gs-on and the term Lean looks at next, gs-mvar
 \ and the metavariable, gs-none, or a failure as outcome.fs's no-result
-\ gives it ( -1 outcome; the codes are negative, no outcome), so that
-\ ok-apply2 chains steps. A class projection's explicit arguments, which
-\ Lean looks at after its instance and in order, wait on ws-todo, the
-\ first on top; gs-none goes on with the next, none left answers none.
+\ gives it ( -1 outcome; the codes are negative, no outcome). A class
+\ projection's explicit arguments, which Lean looks at after its
+\ instance and in order, wait on ws-todo, the first on top; gs-none goes
+\ on with the next, none left answers none.
 -1 constant gs-none   -2 constant gs-mvar   -3 constant gs-on
+\ ok-apply2 for a step that answers a code, not an outcome: xt ( a b --
+\ x code ) when the outcome is ok, else the failure.
+: gs-ok2 ( a b outcome xt -- x code ) swap ok-then2? if execute else nip no-result then ;
 : gs-pop ( -- x code )
   ws-todo slab-count 0= if 0 gs-none exit then
   ws-todo slab-pop dup -1 = if drop outcome-unsupported no-result else gs-on then ;
@@ -1002,7 +1005,7 @@ constant wc-resumers
   dup gs-args ok-then? 0= if no-result exit then
   lf-menv-proj-params 0= if -1 then gs-whnf-at ;
 : gs-class? ( d flag -- x code ) ['] gs-class gs-if ;
-: gs-proj-fn ( d -- x code ) dup lf-menv-proj-class? ['] gs-class? ok-apply2 ;
+: gs-proj-fn ( d -- x code ) dup lf-menv-proj-class? ['] gs-class? gs-ok2 ;
 \ Any other definition: none without metavariables; one that may be an
 \ auxiliary parent projection (getAuxParentProjectionInfo?, not in the
 \ data: Lean's mkCoercionToCopiedParent, Elab/Structure.lean:1410, names
@@ -1015,7 +1018,7 @@ constant wc-resumers
 : gs-fn? ( d flag -- x code ) if gs-proj-fn else gs-aux-pop then ;
 : gs-defn ( e d -- x code )
   swap lf-meta-mvar-free? if drop gs-pop exit then
-  dup lf-menv-proj-fn? ['] gs-fn? ok-apply2 ;
+  dup lf-menv-proj-fn? ['] gs-fn? gs-ok2 ;
 \ A theorem (an opaque constant if unsafe) named S.toP may be the
 \ auxiliary parent projection to a Prop (Elab/Structure.lean:1420):
 \ unsupported; any other kind (a constructor, an axiom) has none.
@@ -1031,12 +1034,12 @@ constant wc-resumers
   dup lf-menv-kind dup lf-kind-quotient = if drop gs-quot else gs-plain then ;
 \ The head's declaration (find?): none for an unknown constant.
 : gs-known ( e d true | e false -- x code ) ['] gs-kind gs-if ;
-: gs-const ( e head -- x code ) lf-meta-const-known ['] gs-known ok-apply2 ;
+: gs-const ( e head -- x code ) lf-meta-const-known ['] gs-known gs-ok2 ;
 : gs-head ( e head -- x code )
   dup lf-term-tag@ dup lf-tag-mvar = if 2drop gs-inst exit then
   dup lf-tag-constant = if drop gs-const exit then
   lf-tag-projection = if nip lf-proj-struct gs-whnf else 2drop gs-pop then ;
-: gs-app ( e -- x code ) dup wc-args lf-meta-spine ['] gs-head ok-apply2 ;
+: gs-app ( e -- x code ) dup wc-args lf-meta-spine ['] gs-head gs-ok2 ;
 : gs-look ( e -- x code )
   dup lf-term-tag@ dup lf-tag-mvar = if drop gs-inst exit then
   dup lf-tag-app = if drop gs-app exit then
@@ -1047,7 +1050,7 @@ constant wc-resumers
 : gs-step ( e -- x code )
   lf-meta-spend? 0= if drop outcome-exhausted no-result exit then
   dup lf-term-root? 0= if drop outcome-invalid no-result exit then
-  lf-annot-strip dup ws-reaches-none? ['] gs-reach ok-apply2 ;
+  lf-annot-strip dup ws-reaches-none? ['] gs-reach gs-ok2 ;
 : gs-answer ( x code -- mvar true outcome | false outcome )
   dup gs-mvar = if drop true outcome-ok exit then
   dup gs-none = if 2drop false outcome-ok else nip false swap then ;
