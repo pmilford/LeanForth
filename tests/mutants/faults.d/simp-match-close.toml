@@ -19,6 +19,14 @@ test = "$GFORTH tests/core/infer-proj.fs"
 reason = "simp-match-close: lf-proj-same? takes another index of one structure for the same field (i == j dropped), p.1 =?= p.2 compared by p"
 
 [[fault]]
+id = "close-pp-proj-leaf-by-node"
+file = "src/present/print-analysis.fs"
+old = '''    lf-tag-proj of ['] lf-proj-same? endof  ['] = swap endcase ;'''
+new = '''    lf-tag-proj of ['] = endof  ['] = swap endcase ;'''
+test = "$GFORTH tests/front/goals.fs"
+reason = "simp-match-fix (review B1): the printer compares two projection leaves made apart by node, not by structure and index (lf-proj-same?, Lean's == on proj), so p.1 and p.1 built apart print as different types"
+
+[[fault]]
 id = "close-match-instance-same-depth"
 file = "src/front/defeq.fs"
 old = '''  ['] de-iso-k de-then ['] de-top-x de-invoke de-deeper lf-tr-instances df df-mode ! ;'''
