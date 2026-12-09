@@ -498,29 +498,50 @@ def lfNamedCtx (fvars : Array FVarId) : MetaM LocalContext := do
   for h : j in [0 : fvars.size] do lctx := lctx.setUserName fvars[j] (Name.mkSimple s!"v{j + 1}")
   return lctx
 
+-- Lean text elaborated as simpa does (lfElab) with the binders named v1 ..
+-- vk; none when Lean does not parse or elaborate it.
+def lfReadBack (fvars : Array FVarId) (text : String) :
+    TacticM (Option (Expr × AbstractMVarsResult)) := do
+  withLCtx (← lfNamedCtx fvars) (← getLocalInstances) do
+    match Parser.runParserCategory (← getEnv) `term text with
+    | .ok stx => try some <$> lfElab stx catch _ => pure none
+    | .error _ => pure none
+
+-- The ascribed form of an elaborated term a printed lf (LeanForth) and ln
+-- (Lean): `lf T :`, Lean's `(e : T)`, T a's type instantiated, when Lean
+-- reads `(ln : T)` back to a itself (a named argument, `(c := 1)`, that
+-- the type fixes); none when it does not, or T holds a metavariable or
+-- cannot be printed.
+def lfAscribed (names : FVarId → Option String) (fvars : Array FVarId)
+    (a : Expr × AbstractMVarsResult) (lf ln : String) : TacticM (Option String) := do
+  let ty ← instantiateMVars (← inferType a.1)
+  if ty.hasMVar then return none
+  let .ok lfT ← (lfTerm names ty).run | return none
+  let .ok lnT ← (lnTerm names ty).run | return none
+  let again ← lfReadBack fvars s!"({ln} : {lnT})"
+  return if again.any (lfSameElab a) then some s!"{lf} {lfT} :" else none
+
 -- The text of a term written in Lean (simpa's `using e`, a bracket item in
 -- field notation, `h.symm`, `h.1`), or why it cannot be written, in the
 -- goal's context (simp batch 2, task C): elaborated as simpa does (lfElab),
 -- printed by lfTerm (explicit arguments only: a metavariable left in an
 -- implicit one stays for simpa's isDefEq to fill, as in Lean, and one in
 -- an explicit one cannot be written), then its Lean printing (lnTerm)
--- elaborated the same way with the binders named v1 .. vk: a term Lean
--- reads otherwise (an implicit or named argument only the dropped text
--- fixed, `(c := 1)`) is not written, as lnReadsSame does for the
--- statement. The state is put back after (lfIsolated).
+-- elaborated the same way with the binders named v1 .. vk (lfReadBack): a
+-- term Lean reads otherwise (an implicit or named argument only the
+-- dropped text fixed, `(c := 1)`) is written ascribed with its type,
+-- `e T :` (lfAscribed), when Lean reads `(e : T)` back to the same term,
+-- else not written, as lnReadsSame does for the statement. The state is
+-- put back after (lfIsolated).
 def lfTermText (names : FVarId → Option String) (fvars : Array FVarId) (text : String) :
     TacticM (Except String String) := lfIsolated do
   let .ok stx := Parser.runParserCategory (← getEnv) `term text | return .error "a term Lean does not parse"
   let some a ← (try some <$> lfElab stx catch _ => pure none) | return .error "a term Lean does not elaborate here"
   let lf ← match ← (lfTerm names a.1).run with | .ok s => pure s | .error w => return .error w
   let ln ← match ← (lnTerm names a.1).run with | .ok s => pure s | .error w => return .error w
-  let lctx ← lfNamedCtx fvars
-  let again ← withLCtx lctx (← getLocalInstances) do
-    match Parser.runParserCategory (← getEnv) `term ln with
-    | .ok stx' => try some <$> lfElab stx' catch _ => pure none
-    | .error _ => pure none
-  if again.any (lfSameElab a) then return .ok lf
-  return .error "a printing Lean reads as another term (an implicit or named argument the text drops)"
+  if (← lfReadBack fvars ln).any (lfSameElab a) then return .ok lf
+  if let some t ← lfAscribed names fvars a lf ln then return .ok t
+  return .error "a printing Lean reads as another term (an implicit or named argument the text drops, its type too)"
 
 -- Whether Lean elaborates the Lean text of the statement to the theorem's own type.
 def lnReadsSame (text : String) (type : Expr) : TermElabM Bool := do

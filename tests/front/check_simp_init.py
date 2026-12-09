@@ -90,7 +90,6 @@ REASONS = [
     ("simp/discharge.fs", None, None, "conditional rule (discharge.fs {word})"),
     ("simp/rewrite.fs", "sr-perm-check", None, "lemma form: a perm lemma (acLt)"),
     ("simp/rewrite.fs", None, "lf-simp-discharge", "conditional rule (the discharger)"),
-    ("simp/rewrite.fs", None, None, "rewrite (binderNameHint)"),
     ("simp/main.fs", "sm-class-proj", "lf-simp-unfold?",
      "unfold (a class projection the set unfolds, reduceProjFn?)"),
     ("simp/main.fs", "sm-class-proj", None, "projection: a class projection of a constructor"),

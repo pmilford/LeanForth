@@ -61,7 +61,7 @@ defined in appendix E.
 | Layer (Lean) | Files in `src/front/` | Lines |
 | --- | --- | ---: |
 | Data readers (elaboration data, library decoding, environment view) | `elab-data`, `elab-keys`, `lib-decode`, `meta-env` | 2,826 |
-| `Meta` core | `mvars`, `lctx-views`, `instantiate`, `offset-walk`, `beta-inst`, `dag-walk`, `term-find`, `term-eqv`, `meta-spine`, `meta-config`, `whnf`, `unfold`, `defeq`, `defeq-delta`, `assign-check`, `level-*` (5), `infer`, `prop-quick`, `fun-info`, `nat-offset`, `meta-check`, `kabstract` | 6,606 |
+| `Meta` core | `mvars`, `lctx-views`, `instantiate`, `offset-walk`, `beta-inst`, `dag-walk`, `term-find`, `term-eqv`, `meta-spine`, `meta-config`, `whnf`, `unfold`, `defeq`, `defeq-delta`, `assign-check`, `level-*` (5), `infer`, `prop-quick`, `fun-info`, `nat-offset`, `meta-check`, `kabstract`, `binder-hint` (binderNameHint resolved for simp and rw, 2026-12-09) | 6,606 |
 | `Meta` index and instance search | `discr-keys`, `instances`, `synth` | 1,611 |
 | Generated definitions | `constructions`, `ctor-idx`, `cases-several`, `expr-remap` | 1,005 |
 | Tactic library (`Meta/AppBuilder`, `Meta/Basic`) | `meta-must`, `app-builder`, `telescope` | 550 |
