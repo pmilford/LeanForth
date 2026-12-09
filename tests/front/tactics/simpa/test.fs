@@ -241,6 +241,13 @@ T{ s-and s" by-simpa[ ] at[ h ]" ran 453 = s-and s" by-simpa-using" ran 0<> -> t
 \ Init's binderNameHint declared before each theorem (the slice lacks
 \ it): simp's result and rw's new goal are q, which hq closes; without hq
 \ q stays unsolved (89), and simpa's mismatch is 517.
+\ Known gap (re-check R5 of 2026-12-09): a hint with five arguments in
+\ rw's new goal (a rule whose right side is binderNameHint p p, then
+\ simp only [hq]) and one with seven (the right side binderNameHint p p
+\ applied to g in the goal) are not compared with Lean
+\ end to end: their text stops earlier, at elaborator gaps (errors 131, a
+\ coercion, and 136). tests/front/binder-hint.fs tests both arities on
+\ terms; add their twins here when FE4 and S5 land.
 : hint-def ( -- c-addr u )
   s" def binderNameHint universe u universe v universe w u Sort implicit: α v Sort implicit: β w Sort implicit: γ α explicit: x β explicit: binder γ explicit: e γ := e end binderNameHint" ;
 : s-hint ( -- c-addr u )
