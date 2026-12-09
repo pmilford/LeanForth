@@ -196,9 +196,10 @@ constant dd-false-tags
   false exit then
   dup lf-menv-hint over lf-hint-regular = if nip dd-regular exit then
   drop lf-hint-abbrev = if dd-abbrev else drop false then ;
-: dd-heuristic? ( -- flag )
-  dd-mvars? if true exit then de-x dd-nontrivial? dup de-aborted? or if exit then
-  drop de-x lf-menv-matcher? dd-flag ;
+: dd-heuristic-of? ( d -- flag )   \ d: the head's declaration
+  dd-mvars? if drop true exit then dup dd-nontrivial? dup de-aborted? or if nip exit then
+  drop lf-menv-matcher? dd-flag ;
+: dd-heuristic? ( -- flag ) de-x dd-heuristic-of? ;
 
 \ ---- unfoldBothDefEq.
 : dd-pair ( -- )
@@ -222,5 +223,61 @@ constant dd-false-tags
   dd-t? dd-s? 2dup and if 2drop dd-both exit then
   if drop dd-right exit then if dd-left else dd-undef then ;
 ' dd-delta is de-delta-x
+
+\ ---- isDefEqProjDelta (ExprDefEq.lean:2244-2261) on isDefEqDeltaStep
+\ (2206-2240), one activation, defeq.fs's de-proj-delta-x: entered with
+\ two projections of one structure and field (isDefEqProj checked it), it
+\ runs on their structures, in t and s, the field's index in x. Both
+\ whnfCore'd, then isDefEqQuick: true answers true, else the loop. A step
+\ (isDefEqDeltaStep) takes both sides' candidates (isDeltaCandidate?,
+\ dd-candidate; on the stack, -1 for none): none on either side is
+\ unknown; one, that side unfolds; two, the side whose hints compare lower
+\ (ReducibilityHints.compare: dd-key's greater key) unfolds, or, of one
+\ rank, one name and both applications, tryHeuristic (dd-heuristic-of?,
+\ defeq.fs's isDefEqApp under a checkpoint) answers true (eq), else both
+\ unfold (unfoldBoth); a side that does not unfold, unknown (unfoldBoth:
+\ the other side's alone). Each unfolding goes on with k: both whnfCore'd
+\ and isDefEqQuick, true eq, false diff, undef cont (the next step, one of
+\ the call's fuel). eq answers true; unknown and diff tryReduceProjs: both
+\ sides projected (defeq.fs's projectCore?) and compared when both reduce,
+\ else the two sides themselves (isExprDefEqAux), the answer passed on.
+: dd-pd-reduce ( -- )   \ tryReduceProjs
+  de-t de-x de-project if de-s de-x de-project if dd-compare exit then drop then
+  de-t de-s dd-compare ;
+: dd-pd-cores ( t s -- flag )   \ t and s whnfCore'd into the registers
+  de-aborted? if 2drop false exit then
+  swap dd-core 0= if 2drop false exit then de-t! dd-core 0= if drop false exit then
+  de-s! true ;
+defer dd-pd-step ( -- )
+: dd-pd-k-k ( r -- )
+  dup lf-lb-true = if de-return exit then
+  lf-lb-false = if dd-pd-reduce else dd-pd-step then ;
+: dd-pd-k ( t s -- ) dd-pd-cores if ['] dd-pd-k-k ['] de-quick-x de-call then ;
+: dd-pd-t ( -- ) de-t dd-unfold if de-s dd-pd-k else drop dd-pd-reduce then ;
+: dd-pd-s ( -- ) de-s dd-unfold if de-t swap dd-pd-k else drop dd-pd-reduce then ;
+: dd-pd-both ( -- )   \ unfoldBoth
+  de-t dd-unfold if de-s dd-unfold drop dd-pd-k exit then drop dd-pd-s ;
+: dd-pd-heur-k ( r -- ) lf-lb-true = if lf-lb-true de-return else dd-pd-both then ;
+: dd-pd-heur ( dt -- )
+  dd-heuristic-of? de-aborted? if drop exit then
+  if ['] dd-pd-heur-k ['] de-app de-call else dd-pd-both then ;
+: dd-same-name? ( d d' -- flag ) lf-menv-name swap lf-menv-name lf-name-same? ;
+: dd-apps? ( -- flag ) de-t lf-meta-app? de-s lf-meta-app? and ;
+: dd-pd-same ( dt ds -- )
+  over swap dd-same-name? dd-apps? and if dd-pd-heur else drop dd-pd-both then ;
+: dd-pd-ranked ( dt ds -- )
+  over dd-key over dd-key de-aborted? if 2drop 2drop exit then
+  2dup > if 2drop 2drop dd-pd-t exit then < if 2drop dd-pd-s else dd-pd-same then ;
+: dd-cand ( t -- d|-1 ) dd-candidate 0= if drop -1 then ;
+:noname ( -- )
+  de-spend? 0= if exit then de-t dd-cand de-s dd-cand de-aborted? if 2drop exit then
+  over 0< over 0< and if 2drop dd-pd-reduce exit then
+  over 0< if 2drop dd-pd-s exit then dup 0< if 2drop dd-pd-t else dd-pd-ranked then ;
+is dd-pd-step
+: dd-pd-first-k ( r -- ) lf-lb-true = if lf-lb-true de-return else dd-pd-step then ;
+: dd-proj-delta ( -- )
+  de-t lf-proj-leaf lf-proj-idx df df-x ! de-t lf-proj-struct de-s lf-proj-struct
+  dd-pd-cores if ['] dd-pd-first-k ['] de-quick-x de-call then ;
+' dd-proj-delta is de-proj-delta-x
 
 base !   \ the BASE this file was loaded with

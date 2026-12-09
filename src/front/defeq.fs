@@ -19,7 +19,10 @@
 \   two proofs of equal propositions are equal;
 \ - whnfCore of both sides (whnf.fs) and again when either changes;
 \   both instantiated;
-\ - eta (fun x => t against s whose type is a pi), Nat offsets
+\ - eta (fun x => t against s whose type is a pi), projections
+\   (isDefEqProj: two of one structure and field by isDefEqProjDelta,
+\   defeq-delta.fs; field 0 of a one-field structure against v by
+\   isDefEqSingleton), then whnfCore again, Nat offsets
 \   (isDefEqOffset, nat-offset.fs: Nat.succ ?a against Nat.succ (k + 1)
 \   assigns ?a := k + 1), two constants by name and universe levels, two
 \   applications by their heads and arguments (isDefEqApp and
@@ -56,7 +59,9 @@
 \ outcome ), Lean's isDefEqGuarded, answers false for it alone.
 \ Never a guess, answered unsupported (plan FE1c, FE1d2, FE1e): an
 \ unfoldable definition at either head (lazy delta reduction, FE1d2's
-\ facts), a projection node (isDefEqProj), a ground Nat operation
+\ facts), two projections of one field under isDefEqStuckEx (Lean's
+\ inTypeClassResolution, below), a string literal's projection
+\ (projectCore?), a ground Nat operation
 \ (isDefEqNat's reduceNat?), structure eta for a structure-like type,
 \ isDefEqOnFailure's comparison again after synthPending fills a stuck
 \ metavariable (unstuckMVar), an instance-typed metavariable's types
@@ -855,12 +860,95 @@ defer de-args-post ( -- )
 \ isDefEqEtaStruct a b with b a constructor application of a non-recursive
 \ structure and a none: code 1 when it has no fields (Lean then compares
 \ the two types under a checkpoint), else 0 (false); with fields Lean
-\ compares projections (unsupported, as projections are, plan FE1c).
+\ compares each field's projection (not ported: unsupported, plan FE1c).
 : de-eta-struct ( a b -- code )
   dup de-ctor? 0= if 2drop 0 exit then over de-ctor? if 2drop 0 exit then
   dup lf-meta-head de-ctor-arity over lf-meta-args# <> if 2drop 0 exit then
   nip lf-meta-head dup de-induct-nonrec? 0= if drop 0 exit then
   de-ctor-fields-of 0= if 1 else c" isDefEqEtaStruct (fields)" de-refuse 0 then ;
+
+\ ---- isDefEqProj (ExprDefEq.lean:2263-2322), an activation called by
+\ isExprDefEqExpensive (2414: after eta both ways, before whnfCore; its
+\ false goes on with what it assigned, as Lean's: no checkpoint). Two
+\ projection nodes: of one structure and field, isDefEqProjDelta of their
+\ structures (backward.isDefEq.lazyProjDelta, default true; defeq-delta.fs
+\ sets de-proj-delta-x, unsupported without it), at implicit transparency
+\ or above for a class (withImplicitConfig); else false. Lean compares the
+\ structures themselves in type class resolution (inTypeClassResolution):
+\ no setting says so here, so under isDefEqStuckEx, which synthesis sets
+\ (Lean's synthInstance?), that pair answers unsupported. Field 0 of a
+\ structure against any v: isDefEqSingleton (below); anything else false.
+defer de-proj-delta-x ( -- )
+: de-proj-delta-none ( -- ) c" isDefEqProjDelta (not loaded)" de-refuse ;
+' de-proj-delta-none is de-proj-delta-x
+: de-no ( -- ) lf-lb-false de-return ;
+: de-field= ( leaf leaf' -- flag )   \ i == j && m == n
+  2dup lf-proj-idx swap lf-proj-idx =
+  if lf-proj-name swap lf-proj-name lf-name-same? else 2drop false then ;
+: de-same-field? ( -- flag ) de-t lf-proj-leaf de-s lf-proj-leaf de-field= ;
+: de-class-proj? ( p -- flag ) lf-proj-leaf lf-proj-name lf-menv-class? ;
+: de-proj-both ( -- )
+  de-same-field? 0= if de-no exit then
+  lf-defeq-stuck de-flag? if c" isDefEqProj (inTypeClassResolution)" de-refuse exit then
+  de-t de-class-proj? ['] de-pass ['] de-proj-delta-x de-call if de-bump then ;
+\ projectCore? (WHNF.lean:537): e, a natural literal made constructors
+\ (toCtorIfLit; a string literal unsupported, as whnf.fs's), with a
+\ constructor at its head and more than numParams + i arguments: its
+\ argument numParams + i.
+: de-lit-ctor ( e -- e' )
+  dup de-str? if c" projectCore? (a string literal)" de-refuse exit then
+  lf-meta-ctor-if-lit c" toCtorIfLit" de-as de-must drop ;
+: de-ctor-params ( ctor -- n )
+  de-decl drop lf-menv-ctor-params c" a constructor's parameters" de-as de-must
+  drop 0 max ;
+: de-arg? ( e k -- x true | false )
+  over lf-meta-args# over > if lf-meta-app-arg true else 2drop false then ;
+: de-project ( e i -- x true | false )
+  swap de-lit-ctor de-aborted? if 2drop false exit then
+  swap over de-ctor? 0= if 2drop false exit then
+  over lf-meta-head de-ctor-params + de-arg? ;
+\ isDefEqSingleton (2296-2322), p = .proj S 0 s against v: unless S is a
+\ class, when S is a structure with one field, whose constructor is c,
+\ the whnf of s's type has the constant S at its head and the whnf s' of
+\ s an assignable metavariable, processAssignment' s' := c params v (the
+\ type's universe arguments and arguments); else false. The activation's
+\ registers: t := s, s := v, x := S, then the type, y := c.
+: de-one-field ( ctor -- ctor|0 ) dup de-ctor-fields 1 = and ;
+: de-single-ctor ( name -- ctor|0 )   \ getNonRecStructureCtor?, one field
+  de-named-data 0= if 0 exit then
+  dup lf-structure-like? if lf-ity-ctors@ drop @ de-one-field else drop 0 then ;
+: de-cref ( -- cref identity true | false )
+  de-y lf-name-generation @ de-x lf-meta-head lf-const-slot lf-cref-pairs lf-cref-new ;
+: de-ctor-const ( -- c flag )   \ mkConst c sTypeFn.constLevels!
+  de-cref if lf-cterm-new if drop true else false then else false then de-made ;
+: de-with-args ( f e -- f' flag )   \ mkAppN f e.getAppArgs
+  swap over lf-meta-args# 0 ?do
+    over i lf-meta-app-arg lf-term-app de-made 0= if nip unloop false exit then
+  loop nip true ;
+: de-single-assign ( s' -- )
+  de-ctor-const 0= if 2drop exit then de-x de-with-args 0= if 2drop exit then
+  de-s lf-term-app de-made 0= if 2drop exit then
+  ['] de-pass de-then ['] de-assign2 de-invoke ;
+: de-assignable-head? ( e -- flag )
+  lf-meta-head dup lf-mvar? if de-assignable-mvar? else drop false then ;
+: de-single-mvar ( -- )
+  de-t de-whnf-m 0= if drop exit then
+  dup de-assignable-head? if de-single-assign else drop de-no then ;
+: de-type-of-x? ( type -- flag )
+  lf-meta-head-name if de-x lf-name-same? else false then ;
+: de-single-type ( -- )
+  de-t de-infer 0= if drop exit then de-whnf-m 0= if drop exit then
+  dup de-type-of-x? if df df-x ! de-single-mvar else drop de-no then ;
+: de-single ( p v -- )
+  de-s! dup lf-proj-struct de-t! lf-proj-leaf lf-proj-name df df-x !
+  de-x lf-menv-class? if de-no exit then
+  de-x de-single-ctor dup df df-y ! if de-single-type else de-no then ;
+: de-proj0? ( t -- flag )
+  dup lf-proj? if lf-proj-leaf lf-proj-idx 0= else drop false then ;
+: de-proj ( -- )
+  de-t lf-proj? de-s lf-proj? and if de-proj-both exit then
+  de-t de-proj0? if de-t de-s de-single exit then
+  de-s de-proj0? if de-s de-t de-single else de-no then ;
 
 \ ---- isDefEqQuick.
 defer de-quick-x ( -- )
@@ -988,9 +1076,10 @@ defer de-delta-x ( -- )
   dup de-t swap execute 0= if 2drop drop exit then
   swap de-s swap execute 0= if 2drop drop exit then
   de-changed? if ['] de-solve-x de-goto drop else 2drop execute then ;
-: de-exp-proj ( -- )
-  de-t lf-proj? de-s lf-proj? or if outcome-unsupported de-abort
-  else ['] de-exp-nat ['] de-whnf-c de-rewhnf then ;
+\ isDefEqProj, then (when it is not true) whnfCore of both sides.
+: de-proj-k ( r -- )
+  lf-lb-true = if lf-lb-true de-return else ['] de-exp-nat ['] de-whnf-c de-rewhnf then ;
+: de-exp-proj ( -- ) ['] de-proj-k ['] de-proj de-call ;
 : de-exp-e2 ( r -- ) ['] de-exp-proj de-undef-do ;
 : de-exp-e1 ( r -- )
   dup lf-lb-undef <> if de-return exit then drop
