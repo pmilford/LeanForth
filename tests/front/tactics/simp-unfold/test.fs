@@ -10,8 +10,8 @@
 \    name and the equation erased (no progress, 500), given again after
 \    -' (back), a reducible definition (toUnfold alone), a constructor and
 \    a class's projection (nothing unfolds: 500), <- on a definition (516,
-\    also of the text), a definition of the text (93: no key for its
-\    constant), equations the export left out (99), a recursive
+\    also of the text), a definition of the text (closed: its constant
+\    keyed by its name), equations the export left out (99), a recursive
 \    definition without smart unfolding (its equations alone);
 \ 2. interfaces: each kind's entries (equation theorems, priorities
 \    100 - i, toUnfold), spu-prio past 100 equations, the toUnfold flags
@@ -81,11 +81,12 @@ T{ s" Nat explicit: n Nat explicit: m n Nat.succ m Nat.succ =" s" by-simp-only[ 
 T{ bne-beq s" by-simp-only[ ' BEq.beq ]" ran -> 99 }T
 T{ bne-not s" by-simp-only[ ' bne ]" ran -> 0 }T
 \ <- on a definition: 516, of the library and of the text; a definition
-\ of the text: 93 (discr-keys.fs keys only the data's constants).
+\ of the text: closed, its constant keyed by its name (discr-keys.fs's
+\ foreign key; 93 before simp batch 2, task A).
 T{ pred-goal s" by-simp-only[ ' Nat.pred <- ]" ran -> 516 }T
 dbl-def tt-prelude 2!
 T{ s" Nat explicit: n n n Nat.add ' dbl n $ =" s" by-simp-only[ ' dbl <- ]" ran -> 516 }T
-T{ s" Nat explicit: n ' dbl n $ n n Nat.add =" s" by-simp-only[ ' dbl ]" ran -> 93 }T
+T{ s" Nat explicit: n ' dbl n $ n n Nat.add =" s" by-simp-only[ ' dbl ]" ran -> 0 }T
 0 0 tt-prelude 2!
 \ Equations the export left out (Nat.mul): not supported yet, never none.
 T{ s" Nat explicit: n n Nat.zero Nat.mul Nat.zero =" s" by-simp-only[ ' Nat.mul ]" ran -> 99 }T

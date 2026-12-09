@@ -19,14 +19,16 @@ ENV = tactic_check.Env("tests/front/eqns-slice.ndjson", "tests/front/eqns-slice.
                        "eqns-dump")
 FILES = [(D + "simp-unfold.lf", ["s_add=propext", "s_add_hyp", "s_pow=propext",
                                  "s_pred=propext", "s_erased=propext", "s_bne=propext",
-                                 "s_bne_hyp"])]
+                                 "s_bne_hyp"]),
+         # x-text.lf until simp batch 2, task A (93: a constant of the text had no key).
+         (D + "text-def.lf", ["dbl", "s_text=propext", "dbl.eq_1"])]
 NO_PROGRESS = "`simp` made no progress"
 WRONG = [(D + "w-symm-def.lf", 516,
           "Invalid `←` modifier: `dbl` is a declaration name to be unfolded", ""),
          (D + "w-erased-both.lf", 500, NO_PROGRESS, "")]
-NOT_KNOWN = "not supported yet: a type inference, reduction"
-# x-cnt4.lf (99 until 2026-12-04) is accepted now, as tests/front/tactics/unfold/counter.lf's cnt4.
-UNSUPPORTED = [(D + "x-text.lf", 93, NOT_KNOWN)]
+# x-cnt4.lf (99 until 2026-12-04) is accepted now, as tests/front/tactics/unfold/counter.lf's cnt4;
+# x-text.lf (93 until simp batch 2, task A) too, as text-def.lf.
+UNSUPPORTED = []
 
 if __name__ == "__main__":
     tactic_check.main("simp-unfold", FILES, WRONG, UNSUPPORTED, env=ENV,

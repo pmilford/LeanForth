@@ -9,9 +9,10 @@
 \ declaration right, its arity wrong; HDiv's left-out value renumbered),
 \ and the default instance instOfNatNat recorded under Pow (its header's
 \ SHA-256 recomputed, so the reader accepts it). lf-inst-check answers
-\ invalid with error 113, 112 and 115, and unsupported (unverified) with
-\ error 114; lf-default-check invalid with error 116; the other records
-\ still check. A record under the star root is refused (error 115) by the
+\ invalid with error 113, 112 and 115, and ok for instSubNat's wider keys
+\ (Lean's no_index; unverified, error 114, until simp batch 2, task A);
+\ lf-default-check invalid with error 116; the other records still
+\ check. A record under the star root is refused (error 115) by the
 \ first query of any root (Lean's getStarResult reads that root first),
 \ which refuses the data, and every later one, through each query word;
 \ a default instance of another class by that class's default instances.
@@ -31,7 +32,7 @@ require ./whnf-cases.fs
     dup i default-of? if drop i unloop exit then loop drop -1 ;
 T{ s" instOfNatNat" inst-named lf-inst-check lf-inst-error -> outcome-invalid 113 }T
 T{ s" instMulNat" inst-named lf-inst-check lf-inst-error -> outcome-invalid 112 }T
-T{ s" instSubNat" inst-named lf-inst-check lf-inst-error -> outcome-unsupported 114 }T
+T{ s" instSubNat" inst-named lf-inst-check lf-inst-error -> outcome-ok 0 }T
 T{ s" instAddNat" inst-named lf-inst-check -> outcome-ok }T
 T{ s" instHDiv" inst-named dup it-root-class? swap lf-inst-check lf-inst-error
    -> true outcome-invalid 115 }T

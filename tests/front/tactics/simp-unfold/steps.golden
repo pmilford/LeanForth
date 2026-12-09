@@ -14,3 +14,5 @@
 {"tactic_steps":{"axioms":[],"cut":false,"declaration":"s_bne_hyp","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
 {"goal_before":"α : Type\ni : @BEq α\na b : α\nh : @bne α i a b = Bool.true\n⊢ Bool.not (@BEq.beq α i a b) = Bool.true","goals_after":["α : Type\ni : @BEq α\na b : α\nh : Bool.not (@BEq.beq α i a b) = Bool.true\n⊢ Bool.not (@BEq.beq α i a b) = Bool.true"],"parent":0,"source":"86:3","step":1,"tactic":"simp","word":"by-simp-only["}
 {"goal_before":"α : Type\ni : @BEq α\na b : α\nh : Bool.not (@BEq.beq α i a b) = Bool.true\n⊢ Bool.not (@BEq.beq α i a b) = Bool.true","goals_after":[],"parent":0,"source":"87:7","step":2,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"s_text","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"n : Nat\n⊢ dbl n = Nat.add n n","goals_after":[],"parent":0,"source":"19:3","step":1,"tactic":"simp","word":"by-simp-only["}

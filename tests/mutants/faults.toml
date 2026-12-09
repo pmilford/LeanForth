@@ -11704,7 +11704,7 @@ reason = "review fe1e1 L2: after a left-out instance, an instance's unknown key 
 [[fault]]
 id = "fe-ed2-foreign-proj-unmarked"
 file = "src/front/elab-data.fs"
-old = '''  2 ed-text-u32 ok-then? 0= if exit then dup ed-idx-text ok-then? 0= if exit then'''
+old = '''  2 elab-text-u32 ok-then? 0= if exit then dup ed-idx-text ok-then? 0= if exit then'''
 new = '''  dup ed-idx-text ok-then? 0= if exit then'''
 test = "$GFORTH tests/front/elab-data.fs"
 reason = "review fe1e1 L3: a foreign projection's text lacks its mark 2, so it may equal a foreign constant's"
@@ -16630,8 +16630,8 @@ reason = "getInstances sorts the values, not their priorities: equal priorities 
 [[fault]]
 id = "fe-inst-keys-unchecked"
 file = "src/front/instances.fs"
-old = '''    lfa-e-inst-keys it-fail swap endcase ;'''
-new = '''    outcome-ok swap endcase ;'''
+old = '''  elab-keys-differ = if lfa-e-inst-keys it-fail else outcome-ok then ;'''
+new = '''  drop outcome-ok ;'''
 test = "$GFORTH tests/front/instances-bad.fs"
 reason = "the §4 check accepts an instance whose recorded keys differ from its type's"
 
@@ -16653,11 +16653,11 @@ reason = "a root's values are not placed by rank (the tree loses Lean's child or
 
 [[fault]]
 id = "fe-inst-wide-refused"
-file = "src/front/instances.fs"
-old = '''  2dup it-over? if it-covered true exit then'''
-new = ''''''
+file = "src/front/elab-keys.fs"
+old = ''': ek-class ( k i -- c ) 2dup ek-covers? if nip ek-term-span else elab-key= then ;'''
+new = ''': ek-class ( k i -- c ) elab-key= ;'''
 test = "$GFORTH tests/front/instances-bad.fs"
-reason = "a recorded star over a term the export lost a no_index on refuses the data instead of leaving the instance unverified"
+reason = "a recorded star over a term the export lost a no_index on (elab-keys-compare's wider) refuses the data instead of verifying the instance (simp batch 2, task A: it was left unverified, 114, before)"
 
 [[fault]]
 id = "fe-inst-partial-tree"
@@ -17346,10 +17346,10 @@ reason = "s1-synth re-check L2': a root whose values leave a rank empty is built
 [[fault]]
 id = "fe-inst-refusal-any-code"
 file = "src/front/instances.fs"
-old = '''  dup lfa-e-inst-wide <> swap lfa-e-inst-class lfa-e-default-class 1+ within and ;'''
-new = '''  0<> ;'''
+old = ''': it-refusal? ( code -- flag ) lfa-e-inst-class lfa-e-default-class 1+ within ;'''
+new = ''': it-refusal? ( code -- flag ) 0<> ;'''
 test = "$GFORTH tests/front/instances-odd.fs"
-reason = "s1-synth second re-check L1: the 114 an unverified record left turns a later code-less invalid into a permanent refusal of the data"
+reason = "s1-synth second re-check L1: a code outside the data's refusals (another error left recorded) turns a later code-less invalid into a permanent refusal of the data"
 
 [[fault]]
 id = "fe-inst-verified-other-read"

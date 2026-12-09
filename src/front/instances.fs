@@ -62,8 +62,9 @@
 \   its keys recomputed at default transparency in a new depth): they
 \   must equal the record's, else invalid (error 113); a
 \   record whose star covers a term the type gives (Lean saw a no_index
-\   annotation, an mdata node the export drops) is unverified (error
-\   114). The tree counts only once complete: a failure keeps none of it.
+\   annotation, an mdata node the export drops) is verified with its
+\   recorded keys, Lean's (elab-keys.fs's elab-keys-compare, wider).
+\   The tree counts only once complete: a failure keeps none of it.
 \   An unverified or left-out candidate answers unsupported only when a
 \   search tries it (S1 §9). A star root key (a bare metavariable goal) is
 \   unsupported: never an instance problem. The cells stay valid until the
@@ -103,7 +104,8 @@
 \ - lf-inst-priority ( v -- p ) (lf-inst-classical's too),
 \   lf-inst-left-out? ( v -- flag ),
 \   lf-inst-verified? ( v -- flag ) (an instance whose class and keys were
-\   checked equal; false for any other value), lf-inst-check ( i --
+\   checked equal, its keys or wider; false for any other value),
+\   lf-inst-check ( i --
 \   outcome ) (§4 steps 1-2 alone, nothing kept: ok, invalid on a
 \   difference, else why it could not finish), lf-default-check ( j --
 \   outcome ) (step 3 alone, for default instance j), lf-inst-checked# and
@@ -113,16 +115,17 @@
 \   last query or check set, 0 when it set none. Each starts at 0; an
 \   answer that is not ok sets its code when it has one of the table's
 \   own (none for a term or context view that is not live, a constant the
-\   data's stage lacks, a rank the reader should have refused), and an ok
-\   answer may leave 114 from a record it found unverified on the way.
-\   Only a refusal's code (112, 113, 115, 116) refuses the data.
+\   data's stage lacks, a rank the reader should have refused); an ok
+\   answer sets none (error 114, wider keys unverified, is given no more:
+\   they are verified). Only a refusal's code (112, 113, 115, 116)
+\   refuses the data.
 \   lf-inst-reset ( -- ) forgets the trees, checks and the pass (a new
 \   read of the data does too).
 \ Outcomes: ok; invalid as above; lf-meta-stuck from a query key (Meta
 \ layer only); unsupported; exhausted; full when a slab cannot grow.
 \ Untrusted. State: the record it (the last error, the counts, the
 \ roots' pass or the refusal, the data's generation, the record checked
-\ last, a key comparison's ends, the sort, and the tree, a ranked-record
+\ last, the sort, and the tree, a ranked-record
 \ index of src/front/data-index.fs whose kind is it-kind, with a status
 \ per instance, given back by lf-inst-reset and the context's teardown),
 \ the cell it-open (open Classical in effect; lf-inst-reset keeps it)
@@ -147,10 +150,6 @@ require ./data-index.fs
 0 constant it-unchecked   1 constant it-class-ok   2 constant it-unverified
 3 constant it-verified
 1 constant it-passed      \ (it-pass) the roots made; 0: not yet; else a refusal's code
-begin-structure /kcmp     \ a comparison of recorded keys with recomputed ones
-  field: kc-d-end         \ the recorded keys' end
-  field: kc-wide          \ true once a recorded star covered a term
-end-structure
 begin-structure /it
   field: it-error         \ the last error code, or 0
   field: it-checked       \ instances whose check is final
@@ -158,7 +157,6 @@ begin-structure /it
   field: it-pass          \ lf-inst-classes: 0 not yet, it-passed, or a refusal's code
   field: it-data          \ the data's elab-generation the tables were made from
   field: it-blamed        \ the data declaration of the record checked last
-  /kcmp +field it-kcmp
   /sorter +field it-sort-rec   \ getInstances' priority sort (lib/sort.fs)
   /rix +field it-rix      \ the instance tree (data-index.fs), its roots the data's
 end-structure
@@ -286,31 +284,17 @@ lf-inst-local-tag 1- constant lf-inst-classical
   2dup it-class-of? ok-then? 0= if nip nip exit then
   0= if 2drop lfa-e-inst-class it-fail exit then
   it-root-arity? if outcome-ok else lfa-e-inst-root it-fail then ;
-\ Step 2: the recorded keys against the recomputed: the same; wider, the
-\ record has a star where the type gives a term (unverified, error
-\ 114); or different (invalid, error 113). Both are one term (the reader
-\ checks the record's, mkPath makes one), so a walk of the record's keys
-\ that finds no difference ends both at once.
-0 constant it-same   1 constant it-wider   2 constant it-differ
-: it-kc ( -- kcmp ) it it-kcmp ;
-: it-over? ( d c -- flag ) elab-key-star? 0= swap elab-key-star? and ;
-: it-more? ( d c -- d c flag ) over it-kc kc-d-end @ < ;
-: it-covered ( d c -- d' c' ) elab-term-end swap 1+ swap true it-kc kc-wide ! ;
-: it-advance ( d c -- d' c' flag )
-  2dup it-over? if it-covered true exit then
-  2dup elab-key= dup if >r 1+ swap 1+ swap r> then ;
-: it-walk-keys ( d c -- result )
-  begin it-more? while it-advance 0= if 2drop it-differ exit then repeat
-  2drop it-kc kc-wide @ if it-wider else it-same then ;
-: it-compare ( kc nc i -- result )
-  elab-instance-keys over + it-kc kc-d-end ! -rot drop false it-kc kc-wide !
-  it-walk-keys ;
+\ Step 2: the recorded keys against the recomputed (elab-keys.fs's
+\ elab-keys-compare; both one term: the reader checks the record's,
+\ mkPath makes one): the same, or wider, the record has a star where the
+\ type gives a term (Lean saw a no_index annotation, an mdata node the
+\ export drops; Lean's tree holds the record's keys, so they are used);
+\ else different (invalid, error 113).
+: it-compare ( kc nc i -- result ) elab-instance-keys 2swap elab-keys-compare ;
 : it-path-result ( body i -- result outcome )
   swap lf-dt-path ok-then2? 0= if nip -1 swap exit then rot it-compare outcome-ok ;
 : it-verdict ( result -- outcome )
-  case it-same of outcome-ok endof
-    it-wider of lfa-e-inst-wide it it-error ! outcome-unsupported endof
-    lfa-e-inst-keys it-fail swap endcase ;
+  elab-keys-differ = if lfa-e-inst-keys it-fail else outcome-ok then ;
 : it-keys-verdict ( body i -- outcome ) it-path-result ok-then? if it-verdict then ;
 : it-both-verdict ( body i -- outcome )
   2dup it-class-verdict ok-then2? if it-keys-verdict then ;
@@ -361,10 +345,9 @@ lf-inst-local-tag 1- constant lf-inst-classical
 \ A refusal of the data, an invalid answer with a refusal's code (112,
 \ 113, 115, 116), answers every later query the same until another read
 \ or lf-inst-reset; any other invalid (no code: a term or context view
-\ that is not live, below the table; or the 114 an unverified record
-\ left) is the query's alone.
-: it-refusal? ( code -- flag )
-  dup lfa-e-inst-wide <> swap lfa-e-inst-class lfa-e-default-class 1+ within and ;
+\ that is not live, below the table) is the query's alone. (114, wider
+\ keys, is no longer given: such keys are verified, Lean's.)
+: it-refusal? ( code -- flag ) lfa-e-inst-class lfa-e-default-class 1+ within ;
 : it-refused ( outcome -- outcome )
   dup outcome-invalid = lf-inst-error it-refusal? and if lf-inst-error it it-pass ! then ;
 : it-pass-keep ( outcome -- outcome )

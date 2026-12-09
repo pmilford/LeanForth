@@ -23,6 +23,10 @@ theorem s_bne_hyp {α : Type} [i : BEq α] (a b : α) (h : bne a b = true) :
     (!(a == b)) = true := by
   simp only [bne] at h
   exact h
+-- text-def.lf: simp only [f] of a definition of the text (simp batch 2, task A).
+def dbl (n : Nat) : Nat := Nat.add n n
+theorem s_text (n : Nat) : dbl n = Nat.add n n := by
+  simp only [dbl]
 
 def pl (l : Level) : String := match l.toNat with
   | some n => toString n
@@ -47,5 +51,6 @@ def dump (n : Name) : MetaM Unit := do
   IO.println s!"{n} value {← sx v}"
 
 #eval do
-  for n in [``s_add, ``s_add_hyp, ``s_pow, ``s_pred, ``s_erased, ``s_bne, ``s_bne_hyp] do
+  for n in [``s_add, ``s_add_hyp, ``s_pow, ``s_pred, ``s_erased, ``s_bne, ``s_bne_hyp, ``dbl,
+      ``s_text, `dbl.eq_1] do
     dump n

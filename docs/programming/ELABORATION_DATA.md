@@ -556,7 +556,13 @@ record filed under a root no query asks is never checked and never
 found; the star root's records are read, so checked, by every query, as
 Lean's getStarResult reads them. A record whose star
 covers a term the type gives, as a `no_index` annotation the export
-drops leaves it, makes that instance unverified (error 114). `make
+drops leaves it (Lean's DiscrTree keys a `no_index` term as a star), is
+wider than the keys recomputed from the export, not different: the
+instance is verified and found under its recorded keys
+(`elab-keys-compare` of `src/front/elab-keys.fs`, the same rule the simp
+set's records follow, [SIMP_DATA.md](../design/SIMP_DATA.md) §4). Before simp
+batch 2 such an instance was left unverified (error 114, no longer
+given). `make
 reference-synth` recomputes every Init instance and compares getInstances
 with pinned Lean's `#synth` traces.
 

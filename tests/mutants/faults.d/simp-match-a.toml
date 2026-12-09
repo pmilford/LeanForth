@@ -1,0 +1,126 @@
+# Planted faults of simp batch 2, task A (keys; the brief
+# .claude/work/briefs/simp-match-a.md): elab-keys.fs's key comparison
+# (elab-keys-compare, Lean's no_index as SIMP_DATA.md §4's wide rule) and
+# foreign key of a name (elab-key-foreign-new), the simp records' wider keys
+# (src/front/simp/theorems.fs) and the key of a constant of the LeanForth
+# text (src/front/discr-keys.fs).
+
+[[fault]]
+id = "keys-cover-both-ways"
+file = "src/front/elab-keys.fs"
+old = ''': ek-covers? ( k i -- flag ) elab-key-star? 0= swap elab-key-star? and ;'''
+new = ''': ek-covers? ( k i -- flag ) elab-key-star? swap elab-key-star? or ;'''
+test = "$GFORTH tests/front/instances.fs"
+reason = "a star of the second path is read as covered by the first's key, and a star against a star as wider: f Nat 0 against f * 0 is wider, not different"
+
+[[fault]]
+id = "keys-cover-one-key"
+file = "src/front/elab-keys.fs"
+old = ''': ek-term-span ( i -- u ) dup elab-term-end swap - ;'''
+new = ''': ek-term-span ( i -- u ) drop 1 ;'''
+test = "$GFORTH tests/front/instances.fs"
+reason = "a star covers one key, not the whole term under it: f * 0 against f (g Nat) 0 differs"
+
+[[fault]]
+id = "keys-cover-counted-equal"
+file = "src/front/elab-keys.fs"
+old = ''': ek-count ( m c -- m' u ) tuck 0< + swap abs ;     \ an equal key counted'''
+new = ''': ek-count ( m c -- m' u ) swap 1- swap abs ;     \ an equal key counted'''
+test = "$GFORTH tests/front/instances.fs"
+reason = "a covering star counts as an equal key: a wider path reads as the same"
+
+[[fault]]
+id = "keys-wider-same"
+file = "src/front/elab-keys.fs"
+old = '''  dup 0< if drop elab-keys-differ exit then 0> elab-keys-wider and ;'''
+new = '''  0< elab-keys-differ and ;'''
+test = "$GFORTH tests/front/instances.fs"
+reason = "a wider path is answered as the same"
+
+[[fault]]
+id = "keys-overrun-same"
+file = "src/front/elab-keys.fs"
+old = '''  dup 0< if drop elab-keys-differ exit then 0> elab-keys-wider and ;'''
+new = '''  0> elab-keys-wider and ;'''
+test = "$GFORTH tests/front/instances.fs"
+reason = "a first path cut short, the walk run past its end, is answered as the same"
+
+[[fault]]
+id = "keys-differ-wider"
+file = "src/front/elab-keys.fs"
+old = '''  bounds ek-walk if ek-verdict else elab-keys-differ then ;'''
+new = '''  bounds ek-walk if ek-verdict else elab-keys-wider then ;'''
+test = "$GFORTH tests/front/instances.fs"
+reason = "two paths that differ at a key are answered as wider, so a real difference is accepted"
+
+[[fault]]
+id = "foreign-part-unmarked"
+file = "src/front/elab-keys.fs"
+old = '''  0 elab-text-u32 ok-then2? 0= if exit then'''
+new = ''''''
+test = "$GFORTH tests/front/instances.fs"
+reason = "a string part lacks its mark 0, so it may equal a number part's text: Float.Model.3's key is 26 bytes, not 34"
+
+[[fault]]
+id = "foreign-parts-reversed"
+file = "src/front/elab-keys.fs"
+old = '''  over lf-name-depth swap - 1- over swap lf-name-ancestor ek-part ;'''
+new = '''  over swap lf-name-ancestor ek-part ;'''
+test = "$GFORTH tests/front/instances.fs"
+reason = "a name's parts are written last first: Float.Model's foreign key is not the data's"
+
+[[fault]]
+id = "foreign-number-wide"
+file = "src/front/elab-keys.fs"
+old = '''  dup u32-mask u> if drop outcome-unsupported else elab-text-num-part then ;'''
+new = '''  elab-text-num-part ;'''
+test = "$GFORTH tests/front/instances.fs"
+reason = "a number part of 2^32 or more is cut to 32 bits, so two names may share a key"
+
+[[fault]]
+id = "foreign-arity-lost"
+file = "src/front/elab-keys.fs"
+old = '''  tuck elab-key-arity! swap ek-name-text ok-then? if dup elab-key-text-end outcome-ok'''
+new = '''  nip swap ek-name-text ok-then? if dup elab-key-text-end outcome-ok'''
+test = "$GFORTH tests/front/instances.fs"
+reason = "a foreign key keeps no argument count: Float.Model with one argument equals the data's key with none"
+
+[[fault]]
+id = "text-const-unkeyed"
+file = "src/front/discr-keys.fs"
+old = '''  over lf-menv-find nip dup ok? if drop dk-foreign-key else nip nip no-result then ;'''
+new = '''  2drop -1 outcome-invalid ;'''
+test = "$GFORTH tests/front/tactics/simp-4/test.fs"
+reason = "a constant of the LeanForth text has no key (simp [f] of a text definition answered 93 before task A)"
+
+[[fault]]
+id = "unknown-const-keyed"
+file = "src/front/discr-keys.fs"
+old = '''  over lf-menv-find nip dup ok? if drop dk-foreign-key else nip nip no-result then ;'''
+new = '''  dk-foreign-key ;'''
+test = "$GFORTH tests/front/instances.fs"
+reason = "a constant no declaration has is keyed by its name instead of invalid"
+
+[[fault]]
+id = "text-key-unspent"
+file = "src/front/discr-keys.fs"
+old = '''  lf-meta-spend? if elab-key-foreign-new else 2drop -1 outcome-exhausted then ;'''
+new = '''  elab-key-foreign-new ;'''
+test = "$GFORTH tests/front/tactics/simp-4/test.fs"
+reason = "a text constant's key spends no step of the budget, as every other key does"
+
+[[fault]]
+id = "rule-keys-recomputed"
+file = "src/front/simp/theorems.fs"
+old = ''': sth-rule-keys ( t k n -- t k' n' ) sth-wide-record? if 2drop dup sth-recorded then ;'''
+new = ''': sth-rule-keys ( t k n -- t k' n' ) sth-wide-record? drop ;'''
+test = "$GFORTH tests/front/tactics/simp-4/test.fs"
+reason = "a bracket rule of a lemma whose record is wider keeps the keys recomputed from the export: added beside the default set's value, not in its place"
+
+[[fault]]
+id = "rule-keys-any-record"
+file = "src/front/simp/theorems.fs"
+old = '''  2 pick sth sth-data @ 0> 0= if false exit then'''
+new = ''''''
+test = "$GFORTH tests/front/tactics/simp-4/test.fs"
+reason = "a rule with no data record (a definition of the text) reads a record that is not its own"
