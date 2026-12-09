@@ -833,7 +833,8 @@ is de-iso-k
 : de-off-k2 ( r -- )   \ t is s' + k1; s an offset, a value or neither
   lf-lb-true = if de-off-both@ de-off-free de-off-both de-off-test exit then
   de-s de-off-value? 0= if exit then
-  off-t de-off@ off-k1 de-off@ rot de-off-free de-off-value de-off-test ;
+  de-off-keep off-t de-off@ off-k1 de-off@ off-v1 de-off@ de-off-free
+  de-off-value de-off-test ;
 : de-off-k3 ( r -- )   \ t is the value v1; s an offset, a value or neither
   lf-lb-true = if off-v1 de-off@ off-s de-off@ off-k2 de-off@ de-off-free
     de-value-off de-off-test exit then
