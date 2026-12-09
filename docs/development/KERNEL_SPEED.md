@@ -357,7 +357,9 @@ declarations, 51 MB; measured, load average in brackets; CPU seconds are the fai
 | Gforth 0.7.3 `gforth-fast` | 1,108.7 | 1,074.4 | 1,057.9 | 6.45 | 4.2-6.6 |
 
 All four accepted the 9,202 declarations. `gforth073.sh` itself cannot run this check: it stops every run
-after 120 s (`timeout -k 5 120`, for the unit tests of `make daily`), so the same binary was run with the
+after 120 s (`timeout -k 5 120`, for the unit tests of `make daily`; removed on 2026-12-08, when the
+`unfold` test came to need 223 s on this engine: the caller's limit now applies unless
+`GFORTH073_TIMEOUT` is set), so the same binary was run with the
 wrapper's settings and no time limit. The load made the runs slower than on an idle machine: the
 `gforth-fast` run took 146.0 s wall and 145.8 s CPU at load 0.14 on 2026-11-23 (recorded,
 PARALLEL_REVIEW.md), 14% less CPU than today (two threads share a core). The ratios are therefore rough,
