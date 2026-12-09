@@ -17,3 +17,28 @@ old = '''  2dup lf-proj-idx swap lf-proj-idx ='''
 new = '''  true'''
 test = "$GFORTH tests/core/infer-proj.fs"
 reason = "simp-match-close: lf-proj-same? takes another index of one structure for the same field (i == j dropped), p.1 =?= p.2 compared by p"
+
+[[fault]]
+id = "close-match-instance-same-depth"
+file = "src/front/defeq.fs"
+old = '''  ['] de-iso-k de-then ['] de-top-x de-invoke de-deeper lf-tr-instances df df-mode ! ;'''
+new = '''  ['] de-iso-k de-then ['] de-top-x de-invoke lf-tr-instances df df-mode ! ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "simp-match-cover: isOffset?'s matchesInstance runs at the caller's depth, not one deeper (Offset.lean:75), so an outer instance metavariable could be assigned"
+gap = "no case found yet: k + 1 by the instance ?hi (tests/front/defeq.fs) stays unsupported with ?hi free at the caller's depth too (probed 2026-12-09), so the depth is not observable there; a case where the instance comparison assigns at the caller's depth is still needed"
+
+[[fault]]
+id = "close-singleton-type-default"
+file = "src/front/defeq.fs"
+old = '''  de-t de-infer 0= if drop exit then de-whnf-m 0= if drop exit then'''
+new = '''  de-t de-infer 0= if drop exit then de-whnf-d 0= if drop exit then'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "simp-match-cover: isDefEqSingleton whnfs s's type at default, not the call's transparency (ExprDefEq.lean:2312), so at reducible id Type String.Pos.Raw reaches the structure"
+
+[[fault]]
+id = "close-proj-delta-rank-swapped"
+file = "src/front/defeq-delta.fs"
+old = '''  2dup > if 2drop 2drop dd-pd-t exit then < if 2drop dd-pd-s else dd-pd-same then ;'''
+new = '''  2dup < if 2drop 2drop dd-pd-t exit then > if 2drop dd-pd-s else dd-pd-same then ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "simp-match-cover: isDefEqDeltaStep unfolds the side of the lower definitional height first (ReducibilityHints.compare reversed)"

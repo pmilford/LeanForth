@@ -159,14 +159,12 @@ defer lf-pp-same-step ( a b frames -- ... frames next )
 \ and projection leaves by their contents (Lean's Literal and proj ==);
 \ a let and a projection part by part, as an application (a let and a
 \ have, of different tags, differ here, where Lean's == ignores nonDep).
-: lf-pp-proj= ( a b -- flag )
-  2dup lf-proj-name swap lf-proj-name lf-name-same?
-  if lf-proj-idx swap lf-proj-idx = else 2drop false then ;
-\ Two leaves of one tag (a CASE table): by contents or as nodes. The
-\ step finds its frames again (print-job.fs: always the printer's own).
+\ Two leaves of one tag (a CASE table): by contents or as nodes, a
+\ projection leaf by core/projections.fs's lf-proj-same?. The step finds
+\ its frames again (print-job.fs: always the printer's own).
 : lf-pp-leaf-test ( tag -- xt )
   case lf-tag-lit of ['] lf-lit-same? endof  lf-tag-str of ['] lf-str-same? endof
-    lf-tag-proj of ['] lf-pp-proj= endof  ['] = swap endcase ;
+    lf-tag-proj of ['] lf-proj-same? endof  ['] = swap endcase ;
 : lf-pp-leaf= ( a b -- flag ) over lf-term-tag@ lf-pp-leaf-test execute ;
 : lf-pp-same-leaf ( a b frames -- outcome frames 0 )
   drop lf-pp-leaf= lf-pp-equal lf-pp-frames 0 ;

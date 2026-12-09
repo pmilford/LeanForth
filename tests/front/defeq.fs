@@ -1015,4 +1015,132 @@ T{ ' single-pair refusals-sound? fulls @ 0> ?l free? ' bv-pair refusals-sound? f
 ' de-frames sweep-slab-xt !
 T{ fa fk pair idp pr0 ' reduce-pass slab-sweep swept? -> true }T
 
+\ ---- The branches simp batch 2's other cases leave unrun (its coverage
+\ closing, simp-match-cover); Lean's answers read from ExprDefEq.lean.
+\ isOffset?'s matchesInstance (one depth deeper) leaves ?hi free: k + 1
+\ (by ?hi) against Nat.succ k stays unsupported as above.
+T{ own-mark fk 1 ofnat ?hi hadd-i succ fk app dq ?hi free? own-back
+   -> false outcome-unsupported true }T
+\ isDefEqSingleton whnfs s's type at the call's transparency (inferType
+\ runs at default or above): at reducible a type only default unfolds
+\ has no constant S at its head, false (sTypeFn.isConstOf, 2314): id Type
+\ String.Pos.Raw (head id) and (id (Type × Type) (String.Pos.Raw,
+\ Nat)).1 (a projection at its head); the store refused at each room
+\ (room-sweep) while s's type is inferred and whnf'd: full or false.
+: spr-ty ( -- t ) 0 s" String.Pos.Raw" cn ;
+: id-spr-ty ( -- t ) lv2 1 s" id" cn lv1 sort app spr-ty app ;
+: types-pair ( -- t ) lv1 lv1 2 s" Prod.mk" cn lv1 sort app lv1 sort app spr-ty app nat app ;
+: id-types ( -- t ) lv2 1 s" id" cn lv1 lv1 2 s" Prod" cn lv1 sort app lv1 sort app app ;
+id-spr-ty anon constant fid-spr
+id-types types-pair app pr0 anon constant fpr-spr
+clean-here   \ since the locals made above
+T{ fid-spr spr fk at-red fpr-spr spr fk at-red -> false outcome-ok false outcome-ok }T
+\ So ?sx : id Type String.Pos.Raw is assigned String.Pos.Raw.mk k at
+\ default, never at reducible (synthPending's hook answering false).
+id-spr-ty mv-natural lf-mvar-new made constant ?sx
+: red-no-synth ( t s -- flag outcome )
+  ['] synth-no is lf-meta-synth-pending at-red ['] de-synth-later is lf-meta-synth-pending ;
+T{ ?sx spr fk red-no-synth ?sx free? own-mark ?sx spr fk dq ?sx free? own-back
+   -> false outcome-ok true true outcome-ok false }T
+lv1 1 s" id" cn id-spr-ty app fid-spr app spr constant id-fid-0
+: fid-room ( s -- flag outcome ) id-fid-0 swap at-red ;
+T{ fk ' fid-room room-sweep swept? -> true }T
+\ projectCore? of a constructor short of the field (Lean's none, 537):
+\ an ill-typed pair inference lets through (inferType checks no
+\ argument), Prod.mk Nat Nat a as id's argument; tryReduceProjs then
+\ compares the structures, false.
+: pmk ( a -- t ) >r l0 l0 2 s" Prod.mk" cn nat app nat app r> app ;
+T{ fa pmk idp 1 proj fb pmk idp 1 proj dq -> false outcome-ok }T
+\ A head no declaration names (getUnfoldableConst? throws): invalid,
+\ in isDefEqDelta's stand-in when defeq-delta.fs is not loaded (either
+\ side) and when isDefEqProjDelta meets it after id unfolds.
+: no-dd ( t s -- flag outcome ) ['] de-delta-none is de-delta-x dq ['] dd-delta is de-delta-x ;
+T{ fk unk no-dd unk fk no-dd unk idp pr0 fp pr0 dq
+   -> false outcome-invalid false outcome-invalid false outcome-invalid }T
+\ mvars.fs refuses ?d := k, ?d delayed-assigned: unsupported, never false.
+T{ own-mark ?d ?n 0 lf-mvar-delay ?d fk dq s" assign (refused)" why= own-back
+   -> outcome-ok false outcome-unsupported true }T
+\ An instance-typed ?hi against a let on whose spine a metavariable is
+\ (not ported): unsupported, before the types are compared.
+T{ own-mark ?hi lf-mvar-mark-inst ?hi nat fk ?t 0 bv app let dq
+   s" checkTypesAndAssign (a let)" why= own-back ?hi lf-mvar-inst?
+   -> outcome-ok false outcome-unsupported true false }T
+\ foApprox head-beta reduces v: ?t (k + 1) against (fun x => x + 1) (k + 1)
+\ assigns ?t := Nat.succ; the store refused at each room, full or true.
+?t succ fk app app constant fo-t
+nat succ 0 bv app lam succ fk app app constant fo-v
+T{ own-mark fo-t fo-v dq ?t inst succ same own-back -> true outcome-ok true }T
+: fo-room ( s -- flag outcome ) own-mark fo-t swap dq own-back ;
+T{ fo-v ' fo-room room-sweep swept? ?t free? -> true true }T
+\ isDefEqDeltaStep's ranks (2214-2226): id against Function.comp (one
+\ height, two names: unfoldBoth), true; id (1) against absurd (2): absurd
+\ unfolds (.gt), then id, and the structures differ, false.
+: prod-nn ( -- t ) l0 l0 2 s" Prod" cn nat app nat app ;
+: id-nn ( -- t ) lv1 1 s" id" cn prod-nn app ;
+: comp-id ( e -- t )
+  >r lv1 lv1 lv1 3 s" Function.comp" cn prod-nn app prod-nn app prod-nn app
+  id-nn app id-nn app r> app ;
+0 s" Not" cn eqab app anon constant fne
+: absurd-p ( -- t ) lv1 1 s" absurd" cn eqab app prod-nn app fe app fne app ;
+T{ fp idp pr0 fp comp-id pr0 dq fp idp pr0 absurd-p pr0 dq -> true outcome-ok false outcome-ok }T
+T{ fp idp pr0 absurd-p pr0 traced 2drop 0 unfolded absurd-p same -> true }T
+\ A candidate that does not unfold (smart unfolding stuck on a variable:
+\ List.toByteArray.loop l b): on the left, the right, both (2211-2231,
+\ unknown), tryReduceProjs compares the structures, false.
+0 s" ByteArray" cn anon constant fba
+: list8 ( -- t ) l0 1 s" List" cn 0 s" UInt8" cn app ;
+list8 anon constant fl8  list8 anon constant fl9
+: loop8 ( l -- t ) >r 0 s" List.toByteArray.loop" cn r> app fba app 0 s" ByteArray" projn ;
+: ba0 ( e -- t ) 0 s" ByteArray" projn ;
+T{ fl8 loop8 fba ba0 dq fba ba0 fl8 loop8 dq fl8 loop8 fl9 loop8 dq
+   -> false outcome-ok false outcome-ok false outcome-ok }T
+\ whnfCore of an unfolding (ite's Decidable.casesOn, an auxiliary
+\ recursor) with the store refused at each room, on either side: full
+\ or false.
+0 s" Decidable" cn eqab app anon constant fdec
+clean-here   \ since the locals made above
+lv1 1 s" ite" cn prod-nn app eqab app fdec app fp app fp app pr0 constant ite-0
+fp idp pr0 constant id-0
+T{ ite-0 id-0 dq id-0 ite-0 dq -> false outcome-ok false outcome-ok }T
+: ite-left ( s -- flag outcome ) ite-0 swap dq ;
+: ite-right ( s -- flag outcome ) id-0 swap dq ;
+T{ id-0 ' ite-left room-sweep swept? ite-0 ' ite-right room-sweep swept? -> true true }T
+\ Fuel at each size through isSimple's walk (Nat.pred x against
+\ Nat.pred (id x)) and isDefEqProjDelta's steps: exhausted or true.
+variable fuel-xt
+: fuel-ok? ( n -- ok? ) lf-defeq-fuel! fuel-xt @ execute dq 0 lf-defeq-fuel! spent-sound? ;
+: fuels-sound? ( xt -- flag ) fuel-xt ! 0 exhausts ! true 30 1 do i fuel-ok? and loop ;
+: pred-pair ( -- t s ) fx pred fx id1 pred ;
+T{ ' pred-pair fuels-sound? exhausts @ 0> ' reduce-pair fuels-sound? exhausts @ 0>
+   -> true true true true }T
+T{ clean? -> true }T
+
+\ ---- A text declaration's hints (meta-env.fs records no height): lazy
+\ delta refuses, unsupported, where Lean would compare heights. The run
+\ mode over a second stage of the slice (as lfc-library-open: read, not
+\ sealed) with pid : Nat × Nat -> Nat × Nat := fun q => q added:
+\ tryHeuristic's isNonTrivialRegular (pid p against pid (id p)),
+\ unfoldDefEq's ranks (pid p against id p) and isDefEqDeltaStep's
+\ (their field 0). The run mode is left and the stage freed after (the
+\ data read against it dropped, as lfc-library-close does).
+create lib2 /stage allot
+14 lib2 stage-init menv-must menv-slice lib2 stage-read menv-must
+menv-data lib2 lib2 stage-manifest manifest-digest elab-read menv-must
+lib2 lf-menv-library!
+create text-decl /lf-fdecl allot
+: text! ( name type value -- outcome )
+  text-decl /lf-fdecl erase lf-decl-def text-decl lf-fdecl-kind !
+  text-decl lf-fdecl-value ! text-decl lf-fdecl-type ! text-decl lf-fdecl-name !
+  text-decl lf-menv-add ;
+0 s" pid" lf-name-str drop constant pid-name
+T{ pid-name prod-nn prod-nn tpi prod-nn 0 bv lam text! -> outcome-ok }T
+pid-name lf-name-generation @ lv-pairs 0 lf-cref-new must lf-cterm-new must drop
+constant pid
+: hints? ( flag outcome -- flag outcome flag ) s" lazy delta: a text declaration's hints" why= ;
+T{ pid fp app pid fp idp app dq hints? pid fp app fp idp dq hints?
+   -> false outcome-unsupported true false outcome-unsupported true }T
+T{ pid fp app pr0 fp idp pr0 dq hints? -> false outcome-unsupported true }T
+lf-menv-reset elab-reset lib2 stage-free
+T{ fk fk dq clean? -> true outcome-ok true }T
+
 bye
