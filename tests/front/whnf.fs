@@ -588,6 +588,12 @@ T{ 0 3 range fk fk app fx app fa app same? 1 3 range fk fx app fa app same? -> t
 T{ 1 2 range fk fx app same? 2 2 range fk = 3 1 range fk = -> true true true }T
 T{ spine wc-args lf-meta-apply-all drop fk fk app fx app fa app same? -> true }T
 T{ 2 wc-args lf-meta-arg fa = 0 wc-args lf-meta-arg-at 1 wc-args lf-meta-arg-at - -> true cell }T
+\ mkAppN f e.getAppArgs (lf-meta-app-args-of): fx given k k x a's three
+\ arguments; fx itself for a leaf (no arguments). Refusals: the sweeps
+\ below.
+: args-of ( e -- f' outcome ) fx swap wc-args lf-meta-app-args-of ;
+T{ fk fk app fx app fa app args-of swap fx fk app fx app fa app same? fk args-of
+   -> outcome-ok true fx outcome-ok }T
 
 
 \ ---- S2's paths that the cases above do not meet (S2 coverage debt,
@@ -665,6 +671,10 @@ T{ s-match heap-sweep swept? s-match room-sweep swept? -> true true }T
 T{ s-cases heap-sweep swept? s-cases room-sweep swept? -> true true }T
 T{ s-smart heap-sweep swept? s-smart room-sweep swept? -> true true }T
 T{ s-field heap-sweep swept? s-field room-sweep swept? -> true true }T
+\ lf-meta-app-args-of: the spine's slab refused (heap) and each node of
+\ the application refused (room): full, never a shorter application.
+: s-args-of ( -- e xt ) fk fk app fx app fa app ['] args-of ;
+T{ s-args-of heap-sweep swept? s-args-of room-sweep swept? -> true true }T
 \ (getStuckMVar? makes no term: the heap only, its walk's first claim.)
 T{ s-stuck-rec heap-sweep swept? s-stuck-class heap-sweep swept? s-stuck-proj heap-sweep swept?
    -> true true true }T

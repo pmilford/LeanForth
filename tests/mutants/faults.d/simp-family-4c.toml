@@ -100,14 +100,15 @@ new = '''  dup lf-simp-reduce'''
 test = "$GFORTH tests/front/tactics/dsimp/test.fs"
 reason = "dsimpReduce's reduceFVar dropped: a let variable kept as it is, where LeanForth cannot tell whether the set unfolds it (99)"
 
-# ---- app-builder.fs: mkAppN f e.getAppArgs (l2)
+# ---- app-builder.fs: mkAppN f e.getAppArgs (l2), since simp-match-fix
+# meta-spine.fs's lf-meta-app-args-of (review B4 of 2026-12-09)
 [[fault]]
 id = "s4c-app-args-dropped"
-file = "src/front/app-builder.fs"
-old = '''  abl-args lf-meta-spine lf-must drop abl-args lf-meta-apply-all lf-must ;'''
-new = '''  abl-args lf-meta-spine lf-must drop abl-args slab-count 1- 0 max abl-args slab-cut abl-args lf-meta-apply-all lf-must ;'''
+file = "src/front/meta-spine.fs"
+old = '''  tuck lf-meta-spine nip ['] lf-meta-apply-all ok-apply2 ;'''
+new = '''  tuck lf-meta-spine nip over dup slab-count 1- 0 max swap slab-cut ['] lf-meta-apply-all ok-apply2 ;'''
 test = "$GFORTH tests/front/tactic-lib.fs"
-reason = "mkAppN f e.getAppArgs with e's last argument lost: reduceProjCont? and reduceIte's proofs would not be Lean's"
+reason = "mkAppN f e.getAppArgs with one of e's arguments lost: reduceProjCont? and reduceIte's proofs would not be Lean's"
 
 # ---- whnf.fs: getStuckMVar?'s class projection, its major's place (B3)
 [[fault]]

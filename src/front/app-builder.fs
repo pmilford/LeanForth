@@ -157,11 +157,10 @@ abl-most cells context-record: abl-cells
 : lf-mk-app-n ( f a1..an n -- e ) abl-stored abl-fold ;
 : lf-mk-app-cells ( f addr n -- e ) abl-fold ;
 \ mkAppN f e.getAppArgs: e's arguments taken once into abl-args
-\ (meta-spine.fs's lf-meta-spine, O(n), no host recursion), f applied to
-\ them in order; f itself when e is no application.
+\ (meta-spine.fs's lf-meta-app-args-of, O(n), no host recursion), f
+\ applied to them in order; f itself when e is no application.
 1 cells context-slab: abl-args
-: lf-mk-app-args-of ( f e -- f' )
-  abl-args lf-meta-spine lf-must drop abl-args lf-meta-apply-all lf-must ;
+: lf-mk-app-args-of ( f e -- f' ) abl-args lf-meta-app-args-of lf-must ;
 : abl-app2 ( a b f -- e ) >r swap r> swap lf-mk-app swap lf-mk-app ;   \ mkApp2 f a b
 
 \ ---- Shapes and AppBuilder's helpers.

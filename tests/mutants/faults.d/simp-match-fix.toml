@@ -1,0 +1,11 @@
+# Planted faults of simp batch 2's review fixes (simp-match-fix): the
+# shared words the Forth review of 2026-12-09 asked for, read with
+# faults.toml as one list (scripts/mutants.py).
+
+[[fault]]
+id = "fix-app-args-of-none"
+file = "src/front/meta-spine.fs"
+old = '''  tuck lf-meta-spine nip ['] lf-meta-apply-all ok-apply2 ;'''
+new = '''  tuck lf-meta-spine nip nip nip ;'''
+test = "$GFORTH tests/front/whnf.fs"
+reason = "simp-match-fix (review B4): lf-meta-app-args-of answers f without e's arguments (mkAppN f e.getAppArgs as f)"

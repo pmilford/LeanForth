@@ -77,6 +77,10 @@
 \   lf-meta-apply-from ( f n from slab -- f' outcome ): f applied to the
 \   n arguments from from on (Lean's mkAppRange f from (from+n); none
 \   when n <= 0).
+\ - lf-meta-app-args-of ( f e slab -- f' outcome ): f applied to e's
+\   arguments, taken into the slab (Lean's mkAppN f e.getAppArgs; f itself
+\   when e is no application); full, with -1, when the slab or the term
+\   store has no room. Example: f and g a b give f a b.
 \ Unchecked: the terms are live, the constant is one, the slab is a cell
 \ slab, from .. from+n-1 within it. State: none of its own; every word takes
 \ its slab. Loads in decimal whatever BASE is, then restores it.
@@ -151,6 +155,8 @@ require ../core/let-terms.fs
   lf-meta-arg-at ['] ms-app-down ok-fold ;
 : lf-meta-apply-all ( f slab -- f' outcome )
   dup slab-count swap 0 swap lf-meta-apply-from ;
+: lf-meta-app-args-of ( f e slab -- f' outcome )
+  tuck lf-meta-spine nip ['] lf-meta-apply-all ok-apply2 ;
 
 \ getLambdaBody (defeq-delta.fs's and specialize's; check-duplicates.py --extract).
 : lf-meta-lambda-body ( e -- body ) begin dup lf-term-lam? while lf-term-second@ repeat ;
