@@ -309,15 +309,19 @@ T{ outcome-ok worst ! each-refused dup refusals ! 1 > worst @ -> true outcome-ok
 T{ all-again? no-leak? -> true true }T
 \ isDefEqUnitLike between two free variables of type PUnit, PUnit decoded
 \ first: each allocation refused in turn gives full or true, never a read
-\ of the data of PUnit.unit when its decode was refused (H2).
+\ of the data of PUnit.unit when its decode was refused (H2). Such a read
+\ throws (fault fe-defeq-named-unguarded): the run is caught, the heap's
+\ refusals put back, and the throw's code (below every outcome) ends the
+\ loop as the worst answer, so the test fails by its assertion.
 : punit ( -- t ) level1 0 u! s" PUnit" 1 cst ;
 punit lf-lctx-local made constant fv  punit lf-lctx-local made constant fw
+: unit-run ( k -- flag outcome ) heap-refusals ! fv fw lf-meta-defeq ;
 : unit-at ( k -- flag outcome )
-  ck-stage lf-menv-library! s" PUnit" d-of drop heap-refusals ! fv fw lf-meta-defeq
-  0 heap-refusals ! ;
+  ck-stage lf-menv-library! s" PUnit" d-of drop ['] unit-run catch 0 heap-refusals !
+  ?dup if nip false swap then ;
 : unit-ok? ( flag outcome -- flag ) dup ok? if drop else nip outcome-full = then ;
 : unit-note ( flag outcome -- outcome ) tuck unit-ok? 0= if dup worst ! then ;
-: unit-refused ( -- k ) 0 begin 1+ dup unit-at unit-note ok? until ;
+: unit-refused ( -- k ) 0 begin 1+ dup unit-at unit-note dup ok? swap 0< or until ;
 T{ outcome-ok worst ! unit-refused 1 > worst @ -> true outcome-ok }T
 \ getStuckMVar? of Nat.rec over Nat.add ?n, the library's decodes
 \ forgotten and each allocation refused in turn: full whenever a refusal
