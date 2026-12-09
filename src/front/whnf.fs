@@ -953,19 +953,22 @@ constant wc-resumers
 \ isQuotRecStuck?, 295-319), every arm, the parts Lean reduces by whnf
 \ reduced (lf-meta-whnf): lf-meta-stuck-mvar. The terms Lean looks at
 \ next wait on ws-todo, the next on top. A step looks at one term and
-\ answers ( mvar true outcome | flag outcome ): the metavariable and ok;
-\ false and ok to go on with the waiting terms (a step that goes on with
-\ x pushes it, gs-next; gs-on pushes nothing); or a failure, under it
-\ false or outcome.fs's -1 (ok-apply's), which the walk's answer makes
-\ false. A class projection's explicit arguments, which Lean looks at
-\ after its instance and in order, are pushed from the last before the
-\ instance's whnf, so the instance comes first; -1 waits for an argument
-\ only getFunInfo's reduced type could judge: unsupported when reached.
+\ answers ( found outcome ): true and ok for the metavariable stuck,
+\ pushed on top (gs-found); false and ok to go on with the waiting
+\ terms (a step that goes on with x pushes it, gs-next; gs-on pushes
+\ nothing); or a failure, under it false or outcome.fs's -1 (ok-apply's),
+\ which the walk's answer makes false. A class projection's explicit
+\ arguments, which Lean looks at after its instance and in order, are
+\ pushed from the last before the instance's whnf, so the instance comes
+\ first; -1 waits for an argument only getFunInfo's reduced type could
+\ judge: unsupported when reached.
 : gs-on ( -- false outcome ) false outcome-ok ;
-: gs-next ( x -- false outcome ) ws-todo slab-push false swap ;
-: gs-whnf ( part -- flag outcome ) lf-meta-whnf ['] gs-next ok-apply ;
-\ xt ( a -- flag outcome ) on a when the flag is true, else none here.
-: gs-if ( a flag xt -- flag outcome ) swap if execute else 2drop gs-on then ;
+: gs-push ( x found -- found outcome ) swap ws-todo slab-push ;
+: gs-next ( x -- false outcome ) false gs-push ;
+: gs-found ( mvar -- true outcome ) true gs-push ;
+: gs-whnf ( part -- found outcome ) lf-meta-whnf ['] gs-next ok-apply ;
+\ xt ( a -- found outcome ) on a when the flag is true, else none here.
+: gs-if ( a flag xt -- found outcome ) swap if execute exit then 2drop gs-on ;
 \ Unsupported when the flag is true, else none here.
 : gs-refuse-if ( flag -- false outcome )
   false swap if outcome-unsupported else outcome-ok then ;
@@ -974,10 +977,9 @@ constant wc-resumers
   dup wc-args slab-count u< if wc-args lf-meta-arg gs-whnf else drop gs-on then ;
 \ A metavariable at the head: instantiateMVars, then a metavariable still
 \ at the head is the one stuck, else the instantiated term goes on.
-: gs-head-mvar ( e -- mvar true outcome | false outcome )
-  dup lf-meta-head dup lf-mvar? if nip true outcome-ok else drop gs-next then ;
-: gs-inst ( e -- mvar true outcome | flag outcome )
-  lf-instantiate-mvars ['] gs-head-mvar ok-apply ;
+: gs-head-mvar ( e -- found outcome )
+  dup lf-meta-head dup lf-mvar? if nip gs-found else drop gs-next then ;
+: gs-inst ( e -- found outcome ) lf-instantiate-mvars ['] gs-head-mvar ok-apply ;
 \ isRecStuck?: none for a K-like recursor, else its major premise.
 : gs-rec ( d -- flag outcome )
   lf-menv-data wc wc-data ! wc-k? if gs-on else wc-major-at gs-whnf-at then ;
@@ -1029,37 +1031,37 @@ constant wc-resumers
   dup wc-recursor? if nip gs-rec exit then
   dup lf-menv-kind dup lf-kind-quotient = if drop gs-quot else gs-plain then ;
 \ The head's declaration (find?): none for an unknown constant.
-: gs-known ( e d true | e false -- flag outcome ) ['] gs-kind gs-if ;
-: gs-const ( e head -- flag outcome ) lf-meta-const-known ['] gs-known ok-apply2 ;
-: gs-head ( e head -- mvar true outcome | flag outcome )
+: gs-known ( e d true | e false -- found outcome ) ['] gs-kind gs-if ;
+: gs-const ( e head -- found outcome ) lf-meta-const-known ['] gs-known ok-apply2 ;
+: gs-head ( e head -- found outcome )
   dup lf-term-tag@ dup lf-tag-mvar = if 2drop gs-inst exit then
   dup lf-tag-constant = if drop gs-const exit then
   lf-tag-projection = if nip lf-proj-struct gs-whnf else 2drop gs-on then ;
-: gs-app ( e -- mvar true outcome | flag outcome )
-  dup wc-args lf-meta-spine ['] gs-head ok-apply2 ;
-: gs-look ( e -- mvar true outcome | flag outcome )
+: gs-app ( e -- found outcome ) dup wc-args lf-meta-spine ['] gs-head ok-apply2 ;
+: gs-look ( e -- found outcome )
   dup lf-term-tag@ dup lf-tag-mvar = if drop gs-inst exit then
   dup lf-tag-app = if drop gs-app exit then
   lf-tag-projection = if lf-proj-struct gs-whnf else drop gs-on then ;
 \ An annotation (mdata) is looked through; a term that reaches no
 \ metavariable has none stuck (lf-whnf-stuck). Each term looked at spends
 \ one of meta-config.fs's budget (none left: exhausted).
-: gs-reach ( e none? -- mvar true outcome | flag outcome ) 0= ['] gs-look gs-if ;
-: gs-term ( e -- mvar true outcome | flag outcome )
+: gs-reach ( e none? -- found outcome ) 0= ['] gs-look gs-if ;
+: gs-term ( e -- found outcome )
   lf-meta-spend? 0= if drop outcome-exhausted no-result exit then
   dup lf-term-root? 0= if drop outcome-invalid no-result exit then
   lf-annot-strip dup ws-reaches-none? ['] gs-reach ok-apply2 ;
 \ A waiting term, or the marker -1: unsupported.
-: gs-step ( x -- mvar true outcome | flag outcome )
+: gs-step ( x -- found outcome )
   dup -1 = if drop outcome-unsupported no-result exit then gs-term ;
-\ The walk ends at a metavariable or a failure, or when no term waits.
-: gs-stop? ( flag outcome -- flag outcome stop? ) 2dup ok? 0= or ;
+\ The walk ends at a metavariable or a failure (outcome.fs's ok-found?,
+\ which makes a failure's answer false), or when no term waits.
 : gs-more? ( -- x true | false )
   ws-todo slab-count if ws-todo slab-pop true else false then ;
-: gs-walk ( flag outcome -- mvar true outcome | flag outcome )
-  begin gs-stop? 0= while 2drop gs-more? 0= if gs-on exit then gs-step repeat ;
-\ A failure answers false (a step's may carry -1).
-: gs-answer ( flag outcome -- flag outcome ) dup ok? 0= if nip false swap then ;
+: gs-walk ( found outcome -- found outcome )
+  begin ok-found? 0= while gs-more? 0= if gs-on exit then gs-step repeat ;
+\ The metavariable found, on top of the waiting terms.
+: gs-answer ( found outcome -- mvar true outcome | false outcome )
+  over if nip ws-todo slab-pop swap true swap then ;
 \ lf-meta-stuck-mvar ( e -- mvar true outcome | false outcome ): Lean's
 \ getStuckMVar? at the configured transparency: the metavariable that
 \ blocks e's reduction, or none; a whnf's failure passes on; each step

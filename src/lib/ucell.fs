@@ -24,7 +24,7 @@
 \ Example:
 \   -1 1 u+? . drop  2 3 u+? . .  3 5 u-? . .  7 0 u/? . .  7 0 umod? . .
 \   2 10 u^? . .  2 64 u^? . drop
-\   \ prints (64-bit cells): 0 -1 5 -1 0 -1 0 -1 7 -1 1024 0
+\   \ prints: 0 -1 5 -1 0 -1 0 -1 7 -1 1024 0
 \
 \ Interface: u+? u-? u*? u/? umod? u^?.
 \ State: none. Requires module.fs; helpers private in lf-lib-private

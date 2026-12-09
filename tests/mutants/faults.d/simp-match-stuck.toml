@@ -41,16 +41,16 @@ reason = "a decode failure of a class projection's facts (without the data) is d
 [[fault]]
 id = "sms-part-not-reduced"
 file = "src/front/whnf.fs"
-old = ''': gs-whnf ( part -- flag outcome ) lf-meta-whnf ['] gs-next ok-apply ;'''
-new = ''': gs-whnf ( part -- flag outcome ) gs-next ;'''
+old = ''': gs-whnf ( part -- found outcome ) lf-meta-whnf ['] gs-next ok-apply ;'''
+new = ''': gs-whnf ( part -- found outcome ) gs-next ;'''
 test = "$GFORTH tests/front/defeq-stuck.fs"
 reason = "the parts Lean reduces by whnf (a major premise, a projection's structure, an instance) are looked at unreduced: (fun y => y) ?n has none"
 
 [[fault]]
 id = "sms-head-no-recheck"
 file = "src/front/whnf.fs"
-old = '''  dup lf-meta-head dup lf-mvar? if nip true outcome-ok else drop gs-next then ;'''
-new = '''  lf-meta-head true outcome-ok ;'''
+old = '''  dup lf-meta-head dup lf-mvar? if nip gs-found else drop gs-next then ;'''
+new = '''  lf-meta-head gs-found ;'''
 test = "$GFORTH tests/front/defeq-stuck.fs"
 reason = "an assigned metavariable at the head answers its value's head, where Lean looks at the instantiated term again (WHNF.lean:327-330)"
 

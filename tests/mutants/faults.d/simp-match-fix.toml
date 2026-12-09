@@ -11,20 +11,20 @@ test = "$GFORTH tests/front/whnf.fs"
 reason = "simp-match-fix (review B4): lf-meta-app-args-of answers f without e's arguments (mkAppN f e.getAppArgs as f)"
 
 [[fault]]
-id = "fix-stuck-failure-not-false"
+id = "fix-stuck-answer-not-popped"
 file = "src/front/whnf.fs"
-old = ''': gs-answer ( flag outcome -- flag outcome ) dup ok? 0= if nip false swap then ;'''
-new = ''': gs-answer ( flag outcome -- flag outcome ) ;'''
+old = '''  over if nip ws-todo slab-pop swap true swap then ;'''
+new = '''  over if nip ws-todo slab-count swap true swap then ;'''
 test = "$GFORTH tests/front/defeq-stuck.fs"
-reason = "simp-match-fix (review B3): getStuckMVar?'s failure keeps a step's -1 (ok-apply's) for its flag, so lf-meta-stuck-mvar answers true with a failure where its shape says false"
+reason = "simp-match-fix (review B3): getStuckMVar?'s answer reads the waiting terms' count, not the metavariable the walk found on top of them"
 
 [[fault]]
 id = "fix-stuck-walk-past-mvar"
 file = "src/front/whnf.fs"
-old = ''': gs-stop? ( flag outcome -- flag outcome stop? ) 2dup ok? 0= or ;'''
-new = ''': gs-stop? ( flag outcome -- flag outcome stop? ) dup ok? 0= ;'''
+old = ''': gs-found ( mvar -- true outcome ) true gs-push ;'''
+new = ''': gs-found ( mvar -- true outcome ) drop gs-on ;'''
 test = "$GFORTH tests/front/defeq-stuck.fs"
-reason = "simp-match-fix (review B3): the stuck walk goes on past the metavariable it found, to the next waiting term"
+reason = "simp-match-fix (review B3): the step that finds the metavariable drops it and says go on, so the walk passes it for the next waiting term"
 
 # ---- src/lib/ucell.fs (review B2): the checked cell arithmetic
 [[fault]]
