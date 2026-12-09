@@ -137,8 +137,7 @@ end-structure
   0= if ['] mrw-pattern. lfa-e-tac-no-pattern lf-tac-failed then dup mrw mrw-abst ! ;
 \ eNew (Rewrite.lean:52-54): binderNameHint resolved when rhs, as the
 \ equation gives it, holds one.
-: mrw-resolved ( new -- new' )
-  mrw mrw-rhs @ lf-has-binder-name-hint? if lf-resolve-binder-name-hint then ;
+: mrw-resolved ( new -- new' ) mrw mrw-rhs @ lf-binder-hint-resolved ;
 : mrw-new ( abst -- new )
   mrw mrw-rhs @ lf-meta-instantiate1 lf-must lf-instantiate! mrw-resolved
   mrw mrw-e @ lf-infer! mrw mrw-etype ! ;

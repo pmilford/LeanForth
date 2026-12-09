@@ -54,12 +54,29 @@ new = '''s" binderNameHint." lf-meta-const-named? ;'''
 test = "$GFORTH tests/front/binder-hint.fs"
 reason = "hasBinderNameHint never true: simp and rw never resolve"
 
+[[fault]]
+id = "bh-resolved-inverted"
+file = "src/front/binder-hint.fs"
+old = '''  lf-has-binder-name-hint? if lf-resolve-binder-name-hint then ;'''
+new = '''  lf-has-binder-name-hint? 0= if lf-resolve-binder-name-hint then ;'''
+test = "$GFORTH tests/front/binder-hint.fs"
+reason = "the result resolved when the type holds no hint, and kept when it does"
+
+# ---- offset-walk.fs: the own case shared by beta-inst.fs and binder-hint.fs
+[[fault]]
+id = "ow-own-if-ignored"
+file = "src/front/offset-walk.fs"
+old = '''  >r 2 pick swap execute if r> execute true else r> drop false then ;'''
+new = '''  >r 2 pick swap execute drop r> drop false ;'''
+test = "$GFORTH tests/front/binder-hint.fs"
+reason = "a walk's own case never taken: a hint is rebuilt, not replaced by its last argument"
+
 # ---- the callers
 [[fault]]
 id = "sr-resolve-dropped"
 file = "src/front/simp/rewrite.fs"
-old = '''  srt srt-type @ lf-has-binder-name-hint? if lf-resolve-binder-name-hint then ;'''
-new = '''  srt srt-type @ lf-has-binder-name-hint? drop ;'''
+old = ''': sr-resolved ( rhs -- rhs' ) srt srt-type @ lf-binder-hint-resolved ;'''
+new = ''': sr-resolved ( rhs -- rhs' ) ;'''
 test = "$GFORTH tests/front/tactics/simpa/test.fs"
 reason = "simp's result keeps binderNameHint (Simp/Rewrite.lean:152 not followed): hq no longer closes p"
 

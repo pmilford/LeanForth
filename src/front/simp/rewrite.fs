@@ -151,8 +151,7 @@ defer lf-simp-discharge ( x type -- flag )
 \ unsupported; one whose result equals e was refused above, as in Lean.
 : sr-perm-check ( -- ) srt srt-thm @ lf-simp-thm-perm? if lf-unported then ;
 \ The result's binderNameHint resolved when the theorem's type holds one.
-: sr-resolved ( rhs -- rhs' )
-  srt srt-type @ lf-has-binder-name-hint? if lf-resolve-binder-name-hint then ;
+: sr-resolved ( rhs -- rhs' ) srt srt-type @ lf-binder-hint-resolved ;
 : sr-result ( h -- e' h true | false )
   sr-rhs dup sr-same? if 2drop false exit then sr-perm-check sr-resolved
   dup lf-meta-has-assignable? if 2drop false exit then sr-extras true ;

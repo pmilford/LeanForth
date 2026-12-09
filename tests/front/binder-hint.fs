@@ -7,7 +7,8 @@
 \ lambda and a pi, in a let, in a projection and in an annotation; one
 \ with seven arguments rebuilt over its head's image; five arguments,
 \ another constant and a term with no hint kept, the same node; a shared
-\ subterm made once (sharing off); a term not in the store (invalid,
+\ subterm made once (sharing off); lf-binder-hint-resolved resolving only
+\ for a second term that holds a hint; a term not in the store (invalid,
 \ and the throwing word's throw); 20000 binders on no host stack; heap
 \ and store sweeps (full or the same answer, never another). Every T{ }T
 \ checks the data stack's depth. simp's and rw's use of it are tested
@@ -72,6 +73,10 @@ T{ prop  x y app  lam dup resolve kept= -> true outcome-ok }T
   lf-term-sharing? >r false lf-term-sharing! execute r> lf-term-sharing! ;
 : shared-run ( -- t' outcome ) shared resolve ;
 T{ ' shared-run unshared swap parts over = swap parts -> outcome-ok true y z }T
+
+\ ---- The callers' word: resolved only when the second term holds a hint.
+x y z hint constant hinted
+T{ hinted bnh lf-binder-hint-resolved hinted x lf-binder-hint-resolved hinted = -> z true }T
 
 \ ---- Malformed input: a term not in the store; the throwing word.
 T{ -5 resolve lf-term-count @ 1000 + resolve -> -1 outcome-invalid -1 outcome-invalid }T

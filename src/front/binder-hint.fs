@@ -19,6 +19,9 @@
 \   has no room, with -1 for the term.
 \ - lf-resolve-binder-name-hint ( e -- e' ): the same, a failure thrown
 \   (meta-must.fs's lf-must); so is lf-has-binder-name-hint?'s.
+\ - lf-binder-hint-resolved ( e t -- e' ): e resolved when t holds
+\   binderNameHint, else e (both callers' `if t.hasBinderNameHint then
+\   e.resolveBinderNameHint`: t simp's theorem type, rw's rule's right side).
 \ Not ported, a difference in display only: the renaming of the binder v
 \ points to, to b's binder name or a fresh macro-scoped one
 \ (BinderNameHint.lean:58-75, mkFreshUserName); the kernel, Lean's ==
@@ -54,11 +57,12 @@ require ./meta-must.fs
 : bh-hint? ( node -- flag ) 6 s" binderNameHint" lf-meta-app-of? ;
 : bh-resolve ( node depth -- )
   2dup ow-second ow-push-if if 2drop exit then 2dup ow-second ow-image ow-done ;
-: bh-own ( node depth -- node depth false | true )
-  over bh-hint? if bh-resolve true else false then ;
+: bh-own ( node depth -- node depth false | true ) ['] bh-hint? ['] bh-resolve ow-own-if ;
 ' bh-leaf? ' drop ' bh-own ow-kind constant bh-kind
 : lf-meta-resolve-binder-name-hint ( e -- e' outcome )
   dup lf-term-root? 0= if drop -1 outcome-invalid exit then bh-kind bh-walk ow-run ;
 : lf-resolve-binder-name-hint ( e -- e' ) lf-meta-resolve-binder-name-hint lf-must ;
+: lf-binder-hint-resolved ( e t -- e' )
+  lf-has-binder-name-hint? if lf-resolve-binder-name-hint then ;
 
 base !   \ the BASE this file was loaded with
