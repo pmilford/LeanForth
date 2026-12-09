@@ -30,8 +30,9 @@
 \ 5. resources: a simpa run with and without using, every heap
 \    allocation refused in turn.
 \ binderNameHint resolved (binder-hint.fs) in simp's result, rw's new
-\ goal and simpa's, as text: accepted, 89 with the goal q, 517; a heap
-\ sweep of the simp and rw runs.
+\ goal and simpa's, as text: accepted, 89 with the goal q, 517; Lean's
+\ order (simp's same-term test before the resolve, rw's test of the
+\ rule's right side only); a heap sweep of the simp and rw runs.
 \ (tactic-lib.fs tests lf-has-type-after-term.'s text.)
 \ Nothing here accepts a theorem: only the kernel's check does.
 include ../../../support/heap-watch.fs
@@ -251,6 +252,19 @@ T{ s-hint s" by-simp-only[ ' h ]" ran s-hint s" by-rw[ ' h ]" ran
    s-hint s" ' h by-simpa-only-using[ ' h ]" ran -> 89 89 517 }T
 : unsolved-q? ( c-addr u -- code flag ) s-hint 2swap tactic-ran s" ⊢ q" detail-has? lf-tac-forget ;
 T{ s" by-simp-only[ ' h ]" unsolved-q? s" by-rw[ ' h ]" unsolved-q? -> 89 true 89 true }T
+\ Lean's order (re-check R4; pinned Lean 4.35.0 on these twins,
+\ 2026-12-09): simp compares the rule's right side with e (and checks
+\ perm) before it resolves (Simp/Rewrite.lean:138-152), so p = binderNameHint
+\ q q p rewrites p to p, "unsolved goals ⊢ p", never "no progress"; rw tests
+\ only the rule's right side (Meta/Tactic/Rewrite.lean:54), so a hint in the
+\ goal alone stays: "⊢ binderNameHint p p t", and hs still closes it.
+: shows ( c-addr u c-addr' u' c-addr'' u'' -- code flag ) 2>r tactic-ran 2r> detail-has? lf-tac-forget ;
+: s-same ( -- c-addr u ) s" Prop explicit: p Prop explicit: q  p ' binderNameHint q $ ' q $ p $ = explicit: h  p" ;
+: s-goal ( -- c-addr u )
+  s" Prop explicit: p Prop explicit: r Prop explicit: t  r t = explicit: h  t explicit: hs  ' binderNameHint p $ ' p $ r $" ;
+T{ s-same s" by-simp-only[ ' h ]" s" ⊢ p" shows -> 89 true }T
+T{ s-goal s" by-rw[ ' h ]" s" ⊢ binderNameHint p p t" shows s-goal s" by-rw[ ' h ] ' hs by-exact" ran
+   -> 89 true 0 }T
 0 0 tt-prelude 2!
 
 \ ---- 5. Resources: a simpa run, every heap allocation refused in turn;
