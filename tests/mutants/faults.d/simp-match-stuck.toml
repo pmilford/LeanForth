@@ -6,10 +6,10 @@
 [[fault]]
 id = "sms-budget-unspent"
 file = "src/front/whnf.fs"
-old = '''  lf-meta-spend? 0= if drop outcome-exhausted gs-out exit then
-  dup lf-term-root? 0= if drop outcome-invalid gs-out exit then
+old = '''  lf-meta-spend? 0= if drop outcome-exhausted no-result exit then
+  dup lf-term-root? 0= if drop outcome-invalid no-result exit then
   lf-annot-strip'''
-new = '''  dup lf-term-root? 0= if drop outcome-invalid gs-out exit then
+new = '''  dup lf-term-root? 0= if drop outcome-invalid no-result exit then
   lf-annot-strip'''
 test = "$GFORTH tests/front/defeq-stuck.fs"
 reason = "a getStuckMVar? step spends none of meta-config.fs's budget: no budget left answers the metavariable, not exhausted"
@@ -17,15 +17,15 @@ reason = "a getStuckMVar? step spends none of meta-config.fs's budget: no budget
 [[fault]]
 id = "sms-mdata-kept"
 file = "src/front/whnf.fs"
-old = '''  lf-annot-strip dup ws-reaches-none? ['] gs-reach gs-ok2 ;'''
-new = '''  dup ws-reaches-none? ['] gs-reach gs-ok2 ;'''
+old = '''  lf-annot-strip dup ws-reaches-none? ['] gs-reach ok-apply2 ;'''
+new = '''  dup ws-reaches-none? ['] gs-reach ok-apply2 ;'''
 test = "$GFORTH tests/front/defeq-stuck.fs"
 reason = "an annotation (mdata) is not looked through (WHNF.lean:324): an annotated metavariable answers none"
 
 [[fault]]
 id = "sms-marker-passed"
 file = "src/front/whnf.fs"
-old = '''  ws-todo slab-pop dup -1 = if drop outcome-unsupported gs-out else gs-on then ;'''
+old = '''  ws-todo slab-pop dup -1 = if drop outcome-unsupported no-result else gs-on then ;'''
 new = '''  ws-todo slab-pop gs-on ;'''
 test = "$GFORTH tests/front/defeq-stuck.fs"
 reason = "an argument past the data's binder kinds (getFunInfo reduces the type) is looked at as the term -1, invalid, not unsupported"
@@ -33,10 +33,10 @@ reason = "an argument past the data's binder kinds (getFunInfo reduces the type)
 [[fault]]
 id = "sms-failure-ignored"
 file = "src/front/whnf.fs"
-old = '''  over ok? if nip execute else drop nip nip gs-out then ;'''
-new = '''  drop execute ;'''
+old = ''': gs-proj-fn ( d -- x code ) dup lf-menv-proj-class? ['] gs-class? ok-apply2 ;'''
+new = ''': gs-proj-fn ( d -- x code ) dup lf-menv-proj-class? drop gs-class? ;'''
 test = "$GFORTH tests/front/defeq-stuck.fs"
-reason = "a decode failure of a step (a class projection's facts without the data) is dropped: none, not unsupported"
+reason = "a decode failure of a class projection's facts (without the data) is dropped: none, not unsupported"
 
 [[fault]]
 id = "sms-part-not-reduced"
@@ -115,7 +115,7 @@ reason = "a class projection's instance is not looked at first (WHNF.lean:350-35
 [[fault]]
 id = "sms-any-proj-fn"
 file = "src/front/whnf.fs"
-old = ''': gs-class? ( d flag -- x code ) if gs-class else drop gs-pop then ;'''
+old = ''': gs-class? ( d flag -- x code ) ['] gs-class gs-if ;'''
 new = ''': gs-class? ( d flag -- x code ) drop gs-class ;'''
 test = "$GFORTH tests/front/defeq-stuck.fs"
 reason = "a projection function of no class (Array.toList) looks at its arguments, where Lean answers none unless fromClass"
@@ -124,8 +124,8 @@ reason = "a projection function of no class (Array.toList) looks at its argument
 id = "sms-mvar-free-looked-at"
 file = "src/front/whnf.fs"
 old = '''  swap lf-meta-mvar-free? if drop gs-pop exit then
-  dup lf-menv-proj-fn? ['] gs-fn? gs-ok2 ;'''
-new = '''  nip dup lf-menv-proj-fn? ['] gs-fn? gs-ok2 ;'''
+  dup lf-menv-proj-fn? ['] gs-fn? ok-apply2 ;'''
+new = '''  nip dup lf-menv-proj-fn? ['] gs-fn? ok-apply2 ;'''
 test = "$GFORTH tests/front/defeq-stuck.fs"
 reason = "a definition's application without a metavariable is looked at: its instance, a let variable whose value is ?n, answers ?n where Lean's hasExprMVar test answers none"
 

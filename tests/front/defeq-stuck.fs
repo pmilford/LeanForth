@@ -109,8 +109,8 @@ T{ ?n lf-annot-match lf-annot made gs -> ?n true outcome-ok }T
 \ projection to a Prop is a theorem.
 T{ 0 s" Nat.add" cn fy app fk app gs lv1 1 s" Eq.symm" cn nat app fy app gs
    lv1 1 s" Eq.symm" cn nat app ?n app gs -> false outcome-ok false outcome-ok false outcome-ok }T
-T{ ws-todo slab-clear ?n s" BitVec.toFin" menv-decl gs-thm -> outcome-unsupported gs-out }T
-T{ ?n s" BitVec.toFin" menv-decl lf-kind-theorem gs-plain -> outcome-unsupported gs-out }T
+T{ ws-todo slab-clear ?n s" BitVec.toFin" menv-decl gs-thm -> outcome-unsupported no-result }T
+T{ ?n s" BitVec.toFin" menv-decl lf-kind-theorem gs-plain -> outcome-unsupported no-result }T
 \ A class projection without a metavariable, its instance a let variable
 \ whose value is ?n: none (Lean's hasExprMVar test comes first).
 T{ nat fy fk fk add-of gs -> false outcome-ok }T
@@ -124,7 +124,7 @@ T{ ws-todo slab-clear 0 s" Nat.add" cn ?n app fk app wc-args lf-meta-spine 2drop
 T{ s" BitVec.toFin" menv-decl gs-aux? s" UInt32.toNat" menv-decl gs-aux?
    s" Nat.add" menv-decl gs-aux? -> true false false }T
 T{ ws-todo slab-clear s" BitVec.toFin" menv-decl gs-aux-pop s" Nat.add" menv-decl gs-aux-pop
-   -> outcome-unsupported gs-out 0 gs-none }T
+   -> outcome-unsupported no-result 0 gs-none }T
 
 \ ---- Failures: no term (a loose bound variable reaches none: Lean's
 \ none); the budget spent before a step and in a part's whnf; a part's
@@ -136,7 +136,7 @@ T{ 0 lf-meta-budget! ?n gs 1 lf-meta-budget! ?n recm gs lf-meta-default-budget l
    -> false outcome-exhausted false outcome-exhausted }T
 T{ ?d fk app recm gs -> false outcome-unsupported }T
 T{ 0 lf-menv-stage! nat inst-add fk ?n add-of gs s" Add.add" menv-decl gs-proj-fn
-   menv-lib lf-menv-stage! -> false outcome-unsupported outcome-unsupported gs-out }T
+   menv-lib lf-menv-stage! -> false outcome-unsupported outcome-unsupported no-result }T
 \ Resources: each heap allocation refused in turn (the spine's, the
 \ waiting arguments' and the walks' slabs given back first), and each
 \ slot of ws-todo: full, or the same answer, never another.
