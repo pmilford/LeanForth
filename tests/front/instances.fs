@@ -693,8 +693,8 @@ T{ 0 s" Float" nm 0 foreign left-key? float-model 0 foreign left-key? combo 0 fo
    float-model 1 foreign left-key? -> true true true false }T
 : model-3 ( -- name ) float-model 3 lf-name-num must ;
 : field-back ( c-addr u i -- u' ) 4 * - + u32-le@ ;
-T{ model-3 2 foreign dup elab-key-arity swap elab-key-text dup >r 2dup 2 field-back -rot 1 field-back r>
-   -> 2 1 3 34 }T
+: last-fields ( c-addr u -- f2 f1 u ) 2dup 2 field-back -rot 2dup 1 field-back -rot nip ;
+T{ model-3 2 foreign dup elab-key-arity swap elab-key-text last-fields -> 2 1 3 34 }T
 T{ u32-mask 1+ ek-num-part u32-mask ek-num-part -> outcome-unsupported outcome-ok }T
 
 \ ---- discr-keys.fs's key of a constant no declaration has: invalid (a
