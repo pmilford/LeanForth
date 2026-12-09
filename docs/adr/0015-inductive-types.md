@@ -372,6 +372,12 @@ definitions (466–468); `is_def_eq_core` uses `cheap_proj` first
 (1155–1156). These flags change only how far a step goes before the next
 route is tried, so LeanForth keeps them.
 
+Two projections are of one field in comparison (1177–1182) when their
+structure names and indices are equal: the kernel's step 8 and the front
+end's isDefEqProj ask this of one word, `lf-proj-same?` of
+`src/core/projections.fs` (simp-match-close, 2026-12-09: a shared word
+replacing two copies, the rule unchanged).
+
 ## 6. Quotients (`quot.cpp`, `quot.h`)
 
 - **Q1 Initialisation.** `Declaration.quotDecl` adds the four constants
