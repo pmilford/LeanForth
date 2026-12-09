@@ -72,7 +72,6 @@ defer lf-delta-unfolded ( e -- )   \ a trace's hook; nothing by default
 : dd-noted ( e e' flag -- e' flag ) rot over if lf-delta-unfolded else drop then ;
 : dd-unfold ( e -- e' flag )
   dup ['] lf-meta-unfold de-mode-at c" unfoldDefinition?" de-as de-must and dd-noted ;
-: dd-core ( e -- e' flag ) ['] lf-whnf-core de-mode-at c" whnfCore" de-as de-must ;
 : dd-compare ( t s -- ) ['] de-pass de-solve ;
 : dd-undef ( -- ) lf-lb-undef de-return ;
 : dd-flag ( flag outcome -- flag ) c" lazy delta: declaration facts" de-as de-must and ;
@@ -137,7 +136,7 @@ defer lf-delta-unfolded ( e -- )   \ a trace's hook; nothing by default
 : dd-class-head? ( e -- flag )
   lf-meta-head dup lf-term-const? 0= if drop false exit then
   de-decl if lf-menv-proj-class? dd-flag else false then ;
-: dd-packed-step ( e -- e' flag ) dd-unfold if dd-core else false then ;
+: dd-packed-step ( e -- e' flag ) dd-unfold if de-whnf-c else false then ;
 : dd-class-more? ( e -- flag ) dd-class-head? dup if drop de-spend? then ;
 : dd-packed ( e other -- e' true | false )
   begin over dd-class-more? while
@@ -201,13 +200,18 @@ constant dd-false-tags
   drop lf-menv-matcher? dd-flag ;
 : dd-heuristic? ( -- flag ) de-x dd-heuristic-of? ;
 
-\ ---- unfoldBothDefEq.
-: dd-pair ( -- )
-  de-t dd-unfold if de-s dd-unfold drop dd-compare exit then drop dd-right ;
-: dd-heur-k ( r -- ) lf-lb-true = if lf-lb-true de-return else dd-pair then ;
-: dd-apps ( -- )
-  dd-heuristic? de-aborted? if drop exit then
-  if ['] dd-heur-k ['] de-app de-call else dd-pair then ;
+\ ---- unfoldBothDefEq. unfoldBoth: each side unfolded, or itself; true
+\ when one of them unfolded, else neither is left.
+: dd-unfold-both ( -- t' s' true | false )
+  de-t dd-unfold drop de-s dd-unfold drop 2dup de-s = swap de-t = and
+  if 2drop false else true then ;
+: dd-pair ( -- ) dd-unfold-both if dd-compare else dd-undef then ;
+\ tryHeuristic (isDefEqApp under a checkpoint) when flag, its answer to
+\ k; else xt.
+: dd-heur-or ( k xt flag -- )
+  de-aborted? if drop 2drop exit then if drop ['] de-app de-call else nip execute then ;
+: dd-heur-k ( r -- ) ['] dd-pair de-true-or ;
+: dd-apps ( -- ) ['] dd-heur-k ['] dd-pair dd-heuristic? dd-heur-or ;
 : dd-consts ( -- )
   de-t de-s de-levels lf-lb-true = if lf-lb-true de-return exit then
   de-t dd-unfold if de-s dd-unfold if dd-compare else 2drop dd-undef then
@@ -246,7 +250,7 @@ constant dd-false-tags
   de-t de-s dd-compare ;
 : dd-pd-cores ( t s -- flag )   \ t and s whnfCore'd into the registers
   de-aborted? if 2drop false exit then
-  swap dd-core 0= if 2drop false exit then de-t! dd-core 0= if drop false exit then
+  swap de-whnf-c 0= if 2drop false exit then de-t! de-whnf-c 0= if drop false exit then
   de-s! true ;
 defer dd-pd-step ( -- )
 : dd-pd-k-k ( r -- )
@@ -255,16 +259,14 @@ defer dd-pd-step ( -- )
 : dd-pd-k ( t s -- ) dd-pd-cores if ['] dd-pd-k-k ['] de-quick-x de-call then ;
 : dd-pd-t ( -- ) de-t dd-unfold if de-s dd-pd-k else drop dd-pd-reduce then ;
 : dd-pd-s ( -- ) de-s dd-unfold if de-t swap dd-pd-k else drop dd-pd-reduce then ;
-: dd-pd-both ( -- )   \ unfoldBoth
-  de-t dd-unfold if de-s dd-unfold drop dd-pd-k exit then drop dd-pd-s ;
-: dd-pd-heur-k ( r -- ) lf-lb-true = if lf-lb-true de-return else dd-pd-both then ;
-: dd-pd-heur ( dt -- )
-  dd-heuristic-of? de-aborted? if drop exit then
-  if ['] dd-pd-heur-k ['] de-app de-call else dd-pd-both then ;
+: dd-pd-both ( -- ) dd-unfold-both if dd-pd-k else dd-pd-reduce then ;
+: dd-pd-heur-k ( r -- ) ['] dd-pd-both de-true-or ;
+: dd-pd-heur ( -- )   \ y: t's head's declaration
+  ['] dd-pd-heur-k ['] dd-pd-both de-y dd-heuristic-of? dd-heur-or ;
 : dd-same-name? ( d d' -- flag ) lf-menv-name swap lf-menv-name lf-name-same? ;
 : dd-apps? ( -- flag ) de-t lf-meta-app? de-s lf-meta-app? and ;
 : dd-pd-same ( dt ds -- )
-  over swap dd-same-name? dd-apps? and if dd-pd-heur else drop dd-pd-both then ;
+  over swap dd-same-name? dd-apps? and if df df-y ! dd-pd-heur else drop dd-pd-both then ;
 : dd-pd-ranked ( dt ds -- )
   over dd-key over dd-key de-aborted? if 2drop 2drop exit then
   2dup > if 2drop 2drop dd-pd-t exit then < if 2drop dd-pd-s else dd-pd-same then ;
@@ -274,7 +276,7 @@ defer dd-pd-step ( -- )
   over 0< over 0< and if 2drop dd-pd-reduce exit then
   over 0< if 2drop dd-pd-s exit then dup 0< if 2drop dd-pd-t else dd-pd-ranked then ;
 is dd-pd-step
-: dd-pd-first-k ( r -- ) lf-lb-true = if lf-lb-true de-return else dd-pd-step then ;
+: dd-pd-first-k ( r -- ) ['] dd-pd-step de-true-or ;
 : dd-proj-delta ( -- )
   de-t lf-proj-leaf lf-proj-idx df df-x ! de-t lf-proj-struct de-s lf-proj-struct
   dd-pd-cores if ['] dd-pd-first-k ['] de-quick-x de-call then ;

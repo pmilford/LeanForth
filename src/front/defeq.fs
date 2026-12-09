@@ -224,6 +224,9 @@ defer de-top-x ( -- )     \ isDefEq: isExprDefEqAux under a checkpoint
 \ other is returned.
 : de-call ( k entry -- ) swap de-then de-t swap de-s swap de-invoke ;
 : de-undef-do ( r xt -- ) over lf-lb-undef = if nip execute else drop de-return then ;
+\ A continuation's answer r: true is returned, any other goes on with xt.
+: de-true-or ( r xt -- )
+  swap lf-lb-true = if drop lf-lb-true de-return else execute then ;
 \ The callee of the last call runs at implicit transparency or above,
 \ or one depth deeper (withNewMCtxDepth: a depth scope, its handle in the
 \ frame's fr-scope, closed when the callee returns or the call fails).
@@ -934,11 +937,11 @@ defer de-proj-delta-x ( -- )
   de-ctor-const 0= if 2drop exit then de-x de-with-args 0= if 2drop exit then
   de-s lf-term-app de-made 0= if 2drop exit then
   ['] de-pass de-then ['] de-assign2 de-invoke ;
-: de-assignable-head? ( e -- flag )
+: de-assignable? ( t -- flag )
   lf-meta-head dup lf-mvar? if de-assignable-mvar? else drop false then ;
 : de-single-mvar ( -- )
   de-t de-whnf-m 0= if drop exit then
-  dup de-assignable-head? if de-single-assign else drop de-no then ;
+  dup de-assignable? if de-single-assign else drop de-no then ;
 : de-type-of-x? ( type -- flag )
   lf-meta-head-name if de-x lf-name-same? else false then ;
 : de-single-type ( -- )
@@ -984,8 +987,6 @@ defer de-quick-x ( -- )
   dup lf-meta-head de-delayed? 0= if false exit then
   dup de-inst 2dup de-eqv-of if drop false else nip true then ;
 : de-same-mvar? ( -- flag ) de-t lf-meta-head dup lf-mvar? swap de-s lf-meta-head = and ;
-: de-assignable? ( t -- flag )
-  lf-meta-head dup lf-mvar? if de-assignable-mvar? else drop false then ;
 : de-both-fixed-k ( r -- )
   dup lf-lb-undef <> if de-return exit then drop
   lf-defeq-stuck de-flag? if lf-meta-stuck de-abort else lf-lb-false de-return then ;
@@ -1082,8 +1083,8 @@ defer de-delta-x ( -- )
   swap de-s swap execute 0= if 2drop drop exit then
   de-changed? if ['] de-solve-x de-goto drop else 2drop execute then ;
 \ isDefEqProj, then (when it is not true) whnfCore of both sides.
-: de-proj-k ( r -- )
-  lf-lb-true = if lf-lb-true de-return else ['] de-exp-nat ['] de-whnf-c de-rewhnf then ;
+: de-proj-rest ( -- ) ['] de-exp-nat ['] de-whnf-c de-rewhnf ;
+: de-proj-k ( r -- ) ['] de-proj-rest de-true-or ;
 : de-exp-proj ( -- ) ['] de-proj-k ['] de-proj de-call ;
 : de-exp-e2 ( r -- ) ['] de-exp-proj de-undef-do ;
 : de-exp-e1 ( r -- )
