@@ -33,3 +33,10 @@
 {"tactic_steps":{"axioms":[],"cut":false,"declaration":"sa_try","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
 {"goal_before":"p q : Prop\nhp : p\nh : q\n⊢ p","goals_after":["p q : Prop\nhp : p\nh : q\n⊢ p"],"parent":0,"source":"165:3","step":1,"tactic":"try","word":"by-try"}
 {"goal_before":"p q : Prop\nhp : p\nh : q\n⊢ p","goals_after":[],"parent":0,"source":"166:8","step":2,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"hint_simp","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"p q : Prop\nh : p = binderNameHint p p q\nhq : q\n⊢ p","goals_after":[],"parent":0,"source":"28:3","step":1,"tactic":"simp","word":"by-simp-only["}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"hint_rw","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"p q : Prop\nh : p = binderNameHint p p q\nhq : q\n⊢ p","goals_after":["p q : Prop\nh : p = binderNameHint p p q\nhq : q\n⊢ q"],"parent":0,"source":"41:3","step":1,"tactic":"rw","word":"by-rw["}
+{"goal_before":"p q : Prop\nh : p = binderNameHint p p q\nhq : q\n⊢ q","goals_after":[],"parent":0,"source":"42:3","step":2,"tactic":"simp","word":"by-simp-only["}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"hint_simpa","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"p q : Prop\nh : p = binderNameHint p p q\nhq : q\n⊢ p","goals_after":[],"parent":0,"source":"54:8","step":1,"tactic":"simpa","word":"by-simpa-only-using["}

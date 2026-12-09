@@ -10,12 +10,15 @@ assumption; a hypothesis this; the target closed by simp alone (h never elaborat
 simplified to False, which closes the goal; using a term that is no local; Lean's field
 notation h.symm (`' h Eq.symm`), an application in the form tests/front/simp-init.lean writes
 (`h hp Iff.mp`) and a field projection h.1 (`h And.left`; simp batch 2, task C); a mismatch
-under by-try, rolled back. Wrong twins (Lean's messages): h that does not fit (517), only
+under by-try, rolled back. hint.lf: binderNameHint resolved in simp's, rw's and simpa's
+results (src/front/binder-hint.fs), with Init's binderNameHint declared in the file (the slice
+lacks it). Wrong twins (Lean's messages): h that does not fit (517), only
 without the rule, a rule left out, a type that fits only past reducible transparency,
 assumption failing with and without this (381), a term that does not fit, h.symm, an
 application and a projection that do not fit (517: Lean prints the term in field notation,
 LeanForth as the application, so the first line is compared), a term that leaves its
-implicit argument open (95, at the step; each side's own text)."""
+implicit argument open (95, at the step; each side's own text); hint.lf's three, each goal
+printed resolved (89 unsolved goals after simp and after rw, 517 after simpa)."""
 import pathlib
 import sys
 
@@ -31,7 +34,9 @@ FILES = [(D + "simpa.lf", ["sa_and_true=propext", "sa_rfl_hyp", "sa_rfl_target",
                            "sa_closed=propext", "sa_false=propext", "sa_this_false=propext",
                            "sa_term=propext", "sa_rules_assume",
                            "sa_only_assume=propext", "sa_symm=propext", "sa_app=propext",
-                           "sa_proj=propext", "sa_try"])]
+                           "sa_proj=propext", "sa_try"]),
+         (D + "hint.lf", ["binderNameHint", "hint_simp=propext", "hint_rw",
+                          "hint_simpa"])]
 MISMATCH = "Type mismatch: After simplification, term"
 EXPECTED = "but is expected to have type\n  p"
 ASSUMPTION = "Tactic `assumption` failed"
@@ -44,7 +49,13 @@ WRONG = [(D + "w-mismatch.lf", 517, MISMATCH, f"  h\n has type\n  p ∧ q\n{EXPE
          (D + "w-term.lf", 517, MISMATCH, ""),
          (D + "w-symm.lf", 517, MISMATCH, ""),
          (D + "w-app.lf", 517, MISMATCH, ""),
-         (D + "w-proj.lf", 517, MISMATCH, "")]
+         (D + "w-proj.lf", 517, MISMATCH, ""),
+         (D + "w-hint-simp.lf", 89, "unsolved goals",
+          "p q r : Prop\nh : p = binderNameHint p p q\nhr : r\n⊢ q"),
+         (D + "w-hint-rw.lf", 89, "unsolved goals",
+          "p q : Prop\nh : p = binderNameHint p p q\n⊢ q"),
+         (D + "w-hint-simpa.lf", 517, MISMATCH,
+          "  hr\n has type\n  r\nbut is expected to have type\n  q")]
 UNSUPPORTED = []
 # e leaving a metavariable it made open (Lean's logUnassignedAndAbort, at simpa's step): Lean
 # names the argument, LeanForth says the term leaves one, so each side's text is its own;

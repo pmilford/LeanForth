@@ -39,6 +39,10 @@
 \   is not made yet on the stack, ow-done ( node depth image -- ) keeps a
 \   pair's image and takes it off the stack, ow-first and ow-second
 \   ( node depth -- child depth' ) give a binary node's parts.
+\ - ow-own-if ( node depth test step -- node depth false | true ): a
+\   walk's own case made of a test ( node -- flag ) and a step ( node
+\   depth -- ) that handles the pair (beta-inst.fs's head beta,
+\   binder-hint.fs's hint): the step run, true, where the test holds.
 \ Outcomes: ok; full when the memo, the stack or a store has no room; a
 \ hook's failure. Untrusted.
 \ State: ow-current, the record of the run under way (a member of the
@@ -111,6 +115,8 @@ end-structure
 : ow-step-annot ( node depth -- )
   2dup ow-first ow-push-if if 2drop exit then 2dup ow-annot-image ow-done ;
 : ow-step-leaf ( node depth -- ) 2dup ow-hooks owk-leaf @ execute ow-done ;
+: ow-own-if ( node depth test step -- node depth false | true )
+  >r 2 pick swap execute if r> execute true else r> drop false then ;
 
 \ One step on the top pair: done already, the walk's own case, a child
 \ first, or made.

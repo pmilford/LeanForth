@@ -1,0 +1,89 @@
+# Planted faults of binderNameHint's resolving (the rest of simpa, 2026-12-09):
+# src/front/binder-hint.fs (Lean's Meta/BinderNameHint.lean) and its two callers, simp's
+# rewrite (simp/rewrite.fs's sr-resolved, Simp/Rewrite.lean:152) and rw's new goal
+# (meta-tactic/rewrite.fs's mrw-resolved, Meta/Tactic/Rewrite.lean:54). Caught by
+# tests/front/binder-hint.fs (seconds) or tests/front/tactics/simpa/test.fs (hint.lf's twins
+# as text).
+
+# ---- binder-hint.fs: the walk
+[[fault]]
+id = "bh-arity-five"
+file = "src/front/binder-hint.fs"
+old = ''': bh-hint? ( node -- flag ) 6 s" binderNameHint" lf-meta-app-of? ;'''
+new = ''': bh-hint? ( node -- flag ) 5 s" binderNameHint" lf-meta-app-of? ;'''
+test = "$GFORTH tests/front/binder-hint.fs"
+reason = "isAppOfArity 6 read as 5: binderNameHint v b is replaced by b, and the full application is kept"
+
+[[fault]]
+id = "bh-arity-seven"
+file = "src/front/binder-hint.fs"
+old = ''': bh-hint? ( node -- flag ) 6 s" binderNameHint" lf-meta-app-of? ;'''
+new = ''': bh-hint? ( node -- flag ) 7 s" binderNameHint" lf-meta-app-of? ;'''
+test = "$GFORTH tests/front/binder-hint.fs"
+reason = "isAppOfArity 6 read as 7: a six-argument hint is kept, a seven-argument one replaced by its seventh"
+
+[[fault]]
+id = "bh-binder-kept"
+file = "src/front/binder-hint.fs"
+old = '''  2dup ow-second ow-push-if if 2drop exit then 2dup ow-second ow-image ow-done ;'''
+new = '''  2dup ow-first ow-second ow-push-if if 2drop exit then 2dup ow-first ow-second ow-image ow-done ;'''
+test = "$GFORTH tests/front/binder-hint.fs"
+reason = "the hint replaced by its binder argument b instead of its last argument e"
+
+[[fault]]
+id = "bh-annotation-opaque"
+file = "src/front/binder-hint.fs"
+old = '''drop dup lf-term-binary? swap lf-annot? or 0= ;'''
+new = '''drop lf-term-binary? 0= ;'''
+test = "$GFORTH tests/front/binder-hint.fs"
+reason = "an annotation kept as a leaf: a hint under it is not resolved (Lean's mdata case goes into it)"
+
+[[fault]]
+id = "bh-invalid-passed"
+file = "src/front/binder-hint.fs"
+old = '''  dup lf-term-root? 0= if drop -1 outcome-invalid exit then bh-kind bh-walk ow-run ;'''
+new = '''  bh-kind bh-walk ow-run ;'''
+test = "$GFORTH tests/front/binder-hint.fs"
+reason = "a term not in the store walked: never invalid"
+
+[[fault]]
+id = "bh-has-misnamed"
+file = "src/front/binder-hint.fs"
+old = '''s" binderNameHint" lf-meta-const-named? ;'''
+new = '''s" binderNameHint." lf-meta-const-named? ;'''
+test = "$GFORTH tests/front/binder-hint.fs"
+reason = "hasBinderNameHint never true: simp and rw never resolve"
+
+[[fault]]
+id = "bh-resolved-inverted"
+file = "src/front/binder-hint.fs"
+old = '''  lf-has-binder-name-hint? if lf-resolve-binder-name-hint then ;'''
+new = '''  lf-has-binder-name-hint? 0= if lf-resolve-binder-name-hint then ;'''
+test = "$GFORTH tests/front/binder-hint.fs"
+reason = "the result resolved when the type holds no hint, and kept when it does"
+
+# ---- offset-walk.fs: the own case shared by beta-inst.fs and binder-hint.fs
+[[fault]]
+id = "ow-own-if-ignored"
+file = "src/front/offset-walk.fs"
+old = '''  >r 2 pick swap execute if r> execute true else r> drop false then ;'''
+new = '''  >r 2 pick swap execute drop r> drop false ;'''
+test = "$GFORTH tests/front/binder-hint.fs"
+reason = "a walk's own case never taken: a hint is rebuilt, not replaced by its last argument"
+
+# ---- the callers
+[[fault]]
+id = "sr-resolve-dropped"
+file = "src/front/simp/rewrite.fs"
+old = ''': sr-resolved ( rhs -- rhs' ) srt srt-type @ lf-binder-hint-resolved ;'''
+new = ''': sr-resolved ( rhs -- rhs' ) ;'''
+test = "$GFORTH tests/front/tactics/simpa/test.fs"
+reason = "simp's result keeps binderNameHint (Simp/Rewrite.lean:152 not followed): hq no longer closes p"
+
+[[fault]]
+id = "mrw-resolve-dropped"
+file = "src/front/meta-tactic/rewrite.fs"
+old = '''  mrw mrw-rhs @ lf-meta-instantiate1 lf-must lf-instantiate! mrw-resolved'''
+new = '''  mrw mrw-rhs @ lf-meta-instantiate1 lf-must lf-instantiate!'''
+test = "$GFORTH tests/front/tactics/simpa/test.fs"
+reason = "rw's new goal keeps binderNameHint (Meta/Tactic/Rewrite.lean:54 not followed): Eq.mpr's type argument differs from Lean's"

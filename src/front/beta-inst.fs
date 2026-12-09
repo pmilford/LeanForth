@@ -89,7 +89,7 @@ end-structure
   2dup ib-args-pushed? if 2drop exit then 2dup ib-beta-image ow-done ;
 \ The walk's own case: an application headed by a bound variable.
 : ib-own ( node depth -- node depth false | true )
-  over ib-beta? if ib-step-beta true else false then ;
+  ['] ib-beta? ['] ib-step-beta ow-own-if ;
 ' in-closed? ' ib-leaf ' ib-own ow-kind constant ib-kind
 : ib-run ( body -- term outcome ) ib-kind ib-state ib-replace ow-run ;
 \ The arguments: terms with no loose bound variable.

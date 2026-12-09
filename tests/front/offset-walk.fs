@@ -4,7 +4,7 @@
 \ lf-meta-annot-over, with a walk of the tests' own that puts y for x:
 \ leaves, binary nodes rebuilt or kept, a binder's depth, a pair kept by
 \ the kind, annotations, a shared node made once (the memo), the walk's
-\ own case, a failure's outcome (the first one stays), a run nested in a
+\ own case and ow-own-if, a failure's outcome (the first one stays), a run nested in a
 \ hook (the record in use put back), full when the heap refuses, then the
 \ walk working again; and the term store's room for the rebuild words.
 \ instantiate1, abstract and instantiateBetaRevRange, the walk's callers,
@@ -81,6 +81,13 @@ T{ x prop app x app t-outer t-rec ow-run swap parts swap parts
   over lf-term-app? if y ow-done true else false then ;
 ' t-kept? ' t-leaf ' t-own ow-kind constant t-ownk
 T{ x x app x app t-ownk t-rec ow-run -> y outcome-ok }T
+\ ow-own-if: the step where the test holds (an application here), else
+\ the walk's other cases (x becomes y).
+: t-y ( node depth -- ) y ow-done ;
+: t-own-if ( node depth -- node depth false | true ) ['] lf-term-app? ['] t-y ow-own-if ;
+' t-kept? ' t-leaf ' t-own-if ow-kind constant t-own-ifk
+T{ x x app t-own-ifk t-rec ow-run x t-own-ifk t-rec ow-run -> y outcome-ok y outcome-ok }T
+T{ prop x lam t-own-ifk t-rec ow-run swap parts -> outcome-ok prop y }T
 \ ---- Full: the first heap request refused (the run's memo); the walk
 \ then works again; every refusal in turn gives full or ok, never another
 \ answer.

@@ -1241,6 +1241,12 @@ test-front-defeq-stuck:
 .PHONY: test-front-defeq-stuck
 test: test-front-defeq-stuck
 
+# binderNameHint resolved (src/front/binder-hint.fs; tests/front/binder-hint.fs).
+test-front-binder-hint:
+	$(RUN) $(GFORTH) tests/front/binder-hint.fs
+.PHONY: test-front-binder-hint
+test: test-front-binder-hint
+
 # The front end end to end: LeanForth text (.lf) checked by bin/leanforth
 # check against the tactic, S1 and S2 slices, golden (tactics, elaborator, S2).
 test-front-e2e:

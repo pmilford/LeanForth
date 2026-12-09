@@ -1,0 +1,55 @@
+\ binderNameHint resolved in simp's and rw's results (src/front/
+\ binder-hint.fs; Lean's Meta/BinderNameHint.lean, Simp/Rewrite.lean:152,
+\ Meta/Tactic/Rewrite.lean:54). Lean twins: simpa.lean, each term node for
+\ node pinned Lean's. The simp slice does not declare binderNameHint, so
+\ this file declares Init's (Init/BinderNameHint.lean:49) at the same
+\ name, universe parameters and value; the twins use Init's. A rule whose
+\ type holds the hint rewrites p to q, not to binderNameHint p p q, so hq
+\ then closes q (an unresolved hint would stay, and the goal not close).
+\ Lean: abbrev binderNameHint {α : Sort u} {β : Sort v} {γ : Sort w}
+\     (v : α) (binder : β) (e : γ) : γ := e
+def binderNameHint
+  universe u universe v universe w
+  u Sort implicit: α  v Sort implicit: β  w Sort implicit: γ
+  α explicit: x  β explicit: binder  γ explicit: e
+  γ
+:= e
+end binderNameHint
+
+\ simp: h's result resolved to q, which hq rewrites to True.
+\ Lean: theorem hint_simp (p q : Prop) (h : p = binderNameHint p p q) (hq : q) : p := by
+\   simp only [h, hq]
+theorem hint_simp
+  Prop explicit: p  Prop explicit: q
+  p  ' binderNameHint p $ ' p $ q $  =  explicit: h
+  q explicit: hq
+  p
+:= by
+  by-simp-only[ ' h ' hq ]
+end hint_simp
+
+\ rw: the new goal resolved to q, then simp only [hq] closes it.
+\ Lean: theorem hint_rw (p q : Prop) (h : p = binderNameHint p p q) (hq : q) : p := by
+\   rw [h]
+\   simp only [hq]
+theorem hint_rw
+  Prop explicit: p  Prop explicit: q
+  p  ' binderNameHint p $ ' p $ q $  =  explicit: h
+  q explicit: hq
+  p
+:= by
+  by-rw[ ' h ]
+  by-simp-only[ ' hq ]
+end hint_rw
+
+\ simpa: the target simplified to q, which hq has.
+\ Lean: theorem hint_simpa (p q : Prop) (h : p = binderNameHint p p q) (hq : q) : p := by
+\   simpa only [h] using hq
+theorem hint_simpa
+  Prop explicit: p  Prop explicit: q
+  p  ' binderNameHint p $ ' p $ q $  =  explicit: h
+  q explicit: hq
+  p
+:= by
+  ' hq by-simpa-only-using[ ' h ]
+end hint_simpa

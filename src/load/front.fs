@@ -39,6 +39,8 @@ require ../front/infer.fs
 require ../front/defeq-delta.fs
 \ Core.transform and zetaDeltaFVars (simp family slice 2).
 require ../front/transform.fs
+\ binderNameHint resolved in simp's and rw's results (Meta/BinderNameHint.lean).
+require ../front/binder-hint.fs
 require ../front/goal-print.fs
 require ../front/instances.fs
 \ Simp's congruence argument kinds (plan FE9 slice SL1a-1).

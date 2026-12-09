@@ -3277,6 +3277,8 @@ each):
   found (Lean then takes another way);
   a congruence lemma that is an `↔`, or whose hypothesis's right side
   has arguments (`dite_congr`), or an `if` applied to more arguments;
+  a congruence lemma whose type holds `binderNameHint` (Lean resolves
+  it in the lemma's hypotheses);
   a function rewritten with a proof at the head of its arguments;
 - a rule under two binders whose body mentions both variables (`∀ a b,
   a + 0 + (b + 0) = a + b` by `Nat.add_zero`, after `by-revert`; `∀ a b,
@@ -3287,6 +3289,17 @@ each):
   `' Nat.add_zero`): the condition or a rule with a proof works;
 - a hypothesis holding an `if` cannot be stated yet (error 139 at the
   statement, exit 2), so `at[ h ]` on one is not reachable from text.
+
+A rule whose type holds `binderNameHint` (Init's `ite_eq_dite`,
+`List.map_unattach` and their family) rewrites as in Lean: in the
+result, each `binderNameHint v b e` becomes `e` (Lean's
+`resolveBinderNameHint`, `src/front/binder-hint.fs`), and `by-rw[`
+resolves its new goal alike. One known difference, in display only: Lean
+also renames the binder that `v` names, after `b`'s binder or to a fresh
+inaccessible name; LeanForth keeps the old name, so a goal printed after
+such a rewrite may show another binder name than Lean's. The terms are
+Lean's node for node (`tests/front/tactics/simpa/hint.lf`, `p = binderNameHint
+p p q` rewriting `p` to `q`).
 
 Also error 99 (exit 2) where Lean refuses with an error of its own: a
 rule set that loops (`h : a = a + 0` used at `a`: Lean stops with its
@@ -4034,7 +4047,9 @@ Both terms are Lean's node for node (`sa_app`'s is `Eq.mp (and_true q) (Iff.mp h
 so is `sa_proj`'s, `h And.left by-simpa-using` for Lean's `simpa using h.1`. This is how
 `make reference-simp-init` writes Init's simpa proofs (`tests/front/simp-init.lean`: the
 term elaborated by Lean, printed in this form, and read back by Lean, which must give the
-same term; a named argument such as `(c := 1)`, which this form drops, is not written).
+same term). LeanForth has no named arguments (`(c := 1)`); where this form drops one, the
+harness writes the term ascribed with its type, `e T :` (Lean's `(e : T)`), when Lean reads
+`(e : T)` back to the same term (the type fixes the argument), and otherwise writes nothing.
 
 The other twins of the file: an rfl lemma at `h` (the term is `h` itself) and at the target
 (`id`), rules and `only`, `this`, a target simp closes alone (then `e` is never elaborated,
