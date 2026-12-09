@@ -168,16 +168,19 @@ end-structure
 : elab-key-text-end ( k -- ) ek dup ek-ref @ ek-texts# swap - swap ek-extra ! ;
 : elab-text-bytes ( c-addr u -- outcome )
   dup elab-text-room ok-then? if swap move outcome-ok else nip nip then ;
-: elab-text-u32 ( u -- outcome ) 4 elab-text-room ok-then? if u32-le! outcome-ok else nip then ;
+: elab-text-u32 ( u -- outcome )
+  4 elab-text-room ok-then? if u32-le! outcome-ok else nip then ;
 : elab-text-str-part ( c-addr u -- outcome )
-  0 elab-text-u32 ok-then2? 0= if exit then dup elab-text-u32 ok-then2? if elab-text-bytes then ;
+  0 elab-text-u32 ok-then2? 0= if exit then
+  dup elab-text-u32 ok-then2? if elab-text-bytes then ;
 : elab-text-num-part ( u -- outcome ) 1 elab-text-u32 ok-then? if elab-text-u32 then ;
 \ A foreign key of a name: its parts, first to last (part j is the
 \ ancestor depth-1-j components up).
 : ek-num-part ( u -- outcome )
   dup u32-mask u> if drop outcome-unsupported else elab-text-num-part then ;
 : ek-part ( id -- outcome )
-  dup lf-name-str? if lf-name-text elab-text-str-part else lf-name-payload ek-num-part then ;
+  dup lf-name-str? if lf-name-text elab-text-str-part exit then
+  lf-name-payload ek-num-part ;
 : ek-part-at ( name j -- name outcome )
   over lf-name-depth swap - 1- over swap lf-name-ancestor ek-part ;
 : ek-name-text ( k name -- k outcome )

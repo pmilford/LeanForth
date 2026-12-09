@@ -407,9 +407,7 @@ T{ str-hi lf-dt-path nip nip -> outcome-unsupported }T
 \ reducible definition is unfolded: GE.ge Nat _ x z has the keys of
 \ LE.le Nat _ z x, and Decidable (20 ≥ 10) those of Decidable (10 ≤ 20),
 \ under which Lean finds Nat.decLe (as Nat.decLt for 20 > 10).
-: key-same? ( k1 k2 i -- k1 k2 flag ) >r 2dup r@ + swap r> + elab-key= ;
-: same-keys? ( k1 n1 k2 n2 -- flag )
-  rot over <> if 2drop drop false exit then ['] key-same? all? nip nip ;
+: same-keys? ( k1 n1 k2 n2 -- flag ) elab-keys-compare elab-keys-same = ;
 : le-rel ( a b c-addr u -- t )   \ C Nat instLENat a b
   l0 1 2swap cn nat app 0 s" instLENat" cn app rot app swap app ;
 : ge-nat ( -- t ) fx fz s" GE.ge" le-rel ;
@@ -647,6 +645,75 @@ T{ it-defaults shrink 1 heap-refusals ! pow-defaults nip nip 0 heap-refusals !
 : full-all ( -- flag ) true 40 1 do i full-try and loop ;
 T{ nat add full-run -> outcome-ok }T
 T{ full-all -> true }T
+T{ depth-ok? -> true }T
+
+\ ---- elab-keys.fs's elab-keys-compare (Lean's no_index, SIMP_DATA.md
+\ §4's wide rule; simp batch 2, task A) on paths made by hand, f a
+\ constant of two arguments, g of one: f Nat 0, f * 0 and * each the
+\ same as itself; f * 0 (its Nat no_index) and * wider than f Nat 0, f *
+\ 0 wider than f (g Nat) 0 (a star over two keys); f Nat 0 against f *
+\ 0 (a star in the second), f Nat 1 and f (g Nat) 0 different; the
+\ first cut short, no term (f alone), runs past its end: different.
+: ok! ( outcome -- ) ok? 0= abort" instances: not ok" ;
+: key+ ( tag -- ) elab-key-new made drop ;
+: ckey+ ( d n -- ) elab-key-const elab-key-new made tuck elab-key-arity! elab-key-ref! ;
+: lkey+ ( c-addr u -- )
+  elab-key-lit elab-key-new made dup >r elab-key-text-start elab-text-bytes ok! r> elab-key-text-end ;
+: path( ( -- k ) elab-keys# ;
+: )path ( k -- k n ) elab-keys# over - ;
+: f-nat-0 ( -- k n ) path( 7 2 ckey+ 8 0 ckey+ s" 0" lkey+ )path ;
+: f-*-0 ( -- k n ) path( 7 2 ckey+ elab-key-star key+ s" 0" lkey+ )path ;
+: just-* ( -- k n ) path( elab-key-star key+ )path ;
+: f-g-0 ( -- k n ) path( 7 2 ckey+ 9 1 ckey+ 8 0 ckey+ s" 0" lkey+ )path ;
+: f-nat-1 ( -- k n ) path( 7 2 ckey+ 8 0 ckey+ s" 1" lkey+ )path ;
+: cmp ( k n k' n' -- r ) elab-keys-compare ;
+T{ f-nat-0 f-nat-0 cmp f-*-0 f-*-0 cmp just-* just-* cmp
+   -> elab-keys-same elab-keys-same elab-keys-same }T
+T{ f-*-0 f-nat-0 cmp just-* f-nat-0 cmp f-*-0 f-g-0 cmp
+   -> elab-keys-wider elab-keys-wider elab-keys-wider }T
+T{ f-nat-0 f-*-0 cmp f-nat-0 f-nat-1 cmp f-nat-0 f-g-0 cmp
+   -> elab-keys-differ elab-keys-differ elab-keys-differ }T
+T{ f-nat-0 drop 1 f-nat-0 cmp -> elab-keys-differ }T
+
+\ ---- elab-key-foreign-new: a name's foreign key in the data's encoding
+\ (elab-data.fs's): Float, Float.Model and Lean.Omega.LinearCombo with
+\ no argument equal the keys the data has for them (left-out
+\ instances'), Float.Model with one argument none; a number part is 1
+\ and the number (Float.Model.3: 34 bytes, its last two fields 1 and 3);
+\ a number of 2^32 or more, which the snapshot's names cannot hold (the
+\ text's can), unsupported.
+: nm ( prefix c-addr u -- name ) lf-name-str must ;
+: float-model ( -- name ) 0 s" Float" nm s" Model" nm ;
+: combo ( -- name ) 0 s" Lean" nm s" Omega" nm s" LinearCombo" nm ;
+: foreign ( name n -- k ) elab-key-foreign-new made ;
+: left-key-at? ( k j -- k flag ) elab-left-out-keys over + swap false -rot ?do
+  over i elab-key= or loop ;
+: left-key? ( k -- flag ) false elab-left-out elab-count 0 ?do swap i left-key-at? rot or loop nip ;
+T{ 0 s" Float" nm 0 foreign left-key? float-model 0 foreign left-key? combo 0 foreign left-key?
+   float-model 1 foreign left-key? -> true true true false }T
+: model-3 ( -- name ) float-model 3 lf-name-num must ;
+: field-back ( c-addr u i -- u' ) 4 * - + u32-le@ ;
+T{ model-3 2 foreign dup elab-key-arity swap elab-key-text dup >r 2dup 2 field-back -rot 1 field-back r>
+   -> 2 1 3 34 }T
+T{ u32-mask 1+ ek-num-part u32-mask ek-num-part -> outcome-unsupported outcome-ok }T
+
+\ ---- discr-keys.fs's key of a constant no declaration has: invalid (a
+\ definition of the text, keyed by its name, is simp-4's test).
+T{ ghost lf-dt-path nip nip -> outcome-invalid }T
+
+\ ---- elab-key-foreign-new's room: each heap request refused in turn
+\ (the key and text slabs given back before each run, so each first
+\ claim allocates), then each text claim (room for j bytes, every j
+\ until the key is made: the parts' fields and bytes): full, never
+\ another answer (the key's hash).
+: foreign-hash ( name -- h outcome )
+  2 elab-key-foreign-new ok-then? if elab-key-hash outcome-ok else no-result then ;
+: key-slabs-anew ( -- ) elab-keys sweep-slab-anew elab-texts sweep-slab-anew ;
+' key-slabs-anew sweep-slabs-xt !
+T{ model-3 ' foreign-hash heap-sweep swept? -> true }T
+' noop sweep-slabs-xt !
+' elab-texts sweep-slab-xt !
+T{ model-3 ' foreign-hash slab-sweep swept? -> true }T
 T{ depth-ok? -> true }T
 
 bye

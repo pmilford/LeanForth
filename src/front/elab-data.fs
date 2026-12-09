@@ -936,7 +936,8 @@ create ed-word-tags  elab-key-star , elab-key-other , elab-key-arrow ,
 \ set): a foreign key whose text is 2, the field and the structure's
 \ parts, and whose arity field is Lean's Key.arity, one more than its
 \ arguments.
-: ed-idx-text ( value -- outcome ) c" idx" ed-member ed-u32 ok-then? if elab-text-u32 then ;
+: ed-idx-text ( value -- outcome )
+  c" idx" ed-member ed-u32 ok-then? if elab-text-u32 then ;
 : ed-proj-text ( value -- outcome )
   2 elab-text-u32 ok-then? 0= if exit then dup ed-idx-text ok-then? 0= if exit then
   c" proj" ed-member ['] ed-foreign-part ed-array-items ;

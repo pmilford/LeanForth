@@ -177,7 +177,8 @@ T{ add0-i simp-lemma-keys s" Nat.zero_add" rec-of simp-lemma-keys elab-keys-comp
 \ would add one). The record put back after.
 : add0-key1 ( -- addr ) add0-i simp-lemma-keys drop 1+ ek ;
 create key1-kept /ek allot
-: key1-as ( tag -- ) add0-key1 dup /ek erase ek-tag ! ;
+: key-as ( tag addr -- ) dup /ek erase ek-tag ! ;
+: key1-as ( tag -- ) add0-key1 key-as ;
 : key1-back ( -- ) key1-kept add0-key1 /ek move ;
 add0-key1 key1-kept /ek move
 T{ key1-kept ek-tag @ elab-key-const = -> true }T
@@ -192,6 +193,17 @@ T{ add0-vals# s" Nat.add_zero" decl true lf-simp-add-decl add0-vals# = -> true }
 elab-key-other key1-as
 T{ add0-i lf-simp-data-entry drop ' lf-simp-thm-usable thrown1 -> outcome-unsupported }T
 key1-back
+\ A rule with no record (a hypothesis) keeps its own keys, even when the
+\ record next to "none" (the first left-out lemma's, -1) would be wider:
+\ its first key made a star by hand, then put back.
+: left0-key ( -- addr ) -1 simp-lemma-keys drop ek ;
+create left0-kept /ek allot
+left0-key left0-kept /ek move
+with-hyps elab-key-star left0-key key-as
+: last-thm ( -- t ) lf-simp-thms# 1- ;
+T{ last-thm sth sth-data @ last-thm add0-i simp-lemma-keys sth-wide-record? nip nip nip
+   -> 0 false }T
+left0-kept left0-key /ek move
 \ A perm lemma (none in Init; this one marked by hand): unsupported (acLt).
 : add0-perm ( -- a-addr ) add0-i ssl ssl-perm ;
 true add0-perm !
@@ -294,12 +306,30 @@ T{ s" Nat explicit: a a 0 + a =" s" by-simp[ ' Nat.add ]" ran-as -> 99 }T
 T{ s" True ¬ explicit: h 1 2 =" s" by-simp at[ h ]" ran-as -> 0 }T
 T{ s" True explicit: h True" s" by-simp at[ h ]" ran-as -> 500 }T
 T{ s" Nat explicit: a a 0 + a = explicit: h a 1 * a =" s" by-simp at[ * ]" ran-as -> 0 }T
-\ simp [f] of a definition of the text (dbl, put before the theorem):
-\ closed, simp only's set and the default one, its constant keyed by its
-\ name (discr-keys.fs's foreign key; simp batch 2, task A: 93 before).
+\ simp [f] of a definition of the text (dbl, put before the theorem),
+\ its constant keyed by its name (discr-keys.fs's foreign key; simp
+\ batch 2, task A: 93 before): closed with simp only's set; with the
+\ default one past the key to the 99 that plain by-simp of the unfolded
+\ goal meets too (the slice's default set, not the key).
 s" def dbl Nat explicit: n Nat := n n Nat.add end dbl " tt-prelude 2!
 : dbl-goal ( -- c-addr u ) s" Nat explicit: n ' dbl n $ n n Nat.add =" ;
-T{ dbl-goal s" by-simp-only[ ' dbl ]" ran-as dbl-goal s" by-simp[ ' dbl ]" ran-as -> 0 0 }T
+T{ dbl-goal s" by-simp-only[ ' dbl ]" ran-as dbl-goal s" by-simp[ ' dbl ]" ran-as -> 0 99 }T
+T{ s" Nat explicit: n n n Nat.add n n Nat.add =" s" by-simp" ran-as -> 99 }T
+\ After a run dbl stays in the environment with no data declaration: its
+\ path is one key, the foreign key of its name with no argument
+\ (dk-text-key); each budget below the one Nat's path needs (its key
+\ spends one step as dbl's) answers exhausted, never another outcome.
+: dbl ( -- t ) s" dbl" lf-mk-const0 ;
+: dbl-key? ( k -- flag ) s" dbl" lfa-intern 0 elab-key-foreign-new made elab-key= ;
+: path-budget ( t u -- outcome )
+  lf-meta-budget! lf-dt-path nip nip lf-meta-default-budget lf-meta-budget! ;
+: least-budget ( t -- u )   \ the least that answers, 100 at most
+  0 begin 2dup path-budget outcome-exhausted = over 100 < and while 1+ repeat nip ;
+T{ dbl-goal s" by-simp-only[ ' dbl ]" tactic-ran -> 0 }T
+T{ dbl lf-dt-path rot dbl-key? -> 1 outcome-ok true }T
+T{ dbl least-budget nat least-budget = -> true }T
+T{ dbl least-budget dup 0> swap dbl swap path-budget -> true outcome-ok }T
+lf-tac-forget
 0 0 tt-prelude 2!
 \ Data without the default set: unsupported.
 elab-reset

@@ -69,7 +69,8 @@
 \ theorem is tried: a left-out lemma unsupported, a data lemma's keys
 \ recomputed once (sth-decl-keys) and compared with its record's
 \ (elab-keys-compare: the same, or wider, Lean's no_index, the record's
-\ used; a difference unsupported), a perm one unsupported; lf-simp-unfold? ( d -- flag ), isDeclToUnfold (662) of a
+\ used; a difference unsupported), a perm one unsupported;
+\ lf-simp-unfold? ( d -- flag ), isDeclToUnfold (662) of a
 \ declaration: one simp [f] put in toUnfold (lf-simp-add-unfold ( d -- ),
 \ addDeclToUnfoldCore 654, un-erasing it) or a simp_unfold record of the
 \ default set's data, and not erased since (eraseCore of its .decl origin

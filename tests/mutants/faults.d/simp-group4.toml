@@ -240,10 +240,10 @@ reason = "a numeral whose OfNat.ofNat is to be unfolded is not visited (doNotVis
 [[fault]]
 id = "data-keys-unchecked"
 file = "src/front/simp/theorems.fs"
-old = '''  0= if lf-unported then ;'''
+old = '''  elab-keys-differ = if lf-unported then ;'''
 new = '''  drop ;'''
 test = "$GFORTH tests/front/tactics/simp-4/test.fs"
-reason = "a data lemma whose recorded keys are not its statement's is tried: the tampered Nat.add_zero record is used"
+reason = "a data lemma whose recorded keys differ from its statement's (not only wider) is tried: the tampered Nat.add_zero record is used"
 
 [[fault]]
 id = "slabs-clear-one-short"
