@@ -294,10 +294,11 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-constant lf-tag-fvar lf-tag-mvar lf-tag-
 \ those recomputed.
 : sth-record ( t -- i ) sth sth-data @ 1- ;
 : sth-recorded ( t -- k n ) sth-record simp-lemma-keys ;
-: sth-wide-record? ( t k n -- t k n flag )
-  2 pick sth sth-data @ 0> 0= if false exit then
-  2 pick sth-recorded 2over elab-keys-compare elab-keys-wider = ;
-: sth-rule-keys ( t k n -- t k' n' ) sth-wide-record? if 2drop dup sth-recorded then ;
+: sth-wider? ( k n t -- flag ) sth-recorded 2swap elab-keys-compare elab-keys-wider = ;
+: sth-keys-for ( k n t -- k' n' )
+  dup sth sth-data @ 0> 0= if drop exit then
+  >r 2dup r@ sth-wider? if 2drop r> sth-recorded else r> drop then ;
+: sth-rule-keys ( t k n -- t k' n' ) 2>r dup 2r> rot sth-keys-for ;
 : lf-simp-add-decl-as ( d post o -- )
   -rot sth-keys-rooted 2>r sth-decl-record 2r> sth-perm! sth-rule-keys sth-insert ;
 : lf-simp-add-decl ( d post -- ) over false lf-simp-decl-origin lf-simp-add-decl-as ;

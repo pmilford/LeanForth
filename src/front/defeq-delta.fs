@@ -218,7 +218,7 @@ constant dd-false-tags
   else drop dd-undef then ;
 : dd-same ( -- )
   de-t lf-term-const? de-s lf-term-const? and if dd-consts exit then
-  de-t lf-meta-app? de-s lf-meta-app? and if dd-apps else lf-lb-false de-return then ;
+  de-t lf-meta-app? de-s lf-meta-app? and if dd-apps else de-no then ;
 
 \ ---- isDefEqDelta.
 : dd-both ( -- ) de-t de-s dd-same-head? if dd-same else dd-non-proj then ;

@@ -201,8 +201,8 @@ create left0-kept /ek allot
 left0-key left0-kept /ek move
 with-hyps elab-key-star left0-key key-as
 : last-thm ( -- t ) lf-simp-thms# 1- ;
-T{ last-thm sth sth-data @ last-thm add0-i simp-lemma-keys sth-wide-record? nip nip nip
-   -> 0 false }T
+T{ last-thm sth sth-data @ add0-i simp-lemma-keys last-thm sth-keys-for
+   -> 0 add0-i simp-lemma-keys }T
 left0-kept left0-key /ek move
 \ A perm lemma (none in Init; this one marked by hand): unsupported (acLt).
 : add0-perm ( -- a-addr ) add0-i ssl ssl-perm ;

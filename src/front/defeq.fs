@@ -202,6 +202,7 @@ end-structure
 : de-must ( x outcome -- x flag ) dup ok? if drop true else de-abort false then ;
 : de-made ( x true | false -- x flag ) dup 0= if outcome-full de-abort -1 swap then ;
 : de-return ( r -- ) de-aborted? if drop exit then df df-result ! de-ret de-next! ;
+: de-no ( -- ) lf-lb-false de-return ;
 : de-pass ( r -- ) de-return ;
 : de-then ( k -- ) df df-k ! ;
 : de-frame ( -- addr ) de-frames dup slab-count 1- swap slab-at ;
@@ -582,7 +583,7 @@ defer de-args-post ( -- )
   dup de-pair de-try-synth de-try-synth then
   de-pair ['] de-args-post-k de-solve de-bump ; is de-args-post
 : de-args ( -- )
-  de-t lf-meta-args# de-s lf-meta-args# <> if lf-lb-false de-return exit then
+  de-t lf-meta-args# de-s lf-meta-args# <> if de-no exit then
   de-cells slab-count df df-x ! de-args-layout if 0 df df-y ! de-args-first then ;
 
 \ ---- isDefEqApp, under a checkpoint: one constant at both heads, the
@@ -609,7 +610,7 @@ defer de-args-post ( -- )
 : de-assign-now ( -- )
   de-t de-s lf-mvar-assign dup ok? if drop lf-lb-true de-return else de-assign-failed
   then ;
-: de-ct-k ( r -- ) lf-lb-true = if de-assign-now else lf-lb-false de-return then ;
+: de-ct-k ( r -- ) lf-lb-true = if de-assign-now else de-no then ;
 \ An instance-typed metavariable (Lean's branch under the option
 \ backward.isDefEq.respectTransparency.instanceSearchTypes, default true,
 \ ExprDefEq.lean:640-660; synthesis's subgoals are instance-typed,
@@ -655,7 +656,7 @@ defer de-args-post ( -- )
   de-s de-admissible? de-aborted? if drop exit then if de-inst-types else de-inst-synth
   then ;
 : de-check-types ( -- )
-  de-t lf-mvar? 0= if lf-lb-false de-return exit then
+  de-t lf-mvar? 0= if de-no exit then
   de-t lf-mvar-inst? if de-check-inst exit then
   de-t lf-mvar-type 0= if outcome-invalid de-abort exit then
   de-s de-infer 0= if 2drop exit then ['] de-ct-k de-solve de-bump ;
@@ -732,7 +733,7 @@ defer de-args-post ( -- )
   de-t swap de-push-args if 0 df df-y ! de-pa-loop then ;
 \ processAssignment': on false, again with whnf's value of v.
 : de-pa2-retry ( v' -- )
-  dup de-s de-eqv-of if drop lf-lb-false de-return exit then
+  dup de-s de-eqv-of if drop de-no exit then
   dup de-t de-eqv-of if drop lf-lb-true de-return exit then
   df df-taint @ if drop c" processAssignment' (level taint)" de-refuse exit then
   de-t swap ['] de-pass de-then ['] de-assign de-invoke ;
@@ -744,11 +745,11 @@ defer de-args-post ( -- )
 \ ---- isDefEqMVarSelf and isDefEqQuickMVarMVar.
 : de-ms-k ( r -- )
   lf-lb-true = if lf-lb-true de-return exit then
-  de-mvar de-assignable-mvar? 0= if lf-lb-false de-return exit then
+  de-mvar de-assignable-mvar? 0= if de-no exit then
   lf-defeq-const de-flag? if c" isDefEqMVarSelf (constApprox)" de-refuse
-  else lf-lb-false de-return then ;
+  else de-no then ;
 : de-mvar-self ( -- )
-  de-t lf-meta-args# de-s lf-meta-args# <> if lf-lb-false de-return exit then
+  de-t lf-meta-args# de-s lf-meta-args# <> if de-no exit then
   ['] de-ms-k ['] de-args de-call ;
 : de-ckpt-assign ( -- )
   de-mark? if ['] de-close-k ['] de-assign de-call then ;
@@ -933,7 +934,6 @@ is de-iso-k
 defer de-proj-delta-x ( -- )
 : de-proj-delta-none ( -- ) c" isDefEqProjDelta (not loaded)" de-refuse ;
 ' de-proj-delta-none is de-proj-delta-x
-: de-no ( -- ) lf-lb-false de-return ;
 : de-same-field? ( -- flag ) de-t lf-proj-leaf de-s lf-proj-leaf lf-proj-same? ;
 : de-class-proj? ( p -- flag ) lf-proj-leaf lf-proj-name lf-menv-class? ;
 : de-proj-both ( -- )
@@ -947,6 +947,9 @@ defer de-proj-delta-x ( -- )
 : de-lit-ctor ( e -- e' )
   dup de-str? if c" projectCore? (a string literal)" de-refuse exit then
   lf-meta-ctor-if-lit c" toCtorIfLit" de-as de-must drop ;
+\ A constructor's numParams. Its declaration's found flag is dropped: the
+\ caller (de-project) runs this only after de-ctor? found the head's
+\ declaration as a constructor.
 : de-ctor-params ( ctor -- n )
   de-decl drop lf-menv-ctor-params c" a constructor's parameters" de-as de-must
   drop 0 max ;
@@ -1029,7 +1032,7 @@ defer de-quick-x ( -- )
 : de-same-mvar? ( -- flag ) de-t lf-meta-head dup lf-mvar? swap de-s lf-meta-head = and ;
 : de-both-fixed-k ( r -- )
   dup lf-lb-undef <> if de-return exit then drop
-  lf-defeq-stuck de-flag? if lf-meta-stuck de-abort else lf-lb-false de-return then ;
+  lf-defeq-stuck de-flag? if lf-meta-stuck de-abort else de-no then ;
 : de-assignables ( -- )
   de-t de-assignable? de-s de-assignable? 2dup and if 2drop de-mvar-mvar exit then
   2dup or 0= if 2drop ['] de-both-fixed-k de-then de-t
@@ -1068,7 +1071,7 @@ defer de-quick-x ( -- )
 \ ---- isExprDefEqExpensive and isExprDefEqAuxImpl.
 : de-consts ( -- )
   de-t lf-const-name de-s lf-const-name lf-name-same? 0=
-  if lf-lb-false de-return exit then
+  if de-no exit then
   de-t de-s de-levels de-return ;
 \ isDefEqAppFallback: the late cases after isDefEqOnFailure; its stuck
 \ signal caught, raised again unless the late cases answer true.
@@ -1080,7 +1083,7 @@ defer de-quick-x ( -- )
   if ['] de-fb-stuck else ['] de-fb-late then de-then de-t de-s ['] de-late de-invoke ;
 : de-exp-late ( r -- )
   dup lf-lb-undef <> if de-return exit then drop
-  de-on-failure if lf-meta-stuck de-abort else lf-lb-false de-return then ;
+  de-on-failure if lf-meta-stuck de-abort else de-no then ;
 : de-exp-shape ( -- )
   de-t de-const? de-s de-const? and if de-consts exit then
   de-t lf-meta-app? de-s lf-meta-app? and

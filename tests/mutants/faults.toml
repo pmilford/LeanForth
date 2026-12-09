@@ -15438,7 +15438,7 @@ reason = "FE1c review M3: isDefEqEtaStruct on Prod.mk Nat Nat a, short of an arg
 [[fault]]
 id = "fe-defeq-mvar-self-readonly"
 file = "src/front/defeq.fs"
-old = '''  de-mvar de-assignable-mvar? 0= if lf-lb-false de-return exit then'''
+old = '''  de-mvar de-assignable-mvar? 0= if de-no exit then'''
 new = '''  '''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "FE1c review M3: isDefEqMVarSelf tries constApprox on a read-only metavariable"
@@ -16416,8 +16416,8 @@ reason = "S1 §2: isDefEqOnFailure raises the stuck signal for a metavariable of
 [[fault]]
 id = "fe-stuck-unsupported"
 file = "src/front/defeq.fs"
-old = '''  lf-defeq-stuck de-flag? if lf-meta-stuck de-abort else lf-lb-false de-return then ;'''
-new = '''  lf-defeq-stuck de-flag? if outcome-unsupported de-abort else lf-lb-false de-return then ;'''
+old = '''  lf-defeq-stuck de-flag? if lf-meta-stuck de-abort else de-no then ;'''
+new = '''  lf-defeq-stuck de-flag? if outcome-unsupported de-abort else de-no then ;'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "S1 §2: two fixed heads under isDefEqStuckEx answer unsupported, not the stuck signal (ExprDefEq.lean:2118)"
 

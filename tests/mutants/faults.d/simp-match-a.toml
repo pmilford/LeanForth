@@ -112,15 +112,15 @@ reason = "a text constant's key spends no step of the budget, as every other key
 [[fault]]
 id = "rule-keys-recomputed"
 file = "src/front/simp/theorems.fs"
-old = ''': sth-rule-keys ( t k n -- t k' n' ) sth-wide-record? if 2drop dup sth-recorded then ;'''
-new = ''': sth-rule-keys ( t k n -- t k' n' ) sth-wide-record? drop ;'''
+old = ''': sth-rule-keys ( t k n -- t k' n' ) 2>r dup 2r> rot sth-keys-for ;'''
+new = ''': sth-rule-keys ( t k n -- t k' n' ) ;'''
 test = "$GFORTH tests/front/tactics/simp-4/test.fs"
 reason = "a bracket rule of a lemma whose record is wider keeps the keys recomputed from the export: added beside the default set's value, not in its place"
 
 [[fault]]
 id = "rule-keys-any-record"
 file = "src/front/simp/theorems.fs"
-old = '''  2 pick sth sth-data @ 0> 0= if false exit then'''
+old = '''  dup sth sth-data @ 0> 0= if drop exit then'''
 new = ''''''
 test = "$GFORTH tests/front/tactics/simp-4/test.fs"
 reason = "a rule with no data record (a definition of the text) reads a record that is not its own"
