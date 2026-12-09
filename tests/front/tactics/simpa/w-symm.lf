@@ -1,0 +1,9 @@
+\ Wrong twin of sa_symm (simpa.lf): h.symm, simplified to r ↔ q, against
+\ the target p = q simplified to p ↔ q: error 517 with the term.
+\ Lean: theorem w_symm (p q r : Prop) (h : q = r) : p = q := by simpa using h.symm
+theorem w_symm
+  Prop explicit: p Prop explicit: q Prop explicit: r  q r = explicit: h
+  p q =
+:= by
+  ' h Eq.symm by-simpa-using
+end w_symm

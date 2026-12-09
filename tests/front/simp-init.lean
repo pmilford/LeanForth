@@ -11,7 +11,8 @@
 -- `]`), and (simp family slice 3c) `:= by simpa`, `simpa [..]` or `simpa
 -- only [..]`, each with or without `using e`, which it re-runs as the
 -- tactic itself (evalTactic: Lean's evalSimpa) and writes as LeanForth
--- text only when e is a name, and (simp family slice 4b) `:= by simp_all`,
+-- text with e elaborated and printed as a term (simp batch 2, task C:
+-- lfTermText; before it, only when e was a name), and (simp family slice 4b) `:= by simp_all`,
 -- `simp_all [..]`, `simp_all only` or `simp_all only [..]`, re-run as the
 -- tactic itself too (evalSimpAll). For each simp one it introduces as many binders as the stored value has
 -- leading lambdas, elaborates the tactic text with Lean's own mkSimpContext
@@ -215,7 +216,8 @@ def Lean.Expr.lambdaCount : Expr → Nat
 -- logical connectives), a numeral as itself, any other constant applied to
 -- its explicit arguments (`a1 .. an C`, or `' C a1 $ .. an $` when the
 -- count is not its type's), the bracket items as `' NAME` (`<-` after a
--- reversed one). Universe parameters are declared with `universe NAME`, in
+-- reversed one), one in field notation and simpa's `using e` as the term
+-- (lfTermText). Universe parameters are declared with `universe NAME`, in
 -- the theorem's order, and a sort is written as statement slice A reads it
 -- (Prop; Type; `L Type`; `L Sort`, the level L by position: a name,
 -- `L n +`, `L M max`, `L M imax`). A binder inside the statement is
@@ -229,7 +231,8 @@ def Lean.Expr.lambdaCount : Expr → Nat
 -- (a let or projection in the statement, `Type n` or `Sort n` of a numeral
 -- n alone (owner, 2026-12-02), a raw literal, a string with a quote,
 -- backslash or control character, a private or
--- escaped name, a `*`, term, erased or ↓/↑ item) cannot be written:
+-- escaped name, a `*`, erased or ↓/↑ item, a term item other than a name
+-- in field notation, a term Lean reads back otherwise) cannot be written:
 -- lf_why names it. The statement is printed a second time in Lean's
 -- syntax, with the same arguments (lnTerm), and Lean elaborates it: a
 -- statement Lean reads otherwise than its own is a printing loss (an
@@ -462,6 +465,63 @@ partial def lnLocal (names : FVarId → Option String) (id : FVarId) (args : Arr
   return "(" ++ " ".intercalate (s :: (← lnArgs names bis args)) ++ ")"
 end
 
+-- The whole state, put back after x (simp batch 2, task C): the
+-- metavariables, names, messages and helper-theorem counter (auxDeclNGen,
+-- which Core's own SavedState.restore keeps, CoreM.lean:421-424) that the
+-- writer's elaborations make, so that the tactic's run after them starts
+-- from the state it had.
+def lfIsolated (x : TacticM α) : TacticM α := do
+  let (c, m, t, s) := (← getThe Core.State, ← getThe Meta.State, ← getThe Term.State, ← getThe Tactic.State)
+  try x finally
+    modifyThe Core.State (fun _ => c); modifyThe Meta.State (fun _ => m)
+    modifyThe Term.State (fun _ => t); modifyThe Tactic.State (fun _ => s)
+
+-- A term elaborated as Lean's simpa elaborates its `using e`
+-- (Elab/Tactic/Simpa.lean:96, evalSimpaCore: Tactic.elabTerm with no
+-- expected type, postponing allowed), an error thrown rather than made
+-- sorry (withoutRecover), and its metavariables abstracted
+-- (AbstractMVars.lean:138, abstractMVars: each one a bound variable in the
+-- order met), so that two elaborations compare.
+def lfElab (stx : Syntax) : TacticM (Expr × AbstractMVarsResult) := do
+  let e ← Tactic.withoutRecover (Tactic.elabTerm stx none (mayPostpone := true))
+  return (e, ← abstractMVars e)
+
+-- Whether two elaborations are the same term: their metavariables in the
+-- same places, and the same binder kinds (Expr's == ignores them).
+def lfSameElab (a b : Expr × AbstractMVarsResult) : Bool :=
+  a.2.expr == b.2.expr && a.2.paramNames == b.2.paramNames && a.2.numMVars == b.2.numMVars &&
+    kindsOf a.1 == kindsOf b.1
+
+-- The goal's local context with fvars[j] named v(j+1), as the texts name them.
+def lfNamedCtx (fvars : Array FVarId) : MetaM LocalContext := do
+  let mut lctx ← getLCtx
+  for h : j in [0 : fvars.size] do lctx := lctx.setUserName fvars[j] (Name.mkSimple s!"v{j + 1}")
+  return lctx
+
+-- The text of a term written in Lean (simpa's `using e`, a bracket item in
+-- field notation, `h.symm`, `h.1`), or why it cannot be written, in the
+-- goal's context (simp batch 2, task C): elaborated as simpa does (lfElab),
+-- printed by lfTerm (explicit arguments only: a metavariable left in an
+-- implicit one stays for simpa's isDefEq to fill, as in Lean, and one in
+-- an explicit one cannot be written), then its Lean printing (lnTerm)
+-- elaborated the same way with the binders named v1 .. vk: a term Lean
+-- reads otherwise (an implicit or named argument only the dropped text
+-- fixed, `(c := 1)`) is not written, as lnReadsSame does for the
+-- statement. The state is put back after (lfIsolated).
+def lfTermText (names : FVarId → Option String) (fvars : Array FVarId) (text : String) :
+    TacticM (Except String String) := lfIsolated do
+  let .ok stx := Parser.runParserCategory (← getEnv) `term text | return .error "a term Lean does not parse"
+  let some a ← (try some <$> lfElab stx catch _ => pure none) | return .error "a term Lean does not elaborate here"
+  let lf ← match ← (lfTerm names a.1).run with | .ok s => pure s | .error w => return .error w
+  let ln ← match ← (lnTerm names a.1).run with | .ok s => pure s | .error w => return .error w
+  let lctx ← lfNamedCtx fvars
+  let again ← withLCtx lctx (← getLocalInstances) do
+    match Parser.runParserCategory (← getEnv) `term ln with
+    | .ok stx' => try some <$> lfElab stx' catch _ => pure none
+    | .error _ => pure none
+  if again.any (lfSameElab a) then return .ok lf
+  return .error "a printing Lean reads as another term (an implicit or named argument the text drops)"
+
 -- Whether Lean elaborates the Lean text of the statement to the theorem's own type.
 def lnReadsSame (text : String) (type : Expr) : TermElabM Bool := do
   match Parser.runParserCategory (← getEnv) `term text with
@@ -475,8 +535,11 @@ def lnReadsSame (text : String) (type : Expr) : TermElabM Bool := do
       return !e.hasMVar && e == type && kindsOf e == kindsOf type
     catch _ => return false
 
--- A bracket item as `' NAME` or `' NAME <-`, resolved as classifyItem does.
-def lfItem (names : FVarId → Option String) (item : String) : TacticM (Except String String) := do
+-- A bracket item as `' NAME` or `' NAME <-`, resolved as classifyItem does;
+-- a name in field notation (`h.symm`, `h.1`, `c.mp`: no binder's and no
+-- constant's name) as the term it is, by lfTermText (simp batch 2, task C).
+def lfItem (names : FVarId → Option String) (fvars : Array FVarId) (item : String) :
+    TacticM (Except String String) := do
   let mut t := item; let mut arrow := false
   if t.startsWith "←" then arrow := true; t := strim (sdrop t 1)
   else if t.startsWith "<-" then arrow := true; t := strim (sdrop t 2)
@@ -494,16 +557,16 @@ def lfItem (names : FVarId → Option String) (item : String) : TacticM (Except 
   | (n, []) :: _ => match ← (lfName n).run with
     | .ok s => return .ok s!"' {s}{tail}"
     | .error w => return .error s!"an item: {w}"
-  | _ => return .error "an unresolved item"
+  | _ => match ← lfTermText names fvars t with
+    | .ok s => return .ok s!"{s}{tail}"
+    | .error w => return .error s!"an item in field notation: {w}"
 
--- simpa's `using e` as `' NAME`: a name only, a binder's or a constant's,
--- as lfItem resolves it (any other term is not written: its elaboration
--- in LeanForth's postfix is not compared here).
-def lfUsing (names : FVarId → Option String) (e : String) : TacticM (Except String String) := do
-  if e.isEmpty || e.any (fun c => c == ' ' || c == '(' || c == '⟨' || c == '←' || c == '-' ||
-      c == '↓' || c == '↑' || c == '*' || c == '<') then
-    return .error "a term other than a name"
-  lfItem names e
+-- simpa's `using e`, any term: lfTermText's text, a binder alone as `vK`
+-- (`' vK` when its type is a function's), a constant as `' C`, `h.symm`
+-- as `vK Eq.symm`, an application as lfTerm prints it (simp batch 2,
+-- task C; before it, a name only was written, as `' NAME`).
+def lfUsing (names : FVarId → Option String) (fvars : Array FVarId) (e : String) :
+    TacticM (Except String String) := lfTermText names fvars e
 
 -- Postfix tokens as lines below 900 characters (a LeanForth line has fewer than 1024).
 def lfLines (s : String) : List String := Id.run do
@@ -541,23 +604,25 @@ def lfText (i : TheoremVal) (name tac : String) (fvars : Array FVarId) (g : MVar
   | .error w => return .error s!"statement: {w}"
   let mut items := #[]
   for item in itemsOf tac do
-    match ← lfItem names item with
+    match ← lfItem names fvars item with
     | .ok s => items := items.push s
     | .error w => return .error s!"bracket: {w}"
+  -- The step's lines: the word on the last (check_simp_init.py reads an
+  -- error there as the step's), a long term before it over the lines above.
   let t ← match simpaParts tac, simpAllParts tac with
-    | none, some (only, its) => pure <|
+    | none, some (only, its) => pure [
       if only then s!"by-simp-all-only[ {lfJoin items.toList} ]"
-      else if its.isSome then s!"by-simp-all[ {lfJoin items.toList} ]" else "by-simp-all"
-    | none, none => pure (if tac == "simp" then "by-simp" else s!"by-simp[ {lfJoin items.toList} ]")
+      else if its.isSome then s!"by-simp-all[ {lfJoin items.toList} ]" else "by-simp-all"]
+    | none, none => pure [if tac == "simp" then "by-simp" else s!"by-simp[ {lfJoin items.toList} ]"]
     | some (only, its, using?), _ =>
       let word := "by-simpa" ++ (if only then "-only" else "") ++ (if using?.isSome then "-using" else "")
       let word := if its.isSome then s!"{word}[ {lfJoin items.toList} ]" else word
       match using? with
-      | none => pure word
-      | some e => match ← lfUsing names e with
-        | .ok s => pure s!"{s} {word}"
+      | none => pure [word]
+      | some e => match ← lfUsing names fvars e with
+        | .ok s => let ls := lfLines s; pure (ls.dropLast ++ [s!"{ls.getLast!} {word}"])
         | .error w => return .error s!"using: {w}"
-  return .ok ("\n".intercalate (lines ++ #[":= by", s!"  {t}", s!"end {name}"]).toList ++ "\n")
+  return .ok ("\n".intercalate (lines ++ #[":= by"] ++ (t.map ("  " ++ ·)).toArray ++ #[s!"end {name}"]).toList ++ "\n")
 
 -- The statement's features, walked as lfTerm prints it (explicit arguments
 -- only), whether or not the text can be written: the statement-language
@@ -634,7 +699,7 @@ def featsOf (i : TheoremVal) (fvars : Array FVarId) (g : MVarId) (tac : String) 
   fwalk r false true (← instantiateMVars (← g.getType))
   let names : FVarId → Option String := fun id => (fvars.idxOf? id).map (fun j => s!"v{j + 1}")
   for item in itemsOf tac do
-    match ← lfItem names item with
+    match ← lfItem names fvars item with
     | .ok _ => pure ()
     | .error w => addF r s!"bracket: {w}"
   r.get

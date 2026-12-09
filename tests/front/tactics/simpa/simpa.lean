@@ -22,6 +22,9 @@ theorem sa_this_false (p q : Prop) (this : p ∧ False) : q := by simpa
 theorem sa_term (p : Prop) (hp : p) : p := by simpa using And.intro hp True.intro
 theorem sa_rules_assume (p q : Prop) (hq : q = p) (h : p) : q := by simpa [hq]
 theorem sa_only_assume (p : Prop) (h : p) : p ∧ True := by simpa only [and_true]
+theorem sa_symm (p q : Prop) (h : q = (p ∧ True)) : p = q := by simpa using h.symm
+theorem sa_app (p q : Prop) (h : p ↔ q ∧ True) (hp : p) : q := by simpa using Iff.mp h hp
+theorem sa_proj (p q : Prop) (h : (p ∧ True) ∧ q) : p := by simpa using h.1
 theorem sa_try (p q : Prop) (hp : p) (h : q) : p := by
   try simpa using h
   exact hp
@@ -50,7 +53,7 @@ def dump (n : Name) : MetaM Unit := do
 #eval do
   for n in ([``sa_and_true, ``sa_rfl_hyp, ``sa_rfl_target, ``sa_rules, ``sa_only,
       ``sa_assumption, ``sa_this, ``sa_closed, ``sa_false, ``sa_this_false, ``sa_term,
-      ``sa_rules_assume, ``sa_only_assume, ``sa_try]
+      ``sa_rules_assume, ``sa_only_assume, ``sa_symm, ``sa_app, ``sa_proj, ``sa_try]
       : List Name) do
     for k in [1, 2, 3] do
       let h := Name.str n s!"_simp_1_{k}"
