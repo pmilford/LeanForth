@@ -388,6 +388,18 @@ T{ elims lib digest elab-read counts -> outcome-ok 3 2 18 4 54 3 10 4 3 1 }T
 ' v32 is refusal-data
 T{ refusals swap 0> -> true true }T
 ' elims is refusal-data
+\ Room for keys' texts: the eliminators' read with room for j bytes, for
+\ every j until it reads: full each time before, never another outcome
+\ (each text claim refused once: a foreign projection's mark and field
+\ among them); then the room as it was, the read again ok.
+elab-texts slab-limit constant texts-room
+: texts-limit ( j -- )
+  elab-texts dup slab-unit -rot dup slab-free slab-init ok? 0= abort" texts-limit" ;
+: texts-read ( j -- outcome ) texts-limit elims lib digest elab-read ;
+: text-fulls ( -- n outcome ) 0 begin dup texts-read dup outcome-full = while drop 1+ repeat ;
+T{ text-fulls swap 0> -> outcome-ok true }T
+texts-room texts-limit
+T{ elims lib digest elab-read counts -> outcome-ok 3 2 18 4 54 3 10 4 3 1 }T
 
 \ The reader and the view give their blocks back after every read, ok or
 \ not; the data's slabs and tables keep theirs until the context goes.
