@@ -122,6 +122,37 @@ theorem sa_only_assume
   by-simpa-only[ ' and_true ]
 end sa_only_assume
 
+\ Lean's field notation, as tests/front/simp-init.lean writes it (simp
+\ batch 2, task C): h.symm is Eq.symm h, the constant after its argument.
+\ Lean: theorem sa_symm (p q : Prop) (h : q = (p ∧ True)) : p = q := by
+\   simpa using h.symm
+theorem sa_symm
+  Prop explicit: p Prop explicit: q  q p True ∧ = explicit: h
+  p q =
+:= by
+  ' h Eq.symm by-simpa-using
+end sa_symm
+
+\ An application as the term, in the harness's form: its explicit
+\ arguments, then the constant (Iff.mp h hp : q ∧ True, simplified to q).
+\ Lean: theorem sa_app (p q : Prop) (h : p ↔ q ∧ True) (hp : p) : q := by
+\   simpa using Iff.mp h hp
+theorem sa_app
+  Prop explicit: p Prop explicit: q  p q True ∧ ↔ explicit: h  p explicit: hp
+  q
+:= by
+  h hp Iff.mp by-simpa-using
+end sa_app
+
+\ A field projection: h.1 is And.left h (Lean's projection function).
+\ Lean: theorem sa_proj (p q : Prop) (h : (p ∧ True) ∧ q) : p := by simpa using h.1
+theorem sa_proj
+  Prop explicit: p Prop explicit: q  p True ∧ q ∧ explicit: h
+  p
+:= by
+  h And.left by-simpa-using
+end sa_proj
+
 \ Under by-try: h : q does not fit p (517), so try rolls the step back
 \ and hp closes the goal.
 \ Lean: theorem sa_try (p q : Prop) (hp : p) (h : q) : p := by

@@ -250,4 +250,26 @@ T{ s" Decidable" nm 2 param-head! lf-ck-fixed 1 ck-kind! 2 ck-inst-kind -> lf-ck
 T{ -1 2 param-head! 2 ck-plain-kind -> -1 outcome-unsupported }T
 T{ s" Decidable" nm 2 param-head! true cks cks-ctor ! 2 ck-plain-kind false cks cks-ctor !
    -> -1 outcome-unsupported }T
+\ R5 on a constant of the slice (simp batch 2, task C): getFunInfo of
+\ List.getElem_drop, {α : Type u_1} {xs : List α} {i j : Nat}
+\ {h : j < (List.drop i xs).length}. h's type has at its head LT.lt, a
+\ definition (a projection function) of semireducible status, which whnf
+\ with reducible transparency leaves: the data records no class of it
+\ (lf-menv-class?, as of id), fi-not-class finds it no reducible
+\ definition, matcher or auxiliary recursor, so no class and no instance;
+\ the four before it (Sort, List, Nat, Nat) no instance either. Pinned
+\ Lean 4.35.0 agrees: getFunInfo (List.getElem_drop.{0}) gives the five
+\ parameters implicit, isInstance false, isProp true for h alone;
+\ getReducibilityStatus LT.lt is semireducible and isClass LT.lt false.
+: gd-c ( -- f ) s" List.getElem_drop" fresh ;
+: inst-at ( i -- kind prop? flag outcome ) dup lf-meta-param rot lf-param-instance? ;
+T{ s" LT.lt" nm lf-menv-class? s" id" nm lf-menv-class? s" LT.lt" nm lf-name-decl-kind
+   -> false false lf-kind-definition }T
+T{ gd-c 5 lf-meta-fun-deps 4 inst-at
+   -> 5 outcome-ok lf-binder-implicit true false outcome-ok }T
+: plain-implicit? ( kind prop? flag outcome -- flag )
+  outcome-ok = swap 0= and swap 0= and swap lf-binder-implicit = and ;
+T{ 0 inst-at plain-implicit? 1 inst-at plain-implicit? 2 inst-at plain-implicit?
+   3 inst-at plain-implicit? -> true true true true }T
+T{ 4 lf-param-head s" LT.lt" nm = 1 lf-param-head s" List" nm = -> true true }T
 bye

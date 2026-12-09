@@ -1,0 +1,10 @@
+\ Wrong twin of sa_app (simpa.lf): Iff.mp h hp simplified to q, against
+\ the target p ∧ q: error 517 with the term.
+\ Lean: theorem w_app (p q : Prop) (h : p ↔ q ∧ True) (hp : p) : p ∧ q := by
+\   simpa using Iff.mp h hp
+theorem w_app
+  Prop explicit: p Prop explicit: q  p q True ∧ ↔ explicit: h  p explicit: hp
+  p q ∧
+:= by
+  h hp Iff.mp by-simpa-using
+end w_app

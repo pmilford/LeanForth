@@ -3988,6 +3988,52 @@ end sa_assumption
 theorem sa_assumption (p : Prop) (hp : p) : p ∧ True := by simpa
 ```
 
+**Field notation and applications after `by-simpa-using`.** LeanForth has no field notation.
+Lean's `h.symm`, for `h : a = b`, is the theorem `Eq.symm` applied to `h`, so it is written
+as an application: the explicit argument first, then the constant, `' h Eq.symm` (or
+`h Eq.symm`: a hypothesis whose type is no function takes no value, so `' h` and `h` are the
+same here). `h.1` and `h.left`, for `h : a ∧ b`, are `And.left h`, written `h And.left`;
+`h.mp hp`, for `h : a ↔ b`, is `h hp Iff.mp`. Any application `f a b` is written `a b f`, its
+explicit arguments only (the implicit ones are found as Lean finds them), or `' f ' a $ ' b $`
+(A, "A function variable takes its arguments"). In mathematics: from h : q = (p ∧ True),
+conclude p = q, by reading h backwards (q = p ∧ True gives p ∧ True = q) and simplifying
+both sides (p ∧ True is p):
+
+```text
+theorem sa_symm
+  Prop explicit: p Prop explicit: q  q p True ∧ = explicit: h
+  p q =
+:= by
+  ' h Eq.symm by-simpa-using
+end sa_symm
+```
+
+```lean
+theorem sa_symm (p q : Prop) (h : q = (p ∧ True)) : p = q := by simpa using h.symm
+```
+
+An application: from h : p ↔ (q ∧ True) and hp : p, h's forward direction gives q ∧ True,
+which simplifies to q:
+
+```text
+theorem sa_app
+  Prop explicit: p Prop explicit: q  p q True ∧ ↔ explicit: h  p explicit: hp
+  q
+:= by
+  h hp Iff.mp by-simpa-using
+end sa_app
+```
+
+```lean
+theorem sa_app (p q : Prop) (h : p ↔ q ∧ True) (hp : p) : q := by simpa using Iff.mp h hp
+```
+
+Both terms are Lean's node for node (`sa_app`'s is `Eq.mp (and_true q) (Iff.mp h hp)`), and
+so is `sa_proj`'s, `h And.left by-simpa-using` for Lean's `simpa using h.1`. This is how
+`make reference-simp-init` writes Init's simpa proofs (`tests/front/simp-init.lean`: the
+term elaborated by Lean, printed in this form, and read back by Lean, which must give the
+same term; a named argument such as `(c := 1)`, which this form drops, is not written).
+
 The other twins of the file: an rfl lemma at `h` (the term is `h` itself) and at the target
 (`id`), rules and `only`, `this`, a target simp closes alone (then `e` is never elaborated,
 as in Lean, but its names must still be known: see the differences below), `h` or `this`
@@ -4011,7 +4057,10 @@ Where LeanForth differs from Lean (each fails closed or prints the same error di
   name is error 1 even when simp closes the target alone and Lean, which then never
   elaborates `e`, accepts (`' foo by-simpa-using` on `a = a`).
 - The printed types of an error, whose code and first line are Lean's: a structure built by
-  a constructor Lean prints as `⟨..⟩`, LeanForth as the application. Lean prints the two
+  a constructor Lean prints as `⟨..⟩`, LeanForth as the application, and a term in field
+  notation (`Eq.symm h`, `h.mp hp`, `h.left`) LeanForth prints as the application with its
+  implicit arguments (`@Eq.symm Prop q r h`, `Iff.mp p (q ∧ True) h hp`, `And.left q (p ∧
+  True) h`: the wrong twins `w-symm.lf`, `w-app.lf`, `w-proj.lf`). Lean prints the two
   types of a 517 with `@` where only implicit arguments differ, LeanForth plainly; and
   LeanForth prints `@id Prop p` where Lean prints `id p` (a 517 whose target is `id p`),
   the other way round. A non-dependent

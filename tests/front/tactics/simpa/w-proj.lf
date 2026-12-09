@@ -1,0 +1,9 @@
+\ Wrong twin of sa_proj (simpa.lf): h.1 is q here, against the target p:
+\ error 517 with the term.
+\ Lean: theorem w_proj (p q : Prop) (h : q ∧ (p ∧ True)) : p := by simpa using h.1
+theorem w_proj
+  Prop explicit: p Prop explicit: q  q p True ∧ ∧ explicit: h
+  p
+:= by
+  h And.left by-simpa-using
+end w_proj

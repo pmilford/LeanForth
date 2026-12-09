@@ -1,0 +1,22 @@
+# Planted faults of simp batch 2, task C (plan row 9.4.8z19 follow-up; the architect's report
+# .claude/work/2026-12-08-simp-match-architect.md, step 3, rider (a)): R5's isClass? of a
+# definition head that whnf with reducible transparency leaves, through getFunInfo of a
+# constant of the slice (List.getElem_drop's {h : j < ..}, LT.lt at its head), as pinned
+# Lean's FunInfo answers it (tests/front/simp-meta.fs).
+
+# ---- fun-info.fs: a definition head's class (R5)
+[[fault]]
+id = "s5c-defn-head-class"
+file = "src/front/fun-info.fs"
+old = '''  dup lf-menv-kind lf-kind-definition = if fi-defn-class else drop false outcome-ok then ;'''
+new = '''  dup lf-menv-kind lf-kind-definition = if drop true outcome-ok else drop false outcome-ok then ;'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "every definition head taken for a class: List.getElem_drop's h : j < .., headed by LT.lt, made an instance parameter where pinned Lean's getFunInfo answers isInstance false"
+
+[[fault]]
+id = "s5c-semireducible-moves"
+file = "src/front/fun-info.fs"
+old = '''  over swap ?dup 0= if lf-menv-reducible? exit then'''
+new = '''  over swap ?dup 0= if drop true outcome-ok exit then'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "every definition taken for a reducible one, which whnfR would unfold: LT.lt, semireducible in Lean, refused (unsupported) where Lean's isClassExpensive? leaves it and answers no class"
