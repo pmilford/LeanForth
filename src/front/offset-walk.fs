@@ -116,7 +116,7 @@ end-structure
   2dup ow-first ow-push-if if 2drop exit then 2dup ow-annot-image ow-done ;
 : ow-step-leaf ( node depth -- ) 2dup ow-hooks owk-leaf @ execute ow-done ;
 : ow-own-if ( node depth test step -- node depth false | true )
-  >r 2 pick swap execute if r> execute true else r> drop false then ;
+  >r >r over r> execute r> swap if execute true else drop false then ;
 
 \ One step on the top pair: done already, the walk's own case, a child
 \ first, or made.

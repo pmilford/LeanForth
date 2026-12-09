@@ -66,8 +66,8 @@ reason = "the result resolved when the type holds no hint, and kept when it does
 [[fault]]
 id = "ow-own-if-ignored"
 file = "src/front/offset-walk.fs"
-old = '''  >r 2 pick swap execute if r> execute true else r> drop false then ;'''
-new = '''  >r 2 pick swap execute drop r> drop false ;'''
+old = '''  >r >r over r> execute r> swap if execute true else drop false then ;'''
+new = '''  >r >r over r> execute drop r> drop false ;'''
 test = "$GFORTH tests/front/binder-hint.fs"
 reason = "a walk's own case never taken: a hint is rebuilt, not replaced by its last argument"
 
