@@ -136,3 +136,11 @@ old = ''': mrw-resolved ( new -- new' ) mrw mrw-rhs @ lf-binder-hint-resolved ;'
 new = ''': mrw-resolved ( new -- new' ) dup lf-binder-hint-resolved ;'''
 test = "$GFORTH tests/front/tactics/simpa/test.fs"
 reason = "rw tests its new goal, not the rule's right side (Rewrite.lean:54): a hint only in the goal is resolved, where Lean keeps it (re-check R4)"
+
+[[fault]]
+id = "mrw-resolve-rhs-only"
+file = "src/front/meta-tactic/rewrite.fs"
+old = '''  mrw mrw-rhs @ lf-meta-instantiate1 lf-must lf-instantiate! mrw-resolved'''
+new = '''  mrw mrw-rhs @ dup lf-binder-hint-resolved lf-meta-instantiate1 lf-must lf-instantiate!'''
+test = "$GFORTH tests/front/tactics/simpa/test.fs"
+reason = "rw resolves only the rule's right side before instantiate1, not the whole new goal (eNew.resolveBinderNameHint, Rewrite.lean:54): the goal's own hint stays, ⊢ binderNameHint p p t where Lean has ⊢ t (second re-check S3)"

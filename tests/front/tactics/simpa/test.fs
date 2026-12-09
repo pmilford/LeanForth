@@ -272,6 +272,13 @@ T{ s" by-simp-only[ ' h ]" unsolved-q? s" by-rw[ ' h ]" unsolved-q? -> 89 true 8
 T{ s-same s" by-simp-only[ ' h ]" s" ⊢ p" shows -> 89 true }T
 T{ s-goal s" by-rw[ ' h ]" s" ⊢ binderNameHint p p t" shows s-goal s" by-rw[ ' h ] ' hs by-exact" ran
    -> 89 true 0 }T
+\ When the right side holds a hint, rw resolves the whole new goal
+\ (eNew.resolveBinderNameHint), the goal's own hint too: h : r =
+\ binderNameHint q q t at the goal binderNameHint p p r leaves ⊢ t in
+\ pinned Lean 4.35.0 (second re-check S3, 2026-12-09), and ht closes it.
+: s-both ( -- c-addr u )
+  s" Prop explicit: p Prop explicit: q Prop explicit: r Prop explicit: t  r ' binderNameHint q $ ' q $ t $ = explicit: h  t explicit: ht  ' binderNameHint p $ ' p $ r $" ;
+T{ s-both s" by-rw[ ' h ]" s" ⊢ t" shows s-both s" by-rw[ ' h ] ' ht by-exact" ran -> 89 true 0 }T
 0 0 tt-prelude 2!
 
 \ ---- 5. Resources: a simpa run, every heap allocation refused in turn;
