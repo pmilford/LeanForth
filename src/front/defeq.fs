@@ -776,33 +776,65 @@ defer de-args-post ( -- )
 : de-value-off ( v1 b k2 -- code )
   rot 2dup u> if 2drop drop lf-lb-false de-off-const
   else swap - de-lit swap de-off-pair then ;
-\ isOffset? and evalNat of a side, an unsupported answer named.
-: de-offset-of ( e -- s k flag flag' )
-  lf-meta-offset c" isDefEqOffsetNat (isOffset?)" de-as de-must ;
+\ evalNat of a side, an unsupported answer named.
 : de-value-of ( e -- n flag flag' )
   lf-meta-eval-nat c" isDefEqOffsetNat (evalNat)" de-as de-must ;
-: de-off-a ( a k1 -- code )
-  de-s de-offset-of 0= if 2drop 2drop drop 0 exit then
-  if de-off-both exit then 2drop
-  de-s de-value-of 0= if 2drop 2drop 0 exit then
-  if de-off-value else 2drop drop 0 then ;
-: de-off-v ( v1 -- code )
-  de-s de-offset-of 0= if 2drop 2drop 0 exit then
-  if de-value-off exit then 2drop
-  de-s de-value-of 0= if 2drop drop 0 exit then
-  if = lf-lb de-off-const else 2drop 0 then ;
-: de-off-code ( -- code )
-  de-t de-offset-of 0= if 2drop drop 0 exit then
-  if de-off-a exit then 2drop
-  de-t de-value-of 0= if 2drop 0 exit then
-  if de-off-v else drop 0 then ;
+\ isOffset? of a side (Offset.lean:89), an activation: t the term so far,
+\ x the offset, y the layers taken; at its end the term and the offset
+\ go to the caller's cells s and s + 1, its answer whether a layer was
+\ taken. An instance that is not Nat's node for node is tested by
+\ matchesInstance (Offset.lean:75): isDefEq at instances transparency,
+\ one depth deeper; when it holds the layer is taken.
+: de-iso-must ( x outcome -- x flag ) c" isDefEqOffsetNat (isOffset?)" de-as de-must ;
+: de-iso-end ( -- )
+  de-t de-s de-cell ! de-x de-s 1+ de-cell ! de-y 0> lf-lb de-return ;
+: de-iso-set ( e k code outcome -- code )
+  de-iso-must if swap df df-x ! swap de-t! else drop 2drop lf-off-none then ;
+: de-iso-step ( -- code ) de-t de-x lf-meta-offset-step de-iso-set ;
+defer de-iso-k ( r -- )
+: de-iso-ask ( -- )
+  de-t lf-meta-offset-inst de-iso-must 0= if 2drop exit then
+  ['] de-iso-k de-then ['] de-top-x de-invoke de-deeper lf-tr-instances df df-mode ! ;
+: de-iso-walk ( code -- )
+  begin dup lf-off-more = while drop de-y+ de-iso-step repeat
+  lf-off-ask = if de-iso-ask else de-iso-end then ;
+:noname ( r -- )
+  lf-lb-true = if de-t de-x lf-meta-offset-add de-iso-set de-iso-walk
+  else de-iso-end then ;
+is de-iso-k
+: de-iso ( -- ) de-iso-step de-iso-walk ;
+\ isDefEqOffset's activation keeps in its cells from x: isOffset? of t
+\ (the term and offset at 0 and 1), of s (2, 3), t's value (4).
+: de-off-at ( i -- x ) de-x + de-cell @ ;
+: de-off-side ( e i k -- ) de-then de-x + ['] de-iso de-invoke ;
+: de-off-undef ( -- ) lf-lb-undef de-cells-return ;
+: de-off-keep ( v -- ) 4 de-x + de-cell ! ;
+: de-off-free ( -- ) de-x de-truncate ;
 : de-off-k ( r -- )
   lf-lb-true = 0= if lf-lb-undef de-return exit then
   de-x 0< if de-y de-return else de-x de-y ['] de-pass de-solve then ;
-: de-offset ( -- )
-  de-off-code 0= if lf-lb-undef de-return exit then
-  de-t de-infer 0= if drop exit then lf-meta-nat de-must 0= if 2drop exit then
+\ ifNatExpr: t's type against Nat one depth deeper, then the pair or the
+\ answer that code gave.
+: de-off-test ( code -- )
+  drop de-t de-infer 0= if drop exit then lf-meta-nat de-must 0= if 2drop exit then
   ['] de-off-k de-solve de-deeper ;
+: de-off-k2 ( r -- )   \ t is s' + k1; s an offset, a value or neither
+  lf-lb-true = if 0 de-off-at 1 de-off-at 2 de-off-at 3 de-off-at de-off-free
+    de-off-both de-off-test exit then
+  de-s de-value-of 0= if 2drop exit then 0= if drop de-off-undef exit then
+  de-off-keep 0 de-off-at 1 de-off-at 4 de-off-at de-off-free de-off-value de-off-test ;
+: de-off-k3 ( r -- )   \ t is the value v1; s an offset, a value or neither
+  lf-lb-true = if 4 de-off-at 2 de-off-at 3 de-off-at de-off-free
+    de-value-off de-off-test exit then
+  de-s de-value-of 0= if 2drop exit then 0= if drop de-off-undef exit then
+  4 de-off-at de-off-free = lf-lb de-off-const de-off-test ;
+: de-off-k1 ( r -- )
+  lf-lb-true = if de-s 2 ['] de-off-k2 de-off-side exit then
+  de-t de-value-of 0= if 2drop exit then 0= if drop de-off-undef exit then
+  de-off-keep de-s 2 ['] de-off-k3 de-off-side ;
+: de-offset ( -- )
+  de-cells slab-count df df-x ! 5 de-claim nip 0= if exit then
+  de-t 0 ['] de-off-k1 de-off-side ;
 
 \ ---- isDefEqLateSpecialCases (ExprDefEq.lean:2373): isDefEqProjInst
 \ (2356; unsupported at instances or implicit transparency where a side's

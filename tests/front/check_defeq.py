@@ -106,7 +106,19 @@ def lam(body, dom=NAT):
 ADD_ADD = apps(c("Add.add", 0), NAT, c("instAddNat"))
 HADD_MK = apps(c("HAdd.mk", 0, 0, 0), NAT, NAT, NAT,
                (LAM, NAT, (LAM, NAT, apps(ADD_ADD, "#1", "#0"))))
-ID1, FST, MUL, PRED = c("id", 1), c("Prod.fst", 0, 0), c("Nat.mul"), c("Nat.pred")
+
+
+def hmk(a, b):
+    """a + b by HAdd.hAdd with HAdd.mk's instance (Nat's at instances)."""
+    return apps(c("HAdd.hAdd", 0, 0, 0), NAT, NAT, NAT, HADD_MK, a, b)
+
+
+def hsub(a, b, inst):
+    """a - b by HSub.hSub with instHSub Nat inst."""
+    return apps(c("HSub.hSub", 0, 0, 0), NAT, NAT, NAT, apps(c("instHSub", 0), NAT, inst), a, b)
+
+
+ID1, FST, MUL, PRED =c("id", 1), c("Prod.fst", 0, 0), c("Nat.mul"), c("Nat.pred")
 UNIT_TYPE, DEC_LT = c("Unit"), c("Nat.decLt")
 PROD_F = apps(c("Prod", 0, 0), NAT2, NAT)
 
@@ -342,8 +354,8 @@ CASES = [
     ("eq", apps(c("HAdd.hAdd", 0, 0, 0), NAT, NAT, NAT,
                 apps(c("HAdd.mk", 0, 0, 0), NAT, NAT, NAT, lam(lam(apps("u", "#1")))), "k", "x"),
      apps(ID1, NAT, apps("u", "k")),
-     "FE1c isDefEqOffsetNat's instance test (HAdd.hAdd of an instance other than Nat's: Lean"
-     " asks isDefEq at instances)"),
+     "S2 merge B isDefEqProjInst (ExprDefEq.lean:2356), reached by isDefEqOffsetNat's"
+     " matchesInstance (HAdd.hAdd of an instance other than Nat's)"),
     ("eq", apps(ID1, NAT, "x"), apps(ID1, NAT, apps(ID1, NAT, "x")), None),
     ("eq", apps(DEC_LT, "k", "x"), apps(DEC_LT, "k", apps(ID1, NAT, "x")), None),
     ("eq", hadd("k", "x"), hadd("k", apps(ID1, NAT, "x")), None),
@@ -383,6 +395,22 @@ CASES = [
      (LIT, 3 * 2**62 + 1), None),
     ("eq", succ(hadd("k", hadd(hadd(ofnat(2**62), ofnat(2**62)), ofnat(2**62)))),
      succ("?h"), None),
+    # isDefEqOffsetNat complete (simp batch 2, B2): matchesInstance
+    # (HAdd.mk's instance is Nat's at instances), on either side, with a
+    # value; evalNat's subtraction, multiplication, division and modulo by
+    # zero, power, and an HSub instance, Nat's and another.
+    ("eq", hmk("k", ofnat(1)), succ("?h"), None),
+    ("eq", succ("?h"), hmk("k", ofnat(1)), None),
+    ("eq", (LIT, 3), hmk("?h", ofnat(1)), None),
+    ("eq", (LIT, 0), hmk("k", ofnat(1)), None),
+    ("eq", succ("?h"), apps(c("Nat.sub"), (LIT, 7), (LIT, 2)), None),
+    ("eq", succ("?h"), apps(c("Nat.sub"), (LIT, 2), (LIT, 7)), None),
+    ("eq", succ("?h"), apps(MUL, (LIT, 2), (LIT, 3)), None),
+    ("eq", succ("?h"), apps(c("Nat.div"), (LIT, 7), (LIT, 0)), None),
+    ("eq", succ("?h"), apps(c("Nat.mod"), (LIT, 7), (LIT, 0)), None),
+    ("eq", succ("?h"), apps(c("Nat.pow"), (LIT, 2), (LIT, 3)), None),
+    ("eq", succ("?h"), hsub((LIT, 7), (LIT, 2), c("instSubNat")), None),
+    ("eq", succ("?h"), hsub((LIT, 7), (LIT, 2), c("instMulNat")), None),
     # A constructor short of its arguments; a proof argument skipped.
     ("eq", "p", apps(PROD_MK, NAT, NAT, "a"), None),
     ("eq", apps("i", "e"), apps("i", (PROJ, 0, "p")), None),

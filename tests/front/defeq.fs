@@ -88,14 +88,19 @@ T{ lit3 dq 2drop -1 fk dq lf-defeq-why nip -> false outcome-invalid 0 }T
   df df-why @ 0 df df-why ! outcome-unsupported df df-outcome ! s" a Meta step" why=
   swap df df-why ! outcome-ok df df-outcome ! ;
 T{ unnamed? -> true }T
-\ isOffset? of a sum whose HAdd instance is no Nat's node for node (?hi;
-\ Lean asks isDefEq at instances), on either side.
+\ isOffset? of a sum whose HAdd instance is no Nat's node for node (?hi):
+\ matchesInstance, isDefEq at instances one depth deeper (simp batch 2,
+\ B2), on either side, reaches instHAdd's constructor against ?hi there:
+\ structure eta with fields, its own name. An offset past a cell is
+\ isOffset?'s.
 : hadd-i ( a b inst -- t ) >r >r >r l0 l0 l0 3 s" HAdd.hAdd" cn nat app nat app nat app
   r> app r> app r> app ;
 l0 l0 l0 3 s" HAdd" cn nat app nat app nat app mv-natural lf-mvar-new made constant ?hi
-T{ fk 1 ofnat ?hi hadd-i succ fk app dq s" isDefEqOffsetNat (isOffset?)" why=
-   succ fk app fk 1 ofnat ?hi hadd-i dq s" isDefEqOffsetNat (isOffset?)" why=
+T{ fk 1 ofnat ?hi hadd-i succ fk app dq s" isDefEqEtaStruct (fields)" why=
+   succ fk app fk 1 ofnat ?hi hadd-i dq s" isDefEqEtaStruct (fields)" why=
    -> false outcome-unsupported true false outcome-unsupported true }T
+T{ succ 0 s" Nat.add" cn fk app -1 nlit app app succ fk app dq
+   s" isDefEqOffsetNat (isOffset?)" why= -> false outcome-unsupported true }T
 
 \ ---- Answers kept or rolled back: a true answer keeps its assignments,
 \ a false or failed one none (checkpointDefEq).
@@ -256,9 +261,53 @@ T{ 3 nlit lf-meta-eval-nat zero succ swap app lf-meta-eval-nat -> 3 true outcome
 T{ 2 ofnat 3 ofnat hadd lf-meta-eval-nat fk lf-meta-eval-nat -> 5 true outcome-ok 0 false outcome-ok }T
 T{ l0 1 s" OfNat.ofNat" cn nat app 2 nlit app fk app lf-meta-eval-nat -> 0 false outcome-ok }T
 : nat-op ( a b c-addr u -- t ) 0 -rot cn rot app swap app ;
-T{ 2 nlit 1 nlit s" Nat.sub" nat-op lf-meta-eval-nat -> 0 false outcome-unsupported }T
-T{ 2 nlit 3 nlit s" Nat.mul" nat-op lf-meta-eval-nat -> 0 false outcome-unsupported }T
-\ An operation not ported has its operands evaluated as Lean's arms do:
+T{ 2 nlit 1 nlit s" Nat.sub" nat-op lf-meta-eval-nat -> 1 true outcome-ok }T
+T{ 2 nlit 3 nlit s" Nat.mul" nat-op lf-meta-eval-nat -> 6 true outcome-ok }T
+\ evalNat's arms (simp batch 2, B2): Nat's a - b is 0 when b is larger,
+\ a / 0 is 0, a % 0 is a; a product or power past a cell unsupported;
+\ an exponent above 256 has no value (checkExponent).
+: ev ( a b c-addr u -- n flag outcome ) 2>r nlit swap nlit swap 2r> nat-op lf-meta-eval-nat ;
+T{ 2 5 s" Nat.sub" ev 7 2 s" Nat.div" ev 7 0 s" Nat.div" ev
+   -> 0 true outcome-ok 3 true outcome-ok 0 true outcome-ok }T
+T{ 7 2 s" Nat.mod" ev 7 0 s" Nat.mod" ev 3 4 s" Nat.pow" ev 0 0 s" Nat.pow" ev
+   -> 1 true outcome-ok 7 true outcome-ok 81 true outcome-ok 1 true outcome-ok }T
+T{ 2 257 s" Nat.pow" ev 2 64 s" Nat.pow" ev 2 63 s" Nat.pow" ev
+   -> 0 false outcome-ok 0 false outcome-unsupported 1 63 lshift true outcome-ok }T
+T{ 1 62 lshift 4 s" Nat.mul" ev 2 1 s" Nat.add" ev -> 0 false outcome-unsupported 3 true outcome-ok }T
+\ Op.op _ i a b, Pow.pow _ _ i a b and HOp.hOp _ _ _ i a b with Nat's
+\ instances; any other instance leaves no value (Lean's guard).
+: inst0 ( c-addr u -- t ) 0 -rot cn ;
+: op4 ( a b inst c-addr u -- t ) 2>r l0 1 2r> cn nat app swap app rot app swap app ;
+: hinst ( inst c-addr u -- t ) 2>r l0 1 2r> cn nat app swap app ;
+: h-head ( c-addr u -- f ) 2>r l0 l0 l0 3 2r> cn nat app nat app nat app ;
+: op6 ( a b inst c-addr u -- t ) h-head swap app rot app swap app ;
+T{ 7 nlit 2 nlit s" instSubNat" inst0 s" Sub.sub" op4 lf-meta-eval-nat
+   7 nlit 2 nlit s" instMulNat" inst0 s" Mul.mul" op4 lf-meta-eval-nat
+   -> 5 true outcome-ok 14 true outcome-ok }T
+T{ 7 nlit 2 nlit s" Nat.instDiv" inst0 s" Div.div" op4 lf-meta-eval-nat
+   7 nlit 2 nlit s" Nat.instMod" inst0 s" Mod.mod" op4 lf-meta-eval-nat
+   7 nlit 2 nlit s" instNatPowNat" inst0 s" NatPow.pow" op4 lf-meta-eval-nat
+   -> 3 true outcome-ok 1 true outcome-ok 49 true outcome-ok }T
+T{ 7 nlit 2 nlit s" instMulNat" inst0 s" Sub.sub" op4 lf-meta-eval-nat
+   7 nlit 2 nlit fx s" Mul.mul" op4 lf-meta-eval-nat -> 0 false outcome-ok 0 false outcome-ok }T
+T{ 7 nlit 2 nlit s" instSubNat" inst0 s" instHSub" hinst s" HSub.hSub" op6 lf-meta-eval-nat
+   7 nlit 2 nlit s" instMulNat" inst0 s" instHSub" hinst s" HSub.hSub" op6 lf-meta-eval-nat
+   7 nlit 2 nlit s" instSubNat" inst0 s" instHMul" hinst s" HSub.hSub" op6 lf-meta-eval-nat
+   -> 5 true outcome-ok 0 false outcome-ok 0 false outcome-ok }T
+\ Powers: instPowNat _ instNatPowNat, and instHPow _ _ of it.
+: pow-inst ( -- i ) l0 1 s" instPowNat" cn nat app s" instNatPowNat" inst0 app ;
+: pow-head ( -- f ) l0 l0 2 s" Pow.pow" cn nat app nat app ;
+: pow5 ( a b i -- t ) pow-head swap app rot app swap app ;
+: hpow-inst ( i -- i' ) >r l0 l0 2 s" instHPow" cn nat app nat app r> app ;
+T{ 2 nlit 5 nlit pow-inst pow5 lf-meta-eval-nat
+   2 nlit 5 nlit s" instNatPowNat" inst0 pow5 lf-meta-eval-nat
+   -> 32 true outcome-ok 0 false outcome-ok }T
+T{ 2 nlit 5 nlit pow-inst hpow-inst s" HPow.hPow" op6 lf-meta-eval-nat
+   2 nlit 5 nlit s" instNatPowNat" inst0 hpow-inst s" HPow.hPow" op6 lf-meta-eval-nat
+   -> 32 true outcome-ok 0 false outcome-ok }T
+\ An annotation is its term (Lean's .mdata).
+T{ 4 nlit lf-annot-match lf-annot made 3 nlit s" Nat.add" nat-op lf-meta-eval-nat -> 7 true outcome-ok }T
+\ An operation has its operands evaluated as Lean's arms do:
 \ an unassigned metavariable or a free variable among them, at any
 \ depth, leaves no value (review M1 of simp-sl1a-1: ?n * 0).
 : mul0 ( a -- t ) 0 nlit s" Nat.mul" nat-op ;
@@ -347,15 +396,15 @@ T{ nat lf-meta-prop-quick nat fk lam lf-meta-prop-quick
    -> lf-lb-false outcome-ok lf-lb-false outcome-ok }T
 T{ nat fk fe let lf-meta-proof-quick nat fe lam lf-meta-proof-quick
    -> lf-lb-true outcome-ok lf-lb-true outcome-ok }T
-\ evalNat's unported operations, a table per number of arguments
-\ (nat-offset.fs, review F10): each count's table, a known name with a
-\ count of no table, and a term with no arguments.
+\ evalNat's operations, a table per number of arguments (nat-offset.fs,
+\ review F10): each count's table, a known name with a count of no
+\ table, and a term with no arguments.
 : k-args ( f n -- t ) 0 ?do fk app loop ;
-T{ 0 s" Nat.sub" cn 2 k-args no-unported? 0 s" Sub.sub" cn 4 k-args no-unported?
-   0 s" Pow.pow" cn 5 k-args no-unported? 0 s" HPow.hPow" cn 6 k-args no-unported?
-   -> true true true true }T
-T{ 0 s" Pow.pow" cn 4 k-args no-unported? 0 s" Nat.sub" cn 9 k-args no-unported?
-   fk no-unported? -> false false false }T
+T{ 0 s" Nat.sub" cn 2 k-args no-op 0 s" Sub.sub" cn 4 k-args no-op
+   0 s" Pow.pow" cn 5 k-args no-op 0 s" HPow.hPow" cn 6 k-args no-op
+   -> 1 2 1 4 5 5 5 6 }T
+T{ 0 s" Pow.pow" cn 4 k-args no-op 0 s" Nat.sub" cn 9 k-args no-op
+   fk no-op 0 s" Nat.pred" cn 2 k-args no-op -> -1 -1 -1 -1 }T
 : lmax ( a b -- l ) lf-level-tag-max lf-level-binary drop ;
 : limax ( a b -- l ) lf-level-tag-imax lf-level-binary drop ;
 T{ l0 l0 lmax lf-meta-always-zero? lv1 l0 limax lf-meta-always-zero? l0 lv1 lmax lf-meta-always-zero?
@@ -469,6 +518,29 @@ T{ lf-tr-reducible lf-defeq-mode! s" Nat.add" refl-of s" Nat.mul" refl-of dq
 T{ lf-tr-reducible lf-defeq-mode! inst-nat fk fx hadd-by hadd-mk fk fx hadd-by dq
    inst-nat hadd-mk dq lf-tr-default lf-defeq-mode! s" isDefEqEtaStruct (fields)" why=
    -> true outcome-ok false outcome-unsupported true }T
+\ isDefEqOffsetNat's matchesInstance (simp batch 2, B2): HAdd.mk's
+\ instance is Nat's at instances transparency, so k + 1 by it is an
+\ offset on either side (?h := k; 3 against ?h + 1: ?h := 2); one that
+\ adds u a is not (false, after lazy delta); 0 against k + 1 false; a
+\ side with no offset and no value (u k, x) leaves it undecided.
+: hmk1 ( a -- t ) hadd-mk swap 1 ofnat hadd-by ;
+: hadd-u ( -- inst ) l0 l0 l0 3 s" HAdd.mk" cn nat app nat app nat app
+  nat nat fu 1 bv app lam lam app ;
+T{ own-mark fk hmk1 succ ?h app dq ?h inst fk same own-back -> true outcome-ok true }T
+T{ own-mark succ ?h app fk hmk1 dq ?h inst fk same own-back clean? -> true outcome-ok true true }T
+T{ own-mark 3 nlit ?h hmk1 dq ?h inst 2 ofnat same own-back -> true outcome-ok true }T
+T{ hadd-u fk 1 ofnat hadd-by succ fk app dq s" isDefEqProjInst" why= 0 nlit fk hmk1 dq clean?
+   -> false outcome-unsupported true false outcome-ok true }T
+T{ succ fk app fx dq 3 nlit fu fk app dq fu fk app 3 nlit dq
+   -> false outcome-ok false outcome-ok false outcome-ok }T
+\ The activation's cells and frames refused at each room: true or full.
+: hmk-pass ( s -- flag outcome ) fk hmk1 swap dq ;
+' de-cells sweep-slab-xt !
+T{ succ fk app ' hmk-pass slab-sweep swept? -> true }T
+' de-frames sweep-slab-xt !
+T{ succ fk app ' hmk-pass slab-sweep swept? -> true }T
+' no-vals sweep-slab-xt !
+T{ 2 ofnat 3 ofnat hadd ' eval-pass slab-sweep swept? -> true }T
 \ isDefEqMVarSelf: a read-only ?t (one depth deeper) is false even under
 \ constApprox.
 T{ deeper ?t fk app ?t fx app lf-defeq-elab lf-defeq-const or with-flags

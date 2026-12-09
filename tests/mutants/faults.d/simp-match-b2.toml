@@ -1,0 +1,133 @@
+# Planted faults of simp batch 2, task B2 (plan row 9.4.8z19 follow-up):
+# isDefEqOffsetNat complete (front/nat-offset.fs's evalNat arms and
+# isOffset? layers, front/defeq.fs's isOffset? activation with
+# matchesInstance); read with faults.toml as one list (scripts/mutants.py).
+# Each is caught by tests/front/defeq.fs.
+
+[[fault]]
+id = "b2-sub-wraps"
+file = "src/front/nat-offset.fs"
+old = ''': no-sub2 ( a b -- v flag ) 2dup u< if 2drop 0 else - then true ;'''
+new = ''': no-sub2 ( a b -- v flag ) - true ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "B2: Nat's 2 - 5 is 0 (truncated), not 2^64 - 3"
+
+[[fault]]
+id = "b2-div-zero-kept"
+file = "src/front/nat-offset.fs"
+old = ''': no-div2 ( a b -- v flag ) ?dup if 0 swap um/mod nip else drop 0 then true ;'''
+new = ''': no-div2 ( a b -- v flag ) ?dup if 0 swap um/mod nip then true ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "B2: Nat's 7 / 0 is 0, not 7"
+
+[[fault]]
+id = "b2-mod-zero-dropped"
+file = "src/front/nat-offset.fs"
+old = ''': no-mod2 ( a b -- v flag ) ?dup if 0 swap um/mod drop then true ;'''
+new = ''': no-mod2 ( a b -- v flag ) ?dup if 0 swap um/mod drop else drop 0 then true ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "B2: Nat's 7 % 0 is 7, not 0"
+
+[[fault]]
+id = "b2-mul-wraps"
+file = "src/front/nat-offset.fs"
+old = ''': no-mul2 ( a b -- v flag ) um* 0= ;'''
+new = ''': no-mul2 ( a b -- v flag ) um* drop true ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "B2: a product past a cell wraps instead of answering unsupported"
+
+[[fault]]
+id = "b2-pow-wraps"
+file = "src/front/nat-offset.fs"
+old = '''  1 swap 0 ?do over um* if unloop nip false exit then loop nip true ;'''
+new = '''  1 swap 0 ?do over um* drop loop nip true ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "B2: 2^64 wraps to 0 instead of answering unsupported"
+
+[[fault]]
+id = "b2-pow-threshold-ignored"
+file = "src/front/nat-offset.fs"
+old = ''': no-big? ( op -- flag ) no-pow-op = no-vals slab-last @ no-threshold u> and ;'''
+new = ''': no-big? ( op -- flag ) drop false ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "B2: an exponent above exponentiation.threshold has no value (checkExponent), not a power"
+
+[[fault]]
+id = "b2-op4-guard-off"
+file = "src/front/nat-offset.fs"
+old = ''': no-g4 ( t op -- flag ) swap 1 4 lf-meta-nth-arg swap no-inst? ;'''
+new = ''': no-g4 ( t op -- flag ) 2drop true ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "B2: Sub.sub with instMulNat gets a value; Lean's guard (isInstSubNat) fails"
+
+[[fault]]
+id = "b2-op5-guard-off"
+file = "src/front/nat-offset.fs"
+old = ''': no-g5 ( t op -- flag ) drop 2 5 lf-meta-nth-arg no-pow? ;'''
+new = ''': no-g5 ( t op -- flag ) 2drop true ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "B2: Pow.pow with instNatPowNat itself gets a value; isInstPowNat wants instPowNat _ i"
+
+[[fault]]
+id = "b2-op6-guard-off"
+file = "src/front/nat-offset.fs"
+old = ''': no-g6 ( t op -- flag ) swap 3 6 lf-meta-nth-arg swap no-h? ;'''
+new = ''': no-g6 ( t op -- flag ) 2drop true ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "B2: HSub.hSub with instHSub _ instMulNat gets a value"
+
+[[fault]]
+id = "b2-hop-inner-any"
+file = "src/front/nat-offset.fs"
+old = '''  2dup no-hname? if swap 2 no-last swap no-inst? else 2drop false then ;'''
+new = '''  2dup no-hname? if 2drop true else 2drop false then ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "B2: instHSub _ i is taken for any i; isInstHSubNat tests i too"
+
+[[fault]]
+id = "b2-hpow-any"
+file = "src/front/nat-offset.fs"
+old = '''  dup 3 s" instHPow" lf-meta-app-of? if 3 no-last no-pow? else drop false then ;'''
+new = '''  dup 3 s" instHPow" lf-meta-app-of? if drop true else drop false then ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "B2: instHPow _ _ i is taken for any i; isInstHPowNat tests i with isInstPowNat"
+
+[[fault]]
+id = "b2-annotation-kept"
+file = "src/front/nat-offset.fs"
+old = '''  lf-annot-strip dup lf-meta-mvar-headed? if no-mvar-step exit then'''
+new = '''  dup lf-meta-mvar-headed? if no-mvar-step exit then'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "B2: evalNat reads an annotation's term (Lean's .mdata); kept, it has no value"
+
+[[fault]]
+id = "b2-foreign-instance-taken"
+file = "src/front/nat-offset.fs"
+old = '''  if lf-meta-offset-add else lf-off-ask outcome-ok then ;'''
+new = '''  drop lf-meta-offset-add ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "B2: an instance that is not Nat's node for node is taken without matchesInstance"
+
+[[fault]]
+id = "b2-match-transparency"
+file = "src/front/defeq.fs"
+old = '''  ['] de-iso-k de-then ['] de-top-x de-invoke de-deeper lf-tr-instances df df-mode ! ;'''
+new = '''  ['] de-iso-k de-then ['] de-top-x de-invoke de-deeper lf-tr-reducible df df-mode ! ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "B2: matchesInstance at reducible: HAdd.mk's instance no longer matches instHAdd Nat instAddNat"
+
+[[fault]]
+id = "b2-iso-always-offset"
+file = "src/front/defeq.fs"
+old = '''  de-t de-s de-cell ! de-x de-s 1+ de-cell ! de-y 0> lf-lb de-return ;'''
+new = '''  de-t de-s de-cell ! de-x de-s 1+ de-cell ! lf-lb-true de-return ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "B2: isOffset? answers some (e, 0) for a term with no layer (Lean: none, then evalNat)"
+
+[[fault]]
+id = "b2-values-unequal"
+file = "src/front/defeq.fs"
+old = '''  4 de-off-at de-off-free = lf-lb de-off-const de-off-test ;'''
+new = '''  4 de-off-at de-off-free <> lf-lb de-off-const de-off-test ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "B2: two values compare unequal when equal (0 against Nat.zero)"

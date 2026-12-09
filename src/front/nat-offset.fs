@@ -2,14 +2,21 @@
 \ D6): ports of Lean 4.35.0's evalNat, isOffset? and mkOffset
 \ (Lean/Meta/Offset.lean) with mkNatLit and mkNatAdd (Lean/Expr.lean).
 \ - lf-meta-eval-nat ( e -- n flag outcome ): evalNat, left to right: a
-\   literal, Nat.zero, OfNat.ofNat _ n (instOfNatNat _), Nat.succ a,
-\   Nat.add a b, Add.add _ instAddNat a b and HAdd.hAdd _ _ _ (instHAdd _
-\   instAddNat) a b (the instances matched by shape, as Lean's
-\   Structural tests do); anything else has no value (flag false).
+\   literal, an annotation's term, Nat.zero, OfNat.ofNat _ n
+\   (instOfNatNat _), Nat.succ a, and addition, subtraction,
+\   multiplication, division, modulo and power as Nat.op a b, Op.op _ i
+\   a b, Pow.pow _ _ i a b and HOp.hOp _ _ _ i a b with Nat's instances
+\   (matched by shape, as Lean's Structural testers do); anything else,
+\   a guard that fails or an exponent above 256 has no value (flag false).
 \ - lf-meta-offset ( e -- s k flag outcome ): isOffset?: e is s + k, k
 \   counted through Nat.succ and additions whose second argument has a
 \   value (Nat.add, and Add.add and HAdd.hAdd with Nat's own instance);
 \   flag false when e is no addition or successor at all.
+\   lf-meta-offset-step ( e k -- e' k' code outcome ), with
+\   lf-meta-offset-inst ( e -- inst want outcome ) and
+\   lf-meta-offset-add ( e k -- e' k' code outcome ), is one layer of it
+\   for a caller that has isDefEq (front/defeq.fs): lf-off-more (taken),
+\   lf-off-none (the end) or lf-off-ask (an instance to test, below).
 \ - lf-meta-mk-offset ( e k -- e' outcome ): mkOffset: e for k = 0, the
 \   literal k when e's value is 0, else e + k (mkNatAdd: HAdd.hAdd.{0,0,0}
 \   Nat Nat Nat (instHAdd.{0} Nat instAddNat) e k); a literal k is
@@ -33,26 +40,22 @@
 \ compared unsigned. A metavariable is read as Lean's match_expr reads it
 \ (instantiateMVarsIfMVarApp): an assigned one's value is evaluated, an
 \ unassigned one has no value. Never a guess: unsupported for a literal,
-\ a sum or an offset beyond a cell, an application of an assigned
-\ metavariable, a value that needs an operation Lean's evalNat also
-\ evaluates that is not ported (subtraction, multiplication, division,
-\ modulo and power: Nat.sub, Sub.sub, HSub.hSub and the others, by name
-\ and number of arguments; their two operands are still evaluated, as
-\ Lean's arms do, so one without a value leaves the whole without one;
+\ a value or an offset beyond a cell, an application of an assigned
+\ metavariable, and, in lf-meta-offset, an instance of Add.add or
+\ HAdd.hAdd that is not Nat's own node for node (Lean then asks isDefEq
+\ at instances transparency: front/defeq.fs does, by the layer words).
 \ Lean's warning for an exponent past exponentiation.threshold is not
-\ given), an instance of Add.add or HAdd.hAdd in an offset that is
-\ not Nat's own node for node (Lean then asks isDefEq at instances
-\ transparency). A constant's name is made in the context's name store
+\ given. A constant's name is made in the context's name store
 \ when it has none yet, as Lean's mkNatLit and mkNatAdd name constants
 \ without asking the environment (in a fed context above the input's
 \ marks; a text's run has its own names, S1 merge B).
 \ Outcomes: ok; unsupported as above; full when a store or the heap has
 \ no room; invalid for a level store whose first level is not zero.
-\ Untrusted. State: the record no (the value so far, whether an
-\ operation not ported was passed, and the
-\ universe-argument pairs of a constant being made) and the slab
-\ no-stack (the terms still to evaluate), in the checker context (ADR
-\ 0009). Loads in decimal whatever BASE is, then restores it.
+\ Untrusted. State: the record no (the universe-argument pairs of a
+\ constant being made) and the slabs no-stack (evalNat's terms still to
+\ evaluate) and no-vals (its values so far), in the checker context
+\ (ADR 0009); isOffset?'s layers keep theirs on the stack. Loads in
+\ decimal whatever BASE is, then restores it.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/lib.fs
@@ -66,17 +69,13 @@ require ../core/constant-references.fs
 require ../core/constant-term-boundary.fs
 require ../core/generation-handles.fs
 require ../core/mvar-leaves.fs
+require ../core/annotations.fs
 require ./meta-spine.fs
 require ./mvars.fs
 require ./term-eqv.fs
 
 begin-structure /no
-  field: no-acc           \ evalNat: the value so far
-  field: no-part          \ and whether it passed an operation not ported
-  field: no-e             \ isOffset?: the term not yet taken apart
-  field: no-off           \ and the offset so far
-  field: no-out           \ isOffset?: the outcome that ended a layer
-  field: no-k             \ a constant being made: its number of universe arguments
+  field: no-k           \ a constant being made: its number of universe arguments
   6 cells +field no-pairs \ and its (level, identity) pairs, up to three
 end-structure
 /no context-record: no
@@ -135,124 +134,181 @@ end-structure
   dup 2 s" instHAdd" lf-meta-app-of?
   if 1 2 lf-meta-nth-arg no-inst-addnat? else drop false then ;
 : no-inst-ofnat? ( t -- flag ) 1 s" instOfNatNat" lf-meta-app-of? ;
-\ evalNat's other operations, by their number of arguments (Lean's
-\ match_expr arms of Nat.sub, Sub.sub, HSub.hSub and the like): tables of
-\ lib/texts.fs, one per count (review F10 of 2026-11-18).
-texts-begin texts+ Nat.sub Nat.mul Nat.div Nat.mod Nat.pow
+\ evalNat's operations (Offset.lean:41-63), op 0 .. 5 (add, sub, mul,
+\ div, mod, pow), by number of arguments: Nat.op a b, Op.op _ i a b
+\ (NatPow.pow for pow), Pow.pow _ _ i a b, HOp.hOp _ _ _ i a b; each
+\ instance tested as Lean's Structural testers (NatInstTesters.lean) test
+\ it, by shape: Nat's own instance (no-insts), inside instHOp _ i
+\ (instHPow _ _ i) and instPowNat _ i.
+texts-begin texts+ Nat.add Nat.sub Nat.mul Nat.div Nat.mod Nat.pow
 texts-end constant no-ops2
-texts-begin texts+ Sub.sub Mul.mul Div.div Mod.mod NatPow.pow
+texts-begin texts+ Add.add Sub.sub Mul.mul Div.div Mod.mod NatPow.pow
 texts-end constant no-ops4
-texts-begin texts+ Pow.pow
-texts-end constant no-ops5
-texts-begin texts+ HSub.hSub HMul.hMul HDiv.hDiv HMod.hMod HPow.hPow
+texts-begin texts+ HAdd.hAdd HSub.hSub HMul.hMul HDiv.hDiv HMod.hMod
+  texts+ HPow.hPow
 texts-end constant no-ops6
+texts-begin texts+ instAddNat instSubNat instMulNat Nat.instDiv Nat.instMod
+  texts+ instNatPowNat
+texts-end constant no-insts
+texts-begin texts+ instHAdd instHSub instHMul instHDiv instHMod
+texts-end constant no-hinsts
+5 constant no-pow-op
 : no-ops ( n -- table | 0 )
-  case 2 of no-ops2 endof 4 of no-ops4 endof 5 of no-ops5 endof 6 of no-ops6 endof
-    0 swap endcase ;
-: no-unported? ( t -- flag )
-  lf-meta-head-args no-ops ?dup if ['] lf-meta-const-named? swap texts-find 0<>
-  else drop false then ;
+  case 2 of no-ops2 endof 4 of no-ops4 endof 6 of no-ops6 endof 0 swap endcase ;
+: no-pow5? ( head n -- flag )
+  5 = if s" Pow.pow" lf-meta-const-named? else drop false then ;
+\ An operation's index and number of arguments, or -1.
+: no-op-of ( head n -- op n | -1 )
+  2dup no-pow5? if 2drop no-pow-op 5 exit then
+  tuck no-ops ?dup if ['] lf-meta-const-named? swap texts-index else drop -1 then
+  dup 0< if nip else swap then ;
+: no-op ( t -- op n | -1 ) lf-meta-head-args no-op-of ;
+: no-last ( i k -- arg ) dup 1- swap lf-meta-nth-arg ;
+: no-inst? ( i op -- flag ) no-insts texts-at lf-meta-const-named? ;
+: no-pow? ( i -- flag )   \ instPowNat _ instNatPowNat
+  dup 2 s" instPowNat" lf-meta-app-of?
+  if 2 no-last no-pow-op no-inst? else drop false then ;
+: no-hpow? ( i -- flag )   \ instHPow _ _ (instPowNat _ instNatPowNat)
+  dup 3 s" instHPow" lf-meta-app-of? if 3 no-last no-pow? else drop false then ;
+: no-hname? ( i op -- flag )
+  swap lf-meta-head-args 2 = if swap no-hinsts texts-at lf-meta-const-named?
+  else 2drop false then ;
+: no-hop? ( i op -- flag )   \ instHOp _ (Nat's Op instance)
+  2dup no-hname? if swap 2 no-last swap no-inst? else 2drop false then ;
+: no-h? ( i op -- flag ) dup no-pow-op = if drop no-hpow? else no-hop? then ;
+\ An arm's guard: its instance, the argument three before the last.
+: no-g4 ( t op -- flag ) swap 1 4 lf-meta-nth-arg swap no-inst? ;
+: no-g5 ( t op -- flag ) drop 2 5 lf-meta-nth-arg no-pow? ;
+: no-g6 ( t op -- flag ) swap 3 6 lf-meta-nth-arg swap no-h? ;
+: no-guard? ( t op n -- flag )
+  case 2 of 2drop true endof 4 of no-g4 endof 5 of no-g5 endof 6 of no-g6 endof
+    nip nip false swap endcase ;
 
-\ ---- evalNat: the terms to evaluate on no-stack, the first argument on
-\ top; each value adds to no-acc. A step's code: 0 go on, 1 no value.
+\ ---- evalNat (Offset.lean:28), in Lean's order with no host recursion:
+\ no-stack holds the terms still to evaluate, the first on top, and,
+\ below an operation's operands, its own term under the mark no-apply;
+\ no-vals the values so far. A step's code: 0 go on, 1 no value (the
+\ whole has none, as a failure ends Lean's evalNat).
+-2 constant no-apply
+1 cells context-slab: no-vals
 : no-push ( t -- outcome ) no-stack slab-push ;
 : no-pop ( -- t ) no-stack slab-pop ;
-: no-add-acc ( u -- outcome )
-  no no-acc @ 2dup + tuck u> if 2drop outcome-unsupported exit then
-  nip no no-acc ! outcome-ok ;
-: no-push-arg ( t i n -- outcome ) lf-meta-nth-arg no-push ;
-\ An addition's two summands, the first on top.
+: no-val ( u -- code outcome ) no-vals slab-push 0 swap ;
+: no-none-step ( x -- code outcome ) drop 1 outcome-ok ;
+: no-mark ( t -- outcome ) no-push no-apply no-push outcome-and ;
+\ An operation's two operands, the first on top.
 : no-push-sides ( t -- code outcome )
   lf-meta-args2 no-push swap no-push outcome-and 0 swap ;
-: no-lit-step ( lit -- code outcome )
-  dup lf-lit-small? if lf-lit-cell no-add-acc 0 swap
-  else drop 0 outcome-unsupported then ;
+: no-op-step ( t -- code outcome )
+  dup no-mark ok-then? if no-push-sides else 0 swap then ;
 : no-succ-step ( t -- code outcome )
-  0 1 no-push-arg dup ok? if drop 1 no-add-acc then 0 swap ;
+  dup no-mark swap 0 1 lf-meta-nth-arg no-push outcome-and 0 swap ;
+: no-lit-step ( lit -- code outcome )
+  dup lf-lit-small? if lf-lit-cell no-val else drop 0 outcome-unsupported then ;
 : no-ofnat-step ( t -- code outcome )
   dup 2 3 lf-meta-nth-arg no-inst-ofnat?
-  if 1 3 no-push-arg 0 swap else drop 1 outcome-ok then ;
-: no-addc-step ( t -- code outcome )
-  dup 1 4 lf-meta-nth-arg no-inst-addnat? if no-push-sides else drop 1 outcome-ok then ;
-: no-hadd-step ( t -- code outcome )
-  dup 3 6 lf-meta-nth-arg no-inst-hadd? if no-push-sides else drop 1 outcome-ok then ;
-\ An operation not ported: its two operands evaluated as Lean's arms
-\ evaluate them (Offset.lean:48-63), no-part marking that the value is
-\ not known; its instance is not read, as a guard Lean fails also leaves
-\ no value, and a run whose every leaf has one answers unsupported.
-: no-unported-step ( t -- code outcome ) true no no-part ! no-push-sides ;
-: no-sum-step ( t -- code outcome )
-  dup 4 s" Add.add" lf-meta-app-of? if no-addc-step exit then
-  dup 6 s" HAdd.hAdd" lf-meta-app-of? if no-hadd-step exit then
-  dup no-unported? if no-unported-step else drop 1 outcome-ok then ;
+  if 1 3 lf-meta-nth-arg no-push 0 swap else no-none-step then ;
+\ An operation whose guard fails has no value (Lean's guard).
+: no-arm-step ( t -- code outcome )
+  dup dup no-op no-guard? if no-op-step else no-none-step then ;
 : no-app-step ( t -- code outcome )
   dup lf-meta-succ? if no-succ-step exit then
-  dup 2 s" Nat.add" lf-meta-app-of? if no-push-sides exit then
-  dup 3 s" OfNat.ofNat" lf-meta-app-of? if no-ofnat-step else no-sum-step then ;
+  dup 3 s" OfNat.ofNat" lf-meta-app-of? if no-ofnat-step exit then
+  dup no-op 0< if no-none-step else drop no-arm-step then ;
 \ A term whose head is a metavariable: an assigned one's value, or no
 \ value; an application of an assigned one unsupported (Lean instantiates
 \ it and beta-reduces).
 : no-mvar-step ( t -- code outcome )
   dup lf-meta-head lf-mvar-value 0= if drop 1 outcome-ok exit then
   over lf-mvar? if nip no-push 0 swap else 2drop 0 outcome-unsupported then ;
-: no-step ( t -- code outcome )
-  dup lf-meta-mvar-headed? if no-mvar-step exit then
+: no-term-step ( t -- code outcome )
+  lf-annot-strip dup lf-meta-mvar-headed? if no-mvar-step exit then
   dup lf-term-tag@ lf-tag-lit = if no-lit-step exit then
-  dup 0 s" Nat.zero" lf-meta-app-of? if drop 0 outcome-ok exit then
-  dup lf-meta-app? if no-app-step else drop 1 outcome-ok then ;
+  dup 0 s" Nat.zero" lf-meta-app-of? if drop 0 no-val exit then
+  dup lf-meta-app? if no-app-step else no-none-step then ;
+\ The operations on unsigned cells ( a b -- v flag ), by op (no-calcs),
+\ false past a cell (unsupported, never a guess): a - b is 0 when b is
+\ larger, a / 0 is 0, a % 0 is a; an exponent above
+\ exponentiation.threshold (256) leaves no value (checkExponent; Lean's
+\ warning is not given).
+: no-add2 ( a b -- v flag ) over + tuck u> 0= ;
+: no-sub2 ( a b -- v flag ) 2dup u< if 2drop 0 else - then true ;
+: no-mul2 ( a b -- v flag ) um* 0= ;
+: no-div2 ( a b -- v flag ) ?dup if 0 swap um/mod nip else drop 0 then true ;
+: no-mod2 ( a b -- v flag ) ?dup if 0 swap um/mod drop then true ;
+: no-pow2 ( a b -- v flag )
+  1 swap 0 ?do over um* if unloop nip false exit then loop nip true ;
+align here ' no-add2 , ' no-sub2 , ' no-mul2 , ' no-div2 , ' no-mod2 , ' no-pow2 ,
+constant no-calcs
+: no-vals2 ( -- a b ) no-vals slab-pop no-vals slab-pop swap ;
+: no-calc ( op -- v flag ) cells no-calcs + @ >r no-vals2 r> execute ;
+: no-made ( v flag -- code outcome ) if no-val else drop 0 outcome-unsupported then ;
+256 constant no-threshold
+: no-big? ( op -- flag ) no-pow-op = no-vals slab-last @ no-threshold u> and ;
+: no-binary ( op -- code outcome )
+  dup no-big? if drop no-vals2 2drop 1 outcome-ok else no-calc no-made then ;
+: no-apply-step ( -- code outcome )
+  no-pop dup lf-meta-succ? if drop no-vals slab-pop 1 no-add2 no-made exit then
+  no-op drop no-binary ;
+: no-step ( x -- code outcome )
+  dup no-apply = if drop no-apply-step else no-term-step then ;
 : no-none ( outcome -- 0 false outcome ) 0 swap false swap ;
 : no-run ( -- n flag outcome )
   begin no-stack slab-count 0> while no-pop no-step ok-then? 0= if no-none exit then
     if outcome-ok no-none exit then repeat
-  no no-part @ if outcome-unsupported no-none else no no-acc @ true outcome-ok then ;
+  no-vals slab-pop true outcome-ok ;
 : lf-meta-eval-nat ( e -- n flag outcome )
-  0 no no-acc ! false no no-part ! no-stack slab-clear
+  no-stack slab-clear no-vals slab-clear
   no-push dup ok? if drop no-run else no-none then ;
 
-\ ---- isOffset?: one layer of no-e at a time, the offset in no-off. A
-\ layer's code: none, Nat.succ a, an addition a + b, an addition whose
-\ instance is not Nat's node for node (Lean asks isDefEq: unsupported),
-\ or a failure, its outcome in no-out.
-0 constant no-plain  1 constant no-succ-at  2 constant no-sum-at
-3 constant no-foreign  4 constant no-failed
+\ ---- isOffset? (Offset.lean:89), one layer at a time from e with the
+\ offset k so far (lf-meta-offset-step): Nat.succ a, and Nat.add a b
+\ with b's value, go on with a; so do Add.add and HAdd.hAdd whose
+\ instance is Nat's node for node; with any other instance
+\ matchesInstance (isDefEq at instances transparency one depth deeper)
+\ decides: lf-off-ask, lf-meta-offset-inst giving the instance and Nat's
+\ to test it against and lf-meta-offset-add taking the layer once they
+\ match. An addend without a value ends the walk at its addition. A
+\ failure gives -1 0 lf-off-none.
+0 constant lf-off-none  1 constant lf-off-more  2 constant lf-off-ask
 : no-want ( n -- inst outcome ) 4 = if s" instAddNat" 0 no-const else no-inst-hadd then ;
 : no-inst-arg ( e n -- arg ) dup 3 - swap lf-meta-nth-arg ;
-: no-inst-ok? ( e n -- flag outcome )
-  tuck no-inst-arg swap no-want ok-then? if lf-meta-eqv else nip false swap then ;
-: no-fail ( outcome -- 0 0 code ) no no-out ! 0 0 no-failed ;
-: no-inst-layer ( e n -- a b code )
-  over swap no-inst-ok? dup ok? 0= if nip nip no-fail exit then drop
-  if lf-meta-args2 no-sum-at else drop 0 0 no-foreign then ;
-: no-layer ( e -- a b code )
-  dup lf-meta-succ? if 0 1 lf-meta-nth-arg 0 no-succ-at exit then
-  dup 2 s" Nat.add" lf-meta-app-of? if lf-meta-args2 no-sum-at exit then
-  dup 4 s" Add.add" lf-meta-app-of? if 4 no-inst-layer exit then
-  dup 6 s" HAdd.hAdd" lf-meta-app-of? if 6 no-inst-layer else 0 no-plain then ;
-\ v more for the offset: false when it passes a cell.
-: no-off+ ( v -- flag )
-  no no-off @ over + tuck u> if drop false else no no-off ! true then ;
-: no-go ( a -- true outcome ) no no-e ! true outcome-ok ;
-\ Nat.succ a: one more, unsupported past a cell.
-: no-succ-layer ( a -- go? outcome )
-  1 no-off+ if no-go else drop false outcome-unsupported then ;
-\ An addition a + b: b's value adds to the offset and a goes on; with
-\ none, the layer is no offset.
-: no-add-layer ( a b -- go? outcome )
-  lf-meta-eval-nat ok-then2? 0= if nip false swap exit then
-  0= if 2drop false outcome-ok exit then
-  no-off+ if no-go else drop false outcome-unsupported then ;
-: no-end-outcome ( code -- outcome )
-  no-foreign = if outcome-unsupported else no no-out @ then ;
-: no-off-end ( a b code -- go? outcome )
-  nip nip dup no-plain = if drop false outcome-ok exit then no-end-outcome false swap ;
-: no-off-step ( -- go? outcome )
-  no no-e @ no-layer dup no-succ-at = if 2drop no-succ-layer exit then
-  dup no-sum-at = if drop no-add-layer else no-off-end then ;
-: no-off-loop ( -- outcome )
-  begin no-off-step ok-then? 0= if exit then 0= until outcome-ok ;
+: no-inst-n ( e -- n )   \ Add.add 4, HAdd.hAdd 6, else 0
+  dup 4 s" Add.add" lf-meta-app-of? if drop 4 exit then
+  6 s" HAdd.hAdd" lf-meta-app-of? 6 and ;
+: lf-meta-offset-inst ( e -- inst want outcome )
+  dup no-inst-n tuck no-inst-arg swap no-want ;
+: no-lost ( x y z outcome -- -1 0 code outcome )
+  nip nip nip -1 swap 0 swap lf-off-none swap ;
+\ The layer's inner term (Nat.succ's argument, a sum's first summand)
+\ and k + v; unsupported past a cell.
+: no-inner ( e -- a )
+  dup lf-meta-succ? if 0 1 lf-meta-nth-arg else lf-meta-args2 drop then ;
+: no-more ( e k v -- a k' code outcome )
+  no-add2 if swap no-inner swap lf-off-more outcome-ok
+  else 0 outcome-unsupported no-lost then ;
+: no-addend ( e -- n flag outcome ) lf-meta-args2 nip lf-meta-eval-nat ;
+: lf-meta-offset-add ( e k -- e' k' code outcome )
+  over no-addend ok-then2? 0= if 0 swap no-lost exit then
+  if no-more else drop lf-off-none outcome-ok then ;
+: no-inst-layer ( e k -- e' k' code outcome )
+  over lf-meta-offset-inst ok-then2? 0= if 0 swap no-lost exit then
+  lf-meta-eqv ok-then? 0= if 0 swap no-lost exit then
+  if lf-meta-offset-add else lf-off-ask outcome-ok then ;
+: lf-meta-offset-step ( e k -- e' k' code outcome )
+  over lf-meta-succ? if 1 no-more exit then
+  over 2 s" Nat.add" lf-meta-app-of? if lf-meta-offset-add exit then
+  over no-inst-n if no-inst-layer else lf-off-none outcome-ok then ;
+\ isOffset? with no isDefEq at hand: an instance to test answers
+\ unsupported.
+: no-next ( e k -- s k go? outcome )
+  lf-meta-offset-step over lf-off-ask = if 2drop 0 outcome-unsupported no-lost then
+  ok-then? if lf-off-more = outcome-ok else false swap then ;
+: no-walk ( e k -- s k outcome )
+  begin no-next ok-then? 0= if exit then 0= until outcome-ok ;
 : lf-meta-offset ( e -- s k flag outcome )
-  no no-e ! 0 no no-off ! no-off-step dup ok? if over if drop no-off-loop then then
-  no no-e @ no no-off @ 2swap ;
+  0 no-next ok-then? 0= if false swap exit then
+  if no-walk dup ok? swap else false outcome-ok then ;
 
 \ ---- mkOffset.
 : lf-meta-mk-offset ( e k -- e' outcome )
