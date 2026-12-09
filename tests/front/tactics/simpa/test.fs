@@ -29,6 +29,9 @@
 \    by-simp, accepted or refused;
 \ 5. resources: a simpa run with and without using, every heap
 \    allocation refused in turn.
+\ binderNameHint resolved (binder-hint.fs) in simp's result, rw's new
+\ goal and simpa's, as text: accepted, 89 with the goal q, 517; a heap
+\ sweep of the simp and rw runs.
 \ (tactic-lib.fs tests lf-has-type-after-term.'s text.)
 \ Nothing here accepts a theorem: only the kernel's check does.
 include ../../../support/heap-watch.fs
@@ -233,11 +236,34 @@ T{ s" Nat explicit: a  a a =" s" by-simp" emptied
 \ by-simpa-using (a value missing).
 T{ s-and s" by-simpa[ ] at[ h ]" ran 453 = s-and s" by-simpa-using" ran 0<> -> true true }T
 
-\ ---- 5. Resources: a simpa run, every heap allocation refused in turn.
+\ binderNameHint resolved (src/front/binder-hint.fs; hint.lf's twins),
+\ Init's binderNameHint declared before each theorem (the slice lacks
+\ it): simp's result and rw's new goal are q, which hq closes; without hq
+\ q stays unsolved (89), and simpa's mismatch is 517.
+: hint-def ( -- c-addr u )
+  s" def binderNameHint universe u universe v universe w u Sort implicit: α v Sort implicit: β w Sort implicit: γ α explicit: x β explicit: binder γ explicit: e γ := e end binderNameHint" ;
+: s-hint ( -- c-addr u )
+  s" Prop explicit: p Prop explicit: q  p ' binderNameHint p $ ' p $ q $ = explicit: h  q explicit: hq  p" ;
+hint-def tt-prelude 2!
+T{ s-hint s" by-simp-only[ ' h ' hq ]" ran s-hint s" by-rw[ ' h ] by-simp-only[ ' hq ]" ran
+   s-hint s" ' hq by-simpa-only-using[ ' h ]" ran -> 0 0 0 }T
+T{ s-hint s" by-simp-only[ ' h ]" ran s-hint s" by-rw[ ' h ]" ran
+   s-hint s" ' h by-simpa-only-using[ ' h ]" ran -> 89 89 517 }T
+: unsolved-q? ( c-addr u -- code flag ) s-hint 2swap tactic-ran s" ⊢ q" detail-has? lf-tac-forget ;
+T{ s" by-simp-only[ ' h ]" unsolved-q? s" by-rw[ ' h ]" unsolved-q? -> 89 true 89 true }T
+0 0 tt-prelude 2!
+
+\ ---- 5. Resources: a simpa run, every heap allocation refused in turn;
+\ simp's and rw's resolving too.
 : p-using ( x -- code outcome ) drop s-and s" ' h by-simpa-only-using[ ' and_true ]" text-full ;
 : p-assume ( x -- code outcome )
   drop s" Prop explicit: p  p explicit: hp  p True ∧" s" by-simpa-only[ ' and_true ]" text-full ;
 T{ 0 ' p-using heap-sweep swept? 0 ' p-assume heap-sweep swept? -> true true }T
+: p-hint-simp ( x -- code outcome ) drop s-hint s" by-simp-only[ ' h ' hq ]" text-full ;
+: p-hint-rw ( x -- code outcome ) drop s-hint s" by-rw[ ' h ] ' hq by-exact" text-full ;
+hint-def tt-prelude 2!
+T{ 0 ' p-hint-simp heap-sweep swept? 0 ' p-hint-rw heap-sweep swept? -> true true }T
+0 0 tt-prelude 2!
 lf-tac-forget
 
 .( simpa test.fs: all tests passed) cr
