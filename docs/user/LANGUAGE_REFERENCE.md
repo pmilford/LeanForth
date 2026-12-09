@@ -3993,9 +3993,11 @@ Lean's `h.symm`, for `h : a = b`, is the theorem `Eq.symm` applied to `h`, so it
 as an application: the explicit argument first, then the constant, `' h Eq.symm` (or
 `h Eq.symm`: a hypothesis whose type is no function takes no value, so `' h` and `h` are the
 same here). `h.1` and `h.left`, for `h : a ∧ b`, are `And.left h`, written `h And.left`;
-`h.mp hp`, for `h : a ↔ b`, is `h hp Iff.mp`. Any application `f a b` is written `a b f`, its
-explicit arguments only (the implicit ones are found as Lean finds them), or `' f ' a $ ' b $`
-(A, "A function variable takes its arguments"). In mathematics: from h : q = (p ∧ True),
+`h.mp hp`, for `h : a ↔ b`, is `h hp Iff.mp`. An application `f a b` is written with its
+explicit arguments first, then the function: `a b f` when `f`'s type as written takes exactly
+those (as `Iff.mp`'s does), otherwise with a tick, `' f a $ b $` (`' f` is `f` unapplied,
+each `$` gives it one more argument: A, "A function variable takes its arguments"); in
+both, the implicit arguments are found as Lean finds them. In mathematics: from h : q = (p ∧ True),
 conclude p = q, by reading h backwards (q = p ∧ True gives p ∧ True = q) and simplifying
 both sides (p ∧ True is p):
 
