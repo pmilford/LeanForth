@@ -108,7 +108,7 @@
 \ big>u decimal>big big>decimal; big-compare big= big<=; big+ big- big*
 \ big/ big-mod big-gcd big-and big-or big-xor big-lshift big-rshift
 \ big-pow. Requires bits.fs, bounds.fs, decimal.fs, outcome.fs,
-\ portability.fs and module.fs; helpers are private in lf-lib-private
+\ portability.fs, ucell.fs and module.fs; helpers are private in lf-lib-private
 \ (ADR 0010).
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
@@ -117,6 +117,7 @@ require ./bounds.fs
 require ./decimal.fs
 require ./outcome.fs
 require ./portability.fs
+require ./ucell.fs
 require ./module.fs
 
 lf-lib-private module-open
@@ -605,7 +606,7 @@ end-structure
   >r r@ division-qhat @ r@ division-v0 @ um* rot r> division-rhat @ 2swap du< ;
 \ Lower qhat by one: rhat grows by v1; true when it no longer fits a limb.
 : qhat-lower ( job -- overflow? )
-  -1 over division-qhat +! dup division-v1 @ over division-rhat @ over + tuck u>
+  -1 over division-qhat +! dup division-v1 @ over division-rhat @ u+? 0=
   >r swap division-rhat ! r> ;
 \ Knuth's test, at most twice.
 : qhat-refine ( u0 job -- )

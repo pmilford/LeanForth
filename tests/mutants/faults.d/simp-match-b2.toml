@@ -4,44 +4,46 @@
 # matchesInstance); read with faults.toml as one list (scripts/mutants.py).
 # Each is caught by tests/front/defeq.fs.
 
+# The arithmetic, since simp-match-fix (review B2 of 2026-12-09) in
+# src/lib/ucell.fs, caught by both its own tests and the unifier's.
 [[fault]]
 id = "b2-sub-wraps"
-file = "src/front/nat-offset.fs"
-old = ''': no-sub2 ( a b -- v flag ) 2dup u< if 2drop 0 else - then true ;'''
-new = ''': no-sub2 ( a b -- v flag ) - true ;'''
-test = "$GFORTH tests/front/defeq.fs"
+file = "src/lib/ucell.fs"
+old = ''': u-? ( a b -- v true ) 2dup u< if 2drop 0 else - then true ;'''
+new = ''': u-? ( a b -- v true ) - true ;'''
+test = "$GFORTH tests/lib/ucell.fs && $GFORTH tests/front/defeq.fs"
 reason = "B2: Nat's 2 - 5 is 0 (truncated), not 2^64 - 3"
 
 [[fault]]
 id = "b2-div-zero-kept"
-file = "src/front/nat-offset.fs"
-old = ''': no-div2 ( a b -- v flag ) ?dup if 0 swap um/mod nip else drop 0 then true ;'''
-new = ''': no-div2 ( a b -- v flag ) ?dup if 0 swap um/mod nip then true ;'''
-test = "$GFORTH tests/front/defeq.fs"
+file = "src/lib/ucell.fs"
+old = ''': u/? ( a b -- v true ) ?dup if 0 swap um/mod nip else drop 0 then true ;'''
+new = ''': u/? ( a b -- v true ) ?dup if 0 swap um/mod nip then true ;'''
+test = "$GFORTH tests/lib/ucell.fs && $GFORTH tests/front/defeq.fs"
 reason = "B2: Nat's 7 / 0 is 0, not 7"
 
 [[fault]]
 id = "b2-mod-zero-dropped"
-file = "src/front/nat-offset.fs"
-old = ''': no-mod2 ( a b -- v flag ) ?dup if 0 swap um/mod drop then true ;'''
-new = ''': no-mod2 ( a b -- v flag ) ?dup if 0 swap um/mod drop else drop 0 then true ;'''
-test = "$GFORTH tests/front/defeq.fs"
+file = "src/lib/ucell.fs"
+old = ''': umod? ( a b -- v true ) ?dup if 0 swap um/mod drop then true ;'''
+new = ''': umod? ( a b -- v true ) ?dup if 0 swap um/mod drop else drop 0 then true ;'''
+test = "$GFORTH tests/lib/ucell.fs && $GFORTH tests/front/defeq.fs"
 reason = "B2: Nat's 7 % 0 is 7, not 0"
 
 [[fault]]
 id = "b2-mul-wraps"
-file = "src/front/nat-offset.fs"
-old = ''': no-mul2 ( a b -- v flag ) um* 0= ;'''
-new = ''': no-mul2 ( a b -- v flag ) um* drop true ;'''
-test = "$GFORTH tests/front/defeq.fs"
+file = "src/lib/ucell.fs"
+old = ''': u*? ( a b -- v flag ) um* 0= ;'''
+new = ''': u*? ( a b -- v flag ) um* drop true ;'''
+test = "$GFORTH tests/lib/ucell.fs && $GFORTH tests/front/defeq.fs"
 reason = "B2: a product past a cell wraps instead of answering unsupported"
 
 [[fault]]
 id = "b2-pow-wraps"
-file = "src/front/nat-offset.fs"
-old = '''  1 swap 0 ?do over um* if unloop nip false exit then loop nip true ;'''
-new = '''  1 swap 0 ?do over um* drop loop nip true ;'''
-test = "$GFORTH tests/front/defeq.fs"
+file = "src/lib/ucell.fs"
+old = '''  1 swap 0 ?do over u*? 0= if unloop nip false exit then loop nip true ;'''
+new = '''  1 swap 0 ?do over u*? drop loop nip true ;'''
+test = "$GFORTH tests/lib/ucell.fs && $GFORTH tests/front/defeq.fs"
 reason = "B2: 2^64 wraps to 0 instead of answering unsupported"
 
 [[fault]]

@@ -46,6 +46,10 @@
 \       universe arguments, its name interned in this context
 \   lf-nat-in ( part-addr part-u prefix-addr prefix-u -- node outcome )
 \       the constant prefix.part, prefix a root name (Nat.zero, Bool.true)
+\   lf-nat-intern ( prefix c-addr u -- id outcome )  the name
+\       prefix.c-addr u (prefix a name ID, 0 for the root) interned in this
+\       context; full (-1) when the name store has no room (front/
+\       nat-offset.fs's dotted names too)
 \ Policies stay with the callers: the kernel's refusal of a count of 2^32
 \ or more (get_count_arg, 305-313), Meta's exponent threshold (256,
 \ Util/SafeExponentiation.lean). Here only the operands' test (invalid,
@@ -62,6 +66,7 @@
 require ../lib/lib.fs
 require ./literals.fs   \ first: it loads lib/bignum.fs (see there)
 require ../lib/texts.fs
+require ../lib/ucell.fs
 require ./constant-references.fs
 require ./constant-term-boundary.fs
 require ./diagnostics.fs
@@ -74,14 +79,14 @@ require ./terms.fs
   0 0 nop-site lf-diag-nat-size lf-diag-note -1 outcome-full ;
 
 \ Constants without universe arguments, by name.
-: nop-name ( prefix c-addr u -- id outcome ) lf-name-str room-result ;
+: lf-nat-intern ( prefix c-addr u -- id outcome ) lf-name-str room-result ;
 : nop-const ( id -- node outcome )
   lf-name-generation @ 0 0 lf-cref-new 0= if -1 outcome-full exit then
   lf-cterm-new lf-made-term ;
 : lf-nat-named ( prefix c-addr u -- node outcome )
-  nop-name ['] nop-const ok-apply ;
+  lf-nat-intern ['] nop-const ok-apply ;
 : lf-nat-in ( part-addr part-u prefix-addr prefix-u -- node outcome )
-  0 -rot nop-name ok-then? 0= if nip nip no-result exit then -rot lf-nat-named ;
+  0 -rot lf-nat-intern ok-then? 0= if nip nip no-result exit then -rot lf-nat-named ;
 \ Bool.true or Bool.false (Nat.beq's and Nat.ble's answers).
 : nop-bool ( flag -- node outcome )
   if s" true" else s" false" then s" Bool" lf-nat-in ;
@@ -140,7 +145,7 @@ require ./terms.fs
 \ result's bits (at most bits(a) * e), an exponent of more than a cell
 \ over the limit.
 : nop-pow-bits ( a b -- a b bits )
-  over nop-bits over lf-lit-cell um* if drop -1 then ;
+  over nop-bits over lf-lit-cell u*? 0= if drop -1 then ;
 : nop-pow ( a b -- node outcome )
   over nop-unit? if ['] big-pow nop-std exit then
   dup lf-lit-small? 0= if 2drop nop-too-big exit then

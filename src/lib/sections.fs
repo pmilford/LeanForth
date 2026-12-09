@@ -2,7 +2,8 @@
 \ units, each section checked by a SHA-256, behind a header that is itself
 \ checked. A standalone library for any Forth-2012 system with the File
 \ word set; it needs portability.fs, module.fs, outcome.fs, u32.fs (the
-\ only module that gives 32-bit fields a byte layout) and sha256.fs. It
+\ only module that gives 32-bit fields a byte layout), ucell.fs and
+\ sha256.fs. It
 \ knows nothing of what the sections hold. Untrusted until reviewed; the
 \ format is described in docs/programming/SECTIONED_FILES.md.
 \
@@ -62,6 +63,7 @@ require ./portability.fs
 require ./module.fs
 require ./outcome.fs
 require ./u32.fs
+require ./ucell.fs
 require ./sha256.fs
 
 lf-lib-private module-open
@@ -148,7 +150,7 @@ end-structure
 \ unit*count as a non-negative length that still pads without overflow, or
 \ false (for the -1 of an unfit 64-bit field too).
 : sec-bytes ( unit count -- u true | false )
-  um* if drop false exit then
+  u*? 0= if drop false exit then
   dup 0< over sections-align 1- + 0< or if drop false else true then ;
 \ Entry e's length from its unit size and count (never negative), or false.
 : sec-size ( e -- u true | false )

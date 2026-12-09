@@ -383,6 +383,7 @@ test-harness:
 # models (pqueue.fs also against the scheduler's former heap, copied).
 test-lib:
 	$(RUN) $(GFORTH) tests/lib/sort.fs
+	$(RUN) $(GFORTH) tests/lib/ucell.fs
 	$(RUN) $(GFORTH) tests/lib/memo.fs
 	$(RUN) $(GFORTH) tests/lib/pqueue.fs
 	$(RUN) $(GFORTH) tests/lib/decimal.fs

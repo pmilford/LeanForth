@@ -25,3 +25,28 @@ old = ''': gs-stop? ( flag outcome -- flag outcome stop? ) 2dup ok? 0= or ;'''
 new = ''': gs-stop? ( flag outcome -- flag outcome stop? ) dup ok? 0= ;'''
 test = "$GFORTH tests/front/defeq-stuck.fs"
 reason = "simp-match-fix (review B3): the stuck walk goes on past the metavariable it found, to the next waiting term"
+
+# ---- src/lib/ucell.fs (review B2): the checked cell arithmetic
+[[fault]]
+id = "fix-ucell-add-carry-ignored"
+file = "src/lib/ucell.fs"
+old = ''': u+? ( a b -- v flag ) over + tuck u> 0= ;'''
+new = ''': u+? ( a b -- v flag ) + true ;'''
+test = "$GFORTH tests/lib/ucell.fs"
+reason = "simp-match-fix (review B2): a sum past a cell wraps and is taken as fitting (evalNat's and isOffset?'s k + v, the discrimination keys' numerals, bignum's qhat correction)"
+
+[[fault]]
+id = "fix-ucell-pow-unit-zero"
+file = "src/lib/ucell.fs"
+old = ''': u^-unit ( a b -- v ) 0= if drop 1 then ;'''
+new = ''': u^-unit ( a b -- v ) drop ;'''
+test = "$GFORTH tests/lib/ucell.fs"
+reason = "simp-match-fix (review B2): 0^0 is 0, where Nat's 0^0 is 1"
+
+[[fault]]
+id = "fix-ucell-pow-unit-loop"
+file = "src/lib/ucell.fs"
+old = ''': u^? ( a b -- v flag ) over 2 u< if u^-unit true else u^-loop then ;'''
+new = ''': u^? ( a b -- v flag ) u^-loop ;'''
+test = "timeout 20 $GFORTH tests/lib/ucell.fs"
+reason = "simp-match-fix (review B2): a base of 1 multiplies b times (1^top runs for ages) instead of answering at once"

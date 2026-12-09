@@ -44,6 +44,7 @@ re-measures the speeds).
 | Tables of texts | `src/lib/texts.fs` | `texts-begin`, `texts+ ( "text ..." -- )`, `text,`, `texts-end` lay a table of counted texts in the dictionary; `texts-find ( x xt table -- entry \| 0 )` searches it with the caller's test, `texts-index ( x xt table -- i \| -1 )` gives the hit's index, `texts-at ( k table -- c-addr u )` the text at index k ([below](#tables-of-texts)) | New 2026-11-18 (front reuse pass part A); `texts-index` 2026-11-19 (review s3a-decide B4); `texts-at` 2026-12-02 (statement review R2); `front/meta-env.fs`, `front/nat-offset.fs`, `core/nat-ops.fs`, `front/elab-level.fs`, `front/simp/simprocs/core.fs`; `tests/lib/texts.fs` |
 | Keyed memo tables | `src/lib/memo.fs` | `memo-init ( kcells vcells memo -- outcome )`: keys and values of fixed numbers of cells, entries in a slab found by an `htab.fs` table; `memo-find`/`memo-put` (keys by address), `memo-at`/`memo-claim`/`memo@`/`memo!` (keys of one or two cells), `memo-clear`, `memo-empty` (a large table made small again), `memo-ready` (emptied or made), `memo-cut` (newest first), a check hook (a stale value is a miss) and an admit hook (an entry may be refused); every memo's table shares one read-only hooks record (review reuse-k1 M1) ([below](#keyed-memo-tables)) | New 2026-11-13 (branch `reuse-k1`); the checker's result caches (`caches.fs`), Lean's replace memo (`replace-memo.fs`) and the NDJSON reader's index maps use it; `tests/lib/memo.fs`, 12 planted faults each caught |
 | Decimal numbers | `src/lib/decimal.fs` | `in-base ( i*x xt base -- j*x )` and `in-decimal ( i*x xt -- j*x )` (BASE set, restored after a `THROW` too); `u>decimal`, `n>decimal`, `ud>decimal`, `d>decimal ( … -- c-addr u )`, `.decimal`, `u>hex`; `decimal>number ( c-addr u -- ud c-addr' u' )`, `decimal-digits?`; `digits>u` (leading zeros skipped), `decimal>u` and `cell-digits` moved from `json.fs`, `skip-zeros` from `bignum.fs` ([below](#decimal-numbers-bits-and-heap-blocks)); `decimal-digit? ( c -- flag )` (from `json.fs` and `bignum.fs`, and four module copies), `hex-byte! ( byte c-addr -- )` (from `json-write.fs` and `sha256.fs`; its digit `hex-char` private since ROUT3), `type-right` and `type-left ( c-addr u width -- )`, text padded on the left or the right to a column (reuse-out-2; `type-left` moved from `ndjson-count.fs` in ROUT3, and the timings' column) | New 2026-11-13 (batch `reuse-out`, plan 9.4.8d) in place of 23 hand-written BASE switches and number readers in 15 modules, kernel included; after review reuse-out (B2) also of the three hexadecimal copies (`name-text.fs`, `log-view.fs`, `latex-text.fs`) and `ir-run.fs`'s digit count and number text; `tests/lib/decimal.fs`, 9 planted faults each caught |
+| Checked cell arithmetic | `src/lib/ucell.fs` | `u+? u-? u*? u/? umod? u^? ( a b -- v flag )`: natural-number arithmetic on unsigned cells, flag true when the exact result fits; Lean's `Nat` edge cases (truncated subtraction, a / 0 = 0, a mod 0 = a, 0^0 = 1) ([below](#checked-cell-arithmetic)). Requires `module.fs`; no state | New 2026-12-09 (review of simp batch 2, B2) in place of 6 copies (evalNat's operations, `sections.fs`, `bignum.fs`, `nat-ops.fs`, `discr-keys.fs`); `tests/lib/ucell.fs`, 8 planted faults each caught |
 | Bits and binary search | `src/lib/bits.fs` | `cell-bits` (a constant, counted, never `1 cells 8 *`), `log2-ceiling` (public, from `htab.fs`), `bits>cells`, `bit@`, `bit-on ( i a-addr -- … )` (no caller clears a bit: `bit-off` was dropped after review reuse-out), `lower-bound ( i*x lo hi xt -- i*x k )` (the first index whose element is not below, by the caller's test, over any signed range) ([below](#decimal-numbers-bits-and-heap-blocks)) | New 2026-11-13 (batch `reuse-out`, plan 9.4.8d) in place of 7 cell-width counts (`bignum.fs`'s `limb-bits` since review reuse-out B2), 3 log2 loops, 3 bit sets and 2 binary searches; `tests/lib/bits.fs`, 5 planted faults each caught |
 | Heap blocks in a cell | `src/lib/blocks.fs` | `allocate0 ( u -- addr ior )` (ALLOCATE of zeroed memory, from `store.fs` in ROUT3; `store.fs`, `htab.fs`, `context.fs`, `task.fs` and three modules call it), `block-zeroed ( u a-addr -- outcome )` (on `allocate0`), `block-resize ( u a-addr -- outcome )` (full leaves the cell as it was), `heap-claim`, `heap-release` (moved from `bytes.fs`) ([below](#decimal-numbers-bits-and-heap-blocks)); `block-reused ( u a-addr -- flag )` and `block-free ( a-addr -- ior )`, a module's block kept for reuse and given back (reuse-out-2: log-view.fs and proof-outline.fs) | New 2026-11-13 (batch `reuse-out`, plan 9.4.8b) in place of 13 hand-written allocate-erase-store and resize-or-allocate copies, kernel included (`env-layers.fs`'s `starts-grow` since review reuse-out B2); `tests/lib/blocks.fs`, 3 planted faults each caught |
 | Priority queues | `src/lib/pqueue.fs` | `pq-init ( order pq -- outcome )`, `pq-push`, `pq-pop`, `pq-min`, `pq-count`, `pq-clear`, `pq-free`: a binary min-heap of cells on a slab by the caller's order ([below](#priority-queues)) | New 2026-11-13 (branch `reuse-k1`); the parallel scheduler's two ready queues (`env-schedule.fs`); `tests/lib/pqueue.fs`, 6 planted faults each caught |
@@ -407,6 +408,7 @@ on a scratch copy; "most" gives the power of two that holds most calls.
 | `hash32.fs` | Murmur3's finaliser for cells, FNV-1a for bytes, masked to 32 bits: the same values on 32- and 64-bit hosts | any bytes or cells | linear in bytes | 580,577 texts hashed, most 2 to 7 bytes |
 | `bounds.fs` | signed range checks; linear searches of cells | any cells | constant; searches linear | 77.5 million `cells-index`, most of 0 to 3 cells, the largest 62 |
 | `bits.fs` | binary search (Knuth's algorithm B), bit sets in cells | the caller's test; any cell width | log2 n tests | 147 million searches, most over 16 to 31 elements, the largest 2,259 |
+| `ucell.fs` (2026-12-09) | natural-number arithmetic on cells with a fit flag: the carry of `+`, `UM*`'s high cell, `UM/MOD` ([below](#checked-cell-arithmetic)) | any cell width, unsigned | constant; `u^?` at most min(b, cell-bits) products | not counted (see the section) |
 | `u32.fs` | Gforth's `l@`/`l!` when a load-time check shows them sound, else four bytes; little-endian block copies for files | any cell size | constant | not counted (every packed field of the compact store); the snapshot's 4 conversions, 24 million fields |
 | `cons.fs`, `pools.fs` | hash-consing in a slab found by `htab.fs`, in a read-only tier and a scratch tier ([below](#the-compact-store)) | record classes with their own hooks | as `htab.fs`; records and bytes in slabs | 6.46 million records added (the input tier grows to 6.1 million), 30.4 million finds; 178,671 tuples, 2,099 texts |
 | `runs.fs` | append-only cells shared between runs; a push in place at the top, else a copy | cells | constant, a copy when not at the top | the `.lf` front end only; none on an export |
@@ -853,6 +855,53 @@ program report's text (`verify-report.fs`), and `heap-release`'s many
 users (about 40, through `bytes.fs`); on Init the feed's maps (a cell
 per level, a bit per expression) are its largest zeroed blocks; sizes
 per call are not measured yet (plan 9.4.8g).
+
+## Checked cell arithmetic
+
+`src/lib/ucell.fs` (2026-12-09, the Forth review of simp batch 2, B2):
+`u+? u-? u*? u/? umod? u^? ( a b -- v flag )`, natural-number arithmetic
+on unsigned cells, flag true when the exact result fits a cell. Written
+for six copies: evalNat's six operations (`front/nat-offset.fs`, the
+`no-calcs` table and isOffset?'s k + v) and the overflow tests written
+out in `lib/sections.fs` (`sec-bytes`), `lib/bignum.fs` (`qhat-lower`'s
+carry), `core/nat-ops.fs` (`nop-pow-bits`) and `front/discr-keys.fs`
+(`dk-sum`). Standalone: requires `module.fs`; one private helper pair
+(`u^-unit`, `u^-loop`); no state. `tests/lib/ucell.fs` (in `make
+test-lib`): every word at 0, 1, the largest cell and the carry or high
+cell, Nat's edge cases, 2,000 random pairs against double-cell models,
+the header's example; planted faults `b2-sub-wraps`, `b2-div-zero-kept`,
+`b2-mod-zero-dropped`, `b2-mul-wraps`, `b2-pow-wraps` (also caught by
+the unifier's tests) and `fix-ucell-…`, each caught.
+
+- *Algorithm*: the carry of `+` (the sum wraps below a), `UM*`'s high
+  cell, `UM/MOD` on a single-cell dividend; `u^?` multiplies b times and
+  stops at the first product past the cell, a base of 0 or 1 answered at
+  once. Edge cases are Lean's `Nat`'s: a - b is 0 when b is larger,
+  a / 0 is 0, a mod 0 is a, 0^0 is 1; subtraction, division and
+  remainder always fit (flag true), so every word has one shape and
+  evalNat indexes them in one table.
+- *Genericity*: any cell width, unsigned values; when the flag is false
+  v is the low cell, for the caller to drop.
+- *Cost*: constant time; `u^?` at most min(b, cell-bits) products (a
+  base of 2 or more leaves the cell by cell-bits), no memory, no
+  recursion.
+- *Speed* (Gforth 1.0.0, 10 million calls in a counted loop, loop
+  included, 2026-12-09, machine shared with other runs): `u+?` 5.1 ns,
+  `u*?` 3.9 ns, `u/?` 5.5 ns a call; `u^?` 115 ns a call over exponents
+  0 to 63 of base 3 (about 1.8 ns a product).
+- *Callers and sizes*: evalNat and isOffset? (values and offsets of
+  `Nat` terms under isDefEq, exponents up to its threshold 256),
+  `sec-bytes` (a snapshot's unit size times count, 17 sections),
+  `qhat-lower` (Knuth's correction, at most twice a quotient limb),
+  `nop-pow-bits` (bits of a power's base times its exponent),
+  `dk-sum` (a numeral's value in a discrimination key). The sizes passed
+  on a real run are not counted yet.
+
+The any-size path the review preferred (evalNat on literal leaves
+through `core/nat-ops.fs`'s `lf-nat-lit-op`, as Lean computes values of
+any size) is not done: the values and offsets of isDefEqOffsetNat
+(`front/defeq.fs`) and of the simprocs are cells, so values past a cell
+still answer unsupported there (fail-closed).
 
 ## Stacks, outcome loops and index checks
 

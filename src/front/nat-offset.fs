@@ -60,11 +60,13 @@
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/lib.fs
 require ../lib/texts.fs
+require ../lib/ucell.fs
 require ../core/terms.fs
 require ../core/names.fs
 require ../core/compact-names.fs
 require ../core/levels.fs
 require ../core/literals.fs
+require ../core/nat-ops.fs
 require ../core/constant-references.fs
 require ../core/constant-term-boundary.fs
 require ../core/generation-handles.fs
@@ -84,10 +86,8 @@ end-structure
 \ ---- Constants by name, their universe arguments all zero.
 : no-split ( c-addr u -- c-addr i rest u' )
   2dup s" ." search if 2>r r@ - 2r> 1 /string else 2drop 0 -1 then ;
-: no-seek ( prefix c-addr i -- name outcome )
-  lf-name-str room-result ;
 : no-name ( c-addr u -- name outcome )
-  0 -rot begin no-split 2>r no-seek ok-then? 0= if 2r> 2drop no-result exit then
+  0 -rot begin no-split 2>r lf-nat-intern ok-then? 0= if 2r> 2drop no-result exit then
   2r> dup 0< until 2drop outcome-ok ;
 : no-pair ( i -- addr ) 2* cells no no-pairs + ;
 : no-zero? ( -- flag ) 0 lf-level-tag@ lf-level-tag-zero = ;
@@ -106,7 +106,6 @@ end-structure
   drop lf-term-app room-result ;
 : lf-meta-nat ( -- term outcome ) s" Nat" 0 no-const ;
 : lf-meta-string ( -- term outcome ) s" String" 0 no-const ;
-: no-lit ( u -- term outcome ) lf-hterm-cell lf-made-term ;
 
 \ ---- mkNatLit and mkNatAdd.
 : no-app-nat ( f outcome -- t outcome )
@@ -117,7 +116,7 @@ end-structure
 : lf-meta-nat-of-lit ( lit -- term outcome )
   no-ofnat ok-then? 0= if nip no-result exit then
   over outcome-ok no-app ok-then? 0= if nip no-result exit then swap no-inst-lit no-app ;
-: lf-meta-nat-lit ( u -- term outcome ) no-lit ['] lf-meta-nat-of-lit ok-apply ;
+: lf-meta-nat-lit ( u -- term outcome ) lf-nat-lit ['] lf-meta-nat-of-lit ok-apply ;
 : no-inst-hadd ( -- t outcome )
   s" instHAdd" 1 no-const no-app-nat ok-then? 0= if no-result exit then
   s" instAddNat" 0 no-const no-app ;
@@ -226,19 +225,12 @@ texts-end constant no-hinsts
   dup lf-term-tag@ lf-tag-lit = if no-lit-step exit then
   dup 0 s" Nat.zero" lf-meta-app-of? if drop 0 no-val exit then
   dup lf-meta-app? if no-app-step else no-none-step then ;
-\ The operations on unsigned cells ( a b -- v flag ), by op (no-calcs),
-\ false past a cell (unsupported, never a guess): a - b is 0 when b is
-\ larger, a / 0 is 0, a % 0 is a; an exponent above
-\ exponentiation.threshold (256) leaves no value (checkExponent; Lean's
-\ warning is not given).
-: no-add2 ( a b -- v flag ) over + tuck u> 0= ;
-: no-sub2 ( a b -- v flag ) 2dup u< if 2drop 0 else - then true ;
-: no-mul2 ( a b -- v flag ) um* 0= ;
-: no-div2 ( a b -- v flag ) ?dup if 0 swap um/mod nip else drop 0 then true ;
-: no-mod2 ( a b -- v flag ) ?dup if 0 swap um/mod drop then true ;
-: no-pow2 ( a b -- v flag )
-  1 swap 0 ?do over um* if unloop nip false exit then loop nip true ;
-align here ' no-add2 , ' no-sub2 , ' no-mul2 , ' no-div2 , ' no-mod2 , ' no-pow2 ,
+\ The operations on unsigned cells ( a b -- v flag ), by op (no-calcs):
+\ lib/ucell.fs's, Nat's own on cells (a - b is 0 when b is larger, a / 0
+\ is 0, a % 0 is a), false past a cell (unsupported, never a guess); an
+\ exponent above exponentiation.threshold (256) leaves no value
+\ (checkExponent; Lean's warning is not given).
+align here ' u+? , ' u-? , ' u*? , ' u/? , ' umod? , ' u^? ,
 constant no-calcs
 : no-vals2 ( -- a b ) no-vals slab-pop no-vals slab-pop swap ;
 : no-calc ( op -- v flag ) cells no-calcs + @ >r no-vals2 r> execute ;
@@ -248,7 +240,7 @@ constant no-calcs
 : no-binary ( op -- code outcome )
   dup no-big? if drop no-vals2 2drop 1 outcome-ok else no-calc no-made then ;
 : no-apply-step ( -- code outcome )
-  no-pop dup lf-meta-succ? if drop no-vals slab-pop 1 no-add2 no-made exit then
+  no-pop dup lf-meta-succ? if drop no-vals slab-pop 1 u+? no-made exit then
   no-op drop no-binary ;
 : no-step ( x -- code outcome )
   dup no-apply <> if no-term-step else drop no-apply-step then ;
@@ -285,7 +277,7 @@ constant no-calcs
 : no-inner ( e -- a )
   dup lf-meta-succ? if 0 1 lf-meta-nth-arg else lf-meta-args2 drop then ;
 : no-more ( e k v -- a k' code outcome )
-  no-add2 if swap no-inner swap lf-off-more outcome-ok
+  u+? if swap no-inner swap lf-off-more outcome-ok
   else 0 outcome-unsupported no-lost then ;
 : no-addend ( e -- n flag outcome ) lf-meta-args2 nip lf-meta-eval-nat ;
 : lf-meta-offset-add ( e k -- e' k' code outcome )
@@ -325,7 +317,7 @@ constant no-calcs
 : no-lit-ctor ( lit -- e outcome )
   dup lf-lit-small? 0= if drop outcome-unsupported no-result exit then
   lf-lit-cell ?dup 0= if s" Nat.zero" 0 no-const exit then
-  1- no-lit ['] no-succ ok-apply ;
+  1- lf-nat-lit ['] no-succ ok-apply ;
 : lf-meta-ctor-if-lit ( e -- e' outcome )
   dup lf-lit-leaf? if no-lit-ctor else outcome-ok then ;
 : no-plus ( s k -- t outcome )

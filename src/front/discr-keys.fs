@@ -73,6 +73,7 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 require ../lib/lib.fs
 require ../lib/slab.fs
 require ../lib/decimal.fs
+require ../lib/ucell.fs
 require ../core/terms.fs
 require ../core/literals.fs
 require ../core/string-literals.fs
@@ -147,8 +148,7 @@ end-structure
 : dk-numeral? ( e -- flag )
   begin dup dk-end? if drop true exit then 0 swap dk-nat-step rot drop while repeat
   drop false ;
-: dk-sum ( acc u -- n outcome ) over + tuck u> if drop -1 outcome-unsupported else
-  outcome-ok then ;
+: dk-sum ( acc u -- n outcome ) u+? if outcome-ok else drop -1 outcome-unsupported then ;
 : dk-nat-end ( acc e -- u outcome )
   dup dk-zero? if drop outcome-ok exit then
   dk-lit-small ['] dk-sum ok-apply2 ;

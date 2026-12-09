@@ -15404,16 +15404,16 @@ reason = "FE1c review M3: evalNat takes instHAdd Nat i for any i"
 [[fault]]
 id = "fe-defeq-sum-wraps"
 file = "src/front/nat-offset.fs"
-old = '''align here ' no-add2 , ' no-sub2 ,'''
+old = '''align here ' u+? , ' u-? ,'''
 new = ''': no-wrap2 ( a b -- v flag ) + true ;
-align here ' no-wrap2 , ' no-sub2 ,'''
+align here ' no-wrap2 , ' u-? ,'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "FE1c review M3: evalNat's sum wraps past 2^64 instead of answering unsupported"
 
 [[fault]]
 id = "fe-defeq-offset-wraps"
 file = "src/front/nat-offset.fs"
-old = '''  no-add2 if swap no-inner swap lf-off-more outcome-ok
+old = '''  u+? if swap no-inner swap lf-off-more outcome-ok
   else 0 outcome-unsupported no-lost then ;'''
 new = '''  + swap no-inner swap lf-off-more outcome-ok ;'''
 test = "$GFORTH tests/front/defeq.fs"
@@ -16848,8 +16848,8 @@ reason = "S2 merge B: reduceRec takes a literal or Nat.succ (Nat.succ k) major p
 [[fault]]
 id = "fe-lit-ctor-off-by-one"
 file = "src/front/nat-offset.fs"
-old = '''  1- no-lit ['] no-succ ok-apply ;'''
-new = '''  no-lit ['] no-succ ok-apply ;'''
+old = '''  1- lf-nat-lit ['] no-succ ok-apply ;'''
+new = '''  lf-nat-lit ['] no-succ ok-apply ;'''
 test = "$GFORTH tests/front/whnf.fs"
 reason = "S2 merge B: toCtorIfLit makes the literal 5 Nat.succ 5"
 
