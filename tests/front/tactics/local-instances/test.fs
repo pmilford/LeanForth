@@ -118,7 +118,11 @@ T{ s" True Decidable explicit: d True True =" s" True Decidable by-have-by: e by
 lf-tac-forget
 \ The statement's decide (Lean elaborates it with d, and rfl fails: 97,
 \ the sides not definitionally equal, since isDefEqProj is ported, simp
-\ batch 2 B1; before it, unsupported, 93).
+\ batch 2 B1; before it, unsupported, 93). Pinned Lean 4.35.0 refuses its
+\ twin, theorem c (d : Decidable True) : decide True = true := by rfl,
+\ with "Tactic `rfl` failed: The left-hand side decide True is not
+\ definitionally equal to the right-hand side true" (2026-12-09), and
+\ accepts it with the global instance (no d).
 T{ s" True Decidable explicit: d True Decidable.decide Bool.true =" s" by-rfl" tactic-ran -> 97 }T
 lf-tac-forget
 \ A have's local is one (assert, then intro), and intro's after revert.
@@ -145,7 +149,11 @@ lf-tac-forget
 \ by-have:'s with a term, by-obtain['s, by-generalize:'s and by-intros'
 \ after revert are local instances (0: Lean uses them; with Decidable
 \ True Lean refuses rfl, LeanForth's rfl 97 as well since isDefEqProj
-\ is ported, simp batch 2 B1), by-rename: keeps the mark (Lean uses e2)
+\ is ported, simp batch 2 B1: pinned Lean 4.35.0 refuses each of the four
+\ twins below, have e : Decidable True := instDecidableTrue, obtain ⟨d, _⟩
+\ := h2, generalize instDecidableTrue = d and revert d; intros, each then
+\ have k : decide True = true := by rfl, with the message above,
+\ 2026-12-09), by-rename: keeps the mark (Lean uses e2)
 \ and by-clear removes the local with it (accepted, as Lean); a type that
 \ is a class only past whnf at default transparency is none, as id is
 \ implicit_reducible (Prelude.lean:131) and isClassExpensive? runs

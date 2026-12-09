@@ -779,12 +779,9 @@ defer lf-dq-string-step ( frames -- ... frames next )
 \ structure (Lean compares the names and the indices): yes when
 \ lazy_delta_proj_reduction (below) of their terms answers yes, a visit
 \ of its own with the cells leaf, leaf, tc and sc; else step 9.
-: lf-dq-leaves? ( leaf leaf' -- flag )
-  2dup lf-proj-idx swap lf-proj-idx =
-  if lf-proj-name swap lf-proj-name lf-name-same? else 2drop false then ;
 : lf-dq-same-proj? ( tn sn -- flag )
   2dup lf-dq-proj? swap lf-dq-proj? and 0= if 2drop false exit then
-  lf-term-first@ swap lf-term-first@ lf-dq-leaves? ;
+  lf-term-first@ swap lf-term-first@ lf-proj-same? ;
 : lf-lzp-visit ( tn sn frames -- ... frames next )
   >r over lf-term-first@ dup r@ frame-save r@ frame-save
   swap lf-term-second@ r@ frame-save lf-term-second@ r@ frame-save r> lf-lz-loop ;

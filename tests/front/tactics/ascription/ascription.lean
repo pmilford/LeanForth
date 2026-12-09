@@ -14,6 +14,7 @@ theorem as_hole_type : (0 : _) = 0 := rfl
 theorem as_nested : ((0 : Nat) : Nat) = 0 := rfl
 theorem as_prop (p : Prop) (h : p) : (h : p) = h := rfl
 theorem as_binder_type (x : (Nat : Type)) : x = x := rfl
+theorem as_holes_sum : 0 + 0 = 0 := (rfl : _ + _ = _)
 
 theorem as_str : "ab" = "ab" := rfl
 theorem as_str_unicode : "∀α β" = "∀α β" := rfl
@@ -52,6 +53,6 @@ def dump (n : Name) : MetaM Unit := do
 
 #eval do
   for n in [``as_int, ``as_var, ``as_hole_type, ``as_nested, ``as_prop, ``as_binder_type,
-            ``as_str, ``as_str_unicode, ``as_str_ascribed, ``as_str_empty,
+            ``as_holes_sum, ``as_str, ``as_str_unicode, ``as_str_ascribed, ``as_str_empty,
             ``as_str_long] do
     dump n

@@ -1377,13 +1377,15 @@
   "tokens": 10
  },
  "b441222231c7": {
-  "copies": 21,
+  "copies": 23,
   "kind": "shape",
   "members": [
    "src/cli/leanforth.fs:cli-fed-report",
    "src/cli/leanforth.fs:cli-reexported",
    "src/core/names.fs:lf-name-part?",
    "src/core/names.fs:lf-name-ops",
+   "src/front/defeq-delta.fs:dd-pair",
+   "src/front/defeq-delta.fs:dd-pd-both",
    "src/front/elab-app.fs:ea-strict",
    "src/front/instantiate.fs:in-leaf",
    "src/front/whnf.fs:wc-srec",
@@ -1402,7 +1404,7 @@
    "src/program/verify-semantics.fs:pv-call",
    "src/program/verify-semantics.fs:pv-prim"
   ],
-  "reason": "false positive: the idiom `a? if b else c then`, a two-way choice between different words in every copy (21 copies in 14 files, each test and each arm its own); a shared word taking three xts would be longer to read than the choice itself (cleanup-families-1)",
+  "reason": "false positive: the idiom `a? if b else c then`, a two-way choice between different words in every copy (23 copies in 15 files, each test and each arm its own); a shared word taking three xts would be longer to read than the choice itself (cleanup-families-1; dd-pair and dd-pd-both, unfoldBoth's two callers in defeq-delta.fs, added by simp-match-close: each chooses its own pair of continuations)",
   "tokens": 6
  },
  "b4a319894071": {

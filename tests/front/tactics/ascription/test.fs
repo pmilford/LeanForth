@@ -111,10 +111,11 @@ T{ s" 0 :  0 =" ran s" kernel-form axiom k Prop explicit: p p p : end k" thm -> 
 \ The ascribed type's instance problems are postponed (withSynthesize's
 \ postpone := .yes, BuiltinNotation.lean:430): Add ?α in _ _ + _ = stays
 \ pending for e and the expected type to settle, as in Lean, which accepts
-\ theorem t : 0 + 0 = 0 := (rfl : _ + _ = _); LeanForth then stops at a
-\ later step not ported yet (139), never at the ascription (postpone := .no
-\ would answer the stuck problem there).
-T{ s" theorem t 0 0 + 0 = := rfl _ _ + _ = : end t" thm -> 139 }T
+\ theorem t : 0 + 0 = 0 := (rfl : _ + _ = _); so does LeanForth since simp
+\ batch 2's unifier (its term pinned Lean's: as_holes_sum, check.py), never
+\ stopping at the ascription (postpone := .no would answer the stuck
+\ problem there).
+T{ s" theorem t 0 0 + 0 = := rfl _ _ + _ = : end t" thm -> 0 }T
 \ 127 shows the expected type, as Lean's indentExpr, then " : Prop".
 : detail ( -- c-addr u ) 0 lfa-detail slab-at lfa-detail slab-count ;
 T{ s" 0 True :  True.intro =" ran detail s"   True : Prop" search nip nip -> 127 true }T

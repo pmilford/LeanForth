@@ -1,0 +1,19 @@
+# Planted faults of simp batch 2's closing task (simp-match-close): the shared
+# projection-leaf test of src/core/projections.fs, read with faults.toml as one
+# list (scripts/mutants.py).
+
+[[fault]]
+id = "close-proj-same-any-structure"
+file = "src/core/projections.fs"
+old = '''  if lf-proj-name swap lf-proj-name lf-name-same? else 2drop false then ;'''
+new = '''  if 2drop true else 2drop false then ;'''
+test = "$GFORTH tests/core/infer-proj.fs"
+reason = "simp-match-close: lf-proj-same? takes field 0 of another structure for the same field (S == S' dropped), so the kernel's and the unifier's isDefEqProj compare projections of two structures by their terms"
+
+[[fault]]
+id = "close-proj-same-any-index"
+file = "src/core/projections.fs"
+old = '''  2dup lf-proj-idx swap lf-proj-idx ='''
+new = '''  true'''
+test = "$GFORTH tests/core/infer-proj.fs"
+reason = "simp-match-close: lf-proj-same? takes another index of one structure for the same field (i == j dropped), p.1 =?= p.2 compared by p"

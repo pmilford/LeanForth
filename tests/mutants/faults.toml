@@ -6409,8 +6409,8 @@ reason = "5.2.2 (agent PJ): is_def_eq_app takes a projection for an application 
 [[fault]]
 id = "pj-step8-index-ignored"
 file = "src/kernel/defeq.fs"
-old = '''  2dup lf-proj-idx swap lf-proj-idx ='''
-new = '''  true'''
+old = '''  lf-term-first@ swap lf-term-first@ lf-proj-same? ;'''
+new = '''  lf-term-first@ lf-proj-name swap lf-term-first@ lf-proj-name lf-name-same? ;'''
 test = "$GFORTH tests/core/check-block.fs"
 reason = "5.2.2 (agent PJ): step 8 takes projections onto two fields for one; p.1 = p.2 (proj.index-differs) is accepted"
 
@@ -15244,8 +15244,8 @@ reason = "FE1c: two constants of one name are equal whatever their universe leve
 [[fault]]
 id = "fe-defeq-offset-off"
 file = "src/front/defeq.fs"
-old = '''  de-off-code 0= if lf-lb-undef de-return exit then'''
-new = '''  lf-lb-undef de-return exit'''
+old = '''  ['] de-exp-o ['] de-offset de-call ;'''
+new = '''  lf-lb-undef de-exp-o ;'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "FE1c: isDefEqOffset skipped: Nat.succ ?h =?= Nat.succ (Nat.succ k) assigns Nat.succ k, not Lean's k + 1"
 
@@ -15404,24 +15404,26 @@ reason = "FE1c review M3: evalNat takes instHAdd Nat i for any i"
 [[fault]]
 id = "fe-defeq-sum-wraps"
 file = "src/front/nat-offset.fs"
-old = '''  no no-acc @ 2dup + tuck u> if 2drop outcome-unsupported exit then'''
-new = '''  no no-acc @ 2dup + tuck 2drop false if 2drop outcome-unsupported exit then'''
+old = '''align here ' no-add2 , ' no-sub2 ,'''
+new = ''': no-wrap2 ( a b -- v flag ) + true ;
+align here ' no-wrap2 , ' no-sub2 ,'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "FE1c review M3: evalNat's sum wraps past 2^64 instead of answering unsupported"
 
 [[fault]]
 id = "fe-defeq-offset-wraps"
 file = "src/front/nat-offset.fs"
-old = '''  no no-off @ over + tuck u> if drop false else no no-off ! true then ;'''
-new = '''  no no-off @ over + nip no no-off ! true ;'''
+old = '''  no-add2 if swap no-inner swap lf-off-more outcome-ok
+  else 0 outcome-unsupported no-lost then ;'''
+new = '''  + swap no-inner swap lf-off-more outcome-ok ;'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "FE1c review M3: isOffset?'s offset wraps past 2^64 instead of answering unsupported"
 
 [[fault]]
 id = "fe-defeq-succ-offset-wraps"
 file = "src/front/nat-offset.fs"
-old = '''  1 no-off+ if no-go else drop false outcome-unsupported then ;'''
-new = '''  1 no-off+ drop no-go ;'''
+old = '''  over lf-meta-succ? if 1 no-more exit then'''
+new = '''  over lf-meta-succ? if dup 1+ 0<> 1 and no-more exit then'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "FE1c: a Nat.succ layer past 2^64 - 1 is dropped from isOffset?'s offset, not unsupported"
 

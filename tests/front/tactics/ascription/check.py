@@ -18,7 +18,7 @@ D = "tests/front/tactics/ascription/"
 ENV = tactic_check.Env("tests/front/s2-slice.ndjson", "tests/front/s2-slice.elab.ndjson",
                        "s2-dump")
 FILES = [(D + "as-ascription.lf", ["as_int", "as_var", "as_hole_type", "as_nested", "as_prop",
-                                   "as_binder_type"]),
+                                   "as_binder_type", "as_holes_sum"]),
          (D + "as-strings.lf", ["as_str", "as_str_unicode", "as_str_ascribed", "as_str_empty",
                                  "as_str_long"])]
 WRONG = [(D + "w-numeral-prop.lf", 127,

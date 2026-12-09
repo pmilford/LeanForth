@@ -39,3 +39,10 @@ theorem as_binder_type
   x x =
 := rfl
 end as_binder_type
+
+\ (rfl : _ + _ = _) for 0 + 0 = 0: the ascribed type's Add ?α is postponed
+\ (withSynthesize's postpone := .yes) until the expected type settles it.
+theorem as_holes_sum
+  0 0 + 0 =
+:= rfl _ _ + _ = :
+end as_holes_sum

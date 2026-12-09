@@ -22,6 +22,7 @@
 require ../lib/lib.fs
 require ./generation-handles.fs
 require ./names.fs
+require ./name-equal.fs
 require ./terms.fs
 
 10 constant lf-tag-proj
@@ -48,6 +49,11 @@ lf-tag-proj lf-tin-proj-leaf tag-proj lf-term-input-leaf-twin
 : lf-proj-leaf? ( node -- flag ) lf-term-tag@ lf-tag-proj = ;
 : lf-proj-name ( leaf -- name ) lf-term-first@ ;
 : lf-proj-idx ( leaf -- i ) lf-term-second@ ;
+\ Whether two leaves name one field: one index of one structure (Lean's
+\ i == j && S == S', the kernel's and the unifier's isDefEqProj).
+: lf-proj-same? ( leaf leaf' -- flag )
+  2dup lf-proj-idx swap lf-proj-idx =
+  if lf-proj-name swap lf-proj-name lf-name-same? else 2drop false then ;
 \ A projection's leaf and its structure term e. Unchecked: lf-proj? holds.
 : lf-proj-leaf ( node -- leaf ) lf-term-first@ ;
 : lf-proj-struct ( node -- e ) lf-term-second@ ;

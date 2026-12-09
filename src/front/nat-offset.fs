@@ -175,7 +175,7 @@ texts-end constant no-hinsts
   else 2drop false then ;
 : no-hop? ( i op -- flag )   \ instHOp _ (Nat's Op instance)
   2dup no-hname? if swap 2 no-last swap no-inst? else 2drop false then ;
-: no-h? ( i op -- flag ) dup no-pow-op = if drop no-hpow? else no-hop? then ;
+: no-h? ( i op -- flag ) dup no-pow-op < if no-hop? else drop no-hpow? then ;
 \ An arm's guard: its instance, the argument three before the last.
 : no-g4 ( t op -- flag ) swap 1 4 lf-meta-nth-arg swap no-inst? ;
 : no-g5 ( t op -- flag ) drop 2 5 lf-meta-nth-arg no-pow? ;
@@ -251,7 +251,7 @@ constant no-calcs
   no-pop dup lf-meta-succ? if drop no-vals slab-pop 1 no-add2 no-made exit then
   no-op drop no-binary ;
 : no-step ( x -- code outcome )
-  dup no-apply = if drop no-apply-step else no-term-step then ;
+  dup no-apply <> if no-term-step else drop no-apply-step then ;
 : no-none ( outcome -- 0 false outcome ) 0 swap false swap ;
 : no-run ( -- n flag outcome )
   begin no-stack slab-count 0> while no-pop no-step ok-then? 0= if no-none exit then

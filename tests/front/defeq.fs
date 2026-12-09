@@ -274,6 +274,8 @@ T{ 7 2 s" Nat.mod" ev 7 0 s" Nat.mod" ev 3 4 s" Nat.pow" ev 0 0 s" Nat.pow" ev
 T{ 2 257 s" Nat.pow" ev 2 64 s" Nat.pow" ev 2 63 s" Nat.pow" ev
    -> 0 false outcome-ok 0 false outcome-unsupported 1 63 lshift true outcome-ok }T
 T{ 1 62 lshift 4 s" Nat.mul" ev 2 1 s" Nat.add" ev -> 0 false outcome-unsupported 3 true outcome-ok }T
+\ A sum past a cell is unsupported, never wrapped.
+T{ -1 1 s" Nat.add" ev -> 0 false outcome-unsupported }T
 \ Op.op _ i a b, Pow.pow _ _ i a b and HOp.hOp _ _ _ i a b with Nat's
 \ instances; any other instance leaves no value (Lean's guard).
 : inst0 ( c-addr u -- t ) 0 -rot cn ;
@@ -344,6 +346,10 @@ T{ fk fx s" Nat.add" nat-op dup succ swap app off-sk rot rot = -> 1 true }T
 : hadd-by ( inst a b -- t ) >r >r >r l0 l0 l0 3 s" HAdd.hAdd" cn nat app nat app nat app
   r> app r> app r> app ;
 T{ fx fk 2 nlit hadd-by lf-meta-offset 2swap 2drop -> false outcome-unsupported }T
+\ A Nat.succ layer inside an offset already at 2^64 - 1 is unsupported,
+\ never dropped.
+T{ succ fk app -1 nlit s" Nat.add" nat-op lf-meta-offset 2swap 2drop
+   -> false outcome-unsupported }T
 \ whnf's fixed points, isProp, getFunInfoNArgs, isClassQuick?.
 T{ fk lf-meta-whnf-final? succ fk app lf-meta-whnf-final? succ 2 nlit app lf-meta-whnf-final?
    -> true outcome-ok true outcome-ok false outcome-ok }T

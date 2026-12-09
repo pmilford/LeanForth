@@ -922,10 +922,7 @@ defer de-proj-delta-x ( -- )
 : de-proj-delta-none ( -- ) c" isDefEqProjDelta (not loaded)" de-refuse ;
 ' de-proj-delta-none is de-proj-delta-x
 : de-no ( -- ) lf-lb-false de-return ;
-: de-field= ( leaf leaf' -- flag )   \ i == j && m == n
-  2dup lf-proj-idx swap lf-proj-idx =
-  if lf-proj-name swap lf-proj-name lf-name-same? else 2drop false then ;
-: de-same-field? ( -- flag ) de-t lf-proj-leaf de-s lf-proj-leaf de-field= ;
+: de-same-field? ( -- flag ) de-t lf-proj-leaf de-s lf-proj-leaf lf-proj-same? ;
 : de-class-proj? ( p -- flag ) lf-proj-leaf lf-proj-name lf-menv-class? ;
 : de-proj-both ( -- )
   de-same-field? 0= if de-no exit then

@@ -173,18 +173,19 @@ reason = "SL1b (was SL1a-2's refusal): preprocess (SimpTheorems.lean:380) splits
 [[fault]]
 id = "evalnat-operands-unread"
 file = "src/front/nat-offset.fs"
-old = ''': no-unported-step ( t -- code outcome ) true no no-part ! no-push-sides ;'''
-new = ''': no-unported-step ( t -- code outcome ) drop 0 outcome-unsupported ;'''
+old = '''  dup dup no-op no-guard? if no-op-step else no-none-step then ;'''
+new = '''  dup dup no-op no-guard? if dup no-op drop if drop 0 outcome-unsupported else no-op-step then
+  else no-none-step then ;'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "M1: ?n * 0 has no value in Lean's evalNat (an unassigned metavariable among the operands); answered unsupported, Nat.mul_zero's pattern never unifies with n * 0"
 
 [[fault]]
 id = "evalnat-part-summed"
 file = "src/front/nat-offset.fs"
-old = '''  no no-part @ if outcome-unsupported no-none else no no-acc @ true outcome-ok then ;'''
-new = '''  no no-acc @ true outcome-ok ;'''
+old = ''': no-calc ( op -- v flag ) cells no-calcs + @ >r no-vals2 r> execute ;'''
+new = ''': no-calc ( op -- v flag ) drop no-vals2 no-add2 ;'''
 test = "$GFORTH tests/front/defeq.fs"
-reason = "M1: an operation not ported whose operands all have values gets their sum as its value (2 * 3 would be 5)"
+reason = "M1: an operation other than addition whose operands all have values gets their sum as its value (2 * 3 would be 5)"
 
 [[fault]]
 id = "evalnat-assigned-mvar-none"

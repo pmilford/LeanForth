@@ -5,7 +5,9 @@
 \ tests/core/check-block.fs checks their verdicts): each case's value is
 \ fun (p : T) => p.i. Coverage classes of
 \ docs/development/TEST_COVERAGE_REVIEW.md:
-\ 3. Interfaces, in a check: the structure a projection's type names
+\ 3. Interfaces: two leaves of one field (lf-proj-same?: the same leaf;
+\    another index, another structure). In a check: the structure a
+\    projection's type names
 \    (lf-iproj-checked): Prod's declaration; rejected (invalidProj) for a
 \    type whose head is no constant, a constant of another name, or a
 \    constructor; rejected (unknownConstant, N1) for a name Lean's
@@ -28,7 +30,9 @@ require ../support/case-sweeps.fs
 : sort-node ( -- node ) 0 lf-term-sort cs-must ;
 : const-of ( name -- node )
   lf-name-generation @ 0 0 lf-cref-new cs-must lf-cterm-new cs-must drop ;
-: leaf-of ( name -- leaf ) 0 lf-term-bvar cs-must swap 0 lf-proj-of ok? cs-must lf-proj-leaf ;
+: leaf-at ( name i -- leaf )
+  >r 0 lf-term-bvar cs-must swap r> lf-proj-of ok? cs-must lf-proj-leaf ;
+: leaf-of ( name -- leaf ) 0 leaf-at ;
 : target-name ( -- name ) cs cs-target @ lf-input-decl lf-idecl-name @ ;
 \ Inference of a node in a job of its own (environment mode).
 : cs-infer ( node fuel -- type outcome ) lf-minfer-start-env lf-minfer-walk ;
@@ -45,7 +49,10 @@ require ../support/case-sweeps.fs
   T{ leaf sort-node lf-iproj-checked -> -1 outcome-rejected }T
   T{ leaf domain lf-term-second@ lf-iproj-checked -> -1 outcome-rejected }T  \ Nat
   T{ prod-decl ctor-name dup leaf-of swap const-of lf-iproj-checked -> -1 outcome-rejected }T
-  T{ target-name dup leaf-of swap const-of lf-iproj-checked nip -> outcome-rejected }T ;
+  T{ target-name dup leaf-of swap const-of lf-iproj-checked nip -> outcome-rejected }T
+  \ lf-proj-same? (core/projections.fs): one index of one structure.
+  T{ leaf leaf lf-proj-same? leaf prod-decl lf-idecl-name @ 1 leaf-at lf-proj-same?
+     leaf prod-decl ctor-name leaf-of lf-proj-same? -> true false false }T ;
 : spines ( -- )
   T{ domain lf-iproj-n domain lf-iproj-head lf-iproj-n -> 2 0 }T
   T{ domain 2 1 lf-ind-arg domain lf-term-second@ = -> true }T
