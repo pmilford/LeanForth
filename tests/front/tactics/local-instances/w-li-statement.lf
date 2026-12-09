@@ -1,0 +1,16 @@
+\ Wrong twin (statement slice D; was u-li-statement.lf, not supported
+\ yet, 93, until simp batch 2 ported isDefEqProj, and batch-small-1's
+\ u-ii-statement.lf, 139, before statement slice D): the statement's
+\ decide True takes d, the local instance (Lean's term too); rfl must
+\ then reduce Decidable.decide True d, which d, a free variable, blocks.
+\ Pinned Lean refuses the proof with "Tactic `rfl` failed: The left-hand
+\ side", and so does LeanForth (error 97). The goal's lines that follow
+\ differ only in the printer's notation (Lean's decide True and true,
+\ LeanForth's Decidable.decide True d and Bool.true): the first line is
+\ compared.
+\ Lean: theorem w_li_statement (d : Decidable True) : decide True = true := by rfl
+theorem w_li_statement
+  True Decidable explicit: d  True Decidable.decide Bool.true =
+:= by
+  by-rfl
+end w_li_statement

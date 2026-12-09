@@ -1,0 +1,12 @@
+\ Lean: theorem simp_literal (a c : Nat) (h : a * 6 = c) : a * (2 * 3) = c := by
+\         simp only [h]
+\ Lean unifies 6 with 2 * 3 at reducible transparency (isDefEqOffsetNat's
+\ evalNat, whose arms simp batch 2 ported: until then LeanForth answered
+\ not supported yet, 99, as u-literal.lf); the term is pinned Lean's.
+theorem simp_literal
+  Nat explicit: a  Nat explicit: c
+  a 6 * c = explicit: h
+  a 2 3 * * c =
+:= by
+  by-simp-only[ ' h ]
+end simp_literal

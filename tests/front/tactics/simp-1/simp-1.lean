@@ -1,9 +1,10 @@
 -- Pinned Lean twins of tests/front/tactics/simp-1/*.lf (plan row FE9, simp slice SL1a-1:
 -- simp only on the target): tactic_check.py --lean writes simp-1.golden from this file's
--- terms, which LeanForth's must equal node for node. u_def and u_literal are the texts
--- LeanForth answers 99 (not supported yet) for; Lean accepts them (u_at, accepted since slice
--- SL1a-2, is tests/front/tactics/simp-2/'s simp_at_defeq; simp_hyp_true, once u_hyp_prop, is
--- accepted since simp family slice 4b: a perm rule is refused at a rewrite, not when added).
+-- terms, which LeanForth's must equal node for node. u_def is the text LeanForth answers 99
+-- (not supported yet) for; Lean accepts it (u_at, accepted since slice SL1a-2, is
+-- tests/front/tactics/simp-2/'s simp_at_defeq; simp_hyp_true, once u_hyp_prop, is accepted
+-- since simp family slice 4b: a perm rule is refused at a rewrite, not when added;
+-- simp_literal, once u_literal, since simp batch 2's evalNat arms).
 import Lean
 open Lean Meta Elab Tactic
 set_option linter.unusedVariables false
@@ -43,7 +44,7 @@ theorem simp_hyp_true (h : True) : True := by
   simp only [h]
 theorem u_def (a : Nat) : Nat.add a 0 = a := by
   simp only [Nat.add]
-theorem u_literal (a c : Nat) (h : a * 6 = c) : a * (2 * 3) = c := by
+theorem simp_literal (a c : Nat) (h : a * 6 = c) : a * (2 * 3) = c := by
   simp only [h]
 
 def pl (l : Level) : String := match l.toNat with
@@ -72,5 +73,5 @@ def dump (n : Name) : MetaM Unit := do
   for n in [``simp_add_zero, ``simp_hyp, ``simp_hyp_whole, ``simp_true, ``simp_self,
       ``simp_symm, ``simp_prop, ``simp_same_head, ``simp_mul_zero, ``simp_mul_one,
       ``simp_mul_one_twice, ``simp_zero_add_mul_one, ``simp_sub_self, ``simp_chain,
-      ``simp_one_mul, ``simp_hyp_true, ``u_def, ``u_literal] do
+      ``simp_one_mul, ``simp_hyp_true, ``u_def, ``simp_literal] do
     dump n

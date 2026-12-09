@@ -8,8 +8,10 @@ tests/front/elab-dump.fs's local-instances-dump, which prints each binder's name
 accepted theorem's type and value equal pinned Lean's node for node: the instance a statement
 or a tactic takes is the same local (of two, the newer; a local before a global one).
 
-UNSUPPORTED: u-li-statement.lf, which Lean refuses (its rfl cannot reduce decide True with a
-local instance) and LeanForth's rfl answers not supported yet (93); u-li-pi-goal.lf, whose
+WRONG: w-li-statement.lf, which Lean refuses (its rfl cannot reduce decide True with a local
+instance), and LeanForth too (97, since simp batch 2's isDefEqProj; 93, not supported yet,
+before), its first line compared (the goal's printing differs in notation only).
+UNSUPPORTED: u-li-pi-goal.lf, whose
 goal DecidableEq α is a pi (133, the implicit-lambda test; the search would answer 117),
 which Lean accepts; u-li-detail.lf, a binder named __x, which Lean makes an implementation
 detail and no local instance (139)."""
@@ -30,10 +32,10 @@ FILES = [(D + "li-statement.lf", ["li_beq", "li_dec", "li_default", "li_shadow",
                                 "li_exact"])]
 SYNTH = "failed to synthesize instance of type class"
 WRONG = [(D + "w-li-none.lf", 125, SYNTH, "  Decidable p"),
-         (D + "w-li-other.lf", 125, SYNTH, "  Decidable p")]
+         (D + "w-li-other.lf", 125, SYNTH, "  Decidable p"),
+         (D + "w-li-statement.lf", 97, "Tactic `rfl` failed: The left-hand side", "")]
 NOT_YET = "not supported yet"
-UNSUPPORTED = [(D + "u-li-statement.lf", 93, NOT_YET), (D + "u-li-pi-goal.lf", 133, NOT_YET),
-               (D + "u-li-detail.lf", 139, NOT_YET)]
+UNSUPPORTED = [(D + "u-li-pi-goal.lf", 133, NOT_YET), (D + "u-li-detail.lf", 139, NOT_YET)]
 
 if __name__ == "__main__":
     tactic_check.main("local-instances", FILES, WRONG, UNSUPPORTED, env=ENV,
