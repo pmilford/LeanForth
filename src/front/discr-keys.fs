@@ -174,7 +174,7 @@ end-structure
   tuck elab-key-arity! tuck elab-key-ref! outcome-ok ;
 \ A constant the data lacks that the environment has (a definition of the
 \ LeanForth text, review M3 of 2026-12-04): Lean's key .const name n
-\ (Main.lean:286) as the foreign key of its name, which equals another
+\ (Main.lean:290) as the foreign key of its name, which equals another
 \ key exactly when that names the same constant; one no declaration has
 \ is invalid (lf-menv-find's outcome).
 : dk-foreign-key ( name n -- k outcome )
