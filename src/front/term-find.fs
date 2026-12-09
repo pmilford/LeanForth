@@ -2,8 +2,8 @@
 \ predicate on leaves): a bottom-up walk (front/dag-walk.fs, heap stacks,
 \ a memo per node) whose image is 1 where a leaf passes, the or of the
 \ two parts' at a binary node (application, binders, let, projection).
-\ A smart-unfolding annotation (core/annotations.fs) is a leaf: the test
-\ sees it.
+\ A smart-unfolding annotation (core/annotations.fs) is a leaf to the
+\ first three entries below: the test sees it; the fourth walks its child.
 \ lf-term-holds? ( term xt -- flag outcome ), xt ( leaf -- flag ): ok, or
 \ full when the walk's heap blocks are refused (dag-walk.fs's outcomes).
 \ lf-term-holds-with? ( term x xt -- flag outcome ), xt ( x leaf -- x
