@@ -109,7 +109,7 @@
 \ Untrusted front-end code: only the kernel's check of a finished term
 \ decides anything.
 \ State: the record df and the slabs de-frames, de-cells, de-saved and
-\ de-args (a spine's scratch within one step), in the checker context
+\ de-spine (a spine's scratch within one step), in the checker context
 \ (ADR 0009); one unification at a time per
 \ context, but for the synthesis hooks (synth.fs), which unify while
 \ this machine is set aside on de-saved.
@@ -961,9 +961,9 @@ defer de-proj-delta-x ( -- )
   de-y lf-name-generation @ de-x lf-meta-head lf-const-slot lf-cref-pairs lf-cref-new ;
 : de-ctor-const ( -- c flag )   \ mkConst c sTypeFn.constLevels!
   de-cref if lf-cterm-new if drop true else false then else false then de-made ;
-\ mkAppN f e.getAppArgs, e's arguments taken into de-args.
-1 cells context-slab: de-args
-: de-with-args ( f e -- f' flag ) de-args lf-meta-app-args-of de-must ;
+\ mkAppN f e.getAppArgs, e's arguments taken into de-spine.
+1 cells context-slab: de-spine
+: de-with-args ( f e -- f' flag ) de-spine lf-meta-app-args-of de-must ;
 : de-single-assign ( s' -- )
   de-ctor-const 0= if 2drop exit then de-x de-with-args 0= if 2drop exit then
   de-s lf-term-app de-made 0= if 2drop exit then
