@@ -183,7 +183,7 @@ reason = "M1: ?n * 0 has no value in Lean's evalNat (an unassigned metavariable 
 id = "evalnat-part-summed"
 file = "src/front/nat-offset.fs"
 old = ''': no-calc ( op -- v flag ) cells no-calcs + @ >r no-vals2 r> execute ;'''
-new = ''': no-calc ( op -- v flag ) drop no-vals2 no-add2 ;'''
+new = ''': no-calc ( op -- v flag ) drop no-vals2 u+? ;'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "M1: an operation other than addition whose operands all have values gets their sum as its value (2 * 3 would be 5)"
 
