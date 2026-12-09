@@ -163,8 +163,35 @@ T{ add0-i lf-simp-data-entry drop dup lf-simp-thm-usable sth sth-checked @ -> tr
 1 add0-keys# !
 T{ add0-i lf-simp-data-entry drop ' lf-simp-thm-usable thrown1 -> outcome-unsupported }T
 7 add0-keys# !
-T{ add0-i simp-lemma-keys 2dup sth-keys= add0-i simp-lemma-keys 2dup 1- sth-keys= -> true false }T
-T{ add0-i simp-lemma-keys s" Nat.zero_add" rec-of simp-lemma-keys sth-keys= -> false }T
+T{ add0-i simp-lemma-keys 2dup elab-keys-compare -> elab-keys-same }T
+T{ add0-i simp-lemma-keys s" Nat.zero_add" rec-of simp-lemma-keys elab-keys-compare
+   -> elab-keys-differ }T
+\ A record wider than its statement's keys (Lean's no_index, which the
+\ export drops; SIMP_DATA.md §4's wide rule; simp batch 2, task A): the
+\ first Nat of Nat.add_zero's keys (HAdd.hAdd Nat Nat Nat * * 0) made a
+\ star by hand is used (unsupported before task A); made an other key,
+\ it differs: unsupported. The walk with the wide record: x + 0 is x,
+\ the tree built from the record's keys. A bracket rule of the lemma
+\ takes the record's keys too, so it replaces the value in place: the
+\ post tree's values as many as before (under the keys recomputed it
+\ would add one). The record put back after.
+: add0-key1 ( -- addr ) add0-i simp-lemma-keys drop 1+ ek ;
+create key1-kept /ek allot
+: key1-as ( tag -- ) add0-key1 dup /ek erase ek-tag ! ;
+: key1-back ( -- ) key1-kept add0-key1 /ek move ;
+add0-key1 key1-kept /ek move
+T{ key1-kept ek-tag @ elab-key-const = -> true }T
+elab-key-star key1-as
+T{ add0-i lf-simp-data-entry drop dup lf-simp-thm-usable sth sth-checked @ -> true }T
+lf-simp-default
+T{ x+0 simp -> x0 lf-simp-none }T
+: add0-vals# ( -- n )
+  add0-i simp-lemma-keys drop lf-simp-post lf-rix-force drop lf-simp-post lf-dtree-vals# ;
+lf-simp-default
+T{ add0-vals# s" Nat.add_zero" decl true lf-simp-add-decl add0-vals# = -> true }T
+elab-key-other key1-as
+T{ add0-i lf-simp-data-entry drop ' lf-simp-thm-usable thrown1 -> outcome-unsupported }T
+key1-back
 \ A perm lemma (none in Init; this one marked by hand): unsupported (acLt).
 : add0-perm ( -- a-addr ) add0-i ssl ssl-perm ;
 true add0-perm !
@@ -267,6 +294,13 @@ T{ s" Nat explicit: a a 0 + a =" s" by-simp[ ' Nat.add ]" ran-as -> 99 }T
 T{ s" True ¬ explicit: h 1 2 =" s" by-simp at[ h ]" ran-as -> 0 }T
 T{ s" True explicit: h True" s" by-simp at[ h ]" ran-as -> 500 }T
 T{ s" Nat explicit: a a 0 + a = explicit: h a 1 * a =" s" by-simp at[ * ]" ran-as -> 0 }T
+\ simp [f] of a definition of the text (dbl, put before the theorem):
+\ closed, simp only's set and the default one, its constant keyed by its
+\ name (discr-keys.fs's foreign key; simp batch 2, task A: 93 before).
+s" def dbl Nat explicit: n Nat := n n Nat.add end dbl " tt-prelude 2!
+: dbl-goal ( -- c-addr u ) s" Nat explicit: n ' dbl n $ n n Nat.add =" ;
+T{ dbl-goal s" by-simp-only[ ' dbl ]" ran-as dbl-goal s" by-simp[ ' dbl ]" ran-as -> 0 0 }T
+0 0 tt-prelude 2!
 \ Data without the default set: unsupported.
 elab-reset
 T{ ' lf-simp-default catch lf-meta-outcome -> outcome-unsupported }T

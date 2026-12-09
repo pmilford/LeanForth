@@ -901,21 +901,15 @@ end-structure
 \ ---- Keys (front/elab-keys.fs): "star", "other", "arrow", or an object
 \ of one of four forms. A constant no declaration has is, while
 \ elab-foreign is set, a foreign key whose text is its name's parts, each
-\ as 32-bit fields (lib/u32.fs's u32-le!): 0, the length and the bytes of
-\ a string, or 1 and the number.
+\ as 32-bit fields (elab-keys.fs's elab-text-str-part and
+\ elab-text-num-part, which elab-key-foreign-new shares): 0, the length
+\ and the bytes of a string, or 1 and the number.
 create ed-word-names  s" star" counted, s" other" counted, s" arrow" counted, 0 0 counted,
 create ed-word-tags  elab-key-star , elab-key-other , elab-key-arrow ,
 : ed-key-word ( item -- outcome )
   ed-word-names ed-choice ok-then? if cells ed-word-tags + @ elab-key-new nip then ;
-: ed-text-u32 ( u -- outcome )
-  4 elab-text-room ok-then? if u32-le! outcome-ok else nip then ;
-: ed-text-bytes ( c-addr u -- outcome )
-  dup elab-text-room ok-then? if swap move outcome-ok else nip nip then ;
-: ed-foreign-text ( item -- outcome )
-  ed-view json-text@ 0 ed-text-u32 ok-then2? 0= if exit then
-  dup ed-text-u32 ok-then2? if ed-text-bytes then ;
-: ed-foreign-number ( item -- outcome )
-  ed-u32 ok-then? 0= if exit then 1 ed-text-u32 ok-then? if ed-text-u32 then ;
+: ed-foreign-text ( item -- outcome ) ed-view json-text@ elab-text-str-part ;
+: ed-foreign-number ( item -- outcome ) ed-u32 ok-then? if elab-text-num-part then ;
 : ed-foreign-part ( item -- outcome )
   dup ed-string? if ed-foreign-text exit then ed-foreign-number ;
 : ed-foreign-key ( index -- k outcome )
@@ -942,9 +936,9 @@ create ed-word-tags  elab-key-star , elab-key-other , elab-key-arrow ,
 \ set): a foreign key whose text is 2, the field and the structure's
 \ parts, and whose arity field is Lean's Key.arity, one more than its
 \ arguments.
-: ed-idx-text ( value -- outcome ) c" idx" ed-member ed-u32 ok-then? if ed-text-u32 then ;
+: ed-idx-text ( value -- outcome ) c" idx" ed-member ed-u32 ok-then? if elab-text-u32 then ;
 : ed-proj-text ( value -- outcome )
-  2 ed-text-u32 ok-then? 0= if exit then dup ed-idx-text ok-then? 0= if exit then
+  2 elab-text-u32 ok-then? 0= if exit then dup ed-idx-text ok-then? 0= if exit then
   c" proj" ed-member ['] ed-foreign-part ed-array-items ;
 : ed-proj-arity ( k value -- outcome )
   c" arity" ed-member ed-u32 ok-then? 0= if nip exit then
@@ -962,7 +956,7 @@ create ed-word-tags  elab-key-star , elab-key-other , elab-key-arrow ,
 \ A texted key: its text kept first, then the key.
 : ed-text-key ( c-addr u tag -- outcome )
   elab-key-new ok-then? 0= if nip nip exit then
-  dup elab-key-text-start -rot ed-text-bytes
+  dup elab-key-text-start -rot elab-text-bytes
   ok-then? if elab-key-text-end outcome-ok then ;
 : ed-digits ( index -- c-addr u outcome )
   ed-text if 2dup canonical-natural? if outcome-ok exit then 2drop then 0 0 ed-malformed ;

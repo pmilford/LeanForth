@@ -1,0 +1,20 @@
+\ simp [f] of a definition of the text (simp batch 2, task A; review M3
+\ of 2026-12-04): its equation dbl.eq_1 is realized (eqns.fs), and a
+\ constant of the text is keyed by its name (discr-keys.fs's foreign key,
+\ Lean's .const dbl 1), so the rule's left side dbl n meets the goal's
+\ (until task A: not supported yet, 93, no key for dbl).
+\ Lean: def dbl (n : Nat) : Nat := Nat.add n n
+\       theorem s_text (n : Nat) : dbl n = Nat.add n n := by
+\         simp only [dbl]
+def dbl
+  Nat explicit: n
+  Nat
+:= n n Nat.add
+end dbl
+
+theorem s_text
+  Nat explicit: n
+  ' dbl n $ n n Nat.add =
+:= by
+  by-simp-only[ ' dbl ]
+end s_text

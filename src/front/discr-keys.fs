@@ -5,7 +5,9 @@
 \ go into front/elab-keys.fs's store, where the elaboration data keeps
 \ the instances' keys, so a key made here compares with a data key by
 \ elab-key=; a constant's key names the declaration of the data's stage
-\ (elab-decl-of), a query's free variable has its own tag.
+\ (elab-decl-of), a constant the data lacks but the environment has (a
+\ definition of the LeanForth text) is a foreign key of its name
+\ (elab-key-foreign-new), a query's free variable has its own tag.
 \ - lf-dt-path ( type -- k n outcome ): mkPath (Main.lean:329), at
 \   reducible transparency: the n keys of type from key k, in Lean's
 \   order (a key, then the terms it has: a constant's arguments, first to
@@ -58,8 +60,9 @@
 \ inferType, getFunInfoNArgs) are.
 \ Outcomes: ok; lf-meta-stuck as above (Meta layer only); unsupported;
 \ exhausted when meta-config.fs's budget runs out (one step a key);
-\ invalid for a constant the data's stage lacks or a term that is not
-\ live; full when a store or the heap has no room. Untrusted.
+\ invalid for a constant no declaration has, a structure the data's stage
+\ lacks or a term that is not live; full when a store or the heap has no
+\ room. Untrusted.
 \ State: the record dk (the key being made) and the slabs dk-cells
 \ (todo list cells), dk-args (a spine's arguments, the last first) and
 \ dk-kinds (the head's binder kinds), in the checker context (ADR 0009).
@@ -169,9 +172,18 @@ end-structure
 : dk-ref-key ( d n tag -- k outcome )
   dk-new ok-then? 0= if nip nip no-result exit then
   tuck elab-key-arity! tuck elab-key-ref! outcome-ok ;
+\ A constant the data lacks that the environment has (a definition of the
+\ LeanForth text, review M3 of 2026-12-04): Lean's key .const name n
+\ (Main.lean:286) as the foreign key of its name, which equals another
+\ key exactly when that names the same constant; one no declaration has
+\ is invalid (lf-menv-find's outcome).
+: dk-foreign-key ( name n -- k outcome )
+  lf-meta-spend? if elab-key-foreign-new else 2drop -1 outcome-exhausted then ;
+: dk-text-key ( name n -- k outcome )
+  over lf-menv-find nip dup ok? if drop dk-foreign-key else nip nip no-result then ;
 : dk-const-key ( const n -- k outcome )
-  swap lf-const-name dk-declared ok-then? if swap elab-key-const dk-ref-key else nip
-  no-result then ;
+  swap lf-const-name dup lf-menv-data-decl if nip swap elab-key-const dk-ref-key exit then
+  swap dk-text-key ;
 : dk-fvar-key ( fvar n -- k outcome ) elab-key-fvar dk-ref-key ;
 : dk-idx! ( leaf k -- k ) tuck swap lf-proj-idx swap elab-key-idx! ;
 : dk-proj-key ( leaf n -- k outcome )

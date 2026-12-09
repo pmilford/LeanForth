@@ -19,7 +19,9 @@
 \   simp-data.fs's simp-defeq?); its perm flag isPerm (291, below) of
 \   its sides, after the keys as Lean does: rewrite.fs refuses a perm
 \   theorem only where it would rewrite (acLt, Rewrite.lean:141, not
-\   ported until SL3d). lf-simp-add-decl ( d post -- ): the
+\   ported until SL3d). A rule of a lemma the default set holds takes
+\   its record's keys when they are wider (Lean's no_index), so it
+\   replaces the value in place. lf-simp-add-decl ( d post -- ): the
 \   same with origin .decl d post false. lf-simp-thm-of ( d -- t ): a
 \   record of declaration d in no tree (origin .decl d, rfl its defeq
 \   tag), the theorem tryTheorem? is given directly (Meta.unfold's pre,
@@ -65,9 +67,9 @@
 \ outcome ), the record of a lemma value of the data (a left-out one with
 \ no proof, its rfl flag true); lf-simp-thm-usable ( t -- ), run before a
 \ theorem is tried: a left-out lemma unsupported, a data lemma's keys
-\ recomputed once (sth-decl-keys) and compared with its record's (any
-\ difference unsupported, Lean's no_index included), a perm one
-\ unsupported; lf-simp-unfold? ( d -- flag ), isDeclToUnfold (662) of a
+\ recomputed once (sth-decl-keys) and compared with its record's
+\ (elab-keys-compare: the same, or wider, Lean's no_index, the record's
+\ used; a difference unsupported), a perm one unsupported; lf-simp-unfold? ( d -- flag ), isDeclToUnfold (662) of a
 \ declaration: one simp [f] put in toUnfold (lf-simp-add-unfold ( d -- ),
 \ addDeclToUnfoldCore 654, un-erasing it) or a simp_unfold record of the
 \ default set's data, and not erased since (eraseCore of its .decl origin
@@ -284,8 +286,19 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-constant lf-tag-fvar lf-tag-mvar lf-tag-
 : sth-keys-rooted ( d post -- d post k n perm )
   over sth-decl-keys 2over swap sth-forced ;
 : sth-decl-record ( o d post k -- t k ) >r sth-decl-flags swap sth-origin-of r> ;
+\ A rule of a lemma the default set holds (the record sth-claim found):
+\ its record's keys when they are wider than those recomputed (Lean's
+\ no_index, an mdata node the export drops: Lean made both from the
+\ annotated statement), so the rule replaces the value in place; else
+\ those recomputed.
+: sth-record ( t -- i ) sth sth-data @ 1- ;
+: sth-recorded ( t -- k n ) sth-record simp-lemma-keys ;
+: sth-wide-record? ( t k n -- t k n flag )
+  2 pick sth sth-data @ 0> 0= if false exit then
+  2 pick sth-recorded 2over elab-keys-compare elab-keys-wider = ;
+: sth-rule-keys ( t k n -- t k' n' ) sth-wide-record? if 2drop dup sth-recorded then ;
 : lf-simp-add-decl-as ( d post o -- )
-  -rot sth-keys-rooted 2>r sth-decl-record 2r> sth-perm! sth-insert ;
+  -rot sth-keys-rooted 2>r sth-decl-record 2r> sth-perm! sth-rule-keys sth-insert ;
 : lf-simp-add-decl ( d post -- ) over false lf-simp-decl-origin lf-simp-add-decl-as ;
 : lf-simp-thm-of ( d -- t )
   dup false lf-simp-decl-origin swap false sth-decl-flags tuck sth sth-origin ! ;
@@ -324,21 +337,18 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-constant lf-tag-fvar lf-tag-mvar lf-tag-
   >r swap r@ sth sth-fill r@ sth sth-proof! r> outcome-ok ;
 \ Before a lemma is tried: one the library lacks unsupported (its
 \ statement is unknown); a data lemma's keys recomputed from its proof's
-\ statement once, which must be its record's (a recorded star where the
-\ statement gives a term, Lean's no_index, is not supported yet); a perm
-\ lemma unsupported (acLt, slice SL3d).
-\ Two key sequences (k, n keys; k', n') equal key for key (review L2: on
-\ lib/outcome.fs's all?).
-: sth-key-at= ( k k' i -- k k' flag ) >r 2dup r@ + swap r> + elab-key= ;
-: sth-keys= ( k n k' n' -- flag )
-  rot over <> if 2drop drop false exit then ['] sth-key-at= all? nip nip ;
-: sth-record ( t -- i ) sth sth-data @ 1- ;
-: sth-same-keys ( t -- )
-  dup sth-record simp-lemma-keys rot lf-simp-thm-proof sth-decl-keys drop sth-keys=
-  0= if lf-unported then ;
+\ statement once, against its record's (elab-keys.fs's
+\ elab-keys-compare): the same, or wider, a recorded star where the
+\ statement gives a term (Lean's no_index, an mdata node the export
+\ drops; SIMP_DATA.md §4, the wide rule), the record's keys used, as the
+\ tree holds them; a difference unsupported; a perm lemma unsupported
+\ (acLt, slice SL3d).
+: sth-keys-usable ( t -- )
+  dup sth-recorded rot lf-simp-thm-proof sth-decl-keys drop elab-keys-compare
+  elab-keys-differ = if lf-unported then ;
 : sth-check ( t -- )
   dup sth-record simp-lemma-perm? if lf-unported then
-  dup sth-same-keys true swap sth sth-checked ! ;
+  dup sth-keys-usable true swap sth sth-checked ! ;
 : lf-simp-thm-usable ( t -- )
   dup sth sth-data @ dup 0< if lf-unported then
   0= over sth sth-checked @ or if drop exit then sth-check ;

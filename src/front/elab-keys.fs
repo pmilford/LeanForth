@@ -42,21 +42,47 @@
 \ without the structure), elab-key-idx! ( i k -- ); a texted key's text
 \ is every byte added between elab-key-text-start ( k -- ) and
 \ elab-key-text-end ( k -- ), each run of bytes by elab-text-room
-\ ( n -- addr outcome ), whose addr is valid until the next room;
-\ elab-keys-clear ( -- ) forgets every key and text; elab-keys-mark
+\ ( n -- addr outcome ), whose addr is valid until the next room, or by
+\ elab-text-bytes ( c-addr u -- outcome ) and elab-text-u32 ( u --
+\ outcome ) (a 32-bit field, lib/u32.fs's u32-le!); a foreign key's name
+\ is its parts, first to last, each elab-text-str-part ( c-addr u --
+\ outcome ) (0, the length and the bytes) or elab-text-num-part ( u --
+\ outcome ) (1 and the number, below 2^32); elab-key-foreign-new ( name
+\ n -- k outcome ) is the foreign key of the context's name (core/
+\ names.fs) applied to n arguments (a constant the data lacks, as a
+\ definition of the LeanForth text: front/discr-keys.fs), unsupported
+\ for a number part of 2^32 or more; elab-keys-clear ( -- ) forgets every
+\ key and text; elab-keys-mark
 \ ( -- keys texts ) and elab-keys-drop ( keys texts -- ) forget those made
 \ since the mark. A query's free variable has its own tag, elab-key-fvar
 \ (its term in the declaration field), which no data key has. Outcomes (ADR 0008):
 \ ok, or full when the heap has no room.
+\ Comparing two paths, each one term (elab-one-term?; unchecked):
+\   elab-keys-compare ( k n k' n' -- r ) elab-keys-same when they are
+\                                 equal key for key; elab-keys-wider
+\                                 when the first has a star wherever
+\                                 they differ, over a term of the second
+\                                 that is no star (Lean's no_index: the
+\                                 export drops the annotation, so keys
+\                                 recomputed from its types are
+\                                 narrower than Lean's recorded ones;
+\                                 docs/design/SIMP_DATA.md §4, the wide
+\                                 rule); elab-keys-differ otherwise
+\ Example: a recorded path HAdd.hAdd Nat Nat Nat * * * against the one
+\ recomputed, HAdd.hAdd Nat Nat Nat * * 0, is wider; the other way round
+\ it differs.
 \
 \ State: two context slabs: elab-keys (four cells a key: tag, arity
 \ field, declaration or text offset, field index or text length) and
 \ elab-texts (bytes). Requires lib/slab.fs and hash32.fs through lib.fs
-\ and context.fs. Loads in decimal whatever BASE is, then restores it.
+\ and context.fs, lib/u32.fs and core/names.fs. Loads in decimal
+\ whatever BASE is, then restores it.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/lib.fs
 require ../lib/hash32.fs
+require ../lib/u32.fs
+require ../core/names.fs
 
 0 constant elab-key-star    1 constant elab-key-other   2 constant elab-key-lit
 3 constant elab-key-str     4 constant elab-key-const   5 constant elab-key-arrow
@@ -106,6 +132,28 @@ end-structure
   loop 0= ;
 : elab-term-end ( k -- k' ) 1 begin over ek-term-step swap 1+ swap dup 0= until drop ;
 
+\ Comparing two paths: the second walked key by key beside the first's
+\ next key k. An equal key steps both by one; a star of the first over a
+\ term of the second that is no star steps the second past that term. m
+\ counts the first's keys not found equal, its stars that covered a
+\ term: 0 at the end is the same path, more a wider one (below 0 the
+\ first ran past its end: it was no term).
+0 constant elab-keys-same   1 constant elab-keys-wider   2 constant elab-keys-differ
+: ek-covers? ( k i -- flag ) elab-key-star? 0= swap elab-key-star? and ;
+: ek-term-span ( i -- u ) dup elab-term-end swap - ;
+\ -1 when key k equals key i, the keys of the term at i when k covers
+\ it, else 0.
+: ek-class ( k i -- c ) 2dup ek-covers? if nip ek-term-span else elab-key= then ;
+: ek-take ( k m -- k+1 m k ) swap 1+ swap over 1- ;   \ the first's next key
+: ek-count ( m c -- m' u ) tuck 0< + swap abs ;     \ an equal key counted
+: ek-walk ( k m end' k' -- m' true | false )   \ false at the first difference
+  ?do ek-take i ek-class ?dup 0= if 2drop false unloop exit then ek-count +loop
+  nip true ;
+: ek-verdict ( m -- r )
+  dup 0< if drop elab-keys-differ exit then 0> elab-keys-wider and ;
+: elab-keys-compare ( k n k' n' -- r )
+  bounds ek-walk if ek-verdict else elab-keys-differ then ;
+
 \ Making keys and texts.
 : elab-key-new ( tag -- k outcome )
   1 elab-keys slab-claim dup ok? 0= if nip nip no-result exit then
@@ -118,6 +166,26 @@ end-structure
 : ek-texts# ( -- n ) elab-texts slab-count ;
 : elab-key-text-start ( k -- ) ek-texts# swap ek ek-ref ! ;
 : elab-key-text-end ( k -- ) ek dup ek-ref @ ek-texts# swap - swap ek-extra ! ;
+: elab-text-bytes ( c-addr u -- outcome )
+  dup elab-text-room ok-then? if swap move outcome-ok else nip nip then ;
+: elab-text-u32 ( u -- outcome ) 4 elab-text-room ok-then? if u32-le! outcome-ok else nip then ;
+: elab-text-str-part ( c-addr u -- outcome )
+  0 elab-text-u32 ok-then2? 0= if exit then dup elab-text-u32 ok-then2? if elab-text-bytes then ;
+: elab-text-num-part ( u -- outcome ) 1 elab-text-u32 ok-then? if elab-text-u32 then ;
+\ A foreign key of a name: its parts, first to last (part j is the
+\ ancestor depth-1-j components up).
+: ek-num-part ( u -- outcome )
+  dup u32-mask u> if drop outcome-unsupported else elab-text-num-part then ;
+: ek-part ( id -- outcome )
+  dup lf-name-str? if lf-name-text elab-text-str-part else lf-name-payload ek-num-part then ;
+: ek-part-at ( name j -- name outcome )
+  over lf-name-depth swap - 1- over swap lf-name-ancestor ek-part ;
+: ek-name-text ( k name -- k outcome )
+  over elab-key-text-start ['] lf-name-depth ['] ek-part-at ok-each-of ;
+: elab-key-foreign-new ( name n -- k outcome )
+  elab-key-foreign elab-key-new ok-then? 0= if nip nip no-result exit then
+  tuck elab-key-arity! swap ek-name-text ok-then? if dup elab-key-text-end outcome-ok
+  else no-result then ;
 : elab-keys-clear ( -- ) elab-keys slab-clear elab-texts slab-clear ;
 \ Keys made for a while (front/discr-keys.fs's paths and query keys): a
 \ mark of the keys and texts so far, and forgetting all made after it.
