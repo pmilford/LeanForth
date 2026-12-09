@@ -50,3 +50,20 @@ old = ''': u^? ( a b -- v flag ) over 2 u< if u^-unit true else u^-loop then ;''
 new = ''': u^? ( a b -- v flag ) u^-loop ;'''
 test = "timeout 20 $GFORTH tests/lib/ucell.fs"
 reason = "simp-match-fix (review B2): a base of 1 multiplies b times (1^top runs for ages) instead of answering at once"
+
+# ---- src/front/defeq.fs: isDefEqOffsetNat's named slots (review M1)
+[[fault]]
+id = "fix-off-value-none-taken"
+file = "src/front/defeq.fs"
+old = '''  de-value-of 0= if 2drop false exit then 0= if drop de-off-undef false exit then true ;'''
+new = '''  de-value-of 0= if 2drop false exit then drop true ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "simp-match-fix (review M1): a side evalNat gives no value is compared as if its (garbage) value were one, where Lean's isDefEqOffsetNat answers undef"
+
+[[fault]]
+id = "fix-off-slots-swapped"
+file = "src/front/defeq.fs"
+old = '''  off-t de-off@ off-k1 de-off@ off-s de-off@ off-k2 de-off@ ;'''
+new = '''  off-s de-off@ off-k1 de-off@ off-t de-off@ off-k2 de-off@ ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "simp-match-fix (review M1): isDefEqOffsetNat's two offsets compared with their terms swapped (s' + k1 against t' + k2)"

@@ -129,7 +129,7 @@ reason = "B2: isOffset? answers some (e, 0) for a term with no layer (Lean: none
 [[fault]]
 id = "b2-values-unequal"
 file = "src/front/defeq.fs"
-old = '''  4 de-off-at de-off-free = lf-lb de-off-const de-off-test ;'''
-new = '''  4 de-off-at de-off-free <> lf-lb de-off-const de-off-test ;'''
+old = '''  off-v1 de-off@ de-off-free = lf-lb de-off-const de-off-test ;'''
+new = '''  off-v1 de-off@ de-off-free <> lf-lb de-off-const de-off-test ;'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "B2: two values compare unequal when equal (0 against Nat.zero)"

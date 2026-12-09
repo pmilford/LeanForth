@@ -806,13 +806,22 @@ defer de-iso-k ( r -- )
   else de-iso-end then ;
 is de-iso-k
 : de-iso ( -- ) de-iso-step de-iso-walk ;
-\ isDefEqOffset's activation keeps in its cells from x: isOffset? of t
-\ (the term and offset at 0 and 1), of s (2, 3), t's value (4).
-: de-off-at ( i -- x ) de-x + de-cell @ ;
-: de-off-side ( e i k -- ) de-then de-x + ['] de-iso de-invoke ;
+\ isDefEqOffset's activation keeps in its cells from x, by slot: isOffset?
+\ of t (the term off-t, the offset off-k1), of s (off-s, off-k2), t's
+\ value (off-v1).
+0 constant off-t  1 constant off-k1  2 constant off-s  3 constant off-k2
+4 constant off-v1
+: de-off@ ( slot -- x ) de-x + de-cell @ ;
+: de-off-both@ ( -- a k1 b k2 )
+  off-t de-off@ off-k1 de-off@ off-s de-off@ off-k2 de-off@ ;
+: de-off-side ( e slot k -- ) de-then de-x + ['] de-iso de-invoke ;
 : de-off-undef ( -- ) lf-lb-undef de-cells-return ;
-: de-off-keep ( v -- ) 4 de-x + de-cell ! ;
+: de-off-keep ( v -- ) off-v1 de-x + de-cell ! ;
 : de-off-free ( -- ) de-x de-truncate ;
+\ evalNat of a side: its value and true; false when it has none (the
+\ answer undef, given) or the step failed (the machine aborted).
+: de-off-value? ( e -- v true | false )
+  de-value-of 0= if 2drop false exit then 0= if drop de-off-undef false exit then true ;
 : de-off-k ( r -- )
   lf-lb-true = 0= if lf-lb-undef de-return exit then
   de-x 0< if de-y de-return else de-x de-y ['] de-pass de-solve then ;
@@ -822,22 +831,21 @@ is de-iso-k
   drop de-t de-infer 0= if drop exit then lf-meta-nat de-must 0= if 2drop exit then
   ['] de-off-k de-solve de-deeper ;
 : de-off-k2 ( r -- )   \ t is s' + k1; s an offset, a value or neither
-  lf-lb-true = if 0 de-off-at 1 de-off-at 2 de-off-at 3 de-off-at de-off-free
-    de-off-both de-off-test exit then
-  de-s de-value-of 0= if 2drop exit then 0= if drop de-off-undef exit then
-  de-off-keep 0 de-off-at 1 de-off-at 4 de-off-at de-off-free de-off-value de-off-test ;
+  lf-lb-true = if de-off-both@ de-off-free de-off-both de-off-test exit then
+  de-s de-off-value? 0= if exit then
+  off-t de-off@ off-k1 de-off@ rot de-off-free de-off-value de-off-test ;
 : de-off-k3 ( r -- )   \ t is the value v1; s an offset, a value or neither
-  lf-lb-true = if 4 de-off-at 2 de-off-at 3 de-off-at de-off-free
+  lf-lb-true = if off-v1 de-off@ off-s de-off@ off-k2 de-off@ de-off-free
     de-value-off de-off-test exit then
-  de-s de-value-of 0= if 2drop exit then 0= if drop de-off-undef exit then
-  4 de-off-at de-off-free = lf-lb de-off-const de-off-test ;
+  de-s de-off-value? 0= if exit then
+  off-v1 de-off@ de-off-free = lf-lb de-off-const de-off-test ;
 : de-off-k1 ( r -- )
-  lf-lb-true = if de-s 2 ['] de-off-k2 de-off-side exit then
-  de-t de-value-of 0= if 2drop exit then 0= if drop de-off-undef exit then
-  de-off-keep de-s 2 ['] de-off-k3 de-off-side ;
+  lf-lb-true = if de-s off-s ['] de-off-k2 de-off-side exit then
+  de-t de-off-value? 0= if exit then
+  de-off-keep de-s off-s ['] de-off-k3 de-off-side ;
 : de-offset ( -- )
   de-cells slab-count df df-x ! 5 de-claim nip 0= if exit then
-  de-t 0 ['] de-off-k1 de-off-side ;
+  de-t off-t ['] de-off-k1 de-off-side ;
 
 \ ---- isDefEqLateSpecialCases (ExprDefEq.lean:2373): isDefEqProjInst
 \ (2356; unsupported at instances or implicit transparency where a side's
