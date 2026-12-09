@@ -71,11 +71,11 @@ defer lf-delta-unfolded ( e -- )   \ a trace's hook; nothing by default
 ' drop is lf-delta-unfolded
 : dd-noted ( e e' flag -- e' flag ) rot over if lf-delta-unfolded else drop then ;
 : dd-unfold ( e -- e' flag )
-  dup ['] lf-meta-unfold de-mode-at de-must and dd-noted ;
-: dd-core ( e -- e' flag ) ['] lf-whnf-core de-mode-at de-must ;
+  dup ['] lf-meta-unfold de-mode-at c" unfoldDefinition?" de-as de-must and dd-noted ;
+: dd-core ( e -- e' flag ) ['] lf-whnf-core de-mode-at c" whnfCore" de-as de-must ;
 : dd-compare ( t s -- ) ['] de-pass de-solve ;
 : dd-undef ( -- ) lf-lb-undef de-return ;
-: dd-flag ( flag outcome -- flag ) de-must and ;
+: dd-flag ( flag outcome -- flag ) c" lazy delta: declaration facts" de-as de-must and ;
 : dd-same-head? ( a b -- flag ) lf-meta-head swap lf-meta-head de-same-const? ;
 
 \ ---- Candidates in x and y.
@@ -109,7 +109,7 @@ defer lf-delta-unfolded ( e -- )   \ a trace's hook; nothing by default
   over lf-hint-regular = if nip exit then drop lf-hint-abbrev = if max-n else -1 then ;
 : dd-key ( d -- key )
   dup lf-menv-hint-known? if lf-menv-hint dd-rank exit then
-  drop outcome-unsupported de-abort 0 ;
+  drop c" lazy delta: a text declaration's hints" de-refuse 0 ;
 : dd-first-t ( -- ) ['] dd-heads dd-t-or ;
 : dd-first-s ( -- ) ['] dd-heads dd-s-or ;
 : dd-mvars? ( -- flag ) de-t lf-meta-mvar-free? de-s lf-meta-mvar-free? and 0= ;
@@ -178,7 +178,7 @@ constant dd-false-tags
     >r drop r@ dd-other r> endcase ;
 : dd-verdict ( outcome -- flag )
   dup outcome-rejected = if drop false exit then
-  dup ok? if drop true else de-abort false then ;
+  c" lazy delta: isSimple" de-as dup ok? if drop true else de-abort false then ;
 : dd-simple? ( e -- flag )
   df df-fuel @ dd-walker walk-budget drop ['] dd-visit dd-walker walk-run
   dd-walker walk-fuel @ df df-fuel ! dd-verdict ;
@@ -192,7 +192,8 @@ constant dd-false-tags
   dup lf-menv-proj-fn? dd-flag 0= if drop false exit then
   lf-menv-proj-class? dd-flag df df-mode @ lf-tr-reducible = and ;
 : dd-nontrivial? ( d -- flag )
-  dup lf-menv-hint-known? 0= if drop outcome-unsupported de-abort false exit then
+  dup lf-menv-hint-known? 0= if drop c" lazy delta: a text declaration's hints" de-refuse
+  false exit then
   dup lf-menv-hint over lf-hint-regular = if nip dd-regular exit then
   drop lf-hint-abbrev = if dd-abbrev else drop false then ;
 : dd-heuristic? ( -- flag )

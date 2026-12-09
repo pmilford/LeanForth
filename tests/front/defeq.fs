@@ -66,6 +66,21 @@ T{ 1 lf-defeq-fuel! succ fk app succ fx app dq 0 lf-defeq-fuel! -> false outcome
 T{ 2 lf-defeq-fuel! fk fk dq 0 lf-defeq-fuel! -> true outcome-ok }T
 T{ clean? -> true }T
 
+\ ---- lf-defeq-why (simp batch 2, B1): the step that refused an
+\ unsupported answer (isDefEqNat: 3 =?= Nat.succ (Nat.succ (Nat.succ
+\ Nat.zero)), as check_defeq.py's gap); empty after true, false and
+\ invalid (an invalid call after an unsupported one too); "a Meta step"
+\ when no step named itself (the record set by hand, then put back).
+: why= ( c-addr u -- flag ) lf-defeq-why compare 0= ;
+: lit3 ( -- t t' ) 3 nlit succ succ succ zero app app app ;
+T{ lit3 dq s" isDefEqNat" why= -> false outcome-unsupported true }T
+T{ fk fk dq lf-defeq-why nip fk fx dq lf-defeq-why nip -> true outcome-ok 0 false outcome-ok 0 }T
+T{ lit3 dq 2drop -1 fk dq lf-defeq-why nip -> false outcome-invalid 0 }T
+: unnamed? ( -- flag )
+  df df-why @ 0 df df-why ! outcome-unsupported df df-outcome ! s" a Meta step" why=
+  swap df df-why ! outcome-ok df df-outcome ! ;
+T{ unnamed? -> true }T
+
 \ ---- Answers kept or rolled back: a true answer keeps its assignments,
 \ a false or failed one none (checkpointDefEq).
 T{ own-mark ?n fk dq ?n inst fk = own-back -> true outcome-ok true }T
@@ -152,7 +167,8 @@ T{ own-mark lf-tr-none lf-defeq-mode! ?n fk dq own-back own-mark lf-tr-all lf-de
   lf-defeq-elab lf-defeq-flags! ;
 T{ ?t fk app ?t fx app lf-defeq-elab lf-defeq-const or with-flags
    -> false outcome-unsupported }T
-T{ ?t fk app succ fk app lf-defeq-const with-flags -> false outcome-unsupported }T
+T{ ?t fk app succ fk app lf-defeq-const with-flags s" processAssignment (constApprox)" why=
+   -> false outcome-unsupported true }T
 T{ ?o fk lf-defeq-elab lf-defeq-stuck or with-flags -> false lf-meta-stuck }T
 T{ ?o fk lf-defeq-elab lf-defeq-stuck or with-flags outcome-sane -> false outcome-invalid }T
 T{ ?o fk guarded clean? own-mark ?n fk guarded ?n lf-mvar-value nip own-back
@@ -410,11 +426,12 @@ T{ stale xs 0 fk chk rot drop ?n xs 0 fdead chk rot drop
    -> false outcome-invalid false outcome-invalid }T
 \ A quasi-pattern (k is in ?t's scope) needs isTypeCorrect: unsupported.
 T{ ?t fk app succ fk app lf-defeq-elab lf-defeq-quasi or with-flags
-   -> false outcome-unsupported }T
+   s" processAssignment (quasi-pattern)" why= -> false outcome-unsupported true }T
 \ processAssignment' after a level comparison that failed on a level
 \ metavariable (Sort (?u + 1) against Prop): unsupported, never retried.
 : rec-prop ( -- t ) rec nat l0 sort lam app eqab app nat l0 sort 0 bv lam lam app zero app ;
-T{ ?M rec-prop dq ?M free? -> false outcome-unsupported true }T
+T{ ?M rec-prop dq ?M free? s" processAssignment' (level taint)" why=
+   -> false outcome-unsupported true true }T
 \ At reducible transparency an implicit argument is compared at implicit
 \ (withImplicitConfig), where Nat.add and Nat.mul are delta candidates
 \ (lazy delta, S2 merge A: neither constant unfolds, false); at reducible
@@ -425,13 +442,14 @@ T{ lf-tr-reducible lf-defeq-mode! s" Nat.add" refl-of s" Nat.mul" refl-of dq
    -> false outcome-ok false outcome-ok }T
 \ The instance argument of k + x compared at implicit: instHAdd Nat
 \ instAddNat unfolds there to its constructor (true); at reducible alone
-\ the two instances differ with a definition at the head (the hint table:
-\ unsupported).
+\ instHAdd stays, against HAdd.mk with fields: structure eta with fields
+\ (unsupported; lf-defeq-why names it).
 : hadd-mk ( -- inst ) l0 l0 l0 3 s" HAdd.mk" cn nat app nat app nat app
   nat nat l0 1 s" Add.add" cn nat app 0 s" instAddNat" cn app 1 bv app 0 bv app lam lam app ;
 : inst-nat ( -- inst ) l0 1 s" instHAdd" cn nat app 0 s" instAddNat" cn app ;
 T{ lf-tr-reducible lf-defeq-mode! inst-nat fk fx hadd-by hadd-mk fk fx hadd-by dq
-   inst-nat hadd-mk dq lf-tr-default lf-defeq-mode! -> true outcome-ok false outcome-unsupported }T
+   inst-nat hadd-mk dq lf-tr-default lf-defeq-mode! s" isDefEqEtaStruct (fields)" why=
+   -> true outcome-ok false outcome-unsupported true }T
 \ isDefEqMVarSelf: a read-only ?t (one depth deeper) is false even under
 \ constApprox.
 T{ deeper ?t fk app ?t fx app lf-defeq-elab lf-defeq-const or with-flags
@@ -444,7 +462,8 @@ T{ deeper ?t fk app ?t fx app lf-defeq-elab lf-defeq-const or with-flags
 : hint-dq ( -- flag outcome )
   lf-tr-reducible lf-defeq-mode! 0 s" Nat.add" cn fk dq lf-tr-default lf-defeq-mode! ;
 T{ elab-init-only? hint-dq -> true false outcome-ok }T
-T{ 2 elab elab-modules# ! hint-dq 1 elab elab-modules# ! -> false outcome-unsupported }T
+T{ 2 elab elab-modules# ! hint-dq 1 elab elab-modules# ! s" tryUnificationHints" why=
+   -> false outcome-unsupported true }T
 \ A Not side has Init's hint as candidate (review of small tactics 2, B2):
 \ at reducible, ¬ a = b against Iff (a = b) (a = b), either way round, is
 \ false as Lean's (the check a = b → False =?= Iff .. fails, Iff being an
@@ -509,15 +528,21 @@ T{ 2 elab elab-modules# ! lf-defeq-elab lf-defeq-stuck or hint-twin lf-defeq-ela
   is lf-meta-synth-pending lf-tr-reducible lf-defeq-mode! deeper ?r rec-major
   0 s" Nat.add" cn lf-defeq-elab lf-defeq-stuck or with-flags shallower
   lf-tr-default lf-defeq-mode! ['] de-synth-later is lf-meta-synth-pending ;
-T{ ' synth-yes synth-twin ' synth-no synth-twin
-   -> false outcome-unsupported false lf-meta-stuck }T
+T{ ' synth-yes synth-twin s" unstuckMVar" why= ' synth-no synth-twin
+   -> false outcome-unsupported true false lf-meta-stuck }T
+\ lf-defeq-why of a hook that refused: its own step (synthPending), or
+\ the step of the nested unification that refused (isDefEqNat); a hook
+\ that answered leaves none.
+: synth-nested ( mvar -- flag outcome ) drop lit3 dq ;
+T{ ' de-synth-later synth-twin s" synthPending" why= ' synth-nested synth-twin
+   s" isDefEqNat" why= -> false outcome-unsupported true false outcome-unsupported true }T
 \ getFunInfo's kinds come from the declared type: a store binder that
 \ the binder table names may be another binder's (the store shares equal
 \ nodes), so unsupported, here and through isDefEqArgs.
 : imp! ( pi -- pi ) dup 0 lf-binder-implicit lf-pres-binder! drop ;
 nat punit tpi imp! mv-natural lf-mvar-new made constant ?imp
-T{ ?imp 1 lf-meta-fun-info nip ?imp fk app ?imp fx app dq
-   -> outcome-unsupported false outcome-unsupported }T
+T{ ?imp 1 lf-meta-fun-info nip ?imp fk app ?imp fx app dq s" getFunInfoNArgs" why=
+   -> outcome-unsupported false outcome-unsupported true }T
 \ A constructor short of its arguments is no structure eta; a proof
 \ argument is skipped (Lean's answer, though e and p.1 differ in type).
 T{ fp 0 0 2 s" Prod.mk" cn nat app nat app fa app dq -> false outcome-ok }T

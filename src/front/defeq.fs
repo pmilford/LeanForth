@@ -95,6 +95,12 @@
 \ scope that cannot be closed. On any failure every assignment made is
 \ rolled back, every new depth left; after every call the local context
 \ and its view are as on entry (binders' free variables dropped).
+\ lf-defeq-why ( -- c-addr u ): after an unsupported answer, the step
+\ that refused (the first one named: a Lean function, with the case, or
+\ the Meta call that answered unsupported; "a Meta step" for an unnamed
+\ one; a failed synthesis hook's own step, else synthPending); empty
+\ after any other answer. A diagnosis for harnesses (simp-init.fs): it
+\ changes no answer.
 \ Untrusted front-end code: only the kernel's check of a finished term
 \ decides anything.
 \ State: the record df and the slabs de-frames, de-cells and de-saved,
@@ -149,6 +155,7 @@ begin-structure /df
   field: df-taint    \ a false level comparison may have left assignments
   field: df-view0    \ the local context on entry
   field: df-mark0    \ and the term mark (lf-lctx-drop's) on entry
+  field: df-why      \ the step that refused: a counted string, or 0
 end-structure
 /df context-record: df
 8 cells constant de-regs
@@ -178,6 +185,14 @@ end-structure
 : de-next! ( state -- ) df df-next ! ;
 : de-aborted? ( -- flag ) df df-next @ de-done = ;
 : de-abort ( outcome -- ) de-aborted? if drop exit then df df-outcome ! de-done de-next! ;
+\ The reason of an unsupported answer (lf-defeq-why), named just before
+\ the abort it explains; the first one named stays.
+: de-why! ( cstr -- ) de-aborted? df df-why @ or if drop else df df-why ! then ;
+: de-refuse ( cstr -- ) de-why! outcome-unsupported de-abort ;
+: de-as ( outcome cstr -- outcome ) over outcome-unsupported = if de-why! else drop then ;
+: de-why ( -- cstr ) df df-why @ ?dup 0= if c" a Meta step" then ;
+: lf-defeq-why ( -- c-addr u )
+  df df-outcome @ outcome-unsupported = if de-why count else 0 0 then ;
 : de-must ( x outcome -- x flag ) dup ok? if drop true else de-abort false then ;
 : de-made ( x true | false -- x flag ) dup 0= if outcome-full de-abort -1 swap then ;
 : de-return ( r -- ) de-aborted? if drop exit then df df-result ! de-ret de-next! ;
@@ -263,7 +278,8 @@ defer de-top-x ( -- )     \ isDefEq: isExprDefEqAux under a checkpoint
 : de-pi? ( t -- flag ) lf-tag-pi lf-meta-tag? ;
 \ A constant's declaration: none for an unknown name; a declaration that
 \ could not be decoded (full, unsupported) aborts with its outcome.
-: de-decl ( const -- d true | false ) lf-meta-const-known de-must drop ;
+: de-decl ( const -- d true | false )
+  lf-meta-const-known c" getConstInfo" de-as de-must drop ;
 : de-kind? ( head kind -- flag )
   over de-const? if swap de-decl if lf-menv-kind = else drop false then
   else 2drop false then ;
@@ -273,26 +289,27 @@ defer de-top-x ( -- )     \ isDefEq: isExprDefEqAux under a checkpoint
   else drop false then ;
 : de-eqv-of ( a b -- flag ) lf-meta-eqv dup ok? if drop else de-abort drop false then ;
 : de-eqv? ( -- flag ) de-t de-s de-eqv-of ;
-: de-inst ( t -- t' ) lf-instantiate-mvars de-must drop ;
+: de-inst ( t -- t' ) lf-instantiate-mvars c" instantiateMVars" de-as de-must drop ;
 \ A Meta call at the activation's transparency (Lean's withTransparency,
 \ meta-config.fs's lf-meta-at), the configured one restored after.
 : de-mode-at ( i*x xt -- j*x ) df df-flags @ df df-mode @ lf-meta-with ;
 \ whnfCoreAtDefEq, whnfCore and whnf at the activation's transparency,
 \ whnfD at default (whnf.fs).
-: de-whnf ( t -- t' flag ) ['] lf-whnf-core-at-defeq de-mode-at de-must ;
-: de-whnf-c ( t -- t' flag ) ['] lf-whnf-core de-mode-at de-must ;
-: de-whnf-m ( t -- t' flag ) ['] lf-meta-whnf de-mode-at de-must ;
+: de-whnf ( t -- t' flag )
+  ['] lf-whnf-core-at-defeq de-mode-at c" whnfCoreAtDefEq" de-as de-must ;
+: de-whnf-c ( t -- t' flag ) ['] lf-whnf-core de-mode-at c" whnfCore" de-as de-must ;
+: de-whnf-m ( t -- t' flag ) ['] lf-meta-whnf de-mode-at c" whnf" de-as de-must ;
 \ inferType, at default transparency or above (withInferTypeConfig); a
 \ literal's type is Nat (infer.fs has no literal case).
 : de-infer-mode ( -- mode )
   df df-mode @ dup lf-tr-default lf-tr-lt? if drop lf-tr-default then ;
 : de-infer ( t -- type flag )
   dup lf-term-tag@ lf-tag-lit = if drop lf-meta-nat de-must exit then
-  ['] lf-infer de-infer-mode lf-meta-at de-must ;
+  ['] lf-infer de-infer-mode lf-meta-at c" inferType" de-as de-must ;
 : de-free-mvar? ( t -- flag )
   dup lf-mvar? 0= if drop false exit then
   dup de-assignable-mvar? swap lf-meta-unassigned? and ;
-: de-whnf-d ( type -- type' flag ) lf-meta-whnf-d de-must ;
+: de-whnf-d ( type -- type' flag ) lf-meta-whnf-d c" whnfD" de-as de-must ;
 
 \ ---- Level lists (isListLevelDefEqAux): pairwise, Lean's way with no
 \ checkpoint of its own; a false pair that held an assignable level
@@ -302,7 +319,8 @@ defer de-top-x ( -- )     \ isDefEq: isExprDefEqAux under a checkpoint
 : de-level-taint ( l r -- )
   de-may-assign? swap de-may-assign? or if true df df-taint ! then ;
 : de-level-defeq? ( l r -- flag )
-  2dup lf-meta-level-defeq dup ok? 0= if de-abort drop 2drop false exit then drop
+  2dup lf-meta-level-defeq c" isLevelDefEq" de-as
+  dup ok? 0= if de-abort drop 2drop false exit then drop
   dup if nip nip exit then drop de-level-taint false ;
 : de-level-pair ( c1 c2 i -- flag )
   tuck lf-const-level@ >r lf-const-level@ r> de-level-defeq? ;
@@ -322,11 +340,12 @@ defer de-top-x ( -- )     \ isDefEq: isExprDefEqAux under a checkpoint
   de-t de-infer 0= if drop exit then de-s de-infer 0=
   if 2drop exit then ['] de-pass de-solve ;
 : de-pi-check ( -- )
-  de-t de-infer 0= if drop exit then dup lf-meta-is-prop de-must 0= if 2drop exit then
+  de-t de-infer 0= if drop exit then dup lf-meta-is-prop c" isProp" de-as de-must
+  0= if 2drop exit then
   if de-s de-infer 0= if 2drop exit then ['] de-pass de-solve
   else drop lf-lb-undef de-return then ;
 : de-pirrel ( -- )
-  de-t lf-meta-proof-quick de-must 0= if drop exit then
+  de-t lf-meta-proof-quick c" isProofQuick" de-as de-must 0= if drop exit then
   case lf-lb-false of lf-lb-undef de-return endof  lf-lb-true of de-pi-types endof
     lf-lb-undef of de-pi-check endof endcase ;
 
@@ -389,7 +408,7 @@ is de-bind-dom
 \ flag stuck? (raised by the caller), the rest skipped as Lean's throw
 \ skips it.
 : de-stuck-mvar ( t -- mvar true | false )
-  lf-whnf-stuck dup ok? 0= if nip de-abort false exit then drop ;
+  lf-whnf-stuck c" getStuckMVar?" de-as dup ok? 0= if nip de-abort false exit then drop ;
 : de-opaque? ( mvar -- flag ) lf-mvar-kind if mv-opaque = else true then ;
 \ The synthesis hooks (S1 appendix D): Lean's synthPending
 \ (SynthInstance.lean:1037) and synthInstance (ExprDefEq.lean:626),
@@ -421,8 +440,12 @@ defer lf-meta-synth ( type -- inst flag outcome )
   de-saved slab-count de-out-df ['] de-out-frames ok-and ['] de-out-cells ok-and
   dup ok? if nip exit then swap de-saved slab-cut ;
 : de-back ( -- ) de-cells de-in-slab de-frames de-in-slab df /df cell / de-in ;
+\ A hook that failed leaves its nested unification's reason (de-why!), a
+\ hook that answered none.
+: de-kept ( flag outcome cstr -- flag outcome ) over ok? if drop 0 then df df-why ! ;
 : de-nested ( mvar xt -- flag outcome )
-  de-aside dup ok? 0= if nip nip false swap exit then drop catch de-back throw ;
+  de-aside dup ok? 0= if nip nip false swap exit then drop
+  catch df df-why @ de-back swap throw de-kept ;
 : de-pending ( mvar -- flag outcome ) ['] lf-meta-synth-pending de-nested ;
 : de-class? ( mvar -- flag ) lf-mvar-type drop lf-meta-class-none? 0= ;
 \ synthPending: true when it filled the metavariable, a failure aborts.
@@ -431,8 +454,8 @@ defer lf-meta-synth ( type -- inst flag outcome )
 \ isDefEqOnFailure would compare again (unstuckMVar): not ported.
 : de-synth-try ( mvar -- flag )
   dup de-opaque? if drop false exit then dup de-class? 0= if drop false exit then
-  de-pending ok-then? 0= if de-abort false then ;
-: de-synth-pending ( mvar -- ) de-synth-try if outcome-unsupported de-abort then ;
+  de-pending c" synthPending" de-as ok-then? 0= if de-abort false then ;
+: de-synth-pending ( mvar -- ) de-synth-try if c" unstuckMVar" de-refuse then ;
 : de-try-synth ( t -- ) de-stuck-mvar if de-synth-try drop then ;
 : de-older? ( mvar -- flag ) lf-mvar-depth if lf-mctx-depth < else false then ;
 : de-unstuck ( t -- stuck? )
@@ -474,8 +497,8 @@ defer lf-meta-synth ( type -- inst flag outcome )
   dup de-other swap lf-meta-whnf-r ['] de-not-ok ok-apply ['] de-candidate ok-apply2 ;
 : de-hints ( t -- )
   dup lf-mvar? if drop exit then dup de-hint-key? 0= if drop exit then
-  de-hint-free? ok-then? 0= if de-abort exit then
-  0= if outcome-unsupported de-abort then ;
+  de-hint-free? c" tryUnificationHints" de-as ok-then? 0= if de-abort exit then
+  0= if c" tryUnificationHints" de-refuse then ;
 : de-stuck-either ( -- stuck? )
   de-t de-unstuck ?dup if exit then de-aborted? if false exit then de-s de-unstuck ;
 : de-on-failure ( -- stuck? )
@@ -497,7 +520,8 @@ defer lf-meta-synth ( type -- inst flag outcome )
     de-push 0= if unloop false exit then loop true ;
 \ m, the parameters getFunInfoNArgs finds for t's head and n arguments.
 : de-args-info ( n -- flag )
-  de-t lf-meta-head swap lf-meta-fun-info de-must if de-push else drop false then ;
+  de-t lf-meta-head swap lf-meta-fun-info c" getFunInfoNArgs" de-as de-must
+  if de-push else drop false then ;
 : de-args-arrays ( -- flag )
   de-t de-a-n de-push-args if de-s de-a-n de-push-args else false then ;
 : de-args-layout ( -- flag )
@@ -569,7 +593,8 @@ defer de-args-post ( -- )
 \ assigned meanwhile, which checkAssignment's checks rule out):
 \ unsupported; a full store stays full.
 : de-assign-failed ( outcome -- )
-  dup outcome-invalid = if drop outcome-unsupported then de-abort ;
+  dup outcome-invalid = if drop outcome-unsupported then
+  c" assign (refused)" de-as de-abort ;
 : de-assign-now ( -- )
   de-t de-s lf-mvar-assign dup ok? if drop lf-lb-true de-return else de-assign-failed
   then ;
@@ -598,7 +623,7 @@ defer de-args-post ( -- )
     lf-tag-mvar of de-adm-mvar endof  lf-lb-true swap endcase ;
 : de-adm-step ( e -- e' lbool )
   dup lf-meta-mvar-free? if lf-lb-true exit then
-  dup lf-let? if outcome-unsupported de-abort lf-lb-false exit then
+  dup lf-let? if c" checkTypesAndAssign (a let)" de-refuse lf-lb-false exit then
   dup lf-term-tag@ de-adm-node ;
 : de-admissible? ( v -- flag )
   begin de-adm-step dup lf-lb-undef = while drop repeat nip lf-lb-true = ;
@@ -608,7 +633,8 @@ defer de-args-post ( -- )
 : de-inst-synth ( -- ) de-mark? if de-t de-pending de-synth-k then ;
 : de-inst-k ( r -- )
   lf-lb-true = if de-assign-now exit then
-  de-t lf-mvar-type drop de-pi? if outcome-unsupported de-abort else de-inst-synth then ;
+  de-t lf-mvar-type drop de-pi? 0= if de-inst-synth exit then
+  c" checkTypesAndAssign (an instance's pi type)" de-refuse ;
 : de-inst-types ( -- )
   de-t lf-mvar-type 0= if outcome-invalid de-abort exit then
   de-s de-infer 0= if 2drop exit then ['] de-inst-k de-solve lf-tr-instances df df-mode
@@ -642,14 +668,16 @@ defer de-args-post ( -- )
   tuck swap de-pa-dup? if drop false exit then de-scope 0= lf-defeq-quasi de-flag? or ;
 : de-pa-locals? ( -- flag ) false de-pa-n 0 ?do i de-pa-arg @ de-scope or loop ;
 : de-pa-check ( v -- v' flag )
-  de-mvar de-pa-args lf-meta-pattern! lf-meta-check-assignment de-must
+  de-mvar de-pa-args lf-meta-pattern! lf-meta-check-assignment
+  c" checkAssignment" de-as de-must
   0= if drop false then ;
 : de-pa-types ( v -- )
   de-mvar swap ['] de-cells-return de-then ['] de-check-types de-invoke ;
 \ Quasi-patterns need Lean's isTypeCorrect: not ported.
 : de-pa-abstract ( v -- )
   >r de-pa-args r> lf-meta-mk-lambda de-must 0= if drop exit then
-  de-pa-locals? if drop outcome-unsupported de-abort exit then de-pa-types ;
+  de-pa-locals? if drop c" processAssignment (quasi-pattern)" de-refuse exit then
+  de-pa-types ;
 \ constApprox's default case with no arguments: ?m := v once more
 \ checked; with arguments only under constApprox (not ported).
 : de-assign-const ( -- )
@@ -657,7 +685,7 @@ defer de-args-post ( -- )
   else drop lf-lb-false de-cells-return then ;
 : de-const-approx ( -- )
   de-pa-n 0= if de-assign-const exit then
-  lf-defeq-const de-flag? if outcome-unsupported de-abort
+  lf-defeq-const de-flag? if c" processAssignment (constApprox)" de-refuse
   else lf-lb-false de-cells-return then ;
 \ First-order approximation (foApprox), v head-beta reduced in de-y:
 \ ?m a1 .. an =?= f b is an =?= b and ?m a1 .. an-1 =?= f under a
@@ -674,11 +702,11 @@ defer de-args-post ( -- )
 \ needed (not ported).
 : de-fo-fail ( -- )
   de-pa-n 0> de-y de-head-defn? and
-  if outcome-unsupported de-abort else de-const-approx then ;
+  if c" processAssignment (foApprox: v unfolded)" de-refuse else de-const-approx then ;
 : de-fo-k ( r -- ) lf-lb-true = if lf-lb-true de-cells-return else de-fo-fail then ;
 : de-fo ( -- )
   lf-defeq-fo de-flag? 0= if de-const-approx exit then
-  de-s lf-meta-head-beta de-must 0= if drop exit then df df-y !
+  de-s lf-meta-head-beta c" headBeta" de-as de-must 0= if drop exit then df df-y !
   de-pa-n 0> de-y lf-meta-app? and 0= if de-fo-fail exit then
   ['] de-fo-k de-then de-fo-lhs de-y ['] de-fo-aux de-invoke ;
 : de-pa-final ( -- )
@@ -695,7 +723,7 @@ defer de-args-post ( -- )
 : de-pa2-retry ( v' -- )
   dup de-s de-eqv-of if drop lf-lb-false de-return exit then
   dup de-t de-eqv-of if drop lf-lb-true de-return exit then
-  df df-taint @ if drop outcome-unsupported de-abort exit then
+  df df-taint @ if drop c" processAssignment' (level taint)" de-refuse exit then
   de-t swap ['] de-pass de-then ['] de-assign de-invoke ;
 : de-pa2-k ( r -- )
   dup lf-lb-true = if de-return exit then
@@ -706,7 +734,7 @@ defer de-args-post ( -- )
 : de-ms-k ( r -- )
   lf-lb-true = if lf-lb-true de-return exit then
   de-mvar de-assignable-mvar? 0= if lf-lb-false de-return exit then
-  lf-defeq-const de-flag? if outcome-unsupported de-abort
+  lf-defeq-const de-flag? if c" isDefEqMVarSelf (constApprox)" de-refuse
   else lf-lb-false de-return then ;
 : de-mvar-self ( -- )
   de-t lf-meta-args# de-s lf-meta-args# <> if lf-lb-false de-return exit then
@@ -774,7 +802,7 @@ defer de-args-post ( -- )
 \ none); type inference refuses such a term before the late step.
 : de-proj-class? ( t -- flag )
   lf-meta-head dup de-const? 0= if drop false exit then
-  de-decl dup if drop lf-menv-proj-class? de-must and then ;
+  de-decl dup if drop lf-menv-proj-class? c" projection facts" de-as de-must and then ;
 : de-str? ( t -- flag ) lf-term-tag@ lf-tag-str = ;
 : de-of-list? ( t -- flag ) lf-meta-head s" String.ofList" lf-meta-const-named? ;
 : de-str-list? ( a b -- flag ) de-of-list? swap de-str? and ;
@@ -784,7 +812,7 @@ defer de-args-post ( -- )
 \ a library one not decoded for want of room) ends the comparison with
 \ that outcome.
 : de-named-data ( name -- data true | false )
-  lf-menv-find de-must if de-data true else drop false then ;
+  lf-menv-find c" getConstInfo" de-as de-must if de-data true else drop false then ;
 : de-ctor-fields ( name -- n|-1 )
   de-named-data if lf-ict-fields lf-more-field else -1 then ;
 : de-unit-data? ( data -- flag )
@@ -797,15 +825,18 @@ defer de-args-post ( -- )
 : de-proj-inst? ( -- flag )
   de-mode-inst? 0= if false exit then de-t de-proj-class? de-s de-proj-class? or ;
 : de-late-unit ( type -- ) de-s de-infer 0= if 2drop exit then ['] de-late-u de-solve ;
+: de-late-refused? ( -- flag )
+  de-proj-inst? if c" isDefEqProjInst" de-refuse true exit then
+  de-string-lit? dup if c" isDefEqStringLit" de-refuse then ;
 : de-late ( -- )
-  de-proj-inst? de-string-lit? or if outcome-unsupported de-abort exit then
-  de-late-type 0= if drop exit then
+  de-late-refused? if exit then de-late-type 0= if drop exit then
   dup de-unit-type? if de-late-unit else drop lf-lb-undef de-return then ;
 
 \ ---- Delta candidates, isDefEqNat, isDefEqEtaStruct.
 : de-delta? ( t -- flag )
   lf-meta-head dup de-const? 0= if drop false exit then
-  lf-const-name df df-mode @ lf-menv-unfoldable de-must if nip else 2drop true then ;
+  lf-const-name df df-mode @ lf-menv-unfoldable c" getUnfoldableConst?" de-as de-must
+  if nip else 2drop true then ;
 : de-nat-name? ( const -- flag ) lf-const-name lf-nat-name? ;
 : de-nat-op? ( t -- flag )
   dup lf-meta-args# 1 3 within 0= if drop false exit then
@@ -829,7 +860,7 @@ defer de-args-post ( -- )
   dup de-ctor? 0= if 2drop 0 exit then over de-ctor? if 2drop 0 exit then
   dup lf-meta-head de-ctor-arity over lf-meta-args# <> if 2drop 0 exit then
   nip lf-meta-head dup de-induct-nonrec? 0= if drop 0 exit then
-  de-ctor-fields-of 0= if 1 else outcome-unsupported de-abort 0 then ;
+  de-ctor-fields-of 0= if 1 else c" isDefEqEtaStruct (fields)" de-refuse 0 then ;
 
 \ ---- isDefEqQuick.
 defer de-quick-x ( -- )
@@ -939,14 +970,14 @@ defer de-quick-x ( -- )
 \ structure eta.
 : de-delta-none ( -- )
   de-t de-delta? de-s de-delta? or
-  if outcome-unsupported de-abort else lf-lb-undef de-return then ;
+  if c" isDefEqDelta (not loaded)" de-refuse else lf-lb-undef de-return then ;
 defer de-delta-x ( -- )
 ' de-delta-none is de-delta-x
 : de-delta-k ( r -- ) ['] de-exp-es de-undef-do ;
 : de-exp-delta ( -- ) ['] de-delta-k ['] de-delta-x de-call ;
 : de-exp-o ( r -- ) ['] de-exp-delta de-undef-do ;
 : de-exp-nat ( -- )
-  de-nat-unported? if outcome-unsupported de-abort exit then
+  de-nat-unported? if c" isDefEqNat" de-refuse exit then
   ['] de-exp-o ['] de-offset de-call ;
 : de-changed? ( t' s' -- t' s' flag ) over de-t de-eqv-of 0= over de-s de-eqv-of 0= or ;
 \ Both sides by whnf ( t -- t' flag ): when either changes,
@@ -981,6 +1012,7 @@ defer de-delta-x ( -- )
 ' de-top is de-top-x
 : de-config ( -- )
   lf-meta-config df df-mode ! df df-flags ! outcome-ok df df-outcome ! false df df-taint !
+  0 df df-why !
   df df-limit @ ?dup 0= if lf-defeq-default-fuel then df df-fuel !
   lf-lb-undef df df-result ! ;
 : de-start ( t s -- )
@@ -993,8 +1025,10 @@ defer de-delta-x ( -- )
   if drop false outcome-invalid exit then lf-lb-true = outcome-ok ;
 : de-finish ( -- flag outcome )
   df df-outcome @ ok? if de-answer else de-unwind false df df-outcome @ then de-leave ;
+: de-invalid ( t s -- flag outcome )
+  2drop outcome-invalid df df-outcome ! false outcome-invalid ;
 : lf-meta-defeq ( t s -- flag outcome )
-  2dup lf-term-pair-valid? 0= if 2drop false outcome-invalid exit then
+  2dup lf-term-pair-valid? 0= if de-invalid exit then
   de-start ['] de-loop catch ?dup if de-unwind de-leave throw then de-finish ;
 \ isDefEqGuarded (Basic.lean:2546): the stuck signal answers false; every
 \ other failure passes on.
