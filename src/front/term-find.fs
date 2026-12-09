@@ -14,6 +14,10 @@
 \ the same with every node shown to the test, the term itself and each
 \ binary node too (Lean's Expr.find? with a predicate on any expression,
 \ for instance a let node; review s3a-decide B2), each node once.
+\ lf-term-holds-through? ( term xt -- flag outcome ), xt ( leaf -- flag ):
+\ lf-term-holds? with each annotation entered as Lean's Expr.find? goes
+\ into mdata: its child is walked, the annotation never shown to the
+\ test (binder-hint.fs's hasBinderNameHint; re-check R2 of 2026-12-09).
 \ Users: meta-tactic/goal.fs and tactic-core.fs (open holes, outside variables),
 \ meta-tactic/rewrite.fs, meta-tactic/apply.fs, telescope.fs,
 \ app-builder.fs, front/whnf.fs (dite in a matcher's value,
@@ -27,6 +31,7 @@
 
 require ../lib/lib.fs
 require ../core/terms.fs
+require ../core/annotations.fs
 require ./dag-walk.fs
 
 begin-structure /tf
@@ -36,12 +41,6 @@ begin-structure /tf
 end-structure
 /tf context-record: tf
 
-: tf-undone ( child walk -- child true | false )
-  over swap dw-done? if drop false else true then ;
-: tf-pending ( node walk -- child true | false )
-  over lf-term-binary? 0= if 2drop false exit then
-  over lf-term-first@ over tf-undone if nip nip true exit then
-  swap lf-term-second@ swap tf-undone ;
 \ The test's answer on a node (a leaf, or any node for lf-term-holds-node?).
 : tf-leaf ( node -- 0|1 ) tf tf-x @ swap tf tf-test @ execute nip 1 and ;
 : tf-build ( node walk -- 0|1 )
@@ -50,12 +49,19 @@ end-structure
 \ is its own answer or its parts'.
 : tf-build-node ( node walk -- 0|1 )
   over lf-term-binary? if over tf-leaf >r dw-part-images r> or or else drop tf-leaf then ;
-: tf-walk! ( build -- )
-  tf tf-walk tuck dw-build ! ['] tf-pending over dw-pending !
-  lf-term-base lf-term-count @ + swap dw-size ! ;
-: tf-run ( term x xt build -- flag outcome )
-  tf-walk! tf tf-test ! tf tf-x ! tf tf-walk dw-run swap 0<> swap ;
-: lf-term-holds-with? ( term x xt -- flag outcome ) ['] tf-build tf-run ;
+\ With annotations entered: an annotation's child is its one part, the
+\ child's image its own.
+: tf-pending-in ( node walk -- child true | false )
+  over lf-annot? if swap lf-annot-child swap dw-want else dw-want-binary then ;
+: tf-build-in ( node walk -- 0|1 )
+  over lf-annot? if swap lf-annot-child swap dw-image else tf-build then ;
+: tf-run ( term x xt build pending -- flag outcome )
+  tf tf-walk dw-on-terms drop tf tf-test ! tf tf-x ! tf tf-walk dw-run swap 0<> swap ;
+: lf-term-holds-with? ( term x xt -- flag outcome )
+  ['] tf-build ['] dw-want-binary tf-run ;
 : tf-bare ( xt leaf -- xt flag ) over execute ;
 : lf-term-holds? ( term xt -- flag outcome ) ['] tf-bare lf-term-holds-with? ;
-: lf-term-holds-node? ( term xt -- flag outcome ) ['] tf-bare ['] tf-build-node tf-run ;
+: lf-term-holds-node? ( term xt -- flag outcome )
+  ['] tf-bare ['] tf-build-node ['] dw-want-binary tf-run ;
+: lf-term-holds-through? ( term xt -- flag outcome )
+  ['] tf-bare ['] tf-build-in ['] tf-pending-in tf-run ;

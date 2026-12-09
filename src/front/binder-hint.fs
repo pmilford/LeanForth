@@ -5,9 +5,9 @@
 \ (simp/rewrite.fs; Simp/Rewrite.lean:152) and rw (meta-tactic/
 \ rewrite.fs; Meta/Tactic/Rewrite.lean:54) resolve it in their result.
 \ - lf-has-binder-name-hint? ( e -- flag ): e holds the constant
-\   binderNameHint (hasBinderNameHint: find? with isConstOf). An
-\   annotation is opaque to it, as to term-find.fs's walks: only the
-\   smart-unfolding bodies of the elaboration data carry one.
+\   binderNameHint (hasBinderNameHint: find? with isConstOf), inside an
+\   annotation too, as find? goes into mdata (term-find.fs's
+\   lf-term-holds-through?).
 \ - lf-meta-resolve-binder-name-hint ( e -- e' outcome ): each
 \   application of binderNameHint to exactly six arguments (isAppOfArity)
 \   replaced by its last argument, itself resolved; one to fewer
@@ -49,7 +49,7 @@ require ./meta-must.fs
 :noname ( -- ) bh-walk ow-free ; context-teardown
 
 : bh-const? ( node -- flag ) s" binderNameHint" lf-meta-const-named? ;
-: lf-has-binder-name-hint? ( e -- flag ) ['] bh-const? lf-term-holds? lf-must ;
+: lf-has-binder-name-hint? ( e -- flag ) ['] bh-const? lf-term-holds-through? lf-must ;
 
 \ A leaf is its own image: the walk goes into binary nodes and annotations.
 : bh-leaf? ( node depth -- flag ) drop dup lf-term-binary? swap lf-annot? or 0= ;

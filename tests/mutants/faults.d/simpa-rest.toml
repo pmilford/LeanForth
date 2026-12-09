@@ -62,6 +62,31 @@ new = '''  lf-has-binder-name-hint? 0= if lf-resolve-binder-name-hint then ;'''
 test = "$GFORTH tests/front/binder-hint.fs"
 reason = "the result resolved when the type holds no hint, and kept when it does"
 
+[[fault]]
+id = "bh-has-annotation-opaque"
+file = "src/front/binder-hint.fs"
+old = ''': lf-has-binder-name-hint? ( e -- flag ) ['] bh-const? lf-term-holds-through? lf-must ;'''
+new = ''': lf-has-binder-name-hint? ( e -- flag ) ['] bh-const? lf-term-holds? lf-must ;'''
+test = "$GFORTH tests/front/binder-hint.fs"
+reason = "hasBinderNameHint stops at an annotation: a hint only inside one is not seen (Lean's find? goes into mdata; re-check R2)"
+
+# ---- term-find.fs: the find that enters annotations
+[[fault]]
+id = "tf-pending-in-opaque"
+file = "src/front/term-find.fs"
+old = '''  over lf-annot? if swap lf-annot-child swap dw-want else dw-want-binary then ;'''
+new = '''  dw-want-binary ;'''
+test = "$GFORTH tests/front/binder-hint.fs"
+reason = "an annotation's child never walked before the annotation's image is read"
+
+[[fault]]
+id = "tf-build-in-leaf"
+file = "src/front/term-find.fs"
+old = '''  over lf-annot? if swap lf-annot-child swap dw-image else tf-build then ;'''
+new = '''  tf-build ;'''
+test = "$GFORTH tests/front/binder-hint.fs"
+reason = "an annotation's image is the test on the annotation itself, not its child's: a hint inside one is missed"
+
 # ---- offset-walk.fs: the own case shared by beta-inst.fs and binder-hint.fs
 [[fault]]
 id = "ow-own-if-ignored"

@@ -1,8 +1,9 @@
 \ Unit tests of binderNameHint's resolving (src/front/binder-hint.fs; Lean
 \ 4.35.0's Meta/BinderNameHint.lean), by the classes of
 \ docs/development/TEST_COVERAGE_REVIEW.md: the has-test, positive (the
-\ constant alone, a partial application, under a binder) and negative
-\ (another constant); the resolve of a six-argument application at the
+\ constant alone, a partial application, under a binder, inside an
+\ annotation: term-find.fs's lf-term-holds-through?, with its heap sweep)
+\ and negative (another constant); the resolve of a six-argument application at the
 \ top, nested in its own last argument, inside an application, under a
 \ lambda and a pi, in a let, in a projection and in an annotation; one
 \ with seven arguments rebuilt over its head's image; five arguments,
@@ -43,6 +44,15 @@ s" binderNameHintX" 0 0 0 3 lf-mk-const constant other
 T{ x y z hint hint? x y hint5 hint? bnh hint? -> true true true }T
 T{ prop  b0 y b0 hint  lam hint? -> true }T
 T{ x y app hint? other args3 x app y app z app hint? prop hint? -> false false false }T
+\ Inside an annotation, as Lean's find? goes into mdata (re-check R2):
+\ term-find.fs's lf-term-holds-through?, where lf-term-holds? sees a leaf.
+: ann ( t -- t' ) lf-annot-match lf-annot made ;
+: through ( e -- flag outcome ) ['] bh-const? lf-term-holds-through? ;
+T{ x y z hint ann hint? bnh ann ann hint? x ann bnh app hint? -> true true true }T
+T{ x ann y app hint? prop x ann lam ann hint? -> false false }T
+T{ bnh ann ' bh-const? lf-term-holds? bnh ann through -> false outcome-ok true outcome-ok }T
+\ A shared annotation is walked once: both parts are the same node.
+T{ bnh ann dup app through x ann dup app through -> true outcome-ok false outcome-ok }T
 
 \ ---- Resolved: the six-argument application's last argument.
 T{ x y z hint resolve -> z outcome-ok }T
@@ -96,6 +106,8 @@ T{ 20000 deep resolve swap 20000 inner -> outcome-ok z }T
 T{ s-binder heap-sweep swept? s-binder room-sweep swept? -> true true }T
 T{ s-shared heap-sweep swept? s-shared room-sweep swept? -> true true }T
 T{ s-seven heap-sweep swept? s-seven room-sweep swept? -> true true }T
+: s-through ( -- e xt ) prop  x y z hint ann  lam ['] through ;
+T{ s-through heap-sweep swept? -> true }T
 
 T{ depth -> 0 }T
 cr .( binder-hint.fs: all tests passed) cr
