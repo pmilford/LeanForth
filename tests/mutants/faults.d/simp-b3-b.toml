@@ -1,0 +1,31 @@
+# Planted faults of simp batch 3, task B (instance search after a rewrite):
+# infer.fs's inferLambdaType keeps a metavariable its mkForallFVars leaves
+# (elimMVarDeps: no metavariable's local context holds the lambda's new
+# variables), so DiscrTree's isProof of `fun a b => a ≤ b` in
+# Std.instReflLeOfIsPreorder's type, and of 95 other Init instances, can be
+# answered and their recorded keys verified. Read with faults.toml as one
+# list (scripts/mutants.py).
+
+[[fault]]
+id = "infer-lambda-mvar-refused"
+file = "src/front/infer.fs"
+old = '''  lf-instantiate-mvars ok-then? 0= if nip no-result exit then'''
+new = '''  lf-instantiate-mvars ok-then? 0= if nip no-result exit then dup lf-meta-mvar-free? 0= if 2drop -1 outcome-unsupported exit then'''
+test = "$GFORTH tests/front/infer.fs"
+reason = "simp-b3-b: a lambda's type that keeps a metavariable answers unsupported again, so an instance whose type holds `fun a b => a ≤ b` stays unverified (code 120)"
+
+[[fault]]
+id = "infer-lambda-domain-uninstantiated"
+file = "src/front/infer.fs"
+old = '''  dup if-x lf-fvar-type lf-instantiate-mvars ['] if-dom-over ok-apply3 ;'''
+new = '''  dup if-x lf-fvar-type outcome-ok ['] if-dom-over ok-apply3 ;'''
+test = "$GFORTH tests/front/infer.fs"
+reason = "simp-b3-b: a lambda's binder domain keeps an assigned metavariable instead of its value (mkBinding's abstractRange runs elimMVarDeps on each type)"
+
+[[fault]]
+id = "dt-lambda-arg-refused"
+file = "src/front/discr-keys.fs"
+old = ''': dk-proof? ( a -- flag outcome ) lf-infer ok-then? if lf-meta-is-prop else false swap'''
+new = ''': dk-proof? ( a -- flag outcome ) dup lf-term-lam? if drop false outcome-unsupported exit then lf-infer ok-then? if lf-meta-is-prop else false swap'''
+test = "$GFORTH tests/front/instances.fs"
+reason = "simp-b3-b: ignoreArg's isProof of an explicit lambda argument answers unsupported, so its key (eta-reduced to its head's) is never made"

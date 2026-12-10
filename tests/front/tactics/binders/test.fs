@@ -153,8 +153,7 @@ T{ s" Nat implicit: x  x x =  ∃" ran -> 524 }T
 T{ s" Nat explicit: n  n n =  forall  forall" ran -> 13 }T
 T{ s" kernel-form axiom k Prop explicit: p p ∀ end k" thm -> 58 }T
 \ Not supported yet: a fun against a pi (an implicit lambda, 133); fun
-\ or forall as an application's head (139); a default instance for a
-\ type reverted over the binder (139).
+\ or forall as an application's head (139).
 T{ s" theorem t Nat explicit: n n n = forall := Nat explicit: n rfl fun end t" thm -> 133 }T
 \ A fun over an implicit binder makes no implicit lambda (Lean's
 \ blockImplicitLambda): elaborated against the pi, as Lean.
@@ -170,7 +169,9 @@ T{ s" Nat explicit: x  x  fun  0 $  0 =" ran -> 139 }T
 T{ s" 0 1 $  0 =" ran -> 76 }T
 T{ lf-binder-default bnd alone nip -> outcome-invalid }T
 T{ n-all -1 et-no-binders 2drop nip -> outcome-unsupported }T
-T{ s" Nat explicit: k  0 0 =  forall" ran -> 139 }T
+\ A default instance for a type reverted over the binder (task B's
+\ lambda inference keeps the metavariable): Nat, as Lean's ∀ k, 0 = 0.
+T{ s" Nat explicit: k  0 0 =  forall" s" by-intro: k by-rfl" tactic-ran -> 0 }T
 \ 7. The arrow as written: p q p → → is p → (q → p), p q → q → is
 \ (p → q) → q (the third pi's domain a pi or not).
 : third-pi ( -- pi ) lf-author-count 1- lf-author-decl lf-fdecl-type @

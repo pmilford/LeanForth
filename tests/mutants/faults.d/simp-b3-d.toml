@@ -1,0 +1,58 @@
+# Simp batch 3, task D: Lean's solve for succ u against a max or an imax,
+# u =?= decLevel? v (src/front/level-defeq.fs, infer.fs's lf-meta-dec-fixed).
+
+[[fault]]
+id = "b3d-dec-pred-kept"
+file = "src/front/level-defeq.fs"
+old = '''  dup 0< if drop ld-undef else nip swap ld-pred swap ld-again then ;'''
+new = '''  dup 0< if drop ld-undef else nip ld-again then ;'''
+test = "$GFORTH tests/front/meta.fs"
+reason = "simp-b3-d: succ u compared with decLevel? v, not u: ?n + 1 =?= max (u+1) (v+1) no longer assigns ?n := max u v"
+
+[[fault]]
+id = "b3d-dec-none-false"
+file = "src/front/level-defeq.fs"
+old = '''  dup 0< if drop ld-undef else nip swap ld-pred swap ld-again then ;'''
+new = '''  dup 0< if drop ld-no else nip swap ld-pred swap ld-again then ;'''
+test = "$GFORTH tests/front/meta.fs"
+reason = "simp-b3-d: decLevel? with none answers false where Lean's solve is undef (and postpones): ?n + 1 =?= max ?k (v+1)"
+
+[[fault]]
+id = "b3d-occurs-skipped"
+file = "src/front/level-defeq.fs"
+old = '''  drop if ld-undef else ld-solve-dec then ;'''
+new = '''  2drop ld-solve-dec ;'''
+test = "$GFORTH tests/front/meta.fs"
+reason = "simp-b3-d: Lean's u.isMVar && u.occurs v (undef) skipped: a read-only ?n under isDefEqStuckEx raises the stuck signal instead of false"
+
+[[fault]]
+id = "b3d-occurs-refusal-lost"
+file = "src/front/level-defeq.fs"
+old = '''  dup ld-param? if ld-no exit then ld-held? dup ok? 0= if nip ld-end exit then'''
+new = '''  dup ld-param? if ld-no exit then ld-held? dup ok? 0= if 2drop ld-undef exit then'''
+test = "$GFORTH tests/front/meta-heap.fs"
+reason = "simp-b3-d: a refused occurs check (no heap) taken as undef: the run goes on instead of answering full"
+
+[[fault]]
+id = "b3d-dec-refusal-lost"
+file = "src/front/level-defeq.fs"
+old = '''  dup lf-meta-dec-fixed dup ok? if drop ld-decd else nip ld-end then ;'''
+new = '''  dup lf-meta-dec-fixed dup ok? if drop ld-decd else 2drop ld-undef then ;'''
+test = "$GFORTH tests/front/meta-heap.fs"
+reason = "simp-b3-d: a refused decLevel? walk (no heap) taken as none: the run goes on instead of answering full"
+
+[[fault]]
+id = "b3d-dec-image"
+file = "src/front/infer.fs"
+old = ''': lf-meta-dec-fixed ( level -- level' outcome ) idl-image swap 1- swap ;'''
+new = ''': lf-meta-dec-fixed ( level -- level' outcome ) idl-image ;'''
+test = "$GFORTH tests/front/meta.fs"
+reason = "simp-b3-d: lf-meta-dec-fixed gives the walk's image (the level + 1, 0 for none), not the decrement or -1"
+
+[[fault]]
+id = "b3d-level-mvars-in-order"
+file = "src/front/meta-env.fs"
+old = '''  me-last-first ok-then? if me-named me-made else no-result then ;'''
+new = '''  outcome-ok ok-then? if me-named me-made else no-result then ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/universes/check.py"
+reason = "simp-b3-d: a constant's level metavariables made first parameter first, not as Lean's mkFreshLevelMVars: List (List (Prod α β)) gets List.{max u v}, Lean List.{max v u}"

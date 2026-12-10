@@ -10,3 +10,5 @@ theorem w_imax_term.{u, v} (x : imax u v) (p : Prop) (h : p) : p := h
 theorem w_offset.{u} (x : Type (u + 33)) (p : Prop) (h : p) : p := h
 theorem w_imax_holes (x : imax _ 1) (p : Prop) (h : p) : p := h
 theorem w_max_nested.{u} (x : max (max _ 1) u) (p : Prop) (h : p) : p := h
+theorem w_list_prod (p : List (Prod Nat Nat)) (q : List (Prod Nat Nat)) (h : p = q) : q = p := by
+  exact h

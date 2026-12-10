@@ -1,0 +1,10 @@
+\ Simp batch 3, task D: two lists of pairs (un-prod-args.lf's binder
+\ type, Prod's sort against List's) and a hypothesis p = q; by-exact of
+\ it for q = p is refused: Lean's Type mismatch.
+theorem w_list_prod
+  Nat Nat Prod List explicit: p  Nat Nat Prod List explicit: q
+  p q = explicit: h
+  q p =
+:= by
+  ' h by-exact
+end w_list_prod

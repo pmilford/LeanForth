@@ -13513,14 +13513,6 @@ test = "$GFORTH tests/front/infer.fs"
 reason = "FE1c: a lambda's inferred pi keeps the earlier binders' free variables in a later domain instead of abstracting them"
 
 [[fault]]
-id = "fe-infer-lambda-holes"
-file = "src/front/infer.fs"
-old = '''  dup if-holes? if drop -1 outcome-unsupported else outcome-ok then ;'''
-new = '''  outcome-ok ;'''
-test = "$GFORTH tests/front/infer.fs"
-reason = "FE1c: a lambda's type holding a metavariable is closed without Lean's elimMVarDeps"
-
-[[fault]]
 id = "fe-infer-lambda-one-binder"
 file = "src/front/infer.fs"
 old = ''': if-closing ( base type -- type' outcome ) if-above ['] if-pi-last ok-fold ;'''

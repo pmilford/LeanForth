@@ -1107,8 +1107,9 @@ Lean accepts all three. The way round: open the binders first with
 `by-intro:` (`:= by by-intro: n by-rfl`), or use `by-apply` (`' h
 by-apply`), which compares the types without elaborating against the pi. A `fun` over an implicit or instance binder is
 elaborated against the pi, as Lean (its blockImplicitLambda); a `fun` or `∀` applied with `$`
-(139); a numeral whose type is left to a default instance under a binder
-(`Nat explicit: k  0 0 =  ∀`, and a hypothesis `0 0 = explicit: h`: 139);
+(139); a numeral whose type is left to a default instance in a hypothesis
+(`0 0 = explicit: h`: 139; under a `∀` of the statement, `Nat explicit: k
+0 0 =  ∀`, it is Nat, as Lean's `∀ k : Nat, 0 = 0`);
 an instance parameter nothing uses whose own binder is an instance one
 (Lean goes on; LeanForth cannot tell the kind of a shared term: 139);
 a binder named `__x` (Lean makes it an implementation detail, no local

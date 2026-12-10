@@ -155,6 +155,11 @@ T{ ' wide-norm-op refusing 0> swap ok? rot lf-level-second@ w40-newest = -> true
 false none !
 T{ ' conj-op refusing 0> newest @ lf-level-mvar-value -> true outcome-ok true 0 true }T
 T{ ' stuck-op refusing 0> md free? -> false outcome-unsupported true true }T
+\ ?n + 1 =?= max (?a+1) (?b+1): solve's decLevel? walk (infer.fs's
+\ lf-meta-dec-fixed), then ?n := max ?a ?b; a refused run assigns nothing.
+lnew constant dn  lnew constant da  lnew constant db
+: dec-op ( -- flag outcome ) dn 1 lsuccs da 1 lsuccs db 1 lsuccs lmax lf-meta-level-defeq ;
+T{ ' dec-op refusing 0> dn lf-level-mvar-value nip -> true outcome-ok true true }T
 \ Marks the heap cannot grow: with marks open up to the slab's capacity,
 \ level unification's own mark and then lf-mctx-mark are refused, full,
 \ and nothing is assigned or opened; the marks then close in turn.

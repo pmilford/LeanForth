@@ -15,7 +15,10 @@
 \   (the deeper of two metavariables first) unless it occurs there; zero
 \   against max a b compares zero with a, then with b (both must hold),
 \   against imax a b with b, against a successor is false; succ u
-\   against a parameter is false; otherwise undef;
+\   against a parameter is false, against a level holding u when u is a
+\   metavariable undef, against a max or an imax v compares u with
+\   decLevel? v (ld-dec below) or is undef when v has none; otherwise
+\   undef;
 \ - else, when neither side holds an assignable metavariable
 \   (hasAssignableLevelMVar), false, or under isDefEqStuckEx
 \   (meta-config.fs) Lean's stuck signal lf-meta-stuck when either side is
@@ -24,10 +27,14 @@
 \ Read-only and assignable compare a metavariable's depth with the
 \ context's levelAssignDepth (lf-mctx-level-depth), as Lean's isReadOnly
 \ and isLevelMVarAssignable do.
+\ decLevel? of a max or an imax (Meta/DecLevel.lean, decAux? under
+\ processMax, which assigns no metavariable) is infer.fs's
+\ lf-meta-dec-fixed; the pair was instantiated (ld-normal left it as it
+\ was), so no metavariable in it is assigned. (Lean's LevelDefEq.lean
+\ imports DecLevel.lean, which imports InferType.lean.)
 \ Not ported, answered unsupported (never a guess): solveSelfMax (?m
-\ against a max holding ?m) and decLevel? of a max or an imax (succ u
-\ against one). Lean's univApprox rules apply only while it processes
-\ postponed pairs, which answer unsupported here.
+\ against a max holding ?m). Lean's univApprox rules apply only while it
+\ processes postponed pairs, which answer unsupported here.
 \ The comparison runs under a mark of mvars.fs: unless the answer is
 \ true, every assignment it made is rolled back, as checkpointDefEq does
 \ (the stuck signal included, which then passes on).
@@ -52,6 +59,7 @@ require ./mvars.fs
 require ./meta-config.fs
 require ./level-simp.fs
 require ./level-normalize.fs
+require ./infer.fs
 
 \ The rounds pass the pair and a code: the next round's pair, an answer,
 \ Lean's LBool.undef (the next rule), or an outcome that ends it, plus 8.
@@ -109,11 +117,19 @@ require ./level-normalize.fs
 
 \ solve (succ u) v: false for a parameter v; v is no successor (both
 \ were peeled) and no metavariable (solve's rule for (_, ?v) came
-\ first); decLevel? of zero has none (undef), of a max or an imax is not
-\ ported (unsupported).
-: ld-solve-succ ( u v -- u v code )
-  dup ld-param? if ld-no exit then
-  dup ls-tag lf-level-binary-tag? if outcome-unsupported ld-end else ld-undef then ;
+\ first), so zero, a max or an imax; undef when u is a metavariable in
+\ v; else u against decLevel? v, or undef when it has none (zero has
+\ none).
+: ld-held? ( su v -- su v flag outcome )
+  over ld-pred dup lf-level-mvar?
+  if over lf-level-mvar-occurs? else drop false outcome-ok then ;
+: ld-decd ( su v v' -- u v' code | su v code )
+  dup 0< if drop ld-undef else nip swap ld-pred swap ld-again then ;
+: ld-solve-dec ( su v -- u v' code | su v code )
+  dup lf-meta-dec-fixed dup ok? if drop ld-decd else nip ld-end then ;
+: ld-solve-succ ( su v -- u v' code | su v code )
+  dup ld-param? if ld-no exit then ld-held? dup ok? 0= if nip ld-end exit then
+  drop if ld-undef else ld-solve-dec then ;
 \ solve u v for a metavariable u: read-only, undef; a deeper metavariable
 \ v is assigned u; u not in v, u := v; else solveSelfMax for a max v (not
 \ ported: unsupported), undef for any other.

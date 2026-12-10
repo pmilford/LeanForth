@@ -13,8 +13,9 @@
 \ dead context view with no stale error code, a root arity other than
 \ the type's, values short of their ranks), stuck (a reducible head or a recursor with a
 \ metavariable under isDefEqStuckEx), exhausted (the budget) and full;
-\ the keys of numerals, offsets, projections and an implicit or
-\ strict-implicit literal; a root only left-out values have;
+\ the keys of numerals, offsets, projections, an implicit or
+\ strict-implicit literal and an explicit lambda over a metavariable
+\ type (no proof, eta-reduced); a root only left-out values have;
 \ default instances by rank with their gaps; and that no check leaves a
 \ depth or a mark open. Every T{ }T checks the data stack's depth.
 include ../support/tester.fs
@@ -366,6 +367,20 @@ T{ lv1 1 s" Eq" cn 5 num app 0 num app 0 num app keys-of tags4
 T{ 5 num lf-binder-strict dk-ignore? fx lf-binder-strict dk-ignore?
    5 num lf-binder-default dk-ignore?
    -> true outcome-ok true outcome-ok false outcome-ok }T
+\ An explicit lambda over a metavariable type is no proof: its type
+\ ?T → ?T → Prop keeps ?T (inferLambdaType's mkForallFVars: no
+\ metavariable's context holds the lambda's new variables); eta-reduced,
+\ its key is its head's, Eq with one argument, as Std.Refl (· ≤ ·) in
+\ Std.instReflLeOfIsPreorder's type has the keys Std.Refl, *, LE.le.
+l0 ?tv constant ?rt
+: rel ( T -- lam ) dup dup lv1 1 s" Eq" cn swap app 1 bv app 0 bv app lam lam ;
+: rel-type ( T -- t ) dup l0 sort tpi tpi ;
+: rel-id ( -- t ) lv1 1 s" id" cn ?rt rel-type app ?rt rel app ;
+: key-at ( k n i -- key ) nip + ;
+T{ ?rt rel lf-binder-default dk-ignore? ?rt rel lf-infer swap ?rt rel-type lf-meta-eqv
+   -> false outcome-ok outcome-ok true outcome-ok }T
+T{ rel-id keys-of tuck 3 key-at dup elab-key-tag swap elab-key-arity
+   -> 5 elab-key-const 1 }T
 \ getUnifyKeyArgs: a numeral below the root is a literal key; at the
 \ root, its constant.
 : key-tag ( t root? -- tag ) lf-dt-nil lf-dt-key drop drop elab-key-tag ;
@@ -503,6 +518,13 @@ T{ budgets-pass? ge-nat 0 path-at nip -> true outcome-exhausted }T
   uf-levels sweep-slab-anew ;
 ' dk-slabs-anew sweep-slabs-xt !
 T{ ge-nat ' path-head heap-sweep swept? ge-nat ' path-head room-sweep swept? -> true true }T
+\ The same for the eta-reduced lambda's key, its inference's slabs grown
+\ anew too: Eq's declaration or full, never another answer.
+: rel-key ( t -- d outcome )
+  lf-dt-path ok-then2? if 3 key-at elab-key-decl outcome-ok else no-result then ;
+: rel-slabs-anew ( -- ) dk-slabs-anew if-xs sweep-slab-anew if-lams sweep-slab-anew ;
+' rel-slabs-anew sweep-slabs-xt !
+T{ rel-id ' rel-key heap-sweep swept? rel-id ' rel-key room-sweep swept? -> true true }T
 ' noop sweep-slabs-xt !
 
 \ Literals beyond a cell, and a sum beyond one, are unsupported (S5),

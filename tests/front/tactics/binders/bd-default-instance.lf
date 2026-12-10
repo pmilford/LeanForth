@@ -1,0 +1,10 @@
+\ A numeral whose type only a default instance gives, inside a forall
+\ (statement slice B): mkForallFVars reverts the numerals' metavariables
+\ over k, as Lean's elimMVarDeps does, and the default instance
+\ instOfNatNat then gives them Nat. The Lean twin is in
+\ tests/front/tactics/binders/binders.lean; the wrong twin, 0 = 1, is
+\ w-default-instance.lf.
+theorem bd_default_instance
+  Nat explicit: k  0 0 =  forall
+:= by by-intro: k by-rfl
+end bd_default_instance

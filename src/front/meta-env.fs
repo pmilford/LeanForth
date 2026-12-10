@@ -133,9 +133,10 @@
 \ Constants for the Meta layer: lf-meta-const-at ( name gen addr n -- term
 \ outcome ) a name's constant at the n levels at addr, one cell each;
 \ lf-meta-const-with ( d xt -- term outcome ) declaration d's constant at
-\ a level xt ( -- level outcome ) makes for each universe parameter, in
-\ order (mvars.fs's lf-meta-const-fresh, Lean's
-\ mkConstWithFreshMVarLevels, passes lf-level-mvar-new); full when a
+\ a level xt ( -- level outcome ) makes for each universe parameter, the
+\ first one made the last parameter's as Lean's mkFreshLevelMVars
+\ (mvars.fs's lf-meta-const-fresh, Lean's mkConstWithFreshMVarLevels,
+\ passes lf-level-mvar-new: the metavariables' order is normLt's); full when a
 \ store has no room, invalid for a level that names none, else the xt's
 \ outcome (-1 then).
 \ State: one context record, menv (the fed stage, the mode, the text
@@ -284,9 +285,18 @@ end-structure
 : lf-meta-const-at ( name gen addr n -- term outcome ) ['] me-at me-scope ;
 : me-named ( d -- name gen n )
   dup lf-menv-name swap lf-menv-params nip lf-name-generation @ swap ;
+\ Lean's mkFreshLevelMVars (Meta/Basic.lean:929) puts each new level in
+\ front, so the first one made is the last universe argument: the levels
+\ are made in order, then pushed again last first (me-again: the k-th
+\ from the end of the first run, which is the newest at k = 0).
+: me-again ( d k -- d outcome )
+  2* me-pairs slab-count 1- swap - me-pairs slab-at 2@ me-pairs slab-2push ;
+: me-last-first ( d -- d outcome ) dup lf-menv-params nip ['] me-again ok-each ;
+: me-of ( d -- term outcome )
+  me-last-first ok-then? if me-named me-made else no-result then ;
 : me-with ( d xt -- term outcome )
   over lf-menv-params nip ['] me-level-by ok-each nip
-  ok-then? if me-named me-made else no-result then ;
+  ok-then? if me-of else no-result then ;
 : lf-meta-const-with ( d xt -- term outcome ) ['] me-with me-scope ;
 : me-param-at ( addr k -- addr outcome )
   over swap cells + @ lf-level-param if me-pair+ else outcome-full then ;

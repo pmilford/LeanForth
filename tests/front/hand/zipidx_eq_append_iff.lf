@@ -1,0 +1,48 @@
+\ Lean 4.35.0's List.zipIdx_eq_append_iff (Init/Data/List/Nat/Range.lean:399),
+\ translated by hand, tactic by tactic (plan row 9.4.8z20); the Lean text
+\ is zipidx_eq_append_iff.lean beside this file, and README.md says how to
+\ run it and where the run stops today (at the first tactic line, the
+\ second rewrite of by-rw[: error 99; exit 2). Each line
+\ ends with the Lean line it translates. Lean's auto-bound α, l₁ and l₂
+\ are written as Lean elaborates them: {α : Type u_1} {l₁ l₂ : List (α × Nat)}.
+theorem hand_zipIdx_eq_append_iff
+  universe u_1
+  u_1 Type implicit: α
+  α Nat Prod List implicit: l₁
+  α Nat Prod List implicit: l₂
+  α List implicit: l
+  Nat implicit: k
+  l k List.zipIdx  l₁ l₂ HAppend.hAppend =       \ zipIdx l k = l₁ ++ l₂ ↔
+  α List explicit: l₁'  α List explicit: l₂'     \ ∃ l₁' l₂',
+    l l₁' l₂' HAppend.hAppend =                  \ l = l₁' ++ l₂' ∧
+    l₁ l₁' k List.zipIdx =                       \ l₁ = zipIdx l₁' k ∧
+    l₂ l₂' k l₁' List.length + List.zipIdx =     \ l₂ = zipIdx l₂' (k + l₁'.length)
+    ∧ ∧
+  ∃ ∃
+  ↔
+:= by
+  by-rw[ ' List.zipIdx_eq_zip_range' ' List.zip_eq_append_iff ]
+                                    \ rw [zipIdx_eq_zip_range', zip_eq_append_iff]
+  by-constructor                    \ constructor
+  { by-rintro[ << ws xs ys zs h rfl h' rfl rfl >> ]
+                                    \ · rintro ⟨ws, xs, ys, zs, h, rfl, h', rfl, rfl⟩
+    by-rw[ ' List.range'_eq_append_iff ] at[ h' ]
+                                    \   rw [range'_eq_append_iff] at h'
+    ' h' by-obtain[ << k - rfl rfl >> ]
+                                    \   obtain ⟨k, -, rfl, rfl⟩ := h'
+    by-simp-only[ ' List.length_range' ] at[ h ]
+                                    \   simp only [length_range'] at h
+    ' h by-obtain[ rfl ]            \   obtain rfl := h
+    << ws xs rfl ?_ >> by-refine    \   refine ⟨ws, xs, rfl, ?_⟩
+    by-simp[ ' List.zipIdx_eq_zip_range' ' List.length_append ] }
+                                    \   simp [zipIdx_eq_zip_range', length_append]
+  { by-rintro[ << l₁' l₂' rfl rfl rfl >> ]
+                                    \ · rintro ⟨l₁', l₂', rfl, rfl, rfl⟩
+    by-simp-only[ ' List.zipIdx_eq_zip_range' ]
+                                    \   simp only [zipIdx_eq_zip_range']
+    << l₁' l₂'  k l₁' List.length 1 List.range'
+       k l₁' List.length +  l₂' List.length  1 List.range'  ?_ >> by-refine
+                                    \   refine ⟨l₁', l₂', range' k l₁'.length,
+                                    \     range' (k + l₁'.length) l₂'.length, ?_⟩
+    by-simp }                       \   simp
+end hand_zipIdx_eq_append_iff

@@ -17,6 +17,7 @@ theorem bd_shadow : ∀ n : Nat, ∀ n : Nat, n = n := by intro a; intro b; rfl
 theorem bd_sort.{u} : ∀ (α : Sort u) (a : α), a = a := by intro α; intro a; rfl
 theorem bd_type : ∀ α : Type, (α → α) = (α → α) := by intro α; rfl
 theorem bd_instance (h : ∀ (p : Prop) [d : Decidable p], p = p) : h = h := rfl
+theorem bd_default_instance : ∀ k : Nat, 0 = 0 := by intro k; rfl
 
 theorem bd_fn (f : Nat → Nat) : f 0 = f 0 := rfl
 theorem bd_fn2 (g : Nat → Nat → Nat) : g 1 2 = g 1 2 := rfl
@@ -67,8 +68,8 @@ def dump (n : Name) : MetaM Unit := do
 
 #eval do
   for n in [``bd_forall, ``bd_nested, ``bd_arrows, ``bd_right, ``bd_shadow, ``bd_sort,
-            ``bd_type, ``bd_instance, ``bd_fn, ``bd_fn2, ``bd_dep, ``bd_implicit, ``bd_strict,
-            ``bd_header_kinds,
+            ``bd_type, ``bd_instance, ``bd_default_instance, ``bd_fn, ``bd_fn2, ``bd_dep,
+            ``bd_implicit, ``bd_strict, ``bd_header_kinds,
             ``bd_fun, ``bd_instance_fun,
             ``bd_fun_implicit, ``bd_exists] do
     dump n

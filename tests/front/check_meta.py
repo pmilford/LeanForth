@@ -13,8 +13,8 @@ lf-meta-* words on the same levels and terms). Both print one line per
 case: the answer and every named level metavariable's value afterwards,
 or the resulting level or term as an S-expression. The lines must be
 equal, except that LeanForth's "unsupported" stands for Lean's postponed
-level pair, and for the cases listed as gaps (Lean's solveSelfMax and
-decLevel? of a max, not ported yet), where LeanForth must answer
+level pair, and for the cases listed as gaps (Lean's solveSelfMax, not
+ported yet), where LeanForth must answer
 unsupported and Lean's answer is shown. A harness self-test first checks
 that a wrong line is told apart.
 
@@ -52,7 +52,10 @@ LEVELS = [
     ("(max ?r u)", "u", "r", False), ("?a", "(imax u ?a)", "", False),
     ("(max u ?a)", "(max u v)", "", False), ("?a+1", "(max u v)", "", False),
     ("(max (max ?a v) u)", "(max u (max v w))", "", False), ("?a", "(max ?b+1 u)", "", False),
-    ("?a", "(max ?a u)", "", True), ("?a+1", "(max u+1 v+1)", "", True),
+    ("?a", "(max ?a u)", "", True), ("?a+1", "(max u+1 v+1)", "", False),
+    ("u+1", "(max u+1 v+1)", "", False), ("?a+1", "(max 2 u+1)", "", False),
+    ("?a+1", "(max ?b v+1)", "", False), ("?a+1", "(max ?a+1 u+1)", "", False),
+    ("?a+1", "(max ?b+1 ?c+1)", "", False), ("?a+1", "(max ?r+1 u+1)", "r", False),
 ]
 
 # Universe-parameter cases: (level, names, levels, gap?) for

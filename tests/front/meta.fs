@@ -120,17 +120,34 @@ T{ zero ma mb lmax lf-meta-level-defeq ma lval mb lval -> true outcome-ok zero z
 T{ zero mc mf lsucc lmax lf-meta-level-defeq mc lfree? mf lfree? -> false outcome-ok true true }T
 T{ zero mc u lmax lf-meta-level-defeq mc lfree? -> false outcome-ok true }T
 T{ zero u md lf-level-imax drop lf-meta-level-defeq md lval -> true outcome-ok zero }T
-\ Not ported: ?m =?= max ?m u (Lean's solveSelfMax) and succ ?m against a
-\ max (decLevel?): unsupported, nothing assigned. A stuck pair with an
-\ assignable metavariable inside a max: unsupported (Lean postpones);
-\ with none (?r read-only): false.
+\ Not ported: ?m =?= max ?m u (Lean's solveSelfMax): unsupported, nothing
+\ assigned. A stuck pair with an assignable metavariable inside a max:
+\ unsupported (Lean postpones); with none (?r read-only): false.
 lnew constant me
 T{ me me u lmax lf-meta-level-defeq me lfree? -> false outcome-unsupported true }T
 \ ?e =?= imax u ?e: ?e occurs in a level that is no max: undef both ways,
 \ then postponed (unsupported).
 T{ me u me lf-level-imax drop lf-meta-level-defeq me lfree? -> false outcome-unsupported true }T
-T{ me lsucc u lsucc v lsucc lmax lf-meta-level-defeq me lfree?
+\ succ u against a max (solve's decLevel?, simp batch 3 task D): ?n + 1
+\ =?= max (u+1) (v+1) is ?n =?= max u v; u + 1 =?= max (u+1) (v+1) is
+\ u =?= max u v, false; max 2 (u+1) gives max 1 u (mkLevelMax').
+\ Undef: a max with a side that has none (?side), and a max holding the
+\ metavariable ?n (Lean's u.occurs v): postponed (unsupported).
+lnew constant mn  lnew constant mside  lnew constant mn2
+T{ mn lsucc u lsucc v lsucc lmax lf-meta-level-defeq mn lval parts2 -> true outcome-ok u v }T
+T{ u lsucc u lsucc v lsucc lmax lf-meta-level-defeq -> false outcome-ok }T
+T{ mn2 lsucc two u lsucc lmax lf-meta-level-defeq mn2 lval parts2 -> true outcome-ok one u }T
+lnew constant mn3
+T{ mn3 lsucc mside v lsucc lmax lf-meta-level-defeq mn3 lfree? mside lfree?
+   -> false outcome-unsupported true true }T
+T{ mn3 lsucc mn3 lsucc u lsucc lmax lf-meta-level-defeq mn3 lfree?
    -> false outcome-unsupported true }T
+\ The same with ?n read-only (one depth deeper) under isDefEqStuckEx:
+\ undef both ways, nothing assignable and no side a metavariable: false
+\ (decLevel?'s max u ?n would leave ?n =?= max u ?n, the stuck signal).
+lf-defeq-stuck lf-defeq-flags! deeper
+T{ mn3 lsucc mn3 lsucc u lsucc lmax lf-meta-level-defeq -> false outcome-ok }T
+shallower lf-meta-default lf-defeq-flags!
 T{ u me lmax u v lmax lf-meta-level-defeq -> false outcome-unsupported }T
 deeper
 T{ u me lmax u v lmax lf-meta-level-defeq -> false outcome-ok }T
