@@ -272,4 +272,53 @@ T{ gd-c 5 lf-meta-fun-deps 4 inst-at
 T{ 0 inst-at plain-implicit? 1 inst-at plain-implicit? 2 inst-at plain-implicit?
    3 inst-at plain-implicit? -> true true true true }T
 T{ 4 lf-param-head s" LT.lt" nm = 1 lf-param-head s" List" nm = -> true true }T
+
+\ ---- 7. getFunInfo exact (simp batch 4, task F), each against pinned Lean
+\ 4.35.0's getFunInfo and getCongrSimpKinds of the same constant (run
+\ 2026-12-10 with fresh level metavariables).
+\ Coeffs.ofList (xs : List Int) : Coeffs: the telescope's whnf at default
+\ (FunInfo.lean:77-79) unfolds Coeffs to List Int, no pi, and ends at
+\ Coeffs as it was: one explicit parameter, no Prop, resultDeps none,
+\ kinds eq (Lean: m=1, default, result #[], kinds #[eq]).
+: cof-c ( -- f ) s" Lean.Omega.Coeffs.ofList" fresh ;
+T{ cof-c 63 lf-meta-fun-deps 0 lf-meta-param lf-fun-result-deps
+   -> 1 outcome-ok lf-binder-default false 0 }T
+T{ fi-state fi-rest @ lf-meta-head-name swap s" Lean.Omega.Coeffs" nm = -> true true }T
+T{ cof-c lf-congr-simp-kinds 1 kinds cof-c 63 lf-meta-fun-info -> 1 outcome-ok lf-ck-eq 1 outcome-ok }T
+\ Membership.mem {α : outParam (Type u)} {γ} [Membership α γ] (coll : γ)
+\ (a : α): isProp of a is whnfD of outParam (Type u), Sort (u+1), no Prop
+\ (InferType.lean:323-332); kinds fixed fixed fixed eq eq, as Lean's.
+: mem-c ( -- f ) s" Membership.mem" fresh ;
+T{ mem-c 63 lf-meta-fun-deps 4 lf-meta-param 2 lf-meta-param 4 lf-param-back-deps
+   -> 5 outcome-ok lf-binder-default false lf-binder-instance false 1 }T
+T{ 2 lf-param-instance? 0 lf-param-fwd-deps? 4 lf-param-fwd-deps? -> true outcome-ok true false }T
+T{ mem-c lf-congr-simp-kinds 5 kinds
+   -> 5 outcome-ok lf-ck-fixed lf-ck-fixed lf-ck-fixed lf-ck-eq lf-ck-eq }T
+\ isProp through whnfD where whnfCore stops at a definition: x : outParam
+\ Prop is a proof (Lean: true).
+s" outParam" fresh prop lf-mk-app s" x" binder constant x0
+T{ x0 lf-meta-is-prop -> true outcome-ok }T
+\ GetElem?.getElem? [GetElem? coll idx elem valid]: valid, a function at
+\ an out-parameter position, is a higher-order out-parameter (Lean:
+\ ho=true on parameter 3). Simp's facts do not read it (its kinds fixed
+\ x5, eq, eq, as Lean's); the unifier's getFunInfoNArgs refuses it, and
+\ without the instance parameter (4 parameters) there is none.
+: ge-c ( -- f ) s" GetElem?.getElem?" fresh ;
+T{ ge-c 63 lf-meta-fun-deps 4 lf-param-instance? lf-fun-result-deps
+   -> 7 outcome-ok true outcome-ok 4 }T
+T{ ge-c lf-congr-simp-kinds 7 kinds
+   -> 7 outcome-ok lf-ck-fixed lf-ck-fixed lf-ck-fixed lf-ck-fixed lf-ck-fixed lf-ck-eq lf-ck-eq }T
+T{ ge-c 7 lf-meta-fun-info nip ge-c 4 lf-meta-fun-info -> outcome-unsupported 4 outcome-ok }T
+\ Bind.bind {m : Type u -> Type v} [Bind m]: m is a function, but Bind
+\ has no out-parameters (as List.scanlM's [Monad m]): no flag, so the
+\ unifier's facts too (Lean: m=6, ho false everywhere).
+T{ s" Bind.bind" fresh 6 lf-meta-fun-info 1 lf-meta-param -> 6 outcome-ok lf-binder-instance false }T
+\ h : Not p under reducible transparency: getFunInfo's whnf runs at least
+\ at default, so Not p unfolds to p -> False, a pi whnf made, whose
+\ binder kind LeanForth refuses to read from a store copy (Lean: m=1);
+\ with no parameter asked for there is no whnf (Lean: m=0).
+s" Not" fresh p0 lf-mk-app s" hn" binder constant hn0
+: hn-deps ( n -- m outcome ) hn0 swap lf-meta-fun-deps ;
+T{ 63 ' hn-deps lf-with-reducible nip 0 ' hn-deps lf-with-reducible -> outcome-unsupported 0 outcome-ok }T
+T{ hn0 63 ' lf-meta-fun-info lf-with-reducible nip -> outcome-unsupported }T
 bye

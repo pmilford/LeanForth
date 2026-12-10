@@ -1,33 +1,30 @@
 \ Parameter facts for the front end's unifier (plan FE1c; ADR 0021 D6):
 \ ports of Lean 4.35.0's getFunInfoNArgs (Lean/Meta/FunInfo.lean), as
-\ far as isDefEqArgs reads it, and isProp (Lean/Meta/InferType.lean),
-\ with the test for a term Lean's whnf leaves as it is.
-\ - lf-meta-whnf-final? ( e -- flag outcome ): e, a result of whnfCore
-\   (whnf.fs), is one Lean's whnf leaves as it is: its head is a free
-\   variable, metavariable, Sort, lambda, pi, literal, projection or a
-\   constant that is no definition, and it is no Nat.succ that whnf's
-\   reduceNat? might fold (one whose argument is no plain free variable
-\   or unassigned metavariable). A definition counts as unfolded,
-\   whatever the transparency (its facts come with plan FE1d2), and so
-\   does Sort's legacy numeric form.
+\ far as isDefEqArgs and simp read it, and isProp
+\ (Lean/Meta/InferType.lean:323-332).
 \ - lf-meta-is-prop ( e -- flag outcome ): isProp: isPropQuick
-\   (prop-quick.fs), else e's type, reduced by whnfCore to a Sort, is
-\   Prop for every value of its universe parameters.
+\   (prop-quick.fs), else e's type, put through whnfD (whnf at default
+\   transparency), is a Sort that is Prop for every value of its universe
+\   parameters (isAlwaysZero); any other type is no Prop. Sort's legacy
+\   numeric form answers unsupported.
 \ - lf-meta-fun-info ( f n -- m outcome ): getFunInfoNArgs f n: the
 \   parameters of f's type (inferType), up to n, entered with new free
-\   variables (whnfCore and the test above where the type is no pi:
-\   forallBoundedTelescope); for each, lf-meta-param ( i -- kind prop )
-\   its binder kind and whether its type is a proposition; the free
-\   variables leave the local context at the end. Unsupported, never
-\   a guess, when a non-explicit parameter's type has a head that might
-\   be a class and an argument that is an earlier parameter whose type
-\   is or might become a pi (outParam T and semiOutParam T taken as T,
-\   as whnf unfolds them): Lean marks such a higher-order
-\   out-parameter, which changes isDefEqArgs's order, and class facts
-\   come with plan FE1e1.
+\   variables (forallBoundedTelescope: where the type is no pi and fewer
+\   than n are entered, whnf at least at default transparency, as
+\   getFunInfo's withAtLeastTransparency, goes on when it makes a pi;
+\   otherwise the type as it was is the result type); for each,
+\   lf-meta-param ( i -- kind prop ) its binder kind and whether its type
+\   is a proposition; the free variables leave the local context at the
+\   end. Unsupported when a parameter is a higher-order out-parameter
+\   (FunInfo.lean:119-132: an instance parameter's type, C a1 .. ak,
+\   has at one of class C's out-parameter positions an earlier parameter
+\   whose type whnf makes a pi), as isDefEqArgs postpones such a
+\   parameter and the parameters that depend on it, which is not ported.
 \ - lf-meta-fun-deps ( f n -- m outcome ): the same, and FunInfo's
 \   dependency facts (simp's congruence kinds, congr-thms.fs; at most 62
-\   parameters, more unsupported): lf-param-back-deps ( i -- mask ),
+\   parameters, more unsupported), without the higher-order
+\   out-parameter test (only isDefEqArgs reads that flag):
+\   lf-param-back-deps ( i -- mask ),
 \   lf-param-fwd-deps? ( i -- flag ), lf-param-head ( i -- name ) (its
 \   type's head past the pis: a constant's name, 0 none, -1 undecided)
 \   and lf-fun-result-deps ( -- mask ); valid as lf-meta-param is.
@@ -62,7 +59,7 @@
 \ binder's; one not named is explicit. Unsupported too where whnf makes
 \ the pis. (The importer also merges input binders that differ only in
 \ their kind, core/terms.fs: the plan row FE1c keeps that risk.)
-\ Outcomes: ok; unsupported as above or where inferType or whnfCore is;
+\ Outcomes: ok; unsupported as above or where inferType or whnf is;
 \ invalid for a term that is not live; full when a store or the heap has
 \ no room. Untrusted.
 \ State: the slab fi-params (kind, prop and free variable per
@@ -96,42 +93,27 @@ begin-structure /fi
   field: fi-result   \ resultDeps, a mask (lf-meta-fun-deps)
   field: fi-fwd      \ hasFwdDeps of every parameter, a mask
   field: fi-mark0    \ lf-meta-fun-deps' term mark
+  field: fi-at       \ fi-ho?'s parameter
+  field: fi-type     \ its type
+  field: fi-class    \ the class record whose out-parameters fi-ho? tests, or -1
 end-structure
 2 cells context-slab: fi-deps   \ per parameter: backDeps (a mask), its type's head
 /fi context-record: fi-state
 
-\ ---- whnf's fixed points.
-lf-tag-fvar lf-tag-mvar lf-tag-symbolic-sort lf-tag-lam lf-tag-pi lf-tag-lit
-  lf-tag-projection 7 lf-tags constant fi-finals
-\ A constant no declaration has is taken as a definition: never final,
-\ so its callers answer unsupported; one whose declaration could not be
-\ decoded passes that outcome on (full as full): lf-meta-firm-const?.
-\ fi-final: ok for a final term, unsupported for one whnf might reduce.
-: fi-head-final? ( head -- flag outcome )
-  dup lf-term-const? if lf-meta-firm-const? exit then
-  fi-finals lf-term-in? outcome-ok ;
-: fi-final ( flag outcome -- outcome )
-  ok-then? if if outcome-ok else outcome-unsupported then then ;
 : lf-meta-unassigned? ( mvar -- flag ) lf-mvar-value dup if nip then 0= ;
-: fi-inert? ( t -- flag )
-  dup lf-term-tag@ lf-tag-fvar = if lf-fvar-let? 0= exit then
-  dup lf-mvar? if lf-meta-unassigned? else drop false then ;
-: lf-meta-whnf-final? ( e -- flag outcome )
-  dup lf-meta-succ? if lf-term-second@ fi-inert? outcome-ok exit then
-  lf-meta-head fi-head-final? ;
 
 \ ---- isProp.
 : fi-zero-sort? ( sort -- flag outcome )
   lf-term-first@ lf-level-instantiate-mvars ok-then? if lf-meta-always-zero?
   else false swap then ;
-: fi-sort-prop ( type -- flag outcome )
+: fi-sort-prop ( type -- flag outcome )   \ type after whnfD
   dup lf-tag-symbolic-sort lf-term-tag? if fi-zero-sort? exit then
-  lf-meta-whnf-final? fi-final false swap ;
+  lf-tag-sort lf-term-tag? if false outcome-unsupported else false outcome-ok then ;
 : lf-meta-is-prop ( e -- flag outcome )
   dup lf-meta-prop-quick ok-then? 0= if nip false swap exit then
   dup lf-lb-undef <> if nip lf-lb-true = outcome-ok exit then drop
   lf-infer ok-then? 0= if false swap exit then
-  lf-whnf-core ok-then? if fi-sort-prop else false swap then ;
+  lf-meta-whnf-d ok-then? if fi-sort-prop else false swap then ;
 
 \ ---- The telescope: per parameter (kind, prop, free variable).
 : lf-meta-param ( i -- kind prop ) fi-params slab-at cell-pair@ ;
@@ -169,12 +151,16 @@ lf-tag-fvar lf-tag-mvar lf-tag-symbolic-sort lf-tag-lam lf-tag-pi lf-tag-lit
   2dup fi-record dup ok? 0= if nip nip no-result exit then drop
   lf-meta-open ;
 : fi-pi ( type n -- type' n' go? outcome ) >r fi-open r> 1- swap true swap ;
-\ A type that is no pi: whnfCore's pi, or the end when whnf would leave
-\ it; anything else would need whnf's delta.
+\ whnf at least at default transparency (getFunInfo's
+\ withAtLeastTransparency default, FunInfo.lean:78).
+: fi-whnf ( e -- e' outcome ) ['] lf-meta-whnf lf-tr-default lf-with-at-least ;
+\ A type that is no pi (Basic.lean:1508-1521, whnfType false): whnf's
+\ pi to go on with, else the end at the type as it was.
+: fi-pi-or ( type type' -- type'' go? )
+  dup lf-term-pi? if nip -1 fi-src ! true else drop false then ;
 : fi-reduce ( type n -- type' n' go? outcome )
-  >r lf-whnf-core ok-then? 0= if -1 swap r> swap false swap exit then
-  dup lf-term-pi? if -1 fi-src ! r> true outcome-ok exit then
-  dup lf-meta-whnf-final? fi-final r> swap false swap ;
+  >r dup fi-whnf ok-then? 0= if nip -1 swap r> swap false swap exit then
+  fi-pi-or r> swap outcome-ok ;
 : fi-step ( type n -- type' n' go? outcome )
   dup 0= if false outcome-ok exit then over lf-term-pi? if fi-pi
   else fi-reduce then ;
@@ -182,41 +168,21 @@ lf-tag-fvar lf-tag-mvar lf-tag-symbolic-sort lf-tag-lam lf-tag-pi lf-tag-lit
   begin fi-step ok-then? 0= if nip nip exit then 0= until drop fi-state fi-rest !
   outcome-ok ;
 
-\ ---- Higher-order out-parameters (see the header).
 \ outParam T and semiOutParam T are T (Init's reducible definitions
 \ outParam (α : Sort u) := α, which whnf unfolds at any transparency).
 : fi-unwrap ( t -- t' ) begin dup lf-meta-out-param? while lf-term-second@ repeat ;
-: fi-maybe-pi? ( type -- flag outcome )
-  fi-unwrap dup lf-term-pi? if drop true outcome-ok exit then
-  lf-whnf-core ok-then? 0= if false swap exit then
-  dup lf-term-pi? if drop true outcome-ok else lf-meta-whnf-final? swap 0= swap then ;
-: fi-earlier? ( arg i -- flag ) false swap 0 ?do over i fi-x = or loop nip ;
-: fi-ho-arg? ( arg i -- flag outcome )
-  over swap fi-earlier? if lf-fvar-type fi-maybe-pi? else drop false outcome-ok then ;
-: fi-ho-args? ( T i -- flag outcome )
-  swap begin dup lf-term-app? while
-    2dup lf-term-second@ swap fi-ho-arg? ok-then? 0= if nip nip false swap exit then
-    if 2drop true outcome-ok exit then lf-term-first@ repeat 2drop false outcome-ok ;
 \ isClassQuick? answers none for these heads: no class.
 lf-tag-sort lf-tag-symbolic-sort lf-tag-fvar lf-tag-lit lf-tag-bvar 5 lf-tags
   constant fi-no-classes
 : fi-not-class? ( head -- flag )
   dup lf-mvar? if lf-meta-unassigned? exit then fi-no-classes lf-term-in? ;
 : lf-meta-class-none? ( type -- flag ) lf-meta-forall-body lf-meta-head fi-not-class? ;
-: fi-ho? ( i -- flag outcome )
-  dup lf-meta-param drop lf-binder-default = if drop false outcome-ok exit then
-  dup fi-x lf-fvar-type lf-meta-forall-body dup lf-meta-head fi-not-class?
-  if 2drop false outcome-ok exit then swap fi-ho-args? ;
 
 \ ---- getFunInfoNArgs.
 : fi-prop! ( i -- outcome )
   dup fi-x lf-fvar-type lf-meta-is-prop ok-then? 0= if nip exit then
   swap fi-params slab-at cell+ ! outcome-ok ;
-\ Each parameter's prop flag; a higher-order out-parameter is unsupported.
-: fi-ho-free ( i -- outcome )
-  fi-ho? ok-then? if if outcome-unsupported else outcome-ok then then ;
-: fi-prop-at ( i -- outcome ) dup fi-prop! ['] fi-ho-free ok-with nip ;
-: fi-props ( -- outcome ) fi-params slab-count ['] fi-prop-at ok-each ;
+: fi-props ( -- outcome ) fi-params slab-count ['] fi-prop! ok-each ;
 \ The kinds' source: a constant's declared (input) type, else the type.
 \ fi-run's inferType has just found f's declaration (a refused decode
 \ ends there, passed on), so this lookup of it is ok; -1 when f is no
@@ -229,9 +195,7 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-fvar lf-tag-lit lf-tag-bvar 5 lf-tags
 : fi-kinds ( f n type -- m outcome )
   rot over fi-declared swap fi-telescope dup ok? if drop fi-props then
   fi-params slab-count swap ;
-: fi-run ( f n -- m outcome ) fi-params slab-clear over lf-infer ['] fi-kinds ok-apply3 ;
-\ The telescope's free variables (and inferType's) go again at the end.
-: lf-meta-fun-info ( f n -- m outcome ) lf-term-mark >r fi-run r> lf-lctx-drop ;
+: fi-scan ( f n -- m outcome ) fi-params slab-clear over lf-infer ['] fi-kinds ok-apply3 ;
 
 \ ---- Dependency facts (FunInfo.lean:44-135, collectDeps and
 \ updateHasFwdDeps), recorded while the parameters are live: per
@@ -272,7 +236,7 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-fvar lf-tag-lit lf-tag-bvar 5 lf-tags
   dup ['] fi-dep-of ok-each dup ok? 0= if exit then drop
   dup fi-result! dup ok? if drop dup fi-fwd! outcome-ok then ;
 : lf-meta-fun-deps ( f n -- m outcome )
-  lf-term-mark fi-state fi-mark0 ! fi-run ['] fi-deps-run ok-and
+  lf-term-mark fi-state fi-mark0 ! fi-scan ['] fi-deps-run ok-and
   fi-state fi-mark0 @ lf-lctx-drop ;
 : lf-param-back-deps ( i -- mask ) fi-deps slab-at @ ;
 : lf-param-head ( i -- name ) fi-deps slab-at cell+ @ ;
@@ -315,3 +279,45 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-fvar lf-tag-lit lf-tag-bvar 5 lf-tags
 : lf-type-instance? ( type kind -- flag outcome ) swap fi-head-name lf-kind-instance? ;
 : lf-param-instance? ( i -- flag outcome )
   dup lf-meta-param drop swap lf-param-head lf-kind-instance? ;
+
+\ ---- Higher-order out-parameters (FunInfo.lean:119-132): parameter i,
+\ an instance, marks each argument of its type T = C a1 .. ak (getAppArgs,
+\ no pis passed) at one of class C's out-parameter positions
+\ (getOutParamPositions?, the class record's) that is an earlier
+\ parameter whose type whnf makes a pi. Every test is exact, so they run
+\ in the order that refuses least: the arguments first (any position),
+\ then isInstance and C's positions; an undecided class or whnf is
+\ unsupported. The test's walk state is in fi-state: fi-at the parameter
+\ i, fi-type its type T, fi-class the class record k (-1: any position).
+: fi-t ( -- T ) fi-state fi-type @ ;
+: fi-pi-type? ( type -- flag outcome )
+  fi-whnf ok-then? if lf-term-pi? outcome-ok else false swap then ;
+: fi-earlier? ( arg i -- flag ) false swap 0 ?do over i fi-x = or loop nip ;
+: fi-ho-arg? ( arg -- flag outcome )
+  dup fi-state fi-at @ fi-earlier?
+  if lf-fvar-type fi-pi-type? else drop false outcome-ok then ;
+: fi-out? ( p -- flag )
+  fi-state fi-class @ dup 0< if 2drop true else elab-class-out-params cells-has? then ;
+: fi-arg-ho? ( p -- flag outcome )
+  dup fi-out? if fi-t swap lf-meta-app-arg fi-ho-arg? else drop false outcome-ok then ;
+: fi-args-ho? ( k -- flag outcome )
+  fi-state fi-class ! fi-t lf-meta-args# ['] fi-arg-ho? ok-any? ;
+\ C's class record: T's head name (fi-head-name), a class (isInstance).
+: fi-class-of ( -- k true | false )
+  fi-t fi-head-name lf-menv-data-decl if elab-class-of else false then ;
+: fi-ho-class ( -- flag outcome ) fi-class-of if fi-args-ho? else false outcome-ok then ;
+: fi-ho-inst ( i -- flag outcome )
+  fi-t swap lf-meta-param drop lf-type-instance?
+  ok-then? if if fi-ho-class else false outcome-ok then else false swap then ;
+: fi-ho-at ( i -- ) dup fi-state fi-at ! fi-x lf-fvar-type fi-state fi-type ! ;
+: fi-ho? ( i -- flag outcome )
+  dup lf-meta-param drop lf-binder-default = if drop false outcome-ok exit then
+  dup fi-ho-at -1 fi-args-ho? ok-then? if if fi-ho-inst else drop false outcome-ok then
+  else nip false swap then ;
+\ A higher-order out-parameter is unsupported (see the header).
+: fi-ho-free ( i -- outcome )
+  fi-ho? ok-then? if if outcome-unsupported else outcome-ok then then ;
+: fi-hos ( -- outcome ) fi-params slab-count ['] fi-ho-free ok-each ;
+: fi-run ( f n -- m outcome ) fi-scan ['] fi-hos ok-and ;
+\ The telescope's free variables (and inferType's) go again at the end.
+: lf-meta-fun-info ( f n -- m outcome ) lf-term-mark >r fi-run r> lf-lctx-drop ;
