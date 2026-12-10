@@ -65,6 +65,9 @@ T{ nat 0 bv 0 bv eq 0 bv lam lam
 T{ nat fu lam nat ?ty lf-term-pi must infer= -> true outcome-ok }T
 T{ nat nat fk 0 bv let lam lf-infer -> -1 outcome-unsupported }T
 T{ nat fh lam nat ftype lf-term-pi must infer= -> true outcome-ok }T
+\ A domain too (elimMVarDeps follows the assignment): fun x : ?t => x is
+\ ftype -> ftype.
+T{ ?t 0 bv lam ftype ftype lf-term-pi must infer= -> true outcome-ok }T
 T{ nat fs 0 bv app lam lf-infer -> -1 outcome-invalid }T
 
 \ A constant whose universe arguments differ: each parameter gets its own

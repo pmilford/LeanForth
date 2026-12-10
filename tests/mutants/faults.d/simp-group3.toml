@@ -37,10 +37,10 @@ reason = "SL1b: simpForall (Main.lean:410) proves the ∀ by forall_congr over t
 [[fault]]
 id = "infer-mvars-kept"
 file = "src/front/infer.fs"
-old = '''  lf-instantiate-mvars ok-then? 0= if no-result exit then'''
-new = ''''''
+old = '''  lf-instantiate-mvars ok-then? 0= if nip no-result exit then'''
+new = '''  outcome-ok ok-then? 0= if nip no-result exit then'''
 test = "$GFORTH tests/front/infer.fs"
-reason = "simp group 3: mkBinding instantiates the type before elimMVarDeps; an assigned metavariable left in a lambda's type is refused, so forall_congr's mkAppM (fun x => eq_self x) answers unsupported"
+reason = "simp group 3: elimMVarDeps follows assignments; an assigned metavariable left in a lambda's type keeps it instead of its value (re-targeted by simp-b3-b: the type is instantiated in if-close since if-ready went)"
 
 [[fault]]
 id = "congr-unmodified-taken"
