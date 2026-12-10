@@ -185,6 +185,10 @@ T{ sclock0 100 sread 2drop 200 0 sclock steady-raise 110 sread 300 sread -> 210 
 T{ sclock0 100 sread 2drop 50 0 sclock steady-raise 110 sread -> 110 0 }T
 T{ sclock0 -1 0 sclock steady 0 1 sclock steady 5 0 sclock steady -> -1 0 0 1 0 1 }T
 T{ 7 0 sclock steady -> 2 1 }T
+\ Two records read in turn keep their own readings.
+create sclock2 /steady allot  sclock2 /steady erase
+T{ sclock0 100 sread 5 0 sclock2 steady 40 sread 9 0 sclock2 steady
+   -> 100 0 5 0 100 0 9 0 }T
 -3 budget !
 T{ budget cell-spend? budget @ -> false -3 }T
 1 budget !

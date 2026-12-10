@@ -1267,8 +1267,10 @@ millisecond shown), and so do the driving task's; the plan and the jobs'
 run lie within the check phase, and the phases within the total. These
 hold also when the host's clock is set back during a run (WSL's clock
 sync does so several times a day, and no Gforth engine offers a clock
-that cannot go back): LeanForth's readings never go back, so a step back
-counts as no time while the time before and after it counts, and the
+that cannot go back): LeanForth's readings never go back; a step back
+costs at most the time between the two readings around it (a phase or a
+check with no reading inside it can lose its whole time), every other
+interval counts in full, and the
 jobs' run is taken to last at least as long as its longest part, a
 worker's busy time or the driving task's waiting. A clock set forward is
 not seen: it counts as time. The workers time their

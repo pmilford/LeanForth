@@ -9,8 +9,8 @@
 [[fault]]
 id = "clock-steady-unadded"
 file = "src/lib/bounds.fs"
-old = ''': steady ( d steady -- d' ) dup >r steady-taken steady-step r@ d+! r> 2@ ;'''
-new = ''': steady ( d steady -- d' ) dup >r steady-taken steady-step 2drop r> 2@ ;'''
+old = '''  dup >r steady-taken steady-step r@ steady-given d+! r> steady-given 2@ ;'''
+new = '''  dup >r steady-taken steady-step 2drop r> steady-given 2@ ;'''
 test = "$GFORTH tests/lib/lib.fs"
 reason = "the time since the last reading is never added: the clock stands still"
 quick = true
@@ -18,23 +18,23 @@ quick = true
 [[fault]]
 id = "clock-steady-goes-back"
 file = "src/lib/bounds.fs"
-old = ''': steady-step ( d addr -- d' ) >r r@ 2@ 2over r> 2! d-floor ;'''
-new = ''': steady-step ( d addr -- d' ) >r r@ 2@ 2over r> 2! d- ;'''
+old = ''': steady-step ( d addr -- d' ) >r 2dup r@ 2@ d-floor 2swap r> 2! ;'''
+new = ''': steady-step ( d addr -- d' ) >r 2dup r@ 2@ d- 2swap r> 2! ;'''
 test = "$GFORTH tests/lib/lib.fs"
 reason = "the reading is given as read: a clock set back goes back"
 
 [[fault]]
 id = "clock-steady-last-unkept"
 file = "src/lib/bounds.fs"
-old = ''': steady-step ( d addr -- d' ) >r r@ 2@ 2over r> 2! d-floor ;'''
-new = ''': steady-step ( d addr -- d' ) >r r@ 2@ r> drop d-floor ;'''
+old = ''': steady-step ( d addr -- d' ) >r 2dup r@ 2@ d-floor 2swap r> 2! ;'''
+new = ''': steady-step ( d addr -- d' ) >r 2dup r@ 2@ d-floor 2swap r> drop 2drop ;'''
 test = "$GFORTH tests/lib/lib.fs"
 reason = "the last reading is never kept, so no step back is ever seen"
 
 [[fault]]
 id = "clock-raise-ignored"
 file = "src/lib/bounds.fs"
-old = ''': steady-raise ( d steady -- ) dup >r 2@ dmax r> 2! ;'''
+old = ''': steady-raise ( d steady -- ) steady-given dup >r 2@ dmax r> 2! ;'''
 new = ''': steady-raise ( d steady -- ) drop 2drop ;'''
 test = "$GFORTH tests/lib/lib.fs"
 reason = "steady-raise does nothing: the jobs' run is shorter than a worker's busy time"
@@ -42,8 +42,8 @@ reason = "steady-raise does nothing: the jobs' run is shorter than a worker's bu
 [[fault]]
 id = "clock-raise-back"
 file = "src/lib/bounds.fs"
-old = ''': steady-raise ( d steady -- ) dup >r 2@ dmax r> 2! ;'''
-new = ''': steady-raise ( d steady -- ) 2! ;'''
+old = ''': steady-raise ( d steady -- ) steady-given dup >r 2@ dmax r> 2! ;'''
+new = ''': steady-raise ( d steady -- ) steady-given 2! ;'''
 test = "$GFORTH tests/lib/lib.fs"
 reason = "steady-raise to a time already passed sets the clock back"
 
