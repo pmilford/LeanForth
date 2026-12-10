@@ -379,8 +379,8 @@ l0 ?tv constant ?rt
 : key-at ( k n i -- key ) nip + ;
 T{ ?rt rel lf-binder-default dk-ignore? ?rt rel lf-infer swap ?rt rel-type lf-meta-eqv
    -> false outcome-ok outcome-ok true outcome-ok }T
-T{ rel-id keys-of dup >r 3 key-at dup elab-key-tag swap elab-key-arity r>
-   -> elab-key-const 1 5 }T
+T{ rel-id keys-of tuck 3 key-at dup elab-key-tag swap elab-key-arity
+   -> 5 elab-key-const 1 }T
 \ getUnifyKeyArgs: a numeral below the root is a literal key; at the
 \ root, its constant.
 : key-tag ( t root? -- tag ) lf-dt-nil lf-dt-key drop drop elab-key-tag ;
