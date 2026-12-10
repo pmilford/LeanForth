@@ -36,8 +36,8 @@ reason = "lexSameCtor (ACLt.lean): free variables by the reverse of their LocalD
 [[fault]]
 id = "p4-weights-swapped"
 file = "src/front/ac-lt.fs"
-old = '''  -1 , 3 , 0 , 8 , 9 , 10 , 3 , 4 , -1 , 1 , -1 , 5 , 11 , 5 , 7 , 11 , 2 , 6 ,'''
-new = '''  -1 , 3 , 0 , 8 , 9 , 10 , 3 , 4 , -1 , 2 , -1 , 5 , 11 , 5 , 7 , 11 , 1 , 6 ,'''
+old = '''  -1 , 3 , 0 , 8 , 9 , 10 , 3 , 4 , -1 , 1 , -1 , 5 , 11 , 5 , 7 , 11 , 2 , 6 , -1 ,'''
+new = '''  -1 , 3 , 0 , 8 , 9 , 10 , 3 , 4 , -1 , 2 , -1 , 5 , 11 , 5 , 7 , 11 , 1 , 6 , -1 ,'''
 test = "$GFORTH tests/front/ac-lt.fs"
 reason = "Expr.ctorWeight: fvar and mvar swapped"
 

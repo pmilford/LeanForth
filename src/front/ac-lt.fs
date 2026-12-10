@@ -123,7 +123,9 @@ defer al-lt ( a b -- flag )
 : al-bvar ( a b -- flag ) al-firsts < ;
 : al-place ( fvar -- i ) lf-mctx-view swap lf-view-find 0= if lf-unported then ;
 : al-fvar ( a b -- flag ) swap al-place swap al-place < ;
-: al-mvar ( a b -- flag ) 2drop lf-unported false ;
+\ Two different metavariables (Name.lt of their ids), and mdata
+\ (unreachable!: lt takes it off): unsupported.
+: al-unknown ( a b -- flag ) 2drop lf-unported false ;
 : al-level ( sort -- level )
   lf-term-first@ dup lf-level-has-mvar? lf-must if lf-unported then ;
 : al-symbolic? ( sort -- flag ) lf-tag-symbolic-sort lf-term-tag? ;
@@ -148,19 +150,18 @@ defer al-lt ( a b -- flag )
 : al-proj ( a b -- flag )
   2dup al-firsts lf-proj-idx swap lf-proj-idx swap 2dup <> if < nip nip exit then
   2drop al-seconds al-lt ;
-: al-mdata ( a b -- flag ) 2drop lf-unported false ;   \ unreachable!: taken off by lt
 create al-lex
-  ' al-bvar , ' al-fvar , ' al-mvar , ' al-sort , ' al-const , ' al-lit ,
-  ' al-mdata , ' al-proj , ' al-lt-app , ' al-binders , ' al-binders , ' al-lets ,
+  ' al-bvar , ' al-fvar , ' al-unknown , ' al-sort , ' al-const , ' al-lit ,
+  ' al-unknown , ' al-proj , ' al-lt-app , ' al-binders , ' al-binders , ' al-lets ,
 
 \ ---- ctorWeight by the store's tag (two sort forms, two literal kinds,
-\ two let kinds); -1 for a tag no term has (thrown unsupported).
+\ two let kinds); -1 for a tag no term has, any tag above 17 the last
+\ entry's (thrown unsupported).
 create al-weights
-  -1 , 3 , 0 , 8 , 9 , 10 , 3 , 4 , -1 , 1 , -1 , 5 , 11 , 5 , 7 , 11 , 2 , 6 ,
+  -1 , 3 , 0 , 8 , 9 , 10 , 3 , 4 , -1 , 1 , -1 , 5 , 11 , 5 , 7 , 11 , 2 , 6 , -1 ,
 18 constant al-tags
 : al-weight ( e -- w )
-  lf-term-tag@ dup al-tags u< if cells al-weights + @ else drop -1 then
-  dup 0< if lf-unported then ;
+  lf-term-tag@ 0 max al-tags min cells al-weights + @ dup 0< if lf-unported then ;
 : al-lex-same ( a b -- flag ) over al-weight cells al-lex + @ execute ;
 
 \ ---- allChildrenLt: every child of a below b, instance arguments skipped.

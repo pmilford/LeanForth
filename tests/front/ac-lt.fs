@@ -79,6 +79,13 @@ T{ a 0 proj b 0 proj both -> true false }T
 \ ltApp: heads, then the count, then the arguments left to right.
 T{ a b k2 b a k2 both -> true false }T
 T{ k a lf-mk-app a b k2 both -> true false }T
+nat nat nat lf-term-pi lf-made! lf-term-pi lf-made! s" g" binder constant g
+T{ a b k2 g a lf-mk-app b lf-mk-app both -> true false }T   \ k older than g
+\ A head with a loose bound variable: no parameter facts, none skipped.
+T{ 0 bvar a lf-mk-app 0 bvar b lf-mk-app both -> true false }T
+T{ 2 nlit 3 nlit both -> true false }T   \ one bit length, one cell
+\ A projection's leaf is no term: no ctorWeight, unsupported.
+T{ a 0 proj lf-term-first@ a refused -> outcome-unsupported }T
 \ Binders and lets: domain (value), then body.
 T{ nat a lam nat b lam both -> true false }T
 T{ 0 sort a lam nat a lam both -> true false }T
@@ -115,6 +122,9 @@ T{ a 0 proj a 1 proj sth-perm? a 0 proj a 0 proj sth-perm? -> false true }T
 T{ nat 0 bvar a k2 lam nat 0 bvar a k2 lam sth-perm? nat a lam nat b lam sth-perm? -> true false }T
 T{ a nat a let a nat a let sth-perm? a nat a let b nat a let sth-perm? -> true false }T
 T{ a annot a sth-perm? -> true }T
+T{ nat a pi nat a pi sth-perm? a nat a let a 0 sort a let sth-perm? -> true false }T
+: hlet ( v type body -- t ) lam true lf-let-make drop ;   \ a have (nondep)
+T{ a nat a hlet a nat a let sth-perm? -> true }T
 
 \ ---- reduce: a closed beta redex is reduced (modes reduce and
 \ reduceSimpleOnly), not in mode none, nor one with a loose bound
