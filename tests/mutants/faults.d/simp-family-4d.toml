@@ -7,8 +7,8 @@
 [[fault]]
 id = "s4d-class-any-data"
 file = "src/front/meta-env.fs"
-old = '''  lf-menv-data-decl if elab-class-of dup if nip then else false then ;'''
-new = '''  lf-menv-data-decl dup if nip then ;'''
+old = '''  lf-menv-data-decl if elab-class-of else false then ;'''
+new = '''  lf-menv-data-decl ;'''
 test = "$GFORTH tests/front/meta-env.fs"
 reason = "isClass of a name without its class record: Nat, with data but no record, taken for a class, so FunInfo marks its parameters instances and a projection of it keyed as a star"
 

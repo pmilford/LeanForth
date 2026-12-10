@@ -79,6 +79,23 @@ test = "$GFORTH tests/front/simp-meta.fs"
 reason = "the old guess back: any function argument of a non-explicit parameter's type flags it, so Bind.bind ([Bind m], no out-parameters) is refused where Lean sets no flag"
 
 [[fault]]
+id = "sb4f-ho-inst-refusal-ok"
+file = "src/front/fun-info.fs"
+old = '''  ok-then? if if fi-ho-class else false outcome-ok then else false swap then ;'''
+new = '''  ok-then? if if fi-ho-class else false outcome-ok then else drop false outcome-ok then ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "isInstance's refusal read as no flag: h : Eq.ndrec fu (a reducible head isClass? cannot decide) with fu a function is let through, where the port cannot tell whether Lean flags it"
+
+# ---- meta-env.fs: the class record of a name
+[[fault]]
+id = "sb4f-class-of-no-data"
+file = "src/front/meta-env.fs"
+old = '''  lf-menv-data-decl if elab-class-of else false then ;'''
+new = '''  lf-menv-data-decl if elab-class-of else 0 true then ;'''
+test = "$GFORTH tests/front/meta-env.fs"
+reason = "a name the data has no declaration of (or no data at all) answered with class record 0, so fi-ho-class would read another class's out-parameter positions"
+
+[[fault]]
 id = "sb4f-earlier-any-arg"
 file = "src/front/fun-info.fs"
 old = '''  dup fi-state fi-at @ fi-earlier?'''

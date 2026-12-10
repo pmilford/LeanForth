@@ -428,6 +428,13 @@ T{ hadd-k nat app nat app fu app lf-binder-default ho-run -> outcome-ok outcome-
   lf-term-mark >r nat>nat lf-lctx-local made hadd-k nat app nat app swap app
   lf-binder-instance ho-run r> lf-lctx-drop ;
 T{ hadd-other lf-lctx-count @ -> outcome-ok outcome-ok outcome-ok lctx0 }T
+\ An implicit h whose head isClass? cannot decide (Eq.ndrec, a reducible
+\ definition that isClassExpensive? would unfold, not ported; as
+\ DecidableEq, which the slice lacks) with fu among its arguments:
+\ isInstance's refusal passes on, never read as no flag (the telescope
+\ is filled by hand, its types not checked).
+T{ lv1 lv1 2 s" Eq.ndrec" cn fu app lf-binder-implicit ho-run lf-lctx-count @
+   -> outcome-ok outcome-unsupported outcome-unsupported lctx0 }T
 \ isProofQuick through a head's arguments: Eq.refl's type ends in Prop,
 \ id's in its type argument (Nat, never zero), HAdd.hAdd's in an outParam.
 : id-k ( -- t ) lv1 1 s" id" cn nat app fk app ;

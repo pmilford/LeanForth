@@ -115,9 +115,10 @@
 \ run, a library declaration's own number (a text declaration, or no
 \ data read against the library, has none); lf-menv-of-data ( d' -- d
 \ outcome ) the converse, as lf-menv-find (fed: the input's newest of
-\ that name; run: d', decoded); lf-menv-class? ( name -- flag ) whether
-\ the data records a class of that name (isClass of a class's own name;
-\ false without data or a record);
+\ that name; run: d', decoded); lf-menv-class-of ( name -- k true |
+\ false ) the class record (elab-data.fs's elab-class-of) the data holds
+\ of that name, false without data or a record; lf-menv-class? ( name --
+\ flag ) whether it holds one (isClass of a class's own name);
 \ lf-menv-proj-params ( d -- n true | false ) a projection function's
 \ numParams (getProjectionFnInfo?), false without a projection record;
 \ lf-menv-ctor-params ( d -- n outcome ) a constructor's numParams,
@@ -495,9 +496,10 @@ texts-end constant me-uint-op-texts
   me-run? if me-decoded else elab-decl-name lf-menv-find then ;
 \ The elaboration data's declaration of d's name; false when it has none.
 : lf-menv-elab ( d -- d' true | false ) lf-menv-name lf-menv-data-decl ;
-\ Whether the data records name as a class (its class record).
-: lf-menv-class? ( name -- flag )
-  lf-menv-data-decl if elab-class-of dup if nip then else false then ;
+\ The class record the data holds of name, and whether it holds one.
+: lf-menv-class-of ( name -- k true | false )
+  lf-menv-data-decl if elab-class-of else false then ;
+: lf-menv-class? ( name -- flag ) lf-menv-class-of dup if nip then ;
 \ A projection function's numParams (getProjectionFnInfo?'s, format 2's
 \ projection record); false when the data has none.
 : lf-menv-proj-params ( d -- n true | false )

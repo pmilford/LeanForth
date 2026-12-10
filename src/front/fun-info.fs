@@ -301,11 +301,11 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-fvar lf-tag-lit lf-tag-bvar 5 lf-tags
   dup fi-out? if fi-t swap lf-meta-app-arg fi-ho-arg? else drop false outcome-ok then ;
 : fi-args-ho? ( k -- flag outcome )
   fi-state fi-class ! fi-t lf-meta-args# ['] fi-arg-ho? ok-any? ;
-\ C's class record: T's head name (fi-head-name), a class (isInstance).
-: fi-class-of ( -- k true | false )
-  fi-t fi-head-name lf-menv-data-decl if elab-class-of else false then ;
+\ C's class record, of T's head name (fi-head-name): isInstance answered
+\ true from the same record, so none cannot be (Lean: unreachable!); it
+\ fails closed.
 : fi-ho-class ( -- flag outcome )
-  fi-class-of 0= if false outcome-ok exit then fi-args-ho? ;
+  fi-t fi-head-name lf-menv-class-of if fi-args-ho? else false outcome-unsupported then ;
 : fi-ho-inst ( i -- flag outcome )
   fi-t swap lf-meta-param drop lf-type-instance?
   ok-then? if if fi-ho-class else false outcome-ok then else false swap then ;
