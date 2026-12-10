@@ -301,6 +301,12 @@ T{ x0 lf-meta-is-prop -> true outcome-ok }T
 \ A type in Sort's legacy numeric form is refused, its level not read.
 0 lf-term-sort drop s" xs" binder constant xs0
 T{ xs0 lf-meta-is-prop -> false outcome-unsupported }T
+\ isProp's whnfD fixes default transparency whatever the ambient one
+\ (InferType.lean:329): b : Id Prop is a proof under reducible
+\ transparency too, as simp, the discrimination keys and by-cases ask
+\ (Lean: true).
+s" Id" fresh prop lf-mk-app s" b" binder constant b0
+T{ b0 ' lf-meta-is-prop lf-with-reducible -> true outcome-ok }T
 \ GetElem?.getElem? [GetElem? coll idx elem valid]: valid, a function at
 \ an out-parameter position, is a higher-order out-parameter (Lean:
 \ ho=true on parameter 3). Simp's facts do not read it (its kinds fixed

@@ -54,6 +54,30 @@ test = "$GFORTH tests/front/simp-meta.fs"
 reason = "isProp's whnfD without delta: x : outParam Prop answers no proof, where Lean's whnfD unfolds outParam to Prop"
 
 [[fault]]
+id = "sb4f-is-prop-ambient"
+file = "src/front/fun-info.fs"
+old = '''  lf-meta-whnf-d ok-then? if fi-sort-prop else false swap then ;'''
+new = '''  lf-meta-whnf ok-then? if fi-sort-prop else false swap then ;'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "isProp's whnf at the ambient transparency: under reducible b : Id Prop stays Id Prop, no proof, where Lean's whnfD unfolds the default definition Id to Prop"
+
+[[fault]]
+id = "sb4f-is-prop-whnf-refusal-ok"
+file = "src/front/fun-info.fs"
+old = '''  lf-meta-whnf-d ok-then? if fi-sort-prop else false swap then ;'''
+new = '''  lf-meta-whnf-d ok-then? if fi-sort-prop else drop false outcome-ok then ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "a whnfD that ran out of room read as no proof: the room sweep of isProp on fne : Not (a = b) gets an answer where the normal run's is the same, but a full refusal must stay full"
+
+[[fault]]
+id = "sb4f-telescope-refusal-ends"
+file = "src/front/fun-info.fs"
+old = '''  >r dup lf-meta-whnf-at-least-d ok-then? 0= if nip -1 swap r> swap false swap exit then'''
+new = '''  >r dup lf-meta-whnf-at-least-d ok-then? 0= if 2drop -1 r> false outcome-ok exit then'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "the telescope's whnf refusal read as its end: a full run of getFunInfo on fne : Not (a = b) answers m=0 ok instead of full"
+
+[[fault]]
 id = "sb4f-legacy-sort-no-prop"
 file = "src/front/fun-info.fs"
 old = '''  lf-tag-sort lf-term-tag? if false outcome-unsupported else false outcome-ok then ;'''
@@ -94,6 +118,14 @@ old = '''  lf-menv-data-decl if elab-class-of else false then ;'''
 new = '''  lf-menv-data-decl if elab-class-of else 0 true then ;'''
 test = "$GFORTH tests/front/meta-env.fs"
 reason = "a name the data has no declaration of (or no data at all) answered with class record 0, so fi-ho-class would read another class's out-parameter positions"
+
+[[fault]]
+id = "sb4f-ho-pi-ambient"
+file = "src/front/fun-info.fs"
+old = '''  lf-meta-whnf-at-least-d ok-then? if lf-term-pi? outcome-ok else false swap then ;'''
+new = '''  lf-meta-whnf ok-then? if lf-term-pi? outcome-ok else false swap then ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "whether an earlier parameter's type is a pi read at the ambient transparency: under reducible fn : Not (a = b) is no pi and HAdd Nat Nat fn is not flagged, where Lean's whnf at least at default makes it p -> False (FunInfo.lean:131)"
 
 [[fault]]
 id = "sb4f-earlier-any-arg"

@@ -406,12 +406,13 @@ T{ hadd3 6 lf-meta-fun-info 0 lf-meta-param 3 lf-meta-param 5 lf-meta-param
 \ flag, unsupported; under an implicit binder h is an instance too
 \ (isClass?, not the binder, FunInfo.lean:90-111); fu at position 0, no
 \ out-parameter: none. h leaves the local context at the end.
-: ho-params ( h kind -- )
-  fi-params slab-clear fu lf-binder-default 0 fi-push drop 0 fi-push drop ;
+: ho-params-x ( h kind x -- )
+  fi-params slab-clear lf-binder-default 0 fi-push drop 0 fi-push drop ;
 : hadd-k ( -- c ) l0 l0 l0 3 s" HAdd" cn ;
-: ho-run ( type kind -- outcome outcome outcome )
-  lf-term-mark >r swap lf-lctx-local made swap ho-params
+: ho-run-x ( type kind x -- outcome outcome outcome )
+  lf-term-mark >r >r swap lf-lctx-local made swap r> ho-params-x
   0 fi-ho-free 1 fi-ho-free fi-hos r> lf-lctx-drop ;
+: ho-run ( type kind -- outcome outcome outcome ) fu ho-run-x ;
 T{ lv1 1 s" Eq" cn nat>nat app fu app fu app lf-binder-implicit ho-run lf-lctx-count @
    -> outcome-ok outcome-ok outcome-ok lctx0 }T
 T{ hadd-k nat app nat app fu app lf-binder-instance ho-run lf-lctx-count @
@@ -428,6 +429,16 @@ T{ hadd-k nat app nat app fu app lf-binder-default ho-run -> outcome-ok outcome-
   lf-term-mark >r nat>nat lf-lctx-local made hadd-k nat app nat app swap app
   lf-binder-instance ho-run r> lf-lctx-drop ;
 T{ hadd-other lf-lctx-count @ -> outcome-ok outcome-ok outcome-ok lctx0 }T
+\ Whether an earlier parameter's type is a pi is whnf's at least at
+\ default transparency (FunInfo.lean:131): fn : Not (a = b), Not a
+\ regular definition whose value is a pi, at HAdd's out-parameter
+\ position is flagged under reducible transparency too. (The review
+\ proposed InvImage r f, whose value is a lambda, no pi.)
+: not-run ( -- outcome outcome outcome )
+  lf-term-mark >r 0 s" Not" cn eqab app lf-lctx-local made
+  hadd-k nat app nat app over app lf-binder-instance rot ho-run-x r> lf-lctx-drop ;
+T{ ' not-run lf-with-reducible lf-lctx-count @
+   -> outcome-ok outcome-unsupported outcome-unsupported lctx0 }T
 \ An implicit h whose head isClass? cannot decide (Eq.ndrec, a reducible
 \ definition that isClassExpensive? would unfold, not ported; as
 \ DecidableEq, which the slice lacks) with fu among its arguments:
@@ -1239,6 +1250,12 @@ T{ 2 nlit 300 nlit nat-pow fk dq delta? 2 nlit 300 nlit nat-pow lvu sort dq delt
 : nat-pass ( e -- flag outcome ) drop succ 7 nlit app 8 nlit dq ;
 : lvl-pass ( e -- flag outcome ) drop 2 nlit 300 nlit nat-pow lvu 1 s" PUnit" cn dq ;
 T{ fk ' nat-pass heap-sweep swept? fk ' lvl-pass heap-sweep swept? -> true true }T
+\ Each room of the term store in turn (room-sweep; simp batch 4, task
+\ F): isProp's whnfD of fne's type Not (a = b), and getFunInfo's
+\ telescope whnf of it, make a pi, so a refusal there ends full, never
+\ another answer.
+: deps-pass ( e -- m outcome ) 63 lf-meta-fun-deps ;
+T{ fne ' lf-meta-is-prop room-sweep swept? fne ' deps-pass room-sweep swept? -> true true }T
 T{ clean? -> true }T
 
 \ ---- A text declaration's hints (meta-env.fs records no height): lazy
