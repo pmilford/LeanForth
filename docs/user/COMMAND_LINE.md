@@ -1263,7 +1263,15 @@ seconds each), and the driving task, which publishes every result, is
 busy 8% of it: neither limits 4 workers.
 
 Each worker's busy and waiting seconds add up to the jobs' run (to the
-millisecond shown), and so do the driving task's. The workers time their
+millisecond shown), and so do the driving task's; the plan and the jobs'
+run lie within the check phase, and the phases within the total. These
+hold also when the host's clock is set back during a run (WSL's clock
+sync does so several times a day, and no Gforth engine offers a clock
+that cannot go back): LeanForth's readings never go back, so a step back
+counts as no time while the time before and after it counts, and the
+jobs' run is taken to last at least as long as its longest part, a
+worker's busy time or the driving task's waiting. A clock set forward is
+not seen: it counts as time. The workers time their
 own checks (two clock readings a check, in the worker); the driving task
 times its waits; the plan and the run are timed around them. A worker
 replaced after a THROW counts only its replacement's time. Each

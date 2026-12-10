@@ -1,0 +1,106 @@
+# Planted faults of the steady clocks (branch clock-twins, 2026-12-10): lib/bounds.fs's
+# steady and steady-raise, a clock that never goes back, and check's two of them,
+# ck-run-now (the run's: phases, plan, jobs' run) and ck-wall-now (each context's: checks
+# and waits), with the jobs' run moved on to its longest part (ck-run-floor), so that
+# --resources times add up when the wall clock is set back (src/cli/check-run.fs
+# "Clocks"; docs/user/COMMAND_LINE.md "The workers' time"). Read with
+# tests/mutants/faults.toml as one list.
+
+[[fault]]
+id = "clock-steady-unadded"
+file = "src/lib/bounds.fs"
+old = ''': steady ( d steady -- d' ) dup >r steady-taken steady-step r@ d+! r> 2@ ;'''
+new = ''': steady ( d steady -- d' ) dup >r steady-taken steady-step 2drop r> 2@ ;'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "the time since the last reading is never added: the clock stands still"
+quick = true
+
+[[fault]]
+id = "clock-steady-goes-back"
+file = "src/lib/bounds.fs"
+old = ''': steady-step ( d addr -- d' ) >r r@ 2@ 2over r> 2! d-floor ;'''
+new = ''': steady-step ( d addr -- d' ) >r r@ 2@ 2over r> 2! d- ;'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "the reading is given as read: a clock set back goes back"
+
+[[fault]]
+id = "clock-steady-last-unkept"
+file = "src/lib/bounds.fs"
+old = ''': steady-step ( d addr -- d' ) >r r@ 2@ 2over r> 2! d-floor ;'''
+new = ''': steady-step ( d addr -- d' ) >r r@ 2@ r> drop d-floor ;'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "the last reading is never kept, so no step back is ever seen"
+
+[[fault]]
+id = "clock-raise-ignored"
+file = "src/lib/bounds.fs"
+old = ''': steady-raise ( d steady -- ) dup >r 2@ dmax r> 2! ;'''
+new = ''': steady-raise ( d steady -- ) drop 2drop ;'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "steady-raise does nothing: the jobs' run is shorter than a worker's busy time"
+
+[[fault]]
+id = "clock-raise-back"
+file = "src/lib/bounds.fs"
+old = ''': steady-raise ( d steady -- ) dup >r 2@ dmax r> 2! ;'''
+new = ''': steady-raise ( d steady -- ) 2! ;'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "steady-raise to a time already passed sets the clock back"
+
+[[fault]]
+id = "clock-run-raw"
+file = "src/cli/check-run.fs"
+old = ''': ck-run-now ( -- d ) ck-clock-word execute ck-run-steady steady ;'''
+new = ''': ck-run-now ( -- d ) ck-clock-word execute ;'''
+test = "$GFORTH tests/cli/leanforth.fs"
+reason = "the run's clock goes back with the host's: a step back between phases makes the total 0"
+quick = true
+
+[[fault]]
+id = "clock-own-raw"
+file = "src/cli/check-run.fs"
+old = ''': ck-wall-now ( -- d ) ck-clock-word execute ck-own-steady steady ;'''
+new = ''': ck-wall-now ( -- d ) ck-clock-word execute ;'''
+test = "$GFORTH tests/cli/leanforth.fs"
+reason = "a context's clock goes back: a job's time can fall below its check's"
+
+[[fault]]
+id = "clock-host-kept"
+file = "src/cli/check-run.fs"
+old = '''  ['] lf-check-declaration ck-check-word! ['] ck-pre ck-pre-word! ck-host-clock! ;'''
+new = '''  ['] lf-check-declaration ck-check-word! ['] ck-pre ck-pre-word! ;'''
+test = "$GFORTH tests/cli/leanforth.fs"
+reason = "a run keeps the clock a test (or the run before) set, not the host's"
+
+[[fault]]
+id = "clock-run-unfloored"
+file = "src/cli/check-run.fs"
+old = ''': ck-sched-run ( -- ) ck-sched-jobs ck-run-floor ;'''
+new = ''': ck-sched-run ( -- ) ck-sched-jobs ;'''
+test = "$GFORTH tests/cli/leanforth.fs"
+reason = "a clock set back in the jobs' run makes it shorter than a task's part: busy and waiting no longer add up (the nightly's run wall 0)"
+quick = true
+
+[[fault]]
+id = "clock-part-driver-only"
+file = "src/cli/check-run.fs"
+old = ''': ck-part-most ( -- d ) lf-sched-waited lf-sched-workers 0 ?do i lf-sched-busy dmax loop ;'''
+new = ''': ck-part-most ( -- d ) lf-sched-waited ;'''
+test = "$GFORTH tests/cli/leanforth.fs"
+reason = "a worker busy longer than the run saw is not counted: its busy and waiting exceed the run"
+
+[[fault]]
+id = "clock-part-workers-only"
+file = "src/cli/check-run.fs"
+old = ''': ck-part-most ( -- d ) lf-sched-waited lf-sched-workers 0 ?do i lf-sched-busy dmax loop ;'''
+new = ''': ck-part-most ( -- d ) 0 0 lf-sched-workers 0 ?do i lf-sched-busy dmax loop ;'''
+test = "$GFORTH tests/cli/leanforth.fs"
+reason = "the driving task's waits are not counted: its busy and waiting exceed the run"
+
+[[fault]]
+id = "clock-floor-unstarted"
+file = "src/cli/check-run.fs"
+old = '''  ck-state ck-sub-mark clock-wall 2@ ck-part-most d+ ck-run-steady steady-raise ;'''
+new = '''  ck-part-most ck-run-steady steady-raise ;'''
+test = "$GFORTH tests/cli/leanforth.fs"
+reason = "the run's clock is raised to the part alone, not the run's start and the part: no effect"

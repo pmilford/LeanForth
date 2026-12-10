@@ -169,6 +169,22 @@ T{ 7 3 ' tick+ ' ticks timed -> 7 8 0 }T
 T{ 7 ' drop ' ticks timed -> 5 0 }T
 T{ ' noop ' back-ticks timed -> 0 0 }T
 T{ 4 ' throw ' ticks ' timed catch nip nip nip -> 4 }T
+\ steady (clock-twins): a clock that never goes back. A lap of plain
+\ readings; a step back counts as no time and time goes on from the last
+\ reading (the offset kept for every later reading); a second step back
+\ adds to the first; a lap holding a step back is the sum of its parts
+\ read in between; steady-raise moves it on, never back; across the cell
+\ boundary of the doubles too.
+create sclock /steady allot
+: sclock0 ( -- ) sclock /steady erase ;
+: sread ( n -- d ) s>d sclock steady ;
+T{ sclock0 100 sread 150 sread 150 sread -> 100 0 150 0 150 0 }T
+T{ sclock0 100 sread 40 sread 45 sread 30 sread 31 sread -> 100 0 100 0 105 0 105 0 106 0 }T
+T{ sclock0 100 sread 2drop 140 sread 2drop 10 sread 2drop 25 sread -> 155 0 }T
+T{ sclock0 100 sread 2drop 200 0 sclock steady-raise 110 sread 300 sread -> 210 0 400 0 }T
+T{ sclock0 100 sread 2drop 50 0 sclock steady-raise 110 sread -> 110 0 }T
+T{ sclock0 -1 0 sclock steady 0 1 sclock steady 5 0 sclock steady -> -1 0 0 1 0 1 }T
+T{ 7 0 sclock steady -> 2 1 }T
 -3 budget !
 T{ budget cell-spend? budget @ -> false -3 }T
 1 budget !

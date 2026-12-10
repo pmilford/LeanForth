@@ -683,8 +683,12 @@ variable facts
   ck-fuel-total mix mix ck-fuel-unknowns mix facts @ ;
 variable throw-at  -1 throw-at !
 : throwing-check ( -- ) lf-env-limit throw-at @ = if -77 throw then lf-check-declaration ;
+\ The wall clock's source for run-by's runs, or 0: the host's.
+variable run-clock  0 run-clock !
+: clock-set ( -- ) run-clock @ ?dup if ck-clock-word! ck-clock-start then ;
 : run-by ( c-addr u jobs xt -- )
-  >r >r 20000000 ck-start r> ck-jobs! r> ck-check-word! false ck-load ok? if ck-check then ;
+  >r >r 20000000 ck-start clock-set r> ck-jobs! r> ck-check-word!
+  false ck-load ok? if ck-check then ;
 : run-with ( c-addr u jobs -- ) ['] throwing-check run-by ;
 : sched-counts ( -- unready reruns renewed ) lf-sched-unready lf-sched-reruns lf-sched-renewed ;
 : facts-of ( c-addr u jobs -- h unready reruns renewed )
@@ -1178,6 +1182,72 @@ T{ 3 thrown-took -> true }T
 : serial-untimed ( -- zero? jobs? )
   fresh >r nested 1 run-with ck-run-wall d0= ck-jobs-run? ck-release r> back ;
 T{ serial-untimed -> true false }T
+\ A wall clock set back (clock-twins; check-run.fs "Clocks"): its source
+\ replaced after ck-start (ck-clock-word!) by one the test moves. A lap
+\ with no step back is the time read; a step back in a phase, with the
+\ clock read before and after it (here by the progress line's elapsed
+\ seconds), counts the time on both sides, never the step; with no
+\ reading in the phase it counts 0, never
+\ less; a step back between phases loses neither, and the total
+\ holds them (gettimeofday once made it 0).
+variable fake-us
+: fake ( -- d ) fake-us @ s>d ;
+: fake+ ( n -- ) fake-us +! ;
+: faked ( -- ) 20000000 ck-start 1000000 fake-us ! ['] fake ck-clock-word! ck-clock-start ;
+: lapped ( xt -- d ) fresh >r faked ck-phase-begin execute ck-checking ck-phase-end
+  ck-checking ck-phase-wall ck-release r> back ;
+: read-run ( -- ) ck-elapsed-s drop ;
+: step-in ( -- ) 100 fake+ read-run -5000 fake+ read-run 40 fake+ ;
+: step-unread ( -- ) 100 fake+ -5000 fake+ 40 fake+ ;
+T{ :noname 250 fake+ ; lapped -> 250 0 }T
+T{ ' step-in lapped ' step-unread lapped -> 140 0 0 0 }T
+: phase-of ( n k -- ) ck-phase-begin swap fake+ ck-phase-end ;
+: between ( -- staged fed total )
+  fresh >r faked 100 ck-staging phase-of -100000 fake+ 30 ck-feeding phase-of ck-finish
+  ck-staging ck-phase-wall ck-feeding ck-phase-wall ck-total ck-phase-wall ck-release r> back ;
+T{ between -> 100 0 30 0 130 0 }T
+\ A context's own clock (ck-wall-now: its checks and waits) never goes
+\ back either, in a new context from the first reading on; and the next
+\ run (ck-start) reads the host's clock again, not the test's.
+: own+ ( n -- d ) fake+ ck-wall-now ;
+: own-reads ( -- d1 d2 d3 d4 )
+  fresh >r faked ck-wall-now 500 own+ -800 own+ 10 own+ ck-release r> back ;
+T{ own-reads -> 1000000 0 1000500 0 1000500 0 1000510 0 }T
+: next-clock ( -- xt ) fresh >r faked 20000000 ck-start ck-clock-word ck-release r> back ;
+T{ next-clock ' ck-host-wall = -> true }T
+\ The flush and progress marks are on the run's clock: a step back after
+\ them leaves the next mark where the clock stood, never behind it.
+: since-start ( addr -- d ) 2@ ck-state ck-run-mark clock-wall 2@ d- ;
+: marks ( -- flush prog )
+  fresh >r faked 500 fake+ ck-flush -2000 fake+ ck-report ck-state ck-flush-mark since-start
+  ck-state ck-prog-mark since-start ck-release r> back ;
+T{ marks -> 500 0 500 0 }T
+\ With workers, each task's clock its own (a cell of skews per worker,
+\ slot 7 the driving task's, added to utime): every check a worker runs
+\ sets its clock 1 s ahead, so it is busy longer than the driving task
+\ saw the run; or sets it 1000 s back, so it is busy 0, and at
+\ declaration 30 the driving task's clock is set back too, losing the
+\ jobs' run on the run's clock but not its waits. Either way each task's
+\ busy and waiting times add up to the jobs' run, the plan and the run
+\ lie within the check phase, the total holds the phases, the run took
+\ some time and the declarations' own times are within the busy time.
+create skews 8 cells allot  skews 8 cells erase
+: skew ( -- addr ) worker-here cells skews + ;
+: skewed ( -- d ) utime skew @ s>d d+ ;
+: ahead-check ( -- ) worker-here 7 < if 1000000 skew +! then lf-check-declaration ;
+: driver-back ( -- ) lf-env-limit 30 = if -1000000000 7 cells skews + +! then ;
+: behind-check ( -- ) -1000000000 skew +! driver-back 1 ms lf-check-declaration ;
+: holds-phases? ( -- flag )
+  ck-finish ck-total ck-phase-wall ck-staging ck-phase-wall ck-feeding ck-phase-wall d+
+  ck-checking ck-phase-wall d+ d< 0= ;
+: skew-facts ( -- each? driver? within? total? some? took? )
+  all-spent-ok? driver-ok? within-check? holds-phases? ck-run-wall some?
+  ck-busy-all took-all d< 0= ;
+: skewed-run ( xt -- each? driver? within? total? some? took? )
+  skews 8 cells erase ['] skewed run-clock ! fresh >r >r nested 3 r> run-by skew-facts
+  ck-release r> back 0 run-clock ! skews 8 cells erase ;
+T{ ' ahead-check skewed-run -> true true true true true true }T
+T{ ' behind-check skewed-run -> true true true true true true }T
 \ A check that consumes and replaces the cell below it (core/environment.fs's
 \ overwriting), at fixturePoly (declaration 1): in a worker the job's
 \ sentinel lies directly below the check (lf-sch-timed-check keeps its start

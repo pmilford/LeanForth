@@ -104,8 +104,10 @@
 \
 \ Host words: utime and cputime (Gforth 0.7.3 and 1.0) give wall and CPU
 \ time in microseconds, where a host without them reports none
-\ (ck-timed? false); the peak resident memory is the VmHWM line of
-\ /proc/self/status (Linux), where a host without that file reports none;
+\ (ck-timed? false), the wall clock read so that it never goes back
+\ (lib/bounds.fs's steady; "Clocks" below); the peak resident memory is
+\ the VmHWM line of /proc/self/status (Linux), where a host without that
+\ file reports none;
 \ getenv reads the engine bin/leanforth ran, where a host without it
 \ reports none.
 \ State: four shared globals, ck-stage (/stage), ck-feeding-record and
@@ -285,6 +287,8 @@ begin-structure /ck
   field: ck-lay-ids              \ per layer loaded, its identity (ck-layer-id), or 0
   field: ck-jobs-kept            \ the workers asked for, kept while a snapshot loads
   field: ck-carry-xt             \ ( -- ) run after the carry pass, or 0 (ck-carried!)
+  field: ck-clock-xt             \ ( -- d ) the wall clock's source (ck-clock-word!)
+  /steady +field ck-steady       \ the run's clock, never set back (ck-run-now)
 end-structure
 create ck-state /ck allot  ck-state /ck erase
 create ck-snap /snap allot  ck-snap snap-init   \ the snapshot loaded (a base)
@@ -341,20 +345,35 @@ create ck-worker-feed /feed allot  ck-worker-feed /feed erase
 \ ---- Clocks, in microseconds (doubles).
 [defined] utime [defined] cputime and [if]
 true constant ck-timed?
-: ck-wall-now ( -- d ) utime ;
+: ck-host-wall ( -- d ) utime ;
 : ck-cpu-now ( -- d ) cputime d+ ;
 [else]
 false constant ck-timed?
-: ck-wall-now ( -- d ) 0 0 ;
+: ck-host-wall ( -- d ) 0 0 ;
 : ck-cpu-now ( -- d ) 0 0 ;
 [then]
-: ck-clock! ( clock -- ) >r ck-wall-now r@ clock-wall 2! ck-cpu-now r> clock-cpu 2! ;
-\ The time since the mark at addr; 0, never negative, when the wall clock
-\ (utime is gettimeofday, not monotonic) was set back in between, as
-\ WSL's clock sync does several times a day.
+\ The wall clock's source ( -- d ): the host's, set by ck-start; a test may
+\ set another after it (ck-clock-word!), such as one it sets back. The
+\ host's is utime, gettimeofday: no engine offers a monotonic clock
+\ (Gforth 1.0's ntime is CLOCK_REALTIME; 0.7.3 has none), and WSL's clock
+\ sync sets it back several times a day. Two steady clocks
+\ (lib/bounds.fs) read it and never go back: ck-run-now, the run's, which
+\ only the driving task reads (the phases, the plan, the jobs' run and the
+\ progress and flush marks), and ck-wall-now, each context's own (a
+\ worker's jobs, the driving task's waits and every check's own time).
+: ck-clock-word ( -- xt ) ck-state ck-clock-xt @ ;
+: ck-clock-word! ( xt -- ) ck-state ck-clock-xt ! ;
+: ck-host-clock! ( -- ) ['] ck-host-wall ck-clock-word! ;
+ck-host-clock!
+: ck-run-steady ( -- steady ) ck-state ck-steady ;
+: ck-run-now ( -- d ) ck-clock-word execute ck-run-steady steady ;
+/steady context-record: ck-own-steady
+: ck-wall-now ( -- d ) ck-clock-word execute ck-own-steady steady ;
+: ck-clock! ( clock -- ) >r ck-run-now r@ clock-wall 2! ck-cpu-now r> clock-cpu 2! ;
+\ The time since the mark at addr, never negative.
 : ck-since ( d addr -- d' ) 2@ d-floor ;
 \ Clock gets the time since mark.
-: ck-wall-lap ( mark clock -- ) >r clock-wall ck-wall-now rot ck-since r> clock-wall 2! ;
+: ck-wall-lap ( mark clock -- ) >r clock-wall ck-run-now rot ck-since r> clock-wall 2! ;
 : ck-cpu-lap ( mark clock -- ) >r clock-cpu ck-cpu-now rot ck-since r> clock-cpu 2! ;
 : ck-lap ( mark clock -- ) 2dup ck-wall-lap ck-cpu-lap ;
 : ck-time ( k -- clock ) /ck-clock * ck-state ck-times + ;
@@ -809,7 +828,7 @@ end-structure
 \ frontier can pass its slot, so the lines written are always a prefix of
 \ the serial run's; the faulting declaration's own line is written by the
 \ report (cli-verdicts), as the serial run's is, and nothing after it.
-: ck-marks! ( -- ) ck-wall-now 2dup ck-state ck-prog-mark 2! ck-state ck-flush-mark 2! ;
+: ck-marks! ( -- ) ck-run-now 2dup ck-state ck-prog-mark 2! ck-state ck-flush-mark 2! ;
 : ck-lines! ( xt -- ) ck-state ck-line-xt ! ck-marks! ;
 : ck-progress! ( seconds -- )
   ck-state ck-prog-secs ! true ck-state ck-prog-on ! ck-marks! ;
@@ -833,7 +852,7 @@ end-structure
   ck-jobs-run? if dup ck-jobs-trail then dup ck-counted ck-lined 1 ck-state ck-cursor +! ;
 \ Whether secs seconds have passed since the wall time kept at addr.
 : ck-after? ( secs addr -- flag )
-  >r 1000000 m* ck-wall-now r> ck-since d-floor d0= ;
+  >r 1000000 m* ck-run-now r> ck-since d-floor d0= ;
 10 constant ck-flush-secs  2000 constant ck-flush-lines
 : ck-flush-secs@ ( -- secs )
   ck-flush-secs ck-state ck-prog-on @ if ck-state ck-prog-secs @ min then ;
@@ -843,14 +862,14 @@ end-structure
   ck-flush-secs@ ck-state ck-flush-mark ck-after? ;
 : ck-flush ( -- )
   stdout flush-file drop 0 ck-state ck-unflushed !
-  ck-wall-now ck-state ck-flush-mark 2! ;
+  ck-run-now ck-state ck-flush-mark 2! ;
 \ The progress line, built in ck-pline (a cell-counted buffer: ck-pline#,
 \ then its bytes): texts and decimal numbers, a piece that does not fit
 \ dropped.
 : ck-pl+ ( c-addr u -- ) ck-state ck-pline# ck-pline-room cell-counted+? drop ;
 : ck-n+ ( u -- ) u>decimal ck-pl+ ;
 : ck-elapsed-s ( -- s )
-  ck-wall-now ck-state ck-run-mark clock-wall ck-since 1000000 um/mod nip ;
+  ck-run-now ck-state ck-run-mark clock-wall ck-since 1000000 um/mod nip ;
 : ck-percent ( -- n ) ck-done 100 * lf-input-count 1 max / ;
 : ck-rate ( -- n ) ck-done ck-elapsed-s 1 max / ;
 \ The seconds still to go at the rate so far, rough: none before a first one.
@@ -888,7 +907,7 @@ name-table: ck-pline-parts
 \ Written to stderr, whatever stdout holds, and the interval started again.
 : ck-report ( -- )
   ck-progress-line ck-state ck-pline ck-state ck-pline# @ stderr write-file drop
-  ck-wall-now ck-state ck-prog-mark 2! ;
+  ck-run-now ck-state ck-prog-mark 2! ;
 : ck-reported ( -- )
   ck-state ck-prog-on @ 0= if exit then
   ck-state ck-prog-secs @ ck-state ck-prog-mark ck-after? if ck-report then ;
@@ -955,8 +974,18 @@ name-table: ck-pline-parts
 : ck-timing ( i*x xt clock -- j*x ) >r ck-sub-begin execute r> ck-sub-end ;
 : ck-planned ( -- outcome ) ['] lf-sched-plan ck-plan-clock ck-timing ;
 : ck-sched-words! ( -- ) ck-tick! ck-pre! ['] ck-wall-now lf-sched-clock! ;
-: ck-sched-run ( -- )
+\ The longest part of the jobs' run, each task's by its own clock: the
+\ driving task's waits or a worker's checks. A clock set back loses each
+\ task a different share, so the run's clock is moved on to the run's
+\ start and that part when it is behind (steady-raise): every task's
+\ busy and waiting time then add up to the jobs' run, and the check phase
+\ and the total, read later on the same clock, hold it whole.
+: ck-part-most ( -- d ) lf-sched-waited lf-sched-workers 0 ?do i lf-sched-busy dmax loop ;
+: ck-run-floor ( -- )
+  ck-state ck-sub-mark clock-wall 2@ ck-part-most d+ ck-run-steady steady-raise ;
+: ck-sched-jobs ( -- )
   ['] ck-timed-check ['] ck-keep ['] ck-worker-new ['] lf-sched-run context-catch throw ;
+: ck-sched-run ( -- ) ck-sched-jobs ck-run-floor ;
 : ck-sched-timed ( -- ) ['] ck-sched-run ck-run-clock ck-timing ;
 : ck-jobs-run ( -- ) ck-sched-words! ck-sched-timed ck-jobs-facts ;
 \ The pool is started before the run, so that a refusal (no threads, as
@@ -1029,10 +1058,13 @@ name-table: ck-pline-parts
   ck-worker-feed dup feed-free /feed erase ck-stage stage-free
   ck-state ck-steps slab-free ck-snap snap-close ck-snap snap-free ck-out snap-free
   ck-import imp-free ck-state ck-lay-ids heap-release ;
+\ A run's words: the check, the decision on readiness and the clock.
+: ck-words-start ( -- )
+  ['] lf-check-declaration ck-check-word! ['] ck-pre ck-pre-word! ck-host-clock! ;
 : ck-start ( fuel -- )
   ck-release ck-state /ck erase ck-state ck-budget ! -1 ck-state ck-failed !
   outcome-invalid dup ck-outcome! dup ck-state ck-loaded ! ck-state ck-snap-saved !
-  ['] lf-check-declaration ck-check-word! ['] ck-pre ck-pre-word! ck-clock-start ;
+  ck-words-start ck-clock-start ;
 
 \ ---- Snapshots (ADR 0020; plan task 6.2.5, step SN3; kernel/env-snapshot.fs).
 \ ck-snapshot-save ( file-addr file-u info-addr info-u -- outcome ), after

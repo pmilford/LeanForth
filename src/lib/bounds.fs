@@ -7,7 +7,8 @@
 \ range-at in-ranges? cells-zero? cells= index? cells-index cells-has?
 \ cells-each cell-at@ pair-at record-at first-nonzero ascii-upper?
 \ first-or-second one-of2? one-of3? cell-tally cell-spend? epoch+ d+! d-floor
-\ timed cell-with bytes, cell-counted, cell-count cell-counted! cell-counted+!
+\ timed /steady steady steady-raise cell-with bytes, cell-counted, cell-count
+\ cell-counted! cell-counted+!
 \ cell-counted-left cell-counted+?. Requires portability.fs, outcome.fs
 \ (any?, 2dup-under) and module.fs; helpers are private in lf-lib-private
 \ (ADR 0010).
@@ -36,6 +37,9 @@
 \                                     \ 4 1: added across the low cell
 \   7 0 3 0 d-floor  3 0 7 0 d-floor  \ 4 0  0 0: a difference, never below 0
 \   ' noop ' utime timed               \ ud: the microseconds noop took
+\   create clock /steady allot  clock /steady erase
+\   10 0 clock steady  4 0 clock steady  6 0 clock steady  \ 10 0 10 0 12 0
+\   20 0 clock steady-raise  9 0 clock steady  \ 23 0: set back 6, raised 8
 \   variable depth  1 depth !  : seen ( -- n ) depth @ ;
 \   ' seen 2 depth cell-with  depth @   \ 2 1: set for seen, then given back
 
@@ -141,6 +145,25 @@ lf-lib set-current
 \ through, with no time.
 : timed ( i*x xt clock -- j*x d )
   tuck execute 2>r swap >r execute r> execute 2r> d-floor ;
+\ A steady clock: the readings of a clock that may be set back (UTIME is
+\ gettimeofday, which a clock sync steps back), made never to go back. Its
+\ record, /steady bytes zeroed to start, holds two doubles: the reading
+\ given last and the reading taken last. steady adds to the reading given
+\ the time from the reading taken to d, none when d is below it (a step
+\ back), keeps d as the reading taken and gives the sum: a step back
+\ counts as no time and the time on both sides of it counts, so a lap of
+\ one record is never negative and never shorter than the laps it holds.
+\ steady-raise makes the reading given at least d, never less. A clock
+\ set forward is not seen. One task reads a record at a time. Constant
+\ time.
+4 cells constant /steady
+lf-lib-private set-current
+: steady-taken ( steady -- addr ) 2 cells + ;
+\ d less the double at addr, never below 0; d kept there.
+: steady-step ( d addr -- d' ) >r r@ 2@ 2over r> 2! d-floor ;
+lf-lib set-current
+: steady ( d steady -- d' ) dup >r steady-taken steady-step r@ d+! r> 2@ ;
+: steady-raise ( d steady -- ) dup >r 2@ dmax r> 2! ;
 \ Run xt with the cell at addr set to x, then give the cell back its old
 \ value, also when xt throws (the THROW is then passed on): a value in
 \ force for one call and its callees, as a reader scope (decimal.fs's
