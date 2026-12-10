@@ -198,14 +198,25 @@ Rewrite 300, lemma intake 45); SP1c about 1,330 (700 Lean: congruence 385, prepr
 
 **acLt's profile** (`src/front/ac-lt.fs`, `lf-ac-lt ( a b mode -- flag )`, simp batch 4; Meta layer, beside
 `discr-keys`). Algorithm: Lean's ACLt.lean as it is, the same mutual recursion (`lt`, `someChildGe`,
-`allChildrenLt`, `ltApp`, `lexSameCtor`), on the host's stacks, no memo: each `lt` of two applications may look at
-every child of both twice, so the cost grows exponentially with the depth of nested applications, as Lean's does;
-an application's instance-implicit arguments are skipped by `getFunInfoNArgs` (fun-info.fs), asked again at each
-application compared. Generic over any two terms; literals by value (two longer than a cell by `lib/bignum.fs`'s
-`limbs-compare`, 2026-12-10), strings by bytes; unsupported, never a guess, for two different metavariables, level
-metavariables, a free variable outside the context. Memory: none of its own (the mode cell, given back), the host's
-return stack one frame group per level: a 200-deep chain `k (k (... b) a) a` overflows Gforth's default return
-stack (a thrown error, never an answer). Measured speed (2026-12-10, WSL2, load about 0.3 to 0.9; the simp slice;
+`allChildrenLt`, `ltApp`, `lexSameCtor`), on the host's stacks: each `lt` of two applications may look at every
+child of both twice, so the cost grows exponentially with the depth of nested applications, as Lean's does; each
+`lpo` step spends one step of the Meta budget (Lean's `checkSystem`, ACLt.lean:178), so a long comparison ends
+exhausted. An application's instance-implicit arguments are skipped by `getFunInfoNArgs` (fun-info.fs), its mask
+of one cell kept per head and argument count for the rest of the call in a `lib/memo.fs` memo (made and freed by
+each call; a head of more arguments than a cell has bits is unsupported). Generic over any two terms; literals by
+value (two longer than a cell by `lib/bignum.fs`'s `limbs-compare`, 2026-12-10), strings by bytes; unsupported,
+never a guess, for two different metavariables, level metavariables, a free variable outside the context. Memory:
+the masks' memo (a few entries, one per head compared), the mode and depth cells (given back), and the host's
+return stack, at most about 12 cells per nested `lt`: past 200 nested calls (`al-depth-most`) the call ends full
+(exit 3 at the command line), never a return-stack overflow; Lean recurses on the native stack and crashes on a
+deep enough term (a 100,000-deep projection chain against `fun x => x` threw -5 before the guard). Speed of the
+review's nested sums `((b+a)+a)...` against `((c+a)+a)...` (mode none, 2026-12-10, load 0.1-0.4): before the memo
+552 ms, 2.5 s and 11.1 s at depth 4, 5, 6 on `gforth` (`getFunInfoNArgs` on every application compared, about
+0.43 ms a call, was the per-node cost); after it 8 ms, 26 ms, 105 ms, 475 ms (depth 7) and 1.97 s (depth 8) on
+`gforth`, 3, 9, 40, 151 and 644 ms on `gforth-fast`; pinned Lean 4.35.0 took 13 ms at depth 6 and 287 ms at depth
+8, and at depth 10 stopped at its heartbeat limit, where LeanForth answered after 37 s within its default budget
+(`lf-eqv!`'s structural equality, about 41 us on a depth-6 sum where Lean compares pointers, is the next cost).
+Earlier measures (2026-12-10, WSL2, load about 0.3 to 0.9, before the memo; the simp slice;
 `k` a variable of type Nat -> Nat -> Nat, each pair differing at the bottom, mode none): small, `k b a` against
 `k a b`, about 146 us on `gforth` and 57 us on `gforth-fast`; larger, chains of depth 3 and 5, about 3.9 and 76 ms
 on `gforth`, 1.7 and 33 ms on `gforth-fast` (about 4.5 times per level). Callers: `simp/rewrite.fs`'s
