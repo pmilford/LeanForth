@@ -40,6 +40,7 @@
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../../../lib/lib.fs
 require ../../../lib/bytes.fs
+require ../../../lib/bounds.fs
 require ../../../lib/bigint.fs
 require ../../../core/terms.fs
 require ../../../core/literals.fs
@@ -127,13 +128,13 @@ create sf-buf1 64 chars allot   create sf-buf2 64 chars allot
 : sf-put ( c-addr u addr -- addr' ) 2dup + >r swap move r> ;
 : sf-join ( c-addr u c-addr2 u2 buf -- buf u3 )
   dup >r >r 2swap r> sf-put sf-put r@ - r> swap ;
-: sf-dotted? ( c-addr u -- flag ) if c@ [char] . = else drop false then ;
+: sf-dotted? ( c-addr u -- flag ) 1 min s" ." compare 0= ;
 : sf-decl ( c-addr u c-addr2 u2 -- c-addr3 u3 )
   2over sf-dotted? if 2swap sf-buf1 sf-join else 2drop then ;
 : sf-names ( entry type -- c-addr u c-addr2 u2 ) lf-lit-type-name rot >r 2dup
   r@ sfe-decl count 2swap sf-decl 2swap r> sfe-tail count sf-buf2 sf-join ;
-: sf-or ( x type -- x' ) over if drop else nip then ;
-: sf-in-out ( entry type -- ) over sfe-in @ over sf-or , swap sfe-out @ swap sf-or , ;
+: sf-in-out ( entry type -- )   \ the entry's types, 0 the row's own
+  over sfe-in @ over first-nonzero , swap sfe-out @ swap first-nonzero , ;
 : sf-rec, ( entry type -- rec ) align here >r over sfe-read @ , over sfe-make @ ,
   over >r sf-in-out r> sfe-op @ , r> ;
 : sf-row ( entry type -- ) 2dup sf-names 2>r 2>r over sfe-body @ -rot
@@ -182,10 +183,11 @@ sf-e: .toInt .reduceToInt
 sf-e: .toNatClampNeg .reduceToNatClampNeg
 sf-end constant sf-signed
 : sf-shared ( type list -- type ) over swap sf-declare ;
-: sf-uint ( c-addr u -- ) lf-lit-type sf-common sf-shared sf-euclid sf-shared
-  sf-of-nat sf-shared sf-unsigned sf-declare ;
-: sf-sint ( c-addr u -- ) lf-lit-type sf-common sf-shared sf-negation sf-shared
-  sf-of-nat sf-shared sf-signed sf-declare ;
+\ A type's rows: the common members, list, OfNat's, then list2.
+: sf-family ( c-addr u list list2 -- ) 2swap lf-lit-type sf-common sf-shared
+  rot sf-shared sf-of-nat sf-shared swap sf-declare ;
+: sf-uint ( c-addr u -- ) sf-euclid sf-unsigned sf-family ;
+: sf-sint ( c-addr u -- ) sf-negation sf-signed sf-family ;
 s" UInt8" sf-uint  s" UInt16" sf-uint  s" UInt32" sf-uint  s" UInt64" sf-uint
 s" Int8" sf-sint   s" Int16" sf-sint   s" Int32" sf-sint   s" Int64" sf-sint
 

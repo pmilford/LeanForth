@@ -804,7 +804,7 @@
   "long lines": 0,
   "long words": 0,
   "rstack": 52,
-  "shuffles": 20,
+  "shuffles": 22,
   "words": 71
  },
  "src/front/simp/simprocs/int.fs": {
