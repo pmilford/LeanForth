@@ -1247,6 +1247,13 @@ test-front-binder-hint:
 .PHONY: test-front-binder-hint
 test: test-front-binder-hint
 
+# Literal values, the numerals library's first file (src/front/num/lit-values.fs;
+# tests/front/lit-values.fs; simp batch 3, task A1).
+test-front-lit-values:
+	$(RUN) $(GFORTH) tests/front/lit-values.fs
+.PHONY: test-front-lit-values
+test: test-front-lit-values
+
 # The front end end to end: LeanForth text (.lf) checked by bin/leanforth
 # check against the tactic, S1 and S2 slices, golden (tactics, elaborator, S2).
 test-front-e2e:

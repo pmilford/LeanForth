@@ -82,8 +82,10 @@ T{ s" reduceIte" proc port? s" Nat.reduceAdd" proc port? s" Nat.reduceEqDiff" pr
 T{ ported# -> simp-proc-count }T
 : row-xt ( c-addr u -- xt ) sp-ports name-table-find sp-data sp-xt @ ;
 T{ s" Int.reduceAdd" row-xt ' sp-lit-port = s" Array.reduceGetElem" row-xt ' sp-crude-port =
-   s" UInt8.reduceEq" row-xt ' sp-lit-port = s" List.reduceReplicate" row-xt ' sp-crude-port =
+   s" UInt8.reduceEq" row-xt ' sp-lit-port = s" List.reduceReplicate" row-xt ' sp-replicate-guard =
    -> true true true true }T
+T{ s" BitVec.reduceOfNat" row-xt s" ISize.reduceToInt" row-xt s" ISize.reduceToNatClampNeg" row-xt
+   -> ' sp-bv-of-nat-guard ' sp-isize-guard dup }T
 T{ s" BitVec.reduceShiftLeftShiftLeft" row-xt s" BitVec.reduceShiftRightShiftRight" row-xt
    s" BitVec.reduceHShiftLeft'" row-xt s" BitVec.reduceHShiftRight'" row-xt
    -> ' sp-crude-port dup 2dup }T
@@ -263,6 +265,46 @@ T{ x0 y0 lf-mk-app dup sp-lit-guard passed? -> true }T
 T{ x0 x0 lf-mk-eq s" Char.Nat.reduceEqDigitChar" proc 0 tried
    x0 s" Char.Nat.reduceEqDigitChar" proc 0 tried -> outcome-unsupported outcome-ok }T
 T{ x0 s" Array.reduceGetElem" proc 0 tried -> outcome-unsupported }T
+\ Exact guards (simp batch 3, A1), by their entries (the slice has no
+\ record of them). BitVec.reduceOfNat (BitVec.lean:288-299): BitVec.ofNat
+\ n v fires for v >= 2^n (the wrong twin 8 300, and 8 256), continues
+\ for v < 2^n (8 255: already normal), for a width or value that is no
+\ Nat value (w 5, 8 x), and fires for a value of two limbs at width 64.
+: guarded ( e c-addr u -- outcome ) sp-ports name-table-find ['] sp-call catch
+  ?dup if nip nip lf-meta-outcome else 2drop drop outcome-ok then ;
+: bv ( n v -- e ) s" BitVec.ofNat" c0 -rot 2 lf-mk-app-n ;
+: bv-guard ( n v -- outcome ) bv s" BitVec.reduceOfNat" guarded ;
+T{ 8 lit# 300 lit# bv-guard 8 lit# 256 lit# bv-guard 8 lit# 255 lit# bv-guard 8 raw 0 raw bv-guard
+   -> outcome-unsupported outcome-unsupported outcome-ok outcome-ok }T
+T{ x0 5 lit# bv-guard 8 lit# x0 bv-guard 64 lit# s" 18446744073709551616" lf-hterm-decimal
+   lf-made-term made bv-guard -> outcome-ok outcome-ok outcome-unsupported }T
+\ A value of another type is no Nat value (getNatValue?'s whnfD test):
+\ continue.
+T{ 8 lit# of-bool bv-guard -> outcome-ok }T
+\ List.reduceReplicate (List.lean:19-22): fires for n a Nat value, x any;
+\ continue for n a variable.
+: replicate ( n -- e ) s" List.replicate" 0 1 lf-mk-const nat rot x0 3 lf-mk-app-n ;
+T{ 3 lit# replicate s" List.reduceReplicate" guarded 0 raw replicate s" List.reduceReplicate" guarded
+   y0 replicate s" List.reduceReplicate" guarded -> outcome-unsupported outcome-unsupported outcome-ok }T
+\ ISize.reduceToInt and reduceToNatClampNeg (SInt.lean:135-168): an
+\ OfNat.ofNat ISize n fires for n < 2^31, its Neg.neg for n <= 2^31; else,
+\ and for a variable or another type's literal, continue.
+: isize ( u -- e ) s" OfNat.ofNat" 0 1 lf-mk-const s" ISize" c0 lf-mk-app swap raw
+  s" ISize.instOfNat" c0 over lf-mk-app 2 lf-mk-app-n ;
+: ineg ( e -- e' ) s" Neg.neg" 0 1 lf-mk-const s" ISize" c0 lf-mk-app s" ISize.instNeg" c0
+  lf-mk-app swap lf-mk-app ;
+: to-int ( a -- outcome ) s" ISize.toInt" c0 swap lf-mk-app s" ISize.reduceToInt" guarded ;
+: clamp ( a -- outcome )
+  s" ISize.toNatClampNeg" c0 swap lf-mk-app s" ISize.reduceToNatClampNeg" guarded ;
+1 31 lshift constant 2^31
+T{ 2^31 1- isize to-int 2^31 isize to-int 2^31 isize ineg to-int 2^31 1+ isize ineg to-int
+   -> outcome-unsupported outcome-ok outcome-unsupported outcome-ok }T
+T{ 5 isize clamp 2^31 isize clamp 5 isize ineg clamp x0 to-int 5 lit# to-int
+   -> outcome-unsupported outcome-ok outcome-unsupported outcome-ok outcome-ok }T
+\ The refusal names its simproc (lf-simproc-why, the harness's reason):
+\ the record tried last, Nat.reduceEqDiff's; Int.reduceAdd's after it.
+T{ x0 1 lit# +n 3 lit# diff lf-simproc-why s" Nat.reduceEqDiff" compare -> outcome-unsupported 0 }T
+T{ 2 lit# 3 lit# int-add lf-simproc-why s" Int.reduceAdd" compare -> outcome-unsupported 0 }T
 
 \ ---- 3. The walk's steps: a post done (Nat.reduceAdd) is cached as it
 \ is, a pre visit (reduceIte) simplified again; the counts pinned.

@@ -14,10 +14,10 @@
 \   reduceShift and the bodies read so; a body that also reads an
 \   implicit argument (Fin.castLT's n, castLE's m, setWidth''s w,
 \   BitVec.ofFin's w) fires on fewer terms, which the guard answers
-\   unsupported too. BitVec.reduceOfNat fires on a non-literal width only
-\   when bitVecOfNat is false (not by-simp's setting); Int.reduceNeg and
-\   the Int8-64 reduceNeg fire on any OfNat.ofNat operand, a literal's
-\   head.
+\   unsupported too. Int.reduceNeg and the Int8-64 reduceNeg fire on any
+\   OfNat.ofNat operand, a literal's head. (BitVec.reduceOfNat,
+\   List.reduceReplicate and ISize's two have exact guards in
+\   simprocs.fs.)
 \ - sp-crude-...: the body fires where an explicit operand has no
 \   literal's form: unsupported whenever the keys match.
 \ The phase and kind (d a dsimproc, s a simproc, pre the arrow) are the
@@ -68,7 +68,6 @@ sp-lit-s: BitVec.reduceNe                \ BitVec.lean:326 reduceBinPred
 sp-lit-d: BitVec.reduceNeg               \ BitVec.lean:128 reduceUnary
 sp-lit-d: BitVec.reduceNot               \ BitVec.lean:131 reduceUnary
 sp-lit-d: BitVec.reduceOfInt             \ BitVec.lean:272 body
-sp-lit-d: BitVec.reduceOfNat             \ BitVec.lean:288 body
 sp-lit-d: BitVec.reduceOfNatClamp        \ BitVec.lean:280 body
 sp-lit-d: BitVec.reduceOr                \ BitVec.lean:141 reduceBin
 sp-lit-d: BitVec.reduceReplicate         \ BitVec.lean:405 body
@@ -187,17 +186,12 @@ sp-lit-d: Int.reduceTDiv                 \ Int.lean:84 reduceBin
 sp-lit-d: Int.reduceTMod                 \ Int.lean:86 reduceBin
 sp-lit-d: Int.reduceToNat                \ Int.lean:130 reduceNatCore
 
-\ ---- List.lean
-sp-crude-d: List.reduceReplicate         \ List.lean:20 only n read: x any
-
 \ ---- Nat.lean
 sp-lit-s: Nat.reduceDvd                  \ Nat.lean:401 body
 sp-lit-d: Nat.reduceLog2                 \ Nat.lean:54 reduceUnary
 sp-lit-d: Nat.reducePowMod               \ Nat.lean:83 body
 
 \ ---- SInt.lean
-sp-lit-s: ISize.reduceToInt              \ SInt.lean:153 body
-sp-lit-s: ISize.reduceToNatClampNeg      \ SInt.lean:135 body
 sp-lit-d: Int16.reduceAdd                \ SInt.lean:62 (122) reduceBin
 sp-lit-d: Int16.reduceBEq                \ SInt.lean:74 (122) reduceBoolPred
 sp-lit-d: Int16.reduceBNe                \ SInt.lean:75 (122) reduceBoolPred

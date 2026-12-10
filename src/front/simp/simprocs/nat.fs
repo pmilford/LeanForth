@@ -3,9 +3,9 @@
 \ for simp/simprocs.fs over front/reduce-nat.fs's operations (core/
 \ nat-ops.fs's table: add 0, sub 1, mul 2, pow 3, gcd 4, mod 5, div 6,
 \ beq 7, ble 8, land 9, lor 10, xor 11, shiftLeft 12, shiftRight 13).
-\ Each operand is read by fromExpr? (getNatValue?, LitValues.lean:37: a
-\ raw literal, or OfNat.ofNat T n _ with whnfD T an application of Nat
-\ and n a raw literal);
+\ Each operand is read by fromExpr? (getNatValue?, LitValues.lean:37,
+\ num/lit-values.fs's lf-nat-value?: a raw literal, or OfNat.ofNat T n _
+\ with whnfD T an application of Nat and n a raw literal);
 \ an operand with no value: continue.
 \ - reduceUnary (28): Nat.reduceSucc, n + 1; done, no proof (a dsimproc).
 \ - reduceBin (33): reduceAdd, reduceMul, reduceSub, reduceDiv,
@@ -30,22 +30,14 @@ require ../../../core/literals.fs
 require ../../../core/nat-ops.fs
 require ../../reduce-nat.fs
 require ../../nat-offset.fs
+require ../../num/lit-values.fs
 require ../types.fs
 require ../simprocs.fs
 
-\ ---- getNatValue?. An annotated operand (consumeMData) never reaches a
-\ post port: the walk refuses it at its own simpStep first (main.fs's
-\ sm-leaf: the mdata case not ported), before its parent's post step;
-\ dsimp (simp/dsimp.fs) refuses one at its pre.
-: sn-raw ( a -- lit true | false ) dup lf-lit-leaf? if true else drop false then ;
-: sn-nat-type? ( t -- flag ) lf-whnf-d! lf-meta-head s" Nat" lf-meta-const-named? ;
-: sn-of-nat ( a -- lit true | false )
-  dup 0 3 lf-meta-nth-arg sn-nat-type?
-  if 1 3 lf-meta-nth-arg sn-raw else drop false then ;
-: sn-value? ( a -- lit true | false )
-  dup 3 s" OfNat.ofNat" lf-meta-app-of? if sn-of-nat else sn-raw then ;
+\ ---- Both operands' values (getNatValue?).
 : sn-two ( a b -- v1 v2 true | false )
-  swap sn-value? 0= if drop false exit then swap sn-value? if true else drop false then ;
+  swap lf-nat-value? 0= if drop false exit then
+  swap lf-nat-value? if true else drop false then ;
 
 \ ---- The results: a literal as mkNatLit's term, a Bool as it is.
 : sn-expr ( node -- e ) dup lf-lit-leaf? if lf-meta-nat-of-lit lf-must then ;
@@ -58,7 +50,7 @@ require ../simprocs.fs
   drop dup lf-meta-args2 sn-two 0= if lf-simp-pass exit then
   dup sn-small? if lf-nat-op-pow sn-folded else 2drop lf-simp-pass then ;
 : sn-succ ( e x -- e' h step )
-  drop dup lf-term-second@ sn-value?
+  drop dup lf-term-second@ lf-nat-value?
   if nip lf-nat-lit-succ lf-must sn-done else lf-simp-pass then ;
 : sn-not ( b -- b' ) s" Bool.false" lf-meta-const-named? sp-bool ;
 : sn-bne ( e i -- e' h step ) sn-bin dup lf-simp-done = if 2drop sn-not sn-done then ;

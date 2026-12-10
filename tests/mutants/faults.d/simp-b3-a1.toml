@@ -1,0 +1,107 @@
+# Planted faults of simp batch 3, task A1: the numerals library's literal values
+# (src/front/num/lit-values.fs), the exact simproc guards and the named refusal
+# (src/front/simp/simprocs.fs).
+
+[[fault]]
+id = "lv-below-pow2-le"
+file = "src/front/num/lit-values.fs"
+old = '''  dup lf-lit-small? if lf-lit-cell swap lf-lit-bits u< 0= else 2drop true then ;'''
+new = '''  dup lf-lit-small? if lf-lit-cell 1+ swap lf-lit-bits u< 0= else 2drop true then ;'''
+test = "$GFORTH tests/front/lit-values.fs"
+reason = "v <= 2^n read for v < 2^n: 256 at width 8 counted as already normal (BitVec.lean:295's test is bv.toNat == v)"
+
+[[fault]]
+id = "lv-type-any-name"
+file = "src/front/num/lit-values.fs"
+old = ''': lv-type? ( t c-addr u -- flag ) 2>r lf-whnf-d! lf-meta-head 2r> lf-meta-const-named? ;'''
+new = ''': lv-type? ( t c-addr u -- flag ) 2drop drop true ;'''
+test = "$GFORTH tests/front/lit-values.fs"
+reason = "getOfNatValue?'s type test dropped: Nat's OfNat.ofNat 7 read as an Int literal"
+
+[[fault]]
+id = "lv-raw-mdata-kept"
+file = "src/front/num/lit-values.fs"
+old = '''  lf-annot-strip dup lf-lit-leaf? if true else drop false then ;'''
+new = '''  dup lf-lit-leaf? if true else drop false then ;'''
+test = "$GFORTH tests/front/lit-values.fs"
+reason = "getRawNatValue? without consumeMData: an annotated raw literal has no value"
+
+[[fault]]
+id = "lv-ofnat-annotations-kept"
+file = "src/front/num/lit-values.fs"
+old = '''  lf-meta-cleanup-annotations dup 3 s" OfNat.ofNat" lf-meta-app-of?'''
+new = '''  dup 3 s" OfNat.ofNat" lf-meta-app-of?'''
+test = "$GFORTH tests/front/lit-values.fs"
+reason = "getOfNatValue? without let_expr's cleanupAnnotations: an annotated numeral has no value"
+
+[[fault]]
+id = "lv-wrap-sign-swapped"
+file = "src/front/num/lit-values.fs"
+old = '''  if swap bigint-magnitude swap bigint-bmod else bigint-emod then lf-must ;'''
+new = '''  0= if swap bigint-magnitude swap bigint-bmod else bigint-emod then lf-must ;'''
+test = "$GFORTH tests/front/lit-values.fs"
+reason = "signed and unsigned wraps swapped: Int8's 200 read as 200, UInt8's 255 as -1"
+
+[[fault]]
+id = "lv-int-sign-lost"
+file = "src/front/num/lit-values.fs"
+old = '''  swap >r lv-big r> if bigint-negate lf-must else drop then ;'''
+new = '''  swap >r lv-big r> drop drop ;'''
+test = "$GFORTH tests/front/lit-values.fs"
+reason = "getIntValue?'s Neg.neg read without its sign: -300 read as 300"
+
+[[fault]]
+id = "lv-neg-inst-of-nat"
+file = "src/front/num/lit-values.fs"
+old = '''  s" Neg.neg" lv-const over lv-applied swap lv-inst-neg lf-mk-const0 lf-mk-app ;'''
+new = '''  s" Neg.neg" lv-const over lv-applied swap lv-inst-of-nat lf-mk-const0 lf-mk-app ;'''
+test = "$GFORTH tests/front/lit-values.fs"
+reason = "toExpr's Neg.neg with the type's instOfNat for its instNeg: a term other than Lean's ToExpr"
+
+[[fault]]
+id = "lv-bits-top-limb-only"
+file = "src/front/num/lit-values.fs"
+old = '''  lf-lit-vector dup 0= if nip exit then lv-top limb-bits * swap bit-length + ;'''
+new = '''  lf-lit-vector dup 0= if nip exit then lv-top drop bit-length ;'''
+test = "$GFORTH tests/front/lit-values.fs"
+reason = "a literal's bit length without its lower limbs: 2^64 has 1 bit, so 2^64 < 2^64"
+
+[[fault]]
+id = "bv-of-nat-width-ignored"
+file = "src/front/simp/simprocs.fs"
+old = '''  swap lf-nat-value? if lf-lit-below-pow2? 0= else drop false then ;'''
+new = '''  swap lf-nat-value? if lf-lit-below-pow2? 0= else drop true then ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
+reason = "BitVec.reduceOfNat refused at a width with no value (BitVec.ofNat w 5), where Lean continues under bitVecOfNat"
+
+[[fault]]
+id = "replicate-n-ignored"
+file = "src/front/simp/simprocs.fs"
+old = '''  drop dup 1 3 lf-meta-nth-arg lf-nat-value? dup if nip then sp-fires ;'''
+new = '''  drop true sp-fires ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
+reason = "List.reduceReplicate refused whatever n is (the old crude row): List.replicate y x continues in Lean"
+
+[[fault]]
+id = "isize-lt-as-le"
+file = "src/front/simp/simprocs.fs"
+old = '''  dup s" ISize" lf-of-nat-value? if nip sp-2^31 1- lf-lit-u> 0= exit then'''
+new = '''  dup s" ISize" lf-of-nat-value? if nip sp-2^31 lf-lit-u> 0= exit then'''
+test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
+reason = "ISize.reduceToInt's n < 2^31 read as n <= 2^31: 2^31 refused where Lean continues"
+
+[[fault]]
+id = "isize-neg-le-as-lt"
+file = "src/front/simp/simprocs.fs"
+old = '''  s" ISize" lf-neg-of-nat-value? if sp-2^31 lf-lit-u> 0= else false then ;'''
+new = '''  s" ISize" lf-neg-of-nat-value? if sp-2^31 1- lf-lit-u> 0= else false then ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
+reason = "ISize's Neg.neg bound n <= 2^31 read as n < 2^31: -2^31 continues where Lean fires"
+
+[[fault]]
+id = "simproc-why-not-kept"
+file = "src/front/simp/simprocs.fs"
+old = ''': sp-apply ( e p -- e' h step ) dup 1+ sp-last !'''
+new = ''': sp-apply ( e p -- e' h step )'''
+test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
+reason = "the refusal no longer names its simproc: lf-simproc-why empty after Nat.reduceEqDiff refused"

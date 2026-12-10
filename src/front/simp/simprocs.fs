@@ -21,12 +21,18 @@
 \ - lf-simp-eval-prop ( p flag -- e h step ): evalPropStep (BuiltinSimprocs/
 \   Util.lean:19): True or False, done, by eq_true_of_decide or
 \   eq_false_of_decide p d (Eq.refl b), d mkDecide p's instance.
+\ - lf-simproc-why ( -- c-addr u ): the name of the simproc record tried
+\   last (empty before any): when a simproc's port or guard refused, its
+\   name, for a harness's reason (tests/front/simp-init.fs); it changes
+\   no answer.
 \ - Guards, for a simproc whose action is not ported: unsupported exactly
 \   where Lean's simproc may fire, else continue, never a step of its own.
 \   Every simproc of Init's default set has a row by its name (review of
 \   simp group 4, B1): a port (simprocs/core.fs, simprocs/nat.fs), a
 \   named guard below (reduceCtorEq, Core.lean:88, sp-ctor-guard; Nat's
-\   Diff family, Nat.lean:268-365, sp-diff-guard; crude ports for Char's
+\   Diff family, Nat.lean:268-365, sp-diff-guard; exact guards, Lean's
+\   own test with num/lit-values.fs's readers, for BitVec.reduceOfNat,
+\   List.reduceReplicate and ISize's two; crude ports for Char's
 \   two digit simprocs and BitVec's two shift-shift and two
 \   shift-by-literal simprocs, which fire on any operand), or a row of
 \   simprocs/guards.fs's table, each citing Lean's declaration: sp-lit-
@@ -40,9 +46,10 @@
 \   unsupported whenever its keys match. A name with no row (another
 \   Lean's simproc) is unsupported whenever its keys match.
 \ Throws as meta-must.fs's words do. Untrusted: a simproc only proposes
-\ a step whose proof the kernel checks. State: none of its own; the
-\ port table sp-ports is laid while loading, before any context is made
-\ (lib/context.fs's context-sealed?), and only read after.
+\ a step whose proof the kernel checks. State: the record sp-last (the
+\ simproc record tried last, lf-simproc-why's), in the checker context
+\ (ADR 0009); the port table sp-ports is laid while loading, before any
+\ context is made (lib/context.fs's context-sealed?), and only read after.
 \ Loads in decimal whatever BASE is, then restores it.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
@@ -56,6 +63,7 @@ require ../../core/nat-ops.fs
 require ../simp-set-data.fs
 require ../fun-info.fs
 require ../nat-offset.fs
+require ../num/lit-values.fs
 require ./types.fs
 
 \ ---- The ports, by Lean's name: an entry's data, then its head's name.
@@ -120,7 +128,9 @@ lf-tag-lit lf-tag-str lf-tag-mvar lf-tag-annotation 4 lf-tags constant sp-lit-ta
 
 \ ---- SimprocEntry.try.
 : sp-entry ( p -- entry | 0 ) simp-proc-name sp-ports name-table-find ;
-: sp-apply ( e p -- e' h step )
+1 cells context-record: sp-last   \ the record tried last, plus one (0: none)
+: lf-simproc-why ( -- c-addr u ) sp-last @ ?dup if 1- simp-proc-name else 0 0 then ;
+: sp-apply ( e p -- e' h step ) dup 1+ sp-last !
   dup sp-entry ?dup if sp-fitting sp-call else drop sp-crude then ;
 : sp-run ( e p extra -- e extra e0' h step ) swap >r 2dup lf-term-fns r> sp-apply ;
 : sp-extra ( e extra e0' h step -- e' h step )
@@ -182,6 +192,31 @@ lf-tag-lit lf-tag-str lf-tag-mvar lf-tag-annotation 4 lf-tags constant sp-lit-ta
   drop dup lf-meta-args2 sp-ctor-of swap sp-ctor-of sp-ctors-fire? if lf-unported then
   lf-simp-pass ;
 
+\ ---- Exact guards: Lean's own test of when the simproc fires, with
+\ num/lit-values.fs's readers (Nat.fromExpr? is getNatValue?).
+: sp-fires ( e flag -- e h step ) if lf-unported then lf-simp-pass ;
+\ BitVec.reduceOfNat (BitVec.lean:288-299): BitVec.ofNat n v, v a Nat
+\ value, fires unless n is one too and v < 2^n (already normal under
+\ bitVecOfNat, simp's default true, MetaTypes.lean:393); n no value
+\ fires only when bitVecOfNat is false: continue.
+: sp-of-nat-fires? ( n v -- flag )
+  lf-nat-value? 0= if drop false exit then
+  swap lf-nat-value? if lf-lit-below-pow2? 0= else drop false then ;
+: sp-bv-of-nat-guard ( e x -- e h step )
+  drop dup lf-meta-args2 sp-of-nat-fires? sp-fires ;
+\ List.reduceReplicate (List.lean:19-22): List.replicate α n x fires for
+\ n a Nat value, whatever x is.
+: sp-replicate-guard ( e x -- e h step )
+  drop dup 1 3 lf-meta-nth-arg lf-nat-value? dup if nip then sp-fires ;
+\ ISize.reduceToNatClampNeg and reduceToInt (SInt.lean:135-168): ISize.f
+\ a fires for a = OfNat.ofNat ISize n with n < 2^31, or Neg.neg _ _ of
+\ one with n <= 2^31; else continue.
+1 31 lshift constant sp-2^31
+: sp-isize-fires? ( a -- flag )
+  dup s" ISize" lf-of-nat-value? if nip sp-2^31 1- lf-lit-u> 0= exit then
+  s" ISize" lf-neg-of-nat-value? if sp-2^31 lf-lit-u> 0= else false then ;
+: sp-isize-guard ( e x -- e h step ) drop dup lf-term-second@ sp-isize-fires? sp-fires ;
+
 ' sp-ctor-guard 0 3 false false lf-simproc: Eq reduceCtorEq
 ' sp-diff-guard 0 3 false false lf-simproc: Eq Nat.reduceEqDiff
 ' sp-diff-guard 0 4 false false lf-simproc: BEq.beq Nat.reduceBeqDiff
@@ -201,5 +236,10 @@ lf-simproc: HShiftRight.hShiftRight BitVec.reduceShiftRightShiftRight
 lf-simproc: HShiftLeft.hShiftLeft BitVec.reduceHShiftLeft'
 ' sp-crude-port 0 6 false true
 lf-simproc: HShiftRight.hShiftRight BitVec.reduceHShiftRight'
+' sp-bv-of-nat-guard 0 2 false true lf-simproc: BitVec.ofNat BitVec.reduceOfNat
+' sp-replicate-guard 0 3 false true lf-simproc: List.replicate List.reduceReplicate
+' sp-isize-guard 0 1 false false lf-simproc: ISize.toInt ISize.reduceToInt
+' sp-isize-guard 0 1 false false
+lf-simproc: ISize.toNatClampNeg ISize.reduceToNatClampNeg
 
 base !   \ the BASE this file was loaded with
