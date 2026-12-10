@@ -164,10 +164,17 @@ T{ int 4 raw s" Int.negSucc" un s" Int.reduceNegSucc" on dval 5 ofn neg same?
 \ Int.bmod x m (m a Nat value) and Int.reducePow (an exponent of 256 at
 \ most; 257 continue).
 T{ int s" Int.bmod" c0 7 ofn 4 nat# 2 lf-mk-app-n s" Int.reduceBmod" on dval 1 ofn neg same? -> true }T
-: pow ( a n -- e ) nat# s" HPow.hPow" 0 0 0 3 lf-mk-const ty @ s" Nat" c0 ty @ 3 lf-mk-app-n
+: pow-of ( a n -- e ) s" HPow.hPow" 0 0 0 3 lf-mk-const ty @ s" Nat" c0 ty @ 3 lf-mk-app-n
   x0 lf-mk-app -rot 2 lf-mk-app-n ;
+: pow ( a u -- e ) nat# pow-of ;
 T{ int 2 ofn neg 3 pow s" Int.reducePow" on dval 8 ofn neg same? 2 ofn 257 pow s" Int.reducePow" cont?
    -> true true }T
+\ An exponent past a cell (2^70) is past the threshold too: continue.
+T{ int 2 ofn s" 1180591620717411303424" big lf-meta-nat-of-lit made pow-of
+   s" Int.reducePow" cont? -> true }T
+\ A Nat operand that is no literal (x0): bmod's modulus, negSucc's argument.
+T{ int s" Int.bmod" c0 7 ofn x0 2 lf-mk-app-n s" Int.reduceBmod" cont?
+   x0 s" Int.negSucc" un s" Int.reduceNegSucc" cont? -> true true }T
 
 \ ---- ISize and USize: the lemma, applied to mkNatLit n and
 \ mkDecideProof of n < bound (n <= bound for a Neg.neg); at the bound
