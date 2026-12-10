@@ -582,12 +582,18 @@ the `instOfNat` and `instNeg` names Lean's ToExpr instances use; USize and ISize
 arguments in constant time plus one `whnfD` of the `OfNat.ofNat` type; `lf-lit-below-pow2?` compares bit lengths
 (no power is made). Values are `lib/bigint.fs` integers in the caller's arena (`core/literals.fs`'s
 `lf-lit-arena`): a value of `b` bits takes about `b/64 + 3` cells, the wrap one more modulus `2^w` (at most 2
-limbs), so a 64-cell arena holds a fixed-width read and write; the arena full throws full (`lf-must`). No heap
-allocation of its own, no recursion, no state. Callers: `simp/simprocs/nat.fs` (every Nat simproc's operands,
+limbs), so a 64-cell arena holds a fixed-width read and write; the arena full throws full (`lf-must`). The
+readers and writers allocate nothing of their own; `lf-lit-with-arena` allocates its scratch arena on the heap
+(`lf-lit-arena`) and frees it after xt, after a throw too (review M4 of simp batch 3 corrected the earlier "no
+heap allocation"). No recursion, no state. Callers: `simp/simprocs/nat.fs` (every Nat simproc's operands,
 `getNatValue?`), `simp/simprocs.fs`'s exact guards (`BitVec.reduceOfNat`, `List.reduceReplicate`) and, since task
 A2, `simp/simprocs/fixed.fs` and `int.fs` (the fixed-width integer and Int simprocs: every operand of a matching
 step read and the result written in a 4096-cell arena per step, `lf-lit-with-arena`), on every simp step whose
-head matches. Measured speed at a small and a large size: not yet (task A2 ran out of budget; open). Tests:
+head matches. Measured speed (2026-12-10, review M4; Gforth 1.0.0, WSL2, load about 1.5 to 2; 20,000 runs of
+one `lf-lit-from-expr?` read and one `lf-lit-to-expr` write in a fresh 4096-cell arena by `lf-lit-with-arena`,
+as a fixed-width simproc's step does, the terms made each time): small, Int8's 200 (wrapped: `2^8` made and
+`Int.bmod`), about 67 us on `gforth` and 24 us on `gforth-fast`; large, an Int of 300 digits (no wrap), about 28
+and 12 us: the wrap, not the size, dominates at these sizes. Tests:
 `tests/front/lit-values.fs` (`make test-front-lit-values`), `tests/front/tactics/simp-procs/fixed.fs`.
 
 **(4) Goal and proof-state library.** Combinators (`first`, `try`, `<;>`, `all_goals`), focusing, backtracking, error

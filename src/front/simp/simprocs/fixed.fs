@@ -233,6 +233,9 @@ end-structure
   r> sz-proof lf-simp-done ;
 : sf-size ( e sz -- e' h step )
   over lf-term-second@ over sz-read if 2swap nip sz-made else drop lf-simp-pass then ;
+\ The bounds as cells: 64-bit cells assumed (the project's Gforth hosts;
+\ review m5): 1 32 LSHIFT is ambiguous on 32-bit cells, where 2^32 would
+\ need a bignum literal.
 1 31 lshift constant sf-2^31   1 32 lshift constant sf-2^32
 sf-2^31 ' sz-int sz: ISize ISize.toInt_ofNat_of_lt ISize.toInt_neg_ofNat_of_le
 ' sf-size swap 1 false false lf-simproc: ISize.toInt ISize.reduceToInt

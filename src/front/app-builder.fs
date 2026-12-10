@@ -73,7 +73,7 @@
 \                                         (Eq.refl true)); lf-mk-decide-proof-of
 \                                         ( p dec -- h ) the same of mkDecide
 \                                         p's term dec, made already
-\   lf-eq?( t -- α a b true | false )     Expr.eq?: Eq α a b's arguments
+\   lf-eq? ( t -- α a b true | false )    Expr.eq?: Eq α a b's arguments
 \   lf-match-eq? ( t -- α a b true | false ) matchEq? (MatchUtil.lean:28):
 \                                         the same after whnf when t is no Eq
 \   lf-match-not? ( t -- p true | false ), lf-match-ne? ( t -- α a b true
