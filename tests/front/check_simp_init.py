@@ -356,6 +356,19 @@ def phase2(names, ran, snapshot, data, work):
     return checked, stopped
 
 
+def unanswered(code, out, left, path):
+    """A run that failed (nonzero exit) without a verdict for some text in LEFT, and no
+    "not checked:" line: a throw or crash outside the check, a harness bug, never a count
+    of "not accepted" (review simp-b4 L3)."""
+    if code == 0:
+        return
+    seen = {v.group(1) for v in map(VERDICT.match, out.splitlines()) if v}
+    missing = [n for n in left if n not in seen]
+    if missing:
+        raise Failure(f"{path}: exit {code} with no verdict for {len(missing)} of "
+                      f"{len(left)} texts (first {missing[0]}); output ends: {out[-300:]!r}")
+
+
 def check_part(left, path, snapshot, data, work, stopped):
     """One part's check until no text stops: LEFT loses each text that stops (into STOPPED);
     the last run's output."""
@@ -376,6 +389,7 @@ def check_part(left, path, snapshot, data, work, stopped):
             raise Failure(f"{snapshot} is not this build's snapshot ({stale}); make parallel-init")
         m = re.search(r"not checked: error (\d+) at line:col (\d+):", out)
         if not m:
+            unanswered(done.returncode, out, left, path)
             break
         if int(m.group(1)) == ENTRIES_FULL:
             raise Failure(f"{path}: error {ENTRIES_FULL}, the declaration capacity; lower PART_TEXTS")

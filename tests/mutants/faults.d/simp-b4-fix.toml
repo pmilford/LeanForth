@@ -69,8 +69,8 @@ reason = "allChildrenLt of a let (ACLt.lean:171) reads the value twice: let x :=
 [[fault]]
 id = "b4f-depth-unguarded"
 file = "src/front/ac-lt.fs"
-old = ''': al-deeper ( -- ) al-depth @ al-depth-most < 0= if outcome-full lf-must then 1 al-depth +! ;'''
-new = ''': al-deeper ( -- ) 1 al-depth +! ;'''
+old = '''  al-depth @ al-depth-most < 0= if outcome-full lf-must then 1 al-depth +! ;'''
+new = '''  1 al-depth +! ;'''
 test = "$GFORTH tests/front/ac-lt.fs"
 reason = "no depth guard: a lopsided term 100000 levels deep overflows the host's return stack (THROW -5, an internal fault at the command line) where full is the answer"
 

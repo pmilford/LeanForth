@@ -269,6 +269,10 @@ defer sth-perm? ( s t -- flag )
   if lf-terms-second@ sth-perm? else 2drop false then ;
 : sth-parts ( s t -- flag ) 2dup lf-pp-firsts sth-perm? sth-and-seconds ;
 : sth-let-types ( s t -- flag ) lf-let-type swap lf-let-type swap sth-perm? ;
+\ A let: type, value, then the binder lambda (type again, and body). The
+\ second comparison of the types gives the first's answer again (isPerm
+\ assigns only on the first, and the same pair then unifies at once), so
+\ the answer is Lean's type, value, body order (review simp-b4 L2).
 : sth-let ( s t -- flag )
   2dup sth-let-types 0= if 2drop false exit then
   2dup lf-pp-firsts sth-perm? -rot lf-terms-second@ rot sth-and-seconds ;

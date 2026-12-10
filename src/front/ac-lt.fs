@@ -227,7 +227,8 @@ constant al-weights
 \ Each lt one level deeper on the host's return stack: past
 \ al-depth-most levels the call ends full (Lean's lt recurses on the
 \ native stack, which a deep enough term overflows: a crash there).
-: al-deeper ( -- ) al-depth @ al-depth-most < 0= if outcome-full lf-must then 1 al-depth +! ;
+: al-deeper ( -- )
+  al-depth @ al-depth-most < 0= if outcome-full lf-must then 1 al-depth +! ;
 :noname ( a b -- flag ) al-deeper al-lt-here -1 al-depth +! ; is al-lt
 \ The masks' memo made for the call and freed after it, a throw included
 \ (made or not: a memo the heap refused finds nothing and keeps nothing).
