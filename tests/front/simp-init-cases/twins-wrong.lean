@@ -6,3 +6,9 @@ theorem case_w_i8_toint : (0 : Int8).toInt = 1 := by simp
 -- simp batch 4, P: a perm lemma whose result is not below the term in acLt (`simp` made no
 -- progress, error 500).
 theorem case_w_u8_and_perm (a b : UInt8) : a &&& b = 0 := by simp only [UInt8.and_comm]
+-- simp batch 4, F (Lean's getFunInfo): under `a ∈ l` and Coeffs.ofList (unsolved goals,
+-- error 89).
+theorem case_w_mem_range_succ {v1 : Nat} : v1 + 1 ∈ List.range (v1 + 1) := by simp
+theorem case_w_coord_eval_0 {v1 : Int} {v2 : List Int} :
+    (Lean.Omega.LinearCombo.coordinate 0).eval (Lean.Omega.Coeffs.ofList (v1 :: v2)) = 0 := by
+  simp

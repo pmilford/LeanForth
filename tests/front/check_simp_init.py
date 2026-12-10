@@ -33,7 +33,7 @@ WORK a folder for the texts and the runs.
 
 5. The fixed cases of tests/front/simp-init-cases/ (each file's Lean twin in its first lines:
    the review of simp group 4's B1 probes, simp batch 3's M2 twins, simp batch 4's perm
-   twins) run in step 2 beside the
+   twins and task F's getFunInfo twins) run in step 2 beside the
    texts, each as its "\\ Expect:" line says (none: error 99): "error 99" must stop not
    supported yet, never be accepted with another term nor refused with Lean's error; "error
    N" (a wrong twin, which pinned Lean refuses: twins-wrong.lean) must stop with error N;

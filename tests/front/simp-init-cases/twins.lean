@@ -17,6 +17,11 @@ theorem case_isize_toint : (5 : ISize).toInt = 5 := by simp
 theorem case_u8_and_perm (a b : UInt8) : b &&& a = a &&& b := by simp only [UInt8.and_comm]
 theorem case_u16_or_perm (a b : UInt16) : ~~~a ||| (b ||| a) = (a ||| b) ||| ~~~a := by
   simp only [UInt16.or_comm]
+-- simp batch 4, F (Lean's getFunInfo): Init goals under `a ∈ l` and Coeffs.ofList.
+theorem case_mem_range_succ {v1 : Nat} : v1 ∈ List.range (v1 + 1) := by simp
+theorem case_coord_eval_0 {v1 : Int} {v2 : List Int} :
+    (Lean.Omega.LinearCombo.coordinate 0).eval (Lean.Omega.Coeffs.ofList (v1 :: v2)) = v1 := by
+  simp
 
 def pl (l : Level) : String := match l.toNat with
   | some n => toString n
@@ -51,5 +56,5 @@ def dump (n : Name) : MetaM Unit := do
   IO.println s!"{n} value {← sx false i.value}"
 #eval do
   for n in [`case_u8_add, `case_u8_lt, `case_u8_le_f, `case_i8_add, `case_u8_lit300, `case_i8_lit200, `case_int_bmod, `case_isize_toint,
-      `case_u8_and_perm, `case_u16_or_perm] do
+      `case_u8_and_perm, `case_u16_or_perm, `case_mem_range_succ, `case_coord_eval_0] do
     dump n

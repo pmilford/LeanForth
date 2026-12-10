@@ -1,0 +1,13 @@
+\ Lean (pinned 4.35.0, Init): theorem case_coord_eval_0 {v1 : Int} {v2 : List Int} :
+\   (Lean.Omega.LinearCombo.coordinate 0).eval (Lean.Omega.Coeffs.ofList (v1 :: v2)) = v1 := by simp
+\ (Init's Lean.Omega.LinearCombo.coordinate_eval_0, simp batch 4 F: simp's congruence enters
+\ Coeffs.ofList, whose getFunInfo whnf's its result type Lean.Omega.Coeffs to List Int, then
+\ LinearCombo.coordinate_eval and IntList.get_cons_zero rewrite the left side to v1.)
+\ Expect: accepted
+theorem case_coord_eval_0
+  Int implicit: v1
+  Int List implicit: v2
+  0 Lean.Omega.LinearCombo.coordinate ' Lean.Omega.Coeffs.ofList v1 v2 List.cons $ Lean.Omega.LinearCombo.eval v1 =
+:= by
+  by-simp
+end case_coord_eval_0

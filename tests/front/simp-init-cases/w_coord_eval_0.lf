@@ -1,0 +1,12 @@
+\ Lean (pinned 4.35.0, Init): theorem case_w_coord_eval_0 {v1 : Int} {v2 : List Int} :
+\   (Lean.Omega.LinearCombo.coordinate 0).eval (Lean.Omega.Coeffs.ofList (v1 :: v2)) = 0 := by simp
+\ (wrong twin, simp batch 4 F: the left side rewrites to v1 and simp stops at v1 = 0; Lean:
+\ unsolved goals ⊢ v1 = 0.)
+\ Expect: error 89
+theorem case_w_coord_eval_0
+  Int implicit: v1
+  Int List implicit: v2
+  0 Lean.Omega.LinearCombo.coordinate ' Lean.Omega.Coeffs.ofList v1 v2 List.cons $ Lean.Omega.LinearCombo.eval 0 =
+:= by
+  by-simp
+end case_w_coord_eval_0

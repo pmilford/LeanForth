@@ -1,0 +1,12 @@
+\ Lean (pinned 4.35.0, Init): theorem case_mem_range_succ {v1 : Nat} :
+\   v1 ∈ List.range (v1 + 1) := by simp
+\ (Init's List.self_mem_range_succ, simp batch 4 F: simp's congruence enters `a ∈ l`, whose
+\ getFunInfo needs isProp of Membership.mem's element argument through outParam (whnfD), then
+\ List.mem_range and Nat.lt_add_one rewrite it to True.)
+\ Expect: accepted
+theorem case_mem_range_succ
+  Nat implicit: v1
+  v1 1 + List.range v1 Membership.mem
+:= by
+  by-simp
+end case_mem_range_succ
