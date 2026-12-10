@@ -44,7 +44,15 @@ reason = "simp-b3-d: a refused decLevel? walk (no heap) taken as none: the run g
 [[fault]]
 id = "b3d-dec-image"
 file = "src/front/infer.fs"
-old = '''  lf-level-count @ idl-walk@ dw-size ! idl-walk@ dw-run swap 1- swap ;'''
-new = '''  lf-level-count @ idl-walk@ dw-size ! idl-walk@ dw-run ;'''
+old = ''': lf-meta-dec-fixed ( level -- level' outcome ) idl-image swap 1- swap ;'''
+new = ''': lf-meta-dec-fixed ( level -- level' outcome ) idl-image ;'''
 test = "$GFORTH tests/front/meta.fs"
 reason = "simp-b3-d: lf-meta-dec-fixed gives the walk's image (the level + 1, 0 for none), not the decrement or -1"
+
+[[fault]]
+id = "b3d-level-mvars-in-order"
+file = "src/front/meta-env.fs"
+old = '''  me-last-first ok-then? if me-named me-made else no-result then ;'''
+new = '''  outcome-ok ok-then? if me-named me-made else no-result then ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/universes/check.py"
+reason = "simp-b3-d: a constant's level metavariables made first parameter first, not as Lean's mkFreshLevelMVars: List (List (Prod α β)) gets List.{max u v}, Lean List.{max v u}"
