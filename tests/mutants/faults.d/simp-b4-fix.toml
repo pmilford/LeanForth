@@ -21,8 +21,8 @@ reason = "hasMVar of a metavariable below an annotation (Lean's mdata child coun
 [[fault]]
 id = "b4f-every-level"
 file = "src/front/mvars.fs"
-old = '''    lf-tag-constant of lf-const-slot lf-cref-pairs ['] mv-arg-mvar? ok-any? rot drop endof'''
-new = '''    lf-tag-constant of lf-const-slot lf-cref-pairs ['] mv-arg-mvar? ok-all? rot drop endof'''
+old = '''  lf-const-slot lf-cref-pairs ['] mv-arg-mvar? ok-any? >r nip r> ;'''
+new = '''  lf-const-slot lf-cref-pairs ['] mv-arg-mvar? ok-all? >r nip r> ;'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "Level.hasMVar of a constant: every universe argument required to hold a metavariable, so HAdd.{0,0,?u} passes as closed"
 

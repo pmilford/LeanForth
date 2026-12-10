@@ -912,11 +912,12 @@ end-structure
 \ heap blocks are refused.
 : mv-arg-mvar? ( addr k -- addr flag outcome )
   over swap lf-cref-pair@ drop lf-level-has-mvar? ;
+: mv-const-mvar? ( node -- flag outcome )
+  lf-const-slot lf-cref-pairs ['] mv-arg-mvar? ok-any? >r nip r> ;
 : lf-leaf-level-mvar? ( leaf -- flag outcome )
-  dup lf-term-tag@ case
-    lf-tag-constant of lf-const-slot lf-cref-pairs ['] mv-arg-mvar? ok-any? rot drop endof
-    lf-tag-symbolic-sort of lf-term-first@ lf-level-has-mvar? endof
-    nip false outcome-ok rot endcase ;
+  dup lf-tag-constant lf-term-tag? if mv-const-mvar? exit then
+  dup lf-tag-symbolic-sort lf-term-tag? if lf-term-first@ lf-level-has-mvar? exit then
+  drop false outcome-ok ;
 : mv-kept? ( node -- flag )
   mv-named? if lf-leaf-level-mvar? mv-refuse 0= else drop false then ;
 : mv-sort-build ( node -- image )
