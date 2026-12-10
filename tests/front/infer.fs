@@ -353,6 +353,15 @@ T{ fk lf-infer fs fk app lf-infer -> -1 outcome-invalid -1 outcome-invalid }T
 \ export gives reaches only here.
 T{ s" Nat.succ" menv-decl dup if-ctor-kind swap rot = s" Nat" menv-decl if-ctor-kind
    -> outcome-ok true -1 outcome-invalid }T
+\ mkConstWithFreshMVarLevels (meta-env.fs's lf-meta-const-with): me-pairs
+\ with room for instHAdd's one level but not for its copy last first
+\ (me-again, Lean's mkFreshLevelMVars order) is full, no constant; with
+\ room for both, the constant (simp batch 3, task D).
+me-pairs slab-limit constant pairs-limit
+: fresh-hadd-in ( j -- term outcome )
+  me-pairs sweep-slab-limit s" instHAdd" menv-name lf-menv-find drop lf-meta-const-fresh ;
+T{ 1 fresh-hadd-in 2 fresh-hadd-in nip -> -1 outcome-full outcome-ok }T
+pairs-limit me-pairs sweep-slab-limit
 \ The fed input as loading left it (S1 §1, trust point 3).
 T{ lf-input-intact? -> true }T
 
