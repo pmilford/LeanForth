@@ -51,6 +51,8 @@ require ./main.fs
 require ./simprocs.fs
 require ./simprocs/core.fs
 require ./simprocs/nat.fs
+require ./simprocs/fixed.fs
+require ./simprocs/int.fs
 require ./simprocs/guards.fs
 
 \ ---- The kinds' values: an index's list of the data (simp-set-data.fs's

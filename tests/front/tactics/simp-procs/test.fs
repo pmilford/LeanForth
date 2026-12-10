@@ -83,11 +83,10 @@ T{ s" reduceIte" proc port? s" Nat.reduceAdd" proc port? s" Nat.reduceEqDiff" pr
    s" reduceCtorEq" proc port? s" Int.reduceAdd" proc port? -> true true true true true }T
 T{ ported# -> simp-proc-count }T
 : row-xt ( c-addr u -- xt ) sp-ports name-table-find sp-data sp-xt @ ;
-T{ s" Int.reduceAdd" row-xt ' sp-lit-port = s" Array.reduceGetElem" row-xt ' sp-crude-port =
-   s" UInt8.reduceEq" row-xt ' sp-lit-port = s" List.reduceReplicate" row-xt ' sp-replicate-guard =
+T{ s" Int.reduceTDiv" row-xt ' sp-lit-port = s" Array.reduceGetElem" row-xt ' sp-crude-port =
+   s" Int8.reduceDiv" row-xt ' sp-lit-port = s" List.reduceReplicate" row-xt ' sp-replicate-guard =
    -> true true true true }T
-T{ s" BitVec.reduceOfNat" row-xt s" ISize.reduceToInt" row-xt s" ISize.reduceToNatClampNeg" row-xt
-   -> ' sp-bv-of-nat-guard ' sp-isize-guard dup }T
+T{ s" BitVec.reduceOfNat" row-xt -> ' sp-bv-of-nat-guard }T
 T{ s" BitVec.reduceShiftLeftShiftLeft" row-xt s" BitVec.reduceShiftRightShiftRight" row-xt
    s" BitVec.reduceHShiftLeft'" row-xt s" BitVec.reduceHShiftRight'" row-xt
    -> ' sp-crude-port dup 2dup }T
@@ -258,7 +257,7 @@ T{ s" Nat.zero" c0 x0 1 lit# +n ctor s" Nat.succ" c0 dup ctor s" Bool.true" c0 s
    -> outcome-unsupported outcome-ok outcome-unsupported }T
 \ The literal families' guard: every explicit operand a literal's form
 \ unsupported; one that is none continue.
-: int-add ( a b -- outcome ) +n s" Int.reduceAdd" proc 0 tried ;
+: int-add ( a b -- outcome ) +n s" Int.reduceDvd" proc 0 tried ;
 T{ 2 lit# 3 lit# int-add x0 3 lit# int-add -> outcome-unsupported outcome-ok }T
 T{ 2 raw 3 raw int-add -> outcome-unsupported }T
 \ An argument beyond its head's parameters (x applied to y): checked.
@@ -288,25 +287,12 @@ T{ 8 lit# of-bool bv-guard -> outcome-ok }T
 : replicate ( n -- e ) s" List.replicate" 0 1 lf-mk-const nat rot x0 3 lf-mk-app-n ;
 T{ 3 lit# replicate s" List.reduceReplicate" guarded 0 raw replicate s" List.reduceReplicate" guarded
    y0 replicate s" List.reduceReplicate" guarded -> outcome-unsupported outcome-unsupported outcome-ok }T
-\ ISize.reduceToInt and reduceToNatClampNeg (SInt.lean:135-168): an
-\ OfNat.ofNat ISize n fires for n < 2^31, its Neg.neg for n <= 2^31; else,
-\ and for a variable or another type's literal, continue.
-: isize ( u -- e ) s" OfNat.ofNat" 0 1 lf-mk-const s" ISize" c0 lf-mk-app swap raw
-  s" ISize.instOfNat" c0 over lf-mk-app 2 lf-mk-app-n ;
-: ineg ( e -- e' ) s" Neg.neg" 0 1 lf-mk-const s" ISize" c0 lf-mk-app s" ISize.instNeg" c0
-  lf-mk-app swap lf-mk-app ;
-: to-int ( a -- outcome ) s" ISize.toInt" c0 swap lf-mk-app s" ISize.reduceToInt" guarded ;
-: clamp ( a -- outcome )
-  s" ISize.toNatClampNeg" c0 swap lf-mk-app s" ISize.reduceToNatClampNeg" guarded ;
-1 31 lshift constant 2^31
-T{ 2^31 1- isize to-int 2^31 isize to-int 2^31 isize ineg to-int 2^31 1+ isize ineg to-int
-   -> outcome-unsupported outcome-ok outcome-unsupported outcome-ok }T
-T{ 5 isize clamp 2^31 isize clamp 5 isize ineg clamp x0 to-int 5 lit# to-int
-   -> outcome-unsupported outcome-ok outcome-unsupported outcome-ok outcome-ok }T
+\ (ISize's two, ported since simp batch 3 A2: tests/front/tactics/
+\ simp-procs/fixed.fs.)
 \ The refusal names its simproc (lf-simproc-why, the harness's reason):
-\ the record tried last, Nat.reduceEqDiff's; Int.reduceAdd's after it.
+\ the record tried last, Nat.reduceEqDiff's; Int.reduceDvd's after it.
 T{ x0 1 lit# +n 3 lit# diff lf-simproc-why s" Nat.reduceEqDiff" compare -> outcome-unsupported 0 }T
-T{ 2 lit# 3 lit# int-add lf-simproc-why s" Int.reduceAdd" compare -> outcome-unsupported 0 }T
+T{ 2 lit# 3 lit# int-add lf-simproc-why s" Int.reduceDvd" compare -> outcome-unsupported 0 }T
 
 \ ---- 3. The walk's steps: a post done (Nat.reduceAdd) is cached as it
 \ is, a pre visit (reduceIte) simplified again; the counts pinned.

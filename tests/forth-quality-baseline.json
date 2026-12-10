@@ -799,6 +799,22 @@
   "shuffles": 7,
   "words": 49
  },
+ "src/front/simp/simprocs/fixed.fs": {
+  "globals": 2,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 52,
+  "shuffles": 20,
+  "words": 71
+ },
+ "src/front/simp/simprocs/int.fs": {
+  "globals": 0,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 7,
+  "shuffles": 0,
+  "words": 5
+ },
  "src/front/syntax.fs": {
   "globals": 0,
   "long lines": 0,

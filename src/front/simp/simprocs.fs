@@ -9,7 +9,9 @@
 \   head is the constant decl with n arguments, which every ported
 \   simproc tests first (isAppOfArity, let_expr: a key's root may be
 \   another head, GT.gt's keys are LT.lt's), any other term continue; x
-\   is the port's own (an operation's number).
+\   is the port's own (an operation's number). lf-simproc-row ( xt x n
+\   pre? dsimproc? c-addr u c-addr2 u2 -- ) the same of decl c-addr u
+\   and name c-addr2 u2 given (a table's rows, simprocs/fixed.fs).
 \ - lf-simproc-try ( e p extra -- e' h step ): simproc record p on e
 \   less its last extra arguments, which are put back after
 \   (Step.addExtraArgs, Types.lean:928): the port's step, or its
@@ -28,11 +30,12 @@
 \ - Guards, for a simproc whose action is not ported: unsupported exactly
 \   where Lean's simproc may fire, else continue, never a step of its own.
 \   Every simproc of Init's default set has a row by its name (review of
-\   simp group 4, B1): a port (simprocs/core.fs, simprocs/nat.fs), a
+\   simp group 4, B1): a port (simprocs/core.fs, simprocs/nat.fs,
+\   simprocs/fixed.fs, simprocs/int.fs), a
 \   named guard below (reduceCtorEq, Core.lean:88, sp-ctor-guard; Nat's
 \   Diff family, Nat.lean:268-365, sp-diff-guard; exact guards, Lean's
-\   own test with num/lit-values.fs's readers, for BitVec.reduceOfNat,
-\   List.reduceReplicate and ISize's two; crude ports for Char's
+\   own test with num/lit-values.fs's readers, for BitVec.reduceOfNat
+\   and List.reduceReplicate; crude ports for Char's
 \   two digit simprocs and BitVec's two shift-shift and two
 \   shift-by-literal simprocs, which fire on any operand), or a row of
 \   simprocs/guards.fs's table, each citing Lean's declaration: sp-lit-
@@ -76,8 +79,9 @@ name-table: sp-ports
 \ Rows are laid only while the modules load (review B3), as the tactic
 \ registry's (tactic-run.fs's lfr-open): runs read them in place.
 : sp-open ( -- ) context-sealed? abort" simprocs: a port after context-new" ;
-: sp-row ( xt x n pre? dsimproc? c-addr u "name" -- )
-  sp-open parse-name sp-ports name-entry 2>r sp-laid 2r> counted, ;
+: lf-simproc-row ( xt x n pre? dsimproc? c-addr u c-addr2 u2 -- )
+  sp-open sp-ports name-entry 2>r sp-laid 2r> counted, ;
+: sp-row ( xt x n pre? dsimproc? c-addr u "name" -- ) parse-name lf-simproc-row ;
 : lf-simproc: ( xt x n pre? dsimproc? "decl" "name" -- ) parse-name sp-row ;
 \ A guard's row: any head (n -1, no decl), its xt ( e x -- e h step ).
 : sp-guard-row ( xt pre? dsimproc? "name" -- ) 2>r 0 -1 2r> 0 0 sp-row ;
@@ -208,14 +212,6 @@ lf-tag-lit lf-tag-str lf-tag-mvar lf-tag-annotation 4 lf-tags constant sp-lit-ta
 \ n a Nat value, whatever x is.
 : sp-replicate-guard ( e x -- e h step )
   drop dup 1 3 lf-meta-nth-arg lf-nat-value? dup if nip then sp-fires ;
-\ ISize.reduceToNatClampNeg and reduceToInt (SInt.lean:135-168): ISize.f
-\ a fires for a = OfNat.ofNat ISize n with n < 2^31, or Neg.neg _ _ of
-\ one with n <= 2^31; else continue.
-1 31 lshift constant sp-2^31
-: sp-isize-fires? ( a -- flag )
-  dup s" ISize" lf-of-nat-value? if nip sp-2^31 1- lf-lit-u> 0= exit then
-  s" ISize" lf-neg-of-nat-value? if sp-2^31 lf-lit-u> 0= else false then ;
-: sp-isize-guard ( e x -- e h step ) drop dup lf-term-second@ sp-isize-fires? sp-fires ;
 
 ' sp-ctor-guard 0 3 false false lf-simproc: Eq reduceCtorEq
 ' sp-diff-guard 0 3 false false lf-simproc: Eq Nat.reduceEqDiff
@@ -238,8 +234,5 @@ lf-simproc: HShiftLeft.hShiftLeft BitVec.reduceHShiftLeft'
 lf-simproc: HShiftRight.hShiftRight BitVec.reduceHShiftRight'
 ' sp-bv-of-nat-guard 0 2 false true lf-simproc: BitVec.ofNat BitVec.reduceOfNat
 ' sp-replicate-guard 0 3 false true lf-simproc: List.replicate List.reduceReplicate
-' sp-isize-guard 0 1 false false lf-simproc: ISize.toInt ISize.reduceToInt
-' sp-isize-guard 0 1 false false
-lf-simproc: ISize.toNatClampNeg ISize.reduceToNatClampNeg
 
 base !   \ the BASE this file was loaded with

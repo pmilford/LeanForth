@@ -1,9 +1,11 @@
 \ The guard table of Lean 4.35.0's default simprocs whose action is not
 \ ported (review of simp group 4, B1): one row for each simproc of Init's
-\ default set that has neither a port (simprocs/core.fs, simprocs/nat.fs)
-\ nor a named guard (simp/simprocs.fs), with Lean's declaration (src/lean/
+\ default set that has neither a port (simprocs/core.fs, simprocs/nat.fs,
+\ simprocs/fixed.fs: UInt.lean's and SInt.lean's but the signed types'
+\ reduceDiv and reduceMod; simprocs/int.fs) nor a named guard (simp/
+\ simprocs.fs), with Lean's declaration (src/lean/
 \ Lean/Meta/Tactic/Simp/BuiltinSimprocs/FILE:LINE, and the macro's use for
-\ UInt.lean's and SInt.lean's) and the helper its body is (body: its own).
+\ SInt.lean's) and the helper its body is (body: its own).
 \ Each body was read for this table (2026-11-26):
 \ - sp-lit-...: the body answers .continue unless every explicit operand
 \   that is no proof passes its family's fromExpr? (getNatValue?,
@@ -14,10 +16,8 @@
 \   reduceShift and the bodies read so; a body that also reads an
 \   implicit argument (Fin.castLT's n, castLE's m, setWidth''s w,
 \   BitVec.ofFin's w) fires on fewer terms, which the guard answers
-\   unsupported too. Int.reduceNeg and the Int8-64 reduceNeg fire on any
-\   OfNat.ofNat operand, a literal's head. (BitVec.reduceOfNat,
-\   List.reduceReplicate and ISize's two have exact guards in
-\   simprocs.fs.)
+\   unsupported too. (BitVec.reduceOfNat and List.reduceReplicate have
+\   exact guards in simprocs.fs.)
 \ - sp-crude-...: the body fires where an explicit operand has no
 \   literal's form: unsupported whenever the keys match.
 \ The phase and kind (d a dsimproc, s a simproc, pre the arrow) are the
@@ -157,34 +157,14 @@ sp-lit-d: Fin.reduceSucc                 \ Fin.lean:66 reduceOp
 sp-lit-d: Fin.reduceXor                  \ Fin.lean:94 reduceBin
 
 \ ---- Int.lean
-sp-lit-d: Int.reduceAbs                  \ Int.lean:128 reduceNatCore
-sp-lit-d: Int.reduceAdd                  \ Int.lean:74 reduceBin
-sp-lit-d: Int.reduceBEq                  \ Int.lean:118 reduceBoolPred
-sp-lit-d: Int.reduceBNe                  \ Int.lean:120 reduceBoolPred
 sp-lit-d: Int.reduceBdiv                 \ Int.lean:92 reduceBinIntNatOp
-sp-lit-d: Int.reduceBmod                 \ Int.lean:94 reduceBinIntNatOp
-sp-lit-d: Int.reduceDiv                  \ Int.lean:80 reduceBin
 sp-lit-s: Int.reduceDvd                  \ Int.lean:145 body
-sp-lit-s: Int.reduceEq                   \ Int.lean:114 reduceBinPred
 sp-lit-d: Int.reduceFDiv                 \ Int.lean:88 reduceBin
 sp-lit-d: Int.reduceFMod                 \ Int.lean:90 reduceBin
-sp-lit-s: Int.reduceGE                   \ Int.lean:112 reduceBinPred
-sp-lit-s: Int.reduceGT                   \ Int.lean:110 reduceBinPred
-sp-lit-s: Int.reduceLE                   \ Int.lean:108 reduceBinPred
-sp-lit-s: Int.reduceLT                   \ Int.lean:106 reduceBinPred
-sp-lit-d: Int.reduceMod                  \ Int.lean:82 reduceBin
-sp-lit-d: Int.reduceMul                  \ Int.lean:76 reduceBin
 sp-lit-d: Int.reduceNatCast              \ Int.lean:161 body
 sp-lit-d: Int.reduceNatCast'             \ Int.lean:166 body
-sp-lit-s: Int.reduceNe                   \ Int.lean:116 reduceBinPred
-sp-lit-d: Int.reduceNeg                  \ Int.lean:58 body
-sp-lit-d: Int.reduceNegSucc              \ Int.lean:133 body
-sp-lit-d: Int.reduceOfNat                \ Int.lean:139 body
-sp-lit-d: Int.reducePow                  \ Int.lean:97 body
-sp-lit-d: Int.reduceSub                  \ Int.lean:78 reduceBin
 sp-lit-d: Int.reduceTDiv                 \ Int.lean:84 reduceBin
 sp-lit-d: Int.reduceTMod                 \ Int.lean:86 reduceBin
-sp-lit-d: Int.reduceToNat                \ Int.lean:130 reduceNatCore
 
 \ ---- Nat.lean
 sp-lit-s: Nat.reduceDvd                  \ Nat.lean:401 body
@@ -192,82 +172,14 @@ sp-lit-d: Nat.reduceLog2                 \ Nat.lean:54 reduceUnary
 sp-lit-d: Nat.reducePowMod               \ Nat.lean:83 body
 
 \ ---- SInt.lean
-sp-lit-d: Int16.reduceAdd                \ SInt.lean:62 (122) reduceBin
-sp-lit-d: Int16.reduceBEq                \ SInt.lean:74 (122) reduceBoolPred
-sp-lit-d: Int16.reduceBNe                \ SInt.lean:75 (122) reduceBoolPred
 sp-lit-d: Int16.reduceDiv                \ SInt.lean:65 (122) reduceBin
-sp-lit-s: Int16.reduceEq                 \ SInt.lean:72 (122) reduceBinPred
-sp-lit-s: Int16.reduceGE                 \ SInt.lean:71 (122) reduceBinPred
-sp-lit-s: Int16.reduceGT                 \ SInt.lean:70 (122) reduceBinPred
-sp-lit-s: Int16.reduceLE                 \ SInt.lean:69 (122) reduceBinPred
-sp-lit-s: Int16.reduceLT                 \ SInt.lean:68 (122) reduceBinPred
 sp-lit-d: Int16.reduceMod                \ SInt.lean:66 (122) reduceBin
-sp-lit-d: Int16.reduceMul                \ SInt.lean:63 (122) reduceBin
-sp-lit-s: Int16.reduceNe                 \ SInt.lean:73 (122) reduceBinPred
-sp-lit-d: Int16.reduceNeg                \ SInt.lean:53 (122) body
-sp-lit-d: Int16.reduceOfInt              \ SInt.lean:89 (122) body
-sp-lit-d: Int16.reduceOfIntLE            \ SInt.lean:77 (122) body
-sp-lit-d: Int16.reduceOfNat              \ SInt.lean:83 (122) body
-sp-lit-d: Int16.reduceSub                \ SInt.lean:64 (122) reduceBin
-sp-lit-d: Int16.reduceToInt              \ SInt.lean:95 (122) body
-sp-lit-d: Int16.reduceToNatClampNeg      \ SInt.lean:101 (122) body
-sp-lit-d: Int32.reduceAdd                \ SInt.lean:62 (124) reduceBin
-sp-lit-d: Int32.reduceBEq                \ SInt.lean:74 (124) reduceBoolPred
-sp-lit-d: Int32.reduceBNe                \ SInt.lean:75 (124) reduceBoolPred
 sp-lit-d: Int32.reduceDiv                \ SInt.lean:65 (124) reduceBin
-sp-lit-s: Int32.reduceEq                 \ SInt.lean:72 (124) reduceBinPred
-sp-lit-s: Int32.reduceGE                 \ SInt.lean:71 (124) reduceBinPred
-sp-lit-s: Int32.reduceGT                 \ SInt.lean:70 (124) reduceBinPred
-sp-lit-s: Int32.reduceLE                 \ SInt.lean:69 (124) reduceBinPred
-sp-lit-s: Int32.reduceLT                 \ SInt.lean:68 (124) reduceBinPred
 sp-lit-d: Int32.reduceMod                \ SInt.lean:66 (124) reduceBin
-sp-lit-d: Int32.reduceMul                \ SInt.lean:63 (124) reduceBin
-sp-lit-s: Int32.reduceNe                 \ SInt.lean:73 (124) reduceBinPred
-sp-lit-d: Int32.reduceNeg                \ SInt.lean:53 (124) body
-sp-lit-d: Int32.reduceOfInt              \ SInt.lean:89 (124) body
-sp-lit-d: Int32.reduceOfIntLE            \ SInt.lean:77 (124) body
-sp-lit-d: Int32.reduceOfNat              \ SInt.lean:83 (124) body
-sp-lit-d: Int32.reduceSub                \ SInt.lean:64 (124) reduceBin
-sp-lit-d: Int32.reduceToInt              \ SInt.lean:95 (124) body
-sp-lit-d: Int32.reduceToNatClampNeg      \ SInt.lean:101 (124) body
-sp-lit-d: Int64.reduceAdd                \ SInt.lean:62 (126) reduceBin
-sp-lit-d: Int64.reduceBEq                \ SInt.lean:74 (126) reduceBoolPred
-sp-lit-d: Int64.reduceBNe                \ SInt.lean:75 (126) reduceBoolPred
 sp-lit-d: Int64.reduceDiv                \ SInt.lean:65 (126) reduceBin
-sp-lit-s: Int64.reduceEq                 \ SInt.lean:72 (126) reduceBinPred
-sp-lit-s: Int64.reduceGE                 \ SInt.lean:71 (126) reduceBinPred
-sp-lit-s: Int64.reduceGT                 \ SInt.lean:70 (126) reduceBinPred
-sp-lit-s: Int64.reduceLE                 \ SInt.lean:69 (126) reduceBinPred
-sp-lit-s: Int64.reduceLT                 \ SInt.lean:68 (126) reduceBinPred
 sp-lit-d: Int64.reduceMod                \ SInt.lean:66 (126) reduceBin
-sp-lit-d: Int64.reduceMul                \ SInt.lean:63 (126) reduceBin
-sp-lit-s: Int64.reduceNe                 \ SInt.lean:73 (126) reduceBinPred
-sp-lit-d: Int64.reduceNeg                \ SInt.lean:53 (126) body
-sp-lit-d: Int64.reduceOfInt              \ SInt.lean:89 (126) body
-sp-lit-d: Int64.reduceOfIntLE            \ SInt.lean:77 (126) body
-sp-lit-d: Int64.reduceOfNat              \ SInt.lean:83 (126) body
-sp-lit-d: Int64.reduceSub                \ SInt.lean:64 (126) reduceBin
-sp-lit-d: Int64.reduceToInt              \ SInt.lean:95 (126) body
-sp-lit-d: Int64.reduceToNatClampNeg      \ SInt.lean:101 (126) body
-sp-lit-d: Int8.reduceAdd                 \ SInt.lean:62 (120) reduceBin
-sp-lit-d: Int8.reduceBEq                 \ SInt.lean:74 (120) reduceBoolPred
-sp-lit-d: Int8.reduceBNe                 \ SInt.lean:75 (120) reduceBoolPred
 sp-lit-d: Int8.reduceDiv                 \ SInt.lean:65 (120) reduceBin
-sp-lit-s: Int8.reduceEq                  \ SInt.lean:72 (120) reduceBinPred
-sp-lit-s: Int8.reduceGE                  \ SInt.lean:71 (120) reduceBinPred
-sp-lit-s: Int8.reduceGT                  \ SInt.lean:70 (120) reduceBinPred
-sp-lit-s: Int8.reduceLE                  \ SInt.lean:69 (120) reduceBinPred
-sp-lit-s: Int8.reduceLT                  \ SInt.lean:68 (120) reduceBinPred
 sp-lit-d: Int8.reduceMod                 \ SInt.lean:66 (120) reduceBin
-sp-lit-d: Int8.reduceMul                 \ SInt.lean:63 (120) reduceBin
-sp-lit-s: Int8.reduceNe                  \ SInt.lean:73 (120) reduceBinPred
-sp-lit-d: Int8.reduceNeg                 \ SInt.lean:53 (120) body
-sp-lit-d: Int8.reduceOfInt               \ SInt.lean:89 (120) body
-sp-lit-d: Int8.reduceOfIntLE             \ SInt.lean:77 (120) body
-sp-lit-d: Int8.reduceOfNat               \ SInt.lean:83 (120) body
-sp-lit-d: Int8.reduceSub                 \ SInt.lean:64 (120) reduceBin
-sp-lit-d: Int8.reduceToInt               \ SInt.lean:95 (120) body
-sp-lit-d: Int8.reduceToNatClampNeg       \ SInt.lean:101 (120) body
 
 \ ---- Simproc.lean
 sp-crude-d: Lean.Meta.Grind.Arith.normPowRatInt \ Grind/Arith/Simproc.lean:190 a / b
@@ -286,70 +198,3 @@ sp-lit-d: String.reduceOfList            \ String.lean:37 body
 sp-lit-d: String.reducePush              \ String.lean:48 body
 sp-lit-d: String.reduceSingleton         \ String.lean:55 body
 sp-lit-d: String.reduceToList            \ String.lean:42 body
-
-\ ---- UInt.lean
-sp-lit-d: UInt16.reduceAdd               \ UInt.lean:48 (96) reduceBin
-sp-lit-d: UInt16.reduceBEq               \ UInt.lean:60 (96) reduceBoolPred
-sp-lit-d: UInt16.reduceBNe               \ UInt.lean:61 (96) reduceBoolPred
-sp-lit-d: UInt16.reduceDiv               \ UInt.lean:51 (96) reduceBin
-sp-lit-s: UInt16.reduceEq                \ UInt.lean:58 (96) reduceBinPred
-sp-lit-s: UInt16.reduceGE                \ UInt.lean:57 (96) reduceBinPred
-sp-lit-s: UInt16.reduceGT                \ UInt.lean:56 (96) reduceBinPred
-sp-lit-s: UInt16.reduceLE                \ UInt.lean:55 (96) reduceBinPred
-sp-lit-s: UInt16.reduceLT                \ UInt.lean:54 (96) reduceBinPred
-sp-lit-d: UInt16.reduceMod               \ UInt.lean:52 (96) reduceBin
-sp-lit-d: UInt16.reduceMul               \ UInt.lean:49 (96) reduceBin
-sp-lit-s: UInt16.reduceNe                \ UInt.lean:59 (96) reduceBinPred
-sp-lit-d: UInt16.reduceOfNat             \ UInt.lean:69 (96) body
-sp-lit-d: UInt16.reduceOfNatLT           \ UInt.lean:63 (96) body
-sp-lit-d: UInt16.reduceSub               \ UInt.lean:50 (96) reduceBin
-sp-lit-d: UInt16.reduceToNat             \ UInt.lean:75 (96) body
-sp-lit-d: UInt32.reduceAdd               \ UInt.lean:48 (98) reduceBin
-sp-lit-d: UInt32.reduceBEq               \ UInt.lean:60 (98) reduceBoolPred
-sp-lit-d: UInt32.reduceBNe               \ UInt.lean:61 (98) reduceBoolPred
-sp-lit-d: UInt32.reduceDiv               \ UInt.lean:51 (98) reduceBin
-sp-lit-s: UInt32.reduceEq                \ UInt.lean:58 (98) reduceBinPred
-sp-lit-s: UInt32.reduceGE                \ UInt.lean:57 (98) reduceBinPred
-sp-lit-s: UInt32.reduceGT                \ UInt.lean:56 (98) reduceBinPred
-sp-lit-s: UInt32.reduceLE                \ UInt.lean:55 (98) reduceBinPred
-sp-lit-s: UInt32.reduceLT                \ UInt.lean:54 (98) reduceBinPred
-sp-lit-d: UInt32.reduceMod               \ UInt.lean:52 (98) reduceBin
-sp-lit-d: UInt32.reduceMul               \ UInt.lean:49 (98) reduceBin
-sp-lit-s: UInt32.reduceNe                \ UInt.lean:59 (98) reduceBinPred
-sp-lit-d: UInt32.reduceOfNat             \ UInt.lean:69 (98) body
-sp-lit-d: UInt32.reduceOfNatLT           \ UInt.lean:63 (98) body
-sp-lit-d: UInt32.reduceSub               \ UInt.lean:50 (98) reduceBin
-sp-lit-d: UInt32.reduceToNat             \ UInt.lean:75 (98) body
-sp-lit-d: UInt64.reduceAdd               \ UInt.lean:48 (100) reduceBin
-sp-lit-d: UInt64.reduceBEq               \ UInt.lean:60 (100) reduceBoolPred
-sp-lit-d: UInt64.reduceBNe               \ UInt.lean:61 (100) reduceBoolPred
-sp-lit-d: UInt64.reduceDiv               \ UInt.lean:51 (100) reduceBin
-sp-lit-s: UInt64.reduceEq                \ UInt.lean:58 (100) reduceBinPred
-sp-lit-s: UInt64.reduceGE                \ UInt.lean:57 (100) reduceBinPred
-sp-lit-s: UInt64.reduceGT                \ UInt.lean:56 (100) reduceBinPred
-sp-lit-s: UInt64.reduceLE                \ UInt.lean:55 (100) reduceBinPred
-sp-lit-s: UInt64.reduceLT                \ UInt.lean:54 (100) reduceBinPred
-sp-lit-d: UInt64.reduceMod               \ UInt.lean:52 (100) reduceBin
-sp-lit-d: UInt64.reduceMul               \ UInt.lean:49 (100) reduceBin
-sp-lit-s: UInt64.reduceNe                \ UInt.lean:59 (100) reduceBinPred
-sp-lit-d: UInt64.reduceOfNat             \ UInt.lean:69 (100) body
-sp-lit-d: UInt64.reduceOfNatLT           \ UInt.lean:63 (100) body
-sp-lit-d: UInt64.reduceSub               \ UInt.lean:50 (100) reduceBin
-sp-lit-d: UInt64.reduceToNat             \ UInt.lean:75 (100) body
-sp-lit-d: UInt8.reduceAdd                \ UInt.lean:48 (94) reduceBin
-sp-lit-d: UInt8.reduceBEq                \ UInt.lean:60 (94) reduceBoolPred
-sp-lit-d: UInt8.reduceBNe                \ UInt.lean:61 (94) reduceBoolPred
-sp-lit-d: UInt8.reduceDiv                \ UInt.lean:51 (94) reduceBin
-sp-lit-s: UInt8.reduceEq                 \ UInt.lean:58 (94) reduceBinPred
-sp-lit-s: UInt8.reduceGE                 \ UInt.lean:57 (94) reduceBinPred
-sp-lit-s: UInt8.reduceGT                 \ UInt.lean:56 (94) reduceBinPred
-sp-lit-s: UInt8.reduceLE                 \ UInt.lean:55 (94) reduceBinPred
-sp-lit-s: UInt8.reduceLT                 \ UInt.lean:54 (94) reduceBinPred
-sp-lit-d: UInt8.reduceMod                \ UInt.lean:52 (94) reduceBin
-sp-lit-d: UInt8.reduceMul                \ UInt.lean:49 (94) reduceBin
-sp-lit-s: UInt8.reduceNe                 \ UInt.lean:59 (94) reduceBinPred
-sp-lit-d: UInt8.reduceOfNat              \ UInt.lean:69 (94) body
-sp-lit-d: UInt8.reduceOfNatLT            \ UInt.lean:63 (94) body
-sp-lit-d: UInt8.reduceSub                \ UInt.lean:50 (94) reduceBin
-sp-lit-d: UInt8.reduceToNat              \ UInt.lean:75 (94) body
-sp-lit-s: USize.reduceToNat              \ UInt.lean:113 body

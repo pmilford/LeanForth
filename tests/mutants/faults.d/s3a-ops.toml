@@ -71,7 +71,7 @@ reason = "S3a-ops C1, review ops-c1 B3 (its M6): a metavariable made a key head 
 id = "fe-decide-skip-whnf-mul"
 file = "src/front/tactics/decide.fs"
 old = '''  dup lf-mk-decide dup tdc-whnf dup s" Bool.true" lf-meta-const-named?'''
-new = '''  dup lf-mk-decide tdc-proof exit'''
+new = '''  dup lf-mk-decide lf-mk-decide-proof-of exit'''
 test = 'out=$(GFORTH=$GFORTH bin/leanforth check --env tests/front/decide-slice.ndjson --elab-data tests/front/decide-slice.elab.ndjson tests/front/tactics/decide/w-dc-mul.lf); echo "$out" | grep -q "error 250 " || ! echo "$out" | grep -q "w_dc_mul: rejected"'
 reason = "S3a-ops C1: fe-decide-skip-whnf on 6 * 7 = 43, whose `*` elaborates since C1: decide hands over of_decide_eq_true unreduced and the kernel, the judge, rejects it; caught only when the run prints w_dc_mul: rejected"
 

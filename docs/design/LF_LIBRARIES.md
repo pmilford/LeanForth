@@ -574,6 +574,7 @@ before S4's services start.
 | `lf-lit-from-expr? ( e type arena -- i true \| false )` | `fromExpr` of `UInt.lean:25-27`, `SInt.lean:23-28`; Int's `getIntValue?` |
 | `lf-lit-wrap ( i type arena -- i' )`, `lf-lit-to-expr ( i type arena -- e )` | `T.ofInt`; `toExpr` (`ToExpr.lean:39-135`) |
 | `lf-lit-nat-expr ( i -- e )` | `mkNatLit` of a value |
+| `lf-lit-int ( lit arena -- i )`, `lf-lit-with-arena ( i*x xt cells -- j*x )` | a literal's value; a scratch arena freed after `xt`, a throw too (task A2) |
 
 *Profile.* The table has one row per type: Int (no width, signed), UInt8-64 (unsigned) and Int8-64 (signed), with
 the `instOfNat` and `instNeg` names Lean's ToExpr instances use; USize and ISize, whose width is
@@ -583,9 +584,11 @@ arguments in constant time plus one `whnfD` of the `OfNat.ofNat` type; `lf-lit-b
 `lf-lit-arena`): a value of `b` bits takes about `b/64 + 3` cells, the wrap one more modulus `2^w` (at most 2
 limbs), so a 64-cell arena holds a fixed-width read and write; the arena full throws full (`lf-must`). No heap
 allocation of its own, no recursion, no state. Callers: `simp/simprocs/nat.fs` (every Nat simproc's operands,
-`getNatValue?`) and `simp/simprocs.fs`'s exact guards (`BitVec.reduceOfNat`, `List.reduceReplicate`, ISize's
-two), on every simp step whose head matches; the fixed-width table's first callers are the fixed-width simprocs of
-task A2. Tests: `tests/front/lit-values.fs` (`make test-front-lit-values`).
+`getNatValue?`), `simp/simprocs.fs`'s exact guards (`BitVec.reduceOfNat`, `List.reduceReplicate`) and, since task
+A2, `simp/simprocs/fixed.fs` and `int.fs` (the fixed-width integer and Int simprocs: every operand of a matching
+step read and the result written in a 4096-cell arena per step, `lf-lit-with-arena`), on every simp step whose
+head matches. Measured speed at a small and a large size: not yet (task A2 ran out of budget; open). Tests:
+`tests/front/lit-values.fs` (`make test-front-lit-values`), `tests/front/tactics/simp-procs/fixed.fs`.
 
 **(4) Goal and proof-state library.** Combinators (`first`, `try`, `<;>`, `all_goals`), focusing, backtracking, error
 messages as Lean words them. First caller: slice (b) of TACTIC_PLUGINS, then `ring` (`first | ring1 | ring_nf`).

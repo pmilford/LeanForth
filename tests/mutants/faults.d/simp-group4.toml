@@ -478,8 +478,8 @@ reason = "review B1: a simproc with no row (another Lean's) given the literal gu
 [[fault]]
 id = "sg4r-table-row-missing"
 file = "src/front/simp/simprocs/guards.fs"
-old = '''sp-lit-d: UInt8.reduceAdd'''
-new = '''\ sp-lit-d: UInt8.reduceAdd'''
+old = '''sp-lit-d: Int8.reduceDiv'''
+new = '''\ sp-lit-d: Int8.reduceDiv'''
 test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
 reason = "review B1: an Init simproc without a row in the table, which the audit test must find"
 

@@ -6,7 +6,7 @@
 id = "fe-decide-skip-whnf"
 file = "src/front/tactics/decide.fs"
 old = '''  dup lf-mk-decide dup tdc-whnf dup s" Bool.true" lf-meta-const-named?'''
-new = '''  dup lf-mk-decide tdc-proof exit'''
+new = '''  dup lf-mk-decide lf-mk-decide-proof-of exit'''
 test = 'out=$(GFORTH=$GFORTH bin/leanforth check --env tests/front/decide-slice.ndjson --elab-data tests/front/decide-slice.elab.ndjson tests/front/tactics/decide/w-dc-add.lf); echo "$out" | grep -q "error 250 " || ! echo "$out" | grep -q "w_dc_add: rejected"'
 reason = "S3a: decide hands over of_decide_eq_true without reducing decide P to true, so 2 + 2 = 5 gets a proof term: the kernel is the judge and rejects it. The test passes on error 250 and, without it, only when the run does not print w_dc_add: rejected, so the fault counts as caught only when the kernel rejects (review s3a-decide L3: a kernel that accepted would show as survived)"
 
@@ -45,9 +45,9 @@ reason = "S3a: a let variable or let expression is taken for a free variable (25
 
 [[fault]]
 id = "decide-proof-instance-wrong"
-file = "src/front/tactics/decide.fs"
-old = '''  s" of_decide_eq_true" lf-mk-const0 -rot dup lf-term-second@ swap tdc-refl'''
-new = '''  s" of_decide_eq_true" lf-mk-const0 -rot over swap tdc-refl'''
+file = "src/front/app-builder.fs"
+old = ''': lf-mk-decide-proof-of ( p dec -- h ) dup lf-term-second@ swap abd-refl >r >r'''
+new = ''': lf-mk-decide-proof-of ( p dec -- h ) over swap abd-refl >r >r'''
 test = "$GFORTH tests/front/tactics/decide/test.fs"
 reason = "S3a: the proof's instance argument is the proposition, not mkDecide's instance"
 

@@ -39,6 +39,10 @@
 \   OfNat.ofNat.{0} T r (T.instOfNat r) for a value r >= 0, below 0
 \   Neg.neg.{0} T T.instNeg of that term of -r (r a raw literal).
 \ - lf-lit-nat-expr ( i -- e ): Nat's toExpr (mkNatLit) of an i >= 0.
+\ - lf-lit-int ( lit arena -- i ): a literal's value, Int.ofNat of it.
+\ - lf-lit-with-arena ( i*x xt cells -- j*x ): xt ( i*x arena -- j*x )
+\   run on a fresh arena of cells, freed after it, after a throw too
+\   (full when no heap is left for it).
 \ Values are lib/bigint.fs's integers, made in the caller's arena
 \ (core/literals.fs's lf-lit-arena and lf-lit-arena-free); a value lives
 \ as long as the arena's part above it. Example: Int8's 200 is -56.
@@ -135,6 +139,7 @@ align here 0 , 0 , constant lv-types   \ a name table (lib/name-table.fs)
   if swap bigint-magnitude swap bigint-bmod else bigint-emod then lf-must ;
 : lf-lit-wrap ( i type arena -- i' ) over lf-lit-type-width if lv-mod else 2drop then ;
 : lv-big ( lit arena -- i arena ) tuck lf-lit>big lf-must over nat>bigint lf-must swap ;
+: lf-lit-int ( lit arena -- i ) lv-big drop ;
 : lv-int ( lit neg? arena -- i )
   swap >r lv-big r> if bigint-negate lf-must else drop then ;
 : lv-value? ( e type -- lit neg? true | false )
@@ -160,5 +165,9 @@ align here 0 , 0 , constant lv-types   \ a name table (lib/name-table.fs)
   swap dup bigint-sign 0< >r lv-raw over lv-numeral swap
   r> if lv-negative else drop then ;
 : lf-lit-to-expr ( i type arena -- e ) over >r lf-lit-wrap r> lv-expr ;
+
+\ ---- Scratch arenas.
+: lv-run ( i*x xt arena -- j*x ) dup >r swap catch r> lf-lit-arena-free throw ;
+: lf-lit-with-arena ( i*x xt cells -- j*x ) lf-lit-arena lf-must lv-run ;
 
 base !   \ the BASE this file was loaded with

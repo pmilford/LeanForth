@@ -3496,8 +3496,16 @@ Not supported yet (error 99, exit 2), never another route than Lean's:
 - a step at which a simproc whose computation is not ported yet could
   fire: `reduceCtorEq` (`x + 1 = 0` would become `False`), Nat's
   `reduceEqDiff` family (`x + 2 = 5`), `Nat.reduceDvd`, `Nat.reduceLog2`,
-  and the Int, Fin, Char, String, BitVec, fixed-width integer (`UInt8`
-  ... `ISize`), List and Array simprocs. Every simproc of Init's default
+  the signed fixed-width types' `reduceDiv` and `reduceMod`, Int's
+  `reduceTDiv`, `reduceTMod`, `reduceFDiv`, `reduceFMod`, `reduceBdiv`,
+  `reduceDvd` and `reduceNatCast`, and the Fin, Char, String, BitVec,
+  List and Array simprocs. Ported since simp batch 3 (A2): every other
+  simproc of `UInt8` ... `UInt64`, `Int8` ... `Int64` (`(200 : Int8) =
+  -56`, `Int8.toInt 127 = 127`, `(255 : UInt8) + 1 = 0`), `ISize.toInt`,
+  `ISize.toNatClampNeg` and `USize.toNat` of a literal below `2^31`
+  (`2^32`) with Lean's lemma and `decide` proof, and Int's arithmetic,
+  comparisons, `bmod`, `^`, `natAbs`, `toNat`, `negSucc` and `ofNat` on
+  literals (`src/front/simp/simprocs/fixed.fs`, `int.fs`). Every simproc of Init's default
   set has a row by its name in `src/front/simp/simprocs/guards.fs` (or is
   a port or a named guard), each read against Lean's body: a simproc that
   computes on literals answers 99 where every operand is written as a

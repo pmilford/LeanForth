@@ -1,0 +1,115 @@
+# Planted faults of simp batch 3, task A2: the fixed-width integer and Int
+# simprocs (src/front/simp/simprocs/fixed.fs, int.fs) and lf-mk-decide-proof
+# (src/front/app-builder.fs).
+
+[[fault]]
+id = "sf-le-strict"
+file = "src/front/simp/simprocs/fixed.fs"
+old = ''': sf-le ( n -- flag ) 1 < ;'''
+new = ''': sf-le ( n -- flag ) 0< ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/fixed.fs"
+reason = "reduceLE's a <= b read as a < b: 0 <= 0 decided False"
+
+[[fault]]
+id = "sf-ge-strict"
+file = "src/front/simp/simprocs/fixed.fs"
+old = ''': sf-ge ( n -- flag ) -1 > ;'''
+new = ''': sf-ge ( n -- flag ) 0> ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/fixed.fs"
+reason = "reduceGE's a >= b read as a > b: 0 >= 0 decided False"
+
+[[fault]]
+id = "sf-clamp-sign"
+file = "src/front/simp/simprocs/fixed.fs"
+old = '''  over bigint-sign 0< if nip 0 swap n>bigint else drop outcome-ok then ;'''
+new = '''  over bigint-sign 0> if nip 0 swap n>bigint else drop outcome-ok then ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/fixed.fs"
+reason = "toNatClampNeg's clamp on the wrong sign: 5 made 0, -5 made 5"
+
+[[fault]]
+id = "sf-pair-first-twice"
+file = "src/front/simp/simprocs/fixed.fs"
+old = '''  if swap 2r> r> execute else drop 2r> 2drop r> drop false then ;'''
+new = '''  if dup nip 2r> r> execute else drop 2r> 2drop r> drop false then ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/fixed.fs"
+reason = "reduceBin's second operand read as the first: 100 + 50 computed from one operand"
+
+[[fault]]
+id = "sf-euclid-swapped"
+file = "src/front/simp/simprocs/fixed.fs"
+old = '''' bigint-ediv sf-bin: HDiv.hDiv .reduceDiv'''
+new = '''' bigint-emod sf-bin: HDiv.hDiv .reduceDiv'''
+test = "$GFORTH tests/front/tactics/simp-procs/fixed.fs"
+reason = "UInt's and Int's / computed as %: 7 / 2 gives 1"
+
+[[fault]]
+id = "sf-to-int-own-type"
+file = "src/front/simp/simprocs/fixed.fs"
+old = '''' sf-same 0 sf-int-row ' sf-run ' sf-arg? ' sf-op-done 1 true'''
+new = '''' sf-same 0 0 ' sf-run ' sf-arg? ' sf-op-done 1 true'''
+test = "$GFORTH tests/front/tactics/simp-procs/fixed.fs"
+reason = "Int8.toInt's result written as an Int8 numeral (toExpr of the wrong instance), not Int's"
+
+[[fault]]
+id = "sf-of-nat-lt-last"
+file = "src/front/simp/simprocs/fixed.fs"
+old = '''  nip swap 0 lf-meta-app-arg swap sf-nat-of ;'''
+new = '''  nip swap lf-term-second@ swap sf-nat-of ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/fixed.fs"
+reason = "T.ofNatLT n h read at h (appArg!) rather than n (appFn!.appArg!): continue where Lean fires"
+
+[[fault]]
+id = "sz-usize-width"
+file = "src/front/simp/simprocs/fixed.fs"
+old = '''1 31 lshift constant sf-2^31   1 32 lshift constant sf-2^32'''
+new = '''1 31 lshift constant sf-2^31   1 33 lshift constant sf-2^32'''
+test = "$GFORTH tests/front/tactics/simp-procs/fixed.fs"
+reason = "USize's bound one bit wide of UInt32.size: 2^32 fires where Lean continues"
+
+[[fault]]
+id = "sz-le-instance"
+file = "src/front/simp/simprocs/fixed.fs"
+old = '''if s" LE.le" s" instLENat" else'''
+new = '''if s" LE.le" s" instLTNat" else'''
+test = "$GFORTH tests/front/tactics/simp-procs/fixed.fs"
+reason = "mkLE's instance written as instLTNat: the decide proof's proposition is not Lean's term"
+
+[[fault]]
+id = "sz-lemma-swapped"
+file = "src/front/simp/simprocs/fixed.fs"
+old = ''': sz-lemma ( neg? sz -- c-addr u ) /sz + counted-next swap if counted-next then count ;'''
+new = ''': sz-lemma ( neg? sz -- c-addr u ) /sz + counted-next swap 0= if counted-next then count ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/fixed.fs"
+reason = "the ofNat_of_lt and neg_ofNat_of_le lemmas swapped between the two cases"
+
+[[fault]]
+id = "si-bmod-emod"
+file = "src/front/simp/simprocs/int.fs"
+old = ''': si-bmod ( i j arena -- k outcome ) >r bigint-magnitude r> bigint-bmod ;'''
+new = ''': si-bmod ( i j arena -- k outcome ) bigint-emod ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/fixed.fs"
+reason = "Int.bmod computed as emod: 7 bmod 4 gives 3, not -1"
+
+[[fault]]
+id = "si-neg-succ-off"
+file = "src/front/simp/simprocs/int.fs"
+old = ''': si-neg-succ ( i arena -- k outcome ) >r -1 r@ n>bigint lf-must swap r> bigint- ;'''
+new = ''': si-neg-succ ( i arena -- k outcome ) >r 0 r@ n>bigint lf-must swap r> bigint- ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/fixed.fs"
+reason = "Int.negSucc a read as -a, not -(a + 1)"
+
+[[fault]]
+id = "si-pow-no-threshold"
+file = "src/front/simp/simprocs/int.fs"
+old = ''': si-small? ( j -- flag ) bigint>n if rn-threshold > 0= else false then ;'''
+new = ''': si-small? ( j -- flag ) drop true ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/fixed.fs"
+reason = "checkExponent dropped: 2 ^ 257 computed where Lean continues"
+
+[[fault]]
+id = "mk-decide-proof-no-decide"
+file = "src/front/app-builder.fs"
+old = ''': lf-mk-decide-proof ( p -- h ) dup lf-mk-decide lf-mk-decide-proof-of ;'''
+new = ''': lf-mk-decide-proof ( p -- h ) dup dup lf-mk-decide-proof-of ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/fixed.fs"
+reason = "mkDecideProof without mkDecide: the proposition stands for decide p, its instance argument p's last part"

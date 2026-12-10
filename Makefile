@@ -1254,6 +1254,13 @@ test-front-lit-values:
 .PHONY: test-front-lit-values
 test: test-front-lit-values
 
+# The fixed-width integer and Int simprocs (src/front/simp/simprocs/fixed.fs, int.fs;
+# tests/front/tactics/simp-procs/fixed.fs; simp batch 3, task A2).
+test-front-simp-fixed:
+	$(RUN) $(GFORTH) tests/front/tactics/simp-procs/fixed.fs
+.PHONY: test-front-simp-fixed
+test: test-front-simp-fixed
+
 # The front end end to end: LeanForth text (.lf) checked by bin/leanforth
 # check against the tactic, S1 and S2 slices, golden (tactics, elaborator, S2).
 test-front-e2e:

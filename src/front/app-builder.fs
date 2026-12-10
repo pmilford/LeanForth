@@ -68,7 +68,12 @@
 \                                         set, else none (that cell ignored)
 \   lf-mk-decide ( p -- e )               mkDecide (570): Decidable.decide p
 \                                         with its instance synthesized
-\   lf-eq? ( t -- α a b true | false )     Expr.eq?: Eq α a b's arguments
+\   lf-mk-decide-proof ( p -- h )         mkDecideProof (574): of_decide_eq_true
+\                                         p I (id (decide p I = true)
+\                                         (Eq.refl true)); lf-mk-decide-proof-of
+\                                         ( p dec -- h ) the same of mkDecide
+\                                         p's term dec, made already
+\   lf-eq?( t -- α a b true | false )     Expr.eq?: Eq α a b's arguments
 \   lf-match-eq? ( t -- α a b true | false ) matchEq? (MatchUtil.lean:28):
 \                                         the same after whnf when t is no Eq
 \   lf-match-not? ( t -- p true | false ), lf-match-ne? ( t -- α a b true
@@ -381,6 +386,14 @@ end-structure
 \ mkDecide (570): mkAppOptM Decidable.decide #[p, none]: entry 0 some p
 \ (mask bit 0), entry 1 none (its cell 0 ignored).
 : lf-mk-decide ( p -- e ) s" Decidable.decide" rot 0 1 2 lf-mk-app-opt-m ;
+\ mkDecideProof (574): of_decide_eq_true p I h, h the hint id (decide p
+\ I = true) (Eq.refl true) (mkExpectedPropHint), I the instance of dec,
+\ mkDecide p's term (mkAppM's p and I, read off h's type).
+: abd-refl ( dec -- h ) s" Bool.true" lf-mk-const0 tuck lf-mk-eq swap lf-mk-eq-refl
+  swap lf-mk-expected-prop-hint ;
+: lf-mk-decide-proof-of ( p dec -- h ) dup lf-term-second@ swap abd-refl >r >r
+  s" of_decide_eq_true" lf-mk-const0 swap r> r> 3 lf-mk-app-n ;
+: lf-mk-decide-proof ( p -- h ) dup lf-mk-decide lf-mk-decide-proof-of ;
 
 \ ---- matchEq? (Meta/MatchUtil.lean:28, matchHelper?): Expr.eq? of t,
 \ else of t put through whnf (the transparency in force; its failure

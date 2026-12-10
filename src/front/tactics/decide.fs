@@ -66,15 +66,8 @@ s" native_decide" tac-k-native-decide lf-tactic-lean!
   dup lf-meta-has-mvar? lf-must if ['] lf-tac-indented. lfa-e-decide-mvars tdc-fail then
   dup lf-meta-has-fvar? if ['] tdc-revert. lfa-e-decide-fvars tdc-fail then ;
 
-\ ---- doElab: Bool.true gives the proof, anything else diagnose's error.
-\ id (decide P I = true) (Eq.refl true), mkExpectedPropHint reflBoolTrue.
-: tdc-refl ( dec -- h )
-  s" Bool.true" lf-mk-const0 tuck lf-mk-eq swap lf-mk-eq-refl swap
-  lf-mk-expected-prop-hint ;
-\ of_decide_eq_true P I h, I the instance mkDecide put last.
-: tdc-proof ( p dec -- e )
-  s" of_decide_eq_true" lf-mk-const0 -rot dup lf-term-second@ swap tdc-refl
-  3 lf-mk-app-n ;
+\ ---- doElab: Bool.true gives the proof (of_decide_eq_true P I h,
+\ app-builder.fs's lf-mk-decide-proof-of), anything else diagnose's error.
 : tdc-false. ( p -- outcome ) lf-tac-indented. s\" \nis false" lf-pp-emit ;
 : tdc-stuck. ( dec -- outcome ) lf-tac-indented. s\" \nto `true` or `false`." lf-pp-emit ;
 : tdc-diagnose ( p dec r -- )
@@ -84,7 +77,7 @@ s" native_decide" tac-k-native-decide lf-tactic-lean!
 : tdc-whnf ( dec -- r ) ['] lf-whnf! lf-tr-default lf-with-at-least ;
 : tdc-decide ( p -- e )
   dup lf-mk-decide dup tdc-whnf dup s" Bool.true" lf-meta-const-named?
-  if drop tdc-proof exit then tdc-diagnose ;
+  if drop lf-mk-decide-proof-of exit then tdc-diagnose ;
 : tdc-elab ( type tag -- e ) drop tdc-pre tdc-decide ;
 : tdc-run ( i -- ) ['] tdc-elab lf-close-main-goal-using ;
 ' tdc-run tac-k-decide lf-tactic-action!

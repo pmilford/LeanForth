@@ -84,19 +84,19 @@ reason = "List.reduceReplicate refused whatever n is (the old crude row): List.r
 
 [[fault]]
 id = "isize-lt-as-le"
-file = "src/front/simp/simprocs.fs"
-old = '''  dup s" ISize" lf-of-nat-value? if nip sp-2^31 1- lf-lit-u> 0= exit then'''
-new = '''  dup s" ISize" lf-of-nat-value? if nip sp-2^31 lf-lit-u> 0= exit then'''
-test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
-reason = "ISize.reduceToInt's n < 2^31 read as n <= 2^31: 2^31 refused where Lean continues"
+file = "src/front/simp/simprocs/fixed.fs"
+old = '''  sz-bound @ 1- sz-at-most dup if false swap then ;'''
+new = '''  sz-bound @ sz-at-most dup if false swap then ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/fixed.fs"
+reason = "ISize.reduceToInt's n < 2^31 (USize's n < 2^32) read as n <= bound: 2^31 fires where Lean continues (the guard became the port, simp batch 3 A2)"
 
 [[fault]]
 id = "isize-neg-le-as-lt"
-file = "src/front/simp/simprocs.fs"
-old = '''  s" ISize" lf-neg-of-nat-value? if sp-2^31 lf-lit-u> 0= else false then ;'''
-new = '''  s" ISize" lf-neg-of-nat-value? if sp-2^31 1- lf-lit-u> 0= else false then ;'''
-test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
-reason = "ISize's Neg.neg bound n <= 2^31 read as n < 2^31: -2^31 continues where Lean fires"
+file = "src/front/simp/simprocs/fixed.fs"
+old = '''  if swap sz-bound @ sz-at-most dup if true swap then else drop false then ;'''
+new = '''  if swap sz-bound @ 1- sz-at-most dup if true swap then else drop false then ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/fixed.fs"
+reason = "ISize's Neg.neg bound n <= 2^31 read as n < 2^31: -2^31 continues where Lean fires (the guard became the port, simp batch 3 A2)"
 
 [[fault]]
 id = "simproc-why-not-kept"
