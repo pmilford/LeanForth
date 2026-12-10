@@ -221,6 +221,39 @@ run_meta do
     levelCase [(ma.mvarId!, "a")] (Nat.repeat mkLevelSucc 1 ma) (mkLevelMax (Nat.repeat mkLevelSucc 1 (mkLevelParam `u)) (Nat.repeat mkLevelSucc 1 (mkLevelParam `v)))
 
 run_meta do
+  withNewMCtxDepth do
+    levelCase [] (Nat.repeat mkLevelSucc 1 (mkLevelParam `u)) (mkLevelMax (Nat.repeat mkLevelSucc 1 (mkLevelParam `u)) (Nat.repeat mkLevelSucc 1 (mkLevelParam `v)))
+
+run_meta do
+  withNewMCtxDepth do
+    let ma ← mkFreshLevelMVar
+    levelCase [(ma.mvarId!, "a")] (Nat.repeat mkLevelSucc 1 ma) (mkLevelMax (Nat.repeat mkLevelSucc 2 Level.zero) (Nat.repeat mkLevelSucc 1 (mkLevelParam `u)))
+
+run_meta do
+  withNewMCtxDepth do
+    let ma ← mkFreshLevelMVar
+    let mb ← mkFreshLevelMVar
+    levelCase [(ma.mvarId!, "a"), (mb.mvarId!, "b")] (Nat.repeat mkLevelSucc 1 ma) (mkLevelMax mb (Nat.repeat mkLevelSucc 1 (mkLevelParam `v)))
+
+run_meta do
+  withNewMCtxDepth do
+    let ma ← mkFreshLevelMVar
+    levelCase [(ma.mvarId!, "a")] (Nat.repeat mkLevelSucc 1 ma) (mkLevelMax (Nat.repeat mkLevelSucc 1 ma) (Nat.repeat mkLevelSucc 1 (mkLevelParam `u)))
+
+run_meta do
+  withNewMCtxDepth do
+    let ma ← mkFreshLevelMVar
+    let mb ← mkFreshLevelMVar
+    let mc ← mkFreshLevelMVar
+    levelCase [(ma.mvarId!, "a"), (mb.mvarId!, "b"), (mc.mvarId!, "c")] (Nat.repeat mkLevelSucc 1 ma) (mkLevelMax (Nat.repeat mkLevelSucc 1 mb) (Nat.repeat mkLevelSucc 1 mc))
+
+run_meta do
+  let mr ← mkFreshLevelMVar
+  withNewMCtxDepth do
+    let ma ← mkFreshLevelMVar
+    levelCase [(mr.mvarId!, "r"), (ma.mvarId!, "a")] (Nat.repeat mkLevelSucc 1 ma) (mkLevelMax (Nat.repeat mkLevelSucc 1 mr) (Nat.repeat mkLevelSucc 1 (mkLevelParam `u)))
+
+run_meta do
   withLocalDeclD `x (mkSort Level.zero) fun x => do
   withLocalDeclD `y (mkSort Level.zero) fun y => do
     let m ← mkFreshExprMVar (mkSort Level.zero)

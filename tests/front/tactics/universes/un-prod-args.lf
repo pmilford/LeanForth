@@ -1,0 +1,26 @@
+\ A Prod as the argument of a universe-polymorphic type (simp batch 3,
+\ task D; the statement of tests/front/hand/zipidx_eq_append_iff.lf):
+\ Prod's sort is Type (max u v), stored as Sort (max (u+1) (v+1)), and
+\ List's or Prod's expected Sort (?w+1) meets it before Prod's arguments
+\ are elaborated, so Lean's solve compares ?w with decLevel? of the max,
+\ max ?u ?v (Meta/DecLevel.lean; src/front/level-defeq.fs). The Lean
+\ twins are tests/front/tactics/universes/universes.lean.
+theorem un_list_prod
+  Nat Nat Prod List explicit: p
+  p p =
+:= rfl
+end un_list_prod
+
+theorem un_prod_prod
+  Nat Nat Prod Nat Prod explicit: p
+  p p =
+:= rfl
+end un_prod_prod
+
+theorem un_list_prod_poly
+  universe u
+  u Type implicit: α
+  α Nat Prod List explicit: l
+  l l =
+:= rfl
+end un_list_prod_poly

@@ -24,14 +24,17 @@ FILES = [(D + "un-names.lf", ["un_declared", "un_auto", "un_mixed", "un_skip", "
                                     "un_opt_param_by", "un_out_opt_param"]),
          (D + "un-level-operands.lf", ["un_max_one_hole", "un_imax_one_hole", "un_max_hole_one",
                                        "un_imax_hole_one", "un_imax_holes", "un_nested_holes",
-                                       "un_max_numerals"])]
+                                       "un_max_numerals"]),
+         (D + "un-prod-args.lf", ["un_list_prod", "un_prod_prod", "un_list_prod_poly"])]
 WRONG = [(D + "w-level-term.lf", 455, "Unknown identifier `u`", ""),
          (D + "w-universe-term.lf", 455, "Unknown identifier `u`", ""),
          (D + "w-max-term.lf", 455, "Unknown identifier `u`", ""),
          (D + "w-imax-term.lf", 455, "Unknown identifier `imax`", ""),
          (D + "w-offset.lf", 520, "Universe level offset `33` exceeds maximum offset `32`", ""),
          (D + "w-imax-holes.lf", 455, "Unknown identifier `imax`", ""),
-         (D + "w-max-nested.lf", 455, "Unknown identifier `u`", "")]
+         (D + "w-max-nested.lf", 455, "Unknown identifier `u`", ""),
+         (D + "w-list-prod.lf", 96, "Type mismatch",
+          "  h\nhas type\n  p = q\nbut is expected to have type\n  q = p")]
 UNSUPPORTED = [(D + "u-hole-eq.lf", 131, "a coercion"),
                (D + "u-hidden-universe.lf", 139,
                 "a variable hides the universe parameter of its name"),

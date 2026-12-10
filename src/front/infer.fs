@@ -64,6 +64,11 @@
 \ it). Full when a store has no room (a fresh ?w may then stay, unassigned
 \ and named by no term: Lean's assignment cannot fail, so it has nothing
 \ to restore).
+\ lf-meta-dec-fixed ( level -- level' outcome ): decAux? with
+\ canAssignMVars false (processMax's, and level-defeq.fs's solve for a
+\ successor against a max or an imax), on an instantiated level: the
+\ decrement as above, or -1 when there is none; assigns nothing; full
+\ when a store has no room.
 \ Not re-entrant: one inference at a time per context uses the slabs
 \ below (whnfCore and the instantiations it calls keep their own). Each
 \ lambda or pi inferred adds its binders' free variables to the local
@@ -417,10 +422,11 @@ end-structure
   over idl-max? if idl-max else 2drop 0 then ;
 :noname ( -- ) ['] idl-pending idl-walk@ dw-pending ! ['] idl-build idl-walk@ dw-build ! ;
   context-setup
-: idl-answer ( image -- level outcome ) ?dup if 1- outcome-ok else -1 outcome-invalid
-  then ;
-: idl-dec ( level -- level' outcome )
-  lf-level-count @ idl-walk@ dw-size ! idl-walk@ dw-run ['] idl-answer ok-apply ;
+\ decAux? that may not assign (the walk); level-defeq.fs's solve uses it.
+: lf-meta-dec-fixed ( level -- level' outcome )
+  lf-level-count @ idl-walk@ dw-size ! idl-walk@ dw-run swap 1- swap ;
+: idl-answer ( level' -- level' outcome ) dup 0< if outcome-invalid else outcome-ok then ;
+: idl-dec ( level -- level' outcome ) lf-meta-dec-fixed ['] idl-answer ok-apply ;
 \ An assignable ?u at the root: ?u := succ ?w for a fresh ?w, the answer.
 \ Lean's assignment cannot fail; here the stores may have no room (full),
 \ and then ?w, made already, stays unassigned and named by no term.
