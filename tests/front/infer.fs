@@ -57,12 +57,13 @@ T{ nat ?n lam nat>nat infer= -> true outcome-ok }T
 \ A later binder's domain over an earlier one: fun a (h : a = a) => h.
 T{ nat 0 bv 0 bv eq 0 bv lam lam
    nat 0 bv 0 bv eq 1 bv 1 bv eq lf-term-pi must lf-term-pi must infer= -> true outcome-ok }T
-\ A lambda's type with a metavariable left once instantiated, a body of
-\ no inferable kind, a body that is no function applied: unsupported,
-\ unsupported, invalid. An assigned one is instantiated first
-\ (mkBinding's instantiateMVars): fun _ => fh is Nat -> ftype.
-T{ nat fu lam lf-infer nat nat fk 0 bv let lam lf-infer
-   -> -1 outcome-unsupported -1 outcome-unsupported }T
+\ A lambda's type with a metavariable left once instantiated keeps it
+\ (elimMVarDeps: no metavariable's context holds the lambda's new
+\ variables): fun _ => fu is Nat -> ?ty. A body of no inferable kind, a
+\ body that is no function applied: unsupported, invalid. An assigned
+\ one is instantiated first: fun _ => fh is Nat -> ftype.
+T{ nat fu lam nat ?ty lf-term-pi must infer= -> true outcome-ok }T
+T{ nat nat fk 0 bv let lam lf-infer -> -1 outcome-unsupported }T
 T{ nat fh lam nat ftype lf-term-pi must infer= -> true outcome-ok }T
 T{ nat fs 0 bv app lam lf-infer -> -1 outcome-invalid }T
 
@@ -118,8 +119,8 @@ T{ nat nat 0 bv lam 0 bv app lam nat>nat infer= -> true outcome-ok }T
 \ Prop) => (fun x : Nat => x) k is Prop → Nat (closed over the
 \ enclosing y too, the inner pi would take k for y: Nat → Nat).
 T{ l0 sort nat 0 bv lam fk app lam  l0 sort nat lf-term-pi must infer= -> true outcome-ok }T
-\ A head lambda whose type keeps a metavariable: unsupported, as a lambda.
-T{ nat fu lam fk app lf-infer -> -1 outcome-unsupported }T
+\ A head lambda whose type keeps a metavariable: (fun _ => fu) k is ?ty.
+T{ nat fu lam fk app ?ty infer= -> true outcome-ok }T
 \ A lambda argument put in for a bound variable at an application's head
 \ is applied by a beta step: Nat.rec's type `motive t` with a lambda
 \ motive; under a binder of the type the argument is that binder's loose

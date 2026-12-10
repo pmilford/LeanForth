@@ -37,8 +37,7 @@
 \ is a lambda, a let or none of the above (let telescopes: plan FE1c),
 \ a projection of a structure with indices or
 \ of a term that is or is headed by a projection, lambda, pi or let (a
-\ nested inference: plan FE1c), a lambda's type holding a
-\ metavariable (mkForallFVars's elimMVarDeps), a level Lean would get by
+\ nested inference: plan FE1c), a level Lean would get by
 \ assigning a metavariable Sort ?u, a beta step under a binder of the
 \ type (front/beta-inst.fs), and Sort's legacy numeric form.
 \ Outcomes: ok; invalid for no term, a loose bound variable, a stale
@@ -283,15 +282,18 @@ defer if-lam-head ( lam -- type outcome )
 \ context keeps them, as it only grows while a declaration is
 \ elaborated), the body's type inferred, then closed again into pis over
 \ the variables, each with its lambda's name and kind. The type and each
-\ domain are instantiated first (mkBinding's instantiateMVars); one that
-\ still holds a metavariable (Lean's elimMVarDeps) answers unsupported.
+\ domain are instantiated first (lf-instantiate-mvars), as mkBinding's
+\ elimMVarDeps follows assignments; a metavariable left is kept as it is
+\ (MetavarContext.lean:1201-1206: getInScope of its local context and
+\ the variables is empty, since they are new and in no view, so no
+\ metavariable's context holds them; DiscrTree's isProof of a lambda
+\ over an instance's telescope, `fun a b => a ≤ b` in Std.Refl).
 1 cells context-slab: if-xs     \ the telescope's free variables, first first
 1 cells context-slab: if-lams   \ and the lambdas they opened
 : if-x ( i -- fvar ) if-xs slab-at @ ;
 \ The variables from cell base to cell i of if-xs: those a telescope
 \ opened above an enclosing one's (base: the count when it began).
 : if-span ( base i -- addr n ) over - swap if-xs slab-at swap ;
-: if-holes? ( term -- flag ) lf-meta-mvar-free? 0= ;
 : if-open ( lam -- body outcome )
   dup if-lams slab-push ok-then? 0= if no-result exit then
   dup lf-term-first@ lf-lctx-local ok-then? 0= if if-fail exit then
@@ -305,12 +307,8 @@ defer if-lam-head ( lam -- type outcome )
     swap if-open ok-then? 0= if nip no-result exit then swap
   repeat drop outcome-ok ;
 : if-telescope ( term -- body outcome ) lf-tag-lam if-opened ;
-\ A term instantiated first (mkBinding's instantiateMVars); one that still
-\ holds a metavariable (elimMVarDeps) unsupported. Then abstracted over
-\ the variables of if-xs from cell base to cell i.
-: if-ready ( term -- term' outcome )
-  lf-instantiate-mvars ok-then? 0= if no-result exit then
-  dup if-holes? if drop -1 outcome-unsupported else outcome-ok then ;
+\ A term, instantiated, abstracted over the variables of if-xs from cell
+\ base to cell i.
 : if-over ( term base i -- term' outcome ) if-span lf-meta-abstract ;
 : if-pi-named ( i pi -- pi outcome ) swap if-lams slab-at @ lf-meta-named ;
 : if-pi-made ( body i dom -- pi outcome )
@@ -318,7 +316,7 @@ defer if-lam-head ( lam -- type outcome )
 \ Variable i's domain over the variables from base before it.
 : if-dom-over ( base i dom -- dom' outcome ) -rot if-over ;
 : if-dom ( base i -- dom outcome )
-  dup if-x lf-fvar-type if-ready ['] if-dom-over ok-apply3 ;
+  dup if-x lf-fvar-type lf-instantiate-mvars ['] if-dom-over ok-apply3 ;
 : if-pi ( body base i -- pi outcome ) tuck if-dom ['] if-pi-made ok-apply3 ;
 \ mkForallFVars over the variables above base: the type abstracted over
 \ them, then a pi for each, the newest first, each popped once closed, so
@@ -332,7 +330,8 @@ defer if-lam-head ( lam -- type outcome )
 : if-close-at ( base type -- base type' outcome ) over if-xs slab-count if-over ;
 : if-closing ( base type -- type' outcome ) if-above ['] if-pi-last ok-fold ;
 : if-close ( base type -- type' outcome )
-  if-ready ok-then? 0= if nip no-result exit then if-close-at ['] if-closing ok-apply2 ;
+  lf-instantiate-mvars ok-then? 0= if nip no-result exit then
+  if-close-at ['] if-closing ok-apply2 ;
 \ A lambda's body or a pi's domain that is itself a pi: its type by
 \ inferForallType, nested (statement slice B: (p → q) → q, fun x => ∀ y,
 \ p); its binders pushed above the enclosing telescope's and popped again.
