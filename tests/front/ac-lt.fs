@@ -8,7 +8,8 @@
 \ variable kept, none in mode none); every refusal unsupported, never
 \ false (two different metavariables, a level metavariable, two sort
 \ forms, a free variable the context lacks); two literals longer than a
-\ cell by their limbs; the mode put back after a call and after a throw; simp's use
+\ cell by their limbs; the mode put back after a call and after a throw;
+\ the masks' memo keyed by head and argument count; simp's use
 \ (a perm theorem rewriting only to a smaller term) is tested in
 \ tests/front/tactics/simp-1/test.fs. Every T{ }T checks the data stack's
 \ depth. Nothing here checks or accepts a theorem.
@@ -188,6 +189,26 @@ T{ fuel-least swap 2 > lf-meta-budget -> deep lt true lf-meta-default-budget }T
   drop deep ['] lt catch ?dup if nip nip lf-meta-outcome false swap else outcome-ok then ;
 T{ 0 ' lt-pass heap-sweep swept? -> true }T
 T{ al-masks memo-live? -> false }T
+
+\ ---- The memo's key is the head and the count (getFunInfoNArgs f n):
+\ in one call a head of six arguments and no instance (k6) is masked
+\ before HAdd.hAdd's six, and HAdd.hAdd Nat Nat Nat (three, no instance)
+\ before the full sum on that very head (hx: two makings of a constant
+\ are two terms here, and the memo's key is the term); each sum still
+\ skips its instance, so the two terms are below neither way (pinned
+\ Lean 4.35.0: false false in modes none and reduceSimpleOnly; review
+\ simp-b4 re-check R1).
+: arrows ( n -- t ) nat swap 0 ?do nat swap pi loop ;
+6 arrows s" k6" binder constant k6   3 arrows s" h3" binder constant h3
+hadd constant hx
+: hx-sum ( i x y -- t ) >r >r hx swap lf-mk-app r> lf-mk-app r> lf-mk-app ;
+: six ( e -- t ) k6 5 0 ?do a lf-mk-app loop swap lf-mk-app ;
+: three ( e -- t ) h3 nat lf-mk-app hx lf-mk-app swap lf-mk-app ;
+: both-simple ( a b -- ab ba ) 2dup lt-simple -rot swap lt-simple ;
+T{ i2 a b sum six i1 a b sum six 2dup both 2swap both-simple
+   -> false false false false }T
+T{ i2 a b hx-sum three i1 a b hx-sum three 2dup both 2swap both-simple
+   -> false false false false }T
 
 \ ---- The depth guard: a lopsided term whose comparison recurses one lt
 \ per level (k (k ... a a) a, and projections, against fun x => x: each

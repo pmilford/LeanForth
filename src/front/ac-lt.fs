@@ -37,9 +37,13 @@
 \ is one cell); also wherever reduce, inferType or getFunInfoNArgs is.
 \ Each lpo step spends one step of the Meta budget (Lean's checkSystem,
 \ ACLt.lean:178): a comparison that runs long ends exhausted.
-\ The recursion is Lean's, on the host's stacks: its depth is the
+\ The recursion is Lean's, on the host's stacks: its depth follows the
 \ terms' depth (plan task 6.2.0 lists such walks); past al-depth-most
-\ nested lt calls the call ends full, never a host stack overflow.
+\ nested lt calls the call ends full, never a host stack overflow. The
+\ guard counts nested lt calls, not term depth (a level can nest more
+\ than one): measured, a left-nested sum or a projection chain against a
+\ small term ends full from about 190 deep, where pinned Lean answers, a
+\ lambda chain from 201 (review simp-b4 re-check R2).
 \ Throws as meta-must.fs's words do. Untrusted: the order only chooses
 \ whether simp rewrites; the kernel checks the proof. State: the cell
 \ al-mode (the mode of the call under way), the cell al-depth (its lt
@@ -84,7 +88,9 @@ require ../present/print-analysis.fs
 \ Host stacks: an lt level holds at most about 12 return-stack cells (an
 \ application's argument loop); 200 levels fit Gforth's default return
 \ stack of 3968 cells with room for the callers, and jobs' workers are
-\ asked for that much (lib/context.fs's context-need).
+\ asked for that much (lib/context.fs's context-need). The count is of lt
+\ calls, not of term depth: sums and projection chains end full from
+\ about 190 deep, lambda chains from 201 (the header).
 200 constant al-depth-most
 64 al-depth-most 12 * context-need
 

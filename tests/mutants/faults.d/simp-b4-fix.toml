@@ -81,3 +81,31 @@ old = ''':noname ( a b -- flag ) al-deeper al-lt-here -1 al-depth +! ; is al-lt'
 new = ''':noname ( a b -- flag ) al-deeper al-lt-here ; is al-lt'''
 test = "$GFORTH tests/front/ac-lt.fs"
 reason = "the depth count never given back after an lt returns: it counts calls, not nesting, so a broad but shallow comparison ends full"
+
+[[fault]]
+id = "b4f-key-n-only"
+file = "src/front/ac-lt.fs"
+old = ''': al-kept ( f n -- mask ) 2dup al-infos dup 2swap al-masks memo! drop ;
+: al-instances ( f n -- mask )
+  over al-closed? 0= if 2drop 0 exit then
+  2dup al-masks memo@ if nip nip else al-kept then ;'''
+new = ''': al-kept ( f n -- mask ) 2dup al-infos dup 2swap nip 0 swap al-masks memo! drop ;
+: al-instances ( f n -- mask )
+  over al-closed? 0= if 2drop 0 exit then
+  0 over al-masks memo@ if nip nip else al-kept then ;'''
+test = "$GFORTH tests/front/ac-lt.fs"
+reason = "the masks' memo keyed by the count alone (re-check R1): k6's mask of six arguments, none an instance, read for HAdd.hAdd's six in the same call, so two sums that differ only in their instance are ordered"
+
+[[fault]]
+id = "b4f-key-f-only"
+file = "src/front/ac-lt.fs"
+old = ''': al-kept ( f n -- mask ) 2dup al-infos dup 2swap al-masks memo! drop ;
+: al-instances ( f n -- mask )
+  over al-closed? 0= if 2drop 0 exit then
+  2dup al-masks memo@ if nip nip else al-kept then ;'''
+new = ''': al-kept ( f n -- mask ) 2dup al-infos dup 2swap drop 0 al-masks memo! drop ;
+: al-instances ( f n -- mask )
+  over al-closed? 0= if 2drop 0 exit then
+  over 0 al-masks memo@ if nip nip else al-kept then ;'''
+test = "$GFORTH tests/front/ac-lt.fs"
+reason = "the masks' memo keyed by the head alone (re-check R1): HAdd.hAdd Nat Nat Nat's mask of three arguments read for the full sum of six in the same call, so its instance argument is compared"
