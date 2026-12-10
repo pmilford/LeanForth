@@ -49,6 +49,7 @@
 
 require ../lib/lib.fs
 require ../lib/sort.fs
+require ../lib/bounds.fs
 require ../core/levels.fs
 require ../core/names.fs
 require ../core/mvar-leaves.fs
@@ -123,8 +124,9 @@ end-structure
 \ normLt alone (ACLt's two sorts, ac-lt.fs): its refusals collected in
 \ the walk's outcome, which is put back after.
 : ln-outcome ( -- addr ) ln-state ln-dw dw-outcome ;
+: ln-lt-out ( l1 l2 -- flag outcome ) ln-lt? ln-outcome @ ;
 : lf-meta-level-norm-lt ( l1 l2 -- flag outcome )
-  ln-outcome @ -rot outcome-ok ln-outcome ! ln-lt? ln-outcome @ rot ln-outcome ! ;
+  ['] ln-lt-out outcome-ok ln-outcome cell-with ;
 
 \ The arguments: flattened through max nodes, then sorted by normLt.
 : ln-arg ( i -- addr ) ln-args slab-at ;
