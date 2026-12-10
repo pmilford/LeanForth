@@ -304,8 +304,8 @@ reason = "every operand read as a literal's form: Int.reduceAdd's guard refuses 
 [[fault]]
 id = "ctor-eq-same-ctor"
 file = "src/front/simp/simprocs.fs"
-old = '''  2dup <> over sp-unknown = or >r 0<> swap 0<> and r> and ;'''
-new = '''  0<> swap 0<> and ;'''
+old = ''': sp-ctors-fire? ( c1 c2 -- flag ) 2dup <> >r 0<> swap 0<> and r> and ;'''
+new = ''': sp-ctors-fire? ( c1 c2 -- flag ) 0<> swap 0<> and ;'''
 test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
 reason = "reduceCtorEq's guard refuses two sides of the same constructor (x + 1 = y + 1), where Lean continues"
 

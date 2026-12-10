@@ -51,3 +51,43 @@ old = '''  >r 2dup sf-dotted? r> swap if sf-dotted, else drop then ;'''
 new = '''  >r 2dup sf-dotted? r> swap if drop else drop then ;'''
 test = "$GFORTH tests/front/tactics/simp-procs/fixed.fs"
 reason = "a row's declaration .ofNatLT kept without its type: the simproc keyed on no constant"
+
+[[fault]]
+id = "b3f-int-ctor-sign"
+file = "src/front/simp/simprocs.fs"
+old = ''': sp-int-ctor ( lit neg? -- c ) swap 0 lf-lit-u> and if sp-neg-succ else sp-int-of-nat then ;'''
+new = ''': sp-int-ctor ( lit neg? -- c ) 2drop sp-int-of-nat ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
+reason = "review M1: every Int value read as Int.ofNat, so 3 = -3 continues where Lean's reduceCtorEq gives False"
+
+[[fault]]
+id = "b3f-int-neg-zero"
+file = "src/front/simp/simprocs.fs"
+old = ''': sp-int-ctor ( lit neg? -- c ) swap 0 lf-lit-u> and if sp-neg-succ else sp-int-of-nat then ;'''
+new = ''': sp-int-ctor ( lit neg? -- c ) nip if sp-neg-succ else sp-int-of-nat then ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
+reason = "litToCtor's n < 0 read as a Neg.neg: -0 made Int.negSucc, so -0 = 5 refused where Lean continues"
+
+[[fault]]
+id = "b3f-lit-ctor-none"
+file = "src/front/simp/simprocs.fs"
+old = '''  dup lf-nat-value? if nip sp-nat-ctor else sp-int-or-fin then ;'''
+new = '''  drop 0 ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
+reason = "review M1: no literal read as its constructor, so 2 = 0 continues where Lean's reduceCtorEq gives False"
+
+[[fault]]
+id = "b3f-named-ctor-name"
+file = "src/front/simp/simprocs.fs"
+old = ''': sp-named-ctor ( name -- c ) dup sp-lit-index dup 0< if drop else nip sp-code then ;'''
+new = ''': sp-named-ctor ( name -- c ) ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
+reason = "a head Int.ofNat not the code of litToCtor's Int.ofNat: Int.ofNat x = 3 refused where Lean continues"
+
+[[fault]]
+id = "b3f-fin-succ"
+file = "src/front/simp/simprocs.fs"
+old = '''  s" Fin" lf-of-nat-value? if drop sp-fin-mk else 0 then ;'''
+new = '''  s" Fin" lf-of-nat-value? if drop sp-succ else 0 then ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
+reason = "a Fin value read as another constructor than Fin.mk: 1 = Fin.mk 3 x y refused where Lean continues"

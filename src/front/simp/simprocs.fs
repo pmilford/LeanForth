@@ -170,28 +170,36 @@ lf-tag-lit lf-tag-str lf-tag-mvar lf-tag-annotation 4 lf-tags constant sp-lit-ta
 \ isOffset?, then the head with litToCtor, then the head of whnf, at
 \ reducible and instances transparency) of different constructors gives
 \ False: unsupported; the same constructor, or a side with none:
-\ continue. A literal other than Nat's (litToCtor's Int, Fin and others)
-\ is a constructor not known here, unsupported beside any other.
--1 constant sp-unknown   -2 constant sp-succ   -3 constant sp-zero
+\ continue. constructorApp? reads a Nat, Int or Fin value as litToCtor
+\ (LitValues.lean:250-271) makes it a constructor's application: Nat.zero
+\ or Nat.succ, Int.ofNat or Int.negSucc (n < 0), Fin.mk; those five are
+\ codes here, the same at a head and from a value (review M1 of simp
+\ batch 3); another literal (UInt8's, Char's) is no constructor's: whnf's.
+texts-begin texts+ Nat.succ Nat.zero Int.ofNat Int.negSucc Fin.mk
+texts-end constant sp-lit-ctors
+: sp-code ( i -- c ) 2 + negate ;   \ Nat.succ -2 ... Fin.mk -6; 0 none
+0 sp-code constant sp-succ   1 sp-code constant sp-zero   2 sp-code constant sp-int-of-nat
+3 sp-code constant sp-neg-succ   4 sp-code constant sp-fin-mk
 : sp-nat-ctor ( lit -- c ) 0 lf-lit-u> if sp-succ else sp-zero then ;
-: sp-named-ctor ( name -- c )
-  dup lf-nat-succ-name? if drop sp-succ exit then
-  dup lf-nat-zero-name? if drop sp-zero then ;
+: sp-int-ctor ( lit neg? -- c ) swap 0 lf-lit-u> and if sp-neg-succ else sp-int-of-nat then ;
+: sp-int-or-fin ( a -- c ) dup lf-int-value? if rot drop sp-int-ctor exit then
+  s" Fin" lf-of-nat-value? if drop sp-fin-mk else 0 then ;
+: sp-lit-ctor ( a -- c )   \ litToCtor: getNatValue?, getIntValue?, getFinValue?
+  dup lf-nat-value? if nip sp-nat-ctor else sp-int-or-fin then ;
+: sp-lit-index ( name -- i | -1 ) ['] lf-name-dotted? sp-lit-ctors texts-index ;
+: sp-named-ctor ( name -- c ) dup sp-lit-index dup 0< if drop else nip sp-code then ;
 \ (A term's constants are declared: lf-menv-find refuses any other.)
 : sp-ctor-name ( name -- c )
   dup lf-menv-find lf-must lf-menv-kind lf-kind-constructor =
   if sp-named-ctor else drop 0 then ;
 : sp-head-ctor ( a -- c )
-  dup lf-lit-leaf? if sp-nat-ctor exit then
-  dup lf-meta-head-name if sp-ctor-name ?dup if nip exit then then
-  sp-may-lit? sp-unknown and ;
+  dup sp-lit-ctor ?dup if nip exit then lf-meta-head-name if sp-ctor-name else 0 then ;
 : sp-offset ( a -- a c true | a false )
   dup lf-meta-offset lf-must if nip 0<> sp-succ and true else 2drop false then ;
 : sp-whnf-ctor ( a -- c ) ['] lf-whnf! lf-tr-instances lf-meta-at sp-head-ctor ;
 : sp-ctor-of ( a -- c )
   sp-offset if nip exit then dup sp-head-ctor ?dup if nip exit then sp-whnf-ctor ;
-: sp-ctors-fire? ( c1 c2 -- flag )
-  2dup <> over sp-unknown = or >r 0<> swap 0<> and r> and ;
+: sp-ctors-fire? ( c1 c2 -- flag ) 2dup <> >r 0<> swap 0<> and r> and ;
 : sp-ctor-guard ( e x -- e h step )
   drop dup lf-meta-args2 sp-ctor-of swap sp-ctor-of sp-ctors-fire? if lf-unported then
   lf-simp-pass ;

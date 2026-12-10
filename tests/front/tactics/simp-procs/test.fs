@@ -246,7 +246,34 @@ T{ s" Nat.succ" c0 x0 lf-mk-app 3 lit# diff -> outcome-unsupported }T
 : ctor ( a b -- outcome ) lf-mk-eq s" reduceCtorEq" proc 0 tried ;
 T{ x0 1 lit# +n 0 raw ctor x0 0 lit# ctor x0 1 lit# +n y0 1 lit# +n ctor 0 raw 0 raw ctor
    -> outcome-unsupported outcome-ok outcome-ok outcome-ok }T
-T{ 2 lit# 3 lit# ctor 1 raw 0 raw ctor -> outcome-unsupported outcome-unsupported }T
+\ litToCtor (LitValues.lean:250-271; review M1 of simp batch 3): a Nat
+\ value is Nat.zero or Nat.succ, so 2 = 3 continues (Nat.reduceEqDiff
+\ decides it) and 2 = 0 is unsupported.
+T{ 2 lit# 3 lit# ctor 2 lit# 0 lit# ctor 1 raw 0 raw ctor
+   -> outcome-ok outcome-unsupported outcome-unsupported }T
+\ An Int value is Int.ofNat or Int.negSucc (n < 0; -0 is Int.ofNat 0),
+\ as at a head; a Fin value Fin.mk; another type's literal (UInt8's 300
+\ = 44) none, so T.reduceEq decides it: continue.
+variable ty  variable inst
+: ofn ( u -- e )
+  raw s" OfNat.ofNat" 0 1 lf-mk-const ty @ lf-mk-app over lf-mk-app inst @ rot lf-mk-app lf-mk-app ;
+: neg ( e -- e' ) s" Neg.neg" 0 1 lf-mk-const ty @ lf-mk-app s" Int.instNegInt" c0 lf-mk-app swap lf-mk-app ;
+: typed ( t c-addr u -- ) c0 inst ! ty ! ;
+: eq-ctor ( a b -- outcome ) s" Eq" 0 1 lf-mk-const ty @ lf-mk-app -rot 2 lf-mk-app-n
+  s" reduceCtorEq" proc 0 tried ;
+s" Int" c0 s" instOfNat" typed
+: of-nat ( e -- e' ) s" Int.ofNat" c0 swap lf-mk-app ;
+: neg-succ ( e -- e' ) s" Int.negSucc" c0 swap lf-mk-app ;
+T{ 3 ofn 4 ofn eq-ctor 3 ofn 3 ofn neg eq-ctor 0 ofn neg 5 ofn eq-ctor 3 ofn neg 4 ofn neg eq-ctor
+   -> outcome-ok outcome-unsupported outcome-ok outcome-ok }T
+T{ x0 of-nat 3 ofn eq-ctor x0 of-nat 3 ofn neg eq-ctor x0 neg-succ 3 ofn neg eq-ctor
+   x0 neg-succ 0 ofn neg eq-ctor -> outcome-ok outcome-unsupported outcome-ok outcome-unsupported }T
+s" Fin" c0 3 raw lf-mk-app s" Fin.instOfNat" typed
+T{ 1 ofn 2 ofn eq-ctor 1 ofn s" Fin.mk" c0 3 raw lf-mk-app x0 lf-mk-app y0 lf-mk-app eq-ctor
+   -> outcome-ok outcome-ok }T
+\ (The slice has no UInt8.instOfNat: an instance f n whnf leaves as it is.)
+s" UInt8" c0 ty !  f0 inst !
+T{ 300 ofn 44 ofn eq-ctor -> outcome-ok }T
 \ A side whose head is no constructor but whose whnf is one (constructorApp'?'s
 \ whnf, CtorRecognizer.lean:97; review M1): (fun h => Nat.zero) x beside an
 \ offset, unsupported.
