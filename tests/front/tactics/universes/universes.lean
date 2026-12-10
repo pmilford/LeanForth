@@ -71,6 +71,8 @@ theorem un_max_numerals (α : Sort (max 1 2)) (a : α) : a = a := rfl
 theorem un_list_prod (p : List (Prod Nat Nat)) : p = p := rfl
 theorem un_prod_prod (p : Prod (Prod Nat Nat) Nat) : p = p := rfl
 theorem un_list_prod_poly.{u} {α : Type u} (l : List (Prod α Nat)) : l = l := rfl
+theorem un_list_list_prod.{u, v} {α : Type u} {β : Type v} (l : List (List (Prod α β))) :
+    l = l := rfl
 
 def pl (l : Level) : String := match l.toNat with
   | some n => toString n
@@ -110,5 +112,6 @@ def dump (n : Name) : MetaM Unit := do
             ``lmv_binder_type, ``un_opt_param, ``un_out_param, ``un_out_param_by,
             ``un_opt_param_by, ``un_out_opt_param, ``un_max_one_hole, ``un_imax_one_hole,
             ``un_max_hole_one, ``un_imax_hole_one, ``un_imax_holes, ``un_nested_holes,
-            ``un_max_numerals, ``un_list_prod, ``un_prod_prod, ``un_list_prod_poly] do
+            ``un_max_numerals, ``un_list_prod, ``un_prod_prod, ``un_list_prod_poly,
+            ``un_list_list_prod] do
     dump n

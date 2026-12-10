@@ -24,3 +24,13 @@ theorem un_list_prod_poly
   l l =
 := rfl
 end un_list_prod_poly
+
+\ Prod.{u, v}'s level metavariables are made v's first (Lean's
+\ mkFreshLevelMVars), so normLt puts v's first: List.{max v u}.
+theorem un_list_list_prod
+  universe u universe v
+  u Type implicit: α  v Type implicit: β
+  α β Prod List List explicit: l
+  l l =
+:= rfl
+end un_list_list_prod

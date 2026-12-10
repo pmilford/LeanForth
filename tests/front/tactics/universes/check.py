@@ -25,7 +25,8 @@ FILES = [(D + "un-names.lf", ["un_declared", "un_auto", "un_mixed", "un_skip", "
          (D + "un-level-operands.lf", ["un_max_one_hole", "un_imax_one_hole", "un_max_hole_one",
                                        "un_imax_hole_one", "un_imax_holes", "un_nested_holes",
                                        "un_max_numerals"]),
-         (D + "un-prod-args.lf", ["un_list_prod", "un_prod_prod", "un_list_prod_poly"])]
+         (D + "un-prod-args.lf", ["un_list_prod", "un_prod_prod", "un_list_prod_poly",
+                                  "un_list_list_prod"])]
 WRONG = [(D + "w-level-term.lf", 455, "Unknown identifier `u`", ""),
          (D + "w-universe-term.lf", 455, "Unknown identifier `u`", ""),
          (D + "w-max-term.lf", 455, "Unknown identifier `u`", ""),
