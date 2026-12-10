@@ -31,26 +31,33 @@ machine-local, there is no make target and no row in
 
 ## The proofs
 
-| Proof | Lean | Result (2026-12-09, simp batch 3 task C) |
+| Proof | Lean | Result (2026-12-09, simp batch 3 task D) |
 |---|---|---|
-| `zipidx_eq_append_iff.lf` | `List.zipIdx_eq_append_iff`, Init/Data/List/Nat/Range.lean:399, 13 tactic lines | stops at the statement: exit 2 |
+| `zipidx_eq_append_iff.lf` | `List.zipIdx_eq_append_iff`, Init/Data/List/Nat/Range.lean:399, 13 tactic lines | stops at its first tactic line: exit 2 |
 
 ### zipidx_eq_append_iff
 
-Where it stops: at the statement, before any tactic runs. LeanForth exits
-2 with `error 139 at line:col 48:1 (token end): not supported yet: an
-elaboration step (plans FE2-FE5, S2); see line:col 11:10`, the second
-place being `Prod` in `α Nat Prod List implicit: l₁`, the type
-`List (α × Nat)` of l₁ and l₂. Lean elaborates that type and accepts the
-whole proof (`zipidx_eq_append_iff.lean`, exit 0).
+Where it stops: the statement elaborates; the first tactic line, line 24,
+`by-rw[ ' List.zipIdx_eq_zip_range' ' List.zip_eq_append_iff ]` (Lean:
+`rw [zipIdx_eq_zip_range', zip_eq_append_iff]`), stops at its second
+rewrite. LeanForth exits 2 with `error 99 at line:col 24:3 (token
+by-rw[): not supported yet: this case of the tactic (FE1G_TACTICS.md 5
+names its step); see line:col 24:40`, the second place being
+`' List.zip_eq_append_iff`. Lean accepts the whole proof
+(`zipidx_eq_append_iff.lean`, exit 0).
 
-Why: a `Prod` application (whose sort is `Type (max u v)`) is refused as
-the argument of a universe-polymorphic type such as `List` or `Prod`.
-The smallest case runs on the S2 slice in the repository, without Init:
-`Nat Nat Prod List explicit: p  p p =` with `:= rfl` (Lean: `(p : List
-(Nat × Nat)) : p = p := rfl`) exits 2 with the same 139, its second
-place `Prod`, and so does `Nat Nat Prod Nat Prod`; `Nat Nat Prod`, `Nat
-List List` and `Nat List Nat Prod` are accepted.
+Until simp batch 3 task D it stopped at the statement: error 139 at
+`Prod` in `α Nat Prod List implicit: l₁` (the type `List (α × Nat)` of
+l₁ and l₂). The cause, found by a trace: Prod's sort is stored as
+`Sort (max (u+1) (v+1))`, and List's expected `Sort (?w+1)` meets it
+before Prod's arguments are elaborated; Lean's level `solve` compares
+`?w` with `decLevel?` of the max, `max ?u ?v` (Meta/LevelDefEq.lean,
+Meta/DecLevel.lean), which `src/front/level-defeq.fs` answered
+unsupported. Task D ported that rule; the smallest cases, `Nat Nat Prod
+List explicit: p  p p =` with `:= rfl` and `Nat Nat Prod Nat Prod`, are
+now accepted twins of pinned Lean's, node for node
+(`tests/front/tactics/universes/un-prod-args.lf`). They run on the S2
+slice in the repository, without Init:
 
 ```sh
 GFORTH=.tools/gforth/bin/gforth bin/leanforth check \
@@ -58,20 +65,17 @@ GFORTH=.tools/gforth/bin/gforth bin/leanforth check \
   --elab-data tests/front/s2-slice.elab.ndjson FILE.lf
 ```
 
-The likely cause (not confirmed by a trace) is level unification:
-`src/front/level-defeq.fs` answers unsupported for a pair Lean postpones
-or solves with a rule not ported there (a `max` against a metavariable or
-a successor).
-
 Lean's source writes no type for l₁ and l₂ (auto-bound implicits); the
 same with LeanForth's holes, `_ implicit: l₁` and the names written `' l₁`
-(a bare name of unknown type is error 73), stops at the statement too:
-139 with its second place `HAppend.hAppend` (the default instance
-`instHAppendOfAppend` for `HAppend ?β ?γ (List (α × Nat))`).
+(a bare name of unknown type is error 73), stopped at the statement too
+(task C, not run again since): 139 with its second place
+`HAppend.hAppend` (the default instance `instHAppendOfAppend` for
+`HAppend ?β ?γ (List (α × Nat))`).
 
 The tactic lines after `:= by` follow the language reference
 (`docs/user/LANGUAGE_REFERENCE.md`, D.5, D.8, D.9, D.10, D.12 and the
-blocks), each with the Lean line it translates; none of them has run yet.
+blocks), each with the Lean line it translates; only the first rewrite
+of the first line has run yet.
 
 ### The alternative: List.find?_flatten_eq_some_iff
 

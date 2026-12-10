@@ -1,8 +1,8 @@
 \ Lean 4.35.0's List.zipIdx_eq_append_iff (Init/Data/List/Nat/Range.lean:399),
 \ translated by hand, tactic by tactic (plan row 9.4.8z20); the Lean text
 \ is zipidx_eq_append_iff.lean beside this file, and README.md says how to
-\ run it and where the run stops today (at the statement: error 139 at
-\ `end`, its second place `Prod` in `α Nat Prod List`; exit 2). Each line
+\ run it and where the run stops today (at the first tactic line, the
+\ second rewrite of by-rw[: error 99; exit 2). Each line
 \ ends with the Lean line it translates. Lean's auto-bound α, l₁ and l₂
 \ are written as Lean elaborates them: {α : Type u_1} {l₁ l₂ : List (α × Nat)}.
 theorem hand_zipIdx_eq_append_iff
