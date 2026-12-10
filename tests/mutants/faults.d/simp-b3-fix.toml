@@ -91,3 +91,19 @@ old = '''  s" Fin" lf-of-nat-value? if drop sp-fin-mk else 0 then ;'''
 new = '''  s" Fin" lf-of-nat-value? if drop sp-succ else 0 then ;'''
 test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
 reason = "a Fin value read as another constructor than Fin.mk: 1 = Fin.mk 3 x y refused where Lean continues"
+
+[[fault]]
+id = "b3f-arena-leak-on-throw"
+file = "src/front/num/lit-values.fs"
+old = ''': lv-run ( i*x xt arena -- j*x ) dup >r swap catch r> lf-lit-arena-free throw ;'''
+new = ''': lv-run ( i*x xt arena -- j*x ) dup >r swap catch dup if r> drop throw then r> lf-lit-arena-free throw ;'''
+test = "$GFORTH tests/front/lit-values.fs"
+reason = "review M3 (its F2): a throw out of xt leaves the scratch arena allocated"
+
+[[fault]]
+id = "b3f-pow-threshold-255"
+file = "src/front/simp/simprocs/int.fs"
+old = ''': si-small? ( j -- flag ) bigint>n if rn-threshold > 0= else false then ;'''
+new = ''': si-small? ( j -- flag ) bigint>n if rn-threshold 1- > 0= else false then ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/fixed.fs"
+reason = "review M3 (its F4): checkExponent's threshold read as 255, so 2^256 continues where Lean computes it"

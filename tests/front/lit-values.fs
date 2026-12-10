@@ -169,6 +169,11 @@ T{ arena-runs fulls @ 0> bad @ -> true 0 }T
 \ sweep refuses none. Every term store room: full or the answer.
 T{ e200 ' try-pass heap-sweep e200 ' try-pass room-sweep swept? -> 0 0 true }T
 
+\ A throw out of xt (review M3 of simp batch 3): lf-lit-with-arena frees
+\ the arena, then passes the throw on; the heap's blocks balance.
+: boom ( arena -- ) drop 77 throw ;
+T{ live-blocks @ ' boom 64 ' lf-lit-with-arena catch nip nip live-blocks @ rot - -> 77 0 }T
+
 \ ---- 5. Sealed (review B3), last, as a context made seals the table:
 \ a row then aborts before it writes, data space and the table unchanged.
 : late-type ( -- ior ) s" 8 lv-unsigned: Late8 Late8.instOfNat" ['] evaluate catch

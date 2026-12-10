@@ -169,6 +169,9 @@ T{ int s" Int.bmod" c0 7 ofn 4 nat# 2 lf-mk-app-n s" Int.reduceBmod" on dval 1 o
 : pow ( a u -- e ) nat# pow-of ;
 T{ int 2 ofn neg 3 pow s" Int.reducePow" on dval 8 ofn neg same? 2 ofn 257 pow s" Int.reducePow" cont?
    -> true true }T
+\ At the threshold itself (review M3): 2^256 is done.
+: 2^256 ( -- e ) s" 115792089237316195423570985008687907853269984665640564039457584007913129639936" big ;
+T{ int 2 ofn 256 pow s" Int.reducePow" on dval 2^256 ofn-of same? -> true }T
 \ An exponent past a cell (2^70) is past the threshold too: continue.
 T{ int 2 ofn s" 1180591620717411303424" big lf-meta-nat-of-lit made pow-of
    s" Int.reducePow" cont? -> true }T
@@ -221,6 +224,9 @@ T{ p23 lf-mk-decide-proof 1 lf-meta-app-arg p23 lf-mk-decide lf-term-second@ sam
 : pass-add ( e -- e' outcome ) ['] add-e caught ;
 i8 100 ofn 50 ofn s" HAdd.hAdd" bin constant e150
 T{ e150 ' pass-add heap-sweep swept? e150 ' pass-add room-sweep swept? -> true true }T
+\ Each room refused throws out of the body (review M3): every arena is
+\ freed, the heap's blocks balance after the sweep.
+T{ live-blocks @ e150 ' pass-add room-sweep swept? live-blocks @ rot - -> true 0 }T
 
 \ ---- 4. Sealed (review B3), last, as a context made seals the tables: a
 \ type's rows then abort before they write (sf-row's sp-open), no name
