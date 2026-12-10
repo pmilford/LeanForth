@@ -305,7 +305,7 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-fvar lf-tag-lit lf-tag-bvar 5 lf-tags
 \ C's class record: T's head name (fi-head-name), a class (isInstance).
 : fi-class-of ( -- k true | false )
   fi-t fi-head-name lf-menv-data-decl if elab-class-of else false then ;
-: fi-ho-class ( -- flag outcome ) fi-class-of if fi-args-ho? else false outcome-ok then ;
+: fi-ho-class ( -- flag outcome ) fi-class-of 0= if false outcome-ok exit then fi-args-ho? ;
 : fi-ho-inst ( i -- flag outcome )
   fi-t swap lf-meta-param drop lf-type-instance?
   ok-then? if if fi-ho-class else false outcome-ok then else false swap then ;
