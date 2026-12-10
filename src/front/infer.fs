@@ -177,9 +177,9 @@ lf-tag-fvar lf-tag-mvar lf-tag-symbolic-sort lf-tag-lam 4 lf-tags constant if-in
   lf-meta-app-head dup if-tag lf-tag-constant = 0= if drop false outcome-ok exit then
   lf-meta-firm-const? ok-then? if 0= outcome-ok else false swap then ;
 \ At least default transparency (withAtLeastTransparency .default,
-\ InferType.lean:229): all stays all.
-: if-whnf-d ( type -- type' outcome ) ['] lf-meta-whnf lf-tr-default lf-with-at-least ;
-: if-delta-by ( type flag -- type' outcome ) if if-whnf-d else outcome-ok then ;
+\ InferType.lean:229, lf-meta-whnf-at-least-d): all stays all.
+: if-delta-by ( type flag -- type' outcome )
+  if lf-meta-whnf-at-least-d else outcome-ok then ;
 : if-delta ( type -- type' outcome ) dup if-unfolds? ['] if-delta-by ok-apply2 ;
 : if-pi-of ( type -- pi outcome )
   dup if-pi? if outcome-ok else dup if-no-pi if-fail then ;
@@ -227,7 +227,7 @@ lf-tag-fvar lf-tag-mvar lf-tag-symbolic-sort lf-tag-lam 4 lf-tags constant if-in
 : if-s ( -- name ) if-p @ lf-proj-leaf lf-proj-name ;
 : if-e ( -- e ) if-p @ lf-proj-struct ;
 : if-e-type ( -- type outcome )
-  if-e ['] if-leaf-type if-body-by ['] if-whnf-d ok-apply ;
+  if-e ['] if-leaf-type if-body-by ['] lf-meta-whnf-at-least-d ok-apply ;
 : if-named? ( d -- flag ) lf-menv-name if-s lf-name-same? ;
 : if-induct? ( d -- flag ) dup lf-menv-kind lf-kind-inductive = swap if-named? and ;
 : if-one-ctor ( data -- name true | false )
@@ -255,7 +255,7 @@ lf-tag-fvar lf-tag-mvar lf-tag-symbolic-sort lf-tag-lam 4 lf-tags constant if-in
 : if-params-in ( type -- type' outcome )
   if-spine ['] if-ctor-type ok-apply ['] if-args-in ok-apply ;
 : if-pi-or-bad ( type -- pi outcome ) dup if-pi? if outcome-ok else if-bad then ;
-: if-pi-whnf ( type -- pi outcome ) if-whnf-d ['] if-pi-or-bad ok-apply ;
+: if-pi-whnf ( type -- pi outcome ) lf-meta-whnf-at-least-d ['] if-pi-or-bad ok-apply ;
 : if-field ( j -- proj outcome ) if-e swap if-s swap lf-proj-of ;
 : if-skip-body ( j pi -- type' outcome )
   lf-term-second@ swap if-field ['] lf-meta-instantiate1 ok-apply2 ;

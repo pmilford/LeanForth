@@ -410,6 +410,17 @@ T{ hadd-kx lf-tr-instances in-mode swap 0 s" Nat.add" cn fk app fx app same?
 \ operation reduceNat? reads).
 T{ 0 s" Nat.div" cn fk app fx app fk app dup lf-tr-instances in-mode drop same?
    -> true }T
+\ lf-meta-whnf-at-least-d (withAtLeastTransparency .default whnf): at
+\ reducible and at default the instance unfolds, at all Nat.div unfolds
+\ (all stays all, where whnfD would leave it); the configured mode is
+\ the same after the call.
+: least-in ( term mode -- e' outcome mode' )
+  lf-defeq-mode >r lf-defeq-mode! lf-meta-whnf-at-least-d lf-defeq-mode r> lf-defeq-mode! ;
+T{ inst-hadd lf-tr-reducible least-in -rot hadd-mk swap same-out
+   -> lf-tr-reducible true outcome-ok }T
+T{ inst-hadd lf-tr-default least-in -rot hadd-mk swap same-out
+   -> lf-tr-default true outcome-ok }T
+T{ nat-div lf-tr-all least-in -rot tag-out -> lf-tr-all lf-tag-lam outcome-ok }T
 \ Without the facts (no data read against the stage) a definition's head
 \ is unsupported, as in whnfCore.
 0 lf-menv-stage!

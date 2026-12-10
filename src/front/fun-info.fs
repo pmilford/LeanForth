@@ -151,15 +151,14 @@ end-structure
   2dup fi-record dup ok? 0= if nip nip no-result exit then drop
   lf-meta-open ;
 : fi-pi ( type n -- type' n' go? outcome ) >r fi-open r> 1- swap true swap ;
-\ whnf at least at default transparency (getFunInfo's
-\ withAtLeastTransparency default, FunInfo.lean:78).
-: fi-whnf ( e -- e' outcome ) ['] lf-meta-whnf lf-tr-default lf-with-at-least ;
 \ A type that is no pi (Basic.lean:1508-1521, whnfType false): whnf's
-\ pi to go on with, else the end at the type as it was.
+\ pi to go on with, else the end at the type as it was; whnf at least at
+\ default transparency (getFunInfo's withAtLeastTransparency default,
+\ FunInfo.lean:78).
 : fi-pi-or ( type type' -- type'' go? )
   dup lf-term-pi? if nip -1 fi-src ! true else drop false then ;
 : fi-reduce ( type n -- type' n' go? outcome )
-  >r dup fi-whnf ok-then? 0= if nip -1 swap r> swap false swap exit then
+  >r dup lf-meta-whnf-at-least-d ok-then? 0= if nip -1 swap r> swap false swap exit then
   fi-pi-or r> swap outcome-ok ;
 : fi-step ( type n -- type' n' go? outcome )
   dup 0= if false outcome-ok exit then over lf-term-pi? if fi-pi
@@ -291,7 +290,7 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-fvar lf-tag-lit lf-tag-bvar 5 lf-tags
 \ i, fi-type its type T, fi-class the class record k (-1: any position).
 : fi-t ( -- T ) fi-state fi-type @ ;
 : fi-pi-type? ( type -- flag outcome )
-  fi-whnf ok-then? if lf-term-pi? outcome-ok else false swap then ;
+  lf-meta-whnf-at-least-d ok-then? if lf-term-pi? outcome-ok else false swap then ;
 : fi-earlier? ( arg i -- flag ) false swap 0 ?do over i fi-x = or loop nip ;
 : fi-ho-arg? ( arg -- flag outcome )
   dup fi-state fi-at @ fi-earlier?

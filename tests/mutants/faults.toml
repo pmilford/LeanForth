@@ -20422,7 +20422,7 @@ reason = "S2 merge B: an earlier field in a later field's type is put in as the 
 [[fault]]
 id = "fe-infer-proj-type-not-whnf"
 file = "src/front/infer.fs"
-old = '''  if-e ['] if-leaf-type if-body-by ['] if-whnf-d ok-apply ;'''
+old = '''  if-e ['] if-leaf-type if-body-by ['] lf-meta-whnf-at-least-d ok-apply ;'''
 new = '''  if-e ['] if-leaf-type if-body-by ;'''
 test = "$GFORTH tests/front/infer.fs"
 reason = "S2 merge B: the structure's type is not whnf'd (outParam (Prod Nat Nat)), so the projection is refused where Lean infers it"

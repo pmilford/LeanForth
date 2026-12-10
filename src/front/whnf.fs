@@ -106,6 +106,9 @@
 \ whnf's failures pass on. lf-meta-whnf-r is whnfR (reducible),
 \ lf-meta-whnf-d whnfD (default), each
 \ at its transparency whatever the configured one, which it gives back;
+\ lf-meta-whnf-at-least-d ( e -- e' outcome ) is withAtLeastTransparency
+\ .default whnf (InferType.lean:229, FunInfo.lean:78): default below it,
+\ all stays all, the configured one given back;
 \ lf-meta-whnf-forall ( e -- e' outcome ) whnfForall (whnf's result when
 \ it is a pi, else e); lf-meta-instantiate-forall ( e addr n -- e'
 \ outcome ) instantiateForall (Basic.lean:2186): e's first n pis, each
@@ -935,6 +938,9 @@ constant wc-resumers
 : wm-at ( e mode -- e' outcome ) ['] lf-meta-whnf swap lf-meta-at ;
 : lf-meta-whnf-r ( e -- e' outcome ) lf-tr-reducible wm-at ;
 : lf-meta-whnf-d ( e -- e' outcome ) lf-tr-default wm-at ;
+\ withAtLeastTransparency .default whnf: all stays all.
+: lf-meta-whnf-at-least-d ( e -- e' outcome )
+  ['] lf-meta-whnf lf-tr-default lf-with-at-least ;
 
 \ ---- reduceNat? alone (WHNF.lean:1010-1035), public (isDefEqNat,
 \ defeq.fs). lf-meta-nat-shape? ( e -- flag ): whether e is Nat.succ a
