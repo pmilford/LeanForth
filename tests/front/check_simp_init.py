@@ -38,7 +38,11 @@ WORK a folder for the texts and the runs.
    supported yet, never be accepted with another term nor refused with Lean's error; "error
    N" (a wrong twin, which pinned Lean refuses: twins-wrong.lean) must stop with error N;
    "accepted" must be accepted in step 3 with the type and value pinned Lean gives its twin
-   (twins.lean's dump, lean-terms.txt), node for node. And DATA's simproc records must be
+   (twins.lean's dump, lean-terms.txt), node for node. A case with a "\\ Needs: eqns" line
+   (it uses a lemma or helper only Init's equation layer exports: case u8_lt meets
+   UInt8.lt_irrefl, whose proof UInt8.lt_irrefl._simp_1 the plain export lacks) is held to
+   its Expect line only with that layer (DATA of format 4.2, SIMP_INIT_EQNS=1); without it,
+   it must stop with error 99. And DATA's simproc records must be
    tests/front/simp-data/init-simprocs.fs's (each a row of simp/simprocs/guards.fs's table or
    a port): a new Lean's simproc fails the run.
 
@@ -194,20 +198,31 @@ CASES = ROOT / "tests/front/simp-init-cases"
 SIMPROCS = ROOT / "tests/front/simp-data/init-simprocs.fs"
 
 
-def expected(text):
-    """A fixed case's "\\ Expect:" line: "accepted", or the error code (99 when none)."""
+def expected(text, eqns):
+    """A fixed case's "\\ Expect:" line: "accepted", or the error code (99 when none). A case
+    with a "\\ Needs: eqns" line uses a lemma or helper only Init's equation layer exports (the
+    SIMP_INIT_EQNS=1 run, eqns true): without it, it must stop not supported yet (99)."""
+    if not eqns and re.search(r"^\\ Needs: eqns$", text, re.M):
+        return 99
     m = re.search(r"^\\ Expect: (accepted|error (\d+))", text, re.M)
     return 99 if not m else "accepted" if m.group(1) == "accepted" else int(m.group(2))
 
 
-def add_cases(work):
-    """The fixed cases, written beside the texts and added to the list: {name: expected}. An
-    accepted case's theorem is named as its text (case_STEM), so step 3 finds it."""
+def eqns_data(data):
+    """Whether DATA is the data of Init with its equation layer: its header's format 4.2."""
+    with open(data, encoding="utf-8") as lines:
+        return json.loads(lines.readline())["elab_data"]["format_version"] == "4.2"
+
+
+def add_cases(work, eqns):
+    """The fixed cases, written beside the texts and added to the list: {name: expected}, as
+    a run with the equation layer (eqns) or without expects them. An accepted case's theorem
+    is named as its text (case_STEM), so step 3 finds it."""
     names = {}
     for path in sorted(CASES.glob("*.lf")):
         name, text = f"case_{path.stem}", path.read_text(encoding="utf-8")
-        names[name] = expected(text)
-        if names[name] == "accepted" and f"theorem {name}\n" not in text:
+        names[name] = expected(text, eqns)
+        if expected(text, True) == "accepted" and f"theorem {name}\n" not in text:
             raise Failure(f"{path}: an accepted case's theorem must be named {name}")
         (work / "lf" / f"{name}.lf").write_text(text, encoding="utf-8")
     with open(work / "list.txt", "a", encoding="utf-8") as out:
@@ -477,6 +492,13 @@ def self_test(work):
     kind_wrong = ("accepted", "(pi d Nat.{} (pi d #0 Sort 0))", row["term"], {})
     if judged(row, same) != "k" or judged(row, kind_wrong) != "other statement":
         raise Failure("harness self-test: a binder kind other than Lean's is not seen")
+    # A fixed case's expectation in either run (nightly 2026-12-10): one that needs the
+    # equation layer expects 99 without it and its Expect line with it; one that does not, its
+    # Expect line in both; no Expect line, 99.
+    needs = "\\ Needs: eqns\n\\ Expect: accepted\n"
+    if ([expected(t, e) for t in (needs, "\\ Expect: error 89\n", "") for e in (False, True)]
+            != [99, "accepted", 89, 89, 99, 99]):
+        raise Failure("harness self-test: a fixed case's Expect or Needs line is misread")
     # ran.lf's parts (simp batch 4): every text once, in order, none past PART_TEXTS.
     names = [f"si_{i:04d}" for i in range(2 * PART_TEXTS + 3)]
     cut = parts(names)
@@ -515,7 +537,7 @@ def main(argv):
         keep = set(argv[argv.index("--only") + 1].split(","))
         names = {n: r for n, r in names.items() if n in keep}
         (work / "list.txt").write_text("".join(f"{work / 'lf' / n}.lf\n" for n in names))
-    cases = add_cases(work)
+    cases = add_cases(work, eqns_data(data))
     ran1 = phase1(export, data, work)
     ran = [n for n in names if ran1.get(n, (-3,))[0] == 0]
     ran += [n for n, want in cases.items() if want == "accepted" and ran1.get(n, (-3,))[0] == 0]

@@ -1,6 +1,10 @@
 \ Lean (pinned 4.35.0, Init): theorem case_u8_lt :
 \   (3 : UInt8) < 200 := by simp
 \ (UInt8.reduceLT, evalPropStep's True: eq_true_of_decide; review M2 of simp batch 3.)
+\ Before the simproc, simp tries UInt8.lt_irrefl (keys a < a, any a), whose proof
+\ UInt8.lt_irrefl._simp_1 only Init's equation layer exports: without it the candidate is
+\ one the library lacks, not supported yet (nightly run of 2026-12-10).
+\ Needs: eqns
 \ Expect: accepted
 theorem case_u8_lt
   3 UInt8 : 200 <
