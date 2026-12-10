@@ -124,7 +124,7 @@ end-structure
 \ the walk's outcome, which is put back after.
 : ln-outcome ( -- addr ) ln-state ln-dw dw-outcome ;
 : lf-meta-level-norm-lt ( l1 l2 -- flag outcome )
-  ln-outcome @ >r outcome-ok ln-outcome ! ln-lt? ln-outcome @ r> ln-outcome ! ;
+  ln-outcome @ -rot outcome-ok ln-outcome ! ln-lt? ln-outcome @ rot ln-outcome ! ;
 
 \ The arguments: flattened through max nodes, then sorted by normLt.
 : ln-arg ( i -- addr ) ln-args slab-at ;

@@ -67,6 +67,7 @@ require ./term-eqv.fs
 require ./fun-info.fs
 require ./discr-keys.fs
 require ./meta-must.fs
+require ../present/print-analysis.fs
 
 0 constant lf-ac-reduce   1 constant lf-ac-reduce-simple   2 constant lf-ac-reduce-none
 1 cells context-record: al-mode
@@ -74,8 +75,6 @@ require ./meta-must.fs
 defer al-lt ( a b -- flag )
 \ lt a b, else lt b a: 1, -1, or 0 when neither (ltPair's and ltApp's tests).
 : al-cmp ( a b -- n ) 2dup al-lt if 2drop 1 exit then swap al-lt if -1 else 0 then ;
-: al-firsts ( a b -- a' b' ) lf-term-first@ swap lf-term-first@ swap ;
-: al-seconds ( a b -- a' b' ) lf-term-second@ swap lf-term-second@ swap ;
 
 \ ---- reduce: none with loose bound variables; else by the mode.
 : al-closed? ( e -- flag ) lf-meta-loose lf-must 0= ;
@@ -96,7 +95,7 @@ defer al-lt ( a b -- flag )
 : al-infos ( f n -- mask ) lf-meta-fun-deps lf-must 0 swap 0 ?do i al-instance loop ;
 : al-instances ( f n -- mask ) over al-closed? if al-infos else 2drop 0 then ;
 : al-spine-mask ( a -- a mask n ) dup lf-meta-head-args 2dup 2>r al-instances 2r> nip ;
-: al-skip? ( mask i -- flag ) 1 swap lshift and 0<> ;
+: al-skip? ( mask i -- flag ) rshift 1 and 0<> ;
 : al-masked ( a b -- a b mask n ) swap al-spine-mask 2>r swap 2r> ;
 
 \ ---- ltApp: heads, the number of arguments, then each argument pair.
@@ -114,13 +113,13 @@ defer al-lt ( a b -- flag )
   2dup al-counts ?dup if nip nip 0> exit then al-masked al-args ;
 \ ltPair (a1 a2 b1 b2 in Lean's order): a1 against b1, then a2 against b2.
 : al-pair ( a2 b2 a1 b1 -- flag ) al-cmp ?dup if nip nip 0> else al-lt then ;
-: al-binders ( a b -- flag ) 2dup al-seconds 2swap al-firsts al-pair ;
+: al-binders ( a b -- flag ) 2dup lf-terms-second@ 2swap lf-pp-firsts al-pair ;
 : al-lets ( a b -- flag )
   2dup lf-let-body swap lf-let-body swap
   2swap lf-let-value swap lf-let-value swap al-pair ;
 
 \ ---- lexSameCtor: one word per constructor, by ctorWeight.
-: al-bvar ( a b -- flag ) al-firsts < ;
+: al-bvar ( a b -- flag ) lf-pp-firsts < ;
 : al-place ( fvar -- i ) lf-mctx-view swap lf-view-find 0= if lf-unported then ;
 : al-fvar ( a b -- flag ) swap al-place swap al-place < ;
 \ Two different metavariables (Name.lt of their ids), and mdata
@@ -130,7 +129,7 @@ defer al-lt ( a b -- flag )
   lf-term-first@ dup lf-level-has-mvar? lf-must if lf-unported then ;
 : al-symbolic? ( sort -- flag ) lf-tag-symbolic-sort lf-term-tag? ;
 : al-legacy ( a b -- flag )
-  2dup al-symbolic? swap al-symbolic? or if lf-unported then al-firsts < ;
+  2dup al-symbolic? swap al-symbolic? or if lf-unported then lf-pp-firsts < ;
 : al-sort ( a b -- flag )
   2dup al-symbolic? swap al-symbolic? and 0= if al-legacy exit then
   swap al-level swap al-level lf-meta-level-norm-lt lf-must ;
@@ -148,17 +147,19 @@ defer al-lt ( a b -- flag )
   over lf-str-leaf? if dup lf-str-leaf? if al-str< else 2drop false then exit then
   dup lf-str-leaf? if 2drop true else al-nat< then ;
 : al-proj ( a b -- flag )
-  2dup al-firsts lf-proj-idx swap lf-proj-idx swap 2dup <> if < nip nip exit then
-  2drop al-seconds al-lt ;
-create al-lex
+  2dup lf-pp-firsts lf-proj-idx swap lf-proj-idx swap 2dup <> if < nip nip exit then
+  2drop lf-terms-second@ al-lt ;
+align here
   ' al-bvar , ' al-fvar , ' al-unknown , ' al-sort , ' al-const , ' al-lit ,
   ' al-unknown , ' al-proj , ' al-lt-app , ' al-binders , ' al-binders , ' al-lets ,
+constant al-lex
 
 \ ---- ctorWeight by the store's tag (two sort forms, two literal kinds,
 \ two let kinds); -1 for a tag no term has, any tag above 17 the last
 \ entry's (thrown unsupported).
-create al-weights
+align here
   -1 , 3 , 0 , 8 , 9 , 10 , 3 , 4 , -1 , 1 , -1 , 5 , 11 , 5 , 7 , 11 , 2 , 6 , -1 ,
+constant al-weights
 18 constant al-tags
 : al-weight ( e -- w )
   lf-term-tag@ 0 max al-tags min cells al-weights + @ dup 0< if lf-unported then ;

@@ -130,7 +130,7 @@ reason = "SL1a (dsimp itself since simp family slice 4): a fixed argument simp h
 [[fault]]
 id = "perm-heads-only"
 file = "src/front/simp/theorems.fs"
-old = ''': sth-parts ( s t -- flag ) 2dup sth-firsts sth-perm? sth-and-seconds ;'''
+old = ''': sth-parts ( s t -- flag ) 2dup lf-pp-firsts sth-perm? sth-and-seconds ;'''
 new = ''': sth-parts ( s t -- flag ) 2drop true ;'''
 test = "$GFORTH tests/front/tactics/simp-1/test.fs"
 reason = "isPerm (SimpTheorems.lean:292) not walking into two applications, so h : f a = f b is a perm theorem and acLt keeps f a"

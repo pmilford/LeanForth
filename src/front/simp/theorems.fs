@@ -101,6 +101,7 @@ require ../simp-set-data.fs
 require ../../core/annotations.fs
 require ../../core/let-terms.fs
 require ../../core/projections.fs
+require ../../present/print-analysis.fs
 require ../term-eqv.fs
 require ../app-builder.fs
 require ./types.fs
@@ -262,28 +263,28 @@ end-structure
 \ reads the context and the local occurs nowhere else, so the bodies
 \ compared with their bound variable in place give Lean's answer.
 defer sth-perm? ( s t -- flag )
-: sth-firsts ( s t -- s' t' ) lf-term-first@ swap lf-term-first@ swap ;
-: sth-seconds ( s t -- s' t' ) lf-term-second@ swap lf-term-second@ swap ;
 \ With flag, isPerm of the second parts (an application's argument, a
 \ binder's body, a projection's structure); else false.
-: sth-and-seconds ( s t flag -- flag ) if sth-seconds sth-perm? else 2drop false then ;
-: sth-parts ( s t -- flag ) 2dup sth-firsts sth-perm? sth-and-seconds ;
+: sth-and-seconds ( s t flag -- flag )
+  if lf-terms-second@ sth-perm? else 2drop false then ;
+: sth-parts ( s t -- flag ) 2dup lf-pp-firsts sth-perm? sth-and-seconds ;
 : sth-let-types ( s t -- flag ) lf-let-type swap lf-let-type swap sth-perm? ;
 : sth-let ( s t -- flag )
   2dup sth-let-types 0= if 2drop false exit then
-  2dup sth-firsts sth-perm? if sth-seconds sth-seconds sth-perm? else 2drop false then ;
-: sth-indices= ( s t -- flag ) sth-firsts lf-proj-idx swap lf-proj-idx = ;
+  2dup lf-pp-firsts sth-perm? -rot lf-terms-second@ rot sth-and-seconds ;
+: sth-indices= ( s t -- flag ) lf-pp-firsts lf-proj-idx swap lf-proj-idx = ;
 : sth-proj ( s t -- flag ) 2dup sth-indices= sth-and-seconds ;
 \ The clause of two terms: their tag when both have it (a let of either
 \ kind lf-tag-let), else 0 (==).
 : sth-tag ( e -- tag ) lf-term-tag@ dup lf-tag-let-nondep = if drop lf-tag-let then ;
 : sth-pair-tag ( s t -- s t tag ) 2dup sth-tag swap sth-tag over = and ;
-:noname ( s t -- flag )
-  lf-annot-strip swap lf-annot-strip swap sth-pair-tag case
+: sth-clause ( s t tag -- flag ) case
     lf-tag-app of sth-parts endof   lf-tag-lam of sth-parts endof
     lf-tag-pi of sth-parts endof   lf-tag-let of sth-let endof
     lf-tag-projection of sth-proj endof   lf-tag-mvar of lf-defeq! endof
-    >r lf-eqv! r> endcase ; is sth-perm?
+    >r lf-eqv! r> endcase ;
+:noname ( s t -- flag ) lf-annot-strip swap lf-annot-strip swap sth-pair-tag sth-clause ;
+is sth-perm?
 \ mkSimpTheoremCore (502-511): the left side's keys, then isPerm.
 : sth-keyed-sides ( lhs rhs k n -- k n perm ) 2swap sth-perm? ;
 : sth-decl-path ( d -- k n perm )

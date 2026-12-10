@@ -296,8 +296,8 @@ x0 y0 k2 y0 x0 k2 lf-mk-eq xy-cells 2 lf-mk-forall-fvars s" hk" binder constant 
 lf-simp-set-new  hk0 true lf-simp-add-hyp
 T{ lf-simp-thms# 1- lf-simp-thm-perm? -> true }T
 T{ a0 b0 k2 lf-simp-post false lf-simp-rewrite? -> false }T
-T{ b0 a0 k2 lf-simp-post false lf-simp-rewrite? >r drop a0 b0 k2 lf-meta-eqv drop r>
-   -> true true }T
+: to-kab? ( e' h true -- flag true ) nip swap a0 b0 k2 lf-meta-eqv drop swap ;
+T{ b0 a0 k2 lf-simp-post false lf-simp-rewrite? to-kab? -> true true }T
 T{ a0 a0 k2 lf-simp-post false lf-simp-rewrite? -> false }T
 \ synthesizeArgs: b and c of Nat.eq_add_of_sub_eq (a = c + b) are left
 \ unassigned but need nothing; its hypothesis ?b ≤ n goes to the default

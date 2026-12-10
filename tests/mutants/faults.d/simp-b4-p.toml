@@ -12,7 +12,7 @@ reason = "ltPair (ACLt.lean): the second pair by le, not lt, so two binders whos
 [[fault]]
 id = "p4-instance-kept"
 file = "src/front/ac-lt.fs"
-old = ''': al-skip? ( mask i -- flag ) 1 swap lshift and 0<> ;'''
+old = ''': al-skip? ( mask i -- flag ) rshift 1 and 0<> ;'''
 new = ''': al-skip? ( mask i -- flag ) 2drop false ;'''
 test = "$GFORTH tests/front/ac-lt.fs"
 reason = "ltApp and allChildrenLt (ACLt.lean): an instance-implicit argument compared (issue #972), so sums differing only in their instance are ordered"
@@ -60,7 +60,7 @@ reason = "reduce (ACLt.lean): a term with loose bound variables reduced"
 [[fault]]
 id = "p4-perm-proj-index"
 file = "src/front/simp/theorems.fs"
-old = ''': sth-indices= ( s t -- flag ) sth-firsts lf-proj-idx swap lf-proj-idx = ;'''
+old = ''': sth-indices= ( s t -- flag ) lf-pp-firsts lf-proj-idx swap lf-proj-idx = ;'''
 new = ''': sth-indices= ( s t -- flag ) 2drop true ;'''
 test = "$GFORTH tests/front/ac-lt.fs"
 reason = "isPerm (SimpTheorems.lean:302): two projections' indices not compared"
