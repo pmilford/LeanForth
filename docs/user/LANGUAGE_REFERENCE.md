@@ -3266,8 +3266,11 @@ each):
   equation theorem's hypothesis no local proves (Lean's `unifyEq?`), or a
   nested simp that reaches a case of this list (D.12, "Rules with a side
   condition"); an instance a rule needs is found, as Lean finds it;
-- unification Lean does that LeanForth's does not yet (`6` against
-  `2 * 3`);
+- unification Lean does that LeanForth's does not yet (Lean's
+  isDefEqProjInst and unification hints; `Nat.pow` with an exponent
+  above 256). Closed Nat arithmetic unifies as in Lean: `6` against
+  `2 * 3` (evalNat), `Nat.succ 7` against `8` and `5 - 2` against `3`
+  (isDefEqNat, which folds a side with no variable and no hole);
 - the goal's parts below a `let` or a `match`; a `∀` whose domain, a
   proposition, is rewritten with a proof (Lean's
   `forall_prop_domain_congr`); a `fun` of two or more variables whose

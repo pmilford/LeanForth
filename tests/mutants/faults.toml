@@ -15236,8 +15236,8 @@ reason = "FE1c: two constants of one name are equal whatever their universe leve
 [[fault]]
 id = "fe-defeq-offset-off"
 file = "src/front/defeq.fs"
-old = '''  ['] de-exp-o ['] de-offset de-call ;'''
-new = '''  lf-lb-undef de-exp-o ;'''
+old = ''': de-exp-off ( -- ) ['] de-exp-o ['] de-offset de-call ;'''
+new = ''': de-exp-off ( -- ) lf-lb-undef de-exp-o ;'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "FE1c: isDefEqOffset skipped: Nat.succ ?h =?= Nat.succ (Nat.succ k) assigns Nat.succ k, not Lean's k + 1"
 

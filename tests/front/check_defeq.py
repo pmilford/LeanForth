@@ -262,7 +262,16 @@ CASES = [
     ("eq", succ("k"), (LIT, 0), None),
     ("eq", (LIT, 0), ZERO, None),
     ("eq", (LIT, 1), ZERO, None),
-    ("eq", (LIT, 3), succ(succ(succ(ZERO))), "FE1c reduceNat? (isDefEqNat)"),
+    ("eq", (LIT, 3), succ(succ(succ(ZERO))), None),
+    # isDefEqNat (simp batch 4, N): Nat.succ 7 against 8, and against 9
+    # (the wrong twin); a binary operation and Nat.beq folded, then
+    # compared again; a side with a free variable left to isDefEqOffset.
+    ("eq", succ((LIT, 7)), (LIT, 8), None),
+    ("eq", succ((LIT, 7)), (LIT, 9), None),
+    ("eq", apps(c("Nat.sub"), (LIT, 5), (LIT, 2)), (LIT, 3), None),
+    ("eq", apps(c("Nat.beq"), (LIT, 3), (LIT, 3)), c("Bool.true"), None),
+    ("red", apps(c("Nat.beq"), (LIT, 3), (LIT, 3)), c("Bool.true"), None),
+    ("eq", apps(MUL, (LIT, 2), (LIT, 3)), apps(c("Nat.add"), "k", (LIT, 1)), None),
     # FE1's acceptance case: smart unfolding after lazy delta (merge B);
     # 00-add-zero.lf's and 02-add-zero-rfl.lf's k + 0 = k, both ways:
     # after HAdd.hAdd and Add.add unfold, isDefEqProofIrrel infers the

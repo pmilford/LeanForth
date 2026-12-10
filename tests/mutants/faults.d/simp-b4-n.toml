@@ -1,0 +1,66 @@
+# Planted faults of simp batch 4, task N: isDefEqNat (src/front/defeq.fs) and
+# reduceNat? alone (src/front/whnf.fs, lf-meta-reduce-nat?).
+
+[[fault]]
+id = "n4-closed-dropped"
+file = "src/front/defeq.fs"
+old = '''  de-nat-shape? if de-nat-closed? if de-nat-sides de-nat-k exit then then de-exp-off ;'''
+new = '''  de-nat-shape? if de-nat-sides de-nat-k exit then de-exp-off ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "isDefEqNat (ExprDefEq.lean:239): the hasFVar/hasMVar test dropped, so a side is folded although the other holds a free variable (2 ^ 300 against k reaches reduceNat?)"
+
+[[fault]]
+id = "n4-const-levels-skipped"
+file = "src/front/defeq.fs"
+old = '''    lf-tag-constant of lf-const-slot lf-cref-pairs ['] de-arg-open? any? nip endof'''
+new = '''    lf-tag-constant of drop false endof'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "hasMVar counts level metavariables: a constant's universe arguments not looked at, so PUnit.{?u} passes as closed"
+
+[[fault]]
+id = "n4-sort-level-skipped"
+file = "src/front/defeq.fs"
+old = '''    lf-tag-symbolic-sort of lf-term-first@ de-level-open? endof'''
+new = '''    lf-tag-symbolic-sort of drop false endof'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "hasMVar counts level metavariables: a Sort's level not looked at, so Sort ?u passes as closed and 2 ^ 300 reaches reduceNat?"
+
+[[fault]]
+id = "n4-fold-unused"
+file = "src/front/defeq.fs"
+old = ''': de-nat-k ( t' s' -- ) de-changed? if ['] de-solve-x de-goto else 2drop de-exp-off then ;'''
+new = ''': de-nat-k ( t' s' -- ) 2drop de-exp-off ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "isDefEqNat (ExprDefEq.lean:243-246): a folded side not compared again, the step left to isDefEqOffset"
+
+[[fault]]
+id = "n4-second-is-first"
+file = "src/front/whnf.fs"
+old = ''': wn-bi ( e -- b i ) dup lf-meta-nat-op? 2drop nip swap lf-meta-nat-op? drop nip nip ;'''
+new = ''': wn-bi ( e -- b i ) dup wn-a swap lf-meta-nat-op? drop nip nip ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "reduceBinNatOp (WHNF.lean:991): the first argument's value used for both, so 5 - 2 folds to 0"
+
+[[fault]]
+id = "n4-guard-dropped"
+file = "src/front/whnf.fs"
+old = ''': wn-value ( a -- lit|-1 outcome ) lf-meta-nat-guard ['] wn-whnf ok-apply2 ;'''
+new = ''': wn-value ( a -- lit|-1 outcome ) true wn-whnf ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "withNatValue (WHNF.lean:977): an argument with a free variable put in whnf, so Nat.succ ((fun x => 3) k) folds to 4 where Lean gives none"
+
+[[fault]]
+id = "n4-none-lost"
+file = "src/front/whnf.fs"
+old = ''': wn-some ( e r -- e' flag ) dup 0< if drop false else nip true then ;'''
+new = ''': wn-some ( e r -- e' flag ) nip dup 0< 0= ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "reduceNat?'s none: the side itself not given back, so isDefEqNat would compare -1 against the folded other side"
+
+[[fault]]
+id = "n4-succ-second"
+file = "src/front/whnf.fs"
+old = '''  lf-meta-nat-succ = if drop 0 outcome-ok else wn-value then ;'''
+new = '''  drop wn-value ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "reduceNat?'s Nat.succ has one argument: its missing second taken for a term, so Nat.succ 7 has no value"

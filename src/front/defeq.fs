@@ -22,7 +22,10 @@
 \ - eta (fun x => t against s whose type is a pi), projections
 \   (isDefEqProj: two of one structure and field by isDefEqProjDelta,
 \   defeq-delta.fs; field 0 of a one-field structure against v by
-\   isDefEqSingleton), then whnfCore again, Nat offsets
+\   isDefEqSingleton), then whnfCore again, isDefEqNat (with no free
+\   variable and no metavariable on either side, a side reduceNat?
+\   folds, whnf.fs's lf-meta-reduce-nat?, compared again: Nat.succ 7
+\   against 8 is true), Nat offsets
 \   (isDefEqOffset, nat-offset.fs: Nat.succ ?a against Nat.succ (k + 1)
 \   assigns ?a := k + 1), two constants by name and universe levels, two
 \   applications by their heads and arguments (isDefEqApp and
@@ -61,8 +64,8 @@
 \ unfoldable definition at either head (lazy delta reduction, FE1d2's
 \ facts), two projections of one field under isDefEqStuckEx (Lean's
 \ inTypeClassResolution, below), a string literal's projection
-\ (projectCore?), a ground Nat operation
-\ (isDefEqNat's reduceNat?), structure eta for a structure-like type,
+\ (projectCore?), isDefEqNat's reduceNat? of Nat.pow with an exponent
+\ above 256, structure eta for a structure-like type,
 \ isDefEqOnFailure's comparison again after synthPending fills a stuck
 \ metavariable (unstuckMVar), an instance-typed metavariable's types
 \ that differ at instances transparency where its type is a pi or its
@@ -121,9 +124,9 @@ require ../core/terms.fs
 require ../core/levels.fs
 require ../core/local-context.fs
 require ../core/mvar-leaves.fs
+require ../core/constant-references.fs
 require ../core/let-terms.fs
 require ../core/literals.fs
-require ../core/nat-ops.fs
 require ../core/projections.fs
 require ../core/input.fs
 require ../present/binder-table.fs
@@ -132,6 +135,7 @@ require ./instantiate.fs
 require ./meta-spine.fs
 require ./meta-config.fs
 require ./meta-env.fs
+require ./reduce-nat.fs
 require ./whnf.fs
 require ./infer.fs
 require ./level-defeq.fs
@@ -140,6 +144,7 @@ require ./prop-quick.fs
 require ./assign-check.fs
 require ./nat-offset.fs
 require ./fun-info.fs
+require ./term-find.fs
 
 1000000 constant lf-defeq-default-fuel
 
@@ -895,14 +900,26 @@ is de-iso-k
   lf-meta-head dup de-const? 0= if drop false exit then
   lf-const-name df df-mode @ lf-menv-unfoldable c" getUnfoldableConst?" de-as de-must
   if nip else 2drop true then ;
-: de-nat-name? ( const -- flag ) lf-const-name lf-nat-name? ;
-: de-nat-op? ( t -- flag )
-  dup lf-meta-args# 1 3 within 0= if drop false exit then
-  lf-meta-head dup de-const? if de-nat-name? else drop false then ;
-: de-nat-unported? ( -- flag )
-  de-t lf-meta-fvar-free? de-s lf-meta-fvar-free? and
-  if de-t de-nat-op? de-s de-nat-op? or
-  else false then ;
+\ isDefEqNat (ExprDefEq.lean:237-249): hasFVar or hasMVar, exact (an
+\ annotation's child, a Sort's level and a constant's universe arguments
+\ included); a failed walk aborts (the answer then true, unused).
+: de-level-open? ( level -- flag ) lf-level-has-mvar? de-must 0= or ;
+: de-arg-open? ( addr k -- addr flag ) over swap lf-cref-pair@ drop de-level-open? ;
+: de-open-leaf? ( leaf -- flag )
+  dup lf-term-tag@ case
+    lf-tag-constant of lf-const-slot lf-cref-pairs ['] de-arg-open? any? nip endof
+    lf-tag-symbolic-sort of lf-term-first@ de-level-open? endof
+    nip dup lf-fvar-mvar-tag? swap endcase ;
+: de-open? ( t -- flag ) ['] de-open-leaf? lf-term-holds-through? de-must 0= or ;
+\ Neither side reduceNat?'s shape: both none (undef), so the walks are
+\ skipped.
+: de-nat-shape? ( -- flag ) de-t lf-meta-nat-shape? de-s lf-meta-nat-shape? or ;
+: de-nat-closed? ( -- flag ) de-t de-open? de-s de-open? or 0= ;
+\ reduceNat? of a side at the activation's transparency: its value, or
+\ the side itself (none); a failure aborts.
+: de-nat-side ( t -- t' )
+  ['] lf-meta-reduce-nat? de-mode-at c" reduceNat?" de-as de-must 2drop ;
+: de-nat-sides ( -- t' s' ) de-t de-nat-side de-s de-nat-side ;
 : de-ctor? ( t -- flag ) lf-meta-head lf-kind-constructor de-kind? ;
 : de-ctor-arity ( ctor -- n ) de-decl drop lf-menv-ctor-arity drop ;
 : de-ctor-induct ( ctor -- data true | false )
@@ -1113,10 +1130,15 @@ defer de-delta-x ( -- )
 : de-delta-k ( r -- ) ['] de-exp-es de-undef-do ;
 : de-exp-delta ( -- ) ['] de-delta-k ['] de-delta-x de-call ;
 : de-exp-o ( r -- ) ['] de-exp-delta de-undef-do ;
-: de-exp-nat ( -- )
-  de-nat-unported? if c" isDefEqNat" de-refuse exit then
-  ['] de-exp-o ['] de-offset de-call ;
 : de-changed? ( t' s' -- t' s' flag ) over de-t de-eqv-of 0= over de-s de-eqv-of 0= or ;
+\ isDefEqNat, then (when it is undef) isDefEqOffset: with no free
+\ variable and no metavariable on either side, a side reduceNat? folds
+\ (a literal or a Bool, never the side itself) makes isExprDefEqAux of
+\ the two (each folded side in its place) the answer.
+: de-exp-off ( -- ) ['] de-exp-o ['] de-offset de-call ;
+: de-nat-k ( t' s' -- ) de-changed? if ['] de-solve-x de-goto else 2drop de-exp-off then ;
+: de-exp-nat ( -- )
+  de-nat-shape? if de-nat-closed? if de-nat-sides de-nat-k exit then then de-exp-off ;
 \ Both sides by whnf ( t -- t' flag ): when either changes,
 \ isExprDefEqAux again; else the step xt. isExprDefEqAuxImpl uses
 \ whnfCoreAtDefEq (de-solve-p), isExprDefEqExpensive whnfCore, whose

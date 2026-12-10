@@ -40,6 +40,10 @@
 \ lf-meta-unfold-at ( e mode -- e' flag outcome ) the same with the head's
 \ unfoldability at transparency mode (lf-tr-all: ignoreTransparency).
 \ lf-reduce-matcher ( e -- e' flag outcome ) is reduceMatcher? (below).
+\ lf-meta-reduce-nat? ( e -- e' flag outcome ) is Meta.reduceNat? alone
+\ (WHNF.lean:1010-1035, isDefEqNat's; below): the folded literal and
+\ true, or e and false (none); lf-meta-nat-shape? ( e -- flag ) its
+\ match alone.
 \ Where unfold.fs asks for a class field (reduceProj? at instances
 \ transparency), the structure's whnf runs at instances and, when it is a
 \ constructor, the field applied to the unfolded term's arguments with
@@ -931,6 +935,40 @@ constant wc-resumers
 : wm-at ( e mode -- e' outcome ) ['] lf-meta-whnf swap lf-meta-at ;
 : lf-meta-whnf-r ( e -- e' outcome ) lf-tr-reducible wm-at ;
 : lf-meta-whnf-d ( e -- e' outcome ) lf-tr-default wm-at ;
+
+\ ---- reduceNat? alone (WHNF.lean:1010-1035), public (isDefEqNat,
+\ defeq.fs). lf-meta-nat-shape? ( e -- flag ): whether e is Nat.succ a
+\ or one of the fourteen operations of a and b (reduceNat?'s match, its
+\ answer none otherwise). withNatValue (976): an argument's literal after
+\ its test and its whnf at the configured transparency, or -1 for none;
+\ Nat.succ has no second argument (0); an operation without both values
+\ is none.
+: lf-meta-nat-shape? ( e -- flag ) lf-meta-nat-op? dup if 2drop 2drop true then ;
+: wn-a ( e -- a ) lf-meta-nat-op? 2drop drop ;
+: wn-bi ( e -- b i ) dup lf-meta-nat-op? 2drop nip swap lf-meta-nat-op? drop nip nip ;
+: wn-lit ( w -- lit|-1 outcome ) lf-meta-nat-value? nip ;
+: wn-whnf ( a flag -- lit|-1 outcome )
+  if lf-meta-whnf ['] wn-lit ok-apply else drop -1 outcome-ok then ;
+: wn-value ( a -- lit|-1 outcome ) lf-meta-nat-guard ['] wn-whnf ok-apply2 ;
+: wn-second ( b i -- v2|-1 outcome )
+  lf-meta-nat-succ = if drop 0 outcome-ok else wn-value then ;
+: wn-fold ( v1 v2 i -- r|-1 outcome )
+  over 0< if 2drop drop -1 outcome-ok else lf-meta-nat-fold then ;
+: wn-then ( v1 b i -- r|-1 outcome )
+  tuck wn-second ok-then? 0= if nip nip no-result exit then swap wn-fold ;
+: wn-ops ( e -- r|-1 outcome )
+  dup wn-a wn-value ok-then? 0= if nip no-result exit then
+  dup 0< if nip outcome-ok else swap wn-bi wn-then then ;
+: wn-reduce ( e -- r|-1 outcome )
+  dup lf-meta-nat-shape? if wn-ops else drop -1 outcome-ok then ;
+: wn-some ( e r -- e' flag ) dup 0< if drop false else nip true then ;
+\ lf-meta-reduce-nat? ( e -- e' flag outcome ): the folded literal (or
+\ Bool.true, Bool.false) and true, or e and false (none); an exponent
+\ above 256 unsupported (reduce-nat.fs); whnf's failures pass on; a term
+\ that is not live invalid.
+: lf-meta-reduce-nat? ( e -- e' flag outcome )
+  dup lf-term-root? 0= if drop -1 false outcome-invalid exit then
+  dup wn-reduce ok-then? 0= if nip no-result-flag exit then wn-some outcome-ok ;
 : lf-meta-whnf-forall ( e -- e' outcome )
   dup lf-meta-whnf ok-then? 0= if nip no-result exit then
   dup lf-term-pi? if nip else drop then outcome-ok ;

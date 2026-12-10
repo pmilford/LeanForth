@@ -65,8 +65,10 @@ lf-defeq-elab lf-defeq-flags!
 
 \ ---- Every outcome.
 T{ fk fk dq fk fx dq -> true outcome-ok false outcome-ok }T
-T{ fp 0 proj fa dq 3 nlit succ succ succ zero app app app dq
-   -> false outcome-ok false outcome-unsupported }T
+\ Unsupported: isDefEqNat's reduceNat? of 2 ^ 300 (checkExponent).
+: nat-pow ( a b -- t ) >r >r 0 s" Nat.pow" cn r> app r> app ;
+: pow300 ( -- t s ) 2 nlit 300 nlit nat-pow 5 nlit ;
+T{ fp 0 proj fa dq pow300 dq -> false outcome-ok false outcome-unsupported }T
 T{ -1 fk dq fk -1 dq -> false outcome-invalid false outcome-invalid }T
 T{ 0 bv fk dq -> false outcome-invalid }T
 T{ fs fk app fx dq -> false outcome-invalid }T
@@ -75,15 +77,14 @@ T{ 2 lf-defeq-fuel! fk fk dq 0 lf-defeq-fuel! -> true outcome-ok }T
 T{ clean? -> true }T
 
 \ ---- lf-defeq-why (simp batch 2, B1): the step that refused an
-\ unsupported answer (isDefEqNat: 3 =?= Nat.succ (Nat.succ (Nat.succ
-\ Nat.zero)), as check_defeq.py's gap); empty after true, false and
-\ invalid (an invalid call after an unsupported one too); "a Meta step"
-\ when no step named itself (the record set by hand, then put back).
+\ unsupported answer (isDefEqNat's reduceNat?: 2 ^ 300 =?= 5); empty
+\ after true, false and invalid (an invalid call after an unsupported
+\ one too); "a Meta step" when no step named itself (the record set by
+\ hand, then put back).
 : why= ( c-addr u -- flag ) lf-defeq-why compare 0= ;
-: lit3 ( -- t t' ) 3 nlit succ succ succ zero app app app ;
-T{ lit3 dq s" isDefEqNat" why= -> false outcome-unsupported true }T
+T{ pow300 dq s" reduceNat?" why= -> false outcome-unsupported true }T
 T{ fk fk dq lf-defeq-why nip fk fx dq lf-defeq-why nip -> true outcome-ok 0 false outcome-ok 0 }T
-T{ lit3 dq 2drop -1 fk dq lf-defeq-why nip -> false outcome-invalid 0 }T
+T{ pow300 dq 2drop -1 fk dq lf-defeq-why nip -> false outcome-invalid 0 }T
 : unnamed? ( -- flag )
   df df-why @ 0 df df-why ! outcome-unsupported df df-outcome ! s" a Meta step" why=
   swap df df-why ! outcome-ok df df-outcome ! ;
@@ -109,7 +110,7 @@ T{ own-mark fa fb pair fa ?n pair dq ?n free? own-back -> true outcome-ok false 
 T{ ?n free? ?n fa pair fb fb pair dq ?n free? -> true false outcome-ok true }T
 T{ own-mark ?n fb pair fa fb pair dq ?n inst own-back -> true outcome-ok fa }T
 T{ ?n fp 0 proj pair fa fb pair dq ?n free? clean? -> false outcome-ok true true }T
-T{ ?n 3 nlit pair fa succ succ succ zero app app app pair dq ?n free? clean?
+T{ ?n 2 nlit 300 nlit nat-pow pair fa 5 nlit pair dq ?n free? clean?
    -> false outcome-unsupported true true }T
 T{ own-mark lf-mctx-marks fk ?n dq 2drop lf-mctx-marks own-back -> 1 1 }T
 T{ ?n succ ?n app dq ?n free? -> false outcome-ok true }T
@@ -156,7 +157,7 @@ T{ own-mark succ ?h app succ succ fk app app dq ?h inst fk 1 ofnat hadd same own
 T{ succ fk app 0 nlit dq 0 nlit zero dq 1 nlit zero dq
    -> false outcome-ok true outcome-ok false outcome-ok }T
 T{ own-mark succ ?h app 3 nlit dq ?h inst 2 ofnat same own-back clean? -> true outcome-ok true true }T
-T{ 3 nlit succ succ succ zero app app app dq -> false outcome-unsupported }T
+T{ 2 nlit 300 nlit nat-pow 5 nlit dq -> false outcome-unsupported }T
 \ FE1's acceptance case (S2 merge B's smart unfolding after lazy delta):
 \ Nat.succ ?h against 0 + (k + 1) assigns ?h := Nat.add 0 k, as Lean.
 T{ own-mark succ ?h app 0 ofnat fk 1 ofnat hadd hadd dq ?h inst
@@ -200,7 +201,7 @@ T{ ?o fk lf-defeq-elab lf-defeq-stuck or with-flags -> false lf-meta-stuck }T
 T{ ?o fk lf-defeq-elab lf-defeq-stuck or with-flags outcome-sane -> false outcome-invalid }T
 T{ ?o fk guarded clean? own-mark ?n fk guarded ?n lf-mvar-value nip own-back
    -> false outcome-ok true true outcome-ok true }T
-T{ 3 nlit succ succ succ zero app app app guarded -1 fk guarded
+T{ pow300 guarded -1 fk guarded
    -> false outcome-unsupported false outcome-invalid }T
 \ A configuration scope (meta-config.fs, Lean's withConfig): saved and
 \ given back whole.
@@ -662,11 +663,11 @@ T{ 2 elab elab-modules# ! lf-defeq-elab lf-defeq-stuck or hint-twin lf-defeq-ela
 T{ ' synth-yes synth-twin s" unstuckMVar" why= ' synth-no synth-twin
    -> false outcome-unsupported true false lf-meta-stuck }T
 \ lf-defeq-why of a hook that refused: its own step (synthPending), or
-\ the step of the nested unification that refused (isDefEqNat); a hook
+\ the step of the nested unification that refused (reduceNat?); a hook
 \ that answered leaves none.
-: synth-nested ( mvar -- flag outcome ) drop lit3 dq ;
+: synth-nested ( mvar -- flag outcome ) drop pow300 dq ;
 T{ ' de-synth-later synth-twin s" synthPending" why= ' synth-nested synth-twin
-   s" isDefEqNat" why= -> false outcome-unsupported true false outcome-unsupported true }T
+   s" reduceNat?" why= -> false outcome-unsupported true false outcome-unsupported true }T
 \ getFunInfo's kinds come from the declared type: a store binder that
 \ the binder table names may be another binder's (the store shares equal
 \ nodes), so unsupported, here and through isDefEqArgs.
@@ -1133,6 +1134,66 @@ T{ own-mark ?t fk app ?t dq ?t ?t fk app dq ?t free? own-back
 : query-anew ( -- ) lf-name-query-cells sweep-slab-anew ;
 T{ ' query-anew sweep-slabs-xt ! fk ' meta-nat heap-sweep ' noop sweep-slabs-xt ! swept?
    -> true }T
+T{ clean? -> true }T
+
+\ ---- isDefEqNat (simp batch 4, N; ExprDefEq.lean:237-249) and
+\ reduceNat? alone (whnf.fs, lf-meta-reduce-nat?). check_defeq.py
+\ compares the twins with pinned Lean.
+: nat-op ( a b c-addr u -- t ) 0 -rot cn rot app swap app ;
+: rn? ( e -- e' flag outcome ) lf-meta-reduce-nat? ;
+: lit? ( e flag outcome -- n flag outcome ) rot lf-lit-cell -rot ;
+: b-true ( -- t ) 0 s" Bool.true" cn ;
+\ reduceNat?: Nat.succ, a binary operation, Nat.beq's Bool; an argument
+\ put in whnf first (Nat.add 2 3, Nat.zero); none (e itself) for a free
+\ variable or a metavariable in either argument, the second left alone
+\ when the first has none; 2 ^ 300 unsupported; no term invalid.
+T{ succ 7 nlit app rn? lit? 5 nlit 2 nlit s" Nat.sub" nat-op rn? lit?
+   -> 8 true outcome-ok 3 true outcome-ok }T
+T{ 3 nlit 3 nlit s" Nat.beq" nat-op rn? rot b-true = -rot -> true true outcome-ok }T
+T{ succ 2 nlit 3 nlit nat-add app rn? lit? succ zero app rn? lit? -> 6 true outcome-ok 1 true outcome-ok }T
+T{ succ fk app dup rn? 2swap = -rot -> true false outcome-ok }T
+T{ succ ?r app dup rn? 2swap = -rot -> true false outcome-ok }T
+T{ fk 2 nlit nat-add dup rn? 2swap = -rot 2 nlit fk nat-add dup rn? 2swap = -rot
+   -> true false outcome-ok true false outcome-ok }T
+T{ 2 nlit 300 nlit nat-pow rn? -1 lf-meta-reduce-nat?
+   -> -1 false outcome-unsupported -1 false outcome-invalid }T
+\ withNatValue's test before whnf: (fun x => 3) k holds a free variable,
+\ so none, though its whnf is 3.
+T{ succ nat 3 nlit lam fk app app dup rn? 2swap = -rot -> true false outcome-ok }T
+\ lf-meta-nat-shape?: Nat.succ of one argument, an operation of two;
+\ Nat.succ of two, a free variable, Nat.pred (no operation) none.
+T{ succ fk app lf-meta-nat-shape? fk fk nat-add lf-meta-nat-shape? -> true true }T
+T{ succ fk app fk app lf-meta-nat-shape? fk lf-meta-nat-shape? fk pred lf-meta-nat-shape?
+   -> false false false }T
+\ hasFVar or hasMVar (de-open?): a free variable, a metavariable, a
+\ level metavariable in a Sort or a constant's universe arguments, deep
+\ in an application; none in closed terms.
+T{ fk de-open? succ ?r app de-open? lvu sort de-open? lvu 1 s" PUnit" cn de-open?
+   -> true true true true }T
+T{ nat de-open? succ 3 nlit app de-open? lv1 1 s" PUnit" cn de-open? lv1 sort de-open?
+   -> false false false false }T
+\ isDefEqNat: Nat.succ 7 against 8 true, against 9 false (the wrong
+\ twin); 3 against Nat.succ (Nat.succ (Nat.succ Nat.zero)) true (the old
+\ gap); Nat.beq 3 3 against Bool.true and 5 - 2 against 3 true, both
+\ sides compared again after the fold.
+T{ succ 7 nlit app 8 nlit dq succ 7 nlit app 9 nlit dq -> true outcome-ok false outcome-ok }T
+T{ 3 nlit succ succ succ zero app app app dq -> true outcome-ok }T
+T{ 3 nlit 3 nlit s" Nat.beq" nat-op b-true dq 5 nlit 2 nlit s" Nat.sub" nat-op 3 nlit dq
+   -> true outcome-ok true outcome-ok }T
+\ At reducible transparency only isDefEqNat decides Nat.beq 3 3 (Nat.beq
+\ does not unfold there).
+T{ lf-tr-reducible lf-defeq-mode! 3 nlit 3 nlit s" Nat.beq" nat-op b-true dq
+   lf-tr-default lf-defeq-mode! -> true outcome-ok }T
+\ An open side (a free variable, a level metavariable) leaves isDefEqNat
+\ undef: 2 ^ 300 is never folded, and lazy delta refuses it instead.
+: delta? ( flag outcome -- flag outcome flag ) s" unfoldDefinition?" why= ;
+T{ 2 nlit 300 nlit nat-pow fk dq delta? 2 nlit 300 nlit nat-pow lvu sort dq delta?
+   -> false outcome-unsupported true false outcome-unsupported true }T
+\ Each heap allocation refused in turn (heap-sweep): the walks of
+\ de-open?, a level's included, answer full or as before.
+: nat-pass ( e -- flag outcome ) drop succ 7 nlit app 8 nlit dq ;
+: lvl-pass ( e -- flag outcome ) drop 2 nlit 300 nlit nat-pow lvu 1 s" PUnit" cn dq ;
+T{ fk ' nat-pass heap-sweep swept? fk ' lvl-pass heap-sweep swept? -> true true }T
 T{ clean? -> true }T
 
 \ ---- A text declaration's hints (meta-env.fs records no height): lazy
