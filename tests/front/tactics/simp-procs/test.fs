@@ -75,6 +75,8 @@ lf-simp-default
 \ ---- 1. Interfaces. Every simproc has a row by its name (review B1):
 \ the slice's, and each of Init's 341 with its phase and kind, and no
 \ row for another name.
+\ No simproc tried yet: lf-simproc-why names none.
+T{ lf-simproc-why nip -> 0 }T
 : port? ( p -- flag ) sp-entry 0<> ;
 : ported# ( -- n ) 0 simp-proc-count 0 do i port? - loop ;
 T{ s" reduceIte" proc port? s" Nat.reduceAdd" proc port? s" Nat.reduceEqDiff" proc port?
