@@ -196,6 +196,24 @@ route or fail; the kernel checks the proof.
 plus about 100 moved; the index's queries about 170 (90 Lean); SP1b about 2,100 (1,100 Lean: Types 315, Main 400,
 Rewrite 300, lemma intake 45); SP1c about 1,330 (700 Lean: congruence 385, preprocess 72, perm and acLt 215).
 
+**acLt's profile** (`src/front/ac-lt.fs`, `lf-ac-lt ( a b mode -- flag )`, simp batch 4; Meta layer, beside
+`discr-keys`). Algorithm: Lean's ACLt.lean as it is, the same mutual recursion (`lt`, `someChildGe`,
+`allChildrenLt`, `ltApp`, `lexSameCtor`), on the host's stacks, no memo: each `lt` of two applications may look at
+every child of both twice, so the cost grows exponentially with the depth of nested applications, as Lean's does;
+an application's instance-implicit arguments are skipped by `getFunInfoNArgs` (fun-info.fs), asked again at each
+application compared. Generic over any two terms; literals by value (two longer than a cell by `lib/bignum.fs`'s
+`limbs-compare`, 2026-12-10), strings by bytes; unsupported, never a guess, for two different metavariables, level
+metavariables, a free variable outside the context. Memory: none of its own (the mode cell, given back), the host's
+return stack one frame group per level: a 200-deep chain `k (k (... b) a) a` overflows Gforth's default return
+stack (a thrown error, never an answer). Measured speed (2026-12-10, WSL2, load about 0.3 to 0.9; the simp slice;
+`k` a variable of type Nat -> Nat -> Nat, each pair differing at the bottom, mode none): small, `k b a` against
+`k a b`, about 146 us on `gforth` and 57 us on `gforth-fast`; larger, chains of depth 3 and 5, about 3.9 and 76 ms
+on `gforth`, 1.7 and 33 ms on `gforth-fast` (about 4.5 times per level). Callers: `simp/rewrite.fs`'s
+`sr-perm-check` (Rewrite.lean:141-148, mode reduceSimpleOnly) on each rewrite by a perm theorem, the rewritten
+instance against the term; in Init's harness these are terms of a few nodes (`a &&& ~~~a`, `T.and_comm` and
+`T.or_comm` of the fixed-width types, `Eq.comm`'s sides; not measured per call on a real run). Tests:
+`tests/front/ac-lt.fs`, the perm cases of `tests/front/simp-init-cases/`.
+
 ## 4. Who calls whom
 
 ### 4.1 Each planned tactic is mostly calls (appendix D has the full Lean call lists)
