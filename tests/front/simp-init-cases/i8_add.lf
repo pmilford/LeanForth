@@ -1,0 +1,9 @@
+\ Lean (pinned 4.35.0, Init): theorem case_i8_add :
+\   (127 : Int8) + 1 = -128 := by simp
+\ (Int8.reduceAdd wraps 128 to -128 (two's complement); review M2 of simp batch 3.)
+\ Expect: accepted
+theorem case_i8_add
+  127 Int8 : 1 + 128 Int8 : Neg.neg =
+:= by
+  by-simp
+end case_i8_add

@@ -1,0 +1,9 @@
+\ Lean (pinned 4.35.0, Init): theorem case_isize_toint :
+\   (5 : ISize).toInt = 5 := by simp
+\ (ISize.reduceToInt by ISize.toInt_ofNat_of_lt and mkDecideProof; review M2 of simp batch 3.)
+\ Expect: accepted
+theorem case_isize_toint
+  5 ISize : ISize.toInt 5 =
+:= by
+  by-simp
+end case_isize_toint

@@ -1,0 +1,9 @@
+\ Lean (pinned 4.35.0, Init): theorem case_u8_lit300 :
+\   (300 : UInt8) = 44 := by simp
+\ (UInt8.reduceEq after reduceCtorEq continues: 300 is no constructor's (review M1); review M2 of simp batch 3.)
+\ Expect: accepted
+theorem case_u8_lit300
+  300 UInt8 : 44 =
+:= by
+  by-simp
+end case_u8_lit300

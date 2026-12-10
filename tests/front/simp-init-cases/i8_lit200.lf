@@ -1,0 +1,9 @@
+\ Lean (pinned 4.35.0, Init): theorem case_i8_lit200 :
+\   (200 : Int8) = -56 := by simp
+\ (Int8.reduceEq: 200 is -56 (review M1); review M2 of simp batch 3.)
+\ Expect: accepted
+theorem case_i8_lit200
+  200 Int8 : 56 Int8 : Neg.neg =
+:= by
+  by-simp
+end case_i8_lit200

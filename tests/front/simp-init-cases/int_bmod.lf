@@ -1,0 +1,9 @@
+\ Lean (pinned 4.35.0, Init): theorem case_int_bmod :
+\   Int.bmod 7 4 = -1 := by simp
+\ (Int.reduceBmod: 7 bmod 4 is -1; review M2 of simp batch 3.)
+\ Expect: accepted
+theorem case_int_bmod
+  7 4 Int.bmod 1 Int : Neg.neg =
+:= by
+  by-simp
+end case_int_bmod

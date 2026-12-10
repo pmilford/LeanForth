@@ -30,10 +30,13 @@ WORK a folder for the texts and the runs.
    for each its universe parameters, type and value (review B3, second half). K counts those
    equal to all.
 
-5. The fixed cases of tests/front/simp-init-cases/ (each file's Lean twin in its first lines,
-   which pinned Lean proves: the review of simp group 4's B1 probes) run in step 2 beside the
-   texts; each must stop with error 99 (not supported yet), never be accepted with another
-   term nor refused with Lean's error. And DATA's simproc records must be
+5. The fixed cases of tests/front/simp-init-cases/ (each file's Lean twin in its first lines:
+   the review of simp group 4's B1 probes, simp batch 3's M2 twins) run in step 2 beside the
+   texts, each as its "\\ Expect:" line says (none: error 99): "error 99" must stop not
+   supported yet, never be accepted with another term nor refused with Lean's error; "error
+   N" (a wrong twin, which pinned Lean refuses: twins-wrong.lean) must stop with error N;
+   "accepted" must be accepted in step 3 with the type and value pinned Lean gives its twin
+   (twins.lean's dump, lean-terms.txt), node for node. And DATA's simproc records must be
    tests/front/simp-data/init-simprocs.fs's (each a row of simp/simprocs/guards.fs's table or
    a port): a new Lean's simproc fails the run.
 
@@ -62,7 +65,8 @@ FRAME = re.compile(r"^\s*(\S+\.fs):(\d+):\d+:\s+\d+\s+\$[0-9A-Fa-f]+\s+(\S+)")
 ERROR = re.compile(r"error (\d+) at line:col (\d+):\d+")
 WHY = re.compile(r"<why>(.*?)</why>")   # lf-defeq-why at the first unsupported throw
 SIMPROC = re.compile(r"<simproc>(.*?)</simproc>")   # lf-simproc-why: the simproc tried last
-VERDICT = re.compile(r"^(si_\d+): (accepted|rejected|unknown|unsupported)\S*")
+NAME = r"(si_\d+|case_\w+)"   # a text's theorem, or a fixed case's
+VERDICT = re.compile(NAME + r": (accepted|rejected|unknown|unsupported)\S*")
 STALE = ("(this build: ", "carry: a snapshot of verdict version",
          "this build reads snapshots of verdict versions", "newer than this build's",
          "the snapshot was refused")
@@ -189,16 +193,55 @@ CASES = ROOT / "tests/front/simp-init-cases"
 SIMPROCS = ROOT / "tests/front/simp-data/init-simprocs.fs"
 
 
+def expected(text):
+    """A fixed case's "\\ Expect:" line: "accepted", or the error code (99 when none)."""
+    m = re.search(r"^\\ Expect: (accepted|error (\d+))", text, re.M)
+    return 99 if not m else "accepted" if m.group(1) == "accepted" else int(m.group(2))
+
+
 def add_cases(work):
-    """The fixed cases, written beside the texts and added to the list: their names."""
-    names = []
+    """The fixed cases, written beside the texts and added to the list: {name: expected}. An
+    accepted case's theorem is named as its text (case_STEM), so step 3 finds it."""
+    names = {}
     for path in sorted(CASES.glob("*.lf")):
-        name = f"case_{path.stem}"
-        (work / "lf" / f"{name}.lf").write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
-        names.append(name)
+        name, text = f"case_{path.stem}", path.read_text(encoding="utf-8")
+        names[name] = expected(text)
+        if names[name] == "accepted" and f"theorem {name}\n" not in text:
+            raise Failure(f"{path}: an accepted case's theorem must be named {name}")
+        (work / "lf" / f"{name}.lf").write_text(text, encoding="utf-8")
     with open(work / "list.txt", "a", encoding="utf-8") as out:
         out.writelines(f"{work / 'lf' / n}.lf\n" for n in names)
     return names
+
+
+def lean_terms():
+    """Pinned Lean's dump of the accepted cases' twins (twins.lean): {name: row}, a row as
+    judged reads one (closed, its type and term, no helper theorems)."""
+    rows = collections.defaultdict(lambda: {"closed": True})
+    for line in (CASES / "lean-terms.txt").read_text(encoding="utf-8").splitlines():
+        m = re.match(r"^(case_\w+) (type|value) (.*)$", line)
+        if m:
+            rows[m.group(1)]["type" if m.group(2) == "type" else "term"] = m.group(3)
+    return rows
+
+
+def case_bugs(cases, ran1, checked, stopped):
+    """Each fixed case against its expectation: the BUG lines."""
+    bugs, lean = [], lean_terms()
+    for n, want in cases.items():
+        code = stopped.get(n, ran1.get(n, (-3,)))[0]
+        if want != "accepted":
+            if code != want:
+                bugs.append(f"{n}: error {code}, expected {want}")
+        elif n not in checked:
+            bugs.append(f"{n}: error {code}, expected accepted with pinned Lean's terms")
+        elif n not in lean:
+            bugs.append(f"{n}: no pinned Lean terms (lean-terms.txt)")
+        else:
+            verdict = judged(lean[n], helpers_named(n, checked[n]))
+            if verdict != "k":
+                bugs.append(f"{n}: {verdict}, expected accepted with pinned Lean's terms")
+    return bugs
 
 
 def simprocs_listed(data):
@@ -316,10 +359,10 @@ def phase2(names, ran, snapshot, data, work):
         v = VERDICT.match(line)
         if v:
             verdicts[v.group(1)] = v.group(2)
-        d = re.match(r"^(si_\d+) (type|value) (.*)$", line)
+        d = re.match(r"^" + NAME + r" (type|value) (.*)$", line)
         if d:
             dumped[d.group(1)][d.group(2)] = d.group(3)
-        h = re.match(r"^(si_\d+)\.(_simp_\S+) (type|value) (.*)$", line)
+        h = re.match(r"^" + NAME + r"\.(_simp_\S+) (type|value) (.*)$", line)
         if h:
             helpers[h.group(1)][h.group(2)][h.group(3)] = h.group(4)
     return {n: (verdicts.get(n), dumped[n].get("type"), dumped[n].get("value"), helpers[n])
@@ -422,6 +465,7 @@ def main(argv):
     cases = add_cases(work)
     ran1 = phase1(export, data, work)
     ran = [n for n in names if ran1.get(n, (-3,))[0] == 0]
+    ran += [n for n, want in cases.items() if want == "accepted" and ran1.get(n, (-3,))[0] == 0]
     checked, stopped = phase2(names, ran, snapshot, data, work)
     report = collections.OrderedDict()
     k, bugs, other_statement, unwritten = [], [], [], collections.Counter()
@@ -468,9 +512,7 @@ def main(argv):
             where = word if line == by_simp else "statement"
             errors[f"error {code} at the {where}"] += 1
             detail.setdefault(n, f"error {code} at the {where}")
-    for n in cases:
-        if ran1.get(n, (-3,))[0] != 99:
-            bugs.append(f"{n}: error {ran1.get(n, (-3,))[0]}, expected 99 (not supported yet)")
+    bugs += case_bugs(cases, ran1, checked, stopped)
     bugs += [f"simproc record {d}" for d in simprocs_listed(data)]
     lean_closed = sum(1 for r in rows if r.get("closed"))
     groups = collections.Counter()
@@ -482,7 +524,8 @@ def main(argv):
                   unsupported_groups=dict(groups.most_common()), errors=dict(errors.most_common()),
                   statement_differs=len(other_statement), not_accepted=not_accepted,
                   helpers_equal=helpers_equal,
-                  cases={n: ran1.get(n, (-3,))[0] for n in cases},
+                  cases={n: ("accepted" if n in checked else ran1.get(n, (-3,))[0])
+                         for n in cases},
                   unwritten=dict(unwritten.most_common()), accepted=k, detail=detail)
     (work / "report.json").write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n",
                                       encoding="utf-8")

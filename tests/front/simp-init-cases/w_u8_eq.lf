@@ -1,0 +1,9 @@
+\ Lean (pinned 4.35.0, Init): theorem case_w_u8_eq :
+\   (0 : UInt8) = 1 := by simp
+\ (wrong twin: UInt8.reduceEq makes it False; Lean: unsolved goals ⊢ False; review M2 of simp batch 3.)
+\ Expect: error 89
+theorem case_w_u8_eq
+  0 UInt8 : 1 =
+:= by
+  by-simp
+end case_w_u8_eq
