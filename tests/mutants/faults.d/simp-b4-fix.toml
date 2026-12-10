@@ -65,3 +65,19 @@ old = ''': al-let-below ( a b -- flag ) >r dup lf-let-value swap lf-let-body r> 
 new = ''': al-let-below ( a b -- flag ) >r dup lf-let-value swap lf-let-value r> al-both-below ;'''
 test = "$GFORTH tests/front/ac-lt.fs"
 reason = "allChildrenLt of a let (ACLt.lean:171) reads the value twice: let x := a; L2 passes as below L2 (review simp-b4 R4/m1)"
+
+[[fault]]
+id = "b4f-depth-unguarded"
+file = "src/front/ac-lt.fs"
+old = ''': al-deeper ( -- ) al-depth @ al-depth-most < 0= if outcome-full lf-must then 1 al-depth +! ;'''
+new = ''': al-deeper ( -- ) 1 al-depth +! ;'''
+test = "$GFORTH tests/front/ac-lt.fs"
+reason = "no depth guard: a lopsided term 100000 levels deep overflows the host's return stack (THROW -5, an internal fault at the command line) where full is the answer"
+
+[[fault]]
+id = "b4f-depth-never-back"
+file = "src/front/ac-lt.fs"
+old = ''':noname ( a b -- flag ) al-deeper al-lt-here -1 al-depth +! ; is al-lt'''
+new = ''':noname ( a b -- flag ) al-deeper al-lt-here ; is al-lt'''
+test = "$GFORTH tests/front/ac-lt.fs"
+reason = "the depth count never given back after an lt returns: it counts calls, not nesting, so a broad but shallow comparison ends full"

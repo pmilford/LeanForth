@@ -38,11 +38,13 @@
 \ Each lpo step spends one step of the Meta budget (Lean's checkSystem,
 \ ACLt.lean:178): a comparison that runs long ends exhausted.
 \ The recursion is Lean's, on the host's stacks: its depth is the
-\ terms' depth (plan task 6.2.0 lists such walks).
+\ terms' depth (plan task 6.2.0 lists such walks); past al-depth-most
+\ nested lt calls the call ends full, never a host stack overflow.
 \ Throws as meta-must.fs's words do. Untrusted: the order only chooses
 \ whether simp rewrites; the kernel checks the proof. State: the cell
-\ al-mode (the mode of the call under way) and the memo al-masks (each
-\ head's instance mask, made and freed by each call), in the checker
+\ al-mode (the mode of the call under way), the cell al-depth (its lt
+\ calls under way) and the memo al-masks (each head's instance mask,
+\ made and freed by each call), in the checker
 \ context (ADR 0009), given back after each call, a throw included.
 \ Example: with a and b free variables, a older,
 \   a b ( k b a ) ( k a b ) lf-ac-reduce-simple lf-ac-lt  gives false
@@ -78,6 +80,13 @@ require ../present/print-analysis.fs
 0 constant lf-ac-reduce   1 constant lf-ac-reduce-simple   2 constant lf-ac-reduce-none
 1 cells context-record: al-mode
 /memo context-record: al-masks   \ each head's instance mask, for one call
+1 cells context-record: al-depth   \ lt calls under way, for one call
+\ Host stacks: an lt level holds at most about 12 return-stack cells (an
+\ application's argument loop); 200 levels fit Gforth's default return
+\ stack of 3968 cells with room for the callers, and jobs' workers are
+\ asked for that much (lib/context.fs's context-need).
+200 constant al-depth-most
+64 al-depth-most 12 * context-need
 
 defer al-lt ( a b -- flag )
 \ lt a b, else lt b a: 1, -1, or 0 when neither (ltPair's and ltApp's tests).
@@ -212,13 +221,19 @@ constant al-weights
   2dup al-weights< if 2drop true exit then al-lex-same ;
 \ lt: equal terms are not below; annotations taken off; a, then b, reduced.
 : al-stripped ( a b -- a' b' ) lf-annot-strip swap lf-annot-strip swap ;
-:noname ( a b -- flag )
+: al-lt-here ( a b -- flag )
   al-stripped 2dup lf-eqv! if 2drop false exit then
-  swap al-reduce swap al-reduce al-lpo ; is al-lt
+  swap al-reduce swap al-reduce al-lpo ;
+\ Each lt one level deeper on the host's return stack: past
+\ al-depth-most levels the call ends full (Lean's lt recurses on the
+\ native stack, which a deep enough term overflows: a crash there).
+: al-deeper ( -- ) al-depth @ al-depth-most < 0= if outcome-full lf-must then 1 al-depth +! ;
+:noname ( a b -- flag ) al-deeper al-lt-here -1 al-depth +! ; is al-lt
 \ The masks' memo made for the call and freed after it, a throw included
 \ (made or not: a memo the heap refused finds nothing and keeps nothing).
+: al-guarded ( a b -- flag ) ['] al-lt 0 al-depth cell-with ;
 : al-run ( a b -- flag )
-  2 1 al-masks memo-init drop ['] al-lt catch al-masks memo-free throw ;
+  2 1 al-masks memo-init drop ['] al-guarded catch al-masks memo-free throw ;
 : lf-ac-lt ( a b mode -- flag ) ['] al-run swap al-mode cell-with ;
 
 base !   \ the BASE this file was loaded with

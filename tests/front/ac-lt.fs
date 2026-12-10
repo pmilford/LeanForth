@@ -189,6 +189,20 @@ T{ fuel-least swap 2 > lf-meta-budget -> deep lt true lf-meta-default-budget }T
 T{ 0 ' lt-pass heap-sweep swept? -> true }T
 T{ al-masks memo-live? -> false }T
 
+\ ---- The depth guard: a lopsided term whose comparison recurses one lt
+\ per level (k (k ... a a) a, and projections, against fun x => x: each
+\ child is lighter, so allChildrenLt walks down) is answered below
+\ al-depth-most nested lt calls (a level nests one, and its first
+\ argument's test two more) and ends full past them, never a host
+\ return-stack overflow (THROW -5); the count is put back after a call
+\ and a throw.
+: apps ( n -- t ) a swap 0 ?do a k2 loop ;
+: projs ( n -- t ) a swap 0 ?do 0 proj loop ;
+: idlam ( -- t ) nat 0 bvar lam ;
+T{ al-depth-most 3 - apps idlam lt al-depth-most 3 - projs idlam lt -> true true }T
+T{ al-depth-most apps idlam refused 100000 projs idlam refused al-depth @
+   -> outcome-full outcome-full 0 }T
+
 T{ depth -> 0 }T
 cr .( ac-lt.fs: all tests passed) cr
 bye
