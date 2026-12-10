@@ -298,6 +298,9 @@ T{ mem-c lf-congr-simp-kinds 5 kinds
 \ Prop is a proof (Lean: true).
 s" outParam" fresh prop lf-mk-app s" x" binder constant x0
 T{ x0 lf-meta-is-prop -> true outcome-ok }T
+\ A type in Sort's legacy numeric form is refused, its level not read.
+0 lf-term-sort drop s" xs" binder constant xs0
+T{ xs0 lf-meta-is-prop -> false outcome-unsupported }T
 \ GetElem?.getElem? [GetElem? coll idx elem valid]: valid, a function at
 \ an out-parameter position, is a higher-order out-parameter (Lean:
 \ ho=true on parameter 3). Simp's facts do not read it (its kinds fixed

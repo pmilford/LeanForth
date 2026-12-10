@@ -1,0 +1,70 @@
+# Planted faults of simp batch 4, task F (getFunInfo exact, for simp's congruence): the
+# telescope's whnf at least at default transparency (FunInfo.lean:77-79), isProp's whnfD
+# (InferType.lean:323-332) and the higher-order out-parameter rule (FunInfo.lean:119-132).
+
+# ---- fun-info.fs: forallBoundedTelescope's whnf
+[[fault]]
+id = "sb4f-telescope-whnf-reducible"
+file = "src/front/fun-info.fs"
+old = ''': fi-whnf ( e -- e' outcome ) ['] lf-meta-whnf lf-tr-default lf-with-at-least ;'''
+new = ''': fi-whnf ( e -- e' outcome ) ['] lf-meta-whnf lf-tr-reducible lf-with-at-least ;'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "getFunInfo's whnf at the ambient reducible transparency: h : Not p stays Not p, no pi, where Lean's withAtLeastTransparency default unfolds it to p -> False (one parameter)"
+
+[[fault]]
+id = "sb4f-telescope-whnf-core"
+file = "src/front/fun-info.fs"
+old = '''  >r dup fi-whnf ok-then? 0= if nip -1 swap r> swap false swap exit then'''
+new = '''  >r dup lf-whnf-core ok-then? 0= if nip -1 swap r> swap false swap exit then'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "the telescope's whnf without delta: Not p ends the telescope with no parameter, where Lean's whnf makes the pi p -> False"
+
+[[fault]]
+id = "sb4f-telescope-result-reduced"
+file = "src/front/fun-info.fs"
+old = '''  dup lf-term-pi? if nip -1 fi-src ! true else drop false then ;'''
+new = '''  dup lf-term-pi? if nip -1 fi-src ! true else nip false then ;'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "the result type taken after whnf (List Int) where Lean's forallBoundedTelescope (whnfType false) hands on the type as it was (Coeffs)"
+
+# ---- fun-info.fs: isProp's whnfD
+[[fault]]
+id = "sb4f-is-prop-whnf-core"
+file = "src/front/fun-info.fs"
+old = '''  lf-meta-whnf-d ok-then? if fi-sort-prop else false swap then ;'''
+new = '''  lf-whnf-core ok-then? if fi-sort-prop else false swap then ;'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "isProp's whnfD without delta: x : outParam Prop answers no proof, where Lean's whnfD unfolds outParam to Prop"
+
+[[fault]]
+id = "sb4f-legacy-sort-no-prop"
+file = "src/front/fun-info.fs"
+old = '''  lf-tag-sort lf-term-tag? if false outcome-unsupported else false outcome-ok then ;'''
+new = '''  drop false outcome-ok ;'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "a Sort in the legacy numeric form read as no Prop instead of refused (its level is not read)"
+
+# ---- fun-info.fs: higher-order out-parameters
+[[fault]]
+id = "sb4f-out-position-inverted"
+file = "src/front/fun-info.fs"
+old = '''  fi-state fi-class @ dup 0< if 2drop true else elab-class-out-params cells-has? then ;'''
+new = '''  fi-state fi-class @ dup 0< if 2drop true else elab-class-out-params cells-has? 0= then ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "the out-parameter position test inverted: HAdd Nat Nat fu (fu at out-parameter 2) not flagged, HAdd fu Nat Nat (position 0) flagged"
+
+[[fault]]
+id = "sb4f-any-class-ho"
+file = "src/front/fun-info.fs"
+old = '''  dup fi-ho-at -1 fi-args-ho? ok-then? if if fi-ho-inst else drop false outcome-ok then'''
+new = '''  dup fi-ho-at -1 fi-args-ho? ok-then? if if drop true outcome-ok else drop false outcome-ok then'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "the old guess back: any function argument of a non-explicit parameter's type flags it, so Bind.bind ([Bind m], no out-parameters) is refused where Lean sets no flag"
+
+[[fault]]
+id = "sb4f-earlier-any-arg"
+file = "src/front/fun-info.fs"
+old = '''  dup fi-state fi-at @ fi-earlier?'''
+new = '''  dup lf-term-tag@ lf-tag-fvar ='''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "a free variable at an out-parameter position taken for a parameter although it is none of the telescope's (FunInfo.lean:129, fvars.idxOf? none)"

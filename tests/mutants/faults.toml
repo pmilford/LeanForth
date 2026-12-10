@@ -21281,7 +21281,7 @@ id = "cf2-meta-param-swapped"
 file = "src/front/fun-info.fs"
 old = ''': lf-meta-param ( i -- kind prop ) fi-params slab-at cell-pair@ ;'''
 new = ''': lf-meta-param ( i -- kind prop ) fi-params slab-at 2@ ;'''
-test = "$GFORTH tests/front/elab.fs"
+test = "$GFORTH tests/front/defeq.fs"
 reason = "cleanup-families-2 (pair reads in memory order): a parameter's binder kind and prop flag read crosswise"
 
 [[fault]]

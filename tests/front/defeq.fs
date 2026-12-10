@@ -420,8 +420,14 @@ T{ hadd-k nat app nat app fu app lf-binder-implicit ho-run
    -> outcome-ok outcome-unsupported outcome-unsupported }T
 T{ hadd-k fu app nat app nat app lf-binder-instance ho-run
    -> outcome-ok outcome-ok outcome-ok }T
-\ An explicit h is no instance (FunInfo.lean:111): no flag.
+\ An explicit h is no instance (FunInfo.lean:111): no flag. A function
+\ at the out-parameter position that is no parameter of the telescope
+\ (fvars.idxOf? none, FunInfo.lean:129): no flag.
 T{ hadd-k nat app nat app fu app lf-binder-default ho-run -> outcome-ok outcome-ok outcome-ok }T
+: hadd-other ( -- outcome outcome outcome )
+  lf-term-mark >r nat>nat lf-lctx-local made hadd-k nat app nat app swap app
+  lf-binder-instance ho-run r> lf-lctx-drop ;
+T{ hadd-other lf-lctx-count @ -> outcome-ok outcome-ok outcome-ok lctx0 }T
 \ isProofQuick through a head's arguments: Eq.refl's type ends in Prop,
 \ id's in its type argument (Nat, never zero), HAdd.hAdd's in an outParam.
 : id-k ( -- t ) lv1 1 s" id" cn nat app fk app ;
