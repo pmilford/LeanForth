@@ -3197,6 +3197,16 @@ the rewrite's proof, the old instance and `instDecidableEqNat b 0`
 (`tests/front/tactics/simp-3/simp-decide.lf`, its term equal to Lean's
 node for node).
 
+The argument kinds (which arguments are rewritten, which stay fixed)
+come from Lean's `getFunInfo` facts of the function, computed as Lean
+computes them (`src/front/fun-info.fs`, simp batch 4): a result type
+that is a definition is unfolded to look for more parameters
+(`Lean.Omega.Coeffs.ofList xs`), a proof test unfolds `outParam`
+(`a ∈ l`, `Membership.mem`), and a class argument that is a function
+(`GetElem?`'s `valid`, `[Monad m]`) no longer stops simp; only the
+unifier, which would order such arguments differently, still refuses
+the function whose class has a function among its out-parameters.
+
 **Running it.** The theorems `by-simp-only[ ]` can use are those of the
 library the file is checked against. The test library is
 `tests/front/simp-slice.ndjson`, cut from Lean's `Init` from the roots in
@@ -3280,7 +3290,10 @@ each):
 - a rewrite Lean proves with an automatic congruence theorem the
   library does not hold (Lean then makes it in the user's file), whose
   argument kinds differ from the ones Lean computes, of a function that
-  is a local variable, or with a proof argument whose type the rewrite
+  is a local variable (its type's binder kinds are not read from the
+  shared term store), of a function whose further parameters only
+  unfolding its result type shows (`h : ¬p` applied to a proof), or
+  with a proof argument whose type the rewrite
   changes (Lean's casts); an instance the theorem needs that is not
   found (Lean then takes another way);
   a congruence lemma that is an `↔`, or whose hypothesis's right side
