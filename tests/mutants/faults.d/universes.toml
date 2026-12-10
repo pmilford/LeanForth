@@ -195,8 +195,10 @@ reason = "second statement re-check B2: a constant's level with no metavariable 
 [[fault]]
 id = "n1-named-sort-mvar-skipped"
 file = "src/front/mvars.fs"
-old = '''  dup mv-kept? if exit then ['] mv-level-image lf-meta-sort-remap mv-refuse ;'''
-new = '''  mv-named? if exit then ['] mv-level-image lf-meta-sort-remap mv-refuse ;'''
+old = ''': mv-sort-build ( node -- image )
+  dup mv-kept? if exit then'''
+new = ''': mv-sort-build ( node -- image )
+  mv-named? if exit then'''
 test = "$GFORTH tests/front/front.fs"
 reason = "second statement re-check B2: a Sort whose level holds a metavariable kept by levelMVarToParam (Sort (max (succ ?x) 1) stays where Lean visits it)"
 

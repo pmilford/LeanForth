@@ -920,9 +920,11 @@ end-structure
 : mv-kept? ( node -- flag )
   mv-named? if lf-leaf-level-mvar? mv-refuse 0= else drop false then ;
 : mv-sort-build ( node -- image )
-  dup mv-kept? if exit then ['] mv-level-image lf-meta-sort-remap mv-refuse ;
+  dup mv-kept? if exit then
+  ['] mv-level-image lf-meta-sort-remap mv-refuse ;
 : mv-const-build ( node -- image )
-  dup mv-kept? if exit then ['] mv-level-image lf-meta-const-remap mv-refuse ;
+  dup mv-kept? if exit then
+  ['] mv-level-image lf-meta-const-remap mv-refuse ;
 : mv-leaf-build ( node walk -- image )
   over mv-value-of if swap dw-image nip else drop then ;
 : mv-leaf-kind ( node walk -- image )

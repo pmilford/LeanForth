@@ -53,8 +53,8 @@ reason = "a head's kept mask read wrong on its second use in one call: HAdd.hAdd
 [[fault]]
 id = "b4f-memo-kept"
 file = "src/front/ac-lt.fs"
-old = '''  2 1 al-masks memo-init drop ['] al-lt catch al-masks memo-free throw ;'''
-new = '''  2 1 al-masks memo-init drop ['] al-lt catch throw ;'''
+old = '''  2 1 al-masks memo-init drop ['] al-guarded catch al-masks memo-free throw ;'''
+new = '''  2 1 al-masks memo-init drop ['] al-guarded catch throw ;'''
 test = "$GFORTH tests/front/ac-lt.fs"
 reason = "the masks' memo not freed after a call: its heap blocks stay (and the next call's memo-init writes over a live memo)"
 
