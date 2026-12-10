@@ -33,8 +33,9 @@
 \ sf-cells cells (lit-values.fs's lf-lit-with-arena), freed after it: a
 \ value beyond it is full, never an answer. Throws as meta-must.fs's
 \ words do. Untrusted: a simproc only proposes a step; the kernel checks
-\ every term and proof. State: none; the entries, records and rows are
-\ laid while loading and only read after.
+\ every term and proof. State: none; the entries, records, names and
+\ rows are laid while loading (a row after a context is made aborts) and
+\ only read after.
 \ Loads in decimal whatever BASE is, then restores it.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
@@ -123,21 +124,21 @@ end-structure
 : sfe-kind ( entry -- n pre? dsimproc? ) dup sfe-n @ false rot sfe-dsimp @ ;
 
 \ ---- Laying a type's rows: the record, then the row (simprocs.fs's
-\ lf-simproc-row) named T.tail; two buffers for the names while loading.
-create sf-buf1 64 chars allot   create sf-buf2 64 chars allot
-: sf-put ( c-addr u addr -- addr' ) 2dup + >r swap move r> ;
-: sf-join ( c-addr u c-addr2 u2 buf -- buf u3 )
-  dup >r >r 2swap r> sf-put sf-put r@ - r> swap ;
+\ lf-simproc-row) named T.tail; the names T.tail and T.decl joined in
+\ data space (no buffer: review B3), only while loading - a row after a
+\ context is made aborts first (simprocs.fs's sp-open).
+: sf-dotted, ( c-addr u type -- c-addr' u' )
+  here >r lf-lit-type-name bytes, bytes, r> here over - ;
 : sf-dotted? ( c-addr u -- flag ) 1 min s" ." compare 0= ;
-: sf-decl ( c-addr u c-addr2 u2 -- c-addr3 u3 )
-  2over sf-dotted? if 2swap sf-buf1 sf-join else 2drop then ;
-: sf-names ( entry type -- c-addr u c-addr2 u2 ) lf-lit-type-name rot >r 2dup
-  r@ sfe-decl count 2swap sf-decl 2swap r> sfe-tail count sf-buf2 sf-join ;
+: sf-decl ( c-addr u type -- c-addr' u' )
+  >r 2dup sf-dotted? r> swap if sf-dotted, else drop then ;
+: sf-names ( entry type -- c-addr u c-addr2 u2 )
+  over sfe-decl count 2 pick sf-decl 2swap swap sfe-tail count rot sf-dotted, ;
 : sf-in-out ( entry type -- )   \ the entry's types, 0 the row's own
   over sfe-in @ over first-nonzero , swap sfe-out @ swap first-nonzero , ;
 : sf-rec, ( entry type -- rec ) align here >r over sfe-read @ , over sfe-make @ ,
   over >r sf-in-out r> sfe-op @ , r> ;
-: sf-row ( entry type -- ) 2dup sf-names 2>r 2>r over sfe-body @ -rot
+: sf-row ( entry type -- ) sp-open 2dup sf-names 2>r 2>r over sfe-body @ -rot
   over >r sf-rec, r> sfe-kind 2r> 2r> lf-simproc-row ;
 : sf-declare ( type list -- )
   begin dup sfe-body @ while 2dup swap sf-row sfe-next repeat 2drop ;

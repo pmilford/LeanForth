@@ -1,0 +1,53 @@
+# Planted faults of the fixes of simp batch 3's Forth review
+# (docs/development/forth-reviews/2026-12-10-simp-batch-3.md): the library
+# words bytes-put, bytes, and limbs-bits (B1-B3), the sealed rows of the
+# fixed-width simprocs and the literal types (B3), litToCtor in
+# reduceCtorEq's guard (M1).
+
+[[fault]]
+id = "b3f-bytes-put-start"
+file = "src/lib/bytes.fs"
+old = ''': bytes-put ( c-addr u addr -- addr' ) 2dup + >r swap move r> ;'''
+new = ''': bytes-put ( c-addr u addr -- addr' ) dup >r swap move r> ;'''
+test = "$GFORTH tests/lib/bytes.fs"
+reason = "bytes-put gives the address it started at, so a joined text overwrites its own first part"
+
+[[fault]]
+id = "b3f-bytes-comma-no-allot"
+file = "src/lib/bounds.fs"
+old = ''': bytes, ( c-addr u -- ) here swap dup allot move ;'''
+new = ''': bytes, ( c-addr u -- ) here swap move ;'''
+test = "$GFORTH tests/lib/bytes.fs"
+reason = "bytes, writes past here without allotting: the next definition overwrites the text"
+
+[[fault]]
+id = "b3f-limbs-bits-empty"
+file = "src/lib/bignum.fs"
+old = '''  dup 0= if nip exit then 1- tuck cells + @ bit-length swap limb-bits * + ;'''
+new = '''  dup 0= if 2drop 1 exit then 1- tuck cells + @ bit-length swap limb-bits * + ;'''
+test = "$GFORTH tests/lib/bignum.fs"
+reason = "no limbs (the number 0) read as one bit: 0 < 2^0 no longer holds"
+
+[[fault]]
+id = "b3f-sf-row-unsealed"
+file = "src/front/simp/simprocs/fixed.fs"
+old = ''': sf-row ( entry type -- ) sp-open 2dup sf-names 2>r 2>r over sfe-body @ -rot'''
+new = ''': sf-row ( entry type -- ) 2dup sf-names 2>r 2>r over sfe-body @ -rot'''
+test = "$GFORTH tests/front/tactics/simp-procs/fixed.fs"
+reason = "review B3: a type's rows after context-new lay their names in data space before lf-simproc-row aborts"
+
+[[fault]]
+id = "b3f-lv-row-unsealed"
+file = "src/front/num/lit-values.fs"
+old = '''  lv-open parse-name lv-types name-entry align swap , , parse-name counted, ;'''
+new = '''  parse-name lv-types name-entry align swap , , parse-name counted, ;'''
+test = "$GFORTH tests/front/lit-values.fs"
+reason = "review B3: a literal type laid after context-new writes the shared table"
+
+[[fault]]
+id = "b3f-sf-decl-undotted"
+file = "src/front/simp/simprocs/fixed.fs"
+old = '''  >r 2dup sf-dotted? r> swap if sf-dotted, else drop then ;'''
+new = '''  >r 2dup sf-dotted? r> swap if drop else drop then ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/fixed.fs"
+reason = "a row's declaration .ofNatLT kept without its type: the simproc keyed on no constant"

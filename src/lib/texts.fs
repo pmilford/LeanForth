@@ -38,11 +38,13 @@
 \ Interface: texts-begin texts+ text, texts-end text-next texts-find
 \ texts-index texts-at.
 \ State: none of its own; a table is dictionary space laid down while
-\ loading. Requires portability.fs and module.fs; helpers are private in
-\ lf-lib-private (ADR 0010). Loads in decimal whatever BASE is.
+\ loading. Requires portability.fs, bounds.fs (bytes,) and module.fs;
+\ helpers are private in lf-lib-private (ADR 0010). Loads in decimal
+\ whatever BASE is.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./portability.fs
+require ./bounds.fs
 require ./module.fs
 
 lf-lib-private module-open
@@ -57,7 +59,7 @@ lf-lib-private module-open
 
 lf-lib set-current
 : texts-begin ( -- table ) align here ;
-: text, ( c-addr u -- ) text-room dup c, here swap chars dup allot move ;
+: text, ( c-addr u -- ) text-room dup c, bytes, ;
 \ Lay down every text on the rest of the line, up to a \ comment.
 : texts+ ( "text ..." -- ) begin texts-word dup while text, repeat 2drop ;
 : texts-end ( -- ) 0 c, align ;

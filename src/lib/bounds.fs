@@ -7,7 +7,7 @@
 \ range-at in-ranges? cells-zero? cells= index? cells-index cells-has?
 \ cells-each cell-at@ pair-at record-at first-nonzero ascii-upper?
 \ first-or-second one-of2? one-of3? cell-tally cell-spend? epoch+ d+! d-floor
-\ timed cell-with cell-counted, cell-count cell-counted! cell-counted+!
+\ timed cell-with bytes, cell-counted, cell-count cell-counted! cell-counted+!
 \ cell-counted-left cell-counted+?. Requires portability.fs, outcome.fs
 \ (any?, 2dup-under) and module.fs; helpers are private in lf-lib-private
 \ (ADR 0010).
@@ -154,8 +154,11 @@ lf-lib set-current
 \ (its length in a cell, then its bytes), then aligns: for tables of
 \ names and messages built while loading. cell-count reads one back: the
 \ address after the count and the count, as COUNT gives a counted
-\ string's (unchecked: addr holds such a record).
-: cell-counted, ( c-addr u -- ) dup , here swap dup allot move align ;
+\ string's (unchecked: addr holds such a record). bytes, compiles the
+\ bytes alone, unaligned (a text laid in parts, as a name joined while
+\ loading: simp/simprocs/fixed.fs's sf-dotted,).
+: bytes, ( c-addr u -- ) here swap dup allot move ;
+: cell-counted, ( c-addr u -- ) dup , bytes, align ;
 : cell-count ( addr -- addr' n ) dup cell+ swap @ ;
 \ The same as a buffer of room bytes after its count cell (a record's
 \ text field): cell-counted! puts the text c-addr u in it (true; false,

@@ -169,5 +169,12 @@ T{ arena-runs fulls @ 0> bad @ -> true 0 }T
 \ sweep refuses none. Every term store room: full or the answer.
 T{ e200 ' try-pass heap-sweep e200 ' try-pass room-sweep swept? -> 0 0 true }T
 
+\ ---- 5. Sealed (review B3), last, as a context made seals the table:
+\ a row then aborts before it writes, data space and the table unchanged.
+: late-type ( -- ior ) s" 8 lv-unsigned: Late8 Late8.instOfNat" ['] evaluate catch
+  dup if nip nip then ;
+context-new throw constant sealed-context
+T{ context-sealed? here late-type here rot = s" Late8" lf-lit-type -> true -2 true 0 }T
+
 .( lit-values.fs: all tests passed) cr
 bye

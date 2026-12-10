@@ -221,5 +221,15 @@ T{ p23 lf-mk-decide-proof 1 lf-meta-app-arg p23 lf-mk-decide lf-term-second@ sam
 : pass-add ( e -- e' outcome ) ['] add-e caught ;
 i8 100 ofn 50 ofn s" HAdd.hAdd" bin constant e150
 T{ e150 ' pass-add heap-sweep swept? e150 ' pass-add room-sweep swept? -> true true }T
+
+\ ---- 4. Sealed (review B3), last, as a context made seals the tables: a
+\ type's rows then abort before they write (sf-row's sp-open), no name
+\ laid and no row added.
+: late-rows ( -- ior ) s" UInt8" ['] sf-uint catch dup if nip nip then ;
+variable rows#   : row+ ( entry -- ) drop 1 rows# +! ;
+: rows-now ( -- n ) 0 rows# ! sp-ports ['] row+ name-table-each rows# @ ;
+rows-now constant rows0
+context-new throw constant sealed-context
+T{ context-sealed? here late-rows here rot = rows-now rows0 = -> true -2 true true }T
 .( fixed.fs: all tests passed) cr
 bye

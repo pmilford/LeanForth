@@ -724,9 +724,8 @@ create ed-reason-names  s" erased" counted, s" not_exported" counted, 0 0 counte
 : elab-add-kind42 ( form clear c-addr u -- kind ) 2 ed-check-order ed-add 2 ed-level! ;
 \ The kinds of formats 3 and 3.1, which have no binder_kinds: the table's
 \ entries before it, copied when loaded.
-: ed-table-copy, ( addr u -- ) here swap dup allot move ;
 create ed-v3-kinds
-  ed-kind-names elab-binders ed-kind-name over - ed-table-copy, 0 0 counted,
+  ed-kind-names elab-binders ed-kind-name over - bytes, 0 0 counted,
 
 \ ---- Members of the object value: shape? holds when it has each of the
 \ table's keys once and no other member, where the keys after an entry

@@ -17,8 +17,8 @@
 \ - lf-int-value? ( e -- lit neg? true | false ): getIntValue?: an
 \   OfNat.ofNat of Int (neg? false) or the Neg.neg of one (true): lit or
 \   -lit.
-\ - lf-lit-bits ( lit -- n ): a literal's bit length, 0 for 0;
-\   lf-lit-below-pow2? ( v n -- flag ): v < 2^n, for literals v and n.
+\ - lf-lit-below-pow2? ( v n -- flag ): v < 2^n, for literals v and n
+\   (by core/literals.fs's lf-lit-bits, the bit length).
 \ The table: a row per type of Lean's two macros, unsigned UInt8-64
 \ (declare_uint_simprocs, UInt.lean:94-100) and signed Int8-64
 \ (declare_sint_simprocs, SInt.lean:120-126), and Int (no width, signed),
@@ -51,13 +51,15 @@
 \   ar lf-lit-arena-free   \ prints -56
 \ Throws as meta-must.fs's words do: full when the arena or a store has
 \ no room. Untrusted: a caller proposes terms the kernel checks. State:
-\ none; the table is laid while loading and only read after. Loads in
+\ none; the table is laid while loading (a row after a context is made
+\ aborts) and only read after. Loads in
 \ decimal whatever BASE is, then restores it.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../../lib/lib.fs
 require ../../lib/bytes.fs
 require ../../lib/name-table.fs
+require ../../lib/context.fs
 require ../../lib/bigint.fs
 require ../../core/terms.fs
 require ../../core/literals.fs
@@ -93,12 +95,8 @@ require ../nat-offset.fs
   count lf-neg-of-nat-value? if true true else false then ;
 : lf-int-value? ( e -- lit neg? true | false ) c" Int" lv-signed-value? ;
 
-\ ---- Bit lengths (lib/bignum.fs's bit-length of the top limb, past the
-\ limbs below it).
-: lv-top ( addr n -- u n ) 1- tuck cells + @ swap ;
-: lf-lit-bits ( lit -- n )
-  lf-lit-vector dup 0= if nip exit then lv-top limb-bits * swap bit-length + ;
-\ A width of more than one limb is beyond any literal's length.
+\ ---- v < 2^n (core/literals.fs's lf-lit-bits); a width of more than
+\ one limb is beyond any literal's length.
 : lf-lit-below-pow2? ( v n -- flag )
   dup lf-lit-small? if lf-lit-cell swap lf-lit-bits u< 0= else 2drop true then ;
 
@@ -108,8 +106,11 @@ begin-structure /lv-row
   field: lv-width   field: lv-signed
 end-structure
 align here 0 , 0 , constant lv-types   \ a name table (lib/name-table.fs)
+\ Rows are laid only while loading: one after a context is made (lib/
+\ context.fs's context-sealed?) aborts before it writes (review B3).
+: lv-open ( -- ) context-sealed? abort" lit-values: a type after context-new" ;
 : lv-row ( width signed? "type" "instOfNat" -- )
-  parse-name lv-types name-entry align swap , , parse-name counted, ;
+  lv-open parse-name lv-types name-entry align swap , , parse-name counted, ;
 : lv-unsigned: ( width "type" "instOfNat" -- ) false lv-row s" " counted, ;
 : lv-signed: ( width "type" "instOfNat" "instNeg" -- ) true lv-row parse-name counted, ;
 0  lv-signed:   Int    instOfNat       Int.instNegInt

@@ -121,9 +121,7 @@ require ./terms.fs
 : nop-eq ( x y arena -- flag outcome ) drop big= outcome-ok ;
 : nop-le ( x y arena -- flag outcome ) drop big<= outcome-ok ;
 
-\ The bits of a literal, and whether it is 0 or 1.
-: nop-bits ( lit -- n )
-  lf-lit-vector dup 0= if nip exit then 1- tuck cells + @ bit-length swap limb-bits * + ;
+\ Whether a literal is 0 or 1 (its bits: literals.fs's lf-lit-bits).
 : nop-unit? ( lit -- flag ) 1 lf-lit-u> 0= ;
 \ Bits estimated for a result, an estimate over the limit being full; a
 \ count of more than one cell or past the limit is over it at once.
@@ -145,7 +143,7 @@ require ./terms.fs
 \ result's bits (at most bits(a) * e), an exponent of more than a cell
 \ over the limit.
 : nop-pow-bits ( a b -- a b bits )
-  over nop-bits over lf-lit-cell u*? 0= if drop -1 then ;
+  over lf-lit-bits over lf-lit-cell u*? 0= if drop -1 then ;
 : nop-pow ( a b -- node outcome )
   over nop-unit? if ['] big-pow nop-std exit then
   dup lf-lit-small? 0= if 2drop nop-too-big exit then
@@ -155,7 +153,7 @@ require ./terms.fs
 : nop-shl ( a b -- node outcome )
   over lf-term-second@ 0= if ['] big-lshift nop-std exit then
   dup nop-count-over? if 2drop nop-too-big exit then
-  over nop-bits over lf-lit-cell + dup nop-over? if drop 2drop nop-too-big exit then
+  over lf-lit-bits over lf-lit-cell + dup nop-over? if drop 2drop nop-too-big exit then
   ['] big-lshift swap nop-sized ;
 
 : nop-add ( a b -- node outcome ) ['] big+ nop-std ;

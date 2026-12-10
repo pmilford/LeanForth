@@ -78,6 +78,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/lib.fs
+require ../lib/bytes.fs
 require ../lib/slab.fs
 require ./elab-data.fs
 require ./simp-data.fs
@@ -223,7 +224,7 @@ ssu-form ' ssu-clear s" simp_unfold" elab-add-kind41 constant simp-unfold-kind
 : ssn-rec ( -- addr ) ss-procs slab-last ;
 \ A part's text, after a dot when a part came before, in one claim.
 : ssn-sep ( -- n ) ssn-rec ssp-name-u @ 0<> 1 and ;
-: ssn-dot ( addr -- addr' ) s" ." rot 2dup + >r swap move r> ;
+: ssn-dot ( addr -- addr' ) s" ." rot bytes-put ;
 : ssn-put ( c-addr u addr -- ) ssn-sep if ssn-dot then swap move ;
 : ssn-move ( c-addr u i -- outcome )
   ss-names slab-at over ssn-sep + >r ssn-put r> ssn-rec ssp-name-u +! outcome-ok ;

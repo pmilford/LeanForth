@@ -422,7 +422,7 @@ end-structure
   skip-zeros dup 20 > if 2drop false exit then
   dup 20 = if 2dup s" 18446744073709551616" compare 0> if 2drop false exit then then
   digits>u 0= if max-n then true ;
-: put-text ( dst addr n -- dst' ) rot 2dup + >r swap move r> ;
+: put-text ( dst addr n -- dst' ) rot bytes-put ;
 : put-zeros ( dst n -- dst' ) 2dup [char] 0 fill + ;
 : frac-length ( number -- d ) num-frac @ ;
 : scratch-fits? ( number zeros -- flag )

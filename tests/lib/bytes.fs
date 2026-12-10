@@ -141,6 +141,12 @@ T{ here aligned here = -> true }T
 create long-name 256 allot
 T{ long-name 255 counted, here aligned here = -> true }T
 T{ long-name 256 ' counted, catch nip nip -> -2 }T
+\ bytes-put puts the bytes at addr and gives the address after them;
+\ none leaves addr; overlap moves as MOVE does.
+create joined 16 allot
+T{ s" ab" joined bytes-put s" .c" rot bytes-put joined - joined 4 s" ab.c" compare -> 4 0 }T
+T{ s" xyz" drop 0 joined bytes-put joined = -> true }T
+T{ joined 3 joined 1+ bytes-put joined 4 + = joined 4 s" aab." compare -> true 0 }T
 \ counted-next steps from one counted string of a table to the next.
 create two-names s" ab" counted, s" " counted, s" xyz" counted,  here constant names-end
 T{ two-names counted-next count s" " compare -> 0 }T
@@ -152,6 +158,10 @@ T{ two-names 2 counted-nth count s" xyz" compare two-names 3 counted-nth names-e
 \ counted-or-empty (reuse-out-2): a counted string's text, empty for 0.
 T{ greeting counted-or-empty s" hello" compare 0 counted-or-empty nip -> 0 0 }T
 T{ 0 ' counted-or-empty rs-checked nip -> 0 }T
+\ bytes, (bounds.fs): the bytes alone at here, unaligned; none lays none.
+create laid s" ab" bytes, s" c" bytes,  here constant laid-end  align
+T{ laid 3 s" abc" compare laid-end laid - -> 0 3 }T
+T{ here s" xyz" drop 0 bytes, here = -> true }T
 \ cell-counted, (reuse-out-2): the length in a cell, any length, aligned;
 \ bounds.fs's cell-count reads it back.
 create cell-texts s" ab" cell-counted, s" " cell-counted, long-name 256 cell-counted,

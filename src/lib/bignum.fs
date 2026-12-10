@@ -104,7 +104,7 @@
 \
 \ Interface: arenas /big-arena big-arena-init big-limit! big-lean-bits
 \ big-max-limit big-mark big-release arena-claim; numbers big-limbs
-\ big-vector big-valid? big-live? big-bits limb-bits bit-length; u>big
+\ big-vector big-valid? big-live? limbs-bits big-bits limb-bits bit-length; u>big
 \ big>u decimal>big big>decimal; big-compare big= big<=; big+ big- big*
 \ big/ big-mod big-gcd big-and big-or big-xor big-lshift big-rshift
 \ big-pow. Requires bits.fs, bounds.fs, decimal.fs, outcome.fs,
@@ -226,9 +226,11 @@ lf-lib set-current
 \ 0, a top limb that is not 0.
 : big-valid? ( big -- flag )
   dup @ dup 0< if 2drop false exit then if big-top @ 0<> else drop true then ;
-\ Bits needed to write the number: 0 for 0.
-: big-bits ( big -- n )
-  dup @ 0= if drop 0 exit then dup @ 1- limb-bits * swap big-top @ bit-length + ;
+\ Bits needed to write the number of n limbs at addr (the top one not 0;
+\ 0 for none), or of a number: 0 for 0.
+: limbs-bits ( addr n -- u )
+  dup 0= if nip exit then 1- tuck cells + @ bit-length swap limb-bits * + ;
+: big-bits ( big -- n ) big-vector limbs-bits ;
 \ The number as one cell, when it fits.
 : big>u ( big -- u true | false )
   dup @ dup 0= if 2drop 0 true exit then 1 = if big-limbs @ true else drop false then ;

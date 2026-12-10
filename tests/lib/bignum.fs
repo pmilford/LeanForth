@@ -66,6 +66,11 @@ T{ max-u digits-of -1 0 <# #s #> compare -> 0 }T
 T{ s" 0" num ar big>decimal -> top 1 cells - 1 outcome-ok }T
 T{ s" 0" num big-bits s" 1" num big-bits s" 1024" num big-bits -> 0 1 11 }T
 T{ max-u big-bits max-u+1 big-bits -> limb-bits limb-bits 1+ }T
+\ limbs-bits: a limb vector's bit length, the top limb's past the rest;
+\ none is 0.
+create limbs3 5 , 0 , 6 ,
+T{ limbs3 0 limbs-bits limbs3 1 limbs-bits limbs3 3 limbs-bits -> 0 3 limb-bits 2* 3 + }T
+T{ limbs3 2 cells + 1 limbs-bits max-u+1 big-vector limbs-bits -> 3 limb-bits 1+ }T
 T{ s" 123456789012345678901234567890" num digits-of
    s" 123456789012345678901234567890" compare -> 0 }T
 \ The result is the arena's newest number; its digits follow it.

@@ -48,8 +48,9 @@
 \ reader-strict reader-final-lf reader-keep-cr reader-keep-bom reader-free
 \ reader-attach reader-open reader-close reader-line reader-more?
 \ reader-position reader-line# byte-scan byte-index text-framed utf8-length utf8-valid?
-\ utf8-decode utf8-size utf8-put counted, counted-next counted-nth counted-or-empty
-\ fnv-step bytes-mix. Requires portability.fs, bounds.fs (between?),
+\ utf8-decode utf8-size utf8-put counted, bytes-put counted-next counted-nth
+\ counted-or-empty fnv-step bytes-mix. Requires portability.fs, bounds.fs
+\ (between?, bytes,),
 \ outcome.fs, store.fs (store-zeroed,), blocks.fs (heap-claim and
 \ heap-release) and module.fs; helpers are private in lf-lib-private
 \ (ADR 0010). Loads in decimal whatever BASE is, then restores it at the
@@ -247,7 +248,10 @@ lf-lib set-current
 \ Compile a counted string of at most 255 bytes into the dictionary, then
 \ align; a longer one aborts. For tables of names built while loading.
 : counted, ( c-addr u -- )
-  dup 255 > abort" counted, string too long" dup c, here swap dup allot move align ;
+  dup 255 > abort" counted, string too long" dup c, bytes, align ;
+\ Put the bytes c-addr u at addr: the address after them, for texts
+\ joined in a buffer (overlap allowed, as MOVE's).
+: bytes-put ( c-addr u addr -- addr' ) 2dup + >r swap move r> ;
 \ The address after a counted string counted, laid down: the next one of a
 \ table of them.
 : counted-next ( c-addr -- c-addr' ) count + aligned ;

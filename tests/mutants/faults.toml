@@ -19231,8 +19231,8 @@ reason = "a cell-counted record read one item short"
 [[fault]]
 id = "r2-cell-counted-unaligned"
 file = "src/lib/bounds.fs"
-old = ''': cell-counted, ( c-addr u -- ) dup , here swap dup allot move align ;'''
-new = ''': cell-counted, ( c-addr u -- ) dup , here swap dup allot move ;'''
+old = ''': cell-counted, ( c-addr u -- ) dup , bytes, align ;'''
+new = ''': cell-counted, ( c-addr u -- ) dup , bytes, ;'''
 test = "$GFORTH tests/lib/bytes.fs"
 reason = "a cell-counted text not aligned, so the next cell of a table is misplaced"
 

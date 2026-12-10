@@ -43,6 +43,8 @@ lf-tag-lit tag-nat lf-term-input-leaf-tag
 : lf-lit-payload ( leaf slab -- addr n )
   over lf-term-first@ swap slab-at swap lf-term-second@ ;
 : lf-lit-vector ( leaf -- addr n ) lf-lit-limbs lf-lit-payload ;
+\ A literal's bit length, 0 for 0.
+: lf-lit-bits ( leaf -- n ) lf-lit-vector limbs-bits ;
 \ Lean's ==, Nat.beq: the same count and limbs.
 : lf-lit-limbs= ( a1 a2 n -- flag ) cells tuck compare 0= ;
 : lf-lit-same? ( a b -- flag )

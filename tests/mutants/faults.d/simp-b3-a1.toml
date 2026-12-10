@@ -60,9 +60,9 @@ reason = "toExpr's Neg.neg with the type's instOfNat for its instNeg: a term oth
 
 [[fault]]
 id = "lv-bits-top-limb-only"
-file = "src/front/num/lit-values.fs"
-old = '''  lf-lit-vector dup 0= if nip exit then lv-top limb-bits * swap bit-length + ;'''
-new = '''  lf-lit-vector dup 0= if nip exit then lv-top drop bit-length ;'''
+file = "src/lib/bignum.fs"
+old = '''  dup 0= if nip exit then 1- tuck cells + @ bit-length swap limb-bits * + ;'''
+new = '''  dup 0= if nip exit then 1- cells + @ bit-length ;'''
 test = "$GFORTH tests/front/lit-values.fs"
 reason = "a literal's bit length without its lower limbs: 2^64 has 1 bit, so 2^64 < 2^64"
 
