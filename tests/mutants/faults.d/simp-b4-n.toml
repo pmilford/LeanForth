@@ -64,3 +64,11 @@ old = '''  lf-meta-nat-succ = if drop 0 outcome-ok else wn-value then ;'''
 new = '''  drop wn-value ;'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "reduceNat?'s Nat.succ has one argument: its missing second taken for a term, so Nat.succ 7 has no value"
+
+[[fault]]
+id = "n4-limbs-reversed"
+file = "src/front/ac-lt.fs"
+old = ''': al-limbs< ( a b -- flag ) lf-lit-vector drop swap lf-lit-vector limbs-compare 0> ;'''
+new = ''': al-limbs< ( a b -- flag ) lf-lit-vector drop swap lf-lit-vector limbs-compare 0< ;'''
+test = "$GFORTH tests/front/ac-lt.fs"
+reason = "Literal.lt (ACLt.lean) of two Nat literals longer than a cell by lib/bignum.fs's limbs-compare: the order reversed, so 2^64 + 1 is below 2^64"

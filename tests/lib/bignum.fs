@@ -71,6 +71,14 @@ T{ max-u big-bits max-u+1 big-bits -> limb-bits limb-bits 1+ }T
 create limbs3 5 , 0 , 6 ,
 T{ limbs3 0 limbs-bits limbs3 1 limbs-bits limbs3 3 limbs-bits -> 0 3 limb-bits 2* 3 + }T
 T{ limbs3 2 cells + 1 limbs-bits max-u+1 big-vector limbs-bits -> 3 limb-bits 1+ }T
+\ limbs-compare: two vectors of one count from the top limb down, -1, 0
+\ or 1; the top limb decides before a lower one; no limbs are equal.
+create limbs3' 7 , 0 , 6 ,   create limbs3'' 0 , 1 , 6 ,
+T{ limbs3 limbs3' 3 limbs-compare limbs3' limbs3 3 limbs-compare limbs3 limbs3 3 limbs-compare
+   -> -1 1 0 }T
+T{ limbs3' limbs3'' 3 limbs-compare limbs3 limbs3' 0 limbs-compare limbs3 limbs3' 1 limbs-compare
+   -> -1 0 -1 }T
+T{ max-u big-vector drop max-u+1 big-vector drop 1 limbs-compare -> 1 }T
 T{ s" 123456789012345678901234567890" num digits-of
    s" 123456789012345678901234567890" compare -> 0 }T
 \ The result is the arena's newest number; its digits follow it.

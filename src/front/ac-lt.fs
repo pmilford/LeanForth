@@ -50,6 +50,7 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 require ../lib/lib.fs
 require ../lib/bounds.fs
 require ../lib/context.fs
+require ../lib/bignum.fs
 require ../core/terms.fs
 require ../core/annotations.fs
 require ../core/literals.fs
@@ -135,13 +136,11 @@ defer al-lt ( a b -- flag )
   swap al-level swap al-level lf-meta-level-norm-lt lf-must ;
 : al-const ( a b -- flag ) lf-const-name swap lf-const-name swap lf-meta-name-cmp 0< ;
 \ Literal.lt: numbers by value (normalized limbs: fewer bits is smaller;
-\ two of one bit length by their cell, two longer than a cell
-\ unsupported: lib/bignum.fs keeps limbs-compare private), strings by
-\ bytes, a number below a string.
-: al-cells< ( a b -- flag )
-  over lf-lit-small? 0= if lf-unported then lf-lit-cell swap lf-lit-cell swap u< ;
+\ two of one bit length, so of one count of limbs, by lib/bignum.fs's
+\ limbs-compare), strings by bytes, a number below a string.
+: al-limbs< ( a b -- flag ) lf-lit-vector drop swap lf-lit-vector limbs-compare 0> ;
 : al-nat< ( a b -- flag )
-  over lf-lit-bits over lf-lit-bits 2dup <> if u< nip nip exit then 2drop al-cells< ;
+  over lf-lit-bits over lf-lit-bits 2dup <> if u< nip nip exit then 2drop al-limbs< ;
 : al-str< ( a b -- flag ) lf-str-text rot lf-str-text 2swap compare 0< ;
 : al-lit ( a b -- flag )
   over lf-str-leaf? if dup lf-str-leaf? if al-str< else 2drop false then exit then

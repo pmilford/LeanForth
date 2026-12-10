@@ -7,8 +7,8 @@
 \ reduce by mode (a closed beta redex reduced, one with a loose bound
 \ variable kept, none in mode none); every refusal unsupported, never
 \ false (two different metavariables, a level metavariable, two sort
-\ forms, a free variable the context lacks, two literals longer than a
-\ cell); the mode put back after a call and after a throw; simp's use
+\ forms, a free variable the context lacks); two literals longer than a
+\ cell by their limbs; the mode put back after a call and after a throw; simp's use
 \ (a perm theorem rewriting only to a smaller term) is tested in
 \ tests/front/tactics/simp-1/test.fs. Every T{ }T checks the data stack's
 \ depth. Nothing here checks or accepts a theorem.
@@ -145,10 +145,16 @@ T{ 0 ssort u? ssort refused -> outcome-unsupported }T
 T{ 0 sort 0 ssort refused -> outcome-unsupported }T
 nat lf-lctx-local made constant stray
 T{ stray a refused -> outcome-unsupported }T
-\ Two literals of one bit length longer than a cell (2^64 and 2^64 + 1).
+
+\ ---- Two literals of one bit length longer than a cell, by lib/bignum.fs's
+\ limbs-compare from the top limb down: 2^64 against 2^64 + 1 (the low
+\ limb decides), 2^65 against 3 * 2^64 (the top one), 2^64 against itself;
+\ a cell's literal below them (fewer bits).
 : big ( c-addr u -- e ) lf-hterm-decimal lf-made-term made ;
 s" 18446744073709551616" big constant 2^64   s" 18446744073709551617" big constant 2^64+1
-T{ 2^64 2^64+1 refused 1 nlit 2^64 both -> outcome-unsupported true false }T
+s" 36893488147419103232" big constant 2^65   s" 55340232221128654848" big constant 3*2^64
+T{ 2^64 2^64+1 both 2^65 3*2^64 both -> true false true false }T
+T{ 2^64 2^64 both 1 nlit 2^64 both -> false false true false }T
 
 T{ depth -> 0 }T
 cr .( ac-lt.fs: all tests passed) cr
