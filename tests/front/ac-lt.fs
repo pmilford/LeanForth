@@ -91,6 +91,13 @@ T{ nat a lam nat b lam both -> true false }T
 T{ 0 sort a lam nat a lam both -> true false }T
 T{ a nat b let b nat a let both -> true false }T
 T{ a nat a let a nat b let both -> true false }T
+\ allChildrenLt of a let reads its body too: let x := a; L2 has its value
+\ below L2 = let x := b; b but its body (L2 itself) not, so it is not
+\ below L2, while L2 is below it; reduceSimpleOnly zeta-reduces both to
+\ b (pinned Lean 4.35.0: false true, false false).
+: let2 ( -- t ) b nat b let ;
+T{ a nat let2 let let2 both a nat let2 let let2 2dup lt-simple -rot swap lt-simple
+   -> false true false false }T
 \ An annotation (Lean's mdata) taken off either side.
 : annot ( t -- t' ) 0 lf-annot made ;
 T{ a annot b both -> true false }T
@@ -155,6 +162,32 @@ s" 18446744073709551616" big constant 2^64   s" 18446744073709551617" big consta
 s" 36893488147419103232" big constant 2^65   s" 55340232221128654848" big constant 3*2^64
 T{ 2^64 2^64+1 both 2^65 3*2^64 both -> true false true false }T
 T{ 2^64 2^64 both 1 nlit 2^64 both -> false false true false }T
+
+\ ---- A closed head applied to more arguments than a cell has bits:
+\ unsupported (the instance mask is one cell, review simp-b4 M2), never
+\ a mask read at the wrong bit; one cell's bits of them still compared.
+: many ( x n -- t ) k swap 0 ?do over lf-mk-app loop nip ;
+T{ a 65 many b 65 many refused b 65 many a 65 many refused
+   -> outcome-unsupported outcome-unsupported }T
+T{ a 64 many b 64 many both -> true false }T
+
+\ ---- checkSystem (ACLt.lean:178): each lpo step spends the Meta budget.
+\ Sums nested three deep, ((b+a)+a)+a against ((c+a)+a)+a with c newer
+\ than b: every budget below the least that suffices ends exhausted, that
+\ one gives the answer of plenty (a fuel sweep), and the budget is put
+\ back after. The masks' memo: each heap allocation refused in turn
+\ (heap-sweep) gives the answer or full; the memo is freed after.
+nat s" c" binder constant c
+: nest ( x d -- t ) 0 ?do i1 swap a sum loop ;
+: deep ( -- a b ) b 3 nest c 3 nest ;
+: fueled ( n -- x ) lf-meta-budget! deep refused lf-meta-default-budget lf-meta-budget! ;
+: fuel-least ( -- n x ) 0 begin dup fueled dup outcome-exhausted = while drop 1+ repeat ;
+T{ 0 fueled 1 fueled -> outcome-exhausted outcome-exhausted }T
+T{ fuel-least swap 2 > lf-meta-budget -> deep lt true lf-meta-default-budget }T
+: lt-pass ( e -- flag outcome )
+  drop deep ['] lt catch ?dup if nip nip lf-meta-outcome false swap else outcome-ok then ;
+T{ 0 ' lt-pass heap-sweep swept? -> true }T
+T{ al-masks memo-live? -> false }T
 
 T{ depth -> 0 }T
 cr .( ac-lt.fs: all tests passed) cr

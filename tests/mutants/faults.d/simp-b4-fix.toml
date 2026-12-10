@@ -25,3 +25,43 @@ old = '''    lf-tag-constant of lf-const-slot lf-cref-pairs ['] mv-arg-mvar? ok-
 new = '''    lf-tag-constant of lf-const-slot lf-cref-pairs ['] mv-arg-mvar? ok-all? rot drop endof'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "Level.hasMVar of a constant: every universe argument required to hold a metavariable, so HAdd.{0,0,?u} passes as closed"
+
+[[fault]]
+id = "b4f-no-check-system"
+file = "src/front/ac-lt.fs"
+old = '''  al-spend 2dup al-ge-child? if 2drop true exit then'''
+new = '''  2dup al-ge-child? if 2drop true exit then'''
+test = "$GFORTH tests/front/ac-lt.fs"
+reason = "checkSystem (ACLt.lean:178) not ported: lpo spends no fuel, so a long comparison never ends exhausted (budget 0 answers)"
+
+[[fault]]
+id = "b4f-mask-guard-dropped"
+file = "src/front/ac-lt.fs"
+old = '''  dup cell-bits > if lf-unported then'''
+new = '''  ( no guard )'''
+test = "$GFORTH tests/front/ac-lt.fs"
+reason = "an instance mask of one cell read for a head of 65 arguments (bit i-64 where Gforth shifts mod 64): an order given where LeanForth must refuse"
+
+[[fault]]
+id = "b4f-memo-hit-lost"
+file = "src/front/ac-lt.fs"
+old = '''  2dup al-masks memo@ if nip nip else al-kept then ;'''
+new = '''  2dup al-masks memo@ if drop 2drop 0 else al-kept then ;'''
+test = "$GFORTH tests/front/ac-lt.fs"
+reason = "a head's kept mask read wrong on its second use in one call: HAdd.hAdd's instance argument compared, so two sums that differ only there are ordered"
+
+[[fault]]
+id = "b4f-memo-kept"
+file = "src/front/ac-lt.fs"
+old = '''  2 1 al-masks memo-init drop ['] al-lt catch al-masks memo-free throw ;'''
+new = '''  2 1 al-masks memo-init drop ['] al-lt catch throw ;'''
+test = "$GFORTH tests/front/ac-lt.fs"
+reason = "the masks' memo not freed after a call: its heap blocks stay (and the next call's memo-init writes over a live memo)"
+
+[[fault]]
+id = "b4f-let-body-is-value"
+file = "src/front/ac-lt.fs"
+old = ''': al-let-below ( a b -- flag ) >r dup lf-let-value swap lf-let-body r> al-both-below ;'''
+new = ''': al-let-below ( a b -- flag ) >r dup lf-let-value swap lf-let-value r> al-both-below ;'''
+test = "$GFORTH tests/front/ac-lt.fs"
+reason = "allChildrenLt of a let (ACLt.lean:171) reads the value twice: let x := a; L2 passes as below L2 (review simp-b4 R4/m1)"

@@ -32,15 +32,18 @@
 \ names, which LeanForth does not number as Lean does), a sort whose
 \ level holds a level metavariable or two sorts of different forms (the
 \ legacy numeric one), a free variable the current context lacks (Lean
-\ would panic), and a term with no ctorWeight; also wherever reduce,
-\ inferType or getFunInfoNArgs is.
+\ would panic), a term with no ctorWeight, and an application of a
+\ closed head to more arguments than a cell has bits (the instance mask
+\ is one cell); also wherever reduce, inferType or getFunInfoNArgs is.
+\ Each lpo step spends one step of the Meta budget (Lean's checkSystem,
+\ ACLt.lean:178): a comparison that runs long ends exhausted.
 \ The recursion is Lean's, on the host's stacks: its depth is the
-\ terms' depth (plan task 6.2.0 lists such walks). Lean's checkSystem
-\ (heartbeats) is not ported.
+\ terms' depth (plan task 6.2.0 lists such walks).
 \ Throws as meta-must.fs's words do. Untrusted: the order only chooses
 \ whether simp rewrites; the kernel checks the proof. State: the cell
-\ al-mode (the mode of the call under way), in the checker context
-\ (ADR 0009), given back after each call, a throw included.
+\ al-mode (the mode of the call under way) and the memo al-masks (each
+\ head's instance mask, made and freed by each call), in the checker
+\ context (ADR 0009), given back after each call, a throw included.
 \ Example: with a and b free variables, a older,
 \   a b ( k b a ) ( k a b ) lf-ac-reduce-simple lf-ac-lt  gives false
 \ (k b a is not below k a b: b is not below a).
@@ -51,6 +54,8 @@ require ../lib/lib.fs
 require ../lib/bounds.fs
 require ../lib/context.fs
 require ../lib/bignum.fs
+require ../lib/bits.fs
+require ../lib/memo.fs
 require ../core/terms.fs
 require ../core/annotations.fs
 require ../core/literals.fs
@@ -72,6 +77,7 @@ require ../present/print-analysis.fs
 
 0 constant lf-ac-reduce   1 constant lf-ac-reduce-simple   2 constant lf-ac-reduce-none
 1 cells context-record: al-mode
+/memo context-record: al-masks   \ each head's instance mask, for one call
 
 defer al-lt ( a b -- flag )
 \ lt a b, else lt b a: 1, -1, or 0 when neither (ltPair's and ltApp's tests).
@@ -90,11 +96,21 @@ defer al-lt ( a b -- flag )
   lf-ac-reduce = if al-dt-reduce else al-simple then ;
 : al-reduce ( e -- e' ) dup al-closed? if al-by-mode then ;
 
-\ ---- getParamsInfo: the instance parameters of f's first n, as a mask.
+\ ---- getParamsInfo: the instance parameters of f's first n, as a mask
+\ of one cell: a head of more arguments than a cell has bits is refused
+\ (fun-info.fs refuses more than fi-deps-most parameters before that).
+\ Each head's mask is kept for the rest of the call in the memo al-masks
+\ (key f and n), as getFunInfoNArgs' cache spares Lean the work; a put
+\ the heap refuses only leaves the mask to be made again.
 : al-instance ( mask i -- mask' )
   dup lf-param-instance? lf-must if 1 swap lshift or else drop then ;
-: al-infos ( f n -- mask ) lf-meta-fun-deps lf-must 0 swap 0 ?do i al-instance loop ;
-: al-instances ( f n -- mask ) over al-closed? if al-infos else 2drop 0 then ;
+: al-infos ( f n -- mask )
+  dup cell-bits > if lf-unported then
+  lf-meta-fun-deps lf-must 0 swap 0 ?do i al-instance loop ;
+: al-kept ( f n -- mask ) 2dup al-infos dup 2swap al-masks memo! drop ;
+: al-instances ( f n -- mask )
+  over al-closed? 0= if 2drop 0 exit then
+  2dup al-masks memo@ if nip nip else al-kept then ;
 : al-spine-mask ( a -- a mask n ) dup lf-meta-head-args 2dup 2>r al-instances 2r> nip ;
 : al-skip? ( mask i -- flag ) rshift 1 and 0<> ;
 : al-masked ( a b -- a b mask n ) swap al-spine-mask 2>r swap 2r> ;
@@ -186,8 +202,11 @@ constant al-weights
 \ then lexSameCtor.
 : al-ge-child? ( a b -- flag ) swap al-all-lt 0= ;
 : al-weights< ( a b -- flag ) al-weight swap al-weight swap < ;
+\ checkSystem (ACLt.lean:178): a step of the budget, exhausted when none
+\ is left.
+: al-spend ( -- ) lf-meta-spend? 0= if outcome-exhausted lf-must then ;
 : al-lpo ( a b -- flag )
-  2dup al-ge-child? if 2drop true exit then
+  al-spend 2dup al-ge-child? if 2drop true exit then
   2dup swap al-weights< if 2drop false exit then
   2dup al-all-lt 0= if 2drop false exit then
   2dup al-weights< if 2drop true exit then al-lex-same ;
@@ -196,6 +215,10 @@ constant al-weights
 :noname ( a b -- flag )
   al-stripped 2dup lf-eqv! if 2drop false exit then
   swap al-reduce swap al-reduce al-lpo ; is al-lt
-: lf-ac-lt ( a b mode -- flag ) ['] al-lt swap al-mode cell-with ;
+\ The masks' memo made for the call and freed after it, a throw included
+\ (made or not: a memo the heap refused finds nothing and keeps nothing).
+: al-run ( a b -- flag )
+  2 1 al-masks memo-init drop ['] al-lt catch al-masks memo-free throw ;
+: lf-ac-lt ( a b mode -- flag ) ['] al-run swap al-mode cell-with ;
 
 base !   \ the BASE this file was loaded with
