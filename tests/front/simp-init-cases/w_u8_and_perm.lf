@@ -1,0 +1,11 @@
+\ Lean (pinned 4.35.0, Init): theorem case_w_u8_and_perm (a b : UInt8) :
+\   a &&& b = 0 := by simp only [UInt8.and_comm]
+\ (wrong twin, simp batch 4 P: a &&& b is already below b &&& a in acLt, so the perm lemma
+\ does not rewrite; Lean: `simp` made no progress. A rewrite would make progress, error 89.)
+\ Expect: error 500
+theorem case_w_u8_and_perm
+  UInt8 explicit: a  UInt8 explicit: b
+  a b HAnd.hAnd 0 =
+:= by
+  by-simp-only[ ' UInt8.and_comm ]
+end case_w_u8_and_perm

@@ -1,0 +1,11 @@
+\ Lean (pinned 4.35.0, Init): theorem case_u8_and_perm (a b : UInt8) :
+\   b &&& a = a &&& b := by simp only [UInt8.and_comm]
+\ (a perm lemma, simp batch 4 P: and_comm rewrites b &&& a, whose result a &&& b is below it
+\ in acLt, and leaves a &&& b, whose result is not.)
+\ Expect: accepted
+theorem case_u8_and_perm
+  UInt8 explicit: a  UInt8 explicit: b
+  b a HAnd.hAnd a b HAnd.hAnd =
+:= by
+  by-simp-only[ ' UInt8.and_comm ]
+end case_u8_and_perm

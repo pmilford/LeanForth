@@ -1,0 +1,11 @@
+\ Lean (pinned 4.35.0, Init): theorem case_u16_or_perm (a b : UInt16) :
+\   ~~~a ||| (b ||| a) = (a ||| b) ||| ~~~a := by simp only [UInt16.or_comm]
+\ (a perm lemma at three places, simp batch 4 P: each rewrite only where acLt puts the result
+\ below the term.)
+\ Expect: accepted
+theorem case_u16_or_perm
+  UInt16 explicit: a  UInt16 explicit: b
+  a Complement.complement b a HOr.hOr HOr.hOr a b HOr.hOr a Complement.complement HOr.hOr =
+:= by
+  by-simp-only[ ' UInt16.or_comm ]
+end case_u16_or_perm

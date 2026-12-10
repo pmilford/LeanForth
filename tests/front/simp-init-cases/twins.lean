@@ -14,6 +14,9 @@ theorem case_u8_lit300 : (300 : UInt8) = 44 := by simp
 theorem case_i8_lit200 : (200 : Int8) = -56 := by simp
 theorem case_int_bmod : Int.bmod 7 4 = -1 := by simp
 theorem case_isize_toint : (5 : ISize).toInt = 5 := by simp
+theorem case_u8_and_perm (a b : UInt8) : b &&& a = a &&& b := by simp only [UInt8.and_comm]
+theorem case_u16_or_perm (a b : UInt16) : ~~~a ||| (b ||| a) = (a ||| b) ||| ~~~a := by
+  simp only [UInt16.or_comm]
 
 def pl (l : Level) : String := match l.toNat with
   | some n => toString n
@@ -25,21 +28,28 @@ def pl (l : Level) : String := match l.toNat with
     | _ => "?l"
 def univs (ls : List Name) : String :=
   if ls.isEmpty then "" else ".{" ++ ",".intercalate (ls.map toString) ++ "} "
-partial def sx : Expr → MetaM String
+-- A type's binders with their kinds after the tag, (pi K T B), as simp-init.lean's sxk and
+-- elab-dump.fs's cli-dump-kinds print a statement; a value's without.
+def bk : BinderInfo → String
+  | .default => "d" | .implicit => "i" | .strictImplicit => "s" | .instImplicit => "c"
+partial def sx (kinds : Bool := false) : Expr → MetaM String
   | .bvar i => return s!"#{i}"
   | .const n us => return n.toString ++ ".{" ++ String.intercalate "," (us.map pl) ++ "}"
-  | .app f a => return s!"(app {← sx f} {← sx a})"
-  | .lam _ t b _ => return s!"(lam {← sx t} {← sx b})"
-  | .forallE _ t b _ => return s!"(pi {← sx t} {← sx b})"
-  | .letE _ t v b nd => return s!"({if nd then "let-nd" else "let"} {← sx t} {← sx v} {← sx b})"
+  | .app f a => return s!"(app {← sx kinds f} {← sx kinds a})"
+  | .lam _ t b bi => return s!"(lam {kd bi}{← sx kinds t} {← sx kinds b})"
+  | .forallE _ t b bi => return s!"(pi {kd bi}{← sx kinds t} {← sx kinds b})"
+  | .letE _ t v b nd =>
+    return s!"({if nd then "let-nd" else "let"} {← sx kinds t} {← sx kinds v} {← sx kinds b})"
   | .sort l => return "Sort " ++ pl l
   | .lit (.natVal n) => return toString n
-  | .mdata _ e => sx e
+  | .mdata _ e => sx kinds e
   | e => return s!"?? {e}"
+where kd (bi : BinderInfo) : String := if kinds then bk bi ++ " " else ""
 def dump (n : Name) : MetaM Unit := do
   let some (.thmInfo i) := (← getEnv).find? n | IO.println s!"{n} ??"
-  IO.println s!"{n} type {univs i.levelParams}{← sx i.type}"
-  IO.println s!"{n} value {← sx i.value}"
+  IO.println s!"{n} type {univs i.levelParams}{← sx true i.type}"
+  IO.println s!"{n} value {← sx false i.value}"
 #eval do
-  for n in [`case_u8_add, `case_u8_lt, `case_u8_le_f, `case_i8_add, `case_u8_lit300, `case_i8_lit200, `case_int_bmod, `case_isize_toint] do
+  for n in [`case_u8_add, `case_u8_lt, `case_u8_le_f, `case_i8_add, `case_u8_lit300, `case_i8_lit200, `case_int_bmod, `case_isize_toint,
+      `case_u8_and_perm, `case_u16_or_perm] do
     dump n

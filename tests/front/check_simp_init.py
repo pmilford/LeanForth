@@ -20,10 +20,11 @@ WORK a folder for the texts and the runs.
    gives N, written, equal (K), different and not supported yet for each shape too.
 2. tests/front/simp-init.fs (Gforth 1.0) runs every file against EXPORT and DATA in one process:
    ok, or the authoring error with the backtrace of its first unsupported throw.
-3. The texts that ran go into one file, WORK/ran.lf, checked by bin/leanforth's own check
+3. The texts that ran go into files of at most PART_TEXTS texts, WORK/ran-K.lf (each under
+   the checker's 1024 declarations), each checked by bin/leanforth's own check
    against SNAPSHOT and DATA (gforth-fast src/main.fs tests/front/elab-dump.fs, cli-dump-kinds: each
    declaration printed as it is handed to the kernel); a text that stops there is taken out
-   and the file checked again.
+   and its file checked again.
 4. Each theorem the kernel accepted is compared with Lean's: its type with Lean's statement
    and its value with Lean's re-run term, node for node, and each helper theorem the text
    handed to the kernel (n._simp_1_k) with the one Lean's re-run made: the same names, and
@@ -31,7 +32,8 @@ WORK a folder for the texts and the runs.
    equal to all.
 
 5. The fixed cases of tests/front/simp-init-cases/ (each file's Lean twin in its first lines:
-   the review of simp group 4's B1 probes, simp batch 3's M2 twins) run in step 2 beside the
+   the review of simp group 4's B1 probes, simp batch 3's M2 twins, simp batch 4's perm
+   twins) run in step 2 beside the
    texts, each as its "\\ Expect:" line says (none: error 99): "error 99" must stop not
    supported yet, never be accepted with another term nor refused with Lean's error; "error
    N" (a wrong twin, which pinned Lean refuses: twins-wrong.lean) must stop with error N;
@@ -326,14 +328,41 @@ def phase1(export, data, work):
     return out
 
 
+# Texts a part of ran.lf holds: each part's declarations (its theorems, the helper theorems
+# their texts hand to the kernel and the library constants they name) must stay under the
+# checker's lf-pres-declaration-capacity (1024, src/present/binder-table.fs:40). One file of
+# about 560 texts passed it (simp batch 4: the last texts stopped with error 66); a part of
+# 128 holds about a quarter of the capacity.
+PART_TEXTS = 128
+ENTRIES_FULL = 66   # lfa-e-entries-full (src/author/errors.fs): too many declarations
+
+
+def parts(names, size=PART_TEXTS):
+    """names in consecutive parts of at most size texts, in their order (each text is whole:
+    the helper theorems it needs are its own declarations)."""
+    return [names[i:i + size] for i in range(0, len(names), size)]
+
+
 def phase2(names, ran, snapshot, data, work):
-    """bin/leanforth's check of the texts that ran, one file, a text that stops taken out:
-    {name: (verdict, type, value)} and {name: (code, line)} for the ones taken out."""
+    """bin/leanforth's check of the texts that ran, in parts (WORK/ran-K.lf, parts), a text that
+    stops taken out of its part: {name: (verdict, type, value, helpers)} and {name: (code, line)}
+    for the ones taken out. A part that reaches the declaration capacity fails the run."""
+    checked, stopped, logs = {}, {}, []
+    for k, part in enumerate(parts(list(ran))):
+        out = check_part(part, work / f"ran-{k}.lf", snapshot, data, work, stopped)
+        logs.append(out)
+        checked.update(dumped_entries(out, part))
+    (work / "phase2.txt").write_text("".join(logs), encoding="utf-8")
+    return checked, stopped
+
+
+def check_part(left, path, snapshot, data, work, stopped):
+    """One part's check until no text stops: LEFT loses each text that stops (into STOPPED);
+    the last run's output."""
     fast = os.environ.get("GFORTH_FAST") or pathlib.Path(GFORTH).parent / "gforth-fast"
     engine = str(fast) if pathlib.Path(fast).exists() else GFORTH
-    left, stopped = list(ran), {}
+    out = ""
     while left:
-        path = work / "ran.lf"
         path.write_text("".join((work / "lf" / f"{n}.lf").read_text(encoding="utf-8") for n in left),
                         encoding="utf-8")
         argv = [engine, "src/main.fs", "tests/front/elab-dump.fs", "-e", "cli-dump-kinds (bye)",
@@ -342,16 +371,22 @@ def phase2(names, ran, snapshot, data, work):
         done = subprocess.run(argv, cwd=ROOT, stdin=subprocess.DEVNULL, capture_output=True,
                               text=True, timeout=3600)
         out = done.stdout + done.stderr
-        (work / "phase2.txt").write_text(out, encoding="utf-8")
         stale = next((s for s in STALE if s in out), None)
         if stale:
             raise Failure(f"{snapshot} is not this build's snapshot ({stale}); make parallel-init")
         m = re.search(r"not checked: error (\d+) at line:col (\d+):", out)
         if not m:
             break
+        if int(m.group(1)) == ENTRIES_FULL:
+            raise Failure(f"{path}: error {ENTRIES_FULL}, the declaration capacity; lower PART_TEXTS")
         bad, line = theorem_at(left, work, int(m.group(2)))
         stopped[bad] = (int(m.group(1)), line)
         left.remove(bad)
+    return out
+
+
+def dumped_entries(out, left):
+    """A part's check output read: {name: (verdict, type, value, helpers)} for its texts left."""
     verdicts, dumped = {}, collections.defaultdict(dict)
     helpers = collections.defaultdict(lambda: collections.defaultdict(dict))
     for line in out.splitlines():
@@ -365,11 +400,11 @@ def phase2(names, ran, snapshot, data, work):
         if h:
             helpers[h.group(1)][h.group(2)][h.group(3)] = h.group(4)
     return {n: (verdicts.get(n), dumped[n].get("type"), dumped[n].get("value"), helpers[n])
-            for n in left}, stopped
+            for n in left}
 
 
 def theorem_at(left, work, line):
-    """The theorem of ran.lf whose text holds line, and the line in that text."""
+    """The theorem of a part of ran.lf whose text holds line, and the line in that text."""
     at = 0
     for n in left:
         size = len((work / "lf" / f"{n}.lf").read_text(encoding="utf-8").splitlines())
@@ -428,6 +463,11 @@ def self_test(work):
     kind_wrong = ("accepted", "(pi d Nat.{} (pi d #0 Sort 0))", row["term"], {})
     if judged(row, same) != "k" or judged(row, kind_wrong) != "other statement":
         raise Failure("harness self-test: a binder kind other than Lean's is not seen")
+    # ran.lf's parts (simp batch 4): every text once, in order, none past PART_TEXTS.
+    names = [f"si_{i:04d}" for i in range(2 * PART_TEXTS + 3)]
+    cut = parts(names)
+    if sum(cut, []) != names or max(map(len, cut)) > PART_TEXTS or len(cut) != 3 or parts([]):
+        raise Failure("harness self-test: ran.lf's parts lose, repeat or overfill a text")
     # A helper's universe parameters, type or value other than Lean's, or one helper more or
     # less, is another helper, never K (review B3, second half).
     helper = {"type": ".{u} (pi d Sort u Prop)", "value": "(lam d Sort u True.intro)"}
