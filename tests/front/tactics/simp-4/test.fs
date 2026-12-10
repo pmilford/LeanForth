@@ -204,7 +204,8 @@ with-hyps elab-key-star left0-key key-as
 T{ last-thm sth sth-data @ add0-i simp-lemma-keys last-thm sth-keys-for
    -> 0 add0-i simp-lemma-keys }T
 left0-kept left0-key /ek move
-\ A perm lemma (none in Init; this one marked by hand): unsupported (acLt).
+\ A record whose perm flag (marked by hand; Init's default set has no perm
+\ lemma) is not isPerm of its statement (n + 0 = n is none): unsupported.
 : add0-perm ( -- a-addr ) add0-i ssl ssl-perm ;
 true add0-perm !
 T{ add0-i lf-simp-data-entry drop ' lf-simp-thm-usable thrown1 -> outcome-unsupported }T

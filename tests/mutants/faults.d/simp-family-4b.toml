@@ -122,10 +122,10 @@ reason = "mkSimpTheoremCore (SimpTheorems.lean:511): isPerm not recorded, so a p
 [[fault]]
 id = "sa4b-perm-unchecked"
 file = "src/front/simp/rewrite.fs"
-old = ''': sr-perm-check ( -- ) srt srt-thm @ lf-simp-thm-perm? if lf-unported then ;'''
-new = ''': sr-perm-check ( -- ) ;'''
+old = '''  srt srt-thm @ lf-simp-thm-perm? if sr-smaller? else drop true then ;'''
+new = '''  drop true ;'''
 test = "$GFORTH tests/front/tactics/simp-1/test.fs"
-reason = "tryTheoremCore (Rewrite.lean:141-148): a perm theorem rewrites k a b to k b a without acLt, which is not ported"
+reason = "tryTheoremCore (Rewrite.lean:141-148): a perm theorem rewrites k a b to k b a without acLt's test"
 
 # ---- simp/main.fs: contextual
 [[fault]]

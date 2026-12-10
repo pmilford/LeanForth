@@ -271,11 +271,11 @@ f0 2 nlit lf-mk-app f-two lf-mk-eq s" ha" binder constant ha0
 lf-simp-set-new  ha0 true lf-simp-add-hyp
 T{ f-two kept? -> true lf-simp-none }T
 \ isPerm: f (f a) = f (f b) holds two different applications below the
-\ top, which Lean walks into and this port does not: unsupported; f a =
-\ f b is no perm (a and b differ): a rewrite.
+\ top, which Lean walks into (SimpTheorems.lean:292): no perm (a and b
+\ differ), a rewrite; f a = f b likewise.
 f0 f0 a0 lf-mk-app lf-mk-app f0 f0 b0 lf-mk-app lf-mk-app lf-mk-eq s" hff" binder constant hff0
-: add-hff ( -- ) hff0 true lf-simp-add-hyp ;
-T{ lf-simp-set-new ' add-hff catch lf-meta-outcome -> outcome-unsupported }T
+lf-simp-set-new  hff0 true lf-simp-add-hyp
+T{ last-perm? f0 f0 a0 lf-mk-app lf-mk-app simp nip -> false hff0 }T
 f0 a0 lf-mk-app f0 b0 lf-mk-app lf-mk-eq s" hfab" binder constant hfab0
 lf-simp-set-new  hfab0 true lf-simp-add-hyp
 T{ f0 a0 lf-mk-app simp swap f0 b0 lf-mk-app lf-meta-eqv drop -> hfab0 true }T
@@ -284,9 +284,10 @@ f0 a0 lf-mk-app g0 a0 lf-mk-app lf-mk-eq s" hfg" binder constant hfg0
 lf-simp-set-new  hfg0 true lf-simp-add-hyp
 T{ f0 a0 lf-mk-app simp nip -> hfg0 }T
 \ A perm hypothesis at use (tryTheoremCore, Rewrite.lean:132-148):
-\ hk : ∀ x y, k x y = k y x at k a b would give k b a, which needs acLt
-\ (not ported, SL3d): unsupported, never a rewrite; at k a a it gives
-\ k a a, the term itself, passed over (none) before acLt, as in Lean.
+\ hk : ∀ x y, k x y = k y x at k a b would give k b a, which acLt does
+\ not call smaller (b is the newer local): none; at k b a it gives k a b
+\ (rewrite-perm-smaller); at k a a it gives k a a, the term itself,
+\ passed over (none) before acLt, as in Lean.
 nat nat nat lf-term-pi lf-made! lf-term-pi lf-made! s" k" binder constant k0
 : k2 ( x y -- e ) >r k0 swap lf-mk-app r> lf-mk-app ;
 nat s" x" binder constant x0   nat s" y" binder constant y0
@@ -294,7 +295,9 @@ create xy-cells x0 , y0 ,
 x0 y0 k2 y0 x0 k2 lf-mk-eq xy-cells 2 lf-mk-forall-fvars s" hk" binder constant hk0
 lf-simp-set-new  hk0 true lf-simp-add-hyp
 T{ lf-simp-thms# 1- lf-simp-thm-perm? -> true }T
-T{ a0 b0 k2 ' rw-post code1 lf-meta-outcome -> outcome-unsupported }T
+T{ a0 b0 k2 lf-simp-post false lf-simp-rewrite? -> false }T
+T{ b0 a0 k2 lf-simp-post false lf-simp-rewrite? >r drop a0 b0 k2 lf-meta-eqv drop r>
+   -> true true }T
 T{ a0 a0 k2 lf-simp-post false lf-simp-rewrite? -> false }T
 \ synthesizeArgs: b and c of Nat.eq_add_of_sub_eq (a = c + b) are left
 \ unassigned but need nothing; its hypothesis ?b ≤ n goes to the default
@@ -384,8 +387,11 @@ T{ s" True explicit: h True" s" by-simp-only[ ' h <- ]" tactic-ran lf-tac-forget
 T{ s" Nat explicit: a a 0 = Not explicit: h True" s" by-simp-only[ ' h ]" tactic-ran -> 0 }T
 T{ s" True True ∧ explicit: h True" s" by-simp-only[ ' h ]" tactic-ran -> 0 }T
 T{ s" True True ↔ explicit: h True" s" by-simp-only[ ' h ]" tactic-ran -> 0 }T
+\ h : ∀ x y, x + y = y + x at a + b = b + a: acLt leaves a + b (b is the
+\ newer local) and rewrites b + a to a + b, which closes the goal (pinned
+\ Lean: simp only [h] proves it).
 T{ s" Nat explicit: a Nat explicit: b  Nat explicit: x Nat explicit: y  x y + y x + = ∀ ∀ explicit: h  a b + b a + ="
-   s" by-simp-only[ ' h ]" ran99 -> true }T
+   s" by-simp-only[ ' h ]" tactic-ran -> 0 }T
 T{ s" Nat explicit: a  Nat explicit: x Nat explicit: y  x y + y x + = ∀ ∀ explicit: h  a a + a a + ="
    s" by-simp-only[ ' h ]" tactic-ran -> 0 }T
 \ A theorem LeanForth's text declared has no defeq tag recorded (99).

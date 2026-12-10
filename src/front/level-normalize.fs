@@ -21,6 +21,9 @@
 \   equal; parameters by Lean's Name.lt; metavariables by number (Lean's
 \   names _uniq.N, made in the same order); else by kind (zero, parameter,
 \   metavariable, succ, max, imax).
+\ - lf-meta-level-norm-lt ( l1 l2 -- flag outcome ): Level.normLt
+\   alone, as above (ACLt's order of two sorts, ac-lt.fs); invalid for a
+\   parameter whose name is no valid name, as lf-meta-level=.
 \ - lf-meta-name-cmp ( a b -- n ): Lean's Name.cmp, -1, 0 or 1: the
 \   prefixes first (a name that ends first is smaller), a number before a
 \   string, then the last components (strings by bytes, numbers by value).
@@ -39,7 +42,7 @@
 \ Outcomes: ok; invalid for a level not in the store or a parameter whose
 \ name is no valid name; full when the store or the heap has no room.
 \ Untrusted front-end code.
-\ Words: lf-meta-level-normalize, lf-meta-name-cmp.
+\ Words: lf-meta-level-normalize, lf-meta-level-norm-lt, lf-meta-name-cmp.
 \ State: the record ln-state (the walk, the offset pushed into a max, the
 \ sorter) and the slabs ln-args and ln-todo, members of the checker
 \ context (ADR 0009).
@@ -117,6 +120,11 @@ end-structure
   dup ln-tag lf-level-binary-tag? if r> ln-pairs< exit then
   dup ln-leaf? if r> ln-leaves< else r> ln-other< then true ;
 : ln-lt? ( l1 l2 -- flag ) begin ln-strip ln-step 0= while repeat ;
+\ normLt alone (ACLt's two sorts, ac-lt.fs): its refusals collected in
+\ the walk's outcome, which is put back after.
+: ln-outcome ( -- addr ) ln-state ln-dw dw-outcome ;
+: lf-meta-level-norm-lt ( l1 l2 -- flag outcome )
+  ln-outcome @ >r outcome-ok ln-outcome ! ln-lt? ln-outcome @ r> ln-outcome ! ;
 
 \ The arguments: flattened through max nodes, then sorted by normLt.
 : ln-arg ( i -- addr ) ln-args slab-at ;

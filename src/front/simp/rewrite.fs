@@ -22,9 +22,10 @@
 \   else the value applied to the metavariables, refused (none) when it
 \   holds an assignable metavariable (hasAssignableMVar,
 \   app-builder.fs's lf-meta-has-assignable?); the result refused when
-\   it equals e (Lean's ==, term-eqv.fs); else a perm theorem
-\   (theorems.fs's lf-simp-thm-perm?) unsupported (acLt, 141-148, not
-\   ported until SL3d); when the type holds binderNameHint, the result
+\   it equals e (Lean's ==, term-eqv.fs); a perm theorem's
+\   (theorems.fs's lf-simp-thm-perm?) refused unless acLt calls it
+\   smaller than e (141-148, ac-lt.fs's lf-ac-lt, reduceSimpleOnly
+\   mode); when the type holds binderNameHint, the result
 \   resolved (152, binder-hint.fs's lf-resolve-binder-name-hint: its
 \   binder renaming, display only, not ported); the result refused when it
 \   holds an assignable metavariable; then addExtraArgs
@@ -65,6 +66,7 @@ require ../../core/terms.fs
 require ../instances.fs
 require ../local-instances.fs
 require ../binder-hint.fs
+require ../ac-lt.fs
 require ./types.fs
 require ./theorems.fs
 
@@ -146,14 +148,18 @@ defer lf-simp-discharge ( x type -- flag )
   srt srt-app @ lf-instantiate! dup lf-meta-has-assignable? if drop false else true then ;
 : sr-rhs ( -- rhs ) sr-sides nip lf-instantiate! ;
 : sr-same? ( rhs -- flag ) sr-e0 lf-instantiate! lf-eqv! ;
-\ A perm theorem rewrites only to a term acLt calls smaller (141-148):
-\ acLt is not ported (SL3d), so a perm theorem that gets this far is
-\ unsupported; one whose result equals e was refused above, as in Lean.
-: sr-perm-check ( -- ) srt srt-thm @ lf-simp-thm-perm? if lf-unported then ;
+\ A perm theorem rewrites only to a term acLt calls smaller (141-148,
+\ ac-lt.fs, in reduceSimpleOnly mode, as the tree was indexed): rhs
+\ against e as Lean's go has it (not instantiated); one whose result
+\ equals e was refused above, as in Lean.
+: sr-smaller? ( rhs -- flag ) sr-e0 lf-ac-reduce-simple lf-ac-lt ;
+: sr-perm-ok? ( rhs -- flag )
+  srt srt-thm @ lf-simp-thm-perm? if sr-smaller? else drop true then ;
 \ The result's binderNameHint resolved when the theorem's type holds one.
 : sr-resolved ( rhs -- rhs' ) srt srt-type @ lf-binder-hint-resolved ;
 : sr-result ( h -- e' h true | false )
-  sr-rhs dup sr-same? if 2drop false exit then sr-perm-check sr-resolved
+  sr-rhs dup sr-same? if 2drop false exit then
+  dup sr-perm-ok? 0= if 2drop false exit then sr-resolved
   dup lf-meta-has-assignable? if 2drop false exit then sr-extras true ;
 : sr-go ( t -- e' h true | false )
   sr-open sr-unifies? 0= if false exit then

@@ -1,0 +1,200 @@
+\ ACLt, the term order of simp's ordered rewriting (simp batch 4, task
+\ P): a port of Lean 4.35.0's Meta/ACLt.lean, clause by clause, one word
+\ per clause. Simp rewrites with a perm theorem (one whose sides are
+\ equal up to its variables, simp/theorems.fs's isPerm) only to a term
+\ this order calls smaller (Rewrite.lean:141-148, simp/rewrite.fs).
+\ - lf-ac-lt ( a b mode -- flag ): acLt a b mode (ACLt.main): a below b
+\   in Lean's LPO-like order, mode one of lf-ac-reduce (DiscrTree.reduce
+\   under the configuration in force), lf-ac-reduce-simple
+\   (reduceSimpleOnly: the same under ACLt.config, a fresh configuration
+\   at reducible transparency with iota off and proj := no) and
+\   lf-ac-reduce-none (no reduction). As Lean: equal terms (==,
+\   term-eqv.fs) are not below; annotations (Lean's mdata) are taken
+\   off; each side without loose bound variables is reduced; then lpo:
+\   a is below b when a child of b is at least a; else by ctorWeight
+\   (bvar 0, fvar, mvar, sort, const, lit, mdata, proj, app, lam,
+\   forallE, letE 11), a heavier a not below; else every child of a
+\   must be below b; then a lighter a is below, and two of one
+\   constructor are compared by lexSameCtor: bound variables by index,
+\   free variables by their place in the current local context (Lean's
+\   LocalDecl.index: lctx-views.fs's view, oldest first), sorts by
+\   Level.normLt (level-normalize.fs), constants by Name.lt (their
+\   universe levels ignored), literals by Literal.lt (a number below a
+\   string; numbers by value, strings by bytes, which is the order of
+\   their code points), projections by index then structure, binders by
+\   domain then body, lets by value then body, applications by ltApp:
+\   heads, then the number of arguments, then the arguments left to
+\   right, an instance-implicit parameter of the head skipped
+\   (getFunInfoNArgs' isInstance, fun-info.fs; none skipped for a head
+\   with loose bound variables). allChildrenLt skips the same arguments.
+\ Unsupported (thrown), never a guess, where Lean's answer is not known
+\ here: two different metavariables (Lean orders them by their unique
+\ names, which LeanForth does not number as Lean does), a sort whose
+\ level holds a level metavariable or two sorts of different forms (the
+\ legacy numeric one), a free variable the current context lacks (Lean
+\ would panic), and a term with no ctorWeight; also wherever reduce,
+\ inferType or getFunInfoNArgs is.
+\ The recursion is Lean's, on the host's stacks: its depth is the
+\ terms' depth (plan task 6.2.0 lists such walks). Lean's checkSystem
+\ (heartbeats) is not ported.
+\ Throws as meta-must.fs's words do. Untrusted: the order only chooses
+\ whether simp rewrites; the kernel checks the proof. State: the cell
+\ al-mode (the mode of the call under way), in the checker context
+\ (ADR 0009), given back after each call, a throw included.
+\ Example: with a and b free variables, a older,
+\   a b ( k b a ) ( k a b ) lf-ac-reduce-simple lf-ac-lt  gives false
+\ (k b a is not below k a b: b is not below a).
+\ Loads in decimal whatever BASE is, then restores it.
+
+base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
+require ../lib/lib.fs
+require ../lib/bounds.fs
+require ../lib/context.fs
+require ../core/terms.fs
+require ../core/annotations.fs
+require ../core/literals.fs
+require ../core/string-literals.fs
+require ../core/projections.fs
+require ../core/let-terms.fs
+require ../core/mvar-leaves.fs
+require ../core/constant-term-boundary.fs
+require ./meta-config.fs
+require ./mvars.fs
+require ./lctx-views.fs
+require ./instantiate.fs
+require ./level-normalize.fs
+require ./term-eqv.fs
+require ./fun-info.fs
+require ./discr-keys.fs
+require ./meta-must.fs
+
+0 constant lf-ac-reduce   1 constant lf-ac-reduce-simple   2 constant lf-ac-reduce-none
+1 cells context-record: al-mode
+
+defer al-lt ( a b -- flag )
+\ lt a b, else lt b a: 1, -1, or 0 when neither (ltPair's and ltApp's tests).
+: al-cmp ( a b -- n ) 2dup al-lt if 2drop 1 exit then swap al-lt if -1 else 0 then ;
+: al-firsts ( a b -- a' b' ) lf-term-first@ swap lf-term-first@ swap ;
+: al-seconds ( a b -- a' b' ) lf-term-second@ swap lf-term-second@ swap ;
+
+\ ---- reduce: none with loose bound variables; else by the mode.
+: al-closed? ( e -- flag ) lf-meta-loose lf-must 0= ;
+: al-dt-reduce ( e -- e' ) lf-dt-reduce lf-must ;
+\ ACLt.config, a fresh Config: simpGlobalConfig's (SimpTheorems.lean:282,
+\ meta-config.fs's lf-with-simp-keys) with zetaDelta at its default, on.
+: al-zeta-delta ( i*x xt -- j*x )
+  lf-defeq-flags lf-meta-no-zeta-delta invert and lf-defeq-mode lf-meta-with ;
+: al-simple ( e -- e' ) ['] al-dt-reduce ['] al-zeta-delta lf-with-simp-keys ;
+: al-by-mode ( e -- e' )
+  al-mode @ dup lf-ac-reduce-none = if drop exit then
+  lf-ac-reduce = if al-dt-reduce else al-simple then ;
+: al-reduce ( e -- e' ) dup al-closed? if al-by-mode then ;
+
+\ ---- getParamsInfo: the instance parameters of f's first n, as a mask.
+: al-instance ( mask i -- mask' )
+  dup lf-param-instance? lf-must if 1 swap lshift or else drop then ;
+: al-infos ( f n -- mask ) lf-meta-fun-deps lf-must 0 swap 0 ?do i al-instance loop ;
+: al-instances ( f n -- mask ) over al-closed? if al-infos else 2drop 0 then ;
+: al-spine-mask ( a -- a mask n ) dup lf-meta-head-args 2dup 2>r al-instances 2r> nip ;
+: al-skip? ( mask i -- flag ) 1 swap lshift and 0<> ;
+: al-masked ( a b -- a b mask n ) swap al-spine-mask 2>r swap 2r> ;
+
+\ ---- ltApp: heads, the number of arguments, then each argument pair.
+: al-arg-at ( a b i -- a b n )
+  >r 2dup r@ lf-meta-app-arg swap r> lf-meta-app-arg swap al-cmp ;
+: al-arg ( a b mask i -- a b mask n )
+  2dup al-skip? if drop 0 exit then swap >r al-arg-at r> swap ;
+: al-args ( a b mask n -- flag )
+  0 ?do i al-arg ?dup if nip nip nip 0> unloop exit then loop drop 2drop false ;
+: al-heads ( a b -- n ) lf-meta-head swap lf-meta-head swap al-cmp ;
+: al-counts ( a b -- n )
+  lf-meta-args# swap lf-meta-args# 2dup = if 2drop 0 else < 2* 1+ then ;
+: al-lt-app ( a b -- flag )
+  2dup al-heads ?dup if nip nip 0> exit then
+  2dup al-counts ?dup if nip nip 0> exit then al-masked al-args ;
+\ ltPair (a1 a2 b1 b2 in Lean's order): a1 against b1, then a2 against b2.
+: al-pair ( a2 b2 a1 b1 -- flag ) al-cmp ?dup if nip nip 0> else al-lt then ;
+: al-binders ( a b -- flag ) 2dup al-seconds 2swap al-firsts al-pair ;
+: al-lets ( a b -- flag )
+  2dup lf-let-body swap lf-let-body swap
+  2swap lf-let-value swap lf-let-value swap al-pair ;
+
+\ ---- lexSameCtor: one word per constructor, by ctorWeight.
+: al-bvar ( a b -- flag ) al-firsts < ;
+: al-place ( fvar -- i ) lf-mctx-view swap lf-view-find 0= if lf-unported then ;
+: al-fvar ( a b -- flag ) swap al-place swap al-place < ;
+: al-mvar ( a b -- flag ) 2drop lf-unported false ;
+: al-level ( sort -- level )
+  lf-term-first@ dup lf-level-has-mvar? lf-must if lf-unported then ;
+: al-symbolic? ( sort -- flag ) lf-tag-symbolic-sort lf-term-tag? ;
+: al-legacy ( a b -- flag )
+  2dup al-symbolic? swap al-symbolic? or if lf-unported then al-firsts < ;
+: al-sort ( a b -- flag )
+  2dup al-symbolic? swap al-symbolic? and 0= if al-legacy exit then
+  swap al-level swap al-level lf-meta-level-norm-lt lf-must ;
+: al-const ( a b -- flag ) lf-const-name swap lf-const-name swap lf-meta-name-cmp 0< ;
+\ Literal.lt: numbers by value (normalized limbs: fewer bits is smaller;
+\ two of one bit length by their cell, two longer than a cell
+\ unsupported: lib/bignum.fs keeps limbs-compare private), strings by
+\ bytes, a number below a string.
+: al-cells< ( a b -- flag )
+  over lf-lit-small? 0= if lf-unported then lf-lit-cell swap lf-lit-cell swap u< ;
+: al-nat< ( a b -- flag )
+  over lf-lit-bits over lf-lit-bits 2dup <> if u< nip nip exit then 2drop al-cells< ;
+: al-str< ( a b -- flag ) lf-str-text rot lf-str-text 2swap compare 0< ;
+: al-lit ( a b -- flag )
+  over lf-str-leaf? if dup lf-str-leaf? if al-str< else 2drop false then exit then
+  dup lf-str-leaf? if 2drop true else al-nat< then ;
+: al-proj ( a b -- flag )
+  2dup al-firsts lf-proj-idx swap lf-proj-idx swap 2dup <> if < nip nip exit then
+  2drop al-seconds al-lt ;
+: al-mdata ( a b -- flag ) 2drop lf-unported false ;   \ unreachable!: taken off by lt
+create al-lex
+  ' al-bvar , ' al-fvar , ' al-mvar , ' al-sort , ' al-const , ' al-lit ,
+  ' al-mdata , ' al-proj , ' al-lt-app , ' al-binders , ' al-binders , ' al-lets ,
+
+\ ---- ctorWeight by the store's tag (two sort forms, two literal kinds,
+\ two let kinds); -1 for a tag no term has (thrown unsupported).
+create al-weights
+  -1 , 3 , 0 , 8 , 9 , 10 , 3 , 4 , -1 , 1 , -1 , 5 , 11 , 5 , 7 , 11 , 2 , 6 ,
+18 constant al-tags
+: al-weight ( e -- w )
+  lf-term-tag@ dup al-tags u< if cells al-weights + @ else drop -1 then
+  dup 0< if lf-unported then ;
+: al-lex-same ( a b -- flag ) over al-weight cells al-lex + @ execute ;
+
+\ ---- allChildrenLt: every child of a below b, instance arguments skipped.
+: al-under ( a b i -- a b flag ) >r 2dup swap r> lf-meta-app-arg swap al-lt ;
+: al-below? ( a b mask i -- a b mask flag )
+  2dup al-skip? if drop true exit then swap >r al-under r> swap ;
+: al-args-below ( a b mask n -- flag )
+  0 ?do i al-below? 0= if drop 2drop false unloop exit then loop drop 2drop true ;
+: al-app-below ( a b -- flag ) al-masked al-args-below ;
+: al-both-below ( c1 c2 b -- flag ) rot over al-lt if al-lt else 2drop false then ;
+: al-binder-below ( a b -- flag )
+  >r dup lf-term-first@ swap lf-term-second@ r> al-both-below ;
+: al-let-below ( a b -- flag ) >r dup lf-let-value swap lf-let-body r> al-both-below ;
+: al-proj-below ( a b -- flag ) swap lf-proj-struct swap al-lt ;
+: al-all-lt ( a b -- flag )
+  over al-weight case
+    7 of al-proj-below endof   8 of al-app-below endof
+    9 of al-binder-below endof   10 of al-binder-below endof
+    11 of al-let-below endof   >r 2drop true r> endcase ;
+
+\ ---- lpo: someChildGe b a, then the weights, then the children of a,
+\ then lexSameCtor.
+: al-ge-child? ( a b -- flag ) swap al-all-lt 0= ;
+: al-weights< ( a b -- flag ) al-weight swap al-weight swap < ;
+: al-lpo ( a b -- flag )
+  2dup al-ge-child? if 2drop true exit then
+  2dup swap al-weights< if 2drop false exit then
+  2dup al-all-lt 0= if 2drop false exit then
+  2dup al-weights< if 2drop true exit then al-lex-same ;
+\ lt: equal terms are not below; annotations taken off; a, then b, reduced.
+: al-stripped ( a b -- a' b' ) lf-annot-strip swap lf-annot-strip swap ;
+:noname ( a b -- flag )
+  al-stripped 2dup lf-eqv! if 2drop false exit then
+  swap al-reduce swap al-reduce al-lpo ; is al-lt
+: lf-ac-lt ( a b mode -- flag ) ['] al-lt swap al-mode cell-with ;
+
+base !   \ the BASE this file was loaded with

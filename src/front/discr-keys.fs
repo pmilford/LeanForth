@@ -32,6 +32,10 @@
 \ - lf-dt-reduce-root ( e -- e' outcome ): reduceDT e with root := true
 \   (Main.lean:227-240) alone, outside a path (simp's checkBadRewrite,
 \   SimpTheorems.lean:306), under the configuration in force.
+\ - lf-dt-reduce ( e -- e' outcome ): DiscrTree.reduce e (Main.lean:204;
+\   reduceDT with root := false) alone, under the configuration in force:
+\   whnfCore, unfoldDefinition? and strict eta until none acts (ACLt's
+\   reduce, ac-lt.fs).
 \ - lf-dt-match-key ( e root? list -- k list' outcome ): getMatchKeyArgs
 \   (Main.lean:421, isMatch true), as lf-dt-key but a metavariable is
 \   always other, never a star (getMatch, discr-tree.fs).
@@ -256,10 +260,14 @@ constant dk-key-heads
   if true outcome-ok else dk-eta then ;
 : dk-reduce ( e -- e' outcome )
   begin dk-reduce-step ok-then? 0= if nip no-result exit then 0= until outcome-ok ;
-\ DiscrTree.reduceDT e (root := true) alone, outside a path (simp's
-\ checkBadRewrite, SimpTheorems.lean:306): the root flag set for it.
-: lf-dt-reduce-root ( e -- e' outcome )
-  dk-root? >r true dk dk-root ! dk-reduce r> dk dk-root ! ;
+\ DiscrTree.reduceDT e root alone, outside a path, the root flag set for
+\ it: with root (reduceUntilBadKey) simp's checkBadRewrite
+\ (SimpTheorems.lean:306); without, DiscrTree.reduce (Main.lean:204),
+\ ACLt's (ac-lt.fs).
+: dk-reduce-as ( e root? -- e' outcome )
+  dk-root? >r dk dk-root ! dk-reduce r> dk dk-root ! ;
+: lf-dt-reduce-root ( e -- e' outcome ) true dk-reduce-as ;
+: lf-dt-reduce ( e -- e' outcome ) false dk-reduce-as ;
 
 \ ---- isOffset (Main.lean:156-170), mkPath's nested constants only; a
 \ numeral last argument is tested first, which gives Lean's answer with

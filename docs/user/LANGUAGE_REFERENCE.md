@@ -3252,10 +3252,14 @@ each):
   a rule (`h : c → a = b`) works, its condition proved by simp's default
   discharger (D.12, "Rules with a side condition");
 - a permutation rule (its two sides the same up to swapping variables:
-  `Nat.add_comm`) where its rewrite changes the term: Lean then rewrites
-  only toward a smaller term in its own order (`acLt`), not ported yet; a
+  `Nat.add_comm`) where Lean's term order (`acLt`) cannot be decided
+  here: two different metavariables, a universe metavariable in a
+  `Sort`, two number literals of one length longer than 64 bits. A
+  permutation rule otherwise works as in Lean: it rewrites only toward a
+  term `acLt` calls smaller (`h : ∀ x y, x + y = y + x` turns `b + a`
+  into `a + b` when `a` was introduced first, and leaves `a + b`), and a
   rule whose rewrite gives the term itself (`h : True`, used as
-  `True = True`; `Nat.add_comm` at `a + a`) is no rewrite, as in Lean;
+  `True = True`; `Nat.add_comm` at `a + a`) is no rewrite;
 - a definition to unfold (`' Nat.add`), a term in `<< >>`, a theorem
   declared earlier in the same LeanForth text;
 - a side condition the discharger leaves to a step not ported yet: an

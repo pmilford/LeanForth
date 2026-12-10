@@ -45,6 +45,8 @@ require ../front/goal-print.fs
 require ../front/instances.fs
 \ Simp's congruence argument kinds (plan FE9 slice SL1a-1).
 require ../front/congr-thms.fs
+\ ACLt, the term order of simp's ordered rewriting (simp batch 4).
+require ../front/ac-lt.fs
 \ Instance search (plan FE1e5), which sets defeq.fs's synthesis hooks.
 require ../front/synth.fs
 \ The elaborator (plan S1, FE1e6-7): pending instance problems and default

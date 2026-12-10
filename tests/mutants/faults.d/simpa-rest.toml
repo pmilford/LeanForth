@@ -124,8 +124,8 @@ reason = "rw's new goal keeps binderNameHint (Meta/Tactic/Rewrite.lean:54 not fo
 [[fault]]
 id = "sr-resolve-before-same"
 file = "src/front/simp/rewrite.fs"
-old = '''  sr-rhs dup sr-same? if 2drop false exit then sr-perm-check sr-resolved'''
-new = '''  sr-rhs sr-resolved dup sr-same? if 2drop false exit then sr-perm-check'''
+old = '''  sr-rhs dup sr-same? if 2drop false exit then'''
+new = '''  sr-rhs sr-resolved dup sr-same? if 2drop false exit then'''
 test = "$GFORTH tests/front/tactics/simpa/test.fs"
 reason = "the hint resolved before the e == rhs test (Simp/Rewrite.lean:138-152 reordered): p = binderNameHint q q p no longer rewrites p, so simp reports no progress where Lean leaves p unsolved (re-check R4)"
 

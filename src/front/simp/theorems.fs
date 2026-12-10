@@ -17,9 +17,9 @@
 \   side's full keys (mkPath, noIndexAtArgs false, 470); its rfl flag
 \   Lean's defeq tag (aux-lemma.fs's lf-defeq-tag?: a helper's own, else
 \   simp-data.fs's simp-defeq?); its perm flag isPerm (291, below) of
-\   its sides, after the keys as Lean does: rewrite.fs refuses a perm
-\   theorem only where it would rewrite (acLt, Rewrite.lean:141, not
-\   ported until SL3d). A rule of a lemma the default set holds takes
+\   its sides, after the keys as Lean does: rewrite.fs rewrites with a
+\   perm theorem only to a smaller term (acLt, Rewrite.lean:141,
+\   ac-lt.fs). A rule of a lemma the default set holds takes
 \   its record's keys when they are wider (Lean's no_index), so it
 \   replaces the value in place. lf-simp-add-decl ( d post -- ): the
 \   same with origin .decl d post false. lf-simp-thm-of ( d -- t ): a
@@ -69,7 +69,8 @@
 \ theorem is tried: a left-out lemma unsupported, a data lemma's keys
 \ recomputed once (sth-decl-keys) and compared with its record's
 \ (elab-keys-compare: the same, or wider, Lean's no_index, the record's
-\ used; a difference unsupported), a perm one unsupported;
+\ used; a difference unsupported), its perm flag isPerm of the statement,
+\ which must be the record's (a difference unsupported);
 \ lf-simp-unfold? ( d -- flag ), isDeclToUnfold (662) of a
 \ declaration: one simp [f] put in toUnfold (lf-simp-add-unfold ( d -- ),
 \ addDeclToUnfoldCore 654, un-erasing it) or a simp_unfold record of the
@@ -97,6 +98,9 @@ require ../aux-lemma.fs
 require ../data-index.fs
 require ../simp-data.fs
 require ../simp-set-data.fs
+require ../../core/annotations.fs
+require ../../core/let-terms.fs
+require ../../core/projections.fs
 require ../term-eqv.fs
 require ../app-builder.fs
 require ./types.fs
@@ -248,28 +252,38 @@ end-structure
   dup lf-simp-thm-post? sth-tree lf-dtree-insert lf-must ;
 
 \ ---- The keys (mkSimpTheoremKeys, 380): the left side of an Eq.
-\ isPerm (291): two metavariables unify (isDefEq); two applications are
-\ a perm when their heads and then each argument pair, left to right,
-\ are; anything else is Lean's == (term-eqv.fs). Below the top, two
-\ different compound terms (applications, binders, lets, projections,
-\ annotations), which Lean walks into, are unsupported here.
-lf-tag-sort lf-tag-symbolic-sort lf-tag-constant lf-tag-fvar lf-tag-mvar lf-tag-lit
-  lf-tag-str lf-tag-bvar 8 lf-tags constant sth-leaf-tags
-: sth-compound? ( e -- flag ) lf-term-tag@ sth-leaf-tags lf-tag-in? 0= ;
-: sth-mvars? ( a b -- flag ) lf-mvar? swap lf-mvar? and ;
-: sth-inner? ( a b -- flag )
-  2dup sth-mvars? if lf-defeq! exit then
-  2dup lf-eqv! if 2drop true exit then
-  sth-compound? swap sth-compound? and if lf-unported then false ;
-: sth-pair? ( l r j -- l r flag )
-  >r 2dup r@ lf-meta-app-arg swap r> lf-meta-app-arg swap sth-inner? ;
-: sth-args? ( l r n -- flag )
-  0 ?do i sth-pair? 0= if 2drop false unloop exit then loop 2drop true ;
-: sth-heads? ( l r -- flag ) lf-meta-head swap lf-meta-head swap sth-inner? ;
-: sth-perm? ( lhs rhs -- flag )
-  over lf-meta-args# over lf-meta-args# over <> if drop 2drop false exit then
-  dup 0= if drop sth-inner? exit then
-  >r 2dup sth-heads? if r> sth-args? else r> drop 2drop false then ;
+\ isPerm (291-303), clause by clause: two applications by their
+\ functions, then their arguments; an annotation (Lean's mdata) taken off
+\ either side; two metavariables by isDefEq; two lambdas or two pis by
+\ their domains, then their bodies; two lets by their types, values,
+\ then bodies; two projections by their index, then their structures;
+\ anything else by Lean's == (term-eqv.fs). Lean opens two binders'
+\ bodies with one new local (withLocalDeclD, instantiate1); no clause
+\ reads the context and the local occurs nowhere else, so the bodies
+\ compared with their bound variable in place give Lean's answer.
+defer sth-perm? ( s t -- flag )
+: sth-firsts ( s t -- s' t' ) lf-term-first@ swap lf-term-first@ swap ;
+: sth-seconds ( s t -- s' t' ) lf-term-second@ swap lf-term-second@ swap ;
+\ With flag, isPerm of the second parts (an application's argument, a
+\ binder's body, a projection's structure); else false.
+: sth-and-seconds ( s t flag -- flag ) if sth-seconds sth-perm? else 2drop false then ;
+: sth-parts ( s t -- flag ) 2dup sth-firsts sth-perm? sth-and-seconds ;
+: sth-let-types ( s t -- flag ) lf-let-type swap lf-let-type swap sth-perm? ;
+: sth-let ( s t -- flag )
+  2dup sth-let-types 0= if 2drop false exit then
+  2dup sth-firsts sth-perm? if sth-seconds sth-seconds sth-perm? else 2drop false then ;
+: sth-indices= ( s t -- flag ) sth-firsts lf-proj-idx swap lf-proj-idx = ;
+: sth-proj ( s t -- flag ) 2dup sth-indices= sth-and-seconds ;
+\ The clause of two terms: their tag when both have it (a let of either
+\ kind lf-tag-let), else 0 (==).
+: sth-tag ( e -- tag ) lf-term-tag@ dup lf-tag-let-nondep = if drop lf-tag-let then ;
+: sth-pair-tag ( s t -- s t tag ) 2dup sth-tag swap sth-tag over = and ;
+:noname ( s t -- flag )
+  lf-annot-strip swap lf-annot-strip swap sth-pair-tag case
+    lf-tag-app of sth-parts endof   lf-tag-lam of sth-parts endof
+    lf-tag-pi of sth-parts endof   lf-tag-let of sth-let endof
+    lf-tag-projection of sth-proj endof   lf-tag-mvar of lf-defeq! endof
+    >r lf-eqv! r> endcase ; is sth-perm?
 \ mkSimpTheoremCore (502-511): the left side's keys, then isPerm.
 : sth-keyed-sides ( lhs rhs k n -- k n perm ) 2swap sth-perm? ;
 : sth-decl-path ( d -- k n perm )
@@ -343,14 +357,16 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-constant lf-tag-fvar lf-tag-mvar lf-tag-
 \ elab-keys-compare): the same, or wider, a recorded star where the
 \ statement gives a term (Lean's no_index, an mdata node the export
 \ drops; SIMP_DATA.md §4, the wide rule), the record's keys used, as the
-\ tree holds them; a difference unsupported; a perm lemma unsupported
-\ (acLt, slice SL3d).
+\ tree holds them; a difference unsupported. Its perm flag isPerm of the
+\ statement, which must be the record's (Lean's: a difference
+\ unsupported), kept for the rewrite's acLt test (rewrite.fs).
+: sth-perm-same ( t perm -- )
+  over sth-record simp-lemma-perm? 0<> over 0<> <> if lf-unported then
+  swap sth sth-perm ! ;
 : sth-keys-usable ( t -- )
-  dup sth-recorded rot lf-simp-thm-proof sth-decl-keys drop elab-keys-compare
-  elab-keys-differ = if lf-unported then ;
-: sth-check ( t -- )
-  dup sth-record simp-lemma-perm? if lf-unported then
-  dup sth-keys-usable true swap sth sth-checked ! ;
+  dup dup sth-recorded rot lf-simp-thm-proof sth-decl-keys >r elab-keys-compare
+  elab-keys-differ = if lf-unported then r> sth-perm-same ;
+: sth-check ( t -- ) dup sth-keys-usable true swap sth sth-checked ! ;
 : lf-simp-thm-usable ( t -- )
   dup sth sth-data @ dup 0< if lf-unported then
   0= over sth sth-checked @ or if drop exit then sth-check ;

@@ -1246,6 +1246,11 @@ test-front-binder-hint:
 	$(RUN) $(GFORTH) tests/front/binder-hint.fs
 .PHONY: test-front-binder-hint
 test: test-front-binder-hint
+# ACLt, simp's term order for perm theorems (src/front/ac-lt.fs; tests/front/ac-lt.fs).
+test-front-ac-lt:
+	$(RUN) $(GFORTH) tests/front/ac-lt.fs
+.PHONY: test-front-ac-lt
+test: test-front-ac-lt
 
 # Literal values, the numerals library's first file (src/front/num/lit-values.fs;
 # tests/front/lit-values.fs; simp batch 3, task A1).
