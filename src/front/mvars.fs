@@ -127,7 +127,9 @@
 \ ( level value -- outcome ), lf-mvar-occurs? ( mvar term -- flag outcome ),
 \ lf-level-mvar-occurs?, lf-level-assignable-mvar? ( level -- flag
 \ outcome ), lf-level-stale-mvar?, lf-level-has-mvar? (Level.hasMVar: any
-\ metavariable, assigned or not), lf-level-instantiate-mvars ( level -- level'
+\ metavariable, assigned or not), lf-leaf-level-mvar? ( leaf -- flag
+\ outcome ) (Level.hasMVar of a Sort's level or of a constant's universe
+\ arguments; false for any other leaf), lf-level-instantiate-mvars ( level -- level'
 \ outcome ), lf-instantiate-mvars ( term -- term' outcome ),
 \ lf-level-instantiate-named and lf-instantiate-named (the same after
 \ elab-level.fs's naming, with levelMVarToParam's updateMax!),
@@ -904,18 +906,23 @@ end-structure
 : mv-level-image ( level -- level' )
   mctx mctx-levels @ execute dup ok? if drop else mv-refuse then ;
 : mv-named? ( -- flag ) mctx mctx-named @ ;
-: mv-has-mvar? ( level -- flag ) lf-level-has-mvar? mv-refuse ;
-: mv-arg-mvar? ( addr k -- addr flag ) over swap lf-cref-pair@ drop mv-has-mvar? ;
-: mv-sort-mvar? ( node -- flag ) lf-term-first@ mv-has-mvar? ;
-: mv-const-mvar? ( node -- flag )
-  lf-const-slot lf-cref-pairs ['] mv-arg-mvar? any? nip ;
-: mv-kept? ( node xt -- flag ) mv-named? if execute 0= else 2drop false then ;
+\ Level.hasMVar of a leaf's levels (shared with reduce-nat.fs's
+\ lf-meta-has-mvar-fvar?): a Sort's level, any of a constant's universe
+\ arguments; false and ok for any other leaf; full when a level walk's
+\ heap blocks are refused.
+: mv-arg-mvar? ( addr k -- addr flag outcome )
+  over swap lf-cref-pair@ drop lf-level-has-mvar? ;
+: lf-leaf-level-mvar? ( leaf -- flag outcome )
+  dup lf-term-tag@ case
+    lf-tag-constant of lf-const-slot lf-cref-pairs ['] mv-arg-mvar? ok-any? rot drop endof
+    lf-tag-symbolic-sort of lf-term-first@ lf-level-has-mvar? endof
+    nip false outcome-ok rot endcase ;
+: mv-kept? ( node -- flag )
+  mv-named? if lf-leaf-level-mvar? mv-refuse 0= else drop false then ;
 : mv-sort-build ( node -- image )
-  dup ['] mv-sort-mvar? mv-kept? if exit then
-  ['] mv-level-image lf-meta-sort-remap mv-refuse ;
+  dup mv-kept? if exit then ['] mv-level-image lf-meta-sort-remap mv-refuse ;
 : mv-const-build ( node -- image )
-  dup ['] mv-const-mvar? mv-kept? if exit then
-  ['] mv-level-image lf-meta-const-remap mv-refuse ;
+  dup mv-kept? if exit then ['] mv-level-image lf-meta-const-remap mv-refuse ;
 : mv-leaf-build ( node walk -- image )
   over mv-value-of if swap dw-image nip else drop then ;
 : mv-leaf-kind ( node walk -- image )

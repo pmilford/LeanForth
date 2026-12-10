@@ -18,6 +18,8 @@
 \ lf-term-holds? with each annotation entered as Lean's Expr.find? goes
 \ into mdata: its child is walked, the annotation never shown to the
 \ test (binder-hint.fs's hasBinderNameHint; re-check R2 of 2026-12-09).
+\ lf-term-find-refuse ( outcome -- ): a test's own failure ends its walk
+\ with that outcome (reduce-nat.fs's lf-meta-has-mvar-fvar?).
 \ Users: meta-tactic/goal.fs and tactic-core.fs (open holes, outside variables),
 \ meta-tactic/rewrite.fs, meta-tactic/apply.fs, telescope.fs,
 \ app-builder.fs, front/whnf.fs (dite in a matcher's value,
@@ -65,3 +67,6 @@ end-structure
   ['] tf-bare ['] tf-build-node ['] dw-want-binary tf-run ;
 : lf-term-holds-through? ( term xt -- flag outcome )
   ['] tf-bare ['] tf-build-in ['] tf-pending-in tf-run ;
+\ A test that fails itself (a level walk refused, say) ends its walk with
+\ that outcome, the first kept: the walk's answer is then that failure.
+: lf-term-find-refuse ( outcome -- ) tf tf-walk dw-refuse ;

@@ -11,6 +11,9 @@
 \       table), its constant at any universe arguments; else false
 \   lf-meta-nat-succ ( -- i )  the index the match gives Nat.succ
 \   lf-meta-open? ( e -- flag )  e.hasExprMVar || e.hasFVar
+\   lf-meta-has-mvar-fvar? ( e -- flag outcome )  e.hasFVar || e.hasMVar,
+\       exact: level metavariables of a Sort or a constant and an
+\       annotation's child included; full when a walk's blocks are refused
 \   lf-meta-nat-guard ( a -- a' flag outcome )  withNatValue's test before
 \       whnf: none (false) for an argument with a free variable and no
 \       metavariable; else a instantiated, none when it then holds a
@@ -42,6 +45,7 @@ require ./instantiate.fs
 require ./meta-spine.fs
 require ./meta-env.fs
 require ./term-eqv.fs
+require ./term-find.fs
 
 14 constant lf-meta-nat-succ   \ after core/nat-ops.fs's fourteen operations
 256 constant rn-threshold      \ exponentiation.threshold's default
@@ -60,6 +64,14 @@ require ./term-eqv.fs
 
 \ ---- withNatValue: the test before whnf, then the value of the whnf.
 : lf-meta-open? ( e -- flag ) dup lf-meta-mvar-free? 0= swap lf-meta-has-fvar? or ;
+\ The same exact: an annotation's child, a Sort's level and a constant's
+\ universe arguments included (mvars.fs's lf-leaf-level-mvar?).
+: rn-leaf-open? ( leaf -- flag )
+  dup lf-term-tag@ lf-fvar-mvar-tag? if drop true exit then
+  lf-leaf-level-mvar? dup ok? if drop else lf-term-find-refuse drop true then ;
+: lf-meta-has-mvar-fvar? ( e -- flag outcome )
+  dup lf-meta-open? if drop true outcome-ok exit then
+  ['] rn-leaf-open? lf-term-holds-through? ;
 : rn-instantiated ( a -- a' flag outcome )
   lf-instantiate-mvars ok-then? 0= if no-result-flag exit then
   dup lf-meta-open? 0= outcome-ok ;

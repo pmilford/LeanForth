@@ -1176,6 +1176,16 @@ T{ fk de-open? succ ?r app de-open? lvu sort de-open? lvu 1 s" PUnit" cn de-open
    -> true true true true }T
 T{ nat de-open? succ 3 nlit app de-open? lv1 1 s" PUnit" cn de-open? lv1 sort de-open?
    -> false false false false }T
+\ The shared words alone (review simp-b4 B1): lf-meta-has-mvar-fvar?
+\ looks below an annotation, where lf-meta-open?'s data bits do not;
+\ lf-leaf-level-mvar? reads a Sort's level and every universe argument (a
+\ metavariable third of HAdd's three), false for any other leaf.
+T{ ?r an lf-meta-has-mvar-fvar? ?r an lf-meta-open? nat an lf-meta-has-mvar-fvar?
+   -> true outcome-ok false false outcome-ok }T
+T{ lvu sort lf-leaf-level-mvar? l0 l0 lvu 3 s" HAdd" cn lf-leaf-level-mvar?
+   -> true outcome-ok true outcome-ok }T
+T{ lv1 sort lf-leaf-level-mvar? hadd-nat lf-meta-head lf-leaf-level-mvar? fk lf-leaf-level-mvar?
+   ?r lf-leaf-level-mvar? -> false outcome-ok false outcome-ok false outcome-ok false outcome-ok }T
 \ isDefEqNat: Nat.succ 7 against 8 true, against 9 false (the wrong
 \ twin); 3 against Nat.succ (Nat.succ (Nat.succ Nat.zero)) true (the old
 \ gap); Nat.beq 3 3 against Bool.true and 5 - 2 against 3 true, both

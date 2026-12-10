@@ -11,17 +11,17 @@ reason = "isDefEqNat (ExprDefEq.lean:239): the hasFVar/hasMVar test dropped, so 
 
 [[fault]]
 id = "n4-const-levels-skipped"
-file = "src/front/defeq.fs"
-old = '''    lf-tag-constant of lf-const-slot lf-cref-pairs ['] de-arg-open? any? nip endof'''
-new = '''    lf-tag-constant of drop false endof'''
+file = "src/front/mvars.fs"
+old = '''    lf-tag-constant of lf-const-slot lf-cref-pairs ['] mv-arg-mvar? ok-any? rot drop endof'''
+new = '''    lf-tag-constant of drop false outcome-ok endof'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "hasMVar counts level metavariables: a constant's universe arguments not looked at, so PUnit.{?u} passes as closed"
 
 [[fault]]
 id = "n4-sort-level-skipped"
-file = "src/front/defeq.fs"
-old = '''    lf-tag-symbolic-sort of lf-term-first@ de-level-open? endof'''
-new = '''    lf-tag-symbolic-sort of drop false endof'''
+file = "src/front/mvars.fs"
+old = '''    lf-tag-symbolic-sort of lf-term-first@ lf-level-has-mvar? endof'''
+new = '''    lf-tag-symbolic-sort of drop false outcome-ok endof'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "hasMVar counts level metavariables: a Sort's level not looked at, so Sort ?u passes as closed and 2 ^ 300 reaches reduceNat?"
 

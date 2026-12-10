@@ -1,0 +1,27 @@
+# Planted faults of the fixes for the Forth review of simp batch 4
+# (2026-12-10): the shared hasMVar/hasFVar test (B1), acLt's fuel, memo and
+# instance mask (M1, M2), allChildrenLt of a let (m1).
+
+[[fault]]
+id = "b4f-level-refusal-lost"
+file = "src/front/reduce-nat.fs"
+old = '''  lf-leaf-level-mvar? dup ok? if drop else lf-term-find-refuse drop true then ;'''
+new = '''  lf-leaf-level-mvar? drop ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "a refused level walk read as no metavariable: isDefEqNat folds a side whose level holds one (the heap sweep of 2 ^ 300 against PUnit.{?u} answers false, not full or as before)"
+
+[[fault]]
+id = "b4f-expr-leaf-skipped"
+file = "src/front/reduce-nat.fs"
+old = '''  dup lf-term-tag@ lf-fvar-mvar-tag? if drop true exit then'''
+new = '''  dup lf-term-tag@ lf-fvar-mvar-tag? if drop false exit then'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "hasMVar of a metavariable below an annotation (Lean's mdata child counts): the leaf itself not counted, so ?r under an annotation passes as closed"
+
+[[fault]]
+id = "b4f-every-level"
+file = "src/front/mvars.fs"
+old = '''    lf-tag-constant of lf-const-slot lf-cref-pairs ['] mv-arg-mvar? ok-any? rot drop endof'''
+new = '''    lf-tag-constant of lf-const-slot lf-cref-pairs ['] mv-arg-mvar? ok-all? rot drop endof'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "Level.hasMVar of a constant: every universe argument required to hold a metavariable, so HAdd.{0,0,?u} passes as closed"

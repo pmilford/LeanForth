@@ -900,17 +900,9 @@ is de-iso-k
   lf-meta-head dup de-const? 0= if drop false exit then
   lf-const-name df df-mode @ lf-menv-unfoldable c" getUnfoldableConst?" de-as de-must
   if nip else 2drop true then ;
-\ isDefEqNat (ExprDefEq.lean:237-249): hasFVar or hasMVar, exact (an
-\ annotation's child, a Sort's level and a constant's universe arguments
-\ included); a failed walk aborts (the answer then true, unused).
-: de-level-open? ( level -- flag ) lf-level-has-mvar? de-must 0= or ;
-: de-arg-open? ( addr k -- addr flag ) over swap lf-cref-pair@ drop de-level-open? ;
-: de-open-leaf? ( leaf -- flag )
-  dup lf-term-tag@ case
-    lf-tag-constant of lf-const-slot lf-cref-pairs ['] de-arg-open? any? nip endof
-    lf-tag-symbolic-sort of lf-term-first@ de-level-open? endof
-    nip dup lf-fvar-mvar-tag? swap endcase ;
-: de-open? ( t -- flag ) ['] de-open-leaf? lf-term-holds-through? de-must 0= or ;
+\ isDefEqNat (ExprDefEq.lean:237-249): hasFVar or hasMVar, exact
+\ (reduce-nat.fs); a failed walk aborts (the answer then true, unused).
+: de-open? ( t -- flag ) lf-meta-has-mvar-fvar? de-must 0= or ;
 \ Neither side reduceNat?'s shape: both none (undef), so the walks are
 \ skipped.
 : de-nat-shape? ( -- flag ) de-t lf-meta-nat-shape? de-s lf-meta-nat-shape? or ;

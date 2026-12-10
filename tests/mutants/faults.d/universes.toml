@@ -178,8 +178,8 @@ reason = "statement re-check N1: levelMVarToParam's rebuild with C++ mk_imax (im
 [[fault]]
 id = "n1-named-every-level"
 file = "src/front/mvars.fs"
-old = ''': mv-kept? ( node xt -- flag ) mv-named? if execute 0= else 2drop false then ;'''
-new = ''': mv-kept? ( node xt -- flag ) 2drop false ;'''
+old = '''  mv-named? if lf-leaf-level-mvar? mv-refuse 0= else drop false then ;'''
+new = '''  drop false ;'''
 test = "$GFORTH tests/front/front.fs"
 reason = "second statement re-check B2: levelMVarToParam's visitLevel applied to a Sort or constant with no level metavariable (Lean's main keeps it, !e.hasMVar: Sort (max (n1p+1) 1) becomes Sort (n1p+1))"
 
@@ -195,8 +195,8 @@ reason = "second statement re-check B2: a constant's level with no metavariable 
 [[fault]]
 id = "n1-named-sort-mvar-skipped"
 file = "src/front/mvars.fs"
-old = ''': mv-sort-mvar? ( node -- flag ) lf-term-first@ mv-has-mvar? ;'''
-new = ''': mv-sort-mvar? ( node -- flag ) drop false ;'''
+old = '''  dup mv-kept? if exit then ['] mv-level-image lf-meta-sort-remap mv-refuse ;'''
+new = '''  mv-named? if exit then ['] mv-level-image lf-meta-sort-remap mv-refuse ;'''
 test = "$GFORTH tests/front/front.fs"
 reason = "second statement re-check B2: a Sort whose level holds a metavariable kept by levelMVarToParam (Sort (max (succ ?x) 1) stays where Lean visits it)"
 
