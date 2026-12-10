@@ -563,8 +563,16 @@ T{ fp 0 proj fx fx eq3 lf-dt-path nip nip ge-eq lf-dt-path rot drop
 : id-twice ( a -- t ) lv1 1 s" id" cn over app swap app ;
 T{ lv1 1 s" id" cn fp 0 proj app fx app add0 lf-dt-path nip nip -> outcome-ok }T
 \ (isProp now unfolds GE.ge by whnfD, as Lean's InferType.lean:329, where
-\ whnfCore's test refused: simp batch 4, task F.)
-T{ ge-local id-twice add0 lf-dt-path nip nip -> outcome-ok }T
+\ whnfCore's test refused: simp batch 4, task F.) Pinned Lean's mkPath of
+\ the same hand-built Add (@id h h) gives Add, id, *, * (2026-12-10): h
+\ is no type under id's implicit binder and a proof under its explicit
+\ one, both ignored.
+: named? ( key c-addr u -- flag ) rot elab-key-decl elab-decl-name -rot menv-name = ;
+T{ ge-local id-twice add0 lf-dt-path rot drop -> 4 outcome-ok }T
+T{ ge-local id-twice add0 keys-of tags4
+   -> elab-key-const elab-key-const elab-key-star elab-key-star }T
+T{ ge-local id-twice add0 keys-of drop dup s" Add" named? swap 1+ s" id" named?
+   -> true true }T
 T{ fp 0 proj add0 lf-dt-path nip nip -> outcome-ok }T
 \ reduceDT: strict eta (fun x => s x is s), a lambda that is no eta form
 \ is other; a matcher, reduced at reducible since S2 merge B (here a
