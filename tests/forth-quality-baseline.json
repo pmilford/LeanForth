@@ -1763,8 +1763,8 @@
   "globals": 0,
   "long lines": 0,
   "long words": 0,
-  "rstack": 14,
-  "shuffles": 4,
+  "rstack": 22,
+  "shuffles": 5,
   "words": 14
  },
  "src/lib/bytes.fs": {
