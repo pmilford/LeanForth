@@ -44,8 +44,8 @@ reason = "reduceBinNatOp (WHNF.lean:991): the first argument's value used for bo
 [[fault]]
 id = "n4-guard-dropped"
 file = "src/front/whnf.fs"
-old = ''': wn-value ( a -- lit|-1 outcome ) lf-meta-nat-guard ['] wn-whnf ok-apply2 ;'''
-new = ''': wn-value ( a -- lit|-1 outcome ) true wn-whnf ;'''
+old = ''': wn-value ( a -- v outcome ) lf-meta-nat-guard ['] wn-whnf ok-apply2 ;'''
+new = ''': wn-value ( a -- v outcome ) true wn-whnf ;'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "withNatValue (WHNF.lean:977): an argument with a free variable put in whnf, so Nat.succ ((fun x => 3) k) folds to 4 where Lean gives none"
 

@@ -272,6 +272,10 @@ CASES = [
     ("eq", apps(c("Nat.beq"), (LIT, 3), (LIT, 3)), c("Bool.true"), None),
     ("red", apps(c("Nat.beq"), (LIT, 3), (LIT, 3)), c("Bool.true"), None),
     ("eq", apps(MUL, (LIT, 2), (LIT, 3)), apps(c("Nat.add"), "k", (LIT, 1)), None),
+    # Closed sides reduceNat? leaves alone: Nat.succ (id 3) against 4,
+    # false at reducible transparency (id does not unfold), true at default.
+    ("red", succ(apps(ID1, NAT, (LIT, 3))), (LIT, 4), None),
+    ("eq", succ(apps(ID1, NAT, (LIT, 3))), (LIT, 4), None),
     # FE1's acceptance case: smart unfolding after lazy delta (merge B);
     # 00-add-zero.lf's and 02-add-zero-rfl.lf's k + 0 = k, both ways:
     # after HAdd.hAdd and Add.add unfold, isDefEqProofIrrel infers the

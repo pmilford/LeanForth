@@ -1139,7 +1139,6 @@ T{ clean? -> true }T
 \ ---- isDefEqNat (simp batch 4, N; ExprDefEq.lean:237-249) and
 \ reduceNat? alone (whnf.fs, lf-meta-reduce-nat?). check_defeq.py
 \ compares the twins with pinned Lean.
-: nat-op ( a b c-addr u -- t ) 0 -rot cn rot app swap app ;
 : rn? ( e -- e' flag outcome ) lf-meta-reduce-nat? ;
 : lit? ( e flag outcome -- n flag outcome ) rot lf-lit-cell -rot ;
 : b-true ( -- t ) 0 s" Bool.true" cn ;
@@ -1157,6 +1156,11 @@ T{ fk 2 nlit nat-add dup rn? 2swap = -rot 2 nlit fk nat-add dup rn? 2swap = -rot
    -> true false outcome-ok true false outcome-ok }T
 T{ 2 nlit 300 nlit nat-pow rn? -1 lf-meta-reduce-nat?
    -> -1 false outcome-unsupported -1 false outcome-invalid }T
+\ An argument whose whnf fails (2 ^ 300 as Nat.succ's argument, as the
+\ first or the second of Nat.add's) passes the failure on.
+: p300 ( -- t ) 2 nlit 300 nlit nat-pow ;
+T{ succ p300 app rn? p300 2 nlit nat-add rn? 2 nlit p300 nat-add rn?
+   -> -1 false outcome-unsupported -1 false outcome-unsupported -1 false outcome-unsupported }T
 \ withNatValue's test before whnf: (fun x => 3) k holds a free variable,
 \ so none, though its whnf is 3.
 T{ succ nat 3 nlit lam fk app app dup rn? 2swap = -rot -> true false outcome-ok }T
@@ -1184,6 +1188,12 @@ T{ 3 nlit 3 nlit s" Nat.beq" nat-op b-true dq 5 nlit 2 nlit s" Nat.sub" nat-op 3
 \ does not unfold there).
 T{ lf-tr-reducible lf-defeq-mode! 3 nlit 3 nlit s" Nat.beq" nat-op b-true dq
    lf-tr-default lf-defeq-mode! -> true outcome-ok }T
+\ Closed sides reduceNat? leaves alone: Nat.succ (id 3) against 4 goes on
+\ to isDefEqOffsetNat, false at reducible transparency (id does not
+\ unfold), true at default (check_defeq.py's twins).
+: sid3 ( -- t ) succ 3 nlit id1 app ;
+T{ lf-tr-reducible lf-defeq-mode! sid3 4 nlit dq lf-tr-default lf-defeq-mode! sid3 4 nlit dq
+   -> false outcome-ok true outcome-ok }T
 \ An open side (a free variable, a level metavariable) leaves isDefEqNat
 \ undef: 2 ^ 300 is never folded, and lazy delta refuses it instead.
 : delta? ( flag outcome -- flag outcome flag ) s" unfoldDefinition?" why= ;

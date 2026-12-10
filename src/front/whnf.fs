@@ -939,27 +939,27 @@ constant wc-resumers
 \ ---- reduceNat? alone (WHNF.lean:1010-1035), public (isDefEqNat,
 \ defeq.fs). lf-meta-nat-shape? ( e -- flag ): whether e is Nat.succ a
 \ or one of the fourteen operations of a and b (reduceNat?'s match, its
-\ answer none otherwise). withNatValue (976): an argument's literal after
-\ its test and its whnf at the configured transparency, or -1 for none;
-\ Nat.succ has no second argument (0); an operation without both values
-\ is none.
+\ answer none otherwise). withNatValue (976): v, an argument's literal
+\ after its test and its whnf at the configured transparency, or -1 for
+\ none; Nat.succ has no second argument (0); an operation without both
+\ values is none (r, the fold, is -1).
 : lf-meta-nat-shape? ( e -- flag ) lf-meta-nat-op? dup if 2drop 2drop true then ;
 : wn-a ( e -- a ) lf-meta-nat-op? 2drop drop ;
 : wn-bi ( e -- b i ) dup lf-meta-nat-op? 2drop nip swap lf-meta-nat-op? drop nip nip ;
-: wn-lit ( w -- lit|-1 outcome ) lf-meta-nat-value? nip ;
-: wn-whnf ( a flag -- lit|-1 outcome )
+: wn-lit ( w -- v outcome ) lf-meta-nat-value? nip ;
+: wn-whnf ( a flag -- v outcome )
   if lf-meta-whnf ['] wn-lit ok-apply else drop -1 outcome-ok then ;
-: wn-value ( a -- lit|-1 outcome ) lf-meta-nat-guard ['] wn-whnf ok-apply2 ;
-: wn-second ( b i -- v2|-1 outcome )
+: wn-value ( a -- v outcome ) lf-meta-nat-guard ['] wn-whnf ok-apply2 ;
+: wn-second ( b i -- v2 outcome )
   lf-meta-nat-succ = if drop 0 outcome-ok else wn-value then ;
-: wn-fold ( v1 v2 i -- r|-1 outcome )
+: wn-fold ( v1 v2 i -- r outcome )
   over 0< if 2drop drop -1 outcome-ok else lf-meta-nat-fold then ;
-: wn-then ( v1 b i -- r|-1 outcome )
+: wn-then ( v1 b i -- r outcome )
   tuck wn-second ok-then? 0= if nip nip no-result exit then swap wn-fold ;
-: wn-ops ( e -- r|-1 outcome )
+: wn-ops ( e -- r outcome )
   dup wn-a wn-value ok-then? 0= if nip no-result exit then
   dup 0< if nip outcome-ok else swap wn-bi wn-then then ;
-: wn-reduce ( e -- r|-1 outcome )
+: wn-reduce ( e -- r outcome )
   dup lf-meta-nat-shape? if wn-ops else drop -1 outcome-ok then ;
 : wn-some ( e r -- e' flag ) dup 0< if drop false else nip true then ;
 \ lf-meta-reduce-nat? ( e -- e' flag outcome ): the folded literal (or
