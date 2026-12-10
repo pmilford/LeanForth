@@ -291,8 +291,8 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-fvar lf-tag-lit lf-tag-bvar 5 lf-tags
 \ parameter at every position through whnf, where Lean does so only at
 \ an instance's out-parameter positions: a whnf refusal there refuses
 \ where Lean evaluates nothing.) The test's walk state is in fi-state:
-\ fi-at the parameter
-\ i, fi-type its type T, fi-class the class record k (-1: any position).
+\ fi-at the parameter i, fi-type its type T, fi-class the class record k
+\ (-1: any position).
 : fi-t ( -- T ) fi-state fi-type @ ;
 : fi-pi-type? ( type -- flag outcome )
   lf-meta-whnf-at-least-d ok-then? if lf-term-pi? outcome-ok else false swap then ;

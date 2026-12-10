@@ -54,7 +54,7 @@ reason = "S3a: the proof's instance argument is the proposition, not mkDecide's 
 [[fault]]
 id = "decide-whnf-reducible"
 file = "src/front/tactics/decide.fs"
-old = ''': tdc-whnf ( dec -- r ) ['] lf-whnf! lf-tr-default lf-with-at-least ;'''
+old = ''': tdc-whnf ( dec -- r ) lf-meta-whnf-at-least-d lf-must ;'''
 new = ''': tdc-whnf ( dec -- r ) lf-whnf-r! ;'''
 test = "$GFORTH tests/front/tactics/decide/test.fs"
 reason = "S3a: decide P reduced at reducible transparency, where Lean's withAtLeastTransparency .default unfolds the instances"

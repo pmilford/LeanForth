@@ -24,7 +24,7 @@
 \ (tactic-core.fs); instantiateMVars -> lf-instantiate!; hasFVar ->
 \ lf-meta-has-fvar?; hasMVar -> lf-meta-has-mvar? (app-builder.fs);
 \ mkDecide -> lf-mk-decide; withAtLeastTransparency .default <| whnf ->
-\ lf-with-at-least (meta-config.fs) of lf-whnf! (meta-must.fs);
+\ lf-meta-whnf-at-least-d (whnf.fs) under lf-must (meta-must.fs);
 \ mkApp3 of Eq.{1} and reflBoolTrue (the nodes mkEq and mkEqRefl make) ->
 \ lf-mk-eq, lf-mk-eq-refl; mkExpectedPropHint -> lf-mk-expected-prop-hint;
 \ mkApp3 -> lf-mk-app-n (app-builder.fs).
@@ -74,7 +74,7 @@ s" native_decide" tac-k-native-decide lf-tactic-lean!
   s" Bool.false" lf-meta-const-named?
   if drop ['] tdc-false. lfa-e-decide-false tdc-fail exit then
   nip ['] tdc-stuck. lfa-e-decide-stuck tdc-fail ;
-: tdc-whnf ( dec -- r ) ['] lf-whnf! lf-tr-default lf-with-at-least ;
+: tdc-whnf ( dec -- r ) lf-meta-whnf-at-least-d lf-must ;
 : tdc-decide ( p -- e )
   dup lf-mk-decide dup tdc-whnf dup s" Bool.true" lf-meta-const-named?
   if drop lf-mk-decide-proof-of exit then tdc-diagnose ;
