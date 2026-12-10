@@ -1,0 +1,8 @@
+\ The wrong twin of bd-default-instance.lf (statement slice B;
+\ binders-wrong.lean): the same statement with 0 = 1, both numerals
+\ given Nat by the default instance; rfl cannot close it.
+\ Lean: theorem w_default_instance : ∀ k : Nat, 0 = 1 := by intro k; rfl
+theorem w_default_instance
+  Nat explicit: k  0 1 =  forall
+:= by by-intro: k by-rfl
+end w_default_instance

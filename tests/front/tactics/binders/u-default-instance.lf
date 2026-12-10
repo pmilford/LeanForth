@@ -1,8 +1,0 @@
-\ A numeral whose type only a default instance gives, inside a forall
-\ (statement slice B): mkForallFVars reverts its metavariables over k, as
-\ Lean's elimMVarDeps does, and the default instance for the reverted
-\ type is not supported yet (139). Lean: ∀ k : Nat, 0 = 0.
-theorem u_default_instance
-  Nat explicit: k  0 0 =  forall
-:= by by-sorry
-end u_default_instance

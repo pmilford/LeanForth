@@ -26,3 +26,6 @@
 {"tactic_steps":{"axioms":[],"cut":false,"declaration":"bd_type","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
 {"goal_before":"⊢ (α : Type) → (α → α) = (α → α)","goals_after":["α : Type\n⊢ (α → α) = (α → α)"],"parent":0,"source":"18:7","step":1,"tactic":"intro","word":"by-intro:"}
 {"goal_before":"α : Type\n⊢ (α → α) = (α → α)","goals_after":[],"parent":0,"source":"18:20","step":2,"tactic":"rfl","word":"by-rfl"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"bd_default_instance","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"⊢ Nat → 0 = 0","goals_after":["k : Nat\n⊢ 0 = 0"],"parent":0,"source":"9:7","step":1,"tactic":"intro","word":"by-intro:"}
+{"goal_before":"k : Nat\n⊢ 0 = 0","goals_after":[],"parent":0,"source":"9:19","step":2,"tactic":"rfl","word":"by-rfl"}
