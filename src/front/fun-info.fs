@@ -154,7 +154,8 @@ end-structure
 \ A type that is no pi (Basic.lean:1508-1521, whnfType false): whnf's
 \ pi to go on with, else the end at the type as it was; whnf at least at
 \ default transparency (getFunInfo's withAtLeastTransparency default,
-\ FunInfo.lean:78).
+\ FunInfo.lean:78). A pi whnf made sets fi-src to -1: from then on the
+\ kinds come only from the declaration's record (fi-decl-kind).
 : fi-pi-or ( type type' -- type'' go? )
   dup lf-term-pi? if nip -1 fi-src ! true else drop false then ;
 : fi-reduce ( type n -- type' n' go? outcome )
@@ -286,7 +287,11 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-fvar lf-tag-lit lf-tag-bvar 5 lf-tags
 \ parameter whose type whnf makes a pi. Every test is exact, so they run
 \ in the order that refuses least: the arguments first (any position),
 \ then isInstance and C's positions; an undecided class or whnf is
-\ unsupported. The test's walk state is in fi-state: fi-at the parameter
+\ unsupported. (The any-position pass puts the type of an earlier
+\ parameter at every position through whnf, where Lean does so only at
+\ an instance's out-parameter positions: a whnf refusal there refuses
+\ where Lean evaluates nothing.) The test's walk state is in fi-state:
+\ fi-at the parameter
 \ i, fi-type its type T, fi-class the class record k (-1: any position).
 : fi-t ( -- T ) fi-state fi-type @ ;
 : fi-pi-type? ( type -- flag outcome )

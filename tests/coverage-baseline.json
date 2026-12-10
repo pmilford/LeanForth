@@ -342,7 +342,7 @@
   "src/front/fun-info.fs": {
    "blocks": 229,
    "never_run": 14,
-   "reason": "new file (plan FE1c, branch fe1c-3, 2026-11-13; measured over make test-front): never run are the full and unsupported branches of a telescope (a local, a record, an instantiation or whnfCore refused; a type whnf would unfold), a parameter type that is a pi or might become one under a class head (no fixture has a higher-order out-parameter), and isProp's failures after isPropQuick (inferType or whnfCore refused)"
+   "reason": "unreachable: fun-info.fs:313 fi-ho-class's else, no class record for T's head: fi-ho-class runs only after lf-type-instance? answered true, which needs lf-menv-class? of the same name, the same lookup (review simp-b4-f, finding m1; Lean: unreachable!), so it fails closed. New file (plan FE1c, branch fe1c-3, 2026-11-13; measured over make test-front): never run are the full and unsupported branches of a telescope (a local, a record, an instantiation or whnfCore refused; a type whnf would unfold), a parameter type that is a pi or might become one under a class head (no fixture has a higher-order out-parameter), and isProp's failures after isPropQuick (inferType or whnfCore refused)"
   },
   "src/front/goal-print.fs": {
    "blocks": 273,
