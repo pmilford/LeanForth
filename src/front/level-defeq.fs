@@ -117,15 +117,15 @@ require ./infer.fs
 
 \ solve (succ u) v: false for a parameter v; v is no successor (both
 \ were peeled) and no metavariable (solve's rule for (_, ?v) came
-\ first); undef when u is a metavariable in v; decLevel? of zero has
-\ none (undef); of a max or an imax: u against it, or undef for none.
+\ first), so zero, a max or an imax; undef when u is a metavariable in
+\ v; else u against decLevel? v, or undef when it has none (zero has
+\ none).
 : ld-held? ( su v -- su v flag outcome )
   over ld-pred dup lf-level-mvar?
   if over lf-level-mvar-occurs? else drop false outcome-ok then ;
 : ld-decd ( su v v' -- u v' code | su v code )
   dup 0< if drop ld-undef else nip swap ld-pred swap ld-again then ;
 : ld-solve-dec ( su v -- u v' code | su v code )
-  dup ls-tag lf-level-binary-tag? 0= if ld-undef exit then
   dup lf-meta-dec-fixed dup ok? if drop ld-decd else nip ld-end then ;
 : ld-solve-succ ( su v -- u v' code | su v code )
   dup ld-param? if ld-no exit then ld-held? dup ok? 0= if nip ld-end exit then

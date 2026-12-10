@@ -142,6 +142,12 @@ T{ mn3 lsucc mside v lsucc lmax lf-meta-level-defeq mn3 lfree? mside lfree?
    -> false outcome-unsupported true true }T
 T{ mn3 lsucc mn3 lsucc u lsucc lmax lf-meta-level-defeq mn3 lfree?
    -> false outcome-unsupported true }T
+\ The same with ?n read-only (one depth deeper) under isDefEqStuckEx:
+\ undef both ways, nothing assignable and no side a metavariable: false
+\ (decLevel?'s max u ?n would leave ?n =?= max u ?n, the stuck signal).
+lf-defeq-stuck lf-defeq-flags! deeper
+T{ mn3 lsucc mn3 lsucc u lsucc lmax lf-meta-level-defeq -> false outcome-ok }T
+shallower lf-meta-default lf-defeq-flags!
 T{ u me lmax u v lmax lf-meta-level-defeq -> false outcome-unsupported }T
 deeper
 T{ u me lmax u v lmax lf-meta-level-defeq -> false outcome-ok }T
