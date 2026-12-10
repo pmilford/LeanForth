@@ -562,7 +562,9 @@ T{ fp 0 proj fx fx eq3 lf-dt-path nip nip ge-eq lf-dt-path rot drop
    -> outcome-ok 4 outcome-ok }T
 : id-twice ( a -- t ) lv1 1 s" id" cn over app swap app ;
 T{ lv1 1 s" id" cn fp 0 proj app fx app add0 lf-dt-path nip nip -> outcome-ok }T
-T{ ge-local id-twice add0 lf-dt-path nip nip -> outcome-unsupported }T
+\ (isProp now unfolds GE.ge by whnfD, as Lean's InferType.lean:329, where
+\ whnfCore's test refused: simp batch 4, task F.)
+T{ ge-local id-twice add0 lf-dt-path nip nip -> outcome-ok }T
 T{ fp 0 proj add0 lf-dt-path nip nip -> outcome-ok }T
 \ reduceDT: strict eta (fun x => s x is s), a lambda that is no eta form
 \ is other; a matcher, reduced at reducible since S2 merge B (here a
