@@ -85,8 +85,8 @@ the branch's own faults.d entries, the harness count 569/787, .lf twins (known c
 
 ## Resolution
 
-Fixed on branch `simp-b4-f-fix` (from `98a0f935`, branch simp-b4-f's head), range `98a0f935..2e78b37e`, not
-re-checked. The faults are in `tests/mutants/faults.d/simp-b4-f.toml`; two older faults whose text the fixes
+Fixed on branch `simp-b4-f-fix` (from `98a0f935`, branch simp-b4-f's head), range `98a0f935..2e78b37e`, and
+re-checked (below). The faults are in `tests/mutants/faults.d/simp-b4-f.toml`; two older faults whose text the fixes
 changed were re-pointed: `fe-infer-proj-type-not-whnf` (`tests/mutants/faults.toml`) and `s4d-class-any-data`
 (`tests/mutants/faults.d/simp-family-4d.toml`).
 
@@ -103,3 +103,14 @@ changed were re-pointed: `fe-infer-proj-type-not-whnf` (`tests/mutants/faults.to
 | known a, never-run refusals | room sweeps of isProp and of getFunInfo on `fne : Not (a = b)` reach both whnf refusals (`tests/front/defeq.fs`); faults `sb4f-is-prop-whnf-refusal-ok`, `sb4f-telescope-refusal-ends` | `28a2729e` |
 | known b, the copied word | `lf-meta-whnf-at-least-d` public in `whnf.fs` (withAtLeastTransparency .default whnf); `infer.fs`'s `if-whnf-d` and `fun-info.fs`'s `fi-whnf` removed; test in `tests/front/whnf.fs`; faults `sb4f-at-least-d-reducible`, `sb4f-at-least-d-fixed` | `f4f116b5` |
 | known c, `.lf` twins | not done (token budget) | - |
+
+## Re-check
+
+An independent forth-reviewer re-checked `98a0f935..892ab252` on 2026-12-10: may merge after R1. It planted the
+review's four surviving faults again (all caught) and 11 more (caught, except one that opens the unreachable
+else of `fi-ho-class`, as expected).
+
+| Finding | Status | Commit |
+| --- | --- | --- |
+| R1 (blocking, reuse) `src/front/tactics/decide.fs` `tdc-whnf` was a third copy of whnf at least at default transparency | fixed: it calls `lf-meta-whnf-at-least-d lf-must`; fault `decide-whnf-reducible` re-pointed and caught | `1b80b341` |
+| R2 (low) a short comment line in `src/front/fun-info.fs` | fixed (rewrapped) | `1b80b341` |
