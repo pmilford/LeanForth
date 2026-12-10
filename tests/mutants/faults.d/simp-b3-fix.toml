@@ -55,16 +55,16 @@ reason = "a row's declaration .ofNatLT kept without its type: the simproc keyed 
 [[fault]]
 id = "b3f-int-ctor-sign"
 file = "src/front/simp/simprocs.fs"
-old = ''': sp-int-ctor ( lit neg? -- c ) swap 0 lf-lit-u> and if sp-neg-succ else sp-int-of-nat then ;'''
-new = ''': sp-int-ctor ( lit neg? -- c ) 2drop sp-int-of-nat ;'''
+old = '''  swap 0 lf-lit-u> and if sp-neg-succ else sp-int-of-nat then ;'''
+new = '''  2drop sp-int-of-nat ;'''
 test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
 reason = "review M1: every Int value read as Int.ofNat, so 3 = -3 continues where Lean's reduceCtorEq gives False"
 
 [[fault]]
 id = "b3f-int-neg-zero"
 file = "src/front/simp/simprocs.fs"
-old = ''': sp-int-ctor ( lit neg? -- c ) swap 0 lf-lit-u> and if sp-neg-succ else sp-int-of-nat then ;'''
-new = ''': sp-int-ctor ( lit neg? -- c ) nip if sp-neg-succ else sp-int-of-nat then ;'''
+old = '''  swap 0 lf-lit-u> and if sp-neg-succ else sp-int-of-nat then ;'''
+new = '''  nip if sp-neg-succ else sp-int-of-nat then ;'''
 test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
 reason = "litToCtor's n < 0 read as a Neg.neg: -0 made Int.negSucc, so -0 = 5 refused where Lean continues"
 

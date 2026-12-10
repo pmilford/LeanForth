@@ -178,10 +178,12 @@ lf-tag-lit lf-tag-str lf-tag-mvar lf-tag-annotation 4 lf-tags constant sp-lit-ta
 texts-begin texts+ Nat.succ Nat.zero Int.ofNat Int.negSucc Fin.mk
 texts-end constant sp-lit-ctors
 : sp-code ( i -- c ) 2 + negate ;   \ Nat.succ -2 ... Fin.mk -6; 0 none
-0 sp-code constant sp-succ   1 sp-code constant sp-zero   2 sp-code constant sp-int-of-nat
-3 sp-code constant sp-neg-succ   4 sp-code constant sp-fin-mk
+0 sp-code constant sp-succ   1 sp-code constant sp-zero
+2 sp-code constant sp-int-of-nat   3 sp-code constant sp-neg-succ
+4 sp-code constant sp-fin-mk
 : sp-nat-ctor ( lit -- c ) 0 lf-lit-u> if sp-succ else sp-zero then ;
-: sp-int-ctor ( lit neg? -- c ) swap 0 lf-lit-u> and if sp-neg-succ else sp-int-of-nat then ;
+: sp-int-ctor ( lit neg? -- c )
+  swap 0 lf-lit-u> and if sp-neg-succ else sp-int-of-nat then ;
 : sp-int-or-fin ( a -- c ) dup lf-int-value? if rot drop sp-int-ctor exit then
   s" Fin" lf-of-nat-value? if drop sp-fin-mk else 0 then ;
 : sp-lit-ctor ( a -- c )   \ litToCtor: getNatValue?, getIntValue?, getFinValue?

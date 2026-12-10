@@ -79,7 +79,7 @@ end-structure
 : lf-nt-places! ( arity a b row -- ) lf-nt-arity cell-triple! ;
 : lf-nt-new ( arity a b prec kind -- row )
   lf-nt-blank tuck lf-nt-kind ! tuck lf-nt-precs! dup >r lf-nt-places! r> ;
-: lf-nt-keep ( c-addr u -- c-addr' u ) here over 2swap bytes, ;
+: lf-nt-keep ( c-addr u -- c-addr' u ) tuck here >r bytes, r> swap ;
 : lf-nt-quoted ( "text" -- c-addr u ) [char] " parse 2drop [char] " parse ;
 : lf-nt-spelling ( row i -- addr ) 2* cells swap lf-nt-syms + ;
 : lf-nt-spell ( row i -- ) lf-nt-spelling >r lf-nt-quoted lf-nt-keep r> 2! ;
