@@ -10,7 +10,9 @@
 \ THROW is deferred: wrapped here while the texts run), and "</bt>", so
 \ that the harness can name the word that refused, then "<why>", the
 \ unifier's step at that throw (lf-defeq-why: the sub-cause of an isDefEq
-\ refusal, empty after any other answer), and "</why>". Gforth 1.0 only: a
+\ refusal, empty after any other answer), and "</why>", then "<simproc>",
+\ the simproc tried last (simp/simprocs.fs's lf-simproc-why: the one that
+\ refused when the refusal is a simproc's), and "</simproc>". Gforth 1.0 only: a
 \ test tool, never part of the checker. Nothing here accepts a theorem:
 \ check_simp_init.py hands the texts that ran to bin/leanforth check
 \ against Init's snapshot, whose kernel decides.
@@ -32,15 +34,18 @@ decimal
 \ that of a tactic's own refusal (lf-tac-unported: the author's error 99).
 action-of throw constant si-throw0
 lf-meta-throw-base outcome-unsupported - constant si-code
-variable si-rp   variable si-bts   2variable si-why
+variable si-rp   variable si-bts   2variable si-why   variable si-proc
 : si-deeper? ( -- flag ) si-rp @ 0= rp@ si-rp @ u<= or ;
 : si-tactic? ( code -- flag )
   lf-author-throw = lf-author-code lfa-e-tac-form = and si-rp @ 0= and ;
 : si-first? ( code -- flag ) dup si-code = if drop si-deeper? else si-tactic? then ;
 : si-save ( -- )
-  rp@ si-rp ! store-backtrace stored-backtrace $@ si-bts $! lf-defeq-why si-why 2! ;
+  rp@ si-rp ! store-backtrace stored-backtrace $@ si-bts $! lf-defeq-why si-why 2!
+  lf-simproc-why si-proc $! ;
 : si-throw ( code -- code ) dup si-first? if si-save then si-throw0 execute ;
-: si-why. ( -- ) si-rp @ if ."  <why>" si-why 2@ type ." </why>" then ;
+: si-why. ( -- )
+  si-rp @ 0= if exit then ."  <why>" si-why 2@ type ." </why>"
+  ."  <simproc>" si-proc $@ type ." </simproc>" ;
 : si-bt. ( -- )
   ."  <bt>" si-rp @ if si-bts $@ over + print-backtrace then ."  </bt>" si-why. ;
 

@@ -61,6 +61,7 @@ GFORTH = os.environ.get("GFORTH", "gforth")
 FRAME = re.compile(r"^\s*(\S+\.fs):(\d+):\d+:\s+\d+\s+\$[0-9A-Fa-f]+\s+(\S+)")
 ERROR = re.compile(r"error (\d+) at line:col (\d+):\d+")
 WHY = re.compile(r"<why>(.*?)</why>")   # lf-defeq-why at the first unsupported throw
+SIMPROC = re.compile(r"<simproc>(.*?)</simproc>")   # lf-simproc-why: the simproc tried last
 VERDICT = re.compile(r"^(si_\d+): (accepted|rejected|unknown|unsupported)\S*")
 STALE = ("(this build: ", "carry: a snapshot of verdict version",
          "this build reads snapshots of verdict versions", "newer than this build's",
@@ -83,8 +84,8 @@ REASONS = [
     ("simp/theorems.fs", "sth-check", None, "lemma form: a perm lemma (acLt)"),
     ("simp/theorems.fs", "sth-inner?", None, "lemma form: a perm test of compound terms"),
     ("simp/theorems.fs", None, None, "lemma form (theorems.fs {word})"),
-    ("simp/simprocs.fs", None, None, "simproc family (guard only)"),
-    ("simp/simprocs/", None, None, "simproc family (port)"),
+    ("simp/simprocs.fs", None, None, "simproc family (guard only){simproc}"),
+    ("simp/simprocs/", None, None, "simproc family (port){simproc}"),
     ("simp/discharge.fs", "dis-eqn", None,
      "conditional rule: an equation theorem's hypothesis (unifyEq?)"),
     ("simp/discharge.fs", None, None, "conditional rule (discharge.fs {word})"),
@@ -154,10 +155,12 @@ def caller(frames):
 UNIFIER = ("lf-defeq!", "lf-defeq-approx!")   # the faces whose refusals carry lf-defeq-why
 
 
-def reason(frames, step=""):
+def reason(frames, step="", simproc=""):
     """The reason of a refusal, from its backtrace's frames (file, line, word called); a Meta
     layer's refusal names the word that asked it, the unifier's also its step (STEP, the
-    record's lf-defeq-why) when it names one."""
+    record's lf-defeq-why) when it names one; a simproc's refusal names the simproc (SIMPROC,
+    simprocs.fs's lf-simproc-why: the one tried last, so the one that refused)."""
+    named = f": {simproc}" if simproc else ""
     for k, (path, line, _) in enumerate(frames):
         if any(skip in path for skip in SKIPPED):
             continue
@@ -170,7 +173,7 @@ def reason(frames, step=""):
         rel = path.split("/src/front/", 1)[-1]
         for where, name, holds, why in REASONS:
             if where in rel and (name is None or name == word) and (holds is None or holds in text):
-                return why.format(word=word)
+                return why.format(word=word, simproc=named)
         return f"other ({rel} {word})"
     return "a refusal of the tactic's own (no unsupported throw recorded)"
 
@@ -252,8 +255,9 @@ def write_texts(rows, work):
 
 
 def phase1(export, data, work):
-    """tests/front/simp-init.fs over the list: {name: (code, line, frames, step)}, code 0 for
-    ok, step the unifier's lf-defeq-why at the first unsupported throw (empty if none)."""
+    """tests/front/simp-init.fs over the list: {name: (code, line, frames, step, simproc)},
+    code 0 for ok, step the unifier's lf-defeq-why at the first unsupported throw and simproc
+    the simproc tried last then (each empty if none)."""
     words = f's" {export}" s" {data}" s" {work / "list.txt"}" simp-init-run bye'
     done = subprocess.run([GFORTH, "tests/front/simp-init.fs", "-e", words], cwd=ROOT,
                           stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=3600)
@@ -267,16 +271,16 @@ def phase1(export, data, work):
             continue
         name = pathlib.Path(head[1]).stem
         if head[0] == "ok":
-            out[name] = (0, 0, [], "")
+            out[name] = (0, 0, [], "", "")
         elif head[0] == "thrown":
-            out[name] = (-1, 0, [], "")
+            out[name] = (-1, 0, [], "", "")
         else:
             m = ERROR.search(record)
             frames = [(f.group(1), int(f.group(2)), f.group(3)) for f in map(FRAME.match, record.splitlines()) if f]
-            w = WHY.search(record)
-            step = w.group(1) if w else ""
-            out[name] = ((int(m.group(1)), int(m.group(2)), frames, step) if m
-                         else (-2, 0, frames, step))
+            w, p = WHY.search(record), SIMPROC.search(record)
+            step, simproc = (w.group(1) if w else ""), (p.group(1) if p else "")
+            out[name] = ((int(m.group(1)), int(m.group(2)), frames, step, simproc) if m
+                         else (-2, 0, frames, step, simproc))
     return out
 
 
@@ -429,7 +433,7 @@ def main(argv):
         if not row.get("lf"):
             unwritten[row.get("lf_why", "a harness error of the Lean run")] += 1
     for n, row in names.items():
-        code, line, frames, step = ran1.get(n, (-3, 0, [], ""))
+        code, line, frames, step, simproc = ran1.get(n, (-3, 0, [], "", ""))
         by_simp = row["lf"].count("\n") - 1
         if n in checked:
             verdict = judged(row, helpers_named(n, checked[n]))
@@ -455,7 +459,7 @@ def main(argv):
             frames = []
             detail[n] = f"phase 2 error {code}"
         if code == 99 and line == by_simp:
-            why = reason(frames, step)
+            why = reason(frames, step, simproc)
             unsupported[why] += 1
             unsupported_names[n] = why
             detail[n] = why

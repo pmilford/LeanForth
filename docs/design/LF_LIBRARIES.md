@@ -560,6 +560,33 @@ proofs, polynomial normal forms. First caller: S4's services (Int literals for `
 `nat-offset.fs`'s literal (`:105`), `elab-term.fs`'s `elabNumLit`, `lib/bigint.fs`'s first caller. Design: next,
 before S4's services start.
 
+*First file, `src/front/num/lit-values.fs` (simp batch 3, task A1, 2026-12-09).* Lean's literal readers
+(`Meta/LitValues.lean:23-52`) and the fixed-width types' `fromExpr`/`toExpr` from one table. Public words:
+
+| Word | Lean |
+|---|---|
+| `lf-raw-nat-value? ( e -- lit true \| false )` | `getRawNatValue?` (consumeMData) |
+| `lf-of-nat-value? ( e c-addr u -- lit true \| false )` | `getOfNatValue? e T` (`whnfD` of the type) |
+| `lf-neg-of-nat-value? ( e c-addr u -- lit true \| false )` | `Neg.neg _ _ a`, `a` such an `OfNat.ofNat` |
+| `lf-nat-value? ( e -- lit true \| false )`, `lf-int-value? ( e -- lit neg? true \| false )` | `getNatValue?`, `getIntValue?` |
+| `lf-lit-bits ( lit -- n )`, `lf-lit-below-pow2? ( v n -- flag )` | `v.log2 + 1`; `v < 2 ^ n` (`BitVec.lean:295`) |
+| `lf-lit-type ( c-addr u -- type \| 0 )`, `lf-lit-type-name`, `lf-lit-type-width`, `lf-lit-type-signed?` | the table's row |
+| `lf-lit-from-expr? ( e type arena -- i true \| false )` | `fromExpr` of `UInt.lean:25-27`, `SInt.lean:23-28`; Int's `getIntValue?` |
+| `lf-lit-wrap ( i type arena -- i' )`, `lf-lit-to-expr ( i type arena -- e )` | `T.ofInt`; `toExpr` (`ToExpr.lean:39-135`) |
+| `lf-lit-nat-expr ( i -- e )` | `mkNatLit` of a value |
+
+*Profile.* The table has one row per type: Int (no width, signed), UInt8-64 (unsigned) and Int8-64 (signed), with
+the `instOfNat` and `instNeg` names Lean's ToExpr instances use; USize and ISize, whose width is
+`System.Platform.numBits`, have none (Lean has no `fromExpr` for them). The readers match a term's head and
+arguments in constant time plus one `whnfD` of the `OfNat.ofNat` type; `lf-lit-below-pow2?` compares bit lengths
+(no power is made). Values are `lib/bigint.fs` integers in the caller's arena (`core/literals.fs`'s
+`lf-lit-arena`): a value of `b` bits takes about `b/64 + 3` cells, the wrap one more modulus `2^w` (at most 2
+limbs), so a 64-cell arena holds a fixed-width read and write; the arena full throws full (`lf-must`). No heap
+allocation of its own, no recursion, no state. Callers: `simp/simprocs/nat.fs` (every Nat simproc's operands,
+`getNatValue?`) and `simp/simprocs.fs`'s exact guards (`BitVec.reduceOfNat`, `List.reduceReplicate`, ISize's
+two), on every simp step whose head matches; the fixed-width table's first callers are the fixed-width simprocs of
+task A2. Tests: `tests/front/lit-values.fs` (`make test-front-lit-values`).
+
 **(4) Goal and proof-state library.** Combinators (`first`, `try`, `<;>`, `all_goals`), focusing, backtracking, error
 messages as Lean words them. First caller: slice (b) of TACTIC_PLUGINS, then `ring` (`first | ring1 | ring_nf`).
 Absorbs `tactic-run.fs`'s focus, saved states and choice points (`:322-541`), the step record. Design: with (b),

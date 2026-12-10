@@ -3502,9 +3502,17 @@ Not supported yet (error 99, exit 2), never another route than Lean's:
   a port or a named guard), each read against Lean's body: a simproc that
   computes on literals answers 99 where every operand is written as a
   literal, and goes on as Lean does elsewhere (`a = 0`, `x + y` on Int);
+  four answer 99 exactly where Lean's own test fires, reading values as
+  Lean's `getNatValue?` and `getOfNatValue?` do (`src/front/num/lit-values.fs`):
+  `BitVec.reduceOfNat` only when `v` is at least `2^n` in
+  `BitVec.ofNat n v` (`BitVec.ofNat 8 300`, which Lean rewrites; `8 255`
+  is already Lean's normal form and goes on), `List.reduceReplicate` when
+  `n` in `List.replicate n x` is a numeral, whatever `x` is, and
+  `ISize.toInt`/`ISize.toNatClampNeg` of a numeral below `2^31` (or the
+  negation of one up to `2^31`);
   one that may fire on other operands answers 99 wherever its pattern
   matches (BitVec's `(x >>> i) >>> j` and `x <<< (i : BitVec n)`,
-  `List.replicate`, the Array simprocs, `default : Char`); a simproc of
+  the Array simprocs, `default : Char`); a simproc of
   another Lean, with no row, answers 99 wherever its pattern matches;
 - a proof through extra arguments (`(if True then f else g) x`), which
   needs `congrFun`'s general form;

@@ -1,0 +1,10 @@
+\ Lean (pinned 4.35.0, Init): theorem bv_of_nat_300 :
+\   BitVec.ofNat 8 300 = BitVec.ofNat 8 44 := by simp
+\ (simp? says simp only [BitVec.reduceOfNat]: 300 >= 2^8 fires; simp batch
+\ 3, A1's wrong twin of the exact guard, which continues at 8 44). Not
+\ supported yet (99): the guard refuses where Lean's simproc fires.
+theorem bv_of_nat_300
+  8 300 BitVec.ofNat 8 44 BitVec.ofNat =
+:= by
+  by-simp
+end bv_of_nat_300
