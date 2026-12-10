@@ -64,6 +64,8 @@ T{ nat 0 bv 0 bv eq 0 bv lam lam
 \ one is instantiated first: fun _ => fh is Nat -> ftype.
 T{ nat fu lam nat ?ty lf-term-pi must infer= -> true outcome-ok }T
 T{ nat nat fk 0 bv let lam lf-infer -> -1 outcome-unsupported }T
+\ Its binder is left in if-xs, which the next inference starts without.
+T{ if-xs slab-count 0> fk lf-infer nip if-xs slab-count -> true outcome-ok 0 }T
 T{ nat fh lam nat ftype lf-term-pi must infer= -> true outcome-ok }T
 \ A domain too (elimMVarDeps follows the assignment): fun x : ?t => x is
 \ ftype -> ftype.
