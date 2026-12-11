@@ -290,6 +290,9 @@ create xs 4 cells allot
 T{ 0 bv lf-annot-match ann x inst dup lf-annot? swap parts -> true x lf-annot-match }T
 T{ x lf-annot-match-alt ann dup y inst = -> true }T
 T{ 1 bv lf-annot-match ann lf-meta-loose -> 2 outcome-ok }T
+\ The same over a child with a hole (its data word unknown): the walk's
+\ annotation takes its child's range (dag-walk.fs's dw-annot-image).
+T{ hole 1 bv app lf-annot-match ann lf-meta-loose -> 2 outcome-ok }T
 T{ x lf-annot-match ann x xs1 abst dup lf-annot? swap lf-annot-child bvar# -> true 0 }T
 T{ prop 0 bv lf-annot-match-alt ann lam x app lf-meta-head-beta swap
    lf-annot-match-alt lf-annot-keyed? -> outcome-ok x true }T
