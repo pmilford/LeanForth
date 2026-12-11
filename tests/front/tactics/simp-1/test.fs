@@ -145,12 +145,11 @@ T{ h1 n0 lf-simp-none lf-simp-trans -> n0 h1 }T
 T{ h1 n0 h2 lf-simp-trans nip s" Eq.trans" named? -> true }T
 T{ a=c n0 lf-simp-none c0 lf-simp-congr-fun swap n0 c0 lf-mk-app lf-meta-eqv drop
    -> lf-simp-none true }T
-: congr-fun-h ( -- ) a=c n0 h1 c0 lf-simp-congr-fun 2drop ;
-T{ ' congr-fun-h catch lf-meta-outcome -> outcome-unsupported }T
 T{ n0 lf-simp-none lf-simp-proof s" Eq.refl" named? h1 n0 swap lf-simp-proof -> true h1 }T
 \ addExtraArgs: f a from the result f (no proof), and from f = g by
-\ Eq.refl (mkCongrFun's shortcut); by a hypothesis h, Lean's congrFun h a
-\ is not supported yet (SL1b). A non-arrow is no arrow.
+\ Eq.refl (mkCongrFun's shortcut); by a hypothesis h : f = g, Lean's
+\ congrFun.{1, 1} Nat (fun x => Nat) f g h n (mkCongrFun's general build).
+\ A non-arrow is no arrow.
 nat nat lf-term-pi lf-made! constant nat>nat
 nat>nat s" g" binder constant g0
 f0 g0 lf-mk-eq s" hf" binder constant hf0
@@ -158,8 +157,30 @@ f0 g0 lf-mk-eq s" hf" binder constant hf0
 T{ f-n 1 g0 lf-simp-none lf-simp-extra-args swap g0 n0 lf-mk-app lf-meta-eqv drop
    -> lf-simp-none true }T
 T{ f-n 1 g0 f0 lf-mk-eq-refl lf-simp-extra-args nip s" Eq.refl" named? -> true }T
-: extra-h ( -- ) f-n 1 g0 hf0 lf-simp-extra-args 2drop ;
-T{ ' extra-h catch lf-meta-outcome -> outcome-unsupported }T
+\ congrFun's six arguments, its levels and β's lambda (domain, body).
+: cfun-arg ( h i -- x ) 6 lf-meta-nth-arg ;
+: cfun-args ( h -- f g h' a )
+  dup 2 cfun-arg swap dup 3 cfun-arg swap dup 4 cfun-arg swap 5 cfun-arg ;
+: cfun-beta ( h -- dom body ) 1 cfun-arg dup lf-term-first@ swap lf-term-second@ ;
+: lv1? ( l -- flag ) dup lf-level-tag@ lf-level-tag-succ = swap lf-level-first@ 0= and ;
+: cfun-levels ( h -- u1? v1? ) lf-meta-head dup 0 lf-const-level@ lv1? swap 1 lf-const-level@ lv1? ;
+T{ f-n 1 g0 hf0 lf-simp-extra-args drop g0 n0 lf-mk-app lf-meta-eqv drop -> true }T
+T{ f-n 1 g0 hf0 lf-simp-extra-args nip dup 6 s" congrFun" lf-meta-app-of? swap cfun-args
+   -> true f0 g0 hf0 n0 }T
+: nat? ( t -- flag ) s" Nat" lf-meta-const-named? ;
+T{ f-n 1 g0 hf0 lf-simp-extra-args nip dup cfun-beta nat? swap nat? rot 0 cfun-arg nat?
+   -> true true true }T
+\ mkCongrFun' (simpAppUsingCongr's, a function's proof alone): the same
+\ term with α a's type; the result fe a.
+T{ f-n g0 hf0 n0 lf-simp-congr-fun swap g0 n0 lf-mk-app lf-meta-eqv drop swap
+   dup 6 s" congrFun" lf-meta-app-of? swap cfun-args -> true true f0 g0 hf0 n0 }T
+\ Its levels: Nat's (1) and e's type's (Type: 1); f of no pi type
+\ (Nat.zero applied, made here): e's type is not inferred (function
+\ expected, invalid), never a proof.
+T{ f-n g0 hf0 n0 lf-simp-congr-fun nip cfun-levels -> true true }T
+: zero-n ( -- e ) s" Nat.zero" lf-mk-const0 n0 lf-mk-app ;
+: no-pi ( -- ) zero-n g0 hf0 n0 lf-simp-congr-fun 2drop ;
+T{ ' no-pi catch lf-meta-outcome -> outcome-invalid }T
 T{ nat lf-arrow? nat>nat lf-arrow? -> false true }T
 
 \ ---- 6. reduceStep: an instantiated metavariable head (?m := f) and a
@@ -258,11 +279,12 @@ T{ f0 b0 lf-mk-app simp -> c0 hf2 }T
 T{ ' add-elim catch last-perm? -> 0 true }T
 \ f a, with f = g and a = b: congr's proof (both changed); with f = g as a
 \ pre theorem, f a is rewritten whole, with an extra argument: Lean's
-\ congrFun h a, not supported yet (SL1b).
+\ congrFun h a (mkCongrFun's general build), g a.
 lf-simp-set-new  hf0 true lf-simp-add-hyp  h1 true lf-simp-add-hyp
 T{ f0 a0 lf-mk-app simp s" congr" named? swap g0 b0 lf-mk-app lf-meta-eqv drop -> true true }T
 lf-simp-set-new  hf0 false lf-simp-add-hyp
-T{ f0 a0 lf-mk-app unsupported? -> true }T
+T{ f0 a0 lf-mk-app simp 6 s" congrFun" lf-meta-app-of? swap g0 a0 lf-mk-app lf-meta-eqv drop
+   -> true true }T
 \ A hypothesis f 2 = f (OfNat.ofNat 2), 2 a raw literal, at f
 \ (OfNat.ofNat 2): it unifies, and its right side is the term itself: no
 \ rewrite (Lean's e == rhs).

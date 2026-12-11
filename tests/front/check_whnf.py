@@ -337,6 +337,16 @@ BUILDS = [
     build("do mkCongrArg (mkLambda `y .default nat (mkBVar 0)) "
           "(← mkCongrArg (mkLambda `y .default nat (mkBVar 0)) e)",
           "nat 0 bv lam nat 0 bv lam fe lf-mk-congr-arg lf-mk-congr-arg"),
+    # mkCongrFun (simp batch 5 A): w : u = v gives congrFun.{1, 1} Nat
+    # (fun x => Nat) u v w k; an Eq.refl proof mkEqRefl (u k); congrArg
+    # Nat.add e fused into congrArg of fun x => Nat.add x k; an Eq of no
+    # functions (e : a = b) and no Eq (k) rejected.
+    build("mkCongrFun w k", "fw fk lf-mk-congr-fun"),
+    build("do mkCongrFun (← mkEqRefl u) k", "fu lf-mk-eq-refl fk lf-mk-congr-fun"),
+    build("do mkCongrFun (← mkCongrArg (mkConst ``Nat.add) e) k",
+          's" Nat.add" lf-mk-const0 fe lf-mk-congr-arg fk lf-mk-congr-fun'),
+    build("mkCongrFun e k", "fe fk lf-mk-congr-fun"),
+    build("mkCongrFun k k", "fk fk lf-mk-congr-fun"),
     build("mkAppM ``id #[u, k]", 's" id" fu fk 2 lf-mk-app-m'),
     build("mkAppM ``id #[u, k, k]", 's" id" fu fk fk 3 lf-mk-app-m'),
     build("mkAppM ``congrArg #[u]", 's" congrArg" fu 1 lf-mk-app-m'),

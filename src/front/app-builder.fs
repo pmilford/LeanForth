@@ -20,8 +20,20 @@
 \   lf-mk-eq-refl ( a -- h )              mkEqRefl (65)
 \   lf-mk-eq-symm ( h -- h' )             mkEqSymm (98)
 \   lf-mk-eq-trans ( h1 h2 -- h )         mkEqTrans (110)
-\   lf-mk-congr-fun ( h a -- h' ), lf-mk-congr ( h1 h2 -- h )  mkCongrFun
-\       (232), mkCongr (255): their Eq.refl shortcuts; the rest unsupported
+\   lf-mk-congr-fun ( h a -- h' )         mkCongrFun (232): mkEqRefl (f a) for
+\       an Eq.refl proof; a congrArg or congrFun proof fused (fun x : α =>
+\       f1.beta #[x, a], then mkCongrArg of it and h1); else congrFun.{u, v}
+\       α β' f g h a, h's type through infer an Eq whose type whnfD makes a
+\       pi ∀ n : α, β (else rejected), β' its lf-pi-lam, u α's level, v that
+\       of β' a (getLevel)
+\   lf-mk-congr ( h1 h2 -- h )            mkCongr (255): its two shortcuts
+\       (an Eq.refl h1: mkCongrArg; an Eq.refl h2: mkCongrFun); the
+\       general build (both proofs) unsupported
+\   lf-pi-lam ( α pi -- lam )             Lean.mkLambda n .default α β of the
+\                                         pi ∀ n : _, β: its body over α,
+\                                         named as the pi, default kind
+\                                         (mkCongrFun's β'; simp/types.fs's
+\                                         mkCongrFun')
 \   lf-mk-of-eq-true, lf-mk-eq-true, lf-mk-eq-false ( h -- h' )  mkOfEqTrue,
 \       mkEqTrue, mkEqFalse (636-660) with their shortcuts
 \   lf-mk-eq-of-heq ( h -- h' )           mkEqOfHEq (166, check true):
@@ -73,7 +85,13 @@
 \                                         (Eq.refl true)); lf-mk-decide-proof-of
 \                                         ( p dec -- h ) the same of mkDecide
 \                                         p's term dec, made already
+\   lf-mk-propext ( h -- h' )             mkPropExt (602): mkAppM propext #[h]
+\   lf-mk-iff-of-eq ( h -- h' )           mkIffOfEq (738): h' of propext _ _ h',
+\                                         else mkAppM Iff.of_eq #[h]
 \   lf-eq? ( t -- α a b true | false )    Expr.eq?: Eq α a b's arguments
+\   lf-iff? ( t -- a b true | false )     Expr.iff?: Iff a b's arguments
+\   lf-eq-or-iff? ( t -- a b true | false ) Expr.eqOrIff?: the sides of an
+\                                         Eq or an Iff (simp/congr.fs)
 \   lf-match-eq? ( t -- α a b true | false ) matchEq? (MatchUtil.lean:28):
 \                                         the same after whnf when t is no Eq
 \   lf-match-not? ( t -- p true | false ), lf-match-ne? ( t -- α a b true
@@ -107,9 +125,8 @@
 \ new metavariable (synthetic for an instance binder, filled as
 \ mkAppM's), some x, which plain isDefEq (the transparency in force) must
 \ fit; entries left at a type whnfD makes no pi: rejected.
-\ Not ported yet: mkCongr,
-\ mkCongrFun, mkOfEqTrue, mkEqTrue (the simp core, which brings their
-\ first callers); mkHEq, mkHEqRefl and mkHEqOfEq (no caller yet).
+\ Not ported yet: mkCongr's general build (both proofs no Eq.refl);
+\ mkHEq, mkHEqRefl and mkHEqOfEq (no caller yet).
 \ Untrusted: only the kernel's check of the finished term decides.
 \ State: abl-cells (one call's levels or arguments, read before any other
 \ builder runs), abl-args (lf-mk-app-args-of's arguments, the same),
@@ -172,12 +189,22 @@ abl-most cells context-record: abl-cells
 : abl-fail ( -- ) outcome-rejected lf-must ;   \ throwAppBuilderException
 : abl-decl ( c-addr u -- d ) lfa-intern lf-menv-find lf-must ;   \ getConstVal's
 : abl-infer-d ( e -- type ) lf-infer! lf-whnf-d! ;
-\ Expr.eq?: Eq α a b's three arguments.
+\ An application's last argument and its function (abl-peel); the three
+\ arguments of Eq α a b or Ne α a b and the four of HEq α a β b, in order.
+: abl-peel ( t -- a f ) dup lf-term-second@ swap lf-term-first@ ;
+: abl-args3 ( t -- x y z ) abl-peel abl-peel lf-term-second@ swap rot ;
+: abl-args4 ( t -- w x y z ) abl-peel abl-peel abl-peel lf-term-second@ swap 2swap swap ;
+\ Expr.eq?: Eq α a b's three arguments; Expr.iff?: Iff a b's two;
+\ Expr.eqOrIff?: the two sides of either.
 : lf-eq-app? ( t -- flag ) 3 s" Eq" lf-meta-app-of? ;
 : lf-eq? ( t -- α a b true | false )
-  dup lf-eq-app? 0= if drop false exit then
-  dup lf-term-second@ >r lf-term-first@ lf-meta-args2 r> true ;
+  dup lf-eq-app? if abl-args3 true else drop false then ;
+: lf-iff? ( t -- a b true | false )
+  dup lf-iff-app? if lf-meta-args2 true else drop false then ;
+: lf-eq-or-iff? ( t -- a b true | false )
+  dup lf-eq-app? if lf-meta-args2 true else lf-iff? then ;
 : abl-eq ( t -- α a b ) lf-eq? 0= if abl-fail then ;
+: abl-sides ( t -- a b ) dup lf-eq-app? 0= if abl-fail then lf-meta-args2 ;
 : abl-refl? ( h -- flag ) lf-meta-head s" Eq.refl" lf-meta-const-named? ;   \ isAppOf
 : abl-refl-arg? ( h -- a true | h false )   \ isRefl?
   dup 2 s" Eq.refl" lf-meta-app-of? if lf-term-second@ true else false then ;
@@ -187,7 +214,7 @@ abl-most cells context-record: abl-cells
   swap abl-cells ! lf-name-generation @ abl-cells 1 lf-meta-const-at lf-must ;
 : abl-const-of ( α c-addr u -- c ) lfa-intern swap lf-level! swap abl-const-named ;
 : abl-eq-app ( α a b c-addr u -- e )
-  2>r rot dup 2r> abl-const-of swap lf-mk-app -rot 2 lf-mk-app-n ;
+  2>r rot dup 2r> abl-const-of swap lf-mk-app abl-app2 ;
 : abl-bvar0 ( -- e ) 0 lf-term-bvar lf-made! ;
 \ Expr.beta f #[x]: a lambda's body opened with x, else f applied to x.
 : abl-beta1 ( f x -- e ) over lf-term-lam? if lf-meta-open lf-must else lf-mk-app then ;
@@ -215,7 +242,7 @@ abl-most cells context-record: abl-cells
   >r s" Eq.trans" abl-eq-app r> lf-mk-app abl-app2 ;
 : lf-mk-eq-trans ( h1 h2 -- h )
   over abl-refl? if nip exit then dup abl-refl? if drop exit then
-  over abl-infer-d over abl-infer-d >r abl-eq r> abl-eq >r 2drop r> abl-trans ;
+  over abl-infer-d over abl-infer-d >r abl-eq r> abl-sides nip abl-trans ;
 : lf-mk-expected-prop-hint ( h p -- h' )
   s" id" lf-level-zero-node lf-mk-const1 swap lf-mk-app swap lf-mk-app ;
 
@@ -239,11 +266,14 @@ abl-most cells context-record: abl-cells
 \ ---- mkCongrArg (a loop: congrArg? fuses a nested congrArg).
 \ congrArg?: congrArg's α, f and h; congrFun's made into one.
 : abl-arg ( t i -- a ) 6 lf-meta-nth-arg ;
-: abl-from-arg ( h -- α f h1 ) dup 0 abl-arg over 4 abl-arg rot 5 abl-arg ;
-: abl-from-fun ( h -- α' f' h1 )   \ α' := ∀ x : α, β x; f' := fun f : α' => f a
-  dup 0 abl-arg over 1 abl-arg abl-bvar0 abl-beta1 lf-term-pi lf-made! s" x" lfa-intern
-  lf-binder-named over 5 abl-arg abl-bvar0 swap lf-mk-app over swap lf-term-lam lf-made!
-  s" f" lfa-intern lf-binder-named rot 4 abl-arg ;
+: abl-from-arg ( h -- α f h1 ) dup 0 abl-arg swap dup 4 abl-arg swap 5 abl-arg ;
+: abl-fun-type ( h -- α' )   \ α' := ∀ x : α, β x
+  dup 0 abl-arg swap 1 abl-arg abl-bvar0 abl-beta1 lf-term-pi lf-made! s" x" lfa-intern
+  lf-binder-named ;
+: abl-at-arg ( α' a -- f' )   \ f' := fun f : α' => f a
+  abl-bvar0 swap lf-mk-app lf-term-lam lf-made! s" f" lfa-intern lf-binder-named ;
+: abl-from-fun ( h -- α' f' h1 )
+  dup abl-fun-type swap 2dup 5 abl-arg abl-at-arg swap 4 abl-arg ;
 : abl-congr-arg? ( h -- α f h1 true | h false )
   dup 6 s" congrArg" lf-meta-app-of? if abl-from-arg true exit then
   dup 6 s" congrFun" lf-meta-app-of? if abl-from-fun true exit then false ;
@@ -255,28 +285,44 @@ abl-most cells context-record: abl-cells
   dup lf-term-pi? 0= if abl-fail then dup lf-term-second@ lf-meta-loose lf-must
   0> if abl-fail then dup lf-term-first@ swap lf-term-second@ ;
 : abl-levels ( α β -- u v ) swap lf-level! swap lf-level! ;
-: abl-congr-head ( α β -- c )   \ congrArg.{u, v} α β
-  2dup abl-levels 2>r s" congrArg" 2r> 2 lf-mk-const -rot 2 lf-mk-app-n ;
+: abl-at2 ( α β u v c-addr u -- e ) 2swap 2 lf-mk-const abl-app2 ;   \ c.{u, v} α β
+: abl-congr-head ( α β -- c ) 2dup abl-levels s" congrArg" abl-at2 ;
 \ (hType, then fType, inferred first, as Lean's; arrow? checked before eq?)
 : abl-congr-plain ( f h -- h' )
-  dup abl-infer-d >r over abl-infer-d abl-arrow abl-congr-head r> abl-eq >r nip r>
+  dup abl-infer-d >r over abl-infer-d abl-arrow abl-congr-head r> abl-sides
   2 lf-mk-app-n abl-app2 ;
 : abl-congr-step ( f h -- f' h' true | h' false )
   abl-refl-arg? if lf-mk-app lf-mk-eq-refl false exit then
   abl-congr-arg? if abl-fused true exit then abl-congr-plain false ;
 : lf-mk-congr-arg ( f h -- h' ) begin abl-congr-step 0= until ;
 
-\ ---- mkCongrFun (232) and mkCongr (255), their shortcuts: an Eq.refl
-\ proof (mkEqRefl of the application, mkCongrArg of the other side). The
-\ general builds (a fused congrArg, congrFun at h's whnfD'd pi, congr)
-\ answer unsupported until simp needs them (plan SL1b; simp's own
-\ congruence proofs use simp/types.fs's primed builders).
+\ ---- mkCongrFun (232): an Eq.refl proof gives mkEqRefl (f a); a
+\ congrArg or congrFun proof is fused, fun x : α => f1.beta #[x, a]
+\ (Expr.beta of two arguments is abl-beta1 of each in turn), then
+\ mkCongrArg of it and h1; else congrFun.{u, v} α β' f g h a, h's type
+\ through infer an Eq (Lean's "equality proof expected") whose type whnfD
+\ makes a pi ∀ n : α, β (Lean's "equality proof between functions
+\ expected"), both rejected; β' := fun n : α => β (lf-pi-lam), u α's
+\ level, v that of β' a (getLevel of the application, as Lean's).
+: lf-pi-lam ( α pi -- lam )
+  tuck lf-term-second@ lf-term-lam lf-made! swap lf-binder-name lf-binder-named ;
+: abl-pi-parts ( pi -- α β' )
+  dup lf-term-pi? 0= if abl-fail then dup lf-term-first@ tuck swap lf-pi-lam ;
+: abl-fun-fused ( a α f1 h1 -- h' )
+  >r abl-bvar0 abl-beta1 rot abl-beta1 abl-lam-x r> lf-mk-congr-arg ;
+: abl-fun-head ( ρ a -- c )   \ congrFun.{u, v} α β' of ρ's whnfD
+  >r lf-whnf-d! abl-pi-parts 2dup r> lf-mk-app abl-levels s" congrFun" abl-at2 ;
+: abl-fun-built ( h a -- h' )
+  over abl-infer-d abl-eq 2>r over abl-fun-head 2r> rot abl-app2 abl-app2 ;
 : lf-mk-congr-fun ( h a -- h' )
-  swap abl-refl-arg? if swap lf-mk-app lf-mk-eq-refl else lf-unported then ;
-\ (mkCongr's second shortcut, mkCongrFun h1 a with h1 no Eq.refl, is
-\ mkCongrFun's general build: unsupported as it is.)
+  swap abl-refl-arg? if swap lf-mk-app lf-mk-eq-refl exit then
+  abl-congr-arg? if abl-fun-fused exit then swap abl-fun-built ;
+\ mkCongr (255): an Eq.refl h1 gives mkCongrArg of its argument and h2;
+\ an Eq.refl h2 mkCongrFun of h1 and its argument; the general build
+\ (congr.{u, v} α β f g a b h1 h2) is not supported yet.
 : lf-mk-congr ( h1 h2 -- h )
-  over abl-refl? 0= if lf-unported then swap lf-term-second@ swap lf-mk-congr-arg ;
+  over abl-refl? if swap lf-term-second@ swap lf-mk-congr-arg exit then
+  dup abl-refl? 0= if lf-unported then lf-term-second@ lf-mk-congr-fun ;
 
 \ ---- The shortcuts of AppBuilder.lean:630-660: mkOfEqTrue (of_eq_true h,
 \ or h' when h is eq_true _ h'), mkEqTrue (eq_true p h, or h' of
@@ -376,6 +422,12 @@ end-structure
 : lf-mk-eq-false ( h -- h' )
   dup 2 s" of_eq_false" lf-meta-app-of?
   if lf-term-second@ else s" eq_false" abl-app-m1 then ;
+\ mkPropExt (602) and mkIffOfEq (738): mkAppM, the second but for its
+\ shortcut, the Iff proof inside propext _ _ h'.
+: lf-mk-propext ( h -- h' ) s" propext" abl-app-m1 ;
+: lf-mk-iff-of-eq ( h -- h' )
+  dup 3 s" propext" lf-meta-app-of?
+  if lf-term-second@ else s" Iff.of_eq" abl-app-m1 then ;
 \ mkAppOptM (402): the mask stored after the entries, then kept in the
 \ frame, which it marks as mkAppOptM's.
 : abo-framed ( d addr n -- e )
@@ -423,11 +475,6 @@ end-structure
   dup 1 s" Not" lf-meta-app-of? if lf-term-second@ true exit then
   dup abl-arrow-false? if nip true else false then ;
 : lf-match-not? ( t -- p true | false ) ['] abl-not-at abl-helper ;
-\ An application's last argument and its function (abl-peel); the three
-\ arguments of Ne α a b and the four of HEq α a β b, in order.
-: abl-peel ( t -- a f ) dup lf-term-second@ swap lf-term-first@ ;
-: abl-args3 ( t -- x y z ) abl-peel abl-peel lf-term-second@ swap rot ;
-: abl-args4 ( t -- w x y z ) abl-peel abl-peel abl-peel lf-term-second@ swap 2swap swap ;
 : abl-eq-of-not ( t -- α a b true | false )
   lf-match-not? if lf-match-eq? else false then ;
 \ (matchHelper?'s retry on t after whnf finds nothing more here: whnf

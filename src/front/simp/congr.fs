@@ -11,18 +11,19 @@
 \   held across the visits and closed, everything in it rolled back, when
 \   the lemma answers or fails; the result instantiated before): the
 \   lemma at fresh levels, its type's forallMetaTelescopeReducing; its
-\   left side unified with the application (mkMetaConfig); then each
-\   hypothesis (processCongrHypothesis): its type's binders opened as
-\   locals, the left side of its equation simplified, the right side's
-\   head unified with that result abstracted over the right side's
-\   arguments, and the hypothesis with the proof abstracted over the
-\   locals; "modified" when a result has a proof, or below a binder
-\   differs; none unmodified; then synthesizeArgs (rewrite.fs's
+\   left side (of an Eq or an Iff) unified with the application
+\   (mkMetaConfig); then each hypothesis (processCongrHypothesis): its
+\   type's binders opened as locals, the left side of its Eq or Iff
+\   simplified, the right side's head unified with that result
+\   abstracted over the right side's arguments, and the hypothesis with
+\   the proof (an Iff's through mkIffOfEq) abstracted over the locals;
+\   "modified" when a result has a proof, or below a binder differs;
+\   none unmodified; then synthesizeArgs (rewrite.fs's
 \   lf-simp-synthesize), and the right side and the proof instantiated,
-\   none when either keeps an assignable metavariable. Not supported
-\   yet: an Iff lemma or hypothesis (propext, mkIffOfEq), more arguments
-\   than the lemma's left side takes (congrArgs), a lemma whose type
-\   holds binderNameHint (binder-hint.fs's test; Lean resolves it in the
+\   none when either keeps an assignable metavariable; an Iff lemma's
+\   proof through propext. Not supported yet: more arguments than the
+\   lemma's left side takes (congrArgs), a lemma whose type holds
+\   binderNameHint (binder-hint.fs's test; Lean resolves it in the
 \   hypotheses, Main.lean:610).
 \ - congrDefault: when the kinds (congr-thms.fs) are all fixed or eq, or
 \   their number is not the application's, simpAppUsingCongr (main.fs);
@@ -202,27 +203,39 @@ end-structure
   sc-decl dup lf-meta-const-fresh lf-must dup sc sc-thm ! lf-infer!
   dup lf-has-binder-name-hint? sc-refuse 0 swap rot ['] sc-new-x
   lf-forall-meta-telescope-reducing nip sm-xs slab-count sc sc-hxs ! sc sc-type ! ;
-: sc-sides ( -- lhs rhs ) sc sc-type @ lf-simp-sides ;
-\ An Iff, or more arguments than the left side takes: not supported yet.
+\ The conclusion's sides (Lean's type.appFn!.appArg! and type.appArg!),
+\ an Eq or an Iff as the data's check makes it (mkSimpCongrTheorem's
+\ eqOrIff?; another shape not supported yet).
+: sc-sides ( -- lhs rhs ) sc sc-type @ lf-eq-or-iff? 0= sc-refuse ;
+: sc-iff? ( -- flag ) sc sc-type @ lf-iff-app? ;
+\ More arguments than the left side takes (congrArgs): not supported yet.
 \ (Every hypothesis's place is among the binders: the data's check,
 \ error 37, simp-data.fs.)
-: sc-shape ( -- )
-  sc sc-type @ lf-eq-app? 0= sc-refuse
-  sc-sides drop lf-meta-args# sm-act-e lf-meta-args# <> sc-refuse ;
+: sc-shape ( -- ) sc-sides drop lf-meta-args# sm-act-e lf-meta-args# <> sc-refuse ;
 : sc-unifies? ( -- flag ) sc-sides drop sm-act-e ['] lf-defeq! lf-with-simp-meta ;
 
 \ processCongrHypothesis (552): the binders of the hypothesis's type
 \ opened as locals (forallTelescopeReducing, the transparency in force),
-\ its equation's left side simplified; then the right side's head (its
-\ arguments, Lean's zs, not supported yet) unified with the result, and
-\ the hypothesis with the proof over the locals.
+\ the left side of its Eq or Iff simplified; then rhs.withApp m zs: the
+\ head m unified with the result over zs, the right side's arguments
+\ (mkLambdaFVars; zs pushed on sm-xs for it and cut back), and the
+\ hypothesis with the proof (an Iff's through mkIffOfEq, whose Lean
+\ error fails the hypothesis) over the locals.
 : sc-h ( -- mvar ) sc-hyps drop sc sc-k @ cells + @ sa sa-xs @ + sm-xs slab-at @ ;
 : sc-forall ( t -- body ) ['] sc-v+ lf-forall-open ;
 : sc-hxs-n ( -- addr n ) sc sc-hxs @ dup sm-xs slab-at swap sm-xs slab-since ;
-: sc-m ( -- m ) sc sc-htype @ lf-simp-sides nip lf-meta-head-args 0<> sc-refuse ;
-: sc-m-ok? ( e' -- flag ) sc-m swap ['] lf-defeq! lf-with-simp-meta ;
+: sc-hsides ( -- lhs rhs ) sc sc-htype @ lf-eq-or-iff? 0= sc-refuse ;
+: sc-args+ ( e n -- ) dup 0 ?do 2dup i lf-term-arg sc-v+ loop 2drop ;
+: sc-over-zs ( e' rhs -- val )
+  sm-xs slab-count swap dup lf-meta-args# sc-args+ sc-vals lf-mk-lambda-fvars ;
+: sc-m-val ( e' -- m val )
+  sc-hsides nip tuck sm-xs ['] sc-over-zs lf-with-cut swap lf-meta-head swap ;
+: sc-m-ok? ( e' -- flag ) sc-m-val ['] lf-defeq! lf-with-simp-meta ;
+: sc-h-fits? ( p -- flag ) sc-hxs-n lf-mk-lambda-fvars sc-h swap lf-defeq! ;
+: sc-iff-fits? ( p -- flag )
+  ['] lf-mk-iff-of-eq 1 1 lf-meta-try if sc-h-fits? else false then ;
 : sc-h-ok? ( e' h -- flag )
-  lf-simp-proof sc-hxs-n lf-mk-lambda-fvars sc-h swap lf-defeq! ;
+  lf-simp-proof sc sc-htype @ lf-iff-app? if sc-iff-fits? else sc-h-fits? then ;
 : sc-assigned? ( e' h -- e' h flag ) over sc-m-ok? dup if drop 2dup sc-h-ok? then ;
 : sc-modified? ( e' h -- flag )
   lf-simp-none? 0= swap sc sc-lhs @ lf-eqv! 0= sc-hxs-n nip 0> and or ;
@@ -233,8 +246,8 @@ end-structure
 : sc-live? ( -- flag ) sc sc-mod @ sc sc-dead @ 0= and ;
 : sc-hyp-close ( -- ) sa sa-scope lf-scope-back sc sc-hxs @ sm-xs slab-cut ;
 : sc-hyp-open ( -- ... )
-  sa sa-scope lf-scope-locals sc-h lf-infer! lf-instantiate! sc-forall dup sc sc-htype !
-  lf-simp-sides drop lf-instantiate! dup sc sc-lhs ! ;
+  sa sa-scope lf-scope-locals sc-h lf-infer! lf-instantiate! sc-forall sc sc-htype !
+  sc-hsides drop lf-instantiate! dup sc sc-lhs ! ;
 
 \ The lemma's end: its result, or none and the next lemma (the
 \ function's last tried, congrDefault).
@@ -247,8 +260,14 @@ defer sc-try ( -- ... )
 : sc-answer ( -- e' h true | x x false )
   sc-live? if sc-synthesized? else false then
   if sc-result 2dup sc-closed? else 0 0 false then ;
+\ An Iff lemma's proof through propext (mkAppM, :626-628), its Lean error
+\ answering none (after sc-closed?, which propext's term passes as its
+\ proof does).
+: sc-done ( e' h -- ... ) sc-close sc-pop sm-pop sm-done ;
+: sc-iff-done ( e' h -- ... )
+  ['] lf-mk-propext 1 1 lf-meta-try if sc-done else drop sc-fail then ;
 : sc-hyps-done ( -- ... )
-  sc-answer if sc-close sc-pop sm-pop sm-done else 2drop sc-fail then ;
+  sc-answer 0= if 2drop sc-fail exit then sc-iff? if sc-iff-done else sc-done then ;
 defer sc-next-hyp ( -- ... )
 : sc-hyp-done ( e' h frames -- ... )
   drop sc-assigned? sc-alive sc-modified? sc-mod-or sc-hyp-close

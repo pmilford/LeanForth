@@ -172,11 +172,12 @@ T{ h0 n0 ' lf-mk-congr-fun catch nip nip 0<> -> true }T
 T{ refl-f n0 lf-mk-eq-refl lf-mk-congr 2 s" Eq.refl" lf-meta-app-of? -> true }T
 
 \ ---- 8. Each remaining branch (make cover-changed, 2026-11-25).
-\ mkCongr: h2 refl gives mkCongrFun of h1 (refused unless refl); neither
-\ refl unsupported; the shortcuts of mkEqTrue and mkEqFalse.
+\ mkCongr: h2 refl gives mkCongrFun of h1 (hq : p = True, no function:
+\ rejected); neither refl unsupported; the shortcuts of mkEqTrue and
+\ mkEqFalse.
 : refl-n ( -- h ) n0 lf-mk-eq-refl ;
 T{ refl-f refl-n lf-mk-congr 2 s" Eq.refl" lf-meta-app-of? -> true }T
-T{ hq0 refl-n ' lf-mk-congr catch nip nip hq0 hq0 ' lf-mk-congr catch nip nip -> -4205 -4205 }T
+T{ hq0 refl-n ' lf-mk-congr catch nip nip hq0 hq0 ' lf-mk-congr catch nip nip -> -4204 -4205 }T
 T{ hq0 lf-mk-of-eq-true lf-mk-eq-true -> hq0 }T
 : not-p-false ( -- h ) s" of_eq_false" lf-mk-const0 p0 lf-mk-app h0 lf-mk-app ;
 T{ not-p-false lf-mk-eq-false -> h0 }T
@@ -330,4 +331,63 @@ s" Not" fresh p0 lf-mk-app s" hn" binder constant hn0
 : hn-deps ( n -- m outcome ) hn0 swap lf-meta-fun-deps ;
 T{ 63 ' hn-deps lf-with-reducible nip 0 ' hn-deps lf-with-reducible -> outcome-unsupported 0 outcome-ok }T
 T{ hn0 63 ' lf-meta-fun-info lf-with-reducible nip -> outcome-unsupported }T
+
+\ ---- 9. app-builder.fs's Iff readers and builders and mkCongrFun (simp
+\ batch 5 A), over this slice's propext, Iff.of_eq and congrFun.
+\ Expr.iff? and Expr.eqOrIff?: an Iff's and an Eq's two sides, none for p.
+prop s" q" binder constant q0
+: iff-pq ( -- t ) s" Iff" lf-mk-const0 p0 lf-mk-app q0 lf-mk-app ;
+T{ iff-pq lf-iff? p0 q0 lf-mk-eq lf-iff? p0 lf-iff? -> p0 q0 true false false }T
+T{ iff-pq lf-eq-or-iff? p0 q0 lf-mk-eq lf-eq-or-iff? p0 lf-eq-or-iff? -> p0 q0 true p0 q0 true false }T
+\ mkPropExt: propext p q h; mkIffOfEq: Iff.of_eq p q e, and h back out of
+\ propext _ _ h (its shortcut); a proof of no Iff or no Eq rejected.
+iff-pq s" hi" binder constant hi0   p0 q0 lf-mk-eq s" he" binder constant he0
+: app3? ( e c-addr u -- p? q? h ) 2>r dup 3 2r> lf-meta-app-of? drop dup 0 3 lf-meta-nth-arg
+  over 1 3 lf-meta-nth-arg rot 2 3 lf-meta-nth-arg ;
+T{ hi0 lf-mk-propext s" propext" app3? -> p0 q0 hi0 }T
+T{ he0 lf-mk-iff-of-eq s" Iff.of_eq" app3? -> p0 q0 he0 }T
+T{ hi0 lf-mk-propext lf-mk-iff-of-eq -> hi0 }T
+T{ he0 ' lf-mk-propext code1 hi0 ' lf-mk-iff-of-eq code1 h0 ' lf-mk-propext code1 -> -4204 -4204 -4204 }T
+\ mkCongrFun's general build: h : f = g (f g : Nat -> Nat) gives
+\ congrFun.{1, 1} Nat (fun x : Nat => Nat) f g h n, β's binder named as
+\ the pi's (lf-pi-lam, default kind); a proof of no Eq, or of an Eq of no
+\ functions (a = b), rejected (Lean's two errors).
+: named-pi ( name-a name-u -- pi )
+  nat nat lf-term-pi lf-made! dup 2swap lfa-intern lf-binder-default lf-pres-binder! made ;
+s" y" named-pi constant nn
+nn s" f" binder constant fa0   nn s" g" binder constant ga0
+fa0 ga0 lf-mk-eq s" hfg" binder constant hfg0
+: arg6 ( h i -- x ) 6 lf-meta-nth-arg ;
+: fun6 ( h -- f g h' a ) dup 2 arg6 swap dup 3 arg6 swap dup 4 arg6 swap 5 arg6 ;
+T{ hfg0 n0 lf-mk-congr-fun dup 6 s" congrFun" lf-meta-app-of? swap fun6 -> true fa0 ga0 hfg0 n0 }T
+: beta-of ( -- lam ) hfg0 n0 lf-mk-congr-fun 1 arg6 ;
+T{ beta-of dup lf-term-lam? swap lf-binder-of rot s" y" lfa-intern = -> true lf-binder-default true true }T
+n0 n0 lf-mk-eq s" hnn" binder constant hnn0
+T{ hnn0 n0 ' lf-mk-congr-fun catch nip nip h0 n0 ' lf-mk-congr-fun catch nip nip -> -4204 -4204 }T
+\ lf-pi-lam over another domain (mkCongrFun''s α) keeps the pi's body
+\ and name; an unnamed pi gives an unnamed lambda.
+T{ prop nn lf-pi-lam dup lf-term-first@ prop lf-meta-eqv drop swap lf-binder-name s" y" lfa-intern =
+   -> true true }T
+T{ nat nat nat lf-term-pi lf-made! lf-pi-lam lf-binder-name -> 0 }T
+\ Fused: mkCongrFun of congrArg Nat.add e (e : n = m) and k is congrArg
+\ of fun x : Nat => Nat.add x k; of congrFun h a (h : f2 = g2, functions
+\ of two arguments) and k, congrArg of fun x => x a k.
+nat s" m" binder constant m0   n0 m0 lf-mk-eq s" e" binder constant e0
+: nat-add ( -- f ) s" Nat.add" lf-mk-const0 ;
+: fused-arg ( -- h ) nat-add e0 lf-mk-congr-arg n0 lf-mk-congr-fun ;
+: body-of ( h -- body ) 4 arg6 lf-term-second@ ;
+T{ fused-arg dup 6 s" congrArg" lf-meta-app-of? swap dup 5 arg6 e0 = swap body-of
+   dup lf-term-second@ n0 = swap lf-term-first@ lf-term-second@ lf-term-bvar? -> true true true true }T
+nat nn lf-term-pi lf-made! dup s" z" lfa-intern lf-binder-default lf-pres-binder! made constant nnn
+nnn s" f2" binder constant f20   nnn s" g2" binder constant g20
+f20 g20 lf-mk-eq s" h2" binder constant h20
+: fused-fun ( -- h ) h20 n0 lf-mk-congr-fun m0 lf-mk-congr-fun ;
+T{ fused-fun dup 6 s" congrArg" lf-meta-app-of? swap dup 5 arg6 h20 = swap body-of
+   dup lf-term-second@ m0 = swap lf-term-first@ dup lf-term-second@ n0 = swap lf-term-first@
+   lf-term-bvar? -> true true true true true }T
+\ mkCongr's second shortcut: h1 with an Eq.refl h2 is mkCongrFun of h1
+\ (congrFun; rejected for p = True, no function); neither refl unsupported.
+T{ hfg0 n0 lf-mk-eq-refl lf-mk-congr 6 s" congrFun" lf-meta-app-of? -> true }T
+\ Eq.trans and congrArg of a proof of no Eq (abl-sides): rejected.
+T{ hnn0 h0 ' lf-mk-eq-trans catch nip nip succ h0 ' lf-mk-congr-arg catch nip nip -> -4204 -4204 }T
 bye

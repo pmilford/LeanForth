@@ -23,12 +23,14 @@
 \   fe a ae fh ah, each constant at the levels of α, a's type, and of β,
 \   e's type (mkCongrPrefix, 697).
 \ - lf-simp-congr-fun ( e fe fh a -- e' h ): mkCongrFun' (682): fe a with
-\   no proof when fh is none; with one (Lean's congrFun α (fun x => βx) f
-\   fe fh a) unsupported until slice SL1b.
+\   no proof when fh is none; else congrFun.{u, v} α (fun x : α => βx) f
+\   fe fh a, α a's type of level u, v the level of e's type, f e's
+\   function, ∀ x : _, βx f's type made a pi by whnfD (no pi: Lean's error,
+\   rejected).
 \ - lf-simp-extra-args ( e n e' h -- e'' h' ): Result.addExtraArgs (617)
 \   of the result ( e' h ) with e's last n arguments: e' applied to them,
 \   its proof none when h is, else h through Meta.mkCongrFun on each
-\   (app-builder.fs's lf-mk-congr-fun); the arguments read with
+\   (app-builder.fs's lf-mk-congr-fun, every case); the arguments read with
 \   core/terms.fs's lf-term-arg (Expr.getArg!).
 \ - lf-simp-sides ( type -- lhs rhs ): the sides of a theorem's type, an
 \   Eq; any other type unsupported (shouldPreprocess's helper theorems,
@@ -41,7 +43,7 @@
 \   lf-simp-pass ( e -- e h step ): Lean's .continue none, e itself.
 \ Every word throws as the builders do (meta-must.fs). Untrusted: the
 \ kernel checks every proof. State: the context record stc, the five
-\ cells of the lf-simp-congr call running.
+\ cells of the lf-simp-congr or lf-simp-congr-fun call running.
 \ Loads in decimal whatever BASE is, then restores it.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
@@ -95,8 +97,22 @@ end-structure
   st-fh lf-simp-none? if st-ah lf-simp-none? if lf-simp-none else st-arg then exit then
   st-ah lf-simp-none? if st-fun else st-both then ;
 : lf-simp-congr ( e fe fh ae ah -- e' h ) stc! st-fe st-ae lf-mk-app st-proof ;
+\ mkCongrFun' (682), its four cells kept in stc (ae its a, ah none): α
+\ a's type, u its level, v e's type's (st-beta); f e's function, whose
+\ type whnfD must make a pi ∀ x : _, βx (else Lean's error "function
+\ expected", rejected: not reached once e's type is inferred, whose
+\ whnfCore of f's type is a pi already); the proof congrFun.{u, v} α
+\ (fun x : α => βx) f fe fh a (app-builder.fs's lf-pi-lam).
+: st-a-type ( -- α ) st-ae lf-infer! ;
+: st-f ( -- f ) st-e lf-term-first@ ;
+: st-pi ( -- pi ) st-f lf-infer! lf-whnf-d! dup lf-term-pi? 0= outcome-rejected and lf-must ;
+: st-cfun-c ( -- c )
+  s" congrFun" st-a-type lf-level! st-beta lf-level! 2 lf-mk-const st-a-type lf-mk-app ;
+: st-cfun ( -- h )
+  st-cfun-c st-a-type st-pi lf-pi-lam lf-mk-app st-f st-fe st-fh st-ae 4 lf-mk-app-n ;
+: st-fun-proof ( -- h ) st-fh lf-simp-none? if lf-simp-none else st-cfun then ;
 : lf-simp-congr-fun ( e fe fh a -- e' h )
-  swap lf-simp-none? 0= if lf-unported then lf-mk-app nip lf-simp-none ;
+  lf-simp-none stc! st-fe st-ae lf-mk-app st-fun-proof ;
 
 \ ---- addExtraArgs (Types.lean:617).
 : st-congr-fun ( h a -- h' ) over lf-simp-none? if drop else lf-mk-congr-fun then ;

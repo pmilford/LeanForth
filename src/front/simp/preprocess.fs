@@ -146,7 +146,7 @@ end-structure
   rot drop swap lf-mk-eq >r lf-mk-eq-symm r> ;
 : spp-iff ( e t -- p t' )
   lf-meta-args2 2dup spp-check spp-inv? if swap then lf-mk-eq >r
-  s" propext" rot 1 lf-mk-app-m spp-inv? if lf-mk-eq-symm then r> ;
+  lf-mk-propext spp-inv? if lf-mk-eq-symm then r> ;
 \ Not p with p an Eq to Bool.true or Bool.false (372-376), else p = False.
 : spp-bool-side ( b -- code )   \ 1 Bool.true, 2 Bool.false, else 0
   dup s" Bool.true" lf-meta-const-named? if drop 1 exit then

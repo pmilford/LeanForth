@@ -117,6 +117,11 @@ rejected
 rejected
 (app (app (app (app (app (app congrArg.{1,1} (pi Nat.{} Nat.{})) Nat.{}) u) v) (lam (pi Nat.{} Nat.{}) (app Nat.succ.{} (app #0 k)))) w)
 (app (app (app (app (app (app congrArg.{1,1} Nat.{}) Nat.{}) a) b) (lam Nat.{} #0)) e)
+(app (app (app (app (app (app congrFun.{1,1} Nat.{}) (lam Nat.{} Nat.{})) u) v) w) k)
+(app (app Eq.refl.{1} Nat.{}) (app u k))
+(app (app (app (app (app (app congrArg.{1,1} <md>Nat.{}) Nat.{}) a) b) (lam <md>Nat.{} (app (app Nat.add.{} #0) k))) e)
+rejected
+rejected
 (app (app (app id.{1} (pi Nat.{} Nat.{})) u) k)
 rejected
 rejected
