@@ -2,7 +2,9 @@
 \   v1 ≤ v2 → v2 ≤ v1 → v2 = v1 := by simpa using Int8.le_antisymm_iff.2
 \ (wrong twin, simp batch 6 C: the term's type after simp, ?a ≤ ?b → ?b ≤ ?a → ?a = ?b, is
 \ not the goal's; Lean: type mismatch after simplification, LeanForth's 517. Batch 5's
-\ twin, v1 = 0, now stops at structure eta with fields, isDefEqEtaStruct, not supported yet.)
+\ twin, v1 = 0, now stops at structure eta with fields, isDefEqEtaStruct, not supported
+\ yet. Without Init's equation layer it stops at a left-out lemma, as its right twin.)
+\ Needs: eqns
 \ Expect: error 517
 theorem case_w_i8_le_antisymm
   Int8 implicit: v1

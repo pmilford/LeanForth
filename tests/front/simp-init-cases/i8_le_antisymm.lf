@@ -5,6 +5,10 @@
 \ assignment after a level list that failed keeps that list's level assignments as Lean's
 \ isListLevelDefEqAux does, and synthPending inside the unification hint's check runs with
 \ hints off, as Lean's. Pinned Lean's terms are in lean-terms.txt.)
+\ Without Init's equation layer the discharger's nested simp reaches a default-set lemma
+\ whose proof only that layer exports (theorems.fs lf-simp-thm-usable: a left-out record),
+\ not supported yet (run of 2026-12-11 on Init's plain export).
+\ Needs: eqns
 \ Expect: accepted
 theorem case_i8_le_antisymm
   Int8 implicit: v1
