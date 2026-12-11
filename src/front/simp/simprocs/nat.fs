@@ -38,6 +38,7 @@ require ../../../core/literals.fs
 require ../../../core/nat-ops.fs
 require ../../../core/levels.fs
 require ../../../core/annotations.fs
+require ../../../lib/bytes.fs
 require ../../../author/declarations.fs
 require ../../meta-must.fs
 require ../../app-builder.fs
@@ -173,10 +174,10 @@ require ../simprocs.fs
 begin-structure /snc
   field: snc-args  field: snc-p  field: snc-r  sn-name-room +field snc-name
 end-structure
-: snc-name! ( c-addr u row -- )
-  snc-name over sn-name-room < 0= abort" sn-case, name too long" 2dup c! 1+ swap move ;
+: sn-name, ( c-addr u -- ) dup sn-name-room < 0= abort" sn-case, name too long" counted, ;
+\ A row laid at HERE in its fields' order, the name padded to its room.
 : sn-case, ( args p r "name" -- )
-  here /snc allot tuck snc-r ! tuck snc-p ! tuck snc-args ! parse-name rot snc-name! ;
+  here >r rot , swap , , parse-name sn-name, r> /snc + here - allot ;
 : sn-index ( k a? -- offset ) 0= 1 and swap 1- 2* + /snc * ;
 align here   \ reduceLTLE (313)
 ' sn-args1 ' sn-le-xy ' sn-r-true sn-case, Nat.Simproc.le_add_le
