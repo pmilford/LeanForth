@@ -384,6 +384,11 @@ T{ ' lf0-info shared lf-term-sharing? -> outcome-unsupported false }T
 nat prop lf-term-pi lf-made! s" g" binder constant lg0
 : lg0-kind ( -- outcome kind ) lg0 1 lf-meta-fun-info nip 0 lf-meta-param drop ;
 T{ lg0-kind ' lg0-kind shared -> outcome-ok lf-binder-default outcome-ok lf-binder-default }T
+\ A constant's kinds come from its declaration in both states, never from
+\ its decoded type's nodes: Bind.bind's [Bind m] an instance while the
+\ store shares nodes too.
+: bind-kind ( -- m outcome kind ) s" Bind.bind" fresh 6 lf-meta-fun-info 1 lf-meta-param drop ;
+T{ ' bind-kind shared -> 6 outcome-ok lf-binder-instance }T
 
 \ ---- 8b. isDefEqArgs compares the higher-order out-parameters last
 \ (ExprDefEq.lean:377-379, 466-470; simp batch 5, task C), on the

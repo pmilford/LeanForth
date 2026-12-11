@@ -17919,8 +17919,8 @@ id = "fe-kinds-from-store"
 file = "src/front/fun-info.fs"
 old = ''': fi-kind ( -- kind true | false ) fi-decl-kind if true else fi-source-kind then ;'''
 new = ''': fi-kind ( -- kind true | false ) fi-source-kind ;'''
-test = "$GFORTH tests/front/elab.fs 2>&1 | grep -q 'all tests passed'"
-reason = "getFunInfoNArgs reads a decoded library type's binder kinds from shared store nodes: isDefEqArgs on Eq answers unsupported, by-exact's finalize fails"
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "getFunInfoNArgs reads a decoded library type's binder kinds from shared store nodes: unsupported while the store shares (Bind.bind's [Bind m]; elab.fs, an authoring run, shares none since simp batch 6 A1 reads an entry there)"
 quick = true
 
 [[fault]]
