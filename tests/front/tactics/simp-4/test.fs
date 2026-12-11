@@ -120,7 +120,10 @@ T{ a0 simp rewrite-slabs -> b0 h2 0 0 0 }T
 : slabs-anew ( -- )
   sm-acts sweep-slab-anew sr-frames sweep-slab-anew sr-cands sweep-slab-anew
   sr-xs sweep-slab-anew ;
-: nested-pass ( e -- e' outcome ) ['] lf-simp-nested nesting simp-pass plain ;
+\ After a throw the rewrite's frames are given back too (sm-forget):
+\ none left when the run ends, full or not.
+: none-kept ( e' outcome -- e' outcome' ) rewrite-slabs + + if drop outcome-invalid then ;
+: nested-pass ( e -- e' outcome ) ['] lf-simp-nested nesting simp-pass plain none-kept ;
 ' slabs-anew sweep-slabs-xt !
 with-add0
 T{ f(x+0) ' nested-pass heap-sweep nip -> 0 }T

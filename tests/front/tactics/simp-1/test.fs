@@ -182,6 +182,12 @@ T{ f-n g0 hf0 n0 lf-simp-congr-fun nip cfun-levels -> true true }T
 : lam? ( t -- flag ) lf-term-tag@ lf-tag-lam = ;
 T{ f-n g0 hf0 n0 lf-simp-congr-fun nip 1 cfun-arg dup lam? swap lf-term-first@ nat?
    -> true true }T
+\ α is each call's own, a's type (review of simp batch 5, L1: inferred
+\ once, kept in stc-at): a function of a proposition, α the Prop of p.
+p0 lf-infer! nat lf-term-pi lf-made! dup s" u" binder constant u0   s" w" binder constant w0
+u0 w0 lf-mk-eq s" huw" binder constant huw0
+T{ u0 p0 lf-mk-app w0 huw0 p0 lf-simp-congr-fun nip 0 cfun-arg p0 lf-infer! lf-meta-eqv drop
+   -> true }T
 \ u from a's type (Nat: 1), v from e's (a proof of n = n: 0): pr n by
 \ hpq : pr = qr, pr qr : ∀ n, n = n.
 n0 n0 lf-mk-eq n-cell 1 lf-mk-forall-fvars dup s" pr" binder constant pr0
