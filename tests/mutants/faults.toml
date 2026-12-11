@@ -15370,14 +15370,6 @@ test = "$GFORTH tests/front/defeq.fs"
 reason = "FE1c review M3: == compares only a constant's first universe argument"
 
 [[fault]]
-id = "fe-defeq-hadd-instance-unchecked"
-file = "src/front/nat-offset.fs"
-old = '''  if 1 2 lf-meta-nth-arg no-inst-addnat? else drop false then ;'''
-new = '''  nip ;'''
-test = "$GFORTH tests/front/defeq.fs"
-reason = "FE1c review M3: evalNat takes instHAdd Nat i for any i"
-
-[[fault]]
 id = "fe-defeq-sum-wraps"
 file = "src/front/nat-offset.fs"
 old = '''align here ' u+? , ' u-? ,'''

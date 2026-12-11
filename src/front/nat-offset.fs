@@ -130,10 +130,6 @@ end-structure
   swap outcome-ok no-app ok-then? 0= if nip no-result exit then swap outcome-ok no-app ;
 
 \ ---- Shapes (Lean's match_expr), by term-eqv.fs's lf-meta-app-of?.
-: no-inst-addnat? ( t -- flag ) 0 s" instAddNat" lf-meta-app-of? ;
-: no-inst-hadd? ( t -- flag )
-  dup 2 s" instHAdd" lf-meta-app-of?
-  if 1 2 lf-meta-nth-arg no-inst-addnat? else drop false then ;
 : no-inst-ofnat? ( t -- flag ) 1 s" instOfNatNat" lf-meta-app-of? ;
 \ evalNat's operations (Offset.lean:41-63), op 0 .. 5 (add, sub, mul,
 \ div, mod, pow), by number of arguments: Nat.op a b, Op.op _ i a b
