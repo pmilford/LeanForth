@@ -453,6 +453,12 @@ T{ hadd-k nat app nat app fu app lf-binder-default ho-run -> outcome-ok false fa
   lf-term-mark >r nat>nat lf-lctx-local made hadd-k nat app nat app swap app
   lf-binder-instance ho-run r> lf-lctx-drop ;
 T{ hadd-other lf-lctx-count @ -> outcome-ok false false lctx0 }T
+\ Nor is it a hit of the any-position pass: isInstance, which cannot
+\ decide Eq.ndrec (below), is not asked (no flag, ok).
+: ndrec-other ( -- outcome ho0 dep1 )
+  lf-term-mark >r nat>nat lf-lctx-local made lv1 lv1 2 s" Eq.ndrec" cn swap app
+  lf-binder-implicit ho-run r> lf-lctx-drop ;
+T{ ndrec-other lf-lctx-count @ -> outcome-ok false false lctx0 }T
 \ Lean's order (FunInfo.lean:86-88): fu, g0 : Eq fu fu, h : HAdd Nat Nat
 \ fu an instance, g1 : Eq fu fu. A parameter depends on the flags made
 \ before it is entered: g0, entered before h flags fu, does not; g1 does
