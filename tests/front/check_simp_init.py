@@ -38,7 +38,7 @@ WORK a folder for the texts and the runs.
    supported yet, never be accepted with another term nor refused with Lean's error; "error
    N" (a wrong twin, which pinned Lean refuses: twins-wrong.lean) must stop with error N;
    "accepted" must be accepted in step 3 with the type and value pinned Lean gives its twin
-   (twins.lean's dump, lean-terms.txt), node for node. A case with a "\\ Needs: eqns" line
+   (twins.lean's dump, lean-terms.txt), node for node, and with its helper theorems. A case with a "\\ Needs: eqns" line
    (it uses a lemma or helper only Init's equation layer exports: case u8_lt meets
    UInt8.lt_irrefl, whose proof UInt8.lt_irrefl._simp_1 the plain export lacks) is held to
    its Expect line only with that layer (DATA of format 4.2, SIMP_INIT_EQNS=1); without it,
@@ -236,14 +236,23 @@ def add_cases(work, eqns):
     return names
 
 
-def lean_terms():
-    """Pinned Lean's dump of the accepted cases' twins (twins.lean): {name: row}, a row as
-    judged reads one (closed, its type and term, no helper theorems)."""
-    rows = collections.defaultdict(lambda: {"closed": True})
-    for line in (CASES / "lean-terms.txt").read_text(encoding="utf-8").splitlines():
+def lean_terms(text=None):
+    """Pinned Lean's dump of the accepted cases' twins (twins.lean; TEXT, else lean-terms.txt):
+    {name: row}, a row as judged reads one (closed, its type and term, and its helper theorems,
+    the lines CASE._simp_1_k, as helper_decls named THEOREM._simp_1_k: review of simp batch 5,
+    B1's case_getd_cons_zero_only)."""
+    rows, helpers = collections.defaultdict(lambda: {"closed": True}), collections.defaultdict(dict)
+    if text is None:
+        text = (CASES / "lean-terms.txt").read_text(encoding="utf-8")
+    for line in text.splitlines():
         m = re.match(r"^(case_\w+) (type|value) (.*)$", line)
+        h = re.match(r"^(case_\w+)\.(_simp_\S+) (type|value) (.*)$", line)
         if m:
             rows[m.group(1)]["type" if m.group(2) == "type" else "term"] = m.group(3)
+        elif h:
+            helpers[h.group(1), h.group(2)][h.group(3)] = h.group(4)
+    for (case, name), decl in helpers.items():
+        rows[case].setdefault("helper_decls", []).append(dict(decl, name=f"THEOREM.{name}"))
     return rows
 
 
@@ -553,6 +562,12 @@ def self_test(work):
                                                    row["term"], h))) != "other helper" for h in wrong):
         raise Failure("harness self-test: a helper theorem other than Lean's is not seen")
     rejections_self_test()
+    # A fixed case's helper theorems, read from lean-terms.txt (review of simp batch 5, B1).
+    case = lean_terms("case_a type T\ncase_a value V\ncase_a._simp_1_1 type HT\n"
+                      "case_a._simp_1_1 value HV\ncase_b value W\n")
+    if (lean_helpers(case["case_a"]) != {"THEOREM._simp_1_1": {"type": "HT", "value": "HV"}}
+            or case["case_a"]["term"] != "V" or lean_helpers(case["case_b"])):
+        raise Failure("harness self-test: a fixed case's helper theorems are misread")
     path = work / "self-test.lf"
     path.write_text(SELF_TEST_LF, encoding="utf-8")
     argv = [GFORTH, "src/main.fs", "tests/front/elab-dump.fs", "-e", "cli-dump-kinds (bye)",

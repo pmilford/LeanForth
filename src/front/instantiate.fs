@@ -82,23 +82,22 @@ end-structure
 \ known.
 : in-leaf-range ( leaf -- range )
   dup lf-term-bvar? if lf-term-first@ 1+ else drop 0 then ;
-: in-inner? ( node -- flag ) dup lf-term-binary? swap lf-annot? or ;
 : in-range ( node -- range true | false )
-  dup in-inner? 0= if in-leaf-range true exit then
+  dup lf-term-inner? 0= if in-leaf-range true exit then
   lf-term-data@ if lf-data-loose true else false then ;
 : in-closed? ( node depth -- flag ) swap in-range if < 0= else drop false then ;
 \ For abstract: a node known to hold no free variable or metavariable
 \ (a metavariable makes a data word unknown).
 : in-hole? ( leaf -- flag ) lf-fvar-mvar-tags lf-term-in? ;
 : in-solid? ( node -- flag )
-  dup in-inner? 0= if in-hole? 0= exit then
+  dup lf-term-inner? 0= if in-hole? 0= exit then
   lf-term-data@ if lf-data-fvar? 0= else false then ;
 : in-abstracting? ( -- flag ) in-state in-abstracting @ ;
 : in-kept? ( node depth -- flag ) in-abstracting? if drop in-solid? else in-closed? then ;
 
 \ The loose range by a walk, for a node whose data word is unknown.
 : in-loose-pending ( node walk -- child true | false )
-  over in-inner? 0= if 2drop false exit then
+  over lf-term-inner? 0= if 2drop false exit then
   over lf-term-first@ over dw-want if nip nip true exit then
   over lf-annot? if 2drop false exit then
   swap lf-term-second@ swap dw-want ;

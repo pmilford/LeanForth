@@ -9,7 +9,9 @@
 \ elaboration data make them. The walkers that carry one, as Lean's
 \ preserveMData: front/instantiate.fs (instantiate1, abstract and head
 \ beta, which looks through one between lambdas as Lean's betaRev does,
-\ unless asked to keep it) and front/beta-inst.fs; front/whnf.fs strips
+\ unless asked to keep it), front/beta-inst.fs and front/level-params.fs
+\ (instantiateLevelParams: a smart-unfolding body's recursive call is
+\ under one, review of simp batch 5, B1); front/whnf.fs strips
 \ the outer ones (whnfEasyCases). Other front-end walkers (mvars.fs,
 \ assign-check.fs, reach.fs's sweep, term-find.fs, discr-keys.fs,
 \ defeq.fs) treat the node as an opaque leaf whose data word is its
@@ -24,7 +26,8 @@
 \ child ), lf-annot-key ( t -- key ), lf-annot-strip ( t -- t' ) (every
 \ outer annotation dropped: consumeMData), lf-annot-keyed? ( t key --
 \ child true | false ) (an annotation of that key: smartUnfoldingMatch?,
-\ smartUnfoldingMatchAlt?).
+\ smartUnfoldingMatchAlt?), lf-term-inner? ( t -- flag ) (a binary node
+\ or an annotation: a node a walk that carries annotations enters).
 \ No state of its own.
 
 require ../lib/lib.fs
@@ -40,3 +43,6 @@ require ./terms.fs
 : lf-annot-keyed? ( t key -- child true | false )
   over lf-annot? 0= if 2drop false exit then
   over lf-annot-key = if lf-annot-child true else drop false then ;
+\ A node with a term below it, as a walk that carries annotations sees
+\ it: a binary node, or an annotation (its child; its key is no term).
+: lf-term-inner? ( t -- flag ) dup lf-term-binary? swap lf-annot? or ;

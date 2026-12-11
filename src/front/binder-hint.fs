@@ -52,7 +52,7 @@ require ./meta-must.fs
 : lf-has-binder-name-hint? ( e -- flag ) ['] bh-const? lf-term-holds-through? lf-must ;
 
 \ A leaf is its own image: the walk goes into binary nodes and annotations.
-: bh-leaf? ( node depth -- flag ) drop dup lf-term-binary? swap lf-annot? or 0= ;
+: bh-leaf? ( node depth -- flag ) drop lf-term-inner? 0= ;
 \ binderNameHint with exactly six arguments: its image is its last
 \ argument's, made first.
 : bh-hint? ( node -- flag ) 6 s" binderNameHint" lf-meta-app-of? ;

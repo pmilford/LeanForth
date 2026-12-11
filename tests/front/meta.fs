@@ -393,6 +393,14 @@ T{ su-lam 2 ilp drop parts lf-term-first@ swap lf-term-first@ -> one one }T
 T{ su-lam 2 ilp drop lf-pres-binder@ drop nip -> lf-binder-implicit }T
 \ Nothing to change: the same node; a count of 0 changes nothing.
 T{ prop x app dup 2 ilp drop = cuv dup 0 ilp drop = -> true true }T
+\ Through an annotation, as Lean's instantiateLevelParams through mdata
+\ (review of simp batch 5, B1: List.length._sunfold's recursive call,
+\ under sunfoldMatchAlt, kept List.length.{u_1}): its child takes the
+\ levels, its key stays; one with nothing to change is the same node.
+cuv lf-annot-match-alt ann x app constant ann-cuv
+T{ ann-cuv 2 ilp swap parts drop dup lf-annot-key swap lf-annot-child dup 0 clevel swap 1 clevel
+   -> outcome-ok lf-annot-match-alt one la }T
+T{ x lf-annot-match ann dup 2 ilp drop = ann-cuv dup 0 ilp drop = -> true true }T
 T{ u sort-of dup 0 ilp drop = -> true }T
 \ No names: Sort (max u u) is kept as it is (Lean's empty-list test), but
 \ the Level version simplifies it (Lean has no such test there).

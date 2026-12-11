@@ -27,3 +27,7 @@ theorem case_w_i8_le_antisymm {v1 v2 : Int8} : v1 ≤ v2 → v2 ≤ v1 → v1 = 
   simpa using Int8.le_antisymm_iff.2
 -- simp batch 5, C: the GetElem? lookup with another index (unsolved goals, error 89).
 theorem case_w_getelem_add_zero (l : List Nat) (i : Nat) : l[i + 0]? = l[i + 1]? := by simp
+-- Review of simp batch 5, B1: index 1, so getElem?_pos's side condition is not discharged
+-- (`simp` made no progress, error 500).
+theorem case_w_getd_cons_zero_only {v1 : Int} {v2 : List Int} : (v1 :: v2)[1]?.getD 0 = v1 := by
+  simp only [getElem?_pos, List.length_cons, Nat.zero_lt_succ, List.getElem_cons_zero, Option.getD_some]

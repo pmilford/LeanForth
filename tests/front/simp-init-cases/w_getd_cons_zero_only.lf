@@ -1,0 +1,14 @@
+\ Lean (pinned 4.35.0, Init): theorem case_w_getd_cons_zero_only {v1 : Int} {v2 : List Int} :
+\   (v1 :: v2)[1]?.getD 0 = v1 := by
+\   simp only [getElem?_pos, List.length_cons, Nat.zero_lt_succ, List.getElem_cons_zero,
+\     Option.getD_some]
+\ (wrong twin, review of simp batch 5, B1: index 1, so the nested simp leaves the side
+\ condition 1 < v2.length + 1, the discharge fails and nothing rewrites; Lean: simp made no
+\ progress.)
+\ Expect: error 500
+theorem case_w_getd_cons_zero_only
+  Int implicit: v1  Int List implicit: v2
+  v1 v2 List.cons 1 GetElem?.getElem? 0 Option.getD v1 =
+:= by
+  by-simp-only[ ' getElem?_pos ' List.length_cons ' Nat.zero_lt_succ ' List.getElem_cons_zero ' Option.getD_some ]
+end case_w_getd_cons_zero_only

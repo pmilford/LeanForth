@@ -36,6 +36,11 @@ theorem case_i8_le_antisymm {v1 v2 : Int8} : v1 ≤ v2 → v2 ≤ v1 → v1 = v2
 -- simp batch 5, C: a GetElem? lookup (getFunInfo's higher-order out-parameter, compared last
 -- by isDefEqArgs).
 theorem case_getelem_add_zero (l : List Nat) (i : Nat) : l[i + 0]? = l[i]? := by simp
+-- Review of simp batch 5, B1: getElem?_pos's side condition discharged by a nested simp whose
+-- proof's type is compared at implicit transparency (List.length's smart unfolding).
+theorem case_getd_cons_zero {v1 : Int} {v2 : List Int} : (v1 :: v2)[0]?.getD 0 = v1 := by simp
+theorem case_getd_cons_zero_only {v1 : Int} {v2 : List Int} : (v1 :: v2)[0]?.getD 0 = v1 := by
+  simp only [getElem?_pos, List.length_cons, Nat.zero_lt_succ, List.getElem_cons_zero, Option.getD_some]
 
 def pl (l : Level) : String := match l.toNat with
   | some n => toString n
@@ -68,9 +73,17 @@ def dump (n : Name) : MetaM Unit := do
   let some (.thmInfo i) := (← getEnv).find? n | IO.println s!"{n} ??"
   IO.println s!"{n} type {univs i.levelParams}{← sx true i.type}"
   IO.println s!"{n} value {← sx false i.value}"
+-- Each case's helper theorems too, CASE._simp_1_k (k = 1, 2, ...), as simp-init.lean's
+-- helperDecls prints them: the harness compares the ones a case's text hands to the kernel.
+def dumpHelpers (n : Name) : MetaM Unit := do
+  for k in List.range 64 do
+    let h := n ++ Name.mkSimple s!"_simp_1_{k + 1}"
+    if (← getEnv).contains h then dump h
 #eval do
   for n in [`case_u8_add, `case_u8_lt, `case_u8_le_f, `case_i8_add, `case_u8_lit300, `case_i8_lit200, `case_int_bmod, `case_isize_toint,
       `case_u8_and_perm, `case_u16_or_perm, `case_mem_range_succ, `case_coord_eval_0,
       `case_option_map_id, `case_exists_prop_congr, `case_div_ne_zero_iff, `case_castAdd_lt,
-      `case_i8_le_antisymm, `case_getelem_add_zero] do
+      `case_i8_le_antisymm, `case_getelem_add_zero, `case_getd_cons_zero,
+      `case_getd_cons_zero_only] do
     dump n
+    dumpHelpers n

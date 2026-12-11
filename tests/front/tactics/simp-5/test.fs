@@ -230,6 +230,28 @@ T{ aa s" by-probe by-rfl" ran handed @ 2 got@ drop -> 0 1 true }T
 : p-mod0 ( -- ) s" Nat.mod_zero" ['] p-rfl-in lf-with-new-locals ;
 ' p-mod0 probe-xt !
 T{ aa s" by-probe by-rfl" ran handed @ 3 got@ drop -> 0 1 false }T
+\ ∀ n, n * 0 = 0 is tagged (review of simp batch 5, B2, which read pinned
+\ Lean's answer as false): Lean tags Nat.mul_zero and a theorem
+\ n * 0 = 0 := rfl defeq, and its strict check answers true (probe of
+\ 2026-12-10, defeqAttr.hasTag and DefEqAttrib.lean:169's withImplicit
+\ isDefEq). The step, as Lean's trace shows it: n * 0 =?= 0 fails on its
+\ heads, then isDefEqProjInst (ExprDefEq.lean:2356) unfolds HMul.hMul's
+\ instance to Mul.mul n 0 and Nat.mul n 0, an instance-reducible
+\ definition whose smart unfolding gives 0. Lean answers false at
+\ reducible transparency, true at instances, implicit and default.
+: p-mul0 ( -- ) s" Nat.mul_zero" ['] p-rfl-in lf-with-new-locals ;
+' p-mul0 probe-xt !
+T{ aa s" by-probe by-rfl" ran handed @ 3 got@ drop -> 0 1 true }T
+: mul0-sides ( -- lhs rhs )
+  s" Nat.mul_zero" decl lf-menv-type ['] n-of lf-forall-open lf-eq? drop rot drop ;
+: mul0-at ( mode i -- ) >r >r mul0-sides ['] lf-defeq! r> lf-meta-at 0 r> got! ;
+: p-mul0-modes-in ( -- )
+  lf-tr-reducible 0 mul0-at  lf-tr-instances 1 mul0-at
+  lf-tr-implicit 2 mul0-at  lf-tr-default 3 mul0-at ;
+: p-mul0-modes ( -- ) ['] p-mul0-modes-in lf-with-new-locals ;
+' p-mul0-modes probe-xt !
+T{ aa s" by-probe by-rfl" ran 0 got@ drop 1 got@ drop 2 got@ drop 3 got@ drop
+   -> 0 false true true true }T
 \ A strict check that cannot finish (one step of fuel) stops the run
 \ before the helper is made (91, fuel spent): none handed.
 : p-starved-in ( -- )

@@ -1,0 +1,15 @@
+\ Lean (pinned 4.35.0, Init): theorem case_getd_cons_zero {v1 : Int} {v2 : List Int} :
+\   (v1 :: v2)[0]?.getD 0 = v1 := by simp
+\ (review of simp batch 5, B1, its probe s1: Init's Lean.Omega.IntList.get_cons_zero in short.
+\ getElem?_pos's side condition 0 < (v1 :: v2).length is discharged by a nested simp, whose
+\ proof's type 0 < (List.length v2).succ is compared with it at implicit transparency: there
+\ List.length unfolds by its smart-unfolding body, whose recursive call sits under a
+\ sunfoldMatchAlt annotation and kept its universe parameter until level-params.fs walked
+\ through annotations. Pinned Lean's terms, twins.lean.)
+\ Expect: accepted
+theorem case_getd_cons_zero
+  Int implicit: v1  Int List implicit: v2
+  v1 v2 List.cons 0 GetElem?.getElem? 0 Option.getD v1 =
+:= by
+  by-simp
+end case_getd_cons_zero

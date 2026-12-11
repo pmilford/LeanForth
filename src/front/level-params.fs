@@ -16,8 +16,11 @@
 \   in term, as above; a node whose data word shows no parameter (Lean's
 \   hasLevelParam test) is kept, so is a node whose parts do not change;
 \   a constant gets a new reference with its levels' images (level-map.fs,
-\   shared with mvars.fs's instantiation), a binder keeps its name and kind;
-\   with n = 0 the term is returned as it is, as Lean does for empty lists.
+\   shared with mvars.fs's instantiation), a binder keeps its name and kind,
+\   a smart-unfolding annotation (core/annotations.fs, Lean's mdata) its
+\   key over its child's image (a `_sunfold` body's recursive call is
+\   under one); with n = 0 the term is returned as it is, as Lean does for
+\   empty lists.
 \ Both walks are dag-walk.fs's, one over levels and one over terms (a
 \ memo per node, heap stacks: no depth needs the host's stacks, plan task
 \ 6.2.0); the level walk runs inside the term walk's builds.
@@ -40,9 +43,11 @@ require ../core/generation-handles.fs
 require ../core/constant-references.fs
 require ../core/constant-term-boundary.fs
 require ../core/tagged-sort-boundary.fs
+require ../core/annotations.fs
 require ../present/binder-table.fs
 require ./dag-walk.fs
 require ./meta-spine.fs
+require ./offset-walk.fs
 require ./level-simp.fs
 require ./level-map.fs
 
@@ -107,13 +112,15 @@ end-structure
   dup lp-count-ok? 0= if 2drop 2drop -1 outcome-invalid exit then lp-set
   dup lf-level-root? if lp-level else drop -1 outcome-invalid then ;
 
-\ The term walk: a node's children are its parts, unless its data word
-\ shows no parameter.
+\ The term walk: a node's children are its parts (an annotation's, its
+\ child: Lean's instantiateLevelParams goes through mdata), unless its
+\ data word shows no parameter.
 : lp-refuse ( outcome -- ) lp-state lp-dw dw-refuse ;
 : lp-fixed? ( node -- flag ) lf-term-no-params? ;
+: lp-inner ( node walk -- child true | false )
+  over lf-annot? if swap lf-annot-child swap dw-want else dw-want-parts then ;
 : lp-pending ( node walk -- child true | false )
-  over dup lp-fixed? swap lf-term-binary? 0= or
-  if 2drop false else dw-want-parts then ;
+  over dup lp-fixed? swap lf-term-inner? 0= or if 2drop false else lp-inner then ;
 
 \ Images of a binary node: rebuilt, with its binder's name, when a part
 \ changes.
@@ -136,9 +143,14 @@ end-structure
 : lp-leaf-build ( node -- image )
   dup lf-term-tag@ case lf-tag-symbolic-sort of lp-sort-build endof
     lf-tag-constant of lp-const-build endof endcase ;
+\ An annotation over its child's image, with its key (offset-walk.fs).
+: lp-annot-build ( node walk -- image )
+  over lf-annot-child swap dw-image swap lf-meta-annot-over lp-remapped ;
+: lp-inner-build ( node walk -- image )
+  over lf-annot? if lp-annot-build else lp-pair-build then ;
 : lp-build ( node walk -- image )
   over lp-fixed? if drop exit then
-  over lf-term-binary? if lp-pair-build else drop lp-leaf-build then ;
+  over lf-term-inner? if lp-inner-build else drop lp-leaf-build then ;
 ' lp-build ' lp-pending 2constant lp-hooks
 : lp-walk ( -- walk ) lp-hooks lp-state lp-dw dw-on-terms ;
 \ No names: the term as it is (Lean's test of empty lists; the Level
