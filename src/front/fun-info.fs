@@ -15,15 +15,19 @@
 \   otherwise the type as it was is the result type); for each,
 \   lf-meta-param ( i -- kind prop ) its binder kind and whether its type
 \   is a proposition; the free variables leave the local context at the
-\   end. Unsupported when a parameter is a higher-order out-parameter
-\   (FunInfo.lean:119-132: an instance parameter's type, C a1 .. ak,
-\   has at one of class C's out-parameter positions an earlier parameter
-\   whose type whnf makes a pi), as isDefEqArgs postpones such a
-\   parameter and the parameters that depend on it, which is not ported.
+\   end. And the two higher-order flags, as data:
+\   lf-param-ho? ( i -- flag ), higherOrderOutParam (FunInfo.lean:119-132:
+\   an instance parameter j's type, C a1 .. ak, has parameter i at one of
+\   class C's out-parameter positions, and i's type whnf makes a pi), and
+\   lf-param-ho-dep? ( i -- flag ), dependsOnHigherOrderOutParam
+\   (:86-88: i's type holds a parameter flagged when i is entered, that
+\   is, by an instance before i), set in Lean's order, parameter by
+\   parameter; isDefEqArgs compares those arguments last (defeq.fs).
 \ - lf-meta-fun-deps ( f n -- m outcome ): the same, and FunInfo's
 \   dependency facts (simp's congruence kinds, congr-thms.fs; at most 62
 \   parameters, more unsupported), without the higher-order
-\   out-parameter test (only isDefEqArgs reads that flag):
+\   out-parameter test (only isDefEqArgs reads those flags, which read
+\   false here):
 \   lf-param-back-deps ( i -- mask ),
 \   lf-param-fwd-deps? ( i -- flag ), lf-param-head ( i -- name ) (its
 \   type's head past the pis: a constant's name, 0 none, -1 undecided)
@@ -62,9 +66,10 @@
 \ Outcomes: ok; unsupported as above or where inferType or whnf is;
 \ invalid for a term that is not live; full when a store or the heap has
 \ no room. Untrusted.
-\ State: the slab fi-params (kind, prop and free variable per
-\ parameter) and the record fi-state (the kinds' source), in the checker
-\ context (ADR 0009); valid until the next lf-meta-fun-info.
+\ State: the slab fi-params (kind, prop, free variable and the two
+\ higher-order flags per parameter) and the record fi-state (the kinds'
+\ source), in the checker context (ADR 0009); valid until the next
+\ lf-meta-fun-info.
 
 require ../lib/lib.fs
 require ../core/terms.fs
@@ -85,7 +90,8 @@ require ./term-eqv.fs
 require ./prop-quick.fs
 require ./term-find.fs
 
-3 cells context-slab: fi-params
+5 cells constant /fi-param   \ kind, prop, free variable, ho, ho-dep
+/fi-param context-slab: fi-params
 begin-structure /fi
   field: fi-source   \ the declared type's pi of the next parameter, or -1
   field: fi-decl     \ the head constant's declaration, or -1
@@ -117,10 +123,13 @@ end-structure
 
 \ ---- The telescope: per parameter (kind, prop, free variable).
 : lf-meta-param ( i -- kind prop ) fi-params slab-at cell-pair@ ;
-: fi-x ( i -- x ) fi-params slab-at 2 cells + @ ;
+: fi-cell ( i k -- addr ) cells swap fi-params slab-at + ;
+: fi-x ( i -- x ) 2 fi-cell @ ;
+: lf-param-ho? ( i -- flag ) 3 fi-cell @ ;
+: lf-param-ho-dep? ( i -- flag ) 4 fi-cell @ ;
 : fi-push ( x kind prop -- outcome )
   1 fi-params slab-claim ok-then? 0= if >r 2drop drop r> exit then
-  fi-params slab-at tuck cell+ ! tuck ! 2 cells + ! outcome-ok ;
+  fi-params slab-at dup /fi-param erase tuck cell+ ! tuck ! 2 cells + ! outcome-ok ;
 \ Binder kinds come from the head's own declared type, walked beside the
 \ telescope (fi-src: its pi for the next parameter, -1 once whnf made the
 \ pis): an input binder's kind from its record; a store binder that the
@@ -280,19 +289,21 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-fvar lf-tag-lit lf-tag-bvar 5 lf-tags
 : lf-param-instance? ( i -- flag outcome )
   dup lf-meta-param drop swap lf-param-head lf-kind-instance? ;
 
-\ ---- Higher-order out-parameters (FunInfo.lean:119-132): parameter i,
-\ an instance, marks each argument of its type T = C a1 .. ak (getAppArgs,
-\ no pis passed) at one of class C's out-parameter positions
+\ ---- Higher-order out-parameters (FunInfo.lean:86-88, 119-132), in
+\ Lean's order, parameter by parameter: parameter i's
+\ dependsOnHigherOrderOutParam first (its type holds a parameter flagged
+\ so far), then, i an instance, each argument of its type T = C a1 .. ak
+\ (getAppArgs, no pis passed) at one of class C's out-parameter positions
 \ (getOutParamPositions?, the class record's) that is an earlier
-\ parameter whose type whnf makes a pi. Every test is exact, so they run
-\ in the order that refuses least: the arguments first (any position),
-\ then isInstance and C's positions; an undecided class or whnf is
-\ unsupported. (The any-position pass puts the type of an earlier
-\ parameter at every position through whnf, where Lean does so only at
-\ an instance's out-parameter positions: a whnf refusal there refuses
-\ where Lean evaluates nothing.) The test's walk state is in fi-state:
-\ fi-at the parameter i, fi-type its type T, fi-class the class record k
-\ (-1: any position).
+\ parameter whose type whnf makes a pi gets higherOrderOutParam. Every
+\ test is exact, so they run in the order that refuses least: the
+\ arguments first (any position), then isInstance and C's positions; an
+\ undecided class or whnf is unsupported. (The any-position pass puts the
+\ type of an earlier parameter at every position through whnf, where Lean
+\ does so only at an instance's out-parameter positions: a whnf refusal
+\ there refuses where Lean evaluates nothing.) The test's walk state is
+\ in fi-state: fi-at the parameter i, fi-type its type T, fi-class the
+\ class record k.
 : fi-t ( -- T ) fi-state fi-type @ ;
 : fi-pi-type? ( type -- flag outcome )
   lf-meta-whnf-at-least-d ok-then? if lf-term-pi? outcome-ok else false swap then ;
@@ -300,29 +311,41 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-fvar lf-tag-lit lf-tag-bvar 5 lf-tags
 : fi-ho-arg? ( arg -- flag outcome )
   dup fi-state fi-at @ fi-earlier?
   if lf-fvar-type fi-pi-type? else drop false outcome-ok then ;
-: fi-out? ( p -- flag )
-  fi-state fi-class @ dup 0< if 2drop true else elab-class-out-params cells-has? then ;
-: fi-arg-ho? ( p -- flag outcome )
-  dup fi-out? if fi-t swap lf-meta-app-arg fi-ho-arg? else drop false outcome-ok then ;
-: fi-args-ho? ( k -- flag outcome )
-  fi-state fi-class ! fi-t lf-meta-args# ['] fi-arg-ho? ok-any? ;
+: fi-arg-ho? ( p -- flag outcome ) fi-t swap lf-meta-app-arg fi-ho-arg? ;
+: fi-args-ho? ( -- flag outcome ) fi-t lf-meta-args# ['] fi-arg-ho? ok-any? ;
+\ The flag goes on the earlier parameter that is arg (fvars.idxOf?); a
+\ failed test answers false beside its outcome, which passes on.
+: fi-mark ( arg -- )
+  fi-state fi-at @ 0 ?do dup i fi-x = if true i 3 fi-cell ! then loop drop ;
+: fi-arg-mark ( p -- outcome )
+  fi-t swap lf-meta-app-arg dup fi-ho-arg? swap if swap fi-mark else nip then ;
+: fi-out? ( p -- flag ) fi-state fi-class @ elab-class-out-params cells-has? ;
+: fi-out-mark ( p -- outcome ) dup fi-out? if fi-arg-mark else drop outcome-ok then ;
+: fi-marks ( k -- outcome )
+  fi-state fi-class ! fi-t lf-meta-args# ['] fi-out-mark ok-each ;
 \ C's class record, of T's head name (fi-head-name): isInstance answered
 \ true from the same record, so none cannot be (Lean: unreachable!); it
 \ fails closed.
-: fi-ho-class ( -- flag outcome )
-  fi-t fi-head-name lf-menv-class-of if fi-args-ho? else false outcome-unsupported then ;
-: fi-ho-inst ( i -- flag outcome )
+: fi-ho-class ( -- outcome )
+  fi-t fi-head-name lf-menv-class-of if fi-marks else outcome-unsupported then ;
+: fi-ho-inst ( i -- outcome )
   fi-t swap lf-meta-param drop lf-type-instance?
-  ok-then? if if fi-ho-class else false outcome-ok then else false swap then ;
+  ok-then? if if fi-ho-class else outcome-ok then then ;
 : fi-ho-at ( i -- ) dup fi-state fi-at ! fi-x lf-fvar-type fi-state fi-type ! ;
-: fi-ho? ( i -- flag outcome )
-  dup lf-meta-param drop lf-binder-default = if drop false outcome-ok exit then
-  dup fi-ho-at -1 fi-args-ho? ok-then? if if fi-ho-inst else drop false outcome-ok then
-  else nip false swap then ;
-\ A higher-order out-parameter is unsupported (see the header).
-: fi-ho-free ( i -- outcome )
-  fi-ho? ok-then? if if outcome-unsupported else outcome-ok then then ;
-: fi-hos ( -- outcome ) fi-params slab-count ['] fi-ho-free ok-each ;
+: fi-ho-any ( i -- outcome )
+  fi-args-ho? ok-then? if if fi-ho-inst else drop outcome-ok then else nip then ;
+: fi-ho ( i -- outcome )
+  dup lf-meta-param drop lf-binder-default = if drop outcome-ok else fi-ho-any then ;
+\ dependsOnHigherOrderOutParam of parameter j (fi-at, its type fi-type):
+\ its type holds a parameter flagged so far (fi-occurs?, Expr.find? of the
+\ flagged free variables; none flagged, no search, as Lean's isEmpty
+\ test). The flag is valid when the outcome is ok.
+: fi-dep-at ( k -- flag outcome )
+  dup lf-param-ho? if fi-x fi-t swap fi-occurs? else drop false outcome-ok then ;
+: fi-dep! ( flag -- ) fi-state fi-at @ 4 fi-cell ! ;
+: fi-ho-dep ( -- outcome ) fi-state fi-at @ ['] fi-dep-at ok-any? swap fi-dep! ;
+: fi-ho-step ( j -- outcome ) dup fi-ho-at fi-ho-dep ok-then? if fi-ho then ;
+: fi-hos ( -- outcome ) fi-params slab-count ['] fi-ho-step ok-each ;
 : fi-run ( f n -- m outcome ) fi-scan ['] fi-hos ok-and ;
 \ The telescope's free variables (and inferType's) go again at the end.
 : lf-meta-fun-info ( f n -- m outcome ) lf-term-mark >r fi-run r> lf-lctx-drop ;

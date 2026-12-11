@@ -30,7 +30,9 @@
 \   assigns ?a := k + 1), two constants by name and universe levels, two
 \   applications by their heads and arguments (isDefEqApp and
 \   isDefEqArgs: explicit arguments first, implicit ones after, proofs
-\   left to proof irrelevance, under getFunInfoNArgs, fun-info.fs), then
+\   left to proof irrelevance, higher-order out-parameters and the
+\   parameters that depend on them last, under getFunInfoNArgs,
+\   fun-info.fs), then
 \   Lean's late cases (a structure with no fields: isDefEqUnitLike)
 \   and the stuck metavariables of isDefEqOnFailure.
 \ - processAssignment: ?m a1 .. an =?= v with a1 .. an distinct free
@@ -558,18 +560,26 @@ defer lf-meta-synth ( type -- inst flag outcome )
 
 \ ---- isDefEqArgs (t and s applications with one head, the parameter
 \ facts from t's). Cells from de-x: n, m, the n arguments of t, the n of
-\ s, (kind, prop) for m parameters, then the postponed parameters.
+\ s, (kind, prop, messy) for m parameters, then the postponed parameters:
+\ postponedImplicit, then postponedHO (ExprDefEq.lean:377-379, 466-470:
+\ messy, a higher-order out-parameter or one that depends on one,
+\ fun-info.fs, is compared last, at implicit transparency or above, with
+\ no synthPending).
 : de-a-n ( -- n ) de-x de-cell @ ;
 : de-a-m ( -- m ) de-x 1+ de-cell @ ;
 : de-a1 ( i -- t ) de-x 2 + + de-cell @ ;
 : de-a2 ( i -- t ) de-x 2 + de-a-n + + de-cell @ ;
 : de-pair ( i -- a1 a2 ) dup de-a1 swap de-a2 ;
-: de-info ( i -- kind prop ) 2* de-x 2 + de-a-n 2* + + dup de-cell @ swap 1+ de-cell @ ;
-: de-post0 ( -- i ) de-x 2 + de-a-n 2* + de-a-m 2* + ;
+: de-info0 ( i -- j ) 3 * de-x 2 + de-a-n 2* + + ;
+: de-info ( i -- kind prop ) de-info0 dup de-cell @ swap 1+ de-cell @ ;
+: de-a-messy? ( i -- flag ) de-info0 2 + de-cell @ ;
+: de-post0 ( -- i ) de-a-m de-info0 ;
 : de-post# ( -- k ) de-post0 de-cells slab-since ;
-: de-infos ( -- flag )
-  de-a-m 0 ?do i lf-meta-param swap de-push 0= if drop unloop false exit then
-    de-push 0= if unloop false exit then loop true ;
+: de-messy ( i -- flag ) dup lf-param-ho? swap lf-param-ho-dep? or ;
+: de-push2 ( x y -- flag ) swap de-push if de-push else drop false then ;
+: de-info-push ( i -- flag )
+  dup lf-meta-param de-push2 if de-messy de-push else drop false then ;
+: de-infos ( -- flag ) de-a-m ['] de-info-push all? ;
 \ m, the parameters getFunInfoNArgs finds for t's head and n arguments.
 : de-args-info ( n -- flag )
   de-t lf-meta-head swap lf-meta-fun-info c" getFunInfoNArgs" de-as de-must
@@ -589,14 +599,19 @@ defer lf-meta-synth ( type -- inst flag outcome )
   lf-meta-eta-expanded dup ok? 0= if de-abort 2drop false exit then drop
   if de-free-mvar? else drop false then ;
 \ The first pass's code for argument i: 0 skip (a proof left to proof
-\ irrelevance), 1 compare, 2 compare at implicit transparency, 3 later.
+\ irrelevance, or messy: postponedHO), 1 compare, 2 compare at implicit
+\ transparency, 3 later.
 : de-a-skip? ( i -- flag )
   dup de-info nip swap dup de-a1 de-abs-mvar? swap de-a2 de-abs-mvar? or 0= and ;
 : de-a-explicit? ( i -- flag ) de-info drop lf-binder-default = ;
 : de-a-eta? ( i -- flag ) dup de-a1 de-eta-mvar? swap de-a2 de-eta-mvar? or ;
-: de-first-code ( i -- code )
+: de-plain-code ( i -- code )
   dup de-a-explicit? if de-a-skip? if 0 else 1 then exit then
   dup de-a-eta? if drop 2 exit then de-a-skip? if 0 else 3 then ;
+: de-first-code ( i -- code ) dup de-a-messy? if drop 0 else de-plain-code then ;
+\ postponedHO after postponedImplicit, in the parameters' order.
+: de-ho-push ( i -- flag ) dup de-a-messy? if de-push else drop true then ;
+: de-hos ( -- flag ) de-a-m ['] de-ho-push all? ;
 defer de-args-first ( -- )
 defer de-args-rest ( -- )
 defer de-args-post ( -- )
@@ -610,17 +625,20 @@ defer de-args-post ( -- )
   case 0 of false endof  1 of de-y de-pair ['] de-args-first-k de-solve true endof
     2 of de-y de-pair ['] de-args-first-k de-solve de-bump true endof
     3 of de-y de-push 0= endof endcase ;
+: de-first-end ( -- ) de-hos if de-a-m df df-y ! de-args-rest then ;
 :noname ( -- )
   begin de-y de-a-m < while de-y de-first-code de-first-go if exit then de-y+ repeat
-  de-a-m df df-y ! de-args-rest ; is de-args-first
+  de-first-end ; is de-args-first
 :noname ( -- )
   de-y de-a-n < 0= if 0 df df-y ! de-args-post exit then
   de-y de-pair ['] de-args-rest-k de-solve ; is de-args-rest
 : de-post@ ( j -- i ) de-post0 + de-cell @ ;
+\ trySynthPending of a postponed instance-implicit argument, not a messy one.
+: de-a-synth? ( i -- flag )
+  dup de-info drop lf-binder-instance = swap de-a-messy? 0= and ;
 :noname ( -- )
   de-y de-post# < 0= if lf-lb-true de-cells-return exit then
-  de-y de-post@ dup de-info drop lf-binder-instance = if
-  dup de-pair de-try-synth de-try-synth then
+  de-y de-post@ dup de-a-synth? if dup de-pair de-try-synth de-try-synth then
   de-pair ['] de-args-post-k de-solve de-bump ; is de-args-post
 : de-args ( -- )
   de-t lf-meta-args# de-s lf-meta-args# <> if de-no exit then

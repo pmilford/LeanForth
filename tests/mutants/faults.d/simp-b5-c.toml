@@ -1,0 +1,117 @@
+# Planted faults of simp batch 5, task C (GetElem? lookups): getFunInfoNArgs' higher-order
+# out-parameter flags as data, set in Lean's order (FunInfo.lean:86-88, 119-132), and
+# isDefEqArgs comparing those arguments last (ExprDefEq.lean:377-379, 466-470).
+
+# ---- fun-info.fs: the flags
+[[fault]]
+id = "b5c-ho-reads-dep"
+file = "src/front/fun-info.fs"
+old = ''': lf-param-ho? ( i -- flag ) 3 fi-cell @ ;'''
+new = ''': lf-param-ho? ( i -- flag ) 4 fi-cell @ ;'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "higherOrderOutParam read from dependsOn's cell: GetElem?.getElem?'s valid not flagged (pinned Lean: ho on parameter 3)"
+
+[[fault]]
+id = "b5c-push-keeps-flags"
+file = "src/front/fun-info.fs"
+old = '''  fi-params slab-at dup /fi-param erase tuck cell+ ! tuck ! 2 cells + ! outcome-ok ;'''
+new = '''  fi-params slab-at tuck cell+ ! tuck ! 2 cells + ! outcome-ok ;'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "a parameter's record keeps the flags of an earlier scan: after GetElem.getElem's, lf-meta-fun-deps of GetElem?.getElem? reads valid flagged and h's dependsOn"
+
+[[fault]]
+id = "b5c-marks-before-dep"
+file = "src/front/fun-info.fs"
+old = ''': fi-ho-step ( j -- outcome ) dup fi-ho-at fi-ho-dep ok-then? if fi-ho then ;'''
+new = ''': fi-ho-step ( j -- outcome ) dup fi-ho-at dup fi-ho ok-then? if drop fi-ho-dep then ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "not Lean's order: an instance's own flags made before its dependsOn is read, so h : HAdd Nat Nat fu depends on fu, and GetElem?.getElem?'s self on valid, where Lean reads dependsOn when the parameter is entered"
+
+[[fault]]
+id = "b5c-dep-never-set"
+file = "src/front/fun-info.fs"
+old = ''': fi-ho-dep ( -- outcome ) fi-state fi-at @ ['] fi-dep-at ok-any? swap fi-dep! ;'''
+new = ''': fi-ho-dep ( -- outcome ) outcome-ok ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "dependsOnHigherOrderOutParam never set: g1 : Eq fu fu after the instance flagging fu, and GetElem.getElem's h : valid xs i, not postponed"
+
+[[fault]]
+id = "b5c-dep-any-earlier"
+file = "src/front/fun-info.fs"
+old = '''  dup lf-param-ho? if fi-x fi-t swap fi-occurs? else drop false outcome-ok then ;'''
+new = '''  true if fi-x fi-t swap fi-occurs? else drop false outcome-ok then ;'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "dependsOn of any earlier parameter, flagged or not: GetElem?.getElem?'s self (its type holds coll) depends, where Lean sets no flag"
+
+[[fault]]
+id = "b5c-mark-the-instance"
+file = "src/front/fun-info.fs"
+old = '''  fi-state fi-at @ 0 ?do dup i fi-x = if true i 3 fi-cell ! then loop drop ;'''
+new = '''  fi-state fi-at @ 0 ?do dup i fi-x = if true fi-state fi-at @ 3 fi-cell ! then loop drop ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "the flag put on the instance parameter instead of the out-parameter argument it names (fvars.idxOf? arg)"
+
+[[fault]]
+id = "b5c-marks-any-position"
+file = "src/front/fun-info.fs"
+old = ''': fi-out-mark ( p -- outcome ) dup fi-out? if fi-arg-mark else drop outcome-ok then ;'''
+new = ''': fi-out-mark ( p -- outcome ) fi-arg-mark ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "every position of the instance's type marked, not only the class's out-parameter positions: HAdd fu Nat Nat flags fu (position 0)"
+
+[[fault]]
+id = "b5c-dep-into-ho"
+file = "src/front/fun-info.fs"
+old = ''': fi-dep! ( flag -- ) fi-state fi-at @ 4 fi-cell ! ;'''
+new = ''': fi-dep! ( flag -- ) fi-state fi-at @ 3 fi-cell ! ;'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "dependsOn written into the higherOrderOutParam cell: GetElem.getElem's h reads ho and not dependsOn (pinned Lean: ho on 3, dependsOn on 7)"
+
+# ---- defeq.fs: isDefEqArgs
+[[fault]]
+id = "b5c-messy-first-pass"
+file = "src/front/defeq.fs"
+old = ''': de-first-code ( i -- code ) dup de-a-messy? if drop 0 else de-plain-code then ;'''
+new = ''': de-first-code ( i -- code ) de-plain-code ;'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "a higher-order out-parameter compared in the parameters' order (postponedImplicit before the instance): GetElem?.mk's valid pair answers false before the instance pair's refusal, where Lean meets the refusal first"
+
+[[fault]]
+id = "b5c-ho-never-compared"
+file = "src/front/defeq.fs"
+old = ''': de-ho-push ( i -- flag ) dup de-a-messy? if de-push else drop true then ;'''
+new = ''': de-ho-push ( i -- flag ) drop true ;'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "postponedHO dropped: GetElem?.mk with v1 against v2 and equal instances answers true, where Lean compares valid last and answers false"
+
+[[fault]]
+id = "b5c-messy-ho-only"
+file = "src/front/defeq.fs"
+old = ''': de-messy ( i -- flag ) dup lf-param-ho? swap lf-param-ho-dep? or ;'''
+new = ''': de-messy ( i -- flag ) lf-param-ho? ;'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "dependsOnHigherOrderOutParam not postponed (ExprDefEq.lean:377): GetElem.getElem's h compared in the first pass"
+
+[[fault]]
+id = "b5c-messy-cell"
+file = "src/front/defeq.fs"
+old = ''': de-a-messy? ( i -- flag ) de-info0 2 + de-cell @ ;'''
+new = ''': de-a-messy? ( i -- flag ) de-info0 1+ de-cell @ ;'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "the messy flag read from the prop cell: a proof argument postponed, valid compared in the parameters' order"
+
+[[fault]]
+id = "b5c-synth-messy"
+file = "src/front/defeq.fs"
+old = '''  dup de-info drop lf-binder-instance = swap de-a-messy? 0= and ;'''
+new = '''  dup de-info drop lf-binder-instance = nip ;'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "trySynthPending run on a postponedHO instance argument, which Lean compares without it (ExprDefEq.lean:466-470)"
+
+[[fault]]
+id = "b5c-infos-short"
+file = "src/front/defeq.fs"
+old = '''  dup lf-meta-param de-push2 if de-messy de-push else drop false then ;'''
+new = '''  dup lf-meta-param de-push2 if drop true else drop false then ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "two cells per parameter laid out where three are read: every isDefEqArgs reads its kinds and the postponed list at the wrong cells"

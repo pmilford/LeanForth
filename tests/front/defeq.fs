@@ -421,54 +421,70 @@ T{ fs 1 lf-meta-fun-info ?t 1 lf-meta-fun-info fp 0 proj 1 lf-meta-fun-info
 : hadd3 ( -- f ) l0 l0 l0 3 s" HAdd.hAdd" cn ;
 T{ hadd3 6 lf-meta-fun-info 0 lf-meta-param 3 lf-meta-param 5 lf-meta-param
    -> 6 outcome-ok lf-binder-implicit false lf-binder-instance false lf-binder-default false }T
-\ Higher-order out-parameters by Lean's rule (FunInfo.lean:119-132; simp
-\ batch 4, task F): the telescope's records filled by hand, fu : Nat ->
-\ Nat explicit, then h. h : Eq fu fu has fu, a function, as an argument,
-\ but Eq is no class: no flag (the guess before refused it). h : HAdd Nat
-\ Nat fu, an instance, has fu at HAdd's out-parameter position 2: the
-\ flag, unsupported; under an implicit binder h is an instance too
-\ (isClass?, not the binder, FunInfo.lean:90-111); fu at position 0, no
-\ out-parameter: none. h leaves the local context at the end.
+\ Higher-order out-parameters by Lean's rule (FunInfo.lean:86-88,
+\ 119-132; simp batch 4, task F; flags as data, simp batch 5, task C):
+\ the telescope's records filled by hand, fu : Nat -> Nat explicit, then
+\ h; the scan's outcome, fu's higherOrderOutParam and h's
+\ dependsOnHigherOrderOutParam. h : Eq fu fu has fu, a function, as an
+\ argument, but Eq is no class: no flag. h : HAdd Nat Nat fu, an
+\ instance, has fu at HAdd's out-parameter position 2: fu's flag; h,
+\ entered before its own flags, depends on none (Lean's order); under an
+\ implicit binder h is an instance too (isClass?, not the binder,
+\ FunInfo.lean:90-111); fu at position 0, no out-parameter: none. h
+\ leaves the local context at the end.
 : ho-params-x ( h kind x -- )
   fi-params slab-clear lf-binder-default 0 fi-push drop 0 fi-push drop ;
 : hadd-k ( -- c ) l0 l0 l0 3 s" HAdd" cn ;
-: ho-run-x ( type kind x -- outcome outcome outcome )
+: ho-run-x ( type kind x -- outcome ho0 dep1 )
   lf-term-mark >r >r swap lf-lctx-local made swap r> ho-params-x
-  0 fi-ho-free 1 fi-ho-free fi-hos r> lf-lctx-drop ;
-: ho-run ( type kind -- outcome outcome outcome ) fu ho-run-x ;
-T{ lv1 1 s" Eq" cn nat>nat app fu app fu app lf-binder-implicit ho-run lf-lctx-count @
-   -> outcome-ok outcome-ok outcome-ok lctx0 }T
+  fi-hos r> lf-lctx-drop 0 lf-param-ho? 1 lf-param-ho-dep? ;
+: ho-run ( type kind -- outcome ho0 dep1 ) fu ho-run-x ;
+: eq-fu ( -- t ) lv1 1 s" Eq" cn nat>nat app fu app fu app ;
+T{ eq-fu lf-binder-implicit ho-run lf-lctx-count @ -> outcome-ok false false lctx0 }T
 T{ hadd-k nat app nat app fu app lf-binder-instance ho-run lf-lctx-count @
-   -> outcome-ok outcome-unsupported outcome-unsupported lctx0 }T
-T{ hadd-k nat app nat app fu app lf-binder-implicit ho-run
-   -> outcome-ok outcome-unsupported outcome-unsupported }T
-T{ hadd-k fu app nat app nat app lf-binder-instance ho-run
-   -> outcome-ok outcome-ok outcome-ok }T
+   -> outcome-ok true false lctx0 }T
+T{ hadd-k nat app nat app fu app lf-binder-implicit ho-run -> outcome-ok true false }T
+T{ hadd-k fu app nat app nat app lf-binder-instance ho-run -> outcome-ok false false }T
 \ An explicit h is no instance (FunInfo.lean:111): no flag. A function
 \ at the out-parameter position that is no parameter of the telescope
 \ (fvars.idxOf? none, FunInfo.lean:129): no flag.
-T{ hadd-k nat app nat app fu app lf-binder-default ho-run -> outcome-ok outcome-ok outcome-ok }T
-: hadd-other ( -- outcome outcome outcome )
+T{ hadd-k nat app nat app fu app lf-binder-default ho-run -> outcome-ok false false }T
+: hadd-other ( -- outcome ho0 dep1 )
   lf-term-mark >r nat>nat lf-lctx-local made hadd-k nat app nat app swap app
   lf-binder-instance ho-run r> lf-lctx-drop ;
-T{ hadd-other lf-lctx-count @ -> outcome-ok outcome-ok outcome-ok lctx0 }T
+T{ hadd-other lf-lctx-count @ -> outcome-ok false false lctx0 }T
+\ Lean's order (FunInfo.lean:86-88): fu, g0 : Eq fu fu, h : HAdd Nat Nat
+\ fu an instance, g1 : Eq fu fu. A parameter depends on the flags made
+\ before it is entered: g0, entered before h flags fu, does not; g1 does
+\ (the flags as pinned Lean's getFunInfo sets them on GetElem.getElem's
+\ valid and h, tests/front/simp-meta.fs).
+: ho-push ( x kind -- ) 0 fi-push drop ;
+: ho4-params ( g0 h g1 -- )
+  fi-params slab-clear fu lf-binder-default ho-push rot lf-binder-default ho-push
+  swap lf-binder-instance ho-push lf-binder-default ho-push ;
+: ho4-locals ( -- g0 h g1 )
+  eq-fu lf-lctx-local made hadd-k nat app nat app fu app lf-lctx-local made
+  eq-fu lf-lctx-local made ;
+: ho4 ( -- outcome ho0 dep1 dep2 dep3 )
+  lf-term-mark >r ho4-locals ho4-params fi-hos r> lf-lctx-drop
+  0 lf-param-ho? 1 lf-param-ho-dep? 2 lf-param-ho-dep? 3 lf-param-ho-dep? ;
+T{ ho4 lf-lctx-count @ -> outcome-ok true false false true lctx0 }T
 \ Whether an earlier parameter's type is a pi is whnf's at least at
 \ default transparency (FunInfo.lean:131): fn : Not (a = b), Not a
 \ regular definition whose value is a pi, at HAdd's out-parameter
 \ position is flagged under reducible transparency too. (The review
 \ proposed InvImage r f, whose value is a lambda, no pi.)
-: not-run ( -- outcome outcome outcome )
+: not-run ( -- outcome ho0 dep1 )
   lf-term-mark >r 0 s" Not" cn eqab app lf-lctx-local made
   hadd-k nat app nat app over app lf-binder-instance rot ho-run-x r> lf-lctx-drop ;
-T{ ' not-run lf-with-reducible lf-lctx-count @
-   -> outcome-ok outcome-unsupported outcome-unsupported lctx0 }T
+T{ ' not-run lf-with-reducible lf-lctx-count @ -> outcome-ok true false lctx0 }T
 \ An implicit h whose head isClass? cannot decide (Eq.ndrec, a reducible
 \ definition that isClassExpensive? would unfold, not ported; as
 \ DecidableEq, which the slice lacks) with fu among its arguments:
 \ isInstance's refusal passes on, never read as no flag (the telescope
 \ is filled by hand, its types not checked).
 T{ lv1 lv1 2 s" Eq.ndrec" cn fu app lf-binder-implicit ho-run lf-lctx-count @
-   -> outcome-ok outcome-unsupported outcome-unsupported lctx0 }T
+   -> outcome-unsupported false false lctx0 }T
 \ isProofQuick through a head's arguments: Eq.refl's type ends in Prop,
 \ id's in its type argument (Nat, never zero), HAdd.hAdd's in an outParam.
 : id-k ( -- t ) lv1 1 s" id" cn nat app fk app ;

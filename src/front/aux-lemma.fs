@@ -37,8 +37,9 @@
 \   lf-rfl-proof? of its value and lhs and rhs definitionally equal at
 \   implicit transparency, its type opened at transparency all
 \   (withEqLhsRhs, DefEqAttrib.lean:37-44, 169), found before the helper
-\   is made (a comparison not supported yet, as n + 0 = n's, which needs
-\   isDefEqProjInst, stops before anything is made, 93).
+\   is made (a comparison not supported yet stops before anything is
+\   made, 93; n + 0 = n's, through isDefEqProjInst since simp batch 5 B,
+\   is made and tagged, as Lean's).
 \ - lf-aux-realized ( name -- flag ): realizeConst's counter step
 \   (Meta/Basic.lean:2728-2748): a constant not yet on the theorem's
 \   branch (containsOnBranch) is put there and moves the counter on by one

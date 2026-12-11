@@ -3210,9 +3210,21 @@ computes them (`src/front/fun-info.fs`, simp batch 4): a result type
 that is a definition is unfolded to look for more parameters
 (`Lean.Omega.Coeffs.ofList xs`), a proof test unfolds `outParam`
 (`a ∈ l`, `Membership.mem`), and a class argument that is a function
-(`GetElem?`'s `valid`, `[Monad m]`) no longer stops simp; only the
-unifier, which would order such arguments differently, still refuses
-the function whose class has a function among its out-parameters.
+(`GetElem?`'s `valid`, `[Monad m]`) no longer stops simp. Since simp
+batch 5 (task C) the unifier takes such a function too: a function
+argument at one of its class's out-parameters (`valid`) and every
+argument whose type mentions it (`GetElem.getElem`'s proof `h`) are
+compared last, as Lean's `isDefEqArgs` does, so a lookup `l[i]?`
+rewrites like any other term:
+
+| Form | Example |
+|---|---|
+| Mathematics | for a list l of naturals and an index i, l[i + 0]? = l[i]? |
+| LeanForth | `l i 0 + GetElem?.getElem?  l i GetElem?.getElem? =` closed by `by-simp` |
+| Lean | `theorem getelem_add_zero (l : List Nat) (i : Nat) : l[i + 0]? = l[i]? := by simp` |
+
+(`tests/front/simp-init-cases/getelem_add_zero.lf`, accepted with
+pinned Lean's term; its twin `l[i + 0]? = l[i + 1]?` is refused.)
 
 **Running it.** The theorems `by-simp-only[ ]` can use are those of the
 library the file is checked against. The test library is

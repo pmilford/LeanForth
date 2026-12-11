@@ -180,8 +180,10 @@ and the cache; SP2b the discharge rules.
 **Needs.** From the Meta core: whnfCore, isDefEq, inferType, instantiateMVars, `fun-info.fs` (extended with Lean's
 `ParamInfo` dependency fields for `getCongrSimpKinds`; since simp batch 4, task F, 2026-12-10, its telescope's whnf at
 least at default transparency, isProp's whnfD and the higher-order out-parameter rule are Lean's: simp's
-`lf-meta-fun-deps` does not test that flag, which only isDefEqArgs reads, and the unifier's `lf-meta-fun-info` refuses
-a parameter that has it; a local function's binder kinds and parameters whnf makes stay unsupported), `meta-config.fs` (transparency and `simpGlobalConfig`), a
+`lf-meta-fun-deps` does not test that flag, which only isDefEqArgs reads; since simp batch 5, task C, the unifier's
+`lf-meta-fun-info` gives it as data, `lf-param-ho?` and `lf-param-ho-dep?` (higherOrderOutParam and
+dependsOnHigherOrderOutParam, set in Lean's order, FunInfo.lean:86-88, 119-132), and `defeq.fs`'s isDefEqArgs compares
+those arguments last (postponedHO, ExprDefEq.lean:377-379, 466-470); a local function's binder kinds and parameters whnf makes stay unsupported), `meta-config.fs` (transparency and `simpGlobalConfig`), a
 throw-safe rebuild walk (`transform.fs`, section 4.2 item 5), `lf-with-new-depth` (`withNewMCtxDepth`,
 Simp/Rewrite.lean:179, 188, 257, Main.lean:586) and `lf-meta-at` for `withSimpContext`'s `withReducible`
 (Types.lean:963-966). From the tactic library: `mkCongrArg`, `mkEqTrans`,

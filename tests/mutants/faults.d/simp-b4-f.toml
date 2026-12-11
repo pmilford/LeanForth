@@ -89,24 +89,24 @@ reason = "a Sort in the legacy numeric form read as no Prop instead of refused (
 [[fault]]
 id = "sb4f-out-position-inverted"
 file = "src/front/fun-info.fs"
-old = '''  fi-state fi-class @ dup 0< if 2drop true else elab-class-out-params cells-has? then ;'''
-new = '''  fi-state fi-class @ dup 0< if 2drop true else elab-class-out-params cells-has? 0= then ;'''
+old = ''': fi-out? ( p -- flag ) fi-state fi-class @ elab-class-out-params cells-has? ;'''
+new = ''': fi-out? ( p -- flag ) fi-state fi-class @ elab-class-out-params cells-has? 0= ;'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "the out-parameter position test inverted: HAdd Nat Nat fu (fu at out-parameter 2) not flagged, HAdd fu Nat Nat (position 0) flagged"
 
 [[fault]]
 id = "sb4f-any-class-ho"
 file = "src/front/fun-info.fs"
-old = '''  dup fi-ho-at -1 fi-args-ho? ok-then? if if fi-ho-inst else drop false outcome-ok then'''
-new = '''  dup fi-ho-at -1 fi-args-ho? ok-then? if if drop true outcome-ok else drop false outcome-ok then'''
-test = "$GFORTH tests/front/simp-meta.fs"
-reason = "the old guess back: any function argument of a non-explicit parameter's type flags it, so Bind.bind ([Bind m], no out-parameters) is refused where Lean sets no flag"
+old = '''  fi-args-ho? ok-then? if if fi-ho-inst else drop outcome-ok then else nip then ;'''
+new = '''  fi-args-ho? ok-then? if if drop fi-t lf-meta-args# ['] fi-arg-mark ok-each else drop outcome-ok then else nip then ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "the old guess back: any function argument of a non-explicit parameter's type flags it, without isInstance or the class's out-parameter positions, so HAdd fu Nat Nat (fu at position 0) and Eq fu fu flag fu where Lean sets no flag (retargeted by simp batch 5 C: the flag is data)"
 
 [[fault]]
 id = "sb4f-ho-inst-refusal-ok"
 file = "src/front/fun-info.fs"
-old = '''  ok-then? if if fi-ho-class else false outcome-ok then else false swap then ;'''
-new = '''  ok-then? if if fi-ho-class else false outcome-ok then else drop false outcome-ok then ;'''
+old = '''  ok-then? if if fi-ho-class else outcome-ok then then ;'''
+new = '''  ok-then? if if fi-ho-class else outcome-ok then else drop outcome-ok then ;'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "isInstance's refusal read as no flag: h : Eq.ndrec fu (a reducible head isClass? cannot decide) with fu a function is let through, where the port cannot tell whether Lean flags it"
 

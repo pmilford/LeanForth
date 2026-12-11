@@ -14983,10 +14983,10 @@ reason = "review reuse-1a M2: checkAssignment's occurs check counts only the las
 [[fault]]
 id = "fe-fun-info-ho-free-ignored"
 file = "src/front/fun-info.fs"
-old = '''  fi-ho? ok-then? if if outcome-unsupported else outcome-ok then then ;'''
-new = '''  fi-ho? ok-then? if drop outcome-ok then ;'''
+old = '''  fi-t swap lf-meta-app-arg dup fi-ho-arg? swap if swap fi-mark else nip then ;'''
+new = '''  fi-t swap lf-meta-app-arg dup fi-ho-arg? swap if nip else nip then ;'''
 test = "$GFORTH tests/front/defeq.fs"
-reason = "review reuse-1a M2: getFunInfoNArgs takes a higher-order out-parameter as an ordinary one instead of unsupported"
+reason = "review reuse-1a M2: getFunInfoNArgs takes a higher-order out-parameter as an ordinary one (its flag never set; retargeted by simp batch 5 C, where the flag became data instead of a refusal)"
 
 [[fault]]
 id = "fe-dag-walk-in-negative"

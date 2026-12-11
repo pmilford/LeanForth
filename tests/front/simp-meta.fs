@@ -323,14 +323,32 @@ T{ b0 ' lf-meta-is-prop lf-with-reducible -> true outcome-ok }T
 \ GetElem?.getElem? [GetElem? coll idx elem valid]: valid, a function at
 \ an out-parameter position, is a higher-order out-parameter (Lean:
 \ ho=true on parameter 3). Simp's facts do not read it (its kinds fixed
-\ x5, eq, eq, as Lean's); the unifier's getFunInfoNArgs refuses it, and
-\ without the instance parameter (4 parameters) there is none.
+\ x5, eq, eq, as Lean's); the unifier's getFunInfoNArgs gives the flags
+\ as data (simp batch 5, task C), and without the instance parameter (4
+\ parameters) there is none. Pinned Lean 4.35.0's getFunInfo (run
+\ 2026-12-10): getElem? ho on 3 alone, dependsOn on none (self, entered
+\ before its own flag, depends on none); GetElem.getElem ho on 3, h :
+\ valid xs i (parameter 7) dependsOn.
 : ge-c ( -- f ) s" GetElem?.getElem?" fresh ;
 T{ ge-c 63 lf-meta-fun-deps 4 lf-param-instance? lf-fun-result-deps
    -> 7 outcome-ok true outcome-ok 4 }T
 T{ ge-c lf-congr-simp-kinds 7 kinds
    -> 7 outcome-ok lf-ck-fixed lf-ck-fixed lf-ck-fixed lf-ck-fixed lf-ck-fixed lf-ck-eq lf-ck-eq }T
-T{ ge-c 7 lf-meta-fun-info nip ge-c 4 lf-meta-fun-info -> outcome-unsupported 4 outcome-ok }T
+: ho-bit ( i -- bit-ho bit-dep )
+  1 over lshift over lf-param-ho? over and rot lf-param-ho-dep? rot and ;
+: ho-flags ( m outcome -- m outcome mask-ho mask-dep )
+  0 0 2over drop 0 ?do i ho-bit rot or >r or r> loop ;
+T{ ge-c 7 lf-meta-fun-info ho-flags ge-c 4 lf-meta-fun-info ho-flags
+   -> 7 outcome-ok 8 0 4 outcome-ok 0 0 }T
+T{ s" GetElem.getElem" fresh 8 lf-meta-fun-info ho-flags -> 8 outcome-ok 8 128 }T
+\ lf-meta-fun-deps does not run the test: its flags read false.
+T{ ge-c 63 lf-meta-fun-deps ho-flags -> 7 outcome-ok 0 0 }T
+\ Each heap claim of GetElem.getElem's scan refused in turn (the
+\ dependsOn walk of h's type among them): full, or the same m and flags.
+: ho-code ( m outcome ho dep -- x outcome ) 8 lshift or 8 lshift rot or swap ;
+: gg-info ( f -- x outcome ) 8 lf-meta-fun-info dup ok? if ho-flags ho-code then ;
+T{ s" GetElem.getElem" fresh dup gg-info rot ' gg-info heap-sweep swept?
+   -> 8 32776 8 lshift or outcome-ok true }T
 \ Bind.bind {m : Type u -> Type v} [Bind m]: m is a function, but Bind
 \ has no out-parameters (as List.scanlM's [Monad m]): no flag, so the
 \ unifier's facts too (Lean: m=6, ho false everywhere).
@@ -343,6 +361,45 @@ s" Not" fresh p0 lf-mk-app s" hn" binder constant hn0
 : hn-deps ( n -- m outcome ) hn0 swap lf-meta-fun-deps ;
 T{ 63 ' hn-deps lf-with-reducible nip 0 ' hn-deps lf-with-reducible -> outcome-unsupported 0 outcome-ok }T
 T{ hn0 63 ' lf-meta-fun-info lf-with-reducible nip -> outcome-unsupported }T
+
+\ ---- 8b. isDefEqArgs compares the higher-order out-parameters last
+\ (ExprDefEq.lean:377-379, 466-470; simp batch 5, task C), on the
+\ constructor GetElem?.mk (no delta) {coll idx elem valid}
+\ [toGetElem : GetElem coll idx elem valid] (getElem? getElem!): valid
+\ (3) is ho (pinned Lean 4.35.0's getFunInfo, 2026-12-10), so it comes
+\ after the instance (4, postponedImplicit). Made observable: the
+\ instance pair answers unsupported (?k a against ?k b, ?k : p -> Prop
+\ under a binder whose kind fun-info cannot read: getFunInfoNArgs) and
+\ the valid pair false (two other free variables): Lean's order meets the
+\ refusal first, the parameters' order would answer false. With the
+\ instances equal the valid pair is compared: false, or ?w := v1.
+s" List" fresh nat lf-mk-app constant ln0
+ln0 nat prop lf-term-pi lf-made! lf-term-pi lf-made! constant vty
+vty s" v1" binder constant v1   vty s" v2" binder constant v2
+p0 prop lf-term-pi lf-made! dup 0 lf-binder-implicit lf-pres-binder! drop
+  mv-natural lf-mvar-new made constant ?k
+?k h0 lf-mk-app constant ka   ?k n0 lf-mk-app constant kb
+s" GetElem?.mk" fresh constant gmk
+: gmk-app ( v inst -- e )
+  >r >r gmk ln0 lf-mk-app nat lf-mk-app nat lf-mk-app r> lf-mk-app r> lf-mk-app
+  n0 lf-mk-app n0 lf-mk-app ;
+: gmk-dq ( v1 i1 v2 i2 -- flag outcome ) gmk-app >r gmk-app r> lf-meta-defeq ;
+: why= ( c-addr u -- flag ) lf-defeq-why compare 0= ;
+T{ v1 ka v2 kb gmk-dq s" getFunInfoNArgs" why= -> false outcome-unsupported true }T
+T{ v1 ka v2 ka gmk-dq v1 ka v1 ka gmk-dq -> false outcome-ok true outcome-ok }T
+vty mv-natural lf-mvar-new made constant ?w
+T{ ?w ka v1 ka gmk-dq ?w lf-instantiate-mvars made v1 = -> true outcome-ok true }T
+\ The messy flag isDefEqArgs reads: ho or dependsOn (GetElem.getElem's h).
+T{ s" GetElem.getElem" fresh 8 lf-meta-fun-info 3 de-messy 7 de-messy 4 de-messy
+   -> 8 outcome-ok true true false }T
+\ trySynthPending only for a postponed instance argument that is not
+\ messy (de-a-synth?, on an activation's cells laid out by hand).
+: dpush ( x -- ) de-push drop ;
+: synth-cells ( kind messy -- )
+  de-cells slab-count df df-x ! 1 dpush 1 dpush n0 dpush n0 dpush swap dpush 0 dpush dpush ;
+: synth? ( kind messy -- flag ) synth-cells 0 de-a-synth? de-x de-truncate ;
+T{ lf-binder-instance false synth? lf-binder-instance true synth?
+   lf-binder-implicit false synth? de-cells slab-count -> true false false 0 }T
 
 \ ---- 9. app-builder.fs's Iff readers and builders and mkCongrFun (simp
 \ batch 5 A), over this slice's propext, Iff.of_eq and congrFun.
