@@ -59,7 +59,10 @@ is LeanForth's elaborator's. A fifth (review of simp batch 5, M1): rejected wher
 closes it, a definite answer of the proof (an error that does not say "not supported yet",
 at the `:= by` line or the tactic's, or a run with no error recorded) on a theorem Lean's
 re-run closes; each is printed, and one not in ALLOW (tests/front/simp-init-rejected.txt,
-one Lean name and its reason a line) fails the run. The report goes to WORK/report.json and
+one Lean name and its reason a line) fails the run. A sixth (re-check of simp batch 5, R3):
+statement refused where Lean reads it, an error before the `:= by` line, on a theorem Lean's
+re-run closes, that neither says "not supported yet" nor is a step not ported yet
+(STATEMENT_UNPORTED), under the same ALLOW rule. The report goes to WORK/report.json and
 standard output.
 """
 import collections
@@ -376,6 +379,21 @@ def rejected(code, line, by_simp, unsupported):
     return code != 0 and not unsupported and (line <= 0 or line >= by_simp - 1)
 
 
+# The statement's errors that say a step is not ported yet (src/author/errors.fs), never a
+# refusal: 99, instance search's 117 (a pi goal) and 121 (a result with holes), elaboration's
+# 131 (a coercion), 133 (an implicit lambda) and 139 (another step).
+STATEMENT_UNPORTED = (99, 117, 121, 131, 133, 139)
+
+
+def statement_refused(code, line, by_simp, unsupported):
+    """Whether a text's answer is a definite refusal of its statement (re-check R3 of simp batch
+    5): an error before the `:= by` line that neither says "not supported yet" nor is a step
+    not ported yet (STATEMENT_UNPORTED). simp-init.lean writes a text only when pinned Lean
+    reads its twin as the theorem's statement, so such a refusal is LeanForth's bug."""
+    return (code > 0 and not unsupported and 0 < line < by_simp - 1
+            and code not in STATEMENT_UNPORTED)
+
+
 ALLOW = ROOT / "tests/front/simp-init-rejected.txt"
 
 
@@ -390,6 +408,27 @@ def allowed(text):
                 raise Failure(f"{ALLOW}: {name} has no reason")
             out[name] = why.strip()
     return out
+
+
+def unlisted(found, what, names, allow):
+    """The bugs of FOUND ({text: why}, rejections or refused statements) that ALLOW does not list."""
+    return [f"{n} {why}: {what} (not in {ALLOW.name})"
+            for n, why in found.items() if names[n]["name"] not in allow]
+
+
+def allow_bugs(rejections, refused, names, allow):
+    """The rejections and the refused statements that ALLOW does not list: each fails the run."""
+    return (unlisted(rejections, "rejected where Lean closes it", names, allow)
+            + unlisted(refused, "statement refused where Lean reads it", names, allow))
+
+
+def print_listed(found, what, names, allow):
+    """FOUND's count, how many ALLOW lists, and each one with its allowed reason."""
+    print(f"  {len(found)} {what} ({ALLOW.name} allows "
+          f"{sum(1 for n in found if names[n]['name'] in allow)})")
+    for n, why in found.items():
+        listed = allow.get(names[n]["name"])
+        print(f"    {n} {why}" + (f" (allowed: {listed})" if listed else ""))
 
 
 # Texts a part of ran.lf holds: each part's declarations (its theorems, the helper theorems
@@ -598,6 +637,21 @@ def rejections_self_test():
              (NOT_RUN[:2] + (6, False), True), ((89, 4, 6, False), False)]
     if [rejected(*a) for a, _ in cases] != [want for _, want in cases] or m.group(1, 2) != ("89", "5"):
         raise Failure("harness self-test: a rejection where Lean closes the goal is misread")
+    # A statement's definite refusal (re-check R3): an error before `:= by` (line 5 here) that
+    # is no step not ported yet; the proof's errors, a throw, no answer and ok are not.
+    stated = [((96, 3, 6, False), True), ((89, 4, 6, False), True), ((96, 1, 6, False), True)]
+    stated += [((c, 3, 6, False), False) for c in STATEMENT_UNPORTED]
+    stated += [((96, 3, 6, True), False), ((89, 5, 6, False), False), ((500, 6, 6, False), False),
+               ((-1, 0, 6, False), False), (NOT_RUN[:2] + (6, False), False),
+               ((0, 0, 6, False), False)]
+    if [statement_refused(*a) for a, _ in stated] != [want for _, want in stated]:
+        raise Failure("harness self-test: a statement refused where Lean reads it is misread")
+    found = {"si_0001": "List.foo: error 96 at line 3", "si_0002": "List.bar: error 96 at line 3"}
+    named = {"si_0001": {"name": "List.foo"}, "si_0002": {"name": "List.bar"}}
+    if allow_bugs({}, found, named, {"List.foo": "why"}) != [
+            f"si_0002 List.bar: error 96 at line 3: statement refused where Lean reads it "
+            f"(not in {ALLOW.name})"]:
+        raise Failure("harness self-test: a statement refusal is misread against the allow file")
     if allowed("# a comment\n\nList.foo the reason, kept whole\n") != {"List.foo": "the reason, kept whole"}:
         raise Failure("harness self-test: the allow file is misread")
     try:
@@ -626,7 +680,7 @@ def main(argv):
     k, bugs, other_statement, unwritten = [], [], [], collections.Counter()
     helpers_equal = 0
     unsupported, errors, not_accepted = collections.Counter(), collections.Counter(), []
-    unsupported_names, rejections = {}, {}
+    unsupported_names, rejections, refused = {}, {}, {}
     detail = {}
     for row in rows:
         if not row.get("lf"):
@@ -659,6 +713,8 @@ def main(argv):
             detail[n] = f"phase 2 error {code}"
         if row.get("closed") and rejected(code, line, by_simp, unsup):
             rejections[n] = f"{row['name']}: error {code} at line {line}"
+        if row.get("closed") and statement_refused(code, line, by_simp, unsup):
+            refused[n] = f"{row['name']}: error {code} at line {line}"
         if code == 99 and line == by_simp:
             why = reason(frames, step, simproc)
             unsupported[why] += 1
@@ -672,15 +728,14 @@ def main(argv):
     bugs += case_bugs(cases, ran1, checked, stopped)
     bugs += [f"simproc record {d}" for d in simprocs_listed(data)]
     allow = allowed(ALLOW.read_text(encoding="utf-8"))
-    bugs += [f"{n} {why}: rejected where Lean closes it (not in {ALLOW.name})"
-             for n, why in rejections.items() if names[n]["name"] not in allow]
+    bugs += allow_bugs(rejections, refused, names, allow)
     lean_closed = sum(1 for r in rows if r.get("closed"))
     groups = collections.Counter()
     for why, count in unsupported.items():
         groups[group(why)] += count
     shapes = by_shape(rows, names, set(k), bugs, unsupported_names, rejections)
     report.update(N=len(rows), L=lean_closed, written=len(names), K=len(k), bugs=bugs,
-                  rejected=rejections,
+                  rejected=rejections, statement_refused=refused,
                   shapes=shapes, unsupported=sum(unsupported.values()), unsupported_by_reason=dict(unsupported.most_common()),
                   unsupported_groups=dict(groups.most_common()), errors=dict(errors.most_common()),
                   statement_differs=len(other_statement), not_accepted=not_accepted,
@@ -714,11 +769,8 @@ def main(argv):
           f"{sum(1 for b in bugs if 'helper theorem other than' in b)} with a different helper "
           f"theorem ({helpers_equal} helpers equal to Lean's: universe parameters, type, value); "
           f"{sum(1 for b in bugs if 'fails' in b)} accepted where Lean's re-run fails")
-    print(f"  {len(rejections)} rejected where Lean closes it ({ALLOW.name} allows "
-          f"{sum(1 for n in rejections if names[n]['name'] in allow)})")
-    for n, why in rejections.items():
-        listed = allow.get(names[n]["name"])
-        print(f"    {n} {why}" + (f" (allowed: {listed})" if listed else ""))
+    print_listed(rejections, "rejected where Lean closes it", names, allow)
+    print_listed(refused, "statements refused where Lean reads them", names, allow)
     if bugs or not_accepted:
         for b in bugs + [f"{n}: not accepted by the kernel" for n in not_accepted]:
             print(f"BUG: {b}", file=sys.stderr)

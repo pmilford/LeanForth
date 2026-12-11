@@ -135,3 +135,20 @@ old = ''': dw-annot-image ( annot walk -- image ) swap lf-annot-child swap dw-im
 new = ''': dw-annot-image ( annot walk -- image ) dw-image ;'''
 test = "$GFORTH tests/front/front.fs"
 reason = "dw-annot-image reads the annotation's own state (under way), not its child's image"
+
+# ---- check_simp_init.py (R3): a statement refused where Lean reads it
+[[fault]]
+id = "sb5f2-statement-unported-counted"
+file = "tests/front/check_simp_init.py"
+old = '''            and code not in STATEMENT_UNPORTED)'''
+new = '''            and code != 99)'''
+test = '''cd tests/front && python3 -c "import check_simp_init as c; c.rejections_self_test()"'''
+reason = "a statement error that is a step not ported yet (a coercion, 131) counted as a definite refusal, failing the harness"
+
+[[fault]]
+id = "sb5f2-statement-refusal-allowed"
+file = "tests/front/check_simp_init.py"
+old = '''            + unlisted(refused, "statement refused where Lean reads it", names, allow))'''
+new = '''            + [])'''
+test = '''cd tests/front && python3 -c "import check_simp_init as c; c.rejections_self_test()"'''
+reason = "a statement refused where Lean reads it never fails the run"
