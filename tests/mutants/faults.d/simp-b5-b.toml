@@ -37,15 +37,15 @@ reason = "the stuck signal inside a hint's check passed on as stuck, where Lean'
 [[fault]]
 id = "b5b-hint-synth-runs"
 file = "src/front/defeq.fs"
-old = '''  de-in-hint? if de-hint-synth else ['] lf-meta-synth-pending de-nested then ;'''
-new = '''  ['] lf-meta-synth-pending de-nested ;'''
+old = ''': de-pend ( mvar -- flag outcome ) ['] lf-meta-synth-pending de-nested ;'''
+new = ''': de-pend ( mvar -- flag outcome ) lf-defeq-flags lf-meta-no-hints invert and lf-defeq-flags! ['] lf-meta-synth-pending de-nested ;'''
 test = "$GFORTH tests/front/defeq.fs"
-reason = "synthPending run inside a hint's check with hints on, where Lean's synthesis inherits unificationHints := false: unsupported expected"
+reason = "synthPending run inside a hint's check with the configuration's flags but hints on (retargeted, simp batch 6 C: the hook now runs in the activation's configuration): Lean's synthesis inherits unificationHints := false"
 
 [[fault]]
 id = "b5b-no-hints-ignored"
 file = "src/front/defeq.fs"
-old = '''  de-in-hint? de-t lf-mvar? or if true exit then de-t de-hint-key? 0= ;'''
+old = '''  df df-flags @ de-hints-off? de-t lf-mvar? or if true exit then de-t de-hint-key? 0= ;'''
 new = '''  de-t lf-mvar? if true exit then de-t de-hint-key? 0= ;'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "unificationHints := false not obeyed (UnificationHint.lean:101): ¬ a = b against a = b → False true under lf-meta-no-hints (Lean: false)"

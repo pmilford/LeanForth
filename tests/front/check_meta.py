@@ -5,7 +5,8 @@ Each case below is run twice: by pinned Lean 4.35.0
 (tests/front/meta-cases.lean, which this script writes with --write and
 checks is up to date, calling Meta.isLevelDefEqAux under a saved state
 restored when it answers false (as checkpointDefEq does, without
-processing postponed pairs), Expr.instantiate1, Expr.abstract,
+processing postponed pairs; the cases of LEVELS_AUX with no saved state,
+against lf-meta-level-defeq-aux), Expr.instantiate1, Expr.abstract,
 Expr.headBeta, mkLevelMax', mkLevelIMax', instantiateParams,
 instantiateLevelParams and Level.normalize) and by LeanForth
 (tests/front/meta-cases.fs, calling lf-meta-level-defeq and the other
@@ -56,6 +57,13 @@ LEVELS = [
     ("u+1", "(max u+1 v+1)", "", False), ("?a+1", "(max 2 u+1)", "", False),
     ("?a+1", "(max ?b v+1)", "", False), ("?a+1", "(max ?a+1 u+1)", "", False),
     ("?a+1", "(max ?b+1 ?c+1)", "", False), ("?a+1", "(max ?r+1 u+1)", "r", False),
+]
+
+# isLevelDefEqAux with no saved state around it (lf-meta-level-defeq-aux,
+# the expression unifier's level comparison, simp batch 6 C): a false
+# answer keeps the assignments made on the way. (lhs, rhs, read-only.)
+LEVELS_AUX = [
+    ("0", "(max ?a ?b+1)", ""), ("0", "(max ?a (max ?b u+1))", ""), ("?a+1", "2", ""),
 ]
 
 # Universe-parameter cases: (level, names, levels, gap?) for
@@ -197,8 +205,8 @@ MINST = [
 ]
 
 
-CASES = (len(LEVELS) + len(TERMS) + len(LOPS) + len(LPARAMS) + len(TPARAMS) + len(NORMS)
-         + len(MINST))
+CASES = (len(LEVELS) + len(LEVELS_AUX) + len(TERMS) + len(LOPS) + len(LPARAMS) + len(TPARAMS)
+         + len(NORMS) + len(MINST))
 
 
 class Failure(Exception):
@@ -282,11 +290,11 @@ partial def pl (ms : List (LMVarId × String)) (l : Level) : String :=
   | none => toString k
   | some s => if k == 0 then s else s!"{s}+{k}"
 
-def levelCase (ms : List (LMVarId × String)) (l r : Level) : MetaM Unit := do
+def levelCase (ms : List (LMVarId × String)) (l r : Level) (restore := true) : MetaM Unit := do
   let s ← saveState
   let res ← isLevelDefEqAux l r
   let ans := if (← getPostponed).size > 0 then "postponed" else toString res
-  unless res do s.restore
+  unless res || !restore do s.restore
   let vs ← ms.mapM fun (id, n) => do
     return s!" {n}={pl ms (← instantiateLevelMVars (mkLevelMVar id))}"
   IO.println (ans ++ String.join vs)
@@ -307,7 +315,7 @@ partial def sx : Expr → MetaM String
 """
 
 
-def lean_level_case(lhs, rhs, readonly):
+def lean_level_case(lhs, rhs, readonly, keep=""):
     names = mvars_of(lhs, rhs)
     outer = [c for c in names if c in readonly]
     inner = [c for c in names if c not in readonly]
@@ -317,7 +325,7 @@ def lean_level_case(lhs, rhs, readonly):
     lines += [f"    let m{c} ← mkFreshLevelMVar" for c in inner]
     pairs = ", ".join(f'(m{c}.mvarId!, "{c}")' for c in outer + inner)
     lines.append(f"    levelCase [{pairs}] {level_lean(level_parse(lhs))} "
-                 f"{level_lean(level_parse(rhs))}")
+                 f"{level_lean(level_parse(rhs))}{keep}")
     return "\n".join(lines)
 
 
@@ -441,7 +449,9 @@ def forth_minst_case(decls, term):
 
 
 def lean_source():
-    text = LEAN_HEAD + "\n" + "\n\n".join(lean_level_case(l, r, ro) for l, r, ro, _ in LEVELS)
+    text = LEAN_HEAD + "\n" + "\n\n".join(
+        [lean_level_case(l, r, ro) for l, r, ro, _ in LEVELS]
+        + [lean_level_case(l, r, ro, " (restore := false)") for l, r, ro in LEVELS_AUX])
     return (text + "\n\n" + lean_term_cases() + "\n\n" + lean_param_cases() + "\n\n"
             + lean_norm_cases() + "\n\n"
             + "\n\n".join(lean_minst_case(d, t) for d, t, _ in MINST) + "\n")
@@ -460,7 +470,7 @@ def lean_lines():
     return lines
 
 
-def forth_level_case(lhs, rhs, readonly):
+def forth_level_case(lhs, rhs, readonly, run="level-run"):
     names = mvars_of(lhs, rhs)
     outer = [c for c in names if c in readonly]
     inner = [c for c in names if c not in readonly]
@@ -468,11 +478,12 @@ def forth_level_case(lhs, rhs, readonly):
     make = " ".join(f"char {c} add-mv" for c in outer)
     make += " deeper " + " ".join(f"char {c} add-mv" for c in inner)
     return (f"level-case {make} {level_forth(level_parse(lhs), index)} "
-            f"{level_forth(level_parse(rhs), index)} level-run")
+            f"{level_forth(level_parse(rhs), index)} {run}")
 
 
 def forth_lines():
     calls = [forth_level_case(l, r, ro) for l, r, ro, _ in LEVELS]
+    calls += [forth_level_case(l, r, ro, "level-run-aux") for l, r, ro in LEVELS_AUX]
     for case in TERMS:
         if case[0] == "inst1":
             calls.append(f"{term_forth(case[1])} {term_forth(case[2])} inst1-run")
@@ -527,12 +538,15 @@ def main():
         self_test()
         lean, forth = lean_lines(), forth_lines()
         gaps = []
-        names = ([f"{l} =?= {r}" for l, r, _, _ in LEVELS] + [str(c) for c in TERMS]
+        names = ([f"{l} =?= {r}" for l, r, _, _ in LEVELS]
+                 + [f"{l} =?= {r} (no checkpoint)" for l, r, _ in LEVELS_AUX]
+                 + [str(c) for c in TERMS]
                  + [f"{op} {u} {v}" for op, u, v in LOPS]
                  + [f"{c[0]} {c[1]} := {c[2]}" for c in LPARAMS + TPARAMS]
                  + [f"normalize {l}" for l in NORMS]
                  + [f"instantiateMVars {t} with {d}" for d, t, _ in MINST])
-        gap_flags = ([g for _, _, _, g in LEVELS] + [False] * (len(TERMS) + len(LOPS))
+        gap_flags = ([g for _, _, _, g in LEVELS] + [False] * len(LEVELS_AUX)
+                     + [False] * (len(TERMS) + len(LOPS))
                      + [c[3] for c in LPARAMS + TPARAMS] + [False] * len(NORMS)
                      + [g for _, _, g in MINST])
         for name, gap, want, got in zip(names, gap_flags, lean, forth):
@@ -547,7 +561,8 @@ def main():
         print(f"check_meta: {error}")
         return 1
     print(f"Meta layer: {CASES - len(gaps)} cases equal to pinned Lean's "
-          f"({len(LEVELS)} level unifications, {len(TERMS)} instantiations, abstractions and "
+          f"({len(LEVELS)} level unifications, {len(LEVELS_AUX)} with no checkpoint, "
+          f"{len(TERMS)} instantiations, abstractions and "
           f"head-beta steps, {len(LOPS)} mkLevelMax'/mkLevelIMax', "
           f"{len(LPARAMS) + len(TPARAMS)} universe-parameter instantiations, "
           f"{len(NORMS)} Level.normalize, {len(MINST)} instantiateMVars); "

@@ -122,6 +122,17 @@ T{ zero ma mb lmax lf-meta-level-defeq ma lval mb lval -> true outcome-ok zero z
 T{ zero mc mf lsucc lmax lf-meta-level-defeq mc lfree? mf lfree? -> false outcome-ok true true }T
 T{ zero mc u lmax lf-meta-level-defeq mc lfree? -> false outcome-ok true }T
 T{ zero u md lf-level-imax drop lf-meta-level-defeq md lval -> true outcome-ok zero }T
+\ isLevelDefEqAux (lf-meta-level-defeq-aux, simp batch 6 C) has no
+\ checkpoint: 0 =?= max ?c (?f+1) is false and keeps ?c := 0, as Lean's
+\ (LevelDefEq.lean:123, no checkpoint between the two parts; pinned
+\ Lean's run in tests/front/check_meta.py); its true answers are the
+\ checkpointed one's; an invalid pair is refused alike.
+lnew constant mc2  lnew constant mf2  lnew constant ma2
+T{ zero mc2 mf2 lsucc lmax lf-meta-level-defeq-aux mc2 lval mf2 lfree?
+   -> false outcome-ok zero true }T
+T{ zero ma2 u lmax lf-meta-level-defeq-aux ma2 lfree? -> false outcome-ok true }T
+T{ ma2 one lf-meta-level-defeq-aux ma2 lval -> true outcome-ok one }T
+T{ 999999 zero lf-meta-level-defeq-aux -> false outcome-invalid }T
 \ Not ported: ?m =?= max ?m u (Lean's solveSelfMax): unsupported, nothing
 \ assigned. A stuck pair with an assignable metavariable inside a max:
 \ unsupported (Lean postpones); with none (?r read-only): false.

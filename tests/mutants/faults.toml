@@ -15346,22 +15346,6 @@ test = "$GFORTH tests/front/defeq.fs"
 reason = "FE1c review M3: a quasi-pattern assignment without Lean's isTypeCorrect (unported)"
 
 [[fault]]
-id = "fe-defeq-taint-ignored"
-file = "src/front/defeq.fs"
-old = '''  df df-taint @ if drop c" processAssignment' (level taint)" de-refuse exit then'''
-new = '''  false if drop c" processAssignment' (level taint)" de-refuse exit then'''
-test = "$GFORTH tests/front/defeq.fs"
-reason = "FE1c review M3: processAssignment' retries after a level comparison failed on ?u"
-
-[[fault]]
-id = "fe-defeq-level-taint-never"
-file = "src/front/defeq.fs"
-old = '''  de-may-assign? swap de-may-assign? or if true df df-taint ! then ;'''
-new = '''  2drop ;'''
-test = "$GFORTH tests/front/defeq.fs"
-reason = "FE1c review M3/L1: a false level comparison on a level metavariable never taints"
-
-[[fault]]
 id = "fe-defeq-implicit-bump-off"
 file = "src/front/defeq.fs"
 old = '''  df df-mode @ de-rank lf-tr-implicit de-rank < if lf-tr-implicit df df-mode ! then ;'''

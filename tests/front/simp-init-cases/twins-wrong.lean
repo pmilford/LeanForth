@@ -23,7 +23,8 @@ theorem case_w_exists_prop_congr {a b : Nat} :
 theorem case_w_div_ne_zero_iff {v1 v2 : Nat} : v1 / v2 ≠ 0 ↔ v2 ≠ 0 := by simp
 theorem case_w_castAdd_lt {v1 : Nat} (v2 : Nat) (v3 : Fin v1) :
     (Fin.castAdd v2 v3).val < v2 := by simp
-theorem case_w_i8_le_antisymm {v1 v2 : Int8} : v1 ≤ v2 → v2 ≤ v1 → v1 = 0 := by
+-- simp batch 6, C: Type mismatch after simplification (error 517).
+theorem case_w_i8_le_antisymm {v1 v2 : Int8} : v1 ≤ v2 → v2 ≤ v1 → v2 = v1 := by
   simpa using Int8.le_antisymm_iff.2
 -- simp batch 5, C: the GetElem? lookup with another index (unsolved goals, error 89).
 theorem case_w_getelem_add_zero (l : List Nat) (i : Nat) : l[i + 0]? = l[i + 1]? := by simp

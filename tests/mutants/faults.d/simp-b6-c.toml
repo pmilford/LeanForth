@@ -1,0 +1,55 @@
+# Planted faults of simp batch 6, tasks C and D: Lean's isLevelDefEqAux with no checkpoint
+# in the expression unifier's level lists (C2), synthPending in the activation's
+# configuration, a hint's check's unificationHints off included (C1, C3), Nat.reduceLeDiff
+# and Nat.reduceEqDiff (D1), discrimination-tree keys of big and string literals (D2).
+
+# ---- level-defeq.fs: isLevelDefEqAux
+[[fault]]
+id = "b6c-aux-checkpointed"
+file = "src/front/level-defeq.fs"
+old = '''  ld-pairs slab-clear ld-loop ;'''
+new = '''  ld-pairs slab-clear lf-mctx-mark drop >r ld-loop
+  over if r> lf-mctx-commit else r> lf-mctx-rollback then drop ;'''
+test = "$GFORTH tests/front/meta.fs"
+reason = "isLevelDefEqAux rolled back when false: 0 =?= max ?c (?f+1) leaves ?c free, where Lean keeps ?c := 0"
+
+[[fault]]
+id = "b6c-defeq-no-checkpoint"
+file = "src/front/level-defeq.fs"
+old = ''': lf-meta-level-defeq ( l r -- flag outcome ) ld-mark if ld-run else false swap then ;'''
+new = ''': lf-meta-level-defeq ( l r -- flag outcome ) lf-meta-level-defeq-aux ;'''
+test = "$GFORTH tests/front/meta.fs"
+reason = "isLevelDefEq without its checkpointDefEq: 0 =?= max ?c (?f+1) keeps ?c := 0, where Lean's rolls it back"
+
+# ---- defeq.fs: level lists, synthPending's configuration, hints off from the start
+[[fault]]
+id = "b6c-list-checkpointed"
+file = "src/front/defeq.fs"
+old = '''  lf-meta-level-defeq-aux c" isLevelDefEqAux" de-as de-must and ;'''
+new = '''  lf-meta-level-defeq c" isLevelDefEqAux" de-as de-must and ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "a level list compared under a checkpoint: ulv.{?a, 1} against ulv.{0, 2} loses ?a := 0, the unfolded sides' max ?a 1 =?= 1 unsupported (Lean: true)"
+
+[[fault]]
+id = "b6c-pending-call-config"
+file = "src/front/defeq.fs"
+old = ''': de-pending ( mvar -- flag outcome ) ['] de-pend de-mode-at ;'''
+new = ''': de-pending ( mvar -- flag outcome ) de-pend ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "synthPending run in the call's configuration: inside a hint's check with unificationHints on, where Lean's synthesis keeps them off"
+
+[[fault]]
+id = "b6c-hint-from-start"
+file = "src/front/defeq.fs"
+old = '''  df df-flags @ de-hints-off? df df-flags0 @ de-hints-off? 0= and ;'''
+new = '''  df df-flags @ de-hints-off? ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "a call started with hints off (a synthesis inside a hint's check) taken for a hint's check: its stuck signal answered unsupported, where it passes on"
+
+[[fault]]
+id = "b6c-flags0-unset"
+file = "src/front/defeq.fs"
+old = '''  lf-meta-config df df-mode ! dup df df-flags ! df df-flags0 ! outcome-ok df df-outcome !'''
+new = '''  lf-meta-config df df-mode ! df df-flags ! outcome-ok df df-outcome !'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "the call's starting flags not recorded: a hint's check inside a call is not told from a call started with hints off"

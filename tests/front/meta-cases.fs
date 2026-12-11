@@ -62,6 +62,7 @@ defer .lev
   #mv @ 0 ?do space i mv-char emit ." =" i mv lf-level-instantiate-mvars drop .lev loop ;
 : level-case ( -- ) depth-reset 0 #mv ! ;
 : level-run ( l r -- ) lf-meta-level-defeq .answer .values cr ;
+: level-run-aux ( l r -- ) lf-meta-level-defeq-aux .answer .values cr ;
 
 \ Terms: Prop, two free variables x y : Prop, a metavariable ?m : Prop.
 : app ( f a -- t ) lf-term-app must ;
