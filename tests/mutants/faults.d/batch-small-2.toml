@@ -221,7 +221,7 @@ reason = "re-check of small tactics 2 (2026-12-02), M1 (retargeted, simp batch 5
 [[fault]]
 id = "sm2-hint-constructor-not-rigid"
 file = "src/front/defeq.fs"
-old = ''': de-hint-p ( f -- p flag ) de-infer if mv-natural lf-mvar-new de-must else false then ;'''
-new = ''': de-hint-p ( f -- p flag ) mv-natural lf-mvar-new de-must ;'''
+old = '''  0 lf-term-symbolic-sort de-made if mv-natural lf-mvar-new de-must else false then ;'''
+new = '''  0 lf-term-symbolic-sort de-made ;'''
 test = "$GFORTH tests/front/defeq.fs"
-reason = "re-check of small tactics 2 (2026-12-02), L1 (retargeted, simp batch 5 B): the hint's ?p made of type False, not Prop, so ?p := a = b fails its type check and ¬ a = b against a = b → False is false (Lean: true)"
+reason = "re-check of small tactics 2 (2026-12-02), L1 (retargeted, simp batch 5 B): the hint's p made Prop itself, no metavariable ?p : Prop, so Not Prop is no side and ¬ a = b against a = b → False is false (Lean: true)"

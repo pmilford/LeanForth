@@ -700,6 +700,26 @@ T{ 1 budget-ok? 2 budget-ok? 4 budget-ok? 5 budget-ok? 6 budget-ok? -> true true
 : false-budget ( n -- flag outcome )
   lf-meta-budget! not-ab ab-false red-hint lf-meta-default-budget lf-meta-budget! ;
 T{ 4 zero-budget 4 false-budget -> false outcome-exhausted false outcome-exhausted }T
+\ The hint's candidate under refusals: each heap allocation (heap-sweep),
+\ the term store at each room (room-sweep: Not, False, ?p and ?p → False
+\ made) and the machine's cells and frames at each size (slab-sweep, the
+\ checkpoint's mark among them): true or full, never another answer.
+ab-false constant ab-false-t
+: hint-pass ( t -- flag outcome ) ab-false-t red-hint ;
+T{ not-ab ' hint-pass heap-sweep swept? not-ab ' hint-pass room-sweep swept? -> true true }T
+' de-cells sweep-slab-xt !
+T{ not-ab ' hint-pass slab-sweep swept? -> true }T
+' de-frames sweep-slab-xt !
+T{ not-ab ' hint-pass slab-sweep swept? -> true }T
+' mv-marks sweep-slab-xt !
+T{ not-ab ' hint-pass slab-sweep swept? -> true }T
+\ isDefEqProjInst under refusals: k + x against Nat.add k x at instances,
+\ each heap allocation and each room of the term store refused in turn
+\ while a side unfolds: true or full.
+fk fx nat-add constant kx-add
+: inst-pass ( t -- flag outcome ) kx-add at-inst ;
+T{ fk fx hadd ' inst-pass heap-sweep swept? fk fx hadd ' inst-pass room-sweep swept?
+   -> true true }T
 \ 26 of Mathlib's 27 hints are keyed at a projection node (Lean's key
 \ .proj; tests/front/unif-hints.lean, MF1): a side whose head is one may
 \ match a hint, as may one whose head is a definition; a variable's

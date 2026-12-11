@@ -521,12 +521,14 @@ defer lf-meta-synth ( type -- inst flag outcome )
 : de-hinted ( -- )
   lf-tr-reducible df df-mode ! df df-flags @ lf-meta-no-hints or df df-flags ! ;
 : de-hint-solve ( a b k -- ) de-solve de-hinted ;
-\ The hint's sides ?p → False and Not ?p, ?p new of type Prop (False's).
+\ The hint's sides ?p → False and Not ?p, ?p new of type Prop (the
+\ hint's binder p : Prop).
 : de-named ( prefix c-addr u -- t flag )
   lf-nat-named c" tryUnificationHints" de-as de-must ;
-: de-hint-p ( f -- p flag ) de-infer if mv-natural lf-mvar-new de-must else false then ;
+: de-hint-p ( -- p flag )
+  0 lf-term-symbolic-sort de-made if mv-natural lf-mvar-new de-must else false then ;
 : de-hint-rhs ( f -- p rhs flag )
-  dup de-hint-p 0= if nip -1 false exit then tuck swap lf-term-pi de-made ;
+  de-hint-p 0= if nip -1 false exit then tuck swap lf-term-pi de-made ;
 : de-hint-not ( p -- lhs flag )
   0 s" Not" de-named if swap lf-term-app de-made else nip false then ;
 : de-hint-sides ( -- rhs lhs flag )
