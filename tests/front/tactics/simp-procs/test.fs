@@ -443,6 +443,13 @@ T{ x0 0 lit# +n simp 2drop sr-xs slab-count -> 0 }T
 T{ le-cases le-all? eq-cases eq-all? -> true true }T
 T{ x0 3 lit# le# le-pass? x0 y0 +n 3 lit# le# le-pass? 0 xo+ 5 lit# le# le-pass?
    x0 2 lit# +m 5 lit# le# le-pass? x0 3 lit# lf-mk-eq eq-pass? -> true true true true true }T
+\ The second side neither (x a value or an offset, y no NatOffset).
+T{ 5 lit# x0 le# le-pass? 2 xo+ y0 lf-mk-eq eq-pass? -> true true }T
+\ A row's lemma name longer than its room aborts while the rows load.
+: long-row ( -- ior )
+  0 0 0 s" sn-case, Nat.Simproc.a_lemma_name_longer_than_its_room" ['] evaluate catch
+  dup if >r 2drop 2drop drop r> then ;
+T{ long-row -> -2 }T
 \ Two values: evalPropStep (eq_true_of_decide, True; eq_false_of_decide).
 T{ 2 lit# 5 lit# le# s" Nat.reduceLeDiff" lt-decided swap s" True" head?
    3 lit# 3 lit# lf-mk-eq s" Nat.reduceEqDiff" lt-decided swap s" True" head? -> true true true true }T

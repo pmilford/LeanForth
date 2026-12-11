@@ -7,17 +7,18 @@
 [[fault]]
 id = "b6c-aux-checkpointed"
 file = "src/front/level-defeq.fs"
-old = '''  ld-pairs slab-clear ld-loop ;'''
-new = '''  ld-pairs slab-clear lf-mctx-mark drop >r ld-loop
-  over if r> lf-mctx-commit else r> lf-mctx-rollback then drop ;'''
+old = ''': lf-meta-level-defeq-aux ( l r -- flag outcome ) ld-begin if ld-loop then ;'''
+new = ''': lf-meta-level-defeq-aux ( l r -- flag outcome )
+  ld-begin if lf-mctx-mark drop >r ld-loop
+  over if r> lf-mctx-commit else r> lf-mctx-rollback then drop then ;'''
 test = "$GFORTH tests/front/meta.fs"
 reason = "isLevelDefEqAux rolled back when false: 0 =?= max ?c (?f+1) leaves ?c free, where Lean keeps ?c := 0"
 
 [[fault]]
 id = "b6c-defeq-no-checkpoint"
 file = "src/front/level-defeq.fs"
-old = ''': lf-meta-level-defeq ( l r -- flag outcome ) ld-mark if ld-run else false swap then ;'''
-new = ''': lf-meta-level-defeq ( l r -- flag outcome ) lf-meta-level-defeq-aux ;'''
+old = '''  ld-begin if ld-mark if ld-run else false swap then then ;'''
+new = '''  ld-begin if ld-loop then ;'''
 test = "$GFORTH tests/front/meta.fs"
 reason = "isLevelDefEq without its checkpointDefEq: 0 =?= max ?c (?f+1) keeps ?c := 0, where Lean's rolls it back"
 

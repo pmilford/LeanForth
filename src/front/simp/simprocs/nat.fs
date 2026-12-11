@@ -127,7 +127,7 @@ require ../simprocs.fs
 : sn-sides ( x y -- sx sy true | false )
   swap sn-side 0= if drop false exit then swap sn-side 0= if drop false exit then true ;
 : sn-bn ( side -- b n ) lf-meta-args2 lf-nat-value? drop ;   \ an offset's
-: sn-b ( side -- b ) dup lf-nat-value? if drop else lf-meta-args2 drop then ;
+: sn-b ( side -- b ) lf-meta-args2 drop ;                      \ an offset's
 : sn-v ( side -- v ) dup lf-nat-value? if drop else lf-meta-args2 nip then ;
 : sn-n ( side -- n ) sn-v lf-nat-value? drop ;
 : sn-off? ( side -- flag ) lf-nat-value? dup if nip then 0= ;

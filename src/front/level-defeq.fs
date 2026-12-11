@@ -186,10 +186,12 @@ require ./infer.fs
 : ld-loop ( l r -- flag outcome )
   ld-stale dup ld-undef? 0= if ld-answer exit then drop
   begin ld-round ld-follow dup ld-again = while drop repeat ld-answer ;
+\ Two valid levels, the pair slab emptied; else false and invalid.
+: ld-begin ( l r -- l r true | flag outcome false )
+  2dup lf-level-pair-valid? 0= if 2drop false outcome-invalid false exit then
+  ld-pairs slab-clear true ;
 \ isLevelDefEqAux: the rounds with no checkpoint of their own.
-: lf-meta-level-defeq-aux ( l r -- flag outcome )
-  2dup lf-level-pair-valid? 0= if 2drop false outcome-invalid exit then
-  ld-pairs slab-clear ld-loop ;
+: lf-meta-level-defeq-aux ( l r -- flag outcome ) ld-begin if ld-loop then ;
 \ checkpointDefEq: kept when true, else rolled back. The mark is the
 \ latest open one, so neither is refused; a refusal would be the answer.
 : ld-closed ( flag outcome close -- flag outcome )
@@ -201,8 +203,8 @@ require ./infer.fs
 \ As checkpointDefEq restores the context on an exception: a THROW inside
 \ the rounds rolls the mark back and is thrown on.
 : ld-run ( l r mark -- flag outcome )
-  >r ['] lf-meta-level-defeq-aux catch ?dup
-  if nip nip r> lf-mctx-rollback drop throw then r> ld-close ;
-: lf-meta-level-defeq ( l r -- flag outcome ) ld-mark if ld-run else false swap then ;
+  >r ['] ld-loop catch ?dup if nip nip r> lf-mctx-rollback drop throw then r> ld-close ;
+: lf-meta-level-defeq ( l r -- flag outcome )
+  ld-begin if ld-mark if ld-run else false swap then then ;
 
 base !   \ the BASE this file was loaded with
