@@ -11,18 +11,20 @@
 \ motive put in for #1 in `#1 #0` becomes its body). A subterm with no
 \ loose bound variable at its depth is kept (its data word tells), so is
 \ a node whose parts do not change; a rebuilt binder keeps its name and
-\ kind (present/binder-table.fs). The arguments must have no loose bound
-\ variable (Lean lifts them under binders, liftLooseBVars), else
-\ unsupported, never another term; a beta step under a binder, whose
-\ arguments have loose ones, is front/instantiate.fs's: done where no
-\ binder of the lambda's body needs them lifted, else unsupported.
+\ kind (present/binder-table.fs). An argument with loose bound variables
+\ is put in lifted by the depth of the variable it replaces (Lean's
+\ visitBVar: liftLooseBVars 0 offset, InferType.lean:56;
+\ instantiate.fs's lf-meta-lifted), and a beta step under a binder, whose
+\ arguments then have loose ones, is front/instantiate.fs's, which lifts
+\ them under the lambda's own binders as Lean's betaRev does.
 \ The walk is offset-walk.fs's (pending (node, depth) pairs on a heap
 \ stack, the image of each pair made once, as Lean's cache), so no depth
 \ needs the host's stacks (plan task 6.2.0); the beta case is its own.
 \ Outcomes: ok; invalid for a term that is not in the store (the body or
-\ an argument) or a negative m; unsupported as above; full when a store
-\ or the heap has no room. A failure gives -1 for the term. Untrusted.
-\ State: the record ib-state (the arguments and the rebuild walk) and the
+\ an argument) or a negative m; full when a store or the heap has no
+\ room. A failure gives -1 for the term. Untrusted.
+\ State: the record ib-state (the arguments, whether one has loose bound
+\ variables, and the rebuild walk) and the
 \ slab ib-spine, in the checker context; the walk's blocks are freed with
 \ the context. Loads in decimal whatever BASE is, then restores it.
 
@@ -39,6 +41,7 @@ require ./offset-walk.fs
 begin-structure /ib
   field: ib-xs                 \ the arguments: the address of their cells
   field: ib-xs#                \ and how many
+  field: ib-lifts              \ true: an argument has loose bound variables
   /ow +field ib-replace        \ the rebuild walk (offset-walk.fs)
 end-structure
 /ib context-record: ib-state
@@ -51,15 +54,18 @@ end-structure
   dup lf-term-app? if ib-head lf-term-bvar? else drop false then ;
 
 \ Bound variables: #k below the depth is itself; one of the m an
-\ argument; a larger one m less. A pair with no loose bound variable at
-\ its depth is kept (in-closed?, instantiate.fs).
+\ argument, lifted by the depth (visitBVar); a larger one m less. A pair
+\ with no loose bound variable at its depth is kept (in-closed?,
+\ instantiate.fs).
 : ib-made ( index true | false -- image ) room-result ow-fail ;
 : ib-x ( k -- x ) ib-state ib-xs @ cell-at@ ;
 : ib-m ( -- m ) ib-state ib-xs# @ ;
+: ib-j ( node depth -- node depth j ) 2dup swap lf-term-first@ swap - ;
+: ib-lifted ( x depth -- image ) ib-state ib-lifts @ if lf-meta-lifted else drop then ;
+: ib-lower ( node -- image ) lf-term-first@ ib-m - lf-term-bvar ib-made ;
 : ib-bvar ( node depth -- image )
-  over lf-term-first@ swap - dup 0< if drop exit then
-  dup ib-m < if nip ib-x exit then
-  drop lf-term-first@ ib-m - lf-term-bvar ib-made ;
+  ib-j dup 0< if 2drop exit then
+  dup ib-m < if ib-x swap ib-lifted nip else 2drop ib-lower then ;
 : ib-leaf ( node depth -- image ) over lf-term-bvar? if ib-bvar else drop then ;
 
 \ The beta case: the head's image applied to the spine's arguments'
@@ -92,11 +98,13 @@ end-structure
   ['] ib-beta? ['] ib-step-beta ow-own-if ;
 ' in-closed? ' ib-leaf ' ib-own ow-kind constant ib-kind
 : ib-run ( body -- term outcome ) ib-kind ib-state ib-replace ow-run ;
-\ The arguments: terms with no loose bound variable.
-: ib-xs! ( addr m -- ) ib-state ib-xs cell-pair! ;
+\ The arguments: terms of the store; whether one has loose bound
+\ variables (then each is lifted where it is put in).
+: ib-xs! ( addr m -- ) ib-state ib-xs cell-pair! false ib-state ib-lifts ! ;
+: ib-lifts+ ( range -- ) 0> ib-state ib-lifts @ or ib-state ib-lifts ! ;
 : ib-x-ok ( x -- outcome )
   dup lf-term-root? 0= if drop outcome-invalid exit then
-  lf-meta-loose ok-then? if 0= if outcome-ok else outcome-unsupported then then ;
+  lf-meta-loose ok-then? if ib-lifts+ outcome-ok then ;
 : ib-args-ok ( -- outcome ) outcome-ok ib-m 0 ?do i ib-x ib-x-ok outcome-and loop ;
 : lf-meta-instantiate-rev-beta ( body addr m -- term outcome )
   dup 0< if 2drop drop -1 outcome-invalid exit then ib-xs!

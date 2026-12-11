@@ -35,6 +35,11 @@
 \ - lf-simp-sides ( type -- lhs rhs ): the sides of a theorem's type, an
 \   Eq; any other type unsupported (shouldPreprocess's helper theorems,
 \   slice SL3d).
+\ - lf-simp-remove-casts ( e -- e' ): removeUnnecessaryCasts (622) of
+\   the application e: each argument that is Eq.rec or Eq.ndrec of six
+\   arguments whose last is an Eq.refl application (isDummyEqRec) becomes
+\   its fourth argument, again while that is one (elimDummyEqRec); e's
+\   head over the new arguments, or e itself when no argument is one.
 \ - Step (Types.lean:316), a simproc's answer ( e h step ): the result
 \   ( e h ) and lf-simp-done (pre: no subterm visited; post: the result),
 \   lf-simp-visit (pre: the result simplified again; post: as continue)
@@ -58,6 +63,17 @@ require ../app-builder.fs
 0 constant lf-simp-done   1 constant lf-simp-visit   2 constant lf-simp-continue
 : lf-simp-pass ( e -- e h step ) lf-simp-none lf-simp-continue ;
 : lf-simp-sides ( type -- lhs rhs ) lf-eq? 0= if lf-unported then >r nip r> ;
+\ removeUnnecessaryCasts (622-645), over an argument a and its index.
+: st-dummy-rec? ( a -- flag )
+  dup 6 s" Eq.rec" lf-meta-app-of? over 6 s" Eq.ndrec" lf-meta-app-of? or
+  if 5 lf-meta-app-arg lf-eq-refl-app? else drop false then ;
+: st-uncast ( a -- a' ) begin dup st-dummy-rec? while 3 lf-meta-app-arg repeat ;
+: st-dummy-at? ( e k -- e flag ) over swap lf-meta-app-arg st-dummy-rec? ;
+: st-arg+ ( f e k -- f' e ) over swap lf-meta-app-arg st-uncast rot swap lf-mk-app swap ;
+: st-recast ( e -- e' )
+  dup lf-meta-head swap dup lf-meta-args# 0 ?do i st-arg+ loop drop ;
+: lf-simp-remove-casts ( e -- e' )
+  dup lf-meta-args# ['] st-dummy-at? any? if st-recast then ;
 : lf-simp-proof ( e h -- p ) dup lf-simp-none? if drop lf-mk-eq-refl else nip then ;
 : st-hinted-refl ( src e -- p )
   tuck lf-mk-eq swap lf-mk-eq-refl swap lf-mk-expected-type-hint ;

@@ -10941,8 +10941,8 @@ reason = "FE1c: ?m =?= max ?m u answers true without Lean's solveSelfMax (not po
 [[fault]]
 id = "fe-inst-no-shift"
 file = "src/front/instantiate.fs"
-old = '''  1- lf-term-bvar in-made ;'''
-new = '''  lf-term-bvar in-made ;'''
+old = '''  swap lf-term-first@ tuck = if in-lifted exit then 1- lf-term-bvar in-made ;'''
+new = '''  swap lf-term-first@ tuck = if in-lifted exit then lf-term-bvar in-made ;'''
 test = "$GFORTH tests/front/meta.fs"
 reason = "FE1c: instantiate1 keeps a loose index above the value instead of lowering it by one"
 
@@ -10965,10 +10965,10 @@ reason = "FE1c: a rebuilt binder loses its name and kind, so the term differs fr
 [[fault]]
 id = "fe-inst-loose-value"
 file = "src/front/instantiate.fs"
-old = '''  0> in-state in-lifts @ and if outcome-unsupported ow-fail then ;'''
-new = '''  drop ;'''
+old = '''  in-state in-value @ swap in-state in-lifts @ if lf-meta-lifted else drop then ;'''
+new = '''  in-state in-value @ swap 1- 0 max in-state in-lifts @ if lf-meta-lifted else drop then ;'''
 test = "$GFORTH tests/front/meta.fs"
-reason = "FE1c (narrowed by FE1g-4, which puts such a value in where no binder lies around it): a value with loose bound variables is put in under a binder without the lifting Lean does, so it is captured"
+reason = "FE1c (since simp batch 6 B the value is lifted, as Lean's instantiate): a value with loose bound variables lifted by one less than the depth, so under two binders it is captured by the inner one"
 
 [[fault]]
 id = "fe-beta-counts-result"
@@ -13465,8 +13465,8 @@ reason = "FE1c: a lambda put in at an application's head is left applied, where 
 [[fault]]
 id = "fe-binst-no-shift"
 file = "src/front/beta-inst.fs"
-old = '''  drop lf-term-first@ ib-m - lf-term-bvar ib-made ;'''
-new = '''  drop lf-term-first@ lf-term-bvar ib-made ;'''
+old = ''': ib-lower ( node -- image ) lf-term-first@ ib-m - lf-term-bvar ib-made ;'''
+new = ''': ib-lower ( node -- image ) lf-term-first@ lf-term-bvar ib-made ;'''
 test = "$GFORTH tests/front/infer.fs"
 reason = "FE1c: a loose bound variable above the arguments keeps its index instead of m less"
 
@@ -13481,10 +13481,10 @@ reason = "FE1c: the arguments are put in in the wrong order (instantiate, not in
 [[fault]]
 id = "fe-binst-loose-argument"
 file = "src/front/beta-inst.fs"
-old = '''  lf-meta-loose ok-then? if 0= if outcome-ok else outcome-unsupported then then ;'''
+old = '''  lf-meta-loose ok-then? if ib-lifts+ outcome-ok then ;'''
 new = '''  lf-meta-loose nip ;'''
 test = "$GFORTH tests/front/infer.fs"
-reason = "FE1c: an argument with a loose bound variable is put in without the lifting Lean does"
+reason = "FE1c (since simp batch 6 B such an argument is lifted): an argument with a loose bound variable is put in without the lifting Lean does (its range never read)"
 
 [[fault]]
 id = "fe-infer-no-whnf"
@@ -15454,10 +15454,10 @@ reason = "FE1c review M3: isDefEqArgs compares a proof argument that Lean skips"
 [[fault]]
 id = "fe-defeq-kind-shared"
 file = "src/front/fun-info.fs"
-old = '''  lf-pres-binder@ if 2drop false else lf-binder-default true then ;'''
-new = '''  lf-pres-binder@ if nip true else lf-binder-default true then ;'''
+old = '''  nip lf-term-sharing? if drop false else true then ;'''
+new = '''  nip true ;'''
 test = "$GFORTH tests/front/defeq.fs"
-reason = "FE1c review M1: getFunInfo reads a kind from a shared store node's binder entry"
+reason = "FE1c review M1 (since simp batch 6 A1 an entry is read when the store shares no node): getFunInfo reads a kind from a shared store node's binder entry"
 
 [[fault]]
 id = "fe-defeq-copy-drops-full"
@@ -21247,8 +21247,8 @@ reason = "cleanup-families-2 (group 894e): the assignment check's variables stor
 [[fault]]
 id = "cf2-ib-xs-swapped"
 file = "src/front/beta-inst.fs"
-old = ''': ib-xs! ( addr m -- ) ib-state ib-xs cell-pair! ;'''
-new = ''': ib-xs! ( addr m -- ) ib-state ib-xs 2! ;'''
+old = ''': ib-xs! ( addr m -- ) ib-state ib-xs cell-pair! false ib-state ib-lifts ! ;'''
+new = ''': ib-xs! ( addr m -- ) ib-state ib-xs 2! false ib-state ib-lifts ! ;'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "cleanup-families-2 (group 894e): headBeta's arguments stored as count and address"
 

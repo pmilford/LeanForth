@@ -1,0 +1,14 @@
+\ Lean (pinned 4.35.0, Init): theorem case_w_ofnatlt_cast (n : Nat) (h : n + 0 < UInt8.size)
+\   (h' : n + 1 < UInt8.size) : UInt8.ofNatLT (n + 0) h = UInt8.ofNatLT (n + 1) h' := by simp
+\ (wrong twin, simp batch 6 A2: the same cast congruence on the left; the right side's
+\ argument n + 1; Lean: unsolved goals ⊢ False. LeanForth stops before, at the same
+\ simproc-index query as case_ofnatlt_cast, 99; error 89 the day that is supported.)
+\ Expect: error 99
+theorem case_w_ofnatlt_cast
+  Nat explicit: n
+  n 0 + UInt8.size < explicit: h
+  n 1 + UInt8.size < explicit: h2
+  n 0 + h UInt8.ofNatLT  n 1 + h2 UInt8.ofNatLT =
+:= by
+  by-simp
+end case_w_ofnatlt_cast

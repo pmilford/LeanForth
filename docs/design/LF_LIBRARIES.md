@@ -30,7 +30,9 @@ lemmas fast (a "discrimination tree"), the proof records `simp` builds step by s
 binders ("congruence"), and `rw`'s motive. Today its pieces sit inside other files: `rw`'s core inside the `rw`
 tactic, the index inside the instance table. The simp core's first files exist on branch `simp-sl1a-1` (2026-11-25,
 not merged): `src/front/simp/types.fs` (Simp.Result's builders: `lf-simp-trans`, `lf-simp-congr`,
-`lf-simp-congr-fun`, `lf-simp-extra-args`, `lf-simp-proof`, `lf-simp-sides`), `theorems.fs` (the set:
+`lf-simp-congr-fun`, `lf-simp-extra-args`, `lf-simp-proof`, `lf-simp-sides`, and since simp batch 6, task A,
+`lf-simp-remove-casts`, Types.lean's removeUnnecessaryCasts for the automatic congruence's cast arguments),
+`theorems.fs` (the set:
 `lf-simp-set-new`, `lf-simp-add-decl`, `lf-simp-add-hyp`), `rewrite.fs` (`lf-simp-rewrite?`, `lf-simp-rfl-match?`)
 and `main.fs` (`lf-simp`, `lf-goal-simp-target`), with their first caller, `by-simp-only[ ]`. `simp`, `rw`,
 `norm_num` and `ring_nf` all call it; `ring` and `omega` do not need it.
@@ -183,7 +185,9 @@ least at default transparency, isProp's whnfD and the higher-order out-parameter
 `lf-meta-fun-deps` does not test that flag, which only isDefEqArgs reads; since simp batch 5, task C, the unifier's
 `lf-meta-fun-info` gives it as data, `lf-param-ho?` and `lf-param-ho-dep?` (higherOrderOutParam and
 dependsOnHigherOrderOutParam, set in Lean's order, FunInfo.lean:86-88, 119-132), and `defeq.fs`'s isDefEqArgs compares
-those arguments last (postponedHO, ExprDefEq.lean:377-379, 466-470); a local function's binder kinds and parameters whnf makes stay unsupported), `meta-config.fs` (transparency and `simpGlobalConfig`), a
+those arguments last (postponedHO, ExprDefEq.lean:377-379, 466-470); a local function's binder kinds come from its
+type's binder-table entries when the term store shares no node, as in every authoring run, and stay unsupported while it
+shares (simp batch 6, task A1); parameters whnf makes stay unsupported), `meta-config.fs` (transparency and `simpGlobalConfig`), a
 throw-safe rebuild walk (`transform.fs`, section 4.2 item 5), `lf-with-new-depth` (`withNewMCtxDepth`,
 Simp/Rewrite.lean:179, 188, 257, Main.lean:586) and `lf-meta-at` for `withSimpContext`'s `withReducible`
 (Types.lean:963-966). From the tactic library: `mkCongrArg`, `mkEqTrans`,
@@ -193,7 +197,8 @@ callers. In `app-builder.fs` now (simp batch 5 A): `lf-mk-congr-fun` (mkCongrFun
 shortcuts and the general `congrFun.{u, v}` build), `lf-mk-congr` (mkCongr's two shortcuts; its general build is
 unsupported), `lf-mk-propext`, `lf-mk-iff-of-eq` (mkIffOfEq, 738), the readers `lf-iff?` and `lf-eq-or-iff?`
 (Expr.iff?, eqOrIff?) and `lf-pi-lam` (a pi's body as a lambda, mkLambda n default α β), which simp's
-`lf-simp-congr-fun` (mkCongrFun', Types.lean:682) shares. From the data: format 4 (SIMP_DATA §3) through SP1a's reader. From the hand-over: helper theorems (Lean's
+`lf-simp-congr-fun` (mkCongrFun', Types.lean:682) shares; since simp batch 6, task A, `lf-eq-refl-app?` (isAppOf
+Eq.refl, the builders' shortcut test, which `lf-simp-remove-casts` shares). From the data: format 4 (SIMP_DATA §3) through SP1a's reader. From the hand-over: helper theorems (Lean's
 `mkAuxLemma`) for `preprocess`, built once by S4's services. No kernel word.
 
 **Outcomes.** Lean's errors (`simp made no progress`, rw's "did not find instance of the pattern" 215) invalid with

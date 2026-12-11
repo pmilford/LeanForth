@@ -483,4 +483,25 @@ T{ fused-fun dup 6 s" congrArg" lf-meta-app-of? swap dup 5 arg6 h20 = swap body-
 T{ hfg0 n0 lf-mk-eq-refl lf-mk-congr 6 s" congrFun" lf-meta-app-of? -> true }T
 \ Eq.trans and congrArg of a proof of no Eq (abl-sides): rejected.
 T{ hnn0 h0 ' lf-mk-eq-trans catch nip nip succ h0 ' lf-mk-congr-arg catch nip nip -> -4204 -4204 }T
+\ isAppOf Eq.refl at any arity (lf-eq-refl-app?, the builders' shortcut).
+T{ n0 lf-mk-eq-refl lf-eq-refl-app? s" Eq.refl" lf-mk-const0 lf-eq-refl-app? h0 lf-eq-refl-app?
+   -> true true false }T
+
+\ ---- 10. removeUnnecessaryCasts (simp batch 6, task A2; Types.lean:
+\ 622-645): an argument Eq.rec or Eq.ndrec of six arguments over an
+\ Eq.refl proof becomes its fourth argument, again while that is such a
+\ cast; a cast over another proof, of another arity or another head is
+\ kept, and e itself (the same node) when no argument changes.
+: rec6 ( a h c-addr u -- e )
+  lf-mk-const0 n0 lf-mk-app n0 lf-mk-app n0 lf-mk-app rot lf-mk-app n0 lf-mk-app swap lf-mk-app ;
+: cast ( a c-addr u -- e ) n0 lf-mk-eq-refl -rot rec6 ;
+: add2 ( a b -- e ) s" Nat.add" lf-mk-const0 rot lf-mk-app swap lf-mk-app ;
+: uncast2 ( e -- a b ) lf-simp-remove-casts lf-meta-args2 ;
+T{ h0 s" Eq.rec" cast n0 add2 uncast2 n0 h0 s" Eq.ndrec" cast add2 uncast2 -> h0 n0 n0 h0 }T
+T{ h0 s" Eq.rec" cast s" Eq.ndrec" cast n0 add2 uncast2 -> h0 n0 }T
+n0 h0 s" Eq.rec" rec6 constant rec-h
+T{ rec-h s" Eq.rec" cast n0 add2 uncast2 -> rec-h n0 }T
+: kept? ( e -- flag ) dup lf-simp-remove-casts = ;
+T{ rec-h n0 add2 kept? h0 s" Eq.rec" cast n0 lf-mk-app n0 add2 kept? -> true true }T
+T{ h0 n0 lf-mk-eq-refl s" Eq.mpr" rec6 n0 add2 kept? n0 kept? -> true true }T
 bye

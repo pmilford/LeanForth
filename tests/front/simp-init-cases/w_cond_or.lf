@@ -1,0 +1,9 @@
+\ Lean (pinned 4.35.0, Init): theorem case_w_cond_or :
+\   ∀ (b0 b1 : Bool), cond b0 true b1 = (b0 && b1) := by simp
+\ (wrong twin, simp batch 6 B: && for ||, the same two binders; Lean: unsolved goals ⊢ False.)
+\ Expect: error 89
+theorem case_w_cond_or
+  Bool explicit: b0  Bool explicit: b1  b0 Bool.true b1 cond b0 b1 Bool.and =  ∀  ∀
+:= by
+  by-simp
+end case_w_cond_or

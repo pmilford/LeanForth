@@ -1,0 +1,21 @@
+\ Lean (pinned 4.35.0, Init): theorem case_ofnatlt_cast (n : Nat) (h : n + 0 < UInt8.size)
+\   (h' : n < UInt8.size) : UInt8.ofNatLT (n + 0) h = UInt8.ofNatLT n h' := by simp
+\ (simp batch 6 A2: UInt8.ofNatLT's kinds are eq, cast; n + 0 becomes n with no proof, so
+\ tryAutoCongrTheorem? takes UInt8.ofNatLT.congr_simp for the cast (hasCast), its right side
+\ through removeUnnecessaryCasts, which keeps this cast (its proof is id (Eq.refl n), the
+\ expected-type hint of getProof'), and no proof; then eq_self by proof irrelevance.
+\ LeanForth now takes the cast congruence, then stops at the next step, the simproc index's
+\ getMatchWithExtra on the new term (default-set.fs's ds-query, discr-tree.fs; the gap of
+\ Init's si_0237-0240), not supported yet, 99. Every other cast case met the same or an
+\ earlier gap: Fin.mk the same query, l[i + 0]'h an elaboration step, a local function's
+\ mkCongrSimpCore? (congr.fs's sc-realized). Pinned Lean's terms are in lean-terms.txt for
+\ the day it is; the cast removal itself is tested in tests/front/simp-meta.fs.)
+\ Expect: error 99
+theorem case_ofnatlt_cast
+  Nat explicit: n
+  n 0 + UInt8.size < explicit: h
+  n UInt8.size < explicit: h2
+  n 0 + h UInt8.ofNatLT  n h2 UInt8.ofNatLT =
+:= by
+  by-simp
+end case_ofnatlt_cast

@@ -92,6 +92,10 @@
 \   lf-iff? ( t -- a b true | false )     Expr.iff?: Iff a b's arguments
 \   lf-eq-or-iff? ( t -- a b true | false ) Expr.eqOrIff?: the sides of an
 \                                         Eq or an Iff (simp/congr.fs)
+\   lf-eq-refl-app? ( h -- flag )         h.isAppOf ``Eq.refl: an Eq.refl
+\                                         application, any arity (the
+\                                         builders' shortcuts; simp/types.fs's
+\                                         removeUnnecessaryCasts)
 \   lf-match-eq? ( t -- α a b true | false ) matchEq? (MatchUtil.lean:28):
 \                                         the same after whnf when t is no Eq
 \   lf-match-not? ( t -- p true | false ), lf-match-ne? ( t -- α a b true
@@ -205,7 +209,7 @@ abl-most cells context-record: abl-cells
   dup lf-eq-app? if lf-meta-args2 true else lf-iff? then ;
 : abl-eq ( t -- α a b ) lf-eq? 0= if abl-fail then ;
 : abl-sides ( t -- a b ) dup lf-eq-app? 0= if abl-fail then lf-meta-args2 ;
-: abl-refl? ( h -- flag ) lf-meta-head s" Eq.refl" lf-meta-const-named? ;   \ isAppOf
+: lf-eq-refl-app? ( h -- flag ) lf-meta-head s" Eq.refl" lf-meta-const-named? ;
 : abl-refl-arg? ( h -- a true | h false )   \ isRefl?
   dup 2 s" Eq.refl" lf-meta-app-of? if lf-term-second@ true else false then ;
 \ A constant at one level, by name ID; the constant at α's level
@@ -235,13 +239,13 @@ abl-most cells context-record: abl-cells
 : lf-mk-not ( p -- e ) s" Not" lf-mk-const0 swap lf-mk-app ;
 : lf-mk-eq-refl ( a -- h ) s" Eq.refl" abl-typed swap lf-mk-app ;
 : lf-mk-eq-symm ( h -- h' )
-  dup abl-refl? if exit then
+  dup lf-eq-refl-app? if exit then
   dup abl-infer-d abl-eq s" Eq.symm" abl-eq-app swap lf-mk-app ;
 \ Eq.trans.{u} α a b c h1 h2.
 : abl-trans ( h1 h2 α a b c -- h )
   >r s" Eq.trans" abl-eq-app r> lf-mk-app abl-app2 ;
 : lf-mk-eq-trans ( h1 h2 -- h )
-  over abl-refl? if nip exit then dup abl-refl? if drop exit then
+  over lf-eq-refl-app? if nip exit then dup lf-eq-refl-app? if drop exit then
   over abl-infer-d over abl-infer-d >r abl-eq r> abl-sides nip abl-trans ;
 : lf-mk-expected-prop-hint ( h p -- h' )
   s" id" lf-level-zero-node lf-mk-const1 swap lf-mk-app swap lf-mk-app ;
@@ -321,8 +325,8 @@ abl-most cells context-record: abl-cells
 \ an Eq.refl h2 mkCongrFun of h1 and its argument; the general build
 \ (congr.{u, v} α β f g a b h1 h2) is not supported yet.
 : lf-mk-congr ( h1 h2 -- h )
-  over abl-refl? if swap lf-term-second@ swap lf-mk-congr-arg exit then
-  dup abl-refl? 0= if lf-unported then lf-term-second@ lf-mk-congr-fun ;
+  over lf-eq-refl-app? if swap lf-term-second@ swap lf-mk-congr-arg exit then
+  dup lf-eq-refl-app? 0= if lf-unported then lf-term-second@ lf-mk-congr-fun ;
 
 \ ---- The shortcuts of AppBuilder.lean:630-660: mkOfEqTrue (of_eq_true h,
 \ or h' when h is eq_true _ h'), mkEqTrue (eq_true p h, or h' of
@@ -537,7 +541,7 @@ end-structure
   abr abr-major @ abl-infer-d abl-eq abr abr-rhs ! abr abr-alpha cell-pair! ;
 : abr-apps ( c -- e ) abr abr-alpha 6 abl-fold ;   \ mkAppN c #[α, a, motive, h1, b, h2]
 : abr-run ( -- e )
-  abr abr-major @ abl-refl? if abr abr-minor @ exit then
+  abr abr-major @ lf-eq-refl-app? if abr abr-minor @ exit then
   abr-eq! abr abr-name 2@ abr-levels 2 lf-mk-const abr-apps ;
 : abr-framed ( motive h1 h2 xt c-addr u -- e )
   abr abr-name 2! abr abr-opener ! abr abr-major ! abr abr-motive cell-pair! abr-run ;

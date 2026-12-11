@@ -242,18 +242,52 @@ T{ named x inst lf-pres-binder@ drop nip -> lf-binder-implicit }T
 T{ prop 2 bv lam x inst lf-term-second@ dup tag swap lf-term-first@ -> lf-tag-bvar 1 }T
 \ A value with a loose bound variable (plan FE1g-4: instantiateMVars of
 \ fun h => ?n h): put in as it is where no binder lies around the
-\ variable; under one Lean lifts it, not ported: unsupported. A value
-\ holding a metavariable is closed (its range by a walk).
+\ variable; under one lifted by the depth, as Lean's instantiate
+\ (simp batch 6, B): fun _ => #1 with #0 put in is fun _ => #1 again (a
+\ new node: this file shares none); under two binders #0 becomes #2. A value holding a
+\ metavariable is closed (its range by a walk).
 T{ 0 bv 0 bv lf-meta-instantiate1 swap dup tag swap lf-term-first@ -> outcome-ok lf-tag-bvar 0 }T
 : put-in? ( value -- outcome flag ) dup 0 bv swap lf-meta-instantiate1 -rot = ;
 T{ x 0 bv app put-in? -> outcome-ok true }T
-T{ prop 1 bv lam 0 bv lf-meta-instantiate1 -> -1 outcome-unsupported }T
+: bix ( t -- i ) dup tag lf-tag-bvar <> abort" no bvar" lf-term-first@ ;
+T{ prop 1 bv lam 0 bv lf-meta-instantiate1 swap parts nip bix -> outcome-ok 1 }T
+T{ prop prop 2 bv x app lam lam 0 bv inst parts nip parts nip parts swap bix swap -> 2 x }T
 prop mv-natural lf-mvar-new drop constant hole
 T{ hole x app lf-meta-loose x 1 bv app lf-meta-loose -> 0 outcome-ok 2 outcome-ok }T
 T{ 0 bv hole x app inst parts -> hole x }T
 T{ prop hole 1 bv app lam lf-meta-loose -> 1 outcome-ok }T
 \ Malformed: a term or value that is not in the store.
 T{ 99999 x lf-meta-instantiate1 x -1 lf-meta-instantiate1 -> -1 outcome-invalid -1 outcome-invalid }T
+
+\ liftLooseBVars e s d (simp batch 6, B; kernel/expr.cpp:448-467): a
+\ loose variable at or above s + depth gets d more, one below is kept;
+\ under a binder its own #0 stays and #1 (loose #0) moves. Nothing to
+\ lift (d 0, a closed term, all below s) gives e itself, the same node;
+\ through a metavariable's application (data word unknown) too.
+: lift ( e s d -- e' ) lf-meta-lift-loose ok? 0= abort" lift" ;
+: bix2 ( t -- i j ) parts bix swap bix swap ;
+100000 lf-term-capacity! drop
+T{ 0 bv 2 bv app 1 3 lift bix2 1 bv 1 1 lift bix 0 bv 1 1 lift bix -> 0 5 2 0 }T
+T{ prop 0 bv 1 bv app lam 0 2 lift parts nip bix2 -> 0 3 }T
+: kept? ( e s d -- flag ) 2 pick >r lift r> = ;
+T{ 3 bv 0 0 kept? x prop tpi 0 5 kept? 0 bv 1 bv app 2 1 kept? -> true true true }T
+T{ hole 0 bv app 0 1 lift parts bix hole x app 0 1 kept? -> hole 1 true }T
+\ Malformed: a term not in the store, a negative cutoff or amount.
+T{ 99999 0 1 lf-meta-lift-loose x -1 1 lf-meta-lift-loose x 0 -1 lf-meta-lift-loose
+   -> -1 outcome-invalid -1 outcome-invalid -1 outcome-invalid }T
+\ Resources: each heap claim of a lift refused in turn (its walk's stack
+\ and memo), and room for j new terms: full, or the same term.
+: lift-1 ( e -- e' outcome ) 0 1 lf-meta-lift-loose ;
+T{ prop 0 bv 1 bv app lam 2 bv app ' lift-1 heap-sweep swept? -> true }T
+T{ prop 0 bv 1 bv app lam 2 bv app ' lift-1 room-sweep swept? -> true }T
+\ Lifting inside an instantiation's walk (its own walk record): fun _ =>
+\ fun _ => #2 #2 with #1 put in is fun _ => fun _ => #3 #3; every heap
+\ claim of both walks refused in turn and room for j terms: full or that.
+1 bv constant bv1
+: inst-lift ( body -- t outcome ) bv1 lf-meta-instantiate1 ;
+T{ prop prop 2 bv 2 bv app lam lam inst-lift drop parts nip parts nip bix2 -> 3 3 }T
+T{ prop prop 2 bv 2 bv app lam lam ' inst-lift heap-sweep swept? -> true }T
+T{ prop prop 2 bv 2 bv app lam lam ' inst-lift room-sweep swept? -> true }T
 T{ 99999 lf-meta-loose 99999 lf-meta-head-beta -> -1 outcome-invalid -1 outcome-invalid }T
 
 \ Head beta: (fun a => a) x is x; (fun a b => b a) x y is y x; extra

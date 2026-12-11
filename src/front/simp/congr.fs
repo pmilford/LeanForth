@@ -39,13 +39,15 @@
 \   argument, eq the argument, its new value and its proof (Eq.refl
 \   when none), subsingletonInst the argument and the new instance (the
 \   old one when its type is the new class, else trySynthInstance's);
-\   the result the theorem's right side. Not supported yet: a head that
+\   the result the theorem's right side, with a cast argument its
+\   unnecessary casts removed (simp/types.fs's lf-simp-remove-casts) and
+\   no proof when no argument has one. Not supported yet: a head that
 \   is no constant or has no realized theorem (Lean's mkCongrSimpCore?,
 \   or the theorem realized in the user's file), kinds other than the
-\   theorem's, a cast argument (removeUnnecessaryCasts), an instance not
-\   found (Lean then takes congrArgs). Lean builds the theorem before
-\   the arguments are visited and, when it cannot, retries with cast and
-\   subsingleton kinds fixed; LeanForth assumes the first build
+\   theorem's, an instance not found (Lean then takes congrArgs). Lean
+\   builds the theorem before the arguments are visited and, when it
+\   cannot, retries with cast and subsingleton kinds fixed; LeanForth
+\   assumes the first build
 \   succeeds (both kinds leave a proof or an instance as it is). Then
 \   visitFn: the head simplified, and the result's proof extended
 \   through it (Result.mkEqTrans).
@@ -143,10 +145,14 @@ end-structure
 : sc-applied ( base c -- p ) over sc-vals lf-mk-app-cells swap sm-xs slab-cut ;
 : sc-auto-proof ( -- e' h )
   sm-xs slab-count sc-realized sc-thm-of 2dup sc-auto-rhs -rot sc-applied ;
+\ The theorem's right side, its casts removed when an argument is a cast
+\ (Types.lean:912), with no proof when no argument has one (917-919).
+: sc-uncast ( e h -- e' h' )
+  sc-has-cast sc-flag? if swap lf-simp-remove-casts swap then
+  sc-has-proof sc-flag? 0= if drop lf-simp-none then ;
 : sc-auto-finish ( -- ... )
   sc-simplified sc-flag? 0= if sm-act-e lf-simp-none sc-visit-fn exit then
-  sc-has-cast sc-flag? if lf-unported then
-  sc-has-proof sc-flag? if sc-auto-proof sc-visit-fn exit then
+  sc-has-proof sc-has-cast or sc-flag? if sc-auto-proof sc-uncast sc-visit-fn exit then
   sc-head-over lf-simp-none sc-visit-fn ;
 defer sc-auto-args ( -- ... )
 : sc-eq-done ( a' h frames -- ... )

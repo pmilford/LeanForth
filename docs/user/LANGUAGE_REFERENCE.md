@@ -3313,13 +3313,15 @@ each):
   a case D.17 lists as not supported yet;
 - a rewrite Lean proves with an automatic congruence theorem the
   library does not hold (Lean then makes it in the user's file), whose
-  argument kinds differ from the ones Lean computes, of a function that
-  is a local variable (its type's binder kinds are not read from the
-  shared term store), of a function whose further parameters only
-  unfolding its result type shows (`h : ¬p` applied to a proof), or
-  with a proof argument whose type the rewrite
-  changes (Lean's casts); an instance the theorem needs that is not
-  found (Lean then takes another way);
+  argument kinds differ from the ones Lean computes, or of a function
+  whose further parameters only unfolding its result type shows (`h :
+  ¬p` applied to a proof); an instance the theorem needs that is not
+  found (Lean then takes another way). A function that is a local
+  variable (`q : (a : α) → p a → Prop` in `q a h`) takes its argument
+  kinds from its type, and a proof argument whose type the rewrite
+  changes (Lean's casts, `UInt8.ofNatLT (n + 0) h`) goes through the
+  library's theorem with Lean's removeUnnecessaryCasts, as in Lean
+  (simp batch 6);
   a congruence lemma applied to more arguments than its left side has
   (an `if` applied to more arguments);
   a congruence lemma whose type holds `binderNameHint` (Lean resolves

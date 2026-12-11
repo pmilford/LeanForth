@@ -170,23 +170,39 @@ T{ s" zz.none" lfa-intern 0 lf-mk-const-id x0 lf-mk-app realized-of -> outcome-u
 T{ s" Nat.succ" lf-mk-const0 x0 lf-mk-app realized-of -> outcome-unsupported }T
 \ A cast argument (a proof whose type mentions a rewritten argument):
 \ @Fin.mk x (x + 0) h with h : x + 0 < x (kinds fixed, eq, cast), x + 0
-\ to x by definition, needs removeUnnecessaryCasts (not ported):
-\ unsupported.
+\ to x by definition, needs the automatic theorem Fin.mk.congr_simp,
+\ which this slice's data does not hold (Lean makes it in the user's
+\ file, mkCongrSimpCore?): unsupported. (removeUnnecessaryCasts, simp
+\ batch 6 A2: tests/front/simp-meta.fs and the Init cases.)
 : lt ( a b -- e ) >r >r s" LT.lt" x+0=x lf-level! lf-mk-const1 nat lf-mk-app
   s" instLTNat" lf-mk-const0 lf-mk-app r> lf-mk-app r> lf-mk-app ;
 x0 plus0 x0 lt s" hlt" binder constant hlt0
 : fin-mk ( -- e ) s" Fin.mk" lf-mk-const0 x0 lf-mk-app x0 plus0 lf-mk-app hlt0 lf-mk-app ;
 T{ with-rfl fin-mk simp-outcome -> outcome-unsupported }T
+\ The theorem's right side and proof after the arguments (sc-uncast,
+\ Types.lean:912-919), on an activation's flags set by hand: with a cast
+\ the right side's unnecessary casts are removed (Nat.succ (Eq.ndrec a
+\ (Eq.refl x)) is Nat.succ a, simp/types.fs's lf-simp-remove-casts) and,
+\ with no argument's proof, the proof dropped (none); a proof is kept,
+\ and without a cast the right side as it is.
+: rec-refl ( a -- e ) >r s" Eq.ndrec" lf-mk-const0 x0 lf-mk-app x0 lf-mk-app x0 lf-mk-app
+  r> lf-mk-app x0 lf-mk-app x0 lf-mk-eq-refl lf-mk-app ;
+: succ-cast ( -- e ) s" Nat.succ" lf-mk-const0 a0 rec-refl lf-mk-app ;
+: uncast ( flags -- e' h' ) succ-cast 1 sa-n-set sa sa-flags ! succ-cast h0 sc-uncast sm-pop ;
+T{ sc-has-cast uncast lf-simp-none? swap lf-term-second@ a0 = -> true true }T
+T{ sc-has-cast sc-has-proof or uncast h0 = swap lf-term-second@ a0 = -> true true }T
+T{ sc-has-proof uncast h0 = swap lf-term-second@ s" Eq.ndrec" head? -> true true }T
 \ visitFn: decide p j with the rule Decidable.decide = g2 (post): the
 \ arguments unchanged, the head rewritten with a proof, which Lean
 \ carries through each argument by Meta.mkCongrFun (its general build,
-\ app-builder.fs, not ported yet: unsupported). (The kinds of a
-\ variable's arguments are not read yet either, congr-thms.fs.)
+\ app-builder.fs, simp batch 5 A); then g2's application, whose kinds
+\ fun-info reads from the local g2's type in this authoring context
+\ (simp batch 6, A1): g2 (x = a) j, with a proof.
 s" Decidable.decide" decl lf-menv-type s" g2" binder constant g20
 s" Decidable.decide" lf-mk-const0 g20 lf-mk-eq s" hd" binder constant hd0
 : g-app ( g -- e ) x0 a0 lf-mk-eq lf-mk-app j0 lf-mk-app ;
-T{ with-self hd0 add-hyp s" Decidable.decide" lf-mk-const0 g-app simp-outcome
-   -> outcome-unsupported }T
+T{ with-self hd0 add-hyp s" Decidable.decide" lf-mk-const0 g-app simp lf-simp-none? swap
+   lf-meta-head g20 = -> false true }T
 
 \ ---- 1, 2. Congruence lemmas (simp/congr.fs). A constant the data does
 \ not hold has no lemma. ite p ip x x with p = q: ite_congr modifies the

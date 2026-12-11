@@ -64,8 +64,9 @@
 \ another binder's of another kind (Lean reads each local's own
 \ binderInfo, FunInfo.lean:111, 115); one not named is explicit (also a
 \ front-end pi made with another kind and no entry: the risk this rule
-\ keeps). Unsupported too where whnf makes the pis. (The importer also merges input binders that differ only in
-\ their kind, core/terms.fs: the plan row FE1c keeps that risk.)
+\ keeps). Unsupported too where whnf makes the pis. (The importer also
+\ merges input binders that differ only in their kind, core/terms.fs:
+\ the plan row FE1c keeps that risk.)
 \ Outcomes: ok; unsupported as above or where inferType or whnf is;
 \ invalid for a term that is not live; full when a store or the heap has
 \ no room. Untrusted.
