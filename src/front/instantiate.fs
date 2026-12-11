@@ -96,18 +96,13 @@ end-structure
 : in-kept? ( node depth -- flag ) in-abstracting? if drop in-solid? else in-closed? then ;
 
 \ The loose range by a walk, for a node whose data word is unknown.
-: in-loose-pending ( node walk -- child true | false )
-  over lf-term-inner? 0= if 2drop false exit then
-  over lf-term-first@ over dw-want if nip nip true exit then
-  over lf-annot? if 2drop false exit then
-  swap lf-term-second@ swap dw-want ;
 : in-loose-pair ( node walk -- range )
   over lf-term-first@ over dw-image >r swap dup lf-term-second@ rot dw-image
   swap lf-term-binder? + 0 max r> max ;
 : in-loose-build ( node walk -- range )
-  over lf-annot? if swap lf-annot-child swap dw-image exit then
+  over lf-annot? if dw-annot-image exit then
   over lf-term-binary? if in-loose-pair else drop in-leaf-range then ;
-' in-loose-build ' in-loose-pending 2constant in-loose-hooks
+' in-loose-build ' dw-want-inner 2constant in-loose-hooks
 : in-loose-walk ( -- walk ) in-loose-hooks in-state in-walk dw-on-terms ;
 : lf-meta-loose ( term -- range outcome )
   dup lf-term-root? 0= if drop -1 outcome-invalid exit then

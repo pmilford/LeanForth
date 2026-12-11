@@ -6,16 +6,16 @@
 [[fault]]
 id = "sb5f-lp-annot-leaf"
 file = "src/front/level-params.fs"
-old = '''  over dup lp-fixed? swap lf-term-inner? 0= or if 2drop false else lp-inner then ;'''
-new = '''  over dup lp-fixed? swap lf-term-binary? 0= or if 2drop false else lp-inner then ;'''
+old = '''  over lp-fixed? if 2drop false else dw-want-inner then ;'''
+new = '''  over lp-fixed? if 2drop false else dw-want-binary then ;'''
 test = "$GFORTH tests/front/meta.fs"
 reason = "an annotation as a leaf: List.length._sunfold's recursive call keeps List.length.{u_1}"
 
 [[fault]]
 id = "sb5f-lp-annot-key-lost"
 file = "src/front/level-params.fs"
-old = '''  over lf-annot-child swap dw-image swap lf-meta-annot-over lp-remapped ;'''
-new = '''  over lf-annot-child swap dw-image nip ;'''
+old = '''  over swap dw-annot-image swap lf-meta-annot-over lp-remapped ;'''
+new = '''  dw-annot-image ;'''
 test = "$GFORTH tests/front/meta.fs"
 reason = "the annotation dropped from the image (its key lost), where Lean keeps the mdata"
 
@@ -94,3 +94,44 @@ old = ''': lf-meta-param ( i -- kind prop ) fi-param fp-kind cell-pair@ ;   \ fp
 new = ''': lf-meta-param ( i -- kind prop ) fi-param fp-prop cell-pair@ ;   \ fp-prop next'''
 test = "$GFORTH tests/front/simp-meta.fs"
 reason = "the pair read one field on: the proposition flag as the kind, the free variable as the flag"
+
+# ---- The re-check of the fixes (2026-12-10), R1, R2 and R4
+[[fault]]
+id = "sb5f2-propext-only-full-thrown"
+file = "src/front/simp/congr.fs"
+old = '''  sc-iff? 0= if true exit then ['] lf-mk-propext 1 1 lf-meta-try dup if exit then 0 swap ;'''
+new = '''  sc-iff? 0= if true exit then ['] lf-mk-propext 1 1 lf-meta-catch dup outcome-full = if lf-must then ok? dup if exit then nip 0 swap ;'''
+test = "$GFORTH tests/front/tactics/simp-3/test.fs"
+reason = "every failure of propext but full read as Lean's catch (the next lemma): fuel spent or unsupported answers none (the re-check's O3, R1)"
+
+[[fault]]
+id = "sb5f2-lp-annot-full-lost"
+file = "src/front/level-params.fs"
+old = '''  over swap dw-annot-image swap lf-meta-annot-over lp-remapped ;'''
+new = '''  over swap dw-annot-image swap lf-meta-annot-over drop ;'''
+test = "$GFORTH tests/front/meta.fs"
+reason = "an annotation the term store has no room for leaves the walk going, its image -1 (the re-check's O4, R2)"
+
+[[fault]]
+id = "sb5f2-want-inner-leaf"
+file = "src/front/dag-walk.fs"
+old = '''  over lf-annot? if swap lf-annot-child swap dw-want else dw-want-binary then ;'''
+new = '''  dw-want-binary ;'''
+test = "$GFORTH tests/front/front.fs"
+reason = "dw-want-inner stops at an annotation: its child's image is read before it is made"
+
+[[fault]]
+id = "sb5f2-want-inner-key"
+file = "src/front/dag-walk.fs"
+old = '''  over lf-annot? if swap lf-annot-child swap dw-want else dw-want-binary then ;'''
+new = '''  over lf-annot? if swap lf-annot-key swap dw-want else dw-want-binary then ;'''
+test = "$GFORTH tests/front/front.fs"
+reason = "dw-want-inner walks an annotation's key, a term it is not, in place of its child"
+
+[[fault]]
+id = "sb5f2-annot-image-own"
+file = "src/front/dag-walk.fs"
+old = ''': dw-annot-image ( annot walk -- image ) swap lf-annot-child swap dw-image ;'''
+new = ''': dw-annot-image ( annot walk -- image ) dw-image ;'''
+test = "$GFORTH tests/front/front.fs"
+reason = "dw-annot-image reads the annotation's own state (under way), not its child's image"

@@ -990,6 +990,20 @@ T{ outcome-ok rd-walk dw-outcome !  7 true rd-walk dw-made rd-walk dw-ok? -> 7 t
 T{ false rd-walk dw-made rd-walk dw-outcome @ -> 0 outcome-full }T
 T{ outcome-unknown rd-walk dw-outcome !  false rd-walk dw-made rd-walk dw-outcome @
    -> 0 outcome-unknown }T
+\ dw-want-inner and dw-annot-image (re-check R4 of simp batch 5): a walk
+\ that enters annotations walks an annotation's child, never its key, and
+\ gives the annotation the child's image (here plus 1000); every node is
+\ made once (rd-made counts them).
+variable rd-made
+: rd-in-build ( node walk -- n )
+  1 rd-made +! over lf-annot? if dw-annot-image 1000 + else rd-build then ;
+' rd-in-build ' dw-want-inner 2constant rd-in
+: rd-in-run ( term -- n made outcome )
+  0 rd-made ! rd-in rd-walk dw-on-terms dw-run rd-made @ swap ;
+: rd-annot ( t key -- t' ) lf-annot ok? 0= abort" annot" ;
+T{ 1 rd-bv 2 rd-bv app lf-annot-match-alt rd-annot 3 rd-bv app rd-in-run
+   -> 10123 6 outcome-ok }T
+T{ 4 rd-bv lf-annot-match rd-annot rd-in-run -> 1004 2 outcome-ok }T
 \ lf-meta-app-head (meta-spine.fs): Lean's getAppFn, down the first parts.
 T{ 1 rd-bv 2 rd-bv app 3 rd-bv app lf-meta-app-head rd-leaf 6 rd-bv dup lf-meta-app-head = -> 1 true }T
 \ lf-fvar-mvar-tag? (core/mvar-leaves.fs, reuse-b): a free variable's and

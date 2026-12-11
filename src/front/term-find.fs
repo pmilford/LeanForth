@@ -51,12 +51,10 @@ end-structure
 \ is its own answer or its parts'.
 : tf-build-node ( node walk -- 0|1 )
   over lf-term-binary? if over tf-leaf >r dw-part-images r> or or else drop tf-leaf then ;
-\ With annotations entered: an annotation's child is its one part, the
-\ child's image its own.
-: tf-pending-in ( node walk -- child true | false )
-  over lf-annot? if swap lf-annot-child swap dw-want else dw-want-binary then ;
+\ With annotations entered (dag-walk.fs's dw-want-inner): an annotation's
+\ child is its one part, the child's image its own.
 : tf-build-in ( node walk -- 0|1 )
-  over lf-annot? if swap lf-annot-child swap dw-image else tf-build then ;
+  over lf-annot? if dw-annot-image else tf-build then ;
 : tf-run ( term x xt build pending -- flag outcome )
   tf tf-walk dw-on-terms drop tf tf-test ! tf tf-x ! tf tf-walk dw-run swap 0<> swap ;
 : lf-term-holds-with? ( term x xt -- flag outcome )
@@ -66,7 +64,7 @@ end-structure
 : lf-term-holds-node? ( term xt -- flag outcome )
   ['] tf-bare ['] tf-build-node ['] dw-want-binary tf-run ;
 : lf-term-holds-through? ( term xt -- flag outcome )
-  ['] tf-bare ['] tf-build-in ['] tf-pending-in tf-run ;
+  ['] tf-bare ['] tf-build-in ['] dw-want-inner tf-run ;
 \ A test that fails itself (a level walk refused, say) ends its walk with
 \ that outcome, the first kept: the walk's answer is then that failure.
 : lf-term-find-refuse ( outcome -- ) tf tf-walk dw-refuse ;

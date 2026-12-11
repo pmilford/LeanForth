@@ -74,23 +74,23 @@ reason = "hasBinderNameHint stops at an annotation: a hint only inside one is no
 [[fault]]
 id = "tf-pending-in-opaque"
 file = "src/front/term-find.fs"
-old = '''  over lf-annot? if swap lf-annot-child swap dw-want else dw-want-binary then ;'''
-new = '''  dw-want-binary ;'''
+old = '''  ['] tf-bare ['] tf-build-in ['] dw-want-inner tf-run ;'''
+new = '''  ['] tf-bare ['] tf-build-in ['] dw-want-binary tf-run ;'''
 test = "$GFORTH tests/front/binder-hint.fs"
 reason = "an annotation's child never walked before the annotation's image is read"
 
 [[fault]]
 id = "tf-pending-in-key-walked"
-file = "src/front/term-find.fs"
+file = "src/front/dag-walk.fs"
 old = '''  over lf-annot? if swap lf-annot-child swap dw-want else dw-want-binary then ;'''
 new = '''  over lf-annot? if dw-want-parts else dw-want-binary then ;'''
 test = "$GFORTH tests/front/binder-hint.fs"
-reason = "tf-pending-in uses dw-want-parts: an annotation walked as a binary node, its key read as a term and shown to the test (second re-check S1, the reviewer's F2)"
+reason = "the through-walk's pending word (tf-pending-in, now dag-walk.fs's dw-want-inner) uses dw-want-parts: an annotation walked as a binary node, its key read as a term and shown to the test (second re-check S1, the reviewer's F2)"
 
 [[fault]]
 id = "tf-build-in-leaf"
 file = "src/front/term-find.fs"
-old = '''  over lf-annot? if swap lf-annot-child swap dw-image else tf-build then ;'''
+old = '''  over lf-annot? if dw-annot-image else tf-build then ;'''
 new = '''  tf-build ;'''
 test = "$GFORTH tests/front/binder-hint.fs"
 reason = "an annotation's image is the test on the annotation itself, not its child's: a hint inside one is missed"

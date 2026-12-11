@@ -4,7 +4,9 @@
 \ (also when the mark's close is refused), deep levels and full stores. Every T{ }T checks the data stack's depth.
 \ tests/front/check_meta.py compares the same cases with pinned Lean.
 \ Nothing here checks or accepts a theorem.
+include ../support/heap-watch.fs
 require ../support/tester.fs
+include ../support/meta-sweeps.fs
 require ../../src/load/front.fs
 require ../../src/front/level-defeq.fs
 require ../../src/front/instantiate.fs
@@ -401,6 +403,19 @@ cuv lf-annot-match-alt ann x app constant ann-cuv
 T{ ann-cuv 2 ilp swap parts drop dup lf-annot-key swap lf-annot-child dup 0 clevel swap 1 clevel
    -> outcome-ok lf-annot-match-alt one la }T
 T{ x lf-annot-match ann dup 2 ilp drop = ann-cuv dup 0 ilp drop = -> true true }T
+\ With room for j new terms, every j in turn (meta-sweeps.fs): the answer,
+\ or full with no image (-1) when a rebuild, the annotation's among them,
+\ is refused (re-check R2 of simp batch 5, fault sb5f2-lp-annot-full-lost).
+\ An answer is compared by its shape, the annotation of key match-alt
+\ over C.{1, ?la} applied to x (term-eqv.fs compares two annotations as
+\ leaves, by node, and each run makes a new one).
+: no-image? ( x outcome -- flag ) outcome-full = swap -1 = and ;
+: cuv-1a? ( t -- flag ) dup 0 clevel one = swap 1 clevel la = and ;
+: ann-1a? ( t -- flag ) dup lf-annot-key lf-annot-match-alt = swap lf-annot-child cuv-1a? and ;
+: ann-ok? ( t -- flag ) parts x = swap ann-1a? and ;
+: p-ilp ( e -- x outcome )
+  2 ilp dup ok? if swap ann-ok? swap exit then 2dup no-image? 0= if drop outcome-invalid then ;
+T{ ann-cuv p-ilp ann-cuv ' p-ilp room-sweep swept? -> true outcome-ok true }T
 T{ u sort-of dup 0 ilp drop = -> true }T
 \ No names: Sort (max u u) is kept as it is (Lean's empty-list test), but
 \ the Level version simplifies it (Lean has no such test there).

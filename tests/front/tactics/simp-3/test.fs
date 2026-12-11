@@ -327,6 +327,16 @@ T{ 0 refl-p ' sc-iff-proof with-iff swap s" propext" head? -> 0 true true }T
   swap lf-term-sharing! sc-acts slab-count ;
 T{ iff-full -> outcome-full 1 }T
 T{ lf-simp-parts-reset sc-acts slab-count -> 0 }T
+\ Every other failure of propext passes on as well, never false (re-check
+\ R1 of 2026-12-10): unification out of fuel (exhausted), a proof that
+\ is a metavariable (unsupported, as mkIffOfEq's above).
+iff-pq mv-natural lf-mvar-new made constant m-iff
+: iff-starved-in ( -- ) 1 lf-defeq-fuel! 0 refl-p ['] sc-iff-proof with-iff ;
+: iff-mvar-in ( -- ) 0 m-iff ['] sc-iff-proof with-iff ;
+: iff-thrown ( xt -- outcome n )
+  catch 0 lf-defeq-fuel! lf-meta-outcome sc-acts slab-count lf-simp-parts-reset ;
+T{ ' iff-starved-in iff-thrown ' iff-mvar-in iff-thrown
+   -> outcome-exhausted 1 outcome-unsupported 1 }T
 
 \ ---- 1. Through the tactic's text (each run a new authoring run: the
 \ locals above are gone after it): the target ∀ a, a + 0 = a

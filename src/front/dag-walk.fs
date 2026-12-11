@@ -14,9 +14,12 @@
 \     true | false ) gives the child when it is one, dw-want2 ( a b walk --
 \     child true | false ) the first of two, dw-want-parts ( node walk --
 \     child true | false ) the first of a binary term's two parts), nodes
-\     below the size only;
+\     below the size only; dw-want-binary ( node walk -- child true |
+\     false ) and dw-want-inner (the same entering annotations: an
+\     annotation's child, never its key) are whole pending words;
 \   build ( node walk -- image )  the image, from the children's (dw-image,
-\     dw-part-images ( node walk -- i1 i2 ) for a binary term's parts);
+\     dw-part-images ( node walk -- i1 i2 ) for a binary term's parts,
+\     dw-annot-image ( annot walk -- image ) for an annotation's child);
 \     it may end the walk with dw-refuse ( outcome walk -- ), or with
 \     dw-made ( x true | false walk -- x ) when a result needed room.
 \ dw-on-terms and dw-on-levels ( build pending walk -- walk ) set a walk's
@@ -42,6 +45,7 @@ require ../lib/bytes.fs
 require ../lib/memo.fs
 require ../core/terms.fs
 require ../core/levels.fs
+require ../core/annotations.fs
 
 16 constant dw-first-room
 begin-structure /dw
@@ -94,6 +98,11 @@ end-structure
 \ A pending word of a walk down binary terms only: a leaf has no child.
 : dw-want-binary ( node walk -- child true | false )
   over lf-term-binary? if dw-want-parts else 2drop false then ;
+\ A pending word of a walk that enters annotations (core/annotations.fs,
+\ as Lean's walks go through mdata): an annotation's one part is its
+\ child, never its key; a binary term's are its two parts.
+: dw-want-inner ( node walk -- child true | false )
+  over lf-annot? if swap lf-annot-child swap dw-want else dw-want-binary then ;
 \ Never met: neither under way nor made; a node beyond the memo counts as
 \ new, so pushing it ends the walk invalid.
 : dw-new? ( node walk -- flag ) 2dup dw-in? if dw-state 0= else 2drop true then ;
@@ -102,6 +111,8 @@ end-structure
 \ step after dw-want-parts).
 : dw-part-images ( node walk -- i1 i2 )
   over lf-term-second@ over dw-image >r swap lf-term-first@ swap dw-image r> ;
+\ An annotation's child's image (the build step after dw-want-inner).
+: dw-annot-image ( annot walk -- image ) swap lf-annot-child swap dw-image ;
 \ A build step's result that needed room ( x true | false ): x, or a
 \ full walk and the image 0.
 : dw-made ( x true | false walk -- x )

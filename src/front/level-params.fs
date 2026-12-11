@@ -117,10 +117,8 @@ end-structure
 \ data word shows no parameter.
 : lp-refuse ( outcome -- ) lp-state lp-dw dw-refuse ;
 : lp-fixed? ( node -- flag ) lf-term-no-params? ;
-: lp-inner ( node walk -- child true | false )
-  over lf-annot? if swap lf-annot-child swap dw-want else dw-want-parts then ;
 : lp-pending ( node walk -- child true | false )
-  over dup lp-fixed? swap lf-term-inner? 0= or if 2drop false else lp-inner then ;
+  over lp-fixed? if 2drop false else dw-want-inner then ;
 
 \ Images of a binary node: rebuilt, with its binder's name, when a part
 \ changes.
@@ -145,7 +143,7 @@ end-structure
     lf-tag-constant of lp-const-build endof endcase ;
 \ An annotation over its child's image, with its key (offset-walk.fs).
 : lp-annot-build ( node walk -- image )
-  over lf-annot-child swap dw-image swap lf-meta-annot-over lp-remapped ;
+  over swap dw-annot-image swap lf-meta-annot-over lp-remapped ;
 : lp-inner-build ( node walk -- image )
   over lf-annot? if lp-annot-build else lp-pair-build then ;
 : lp-build ( node walk -- image )
