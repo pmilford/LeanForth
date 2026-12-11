@@ -5,7 +5,9 @@
 \ whose type's binders are named, the second depending on the first. getFunInfo reads each
 \ binder's kind from v3's type, as Lean's forallBoundedTelescope; LeanForth refused the named
 \ entries until the authoring run's store, which shares no node, let them be read. Then
-\ not_exists twice; pinned Lean's terms, twins.lean.)
+\ not_exists twice; pinned Lean's terms, twins.lean.) Without Init's equation layer it
+\ stops not supported yet (99; the default run of make reference-simp-init, 2026-12-11).
+\ Needs: eqns
 \ Expect: accepted
 theorem case_dep_local
   universe u
