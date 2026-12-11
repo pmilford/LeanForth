@@ -129,7 +129,7 @@ end-structure
 
 \ ---- The telescope: per parameter (kind, prop, free variable).
 : fi-param ( i -- a ) fi-params slab-at ;
-: lf-meta-param ( i -- kind prop ) fi-param dup fp-kind @ swap fp-prop @ ;
+: lf-meta-param ( i -- kind prop ) fi-param fp-kind cell-pair@ ;   \ fp-prop next
 : fi-x ( i -- x ) fi-param fp-x @ ;
 : lf-param-ho? ( i -- flag ) fi-param fp-ho @ ;
 : lf-param-ho-dep? ( i -- flag ) fi-param fp-ho-dep @ ;

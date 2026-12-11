@@ -90,7 +90,7 @@ reason = "isDefEqArgs reads the messy flag as the parameter's proposition flag"
 [[fault]]
 id = "sb5f-fi-prop-field"
 file = "src/front/fun-info.fs"
-old = ''': lf-meta-param ( i -- kind prop ) fi-param dup fp-kind @ swap fp-prop @ ;'''
-new = ''': lf-meta-param ( i -- kind prop ) fi-param dup fp-kind @ swap fp-x @ ;'''
+old = ''': lf-meta-param ( i -- kind prop ) fi-param fp-kind cell-pair@ ;   \ fp-prop next'''
+new = ''': lf-meta-param ( i -- kind prop ) fi-param fp-prop cell-pair@ ;   \ fp-prop next'''
 test = "$GFORTH tests/front/simp-meta.fs"
-reason = "a parameter's proposition flag read from its free-variable field"
+reason = "the pair read one field on: the proposition flag as the kind, the free variable as the flag"
