@@ -3,6 +3,9 @@
 \ (simp batch 5 A: Exists's congruence lemma exists_prop_congr is an Iff, its hypotheses
 \ Iffs (mkIffOfEq), the first's right side q' h with an argument; Nat.mul_one rewrites
 \ with a proof; the lemma's proof goes through propext; then exists_prop and iff_self.)
+\ Without Init's equation layer a lemma met on ∃ _ : a = b, b = a has a proof the plain
+\ export lacks (theorems.fs lf-simp-thm-usable: an undecoded proof), so it stops there (99).
+\ Needs: eqns
 \ Expect: accepted
 theorem case_exists_prop_congr
   Nat implicit: a  Nat implicit: b

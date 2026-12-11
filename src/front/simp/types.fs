@@ -105,7 +105,8 @@ end-structure
 \ (fun x : α => βx) f fe fh a (app-builder.fs's lf-pi-lam).
 : st-a-type ( -- α ) st-ae lf-infer! ;
 : st-f ( -- f ) st-e lf-term-first@ ;
-: st-pi ( -- pi ) st-f lf-infer! lf-whnf-d! dup lf-term-pi? 0= outcome-rejected and lf-must ;
+: st-pi ( -- pi )
+  st-f lf-infer! lf-whnf-d! dup lf-term-pi? 0= outcome-rejected and lf-must ;
 : st-cfun-c ( -- c )
   s" congrFun" st-a-type lf-level! st-beta lf-level! 2 lf-mk-const st-a-type lf-mk-app ;
 : st-cfun ( -- h )
