@@ -1,0 +1,29 @@
+# Planted faults of the fixes after the Forth review of simp batch 5: universe-parameter
+# instantiation through smart-unfolding annotations (B1; Lean's instantiateLevelParams goes
+# through mdata), the shared binary-or-annotation test, and the review's m1, m2, L1 and L2.
+
+# ---- level-params.fs (B1)
+[[fault]]
+id = "sb5f-lp-annot-leaf"
+file = "src/front/level-params.fs"
+old = '''  over dup lp-fixed? swap lf-term-inner? 0= or if 2drop false else lp-inner then ;'''
+new = '''  over dup lp-fixed? swap lf-term-binary? 0= or if 2drop false else lp-inner then ;'''
+test = "$GFORTH tests/front/meta.fs"
+reason = "an annotation as a leaf: List.length._sunfold's recursive call keeps List.length.{u_1}"
+
+[[fault]]
+id = "sb5f-lp-annot-key-lost"
+file = "src/front/level-params.fs"
+old = '''  over lf-annot-child swap dw-image swap lf-meta-annot-over lp-remapped ;'''
+new = '''  over lf-annot-child swap dw-image nip ;'''
+test = "$GFORTH tests/front/meta.fs"
+reason = "the annotation dropped from the image (its key lost), where Lean keeps the mdata"
+
+# ---- annotations.fs (the shared test)
+[[fault]]
+id = "sb5f-inner-binary-only"
+file = "src/core/annotations.fs"
+old = ''': lf-term-inner? ( t -- flag ) dup lf-term-binary? swap lf-annot? or ;'''
+new = ''': lf-term-inner? ( t -- flag ) lf-term-binary? ;'''
+test = "$GFORTH tests/front/meta.fs"
+reason = "walks that carry annotations (instantiate, level parameters) stop at one"

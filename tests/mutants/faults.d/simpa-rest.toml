@@ -33,8 +33,8 @@ reason = "the hint replaced by its binder argument b instead of its last argumen
 [[fault]]
 id = "bh-annotation-opaque"
 file = "src/front/binder-hint.fs"
-old = '''drop dup lf-term-binary? swap lf-annot? or 0= ;'''
-new = '''drop lf-term-binary? 0= ;'''
+old = ''': bh-leaf? ( node depth -- flag ) drop lf-term-inner? 0= ;'''
+new = ''': bh-leaf? ( node depth -- flag ) drop lf-term-binary? 0= ;'''
 test = "$GFORTH tests/front/binder-hint.fs"
 reason = "an annotation kept as a leaf: a hint under it is not resolved (Lean's mdata case goes into it)"
 
