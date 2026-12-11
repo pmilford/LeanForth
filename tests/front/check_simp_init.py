@@ -55,7 +55,12 @@ helper theorem other than Lean's, accepted where
 Lean's re-run fails, and accepted with a statement LeanForth elaborates differently from
 Lean's (the dumped types differ): simp-init.lean writes a text only when pinned Lean reads
 its Lean twin as the theorem's own statement (review of simp group 4, M2), so a difference
-is LeanForth's elaborator's. The report goes to WORK/report.json and standard output.
+is LeanForth's elaborator's. A fifth (review of simp batch 5, M1): rejected where Lean
+closes it, a definite answer of the proof (an error that does not say "not supported yet",
+at the `:= by` line or the tactic's, or a run with no error recorded) on a theorem Lean's
+re-run closes; each is printed, and one not in ALLOW (tests/front/simp-init-rejected.txt,
+one Lean name and its reason a line) fails the run. The report goes to WORK/report.json and
+standard output.
 """
 import collections
 import json
@@ -68,7 +73,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 GFORTH = os.environ.get("GFORTH", "gforth")
 FRAME = re.compile(r"^\s*(\S+\.fs):(\d+):\d+:\s+\d+\s+\$[0-9A-Fa-f]+\s+(\S+)")
-ERROR = re.compile(r"error (\d+) at line:col (\d+):\d+")
+ERROR = re.compile(r"error (\d+) at line:col (\d+):\d+(.*)")   # its line's rest: the message
+UNSUPPORTED = "not supported yet"   # each unsupported outcome's message (src/author/errors.fs)
 WHY = re.compile(r"<why>(.*?)</why>")   # lf-defeq-why at the first unsupported throw
 SIMPROC = re.compile(r"<simproc>(.*?)</simproc>")   # lf-simproc-why: the simproc tried last
 NAME = r"(si_\d+|case_\w+)"   # a text's theorem, or a fixed case's
@@ -283,10 +289,11 @@ def lean_rows(path):
     return [r for r in rows if r.get("shape") in SHAPES]
 
 
-def by_shape(rows, names, k, bugs, unsupported_names):
-    """Per shape: N, written, K, different (accepted with a term or helper other than Lean's) and
-    not supported yet, with its reasons (UNSUPPORTED_NAMES: each text's reason; simp family
-    slice 3c: simpa's one-liners counted beside simp's)."""
+def by_shape(rows, names, k, bugs, unsupported_names, rejections):
+    """Per shape: N, written, K, different (accepted with a term or helper other than Lean's),
+    rejected where Lean closes it (REJECTIONS, review of simp batch 5, M1) and not supported
+    yet, with its reasons (UNSUPPORTED_NAMES: each text's reason; simp family slice 3c:
+    simpa's one-liners counted beside simp's)."""
     out = collections.OrderedDict()
     for shape in SHAPES:
         mine = [r for r in rows if r["shape"] == shape]
@@ -296,6 +303,7 @@ def by_shape(rows, names, k, bugs, unsupported_names):
                       "K": sum(1 for n in written if n in k),
                       "different": sum(1 for n in written for b in bugs if b.startswith(f"{n} ")
                                        and "other than Lean's" in b),
+                      "rejected": sum(1 for n in written if n in rejections),
                       "unsupported": sum(why.values()), "reasons": dict(why.most_common())}
     return out
 
@@ -314,9 +322,10 @@ def write_texts(rows, work):
 
 
 def phase1(export, data, work):
-    """tests/front/simp-init.fs over the list: {name: (code, line, frames, step, simproc)},
-    code 0 for ok, step the unifier's lf-defeq-why at the first unsupported throw and simproc
-    the simproc tried last then (each empty if none)."""
+    """tests/front/simp-init.fs over the list: {name: (code, line, frames, step, simproc,
+    unsupported)}, code 0 for ok, step the unifier's lf-defeq-why at the first unsupported
+    throw and simproc the simproc tried last then (each empty if none), unsupported whether
+    the error's message says not supported yet."""
     words = f's" {export}" s" {data}" s" {work / "list.txt"}" simp-init-run bye'
     done = subprocess.run([GFORTH, "tests/front/simp-init.fs", "-e", words], cwd=ROOT,
                           stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=3600)
@@ -330,16 +339,44 @@ def phase1(export, data, work):
             continue
         name = pathlib.Path(head[1]).stem
         if head[0] == "ok":
-            out[name] = (0, 0, [], "", "")
+            out[name] = (0, 0, [], "", "", False)
         elif head[0] == "thrown":
-            out[name] = (-1, 0, [], "", "")
+            out[name] = (-1, 0, [], "", "", False)
         else:
             m = ERROR.search(record)
             frames = [(f.group(1), int(f.group(2)), f.group(3)) for f in map(FRAME.match, record.splitlines()) if f]
             w, p = WHY.search(record), SIMPROC.search(record)
             step, simproc = (w.group(1) if w else ""), (p.group(1) if p else "")
-            out[name] = ((int(m.group(1)), int(m.group(2)), frames, step, simproc) if m
-                         else (-2, 0, frames, step, simproc))
+            out[name] = ((int(m.group(1)), int(m.group(2)), frames, step, simproc,
+                          UNSUPPORTED in m.group(3)) if m
+                         else (-2, 0, frames, step, simproc, False))
+    return out
+
+
+NOT_RUN = (-3, 0, [], "", "", False)   # a text phase 1 gave no answer
+
+
+def rejected(code, line, by_simp, unsupported):
+    """Whether a text's answer is a definite rejection of its proof (review of simp batch 5,
+    M1): an error that is not "not supported yet", at the `:= by` line (Lean's unsolved goals
+    point at by) or the tactic's (BY_SIMP), or with no line (a throw, no error read, no run);
+    an error on an earlier line is the statement's."""
+    return code != 0 and not unsupported and (line <= 0 or line >= by_simp - 1)
+
+
+ALLOW = ROOT / "tests/front/simp-init-rejected.txt"
+
+
+def allowed(text):
+    """The allow file's text: {Lean theorem name: reason}, a line "NAME REASON" each ('#' starts
+    a comment line); a name without a reason fails the run."""
+    out = {}
+    for line in text.splitlines():
+        if line.strip() and not line.startswith("#"):
+            name, _, why = line.strip().partition(" ")
+            if not why.strip():
+                raise Failure(f"{ALLOW}: {name} has no reason")
+            out[name] = why.strip()
     return out
 
 
@@ -360,8 +397,8 @@ def parts(names, size=PART_TEXTS):
 
 def phase2(names, ran, snapshot, data, work):
     """bin/leanforth's check of the texts that ran, in parts (WORK/ran-K.lf, parts), a text that
-    stops taken out of its part: {name: (verdict, type, value, helpers)} and {name: (code, line)}
-    for the ones taken out. A part that reaches the declaration capacity fails the run."""
+    stops taken out of its part: {name: (verdict, type, value, helpers)} and {name: (code, line,
+    unsupported)} for the ones taken out. A part that reaches the declaration capacity fails the run."""
     checked, stopped, logs = {}, {}, []
     for k, part in enumerate(parts(list(ran))):
         out = check_part(part, work / f"ran-{k}.lf", snapshot, data, work, stopped)
@@ -402,14 +439,14 @@ def check_part(left, path, snapshot, data, work, stopped):
         stale = next((s for s in STALE if s in out), None)
         if stale:
             raise Failure(f"{snapshot} is not this build's snapshot ({stale}); make parallel-init")
-        m = re.search(r"not checked: error (\d+) at line:col (\d+):", out)
+        m = re.search(r"not checked: error (\d+) at line:col (\d+):(.*)", out)
         if not m:
             unanswered(done.returncode, out, left, path)
             break
         if int(m.group(1)) == ENTRIES_FULL:
             raise Failure(f"{path}: error {ENTRIES_FULL}, the declaration capacity; lower PART_TEXTS")
         bad, line = theorem_at(left, work, int(m.group(2)))
-        stopped[bad] = (int(m.group(1)), line)
+        stopped[bad] = (int(m.group(1)), line, UNSUPPORTED in m.group(3))
         left.remove(bad)
     return out
 
@@ -515,6 +552,7 @@ def self_test(work):
     if judged(row, entry) != "k" or any(judged(row, helpers_named("si_0001", ("accepted", row["type"],
                                                    row["term"], h))) != "other helper" for h in wrong):
         raise Failure("harness self-test: a helper theorem other than Lean's is not seen")
+    rejections_self_test()
     path = work / "self-test.lf"
     path.write_text(SELF_TEST_LF, encoding="utf-8")
     argv = [GFORTH, "src/main.fs", "tests/front/elab-dump.fs", "-e", "cli-dump-kinds (bye)",
@@ -525,6 +563,29 @@ def self_test(work):
     if "st_kinds type (pi i " not in done.stdout + done.stderr:
         raise Failure("harness self-test: cli-dump-kinds prints no implicit kind:\n"
                       + done.stdout + done.stderr)
+
+
+def rejections_self_test():
+    """A definite rejection of the proof is seen, and nothing else is (review of simp batch 5,
+    M1): si_0052's unsolved goals at `by` (line 5 of a by-simp on line 6) and an error at the
+    tactic are; a "not supported yet" anywhere, a statement's error, ok, are not; a throw or
+    no answer is. The error line's message is read, and the allow file needs its reasons."""
+    record = "error x.lf error 89 at line:col 5:4 (token `by`): unsolved goals\nv1 : Int"
+    m = ERROR.search(record)
+    unsup = ERROR.search("error 99 at line:col 6:3 (token `by-simp`): not supported yet: a case")
+    cases = [((89, 5, 6, UNSUPPORTED in m.group(3)), True), ((500, 6, 6, False), True),
+             ((99, 6, 6, UNSUPPORTED in unsup.group(3)), False), ((93, 6, 6, True), False),
+             ((96, 3, 6, False), False), ((0, 0, 6, False), False), ((-1, 0, 6, False), True),
+             (NOT_RUN[:2] + (6, False), True), ((89, 4, 6, False), False)]
+    if [rejected(*a) for a, _ in cases] != [want for _, want in cases] or m.group(1, 2) != ("89", "5"):
+        raise Failure("harness self-test: a rejection where Lean closes the goal is misread")
+    if allowed("# a comment\n\nList.foo the reason, kept whole\n") != {"List.foo": "the reason, kept whole"}:
+        raise Failure("harness self-test: the allow file is misread")
+    try:
+        allowed("List.foo\n")
+    except Failure:
+        return
+    raise Failure("harness self-test: an allowed rejection without a reason passes")
 
 
 def main(argv):
@@ -546,13 +607,13 @@ def main(argv):
     k, bugs, other_statement, unwritten = [], [], [], collections.Counter()
     helpers_equal = 0
     unsupported, errors, not_accepted = collections.Counter(), collections.Counter(), []
-    unsupported_names = {}
+    unsupported_names, rejections = {}, {}
     detail = {}
     for row in rows:
         if not row.get("lf"):
             unwritten[row.get("lf_why", "a harness error of the Lean run")] += 1
     for n, row in names.items():
-        code, line, frames, step, simproc = ran1.get(n, (-3, 0, [], "", ""))
+        code, line, frames, step, simproc, unsup = ran1.get(n, NOT_RUN)
         by_simp = row["lf"].count("\n") - 1
         if n in checked:
             verdict = judged(row, helpers_named(n, checked[n]))
@@ -574,9 +635,11 @@ def main(argv):
                 helpers_equal += len(lean_helpers(row))
             continue
         if n in stopped:
-            code, line = stopped[n]
+            code, line, unsup = stopped[n]
             frames = []
             detail[n] = f"phase 2 error {code}"
+        if row.get("closed") and rejected(code, line, by_simp, unsup):
+            rejections[n] = f"{row['name']}: error {code} at line {line}"
         if code == 99 and line == by_simp:
             why = reason(frames, step, simproc)
             unsupported[why] += 1
@@ -589,12 +652,16 @@ def main(argv):
             detail.setdefault(n, f"error {code} at the {where}")
     bugs += case_bugs(cases, ran1, checked, stopped)
     bugs += [f"simproc record {d}" for d in simprocs_listed(data)]
+    allow = allowed(ALLOW.read_text(encoding="utf-8"))
+    bugs += [f"{n} {why}: rejected where Lean closes it (not in {ALLOW.name})"
+             for n, why in rejections.items() if names[n]["name"] not in allow]
     lean_closed = sum(1 for r in rows if r.get("closed"))
     groups = collections.Counter()
     for why, count in unsupported.items():
         groups[group(why)] += count
-    shapes = by_shape(rows, names, set(k), bugs, unsupported_names)
+    shapes = by_shape(rows, names, set(k), bugs, unsupported_names, rejections)
     report.update(N=len(rows), L=lean_closed, written=len(names), K=len(k), bugs=bugs,
+                  rejected=rejections,
                   shapes=shapes, unsupported=sum(unsupported.values()), unsupported_by_reason=dict(unsupported.most_common()),
                   unsupported_groups=dict(groups.most_common()), errors=dict(errors.most_common()),
                   statement_differs=len(other_statement), not_accepted=not_accepted,
@@ -609,7 +676,8 @@ def main(argv):
           f"{len(rows) - len(names)} cannot be written")
     for shape, c in shapes.items():
         print(f"  shape {shape}: N {c['N']}, written {c['written']}, equal {c['K']}, different "
-              f"{c['different']}, not supported yet {c['unsupported']}")
+              f"{c['different']}, rejected where Lean closes it {c['rejected']}, not supported "
+              f"yet {c['unsupported']}")
         if shape in WORD:   # the few of the newer shapes by reason (all shapes' in report.json)
             for why, count in c["reasons"].items():
                 print(f"    {count:4d}  {why}")
@@ -627,6 +695,11 @@ def main(argv):
           f"{sum(1 for b in bugs if 'helper theorem other than' in b)} with a different helper "
           f"theorem ({helpers_equal} helpers equal to Lean's: universe parameters, type, value); "
           f"{sum(1 for b in bugs if 'fails' in b)} accepted where Lean's re-run fails")
+    print(f"  {len(rejections)} rejected where Lean closes it ({ALLOW.name} allows "
+          f"{sum(1 for n in rejections if names[n]['name'] in allow)})")
+    for n, why in rejections.items():
+        listed = allow.get(names[n]["name"])
+        print(f"    {n} {why}" + (f" (allowed: {listed})" if listed else ""))
     if bugs or not_accepted:
         for b in bugs + [f"{n}: not accepted by the kernel" for n in not_accepted]:
             print(f"BUG: {b}", file=sys.stderr)

@@ -1,0 +1,5 @@
+# The theorems of make reference-simp-init that LeanForth may reject although pinned Lean's
+# re-run closes them (tests/front/check_simp_init.py, review of simp batch 5, M1): one line
+# each, Lean's theorem name and the reason (a plan task that ports the missing step). A
+# rejection not listed here fails the run. A definite answer other than Lean's is a bug, so
+# an entry is temporary; this list is empty.
