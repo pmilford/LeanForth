@@ -29,6 +29,9 @@ theorem w_wr_not_true (a c : Nat) (h : True) : ¬ a ≤ c := by
   with_reducible exact h
 theorem w_wr_rfl (a : Nat) : a + 0 = a := by
   with_reducible rfl
+-- simp batch 5 B: isDefEqProjInst unfolds a + b to Nat.add a b, not Nat.add b a.
+theorem w_wr_inst (a b c : Nat) (h : a + b = c) : Nat.add b a = c := by
+  with_reducible_and_instances exact h
 theorem w_calc_order (a b c : Nat) (h1 : a = b) (h2 : c = c) : a = b ∧ c = c := by
   constructor
   calc a = b := ?_;

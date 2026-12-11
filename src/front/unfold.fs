@@ -34,7 +34,10 @@
 \   and getUnfoldableConst?, unfoldProjInst? 766) is delta-beta reduced as
 \   above; when that result's head is a projection, lf-unfold-ask-none:
 \   whnf.fs reduces it as above, and none when it does not project. Any
-\   other: none.
+\   other: none. lf-unfold-proj-inst ( e -- e' code outcome ) is that
+\   step alone, for any e (isDefEqProjInst, ExprDefEq.lean:2356, calls
+\   unfoldProjInstWhenInstances? whatever the head's unfoldability):
+\   lf-unfold-ask-none or none; whnf.fs's lf-meta-unfold-proj-inst runs it.
 \ - a constant c: getUnfoldableConstNoEx? (an unknown name, a theorem, an
 \   axiom or what the transparency keeps: none); none when c has a
 \   `_sunfold` (unsupported when not known); else c's value with its
@@ -147,6 +150,11 @@ require ./term-eqv.fs
   if swap uf-ready else 2drop uf-none-of then ;
 : uf-when-instances ( e const -- e' code outcome )
   uf-inst-mode? if uf-proj-inst else drop uf-none-of then ;
+\ unfoldProjInstWhenInstances? e alone (isDefEqProjInst's, defeq.fs):
+\ the step above whatever the head's unfoldability at the transparency.
+: lf-unfold-proj-inst ( e -- e' code outcome )
+  dup uf-args lf-meta-spine ok-then? 0= if nip uf-fail exit then
+  dup lf-term-const? if uf-when-instances else drop uf-none-of then ;
 
 \ ---- An application: getUnfoldableConst? at its head, at transparency
 \ mode (all when the caller ignores the transparency).

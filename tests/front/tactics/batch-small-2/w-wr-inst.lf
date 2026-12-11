@@ -1,0 +1,12 @@
+\ A wrong twin of u-wr-inst.lf (simp batch 5 B; batch-small-2-wrong.lean):
+\ isDefEqProjInst unfolds a + b to Nat.add a b, which is not Nat.add b a
+\ at instances transparency, so h's type is not the goal's: Lean's "Type
+\ mismatch" (96).
+\ Lean: theorem w_wr_inst (a b c : Nat) (h : a + b = c) : Nat.add b a = c := by
+\         with_reducible_and_instances exact h
+theorem w_wr_inst
+  Nat explicit: a  Nat explicit: b  Nat explicit: c  a b + c = explicit: h
+  b a Nat.add c =
+:= by
+  by-with-reducible-and-instances ' h by-exact by-end
+end w_wr_inst

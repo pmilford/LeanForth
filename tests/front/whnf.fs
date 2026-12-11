@@ -511,6 +511,37 @@ T{ hadd-nnn lf-tr-instances stays hadd-2kx lf-tr-instances stays
 \ unfoldDefault leaves its projection (no class field to reduce).
 : fst-ab ( -- t ) l0 l0 2 s" Prod.fst" cn nat app nat app fa fb pair app ;
 T{ fst-ab lf-tr-reducible unf rot fa fb pair 0 proj same? -> true outcome-ok true }T
+\ unfoldProjInstWhenInstances? alone (lf-meta-unfold-proj-inst, simp
+\ batch 5 B; isDefEqProjInst's): k + x at instances or implicit becomes
+\ Add.add Nat instAddNat k x, at default or reducible nothing (unfold.fs's
+\ step answers none there), as for Nat.add k x, a head that is no
+\ constant (k x) and the bare HAdd.hAdd (a lambda, no projection); at
+\ instances k.1 k x has no constructor: nothing. unfold.fs's step alone
+\ asks whnf.fs for the field (lf-unfold-ask-none) or answers none.
+: upi ( t mode -- e' flag outcome ) ['] lf-meta-unfold-proj-inst at-mode ;
+: upi-stays ( t mode -- flag' outcome same? ) over >r upi rot r> same? ;
+T{ hadd-kx lf-tr-instances upi rot add-kx same? hadd-kx lf-tr-implicit upi rot add-kx same?
+   -> true outcome-ok true true outcome-ok true }T
+T{ hadd-kx lf-tr-default upi-stays hadd-kx lf-tr-reducible upi-stays
+   -> false outcome-ok true false outcome-ok true }T
+T{ fk fx nat-add lf-tr-instances upi-stays fk fx app lf-tr-instances upi-stays
+   -> false outcome-ok true false outcome-ok true }T
+T{ hadd-nnn lf-tr-instances upi-stays hadd-kkx lf-tr-instances upi-stays
+   -> false outcome-ok true false outcome-ok true }T
+\ A head that is no constant (a lambda, a metavariable, a literal): none
+\ (WHNF.lean:767's `| _ => return none`), its name never read.
+T{ nat 0 bv lam fk app lf-tr-instances upi-stays ?n fk app lf-tr-instances upi-stays
+   2 nlit fk app lf-tr-instances upi-stays
+   -> false outcome-ok true false outcome-ok true false outcome-ok true }T
+: upi-code ( t mode -- code outcome ) ['] lf-unfold-proj-inst at-mode rot drop ;
+T{ hadd-kx lf-tr-instances upi-code hadd-kx lf-tr-default upi-code fk fx app lf-tr-instances upi-code
+   -> lf-unfold-ask-none outcome-ok lf-unfold-none outcome-ok lf-unfold-none outcome-ok }T
+\ Invalid: no term; a head no declaration has. Exhausted: no budget
+\ left. Full: the sweeps below (s-upi).
+T{ -1 lf-meta-unfold-proj-inst unknown fk app lf-tr-instances upi
+   -> -1 false outcome-invalid -1 false outcome-invalid }T
+T{ 0 lf-meta-budget! hadd-kx lf-tr-instances upi lf-meta-default-budget lf-meta-budget!
+   -> -1 false outcome-exhausted }T
 \ The transparency on entry is back after every call, a failed one too.
 T{ lf-tr-instances lf-defeq-mode! hadd-kx lf-meta-unfold 2drop drop lf-defeq-mode
    0 s" Nat.add" cn fk app fx app lf-meta-unfold 2drop drop lf-defeq-mode lf-tr-default lf-defeq-mode!
@@ -681,6 +712,11 @@ T{ s-proj heap-sweep swept? s-proj room-sweep swept? -> true true }T
 T{ s-match heap-sweep swept? s-match room-sweep swept? -> true true }T
 T{ s-cases heap-sweep swept? s-cases room-sweep swept? -> true true }T
 T{ s-smart heap-sweep swept? s-smart room-sweep swept? -> true true }T
+\ unfoldProjInstWhenInstances? of k + x at instances (its spine, the
+\ field's frame and the instance's whnf): the answer or full.
+: upi-pass ( e -- x outcome ) lf-tr-instances upi nip ;
+: s-upi ( -- e xt ) hadd-kx ['] upi-pass ;
+T{ s-upi heap-sweep swept? s-upi room-sweep swept? -> true true }T
 T{ s-field heap-sweep swept? s-field room-sweep swept? -> true true }T
 \ lf-meta-app-args-of: the spine's slab refused (heap) and each node of
 \ the application refused (room): full, never a shorter application.

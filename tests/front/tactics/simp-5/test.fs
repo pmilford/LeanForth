@@ -201,9 +201,9 @@ T{ x=x s" Nat.add_zero" lf-mk-const0 x0 lf-mk-app lf-rfl-proof? -> s" Nat.add_ze
 \ ---- 2. inferDefEqAttr's strict tag of a helper proved by Eq.refl, as
 \ pinned Lean's mkAuxLemma (inferRfl) gives it: ∀ n, n = n and ∀ n,
 \ id n = n tagged (id is implicit_reducible, Prelude.lean:131). Lean
-\ tags ∀ n, n + 0 = n too; here the comparison at implicit transparency
-\ reaches isDefEqProjInst, not ported (defeq.fs): not supported yet, 93,
-\ no helper made.
+\ tags ∀ n, n + 0 = n too: the comparison at implicit transparency
+\ unfolds n + 0 by isDefEqProjInst (defeq.fs, simp batch 5 B), one
+\ helper made, tagged.
 create n-cell 0 ,
 : n-of ( fvar -- ) n-cell ! ;
 : n@ ( -- fvar ) n-cell @ ;
@@ -219,10 +219,10 @@ create n-cell 0 ,
 ' p-strict probe-xt !
 T{ aa s" by-probe by-rfl" ran handed @ -> 0 2 }T
 T{ 0 got@ drop 1 got@ drop -> true true }T
-: p-add0-in ( -- ) az lf-menv-type dup lhs refl lam-n rfl-helper drop ;
+: p-add0-in ( -- ) az lf-menv-type dup lhs refl lam-n rfl-helper 0 2 got! ;
 : p-add0 ( -- ) ['] p-add0-in lf-with-new-locals ;
 ' p-add0 probe-xt !
-T{ aa s" by-probe by-rfl" ran handed @ -> 93 0 }T
+T{ aa s" by-probe by-rfl" ran handed @ 2 got@ drop -> 0 1 true }T
 
 \ ---- 2. lf-forall-open through a Not (a pi once reduced): one local,
 \ the body False.

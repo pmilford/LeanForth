@@ -1,9 +1,11 @@
-\ Not supported (plan row 9.4.8z12, small tactics 2): exact at instances
-\ transparency where instHAdd and instAddNat must unfold (a + b against
-\ Nat.add a b): the elaborator's comparison at that transparency answers
-\ 139 (exit 2), never accepted. Pinned Lean accepts it:
-\ theorem u_wr_inst (a b c : Nat) (h : a + b = c) : Nat.add a b = c := by
-\   with_reducible_and_instances exact h
+\ exact at instances transparency where instHAdd and instAddNat must
+\ unfold (a + b against Nat.add a b): Lean's isDefEqProjInst
+\ (ExprDefEq.lean:2356) unfolds a + b to its instance's field, Nat.add a
+\ b (simp batch 5 B; until then not supported yet, 139, whence the file's
+\ name). Accepted, as pinned Lean accepts it; its wrong twin is
+\ w-wr-inst.lf.
+\ Lean: theorem u_wr_inst (a b c : Nat) (h : a + b = c) : Nat.add a b = c := by
+\         with_reducible_and_instances exact h
 theorem u_wr_inst
   Nat explicit: a  Nat explicit: b  Nat explicit: c  a b + c = explicit: h
   a b Nat.add c =

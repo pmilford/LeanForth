@@ -1,0 +1,13 @@
+\ Lean (pinned 4.35.0, Init): theorem case_w_castAdd_lt {v1 : Nat} (v2 : Nat) (v3 : Fin v1) :
+\   (Fin.castAdd v2 v3).val < v2 := by simp
+\ (wrong twin, simp batch 5 B: Fin.val_castAdd leaves v3.val < v2, which Fin.is_lt does not
+\ close; Lean: unsolved goals.)
+\ Expect: error 89
+theorem case_w_castAdd_lt
+  Nat implicit: v1
+  Nat explicit: v2
+  v1 Fin explicit: v3
+  v2 v3 Fin.castAdd Fin.val v2 <
+:= by
+  by-simp
+end case_w_castAdd_lt

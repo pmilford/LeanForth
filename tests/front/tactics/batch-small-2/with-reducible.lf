@@ -13,7 +13,7 @@ theorem wr_ok
 end wr_ok
 
 \ At instances transparency (where instHAdd would unfold: u-wr-inst.lf,
-\ not supported yet).
+\ by isDefEqProjInst since simp batch 5 B).
 \ Lean: theorem wr_inst (a b : Nat) (h : a + b = b) : a + b = b := by
 \         with_reducible_and_instances exact h
 theorem wr_inst

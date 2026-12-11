@@ -202,8 +202,7 @@ CASES = [
     ("meta", apps("?t", "k"), succ("k"), None),
     ("eq", apps("?y", "k", "k"), apps(ADD, "k", "k"), None),
     ("eq", apps("?y", "j", "j"), apps(ADD, "j", "j"), None),
-    ("eq", apps("?y", "j", "k"), apps(ADD, "k", "j"),
-     "S2 unfoldDefinition? in first-order approximation (Nat.add's smart unfolding, merge B)"),
+    ("eq", apps("?y", "j", "k"), apps(ADD, "k", "j"), None),
     ("eq", apps("?t", "k"), apps("?t", "k"), None),
     ("eq", apps("?t", "k"), apps("?t", "x"), None),
     ("eq", apps("?t", (LIT, 2)), succ("k"), None),
@@ -331,8 +330,7 @@ CASES = [
     # instHAdd unfolds to its constructor.
     ("red", hadd("k", "x"), apps(c("HAdd.hAdd", 0, 0, 0), NAT, NAT, NAT, HADD_MK, "k", "x"),
      None),
-    ("inst", hadd("k", "x"), apps(ADD_ADD, "k", "x"),
-     "S2 merge B isDefEqProjInst (ExprDefEq.lean:2356)"),
+    ("inst", hadd("k", "x"), apps(ADD_ADD, "k", "x"), None),
     ("impl", pair("a", "b"), pair("a", "?n"), None),
     # isDefEqProjInst: Nat.add is no class projection (isProjInst,
     # WHNF.lean:755), and the bare constant has no unfolding (its smart
@@ -370,9 +368,7 @@ CASES = [
     ("eq", apps(c("id", 2), (SORT, 1), NAT), apps(c("outParam", 1), NAT), None),
     ("eq", apps(c("HAdd.hAdd", 0, 0, 0), NAT, NAT, NAT,
                 apps(c("HAdd.mk", 0, 0, 0), NAT, NAT, NAT, lam(lam(apps("u", "#1")))), "k", "x"),
-     apps(ID1, NAT, apps("u", "k")),
-     "S2 merge B isDefEqProjInst (ExprDefEq.lean:2356), reached by isDefEqOffsetNat's"
-     " matchesInstance (HAdd.hAdd of an instance other than Nat's)"),
+     apps(ID1, NAT, apps("u", "k")), None),
     ("eq", apps(ID1, NAT, "x"), apps(ID1, NAT, apps(ID1, NAT, "x")), None),
     ("eq", apps(DEC_LT, "k", "x"), apps(DEC_LT, "k", apps(ID1, NAT, "x")), None),
     ("eq", hadd("k", "x"), hadd("k", apps(ID1, NAT, "x")), None),
@@ -486,6 +482,25 @@ CASES = [
     ("kabs", apps(c("id", 2), (FSORT, 1), NAT), (FSORT, "u"), None),
     ("kabs", apps(c("id", 2), (FSORT, 1), NAT), (FSORT, 1), None),
     ("kabs", apps(c("id", 1), (FSORT, 0), apps(c("True"))), (FSORT, 1), None),
+    # Simp batch 5 B. processAssignmentFOApprox's unfolding (ExprDefEq.lean:
+    # 1374): ?t 2 against id (Nat.succ 2) (id unfolds, ?t := Nat.succ),
+    # against Nat.add k k (nothing unfolds) and the constant instAddNat.
+    ("eq", apps("?t", (LIT, 2)), apps(ID1, NAT, succ((LIT, 2))), None),
+    ("eq", apps("?t", (LIT, 2)), apps(ADD, "k", "k"), None),
+    ("eq", apps("?t", (LIT, 2)), c("instAddNat"), None),
+    # Init's unification hint Not p =?= p → False, tried (UnificationHint.
+    # lean:99): ¬ a = b against a = b → False either way round; against
+    # a = ?r → False (?r := b), a = ?r → True (false), Iff (a = b) (a = b).
+    ("red", apps(c("Not"), EQAB), (PI, EQAB, c("False")), None),
+    ("red", (PI, EQAB, c("False")), apps(c("Not"), EQAB), None),
+    ("red", apps(c("Not"), EQAB), (PI, apps(c("Eq", 1), NAT, "a", "?r"), c("False")), None),
+    ("red", apps(c("Not"), EQAB), (PI, apps(c("Eq", 1), NAT, "a", "?r"), c("True")), None),
+    ("red", apps(c("Not"), EQAB), apps(c("Iff"), EQAB, EQAB), None),
+    # isDefEqProjInst (ExprDefEq.lean:2356): k + x against Nat.add k x and
+    # Nat.add x k at instances, either way round.
+    ("inst", hadd("k", "x"), apps(ADD, "k", "x"), None),
+    ("inst", apps(ADD, "k", "x"), hadd("k", "x"), None),
+    ("inst", hadd("k", "x"), apps(ADD, "x", "k"), None),
 ]
 
 

@@ -23,6 +23,11 @@
 \   lf-holes-opaque? reads it (elab-term.fs's holes), and
 \   lf-with-holes-as-goals ( i*x xt -- j*x ) sets it with
 \   assignSyntheticOpaque (refine' and specialize's elabTermWithHoles).
+\   lf-meta-no-hints (32768) is Lean's unificationHints := false
+\   (Basic.lean:146; the bit is the setting off, so 0 is Lean's default):
+\   tryUnificationHints answers false under it (UnificationHint.lean:101);
+\   defeq.fs sets it in the activations that check a hint's candidate
+\   (tryCandidate's withConfig, :123).
 \   lf-defeq-flags! sets them; lf-meta-flag? ( bit -- flag ) reads one.
 \ - Transparency, numbered as Lean's TransparencyMode constructors:
 \   lf-tr-all, lf-tr-default (the default), lf-tr-reducible,
@@ -156,6 +161,11 @@ align here 5 , 4 , 1 , 2 , 0 , 3 , constant mcfg-ranks
 \   keys; lf-with-simp-meta, mkMetaConfig (Types.lean:162: the flags in
 \   force, zetaDelta off, proj := yesWithDelta), for unification and
 \   reduction.
+\ - lf-with-hint-keys ( i*x xt -- j*x ): the unification hints'
+\   DiscrTree configuration (UnificationHint.lean:31, a fresh Config with
+\   iota off and proj := no) at reducible transparency (getMatch's
+\   withReducible, DiscrTree/Main.lean:473), given back on both paths:
+\   defeq.fs looks for a hint's candidate under it.
 \ - lf-with-simp-neutral ( i*x xt -- j*x ): xt run with Simp's
 \   configuration Simp.neutralConfig (Init/MetaTypes.lean:427-440: beta,
 \   iota, zeta and zetaDelta off, proj off; Meta.unfold's, Meta/Tactic/
@@ -167,6 +177,7 @@ align here 5 , 4 , 1 , 2 , 0 , 3 , constant mcfg-ranks
 0 constant lf-proj-no   1 constant lf-proj-yes   2 constant lf-proj-delta
 3 constant lf-proj-delta-i
 8192 constant mcfg-proj-unit
+32768 constant lf-meta-no-hints   \ unificationHints off, above proj's two bits
 : mcfg-proj-bits ( kind -- bits ) lf-proj-delta xor mcfg-proj-unit * ;
 lf-meta-no-iota lf-meta-no-beta or lf-meta-no-zeta or lf-meta-no-zeta-delta or
   3 mcfg-proj-unit * or constant lf-meta-settings
@@ -177,6 +188,9 @@ lf-meta-no-iota lf-meta-no-beta or lf-meta-no-zeta or lf-meta-no-zeta-delta or
 : mcfg-with-simp ( i*x xt flags kind -- j*x ) mcfg-simp lf-tr-reducible lf-meta-with ;
 : lf-with-simp-keys ( i*x xt -- j*x )
   lf-meta-default lf-meta-no-iota or lf-proj-no mcfg-with-simp ;
+: lf-with-hint-keys ( i*x xt -- j*x )
+  lf-meta-default lf-meta-no-iota or lf-proj-no mcfg-proj-bits or
+  lf-tr-reducible lf-meta-with ;
 : mcfg-in-force ( -- flags ) lf-defeq-flags lf-meta-defaults ;
 lf-meta-no-iota lf-meta-no-beta or lf-meta-no-zeta or constant mcfg-neutral-bits
 \ Simp's configuration in a context's flags: the neutral one's bits, proj off.

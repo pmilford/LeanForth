@@ -47,10 +47,22 @@ T{ ' seen lf-with-simp-meta -> lf-tr-reducible lf-proj-delta true false }T
 T{ ' fl lf-with-simp-keys lf-meta-defaults -> lf-meta-default }T
 T{ ' fl lf-with-simp-meta lf-meta-defaults -> lf-defeq-flags lf-meta-defaults }T
 T{ lf-meta-config ' seen lf-with-simp-keys 2drop 2drop lf-meta-config d= -> true }T
+\ The hints' keys (simp batch 5 B): reducible, proj := no, iota off,
+\ zetaDelta on, Lean's default flags (hints on), whatever was in force;
+\ given back after, a throw too. lf-meta-no-hints is no whnfCore
+\ setting (lf-meta-defaults keeps it).
+T{ ' seen lf-with-hint-keys ' fl lf-with-hint-keys lf-meta-defaults
+   -> lf-tr-reducible lf-proj-no false true lf-meta-default }T
+T{ lf-defeq-elab lf-meta-no-hints or lf-defeq-flags! ' fl lf-with-hint-keys lf-meta-no-hints and
+   lf-defeq-flags lf-meta-no-hints and 0<> lf-defeq-elab lf-defeq-flags! -> 0 true }T
+T{ lf-meta-no-hints lf-meta-defaults lf-meta-no-hints lf-meta-settings and -> lf-meta-no-hints 0 }T
 : boom ( -- ) 7 throw ;
 : after-boom ( -- flag code )
   lf-meta-config ['] boom ['] lf-with-simp-index catch nip >r lf-meta-config d= r> ;
 T{ after-boom -> true 7 }T
+: hint-boom ( -- flag code )
+  lf-meta-config ['] boom ['] lf-with-hint-keys catch nip >r lf-meta-config d= r> ;
+T{ hint-boom -> true 7 }T
 \ Each proj kind round-trips through the flags.
 : proj-as ( kind -- kind' ) mcfg-proj-bits lf-tr-default ['] lf-meta-proj -rot lf-meta-with ;
 T{ lf-proj-no proj-as lf-proj-yes proj-as lf-proj-delta proj-as lf-proj-delta-i proj-as

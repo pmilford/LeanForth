@@ -42,3 +42,5 @@ wr_two type (pi Nat.{} (pi Nat.{} (pi (app (app (app Eq.{1} Nat.{}) #1) #0) (pi 
 wr_two value (lam Nat.{} (lam Nat.{} (lam (app (app (app Eq.{1} Nat.{}) #1) #0) (lam (app (app (app Eq.{1} Nat.{}) #1) #2) (app (app (app (app And.intro.{} (app (app (app Eq.{1} Nat.{}) #3) #2)) (app (app (app Eq.{1} Nat.{}) #2) #3)) #1) #0)))))
 wr_have type (pi Nat.{} (app (app (app Eq.{1} Nat.{}) #0) #0))
 wr_have value (lam Nat.{} (let-nd (app (app (app Eq.{1} Nat.{}) #0) #0) (app (app rfl.{1} Nat.{}) #0) #0))
+u_wr_inst type (pi Nat.{} (pi Nat.{} (pi Nat.{} (pi (app (app (app Eq.{1} Nat.{}) (app (app (app (app (app (app HAdd.hAdd.{0,0,0} Nat.{}) Nat.{}) Nat.{}) (app (app instHAdd.{0} Nat.{}) instAddNat.{})) #2) #1)) #0) (app (app (app Eq.{1} Nat.{}) (app (app Nat.add.{} #3) #2)) #1)))))
+u_wr_inst value (lam Nat.{} (lam Nat.{} (lam Nat.{} (lam (app (app (app Eq.{1} Nat.{}) (app (app (app (app (app (app HAdd.hAdd.{0,0,0} Nat.{}) Nat.{}) Nat.{}) (app (app instHAdd.{0} Nat.{}) instAddNat.{})) #2) #1)) #0) #0))))

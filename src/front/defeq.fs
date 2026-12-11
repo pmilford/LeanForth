@@ -38,8 +38,9 @@
 \   (checkAssignment, mkLambdaFVars with eta, assign-check.fs), the
 \   types compared first (checkTypesAndAssign); otherwise first-order
 \   approximation under foApprox (?m a1 .. an =?= f b: an =?= b and
-\   ?m a1 .. an-1 =?= f, under a checkpoint) and, with no arguments, the
-\   constant assignment; processAssignment' retries with whnf's value.
+\   ?m a1 .. an-1 =?= f, under a checkpoint; on failure v unfolded and
+\   tried again) and, with no arguments, the constant assignment;
+\   processAssignment' retries with whnf's value.
 \ Each checkpointDefEq of Lean is a mark of mvars.fs, rolled back when
 \ its answer is false and on any failure, kept when true; each
 \ withNewMCtxDepth a depth scope, rolled back at its end.
@@ -70,8 +71,7 @@
 \ metavariable (unstuckMVar), an instance-typed metavariable's types
 \ that differ at instances transparency where its type is a pi or its
 \ value's spine holds a let (checkTypesAndAssign's instance-typed
-\ branch, ported otherwise: S1 appendix D), isDefEqProjInst at instances
-\ or implicit transparency, a
+\ branch, ported otherwise: S1 appendix D), a
 \ string literal against String.ofList (isDefEqStringLit), the steps of
 \ the files above that answer unsupported, quasi-pattern assignments
 \ (isTypeCorrect), constApprox,
@@ -79,17 +79,18 @@
 \ left assignments Lean keeps and this rolled back. Caches are not
 \ kept: they change no answer.
 \ Unification hints (isDefEqOnFailure's tryUnificationHints): the hint
-\ table is not read (an export does not carry it). A failure with a
-\ definition or a projection node at the head of either side answers
-\ unsupported, never false: that covers Init's only hint, Not p =?= p ->
-\ False (Init/Hints.lean), whose key is Not, a definition, and Mathlib's
-\ 27, keyed at Shrink (a definition) and at projections (26; MF1,
-\ tests/front/unif-hints.lean, listed in ELABORATION_DATA.md). With the
-\ data of Init alone, a side that is no Not application has no hint, and
-\ a Not side's hint fails at once against a side whose head is an
-\ inductive type or a constructor (false, as Lean; de-hints). A library
-\ with a hint keyed at a constructor, an inductive type or a variable is
-\ not covered: it needs the hint table first (plan FE1c).
+\ table is not read (an export does not carry it). With the data of Init
+\ alone, Init's only hint, Not p =?= p → False (Init/Hints.lean), is
+\ tried as Lean tries it (de-hint-try: its candidate checked at reducible
+\ with hints off, under a checkpoint); with another library's data a
+\ failure with a definition or a projection node at the head of either
+\ side answers unsupported, never false (Mathlib's 27 hints are keyed at
+\ Shrink, a definition, and at projections; MF1,
+\ tests/front/unif-hints.lean, listed in ELABORATION_DATA.md). Inside a
+\ hint's check the stuck signal and synthPending answer unsupported
+\ (de-hint-stuck, de-pending). A library with a hint keyed at a
+\ constructor, an inductive type or a variable is not covered: it needs
+\ the hint table first (plan FE1c).
 \ Machine: each Lean call is an activation with registers (t, s, x, y
 \ and a mark) and an entry step; a call pushes the caller's registers
 \ and its continuation on the heap stack de-frames; a return pops them
@@ -145,6 +146,7 @@ require ./assign-check.fs
 require ./nat-offset.fs
 require ./fun-info.fs
 require ./term-find.fs
+require ./discr-keys.fs
 
 1000000 constant lf-defeq-default-fuel
 
@@ -195,10 +197,18 @@ end-structure
 0 constant de-run  1 constant de-ret  2 constant de-done  3 constant de-stall
 : de-next! ( state -- ) df df-next ! ;
 : de-aborted? ( -- flag ) df df-next @ de-done = ;
-: de-abort ( outcome -- ) de-aborted? if drop exit then df df-outcome ! de-done de-next! ;
 \ The reason of an unsupported answer (lf-defeq-why), named just before
 \ the abort it explains; the first one named stays.
 : de-why! ( cstr -- ) de-aborted? df df-why @ or if drop else df df-why ! then ;
+\ Inside a hint's check (de-hinted's activations) the stuck signal is
+\ unsupported: Lean's isDefEqAppFallback catches it there and tries the
+\ late cases (ExprDefEq.lean:2401), which this machine cannot do.
+: de-in-hint? ( -- flag ) df df-flags @ lf-meta-no-hints and 0<> ;
+: de-hint-stuck ( outcome -- outcome' )
+  dup lf-meta-stuck = de-in-hint? and 0= if exit then
+  drop c" tryUnificationHints (stuck)" de-why! outcome-unsupported ;
+: de-abort ( outcome -- )
+  de-aborted? if drop exit then de-hint-stuck df df-outcome ! de-done de-next! ;
 : de-refuse ( cstr -- ) de-why! outcome-unsupported de-abort ;
 : de-as ( outcome cstr -- outcome ) over outcome-unsupported = if de-why! else drop then ;
 : de-why ( -- cstr ) df df-why @ ?dup 0= if c" a Meta step" then ;
@@ -463,7 +473,12 @@ defer lf-meta-synth ( type -- inst flag outcome )
 : de-nested ( mvar xt -- flag outcome )
   de-aside dup ok? 0= if nip nip false swap exit then drop
   catch df df-why @ de-back swap throw de-kept ;
-: de-pending ( mvar -- flag outcome ) ['] lf-meta-synth-pending de-nested ;
+\ Inside a hint's check Lean's synthesis inherits unificationHints off,
+\ which the hook does not read: unsupported.
+: de-hint-synth ( mvar -- flag outcome )
+  drop c" tryUnificationHints (synthPending)" de-why! false outcome-unsupported ;
+: de-pending ( mvar -- flag outcome )
+  de-in-hint? if de-hint-synth else ['] lf-meta-synth-pending de-nested then ;
 : de-class? ( mvar -- flag ) lf-mvar-type drop lf-meta-class-none? 0= ;
 \ synthPending: true when it filled the metavariable, a failure aborts.
 \ isDefEqArgs' postponed instance arguments discard the answer (Lean's
@@ -478,48 +493,66 @@ defer lf-meta-synth ( type -- inst flag outcome )
 : de-unstuck ( t -- stuck? )
   de-stuck-mvar 0= if false exit then dup de-synth-pending
   lf-defeq-stuck de-flag? if de-older? else drop false then ;
-\ isDefEqOnFailure's tryUnificationHints (UnificationHint.lean:99): the
-\ library's hints are known only for Lean 4.35.0's Init (elaboration data
-\ of Init alone, elab-init-only?), whose one hint is Not p =?= p -> False
-\ (Init/Hints.lean): a side that whnfR makes no Not application has no
-\ candidate (Lean's DiscrTree.getMatch keys it withReducible after
-\ reduceDT, DiscrTree/Main.lean:472, UnificationHint.lean:31; plan task
-\ for hints in the data); another library: unsupported. A Not side t has
-\ the one candidate, whose check (tryCandidate's isDefEqPattern, at
-\ reducible) is Not ?p =?= t, which holds, then ?p → False =?= s: false,
-\ with no assignment, when s's whnfR has an inductive type or a
-\ constructor at its head (no pi, no delta, no hint keyed there: Lean's
-\ isExprDefEqAux fails; the rfl rule exact Iff.rfl on a goal ¬ p at
-\ reducible, rw's closing, review of small tactics 2, B2); any other s
-\ would need that comparison, not ported: unsupported. A whnfR that fails
-\ passes its outcome on (fuel, room). A side may match a hint when its
-\ head is a definition or a projection node (Lean's key .proj, the key of
-\ 26 of Mathlib's 27 hints). Lean tries t's hints, then s's (de-other:
-\ the side t is compared with).
+\ tryUnificationHints t s (UnificationHint.lean:99-117), an activation
+\ on t and s answering true or false: false under unificationHints off
+\ (lf-meta-no-hints, de-in-hint?), for a metavariable t, and for a t
+\ whose head is no definition and no projection node (no hint can be
+\ keyed there; Lean's key .proj is that of 26 of Mathlib's 27 hints,
+\ tests/front/unif-hints.lean, MF1). The hint table is not read (an
+\ export does not carry it): with the elaboration data of Init alone
+\ (elab-init-only?) the one hint is Not p =?= p → False (Init/Hints.lean),
+\ getMatch's candidate when t's reduceDT at the root (discr-keys.fs's
+\ lf-dt-reduce-root, under the hints' configuration lf-with-hint-keys) is
+\ a Not application; another library: unsupported. A reduction that
+\ fails passes its outcome on (fuel, room).
+\ tryCandidate (:113-143) under a checkpoint: ?p : Prop new, Not ?p =?= t,
+\ then ?p → False =?= s, each isExprDefEqAux at reducible with
+\ unificationHints off (de-hinted, withConfig :123); the hint has no
+\ constraint and no instance binder, so true when both hold, else false
+\ with every assignment made rolled back.
 : de-not? ( t -- flag ) lf-not-app? ;
-: de-not-ok ( t -- flag outcome ) de-not? outcome-ok ;
 : de-hint-key? ( t -- flag )
   dup de-head-defn? if drop true else lf-meta-head lf-proj? then ;
-: de-rigid-head? ( t -- flag )
-  lf-meta-head dup lf-kind-inductive de-kind? swap lf-kind-constructor de-kind? or ;
-: de-rigid-ok ( t -- flag outcome ) de-rigid-head? outcome-ok ;
-: de-rhs-rigid ( s -- flag outcome ) lf-meta-whnf-r ['] de-rigid-ok ok-apply ;
-: de-candidate ( s not? -- flag outcome ) if de-rhs-rigid else drop true outcome-ok then ;
-: de-other ( t -- s ) de-t = if de-s else de-t then ;
-\ True when no hint can make the comparison hold: no candidate, or the
-\ one candidate whose check fails (then Lean's whole isDefEq is false
-\ there; re-check of 2026-12-02: "free" of a hint that succeeds).
-: de-hint-free? ( t -- flag outcome )
-  elab-init-only? 0= if drop false outcome-ok exit then
-  dup de-other swap lf-meta-whnf-r ['] de-not-ok ok-apply ['] de-candidate ok-apply2 ;
-: de-hints ( t -- )
-  dup lf-mvar? if drop exit then dup de-hint-key? 0= if drop exit then
-  de-hint-free? c" tryUnificationHints" de-as ok-then? 0= if de-abort exit then
-  0= if c" tryUnificationHints" de-refuse then ;
+: de-hint-none? ( -- flag )
+  de-in-hint? de-t lf-mvar? or if true exit then de-t de-hint-key? 0= ;
+: de-hint-red ( t -- t' flag )
+  ['] lf-dt-reduce-root lf-with-hint-keys c" tryUnificationHints" de-as de-must ;
+: de-hint-cand? ( -- flag ) de-t de-hint-red if de-not? else drop false then ;
+: de-hinted ( -- )
+  lf-tr-reducible df df-mode ! df df-flags @ lf-meta-no-hints or df df-flags ! ;
+: de-hint-solve ( a b k -- ) de-solve de-hinted ;
+\ The hint's sides ?p → False and Not ?p, ?p new of type Prop (False's).
+: de-named ( prefix c-addr u -- t flag )
+  lf-nat-named c" tryUnificationHints" de-as de-must ;
+: de-hint-p ( f -- p flag ) de-infer if mv-natural lf-mvar-new de-must else false then ;
+: de-hint-rhs ( f -- p rhs flag )
+  dup de-hint-p 0= if nip -1 false exit then tuck swap lf-term-pi de-made ;
+: de-hint-not ( p -- lhs flag )
+  0 s" Not" de-named if swap lf-term-app de-made else nip false then ;
+: de-hint-sides ( -- rhs lhs flag )
+  0 s" False" de-named 0= if -1 false exit then
+  de-hint-rhs 0= if false exit then swap de-hint-not ;
+: de-cand-rhs ( r -- )
+  lf-lb-true = 0= if lf-lb-false de-close-k exit then
+  de-y de-s ['] de-close-k de-hint-solve ;
+: de-cand ( -- )
+  de-mark? 0= if exit then de-hint-sides 0= if 2drop exit then
+  swap df df-y ! de-t ['] de-cand-rhs de-hint-solve ;
+: de-hint-try ( -- )
+  de-hint-none? de-aborted? or if de-no exit then
+  elab-init-only? 0= if c" tryUnificationHints" de-refuse exit then
+  de-hint-cand? if de-cand else de-no then ;
+\ isDefEqOnFailure (ExprDefEq.lean:2186-2190), an activation on t and s:
+\ unstuckMVar of t, then of s (de-stuck-either), then tryUnificationHints
+\ t s, then s t; its answer true or false, or undef for the stuck signal,
+\ which its callers raise (de-exp-app, de-exp-late).
 : de-stuck-either ( -- stuck? )
   de-t de-unstuck ?dup if exit then de-aborted? if false exit then de-s de-unstuck ;
-: de-on-failure ( -- stuck? )
-  de-stuck-either dup de-aborted? or if exit then de-t de-hints de-s de-hints ;
+: de-of-s ( -- ) ['] de-pass de-then de-s de-t ['] de-hint-try de-invoke ;
+: de-of-k ( r -- ) ['] de-of-s de-true-or ;
+: de-on-failure ( -- )
+  de-stuck-either de-aborted? if drop exit then
+  if lf-lb-undef de-return else ['] de-of-k ['] de-hint-try de-call then ;
 
 \ ---- isDefEqArgs (t and s applications with one head, the parameter
 \ facts from t's). Cells from de-x: n, m, the n arguments of t, the n of
@@ -704,9 +737,14 @@ defer de-args-post ( -- )
   de-pa-n 0= if de-assign-const exit then
   lf-defeq-const de-flag? if c" processAssignment (constApprox)" de-refuse
   else lf-lb-false de-cells-return then ;
-\ First-order approximation (foApprox), v head-beta reduced in de-y:
+\ First-order approximation (foApprox, processAssignmentFOApprox,
+\ ExprDefEq.lean:1374-1388), v head-beta reduced in de-y:
 \ ?m a1 .. an =?= f b is an =?= b and ?m a1 .. an-1 =?= f under a
-\ checkpoint; else Lean unfolds v (not ported) or goes on.
+\ checkpoint; when that fails or v is no application, v unfolded
+\ (unfoldDefinition? at the activation's transparency) and tried again;
+\ none goes on with constApprox. With no arguments first-order
+\ approximation never succeeds, so Lean's unfolding of v cannot change
+\ the answer: constApprox at once.
 : de-fo-lhs ( -- t )
   de-mvar de-pa-n 0 ?do i de-pa-arg @ lf-term-app de-made 0= if unloop exit then loop ;
 : de-fo-aux-1 ( r -- )
@@ -714,18 +752,23 @@ defer de-args-post ( -- )
   de-t lf-term-first@ de-s lf-term-first@ ['] de-close-k de-solve ;
 : de-fo-aux ( -- )
   de-mark? if de-t lf-term-second@ de-s lf-term-second@ ['] de-fo-aux-1 de-solve then ;
-\ With no arguments first-order approximation never succeeds, so Lean's
-\ unfolding of v cannot change the answer: only with arguments is it
-\ needed (not ported).
-: de-fo-fail ( -- )
-  de-pa-n 0> de-y de-head-defn? and
-  if c" processAssignment (foApprox: v unfolded)" de-refuse else de-const-approx then ;
-: de-fo-k ( r -- ) lf-lb-true = if lf-lb-true de-cells-return else de-fo-fail then ;
+: de-unfold-v ( v -- v' flag )
+  ['] lf-meta-unfold de-mode-at c" unfoldDefinition?" de-as de-must and ;
+\ The next v to try: v head-beta reduced, unfolded while it is no
+\ application; false when none unfolds or a step failed.
+: de-fo-app ( v -- v' flag )
+  begin lf-meta-head-beta c" headBeta" de-as de-must 0= if false exit then
+    dup lf-meta-app? 0= while de-unfold-v 0= if false exit then repeat true ;
+: de-fo-none ( v -- ) drop de-aborted? 0= if de-const-approx then ;
+defer de-fo-k ( r -- )
+: de-fo-try ( v -- )
+  de-fo-app 0= if de-fo-none exit then
+  df df-y ! ['] de-fo-k de-then de-fo-lhs de-y ['] de-fo-aux de-invoke ;
+:noname ( r -- )
+  lf-lb-true = if lf-lb-true de-cells-return exit then
+  de-y de-unfold-v if de-fo-try else de-fo-none then ; is de-fo-k
 : de-fo ( -- )
-  lf-defeq-fo de-flag? 0= if de-const-approx exit then
-  de-s lf-meta-head-beta c" headBeta" de-as de-must 0= if drop exit then df df-y !
-  de-pa-n 0> de-y lf-meta-app? and 0= if de-fo-fail exit then
-  ['] de-fo-k de-then de-fo-lhs de-y ['] de-fo-aux de-invoke ;
+  lf-defeq-fo de-flag? de-pa-n 0> and if de-s de-fo-try else de-const-approx then ;
 : de-pa-final ( -- )
   de-s de-inst de-aborted? if drop exit then dup lf-meta-head de-mvar =
   if drop de-fo exit then
@@ -855,17 +898,9 @@ is de-iso-k
   de-t off-t ['] de-off-k1 de-off-side ;
 
 \ ---- isDefEqLateSpecialCases (ExprDefEq.lean:2373): isDefEqProjInst
-\ (2356; unsupported at instances or implicit transparency where a side's
-\ head is a class's projection function, isProjInst (WHNF.lean:755),
-\ which unfoldProjInstWhenInstances? may unfold; any other side gives
-\ none), isDefEqStringLit (a string literal against String.ofList cs: not
-\ ported), isDefEqUnitLike.
+\ (2356, below), isDefEqStringLit (a string literal against
+\ String.ofList cs: not ported), isDefEqUnitLike.
 : de-mode-inst? ( -- flag ) df df-mode @ lf-tr-instances lf-tr-implicit one-of2? ;
-\ A head no declaration names is no projection (getProjectionFnInfo?
-\ none); type inference refuses such a term before the late step.
-: de-proj-class? ( t -- flag )
-  lf-meta-head dup de-const? 0= if drop false exit then
-  de-decl dup if drop lf-menv-proj-class? c" projection facts" de-as de-must and then ;
 : de-str? ( t -- flag ) lf-term-tag@ lf-tag-str = ;
 : de-of-list? ( t -- flag ) lf-meta-head s" String.ofList" lf-meta-const-named? ;
 : de-str-list? ( a b -- flag ) de-of-list? swap de-str? and ;
@@ -885,15 +920,26 @@ is de-iso-k
   else drop false then ;
 : de-late-u ( r -- ) lf-lb-true = if lf-lb-true else lf-lb-undef then de-return ;
 : de-late-type ( -- type flag ) de-t de-infer if de-whnf-m else false then ;
-: de-proj-inst? ( -- flag )
-  de-mode-inst? 0= if false exit then de-t de-proj-class? de-s de-proj-class? or ;
 : de-late-unit ( type -- ) de-s de-infer 0= if 2drop exit then ['] de-late-u de-solve ;
-: de-late-refused? ( -- flag )
-  de-proj-inst? if c" isDefEqProjInst" de-refuse true exit then
-  de-string-lit? dup if c" isDefEqStringLit" de-refuse then ;
-: de-late ( -- )
-  de-late-refused? if exit then de-late-type 0= if drop exit then
+\ isDefEqProjInst (ExprDefEq.lean:2356-2363): at instances or implicit
+\ transparency each side's unfoldProjInstWhenInstances? (whnf.fs's
+\ lf-meta-unfold-proj-inst); when either unfolds, isExprDefEqAux of the
+\ two (each unfolded side in its place) is the answer: true when it
+\ answered (or a step failed), false when the next cases follow. The
+\ register y (0 on entry) notes a side that unfolded.
+: de-unfold-pi ( t -- t' )
+  ['] lf-meta-unfold-proj-inst de-mode-at c" isDefEqProjInst" de-as de-must and
+  if true df df-y ! then ;
+: de-proj-pair ( t' s' -- flag )
+  de-aborted? if 2drop true exit then
+  de-y if ['] de-pass de-solve true else 2drop false then ;
+: de-proj-inst ( -- flag )
+  de-mode-inst? if de-t de-unfold-pi de-s de-unfold-pi de-proj-pair else false then ;
+: de-late-rest ( -- )
+  de-string-lit? if c" isDefEqStringLit" de-refuse exit then
+  de-late-type 0= if drop exit then
   dup de-unit-type? if de-late-unit else drop lf-lb-undef de-return then ;
+: de-late ( -- ) de-proj-inst 0= if de-late-rest then ;
 
 \ ---- Delta candidates, isDefEqNat, isDefEqEtaStruct.
 : de-delta? ( t -- flag )
@@ -1082,17 +1128,21 @@ defer de-quick-x ( -- )
   de-t lf-const-name de-s lf-const-name lf-name-same? 0=
   if de-no exit then
   de-t de-s de-levels de-return ;
-\ isDefEqAppFallback: the late cases after isDefEqOnFailure; its stuck
-\ signal caught, raised again unless the late cases answer true.
+\ isDefEqAppFallback: isDefEqOnFailure's answer r (undef: its stuck
+\ signal), then, unless true, the late cases; the stuck signal caught,
+\ raised again unless the late cases answer true.
 : de-fb-late ( r -- ) lf-lb-true = lf-lb de-return ;
 : de-fb-stuck ( r -- )
   lf-lb-true = if lf-lb-true de-return else lf-meta-stuck de-abort then ;
-: de-exp-app ( r -- )
-  dup lf-lb-true = if de-return exit then drop de-on-failure
-  if ['] de-fb-stuck else ['] de-fb-late then de-then de-t de-s ['] de-late de-invoke ;
-: de-exp-late ( r -- )
-  dup lf-lb-undef <> if de-return exit then drop
-  de-on-failure if lf-meta-stuck de-abort else de-no then ;
+: de-fb-k ( r -- )
+  dup lf-lb-true = if de-return exit then
+  lf-lb-undef = if ['] de-fb-stuck else ['] de-fb-late then
+  de-then de-t de-s ['] de-late de-invoke ;
+: de-app-failed ( -- ) ['] de-fb-k ['] de-on-failure de-call ;
+: de-exp-app ( r -- ) ['] de-app-failed de-true-or ;
+: de-ol-k ( r -- ) dup lf-lb-undef = if drop lf-meta-stuck de-abort else de-return then ;
+: de-late-failed ( -- ) ['] de-ol-k ['] de-on-failure de-call ;
+: de-exp-late ( r -- ) ['] de-late-failed de-undef-do ;
 : de-exp-shape ( -- )
   de-t de-const? de-s de-const? and if de-consts exit then
   de-t lf-meta-app? de-s lf-meta-app? and

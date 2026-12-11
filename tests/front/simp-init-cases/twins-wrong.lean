@@ -17,3 +17,11 @@ theorem case_w_coord_eval_0 {v1 : Int} {v2 : List Int} :
 theorem case_w_option_map_id (x y : Option Nat) : Option.map id x = Option.map id y := by simp
 theorem case_w_exists_prop_congr {a b : Nat} :
     (∃ _ : a = b, b * 1 = a) ↔ ∃ _ : a = b, b = 0 := by simp
+-- simp batch 5, B: Nat.div_ne_zero_iff without its second conjunct and Fin.castAdd_lt's
+-- bound changed (unsolved goals, error 89); Int8.le_antisymm's conclusion changed (simpa's
+-- type mismatch after simplification, error 517).
+theorem case_w_div_ne_zero_iff {v1 v2 : Nat} : v1 / v2 ≠ 0 ↔ v2 ≠ 0 := by simp
+theorem case_w_castAdd_lt {v1 : Nat} (v2 : Nat) (v3 : Fin v1) :
+    (Fin.castAdd v2 v3).val < v2 := by simp
+theorem case_w_i8_le_antisymm {v1 v2 : Int8} : v1 ≤ v2 → v2 ≤ v1 → v1 = 0 := by
+  simpa using Int8.le_antisymm_iff.2

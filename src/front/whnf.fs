@@ -39,6 +39,8 @@
 \ unfoldDefinition? alone: the result and true, or e and false (none);
 \ lf-meta-unfold-at ( e mode -- e' flag outcome ) the same with the head's
 \ unfoldability at transparency mode (lf-tr-all: ignoreTransparency).
+\ lf-meta-unfold-proj-inst ( e -- e' flag outcome ) is
+\ unfoldProjInstWhenInstances? alone (isDefEqProjInst's, defeq.fs).
 \ lf-reduce-matcher ( e -- e' flag outcome ) is reduceMatcher? (below).
 \ lf-meta-reduce-nat? ( e -- e' flag outcome ) is Meta.reduceNat? alone
 \ (WHNF.lean:1010-1035, isDefEqNat's; below): the folded literal and
@@ -803,10 +805,16 @@ wc-smatch-kind 1+ constant wc-srec-kind
   dup lf-unfold-ask-smart = if drop wc-smart else wc-ask then ;
 \ unfoldDefinition?'s step, one step of fuel spent first, the head's
 \ unfoldability at transparency mode.
-: wc-unfold-at ( e mode -- e' flag outcome )
-  over swap lf-unfold-step-at ok-then2? if wc-unfold-code else wc-drop-fail then ;
+: wc-unfolded-by ( e e' code outcome -- e'' flag outcome )
+  ok-then2? if wc-unfold-code else wc-drop-fail then ;
+: wc-unfold-at ( e mode -- e' flag outcome ) over swap lf-unfold-step-at wc-unfolded-by ;
 : wc-unfold-spent-at ( e mode -- e' flag outcome )
   lf-meta-spend? if wc-unfold-at else drop outcome-exhausted wc-drop-fail then ;
+\ unfoldProjInstWhenInstances? alone (unfold.fs's lf-unfold-proj-inst),
+\ one step of fuel spent first.
+: wc-proj-inst-at ( e -- e' flag outcome ) dup lf-unfold-proj-inst wc-unfolded-by ;
+: wc-proj-inst-spent ( e -- e' flag outcome )
+  lf-meta-spend? if wc-proj-inst-at else outcome-exhausted wc-drop-fail then ;
 : wc-unfold-spent ( e -- e' flag outcome ) lf-defeq-mode wc-unfold-spent-at ;
 \ ---- reduceNat? (whnfImp, WHNF.lean:1068-1074; front/reduce-nat.fs):
 \ when whnfCore leaves e an application reduceNat? matches, each argument
@@ -918,10 +926,19 @@ constant wc-resumers
 \ unfoldDefinition? with the head's unfoldability at transparency mode
 \ (lf-tr-all: its ignoreTransparency, WHNF.lean:844), the rest at the
 \ configured one.
+: wc-unfold-run ( i*x e xt -- e' flag outcome )
+  wc-unfold-act false wc-enter wc-step-run wc-leave wc-answer ;
 : lf-meta-unfold-at ( e mode -- e' flag outcome )
   over lf-term-root? 0= if 2drop -1 false outcome-invalid exit then
-  wc-unfold-act false wc-enter ['] wc-unfold-spent-at wc-step-run wc-leave wc-answer ;
+  ['] wc-unfold-spent-at wc-unfold-run ;
 : lf-meta-unfold ( e -- e' flag outcome ) lf-defeq-mode lf-meta-unfold-at ;
+\ unfoldProjInstWhenInstances? (WHNF.lean:787): at instances or implicit
+\ transparency a class projection's application unfolded and its
+\ instance's field taken (reduceProj?, as lf-meta-unfold's class field):
+\ the result and true; else e and false.
+: lf-meta-unfold-proj-inst ( e -- e' flag outcome )
+  dup lf-term-root? 0= if drop -1 false outcome-invalid exit then
+  ['] wc-proj-inst-spent wc-unfold-run ;
 \ reduceMatcher? (WHNF.lean:509-541), public (simp family slice 2: unfold's
 \ pre step and simpMatch): e a matcher's full application whose body's
 \ whnf (whnfMatcher, the smart path's matcher step above) picks an

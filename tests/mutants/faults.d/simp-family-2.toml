@@ -355,8 +355,8 @@ reason = "review simp-family-2 M2: unfoldDefinitionAny? (Simp/Main.lean:70) with
 [[fault]]
 id = "unfold-at-mode-dropped"
 file = "src/front/whnf.fs"
-old = '''  wc-unfold-act false wc-enter ['] wc-unfold-spent-at wc-step-run wc-leave wc-answer ;'''
-new = '''  drop wc-unfold-act false wc-enter ['] wc-unfold-spent wc-step-run wc-leave wc-answer ;'''
+old = '''  ['] wc-unfold-spent-at wc-unfold-run ;'''
+new = '''  drop ['] wc-unfold-spent wc-unfold-run ;'''
 test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
 reason = "review simp-family-2 M2: lf-meta-unfold-at's mode dropped, the head checked at the configured transparency"
 
@@ -371,10 +371,10 @@ reason = "<- on a definition taken, where Lean throws error 516 (Elab/Tactic/Sim
 [[fault]]
 id = "defeq-proj-inst-any-definition"
 file = "src/front/defeq.fs"
-old = '''  de-mode-inst? 0= if false exit then de-t de-proj-class? de-s de-proj-class? or ;'''
-new = '''  de-mode-inst? 0= if false exit then true ;'''
-test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
-reason = "isDefEqProjInst refused for any side, where only a class projection head may unfold (ExprDefEq.lean:2356, isProjInst): dbl n =?= Nat.add n n at implicit transparency unsupported, not false"
+old = '''  de-y if ['] de-pass de-solve true else 2drop false then ;'''
+new = '''  2drop false ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "isDefEqProjInst (retargeted, simp batch 5 B): an unfolded side never compared, so k + x against Nat.add k x at instances is false (Lean: true, ExprDefEq.lean:2356)"
 
 [[fault]]
 id = "simp-neutral-leaks"
@@ -645,10 +645,10 @@ reason = "review M4: an equation erased and its definition named again stays era
 [[fault]]
 id = "rv-de-proj-inst-one-side"
 file = "src/front/defeq.fs"
-old = '''  de-mode-inst? 0= if false exit then de-t de-proj-class? de-s de-proj-class? or ;'''
-new = '''  de-mode-inst? 0= if false exit then de-t de-proj-class? ;'''
-test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
-reason = "review M4: isDefEqProjInst (not ported, unsupported) reached only when the left side is a class projection: Nat.add n m =?= n + m at instances answers otherwise"
+old = '''  de-mode-inst? if de-t de-unfold-pi de-s de-unfold-pi de-proj-pair else false then ;'''
+new = '''  de-mode-inst? if de-t de-unfold-pi de-s de-proj-pair else false then ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "review M4 (retargeted, simp batch 5 B): isDefEqProjInst unfolds the left side only, so Nat.add k x =?= k + x at instances is false (Lean: true)"
 
 [[fault]]
 id = "rv-tzd-value-not-instantiated"

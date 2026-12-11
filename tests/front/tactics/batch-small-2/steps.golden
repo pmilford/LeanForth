@@ -63,3 +63,6 @@
 {"goal_before":"a : Nat\n⊢ a = a","goals_after":["a : Nat\n⊢ a = a"],"parent":0,"source":"83:3","step":1,"tactic":"with_reducible","word":"by-with-reducible"}
 {"goal_before":"a : Nat\n⊢ a = a","goals_after":["a : Nat\nk : a = a\n⊢ a = a"],"parent":1,"source":"83:33","step":2,"tactic":"have","word":"by-have:"}
 {"goal_before":"a : Nat\nk : a = a\n⊢ a = a","goals_after":[],"parent":0,"source":"84:7","step":3,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"u_wr_inst","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"a b c : Nat\nh : a + b = c\n⊢ Nat.add a b = c","goals_after":["a b c : Nat\nh : a + b = c\n⊢ Nat.add a b = c"],"parent":0,"source":"13:3","step":1,"tactic":"with_reducible_and_instances","word":"by-with-reducible-and-instances"}
+{"goal_before":"a b c : Nat\nh : a + b = c\n⊢ Nat.add a b = c","goals_after":[],"parent":1,"source":"13:39","step":2,"tactic":"exact","word":"by-exact"}

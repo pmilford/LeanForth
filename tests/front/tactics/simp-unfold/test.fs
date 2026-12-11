@@ -276,7 +276,7 @@ T{ s" Nat explicit: n ' dbl n $ n n Nat.add =" s" by-probe ' dbl by-unfold by-rf
 \ A class projection on either side (review simp-family-2 M4): n + m
 \ =?= Nat.add n m at instances transparency, in both orders, reaches
 \ isDefEqProjInst (WHNF.lean's unfoldProjInst? of HAdd.hAdd on the side
-\ that has it), not ported: unsupported both ways, never false.
+\ that has it; ported in simp batch 5 B): true both ways, as Lean.
 : inst-defeq ( t s -- flag outcome ) ['] lf-meta-defeq lf-tr-instances lf-meta-at ;
 : p-inst ( -- )
   lf-tac-main lf-goal-type lf-instantiate! dup lf-term-first@ lf-term-second@
@@ -284,7 +284,7 @@ T{ s" Nat explicit: n ' dbl n $ n n Nat.add =" s" by-probe ' dbl by-unfold by-rf
 ' p-inst probe-xt !
 T{ s" Nat explicit: n Nat explicit: m n m + n m Nat.add =" s" by-probe by-rfl" ran
    0 got@ 1 got@ 2 got@ 3 got@
-   -> 0 false outcome-unsupported false outcome-unsupported }T
+   -> 0 true outcome-ok true outcome-ok }T
 ' noop probe-xt !
 
 \ ---- eqns.fs and aux-lemma.fs's realizeConst. A matcher and a

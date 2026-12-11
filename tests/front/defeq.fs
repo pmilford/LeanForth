@@ -140,10 +140,24 @@ T{ own-mark ?y fk app fk app fk fk nat-add dq ?y inst 0 s" Nat.add" cn same own-
    -> true outcome-ok true }T
 T{ 0 lf-defeq-flags! ?t fk app succ fk app dq lf-defeq-elab lf-defeq-flags! -> false outcome-ok }T
 T{ ?t fk app ?t fx app dq ?t 2 nlit app succ fk app dq -> false outcome-ok false outcome-ok }T
-\ First-order approximation fails against a definition's application:
-\ Lean unfolds it (not ported), unsupported.
-T{ ?t 2 nlit app fk fk nat-add dq s" processAssignment (foApprox: v unfolded)" why=
-   -> false outcome-unsupported true }T
+\ First-order approximation unfolds v when it fails (processAssignment-
+\ FOApprox's loop, ExprDefEq.lean:1374): ?t 2 against id (Nat.succ 2)
+\ fails as it is (2 against Nat.succ 2), then id unfolds and ?t :=
+\ Nat.succ; against Nat.add k k, whose smart unfolding is stuck on k,
+\ nothing unfolds: false (constApprox off); against the constant
+\ instAddNat, no application, it unfolds to Add.mk Nat.add, which fails
+\ and unfolds no further: false, ?t left free.
+: id-nat ( e -- t ) >r lv1 1 s" id" cn nat app r> app ;
+T{ own-mark ?t 2 nlit app succ 2 nlit app id-nat dq ?t inst succ same own-back
+   -> true outcome-ok true }T
+T{ ?t 2 nlit app fk fk nat-add dq ?t free? -> false outcome-ok true }T
+T{ ?t 2 nlit app 0 s" instAddNat" cn dq ?t free? -> false outcome-ok true }T
+\ ?ad Nat.add against the constant instAddNat: no application, it
+\ unfolds to Add.mk Nat Nat.add, whose first-order approximation holds:
+\ ?ad := Add.mk Nat (Lean's loop, as above).
+nat nat>nat tpi l0 1 s" Add" cn nat app tpi mv-natural lf-mvar-new made constant ?ad
+T{ own-mark ?ad 0 s" Nat.add" cn app 0 s" instAddNat" cn dq ?ad inst l0 1 s" Add.mk" cn nat app
+   same own-back -> true outcome-ok true }T
 \ ?o, synthetic opaque and made after ?n, is out of ?n's scope (Lean: false).
 T{ own-mark ?n ?h dq ?n inst own-back ?n ?o dq -> true outcome-ok ?h false outcome-ok }T
 T{ ?o fk dq -> false outcome-ok }T
@@ -174,6 +188,15 @@ T{ 0 s" Nat.add" cn 0 s" Nat.mul" cn dq -> false outcome-ok }T
 \ constant has no unfolding (smart unfolding), so false, as Lean.
 T{ lf-tr-instances lf-defeq-mode! 0 s" Nat.add" cn fk dq lf-tr-default lf-defeq-mode!
    -> false outcome-ok }T
+\ A class projection's side unfolds there (simp batch 5 B): k + x
+\ against Nat.add k x at instances, HAdd.hAdd to Add.add Nat instAddNat
+\ k x, then Add.add to Nat.add k x: true, either way round; against
+\ Nat.add x k false; at reducible nothing unfolds: false.
+: at-inst ( t s -- flag outcome ) lf-tr-instances lf-defeq-mode! dq lf-tr-default lf-defeq-mode! ;
+T{ fk fx hadd fk fx nat-add at-inst fk fx nat-add fk fx hadd at-inst clean?
+   -> true outcome-ok true outcome-ok true }T
+T{ fk fx hadd fx fk nat-add at-inst lf-tr-reducible lf-defeq-mode! fk fx hadd fk fx nat-add dq
+   lf-tr-default lf-defeq-mode! -> false outcome-ok false outcome-ok }T
 \ A head no declaration names (a malformed term): type inference refuses
 \ it before the late step, invalid.
 0 s" LeanForthNone" lf-name-str drop lf-name-generation @ lv-pairs 0 lf-cref-new must
@@ -597,8 +620,8 @@ T{ lf-tr-reducible lf-defeq-mode! inst-nat fk fx hadd-by hadd-mk fk fx hadd-by d
 T{ own-mark fk hmk1 succ ?h app dq ?h inst fk same own-back -> true outcome-ok true }T
 T{ own-mark succ ?h app fk hmk1 dq ?h inst fk same own-back clean? -> true outcome-ok true true }T
 T{ own-mark 3 nlit ?h hmk1 dq ?h inst 2 ofnat same own-back -> true outcome-ok true }T
-T{ hadd-u fk 1 ofnat hadd-by succ fk app dq s" isDefEqProjInst" why= 0 nlit fk hmk1 dq clean?
-   -> false outcome-unsupported true false outcome-ok true }T
+T{ hadd-u fk 1 ofnat hadd-by succ fk app dq 0 nlit fk hmk1 dq clean?
+   -> false outcome-ok false outcome-ok true }T
 T{ succ fk app fx dq 3 nlit fu fk app dq fu fk app 3 nlit dq
    -> false outcome-ok false outcome-ok false outcome-ok }T
 \ The activation's cells and frames refused at each room: true or full.
@@ -628,20 +651,32 @@ T{ deeper ?t fk app ?t fx app lf-defeq-elab lf-defeq-const or with-flags
 T{ elab-init-only? hint-dq -> true false outcome-ok }T
 T{ 2 elab elab-modules# ! hint-dq 1 elab elab-modules# ! s" tryUnificationHints" why=
    -> false outcome-unsupported true }T
-\ A Not side has Init's hint as candidate (review of small tactics 2, B2):
-\ at reducible, ¬ a = b against Iff (a = b) (a = b), either way round, is
-\ false as Lean's (the check a = b → False =?= Iff .. fails, Iff being an
-\ inductive type), with no assignment of ?r left; against a = b → False
-\ the check would need a comparison: unsupported (Lean: true); with the
-\ data of another library: unsupported.
+\ A Not side has Init's hint as candidate (review of small tactics 2, B2;
+\ simp batch 5 B): tryCandidate checks it at reducible with hints off,
+\ under a checkpoint: Not ?p =?= ¬ a = b, then ?p → False =?= s. At
+\ reducible, ¬ a = b against Iff (a = b) (a = b), either way round, is
+\ false as Lean's (a = b → False =?= Iff .. fails, Iff being an inductive
+\ type), with no assignment of ?r left; against a = b → False it is true,
+\ either way round; against a = ?r → False true with ?r := b kept, and
+\ against a = ?r → True false with ?r's assignment (made by the check of
+\ the domains) rolled back; with the data of another library:
+\ unsupported.
 : red-hint ( t s -- flag outcome ) lf-tr-reducible lf-defeq-mode! dq lf-tr-default lf-defeq-mode! ;
 : not-ab ( -- t ) 0 s" Not" cn eqab app ;
 : iff-ab ( -- t ) 0 s" Iff" cn eqab app eqab app ;
 : eq-r ( -- t ) lv1 1 s" Eq" cn nat app ?r app fa app ;
 : iff-r ( -- t ) 0 s" Iff" cn eqab app eq-r app ;
+: a=?r ( -- t ) lv1 1 s" Eq" cn nat app fa app ?r app ;
+: ab-false ( -- t ) eqab 0 s" False" cn tpi ;
 T{ not-ab iff-ab red-hint iff-ab not-ab red-hint -> false outcome-ok false outcome-ok }T
 T{ not-ab iff-r red-hint ?r free? -> false outcome-ok true }T
-T{ not-ab eqab 0 s" False" cn tpi red-hint -> false outcome-unsupported }T
+T{ not-ab ab-false red-hint ab-false not-ab red-hint clean? -> true outcome-ok true outcome-ok true }T
+T{ own-mark not-ab a=?r 0 s" False" cn tpi red-hint ?r inst fb same own-back
+   -> true outcome-ok true }T
+T{ not-ab a=?r 0 s" True" cn tpi red-hint ?r free? clean? -> false outcome-ok true true }T
+\ Under unificationHints off (lf-meta-no-hints) no hint is tried: false.
+T{ lf-defeq-elab lf-meta-no-hints or lf-defeq-flags! not-ab ab-false red-hint
+   lf-defeq-elab lf-defeq-flags! -> false outcome-ok }T
 T{ 2 elab elab-modules# ! not-ab iff-ab red-hint 1 elab elab-modules# !
    -> false outcome-unsupported }T
 \ A constructor at the other side's head is rigid as an inductive type
@@ -657,6 +692,14 @@ T{ 3 hint-budget -> false outcome-exhausted }T
 : budget-ok? ( n -- flag )
   hint-budget dup outcome-exhausted = if 2drop true else outcome-ok = swap 0= and then ;
 T{ 1 budget-ok? 2 budget-ok? 4 budget-ok? 5 budget-ok? 6 budget-ok? -> true true true true true }T
+\ The hint key's reduction (DiscrTree's reduceDT) running out of budget
+\ passes exhaustion on, never taken as no candidate: with budget 4 it
+\ runs out there, for ¬ a = b against Nat.zero and against a = b → False.
+: zero-budget ( n -- flag outcome )
+  lf-meta-budget! not-ab 0 s" Nat.zero" cn red-hint lf-meta-default-budget lf-meta-budget! ;
+: false-budget ( n -- flag outcome )
+  lf-meta-budget! not-ab ab-false red-hint lf-meta-default-budget lf-meta-budget! ;
+T{ 4 zero-budget 4 false-budget -> false outcome-exhausted false outcome-exhausted }T
 \ 26 of Mathlib's 27 hints are keyed at a projection node (Lean's key
 \ .proj; tests/front/unif-hints.lean, MF1): a side whose head is one may
 \ match a hint, as may one whose head is a definition; a variable's
@@ -694,6 +737,20 @@ T{ 2 elab elab-modules# ! lf-defeq-elab lf-defeq-stuck or hint-twin lf-defeq-ela
   lf-tr-default lf-defeq-mode! ['] de-synth-later is lf-meta-synth-pending ;
 T{ ' synth-yes synth-twin s" unstuckMVar" why= ' synth-no synth-twin
    -> false outcome-unsupported true false lf-meta-stuck }T
+\ Inside a hint's check (¬ a = b against D → False, D stuck on a
+\ metavariable) synthPending and the stuck signal answer unsupported:
+\ Lean's synthesis there inherits hints off, and Lean's
+\ isDefEqAppFallback would catch the signal (simp batch 5 B).
+: rec-false ( mvar -- t ) rec-major 0 s" False" cn tpi ;
+: hint-pend ( xt -- flag outcome )
+  is lf-meta-synth-pending lf-tr-reducible lf-defeq-mode! deeper not-ab ?r rec-false
+  dq shallower lf-tr-default lf-defeq-mode! ['] de-synth-later is lf-meta-synth-pending ;
+T{ ' synth-yes hint-pend s" tryUnificationHints (synthPending)" why= clean?
+   -> false outcome-unsupported true true }T
+: hint-stuck ( -- flag outcome )
+  lf-tr-reducible lf-defeq-mode! deeper not-ab ?o rec-false lf-defeq-elab lf-defeq-stuck or
+  with-flags shallower lf-tr-default lf-defeq-mode! ;
+T{ hint-stuck s" tryUnificationHints (stuck)" why= clean? -> false outcome-unsupported true true }T
 \ lf-defeq-why of a hook that refused: its own step (synthPending), or
 \ the step of the nested unification that refused (reduceNat?); a hook
 \ that answered leaves none.
@@ -1283,6 +1340,16 @@ constant pid
 T{ pid fp app pid fp idp app dq hints? pid fp app fp idp dq hints?
    -> false outcome-unsupported true false outcome-unsupported true }T
 T{ pid fp app pr0 fp idp pr0 dq hints? -> false outcome-unsupported true }T
+\ First-order approximation of ?t 2 against c3 := Nat.add 1 2 (no
+\ application): c3 unfolds to Nat.add 1 2, whose approximation holds,
+\ ?t := Nat.add 1 (ExprDefEq.lean:1374's loop). Taken whole, c3's whnf
+\ is the literal 3, which no approximation meets (processAssignment').
+0 s" c3" lf-name-str drop constant c3-name
+T{ c3-name nat 1 nlit 2 nlit nat-add text! -> outcome-ok }T
+c3-name lf-name-generation @ lv-pairs 0 lf-cref-new must lf-cterm-new must drop
+constant c3
+T{ own-mark ?t 2 nlit app c3 dq ?t inst 1 nlit 0 s" Nat.add" cn swap app same own-back
+   -> true outcome-ok true }T
 lf-menv-reset elab-reset lib2 stage-free
 T{ fk fk dq clean? -> true outcome-ok true }T
 

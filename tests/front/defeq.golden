@@ -212,3 +212,14 @@ false
 true (app (app id.{2} #0) Nat.{})
 true (app (app id.{2} #0) Nat.{})
 false
+true (app Nat.succ.{} 2) (app (app id.{1} Nat.{}) (app Nat.succ.{} 2))
+false
+false
+true (app Not.{} (app (app (app Eq.{1} Nat.{}) a) b)) (pi (app (app (app Eq.{1} Nat.{}) a) b) False.{})
+true (pi (app (app (app Eq.{1} Nat.{}) a) b) False.{}) (app Not.{} (app (app (app Eq.{1} Nat.{}) a) b))
+true (app Not.{} (app (app (app Eq.{1} Nat.{}) a) b)) (pi (app (app (app Eq.{1} Nat.{}) a) b) False.{})
+false
+false
+true (app (app (app (app (app (app HAdd.hAdd.{0,0,0} Nat.{}) Nat.{}) Nat.{}) (app (app instHAdd.{0} Nat.{}) instAddNat.{})) k) x) (app (app Nat.add.{} k) x)
+true (app (app Nat.add.{} k) x) (app (app (app (app (app (app HAdd.hAdd.{0,0,0} Nat.{}) Nat.{}) Nat.{}) (app (app instHAdd.{0} Nat.{}) instAddNat.{})) k) x)
+false

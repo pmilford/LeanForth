@@ -1,0 +1,91 @@
+# Simp batch 5, task B: unification hints tried, first-order approximation's
+# unfolding and isDefEqProjInst (src/front/defeq.fs, whnf.fs, unfold.fs,
+# meta-config.fs). Each fault must be caught by its test.
+
+[[fault]]
+id = "b5b-fo-no-unfold"
+file = "src/front/defeq.fs"
+old = '''  de-y de-unfold-v if de-fo-try else de-fo-none then ; is de-fo-k'''
+new = '''  de-y de-fo-none ; is de-fo-k'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "processAssignmentFOApprox's unfolding of v dropped (ExprDefEq.lean:1374): ?t 2 against id (Nat.succ 2) false (Lean: ?t := Nat.succ)"
+
+[[fault]]
+id = "b5b-fo-nonapp-stop"
+file = "src/front/defeq.fs"
+old = '''    dup lf-meta-app? 0= while de-unfold-v 0= if false exit then repeat true ;'''
+new = '''    dup lf-meta-app? 0= while false exit repeat true ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "a v that is no application not unfolded before first-order approximation: ?ad Nat.add against instAddNat false (Lean: ?ad := Add.mk Nat)"
+
+[[fault]]
+id = "b5b-hint-no-checkpoint"
+file = "src/front/defeq.fs"
+old = '''  de-mark? 0= if exit then de-hint-sides 0= if 2drop exit then'''
+new = '''  de-hint-sides 0= if 2drop exit then'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "tryCandidate without checkpointDefEq (UnificationHint.lean:116): the hint's answer closes no mark of its own"
+
+[[fault]]
+id = "b5b-hint-stuck-kept"
+file = "src/front/defeq.fs"
+old = '''  dup lf-meta-stuck = de-in-hint? and 0= if exit then'''
+new = '''  exit'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "the stuck signal inside a hint's check passed on as stuck, where Lean's isDefEqAppFallback would catch it (ExprDefEq.lean:2401): unsupported expected"
+
+[[fault]]
+id = "b5b-hint-synth-runs"
+file = "src/front/defeq.fs"
+old = '''  de-in-hint? if de-hint-synth else ['] lf-meta-synth-pending de-nested then ;'''
+new = '''  ['] lf-meta-synth-pending de-nested ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "synthPending run inside a hint's check with hints on, where Lean's synthesis inherits unificationHints := false: unsupported expected"
+
+[[fault]]
+id = "b5b-no-hints-ignored"
+file = "src/front/defeq.fs"
+old = '''  de-in-hint? de-t lf-mvar? or if true exit then de-t de-hint-key? 0= ;'''
+new = '''  de-t lf-mvar? if true exit then de-t de-hint-key? 0= ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "unificationHints := false not obeyed (UnificationHint.lean:101): ¬ a = b against a = b → False true under lf-meta-no-hints (Lean: false)"
+
+[[fault]]
+id = "b5b-hint-in-flag"
+file = "src/front/defeq.fs"
+old = '''  lf-tr-reducible df df-mode ! df df-flags @ lf-meta-no-hints or df df-flags ! ;'''
+new = '''  lf-tr-reducible df df-mode ! ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "tryCandidate's withConfig unificationHints := false dropped (UnificationHint.lean:123): the hint's check not marked, so its stuck signal and synthPending pass on"
+
+[[fault]]
+id = "b5b-unfold-pi-flag"
+file = "src/front/defeq.fs"
+old = '''  if true df df-y ! then ;'''
+new = '''  drop ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "isDefEqProjInst never sees a side unfold: k + x against Nat.add k x at instances false (Lean: true, ExprDefEq.lean:2356)"
+
+[[fault]]
+id = "b5b-unfold-pi-any-mode"
+file = "src/front/unfold.fs"
+old = '''  dup lf-term-const? if uf-when-instances else drop uf-none-of then ;'''
+new = '''  dup lf-term-const? if uf-proj-inst else drop uf-none-of then ;'''
+test = "$GFORTH tests/front/whnf.fs"
+reason = "unfoldProjInstWhenInstances?'s transparency test dropped (WHNF.lean:787): k + x unfolds at default transparency (Lean: none outside instances and implicit)"
+
+[[fault]]
+id = "b5b-whnf-proj-inst-step"
+file = "src/front/whnf.fs"
+old = ''': wc-proj-inst-at ( e -- e' flag outcome ) dup lf-unfold-proj-inst wc-unfolded-by ;'''
+new = ''': wc-proj-inst-at ( e -- e' flag outcome ) lf-defeq-mode wc-unfold-at ;'''
+test = "$GFORTH tests/front/whnf.fs"
+reason = "unfoldProjInstWhenInstances? replaced by unfoldDefinition?: k + x unfolds at default transparency (Lean: none outside instances and implicit, WHNF.lean:787)"
+
+[[fault]]
+id = "b5b-hint-keys-iota"
+file = "src/front/meta-config.fs"
+old = '''  lf-meta-default lf-meta-no-iota or lf-proj-no mcfg-proj-bits or'''
+new = '''  lf-meta-default lf-proj-no mcfg-proj-bits or'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "the hints' DiscrTree configuration with iota on (UnificationHint.lean:31: iota := false)"

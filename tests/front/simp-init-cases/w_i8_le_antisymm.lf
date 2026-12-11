@@ -1,0 +1,14 @@
+\ Lean (pinned 4.35.0, Init): theorem case_w_i8_le_antisymm {v1 v2 : Int8} :
+\   v1 ≤ v2 → v2 ≤ v1 → v1 = 0 := by simpa using Int8.le_antisymm_iff.2
+\ (wrong twin, simp batch 5 B: the term's type, v1 ≤ v2 → v2 ≤ v1 → v1 = v2 after simp,
+\ is not the goal's; Lean: type mismatch after simplification, LeanForth's 517 once
+\ i8_le_antisymm.lf's next step, "processAssignment' (level taint)", is ported; until then
+\ not supported yet, 99, never accepted.)
+\ Expect: error 99
+theorem case_w_i8_le_antisymm
+  Int8 implicit: v1
+  Int8 implicit: v2
+  v1 v2 ≤ v2 v1 ≤ v1 0 = → →
+:= by
+  ' Iff.mpr Int8.le_antisymm_iff $ by-simpa-using
+end case_w_i8_le_antisymm

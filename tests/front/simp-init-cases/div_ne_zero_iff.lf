@@ -1,0 +1,13 @@
+\ Lean (pinned 4.35.0, Init): theorem case_div_ne_zero_iff {v1 v2 : Nat} :
+\   v1 / v2 ≠ 0 ↔ v2 ≠ 0 ∧ v2 ≤ v1 := by simp
+\ (Init's Nat.div_ne_zero_iff, simp batch 5 B: ne_eq, Nat.div_eq_zero_iff, not_or,
+\ Nat.not_lt and iff_self, each candidate's left side unified as Lean's unifier does:
+\ Init's unification hint tried, isDefEqProjInst, first-order approximation's unfolding.)
+\ Expect: accepted
+theorem case_div_ne_zero_iff
+  Nat implicit: v1
+  Nat implicit: v2
+  v1 v2 / 0 ≠ v2 0 ≠ v2 v1 ≤ ∧ ↔
+:= by
+  by-simp
+end case_div_ne_zero_iff

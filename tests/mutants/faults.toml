@@ -15438,11 +15438,10 @@ reason = "FE1c review M3: isDefEqMVarSelf tries constApprox on a read-only metav
 [[fault]]
 id = "fe-defeq-hints-off"
 file = "src/front/defeq.fs"
-old = '''  de-hint-free? c" tryUnificationHints" de-as ok-then? 0= if de-abort exit then
-  0= if c" tryUnificationHints" de-refuse then ;'''
-new = '''  drop ;'''
+old = '''  de-hint-cand? if de-cand else de-no then ;'''
+new = '''  de-no ;'''
 test = "$GFORTH tests/front/defeq.fs"
-reason = "FE1c review M3/L4: a failure under a definition head ignores unification hints"
+reason = "FE1c review M3/L4 (retargeted, simp batch 5 B): unification hints ignored, so ¬ a = b against a = b → False at reducible is false (Lean: true by Init's hint)"
 
 [[fault]]
 id = "fe-defeq-proofs-compared"
@@ -16375,8 +16374,8 @@ reason = "S1 §3: a depth scope's end keeps what was assigned inside (Lean's wit
 [[fault]]
 id = "fe-stuck-no-catch"
 file = "src/front/defeq.fs"
-old = '''  if ['] de-fb-stuck else ['] de-fb-late then de-then de-t de-s ['] de-late de-invoke ;'''
-new = '''  if lf-meta-stuck de-abort exit then ['] de-fb-late de-then de-t de-s ['] de-late de-invoke ;'''
+old = '''  lf-lb-undef = if ['] de-fb-stuck else ['] de-fb-late then'''
+new = '''  lf-lb-undef = if lf-meta-stuck de-abort exit then ['] de-fb-late'''
 test = "GFORTH=$GFORTH python3 tests/front/check_defeq.py --golden"
 reason = "S1 §2: isDefEqAppFallback does not catch isDefEqOnFailure's stuck signal (a unit-like late case answers true in Lean)"
 
@@ -16483,8 +16482,8 @@ reason = "S1 §8, S2: whnf and unfoldDefinition? spend none of the declaration's
 [[fault]]
 id = "fe-meta-stuck-hints-run"
 file = "src/front/defeq.fs"
-old = '''  de-stuck-either dup de-aborted? or if exit then de-t de-hints de-s de-hints ;'''
-new = '''  de-stuck-either de-t de-hints de-s de-hints ;'''
+old = '''  if lf-lb-undef de-return else ['] de-of-k ['] de-hint-try de-call then ;'''
+new = '''  drop ['] de-of-k ['] de-hint-try de-call ;'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "s1-meta-a M1: unification hints run after a stuck signal (Lean's throw skips them)"
 
@@ -20302,9 +20301,10 @@ reason = "S2 4 (introN): an alternative's fields all taken as explicit, whatever
 [[fault]]
 id = "s2-hint-fuel-unsupported"
 file = "src/front/defeq.fs"
-old = '''  de-hint-free? c" tryUnificationHints" de-as ok-then? 0= if de-abort exit then'''
-new = '''  de-hint-free? c" tryUnificationHints" de-as ok-then? 0= if drop false then'''
-test = "$GFORTH tests/front/s2-sweeps.fs"
+old = '''  ['] lf-dt-reduce-root lf-with-hint-keys c" tryUnificationHints" de-as de-must ;'''
+new = '''  ['] lf-dt-reduce-root lf-with-hint-keys dup outcome-exhausted = if drop outcome-unsupported then
+  c" tryUnificationHints" de-as de-must ;'''
+test = "$GFORTH tests/front/defeq.fs"
 reason = "review s2-tactics fix round: the hint key's whnfR running out of fuel reported as not supported yet (93), where the run is out of fuel (91)"
 
 [[fault]]

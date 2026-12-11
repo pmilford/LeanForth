@@ -3283,9 +3283,14 @@ each):
   equation theorem's hypothesis no local proves (Lean's `unifyEq?`), or a
   nested simp that reaches a case of this list (D.12, "Rules with a side
   condition"); an instance a rule needs is found, as Lean finds it;
-- unification Lean does that LeanForth's does not yet (Lean's
-  isDefEqProjInst and unification hints; `Nat.pow` with an exponent
-  above 256). Closed Nat arithmetic unifies as in Lean: `6` against
+- unification Lean does that LeanForth's does not yet (a library's
+  unification hints other than Init's one, `¬ p` against `p → False`;
+  that hint inside a check where a step would wait for a metavariable;
+  `Nat.pow` with an exponent above 256). Init's hint is tried as Lean
+  tries it, a class projection such as `n + m` unfolds to its instance's
+  field at instances transparency (isDefEqProjInst), and first-order
+  approximation unfolds the other side when it fails (`?f 2` against
+  `id (Nat.succ 2)`). Closed Nat arithmetic unifies as in Lean: `6` against
   `2 * 3` (evalNat), `Nat.succ 7` against `8` and `5 - 2` against `3`
   (isDefEqNat, which folds a side with no variable and no hole);
 - the goal's parts below a `let` or a `match`; a `∀` whose domain, a
@@ -3667,12 +3672,11 @@ and its `check.py` compares each term with pinned Lean's node for node.
 Errors: `' f <-` of a definition is Lean's 516 "Invalid \`←\` modifier:
 \`f\` is a declaration name to be unfolded" (Lean's hint after it is not
 printed); f and every equation erased leaves no progress, 500. Not
-supported yet: a definition of the LeanForth file (99: making its
-equation `dbl.eq_1`, Lean's inferDefEqAttr compares its two sides at
-implicit transparency, and `dbl n` against `n + n` reaches
-isDefEqProjInst, which is not ported; past that, a rule whose left side
-names a constant of the text has no index key yet, 93); equations the
-export left out (99); a class projection named (`' BEq.beq`, which Lean
+supported yet (a definition of the LeanForth file is unfolded, its
+equation `dbl.eq_1` made as Lean makes it and tagged by inferDefEqAttr's
+comparison at implicit transparency, which unfolds a class projection
+such as `n + n` by isDefEqProjInst: `tests/front/tactics/simp-unfold/text-def.lf`):
+equations the export left out (99); a class projection named (`' BEq.beq`, which Lean
 unfolds to the instance's field at instances transparency), a structure
 projection, a matcher that does not reduce (Lean's `simpMatchCore` and
 the splitter), `dsimp`'s names, a definition whose equations Lean gives as

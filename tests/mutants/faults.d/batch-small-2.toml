@@ -157,26 +157,26 @@ reason = "review of small tactics 2, B2: lf-tac-at sets the transparency in forc
 [[fault]]
 id = "sm2-hint-not-rigid"
 file = "src/front/defeq.fs"
-old = ''': de-candidate ( s not? -- flag outcome ) if de-rhs-rigid else drop true outcome-ok then ;'''
-new = ''': de-candidate ( s not? -- flag outcome ) if drop false outcome-ok else drop true outcome-ok then ;'''
+old = '''  de-y de-s ['] de-close-k de-hint-solve ;'''
+new = '''  lf-lb-true de-close-k ;'''
 test = "$GFORTH tests/front/defeq.fs"
-reason = "review of small tactics 2, B2: a Not side against an Iff application at reducible answers not supported yet, where Init's hint fails at once and Lean answers false (defeq.fs's hint cases; batch-d's rwa on a negated goal)"
+reason = "review of small tactics 2, B2 (retargeted, simp batch 5 B): the hint's candidate taken after its left side alone, so a Not side against an Iff application at reducible is true, where Lean's check ?p → False =?= Iff .. fails (false)"
 
 [[fault]]
 id = "sm2-hint-other-side"
 file = "src/front/defeq.fs"
-old = ''': de-other ( t -- s ) de-t = if de-s else de-t then ;'''
-new = ''': de-other ( t -- s ) drop de-s ;'''
+old = ''': de-of-s ( -- ) ['] de-pass de-then de-s de-t ['] de-hint-try de-invoke ;'''
+new = ''': de-of-s ( -- ) ['] de-pass de-then de-t de-s ['] de-hint-try de-invoke ;'''
 test = "$GFORTH tests/front/defeq.fs"
-reason = "review of small tactics 2, B2: the Not side's hint is checked against itself, not the side it is compared with, when it is the right side (defeq.fs's Iff against ¬, not supported yet instead of false)"
+reason = "review of small tactics 2, B2 (retargeted, simp batch 5 B): tryUnificationHints s t never tried (t s twice), so a = b → False against ¬ a = b at reducible is false (Lean: true by the right side's hint)"
 
 [[fault]]
 id = "sm2-hint-rigid-pi"
 file = "src/front/defeq.fs"
-old = '''  lf-meta-head dup lf-kind-inductive de-kind? swap lf-kind-constructor de-kind? or ;'''
-new = '''  drop true ;'''
+old = '''  dup de-hint-p 0= if nip -1 false exit then tuck swap lf-term-pi de-made ;'''
+new = '''  dup de-hint-p 0= if nip -1 false exit then tuck lf-term-pi de-made ;'''
 test = "$GFORTH tests/front/defeq.fs"
-reason = "review of small tactics 2, B2: a Not side against a = b -> False taken as rigid, false where Lean's hint makes them equal (defeq.fs's hint cases: not supported yet)"
+reason = "review of small tactics 2, B2 (retargeted, simp batch 5 B): the hint's right side made False → ?p, so ¬ a = b against a = b → False is false where Lean's hint makes them equal"
 
 [[fault]]
 id = "sm2-checked-assign-verdict-ignored"
@@ -213,15 +213,15 @@ reason = "review of small tactics 2, Low 2: the transparency blocks weigh the de
 [[fault]]
 id = "sm2-hint-whnf-failure"
 file = "src/front/defeq.fs"
-old = ''': de-rhs-rigid ( s -- flag outcome ) lf-meta-whnf-r ['] de-rigid-ok ok-apply ;'''
-new = ''': de-rhs-rigid ( s -- flag outcome ) lf-meta-whnf-r dup ok? if drop de-rigid-ok else 2drop false outcome-ok then ;'''
+old = ''': de-hint-cand? ( -- flag ) de-t de-hint-red if de-not? else drop false then ;'''
+new = ''': de-hint-cand? ( -- flag ) de-t ['] lf-dt-reduce-root lf-with-hint-keys ok? if de-not? else drop false then ;'''
 test = "$GFORTH tests/front/defeq.fs"
-reason = "re-check of small tactics 2 (2026-12-02), M1: the hint check's whnfR running out of budget taken as a check that fails, so the comparison goes on (not supported yet) instead of passing exhaustion on (defeq.fs's budget sweep)"
+reason = "re-check of small tactics 2 (2026-12-02), M1 (retargeted, simp batch 5 B): the hint key's reduction running out of budget taken as no candidate, so the comparison goes on instead of passing exhaustion on (defeq.fs's budget sweep)"
 
 [[fault]]
 id = "sm2-hint-constructor-not-rigid"
 file = "src/front/defeq.fs"
-old = '''  lf-meta-head dup lf-kind-inductive de-kind? swap lf-kind-constructor de-kind? or ;'''
-new = '''  lf-meta-head lf-kind-inductive de-kind? ;'''
+old = ''': de-hint-p ( f -- p flag ) de-infer if mv-natural lf-mvar-new de-must else false then ;'''
+new = ''': de-hint-p ( f -- p flag ) mv-natural lf-mvar-new de-must ;'''
 test = "$GFORTH tests/front/defeq.fs"
-reason = "re-check of small tactics 2 (2026-12-02), L1: a constructor at the other side's head not taken as rigid (not supported yet), where Lean answers false (defeq.fs's ¬ a = b against Nat.zero)"
+reason = "re-check of small tactics 2 (2026-12-02), L1 (retargeted, simp batch 5 B): the hint's ?p made of type False, not Prop, so ?p := a = b fails its type check and ¬ a = b against a = b → False is false (Lean: true)"

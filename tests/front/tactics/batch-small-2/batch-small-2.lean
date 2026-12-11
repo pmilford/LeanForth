@@ -77,6 +77,9 @@ theorem wr_two (a b : Nat) (h : a = b) (k : b = a) : a = b ∧ b = a := by
 theorem wr_have (a : Nat) : a = a := by
   with_reducible have k : a = a := rfl
   exact k
+-- simp batch 5 B: isDefEqProjInst (not supported yet until then).
+theorem u_wr_inst (a b c : Nat) (h : a + b = c) : Nat.add a b = c := by
+  with_reducible_and_instances exact h
 
 def pl (l : Level) : String := match l.toNat with
   | some n => toString n
@@ -103,5 +106,5 @@ def dump (n : Name) : MetaM Unit := do
   for n in [``cc_eq, ``cc_explicit, ``cc_one, ``cc_le, ``cc_lt, ``cc_mix, ``cc_ltle,
             ``cc_leeq, ``cc_ext, ``cc_ext_lt, ``cc_hole, ``cc_holes, ``cc_num, ``cc_order,
             ``wr_ok, ``wr_inst, ``wr_all, ``wr_exact_dflt, ``wr_try, ``wr_all_exact, ``wr_two,
-            ``wr_have] do
+            ``wr_have, ``u_wr_inst] do
     dump n

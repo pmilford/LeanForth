@@ -1,0 +1,15 @@
+\ Lean (pinned 4.35.0, Init): theorem case_i8_le_antisymm {v1 v2 : Int8} :
+\   v1 ≤ v2 → v2 ≤ v1 → v1 = v2 := by simpa using Int8.le_antisymm_iff.2
+\ (Init's Int8.le_antisymm, simp batch 5 B: first-order approximation now unfolds the
+\ other side when it fails, ExprDefEq.lean:1374, where it answered not supported yet; the
+\ next step, an instance argument's assignment that meets a universe level metavariable
+\ (defeq.fs's "processAssignment' (level taint)", in rewrite.fs's sr-instance?), is not
+\ supported yet, 99. Pinned Lean's terms are in lean-terms.txt for the day it is.)
+\ Expect: error 99
+theorem case_i8_le_antisymm
+  Int8 implicit: v1
+  Int8 implicit: v2
+  v1 v2 ≤ v2 v1 ≤ v1 v2 = → →
+:= by
+  ' Iff.mpr Int8.le_antisymm_iff $ by-simpa-using
+end case_i8_le_antisymm

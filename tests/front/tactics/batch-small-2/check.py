@@ -25,7 +25,9 @@ FILES = [(D + "calc.lf", ["cc_eq", "cc_explicit", "cc_one", "cc_le", "cc_lt", "c
                           "cc_ltle", "cc_leeq", "cc_ext", "cc_ext_lt", "cc_hole", "cc_holes",
                           "cc_num", "cc_order"]),
          (D + "with-reducible.lf", ["wr_ok", "wr_inst", "wr_all", "wr_exact_dflt", "wr_try",
-                                    "wr_all_exact", "wr_two", "wr_have"])]
+                                    "wr_all_exact", "wr_two", "wr_have"]),
+         # isDefEqProjInst (simp batch 5 B; 139, not supported yet, until then).
+         (D + "u-wr-inst.lf", ["u_wr_inst"])]
 
 UNSOLVED_IFF = "a b : Nat\nh : a = b\n⊢ "
 WRONG = [(D + "w-calc-lhs.lf", 513, "invalid 'calc' step, left-hand side is",
@@ -41,6 +43,7 @@ WRONG = [(D + "w-calc-lhs.lf", 513, "invalid 'calc' step, left-hand side is",
          (D + "w-rw-all.lf", 89, "unsolved goals", UNSOLVED_IFF),
          (D + "w-wr-rfl.lf", 97, "Tactic `rfl` failed: The left-hand side", "  a + 0"),
          (D + "w-wr-exact.lf", 96, "Type mismatch", "  h"),
+         (D + "w-wr-inst.lf", 96, "Type mismatch", "  h"),
          # Not's unification hint fails, so the comparison is false (re-check of 2026-12-02,
          # L2); Lean prints Iff.rfl's implicit argument hidden, LeanForth as ?m.N: only the
          # first line is compared there.
@@ -49,7 +52,7 @@ WRONG = [(D + "w-calc-lhs.lf", 513, "invalid 'calc' step, left-hand side is",
           "  h\nhas type\n  True\nbut is expected to have type\n  ¬a ≤ c")]
 NOT_YET = "not supported yet"
 UNSUPPORTED = [(D + "u-calc-target.lf", 131, NOT_YET), (D + "u-calc-odd.lf", 99, NOT_YET),
-               (D + "u-calc-hole.lf", 99, NOT_YET), (D + "u-wr-inst.lf", 139, NOT_YET)]
+               (D + "u-calc-hole.lf", 99, NOT_YET)]
 
 if __name__ == "__main__":
     tactic_check.main("batch-small-2", FILES, WRONG, UNSUPPORTED, env=ENV,

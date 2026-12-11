@@ -26,6 +26,13 @@ theorem case_coord_eval_0 {v1 : Int} {v2 : List Int} :
 theorem case_option_map_id (x : Option Nat) : Option.map id x = x := by simp
 theorem case_exists_prop_congr {a b : Nat} :
     (∃ _ : a = b, b * 1 = a) ↔ ∃ _ : a = b, b = a := by simp
+-- simp batch 5, B: Init's unification hint, isDefEqProjInst, first-order approximation's
+-- unfolding.
+theorem case_div_ne_zero_iff {v1 v2 : Nat} : v1 / v2 ≠ 0 ↔ v2 ≠ 0 ∧ v2 ≤ v1 := by simp
+theorem case_castAdd_lt {v1 : Nat} (v2 : Nat) (v3 : Fin v1) : (Fin.castAdd v2 v3).val < v1 := by
+  simp
+theorem case_i8_le_antisymm {v1 v2 : Int8} : v1 ≤ v2 → v2 ≤ v1 → v1 = v2 := by
+  simpa using Int8.le_antisymm_iff.2
 
 def pl (l : Level) : String := match l.toNat with
   | some n => toString n
@@ -61,5 +68,6 @@ def dump (n : Name) : MetaM Unit := do
 #eval do
   for n in [`case_u8_add, `case_u8_lt, `case_u8_le_f, `case_i8_add, `case_u8_lit300, `case_i8_lit200, `case_int_bmod, `case_isize_toint,
       `case_u8_and_perm, `case_u16_or_perm, `case_mem_range_succ, `case_coord_eval_0,
-      `case_option_map_id, `case_exists_prop_congr] do
+      `case_option_map_id, `case_exists_prop_congr, `case_div_ne_zero_iff, `case_castAdd_lt,
+      `case_i8_le_antisymm] do
     dump n
