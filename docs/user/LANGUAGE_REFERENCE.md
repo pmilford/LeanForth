@@ -3545,7 +3545,11 @@ the same node for node (`tests/front/tactics/simp-4/simprocs.lf`).
 Not supported yet (error 99, exit 2), never another route than Lean's:
 - a step at which a simproc whose computation is not ported yet could
   fire: `reduceCtorEq` (`x + 1 = 0` would become `False`), Nat's
-  `reduceEqDiff` family (`x + 2 = 5`), `Nat.reduceDvd`, `Nat.reduceLog2`,
+  `reduceBeqDiff`, `reduceBneDiff` and `reduceSubDiff` (`(x + 2) - 1`;
+  `reduceLeDiff` and `reduceEqDiff` are ported since simp batch 6: `x + 2
+  ≤ 5` becomes `x ≤ 3` and `x + 2 = 5` becomes `x = 3` with Lean's
+  `Nat.Simproc` lemma, `tests/front/simp-init-cases/le_diff.lf`),
+  `Nat.reduceDvd`, `Nat.reduceLog2`,
   the signed fixed-width types' `reduceDiv` and `reduceMod`, Int's
   `reduceTDiv`, `reduceTMod`, `reduceFDiv`, `reduceFMod`, `reduceBdiv`,
   `reduceDvd` and `reduceNatCast`, and the Fin, Char, String, BitVec,

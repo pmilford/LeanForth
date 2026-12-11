@@ -33,7 +33,8 @@
 \   simp group 4, B1): a port (simprocs/core.fs, simprocs/nat.fs,
 \   simprocs/fixed.fs, simprocs/int.fs), a
 \   named guard below (reduceCtorEq, Core.lean:88, sp-ctor-guard; Nat's
-\   Diff family, Nat.lean:268-365, sp-diff-guard; exact guards, Lean's
+\   Diff family, Nat.lean:268-365, sp-diff-guard, but reduceLeDiff and
+\   reduceEqDiff, ported in simprocs/nat.fs; exact guards, Lean's
 \   own test with num/lit-values.fs's readers, for BitVec.reduceOfNat
 \   and List.reduceReplicate; crude ports for Char's
 \   two digit simprocs and BitVec's two shift-shift and two
@@ -224,10 +225,8 @@ texts-end constant sp-lit-ctors
   drop dup 1 3 lf-meta-nth-arg lf-nat-value? dup if nip then sp-fires ;
 
 ' sp-ctor-guard 0 3 false false lf-simproc: Eq reduceCtorEq
-' sp-diff-guard 0 3 false false lf-simproc: Eq Nat.reduceEqDiff
 ' sp-diff-guard 0 4 false false lf-simproc: BEq.beq Nat.reduceBeqDiff
 ' sp-diff-guard 0 4 false false lf-simproc: bne Nat.reduceBneDiff
-' sp-diff-guard 0 4 false false lf-simproc: LE.le Nat.reduceLeDiff
 ' sp-diff-guard 0 6 false false lf-simproc: HSub.hSub Nat.reduceSubDiff
 ' sp-crude-port 0 3 false false lf-simproc: Eq Char.Nat.reduceDigitCharEq
 ' sp-crude-port 0 3 false false lf-simproc: Eq Char.Nat.reduceEqDigitChar

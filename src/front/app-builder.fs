@@ -11,6 +11,7 @@
 \   lf-mk-const-id ( name l1..ln n -- e )  the same of a name ID
 \       (Expr.constLevels! is core/constant-term-boundary.fs's lf-const-levels)
 \   lf-mk-app ( f a -- e ), lf-mk-app-n ( f a1..an n -- e )  mkApp, mkAppN
+\   lf-mk-apply ( a1..an n f -- e )    mkAppN with f given last
 \   lf-mk-app-cells ( f addr n -- e )  mkAppN of the n arguments in cells
 \       at addr
 \   lf-mk-app-args-of ( f e -- f' )   mkAppN f e.getAppArgs: f applied to
@@ -85,6 +86,9 @@
 \                                         (Eq.refl true)); lf-mk-decide-proof-of
 \                                         ( p dec -- h ) the same of mkDecide
 \                                         p's term dec, made already
+\   lf-mk-of-decide-eq-true ( p -- h )    mkOfDecideEqTrue (Simp/Builtin-
+\                                         Simprocs/Nat.lean:212): the same
+\                                         with Eq.refl true, no hint
 \   lf-mk-propext ( h -- h' )             mkPropExt (602): mkAppM propext #[h]
 \   lf-mk-iff-of-eq ( h -- h' )           mkIffOfEq (738): h' of propext _ _ h',
 \                                         else mkAppM Iff.of_eq #[h]
@@ -181,6 +185,7 @@ abl-most cells context-record: abl-cells
 : lf-mk-app ( f a -- e ) lf-term-app lf-made! ;
 : abl-fold ( f addr n -- e ) ['] lf-mk-app cells-each ;
 : lf-mk-app-n ( f a1..an n -- e ) abl-stored abl-fold ;
+: lf-mk-apply ( a1..an n f -- e ) >r abl-stored r> -rot abl-fold ;
 : lf-mk-app-cells ( f addr n -- e ) abl-fold ;
 \ mkAppN f e.getAppArgs: e's arguments taken once into abl-args
 \ (meta-spine.fs's lf-meta-app-args-of, O(n), no host recursion), f
@@ -447,9 +452,14 @@ end-structure
 \ mkDecide p's term (mkAppM's p and I, read off h's type).
 : abd-refl ( dec -- h ) s" Bool.true" lf-mk-const0 tuck lf-mk-eq swap lf-mk-eq-refl
   swap lf-mk-expected-prop-hint ;
-: lf-mk-decide-proof-of ( p dec -- h ) dup lf-term-second@ swap abd-refl >r >r
-  s" of_decide_eq_true" lf-mk-const0 swap r> r> 3 lf-mk-app-n ;
+: abd-of-decide ( p i h -- e ) 3 s" of_decide_eq_true" lf-mk-const0 lf-mk-apply ;
+: lf-mk-decide-proof-of ( p dec -- h ) dup lf-term-second@ swap abd-refl abd-of-decide ;
 : lf-mk-decide-proof ( p -- h ) dup lf-mk-decide lf-mk-decide-proof-of ;
+\ mkOfDecideEqTrue (BuiltinSimprocs/Nat.lean:212): of_decide_eq_true p I
+\ (Eq.refl true), I mkDecide p's instance, no expected-prop hint.
+: abd-true-refl ( -- h ) s" Bool.true" lf-mk-const0 lf-mk-eq-refl ;
+: lf-mk-of-decide-eq-true ( p -- h )
+  dup lf-mk-decide lf-term-second@ abd-true-refl abd-of-decide ;
 
 \ ---- matchEq? (Meta/MatchUtil.lean:28, matchHelper?): Expr.eq? of t,
 \ else of t put through whnf (the transparency in force; its failure

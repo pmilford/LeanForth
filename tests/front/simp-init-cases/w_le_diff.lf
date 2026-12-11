@@ -1,0 +1,11 @@
+\ Lean (pinned 4.35.0, Init): theorem case_w_le_diff {v1 : Nat} :
+\   (v1 + 2 ≤ 5 ↔ v1 ≤ 2) := by simp
+\ (wrong twin, simp batch 6, D1: Nat.reduceLeDiff makes the left side
+\ v1 ≤ 3; Lean: unsolved goals ⊢ v1 ≤ 3 ↔ v1 ≤ 2.)
+\ Expect: error 89
+theorem case_w_le_diff
+  Nat implicit: v1
+  v1 2 + 5 ≤ v1 2 ≤ ↔
+:= by
+  by-simp
+end case_w_le_diff

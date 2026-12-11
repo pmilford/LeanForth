@@ -198,7 +198,12 @@ shortcuts and the general `congrFun.{u, v}` build), `lf-mk-congr` (mkCongr's two
 unsupported), `lf-mk-propext`, `lf-mk-iff-of-eq` (mkIffOfEq, 738), the readers `lf-iff?` and `lf-eq-or-iff?`
 (Expr.iff?, eqOrIff?) and `lf-pi-lam` (a pi's body as a lambda, mkLambda n default α β), which simp's
 `lf-simp-congr-fun` (mkCongrFun', Types.lean:682) shares; since simp batch 6, task A, `lf-eq-refl-app?` (isAppOf
-Eq.refl, the builders' shortcut test, which `lf-simp-remove-casts` shares). From the data: format 4 (SIMP_DATA §3) through SP1a's reader. From the hand-over: helper theorems (Lean's
+Eq.refl, the builders' shortcut test, which `lf-simp-remove-casts` shares); since simp batch 6, task D1,
+`lf-mk-of-decide-eq-true` (mkOfDecideEqTrue, BuiltinSimprocs/Nat.lean:212) and `lf-mk-apply` (mkAppN with the function
+given last), which `simp/simprocs/nat.fs`'s reduceLeDiff and reduceEqDiff use, and `nat-offset.fs`'s mkNatAdd made
+public as `lf-meta-nat-add` (simp's mkAddNat). Since simp batch 6, task C, `level-defeq.fs`'s
+`lf-meta-level-defeq-aux` (isLevelDefEqAux, no checkpoint), which `defeq.fs` uses for level lists as Lean's
+isListLevelDefEqAux does. From the data: format 4 (SIMP_DATA §3) through SP1a's reader. From the hand-over: helper theorems (Lean's
 `mkAuxLemma`) for `preprocess`, built once by S4's services. No kernel word.
 
 **Outcomes.** Lean's errors (`simp made no progress`, rw's "did not find instance of the pattern" 215) invalid with

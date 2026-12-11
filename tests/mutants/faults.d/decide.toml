@@ -46,8 +46,8 @@ reason = "S3a: a let variable or let expression is taken for a free variable (25
 [[fault]]
 id = "decide-proof-instance-wrong"
 file = "src/front/app-builder.fs"
-old = ''': lf-mk-decide-proof-of ( p dec -- h ) dup lf-term-second@ swap abd-refl >r >r'''
-new = ''': lf-mk-decide-proof-of ( p dec -- h ) over swap abd-refl >r >r'''
+old = ''': lf-mk-decide-proof-of ( p dec -- h ) dup lf-term-second@ swap abd-refl abd-of-decide ;'''
+new = ''': lf-mk-decide-proof-of ( p dec -- h ) over swap abd-refl abd-of-decide ;'''
 test = "$GFORTH tests/front/tactics/decide/test.fs"
 reason = "S3a: the proof's instance argument is the proposition, not mkDecide's instance"
 

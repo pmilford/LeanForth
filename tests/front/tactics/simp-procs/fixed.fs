@@ -217,6 +217,13 @@ T{ isize 7 ofn neg s-int drop nip dec-p dup s" LE.le" head? swap 1 lf-meta-app-a
   lf-mk-app -rot 2 lf-mk-app-n ;
 T{ p23 lf-mk-decide-proof dup s" of_decide_eq_true" head? swap 0 lf-meta-app-arg p23 same? -> true true }T
 T{ p23 lf-mk-decide-proof 1 lf-meta-app-arg p23 lf-mk-decide lf-term-second@ same? -> true }T
+\ lf-mk-of-decide-eq-true (mkOfDecideEqTrue, simp batch 6): the same p
+\ and I, Eq.refl.{1} Bool Bool.true with no hint.
+: refl-true ( -- h ) s" Eq.refl" 0 lf-level-succ room-result made 1 lf-mk-const s" Bool" c0 lf-mk-app
+  s" Bool.true" c0 lf-mk-app ;
+T{ p23 lf-mk-of-decide-eq-true dup s" of_decide_eq_true" head? over 0 lf-meta-app-arg p23 same?
+   2 pick 1 lf-meta-app-arg p23 lf-mk-decide lf-term-second@ same? 3 roll 2 lf-meta-app-arg refl-true
+   same? -> true true true true }T
 
 \ ---- 3. Resources: the scratch arena's allocation and every term store
 \ room refused in turn: full or the answer.

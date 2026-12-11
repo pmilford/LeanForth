@@ -19,7 +19,9 @@
 \   lf-off-none (the end) or lf-off-ask (an instance to test, below).
 \ - lf-meta-mk-offset ( e k -- e' outcome ): mkOffset: e for k = 0, the
 \   literal k when e's value is 0, else e + k (mkNatAdd: HAdd.hAdd.{0,0,0}
-\   Nat Nat Nat (instHAdd.{0} Nat instAddNat) e k); a literal k is
+\   Nat Nat Nat (instHAdd.{0} Nat instAddNat) e k, lf-meta-nat-add ( a b
+\   -- t outcome ) of any two terms, simp's Nat simprocs' mkAddNat too); a
+\   literal k is
 \   OfNat.ofNat.{0} Nat k (instOfNatNat k) (lf-meta-nat-lit ( u -- term
 \   outcome ), mkNatLit; lf-meta-nat-of-lit ( lit -- term outcome ) the
 \   same of a raw literal leaf, a value of any size).
@@ -123,7 +125,7 @@ end-structure
 : no-hadd3 ( -- f outcome ) s" HAdd.hAdd" 3 no-const no-app-nat no-app-nat no-app-nat ;
 : no-hadd-inst ( -- f outcome )
   no-hadd3 ok-then? 0= if no-result exit then no-inst-hadd no-app ;
-: no-add ( a b -- t outcome )
+: lf-meta-nat-add ( a b -- t outcome )
   swap no-hadd-inst ok-then? 0= if nip nip no-result exit then
   swap outcome-ok no-app ok-then? 0= if nip no-result exit then swap outcome-ok no-app ;
 
@@ -307,7 +309,7 @@ constant no-calcs
   dup 0= if drop outcome-ok exit then
   over lf-meta-eval-nat ok-then2? 0= if nip nip no-result exit then
   swap 0= and if nip lf-meta-nat-lit exit then
-  lf-meta-nat-lit ['] no-add ok-apply2 ;
+  lf-meta-nat-lit ['] lf-meta-nat-add ok-apply2 ;
 
 \ ---- reduceRec's clean-up of a major premise (WHNF.lean:247-248, plan S2
 \ merge B): toCtorIfLit (23) and cleanupNatOffsetMajor (216).
@@ -321,7 +323,7 @@ constant no-calcs
 : lf-meta-ctor-if-lit ( e -- e' outcome )
   dup lf-lit-leaf? if no-lit-ctor else outcome-ok then ;
 : no-plus ( s k -- t outcome )
-  lf-meta-nat-lit ['] no-add ok-apply2 ;
+  lf-meta-nat-lit ['] lf-meta-nat-add ok-apply2 ;
 : no-cleanup ( s k -- e' outcome )
   ?dup 0= if outcome-ok exit then
   1- ?dup if no-plus ok-then? 0= if no-result exit then then no-succ ;

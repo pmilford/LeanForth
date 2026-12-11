@@ -39,3 +39,5 @@ theorem case_w_dep_local {v1 : Sort u} (v2 : v1 → Prop) (v3 : (a : v1) → v2 
 theorem case_w_ofnatlt_cast (n : Nat) (h : n + 0 < UInt8.size) (h' : n + 1 < UInt8.size) :
     UInt8.ofNatLT (n + 0) h = UInt8.ofNatLT (n + 1) h' := by simp
 theorem case_w_cond_or : ∀ (b0 b1 : Bool), cond b0 true b1 = (b0 && b1) := by simp
+-- simp batch 6, D1: Nat.reduceLeDiff's v1 ≤ 3 against v1 ≤ 2 (unsolved goals, error 89).
+theorem case_w_le_diff {v1 : Nat} : (v1 + 2 ≤ 5 ↔ v1 ≤ 2) := by simp
