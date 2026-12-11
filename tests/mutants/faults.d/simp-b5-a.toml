@@ -73,8 +73,8 @@ reason = "β the function's pi itself where Lean's mkCongrFun' takes mkLambda x 
 [[fault]]
 id = "sb5a-sides-eq-only"
 file = "src/front/simp/congr.fs"
-old = ''': sc-sides ( -- lhs rhs ) sc sc-type @ lf-eq-or-iff? 0= sc-refuse ;'''
-new = ''': sc-sides ( -- lhs rhs ) sc sc-type @ lf-eq? 0= sc-refuse rot drop ;'''
+old = ''': sc-eq-or-iff ( t -- lhs rhs ) lf-eq-or-iff? 0= sc-refuse ;'''
+new = ''': sc-eq-or-iff ( t -- lhs rhs ) lf-eq? 0= sc-refuse rot drop ;'''
 test = "$GFORTH tests/front/tactics/simp-3/test.fs"
 reason = "an Iff congruence lemma (exists_prop_congr) refused, where Lean's trySimpCongrTheorem? takes Eq or Iff"
 

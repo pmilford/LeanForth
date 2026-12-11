@@ -206,7 +206,8 @@ end-structure
 \ The conclusion's sides (Lean's type.appFn!.appArg! and type.appArg!),
 \ an Eq or an Iff as the data's check makes it (mkSimpCongrTheorem's
 \ eqOrIff?; another shape not supported yet).
-: sc-sides ( -- lhs rhs ) sc sc-type @ lf-eq-or-iff? 0= sc-refuse ;
+: sc-eq-or-iff ( t -- lhs rhs ) lf-eq-or-iff? 0= sc-refuse ;
+: sc-sides ( -- lhs rhs ) sc sc-type @ sc-eq-or-iff ;
 : sc-iff? ( -- flag ) sc sc-type @ lf-iff-app? ;
 \ More arguments than the left side takes (congrArgs): not supported yet.
 \ (Every hypothesis's place is among the binders: the data's check,
@@ -224,7 +225,7 @@ end-structure
 : sc-h ( -- mvar ) sc-hyps drop sc sc-k @ cells + @ sa sa-xs @ + sm-xs slab-at @ ;
 : sc-forall ( t -- body ) ['] sc-v+ lf-forall-open ;
 : sc-hxs-n ( -- addr n ) sc sc-hxs @ dup sm-xs slab-at swap sm-xs slab-since ;
-: sc-hsides ( -- lhs rhs ) sc sc-htype @ lf-eq-or-iff? 0= sc-refuse ;
+: sc-hsides ( -- lhs rhs ) sc sc-htype @ sc-eq-or-iff ;
 : sc-args+ ( e n -- ) dup 0 ?do 2dup i lf-term-arg sc-v+ loop 2drop ;
 : sc-over-zs ( e' rhs -- val )
   sm-xs slab-count swap dup lf-meta-args# sc-args+ sc-vals lf-mk-lambda-fvars ;

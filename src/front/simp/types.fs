@@ -111,7 +111,7 @@ end-structure
   s" congrFun" st-a-type lf-level! st-beta lf-level! 2 lf-mk-const st-a-type lf-mk-app ;
 : st-cfun ( -- h )
   st-cfun-c st-a-type st-pi lf-pi-lam lf-mk-app st-f st-fe st-fh st-ae 4 lf-mk-app-n ;
-: st-fun-proof ( -- h ) st-fh lf-simp-none? if lf-simp-none else st-cfun then ;
+: st-fun-proof ( -- h ) st-fh lf-simp-none? if lf-simp-none exit then st-cfun ;
 : lf-simp-congr-fun ( e fe fh a -- e' h )
   lf-simp-none stc! st-fe st-ae lf-mk-app st-fun-proof ;
 

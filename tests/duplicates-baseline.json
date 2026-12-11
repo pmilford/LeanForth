@@ -1787,11 +1787,12 @@
   "tokens": 8
  },
  "ed5707a19a4f": {
-  "copies": 2,
+  "copies": 3,
   "kind": "shape",
   "members": [
    "src/author/library.fs:lfa-library-new?",
-   "src/core/terms.fs:lf-term-read"
+   "src/core/terms.fs:lf-term-read",
+   "src/front/app-builder.fs:lf-eq?"
   ],
   "reason": "false positive: the guarded test `dup a? if b else drop false then` (or with 2dup/2drop) of two different words",
   "tokens": 9
