@@ -491,6 +491,12 @@ T{ hnn0 h0 ' lf-mk-eq-trans catch nip nip succ h0 ' lf-mk-congr-arg catch nip ni
 \ isAppOf Eq.refl at any arity (lf-eq-refl-app?, the builders' shortcut).
 T{ n0 lf-mk-eq-refl lf-eq-refl-app? s" Eq.refl" lf-mk-const0 lf-eq-refl-app? h0 lf-eq-refl-app?
    -> true true false }T
+\ The builders' shortcuts on it (AppBuilder.lean mkEqSymm, mkEqTrans): the
+\ symmetry of Eq.refl a is itself; a transitivity with an Eq.refl side is
+\ the other side, nothing inferred.
+n0 lf-mk-eq-refl constant refl-n
+T{ refl-n lf-mk-eq-symm refl-n = refl-n h0 lf-mk-eq-trans h0 = h0 refl-n lf-mk-eq-trans h0 =
+   -> true true true }T
 
 \ ---- 10. removeUnnecessaryCasts (simp batch 6, task A2; Types.lean:
 \ 622-645): an argument Eq.rec or Eq.ndrec of six arguments over an

@@ -141,14 +141,14 @@ TERMS = [
 # value when one is given; ("d", c, fvars, p), ?c delayed-assigned with
 # the free variables (x, y) and the pending metavariable ?p. Every
 # metavariable is made first, then each assignment in order. The gaps:
-# an argument with a loose bound variable (instantiate1 does not lift it),
 # a let that betaRev zeta-reduces, and Lean's second instantiation of an
-# assigned head's beta result.
+# assigned head's beta result. An argument with a loose bound variable is
+# lifted under the value's binders as Lean (simp batch 6 B), no gap.
 MINST = [
     ([("m", "f", FLIP)], (APP, (APP, "?f", "x"), "y"), False),
     ([("m", "g", (LAM, "P", "?h")), ("m", "h", "x")], (APP, "?g", "y"), False),
     ([("m", "k", ID), ("m", "f", (LAM, "P", (APP, "#0", "x")))], (APP, "?f", "?k"), False),
-    ([("m", "f", FLIP)], (LAM, "P", (APP, (APP, "?f", "#0"), "x")), True),
+    ([("m", "f", FLIP)], (LAM, "P", (APP, (APP, "?f", "#0"), "x")), False),
     ([("m", "l", (LET, "P", "x", (LAM, "P", (APP, "#0", "#1"))))], (APP, "?l", "y"), True),
     ([("m", "n", "x")], (APP, "?n", "y"), False),
     ([("m", "k", ID)], (APP, (APP, "?k", "x"), "y"), False),
