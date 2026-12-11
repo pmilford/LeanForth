@@ -187,7 +187,11 @@ Simp/Rewrite.lean:179, 188, 257, Main.lean:586) and `lf-meta-at` for `withSimpCo
 (Types.lean:963-966). From the tactic library: `mkCongrArg`, `mkEqTrans`,
 `mkEqMPR`, telescopes, `mkLambdaFVars`; new builders `mkCongr`, `mkCongrFun`, `mkFunExt`, `mkPropExt`, `mkImpCongr`,
 `mkForallCongr`, `mkOfEqTrue`, `mkEqTrue` (AppBuilder.lean:255, 232, 598, 602, 669, 678, 636, 648) with their first
-callers. From the data: format 4 (SIMP_DATA §3) through SP1a's reader. From the hand-over: helper theorems (Lean's
+callers. In `app-builder.fs` now (simp batch 5 A): `lf-mk-congr-fun` (mkCongrFun whole: its refl and congrArg?
+shortcuts and the general `congrFun.{u, v}` build), `lf-mk-congr` (mkCongr's two shortcuts; its general build is
+unsupported), `lf-mk-propext`, `lf-mk-iff-of-eq` (mkIffOfEq, 738), the readers `lf-iff?` and `lf-eq-or-iff?`
+(Expr.iff?, eqOrIff?) and `lf-pi-lam` (a pi's body as a lambda, mkLambda n default α β), which simp's
+`lf-simp-congr-fun` (mkCongrFun', Types.lean:682) shares. From the data: format 4 (SIMP_DATA §3) through SP1a's reader. From the hand-over: helper theorems (Lean's
 `mkAuxLemma`) for `preprocess`, built once by S4's services. No kernel word.
 
 **Outcomes.** Lean's errors (`simp made no progress`, rw's "did not find instance of the pattern" 215) invalid with

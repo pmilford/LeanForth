@@ -178,6 +178,19 @@ T{ f-n g0 hf0 n0 lf-simp-congr-fun swap g0 n0 lf-mk-app lf-meta-eqv drop swap
 \ (Nat.zero applied, made here): e's type is not inferred (function
 \ expected, invalid), never a proof.
 T{ f-n g0 hf0 n0 lf-simp-congr-fun nip cfun-levels -> true true }T
+\ β := fun x : Nat => Nat, a lambda (mkLambda), not f's pi.
+: lam? ( t -- flag ) lf-term-tag@ lf-tag-lam = ;
+T{ f-n g0 hf0 n0 lf-simp-congr-fun nip 1 cfun-arg dup lam? swap lf-term-first@ nat?
+   -> true true }T
+\ u from a's type (Nat: 1), v from e's (a proof of n = n: 0): pr n by
+\ hpq : pr = qr, pr qr : ∀ n, n = n.
+n0 n0 lf-mk-eq n-cell 1 lf-mk-forall-fvars dup s" pr" binder constant pr0
+s" qr" binder constant qr0   pr0 qr0 lf-mk-eq s" hpq" binder constant hpq0
+: lv0? ( l -- flag ) 0= ;
+: levels-1-0? ( h -- u1? v0? ) lf-meta-head dup 0 lf-const-level@ lv1? swap 1 lf-const-level@ lv0? ;
+T{ pr0 n0 lf-mk-app qr0 hpq0 n0 lf-simp-congr-fun nip levels-1-0? -> true true }T
+\ The same levels from app-builder's mkCongrFun (v of β' a, β' a = (n = n)).
+T{ hpq0 n0 lf-mk-congr-fun levels-1-0? -> true true }T
 : zero-n ( -- e ) s" Nat.zero" lf-mk-const0 n0 lf-mk-app ;
 : no-pi ( -- ) zero-n g0 hf0 n0 lf-simp-congr-fun 2drop ;
 T{ ' no-pi catch lf-meta-outcome -> outcome-invalid }T

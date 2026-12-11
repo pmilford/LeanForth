@@ -3178,6 +3178,13 @@ kept, and an instance the lemma needs is found as Lean finds it.
 then the same and `eq_self` closes the goal (`simp-congr.lf`, both
 terms equal to Lean's).
 
+A congruence lemma may also be an `↔` (simp batch 5): `∃ _ : a = b, b * 1
+= a` is simplified through `exists_prop_congr`, whose hypotheses are
+`↔`s and whose result goes through `propext`, as in Lean; and a
+hypothesis whose right side has arguments (`dite_congr`'s `u h`) is
+matched over them as Lean does (`exists_prop_congr.lf` in
+`tests/front/simp-init-cases`, terms equal to Lean's).
+
 A function without `@[congr]` lemmas whose arguments include an
 instance (or a proof) is simplified by Lean's automatic congruence
 theorem, `f.congr_simp`, which Lean made once for the library
@@ -3296,8 +3303,8 @@ each):
   with a proof argument whose type the rewrite
   changes (Lean's casts); an instance the theorem needs that is not
   found (Lean then takes another way);
-  a congruence lemma that is an `↔`, or whose hypothesis's right side
-  has arguments (`dite_congr`), or an `if` applied to more arguments;
+  a congruence lemma applied to more arguments than its left side has
+  (an `if` applied to more arguments);
   a congruence lemma whose type holds `binderNameHint` (Lean resolves
   it in the lemma's hypotheses);
   a function rewritten with a proof at the head of its arguments;
@@ -3543,8 +3550,6 @@ Not supported yet (error 99, exit 2), never another route than Lean's:
   matches (BitVec's `(x >>> i) >>> j` and `x <<< (i : BitVec n)`,
   the Array simprocs, `default : Char`); a simproc of
   another Lean, with no row, answers 99 wherever its pattern matches;
-- a proof through extra arguments (`(if True then f else g) x`), which
-  needs `congrFun`'s general form;
 - a lemma the library's export lacks (a `_simp_N` helper, or a lemma of
   a module the export leaves out) reached in Lean's candidate order before
   the lemma that rewrites;

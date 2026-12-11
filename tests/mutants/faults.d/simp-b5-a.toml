@@ -1,0 +1,111 @@
+# Planted faults of simp batch 5, task A: Meta.mkCongrFun (AppBuilder.lean:232-251), mkCongr's
+# second shortcut (255), Expr.eqOrIff? (Util/Recognizers.lean:54), mkIffOfEq (738), simp's
+# mkCongrFun' (Simp/Types.lean:682-694), and Iff congruence lemmas and hypotheses with a right
+# side that has arguments (Simp/Main.lean:552-632).
+
+# ---- app-builder.fs
+[[fault]]
+id = "sb5a-eq-or-iff-eq-only"
+file = "src/front/app-builder.fs"
+old = '''  dup lf-eq-app? if lf-meta-args2 true else lf-iff? then ;'''
+new = '''  dup lf-eq-app? if lf-meta-args2 true else drop false then ;'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "eqOrIff? answering none for an Iff, where Lean's returns its two sides"
+
+[[fault]]
+id = "sb5a-iff-of-eq-no-shortcut"
+file = "src/front/app-builder.fs"
+old = '''  dup 3 s" propext" lf-meta-app-of?'''
+new = '''  false'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "mkIffOfEq without its shortcut: Iff.of_eq (propext h) where Lean's h.appArg! gives h"
+
+[[fault]]
+id = "sb5a-pi-lam-unnamed"
+file = "src/front/app-builder.fs"
+old = '''  tuck lf-term-second@ lf-term-lam lf-made! swap lf-binder-name lf-binder-named ;'''
+new = '''  tuck lf-term-second@ lf-term-lam lf-made! nip ;'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "β' := mkLambda without the pi's binder name, where Lean's mkLambda n keeps it (y)"
+
+[[fault]]
+id = "sb5a-congr-fun-levels-swapped"
+file = "src/front/app-builder.fs"
+old = '''  >r lf-whnf-d! abl-pi-parts 2dup r> lf-mk-app abl-levels s" congrFun" abl-at2 ;'''
+new = '''  >r lf-whnf-d! abl-pi-parts 2dup r> lf-mk-app abl-levels swap s" congrFun" abl-at2 ;'''
+test = "$GFORTH tests/front/tactics/simp-1/test.fs"
+reason = "congrFun.{v, u} where Lean's mkCongrFun builds congrFun.{u, v} (α's level first)"
+
+[[fault]]
+id = "sb5a-congr-fun-no-refl"
+file = "src/front/app-builder.fs"
+old = '''  swap abl-refl-arg? if swap lf-mk-app lf-mk-eq-refl exit then'''
+new = '''  swap false if swap lf-mk-app lf-mk-eq-refl exit then'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "mkCongrFun without its isRefl? shortcut: congrFun of Eq.refl f where Lean's gives Eq.refl (f a)"
+
+[[fault]]
+id = "sb5a-mk-congr-no-second"
+file = "src/front/app-builder.fs"
+old = '''  dup abl-refl? 0= if lf-unported then lf-term-second@ lf-mk-congr-fun ;'''
+new = '''  lf-unported lf-term-second@ lf-mk-congr-fun ;'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "mkCongr's second shortcut (h2 an Eq.refl: mkCongrFun h1 a) refused as unsupported"
+
+# ---- simp/types.fs: mkCongrFun'
+[[fault]]
+id = "sb5a-st-cfun-levels-swapped"
+file = "src/front/simp/types.fs"
+old = '''  s" congrFun" st-a-type lf-level! st-beta lf-level! 2 lf-mk-const st-a-type lf-mk-app ;'''
+new = '''  s" congrFun" st-beta lf-level! st-a-type lf-level! 2 lf-mk-const st-a-type lf-mk-app ;'''
+test = "$GFORTH tests/front/tactics/simp-1/test.fs"
+reason = "mkCongrFun' at congrFun.{v, u} where Lean's is congrFun.{u, v} (u of a's type)"
+
+[[fault]]
+id = "sb5a-st-cfun-pi-as-beta"
+file = "src/front/simp/types.fs"
+old = '''  st-cfun-c st-a-type st-pi lf-pi-lam lf-mk-app st-f st-fe st-fh st-ae 4 lf-mk-app-n ;'''
+new = '''  st-cfun-c st-pi lf-mk-app st-f st-fe st-fh st-ae 4 lf-mk-app-n ;'''
+test = "$GFORTH tests/front/tactics/simp-1/test.fs"
+reason = "β the function's pi itself where Lean's mkCongrFun' takes mkLambda x default α βx"
+
+# ---- simp/congr.fs: Iff lemmas and hypotheses, a right side with arguments
+[[fault]]
+id = "sb5a-sides-eq-only"
+file = "src/front/simp/congr.fs"
+old = ''': sc-sides ( -- lhs rhs ) sc sc-type @ lf-eq-or-iff? 0= sc-refuse ;'''
+new = ''': sc-sides ( -- lhs rhs ) sc sc-type @ lf-eq? 0= sc-refuse rot drop ;'''
+test = "$GFORTH tests/front/tactics/simp-3/test.fs"
+reason = "an Iff congruence lemma (exists_prop_congr) refused, where Lean's trySimpCongrTheorem? takes Eq or Iff"
+
+[[fault]]
+id = "sb5a-over-zs-no-args"
+file = "src/front/simp/congr.fs"
+old = '''  sm-xs slab-count swap dup lf-meta-args# sc-args+ sc-vals lf-mk-lambda-fvars ;'''
+new = '''  sm-xs slab-count swap 0 sc-args+ sc-vals lf-mk-lambda-fvars ;'''
+test = "$GFORTH tests/front/tactics/simp-3/test.fs"
+reason = "the hypothesis's value not abstracted over the right side's arguments zs (Lean's mkLambdaFVars zs r.expr)"
+
+[[fault]]
+id = "sb5a-iff-hyp-as-eq"
+file = "src/front/simp/congr.fs"
+old = '''  lf-simp-proof sc sc-htype @ lf-iff-app? if sc-iff-fits? else sc-h-fits? then ;'''
+new = '''  lf-simp-proof sc-h-fits? ;'''
+test = "$GFORTH tests/front/tactics/simp-3/test.fs"
+reason = "an Iff hypothesis given simp's Eq proof without mkIffOfEq"
+
+[[fault]]
+id = "sb5a-iff-fits-throws"
+file = "src/front/simp/congr.fs"
+old = '''  ['] lf-mk-iff-of-eq 1 1 lf-meta-try if sc-h-fits? else false then ;'''
+new = '''  lf-mk-iff-of-eq sc-h-fits? ;'''
+test = "$GFORTH tests/front/tactics/simp-3/test.fs"
+reason = "mkIffOfEq's Lean error thrown, where processCongrHypothesis's catch fails the hypothesis"
+
+[[fault]]
+id = "sb5a-iff-lemma-no-propext"
+file = "src/front/simp/congr.fs"
+old = '''  sc-answer 0= if 2drop sc-fail exit then sc-iff? if sc-iff-done else sc-done then ;'''
+new = '''  sc-answer 0= if 2drop sc-fail exit then sc-done ;'''
+test = "$GFORTH tests/front/tactics/simp-3/test.fs"
+reason = "an Iff lemma's proof used as an Eq proof, where trySimpCongrTheorem? applies propext"

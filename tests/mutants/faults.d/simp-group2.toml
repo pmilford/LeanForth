@@ -105,7 +105,7 @@ reason = "9.4.8z2(e): <- on a proposition ignored, so h is used as p = True wher
 [[fault]]
 id = "iff-no-propext"
 file = "src/front/simp/preprocess.fs"
-old = '''  s" propext" rot 1 lf-mk-app-m spp-inv? if lf-mk-eq-symm then r> ;'''
+old = '''  lf-mk-propext spp-inv? if lf-mk-eq-symm then r> ;'''
 new = '''  spp-inv? if lf-mk-eq-symm then r> ;'''
 test = "$GFORTH tests/front/tactics/simp-2/test.fs"
 reason = "SL1b: preprocess (SimpTheorems.lean:352) makes propext h of an Iff; h itself is no equation, so the rule is refused"
