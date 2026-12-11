@@ -111,7 +111,7 @@ reason = "trySynthPending run on a postponedHO instance argument, which Lean com
 [[fault]]
 id = "b5c-infos-short"
 file = "src/front/defeq.fs"
-old = '''  dup lf-meta-param de-push2 if de-messy de-push else drop false then ;'''
-new = '''  dup lf-meta-param de-push2 if drop true else drop false then ;'''
+old = '''  dup lf-meta-param swap de-push swap de-push and swap de-messy de-push and ;'''
+new = '''  dup lf-meta-param swap de-push swap de-push and nip ;'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "two cells per parameter laid out where three are read: every isDefEqArgs reads its kinds and the postponed list at the wrong cells"

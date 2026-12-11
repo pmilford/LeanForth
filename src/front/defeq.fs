@@ -576,9 +576,10 @@ defer lf-meta-synth ( type -- inst flag outcome )
 : de-post0 ( -- i ) de-a-m de-info0 ;
 : de-post# ( -- k ) de-post0 de-cells slab-since ;
 : de-messy ( i -- flag ) dup lf-param-ho? swap lf-param-ho-dep? or ;
-: de-push2 ( x y -- flag ) swap de-push if de-push else drop false then ;
+\ (A push after a refused one is harmless: the machine has aborted, and
+\ the next call clears the cells.)
 : de-info-push ( i -- flag )
-  dup lf-meta-param de-push2 if de-messy de-push else drop false then ;
+  dup lf-meta-param swap de-push swap de-push and swap de-messy de-push and ;
 : de-infos ( -- flag ) de-a-m ['] de-info-push all? ;
 \ m, the parameters getFunInfoNArgs finds for t's head and n arguments.
 : de-args-info ( n -- flag )
