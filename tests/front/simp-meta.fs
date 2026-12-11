@@ -384,6 +384,18 @@ T{ ' lf0-info shared lf-term-sharing? -> outcome-unsupported false }T
 nat prop lf-term-pi lf-made! s" g" binder constant lg0
 : lg0-kind ( -- outcome kind ) lg0 1 lf-meta-fun-info nip 0 lf-meta-param drop ;
 T{ lg0-kind ' lg0-kind shared -> outcome-ok lf-binder-default outcome-ok lf-binder-default }T
+\ An instance binder's entry, the kind that changes simp's congruence
+\ (review F3): f : (p : Prop) -> [Decidable p] -> Bool, sharing off:
+\ kinds explicit and instance, neither a proof; congruence kinds eq and
+\ subsingletonInst. Pinned Lean 4.35.0's getFunInfo and getCongrSimpKinds
+\ of the same local (2026-12-11): binderInfo default, instImplicit, isProp
+\ false, false; kinds #[eq, subsingletonInst].
+s" Decidable" lf-mk-const0 0 lf-term-bvar lf-made! lf-mk-app s" Bool" lf-mk-const0
+lf-term-pi lf-made! s" inst" lf-binder-instance kind-named
+prop swap lf-term-pi lf-made! s" p" lf-binder-default kind-named s" f" binder constant ld0
+: ld0-kinds ( -- m outcome k0 p0 k1 p1 ) ld0 2 lf-meta-fun-info 0 lf-meta-param 1 lf-meta-param ;
+T{ ld0-kinds -> 2 outcome-ok lf-binder-default false lf-binder-instance false }T
+T{ ld0 lf-congr-simp-kinds 2 kinds -> 2 outcome-ok lf-ck-eq lf-ck-subsingleton }T
 \ A constant's kinds come from its declaration in both states, never from
 \ its decoded type's nodes: Bind.bind's [Bind m] an instance while the
 \ store shares nodes too.

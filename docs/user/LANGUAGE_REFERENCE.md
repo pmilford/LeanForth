@@ -3318,9 +3318,16 @@ each):
   ¬p` applied to a proof); an instance the theorem needs that is not
   found (Lean then takes another way). A function that is a local
   variable (`q : (a : α) → p a → Prop` in `q a h`) takes its argument
-  kinds from its type, and a proof argument whose type the rewrite
-  changes (Lean's casts) goes through the library's theorem with Lean's
-  removeUnnecessaryCasts, as in Lean (simp batch 6); the next step of
+  kinds from its type (simp batch 6), but a rewrite of its arguments
+  that needs a congruence theorem, because it has an instance or a proof
+  argument, is not supported yet (error 99): for `f : (p : Prop) →
+  [Decidable p] → Bool`, `f (q ∧ True) = f q`, which Lean's `simp`
+  proves, or `q a h` when the rewrite changes `a`. Lean makes that
+  theorem for the local itself (mkCongrSimpCore?); LeanForth uses only
+  the library's theorem of a constant (`f.congr_simp`). For a constant,
+  a proof argument whose type the rewrite changes (Lean's casts) goes
+  through the library's theorem with Lean's removeUnnecessaryCasts, as
+  in Lean (simp batch 6); the next step of
   `UInt8.ofNatLT (n + 0) h = UInt8.ofNatLT n h'`, the simproc index's
   query on the new term, is not supported yet;
   a congruence lemma applied to more arguments than its left side has

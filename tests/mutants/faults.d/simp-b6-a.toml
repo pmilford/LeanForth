@@ -19,6 +19,14 @@ new = '''  2drop false ;'''
 test = "$GFORTH tests/front/simp-meta.fs"
 reason = "the refusal kept with sharing off: f : {a : Prop} -> (b : a) -> Prop's kinds unsupported in an authoring run, where Lean reads implicit, default"
 
+[[fault]]
+id = "b6a-entry-instance-as-explicit"
+file = "src/front/fun-info.fs"
+old = '''  nip lf-term-sharing? if drop false else true then ;'''
+new = '''  nip dup lf-binder-instance = if drop lf-binder-default then lf-term-sharing? if drop false else true then ;'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "review F3 (simp batch 6): an entry's instance kind read as explicit: f : (p : Prop) -> [Decidable p] -> Bool's congruence kinds fixed, eq, where Lean's getCongrSimpKinds gives eq, subsingletonInst"
+
 # ---- simp/types.fs: removeUnnecessaryCasts
 [[fault]]
 id = "b6a-uncast-wrong-arg"
@@ -105,8 +113,8 @@ reason = "d = 0 walks and rebuilds, where lift_loose_bvars gives e itself (expr.
 [[fault]]
 id = "b6a-lift-negative-ok"
 file = "src/front/instantiate.fs"
-old = ''': lt-bad? ( e s d -- e s d flag ) 2dup or 0< 3 pick lf-term-root? 0= or ;'''
-new = ''': lt-bad? ( e s d -- e s d flag ) 2 pick lf-term-root? 0= ;'''
+old = ''': lt-amounts-bad? ( s d -- flag ) or 0< ;   \ a negative cutoff or amount'''
+new = ''': lt-amounts-bad? ( s d -- flag ) 2drop false ;'''
 test = "$GFORTH tests/front/meta.fs"
 reason = "a negative cutoff or amount taken, not refused as invalid"
 

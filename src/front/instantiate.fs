@@ -136,7 +136,8 @@ end-structure
 : lt-run ( e s d -- e' outcome )
   dup 0= if 2drop outcome-ok exit then
   in-state in-lift-d 2! lt-kind in-state in-lifting ow-run ;
-: lt-bad? ( e s d -- e s d flag ) 2dup or 0< 3 pick lf-term-root? 0= or ;
+: lt-amounts-bad? ( s d -- flag ) or 0< ;   \ a negative cutoff or amount
+: lt-bad? ( e s d -- e s d flag ) 2dup lt-amounts-bad? 2over drop lf-term-root? 0= or ;
 : lf-meta-lift-loose ( e s d -- e' outcome )
   lt-bad? if 2drop drop -1 outcome-invalid else lt-run then ;
 \ A hook's image of x put in under depth binders: x lifted by the depth
