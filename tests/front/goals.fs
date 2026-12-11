@@ -351,11 +351,16 @@ lf-view-empty lf-mctx-view!
 \ the printer's notation flag is restored whatever happens.
 false lf-print-notation!
 T{ 99999 lf-goal-print lf-print-notation? -> outcome-invalid false }T
-\ (?mfz := fun x => Nat -> x: put into fun z => ?mfz z, the loose z would
-\ need lifting under the arrow's binder, which is not ported.)
-nat mv-natural lf-mvar-new made constant mfz  mfz nat nat 1 t-var t-pi t-lam lf-mvar-assign must-ok
+\ (?mfz := let c : Nat := 1; c: put into fun z => ?mfz z, betaRev would
+\ zeta-reduce it, not ported. ?mfl := fun x => Nat -> x put into fun z =>
+\ ?mfl z prints: the loose z is lifted under the arrow's binder, simp
+\ batch 6, B.)
+nat mv-natural lf-mvar-new made constant mfz  mfz 1 num nat 0 t-var t-lam 0 lf-let-make must
+  lf-mvar-assign must-ok
 T{ cap-reset nat mfz 0 t-var t-app t-lam 0 0 goal lf-goal-print lf-print-notation?
    -> outcome-unsupported false }T
+nat mv-natural lf-mvar-new made constant mfl  mfl nat nat 1 t-var t-pi t-lam lf-mvar-assign must-ok
+T{ cap-reset nat mfl 0 t-var t-app t-lam 0 0 goal lf-goal-print -> outcome-ok }T
 \ The same failure in a hypothesis's type; a hypothesis of a type the
 \ printer cannot compare (an importer's unsupported leaf) beside another;
 \ a group the printer cannot print when a let ends it; a goal that fails

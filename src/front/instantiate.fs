@@ -11,10 +11,17 @@
 \   node whose parts do not change; a rebuilt binder keeps its name and
 \   kind (present/binder-table.fs). A value with loose bound variables
 \   (instantiateMVars meets one: an argument under the binders of the
-\   term it instantiates, as fun h => ?n h after intro, plan FE1g-4) is
-\   put in as it is where no binder of body lies around the variable;
-\   under one Lean lifts it (lift_loose_bvars), which is not ported: such
-\   a value there answers unsupported.
+\   term it instantiates, as fun h => ?n h after intro, plan FE1g-4; a
+\   beta step under a binder, beta-inst.fs) is put in lifted by the
+\   depth of the variable it replaces, as Lean's instantiate does
+\   (kernel/instantiate.cpp:29, lift_loose_bvars).
+\ - lf-meta-lift-loose ( e s d -- e' outcome ): Lean's liftLooseBVars e s
+\   d (kernel/expr.cpp:448-467): each loose bound variable of e at or
+\   above s (counted at each occurrence's depth) d more; e itself when d
+\   is 0 or nothing changes. Invalid for a term not in the store or a
+\   negative s or d. lf-meta-lifted ( x depth -- image ) is a rebuild
+\   hook's use of it (offset-walk.fs): x lifted by the depth, a failure
+\   ending the walk (instantiate1's and beta-inst.fs's bound variables).
 \ - lf-meta-abstract ( term addr n -- term' outcome ): the n terms in
 \   cells at addr, x0 .. xn-1 (free variables or metavariables), become
 \   loose bound variables, xn-1 the innermost: under k binders xi is
@@ -42,16 +49,19 @@
 \ replace), so a DAG costs its size and no depth needs the host's stacks
 \ (plan task 6.2.0). A value whose data word is unknown (it holds a
 \ metavariable) has its loose range computed by a walk of dag-walk.fs.
-\ Outcomes: ok; invalid for a term that is not in the store; unsupported
-\ as above; full when a store or the heap has no room. Untrusted.
+\ Outcomes: ok; invalid for a term that is not in the store (or a lift's
+\ negative amount); full when a store or the heap has no room. Untrusted.
 \ Words: lf-meta-instantiate1, lf-meta-open ( binder x -- body outcome )
 \ (a binder's body, its variable x), lf-meta-abstract, lf-meta-head-beta,
-\ lf-meta-loose ( term --
+\ lf-meta-lift-loose, lf-meta-lifted, lf-meta-loose ( term --
 \ range outcome ): 1 + the largest loose bound variable index, or 0.
 \ State: the record in-state (instantiate1's value, abstract's terms,
-\ head beta's mode, the loose walk and the rebuild walk, offset-walk.fs's
-\ record) and the slab in-args, members of the checker context (ADR
-\ 0009); the rebuild walk's blocks are freed with the context.
+\ head beta's mode, the lift's amounts, the loose walk and two rebuild
+\ walks, offset-walk.fs's records: the lift's runs inside the other's
+\ hooks) and the slab in-args, members of the checker context (ADR
+\ 0009); the rebuild walks' blocks are freed with the context.
+\ (front/expr-remap.fs's shift is the same operation on the compact
+\ store of constructions.fs, another store: no copy of this one.)
 
 require ../lib/lib.fs
 require ../core/terms.fs
@@ -70,12 +80,15 @@ begin-structure /in
   field: in-xs#                \ and how many
   field: in-lifts              \ true: the value has loose bound variables
   field: in-mdata              \ head beta: true keeps an annotation (preserveMData)
+  field: in-lift-d             \ liftLooseBVars: the amount d
+  field: in-lift-s             \ and the cutoff s (2! in lt-run)
   /dw +field in-walk           \ the loose-range walk
   /ow +field in-replace        \ the rebuild walk
+  /ow +field in-lifting        \ liftLooseBVars' walk
 end-structure
 /in context-record: in-state
 1 cells context-slab: in-args      \ head-beta's arguments, last first
-:noname ( -- ) in-state in-replace ow-free ; context-teardown
+:noname ( -- ) in-state in-replace ow-free in-state in-lifting ow-free ; context-teardown
 
 \ Loose ranges (Lean's looseBVarRange): a leaf's from itself, a node's
 \ (an annotation's too: core/annotations.fs) from its data word when
@@ -112,12 +125,28 @@ end-structure
 \ one less, a leaf is itself; a node whose parts change is rebuilt
 \ (offset-walk.fs).
 : in-made ( index true | false -- image ) room-result ow-fail ;
-\ (A value with loose bound variables under binders would need lifting.)
-: in-unlifted ( depth -- )
-  0> in-state in-lifts @ and if outcome-unsupported ow-fail then ;
+
+\ liftLooseBVars (kernel/expr.cpp:448-467, a replace with an offset): a
+\ pair with no loose bound variable at or above s + depth is kept, a
+\ bound variable there (the only leaf the test leaves) gets d more.
+: lt-kept? ( node depth -- flag ) in-state in-lift-s @ + in-closed? ;
+: lt-leaf ( node depth -- image )
+  drop lf-term-first@ in-state in-lift-d @ + lf-term-bvar in-made ;
+' lt-kept? ' lt-leaf ' false ow-kind constant lt-kind
+: lt-run ( e s d -- e' outcome )
+  dup 0= if 2drop outcome-ok exit then
+  in-state in-lift-d 2! lt-kind in-state in-lifting ow-run ;
+: lt-amounts-bad? ( s d -- flag ) or 0< ;   \ a negative cutoff or amount
+: lt-bad? ( e s d -- e s d flag ) 2dup lt-amounts-bad? 2over drop lf-term-root? 0= or ;
+: lf-meta-lift-loose ( e s d -- e' outcome )
+  lt-bad? if 2drop drop -1 outcome-invalid else lt-run then ;
+\ A hook's image of x put in under depth binders: x lifted by the depth
+\ (instantiate.cpp:29, 110; InferType.lean:56), a failure ending the walk.
+: lf-meta-lifted ( x depth -- image ) 0 swap lf-meta-lift-loose ok-or-none ow-fail ;
+: in-lifted ( depth -- value )
+  in-state in-value @ swap in-state in-lifts @ if lf-meta-lifted else drop then ;
 : in-bvar ( node depth -- image )
-  swap lf-term-first@ tuck = if in-unlifted in-state in-value @ exit then
-  1- lf-term-bvar in-made ;
+  swap lf-term-first@ tuck = if in-lifted exit then 1- lf-term-bvar in-made ;
 : in-x ( i -- x ) in-state in-xs @ cell-at@ ;
 : in-count ( -- n ) in-state in-xs# @ ;
 : in-xs-index ( leaf -- i true | false )

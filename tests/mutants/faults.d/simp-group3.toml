@@ -53,8 +53,8 @@ reason = "SL2: trySimpCongrTheorem? answers none when no hypothesis was modified
 [[fault]]
 id = "auto-proof-dropped"
 file = "src/front/simp/congr.fs"
-old = '''  sc-has-proof sc-flag? if sc-auto-proof sc-visit-fn exit then'''
-new = '''  sc-has-proof sc-flag? if sc-head-over lf-simp-none sc-visit-fn exit then'''
+old = '''  sc-has-proof sc-has-cast or sc-flag? if sc-auto-proof sc-uncast sc-visit-fn exit then'''
+new = '''  sc-has-proof sc-has-cast or sc-flag? if sc-head-over lf-simp-none sc-visit-fn exit then'''
 test = "$GFORTH tests/front/tactics/simp-3/test.fs"
 reason = "SL2: tryAutoCongrTheorem? (Types.lean:870) builds the automatic theorem's proof when an argument has one; dropped, decide (x = a) j becomes decide (x = b) j with no proof"
 
@@ -98,14 +98,6 @@ old = '''  over lf-infer! over lf-defeq! if drop exit then'''
 new = '''  drop exit'''
 test = "$GFORTH tests/front/tactics/simp-3/test.fs"
 reason = "SL2: tryAutoCongrTheorem? (Types.lean:880) takes the old instance only when its type is the new class, else trySynthInstance's"
-
-[[fault]]
-id = "auto-cast-taken"
-file = "src/front/simp/congr.fs"
-old = '''  sc-has-cast sc-flag? if lf-unported then'''
-new = ''''''
-test = "$GFORTH tests/front/tactics/simp-3/test.fs"
-reason = "SL2: a cast argument needs removeUnnecessaryCasts (Types.lean:900), not ported; taken, Pc (x + 0) rfl becomes Pc x rfl, ill-typed"
 
 [[fault]]
 id = "eq-arg-refl-of-old"

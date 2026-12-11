@@ -35,9 +35,16 @@
 \ Not ported, answered unsupported (never a guess): solveSelfMax (?m
 \ against a max holding ?m). Lean's univApprox rules apply only while it
 \ processes postponed pairs, which answer unsupported here.
-\ The comparison runs under a mark of mvars.fs: unless the answer is
+\ lf-meta-level-defeq runs under a mark of mvars.fs: unless the answer is
 \ true, every assignment it made is rolled back, as checkpointDefEq does
 \ (the stuck signal included, which then passes on).
+\ lf-meta-level-defeq-aux ( l r -- flag outcome ) is Lean's
+\ isLevelDefEqAux (Meta/Basic.lean:868, isLevelDefEqAuxImpl), the same
+\ rounds with no checkpoint: a false answer, a failure or a THROW leaves
+\ every assignment made on the way (zero against max a b: a's), as
+\ Lean's does; the caller's checkpoint decides. Lean's expression
+\ unifier compares levels only so (ExprDefEq.lean:1551, 1688, 1990,
+\ 2336, 2429; isListLevelDefEqAux, Basic.lean:2381): defeq.fs uses it.
 \ Outcomes: ok with the flag; lf-meta-stuck and unsupported as above;
 \ invalid for a level
 \ that is not in the store or holds a stale metavariable; full when the
@@ -46,7 +53,8 @@
 \ normal form normalizes to itself), or solves, so the loop ends; no host
 \ recursion. Untrusted front-end code: only the kernel's check of the
 \ finished term decides.
-\ Words: lf-meta-level-defeq ( l r -- flag outcome ).
+\ Words: lf-meta-level-defeq ( l r -- flag outcome ),
+\ lf-meta-level-defeq-aux ( l r -- flag outcome ).
 \ State: the slab ld-pairs (a member of the checker context, ADR 0009);
 \ the metavariables are mvars.fs's context, the configuration
 \ meta-config.fs's. Loads in decimal whatever BASE is, then restores it.
@@ -178,6 +186,12 @@ require ./infer.fs
 : ld-loop ( l r -- flag outcome )
   ld-stale dup ld-undef? 0= if ld-answer exit then drop
   begin ld-round ld-follow dup ld-again = while drop repeat ld-answer ;
+\ Two valid levels, the pair slab emptied; else false and invalid.
+: ld-begin ( l r -- l r true | flag outcome false )
+  2dup lf-level-pair-valid? 0= if 2drop false outcome-invalid false exit then
+  ld-pairs slab-clear true ;
+\ isLevelDefEqAux: the rounds with no checkpoint of their own.
+: lf-meta-level-defeq-aux ( l r -- flag outcome ) ld-begin if ld-loop then ;
 \ checkpointDefEq: kept when true, else rolled back. The mark is the
 \ latest open one, so neither is refused; a refusal would be the answer.
 : ld-closed ( flag outcome close -- flag outcome )
@@ -191,7 +205,6 @@ require ./infer.fs
 : ld-run ( l r mark -- flag outcome )
   >r ['] ld-loop catch ?dup if nip nip r> lf-mctx-rollback drop throw then r> ld-close ;
 : lf-meta-level-defeq ( l r -- flag outcome )
-  2dup lf-level-pair-valid? 0= if 2drop false outcome-invalid exit then
-  ld-pairs slab-clear ld-mark if ld-run else false swap then ;
+  ld-begin if ld-mark if ld-run else false swap then then ;
 
 base !   \ the BASE this file was loaded with

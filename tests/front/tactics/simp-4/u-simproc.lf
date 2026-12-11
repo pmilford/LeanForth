@@ -1,5 +1,5 @@
 \ Lean: theorem u_simproc (a : Nat) : (a = 0 ∧ True) ↔ a = 0 := by simp
-\ Not supported yet (99): reduceCtorEq's and Nat.reduceEqDiff's guards
+\ Not supported yet (99): reduceCtorEq's guard and Nat.reduceEqDiff
 \ answer continue for a = 0 (pass 2), but a lemma the slice lacks comes
 \ first in its candidates.
 theorem u_simproc

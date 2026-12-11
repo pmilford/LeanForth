@@ -365,6 +365,42 @@ s" Not" fresh p0 lf-mk-app s" hn" binder constant hn0
 : hn-deps ( n -- m outcome ) hn0 swap lf-meta-fun-deps ;
 T{ 63 ' hn-deps lf-with-reducible nip 0 ' hn-deps lf-with-reducible -> outcome-unsupported 0 outcome-ok }T
 T{ hn0 63 ' lf-meta-fun-info lf-with-reducible nip -> outcome-unsupported }T
+\ A local function's kinds from its type's binder entries (simp batch 6,
+\ task A1): f : {a : Prop} -> (b : a) -> Prop, both binders named. In an
+\ authoring run (this file's lf-author-begin: the store shares no node)
+\ each entry is its own binder's: implicit, then explicit, b a proof
+\ (Lean: getFunInfo of a local reads its type's binderInfo,
+\ FunInfo.lean:111, 115). While the store shares nodes an entry may be
+\ another binder's: unsupported, nothing read. An unnamed binder reads
+\ explicit in both.
+: kind-named ( t c-addr u kind -- t ) >r lfa-intern r> 2 pick -rot lf-pres-binder! made ;
+: shared ( xt -- ) true lf-term-sharing! catch false lf-term-sharing! throw ;
+prop 0 lf-term-bvar lf-made! prop lf-term-pi lf-made! s" b" lf-binder-default kind-named
+prop swap lf-term-pi lf-made! s" a" lf-binder-implicit kind-named s" f" binder constant lf0
+: lf0-kinds ( -- m outcome k0 p0 k1 p1 ) lf0 2 lf-meta-fun-info 0 lf-meta-param 1 lf-meta-param ;
+T{ lf0-kinds -> 2 outcome-ok lf-binder-implicit false lf-binder-default true }T
+: lf0-info ( -- outcome ) lf0 2 lf-meta-fun-info nip ;
+T{ ' lf0-info shared lf-term-sharing? -> outcome-unsupported false }T
+nat prop lf-term-pi lf-made! s" g" binder constant lg0
+: lg0-kind ( -- outcome kind ) lg0 1 lf-meta-fun-info nip 0 lf-meta-param drop ;
+T{ lg0-kind ' lg0-kind shared -> outcome-ok lf-binder-default outcome-ok lf-binder-default }T
+\ An instance binder's entry, the kind that changes simp's congruence
+\ (review F3): f : (p : Prop) -> [Decidable p] -> Bool, sharing off:
+\ kinds explicit and instance, neither a proof; congruence kinds eq and
+\ subsingletonInst. Pinned Lean 4.35.0's getFunInfo and getCongrSimpKinds
+\ of the same local (2026-12-11): binderInfo default, instImplicit, isProp
+\ false, false; kinds #[eq, subsingletonInst].
+s" Decidable" lf-mk-const0 0 lf-term-bvar lf-made! lf-mk-app s" Bool" lf-mk-const0
+lf-term-pi lf-made! s" inst" lf-binder-instance kind-named
+prop swap lf-term-pi lf-made! s" p" lf-binder-default kind-named s" f" binder constant ld0
+: ld0-kinds ( -- m outcome k0 p0 k1 p1 ) ld0 2 lf-meta-fun-info 0 lf-meta-param 1 lf-meta-param ;
+T{ ld0-kinds -> 2 outcome-ok lf-binder-default false lf-binder-instance false }T
+T{ ld0 lf-congr-simp-kinds 2 kinds -> 2 outcome-ok lf-ck-eq lf-ck-subsingleton }T
+\ A constant's kinds come from its declaration in both states, never from
+\ its decoded type's nodes: Bind.bind's [Bind m] an instance while the
+\ store shares nodes too.
+: bind-kind ( -- m outcome kind ) s" Bind.bind" fresh 6 lf-meta-fun-info 1 lf-meta-param drop ;
+T{ ' bind-kind shared -> 6 outcome-ok lf-binder-instance }T
 
 \ ---- 8b. isDefEqArgs compares the higher-order out-parameters last
 \ (ExprDefEq.lean:377-379, 466-470; simp batch 5, task C), on the
@@ -373,7 +409,8 @@ T{ hn0 63 ' lf-meta-fun-info lf-with-reducible nip -> outcome-unsupported }T
 \ (3) is ho (pinned Lean 4.35.0's getFunInfo, 2026-12-10), so it comes
 \ after the instance (4, postponedImplicit). Made observable: the
 \ instance pair answers unsupported (?k a against ?k b, ?k : p -> Prop
-\ under a binder whose kind fun-info cannot read: getFunInfoNArgs) and
+\ under a binder whose kind fun-info cannot read while the store shares
+\ nodes: getFunInfoNArgs) and
 \ the valid pair false (two other free variables): Lean's order meets the
 \ refusal first, the parameters' order would answer false. With the
 \ instances equal the valid pair is compared: false, or ?w := v1.
@@ -389,7 +426,7 @@ s" GetElem?.mk" fresh constant gmk
   n0 lf-mk-app n0 lf-mk-app ;
 : gmk-dq ( v1 i1 v2 i2 -- flag outcome ) gmk-app >r gmk-app r> lf-meta-defeq ;
 : why= ( c-addr u -- flag ) lf-defeq-why compare 0= ;
-T{ v1 ka v2 kb gmk-dq s" getFunInfoNArgs" why= -> false outcome-unsupported true }T
+T{ v1 ka v2 kb ' gmk-dq shared s" getFunInfoNArgs" why= -> false outcome-unsupported true }T
 T{ v1 ka v2 ka gmk-dq v1 ka v1 ka gmk-dq -> false outcome-ok true outcome-ok }T
 vty mv-natural lf-mvar-new made constant ?w
 T{ ?w ka v1 ka gmk-dq ?w lf-instantiate-mvars made v1 = -> true outcome-ok true }T
@@ -463,4 +500,31 @@ T{ fused-fun dup 6 s" congrArg" lf-meta-app-of? swap dup 5 arg6 h20 = swap body-
 T{ hfg0 n0 lf-mk-eq-refl lf-mk-congr 6 s" congrFun" lf-meta-app-of? -> true }T
 \ Eq.trans and congrArg of a proof of no Eq (abl-sides): rejected.
 T{ hnn0 h0 ' lf-mk-eq-trans catch nip nip succ h0 ' lf-mk-congr-arg catch nip nip -> -4204 -4204 }T
+\ isAppOf Eq.refl at any arity (lf-eq-refl-app?, the builders' shortcut).
+T{ n0 lf-mk-eq-refl lf-eq-refl-app? s" Eq.refl" lf-mk-const0 lf-eq-refl-app? h0 lf-eq-refl-app?
+   -> true true false }T
+\ The builders' shortcuts on it (AppBuilder.lean mkEqSymm, mkEqTrans): the
+\ symmetry of Eq.refl a is itself; a transitivity with an Eq.refl side is
+\ the other side, nothing inferred.
+n0 lf-mk-eq-refl constant refl-n
+T{ refl-n lf-mk-eq-symm refl-n = refl-n h0 lf-mk-eq-trans h0 = h0 refl-n lf-mk-eq-trans h0 =
+   -> true true true }T
+
+\ ---- 10. removeUnnecessaryCasts (simp batch 6, task A2; Types.lean:
+\ 622-645): an argument Eq.rec or Eq.ndrec of six arguments over an
+\ Eq.refl proof becomes its fourth argument, again while that is such a
+\ cast; a cast over another proof, of another arity or another head is
+\ kept, and e itself (the same node) when no argument changes.
+: rec6 ( a h c-addr u -- e )
+  lf-mk-const0 n0 lf-mk-app n0 lf-mk-app n0 lf-mk-app rot lf-mk-app n0 lf-mk-app swap lf-mk-app ;
+: cast ( a c-addr u -- e ) n0 lf-mk-eq-refl -rot rec6 ;
+: add2 ( a b -- e ) s" Nat.add" lf-mk-const0 rot lf-mk-app swap lf-mk-app ;
+: uncast2 ( e -- a b ) lf-simp-remove-casts lf-meta-args2 ;
+T{ h0 s" Eq.rec" cast n0 add2 uncast2 n0 h0 s" Eq.ndrec" cast add2 uncast2 -> h0 n0 n0 h0 }T
+T{ h0 s" Eq.rec" cast s" Eq.ndrec" cast n0 add2 uncast2 -> h0 n0 }T
+n0 h0 s" Eq.rec" rec6 constant rec-h
+T{ rec-h s" Eq.rec" cast n0 add2 uncast2 -> rec-h n0 }T
+: kept? ( e -- flag ) dup lf-simp-remove-casts = ;
+T{ rec-h n0 add2 kept? h0 s" Eq.rec" cast n0 lf-mk-app n0 add2 kept? -> true true }T
+T{ h0 n0 lf-mk-eq-refl s" Eq.mpr" rec6 n0 add2 kept? n0 kept? -> true true }T
 bye

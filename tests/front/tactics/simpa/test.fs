@@ -207,11 +207,15 @@ T{ s-rfl s" ' h by-simpa-only-using[ ' Nat.add_zero ]" ran
 T{ s-rfl s" ' h by-simpa-only-using[ ]" tactic-ran
    s\" has type\n  a + 0 = b\nbut is expected to have type\n  a = b" detail-has? lf-tac-forget
    -> 517 true }T
-\ h of an implicit ∀ type, which elaborating h would apply: not
-\ supported yet (99), at e's elaboration; h : True → ∀ {n}, p n, which
-\ true_implies would make one, stops before (simp's congruence, 99).
+\ h of an implicit ∀ type, which elaborating h applies to a hole: accepted
+\ as Lean (since simp batch 6 B lifts the loose variables instantiate puts
+\ under binders), its wrong twin p (n + 1) refused with Lean's 517; h :
+\ True → ∀ {n}, p n, which true_implies would make one, stops before
+\ (simp's congruence, 99; Lean accepts).
 T{ s" Nat Prop -> explicit: p  Nat implicit: n  n p  ∀ explicit: h  0 p"
-   s" ' h by-simpa-only-using[ ]" ran -> 99 }T
+   s" ' h by-simpa-only-using[ ]" ran -> 0 }T
+T{ s" Nat Prop -> explicit: p  Nat implicit: n  n 1 + p  ∀ explicit: h  0 p"
+   s" ' h by-simpa-only-using[ ]" ran -> 517 }T
 T{ s" Nat Prop -> explicit: p  True Nat implicit: n  n p  ∀ -> explicit: h  0 p"
    s" ' h by-simpa-using" ran -> 99 }T
 \ e by-simpa-using[ ' hq ] reads one step whose arguments are e, then

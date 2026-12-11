@@ -502,7 +502,7 @@ T{ f fun1 lf-mvar-assign f lf-instantiate-mvars -> outcome-ok fun1 outcome-ok }T
 T{ f prop app lf-instantiate-mvars -> prop outcome-ok }T
 \ An argument with a loose bound variable is put in where no binder of
 \ the value lies around it (fun z => ?f z is fun z => Prop; plan FE1g-4;
-\ under such a binder Lean lifts it, unsupported: tests/front/meta.fs).
+\ under such a binder it is lifted, as Lean's: tests/front/meta.fs).
 \ Not ported, unsupported: a value that betaRev would zeta-reduce (?g
 \ Prop with ?g := let c := Prop; fun a => a).
 : lam2 ( type body -- t ) lf-term-lam 0= abort" lam" ;

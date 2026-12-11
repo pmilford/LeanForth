@@ -225,11 +225,15 @@ T{ s" Nat.le_refl" lf-mk-const0 sa lf-mk-app dup s" Nat.le_refl" lfa-intern lf-d
    -> true }T
 T{ sab s" No.such.name" lfa-intern ' lf-delta-expand code2 -> thrown-invalid }T
 \ betaRev of an argument with a loose bound variable under a binder of the
-\ value, not ported: fun y => @Function.const Nat Nat y.
+\ value, lifted by the binders it goes under (InferType.lean:56, simp batch
+\ 6 B): fun y => @Function.const Nat Nat y unfolds to fun y (_ : Nat) => y,
+\ y's #0 lifted to #1 under the value's binder.
 : const-loose ( -- t )
   s" Function.const" nat sa 2 lf-mk-app-m lf-term-first@ 0 lf-term-bvar lf-made! lf-mk-app
   nat swap lf-term-lam lf-made! ;
-T{ const-loose s" Function.const" lfa-intern ' lf-delta-expand code2 -> thrown-unsupported }T
+: const-lifted ( -- t )
+  nat 1 lf-term-bvar lf-made! lf-term-lam lf-made! nat swap lf-term-lam lf-made! ;
+T{ const-loose s" Function.const" lfa-intern lf-delta-expand const-lifted eqv? -> true }T
 \ betaRev's zeta step, not ported: (let x := a; fun y => y) b.
 : let-applied ( -- t )
   sa nat bvar0 lf-term-lam lf-made! nat swap lf-term-lam lf-made! false lf-let-make lf-made!

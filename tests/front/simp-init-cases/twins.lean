@@ -41,6 +41,15 @@ theorem case_getelem_add_zero (l : List Nat) (i : Nat) : l[i + 0]? = l[i]? := by
 theorem case_getd_cons_zero {v1 : Int} {v2 : List Int} : (v1 :: v2)[0]?.getD 0 = v1 := by simp
 theorem case_getd_cons_zero_only {v1 : Int} {v2 : List Int} : (v1 :: v2)[0]?.getD 0 = v1 := by
   simp only [getElem?_pos, List.length_cons, Nat.zero_lt_succ, List.getElem_cons_zero, Option.getD_some]
+-- simp batch 6: a local function's binder kinds (A1), a cast argument (A2; not supported
+-- yet, its terms kept for the day it is) and a rule under two binders (B).
+theorem case_dep_local {v1 : Sort u} (v2 : v1 → Prop) (v3 : (a : v1) → v2 a → Prop) :
+    (¬ ∃ a, ∃ h : v2 a, v3 a h) = ∀ a (h : v2 a), ¬ v3 a h := by simp
+theorem case_ofnatlt_cast (n : Nat) (h : n + 0 < UInt8.size) (h' : n < UInt8.size) :
+    UInt8.ofNatLT (n + 0) h = UInt8.ofNatLT n h' := by simp
+theorem case_cond_or : ∀ (b0 b1 : Bool), cond b0 true b1 = (b0 || b1) := by simp
+-- simp batch 6, D1: Nat.reduceLeDiff (Nat.Simproc.add_le_le).
+theorem case_le_diff {v1 : Nat} : (v1 + 2 ≤ 5 ↔ v1 ≤ 3) := by simp
 
 def pl (l : Level) : String := match l.toNat with
   | some n => toString n
@@ -84,6 +93,7 @@ def dumpHelpers (n : Name) : MetaM Unit := do
       `case_u8_and_perm, `case_u16_or_perm, `case_mem_range_succ, `case_coord_eval_0,
       `case_option_map_id, `case_exists_prop_congr, `case_div_ne_zero_iff, `case_castAdd_lt,
       `case_i8_le_antisymm, `case_getelem_add_zero, `case_getd_cons_zero,
-      `case_getd_cons_zero_only] do
+      `case_getd_cons_zero_only, `case_dep_local, `case_ofnatlt_cast, `case_cond_or,
+      `case_le_diff] do
     dump n
     dumpHelpers n

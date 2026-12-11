@@ -214,13 +214,7 @@ end-structure
 \ The proof: lemma ne (mkDecideProof (rel ne (mkNatLit bound))).
 : sz-ne ( lit -- ne ) lf-meta-nat-of-lit lf-must ;
 : sz-bound-e ( sz -- e ) sz-bound @ lf-nat-lit lf-must sz-ne ;
-: sz-rel-names ( neg? -- c-addr u c-addr2 u2 )
-  if s" LE.le" s" instLENat" else s" LT.lt" s" instLTNat" then ;
-: sz-rel-of ( c-addr u -- f )
-  lf-level-zero-node lf-mk-const1 s" Nat" lf-mk-const0 lf-mk-app ;
-: sz-rel-head ( neg? -- f )   \ rel.{0} Nat inst
-  sz-rel-names 2>r sz-rel-of 2r> lf-mk-const0 lf-mk-app ;
-: sz-rel ( a b neg? -- p ) sz-rel-head -rot 2 lf-mk-app-n ;
+: sz-rel ( a b neg? -- p ) if lf-mk-nat-le else lf-mk-nat-lt then ;   \ mkLENat, mkLTNat
 : sz-decided ( ne neg? sz -- ne h ) >r over r> sz-bound-e rot sz-rel lf-mk-decide-proof ;
 : sz-proof ( lit neg? sz -- h ) 2dup sz-lemma lf-mk-const0 >r rot sz-ne -rot sz-decided
   r> -rot 2 lf-mk-app-n ;

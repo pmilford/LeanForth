@@ -609,10 +609,11 @@ T{ stale xs 0 fk chk rot drop ?n xs 0 fdead chk rot drop
 T{ ?t fk app succ fk app lf-defeq-elab lf-defeq-quasi or with-flags
    s" processAssignment (quasi-pattern)" why= -> false outcome-unsupported true }T
 \ processAssignment' after a level comparison that failed on a level
-\ metavariable (Sort (?u + 1) against Prop): unsupported, never retried.
+\ metavariable (Sort (?u + 1) against Prop: Lean's solve gives undef,
+\ then false, LevelDefEq.lean:110-136, no assignment), retried with the
+\ whnf of the value (a = b, a Prop again): false, ?M left free, as Lean.
 : rec-prop ( -- t ) rec nat l0 sort lam app eqab app nat l0 sort 0 bv lam lam app zero app ;
-T{ ?M rec-prop dq ?M free? s" processAssignment' (level taint)" why=
-   -> false outcome-unsupported true true }T
+T{ ?M rec-prop dq ?M free? ?u lf-level-mvar-value -> false outcome-ok true false }T
 \ At reducible transparency an implicit argument is compared at implicit
 \ (withImplicitConfig), where Nat.add and Nat.mul are delta candidates
 \ (lazy delta, S2 merge A: neither constant unfolds, false); at reducible
@@ -780,15 +781,27 @@ T{ 2 elab elab-modules# ! lf-defeq-elab lf-defeq-stuck or hint-twin lf-defeq-ela
 T{ ' synth-yes synth-twin s" unstuckMVar" why= ' synth-no synth-twin
    -> false outcome-unsupported true false lf-meta-stuck }T
 \ Inside a hint's check (¬ a = b against D → False, D stuck on a
-\ metavariable) synthPending and the stuck signal answer unsupported:
-\ Lean's synthesis there inherits hints off, and Lean's
-\ isDefEqAppFallback would catch the signal (simp batch 5 B).
+\ metavariable) synthPending runs (a hook that fills ?r asks for the
+\ retry, unstuckMVar: unsupported; one that does not, false) and the
+\ stuck signal answers unsupported: Lean's isDefEqAppFallback would
+\ catch it (simp batch 5 B).
 : rec-false ( mvar -- t ) rec-major 0 s" False" cn tpi ;
 : hint-pend ( xt -- flag outcome )
   is lf-meta-synth-pending lf-tr-reducible lf-defeq-mode! deeper not-ab ?r rec-false
   dq shallower lf-tr-default lf-defeq-mode! ['] de-synth-later is lf-meta-synth-pending ;
-T{ ' synth-yes hint-pend s" tryUnificationHints (synthPending)" why= clean?
-   -> false outcome-unsupported true true }T
+T{ ' synth-yes hint-pend s" unstuckMVar" why= clean? ' synth-no hint-pend clean?
+   -> false outcome-unsupported true true false outcome-ok true }T
+\ The hook runs in the activation's configuration (simp batch 6 C): with
+\ unificationHints off inside the hint's check (SynthInstance.lean:967
+\ keeps it), on outside it (synth-twin's activation).
+variable seen-off
+: synth-sees ( mvar -- flag outcome )
+  drop lf-meta-no-hints lf-meta-flag? seen-off ! false outcome-ok ;
+T{ ' synth-sees hint-pend seen-off @ ' synth-sees synth-twin seen-off @
+   -> false outcome-ok true false lf-meta-stuck false }T
+\ A call that starts with hints off (a synthesis inside a hint's check)
+\ has no hint's check of its own: its stuck signal passes on.
+T{ lf-defeq-elab lf-defeq-stuck or lf-meta-no-hints or hint-twin -> false lf-meta-stuck }T
 : hint-stuck ( -- flag outcome )
   lf-tr-reducible lf-defeq-mode! deeper not-ab ?o rec-false lf-defeq-elab lf-defeq-stuck or
   with-flags shallower lf-tr-default lf-defeq-mode! ;
@@ -1370,10 +1383,10 @@ create lib2 /stage allot
 menv-data lib2 lib2 stage-manifest manifest-digest elab-read menv-must
 lib2 lf-menv-library!
 create text-decl /lf-fdecl allot
-: text! ( name type value -- outcome )
+: text-fill ( name type value -- )
   text-decl /lf-fdecl erase lf-decl-def text-decl lf-fdecl-kind !
-  text-decl lf-fdecl-value ! text-decl lf-fdecl-type ! text-decl lf-fdecl-name !
-  text-decl lf-menv-add ;
+  text-decl lf-fdecl-value ! text-decl lf-fdecl-type ! text-decl lf-fdecl-name ! ;
+: text! ( name type value -- outcome ) text-fill text-decl lf-menv-add ;
 0 s" pid" lf-name-str drop constant pid-name
 T{ pid-name prod-nn prod-nn tpi prod-nn 0 bv lam text! -> outcome-ok }T
 pid-name lf-name-generation @ lv-pairs 0 lf-cref-new must lf-cterm-new must drop
@@ -1392,6 +1405,28 @@ c3-name lf-name-generation @ lv-pairs 0 lf-cref-new must lf-cterm-new must drop
 constant c3
 T{ own-mark ?t 2 nlit app c3 dq ?t inst 1 nlit 0 s" Nat.add" cn swap app same own-back
    -> true outcome-ok true }T
+\ isListLevelDefEq with no checkpoint (simp batch 6 C, ExprDefEq.lean:
+\ 1551): ulv.{u, v} : Sort (max u 1 + 1) := PUnit.{max u 1 + 1}; ulv.{?a,
+\ 1} against ulv.{0, 2}: the list is false and keeps ?a := 0, so the
+\ unfolded sides PUnit.{max ?a 1 + 1} and PUnit.{max 0 1 + 1} are equal.
+\ ulv.{0, 1} against ulv.{max ?c (?f+1), 2}: the first pair is false
+\ after ?c := 0, which it keeps, so the unfolded sides' 1 =?= max 1
+\ (?f+1) holds with ?f := 0; rolled back, max ?c .. would be postponed
+\ (unsupported). Pinned Lean (addDecl of ulv, isDefEq): true 0; true 0 0.
+0 s" ulv" lf-name-str drop constant ulv-name
+0 s" u" lf-name-str drop constant ulv-u   0 s" v" lf-name-str drop constant ulv-v
+ulv-u lf-level-param must lv1 lf-level-max must lf-level-succ must constant ulv-l
+: text-uv! ( name type value -- outcome )
+  text-fill 2 text-decl lf-fdecl-universes ! ulv-v ulv-u text-decl lf-fdecl-universe 2!
+  text-decl lf-menv-add ;
+T{ ulv-name ulv-l sort ulv-l 1 s" PUnit" cn text-uv! -> outcome-ok }T
+lf-level-mvar-new made constant ?la
+T{ own-mark ?la lv1 2 s" ulv" cn l0 lv2 2 s" ulv" cn dq ?la lf-level-mvar-value own-back
+   -> true outcome-ok l0 true }T
+lf-level-mvar-new made constant ?lc   lf-level-mvar-new made constant ?lf
+: ulv-cf ( -- t ) ?lc ?lf lf-level-succ must lf-level-max must lv2 2 s" ulv" cn ;
+T{ own-mark l0 lv1 2 s" ulv" cn ulv-cf dq ?lc lf-level-mvar-value ?lf lf-level-mvar-value
+   own-back -> true outcome-ok l0 true l0 true }T
 lf-menv-reset elab-reset lib2 stage-free
 T{ fk fk dq clean? -> true outcome-ok true }T
 

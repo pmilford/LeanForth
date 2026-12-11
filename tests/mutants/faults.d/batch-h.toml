@@ -112,8 +112,8 @@ reason = "TB2 E2a: rfl in a pattern does nothing, as a name, so the goal keeps b
 [[fault]]
 id = "ndrec-refl-ignored"
 file = "src/front/app-builder.fs"
-old = '''  abr abr-major @ abl-refl? if abr abr-minor @ exit then'''
-new = '''  abr abr-major @ abl-refl? drop false if abr abr-minor @ exit then'''
+old = '''  abr abr-major @ lf-eq-refl-app? if abr abr-minor @ exit then'''
+new = '''  abr abr-major @ lf-eq-refl-app? drop false if abr abr-minor @ exit then'''
 test = "$GFORTH tests/front/tactics/batch-h/test.fs"
 reason = "TB2 E2a: mkEqNDRec builds Eq.ndrec over a major Eq.refl, where Lean gives the minor itself (test.fs's mot1 rfa rfa: the minor's cell)"
 

@@ -1,0 +1,46 @@
+# Planted faults of the fixes after simp batch 6's Forth review: app-builder.fs's mkLENat,
+# mkLTNat and mkEqNat, shared by the Nat simprocs (simprocs/nat.fs) and the ISize and USize
+# simprocs (simprocs/fixed.fs) (B1), and nat.fs's case parts, a word each (m2).
+
+# ---- app-builder.fs: mkLENat, mkLTNat, mkEqNat
+[[fault]]
+id = "b6fix-nat-rel-instances-swapped"
+file = "src/front/app-builder.fs"
+old = '''  if s" LT.lt" s" instLTNat" else s" LE.le" s" instLENat" then ;'''
+new = '''  if s" LT.lt" s" instLENat" else s" LE.le" s" instLTNat" then ;'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "mkLTNat with instLENat and mkLENat with instLTNat (Nat.lean:200-208): a term the kernel rejects"
+
+[[fault]]
+id = "b6fix-nat-rel-sides-swapped"
+file = "src/front/app-builder.fs"
+old = ''': abn-rel ( x y lt? -- p ) abn-rel-head 2 swap lf-mk-apply ;'''
+new = ''': abn-rel ( x y lt? -- p ) abn-rel-head >r swap 2 r> lf-mk-apply ;'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "R y x for mkLENat x y: the side condition of the other direction"
+
+[[fault]]
+id = "b6fix-nat-eq-level-zero"
+file = "src/front/app-builder.fs"
+old = ''': lf-mk-nat-eq ( x y -- p ) s" Eq" abn-one abn-head 2 swap lf-mk-apply ;'''
+new = ''': lf-mk-nat-eq ( x y -- p ) s" Eq" lf-level-zero-node abn-head 2 swap lf-mk-apply ;'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "mkEqNat's Eq at level 0, where Lean's is Level.one (Nat.lean:190)"
+
+# ---- simprocs/fixed.fs: the bound's relation
+[[fault]]
+id = "b6fix-size-rel-swapped"
+file = "src/front/simp/simprocs/fixed.fs"
+old = ''': sz-rel ( a b neg? -- p ) if lf-mk-nat-le else lf-mk-nat-lt then ;   \ mkLENat, mkLTNat'''
+new = ''': sz-rel ( a b neg? -- p ) if lf-mk-nat-lt else lf-mk-nat-le then ;   \ mkLENat, mkLTNat'''
+test = "$GFORTH tests/front/tactics/simp-procs/fixed.fs"
+reason = "ISize and USize's bound: n < bound for a negation and n <= bound otherwise, the two relations exchanged"
+
+# ---- simprocs/nat.fs: a case's parts
+[[fault]]
+id = "b6fix-parts-premise-not-the-row"
+file = "src/front/simp/simprocs/nat.fs"
+old = ''': sn-premise ( sx sy row -- sx sy p row ) dup snc-p @ sn-dip ;'''
+new = ''': sn-premise ( sx sy row -- sx sy p row ) ['] sn-le-xy sn-dip ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
+reason = "every case's side condition vx <= vy, not its row's (le_add_ge's vy <= vx, add_le_gt's vy < vx, ...)"

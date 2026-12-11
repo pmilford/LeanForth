@@ -130,11 +130,15 @@ T{ nat fu lam fk app ?ty infer= -> true outcome-ok }T
 \ is applied by a beta step: Nat.rec's type `motive t` with a lambda
 \ motive; under a binder of the type the argument is that binder's loose
 \ variable, put in as it is (Lean's instantiateBetaRevRange: (t : Nat) ->
-\ Nat); where the motive's own binders would need it lifted, unsupported.
+\ Nat); where the motive's own binders lie around it, lifted by them
+\ (simp batch 6, B; Lean's betaRev through instantiate's
+\ lift_loose_bvars): motive := fun t => (x : Nat) -> t = x gives
+\ (t : Nat) -> (x : Nat) -> t = x.
 T{ rec nat nat lam app fz app fs app fk app nat infer= -> true outcome-ok }T
 T{ rec nat 0 bv 0 bv eq lam app fz app fs app fk app fk fk eq infer= -> true outcome-ok }T
 T{ rec nat nat lam app fz app fs app nat>nat infer= -> true outcome-ok }T
-T{ rec nat nat 1 bv 0 bv eq tpi lam app fz app fs app lf-infer -> -1 outcome-unsupported }T
+T{ rec nat nat 1 bv 0 bv eq tpi lam app fz app fs app nat nat 1 bv 0 bv eq tpi tpi infer=
+   -> true outcome-ok }T
 \ A whnf point inside the spine (inferAppType's j): `motive k` is no pi
 \ until beta makes it one, and the argument after it is put in last.
 T{ rec nat nat 0 bv 0 bv eq tpi lam app fz app fs app fk app fa app fa fa eq infer=
@@ -241,10 +245,13 @@ T{ nat 0 bv 1 bv app lam sfun x1 nat 0 bv sfun app lam rb= -> true outcome-ok }T
 T{ ?n fk app fa x1 ?n fk app rb= -> true outcome-ok }T
 : chain ( x -- t ) fa 6 0 do over app loop nip ;
 T{ 0 bv chain fk x1 fk chain rb= -> true outcome-ok }T
-\ Unsupported: an argument with a loose bound variable. A beta step under
-\ a binder (its argument #0 is loose there) is done where the lambda's
-\ body has no binder around its variable (plan FE1g-4), else unsupported.
-T{ 0 bv 0 bv x1 lf-meta-instantiate-rev-beta -> -1 outcome-unsupported }T
+\ An argument with a loose bound variable is put in lifted by the depth
+\ (simp batch 6, B; Lean's visitBVar, liftLooseBVars 0 offset): as it is
+\ at depth 0, one more under a binder. A beta step under a binder (its
+\ argument #0 is loose there) lifts it under the lambda's own binders
+\ (fun x => Nat -> x applied to #0 under one binder: Nat -> #1).
+T{ 0 bv 0 bv x1 0 bv rb= nat 1 bv lam 0 bv x1 nat 1 bv lam rb= -> true outcome-ok true outcome-ok }T
+T{ nat 1 bv lam 2 bv x1 nat 3 bv lam rb= -> true outcome-ok }T
 T{ nat 1 bv 0 bv app lam sfun x1 sfun rb= -> true outcome-ok }T
 \ An annotation (core/annotations.fs, S2 merge B) keeps its key around its
 \ child's image, and is the same node when the child stays.
@@ -252,7 +259,17 @@ T{ nat 1 bv 0 bv app lam sfun x1 sfun rb= -> true outcome-ok }T
 T{ 0 bv ann fk x1 fk ann rb= fk ann dup fa x1 lf-meta-instantiate-rev-beta drop =
    -> true outcome-ok true }T
 : deep-fun ( -- t ) nat nat 1 bv tpi lam ;   \ fun x => Nat -> x, a binder around x
-T{ nat 1 bv 0 bv app lam deep-fun x1 lf-meta-instantiate-rev-beta -> -1 outcome-unsupported }T
+T{ nat 1 bv 0 bv app lam deep-fun x1 deep-fun rb= -> true outcome-ok }T
+\ Arguments with loose bound variables beside closed ones: each lifted
+\ where it is put in; every heap claim of the walks (the rebuild, the
+\ lift's, the beta step's instantiation) refused in turn, and room for j
+\ new terms: full, or the same term.
+deep-fun constant deep   1 bv constant b1
+nat 1 bv 0 bv app 3 bv tpi lam constant deep-body   \ fun y => (#1 y) -> #3
+: rb-deep ( body -- t outcome ) deep b1 x2 lf-meta-instantiate-rev-beta ;
+T{ deep-body rb-deep drop lf-term-second@ dup lf-term-first@ nat 1 bv tpi same? swap
+   lf-term-second@ 3 bv same? -> true true }T
+T{ deep-body ' rb-deep heap-sweep swept? deep-body ' rb-deep room-sweep swept? -> true true }T
 \ Invalid: no body, no argument, a negative m.
 T{ -1 fk x1 lf-meta-instantiate-rev-beta 0 bv -1 x1 lf-meta-instantiate-rev-beta
    -> -1 outcome-invalid -1 outcome-invalid }T

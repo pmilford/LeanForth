@@ -247,7 +247,7 @@ reason = "a2-i mkConst, mkAppN: levels and arguments taken in reverse order"
 [[fault]]
 id = "lib-eq-symm-refl-kept"
 file = "src/front/app-builder.fs"
-old = '''  dup abl-refl? if exit then
+old = '''  dup lf-eq-refl-app? if exit then
   dup abl-infer-d abl-eq s" Eq.symm" abl-eq-app swap lf-mk-app ;'''
 new = '''  dup abl-infer-d abl-eq s" Eq.symm" abl-eq-app swap lf-mk-app ;'''
 test = "GFORTH=$GFORTH python3 tests/front/check_whnf.py --golden"

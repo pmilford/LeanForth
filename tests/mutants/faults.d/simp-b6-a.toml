@@ -1,0 +1,144 @@
+# Planted faults of simp batch 6, tasks A and B: a local function's binder kinds from the
+# binder table when the store shares no node (A1), removeUnnecessaryCasts (A2), and Lean's
+# liftLooseBVars where instantiate and instantiateBetaRevRange put a value under binders (B).
+
+# ---- fun-info.fs: the kinds of a store binder's entry
+[[fault]]
+id = "b6a-entry-while-sharing"
+file = "src/front/fun-info.fs"
+old = '''  nip lf-term-sharing? if drop false else true then ;'''
+new = '''  nip true ;'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "an entry read while the store shares nodes, where it may be another binder's of another kind: f's kinds read, not refused"
+
+[[fault]]
+id = "b6a-entry-never-read"
+file = "src/front/fun-info.fs"
+old = '''  nip lf-term-sharing? if drop false else true then ;'''
+new = '''  2drop false ;'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "the refusal kept with sharing off: f : {a : Prop} -> (b : a) -> Prop's kinds unsupported in an authoring run, where Lean reads implicit, default"
+
+[[fault]]
+id = "b6a-entry-instance-as-explicit"
+file = "src/front/fun-info.fs"
+old = '''  nip lf-term-sharing? if drop false else true then ;'''
+new = '''  nip dup lf-binder-instance = if drop lf-binder-default then lf-term-sharing? if drop false else true then ;'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "review F3 (simp batch 6): an entry's instance kind read as explicit: f : (p : Prop) -> [Decidable p] -> Bool's congruence kinds fixed, eq, where Lean's getCongrSimpKinds gives eq, subsingletonInst"
+
+# ---- simp/types.fs: removeUnnecessaryCasts
+[[fault]]
+id = "b6a-uncast-wrong-arg"
+file = "src/front/simp/types.fs"
+old = ''': st-uncast ( a -- a' ) begin dup st-dummy-rec? while 3 lf-meta-app-arg repeat ;'''
+new = ''': st-uncast ( a -- a' ) begin dup st-dummy-rec? while 4 lf-meta-app-arg repeat ;'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "elimDummyEqRec takes the cast's fifth argument (b), not appFn!.appFn!.appArg! (the value)"
+
+[[fault]]
+id = "b6a-uncast-once"
+file = "src/front/simp/types.fs"
+old = ''': st-uncast ( a -- a' ) begin dup st-dummy-rec? while 3 lf-meta-app-arg repeat ;'''
+new = ''': st-uncast ( a -- a' ) dup st-dummy-rec? if 3 lf-meta-app-arg then ;'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "one cast removed where elimDummyEqRec recurses: Eq.ndrec over Eq.rec over h keeps the inner cast"
+
+[[fault]]
+id = "b6a-dummy-any-proof"
+file = "src/front/simp/types.fs"
+old = '''  if 5 lf-meta-app-arg lf-eq-refl-app? else drop false then ;'''
+new = '''  if drop true else drop false then ;'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "isDummyEqRec without its Eq.refl test: a cast over the proof h removed"
+
+[[fault]]
+id = "b6a-dummy-no-ndrec"
+file = "src/front/simp/types.fs"
+old = '''  dup 6 s" Eq.rec" lf-meta-app-of? over 6 s" Eq.ndrec" lf-meta-app-of? or'''
+new = '''  dup 6 s" Eq.rec" lf-meta-app-of? over 6 s" Eq.mpr" lf-meta-app-of? or'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "Eq.ndrec casts kept, where isDummyEqRec takes Eq.rec and Eq.ndrec"
+
+[[fault]]
+id = "b6a-recast-always"
+file = "src/front/simp/types.fs"
+old = '''  dup lf-meta-args# ['] st-dummy-at? any? if st-recast then ;'''
+new = '''  st-recast ;'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "e rebuilt when no argument is a cast, where Lean returns e itself (unmodified)"
+
+# ---- simp/congr.fs: tryAutoCongrTheorem? with a cast argument
+[[fault]]
+id = "b6a-cast-refused"
+file = "src/front/simp/congr.fs"
+old = '''  sc-has-proof sc-has-cast or sc-flag? if sc-auto-proof sc-uncast sc-visit-fn exit then'''
+new = '''  sc-has-proof sc-flag? if sc-auto-proof sc-uncast sc-visit-fn exit then'''
+test = "$GFORTH tests/front/tactics/simp-3/test.fs"
+reason = "a cast argument with no proof takes the head over the new arguments, where Lean takes the theorem (Types.lean:869-870, the Fin.mk comment)"
+
+[[fault]]
+id = "b6a-cast-keeps-no-proof"
+file = "src/front/simp/congr.fs"
+old = '''  sc-has-proof sc-flag? 0= if drop lf-simp-none then ;'''
+new = '''  ;'''
+test = "$GFORTH tests/front/tactics/simp-3/test.fs"
+reason = "the theorem's proof kept when no argument has one, where Lean answers { expr := rhs } (Types.lean:917-919)"
+
+[[fault]]
+id = "b6a-cast-not-removed"
+file = "src/front/simp/congr.fs"
+old = '''  sc-has-cast sc-flag? if swap lf-simp-remove-casts swap then'''
+new = '''  sc-has-cast sc-flag? if then'''
+test = "$GFORTH tests/front/tactics/simp-3/test.fs"
+reason = "the right side's casts kept, where Lean runs removeUnnecessaryCasts when hasCast (Types.lean:912)"
+
+# ---- instantiate.fs: liftLooseBVars
+[[fault]]
+id = "b6a-lift-cutoff-ignored"
+file = "src/front/instantiate.fs"
+old = ''': lt-kept? ( node depth -- flag ) in-state in-lift-s @ + in-closed? ;'''
+new = ''': lt-kept? ( node depth -- flag ) in-closed? ;'''
+test = "$GFORTH tests/front/meta.fs"
+reason = "a loose variable below the cutoff s lifted: #0 #2 lifted at s = 1 by 3 gives #3 #5"
+
+[[fault]]
+id = "b6a-lift-zero-walks"
+file = "src/front/instantiate.fs"
+old = '''  dup 0= if 2drop outcome-ok exit then'''
+new = ''''''
+test = "$GFORTH tests/front/meta.fs"
+reason = "d = 0 walks and rebuilds, where lift_loose_bvars gives e itself (expr.cpp:449)"
+
+[[fault]]
+id = "b6a-lift-negative-ok"
+file = "src/front/instantiate.fs"
+old = ''': lt-amounts-bad? ( s d -- flag ) or 0< ;   \ a negative cutoff or amount'''
+new = ''': lt-amounts-bad? ( s d -- flag ) 2drop false ;'''
+test = "$GFORTH tests/front/meta.fs"
+reason = "a negative cutoff or amount taken, not refused as invalid"
+
+[[fault]]
+id = "b6a-inst-unlifted"
+file = "src/front/instantiate.fs"
+old = '''  in-state in-value @ swap in-state in-lifts @ if lf-meta-lifted else drop then ;'''
+new = '''  in-state in-value @ swap drop ;'''
+test = "$GFORTH tests/front/meta.fs"
+reason = "instantiate1 puts a value with loose variables under binders unlifted (instantiate.cpp:29 lifts by the offset): fun _ => fun _ => #2 with #0 gives #0"
+
+# ---- beta-inst.fs: instantiateBetaRevRange's arguments with loose variables
+[[fault]]
+id = "b6a-rev-beta-unlifted"
+file = "src/front/beta-inst.fs"
+old = ''': ib-lifted ( x depth -- image ) ib-state ib-lifts @ if lf-meta-lifted else drop then ;'''
+new = ''': ib-lifted ( x depth -- image ) drop ;'''
+test = "$GFORTH tests/front/infer.fs"
+reason = "an argument with loose variables put in under binders unlifted (InferType.lean:56 lifts by the offset)"
+
+[[fault]]
+id = "b6a-rev-beta-flag-never"
+file = "src/front/beta-inst.fs"
+old = ''': ib-lifts+ ( range -- ) 0> ib-state ib-lifts @ or ib-state ib-lifts ! ;'''
+new = ''': ib-lifts+ ( range -- ) drop ;'''
+test = "$GFORTH tests/front/infer.fs"
+reason = "no argument marked as having loose variables, so none is lifted"

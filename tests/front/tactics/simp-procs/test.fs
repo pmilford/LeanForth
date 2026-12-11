@@ -235,9 +235,12 @@ not-ff prop-t lf-term-pi lf-made! s" q" binder constant q0
   hn0 hn0 lf-mk-eq hn0 lam1 lf-mk-app ;
 T{ dite-p ' simp thrown -> outcome-unsupported }T
 
-\ ---- 2. Guards. Nat's Diff family: both sides offsets (a literal, an
-\ addition of one, Nat.succ) unsupported; else continue.
-: diff ( a b -- outcome ) lf-mk-eq s" Nat.reduceEqDiff" proc 0 tried ;
+\ ---- 2. Guards. Nat's Diff family (reduceSubDiff here; reduceLeDiff
+\ and reduceEqDiff ports since simp batch 6, section 6): both sides
+\ offsets (a literal, an addition of one, Nat.succ) unsupported; else
+\ continue.
+: -n ( a b -- e ) s" HSub.hSub" s" instHSub" s" instSubNat" inst-h nat-op ;
+: diff ( a b -- outcome ) -n s" Nat.reduceSubDiff" proc 0 tried ;
 T{ x0 1 lit# +n 3 lit# diff x0 3 lit# diff x0 y0 +n 3 lit# diff 2 lit# 3 lit# diff
    -> outcome-unsupported outcome-ok outcome-ok outcome-unsupported }T
 \ Nat.succ x is an offset too (NatOffset.fromExpr?, Nat.lean:168; review M1).
@@ -318,8 +321,8 @@ T{ 3 lit# replicate s" List.reduceReplicate" guarded 0 raw replicate s" List.red
 \ (ISize's two, ported since simp batch 3 A2: tests/front/tactics/
 \ simp-procs/fixed.fs.)
 \ The refusal names its simproc (lf-simproc-why, the harness's reason):
-\ the record tried last, Nat.reduceEqDiff's; Int.reduceDvd's after it.
-T{ x0 1 lit# +n 3 lit# diff lf-simproc-why s" Nat.reduceEqDiff" compare -> outcome-unsupported 0 }T
+\ the record tried last, Nat.reduceSubDiff's; Int.reduceDvd's after it.
+T{ x0 1 lit# +n 3 lit# diff lf-simproc-why s" Nat.reduceSubDiff" compare -> outcome-unsupported 0 }T
 T{ 2 lit# 3 lit# int-add lf-simproc-why s" Int.reduceDvd" compare -> outcome-unsupported 0 }T
 
 \ ---- 3. The walk's steps: a post done (Nat.reduceAdd) is cached as it
@@ -405,6 +408,132 @@ T{ cond5 x0 y0 ite ' procs-pass heap-sweep nip -> 0 }T
 lf-simp-default
 T{ x0 0 lit# +n dsimped x0 lf-meta-eqv drop -1 sth-v-rfl -> true true }T
 T{ x0 0 lit# +n simp 2drop sr-xs slab-count -> 0 }T
+
+\ ---- 6. reduceLeDiff and reduceEqDiff (simp batch 6, D1; Nat.lean:
+\ 128-355): each side a NatOffset (a value, else a base under Nat.succ,
+\ Nat.add, Add.add or + with Nat's instance, each taking off a value,
+\ mdata consumed); two values evalPropStep; a side that is neither, or
+\ an offset of 0, continue; a case whose Nat.Simproc lemma the
+\ environment lacks continue (the slice has none); with the lemmas each
+\ case's result and proof as Lean makes them: visit, reduceEqDiff's
+\ False done.
+: le# ( a b -- e )
+  s" LE.le" 0 lf-mk-const1 nat lf-mk-app s" instLENat" c0 lf-mk-app -rot 2 lf-mk-app-n ;
+: lt# ( a b -- e ) s" LT.lt" lt-like ;
+: xo+ ( u -- e ) x0 swap lit# +n ;
+: yo+ ( u -- e ) y0 swap lit# +n ;
+: le-tried ( e -- e' h step ) s" Nat.reduceLeDiff" proc 0 lf-simproc-try ;
+: eq-tried ( e -- e' h step ) s" Nat.reduceEqDiff" proc 0 lf-simproc-try ;
+: le-pass? ( e -- flag ) dup le-tried passed? ;
+: eq-pass? ( e -- flag ) dup eq-tried passed? ;
+: is? ( a b -- flag ) lf-meta-eqv drop ;
+: +m ( a b -- e ) s" HAdd.hAdd" s" instHAdd" s" instMulNat" inst-h nat-op ;
+: add. ( a b -- e )
+  2>r s" Add.add" 0 lf-mk-const1 nat lf-mk-app s" instAddNat" c0 lf-mk-app 2r> 2 lf-mk-app-n ;
+\ The twelve cases, LE then Eq: x value, y offset (two); x offset, y
+\ value (two); both offsets (two).
+: le-cases ( -- e1..e6 )
+  2 lit# 5 yo+ le#  7 lit# 5 yo+ le#  2 xo+ 5 lit# le#  7 xo+ 5 lit# le#
+  2 xo+ 5 yo+ le#  5 xo+ 2 yo+ le# ;
+: eq-cases ( -- e1..e6 )
+  5 lit# 2 yo+ lf-mk-eq  2 lit# 5 yo+ lf-mk-eq  2 xo+ 5 lit# lf-mk-eq  7 xo+ 5 lit# lf-mk-eq
+  2 xo+ 5 yo+ lf-mk-eq  5 xo+ 2 yo+ lf-mk-eq ;
+: le-all? ( e1..e6 -- flag ) true 6 0 do swap le-pass? and loop ;
+: eq-all? ( e1..e6 -- flag ) true 6 0 do swap eq-pass? and loop ;
+T{ le-cases le-all? eq-cases eq-all? -> true true }T
+T{ x0 3 lit# le# le-pass? x0 y0 +n 3 lit# le# le-pass? 0 xo+ 5 lit# le# le-pass?
+   x0 2 lit# +m 5 lit# le# le-pass? x0 3 lit# lf-mk-eq eq-pass? -> true true true true true }T
+\ The second side neither (x a value or an offset, y no NatOffset).
+T{ 5 lit# x0 le# le-pass? 2 xo+ y0 lf-mk-eq eq-pass? -> true true }T
+\ A row's lemma name longer than its room aborts while the rows load.
+: long-row ( -- ior )
+  0 0 0 s" sn-case, Nat.Simproc.a_lemma_name_longer_than_its_room" ['] evaluate catch
+  dup if >r 2drop 2drop drop r> then ;
+T{ long-row -> -2 }T
+\ Two values: evalPropStep (eq_true_of_decide, True; eq_false_of_decide).
+T{ 2 lit# 5 lit# le# s" Nat.reduceLeDiff" lt-decided swap s" True" head?
+   3 lit# 3 lit# lf-mk-eq s" Nat.reduceEqDiff" lt-decided swap s" True" head? -> true true true true }T
+T{ 5 lit# 2 lit# le# le-tried lf-simp-done = swap s" eq_false_of_decide" head? rot s" False" head?
+   -> true true true }T
+T{ 2 lit# 3 lit# lf-mk-eq eq-tried lf-simp-done = swap s" eq_false_of_decide" head? rot s" False" head?
+   -> true true true }T
+\ The lemmas, as theorems of the text (their statements are not read).
+create lemma /lf-fdecl allot
+: lemma! ( c-addr u -- )
+  lemma /lf-fdecl erase lf-decl-theorem lemma lf-fdecl-kind ! lfa-intern lemma lf-fdecl-name !
+  nat lemma lf-fdecl-type ! lemma lf-menv-add ok? 0= abort" simp-procs: lemma" ;
+: lemmas! ( -- )
+  s" Nat.Simproc.le_add_le" lemma! s" Nat.Simproc.le_add_ge" lemma!
+  s" Nat.Simproc.add_le_le" lemma! s" Nat.Simproc.add_le_gt" lemma!
+  s" Nat.Simproc.add_le_add_le" lemma! s" Nat.Simproc.add_le_add_ge" lemma!
+  s" Nat.Simproc.eq_add_le" lemma! s" Nat.Simproc.eq_add_gt" lemma!
+  s" Nat.Simproc.add_eq_le" lemma! s" Nat.Simproc.add_eq_gt" lemma!
+  s" Nat.Simproc.add_eq_add_le" lemma! s" Nat.Simproc.add_eq_add_ge" lemma! ;
+lemmas!
+\ A proof: the lemma on its arguments and of_decide_eq_true p I (Eq.refl
+\ true) (mkOfDecideEqTrue).
+: pf# ( f a1..an n p -- h ) lf-mk-of-decide-eq-true swap 1+ lf-mk-app-n ;
+: stepped? ( e' h step e2 h2 step2 -- flag ) 3 roll = >r rot is? >r is? r> and r> and ;
+\ x ≤ y: True; xn - yn ≤ yb; xb ≤ yn - xn; False; xb ≤ yb + (yn - xn)
+\ (yb when equal); xb + (xn - yn) ≤ yb.
+T{ 2 lit# 5 yo+ le# le-tried s" True" c0
+   s" Nat.Simproc.le_add_le" c0 2 lit# y0 5 lit# 3 2 lit# 5 lit# le# pf# lf-simp-visit stepped?
+   -> true }T
+T{ 7 lit# 5 yo+ le# le-tried 2 lit# y0 le#
+   s" Nat.Simproc.le_add_ge" c0 7 lit# y0 5 lit# 3 5 lit# 7 lit# le# pf# lf-simp-visit stepped?
+   -> true }T
+T{ 2 xo+ 5 lit# le# le-tried x0 3 lit# le#
+   s" Nat.Simproc.add_le_le" c0 x0 2 lit# 5 lit# 3 2 lit# 5 lit# le# pf# lf-simp-visit stepped?
+   -> true }T
+T{ 7 xo+ 5 lit# le# le-tried s" False" c0
+   s" Nat.Simproc.add_le_gt" c0 x0 7 lit# 5 lit# 3 5 lit# 7 lit# lt# pf# lf-simp-visit stepped?
+   -> true }T
+T{ 2 xo+ 5 yo+ le# le-tried x0 3 yo+ le#
+   s" Nat.Simproc.add_le_add_le" c0 x0 y0 2 lit# 5 lit# 4 2 lit# 5 lit# le# pf# lf-simp-visit
+   stepped? 2 xo+ 2 yo+ le# le-tried 2drop x0 y0 le# is? -> true true }T
+T{ 5 xo+ 2 yo+ le# le-tried 3 xo+ y0 le#
+   s" Nat.Simproc.add_le_add_ge" c0 x0 y0 5 lit# 2 lit# 4 2 lit# 5 lit# le# pf# lf-simp-visit
+   stepped? -> true }T
+\ x = y: yb = xn - yn; False, done; xb = yn - xn; False, done; xb = yb +
+\ (yn - xn) (yb when equal); xb + (xn - yn) = yb.
+T{ 5 lit# 2 yo+ lf-mk-eq eq-tried y0 3 lit# lf-mk-eq
+   s" Nat.Simproc.eq_add_le" c0 5 lit# y0 2 lit# 3 2 lit# 5 lit# le# pf# lf-simp-visit stepped?
+   -> true }T
+T{ 2 lit# 5 yo+ lf-mk-eq eq-tried s" False" c0
+   s" Nat.Simproc.eq_add_gt" c0 2 lit# y0 5 lit# 3 2 lit# 5 lit# lt# pf# lf-simp-done stepped?
+   -> true }T
+T{ 2 xo+ 5 lit# lf-mk-eq eq-tried x0 3 lit# lf-mk-eq
+   s" Nat.Simproc.add_eq_le" c0 x0 2 lit# 5 lit# 3 2 lit# 5 lit# le# pf# lf-simp-visit stepped?
+   -> true }T
+T{ 7 xo+ 5 lit# lf-mk-eq eq-tried s" False" c0
+   s" Nat.Simproc.add_eq_gt" c0 x0 7 lit# 5 lit# 3 5 lit# 7 lit# lt# pf# lf-simp-done stepped?
+   -> true }T
+T{ 2 xo+ 5 yo+ lf-mk-eq eq-tried x0 3 yo+ lf-mk-eq
+   s" Nat.Simproc.add_eq_add_le" c0 x0 y0 2 lit# 5 lit# 4 2 lit# 5 lit# le# pf# lf-simp-visit
+   stepped? 2 xo+ 2 yo+ lf-mk-eq eq-tried 2drop x0 y0 lf-mk-eq is? -> true true }T
+T{ 5 xo+ 2 yo+ lf-mk-eq eq-tried 3 xo+ y0 lf-mk-eq
+   s" Nat.Simproc.add_eq_add_ge" c0 x0 y0 5 lit# 2 lit# 4 2 lit# 5 lit# le# pf# lf-simp-visit
+   stepped? -> true }T
+\ The offsets: Nat.succ x, Nat.add x 2, Add.add x 2, x + 1 + 2 (base x,
+\ 3), mdata around x + 2; another instance (Nat's *) or an addend with
+\ no value: none.
+: le-to ( e -- e' ) le-tried 2drop ;
+T{ s" Nat.succ" c0 x0 lf-mk-app 5 lit# le# le-to x0 4 lit# le# is?
+   s" Nat.add" c0 x0 2 lit# 2 lf-mk-app-n 5 lit# le# le-to x0 3 lit# le# is?
+   x0 2 lit# add. 5 lit# le# le-to x0 3 lit# le# is?
+   1 xo+ 2 lit# +n 5 lit# le# le-to x0 2 lit# le# is?
+   2 xo+ lf-annot-match lf-annot made 5 lit# le# le-to x0 3 lit# le# is?
+   -> true true true true true }T
+T{ x0 2 lit# +m 5 lit# le# le-pass? x0 y0 +n 2 lit# +n 5 lit# le# le-to x0 y0 +n 3 lit# le# is?
+   -> true true }T
+\ Every term store record refused in turn: full or the answer.
+: tried-run ( e xt -- h outcome )
+  catch ?dup 0= if drop nip outcome-ok exit then
+  nip -1 swap dup lf-meta-thrown? 0= if throw then lf-meta-outcome ;
+: diff-run ( e -- h outcome ) ['] le-tried tried-run ;
+: eqd-run ( e -- h outcome ) ['] eq-tried tried-run ;
+T{ 2 xo+ 5 yo+ le# ' diff-run room-sweep swept? 5 xo+ 2 yo+ lf-mk-eq ' eqd-run room-sweep swept?
+   -> true true }T
 
 \ ---- 5. Sealed (review B3), last, as a context made seals the table
 \ for the rest of the run: a row then aborts, the table unchanged (as

@@ -58,11 +58,15 @@
 \ branch s1-elab), as far as it gives them; else from the head's declared
 \ type (a constant's input type, else the type itself), never from a
 \ copy: an input binder's from its
-\ record; a store binder named in the binder table answers unsupported,
-\ since the store shares equal nodes and the name may be another
-\ binder's; one not named is explicit. Unsupported too where whnf makes
-\ the pis. (The importer also merges input binders that differ only in
-\ their kind, core/terms.fs: the plan row FE1c keeps that risk.)
+\ record; a store binder named in the binder table from its entry when
+\ the store does not share nodes (every authoring run, so every .lf
+\ text: author/runner.fs), else unsupported, since a shared node may be
+\ another binder's of another kind (Lean reads each local's own
+\ binderInfo, FunInfo.lean:111, 115); one not named is explicit (also a
+\ front-end pi made with another kind and no entry: the risk this rule
+\ keeps). Unsupported too where whnf makes the pis. (The importer also
+\ merges input binders that differ only in their kind, core/terms.fs:
+\ the plan row FE1c keeps that risk.)
 \ Outcomes: ok; unsupported as above or where inferType or whnf is;
 \ invalid for a term that is not live; full when a store or the heap has
 \ no room. Untrusted.
@@ -139,13 +143,17 @@ end-structure
 \ Binder kinds come from the head's own declared type, walked beside the
 \ telescope (fi-src: its pi for the next parameter, -1 once whnf made the
 \ pis): an input binder's kind from its record; a store binder that the
-\ binder table names may be another binder's of the same node (the store
-\ shares equal nodes, binder-table.fs), so its kind is unknown; one it
+\ binder table names: its entry's kind when the store does not share
+\ nodes (lf-term-sharing? false, as in every authoring run: each binder
+\ is its own node, so the entry is its own), else unknown (one shared
+\ node may be two binders of different kinds, binder-table.fs); one it
 \ does not name is explicit, as every front-end binder made without a
 \ kind (whose copies are refused, not dropped, when the table is full).
 : fi-src ( -- addr ) fi-state fi-source ;
+: fi-entry-kind ( name kind -- kind true | false )
+  nip lf-term-sharing? if drop false else true then ;
 : fi-store-kind ( pi -- kind true | false )
-  lf-pres-binder@ if 2drop false else lf-binder-default true then ;
+  lf-pres-binder@ if fi-entry-kind else lf-binder-default true then ;
 : fi-source-kind ( -- kind true | false )
   fi-src @ dup 0< if drop false exit then
   dup lf-term-input? if lf-term-input-binder@ if nip true else false then exit then

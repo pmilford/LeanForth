@@ -2278,7 +2278,7 @@ A statement's hypothesis is written with a tick when it stands alone,
 | `by-simpa` | `( -- )` | ordinary | read: a step. Run: the main goal's target simplified with the default set (no error when unchanged), then a hypothesis named `this` simplified, then the goal closed by a hypothesis whose type matches ([D.15](#d15-by-simpa-by-simpa--by-simpa-only--and-their-using-forms)) | Closes the goal as Lean's `simpa`; the target simplified to `True` closes it alone; no hypothesis fits: 381; otherwise as `by-simp` (99, 504). | `simpa` |
 | `by-simpa[` | `( -- )` | ordinary; opens a rule block that `]` closes; no `at[ ]` | read: a block step. Run: as `by-simpa`, the rules added to the default set | The rules and items as `by-simp[`'s; otherwise as `by-simpa`. | `simpa [` |
 | `by-simpa-only[` | `( -- )` | ordinary; opens a rule block that `]` closes; no `at[ ]` | read: a block step. Run: as `by-simpa` with `by-simp-only[`'s set (the rules, `eq_self`, `iff_self`) | The rules and items as `by-simp-only[`'s; otherwise as `by-simpa`. | `simpa only [` |
-| `by-simpa-using` | `( e -- )` | ordinary | read: a step holding e. Run: the target simplified as `by-simpa`'s; unless that closes it, e elaborated, noted as a hypothesis, simplified, and the goal closed by it when its type and the target agree at reducible transparency | Lean's `simpa using e`; the types differ: 517 with e, its type and the target; e holding the goal: 220; an `h` of an implicit `∀` type: 99. | `simpa using e` |
+| `by-simpa-using` | `( e -- )` | ordinary | read: a step holding e. Run: the target simplified as `by-simpa`'s; unless that closes it, e elaborated, noted as a hypothesis, simplified, and the goal closed by it when its type and the target agree at reducible transparency | Lean's `simpa using e`; the types differ: 517 with e, its type and the target; e holding the goal: 220; an `h` whose simplified type starts with an implicit `∀` (`True → ∀ {n}, p n`): 99 (`h : ∀ {n}, p n` itself is applied to a hole, as Lean). | `simpa using e` |
 | `by-simpa-using[` | `( e -- )` | ordinary; opens a rule block that `]` closes; no `at[ ]` | read: a block step holding e, the rules after it. Run: as `by-simpa-using`, the rules added to the default set | As `by-simpa-using`, the rules as `by-simp[`'s. | `simpa [..] using e` |
 | `by-simpa-only-using[` | `( e -- )` | ordinary; opens a rule block that `]` closes; no `at[ ]` | read: as `by-simpa-using[`. Run: as `by-simpa-using` with `by-simp-only[`'s set | As `by-simpa-using`, the rules as `by-simp-only[`'s. | `simpa only [..] using e` |
 | `by-simp-all` | `( -- )` | ordinary; no `at[ ]` | read: a step. Run: on the main goal, every proposition hypothesis a rule; each hypothesis nothing depends on simplified in turn with the others (its own rule left out), then the target, round after round until nothing changes; changed hypotheses put back in their order, one that became `True` removed ([D.18](#d18-by-simp-all-by-simp-all--by-simp-all-only-)) | Closes the goal at a hypothesis that becomes `False` or a target that becomes `True`; nothing changed: 509; a binder over a proof or an arrow between two propositions (Lean's contextual rules): 99; otherwise as `by-simp` (99). | `simp_all` |
@@ -3313,22 +3313,34 @@ each):
   a case D.17 lists as not supported yet;
 - a rewrite Lean proves with an automatic congruence theorem the
   library does not hold (Lean then makes it in the user's file), whose
-  argument kinds differ from the ones Lean computes, of a function that
-  is a local variable (its type's binder kinds are not read from the
-  shared term store), of a function whose further parameters only
-  unfolding its result type shows (`h : ¬p` applied to a proof), or
-  with a proof argument whose type the rewrite
-  changes (Lean's casts); an instance the theorem needs that is not
-  found (Lean then takes another way);
+  argument kinds differ from the ones Lean computes, or of a function
+  whose further parameters only unfolding its result type shows (`h :
+  ¬p` applied to a proof); an instance the theorem needs that is not
+  found (Lean then takes another way). A function that is a local
+  variable (`q : (a : α) → p a → Prop` in `q a h`) takes its argument
+  kinds from its type (simp batch 6), but a rewrite of its arguments
+  that needs a congruence theorem, because it has an instance or a proof
+  argument, is not supported yet (error 99): for `f : (p : Prop) →
+  [Decidable p] → Bool`, `f (q ∧ True) = f q`, which Lean's `simp`
+  proves, or `q a h` when the rewrite changes `a`. Lean makes that
+  theorem for the local itself (mkCongrSimpCore?); LeanForth uses only
+  the library's theorem of a constant (`f.congr_simp`). For a constant,
+  a proof argument whose type the rewrite changes (Lean's casts) goes
+  through the library's theorem with Lean's removeUnnecessaryCasts, as
+  in Lean (simp batch 6); the next step of
+  `UInt8.ofNatLT (n + 0) h = UInt8.ofNatLT n h'`, the simproc index's
+  query on the new term, is not supported yet;
   a congruence lemma applied to more arguments than its left side has
   (an `if` applied to more arguments);
   a congruence lemma whose type holds `binderNameHint` (Lean resolves
   it in the lemma's hypotheses);
   a function rewritten with a proof at the head of its arguments;
-- a rule under two binders whose body mentions both variables (`∀ a b,
-  a + 0 + (b + 0) = a + b` by `Nat.add_zero`, after `by-revert`; `∀ a b,
-  b + 0 = b` works), and a `∀` over a further unnamed `Nat →` (`∀ a,
-  Nat → a + 0 = a`): the same unification as the two-variable `fun`;
+- a `∀` over a further unnamed `Nat →` (`∀ a, Nat → a + 0 = a`): the
+  same unification as the two-variable `fun`. A rule under two binders
+  whose body mentions both variables works since simp batch 6 (`∀ a b,
+  a + 0 + (b + 0) = a + b` by `Nat.add_zero` leaves `∀ a b, True`
+  unsolved, error 89, as Lean's `simp only` does; `cond b0 true b1 =
+  (b0 || b1)` for all `b0 b1` is proved);
 - an `if` branch or a `decide` argument changed only by a definitional
   rule (`if c = 0 then a + 0 else 1` or `decide (a + 0 = 0)` with
   `' Nat.add_zero`): the condition or a rule with a proof works;
@@ -3540,7 +3552,11 @@ the same node for node (`tests/front/tactics/simp-4/simprocs.lf`).
 Not supported yet (error 99, exit 2), never another route than Lean's:
 - a step at which a simproc whose computation is not ported yet could
   fire: `reduceCtorEq` (`x + 1 = 0` would become `False`), Nat's
-  `reduceEqDiff` family (`x + 2 = 5`), `Nat.reduceDvd`, `Nat.reduceLog2`,
+  `reduceBeqDiff`, `reduceBneDiff` and `reduceSubDiff` (`(x + 2) - 1`;
+  `reduceLeDiff` and `reduceEqDiff` are ported since simp batch 6: `x + 2
+  ≤ 5` becomes `x ≤ 3` and `x + 2 = 5` becomes `x = 3` with Lean's
+  `Nat.Simproc` lemma, `tests/front/simp-init-cases/le_diff.lf`),
+  `Nat.reduceDvd`, `Nat.reduceLog2`,
   the signed fixed-width types' `reduceDiv` and `reduceMod`, Int's
   `reduceTDiv`, `reduceTMod`, `reduceFDiv`, `reduceFMod`, `reduceBdiv`,
   `reduceDvd` and `reduceNatCast`, and the Fin, Char, String, BitVec,

@@ -47,7 +47,7 @@ reason = "mkCongrFun without its isRefl? shortcut: congrFun of Eq.refl f where L
 [[fault]]
 id = "sb5a-mk-congr-no-second"
 file = "src/front/app-builder.fs"
-old = '''  dup abl-refl? 0= if lf-unported then lf-term-second@ lf-mk-congr-fun ;'''
+old = '''  dup lf-eq-refl-app? 0= if lf-unported then lf-term-second@ lf-mk-congr-fun ;'''
 new = '''  lf-unported lf-term-second@ lf-mk-congr-fun ;'''
 test = "$GFORTH tests/front/simp-meta.fs"
 reason = "mkCongr's second shortcut (h2 an Eq.refl: mkCongrFun h1 a) refused as unsupported"

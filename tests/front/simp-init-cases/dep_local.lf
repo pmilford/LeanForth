@@ -1,0 +1,20 @@
+\ Lean (pinned 4.35.0, Init): theorem case_dep_local {v1 : Sort u} (v2 : v1 → Prop)
+\   (v3 : (a : v1) → v2 a → Prop) :
+\   (¬ ∃ a, ∃ h : v2 a, v3 a h) = ∀ a (h : v2 a), ¬ v3 a h := by simp
+\ (simp batch 6 A1, after Init's si_0251/si_0252: congrDefault on v3 a h, a local function
+\ whose type's binders are named, the second depending on the first. getFunInfo reads each
+\ binder's kind from v3's type, as Lean's forallBoundedTelescope; LeanForth refused the named
+\ entries until the authoring run's store, which shares no node, let them be read. Then
+\ not_exists twice; pinned Lean's terms, twins.lean.) Without Init's equation layer it
+\ stops not supported yet (99; the default run of make reference-simp-init, 2026-12-11).
+\ Needs: eqns
+\ Expect: accepted
+theorem case_dep_local
+  universe u
+  u Sort implicit: v1
+  v1 Prop → explicit: v2
+  v1 explicit: a  a v2 Prop →  ∀ explicit: v3
+  v1 explicit: a  a v2 explicit: h  a h v3  ∃  ∃ ¬ v1 explicit: a  a v2 explicit: h  a h v3 ¬  ∀  ∀ =
+:= by
+  by-simp
+end case_dep_local

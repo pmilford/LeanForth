@@ -1,0 +1,170 @@
+# Planted faults of simp batch 6, tasks C and D: Lean's isLevelDefEqAux with no checkpoint
+# in the expression unifier's level lists (C2), synthPending in the activation's
+# configuration, a hint's check's unificationHints off included (C1, C3), Nat.reduceLeDiff
+# and Nat.reduceEqDiff (D1), discrimination-tree keys of big and string literals (D2).
+
+# ---- level-defeq.fs: isLevelDefEqAux
+[[fault]]
+id = "b6c-aux-checkpointed"
+file = "src/front/level-defeq.fs"
+old = ''': lf-meta-level-defeq-aux ( l r -- flag outcome ) ld-begin if ld-loop then ;'''
+new = ''': lf-meta-level-defeq-aux ( l r -- flag outcome )
+  ld-begin if lf-mctx-mark drop >r ld-loop
+  over if r> lf-mctx-commit else r> lf-mctx-rollback then drop then ;'''
+test = "$GFORTH tests/front/meta.fs"
+reason = "isLevelDefEqAux rolled back when false: 0 =?= max ?c (?f+1) leaves ?c free, where Lean keeps ?c := 0"
+
+[[fault]]
+id = "b6c-defeq-no-checkpoint"
+file = "src/front/level-defeq.fs"
+old = '''  ld-begin if ld-mark if ld-run else false swap then then ;'''
+new = '''  ld-begin if ld-loop then ;'''
+test = "$GFORTH tests/front/meta.fs"
+reason = "isLevelDefEq without its checkpointDefEq: 0 =?= max ?c (?f+1) keeps ?c := 0, where Lean's rolls it back"
+
+# ---- defeq.fs: level lists, synthPending's configuration, hints off from the start
+[[fault]]
+id = "b6c-list-checkpointed"
+file = "src/front/defeq.fs"
+old = '''  lf-meta-level-defeq-aux c" isLevelDefEqAux" de-as de-must and ;'''
+new = '''  lf-meta-level-defeq c" isLevelDefEqAux" de-as de-must and ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "a level list compared under a checkpoint: ulv.{?a, 1} against ulv.{0, 2} loses ?a := 0, the unfolded sides' max ?a 1 =?= 1 unsupported (Lean: true)"
+
+[[fault]]
+id = "b6c-pending-call-config"
+file = "src/front/defeq.fs"
+old = ''': de-pending ( mvar -- flag outcome ) ['] de-pend de-mode-at ;'''
+new = ''': de-pending ( mvar -- flag outcome ) de-pend ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "synthPending run in the call's configuration: inside a hint's check with unificationHints on, where Lean's synthesis keeps them off"
+
+[[fault]]
+id = "b6c-hint-from-start"
+file = "src/front/defeq.fs"
+old = '''  df df-flags @ de-hints-off? df df-flags0 @ de-hints-off? 0= and ;'''
+new = '''  df df-flags @ de-hints-off? ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "a call started with hints off (a synthesis inside a hint's check) taken for a hint's check: its stuck signal answered unsupported, where it passes on"
+
+[[fault]]
+id = "b6c-flags0-unset"
+file = "src/front/defeq.fs"
+old = '''  lf-meta-config df df-mode ! dup df df-flags ! df df-flags0 ! outcome-ok df df-outcome !'''
+new = '''  lf-meta-config df df-mode ! df df-flags ! outcome-ok df df-outcome !'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "the call's starting flags not recorded: a hint's check inside a call is not told from a call started with hints off"
+
+# ---- simprocs/nat.fs: NatOffset, reduceLeDiff and reduceEqDiff
+[[fault]]
+id = "b6c-offset-zero"
+file = "src/front/simp/simprocs/nat.fs"
+old = '''  0 sn-lit swap begin sn-layer 0= until swap sn-nonzero ;'''
+new = '''  0 sn-lit swap begin sn-layer 0= until swap true ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
+reason = "an offset of 0 taken for a NatOffset: x + 0 ≤ 5 rewritten, where Lean's fromExpr? answers none"
+
+[[fault]]
+id = "b6c-any-instance"
+file = "src/front/simp/simprocs/nat.fs"
+old = ''': sn-inst-ok? ( e -- flag ) lf-meta-offset-inst lf-must ['] sn-matches lf-with-new-depth ;'''
+new = ''': sn-inst-ok? ( e -- flag ) drop true ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
+reason = "matchesInstance skipped: + with Nat's * instance read as an offset"
+
+[[fault]]
+id = "b6c-mdata-kept"
+file = "src/front/simp/simprocs/nat.fs"
+old = '''  lf-annot-strip dup sn-as-offset 0= if false exit then >r nip sn-plus r> true ;'''
+new = '''  dup sn-as-offset 0= if false exit then >r nip sn-plus r> true ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
+reason = "fromExprAux without consumeMData: an annotated x + 2 is no offset"
+
+[[fault]]
+id = "b6c-k-swapped"
+file = "src/front/simp/simprocs/nat.fs"
+old = ''': sn-k ( sx sy -- sx sy k ) over sn-off? 2 and over sn-off? 1 and + ;'''
+new = ''': sn-k ( sx sy -- sx sy k ) over sn-off? 1 and over sn-off? 2 and + ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
+reason = "a value-offset pair taken for offset-value: the other case's lemma"
+
+[[fault]]
+id = "b6c-more-always-add"
+file = "src/front/simp/simprocs/nat.fs"
+old = ''': sn-more ( b n m -- r ) 2dup sn-ble? if 2drop else sn-rest sn-add then ;'''
+new = ''': sn-more ( b n m -- r ) sn-rest sn-add ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
+reason = "an offset no larger than the other side kept as b + toExpr (n - m), where Lean gives b"
+
+[[fault]]
+id = "b6c-res-value-whole"
+file = "src/front/simp/simprocs/nat.fs"
+old = '''  over lf-nat-value? if swap sn-rest nip else swap sn-bn rot sn-more then ;'''
+new = '''  over lf-nat-value? if nip nip sn-expr else swap sn-bn rot sn-more then ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
+reason = "a value's result not less the other side's value: 7 ≤ y + 5 made 7 ≤ y"
+
+[[fault]]
+id = "b6c-lemma-unchecked"
+file = "src/front/simp/simprocs/nat.fs"
+old = '''  lfa-intern dup lf-menv-find? if drop 0 lf-mk-const-id true else drop false then ;'''
+new = '''  lfa-intern 0 lf-mk-const-id true ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
+reason = "applySimprocConst's environment check skipped: a lemma the environment lacks used, where Lean continues"
+
+[[fault]]
+id = "b6c-args3-order"
+file = "src/front/simp/simprocs/nat.fs"
+old = ''': sn-args3 ( sx sy -- xb yb xo yo 4 ) over sn-b over sn-b 2swap sn-v swap sn-v swap 4 ;'''
+new = ''': sn-args3 ( sx sy -- xb yb xo yo 4 ) over sn-b over sn-b 2swap sn-v swap sn-v 4 ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
+reason = "add_le_add_le's xo and yo swapped"
+
+[[fault]]
+id = "b6c-le-gt-prop"
+file = "src/front/simp/simprocs/nat.fs"
+old = '''' sn-args2 ' sn-lt-yx ' sn-r-false sn-case, Nat.Simproc.add_le_gt'''
+new = '''' sn-args2 ' sn-le-yx ' sn-r-false sn-case, Nat.Simproc.add_le_gt'''
+test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
+reason = "add_le_gt's side condition y ≤ xo, where Lean decides y < xo"
+
+[[fault]]
+id = "b6c-eq-false-visit"
+file = "src/front/simp/simprocs/nat.fs"
+old = '''' sn-args1 ' sn-lt-xy ' sn-r-false-done sn-case, Nat.Simproc.eq_add_gt'''
+new = '''' sn-args1 ' sn-lt-xy ' sn-r-false sn-case, Nat.Simproc.eq_add_gt'''
+test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
+reason = "reduceEqDiff's False visited, where Lean's .false is done"
+
+[[fault]]
+id = "b6c-eq-1-condition"
+file = "src/front/simp/simprocs/nat.fs"
+old = ''': sn-eq-a? ( s k -- s k a? ) >r sn-nn r@ 1 = if swap then sn-ble? r> swap ;'''
+new = ''': sn-eq-a? ( s k -- s k a? ) >r sn-nn sn-ble? r> swap ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
+reason = "value = offset tested xn ≤ yn, where Lean's eq_add_le needs yn ≤ xn"
+
+[[fault]]
+id = "b6c-eq-values-ble"
+file = "src/front/simp/simprocs/nat.fs"
+old = '''  drop dup lf-meta-args2 sn-two if 7 sn-pred? lf-simp-eval-prop exit then'''
+new = '''  drop dup lf-meta-args2 sn-two if 8 sn-pred? lf-simp-eval-prop exit then'''
+test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
+reason = "two values compared by ≤ for =: 2 = 3 True"
+
+[[fault]]
+id = "b6c-le-values-swapped"
+file = "src/front/simp/simprocs/nat.fs"
+old = '''  drop dup lf-meta-args2 sn-two if sn-ble? lf-simp-eval-prop exit then'''
+new = '''  drop dup lf-meta-args2 sn-two if swap sn-ble? lf-simp-eval-prop exit then'''
+test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
+reason = "two values compared y ≤ x: 5 ≤ 2 True"
+
+# ---- app-builder.fs: mkOfDecideEqTrue
+[[fault]]
+id = "b6c-of-decide-false"
+file = "src/front/app-builder.fs"
+old = ''': abd-true-refl ( -- h ) s" Bool.true" lf-mk-const0 lf-mk-eq-refl ;'''
+new = ''': abd-true-refl ( -- h ) s" Bool.false" lf-mk-const0 lf-mk-eq-refl ;'''
+test = "$GFORTH tests/front/tactics/simp-procs/fixed.fs"
+reason = "mkOfDecideEqTrue's Eq.refl false, where Lean's is Eq.refl true"

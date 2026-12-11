@@ -76,10 +76,11 @@
 \ branch, ported otherwise: S1 appendix D), a
 \ string literal against String.ofList (isDefEqStringLit), the steps of
 \ the files above that answer unsupported, quasi-pattern assignments
-\ (isTypeCorrect), constApprox,
-\ and processAssignment's retry after a level comparison that may have
-\ left assignments Lean keeps and this rolled back. Caches are not
-\ kept: they change no answer.
+\ (isTypeCorrect) and constApprox. Levels are compared as Lean's
+\ expression unifier compares them, with no checkpoint of their own
+\ (level-defeq.fs's lf-meta-level-defeq-aux): a false level list keeps
+\ the assignments it made, for processAssignment's retry too. Caches are
+\ not kept: they change no answer.
 \ Unification hints (isDefEqOnFailure's tryUnificationHints): the hint
 \ table is not read (an export does not carry it). With the data of Init
 \ alone, Init's only hint, Not p =?= p → False (Init/Hints.lean), is
@@ -89,8 +90,9 @@
 \ side answers unsupported, never false (Mathlib's 27 hints are keyed at
 \ Shrink, a definition, and at projections; MF1,
 \ tests/front/unif-hints.lean, listed in ELABORATION_DATA.md). Inside a
-\ hint's check the stuck signal and synthPending answer unsupported
-\ (de-hint-stuck, de-pending). A library with a hint keyed at a
+\ hint's check the stuck signal answers unsupported (de-hint-stuck);
+\ synthPending runs there with unificationHints off, as in Lean
+\ (de-pending). A library with a hint keyed at a
 \ constructor, an inductive type or a variable is not covered: it needs
 \ the hint table first (plan FE1c).
 \ Machine: each Lean call is an activation with registers (t, s, x, y
@@ -167,7 +169,7 @@ begin-structure /df
   field: df-limit    \ fuel per call (a unit-test setting); 0: the default
   field: df-fuel
   field: df-outcome  \ ok, or the failure that ended the call
-  field: df-taint    \ a false level comparison may have left assignments
+  field: df-flags0   \ the flags the call started with
   field: df-view0    \ the local context on entry
   field: df-mark0    \ and the term mark (lf-lctx-drop's) on entry
   field: df-why      \ the step that refused: a counted string, or 0
@@ -202,10 +204,15 @@ end-structure
 \ The reason of an unsupported answer (lf-defeq-why), named just before
 \ the abort it explains; the first one named stays.
 : de-why! ( cstr -- ) de-aborted? df df-why @ or if drop else df df-why ! then ;
-\ Inside a hint's check (de-hinted's activations) the stuck signal is
-\ unsupported: Lean's isDefEqAppFallback catches it there and tries the
-\ late cases (ExprDefEq.lean:2401), which this machine cannot do.
-: de-in-hint? ( -- flag ) df df-flags @ lf-meta-no-hints and 0<> ;
+\ Inside a hint's check (de-hinted's activations: unificationHints off
+\ in this call, not in the configuration it started with) the stuck
+\ signal is unsupported: Lean's isDefEqAppFallback catches it there and
+\ tries the late cases (ExprDefEq.lean:2401), which this machine cannot
+\ do. A call that starts with hints off (a synthesis inside a hint's
+\ check) has no hint's check of its own: its stuck signal passes on.
+: de-hints-off? ( flags -- flag ) lf-meta-no-hints and 0<> ;
+: de-in-hint? ( -- flag )
+  df df-flags @ de-hints-off? df df-flags0 @ de-hints-off? 0= and ;
 : de-hint-stuck ( outcome -- outcome' )
   dup lf-meta-stuck = de-in-hint? and 0= if exit then
   drop c" tryUnificationHints (stuck)" de-why! outcome-unsupported ;
@@ -338,17 +345,12 @@ defer de-top-x ( -- )     \ isDefEq: isExprDefEqAux under a checkpoint
   dup de-assignable-mvar? swap lf-meta-unassigned? and ;
 : de-whnf-d ( type -- type' flag ) lf-meta-whnf-d c" whnfD" de-as de-must ;
 
-\ ---- Level lists (isListLevelDefEqAux): pairwise, Lean's way with no
-\ checkpoint of its own; a false pair that held an assignable level
-\ metavariable may have left assignments in Lean (de-taint).
-\ A side that holds, or might hold, an assignable level metavariable.
-: de-may-assign? ( level -- flag ) lf-level-assignable-mvar? ok? 0= or ;
-: de-level-taint ( l r -- )
-  de-may-assign? swap de-may-assign? or if true df df-taint ! then ;
+\ ---- Level lists (isListLevelDefEqAux): pairwise, each pair Lean's
+\ isLevelDefEqAux with no checkpoint of its own (level-defeq.fs): a false
+\ pair keeps the assignments made before it and in it, as Lean's; the
+\ activation's mark, when it has one, decides.
 : de-level-defeq? ( l r -- flag )
-  2dup lf-meta-level-defeq c" isLevelDefEq" de-as
-  dup ok? 0= if de-abort drop 2drop false exit then drop
-  dup if nip nip exit then drop de-level-taint false ;
+  lf-meta-level-defeq-aux c" isLevelDefEqAux" de-as de-must and ;
 : de-level-pair ( c1 c2 i -- flag )
   tuck lf-const-level@ >r lf-const-level@ r> de-level-defeq? ;
 \ isListLevelDefEqAux: pair by pair while both lists last; false when one
@@ -475,12 +477,13 @@ defer lf-meta-synth ( type -- inst flag outcome )
 : de-nested ( mvar xt -- flag outcome )
   de-aside dup ok? 0= if nip nip false swap exit then drop
   catch df df-why @ de-back swap throw de-kept ;
-\ Inside a hint's check Lean's synthesis inherits unificationHints off,
-\ which the hook does not read: unsupported.
-: de-hint-synth ( mvar -- flag outcome )
-  drop c" tryUnificationHints (synthPending)" de-why! false outcome-unsupported ;
-: de-pending ( mvar -- flag outcome )
-  de-in-hint? if de-hint-synth else ['] lf-meta-synth-pending de-nested then ;
+\ synthPending runs in the activation's configuration, as Lean's reads
+\ the context it is called in: inside a hint's check with
+\ unificationHints off, which synthInstanceCore?'s withConfig keeps
+\ (SynthInstance.lean:967 sets isDefEqStuckEx, the transparency and the
+\ approximations only, as synth.fs's sy-flags does).
+: de-pend ( mvar -- flag outcome ) ['] lf-meta-synth-pending de-nested ;
+: de-pending ( mvar -- flag outcome ) ['] de-pend de-mode-at ;
 : de-class? ( mvar -- flag ) lf-mvar-type drop lf-meta-class-none? 0= ;
 \ synthPending: true when it filled the metavariable, a failure aborts.
 \ isDefEqArgs' postponed instance arguments discard the answer (Lean's
@@ -497,7 +500,7 @@ defer lf-meta-synth ( type -- inst flag outcome )
   lf-defeq-stuck de-flag? if de-older? else drop false then ;
 \ tryUnificationHints t s (UnificationHint.lean:99-117), an activation
 \ on t and s answering true or false: false under unificationHints off
-\ (lf-meta-no-hints, de-in-hint?), for a metavariable t, and for a t
+\ (lf-meta-no-hints, de-hints-off?), for a metavariable t, and for a t
 \ whose head is no definition and no projection node (no hint can be
 \ keyed there; Lean's key .proj is that of 26 of Mathlib's 27 hints,
 \ tests/front/unif-hints.lean, MF1). The hint table is not read (an
@@ -520,7 +523,7 @@ defer lf-meta-synth ( type -- inst flag outcome )
 : de-hint-key? ( t -- flag )
   dup de-head-defn? if drop true else lf-meta-head lf-proj? then ;
 : de-hint-none? ( -- flag )
-  de-in-hint? de-t lf-mvar? or if true exit then de-t de-hint-key? 0= ;
+  df df-flags @ de-hints-off? de-t lf-mvar? or if true exit then de-t de-hint-key? 0= ;
 : de-hint-red ( t -- t' flag )
   ['] lf-dt-reduce-root lf-with-hint-keys c" tryUnificationHints" de-as de-must ;
 : de-hint-cand? ( -- flag ) de-t de-hint-red if de-not? else drop false then ;
@@ -810,7 +813,6 @@ defer de-fo-k ( r -- )
 : de-pa2-retry ( v' -- )
   dup de-s de-eqv-of if drop de-no exit then
   dup de-t de-eqv-of if drop lf-lb-true de-return exit then
-  df df-taint @ if drop c" processAssignment' (level taint)" de-refuse exit then
   de-t swap ['] de-pass de-then ['] de-assign de-invoke ;
 : de-pa2-k ( r -- )
   dup lf-lb-true = if de-return exit then
@@ -1240,7 +1242,7 @@ defer de-delta-x ( -- )
 : de-top ( -- ) de-mark? if de-t de-s ['] de-close-k de-solve then ;
 ' de-top is de-top-x
 : de-config ( -- )
-  lf-meta-config df df-mode ! df df-flags ! outcome-ok df df-outcome ! false df df-taint !
+  lf-meta-config df df-mode ! dup df df-flags ! df df-flags0 ! outcome-ok df df-outcome !
   0 df df-why !
   df df-limit @ ?dup 0= if lf-defeq-default-fuel then df df-fuel !
   lf-lb-undef df df-result ! ;
