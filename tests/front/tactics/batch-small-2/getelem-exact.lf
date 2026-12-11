@@ -1,0 +1,16 @@
+\ exact h _ where h : ∀ j : Nat, l[j]? = o: the expected type l[i]? = o is
+\ unified with l[?j]? = o, two GetElem?.getElem? applications with a
+\ metavariable, so Lean's lazy delta tries their arguments first
+\ (isDefEqArgs under getFunInfoNArgs): `valid` is a higher-order
+\ out-parameter, compared last (simp batch 5 C; until then not supported
+\ yet, getFunInfo refused it). Accepted, as pinned Lean accepts it; its
+\ wrong twin is w-getelem-exact.lf.
+\ Lean: theorem getelem_exact (l : List Nat) (i : Nat) (o : Option Nat)
+\         (h : ∀ j : Nat, l[j]? = o) : l[i]? = o := by exact h _
+theorem getelem_exact
+  Nat List explicit: l  Nat explicit: i  Nat Option explicit: o
+  Nat explicit: j  l j GetElem?.getElem? o =  ∀ explicit: h
+  l i GetElem?.getElem? o =
+:= by
+  _ h by-exact
+end getelem_exact

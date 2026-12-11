@@ -1,0 +1,11 @@
+\ Lean (pinned 4.35.0, Init): theorem case_w_getelem_add_zero (l : List Nat) (i : Nat) :
+\   l[i + 0]? = l[i + 1]? := by simp
+\ (wrong twin, simp batch 5 C: simp rewrites i + 0 inside the lookup and leaves l[i]? = l[i + 1]?,
+\ which nothing closes; Lean: unsolved goals.)
+\ Expect: error 89
+theorem case_w_getelem_add_zero
+  Nat List explicit: l  Nat explicit: i
+  l i 0 + GetElem?.getElem?  l i 1 + GetElem?.getElem? =
+:= by
+  by-simp
+end case_w_getelem_add_zero

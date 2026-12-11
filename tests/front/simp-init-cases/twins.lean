@@ -33,6 +33,9 @@ theorem case_castAdd_lt {v1 : Nat} (v2 : Nat) (v3 : Fin v1) : (Fin.castAdd v2 v3
   simp
 theorem case_i8_le_antisymm {v1 v2 : Int8} : v1 ≤ v2 → v2 ≤ v1 → v1 = v2 := by
   simpa using Int8.le_antisymm_iff.2
+-- simp batch 5, C: a GetElem? lookup (getFunInfo's higher-order out-parameter, compared last
+-- by isDefEqArgs).
+theorem case_getelem_add_zero (l : List Nat) (i : Nat) : l[i + 0]? = l[i]? := by simp
 
 def pl (l : Level) : String := match l.toNat with
   | some n => toString n
@@ -69,5 +72,5 @@ def dump (n : Name) : MetaM Unit := do
   for n in [`case_u8_add, `case_u8_lt, `case_u8_le_f, `case_i8_add, `case_u8_lit300, `case_i8_lit200, `case_int_bmod, `case_isize_toint,
       `case_u8_and_perm, `case_u16_or_perm, `case_mem_range_succ, `case_coord_eval_0,
       `case_option_map_id, `case_exists_prop_congr, `case_div_ne_zero_iff, `case_castAdd_lt,
-      `case_i8_le_antisymm] do
+      `case_i8_le_antisymm, `case_getelem_add_zero] do
     dump n

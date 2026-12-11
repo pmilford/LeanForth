@@ -1,0 +1,13 @@
+\ A wrong twin of getelem-exact.lf (simp batch 5 C;
+\ batch-small-2-wrong.lean): l[?j + 1]? against l[0]?, whose indices no
+\ ?j makes equal, so h _'s type is not the goal's: Lean's "Type
+\ mismatch" (96).
+\ Lean: theorem w_getelem_exact (l : List Nat) (o : Option Nat)
+\         (h : ∀ j : Nat, l[j + 1]? = o) : l[0]? = o := by exact h _
+theorem w_getelem_exact
+  Nat List explicit: l  Nat Option explicit: o
+  Nat explicit: j  l j 1 + GetElem?.getElem? o =  ∀ explicit: h
+  l 0 GetElem?.getElem? o =
+:= by
+  _ h by-exact
+end w_getelem_exact

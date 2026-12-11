@@ -1,12 +1,13 @@
-\ Lean (pinned 4.35.0, Init): theorem getelem_add_zero (l : List Nat) (i : Nat) :
+\ Lean (pinned 4.35.0, Init): theorem case_getelem_add_zero (l : List Nat) (i : Nat) :
 \   l[i + 0]? = l[i]? := by simp
-\ (simp batch 4 F, done check: Lean accepts. Not supported yet (99): simp's congruence enters the
-\ GetElem? lookup, but a candidate GetElem? lemma's keys (DiscrTree mkPath's ignoreArg, which
-\ reads getFunInfoNArgs) stop at lf-meta-fun-info, which refuses GetElem?.getElem?'s
-\ higher-order out-parameter `valid`. Never accepted with another term, never Lean's error.)
-theorem getelem_add_zero
+\ (simp batch 4 F found it stopped at lf-meta-fun-info, which refused GetElem?.getElem?'s
+\ higher-order out-parameter `valid`; simp batch 5 C: getFunInfo gives the flag as data and
+\ isDefEqArgs compares valid last, as Lean does. Lean's term is of_eq_true (eq_self ..): eq_self's
+\ left side unifies the two lookups, i + 0 against i; pinned Lean's terms, twins.lean.)
+\ Expect: accepted
+theorem case_getelem_add_zero
   Nat List explicit: l  Nat explicit: i
   l i 0 + GetElem?.getElem?  l i GetElem?.getElem? =
 := by
   by-simp
-end getelem_add_zero
+end case_getelem_add_zero

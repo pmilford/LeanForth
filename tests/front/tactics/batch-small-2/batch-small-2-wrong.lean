@@ -32,6 +32,9 @@ theorem w_wr_rfl (a : Nat) : a + 0 = a := by
 -- simp batch 5 B: isDefEqProjInst unfolds a + b to Nat.add a b, not Nat.add b a.
 theorem w_wr_inst (a b c : Nat) (h : a + b = c) : Nat.add b a = c := by
   with_reducible_and_instances exact h
+-- simp batch 5 C: l[?j + 1]? against l[0]?, no ?j makes the indices equal.
+theorem w_getelem_exact (l : List Nat) (o : Option Nat)
+    (h : ∀ j : Nat, l[j + 1]? = o) : l[0]? = o := by exact h _
 theorem w_calc_order (a b c : Nat) (h1 : a = b) (h2 : c = c) : a = b ∧ c = c := by
   constructor
   calc a = b := ?_;

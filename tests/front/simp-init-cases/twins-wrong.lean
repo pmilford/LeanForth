@@ -25,3 +25,5 @@ theorem case_w_castAdd_lt {v1 : Nat} (v2 : Nat) (v3 : Fin v1) :
     (Fin.castAdd v2 v3).val < v2 := by simp
 theorem case_w_i8_le_antisymm {v1 v2 : Int8} : v1 ≤ v2 → v2 ≤ v1 → v1 = 0 := by
   simpa using Int8.le_antisymm_iff.2
+-- simp batch 5, C: the GetElem? lookup with another index (unsolved goals, error 89).
+theorem case_w_getelem_add_zero (l : List Nat) (i : Nat) : l[i + 0]? = l[i + 1]? := by simp

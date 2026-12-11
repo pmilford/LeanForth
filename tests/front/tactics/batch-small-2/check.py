@@ -27,7 +27,10 @@ FILES = [(D + "calc.lf", ["cc_eq", "cc_explicit", "cc_one", "cc_le", "cc_lt", "c
          (D + "with-reducible.lf", ["wr_ok", "wr_inst", "wr_all", "wr_exact_dflt", "wr_try",
                                     "wr_all_exact", "wr_two", "wr_have"]),
          # isDefEqProjInst (simp batch 5 B; 139, not supported yet, until then).
-         (D + "u-wr-inst.lf", ["u_wr_inst"])]
+         (D + "u-wr-inst.lf", ["u_wr_inst"]),
+         # GetElem?'s higher-order out-parameter compared last (simp batch 5 C; 139 until then);
+         # propext through the lookup's instance, as pinned Lean's #print axioms.
+         (D + "getelem-exact.lf", ["getelem_exact=propext"])]
 
 UNSOLVED_IFF = "a b : Nat\nh : a = b\n⊢ "
 WRONG = [(D + "w-calc-lhs.lf", 513, "invalid 'calc' step, left-hand side is",
@@ -44,6 +47,8 @@ WRONG = [(D + "w-calc-lhs.lf", 513, "invalid 'calc' step, left-hand side is",
          (D + "w-wr-rfl.lf", 97, "Tactic `rfl` failed: The left-hand side", "  a + 0"),
          (D + "w-wr-exact.lf", 96, "Type mismatch", "  h"),
          (D + "w-wr-inst.lf", 96, "Type mismatch", "  h"),
+         # Lean prints h's argument as ?j, LeanForth as ?m.N: the first line only.
+         (D + "w-getelem-exact.lf", 96, "Type mismatch", ""),
          # Not's unification hint fails, so the comparison is false (re-check of 2026-12-02,
          # L2); Lean prints Iff.rfl's implicit argument hidden, LeanForth as ?m.N: only the
          # first line is compared there.

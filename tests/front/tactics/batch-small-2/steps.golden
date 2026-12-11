@@ -66,3 +66,5 @@
 {"tactic_steps":{"axioms":[],"cut":false,"declaration":"u_wr_inst","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
 {"goal_before":"a b c : Nat\nh : a + b = c\n⊢ Nat.add a b = c","goals_after":["a b c : Nat\nh : a + b = c\n⊢ Nat.add a b = c"],"parent":0,"source":"13:3","step":1,"tactic":"with_reducible_and_instances","word":"by-with-reducible-and-instances"}
 {"goal_before":"a b c : Nat\nh : a + b = c\n⊢ Nat.add a b = c","goals_after":[],"parent":1,"source":"13:39","step":2,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"getelem_exact","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"l : @List Nat\ni : Nat\no : @Option Nat\nh : (j : Nat) → @GetElem?.getElem? (@List Nat) Nat Nat (fun as i ↦ i < @List.length Nat as) (@List.instGetElem?NatLtLength Nat) l j = o\n⊢ @GetElem?.getElem? (@List Nat) Nat Nat (fun as i ↦ i < @List.length Nat as) (@List.instGetElem?NatLtLength Nat) l i = o","goals_after":[],"parent":0,"source":"15:7","step":1,"tactic":"exact","word":"by-exact"}
