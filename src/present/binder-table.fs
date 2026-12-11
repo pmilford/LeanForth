@@ -2,9 +2,11 @@
 \ binder kind and source record ID; for each named constant, its declared
 \ type. Printing reads it, and so does the front end, which copies binder
 \ names and kinds onto rebuilt binders and reads kinds for Lean's
-\ getFunInfoNArgs (front/fun-info.fs: a store binder's entry may be
-\ another binder's of the same shared node, so it treats an entry there
-\ as unknown). Untrusted. The checker never loads this module, so no
+\ getFunInfoNArgs (front/fun-info.fs: while the term store shares nodes,
+\ a store binder's entry may be another binder's of the same shared
+\ node, so it treats an entry there as unknown; with sharing off, as in
+\ every authoring run, each binder is its own node and its entry its
+\ own). Untrusted. The checker never loads this module, so no
 \ entry can change a kernel verdict: a wrong or missing entry changes how
 \ a term is printed and, in the untrusted front end, what it elaborates,
 \ which the kernel then checks. Requires terms.fs and names.fs.

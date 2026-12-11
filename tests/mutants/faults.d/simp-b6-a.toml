@@ -1,0 +1,20 @@
+# Planted faults of simp batch 6, tasks A and B: a local function's binder kinds from the
+# binder table when the store shares no node (A1), removeUnnecessaryCasts (A2), and Lean's
+# liftLooseBVars where instantiate and instantiateBetaRevRange put a value under binders (B).
+
+# ---- fun-info.fs: the kinds of a store binder's entry
+[[fault]]
+id = "b6a-entry-while-sharing"
+file = "src/front/fun-info.fs"
+old = '''  nip lf-term-sharing? if drop false else true then ;'''
+new = '''  nip true ;'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "an entry read while the store shares nodes, where it may be another binder's of another kind: f's kinds read, not refused"
+
+[[fault]]
+id = "b6a-entry-never-read"
+file = "src/front/fun-info.fs"
+old = '''  nip lf-term-sharing? if drop false else true then ;'''
+new = '''  2drop false ;'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "the refusal kept with sharing off: f : {a : Prop} -> (b : a) -> Prop's kinds unsupported in an authoring run, where Lean reads implicit, default"

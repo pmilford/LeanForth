@@ -365,6 +365,25 @@ s" Not" fresh p0 lf-mk-app s" hn" binder constant hn0
 : hn-deps ( n -- m outcome ) hn0 swap lf-meta-fun-deps ;
 T{ 63 ' hn-deps lf-with-reducible nip 0 ' hn-deps lf-with-reducible -> outcome-unsupported 0 outcome-ok }T
 T{ hn0 63 ' lf-meta-fun-info lf-with-reducible nip -> outcome-unsupported }T
+\ A local function's kinds from its type's binder entries (simp batch 6,
+\ task A1): f : {a : Prop} -> (b : a) -> Prop, both binders named. In an
+\ authoring run (this file's lf-author-begin: the store shares no node)
+\ each entry is its own binder's: implicit, then explicit, b a proof
+\ (Lean: getFunInfo of a local reads its type's binderInfo,
+\ FunInfo.lean:111, 115). While the store shares nodes an entry may be
+\ another binder's: unsupported, nothing read. An unnamed binder reads
+\ explicit in both.
+: kind-named ( t c-addr u kind -- t ) >r lfa-intern r> 2 pick -rot lf-pres-binder! made ;
+: shared ( xt -- ) true lf-term-sharing! catch false lf-term-sharing! throw ;
+prop 0 lf-term-bvar lf-made! prop lf-term-pi lf-made! s" b" lf-binder-default kind-named
+prop swap lf-term-pi lf-made! s" a" lf-binder-implicit kind-named s" f" binder constant lf0
+: lf0-kinds ( -- m outcome k0 p0 k1 p1 ) lf0 2 lf-meta-fun-info 0 lf-meta-param 1 lf-meta-param ;
+T{ lf0-kinds -> 2 outcome-ok lf-binder-implicit false lf-binder-default true }T
+: lf0-info ( -- outcome ) lf0 2 lf-meta-fun-info nip ;
+T{ ' lf0-info shared lf-term-sharing? -> outcome-unsupported false }T
+nat prop lf-term-pi lf-made! s" g" binder constant lg0
+: lg0-kind ( -- outcome kind ) lg0 1 lf-meta-fun-info nip 0 lf-meta-param drop ;
+T{ lg0-kind ' lg0-kind shared -> outcome-ok lf-binder-default outcome-ok lf-binder-default }T
 
 \ ---- 8b. isDefEqArgs compares the higher-order out-parameters last
 \ (ExprDefEq.lean:377-379, 466-470; simp batch 5, task C), on the
@@ -373,7 +392,8 @@ T{ hn0 63 ' lf-meta-fun-info lf-with-reducible nip -> outcome-unsupported }T
 \ (3) is ho (pinned Lean 4.35.0's getFunInfo, 2026-12-10), so it comes
 \ after the instance (4, postponedImplicit). Made observable: the
 \ instance pair answers unsupported (?k a against ?k b, ?k : p -> Prop
-\ under a binder whose kind fun-info cannot read: getFunInfoNArgs) and
+\ under a binder whose kind fun-info cannot read while the store shares
+\ nodes: getFunInfoNArgs) and
 \ the valid pair false (two other free variables): Lean's order meets the
 \ refusal first, the parameters' order would answer false. With the
 \ instances equal the valid pair is compared: false, or ?w := v1.
@@ -389,7 +409,7 @@ s" GetElem?.mk" fresh constant gmk
   n0 lf-mk-app n0 lf-mk-app ;
 : gmk-dq ( v1 i1 v2 i2 -- flag outcome ) gmk-app >r gmk-app r> lf-meta-defeq ;
 : why= ( c-addr u -- flag ) lf-defeq-why compare 0= ;
-T{ v1 ka v2 kb gmk-dq s" getFunInfoNArgs" why= -> false outcome-unsupported true }T
+T{ v1 ka v2 kb ' gmk-dq shared s" getFunInfoNArgs" why= -> false outcome-unsupported true }T
 T{ v1 ka v2 ka gmk-dq v1 ka v1 ka gmk-dq -> false outcome-ok true outcome-ok }T
 vty mv-natural lf-mvar-new made constant ?w
 T{ ?w ka v1 ka gmk-dq ?w lf-instantiate-mvars made v1 = -> true outcome-ok true }T
