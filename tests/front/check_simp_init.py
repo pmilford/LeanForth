@@ -240,7 +240,8 @@ def lean_terms(text=None):
     """Pinned Lean's dump of the accepted cases' twins (twins.lean; TEXT, else lean-terms.txt):
     {name: row}, a row as judged reads one (closed, its type and term, and its helper theorems,
     the lines CASE._simp_1_k, as helper_decls named THEOREM._simp_1_k: review of simp batch 5,
-    B1's case_getd_cons_zero_only)."""
+    B1's case_getd_cons_zero_only), each helper's name in a term written THEOREM._simp_1_k too,
+    as helpers_named writes LeanForth's."""
     rows, helpers = collections.defaultdict(lambda: {"closed": True}), collections.defaultdict(dict)
     if text is None:
         text = (CASES / "lean-terms.txt").read_text(encoding="utf-8")
@@ -248,9 +249,11 @@ def lean_terms(text=None):
         m = re.match(r"^(case_\w+) (type|value) (.*)$", line)
         h = re.match(r"^(case_\w+)\.(_simp_\S+) (type|value) (.*)$", line)
         if m:
-            rows[m.group(1)]["type" if m.group(2) == "type" else "term"] = m.group(3)
+            term = m.group(3).replace(f"{m.group(1)}._simp_", "THEOREM._simp_")
+            rows[m.group(1)]["type" if m.group(2) == "type" else "term"] = term
         elif h:
-            helpers[h.group(1), h.group(2)][h.group(3)] = h.group(4)
+            helpers[h.group(1), h.group(2)][h.group(3)] = h.group(4).replace(
+                f"{h.group(1)}._simp_", "THEOREM._simp_")
     for (case, name), decl in helpers.items():
         rows[case].setdefault("helper_decls", []).append(dict(decl, name=f"THEOREM.{name}"))
     return rows
@@ -563,10 +566,11 @@ def self_test(work):
         raise Failure("harness self-test: a helper theorem other than Lean's is not seen")
     rejections_self_test()
     # A fixed case's helper theorems, read from lean-terms.txt (review of simp batch 5, B1).
-    case = lean_terms("case_a type T\ncase_a value V\ncase_a._simp_1_1 type HT\n"
-                      "case_a._simp_1_1 value HV\ncase_b value W\n")
+    case = lean_terms("case_a type T\ncase_a value (app case_a._simp_1_1.{} x)\n"
+                      "case_a._simp_1_1 type HT\ncase_a._simp_1_1 value HV\ncase_b value W\n")
     if (lean_helpers(case["case_a"]) != {"THEOREM._simp_1_1": {"type": "HT", "value": "HV"}}
-            or case["case_a"]["term"] != "V" or lean_helpers(case["case_b"])):
+            or case["case_a"]["term"] != "(app THEOREM._simp_1_1.{} x)"
+            or lean_helpers(case["case_b"])):
         raise Failure("harness self-test: a fixed case's helper theorems are misread")
     path = work / "self-test.lf"
     path.write_text(SELF_TEST_LF, encoding="utf-8")
