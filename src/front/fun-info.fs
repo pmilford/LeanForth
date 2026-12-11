@@ -90,7 +90,13 @@ require ./term-eqv.fs
 require ./prop-quick.fs
 require ./term-find.fs
 
-5 cells constant /fi-param   \ kind, prop, free variable, ho, ho-dep
+begin-structure /fi-param
+  field: fp-kind     \ the binder kind
+  field: fp-prop     \ whether its type is a proposition
+  field: fp-x        \ its free variable
+  field: fp-ho       \ higherOrderOutParam
+  field: fp-ho-dep   \ dependsOnHigherOrderOutParam
+end-structure
 /fi-param context-slab: fi-params
 begin-structure /fi
   field: fi-source   \ the declared type's pi of the next parameter, or -1
@@ -122,14 +128,14 @@ end-structure
   lf-meta-whnf-d ok-then? if fi-sort-prop else false swap then ;
 
 \ ---- The telescope: per parameter (kind, prop, free variable).
-: lf-meta-param ( i -- kind prop ) fi-params slab-at cell-pair@ ;
-: fi-cell ( i k -- addr ) cells swap fi-params slab-at + ;
-: fi-x ( i -- x ) 2 fi-cell @ ;
-: lf-param-ho? ( i -- flag ) 3 fi-cell @ ;
-: lf-param-ho-dep? ( i -- flag ) 4 fi-cell @ ;
+: fi-param ( i -- a ) fi-params slab-at ;
+: lf-meta-param ( i -- kind prop ) fi-param dup fp-kind @ swap fp-prop @ ;
+: fi-x ( i -- x ) fi-param fp-x @ ;
+: lf-param-ho? ( i -- flag ) fi-param fp-ho @ ;
+: lf-param-ho-dep? ( i -- flag ) fi-param fp-ho-dep @ ;
 : fi-push ( x kind prop -- outcome )
   1 fi-params slab-claim ok-then? 0= if >r 2drop drop r> exit then
-  fi-params slab-at dup /fi-param erase tuck cell+ ! tuck ! 2 cells + ! outcome-ok ;
+  fi-param dup /fi-param erase tuck fp-prop ! tuck fp-kind ! fp-x ! outcome-ok ;
 \ Binder kinds come from the head's own declared type, walked beside the
 \ telescope (fi-src: its pi for the next parameter, -1 once whnf made the
 \ pis): an input binder's kind from its record; a store binder that the
@@ -190,7 +196,7 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-fvar lf-tag-lit lf-tag-bvar 5 lf-tags
 \ ---- getFunInfoNArgs.
 : fi-prop! ( i -- outcome )
   dup fi-x lf-fvar-type lf-meta-is-prop ok-then? 0= if nip exit then
-  swap fi-params slab-at cell+ ! outcome-ok ;
+  swap fi-param fp-prop ! outcome-ok ;
 : fi-props ( -- outcome ) fi-params slab-count ['] fi-prop! ok-each ;
 \ The kinds' source: a constant's declared (input) type, else the type.
 \ fi-run's inferType has just found f's declaration (a refused decode
@@ -316,7 +322,7 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-fvar lf-tag-lit lf-tag-bvar 5 lf-tags
 \ The flag goes on the earlier parameter that is arg (fvars.idxOf?); a
 \ failed test answers false beside its outcome, which passes on.
 : fi-mark ( arg -- )
-  fi-state fi-at @ 0 ?do dup i fi-x = if true i 3 fi-cell ! then loop drop ;
+  fi-state fi-at @ 0 ?do dup i fi-x = if true i fi-param fp-ho ! then loop drop ;
 : fi-arg-mark ( p -- outcome )
   fi-t swap lf-meta-app-arg dup fi-ho-arg? swap if swap fi-mark else nip then ;
 : fi-out? ( p -- flag ) fi-state fi-class @ elab-class-out-params cells-has? ;
@@ -342,7 +348,7 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-fvar lf-tag-lit lf-tag-bvar 5 lf-tags
 \ test). The flag is valid when the outcome is ok.
 : fi-dep-at ( k -- flag outcome )
   dup lf-param-ho? if fi-x fi-t swap fi-occurs? else drop false outcome-ok then ;
-: fi-dep! ( flag -- ) fi-state fi-at @ 4 fi-cell ! ;
+: fi-dep! ( flag -- ) fi-state fi-at @ fi-param fp-ho-dep ! ;
 : fi-ho-dep ( -- outcome ) fi-state fi-at @ ['] fi-dep-at ok-any? swap fi-dep! ;
 : fi-ho-step ( j -- outcome ) dup fi-ho-at fi-ho-dep ok-then? if fi-ho then ;
 : fi-hos ( -- outcome ) fi-params slab-count ['] fi-ho-step ok-each ;

@@ -298,6 +298,35 @@ with-h
 ' lam-anew sweep-slabs-xt !
 T{ 0 ' p-lam-a heap-sweep swept? -> true }T
 ' noop sweep-slabs-xt !
+\ The Iff lemma's walk (exists_prop_congr; review of simp batch 5, m2)
+\ with room for j activations in sm-acts, every j in turn: the answer or
+\ full, and no lemma record left in sc-acts after a throw out of the
+\ lemma's hypotheses (sm-forget empties it, lf-simp-parts-reset).
+: ex-e' ( -- e' ) hp0 hp0 lf-mk-eq ex-of simp drop ;
+with-self
+: no-records ( e' outcome -- e' outcome' ) sc-acts slab-count if drop outcome-invalid then ;
+: p-ex ( x -- e' outcome ) drop ['] ex-e' caught no-records ;
+' sm-acts sweep-slab-xt !   T{ 0 ' p-ex slab-sweep swept? -> true }T
+\ sc-iff-proof in a lemma attempt whose conclusion is p ↔ q: a proof of
+\ an Iff goes through propext (mkAppM under lf-meta-try); propext failing
+\ on a proof of p (Lean's catch: none) answers false, the proof dropped;
+\ with the store full its throw passes on (full, never false), the
+\ record left to the walk's reset.
+s" Iff" lf-mk-const0 p0 lf-mk-app q0 lf-mk-app constant iff-pq
+s" Iff.refl" lf-mk-const0 p0 lf-mk-app constant refl-p
+: with-iff ( i*x xt -- j*x ) 0 0 sc-push iff-pq sc sc-type ! execute sc-pop ;
+T{ 0 hp0 ' sc-iff-proof with-iff -> 0 0 false }T
+\ Not an Iff lemma: the proof as it is.
+: with-eq ( i*x xt -- j*x ) 0 0 sc-push p0 q0 lf-mk-eq sc sc-type ! execute sc-pop ;
+T{ 0 hp0 ' sc-iff-proof with-eq -> 0 hp0 true }T
+T{ 0 refl-p ' sc-iff-proof with-iff swap s" propext" head? -> 0 true true }T
+: iff-full-in ( -- ) 0 refl-p ['] sc-iff-proof with-iff ;
+: room0-catch ( xt -- code ) 0 lf-terms sweep-room! >r catch r> lf-terms store-limit! drop ;
+: iff-full ( -- outcome n )
+  lf-term-sharing? false lf-term-sharing! ['] iff-full-in room0-catch lf-meta-outcome
+  swap lf-term-sharing! sc-acts slab-count ;
+T{ iff-full -> outcome-full 1 }T
+T{ lf-simp-parts-reset sc-acts slab-count -> 0 }T
 
 \ ---- 1. Through the tactic's text (each run a new authoring run: the
 \ locals above are gone after it): the target ∀ a, a + 0 = a

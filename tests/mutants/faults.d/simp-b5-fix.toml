@@ -27,3 +27,70 @@ old = ''': lf-term-inner? ( t -- flag ) dup lf-term-binary? swap lf-annot? or ;'
 new = ''': lf-term-inner? ( t -- flag ) lf-term-binary? ;'''
 test = "$GFORTH tests/front/meta.fs"
 reason = "walks that carry annotations (instantiate, level parameters) stop at one"
+
+# ---- simp/congr.fs and simp/main.fs (m2: propext under lf-meta-try, the records reset)
+[[fault]]
+id = "sb5f-propext-unguarded"
+file = "src/front/simp/congr.fs"
+old = '''  sc-iff? 0= if true exit then ['] lf-mk-propext 1 1 lf-meta-try dup if exit then 0 swap ;'''
+new = '''  sc-iff? 0= if true exit then lf-mk-propext true ;'''
+test = "$GFORTH tests/front/tactics/simp-3/test.fs"
+reason = "propext's failure thrown out of the walk, where Lean's catch answers none (the next lemma)"
+
+[[fault]]
+id = "sb5f-propext-failure-kept"
+file = "src/front/simp/congr.fs"
+old = '''  sc-iff? 0= if true exit then ['] lf-mk-propext 1 1 lf-meta-try dup if exit then 0 swap ;'''
+new = '''  sc-iff? 0= if true exit then ['] lf-mk-propext 1 1 lf-meta-try dup if exit then true ;'''
+test = "$GFORTH tests/front/tactics/simp-3/test.fs"
+reason = "a failed propext answers the lemma (true), where Lean's catch answers none"
+
+[[fault]]
+id = "sb5f-iff-proof-always"
+file = "src/front/simp/congr.fs"
+old = '''  sc-iff? 0= if true exit then ['] lf-mk-propext 1 1 lf-meta-try dup if exit then 0 swap ;'''
+new = '''  ['] lf-mk-propext 1 1 lf-meta-try dup if exit then 0 swap ;'''
+test = "$GFORTH tests/front/tactics/simp-3/test.fs"
+reason = "an Eq lemma's proof put through propext too"
+
+[[fault]]
+id = "sb5f-forget-keeps-lemmas"
+file = "src/front/simp/main.fs"
+old = '''  sm-frames frame-reset sm-acts slab-clear lf-simp-rewrite-reset lf-simp-parts-reset ;'''
+new = '''  sm-frames frame-reset sm-acts slab-clear lf-simp-rewrite-reset ;'''
+test = "$GFORTH tests/front/tactics/simp-3/test.fs"
+reason = "a throw out of a congruence lemma's hypotheses leaves its record in sc-acts"
+
+[[fault]]
+id = "sb5f-parts-reset-noop"
+file = "src/front/simp/congr.fs"
+old = ''':noname ( -- ) sc-acts slab-clear ; is lf-simp-parts-reset'''
+new = ''':noname ( -- ) ; is lf-simp-parts-reset'''
+test = "$GFORTH tests/front/tactics/simp-3/test.fs"
+reason = "simp's reset after a throw does not reach congr.fs's lemma records"
+
+# ---- simp/types.fs (L1: mkCongrFun''s α inferred once)
+[[fault]]
+id = "sb5f-cfun-alpha-stale"
+file = "src/front/simp/types.fs"
+old = '''  st-a-type stc stc-at ! st-cfun-c st-at st-pi lf-pi-lam lf-mk-app ;'''
+new = '''  st-cfun-c st-at st-pi lf-pi-lam lf-mk-app ;'''
+test = "$GFORTH tests/front/tactics/simp-1/test.fs"
+reason = "congrFun built at the α of an earlier call (the cell not set), not inferType a's"
+
+# ---- defeq.fs and fun-info.fs (m1: named cells)
+[[fault]]
+id = "sb5f-info-prop-cell"
+file = "src/front/defeq.fs"
+old = '''1 constant di-prop   2 constant di-messy'''
+new = '''2 constant di-prop   2 constant di-messy'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "isDefEqArgs reads the messy flag as the parameter's proposition flag"
+
+[[fault]]
+id = "sb5f-fi-prop-field"
+file = "src/front/fun-info.fs"
+old = ''': lf-meta-param ( i -- kind prop ) fi-param dup fp-kind @ swap fp-prop @ ;'''
+new = ''': lf-meta-param ( i -- kind prop ) fi-param dup fp-kind @ swap fp-x @ ;'''
+test = "$GFORTH tests/front/simp-meta.fs"
+reason = "a parameter's proposition flag read from its free-variable field"

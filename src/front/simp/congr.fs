@@ -186,6 +186,7 @@ end-structure
 : sc-push ( c n -- ) 1 sc-acts slab-claim lf-must drop sc dup /sc erase
   >r over + r@ sc-end ! r> sc-c ! ;
 : sc-pop ( -- ) sc-acts slab-drop ;
+:noname ( -- ) sc-acts slab-clear ; is lf-simp-parts-reset
 : sc-reset ( -- ) 0 sc sc-k ! false sc sc-mod ! false sc sc-dead ! ;
 : sc-refuse ( flag -- ) outcome-unsupported and lf-must ;   \ not supported yet when flag
 \ The lemma's metavariables: their first cell in sm-xs and count; their
@@ -262,12 +263,15 @@ defer sc-try ( -- ... )
   sc-live? if sc-synthesized? else false then
   if sc-result 2dup sc-closed? else 0 0 false then ;
 \ An Iff lemma's proof through propext (mkAppM, :626-628), after
-\ sc-closed?, which propext's term passes as its proof does. Lean's catch
-\ (none) is not ported: the proof's type is the lemma's Iff conclusion
-\ (sc-iff?) with no metavariable left, so propext's mkAppM cannot fail.
+\ sc-closed?, which propext's term passes as its proof does: its failure,
+\ which Lean's catch turns into none (the next lemma), is rejected
+\ (lf-meta-try: false); a resource refusal passes on, as Lean's runtime
+\ exceptions do, and main.fs's sm-forget empties sc-acts with the walk.
 : sc-done ( e' h -- ... ) sc-close sc-pop sm-pop sm-done ;
+: sc-iff-proof ( e' h -- e' h' true | e' 0 false )
+  sc-iff? 0= if true exit then ['] lf-mk-propext 1 1 lf-meta-try dup if exit then 0 swap ;
 : sc-hyps-done ( -- ... )
-  sc-answer 0= if 2drop sc-fail exit then sc-iff? if lf-mk-propext then sc-done ;
+  sc-answer if sc-iff-proof else false then if sc-done else 2drop sc-fail then ;
 defer sc-next-hyp ( -- ... )
 : sc-hyp-done ( e' h frames -- ... )
   drop sc-assigned? sc-alive sc-modified? sc-mod-or sc-hyp-close

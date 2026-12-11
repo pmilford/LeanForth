@@ -21279,8 +21279,8 @@ reason = "cleanup-families-2 (group 894e): a tactic's action and plan step store
 [[fault]]
 id = "cf2-meta-param-swapped"
 file = "src/front/fun-info.fs"
-old = ''': lf-meta-param ( i -- kind prop ) fi-params slab-at cell-pair@ ;'''
-new = ''': lf-meta-param ( i -- kind prop ) fi-params slab-at 2@ ;'''
+old = ''': lf-meta-param ( i -- kind prop ) fi-param dup fp-kind @ swap fp-prop @ ;'''
+new = ''': lf-meta-param ( i -- kind prop ) fi-param dup fp-prop @ swap fp-kind @ ;'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "cleanup-families-2 (pair reads in memory order): a parameter's binder kind and prop flag read crosswise"
 

@@ -524,6 +524,11 @@ defer sm-loop-call ( e cont -- e frames xt )
 :noname ( a -- a frames xt ) ['] sm-app-simped sm-simp-call ; is sm-simp-arg
 
 \ ---- Simp.main: the run.
+\ The records a part loaded later keeps during a walk (congr.fs's lemma
+\ attempts), emptied with the walk's own after a throw (sm-forget; a
+\ walk that returns has popped them).
+defer lf-simp-parts-reset ( -- )
+' noop is lf-simp-parts-reset
 : sm-cache-ready ( -- )
   1 2 sm-cache memo-ready lf-must ;
 : sm-ready ( max -- )
@@ -542,7 +547,8 @@ defer sm-loop-call ( e cont -- e frames xt )
 \ A throw rolls back to the mark before the walk: the metavariable depths
 \ its congruence lemmas opened (simp/congr.fs) close with it.
 : sm-marked ( e -- e' h ) ['] sm-scoped lf-commit-when drop ;
-: sm-forget ( -- ) sm-frames frame-reset sm-acts slab-clear lf-simp-rewrite-reset ;
+: sm-forget ( -- )
+  sm-frames frame-reset sm-acts slab-clear lf-simp-rewrite-reset lf-simp-parts-reset ;
 : sm-guarded ( e -- e' h ) ['] sm-marked catch ?dup if sm-forget throw then ;
 \ withSimpContext (Types.lean:963): the elaborator's flags, reducible.
 : lf-with-simp-context ( i*x xt -- j*x )

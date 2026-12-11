@@ -506,7 +506,11 @@ defer lf-meta-synth ( type -- inst flag outcome )
 \ getMatch's candidate when t's reduceDT at the root (discr-keys.fs's
 \ lf-dt-reduce-root, under the hints' configuration lf-with-hint-keys) is
 \ a Not application; another library: unsupported. A reduction that
-\ fails passes its outcome on (fuel, room).
+\ fails passes its outcome on (fuel, room). getMatch's stuck throws
+\ (DiscrTree/Main.lean:359-386) need isDefEqStuckEx, which the hints'
+\ withConfigWithKey (:106) turns off with the rest of the caller's
+\ configuration (Basic.lean:1199-1202, a whole Config of defaults): so
+\ no stuck signal here, only false.
 \ tryCandidate (:113-143) under a checkpoint: ?p : Prop new, Not ?p =?= t,
 \ then ?p → False =?= s, each isExprDefEqAux at reducible with
 \ unificationHints off (de-hinted, withConfig :123); the hint has no
@@ -565,14 +569,16 @@ defer lf-meta-synth ( type -- inst flag outcome )
 \ messy, a higher-order out-parameter or one that depends on one,
 \ fun-info.fs, is compared last, at implicit transparency or above, with
 \ no synthPending).
+3 constant de-info#   \ a parameter's cells: its kind, then these two
+1 constant di-prop   2 constant di-messy
 : de-a-n ( -- n ) de-x de-cell @ ;
 : de-a-m ( -- m ) de-x 1+ de-cell @ ;
 : de-a1 ( i -- t ) de-x 2 + + de-cell @ ;
 : de-a2 ( i -- t ) de-x 2 + de-a-n + + de-cell @ ;
 : de-pair ( i -- a1 a2 ) dup de-a1 swap de-a2 ;
-: de-info0 ( i -- j ) 3 * de-x 2 + de-a-n 2* + + ;
-: de-info ( i -- kind prop ) de-info0 dup de-cell @ swap 1+ de-cell @ ;
-: de-a-messy? ( i -- flag ) de-info0 2 + de-cell @ ;
+: de-info0 ( i -- j ) de-info# * de-x 2 + de-a-n 2* + + ;
+: de-info ( i -- kind prop ) de-info0 dup de-cell @ swap di-prop + de-cell @ ;
+: de-a-messy? ( i -- flag ) de-info0 di-messy + de-cell @ ;
 : de-post0 ( -- i ) de-a-m de-info0 ;
 : de-post# ( -- k ) de-post0 de-cells slab-since ;
 : de-messy ( i -- flag ) dup lf-param-ho? swap lf-param-ho-dep? or ;

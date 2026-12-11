@@ -68,9 +68,11 @@ require ../app-builder.fs
   rot dup lf-simp-none? if drop exit then
   over lf-simp-none? if nip exit then swap lf-mk-eq-trans ;
 
-\ ---- mkCongr' (Types.lean:714), its five cells kept in stc.
+\ ---- mkCongr' (Types.lean:714), its five cells kept in stc (and
+\ mkCongrFun''s α, stc-at, below).
 begin-structure /stc
   field: stc-e   field: stc-fe   field: stc-fh   field: stc-ae   field: stc-ah
+  field: stc-at
 end-structure
 /stc context-record: stc
 : stc! ( e fe fh ae ah -- )
@@ -107,10 +109,12 @@ end-structure
 : st-f ( -- f ) st-e lf-term-first@ ;
 : st-pi ( -- pi )
   st-f lf-infer! lf-whnf-d! dup lf-term-pi? 0= outcome-rejected and lf-must ;
+: st-at ( -- α ) stc stc-at @ ;
 : st-cfun-c ( -- c )
-  s" congrFun" st-a-type lf-level! st-beta lf-level! 2 lf-mk-const st-a-type lf-mk-app ;
-: st-cfun ( -- h )
-  st-cfun-c st-a-type st-pi lf-pi-lam lf-mk-app st-f st-fe st-fh st-ae 4 lf-mk-app-n ;
+  s" congrFun" st-at lf-level! st-beta lf-level! 2 lf-mk-const st-at lf-mk-app ;
+: st-cfun-head ( -- c' )   \ α inferred once, as Lean's inferType a (684)
+  st-a-type stc stc-at ! st-cfun-c st-at st-pi lf-pi-lam lf-mk-app ;
+: st-cfun ( -- h ) st-cfun-head st-f st-fe st-fh st-ae 4 lf-mk-app-n ;
 : st-fun-proof ( -- h ) st-fh lf-simp-none? if lf-simp-none exit then st-cfun ;
 : lf-simp-congr-fun ( e fe fh a -- e' h )
   lf-simp-none stc! st-fe st-ae lf-mk-app st-fun-proof ;

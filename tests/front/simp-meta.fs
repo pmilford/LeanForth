@@ -56,6 +56,10 @@ T{ ' seen lf-with-hint-keys ' fl lf-with-hint-keys lf-meta-defaults
 T{ lf-defeq-elab lf-meta-no-hints or lf-defeq-flags! ' fl lf-with-hint-keys lf-meta-no-hints and
    lf-defeq-flags lf-meta-no-hints and 0<> lf-defeq-elab lf-defeq-flags! -> 0 true }T
 T{ lf-meta-no-hints lf-meta-defaults lf-meta-no-hints lf-meta-settings and -> lf-meta-no-hints 0 }T
+\ isDefEqStuckEx off under the hints' keys, as Lean's withConfigWithKey
+\ (a whole Config): getMatch never throws stuck (defeq.fs, de-hint-none?).
+T{ lf-defeq-elab lf-defeq-stuck or lf-defeq-flags! ' fl lf-with-hint-keys lf-defeq-stuck and
+   lf-defeq-elab lf-defeq-flags! -> 0 }T
 : boom ( -- ) 7 throw ;
 : after-boom ( -- flag code )
   lf-meta-config ['] boom ['] lf-with-simp-index catch nip >r lf-meta-config d= r> ;

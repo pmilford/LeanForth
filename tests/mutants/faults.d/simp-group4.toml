@@ -55,8 +55,8 @@ reason = "a nested walk outside a run is not refused: it runs on idle frames wit
 [[fault]]
 id = "rewrite-frames-kept-after-throw"
 file = "src/front/simp/main.fs"
-old = ''': sm-forget ( -- ) sm-frames frame-reset sm-acts slab-clear lf-simp-rewrite-reset ;'''
-new = ''': sm-forget ( -- ) sm-frames frame-reset sm-acts slab-clear ;'''
+old = '''  sm-frames frame-reset sm-acts slab-clear lf-simp-rewrite-reset lf-simp-parts-reset ;'''
+new = '''  sm-frames frame-reset sm-acts slab-clear lf-simp-parts-reset ;'''
 test = "$GFORTH tests/front/tactics/simp-4/test.fs"
 reason = "a throw out of a rewrite leaves its frame, candidates and metavariables behind"
 

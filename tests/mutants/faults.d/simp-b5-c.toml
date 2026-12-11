@@ -6,16 +6,16 @@
 [[fault]]
 id = "b5c-ho-reads-dep"
 file = "src/front/fun-info.fs"
-old = ''': lf-param-ho? ( i -- flag ) 3 fi-cell @ ;'''
-new = ''': lf-param-ho? ( i -- flag ) 4 fi-cell @ ;'''
+old = ''': lf-param-ho? ( i -- flag ) fi-param fp-ho @ ;'''
+new = ''': lf-param-ho? ( i -- flag ) fi-param fp-ho-dep @ ;'''
 test = "$GFORTH tests/front/simp-meta.fs"
 reason = "higherOrderOutParam read from dependsOn's cell: GetElem?.getElem?'s valid not flagged (pinned Lean: ho on parameter 3)"
 
 [[fault]]
 id = "b5c-push-keeps-flags"
 file = "src/front/fun-info.fs"
-old = '''  fi-params slab-at dup /fi-param erase tuck cell+ ! tuck ! 2 cells + ! outcome-ok ;'''
-new = '''  fi-params slab-at tuck cell+ ! tuck ! 2 cells + ! outcome-ok ;'''
+old = '''  fi-param dup /fi-param erase tuck fp-prop ! tuck fp-kind ! fp-x ! outcome-ok ;'''
+new = '''  fi-param tuck fp-prop ! tuck fp-kind ! fp-x ! outcome-ok ;'''
 test = "$GFORTH tests/front/simp-meta.fs"
 reason = "a parameter's record keeps the flags of an earlier scan: after GetElem.getElem's, lf-meta-fun-deps of GetElem?.getElem? reads valid flagged and h's dependsOn"
 
@@ -46,8 +46,8 @@ reason = "dependsOn of any earlier parameter, flagged or not: GetElem?.getElem?'
 [[fault]]
 id = "b5c-mark-the-instance"
 file = "src/front/fun-info.fs"
-old = '''  fi-state fi-at @ 0 ?do dup i fi-x = if true i 3 fi-cell ! then loop drop ;'''
-new = '''  fi-state fi-at @ 0 ?do dup i fi-x = if true fi-state fi-at @ 3 fi-cell ! then loop drop ;'''
+old = '''  fi-state fi-at @ 0 ?do dup i fi-x = if true i fi-param fp-ho ! then loop drop ;'''
+new = '''  fi-state fi-at @ 0 ?do dup i fi-x = if true fi-state fi-at @ fi-param fp-ho ! then loop drop ;'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "the flag put on the instance parameter instead of the out-parameter argument it names (fvars.idxOf? arg)"
 
@@ -62,8 +62,8 @@ reason = "every position of the instance's type marked, not only the class's out
 [[fault]]
 id = "b5c-dep-into-ho"
 file = "src/front/fun-info.fs"
-old = ''': fi-dep! ( flag -- ) fi-state fi-at @ 4 fi-cell ! ;'''
-new = ''': fi-dep! ( flag -- ) fi-state fi-at @ 3 fi-cell ! ;'''
+old = ''': fi-dep! ( flag -- ) fi-state fi-at @ fi-param fp-ho-dep ! ;'''
+new = ''': fi-dep! ( flag -- ) fi-state fi-at @ fi-param fp-ho ! ;'''
 test = "$GFORTH tests/front/simp-meta.fs"
 reason = "dependsOn written into the higherOrderOutParam cell: GetElem.getElem's h reads ho and not dependsOn (pinned Lean: ho on 3, dependsOn on 7)"
 
@@ -95,8 +95,8 @@ reason = "dependsOnHigherOrderOutParam not postponed (ExprDefEq.lean:377): GetEl
 [[fault]]
 id = "b5c-messy-cell"
 file = "src/front/defeq.fs"
-old = ''': de-a-messy? ( i -- flag ) de-info0 2 + de-cell @ ;'''
-new = ''': de-a-messy? ( i -- flag ) de-info0 1+ de-cell @ ;'''
+old = ''': de-a-messy? ( i -- flag ) de-info0 di-messy + de-cell @ ;'''
+new = ''': de-a-messy? ( i -- flag ) de-info0 di-prop + de-cell @ ;'''
 test = "$GFORTH tests/front/simp-meta.fs"
 reason = "the messy flag read from the prop cell: a proof argument postponed, valid compared in the parameters' order"
 

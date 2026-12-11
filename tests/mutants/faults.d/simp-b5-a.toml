@@ -56,16 +56,16 @@ reason = "mkCongr's second shortcut (h2 an Eq.refl: mkCongrFun h1 a) refused as 
 [[fault]]
 id = "sb5a-st-cfun-levels-swapped"
 file = "src/front/simp/types.fs"
-old = '''  s" congrFun" st-a-type lf-level! st-beta lf-level! 2 lf-mk-const st-a-type lf-mk-app ;'''
-new = '''  s" congrFun" st-beta lf-level! st-a-type lf-level! 2 lf-mk-const st-a-type lf-mk-app ;'''
+old = '''  s" congrFun" st-at lf-level! st-beta lf-level! 2 lf-mk-const st-at lf-mk-app ;'''
+new = '''  s" congrFun" st-beta lf-level! st-at lf-level! 2 lf-mk-const st-at lf-mk-app ;'''
 test = "$GFORTH tests/front/tactics/simp-1/test.fs"
 reason = "mkCongrFun' at congrFun.{v, u} where Lean's is congrFun.{u, v} (u of a's type)"
 
 [[fault]]
 id = "sb5a-st-cfun-pi-as-beta"
 file = "src/front/simp/types.fs"
-old = '''  st-cfun-c st-a-type st-pi lf-pi-lam lf-mk-app st-f st-fe st-fh st-ae 4 lf-mk-app-n ;'''
-new = '''  st-cfun-c st-pi lf-mk-app st-f st-fe st-fh st-ae 4 lf-mk-app-n ;'''
+old = '''  st-a-type stc stc-at ! st-cfun-c st-at st-pi lf-pi-lam lf-mk-app ;'''
+new = '''  st-a-type stc stc-at ! st-cfun-c st-pi lf-mk-app ;'''
 test = "$GFORTH tests/front/tactics/simp-1/test.fs"
 reason = "β the function's pi itself where Lean's mkCongrFun' takes mkLambda x default α βx"
 
@@ -105,7 +105,7 @@ reason = "mkIffOfEq's Lean error thrown, where processCongrHypothesis's catch fa
 [[fault]]
 id = "sb5a-iff-lemma-no-propext"
 file = "src/front/simp/congr.fs"
-old = '''  sc-answer 0= if 2drop sc-fail exit then sc-iff? if lf-mk-propext then sc-done ;'''
-new = '''  sc-answer 0= if 2drop sc-fail exit then sc-done ;'''
+old = '''  sc-answer if sc-iff-proof else false then if sc-done else 2drop sc-fail then ;'''
+new = '''  sc-answer if true else false then if sc-done else 2drop sc-fail then ;'''
 test = "$GFORTH tests/front/tactics/simp-3/test.fs"
 reason = "an Iff lemma's proof used as an Eq proof, where trySimpCongrTheorem? applies propext"
