@@ -223,6 +223,20 @@ T{ 0 got@ drop 1 got@ drop -> true true }T
 : p-add0 ( -- ) ['] p-add0-in lf-with-new-locals ;
 ' p-add0 probe-xt !
 T{ aa s" by-probe by-rfl" ran handed @ 2 got@ drop -> 0 1 true }T
+\ ∀ n, n % 0 = n is not tagged: pinned Lean's strict check (withImplicit
+\ isDefEq, DefEqAttrib.lean:169) answers false for Nat.mod_zero (probe of
+\ 2026-12-10); the helper made.
+: p-rfl-in ( c-addr u -- ) decl lf-menv-type dup lhs refl lam-n rfl-helper 0 3 got! ;
+: p-mod0 ( -- ) s" Nat.mod_zero" ['] p-rfl-in lf-with-new-locals ;
+' p-mod0 probe-xt !
+T{ aa s" by-probe by-rfl" ran handed @ 3 got@ drop -> 0 1 false }T
+\ A strict check that cannot finish (one step of fuel) stops the run
+\ before the helper is made (91, fuel spent): none handed.
+: p-starved-in ( -- )
+  s" Nat.mul_zero" decl lf-menv-type dup lhs refl lam-n 1 lf-defeq-fuel! rfl-helper drop ;
+: p-starved ( -- ) ['] p-starved-in lf-with-new-locals ;
+' p-starved probe-xt !
+T{ aa s" by-probe by-rfl" ran handed @ 0 lf-defeq-fuel! -> 91 0 }T
 
 \ ---- 2. lf-forall-open through a Not (a pi once reduced): one local,
 \ the body False.
