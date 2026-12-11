@@ -54,7 +54,7 @@ reason = "the flag put on the instance parameter instead of the out-parameter ar
 [[fault]]
 id = "b5c-marks-any-position"
 file = "src/front/fun-info.fs"
-old = ''': fi-out-mark ( p -- outcome ) dup fi-out? if fi-arg-mark else drop outcome-ok then ;'''
+old = ''': fi-out-mark ( p -- outcome ) dup fi-out? if fi-arg-mark else drop-ok then ;'''
 new = ''': fi-out-mark ( p -- outcome ) fi-arg-mark ;'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "every position of the instance's type marked, not only the class's out-parameter positions: HAdd fu Nat Nat flags fu (position 0)"

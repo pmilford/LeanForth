@@ -588,14 +588,15 @@
   "tokens": 7
  },
  "53ddb804ea99": {
-  "copies": 3,
+  "copies": 4,
   "kind": "shape",
   "members": [
    "src/kernel/check-declaration.fs:lf-check-findable",
    "src/kernel/check-declaration.fs:lf-check-level-findable",
-   "src/kernel/check-declaration.fs:lf-check-cref-findable"
+   "src/kernel/check-declaration.fs:lf-check-cref-findable",
+   "src/front/defeq.fs:de-ho-push"
   ],
-  "reason": "false positive: the guarded test `dup a? if b else drop true then`, each store's own two tests (terms, levels, references)",
+  "reason": "false positive: the guarded test `dup a? if b else drop true then`, each store's own two tests (terms, levels, references), and defeq.fs's de-ho-push (a higher-order parameter's index pushed)",
   "tokens": 8
  },
  "56076e76423f": {
@@ -1721,6 +1722,16 @@
   ],
   "reason": "false positive: the guarded test `dup a? if b else drop false then` (or with 2dup/2drop) of two different words",
   "tokens": 9
+ },
+ "e428c82292d5": {
+  "copies": 2,
+  "kind": "shape",
+  "members": [
+   "src/front/fun-info.fs:fi-ho-step",
+   "src/front/goal-print.fs:gp-body"
+  ],
+  "reason": "false positive: the outcome chain `dup a b ok-then? if c then` (set up, one step, then the next) over different operations: getFunInfo's parameter step, a goal's printing",
+  "tokens": 7
  },
  "e56a6e4c0d27": {
   "copies": 2,

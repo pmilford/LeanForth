@@ -320,7 +320,7 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-fvar lf-tag-lit lf-tag-bvar 5 lf-tags
 : fi-arg-mark ( p -- outcome )
   fi-t swap lf-meta-app-arg dup fi-ho-arg? swap if swap fi-mark else nip then ;
 : fi-out? ( p -- flag ) fi-state fi-class @ elab-class-out-params cells-has? ;
-: fi-out-mark ( p -- outcome ) dup fi-out? if fi-arg-mark else drop outcome-ok then ;
+: fi-out-mark ( p -- outcome ) dup fi-out? if fi-arg-mark else drop-ok then ;
 : fi-marks ( k -- outcome )
   fi-state fi-class ! fi-t lf-meta-args# ['] fi-out-mark ok-each ;
 \ C's class record, of T's head name (fi-head-name): isInstance answered
