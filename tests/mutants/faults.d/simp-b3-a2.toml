@@ -68,9 +68,9 @@ reason = "USize's bound one bit wide of UInt32.size: 2^32 fires where Lean conti
 
 [[fault]]
 id = "sz-le-instance"
-file = "src/front/simp/simprocs/fixed.fs"
-old = '''if s" LE.le" s" instLENat" else'''
-new = '''if s" LE.le" s" instLTNat" else'''
+file = "src/front/app-builder.fs"
+old = '''  if s" LT.lt" s" instLTNat" else s" LE.le" s" instLENat" then ;'''
+new = '''  if s" LT.lt" s" instLTNat" else s" LE.le" s" instLTNat" then ;'''
 test = "$GFORTH tests/front/tactics/simp-procs/fixed.fs"
 reason = "mkLE's instance written as instLTNat: the decide proof's proposition is not Lean's term"
 
