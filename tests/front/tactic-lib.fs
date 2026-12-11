@@ -1289,6 +1289,19 @@ T{ refl-open abm-frames slab-count -> -4204 0 }T
 : decidable ( p -- t ) s" Decidable" lf-mk-const0 swap lf-mk-app ;
 T{ nonempty-nat ' lf-mk-decide code1 lf-meta-failed swap nonempty-nat decidable lf-meta-eqv made
    abm-frames slab-count -> -4204 122 true 0 }T
+\ mkLTNat, mkLENat, mkEqNat (BuiltinSimprocs/Nat.lean:190, 200-208): LT.lt
+\ as lt12, LE.le.{0} Nat instLENat a b, Eq.{1} Nat a b (mkEq's term of
+\ the same sides); a's and b's order kept. The wrong twins: the other
+\ relation, the sides swapped, Eq at level 0.
+: le12 ( -- t ) s" LE.le" 0 lf-mk-const1 nat lf-mk-app s" instLENat" lf-mk-const0 lf-mk-app
+  fa12 lf-mk-app fb12 lf-mk-app ;
+: eq12-at ( l -- t ) s" Eq" rot lf-mk-const1 nat lf-mk-app fa12 lf-mk-app fb12 lf-mk-app ;
+: eqv? ( a b -- flag ) lf-meta-eqv made ;
+T{ fa12 fb12 lf-mk-nat-lt lt12 eqv? fa12 fb12 lf-mk-nat-le le12 eqv?
+   fa12 fb12 lf-mk-nat-eq nat lf-level! eq12-at eqv? fa12 fb12 lf-mk-nat-eq fa12 fb12 lf-mk-eq eqv?
+   -> true true true true }T
+T{ fa12 fb12 lf-mk-nat-le lt12 eqv? fa12 fb12 lf-mk-nat-lt le12 eqv? fb12 fa12 lf-mk-nat-le le12 eqv?
+   fb12 fa12 lf-mk-nat-lt lt12 eqv? fa12 fb12 lf-mk-nat-eq 0 eq12-at eqv? -> false false false false false }T
 
 \ ---- 10. A mutual type (209, Lean's text and hint): FE6.Even of
 \ tests/front/several.ndjson, a library of its own.

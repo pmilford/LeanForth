@@ -36,7 +36,6 @@ require ../../../lib/lib.fs
 require ../../../core/terms.fs
 require ../../../core/literals.fs
 require ../../../core/nat-ops.fs
-require ../../../core/levels.fs
 require ../../../core/annotations.fs
 require ../../../lib/bytes.fs
 require ../../../author/declarations.fs
@@ -106,16 +105,8 @@ require ../simprocs.fs
   dup lf-nat-value? if nip -1 swap true exit then
   0 sn-lit swap begin sn-layer 0= until swap sn-nonzero ;
 
-\ ---- Builders (Nat.lean:177-214): R.{0} Nat inst x y for LE.le and
-\ LT.lt, Eq.{1} Nat x y, x + y (mkAddNat), Lean's terms as they are made.
-: sn-of-nat ( c-addr u l -- f ) lf-mk-const1 s" Nat" lf-mk-const0 lf-mk-app ;
-: sn-app2 ( x y f -- e ) 2 swap lf-mk-apply ;
-: sn-rel ( x y c-addr u c-addr2 u2 -- p )
-  2>r lf-level-zero-node sn-of-nat 2r> lf-mk-const0 lf-mk-app sn-app2 ;
-: sn-mk-le ( x y -- p ) s" LE.le" s" instLENat" sn-rel ;
-: sn-mk-lt ( x y -- p ) s" LT.lt" s" instLTNat" sn-rel ;
-: sn-mk-eq ( x y -- p )
-  s" Eq" lf-level-zero-node lf-level-succ room-result lf-must sn-of-nat sn-app2 ;
+\ ---- Builders (Nat.lean:177-214): x + y (mkAddNat); mkLENat, mkLTNat
+\ and mkEqNat are app-builder.fs's lf-mk-nat-le, -lt and -eq.
 : sn-add ( x y -- e ) lf-meta-nat-add lf-must ;
 : sn-sub ( n m -- n-m ) 1 lf-meta-nat-fold lf-must ;
 
@@ -142,10 +133,10 @@ require ../simprocs.fs
 
 \ ---- A case's parts (Nat.lean:225-355). The side condition p: ≤ or <
 \ of the value terms, vx vy or vy vx, made into mkOfDecideEqTrue.
-: sn-le-xy ( s -- s p ) sn-vv sn-mk-le ;
-: sn-le-yx ( s -- s p ) sn-vv swap sn-mk-le ;
-: sn-lt-xy ( s -- s p ) sn-vv sn-mk-lt ;
-: sn-lt-yx ( s -- s p ) sn-vv swap sn-mk-lt ;
+: sn-le-xy ( s -- s p ) sn-vv lf-mk-nat-le ;
+: sn-le-yx ( s -- s p ) sn-vv swap lf-mk-nat-le ;
+: sn-lt-xy ( s -- s p ) sn-vv lf-mk-nat-lt ;
+: sn-lt-yx ( s -- s p ) sn-vv swap lf-mk-nat-lt ;
 \ The lemma's arguments before the proof: x a value: x, yb, yo; y a
 \ value: xb, xo, y; both offsets: xb, yb, xo, yo.
 : sn-args1 ( sx sy -- x yb yo 3 ) dup sn-b swap sn-v 3 ;
@@ -160,9 +151,9 @@ require ../simprocs.fs
 : sn-res ( side m -- r )
   over lf-nat-value? if swap sn-rest nip else swap sn-bn rot sn-more then ;
 : sn-results ( sx sy -- rx ry ) sn-nn >r sn-res swap r> sn-res swap ;
-: sn-r-le ( s -- e' step ) sn-results sn-mk-le lf-simp-visit ;
-: sn-r-eq ( s -- e' step ) sn-results sn-mk-eq lf-simp-visit ;
-: sn-r-eq-yx ( s -- e' step ) sn-results swap sn-mk-eq lf-simp-visit ;
+: sn-r-le ( s -- e' step ) sn-results lf-mk-nat-le lf-simp-visit ;
+: sn-r-eq ( s -- e' step ) sn-results lf-mk-nat-eq lf-simp-visit ;
+: sn-r-eq-yx ( s -- e' step ) sn-results swap lf-mk-nat-eq lf-simp-visit ;
 : sn-r-const ( s c-addr u -- e' ) 2swap 2drop lf-mk-const0 ;
 : sn-r-true ( s -- e' step ) s" True" sn-r-const lf-simp-visit ;
 : sn-r-false ( s -- e' step ) s" False" sn-r-const lf-simp-visit ;
@@ -205,8 +196,12 @@ constant sn-eq-rows
 : sn-lemma ( c-addr u -- f true | false )
   lfa-intern dup lf-menv-find? if drop 0 lf-mk-const-id true else drop false then ;
 : sn-proof ( a1..an n p f -- h ) >r lf-mk-of-decide-eq-true swap 1+ r> lf-mk-apply ;
-: sn-parts ( sx sy row -- e' step a1..an n p )
-  >r 2dup r@ snc-r @ execute 2swap r@ snc-p @ execute r> snc-args @ swap >r execute r> ;
+\ A part each: the result, the side condition p, the lemma's arguments.
+: sn-dip ( i*x a xt -- j*x a ) swap >r execute r> ;   \ xt run under a
+: sn-result ( sx sy row -- e' step sx sy row ) >r 2dup r@ snc-r @ execute 2swap r> ;
+: sn-premise ( sx sy row -- sx sy p row ) dup snc-p @ sn-dip ;
+: sn-args ( sx sy p row -- a1..an n p ) snc-args @ sn-dip ;
+: sn-parts ( sx sy row -- e' step a1..an n p ) sn-result sn-premise sn-args ;
 : sn-dropped ( e' step a1..an n p -- false ) drop ndrop 2drop false ;
 : sn-try ( sx sy row -- e' h step true | false )
   dup >r sn-parts r> snc-name count sn-lemma if sn-proof swap true else sn-dropped then ;

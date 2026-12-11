@@ -201,7 +201,10 @@ unsupported), `lf-mk-propext`, `lf-mk-iff-of-eq` (mkIffOfEq, 738), the readers `
 Eq.refl, the builders' shortcut test, which `lf-simp-remove-casts` shares); since simp batch 6, task D1,
 `lf-mk-of-decide-eq-true` (mkOfDecideEqTrue, BuiltinSimprocs/Nat.lean:212) and `lf-mk-apply` (mkAppN with the function
 given last), which `simp/simprocs/nat.fs`'s reduceLeDiff and reduceEqDiff use, and `nat-offset.fs`'s mkNatAdd made
-public as `lf-meta-nat-add` (simp's mkAddNat). Since simp batch 6, task C, `level-defeq.fs`'s
+public as `lf-meta-nat-add` (simp's mkAddNat); since the fixes after simp batch 6's review (B1),
+`lf-mk-nat-le`, `lf-mk-nat-lt` and `lf-mk-nat-eq` (mkLENat, mkLTNat, mkEqNat, BuiltinSimprocs/Nat.lean:190,
+200-208: `R.{l} Nat inst x y` as Lean makes it, one copy as Lean has), which `simp/simprocs/nat.fs`'s
+reduceLeDiff and reduceEqDiff and `simp/simprocs/fixed.fs`'s ISize and USize bound proofs share. Since simp batch 6, task C, `level-defeq.fs`'s
 `lf-meta-level-defeq-aux` (isLevelDefEqAux, no checkpoint), which `defeq.fs` uses for level lists as Lean's
 isListLevelDefEqAux does. From the data: format 4 (SIMP_DATA §3) through SP1a's reader. From the hand-over: helper theorems (Lean's
 `mkAuxLemma`) for `preprocess`, built once by S4's services. No kernel word.

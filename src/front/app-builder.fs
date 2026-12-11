@@ -11,7 +11,9 @@
 \   lf-mk-const-id ( name l1..ln n -- e )  the same of a name ID
 \       (Expr.constLevels! is core/constant-term-boundary.fs's lf-const-levels)
 \   lf-mk-app ( f a -- e ), lf-mk-app-n ( f a1..an n -- e )  mkApp, mkAppN
-\   lf-mk-apply ( a1..an n f -- e )    mkAppN with f given last
+\   lf-mk-apply ( a1..an n f -- e )    mkAppN with f given last: lf-mk-app-n's
+\                                      argument-order variant (no deep roll
+\                                      when f is made after its arguments)
 \   lf-mk-app-cells ( f addr n -- e )  mkAppN of the n arguments in cells
 \       at addr
 \   lf-mk-app-args-of ( f e -- f' )   mkAppN f e.getAppArgs: f applied to
@@ -89,6 +91,10 @@
 \   lf-mk-of-decide-eq-true ( p -- h )    mkOfDecideEqTrue (Simp/Builtin-
 \                                         Simprocs/Nat.lean:212): the same
 \                                         with Eq.refl true, no hint
+\   lf-mk-nat-le, lf-mk-nat-lt, lf-mk-nat-eq ( x y -- p )  mkLENat,
+\       mkLTNat, mkEqNat (Simp/BuiltinSimprocs/Nat.lean:190, 200-208):
+\       LE.le.{0} Nat instLENat x y, LT.lt.{0} Nat instLTNat x y, Eq.{1}
+\       Nat x y, made as they stand (no type checked)
 \   lf-mk-propext ( h -- h' )             mkPropExt (602): mkAppM propext #[h]
 \   lf-mk-iff-of-eq ( h -- h' )           mkIffOfEq (738): h' of propext _ _ h',
 \                                         else mkAppM Iff.of_eq #[h]
@@ -460,6 +466,20 @@ end-structure
 : abd-true-refl ( -- h ) s" Bool.true" lf-mk-const0 lf-mk-eq-refl ;
 : lf-mk-of-decide-eq-true ( p -- h )
   dup lf-mk-decide lf-term-second@ abd-true-refl abd-of-decide ;
+
+\ ---- mkEqNat, mkLENat and mkLTNat (Simp/BuiltinSimprocs/Nat.lean:190,
+\ 200-208): mkAppN of R.{l} on Nat, its instance, x and y; the Nat
+\ simprocs' terms (simprocs/nat.fs, simprocs/fixed.fs), Lean's one copy.
+: abn-head ( c-addr u l -- f ) lf-mk-const1 s" Nat" lf-mk-const0 lf-mk-app ;   \ R.{l} Nat
+: abn-names ( lt? -- c-addr u c-addr2 u2 )
+  if s" LT.lt" s" instLTNat" else s" LE.le" s" instLENat" then ;
+: abn-rel-head ( lt? -- f )   \ R.{0} Nat inst
+  abn-names 2>r lf-level-zero-node abn-head 2r> lf-mk-const0 lf-mk-app ;
+: abn-rel ( x y lt? -- p ) abn-rel-head 2 swap lf-mk-apply ;
+: lf-mk-nat-le ( x y -- p ) false abn-rel ;
+: lf-mk-nat-lt ( x y -- p ) true abn-rel ;
+: abn-one ( -- l ) lf-level-zero-node lf-level-succ room-result lf-must ;   \ Level.one
+: lf-mk-nat-eq ( x y -- p ) s" Eq" abn-one abn-head 2 swap lf-mk-apply ;
 
 \ ---- matchEq? (Meta/MatchUtil.lean:28, matchHelper?): Expr.eq? of t,
 \ else of t put through whnf (the transparency in force; its failure
