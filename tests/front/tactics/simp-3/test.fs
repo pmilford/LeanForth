@@ -213,6 +213,32 @@ T{ with-h ite-xa simp nip s" ite_congr" head? -> true }T
   lf-locals-mark sm-xs slab-clear out-add0 sc-forall lf-eq-app? sm-xs slab-count
   2swap lf-locals-back sm-xs slab-clear ;
 T{ forall-body -> true 1 }T
+\ An Iff lemma (simp batch 5 A): ∃ hp : p, hp = hp is ∃ hp : p, True by
+\ exists_prop_congr, whose proof goes through propext; its hypotheses
+\ are Iffs (mkIffOfEq: Iff.of_eq of eq_self's proof, of Eq.refl p), the
+\ first's right side q' h with an argument (q' := fun h => True, over
+\ zs = [h]).
+: ex-of ( body -- e )
+  hp-cell 1 lf-mk-lambda-fvars s" Exists" lf-level-zero-node lf-mk-const1 p0 lf-mk-app
+  swap lf-mk-app ;
+: ex-hp ( -- e' h ) with-self hp0 hp0 lf-mk-eq ex-of simp ;
+T{ ex-hp s" propext" head? swap s" True" lf-mk-const0 ex-of lf-meta-eqv drop -> true true }T
+T{ ex-hp nip lf-term-second@ s" exists_prop_congr" head? -> true }T
+\ dite_congr: its hypotheses' right sides u h and v h have an argument:
+\ dite (x = a) (fun _ => x) (fun _ => x) with h is dite (x = b) ..
+\ (?u := fun h => x over zs = [h]), its instance synthesized.
+x0 a0 lf-mk-eq s" ht" binder constant ht0   x0 a0 lf-mk-eq lf-mk-not s" hn" binder constant hn0
+create ht-cell ht0 ,   create hn-cell hn0 ,
+: dite-xa ( -- e )
+  s" dite" nat lf-level! lf-mk-const1 nat lf-mk-app x0 a0 lf-mk-eq lf-mk-app j0 lf-mk-app
+  x0 ht-cell 1 lf-mk-lambda-fvars lf-mk-app x0 hn-cell 1 lf-mk-lambda-fvars lf-mk-app ;
+T{ with-h dite-xa simp s" dite_congr" head? swap 1 5 lf-meta-nth-arg x0 b0 lf-mk-eq lf-meta-eqv
+   drop -> true true }T
+\ mkIffOfEq's Lean error (a proof of no Eq) fails the hypothesis, false;
+\ any other failure (a metavariable left, unsupported) is thrown.
+T{ hp0 sc-iff-fits? -> false }T
+p0 q0 lf-mk-eq mv-natural lf-mvar-new made constant mpq
+T{ mpq ' sc-iff-fits? catch nip lf-meta-outcome -> outcome-unsupported }T
 
 \ ---- 2. The scope: after a run below binders, and after a throw below
 \ one (a let variable in a lambda's body, reduceFVar's case not ported),

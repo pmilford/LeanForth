@@ -1,0 +1,10 @@
+\ Lean (pinned 4.35.0, Init): theorem case_w_exists_prop_congr {a b : Nat} :
+\   (∃ _ : a = b, b * 1 = a) ↔ ∃ _ : a = b, b = 0 := by simp
+\ (wrong twin, simp batch 5 A: the same congruence step; Lean: unsolved goals.)
+\ Expect: error 89
+theorem case_w_exists_prop_congr
+  Nat implicit: a  Nat implicit: b
+  a b = explicit: h  b 1 * a =  ∃  a b = explicit: h  b 0 =  ∃ ↔
+:= by
+  by-simp
+end case_w_exists_prop_congr

@@ -1,0 +1,12 @@
+\ Lean (pinned 4.35.0, Init): theorem case_option_map_id (x : Option Nat) :
+\   Option.map id x = x := by simp
+\ (Init's Option.map_id shape, simp batch 5 A: Option.map_id_fun rewrites the function
+\ Option.map id to id, and addExtraArgs carries its proof to Option.map id x through
+\ mkCongrFun's general build, congrFun; then id_eq and eq_self.)
+\ Expect: accepted
+theorem case_option_map_id
+  Nat Option explicit: x
+  ' id x Option.map x =
+:= by
+  by-simp
+end case_option_map_id

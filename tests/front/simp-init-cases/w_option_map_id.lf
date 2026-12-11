@@ -1,0 +1,11 @@
+\ Lean (pinned 4.35.0, Init): theorem case_w_option_map_id (x y : Option Nat) :
+\   Option.map id x = Option.map id y := by simp
+\ (wrong twin, simp batch 5 A: the same congrFun step on each side leaves x = y; Lean:
+\ unsolved goals ⊢ x = y.)
+\ Expect: error 89
+theorem case_w_option_map_id
+  Nat Option explicit: x  Nat Option explicit: y
+  ' id x Option.map ' id y Option.map =
+:= by
+  by-simp
+end case_w_option_map_id

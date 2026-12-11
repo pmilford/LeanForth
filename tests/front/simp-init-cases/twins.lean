@@ -22,6 +22,10 @@ theorem case_mem_range_succ {v1 : Nat} : v1 ∈ List.range (v1 + 1) := by simp
 theorem case_coord_eval_0 {v1 : Int} {v2 : List Int} :
     (Lean.Omega.LinearCombo.coordinate 0).eval (Lean.Omega.Coeffs.ofList (v1 :: v2)) = v1 := by
   simp
+-- simp batch 5, A: mkCongrFun's general build (addExtraArgs) and an Iff congruence lemma.
+theorem case_option_map_id (x : Option Nat) : Option.map id x = x := by simp
+theorem case_exists_prop_congr {a b : Nat} :
+    (∃ _ : a = b, b * 1 = a) ↔ ∃ _ : a = b, b = a := by simp
 
 def pl (l : Level) : String := match l.toNat with
   | some n => toString n
@@ -56,5 +60,6 @@ def dump (n : Name) : MetaM Unit := do
   IO.println s!"{n} value {← sx false i.value}"
 #eval do
   for n in [`case_u8_add, `case_u8_lt, `case_u8_le_f, `case_i8_add, `case_u8_lit300, `case_i8_lit200, `case_int_bmod, `case_isize_toint,
-      `case_u8_and_perm, `case_u16_or_perm, `case_mem_range_succ, `case_coord_eval_0] do
+      `case_u8_and_perm, `case_u16_or_perm, `case_mem_range_succ, `case_coord_eval_0,
+      `case_option_map_id, `case_exists_prop_congr] do
     dump n
