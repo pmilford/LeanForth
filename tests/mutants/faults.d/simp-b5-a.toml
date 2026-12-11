@@ -105,7 +105,7 @@ reason = "mkIffOfEq's Lean error thrown, where processCongrHypothesis's catch fa
 [[fault]]
 id = "sb5a-iff-lemma-no-propext"
 file = "src/front/simp/congr.fs"
-old = '''  sc-answer 0= if 2drop sc-fail exit then sc-iff? if sc-iff-done else sc-done then ;'''
+old = '''  sc-answer 0= if 2drop sc-fail exit then sc-iff? if lf-mk-propext then sc-done ;'''
 new = '''  sc-answer 0= if 2drop sc-fail exit then sc-done ;'''
 test = "$GFORTH tests/front/tactics/simp-3/test.fs"
 reason = "an Iff lemma's proof used as an Eq proof, where trySimpCongrTheorem? applies propext"

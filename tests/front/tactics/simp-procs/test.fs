@@ -200,11 +200,12 @@ T{ cond5 x0 y0 ite simp nip lf-term-second@ s" eq_self" head? -> true }T
 T{ p0 hp0 x0 y0 ite-of ' simp thrown -> outcome-ok }T
 \ Extra arguments (getMatchWithExtra): (if True then f else g) x is
 \ reduceIte's with x put back, its proof through mkCongrFun's general
-\ build, which answers unsupported until plan SL1b (app-builder.fs).
+\ build (app-builder.fs, simp batch 5 A): f x, by congrFun.
 : nat>nat ( -- t ) nat nat lf-term-pi lf-made! ;
 : fun-ite ( -- e ) s" ite" nat>nat lf-level! lf-mk-const1 nat>nat lf-mk-app true-c lf-mk-app
   s" instDecidableTrue" lf-mk-const0 lf-mk-app f0 lf-mk-app g0 lf-mk-app ;
-T{ fun-ite x0 lf-mk-app ' simp thrown -> outcome-unsupported }T
+T{ fun-ite x0 lf-mk-app simp s" congrFun" head? swap f0 x0 lf-mk-app lf-meta-eqv drop
+   -> true true }T
 \ reduceDIte: (fun h => x) (of_eq_true True pr), head-beta reduced to x.
 : dite-tt ( -- e ) s" dite" nat lf-level! lf-mk-const1 nat lf-mk-app true-c lf-mk-app
   s" instDecidableTrue" lf-mk-const0 lf-mk-app ;

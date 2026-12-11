@@ -260,14 +260,13 @@ defer sc-try ( -- ... )
 : sc-answer ( -- e' h true | x x false )
   sc-live? if sc-synthesized? else false then
   if sc-result 2dup sc-closed? else 0 0 false then ;
-\ An Iff lemma's proof through propext (mkAppM, :626-628), its Lean error
-\ answering none (after sc-closed?, which propext's term passes as its
-\ proof does).
+\ An Iff lemma's proof through propext (mkAppM, :626-628), after
+\ sc-closed?, which propext's term passes as its proof does. Lean's catch
+\ (none) is not ported: the proof's type is the lemma's Iff conclusion
+\ (sc-iff?) with no metavariable left, so propext's mkAppM cannot fail.
 : sc-done ( e' h -- ... ) sc-close sc-pop sm-pop sm-done ;
-: sc-iff-done ( e' h -- ... )
-  ['] lf-mk-propext 1 1 lf-meta-try if sc-done else drop sc-fail then ;
 : sc-hyps-done ( -- ... )
-  sc-answer 0= if 2drop sc-fail exit then sc-iff? if sc-iff-done else sc-done then ;
+  sc-answer 0= if 2drop sc-fail exit then sc-iff? if lf-mk-propext then sc-done ;
 defer sc-next-hyp ( -- ... )
 : sc-hyp-done ( e' h frames -- ... )
   drop sc-assigned? sc-alive sc-modified? sc-mod-or sc-hyp-close
