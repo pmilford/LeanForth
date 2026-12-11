@@ -1,7 +1,8 @@
 \ Lean (pinned 4.35.0, Init): theorem case_w_div_ne_zero_iff {v1 v2 : Nat} :
 \   v1 / v2 ≠ 0 ↔ v2 ≠ 0 := by simp
 \ (wrong twin, simp batch 5 B: Nat.div_ne_zero_iff without its second conjunct; Lean:
-\ unsolved goals.)
+\ unsolved goals.) Without Init's equation layer, as div_ne_zero_iff.lf, 99.
+\ Needs: eqns
 \ Expect: error 89
 theorem case_w_div_ne_zero_iff
   Nat implicit: v1

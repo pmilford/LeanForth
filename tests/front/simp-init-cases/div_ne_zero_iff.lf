@@ -3,6 +3,9 @@
 \ (Init's Nat.div_ne_zero_iff, simp batch 5 B: ne_eq, Nat.div_eq_zero_iff, not_or,
 \ Nat.not_lt and iff_self, each candidate's left side unified as Lean's unifier does:
 \ Init's unification hint tried, isDefEqProjInst, first-order approximation's unfolding.)
+\ Without Init's equation layer it stops not supported yet (99; the default run of make
+\ reference-simp-init, 2026-12-10).
+\ Needs: eqns
 \ Expect: accepted
 theorem case_div_ne_zero_iff
   Nat implicit: v1
