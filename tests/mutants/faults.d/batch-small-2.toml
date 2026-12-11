@@ -173,8 +173,8 @@ reason = "review of small tactics 2, B2 (retargeted, simp batch 5 B): tryUnifica
 [[fault]]
 id = "sm2-hint-rigid-pi"
 file = "src/front/defeq.fs"
-old = '''  dup de-hint-p 0= if nip -1 false exit then tuck swap lf-term-pi de-made ;'''
-new = '''  dup de-hint-p 0= if nip -1 false exit then tuck lf-term-pi de-made ;'''
+old = '''  de-hint-p 0= if nip -1 false exit then tuck swap lf-term-pi de-made ;'''
+new = '''  de-hint-p 0= if nip -1 false exit then tuck lf-term-pi de-made ;'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "review of small tactics 2, B2 (retargeted, simp batch 5 B): the hint's right side made False → ?p, so ¬ a = b against a = b → False is false where Lean's hint makes them equal"
 
