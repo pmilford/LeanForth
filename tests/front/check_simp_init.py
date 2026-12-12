@@ -706,7 +706,10 @@ def main(argv):
     cases = add_cases(work, eqns_data(data), data_version(data) == "4.3")
     ran1 = phase1(export, data, work)
     ran = [n for n in names if ran1.get(n, (-3,))[0] == 0]
-    ran += [n for n, want in cases.items() if want == "accepted" and ran1.get(n, (-3,))[0] == 0]
+    # Every fixed case that ran goes on to the check, also one expected to stop: a run on the
+    # export may read what the check from the snapshot cannot (format 4.3's merged-binder
+    # list: lam_foldl.lf), and the check's stop is then the one its Expect line names.
+    ran += [n for n in cases if ran1.get(n, (-3,))[0] == 0]
     checked, stopped = phase2(names, ran, snapshot, data, work)
     report = collections.OrderedDict()
     k, bugs, other_statement, unwritten = [], [], [], collections.Counter()
