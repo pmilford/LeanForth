@@ -2857,7 +2857,9 @@ b >> ]`, even for a later name or `_` pattern), is refused with
 LeanForth's 76, whose text "malformed elaboration: a term that is no
 node, or a value unfit for the declaration" here means "no hypothesis of
 that name in this goal", where Lean says "Unknown identifier" (plan NR);
-471's message on a function type needs binder kinds (136, plan FE2).
+471 on a function type (`h : ¬ a = b`) prints Lean's message, "`h : a = b
+→ False` is not an inductive datatype", since simp batch 7 read the
+arrow's binder kind (136 before; `x-not-inductive.lf`).
 
 ### D.9 `by-subst`, `by-subst[ ]`, `by-subst-vars`, `rfl`, `by-rintro[ ]`: substitution
 
