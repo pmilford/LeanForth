@@ -7,7 +7,7 @@
 [[fault]]
 id = "b8-merged-own-never"
 file = "src/front/merged-binders.fs"
-old = ''': lf-merged-own? ( e stage -- flag ) mb-active? if mb-own? else drop false then ;'''
+old = ''': lf-merged-own? ( e stage -- flag ) mb-active? 0= if drop false exit then mb-own? ;'''
 new = ''': lf-merged-own? ( e stage -- flag ) 2drop false ;'''
 test = "$GFORTH tests/front/merged-binders.fs"
 reason = "the list never used: every decoded binder stays the export's, BK.solo's explicit binder unread and t7 refused where Lean accepts it"
@@ -15,7 +15,7 @@ reason = "the list never used: every decoded binder stays the export's, BK.solo'
 [[fault]]
 id = "b8-merged-listed-own"
 file = "src/front/merged-binders.fs"
-old = ''': mb-own? ( e -- flag ) dup mb-walked? if mb-listed? 0= else drop false then ;'''
+old = ''': mb-own? ( e -- flag ) dup mb-unlisted? swap mb-walked? and ;'''
 new = ''': mb-own? ( e -- flag ) mb-walked? ;'''
 test = "$GFORTH tests/front/merged-binders.fs"
 reason = "a listed node read as Lean's own: BK.expl's type read as BK.impl's implicit binder, BK.zr's explicit kind given to takesImpl's implicit domain"

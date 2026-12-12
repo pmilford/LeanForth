@@ -117,7 +117,8 @@ mb-form ' mb-clear s" merged_binders" elab-add-kind43 constant lf-merged-kind
   elab-read-against? elab-format43? and mb mb-whole @ and mb mb-mapped @ and ;
 \ A lambda or Pi the tier held when the list was read: one the generator walked.
 : mb-walked? ( e -- flag ) dup mb mb-bound @ u< if mb-binder? else drop false then ;
-: mb-own? ( e -- flag ) dup mb-walked? if mb-listed? 0= else drop false then ;
-: lf-merged-own? ( e stage -- flag ) mb-active? if mb-own? else drop false then ;
+: mb-unlisted? ( e -- flag ) mb-listed? 0= ;
+: mb-own? ( e -- flag ) dup mb-unlisted? swap mb-walked? and ;
+: lf-merged-own? ( e stage -- flag ) mb-active? 0= if drop false exit then mb-own? ;
 
 base !   \ the BASE this file was loaded with
