@@ -16,16 +16,18 @@
 \   local). Its answer, lf-synth-some, -none or -undef; a failed search
 \   records its own code (elab-pending.fs's lf-elab-synth-failed), any
 \   other failure on the way its outcome's.
-\ lf-elab-coe-or-mismatch ( e from to code -- outcome ): mkCoe of e, whose
-\   type from is not defeq to to. Lean's coerce? (Meta/Coe.lean:259-278)
-\   is the CoeT search of e itself when to is a proposition (m α : Prop is
-\   no monad's, so coerceMonadLift? gives none) whose whnfR is no pi (no
-\   coerceToFunction?); its none is Lean's type mismatch, code (rejected).
-\   Some (expandCoe), undef (a postponed coercion, .coe), another to and
-\   an input without CoeT: 131, not supported yet; a failure of the
-\   search: its own refusal.
 \ lf-elab-ensure-as ( e expected code -- e outcome ): ensureHasType, code
-\   its type mismatch; lf-elab-ensure ( e expected -- e outcome ) with
+\   its type mismatch. When e's type from is not defeq to expected,
+\   mkCoe: Lean's coerce? (Meta/Coe.lean:259-278) is the CoeT search of
+\   e itself when expected is a proposition (m α : Prop is no monad's, so
+\   coerceMonadLift? gives none) whose whnfR is no pi (no
+\   coerceToFunction?); its none is Lean's type mismatch, code (rejected).
+\   Some (expandCoe), undef (a postponed coercion, .coe), another
+\   expected type and an input without CoeT: 131, not supported yet; a
+\   failure of the search: its own refusal. binop%'s applyCoe asks no
+\   mkCoe here: a leaf of another type than the max type needs a coercion
+\   analyze found, which elab-term.fs refuses there (131).
+\   lf-elab-ensure ( e expected -- e outcome ) with
 \   Lean's "Type mismatch" (an argument's is "Application type mismatch":
 \   elab-app.fs's ensureArgType). expected -1: none, ok.
 \
@@ -84,7 +86,6 @@ require ./elab-pending.fs
   lf-coe-t? and if co-search else 2drop drop lfa-e-elab-coercion lf-elab-fail then ;
 \ None is the mismatch of code; a failure stays.
 : co-mismatch ( outcome code -- outcome ) over ok? if nip lf-elab-fail else drop then ;
-: lf-elab-coe-or-mismatch ( e from to code -- outcome ) >r co-none r> co-mismatch ;
 
 \ ---- ensureHasType.
 : co-typed ( e expected -- e expected type outcome ) over lf-infer lf-elab-meta ;

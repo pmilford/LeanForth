@@ -683,25 +683,23 @@ defer et-go-call ( node x frames cont -- ... frames next )
 \ ---- applyCoe (Extra.lean:415), the tree in pre-order: an operator below
 \ a predicate root needs a homogeneous instance (else Lean elaborates its
 \ subtree apart: 139); a leaf is left as it is, or must have the max type
-\ (else mkCoe maxType of the leaf: front/coerce.fs, a type mismatch when
-\ no coercion exists, a coercion 131).
+\ (else Lean's mkCoe, which only a coercion analyze found leads to; this
+\ port refuses that one there, so the branch fails closed, 131).
 : et-pred? ( i -- flag ) eo eo-root @ = eo eo-rel @ and ;
 : et-coe-op ( i -- outcome )
   dup et-pred? if drop outcome-ok exit then
   tn tn-f @ et-homogeneous ok-then? 0= if exit then
   if outcome-ok else lfa-e-elab-step lf-elab-fail then ;
-: et-mk-coe ( i type -- outcome )
-  swap tn tn-val @ swap eo eo-max @ lfa-e-elab-mismatch lf-elab-coe-or-mismatch ;
-: et-coe-check ( i type -- outcome )
-  eo eo-max @ over lf-elab-guarded lf-elab-meta ok-then? 0= if nip nip exit then
-  if 2drop outcome-ok else et-mk-coe then ;
+: et-fits ( flag outcome -- outcome )
+  ok-then? if if outcome-ok else lfa-e-elab-coercion lf-elab-fail then then ;
+: et-coe-check ( type -- outcome ) eo eo-max @ swap lf-elab-guarded lf-elab-meta et-fits ;
 : et-kept? ( i type -- flag outcome )
   et-unknown? 0= if drop false outcome-ok exit then
   dup tn tn-up @ 0< if drop false outcome-ok else et-hetero then ;
 : et-coe-leaf ( i -- outcome )
   dup et-leaf-type ok-then? 0= if nip exit then
   2dup et-kept? ok-then? 0= if nip nip exit then
-  if 2drop outcome-ok else et-coe-check then ;
+  if 2drop outcome-ok else nip et-coe-check then ;
 : et-coe-at ( i -- outcome )
   dup et-act? if drop outcome-ok exit then
   dup et-leaf? if et-coe-leaf else et-coe-op then ;
