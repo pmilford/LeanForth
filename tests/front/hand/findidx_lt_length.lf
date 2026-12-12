@@ -1,0 +1,28 @@
+\ Lean 4.35.0's List.findIdx_lt_length (Init/Data/List/Find.lean:615),
+\ translated by hand, tactic by tactic (plan row 9.4.8z20); the Lean text
+\ is findidx_lt_length.lean beside this file, and README.md says how to run
+\ it and what it gives. Each line ends with the Lean line it translates.
+\ Lean's auto-bound α is written as Lean elaborates it: {α : Type u_1};
+\ ∃ x ∈ xs, p x is Lean's expansion, ∃ x, x ∈ xs ∧ p x = true.
+theorem hand_findIdx_lt_length
+  universe u_1
+  u_1 Type implicit: α
+  α Bool → implicit: p
+  α List implicit: xs
+  ' p xs List.findIdx  xs List.length <                \ xs.findIdx p < xs.length ↔
+  α explicit: x  xs x Membership.mem  x p Bool.true =  ∧  ∃
+                                                       \ ∃ x ∈ xs, p x
+  ↔
+:= by
+  by-rw[ _ _ _  _ Classical.propDecidable  @ Decidable.not_iff_not propext <-  ' Nat.not_lt propext ]
+                                    \ rw [← propext Decidable.not_iff_not, propext Nat.not_lt]
+  ' p xs List.findIdx  xs List.length  @ Nat.le_antisymm_iff  by-have
+                                    \ have := @Nat.le_antisymm_iff (xs.findIdx p) xs.length
+  by-simp-only[ ' List.findIdx_le_length ' true_and ] at[ this ]
+                                    \ simp only [findIdx_le_length, true_and] at this
+  by-rw[ ' this propext <-  ' List.findIdx_eq_length propext  ' not_exists propext ]
+                                    \ rw [← propext this, propext findIdx_eq_length,
+                                    \   propext not_exists]
+  by-simp-only[ ' Bool.not_eq_true ' not_and ]
+                                    \ simp only [Bool.not_eq_true, not_and]
+end hand_findIdx_lt_length

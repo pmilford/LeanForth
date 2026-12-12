@@ -1,0 +1,24 @@
+\ The wrong twin of add_lt_of_lt_sub.lf (plan row 9.4.8z20): the first step
+\ of the have-by is ' Nat.le_of_lt by-apply where the proof has
+\ ' Nat.ge_of_not_lt by-apply, so the goal is b < c and the show that follows
+\ does not fit it. Expected: LeanForth refuses it, error 444 at line:col
+\ 15:21 (by-show), with Lean's text; exit 4. Lean refuses its twin,
+\ add_lt_of_lt_sub-wrong.lean, at `show`: "'show' tactic failed, pattern
+\ c < b → False is not definitionally equal to target b < c".
+theorem hand_add_lt_of_lt_sub_wrong
+  Nat implicit: a  Nat implicit: b  Nat implicit: c
+  a c b - < explicit: h
+  a b + c <
+:= by
+  b c ≤ by-have-by: hle
+    ' Nat.le_of_lt by-apply
+    c b < False → by-show
+    by-intro: hgt
+    ' Nat.not_lt_zero by-apply
+    by-rewrite[ ' Nat.le_of_lt hgt $ Nat.sub_eq_zero_of_le ] at[ h ]
+    ' h by-exact
+  by-end
+  a Nat.succ b + c ≤  ' Nat.add_le_of_le_sub hle $ h $  by-have: this
+  by-simp[ ' Nat.succ_add ] at[ this ]
+  ' this by-exact
+end hand_add_lt_of_lt_sub_wrong

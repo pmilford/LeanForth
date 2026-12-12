@@ -1,0 +1,21 @@
+\ The wrong twin of findidx_lt_length.lf (plan row 9.4.8z20): the last
+\ by-simp-only[ lacks the rule ' not_and, and ' Bool.not_eq_true alone finds
+\ nothing to rewrite (its ¬(b = true) sits under ¬(x ∈ xs ∧ ..)).
+\ Expected: LeanForth refuses it, error 500 at line:col 19:3 (by-simp-only[),
+\ "`simp` made no progress"; exit 4. Lean refuses its twin,
+\ findidx_lt_length-wrong.lean, with the same message.
+theorem hand_findIdx_lt_length_wrong
+  universe u_1
+  u_1 Type implicit: α
+  α Bool → implicit: p
+  α List implicit: xs
+  ' p xs List.findIdx  xs List.length <
+  α explicit: x  xs x Membership.mem  x p Bool.true =  ∧  ∃
+  ↔
+:= by
+  by-rw[ _ _ _  _ Classical.propDecidable  @ Decidable.not_iff_not propext <-  ' Nat.not_lt propext ]
+  ' p xs List.findIdx  xs List.length  @ Nat.le_antisymm_iff  by-have
+  by-simp-only[ ' List.findIdx_le_length ' true_and ] at[ this ]
+  by-rw[ ' this propext <-  ' List.findIdx_eq_length propext  ' not_exists propext ]
+  by-simp-only[ ' Bool.not_eq_true ]
+end hand_findIdx_lt_length_wrong

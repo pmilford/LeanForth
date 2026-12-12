@@ -21,13 +21,13 @@ theorem hand_zipIdx_eq_append_iff
   ∃ ∃
   ↔
 := by
-  by-rw[ ' List.zipIdx_eq_zip_range' ' List.zip_eq_append_iff ]
-                                    \ rw [zipIdx_eq_zip_range', zip_eq_append_iff]
+  by-rw[ ' List.zipIdx_eq_zip_range'  ' List.zip_eq_append_iff propext ]
+                                    \ rw [zipIdx_eq_zip_range', propext zip_eq_append_iff]
   by-constructor                    \ constructor
   { by-rintro[ << ws xs ys zs h rfl h' rfl rfl >> ]
                                     \ · rintro ⟨ws, xs, ys, zs, h, rfl, h', rfl, rfl⟩
-    by-rw[ ' List.range'_eq_append_iff ] at[ h' ]
-                                    \   rw [range'_eq_append_iff] at h'
+    by-rw[ ' List.range'_eq_append_iff propext ] at[ h' ]
+                                    \   rw [propext range'_eq_append_iff] at h'
     ' h' by-obtain[ << k - rfl rfl >> ]
                                     \   obtain ⟨k, -, rfl, rfl⟩ := h'
     by-simp-only[ ' List.length_range' ] at[ h ]

@@ -1,0 +1,26 @@
+\ Lean 4.35.0's Nat.add_lt_of_lt_sub (Init/Data/Nat/Basic.lean:1087),
+\ translated by hand, tactic by tactic (plan row 9.4.8z20); the Lean text
+\ is add_lt_of_lt_sub.lean beside this file, and README.md says how to run
+\ it and what it gives. Each line ends with the Lean line it translates.
+\ A library theorem whose conclusion is ≤, < or ¬ takes its arguments
+\ through ' NAME and $ (a bare name is error 73; README.md, gaps).
+theorem hand_add_lt_of_lt_sub
+  Nat implicit: a  Nat implicit: b  Nat implicit: c
+  a c b - < explicit: h                  \ (h : a < c - b)
+  a b + c <                              \ : a + b < c
+:= by
+  b c ≤ by-have-by: hle                  \ have hle : b ≤ c := by
+    ' Nat.ge_of_not_lt by-apply          \   apply Nat.ge_of_not_lt
+    c b < False → by-show                \   show c < b → False  (added: README.md)
+    by-intro: hgt                        \   intro hgt
+    ' Nat.not_lt_zero by-apply           \   apply Nat.not_lt_zero  (a dropped: README.md)
+    by-rewrite[ ' Nat.le_of_lt hgt $ Nat.sub_eq_zero_of_le ] at[ h ]
+                                         \   rewrite [Nat.sub_eq_zero_of_le (Nat.le_of_lt hgt)] at h
+                                         \   (rw: README.md)
+    ' h by-exact                         \   exact h
+  by-end
+  a Nat.succ b + c ≤  ' Nat.add_le_of_le_sub hle $ h $  by-have: this
+                                         \ have : a.succ + b ≤ c := Nat.add_le_of_le_sub hle h
+  by-simp[ ' Nat.succ_add ] at[ this ]   \ simp [Nat.succ_add] at this
+  ' this by-exact                        \ exact this
+end hand_add_lt_of_lt_sub

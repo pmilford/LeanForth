@@ -1,0 +1,19 @@
+\ Lean 4.35.0's Nat.le_sub_of_add_le (Init/Data/Nat/Basic.lean:1079),
+\ translated by hand, tactic by tactic (plan row 9.4.8z20); the Lean text
+\ is le_sub_of_add_le.lean beside this file, and README.md says how to run
+\ it and what it gives. Each line ends with the Lean line it translates.
+theorem hand_le_sub_of_add_le
+  Nat implicit: a  Nat implicit: b  Nat implicit: c
+  a b + c ≤ explicit: h                  \ (h : a + b ≤ c)
+  a c b - ≤                              \ : a ≤ c - b
+:= by
+  ' h Nat.le.dest by-obtain[ << d hd >> ]
+                                         \ obtain ⟨d, hd⟩ := Nat.le.dest h
+  ' Nat.le.intro by-apply                \ apply Nat.le.intro
+  a d + b + c = by-have-by: hd           \ have hd : a + d + b = c := by
+    by-simp[ ' hd <- ' Nat.add_comm ' Nat.add_left_comm ]
+  by-end                                 \   simp [← hd, Nat.add_comm, Nat.add_left_comm]
+  c b - a d + =  hd Eq.symm Nat.sub_eq_of_eq_add  by-have: hd
+                                         \ have hd : c - b = a + d := Nat.sub_eq_of_eq_add hd.symm
+  hd Eq.symm by-exact                    \ exact hd.symm
+end hand_le_sub_of_add_le
