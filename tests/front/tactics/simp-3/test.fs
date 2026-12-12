@@ -196,13 +196,17 @@ T{ sc-has-proof uncast h0 = swap lf-term-second@ s" Eq.ndrec" head? -> true true
 \ arguments unchanged, the head rewritten with a proof, which Lean
 \ carries through each argument by Meta.mkCongrFun (its general build,
 \ app-builder.fs, simp batch 5 A); then g2's application, whose kinds
-\ fun-info reads from the local g2's type in this authoring context
-\ (simp batch 6, A1): g2 (x = a) j, with a proof.
+\ fun-info reads from the local g2's type (simp batch 6, A1). Here g2's
+\ type is Decidable.decide's, decoded from the library: its binder kinds
+\ are the export's, which may be another binder's, never g2's own (review
+\ of simp batch 7, M1, second round; before, simp gave g2 (x = a) j with
+\ a proof), so simp stops unsupported. simp-meta.fs keeps locals whose
+\ types the text made.
 s" Decidable.decide" decl lf-menv-type s" g2" binder constant g20
 s" Decidable.decide" lf-mk-const0 g20 lf-mk-eq s" hd" binder constant hd0
 : g-app ( g -- e ) x0 a0 lf-mk-eq lf-mk-app j0 lf-mk-app ;
-T{ with-self hd0 add-hyp s" Decidable.decide" lf-mk-const0 g-app simp lf-simp-none? swap
-   lf-meta-head g20 = -> false true }T
+T{ with-self hd0 add-hyp s" Decidable.decide" lf-mk-const0 g-app simp-outcome
+   -> outcome-unsupported }T
 
 \ ---- 1, 2. Congruence lemmas (simp/congr.fs). A constant the data does
 \ not hold has no lemma. ite p ip x x with p = q: ite_congr modifies the
