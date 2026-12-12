@@ -453,6 +453,7 @@ printed with its text (`at line 2 (error 12): unknown name`):
 | 51 | `a left-out simp lemma the library has` | invalid | a `simp_left_out` record whose `origin` and `proof` are both declarations of the library (format 4.1) |
 | 52 | `a simp set other than the default one, or given twice` | invalid | a `simp_set` record other than `{"name":["simp"],"simprocs":["simprocAttr"]}`, a second one, or a lemma, left-out lemma or definition to unfold of another `set` (format 4.1) |
 | 53 | `a declaration given twice in the equation data` | invalid | a second record of one kind (`recursive`, `eqns`, `eqns_left_out`, `match_eqns`, `ext`, `backward_defeq`) for one declaration (format 4.2; `src/front/eqn-data.fs`). An `eqns_left_out` beside an `eqns` or `match_eqns` of the same declaration is read; the declaration then answers unsupported |
+| 54 | `a merged-binder list that does not fit the export` | invalid | `merged_binders` records that disagree on `exprs` or `complete`, a node not above the one before it or not below `exprs`, or one whose expression is no lambda or Pi of the stage (format 4.3; `src/front/merged-binders.fs`) |
 
 Misuse is refused before anything runs:
 
@@ -1048,6 +1049,59 @@ each call's own flag; the finisher kept, left-out and dropped records and moves,
 records and its refusal); `tests/front/tactics/unfold/counter.lf`'s twins (`cnt4`, `brought`, `pred2`,
 `pred_first`, each helper named as pinned Lean names it); the sweep above; faults in
 `tests/mutants/faults.d/eqn-data.toml` and `simp-family-2.toml`.
+
+## Format 4.3: the merged binders
+
+lean4export numbers expressions with Lean's `BEq Expr` (`Expr.eqv`), which ignores binder names and kinds:
+expressions that differ only in binder kinds share one node, written with the kind of the first one it meets
+(`tests/front/binder-merge.lean`: `BK.impl`'s and `BK.expl`'s type are node 480, implicit). Since the review of
+simp batch 7 (M1) every binder `src/front/lib-decode.fs` decodes is therefore marked as the export's and never
+read as Lean's own. Format 4.3 (simp batch 8, task B2) is format 4.2 and one kind that lists, for one export,
+the lambda and Pi nodes that stand for expressions of more than one binder kind. Every other lambda or Pi node
+of that export stands for expressions of its written kind alone, which is then Lean's own.
+
+| Member | Value |
+| --- | --- |
+| `exprs` | the export's expression count |
+| `digest` | FNV-1a (64 bits) over its nodes' codes in order, a code the node's tag times 4 plus its binder kind (tags: `bvar` 0, `sort` 1, `const` 2, `app` 3, `lam` 4, `forallE` 5, `letE` 6, `natVal` 7, `strVal` 8, `proj` 9, `mdata` 10) |
+| `complete` | whether every binder the generator walked had a node |
+| `nodes` | the listed export expression indices, ascending across the records, at most 4096 a record |
+
+`scripts/export_simp.lean --merged-binders [--layer] MODULE... [-- NAME...]` replays lean4export's
+numbering (`LeanExport.dumpConstant` over the export's constants, its output discarded: the modules' own
+constants, the names given to `scripts/export.sh` after `--`, or with `--layer` Init and its equation layer as
+`scripts/export-eqns.sh` writes it), then walks every expression the export wrote (types, values, constructor
+and recursor types, recursor rules' right-hand sides, each after lean4export's own normalization) and lists each
+node at which it meets a lambda or Pi of another kind than the one written. `scripts/export-elab.sh` runs it
+for `ELAB_FORMAT=4.3` (`MERGED_LAYER=1` for the equation layer's export) and `scripts/export_simp.py --format
+4.3` refuses the file, writing nothing, for records that disagree on `exprs`, `digest` or `complete`, an
+`exprs` or `digest` other than the export's own (the generator's numbering is not the file's), nodes not
+ascending or not lambdas or Pis of the export, and a list that misses a node whose kind a `binder_kinds` record
+gives otherwise.
+
+The reader (`src/front/merged-binders.fs`, `lf-merged-own? ( e stage -- flag )`) translates each listed index
+into the stage's tier through the stage's map of export expressions (`import/stage-records.fs`'s
+`export>expr`), which exists while the stage is read and not sealed. `lib-decode.fs` then gives a decoded
+binder its own kind when the data is of format 4.3, read against that stage, every record complete, the map
+holds `exprs` expressions of one export (not a stage continuing another's tier), and the binder's tier
+expression was there when the list was read and is not listed. Otherwise the binder stays the export's, as
+before: in every run from a snapshot (a snapshot keeps no map, so the list is never used there), with data
+older than 4.3, a list not complete, or for an expression the tier made later. Records that disagree on
+`exprs` or `complete`, a node not above the one before it or not below `exprs`, and a node whose expression is
+no lambda or Pi are error 54.
+
+| Export | Nodes | Listed | Generator |
+| --- | --- | --- | --- |
+| `tests/front/binder-merge.ndjson` | 506 | 3 (480, 484, 487) | under a second |
+| Init with its equation layer (`scripts/export-eqns.sh`, SHA-256 `cd2dc76a...`) | 6,601,139 | 1,528 | 180 s wall, 3.6 GB (2026-12-12) |
+
+On the fixture, `BK.solo`'s type node is no other expression's: `myid BK.solo Nat.zero` is accepted, as by
+pinned Lean, where the export's mark refused it (136); `BK.zr`'s type, node 487, stays the export's
+(`myid BK.zr Nat.zero`: 136, the cost of a merged node), and `myid BK.takesImpl BK.zr` reaches Lean's implicit
+lambda (133, not supported yet), still refused, as by Lean. Tests: `tests/front/merged-binders.fs` (the
+fixture's data and the fixtures of `tests/front/merged-binders/`, written by `tests/front/test_merged_binders.py`,
+which also tests the finisher; a heap sweep; a context freed), `tests/front/menv-run.fs` (decoded binders),
+`tests/front/front.fs` (t2, t3, t7); faults in `tests/mutants/faults.d/simp-b8-b.toml`.
 
 ## Unification hints: not in the data
 

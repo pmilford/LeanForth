@@ -4,7 +4,8 @@
 # FORMAT 4.1: Init exported by the pinned leanexport, its format-4.1 data; FORMAT 4.2: Init
 # with its equation layer (scripts/export-eqns.sh: Init's, then the realized equations,
 # matcher templates and the library's _simp_N helpers), its format-4.2 data
-# (docs/programming/ELABORATION_DATA.md, "The Init equation layer"). Each export is checked by
+# (docs/programming/ELABORATION_DATA.md, "The Init equation layer"); FORMAT 4.3: the same
+# export, its format-4.3 data (also the merged-binder list). Each export is checked by
 # its SHA-256. INIT_EXPORT, when set, is an export of that SHA-256 to use instead of a new one
 # (linked; its manifest is written in DIR, never beside it). Needs pinned Lean 4.35.0 (LEAN,
 # never a proxy: scripts/lean_pin.py) and Python 3.
@@ -17,12 +18,12 @@ toolchain=$("$lean" --print-prefix)
 leanexport=${LEANEXPORT:-$toolchain/bin/leanexport}
 case $format in
   4.1) pin=c1b2071a6d2132ace8c4711499f078aab2117d925213d5a222a1fe843a59a179 ;;
-  4.2) pin=cd2dc76ab5fb2b824b2306b06c882d3f0479b80477b8747de1b68ac2fde0e2e3 ;;
-  *) printf 'init-data.sh: unknown format %s (4.1 or 4.2)\n' "$format" >&2; exit 2 ;;
+  4.2|4.3) pin=cd2dc76ab5fb2b824b2306b06c882d3f0479b80477b8747de1b68ac2fde0e2e3 ;;
+  *) printf 'init-data.sh: unknown format %s (4.1, 4.2 or 4.3)\n' "$format" >&2; exit 2 ;;
 esac
 if [ -n "${INIT_EXPORT:-}" ]; then
   ln -s "$(cd "$(dirname "$INIT_EXPORT")" && pwd)/$(basename "$INIT_EXPORT")" "$work/init.ndjson"
-elif [ "$format" = 4.2 ]; then
+elif [ "$format" != 4.1 ]; then
   LEAN="$lean" bash "$here/scripts/export-eqns.sh" "$work/init.ndjson" Init >/dev/null
 else
   PATH="$toolchain/bin:$PATH" "$leanexport" Init >"$work/init.ndjson"
@@ -33,5 +34,5 @@ if [ "$digest" != "$pin" ]; then
   exit 1
 fi
 python3 "$here/scripts/export_manifest.py" "$work/init.ndjson"
-ELAB_FORMAT=$format LEAN="$lean" bash "$here/scripts/export-elab.sh" "$work/init.elab.ndjson" \
+ELAB_FORMAT=$format MERGED_LAYER=1 LEAN="$lean" bash "$here/scripts/export-elab.sh" "$work/init.elab.ndjson" \
   "$work/init.ndjson" Init >/dev/null

@@ -1,0 +1,134 @@
+# Planted faults of simp batch 8, task B2: format 4.3's merged-binder list
+# (src/front/merged-binders.fs), its reader plumbing in elab-data.fs and
+# lib-decode.fs's use of it (a decoded binder's kind Lean's own when the list
+# says the export wrote no other kind at its node).
+
+# ---- merged-binders.fs: the question
+[[fault]]
+id = "b8-merged-own-never"
+file = "src/front/merged-binders.fs"
+old = ''': lf-merged-own? ( e stage -- flag ) mb-active? if mb-own? else drop false then ;'''
+new = ''': lf-merged-own? ( e stage -- flag ) 2drop false ;'''
+test = "$GFORTH tests/front/merged-binders.fs"
+reason = "the list never used: every decoded binder stays the export's, BK.solo's explicit binder unread and t7 refused where Lean accepts it"
+
+[[fault]]
+id = "b8-merged-listed-own"
+file = "src/front/merged-binders.fs"
+old = ''': mb-own? ( e -- flag ) dup mb-walked? if mb-listed? 0= else drop false then ;'''
+new = ''': mb-own? ( e -- flag ) mb-walked? ;'''
+test = "$GFORTH tests/front/merged-binders.fs"
+reason = "a listed node read as Lean's own: BK.expl's type read as BK.impl's implicit binder, BK.zr's explicit kind given to takesImpl's implicit domain"
+
+[[fault]]
+id = "b8-merged-unwalked-own"
+file = "src/front/merged-binders.fs"
+old = ''': mb-walked? ( e -- flag ) dup mb mb-bound @ u< if mb-binder? else drop false then ;'''
+new = ''': mb-walked? ( e -- flag ) mb-binder? ;'''
+test = "$GFORTH tests/front/merged-binders.fs"
+reason = "an expression made after the list was read (never walked by the generator) read as Lean's own"
+
+[[fault]]
+id = "b8-merged-inactive-own"
+file = "src/front/merged-binders.fs"
+old = '''  elab-read-against? elab-format43? and mb mb-whole @ and mb mb-mapped @ and ;'''
+new = '''  elab-read-against? elab-format43? and mb mb-mapped @ and ;'''
+test = "$GFORTH tests/front/merged-binders.fs"
+reason = "a list the generator did not complete used: a merged node it could not see read as Lean's own"
+
+[[fault]]
+id = "b8-merged-unmapped-own"
+file = "src/front/merged-binders.fs"
+old = '''  elab-read-against? elab-format43? and mb mb-whole @ and mb mb-mapped @ and ;'''
+new = '''  elab-read-against? elab-format43? and mb mb-whole @ and ;'''
+test = "$GFORTH tests/front/merged-binders.fs"
+reason = "a list of another export's expression count used (a snapshot's stage, which has no map): unlisted nodes read as Lean's own"
+
+[[fault]]
+id = "b8-merged-other-stage"
+file = "src/front/merged-binders.fs"
+old = '''  elab-read-against? elab-format43? and mb mb-whole @ and mb mb-mapped @ and ;'''
+new = '''  drop elab-format43? mb mb-whole @ and mb mb-mapped @ and ;'''
+test = "$GFORTH tests/front/merged-binders.fs"
+reason = "a list read against one stage used for another's expressions"
+
+[[fault]]
+id = "b8-merged-search-off"
+file = "src/front/merged-binders.fs"
+old = '''  dup mb-records slab-count < if mb-records slab-at @ = else 2drop false then ;'''
+new = '''  dup mb-records slab-count < if 1+ mb-records slab-at @ = else 2drop false then ;'''
+test = "$GFORTH tests/front/merged-binders.fs"
+reason = "the binary search's hit compared with the next entry: a listed node missed"
+
+[[fault]]
+id = "b8-merged-order-unchecked"
+file = "src/front/merged-binders.fs"
+old = ''': mb-next? ( n -- flag ) mb mb-last @ 1+ mb mb-exprs @ within ;'''
+new = ''': mb-next? ( n -- flag ) mb mb-exprs @ u< ;'''
+test = "$GFORTH tests/front/merged-binders.fs"
+reason = "nodes out of order or repeated read: a list the finisher never wrote accepted"
+
+[[fault]]
+id = "b8-merged-beyond"
+file = "src/front/merged-binders.fs"
+old = ''': mb-next? ( n -- flag ) mb mb-last @ 1+ mb mb-exprs @ within ;'''
+new = ''': mb-next? ( n -- flag ) mb mb-last @ < 0= ;'''
+test = "$GFORTH tests/front/merged-binders.fs"
+reason = "a node beyond the export's expressions read (the map's none)"
+
+[[fault]]
+id = "b8-merged-heads-differ"
+file = "src/front/merged-binders.fs"
+old = '''  swap if @ = if outcome-ok else mb-unfit then else ! outcome-ok then ;'''
+new = '''  swap if 2drop outcome-ok else ! outcome-ok then ;'''
+test = "$GFORTH tests/front/merged-binders.fs"
+reason = "records that disagree on exprs or complete read as one list"
+
+[[fault]]
+id = "b8-merged-not-binder"
+file = "src/front/merged-binders.fs"
+old = '''  elab-read-stage export>expr dup mb-binder? if outcome-ok else mb-unfit then ;'''
+new = '''  elab-read-stage export>expr outcome-ok ;'''
+test = "$GFORTH tests/front/merged-binders.fs"
+reason = "a listed node that is no lambda or Pi read: a list of another export's numbering accepted"
+
+[[fault]]
+id = "b8-merged-digest-any"
+file = "src/front/merged-binders.fs"
+old = '''  drop c" digest" elab-member elab-natural? if outcome-ok else elab-malformed then ;'''
+new = '''  2drop outcome-ok ;'''
+test = "$GFORTH tests/front/merged-binders.fs"
+reason = "a digest of another shape (a text, a negative number) read"
+
+[[fault]]
+id = "b8-v43-read-as-42"
+file = "src/front/elab-data.fs"
+old = ''': ed-format-level ( -- level ) ed-v41? 1 and ed-v42? 1 and + ed-v43? 1 and + ;'''
+new = ''': ed-format-level ( -- level ) ed-v41? 1 and ed-v42? 1 and + ;'''
+test = "$GFORTH tests/front/merged-binders.fs"
+reason = "a format-4.3 file read at 4.2's level: its merged_binders record refused as unknown (error 11)"
+
+[[fault]]
+id = "b8-v43-kind-in-42"
+file = "src/front/elab-data.fs"
+old = ''': ed-head-v43 ( index -- flag ) s" 4.3" ed-text= dup elab elab-v43 ! ;'''
+new = ''': ed-head-v43 ( index -- flag ) dup s" 4.2" ed-text= swap s" 4.3" ed-text= or dup elab elab-v43 ! ;'''
+test = "$GFORTH tests/front/merged-binders.fs"
+reason = "format 4.2 read as 4.3: a merged_binders record read in a file whose format does not have it"
+
+# ---- lib-decode.fs: the decoded binder's kind
+[[fault]]
+id = "b8-label-own-never"
+file = "src/front/lib-decode.fs"
+old = '''  dup lbd-kind swap lbd-own? if lf-pres-binder! else lf-pres-library-binder! then ;'''
+new = '''  lbd-kind lf-pres-library-binder! ;'''
+test = "$GFORTH tests/front/menv-run.fs"
+reason = "a decoded binder always the export's: BK.solo's explicit binder, which no other expression shares, unread as Lean's own"
+
+[[fault]]
+id = "b8-label-own-always"
+file = "src/front/lib-decode.fs"
+old = ''': lbd-own? ( e -- flag ) lbd-stage@ lf-merged-own? ;'''
+new = ''': lbd-own? ( e -- flag ) drop true ;'''
+test = "$GFORTH tests/front/menv-run.fs"
+reason = "every decoded binder read as its own (batch 7's M1 again): BK.zr's explicit kind given to takesImpl's implicit domain"

@@ -477,6 +477,14 @@ T{ s" BK.takesImpl" d-of lf-menv-type lf-term-first@ zr-type = -> true }T
 T{ zr-type lf-pres-kind@ zr-type -1 lf-pres-own-kind zr-type lf-pres-lent? -> 0 true false true }T
 T{ zr-type rebuilt swap dup zr-type <> swap dup lf-pres-kind@ rot lf-pres-lent?
    -> outcome-ok true 0 true true }T
+\ With the data's merged-binder list (format 4.3; simp batch 8, B2), read
+\ before the decode: BK.solo's type node stands for no other expression,
+\ so its binder is its own; BK.zr's, node 487, is listed: the export's
+\ (faults b8-label-own-never, b8-label-own-always).
+T{ s" tests/front/binder-merge.ndjson" true lfc-library-open bk-data -> outcome-ok outcome-ok }T
+T{ s" BK.solo" d-of lf-menv-type dup lf-pres-lent? swap lf-pres-kind@ zr-type lf-pres-lent?
+   -> false 0 true true }T
+T{ elab-reset -> }T
 sharing-was lf-term-sharing!
 \ A binder's domain (lf-menv-kinds-in, the induction tactic's fields):
 \ the format-3.2 fixture makes the first field of Nat.rec's succ implicit

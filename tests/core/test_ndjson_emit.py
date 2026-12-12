@@ -64,6 +64,8 @@ NOT_EXPORTS = {
        for path in (ROOT / "tests/front/simp-data").glob("*.elab.ndjson")},
     **{path.relative_to(ROOT).as_posix(): "format 4.2's equation data fixtures (tests/front/test_eqn_data.py)"
        for path in (ROOT / "tests/front/eqn-data").glob("*.elab.ndjson")},
+    **{path.relative_to(ROOT).as_posix(): "format 4.3's merged-binder fixtures (tests/front/test_merged_binders.py)"
+       for path in (ROOT / "tests/front/merged-binders").glob("*.elab.ndjson")},
 }
 SEED = 20261103
 SPELLINGS = int(os.environ.get("LF_REEXPORT_SPELLINGS", "2"))

@@ -664,3 +664,10 @@
 {"forallE":{"binderInfo":"default","body":490,"name":122,"type":487},"ie":499}
 {"ie":500,"lam":{"binderInfo":"default","body":492,"name":122,"type":487}}
 {"thm":{"all":[121],"levelParams":[],"name":121,"type":499,"value":500}}
+{"in":123,"str":{"pre":113,"str":"solo"}}
+{"app":{"arg":307,"fn":459},"ie":501}
+{"app":{"arg":307,"fn":501},"ie":502}
+{"forallE":{"binderInfo":"default","body":502,"name":4,"type":1},"ie":503}
+{"app":{"arg":307,"fn":482},"ie":504}
+{"ie":505,"lam":{"binderInfo":"default","body":504,"name":4,"type":1}}
+{"thm":{"all":[123],"levelParams":[],"name":123,"type":503,"value":505}}

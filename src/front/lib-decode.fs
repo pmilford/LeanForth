@@ -78,6 +78,7 @@ require ../core/annotations.fs
 require ../import/stage.fs
 require ./dag-walk.fs
 require ./elab-data.fs
+require ./merged-binders.fs
 
 \ Sources of nodes. Two families are decoded by the same walks: the
 \ stage's tier (a library declaration's type, value and rules) and
@@ -353,14 +354,19 @@ end-structure
 \ A binder named as the tier names it when its node has no name yet, its
 \ kind the tag's offset (Lean's BinderInfo; a let's lambda: 0), marked as
 \ the export's: lean4export may have written one node for binders of
-\ different kinds, so it is never read as the binder's own
-\ (binder-table.fs's lf-pres-library-binder!; review of simp batch 7, M1).
+\ different kinds, so it is not read as the binder's own (binder-table.fs's
+\ lf-pres-library-binder!; review of simp batch 7, M1), unless the data's
+\ merged-binder list says the export wrote no other kind at e
+\ (front/merged-binders.fs's lf-merged-own?, format 4.3: simp batch 8, B2).
 : lbd-unnamed? ( term -- flag ) lf-pres-binder@ if 2drop false else true then ;
-: lbd-label ( term name kind -- outcome )
-  rot dup lbd-unnamed? if -rot lf-pres-library-binder! else drop 2drop outcome-ok then ;
 : lbd-kind ( e -- kind ) lbd-tag dup binder-tag? if tag-lam - 3 and else drop 0 then ;
+: lbd-own? ( e -- flag ) lbd-stage@ lf-merged-own? ;
+: lbd-mark ( term name e -- outcome )
+  dup lbd-kind swap lbd-own? if lf-pres-binder! else lf-pres-library-binder! then ;
+: lbd-label ( term name e -- outcome )
+  rot dup lbd-unnamed? if -rot lbd-mark else drop 2drop outcome-ok then ;
 : lbd-named ( term e -- term outcome )
-  dup lbd-kind >r lbd-tier expr-payload@ lf-libdec-run-name
+  dup >r lbd-tier expr-payload@ lf-libdec-run-name
   ok-then? 0= if r> drop exit then over swap r> lbd-label ;
 \ An mdata expression (Lean's exporter writes none unless asked).
 : lbd-no-mdata ( e -- -1 outcome ) drop outcome-unsupported no-result ;

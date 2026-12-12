@@ -198,8 +198,8 @@ reason = "binder j of the rest read as the head's binder k+j, not k+1+j: at HAdd
 [[fault]]
 id = "b7fix2-decoded-own"
 file = "src/front/lib-decode.fs"
-old = '''  rot dup lbd-unnamed? if -rot lf-pres-library-binder! else drop 2drop outcome-ok then ;'''
-new = '''  rot dup lbd-unnamed? if -rot lf-pres-binder! else drop 2drop outcome-ok then ;'''
+old = '''  dup lbd-kind swap lbd-own? if lf-pres-binder! else lf-pres-library-binder! then ;'''
+new = '''  lbd-kind lf-pres-binder! ;'''
 test = "$GFORTH tests/front/front.fs"
 reason = "a decoded binder's kind taken as its own: BK.takesImpl's domain, the export's node of BK.zr's type, read as explicit, and myid BK.takesImpl BK.zr accepted where pinned Lean refuses it"
 

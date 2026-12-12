@@ -8,7 +8,8 @@ keys the Mathlib slice's cache (scripts/mathlib-slice.py).
 scripts/export-elab.sh runs it for ELAB_FORMAT=4 or 4.1 beside
 export_elab.lean and hands both outputs to scripts/export_elab.py.
 
-Usage: lean --run scripts/export_simp.lean MODULE...
+Usage: lean --run scripts/export_simp.lean [--format=4.2 | --export [--layer-only]
+  | --merged-binders [--layer]] MODULE... [-- NAME...]
 
 It imports the modules and writes, on standard output, one JSON object per
 line: first {"lean": {"githash": ..., "version": ...}, "modules": [...],
@@ -471,10 +472,14 @@ def allRecords (format42 : Bool) : MetaM (Array Json) := do
   if !format42 then return base
   return base ++ realizedRecords42 r ++ (← extRecords env) ++ backwardDefeqRecords env
 
+/-- The library's constants as leanexport lists them (LeanExport/Basic.lean:466). -/
+def libraryNames (env : Environment) : List Name :=
+  env.constants.toList.map Prod.fst |>.filter (!·.isInternal)
+
 /-- The export (--export): the library's constants as leanexport lists
 them, unless layerOnly, then the layer's; timings and counts on stderr. -/
 def writeExport (layerOnly : Bool) : MetaM Unit := do
-  let library := (← getEnv).constants.toList.map Prod.fst |>.filter (!·.isInternal)
+  let library := libraryNames (← getEnv)
   let t0 ← IO.monoMsNow
   let r ← realizeAll false
   let env ← getEnv
@@ -496,11 +501,140 @@ def writeExport (layerOnly : Bool) : MetaM Unit := do
     realized in {t1 - t0} ms, written in {t2 - t1} ms"
   IO.eprintln s!"export_simp --export: private instances: {privateInstances env |>.toList}"
 
+/-! ## Merged binders (--merged-binders, format 4.3; simp batch 8, task B2;
+docs/programming/ELABORATION_DATA.md, "Format 4.3: the merged binders")
+
+lean4export numbers expressions by Lean's BEq Expr (Expr.eqv, which ignores
+binder names and kinds, LeanExport/Basic.lean:101-110), so one node of the
+export may stand for expressions of different binder kinds, and the kind
+it writes is the first one's. The export is made again here into a stream
+that drops it, with the same constants in the same order, so that every
+node gets the number the file gives it; then every expression the exporter
+wrote (each constant's parts, as dumpConstant writes them) is walked with
+its own binder kinds, and a pi or lambda node is listed when one of its
+expressions has a kind (or a tag) other than the one the file writes. -/
+
+/-- A stream that drops whatever is written to it. -/
+def nullStream : IO.FS.Stream :=
+  { flush := pure (), read := fun _ => pure .empty, write := fun _ => pure (),
+    getLine := pure "", putStr := fun _ => pure (), isTty := pure false }
+
+/-- The exporter's state after it wrote names, each with its dependencies,
+as dumpEnv does (Basic.lean:463-472), its output dropped. -/
+def exportState (env : Environment) (names : List Name) : IO LeanExport.State := do
+  let out ← IO.setStdout nullStream
+  try
+    LeanExport.M.run env do
+      LeanExport.initState env
+      for c in names do
+        modify fun st => { st with noMDataExprs := {} }
+        LeanExport.dumpConstant c
+      get
+  finally
+    let _ ← IO.setStdout out
+
+/-- A node's code: its tag times 4 plus its binder kind (0 for a node of
+no binder), as scripts/export_simp.py reads it from the file. -/
+def binderCode : BinderInfo → UInt8
+  | .default => 0 | .implicit => 1 | .strictImplicit => 2 | .instImplicit => 3
+def exprCode : Expr → UInt8
+  | .bvar .. => 0 | .sort .. => 4 | .const .. => 8 | .app .. => 12
+  | .lam _ _ _ bi => 16 + binderCode bi | .forallE _ _ _ bi => 20 + binderCode bi
+  | .letE .. => 24 | .lit (.natVal _) => 28 | .lit (.strVal _) => 32 | .proj .. => 36
+  | .mdata .. => 40 | _ => 44
+
+/-- Every node's code, by its number: the expression the exporter keyed. -/
+def nodeCodes (ids : Std.HashMap Expr Nat) : Array UInt8 := Id.run do
+  let mut codes := Array.replicate ids.size (255 : UInt8)
+  for (e, k) in ids do codes := codes.set! k (exprCode e)
+  return codes
+
+/-- FNV-1a over the codes, which the finisher computes from the file. -/
+def codesDigest (codes : Array UInt8) : UInt64 :=
+  codes.foldl (fun h c => (h ^^^ c.toUInt64) * 1099511628211) 14695981039346656037
+
+/-- An expression compared with its binder names and kinds (Expr.equal). -/
+structure Exact where
+  e : Expr
+instance : BEq Exact := ⟨fun a b => a.e.equal b.e⟩
+instance : Hashable Exact := ⟨fun a => hash a.e⟩
+
+structure MergeWalk where
+  memo : Std.HashMap Exact Expr := {}
+  merged : Std.HashSet Nat := {}
+  missing : Nat := 0
+
+/-- The expression the exporter keys for e (its removeMData, Basic.lean:
+147-170: mdata dropped, a let's nonDep false), e's own binder kinds kept;
+each pi and lambda of e compared with its node's code (missing: a binder
+the export has no node for). -/
+partial def mergeWalk (ids : Std.HashMap Expr Nat) (codes : Array UInt8) (e : Expr) :
+    StateM MergeWalk Expr := do
+  if let some n := (← get).memo[Exact.mk e]? then return n
+  let go := mergeWalk ids codes
+  let n ← match e with
+    | .mdata _ b => go b
+    | .app f a => pure (e.updateApp! (← go f) (← go a))
+    | .lam _ d b _ => pure (e.updateLambdaE! (← go d) (← go b))
+    | .forallE _ d b _ => pure (e.updateForallE! (← go d) (← go b))
+    | .letE _ d v b _ => pure (e.updateLet! (← go d) (← go v) (← go b) false)
+    | .proj _ _ x => pure (e.updateProj! (← go x))
+    | _ => pure e
+  if e.isLambda || e.isForall then
+    match ids[n]? with
+    | some k => if codes[k]? != some (exprCode e) then
+                  modify fun s => { s with merged := s.merged.insert k }
+    | none => modify fun s => { s with missing := s.missing + 1 }
+  modify fun s => { s with memo := s.memo.insert (Exact.mk e) n }
+  return n
+
+/-- The expressions dumpConstant writes of a constant (Basic.lean:252-416). -/
+def writtenParts : ConstantInfo → List Expr
+  | .defnInfo v => [v.type, v.value] | .thmInfo v => [v.type, v.value]
+  | .opaqueInfo v => [v.type, v.value] | .recInfo v => v.type :: v.rules.map (·.rhs)
+  | c => [c.type]
+
+/-- The merged_binders records of the export of names: the nodes listed,
+ascending, at most 4096 a record, each with the export's node count, the
+codes' digest and whether every binder was paired with a node (complete). -/
+def mergedRecords (env : Environment) (names : List Name) : IO (Array Json) := do
+  let st ← exportState env names
+  let codes := nodeCodes st.visitedExprs
+  let mut w : MergeWalk := {}
+  for c in st.visitedConstants.toList do
+    if let some ci := env.find? c then
+      unless ci.isUnsafe do
+        for e in writtenParts ci do
+          w := ((mergeWalk st.visitedExprs codes e).run w).2
+  let nodes := w.merged.toArray.qsort (· < ·)
+  IO.eprintln s!"export_simp --merged-binders: {codes.size} nodes, {nodes.size} merged, \
+    {w.missing} binders with no node, {st.visitedConstants.size} constants"
+  let head := [("exprs", toJson codes.size), ("digest", toJson (codesDigest codes).toNat),
+               ("complete", toJson (w.missing == 0))]
+  let chunks := (List.range ((nodes.size + 4095) / 4096)).map fun i =>
+    nodes.extract (i * 4096) ((i + 1) * 4096)
+  let chunks := if chunks.isEmpty then [#[]] else chunks
+  return chunks.toArray.map fun ns => record "merged_binders" (head ++ [("nodes", toJson ns)])
+
+/-- With the flag merged-binders: the export is the library's (leanexport's),
+with the flag layer the equation layer's (writeExport's names), or the names given. -/
+def mergedNames (layer : Bool) (listed : List Name) : MetaM (List Name) := do
+  if !listed.isEmpty then return listed
+  let library := libraryNames (← getEnv)
+  if !layer then return library
+  let r ← realizeAll false
+  return library ++ (layerNames r (← getEnv)).toList
+
 def main (args : List String) : IO UInt32 := do
+  let (args, listed) := match args.splitOn "--" with
+    | [a] => (a, [])
+    | a :: g :: _ => (a, g.map String.toName)
+    | [] => ([], [])
   let (flags, mods) := args.partition (·.startsWith "--")
-  let known := ["--format=4.2", "--export", "--layer-only"]
+  let known := ["--format=4.2", "--export", "--layer-only", "--merged-binders", "--layer"]
   if mods.isEmpty || flags.any (!known.contains ·) then
-    IO.eprintln "usage: lean --run scripts/export_simp.lean [--format=4.2 | --export [--layer-only]] MODULE..."
+    IO.eprintln "usage: lean --run scripts/export_simp.lean [--format=4.2 | --export [--layer-only] \
+      | --merged-binders [--layer]] MODULE... [-- NAME...]"
     return 2
   let modules := mods.toArray.map String.toName
   initSearchPath (← findSysroot)
@@ -513,6 +647,17 @@ def main (args : List String) : IO UInt32 := do
                               maxHeartbeats := 0 }
   if flags.contains "--export" then
     let _ ← (writeExport (flags.contains "--layer-only")).toIO ctx { env }
+    return 0
+  if flags.contains "--merged-binders" then
+    let (names, s, _) ← (mergedNames (flags.contains "--layer") listed).toIO ctx { env }
+    let records ← mergedRecords s.env names
+    let out ← IO.getStdout
+    out.putStrLn <| Json.compress <| Json.mkObj
+      [("lean", Json.mkObj [("githash", Json.str Lean.githash),
+                            ("version", Json.str Lean.versionString)]),
+       ("modules", Json.arr (modules.map fun m => Json.str m.toString)),
+       ("simp", Json.bool true)]
+    for r in records do out.putStrLn r.compress
     return 0
   let (records, _, _) ← (allRecords (flags.contains "--format=4.2")).toIO ctx { env }
   let out ← IO.getStdout

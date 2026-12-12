@@ -27,10 +27,12 @@ require ../front/level-normalize.fs
 require ../front/lib-decode.fs
 require ../front/meta-env.fs
 \ Simp's elaboration data (format 4's congr kind; plan FE9 slice SD-a;
-\ format 4.1's default simp set, simp group 4).
+\ format 4.1's default simp set, simp group 4; 4.2's equation data; 4.3's
+\ merged-binder list, which lib-decode.fs above loads already).
 require ../front/simp-data.fs
 require ../front/simp-set-data.fs
 require ../front/eqn-data.fs
+require ../front/merged-binders.fs
 require ../front/term-find.fs
 require ../front/unfold.fs
 require ../front/whnf.fs

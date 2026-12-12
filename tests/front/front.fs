@@ -1092,13 +1092,25 @@ T{ s" theorem t1 True := ' BK.zr BK.takesImpl end t1" text-code -> 133 }T
 \ b7fix2-decoded-own). So is BK.zr's own explicit binder reached the same
 \ way (t3, which Lean accepts: the cost of a kind the data does not
 \ give); myid's binders, written in the text, are their own (t4).
+\ The data is of format 4.3 since simp batch 8 (B2): its merged-binder
+\ list names node 487, BK.zr's type and takesImpl's domain, as merged, so
+\ both stay the export's (t3: 136); takesImpl's own type node is no other
+\ expression's, so its explicit binder is Lean's own and t2 reaches
+\ Lean's implicit lambda at BK.zr, which LeanForth does not support yet
+\ (plan FE2): 133, still refused, as by Lean (136 without the list:
+\ fault b8-merged-listed-own). BK.solo's type node is no other
+\ expression's: its explicit binder is its own and t7 is accepted, as
+\ by Lean (136 without the list; faults b8-merged-own-never,
+\ b8-label-own-never).
 : myid+ ( -- ) text0 s" theorem myid Prop implicit: P P explicit: h P := h end myid " text+ ;
 myid+ s" theorem t2 True := ' myid ' BK.takesImpl $ ' BK.zr $ end t2" text+
-T{ text$ text-code -> 136 }T
+T{ text$ text-code -> 133 }T
 myid+ s" theorem t3 Nat.zero Nat.zero = := ' myid ' BK.zr $ Nat.zero $ end t3" text+
 T{ text$ text-code -> 136 }T
 myid+ s" theorem t4 True := ' myid True.intro $ end t4" text+
 T{ text$ text-code -> 0 }T
+myid+ s" theorem t7 Nat.zero Nat.succ Nat.zero Nat.succ = := ' myid ' BK.solo $ Nat.zero $ end t7"
+text+ T{ text$ text-code -> 0 }T
 \ The same merge through a local (re-check R1 of simp batch 7): intro n
 \ on BK.takesImpl's goal, the export's node ∀ (n), n = n, then revert n.
 \ Before, n's local took the node's explicit kind as its own and revert

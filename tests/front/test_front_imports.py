@@ -59,6 +59,10 @@ ALLOWED = {
     "stage-by-name": "the name-to-declaration array, read",
     "resolution": "what a constant of a name resolves to, read",
     "stage-sealed?": "whether the stage is sealed",
+    # front/merged-binders.fs (format 4.3): the export's expressions' records.
+    "export>expr": "an export expression's record in the tier (the map, read)",
+    "stage-expr-map": "the map of export expressions, its count read",
+    "stage-continued": "whether the stage's reads continue a tier, read",
     "kind-def": "a kind code", "kind-thm": "a kind code",
     # import/manifest.fs: a manifest's digest (elab-data.fs binds the data
     # to it) and its JSON readers, functions of their arguments.

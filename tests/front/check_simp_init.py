@@ -41,7 +41,7 @@ WORK a folder for the texts and the runs.
    (twins.lean's dump, lean-terms.txt), node for node, and with its helper theorems. A case with a "\\ Needs: eqns" line
    (it uses a lemma or helper only Init's equation layer exports: case u8_lt meets
    UInt8.lt_irrefl, whose proof UInt8.lt_irrefl._simp_1 the plain export lacks) is held to
-   its Expect line only with that layer (DATA of format 4.2, SIMP_INIT_EQNS=1); without it,
+   its Expect line only with that layer (DATA of format 4.2 or 4.3, SIMP_INIT_EQNS=1); without it,
    it must stop with error 99. And DATA's simproc records must be
    tests/front/simp-data/init-simprocs.fs's (each a row of simp/simprocs/guards.fs's table or
    a port): a new Lean's simproc fails the run.
@@ -218,9 +218,10 @@ def expected(text, eqns):
 
 
 def eqns_data(data):
-    """Whether DATA is the data of Init with its equation layer: its header's format 4.2."""
+    """Whether DATA is the data of Init with its equation layer: its header's format 4.2 or
+    4.3 (also the merged-binder list)."""
     with open(data, encoding="utf-8") as lines:
-        return json.loads(lines.readline())["elab_data"]["format_version"] == "4.2"
+        return json.loads(lines.readline())["elab_data"]["format_version"] in ("4.2", "4.3")
 
 
 def add_cases(work, eqns):

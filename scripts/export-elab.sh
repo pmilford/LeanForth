@@ -8,14 +8,18 @@
 # ELAB_FORMAT=4, format 4: also the @[congr] lemmas and defeq tags simp reads,
 # docs/design/SIMP_DATA.md section 3, slice SD-a of docs/design/TACTIC_SIMP.md;
 # with ELAB_FORMAT=4.1, format 4.1: also the congruence theorems Lean
-# realized in the library, slice SD-b). The simp records are
+# realized in the library, slice SD-b; with ELAB_FORMAT=4.2, also the equation
+# data; with ELAB_FORMAT=4.3, also the merged-binder list of export_simp.lean
+# --merged-binders, run on the export's constants: those of MODULE..., the
+# NAME... given to scripts/export.sh after --, or with MERGED_LAYER=1 those of
+# scripts/export-eqns.sh, Init and its equation layer). The simp records are
 # scripts/export_simp.lean's, whose output joins export_elab.lean's under
 # its header (which says "simp": true) before the finisher reads both.
 # A development tool, run when a library is exported, like scripts/export.sh
 # (owner decision of 2026-11-12, "Front-end syntax", answer 8); a user who
 # only checks LeanForth text needs no Lean.
 #
-# Usage: scripts/export-elab.sh OUTPUT EXPORT MODULE...
+# Usage: scripts/export-elab.sh OUTPUT EXPORT MODULE... [-- NAME...]
 #   EXPORT is the export made by scripts/export.sh for the same modules,
 #   with its manifest beside it (its SHA-256 goes into OUTPUT's header).
 #   Writes OUTPUT only when both steps succeed (OUTPUT.partial first), then
@@ -33,7 +37,7 @@ set -eu
 here=$(cd "$(dirname "$0")/.." && pwd)
 lean=${LEAN:-$here/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/lean}
 if [ $# -lt 3 ]; then
-  sed -n '14,19p' "$0" >&2
+  sed -n '18,23p' "$0" >&2
   exit 2
 fi
 output=$1
@@ -42,8 +46,8 @@ shift 2
 case ${ELAB_FORMAT:-3} in
   3) simp= ;;
   4|4.1) simp=yes; simp_flag= ;;
-  4.2) simp=yes; simp_flag=--format=4.2 ;;
-  *) printf 'ELAB_FORMAT is 3, 4, 4.1 or 4.2, not %s\n' "$ELAB_FORMAT" >&2; exit 2 ;;
+  4.2|4.3) simp=yes; simp_flag=--format=4.2 ;;
+  *) printf 'ELAB_FORMAT is 3, 4, 4.1, 4.2 or 4.3, not %s\n' "$ELAB_FORMAT" >&2; exit 2 ;;
 esac
 
 # Never run an elan proxy, nor anything not known to be a toolchain's Lean
@@ -64,12 +68,18 @@ toolchain=$("$lean" --print-prefix)
 raw=$(mktemp)
 simp_raw=$(mktemp)
 joined=$(mktemp)
-trap 'rm -f "$raw" "$simp_raw" "$joined"' EXIT   # only this script's own temporary files
+merged_raw=$(mktemp)
+trap 'rm -f "$raw" "$simp_raw" "$joined" "$merged_raw"' EXIT   # only this script's own temporary files
+modules=()   # MODULE...: the arguments before --
+for arg in "$@"; do
+  [ "$arg" = -- ] && break
+  modules+=("$arg")
+done
 PATH="$toolchain/bin:$PATH" "$lean" -DwarningAsError=true --run \
-  "$here/scripts/export_elab.lean" "$@" >"$raw"
+  "$here/scripts/export_elab.lean" "${modules[@]}" >"$raw"
 if [ -n "$simp" ]; then
   PATH="$toolchain/bin:$PATH" "$lean" -DwarningAsError=true --run \
-    "$here/scripts/export_simp.lean" ${simp_flag:+"$simp_flag"} "$@" >"$simp_raw"
+    "$here/scripts/export_simp.lean" ${simp_flag:+"$simp_flag"} "${modules[@]}" >"$simp_raw"
   # Both programs ran on the same modules with the same Lean: the simp
   # header is the plain one with "simp": true last (Lean sorts the keys).
   # The key's name comes from a variable: a quoted folder name on this line would
@@ -79,7 +89,16 @@ if [ -n "$simp" ]; then
     printf 'export_elab.lean and export_simp.lean disagree on Lean or the modules\n' >&2
     exit 1
   fi
-  { head -n 1 "$simp_raw"; tail -n +2 "$raw"; tail -n +2 "$simp_raw"; } >"$joined"
+  if [ "${ELAB_FORMAT:-3}" = 4.3 ]; then
+    PATH="$toolchain/bin:$PATH" "$lean" -DwarningAsError=true --run \
+      "$here/scripts/export_simp.lean" --merged-binders ${MERGED_LAYER:+--layer} "$@" >"$merged_raw"
+    if [ "$(head -n 1 "$merged_raw")" != "$(head -n 1 "$simp_raw")" ]; then
+      printf 'export_simp.lean --merged-binders disagrees on Lean or the modules\n' >&2
+      exit 1
+    fi
+  fi
+  { head -n 1 "$simp_raw"; tail -n +2 "$raw"; tail -n +2 "$simp_raw"; tail -n +2 "$merged_raw"; } \
+    >"$joined"
   cp "$joined" "$raw"
 fi
 # Formats 4 and 4.1 are finished by export_simp.py, which hands every record

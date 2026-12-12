@@ -11,7 +11,8 @@
 # of that SHA-256 to use instead of a new one (its manifest is copied, never written).
 # SIMP_INIT_EQNS=1 runs the same on Init with its equation layer (simp family, data piece D):
 # the export scripts/export-eqns.sh writes (Init's, then the realized equations, matcher
-# templates and the library's _simp_N helpers; its own SHA-256), its format-4.2 data, and
+# templates and the library's _simp_N helpers; its own SHA-256), its format-4.3 data (4.2's
+# and the merged-binder list, simp batch 8), and
 # SNAPSHOT that export's snapshot (bin/leanforth check --save-snapshot S on it;
 # docs/programming/ELABORATION_DATA.md, "The Init equation layer").
 # Without the snapshot a user's run says SKIPPED, NOT RUN and exits 0; a recorded run
@@ -33,7 +34,7 @@ lean=$(python3 "$(dirname "$0")/../../scripts/lean_pin.py" pinned)   # $LEAN or 
 toolchain=$("$lean" --print-prefix)
 format=4.1
 if [ "${SIMP_INIT_EQNS:-}" = 1 ]; then
-  format=4.2
+  format=4.3
 fi
 work=$(mktemp -d)
 names="init.ndjson init.ndjson.manifest.json init.elab.ndjson lean.ndjson"
