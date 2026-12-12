@@ -96,7 +96,8 @@ require ./elab-pending.fs
   co-typed ok-then? 0= if nip false exit then
   co-fits ok-then? 0= if nip nip false exit then
   if 2drop outcome-ok true else swap 2>r dup 2r> co-none false then ;
-: co-verdict ( outcome fits? code -- outcome ) swap if drop else co-mismatch then ;
+\ The mismatch's code when e did not fit, else 0 (no code is 0).
+: co-verdict ( outcome fits? code -- outcome ) swap 0= and ?dup if co-mismatch then ;
 : lf-elab-ensure-as ( e expected code -- e outcome )
   over 0< if 2drop outcome-ok exit then >r co-checked r> co-verdict ;
 : lf-elab-ensure ( e expected -- e outcome ) lfa-e-elab-mismatch lf-elab-ensure-as ;

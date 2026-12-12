@@ -143,6 +143,8 @@
 218	1	lean	Invalid rewrite argument: Expected an equality or iff proof or definition name, but
 219	1	lean	Invalid rewrite argument: The pattern to be substituted is a metavariable
 220	1	lean	Occurs check failed: Expression
+221	1	lean	Type mismatch
+222	1	lean	Application type mismatch
 300	6	-	out of room: a Forth stack, the dictionary or the heap, with its THROW code
 458	1	-	this list is never closed: its closing word (], >> or ⟩) is missing
 455	1	lean	Unknown identifier

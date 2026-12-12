@@ -93,9 +93,9 @@ end-structure
 : mb-exprs? ( n -- flag ) mb mb-exprs @ = ;
 \ The walk: a tier tag's code (export_simp.lean's exprCode: the export's
 \ tag times 4 plus a binder's kind; 44 for a tag no export node has).
-here 44 c, 0 c, 4 c, 8 c, 12 c, 16 c, 17 c, 18 c, 19 c, 20 c, 21 c, 22 c, 23 c,
-  24 c, 24 c, 36 c, 28 c, 32 c, 44 c, 44 c, 40 c, align constant mb-codes
-: mb-code ( e stage -- c ) stage-tier expr-tag@ mb-codes + c@ ;
+here 44 , 0 , 4 , 8 , 12 , 16 , 17 , 18 , 19 , 20 , 21 , 22 , 23 ,
+  24 , 24 , 36 , 28 , 32 , 44 , 44 , 40 , constant mb-codes
+: mb-code ( e stage -- c ) stage-tier expr-tag@ cells mb-codes + @ ;
 : mb-mix ( e stage -- outcome )
   mb-code mb mb-sum tuck @ swap fnv64-step swap ! 1 mb mb-count +! outcome-ok ;
 : mb-walk ( stage -- )

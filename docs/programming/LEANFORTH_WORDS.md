@@ -526,8 +526,8 @@ internal fault of LeanForth, exit 5 (review N1 of 2026-11-18).
 | 218 | invalid | Invalid rewrite argument: Expected an equality or iff proof or definition name, but |
 | 219 | invalid | Invalid rewrite argument: The pattern to be substituted is a metavariable |
 | 220 | invalid | Occurs check failed: Expression |
-| 221 | invalid | Type mismatch (ensureHasType: a proposition expected, its whnfR no pi, and the CoeT search finds no coercion; `src/front/coerce.fs`, batch 10) |
-| 222 | invalid | Application type mismatch (the same for an argument: Lean's ensureArgType) |
+| 221 | invalid | Type mismatch |
+| 222 | invalid | Application type mismatch |
 | 300 | full | out of room: a Forth stack, the dictionary or the heap, with its THROW code |
 | 458 | invalid | this list is never closed: its closing word (], >> or ⟩) is missing |
 | 455 | invalid | Unknown identifier |
