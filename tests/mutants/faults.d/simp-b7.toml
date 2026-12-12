@@ -271,7 +271,7 @@ reason = "mkBinding wrote a lent local's binder as its own: intro then revert on
 [[fault]]
 id = "b7fix3-local-kind-unlent"
 file = "src/front/telescope.fs"
-old = '''  dup lf-pres-kind@ if swap lf-pres-lent? lf-local-lent and + true else drop false then ;'''
+old = '''  dup lf-pres-kind@ if swap lf-pres-lent? lf-local-lent and or true else drop false then ;'''
 new = '''  dup lf-pres-kind@ if nip true else drop false then ;'''
 test = "$GFORTH tests/front/front.fs"
 reason = "a local made from a library binder took the node's kind with no lent flag: intro's n its own explicit, revert wrote it so, exact BK.zr accepted"

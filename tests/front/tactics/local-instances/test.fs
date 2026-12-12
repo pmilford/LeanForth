@@ -162,6 +162,12 @@ lf-tac-forget
 : hdt ( -- c-addr u ) s" Nat explicit: a Nat explicit: b True Decidable explicit: d a b = explicit: h a b =" ;
 T{ hh s" True Decidable instDecidableTrue by-let: e True Decidable by-have-by: f by-infer-instance by-end ' h by-exact"
    tactic-ran -> 0 }T   lf-tac-forget
+\ A let local of a class with NO global instance is an instance (review of batch 7, round 3,
+\ R1: fault sm1-local-instance-let-unmarked survived): let accepted, the have twin refused.
+T{ hh s" Nat Inhabited 5 Inhabited.mk by-let: e Inhabited.default 5 = by-have-by: k by-rfl by-end ' h by-exact"
+   tactic-ran -> 0 }T   lf-tac-forget
+T{ hh s" Nat Inhabited 5 Inhabited.mk by-have: e Inhabited.default 5 = by-have-by: k by-rfl by-end ' h by-exact"
+   tactic-ran -> 97 }T   lf-tac-forget
 T{ hh s" True Decidable instDecidableTrue by-have: e True Decidable.decide Bool.true = by-have-by: k by-rfl by-end ' h by-exact"
    tactic-ran -> 97 }T   lf-tac-forget
 T{ s" Nat explicit: a Nat explicit: b ' Eq instDecidableTrue $ Exists explicit: h2 a b = explicit: h a b ="

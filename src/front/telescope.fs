@@ -145,7 +145,7 @@ require ./meta-must.fs
 \ it is the export's (lf-pres-lent?), which mkBinding writes back as the
 \ export's (tl-named).
 : lf-binder-local-kind ( pi -- bi true | false )
-  dup lf-pres-kind@ if swap lf-pres-lent? lf-local-lent and + true else drop false then ;
+  dup lf-pres-kind@ if swap lf-pres-lent? lf-local-lent and or true else drop false then ;
 
 \ ---- withLocalDecl.
 \ The local of fvar, named name, of kind flags, a local instance when its
