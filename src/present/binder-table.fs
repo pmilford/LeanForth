@@ -159,7 +159,7 @@ end-structure
   if dup lf-pterm-name @ swap lf-pterm-kind @ true else drop false then ;
 : lf-pres-marked@ ( term -- name kind' true | false )
   dup lf-term-input? if lf-pres-input-marked@ else lf-pres-entry@ then ;
-: lf-pres-unmarked ( kind' -- kind ) lf-binder-export 1- and ;
+: lf-pres-unmarked ( kind' -- kind ) lf-binder-export mod ;
 : lf-pres-binder@ ( term -- name kind true | false )
   lf-pres-marked@ if lf-pres-unmarked true else false then ;
 \ The binder's name and kind, or the anonymous name and default binder
