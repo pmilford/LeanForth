@@ -197,8 +197,10 @@ reported there, and the reader builds a tree of steps that runs later, so a quot
 Three things that trip a first attempt. A tactic needs `:= by`; a bare `:=` before a tactic is error 81. A
 binder word inside the statement belongs to the next `∀`, `fun` or `∃`; one that none closes before `:=` is a
 parameter of the theorem ([Binders inside terms](#binders-inside-terms)). When
-the goal is a negation `¬ p`, `' k by-exact` closes it only with a `k : ¬ p` (since simp batch 7; 133
-before); from a `k` that contradicts it use `' k by-absurd`, or `by-contra[ h ]` and go on from `h`. The line that gives your theorem's verdict is `NAME: accepted`; the lines
+the goal is a negation `¬ p`, `' k by-exact` is not supported yet (133: the arrow `p → False` comes from
+the library's `Not`, whose binder kind the export may have merged with another's; simp batch 7 read it, its
+review's M1 refused it again); from a `k` that contradicts it use `' k by-absurd`, or `by-contra[ h ]` and go on
+from `h`. The line that gives your theorem's verdict is `NAME: accepted`; the lines
 before it are the library's declarations, and a file stops at its first error.
 
 ## Reading this reference
@@ -1528,7 +1530,9 @@ on decide's slice of Init (`--env tests/front/decide-slice.ndjson
   head is no hypothesis (`' Nat.le_refl a $`) is 447. A hypothesis
   applied to a term inside a tactic's text is not supported yet (87; a
   hypothesis `¬ p` applied to a proof of `p`, `' h ' h2 $ by-specialize`,
-  is accepted since simp batch 7, `x-sp-not.lf`, 136 before); a
+  is 136, `x-sp-not.lf`: the arrow is the library's `Not`, whose binder
+  kind is the export's, never read as its own since the review of simp
+  batch 7, M1); a
   `∀` or `→` hypothesis is used by `by-apply`. As in Lean, a name means the newest
   hypothesis of that name in the goal: after `by-specialize` the new `h`,
   and every hypothesis after it, reverted and introduced again, under its
@@ -1868,9 +1872,10 @@ An "if and only if" from its two directions (a = b ↔ b = a):
 Narrower than Lean (each an answer, never a wrong acceptance): a ⟨ ⟩
 where Lean postpones its elaboration (no expected type, or one that is a
 metavariable's application, for instance an operand of `+`): 132; an
-expected type that is a pi of an implicit or instance binder: 133 (a
-negation, whose binder is explicit, gives Lean's 463 "not an inductive
-type" since simp batch 7, `x-anon-pi.lf`); an item of another type: 131, unsupported, with the text "not supported yet: a coercion (plan FE4)", because
+expected type that is a pi of an implicit or instance binder: 133 (so is
+a negation, whose arrow is the library's `Not`, of a kind the export may
+have merged: `x-anon-pi.lf`, where Lean says 463 "not an inductive
+type"); an item of another type: 131, unsupported, with the text "not supported yet: a coercion (plan FE4)", because
 Lean tries a coercion before it reports its application type mismatch and LeanForth has none yet (the theorem is
 not accepted); a private constructor: 139; a type longer
 than 30 characters in the message: Lean indents it on its own line,
@@ -2871,9 +2876,9 @@ b >> ]`, even for a later name or `_` pattern), is refused with
 LeanForth's 76, whose text "malformed elaboration: a term that is no
 node, or a value unfit for the declaration" here means "no hypothesis of
 that name in this goal", where Lean says "Unknown identifier" (plan NR);
-471 on a function type (`h : ¬ a = b`) prints Lean's message, "`h : a = b
-→ False` is not an inductive datatype", since simp batch 7 read the
-arrow's binder kind (136 before; `x-not-inductive.lf`).
+471's message on a function type needs binder kinds (136, plan FE2:
+`h : ¬ a = b`'s arrow is the library's `Not`, whose kind is the export's;
+`x-not-inductive.lf`).
 
 ### D.9 `by-subst`, `by-subst[ ]`, `by-subst-vars`, `rfl`, `by-rintro[ ]`: substitution
 
@@ -3497,9 +3502,9 @@ an answer found without a local is not reused under one. Lean then
 refuses `(d : Decidable True) : decide True = true := by rfl`, since
 `decide True` with `d` does not reduce; LeanForth's `by-rfl` answers not
 supported yet there (93). Not supported yet: a goal that is itself a pi
-class problem, such as `DecidableEq α` (117: the search does not take a
-pi problem yet; its binders are explicit, so no implicit lambda since
-simp batch 7, 133 before), and a binder named `__x` (139). Examples
+class problem, such as `DecidableEq α` (133: its pi is the library's,
+whose binder kinds are the export's, so the implicit-lambda test stops
+first; the search would then answer 117), and a binder named `__x` (139). Examples
 (`tests/front/tactics/local-instances/`, each term equal to pinned Lean's):
 
 | Mathematics | LeanForth | Lean |

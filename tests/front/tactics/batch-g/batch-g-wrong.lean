@@ -28,8 +28,3 @@ theorem w_stale_blank (a b : Nat) (h : a = b ∧ b = a) : b = a := by
   obtain _ := h
   obtain x := h
   exact hba
--- x-not-inductive.lf: ¬ (a = b) is a function type, no inductive type (simp batch 7; 136
--- before, when the message's binder kind was unknown).
-theorem x_not_inductive (a b : Nat) (h : ¬ a = b) : a = a := by
-  rcases h with ⟨x, y⟩
-  rfl

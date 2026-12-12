@@ -32,17 +32,15 @@ FILES = [(D + "obtain.lf", ["ob_and", "ob_exists", "ob_nested", "ob_fewer", "ob_
 WRONG = [(D + "w-tag-intro.lf", 210, "Case tag `intro` not found.",
           "\nNote: There are no cases to select."),
          (D + "w-hidden-extra.lf", 96, "Type mismatch",
-          "  right\nhas type\n  c = c\nbut is expected to have type\n  0 = a"),
-         # 136 until simp batch 7 read the binder kind of the message's function type.
-         (D + "x-not-inductive.lf", 471,
-          "Tactic `rcases` failed: `h : a = b → False` is not an inductive datatype", "")]
+          "  right\nhas type\n  c = c\nbut is expected to have type\n  0 = a")]
 UNNAMED = "malformed elaboration: a term that is no node, or a value unfit for the declaration"
 OWN = [(D + "w-order.lf", 76, UNNAMED, ""),
        (D + "w-clear-used.lf", 76, UNNAMED, ""),
        (D + "w-stale-target.lf", 76, UNNAMED, ""),
        (D + "w-stale-blank.lf", 76, UNNAMED, ""),
        (D + "x-rfl.lf", 76, UNNAMED, "")]   # 99 until slice E2a's rfl
-UNSUPPORTED = [(D + "x-indexed.lf", 99, "not supported yet")]
+UNSUPPORTED = [(D + "x-indexed.lf", 99, "not supported yet"),
+               (D + "x-not-inductive.lf", 136, "not supported yet")]
 
 if __name__ == "__main__":
     wrong = WRONG if "--lean" in sys.argv else WRONG + OWN

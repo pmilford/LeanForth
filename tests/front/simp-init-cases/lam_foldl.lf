@@ -3,8 +3,10 @@
 \   List.foldl f b l = List.foldr (fun x y => f y x) b l.reverse := by simp
 \ (simp batch 7, task B, Init's si_0126: the fun is elaborated against α → β → β, a pi of an
 \ explicit binder, so Lean's useImplicitLambda makes no implicit lambda; LeanForth refused
-\ every expected pi (133) until it read the binder's kind from the node.)
-\ Expect: accepted
+\ every expected pi (133) until it read the binder's kind from the node. Since the review of
+\ simp batch 7, M1, that node, decoded from the library, has the export's kind, which may be
+\ another binder's, never the binder's own: 133 again.)
+\ Expect: error 133
 theorem case_lam_foldl
   universe u_1 universe u_2
   u_1 Type implicit: v1

@@ -197,7 +197,7 @@ end-structure
   2dup lf-pres-naming? swap lf-binder-export + swap lf-pres-record ;
 : lf-pres-export? ( kind' -- flag ) lf-binder-export < 0= ;
 : lf-pres-entry-lent? ( term -- flag )
-  lf-pres-current if lf-pterm-kind @ lf-pres-export? else false then ;
+  lf-pres-current dup if drop lf-pterm-kind @ lf-pres-export? then ;
 : lf-pres-lent? ( term -- flag ) dup lf-term-input? swap lf-pres-entry-lent? or ;
 : lf-pres-marked! ( term name kind' -- outcome )
   dup lf-pres-export? 0= if lf-pres-binder! exit then

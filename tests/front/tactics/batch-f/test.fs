@@ -160,13 +160,10 @@ T{ syn-store full-at 1 syn-k-anon 0 syn-node-new swap syn-store limit-back -> fa
 : one-room ( store -- limit ) dup store-limit @ swap dup store-count @ 1+ swap store-limit! drop ;
 T{ syn-store one-room 1 syn-k-anon 0 syn-node-new swap syn-store limit-back -> false }T
 
-\ ---- 1. The elaborator's ⟨ ⟩ (anon.lf has whnf's id A): a negation,
-\ whose whnf a = b -> False is no inductive type (463, Lean's "The
-\ expected type `a = b → False` is not an inductive type"; 133 until simp
-\ batch 7 read the pi's explicit binder: no implicit lambda), its errors
-\ (462 have := ⟨⟩, 464 False, 465 Or, 466 too few, 467 items for no
-\ field), postponing (132).
-T{ s" a b = explicit: h a b = ¬" st s" << >> by-exact" tactic-ran -> 463 }T
+\ ---- 1. The elaborator's ⟨ ⟩ (anon.lf has whnf's id A): a negation
+\ (133), its errors (462 have := ⟨⟩, 464 False, 465 Or, 466 too few, 467
+\ items for no field), postponing (132).
+T{ s" a b = explicit: h a b = ¬" st s" << >> by-exact" tactic-ran -> 133 }T
 T{ s" a b = explicit: h a b =" st s" << ' h ' h >> by-have" tactic-ran -> 462 }T
 T{ s" a b = explicit: h False" st s" << ' h >> by-exact" tactic-ran -> 464 }T
 T{ s" a b = explicit: h a b = b a = ∨" st s" << ' h >> by-exact" tactic-ran -> 465 }T

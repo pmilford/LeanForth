@@ -24,7 +24,3 @@ theorem w_exists_many (a b : Nat) (h : a = b) (k : b = a) : a = b ∧ b = a := b
   exists h, k
 theorem w_exists_open (a b : Nat) (h : a = b) : Exists (Eq b) := by
   exists a
--- x-anon-pi.lf: the negation's whnf a = b → False is no inductive type (simp batch 7; 133
--- before, the implicit-lambda test of a pi).
-theorem x_anon_pi (a b : Nat) (h : a = b) : ¬ a = b := by
-  exact ⟨⟩

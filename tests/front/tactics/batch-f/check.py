@@ -36,12 +36,10 @@ WRONG = [(D + "w-anon-few.lf", 466, FIELDS + " `And.intro` has 2 explicit field,
          (D + "w-anon-unknown.lf", 462, ANON + " of this term could not be determined", ""),
          (D + "w-exists-many.lf", 467, FIELDS + " `Eq.refl` does not have explicit fields, but 2"
           " were provided", ""),
-         (D + "w-exists-open.lf", 89, "unsolved goals", "a b : Nat\nh : a = b\n⊢ b = a"),
-         # A negation's whnf, a pi of an explicit binder: no implicit lambda (simp batch 7; 133
-         # before), then no inductive type.
-         (D + "x-anon-pi.lf", 463, ANON + " `a = b → False` is not an inductive type", NOTE)]
+         (D + "w-exists-open.lf", 89, "unsolved goals", "a b : Nat\nh : a = b\n⊢ b = a")]
 UNSUPPORTED = [(D + "x-anon-leaf.lf", 132, "not supported yet"),
-               (D + "x-anon-arg.lf", 131, "not supported yet: a coercion")]
+               (D + "x-anon-arg.lf", 131, "not supported yet: a coercion"),
+               (D + "x-anon-pi.lf", 133, "not supported yet")]
 # A message no natural text of this slice reaches (Prop cannot be written yet: error 70):
 # batch-f-wrong.lean's w_anon_type gives Lean's, which test.fs checks LeanForth's parts of.
 LEAN_ONLY = [("", 463, ANON + " `Prop` is not an inductive type", NOTE)]

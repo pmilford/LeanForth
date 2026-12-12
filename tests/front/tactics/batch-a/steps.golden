@@ -65,7 +65,3 @@
 {"tactic_steps":{"axioms":[],"cut":false,"declaration":"ab_pos","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
 {"goal_before":"a b : Nat\nh : a ≤ b\nh2 : ¬a ≤ b\n⊢ a = b","goals_after":["a b : Nat\nh : a ≤ b\nh2 : ¬a ≤ b\n⊢ ¬a ≤ b"],"parent":0,"source":"116:7","step":1,"tactic":"absurd","word":"by-absurd"}
 {"goal_before":"a b : Nat\nh : a ≤ b\nh2 : ¬a ≤ b\n⊢ ¬a ≤ b","goals_after":[],"parent":0,"source":"117:3","step":2,"tactic":"assumption","word":"by-assumption"}
-{"tactic_steps":{"axioms":[],"cut":false,"declaration":"x_sp_not","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":3}}
-{"goal_before":"a b : Nat\nh : ¬a ≤ b\nh2 : a ≤ b\n⊢ a = b","goals_after":["a b : Nat\nh : False\nh2 : a ≤ b\n⊢ a = b"],"parent":0,"source":"15:14","step":1,"tactic":"specialize","word":"by-specialize"}
-{"goal_before":"a b : Nat\nh : False\nh2 : a ≤ b\n⊢ a = b","goals_after":["a b : Nat\nh : False\nh2 : a ≤ b\n⊢ False"],"parent":0,"source":"16:3","step":2,"tactic":"exfalso","word":"by-exfalso"}
-{"goal_before":"a b : Nat\nh : False\nh2 : a ≤ b\n⊢ False","goals_after":[],"parent":0,"source":"17:7","step":3,"tactic":"exact","word":"by-exact"}

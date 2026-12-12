@@ -2,8 +2,9 @@
 \   {l : List α} {f : β → α → β} {b : β} :
 \   List.foldl f b l = List.foldr (fun x y => f y x) b l := by simp
 \ (wrong twin, simp batch 7, task B: the same fun argument, the list not reversed; Lean:
-\ `simp` made no progress, error 500.)
-\ Expect: error 500
+\ `simp` made no progress, error 500. Since the review of simp batch 7, M1, 133 first, as
+\ lam_foldl.lf.)
+\ Expect: error 133
 theorem case_w_lam_foldl
   universe u_1 universe u_2
   u_1 Type implicit: v1

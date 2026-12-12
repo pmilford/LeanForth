@@ -1,10 +1,10 @@
-\ Not supported yet (117; statement slice D): the goal DecidableEq α
+\ Not supported yet (133; statement slice D): the goal DecidableEq α
 \ reduces to a pi (∀ a b, Decidable (a = b)). Lean elaborates
 \ infer_instance's inferInstance against it and synthesizes the instance
 \ under the binders (SynthInstance.lean:741 and :353) from the local d;
-\ the pi's binders are explicit, so no implicit lambda (since simp batch
-\ 7; 133 before), and LeanForth's search does not take a pi problem
-\ (117). Pinned Lean accepts the theorem.
+\ LeanForth stops first at the implicit-lambda test of an expected pi
+\ (133), and its search would answer a pi problem 117. Pinned Lean
+\ accepts the theorem.
 \ Lean: theorem u_li_pi_goal (α : Type) [d : DecidableEq α] : DecidableEq α := by
 \         infer_instance
 theorem u_li_pi_goal

@@ -792,11 +792,12 @@
   "tokens": 14
  },
  "6a175025f656": {
-  "copies": 2,
+  "copies": 3,
   "kind": "shape",
   "members": [
    "src/core/constant-references.fs:lf-cref-levels",
-   "src/import/load.fs:lf-load-finish"
+   "src/import/load.fs:lf-load-finish",
+   "src/present/binder-table.fs:lf-pres-binder@"
   ],
   "reason": "false positive: the guarded test `dup a? if b else drop false then` (or with 2dup/2drop) of two different words",
   "tokens": 7

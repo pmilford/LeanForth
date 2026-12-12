@@ -1,8 +1,10 @@
-\ (plan row TB2, tactic batch 1) specialize h h2 with h : ¬ a ≤ b. Lean
-\ replaces h by h h2 : False. h's function type comes from unfolding Not:
-\ the elaborator reads the binder's kind from that pi (Lean's
-\ fType.bindingInfo!; since simp batch 7, error 136 before), explicit, and
-\ the theorem is accepted, its terms equal pinned Lean's.
+\ Not supported yet (plan row TB2, tactic batch 1): specialize h h2 with
+\ h : ¬ a ≤ b. Lean replaces h by h h2 : False; LeanForth's elaborator
+\ cannot apply h, whose function type comes from unfolding Not (error 136,
+\ a binder whose kind the declaration's type does not give, plan S5), so
+\ the run ends unsupported (exit 2), never accepted. (Simp batch 7 read
+\ that pi's kind, the export's, which may be another binder's: since its
+\ review, M1, the kind of a binder decoded from the library is unknown.)
 \ Lean: theorem x_sp_not (a b : Nat) (h : ¬ a ≤ b) (h2 : a ≤ b) : a = b := by
 \         specialize h h2
 \         exfalso

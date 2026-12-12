@@ -1,8 +1,10 @@
-\ ¬ (a = b) is a function type through whnfD, not an inductive type
-\ (Lean: "Tactic `rcases` failed: `h : a = b → False` is not an
-\ inductive datatype", RCases.lean:309; LeanForth's 471). Its message
-\ prints the arrow, whose binder kind is read from the pi node since
-\ simp batch 7 (136 before, plan S5). test.fs reaches 471 on Nat too
+\ Not supported yet (136): ¬ (a = b) is a function type through whnfD,
+\ not an inductive type (Lean: "Tactic `rcases` failed: `h : a = b →
+\ False` is not an inductive datatype", RCases.lean:309; LeanForth's
+\ 471), but the message's type is a binder whose kind the declaration's
+\ type does not give (plan S5; a binder decoded from the library has the
+\ export's kind, never its own: review of simp batch 7, M1), so the run
+\ stops unsupported, never accepted. test.fs reaches 471 on Nat, whose type Type it can print
 \ (review probe p25).
 theorem x_not_inductive
   Nat explicit: a  Nat explicit: b
