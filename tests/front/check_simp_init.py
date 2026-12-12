@@ -567,6 +567,13 @@ def helpers_named(n, entry):
 
 
 SELF_TEST_LF ="theorem st_kinds  Nat implicit: n  n n =  := rfl  end st_kinds\n"
+# simp-init.lean's spellings of `*` and `-x` (simp batch 7, task C) as the front end reads them,
+# on the simp slice: pinned Lean closes `simp only [*]` with h : a = 0 and, h erased,
+# `simp only [*, -h]` makes no progress (500).
+SELF_TEST_ITEMS = ("theorem st_star  Nat explicit: a  a 0 = explicit: h  a 0 =  "
+                   ":= by by-simp-only[ '* ]  end st_star\n"
+                   "theorem st_erase  Nat explicit: a  a 0 = explicit: h  a 0 =  "
+                   ":= by by-simp-only[ '* -' h ]  end st_erase\n")
 
 
 def self_test(work):
@@ -621,6 +628,16 @@ def self_test(work):
     if "st_kinds type (pi i " not in done.stdout + done.stderr:
         raise Failure("harness self-test: cli-dump-kinds prints no implicit kind:\n"
                       + done.stdout + done.stderr)
+    items = work / "self-test-items.lf"
+    items.write_text(SELF_TEST_ITEMS, encoding="utf-8")
+    argv = argv[:6] + ["--env", "tests/front/simp-slice.ndjson",
+                       "--elab-data", "tests/front/simp-slice.elab.ndjson", str(items)]
+    done = subprocess.run(argv, cwd=ROOT, stdin=subprocess.DEVNULL, capture_output=True,
+                          text=True, timeout=600)
+    out = done.stdout + done.stderr
+    if "st_star value " not in out or "error 500 at line:col 2:" not in out:
+        raise Failure("harness self-test: the items '* and -' NAME are not read as Lean's * and "
+                      "-x:\n" + out)
 
 
 def rejections_self_test():

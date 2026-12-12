@@ -142,22 +142,14 @@ end-structure
   fi-param dup /fi-param erase tuck fp-prop ! tuck fp-kind ! fp-x ! outcome-ok ;
 \ Binder kinds come from the head's own declared type, walked beside the
 \ telescope (fi-src: its pi for the next parameter, -1 once whnf made the
-\ pis): an input binder's kind from its record; a store binder that the
-\ binder table names: its entry's kind when the store does not share
-\ nodes (lf-term-sharing? false, as in every authoring run: each binder
-\ is its own node, so the entry is its own), else unknown (one shared
-\ node may be two binders of different kinds, binder-table.fs); one it
-\ does not name is explicit, as every front-end binder made without a
-\ kind (whose copies are refused, not dropped, when the table is full).
+\ pis), read by binder-table.fs's lf-pres-own-kind (an input binder's
+\ record; a store binder's entry when the store does not share nodes,
+\ else unknown); a store binder the table does not name is explicit, as
+\ every front-end binder made without a kind (whose copies are refused,
+\ not dropped, when the table is full).
 : fi-src ( -- addr ) fi-state fi-source ;
-: fi-entry-kind ( name kind -- kind true | false )
-  nip lf-term-sharing? if drop false else true then ;
-: fi-store-kind ( pi -- kind true | false )
-  lf-pres-binder@ if fi-entry-kind else lf-binder-default true then ;
 : fi-source-kind ( -- kind true | false )
-  fi-src @ dup 0< if drop false exit then
-  dup lf-term-input? if lf-term-input-binder@ if nip true else false then exit then
-  fi-store-kind ;
+  fi-src @ dup 0< if drop false exit then lf-binder-default lf-pres-own-kind ;
 \ A constant head's kinds as meta-env records them (S1 4: the tier's
 \ binder tags, a text declaration's binder words), parameter by parameter.
 : fi-decl-kind ( -- kind true | false )

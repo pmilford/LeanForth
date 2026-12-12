@@ -1,0 +1,17 @@
+\ Lean (pinned 4.35.0, Init): theorem case_w_lam_foldl {α : Type u_1} {β : Type u_2}
+\   {l : List α} {f : β → α → β} {b : β} :
+\   List.foldl f b l = List.foldr (fun x y => f y x) b l := by simp
+\ (wrong twin, simp batch 7, task B: the same fun argument, the list not reversed; Lean:
+\ `simp` made no progress, error 500.)
+\ Expect: error 500
+theorem case_w_lam_foldl
+  universe u_1 universe u_2
+  u_1 Type implicit: v1
+  u_2 Type implicit: v2
+  v1 List implicit: v3
+  v2 v1 v2 → → implicit: v4
+  v2 implicit: v5
+  ' v4 v5 v3 List.foldl v1 explicit: b5  v2 explicit: b6  b6 b5 v4  fun  fun v5 v3 List.foldr =
+:= by
+  by-simp
+end case_w_lam_foldl

@@ -29,3 +29,5 @@
 {"tactic_steps":{"axioms":[],"cut":false,"declaration":"bd_default_instance","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
 {"goal_before":"⊢ Nat → 0 = 0","goals_after":["k : Nat\n⊢ 0 = 0"],"parent":0,"source":"9:7","step":1,"tactic":"intro","word":"by-intro:"}
 {"goal_before":"k : Nat\n⊢ 0 = 0","goals_after":[],"parent":0,"source":"9:19","step":2,"tactic":"rfl","word":"by-rfl"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"u_exact_arrow","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"p q : Prop\nh : p → q\n⊢ p → q","goals_after":[],"parent":0,"source":"9:11","step":1,"tactic":"exact","word":"by-exact"}

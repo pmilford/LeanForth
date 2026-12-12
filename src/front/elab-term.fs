@@ -29,10 +29,12 @@
 \   (lf-elab-ascription-call, statement slice C); a
 \   forall, fun or arrow is elab-binders.fs's (lf-elab-binder-call,
 \   statement slice B), and as an application's head with $ not
-\   supported yet (139). An expected type whose whnfForall is a pi is
-\   unsupported (133: Lean's implicit lambda reads its binder's kind, plan
-\   FE2), but for a hole or a fun over an implicit or instance binder
-\   (blockImplicitLambda) and for an
+\   supported yet (139). An expected type whose whnfForall is a pi of
+\   an implicit or instance binder is unsupported (133: Lean's implicit
+\   lambda, plan FE2), as is one whose binder's kind the node does not
+\   give (simp batch 7); an explicit or strict implicit one makes none
+\   (useImplicitLambda); neither is asked for a hole or a fun over an
+\   implicit or instance binder (blockImplicitLambda) nor for an
 \   application's explicit argument whose binder's declared kind is
 \   explicit or strict implicit (lf-elab-arg-call, elab-app.fs).
 \ - binop% (elabOp): toTree (operands that are binop% are entered,
@@ -266,10 +268,18 @@ end-structure
   dup frame-restore lf-elab-at! 0 ;
 : et-at-scope ( node -- node )
   lf-elab-at et-fr frame-save ['] et-at-back et-fr frame-save dup et-at! ;
+\ useImplicitLambda (TermElabM.lean:1771): whnfForall of the expected
+\ type; a pi whose binder is explicit or strict implicit makes no implicit
+\ lambda; implicit or instance, Lean's implicit lambda (not ported: 133),
+\ as a binder whose kind the node does not give (binder-table.fs's
+\ lf-pres-own-kind: no entry, or the store shares nodes).
+: et-explicit-pi? ( pi -- flag )
+  -1 lf-pres-own-kind if lf-binder-default lf-binder-strict one-of2? else false then ;
+: et-lambda-free? ( t -- flag ) dup lf-term-pi? if et-explicit-pi? else drop true then ;
 : et-lambda? ( expected -- outcome )
   dup 0< if drop outcome-ok exit then
   lf-meta-whnf-forall lf-elab-meta ok-then? 0= if exit then
-  lf-term-pi? if lfa-e-elab-lambda lf-elab-fail else outcome-ok then ;
+  et-lambda-free? if outcome-ok else lfa-e-elab-lambda lf-elab-fail then ;
 : et-app-call ( -- ... frames next ) 0 0 et-fr ['] frame-return lf-elab-app-call ;
 : et-num ( node expected -- term outcome frames 0 ) et-numeral et-fr 0 ;
 \ A variable head's binder kinds, from its type as written (elab-app.fs).

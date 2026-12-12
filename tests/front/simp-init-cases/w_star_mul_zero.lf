@@ -1,0 +1,13 @@
+\ Lean (pinned 4.35.0, Init): theorem case_w_star_mul_zero (a b : Int) (h : a = 0) :
+\   a * b = 1 := by simp [*]
+\ (wrong twin, simp batch 7, task C: the same `'*` item, the right side 1; Lean rewrites
+\ a * b = 1 with h to 0 = 1, then False: error 89, unsolved goals ⊢ False.)
+\ Expect: error 89
+theorem case_w_star_mul_zero
+  Int explicit: v1
+  Int explicit: v2
+  v1 0 = explicit: v3
+  v1 v2 * 1 =
+:= by
+  by-simp[ '* ]
+end case_w_star_mul_zero

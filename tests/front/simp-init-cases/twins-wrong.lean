@@ -46,3 +46,10 @@ theorem case_w_le_diff {v1 : Nat} : (v1 + 2 ≤ 5 ↔ v1 ≤ 2) := by simp
 theorem case_w_coe_finrange : List.finRange 1 = [] := by decide
 theorem case_w_coe_flatmap_nil {α : Type u} {β : Type v} (f : α → List β) :
     List.flatMap f [] ≠ [] := by simp [List.flatMap]
+-- simp batch 7, B: the explicit-binder arguments in false statements (rfl's error 97;
+-- `simp` made no progress, error 500).
+theorem case_w_lam_head {α : Type u_1} {a b : α} : [a].head (List.cons_ne_nil a []) = b := by rfl
+theorem case_w_lam_foldl {α : Type u_1} {β : Type u_2} {l : List α} {f : β → α → β} {b : β} :
+    List.foldl f b l = List.foldr (fun x y => f y x) b l := by simp
+-- simp batch 7, C: the item '* in a false statement (unsolved goals ⊢ False, error 89).
+theorem case_w_star_mul_zero (a b : Int) (h : a = 0) : a * b = 1 := by simp [*]

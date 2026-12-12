@@ -1,5 +1,7 @@
-\ Not supported yet: an expected type that is a negation (a pi: 133).
-\ (plan row TB2, tactic batch 3c)
+\ An expected type that is a negation, whose whnf a = b -> False is a pi
+\ of an explicit binder: no implicit lambda (since simp batch 7; 133
+\ before), then Lean's error 463, no inductive type. (plan row TB2,
+\ tactic batch 3c)
 theorem x_anon_pi
   Nat explicit: a  Nat explicit: b
   a b = explicit: h

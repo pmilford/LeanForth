@@ -556,17 +556,38 @@ def lnReadsSame (text : String) (type : Expr) : TermElabM Bool := do
       return !e.hasMVar && e == type && kindsOf e == kindsOf type
     catch _ => return false
 
+-- An erased item `-x` as `-' NAME` (simp batch 7, task C; the front end's
+-- simp/args.fs reads it as Lean's elabSimpArgs does): x a binder's name
+-- (eraseLocal, simp_all or after `*`) or one global constant's, as lfItem
+-- resolves a name; anything else is not written.
+def lfErased (names : FVarId → Option String) (x : String) : TacticM (Except String String) := do
+  if x.isEmpty || x.any (fun c => c == ' ' || c == '(') then
+    return .error "an erased item that is no name"
+  let id := x.toName
+  if let some d := (← getLCtx).findFromUserName? id then
+    match names d.fvarId with
+    | some s => return .ok s!"-' {s}"
+    | none => return .error "an erased item naming no binder"
+  match ← resolveGlobalName id with
+  | (n, []) :: _ => match ← (lfName n).run with
+    | .ok s => return .ok s!"-' {s}"
+    | .error w => return .error s!"an erased item: {w}"
+  | _ => return .error "an erased item naming no constant"
+
 -- A bracket item as `' NAME` or `' NAME <-`, resolved as classifyItem does;
 -- a name in field notation (`h.symm`, `h.1`, `c.mp`: no binder's and no
--- constant's name) as the term it is, by lfTermText (simp batch 2, task C).
+-- constant's name) as the term it is, by lfTermText (simp batch 2, task C);
+-- `*` as `'*` and `-x` by lfErased (simp batch 7, task C).
 def lfItem (names : FVarId → Option String) (fvars : Array FVarId) (item : String) :
     TacticM (Except String String) := do
   let mut t := item; let mut arrow := false
   if t.startsWith "←" then arrow := true; t := strim (sdrop t 1)
   else if t.startsWith "<-" then arrow := true; t := strim (sdrop t 2)
-  if t.startsWith "-" then return .error "an erased item (-x)"
+  if t.startsWith "-" then
+    if arrow then return .error "an erased item with an arrow"
+    return ← lfErased names (strim (sdrop t 1))
   if t.startsWith "↓" || t.startsWith "↑" then return .error "a pre or post item (↓, ↑)"
-  if t == "*" then return .error "the item *"
+  if t == "*" then return if arrow then .error "the item * with an arrow" else .ok "'*"
   if t.any (fun c => c == ' ' || c == '(') then return .error "a term item"
   let tail := if arrow then " <-" else ""
   let id := t.toName

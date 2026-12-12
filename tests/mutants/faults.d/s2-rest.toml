@@ -99,8 +99,8 @@ id = "elab-arg-kind-ignored"
 file = "src/front/elab-app.fs"
 old = '''  ea-no-lambda? if lf-elab-arg-call exit then lf-elab-term-call ;'''
 new = '''  lf-elab-term-call ;'''
-test = "GFORTH=$GFORTH python3 tests/front/check_s2.py --case"
-reason = "s2-rest: an explicit argument's declared explicit pi still refused as an implicit lambda (congrArg's f: 133)"
+test = "$GFORTH tests/front/front.fs"
+reason = "s2-rest: an explicit argument's declared explicit pi still refused as an implicit lambda (congrArg's f: 133); since simp batch 7 the pi node's own kind gives the same answer while the store shares no node, so front.fs's run under node sharing (ca) sees it"
 
 [[fault]]
 id = "whnf-stuck-no-shortcut"
@@ -143,8 +143,8 @@ id = "elab-lambda-strict-refused"
 file = "src/front/elab-app.fs"
 old = '''  ea-dom-kind 0= if false exit then lf-binder-default lf-binder-strict one-of2? ;'''
 new = '''  ea-dom-kind 0= if false exit then lf-binder-default = ;'''
-test = "GFORTH=$GFORTH python3 tests/front/check_s2.py --lambda"
-reason = "s2-rest: a strict-implicit pi domain refused as an implicit lambda (s2-lambda-strict.lf: 133 where Lean accepts)"
+test = "$GFORTH tests/front/front.fs"
+reason = "s2-rest: a strict-implicit pi domain refused as an implicit lambda (s2-lambda-strict.lf: 133 where Lean accepts); since simp batch 7 the pi node's own strict kind makes no lambda either while the store shares no node, so front.fs's run under node sharing (t_strict) sees it"
 
 [[fault]]
 id = "case-suffix-first"

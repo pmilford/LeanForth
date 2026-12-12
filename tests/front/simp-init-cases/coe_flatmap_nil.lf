@@ -2,7 +2,9 @@
 \   (f : α → List β) : List.flatMap f [] = [] := by simp [List.flatMap]
 \ (simp batch 7, task A, Init's si_0018: the sides' types List β and List ?m are not defeq
 \ in analyze; hasCoe both ways stuck, Lean's "uncomparable types" (trace.Elab.binop,
-\ 2026-12-11). LeanForth refused the statement (131) before hasCoe was ported.)
+\ 2026-12-11). LeanForth refused the statement (131) before hasCoe was ported. simp
+\ unfolds List.flatMap by its equations: the equation layer's data.)
+\ Needs: eqns
 \ Expect: accepted
 theorem case_coe_flatmap_nil
   universe u universe v

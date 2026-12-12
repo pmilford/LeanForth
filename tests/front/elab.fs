@@ -259,6 +259,22 @@ T{ s" theorem e4 Nat.zero Bool.true = := by by-sorry end e4" nfails see-at
 T{ c-add ' coe-none coes-run c-add ' coe-stuck coes-run -> 125 2 true 125 2 true }T
 T{ c-add ' coe-found coes-run c-add ' coe-late coes-run -> 131 1 true 131 2 true }T
 T{ s" Nat.zero Bool.true = #check" ' coe-none coes-run -> 131 2 true }T
+\ ^'s exponent is no leaf of analyze (Extra.lean:269, the base only): a
+\ Bool exponent of a Nat base asks no coercion even where one would be
+\ found; the search for HPow Nat Bool ?c follows (119 here: the slice
+\ leaves an instance out).
+: c-pow ( -- c-addr u ) s" theorem c2 Nat.zero Bool.true ^ Nat.zero = := by by-sorry end c2" ;
+T{ c-pow ' coe-found coes-run nip -> 119 0 }T
+\ A binder only whnf shows (simp batch 7, task B): h : ¬ Nat.zero =
+\ Nat.zero, whose type as written has no binder, applied to a proof:
+\ elabAppArgs reads the kind from whnf's pi, Nat.zero = Nat.zero -> False
+\ (Not's body; Lean's fType.bindingInfo!), explicit, and the proof is
+\ accepted (Lean: h (Eq.refl Nat.zero)); before, 136. Applied to a Nat,
+\ ensureArgType's coercion (131; Lean: application type mismatch).
+T{ s" theorem t6 Nat.zero Nat.zero = ¬ explicit: h False := ' h Nat.zero Eq.refl $ end t6"
+   nrun -> outcome-ok }T
+T{ s" theorem t6w Nat.zero Nat.zero = ¬ explicit: h False := ' h Nat.zero $ end t6w"
+   nfails drop drop -> 131 }T
 \ CoeT.{u, v} with u the leaf's type's level, v the max type's: a True
 \ leaf (True : Prop) against Nat asks CoeT.{0, 1} True t Nat.
 : coe-0-1 ( -- c ) 0 0 u! level1 1 u! s" CoeT" 2 cst ;
@@ -622,6 +638,42 @@ T{ bool nat coe-full coe-code -> -1 outcome-full 60 }T
 ' coe-found is lf-meta-synth
 T{ bool nat et-has-coe coe-code -> lf-synth-some outcome-ok 0 }T
 real-synth
+\ useImplicitLambda's binder test (elab-term.fs's et-lambda?; simp batch
+\ 7, task B; TermElabM.lean:1771-1780) on Nat -> Nat with its binder of
+\ each kind, made with sharing off as in an authoring run: explicit or
+\ strict implicit makes no lambda (ok); implicit or instance is Lean's
+\ implicit lambda (133, not ported); a pi with no entry, or read while
+\ the store shares nodes, gives no kind: 133 too; no pi, nothing asked.
+: kind-pi ( kind -- pi )
+  >r false lf-term-sharing! nat nat lf-term-pi 0= abort" pi"
+  dup s" a" lfa-intern r> lf-pres-binder! ok? 0= abort" entry" ;
+: lam? ( t -- outcome code ) lf-elab-error-reset et-lambda? lf-elab-error drop ;
+T{ lf-binder-default kind-pi lam? lf-binder-strict kind-pi lam? -> outcome-ok 0 outcome-ok 0 }T
+T{ lf-binder-implicit kind-pi lam? -> outcome-unsupported 133 }T
+T{ lf-binder-instance kind-pi lam? -> outcome-unsupported 133 }T
+T{ nat nat lf-term-pi drop lam? nat lam? -> outcome-unsupported 133 outcome-ok 0 }T
+T{ lf-binder-default kind-pi true lf-term-sharing! lam? false lf-term-sharing!
+   -> outcome-unsupported 133 }T
+lf-elab-error-reset
+\ elabAppArgs's binder kinds where no declaration gives one (elab-app.fs's
+\ ea-kind-or, simp batch 7): an activation whose head is a local with no
+\ written type (ea-head and ea-tstx -1) reads the pi node's own kind;
+\ isNextOutParamOfLocalInstanceAndResult's binder test (ea-binder-out?)
+\ and the resulting type's walk (ea-r-step) take an explicit one and
+\ refuse (136) one read while the store shares nodes.
+: ea-frame ( -- ) nat -1 lf-elab-app-new ok? 0= abort" frame" ;
+: ea-frame-end ( -- ) 0 outcome-ok 0 ea-end 2drop 2drop ;
+: shared ( pi -- pi ) true lf-term-sharing! ;
+: out? ( pi -- flag outcome code )
+  lf-elab-error-reset ea-frame 0 ea-binder-out? false lf-term-sharing! ea-frame-end
+  lf-elab-error drop ;
+T{ lf-binder-default kind-pi out? -> false outcome-ok 0 }T
+T{ lf-binder-default kind-pi shared out? -> false outcome-unsupported 136 }T
+: r-step ( pi -- more? outcome code )
+  lf-elab-error-reset ea-frame ea ea-rt ! 0 ea ea-rk ! ea-r-step false lf-term-sharing!
+  ea-frame-end lf-elab-error drop ;
+T{ lf-binder-default kind-pi shared r-step -> false outcome-unsupported 136 }T
+lf-elab-error-reset
 \ With no CoeT in the environment (the init slice) hasCoe is false at
 \ once, no problem asked (Extra.lean:233).
 T{ lfc-library-close s" tests/author/init-slice.ndjson" true lfc-library-open -> outcome-ok }T

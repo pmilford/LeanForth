@@ -31,6 +31,9 @@ theorem bd_fun_implicit : (fun {n : Nat} => n) = (fun {m : Nat} => m + 0) := rfl
 theorem bd_exists : ∃ x : Nat, x + x = 4 := ⟨2, rfl⟩
 theorem bd_instance_fun : ∀ [d : Decidable True], True = True :=
   fun [d : Decidable True] => rfl
+-- A term against a pi of an explicit binder: no implicit lambda (simp batch 7).
+theorem u_term_against_pi (h : ∀ n : Nat, n + 0 = n) : ∀ n : Nat, n + 0 = n := h
+theorem u_exact_arrow (p q : Prop) (h : p → q) : p → q := by exact h
 
 def pl (l : Level) : String := match l.toNat with
   | some n => toString n
@@ -71,5 +74,5 @@ def dump (n : Name) : MetaM Unit := do
             ``bd_type, ``bd_instance, ``bd_default_instance, ``bd_fn, ``bd_fn2, ``bd_dep,
             ``bd_implicit, ``bd_strict, ``bd_header_kinds,
             ``bd_fun, ``bd_instance_fun,
-            ``bd_fun_implicit, ``bd_exists] do
+            ``bd_fun_implicit, ``bd_exists, ``u_term_against_pi, ``u_exact_arrow] do
     dump n

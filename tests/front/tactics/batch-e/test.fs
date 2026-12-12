@@ -161,6 +161,10 @@ T{ ab s" ?_ ' h $ by-exact" tactic-ran -> 139 }T
 T{ s" a b = ¬" st s" _ by-exact" tactic-ran holes# -> 461 1 }T
 T{ s" context:" detail-has? -> true }T
 lf-tac-forget
+\ Since simp batch 7 a negation's explicit binder makes no implicit lambda
+\ for any term; an implicit ∀ would (133), but a hole takes no test: 461.
+T{ s" Nat implicit: n n n = ∀" st s" _ by-exact" tactic-ran holes# -> 461 1 }T
+lf-tac-forget
 
 \ ---- refine: its goals and their tags (tagUntaggedGoals), the natural
 \ holes refused (461; a hole that is an argument 99; an implicit

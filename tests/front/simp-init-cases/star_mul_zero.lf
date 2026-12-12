@@ -1,0 +1,13 @@
+\ Lean (pinned 4.35.0, Init): theorem case_star_mul_zero (a b : Int) (h : a = 0) :
+\   a * b = 0 := by simp [*]
+\ (simp batch 7, task C: Init's Int.Internal.Linear.mul_eq_zero_left, whose `*` item the
+\ writer spells `'*`: every hypothesis that is a proposition, h here, after the other items.)
+\ Expect: accepted
+theorem case_star_mul_zero
+  Int explicit: v1
+  Int explicit: v2
+  v1 0 = explicit: v3
+  v1 v2 * 0 =
+:= by
+  by-simp[ '* ]
+end case_star_mul_zero

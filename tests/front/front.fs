@@ -1035,6 +1035,25 @@ T{ s" Nat explicit: n Bool explicit: b n b b = ^ n =" ran -> 119 }T
 \ asks, Extra.lean:420): b ^ n with b : Bool reaches the instance search
 \ (119), never the coercion of a binop%'s tree (139; review ops-symbols B2).
 T{ s" Bool explicit: b Nat explicit: n b n ^ b =" ran -> 119 }T
+\ Under node sharing (lf-term-sharing? true: no authoring run has it, set
+\ here after lf-author-begin) a pi node's own kind is unknown (simp batch
+\ 7, binder-table.fs's lf-pres-own-kind), so the kinds as written or
+\ declared carry the elaboration alone: h's implicit binder as written,
+\ congrArg's explicit domain of f and IL.strict's strict implicit one as
+\ declared (no implicit-lambda test), each accepted.
+: srun ( c-addr u -- outcome code )
+  lf-author-begin true lf-term-sharing! lf-author-text false lf-term-sharing! lf-author-code ;
+T{ s" theorem bi Nat implicit: n n n = forall explicit: h Nat.zero Nat.zero = := h end bi"
+   srun -> outcome-ok 0 }T
+T{ s" theorem ca Nat explicit: a a a = explicit: h a Nat.succ a Nat.succ = := ' Nat.succ h congrArg end ca"
+   srun -> outcome-ok 0 }T
+T{ lfc-library-close s" tests/front/implicit-lambda.ndjson" true lfc-library-open -> outcome-ok }T
+T{ s" tests/front/implicit-lambda.elab.ndjson" lfc-elab-file! lfc-elab-read lfc-rooms
+   -> outcome-ok outcome-ok }T
+T{ s" theorem t_strict True := ' IL.zs IL.strict end t_strict" srun -> outcome-ok 0 }T
+T{ lfc-library-close s" tests/front/s2-slice.ndjson" true lfc-library-open -> outcome-ok }T
+T{ s" tests/front/s2-slice.elab.ndjson" lfc-elab-file! lfc-elab-read lfc-rooms
+   -> outcome-ok outcome-ok }T
 \ A notation name is the root constant: inside namespace Foo, with its own
 \ Foo.And (a Nat, no arguments), 2 = 2 ∧ 3 = 3 still elaborates with And
 \ and reaches by-decide, which this slice cannot run (93), as outside it.

@@ -96,6 +96,12 @@ theorem ab_neg (a b : Nat) (h : ¬ a ≤ b) (h2 : a ≤ b) : a = b := by
 theorem ab_pos (a b : Nat) (h : a ≤ b) (h2 : ¬ a ≤ b) : a = b := by
   absurd h
   assumption
+-- x-sp-not.lf: h's function type from unfolding Not, its binder's kind read from the pi
+-- (simp batch 7; 136 before).
+theorem x_sp_not (a b : Nat) (h : ¬ a ≤ b) (h2 : a ≤ b) : a = b := by
+  specialize h h2
+  exfalso
+  exact h
 
 def pl (l : Level) : String := match l.toNat with
   | some n => toString n
@@ -120,5 +126,5 @@ def dump (n : Name) : MetaM Unit := do
 #eval do
   for n in [``ch_target, ``ch_same, ``sh_target, ``sh_second, ``sw_and, ``rv_hyp, ``rv_dep,
       ``sp_self, ``sp_exact, ``sp_later, ``rv_reuse, ``de_ge, ``de_revisit, ``cn_false, ``cn_not, ``cn_ne, ``tr_rfl, ``tr_and, ``tr_decide,
-      ``tr_false, ``tr_assumption, ``ab_neg, ``ab_pos] do
+      ``tr_false, ``tr_assumption, ``ab_neg, ``ab_pos, ``x_sp_not] do
     dump n

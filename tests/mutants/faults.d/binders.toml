@@ -58,8 +58,8 @@ id = "sb-kinds-written-ignored"
 file = "src/front/elab-app.fs"
 old = '''  ea ea-tstx @ dup 0< if 2drop false exit then swap syn-pi-kind ;'''
 new = '''  drop false ;'''
-test = "$GFORTH tests/front/tactics/binders/test.fs"
-reason = "statement slice B: a variable's binder kinds are not read from its type as written, so its implicit binder is refused (136)"
+test = "$GFORTH tests/front/front.fs"
+reason = "statement slice B: a variable's binder kinds are not read from its type as written, so its implicit binder is refused (136); since simp batch 7 the pi node's own kind stands in while the store shares no node, so front.fs's run under node sharing (bi) sees it"
 
 [[fault]]
 id = "sb-implicit-fun-not-blocked"

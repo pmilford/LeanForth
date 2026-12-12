@@ -187,7 +187,12 @@ least at default transparency, isProp's whnfD and the higher-order out-parameter
 dependsOnHigherOrderOutParam, set in Lean's order, FunInfo.lean:86-88, 119-132), and `defeq.fs`'s isDefEqArgs compares
 those arguments last (postponedHO, ExprDefEq.lean:377-379, 466-470); a local function's binder kinds come from its
 type's binder-table entries when the term store shares no node, as in every authoring run, and stay unsupported while it
-shares (simp batch 6, task A1); parameters whnf makes stay unsupported), `meta-config.fs` (transparency and `simpGlobalConfig`), a
+shares (simp batch 6, task A1; since simp batch 7 read by `present/binder-table.fs`'s `lf-pres-own-kind ( term
+unnamed -- kind true | false )`, the front end's one reader of a pi or lambda node's own kind: an input binder's record,
+a store binder's entry while the store shares no node, none while it shares, `unnamed` for a store binder with no
+entry; its callers are `fun-info.fs`'s getFunInfo, `elab-term.fs`'s useImplicitLambda and `elab-app.fs`'s
+elabAppArgs, Lean's `fType.bindingInfo!` where the head's declaration gives no kind); parameters whnf makes stay
+unsupported), `meta-config.fs` (transparency and `simpGlobalConfig`), a
 throw-safe rebuild walk (`transform.fs`, section 4.2 item 5), `lf-with-new-depth` (`withNewMCtxDepth`,
 Simp/Rewrite.lean:179, 188, 257, Main.lean:586) and `lf-meta-at` for `withSimpContext`'s `withReducible`
 (Types.lean:963-966). From the tactic library: `mkCongrArg`, `mkEqTrans`,

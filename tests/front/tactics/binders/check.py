@@ -22,7 +22,10 @@ FILES = [(D + "bd-forall.lf", ["bd_forall", "bd_nested", "bd_shadow", "bd_sort",
                            "bd_header_kinds"]),
          (D + "bd-fun.lf", ["bd_fun", "bd_exists", "bd_instance_fun"]),
          (D + "bd-fun-implicit.lf", ["bd_fun_implicit"]),
-         (D + "bd-default-instance.lf", ["bd_default_instance"])]
+         (D + "bd-default-instance.lf", ["bd_default_instance"]),
+         # Unsupported (133) until simp batch 7 read the pi's explicit binder: no implicit lambda.
+         (D + "u-term-against-pi.lf", ["u_term_against_pi"]),
+         (D + "u-exact-arrow.lf", ["u_exact_arrow"])]
 NOTE = "\nNote: Use the command `set_option checkBinderAnnotations false` to disable the check"
 WRONG = [(D + "w-binder-class.lf", 521, "invalid binder annotation, type is not a class instance",
           "  Nat\n" + NOTE),
@@ -31,9 +34,7 @@ WRONG = [(D + "w-binder-class.lf", 521, "invalid binder annotation, type is not 
           "of local instance because it will not be able to infer a value for this parameter."),
          (D + "w-default-instance.lf", 97, "Tactic `rfl` failed: The left-hand side",
           "  0\nis not definitionally equal to the right-hand side\n  1")]
-UNSUPPORTED = [(D + "u-anonymous.lf", 523, "a binder named _ inside a term"),
-               (D + "u-term-against-pi.lf", 133, "implicit lambda"),
-               (D + "u-exact-arrow.lf", 133, "implicit lambda")]
+UNSUPPORTED = [(D + "u-anonymous.lf", 523, "a binder named _ inside a term")]
 # LeanForth's own: Lean's parser refuses ∃ {x : Nat}, p; a forall with no binder of its own
 # open is a postfix error Lean's syntax cannot make.
 OWN = [(D + "w-exists-implicit.lf", 524, "∃ binds an explicit variable only"),

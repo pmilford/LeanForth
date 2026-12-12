@@ -1,0 +1,15 @@
+\ Lean (pinned 4.35.0, Init): theorem case_lam_head {α : Type u_1} {a : α} :
+\   [a].head (List.cons_ne_nil a []) = a := by rfl
+\ (simp batch 7, task B: Init's si_0113 statement with a proof that is no simp. List.head's
+\ h : l ≠ [] is elaborated against [a] ≠ [], whose whnfForall is the pi [a] = [] → False of
+\ an explicit binder: Lean's useImplicitLambda makes no implicit lambda. LeanForth refused
+\ every expected pi (133) until it read the binder's kind from the node.)
+\ Expect: accepted
+theorem case_lam_head
+  universe u_1
+  u_1 Type implicit: v1
+  v1 implicit: v2
+  v2 List.nil List.cons ' List.cons_ne_nil v2 $ List.nil $ List.head v2 =
+:= by
+  by-rfl
+end case_lam_head

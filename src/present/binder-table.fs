@@ -1,12 +1,12 @@
 \ Presentation side table (plan task 2.4.2): for each term, its binder name,
 \ binder kind and source record ID; for each named constant, its declared
 \ type. Printing reads it, and so does the front end, which copies binder
-\ names and kinds onto rebuilt binders and reads kinds for Lean's
-\ getFunInfoNArgs (front/fun-info.fs: while the term store shares nodes,
-\ a store binder's entry may be another binder's of the same shared
-\ node, so it treats an entry there as unknown; with sharing off, as in
-\ every authoring run, each binder is its own node and its entry its
-\ own). Untrusted. The checker never loads this module, so no
+\ names and kinds onto rebuilt binders and reads a node's own kind through
+\ lf-pres-own-kind (getFunInfo, useImplicitLambda, elabAppArgs: while
+\ the term store shares nodes, a store binder's entry may be another
+\ binder's of the same shared node, so an entry there is unknown; with
+\ sharing off, as in every authoring run, each binder is its own node and
+\ its entry its own). Untrusted. The checker never loads this module, so no
 \ entry can change a kernel verdict: a wrong or missing entry changes how
 \ a term is printed and, in the untrusted front end, what it elaborates,
 \ which the kernel then checks. Requires terms.fs and names.fs.
@@ -152,6 +152,22 @@ end-structure
 \ when none is recorded (the printer's and the exporter's reading).
 : lf-pres-binder-name ( term -- name kind )
   lf-pres-binder@ 0= if 0 lf-binder-default then ;
+\ A binder's own kind, the front end's one reading of a pi or lambda node
+\ where no declaration gives it (Lean reads binderInfo from the node:
+\ front/fun-info.fs's getFunInfo, elab-app.fs's elabAppArgs,
+\ elab-term.fs's useImplicitLambda): an input binder's record; a store
+\ binder's entry while the store does not share nodes (lf-term-sharing?
+\ false, as in every authoring run: each binder its own node, so the
+\ entry its own), none while it shares (one node may be two binders of
+\ different kinds); for a store binder with no entry, unnamed (a kind,
+\ or -1 for none). Example: `pi lf-binder-default lf-pres-own-kind`.
+: lf-pres-entry-kind ( unnamed name kind -- kind true | false )
+  nip nip lf-term-sharing? if drop false else true then ;
+: lf-pres-store-kind ( term unnamed -- kind true | false )
+  swap lf-pres-binder@ if lf-pres-entry-kind else lf-pres-known then ;
+: lf-pres-own-kind ( term unnamed -- kind true | false )
+  over lf-term-input? 0= if lf-pres-store-kind exit then
+  drop lf-term-input-binder@ if nip true else false then ;
 
 \ Source record ID of any live term: an opaque nonnegative number chosen
 \ by the importer, such as the NDJSON line or expression index. A negative

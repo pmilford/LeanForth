@@ -38,6 +38,13 @@ T{ s" Nat.add" menv-decl lf-menv-value nip s" Classical.choice" menv-decl lf-men
 T{ s" Nat.add" menv-decl lf-menv-type lf-term-root? -> true }T
 T{ s" Nat.zero_add" menv-decl lf-menv-hint -> lf-hint-opaque 0 }T
 T{ s" Nat.add" menv-decl lf-menv-hint drop -> lf-hint-regular }T
+\ A fed type's binder kind (binder-table.fs's lf-pres-own-kind, simp
+\ batch 7): an input pi's record, implicit for id's {α}, explicit for
+\ Nat.add's; a fed node that is no binder (Nat's Type) gives none, the
+\ store's unnamed kind never asked.
+: own-kind ( c-addr u -- kind true | false ) menv-decl lf-menv-type -1 lf-pres-own-kind ;
+T{ s" id" own-kind s" Nat.add" own-kind -> lf-binder-implicit true lf-binder-default true }T
+T{ s" Nat" menv-decl lf-menv-type lf-binder-default lf-pres-own-kind -> false }T
 
 \ ---- Reducibility statuses: each of the five, the default without a
 \ record.

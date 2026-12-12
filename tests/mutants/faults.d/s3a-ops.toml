@@ -164,8 +164,8 @@ id = "et-analyze-counts-exponent"
 file = "src/front/elab-term.fs"
 old = ''': et-counted? ( i -- flag ) dup et-leaf? swap et-act? 0= and ;'''
 new = ''': et-counted? ( i -- flag ) et-leaf? ;'''
-test = "$GFORTH tests/front/front.fs"
-reason = "S3a-ops C4: analyze counts ^'s exponent (Lean's analyze goes into the base only, Extra.lean:269): a Bool exponent of a Nat base is an uncomparable type, 131, where Lean reaches the instance search"
+test = "$GFORTH tests/front/elab.fs"
+reason = "S3a-ops C4: analyze counts ^'s exponent (Lean's analyze goes into the base only, Extra.lean:269): a Bool exponent of a Nat base is an uncomparable type, where Lean reaches the instance search; since simp batch 7's hasCoe an uncomparable tree goes on too, so elab.fs's c-pow sees the fault by the coercion it asks (found: 131)"
 
 [[fault]]
 id = "et-coe-exponent"

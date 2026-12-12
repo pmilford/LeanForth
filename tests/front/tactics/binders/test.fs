@@ -152,9 +152,10 @@ T{ s" Nat explicit: _  True  fun  Nat explicit: _ True fun =" ran -> 523 }T
 T{ s" Nat implicit: x  x x =  ∃" ran -> 524 }T
 T{ s" Nat explicit: n  n n =  forall  forall" ran -> 13 }T
 T{ s" kernel-form axiom k Prop explicit: p p ∀ end k" thm -> 58 }T
-\ Not supported yet: a fun against a pi (an implicit lambda, 133); fun
-\ or forall as an application's head (139).
-T{ s" theorem t Nat explicit: n n n = forall := Nat explicit: n rfl fun end t" thm -> 133 }T
+\ A fun against a pi of an explicit binder makes no implicit lambda
+\ (Lean's useImplicitLambda; simp batch 7, before it 133): accepted, as
+\ Lean. Not supported yet: fun or forall as an application's head (139).
+T{ s" theorem t Nat explicit: n n n = forall := Nat explicit: n rfl fun end t" thm -> 0 }T
 \ A fun over an implicit binder makes no implicit lambda (Lean's
 \ blockImplicitLambda): elaborated against the pi, as Lean.
 T{ s" theorem t Nat implicit: n n n = forall := Nat implicit: n rfl fun end t" thm -> 0 }T

@@ -20,7 +20,9 @@ FILES = [(D + "change.lf", ["ch_target", "ch_same", "sh_target", "sh_second"]),
          (D + "goals.lf", ["sw_and", "rv_hyp", "rv_dep", "sp_self", "sp_exact", "sp_later",
                            "rv_reuse"]),
          (D + "close.lf", ["de_ge", "cn_false", "cn_not", "cn_ne", "tr_rfl", "tr_and", "tr_decide",
-                           "tr_false", "tr_assumption", "ab_neg", "ab_pos"])]
+                           "tr_false", "tr_assumption", "ab_neg", "ab_pos"]),
+         # Unsupported (136) until simp batch 7 read the kind of Not's unfolded pi.
+         (D + "x-sp-not.lf", ["x_sp_not"])]
 NOT_EQUAL = "is not definitionally equal to target\n  a ≥ b"
 WRONG = [(D + "w-ch.lf", 443, "'change' tactic failed, pattern", "  a ≤ b\n" + NOT_EQUAL),
          (D + "w-sh.lf", 444, "'show' tactic failed, pattern", "  a ≤ b\n" + NOT_EQUAL),
@@ -43,8 +45,7 @@ WRONG = [(D + "w-ch.lf", 443, "'change' tactic failed, pattern", "  a ≤ b\n" +
          (D + "w-ab.lf", 381, "Tactic `assumption` failed", "\na b : Nat\nh h2 : a ≤ b\n⊢ ¬a ≤ b")]
 NOT_YET = "not supported yet: this case of the tactic"
 UNSUPPORTED = [(D + "x-cn-le.lf", 99, NOT_YET), (D + "x-cn-ctor.lf", 99, NOT_YET),
-               (D + "x-tr-le.lf", 99, NOT_YET),
-               (D + "x-sp-not.lf", 136, "a binder whose kind the declaration's type does not give")]
+               (D + "x-tr-le.lf", 99, NOT_YET)]
 
 if __name__ == "__main__":
     tactic_check.main("batch-a", FILES, WRONG, UNSUPPORTED, env=ENV, lean=D + "batch-a.lean",

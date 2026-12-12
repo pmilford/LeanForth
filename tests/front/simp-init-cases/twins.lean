@@ -54,6 +54,13 @@ theorem case_le_diff {v1 : Nat} : (v1 + 2 ≤ 5 ↔ v1 ≤ 3) := by simp
 theorem case_coe_finrange : List.finRange 0 = [] := by decide
 theorem case_coe_flatmap_nil {α : Type u} {β : Type v} (f : α → List β) :
     List.flatMap f [] = [] := by simp [List.flatMap]
+-- simp batch 7, B: arguments whose expected type is a pi of an explicit binder (no implicit
+-- lambda).
+theorem case_lam_head {α : Type u_1} {a : α} : [a].head (List.cons_ne_nil a []) = a := by rfl
+theorem case_lam_foldl {α : Type u_1} {β : Type u_2} {l : List α} {f : β → α → β} {b : β} :
+    List.foldl f b l = List.foldr (fun x y => f y x) b l.reverse := by simp
+-- simp batch 7, C: the item * as the writer spells it ('*).
+theorem case_star_mul_zero (a b : Int) (h : a = 0) : a * b = 0 := by simp [*]
 
 def pl (l : Level) : String := match l.toNat with
   | some n => toString n
@@ -98,6 +105,7 @@ def dumpHelpers (n : Name) : MetaM Unit := do
       `case_option_map_id, `case_exists_prop_congr, `case_div_ne_zero_iff, `case_castAdd_lt,
       `case_i8_le_antisymm, `case_getelem_add_zero, `case_getd_cons_zero,
       `case_getd_cons_zero_only, `case_dep_local, `case_ofnatlt_cast, `case_cond_or,
-      `case_le_diff, `case_coe_finrange, `case_coe_flatmap_nil] do
+      `case_le_diff, `case_coe_finrange, `case_coe_flatmap_nil, `case_lam_head,
+      `case_lam_foldl, `case_star_mul_zero] do
     dump n
     dumpHelpers n

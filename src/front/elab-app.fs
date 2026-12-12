@@ -9,9 +9,11 @@
 \ and no .. (plan FE2), and TermElabM's ensureHasType. A binder's kind is
 \ read from the head constant's declared type (lf-menv-kinds, S1 4), or a
 \ variable head's binder's type as written (lf-elab-app-kinds! ( tnode
-\ -- ), statement slice B: syntax.fs's syn-pi-kind), never from a term
-\ node: a binder that only whnf or an argument shows, or a binder of
-\ another head, answers 136 (plan S5).
+\ -- ), statement slice B: syntax.fs's syn-pi-kind), else (simp batch 7)
+\ from the pi node itself, as Lean reads it (binder-table.fs's
+\ lf-pres-own-kind: an input binder's record, a store binder's entry
+\ while the store shares no node); a node that gives none answers 136
+\ (plan S5).
 \ - An activation, lf-elab-app-new ( f expected -- outcome ) (expected -1:
 \   none), holds f, the rest of its type (Lean's fType, loose bound
 \   variables for the arguments so far, fArgs), the instance
@@ -201,7 +203,12 @@ defer lf-elab-arg-call ( node expected frames cont -- ... frames next )
   ea ea-tstx @ dup 0< if 2drop false exit then swap syn-pi-kind ;
 : ea-kind-of ( k -- kind true | false )
   ea ea-head @ dup 0< if drop ea-written-kind exit then swap lf-menv-kind@ ;
-: ea-kind ( -- kind true | false ) ea-paramidx ea-kind-of ;
+\ Binder k's kind, else (simp batch 7) the pi node's own, Lean's
+\ fType.bindingInfo! (binder-table.fs's lf-pres-own-kind; none when the
+\ node names no binder or the store shares nodes).
+: ea-kind-or ( pi k -- kind true | false )
+  ea-kind-of if nip true else -1 lf-pres-own-kind then ;
+: ea-kind ( -- kind true | false ) ea ea-ftype @ ea-paramidx ea-kind-or ;
 \ (A refused walk: false and the refusal, as the callers read it;
 \ statement review B M1, 2026-12-02: the flag was missing.)
 : ea-closed? ( t -- flag outcome )
@@ -336,7 +343,7 @@ defer lf-elab-arg-call ( node expected frames cont -- ... frames next )
   dup lf-term-const? 0= if 2drop false outcome-ok exit then
   ea-class-outs 0= if drop false outcome-ok exit then ea-outs-hit? nip outcome-ok ;
 : ea-binder-out? ( type j -- flag outcome )
-  dup ea-paramidx + 1+ ea-kind-of 0= if 2drop false lfa-e-elab-binder lf-elab-fail exit
+  2dup ea-paramidx + 1+ ea-kind-or 0= if 2drop false lfa-e-elab-binder lf-elab-fail exit
   then lf-binder-instance <> if 2drop false outcome-ok exit then
   swap lf-term-first@ swap ea-dom-hit? ;
 : ea-out-walk ( type -- flag outcome )
@@ -406,7 +413,8 @@ defer lf-elab-arg-call ( node expected frames cont -- ... frames next )
 : ea-r-step ( -- more? outcome )
   ea-r-reduced ok-then? 0= if false swap exit then
   dup lf-term-pi? 0= if drop ea ea-rn @ if ea-r-none else ea-r-some then exit then
-  ea ea-rk @ ea-kind-of if ea-r-pi else drop false lfa-e-elab-binder lf-elab-fail then ;
+  dup ea ea-rk @ ea-kind-or 0= if drop false lfa-e-elab-binder lf-elab-fail exit then
+  ea-r-pi ;
 : ea-r-start ( -- outcome )
   ea ea-ftype @ ea-inst-args ok-then? 0= if exit then lf-instantiate-mvars lf-elab-meta
   ok-then? 0= if exit then dup ea ea-ftype ! ea ea-rt !

@@ -197,8 +197,8 @@ reported there, and the reader builds a tree of steps that runs later, so a quot
 Three things that trip a first attempt. A tactic needs `:= by`; a bare `:=` before a tactic is error 81. A
 binder word inside the statement belongs to the next `∀`, `fun` or `∃`; one that none closes before `:=` is a
 parameter of the theorem ([Binders inside terms](#binders-inside-terms)). When
-the goal is a negation, `' k by-exact` answers 133 (not supported yet); use `' k by-absurd`, or
-`by-contra[ h ]` and go on from `h`. The line that gives your theorem's verdict is `NAME: accepted`; the lines
+the goal is a negation `¬ p`, `' k by-exact` closes it only with a `k : ¬ p` (since simp batch 7; 133
+before); from a `k` that contradicts it use `' k by-absurd`, or `by-contra[ h ]` and go on from `h`. The line that gives your theorem's verdict is `NAME: accepted`; the lines
 before it are the library's declarations, and a file stops at its first error.
 
 ## Reading this reference
@@ -1108,16 +1108,21 @@ it uses (522, "invalid parametric local instance, ..."). LeanForth's own
 refusals: `∃` over a binder that is not explicit (524; Lean's `∃` has no
 such binder), a closer with no binder open (13), `∀`, `λ`, `→` or `∃` in
 kernel form (58). Not supported yet: a binder named `_` inside a term
-(523); any term elaborated against an expected type that is a `∀` or an
-arrow (133, Lean's implicit lambda, which looks at the expected type's
-binder kind; LeanForth cannot yet trust a pi's recorded kind, since a
-shared pi carries one entry for every use): not only a `fun` with an
-explicit binder (a proof `:= Nat explicit: n rfl fun` of `∀ n, n = n`) but
-also a hypothesis of exactly that type (`:= ' h` with `h : ∀ n, n + 0 = n`
-for the statement `∀ n, n + 0 = n`) and `' h by-exact` on a goal `p → q`.
-Lean accepts all three. The way round: open the binders first with
-`by-intro:` (`:= by by-intro: n by-rfl`), or use `by-apply` (`' h
-by-apply`), which compares the types without elaborating against the pi. A `fun` over an implicit or instance binder is
+(523); a term (other than a `fun` over an implicit or instance binder)
+elaborated against an expected type that is a `∀` over an implicit or
+instance binder (133: Lean's implicit lambda, not ported), or a `∀` whose
+binder's kind the store cannot give (133 too: a pi with no binder entry,
+or one read while the store shares nodes, where one entry may serve two
+binders). A term against a `∀` or an arrow of an explicit or strict
+implicit binder is elaborated as Lean does since simp batch 7 (the kind
+read from the pi's own binder entry; 133 before): a `fun` with an
+explicit binder (a proof `:= Nat explicit: n rfl fun` of `∀ n, n = n`), a
+hypothesis of exactly that type (`:= ' h` with `h : ∀ n, n + 0 = n` for
+the statement `∀ n, n + 0 = n`) and `' h by-exact` on a goal `p → q` are
+accepted, their terms pinned Lean's. The way round the 133: open the
+binders first with `by-intro:` (`:= by by-intro: n by-rfl`), or use
+`by-apply` (`' h by-apply`), which compares the types without elaborating
+against the pi. A `fun` over an implicit or instance binder is
 elaborated against the pi, as Lean (its blockImplicitLambda); a `fun` or `∀` applied with `$`
 (139); a numeral whose type is left to a default instance in a hypothesis
 (`0 0 = explicit: h`: 139; under a `∀` of the statement, `Nat explicit: k
@@ -1507,8 +1512,9 @@ on decide's slice of Init (`--env tests/front/decide-slice.ndjson
   itself: Lean's `specialize h x` turns `h : ∀ n, P n` into `h : P x`. In
   LeanForth `' h by-specialize ' h by-exact` (`sp_exact`); a term whose
   head is no hypothesis (`' Nat.le_refl a $`) is 447. A hypothesis
-  applied to a term inside a tactic's text is not supported yet (87, and
-  a hypothesis `¬ p` applied is the elaborator's 136, `x-sp-not.lf`); a
+  applied to a term inside a tactic's text is not supported yet (87; a
+  hypothesis `¬ p` applied to a proof of `p`, `' h ' h2 $ by-specialize`,
+  is accepted since simp batch 7, `x-sp-not.lf`, 136 before); a
   `∀` or `→` hypothesis is used by `by-apply`. As in Lean, a name means the newest
   hypothesis of that name in the goal: after `by-specialize` the new `h`,
   and every hypothesis after it, reverted and introduced again, under its
@@ -1848,8 +1854,9 @@ An "if and only if" from its two directions (a = b ↔ b = a):
 Narrower than Lean (each an answer, never a wrong acceptance): a ⟨ ⟩
 where Lean postpones its elaboration (no expected type, or one that is a
 metavariable's application, for instance an operand of `+`): 132; an
-expected type that is a pi (a negation): 133, where Lean's message is
-"not an inductive type"; an item of another type: 131, unsupported, with the text "not supported yet: a coercion (plan FE4)", because
+expected type that is a pi of an implicit or instance binder: 133 (a
+negation, whose binder is explicit, gives Lean's 463 "not an inductive
+type" since simp batch 7, `x-anon-pi.lf`); an item of another type: 131, unsupported, with the text "not supported yet: a coercion (plan FE4)", because
 Lean tries a coercion before it reports its application type mismatch and LeanForth has none yet (the theorem is
 not accepted); a private constructor: 139; a type longer
 than 30 characters in the message: Lean indents it on its own line,
@@ -3474,8 +3481,9 @@ an answer found without a local is not reused under one. Lean then
 refuses `(d : Decidable True) : decide True = true := by rfl`, since
 `decide True` with `d` does not reduce; LeanForth's `by-rfl` answers not
 supported yet there (93). Not supported yet: a goal that is itself a pi
-class problem, such as `DecidableEq α` (133, implicit lambda; the search
-would answer 117), and a binder named `__x` (139). Examples
+class problem, such as `DecidableEq α` (117: the search does not take a
+pi problem yet; its binders are explicit, so no implicit lambda since
+simp batch 7, 133 before), and a binder named `__x` (139). Examples
 (`tests/front/tactics/local-instances/`, each term equal to pinned Lean's):
 
 | Mathematics | LeanForth | Lean |

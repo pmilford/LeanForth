@@ -12,8 +12,8 @@ WRONG: w-li-statement.lf, which Lean refuses (its rfl cannot reduce decide True 
 instance), and LeanForth too (97, since simp batch 2's isDefEqProj; 93, not supported yet,
 before), its first line compared (the goal's printing differs in notation only).
 UNSUPPORTED: u-li-pi-goal.lf, whose
-goal DecidableEq α is a pi (133, the implicit-lambda test; the search would answer 117),
-which Lean accepts; u-li-detail.lf, a binder named __x, which Lean makes an implementation
+goal DecidableEq α is a pi of explicit binders (no implicit lambda since simp batch 7, 133
+before), whose instance problem the search does not take yet (117), which Lean accepts; u-li-detail.lf, a binder named __x, which Lean makes an implementation
 detail and no local instance (139)."""
 import pathlib
 import sys
@@ -35,7 +35,7 @@ WRONG = [(D + "w-li-none.lf", 125, SYNTH, "  Decidable p"),
          (D + "w-li-other.lf", 125, SYNTH, "  Decidable p"),
          (D + "w-li-statement.lf", 97, "Tactic `rfl` failed: The left-hand side", "")]
 NOT_YET = "not supported yet"
-UNSUPPORTED = [(D + "u-li-pi-goal.lf", 133, NOT_YET), (D + "u-li-detail.lf", 139, NOT_YET)]
+UNSUPPORTED = [(D + "u-li-pi-goal.lf", 117, NOT_YET), (D + "u-li-detail.lf", 139, NOT_YET)]
 
 if __name__ == "__main__":
     tactic_check.main("local-instances", FILES, WRONG, UNSUPPORTED, env=ENV,

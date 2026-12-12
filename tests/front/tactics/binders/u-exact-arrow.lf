@@ -1,5 +1,6 @@
-\ Statement review B, L1: by-exact of a hypothesis on a goal p → q is
-\ not supported yet (133, as any term against a pi); Lean accepts
+\ Statement review B, L1: by-exact of a hypothesis on a goal p → q, a pi
+\ of an explicit binder (no implicit lambda): accepted since simp batch 7
+\ (133 before, as any term against a pi). Lean:
 \ theorem u_exact_arrow (p q : Prop) (h : p → q) : p → q := by exact h.
 \ by-intro: first, or by-apply, works.
 theorem u_exact_arrow

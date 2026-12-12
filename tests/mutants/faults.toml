@@ -15429,9 +15429,9 @@ reason = "FE1c review M3: isDefEqArgs compares a proof argument that Lean skips"
 
 [[fault]]
 id = "fe-defeq-kind-shared"
-file = "src/front/fun-info.fs"
-old = '''  nip lf-term-sharing? if drop false else true then ;'''
-new = '''  nip true ;'''
+file = "src/present/binder-table.fs"
+old = '''  nip nip lf-term-sharing? if drop false else true then ;'''
+new = '''  nip nip true ;'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "FE1c review M1 (since simp batch 6 A1 an entry is read when the store shares no node): getFunInfo reads a kind from a shared store node's binder entry"
 

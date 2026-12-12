@@ -1,0 +1,14 @@
+\ Lean (pinned 4.35.0, Init): theorem case_w_lam_head {α : Type u_1} {a b : α} :
+\   [a].head (List.cons_ne_nil a []) = b := by rfl
+\ (wrong twin, simp batch 7, task B: the same explicit-binder argument, the right side
+\ another variable; Lean: Tactic `rfl` failed, error 97.)
+\ Expect: error 97
+theorem case_w_lam_head
+  universe u_1
+  u_1 Type implicit: v1
+  v1 implicit: v2
+  v1 implicit: v3
+  v2 List.nil List.cons ' List.cons_ne_nil v2 $ List.nil $ List.head v3 =
+:= by
+  by-rfl
+end case_w_lam_head
