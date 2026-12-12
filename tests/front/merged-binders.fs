@@ -74,6 +74,8 @@ T{ fixture digest-text refused -> 10 2 true }T
 T{ fixture digest-negative refused -> 10 2 true }T
 T{ fixture missing refused -> 10 2 true }T
 T{ fixture extra refused -> 10 2 true }T
+T{ fixture exprs-text refused -> 10 2 true }T
+T{ fixture complete-number refused -> 10 2 true }T
 T{ fixture wide elab-error-code elab-error-line rot -> 19 2 outcome-unsupported }T
 T{ fixture in-4.2 refused -> 11 2 true }T
 T{ solo elab-format43? mb-records slab-count -> false false 0 }T
