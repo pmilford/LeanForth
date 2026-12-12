@@ -1,7 +1,8 @@
 \ Statement slice A: Lean's Type _ = Type _ (one name, u_1, once the two
 \ holes are unified). binrel%'s analyze meets two types it cannot compare
-\ in a new depth and asks whether one coerces to the other, which is not
-\ ported yet (131, plan FE4), so this answers unsupported, never accepted.
+\ in a new depth and asks whether one coerces to the other (hasCoe, since
+\ simp batch 7; 131 before): its CoeT search tries an instance this slice's
+\ export left out (119), so this answers unsupported, never accepted.
 theorem u_hole_eq
   _ Type _ Type =
 := rfl

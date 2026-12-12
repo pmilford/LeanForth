@@ -36,7 +36,7 @@ WRONG = [(D + "w-level-term.lf", 455, "Unknown identifier `u`", ""),
          (D + "w-max-nested.lf", 455, "Unknown identifier `u`", ""),
          (D + "w-list-prod.lf", 96, "Type mismatch",
           "  h\nhas type\n  p = q\nbut is expected to have type\n  q = p")]
-UNSUPPORTED = [(D + "u-hole-eq.lf", 131, "a coercion"),
+UNSUPPORTED = [(D + "u-hole-eq.lf", 119, "an instance the export left out"),
                (D + "u-hidden-universe.lf", 139,
                 "a variable hides the universe parameter of its name"),
                (D + "u-universe-as-term.lf", 139,
