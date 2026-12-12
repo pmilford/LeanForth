@@ -158,6 +158,7 @@ old = '''  ea-no-lambda? if lf-elab-arg-call else lf-elab-lambda-call then ;'''
 new = '''  ea-no-lambda? if lf-elab-arg-call else lf-elab-term-call then ;'''
 test = "$GFORTH tests/front/front.fs"
 reason = "review of simp batch 7, M1: a declared implicit domain sent to the node's test, which reads the export's merged node (explicit): BK.takesImpl BK.zr accepted where Lean adds the implicit lambda and refuses it"
+equivalent = "since the review's second round the node's test never reads a library node's kind as its own (lf-pres-lent?), and a text declaration's domain node holds the kind its binder words declared (copies keep it): a declared implicit or instance domain is 133 by either call, so no test can tell them apart"
 
 [[fault]]
 id = "b7fix-lambda-hole-tested"
