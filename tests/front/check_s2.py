@@ -181,8 +181,11 @@ UNITS = ["tests/front/s2-units.fs", "tests/front/s2-sweeps.fs"]
 # Proofs LeanForth does not support yet: exit 2, the code and its text.
 UNSUPPORTED = [("tests/front/s2w-rw-definition.lf", 99, "not supported yet: this case of the tactic"),
                # Lean tries a coercion (CoeT's instance search) before its type
-               # mismatch: plan FE4 (w_add_zero in tests/front/s2-wrong.lean).
-               ("tests/front/s2w-add-zero.lf", 131, "not supported yet: a coercion")]
+               # mismatch (w_add_zero in tests/front/s2-wrong.lean); since batch 10
+               # LeanForth runs that search (src/front/coerce.fs), which meets an
+               # instance this export leaves out (on Init: Lean's mismatch, 221).
+               ("tests/front/s2w-add-zero.lf", 119,
+                "not supported yet: the search tries an instance the export left out")]
 # Pinned Lean's messages for the same proofs (tests/front/s2-wrong.lean),
 # where its printer and LeanForth's agree (Lean prints (0 + k).succ,
 # LeanForth Nat.succ (0 + k): plan 8.6).

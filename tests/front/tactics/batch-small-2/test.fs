@@ -152,12 +152,11 @@ T{ h3 s" by-calc[ a b = ' h1 a c = ' h2 ]" tactic-ran s" by-calc[" token? -> 513
 lf-tac-forget
 T{ h3 s" by-calc[ True ' trivial ]" tactic-ran -> 512 }T
 lf-tac-forget
-\ h1's type is not T: the elaborator's ensureHasType, then mkCoe's CoeT
-\ search (front/coerce.fs), which this slice cannot run (it has no CoeT:
-\ the search refuses, 76), never a mismatch from incomplete data (pinned
-\ Lean, and LeanForth on Init: "Type mismatch ... h1 has type a ≤ b",
-\ 221).
-T{ h3 s" by-calc[ a b = b c = /\ ' h1 ]" tactic-ran -> 76 }T
+\ h1's type is not T: the elaborator's ensureHasType, then mkCoe, whose
+\ CoeT search this slice cannot run (it has no CoeT: 131, front/
+\ coerce.fs), never a mismatch from incomplete data (pinned Lean, and
+\ LeanForth on Init: "Type mismatch ... h1 has type a ≤ b", 221).
+T{ h3 s" by-calc[ a b = b c = /\ ' h1 ]" tactic-ran -> 131 }T
 lf-tac-forget
 : hand ( -- c-addr u )
   s" Nat explicit: a Nat explicit: b a b = a b = /\ explicit: h1 a b = a b = /\" ;
@@ -231,9 +230,9 @@ lf-tac-forget
 T{ hp s" ' h by-exact" tactic-ran hp s" by-with-unfolding-all ' h by-exact by-end" tactic-ran
    -> 0 0 }T
 \ calc's steps elaborated at the block's transparency: h's type is not
-\ a = b at reducible (the elaborator's ensureHasType, then the CoeT
-\ search, which this slice cannot run: 76, as above).
-T{ hp s" by-with-reducible by-calc[ a b = ' h ] by-end" tactic-ran -> 76 }T
+\ a = b at reducible (the elaborator's ensureHasType, then mkCoe, whose
+\ search this slice cannot run: 131, as above).
+T{ hp s" by-with-reducible by-calc[ a b = ' h ] by-end" tactic-ran -> 131 }T
 lf-tac-forget
 T{ hp s" by-calc[ a b = ' h ]" tactic-ran -> 0 }T
 T{ hr s" by-with-reducible by-rfl" tactic-ran s" end" token? -> 82 true }T   \ never ended

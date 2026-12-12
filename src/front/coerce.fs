@@ -22,7 +22,8 @@
 \   no monad's, so coerceMonadLift? gives none) whose whnfR is no pi (no
 \   coerceToFunction?); its none is Lean's type mismatch, code (rejected).
 \   Some (expandCoe), undef (a postponed coercion, .coe), another to and
-\   any failure of the search: 131, not supported yet.
+\   an input without CoeT: 131, not supported yet; a failure of the
+\   search: its own refusal.
 \ lf-elab-ensure-as ( e expected code -- e outcome ): ensureHasType, code
 \   its type mismatch; lf-elab-ensure ( e expected -- e outcome ) with
 \   Lean's "Type mismatch" (an argument's is "Application type mismatch":
@@ -77,9 +78,10 @@ require ./elab-pending.fs
 : co-answer ( answer -- outcome )
   lf-synth-none = if outcome-ok else lfa-e-elab-coercion lf-elab-fail then ;
 : co-search ( e from to -- outcome ) ['] co-of 3 co-asked ok-then? if co-answer then ;
+\ An input without CoeT (a slice; Init's prelude has it) cannot search: 131.
 : co-none ( e from to -- outcome )
   dup co-simple? lf-elab-meta ok-then? 0= if nip nip nip exit then
-  if co-search else 2drop drop lfa-e-elab-coercion lf-elab-fail then ;
+  lf-coe-t? and if co-search else 2drop drop lfa-e-elab-coercion lf-elab-fail then ;
 \ None is the mismatch of code; a failure stays.
 : co-mismatch ( outcome code -- outcome ) over ok? if nip lf-elab-fail else drop then ;
 : lf-elab-coe-or-mismatch ( e from to code -- outcome ) >r co-none r> co-mismatch ;
