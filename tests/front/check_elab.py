@@ -61,7 +61,8 @@ NOW = "tests/front/s1-now.lf"
 NOW_LEAN = "tests/front/s1-now.lean"
 GOLDEN = ROOT / "tests/front/s1-now.golden"
 THEOREMS = ["zero_eq", "zero_eq_term", "self_eq", "succ_eq", "succ_eq_exact", "t",
-            "zero_eq_zero", "two_add_two", "add_self"]
+            "zero_eq_zero", "two_add_two", "add_self", "at_refl", "at_hadd", "at_inst",
+            "at_symm", "at_id", "at_false"]
 # LeanForth's printer shows an implicit argument with @ where its binder's
 # kind is not known (present/term-printer.fs; plan 8.6): the term is the
 # same, the elaborated declarations are compared node for node.
@@ -70,9 +71,13 @@ PRINTER_GAPS = {"@Eq.refl Nat Nat.zero : Nat.zero = Nat.zero":
 # The S1 files, their Lean twins, the exit code and what both print.
 RFL_WRONG = ("Tactic `rfl` failed: The left-hand side\n  0 + 0\nis not definitionally equal "
              "to the right-hand side\n  1\n\n\u22a2 0 + 0 = 1")
+# The wrong twin of s1-now.lf's at_hadd (@HAdd.hAdd Nat Nat Nat _ 1 2 = 4 by rfl).
+AT_WRONG = ("Tactic `rfl` failed: The left-hand side\n  1 + 2\nis not definitionally equal "
+            "to the right-hand side\n  4\n\n\u22a2 1 + 2 = 4")
 S1_FILES = [("tests/front/s1-check.lf", "tests/front/s1-check.lean", 0, "0 + 0 = 0 : Prop"),
             ("tests/front/s1-rfl.lf", "tests/front/s1-rfl.lean", 0, ""),
-            ("tests/front/s1-rfl-wrong.lf", "tests/front/s1-rfl-wrong.lean", 4, RFL_WRONG)]
+            ("tests/front/s1-rfl-wrong.lf", "tests/front/s1-rfl-wrong.lean", 4, RFL_WRONG),
+            ("tests/front/at-wrong.lf", "tests/front/at-wrong.lean", 4, AT_WRONG)]
 # The statements of C17 and C1 (tests/front/elab.fs's golden traces) and
 # how often pinned Lean's lazy delta unfolds outParam in each.
 DELTA = [("axiom c17 : 0 + 0 = 0", "tests/front/s1-c17.trace"),

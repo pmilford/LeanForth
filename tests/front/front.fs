@@ -278,10 +278,17 @@ T{ s" namespace N end N" nrun -> outcome-ok }T
 \ argument count the reader knows; nor has a library constant the
 \ library cannot describe.
 T{ s" kernel-form axiom ax Prop end ax" nrun 0 lfn-library -> outcome-ok -1 true }T
-: no-arity ( name -- false ) drop false ;
-' no-arity is lfn-library-arity
+' lfn-no-count is lfn-library-arity
 T{ s" theorem t Nat explicit: n n n = := n end t" nfails -> 73 1 11 }T
 ' lfc-arity is lfn-library-arity
+\ After @ the count of every binder (lfn-library-full) is asked, not the
+\ explicit one: with none known, @ Eq.refl stops as = did above, while
+\ Eq.refl alone reads to the end (71: the reader alone, see the top).
+' lfn-no-count is lfn-library-full
+T{ s" theorem t Nat explicit: n n n = := Nat n @ Eq.refl end t" nfails drop drop -> 73 }T
+T{ s" theorem t Nat explicit: n n n = := n Eq.refl end t" nfails drop drop -> 71 }T
+' lfc-full is lfn-library-full
+T{ s" theorem t Nat explicit: n n n = := Nat n @ Eq.refl end t" nfails drop drop -> 71 }T
 \ Values outside a declaration: natural text may build a term there (for
 \ #check, plan S1), but the text must not end with values left; kernel
 \ form refuses a term outside a declaration at its word.

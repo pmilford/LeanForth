@@ -59,3 +59,41 @@ theorem add_self
 :=
   n n + Eq.refl
 end add_self
+\ @ (Lean's @f, simp batch 8): every binder takes a value, implicit and
+\ instance ones too; _ at an instance binder is found by instance search,
+\ an instance given is taken as it is; no eliminator (False.rec, which
+\ is one without @: 135) and no implicit lambda (at_id: the same text
+\ without @ is 133; tests/front/elab.fs).
+theorem at_refl
+  Nat 0 @ Eq.refl  Nat 0 @ Eq.refl =
+:=
+  _ _ @ Eq.refl
+end at_refl
+theorem at_hadd
+  Nat Nat Nat _ 1 2 @ HAdd.hAdd  3 =
+:=
+  _ Eq.refl
+end at_hadd
+theorem at_inst
+  Nat Nat Nat  Nat instAddNat @ instHAdd  1 2 @ HAdd.hAdd  3 =
+:=
+  _ Eq.refl
+end at_inst
+theorem at_symm
+  Nat explicit: a  Nat explicit: b  a b = explicit: h
+  b a =
+:=
+  Nat a b h @ Eq.symm
+end at_symm
+theorem at_id
+  Nat explicit: n  n n =  forall explicit: h
+  Nat implicit: n  n n =  forall
+:=
+  Nat explicit: n  n n =  forall  ' h  @ id
+end at_id
+theorem at_false
+  False explicit: h
+  False
+:=
+  False explicit: x  False  fun  h  @ False.rec
+end at_false

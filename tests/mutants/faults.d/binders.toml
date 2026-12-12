@@ -16,7 +16,7 @@ reason = "statement slice B: every pi as written is read as explicit, so an impl
 [[fault]]
 id = "sb-arity-all-binders"
 file = "src/front/reader.fs"
-old = ''': lfn-explicit ( pi -- 0|1 ) syn-pi-kind@ lf-binder-default = 1 and ;'''
+old = ''': lfn-explicit ( pi -- 0|1 ) syn-pi-kind@ lf-binder-default = lfn-at? or 1 and ;'''
 new = ''': lfn-explicit ( pi -- 0|1 ) drop 1 ;'''
 test = "$GFORTH tests/front/tactics/binders/test.fs"
 reason = "statement slice B: a variable of type ∀ {n : Nat}, p takes a value for its implicit binder, which Lean fills by unification"
@@ -112,8 +112,8 @@ reason = "statement slice B: a fun whose binder's local is refused (no room) dro
 [[fault]]
 id = "sb-arity-strict-counted"
 file = "src/front/reader.fs"
-old = ''': lfn-explicit ( pi -- 0|1 ) syn-pi-kind@ lf-binder-default = 1 and ;'''
-new = ''': lfn-explicit ( pi -- 0|1 ) syn-pi-kind@ lf-binder-default lf-binder-strict one-of2? 1 and ;'''
+old = ''': lfn-explicit ( pi -- 0|1 ) syn-pi-kind@ lf-binder-default = lfn-at? or 1 and ;'''
+new = ''': lfn-explicit ( pi -- 0|1 ) syn-pi-kind@ lf-binder-default lf-binder-strict one-of2? lfn-at? or 1 and ;'''
 test = "GFORTH=$GFORTH python3 tests/front/tactics/binders/check.py"
 reason = "statement review B, M3 (F2): a strict-implicit binder counted as a value the variable takes (Lean fills ⦃n⦄ when a later explicit argument is given: f h)"
 

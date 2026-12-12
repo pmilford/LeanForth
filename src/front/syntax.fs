@@ -50,6 +50,8 @@
 \   syn-k-str     Lean's string literal "s" (statement slice C: s" s")
 \                 a: the literal's term (core/string-literals.fs), made
 \                 as it is read
+\   syn-k-explicit  Lean's @f (simp batch 8: @ NAME), the function of
+\                 the application it makes  a: the name's node
 \ So 0 n + n = is binrel% Eq (binop% HAdd.hAdd 0 n) n, and x y f, with f
 \ taking two explicit arguments, is app f [x, y]. An operator's name is
 \ Lean's hygienic one (HAdd.hAdd✝, Eq✝ in Lean's expansion): it always
@@ -73,7 +75,10 @@
 \ syn-binder? ( node -- flag ) (a forall, fun or arrow node), syn-pi?
 \ ( node -- flag ), syn-pi-kind@ ( pi -- kind ) and syn-pi-kind ( node k
 \ -- kind true | false ) (a type's binders as written),
-\ syn-first-while ( node xt -- node' ) (down the first operands while xt holds).
+\ syn-first-while ( node xt -- node' ) (down the first operands while xt holds),
+\ syn-explicit? ( node -- flag ) (@f or an application of it: Lean's
+\ isExplicit or isExplicitApp), syn-fn ( app -- node ) (the function
+\ without its @), syn-plain-hole? ( node -- flag ) (Lean's hole _ itself).
 \ State: the store header syn-store, a member of the checker context
 \ (ADR 0009) whose block is on the heap, freed by its teardown word.
 
@@ -100,6 +105,7 @@ require ../lib/lib.fs
 19 constant syn-k-arrow
 20 constant syn-k-ascription
 21 constant syn-k-str
+22 constant syn-k-explicit
 
 begin-structure /syn
   field: syn-kind
@@ -139,6 +145,15 @@ max-n store-header - /syn cell+ / constant syn-limit
 : syn-hole? ( node -- flag ) syn-kind@ syn-k-hole syn-k-synthetic one-of2? ;
 : syn-ascription? ( node -- flag ) syn-kind@ syn-k-ascription = ;
 : syn-binder? ( node -- flag ) syn-kind@ syn-k-forall syn-k-arrow 1+ within ;
+\ @f (Lean's isExplicit) or an application of it (isExplicitApp); a
+\ function without its @.
+: syn-at-sign? ( node -- flag ) syn-kind@ syn-k-explicit = ;
+: syn-explicit? ( node -- flag )
+  dup syn-kind@ syn-k-app = if syn-a@ then syn-at-sign? ;
+: syn-fn ( app -- node ) syn-a@ dup syn-at-sign? if syn-a@ then ;
+\ Lean's hole _ itself (Parser.Term.hole): not ?_, nor calc's (_ : T).
+: syn-plain-hole? ( node -- flag )
+  syn-node dup syn-kind @ syn-k-hole = swap syn-c @ 0= and ;
 \ A type's binders as written (statement slice B): a forall or an arrow;
 \ its binder's kind (an arrow's 0, present/binder-table.fs's explicit
 \ kind); the kind of the k-th (from 0), false past the last.

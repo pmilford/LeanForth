@@ -262,7 +262,7 @@ end-structure
 \ (Lean's elabAppFn elaborates it apart, not ported: 139).
 : et-unnamed? ( node -- flag ) dup syn-hole? swap syn-binder? or ;
 : et-fn ( app -- f outcome )
-  syn-a@ dup et-unnamed? if drop et-unported else et-head then ;
+  syn-fn dup et-unnamed? if drop et-unported else et-head then ;
 
 \ ---- elabTerm: the position (Lean's withRef) set for the visit and put
 \ back at its end; the implicit-lambda test; the elaborator by kind.
@@ -293,7 +293,7 @@ end-structure
   over et-head dup ok? 0= if nip nip nip et-failed exit then drop
   swap lf-elab-app-new dup ok? 0= if nip et-failed exit then drop et-kinds! et-app-call ;
 \ f applied to node's arguments against the expected type (elabApp).
-: et-app-kinds! ( stx -- stx ) dup syn-kind@ syn-k-app = if dup syn-a@ et-kinds! then ;
+: et-app-kinds! ( stx -- stx ) dup syn-kind@ syn-k-app = if dup syn-fn et-kinds! then ;
 : et-app-with ( node f expected -- ... frames next )
   lf-elab-app-new dup ok? 0= if nip et-failed exit then drop
   et-app-kinds! lf-elab-app-syntax! et-app-call ;
@@ -472,14 +472,15 @@ defer lf-elab-ascription-call ( node expected -- ... frames next )
   over et-level? if et-unknown exit then
   over syn-binder? if lf-elab-binder-call exit then et-by-kind ;
 : et-scoped ( node expected frames -- node expected ) drop swap et-at-scope swap ;
-\ blockImplicitLambda (TermElabM.lean:1744): never for a hole, a type
-\ ascription (isTypeAscription, :1731), nor a fun over an implicit or
-\ instance binder (isLambdaWithImplicit, :1713).
+\ blockImplicitLambda (TermElabM.lean:1744): never for @f or its
+\ application (isExplicit, isExplicitApp: syntax.fs's syn-explicit?), a
+\ hole, a type ascription (isTypeAscription, :1731), nor a fun over an
+\ implicit or instance binder (isLambdaWithImplicit, :1713).
 : et-implicit-fun? ( node -- flag )
   dup syn-kind@ syn-k-fun <> if drop false exit then
   syn-b@ syn-b@ lf-binder-implicit lf-binder-instance one-of2? ;
 : et-blocked? ( node -- flag )
-  dup syn-hole? over syn-ascription? or swap et-implicit-fun? or ;
+  dup syn-hole? over syn-ascription? or over syn-explicit? or swap et-implicit-fun? or ;
 : et-visit ( node expected frames -- ... frames next )
   et-scoped over et-blocked? if et-dispatch exit then
   dup et-lambda? dup ok? 0= if nip nip et-failed exit then drop et-dispatch ;

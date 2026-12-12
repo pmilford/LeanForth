@@ -5,8 +5,12 @@
 \ propagateExpectedType with getResultingType?, finalize,
 \ synthesizeAppInstMVars, trySynthesizeAppInstMVars,
 \ synthesizePendingAndNormalizeFunType,
-\ isNextOutParamOfLocalInstanceAndResult), with no named arguments, no @
-\ and no .. (plan FE2), and TermElabM's ensureHasType. A binder's kind is
+\ isNextOutParamOfLocalInstanceAndResult), with explicit for an
+\ application of @f (simp batch 8: lf-elab-app-syntax! reads syntax.fs's
+\ syn-explicit?; no eliminator, no outParam support, every binder
+\ processExplicitArg's but an instance one given _, nothing filled at the
+\ end), with no named arguments and no .. (plan FE2), and TermElabM's
+\ ensureHasType. A binder's kind is
 \ read from the head constant's declared type (lf-menv-kinds, S1 4), or a
 \ variable head's binder's type as written (lf-elab-app-kinds! ( tnode
 \ -- ), statement slice B: syntax.fs's syn-pi-kind), else (simp batch 7)
@@ -111,6 +115,7 @@ begin-structure /ea
   field: ea-rk         \ its binder's index
   field: ea-rn         \ the arguments not yet matched
   field: ea-rres       \ its answer, or -1 (none)
+  field: ea-at         \ explicit (Lean's @f): every binder takes an argument
 end-structure
 /ea context-slab: ea-acts
 1 cells context-slab: ea-args
@@ -168,10 +173,13 @@ defer lf-elab-lambda-call ( node expected frames cont -- ... frames next )
   ea-args slab-count over ea-fargs ! ea-insts slab-count over ea-inst0 !
   ea-xargs slab-count swap ea-xs ! ;
 : lf-elab-app-new ( f expected -- outcome ) ea-acts ['] ea-fill lf-elab-record+ ;
-: lf-elab-app-syntax! ( app -- ) ea ea-stx ! ;
 : lf-elab-app-kinds! ( tnode -- ) ea ea-tstx ! ;
 : lf-elab-app-term+ ( term -- outcome ) ea-xargs slab-push ;
 : lf-elab-app-plain ( -- ) false ea ea-support ! ;
+\ An application of @f (syntax.fs's syn-explicit?) is elabAppArgs with
+\ explicit (App.lean:1351-1355): no resultIsOutParamSupport.
+: lf-elab-app-syntax! ( app -- )
+  dup ea ea-stx ! syn-explicit? dup ea ea-at ! if lf-elab-app-plain then ;
 : ea-end ( term outcome frames -- term outcome frames 0 )
   ea ea-fargs @ ea-args slab-cut ea ea-inst0 @ ea-insts slab-cut
   ea ea-xs @ ea-xargs slab-cut ea-acts slab-drop 0 ;
@@ -186,7 +194,8 @@ defer lf-elab-lambda-call ( node expected frames cont -- ... frames next )
 : ea-left ( -- n )
   ea-syntax? if ea ea-stx @ syn-b@ ea ea-next @ - else ea-xn ea ea-xi @ - then ;
 : ea-left? ( -- flag ) ea-left 0> ;
-: ea-take-syntax ( -- node ) ea ea-stx @ ea ea-next @ syn-arg 1 ea ea-next +! ;
+: ea-next-arg ( -- node ) ea ea-stx @ ea ea-next @ syn-arg ;
+: ea-take-syntax ( -- node ) ea-next-arg 1 ea ea-next +! ;
 : ea-take-term ( -- term ) ea ea-xi @ ea ea-xs @ + ea-xargs slab-at @ 1 ea ea-xi +! ;
 
 \ ---- The arguments so far (getFType), binders' kinds by index.
@@ -255,9 +264,13 @@ defer lf-elab-lambda-call ( node expected frames cont -- ... frames next )
   lf-meta-whnf-r lf-elab-meta ok-then? if ea-mvar-app? outcome-ok else false swap then ;
 : ea-postpone? ( -- flag outcome )
   ea-left? 0= if false outcome-ok exit then ea ea-ftype @ lf-elab-whnf-r-mvar? ;
+\ elabAsElim? (App.lean:1399): never under @.
+: ea-as-elim? ( d -- flag outcome )
+  ea ea-at @ if drop false outcome-ok else ea-elim? then ;
 : ea-facts ( -- outcome )
   ea ea-head @ dup 0< if drop outcome-ok exit then
-  dup ea-elim? ok-then? 0= if nip exit then if drop lfa-e-elab-elim lf-elab-fail exit then
+  dup ea-as-elim? ok-then? 0= if nip exit then
+  if drop lfa-e-elab-elim lf-elab-fail exit then
   elab-tag-no-expected ea-tagged? ok-then? if 0= ea ea-propagate ! outcome-ok then ;
 : ea-support! ( -- ) ea ea-support @ if ea-coe-m? ea ea-support ! then ;
 : ea-app. ( -- ) s" app " lf-elab-note ea ea-f @ lf-elab-term. lf-elab-nl ;
@@ -405,11 +418,19 @@ defer lf-elab-lambda-call ( node expected frames cont -- ... frames next )
   dup ea-closed? ok-then? 0= if nip false swap exit then
   0= if drop ea-r-none exit then ea-opt-walk ok-then? 0= if false swap exit then
   if ea-r-none else ea-r-some then ;
+: ea-r-taken ( t' -- more? outcome ) -1 ea ea-rn +! ea-r-go ;
 : ea-r-pi ( t' kind -- more? outcome )
   dup lf-binder-strict = ea ea-rn @ 0= and if 2drop ea-r-some exit then
   lf-binder-default <> if ea-r-go exit then
-  ea ea-rn @ if -1 ea ea-rn +! ea-r-go exit then
+  ea ea-rn @ if ea-r-taken exit then
   dup lf-term-first@ lf-meta-opt-auto? if ea-r-go else ea-r-last then ;
+\ Under @ (explicit, App.lean:464-489): the binder's kind is never read;
+\ each takes an argument, and with none left the type is the answer.
+: ea-r-explicit ( t' -- more? outcome )
+  ea ea-rn @ if ea-r-taken else drop ea-r-some then ;
+: ea-r-kind ( t' -- more? outcome )
+  dup ea ea-rk @ ea-kind-or 0= if drop false lfa-e-elab-binder lf-elab-fail exit then
+  ea-r-pi ;
 : ea-r-reduced ( -- t' outcome )
   ea ea-rt @ dup lf-term-pi? if outcome-ok exit then
   dup ea-closed? ok-then? 0= if nip no-result exit then
@@ -417,8 +438,7 @@ defer lf-elab-lambda-call ( node expected frames cont -- ... frames next )
 : ea-r-step ( -- more? outcome )
   ea-r-reduced ok-then? 0= if false swap exit then
   dup lf-term-pi? 0= if drop ea ea-rn @ if ea-r-none else ea-r-some then exit then
-  dup ea ea-rk @ ea-kind-or 0= if drop false lfa-e-elab-binder lf-elab-fail exit then
-  ea-r-pi ;
+  ea ea-at @ if ea-r-explicit else ea-r-kind then ;
 : ea-r-start ( -- outcome )
   ea ea-ftype @ ea-inst-args ok-then? 0= if exit then lf-instantiate-mvars lf-elab-meta
   ok-then? 0= if exit then dup ea ea-ftype ! ea ea-rt !
@@ -442,7 +462,7 @@ defer lf-elab-lambda-call ( node expected frames cont -- ... frames next )
   ea-resulting ok-then? 0= if nip exit then
   dup 0< if 2drop outcome-ok else ea-prop-try then ;
 \ shouldPropagateExpectedTypeFor (App.lean:518): never before a hole.
-: ea-next-hole? ( -- flag ) ea ea-stx @ ea ea-next @ syn-arg syn-hole? ;
+: ea-next-hole? ( -- flag ) ea-next-arg syn-hole? ;
 : ea-propagating? ( -- flag )
   ea ea-propagate @ ea ea-expected @ 0< 0= and ea-next-hole? 0= and ;
 : ea-propagate-arg ( -- outcome )
@@ -472,11 +492,15 @@ defer ea-main ( frames -- ... frames next )
   over ok? if nip ['] ea-main else ea-fail then ;
 : ea-added ( e outcome frames -- ... frames next )
   >r ok-then? if ea ea-dom @ lf-elab-ensure ok-then? if ea-add then then r> ea-step-done ;
-: ea-no-arg ( frames -- ... frames next )
+\ No argument left (processExplicitArg, App.lean:826-877): under @ no
+\ optParam or autoParam is filled, nor an eta argument made: finalize.
+: ea-no-arg-plain ( frames -- ... frames next )
   ea-param-type lf-meta-opt-auto? if lfa-e-elab-opt-param swap ea-error exit then
   >r ea ea-ftype @ ea-inst-args ok-then? if ea-opt-walk else false swap then
   ok-then? 0= if r> ea-fail exit then
   if lfa-e-elab-opt-param r> ea-error else r> ea-finalize then ;
+: ea-no-arg ( frames -- ... frames next )
+  ea ea-at @ if ea-finalize else ea-no-arg-plain then ;
 \ useImplicitLambda (Term/TermElabM.lean:1771) for an explicit argument:
 \ a domain that is a pi as it stands is its own whnfForall, and its
 \ binder's kind is the head's declared one (lf-menv-kinds-in: Lean's own
@@ -505,8 +529,20 @@ defer ea-main ( frames -- ... frames next )
 : ea-instance-step ( frames -- ... frames next ) >r ea-instance r> ea-step-done ;
 : ea-strict ( frames -- ... frames next )
   ea-left? if ea-implicit-step else ea-finalize then ;
+\ Under @ (processImplicitArg, processStrictImplicitArg and
+\ processInstImplicitArg with explicit, App.lean:882-917): every binder
+\ is processExplicitArg's, but an instance binder whose argument is _
+\ (nextArgHole?: syntax.fs's syn-plain-hole?) gets an instance
+\ metavariable, the _ taken.
+: ea-hole-next? ( -- flag )
+  ea-syntax? ea-left? and dup if drop ea-next-arg syn-plain-hole? then ;
+: ea-instance-hole ( frames -- ... frames next )
+  1 ea ea-next +! ea-instance swap ea-step-done ;
+: ea-binder-at ( frames kind -- ... frames next )
+  lf-binder-instance = ea-hole-next? and if ea-instance-hole else ea-explicit then ;
 : ea-binder ( frames -- ... frames next )
   ea-kind 0= if lfa-e-elab-binder swap ea-error exit then
+  ea ea-at @ if ea-binder-at exit then
   case lf-binder-default of ea-explicit endof lf-binder-instance of ea-instance-step endof
     lf-binder-strict of ea-strict endof >r ea-implicit-step r> endcase ;
 \ synthesizePendingAndNormalizeFunType: no pi with arguments left.

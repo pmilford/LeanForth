@@ -146,6 +146,8 @@
 300	6	-	out of room: a Forth stack, the dictionary or the heap, with its THROW code
 458	1	-	this list is never closed: its closing word (], >> or ⟩) is missing
 455	1	lean	Unknown identifier
+527	5	-	@ ' (Lean's @f with no argument) is not supported yet
+528	1	-	@ takes the name right after it on the same line
 524	1	-	∃ binds an explicit variable only, as Lean's ∃ x : T, p does
 525	5	-	a string literal that does not end on its line is not supported yet
 526	5	-	a backslash escape in a string literal is not supported yet
@@ -323,6 +325,7 @@ reserved ∀ word
 reserved λ word
 reserved ∃ word
 reserved → word
+reserved @ word
 reserved : word
 reserved by-absurd word
 reserved by-and-intros word

@@ -199,8 +199,8 @@ reason = "statement slice C: a string literal written to the kernel as a natural
 [[fault]]
 id = "sc-ascription-implicit-lambda"
 file = "src/front/elab-term.fs"
-old = '''  dup syn-hole? over syn-ascription? or swap et-implicit-fun? or ;'''
-new = '''  dup syn-hole? swap et-implicit-fun? or ;'''
+old = '''  dup syn-hole? over syn-ascription? or over syn-explicit? or swap et-implicit-fun? or ;'''
+new = '''  dup syn-hole? over syn-explicit? or swap et-implicit-fun? or ;'''
 test = "$GFORTH tests/front/tactics/ascription/test.fs"
 reason = "statement slice C: an ascription made an implicit lambda's place, where Lean's blockImplicitLambda (isTypeAscription) blocks it"
 

@@ -1,0 +1,92 @@
+# Planted faults of simp batch 8, task A: @ (Lean's @f) in the front end (reader.fs's
+# lfn-w-at, syntax.fs's syn-k-explicit, elab-app.fs's explicit mode, elab-term.fs's
+# blockImplicitLambda, cli/check-lf.fs's full count), read with faults.toml as one list
+# (scripts/mutants.py).
+
+[[fault]]
+id = "at-instance-hole-ignored"
+file = "src/front/elab-app.fs"
+old = '''  lf-binder-instance = ea-hole-next? and if ea-instance-hole else ea-explicit then ;'''
+new = '''  drop ea-explicit ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "processInstImplicitArg with explicit (App.lean:903-914) not followed: _ at an instance binder under @ is elaborated as a hole, not an instance metavariable, so @HAdd.hAdd Nat Nat Nat _ 1 2 is no longer Lean's term"
+
+[[fault]]
+id = "at-hole-any-kind"
+file = "src/front/syntax.fs"
+old = '''  syn-node dup syn-kind @ syn-k-hole = swap syn-c @ 0= and ;'''
+new = '''  drop true ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "nextArgHole? (App.lean:300) taken for any argument: an instance given under @ (@instHAdd Nat instAddNat) is replaced by a synthesized one and its syntax skipped"
+
+[[fault]]
+id = "at-implicit-kept"
+file = "src/front/elab-app.fs"
+old = '''  ea ea-at @ if ea-binder-at exit then'''
+new = ''''''
+test = "$GFORTH tests/front/elab.fs"
+reason = "processImplicitArg with explicit (App.lean:882) not followed: implicit binders under @ get metavariables and the values meant for them shift"
+
+[[fault]]
+id = "at-still-eliminator"
+file = "src/front/elab-app.fs"
+old = '''  ea ea-at @ if drop false outcome-ok else ea-elim? then ;'''
+new = '''  ea-elim? ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "elabAsElim? (App.lean:1399) asked under @: @False.rec (fun _ => False) h stops with 135 where Lean elaborates it"
+
+[[fault]]
+id = "at-end-filled"
+file = "src/front/elab-app.fs"
+old = '''  ea ea-at @ if ea-finalize else ea-no-arg-plain then ;'''
+new = '''  drop ea-no-arg-plain ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "processExplicitArg with explicit and no argument left (App.lean:855-877) not followed: @id (optParam Nat 0 → True) (fun n => True.intro) fills the optParam binder of the value's type and stops with 134, where Lean, filling nothing under @, accepts it"
+
+[[fault]]
+id = "at-walk-reads-kinds"
+file = "src/front/elab-app.fs"
+old = '''  ea ea-at @ if ea-r-explicit else ea-r-kind then ;'''
+new = '''  ea-r-kind ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "getResultingTypeCore? with explicit (App.lean:464-489) not followed: the walk skips implicit binders as without @, so the value for each is counted against the next explicit one and @h _ 5 0 (h : ∀ {α : Type} {a : α}, Nat → α = α) propagates Int = Int one binder late: 5 is elaborated with its type unknown (an instance problem stuck), not as Lean does"
+
+[[fault]]
+id = "at-lambda-not-blocked"
+file = "src/front/elab-term.fs"
+old = '''  dup syn-hole? over syn-ascription? or over syn-explicit? or swap et-implicit-fun? or ;'''
+new = '''  dup syn-hole? over syn-ascription? or swap et-implicit-fun? or ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "blockImplicitLambda's isExplicitApp (TermElabM.lean:1744) left out: @id (∀ n, n = n) h against ∀ {n}, n = n stops at the implicit lambda (133) where Lean elaborates it"
+
+[[fault]]
+id = "at-count-explicit-only"
+file = "src/front/reader.fs"
+old = '''  lfn-at? if lfn-library-full else lfn-library-arity then ;'''
+new = '''  lfn-library-arity ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "@ NAME takes only the explicit binders' values (FE2_TERMS 2.1 rule 5 not followed): @Eq.symm Nat a b h leaves three values on the stack"
+
+[[fault]]
+id = "at-count-written-explicit"
+file = "src/front/reader.fs"
+old = ''': lfn-explicit ( pi -- 0|1 ) syn-pi-kind@ lf-binder-default = lfn-at? or 1 and ;'''
+new = ''': lfn-explicit ( pi -- 0|1 ) syn-pi-kind@ lf-binder-default = 1 and ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "@ on a variable counts only its written type's explicit binders: @h with h : ∀ {n : Nat}, n = n takes no value"
+
+[[fault]]
+id = "at-full-explicit-only"
+file = "src/cli/check-lf.fs"
+old = '''  ck-stage staged-type@ dup lfc-tier expr-pis swap lfc-tier expr-pi-end'''
+new = '''  ck-stage staged-type@ dup lfc-telescope drop swap lfc-tier expr-pi-end'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "the command line's full count (lfn-library-full) counts only explicit binders, so @ NAME on a library constant takes too few values"
+
+[[fault]]
+id = "at-not-explicit"
+file = "src/front/elab-app.fs"
+old = '''  dup ea ea-stx ! syn-explicit? dup ea ea-at ! if lf-elab-app-plain then ;'''
+new = '''  ea ea-stx ! ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "an application of @f elaborated without explicit (App.lean:1351): implicit binders get metavariables and the values written for them are taken by the explicit ones"

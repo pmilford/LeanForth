@@ -21,7 +21,9 @@
 \   terms between the brackets, one value;
 \ - ' NAME is the function NAME, applied to nothing; f a $ applies f to
 \   one more argument (an application made by a name gets it as its next
-\   argument, as Lean's id g x);
+\   argument, as Lean's id g x); @ NAME is Lean's @NAME: the name takes
+\   one value per binder of its type, explicit or not (simp batch 8;
+\   lfn-library-full for a library constant);
 \ - the operator words are Lean's macros of a constant: + - * / % binop%,
 \   = ≠ < > ≤ ≥ binrel%, ^ rightact%; ¬ ∧ ∨ ↔ ∣ are the constants Not, And,
 \   Or, Iff and Dvd.dvd applied as names; <= >= /\ \/ <-> are Lean's ASCII
@@ -41,8 +43,9 @@
 \ Words: lf-front-statement ( -- node ) the statement of the declaration
 \ being read, or -1; lf-front-by ( -- pos ) the position of its by, or -1;
 \ lf-front-proof ( -- node ) its proof's node from end NAME on, or -1;
-\ lfn-library-arity ( name -- arity unfolds? true | false ), a deferred
-\ word the command line sets (cli/check-lf.fs).
+\ lfn-library-arity ( name -- arity unfolds? true | false ) and
+\ lfn-library-full (the same counting every binder), deferred words the
+\ command line sets (cli/check-lf.fs).
 \ State: one context record, lfn-decl (the declaration being read), in
 \ the checker context (ADR 0009); the syntax store's (syntax.fs); the
 \ notation words' table lfn-notations, written only while the modules
@@ -64,12 +67,13 @@ begin-structure /lfn-decl
   field: lfn-decl-statement     \ the statement's node, or -1 before :=
   field: lfn-decl-by            \ position of by, or -1
   field: lfn-decl-proof         \ the proof's node at end NAME, or -1
+  field: lfn-decl-at            \ position of an @ its name has not taken yet, or -1
 end-structure
 /lfn-decl context-record: lfn-decl
 \ A declaration's trees and metavariables (front/mvars.fs) are its own.
 : lfn-fresh ( -- )
   syn-reset lf-mctx-reset -1 lfn-decl lfn-decl-statement ! -1 lfn-decl lfn-decl-by !
-  -1 lfn-decl lfn-decl-proof ! ;
+  -1 lfn-decl lfn-decl-proof ! -1 lfn-decl lfn-decl-at ! ;
 ' lfn-fresh context-setup
 ' lfn-fresh is lfa-declaration-fresh
 : lf-front-statement ( -- node ) lfn-decl lfn-decl-statement @ ;
@@ -96,12 +100,21 @@ end-structure
 : lfn>syntax ( cell -- node ) dup 0< if lfa-take lfn-item else lfn-numeral then ;
 : lfn-two ( x y -- nx ny ) lfn>syntax >r lfn>syntax r> ;
 
-\ How many explicit arguments a name takes (-1: it depends on unfolding).
+\ How many explicit arguments a name takes (-1: it depends on unfolding);
+\ after @ (lfn-w-at), how many binders its type has, explicit or not
+\ (lfn-library-full, which the command line sets too).
+: lfn-at? ( -- flag ) lfn-decl lfn-decl-at @ 0< 0= ;
+\ lfn-no-count, the default of both: no library is known.
+: lfn-no-count ( name -- false ) drop false ;
 defer lfn-library-arity ( name -- arity unfolds? true | false )
-:noname ( name -- false ) drop false ; is lfn-library-arity
+' lfn-no-count is lfn-library-arity
+defer lfn-library-full ( name -- arity unfolds? true | false )
+' lfn-no-count is lfn-library-full
+: lfn-library-count ( name -- arity unfolds? true | false )
+  lfn-at? if lfn-library-full else lfn-library-arity then ;
 : lfn-library ( decl -- arity unfolds? )
   dup lfa-library? 0= if drop -1 true exit then
-  lfa-decl-name lfn-library-arity 0= if -1 true then ;
+  lfa-decl-name lfn-library-count 0= if -1 true then ;
 : lfn-const-arity ( decl -- n ) lfn-library drop ;
 \ The head of a type as written: 0 when it is a variable, a sort, a
 \ relation (= ≠ < > ≤ ≥: a Prop, statement slice B) or a constant that
@@ -115,9 +128,9 @@ defer lfn-library-arity ( name -- arity unfolds? true | false )
     syn-k-const of syn-a@ lfn-const-head endof
     drop -1 swap endcase ;
 \ A type as written: one argument per arrow and per forall over an
-\ explicit binder (statement slice B), then its head's count; -1 when
-\ that is unknown.
-: lfn-explicit ( pi -- 0|1 ) syn-pi-kind@ lf-binder-default = 1 and ;
+\ explicit binder (statement slice B), after @ over any binder, then its
+\ head's count; -1 when that is unknown.
+: lfn-explicit ( pi -- 0|1 ) syn-pi-kind@ lf-binder-default = lfn-at? or 1 and ;
 : lfn-binders ( node -- n body )
   0 swap begin dup syn-pi? while dup lfn-explicit rot + swap syn-pi-body repeat ;
 \ A type ascribed a type, (T : S), counts as T (statement slice C).
@@ -153,11 +166,20 @@ defer lfn-library-arity ( name -- arity unfolds? true | false )
   lfa-untick if drop lfn-value exit then
   dup 0< 0= lfa-e-arity-unknown lfa-must
   ?dup if lfn-check lfn-args then lfn-value ;
+\ After @ (Lean's @f, FE2_TERMS 2.1 rule 5): the name takes one value
+\ per binder (lfn-at?), always as an application whose function is @f
+\ (syntax.fs's syn-k-explicit, at @'s place), and the @ is taken.
+: lfn-at-node ( node -- node' )
+  syn-k-explicit lfn-decl lfn-decl-at @ lfn-new swap syn-a! -1 lfn-decl lfn-decl-at ! ;
+: lfn-explicit-apply ( node n -- value )
+  lfa-untick drop dup 0< 0= lfa-e-arity-unknown lfa-must
+  swap lfn-at-node swap lfn-check lfn-args lfn-value ;
+: lfn-name-apply ( node n -- value ) lfn-at? if lfn-explicit-apply else lfn-apply then ;
 \ A name's value in natural form; a universe parameter alone stays one.
 : lfn-universe-only? ( value -- flag )
   lfa-slot dup lfa-item-kind @ lfa-kind-name = swap lfa-item-first @ 0< and ;
 : lfn-name ( value -- value' )
-  dup lfn-universe-only? if lfa-tick-free exit then lfa-take lfn-ident lfn-apply ;
+  dup lfn-universe-only? if lfa-tick-free exit then lfa-take lfn-ident lfn-name-apply ;
 ' lfn-name is lfa-name-natural
 
 \ ' NAME: the next token, on this line, must be a name.
@@ -165,6 +187,18 @@ defer lfn-library-arity ( name -- arity unfolds? true | false )
 : lfn-w-tick ( -- )
   lfn-peek dup 0<> lfa-e-no-name lfa-must lfa-number-like? 0= lfa-e-tick lfa-must
   lfa-here lfa-tick! ;
+\ @ NAME: the same, and no syntax word, so the name word comes next and
+\ takes it (a pending ', which any other word refuses, holds its place);
+\ @ ' (Lean's @f with no argument, applied later) is not supported yet.
+527 outcome-unsupported s" @ ' (Lean's @f with no argument) is not supported yet"
+  lfa-code: lfn-e-at-tick
+528 outcome-invalid s" @ takes the name right after it on the same line"
+  lfa-code: lfn-e-at-name
+: lfn-at-name? ( c-addr u -- flag )
+  2dup lf-words lfa-has-word? 0= -rot lfa-number-like? 0= and ;
+: lfn-w-at ( -- )
+  lfn-peek dup 0<> lfa-e-no-name lfa-must 2dup s" '" compare lfn-e-at-tick lfa-must
+  lfn-at-name? lfn-e-at-name lfa-must lfa-here dup lfa-tick! lfn-decl lfn-decl-at ! ;
 \ f a $: one more argument; an application made by a name takes it as
 \ its next one, keeping its position.
 : lfn-copy-args ( old new -- new )
@@ -388,6 +422,7 @@ s" Dvd.dvd" lfn-own-name: divides
 
 \ The natural meanings (author/groups.fs, lfa-natural!).
 ' lfn-w-tick lfa-natural! '
+' lfn-w-at lfa-natural! @
 ' lfn-w-app lfa-natural! $
 ' lfn-w-hole lfa-natural! _
 ' lfn-w-synthetic lfa-natural! ?_

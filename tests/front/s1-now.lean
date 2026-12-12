@@ -20,6 +20,12 @@ theorem t : 0 + 0 = 0 := by rfl
 theorem zero_eq_zero : 0 = 0 := Eq.refl 0
 theorem two_add_two : 2 + 2 = 4 := by rfl
 theorem add_self (n : Nat) : n + n = n + n := Eq.refl (n + n)
+theorem at_refl : @Eq.refl Nat 0 = @Eq.refl Nat 0 := @Eq.refl _ _
+theorem at_hadd : @HAdd.hAdd Nat Nat Nat _ 1 2 = 3 := Eq.refl _
+theorem at_inst : @HAdd.hAdd Nat Nat Nat (@instHAdd Nat instAddNat) 1 2 = 3 := Eq.refl _
+theorem at_symm (a b : Nat) (h : a = b) : b = a := @Eq.symm Nat a b h
+theorem at_id (h : ∀ (n : Nat), n = n) : ∀ {n : Nat}, n = n := @id (∀ (n : Nat), n = n) h
+theorem at_false (h : False) : False := @False.rec (fun _ => False) h
 
 def pl (l : Level) : String := match l.toNat with
   | some n => toString n
@@ -42,5 +48,6 @@ def dump (n : Name) : MetaM Unit := do
 
 #eval do
   for n in [``zero_eq, ``zero_eq_term, ``self_eq, ``succ_eq, ``succ_eq_exact, ``t,
-      ``zero_eq_zero, ``two_add_two, ``add_self] do
+      ``zero_eq_zero, ``two_add_two, ``add_self, ``at_refl, ``at_hadd, ``at_inst,
+      ``at_symm, ``at_id, ``at_false] do
     dump n

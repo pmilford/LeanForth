@@ -685,6 +685,67 @@ T{ lf-binder-default kind-pi shared out? -> false outcome-unsupported 136 }T
   ea-frame-end lf-elab-error drop ;
 T{ lf-binder-default kind-pi shared r-step -> false outcome-unsupported 136 }T
 lf-elab-error-reset
+\ ---- @ (Lean's @f, simp batch 8: reader.fs's lfn-w-at, elab-app.fs's
+\ explicit; the same theorems against pinned Lean node for node in
+\ tests/front/s1-now.lf, check_elab.py). Every binder takes a value: _
+\ at an instance binder is synthesized (@HAdd.hAdd Nat Nat Nat _ 1 2),
+\ an instance term is taken as it is, implicit binders take theirs
+\ (@Eq.symm Nat a b h); no eliminator (@False.rec ..., 135 without @),
+\ no implicit lambda (@id (∀ n, n = n) h against ∀ {n}, n = n: its
+\ type's binder left at the end unfilled; 133 without @).
+: code-of ( c-addr u -- code ) nfails 2drop ;
+: sum-1-2 ( -- t ) 1 num 2 num hadd ;
+T{ s" theorem a1 Nat Nat Nat _ 1 2 @ HAdd.hAdd 3 = := _ Eq.refl end a1" nrun -> outcome-ok }T
+T{ ty sum-1-2 3 num eq-nat same? va sum-1-2 refl-nat same? -> true true }T
+T{ s" theorem a2 Nat Nat Nat Nat instAddNat @ instHAdd 1 2 @ HAdd.hAdd 3 = := _ Eq.refl end a2"
+   nrun -> outcome-ok }T
+T{ ty sum-1-2 3 num eq-nat same? -> true }T
+T{ s" theorem a3 Nat explicit: a Nat explicit: b a b = explicit: h b a = := Nat a b h @ Eq.symm end a3"
+   nrun -> outcome-ok }T
+\ A variable takes a value for its written type's implicit binder too
+\ (Lean: theorem a8 (h : ∀ {n : Nat}, n = n) : 0 = 0 := @h 0); ?_ at an
+\ instance binder is no hole (nextArgHole?): elaborated as written, a
+\ synthetic hole left in the statement, where Lean stops with "don't
+\ know how to synthesize placeholder" (not ported: 139).
+T{ s" theorem a8 Nat implicit: n n n = forall explicit: h 0 0 = := 0 @ h end a8" nrun
+   -> outcome-ok }T
+T{ s" theorem a9 Nat Nat Nat ?_ 1 2 @ HAdd.hAdd 3 = := _ Eq.refl end a9" code-of -> 139 }T
+\ No argument left under @: no optParam is filled (Lean: theorem a11 :
+\ optParam Nat 0 → True := @id (optParam Nat 0 → True) (fun (n :
+\ optParam Nat 0) => True.intro) is accepted; without @ Lean fills it
+\ and refuses the type, here 134, not ported).
+T{ s" theorem a11 Nat 0 optParam True -> := Nat 0 optParam True -> Nat 0 optParam explicit: n True.intro fun @ id end a11"
+   nrun -> outcome-ok }T
+T{ s" theorem a11 Nat 0 optParam True -> := Nat 0 optParam explicit: n True.intro fun id end a11"
+   code-of -> 134 }T
+\ The resulting type's walk under @ takes a value at each binder, so the
+\ type is propagated at the first one (Lean: theorem a12 (h : ∀ {α :
+\ Type} {a : α}, Nat → α = α) : Int = Int := @h _ 5 0, whose trace
+\ Elab.app.propagateExpectedType propagates Int = Int at {a : ?α}): 5 is
+\ elaborated as an Int, its instance problem never stuck on ?α.
+: traced? ( c-addr u -- flag ) lf-elab-trace 2swap search nip nip ;
+true lf-elab-trace!
+T{ s" theorem a12 Type implicit: α α implicit: a Nat α α = -> forall forall explicit: h Int Int = := _ 5 0 @ h end a12"
+   nrun s" synth @OfNat Int 5: found" traced? s" stuck" traced? -> outcome-ok true false }T
+false lf-elab-trace!
+T{ s" theorem a4 Nat explicit: n n n = forall explicit: h Nat implicit: n n n = forall := Nat explicit: n n n = forall ' h @ id end a4"
+   nrun -> outcome-ok }T
+T{ s" theorem a5 Nat explicit: n n n = forall explicit: h Nat implicit: n n n = forall := ' h id end a5"
+   code-of -> 133 }T
+T{ s" theorem a6 False explicit: h False := False explicit: x False fun h @ False.rec end a6"
+   nrun -> outcome-ok }T
+T{ s" theorem a7 False explicit: h False := False explicit: x False fun h False.rec end a7"
+   code-of -> 135 }T
+\ Malformed: @ with no name after it on its line (2), before ' (Lean's
+\ @f applied to nothing: not supported yet, 527), before a syntax word or
+\ a number (528); a count that depends on unfolding stops as without @.
+T{ s" theorem e1 0 0 = := @" code-of -> 2 }T
+T{ s" theorem e2 0 0 = := @ ' Eq.refl end e2" code-of -> 527 }T
+T{ s" theorem e3 0 0 = := @ _ end e3" code-of s" theorem e4 0 0 = := @ 5 end e4" code-of
+   -> 528 528 }T
+T{ s" theorem e5 0 0 = := @ @ Eq.refl end e5" code-of -> 528 }T
+T{ s" theorem e6 0 0 = := 0 @ Nat.le_refl end e6" code-of -> 73 }T
+T{ depth -> 0 }T
 \ With no CoeT in the environment (the init slice) hasCoe is false at
 \ once, no problem asked (Extra.lean:233).
 T{ lfc-library-close s" tests/author/init-slice.ndjson" true lfc-library-open -> outcome-ok }T

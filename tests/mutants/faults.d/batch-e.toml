@@ -184,8 +184,8 @@ reason = "TB2 3b: a name some metavariable has makes a second goal (not 139)"
 [[fault]]
 id = "tb3b-hole-head"
 file = "src/front/elab-term.fs"
-old = '''  syn-a@ dup et-unnamed? if drop et-unported else et-head then ;'''
-new = '''  syn-a@ et-head ;'''
+old = '''  syn-fn dup et-unnamed? if drop et-unported else et-head then ;'''
+new = '''  syn-fn et-head ;'''
 test = "$GFORTH tests/front/tactics/batch-e/test.fs"
 reason = "TB2 3b: a hole applied to arguments elaborated as a head (not 139)"
 

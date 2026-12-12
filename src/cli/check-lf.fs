@@ -152,6 +152,14 @@ end-structure
 : lfc-arity ( name -- arity unfolds? true | false )
   lfc-name lfc-decl dup if drop lfc-arity-of true then ;
 ' lfc-arity is lfn-library-arity
+\ After @ (reader.fs's lfn-library-full): every binder of the telescope
+\ (core/compact-exprs.fs's expr-pis), -1 when what follows may unfold.
+: lfc-all ( d -- n )
+  ck-stage staged-type@ dup lfc-tier expr-pis swap lfc-tier expr-pi-end
+  lfc-unfolds? if drop -1 then ;
+: lfc-full ( name -- arity unfolds? true | false )
+  lfc-name lfc-decl dup if drop dup lfc-all swap lfc-def? true then ;
+' lfc-full is lfn-library-full
 
 \ ---- The stage: the library export read (not sealed yet), or empty.
 12 constant lfc-log2
