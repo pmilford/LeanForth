@@ -1671,7 +1671,8 @@ value written.
   `by-rw[ ' Nat.add_zero ' h <- ]` proves `b + 0 = a` (`rs_hyp`); Lean:
   `rw [Nat.add_zero, ← h]`. `<-` takes the rule just written (top) and
   leaves nothing; with no rule before it, 86; outside a bracket of rules,
-  83. The pattern b not found: 215. An `Iff` rule either way: 99.
+  83. The pattern b not found: 215. An `Iff` rule rewrites either way too
+  (through `propext`, as in Lean).
 - `by-rwa[ r1 .. rn ]`: rewrite, then close the goal by `rfl` or by a
   hypothesis. With `h : a = b`, `h2 : b = c`: `by-rwa[ ' h ]` proves
   `a = c` (`ra_basic`); Lean: `rwa [h]`. Neither closes it: 381. A goal
