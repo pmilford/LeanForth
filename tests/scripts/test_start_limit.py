@@ -15,11 +15,14 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 HELPER = ROOT / "scripts" / "start-limit.sh"
+sys.path.insert(0, str(ROOT / "tests" / "support"))
+from toolchain import gforth_options  # noqa: E402
 
 
 def report(status):
@@ -67,6 +70,23 @@ class Options(unittest.TestCase):
                                   'echo "[$lf_options]"'], capture_output=True, text=True,
                                  timeout=60)
         self.assertEqual(run.stdout, "[-r 2M -d 3M]\n")
+
+    def test_shell_and_python_read_alike(self):
+        # One rule for both readers (review b9 L3): each line stripped, # lines and empty ones
+        # skipped, every other line kept in order, a last line without a newline counted.
+        cases = {"  # c -d 1\n-r 1M\n-d 2M\n": ["-r", "1M", "-d", "2M"],
+                 "-r 1M": ["-r", "1M"],
+                 "# only\n\t-r 1M  \n\n  -d 2M": ["-r", "1M", "-d", "2M"],
+                 "# none\n\n": []}
+        for text, words in cases.items():
+            with tempfile.TemporaryDirectory() as folder:
+                (Path(folder) / "scripts").mkdir()
+                (Path(folder) / "scripts" / "gforth-options").write_text(text, encoding="utf-8")
+                run = subprocess.run(["sh", "-c", f'. "{HELPER}"; lf_gforth_options '
+                                      f'"{folder}/scripts"; echo "$lf_options"'],
+                                     capture_output=True, text=True, timeout=60)
+                self.assertEqual((run.stdout.split(), gforth_options(Path(folder))),
+                                 (words, words), repr(text))
 
     def test_both_launchers_pass_them_first(self):
         options = subprocess.run(["sh", "-c", f'. "{HELPER}"; lf_gforth_options "{ROOT}/scripts"; '

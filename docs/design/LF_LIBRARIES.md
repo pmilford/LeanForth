@@ -246,8 +246,13 @@ stacks, about 12 return-stack and 4 data-stack cells per nested `lt` (measured 2
 sized at load from the stacks Gforth was started with (batch 9 item 6): `RETURN-STACK-CELLS` / 24 and `STACK-CELLS`
 / 8, the smaller, half of each left for the callers, at least 150. bin/leanforth and every test run pass
 `scripts/gforth-options`' `-r 1M` (131,072 return cells; the data stack keeps its 4,096), so the guard is 512 there,
-bounded by the data stack; a Gforth started without it gets 165 (Gforth 1.0's default 3,968 return cells) or 150 (0.7.3's 1,920; 200, the value until 2026-12-12,
-overflowed it in the nightly run: 165 pass there, 180 do not). Each job worker has the main task's stacks or more
+bounded by the data stack; on Gforth 0.7.3 the same option gives 256 (its data stack is 2,048 cells; measured
+2026-12-12, the environment answering 131,072 and 2,048), so an AC comparison nested past 256 levels ends full
+(unsupported) on 0.7.3 only. A Gforth started without it gets 165 (Gforth 1.0's default 3,968 return cells) or 150 (0.7.3's 1,920; 200, the value until 2026-12-12,
+overflowed it in the nightly run: 165 pass there, 180 do not). The floor of 150 assumes stacks of at least 1,800
+return and 600 data cells, as both Gforths' defaults are; one started with smaller stacks (`-d 4k`: 512 data cells)
+may overflow, THROW -5, never an accepted answer. The stack sizes are read with `lib/portability.fs`'s
+`env-cells`. Each job worker has the main task's stacks or more
 (`lib/task.fs`), so the guard holds inside a worker too. The guard counts nested `lt` calls, not term depth (a
 level of a term can nest more than one): measured by the review's re-check (2026-12-10), a left-nested sum or a
 projection chain against a small term ends full from a few levels under the limit, where pinned Lean answers,

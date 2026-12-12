@@ -9,7 +9,10 @@
 # Status 0 when it reported, 1 for any other status (nothing printed).
 # lf_gforth_options DIR sets lf_options to the Gforth start-up options every
 # run of LeanForth's source passes (DIR/gforth-options, DIR the scripts
-# folder: its one line that is no comment), read with the shell's own READ.
+# folder), read with the shell's own READ by the rule tests/support/
+# toolchain.py's gforth_options follows too: each line stripped of blanks
+# at both ends, empty lines and lines starting with # skipped, every other
+# line kept in order, a last line without a newline counted.
 
 # lf_user_threads: sets lf_threads to the threads of the user running this
 # shell, and lf_nproc to its process limit (soft), both "?" where /proc does
@@ -38,8 +41,8 @@ lf_user_threads() {
 
 lf_gforth_options() {
   lf_options=
-  while read -r lf_line; do
-    case $lf_line in '#'* | '') ;; *) lf_options=$lf_line ;; esac
+  while read -r lf_line || [ -n "$lf_line" ]; do
+    case $lf_line in '#'* | '') ;; *) lf_options=${lf_options:+$lf_options }$lf_line ;; esac
   done <"$1/gforth-options"
 }
 

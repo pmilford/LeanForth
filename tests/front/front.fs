@@ -918,6 +918,18 @@ T{ s" theorem t Nat explicit: x c x $ x = := x end t" nfails -> 71 1 42 }T
 T{ s" theorem t Nat explicit: x x d x = := x end t" nfails -> 73 1 29 }T
 T{ lf-author-code lf-author-outcome -> outcome-unsupported }T
 T{ s" theorem t Nat explicit: x x @ d x = := x end t" nfails -> 73 1 31 }T
+\ The other endings Lean's whnf reduces before a head shows, each making
+\ the count unknown (73) as d's beta redex does (review b9 L2): a
+\ projection, a let (either form, and a let's body) and metadata; a
+\ lambda of each binder kind. No Lean source gives a constant such a type
+\ (an Expr.proj or mdata), so the tags are tested here. A constant, an
+\ application, a sort, a pi, a variable or a literal head never unfolds.
+: redex? ( tag -- flag ) lfc-redex-tag? ;
+T{ tag-proj redex? tag-let redex? tag-let-nondep redex? -> true true true }T
+T{ tag-let-body redex? tag-mdata redex? -> true true }T
+T{ tag-lam redex? tag-lam 3 + redex? -> true true }T
+T{ tag-const redex? tag-app redex? tag-sort redex? tag-pi redex? -> false false false false }T
+T{ tag-bvar redex? tag-fvar redex? tag-nat redex? tag-str redex? -> false false false false }T
 
 T{ lfc-library-close -> }T
 \ dag-walk.fs's memo bounds: a node is in a walk of size n when 0 <= node

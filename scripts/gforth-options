@@ -3,13 +3,16 @@
 # scripts/gforth-strict.sh (every Forth run of the Makefile, scripts/mutants.py and make
 # coverage) and scripts/leanforth-run.sh (bin/leanforth, bin/leanforth-checker) pass before
 # their arguments, and by tests/support/toolchain.py's gforth_options for the harnesses that
-# start a Gforth themselves. One line of options; a line starting with # is a comment.
+# start a Gforth themselves. Every line that is no comment (a line starting with #, blanks
+# before it allowed) holds options, read in order; the last line needs no newline.
 #
 # -r 1M: a return stack of 1 MiB, 131,072 cells (Gforth 1.0's default is 3,968 cells, 0.7.3's
 # 1,920). src/front/ac-lt.fs sizes its depth guard from the stacks at load (RETURN-STACK-CELLS
 # / 24 and STACK-CELLS / 8, the smaller, at least 150): 512 levels with this and the default
 # data stack (4,096 cells), whose size is kept, as tests pin a data-stack overflow at it
 # (tests/author/author.fs, tests/cli/test_leanforth.py's test_stack_overflow).
-# src/lib/task.fs gives each worker stacks as large as the main task's. A Gforth started
-# without the option keeps a smaller guard and never overflows.
+# Gforth 0.7.3 with it: 256 levels (2,048 data cells). src/lib/task.fs gives each worker stacks
+# as large as the main task's. A Gforth started without the option keeps a smaller guard, at
+# least 150 (which assumes stacks of at least 1,800 return and 600 data cells, as both Gforths'
+# defaults are), and may overflow (THROW -5, never accepted).
 -r 1M

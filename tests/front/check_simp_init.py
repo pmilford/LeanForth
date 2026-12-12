@@ -638,9 +638,12 @@ def self_test(work):
         raise Failure("harness self-test: a fixed case's helper theorems are misread")
     path = work / "self-test.lf"
     path.write_text(SELF_TEST_LF, encoding="utf-8")
-    argv = [GFORTH, *OPTIONS, "src/main.fs", "tests/front/elab-dump.fs", "-e", "cli-dump-kinds (bye)",
-            "check", "--env", "tests/front/s2-slice.ndjson",
-            "--elab-data", "tests/front/s2-slice.elab.ndjson", str(path)]
+    # (the start, options included, kept whole for the second run: review b9 F2, where a fixed
+    # argv[:6] cut the options' two words in and the check command off)
+    start = [GFORTH, *OPTIONS, "src/main.fs", "tests/front/elab-dump.fs", "-e",
+             "cli-dump-kinds (bye)", "check"]
+    argv = start + ["--env", "tests/front/s2-slice.ndjson",
+                    "--elab-data", "tests/front/s2-slice.elab.ndjson", str(path)]
     done = subprocess.run(argv, cwd=ROOT, stdin=subprocess.DEVNULL, capture_output=True,
                           text=True, timeout=600)
     if "st_kinds type (pi i " not in done.stdout + done.stderr:
@@ -648,8 +651,8 @@ def self_test(work):
                       + done.stdout + done.stderr)
     items = work / "self-test-items.lf"
     items.write_text(SELF_TEST_ITEMS, encoding="utf-8")
-    argv = argv[:6] + ["--env", "tests/front/simp-slice.ndjson",
-                       "--elab-data", "tests/front/simp-slice.elab.ndjson", str(items)]
+    argv = start + ["--env", "tests/front/simp-slice.ndjson",
+                    "--elab-data", "tests/front/simp-slice.elab.ndjson", str(items)]
     done = subprocess.run(argv, cwd=ROOT, stdin=subprocess.DEVNULL, capture_output=True,
                           text=True, timeout=600)
     out = done.stdout + done.stderr

@@ -627,6 +627,15 @@ lf-tac-forget
 T{ true-c lf-mk-not goal-of intro-red lf-author-code frames0? -> lf-author-throw 94 true }T
 T{ s" ⊢ ¬True" detail-has? -> true }T
 lf-tac-forget
+\ A whnf that fails stops intro with its own outcome, never 94 (review b9
+\ M1): out of fuel (budget 0) on ¬True, exhausted; the frames and the
+\ context put back, the budget after.
+: intro-starved ( goal -- code )
+  0 lf-meta-budget! names 0 1 intro-code lf-meta-default-budget lf-meta-budget! ;
+: starved-outcome ( code -- flag outcome ) dup lf-meta-thrown? swap lf-meta-outcome ;
+T{ true-c lf-mk-not goal-of intro-starved starved-outcome frames0? lf-meta-budget
+   -> true outcome-exhausted true lf-meta-default-budget }T
+lf-tac-forget
 \ checkedAssign: assigned; assigned again or a variable outside the
 \ context: 98 with the term, Lean's line and the goal; an open
 \ metavariable of the goal's own context: assigned, as Lean's
@@ -805,6 +814,12 @@ aa goal-of constant g-aa
   aa fb fb lf-mk-eq lf-mk-eq lf-meta-eqv made rot fb fb lf-mk-eq lf-meta-eqv made r> ;
 T{ rw-aa -> true true true 0 }T
 T{ g-aa lf-goal-assigned? rw-put-back? -> false true }T
+\ An Eq rule is used as it stands, never wrapped in propext (only an Iff
+\ is, Rewrite.lean:96-100; review b9 L1): the proof's last argument is h
+\ itself, and the proof is type correct (Meta.check at all, meta-check.fs).
+: rw-proof ( goal heq -- proof ) rw-target drop nip ;
+: checked? ( e -- flag ) lf-tr-all lf-meta-check ok? ;
+T{ g-aa fhab rw-proof dup lf-term-second@ fhab = swap checked? -> true true }T
 \ A rule's new metavariables: assigned by the pattern (Nat.succ a =
 \ Nat.succ a to b = b), no goal; one the rewrite leaves, a goal (Lean's
 \ newMVarIds).
@@ -885,6 +900,7 @@ fb fb lf-mk-eq goal-of constant g-bb
 : bb-typed? ( proof -- flag ) lf-infer! fb fb lf-mk-eq aa lf-mk-eq lf-meta-eqv made ;
 : bb-symm? ( proof -- flag ) lf-term-second@ 4 s" Eq.symm" lf-meta-app-of? ;
 T{ rw-bb dup bb-typed? swap bb-symm? rot bb-aa? rw-put-back? -> true true true true }T
+T{ rw-bb nip dup lf-term-second@ lf-term-second@ fhab = swap checked? -> true true }T
 T{ g-aa aa fhab true rw-code lf-author-code rw-put-back? -> lf-author-throw 215 true }T
 T{ s\" b\nin the target expression\n  a = a" detail-has? -> true }T
 lf-tac-forget

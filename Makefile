@@ -18,8 +18,9 @@ GFORTH ?= $(or $(LOCAL_GFORTH),gforth)
 # Gforth 1.0 exits 0 after an error whose report itself crashed (BASE 0),
 # and starts Gforth with scripts/gforth-options' start-up options (the
 # stack sizes bin/leanforth passes too; batch 9 item 6); a recipe that
-# starts a Gforth itself passes GFORTH_OPTIONS, the same options.
-GFORTH_OPTIONS := $(shell sed -e '/^\#/d' scripts/gforth-options)
+# starts a Gforth itself passes GFORTH_OPTIONS, the same options, read by
+# scripts/start-limit.sh's own reader (one rule for every reader, review b9 L3).
+GFORTH_OPTIONS := $(shell . scripts/start-limit.sh && lf_gforth_options scripts && echo "$$lf_options")
 # A GFORTH that already names a wrapper of scripts/ (a nested make, a test
 # runner) is replaced by the real Gforth, or the wrapper would call itself.
 ifneq ($(filter %/scripts/gforth-strict.sh %/scripts/gforth-fast,$(abspath $(GFORTH))),)

@@ -127,6 +127,11 @@ def main():
         base = pathlib.Path(tmp) / "tree"
         shutil.copytree(ROOT / "src", base / "src")
         shutil.copytree(ROOT / "tests", base / "tests")
+        # compact-verify.sh starts Gforth with scripts/gforth-options, read by
+        # scripts/start-limit.sh (batch 9 item 6): both go with the copy (review b9 F1).
+        (base / "scripts").mkdir()
+        for name in ("start-limit.sh", "gforth-options"):
+            shutil.copy2(ROOT / "scripts" / name, base / "scripts" / name)
         if checks_fail(base):
             raise SystemExit("the checks fail without a planted fault: " + checks_fail(base))
         caught = 0

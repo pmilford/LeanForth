@@ -37,12 +37,15 @@ def gforth(engine="gforth", environ=None, root=ROOT):
 
 
 def gforth_options(root=ROOT):
-    """Gforth's start-up options of every run of LeanForth's source (scripts/gforth-options,
-    its one line that is no comment; batch 9 item 6), as argv words: a harness that starts
-    a Gforth itself passes them first, as scripts/gforth-strict.sh and bin/leanforth do."""
+    """Gforth's start-up options of every run of LeanForth's source (scripts/gforth-options;
+    batch 9 item 6), as argv words: a harness that starts a Gforth itself passes them first,
+    as scripts/gforth-strict.sh and bin/leanforth do. scripts/start-limit.sh's rule: each
+    line stripped, empty lines and lines starting with # skipped, every other line kept in
+    order, a last line without a newline counted (tests/scripts/test_start_limit.py feeds
+    both the same files)."""
     lines = (root / "scripts" / "gforth-options").read_text(encoding="utf-8").splitlines()
-    return [word for line in lines if line.strip() and not line.startswith("#")
-            for word in line.split()]
+    kept = (line.strip() for line in lines)
+    return [word for line in kept if line and not line.startswith("#") for word in line.split()]
 
 
 def lean_choice(environ=None, root=ROOT):

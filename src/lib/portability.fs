@@ -1,15 +1,16 @@
 \ Portability adapter: Forth-2012 definitions of the few words the project
 \ uses that are not in the Forth-2012 core word set (-ROT, BOUNDS, .S,
-\ NDROP ...), plus the standard structure words and the standard streams.
-\ Each is compiled only when the host lacks it; under Gforth 1.0 this file
-\ defines only max-n and ndrop. No state, no dependencies but the streams' (below).
+\ NDROP ...), plus the standard structure words and the standard streams,
+\ and env-cells, an environment query of a stack size. Each host word is
+\ compiled only when the host lacks it; under Gforth 1.0 this file defines
+\ only max-n, ndrop and env-cells. No state, no dependencies but the streams' (below).
 \ Host assumption: cells are two's complement and arithmetic wraps, as on
 \ every current host (Forth-2012 itself does not require it). upto? and
 \ max-n rely on this. tests/lib/lib.fs checks each one-line fallback
 \ against the host's own word.
 \ Example: words a Forth-2012 host may lack, the same everywhere.
-\   1 2 3 -rot . . .  5 3 >= .  max-n 0> .  7 8 9 2 ndrop .
-\   \ prints: 2 1 3 -1 -1 7
+\   1 2 3 -rot . . .  5 3 >= .  max-n 0> .  7 8 9 2 ndrop .  s" no-such" env-cells .
+\   \ prints: 2 1 3 -1 -1 7 0
 
 \ Comparisons and stack words that Gforth provides as extensions.
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
@@ -61,6 +62,13 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 \ (Gforth 0.7.3 and 1.0 define cell; Forth-2012 does not).
 [undefined] max-n [if] -1 1 rshift constant max-n [then]
 [undefined] cell [if] 1 cells constant cell [then]
+
+\ The host's answer to an environment query of a cell count (Forth-2012's
+\ s" STACK-CELLS" and s" RETURN-STACK-CELLS"), 0 when it gives none: the
+\ stacks Gforth was started with, for a module that sizes a recursion by
+\ them (front/ac-lt.fs) or a pool that sizes its workers' (task.fs). Not a
+\ host word, so it is defined on every host.
+: env-cells ( c-addr u -- n ) environment? 0= if 0 then ;
 
 \ Forth-2012 structures (FACILITY EXT), from the standard's reference code;
 \ each guarded separately, so a host with only some of them keeps its own.

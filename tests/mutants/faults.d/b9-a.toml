@@ -48,6 +48,14 @@ new = '''  lf-mk-eq mrw mrw-htype ! ;'''
 test = "$GFORTH tests/front/tactic-lib.fs"
 reason = "batch 9 A: the equation made but the Iff proof not wrapped in propext: an ill-typed congrArg"
 
+[[fault]]
+id = "b9a-rw-eq-wrapped"
+file = "src/front/meta-tactic/rewrite.fs"
+old = '''  mrw mrw-htype @ lf-iff? 0= if exit then'''
+new = '''  mrw mrw-htype @ lf-eq-or-iff? 0= if exit then'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "review b9 L1: an Eq rule wrapped in propext too, as if an Iff: propext a b h of Nat sides, an ill-typed proof only the kernel refused"
+
 # ---- meta-tactic/goal.fs: introN's whnf
 [[fault]]
 id = "b9a-intro-whnf-core"
@@ -72,6 +80,14 @@ old = ''': mti-reduced ( t -- pi ) lf-meta-whnf lf-must dup lf-term-pi? 0= if mt
 new = ''': mti-reduced ( t -- pi ) lf-meta-whnf lf-must ;'''
 test = "$GFORTH tests/front/tactic-lib.fs"
 reason = "batch 9 A: a type whnf leaves with no binder taken as one instead of Lean's error 94"
+
+[[fault]]
+id = "b9a-intro-whnf-outcome-ignored"
+file = "src/front/meta-tactic/goal.fs"
+old = ''': mti-reduced ( t -- pi ) lf-meta-whnf lf-must dup lf-term-pi? 0= if mti-none then ;'''
+new = ''': mti-reduced ( t -- pi ) lf-meta-whnf drop dup lf-term-pi? 0= if mti-none then ;'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "review b9 M1: whnf's refusal (out of fuel) ignored: intro stops with Lean's error 94 where the run is exhausted"
 
 # ---- tactics/have.fs: by-have:=
 [[fault]]

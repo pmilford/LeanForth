@@ -95,7 +95,7 @@ reason = "the job pool is not asked for the guard's stacks, so a worker could be
 [[fault]]
 id = "b9b-options-not-read"
 file = "scripts/start-limit.sh"
-old = '''    case $lf_line in '#'* | '') ;; *) lf_options=$lf_line ;; esac'''
+old = '''    case $lf_line in '#'* | '') ;; *) lf_options=${lf_options:+$lf_options }$lf_line ;; esac'''
 new = '''    case $lf_line in '#'* | '') ;; *) ;; esac'''
 test = "python3 tests/scripts/test_start_limit.py"
 reason = "the launchers start Gforth without scripts/gforth-options' stack sizes, so acLt's guard depends on how Gforth was started"
@@ -107,3 +107,45 @@ old = '''"$GFORTH" $lf_options "$lf_entry" -e cli-main "$@" </dev/null'''
 new = '''"$GFORTH" "$lf_entry" -e cli-main "$@" </dev/null'''
 test = "python3 tests/scripts/test_start_limit.py"
 reason = "bin/leanforth starts Gforth without the stack sizes the tests run with, so a deep acLt case can be full in one and answered in the other"
+
+# ---- lib/portability.fs: env-cells (moved from lib/task.fs, review b9 L4; review b9 M2)
+[[fault]]
+id = "b9b-env-cells-none"
+file = "src/lib/portability.fs"
+old = ''': env-cells ( c-addr u -- n ) environment? 0= if 0 then ;'''
+new = ''': env-cells ( c-addr u -- n ) 2drop 0 ;'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "review b9 M2: every stack-size query answers 0, so acLt's guard falls to the floor of 150 and the pool keeps its 8,192 cells whatever the stacks Gforth was started with"
+
+[[fault]]
+id = "b9b-env-cells-none-ac-lt"
+file = "src/lib/portability.fs"
+old = ''': env-cells ( c-addr u -- n ) environment? 0= if 0 then ;'''
+new = ''': env-cells ( c-addr u -- n ) 2drop 0 ;'''
+test = "$GFORTH tests/front/ac-lt.fs"
+reason = "review b9 M2: under scripts/gforth-options' -r 1M acLt's guard falls to the floor of 150 unseen when its own test reads the stacks through env-cells too"
+
+# ---- cli/check-lf.fs: the endings whnf reduces (review b9 L2)
+[[fault]]
+id = "b9b-redex-no-proj"
+file = "src/cli/check-lf.fs"
+old = '''  over tag-proj = or swap tag-mdata = or ;'''
+new = '''  swap tag-mdata = or ;'''
+test = "$GFORTH tests/front/front.fs"
+reason = "review b9 L2: a type ending in a projection counted as it shows, where Lean's whnf reduces it first (73)"
+
+[[fault]]
+id = "b9b-redex-no-mdata"
+file = "src/cli/check-lf.fs"
+old = '''  over tag-proj = or swap tag-mdata = or ;'''
+new = '''  over tag-proj = or nip ;'''
+test = "$GFORTH tests/front/front.fs"
+reason = "review b9 L2: a type ending in metadata counted as it shows, where Lean's whnf looks through it first (73)"
+
+[[fault]]
+id = "b9b-redex-no-let"
+file = "src/cli/check-lf.fs"
+old = '''  dup tag-lam tag-pi within over let-tag? or over tag-let-body = or'''
+new = '''  dup tag-lam tag-pi within over tag-let-body = or'''
+test = "$GFORTH tests/front/front.fs"
+reason = "review b9 L2: a type ending in a let counted as it shows, where Lean's whnf zeta-reduces it first (73)"

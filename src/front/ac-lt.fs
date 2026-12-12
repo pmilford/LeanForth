@@ -64,7 +64,7 @@ require ../lib/context.fs
 require ../lib/bignum.fs
 require ../lib/bits.fs
 require ../lib/memo.fs
-require ../lib/task.fs
+require ../lib/portability.fs
 require ../core/terms.fs
 require ../core/annotations.fs
 require ../core/literals.fs
@@ -94,15 +94,19 @@ require ../present/print-analysis.fs
 \ load from the stacks Gforth was started with (batch 9 item 6; bin/
 \ leanforth and the tests pass scripts/gforth-options' -r 1M, 131,072
 \ return cells): half of each, RETURN-STACK-CELLS / 24 and STACK-CELLS
-\ / 8, the smaller, the other half left for the callers; 512 levels with
-\ that option and the default data stack (4096 cells). A Gforth
-\ started without it keeps a small guard: 165 on Gforth 1.0's
-\ default 3968 return cells, and on 0.7.3's 1920 the floor of 150
-\ (measured 2026-12-12: the test passes
-\ there at 165 and overflows at 180; a deep caller can still overflow,
-\ THROW -5, never an accepted answer). Jobs' workers are asked for that
-\ much (lib/context.fs's context-need); lib/task.fs gives each the main
-\ task's stacks or more. The count is of lt calls, not of term depth:
+\ / 8, the smaller, the other half left for the callers (portability.fs's
+\ env-cells): with that option 512 levels on Gforth 1.0 (data stack 4096
+\ cells) and 256 on 0.7.3 (2048 data cells; measured 2026-12-12, the
+\ environment answering 131072 and 2048), so AC depth past 256 ends full
+\ (unsupported) on 0.7.3 only. A Gforth started without it keeps a small
+\ guard: 165 on Gforth 1.0's default 3968 return cells, and on 0.7.3's
+\ 1920 the floor of 150 (measured 2026-12-12: the test passes there at
+\ 165 and overflows at 180). The floor assumes stacks of at least 1800
+\ return and 600 data cells, as both Gforths' defaults are; one started
+\ with smaller ones (-d 4k: 512 data cells) or a deep caller can still
+\ overflow, THROW -5, never an accepted answer. Jobs' workers are asked
+\ for that much (lib/context.fs's context-need); lib/task.fs gives each
+\ the main task's stacks or more. The count is of lt calls, not of term depth:
 \ sums and projection chains end full from a few levels under it,
 \ lambda chains from one past it (the header).
 12 constant al-return-cells   4 constant al-data-cells   \ per lt call

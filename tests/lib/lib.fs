@@ -22,6 +22,11 @@ T{ 5 0 ndrop 6 1 ndrop -> 5 }T
 \ (Gforth 0.7.3).
 synonym lib-dup dup
 T{ 3 lib-dup -> 3 3 }T
+\ env-cells: the host's own answer to a stack-size query, 0 for a query
+\ it does not answer (review b9 M2).
+T{ s" RETURN-STACK-CELLS" env-cells s" RETURN-STACK-CELLS" environment? drop = -> true }T
+T{ s" STACK-CELLS" env-cells s" STACK-CELLS" environment? drop = -> true }T
+T{ s" RETURN-STACK-CELLS" env-cells 0> s" no-such-query" env-cells -> true 0 }T
 
 \ The fallbacks, as a host without the words compiles them: portability.fs
 \ included again with every [undefined] guard taken (fb-guards first in
