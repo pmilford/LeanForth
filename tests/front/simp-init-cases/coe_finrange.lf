@@ -1,0 +1,11 @@
+\ Lean (pinned 4.35.0, Init): theorem case_coe_finrange : List.finRange 0 = [] := by decide
+\ (simp batch 7, task A: Init's si_0139 statement with a proof that is no simp. binrel%'s
+\ analyze finds the sides' types List (Fin 0) and List ?m not defeq; hasCoe both ways is
+\ stuck, so Lean's "uncomparable types" (trace.Elab.binop, 2026-12-11) and the sides are
+\ elaborated alone. LeanForth refused the statement (131) before hasCoe was ported.)
+\ Expect: accepted
+theorem case_coe_finrange
+  0 List.finRange List.nil =
+:= by
+  by-decide
+end case_coe_finrange

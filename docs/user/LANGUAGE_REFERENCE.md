@@ -992,7 +992,19 @@ n Nat.succ n Nat.succ =
 ```
 
 (Each line is a statement of `tests/front/s1-now.lf`: `two_add_two`,
-`add_self`, `succ_eq`.) The other symbols of Lean's arithmetic and logic
+`add_self`, `succ_eq`.) When two leaves' types differ, as Lean does,
+LeanForth asks whether a coercion exists each way (Lean's `hasCoe`, a
+search for `CoeT`; simp batch 7): when neither search finds one, or both
+are stuck on a metavariable, the types are uncomparable and each side is
+elaborated alone, so `0 List.finRange List.nil =` (`List.finRange 0 =
+[]`, whose sides are `List (Fin 0)` and `List ?α`) and `' v1 List.nil +
+' v1 =` with `v1 : Lean.Omega.IntList` (Init's `IntList.add_nil`)
+elaborate as in Lean
+(`tests/front/simp-init-cases/coe_finrange.lf`). When a search finds a
+coercion, as for `n i =` with `n : Nat` and `i : Int` (Lean: `↑n = i`),
+LeanForth stops with 131 (not supported yet: Lean inserts the coercion
+next, which is not ported); it never builds the term without it.
+The other symbols of Lean's arithmetic and logic
 are words too (slice S3a-ops; owner, 2026-11-20): `-` `/` `%` (`binop%`),
 `<` `>` `≥` `≠` (`binrel%`), `^` (`rightact%`), and `¬` `∧` `∨` `↔` `∣`,
 the constants `Not`, `And`, `Or`, `Iff`, `Dvd.dvd` applied (the last also

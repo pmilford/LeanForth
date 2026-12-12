@@ -99,6 +99,22 @@ create two-defaults 2 cells allot
 : wrong-first ( class -- addr n outcome )
   drop s" instHAdd" dflt-named two-defaults ! s" instOfNatNat" dflt-named two-defaults cell+ !
   two-defaults 2 outcome-ok ;
+\ CoeT problems (analyze's hasCoe, elab-term.fs; simp batch 7, task A)
+\ answered none, stuck, found (the problem itself the instance), or none
+\ then found; each counted in coes, the first one's target (CoeT's last
+\ argument) kept in coe-to; any other problem to the search.
+variable coes  variable coe-to  variable coe-head
+: coe-first ( type -- ) dup lf-term-second@ coe-to ! lf-meta-head coe-head ! ;
+: coe-asked ( type -- ) 1 coes +! coes @ 1 = if coe-first else drop then ;
+: coe? ( type -- type flag ) dup s" CoeT" head-named? ;
+: coe-none ( type -- inst flag outcome )
+  coe? if coe-asked -1 false outcome-ok else lf-synth-instance then ;
+: coe-stuck ( type -- inst flag outcome )
+  coe? if coe-asked -1 false lf-meta-stuck else lf-synth-instance then ;
+: coe-found ( type -- inst flag outcome )
+  coe? if dup coe-asked true outcome-ok else lf-synth-instance then ;
+: coe-late ( type -- inst flag outcome )
+  coe? if dup coe-asked coes @ 2 = outcome-ok else lf-synth-instance then ;
 
 \ ---- Running texts.
 : nrun ( c-addr u -- outcome ) lf-author-begin lf-author-text ;
@@ -223,11 +239,31 @@ T{ s" theorem e3 Nat.zero Nat.zero = := 0 end e3" nfails see-at -> 127 1 37 1 35
 \ position.
 T{ s" theorem e3t Nat.zero Nat.zero = := by 0 by-exact end e3t" nfails see-at
    -> 127 1 41 1 39 }T
-\ A coercion Lean would look for: Nat.zero = Bool.true is uncomparable in
-\ analyze and CoeT is in the slice (131 there); Bool.true as a proof of
+\ A coercion Lean would look for: in Nat.zero = Bool.true analyze asks
+\ hasCoe, whose search for CoeT Bool b Nat meets an instance the slice
+\ leaves out (119; 131 before simp batch 7); Bool.true as a proof of
 \ Nat.zero = Nat.zero is ensureHasType's coercion (131 at end).
 T{ s" theorem e4 Nat.zero Bool.true = := by by-sorry end e4" nfails see-at
-   -> 131 1 48 1 31 }T
+   -> 119 1 48 1 31 }T
+\ hasCoe (Extra.lean:232-240, 307-314; simp batch 7, task A): with Nat
+\ the max type, the Bool leaf asks CoeT Bool b Nat (the leaf's type to
+\ the max type), then CoeT Nat n Bool. None or stuck both ways is
+\ uncomparable: the tree is elaborated as it stands, HAdd Bool Nat ?c
+\ then has no instance (125), and the relation's sides alone meet
+\ ensureHasType's coercion (131). Found either way is refused at once
+\ (131: Lean expands the coercion next, expandCoe, not ported), the
+\ second test not asked after the first.
+: coes-run ( c-addr u xt -- code coes to-nat? )
+  is lf-meta-synth 0 coes ! nfails 2drop coes @ coe-to @ nat same? real-synth ;
+: c-add ( -- c-addr u ) s" theorem c1 Nat.zero Bool.true Nat.zero + = := by by-sorry end c1" ;
+T{ c-add ' coe-none coes-run c-add ' coe-stuck coes-run -> 125 2 true 125 2 true }T
+T{ c-add ' coe-found coes-run c-add ' coe-late coes-run -> 131 1 true 131 2 true }T
+T{ s" Nat.zero Bool.true = #check" ' coe-none coes-run -> 131 2 true }T
+\ CoeT.{u, v} with u the leaf's type's level, v the max type's: a True
+\ leaf (True : Prop) against Nat asks CoeT.{0, 1} True t Nat.
+: coe-0-1 ( -- c ) 0 0 u! level1 1 u! s" CoeT" 2 cst ;
+T{ s" Nat.zero True.intro Nat.zero + = #check" ' coe-none coes-run drop 2drop
+   coe-head @ coe-0-1 same? -> true }T
 T{ s" theorem e4b Nat.zero Nat.zero = := Bool.true end e4b" nfails see-at
    -> 131 1 46 1 36 }T
 \ type expected (ensureType): Nat.zero as a statement (pinned Lean: "type
@@ -236,7 +272,9 @@ T{ s" axiom q3 Nat.zero end q3" nfails see-at -> 130 1 19 1 10 }T
 \ #check of a term the elaborator refuses (131), and a #check line whose
 \ printing fails (the printer limited to one nested visit: no room, 60;
 \ review s1-elab L, the printer's outcome passed on).
+' coe-none is lf-meta-synth
 T{ s" Nat.zero Bool.true = #check" nfails see-at -> 131 1 22 1 20 }T
+real-synth
 1 lf-print-limit! drop
 T{ s" 0 0 + 0 = #check" nfails lfa-error lfa-err-see @ -> 60 1 11 -1 }T
 lf-print-default-limit lf-print-limit! drop
@@ -467,7 +505,9 @@ T{ s" theorem w2 Nat := by 0 by-exact end w2" nfails detail s"   Nat.zero" compa
    -> 129 1 24 0 }T
 real-synth
 \ The term goes with its error: a later error shows none.
+' coe-none is lf-meta-synth
 T{ s" Nat.zero Bool.true = #check" nfails 2drop detail nip lfa-error lfa-err-cut @ -> 131 0 0 }T
+real-synth
 
 \ ---- 1. Type annotations (Expr.lean:1716-1745; review s1-elab re-check
 \ H2): optParam a b and autoParam a b, outParam a, each with that many
@@ -568,5 +608,24 @@ nat-c 2 lf-nat-lit drop et-of-nat-type drop constant ofnat-2
   lf-term-sharing? >r false lf-term-sharing! room1 >r et-of-nat-value
   r> lf-terms store-limit! drop r> lf-term-sharing! ;
 T{ ofnat-2 nat-c ofnat-full ofnat-2 nat-c et-of-nat-value nip -> -1 outcome-full outcome-ok }T
+\ hasCoe (elab-term.fs's et-has-coe) alone: a search that fails records
+\ its own code (on the slice an instance it leaves out, 119); with no
+\ room for the local x the failure is caught, full, never an answer (60);
+\ with no CoeT in the environment false (none) with no search.
+: room0 ( -- limit ) lf-terms dup store-limit @ swap dup store-count @ swap store-limit! drop ;
+: coe-full ( from to -- code outcome )
+  lf-term-sharing? >r false lf-term-sharing! room0 >r et-has-coe
+  r> lf-terms store-limit! drop r> lf-term-sharing! ;
+: coe-code ( code outcome -- code outcome code' ) code@ lf-elab-error-reset ;
+T{ lf-elab-error-reset bool nat et-has-coe coe-code -> -1 outcome-unsupported 119 }T
+T{ bool nat coe-full coe-code -> -1 outcome-full 60 }T
+' coe-found is lf-meta-synth
+T{ bool nat et-has-coe coe-code -> lf-synth-some outcome-ok 0 }T
+real-synth
+\ With no CoeT in the environment (the init slice) hasCoe is false at
+\ once, no problem asked (Extra.lean:233).
+T{ lfc-library-close s" tests/author/init-slice.ndjson" true lfc-library-open -> outcome-ok }T
+T{ 0 coes ! ' coe-found is lf-meta-synth bool nat et-has-coe coes @ real-synth
+   -> lf-synth-none outcome-ok 0 }T
 cr .( elab.fs: all tests passed) cr
 bye

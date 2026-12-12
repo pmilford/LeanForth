@@ -1,0 +1,9 @@
+\ Lean (pinned 4.35.0, Init): theorem case_w_coe_finrange : List.finRange 1 = [] := by decide
+\ (wrong twin, simp batch 7, task A: the same uncomparable statement, false; Lean: decide
+\ proved that the proposition is false, error 250.)
+\ Expect: error 250
+theorem case_w_coe_finrange
+  1 List.finRange List.nil =
+:= by
+  by-decide
+end case_w_coe_finrange

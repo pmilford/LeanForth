@@ -41,3 +41,8 @@ theorem case_w_ofnatlt_cast (n : Nat) (h : n + 0 < UInt8.size) (h' : n + 1 < UIn
 theorem case_w_cond_or : ∀ (b0 b1 : Bool), cond b0 true b1 = (b0 && b1) := by simp
 -- simp batch 6, D1: Nat.reduceLeDiff's v1 ≤ 3 against v1 ≤ 2 (unsolved goals, error 89).
 theorem case_w_le_diff {v1 : Nat} : (v1 + 2 ≤ 5 ↔ v1 ≤ 2) := by simp
+-- simp batch 7, A: the uncomparable statements made false (decide's error 250; unsolved
+-- goals ⊢ False, error 89).
+theorem case_w_coe_finrange : List.finRange 1 = [] := by decide
+theorem case_w_coe_flatmap_nil {α : Type u} {β : Type v} (f : α → List β) :
+    List.flatMap f [] ≠ [] := by simp [List.flatMap]

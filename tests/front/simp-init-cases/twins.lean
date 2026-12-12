@@ -50,6 +50,10 @@ theorem case_ofnatlt_cast (n : Nat) (h : n + 0 < UInt8.size) (h' : n < UInt8.siz
 theorem case_cond_or : ∀ (b0 b1 : Bool), cond b0 true b1 = (b0 || b1) := by simp
 -- simp batch 6, D1: Nat.reduceLeDiff (Nat.Simproc.add_le_le).
 theorem case_le_diff {v1 : Nat} : (v1 + 2 ≤ 5 ↔ v1 ≤ 3) := by simp
+-- simp batch 7, A: statements whose sides' types are uncomparable (hasCoe both ways stuck).
+theorem case_coe_finrange : List.finRange 0 = [] := by decide
+theorem case_coe_flatmap_nil {α : Type u} {β : Type v} (f : α → List β) :
+    List.flatMap f [] = [] := by simp [List.flatMap]
 
 def pl (l : Level) : String := match l.toNat with
   | some n => toString n
@@ -94,6 +98,6 @@ def dumpHelpers (n : Name) : MetaM Unit := do
       `case_option_map_id, `case_exists_prop_congr, `case_div_ne_zero_iff, `case_castAdd_lt,
       `case_i8_le_antisymm, `case_getelem_add_zero, `case_getd_cons_zero,
       `case_getd_cons_zero_only, `case_dep_local, `case_ofnatlt_cast, `case_cond_or,
-      `case_le_diff] do
+      `case_le_diff, `case_coe_finrange, `case_coe_flatmap_nil] do
     dump n
     dumpHelpers n

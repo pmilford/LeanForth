@@ -39,8 +39,9 @@
 \   anything else elaborated with no expected type; then
 \   synthesizeSyntheticMVars, postponing), analyze (the leaves' types,
 \   oldest first: the first known one is the max type; another not
-\   defeq to it, in a new depth with isDefEqStuckEx, is a coercion: 131
-\   when CoeT is in the environment, else Lean's uncomparable), then with
+\   defeq to it, in a new depth with isDefEqStuckEx, asks hasCoe both
+\   ways in Lean's order: an instance found is 131 (expandCoe not
+\   ported), none or stuck both ways, or no CoeT, uncomparable), then with
 \   no max type toExprCore and ensureHasType, else applyCoe (an operator
 \   below the root needs hasHomogeneousInstance: mkAppM C [max, max,
 \   max] and trySynthInstance of it; without one Lean elaborates the
@@ -559,11 +560,45 @@ defer et-go-call ( node x frames cont -- ... frames next )
   false lf-mctx-depth{ ok-then? 0= if nip nip false swap exit then
   -rot et-stuck-guarded rot }lf-mctx-depth outcome-and lf-elab-meta ;
 : et-coe-t? ( -- flag ) s" CoeT" lfa-intern lf-menv-find nip ok? ;
-: et-uncomparable ( -- outcome )
-  et-coe-t? if lfa-e-elab-coercion lf-elab-fail else true eo eo-uncomp ! outcome-ok then ;
+\ hasCoe from to (Extra.lean:232-240), with CoeT in the environment: in
+\ a new local x : from, coerceSimple? x to (Meta/Coe.lean:78-90) asks
+\ trySynthInstance of CoeT.{u, v} from x to, u and v getLevel of from
+\ and to, made with mkConst and mkAppN as Lean makes it (mkAppM would
+\ refuse the outer metavariables; CoeT.{u, v} from, which holds no x, is
+\ made before the local). Its answer, lf-synth-some, -none or -undef; a
+\ failed search records its own code (elab-pending.fs's
+\ lf-elab-synth-failed), any other failure on the way its outcome's.
+: et-coe-levels ( from to -- u v ) swap lf-level! swap lf-level! ;
+: et-coe-const ( u v -- c ) s" CoeT" 2swap 2 lf-mk-const ;
+: et-coe-head ( from to -- to c' from )
+  swap 2dup swap et-coe-levels et-coe-const over lf-mk-app swap ;
+: et-coe-synth ( to c' x -- inst code outcome ) lf-mk-app swap lf-mk-app lf-try-synth ;
+: et-coe-code ( from to -- inst code outcome )
+  et-coe-head s" x" lfa-intern lf-binder-default ['] et-coe-synth lf-with-local-decl ;
+: et-searched ( inst code outcome -- code outcome )
+  ok-then2? if nip outcome-ok else lf-elab-synth-failed no-result then ;
+: et-coe-asked ( from to -- code outcome )
+  ['] et-coe-code 2 3 lf-meta-catch
+  ok-then? if et-searched else nip nip lf-elab-meta no-result then ;
+: et-has-coe ( from to -- code outcome )
+  et-coe-t? if et-coe-asked else 2drop lf-synth-none outcome-ok then ;
+\ analyze's two hasCoe tests: none and undef are Lean's false and go on;
+\ some is refused (131: Lean expands the coercion, expandCoe, and checks
+\ its type next, not ported).
+: et-coe-some ( code -- outcome )
+  lf-synth-some = if lfa-e-elab-coercion lf-elab-fail else outcome-ok then ;
+: et-no-coe ( from to -- outcome ) et-has-coe ok-then? if et-coe-some then ;
+: et-coe-to-max ( type -- outcome ) eo eo-max @ et-no-coe ;
+: et-coe-from-max ( type -- outcome ) eo eo-max @ swap et-no-coe ;
+: et-uncomp! ( -- outcome ) true eo eo-uncomp ! outcome-ok ;
+\ A leaf's type not defeq to the max type: hasCoe type max, then hasCoe
+\ max type, both false: uncomparable.
+: et-uncomparable ( type -- outcome )
+  outcome-ok ['] et-coe-to-max ok-with ['] et-coe-from-max ok-with nip
+  ['] et-uncomp! ok-and ;
 : et-compared ( type -- outcome )
-  eo eo-max @ swap et-deep-guarded ok-then? 0= if exit then
-  if outcome-ok else et-uncomparable then ;
+  dup eo eo-max @ swap et-deep-guarded ok-then? 0= if nip exit then
+  if drop outcome-ok else et-uncomparable then ;
 : et-analyze-leaf ( i -- outcome )
   et-leaf-type ok-then? 0= if exit then
   dup et-unknown? if drop true eo eo-unknown ! outcome-ok exit then

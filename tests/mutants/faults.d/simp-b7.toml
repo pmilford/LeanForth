@@ -1,0 +1,67 @@
+# Planted faults of simp batch 7: Lean's hasCoe in binop%/binrel%'s analyze (A), binder
+# kinds read from the pi node by one shared reader (B).
+
+# ---- elab-term.fs: hasCoe (Extra.lean:232-240, 307-314)
+[[fault]]
+id = "b7-coe-found-as-false"
+file = "src/front/elab-term.fs"
+old = '''  lf-synth-some = if lfa-e-elab-coercion lf-elab-fail else outcome-ok then ;'''
+new = '''  drop outcome-ok ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "a coercion found read as none: the leaves called uncomparable and the tree elaborated without the coercion Lean inserts"
+
+[[fault]]
+id = "b7-coe-stuck-refused"
+file = "src/front/elab-term.fs"
+old = '''  lf-synth-some = if lfa-e-elab-coercion lf-elab-fail else outcome-ok then ;'''
+new = '''  lf-synth-none <> if lfa-e-elab-coercion lf-elab-fail else outcome-ok then ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "hasCoe's undef (a stuck search) refused as a coercion, where Lean's hasCoe answers false and the types are uncomparable"
+
+[[fault]]
+id = "b7-coe-order-swapped"
+file = "src/front/elab-term.fs"
+old = '''  outcome-ok ['] et-coe-to-max ok-with ['] et-coe-from-max ok-with nip'''
+new = '''  outcome-ok ['] et-coe-from-max ok-with ['] et-coe-to-max ok-with nip'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "hasCoe max type asked before hasCoe type max: the first CoeT problem's target the leaf's type, not the max type (Extra.lean:308-310)"
+
+[[fault]]
+id = "b7-coe-one-way"
+file = "src/front/elab-term.fs"
+old = '''  outcome-ok ['] et-coe-to-max ok-with ['] et-coe-from-max ok-with nip'''
+new = '''  outcome-ok ['] et-coe-to-max ok-with nip'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "only hasCoe type max asked: a coercion from the max type to the leaf's type never found (Lean then makes the leaf's type the max type)"
+
+[[fault]]
+id = "b7-coe-failure-as-none"
+file = "src/front/elab-term.fs"
+old = '''  ok-then2? if nip outcome-ok else lf-elab-synth-failed no-result then ;'''
+new = '''  ok-then2? if nip outcome-ok else drop lf-synth-none outcome-ok then ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "a failed CoeT search (an instance the data leaves out) read as Lean's none: uncomparable decided on a search that did not finish"
+
+[[fault]]
+id = "b7-coe-caught-as-none"
+file = "src/front/elab-term.fs"
+old = '''  ok-then? if et-searched else nip nip lf-elab-meta no-result then ;'''
+new = '''  ok-then? if et-searched else 2drop drop lf-synth-none outcome-ok then ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "a failure on the way to the search (no room for the local x) read as none, an answer from a refusal"
+
+[[fault]]
+id = "b7-coe-without-coet"
+file = "src/front/elab-term.fs"
+old = '''  et-coe-t? if et-coe-asked else 2drop lf-synth-none outcome-ok then ;'''
+new = '''  et-coe-asked ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "hasCoe searched in an environment without CoeT, where Lean answers false at once (Extra.lean:233): its constant cannot be made"
+
+[[fault]]
+id = "b7-coe-levels-swapped"
+file = "src/front/elab-term.fs"
+old = ''': et-coe-levels ( from to -- u v ) swap lf-level! swap lf-level! ;'''
+new = ''': et-coe-levels ( from to -- u v ) swap lf-level! swap lf-level! swap ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "CoeT.{v, u} where Lean makes CoeT.{u, v} (u the level of the source type): the problem of a Prop leaf against Nat is CoeT.{1, 0}"

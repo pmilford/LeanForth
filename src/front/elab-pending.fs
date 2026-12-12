@@ -43,7 +43,9 @@
 \   assign"), or, already assigned, compared with the value (false is
 \   139: Lean's containsPendingMVar test is not ported); none: Lean's
 \   "failed to synthesize" (125); a search that fails with a code of its
-\   own (synth.fs's 110-121) records that code.
+\   own (synth.fs's 110-121) records that code; lf-elab-synth-failed (
+\   outcome -- outcome ) records a failed lf-try-synth so for another
+\   caller (elab-term.fs's hasCoe).
 \   lf-elab-inst-mvar ( type -- mvar outcome ), mkInstMVar: a new
 \   synthetic metavariable, pending when it cannot be filled yet.
 \ - Errors (Lean's throwError at the current ref): lf-elab-at! ( pos -- ),
@@ -310,6 +312,7 @@ defer lf-elab-default-instances ( class -- addr n outcome )
 : ep-synth-failed ( outcome -- outcome )
   dup ep-data-refused? if ep-data-refused exit then
   dup ep-synth-code? if ep-record else lf-elab-meta then ;
+synonym lf-elab-synth-failed ep-synth-failed   ( outcome -- outcome )
 : ep-assigned? ( mvar -- flag ) lf-mvar-value dup if nip then ;
 : ep-judged ( flag outcome code -- flag outcome )
   >r dup ok? 0= if r> drop lf-elab-meta exit then drop

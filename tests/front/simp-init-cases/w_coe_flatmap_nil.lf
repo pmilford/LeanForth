@@ -1,0 +1,14 @@
+\ Lean (pinned 4.35.0, Init): theorem case_w_coe_flatmap_nil {α : Type u} {β : Type v}
+\   (f : α → List β) : List.flatMap f [] ≠ [] := by simp [List.flatMap]
+\ (wrong twin, simp batch 7, task A: the same uncomparable sides under ≠; Lean: unsolved
+\ goals ⊢ False, error 89.)
+\ Expect: error 89
+theorem case_w_coe_flatmap_nil
+  universe u universe v
+  u Type implicit: v1
+  v Type implicit: v2
+  v1 v2 List → explicit: v3
+  ' v3 List.nil List.flatMap List.nil ≠
+:= by
+  by-simp[ ' List.flatMap ]
+end case_w_coe_flatmap_nil
