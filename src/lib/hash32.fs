@@ -65,7 +65,8 @@ lf-lib set-current
 \ FNV-1a of 64 bits: its basis from 16-bit pieces (no literal of more
 \ than 31 bits), a product a cell's low 64 bits when fnv64?.
 cell-bits 64 = constant fnv64?
-$CBF2 16 lshift $9CE4 or 16 lshift $8422 or 16 lshift $2325 or constant fnv64-start ( -- h )
+$CBF2 16 lshift $9CE4 or 16 lshift $8422 or 16 lshift $2325 or
+  constant fnv64-start ( -- h )
 \ The byte c (0 .. 255) mixed into the 64-bit hash h.
 : fnv64-step ( h c -- h' ) xor fnv64-prime * ;
 
