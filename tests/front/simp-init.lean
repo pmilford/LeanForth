@@ -345,136 +345,175 @@ partial def lnLevel (l : Level) : String := match l.toNat with
     | .imax a c => s!"(imax {lnLevel a} {lnLevel c})"
     | _ => "?"
 
+-- Whether an application of k arguments to a telescope of kinds bis has a
+-- non-default binder among them: with ex (the `@` printing, simp batch 8),
+-- it is written `a1 .. an @ C`, Lean's `(@C a1 .. an)`.
+def lfAt? (ex : Bool) (bis : Array BinderInfo) (k : Nat) : Bool :=
+  ex && (bis.extract 0 k).any (· != .default)
+
+-- An argument `@` writes as `_`: at an instance binder, or a metavariable.
+def lfHole? (bis : Array BinderInfo) (j : Nat) (a : Expr) : Bool :=
+  bis.getD j .default == .instImplicit || a.consumeMData.isMVar
+
 mutual
-partial def lfTerm (names : FVarId → Option String) (e : Expr) : LfM String := do
+-- ex: the `@` printing (simp batch 8, architect section 0): every
+-- application of a constant with a non-default binder among its arguments
+-- takes them all, an instance argument or a metavariable as `_`.
+partial def lfTerm (names : FVarId → Option String) (e : Expr) (ex : Bool := false) : LfM String := do
   match e with
-  | .fvar id => lfLocal names id #[]
-  | .mdata _ b => lfTerm names b
+  | .fvar id => lfLocal names id #[] ex
+  | .mdata _ b => lfTerm names b ex
   | .lit (.natVal _) => throwThe String "a raw natural literal"
   | .lit (.strVal s) => if lfPlainString s then return s!"s\" {s}\""
                         else throwThe String "a string literal with a quote, backslash or control character"
   | .sort l => lfSort l
   | .forallE n t b bi =>
-    if lfArrow? b bi then return s!"{← lfTerm names t} {← lfTerm names b} →"
-    lfBinder names n t b bi "∀"
-  | .lam n t b bi => lfBinder names n t b bi "fun"
+    if lfArrow? b bi then return s!"{← lfTerm names t ex} {← lfTerm names b ex} →"
+    lfBinder names n t b bi "∀" ex
+  | .lam n t b bi => lfBinder names n t b bi "fun" ex
   | .letE .. => throwThe String "a let in the statement"
   | .proj .. => throwThe String "a projection in the statement"
-  | .const n _ => lfApp names n #[]
+  | .const n _ => lfApp names n #[] ex
   | .app .. => match e.getAppFn with
-    | .const n _ => lfApp names n e.getAppArgs
-    | .fvar id => lfLocal names id e.getAppArgs
+    | .const n _ => lfApp names n e.getAppArgs ex
+    | .fvar id => lfLocal names id e.getAppArgs ex
     | _ => throwThe String "an application of no constant or variable"
   | _ => throwThe String "a metavariable or loose variable"
 
-partial def lfArgs (names : FVarId → Option String) (bis : Array BinderInfo) (args : Array Expr) :
+partial def lfArgs (names : FVarId → Option String) (bis : Array BinderInfo) (args : Array Expr)
+    (ex : Bool := false) : LfM (List String) := do
+  let mut out := #[]
+  for h : j in [0 : args.size] do
+    if bis.getD j .default == .default then out := out.push (← lfTerm names args[j] ex)
+  return out.toList
+
+-- Every argument, as `@` takes them: an instance one or a metavariable as `_`
+-- (Lean's `@f _` synthesizes the one, makes a new natural metavariable for the other).
+partial def lfAtArgs (names : FVarId → Option String) (bis : Array BinderInfo) (args : Array Expr) :
     LfM (List String) := do
   let mut out := #[]
   for h : j in [0 : args.size] do
-    if bis.getD j .default == .default then out := out.push (← lfTerm names args[j])
+    out := out.push (← if lfHole? bis j args[j] then pure "_" else lfTerm names args[j] true)
   return out.toList
 
 -- A binder closed by closer: its type, its word and name, its body.
 partial def lfBinder (names : FVarId → Option String) (n : Name) (t b : Expr) (bi : BinderInfo)
-    (closer : String) : LfM String := do
+    (closer : String) (ex : Bool := false) : LfM String := do
   let v ← lfBound
-  let ty ← lfTerm names t
+  let ty ← lfTerm names t ex
   let s ← ExceptT.mk (withLocalDecl n bi t fun x =>
-    (lfTerm (fun id => if id == x.fvarId! then some v else names id) (b.instantiate1 x)).run)
+    (lfTerm (fun id => if id == x.fvarId! then some v else names id) (b.instantiate1 x) ex).run)
   return s!"{ty} {lfBinderWord bi} {v}  {s}  {closer}"
 
--- A constant applied: a numeral, a notation, ∃, or its explicit arguments.
-partial def lfApp (names : FVarId → Option String) (n : Name) (args : Array Expr) : LfM String := do
+-- A constant applied: a numeral, a notation, ∃, or its explicit arguments
+-- (with ex, all of them after `@` when one is not explicit).
+partial def lfApp (names : FVarId → Option String) (n : Name) (args : Array Expr) (ex : Bool := false) :
+    LfM String := do
   if n == ``Exists && args.size == 2 then
-    if let .lam bn t b .default := args[1]! then return ← lfBinder names bn t b .default "∃"
+    if let .lam bn t b .default := args[1]! then return ← lfBinder names bn t b .default "∃" ex
   if n == ``OfNat.ofNat && args.size == 3 then
     match args[1]! with
     | .lit (.natVal k) => if k < 1000000000 then return toString k
                           else throwThe String "a numeral of ten digits or more"
     | _ => throwThe String "OfNat.ofNat of no literal"
-  if n == ``Not && args.size == 1 then return s!"{← lfTerm names args[0]!} ¬"
+  if n == ``Not && args.size == 1 then return s!"{← lfTerm names args[0]! ex} ¬"
   for (op, ar, w) in lfOps do
     if n == op && args.size == ar then
       let (a, b) := (args[ar-2]!, args[ar-1]!)
       if lfAscribed? args ar then
-        return s!"{← lfTerm names a} {← lfTerm names args[0]!} :  {← lfTerm names b} {w}"
-      return s!"{← lfTerm names a} {← lfTerm names b} {w}"
+        return s!"{← lfTerm names a ex} {← lfTerm names args[0]! ex} :  {← lfTerm names b ex} {w}"
+      return s!"{← lfTerm names a ex} {← lfTerm names b ex} {w}"
   let some ci := (← getEnv).find? n | throwThe String "an unknown constant"
   let (bis, unf) := lfTele (← getEnv) ci.type #[]
   let name ← lfName n
-  let exps ← lfArgs names bis args
+  if lfAt? ex bis args.size then
+    if unf || args.size != bis.size then throwThe String "an @ application of another count"
+    return lfJoin ((← lfAtArgs names bis args) ++ [s!"@ {name}"])
+  let exps ← lfArgs names bis args ex
   let nexp := (bis.filter (· == .default)).size
   if !unf && args.size ≤ bis.size && exps.length == nexp then return lfJoin (exps ++ [name])
   return lfJoin ([s!"' {name}"] ++ exps.map (· ++ " $"))
 
 -- A variable applied to its explicit arguments, as its type counts them.
-partial def lfLocal (names : FVarId → Option String) (id : FVarId) (args : Array Expr) :
-    LfM String := do
+partial def lfLocal (names : FVarId → Option String) (id : FVarId) (args : Array Expr)
+    (ex : Bool := false) : LfM String := do
   let some s := names id | throwThe String "a free variable of no binder"
   let (bis, unf) := lfTele (← getEnv) (← instantiateMVars (← id.getType)) #[]
-  let exps ← lfArgs names bis args
+  let exps ← lfArgs names bis args ex
   if !unf && args.size == bis.size && exps.length == (bis.filter (· == .default)).size then
     return lfJoin (exps ++ [s])
   return lfJoin ([s!"' {s}"] ++ exps.map (· ++ " $"))
 end
 
 -- The same statement in Lean's syntax: every application in brackets, its
--- explicit arguments only, as lfTerm prints them.
+-- explicit arguments only, as lfTerm prints them (with ex, `(@C a1 .. an)`
+-- where lfTerm writes `@`).
 mutual
-partial def lnTerm (names : FVarId → Option String) (e : Expr) : LfM String := do
+partial def lnTerm (names : FVarId → Option String) (e : Expr) (ex : Bool := false) : LfM String := do
   match e with
-  | .fvar id => lnLocal names id #[]
-  | .mdata _ b => lnTerm names b
+  | .fvar id => lnLocal names id #[] ex
+  | .mdata _ b => lnTerm names b ex
   | .lit (.strVal s) => return s!"\"{s}\""
   | .sort l => return if l.isZero then "Prop" else s!"(Sort {lnLevel l})"
   | .forallE n t b bi =>
-    if lfArrow? b bi then return s!"({← lnTerm names t} → {← lnTerm names b})"
-    lnBound names n t b bi "∀" ","
-  | .lam n t b bi => lnBound names n t b bi "fun" " =>"
-  | .const n _ => lnApp names n #[]
+    if lfArrow? b bi then return s!"({← lnTerm names t ex} → {← lnTerm names b ex})"
+    lnBound names n t b bi "∀" "," ex
+  | .lam n t b bi => lnBound names n t b bi "fun" " =>" ex
+  | .const n _ => lnApp names n #[] ex
   | .app .. => match e.getAppFn with
-    | .const n _ => lnApp names n e.getAppArgs
-    | .fvar id => lnLocal names id e.getAppArgs
+    | .const n _ => lnApp names n e.getAppArgs ex
+    | .fvar id => lnLocal names id e.getAppArgs ex
     | _ => throwThe String "an application of no constant or variable"
   | _ => throwThe String "a node lfTerm refuses"
 
-partial def lnArgs (names : FVarId → Option String) (bis : Array BinderInfo) (args : Array Expr) :
+partial def lnArgs (names : FVarId → Option String) (bis : Array BinderInfo) (args : Array Expr)
+    (ex : Bool := false) : LfM (List String) := do
+  let mut out := #[]
+  for h : j in [0 : args.size] do
+    if bis.getD j .default == .default then out := out.push (← lnTerm names args[j] ex)
+  return out.toList
+
+partial def lnAtArgs (names : FVarId → Option String) (bis : Array BinderInfo) (args : Array Expr) :
     LfM (List String) := do
   let mut out := #[]
   for h : j in [0 : args.size] do
-    if bis.getD j .default == .default then out := out.push (← lnTerm names args[j])
+    out := out.push (← if lfHole? bis j args[j] then pure "_" else lnTerm names args[j] true)
   return out.toList
 
 partial def lnBound (names : FVarId → Option String) (n : Name) (t b : Expr) (bi : BinderInfo)
-    (head sep : String) : LfM String := do
+    (head sep : String) (ex : Bool := false) : LfM String := do
   let v ← lfBound
-  let ty ← lnTerm names t
+  let ty ← lnTerm names t ex
   let s ← ExceptT.mk (withLocalDecl n bi t fun x =>
-    (lnTerm (fun id => if id == x.fvarId! then some v else names id) (b.instantiate1 x)).run)
+    (lnTerm (fun id => if id == x.fvarId! then some v else names id) (b.instantiate1 x) ex).run)
   return s!"({head} {lnBinder bi v ty}{sep} {s})"
 
-partial def lnApp (names : FVarId → Option String) (n : Name) (args : Array Expr) : LfM String := do
+partial def lnApp (names : FVarId → Option String) (n : Name) (args : Array Expr) (ex : Bool := false) :
+    LfM String := do
   if n == ``Exists && args.size == 2 then
-    if let .lam bn t b .default := args[1]! then return ← lnBound names bn t b .default "∃" ","
+    if let .lam bn t b .default := args[1]! then return ← lnBound names bn t b .default "∃" "," ex
   if n == ``OfNat.ofNat && args.size == 3 then
     match args[1]! with
     | .lit (.natVal k) => return toString k
     | _ => throwThe String "OfNat.ofNat of no literal"
-  if n == ``Not && args.size == 1 then return s!"(¬ {← lnTerm names args[0]!})"
+  if n == ``Not && args.size == 1 then return s!"(¬ {← lnTerm names args[0]! ex})"
   for (op, ar, w) in lfOps do
     if n == op && args.size == ar then
       if lfAscribed? args ar then
-        return s!"(({← lnTerm names args[ar-2]!} : {← lnTerm names args[0]!}) {w} {← lnTerm names args[ar-1]!})"
-      return s!"({← lnTerm names args[ar-2]!} {w} {← lnTerm names args[ar-1]!})"
+        return s!"(({← lnTerm names args[ar-2]! ex} : {← lnTerm names args[0]! ex}) {w} {← lnTerm names args[ar-1]! ex})"
+      return s!"({← lnTerm names args[ar-2]! ex} {w} {← lnTerm names args[ar-1]! ex})"
   let some ci := (← getEnv).find? n | throwThe String "an unknown constant"
-  let (bis, _) := lfTele (← getEnv) ci.type #[]
-  return "(" ++ " ".intercalate ((← lfName n) :: (← lnArgs names bis args)) ++ ")"
+  let (bis, unf) := lfTele (← getEnv) ci.type #[]
+  if lfAt? ex bis args.size then
+    if unf || args.size != bis.size then throwThe String "an @ application of another count"
+    return "(@" ++ " ".intercalate ((← lfName n) :: (← lnAtArgs names bis args)) ++ ")"
+  return "(" ++ " ".intercalate ((← lfName n) :: (← lnArgs names bis args ex)) ++ ")"
 
-partial def lnLocal (names : FVarId → Option String) (id : FVarId) (args : Array Expr) :
-    LfM String := do
+partial def lnLocal (names : FVarId → Option String) (id : FVarId) (args : Array Expr)
+    (ex : Bool := false) : LfM String := do
   let some s := names id | throwThe String "a free variable of no binder"
   let (bis, _) := lfTele (← getEnv) (← instantiateMVars (← id.getType)) #[]
-  return "(" ++ " ".intercalate (s :: (← lnArgs names bis args)) ++ ")"
+  return "(" ++ " ".intercalate (s :: (← lnArgs names bis args ex)) ++ ")"
 end
 
 -- The whole state, put back after x (simp batch 2, task C): the
@@ -543,17 +582,30 @@ def lfAscribed (names : FVarId → Option String) (fvars : Array FVarId)
 -- term Lean reads otherwise (an implicit or named argument only the
 -- dropped text fixed, `(c := 1)`) is written ascribed with its type,
 -- `e T :` (lfAscribed), when Lean reads `(e : T)` back to the same term,
--- else not written, as lnReadsSame does for the statement. The state is
+-- else, as the statement (lfText), printed again with `@` (lfTerm's ex:
+-- every argument of an application with a non-default binder among them,
+-- an instance one or a metavariable as `_`; simp batch 8) and written when
+-- Lean reads that back to the same term, else not written. The state is
 -- put back after (lfIsolated).
-def lfTermText (names : FVarId → Option String) (fvars : Array FVarId) (text : String) :
-    TacticM (Except String String) := lfIsolated do
-  let .ok stx := Parser.runParserCategory (← getEnv) `term text | return .error "a term Lean does not parse"
-  let some a ← (try some <$> lfElab stx catch _ => pure none) | return .error "a term Lean does not elaborate here"
+def lfTermPlain (names : FVarId → Option String) (fvars : Array FVarId)
+    (a : Expr × AbstractMVarsResult) : TacticM (Except String String) := do
   let lf ← match ← (lfTerm names a.1).run with | .ok s => pure s | .error w => return .error w
   let ln ← match ← (lnTerm names a.1).run with | .ok s => pure s | .error w => return .error w
   if (← lfReadBack fvars ln).any (lfSameElab a) then return .ok lf
   if let some t ← lfAscribed names fvars a lf ln then return .ok t
   return .error "a printing Lean reads as another term (an implicit or named argument the text drops, its type too)"
+
+def lfTermText (names : FVarId → Option String) (fvars : Array FVarId) (text : String) :
+    TacticM (Except String String) := lfIsolated do
+  let .ok stx := Parser.runParserCategory (← getEnv) `term text | return .error "a term Lean does not parse"
+  let some a ← (try some <$> lfElab stx catch _ => pure none) | return .error "a term Lean does not elaborate here"
+  match ← lfTermPlain names fvars a with
+  | .ok t => return .ok t
+  | .error w =>
+    let e ← instantiateMVars a.1
+    let .ok lf ← (lfTerm names e true).run | return .error w
+    let .ok ln ← (lnTerm names e true).run | return .error w
+    return if (← lfReadBack fvars ln).any (lfSameElab a) then .ok lf else .error w
 
 -- Whether Lean elaborates the Lean text of the statement to the theorem's own type.
 def lnReadsSame (text : String) (type : Expr) : TermElabM Bool := do
@@ -633,32 +685,47 @@ def lfLines (s : String) : List String := Id.run do
     else cur := if cur == "" then w else cur ++ " " ++ w
   return (out.push cur).toList
 
--- The theorem's text, or why it cannot be written, in g's context after introNP.
-def lfText (i : TheoremVal) (name tac : String) (fvars : Array FVarId) (g : MVarId) :
-    TacticM (Except String String) := do
-  let names : FVarId → Option String := fun id =>
-    (fvars.idxOf? id).map (fun j => s!"v{j + 1}")
-  let univ := " ".intercalate (i.levelParams.map (s!"universe {·}"))
-  let mut lines := #[s!"theorem {name}"] ++ (if univ == "" then #[] else #[s!"  {univ}"])
+-- The binders' and the statement's lines, printed plainly or (ex) with `@`
+-- (simp batch 8, architect section 0), or why they cannot be written: the
+-- Lean printing must elaborate to the theorem's own type (lnReadsSame).
+def lfStatement (i : TheoremVal) (names : FVarId → Option String) (fvars : Array FVarId)
+    (g : MVarId) (ex : Bool) : TacticM (Except String (Array String)) := do
+  let mut lines := #[]
   let mut lean := ""
   for h : j in [0 : fvars.size] do
     let d ← fvars[j].getDecl
     if d.isLet then return .error "a let binder"
-    match ← (lfTerm names (← instantiateMVars d.type)).run with
+    match ← (lfTerm names (← instantiateMVars d.type) ex).run with
     | .ok s => lines := lines ++ ((lfLines s!"{s} {lfBinderWord d.binderInfo} v{j + 1}").map ("  " ++ ·)).toArray
     | .error w => return .error s!"binder type: {w}"
-    match ← (lnTerm names (← instantiateMVars d.type)).run with
+    match ← (lnTerm names (← instantiateMVars d.type) ex).run with
     | .ok s => lean := lean ++ lnBinder d.binderInfo s!"v{j + 1}" s ++ " "
     | .error w => return .error s!"binder type: {w}"
-  match ← (lfTerm names (← instantiateMVars (← g.getType))).run with
+  match ← (lfTerm names (← instantiateMVars (← g.getType)) ex).run with
   | .ok s => lines := lines ++ ((lfLines s).map ("  " ++ ·)).toArray
   | .error w => return .error s!"statement: {w}"
-  match ← (lnTerm names (← instantiateMVars (← g.getType))).run with
+  match ← (lnTerm names (← instantiateMVars (← g.getType)) ex).run with
   | .ok s =>
     let text := if fvars.isEmpty then s else s!"∀ {lean}, {s}"
     unless ← Term.withLevelNames i.levelParams (lnReadsSame text i.type) do
       return .error "a printing Lean reads as another statement (an implicit argument the text drops)"
   | .error w => return .error s!"statement: {w}"
+  return .ok lines
+
+-- The theorem's text, or why it cannot be written, in g's context after
+-- introNP: the statement printed plainly, else with `@` (lfStatement).
+def lfText (i : TheoremVal) (name tac : String) (fvars : Array FVarId) (g : MVarId) :
+    TacticM (Except String String) := do
+  let names : FVarId → Option String := fun id =>
+    (fvars.idxOf? id).map (fun j => s!"v{j + 1}")
+  let univ := " ".intercalate (i.levelParams.map (s!"universe {·}"))
+  let head := #[s!"theorem {name}"] ++ (if univ == "" then #[] else #[s!"  {univ}"])
+  let body ← match ← lfStatement i names fvars g false with
+    | .ok ls => pure ls
+    | .error w => match ← lfIsolated (lfStatement i names fvars g true) with
+      | .ok ls => pure ls
+      | .error _ => return .error w
+  let lines := head ++ body
   let mut items := #[]
   for (item, eraseLocal) in itemsLocal tac do
     match ← lfItem names fvars eraseLocal item with
