@@ -453,7 +453,7 @@ printed with its text (`at line 2 (error 12): unknown name`):
 | 51 | `a left-out simp lemma the library has` | invalid | a `simp_left_out` record whose `origin` and `proof` are both declarations of the library (format 4.1) |
 | 52 | `a simp set other than the default one, or given twice` | invalid | a `simp_set` record other than `{"name":["simp"],"simprocs":["simprocAttr"]}`, a second one, or a lemma, left-out lemma or definition to unfold of another `set` (format 4.1) |
 | 53 | `a declaration given twice in the equation data` | invalid | a second record of one kind (`recursive`, `eqns`, `eqns_left_out`, `match_eqns`, `ext`, `backward_defeq`) for one declaration (format 4.2; `src/front/eqn-data.fs`). An `eqns_left_out` beside an `eqns` or `match_eqns` of the same declaration is read; the declaration then answers unsupported |
-| 54 | `a merged-binder list that does not fit the export` | invalid | `merged_binders` records that disagree on `exprs` or `complete`, a node not above the one before it or not below `exprs`, or one whose expression is no lambda or Pi of the stage or not above the one before it (a tier that held some of the export's expressions before it was read; format 4.3; `src/front/merged-binders.fs`) |
+| 54 | `a merged-binder list that does not fit the export` | invalid | `merged_binders` records that disagree on `exprs` or `complete`, a node not above the one before it or not below `exprs`, or, when the stage's map is used, one that is no lambda or Pi of the stage (format 4.3; `src/front/merged-binders.fs`) |
 
 Misuse is refused before anything runs:
 
@@ -1083,14 +1083,15 @@ The reader (`src/front/merged-binders.fs`, `lf-merged-own? ( e stage -- flag )`)
 into the stage's tier through the stage's map of export expressions (`import/stage-records.fs`'s
 `export>expr`), which exists while the stage is read and not sealed. `lib-decode.fs` then gives a decoded
 binder its own kind when the data is of format 4.3, read against that stage, every record complete, the map
-holds `exprs` expressions of one export (not a stage continuing another's tier) and the tier those alone when
-the list was read (the export's image, every expression the generator walked), and the binder's tier
+holds `exprs` expressions of one export (not a stage continuing another's tier), the tier `exprs` expressions
+and the map gives each export expression `i` the tier's expression `i` when the list was read (the tier the
+export's image alone, in its order: every expression the generator walked), and the binder's tier
 expression is one of them and is not listed. Otherwise the binder stays the export's, as
 before: in every run from a snapshot (a snapshot keeps no map, so the list is never used there), with data
-older than 4.3, a list not complete, a tier that held more when the list was read, or for an expression the
+older than 4.3, a list not complete, a tier that held more or other expressions when the list was read (one
+made before the read, an export that repeats an expression, which hash-consing merges), or for an expression the
 tier made later. Records that disagree on `exprs` or `complete`, a node not above the one before it or not
-below `exprs`, and a node whose expression is no lambda or Pi, or not above the one before it (a tier that held
-some of the export's expressions before it was read numbers them in another order), are error 54.
+below `exprs`, and, when the map is used, a node that is no lambda or Pi are error 54.
 
 | Export | Nodes | Listed | Generator |
 | --- | --- | --- | --- |

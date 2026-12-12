@@ -6,11 +6,13 @@ ELABORATION_DATA.md, "Format 4.3: the merged binders"), two parts:
    reader's unit tests), each a header and merged_binders records for the export of
    tests/front/binder-merge.lean: good ones (one record, two records, an empty list, none, a
    list not complete, one of another expression count, two nodes a tier may number out of
-   order) and damaged ones the reader refuses
+   order, one of the export's count plus one) and damaged ones the reader refuses
    (error 54: records disagreeing on exprs or complete, nodes not ascending, repeated, beyond
    exprs or no lambda or Pi; error 10: members missing, extra or of another shape; error 19: a
-   node beyond 32 bits; error 11: the kind in a format-4.2 file). --write-fixtures writes them;
-   without it, each must be as written here.
+   node beyond 32 bits; error 11: the kind in a format-4.2 file); and an export that repeats
+   an expression (repeats.ndjson, the fixture's export with export expression 506 a constant
+   it already wrote, and its manifest) with lists of its 507 expressions and of 506.
+   --write-fixtures writes them; without it, each must be as written here.
 2. The finisher's check (scripts/export_simp.py's merged_records) on the fixture's export:
    the generator's list kept; refused (nothing written) without a record, with records that
    disagree, another expression count or digest, nodes not ascending or no pi or lambda, and a
@@ -28,6 +30,7 @@ import export_elab as ee  # noqa: E402
 import export_simp as es  # noqa: E402
 
 EXPORT = ROOT / "tests/front/binder-merge.ndjson"
+MANIFEST = ROOT / "tests/front/binder-merge.ndjson.manifest.json"
 DATA = ROOT / "tests/front/binder-merge.elab.ndjson"
 FIXTURES = ROOT / "tests/front/merged-binders"
 LINES = DATA.read_text(encoding="utf-8").split("\n")
@@ -41,8 +44,9 @@ def record(**change):
     return {"merged_binders": dict(LIST, **change)}
 
 
-def assemble(records, version="4.3"):
-    """A file of these records (objects or texts) for the fixture's export."""
+def assemble(records, version="4.3", export=None):
+    """A file of these records (objects or texts) for the fixture's export, or for the
+    export whose SHA-256 is export."""
     body = "".join((r if isinstance(r, str) else ee.text(r)) + "\n" for r in records)
     counts = {k: 0 for k in HEAD["records"]}
     counts[es.MERGED] = len(records)
@@ -50,6 +54,8 @@ def assemble(records, version="4.3"):
         del counts[es.MERGED]
     head = dict(HEAD, format_version=version, records=counts,
                 records_sha256=hashlib.sha256(body.encode()).hexdigest())
+    if export:
+        head["export_sha256"] = export
     return ee.text({"elab_data": head}) + "\n" + body
 
 
@@ -86,8 +92,31 @@ CASES = {
     # Nodes 2 and 4 (Nat → Nat, Nat → Sort u): read on a fresh stage; refused
     # (error 54) on one whose tier held node 4 before node 2 when the export was read.
     "crossed": [record(nodes=[2, 4])],
+    # One more than the export's count: read on a tier that holds one more expression.
+    "more-exprs": [record(nodes=[], exprs=LIST["exprs"] + 1)],
 }
 VERSIONS = {"in-4.2": ([record()], "4.2")}
+
+
+# Export expression 506, a constant the export wrote before (Nat): hash-consing merges the two.
+REPEAT = '{"const":{"name":1,"us":[]},"ie":506}'
+
+
+def repeats():
+    """[(file name, text)]: the fixture's export with REPEAT before its last record, its
+    manifest, and lists for it of its 507 expressions and of 506, their nodes []."""
+    lines = EXPORT.read_text(encoding="utf-8").split("\n")
+    lines.insert(len(lines) - 2, REPEAT)
+    text = "\n".join(lines)
+    digest = hashlib.sha256(text.encode()).hexdigest()
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    manifest.update(bytes=len(text.encode()), lines=manifest["lines"] + 1, sha256=digest)
+    manifest["records"]["expr.const"] += 1
+    exprs = LIST["exprs"] + 1
+    return [("repeats.ndjson", text),
+            ("repeats.ndjson.manifest.json", json.dumps(manifest, indent=2, sort_keys=True) + "\n"),
+            (f"repeats-{exprs}.elab.ndjson", assemble([record(nodes=[], exprs=exprs)], export=digest)),
+            (f"repeats-{exprs - 1}.elab.ndjson", assemble([record(nodes=[])], export=digest))]
 
 
 def fail(message):
@@ -97,10 +126,11 @@ def fail(message):
 
 def fixtures(write):
     FIXTURES.mkdir(exist_ok=True)
-    texts = [(n, assemble(r)) for n, r in CASES.items()]
-    texts += [(n, assemble(r, v)) for n, (r, v) in VERSIONS.items()]
+    texts = [(f"{n}.elab.ndjson", assemble(r)) for n, r in CASES.items()]
+    texts += [(f"{n}.elab.ndjson", assemble(r, v)) for n, (r, v) in VERSIONS.items()]
+    texts += repeats()
     for name, data in texts:
-        path = FIXTURES / f"{name}.elab.ndjson"
+        path = FIXTURES / name
         if write:
             path.write_text(data, encoding="utf-8")
         elif not path.exists() or path.read_text(encoding="utf-8") != data:

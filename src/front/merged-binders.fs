@@ -19,11 +19,9 @@
 \   every binder the generator walked had a node; nodes, the listed export
 \   expression indices, ascending across the records, at most 4096 a
 \   record. Records that disagree on exprs or complete, a node not above
-\   the one before it or not below exprs, or, when the stage's map gives
-\   its expression, one whose expression is no lambda or Pi or not above
-\   the one before it (a tier that held some of the export's expressions
-\   before it was read) are error 54; members are checked as elab-data.fs
-\   checks them (errors 10, 19, 22).
+\   the one before it or not below exprs, or, when the stage's map is
+\   used (lf-merged-own?), one that is no lambda or Pi are error 54;
+\   members are checked as elab-data.fs checks them (errors 10, 19, 22).
 \
 \ lf-merged-own? ( e stage -- flag ): whether the binder kind of the tier
 \ expression e of stage, a lambda or Pi, is Lean's own: data of format 4.3
@@ -31,10 +29,13 @@
 \ stage's map of export expressions (import/stage-records.fs's
 \ export>expr: kept while the stage is read and not sealed; empty for a
 \ stage loaded from a snapshot) of exprs entries, from one export (not a
-\ stage continuing another's tier), and the tier of exprs expressions,
-\ the export's image alone; e one of them, and not listed. Else false:
-\ the export's kind, marked as before (a snapshot run, data older than
-\ 4.3, a list not complete, the tier holding more when it was read).
+\ stage continuing another's tier), the tier of exprs expressions, and
+\ the map giving each export expression the tier's of its number: the
+\ tier the export's image alone, in its order; e one of them, and not
+\ listed. Else false: the export's kind, marked as before (a snapshot
+\ run, data older than 4.3, a list not complete, the tier holding more or
+\ others when it was read: an export that repeats an expression, a tier
+\ that held one before the read).
 \
 \ Example (tests/front/merged-binders.fs; tests/front/binder-merge.lean's
 \ export, read but not sealed):
@@ -57,7 +58,7 @@ require ./eqn-data.fs   \ format 4.2's kinds first: elab-add-kind43 comes after 
 begin-structure /mb
   field: mb-exprs    \ the records' expression count
   field: mb-whole    \ true: they say complete
-  field: mb-mapped   \ true: the stage's map gave their nodes' expressions
+  field: mb-mapped   \ true: the tier was the export's image in its order (mb-map?)
   field: mb-last     \ the last node read, or -1
 end-structure
 /mb context-record: mb
@@ -79,25 +80,25 @@ end-structure
 : mb-digest ( value u -- outcome )
   drop c" digest" elab-member elab-natural? if outcome-ok else elab-malformed then ;
 : mb-exprs? ( n -- flag ) mb mb-exprs @ = ;
-\ The stage's map holds exprs expressions of one export, and the tier
-\ those alone: the export's image, every expression the generator walked.
+\ Whether the stage's map gives export expression i the tier's i.
+: mb-fixed? ( stage i -- stage flag ) 2dup swap export>expr = ;
+\ The stage's map holds exprs expressions of one export, the tier exprs
+\ expressions, and the map numbers each as the export does: the tier is
+\ the export's image in its order, every expression the generator walked
+\ (never when the export repeats an expression, which hash-consing
+\ merges, or the tier held one before the read).
 : mb-map? ( -- flag )
   elab-read-stage dup stage-continued @ 0= swap stage-expr-map slab-count mb-exprs? and
-  elab-tier tier-exprs cons-numbers mb-exprs? and ;
+  elab-tier tier-exprs cons-numbers mb-exprs? and
+  elab-read-stage mb mb-exprs @ ['] mb-fixed? all? nip and ;
 : mb-map ( value u -- outcome )
   nip if outcome-ok exit then mb-map? mb mb-mapped ! outcome-ok ;
 : mb-next? ( n -- flag ) mb mb-last @ 1+ mb mb-exprs @ within ;
 : mb-binder? ( e -- flag ) elab-tier expr-tag@ binder-tag? ;
-: mb-binder ( n -- e outcome )
-  elab-read-stage export>expr dup mb-binder? if outcome-ok else mb-unfit then ;
-\ Whether e is above the last listed node's expression, or none is listed.
-: mb-ascends? ( e -- e flag )
-  mb-records slab-count 0= if true else mb-records slab-last @ over u< then ;
-: mb-push ( e -- outcome )
-  mb-ascends? if mb-records slab-push elab-roomed else drop mb-unfit then ;
+\ A mapped node is its tier expression (mb-map?), above the one before.
 : mb-keep ( n -- outcome )
   mb mb-mapped @ 0= if drop outcome-ok exit then
-  mb-binder ok-then? if mb-push then ;
+  dup mb-binder? 0= if drop mb-unfit exit then mb-records slab-push elab-roomed ;
 : mb-node ( item -- outcome )
   elab-u32 ok-then? 0= if exit then
   dup mb-next? 0= if drop mb-unfit exit then dup mb mb-last ! mb-keep ;

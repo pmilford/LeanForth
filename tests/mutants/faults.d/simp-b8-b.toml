@@ -63,18 +63,26 @@ reason = "review of batch 8, M1: a list used on a stage whose read continued a t
 [[fault]]
 id = "b8-merged-tier-count"
 file = "src/front/merged-binders.fs"
-old = '''  elab-tier tier-exprs cons-numbers mb-exprs? and ;'''
-new = '''  ;'''
+old = '''  elab-tier tier-exprs cons-numbers mb-exprs? and'''
+new = '''  true and'''
 test = "$GFORTH tests/front/merged-binders.fs"
 reason = "review of batch 8, L1: a list used when the tier held more than the export's expressions, no longer the export's image"
 
 [[fault]]
-id = "b8-merged-crossed"
+id = "b8-merged-map-count"
 file = "src/front/merged-binders.fs"
-old = '''  mb-records slab-count 0= if true else mb-records slab-last @ over u< then ;'''
-new = '''  true ;'''
+old = '''swap stage-expr-map slab-count mb-exprs? and'''
+new = '''nip'''
 test = "$GFORTH tests/front/merged-binders.fs"
-reason = "review of batch 8, L2: listed nodes a tier numbered out of the export's order kept unsorted, the binary search missing one"
+reason = "re-check of batch 8's fixes, L: a list of 506 expressions used on an export of 507 whose last repeats an earlier one (the tier 506 and in the export's order): another export's count"
+
+[[fault]]
+id = "b8-merged-image"
+file = "src/front/merged-binders.fs"
+old = '''  elab-read-stage mb mb-exprs @ ['] mb-fixed? all? nip and ;'''
+new = '''  ;'''
+test = "$GFORTH tests/front/merged-binders.fs"
+reason = "re-check of batch 8's fixes, M: an export that repeats an expression read on a tier that held one before: tier and map of exprs entries, not the export's image, the expression made before read as Lean's own"
 
 [[fault]]
 id = "b8-merged-search-off"
@@ -111,8 +119,8 @@ reason = "records that disagree on exprs or complete read as one list"
 [[fault]]
 id = "b8-merged-not-binder"
 file = "src/front/merged-binders.fs"
-old = '''  elab-read-stage export>expr dup mb-binder? if outcome-ok else mb-unfit then ;'''
-new = '''  elab-read-stage export>expr outcome-ok ;'''
+old = '''  dup mb-binder? 0= if drop mb-unfit exit then mb-records slab-push elab-roomed ;'''
+new = '''  mb-records slab-push elab-roomed ;'''
 test = "$GFORTH tests/front/merged-binders.fs"
 reason = "a listed node that is no lambda or Pi read: a list of another export's numbering accepted"
 

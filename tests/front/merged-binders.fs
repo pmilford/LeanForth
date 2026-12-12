@@ -10,10 +10,11 @@
 \ an expression the tier made after the list was read is not (the
 \ generator never walked it); no list, a list not complete or of another
 \ expression count, data older than 4.3, read against another stage, one
-\ whose read continued a tier, or one whose tier holds more than the
-\ export's expressions: none is (today's rule). Every damaged file refused
-\ with its code, its list forgotten, also a list whose nodes a tier that
-\ held some of them before the export was read numbers out of order; every heap allocation of a read refused in turn (full
+\ whose read continued a tier, or one whose tier is not the export's
+\ image in its order (it holds more, held some before the read, or the
+\ export repeats an expression): none is (today's rule). Every damaged
+\ file refused with its code, its list forgotten; every heap allocation
+\ of a read refused in turn (full
 \ or the same answer, never another); lib-decode.fs's decoded binders
 \ marked or not by the list. Loaded under HEX: loading must not depend on
 \ BASE, and must leave BASE as it found it.
@@ -93,10 +94,12 @@ T{ cont fixture-on good 503 cont export>expr cont lf-merged-own? -> outcome-ok f
 T{ elab-reset cont stage-free -> }T
 \ A tier that held two of the export's binders before it was read, node
 \ 4 (Nat → Sort u) then node 2 (Nat → Nat), numbers them out of the
-\ export's order: a list of both refused (error 54), never searched out
-\ of order; on a fresh stage it reads.
+\ export's order: not the export's image in its order, so a list of both
+\ reads, unused, none own (never searched out of order); on a fresh
+\ stage it is used.
 create pre /stage allot
 : pt ( -- tier ) pre stage-tier ;
+: pre-own? ( n -- flag ) pre export>expr pre lf-merged-own? ;
 : pname ( c-addr u -- name ) name-anonymous -rot pt name-str drop ;
 : no-levels ( -- list ) pt tier-tuples dup tuple-start drop tuple-end drop ;
 : nat ( -- e ) s" Nat" pname no-levels pt expr-const drop ;
@@ -106,8 +109,30 @@ T{ 12 pre stage-init nat sort-u s" t" forall nat nat s" n" forall bm pre stage-r
    -> outcome-ok 2 3 outcome-ok }T
 T{ pt tier-exprs cons-numbers pre stage-expr-map slab-count = 4 pre export>expr 2 pre export>expr
    -> true 2 3 }T
-T{ pre fixture-on crossed refused -> 54 2 true }T
+T{ pre fixture-on crossed 503 pre-own? 2 pre-own? -> outcome-ok false false }T
 T{ elab-reset pre stage-free fixture crossed solo -> outcome-ok true }T
+\ An export that repeats an expression (merged-binders/repeats.ndjson:
+\ its expression 506 is Nat again, which hash-consing merges) read on a
+\ tier that held an expression before (re-check of batch 8's fixes, M):
+\ the tier and the map of the list's 507 expressions, the export's image
+\ 506 of them, the expression made before never walked: none own.
+: rp ( -- c-addr u ) s" tests/front/merged-binders/repeats.ndjson" ;
+: zzz ( -- e ) nat nat s" zzz" forall ;
+T{ 12 pre stage-init zzz rp pre stage-read -> outcome-ok 1 outcome-ok }T
+T{ pt tier-exprs cons-numbers pre stage-expr-map slab-count 506 pre export>expr -> 507 507 0 }T
+T{ pre fixture-on repeats-507 1 pre lf-merged-own? 503 pre-own? -> outcome-ok false false }T
+T{ elab-reset pre stage-free -> }T
+\ The same export on a fresh tier, a list of 506 expressions: the tier
+\ of the list's count and in the export's order, the map of one more
+\ (another export's count): none own.
+T{ 12 pre stage-init rp pre stage-read pre fixture-on repeats-506 -> outcome-ok outcome-ok outcome-ok }T
+T{ pt tier-exprs cons-numbers pre stage-expr-map slab-count 503 pre-own? -> 506 507 false }T
+T{ elab-reset pre stage-free -> }T
+\ The real export on a tier that held an expression before, a list of
+\ its count plus that one: the tier of the list's count, the map not.
+T{ 12 pre stage-init zzz bm pre stage-read pre fixture-on more-exprs -> outcome-ok 1 outcome-ok outcome-ok }T
+T{ pt tier-exprs cons-numbers 1 pre lf-merged-own? 503 pre-own? -> 507 false false }T
+T{ elab-reset pre stage-free -> }T
 
 \ The heap: every allocation of a read of the fixture's data refused in
 \ turn (the slabs given back before each run, so that each first claim
