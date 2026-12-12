@@ -207,32 +207,42 @@ CASES = ROOT / "tests/front/simp-init-cases"
 SIMPROCS = ROOT / "tests/front/simp-data/init-simprocs.fs"
 
 
-def expected(text, eqns):
+def expected(text, eqns, merged=None):
     """A fixed case's "\\ Expect:" line: "accepted", or the error code (99 when none). A case
     with a "\\ Needs: eqns" line uses a lemma or helper only Init's equation layer exports (the
-    SIMP_INIT_EQNS=1 run, eqns true): without it, it must stop not supported yet (99)."""
+    SIMP_INIT_EQNS=1 run, eqns true): without it, it must stop not supported yet (99). A case
+    with a "\\ Unmerged: error N" line reads a library binder whose kind only format 4.3's
+    merged-binder list (merged; by default as eqns) gives as Lean's own: without it, N."""
     if not eqns and re.search(r"^\\ Needs: eqns$", text, re.M):
         return 99
+    unmerged = re.search(r"^\\ Unmerged: error (\d+)$", text, re.M)
+    if unmerged and not (eqns if merged is None else merged):
+        return int(unmerged.group(1))
     m = re.search(r"^\\ Expect: (accepted|error (\d+))", text, re.M)
     return 99 if not m else "accepted" if m.group(1) == "accepted" else int(m.group(2))
+
+
+def data_version(data):
+    """DATA's format version, as its header says."""
+    with open(data, encoding="utf-8") as lines:
+        return json.loads(lines.readline())["elab_data"]["format_version"]
 
 
 def eqns_data(data):
     """Whether DATA is the data of Init with its equation layer: its header's format 4.2 or
     4.3 (also the merged-binder list)."""
-    with open(data, encoding="utf-8") as lines:
-        return json.loads(lines.readline())["elab_data"]["format_version"] in ("4.2", "4.3")
+    return data_version(data) in ("4.2", "4.3")
 
 
-def add_cases(work, eqns):
+def add_cases(work, eqns, merged=False):
     """The fixed cases, written beside the texts and added to the list: {name: expected}, as
     a run with the equation layer (eqns) or without expects them. An accepted case's theorem
     is named as its text (case_STEM), so step 3 finds it."""
     names = {}
     for path in sorted(CASES.glob("*.lf")):
         name, text = f"case_{path.stem}", path.read_text(encoding="utf-8")
-        names[name] = expected(text, eqns)
-        if expected(text, True) == "accepted" and f"theorem {name}\n" not in text:
+        names[name] = expected(text, eqns, merged)
+        if expected(text, True, True) == "accepted" and f"theorem {name}\n" not in text:
             raise Failure(f"{path}: an accepted case's theorem must be named {name}")
         (work / "lf" / f"{name}.lf").write_text(text, encoding="utf-8")
     with open(work / "list.txt", "a", encoding="utf-8") as out:
@@ -595,6 +605,10 @@ def self_test(work):
     if ([expected(t, e) for t in (needs, "\\ Expect: error 89\n", "") for e in (False, True)]
             != [99, "accepted", 89, 89, 99, 99]):
         raise Failure("harness self-test: a fixed case's Expect or Needs line is misread")
+    unmerged = "\\ Unmerged: error 133\n\\ Expect: accepted\n"
+    if ([expected(unmerged, e, m) for e, m in ((False, False), (True, False), (True, True))]
+            != [133, 133, "accepted"]):
+        raise Failure("harness self-test: a fixed case's Unmerged line is misread")
     # ran.lf's parts (simp batch 4): every text once, in order, none past PART_TEXTS.
     names = [f"si_{i:04d}" for i in range(2 * PART_TEXTS + 3)]
     cut = parts(names)
@@ -689,7 +703,7 @@ def main(argv):
         keep = set(argv[argv.index("--only") + 1].split(","))
         names = {n: r for n, r in names.items() if n in keep}
         (work / "list.txt").write_text("".join(f"{work / 'lf' / n}.lf\n" for n in names))
-    cases = add_cases(work, eqns_data(data))
+    cases = add_cases(work, eqns_data(data), data_version(data) == "4.3")
     ran1 = phase1(export, data, work)
     ran = [n for n in names if ran1.get(n, (-3,))[0] == 0]
     ran += [n for n, want in cases.items() if want == "accepted" and ran1.get(n, (-3,))[0] == 0]

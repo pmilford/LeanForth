@@ -1101,7 +1101,12 @@ pinned Lean, where the export's mark refused it (136); `BK.zr`'s type, node 487,
 lambda (133, not supported yet), still refused, as by Lean. Tests: `tests/front/merged-binders.fs` (the
 fixture's data and the fixtures of `tests/front/merged-binders/`, written by `tests/front/test_merged_binders.py`,
 which also tests the finisher; a heap sweep; a context freed), `tests/front/menv-run.fs` (decoded binders),
-`tests/front/front.fs` (t2, t3, t7); faults in `tests/mutants/faults.d/simp-b8-b.toml`.
+`tests/front/front.fs` (t2, t3, t7); faults in `tests/mutants/faults.d/simp-b8-b.toml`. `make
+reference-simp-init`'s `SIMP_INIT_EQNS=1` run reads format-4.3 data (`tests/front/init-data.sh 4.3`): with it
+the wrong twins `w_lam_foldl` and `w_lam_head` stop as Lean does (500, 97; 133 without the list, as their
+`\ Unmerged:` lines say), and `lam_foldl` and `lam_head` elaborate on the export as Lean does, but the check
+from Init's snapshot, which keeps no map of export expressions, still stops them at 133 (not supported yet: the
+list is used only where the export is read).
 
 ## Unification hints: not in the data
 
