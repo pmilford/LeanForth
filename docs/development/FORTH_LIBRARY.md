@@ -117,6 +117,35 @@ every number in decimal, `tests/lib/test_requires.py` checks the direct
 `require` lines, and `tests/scripts/test_lib_index.py` checks that each
 header's interface list names every public word.
 
+**Words no LeanForth module calls** (audit of 2026-12-12,
+`.claude/work/lib-word-audit-2026-12-12.txt`; batch 10, item 6). The six
+that nothing called, not even a test, are gone: `store.fs`'s
+`store-inline`, `store-shape@`, `>store-seal` and `store-bounds` (its
+checked access inlines the shape and the seal, `store-check`), and
+`sections.fs`'s two spare header fields, now unnamed padding. The 33 that
+only tests call are kept as each library's standalone interface, for a
+Forth program outside LeanForth, their callers the library's own tests:
+
+| Library | Kept words | Why kept; caller |
+| --- | --- | --- |
+| `bigint.fs` | `bigint-gcd`, `bigint-natAbs`, `bigint-toNat`, `decimal>bigint`, `bigint>decimal` | Lean's `Int.gcd`, `natAbs`, `toNat` and the decimal round trip, the counterparts of `bignum.fs`'s; `tests/lib/bigint.fs`, `make test-bigint` |
+| `bignum.fs` | `big-limit!`, `big-mark`, `big-release` | the arena's size limit and its mark and release, which LeanForth does by context resets; `tests/lib/bignum.fs` |
+| `bytes.fs` | `reader:`, `reader-text`, `reader-position` | the defining word and the reads of a reader made in the dictionary (LeanForth's readers are heap records); `tests/lib/bytes.fs` |
+| `frame.fs` | `frames:`, `frame-steps` | the defining word and a step run to its return; `tests/lib/lib.fs` |
+| `htab.fs` | `htab-stats`, `htab-limit` | a table's counters and its growth limit, for measuring and bounding a table; `tests/lib/htab.fs` |
+| `json.fs` | `json:`, `json-reason` | the defining word and the text of a parse error; `tests/lib/json.fs` |
+| `memo.fs` | `memo-small` | the slot count above which `memo-empty` makes a table small again, for a caller sizing its tables; `tests/lib/memo.fs` |
+| `outcome.fs` | `visit-outcome` | a bounded visit's outcome from fuel and room (ADR 0008); `tests/lib/lib.fs` |
+| `pqueue.fs` | `pq-clear` | a queue emptied for reuse; `tests/lib/pqueue.fs` |
+| `sections.fs` | `sections:` | the defining word; `tests/lib/sections.fs`, `make test-sections` |
+| `sha256.fs` | `sha256:` | the defining word; `tests/lib/sha256.fs`, `make test-sha256` |
+| `slab.fs` | `slab-mark-serial` | a mark's field, read to tell marks apart; `tests/lib/slab.fs` |
+| `sort.fs` | `sorter-u32s` | sorting 32-bit keys; `tests/lib/sort.fs` |
+| `store.fs` | `store-identity@` | a record's identity, checked; `tests/lib/store-mark.fs` |
+| `task.fs` | `spawn-limit!` | the pool's limit on threads, for a host with few; `tests/lib/task.fs` |
+| `text-run.fs` | `text-file-slurp` | a whole file into a buffer; `tests/lib/text-run.fs` |
+| `walk.fs` | `walk:`, `walk2:`, `walk-size`, `walk2-size`, `walk-init`, `walk2-init` | the defining words and the in-place forms that `tests/lib/context.fs` compares byte for byte with a context's walk records |
+
 ## JSON and NDJSON
 
 Since 2026-11-02 Forth reads Lean's NDJSON exports itself (owner decision
@@ -1371,9 +1400,10 @@ front end, `elab-data.fs` (`elab-instance@`, `elab-default@`,
 (`lf-steps-write`) and `telescope.fs` (`tl-fill`); in `present/`,
 `log-view.fs` (`lv-node!`, `lv-node@`) and `notation-table.fs`
 (`lf-nt-places!`). Left as written, each with its reason: `node.fs`'s
-`node@` and `node!` and `store.fs`'s `store-shape@` (the term and level
+`node@` and `node!` and `store.fs`'s `store-check` (the term and level
 stores' own reads, on every checked access: a call more there is not
-worth the saving), and the triples whose fields lie in another order
+worth the saving; `store-shape@`, which no word called, was removed in
+batch 10), and the triples whose fields lie in another order
 than the stack's (`bignum.fs`'s `arena-span`, `derivation-log.fs`'s mark
 reads, `mvars.fs`'s, `synth.fs`'s and `names.fs`'s sought records,
 `json-write.fs`'s `jw-push`, `sections.fs`'s `sec-enter`) and

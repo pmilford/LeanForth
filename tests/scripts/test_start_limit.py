@@ -88,6 +88,19 @@ class Options(unittest.TestCase):
                 self.assertEqual((run.stdout.split(), gforth_options(Path(folder))),
                                  (words, words), repr(text))
 
+    def test_crlf_lines(self):
+        # A copy saved with CRLF ends (batch 10, item 6; .gitattributes keeps the checkout's
+        # LF): both readers drop each line's carriage return, which never reaches Gforth.
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "scripts").mkdir()
+            (Path(folder) / "scripts" / "gforth-options").write_bytes(
+                b"# c\r\n\r\n  \r\n-r 1M\r\n-d 2M\r\n")
+            run = subprocess.run(["sh", "-c", f'. "{HELPER}"; lf_gforth_options '
+                                  f'"{folder}/scripts"; echo "[$lf_options]"'],
+                                 capture_output=True, text=True, timeout=60)
+            words = gforth_options(Path(folder))
+        self.assertEqual((run.stdout, words), ("[-r 1M -d 2M]\n", ["-r", "1M", "-d", "2M"]))
+
     def test_both_launchers_pass_them_first(self):
         options = subprocess.run(["sh", "-c", f'. "{HELPER}"; lf_gforth_options "{ROOT}/scripts"; '
                                   'echo "$lf_options"'], capture_output=True, text=True,

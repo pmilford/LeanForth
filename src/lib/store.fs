@@ -77,8 +77,7 @@ begin-structure store-header
   field: store-limit        \ most records: the capacity, or a heap store's limit
 end-structure
 
-\ The block of a store made in place: right after its header.
-: store-inline ( store -- addr ) store-header + ;
+\ The block: a heap store's, else the one right after the header.
 : store-identities ( store -- addr )
   dup store-block @ ?dup if nip exit then store-header + ;
 : store-records ( store -- addr ) dup store-identities swap store-capacity @ cells + ;
@@ -86,11 +85,8 @@ end-structure
 : store-slot ( index store -- addr ) tuck store-width @ * swap store-records + ;
 : store-identity ( index store -- addr ) store-identities swap cells + ;
 
-\ Shape and seal.
-: store-shape@ ( store -- capacity width base )
-  dup store-capacity @ over store-width @ rot store-base @ ;
-: >store-seal ( capacity width base -- x ) xor xor invert ;
-\ The seal covers the block and the limit too. These words run on every
+\ Shape and seal: the seal is the shape's three fields xor'ed and inverted,
+\ and covers the block and the limit too. These words run on every
 \ checked access (store-count-valid? below), so they are straight-line
 \ code without branches.
 : store-check ( store -- x )
@@ -148,7 +144,6 @@ lf-lib set-current
 
 \ Validity checks; none of them reads a record.
 : store-live? ( store -- flag ) dup store-generation @ 0< 0= swap store-shape? and ;
-: store-bounds ( store -- base capacity ) dup store-base @ swap store-capacity @ ;
 \ The check every checked access makes: store-live? and base <= count <=
 \ capacity, written out in one word because it runs so often.
 : store-count-valid? ( store -- flag )

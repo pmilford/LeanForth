@@ -1,0 +1,14 @@
+\ A wrong twin (batch 10; batch-b-wrong.lean): have _ := h names the
+\ hypothesis x but makes it inaccessible (Lean's mkFreshIdent, printed
+\ x✝), so the name x finds nothing: Lean's unknown identifier.
+\ Lean: theorem w_hn_hole (a b : Nat) (h : a ≤ b) : a ≤ b := by
+\         have _ := h
+\         exact x
+theorem w_hn_hole
+  Nat explicit: a  Nat explicit: b
+  a b ≤ explicit: h
+  a b ≤
+:= by
+  ' h by-have:= _
+  ' x by-exact
+end w_hn_hole

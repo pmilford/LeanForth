@@ -157,3 +157,36 @@ old = '''  lf-coe-t? and if co-search else 2drop drop lfa-e-elab-coercion lf-ela
 new = '''  if co-search else 2drop drop lfa-e-elab-coercion lf-elab-fail then ;'''
 test = "$GFORTH tests/front/tactics/batch-small-2/test.fs"
 reason = "batch 10: mkCoe's search run on an input without CoeT: its constant names nothing and the text is refused as malformed (76, exit 4) where it is not supported (131)"
+
+# ---- item 6: _ as the name of by-have:= (Lean's have _ := e)
+[[fault]]
+id = "b10-hole-name-anonymous"
+file = "src/front/meta-tactic/assert.fs"
+old = '''  mat-decl lf-let-decl-new mat mat-name @ 0= if mat-fresh then swap mat mat-fvar ! ;'''
+new = '''  mat-decl lf-let-decl-new swap mat mat-fvar ! ;'''
+test = "$GFORTH tests/front/tactics/batch-b/test.fs"
+reason = "batch 10: have _ := e's hypothesis left anonymous, not Lean's inaccessible x (mkFreshIdent)"
+
+[[fault]]
+id = "b10-hole-name-accessible"
+file = "src/front/meta-tactic/assert.fs"
+old = '''  over s" x" lfa-intern lf-view-rename-fresh lf-must ;'''
+new = '''  over s" x" lfa-intern lf-view-rename lf-must ;'''
+test = "$GFORTH tests/front/tactics/batch-b/test.fs"
+reason = "batch 10: have _ := e's x accessible, so a later x names it where Lean's unknown identifier refuses"
+
+[[fault]]
+id = "b10-hole-name-refused"
+file = "src/front/tactics/have.fs"
+old = '''  1 thv-name0 thv-untyped dup lf-infer! swap lf-goal-have ;'''
+new = '''  1 thv-named thv-untyped dup lf-infer! swap lf-goal-have ;'''
+test = "$GFORTH tests/front/tactics/batch-b/test.fs"
+reason = "batch 10: by-have:= _ refused as not supported (99) where Lean's have _ := e is ported"
+
+[[fault]]
+id = "b10-hole-name-everywhere"
+file = "src/front/tactics/have.fs"
+old = ''': thv-named ( i goal k -- goal name i ) thv-name0 over 0= if lf-tac-unported then ;'''
+new = ''': thv-named ( i goal k -- goal name i ) thv-name0 ;'''
+test = "$GFORTH tests/front/tactics/batch-b/test.fs"
+reason = "batch 10: by-have: _ (and let's) taken as x where only have := _ is ported: the others stay not supported yet (99)"

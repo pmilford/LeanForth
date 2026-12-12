@@ -206,16 +206,16 @@ reason = "TB2: e not elaborated against T (Lean's Type mismatch, 96, lost)"
 [[fault]]
 id = "tb2b-this-dep"
 file = "src/front/tactics/have.fs"
-old = '''  1 thv-named thv-untyped dup lf-infer! swap lf-goal-have ;'''
-new = '''  1 thv-named thv-untyped dup lf-infer! swap lf-goal-let ;'''
+old = '''  1 thv-name0 thv-untyped dup lf-infer! swap lf-goal-have ;'''
+new = '''  1 thv-name0 thv-untyped dup lf-infer! swap lf-goal-let ;'''
 test = "GFORTH=$GFORTH python3 tests/front/tactics/batch-b/check.py"
 reason = "TB2: have := e builds a let, not Lean's nondependent one"
 
 [[fault]]
 id = "tb2b-this-type-is-value"
 file = "src/front/tactics/have.fs"
-old = '''  1 thv-named thv-untyped dup lf-infer! swap lf-goal-have ;'''
-new = '''  1 thv-named thv-untyped dup lf-goal-have ;'''
+old = '''  1 thv-name0 thv-untyped dup lf-infer! swap lf-goal-have ;'''
+new = '''  1 thv-name0 thv-untyped dup lf-goal-have ;'''
 test = "$GFORTH tests/front/tactics/batch-b/test.fs"
 reason = "TB2: have := e's hypothesis typed by e itself, not e's type"
 

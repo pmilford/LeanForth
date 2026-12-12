@@ -44,8 +44,10 @@
 \   (a name h inside the block is the one the context has, as Lean's);
 \   names given inside the block go at by-end, h stays.
 \ Errors are the elaborator's (130 type expected, 96 type mismatch, with
-\ Lean's text). Not supported yet: _ for the name (99; Lean's
-\ inaccessible hypothesis), a type or term that leaves a metavariable
+\ Lean's text). e by-have:= _ is Lean's have _ := e (batch 10): the
+\ hypothesis x, inaccessible (printed x✝; meta-tactic/assert.fs). Not
+\ supported yet: _ for the other words' name (99; Lean's inaccessible
+\ hypothesis), a type or term that leaves a metavariable
 \ open (93: Lean's natural holes, which refine refuses, and Mathlib's
 \ type holes; a written _ is plan TB2 batch 3), a type or value binders
 \ (have h (x : A) : T := e) and patterns.
@@ -80,14 +82,16 @@ lf-mode-nested tac-k-have-by lf-tactic-mode!
 1 1 tac-shape-term-names lf-tactic: by-have:= constant tac-k-have-named
 s" have" tac-k-have-named lf-tactic-lean!
 
-\ ---- The declaration: its name (_ not supported yet: lf-tac-name), type
-\ and value.
+\ ---- The declaration: its name (_ not supported yet but in have :=),
+\ type and value.
 \ A term elaborated: no metavariable left open (93); a name the context
 \ lacks (cleared) is refused as it is elaborated (elab-term.fs's et-hyp,
 \ which looks a variable or hypothesis up by its name, 76; Lean's unknown
 \ identifier).
-\ Step i's name, its argument k, below i.
-: thv-named ( i goal k -- goal name i ) rot tuck swap lf-tac-name swap ;
+\ Step i's name, its argument k, below i; 0 for _ (thv-name0), which only
+\ have := takes (assert.fs: x, inaccessible).
+: thv-name0 ( i goal k -- goal name|0 i ) rot tuck swap lf-tac-arg swap ;
+: thv-named ( i goal k -- goal name i ) thv-name0 over 0= if lf-tac-unported then ;
 : thv-type ( i -- T ) 0 lf-tac-arg lf-tac-elab-type lf-open-mvar-free ;
 : thv-ensuring ( node T -- e ) lf-tac-elab-ensuring lf-open-mvar-free ;
 : thv-value ( i T -- e ) swap 1 lf-tac-arg swap thv-ensuring ;
@@ -99,7 +103,7 @@ s" have" tac-k-have-named lf-tactic-lean!
 \ ---- have := e and have h := e: no type; the name this, or the one given.
 : thv-untyped ( i -- e ) 0 lf-tac-elab-arg lf-open-mvar-free ;
 : thv-this ( i goal -- goal' )
-  1 thv-named thv-untyped dup lf-infer! swap lf-goal-have ;
+  1 thv-name0 thv-untyped dup lf-infer! swap lf-goal-have ;
 : thv-this-run ( i -- ) dup ['] thv-this lf-lift-meta-tactic1 ;
 ' thv-this-run tac-k-have-this lf-tactic-action!
 ' thv-this-run tac-k-have-named lf-tactic-action!

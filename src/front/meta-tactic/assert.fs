@@ -85,7 +85,8 @@
 \       runs); goal assigned have name : type := val; body
 \       (telescope.fs's lf-mk-let-fvars, whose elimMVar makes a body that
 \       is a goal ?b into ?n x, delayed-assigned ?b); the body given back
-\       (suffices', whose body is its e)
+\       (suffices', whose body is its e); name 0 is the user's _, a local
+\       x made inaccessible (mkFreshIdent, Elab/Binders.lean:31, :900)
 \   lf-goal-have ( goal name type val -- goal' )  refine's
 \       have name : type := val; ?_ (Init/Tactics.lean:942, refine_lift):
 \       the same whose body is goal', a new synthetic opaque goal of
@@ -297,7 +298,12 @@ end-structure
 : mat-let-fill ( goal name type val nondep xt -- ) mat mat-xt ! mat-decl! mat mat-goal ! ;
 : mat-decl ( -- type val name nondep )
   mat mat-type @ mat mat-val @ mat mat-name @ mat mat-nondep @ ;
-: mat-let-local ( -- view' ) mat-decl lf-let-decl-new swap mat mat-fvar ! ;
+\ Name 0 is the user's _: x, inaccessible (Lean's mkFreshIdent for a hole,
+\ elabLetDeclCore, Elab/Binders.lean:900; printed x✝).
+: mat-fresh ( fvar view' -- fvar view'' )
+  over s" x" lfa-intern lf-view-rename-fresh lf-must ;
+: mat-let-local ( -- view' )
+  mat-decl lf-let-decl-new mat mat-name @ 0= if mat-fresh then swap mat mat-fvar ! ;
 \ goal assigned let x := v; body (mkLetFVars over the frame's cell).
 : mat-bound ( goal body -- body )
   tuck mat mat-fvar 1 lf-mk-let-fvars lf-mvar-assign lf-must ;

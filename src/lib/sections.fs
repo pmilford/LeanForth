@@ -92,8 +92,8 @@ end-structure
 \ The header, 4096 bytes; the spare fields and the unused slots are zero.
 begin-structure /sec-head
   8 chars +field head-magic  4 chars +field head-version  4 chars +field head-order
-  4 chars +field head-n  4 chars +field head-spare
-  sec-fields u32s +field head-user  8 chars +field head-spare2
+  4 chars +field head-n  4 chars +   \ spare
+  sec-fields u32s +field head-user  8 chars +   \ spare
   sections-max /sec-slot * +field head-table
   32 chars +field head-sum       \ SHA-256 of every byte before it
 end-structure

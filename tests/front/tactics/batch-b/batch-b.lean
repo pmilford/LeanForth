@@ -46,6 +46,13 @@ theorem hn_lemma (a : Nat) : a ≤ a := by
 theorem hn_unused (a : Nat) : a = a := by
   have h := Nat.le_refl a
   rfl
+-- have _ := e (have-named.lf; batch 10): x, inaccessible.
+theorem hn_hole (a b : Nat) (h : a ≤ b) : a ≤ b := by
+  have _ := h
+  exact h
+theorem hn_hole_used (a b : Nat) (h : a ≤ b) : a ≤ b := by
+  have _ := h
+  assumption
 theorem hg_goal (a b : Nat) (h : a ≤ b) : a ≤ b := by
   have_goal k : a ≤ b
   exact h
@@ -98,5 +105,5 @@ def dump (n : Name) : MetaM Unit := do
 #eval do
   for n in [``hv_named, ``hv_this, ``hv_type, ``hv_case, ``hg_goal, ``hg_unused, ``lt_basic,
       ``lt_use, ``sf_basic, ``sf_shadow, ``rp_ge, ``rp_new, ``hn_named, ``hn_lemma,
-      ``hn_unused] do
+      ``hn_unused, ``hn_hole, ``hn_hole_used] do
     dump n

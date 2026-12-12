@@ -37,3 +37,31 @@ theorem hn_unused
   ' Nat.le_refl a $ by-have:= h
   by-rfl
 end hn_unused
+
+\ have _ := e (batch 10): the hypothesis x, inaccessible (Lean's
+\ mkFreshIdent; printed x✝); h still closes the goal.
+\ Lean: theorem hn_hole (a b : Nat) (h : a ≤ b) : a ≤ b := by
+\         have _ := h
+\         exact h
+theorem hn_hole
+  Nat explicit: a  Nat explicit: b
+  a b ≤ explicit: h
+  a b ≤
+:= by
+  ' h by-have:= _
+  ' h by-exact
+end hn_hole
+
+\ assumption takes the newest hypothesis that fits: the inaccessible one
+\ (the term's #0, not h's #1).
+\ Lean: theorem hn_hole_used (a b : Nat) (h : a ≤ b) : a ≤ b := by
+\         have _ := h
+\         assumption
+theorem hn_hole_used
+  Nat explicit: a  Nat explicit: b
+  a b ≤ explicit: h
+  a b ≤
+:= by
+  ' h by-have:= _
+  by-assumption
+end hn_hole_used

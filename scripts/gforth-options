@@ -4,7 +4,8 @@
 # coverage) and scripts/leanforth-run.sh (bin/leanforth, bin/leanforth-checker) pass before
 # their arguments, and by tests/support/toolchain.py's gforth_options for the harnesses that
 # start a Gforth themselves. Every line that is no comment (a line starting with #, blanks
-# before it allowed) holds options, read in order; the last line needs no newline.
+# before it allowed) holds options, read in order; the last line needs no newline, and a CRLF
+# end reads as LF (batch 10; .gitattributes keeps this file LF in every checkout).
 #
 # -r 1M: a return stack of 1 MiB, 131,072 cells (Gforth 1.0's default is 3,968 cells, 0.7.3's
 # 1,920). src/front/ac-lt.fs sizes its depth guard from the stacks at load (RETURN-STACK-CELLS

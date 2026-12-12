@@ -18,7 +18,8 @@ ENV = tactic_check.Env("tests/front/decide-slice.ndjson", "tests/front/decide-sl
                        "decide-dump")
 FILES = [(D + "have.lf", ["hv_named", "hv_this", "hv_type", "hv_case", "hg_goal", "hg_unused"]),
          (D + "let.lf", ["lt_basic", "lt_use", "sf_basic", "sf_shadow", "rp_ge", "rp_new"]),
-         (D + "have-named.lf", ["hn_named", "hn_lemma", "hn_unused"])]
+         (D + "have-named.lf", ["hn_named", "hn_lemma", "hn_unused", "hn_hole",
+                                "hn_hole_used"])]
 
 
 def mismatch(term, has, want):
@@ -35,9 +36,12 @@ WRONG = [(D + "w-hv.lf", 96, "Type mismatch", mismatch("h", "a ≤ b", "b ≤ a"
          (D + "w-hg.lf", 96, "Type mismatch", mismatch("h", "a ≤ b", "b ≤ a")),
          (D + "w-hn.lf", 96, "Type mismatch", mismatch("h", "a ≤ a", "a ≤ b"))]
 UNSUPPORTED = [(D + "x-hv-hole.lf", 99, "not supported yet: this case of the tactic"),
-               (D + "x-hv-mvar.lf", 93, "not supported yet"),
-               (D + "x-hn-hole.lf", 99, "not supported yet: this case of the tactic")]
+               (D + "x-hv-mvar.lf", 93, "not supported yet")]
+# LeanForth's own refusal: the name x of have _ := h's inaccessible hypothesis is no word, so
+# the reader refuses it (1); Lean's text is "Unknown identifier `x`" (batch-b-wrong.lean).
+OWN = [(D + "w-hn-hole.lf", 1, "unknown name: no syntax word, bound variable")]
 
 if __name__ == "__main__":
-    tactic_check.main("batch-b", FILES, WRONG, UNSUPPORTED, env=ENV, lean=D + "batch-b.lean",
+    tactic_check.main("batch-b", FILES, WRONG, UNSUPPORTED, extra=tactic_check.own_check(OWN),
+                      env=ENV, lean=D + "batch-b.lean",
                       lean_wrong=D + "batch-b-wrong.lean", golden=ROOT / D / "batch-b.golden")

@@ -1,3 +1,6 @@
 # Fixtures whose exact bytes (carriage returns, a byte-order mark, no final
 # line feed) are the test: never converted.
 tests/lib/reader-*.txt -text
+# Gforth's start-up options, read by scripts/start-limit.sh: LF ends in every checkout
+# (a CR the shell reader would drop anyway; batch 10, item 6).
+scripts/gforth-options text eol=lf

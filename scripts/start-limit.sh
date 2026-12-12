@@ -40,8 +40,9 @@ lf_user_threads() {
 }
 
 lf_gforth_options() {
-  lf_options=
+  lf_options= lf_cr=$(printf '\r')
   while read -r lf_line || [ -n "$lf_line" ]; do
+    lf_line=${lf_line%"$lf_cr"}   # a CRLF end (a copy saved on Windows): the CR dropped
     case $lf_line in '#'* | '') ;; *) lf_options=${lf_options:+$lf_options }$lf_line ;; esac
   done <"$1/gforth-options"
 }

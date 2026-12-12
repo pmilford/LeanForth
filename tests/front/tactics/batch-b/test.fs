@@ -101,8 +101,12 @@ lf-tac-forget
 T{ hab s" ' h by-have:=" tactic-ran -> 84 }T
 T{ hab s\" ' h by-have:=\n k ' k by-exact" tactic-ran -> 2 }T
 T{ hab s" by-have:= k" tactic-ran -> 86 }T
-T{ hab s" ' h by-have:= _ ' h by-exact" tactic-ran -> 99 }T
+\ _ (batch 10): Lean's have _ := h, the hypothesis x inaccessible, which
+\ assumption takes and the name x does not (1, the reader's unknown name).
+T{ hab s" ' h by-have:= _ ' h by-exact" tactic-ran -> 0 }T
 T{ 1 1 arg@ -> 0 }T
+T{ hab s" ' h by-have:= _ by-assumption" tactic-ran -> 0 }T
+T{ hab s" ' h by-have:= _ ' x by-exact" tactic-ran -> 1 }T
 lf-tac-forget
 
 \ ---- telescope.fs: mkLetDecl, a let and a have.
@@ -137,6 +141,13 @@ g2 s" x" nm nat fa lf-goal-let constant g2'
 T{ g2' newest dup lf-fvar-let? swap lf-fvar-value fa = -> true true }T
 T{ g2' fh lf-mvar-assign g2 lf-instantiate! dup lf-let-nondep swap lf-let-value fa =
    -> outcome-ok false true }T
+\ Name 0, the user's _ (batch 10): x, inaccessible (mkFreshIdent), in
+\ the have and in the let; a named local stays accessible.
+: newest-of ( goal -- local ) lf-goal-view newest-local ;
+: x-hidden? ( local -- flag ) dup lf-local-inaccessible? swap lf-local-name s" x" nm = and ;
+T{ ab-le tagged 0 ab-le fh lf-goal-have newest-of x-hidden? -> true }T
+T{ ab-le tagged 0 nat fa lf-goal-let newest-of x-hidden? -> true }T
+T{ g1' newest-of lf-local-inaccessible? g2' newest-of x-hidden? -> false false }T
 \ 2. An assigned goal is refused (invalid), before the body is made.
 : let-again ( goal -- ) s" k" nm ab-le fh lf-goal-have drop ;
 T{ g1 ' let-again code1 -> thrown-invalid }T
@@ -177,6 +188,7 @@ T{ bb-le tagged dup 0 lf-goal-try-clear-many = -> true }T
 s" k" nm constant nk  s" x" nm constant nx
 : new-goal ( type -- goal ) 0 lf-mctx-view lf-goal-new lf-must ;
 : s-have ( type -- n ) new-goal nk ab-le fh lf-goal-have view# ;
+: s-hole ( type -- n ) new-goal 0 ab-le fh lf-goal-have view# ;
 : s-let ( type -- n ) new-goal nx nat fa lf-goal-let view# ;
 : s-with ( type -- e ) new-goal nk ab-le fh ['] body-fh lf-goal-have-with ;
 : s-clear ( type -- n ) new-goal fh lf-goal-try-clear view# ;
@@ -184,6 +196,7 @@ s" k" nm constant nk  s" x" nm constant nx
 : s-let-decl ( type -- n ) drop ab-le fh nk true lf-let-decl-new nip lf-view-count ;
 : caught ( type xt -- x outcome ) 1 1 lf-meta-catch ;
 : p-have ( type -- n outcome ) ['] s-have caught ;
+: p-hole ( type -- n outcome ) ['] s-hole caught ;
 : p-let ( type -- n outcome ) ['] s-let caught ;
 : p-with ( type -- e outcome ) ['] s-with caught ;
 : p-clear ( type -- n outcome ) ['] s-clear caught ;
@@ -193,11 +206,12 @@ s" k" nm constant nk  s" x" nm constant nx
   2dup heap-sweep swept? >r room-sweep swept? r> swap ;
 T{ ab-le ' p-have both-swept ab-le ' p-let both-swept -> true true true true }T
 T{ ab-le ' p-with both-swept ab-le ' p-clear both-swept -> true true true true }T
-T{ ab-le ' p-clear-many both-swept -> true true }T
+T{ ab-le ' p-clear-many both-swept ab-le ' p-hole both-swept -> true true true true }T
 \ mkLetDecl makes no heap block: its terms, and its local context entry.
 T{ ab-le ' p-let-decl room-sweep swept? -> true }T
 ' lf-lctx sweep-store-xt !
 T{ ab-le ' p-let-decl room-sweep swept? ab-le ' p-have room-sweep swept? -> true true }T
+T{ ab-le ' p-hole room-sweep swept? -> true }T
 ' lf-terms sweep-store-xt !
 
 \ ---- mkLetFVars: none gives e; a let past the first variable, or over a

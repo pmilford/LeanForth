@@ -1636,8 +1636,11 @@ k : a ≤ b, use k.
   the instance k : a ≤ a. LeanForth: `' Nat.le_refl a $ by-have:= k
   ' k by-exact` proves `a ≤ a` (`hn_lemma`); Lean: `have k :=
   Nat.le_refl a`. As `by-have`: 93 for an open metavariable; e of a type
-  the next step does not take: that step's error (96); NAME `_`: 99 (not
-  supported yet).
+  the next step does not take: that step's error (96). NAME `_` (batch
+  10) is Lean's `have _ := e`: the hypothesis is shown as `x✝` and no
+  name reaches it (`' h by-have:= _ by-assumption` proves `a ≤ b` from
+  `h : a ≤ b`, `hn_hole_used`); a later `' x` is the reader's unknown name
+  (error 1), as Lean's "Unknown identifier `x`".
 - `T e by-let: NAME` (second `T`, top `e`) adds NAME : T := e, whose
   value later steps may unfold: `Nat a by-let: x ' Nat.le_refl x $
   by-exact` proves `a ≤ a` (`lt_use`); Lean: `let x : Nat := a`. e not of
@@ -2332,7 +2335,7 @@ too) takes none.
 | `by-absurd` | `( h -- )` | ordinary | read: a step holding h. Run: assigns the main goal `absurd` of h and a new goal, which takes its place | Leaves the goal `p` for `h : ¬p`, else `¬p` for `h : p`. | `absurd h` (Batteries) |
 | `by-have: HYP-NAME` | `( T e -- )` | parsing: one name after it, on its line | read: a step holding T and e; HYP-NAME a hypothesis word. Run: assigns the main goal `have HYP-NAME : T := e; ?g`, the new goal ?g in its place | Adds HYP-NAME : T proved by e; e not of type T: 96; T no type: 130; `_`: 99; a value leaving a metavariable: 93. | `have HYP-NAME : T := e` |
 | `by-have` | `( e -- )` | ordinary | read: a step holding e; `this` a hypothesis word. Run: as `by-have:` with T the type of e | Adds `this` proved by e; e leaving a metavariable: 93. | `have := e` |
-| `by-have:= HYP-NAME` | `( e -- )` | parsing: one name after it, on its line | read: a step holding e; HYP-NAME a hypothesis word. Run: as `by-have` | Adds HYP-NAME proved by e, of e's type; `_`: 99; e leaving a metavariable: 93. | `have HYP-NAME := e` |
+| `by-have:= HYP-NAME` | `( e -- )` | parsing: one name after it, on its line | read: a step holding e; HYP-NAME a hypothesis word. Run: as `by-have` | Adds HYP-NAME proved by e, of e's type; `_` (batch 10): an inaccessible `x✝`, as Lean's `have _ := e`; e leaving a metavariable: 93. | `have HYP-NAME := e` |
 | `by-let: HYP-NAME` | `( T e -- )` | parsing: one name after it, on its line | read: as `by-have:`. Run: as `by-have:` with a `let`, whose value later steps unfold | Adds HYP-NAME : T := e; e not of type T: 96. | `let HYP-NAME : T := e` |
 | `by-suffices: HYP-NAME` | `( T e -- )` | parsing: one name after it, on its line | read: as `by-have:`. Run: assigns the main goal `have HYP-NAME : T := ?g; e`, ?g of type T in its place | Proves the goal by e from HYP-NAME : T, leaving T; e not of the goal's type: 96. | `suffices HYP-NAME : T from e` |
 | `by-have-goal: HYP-NAME` | `( T -- )` | parsing: one name after it, on its line | read: a step holding T; HYP-NAME a hypothesis word. Run: two goals, T (tag HYP-NAME), then the main goal with HYP-NAME : T | States HYP-NAME : T to be proved first; T no type: 130. | `have HYP-NAME : T` (Mathlib) |
