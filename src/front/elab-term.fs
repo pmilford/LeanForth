@@ -274,9 +274,9 @@ end-structure
 \ type; a pi whose binder is explicit or strict implicit makes no implicit
 \ lambda; implicit or instance, Lean's implicit lambda (not ported: 133),
 \ as a binder whose kind the node does not give as its own
-\ (binder-table.fs's lf-pres-own-kind: no entry, an input node, whose
-\ record may be another binder's of the export, or the store shares
-\ nodes).
+\ (binder-table.fs's lf-pres-own-kind: no entry, the export's kind, an
+\ input node's record or a decoded library binder's, which may be another
+\ binder's, or the store shares nodes).
 : et-explicit-pi? ( pi -- flag )
   -1 lf-pres-own-kind if lf-binder-default lf-binder-strict one-of2? else false then ;
 : et-lambda-free? ( t -- flag ) dup lf-term-pi? if et-explicit-pi? else drop true then ;

@@ -189,9 +189,13 @@ those arguments last (postponedHO, ExprDefEq.lean:377-379, 466-470); a local fun
 type's binder-table entries when the term store shares no node, as in every authoring run, and stay unsupported while it
 shares (simp batch 6, task A1; since simp batch 7 read by `present/binder-table.fs`'s `lf-pres-own-kind ( term
 unnamed -- kind true | false )`, the front end's one reader of a pi or lambda node's own kind: a store binder's entry
-while the store shares no node (`lf-pres-own? ( term -- flag )`), none while it shares, none for an input binder
-(Lean's export writes one node for binders that differ only in kind, so its record may be another binder's: review
-of simp batch 7, M1), `unnamed` for a store binder with no entry; its callers are `fun-info.fs`'s getFunInfo,
+while the store shares no node (`lf-pres-own? ( term -- flag )`), none while it shares, none for the export's kind
+(`lf-pres-lent? ( term -- flag )`: an input binder's record, a binder `lib-decode.fs` decoded from the library,
+recorded by `lf-pres-library-binder! ( term name kind -- outcome )`, which adds `lf-binder-export` to the entry's
+kind, and a copy of either by `lf-pres-binder-copy ( new old -- outcome )`, `meta-spine.fs`'s `lf-meta-named`: Lean's
+export writes one node for binders that differ only in kind, so it may be another binder's; review of simp batch 7,
+M1, both rounds; where Lean's own kind is known, a declaration's leading binders and their domains', the callers read
+it from `lf-menv-kinds`), `unnamed` for a store binder with no entry; its callers are `fun-info.fs`'s getFunInfo,
 `elab-term.fs`'s useImplicitLambda and `elab-app.fs`'s elabAppArgs, Lean's `fType.bindingInfo!` where the head's
 declaration gives no kind; `lf-pres-kind@ ( term -- kind true | false )` is the reading with no such rule, the
 printer's, a text declaration's binders' and a telescope's past its declaration's); parameters whnf makes stay

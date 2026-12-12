@@ -42,9 +42,10 @@
 \   arguments as the declaration d has universe parameters (the test of
 \   Lean's deltaDefinition, inferConstant and reduceRec).
 \ - lf-meta-named ( new old -- new outcome ): a rebuilt binder gets the
-\   old one's name and kind (present/binder-table.fs), when it has them;
-\   full when the table has no room for them (a rebuilt node that is an
-\   input node keeps its record's: ok).
+\   old one's name and kind (present/binder-table.fs), when it has them,
+\   still the export's when old's were (lf-pres-binder-copy: never read
+\   as the binder's own); full when the table has no room for them (a
+\   rebuilt node that is an input node keeps its record's: ok).
 \ - lf-meta-mvar-free? ( term -- flag ): no metavariable in the term, as
 \   far as the term store tells: a binary node's data word is known only
 \   then (core/terms.fs), a leaf is no metavariable (Lean's !hasExprMVar;
@@ -127,8 +128,7 @@ require ../core/let-terms.fs
     2dup i lf-const-level@ swap slab-push dup ok? 0= if nip nip unloop exit then drop
   loop 2drop outcome-ok ;
 : ms-full ( outcome -- outcome' ) outcome-full = if outcome-full else outcome-ok then ;
-: lf-meta-named ( new old -- new outcome )
-  lf-pres-binder@ if 2>r dup 2r> lf-pres-binder! ms-full else outcome-ok then ;
+: lf-meta-named ( new old -- new outcome ) over swap lf-pres-binder-copy ms-full ;
 : lf-meta-mvar-free? ( term -- flag )
   dup lf-term-binary? if lf-term-data@ dup if nip then exit then
   lf-term-tag@ lf-tag-mvar <> ;

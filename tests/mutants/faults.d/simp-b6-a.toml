@@ -15,7 +15,7 @@ reason = "an entry read while the store shares nodes, where it may be another bi
 [[fault]]
 id = "b6a-entry-never-read"
 file = "src/present/binder-table.fs"
-old = ''': lf-pres-own? ( term -- flag ) lf-term-input? lf-term-sharing? or 0= ;'''
+old = ''': lf-pres-own? ( term -- flag ) lf-pres-lent? lf-term-sharing? or 0= ;'''
 new = ''': lf-pres-own? ( term -- flag ) drop false ;'''
 test = "$GFORTH tests/front/simp-meta.fs"
 reason = "the refusal kept with sharing off: f : {a : Prop} -> (b : a) -> Prop's kinds unsupported in an authoring run, where Lean reads implicit, default"

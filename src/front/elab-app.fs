@@ -12,9 +12,9 @@
 \ -- ), statement slice B: syntax.fs's syn-pi-kind), else (simp batch 7)
 \ from the pi node itself, as Lean reads it (binder-table.fs's
 \ lf-pres-own-kind: a store binder's entry while the store shares no
-\ node; never an input binder's record, which may be another binder's of
-\ the export: review of simp batch 7, M1); a node that gives none
-\ answers 136 (plan S5).
+\ node; never the export's, an input binder's record or a decoded
+\ library binder's, which may be another binder's: review of simp batch
+\ 7, M1); a node that gives none answers 136 (plan S5).
 \ - An activation, lf-elab-app-new ( f expected -- outcome ) (expected -1:
 \   none), holds f, the rest of its type (Lean's fType, loose bound
 \   variables for the arguments so far, fArgs), the instance
@@ -208,7 +208,8 @@ defer lf-elab-lambda-call ( node expected frames cont -- ... frames next )
   ea ea-head @ dup 0< if drop ea-written-kind exit then swap lf-menv-kind@ ;
 \ Binder k's kind, else (simp batch 7) the pi node's own, Lean's
 \ fType.bindingInfo! (binder-table.fs's lf-pres-own-kind; none when the
-\ node names no binder, is an input node or the store shares nodes).
+\ node names no binder, its kind is the export's, lf-pres-lent?, or the
+\ store shares nodes).
 : ea-kind-or ( pi k -- kind true | false )
   ea-kind-of if nip true else -1 lf-pres-own-kind then ;
 : ea-kind ( -- kind true | false ) ea ea-ftype @ ea-paramidx ea-kind-or ;

@@ -1074,6 +1074,24 @@ T{ s" tests/front/binder-merge.elab.ndjson" lfc-elab-file! lfc-elab-read lfc-roo
    -> outcome-ok outcome-ok }T
 T{ s" Nat.zero BK.expl #check" text-code -> 0 }T
 T{ s" theorem t1 True := ' BK.zr BK.takesImpl end t1" text-code -> 133 }T
+\ The same merge where no declaration gives the kinds (review of simp
+\ batch 7, M1, second round): myid {P} (h : P) : P applied to
+\ BK.takesImpl, then to BK.zr. The next binder is BK.takesImpl's type as
+\ decoded, the export's node, whose domain is BK.zr's ∀ (n), n = n:
+\ before, its explicit kind was read as the binder's own and t2 was
+\ accepted; pinned Lean refuses t2 (the implicit lambda, then type
+\ mismatch: BK.zr against n = n). A decoded binder's kind is the export's
+\ (binder-table.fs's lf-pres-lent?), never its own: 136 (fault
+\ b7fix2-decoded-own). So is BK.zr's own explicit binder reached the same
+\ way (t3, which Lean accepts: the cost of a kind the data does not
+\ give); myid's binders, written in the text, are their own (t4).
+: myid+ ( -- ) text0 s" theorem myid Prop implicit: P P explicit: h P := h end myid " text+ ;
+myid+ s" theorem t2 True := ' myid ' BK.takesImpl $ ' BK.zr $ end t2" text+
+T{ text$ text-code -> 136 }T
+myid+ s" theorem t3 Nat.zero Nat.zero = := ' myid ' BK.zr $ Nat.zero $ end t3" text+
+T{ text$ text-code -> 136 }T
+myid+ s" theorem t4 True := ' myid True.intro $ end t4" text+
+T{ text$ text-code -> 0 }T
 T{ lfc-library-close s" tests/front/s2-slice.ndjson" true lfc-library-open -> outcome-ok }T
 T{ s" tests/front/s2-slice.elab.ndjson" lfc-elab-file! lfc-elab-read lfc-rooms
    -> outcome-ok outcome-ok }T

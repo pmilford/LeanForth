@@ -23,7 +23,8 @@
 \ How: expressions and levels are decoded by bottom-up walks
 \ (dag-walk.fs) whose memo is kept for the run, so a shared node is made
 \ once; a binder gets its name and kind in the presentation table only
-\ when its node has none yet (present/binder-table.fs). Every memo is
+\ when its node has none yet, marked as the export's (present/
+\ binder-table.fs's lf-pres-library-binder!). Every memo is
 \ stamped with the term, level and name stores' generations and forgotten
 \ when any of them was reset since (a new text's run). An mdata
 \ expression (Lean's exporter writes none unless asked) and a string
@@ -350,10 +351,13 @@ end-structure
 : lbd-earg ( e i -- l ) swap lbd-eb lbd-tuples tuple-item ;
 : lbd-etext ( e -- c-addr u ) lbd-ea lbd-tier tier-texts text@ ;
 \ A binder named as the tier names it when its node has no name yet, its
-\ kind the tag's offset (Lean's BinderInfo; a let's lambda: 0).
+\ kind the tag's offset (Lean's BinderInfo; a let's lambda: 0), marked as
+\ the export's: lean4export may have written one node for binders of
+\ different kinds, so it is never read as the binder's own
+\ (binder-table.fs's lf-pres-library-binder!; review of simp batch 7, M1).
 : lbd-unnamed? ( term -- flag ) lf-pres-binder@ if 2drop false else true then ;
 : lbd-label ( term name kind -- outcome )
-  rot dup lbd-unnamed? if -rot lf-pres-binder! else drop 2drop outcome-ok then ;
+  rot dup lbd-unnamed? if -rot lf-pres-library-binder! else drop 2drop outcome-ok then ;
 : lbd-kind ( e -- kind ) lbd-tag dup binder-tag? if tag-lam - 3 and else drop 0 then ;
 : lbd-named ( term e -- term outcome )
   dup lbd-kind >r lbd-tier expr-payload@ lf-libdec-run-name

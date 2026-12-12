@@ -463,6 +463,21 @@ T{ s" BK.impl" one-kind s" BK.expl" one-kind -> 1 1 1 1 }T
 T{ s" BK.impl" d-of lf-menv-type s" BK.expl" d-of lf-menv-type = -> true }T
 T{ bk-data s" BK.impl" one-kind s" BK.expl" one-kind -> outcome-ok 1 1 0 1 }T
 T{ elab-reset s" BK.expl" one-kind -> 1 1 }T
+\ Decoded binders are the export's (review of simp batch 7, M1, second
+\ round): BK.takesImpl's parameter's type is BK.zr's type node, explicit,
+\ where Lean's binder is implicit. It reads as recorded (lf-pres-kind@)
+\ but never as its own (binder-table.fs's lf-pres-own-kind), even with
+\ node sharing off as in a run, nor does a rebuilt copy (meta-spine.fs's
+\ lf-meta-named; fault b7fix2-named-own).
+: zr-type ( -- term ) s" BK.zr" d-of lf-menv-type ;
+: rebuilt ( old -- new outcome )
+  dup lf-term-first@ over lf-term-second@ lf-term-pi 0= abort" pi" swap lf-meta-named ;
+lf-term-sharing? constant sharing-was   false lf-term-sharing!
+T{ s" BK.takesImpl" d-of lf-menv-type lf-term-first@ zr-type = -> true }T
+T{ zr-type lf-pres-kind@ zr-type -1 lf-pres-own-kind zr-type lf-pres-lent? -> 0 true false true }T
+T{ zr-type rebuilt swap dup zr-type <> swap dup lf-pres-kind@ rot lf-pres-lent?
+   -> outcome-ok true 0 true true }T
+sharing-was lf-term-sharing!
 \ A binder's domain (lf-menv-kinds-in, the induction tactic's fields):
 \ the format-3.2 fixture makes the first field of Nat.rec's succ implicit
 \ (the export: explicit); Nat.add's first binder implicit.

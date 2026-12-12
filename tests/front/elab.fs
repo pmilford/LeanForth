@@ -277,13 +277,15 @@ T{ c-pow ' coe-found coes-run nip -> 119 0 }T
 \ A binder only whnf shows (simp batch 7, task B): h : ¬ Nat.zero =
 \ Nat.zero, whose type as written has no binder, applied to a proof:
 \ elabAppArgs reads the kind from whnf's pi, Nat.zero = Nat.zero -> False
-\ (Not's body; Lean's fType.bindingInfo!), explicit, and the proof is
-\ accepted (Lean: h (Eq.refl Nat.zero)); before, 136. Applied to a Nat,
-\ ensureArgType's coercion (131; Lean: application type mismatch).
+\ (Not's body; Lean's fType.bindingInfo!). That pi is the library's,
+\ decoded from the export, which may have merged it with a binder of
+\ another kind (review of simp batch 7, M1; binder-table.fs's
+\ lf-pres-lent?), so its kind is unknown: 136 (Lean: h (Eq.refl
+\ Nat.zero) accepted; applied to a Nat, application type mismatch).
 T{ s" theorem t6 Nat.zero Nat.zero = ¬ explicit: h False := ' h Nat.zero Eq.refl $ end t6"
-   nrun -> outcome-ok }T
+   nfails drop drop -> 136 }T
 T{ s" theorem t6w Nat.zero Nat.zero = ¬ explicit: h False := ' h Nat.zero $ end t6w"
-   nfails drop drop -> 131 }T
+   nfails drop drop -> 136 }T
 \ CoeT.{u, v} with u the leaf's type's level, v the max type's: a True
 \ leaf (True : Prop) against Nat asks CoeT.{0, 1} True t Nat.
 : coe-0-1 ( -- c ) 0 0 u! level1 1 u! s" CoeT" 2 cst ;

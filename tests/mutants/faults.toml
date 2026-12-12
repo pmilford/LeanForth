@@ -8954,8 +8954,8 @@ reason = "S5: a check gets more term room than the setting (the capacity raised 
 [[fault]]
 id = "s5b-print-input-binders-unnamed"
 file = "src/present/binder-table.fs"
-old = '''  dup lf-term-input? if lf-pres-input-binder@ exit then'''
-new = '''  dup lf-term-input? if drop false exit then'''
+old = '''  dup lf-term-input? if lf-pres-input-marked@ else lf-pres-entry@ then ;'''
+new = '''  dup lf-term-input? if drop false else lf-pres-entry@ then ;'''
 test = "python3 tests/cli/test_leanforth.py Print"
 reason = "S5B (was s5-feed-always-copies; the full copy is gone): the printer finds no name for a binder read in place"
 
@@ -11251,8 +11251,8 @@ reason = "FE1b: instantiation leaves assigned metavariables in place"
 [[fault]]
 id = "fe-binder-names-lost"
 file = "src/front/meta-spine.fs"
-old = '''  lf-pres-binder@ if 2>r dup 2r> lf-pres-binder! ms-full else outcome-ok then ;'''
-new = '''  drop outcome-ok ;'''
+old = ''': lf-meta-named ( new old -- new outcome ) over swap lf-pres-binder-copy ms-full ;'''
+new = ''': lf-meta-named ( new old -- new outcome ) drop outcome-ok ;'''
 test = "$GFORTH tests/front/front.fs"
 reason = "FE1b: a rebuilt binder loses its name and kind (Lean's terms keep them); re-targeted to the shared lf-meta-named (reuse pass F2)"
 
@@ -15430,16 +15430,16 @@ reason = "FE1c review M3: isDefEqArgs compares a proof argument that Lean skips"
 [[fault]]
 id = "fe-defeq-kind-shared"
 file = "src/present/binder-table.fs"
-old = ''': lf-pres-own? ( term -- flag ) lf-term-input? lf-term-sharing? or 0= ;'''
-new = ''': lf-pres-own? ( term -- flag ) lf-term-input? 0= ;'''
+old = ''': lf-pres-own? ( term -- flag ) lf-pres-lent? lf-term-sharing? or 0= ;'''
+new = ''': lf-pres-own? ( term -- flag ) lf-pres-lent? 0= ;'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "FE1c review M1 (since simp batch 6 A1 an entry is read when the store shares no node): getFunInfo reads a kind from a shared store node's binder entry"
 
 [[fault]]
 id = "fe-defeq-copy-drops-full"
 file = "src/front/meta-spine.fs"
-old = '''  lf-pres-binder@ if 2>r dup 2r> lf-pres-binder! ms-full else outcome-ok then ;'''
-new = '''  lf-pres-binder@ if 2>r dup 2r> lf-pres-binder! drop outcome-ok else outcome-ok then ;'''
+old = ''': lf-meta-named ( new old -- new outcome ) over swap lf-pres-binder-copy ms-full ;'''
+new = ''': lf-meta-named ( new old -- new outcome ) over swap lf-pres-binder-copy drop outcome-ok ;'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "FE1c review M1: a rebuilt binder loses its kind when the binder table is full"
 

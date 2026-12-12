@@ -87,8 +87,8 @@ reason = "getFunInfo's unnamed store binder (explicit, as every front-end binder
 [[fault]]
 id = "b7-own-kind-input-as-store"
 file = "src/present/binder-table.fs"
-old = ''': lf-pres-own? ( term -- flag ) lf-term-input? lf-term-sharing? or 0= ;'''
-new = ''': lf-pres-own? ( term -- flag ) drop lf-term-sharing? 0= ;'''
+old = ''': lf-pres-own? ( term -- flag ) lf-pres-lent? lf-term-sharing? or 0= ;'''
+new = ''': lf-pres-own? ( term -- flag ) lf-pres-entry-lent? lf-term-sharing? or 0= ;'''
 test = "$GFORTH tests/front/meta-env.fs"
 reason = "review of simp batch 7, M1: an input binder's record read as its own kind, though Lean's export writes one node for binders that differ only in kind (id's {α} read as implicit with sharing off)"
 
@@ -191,3 +191,69 @@ old = '''  2dup ea-paramidx + 1+ ea-kind-or 0= if 2drop false lfa-e-elab-binder 
 new = '''  2dup ea-paramidx + ea-kind-or 0= if 2drop false lfa-e-elab-binder lf-elab-fail exit'''
 test = "$GFORTH tests/front/elab.fs"
 reason = "binder j of the rest read as the head's binder k+j, not k+1+j: at HAdd.hAdd's {γ} the instance binder after it is missed, Bool is propagated and HAdd Nat Nat Bool fails (125) where Lean synthesizes γ := Nat first (131 here, its coercion step)"
+
+# ---- The export's kinds (review M1, second round): a binder decoded from the library, or a copy
+# of one, is never read as its own (binder-table.fs's lf-binder-export mark, lf-pres-lent?)
+[[fault]]
+id = "b7fix2-decoded-own"
+file = "src/front/lib-decode.fs"
+old = '''  rot dup lbd-unnamed? if -rot lf-pres-library-binder! else drop 2drop outcome-ok then ;'''
+new = '''  rot dup lbd-unnamed? if -rot lf-pres-binder! else drop 2drop outcome-ok then ;'''
+test = "$GFORTH tests/front/front.fs"
+reason = "a decoded binder's kind taken as its own: BK.takesImpl's domain, the export's node of BK.zr's type, read as explicit, and myid BK.takesImpl BK.zr accepted where pinned Lean refuses it"
+
+[[fault]]
+id = "b7fix2-named-own"
+file = "src/present/binder-table.fs"
+old = '''  lf-pres-marked@ if lf-pres-marked! else drop outcome-ok then ;'''
+new = '''  lf-pres-marked@ if lf-pres-unmarked lf-pres-binder! else drop outcome-ok then ;'''
+test = "$GFORTH tests/front/menv-run.fs"
+reason = "a rebuilt copy of a decoded binder (lf-meta-named, an instantiated type) made the binder's own: the export's kind laundered by one instantiation"
+
+[[fault]]
+id = "b7fix2-lent-input-only"
+file = "src/present/binder-table.fs"
+old = ''': lf-pres-lent? ( term -- flag ) dup lf-term-input? swap lf-pres-entry-lent? or ;'''
+new = ''': lf-pres-lent? ( term -- flag ) lf-term-input? ;'''
+test = "$GFORTH tests/present/term-printer.fs"
+reason = "a store entry's export mark never read: every decoded library binder's kind is its own again (round 1's hole)"
+
+[[fault]]
+id = "b7fix2-library-unmarked"
+file = "src/present/binder-table.fs"
+old = '''  2dup lf-pres-naming? swap lf-binder-export + swap lf-pres-record ;'''
+new = '''  2dup lf-pres-naming? lf-pres-record ;'''
+test = "$GFORTH tests/present/term-printer.fs"
+reason = "lf-pres-library-binder! records the kind without the export's mark: the binder reads as its own"
+
+[[fault]]
+id = "b7fix2-binder-at-marked"
+file = "src/present/binder-table.fs"
+old = '''  lf-pres-marked@ if lf-pres-unmarked true else false then ;'''
+new = '''  lf-pres-marked@ ;'''
+test = "$GFORTH tests/present/term-printer.fs"
+reason = "lf-pres-binder@ gives kind plus the mark (4-7): the printer and every kind reader see a kind that is none of Lean's four"
+
+[[fault]]
+id = "b7fix2-copy-marks-own"
+file = "src/present/binder-table.fs"
+old = '''  dup lf-pres-export? 0= if lf-pres-binder! exit then'''
+new = '''  dup lf-pres-export? 0= if lf-pres-library-binder! exit then'''
+test = "$GFORTH tests/present/term-printer.fs"
+reason = "a copy of a text binder's own kind marked as the export's: a rebuilt own binder refused (133/136) where its kind is known"
+
+[[fault]]
+id = "b7fix2-input-copy-own"
+file = "src/present/binder-table.fs"
+old = '''  lf-pres-input-binder@ if lf-binder-export + true else false then ;'''
+new = '''  lf-pres-input-binder@ ;'''
+test = "$GFORTH tests/front/meta-env.fs"
+reason = "a store copy of an input binder's record (lf-meta-named over a fed type) made the binder's own, though the record may be another binder's of the export"
+
+[[fault]]
+id = "b7fix2-export-boundary"
+file = "src/present/binder-table.fs"
+old = ''': lf-pres-export? ( kind' -- flag ) lf-binder-export < 0= ;'''
+new = ''': lf-pres-export? ( kind' -- flag ) lf-binder-export > ;'''
+test = "$GFORTH tests/front/menv-run.fs"
+reason = "an explicit binder of the export (kind' 4) read as unmarked: BK.zr's decoded explicit binder its own again"

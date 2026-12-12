@@ -1113,9 +1113,16 @@ elaborated against an expected type that is a `∀` over an implicit or
 instance binder (133: Lean's implicit lambda, not ported), or a `∀` whose
 binder's kind the store cannot give (133 too: a pi with no binder entry,
 or one read while the store shares nodes, where one entry may serve two
-binders, or an input node of a fed export, whose kind may be another
-binder's: Lean's export writes one node for binders that differ only in
-kind). An application's explicit argument whose binder the head's
+binders, or a binder of the library itself, an input node of a fed
+export, a node decoded from the library in a run or a copy of either,
+whose kind may be another binder's: Lean's export writes one node for
+binders that differ only in kind). So a binder that only unfolding a
+library definition shows, such as `¬ p`'s `p → False`, or the type of a
+library constant passed through another function, has no known kind:
+an application over it answers 136 (since the review's second round,
+`' myid ' BK.takesImpl $ ' BK.zr $` of `tests/front/front.fs` is 136,
+where pinned Lean refuses it after the implicit lambda; before, it was
+accepted). An application's explicit argument whose binder the head's
 declared type gives (Lean's own kinds where the elaboration data has a
 `binder_kinds` record) is decided on that kind, never on the pi node's
 (since the review of simp batch 7: `' BK.zr BK.takesImpl` of

@@ -53,6 +53,16 @@ T{ s" id" own-kind s" Nat.add" own-kind -> false false }T
 T{ lf-term-sharing? false lf-term-sharing! s" id" own-kind swap lf-term-sharing! -> false }T
 T{ s" Nat" fed-type lf-binder-default lf-pres-own-kind s" Nat" fed-type lf-pres-kind@
    -> false false }T
+\ A store binder rebuilt from a fed one (meta-spine.fs's lf-meta-named,
+\ through binder-table.fs's lf-pres-binder-copy) keeps the record's name
+\ and kind, still the export's: never its own, even with node sharing off
+\ (review of simp batch 7, M1, second round).
+variable copy
+: rebuilt ( old -- new outcome )
+  dup lf-term-first@ over lf-term-second@ lf-term-pi 0= abort" pi" tuck swap lf-pres-binder-copy ;
+T{ lf-term-sharing? false lf-term-sharing! s" id" fed-type rebuilt swap copy ! swap lf-term-sharing!
+   -> outcome-ok }T
+T{ copy @ lf-term-input? copy @ lf-pres-kind@ copy @ lf-pres-lent? -> false lf-binder-implicit true true }T
 
 \ ---- Reducibility statuses: each of the five, the default without a
 \ record.

@@ -143,11 +143,12 @@ end-structure
 \ Binder kinds come from the head's own declared type, walked beside the
 \ telescope (fi-src: its pi for the next parameter, -1 once whnf made the
 \ pis), read by binder-table.fs's lf-pres-own-kind (a store binder's
-\ entry when the store does not share nodes, else unknown; an input
-\ binder unknown, its record may be another binder's of the export:
-\ review of simp batch 7, M1); a store binder the table does not name is
-\ explicit, as every front-end binder made without a kind (whose copies
-\ are refused, not dropped, when the table is full).
+\ entry when the store does not share nodes, else unknown; the export's
+\ unknown, an input binder's record or a decoded library binder's, which
+\ may be another binder's: review of simp batch 7, M1); a store binder
+\ the table does not name is explicit, as every front-end binder made
+\ without a kind (whose copies are refused, not dropped, when the table
+\ is full).
 : fi-src ( -- addr ) fi-state fi-source ;
 : fi-source-kind ( -- kind true | false )
   fi-src @ dup 0< if drop false exit then lf-binder-default lf-pres-own-kind ;

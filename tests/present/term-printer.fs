@@ -21,6 +21,36 @@ T{ t2 @ 99 lf-binder-default lf-pres-binder! -> outcome-invalid }T
 T{ t1 @ s" x" nm lf-binder-default lf-pres-binder! -> outcome-invalid }T
 T{ 63 s" x" nm lf-binder-default lf-pres-binder! -> outcome-invalid }T
 T{ t1 @ lf-pres-binder@ -> false }T
+\ The export's kinds (review of simp batch 7, M1), node sharing off as in
+\ an authoring run: a binder lf-pres-library-binder! records reads as
+\ recorded but never as its own (lf-pres-lent?, lf-pres-own-kind), and
+\ lf-pres-binder! makes it the writer's own again; a copy
+\ (lf-pres-binder-copy) keeps old's name, kind and mark, none copies
+\ nothing (ok); a refused record or copy marks nothing; a node with no
+\ entry is not the export's.
+variable t4
+lf-term-sharing? constant sharing-was   false lf-term-sharing!
+T{ t-prop 1 t-var t-lam t3 ! t-prop 2 t-var t-lam t4 ! -> }T
+T{ t3 @ s" y" nm lf-binder-strict lf-pres-library-binder! -> outcome-ok }T
+T{ t3 @ lf-pres-kind@ t3 @ lf-pres-lent? t3 @ lf-pres-own?
+   -> lf-binder-strict true true false }T
+T{ t3 @ -1 lf-pres-own-kind t2 @ -1 lf-pres-own-kind t2 @ lf-pres-lent?
+   -> false lf-binder-implicit true false }T
+T{ t4 @ t3 @ lf-pres-binder-copy t4 @ lf-pres-binder@ t4 @ lf-pres-lent?
+   -> outcome-ok s" y" nm lf-binder-strict true true }T
+T{ t4 @ t2 @ lf-pres-binder-copy t4 @ lf-pres-binder@ t4 @ lf-pres-own?
+   -> outcome-ok s" x" nm lf-binder-implicit true true }T
+T{ t4 @ t1 @ lf-pres-binder-copy t4 @ lf-pres-binder@
+   -> outcome-ok s" x" nm lf-binder-implicit true }T
+T{ t1 @ t3 @ lf-pres-binder-copy t1 @ lf-pres-lent? -> outcome-invalid false }T
+T{ t1 @ s" y" nm 0 lf-pres-library-binder! t1 @ lf-pres-lent? -> outcome-invalid false }T
+T{ t3 @ s" y" nm 4 lf-pres-library-binder! t3 @ lf-pres-kind@
+   -> outcome-invalid lf-binder-strict true }T
+T{ t3 @ s" y" nm 0 lf-pres-binder! t3 @ -1 lf-pres-own-kind -> outcome-ok 0 true }T
+T{ t-prop 3 t-var t-lam dup lf-pres-lent? swap lf-pres-binder@ -> false false }T
+T{ t3 @ s" y" nm lf-binder-instance lf-pres-library-binder! t3 @ lf-pres-binder@
+   t3 @ lf-pres-lent? -> outcome-ok s" y" nm lf-binder-instance true true }T
+sharing-was lf-term-sharing!
 \ Side table: sources.
 T{ t1 @ 17 lf-pres-source! -> outcome-ok }T
 T{ t1 @ lf-pres-source@ -> 17 true }T
@@ -44,6 +74,8 @@ lf-pres-terms slab-free  /lf-pterm 1 lf-pres-terms slab-init drop
 T{ t1 @ lf-pres-unit t2 @ lf-pres-unit 0> -> 0 true }T
 T{ t2 @ s" x" nm lf-binder-default lf-pres-binder! t2 @ 3 lf-pres-source!
    -> outcome-full outcome-full }T
+T{ t2 @ s" x" nm lf-binder-default lf-pres-library-binder! t2 @ lf-pres-lent?
+   -> outcome-full false }T
 T{ t2 @ lf-pres-binder@ t2 @ lf-pres-source@ lf-pres-terms slab-capacity
    -> false false 0 }T
 T{ t1 @ 5 lf-pres-source! t1 @ lf-pres-source@ -> outcome-ok 5 true }T
