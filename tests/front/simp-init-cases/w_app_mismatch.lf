@@ -1,0 +1,14 @@
+\ Lean (pinned 4.35.0, Init): theorem case_w_app_mismatch {a b : Nat} (h : a < b) : b ≤ a := by
+\   exact Nat.le_of_lt h
+\ (wrong twin, batch 10, item 1b, the done check of batch 9's probe d-wrong: elabAppArgs
+\ unifies Nat.le_of_lt's n ≤ m with b ≤ a first, then h : a < b meets b < a. ensureArgType's
+\ isDefEq fails, mkCoe's CoeT search finds none and Lean reports "Application type mismatch:
+\ The argument h"; LeanForth's front/coerce.fs answers the same, 222. Until batch 10: 131.)
+\ Expect: error 222
+theorem case_w_app_mismatch
+  Nat implicit: a  Nat implicit: b
+  a b < explicit: h
+  b a ≤
+:= by
+  h Nat.le_of_lt by-exact
+end case_w_app_mismatch

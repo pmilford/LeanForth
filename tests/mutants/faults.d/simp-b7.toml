@@ -36,7 +36,7 @@ reason = "only hasCoe type max asked: a coercion from the max type to the leaf's
 
 [[fault]]
 id = "b7-coe-failure-as-none"
-file = "src/front/elab-term.fs"
+file = "src/front/coerce.fs"
 old = '''  ok-then2? if nip outcome-ok else lf-elab-synth-failed no-result then ;'''
 new = '''  ok-then2? if nip outcome-ok else drop lf-synth-none outcome-ok then ;'''
 test = "$GFORTH tests/front/elab.fs"
@@ -44,25 +44,25 @@ reason = "a failed CoeT search (an instance the data leaves out) read as Lean's 
 
 [[fault]]
 id = "b7-coe-caught-as-none"
-file = "src/front/elab-term.fs"
-old = '''  ok-then? if et-searched else nip nip lf-elab-meta no-result then ;'''
-new = '''  ok-then? if et-searched else 2drop drop lf-synth-none outcome-ok then ;'''
+file = "src/front/coerce.fs"
+old = '''  3 lf-meta-catch ok-then? if co-searched else nip nip lf-elab-meta no-result then ;'''
+new = '''  3 lf-meta-catch ok-then? if co-searched else 2drop drop lf-synth-none outcome-ok then ;'''
 test = "$GFORTH tests/front/elab.fs"
 reason = "a failure on the way to the search (no room for the local x) read as none, an answer from a refusal"
 
 [[fault]]
 id = "b7-coe-without-coet"
-file = "src/front/elab-term.fs"
-old = '''  et-coe-t? if et-coe-asked else 2drop lf-synth-none outcome-ok then ;'''
-new = '''  et-coe-asked ;'''
+file = "src/front/coerce.fs"
+old = '''  lf-coe-t? if ['] co-local 2 co-asked else 2drop lf-synth-none outcome-ok then ;'''
+new = '''  ['] co-local 2 co-asked ;'''
 test = "$GFORTH tests/front/elab.fs"
 reason = "hasCoe searched in an environment without CoeT, where Lean answers false at once (Extra.lean:233): its constant cannot be made"
 
 [[fault]]
 id = "b7-coe-levels-swapped"
-file = "src/front/elab-term.fs"
-old = '''  swap 2dup swap abl-levels et-coe-const over lf-mk-app swap ;'''
-new = '''  swap 2dup abl-levels et-coe-const over lf-mk-app swap ;'''
+file = "src/front/coerce.fs"
+old = '''  swap 2dup swap abl-levels co-const over lf-mk-app swap ;'''
+new = '''  swap 2dup abl-levels co-const over lf-mk-app swap ;'''
 test = "$GFORTH tests/front/elab.fs"
 reason = "CoeT.{v, u} where Lean makes CoeT.{u, v} (u the level of the source type): the problem of a Prop leaf against Nat is CoeT.{1, 0}"
 

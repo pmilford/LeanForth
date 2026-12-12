@@ -1,0 +1,13 @@
+\ Lean (pinned 4.35.0, Init): theorem case_w_calc_mismatch (a b c : Nat) (h1 : a ≤ b)
+\   (h2 : b < c) : a < c := by
+\   calc a = b ∧ b = c := h1
+\ (wrong twin, batch 10, item 1b: calc's step h1 elaborated against a = b ∧ b = c;
+\ ensureHasType's isDefEq fails, mkCoe's CoeT search finds none and Lean reports "Type
+\ mismatch ... h1 has type a ≤ b"; LeanForth's front/coerce.fs answers the same, 221.
+\ Until batch 10: 131.)
+\ Expect: error 221
+theorem case_w_calc_mismatch
+  Nat explicit: a Nat explicit: b Nat explicit: c a b <= explicit: h1 b c < explicit: h2 a c <
+:= by
+  by-calc[ a b = b c = /\ ' h1 ]
+end case_w_calc_mismatch

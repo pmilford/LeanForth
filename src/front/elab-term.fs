@@ -585,35 +585,13 @@ defer et-go-call ( node x frames cont -- ... frames next )
 : et-deep-guarded ( t s -- flag outcome )
   false lf-mctx-depth{ ok-then? 0= if nip nip false swap exit then
   -rot et-stuck-guarded rot }lf-mctx-depth outcome-and lf-elab-meta ;
-: et-coe-t? ( -- flag ) s" CoeT" lfa-intern lf-menv-find nip ok? ;
-\ hasCoe from to (Extra.lean:232-240), with CoeT in the environment: in
-\ a new local x : from, coerceSimple? x to (Meta/Coe.lean:78-90) asks
-\ trySynthInstance of CoeT.{u, v} from x to, u and v getLevel of from
-\ and to, made with mkConst and mkAppN as Lean makes it (mkAppM would
-\ refuse the outer metavariables; CoeT.{u, v} from, which holds no x, is
-\ made before the local). Its answer, lf-synth-some, -none or -undef; a
-\ failed search records its own code (elab-pending.fs's
-\ lf-elab-synth-failed), any other failure on the way its outcome's. The
-\ levels by app-builder.fs's abl-levels ( α β -- u v ), as congrArg's.
-: et-coe-const ( u v -- c ) s" CoeT" 2swap 2 lf-mk-const ;
-: et-coe-head ( from to -- to c' from )
-  swap 2dup swap abl-levels et-coe-const over lf-mk-app swap ;
-: et-coe-synth ( to c' x -- inst code outcome ) lf-mk-app swap lf-mk-app lf-try-synth ;
-: et-coe-code ( from to -- inst code outcome )
-  et-coe-head s" x" lfa-intern lf-binder-default ['] et-coe-synth lf-with-local-decl ;
-: et-searched ( inst code outcome -- code outcome )
-  ok-then2? if nip outcome-ok else lf-elab-synth-failed no-result then ;
-: et-coe-asked ( from to -- code outcome )
-  ['] et-coe-code 2 3 lf-meta-catch
-  ok-then? if et-searched else nip nip lf-elab-meta no-result then ;
-: et-has-coe ( from to -- code outcome )
-  et-coe-t? if et-coe-asked else 2drop lf-synth-none outcome-ok then ;
-\ analyze's two hasCoe tests: none and undef are Lean's false and go on;
+\ analyze's two hasCoe tests (front/coerce.fs's lf-coe-has, Extra.lean:
+\ 232-240): none and undef are Lean's false and go on;
 \ some is refused (131: Lean expands the coercion, expandCoe, and checks
 \ its type next, not ported).
 : et-coe-some ( code -- outcome )
   lf-synth-some = if lfa-e-elab-coercion lf-elab-fail else outcome-ok then ;
-: et-no-coe ( from to -- outcome ) et-has-coe ok-then? if et-coe-some then ;
+: et-no-coe ( from to -- outcome ) lf-coe-has ok-then? if et-coe-some then ;
 : et-coe-to-max ( type -- outcome ) eo eo-max @ et-no-coe ;
 : et-coe-from-max ( type -- outcome ) eo eo-max @ swap et-no-coe ;
 : et-uncomp! ( -- outcome ) true eo eo-uncomp ! outcome-ok ;
@@ -705,22 +683,25 @@ defer et-go-call ( node x frames cont -- ... frames next )
 \ ---- applyCoe (Extra.lean:415), the tree in pre-order: an operator below
 \ a predicate root needs a homogeneous instance (else Lean elaborates its
 \ subtree apart: 139); a leaf is left as it is, or must have the max type
-\ (else a coercion, 131).
+\ (else mkCoe maxType of the leaf: front/coerce.fs, a type mismatch when
+\ no coercion exists, a coercion 131).
 : et-pred? ( i -- flag ) eo eo-root @ = eo eo-rel @ and ;
 : et-coe-op ( i -- outcome )
   dup et-pred? if drop outcome-ok exit then
   tn tn-f @ et-homogeneous ok-then? 0= if exit then
   if outcome-ok else lfa-e-elab-step lf-elab-fail then ;
-: et-fits ( flag outcome -- outcome )
-  ok-then? if if outcome-ok else lfa-e-elab-coercion lf-elab-fail then then ;
-: et-coe-check ( type -- outcome ) eo eo-max @ swap lf-elab-guarded lf-elab-meta et-fits ;
+: et-mk-coe ( i type -- outcome )
+  swap tn tn-val @ swap eo eo-max @ lfa-e-elab-mismatch lf-elab-coe-or-mismatch ;
+: et-coe-check ( i type -- outcome )
+  eo eo-max @ over lf-elab-guarded lf-elab-meta ok-then? 0= if nip nip exit then
+  if 2drop outcome-ok else et-mk-coe then ;
 : et-kept? ( i type -- flag outcome )
   et-unknown? 0= if drop false outcome-ok exit then
   dup tn tn-up @ 0< if drop false outcome-ok else et-hetero then ;
 : et-coe-leaf ( i -- outcome )
   dup et-leaf-type ok-then? 0= if nip exit then
   2dup et-kept? ok-then? 0= if nip nip exit then
-  if 2drop outcome-ok else nip et-coe-check then ;
+  if 2drop outcome-ok else et-coe-check then ;
 : et-coe-at ( i -- outcome )
   dup et-act? if drop outcome-ok exit then
   dup et-leaf? if et-coe-leaf else et-coe-op then ;

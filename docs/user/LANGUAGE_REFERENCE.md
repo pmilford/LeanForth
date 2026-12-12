@@ -1233,8 +1233,10 @@ proposition" with the type and `: Prop` below), a type that is no sort
 kernel form (58). Not supported yet: a backslash in a string (526; Lean
 reads escapes such as `\n` there), a string with no closing `"` on its
 line (525: LeanForth's own rule, as Lean's string may go on over several
-lines), a term whose type differs from the ascribed one (131:
-Lean tries a coercion, then says type mismatch; plan FE4), a wrong `rfl`
+lines), a term whose type differs from the ascribed one where the
+ascribed type is not a proposition (131: Lean tries a coercion, then says
+type mismatch; plan FE4; ascribed to a proposition with no coercion it
+is Lean's type mismatch, 221, rejected: `1 Nat : True :`), a wrong `rfl`
 proof such as `1 Nat : 2 =` (131 too, exit 2, where Lean rejects it), Lean's `(e :)`
 (no spelling), and a numeral at a type whose `OfNat` instance the loaded
 library lacks (119).
@@ -1917,9 +1919,9 @@ metavariable's application, for instance an operand of `+`): 132; an
 expected type that is a pi of an implicit or instance binder: 133 (so is
 a negation, whose arrow is the library's `Not`, of a kind the export may
 have merged: `x-anon-pi.lf`, where Lean says 463 "not an inductive
-type"); an item of another type: 131, unsupported, with the text "not supported yet: a coercion (plan FE4)", because
-Lean tries a coercion before it reports its application type mismatch and LeanForth has none yet (the theorem is
-not accepted); a private constructor: 139; a type longer
+type"); an item of another type: where the field is a proposition and no coercion exists, Lean's application type
+mismatch (222, rejected; batch 10), else 131, unsupported, with the text "not supported yet: a coercion (plan FE4)",
+because Lean tries a coercion before it reports its application type mismatch (the theorem is not accepted); a private constructor: 139; a type longer
 than 30 characters in the message: Lean indents it on its own line,
 LeanForth keeps it inline. A name in `by-revert[ ]`, `by-clear[ ]` or
 `at[ ]` that is no hypothesis (455) is reported at the list's word, where
@@ -1965,7 +1967,9 @@ proof" above, and a three-part "and" A ∧ (B ∧ C), Lean's `A ∧ B ∧ C`, is
 function is second and its value on top, `$ ( func value -- func(value) )`,
 so `' h ' Eq.symm $` is another term; and a wrong term inside a block is
 refused as anywhere else, with 96 (type mismatch) or, where Lean would
-first try a coercion, with 131 "not supported yet: a coercion" (exit 2,
+first try a coercion, with Lean's type mismatch when a proposition is
+expected and no coercion exists (221, or 222 for an argument: exit 4,
+rejected; batch 10), else 131 "not supported yet: a coercion" (exit 2,
 not accepted). A run stops at a file's first error: no later theorem of
 the file is reported, and the library's declarations print before the
 file's own theorems. A block is a group of tactics that works on part

@@ -1,0 +1,17 @@
+\ Lean (pinned 4.35.0, Init): theorem case_w_coe_postponed {a b c : Nat} (h1 : a ≤ b)
+\   (h2 : b ≤ c) : a ≤ c := by
+\   have k := Nat.le_trans h2 h1
+\   exact k
+\ (wrong twin, batch 10, item 1b, batch 9's done probe c-wrong: h1 : a ≤ b meets c ≤ ?m.
+\ Lean's CoeT search is stuck on ?m (trySynthInstance's undef), the coercion is postponed
+\ and reported later as "Application type mismatch". LeanForth does not port the postponed
+\ coercion: 131, not supported yet, never accepted.)
+\ Expect: error 131
+theorem case_w_coe_postponed
+  Nat implicit: a  Nat implicit: b  Nat implicit: c
+  a b ≤ explicit: h1  b c ≤ explicit: h2
+  a c ≤
+:= by
+  h2 h1 Nat.le_trans by-have:= k
+  ' k by-exact
+end case_w_coe_postponed

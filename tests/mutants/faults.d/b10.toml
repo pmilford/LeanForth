@@ -43,3 +43,52 @@ old = '''  swap if drop outcome-ok exit then mb-image? mb mb-image ! outcome-ok 
 new = '''  drop mb-image? mb mb-image ! outcome-ok ;'''
 test = "$GFORTH tests/front/merged-binders.fs"
 reason = "batch 10: the image decided by each record's digest, a later record's over the first's: two records of one list read as not in force when the second's digest differs"
+
+# ---- coerce.fs: mkCoe's none is Lean's type mismatch (batch 10, item 1b)
+[[fault]]
+id = "b10-coe-none-as-131"
+file = "src/front/coerce.fs"
+old = '''  lf-synth-none = if outcome-ok else lfa-e-elab-coercion lf-elab-fail then ;'''
+new = '''  drop lfa-e-elab-coercion lf-elab-fail ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "batch 10: the CoeT search's none left at 131 (not supported yet) where Lean reports its type mismatch"
+
+[[fault]]
+id = "b10-coe-found-as-mismatch"
+file = "src/front/coerce.fs"
+old = '''  lf-synth-none = if outcome-ok else lfa-e-elab-coercion lf-elab-fail then ;'''
+new = '''  drop outcome-ok ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "batch 10: a coercion the search found (Lean's expandCoe, which LeanForth does not port) reported as a mismatch: a text Lean accepts rejected"
+
+[[fault]]
+id = "b10-coe-fun-not-asked"
+file = "src/front/coerce.fs"
+old = '''  if co-no-fun? else drop false outcome-ok then ;'''
+new = '''  if drop true outcome-ok else drop false outcome-ok then ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "batch 10: an expected proposition whose whnfR is a pi taken as the search alone: Lean's coerceToFunction? is skipped, a mismatch claimed where Lean may coerce"
+
+[[fault]]
+id = "b10-coe-prop-not-asked"
+file = "src/front/coerce.fs"
+old = '''  dup lf-meta-is-prop ok-then? 0= if nip false swap exit then'''
+new = '''  true outcome-ok ok-then? 0= if nip false swap exit then'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "batch 10: an expected type that is no proposition taken as the search alone: Lean's monad lift is skipped, a mismatch claimed where Lean may lift"
+
+[[fault]]
+id = "b10-coe-app-code-whole"
+file = "src/front/elab-app.fs"
+old = ''': ea-arg-fits ( e -- e outcome ) ea ea-dom @ lfa-e-elab-app-mismatch lf-elab-ensure-as ;'''
+new = ''': ea-arg-fits ( e -- e outcome ) ea ea-dom @ lf-elab-ensure ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "batch 10: an argument's mismatch reported as the whole term's (221), where Lean's ensureArgType reports an application type mismatch (222)"
+
+[[fault]]
+id = "b10-coe-stuck-as-none"
+file = "src/front/coerce.fs"
+old = '''  lf-synth-none = if outcome-ok else lfa-e-elab-coercion lf-elab-fail then ;'''
+new = '''  lf-synth-some <> if outcome-ok else lfa-e-elab-coercion lf-elab-fail then ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "batch 10: a stuck search (Lean's undef: a postponed coercion) read as none, a mismatch claimed where Lean waits"

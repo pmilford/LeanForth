@@ -229,6 +229,8 @@ require ./source.fs
 218 constant lfa-e-tac-not-eq       \ rewrite: the rule proves no equality
 219 constant lfa-e-tac-mvar-pattern \ rewrite: the pattern is a metavariable
 220 constant lfa-e-tac-occurs       \ rewrite: the rule holds the goal itself
+221 constant lfa-e-elab-mismatch    \ ensureHasType: no coercion (Lean's type mismatch)
+222 constant lfa-e-elab-app-mismatch \ an argument's: Lean's application type mismatch
 300 constant lfa-e-forth-room       \ THROW -3, -5, -8, -59 or -61: a host stack,
                                     \ the dictionary or the heap ran out
 
@@ -523,6 +525,8 @@ create lfa-catalogue
   here lfa-e-tac-mvar-pattern s" Invalid rewrite argument: The pattern to be substituted "
   lfa-lean, s" is a metavariable" lfa-more,
   lfa-e-tac-occurs s" Occurs check failed: Expression" lfa-lean,
+  lfa-e-elab-mismatch s" Type mismatch" lfa-lean,
+  lfa-e-elab-app-mismatch s" Application type mismatch" lfa-lean,
   lfa-e-forth-room
   s" out of room: a Forth stack, the dictionary or the heap, with its THROW code"
   lfa-full,

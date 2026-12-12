@@ -56,3 +56,12 @@ theorem case_w_lam_foldl {α : Type u_1} {β : Type u_2} {l : List α} {f : β �
     List.foldl f b l = List.foldr (fun x y => f y x) b l := by simp
 -- simp batch 7, C: the item '* in a false statement (unsolved goals ⊢ False, error 89).
 theorem case_w_star_mul_zero (a b : Int) (h : a = 0) : a * b = 1 := by simp [*]
+-- batch 10, item 1b: mkCoe's CoeT search finds no coercion (Lean's type mismatch, errors
+-- 222 and 221), and a coercion Lean postpones (131, not ported).
+theorem case_w_app_mismatch {a b : Nat} (h : a < b) : b ≤ a := by
+  exact Nat.le_of_lt h
+theorem case_w_calc_mismatch (a b c : Nat) (h1 : a ≤ b) (h2 : b < c) : a < c := by
+  calc a = b ∧ b = c := h1
+theorem case_w_coe_postponed {a b c : Nat} (h1 : a ≤ b) (h2 : b ≤ c) : a ≤ c := by
+  have k := Nat.le_trans h2 h1
+  exact k

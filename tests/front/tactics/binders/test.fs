@@ -159,9 +159,11 @@ T{ s" theorem t Nat explicit: n n n = forall := Nat explicit: n rfl fun end t" t
 \ A fun over an implicit binder makes no implicit lambda (Lean's
 \ blockImplicitLambda): elaborated against the pi, as Lean.
 T{ s" theorem t Nat implicit: n n n = forall := Nat implicit: n rfl fun end t" thm -> 0 }T
-\ A fun against no pi: nothing propagated, then a coercion to the
-\ expected type (not supported yet, 131; Lean's type mismatch).
-T{ s" theorem t True := Nat explicit: x x fun end t" thm -> 131 }T
+\ A fun against no pi: nothing propagated, then ensureHasType and mkCoe's
+\ CoeT search (front/coerce.fs), which meets an instance this slice
+\ leaves out (119), never a mismatch from incomplete data (pinned Lean,
+\ with all of Init: "Type mismatch", LeanForth's 221).
+T{ s" theorem t True := Nat explicit: x x fun end t" thm -> 119 }T
 T{ s" Nat explicit: x  x  fun  0 $  0 =" ran -> 139 }T
 \ 2. A head that is no name, no hole and no binder (a numeral applied):
 \ malformed (76); a binder node alone, outside a forall or fun, is no

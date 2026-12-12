@@ -38,9 +38,11 @@
 \   without it, or lf-elab-lambda-call, Lean's implicit lambda, not
 \   ported), an elaborated one taken as it is; either must then
 \   have that type (ensureArgType).
-\ - lf-elab-ensure ( e expected -- e outcome ), ensureHasType: isDefEq of
-\   e's type and the expected type (-1: none, ok); false is a coercion
-\   Lean would insert, not ported: 131 (plan FE4).
+\ - lf-elab-ensure ( e expected -- e outcome ), ensureHasType, is
+\   front/coerce.fs's: isDefEq of e's type and the expected type (-1:
+\   none, ok), else mkCoe: no coercion is Lean's type mismatch (an
+\   argument's the application type mismatch, 222), a coercion Lean
+\   would insert is not ported: 131 (plan FE4).
 \ - The holes (plan row TB2, batch 3b): lf-elab-hole+ ( mvar pos --
 \   outcome ) records one elab-term.fs made (registerMVarErrorHoleInfo);
 \   lf-elab-hole ( mvar -- pos arg? true | false ) finds it, arg? true
@@ -94,6 +96,7 @@ require ./whnf.fs
 require ./infer.fs
 require ./fun-info.fs
 require ./elab-pending.fs
+require ./coerce.fs
 
 begin-structure /ea
   field: ea-f          \ the application so far
@@ -306,15 +309,6 @@ defer lf-elab-lambda-call ( node expected frames cont -- ... frames next )
   ea ea-ftype @ lf-term-pi? if ea-pi? exit then
   ea-whnf dup ok? if drop ea-pi? else false swap then ;
 
-\ ---- ensureHasType.
-: ea-coerced ( e flag -- e outcome )
-  if outcome-ok else lfa-e-elab-coercion lf-elab-fail then ;
-: ea-against ( e expected -- e outcome )
-  over lf-infer lf-elab-meta ok-then? 0= if nip exit then
-  swap lf-elab-defeq lf-elab-meta ok-then? if ea-coerced then ;
-: lf-elab-ensure ( e expected -- e outcome )
-  dup 0< if drop outcome-ok else ea-against then ;
-
 \ ---- The instance metavariables (Lean's instMVars).
 : ea-insts# ( -- n ) ea ea-inst0 @ ea-insts slab-since ;
 : ea-inst ( k -- mvar ) ea ea-inst0 @ + ea-insts slab-at @ ;
@@ -490,8 +484,10 @@ defer lf-elab-lambda-call ( node expected frames cont -- ... frames next )
 defer ea-main ( frames -- ... frames next )
 : ea-step-done ( outcome frames -- frames next | -1 outcome frames 0 )
   over ok? if nip ['] ea-main else ea-fail then ;
+\ ensureArgType: an argument's type mismatch is Lean's application one.
+: ea-arg-fits ( e -- e outcome ) ea ea-dom @ lfa-e-elab-app-mismatch lf-elab-ensure-as ;
 : ea-added ( e outcome frames -- ... frames next )
-  >r ok-then? if ea ea-dom @ lf-elab-ensure ok-then? if ea-add then then r> ea-step-done ;
+  >r ok-then? if ea-arg-fits ok-then? if ea-add then then r> ea-step-done ;
 \ No argument left (processExplicitArg, App.lean:826-877): under @ no
 \ optParam or autoParam is filled, nor an eta argument made: finalize.
 : ea-no-arg-plain ( frames -- ... frames next )

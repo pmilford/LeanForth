@@ -17843,9 +17843,9 @@ quick = true
 
 [[fault]]
 id = "fe-defeq-arg-order"
-file = "src/front/elab-app.fs"
-old = '''  swap lf-elab-defeq lf-elab-meta ok-then? if ea-coerced then ;'''
-new = '''  lf-elab-defeq lf-elab-meta ok-then? if ea-coerced then ;'''
+file = "src/front/coerce.fs"
+old = '''outcome ) 2dup swap lf-elab-defeq lf-elab-meta ;'''
+new = '''outcome ) 2dup lf-elab-defeq lf-elab-meta ;'''
 test = "$GFORTH tests/front/elab.fs 2>&1 | grep -q 'all tests passed'"
 reason = "ensureHasType asks isDefEq expected type instead of Lean's isDefEq type expected: the metavariable assigned changes, C17's golden trace differs"
 

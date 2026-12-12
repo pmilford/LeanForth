@@ -58,6 +58,7 @@ require ../front/synth.fs
 \ declarations, by-exact's terms and #check (front/elab-decl.fs sets the
 \ reader's, the hand-over's and the tactics' hooks).
 require ../front/elab-pending.fs
+require ../front/coerce.fs
 require ../front/elab-app.fs
 require ../front/elab-term.fs
 require ../front/elab-binders.fs
