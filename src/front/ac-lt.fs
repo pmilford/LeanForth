@@ -42,8 +42,9 @@
 \ nested lt calls the call ends full, never a host stack overflow. The
 \ guard counts nested lt calls, not term depth (a level can nest more
 \ than one): measured, a left-nested sum or a projection chain against a
-\ small term ends full from about 190 deep, where pinned Lean answers, a
-\ lambda chain from 201 (review simp-b4 re-check R2).
+\ small term ends full from about 10 levels under the limit, where pinned
+\ Lean answers, a lambda chain one past it (review simp-b4 re-check R2;
+\ measured at a limit of 200: 190 and 201).
 \ Throws as meta-must.fs's words do. Untrusted: the order only chooses
 \ whether simp rewrites; the kernel checks the proof. State: the cell
 \ al-mode (the mode of the call under way), the cell al-depth (its lt
@@ -86,12 +87,15 @@ require ../present/print-analysis.fs
 /memo context-record: al-masks   \ each head's instance mask, for one call
 1 cells context-record: al-depth   \ lt calls under way, for one call
 \ Host stacks: an lt level holds at most about 12 return-stack cells (an
-\ application's argument loop); 200 levels fit Gforth's default return
-\ stack of 3968 cells with room for the callers, and jobs' workers are
+\ application's argument loop); 150 levels fit the default return stack
+\ of Gforth 1.0 (3968 cells) and of Gforth 0.7.3 with room for the
+\ callers (measured 2026-12-12 on 0.7.3, tests/front/ac-lt.fs: 165 pass,
+\ 180 overflow; 200, the value until then, failed the nightly run on
+\ 0.7.3), and jobs' workers are
 \ asked for that much (lib/context.fs's context-need). The count is of lt
 \ calls, not of term depth: sums and projection chains end full from
-\ about 190 deep, lambda chains from 201 (the header).
-200 constant al-depth-most
+\ about 10 levels under it, lambda chains from one past it (the header).
+150 constant al-depth-most
 64 al-depth-most 12 * context-need
 
 defer al-lt ( a b -- flag )
