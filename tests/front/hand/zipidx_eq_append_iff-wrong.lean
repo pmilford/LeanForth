@@ -9,10 +9,10 @@ theorem hand_zipIdx_eq_append_iff_wrong {α : Type u_1} {l₁ l₂ : List (α ×
     {k : Nat} :
     zipIdx l k = l₁ ++ l₂ ↔
       ∃ l₁' l₂', l = l₁' ++ l₂' ∧ l₁ = zipIdx l₁' k ∧ l₂ = zipIdx l₂' (k + l₁'.length) := by
-  rw [zipIdx_eq_zip_range', propext zip_eq_append_iff]
+  rw [zipIdx_eq_zip_range', zip_eq_append_iff]
   constructor
   · rintro ⟨ws, xs, ys, zs, h, rfl, h', rfl, rfl⟩
-    rw [propext range'_eq_append_iff] at h'
+    rw [range'_eq_append_iff] at h'
     obtain ⟨k, -, rfl, rfl⟩ := h'
     simp only [length_range'] at h
     obtain rfl := h

@@ -1,0 +1,11 @@
+\ A wrong twin (batch 9, task A; batch-c-wrong.lean): the ↔ rule's left
+\ side p is not in the goal r: Lean's 215 for the equation p = q.
+\ Lean: theorem w_ri (p q r : Prop) (h : p ↔ q) (hr : r) : r := by
+\         rw [h]
+theorem w_ri
+  Prop explicit: p  Prop explicit: q  Prop explicit: r
+  p q ↔ explicit: h  r explicit: hr
+  r
+:= by
+  by-rw[ ' h ]
+end w_ri

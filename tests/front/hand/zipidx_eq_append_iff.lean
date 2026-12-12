@@ -2,9 +2,9 @@
 -- 4.35.0's List.zipIdx_eq_append_iff (src/lean/Init/Data/List/Nat/Range.lean:399), under a
 -- name of its own so that it does not clash with Init's. Lean's source leaves α, l₁ and l₂ to
 -- auto-bound implicits; they are written here as Lean elaborates them
--- (#check @List.zipIdx_eq_append_iff): {α : Type u_1} {l₁ l₂ : List (α × Nat)}. One spelling
--- changed (2026-12-12; README.md says why): the two `↔` rewrite rules are given as `propext` of
--- them, the equation Lean's rewrite makes of them (Meta/Tactic/Rewrite.lean:96-100).
+-- (#check @List.zipIdx_eq_append_iff): {α : Type u_1} {l₁ l₂ : List (α × Nat)}. Otherwise
+-- Lean's text (its two `↔` rewrite rules, given as `propext` of them from 2026-12-12 until
+-- batch 9: README.md).
 -- Pinned Lean accepts it: lean tests/front/hand/zipidx_eq_append_iff.lean (exit 0).
 open List
 
@@ -12,10 +12,10 @@ theorem hand_zipIdx_eq_append_iff {α : Type u_1} {l₁ l₂ : List (α × Nat)}
     {k : Nat} :
     zipIdx l k = l₁ ++ l₂ ↔
       ∃ l₁' l₂', l = l₁' ++ l₂' ∧ l₁ = zipIdx l₁' k ∧ l₂ = zipIdx l₂' (k + l₁'.length) := by
-  rw [zipIdx_eq_zip_range', propext zip_eq_append_iff]
+  rw [zipIdx_eq_zip_range', zip_eq_append_iff]
   constructor
   · rintro ⟨ws, xs, ys, zs, h, rfl, h', rfl, rfl⟩
-    rw [propext range'_eq_append_iff] at h'
+    rw [range'_eq_append_iff] at h'
     obtain ⟨k, -, rfl, rfl⟩ := h'
     simp only [length_range'] at h
     obtain rfl := h

@@ -49,9 +49,6 @@
 \ lf-get-level ( type -- level outcome ): Lean's getLevel, the level u of
 \ the type's inferred type once whnfCore makes it Sort u, with the same
 \ outcomes (FE1g-3's by-sorry uses it, as Lean's mkSorry does);
-\ lf-whnf-firm? ( term -- flag outcome ): whether whnf's delta could go
-\ further than whnfCore's result (FE1g-4's by-intro asks); a refused
-\ decode of the head's declaration passed on.
 \ lf-meta-dec-level ( type -- level outcome ): Lean's getDecLevel
 \ (Meta/DecLevel.lean:57-76): the type's level (getLevel), its level
 \ metavariables instantiated and normalized (normalizeLevel), then
@@ -388,12 +385,6 @@ defer if-nested ( pi -- type outcome )
 : lf-infer ( term -- type outcome )
   lf-defeq-flags lf-meta-settings and 0= if if-run exit then
   ['] if-run if-defaults lf-meta-with ;
-\ Whether Lean's whnf would leave a term whnfCore made as it is: its head
-\ inert (a free variable, metavariable, sort or lambda) or a constant of
-\ the input that is no definition; false where delta might go on (a
-\ definition, or a constant the input does not hold); a head whose
-\ declaration could not be decoded passes that outcome on.
-: lf-whnf-firm? ( term -- flag outcome ) lf-meta-app-head if-firm ;
 \ Lean's getLevel (Meta/InferType.lean): the level u of a type's type,
 \ which whnf must make Sort u; the cases as inferForallType's above.
 : lf-get-level ( type -- level outcome )

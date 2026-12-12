@@ -32,3 +32,6 @@ theorem w_rp (a b : Nat) (h : a ≤ b) : a ≤ b := by
 theorem w_hg (a b : Nat) (h : a ≤ b) : a ≤ b := by
   have_goal k : b ≤ a
   exact h
+theorem w_hn (a b : Nat) : a ≤ b := by
+  have h := Nat.le_refl a
+  exact h

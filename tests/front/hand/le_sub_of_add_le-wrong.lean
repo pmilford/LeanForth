@@ -6,5 +6,5 @@ theorem hand_le_sub_of_add_le_wrong {a b c : Nat} (h : a + b ≤ c) : a ≤ c - 
   obtain ⟨d, hd⟩ := Nat.le.dest h
   apply Nat.le.intro
   have hd : a + d + b = c := by simp [Nat.add_comm, Nat.add_left_comm]
-  have hd : c - b = a + d := Nat.sub_eq_of_eq_add hd.symm
+  have hd := Nat.sub_eq_of_eq_add hd.symm
   exact hd.symm

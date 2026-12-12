@@ -51,8 +51,9 @@
 \       batch takes them, plan 9.4.8l B)
 \   lf-goal-intro-n ( goal names kinds n xs -- goal' )  MVarId.introN
 \       (Intro.lean:15 introNImp, :102 mkAuxNameImp, n binders): goal's
-\       type as stored, else instantiated, else through whnfCore, gives a
-\       pi n times; each binder becomes a hypothesis, a new free variable
+\       type as stored, else instantiated, else through whnf at the
+\       transparency in force (whnf.fs's lf-meta-whnf), gives a pi n
+\       times; each binder becomes a hypothesis, a new free variable
 \       of its domain (head-beta reduced), stored in the caller's cell at
 \       xs, its local pushed on the goal's context, named as the caller's
 \       cell at names says (0, Lean's _: the binder's own name, a when it
@@ -63,8 +64,7 @@
 \       opaque goal of the body (the variables put in, head-beta reduced)
 \       with goal's tag, and goal is assigned fun xs => ?n xs
 \       (telescope.fs's lf-mk-lambda-fvars). No pi is Lean's introN error
-\       94 with the goal, or 93 where whnf's delta might still make one
-\       (infer.fs's lf-whnf-firm?); not supported yet (99): a let
+\       94 with the goal; not supported yet (99): a let
 \       (mkLambdaFVars has no let case), and with kinds 0 a binder of no
 \       known kind (an instance one's local is a local instance when its
 \       type is a class). The current context is put back.
@@ -304,13 +304,11 @@ end-structure
 : mti-fill ( goal names kinds n xs -- goal )
   mti mti-xs ! mti mti-n ! mti mti-kinds ! mti mti-names ! dup mti mti-goal ! ;
 \ The binder: the type as it is, else instantiated, else put through
-\ whnfCore; no pi is Lean's introN error (94), or 93 where whnf's delta
-\ might still make one (infer.fs's lf-whnf-firm?).
+\ whnf at the transparency in force (Intro.lean:66-74: Not and Ne
+\ unfold at default, not at reducible); no pi is Lean's introN error (94).
 : mti-binding? ( t -- flag ) dup lf-term-pi? swap lf-let? or ;
-: mti-none ( t -- )
-  lf-whnf-firm? lf-must 0= if lf-unported then
-  mti mti-goal @ lfa-e-tac-no-intro lf-tac-ex ;
-: mti-reduced ( t -- pi ) lf-whnf-core lf-must dup lf-term-pi? if exit then dup mti-none ;
+: mti-none ( -- ) mti mti-goal @ lfa-e-tac-no-intro lf-tac-ex ;
+: mti-reduced ( t -- pi ) lf-meta-whnf lf-must dup lf-term-pi? 0= if mti-none then ;
 : mti-binder ( -- pi )
   mti mti-type @ dup mti-binding? if exit then lf-instantiate!
   dup mti-binding? if exit then mti-reduced ;

@@ -1,0 +1,40 @@
+\ intro through ¬ and ≠ (batch 9, task A; batch-c.lean): Lean's introN
+\ (Intro.lean:66-74) puts a goal that shows no binder through whnf at the
+\ transparency in force, which unfolds Not p to p → False and Ne a b to
+\ a = b → False at default (w-in-red.lf: not at reducible).
+\ Lean: theorem in_not (a b : Nat) (h : False) : ¬a = b := by
+\         intro k
+\         exact h
+theorem in_not
+  Nat explicit: a  Nat explicit: b
+  False explicit: h
+  a b = ¬
+:= by
+  by-intro: k
+  ' h by-exact
+end in_not
+
+\ Ne unfolds to Not, then to the function type.
+\ Lean: theorem in_ne (a b : Nat) (hab : a = b → False) : a ≠ b := by
+\         intro k
+\         exact hab k
+theorem in_ne
+  Nat explicit: a  Nat explicit: b
+  a b = False → explicit: hab
+  a b ≠
+:= by
+  by-intro: k
+  ' hab k $ by-exact
+end in_ne
+
+\ No name given: the binder's own, made inaccessible.
+\ Lean: theorem in_not_not (p : Prop) (hp : p) : ¬¬p := by
+\         intro
+\         contradiction
+theorem in_not_not
+  Prop explicit: p  p explicit: hp
+  p ¬ ¬
+:= by
+  by-intro[ ]
+  by-contradiction
+end in_not_not

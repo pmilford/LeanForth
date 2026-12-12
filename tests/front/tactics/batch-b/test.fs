@@ -80,6 +80,10 @@ T{ 1 step@ tac-shape @ tac-shape-decl = -> true }T
 T{ 1 1 arg@ syn-kind@ 2 step@ tac-kind @ -> syn-k-var tac-k-exact }T
 T{ hab s" ' h by-have ' this by-exact" tactic-ran -> 0 }T
 T{ 1 step@ tac-count @ 1 1 arg@ s" this" nm = -> 2 true }T
+\ by-have:= (batch 9, task A): e and the name given, have's action.
+T{ hab s" ' h by-have:= k ' k by-exact" tactic-ran -> 0 }T
+T{ 1 step@ tac-kind @ 1 step@ tac-count @ 1 1 arg@ s" k" nm = -> tac-k-have-named 2 true }T
+T{ 1 0 arg@ syn-kind@ 1 step@ tac-shape @ shape-names @ -> syn-k-var 1 }T
 T{ hab s" ' h by-revert by-intro: k ' k by-exact" tactic-ran -> 0 }T
 T{ 2 step@ tac-count @ 2 step@ tac-shape @ tac-shape-name = 3 step@ tac-kind @
    -> 1 true tac-k-exact }T
@@ -93,6 +97,12 @@ T{ hab s" ' h by-have: k" tactic-ran -> 86 }T
 T{ hab s" by-have" tactic-ran -> 86 }T
 T{ hab s" a b ≤ ' h by-have: _ ' h by-exact" tactic-ran -> 99 }T
 T{ 1 2 arg@ -> 0 }T
+lf-tac-forget
+T{ hab s" ' h by-have:=" tactic-ran -> 84 }T
+T{ hab s\" ' h by-have:=\n k ' k by-exact" tactic-ran -> 2 }T
+T{ hab s" by-have:= k" tactic-ran -> 86 }T
+T{ hab s" ' h by-have:= _ ' h by-exact" tactic-ran -> 99 }T
+T{ 1 1 arg@ -> 0 }T
 lf-tac-forget
 
 \ ---- telescope.fs: mkLetDecl, a let and a have.
@@ -240,6 +250,14 @@ T{ hab s" ' Nat.le_trans by-have ' h by-exact" tactic-ran -> 93 }T
 T{ hab s" ' h by-clear a b ≤ ' h by-have: k" tactic-ran -> 76 }T
 T{ hab s" ' h by-clear ' h by-have" tactic-ran -> 76 }T
 T{ s" a b ≤ explicit: h b a ≤" st s" ' h by-have ' this by-exact" tactic-ran -> 96 }T
+\ by-have:= through the text: a lemma applied, its type k's; k at a type
+\ the goal does not take (96); this unknown, the name being k (1, the
+\ reader's); a metavariable left open (93); a cleared hypothesis (76).
+T{ s" a a ≤" st s" ' Nat.le_refl a $ by-have:= k ' k by-exact" tactic-ran -> 0 }T
+T{ s" a b ≤ explicit: h b a ≤" st s" ' h by-have:= k ' k by-exact" tactic-ran -> 96 }T
+T{ hab s" ' h by-have:= k ' this by-exact" tactic-ran -> 1 }T
+T{ hab s" ' Nat.le_trans by-have:= k ' h by-exact" tactic-ran -> 93 }T
+T{ hab s" ' h by-clear ' h by-have:= k" tactic-ran -> 76 }T
 T{ hab s" Nat a by-let: x ' h by-exact" tactic-ran -> 0 }T
 T{ s" a a ≤" st s" Nat a by-let: x ' Nat.le_refl x $ by-exact" tactic-ran -> 0 }T
 T{ hab s" Nat ' h by-let: x" tactic-ran -> 96 }T

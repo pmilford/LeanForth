@@ -7,10 +7,10 @@
 \ first), intros of three binders (implicit, strict implicit, explicit:
 \ each local of its node's kind, named as its binder, inaccessible), of a
 \ binder with no name (a), of none (the goal itself, unassigned), the
-\ introN refusals: no binder (94 with the goal), a definition that might
-\ unfold (93), a let, an instance binder, a binder of no known kind (99);
-\ introN's binder through instantiation and through whnfCore (a
-\ beta-redex); 2. malformed input: an assigned goal (a fault, invalid);
+\ introN refusals: no binder (94 with the goal), a let, an instance
+\ binder, a binder of no known kind (99); introN's binder through
+\ instantiation, through whnfCore (a beta-redex) and through whnf's delta
+\ (¬ True); 2. malformed input: an assigned goal (a fault, invalid);
 \ 3. stack effects (each T{ }T checks the depth); 5. resources and 6.
 \ state: intros' cells and introN's frames given back after each refusal,
 \ the current context put back; 7. regression pins: kinds, names, flags.
@@ -95,9 +95,10 @@ lf-tac-forget
 T{ nat nat s" n" lf-binder-default pi-named goal 2 intro-code lf-author-code frames0?
    -> lf-author-throw 94 true }T
 lf-tac-forget
-\ ¬ True: no pi as it is, nor through whnfCore, and Not is a definition
-\ whose delta might give one (LeanForth's introN does not unfold it): 93.
-T{ not-p goal 1 intro-code frames0? -> -4205 true }T
+\ ¬ True: no pi as it is, nor through whnfCore; whnf unfolds Not at
+\ default, as Lean's introN does (batch 9, task A; until then 93):
+\ introduced, the goal False.
+T{ not-p goal 1 intro-code frames0? -> 0 true }T
 \ A beta-redex whose whnfCore is a pi: introduced.
 : beta-pi ( -- t ) prop 0 bvar 0 bvar s" h" lf-binder-default pi-named lf-term-lam lf-made!
   s" True" lf-mk-const0 lf-mk-app ;

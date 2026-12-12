@@ -11,7 +11,6 @@ theorem hand_add_lt_of_lt_sub
 := by
   b c ≤ by-have-by: hle                  \ have hle : b ≤ c := by
     ' Nat.ge_of_not_lt by-apply          \   apply Nat.ge_of_not_lt
-    c b < False → by-show                \   show c < b → False  (added: README.md)
     by-intro: hgt                        \   intro hgt
     ' Nat.not_lt_zero by-apply           \   apply Nat.not_lt_zero  (a dropped: README.md)
     by-rewrite[ ' Nat.le_of_lt hgt $ Nat.sub_eq_zero_of_le ] at[ h ]

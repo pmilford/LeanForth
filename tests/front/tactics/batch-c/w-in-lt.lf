@@ -1,0 +1,10 @@
+\ A wrong twin (batch 9, task A; batch-c-wrong.lean): whnf makes a < 1
+\ Nat.le (a + 1) 1, an inductive type, no binder: Lean's introN error, 94.
+\ Lean: theorem w_in_lt (a : Nat) : a < 1 := by
+\         intro h
+theorem w_in_lt
+  Nat explicit: a
+  a 1 <
+:= by
+  by-intro: h
+end w_in_lt

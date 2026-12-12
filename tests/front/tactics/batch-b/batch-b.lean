@@ -36,6 +36,16 @@ theorem hv_case (a b : Nat) (h1 : a ≤ b) (h2 : b ≤ a) : a ≤ b ∧ b ≤ a 
   have k : a ≤ b := h1
   exact k
   exact h2
+-- have h := e (have-named.lf; batch 9, task A).
+theorem hn_named (a b : Nat) (h : a ≤ b) : a ≤ b := by
+  have k := h
+  exact k
+theorem hn_lemma (a : Nat) : a ≤ a := by
+  have k := Nat.le_refl a
+  exact k
+theorem hn_unused (a : Nat) : a = a := by
+  have h := Nat.le_refl a
+  rfl
 theorem hg_goal (a b : Nat) (h : a ≤ b) : a ≤ b := by
   have_goal k : a ≤ b
   exact h
@@ -87,5 +97,6 @@ def dump (n : Name) : MetaM Unit := do
 
 #eval do
   for n in [``hv_named, ``hv_this, ``hv_type, ``hv_case, ``hg_goal, ``hg_unused, ``lt_basic,
-      ``lt_use, ``sf_basic, ``sf_shadow, ``rp_ge, ``rp_new] do
+      ``lt_use, ``sf_basic, ``sf_shadow, ``rp_ge, ``rp_new, ``hn_named, ``hn_lemma,
+      ``hn_unused] do
     dump n

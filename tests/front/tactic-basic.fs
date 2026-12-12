@@ -146,15 +146,17 @@ T{ s" by-intro: h by-sorry end t" proof nrun 0 part-goal h-goal compare -> outco
 T{ s" by-intro: h by-sorry end t" proof nrun 0 part-goal h-goal compare -> outcome-ok 0 }T
 
 \ ---- 1. intro with nothing to introduce: 94 at the word, Lean's goal
-\ after a blank line (t3's second intro); where whnf's delta might find a
-\ binder (a constant the Meta layer does not hold): 93.
+\ after a blank line (t3's second intro); also a constant the Meta layer
+\ does not hold, which whnf leaves as it is, as Lean's does
+\ (unfoldDefinition?'s getConstInfoNoEx?, Meta/WHNF.lean:915; batch 9,
+\ task A: until then 93).
 T{ s" by-intro: _ by-intro: _ end t" proof nrun err -> outcome-invalid 94 1 55 }T
 T{ token s" by-intro:" compare detail s\" \np : Prop\na✝ : p\n⊢ p" compare -> 0 0 }T
 ' just-p stating
 T{ s" by-intro: h end t" proof nrun err -> outcome-invalid 94 1 43 }T
 : true-p ( -- type ) p-prop s" True" 0 cst ;
 ' true-p stating
-T{ s" by-intro: h end t" proof nrun err -> outcome-unsupported 93 1 43 }T
+T{ s" by-intro: h end t" proof nrun err -> outcome-invalid 94 1 43 }T
 \ ---- 2. Not supported yet (99): the name rfl, a binder of no known kind,
 \ a let. An implicit, strict-implicit or instance-implicit binder (its
 \ local a local instance when its type is a class, statement slice D)

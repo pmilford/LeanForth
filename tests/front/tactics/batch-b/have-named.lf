@@ -1,0 +1,39 @@
+\ e by-have:= NAME (batch 9, task A; batch-b.lean): Lean's have h := e,
+\ e elaborated with no expected type and the hypothesis named as given
+\ (e by-have names it this).
+\ Lean: theorem hn_named (a b : Nat) (h : a ≤ b) : a ≤ b := by
+\         have k := h
+\         exact k
+theorem hn_named
+  Nat explicit: a  Nat explicit: b
+  a b ≤ explicit: h
+  a b ≤
+:= by
+  ' h by-have:= k
+  ' k by-exact
+end hn_named
+
+\ A lemma applied: k : a ≤ a, its type the lemma's.
+\ Lean: theorem hn_lemma (a : Nat) : a ≤ a := by
+\         have k := Nat.le_refl a
+\         exact k
+theorem hn_lemma
+  Nat explicit: a
+  a a ≤
+:= by
+  ' Nat.le_refl a $ by-have:= k
+  ' k by-exact
+end hn_lemma
+
+\ The hypothesis left unused (the smallest text of gap 10 in
+\ tests/front/hand/README.md).
+\ Lean: theorem hn_unused (a : Nat) : a = a := by
+\         have h := Nat.le_refl a
+\         rfl
+theorem hn_unused
+  Nat explicit: a
+  a a =
+:= by
+  ' Nat.le_refl a $ by-have:= h
+  by-rfl
+end hn_unused

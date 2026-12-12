@@ -602,6 +602,31 @@ lf-tac-forget
 T{ prop nat s" c" lf-binder-default pi-named goal-of names 0 2 intro-code lf-author-code frames0?
    -> lf-author-throw 94 true }T
 lf-tac-forget
+\ A type that shows no binder goes through whnf at the transparency in
+\ force (Intro.lean:66-74; batch 9, task A): Not True unfolds at default
+\ to True -> False (Not's binder, from the export, of a known kind), k :
+\ True and the goal False; at reducible Not stays (a plain definition):
+\ 94 with the goal; Not (Not True): k : Not True as it stands (only the
+\ binder is unfolded), the goal False; a second binder there: 94.
+: true-c ( -- t ) s" True" lf-mk-const0 ;
+: false-c ( -- t ) s" False" lf-mk-const0 ;
+s" k" lfa-intern s" j" lfa-intern names!
+true-c lf-mk-not goal-of names 0 1 xs2 lf-goal-intro-n constant g-not
+T{ g-not lf-goal-type false-c lf-meta-eqv made frames0? -> true true }T
+T{ g-not lf-goal-view 1 local-at dup lf-local-name s" k" name= swap lf-local-fvar lf-fvar-type true-c
+   lf-meta-eqv made -> true true }T
+T{ g-not lf-goal-view 1 local-at dup lf-local-binder swap lf-local-lent? -> lf-binder-default true }T
+true-c lf-mk-not lf-mk-not goal-of names 0 1 xs2 lf-goal-intro-n constant g-not2
+T{ g-not2 lf-goal-type false-c lf-meta-eqv made frames0? -> true true }T
+T{ g-not2 lf-goal-view 1 local-at lf-local-fvar lf-fvar-type true-c lf-mk-not lf-meta-eqv made -> true }T
+T{ true-c lf-mk-not lf-mk-not goal-of names 0 2 intro-code lf-author-code frames0?
+   -> lf-author-throw 94 true }T
+T{ s" ⊢ ¬¬True" detail-has? -> true }T
+lf-tac-forget
+: intro-red ( goal -- code ) names 0 1 ['] intro-code lf-with-reducible ;
+T{ true-c lf-mk-not goal-of intro-red lf-author-code frames0? -> lf-author-throw 94 true }T
+T{ s" ⊢ ¬True" detail-has? -> true }T
+lf-tac-forget
 \ checkedAssign: assigned; assigned again or a variable outside the
 \ context: 98 with the term, Lean's line and the goal; an open
 \ metavariable of the goal's own context: assigned, as Lean's
@@ -737,8 +762,8 @@ lf-tac-forget
 \ Lean's text: no occurrence 215, a motive not type correct 216 (pa : P
 \ b in @Eq (a = b) h h), a dependent one 217 (the term Eq.refl a, whose
 \ type holds a), no equality 218 (a value, a proof), a pattern that is a
-\ metavariable 219; symm (right to left, Lean's ←), its 215 and 219; not
-\ supported yet, 99: an Iff either way, an instance binder; an assigned
+\ metavariable 219; symm (right to left, Lean's ←), its 215 and 219; an
+\ Iff either way (propext); not supported yet, 99: an instance binder; an assigned
 \ goal invalid. Every frame and the current view put
 \ back. A rewrite inside an open frame of its own slab (a nested call)
 \ leaves the outer frame's fields as they were, also when it fails.
@@ -760,6 +785,11 @@ create rw-xs 1 cells allot
 nat s" x" binder constant fx-rw   fx-rw rw-xs !
 fx-rw nat-succ fb lf-mk-eq rw-xs 1 lf-mk-forall-fvars s" hs" binder constant fhs
 fa fb lf-mk-eq rw-xs 1 lf-mk-forall-fvars s" hu" binder constant fhu
+\ (Iff rules: hp : True <-> a = b, hw : forall x, x = b <-> True)
+: iff-of ( a b -- t ) s" Iff" lf-mk-const0 rot lf-mk-app swap lf-mk-app ;
+: ab ( -- t ) fa fb lf-mk-eq ;
+true-c ab iff-of s" hp" binder constant fhp
+fx-rw fb lf-mk-eq true-c iff-of rw-xs 1 lf-mk-forall-fvars s" hw" binder constant fhw
 \ (hq : ?T, ?T : ?S, ?S : Type: a rule whose type has no level known)
 type0 mv-natural lf-mvar-new made mv-natural lf-mvar-new made s" hq" binder constant fhq
 lf-mctx-view constant view-rw
@@ -816,11 +846,34 @@ lf-tac-forget
 T{ g-aa fhm rw-of lf-author-code rw-put-back? -> lf-author-throw 219 true }T
 T{ s" in this equality" detail-has? -> true }T
 lf-tac-forget
-\ 99: an Iff (True <-> True), either way, an instance binder ([x : Nat]
-\ -> a = b).
-T{ g-aa fhi rw-of lf-author-code rw-put-back? -> lf-author-throw 99 true }T
+\ An Iff as it stands (Rewrite.lean:96-100; batch 9, task A): the
+\ equation a = b proved by propext a b h (app-builder.fs's
+\ lf-mk-propext-app, Lean's mkApp3: made as it stands, so h may hold the
+\ rule's new metavariables or anything else). hp : True <-> a = b on
+\ True: a = b, the proof congrArg's with propext True (a = b) hp last, of
+\ type True = (a = b), no goal; right to left on a = b: True, Eq.symm of
+\ that propext last; hw : forall x, x = b <-> True on a = b: ?x assigned
+\ a, True, no goal; hi : True <-> True on a = a has no True: 215, either
+\ way.
+: propext-app? ( t -- flag ) 3 s" propext" lf-meta-app-of? ;
+: tp-typed? ( proof -- flag ) lf-infer! true-c ab lf-mk-eq lf-meta-eqv made ;
+T{ true-c ab fhp lf-mk-propext-app dup propext-app? swap tp-typed? -> true true }T
+T{ true-c ab fhp lf-mk-propext-app lf-term-second@ fhp = -> true }T
+T{ true-c prop mv-natural lf-mvar-new made fa lf-mk-propext-app propext-app? -> true }T
+true-c goal-of constant g-true
+ab goal-of constant g-ab
+\ (new proof goals as flags: the proof's last argument, its type, new)
+: tp-ltr ( new proof -- f1 f2 f3 )
+  dup lf-term-second@ propext-app? swap tp-typed? rot ab lf-meta-eqv made ;
+: tp-symm? ( h -- flag ) dup 4 s" Eq.symm" lf-meta-app-of? swap lf-term-second@ propext-app? and ;
+: tp-rtl ( new proof -- f1 f2 ) lf-term-second@ tp-symm? swap true-c lf-meta-eqv made ;
+T{ g-true fhp rw-target run-count rot rot tp-ltr rw-put-back? -> 0 true true true true }T
+T{ g-ab ab fhp true lf-goal-rewrite run-count rot rot tp-rtl rw-put-back? -> 0 true true true }T
+T{ g-ab fhw rw-target run-count nip swap true-c lf-meta-eqv made rw-put-back? -> 0 true true }T
+T{ g-aa fhi rw-of lf-author-code rw-put-back? -> lf-author-throw 215 true }T
+T{ s\" True\nin the target expression\n  a = a" detail-has? -> true }T
 lf-tac-forget
-T{ g-aa aa fhi true rw-code lf-author-code rw-put-back? -> lf-author-throw 99 true }T
+T{ g-aa aa fhi true rw-code lf-author-code rw-put-back? -> lf-author-throw 215 true }T
 lf-tac-forget
 \ symm (Lean's ←): b = b by h : a = b right to left is a = a, the proof
 \ congrArg's of (b = b) = (a = a) with Eq.symm h last (heq, its sides
@@ -838,6 +891,7 @@ lf-tac-forget
 T{ g-aa aa fhn true rw-code lf-author-code rw-put-back? -> lf-author-throw 219 true }T
 T{ s" = b" detail-has? s" in this equality" detail-has? -> true true }T
 lf-tac-forget
+\ 99: an instance binder ([x : Nat] -> a = b).
 T{ g-aa fhx rw-of lf-author-code rw-put-back? -> lf-author-throw 99 true }T
 lf-tac-forget
 \ An assigned goal: invalid.

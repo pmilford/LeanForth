@@ -13,7 +13,7 @@ theorem hand_le_sub_of_add_le
   a d + b + c = by-have-by: hd           \ have hd : a + d + b = c := by
     by-simp[ ' hd <- ' Nat.add_comm ' Nat.add_left_comm ]
   by-end                                 \   simp [← hd, Nat.add_comm, Nat.add_left_comm]
-  c b - a d + =  hd Eq.symm Nat.sub_eq_of_eq_add  by-have: hd
-                                         \ have hd : c - b = a + d := Nat.sub_eq_of_eq_add hd.symm
+  hd Eq.symm Nat.sub_eq_of_eq_add  by-have:= hd
+                                         \ have hd := Nat.sub_eq_of_eq_add hd.symm
   hd Eq.symm by-exact                    \ exact hd.symm
 end hand_le_sub_of_add_le

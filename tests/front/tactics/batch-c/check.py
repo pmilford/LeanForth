@@ -7,7 +7,9 @@ rewrite.fs, by-cases.fs, symm.fs and repeat.fs): the harness and its usage are
 tests/front/tactics/tactic_check.py's, against decide's slice of Init (tests/front/
 decide-slice.ndjson, as batch-a's), with this batch's own Lean twins (batch-c.lean,
 batch-c-wrong.lean: Batteries' exacts, by_contra and absurd copied) and golden (batch-c.golden).
-A theorem over Classical.propDecidable or Classical.byContradiction names its axioms."""
+A theorem over Classical.propDecidable or Classical.byContradiction names its axioms, and so
+does one rewriting with an ↔ rule (rw-iff.lf, batch 9 task A: propext); intro-not.lf is intro
+through ¬ and ≠ (whnf, batch 9 task A)."""
 import pathlib
 import sys
 
@@ -31,13 +33,18 @@ FILES = [(D + "rw.lf", ["rs_hyp", "rs_lemma", "rs_two", "rs_rewrite"]),
          (D + "contra.lf", ["bk_not", "bk_dec", "bk_classical" + CLASSICAL, "bk_ne"]),
          (D + "symm.lf", ["sy_eq", "sy_iff", "sy_ne", "sy_and", "sy_heq"]),
          (D + "intros.lf", ["ai_two", "ai_nested", "ai_all", "nx_basic", "nx_name"]),
-         (D + "x-ra-le.lf", ["x_ra_le"])]
+         (D + "x-ra-le.lf", ["x_ra_le"]),
+         (D + "rw-iff.lf", [n + "=propext" for n in ["ri_le", "ri_iff", "ri_symm", "ri_at",
+                                                     "ri_binders", "ri_rwa"]]),
+         (D + "intro-not.lf", ["in_not", "in_ne", "in_not_not"])]
 
 
 def mismatch(term, has, want):
     return f"  {term}\nhas type\n  {has}\nbut is expected to have type\n  {want}"
 
 
+NO_BINDERS = ("Tactic `introN` failed: There are no additional binders or `let` bindings in the "
+              "goal to introduce")
 # (215's first line ends, in LeanForth's, with the rule's place: the pattern is matched instead)
 WRONG = [(D + "w-rs.lf", 215, "  b", "in the target expression\n  a + 0 = a"),
          (D + "w-ra.lf", 381, "Tactic `assumption` failed",
@@ -48,9 +55,11 @@ WRONG = [(D + "w-rs.lf", 215, "  b", "in the target expression\n  a + 0 = a"),
          (D + "w-bk.lf", 96, "Type mismatch", mismatch("h", "a ≤ b", "False")),
          (D + "w-sy.lf", 451, "Symmetry lemmas only apply to binary relations, not", "  ¬a ≤ b"),
          (D + "w-ai.lf", 96, "Type mismatch", mismatch("h2", "b ≤ a", "a ≤ b")),
-         (D + "w-nx.lf", 96, "Type mismatch", mismatch("h2", "b ≤ a", "a ≤ b"))]
-UNSUPPORTED = [(D + "x-rs-iff.lf", 99, "not supported yet: this case of the tactic"),
-               (D + "x-bc-type.lf", 99, "not supported yet: this case of the tactic"),
+         (D + "w-nx.lf", 96, "Type mismatch", mismatch("h2", "b ≤ a", "a ≤ b")),
+         (D + "w-ri.lf", 215, "  p", "in the target expression\n  r"),
+         (D + "w-in-lt.lf", 94, NO_BINDERS, "\na : Nat\n⊢ a < 1"),
+         (D + "w-in-red.lf", 94, NO_BINDERS, "\na b : Nat\nhab : a = b → False\n⊢ a ≠ b")]
+UNSUPPORTED = [(D + "x-bc-type.lf", 99, "not supported yet: this case of the tactic"),
                (D + "x-bc-imp.lf", 93, "not supported yet: a type inference"),
                (D + "x-sy-le.lf", 99, "not supported yet: this case of the tactic")]
 

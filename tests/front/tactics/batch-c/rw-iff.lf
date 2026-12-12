@@ -1,0 +1,81 @@
+\ rw with an ↔ rule (batch 9, task A; batch-c.lean): Lean's
+\ MVarId.rewrite (Rewrite.lean:96-100) makes the rule h : a ↔ b the
+\ equation a = b proved by propext a b h, so each theorem reports the
+\ axiom propext. Until batch 9 the first was error 99 (x-rs-iff.lf).
+\ Lean: theorem ri_le (a b : Nat) (h : a ≤ b ↔ b ≤ a) (h2 : a ≤ b) : b ≤ a := by
+\         rw [← h]
+\         exact h2
+theorem ri_le
+  Nat explicit: a  Nat explicit: b
+  a b ≤ b a ≤ ↔ explicit: h  a b ≤ explicit: h2
+  b a ≤
+:= by
+  by-rw[ ' h <- ]
+  ' h2 by-exact
+end ri_le
+
+\ Left to right on the goal.
+\ Lean: theorem ri_iff (p q : Prop) (h : p ↔ q) (hq : q) : p := by
+\         rw [h]
+\         exact hq
+theorem ri_iff
+  Prop explicit: p  Prop explicit: q
+  p q ↔ explicit: h  q explicit: hq
+  p
+:= by
+  by-rw[ ' h ]
+  ' hq by-exact
+end ri_iff
+
+\ Right to left: Eq.symm of the propext proof.
+\ Lean: theorem ri_symm (p q : Prop) (h : p ↔ q) (hp : p) : q := by
+\         rw [← h]
+\         exact hp
+theorem ri_symm
+  Prop explicit: p  Prop explicit: q
+  p q ↔ explicit: h  p explicit: hp
+  q
+:= by
+  by-rw[ ' h <- ]
+  ' hp by-exact
+end ri_symm
+
+\ At a hypothesis.
+\ Lean: theorem ri_at (p q : Prop) (h : p ↔ q) (hp : p) : q := by
+\         rw [h] at hp
+\         exact hp
+theorem ri_at
+  Prop explicit: p  Prop explicit: q
+  p q ↔ explicit: h  p explicit: hp
+  q
+:= by
+  by-rw[ ' h ] at[ hp ]
+  ' hp by-exact
+end ri_at
+
+\ Under a binder: the rule's n a new metavariable, which the pattern
+\ ?n = a assigns (a = a to a = b); propext applied to it as it stands.
+\ Lean: theorem ri_binders (a b : Nat) (h : ∀ n : Nat, n = a ↔ n = b) (hb : a = b) :
+\           a = a := by
+\         rw [h]
+\         exact hb
+theorem ri_binders
+  Nat explicit: a  Nat explicit: b
+  Nat explicit: n  n a = n b = ↔ ∀ explicit: h
+  a b = explicit: hb
+  a a =
+:= by
+  by-rw[ ' h ]
+  ' hb by-exact
+end ri_binders
+
+\ rwa: the rewritten goal closed by assumption.
+\ Lean: theorem ri_rwa (p q : Prop) (h : p ↔ q) (hq : q) : p := by
+\         rwa [h]
+theorem ri_rwa
+  Prop explicit: p  Prop explicit: q
+  p q ↔ explicit: h  q explicit: hq
+  p
+:= by
+  by-rwa[ ' h ]
+end ri_rwa

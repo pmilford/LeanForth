@@ -188,6 +188,35 @@ theorem nx_name (a b : Nat) (h : a ≤ b) : a ≤ b := by
 theorem x_ra_le (a b c : Nat) (h : a = b) (h2 : b ≤ c) : a ≤ c := by
   rwa [h]
 
+-- rw with an ↔ rule (rw-iff.lf; batch 9, task A: propext) and intro through ¬ and ≠
+-- (intro-not.lf: whnf).
+theorem ri_le (a b : Nat) (h : a ≤ b ↔ b ≤ a) (h2 : a ≤ b) : b ≤ a := by
+  rw [← h]
+  exact h2
+theorem ri_iff (p q : Prop) (h : p ↔ q) (hq : q) : p := by
+  rw [h]
+  exact hq
+theorem ri_symm (p q : Prop) (h : p ↔ q) (hp : p) : q := by
+  rw [← h]
+  exact hp
+theorem ri_at (p q : Prop) (h : p ↔ q) (hp : p) : q := by
+  rw [h] at hp
+  exact hp
+theorem ri_binders (a b : Nat) (h : ∀ n : Nat, n = a ↔ n = b) (hb : a = b) : a = a := by
+  rw [h]
+  exact hb
+theorem ri_rwa (p q : Prop) (h : p ↔ q) (hq : q) : p := by
+  rwa [h]
+theorem in_not (a b : Nat) (h : False) : ¬a = b := by
+  intro k
+  exact h
+theorem in_ne (a b : Nat) (hab : a = b → False) : a ≠ b := by
+  intro k
+  exact hab k
+theorem in_not_not (p : Prop) (hp : p) : ¬¬p := by
+  intro
+  contradiction
+
 def pl (l : Level) : String := match l.toNat with
   | some n => toString n
   | none => "?l"
@@ -215,5 +244,6 @@ def dump (n : Name) : MetaM Unit := do
       ``bc_and_local, ``bc_and_none, ``bc_or, ``bc_not_and, ``bc_atom, ``bc_atom_local,
       ``bc_and_eq, ``r_decide_in_p, ``w_ite, ``w_ite_after, ``s_pi_and, ``bk_not,
       ``bk_dec, ``bk_classical, ``bk_ne, ``sy_eq, ``sy_iff, ``sy_ne, ``sy_and, ``sy_heq,
-      ``ai_two, ``ai_nested, ``ai_all, ``nx_basic, ``nx_name, ``x_ra_le] do
+      ``ai_two, ``ai_nested, ``ai_all, ``nx_basic, ``nx_name, ``x_ra_le, ``ri_le, ``ri_iff,
+      ``ri_symm, ``ri_at, ``ri_binders, ``ri_rwa, ``in_not, ``in_ne, ``in_not_not] do
     dump n

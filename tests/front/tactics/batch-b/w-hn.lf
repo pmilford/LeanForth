@@ -1,0 +1,13 @@
+\ A wrong twin (batch 9, task A; batch-b-wrong.lean): h is the
+\ hypothesis have h := ... names, of type a ≤ a, which the goal a ≤ b
+\ does not take: 96.
+\ Lean: theorem w_hn (a b : Nat) : a ≤ b := by
+\         have h := Nat.le_refl a
+\         exact h
+theorem w_hn
+  Nat explicit: a  Nat explicit: b
+  a b ≤
+:= by
+  ' Nat.le_refl a $ by-have:= h
+  ' h by-exact
+end w_hn

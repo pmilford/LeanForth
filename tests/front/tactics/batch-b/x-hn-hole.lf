@@ -1,0 +1,13 @@
+\ Not supported yet (batch 9, task A): have _ := h, Lean's inaccessible
+\ hypothesis, is 99 (exit 2), never accepted, as by-have: _ is.
+\ Lean: theorem x_hn_hole (a b : Nat) (h : a ≤ b) : a ≤ b := by
+\         have _ := h
+\         exact h
+theorem x_hn_hole
+  Nat explicit: a  Nat explicit: b
+  a b ≤ explicit: h
+  a b ≤
+:= by
+  ' h by-have:= _
+  ' h by-exact
+end x_hn_hole

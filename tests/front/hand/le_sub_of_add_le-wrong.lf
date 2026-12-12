@@ -12,6 +12,6 @@ theorem hand_le_sub_of_add_le_wrong
   ' h Nat.le.dest by-obtain[ << d hd >> ]
   ' Nat.le.intro by-apply
   a d + b + c = by-have-by: hd  by-simp[ ' Nat.add_comm ' Nat.add_left_comm ]  by-end
-  c b - a d + =  hd Eq.symm Nat.sub_eq_of_eq_add  by-have: hd
+  hd Eq.symm Nat.sub_eq_of_eq_add  by-have:= hd
   hd Eq.symm by-exact
 end hand_le_sub_of_add_le_wrong

@@ -11,16 +11,30 @@ checks the hand-written `.lf` text and hands the resulting term to its
 kernel, which checks it; a run that stops shows what the front end cannot
 do yet.
 
-| Proof | Lean | Tactic steps | Result (2026-12-12, round 2) |
+| Proof | Lean | Tactic steps | Result (2026-12-12, batch 9 task A) |
 |---|---|---|---|
-| `zipidx_eq_append_iff.lf` | `List.zipIdx_eq_append_iff`, Init/Data/List/Nat/Range.lean:399 | 13 | accepted; axioms propext, Quot.sound; term equal to Lean's |
-| `le_sub_of_add_le.lf` | `Nat.le_sub_of_add_le`, Init/Data/Nat/Basic.lean:1079 | 5 (and the simp of its have) | accepted; axioms propext; term equal to Lean's |
-| `add_lt_of_lt_sub.lf` | `Nat.add_lt_of_lt_sub`, Init/Data/Nat/Basic.lean:1087 | 10 (Lean's 9 and a show) | accepted; axioms propext; term equal to Lean's |
-| `findidx_lt_length.lf` | `List.findIdx_lt_length`, Init/Data/List/Find.lean:615 | 5 (9 rewrites and simp rules); uses `@ NAME` | accepted; axioms propext, Classical.choice, Quot.sound; term equal to Lean's but for two helper names |
+| `zipidx_eq_append_iff.lf` | `List.zipIdx_eq_append_iff`, Init/Data/List/Nat/Range.lean:399 | 13 | accepted; axioms propext, Quot.sound; term equal to Lean's (round 2) |
+| `le_sub_of_add_le.lf` | `Nat.le_sub_of_add_le`, Init/Data/Nat/Basic.lean:1079 | 5 (and the simp of its have) | accepted; axioms propext; term equal to Lean's (round 2) |
+| `add_lt_of_lt_sub.lf` | `Nat.add_lt_of_lt_sub`, Init/Data/Nat/Basic.lean:1087 | 9 | accepted; axioms propext; term equal to Lean's (round 2, with a show) |
+| `findidx_lt_length.lf` | `List.findIdx_lt_length`, Init/Data/List/Find.lean:615 | 5 (9 rewrites and simp rules); uses `@ NAME` | accepted; axioms propext, Classical.choice, Quot.sound; term equal to Lean's but for two helper names (round 2) |
 | `add_sub_of_le.lf` | `Nat.add_sub_of_le`, Init/Data/Nat/Basic.lean:980 | 8 | stops: error 133 at its last rewrite (exit 2) |
 
 Each wrong twin is refused by both (exit 4 here, exit 1 from Lean), with
 the same message.
+
+**Batch 9, task A** (2026-12-12): `rw` with an `↔` rule, `intro` on `¬p`
+and `have h := e` (`e by-have:= h`) are ported (gaps 1, 3 and 10), so the
+texts went back to Lean's own spelling where those gaps had changed it:
+the `↔` rewrite rules of zipidx_eq_append_iff and findidx_lt_length are
+plain again (no `propext`), le_sub_of_add_le's second `have hd` states no
+type, and add_lt_of_lt_sub has no `show`. All four were run again with
+the command below: each accepted with the same axioms as before, each
+wrong twin refused (exit 4), and pinned Lean accepts each `.lean` text
+and refuses each wrong twin with the same message. The terms were not
+compared again (gaps, 9): those of round 2 were compared with the old
+spellings, and Lean's rewrite makes of an `↔` rule exactly the `propext`
+proof the old spelling wrote (Rewrite.lean:96-100), as LeanForth's does
+now.
 
 ## How to run
 
@@ -69,24 +83,18 @@ pinned Lean's node for node. Wrong twin: the third witness of the second
 case is `range' k l₂'.length`; both refuse it with "unsolved goals", case
 mpr, the same goal left (error 89 at the closing `}`).
 
-What changed: two rewrite rules that are `↔` theorems are written
-`propext` of the theorem, in both texts: line 24,
-`by-rw[ ' List.zipIdx_eq_zip_range'  ' List.zip_eq_append_iff propext ]`
-(Lean `rw [zipIdx_eq_zip_range', propext zip_eq_append_iff]`), and line
-29, `' List.range'_eq_append_iff propext` (Lean `rw [propext
-range'_eq_append_iff] at h'`). Why: before the change it stopped at line
-24 with `error 99 at line:col 24:3 (token by-rw[): not supported yet: this
-case of the tactic`, the second place 24:40, `' List.zip_eq_append_iff`.
-The missing case is the `↔` rule of `MVarId.rewrite`: when the rule's type
-is no equation but `a ↔ b`, Lean's `Lean.MVarId.rewrite`
+Its two rewrite rules that are `↔` theorems are written as Lean writes
+them since batch 9: line 24, `by-rw[ ' List.zipIdx_eq_zip_range'
+' List.zip_eq_append_iff ]` (Lean `rw [zipIdx_eq_zip_range',
+zip_eq_append_iff]`), and line 29, `' List.range'_eq_append_iff` (Lean
+`rw [range'_eq_append_iff] at h'`). From round 2 until batch 9 both texts
+wrote them `propext` of the theorem, because LeanForth stopped at line 24
+with error 99 (not supported yet): Lean's `Lean.MVarId.rewrite`
 (Lean/Meta/Tactic/Rewrite.lean:96-100, `match heqType.iff? with | some
 (lhs, rhs) => ... mkApp3 (mkConst ``propext) lhs rhs heq`) makes the
-equation `a = b` with the proof `propext heq` and rewrites with that;
-`src/front/meta-tactic/rewrite.fs` lists it as "Not supported yet (99,
-slice LA): an Iff (propext), either way". Writing `propext h` hands
-rewrite the same equation and the same proof term, which is why the term
-is still Lean's own, and Lean accepts both spellings. With that the
-whole proof runs: constructor, both rintro patterns with `rfl`, rw at,
+equation `a = b` of an `a ↔ b` rule, with the proof `propext heq`;
+`src/front/meta-tactic/rewrite.fs` now does the same (gaps, 1). With that
+the whole proof runs: constructor, both rintro patterns with `rfl`, rw at,
 obtain with `-` and `rfl`, simp only at, refine with `?_`, simp with
 lemmas and the default simp set.
 
@@ -123,9 +131,10 @@ What changed, in both texts (each spelling accepted by Lean):
   `Nat.le.intro` ("how many arguments the name takes depends on unfolding
   its type"): its conclusion `n ≤ m` is headed by `LE.le`, a definition
   (gaps, 2).
-- `have hd := Nat.sub_eq_of_eq_add hd.symm` states its type, `have hd : c
-  - b = a + d := ...`: `by-have:` takes a type and `by-have` alone names
-  the hypothesis `this` (gaps, 10).
+- `have hd := Nat.sub_eq_of_eq_add hd.symm` is written as Lean writes it
+  since batch 9, `hd Eq.symm Nat.sub_eq_of_eq_add by-have:= hd`; until
+  then it stated its type, `have hd : c - b = a + d := ...`, as `by-have:`
+  takes a type and `by-have` alone names the hypothesis `this` (gaps, 10).
 
 The steps: obtain, apply, have by simp with `← hd` and the commutativity
 lemmas, have, exact.
@@ -136,19 +145,22 @@ lemmas, have, exact.
 a + b < c.
 
 **Accepted**: `hand_add_lt_of_lt_sub: accepted`; axioms propext, Lean's
-the same. Type and value equal pinned Lean's node for node. Wrong twin:
-the inner `have` starts with `apply Nat.le_of_lt`; both refuse it at the
-`show`, "'show' tactic failed, pattern c < b → False is not
-definitionally equal to target b < c" (error 444).
+the same. Type and value equal pinned Lean's node for node (round 2, with
+the `show` below). Wrong twin: the inner `have` starts with `apply
+Nat.le_of_lt`, so the goal is `b < c`, which whnf unfolds to `Nat.le (b +
+1) c`; both refuse the `intro` that follows, "Tactic `introN` failed:
+There are no additional binders or `let` bindings in the goal to
+introduce" (error 94; until batch 9 the twin kept the `show` and both
+refused it there, error 444).
 
 Library theorems concluding `≤`, `<` or `¬` take their arguments through
 `'` and `$` (`' Nat.le_of_lt hgt $`, `' Nat.add_le_of_le_sub hle $ h $`):
 the bare name with arguments is error 73 (gaps, 2). What changed, in both
 texts (each spelling accepted by Lean), with the refusal each answers:
-- `show c < b → False` is added before `intro hgt`. Without it `intro hgt`
-  on the goal `¬c < b` stops with error 93 at `by-intro:` ("a type
-  inference, reduction or let binder the tactic needs"): Lean's intro
-  unfolds `¬` to find the binder (gaps, 3).
+- Until batch 9 `show c < b → False` was added before `intro hgt`:
+  without it `intro hgt` on the goal `¬c < b` stopped with error 93 at
+  `by-intro:`, where Lean's intro unfolds `¬` to find the binder (gaps,
+  3). Since batch 9 the text has no `show`, as Lean's.
 - `apply Nat.not_lt_zero a` is `apply Nat.not_lt_zero`, its `n` fixed by
   `exact h`. `' Nat.not_lt_zero a $ by-apply` stops with error 136 at
   `by-apply` ("a binder whose kind the declaration's type does not give"):
@@ -160,8 +172,8 @@ texts (each spelling accepted by Lean), with the refusal each answers:
   open, stops with error 93 at `by-rw[` (the goal printed `0 < 0`), where
   Lean's rfl fails there and is undone (gaps, 5).
 
-The steps: have by (apply, show, intro, apply, rewrite at, exact), have,
-simp with a lemma at the hypothesis, exact.
+The steps: have by (apply, intro, apply, rewrite at, exact), have, simp
+with a lemma at the hypothesis, exact.
 
 ### findidx_lt_length
 
@@ -183,12 +195,13 @@ What changed, in both texts (each spelling accepted by Lean):
 - α is written as Lean elaborates the auto-bound implicit,
   `{α : Type u_1}`; `∃ x ∈ xs, p x` is its expansion `∃ x, x ∈ xs ∧ p x =
   true`.
-- Every `↔` rewrite rule is `propext` of it, as in zipidx_eq_append_iff
-  (gaps, 1): `← propext this`, `propext Nat.not_lt`, `propext
-  findIdx_eq_length`, `propext not_exists`.
-- `← Decidable.not_iff_not` is `← propext (@Decidable.not_iff_not _ _ _
-  (Classical.propDecidable _))`, the second instance given
-  (`_ _ _  _ Classical.propDecidable  @ Decidable.not_iff_not propext <-`).
+- Every `↔` rewrite rule is written as Lean writes it since batch 9
+  (`← this`, `Nat.not_lt`, `findIdx_eq_length`, `not_exists`); from round
+  2 until then each was `propext` of it, as in zipidx_eq_append_iff
+  (gaps, 1).
+- `← Decidable.not_iff_not` is `← @Decidable.not_iff_not _ _ _
+  (Classical.propDecidable _)`, the second instance given
+  (`_ _ _  _ Classical.propDecidable  @ Decidable.not_iff_not <-`).
   With both instances left to instance search it stops with error 117 at
   `by-rw[` ("an instance problem whose type is a function type"): Lean
   finds `Decidable (∃ x ∈ xs, p x)` as `List.decidableBEx`, whose
@@ -255,18 +268,23 @@ end hand_find?_flatten_eq_some_iff
 
 Each is a candidate plan row; the smallest Lean text shows it (pinned
 Lean accepts each; the LeanForth translation of 1-4, 7 and 8 was run on
-2026-12-12 and stops with the code given).
+2026-12-12 and stops with the code given). Gaps 1, 3 and 10 are closed
+by batch 9, task A.
 
-1. **rw with an `↔` rule** (error 99 at `by-rw[`): Lean's
+1. **rw with an `↔` rule** (was error 99 at `by-rw[`): Lean's
    `MVarId.rewrite` rewrites with `propext h` (Rewrite.lean:96-100).
    `example (p q : Prop) (h : p ↔ q) (hq : q) : p := by rw [h]; exact hq`.
+   Closed by batch 9: its translation is accepted (axioms propext).
 2. **A library name with arguments whose conclusion is headed by a
    definition** (`≤`, `<`, `≠`, `¬`; error 73, by name and after `@`):
    Lean's elabAppArgs takes the arguments given and needs no count.
    `example (a b : Nat) (h : a < b) : a ≤ b := Nat.le_of_lt h`.
-3. **intro on `¬p`** (error 93 at `by-intro:`): Lean's intro unfolds the
-   target to find a binder.
+3. **intro on `¬p`** (was error 93 at `by-intro:`): Lean's intro unfolds
+   the target to find a binder (whnf, Intro.lean:66-74).
    `example (a : Nat) : ¬ a < 0 := by intro h; exact Nat.not_lt_zero a h`.
+   Closed by batch 9: the intro runs; the translation then stops at its
+   `exact`, `' Nat.not_lt_zero a h $ by-exact`, with error 87 ("how many
+   values a hypothesis takes is known when tactics run"), exit 2.
 4. **An application whose type unfolds to a function type** (error 136):
    `example (a : Nat) (h : a < 0) : False := Nat.not_lt_zero a h`.
 5. **rw's closing `try (with_reducible rfl)` on a goal with an open
@@ -291,6 +309,7 @@ Lean accepts each; the LeanForth translation of 1-4, 7 and 8 was run on
 10. **`have h := e` with a name and no type**: `by-have` names the
     hypothesis `this`, `by-have: h` takes a type (`_` is 99).
     `example (a : Nat) : a = a := by have h := Nat.le_refl a; rfl`.
+    Closed by batch 9: `e by-have:= h`; the translation is accepted.
 11. **Helper theorem names**: LeanForth names the helper theorems of a
     `simp only [..] at h` with `↔` lemmas `THM._simp_1_1`, `_simp_1_2`;
     Lean `THM._simp_1`, `_simp_2` (findidx_lt_length; the terms are

@@ -38,3 +38,12 @@
 {"tactic_steps":{"axioms":[],"cut":false,"declaration":"rp_new","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
 {"goal_before":"a b : Nat\nh : a ≤ b\n⊢ a ≤ b","goals_after":["a b : Nat\nh k : a ≤ b\n⊢ a ≤ b"],"parent":0,"source":"78:15","step":1,"tactic":"replace","word":"by-replace:"}
 {"goal_before":"a b : Nat\nh k : a ≤ b\n⊢ a ≤ b","goals_after":[],"parent":0,"source":"79:7","step":2,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"hn_named","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"a b : Nat\nh : a ≤ b\n⊢ a ≤ b","goals_after":["a b : Nat\nh k : a ≤ b\n⊢ a ≤ b"],"parent":0,"source":"12:7","step":1,"tactic":"have","word":"by-have:="}
+{"goal_before":"a b : Nat\nh k : a ≤ b\n⊢ a ≤ b","goals_after":[],"parent":0,"source":"13:7","step":2,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"hn_lemma","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"a : Nat\n⊢ a ≤ a","goals_after":["a : Nat\nk : a ≤ a\n⊢ a ≤ a"],"parent":0,"source":"24:21","step":1,"tactic":"have","word":"by-have:="}
+{"goal_before":"a : Nat\nk : a ≤ a\n⊢ a ≤ a","goals_after":[],"parent":0,"source":"25:7","step":2,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"hn_unused","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"a : Nat\n⊢ a = a","goals_after":["a : Nat\nh : a ≤ a\n⊢ a = a"],"parent":0,"source":"37:21","step":1,"tactic":"have","word":"by-have:="}
+{"goal_before":"a : Nat\nh : a ≤ a\n⊢ a = a","goals_after":[],"parent":0,"source":"38:3","step":2,"tactic":"rfl","word":"by-rfl"}

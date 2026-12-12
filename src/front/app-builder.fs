@@ -96,6 +96,10 @@
 \       LE.le.{0} Nat instLENat x y, LT.lt.{0} Nat instLTNat x y, Eq.{1}
 \       Nat x y, made as they stand (no type checked)
 \   lf-mk-propext ( h -- h' )             mkPropExt (602): mkAppM propext #[h]
+\   lf-mk-propext-app ( a b h -- e )      mkApp3 (mkConst propext) a b h, no
+\                                         check (MVarId.rewrite's Iff rule,
+\                                         Rewrite.lean:99; h may hold open
+\                                         metavariables, which mkAppM refuses)
 \   lf-mk-iff-of-eq ( h -- h' )           mkIffOfEq (738): h' of propext _ _ h',
 \                                         else mkAppM Iff.of_eq #[h]
 \   lf-eq? ( t -- α a b true | false )    Expr.eq?: Eq α a b's arguments
@@ -440,6 +444,9 @@ end-structure
 \ mkPropExt (602) and mkIffOfEq (738): mkAppM, the second but for its
 \ shortcut, the Iff proof inside propext _ _ h'.
 : lf-mk-propext ( h -- h' ) s" propext" abl-app-m1 ;
+\ mkApp3 (mkConst propext) a b h, as it stands (Rewrite.lean:99): no
+\ type inferred, so h may hold open metavariables, as rw's rule does.
+: lf-mk-propext-app ( a b h -- e ) 3 s" propext" lf-mk-const0 lf-mk-apply ;
 : lf-mk-iff-of-eq ( h -- h' )
   dup 3 s" propext" lf-meta-app-of?
   if lf-term-second@ else s" Iff.of_eq" abl-app-m1 then ;

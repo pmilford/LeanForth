@@ -1,0 +1,91 @@
+# Planted faults of batch 9, task A (rw with an Iff rule: src/front/app-builder.fs's
+# lf-mk-propext-app and src/front/meta-tactic/rewrite.fs's mrw-iff; intro through whnf:
+# src/front/meta-tactic/goal.fs's mti-reduced; have h := e: src/front/tactics/have.fs's
+# by-have:=), read with faults.toml as one list (scripts/mutants.py). Each is caught by
+# tests/front/tactic-lib.fs or tests/front/tactics/batch-b/test.fs (seconds), or by
+# tests/front/tactics/batch-c/check.py (terms node for node against pinned Lean's, the wrong
+# twins' messages). Replaces tactic-lib.toml's lib-rw-iff-taken (an Iff refused, 99).
+
+# ---- app-builder.fs: mkApp3 (mkConst propext) a b h
+[[fault]]
+id = "b9a-propext-sides-swapped"
+file = "src/front/app-builder.fs"
+old = ''': lf-mk-propext-app ( a b h -- e ) 3 s" propext" lf-mk-const0 lf-mk-apply ;'''
+new = ''': lf-mk-propext-app ( a b h -- e ) >r swap r> 3 s" propext" lf-mk-const0 lf-mk-apply ;'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "batch 9 A: propext b a h for a ↔ b, a proof of b = a where rw needs a = b"
+
+[[fault]]
+id = "b9a-propext-proof-dropped"
+file = "src/front/app-builder.fs"
+old = ''': lf-mk-propext-app ( a b h -- e ) 3 s" propext" lf-mk-const0 lf-mk-apply ;'''
+new = ''': lf-mk-propext-app ( a b h -- e ) nip nip ;'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "batch 9 A: the Iff proof itself handed on as the equation's proof (no propext)"
+
+# ---- meta-tactic/rewrite.fs: an Iff rule made an equation
+[[fault]]
+id = "b9a-rw-iff-skipped"
+file = "src/front/meta-tactic/rewrite.fs"
+old = '''  mrw mrw-htype @ lf-iff? 0= if exit then'''
+new = '''  exit'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "batch 9 A: an Iff rule left as it is: matchEq? finds no equation, 218 where Lean rewrites"
+
+[[fault]]
+id = "b9a-rw-iff-eq-reversed"
+file = "src/front/meta-tactic/rewrite.fs"
+old = '''  2dup lf-mk-eq mrw mrw-htype ! mrw mrw-heq @ lf-mk-propext-app mrw mrw-heq ! ;'''
+new = '''  2dup swap lf-mk-eq mrw mrw-htype ! mrw mrw-heq @ lf-mk-propext-app mrw mrw-heq ! ;'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "batch 9 A: the rule's equation b = a: rw rewrites right to left, its proof unfit"
+
+[[fault]]
+id = "b9a-rw-iff-proof-kept"
+file = "src/front/meta-tactic/rewrite.fs"
+old = '''  2dup lf-mk-eq mrw mrw-htype ! mrw mrw-heq @ lf-mk-propext-app mrw mrw-heq ! ;'''
+new = '''  lf-mk-eq mrw mrw-htype ! ;'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "batch 9 A: the equation made but the Iff proof not wrapped in propext: an ill-typed congrArg"
+
+# ---- meta-tactic/goal.fs: introN's whnf
+[[fault]]
+id = "b9a-intro-whnf-core"
+file = "src/front/meta-tactic/goal.fs"
+old = ''': mti-reduced ( t -- pi ) lf-meta-whnf lf-must dup lf-term-pi? 0= if mti-none then ;'''
+new = ''': mti-reduced ( t -- pi ) lf-whnf-core lf-must dup lf-term-pi? 0= if mti-none then ;'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "batch 9 A: whnfCore instead of whnf: ¬p and a ≠ b show no binder (94) where Lean's intro unfolds them"
+
+[[fault]]
+id = "b9a-intro-whnf-default"
+file = "src/front/meta-tactic/goal.fs"
+old = ''': mti-reduced ( t -- pi ) lf-meta-whnf lf-must dup lf-term-pi? 0= if mti-none then ;'''
+new = ''': mti-reduced ( t -- pi ) lf-meta-whnf-d lf-must dup lf-term-pi? 0= if mti-none then ;'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "batch 9 A: whnf at default whatever the transparency in force: with_reducible intro unfolds Not, which Lean's does not"
+
+[[fault]]
+id = "b9a-intro-no-pi-taken"
+file = "src/front/meta-tactic/goal.fs"
+old = ''': mti-reduced ( t -- pi ) lf-meta-whnf lf-must dup lf-term-pi? 0= if mti-none then ;'''
+new = ''': mti-reduced ( t -- pi ) lf-meta-whnf lf-must ;'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "batch 9 A: a type whnf leaves with no binder taken as one instead of Lean's error 94"
+
+# ---- tactics/have.fs: by-have:=
+[[fault]]
+id = "b9a-have-named-this"
+file = "src/front/tactics/have.fs"
+old = '''1 1 tac-shape-term-names lf-tactic: by-have:= constant tac-k-have-named'''
+new = '''1 tac-shape-term-this lf-tactic: by-have:= constant tac-k-have-named'''
+test = "$GFORTH tests/front/tactics/batch-b/test.fs"
+reason = "batch 9 A: the name given ignored, the hypothesis named this (and the name read as the next token)"
+
+[[fault]]
+id = "b9a-have-named-action"
+file = "src/front/tactics/have.fs"
+old = '''' thv-this-run tac-k-have-named lf-tactic-action!'''
+new = ''''''
+test = "$GFORTH tests/front/tactics/batch-b/test.fs"
+reason = "batch 9 A: by-have:= registered with no action: the step does nothing"

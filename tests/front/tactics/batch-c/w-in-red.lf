@@ -1,0 +1,12 @@
+\ A wrong twin (batch 9, task A; batch-c-wrong.lean): at reducible
+\ transparency whnf unfolds Ne (reducible) to Not (a = b) and stops, Not
+\ being a plain definition: no binder, Lean's introN error, 94.
+\ Lean: theorem w_in_red (a b : Nat) (hab : a = b → False) : a ≠ b := by
+\         with_reducible intro k
+theorem w_in_red
+  Nat explicit: a  Nat explicit: b
+  a b = False → explicit: hab
+  a b ≠
+:= by
+  by-with-reducible by-intro: k by-end
+end w_in_red

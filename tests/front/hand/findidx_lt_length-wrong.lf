@@ -13,9 +13,9 @@ theorem hand_findIdx_lt_length_wrong
   α explicit: x  xs x Membership.mem  x p Bool.true =  ∧  ∃
   ↔
 := by
-  by-rw[ _ _ _  _ Classical.propDecidable  @ Decidable.not_iff_not propext <-  ' Nat.not_lt propext ]
+  by-rw[ _ _ _  _ Classical.propDecidable  @ Decidable.not_iff_not <-  ' Nat.not_lt ]
   ' p xs List.findIdx  xs List.length  @ Nat.le_antisymm_iff  by-have
   by-simp-only[ ' List.findIdx_le_length ' true_and ] at[ this ]
-  by-rw[ ' this propext <-  ' List.findIdx_eq_length propext  ' not_exists propext ]
+  by-rw[ ' this <-  ' List.findIdx_eq_length  ' not_exists ]
   by-simp-only[ ' Bool.not_eq_true ]
 end hand_findIdx_lt_length_wrong

@@ -43,3 +43,9 @@ theorem w_ai (a b : Nat) (h1 : a ≤ b) (h2 : b ≤ a) : a ≤ b ∧ b ≤ a := 
 theorem w_nx (a b : Nat) (h1 : a ≤ b) (h2 : b ≤ a) : a ≤ b ∧ b ≤ a := by
   apply And.intro
   next => exact h2
+theorem w_ri (p q r : Prop) (h : p ↔ q) (hr : r) : r := by
+  rw [h]
+theorem w_in_lt (a : Nat) : a < 1 := by
+  intro h
+theorem w_in_red (a b : Nat) (hab : a = b → False) : a ≠ b := by
+  with_reducible intro k

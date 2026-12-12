@@ -11,6 +11,9 @@
 \ - e by-have  Lean's have := e: the same with no type (Lean's hole, which
 \   e's type fills: e elaborated with no expected type, T its type) and
 \   the name this, a hypothesis later steps may name (the reader gives it).
+\ - e by-have:= h  Lean's have h := e (elabLetDeclAux's expandOptType,
+\   Elab/Binders.lean:880, makes the missing type a hole): as e by-have,
+\   the hypothesis named h.
 \ - T e by-let: x  Lean's let x : T := e (Init/Tactics.lean:980;
 \   elabLetDecl, Binders.lean:939): as by-have: with a let whose value
 \   later steps see (unfolded by whnf, shown as x : T := e).
@@ -74,6 +77,8 @@ s" have" tac-k-have-goal lf-tactic-lean!
 1 1 tac-block-cuts tac-shape-block lf-tactic: by-have-by: constant tac-k-have-by
 s" have" tac-k-have-by lf-tactic-lean!
 lf-mode-nested tac-k-have-by lf-tactic-mode!
+1 1 tac-shape-term-names lf-tactic: by-have:= constant tac-k-have-named
+s" have" tac-k-have-named lf-tactic-lean!
 
 \ ---- The declaration: its name (_ not supported yet: lf-tac-name), type
 \ and value.
@@ -91,12 +96,13 @@ lf-mode-nested tac-k-have-by lf-tactic-mode!
 : thv-run ( i -- ) dup ['] thv-have lf-lift-meta-tactic1 ;
 ' thv-run tac-k-have lf-tactic-action!
 
-\ ---- have := e: no type; the name this.
+\ ---- have := e and have h := e: no type; the name this, or the one given.
 : thv-untyped ( i -- e ) 0 lf-tac-elab-arg lf-open-mvar-free ;
 : thv-this ( i goal -- goal' )
   1 thv-named thv-untyped dup lf-infer! swap lf-goal-have ;
 : thv-this-run ( i -- ) dup ['] thv-this lf-lift-meta-tactic1 ;
 ' thv-this-run tac-k-have-this lf-tactic-action!
+' thv-this-run tac-k-have-named lf-tactic-action!
 
 \ ---- let.
 : tlt-let ( i goal -- goal' ) thv-decl lf-goal-let ;
