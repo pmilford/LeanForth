@@ -68,6 +68,8 @@ def member(**change):
 CASES = {
     "good": [record()],
     "two": [record(nodes=[480]), record(nodes=[484, 487])],
+    # The first record's digest decides whether the list is in force (batch 10).
+    "two-digests": [record(nodes=[480]), record(nodes=[484, 487], digest=LIST["digest"] + 1)],
     "empty": [record(nodes=[])],
     "none": [],
     "incomplete": [record(complete=False)],
@@ -102,21 +104,46 @@ VERSIONS = {"in-4.2": ([record()], "4.2")}
 REPEAT = '{"const":{"name":1,"us":[]},"ie":506}'
 
 
-def repeats():
-    """[(file name, text)]: the fixture's export with REPEAT before its last record, its
-    manifest, and lists for it of its 507 expressions and of 506, their nodes []."""
+# Batch 10: a let (506), then a Pi over it (507, implicit) and a lambda over it (508); in the
+# tier the let spans two numbers, so 507 is the tier's 508 and 508 its 509.
+LETS = ['{"ie":506,"letE":{"body":5,"name":4,"nondep":false,"type":1,"value":1}}',
+        '{"forallE":{"binderInfo":"implicit","body":1,"name":4,"type":506},"ie":507}',
+        '{"ie":508,"lam":{"binderInfo":"default","body":5,"name":4,"type":506}}']
+
+
+def extended(name, added):
+    """[(file name, text)] of the fixture's export with the expression lines added before its
+    last record and its manifest; the export's SHA-256; its nodes' digest."""
     lines = EXPORT.read_text(encoding="utf-8").split("\n")
-    lines.insert(len(lines) - 2, REPEAT)
+    lines[len(lines) - 2:len(lines) - 2] = added
     text = "\n".join(lines)
     digest = hashlib.sha256(text.encode()).hexdigest()
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    manifest.update(bytes=len(text.encode()), lines=manifest["lines"] + 1, sha256=digest)
-    manifest["records"]["expr.const"] += 1
+    manifest.update(bytes=len(text.encode()), lines=manifest["lines"] + len(added), sha256=digest)
+    tags = {code: tag.decode() for tag, code in es.CODE_TAGS.items()}
+    for line in added:
+        manifest["records"]["expr." + tags[es.node_code(line.encode())[1] & ~3]] += 1
+    codes = [es.node_code(line.encode())[1] for line in lines if '"ie":' in line]
+    return [(f"{name}.ndjson", text),
+            (f"{name}.ndjson.manifest.json", json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+            ], digest, es.codes_digest(codes)
+
+
+def repeats():
+    """[(file name, text)]: the fixture's export with REPEAT before its last record, its
+    manifest, and lists for it of its 507 expressions and of 506, their nodes []; the export
+    with LETS, its manifest, and lists for it: the fixture's nodes and 507, of the right
+    digest, of another, and of the right one plus 2^64."""
+    texts, sha, _ = extended("repeats", [REPEAT])
     exprs = LIST["exprs"] + 1
-    return [("repeats.ndjson", text),
-            ("repeats.ndjson.manifest.json", json.dumps(manifest, indent=2, sort_keys=True) + "\n"),
-            (f"repeats-{exprs}.elab.ndjson", assemble([record(nodes=[], exprs=exprs)], export=digest)),
-            (f"repeats-{exprs - 1}.elab.ndjson", assemble([record(nodes=[])], export=digest))]
+    texts += [(f"repeats-{exprs}.elab.ndjson", assemble([record(nodes=[], exprs=exprs)], export=sha)),
+              (f"repeats-{exprs - 1}.elab.ndjson", assemble([record(nodes=[])], export=sha))]
+    lets, sha, digest = extended("lets", LETS)
+    nodes = LIST["nodes"] + [507]
+    for name, d in (("lets", digest), ("lets-digest", digest ^ 1), ("lets-wide", digest + 2 ** 64)):
+        body = record(nodes=nodes, exprs=LIST["exprs"] + 3, digest=d)
+        lets.append((f"{name}.elab.ndjson", assemble([body], export=sha)))
+    return texts + lets
 
 
 def fail(message):

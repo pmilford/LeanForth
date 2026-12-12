@@ -23,7 +23,7 @@ reason = "a listed node read as Lean's own: BK.expl's type read as BK.impl's imp
 [[fault]]
 id = "b8-merged-unwalked-own"
 file = "src/front/merged-binders.fs"
-old = ''': mb-walked? ( e -- flag ) dup mb mb-exprs @ u< if mb-binder? else drop false then ;'''
+old = ''': mb-walked? ( e -- flag ) dup mb mb-bound @ u< if mb-binder? else drop false then ;'''
 new = ''': mb-walked? ( e -- flag ) mb-binder? ;'''
 test = "$GFORTH tests/front/merged-binders.fs"
 reason = "an expression made after the list was read (never walked by the generator) read as Lean's own"
@@ -31,58 +31,58 @@ reason = "an expression made after the list was read (never walked by the genera
 [[fault]]
 id = "b8-merged-inactive-own"
 file = "src/front/merged-binders.fs"
-old = '''  elab-read-against? elab-format43? and mb mb-whole @ and mb mb-mapped @ and ;'''
-new = '''  elab-read-against? elab-format43? and mb mb-mapped @ and ;'''
+old = '''  elab-read-against? elab-format43? and mb mb-whole @ and mb mb-image @ and ;'''
+new = '''  elab-read-against? elab-format43? and mb mb-image @ and ;'''
 test = "$GFORTH tests/front/merged-binders.fs"
 reason = "a list the generator did not complete used: a merged node it could not see read as Lean's own"
 
 [[fault]]
 id = "b8-merged-unmapped-own"
 file = "src/front/merged-binders.fs"
-old = '''  elab-read-against? elab-format43? and mb mb-whole @ and mb mb-mapped @ and ;'''
+old = '''  elab-read-against? elab-format43? and mb mb-whole @ and mb mb-image @ and ;'''
 new = '''  elab-read-against? elab-format43? and mb mb-whole @ and ;'''
 test = "$GFORTH tests/front/merged-binders.fs"
-reason = "a list of another export's expression count used (a snapshot's stage, which has no map): unlisted nodes read as Lean's own"
+reason = "a list of another export's expression count or digest used (batch 10: not the tier's records): unlisted nodes read as Lean's own"
 
 [[fault]]
 id = "b8-merged-other-stage"
 file = "src/front/merged-binders.fs"
-old = '''  elab-read-against? elab-format43? and mb mb-whole @ and mb mb-mapped @ and ;'''
-new = '''  drop elab-format43? mb mb-whole @ and mb mb-mapped @ and ;'''
+old = '''  elab-read-against? elab-format43? and mb mb-whole @ and mb mb-image @ and ;'''
+new = '''  drop elab-format43? mb mb-whole @ and mb mb-image @ and ;'''
 test = "$GFORTH tests/front/merged-binders.fs"
 reason = "a list read against one stage used for another's expressions"
 
 [[fault]]
 id = "b8-merged-continued"
 file = "src/front/merged-binders.fs"
-old = '''  elab-read-stage dup stage-continued @ 0= swap stage-expr-map slab-count mb-exprs? and'''
-new = '''  elab-read-stage stage-expr-map slab-count mb-exprs?'''
+old = ''': mb-may? ( -- flag ) fnv64? elab-read-stage stage-continued @ 0= and ;'''
+new = ''': mb-may? ( -- flag ) fnv64? ;'''
 test = "$GFORTH tests/front/merged-binders.fs"
-reason = "review of batch 8, M1: a list used on a stage whose read continued a tier, its map the second export's only: a node of the first tier, never walked, read as Lean's own"
+reason = "review of batch 8, M1 (batch 10's walk): a list used on a stage whose read continued a tier"
 
 [[fault]]
 id = "b8-merged-tier-count"
 file = "src/front/merged-binders.fs"
-old = '''  elab-tier tier-exprs cons-numbers mb-exprs? and'''
-new = '''  true and'''
+old = '''  mb mb-sum @ u>decimal elab-natural= mb mb-count @ mb-exprs? and ;'''
+new = '''  mb mb-sum @ u>decimal elab-natural= ;'''
 test = "$GFORTH tests/front/merged-binders.fs"
-reason = "review of batch 8, L1: a list used when the tier held more than the export's expressions, no longer the export's image"
+reason = "review of batch 8, L1 (batch 10's walk): a list used when the tier's records are not the data's count: one of exprs 505 on the export's 506 records of its digest"
 
 [[fault]]
 id = "b8-merged-map-count"
 file = "src/front/merged-binders.fs"
-old = '''swap stage-expr-map slab-count mb-exprs? and'''
-new = '''nip'''
+old = ''': mb-step ( -- ) mb mb-t @ elab-tier expr-next mb mb-t ! 1 mb mb-k +! ;'''
+new = ''': mb-step ( -- ) 1 mb mb-t +! 1 mb mb-k +! ;'''
 test = "$GFORTH tests/front/merged-binders.fs"
-reason = "re-check of batch 8's fixes, L: a list of 506 expressions used on an export of 507 whose last repeats an earlier one (the tier 506 and in the export's order): another export's count"
+reason = "batch 10 (was the map's count, gone with the map): the cursor not stepping a let's two numbers: listed export node 507 read as the let's body record, the list refused"
 
 [[fault]]
 id = "b8-merged-image"
 file = "src/front/merged-binders.fs"
-old = '''  elab-read-stage mb mb-exprs @ ['] mb-fixed? all? nip and ;'''
-new = '''  ;'''
+old = '''  mb mb-sum @ u>decimal elab-natural= mb mb-count @ mb-exprs? and ;'''
+new = '''  drop mb mb-count @ mb-exprs? ;'''
 test = "$GFORTH tests/front/merged-binders.fs"
-reason = "re-check of batch 8's fixes, M: an export that repeats an expression read on a tier that held one before: tier and map of exprs entries, not the export's image, the expression made before read as Lean's own"
+reason = "re-check of batch 8's fixes, M (batch 10: the digest compared): an export that repeats an expression read on a tier that held one before, the count the data's: the expression made before read as Lean's own"
 
 [[fault]]
 id = "b8-merged-search-off"
@@ -119,16 +119,16 @@ reason = "records that disagree on exprs or complete read as one list"
 [[fault]]
 id = "b8-merged-not-binder"
 file = "src/front/merged-binders.fs"
-old = '''  dup mb-binder? 0= if drop mb-unfit exit then mb-records slab-push elab-roomed ;'''
-new = '''  mb-records slab-push elab-roomed ;'''
+old = '''  mb-to dup mb-binder? 0= if drop mb-unfit exit then mb-records slab-push elab-roomed ;'''
+new = '''  mb-to mb-records slab-push elab-roomed ;'''
 test = "$GFORTH tests/front/merged-binders.fs"
 reason = "a listed node that is no lambda or Pi read: a list of another export's numbering accepted"
 
 [[fault]]
 id = "b8-merged-digest-any"
 file = "src/front/merged-binders.fs"
-old = '''  drop c" digest" elab-member elab-natural? if outcome-ok else elab-malformed then ;'''
-new = '''  2drop outcome-ok ;'''
+old = '''  swap c" digest" elab-member dup elab-natural? 0= if 2drop elab-malformed exit then'''
+new = '''  swap c" digest" elab-member'''
 test = "$GFORTH tests/front/merged-binders.fs"
 reason = "a digest of another shape (a text, a negative number) read"
 

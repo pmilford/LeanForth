@@ -9,19 +9,22 @@
 \ wrote and the list does not name is Lean's own (BK.solo's type, 503);
 \ an expression the tier made after the list was read is not (the
 \ generator never walked it); no list, a list not complete or of another
-\ expression count, data older than 4.3, read against another stage, one
-\ whose read continued a tier, or one whose tier is not the export's
-\ image in its order (it holds more, held some before the read, or the
-\ export repeats an expression): none is (today's rule). Every damaged
-\ file refused with its code, its list forgotten; every heap allocation
-\ of a read refused in turn (full
-\ or the same answer, never another); lib-decode.fs's decoded binders
-\ marked or not by the list. Loaded under HEX: loading must not depend on
-\ BASE, and must leave BASE as it found it.
+\ expression count or digest, data older than 4.3, read against another
+\ stage, one whose read continued a tier, or one whose tier's records are
+\ not the export's nodes one to one (it holds more, held some before the
+\ read, or the export repeats an expression beside another record): none
+\ is (today's rule). Batch 10: an export with a letE (two tier numbers),
+\ from the export and from a snapshot of it, the cursor translating a
+\ listed node after the let. Every damaged file refused with its code,
+\ its list forgotten; every heap allocation of a read refused in turn
+\ (full or the same answer, never another). Loaded under HEX: loading
+\ must not depend on BASE, and must leave BASE as it found it.
 include ../support/tester.fs
 include ../support/heap-watch.fs
 include ../support/meta-sweeps.fs
 hex require ../../src/front/merged-binders.fs base @ decimal constant base-after-load
+include ../support/scratch.fs
+require ../../src/import/snapshot-tier.fs
 T{ base-after-load elab-e-merged lf-merged-kind ed-format-level -> 16 54 24 0 }T
 
 create lib /stage allot
@@ -56,6 +59,7 @@ T{ solo listed -> true false false false }T
 T{ 504 own? 505 own? -> false true }T   \ an application; BK.solo's value, a lambda
 \ One list in two records, and an empty one: every unlisted binder own.
 T{ fixture two solo listed -> outcome-ok true false false false }T
+T{ fixture two-digests solo listed -> outcome-ok true false false false }T   \ the first's digest
 T{ fixture empty solo listed -> outcome-ok true true true true }T
 \ No list, a list not complete, one of another expression count, read
 \ against another stage: none own (the export's kinds, as before).
@@ -122,17 +126,46 @@ T{ 12 pre stage-init zzz rp pre stage-read -> outcome-ok 1 outcome-ok }T
 T{ pt tier-exprs cons-numbers pre stage-expr-map slab-count 506 pre export>expr -> 507 507 0 }T
 T{ pre fixture-on repeats-507 1 pre lf-merged-own? 503 pre-own? -> outcome-ok false false }T
 T{ elab-reset pre stage-free -> }T
-\ The same export on a fresh tier, a list of 506 expressions: the tier
-\ of the list's count and in the export's order, the map of one more
-\ (another export's count): none own.
+\ The same export on a fresh tier, a list of 506 expressions and the
+\ first 506's digest: the tier's records are export nodes 0 .. 505 one
+\ to one (the repeat merged into the record of the Nat it repeats), so
+\ the list is in force (batch 10: the walk sees the tier, not the map).
 T{ 12 pre stage-init rp pre stage-read pre fixture-on repeats-506 -> outcome-ok outcome-ok outcome-ok }T
-T{ pt tier-exprs cons-numbers pre stage-expr-map slab-count 503 pre-own? -> 506 507 false }T
+T{ pt tier-exprs cons-numbers pre stage-expr-map slab-count 503 pre-own? -> 506 507 true }T
 T{ elab-reset pre stage-free -> }T
 \ The real export on a tier that held an expression before, a list of
 \ its count plus that one: the tier of the list's count, the map not.
 T{ 12 pre stage-init zzz bm pre stage-read pre fixture-on more-exprs -> outcome-ok 1 outcome-ok outcome-ok }T
 T{ pt tier-exprs cons-numbers 1 pre lf-merged-own? 503 pre-own? -> 507 false false }T
 T{ elab-reset pre stage-free -> }T
+
+\ An export with a letE (batch 10; merged-binders/lets.ndjson: the
+\ fixture's export and a let 506, a Pi over it 507, listed, and a lambda
+\ over it 508). The let spans two tier numbers, so node 507 is the tier's
+\ 508 and 508 its 509: the list in force, 507 translated by the cursor,
+\ 508 walked and own; another digest, or the right one plus 2^64: none.
+create lt /stage allot
+: lt-own? ( n -- flag ) lt export>expr lt lf-merged-own? ;
+: lt-read ( -- outcome ) 12 lt stage-init s" tests/front/merged-binders/lets.ndjson" lt stage-read ;
+T{ lt-read lt fixture-on lets -> outcome-ok outcome-ok outcome-ok }T
+T{ 506 lt export>expr 507 lt export>expr 508 lt export>expr -> 506 508 509 }T
+T{ 507 lt-own? 508 lt-own? 503 lt-own? 506 lt-own? 480 lt-own? -> false true true false false }T
+T{ mb-records slab-count 1- mb-records slab-at @ mb mb-bound @ -> 508 510 }T
+T{ lt fixture-on lets-digest 508 lt-own? 503 lt-own? -> outcome-ok false false }T
+T{ lt fixture-on lets-wide 508 lt-own? -> outcome-ok false }T
+\ The same from a snapshot: the stage sealed and its tier saved, loaded
+\ into a fresh stage (read, not sealed, no map of export numbers) and the
+\ data read against it with the export's SHA-256: the same records.
+create sn /stage allot   create sn-tf /tier-file allot
+s" lf-merged-binders-lets.tier" scratch-file 2constant sn-file
+: sn-own? ( e -- flag ) sn lf-merged-own? ;
+: sn-read ( c-addr u -- outcome ) sn lt stage-manifest manifest-digest elab-read ;
+T{ lt stage-seal sn-file lt sn-tf tier-save -> outcome-ok outcome-ok }T
+T{ 12 sn stage-init sn-file sn sn-tf tier-load -> outcome-ok outcome-ok }T
+T{ s" tests/front/merged-binders/lets.elab.ndjson" sn-read sn stage-expr-map slab-count -> outcome-ok 0 }T
+T{ 508 sn-own? 509 sn-own? 503 sn-own? 480 sn-own? -> false true true false }T
+T{ s" tests/front/merged-binders/lets-digest.elab.ndjson" sn-read 509 sn-own? -> outcome-ok false }T
+T{ elab-reset sn stage-free lt stage-free sn-file delete-file -> 0 }T
 
 \ The heap: every allocation of a read of the fixture's data refused in
 \ turn (the slabs given back before each run, so that each first claim

@@ -159,7 +159,8 @@
 \ file alone (front/merged-binders.fs's list; error 54 is its);
 \ elab-format43? ( -- flag ). elab-read-stage ( -- stage ) is the stage the
 \ data was read against; elab-natural? ( index -- flag ) whether a value is
-\ a natural number of any size (its digits only).
+\ a natural number of any size (its digits only); elab-natural= ( index
+\ c-addr u -- flag ) whether it is one, its digits c-addr u.
 \
 \ Example (the export read but not sealed, its manifest checked):
 \   create lib /stage allot   12 lib stage-init drop
@@ -1869,6 +1870,7 @@ synonym elab-value-rank! ed-value-rank!  ( value index -- outcome )
 : elab-format43? ( -- flag ) elab-format42? ed-v43? and ;
 synonym elab-read-stage ed-stage         ( -- stage )
 : elab-natural? ( index -- flag ) ed-view natural-at dup if nip nip then ;
+synonym elab-natural= ed-natural=       ( index c-addr u -- flag )
 : ed-tagged-at? ( tag d -- tag flag ) over elab-tagged? ;
 : elab-tag-count ( tag -- n ) elab-facts slab-count ['] ed-tagged-at? count-index ;
 

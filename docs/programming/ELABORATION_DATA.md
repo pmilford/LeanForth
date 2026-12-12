@@ -1079,19 +1079,22 @@ for `ELAB_FORMAT=4.3` (`MERGED_LAYER=1` for the equation layer's export) and `sc
 ascending or not lambdas or Pis of the export, and a list that misses a node whose kind a `binder_kinds` record
 gives otherwise.
 
-The reader (`src/front/merged-binders.fs`, `lf-merged-own? ( e stage -- flag )`) translates each listed index
-into the stage's tier through the stage's map of export expressions (`import/stage-records.fs`'s
-`export>expr`), which exists while the stage is read and not sealed. `lib-decode.fs` then gives a decoded
-binder its own kind when the data is of format 4.3, read against that stage, every record complete, the map
-holds `exprs` expressions of one export (not a stage continuing another's tier), the tier `exprs` expressions
-and the map gives each export expression `i` the tier's expression `i` when the list was read (the tier the
-export's image alone, in its order: every expression the generator walked), and the binder's tier
-expression is one of them and is not listed. Otherwise the binder stays the export's, as
-before: in every run from a snapshot (a snapshot keeps no map, so the list is never used there), with data
-older than 4.3, a list not complete, a tier that held more or other expressions when the list was read (one
-made before the read, an export that repeats an expression, which hash-consing merges), or for an expression the
-tier made later. Records that disagree on `exprs` or `complete`, a node not above the one before it or not
-below `exprs`, and, when the map is used, a node that is no lambda or Pi are error 54.
+The reader (`src/front/merged-binders.fs`, `lf-merged-own? ( e stage -- flag )`) checks, when it reads the
+first record, that the stage's tier is the export's image one record a node (batch 10, 2026-12-12): one walk
+of the tier's expression records in number order (a `letE` spans two numbers) counts them and folds their
+codes into the same FNV-1a digest (`src/lib/hash32.fs`'s `fnv64-step`). When the count is `exprs` and the
+digest the first record's, record `k` of the tier is export node `k`, on a run from the export and on a run
+from a snapshot alike; each listed index is then translated by a cursor that steps the records in that order.
+`lib-decode.fs` gives a decoded binder its own kind when the data is of format 4.3, read against that stage,
+every record complete, the list in force (count and digest; a 64-bit host; a stage that did not continue
+another's tier), and the binder's tier expression is one of the records walked and is not listed. Otherwise
+the binder stays the export's, as before: with data older than 4.3, a list not complete, a tier that held more
+or other records when the list was read (one made before the read; an export that repeats an expression, which
+hash-consing merges, beside another record), or for an expression the tier made later. Records that disagree
+on `exprs` or `complete`, a node not above the one before it or not below `exprs`, and, when the list is in
+force, a node that is no lambda or Pi are error 54. On Init's export (6,601,139 nodes, 12,545 `letE`, so
+6,613,684 tier numbers) the list is in force from the export and from its snapshot; the walk takes 0.27 s on
+gforth-fast.
 
 | Export | Nodes | Listed | Generator |
 | --- | --- | --- | --- |
