@@ -139,8 +139,16 @@ def main(argv):
 
 
 def sample(out, interval, pid, symf):
+    time.sleep(float(os.environ.get("PROF_SEIZE_DELAY", "0")))  # tests: the child ends first
     if libc.ptrace(PTRACE_SEIZE, pid, None, ctypes.c_void_p(PTRACE_O_EXITKILL)) != 0:
-        print("profile-sample: ptrace seize failed, errno", ctypes.get_errno(), file=sys.stderr)
+        errno = ctypes.get_errno()
+        # A child that has already ended (a command that cannot run exits 127 at once, and on a
+        # busy machine before this line) cannot be seized: its exit status is the sampler's.
+        wp, st = os.waitpid(pid, os.WNOHANG)
+        if wp == pid and os.WIFEXITED(st):
+            print("profile-sample: exit %d, 0 samples" % os.WEXITSTATUS(st), file=sys.stderr)
+            return os.WEXITSTATUS(st)
+        print("profile-sample: ptrace seize failed, errno", errno, file=sys.stderr)
         return 5
     sym = mem = lib = code = None
     samples, status, nsamp, start = {}, 0, 0, time.time()

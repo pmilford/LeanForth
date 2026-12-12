@@ -156,6 +156,19 @@ class Failures(unittest.TestCase):
         self.assertNotIn("Traceback", done.stderr)
         self.assertIn("cannot run /nonexistent/command", done.stderr)
 
+    def test_command_ended_before_seize(self):
+        """A child that ends before the sampler attaches (a busy machine): still its status."""
+        with tempfile.TemporaryDirectory() as tmp:
+            env = dict(os.environ, PROF_SYMS=os.path.join(tmp, "none.syms"),
+                       PROF_SEIZE_DELAY="0.3")
+            for cmd, code in ((["/nonexistent/command"], 127), (["sh", "-c", "exit 3"], 3)):
+                done = subprocess.run([PYTHON, str(ROOT / "scripts/profile-sample.py"),
+                                       os.path.join(tmp, "samples"), "0.01", "--"] + cmd,
+                                      env=env, capture_output=True, text=True, timeout=30)
+                self.assertEqual(done.returncode, code)
+                self.assertNotIn("Traceback", done.stderr)
+                self.assertNotIn("seize failed", done.stderr)
+
 
 @unittest.skipUnless(os.environ.get("GFORTH_FAST"), "GFORTH_FAST names no gforth-fast")
 class Whole(unittest.TestCase):
