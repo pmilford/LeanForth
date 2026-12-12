@@ -1,0 +1,109 @@
+# Planted faults of batch 9, task B: a library name takes the arguments its type shows, a
+# conclusion headed by a definition included (item 2; src/cli/check-lf.fs, src/front/reader.fs),
+# and acLt's depth guard sized from the stacks Gforth was started with, which every run passes
+# from scripts/gforth-options (item 6; src/front/ac-lt.fs, scripts/start-limit.sh). Read with
+# tests/mutants/faults.toml as one list.
+
+[[fault]]
+id = "b9b-count-one-more"
+file = "src/cli/check-lf.fs"
+old = ''': lfc-arity ( name -- arity true | false ) ['] lfc-count lfc-counted ;'''
+new = ''': lfc-arity ( name -- arity true | false ) ['] lfc-count lfc-counted dup if swap 1+ swap then ;'''
+test = "$GFORTH tests/front/front.fs"
+reason = "a library name takes one value more than its type shows (n Eq.refl takes two)"
+
+[[fault]]
+id = "b9b-count-unknown"
+file = "src/cli/check-lf.fs"
+old = ''': lfc-arity ( name -- arity true | false ) ['] lfc-count lfc-counted ;'''
+new = ''': lfc-arity ( name -- arity true | false ) ['] lfc-count lfc-counted dup if nip -1 swap then ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "every library name's count is unknown (error 73), as a conclusion headed by a definition was before batch 9: 0 Nat.le_refl stops"
+
+[[fault]]
+id = "b9b-count-full-one-more"
+file = "src/cli/check-lf.fs"
+old = ''': lfc-full ( name -- arity true | false ) ['] lfc-all lfc-counted ;'''
+new = ''': lfc-full ( name -- arity true | false ) ['] lfc-all lfc-counted dup if swap 1+ swap then ;'''
+test = "$GFORTH tests/front/front.fs"
+reason = "after @ a library name takes one value more than its binders (Nat n @ Eq.refl leaves too few)"
+
+[[fault]]
+id = "b9b-redex-fixed"
+file = "src/cli/check-lf.fs"
+old = ''': lfc-unfolds? ( e -- flag ) lfc-head lfc-tag lfc-redex-tag? ;'''
+new = ''': lfc-unfolds? ( e -- flag ) drop false ;'''
+test = "$GFORTH tests/front/front.fs"
+reason = "a type ending in a beta redex (d : (fun a => a -> a) Nat) gets a fixed count, a guess where whnf gives an argument, instead of error 73"
+
+[[fault]]
+id = "b9b-const-head-unknown"
+file = "src/front/reader.fs"
+old = '''    syn-k-binrel of 0 endof  syn-k-const of 0 endof'''
+new = '''    syn-k-binrel of 0 endof  syn-k-const of -1 endof'''
+test = "$GFORTH tests/front/front.fs"
+reason = "a binder's type headed by a constant (x : Nat.add 1 2, h : ¬p) gives an unknown count, error 73, as before batch 9"
+
+[[fault]]
+id = "b9b-text-const-zero"
+file = "src/front/reader.fs"
+old = '''  dup lfa-library? 0= if drop -1 exit then'''
+new = '''  dup lfa-library? 0= if drop 0 exit then'''
+test = "$GFORTH tests/front/front.fs"
+reason = "a constant of the text itself gets count 0, a guess where its type may take arguments, instead of error 73"
+
+[[fault]]
+id = "b9b-library-none-zero"
+file = "src/front/reader.fs"
+old = '''  lfa-decl-name lfn-library-count 0= if -1 then ;'''
+new = '''  lfa-decl-name lfn-library-count 0= if 0 then ;'''
+test = "$GFORTH tests/front/front.fs"
+reason = "a library constant the library cannot describe gets count 0 instead of error 73"
+
+[[fault]]
+id = "b9b-guard-no-floor"
+file = "src/front/ac-lt.fs"
+old = ''': al-guard ( r d -- n ) al-data-cells 2* / swap al-return-cells 2* / min 150 max ;'''
+new = ''': al-guard ( r d -- n ) al-data-cells 2* / swap al-return-cells 2* / min ;'''
+test = "$GFORTH tests/front/ac-lt.fs"
+reason = "on Gforth 0.7.3's default stacks the guard falls to 80 levels, under the floor of 150"
+
+[[fault]]
+id = "b9b-guard-no-data-bound"
+file = "src/front/ac-lt.fs"
+old = ''': al-guard ( r d -- n ) al-data-cells 2* / swap al-return-cells 2* / min 150 max ;'''
+new = ''': al-guard ( r d -- n ) drop al-return-cells 2* / 150 max ;'''
+test = "$GFORTH tests/front/ac-lt.fs"
+reason = "-r 1M alone (data stack 4096 cells, scripts/gforth-options) gives 5461 levels, about 21,800 data cells, past the data stack: an overflow where the call must end full"
+
+[[fault]]
+id = "b9b-guard-whole-stack"
+file = "src/front/ac-lt.fs"
+old = ''': al-guard ( r d -- n ) al-data-cells 2* / swap al-return-cells 2* / min 150 max ;'''
+new = ''': al-guard ( r d -- n ) al-data-cells / swap al-return-cells / min 150 max ;'''
+test = "$GFORTH tests/front/ac-lt.fs"
+reason = "the guard takes the whole return stack, leaving nothing to the callers (331 levels on Gforth 1.0's defaults)"
+
+[[fault]]
+id = "b9b-guard-no-need"
+file = "src/front/ac-lt.fs"
+old = '''al-depth-most al-data-cells * al-depth-most al-return-cells * context-need'''
+new = '''64 al-depth-most context-need'''
+test = "$GFORTH tests/front/ac-lt.fs"
+reason = "the job pool is not asked for the guard's stacks, so a worker could be smaller than the guard needs"
+
+[[fault]]
+id = "b9b-options-not-read"
+file = "scripts/start-limit.sh"
+old = '''    case $lf_line in '#'* | '') ;; *) lf_options=$lf_line ;; esac'''
+new = '''    case $lf_line in '#'* | '') ;; *) ;; esac'''
+test = "python3 tests/scripts/test_start_limit.py"
+reason = "the launchers start Gforth without scripts/gforth-options' stack sizes, so acLt's guard depends on how Gforth was started"
+
+[[fault]]
+id = "b9b-options-not-passed"
+file = "scripts/leanforth-run.sh"
+old = '''"$GFORTH" $lf_options "$lf_entry" -e cli-main "$@" </dev/null'''
+new = '''"$GFORTH" "$lf_entry" -e cli-main "$@" </dev/null'''
+test = "python3 tests/scripts/test_start_limit.py"
+reason = "bin/leanforth starts Gforth without the stack sizes the tests run with, so a deep acLt case can be full in one and answered in the other"

@@ -27,8 +27,10 @@ root=$(cd "$(dirname "$0")/.." && pwd -P) || exit 5
 out=${PROFILE_OUT:-build/profile}
 mkdir -p "$out" || exit 5
 syms=$out/check.syms
+. "$root/scripts/start-limit.sh"   # lf_gforth_options: scripts/gforth-options, the stack sizes bin/leanforth passes
+lf_gforth_options "$root/scripts"
 GFORTH_ENV=off PROF_SYMS=$syms python3 "$root/scripts/profile-sample.py" "$out/check.prof" \
-  "${PROFILE_INTERVAL:-0.01}" -- "$GFORTH_FAST" "$root/src/main.fs" \
+  "${PROFILE_INTERVAL:-0.01}" -- "$GFORTH_FAST" $lf_options "$root/src/main.fs" \
   "$root/scripts/profile-symbols.fs" -e cli-main check ${PROFILE_ARGS:---no-manifest} \
   --jobs "${PROFILE_JOBS:-1}" --resources --json "$export_file" > "$out/check.json"
 status=$?

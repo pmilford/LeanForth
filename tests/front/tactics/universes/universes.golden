@@ -84,3 +84,5 @@ un_list_prod_poly type .{u} (pi Sort (succ u) (pi (app List.{u} (app (app Prod.{
 un_list_prod_poly value (lam Sort (succ u) (lam (app List.{u} (app (app Prod.{u,0} #0) Nat.{})) (app (app rfl.{(succ u)} (app List.{u} (app (app Prod.{u,0} #1) Nat.{}))) #0)))
 un_list_list_prod type .{u,v} (pi Sort (succ u) (pi Sort (succ v) (pi (app List.{(max v u)} (app List.{(max v u)} (app (app Prod.{u,v} #1) #0))) (app (app (app Eq.{(max (succ u) (succ v))} (app List.{(max v u)} (app List.{(max v u)} (app (app Prod.{u,v} #2) #1)))) #0) #0))))
 un_list_list_prod value (lam Sort (succ u) (lam Sort (succ v) (lam (app List.{(max v u)} (app List.{(max v u)} (app (app Prod.{u,v} #1) #0))) (app (app rfl.{(max (succ u) (succ v))} (app List.{(max v u)} (app List.{(max v u)} (app (app Prod.{u,v} #2) #1)))) #0))))
+un_opt_eq type (pi (app (app optParam.{1} Nat.{}) (app (app (app OfNat.ofNat.{0} Nat.{}) 5) (app instOfNatNat.{} 5))) (app (app (app Eq.{1} (app (app optParam.{1} Nat.{}) (app (app (app OfNat.ofNat.{0} Nat.{}) 5) (app instOfNatNat.{} 5)))) #0) #0))
+un_opt_eq value (lam Nat.{} (app (app Eq.refl.{1} Nat.{}) #0))

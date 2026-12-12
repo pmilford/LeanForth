@@ -16,5 +16,7 @@ if [ -z "$engine" ]; then
   if [ -x .tools/gforth/bin/gforth-fast ]; then engine=.tools/gforth/bin/gforth-fast
   else engine=gforth-fast; fi
 fi
-"$engine" tests/support/trial-digest.fs -e "$first $n $steps trials .tally bye" </dev/null \
+. scripts/start-limit.sh   # lf_gforth_options: scripts/gforth-options, the stack sizes bin/leanforth passes
+lf_gforth_options scripts
+"$engine" $lf_options tests/support/trial-digest.fs -e "$first $n $steps trials .tally bye" </dev/null \
   | md5sum | cut -c1-12

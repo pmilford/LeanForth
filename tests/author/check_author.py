@@ -785,10 +785,13 @@ def check_texts():
 # was a scan of the whole term store per node, and P -> ... -> P of 500
 # arrows took minutes. ARROW_BUDGET seconds are generous for a loaded
 # machine (600 arrows: about 1.5 s; the scan took minutes). 2,000 arrows
-# go deeper than the host's return stack allows the shift of a statement's
-# variables (author/build.fs, lfa-shift): full, error 300 (exit 3), at once.
+# are full (exit 3) at once: with the return stack of scripts/gforth-options
+# (-r 1M, batch 9) the shift of a statement's variables (author/build.fs,
+# lfa-shift) goes deep enough, and the proof's 2,000 names run out of the
+# name room, error 66 (on Gforth's default return stack the shift stopped
+# first, error 300).
 ARROW_BUDGET = 30
-ARROW_CASES = ((600, 0, "t: accepted"), (2000, 3, "error 300 at line:col"))
+ARROW_CASES = ((600, 0, "t: accepted"), (2000, 3, "error 66 at line:col"))
 
 
 def arrows(n):

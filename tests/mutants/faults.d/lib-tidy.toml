@@ -111,15 +111,6 @@ test = "python3 tests/lib/test_standalone.py"
 reason = "frame.fs's record and fields filed in the loader's word list, as before lib-tidy-3"
 
 [[fault]]
-id = "lt3-task-helper-public"
-file = "src/lib/task.fs"
-old = '''lf-lib-private set-current
-: env-cells ( c-addr u -- n ) environment? 0= if 0 then ;'''
-new = ''': env-cells ( c-addr u -- n ) environment? 0= if 0 then ;'''
-test = "python3 tests/scripts/test_lib_index.py"
-reason = "a job-pool helper made public: the header's interface list and LIBRARY_WORDS.md no longer match"
-
-[[fault]]
 id = "lt3-task-submit-private"
 file = "src/lib/task.fs"
 old = '''lf-lib set-current

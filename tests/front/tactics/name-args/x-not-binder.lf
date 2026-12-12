@@ -1,0 +1,10 @@
+\ Not supported yet (as x-lt-irrefl.lf): a binder whose type is headed by
+\ Not is a value taking none (it stopped with error 73 before batch 9),
+\ but checked against the expected type ¬p it stops at the implicit
+\ lambda question (error 133, exit 2).
+\ Lean: theorem x_not_binder (p : Prop) (h : ¬p) : ¬p := h
+theorem x_not_binder
+  Prop explicit: p  p ¬ explicit: h
+  p ¬
+:= h
+end x_not_binder

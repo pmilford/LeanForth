@@ -7,6 +7,9 @@
 # own READ, and the process limit, so that an intermittent refusal explains
 # itself (review lib-tidy, note 9: an exit 5 seen once under coverage).
 # Status 0 when it reported, 1 for any other status (nothing printed).
+# lf_gforth_options DIR sets lf_options to the Gforth start-up options every
+# run of LeanForth's source passes (DIR/gforth-options, DIR the scripts
+# folder: its one line that is no comment), read with the shell's own READ.
 
 # lf_user_threads: sets lf_threads to the threads of the user running this
 # shell, and lf_nproc to its process limit (soft), both "?" where /proc does
@@ -31,6 +34,13 @@ lf_user_threads() {
     if [ "$lf_u" = "$lf_uid" ]; then lf_threads=$((lf_threads + lf_t)); fi
   done
   return 0
+}
+
+lf_gforth_options() {
+  lf_options=
+  while read -r lf_line; do
+    case $lf_line in '#'* | '') ;; *) lf_options=$lf_line ;; esac
+  done <"$1/gforth-options"
 }
 
 lf_start_report() {

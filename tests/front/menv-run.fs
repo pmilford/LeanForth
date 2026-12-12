@@ -501,7 +501,9 @@ T{ f32-data s" Nat.rec" d-of 2 lf-menv-kinds-in kinds-list s" Nat.rec" d-of 9
 \ Nat.rec, kinds 1 0 0 0, three: the explicit binders are counted, not
 \ the others (review data-bk L1; fault fe-bk-arity-nonzero).
 T{ s" Nat.add" nm lfc-arity s" Nat.rec" nm lfc-arity elab-reset s" Nat.add" nm lfc-arity
-   -> 1 true true 3 false true 2 true true }T
+   -> 1 true 3 true 2 true }T
+\ A name the library has no declaration of has no count, explicit or full.
+T{ s" Nat.no_such_name" nm lfc-arity s" Nat.no_such_name" nm lfc-full -> false false }T
 
 \ ---- 4. lfc-library-close leaves the run mode; a failed re-open leaves
 \ none bound to the stage it freed.

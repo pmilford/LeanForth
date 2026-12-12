@@ -756,7 +756,7 @@ Errors named in the "Function" cells are codes of `src/author/errors.fs`.
 | `end NAME` | `( -- )` | one name; inside a declaration it completes it, outside it leaves a namespace | completes the declaration: closes its binders around statement and proof, records its type and value, and makes the word NAME for later declarations; or leaves the namespaces | NAME must repeat the declaration's name (error 22) or name the namespaces to leave (22, 23). In natural form it runs the elaborator and the tactics (errors 19 `:=` missing, 20 proof not one expression, 21 binder still open, 82 block open, 86 value left over). |
 | `namespace NAME` | `( -- )` | one name, may be dotted | enters one [namespace](#namespace) per part | Between declarations only (error 24); `namespace A.B` enters `A`, then `A.B`; more than 16 namespaces entered and opened together is error 25. |
 | `open NAME` | `( -- )` | one name | marks the namespace opened (until the enclosing `end`) | Makes the names of namespace NAME findable by their short names; unknown namespace is error 26. |
-| NAME of a constant or variable (a word you never define; the interpreter finds it) | `( v1 ... vk -- v )`: its k explicit arguments | none | takes its arguments, leaves one value | Applies the constant or variable to as many values as it has explicit arguments (k); errors 1 unknown, 27 ambiguous, 55 a short name of a library constant, 73 the count depends on unfolding a definition. |
+| NAME of a constant or variable (a word you never define; the interpreter finds it) | `( v1 ... vk -- v )`: its k explicit arguments | none | takes its arguments, leaves one value | Applies the constant or variable to as many values as its type shows explicit arguments (k; a conclusion headed by a definition such as `≤ < ≠ ¬` is not unfolded, further arguments are given with `$`); errors 1 unknown, 27 ambiguous, 55 a short name of a library constant, 73 the count is not known (see "How many arguments a name takes"). |
 | a numeral `0`, `2` | `( -- v )` | none (read by Forth, not a LeanForth word) | pushes a number and remembers where it was written | In natural form Lean's numeral, a plain decimal of at most nine digits; other number forms are error 35. |
 | `' NAME` | `( -- v )` | reads the next token without consuming it; natural form only | the next name takes no arguments from the stack | The function or theorem NAME itself, applied to nothing ("tick NAME"); error 59 when no name follows on the line. |
 | `$` | `( func value -- func(value) )` | none | the value is on top of the stack, the function second; both are taken and the function applied to the value is left | One more argument: `f a $` is Lean's `f a`, never `a` applied to `f`; `f a $ b $` is Lean's `f a b`. |
@@ -779,7 +779,7 @@ Errors named in the "Function" cells are codes of `src/author/errors.fs`.
 | `^` `var#` `lit#` `proj#` `level+` `level-max` `level-imax` `root:` | see [programming reference](../programming/LEANFORTH_WORDS.md#the-vocabulary) | kernel form only (natural form: error 70) | build kernel expressions and levels | Levels, de Bruijn variables, literals, projections and universe arguments written out. Natural form writes `u 1 +`, `u v max` and `u v imax` instead of `level+`, `level-max`, `level-imax`. |
 | `:` | `( e T -- t )` | none; natural form only (58 in kernel form) | takes a term and a type, leaves the term elaborated at that type | Lean's type ascription `(e : T)`: `0 Int :` is `(0 : Int)`; see [Type ascriptions and string literals](#type-ascriptions-and-string-literals). Error 3 with fewer than two values. |
 | `s" TEXT"` | `( -- t )` | the text up to `"` on the same line | leaves the string | In natural form Lean's string literal `"TEXT"`, of type `String`: 525 no closing `"` on the line (LeanForth's rule; not supported yet), 526 a backslash (Lean's escapes, not supported yet). In kernel form a sketch's text, as before. |
-| `@` NAME | `( a1 … an -- t )` | the name right after it, on the same line; natural form only (58 in kernel form) | the name takes one value for every binder of its type, implicit, strict-implicit and instance ones too (an `optParam` binder's as well: `@` fills none), in Lean's order, and leaves the application | Lean's `@NAME a1 … an`. The empty list of type ℕ, $[\,] : \mathrm{List}\ \mathbb{N}$: `Nat @ List.nil` is Lean's `@List.nil Nat`; `Nat 0 @ Eq.refl` is `@Eq.refl Nat 0`, the proof of $0 = 0$ in ℕ. `_` at an instance binder is found by instance search (`Nat Nat Nat _ 1 2 @ HAdd.hAdd` is Lean's `@HAdd.hAdd Nat Nat Nat _ 1 2`, that is `1 + 2`); a term there is taken as it is. Never elaborated as an eliminator (`@False.rec`), never given an implicit lambda. Errors 2 no name after it, 527 `@ '` (Lean's `@f` with no argument: not supported yet), 528 a syntax word or a number after it, 73 a count that depends on unfolding (as without `@`). |
+| `@` NAME | `( a1 … an -- t )` | the name right after it, on the same line; natural form only (58 in kernel form) | the name takes one value for every binder of its type, implicit, strict-implicit and instance ones too (an `optParam` binder's as well: `@` fills none), in Lean's order, and leaves the application | Lean's `@NAME a1 … an`. The empty list of type ℕ, $[\,] : \mathrm{List}\ \mathbb{N}$: `Nat @ List.nil` is Lean's `@List.nil Nat`; `Nat 0 @ Eq.refl` is `@Eq.refl Nat 0`, the proof of $0 = 0$ in ℕ. `_` at an instance binder is found by instance search (`Nat Nat Nat _ 1 2 @ HAdd.hAdd` is Lean's `@HAdd.hAdd Nat Nat Nat _ 1 2`, that is `1 + 2`); a term there is taken as it is. Never elaborated as an eliminator (`@False.rec`), never given an implicit lambda. Errors 2 no name after it, 527 `@ '` (Lean's `@f` with no argument: not supported yet), 528 a syntax word or a number after it, 73 a count that is not known (as without `@`). |
 | `**` natural spellings `let:`, `have:`, `show`, `.NAME`, `@ '`, `named:`, `.{ … }`, `++`, `(e :)`, `fun` with patterns and more | `( A B -- t )` etc. | designed: [FE2_TERMS.md §2.2](../design/FE2_TERMS.md) | n/a | Today error 70 in natural form; `let:`, `have`, `by` in kernel form are errors 51 and 52 (`_` is built in natural form since tactic batch 3b, `<< >>` and `⟨ ⟩` since batch 3c, [D](#d-tactics); in kernel form they are 52 and 70). |
 | `**` `variable`, `section`, `set_option` | `( -- )` | designed: [FE2_TERMS.md §2.2](../design/FE2_TERMS.md) | n/a | Commands, not built. |
 
@@ -926,8 +926,11 @@ it, as Lean's elabFunValues opens the header again (cleanupAnnotations):
 `Nat 5 optParam explicit: x  True := True.intro` is Lean's `theorem t (x :
 optParam Nat 5) : True := True.intro`, whose value is `fun (x : Nat) =>
 True.intro` (`tests/front/tactics/universes/un-annotations.lf`). Such a
-parameter used in the statement (`x x =`) is not supported yet (73: its
-type's head unfolds).
+parameter used in the statement takes no argument (its type is headed by
+the constant `optParam`): `Nat 5 optParam explicit: x  x x =  :=  x
+Eq.refl` is Lean's `theorem t (x : optParam Nat 5) : x = x := Eq.refl x`,
+whose statement keeps the annotation in Eq's type, as Lean's does
+(`un_opt_eq` in the same file; error 73 before batch 9).
 
 A variable named like a universe parameter hides the parameter's name from
 its binder on. Lean keeps the two apart, so `(u : Nat) (α : Type u)` is valid
@@ -979,9 +982,39 @@ checked by `make test`).
 `0 n + n =` is `0 + n = n`; the operator follows its two operands.
 A name takes its explicit arguments from the stack, so `xs List.length` is
 `xs.length` and `n Nat.succ` is `Nat.succ n`; the number of arguments comes
-from the name's type (`lfn-const-arity`, `src/front/reader.fs:81`; for a
+from the name's type (`lfn-const-arity`, `src/front/reader.fs`; for a
 variable from its binder's type as written). `' NAME` pushes the function
 unapplied (needed as a rewrite rule, section D) and `$` applies once more.
+
+**How many arguments a name takes** (owner, 2026-12-12, batch 9). Lean
+needs no count: its elaborator takes the arguments written and unfolds the
+function's type only when one is left over. Postfix text needs the count
+before the arguments are read, so LeanForth takes as many as the name's
+type shows, as `#check` prints it: one per explicit binder of its
+telescope. A conclusion headed by a definition is not unfolded, so a
+theorem whose conclusion is `≤`, `<`, `≠` or `¬` takes the arguments of
+its hypotheses and no more; a further argument is given with `$`. For
+example, from $a < b$ follows $a \le b$:
+
+| Mathematics | LeanForth | Lean |
+|---|---|---|
+| $h : a < b \vdash a \le b$ | `Nat explicit: a  Nat explicit: b  a b < explicit: h  a b ≤  :=  h Nat.le_of_lt` | `theorem t (a b : Nat) (h : a < b) : a ≤ b := Nat.le_of_lt h` |
+
+(`tests/front/tactics/name-args/names.lf`, `na_le_of_lt`, its term
+equal to pinned Lean's). Two hypotheses: `h k Nat.lt_of_le_of_lt` is
+`Nat.lt_of_le_of_lt h k`; with `@` every binder: `a b h @ Nat.le_of_lt`.
+`¬a < 0` is `a < 0 → False` once unfolded, so `Nat.not_lt_zero a h` is
+`a Nat.not_lt_zero h $`, which is not supported yet (136: the
+application's type unfolds to a function type); a term checked against a
+`¬` or `≠` type, such as `a Nat.lt_irrefl` for `¬a < a`, stops with 133
+(an implicit lambda) until the next batch. One argument too many,
+`h k Nat.le_of_lt`, leaves `h` over: error 20 at `end`. A binder's type
+as written counts the same way: `(h : ¬p)`, `p ¬ explicit: h`, is a
+value taking none. The count is not known, error 73, only for a constant
+of the text itself (kernel form), a name the library cannot describe, a
+library type whose telescope ends in a beta redex, `let`, projection or
+metadata, and a binder whose type is headed by an operator (`0 0 +
+explicit: h`) or another term that needs elaboration.
 `+`, `*`, `=` and `≤` are Lean's `HAdd.hAdd`, `HMul.hMul`, `Eq` and
 `LE.le`, in Lean's `binop%`/`binrel%` forms, so numerals and instances are
 resolved as Lean does (default instances, instance search; see
@@ -1079,9 +1112,9 @@ closes `b`, the second `a`. An arrow's binder is Lean's hygienic
 variable whose binder's type is written as a function type takes one value
 from the stack per `→` and per explicit `∀` in that type: after `Nat Nat
 Nat → → explicit: g`, `1 2 g` is `g 1 2`; an implicit `∀` there is filled
-by the elaborator. A type that is a definition unfolding to a function
-(not written as one) is error 73, as for constants; a relation (`a b =
-explicit: h`) takes none. `' f` is `f` unapplied, `f a $` one more
+by the elaborator. A type headed by a definition that unfolds to a
+function (not written as one) takes none, as for constants (more with
+`$`); a relation (`a b = explicit: h`) takes none. `' f` is `f` unapplied, `f a $` one more
 argument; a hypothesis `h` whose type is a `∀` takes values as well, so
 `' h` names it alone (`' h ' h =`).
 
@@ -2259,9 +2292,10 @@ and `by { { exact h } }` there and rejects, while it throws that of `by · exact
 (`u-try-have-brace.lf`, `u-try-have-brace2.lf`; never accepted), and outside any
 `by-try`, `by-first` or `by-repeat` the brace's error is Lean's rejection.
 
-A statement's hypothesis is written with a tick when it stands alone,
-`' h by-apply`, because its type is not unfolded to count its arguments
-(error 73).
+A statement's hypothesis whose type is written as a `∀` or an arrow
+takes values, so it is written with a tick when it stands alone, `' h
+by-apply`; one whose type is a relation or is headed by a constant (`¬`
+too) takes none.
 
 ### D.1 Glossary
 

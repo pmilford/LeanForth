@@ -4,15 +4,18 @@
 \ Nothing here elaborates: what needs elaboration stops the run as not
 \ supported yet, at its token. The rules (design docs/design/FRONT_END.md
 \ section 4.2):
-\ - a name takes as many values from the stack as its type has explicit
+\ - a name takes as many values from the stack as its type shows explicit
 \   binders, and builds the application f a1 .. ak, arguments in Lean's
 \   order (x y f is f x y); a library constant's count is its type's
 \   telescope (lfn-library-arity, which the command line sets: the importer
 \   stage holds the type); a variable's comes from its binder's type as
 \   written: one per arrow and per forall over an explicit binder, then 0
-\   for a variable, a sort or a constant that cannot unfold at its head
-\   (lfn-type-arity). A count that depends on unfolding a definition stops the run
-\   (error 73) until the elaborator's whnf exists (plan FE1c);
+\   for a variable, a sort, a relation or a constant at its head
+\   (lfn-type-arity). A conclusion headed by a definition (≤ < ≠ ¬) is not
+\   unfolded: more arguments are given with $ (owner, 2026-12-12). A count
+\   not known stops the run (error 73): a constant of the text itself or
+\   one the library cannot describe, a telescope ending in a beta redex,
+\   let, projection or metadata, a binder type headed by an operator;
 \ - a number is a numeral (Lean's OfNat), at its own position (form.fs);
 \ - _ , ?_ and ?: NAME are holes (plan row TB2, batch 3b; syntax.fs's
 \   syn-k-hole and syn-k-synthetic), each a value taking none;
@@ -43,7 +46,7 @@
 \ Words: lf-front-statement ( -- node ) the statement of the declaration
 \ being read, or -1; lf-front-by ( -- pos ) the position of its by, or -1;
 \ lf-front-proof ( -- node ) its proof's node from end NAME on, or -1;
-\ lfn-library-arity ( name -- arity unfolds? true | false ) and
+\ lfn-library-arity ( name -- arity true | false ), -1 a count not known, and
 \ lfn-library-full (the same counting every binder), deferred words the
 \ command line sets (cli/check-lf.fs).
 \ State: one context record, lfn-decl (the declaration being read), in
@@ -100,33 +103,36 @@ end-structure
 : lfn>syntax ( cell -- node ) dup 0< if lfa-take lfn-item else lfn-numeral then ;
 : lfn-two ( x y -- nx ny ) lfn>syntax >r lfn>syntax r> ;
 
-\ How many explicit arguments a name takes (-1: it depends on unfolding);
-\ after @ (lfn-w-at), how many binders its type has, explicit or not
+\ How many explicit arguments a name takes (-1: not known); after @
+\ (lfn-w-at), how many binders its type has, explicit or not
 \ (lfn-library-full, which the command line sets too).
 : lfn-at? ( -- flag ) lfn-decl lfn-decl-at @ 0< 0= ;
 \ lfn-no-count, the default of both: no library is known.
 : lfn-no-count ( name -- false ) drop false ;
-defer lfn-library-arity ( name -- arity unfolds? true | false )
+defer lfn-library-arity ( name -- arity true | false )
 ' lfn-no-count is lfn-library-arity
-defer lfn-library-full ( name -- arity unfolds? true | false )
+defer lfn-library-full ( name -- arity true | false )
 ' lfn-no-count is lfn-library-full
-: lfn-library-count ( name -- arity unfolds? true | false )
+: lfn-library-count ( name -- arity true | false )
   lfn-at? if lfn-library-full else lfn-library-arity then ;
-: lfn-library ( decl -- arity unfolds? )
-  dup lfa-library? 0= if drop -1 true exit then
-  lfa-decl-name lfn-library-count 0= if -1 true then ;
-: lfn-const-arity ( decl -- n ) lfn-library drop ;
-\ The head of a type as written: 0 when it is a variable, a sort, a
-\ relation (= ≠ < > ≤ ≥: a Prop, statement slice B) or a constant that
-\ cannot unfold, else -1. (≠ is Lean's Ne, which unfolds to an arrow: in
-\ Lean a hypothesis h : a ≠ b takes a value, h hab; here it takes none,
-\ so h hab fails closed, an arity error 20, or 136 written ' h hab $.)
-: lfn-const-head ( decl -- n ) lfn-library nip if -1 else 0 then ;
+\ A constant of the text itself, or one the library cannot describe, has
+\ no count the reader knows (-1).
+: lfn-const-arity ( decl -- n )
+  dup lfa-library? 0= if drop -1 exit then
+  lfa-decl-name lfn-library-count 0= if -1 then ;
+\ The head of a type as written: 0 when it shows no more binders, a
+\ variable, a sort, a relation (= ≠ < > ≤ ≥: a Prop, statement slice B)
+\ or a constant, a definition such as Not too (owner, 2026-12-12: the
+\ arguments the type shows, more with $); else -1, a head that needs
+\ elaboration (an operator's macro, a hole). (Lean's ≠ and ¬ unfold to an
+\ arrow: in Lean a hypothesis h : a ≠ b takes a value, h hab; here it
+\ takes none, so h hab fails closed, an arity error 20, or 136 written
+\ ' h hab $.)
 : lfn-head-arity ( node -- n )
-  dup syn-kind@ case
-    syn-k-var of drop 0 endof  syn-k-sort of drop 0 endof  syn-k-binrel of drop 0 endof
-    syn-k-const of syn-a@ lfn-const-head endof
-    drop -1 swap endcase ;
+  syn-kind@ case
+    syn-k-var of 0 endof  syn-k-sort of 0 endof
+    syn-k-binrel of 0 endof  syn-k-const of 0 endof
+    -1 swap endcase ;
 \ A type as written: one argument per arrow and per forall over an
 \ explicit binder (statement slice B), after @ over any binder, then its
 \ head's count; -1 when that is unknown.
@@ -161,7 +167,7 @@ defer lfn-library-full ( name -- arity unfolds? true | false )
 : lfn-args ( v1 .. vn node n -- app ) >r lfn-app-new r@ lfn-slots r> lfn-fill ;
 \ n values must be above the frame (author/scopes.fs).
 : lfn-check ( node n -- node n ) 2>r 2r@ nip lfa-args 2r> ;
-\ After ' the name takes nothing; a count that depends on unfolding stops.
+\ After ' the name takes nothing; a count not known stops (73).
 : lfn-apply ( node n -- value )
   lfa-untick if drop lfn-value exit then
   dup 0< 0= lfa-e-arity-unknown lfa-must

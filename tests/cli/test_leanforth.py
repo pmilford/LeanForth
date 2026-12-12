@@ -227,6 +227,12 @@ def side_by_side(function, items):
         return list(pool.map(function, items))
 
 
+# A stub Gforth's first lines: the start-up options bin/leanforth passes before the file it
+# loads (scripts/gforth-options, each an option and its value) kept in opts, then that file in
+# main.
+STUB_HEAD = ('#!/bin/sh\nopts=\nwhile [ "${1#-}" != "$1" ]; do opts="$opts $1 $2"; shift 2; done\n'
+             'main=$1\nshift\n')
+
 class ExitCodes(unittest.TestCase):
     def expect(self, args, code, lines, cwd=ROOT):
         status, out, err = run(*args, cwd=cwd)
@@ -623,7 +629,7 @@ class ExitCodes(unittest.TestCase):
                       "internal fault: the run stopped: a check threw, or publishing failed",
                       "1 declaration: 1 invalid"]),
             ]:
-                stub.write_text(f'#!/bin/sh\nmain=$1\nshift\nexec "{GFORTH}" '
+                stub.write_text(f'{STUB_HEAD}exec "{GFORTH}" $opts '
                                 f'"{ROOT}/tests/support/alloc-fail.fs" "$main" '
                                 f'-e "{k} af-arm-throw" "$@"\n')
                 stub.chmod(stub.stat().st_mode | stat.S_IXUSR)
@@ -656,7 +662,7 @@ class ExitCodes(unittest.TestCase):
         is invalid, the third not checked; the JSON report is whole."""
         with tempfile.TemporaryDirectory() as folder:
             stub = Path(folder) / "gforth"
-            stub.write_text(f'#!/bin/sh\nmain=$1\nshift\nexec "{GFORTH}" '
+            stub.write_text(f'{STUB_HEAD}exec "{GFORTH}" $opts '
                             f'-e ": lf-env-fault-hooks ;" "$main" '
                             f'-e ": throw-at-1 lf-env-limit 1 = if 4242 throw then ;" '
                             f'''-e "' throw-at-1 is lf-env-before-final" "$@"\n''')

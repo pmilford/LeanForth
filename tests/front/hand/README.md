@@ -36,6 +36,16 @@ spellings, and Lean's rewrite makes of an `↔` rule exactly the `propext`
 proof the old spelling wrote (Rewrite.lean:96-100), as LeanForth's does
 now.
 
+**Batch 9, task B** (2026-12-12): a library name whose conclusion is
+headed by a definition (`≤ < ≠ ¬`) takes the arguments its type shows
+(gap 2), so add_lt_of_lt_sub and its wrong twin write `hgt Nat.le_of_lt`
+and `hle h Nat.add_le_of_le_sub` as Lean does, and add_sub_of_le `h
+Nat.le_of_succ_le`. Run again with the command below:
+add_lt_of_lt_sub accepted, axioms propext, its type and value printed by
+`cli-dump` equal to those of the text before the change, line for line;
+its wrong twin refused (exit 4, error 94, Lean's text); add_sub_of_le
+stops where it did (exit 2, error 133 at line 23).
+
 ## How to run
 
 The proofs use Init's lemmas, so they run against Init's export with its
@@ -127,10 +137,10 @@ What changed, in both texts (each spelling accepted by Lean):
   apart.
 - `apply @le.intro _ _ d` is `apply Nat.le.intro`, its `k` left open and
   fixed by the last `exact`. The first spelling,
-  `_ _ d ?_ @ Nat.le.intro by-apply`, stops with error 73 at
-  `Nat.le.intro` ("how many arguments the name takes depends on unfolding
-  its type"): its conclusion `n ≤ m` is headed by `LE.le`, a definition
-  (gaps, 2).
+  `_ _ d ?_ @ Nat.le.intro by-apply`, stopped with error 73 at
+  `Nat.le.intro` until batch 9: its conclusion `n ≤ m` is headed by
+  `LE.le`, a definition (gaps, 2); it reads since then (not run again;
+  `@` takes all four binders, where Lean's `@le.intro _ _ d` gives three).
 - `have hd := Nat.sub_eq_of_eq_add hd.symm` is written as Lean writes it
   since batch 9, `hd Eq.symm Nat.sub_eq_of_eq_add by-have:= hd`; until
   then it stated its type, `have hd : c - b = a + d := ...`, as `by-have:`
@@ -153,16 +163,19 @@ There are no additional binders or `let` bindings in the goal to
 introduce" (error 94; until batch 9 the twin kept the `show` and both
 refused it there, error 444).
 
-Library theorems concluding `≤`, `<` or `¬` take their arguments through
-`'` and `$` (`' Nat.le_of_lt hgt $`, `' Nat.add_le_of_le_sub hle $ h $`):
-the bare name with arguments is error 73 (gaps, 2). What changed, in both
-texts (each spelling accepted by Lean), with the refusal each answers:
+Library theorems concluding `≤`, `<` or `¬` take their arguments as Lean
+writes them since batch 9 (`hgt Nat.le_of_lt`, `hle h
+Nat.add_le_of_le_sub`); until then they were written through `'` and `$`
+(`' Nat.le_of_lt hgt $`), the bare name with arguments error 73 (gaps,
+2). What changed, in both texts (each spelling accepted by Lean), with
+the refusal each answers:
 - Until batch 9 `show c < b → False` was added before `intro hgt`:
   without it `intro hgt` on the goal `¬c < b` stopped with error 93 at
   `by-intro:`, where Lean's intro unfolds `¬` to find the binder (gaps,
   3). Since batch 9 the text has no `show`, as Lean's.
 - `apply Nat.not_lt_zero a` is `apply Nat.not_lt_zero`, its `n` fixed by
-  `exact h`. `' Nat.not_lt_zero a $ by-apply` stops with error 136 at
+  `exact h`. `a Nat.not_lt_zero by-apply` (before batch 9 `' Nat.not_lt_zero
+  a $ by-apply`) stops with error 136 at
   `by-apply` ("a binder whose kind the declaration's type does not give"):
   the type `¬a < 0` of the application unfolds to a function type
   (gaps, 4).
@@ -269,7 +282,7 @@ end hand_find?_flatten_eq_some_iff
 Each is a candidate plan row; the smallest Lean text shows it (pinned
 Lean accepts each; the LeanForth translation of 1-4, 7 and 8 was run on
 2026-12-12 and stops with the code given). Gaps 1, 3 and 10 are closed
-by batch 9, task A.
+by batch 9, task A, gap 2 by task B.
 
 1. **rw with an `↔` rule** (was error 99 at `by-rw[`): Lean's
    `MVarId.rewrite` rewrites with `propext h` (Rewrite.lean:96-100).
@@ -279,6 +292,10 @@ by batch 9, task A.
    definition** (`≤`, `<`, `≠`, `¬`; error 73, by name and after `@`):
    Lean's elabAppArgs takes the arguments given and needs no count.
    `example (a b : Nat) (h : a < b) : a ≤ b := Nat.le_of_lt h`.
+   Closed by batch 9, task B: such a name takes the arguments its type
+   shows, further ones with `$` (`tests/front/tactics/name-args/`); for a
+   `¬` or `≠` conclusion the text reads, but its term stops where gaps 4
+   and 8 say (136, 133).
 3. **intro on `¬p`** (was error 93 at `by-intro:`): Lean's intro unfolds
    the target to find a binder (whnf, Intro.lean:66-74).
    `example (a : Nat) : ¬ a < 0 := by intro h; exact Nat.not_lt_zero a h`.

@@ -410,12 +410,21 @@ details such as `Nat.add 0 n` in §2.1 come out the same.
 Proposed rules (spellings are [questions 1–4](#9-questions-for-the-owner)):
 
 - **A name takes its arguments from the stack.** A constant or variable
-  word takes as many items from the stack as its type has explicit
-  arguments (binders `( )`, counted on the type unfolded to a Π
-  telescope, as Lean's `getFunInfo` counts them), and builds the
-  application `f a₁ … aₖ` with the arguments in Lean's order. `k Nat.succ`
-  is `Nat.succ k`; `x y f` is `f x y`. Implicit and instance arguments are
-  never written; the elaborator inserts them, as Lean does.
+  word takes as many items from the stack as its type shows explicit
+  arguments (binders `( )` of its Π telescope as written, as `#check`
+  prints it), and builds the application `f a₁ … aₖ` with the arguments
+  in Lean's order. `k Nat.succ` is `Nat.succ k`; `x y f` is `f x y`.
+  Implicit and instance arguments are never written; the elaborator
+  inserts them, as Lean does. Lean needs no count (its `elabAppArgs` takes
+  the arguments written and unfolds the function's type only when one is
+  left), so this is LeanForth's rule (owner, 2026-12-12, batch 9): a
+  conclusion headed by a constant takes no more, a definition such as
+  `≤`, `<`, `≠` or `¬` too (`h Nat.le_of_lt` is `Nat.le_of_lt h`), and a
+  further argument is given with `$` (`a Nat.not_lt_zero h $` is
+  `Nat.not_lt_zero a h`). Only a count not known stops the reading (error
+  73): a constant of the text itself or one the library cannot describe,
+  a telescope that ends in a beta redex, `let`, projection or metadata,
+  and a binder's type headed by an operator.
 - **`' NAME`** pushes a function without applying it (`' Nat.succ`), as
   Forth's `'` gives a word without running it. `$` applies the function
   value below to the argument on top, beyond the arguments a name takes

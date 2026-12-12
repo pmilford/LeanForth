@@ -142,7 +142,7 @@ is elaborated yet:
 
 | Word | Stack effect | Meaning in natural form |
 | --- | --- | --- |
-| a name | `( a1 .. ak -- t )` | the application of the constant or variable to as many values as its type has explicit binders (a library constant's from its type's telescope, a variable's from its binder's type as written); 73 when that count depends on unfolding a definition |
+| a name | `( a1 .. ak -- t )` | the application of the constant or variable to as many values as its type shows explicit binders (a library constant's from its type's telescope, a variable's from its binder's type as written); a conclusion headed by a definition (`≤ < ≠ ¬`) is not unfolded, further arguments are given with `$` (owner, 2026-12-12); 73 when the count is not known (a constant of the text itself or one the library cannot describe, a telescope ending in a beta redex, `let`, projection or metadata, a binder's type headed by an operator) |
 | a number | `( -- n )` | a numeral (Lean's `OfNat`), at its own line and column |
 | `' NAME` | `( -- t )` | the function NAME, applied to nothing (59 when no name follows on the line) |
 | `$` | `( f a -- t )` | one more argument: an application made by a name takes it as its next one |
@@ -453,7 +453,7 @@ internal fault of LeanForth, exit 5 (review N1 of 2026-11-18).
 | 70 | unsupported | not supported yet in natural LeanForth (plan FE2); write kernel-form first |
 | 71 | unsupported | not supported yet: elaborating natural LeanForth (plan FE1e-f) |
 | 72 | unsupported | not supported yet: tactics (plan FE1g) |
-| 73 | unsupported | not supported yet: how many arguments the name takes depends on unfolding its type |
+| 73 | unsupported | not supported yet: how many arguments the name takes is not known before elaboration |
 | 74 | invalid | elaboration incomplete: a hole (metavariable) is left in the declaration |
 | 75 | invalid | unused universe parameter: the statement (or a definition's value) must use it |
 | 76 | invalid | malformed elaboration: a term that is no node, or a value unfit for the declaration |

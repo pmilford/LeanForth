@@ -58,6 +58,8 @@ theorem un_out_param (α : Type _) (a : outParam α) : True := True.intro
 theorem un_out_param_by (α : Type) (a : outParam α) : True := by trivial
 theorem un_opt_param_by (x : optParam Nat 5) : True := by exact True.intro
 theorem un_out_opt_param (x : optParam (outParam Nat) 5) : True := True.intro
+-- Used in the statement (it stopped with error 73 until batch 9 item 2).
+theorem un_opt_eq (x : optParam Nat 5) : x = x := Eq.refl x
 -- Holes and numerals as a level's max and imax operands (plan 9.4.8z17 (h)).
 theorem un_max_one_hole (α : Sort (max 1 _)) (a : α) : a = a := rfl
 theorem un_imax_one_hole (α : Sort (imax 1 _)) (a : α) : a = a := rfl
@@ -113,5 +115,5 @@ def dump (n : Name) : MetaM Unit := do
             ``un_opt_param_by, ``un_out_opt_param, ``un_max_one_hole, ``un_imax_one_hole,
             ``un_max_hole_one, ``un_imax_hole_one, ``un_imax_holes, ``un_nested_holes,
             ``un_max_numerals, ``un_list_prod, ``un_prod_prod, ``un_list_prod_poly,
-            ``un_list_list_prod] do
+            ``un_list_list_prod, ``un_opt_eq] do
     dump n

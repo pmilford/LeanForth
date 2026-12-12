@@ -15,7 +15,11 @@ LOCAL_GFORTH := $(call find_tool,gforth/bin/gforth)
 LOCAL_LEAN := $(call find_tool,elan/toolchains/leanprover--lean4---v4.35.0/bin/lean)
 GFORTH ?= $(or $(LOCAL_GFORTH),gforth)
 # Every Forth run goes through scripts/gforth-strict.sh, which fails when
-# Gforth 1.0 exits 0 after an error whose report itself crashed (BASE 0).
+# Gforth 1.0 exits 0 after an error whose report itself crashed (BASE 0),
+# and starts Gforth with scripts/gforth-options' start-up options (the
+# stack sizes bin/leanforth passes too; batch 9 item 6); a recipe that
+# starts a Gforth itself passes GFORTH_OPTIONS, the same options.
+GFORTH_OPTIONS := $(shell sed -e '/^\#/d' scripts/gforth-options)
 # A GFORTH that already names a wrapper of scripts/ (a nested make, a test
 # runner) is replaced by the real Gforth, or the wrapper would call itself.
 ifneq ($(filter %/scripts/gforth-strict.sh %/scripts/gforth-fast,$(abspath $(GFORTH))),)
@@ -1072,7 +1076,7 @@ test-lib-standalone:
 lib-bench:
 	@mkdir -p build
 	@for g in $(LEANFORTH_GFORTH)-fast $(LEANFORTH_GFORTH); do echo "$$g, load $$(cut -d' ' -f1-3 /proc/loadavg 2>/dev/null)"; \
-	  $$g tests/lib/lib-bench.fs -e 'lib-bench bye' || exit 1; done
+	  $$g $(GFORTH_OPTIONS) tests/lib/lib-bench.fs -e 'lib-bench bye' || exit 1; done
 
 test-manifest:
 	$(RUN) $(GFORTH) tests/core/manifest.fs

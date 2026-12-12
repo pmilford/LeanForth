@@ -21,7 +21,8 @@ FILES = [(D + "un-names.lf", ["un_declared", "un_auto", "un_mixed", "un_skip", "
                                      "lmv_imax_hole", "lmv_binder", "lmv_binder_eq",
                                      "lmv_binder_by", "lmv_binder_type"]),
          (D + "un-annotations.lf", ["un_opt_param", "un_out_param", "un_out_param_by",
-                                    "un_opt_param_by", "un_out_opt_param"]),
+                                    "un_opt_param_by", "un_out_opt_param",
+                                    "un_opt_eq"]),
          (D + "un-level-operands.lf", ["un_max_one_hole", "un_imax_one_hole", "un_max_hole_one",
                                        "un_imax_hole_one", "un_imax_holes", "un_nested_holes",
                                        "un_max_numerals"]),
@@ -51,19 +52,7 @@ OWN = [(D + "w-unused.lf", 75, "unused universe parameter"),
        (D + "w-max-holes.lf", 1, "unknown name: no syntax word")]
 
 
-def own(_golden):
-    """OWN's files: exit 4 with their code and text."""
-    finished = tactic_check.s2.run_many([tactic_check.check_argv(None, path)
-                                         for path, *_ in OWN])
-    for path, number, text in OWN:
-        code, out = tactic_check.s2.outcome(next(finished))
-        if code != 4 or f"error {number} at " not in out or text not in out:
-            raise tactic_check.Failure(f"{path}: exit {code}, expected 4 with error {number}, "
-                                       f"{text!r}\n{out}")
-    return f"{len(OWN)} refused with LeanForth's own errors"
-
-
 if __name__ == "__main__":
-    tactic_check.main("universes", FILES, WRONG, UNSUPPORTED, extra=own,
+    tactic_check.main("universes", FILES, WRONG, UNSUPPORTED, extra=tactic_check.own_check(OWN),
                       lean=D + "universes.lean", lean_wrong=D + "universes-wrong.lean",
                       golden=ROOT / D / "universes.golden")

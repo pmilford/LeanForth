@@ -18,7 +18,7 @@ theorem hand_add_sub_of_le
     b a - 0 ≠ by-have-by: hne            \   have hne : b - a ≠ 0 := by
       ' Nat.sub_ne_zero_of_lt by-apply  ' h by-exact
     by-end                               \     apply Nat.sub_ne_zero_of_lt; exact h
-    a b ≤  ' Nat.le_of_succ_le h $  by-have: this
+    a b ≤  h Nat.le_of_succ_le  by-have: this
                                          \   have : a ≤ b := Nat.le_of_succ_le h
     by-rw[ ' Nat.sub_succ ' Nat.succ_add ' Nat.add_succ <- hne Nat.succ_pred ' ih this $ ]
                                          \   rw [Nat.sub_succ, Nat.succ_add, ← Nat.add_succ,

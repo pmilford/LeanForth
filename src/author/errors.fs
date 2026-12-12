@@ -127,7 +127,7 @@ require ./source.fs
 70 constant lfa-e-natural-later  \ unsupported: the word's natural form (plan FE2)
 71 constant lfa-e-elaborate      \ unsupported: elaborating natural text (plan FE1e-f)
 72 constant lfa-e-tactic         \ unsupported: tactics (plan FE1g)
-73 constant lfa-e-arity-unknown  \ unsupported: arguments that depend on unfolding (FE1c)
+73 constant lfa-e-arity-unknown  \ unsupported: a name's argument count not known
 74 constant lfa-e-incomplete     \ a hole is left in the elaborated declaration (FE1f)
 75 constant lfa-e-unused-universe \ a universe parameter nothing uses (FE1f)
 76 constant lfa-e-malformed      \ the elaborator's terms are malformed (FE1f)
@@ -381,7 +381,7 @@ create lfa-catalogue
   s" not supported yet: elaborating natural LeanForth (plan FE1e-f)" lfa-unsupported,
   lfa-e-tactic s" not supported yet: tactics (plan FE1g)" lfa-unsupported,
   lfa-e-arity-unknown
-  s" not supported yet: how many arguments the name takes depends on unfolding its type"
+  s" not supported yet: how many arguments the name takes is not known before elaboration"
   lfa-unsupported,
   lfa-e-incomplete
   s" elaboration incomplete: a hole (metavariable) is left in the declaration"

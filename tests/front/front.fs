@@ -259,13 +259,16 @@ T{ s" theorem t Nat explicit: n 0x3 n = := n end t" nfails -> 35 1 27 }T
 \ takes no universe.
 T{ s" theorem t universe u Nat explicit: n n u = := n end t" nfails -> 71 1 49 }T
 T{ s" theorem t universe u Nat explicit: n ' u := n end t" nfails see-at -> 59 1 40 1 38 }T
-\ The count of a name's arguments that depends on unfolding a definition
-\ (Nat.add, a definition, heads the variable's type) is not supported yet.
-T{ s" theorem t 1 2 Nat.add explicit: x x := x end t" nfails -> 73 1 35 }T
-T{ lf-author-code lf-author-outcome -> outcome-unsupported }T
-\ So is a type written with an arithmetic operator: its head needs
-\ elaboration (a relation's, a Prop, takes none: statement slice B).
+\ A variable takes the arguments its type shows (owner, 2026-12-12):
+\ none more when a constant heads it, a definition such as Nat.add too
+\ (the reader alone reads to the end, 71); x x leaves two values (18).
+T{ s" theorem t 1 2 Nat.add explicit: x x := x end t" nfails -> 71 1 42 }T
+T{ s" theorem t 1 2 Nat.add explicit: x x x := x end t" nfails -> 18 1 39 }T
+\ A type written with an arithmetic operator needs elaboration at its
+\ head, so its count is not known (a relation's, a Prop, takes none:
+\ statement slice B).
 T{ s" theorem t 0 0 + explicit: h h := h end t" nfails -> 73 1 29 }T
+T{ lf-author-code lf-author-outcome -> outcome-unsupported }T
 T{ s" theorem t 0 0 = explicit: h h := h end t" nfails -> 71 1 36 }T
 \ The other binder words, a variable as a type (no arguments), and
 \ namespaces in natural form.
@@ -277,7 +280,7 @@ T{ s" namespace N end N" nrun -> outcome-ok }T
 \ A constant of the text itself (only kernel-form text makes one) has no
 \ argument count the reader knows; nor has a library constant the
 \ library cannot describe.
-T{ s" kernel-form axiom ax Prop end ax" nrun 0 lfn-library -> outcome-ok -1 true }T
+T{ s" kernel-form axiom ax Prop end ax" nrun 0 lfn-const-arity -> outcome-ok -1 }T
 ' lfn-no-count is lfn-library-arity
 T{ s" theorem t Nat explicit: n n n = := n end t" nfails -> 73 1 11 }T
 ' lfc-arity is lfn-library-arity
@@ -905,11 +908,16 @@ T{ sm sm lf-mvar-occurs? -> true outcome-invalid }T
 \ Library constants whose types may unfold (review fe1ab L1; exported by
 \ pinned Lean from tests/reference/front-unfold.lean): c : F Nat, F a
 \ definition, and d : (fun α => α → α) Nat, a beta redex. Lean's whnf
-\ gives each an explicit argument; the reader stops (73), never guesses.
+\ gives each an explicit argument. c takes what its type shows, none
+\ (owner, 2026-12-12): x c x = leaves x and c = x (18), and c x $ is the
+\ application, read to the end (71); d's count is not known: the reader
+\ stops (73), with @ too, never guesses.
 T{ lfc-library-close s" tests/front/unfold-slice.ndjson" true lfc-library-open -> outcome-ok }T
-T{ s" theorem t Nat explicit: x x c x = := x end t" nfails -> 73 1 29 }T
+T{ s" theorem t Nat explicit: x x c x = := x end t" nfails -> 18 1 35 }T
+T{ s" theorem t Nat explicit: x c x $ x = := x end t" nfails -> 71 1 42 }T
 T{ s" theorem t Nat explicit: x x d x = := x end t" nfails -> 73 1 29 }T
 T{ lf-author-code lf-author-outcome -> outcome-unsupported }T
+T{ s" theorem t Nat explicit: x x @ d x = := x end t" nfails -> 73 1 31 }T
 
 T{ lfc-library-close -> }T
 \ dag-walk.fs's memo bounds: a node is in a walk of size n when 0 <= node

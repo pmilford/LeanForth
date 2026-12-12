@@ -64,6 +64,7 @@ require ../lib/context.fs
 require ../lib/bignum.fs
 require ../lib/bits.fs
 require ../lib/memo.fs
+require ../lib/task.fs
 require ../core/terms.fs
 require ../core/annotations.fs
 require ../core/literals.fs
@@ -87,19 +88,29 @@ require ../present/print-analysis.fs
 1 cells context-record: al-mode
 /memo context-record: al-masks   \ each head's instance mask, for one call
 1 cells context-record: al-depth   \ lt calls under way, for one call
-\ Host stacks: an lt level holds at most about 12 return-stack cells (an
-\ application's argument loop); 150 levels fit the default return stack
-\ of Gforth 1.0 (3968 cells, over 2000 left for the callers) and of
-\ Gforth 0.7.3 (1920 cells, about 200 left: measured 2026-12-12, the
-\ test passes at 165 and overflows at 180, and 200, the value until
-\ then, failed the nightly run). On 0.7.3 a deep caller can therefore
-\ still overflow (THROW -5, never an accepted answer), and the request
-\ below, 1800 cells, now fits its pool check. Jobs' workers are
-\ asked for that much (lib/context.fs's context-need). The count is of lt
-\ calls, not of term depth: sums and projection chains end full from
-\ a few levels under it, lambda chains from one past it (the header).
-150 constant al-depth-most
-64 al-depth-most 12 * context-need
+\ Host stacks: a nested lt call holds about 12 return-stack and 4 data-
+\ stack cells (measured 2026-12-12 on Gforth 1.0: 11 and 3.9 per call on
+\ application, projection and same-head chains). The guard is sized at
+\ load from the stacks Gforth was started with (batch 9 item 6; bin/
+\ leanforth and the tests pass scripts/gforth-options' -r 1M, 131,072
+\ return cells): half of each, RETURN-STACK-CELLS / 24 and STACK-CELLS
+\ / 8, the smaller, the other half left for the callers; 512 levels with
+\ that option and the default data stack (4096 cells). A Gforth
+\ started without it keeps a small guard: 165 on Gforth 1.0's
+\ default 3968 return cells, and on 0.7.3's 1920 the floor of 150
+\ (measured 2026-12-12: the test passes
+\ there at 165 and overflows at 180; a deep caller can still overflow,
+\ THROW -5, never an accepted answer). Jobs' workers are asked for that
+\ much (lib/context.fs's context-need); lib/task.fs gives each the main
+\ task's stacks or more. The count is of lt calls, not of term depth:
+\ sums and projection chains end full from a few levels under it,
+\ lambda chains from one past it (the header).
+12 constant al-return-cells   4 constant al-data-cells   \ per lt call
+\ The guard for host stacks of r and d cells (0: not known).
+: al-guard ( r d -- n ) al-data-cells 2* / swap al-return-cells 2* / min 150 max ;
+s" RETURN-STACK-CELLS" env-cells s" STACK-CELLS" env-cells al-guard
+constant al-depth-most
+al-depth-most al-data-cells * al-depth-most al-return-cells * context-need
 
 defer al-lt ( a b -- flag )
 \ lt a b, else lt b a: 1, -1, or 0 when neither (ltPair's and ltApp's tests).

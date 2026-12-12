@@ -1,0 +1,10 @@
+\ Not supported yet (gap 8 of tests/front/hand/README.md, the merged-binder
+\ set): Nat.lt_irrefl a reads (its type shows one binder), but a term
+\ checked against an expected type ¬a < a, which unfolds to a function
+\ type, stops at the implicit lambda question (error 133, exit 2).
+\ Lean: theorem x_lt_irrefl (a : Nat) : ¬a < a := Nat.lt_irrefl a
+theorem x_lt_irrefl
+  Nat explicit: a
+  a a < ¬
+:= a Nat.lt_irrefl
+end x_lt_irrefl

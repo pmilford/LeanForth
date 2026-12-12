@@ -738,13 +738,17 @@ T{ s" theorem a7 False explicit: h False := False explicit: x False fun h False.
    code-of -> 135 }T
 \ Malformed: @ with no name after it on its line (2), before ' (Lean's
 \ @f applied to nothing: not supported yet, 527), before a syntax word or
-\ a number (528); a count that depends on unfolding stops as without @.
+\ a number (528). A conclusion headed by a definition (LE.le) is not
+\ unfolded, with @ or without (owner, 2026-12-12): Nat.le_refl takes its
+\ one binder (lfc-full, lfc-arity); stated with Nat.le, as this slice has
+\ no LE Nat instance search can finish (119).
 T{ s" theorem e1 0 0 = := @" code-of -> 2 }T
 T{ s" theorem e2 0 0 = := @ ' Eq.refl end e2" code-of -> 527 }T
 T{ s" theorem e3 0 0 = := @ _ end e3" code-of s" theorem e4 0 0 = := @ 5 end e4" code-of
    -> 528 528 }T
 T{ s" theorem e5 0 0 = := @ @ Eq.refl end e5" code-of -> 528 }T
-T{ s" theorem e6 0 0 = := 0 @ Nat.le_refl end e6" code-of -> 73 }T
+T{ s" theorem e6 0 0 Nat.le := 0 @ Nat.le_refl end e6" code-of -> 0 }T
+T{ s" theorem e7 0 0 Nat.le := 0 Nat.le_refl end e7" code-of -> 0 }T
 T{ depth -> 0 }T
 \ With no CoeT in the environment (the init slice) hasCoe is false at
 \ once, no problem asked (Extra.lean:233).

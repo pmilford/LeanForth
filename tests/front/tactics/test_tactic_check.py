@@ -96,6 +96,26 @@ class Arguments(unittest.TestCase):
             self.checked(["t1"], "t1: accepted; axioms: propext\n")
         self.assertIn("t1 not accepted with axioms none", str(caught.exception))
 
+    def own(self, *outs):
+        own = [("o.lf", 20, "exactly one term")]
+        runs = []
+        with mock.patch.object(tactic_check.s2, "run_many",
+                               lambda argvs: runs.append(argvs) or iter(outs)):
+            phrase = tactic_check.own_check(own, tactic_check.Env("e.ndjson", "d.ndjson", "w"))(
+                {})
+        return phrase, runs
+
+    def test_an_own_refusal_needs_exit_4_its_code_and_text(self):
+        out = "error 20 at line:col 9:1 (token `end`): the proof must be exactly one term\n"
+        phrase, runs = self.own(done(4, out))
+        self.assertEqual(phrase, "1 refused with LeanForth's own errors")
+        self.assertEqual(runs, [[["bin/leanforth", "check", "--env", "e.ndjson", "--elab-data",
+                                  "d.ndjson", "o.lf"]]])
+        for wrong in (done(2, out), done(4, out.replace("20", "18")),
+                      done(4, "error 20 at end: other\n")):
+            with self.assertRaises(tactic_check.Failure):
+                self.own(wrong)
+
     def test_main_reads_the_batch_golden(self):
         self.golden.write_text(DUMP, encoding="utf-8")
         wanted = {}

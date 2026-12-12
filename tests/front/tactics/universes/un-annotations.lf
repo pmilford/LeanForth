@@ -34,3 +34,12 @@ theorem un_out_opt_param
   True
 := True.intro
 end un_out_opt_param
+
+\ The parameter used in the statement: its type, headed by the constant
+\ optParam, shows no binder, so x takes no argument (batch 9 item 2; it
+\ stopped with error 73 before); Eq's type keeps the annotation, as Lean's.
+theorem un_opt_eq
+  Nat 5 optParam explicit: x
+  x x =
+:= x Eq.refl
+end un_opt_eq

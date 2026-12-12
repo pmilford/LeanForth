@@ -82,8 +82,8 @@ reason = "statement slice A: u q max, q a term, not read as a level (one univers
 [[fault]]
 id = "sa-sort-arity"
 file = "src/front/reader.fs"
-old = '''    syn-k-var of drop 0 endof  syn-k-sort of drop 0 endof'''
-new = '''    syn-k-var of drop 0 endof'''
+old = '''    syn-k-var of 0 endof  syn-k-sort of 0 endof'''
+new = '''    syn-k-var of 0 endof'''
 test = "$GFORTH tests/front/tactics/universes/test.fs"
 reason = "statement slice A: a variable of a sort type gets no argument count (a Sort is no function type: 0)"
 

@@ -156,6 +156,20 @@ def check_refused(wrong, unsupported, env=None):
             raise Failure(f"{path}: exit {code}, expected 2 with error {number}, {text!r}\n{out}")
 
 
+def own_check(own, env=None):
+    """main's EXTRA for OWN, LeanForth's own refusals (path, code, text: Lean's text differs,
+    or Lean's parser refuses the shape): each file exits 4 with its code and text."""
+    def check(_golden):
+        finished = s2.run_many([check_argv(env, path) for path, *_ in own])
+        for path, number, text in own:
+            code, out = s2.outcome(next(finished))
+            if code != 4 or f"error {number} at " not in out or text not in out:
+                raise Failure(f"{path}: exit {code}, expected 4 with error {number}, "
+                              f"{text!r}\n{out}")
+        return f"{len(own)} refused with LeanForth's own errors"
+    return check
+
+
 def check_lean(wrong, write, lean=LEAN_TWINS, lean_wrong=LEAN_WRONG, golden_path=GOLDEN):
     """Pinned Lean runs LEAN (its dump must be GOLDEN_PATH, or becomes it with WRITE) and
     LEAN_WRONG (it must fail, printing each wrong twin's first line and detail)."""

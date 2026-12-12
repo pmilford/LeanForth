@@ -1,0 +1,2 @@
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"na_exact","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a b c : Nat\nh : a ≤ b\nk : b < c\n⊢ a ≤ c","goals_after":[],"parent":0,"source":"36:39","step":1,"tactic":"exact","word":"by-exact"}

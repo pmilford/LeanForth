@@ -79,7 +79,9 @@ PATH="$toolchain/bin:$PATH" "$lean" -j 2 -DwarningAsError=true --run \
   tests/reference/elab-data-counts.lean >"$work/lean.txt"
 PATH="$toolchain/bin:$PATH" "$lean" -j 2 -DwarningAsError=true --run \
   tests/reference/elab-instance-order.lean >"$work/order.txt"
-"$gforth" tests/front/elab-init.fs -e "s\" $work/init.ndjson\" s\" $work/init.elab.ndjson\" \
+. scripts/start-limit.sh   # lf_gforth_options: scripts/gforth-options, the stack sizes bin/leanforth passes
+lf_gforth_options scripts
+"$gforth" $lf_options tests/front/elab-init.fs -e "s\" $work/init.ndjson\" s\" $work/init.elab.ndjson\" \
   elab-init-report bye" </dev/null >"$work/forth.txt"
 python3 tests/front/compare_elab_init.py "$work/finish.txt" "$work/lean.txt" "$work/forth.txt" \
   "$work/init.elab.ndjson" "$work/order.txt"

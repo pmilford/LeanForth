@@ -11,7 +11,10 @@
 # line or "uncaught exception". Any other exit status is passed through.
 # Stderr is replayed after the run ends (not live). The Makefile and
 # scripts/mutants.py use this wrapper as $GFORTH for every Forth test run
-# (docs/development/TESTING_STRATEGY.md, "Gforth exit status").
+# (docs/development/TESTING_STRATEGY.md, "Gforth exit status"). Gforth is
+# started with the start-up options of scripts/gforth-options before the
+# arguments (lf_gforth_options; batch 9 item 6), so every such run has the
+# stack sizes bin/leanforth has.
 #
 # When Gforth cannot be started it says so distinctly, with the user's
 # threads and process limit (scripts/start-limit.sh): bash ends a script
@@ -43,7 +46,9 @@ if [ -z "$real" ]; then
 fi
 errf=$(mktemp) || exit 1
 exec 9<&0
-"$real" "$@" <&9 9<&- 2>"$errf" &
+lf_gforth_options "$here/scripts"
+# shellcheck disable=SC2086  # the options are words
+"$real" $lf_options "$@" <&9 9<&- 2>"$errf" &
 pid=$!
 trap 'kill -TERM "$pid" 2>/dev/null' TERM INT HUP
 wait "$pid"; status=$?

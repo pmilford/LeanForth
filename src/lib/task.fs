@@ -63,7 +63,9 @@
 \ Gforth 1.0 worker has its own THROW backtrace and error strings
 \ (worker-start).
 \
-\ Stacks: each worker's data and return stacks hold task-data-cells and
+\ Stacks: env-cells ( c-addr u -- n ) gives the host's stack sizes (an
+\ environment query, 0 when not answered); each worker's data and return
+\ stacks hold task-data-cells and
 \ task-return-cells cells, less task-slack-cells for the worker's own
 \ words; job-stacks-cover? tells whether that covers a requirement, and
 \ pool-start refuses settings that do not cover the needs modules stated
@@ -87,7 +89,8 @@
 \
 \ Interface (public, in lf-lib): job-submit job-wait job-wait-any
 \ pool-start pool-stop pool-workers! pool-size pool-running?
-\ workers-running job-stacks-cover? spawn-limit! task-yield task+!; the settings
+\ workers-running job-stacks-cover? spawn-limit! task-yield task+! env-cells;
+\ the settings
 \ task-data-cells task-return-cells task-slack-cells task-guard-cells
 \ task-queue-jobs task-cores task-workers; the host, task-host, one of
 \ task-serial task-cooperative task-threads; and the THROW codes
@@ -124,15 +127,17 @@ lf-lib set-current
 1 constant task-cooperative
 2 constant task-threads
 
+\ The host's answer to an environment query of a cell count
+\ (s" RETURN-STACK-CELLS"), 0 when it gives none; public for a module that
+\ sizes a recursion by the stacks Gforth was started with (front/ac-lt.fs).
+: env-cells ( c-addr u -- n ) environment? 0= if 0 then ;
+
 \ Settings, read when the pool starts. Stack depths of each worker in
 \ cells: 8,192, or the main task's if larger (Gforth 0.7.3: 2,048 data and
 \ 1,920 return cells; 1.0: 4,096 and 3,968); raise them with TO while the
 \ pool is stopped. The largest need the checker states is inference with
 \ beta nested at its deepest level, 1,664 return and 1,280 data cells
 \ (mixed-infer.fs); pool-start refuses settings that do not cover it.
-lf-lib-private set-current
-: env-cells ( c-addr u -- n ) environment? 0= if 0 then ;
-lf-lib set-current
 8192 s" STACK-CELLS" env-cells max value task-data-cells
 8192 s" RETURN-STACK-CELLS" env-cells max value task-return-cells
 64 constant task-slack-cells      \ cells the worker's own words use

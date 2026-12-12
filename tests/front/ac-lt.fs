@@ -223,6 +223,18 @@ T{ i2 a b hx-sum three i1 a b hx-sum three 2dup both 2swap both-simple
 T{ al-depth-most 3 - apps idlam lt al-depth-most 3 - projs idlam lt -> true true }T
 T{ al-depth-most apps idlam refused 100000 projs idlam refused al-depth @
    -> outcome-full outcome-full 0 }T
+\ The guard follows the stacks Gforth was started with (batch 9 item 6):
+\ half of each, by 12 return and 4 data cells a call, at least 150, so
+\ the run passes with scripts/gforth-options' -r 1M (512 levels)
+\ and without them (165 on Gforth 1.0, 150 on 0.7.3); the job pool is
+\ asked for the stacks it needs. al-guard on the stacks of each host:
+\ Gforth 0.7.3's defaults, 1.0's, the options, -r alone, none known.
+T{ 1920 2048 al-guard 3968 4096 al-guard 131072 131072 al-guard -> 150 165 5461 }T
+T{ 131072 4096 al-guard 0 0 al-guard 4096 131072 al-guard -> 512 150 170 }T
+: host ( c-addr u -- n ) env-cells ;
+: started ( -- r d ) s" RETURN-STACK-CELLS" host s" STACK-CELLS" host ;
+T{ started al-guard al-depth-most = -> true }T
+T{ context-needs al-depth-most 12 * < 0= swap al-depth-most 4 * < 0= -> true true }T
 
 T{ depth -> 0 }T
 cr .( ac-lt.fs: all tests passed) cr

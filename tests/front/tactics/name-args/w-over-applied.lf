@@ -1,0 +1,9 @@
+\ One argument too many (Lean: Nat.le_of_lt h k): Nat.le_of_lt takes the
+\ one its type shows, so h is left over; LeanForth's own refusal, error 20
+\ at end (Lean's is "Function expected", names-wrong.lean).
+\ Lean: theorem w_over_applied (a b : Nat) (h k : a < b) : a ≤ b := Nat.le_of_lt h k
+theorem w_over_applied
+  Nat explicit: a  Nat explicit: b  a b < explicit: h  a b < explicit: k
+  a b ≤
+:= h k Nat.le_of_lt
+end w_over_applied

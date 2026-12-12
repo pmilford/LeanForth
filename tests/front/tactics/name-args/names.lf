@@ -1,0 +1,45 @@
+\ Library names whose conclusion is headed by a definition (≤ <, Lean's
+\ LE.le and LT.lt) take the arguments their type shows (batch 9 item 2,
+\ owner 2026-12-12; src/cli/check-lf.fs's lfc-arity, src/front/reader.fs):
+\ Lean's own spelling, with @ too, and in a tactic. The Lean twins are
+\ names.lean beside this file.
+\ Lean: theorem na_le_of_lt (a b : Nat) (h : a < b) : a ≤ b := Nat.le_of_lt h
+theorem na_le_of_lt
+  Nat explicit: a  Nat explicit: b  a b < explicit: h
+  a b ≤
+:= h Nat.le_of_lt
+end na_le_of_lt
+
+\ Lean: theorem na_le_of_lt_at (a b : Nat) (h : a < b) : a ≤ b := @Nat.le_of_lt a b h
+theorem na_le_of_lt_at
+  Nat explicit: a  Nat explicit: b  a b < explicit: h
+  a b ≤
+:= a b h @ Nat.le_of_lt
+end na_le_of_lt_at
+
+\ Two arguments.
+\ Lean: theorem na_lt_of_le_of_lt (a b c : Nat) (h : a ≤ b) (k : b < c) : a < c :=
+\         Nat.lt_of_le_of_lt h k
+theorem na_lt_of_le_of_lt
+  Nat explicit: a  Nat explicit: b  Nat explicit: c  a b ≤ explicit: h  b c < explicit: k
+  a c <
+:= h k Nat.lt_of_le_of_lt
+end na_lt_of_le_of_lt
+
+\ In a tactic, the application as the rule's argument.
+\ Lean: theorem na_exact (a b c : Nat) (h : a ≤ b) (k : b < c) : a ≤ c := by
+\         exact Nat.le_of_lt (Nat.lt_of_le_of_lt h k)
+theorem na_exact
+  Nat explicit: a  Nat explicit: b  Nat explicit: c  a b ≤ explicit: h  b c < explicit: k
+  a c ≤
+:= by
+  h k Nat.lt_of_le_of_lt Nat.le_of_lt by-exact
+end na_exact
+
+\ A binder whose type is a relation is a value, taking none.
+\ Lean: theorem na_binder (a b : Nat) (h : a ≤ b) : a ≤ b := h
+theorem na_binder
+  Nat explicit: a  Nat explicit: b  a b ≤ explicit: h
+  a b ≤
+:= h
+end na_binder

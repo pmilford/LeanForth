@@ -70,7 +70,7 @@
 70	5	-	not supported yet in natural LeanForth (plan FE2); write kernel-form first
 71	5	-	not supported yet: elaborating natural LeanForth (plan FE1e-f)
 72	5	-	not supported yet: tactics (plan FE1g)
-73	5	-	not supported yet: how many arguments the name takes depends on unfolding its type
+73	5	-	not supported yet: how many arguments the name takes is not known before elaboration
 74	1	-	elaboration incomplete: a hole (metavariable) is left in the declaration
 75	1	-	unused universe parameter: the statement (or a definition's value) must use it
 76	1	-	malformed elaboration: a term that is no node, or a value unfit for the declaration

@@ -128,7 +128,11 @@ case ${1:-} in
 esac
 export LEANFORTH_COMMIT=$commit LEANFORTH_MODIFIED=$modified
 
-"$GFORTH" "$lf_entry" -e cli-main "$@" </dev/null
+# Gforth's start-up options (scripts/gforth-options: the stack sizes, which
+# src/front/ac-lt.fs's depth guard follows), the same for every engine.
+lf_gforth_options "$root/scripts"
+# shellcheck disable=SC2086  # the options are words
+"$GFORTH" $lf_options "$lf_entry" -e cli-main "$@" </dev/null
 status=$?
 case $status in
   10[0-6]) code=$((status - 100)) ;;

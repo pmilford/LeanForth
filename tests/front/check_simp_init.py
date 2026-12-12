@@ -74,7 +74,10 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(ROOT / "tests/support"))
+import toolchain  # noqa: E402  (tests/support/toolchain.py)
 GFORTH = os.environ.get("GFORTH", "gforth")
+OPTIONS = toolchain.gforth_options()   # scripts/gforth-options: bin/leanforth's stack sizes
 FRAME = re.compile(r"^\s*(\S+\.fs):(\d+):\d+:\s+\d+\s+\$[0-9A-Fa-f]+\s+(\S+)")
 ERROR = re.compile(r"error (\d+) at line:col (\d+):\d+(.*)")   # its line's rest: the message
 UNSUPPORTED = "not supported yet"   # each unsupported outcome's message (src/author/errors.fs)
@@ -353,7 +356,7 @@ def phase1(export, data, work):
     throw and simproc the simproc tried last then (each empty if none), unsupported whether
     the error's message says not supported yet."""
     words = f's" {export}" s" {data}" s" {work / "list.txt"}" simp-init-run bye'
-    done = subprocess.run([GFORTH, "tests/front/simp-init.fs", "-e", words], cwd=ROOT,
+    done = subprocess.run([GFORTH, *OPTIONS, "tests/front/simp-init.fs", "-e", words], cwd=ROOT,
                           stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=3600)
     (work / "phase1.txt").write_text(done.stdout + done.stderr, encoding="utf-8")
     if done.returncode != 0:
@@ -492,7 +495,7 @@ def check_part(left, path, snapshot, data, work, stopped):
     while left:
         path.write_text("".join((work / "lf" / f"{n}.lf").read_text(encoding="utf-8") for n in left),
                         encoding="utf-8")
-        argv = [engine, "src/main.fs", "tests/front/elab-dump.fs", "-e", "cli-dump-kinds (bye)",
+        argv = [engine, *OPTIONS, "src/main.fs", "tests/front/elab-dump.fs", "-e", "cli-dump-kinds (bye)",
                 "check",
                 "--snapshot", str(snapshot), "--elab-data", str(data), str(path)]
         done = subprocess.run(argv, cwd=ROOT, stdin=subprocess.DEVNULL, capture_output=True,
@@ -635,7 +638,7 @@ def self_test(work):
         raise Failure("harness self-test: a fixed case's helper theorems are misread")
     path = work / "self-test.lf"
     path.write_text(SELF_TEST_LF, encoding="utf-8")
-    argv = [GFORTH, "src/main.fs", "tests/front/elab-dump.fs", "-e", "cli-dump-kinds (bye)",
+    argv = [GFORTH, *OPTIONS, "src/main.fs", "tests/front/elab-dump.fs", "-e", "cli-dump-kinds (bye)",
             "check", "--env", "tests/front/s2-slice.ndjson",
             "--elab-data", "tests/front/s2-slice.elab.ndjson", str(path)]
     done = subprocess.run(argv, cwd=ROOT, stdin=subprocess.DEVNULL, capture_output=True,

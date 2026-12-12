@@ -36,6 +36,15 @@ def gforth(engine="gforth", environ=None, root=ROOT):
     return str(local) if local.exists() else engine
 
 
+def gforth_options(root=ROOT):
+    """Gforth's start-up options of every run of LeanForth's source (scripts/gforth-options,
+    its one line that is no comment; batch 9 item 6), as argv words: a harness that starts
+    a Gforth itself passes them first, as scripts/gforth-strict.sh and bin/leanforth do."""
+    lines = (root / "scripts" / "gforth-options").read_text(encoding="utf-8").splitlines()
+    return [word for line in lines if line.strip() and not line.startswith("#")
+            for word in line.split()]
+
+
 def lean_choice(environ=None, root=ROOT):
     """The Lean named: the environment's, else root's pinned 4.35.0, else lean."""
     environ = os.environ if environ is None else environ
@@ -103,6 +112,13 @@ def self_test():
                 checked_lean.cache_clear()
     assert checked_lean("no-such-lean-anywhere-xyz") == "no-such-lean-anywhere-xyz"
     assert gforth_env({"LEANFORTH_GFORTH": "/a/gforth"})["GFORTH"] == "/a/gforth"
+    # The start-up options: the file's one line that is no comment, as words.
+    with tempfile.TemporaryDirectory() as folder:
+        (pathlib.Path(folder) / "scripts").mkdir()
+        (pathlib.Path(folder) / "scripts" / "gforth-options").write_text(
+            "# a comment -r 9\n\n-r 1M -d 2M\n", encoding="utf-8")
+        assert gforth_options(pathlib.Path(folder)) == ["-r", "1M", "-d", "2M"]
+    assert gforth_options()[:1] == ["-r"]
     print("toolchain.py: all tests passed")
 
 

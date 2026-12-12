@@ -1,0 +1,10 @@
+\ Not supported yet (gap 4 of tests/front/hand/README.md): Nat.not_lt_zero
+\ takes the argument its type shows, a, and $ gives one more, h; the
+\ application's type ¬a < 0 unfolds to a function type, which the
+\ elaborator does not take yet (error 136, exit 2).
+\ Lean: theorem x_not_lt_zero (a : Nat) (h : a < 0) : False := Nat.not_lt_zero a h
+theorem x_not_lt_zero
+  Nat explicit: a  a 0 < explicit: h
+  False
+:= a Nat.not_lt_zero h $
+end x_not_lt_zero

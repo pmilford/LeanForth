@@ -49,8 +49,10 @@ temporary=$(mktemp -d)
 trap 'rm -f "$temporary/copy-fifo" "$temporary/cmp" "$temporary/sum"; rmdir "$temporary"' EXIT
 
 # Re-export into the file named $1; the tool prints one line.
+. scripts/start-limit.sh   # lf_gforth_options: scripts/gforth-options, the stack sizes bin/leanforth passes
+lf_gforth_options scripts
 reexport() {
-  "$GFORTH" src/import/ndjson-emit.fs -e "s\" $source_file\" s\" $1\" reexport bye" </dev/null
+  "$GFORTH" $lf_options src/import/ndjson-emit.fs -e "s\" $source_file\" s\" $1\" reexport bye" </dev/null
 }
 sum_of() { sha256sum <"$1" | cut -d' ' -f1; }
 
@@ -110,7 +112,7 @@ fi
 
 # Read both files with the reader and compare their dumps.
 dump_sum() {
-  "$GFORTH" tests/core/ndjson-dump.fs -e "s\" $1\" dump-export bye" </dev/null \
+  "$GFORTH" $lf_options tests/core/ndjson-dump.fs -e "s\" $1\" dump-export bye" </dev/null \
     | sha256sum | cut -d' ' -f1
 }
 if $reimport; then

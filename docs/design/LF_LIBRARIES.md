@@ -241,9 +241,14 @@ each call; a head of more arguments than a cell has bits is unsupported). Generi
 value (two longer than a cell by `lib/bignum.fs`'s `limbs-compare`, 2026-12-10), strings by bytes; unsupported,
 never a guess, for two different metavariables, level metavariables, a free variable outside the context. Memory:
 the masks' memo (a few entries, one per head compared), the mode and depth cells (given back), and the host's
-return stack, at most about 12 cells per nested `lt`: past 150 nested calls (`al-depth-most`; 200 until 2026-12-12, which overflowed Gforth 0.7.3's default return
-stack in the nightly run: 165 pass there, 180 do not) the call ends full
-(exit 3 at the command line), never a return-stack overflow. The guard counts nested `lt` calls, not term depth (a
+stacks, about 12 return-stack and 4 data-stack cells per nested `lt` (measured 2026-12-12: 11 and 3.9): past
+`al-depth-most` nested calls the call ends full (exit 3 at the command line), never a stack overflow. The guard is
+sized at load from the stacks Gforth was started with (batch 9 item 6): `RETURN-STACK-CELLS` / 24 and `STACK-CELLS`
+/ 8, the smaller, half of each left for the callers, at least 150. bin/leanforth and every test run pass
+`scripts/gforth-options`' `-r 1M` (131,072 return cells; the data stack keeps its 4,096), so the guard is 512 there,
+bounded by the data stack; a Gforth started without it gets 165 (Gforth 1.0's default 3,968 return cells) or 150 (0.7.3's 1,920; 200, the value until 2026-12-12,
+overflowed it in the nightly run: 165 pass there, 180 do not). Each job worker has the main task's stacks or more
+(`lib/task.fs`), so the guard holds inside a worker too. The guard counts nested `lt` calls, not term depth (a
 level of a term can nest more than one): measured by the review's re-check (2026-12-10), a left-nested sum or a
 projection chain against a small term ends full from a few levels under the limit, where pinned Lean answers,
 and a lambda chain from one past it (measured at 200: 190 and 201; at 150 the deepest application chain answered

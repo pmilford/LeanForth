@@ -57,7 +57,9 @@ if [ "$digest" != c1b2071a6d2132ace8c4711499f078aab2117d925213d5a222a1fe843a59a1
   exit 1
 fi
 python3 scripts/export_manifest.py "$work/init.ndjson" >/dev/null
-"$gforth" tests/front/constructions-init.fs -e "s\" $work/init.ndjson\" fe6-report bye" \
+. scripts/start-limit.sh   # lf_gforth_options: scripts/gforth-options, the stack sizes bin/leanforth passes
+lf_gforth_options scripts
+"$gforth" $lf_options tests/front/constructions-init.fs -e "s\" $work/init.ndjson\" fe6-report bye" \
   </dev/null >"$work/forth.txt"
 grep -v '^sig ' "$work/forth.txt"
 expected="casesOn generated 597 equal 436 equal-up-to-binders 161 different 0 unsupported 0

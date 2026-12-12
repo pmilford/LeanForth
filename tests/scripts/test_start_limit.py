@@ -55,6 +55,39 @@ class Report(unittest.TestCase):
         self.assertEqual(limit, shell_limit)
 
 
+class Options(unittest.TestCase):
+    """Gforth's start-up options (scripts/gforth-options, batch 9 item 6): lf_gforth_options
+    reads the file's one line that is no comment, and both launchers, the strict wrapper (every
+    Forth run of the Makefile) and bin/leanforth, start Gforth with them first."""
+    def test_the_line_that_is_no_comment(self):
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "gforth-options").write_text("# -r 9\n\n-r 2M -d 3M\n",
+                                                         encoding="utf-8")
+            run = subprocess.run(["sh", "-c", f'. "{HELPER}"; lf_gforth_options "{folder}"; '
+                                  'echo "[$lf_options]"'], capture_output=True, text=True,
+                                 timeout=60)
+        self.assertEqual(run.stdout, "[-r 2M -d 3M]\n")
+
+    def test_both_launchers_pass_them_first(self):
+        options = subprocess.run(["sh", "-c", f'. "{HELPER}"; lf_gforth_options "{ROOT}/scripts"; '
+                                  'echo "$lf_options"'], capture_output=True, text=True,
+                                 timeout=60).stdout.strip()
+        self.assertRegex(options, r"^-r \S+")
+        with tempfile.TemporaryDirectory() as folder:
+            fake = Path(folder) / "gforth"
+            fake.write_text('#!/bin/sh\necho "args: $*"\nexit 100\n', encoding="utf-8")
+            fake.chmod(0o755)
+            strict = subprocess.run([str(ROOT / "scripts/gforth-strict.sh"), "x.fs"],
+                                    env={**os.environ, "LEANFORTH_GFORTH": str(fake)},
+                                    capture_output=True, text=True, timeout=60)
+            launched = subprocess.run([str(ROOT / "bin/leanforth"), "check", "x.lf"],
+                                      env={**os.environ, "GFORTH": str(fake)},
+                                      capture_output=True, text=True, timeout=60)
+        self.assertEqual(strict.stdout, f"args: {options} x.fs\n")
+        self.assertEqual(launched.stdout,
+                         f"args: {options} {ROOT}/src/main.fs -e cli-main check x.lf\n")
+
+
 class RefusedFork(unittest.TestCase):
     def test_leanforth_says_gforth_could_not_start(self):
         with tempfile.TemporaryDirectory() as tmp:
