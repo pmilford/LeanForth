@@ -1378,7 +1378,7 @@
   "tokens": 10
  },
  "b441222231c7": {
-  "copies": 23,
+  "copies": 24,
   "kind": "shape",
   "members": [
    "src/cli/leanforth.fs:cli-fed-report",
@@ -1395,6 +1395,7 @@
    "src/kernel/environment.fs:lf-env-origin",
    "src/kernel/mixed-infer.fs:lf-minfer-signature",
    "src/kernel/whnf.fs:lf-whnf-proj-call",
+   "src/present/binder-table.fs:lf-pres-store-kind",
    "src/present/log-view.fs:lf-lv-spaces",
    "src/present/log-view.fs:lf-lv-part-here",
    "src/present/log-view.fs:lf-lv-name-of-node",

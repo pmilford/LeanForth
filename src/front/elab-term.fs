@@ -577,11 +577,11 @@ defer et-go-call ( node x frames cont -- ... frames next )
 \ refuse the outer metavariables; CoeT.{u, v} from, which holds no x, is
 \ made before the local). Its answer, lf-synth-some, -none or -undef; a
 \ failed search records its own code (elab-pending.fs's
-\ lf-elab-synth-failed), any other failure on the way its outcome's.
-: et-coe-levels ( from to -- u v ) swap lf-level! swap lf-level! ;
+\ lf-elab-synth-failed), any other failure on the way its outcome's. The
+\ levels by app-builder.fs's abl-levels ( α β -- u v ), as congrArg's.
 : et-coe-const ( u v -- c ) s" CoeT" 2swap 2 lf-mk-const ;
 : et-coe-head ( from to -- to c' from )
-  swap 2dup swap et-coe-levels et-coe-const over lf-mk-app swap ;
+  swap 2dup swap abl-levels et-coe-const over lf-mk-app swap ;
 : et-coe-synth ( to c' x -- inst code outcome ) lf-mk-app swap lf-mk-app lf-try-synth ;
 : et-coe-code ( from to -- inst code outcome )
   et-coe-head s" x" lfa-intern lf-binder-default ['] et-coe-synth lf-with-local-decl ;

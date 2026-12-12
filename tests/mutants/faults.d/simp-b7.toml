@@ -61,8 +61,8 @@ reason = "hasCoe searched in an environment without CoeT, where Lean answers fal
 [[fault]]
 id = "b7-coe-levels-swapped"
 file = "src/front/elab-term.fs"
-old = ''': et-coe-levels ( from to -- u v ) swap lf-level! swap lf-level! ;'''
-new = ''': et-coe-levels ( from to -- u v ) swap lf-level! swap lf-level! swap ;'''
+old = '''  swap 2dup swap abl-levels et-coe-const over lf-mk-app swap ;'''
+new = '''  swap 2dup abl-levels et-coe-const over lf-mk-app swap ;'''
 test = "$GFORTH tests/front/elab.fs"
 reason = "CoeT.{v, u} where Lean makes CoeT.{u, v} (u the level of the source type): the problem of a Prop leaf against Nat is CoeT.{1, 0}"
 
@@ -70,24 +70,24 @@ reason = "CoeT.{v, u} where Lean makes CoeT.{u, v} (u the level of the source ty
 [[fault]]
 id = "b7-own-kind-unnamed-ignored"
 file = "src/present/binder-table.fs"
-old = '''  swap lf-pres-binder@ if lf-pres-entry-kind else lf-pres-known then ;'''
-new = '''  swap lf-pres-binder@ if lf-pres-entry-kind else drop lf-binder-default true then ;'''
+old = '''  lf-pres-binder@ if lf-pres-entry-kind else lf-pres-known then ;'''
+new = '''  lf-pres-binder@ if lf-pres-entry-kind else drop lf-binder-default true then ;'''
 test = "$GFORTH tests/front/elab.fs"
 reason = "a pi with no entry read as explicit where the caller asked for none (-1): an implicit lambda decided on a kind nobody recorded"
 
 [[fault]]
 id = "b7-own-kind-unnamed-refused"
 file = "src/present/binder-table.fs"
-old = '''  swap lf-pres-binder@ if lf-pres-entry-kind else lf-pres-known then ;'''
-new = '''  swap lf-pres-binder@ if lf-pres-entry-kind else drop false then ;'''
+old = '''  lf-pres-binder@ if lf-pres-entry-kind else lf-pres-known then ;'''
+new = '''  lf-pres-binder@ if lf-pres-entry-kind else drop false then ;'''
 test = "$GFORTH tests/front/simp-meta.fs"
 reason = "getFunInfo's unnamed store binder (explicit, as every front-end binder made without a kind) refused: g : Nat -> Prop's kinds unsupported"
 
 [[fault]]
 id = "b7-own-kind-input-as-store"
 file = "src/present/binder-table.fs"
-old = '''  over lf-term-input? 0= if lf-pres-store-kind exit then'''
-new = '''  lf-pres-store-kind exit'''
+old = '''  over lf-term-input? 0= if swap lf-pres-store-kind exit then'''
+new = '''  swap lf-pres-store-kind exit'''
 test = "$GFORTH tests/front/meta-env.fs"
 reason = "an input binder read through the presentation table, which holds no entry for it: its record's kind lost"
 

@@ -163,10 +163,10 @@ end-structure
 \ or -1 for none). Example: `pi lf-binder-default lf-pres-own-kind`.
 : lf-pres-entry-kind ( unnamed name kind -- kind true | false )
   nip nip lf-term-sharing? if drop false else true then ;
-: lf-pres-store-kind ( term unnamed -- kind true | false )
-  swap lf-pres-binder@ if lf-pres-entry-kind else lf-pres-known then ;
+: lf-pres-store-kind ( unnamed term -- kind true | false )
+  lf-pres-binder@ if lf-pres-entry-kind else lf-pres-known then ;
 : lf-pres-own-kind ( term unnamed -- kind true | false )
-  over lf-term-input? 0= if lf-pres-store-kind exit then
+  over lf-term-input? 0= if swap lf-pres-store-kind exit then
   drop lf-term-input-binder@ if nip true else false then ;
 
 \ Source record ID of any live term: an opaque nonnegative number chosen
