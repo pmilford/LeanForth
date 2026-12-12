@@ -1,7 +1,7 @@
 \ The wrong twin of findidx_lt_length.lf (plan row 9.4.8z20): the last
 \ by-simp-only[ lacks the rule ' not_and, and ' Bool.not_eq_true alone finds
 \ nothing to rewrite (its ¬(b = true) sits under ¬(x ∈ xs ∧ ..)).
-\ Expected: LeanForth refuses it, error 500 at line:col 19:3 (by-simp-only[),
+\ Expected: LeanForth refuses it, error 500 at line:col 20:3 (by-simp-only[),
 \ "`simp` made no progress"; exit 4. Lean refuses its twin,
 \ findidx_lt_length-wrong.lean, with the same message.
 theorem hand_findIdx_lt_length_wrong

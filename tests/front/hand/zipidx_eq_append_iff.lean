@@ -1,8 +1,10 @@
 -- The Lean text beside tests/front/hand/zipidx_eq_append_iff.lf (plan row 9.4.8z20): Lean
--- 4.35.0's List.zipIdx_eq_append_iff (src/lean/Init/Data/List/Nat/Range.lean:399), its proof
--- unchanged, under a name of its own so that it does not clash with Init's. Lean's source leaves
--- α, l₁ and l₂ to auto-bound implicits; they are written here as Lean elaborates them
--- (#check @List.zipIdx_eq_append_iff): {α : Type u_1} {l₁ l₂ : List (α × Nat)}.
+-- 4.35.0's List.zipIdx_eq_append_iff (src/lean/Init/Data/List/Nat/Range.lean:399), under a
+-- name of its own so that it does not clash with Init's. Lean's source leaves α, l₁ and l₂ to
+-- auto-bound implicits; they are written here as Lean elaborates them
+-- (#check @List.zipIdx_eq_append_iff): {α : Type u_1} {l₁ l₂ : List (α × Nat)}. One spelling
+-- changed (2026-12-12; README.md says why): the two `↔` rewrite rules are given as `propext` of
+-- them, the equation Lean's rewrite makes of them (Meta/Tactic/Rewrite.lean:96-100).
 -- Pinned Lean accepts it: lean tests/front/hand/zipidx_eq_append_iff.lean (exit 0).
 open List
 

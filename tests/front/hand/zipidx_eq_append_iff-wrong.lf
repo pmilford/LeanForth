@@ -1,0 +1,38 @@
+\ The wrong twin of zipidx_eq_append_iff.lf (plan row 9.4.8z20): in the
+\ second case the third witness is k l₂' List.length 1 List.range' where the
+\ proof has k l₁' List.length 1 List.range', so the last by-simp cannot
+\ close the goal. Expected: LeanForth refuses it, error 89 at line:col 37:13
+\ (the closing }), "unsolved goals", case mpr, the goal left
+\ l₁'.length = l₂'.length ∧ ..; exit 4. Lean refuses its twin,
+\ zipidx_eq_append_iff-wrong.lean, with "unsolved goals" and the same goal.
+theorem hand_zipIdx_eq_append_iff_wrong
+  universe u_1
+  u_1 Type implicit: α
+  α Nat Prod List implicit: l₁
+  α Nat Prod List implicit: l₂
+  α List implicit: l
+  Nat implicit: k
+  l k List.zipIdx  l₁ l₂ HAppend.hAppend =
+  α List explicit: l₁'  α List explicit: l₂'
+    l l₁' l₂' HAppend.hAppend =
+    l₁ l₁' k List.zipIdx =
+    l₂ l₂' k l₁' List.length + List.zipIdx =
+    ∧ ∧
+  ∃ ∃
+  ↔
+:= by
+  by-rw[ ' List.zipIdx_eq_zip_range'  ' List.zip_eq_append_iff propext ]
+  by-constructor
+  { by-rintro[ << ws xs ys zs h rfl h' rfl rfl >> ]
+    by-rw[ ' List.range'_eq_append_iff propext ] at[ h' ]
+    ' h' by-obtain[ << k - rfl rfl >> ]
+    by-simp-only[ ' List.length_range' ] at[ h ]
+    ' h by-obtain[ rfl ]
+    << ws xs rfl ?_ >> by-refine
+    by-simp[ ' List.zipIdx_eq_zip_range' ' List.length_append ] }
+  { by-rintro[ << l₁' l₂' rfl rfl rfl >> ]
+    by-simp-only[ ' List.zipIdx_eq_zip_range' ]
+    << l₁' l₂'  k l₂' List.length 1 List.range'
+       k l₁' List.length +  l₂' List.length  1 List.range'  ?_ >> by-refine
+    by-simp }
+end hand_zipIdx_eq_append_iff_wrong
