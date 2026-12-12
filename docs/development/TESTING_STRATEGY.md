@@ -822,10 +822,10 @@ there is nothing to push.
 a night by itself and before a tag: the full tier's four suites on HEAD with
 `LEAN_CACHE=0` — `make coverage-check`, `make test-unit` on gforth-fast, `make
 check-rest` and `make test-unit` on Gforth 0.7.3 — then `make parallel-init`,
-`make reference-decide-init`, `make reference-simp-init` and `make
-reference-eqn-moves` (below), each recorded for HEAD's exact tree
+`make reference-decide-init`, `make reference-simp-init`, `make
+reference-eqn-moves` and `make reference-hand-init` (below), each recorded for HEAD's exact tree
 (records of other trees are not reused; a tree whose daily run is complete
-runs nothing). A daily run is complete when one tree has all eight records, none narrowed by `FAULTS=` or
+runs nothing). A daily run is complete when one tree has all nine records, none narrowed by `FAULTS=` or
 another variable (`make check` with `LEAN_CACHE=0` stands for `make
 check-rest`). **Tags:** `make tag-check`
 exits 0 only when the tree to be tagged has a complete daily run, so a tag
@@ -933,7 +933,7 @@ since 2026-11-17 no longer at code pushes).
   it can see (`manual`: benchmarks, measurements by hand) or that a target runs
   through a path built at run time; the class `daily` names a test target
   that only `make daily` runs (`parallel-init`, `reference-decide-init`,
-  `reference-simp-init`, `reference-eqn-moves`),
+  `reference-simp-init`, `reference-eqn-moves`, `reference-hand-init`),
   checked against `scripts/test-tier.py`'s `DAILY_SUITES`. The Makefile reads it for `make
   test-unit` and `make test-e2e`; `scripts/test-tier.py` for the suites of a
   tier; `scripts/test-classes.py` (`make check-test-classes`, part of `make
@@ -1203,6 +1203,14 @@ kinds of test hold it:
   fails, and so does a run whose snapshot is not of this build's verdict
   version. Its row in `tests/test-classes.txt` has the class `daily`, which
   `make check-test-classes` checks against the daily list.
+- **`make reference-hand-init`** (`make daily` only; batch 10, item 5): the
+  hand-translated proofs of `tests/front/hand/` on Init with its equation
+  layer (`HAND_SNAPSHOT=`, `HAND_ELAB=`), each accepted with pinned Lean's
+  type, term and helper theorems node for node and each wrong twin refused
+  by both (`tests/front/check_hand_init.py`, about 3 minutes; Lean's side
+  `tests/front/hand-terms.lean` after the shared printer
+  `tests/front/sx-print.lean`). Without its inputs a user's run says
+  "SKIPPED, NOT RUN" and exits 0; a recorded run fails.
 - **`make reference-eqn-moves`** (`make daily` only; simp family slice 3b,
   from review simp-family-2's second re-check L4): Init with its equation
   layer and format-4.2 data (`tests/front/init-data.sh`, which `make

@@ -11,13 +11,13 @@ checks the hand-written `.lf` text and hands the resulting term to its
 kernel, which checks it; a run that stops shows what the front end cannot
 do yet.
 
-| Proof | Lean | Tactic steps | Result (2026-12-12, batch 9 task A) |
+| Proof | Lean | Tactic steps | Result (2026-12-12, batch 10: `make reference-hand-init`) |
 |---|---|---|---|
-| `zipidx_eq_append_iff.lf` | `List.zipIdx_eq_append_iff`, Init/Data/List/Nat/Range.lean:399 | 13 | accepted; axioms propext, Quot.sound; term equal to Lean's (round 2) |
-| `le_sub_of_add_le.lf` | `Nat.le_sub_of_add_le`, Init/Data/Nat/Basic.lean:1079 | 5 (and the simp of its have) | accepted; axioms propext; term equal to Lean's (round 2) |
-| `add_lt_of_lt_sub.lf` | `Nat.add_lt_of_lt_sub`, Init/Data/Nat/Basic.lean:1087 | 9 | accepted; axioms propext; term equal to Lean's (round 2, with a show) |
-| `findidx_lt_length.lf` | `List.findIdx_lt_length`, Init/Data/List/Find.lean:615 | 5 (9 rewrites and simp rules); uses `@ NAME` | accepted; axioms propext, Classical.choice, Quot.sound; term equal to Lean's but for two helper names (round 2) |
-| `add_sub_of_le.lf` | `Nat.add_sub_of_le`, Init/Data/Nat/Basic.lean:980 | 6 | accepted (batch 10); axioms propext; term not compared yet (gaps, 9) |
+| `zipidx_eq_append_iff.lf` | `List.zipIdx_eq_append_iff`, Init/Data/List/Nat/Range.lean:399 | 13 | accepted; axioms propext, Quot.sound; type, term and helper theorems equal to Lean's |
+| `le_sub_of_add_le.lf` | `Nat.le_sub_of_add_le`, Init/Data/Nat/Basic.lean:1079 | 5 (and the simp of its have) | accepted; axioms propext; type, term and helper theorems equal to Lean's |
+| `add_lt_of_lt_sub.lf` | `Nat.add_lt_of_lt_sub`, Init/Data/Nat/Basic.lean:1087 | 9 | accepted; axioms propext; type, term and helper theorems equal to Lean's |
+| `findidx_lt_length.lf` | `List.findIdx_lt_length`, Init/Data/List/Find.lean:615 | 5 (9 rewrites and simp rules); uses `@ NAME` | accepted; axioms propext, Classical.choice, Quot.sound; type, term and helper theorems equal to Lean's |
+| `add_sub_of_le.lf` | `Nat.add_sub_of_le`, Init/Data/Nat/Basic.lean:980 | 6 | accepted (batch 10); axioms propext; type, term and helper theorems equal to Lean's |
 
 Each wrong twin is refused by both (exit 4 here, exit 1 from Lean), with
 the same message.
@@ -74,9 +74,18 @@ GFORTH=.tools/gforth/bin/gforth bin/leanforth check --jobs 2 \
 
 A run takes about 20 seconds (the snapshot's load). An accepted text
 prints a line `hand_NAME: accepted (checked in this run, ...); axioms:
-...` among the snapshot's lines and exits 0. Because the inputs are
-machine-local, there is no make target and no row in
-`tests/test-classes.txt`: these are manual runs.
+...` among the snapshot's lines and exits 0.
+
+All of them at once, with their terms (batch 10): `make
+reference-hand-init GFORTH=... LEAN=...`, part of `make daily`
+(`tests/front/check_hand_init.py`; about 3 minutes). Pinned Lean
+elaborates each `.lean` text on Init alone (`tests/front/hand-terms.lean`
+after the shared printer `tests/front/sx-print.lean`), LeanForth checks
+each `.lf` text against the snapshot, and each proof must be accepted
+with Lean's type, term and helper theorems node for node; each wrong twin
+must be refused by Lean and stopped by LeanForth with the error its table
+names. Its inputs are the files above (`HAND_SNAPSHOT=`, `HAND_ELAB=`);
+without them a user's run says SKIPPED, NOT RUN and exits 0.
 
 **Terms compared.** For each accepted proof the theorem's type and value
 (and its helper theorems') were printed as S-expressions on both sides and
@@ -334,9 +343,8 @@ by batch 9, task A, gap 2 by task B.
    batch 10's branch (2026-12-12, axioms none; not compared with Lean's
    term).
 9. **No repository tool compares a hand proof's term with pinned Lean's**
-   on Init: `tests/front/elab-dump.fs`'s `cli-dump` prints LeanForth's
-   side; Lean's side needs a program that elaborates a `.lean` file in an
-   environment of Init alone and prints `simp-init.lean`'s S-expressions.
+   on Init. Closed by batch 10: `make reference-hand-init`
+   (`tests/front/check_hand_init.py`, in `make daily`; How to run).
 10. **`have h := e` with a name and no type**: `by-have` names the
     hypothesis `this`, `by-have: h` takes a type (`_` is 99).
     `example (a : Nat) : a = a := by have h := Nat.le_refl a; rfl`.

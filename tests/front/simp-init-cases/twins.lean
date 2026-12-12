@@ -1,9 +1,9 @@
 -- Pinned Lean's terms of the accepted fixed cases of the Init harness
 -- (tests/front/check_simp_init.py, item 5): regenerate lean-terms.txt with
---   LEAN tests/front/simp-init-cases/twins.lean > tests/front/simp-init-cases/lean-terms.txt
--- (LEAN the pinned binary). The wrong twins are in twins-wrong.lean.
-import Lean
-open Lean Meta
+--   cat tests/front/sx-print.lean tests/front/simp-init-cases/twins.lean > WORK/twins.lean
+--   LEAN WORK/twins.lean > tests/front/simp-init-cases/lean-terms.txt
+-- (LEAN the pinned binary; sx-print.lean, the shared printer, has the imports, batch 10).
+-- The wrong twins are in twins-wrong.lean.
 set_option linter.unusedVariables false
 
 theorem case_u8_add : (255 : UInt8) + 1 = 0 := by simp
@@ -69,43 +69,6 @@ theorem case_ind_gen (a b : Nat) (h : a ≤ b) (hb : 0 < b) (h2 : a < b + 1) : a
 theorem case_ind_gen_plain (a b : Nat) (h : a ≤ b) : a ≤ b := by
   induction a <;> exact h
 
-def pl (l : Level) : String := match l.toNat with
-  | some n => toString n
-  | none => match l with
-    | .param n => n.toString
-    | .succ x => s!"(succ {pl x})"
-    | .max a b => s!"(max {pl a} {pl b})"
-    | .imax a b => s!"(imax {pl a} {pl b})"
-    | _ => "?l"
-def univs (ls : List Name) : String :=
-  if ls.isEmpty then "" else ".{" ++ ",".intercalate (ls.map toString) ++ "} "
--- A type's binders with their kinds after the tag, (pi K T B), as simp-init.lean's sxk and
--- elab-dump.fs's cli-dump-kinds print a statement; a value's without.
-def bk : BinderInfo → String
-  | .default => "d" | .implicit => "i" | .strictImplicit => "s" | .instImplicit => "c"
-partial def sx (kinds : Bool := false) : Expr → MetaM String
-  | .bvar i => return s!"#{i}"
-  | .const n us => return n.toString ++ ".{" ++ String.intercalate "," (us.map pl) ++ "}"
-  | .app f a => return s!"(app {← sx kinds f} {← sx kinds a})"
-  | .lam _ t b bi => return s!"(lam {kd bi}{← sx kinds t} {← sx kinds b})"
-  | .forallE _ t b bi => return s!"(pi {kd bi}{← sx kinds t} {← sx kinds b})"
-  | .letE _ t v b nd =>
-    return s!"({if nd then "let-nd" else "let"} {← sx kinds t} {← sx kinds v} {← sx kinds b})"
-  | .sort l => return "Sort " ++ pl l
-  | .lit (.natVal n) => return toString n
-  | .mdata _ e => sx kinds e
-  | e => return s!"?? {e}"
-where kd (bi : BinderInfo) : String := if kinds then bk bi ++ " " else ""
-def dump (n : Name) : MetaM Unit := do
-  let some (.thmInfo i) := (← getEnv).find? n | IO.println s!"{n} ??"
-  IO.println s!"{n} type {univs i.levelParams}{← sx true i.type}"
-  IO.println s!"{n} value {← sx false i.value}"
--- Each case's helper theorems too, CASE._simp_1_k (k = 1, 2, ...), as simp-init.lean's
--- helperDecls prints them: the harness compares the ones a case's text hands to the kernel.
-def dumpHelpers (n : Name) : MetaM Unit := do
-  for k in List.range 64 do
-    let h := n ++ Name.mkSimple s!"_simp_1_{k + 1}"
-    if (← getEnv).contains h then dump h
 #eval do
   for n in [`case_u8_add, `case_u8_lt, `case_u8_le_f, `case_i8_add, `case_u8_lit300, `case_i8_lit200, `case_int_bmod, `case_isize_toint,
       `case_u8_and_perm, `case_u16_or_perm, `case_mem_range_succ, `case_coord_eval_0,

@@ -1375,6 +1375,19 @@ reference-eqn-moves: RUN := timeout 3600
 reference-eqn-moves:
 	LEAN=$(LEAN) $(RUN) bash tests/front/eqn-moves.sh
 .PHONY: reference-eqn-moves
+# The hand-translated proofs of tests/front/hand/ against pinned Lean's on Init (batch 10, item
+# 5; tests/front/check_hand_init.py): each accepted with Lean's statement, term and helper
+# theorems node for node, each wrong twin refused by both (about 3 minutes). Part of make daily
+# only. HAND_SNAPSHOT and HAND_ELAB, Init with its equation layer, default to the main
+# checkout's files of reference-simp-init's SIMP_INIT_EQNS=1 run and make parallel-init;
+# without them a user's run says SKIPPED, NOT RUN and exits 0, a recorded run fails.
+HAND_SNAPSHOT ?= $(DECIDE_CHECKOUT)/.claude/work/simp-e/init-eqns.lfsn
+HAND_ELAB ?= $(DECIDE_CHECKOUT)/.claude/work/simp-e/init-eqns.elab.ndjson
+reference-hand-init: RUN := timeout 3600
+reference-hand-init:
+	LEAN=$(LEAN) GFORTH=$(LEANFORTH_GFORTH) $(RUN) python3 tests/front/check_hand_init.py \
+	$(HAND_SNAPSHOT) $(HAND_ELAB) $(CURDIR)/.claude/work/hand-init
+.PHONY: reference-hand-init
 
 .PHONY: test-front test-front-e2e test-showcase reference-front reference-constructions reference-binder-kinds
 test: test-front test-front-e2e test-showcase

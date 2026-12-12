@@ -128,7 +128,8 @@ FULL_SUITES = (
 # pinned Lean's (make reference-decide-init; review of ops-symbols B3, 2026-11-20), and by-simp
 # on Init's one-line simp proofs against the same snapshot (make reference-simp-init; simp
 # group 4, pass 3), and the equation data's counter moves against pinned Lean's on all of Init
-# (make reference-eqn-moves; review simp-family-2, second re-check L4).
+# (make reference-eqn-moves; review simp-family-2, second re-check L4), and the hand-translated
+# proofs' terms against pinned Lean's on Init (make reference-hand-init; batch 10, item 5).
 DAILY_SUITES = (
     {"label": "coverage-check", "goals": ["coverage-check"]},
     {"label": "testfast", "goals": ["test-unit"], "engine": "fast"},
@@ -138,6 +139,7 @@ DAILY_SUITES = (
     {"label": "reference-decide-init", "goals": ["reference-decide-init"]},
     {"label": "reference-simp-init", "goals": ["reference-simp-init"]},
     {"label": "reference-eqn-moves", "goals": ["reference-eqn-moves"]},
+    {"label": "reference-hand-init", "goals": ["reference-hand-init"]},
 )
 
 

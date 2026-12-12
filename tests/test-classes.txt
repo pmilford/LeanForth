@@ -28,6 +28,7 @@ parallel-init                      daily   all of Init at --jobs 8 against --job
 reference-decide-init              daily   decide/check.py --init: symbol words on Init, node for node pinned Lean's
 reference-simp-init                daily   simp-init.sh: by-simp on Init's one-line simp proofs, K of N node for node pinned Lean's
 reference-eqn-moves                daily   eqn-moves.sh: the equation data's counter moves against pinned Lean's on all of Init
+reference-hand-init                daily   check_hand_init.py: the hand-translated proofs on Init, node for node pinned Lean's
 
 # make test: unit
 check-tools-untracked              unit
@@ -205,6 +206,7 @@ tests/front/simp-init.sh           manual  make reference-simp-init's script (da
 tests/front/check_simp_init.py     manual  make reference-simp-init's comparison (daily, not make check)
 tests/front/simp-init.fs           manual  make reference-simp-init's LeanForth runs (daily, not make check)
 tests/front/eqn-moves.sh           manual  make reference-eqn-moves's script (daily, not make check)
+tests/front/check_hand_init.py     manual  make reference-hand-init's comparison (daily, not make check)
 tests/front/init-data.sh           manual  Init's export and elaboration data for make reference-simp-init and make reference-eqn-moves (daily, not make check)
 tests/lib/sha256-bench.fs          manual  report-only benchmark
 tests/lib/task-bench.fs            manual  report-only benchmark

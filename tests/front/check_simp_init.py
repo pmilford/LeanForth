@@ -83,7 +83,8 @@ ERROR = re.compile(r"error (\d+) at line:col (\d+):\d+(.*)")   # its line's rest
 UNSUPPORTED = "not supported yet"   # each unsupported outcome's message (src/author/errors.fs)
 WHY = re.compile(r"<why>(.*?)</why>")   # lf-defeq-why at the first unsupported throw
 SIMPROC = re.compile(r"<simproc>(.*?)</simproc>")   # lf-simproc-why: the simproc tried last
-NAME = r"(si_\d+|case_\w+)"   # a text's theorem, or a fixed case's
+NAME = r"(si_\d+|case_\w+|hand_\w+)"   # a text's theorem, a fixed case's, a hand proof's
+# (tests/front/check_hand_init.py, batch 10: lean_terms, check_part, dumped_entries, judged)
 VERDICT = re.compile(NAME + r": (accepted|rejected|unknown|unsupported)\S*")
 STALE = ("(this build: ", "carry: a snapshot of verdict version",
          "this build reads snapshots of verdict versions", "newer than this build's",
@@ -263,8 +264,8 @@ def lean_terms(text=None):
     if text is None:
         text = (CASES / "lean-terms.txt").read_text(encoding="utf-8")
     for line in text.splitlines():
-        m = re.match(r"^(case_\w+) (type|value) (.*)$", line)
-        h = re.match(r"^(case_\w+)\.(_simp_\S+) (type|value) (.*)$", line)
+        m = re.match(r"^(case_\w+|hand_\w+) (type|value) (.*)$", line)
+        h = re.match(r"^(case_\w+|hand_\w+)\.(_simp_\S+) (type|value) (.*)$", line)
         if m:
             term = m.group(3).replace(f"{m.group(1)}._simp_", "THEOREM._simp_")
             rows[m.group(1)]["type" if m.group(2) == "type" else "term"] = term
@@ -709,12 +710,12 @@ def main(argv):
         keep = set(argv[argv.index("--only") + 1].split(","))
         names = {n: r for n, r in names.items() if n in keep}
         (work / "list.txt").write_text("".join(f"{work / 'lf' / n}.lf\n" for n in names))
-    # The merged-binder list is not in force on Init's own export: since the list is used only
-    # when the stage's map numbers the tier exactly as the export does (simp batch 8's review),
-    # the run on Init keeps the export's marked kinds, and the "Unmerged" stop is the expected
-    # one also with format 4.3 (measured 2026-12-12: w_lam_foldl and w_lam_head stop at 133).
+    # The merged-binder list is in force on Init with format-4.3 data, from the export and from
+    # its snapshot (batch 10, item 1: the count and digest prove that the tier's records are the
+    # export's nodes), so w_lam_foldl and w_lam_head stop at their Expect lines (500, 97), not
+    # at their Unmerged ones (133); with older data the Unmerged stop is still the expected one.
     # The small fixtures of tests/front/merged-binders/ test the list itself.
-    cases = add_cases(work, eqns_data(data), False)
+    cases = add_cases(work, eqns_data(data), data_version(data) == "4.3")
     ran1 = phase1(export, data, work)
     ran = [n for n in names if ran1.get(n, (-3,))[0] == 0]
     # Every fixed case that ran goes on to the check, also one expected to stop: a run on the
