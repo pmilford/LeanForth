@@ -92,3 +92,68 @@ old = '''  lf-synth-none = if outcome-ok else lfa-e-elab-coercion lf-elab-fail t
 new = '''  lf-synth-some <> if outcome-ok else lfa-e-elab-coercion lf-elab-fail then ;'''
 test = "$GFORTH tests/front/elab.fs"
 reason = "batch 10: a stuck search (Lean's undef: a postponed coercion) read as none, a mismatch claimed where Lean waits"
+
+# ---- induction.fs and tactic-alts.fs: generalizeVars (batch 10, item 2)
+[[fault]]
+id = "b10-ind-inst-taken"
+file = "src/front/tactics/induction.fs"
+old = '''  dup lf-local-binder lf-binder-instance = if drop outcome-ok exit then'''
+new = '''  dup lf-local-binder lf-binder-instance = 0 and if drop outcome-ok exit then'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "batch 10: an instance binder that depends on the target generalized, where Lean's getFVarSetToGeneralize leaves it"
+
+[[fault]]
+id = "b10-ind-target-only"
+file = "src/front/tactics/induction.fs"
+old = '''  lf-local-fvar over ['] tind-on? run-any? if lf-run+ else drop then outcome-ok ;'''
+new = '''  lf-local-fvar over 0 run@ tind-on? if lf-run+ else drop then outcome-ok ;'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "batch 10: only locals that hold the target itself taken: one that holds it through another taken local (hc : c = c, c := m) is left behind"
+
+[[fault]]
+id = "b10-ind-not-reverted"
+file = "src/front/tactics/induction.fs"
+old = '''  dup tind-dependents tb tb-goal @ swap lf-goal-revert-kept swap tb tb-goal ! ;'''
+new = '''  dup tind-dependents drop 0 ;'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "batch 10: the dependents found but not reverted: each alternative keeps the old h, whose type names the target, not the case's value"
+
+[[fault]]
+id = "b10-ind-gens-not-introduced"
+file = "src/front/tactic-alts.fs"
+old = ''': tal-generalized ( -- ) tal-gens@ ?dup if tal-intro-gens then ;'''
+new = ''': tal-generalized ( -- ) ;'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "batch 10: the reverted locals left in each alternative's goal as binders: Lean's introNP gives them back by name"
+
+[[fault]]
+id = "b10-ind-gens-before-fields"
+file = "src/front/tactic-alts.fs"
+old = ''': tal-case ( goal -- ) lf-tac-only tal-intros tal-generalized tal-cleared ;'''
+new = ''': tal-case ( goal -- ) lf-tac-only tal-generalized tal-intros tal-cleared ;'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "batch 10: the generalized locals introduced before the alternative's fields: succ's k takes h's name"
+
+[[fault]]
+id = "b10-ind-with-gens-lost"
+file = "src/front/tactic-alts.fs"
+old = '''  tal-block dup tab-gens @ tal tal-gens ! dup tab-info @ swap tab-target @ tal-start'''
+new = '''  tal-block 0 tal tal-gens ! dup tab-info @ swap tab-target @ tal-start'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "batch 10: an alternative written with | does not read its block's generalized locals: h never comes back"
+
+[[fault]]
+id = "b10-ind-open-gens-lost"
+file = "src/front/tactic-alts.fs"
+old = '''  1 tal-blocks slab-claim lf-tac-must tal-blocks slab-at tal-gens@ over tab-gens !'''
+new = '''  1 tal-blocks slab-claim lf-tac-must tal-blocks slab-at 0 over tab-gens !'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "batch 10: the block opened for the | alternatives without the generalized locals"
+
+[[fault]]
+id = "b10-coe-searched-without-coet"
+file = "src/front/coerce.fs"
+old = '''  lf-coe-t? and if co-search else 2drop drop lfa-e-elab-coercion lf-elab-fail then ;'''
+new = '''  if co-search else 2drop drop lfa-e-elab-coercion lf-elab-fail then ;'''
+test = "$GFORTH tests/front/tactics/batch-small-2/test.fs"
+reason = "batch 10: mkCoe's search run on an input without CoeT: its constant names nothing and the text is refused as malformed (76, exit 4) where it is not supported (131)"

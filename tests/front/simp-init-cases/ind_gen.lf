@@ -1,0 +1,20 @@
+\ Lean (pinned 4.35.0, Init): theorem case_ind_gen (a b : Nat) (h : a ≤ b) (hb : 0 < b)
+\   (h2 : a < b + 1) : a ≤ b := by
+\   induction a with
+\   | zero => exact h
+\   | succ n ih => exact h
+\ (batch 10, item 2, the hand proofs' gap 7: induction on a variable hypotheses depend on.
+\ Lean's generalizeVars reverts h and h2, not hb, and each alternative introduces them
+\ again (Induction.lean:604-623, 476-481); its term is Nat.rec's application to the goal
+\ ∀ h h2, ..., applied to h and h2. Until batch 10: 99.)
+\ Expect: accepted
+theorem case_ind_gen
+  Nat explicit: a  Nat explicit: b
+  a b ≤ explicit: h  0 b < explicit: hb  a b 1 + < explicit: h2
+  a b ≤
+:= by
+  a by-induction-with
+  | zero => ' h by-exact
+  | succ n ih => ' h by-exact
+  by-end
+end case_ind_gen

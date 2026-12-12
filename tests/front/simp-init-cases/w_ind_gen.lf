@@ -1,0 +1,19 @@
+\ Lean (pinned 4.35.0, Init): theorem case_w_ind_gen (a b : Nat) (h : a ≤ b) :
+\   a + 1 ≤ b + 1 := by
+\   induction a with
+\   | zero => exact Nat.succ_le_succ h
+\   | succ n ih => exact ih
+\ (wrong twin, batch 10, item 2: h is generalized, so in succ the hypothesis ih is
+\ n ≤ b → n + 1 ≤ b + 1, not the goal; Lean reports a type mismatch at `exact ih`,
+\ LeanForth by-exact's, 96.)
+\ Expect: error 96
+theorem case_w_ind_gen
+  Nat explicit: a  Nat explicit: b
+  a b ≤ explicit: h
+  a 1 + b 1 + ≤
+:= by
+  a by-induction-with
+  | zero => h Nat.succ_le_succ by-exact
+  | succ n ih => ' ih by-exact
+  by-end
+end case_w_ind_gen

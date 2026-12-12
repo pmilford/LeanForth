@@ -1,0 +1,20 @@
+\ The wrong twin of add_sub_of_le.lf (plan row 9.4.8z20): the last rewrite
+\ applies ih to h (a + 1 ≤ b) instead of this (a ≤ b). Expected: LeanForth
+\ refuses it, error 222 ("Application type mismatch", batch 10); exit 4.
+\ Lean refuses its twin, add_sub_of_le-wrong.lean, with "Application type
+\ mismatch: The argument h".
+theorem hand_add_sub_of_le_wrong
+  Nat implicit: a  Nat implicit: b
+  a b ≤ explicit: h
+  a b a - + b =
+:= by
+  a by-induction-with
+  | zero => by-simp
+  | succ a ih =>
+    b a - 0 ≠ by-have-by: hne
+      ' Nat.sub_ne_zero_of_lt by-apply  ' h by-exact
+    by-end
+    a b ≤  h Nat.le_of_succ_le  by-have: this
+    by-rw[ ' Nat.sub_succ ' Nat.succ_add ' Nat.add_succ <- hne Nat.succ_pred ' ih h $ ]
+  by-end
+end hand_add_sub_of_le_wrong

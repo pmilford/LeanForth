@@ -65,3 +65,8 @@ theorem case_w_calc_mismatch (a b c : Nat) (h1 : a ≤ b) (h2 : b < c) : a < c :
 theorem case_w_coe_postponed {a b c : Nat} (h1 : a ≤ b) (h2 : b ≤ c) : a ≤ c := by
   have k := Nat.le_trans h2 h1
   exact k
+-- batch 10, item 2: ih takes the generalized h (Type mismatch at exact ih, error 96).
+theorem case_w_ind_gen (a b : Nat) (h : a ≤ b) : a + 1 ≤ b + 1 := by
+  induction a with
+  | zero => exact Nat.succ_le_succ h
+  | succ n ih => exact ih

@@ -17,7 +17,7 @@ do yet.
 | `le_sub_of_add_le.lf` | `Nat.le_sub_of_add_le`, Init/Data/Nat/Basic.lean:1079 | 5 (and the simp of its have) | accepted; axioms propext; term equal to Lean's (round 2) |
 | `add_lt_of_lt_sub.lf` | `Nat.add_lt_of_lt_sub`, Init/Data/Nat/Basic.lean:1087 | 9 | accepted; axioms propext; term equal to Lean's (round 2, with a show) |
 | `findidx_lt_length.lf` | `List.findIdx_lt_length`, Init/Data/List/Find.lean:615 | 5 (9 rewrites and simp rules); uses `@ NAME` | accepted; axioms propext, Classical.choice, Quot.sound; term equal to Lean's but for two helper names (round 2) |
-| `add_sub_of_le.lf` | `Nat.add_sub_of_le`, Init/Data/Nat/Basic.lean:980 | 8 | stops: error 133 at its last rewrite (exit 2) |
+| `add_sub_of_le.lf` | `Nat.add_sub_of_le`, Init/Data/Nat/Basic.lean:980 | 6 | accepted (batch 10); axioms propext; term not compared yet (gaps, 9) |
 
 Each wrong twin is refused by both (exit 4 here, exit 1 from Lean), with
 the same message.
@@ -45,6 +45,14 @@ add_lt_of_lt_sub accepted, axioms propext, its type and value printed by
 `cli-dump` equal to those of the text before the change, line for line;
 its wrong twin refused (exit 4, error 94, Lean's text); add_sub_of_le
 stops where it did (exit 2, error 133 at line 23).
+
+**Batch 10** (2026-12-12): induction generalizes the hypotheses that
+depend on its variable (gap 7), so add_sub_of_le is Lean's own spelling
+again (no `revert h`, no `intro h` in the cases), and it is accepted
+(axioms propext, Lean's the same); its wrong twin (`ih h` for `ih this`)
+is refused by both with "Application type mismatch" (error 222, new in
+batch 10: a missing coercion is Lean's type mismatch). The other four
+texts did not change.
 
 ## How to run
 
@@ -223,27 +231,27 @@ What changed, in both texts (each spelling accepted by Lean):
   instance is classical where Lean's is `List.decidableBEx`; it occurs
   only inside the proof.
 
-### add_sub_of_le (not yet accepted)
+### add_sub_of_le
 
 `Nat.add_sub_of_le`, Init/Data/Nat/Basic.lean:980: from a ≤ b,
 a + (b - a) = b, by induction on a.
 
-**Stops** at its last line: `error 133 at line:col 23:5 (token by-rw[):
-not supported yet: an implicit lambda (plan FE2); see line:col 23:60`,
-the rule `hne Nat.succ_pred` (Lean `Nat.succ_pred hne`): the argument's
-expected type `?a ≠ 0` is `Ne`, which unfolds to a function type, and
-LeanForth cannot tell whether Lean would add an implicit lambda there
-(gaps, 8). `b a - hne @ Nat.succ_pred` stops the same way. Lean accepts
-`add_sub_of_le.lean`. Everything before it runs: revert, induction with
-its two cases, intro, simp, have by apply and exact, have.
+**Accepted** (batch 10, 2026-12-12): `hand_add_sub_of_le: accepted`;
+axioms propext, Lean's `#print axioms` the same. The terms were not
+compared (gaps, 9). Wrong twin: the last rewrite's rule is `ih h` (h : a
++ 1 ≤ b) for `ih this`; both refuse it with "Application type mismatch:
+The argument h" (error 222 at `by-rw[`, exit 4).
 
-What changed, in both texts (each spelling accepted by Lean): `revert h`
-before `induction a with` and `intro h` in each case. Without them
-`induction a` stops with error 99 at `by-induction-with`: Lean's
-induction generalizes the hypotheses that depend on the variable
-(`generalizeVars`, Elab/Tactic/Induction.lean; gaps, 7). And `have hne :
-b - a ≠ 0 := Nat.sub_ne_zero_of_lt h` is proved by `apply
-Nat.sub_ne_zero_of_lt; exact h`, since the application would meet gap 4.
+The induction is Lean's own: h depends on a, so `induction a with`
+generalizes it (Lean's `generalizeVars`, Elab/Tactic/Induction.lean:604)
+and each case has it back by name. Until batch 10 both texts wrote
+`revert h` before the induction and `intro h` in each case, because
+LeanForth stopped with error 99 there (gaps, 7); and until batch 9's
+last merges the text stopped at its last line with error 133 (the rule
+`hne Nat.succ_pred`, gaps, 8). One spelling still differs from Lean's
+source, in both texts: `have hne : b - a ≠ 0 := Nat.sub_ne_zero_of_lt h`
+is proved by `apply Nat.sub_ne_zero_of_lt; exact h`, since the
+application would meet gap 4.
 
 ### The alternative: List.find?_flatten_eq_some_iff
 
@@ -281,7 +289,8 @@ end hand_find?_flatten_eq_some_iff
 
 Each is a candidate plan row; the smallest Lean text shows it (pinned
 Lean accepts each; the LeanForth translation of 1-4, 7 and 8 was run on
-2026-12-12 and stops with the code given). Gaps 1, 3 and 10 are closed
+2026-12-12 and stops with the code given). Gap 7 is closed by batch 10;
+gap 8's text no longer stops. Gaps 1, 3 and 10 are closed
 by batch 9, task A, gap 2 by task B.
 
 1. **rw with an `↔` rule** (was error 99 at `by-rw[`): Lean's
@@ -316,9 +325,14 @@ by batch 9, task A, gap 2 by task B.
    `by-induction-with`; Lean's `generalizeVars`):
    `example (a b : Nat) (h : a ≤ b) : a ≤ b := by induction a with | zero
    => exact h | succ n ih => exact h`.
+   Closed by batch 10: `tests/front/simp-init-cases/ind_gen.lf` and
+   `ind_gen_plain.lf`, their terms compared with pinned Lean's by the Init
+   harness.
 8. **An argument whose expected type is `x ≠ y`** (error 133, implicit
    lambda): `example (a : Nat) (h : a ≠ 0) : a.pred.succ = a :=
-   Nat.succ_pred h`.
+   Nat.succ_pred h`. Its translation (`h Nat.succ_pred`) is accepted on
+   batch 10's branch (2026-12-12, axioms none; not compared with Lean's
+   term).
 9. **No repository tool compares a hand proof's term with pinned Lean's**
    on Init: `tests/front/elab-dump.fs`'s `cli-dump` prints LeanForth's
    side; Lean's side needs a program that elaborates a `.lean` file in an

@@ -1056,15 +1056,29 @@ T{ s" ↦ Nat" detail-has? -> true }T
 T{ s\" ↦ Nat\nhas type\n  Nat → Type\nof sort `Type 1` but is expected to have type\n  Nat → Prop\nof sort `Type`"
    detail-has? -> true }T
 lf-tac-forget
-\ generalizeVars (tactics/induction.fs's tind-independent, in a step
-\ record whose context is the current one): hm : m = m holds m, so m is
-\ refused (99); no hypothesis holds n.
-nat s" m" binder constant fm9   fm9 fm9 lf-mk-eq s" hm" binder drop
-: indep ( target i -- code )
-  drop lf-mctx-view tb tb-view ! ['] tind-independent catch ?dup if nip else drop 0 then ;
-T{ fm9 0 ' indep lf-tac-in-record lf-author-code -> lf-author-throw 99 }T
-lf-tac-forget
-T{ fn9 0 ' indep lf-tac-in-record -> 0 }T
+\ generalizeVars (tactics/induction.fs's tind-dependents, in a step
+\ record whose context is the current one; batch 10, item 2): hm : m = m
+\ holds m, taken; hk : hm = hm holds it again (and hm), taken after it;
+\ an instance binder [im : m = m] that holds m is not (Lean's
+\ getFVarSetToGeneralize); no local holds n.
+nat s" m" binder constant fm9   fm9 fm9 lf-mk-eq s" hm" binder constant fhm9
+lf-mctx-view constant view9   \ put back after: later texts see no instance binder
+fhm9 fhm9 lf-mk-eq s" hk" binder constant fhk9
+: ibinder ( type c-addr u -- fvar )
+  lfa-intern swap lf-lctx-local made tuck swap lf-binder-instance lf-local-new made
+  lf-mctx-view swap lf-view-push made lf-mctx-view! ;
+fm9 fm9 lf-mk-eq s" im" ibinder constant fim9
+\ c := m, a let whose value holds m, taken; hc : c = c holds m only
+\ through c, taken after it.
+: let-binder ( type value c-addr u -- fvar )
+  lfa-intern >r lf-lctx-let made dup r> 0 lf-local-new made
+  lf-mctx-view swap lf-view-push made lf-mctx-view! ;
+nat fm9 s" c" let-binder constant fc9   fc9 fc9 lf-mk-eq s" hc" binder constant fhc9
+: deps ( target i -- fvars ) drop lf-mctx-view tb tb-view ! tind-dependents ;
+: cells4 ( run -- a b c d ) 4 0 do dup i run@ swap loop drop ;
+T{ fm9 0 ' deps lf-tac-in-record dup run-count swap cells4 -> 4 fhm9 fhk9 fc9 fhc9 }T
+T{ fn9 0 ' deps lf-tac-in-record run-count -> 0 }T
+view9 lf-mctx-view!
 \ The target: a term that is no free variable, or a let variable,
 \ refused (99).
 T{ zero ' tind-fvar code1 lf-author-code -> lf-author-throw 99 }T
@@ -1188,7 +1202,7 @@ rec-info constant info9b
 info9b fn9b s" t" lfa-intern lf-elim-app constant motive9b constant alts9b drop
 T{ g9b motive9b fn9b lf-elim-set-motive -> }T
 lf-mctx-view lf-view-count constant locals9b
-: plain-in ( i -- ) info9b alts9b fn9b lf-eval-alts ;
+: plain-in ( i -- ) info9b alts9b fn9b 0 lf-eval-alts ;
 : goal-locals ( k -- n ) lf-goals swap run@ lf-goal-view lf-view-count ;
 : last-flags ( k -- flags ) lf-goals swap run@ lf-goal-view dup lf-view-count 1- lf-view-local
   lf-local-flags ;
@@ -1199,6 +1213,20 @@ T{ 0 goal-locals 1 goal-locals 1 last-flags lf-local-inaccessible and 0<> -> loc
 T{ 0 s" t.zero" goal-tag? 1 s" t.succ" goal-tag? -> true true }T
 lf-tac-forget
 tal-blocks slab-clear
+\ generalizeVars on texts (batch 10, item 2; the Init twins are
+\ tests/front/simp-init-cases/ind_gen*.lf): h : n = m depends on n, so
+\ induction reverts it and each alternative introduces it again, with
+\ and without alternatives: exact h closes both (code 0, where batch 9
+\ answered 99); in succ, ih takes h (n = m -> n + 1 = m), no longer the
+\ goal: its exact is refused.
+: gen-ran ( c-addr u -- code )
+  0 lf-text# ! s" theorem t Nat explicit: n Nat explicit: m n m = explicit: h n m = := by "
+  lf-text+ lf-text+ s"  end t" lf-text+ lf-author-begin lf-text lf-text# @ lf-author-text
+  lf-author-code nip lf-tac-forget tal-blocks slab-clear ;
+T{ s" n by-induction-with | zero => ' h by-exact | succ k ih => ' h by-exact by-end" gen-ran
+   s" n by-induction <;> ' h by-exact" gen-ran -> 0 0 }T
+T{ s" n by-induction-with | zero => ' h by-exact | succ k ih => ' ih by-exact by-end" gen-ran
+   0= -> false }T
 
 \ ---- 9c. by-case: (src/front/tactics/case.fs, Lean's evalCase; its
 \ end-to-end twin tests/front/s2-case.lf), on texts of the theorem above

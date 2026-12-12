@@ -1,0 +1,12 @@
+\ Lean (pinned 4.35.0, Init): theorem case_ind_gen_plain (a b : Nat) (h : a ≤ b) : a ≤ b := by
+\   induction a <;> exact h
+\ (batch 10, item 2: induction without alternatives on a variable h depends on. Each
+\ goal introduces h again by its own name (introNP), so `exact h` reads it in both.)
+\ Expect: accepted
+theorem case_ind_gen_plain
+  Nat explicit: a  Nat explicit: b
+  a b ≤ explicit: h
+  a b ≤
+:= by
+  a by-induction <;> ' h by-exact
+end case_ind_gen_plain

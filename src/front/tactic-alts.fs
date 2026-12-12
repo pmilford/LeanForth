@@ -3,15 +3,17 @@
 \ blocks, after Lean 4.35.0's Elab/Tactic/Induction.lean (evalAlts :340,
 \ checkAltNames :283, getNumExplicitFields :317, evalAlt :83); the
 \ eliminator and its alternatives' goals are meta-tactic/elim.fs's:
-\   lf-eval-alts ( i info alts target -- )  evalAlts for step i, in its
-\       step record (which keeps the four), alts the alternatives' goals
-\       (lf-elim-app's run):
+\   lf-eval-alts ( i info alts target kept -- )  evalAlts for step i, in
+\       its step record (which keeps them), alts the alternatives' goals
+\       (lf-elim-app's run), kept the locals induction generalized
+\       (meta-tactic/revert.fs's lf-goal-revert-kept's run, 0 for none):
 \       when i's kind holds alternatives (tactic-run.fs's lf-tactic-alt!),
 \       their names checked (lf-alt-names-check) and the block's record
 \       opened for them (the caller opens the runner's block after it);
 \       else every alternative's goal, its fields introduced with
-\       inaccessible names and the target cleared, in order, is the goal
-\       list (the caller unfocuses)
+\       inaccessible names, the generalized locals introduced again and
+\       the target cleared, in order, is the goal list (the caller
+\       unfocuses)
 \   lf-alt-names-check ( info i -- )  checkAltNames over the alternatives
 \       right inside step i, in text order (info kept as the running step
 \       record's tal-info, which the messages read): a name written twice 213 at
@@ -25,7 +27,10 @@
 \       with useNamesForExplicitOnly: the names in order for the explicit
 \       fields, the binder's own, inaccessible, for the rest; one
 \       tactic-core.fs lf-tac-intro1 per field, each through
-\       meta-tactic/goal.fs's lf-goal-intro-n), the target cleared
+\       meta-tactic/goal.fs's lf-goal-intro-n), the generalized locals
+\       introduced again (introNP, Induction.lean:476-481 and 526-531:
+\       goal.fs's lf-goal-intro-kept, each its name and kind back), the
+\       target cleared
 \       (tryClear, meta-tactic/assert.fs's lf-goal-try-clear: a refusal
 \       keeps the goal; fuel, room or a gap is thrown,
 \       as Lean's <|> never catches a runtime exception), then j runs as a
@@ -75,6 +80,7 @@ begin-structure /tab
   field: tab-info         \ the eliminator's information
   field: tab-alts         \ the alternatives' goals, a run
   field: tab-target       \ the target
+  field: tab-gens         \ the generalized locals (revert's kept run)
 end-structure
 /tab context-slab: tal-blocks
 /tab context-slab: tal-blocks-kept
@@ -91,6 +97,7 @@ begin-structure /tal
   field: tal-step         \ the step whose names the fields take
   field: tal-given        \ the names taken so far
   field: tal-k            \ the alternative
+  field: tal-gens         \ the generalized locals (revert's kept run)
 end-structure
 /tal lf-tac-work-cells cells >
 [if] .( tactic-alts.fs: its fields are wider than a step record) cr abort [then]
@@ -162,18 +169,28 @@ end-structure
 : tal-name-for ( kind -- name ) lf-binder-default = if tal-next-name else 0 then ;
 : tal-field ( f -- ) tal-kind dup tal-name-for swap tal-i lf-tac-intro1 ;
 : tal-intros ( -- ) tal-fields 0 ?do i tal-field loop ;
+\ introNP of the generalized locals. Lean asks it when the alternative
+\ proves the motive (ElimAltInfo's provesMotive), which elim.fs does not
+\ read: true of every recursor's minor premise and of Init's registered
+\ eliminators' alternatives (Nat.recAux, Decidable.falseTrueCases;
+\ BitVec.cons_induction has two targets, 99); a difference kept until an
+\ eliminator with another alternative is read.
+: tal-gens@ ( -- kept ) tal tal-gens @ ;
+: tal-intro-gens ( kept -- )
+  lf-tac-main swap dup run-count lf-goal-intro-kept drop lf-tac-only ;
+: tal-generalized ( -- ) tal-gens@ ?dup if tal-intro-gens then ;
 : tal-cleared ( -- ) lf-tac-main tal tal-target @ lf-goal-try-clear lf-tac-only ;
-: tal-case ( goal -- ) lf-tac-only tal-intros tal-cleared ;
+: tal-case ( goal -- ) lf-tac-only tal-intros tal-generalized tal-cleared ;
 
 \ ---- evalAlts: with alternatives, the block's record; without, every
 \ alternative's goal (the step's arguments counted as names already
 \ taken, so none is given), gathered as the goal list.
-\ (The step record holds i, info, alts and target from tal-begin on; review
-\ tactic-move-c4 M3: no word takes the four cells.)
-: tal-begin ( i info alts target -- ) swap tal tal-alts ! tal-start ;
+\ (The step record holds i, info, alts, target and kept from tal-begin on;
+\ review tactic-move-c4 M3: no word takes the cells.)
+: tal-begin ( i info alts target kept -- ) tal tal-gens ! swap tal tal-alts ! tal-start ;
 : tal-open ( info alts target -- )
-  1 tal-blocks slab-claim lf-tac-must tal-blocks slab-at tuck tab-target ! tuck tab-alts !
-  tab-info ! ;
+  1 tal-blocks slab-claim lf-tac-must tal-blocks slab-at tal-gens@ over tab-gens !
+  tuck tab-target ! tuck tab-alts ! tab-info ! ;
 : tal-with ( -- )
   tal-info@ tal-i lf-alt-names-check tal-info@ tal-alts@ tal-target@ tal-open ;
 : tal-plain-case ( run k -- run' )
@@ -182,7 +199,7 @@ end-structure
 : tal-plain ( -- )
   tal-unnamed 0 tal-alts@ run-count 0 ?do i tal-plain-case loop lf-goals! lf-tac-must ;
 : tal-holder? ( i -- flag ) lf-tactic-step tac-kind @ lf-tactic-alt@ 0<> ;
-: lf-eval-alts ( i info alts target -- )
+: lf-eval-alts ( i info alts target kept -- )
   tal-begin tal-i tal-holder? if tal-with else tal-plain then ;
 
 \ ---- evalAlt: the alternative step j in its own record, then its block.
@@ -200,8 +217,8 @@ end-structure
     lfa-e-tac-record lf-tac-stop 0 then tal tal-k ! ;
 : tal-goal ( -- goal ) tal-block tab-alts @ tal-k@ run@ ;
 : tal-alt ( j -- )
-  tal-block dup tab-info @ swap tab-target @ tal-start tal-k! tal-names-fit
-  tal-goal tal-case ;
+  tal-block dup tab-gens @ tal tal-gens ! dup tab-info @ swap tab-target @ tal-start
+  tal-k! tal-names-fit tal-goal tal-case ;
 : lf-alt-run ( j -- ) lf-goals over ['] tal-alt lf-tac-in-record lf-tac-block ;
 
 \ ---- At the block's end: an alternative no step wrote (207).

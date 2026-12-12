@@ -20162,8 +20162,8 @@ reason = "S2 4 (evalAlts): a case no alternative took is not Lean's 'has not bee
 [[fault]]
 id = "s2-induction-target-kept"
 file = "src/front/tactic-alts.fs"
-old = ''': tal-case ( goal -- ) lf-tac-only tal-intros tal-cleared ;'''
-new = ''': tal-case ( goal -- ) lf-tac-only tal-intros ;'''
+old = ''': tal-case ( goal -- ) lf-tac-only tal-intros tal-generalized tal-cleared ;'''
+new = ''': tal-case ( goal -- ) lf-tac-only tal-intros tal-generalized ;'''
 test = "GFORTH=$GFORTH python3 tests/front/check_s2.py --tactics"
 reason = "S2 4 (evalAlts' tryClear): the target stays in each case's context, which Lean's goals do not show"
 

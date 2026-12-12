@@ -1,20 +1,17 @@
 \ Lean 4.35.0's Nat.add_sub_of_le (Init/Data/Nat/Basic.lean:980),
 \ translated by hand, tactic by tactic (plan row 9.4.8z20); the Lean text
 \ is add_sub_of_le.lean beside this file, and README.md says how to run it
-\ and where the run stops today (error 133 at line:col 23:5, by-rw[, its
-\ rule hne Nat.succ_pred at 23:60; exit 2). Each line ends with the Lean line it
-\ translates. Lean's induction generalizes h itself; here h is reverted
-\ before it and introduced in each case (README.md).
+\ and where the run stops today (error 133 at line:col 20:5, by-rw[, its
+\ rule hne Nat.succ_pred at 20:60; exit 2). Each line ends with the Lean line it
+\ translates. Induction generalizes h itself, as Lean's (batch 10).
 theorem hand_add_sub_of_le
   Nat implicit: a  Nat implicit: b
   a b ≤ explicit: h                      \ (h : a ≤ b)
   a b a - + b =                          \ : a + (b - a) = b
 := by
-  by-revert[ h ]                         \ revert h  (added)
   a by-induction-with                    \ induction a with
-  | zero => by-intro: h by-simp          \ | zero => intro h; simp
+  | zero => by-simp                      \ | zero => simp
   | succ a ih =>                         \ | succ a ih =>
-    by-intro: h                          \   intro h  (added)
     b a - 0 ≠ by-have-by: hne            \   have hne : b - a ≠ 0 := by
       ' Nat.sub_ne_zero_of_lt by-apply  ' h by-exact
     by-end                               \     apply Nat.sub_ne_zero_of_lt; exact h
