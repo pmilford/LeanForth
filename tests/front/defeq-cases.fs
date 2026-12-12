@@ -35,7 +35,11 @@ action-of .t constant .t-plain
   dup lf-term-tag@ lf-tag-lit = if lf-lit-cell 0 u.r exit then .t-plain execute ; is .t
 : nlit ( u -- t ) lf-hterm-cell must drop ;
 
-nat nat tpi constant nat>nat
+\ Nat -> Nat in a node of its own, as an authoring run makes it: with
+\ sharing on it would be the slice's input node, whose binder kind the
+\ front end never reads as its own (binder-table.fs's lf-pres-own-kind,
+\ review of simp batch 7 M1), so getFunInfo of ?t and u would refuse.
+false lf-term-sharing! nat nat tpi true lf-term-sharing! constant nat>nat
 nat mv-natural lf-mvar-new made constant ?r  ?r char r named
 nat>nat mv-natural lf-mvar-new made constant ?t  ?t char t named
 nat nat>nat tpi mv-natural lf-mvar-new made constant ?y  ?y char y named

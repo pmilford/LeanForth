@@ -11,9 +11,10 @@
 \ variable head's binder's type as written (lf-elab-app-kinds! ( tnode
 \ -- ), statement slice B: syntax.fs's syn-pi-kind), else (simp batch 7)
 \ from the pi node itself, as Lean reads it (binder-table.fs's
-\ lf-pres-own-kind: an input binder's record, a store binder's entry
-\ while the store shares no node); a node that gives none answers 136
-\ (plan S5).
+\ lf-pres-own-kind: a store binder's entry while the store shares no
+\ node; never an input binder's record, which may be another binder's of
+\ the export: review of simp batch 7, M1); a node that gives none
+\ answers 136 (plan S5).
 \ - An activation, lf-elab-app-new ( f expected -- outcome ) (expected -1:
 \   none), holds f, the rest of its type (Lean's fType, loose bound
 \   variables for the arguments so far, fArgs), the instance
@@ -28,9 +29,10 @@
 \   newest activation (a b ignored) and gives ( term outcome ). A syntax
 \   argument is elaborated against its binder's domain by the deferred
 \   visit lf-elab-term-call ( node expected frames cont -- ... ) that
-\   elab-term.fs sets (or lf-elab-arg-call, the same without its
-\   implicit-lambda test, where the binder's declared kinds settle it:
-\   ea-arg-call), an elaborated one taken as it is; either must then
+\   elab-term.fs sets (or, where the binder's declared kinds settle the
+\   implicit-lambda test, ea-arg-call: lf-elab-arg-call, the same
+\   without it, or lf-elab-lambda-call, Lean's implicit lambda, not
+\   ported), an elaborated one taken as it is; either must then
 \   have that type (ensureArgType).
 \ - lf-elab-ensure ( e expected -- e outcome ), ensureHasType: isDefEq of
 \   e's type and the expected type (-1: none, ok); false is a coercion
@@ -140,6 +142,7 @@ end-structure
   ea-holes slab-clear ea-frames frame-reset ;
 defer lf-elab-term-call ( node expected frames cont -- ... frames next )
 defer lf-elab-arg-call ( node expected frames cont -- ... frames next )
+defer lf-elab-lambda-call ( node expected frames cont -- ... frames next )
 
 \ ---- The holes' records.
 \ A record of two values on top of a slab: one unit claimed (lib/slab.fs's
@@ -205,7 +208,7 @@ defer lf-elab-arg-call ( node expected frames cont -- ... frames next )
   ea ea-head @ dup 0< if drop ea-written-kind exit then swap lf-menv-kind@ ;
 \ Binder k's kind, else (simp batch 7) the pi node's own, Lean's
 \ fType.bindingInfo! (binder-table.fs's lf-pres-own-kind; none when the
-\ node names no binder or the store shares nodes).
+\ node names no binder, is an input node or the store shares nodes).
 : ea-kind-or ( pi k -- kind true | false )
   ea-kind-of if nip true else -1 lf-pres-own-kind then ;
 : ea-kind ( -- kind true | false ) ea ea-ftype @ ea-paramidx ea-kind-or ;
@@ -475,18 +478,23 @@ defer ea-main ( frames -- ... frames next )
   if lfa-e-elab-opt-param r> ea-error else r> ea-finalize then ;
 \ useImplicitLambda (Term/TermElabM.lean:1771) for an explicit argument:
 \ a domain that is a pi as it stands is its own whnfForall, and its
-\ binder's kind is the head's declared one (lf-menv-kinds-in, never a term
-\ node's): explicit or strict implicit makes no implicit lambda, so the
-\ argument is elaborated without elab-term.fs's test (lf-elab-arg-call);
-\ any other domain takes that test (133 where whnfForall gives a pi).
+\ binder's kind is the head's declared one (lf-menv-kinds-in: Lean's own
+\ where the elaboration data has a binder_kinds record), never the node's
+\ (review of simp batch 7, M1: the export may give the node another
+\ binder's kind). Explicit or strict implicit makes no implicit lambda,
+\ so the argument is elaborated without elab-term.fs's test
+\ (lf-elab-arg-call); implicit or instance is Lean's implicit lambda,
+\ settled here (lf-elab-lambda-call: 133 unless blocked); any other
+\ domain takes elab-term.fs's test (lf-elab-term-call).
 : ea-dom-kind ( -- kind true | false )
   ea ea-dom @ lf-term-pi? 0= if false exit then
   ea ea-head @ dup 0< if drop false exit then ea-paramidx lf-menv-kinds-in
   dup 0= if 2drop false exit then drop @ true ;
-: ea-no-lambda? ( -- flag )
-  ea-dom-kind 0= if false exit then lf-binder-default lf-binder-strict one-of2? ;
+: ea-no-lambda? ( kind -- flag ) lf-binder-default lf-binder-strict one-of2? ;
+: ea-kind-call ( node expected frames cont kind -- ... frames next )
+  ea-no-lambda? if lf-elab-arg-call else lf-elab-lambda-call then ;
 : ea-arg-call ( node expected frames cont -- ... frames next )
-  ea-no-lambda? if lf-elab-arg-call exit then lf-elab-term-call ;
+  ea-dom-kind if ea-kind-call else lf-elab-term-call then ;
 : ea-explicit ( frames -- ... frames next )
   ea-left? 0= if ea-no-arg exit then
   ea-syntax? 0= if ea-take-term outcome-ok rot ea-added exit then

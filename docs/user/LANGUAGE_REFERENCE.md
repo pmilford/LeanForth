@@ -1113,7 +1113,14 @@ elaborated against an expected type that is a `∀` over an implicit or
 instance binder (133: Lean's implicit lambda, not ported), or a `∀` whose
 binder's kind the store cannot give (133 too: a pi with no binder entry,
 or one read while the store shares nodes, where one entry may serve two
-binders). A term against a `∀` or an arrow of an explicit or strict
+binders, or an input node of a fed export, whose kind may be another
+binder's: Lean's export writes one node for binders that differ only in
+kind). An application's explicit argument whose binder the head's
+declared type gives (Lean's own kinds where the elaboration data has a
+`binder_kinds` record) is decided on that kind, never on the pi node's
+(since the review of simp batch 7: `' BK.zr BK.takesImpl` of
+`tests/front/binder-merge.lean` is 133, as Lean adds the implicit
+lambda and then refuses it). A term against a `∀` or an arrow of an explicit or strict
 implicit binder is elaborated as Lean does since simp batch 7 (the kind
 read from the pi's own binder entry; 133 before): a `fun` with an
 explicit binder (a proof `:= Nat explicit: n rfl fun` of `∀ n, n = n`), a

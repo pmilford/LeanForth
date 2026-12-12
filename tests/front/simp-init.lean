@@ -182,6 +182,18 @@ def itemsOf (tac : String) : List String :=
     | [_, rest] => splitItems (sdropRight rest 1)
     | _ => []
 
+-- Each bracket item with whether an erased name there may be a local's
+-- (review of simp batch 7, L1): Lean's elabSimpArgs (Elab/Tactic/Simp.lean:
+-- 426-430, elabSimpArg :333) passes `eraseLocal || starArg`, eraseLocal true
+-- for simp_all only and starArg true once a `*` came before the item.
+def itemsLocal (tac : String) : List (String × Bool) := Id.run do
+  let mut star := (simpAllParts tac).isSome
+  let mut out := #[]
+  for item in itemsOf tac do
+    out := out.push (item, star)
+    if item == "*" then star := true
+  return out.toList
+
 def classifyItem (item : String) : TacticM Json := do
   let mut t := item; let mut arrow := false; let mut erase := false
   if t.startsWith "←" then arrow := true; t := strim (sdrop t 1)
@@ -558,16 +570,19 @@ def lnReadsSame (text : String) (type : Expr) : TermElabM Bool := do
 
 -- An erased item `-x` as `-' NAME` (simp batch 7, task C; the front end's
 -- simp/args.fs reads it as Lean's elabSimpArgs does): x a binder's name
--- (eraseLocal, simp_all or after `*`) or one global constant's, as lfItem
+-- only where Lean's erase takes a local (eraseLocal: simp_all, or after `*`;
+-- review of simp batch 7, L1), else one global constant's, as lfItem
 -- resolves a name; anything else is not written.
-def lfErased (names : FVarId → Option String) (x : String) : TacticM (Except String String) := do
+def lfErased (names : FVarId → Option String) (eraseLocal : Bool) (x : String) :
+    TacticM (Except String String) := do
   if x.isEmpty || x.any (fun c => c == ' ' || c == '(') then
     return .error "an erased item that is no name"
   let id := x.toName
-  if let some d := (← getLCtx).findFromUserName? id then
-    match names d.fvarId with
-    | some s => return .ok s!"-' {s}"
-    | none => return .error "an erased item naming no binder"
+  if eraseLocal then
+    if let some d := (← getLCtx).findFromUserName? id then
+      match names d.fvarId with
+      | some s => return .ok s!"-' {s}"
+      | none => return .error "an erased item naming no binder"
   match ← resolveGlobalName id with
   | (n, []) :: _ => match ← (lfName n).run with
     | .ok s => return .ok s!"-' {s}"
@@ -578,14 +593,14 @@ def lfErased (names : FVarId → Option String) (x : String) : TacticM (Except S
 -- a name in field notation (`h.symm`, `h.1`, `c.mp`: no binder's and no
 -- constant's name) as the term it is, by lfTermText (simp batch 2, task C);
 -- `*` as `'*` and `-x` by lfErased (simp batch 7, task C).
-def lfItem (names : FVarId → Option String) (fvars : Array FVarId) (item : String) :
-    TacticM (Except String String) := do
+def lfItem (names : FVarId → Option String) (fvars : Array FVarId) (eraseLocal : Bool)
+    (item : String) : TacticM (Except String String) := do
   let mut t := item; let mut arrow := false
   if t.startsWith "←" then arrow := true; t := strim (sdrop t 1)
   else if t.startsWith "<-" then arrow := true; t := strim (sdrop t 2)
   if t.startsWith "-" then
     if arrow then return .error "an erased item with an arrow"
-    return ← lfErased names (strim (sdrop t 1))
+    return ← lfErased names eraseLocal (strim (sdrop t 1))
   if t.startsWith "↓" || t.startsWith "↑" then return .error "a pre or post item (↓, ↑)"
   if t == "*" then return if arrow then .error "the item * with an arrow" else .ok "'*"
   if t.any (fun c => c == ' ' || c == '(') then return .error "a term item"
@@ -645,8 +660,8 @@ def lfText (i : TheoremVal) (name tac : String) (fvars : Array FVarId) (g : MVar
       return .error "a printing Lean reads as another statement (an implicit argument the text drops)"
   | .error w => return .error s!"statement: {w}"
   let mut items := #[]
-  for item in itemsOf tac do
-    match ← lfItem names fvars item with
+  for (item, eraseLocal) in itemsLocal tac do
+    match ← lfItem names fvars eraseLocal item with
     | .ok s => items := items.push s
     | .error w => return .error s!"bracket: {w}"
   -- The step's lines: the word on the last (check_simp_init.py reads an
@@ -740,8 +755,8 @@ def featsOf (i : TheoremVal) (fvars : Array FVarId) (g : MVarId) (tac : String) 
     if (← isClass? t).isSome then addF r "class-binder"
   fwalk r false true (← instantiateMVars (← g.getType))
   let names : FVarId → Option String := fun id => (fvars.idxOf? id).map (fun j => s!"v{j + 1}")
-  for item in itemsOf tac do
-    match ← lfItem names fvars item with
+  for (item, eraseLocal) in itemsLocal tac do
+    match ← lfItem names fvars eraseLocal item with
     | .ok _ => pure ()
     | .error w => addF r s!"bracket: {w}"
   r.get

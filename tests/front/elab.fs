@@ -205,6 +205,15 @@ T{ ty 0 num 0 num hadd 0 num eq-nat same? va 0 num 0 num hadd refl-nat same? -> 
 T{ s" theorem q4 Nat.zero Nat.zero HAdd.hAdd Nat.zero Nat.zero HAdd.hAdd = := Nat.zero Nat.zero HAdd.hAdd Eq.refl end q4"
    nrun ty zero zero hadd zero zero hadd eq-nat same? -> outcome-ok true }T
 T{ s" axiom p2 0 OfNat.ofNat Nat.succ Nat.zero Nat.succ = end p2" nrun -> outcome-ok }T
+\ HAdd.hAdd as an argument against Bool (Bool.and's domain): at {γ} the
+\ rest ends in γ, the out-parameter of the instance binder after it
+\ (isNextOutParamOfLocalInstanceAndResult, ea-binder-out?: binder k+1+j
+\ of the head), so Bool is not propagated; HAdd Nat Nat ?γ gives Nat,
+\ and Nat against Bool is Lean's coercion step (131; pinned Lean:
+\ Application type mismatch). Bool propagated first would make HAdd Nat
+\ Nat Bool, which has no instance (125; review of simp batch 7, m1, fault
+\ b7fix-out-binder-index).
+T{ s" Nat.zero Nat.zero HAdd.hAdd Bool.true Bool.and #check" nrun lf-author-code nip -> 131 }T
 \ A leaf of unknown type under +, with two default instances of HAdd
 \ (a stand-in list): hasHeterogeneousDefaultInstances scans them, finds
 \ neither heterogeneous, and the leaf is made the max type's.
@@ -598,8 +607,8 @@ refuse
 T{ lf-elab-error-reset lfa-e-elab-instance lf-elab-fail lf-elab-catch code@
    -> false lfa-e-elab-instance }T
 T{ lf-elab-error-reset outcome-invalid lf-elab-meta code@ termed? -> outcome-invalid 115 true }T
-T{ lf-elab-error-reset lfa-e-not-class sy sy-error ! outcome-invalid ep-synth-failed code@
-   0 sy sy-error ! -> outcome-invalid 115 }T
+T{ lf-elab-error-reset lfa-e-not-class sy sy-error ! outcome-invalid lf-elab-synth-failed
+   code@ 0 sy sy-error ! -> outcome-invalid 115 }T
 T{ real-defaults lf-elab-error-reset s" HAdd" data-decl lf-elab-default-instances nip nip code@
    -> outcome-invalid 115 }T
 T{ lf-elab-error-reset lf-elab-pending-reset lf-postpone-no lf-elab-synthesize code@

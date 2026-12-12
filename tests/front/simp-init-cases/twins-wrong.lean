@@ -46,6 +46,9 @@ theorem case_w_le_diff {v1 : Nat} : (v1 + 2 ≤ 5 ↔ v1 ≤ 2) := by simp
 theorem case_w_coe_finrange : List.finRange 1 = [] := by decide
 theorem case_w_coe_flatmap_nil {α : Type u} {β : Type v} (f : α → List β) :
     List.flatMap f [] ≠ [] := by simp [List.flatMap]
+-- review of simp batch 7, m2: uncomparable types, then Type mismatch at o (LeanForth 131,
+-- ensureHasType's coercion step).
+theorem case_w_coe_list_option (l : List Nat) (o : Option Nat) : l = o := by simp
 -- simp batch 7, B: the explicit-binder arguments in false statements (rfl's error 97;
 -- `simp` made no progress, error 500).
 theorem case_w_lam_head {α : Type u_1} {a b : α} : [a].head (List.cons_ne_nil a []) = b := by rfl

@@ -32,11 +32,13 @@
 \   supported yet (139). An expected type whose whnfForall is a pi of
 \   an implicit or instance binder is unsupported (133: Lean's implicit
 \   lambda, plan FE2), as is one whose binder's kind the node does not
-\   give (simp batch 7); an explicit or strict implicit one makes none
-\   (useImplicitLambda); neither is asked for a hole or a fun over an
-\   implicit or instance binder (blockImplicitLambda) nor for an
-\   application's explicit argument whose binder's declared kind is
-\   explicit or strict implicit (lf-elab-arg-call, elab-app.fs).
+\   give as its own (simp batch 7: an input node never does); an
+\   explicit or strict implicit one makes none (useImplicitLambda);
+\   neither is asked for a hole or a fun over an implicit or instance
+\   binder (blockImplicitLambda); an application's explicit argument
+\   whose binder's declared kind is known is decided on that kind, not
+\   the node's (lf-elab-arg-call: none; lf-elab-lambda-call: 133;
+\   elab-app.fs).
 \ - binop% (elabOp): toTree (operands that are binop% are entered,
 \   anything else elaborated with no expected type; then
 \   synthesizeSyntheticMVars, postponing), analyze (the leaves' types,
@@ -271,8 +273,10 @@ end-structure
 \ useImplicitLambda (TermElabM.lean:1771): whnfForall of the expected
 \ type; a pi whose binder is explicit or strict implicit makes no implicit
 \ lambda; implicit or instance, Lean's implicit lambda (not ported: 133),
-\ as a binder whose kind the node does not give (binder-table.fs's
-\ lf-pres-own-kind: no entry, or the store shares nodes).
+\ as a binder whose kind the node does not give as its own
+\ (binder-table.fs's lf-pres-own-kind: no entry, an input node, whose
+\ record may be another binder's of the export, or the store shares
+\ nodes).
 : et-explicit-pi? ( pi -- flag )
   -1 lf-pres-own-kind if lf-binder-default lf-binder-strict one-of2? else false then ;
 : et-lambda-free? ( t -- flag ) dup lf-term-pi? if et-explicit-pi? else drop true then ;
@@ -486,6 +490,17 @@ is lf-elab-term-call
 : et-visit-known ( node expected frames -- ... frames next ) et-scoped et-dispatch ;
 :noname ( node expected frames cont -- ... frames next ) ['] et-visit-known lf-elab-open ;
 is lf-elab-arg-call
+\ One whose binder's declared kind is implicit or instance (ea-arg-call;
+\ its domain a pi as it stands): Lean's implicit lambda, not ported (133),
+\ decided on that kind, never on the node's (review of simp batch 7, M1),
+\ unless blocked.
+: et-lambda-refused ( node expected -- -1 outcome frames 0 )
+  2drop lfa-e-elab-lambda lf-elab-fail et-failed ;
+: et-visit-lambda ( node expected frames -- ... frames next )
+  et-scoped over et-blocked? if et-dispatch else et-lambda-refused then ;
+:noname ( node expected frames cont -- ... frames next )
+  ['] et-visit-lambda lf-elab-open ;
+is lf-elab-lambda-call
 : et-term-call ( node expected frames cont -- ... frames next ) lf-elab-term-call ;
 : lf-elab-term ( node expected -- term outcome ) ['] et-term-call lf-elab-visit ;
 \ Term.elabTerm where synthesis with no postponing follows at once (a

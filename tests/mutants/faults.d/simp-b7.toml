@@ -66,30 +66,39 @@ new = '''  swap 2dup abl-levels et-coe-const over lf-mk-app swap ;'''
 test = "$GFORTH tests/front/elab.fs"
 reason = "CoeT.{v, u} where Lean makes CoeT.{u, v} (u the level of the source type): the problem of a Prop leaf against Nat is CoeT.{1, 0}"
 
-# ---- binder-table.fs: lf-pres-own-kind, the one reader of a binder node's kind
+# ---- binder-table.fs: lf-pres-own-kind, the one reader of a binder node's own kind (never an
+# input node's since the review's M1)
 [[fault]]
 id = "b7-own-kind-unnamed-ignored"
 file = "src/present/binder-table.fs"
-old = '''  lf-pres-binder@ if lf-pres-entry-kind else lf-pres-known then ;'''
-new = '''  lf-pres-binder@ if lf-pres-entry-kind else drop lf-binder-default true then ;'''
+old = '''  swap lf-term-input? if drop false else lf-pres-known then ;'''
+new = '''  swap lf-term-input? if drop false else drop lf-binder-default true then ;'''
 test = "$GFORTH tests/front/elab.fs"
 reason = "a pi with no entry read as explicit where the caller asked for none (-1): an implicit lambda decided on a kind nobody recorded"
 
 [[fault]]
 id = "b7-own-kind-unnamed-refused"
 file = "src/present/binder-table.fs"
-old = '''  lf-pres-binder@ if lf-pres-entry-kind else lf-pres-known then ;'''
-new = '''  lf-pres-binder@ if lf-pres-entry-kind else drop false then ;'''
+old = '''  swap lf-term-input? if drop false else lf-pres-known then ;'''
+new = '''  swap lf-term-input? if drop false else drop false then ;'''
 test = "$GFORTH tests/front/simp-meta.fs"
 reason = "getFunInfo's unnamed store binder (explicit, as every front-end binder made without a kind) refused: g : Nat -> Prop's kinds unsupported"
 
 [[fault]]
 id = "b7-own-kind-input-as-store"
 file = "src/present/binder-table.fs"
-old = '''  over lf-term-input? 0= if swap lf-pres-store-kind exit then'''
-new = '''  swap lf-pres-store-kind exit'''
+old = ''': lf-pres-own? ( term -- flag ) lf-term-input? lf-term-sharing? or 0= ;'''
+new = ''': lf-pres-own? ( term -- flag ) drop lf-term-sharing? 0= ;'''
 test = "$GFORTH tests/front/meta-env.fs"
-reason = "an input binder read through the presentation table, which holds no entry for it: its record's kind lost"
+reason = "review of simp batch 7, M1: an input binder's record read as its own kind, though Lean's export writes one node for binders that differ only in kind (id's {α} read as implicit with sharing off)"
+
+[[fault]]
+id = "b7fix-own-input-unnamed"
+file = "src/present/binder-table.fs"
+old = '''  swap lf-term-input? if drop false else lf-pres-known then ;'''
+new = '''  nip lf-pres-known ;'''
+test = "$GFORTH tests/front/meta-env.fs"
+reason = "an input node with no binder record given the caller's unnamed kind, which only a store binder made without a kind has (Nat's Type read as explicit)"
 
 # ---- elab-term.fs: useImplicitLambda's binder test (TermElabM.lean:1771-1780)
 [[fault]]
@@ -138,9 +147,25 @@ id = "b7-app-node-first"
 file = "src/front/elab-app.fs"
 old = '''  ea-kind-of if nip true else -1 lf-pres-own-kind then ;'''
 new = '''  drop -1 lf-pres-own-kind ;'''
-test = "$GFORTH tests/front/elab.fs"
-reason = "the node's kind in place of the head's declared one: a written variable's binders and every declaration's read from nodes"
-gap = "in an authoring run the store shares no node and every pi the front end or the loader makes carries its own binder's entry, so the node gives the declared kind on every unit test's input; the two differ only where the elaboration data's binder_kinds records replace the export's (a snapshot run, meta-env.fs), and no unit test elaborates an application over such a head (menv kinds are read only inside a run)"
+test = "$GFORTH tests/front/front.fs"
+reason = "the node's kind in place of the head's declared one (review of simp batch 7, M3): BK.expl's binder, explicit by its binder_kinds record, read as the export's merged node gives it (implicit), so #check BK.expl Nat.zero fails where Lean's succeeds"
+
+# ---- elab-app.fs and elab-term.fs: an explicit argument's implicit lambda decided on the declared kind (review M1)
+[[fault]]
+id = "b7fix-arg-node-read"
+file = "src/front/elab-app.fs"
+old = '''  ea-no-lambda? if lf-elab-arg-call else lf-elab-lambda-call then ;'''
+new = '''  ea-no-lambda? if lf-elab-arg-call else lf-elab-term-call then ;'''
+test = "$GFORTH tests/front/front.fs"
+reason = "review of simp batch 7, M1: a declared implicit domain sent to the node's test, which reads the export's merged node (explicit): BK.takesImpl BK.zr accepted where Lean adds the implicit lambda and refuses it"
+
+[[fault]]
+id = "b7fix-lambda-hole-tested"
+file = "src/front/elab-term.fs"
+old = '''  et-scoped over et-blocked? if et-dispatch else et-lambda-refused then ;'''
+new = '''  et-scoped et-lambda-refused ;'''
+test = "$GFORTH tests/front/front.fs"
+reason = "blockImplicitLambda skipped for an argument whose declared domain is implicit: a hole against IL.impl's domain refused as an implicit lambda (133), where Lean elaborates the hole (74)"
 
 [[fault]]
 id = "b7-app-out-unknown-as-explicit"
@@ -157,3 +182,12 @@ old = '''  dup ea ea-rk @ ea-kind-or 0= if drop false lfa-e-elab-binder lf-elab-
 new = '''  dup ea ea-rk @ ea-kind-or 0= if lf-binder-default then'''
 test = "$GFORTH tests/front/elab.fs"
 reason = "the resulting type's walk taking a binder of unknown kind as explicit: the expected type propagated through a binder Lean may skip"
+
+# ---- elab-app.fs: isNextOutParamOfLocalInstanceAndResult's binder (review m1, its fault G7)
+[[fault]]
+id = "b7fix-out-binder-index"
+file = "src/front/elab-app.fs"
+old = '''  2dup ea-paramidx + 1+ ea-kind-or 0= if 2drop false lfa-e-elab-binder lf-elab-fail exit'''
+new = '''  2dup ea-paramidx + ea-kind-or 0= if 2drop false lfa-e-elab-binder lf-elab-fail exit'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "binder j of the rest read as the head's binder k+j, not k+1+j: at HAdd.hAdd's {γ} the instance binder after it is missed, Bool is propagated and HAdd Nat Nat Bool fails (125) where Lean synthesizes γ := Nat first (131 here, its coercion step)"

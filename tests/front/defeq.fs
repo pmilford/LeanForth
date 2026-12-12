@@ -819,6 +819,16 @@ T{ ' de-synth-later synth-twin s" synthPending" why= ' synth-nested synth-twin
 nat punit tpi imp! mv-natural lf-mvar-new made constant ?imp
 T{ ?imp 1 lf-meta-fun-info nip ?imp fk app ?imp fx app dq s" getFunInfoNArgs" why=
    -> outcome-unsupported false outcome-unsupported true }T
+\ Nor an input binder: Nat -> Nat made while the store shares nodes is the
+\ slice's input node, whose record may be another binder's of the export
+\ (review of simp batch 7, M1): unsupported, here and through
+\ isDefEqArgs; in a node of its own (?t's type, as an authoring run
+\ makes it) explicit.
+nat nat tpi constant nat>nat-input
+nat>nat-input mv-natural lf-mvar-new made constant ?tin
+T{ nat>nat-input lf-term-input? ?tin 1 lf-meta-fun-info nip ?tin fk app ?tin fx app dq ?t 1 lf-meta-fun-info nip
+   0 lf-meta-param -> true outcome-unsupported false outcome-unsupported outcome-ok
+   lf-binder-default false }T
 \ A constructor short of its arguments is no structure eta; a proof
 \ argument is skipped (Lean's answer, though e and p.1 differ in type).
 T{ fp 0 0 2 s" Prod.mk" cn nat app nat app fa app dq -> false outcome-ok }T

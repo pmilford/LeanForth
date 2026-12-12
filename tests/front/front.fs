@@ -1051,13 +1051,35 @@ T{ lfc-library-close s" tests/front/implicit-lambda.ndjson" true lfc-library-ope
 T{ s" tests/front/implicit-lambda.elab.ndjson" lfc-elab-file! lfc-elab-read lfc-rooms
    -> outcome-ok outcome-ok }T
 T{ s" theorem t_strict True := ' IL.zs IL.strict end t_strict" srun -> outcome-ok 0 }T
+\ IL.impl's declared implicit domain settles the implicit lambda (133,
+\ elab-app.fs's ea-arg-call), but a hole as the argument takes none
+\ (blockImplicitLambda): an unsolved hole, 74 (Lean: don't know how to
+\ synthesize placeholder; fault b7fix-lambda-hole-tested).
+: text-code ( c-addr u -- code ) nrun drop lf-author-code lf-tac-forget ;
+T{ s" theorem ti True := ' IL.z IL.impl end ti" text-code
+   s" theorem th True := _ IL.impl end th" text-code -> 133 74 }T
+\ A binder_kinds record that differs from the export's merged node
+\ (tests/front/binder-merge.lean; review of simp batch 7, M1 and M3), in
+\ an authoring run (no node sharing): the head's declared kinds decide,
+\ never the node's. BK.expl (n), whose type node the export shares with
+\ BK.impl {n}, takes n explicitly, as in Lean (#check BK.expl Nat.zero;
+\ the slice's export cannot elaborate a + of its own: 119; fault
+\ b7-app-node-first);
+\ BK.takesImpl's parameter ∀ {n}, n = n, which the export writes as
+\ BK.zr's ∀ (n), n = n, is Lean's implicit lambda: 133, never accepted
+\ by the node's explicit kind (pinned Lean refuses it: type mismatch
+\ after the lambda; fault b7fix-arg-node-read).
+T{ lfc-library-close s" tests/front/binder-merge.ndjson" true lfc-library-open -> outcome-ok }T
+T{ s" tests/front/binder-merge.elab.ndjson" lfc-elab-file! lfc-elab-read lfc-rooms
+   -> outcome-ok outcome-ok }T
+T{ s" Nat.zero BK.expl #check" text-code -> 0 }T
+T{ s" theorem t1 True := ' BK.zr BK.takesImpl end t1" text-code -> 133 }T
 T{ lfc-library-close s" tests/front/s2-slice.ndjson" true lfc-library-open -> outcome-ok }T
 T{ s" tests/front/s2-slice.elab.ndjson" lfc-elab-file! lfc-elab-read lfc-rooms
    -> outcome-ok outcome-ok }T
 \ A notation name is the root constant: inside namespace Foo, with its own
 \ Foo.And (a Nat, no arguments), 2 = 2 ∧ 3 = 3 still elaborates with And
 \ and reaches by-decide, which this slice cannot run (93), as outside it.
-: text-code ( c-addr u -- code ) nrun drop lf-author-code lf-tac-forget ;
 T{ s" theorem t 2 2 = 3 3 = ∧ := by by-decide end t" text-code -> 93 }T
 T{ s" namespace Foo axiom And Nat end And theorem t 2 2 = 3 3 = ∧ := by by-decide end t end Foo"
    text-code -> 93 }T

@@ -567,6 +567,16 @@
   "reason": "false positive: the difference of two fields, different records",
   "tokens": 7
  },
+ "4fae11a58c9a": {
+  "copies": 2,
+  "kind": "shape",
+  "members": [
+   "src/kernel/caches.fs:lf-cs-facts",
+   "src/present/binder-table.fs:lf-pres-kind@"
+  ],
+  "reason": "false positive: the idiom `f if nip true else false then`, the second of two results kept from a different reader in each copy (a node's cached facts in the kernel; a binder's recorded kind, review of simp batch 7 M2, which replaced meta-env.fs's me-kind@ and telescope.fs's lf-pi-kind)",
+  "tokens": 7
+ },
  "51522cd1516d": {
   "copies": 2,
   "kind": "shape",
@@ -1378,7 +1388,7 @@
   "tokens": 10
  },
  "b441222231c7": {
-  "copies": 24,
+  "copies": 25,
   "kind": "shape",
   "members": [
    "src/cli/leanforth.fs:cli-fed-report",
@@ -1387,6 +1397,8 @@
    "src/core/names.fs:lf-name-ops",
    "src/front/defeq-delta.fs:dd-pair",
    "src/front/defeq-delta.fs:dd-pd-both",
+   "src/front/elab-app.fs:ea-arg-call",
+   "src/front/elab-app.fs:ea-kind-call",
    "src/front/elab-app.fs:ea-strict",
    "src/front/instantiate.fs:in-leaf",
    "src/front/whnf.fs:wc-srec",
@@ -1395,7 +1407,6 @@
    "src/kernel/environment.fs:lf-env-origin",
    "src/kernel/mixed-infer.fs:lf-minfer-signature",
    "src/kernel/whnf.fs:lf-whnf-proj-call",
-   "src/present/binder-table.fs:lf-pres-store-kind",
    "src/present/log-view.fs:lf-lv-spaces",
    "src/present/log-view.fs:lf-lv-part-here",
    "src/present/log-view.fs:lf-lv-name-of-node",
@@ -1640,6 +1651,16 @@
   ],
   "reason": "accepted: program/ir-reader.fs (today's IR reader) and the program-words verifier (verify-*.fs) are kept independent on purpose: tests/program/verify_check.py cross-checks the two designs, which a shared word would weaken",
   "tokens": 14
+ },
+ "d2fa23f86670": {
+  "copies": 2,
+  "kind": "shape",
+  "members": [
+   "src/cli/leanforth.fs:cli-same-place?",
+   "src/front/elab-term.fs:et-visit-lambda"
+  ],
+  "reason": "false positive: the idiom `a b c? if d else e then`, a two-way choice with its own words in each copy (a manifest's place test in the CLI; the implicit-lambda visit's blockImplicitLambda test, review of simp batch 7 M1)",
+  "tokens": 8
  },
  "d3f40f96a6ee": {
   "copies": 2,

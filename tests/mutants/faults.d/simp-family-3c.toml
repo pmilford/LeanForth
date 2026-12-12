@@ -117,8 +117,8 @@ reason = "every term after using fails the occurs check (220), one holding the g
 [[fault]]
 id = "sf3c-applies-never"
 file = "src/front/tactics/simpa.fs"
-old = '''  lf-pi-kind if tsa-kind-applies? else true then ;'''
-new = '''  lf-pi-kind if drop then false ;'''
+old = '''  lf-pres-kind@ if tsa-kind-applies? else true then ;'''
+new = '''  lf-pres-kind@ if drop then false ;'''
 test = "$GFORTH tests/front/tactics/simpa/test.fs"
 reason = "an h of an implicit ∀ type is compared unapplied, where Lean's elaboration would apply it"
 

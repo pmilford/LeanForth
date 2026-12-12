@@ -548,9 +548,8 @@ create me-text-kinds-of   \ per lf-decl-* kind (present/print-forth.fs); 0: none
   r@ me-tparams slab-claim ok-then? 0= if nip r> drop exit then
   me-tparams slab-at r> cells move outcome-ok ;
 : me-pi? ( term -- flag ) dup 0< if drop false else lf-term-tag@ lf-tag-pi = then ;
-: me-kind@ ( term -- kind true | false ) lf-pres-binder@ if nip true else false then ;
 : me-kind+ ( pi -- pushed? outcome )
-  me-kind@ if me-tkinds slab-push true swap else false outcome-ok then ;
+  lf-pres-kind@ if me-tkinds slab-push true swap else false outcome-ok then ;
 : me-kinds-of-type ( type -- n outcome )
   0 swap begin dup me-pi? while
     dup me-kind+ ok-then? 0= if nip exit then 0= if drop outcome-ok exit then

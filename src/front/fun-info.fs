@@ -57,16 +57,16 @@
 \ type (lf-menv-kinds, S1 4: the run mode's library and text declarations,
 \ branch s1-elab), as far as it gives them; else from the head's declared
 \ type (a constant's input type, else the type itself), never from a
-\ copy: an input binder's from its
-\ record; a store binder named in the binder table from its entry when
+\ copy: a store binder named in the binder table from its entry when
 \ the store does not share nodes (every authoring run, so every .lf
 \ text: author/runner.fs), else unsupported, since a shared node may be
 \ another binder's of another kind (Lean reads each local's own
 \ binderInfo, FunInfo.lean:111, 115); one not named is explicit (also a
 \ front-end pi made with another kind and no entry: the risk this rule
-\ keeps). Unsupported too where whnf makes the pis. (The importer also
-\ merges input binders that differ only in their kind, core/terms.fs:
-\ the plan row FE1c keeps that risk.)
+\ keeps); an input binder unsupported (review of simp batch 7, M1: Lean's
+\ export writes one node for binders that differ only in kind, so its
+\ record may be another binder's; until then its record was read, plan
+\ row FE1c's risk). Unsupported too where whnf makes the pis.
 \ Outcomes: ok; unsupported as above or where inferType or whnf is;
 \ invalid for a term that is not live; full when a store or the heap has
 \ no room. Untrusted.
@@ -142,11 +142,12 @@ end-structure
   fi-param dup /fi-param erase tuck fp-prop ! tuck fp-kind ! fp-x ! outcome-ok ;
 \ Binder kinds come from the head's own declared type, walked beside the
 \ telescope (fi-src: its pi for the next parameter, -1 once whnf made the
-\ pis), read by binder-table.fs's lf-pres-own-kind (an input binder's
-\ record; a store binder's entry when the store does not share nodes,
-\ else unknown); a store binder the table does not name is explicit, as
-\ every front-end binder made without a kind (whose copies are refused,
-\ not dropped, when the table is full).
+\ pis), read by binder-table.fs's lf-pres-own-kind (a store binder's
+\ entry when the store does not share nodes, else unknown; an input
+\ binder unknown, its record may be another binder's of the export:
+\ review of simp batch 7, M1); a store binder the table does not name is
+\ explicit, as every front-end binder made without a kind (whose copies
+\ are refused, not dropped, when the table is full).
 : fi-src ( -- addr ) fi-state fi-source ;
 : fi-source-kind ( -- kind true | false )
   fi-src @ dup 0< if drop false exit then lf-binder-default lf-pres-own-kind ;

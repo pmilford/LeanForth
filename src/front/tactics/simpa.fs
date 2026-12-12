@@ -120,7 +120,7 @@ s" simpa" tac-k-simpa-only-using lf-tactic-lean!
   dup lf-binder-implicit = swap lf-binder-instance = or ;
 : tsa-applies? ( type -- flag )
   dup lf-term-pi? 0= if drop false exit then
-  lf-pi-kind if tsa-kind-applies? else true then ;
+  lf-pres-kind@ if tsa-kind-applies? else true then ;
 : tsa-types ( g3 h -- g3 h gType hType )
   over lf-goal-type over lf-infer! dup tsa-applies? if lf-unported then ;
 : tsa-defeq ( gType hType -- flag ) ['] lf-defeq! lf-with-assignable-opaque ;

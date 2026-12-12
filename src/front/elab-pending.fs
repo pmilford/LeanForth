@@ -309,10 +309,9 @@ defer lf-elab-default-instances ( class -- addr n outcome )
 : ep-synth-code? ( outcome -- code true | false )
   lf-synth-error dup 0= if 2drop false exit then
   tuck lf-author-outcome = if true else drop false then ;
-: ep-synth-failed ( outcome -- outcome )
+: lf-elab-synth-failed ( outcome -- outcome )
   dup ep-data-refused? if ep-data-refused exit then
   dup ep-synth-code? if ep-record else lf-elab-meta then ;
-synonym lf-elab-synth-failed ep-synth-failed   ( outcome -- outcome )
 : ep-assigned? ( mvar -- flag ) lf-mvar-value dup if nip then ;
 : ep-judged ( flag outcome code -- flag outcome )
   >r dup ok? 0= if r> drop lf-elab-meta exit then drop
@@ -341,7 +340,7 @@ synonym lf-elab-synth-failed ep-synth-failed   ( outcome -- outcome )
     >r 2drop false outcome-ok r> endcase ;
 : lf-elab-synth-core ( mvar -- flag outcome )
   dup lf-mvar-type-instantiated ok-then? 0= if nip false swap lf-elab-meta exit then
-  dup lf-try-synth ok-then2? 0= if nip nip false swap ep-synth-failed exit then
+  dup lf-try-synth ok-then2? 0= if nip nip false swap lf-elab-synth-failed exit then
   ep-synth. ep-answered ;
 
 \ ---- mkInstMVar.

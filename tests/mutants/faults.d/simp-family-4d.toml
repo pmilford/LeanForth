@@ -16,8 +16,8 @@ reason = "isClass of a name without its class record: Nat, with data but no reco
 [[fault]]
 id = "s4d-lam-binder-head-type"
 file = "src/front/transform.fs"
-old = '''  swap xf-lam-at if dup lf-term-first@ swap lf-pi-kind else false then ;'''
-new = '''  dup lf-term-first@ >r swap xf-lam-at if r> swap lf-pi-kind else r> drop false then ;'''
+old = '''  swap xf-lam-at if dup lf-term-first@ swap lf-pres-kind@ else false then ;'''
+new = '''  dup lf-term-first@ >r swap xf-lam-at if r> swap lf-pres-kind@ else r> drop false then ;'''
 test = "$GFORTH tests/front/tactics/dsimp/test.fs"
 reason = "a lambda head's parameter i classed by binder 0's domain with binder i's kind: fun (x : Nat) {i : Decidable r} => .. visits its class argument, fun {i : Decidable r} {x : Nat} => .. skips its Nat one"
 

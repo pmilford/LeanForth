@@ -164,14 +164,15 @@ end-structure
 \ the pis under a binder that is not explicit, FunInfo.lean:111) is its
 \ own image, unvisited. A lambda head's parameter i is its binder i
 \ (inferType's pi has the lambda's binders): its kind as its record gives
-\ it (telescope.fs's lf-pi-kind, which withLocalDecl reads too; fun-info.fs
-\ refuses a recorded store binder) and its domain (lf-type-instance?);
-\ one past its lambdas or with no record unsupported.
+\ it (binder-table.fs's lf-pres-kind@, which withLocalDecl reads too;
+\ fun-info.fs reads a node's own kind only, lf-pres-own-kind) and its
+\ domain (lf-type-instance?); one past its lambdas or with no record
+\ unsupported.
 : xf-lam-at ( lam i -- lam' flag )
   begin over lf-term-lam? over 0> and while 1- swap lf-term-second@ swap repeat
   drop dup lf-term-lam? ;
 : xf-lam-binder ( i lam -- type kind true | x false )
-  swap xf-lam-at if dup lf-term-first@ swap lf-pi-kind else false then ;
+  swap xf-lam-at if dup lf-term-first@ swap lf-pres-kind@ else false then ;
 : xf-lam-instance? ( i lam -- flag )
   xf-lam-binder 0= if lf-unported then lf-type-instance? lf-must ;
 : xf-instance? ( k -- flag )   \ part k > 0 of an application

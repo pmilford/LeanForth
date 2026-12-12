@@ -15430,8 +15430,8 @@ reason = "FE1c review M3: isDefEqArgs compares a proof argument that Lean skips"
 [[fault]]
 id = "fe-defeq-kind-shared"
 file = "src/present/binder-table.fs"
-old = '''  nip nip lf-term-sharing? if drop false else true then ;'''
-new = '''  nip nip true ;'''
+old = ''': lf-pres-own? ( term -- flag ) lf-term-input? lf-term-sharing? or 0= ;'''
+new = ''': lf-pres-own? ( term -- flag ) lf-term-input? 0= ;'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "FE1c review M1 (since simp batch 6 A1 an entry is read when the store shares no node): getFunInfo reads a kind from a shared store node's binder entry"
 
@@ -16846,9 +16846,9 @@ reason = "S1 §4: a library binder's kind read off the wrong tag base"
 
 [[fault]]
 id = "fe-kinds-text"
-file = "src/front/meta-env.fs"
-old = ''': me-kind@ ( term -- kind true | false ) lf-pres-binder@ if nip true else false then ;'''
-new = ''': me-kind@ ( term -- kind true | false ) lf-pres-binder@ if drop true else false then ;'''
+file = "src/present/binder-table.fs"
+old = '''  lf-pres-binder@ if nip true else false then ;'''
+new = '''  lf-pres-binder@ if drop true else false then ;'''
 test = "$GFORTH tests/front/menv-run.fs"
 reason = "S1 §4: a text binder's name recorded as its kind"
 

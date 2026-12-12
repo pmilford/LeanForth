@@ -38,13 +38,21 @@ T{ s" Nat.add" menv-decl lf-menv-value nip s" Classical.choice" menv-decl lf-men
 T{ s" Nat.add" menv-decl lf-menv-type lf-term-root? -> true }T
 T{ s" Nat.zero_add" menv-decl lf-menv-hint -> lf-hint-opaque 0 }T
 T{ s" Nat.add" menv-decl lf-menv-hint drop -> lf-hint-regular }T
-\ A fed type's binder kind (binder-table.fs's lf-pres-own-kind, simp
-\ batch 7): an input pi's record, implicit for id's {α}, explicit for
-\ Nat.add's; a fed node that is no binder (Nat's Type) gives none, the
-\ store's unnamed kind never asked.
-: own-kind ( c-addr u -- kind true | false ) menv-decl lf-menv-type -1 lf-pres-own-kind ;
-T{ s" id" own-kind s" Nat.add" own-kind -> lf-binder-implicit true lf-binder-default true }T
-T{ s" Nat" menv-decl lf-menv-type lf-binder-default lf-pres-own-kind -> false }T
+\ A fed type's binder kind: its record as it stands (binder-table.fs's
+\ lf-pres-kind@), implicit for id's {α}, explicit for Nat.add's; never as
+\ the binder's own (lf-pres-own-kind, review of simp batch 7 M1: Lean's
+\ export writes one node for binders that differ only in kind, so the
+\ record may be another binder's), with or without node sharing; a fed
+\ node that is no binder (Nat's Type) gives none, the store's unnamed
+\ kind never asked.
+: fed-type ( c-addr u -- term ) menv-decl lf-menv-type ;
+: own-kind ( c-addr u -- kind true | false ) fed-type -1 lf-pres-own-kind ;
+T{ s" id" fed-type lf-pres-kind@ s" Nat.add" fed-type lf-pres-kind@
+   -> lf-binder-implicit true lf-binder-default true }T
+T{ s" id" own-kind s" Nat.add" own-kind -> false false }T
+T{ lf-term-sharing? false lf-term-sharing! s" id" own-kind swap lf-term-sharing! -> false }T
+T{ s" Nat" fed-type lf-binder-default lf-pres-own-kind s" Nat" fed-type lf-pres-kind@
+   -> false false }T
 
 \ ---- Reducibility statuses: each of the five, the default without a
 \ record.

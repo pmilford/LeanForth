@@ -1,0 +1,14 @@
+\ Lean (pinned 4.35.0, Init): theorem case_w_coe_list_option (l : List Nat) (o : Option Nat) :
+\   l = o := by simp
+\ (wrong twin, review of simp batch 7, m2, its probe h4. analyze finds List Nat and Option Nat
+\ not defeq; hasCoe is false both ways, Lean's "uncomparable types: List Nat, Option Nat"
+\ (trace.Elab.binop); Eq's elabAppArgs then meets o : Option Nat against List Nat, where
+\ Lean's ensureHasType tries a coercion, finds none and reports "Type mismatch". LeanForth's
+\ hasCoe answers false both ways too (2026-12-11: marking its "some" answer left 131, marking
+\ the uncomparable step changed it), so its 131 is that last coercion step, not ported yet.)
+\ Expect: error 131
+theorem case_w_coe_list_option
+  Nat List explicit: l Nat Option explicit: o l o =
+:= by
+  by-simp
+end case_w_coe_list_option

@@ -2,29 +2,29 @@
 # binder table when the store shares no node (A1), removeUnnecessaryCasts (A2), and Lean's
 # liftLooseBVars where instantiate and instantiateBetaRevRange put a value under binders (B).
 
-# ---- binder-table.fs's lf-pres-own-kind (fun-info.fs's reader until simp batch 7): the kinds
-# of a store binder's entry
+# ---- binder-table.fs's lf-pres-own-kind (fun-info.fs's reader since simp batch 7, through
+# lf-pres-own? since its review's M2): the kinds of a store binder's entry
 [[fault]]
 id = "b6a-entry-while-sharing"
 file = "src/present/binder-table.fs"
-old = '''  nip nip lf-term-sharing? if drop false else true then ;'''
-new = '''  nip nip true ;'''
+old = '''  over lf-pres-kind@ if nip swap lf-pres-own? dup 0= if nip then exit then'''
+new = '''  over lf-pres-kind@ if nip nip true exit then'''
 test = "$GFORTH tests/front/simp-meta.fs"
 reason = "an entry read while the store shares nodes, where it may be another binder's of another kind: f's kinds read, not refused"
 
 [[fault]]
 id = "b6a-entry-never-read"
 file = "src/present/binder-table.fs"
-old = '''  nip nip lf-term-sharing? if drop false else true then ;'''
-new = '''  2drop drop false ;'''
+old = ''': lf-pres-own? ( term -- flag ) lf-term-input? lf-term-sharing? or 0= ;'''
+new = ''': lf-pres-own? ( term -- flag ) drop false ;'''
 test = "$GFORTH tests/front/simp-meta.fs"
 reason = "the refusal kept with sharing off: f : {a : Prop} -> (b : a) -> Prop's kinds unsupported in an authoring run, where Lean reads implicit, default"
 
 [[fault]]
 id = "b6a-entry-instance-as-explicit"
 file = "src/present/binder-table.fs"
-old = '''  nip nip lf-term-sharing? if drop false else true then ;'''
-new = '''  nip nip dup lf-binder-instance = if drop lf-binder-default then lf-term-sharing? if drop false else true then ;'''
+old = '''  over lf-pres-kind@ if nip swap lf-pres-own? dup 0= if nip then exit then'''
+new = '''  over lf-pres-kind@ if nip dup lf-binder-instance = if drop lf-binder-default then swap lf-pres-own? dup 0= if nip then exit then'''
 test = "$GFORTH tests/front/simp-meta.fs"
 reason = "review F3 (simp batch 6): an entry's instance kind read as explicit: f : (p : Prop) -> [Decidable p] -> Bool's congruence kinds fixed, eq, where Lean's getCongrSimpKinds gives eq, subsingletonInst"
 

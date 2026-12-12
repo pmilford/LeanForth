@@ -97,8 +97,8 @@ reason = "s2-rest: the renamed context made but not used (ih is no hypothesis of
 [[fault]]
 id = "elab-arg-kind-ignored"
 file = "src/front/elab-app.fs"
-old = '''  ea-no-lambda? if lf-elab-arg-call exit then lf-elab-term-call ;'''
-new = '''  lf-elab-term-call ;'''
+old = '''  ea-dom-kind if ea-kind-call else lf-elab-term-call then ;'''
+new = '''  ea-dom-kind if drop then lf-elab-term-call ;'''
 test = "$GFORTH tests/front/front.fs"
 reason = "s2-rest: an explicit argument's declared explicit pi still refused as an implicit lambda (congrArg's f: 133); since simp batch 7 the pi node's own kind gives the same answer while the store shares no node, so front.fs's run under node sharing (ca) sees it"
 
@@ -133,18 +133,18 @@ reason = "s2-rest: renameInaccessibles takes an implementation detail (Lean's co
 [[fault]]
 id = "elab-lambda-any-kind"
 file = "src/front/elab-app.fs"
-old = '''  ea-dom-kind 0= if false exit then lf-binder-default lf-binder-strict one-of2? ;'''
-new = '''  ea-dom-kind 0= if false exit then drop true ;'''
+old = ''': ea-no-lambda? ( kind -- flag ) lf-binder-default lf-binder-strict one-of2? ;'''
+new = ''': ea-no-lambda? ( kind -- flag ) drop true ;'''
 test = "GFORTH=$GFORTH python3 tests/front/check_s2.py --lambda"
 reason = "s2-rest review F3: an implicit pi domain skips the implicit-lambda refusal (s2-lambda-impl.lf: 131, not 133)"
 
 [[fault]]
 id = "elab-lambda-strict-refused"
 file = "src/front/elab-app.fs"
-old = '''  ea-dom-kind 0= if false exit then lf-binder-default lf-binder-strict one-of2? ;'''
-new = '''  ea-dom-kind 0= if false exit then lf-binder-default = ;'''
+old = ''': ea-no-lambda? ( kind -- flag ) lf-binder-default lf-binder-strict one-of2? ;'''
+new = ''': ea-no-lambda? ( kind -- flag ) lf-binder-default = ;'''
 test = "$GFORTH tests/front/front.fs"
-reason = "s2-rest: a strict-implicit pi domain refused as an implicit lambda (s2-lambda-strict.lf: 133 where Lean accepts); since simp batch 7 the pi node's own strict kind makes no lambda either while the store shares no node, so front.fs's run under node sharing (t_strict) sees it"
+reason = "s2-rest: a strict-implicit pi domain refused as an implicit lambda (s2-lambda-strict.lf: 133 where Lean accepts); since the review of simp batch 7 a declared implicit or strict kind settles the test (lf-elab-lambda-call: 133) whatever the node gives, as front.fs's t_strict sees"
 
 [[fault]]
 id = "case-suffix-first"
