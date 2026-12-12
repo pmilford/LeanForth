@@ -1210,7 +1210,7 @@ kinds of test hold it:
   compares `src/front/eqns.fs`'s helper counter, as its model computes it,
   with pinned Lean's on every Init definition and crossing pair and fails on
   any unmarked difference (about 4 minutes; `INIT_EXPORT=` an export of
-  SHA-256 `46177ccb...` skips the export;
+  SHA-256 `cd2dc76a...` skips the export;
   `docs/programming/ELABORATION_DATA.md`, "The moves"). `make test-elab-data`
   ties that model to the Forth (`tests/front/test_eqn_data.py`, part 3).
 - **`make parallel-init`** (`scripts/parallel-init.py`; `make daily` only,

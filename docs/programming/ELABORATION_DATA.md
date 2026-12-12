@@ -1000,25 +1000,28 @@ The commands: `ELAB_FORMAT=4.2 LEAN=... scripts/export-elab.sh DATA EXPORT Init`
 `scripts/export-eqns.sh` writes (with its manifest), then `LEAN=... python3 tests/front/check_eqn_moves.py DATA
 EXPORT`; `make reference-eqn-moves LEAN=...` runs both (`tests/front/eqn-moves.sh`, with
 `tests/front/init-data.sh`, which `make reference-simp-init` shares; `INIT_EXPORT=` an export of SHA-256
-`46177ccb...` skips the export, about 4 minutes without), and `make daily` runs it every night (slice 3b).
+`cd2dc76a...` skips the export, about 4 minutes without), and `make daily` runs it every night (slice 3b).
 `tests/front/test_eqn_data.py` ties the script's model to `src/front/eqns.fs` on the sequences the slice's
 unit tests measure (`tests/front/tactics/simp-unfold/test.fs`): the same moves, the same not-known calls.
 
 **The Init equation layer.** `scripts/export-eqns.sh OUTPUT [--layer-only] Init` writes Init's export byte for byte
-(SHA-256 `c1b2071a...`) followed by the equation theorems, splitters, matcher templates and the 1,917 `_simp_N`
-helpers of the default simp set that leanexport leaves out (internal names), with their dependencies; LeanForth's
-kernel checks it like any export. Measured 2026-12-03 (Lean 4.35.0, Gforth 1.0, 10 cores, `--jobs 6`):
+(SHA-256 `c1b2071a...`) followed by the equation theorems, splitters, matcher templates, the 1,917 `_simp_N`
+helpers of the default simp set and (since simp batch 8, 2026-12-12) the 47 instances of Init's instance table under
+a private name (`_sizeOf_inst` excepted), which leanexport leaves out (internal names), with their dependencies, so
+that instance search finds them as Lean's does; LeanForth's kernel checks it like any export (all 47 accepted; a
+slice of two of them with one value replaced by another theorem's is rejected). Measured 2026-12-03 (Lean 4.35.0,
+Gforth 1.0, 10 cores, `--jobs 6`; the export and whole check again 2026-12-12 with the instances, `--jobs 4`):
 
 | What | Init | Init with equations |
 | --- | --- | --- |
 | Definitions with equations | | 10,491 (10,180 of their eq_N realized on demand) |
 | eq_N / eq_def theorems | | 11,572 / 383 (162 on demand); 383 recursive definitions |
 | Matchers: equations, splitters | | 2,625: 5,047 equations, 2,625 splitters (6 matchers fail in Lean) |
-| Export (bytes, lines) | 345,690,182, 6,452,982 | 382,014,531 (+10.5%), 7,017,432; SHA-256 `46177ccb...` |
-| Lean: realize, write | | 14.7 s, 98.8 s (115 s wall, 2.9 GB) |
-| Kernel check, layer on Init's snapshot | | 136.7 s wall (240.9 s CPU), 19,514 checked, 822 MB |
-| Kernel check, whole export | | 470.0 s wall (2,253 s CPU), 78,863 accepted, 1.15 GB |
-| Snapshot | 132,923,392 | 147,247,104 (+10.8%); layer alone 14,368,768 |
+| Export (bytes, lines) | 345,690,182, 6,452,982 | 382,412,558 (+10.6%), 7,024,780; SHA-256 `cd2dc76a...` (the first 382,014,531 bytes the export of 2026-12-03, `46177ccb...`, without the instances) |
+| Lean: realize, write | | 14.1 s, 91.9 s (108 s wall, 2.9 GB) |
+| Kernel check, layer on Init's snapshot | | 136.7 s wall (240.9 s CPU), 19,514 checked, 822 MB (2026-12-03) |
+| Kernel check, whole export | | 207.8 s wall (730.6 s CPU, gforth-fast, `--jobs 4`), 78,995 accepted (78,863 before the instances), 1.09 GB |
+| Snapshot | 132,923,392 | 147,423,232 (+10.9%); layer alone 14,368,768 (2026-12-03) |
 
 `leanforth check --snapshot INIT.lfsn --save-snapshot LAYER.lfsn OUTPUT` saves the layer; `--elab-data` does not
 yet go with a layered snapshot, so the Init simp harness (`SIMP_INIT_EQNS=1 make reference-simp-init

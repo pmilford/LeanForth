@@ -17,7 +17,7 @@ toolchain=$("$lean" --print-prefix)
 leanexport=${LEANEXPORT:-$toolchain/bin/leanexport}
 case $format in
   4.1) pin=c1b2071a6d2132ace8c4711499f078aab2117d925213d5a222a1fe843a59a179 ;;
-  4.2) pin=46177ccbf40eccf5f2a13be8fc81976a68a5884812fd59962fa93486b8b81737 ;;
+  4.2) pin=cd2dc76ab5fb2b824b2306b06c882d3f0479b80477b8747de1b68ac2fde0e2e3 ;;
   *) printf 'init-data.sh: unknown format %s (4.1 or 4.2)\n' "$format" >&2; exit 2 ;;
 esac
 if [ -n "${INIT_EXPORT:-}" ]; then

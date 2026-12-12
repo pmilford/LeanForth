@@ -249,10 +249,11 @@ all for the library, as a user's file would, and writes:
 
 and, with --export, the library's export as leanexport writes it (byte for
 byte the same lines first: the same constants in the same order) followed
-by the realized constants and the default set's _simp_N helpers that
-leanexport leaves out as internal names (LeanExport/Basic.lean:463-466),
-each with its dependencies; --layer-only writes the realized constants and
-helpers alone, closed under their dependencies. -/
+by the realized constants, the default set's _simp_N helpers and the
+instances under a private name (not `_sizeOf_inst`) that leanexport leaves
+out as internal names (LeanExport/Basic.lean:463-466), each with its
+dependencies; --layer-only writes the realized constants, helpers and
+instances alone, closed under their dependencies. -/
 
 /-- The module whose private prefix the matchers' templates take. -/
 def templateModule : Name := `LeanForthEqns
@@ -439,13 +440,24 @@ def simpHelpers (env : Environment) : Array Name := Id.run do
           if p.isInternal && last.startsWith "_simp_" then out := out.insert p
   return sortNames out.toArray
 
-/-- The constants this part adds: equations, matcher templates, helpers.
-A non-recursive definition's eq_def is the library's own (getUnfoldEqnFor?
-realizes none for it), already among the library's constants. -/
+/-- The instances of the library's instance table under a private name,
+which leanexport leaves out as internal names (simp batch 8, task C):
+instance search finds them in Lean, so LeanForth needs them too. The
+structures' `_sizeOf_inst` instances are left out, as before. -/
+def privateInstances (env : Environment) : Array Name := sortNames <|
+  (Meta.instanceExtension.getState env).instanceNames.toList.toArray.filterMap fun (n, _) =>
+    match n with
+    | .str _ last => if isPrivateName n && last != "_sizeOf_inst" then some n else none
+    | _ => none
+
+/-- The constants this part adds: equations, matcher templates, helpers,
+private instances. A non-recursive definition's eq_def is the library's own
+(getUnfoldEqnFor? realizes none for it), already among the library's
+constants. -/
 def layerNames (r : Realized) (env : Environment) : Array Name :=
   r.defs.foldl (fun acc e => acc ++ e.eqns ++ (if e.recursive then e.unfold.toArray else #[])) #[]
   ++ r.matchers.foldl (fun acc (_, me) => acc ++ me.eqnNames.push me.splitterName) #[]
-  ++ simpHelpers env
+  ++ simpHelpers env ++ privateInstances env
 
 def allRecords (format42 : Bool) : MetaM (Array Json) := do
   let r ← if format42 then realizeAll true else pure {}
@@ -479,9 +491,10 @@ def writeExport (layerOnly : Bool) : MetaM Unit := do
   IO.eprintln s!"export_simp --export: {r.defs.size} definitions with equations, {eqns} eq_N \
     ({demand} on demand), {unfolds} eq_def ({unfoldDemand} on demand), {r.recursive.size} recursive, \
     {r.matchers.size} matchers: {meqns} equations and {r.matchers.size} splitters, \
-    {(simpHelpers env).size} _simp_N helpers; {extra.size} constants added; \
-    {r.defFails} definitions and {r.matchFails} matchers failed; realized in {t1 - t0} ms, \
-    written in {t2 - t1} ms"
+    {(simpHelpers env).size} _simp_N helpers, {(privateInstances env).size} private instances; \
+    {extra.size} constants added; {r.defFails} definitions and {r.matchFails} matchers failed; \
+    realized in {t1 - t0} ms, written in {t2 - t1} ms"
+  IO.eprintln s!"export_simp --export: private instances: {privateInstances env |>.toList}"
 
 def main (args : List String) : IO UInt32 := do
   let (flags, mods) := args.partition (·.startsWith "--")

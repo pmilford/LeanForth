@@ -6,7 +6,7 @@
 # tests/front/check_eqn_moves.py, which runs pinned Lean's tests/front/eqn-moves.lean on every
 # Init definition and every crossing pair the data names and fails on any unmarked difference
 # from src/front/eqns.fs's rule (docs/programming/ELABORATION_DATA.md, "The moves"). About 4
-# minutes. INIT_EXPORT, when set, is the equation layer's export (SHA-256 46177ccb...) to use
+# minutes. INIT_EXPORT, when set, is the equation layer's export (SHA-256 cd2dc76a...) to use
 # instead of a new one. Needs pinned Lean 4.35.0 (LEAN) and Python 3.
 # Usage: LEAN=... bash tests/front/eqn-moves.sh
 set -eu
