@@ -188,8 +188,8 @@ end-structure
 \ when it was new, else a copy with the same fields and position.
 : lfa-copy-source ( old new -- )
   swap lf-pres-source@ if lf-pres-source! drop else drop then ;
-: lfa-copy-naming ( old new -- )
-  swap lf-pres-binder@ if lf-pres-binder! lfa-kind-kept else drop then ;
+\ The name and kind copied keep the export's mark (lf-pres-binder-copy).
+: lfa-copy-naming ( old new -- ) swap lf-pres-binder-copy lfa-kind-kept ;
 : lfa-copy-entry ( old new -- ) 2dup lfa-copy-source lfa-copy-naming ;
 : lfa-fields ( term -- first second ) dup lf-term-first@ swap lf-term-second@ ;
 \ A CASE with one arm per tag that is ever shared; binder nodes are new.

@@ -320,13 +320,14 @@ end-structure
 \ Not supported yet (99): a let (telescope.fs's mkLambdaFVars has no let
 \ case); with no kinds given, a binder whose kind is not known (the
 \ node's record, which a shared node may hide). Else the binder's kind
-\ is the caller's, or the node's (Lean's c of introNImp's forallE case):
+\ is the caller's, or the node's with its lent flag (telescope.fs's
+\ lf-binder-local-kind; Lean's c of introNImp's forallE case):
 \ explicit, implicit, strict implicit or instance implicit, all four
 \ introduced (an instance binder's local a local instance when its type
 \ is a class: withNewLocalInstances, Intro.lean:59, statement slice D),
 \ kept in the frame.
 : mti-unlet ( pi -- pi ) dup lf-let? if lf-tac-unported then ;
-: mti-node-kind ( pi -- kind ) lf-binder-of 0= if lf-tac-unported then nip ;
+: mti-node-kind ( pi -- kind ) lf-binder-local-kind 0= if lf-tac-unported then ;
 : mti-kind ( pi -- kind ) mti mti-kinds @ ?dup if nip mti-at @ else mti-node-kind then ;
 : mti-kind! ( pi -- pi ) dup mti-kind mti mti-k ! ;
 \ The name given, else the binder's own (a when it has none) made
@@ -392,9 +393,10 @@ end-structure
 : mtk-framed ( goal src n xt -- goal' xs )
   over 0= if 2drop drop 0 exit then mtk-frames swap lf-with-record ;
 : lf-goal-intro-names ( goal names n -- goal' xs ) ['] mtn-run mtk-framed ;
-\ introNP's: each kept local's name, and its kind with its inaccessible flag.
-: mtk-flags ( local -- flags )
-  dup lf-local-binder swap lf-local-inaccessible? lf-local-inaccessible and or ;
+\ introNP's: each kept local's name, and its kind with its inaccessible
+\ flag and its lent flag (a kind the export's stays the export's).
+lf-local-binder-mask lf-local-inaccessible or lf-local-lent or constant mtk-kept
+: mtk-flags ( local -- flags ) lf-local-flags mtk-kept and ;
 : mtk-local ( local -- ) dup lf-local-name mtk mtk-name ! mtk-flags mtk mtk-kind ! ;
 : mtk-step ( goal kept i -- goal' kept ) over swap run@ mtk-local swap true mtk-one swap ;
 : mtk-run ( goal kept n -- goal' xs )

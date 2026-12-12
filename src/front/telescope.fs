@@ -31,6 +31,11 @@
 \   lf-binder-local ( pi type -- fvar )  withLocalDecl's local of binder
 \       node pi: a new free variable of type, named and of the kind the
 \       node records (none: unsupported), pushed on the view, made current
+\   lf-binder-local-kind ( pi -- bi true | false )  the flags of such a
+\       local: the node's recorded kind (lf-pres-kind@), plus
+\       lctx-views.fs's lf-local-lent when the kind is the export's
+\       (lf-pres-lent?), so that mkBinding writes the local's binder back
+\       as the export's, never as its own (re-check R1 of simp batch 7)
 \   lf-local-decl-new ( type name bi -- fvar view' )  mkFreshFVarId and
 \       LocalContext.mkLocalDecl: a new free variable of type and its local,
 \       named name, of kind bi, pushed on the current view (view' the
@@ -135,6 +140,12 @@ require ./meta-must.fs
 \ A walk's binder kind: d and k in two cells at addr (d first).
 : lf-walk-kind ( pi addr -- kind ) cell-pair@ lf-binder-kind! ;
 : lf-binder-name ( pi -- name ) lf-binder-of if drop else 0 then ;
+\ The flags of a local made from binder node pi (withLocalDecl's and
+\ introN's binderInfo): the node's recorded kind, plus lf-local-lent when
+\ it is the export's (lf-pres-lent?), which mkBinding writes back as the
+\ export's (tl-named).
+: lf-binder-local-kind ( pi -- bi true | false )
+  dup lf-pres-kind@ if swap lf-pres-lent? lf-local-lent and + true else drop false then ;
 
 \ ---- withLocalDecl.
 \ The local of fvar, named name, of kind flags, a local instance when its
@@ -158,8 +169,10 @@ synonym lf-local-push tl-pushed   ( fvar name bi -- fvar view' )
 : lf-with-new-locals ( i*x xt -- j*x ) ['] tl-kept-view tl-scoped ;
 \ withLocalDecl's local of binder node pi, opened in a scope that
 \ mvars.fs's lf-locals-mark and lf-locals-back hold.
+: tl-local-naming ( pi -- name bi )
+  dup lf-binder-name swap lf-binder-local-kind 0= if lf-unported then ;
 : lf-binder-local ( pi type -- fvar )
-  swap lf-binder-of 0= if lf-unported then lf-local-decl-new lf-mctx-view! ;
+  swap tl-local-naming lf-local-decl-new lf-mctx-view! ;
 \ forallTelescopeReducing (Basic.lean:1714-1747): each binder of type
 \ opened as a new local (lf-binder-local), a type that is no pi whnf'd at
 \ the transparency in force to find one; the body as it stands once none
@@ -253,8 +266,12 @@ end-structure
 : tl-abstract ( t i -- t' ) tlb tlb-xs @ swap lf-meta-abstract lf-must ;
 : tl-domain ( i -- dom )
   dup tl-x lf-fvar-type lf-instantiate! lf-meta-head-beta lf-must swap tl-abstract ;
+\ The binder of t named as local, of its kind; the export's
+\ (lf-pres-marked!) when the local's kind was lent (lf-local-lent).
+: tl-marked-kind ( local -- kind' )
+  dup lf-local-binder swap lf-local-lent? lf-binder-export and + ;
 : tl-named ( t local -- t )
-  over swap dup lf-local-name swap lf-local-binder lf-pres-binder! lf-must ;
+  over swap dup lf-local-name swap tl-marked-kind lf-pres-marked! lf-must ;
 \ x_i's binder over body (the mode's lambda or pi), named as its local.
 : tl-wrapped ( body i -- t )
   dup tl-local >r tl-domain swap tlb tlb-mode @ tlm-binder @

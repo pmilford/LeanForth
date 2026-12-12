@@ -117,6 +117,13 @@ T{ fresh-pi -1 0 lf-binder-kind-at fresh-pi lf-binder-of -> false false }T
 T{ lf-binder-implicit named-pi lf-binder-of rot s" y" name= -> lf-binder-implicit true true }T
 \ An unrecorded binder's name is the anonymous one (0); a recorded one's.
 T{ fresh-pi lf-binder-name lf-binder-default named-pi lf-binder-name s" y" name= -> 0 true }T
+\ A local's flags from a node (lf-binder-local-kind; re-check R1 of simp
+\ batch 7): the recorded kind, plus lf-local-lent when it is the
+\ export's; none recorded, none.
+: lent-pi ( kind -- pi ) >r fresh-pi dup s" y" lfa-intern r> lf-pres-library-binder! made ;
+T{ lf-binder-implicit named-pi lf-binder-local-kind fresh-pi lf-binder-local-kind
+   -> lf-binder-implicit true false }T
+T{ lf-binder-instance lent-pi lf-binder-local-kind -> lf-binder-instance lf-local-lent + true }T
 
 \ ---- lf-with-local-decl: a new local in a new current view; both put
 \ back after xt, also after a THROW.
@@ -160,6 +167,23 @@ T{ ' lam-x in-view1 dup lf-term-lam? swap lf-term-second@ lf-term-second@ lf-ter
 T{ ' lam-x in-view1 binder? fx lf-fvar-type = rot s" x" name= -> lf-binder-default true true }T
 T{ ' pi-x in-view1 lf-term-pi? -> true }T
 T{ succ-x xs 0 lf-mk-lambda-fvars succ-x lf-term-second@ swap lf-term-second@ = -> true }T
+\ A local withLocalDecl made from a library binder (lf-binder-local) keeps
+\ lf-local-lent, and mkBinding writes its binder back as the export's
+\ (tl-named), never as its own (re-check R1 of simp batch 7: intro, then
+\ revert); a binder of its own stays its own. introNP's kept flags
+\ (mtk-flags) keep the bit, as they keep the kind and inaccessible.
+: node-local ( pi -- local ) nat lf-binder-local lf-mctx-view swap lf-view-local-of ;
+: node-flags ( pi -- flags ) node-local lf-local-flags view0 lf-mctx-view! ;
+: rebound ( pi -- t ) nat lf-binder-local dup xs ! xs 1 lf-mk-forall-fvars view0 lf-mctx-view! ;
+: rebinder ( t -- lent? kind name? ) dup lf-pres-lent? swap lf-binder-of drop swap s" y" name= ;
+T{ lf-binder-instance lent-pi node-flags lf-binder-implicit named-pi node-flags
+   -> lf-binder-instance lf-local-lent or lf-binder-implicit }T
+T{ lf-binder-instance lent-pi rebound rebinder -> true lf-binder-instance true }T
+T{ lf-binder-implicit named-pi rebound rebinder -> false lf-binder-implicit true }T
+: kept-of ( flags -- flags' ) fx 0 rot lf-local-new made mtk-flags ;
+T{ lf-binder-strict lf-local-lent or lf-local-inaccessible or kept-of
+   lf-binder-instance lf-local-lent or lf-local-impl-detail or kept-of
+   -> lf-binder-strict lf-local-lent or lf-local-inaccessible or lf-binder-instance lf-local-lent or }T
 \ mkBinding head-beta reduces a binder's type (a2-i; pinned Lean 4.35.0,
 \ run_meta: mkLambdaFVars #[j] j over j : (fun y : Nat => Nat) k is
 \ fun j : Nat => j, (lam Nat.{} #0)).

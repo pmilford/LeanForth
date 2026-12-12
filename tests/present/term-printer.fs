@@ -50,6 +50,12 @@ T{ t3 @ s" y" nm 0 lf-pres-binder! t3 @ -1 lf-pres-own-kind -> outcome-ok 0 true
 T{ t-prop 3 t-var t-lam dup lf-pres-lent? swap lf-pres-binder@ -> false false }T
 T{ t3 @ s" y" nm lf-binder-instance lf-pres-library-binder! t3 @ lf-pres-binder@
    t3 @ lf-pres-lent? -> outcome-ok s" y" nm lf-binder-instance true true }T
+\ log-view.fs's copy from a term's partner (lf-lv-name-from) keeps the
+\ mark the same way (re-check R2 of simp batch 7; fault
+\ b7fix3-lv-name-own): t3's the export's, t2's its own.
+: lv-copied ( old -- lent? kind ) t-prop 6 t-var t-lam tuck swap lf-lv-name-from
+  dup lf-pres-lent? swap lf-pres-kind@ drop ;
+T{ t3 @ lv-copied t2 @ lv-copied -> true lf-binder-instance false lf-binder-implicit }T
 sharing-was lf-term-sharing!
 \ Side table: sources.
 T{ t1 @ 17 lf-pres-source! -> outcome-ok }T

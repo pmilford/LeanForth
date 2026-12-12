@@ -20,7 +20,7 @@ hex require ../../src/front/mvars.fs base @ decimal constant base-after-mvars
 hex require ../../src/front/goal-print.fs base @ decimal constant base-after-load
 require ./goal-states.fs
 T{ base-after-views base-after-mvars base-after-load -> 16 16 16 }T
-T{ lf-local-inaccessible lf-local-kind-mask lf-local-flags-mask -> 16 12 31 }T
+T{ lf-local-inaccessible lf-local-lent lf-local-kind-mask lf-local-flags-mask -> 16 32 12 63 }T
 T{ mv-epoch-mask mv-room gp-depth-shown gp-depth-most -> 2147483647 16 254 255 }T
 
 : cells. ( run -- x1 .. xn ) dup run-count 0 ?do dup i run@ swap loop drop ;
@@ -37,10 +37,15 @@ T{ lc1 lf-local-fvar lc1 lf-local-name lc1 lf-local-flags lc1 lf-local-class -> 
 T{ lc2 lf-local-binder lc2 lf-local-inaccessible? lc2 lf-local-detail? -> lf-binder-implicit true false }T
 T{ l3 lf-local-name l3 lf-local-detail? lc1 lf-local-detail? -> 0 true false }T
 T{ x1 nx lf-local-impl-detail lf-local-new made lf-local-detail? -> true }T
+\ A kind the export's (lf-local-lent, re-check R1 of simp batch 7): its
+\ own bit, the kind and the other flags read as they are.
+x1 nx lf-binder-instance lf-local-lent or lf-local-inaccessible or lf-local-new made constant l4
+T{ l4 lf-local-lent? l4 lf-local-binder l4 lf-local-inaccessible? lc2 lf-local-lent?
+   -> true lf-binder-instance true false }T
 \ Malformed: no free variable (a constant, no node), no name, flags
-\ outside the five bits or of both kinds.
+\ outside the six bits or of both kinds.
 T{ nat nx 0 lf-local-new 99999 nx 0 lf-local-new -> -1 outcome-invalid -1 outcome-invalid }T
-T{ x1 99999 0 lf-local-new x1 nx 32 lf-local-new -> -1 outcome-invalid -1 outcome-invalid }T
+T{ x1 99999 0 lf-local-new x1 nx 64 lf-local-new -> -1 outcome-invalid -1 outcome-invalid }T
 T{ x1 nx lf-local-kind-mask lf-local-new -> -1 outcome-invalid }T
 T{ 99999 lf-local-valid? l3 lf-local-valid? -> false true }T
 \ Renamed: a new local, the user's name, accessible; the old one stays.

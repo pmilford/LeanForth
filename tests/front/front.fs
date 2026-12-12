@@ -1092,6 +1092,19 @@ myid+ s" theorem t3 Nat.zero Nat.zero = := ' myid ' BK.zr $ Nat.zero $ end t3" t
 T{ text$ text-code -> 136 }T
 myid+ s" theorem t4 True := ' myid True.intro $ end t4" text+
 T{ text$ text-code -> 0 }T
+\ The same merge through a local (re-check R1 of simp batch 7): intro n
+\ on BK.takesImpl's goal, the export's node ∀ (n), n = n, then revert n.
+\ Before, n's local took the node's explicit kind as its own and revert
+\ wrote it so: t5 (exact BK.zr) was accepted, which pinned Lean 4.35.0
+\ refuses (implicit lambda, then type mismatch); the local now keeps the
+\ export's mark (lf-local-lent) and revert writes it back as the
+\ export's: 133 (faults b7fix3-named-own, b7fix3-local-kind-unlent). Lean
+\ accepts the twin t6 (exact BK.zr _); LeanForth stops at the same
+\ implicit lambda, which it does not support yet (plan FE2): 133.
+: bk-revert ( c-addr u -- code )
+  text0 s" theorem t5 True := by ' BK.takesImpl by-apply by-intro: n by-revert[ n ] " text+
+  text+ s"  by-exact end t5" text+ text$ text-code ;
+T{ s" ' BK.zr" bk-revert s" ' BK.zr _ $" bk-revert -> 133 133 }T
 T{ lfc-library-close s" tests/front/s2-slice.ndjson" true lfc-library-open -> outcome-ok }T
 T{ s" tests/front/s2-slice.elab.ndjson" lfc-elab-file! lfc-elab-read lfc-rooms
    -> outcome-ok outcome-ok }T

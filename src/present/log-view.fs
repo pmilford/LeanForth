@@ -393,9 +393,9 @@ defer lf-lv-level ( ref -- level true | false )
   dup lv-node-tag @ lf-term-binary-tag?
   if lf-lv-term-kind lf-lv-both-known! else lf-lv-tleaf! then ;
 : lf-lv-fields! ( kind -- flag ) dup lf-lv-rec swap lv-kind-fields @ execute ;
-\ A term takes its binder's name from its partner (lf-lv-names).
-: lf-lv-name-from ( term node -- )
-  lf-pres-binder@ if lf-pres-binder! drop else drop then ;
+\ A term takes its binder's name from its partner (lf-lv-names), the
+\ export's mark kept (lf-pres-binder-copy).
+: lf-lv-name-from ( term node -- ) lf-pres-binder-copy drop ;
 : lf-lv-named ( term k -- term )
   lf-lv-namer@ @ ?dup if 1- over swap lf-lv-name-from then ;
 : lf-lv-ladd ( k node -- level true | false ) nip lv-node@ lf-level-add ;

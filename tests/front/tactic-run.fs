@@ -764,6 +764,19 @@ T{ s" tests/front/s2-slice.elab.ndjson" lfc-elab-file! lfc-elab-read -> outcome-
 T{ 0 rw-runs ! 0 rw-locals ! rw-file rw-runs @ rw-locals @ -> outcome-ok 1 2 }T
 rw-action tac-k-rw lf-tactic-action!  ' lfr-unelaborated stating
 T{ lfc-library-close 0 0 lfc-elab-file! -> }T
+\ A rebuilt binder's entry (lfa-copy-entry, lfa-shift-binder's copy)
+\ keeps a library binder's name, kind and export's mark, and an own
+\ binder's stays its own (re-check R2 of simp batch 7; fault
+\ b7fix3-copy-naming-own); old with no entry copies none.
+: lit-pi ( u -- t ) nat swap raw-lit lf-term-pi 0= abort" pi" ;
+: named-lit-pi ( u xt -- t )
+  >r lit-pi dup s" a" lfa-intern lf-binder-implicit r> execute outcome-ok <> abort" named" ;
+: copied ( old -- new ) 2000001 lit-pi tuck lfa-copy-entry ;
+: copy-read ( new -- lent? kind ) dup lf-pres-lent? swap lf-pres-kind@ drop ;
+lf-author-begin
+T{ 2000002 ' lf-pres-library-binder! named-lit-pi copied copy-read -> true lf-binder-implicit }T
+T{ 2000003 ' lf-pres-binder! named-lit-pi copied copy-read -> false lf-binder-implicit }T
+T{ 2000004 lit-pi copied lf-pres-kind@ -> false }T
 \ The author's build stops when the heap has no room for a binder's kind
 \ (60), so no pi of a text reaches rw unrecorded: a pi past the table's
 \ room, the heap refusing the table's growth (in a context of its own,

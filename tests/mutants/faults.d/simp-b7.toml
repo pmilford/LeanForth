@@ -258,3 +258,60 @@ old = ''': lf-pres-export? ( kind' -- flag ) lf-binder-export < 0= ;'''
 new = ''': lf-pres-export? ( kind' -- flag ) lf-binder-export > ;'''
 test = "$GFORTH tests/front/menv-run.fs"
 reason = "an explicit binder of the export (kind' 4) read as unmarked: BK.zr's decoded explicit binder its own again"
+
+# ---- Fix round 3 (re-check R1, R2): a local's lent flag and the copies that keep the mark.
+[[fault]]
+id = "b7fix3-named-own"
+file = "src/front/telescope.fs"
+old = '''  dup lf-local-binder swap lf-local-lent? lf-binder-export and + ;'''
+new = '''  lf-local-binder ;'''
+test = "$GFORTH tests/front/front.fs"
+reason = "mkBinding wrote a lent local's binder as its own: intro then revert on BK.takesImpl's goal made the export's explicit kind the binder's, and exact BK.zr was accepted where Lean refuses"
+
+[[fault]]
+id = "b7fix3-local-kind-unlent"
+file = "src/front/telescope.fs"
+old = '''  dup lf-pres-kind@ if swap lf-pres-lent? lf-local-lent and + true else drop false then ;'''
+new = '''  dup lf-pres-kind@ if nip true else drop false then ;'''
+test = "$GFORTH tests/front/front.fs"
+reason = "a local made from a library binder took the node's kind with no lent flag: intro's n its own explicit, revert wrote it so, exact BK.zr accepted"
+
+[[fault]]
+id = "b7fix3-binder-local-unlent"
+file = "src/front/telescope.fs"
+old = '''  dup lf-binder-name swap lf-binder-local-kind 0= if lf-unported then ;'''
+new = '''  dup lf-binder-name swap lf-pres-kind@ 0= if lf-unported then ;'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "withLocalDecl's local of a library binder (lf-binder-local) lost the lent flag, so mkBinding wrote the export's kind back as its own"
+
+[[fault]]
+id = "b7fix3-kept-unlent"
+file = "src/front/meta-tactic/goal.fs"
+old = '''lf-local-binder-mask lf-local-inaccessible or lf-local-lent or constant mtk-kept'''
+new = '''lf-local-binder-mask lf-local-inaccessible or constant mtk-kept'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "introNP's kept flags dropped the lent flag: a reverted library binder introduced again as its own"
+
+[[fault]]
+id = "b7fix3-flags-mask-narrow"
+file = "src/front/lctx-views.fs"
+old = '''63 constant lf-local-flags-mask'''
+new = '''31 constant lf-local-flags-mask'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "a local's flags with the lent bit refused as malformed: intro of a library binder throws instead of making the local"
+
+[[fault]]
+id = "b7fix3-copy-naming-own"
+file = "src/author/build.fs"
+old = ''': lfa-copy-naming ( old new -- ) swap lf-pres-binder-copy lfa-kind-kept ;'''
+new = ''': lfa-copy-naming ( old new -- ) swap lf-pres-binder@ if lf-pres-binder! lfa-kind-kept else drop then ;'''
+test = "$GFORTH tests/front/tactic-run.fs"
+reason = "the author's rebuilt binder (lfa-shift-binder) took a library binder's kind as its own"
+
+[[fault]]
+id = "b7fix3-lv-name-own"
+file = "src/present/log-view.fs"
+old = ''': lf-lv-name-from ( term node -- ) lf-pres-binder-copy drop ;'''
+new = ''': lf-lv-name-from ( term node -- ) lf-pres-binder@ if lf-pres-binder! drop else drop then ;'''
+test = "$GFORTH tests/present/term-printer.fs"
+reason = "a log view's term took its partner's library binder kind as its own"
