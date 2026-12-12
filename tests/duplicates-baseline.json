@@ -1276,7 +1276,7 @@
    "src/front/goal-print.fs:gp-named",
    "src/import/checker-input.fs:cin-pass-digest"
   ],
-  "reason": "planned: 9.4.8k front batch (reuse-front, after s2-unfold merge A): every copy in src/front",
+  "reason": "false positive: the idiom `rec field @ if a else b then`, a context record's flag choosing between two words of its own module in every copy (the two-way choice of group b441222231c7 with the flag read from a field); a shared word taking the field and two xts would be longer to read than the choice itself (simp batch 8: elab-app.fs's ea-no-arg, after @ the finalize, else the plain no-argument step)",
   "tokens": 8
  },
  "a269d6e7faf8": {
