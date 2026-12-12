@@ -703,7 +703,12 @@ def main(argv):
         keep = set(argv[argv.index("--only") + 1].split(","))
         names = {n: r for n, r in names.items() if n in keep}
         (work / "list.txt").write_text("".join(f"{work / 'lf' / n}.lf\n" for n in names))
-    cases = add_cases(work, eqns_data(data), data_version(data) == "4.3")
+    # The merged-binder list is not in force on Init's own export: since the list is used only
+    # when the stage's map numbers the tier exactly as the export does (simp batch 8's review),
+    # the run on Init keeps the export's marked kinds, and the "Unmerged" stop is the expected
+    # one also with format 4.3 (measured 2026-12-12: w_lam_foldl and w_lam_head stop at 133).
+    # The small fixtures of tests/front/merged-binders/ test the list itself.
+    cases = add_cases(work, eqns_data(data), False)
     ran1 = phase1(export, data, work)
     ran = [n for n in names if ran1.get(n, (-3,))[0] == 0]
     # Every fixed case that ran goes on to the check, also one expected to stop: a run on the
