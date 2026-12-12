@@ -42,9 +42,10 @@
 \ nested lt calls the call ends full, never a host stack overflow. The
 \ guard counts nested lt calls, not term depth (a level can nest more
 \ than one): measured, a left-nested sum or a projection chain against a
-\ small term ends full from about 10 levels under the limit, where pinned
-\ Lean answers, a lambda chain one past it (review simp-b4 re-check R2;
-\ measured at a limit of 200: 190 and 201).
+\ small term ends full from a few levels under the limit, where pinned
+\ Lean answers, a lambda chain one past it (measured at a limit of 200,
+\ review simp-b4 re-check R2: 190 and 201; at 150 the deepest
+\ application chain answered is 148; the rest is inferred).
 \ Throws as meta-must.fs's words do. Untrusted: the order only chooses
 \ whether simp rewrites; the kernel checks the proof. State: the cell
 \ al-mode (the mode of the call under way), the cell al-depth (its lt
@@ -88,13 +89,15 @@ require ../present/print-analysis.fs
 1 cells context-record: al-depth   \ lt calls under way, for one call
 \ Host stacks: an lt level holds at most about 12 return-stack cells (an
 \ application's argument loop); 150 levels fit the default return stack
-\ of Gforth 1.0 (3968 cells) and of Gforth 0.7.3 with room for the
-\ callers (measured 2026-12-12 on 0.7.3, tests/front/ac-lt.fs: 165 pass,
-\ 180 overflow; 200, the value until then, failed the nightly run on
-\ 0.7.3), and jobs' workers are
+\ of Gforth 1.0 (3968 cells, over 2000 left for the callers) and of
+\ Gforth 0.7.3 (1920 cells, about 200 left: measured 2026-12-12, the
+\ test passes at 165 and overflows at 180, and 200, the value until
+\ then, failed the nightly run). On 0.7.3 a deep caller can therefore
+\ still overflow (THROW -5, never an accepted answer), and the request
+\ below, 1800 cells, now fits its pool check. Jobs' workers are
 \ asked for that much (lib/context.fs's context-need). The count is of lt
 \ calls, not of term depth: sums and projection chains end full from
-\ about 10 levels under it, lambda chains from one past it (the header).
+\ a few levels under it, lambda chains from one past it (the header).
 150 constant al-depth-most
 64 al-depth-most 12 * context-need
 

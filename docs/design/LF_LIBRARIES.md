@@ -245,8 +245,10 @@ return stack, at most about 12 cells per nested `lt`: past 150 nested calls (`al
 stack in the nightly run: 165 pass there, 180 do not) the call ends full
 (exit 3 at the command line), never a return-stack overflow. The guard counts nested `lt` calls, not term depth (a
 level of a term can nest more than one): measured by the review's re-check (2026-12-10), a left-nested sum or a
-projection chain against a small term ends full from about 10 levels under the limit, where pinned Lean answers,
-and a lambda chain from one past it (measured at 200: 190 and 201); Lean recurses on the native stack and crashes on a
+projection chain against a small term ends full from a few levels under the limit, where pinned Lean answers,
+and a lambda chain from one past it (measured at 200: 190 and 201; at 150 the deepest application chain answered
+is 148). On Gforth 0.7.3 (1,920 return-stack cells) about 200 cells are left for the callers, so a deep caller
+there can still overflow, which is a failure, never an accepted answer; Lean recurses on the native stack and crashes on a
 deep enough term (a 100,000-deep projection chain against `fun x => x` threw -5 before the guard). Speed of the
 review's nested sums `((b+a)+a)...` against `((c+a)+a)...` (mode none, 2026-12-10, load 0.1-0.4): before the memo
 552 ms, 2.5 s and 11.1 s at depth 4, 5, 6 on `gforth` (`getFunInfoNArgs` on every application compared, about
