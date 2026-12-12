@@ -246,11 +246,8 @@ T{ 0 ' read-set heap-sweep swap 0> -> 0 true }T
 T{ live-blocks @ in-fresh live-blocks @ = -> true }T
 T{ elab-reset simp-congr-count simp-data? -> 0 false }T
 T{ lib stage-free -> }T
-\ After context-new the registry of kinds is sealed: a kind added now
-\ aborts, the registry unchanged (tests/front/elab-kinds.fs, which never
-\ makes a context, tests the others).
-: add-kind ( c-addr u -- ior )
-  0 ['] noop 2swap ['] elab-add-kind catch dup if nip nip nip nip else nip then ;
-T{ context-sealed? s" late" add-kind s" late" ed-kind-index -> true -2 false }T
+\ After context-new the registry of kinds is sealed (tests/front/
+\ elab-kinds-sealed.fs tests that; tests/front/elab-kinds.fs the rest).
+T{ context-sealed? -> true }T
 
 bye

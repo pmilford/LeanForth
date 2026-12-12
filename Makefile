@@ -1099,6 +1099,7 @@ test-elab-data:
 	$(RUN) $(GFORTH) tests/front/merged-binders.fs
 	$(RUN) python3 tests/front/test_merged_binders.py
 	$(RUN) $(GFORTH) tests/front/elab-kinds.fs
+	$(RUN) $(GFORTH) tests/front/elab-kinds-sealed.fs
 	$(RUN) $(GFORTH) tests/front/elab-check-lf.fs
 	$(RUN) python3 tests/scripts/test_mathlib_slice.py
 test-elab-data-e2e:

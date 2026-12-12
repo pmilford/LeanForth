@@ -5,7 +5,8 @@ ELABORATION_DATA.md, "Format 4.3: the merged binders"), two parts:
 1. The fixtures of tests/front/merged-binders/ (read by tests/front/merged-binders.fs, the
    reader's unit tests), each a header and merged_binders records for the export of
    tests/front/binder-merge.lean: good ones (one record, two records, an empty list, none, a
-   list not complete, one of another expression count) and damaged ones the reader refuses
+   list not complete, one of another expression count, two nodes a tier may number out of
+   order) and damaged ones the reader refuses
    (error 54: records disagreeing on exprs or complete, nodes not ascending, repeated, beyond
    exprs or no lambda or Pi; error 10: members missing, extra or of another shape; error 19: a
    node beyond 32 bits; error 11: the kind in a format-4.2 file). --write-fixtures writes them;
@@ -68,6 +69,8 @@ CASES = {
     "exprs-differ": [record(nodes=[480]), record(nodes=[484], exprs=LIST["exprs"] - 1)],
     "complete-differ": [record(nodes=[480]), record(nodes=[484], complete=False)],
     "descending": [record(nodes=[484, 480])],
+    # Of another expression count: the stage's map unused, the order still checked.
+    "descending-unmapped": [record(nodes=[484, 480], exprs=LIST["exprs"] - 1)],
     "repeated": [record(nodes=[480, 484]), record(nodes=[484, 487])],
     "beyond": [record(nodes=[480, LIST["exprs"]])],
     "not-binder": [record(nodes=[NOT_BINDER, 480])],
@@ -80,6 +83,9 @@ CASES = {
     "digest-negative": [record(digest=-1)],
     "missing": [member(complete=None)],
     "extra": [member(more=1)],
+    # Nodes 2 and 4 (Nat → Nat, Nat → Sort u): read on a fresh stage; refused
+    # (error 54) on one whose tier held node 4 before node 2 when the export was read.
+    "crossed": [record(nodes=[2, 4])],
 }
 VERSIONS = {"in-4.2": ([record()], "4.2")}
 

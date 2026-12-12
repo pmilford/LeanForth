@@ -186,7 +186,7 @@ id = "ed-added-unsealed"
 file = "src/front/elab-data.fs"
 old = ''': ed-added-open ( -- ) context-sealed? abort" elab-data: a kind added after context-new" ;'''
 new = ''': ed-added-open ( -- ) ;'''
-test = "$GFORTH tests/front/simp-data.fs"
+test = "$GFORTH tests/front/elab-kinds-sealed.fs"
 reason = "review simp-sd-a 1: a kind added after context-new writes the table runs and workers read in place"
 
 [[fault]]

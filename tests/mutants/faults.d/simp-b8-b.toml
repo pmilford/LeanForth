@@ -23,7 +23,7 @@ reason = "a listed node read as Lean's own: BK.expl's type read as BK.impl's imp
 [[fault]]
 id = "b8-merged-unwalked-own"
 file = "src/front/merged-binders.fs"
-old = ''': mb-walked? ( e -- flag ) dup mb mb-bound @ u< if mb-binder? else drop false then ;'''
+old = ''': mb-walked? ( e -- flag ) dup mb mb-exprs @ u< if mb-binder? else drop false then ;'''
 new = ''': mb-walked? ( e -- flag ) mb-binder? ;'''
 test = "$GFORTH tests/front/merged-binders.fs"
 reason = "an expression made after the list was read (never walked by the generator) read as Lean's own"
@@ -51,6 +51,30 @@ old = '''  elab-read-against? elab-format43? and mb mb-whole @ and mb mb-mapped 
 new = '''  drop elab-format43? mb mb-whole @ and mb mb-mapped @ and ;'''
 test = "$GFORTH tests/front/merged-binders.fs"
 reason = "a list read against one stage used for another's expressions"
+
+[[fault]]
+id = "b8-merged-continued"
+file = "src/front/merged-binders.fs"
+old = '''  elab-read-stage dup stage-continued @ 0= swap stage-expr-map slab-count mb-exprs? and'''
+new = '''  elab-read-stage stage-expr-map slab-count mb-exprs?'''
+test = "$GFORTH tests/front/merged-binders.fs"
+reason = "review of batch 8, M1: a list used on a stage whose read continued a tier, its map the second export's only: a node of the first tier, never walked, read as Lean's own"
+
+[[fault]]
+id = "b8-merged-tier-count"
+file = "src/front/merged-binders.fs"
+old = '''  elab-tier tier-exprs cons-numbers mb-exprs? and ;'''
+new = '''  ;'''
+test = "$GFORTH tests/front/merged-binders.fs"
+reason = "review of batch 8, L1: a list used when the tier held more than the export's expressions, no longer the export's image"
+
+[[fault]]
+id = "b8-merged-crossed"
+file = "src/front/merged-binders.fs"
+old = '''  mb-records slab-count 0= if true else mb-records slab-last @ over u< then ;'''
+new = '''  true ;'''
+test = "$GFORTH tests/front/merged-binders.fs"
+reason = "review of batch 8, L2: listed nodes a tier numbered out of the export's order kept unsorted, the binary search missing one"
 
 [[fault]]
 id = "b8-merged-search-off"

@@ -453,7 +453,7 @@ printed with its text (`at line 2 (error 12): unknown name`):
 | 51 | `a left-out simp lemma the library has` | invalid | a `simp_left_out` record whose `origin` and `proof` are both declarations of the library (format 4.1) |
 | 52 | `a simp set other than the default one, or given twice` | invalid | a `simp_set` record other than `{"name":["simp"],"simprocs":["simprocAttr"]}`, a second one, or a lemma, left-out lemma or definition to unfold of another `set` (format 4.1) |
 | 53 | `a declaration given twice in the equation data` | invalid | a second record of one kind (`recursive`, `eqns`, `eqns_left_out`, `match_eqns`, `ext`, `backward_defeq`) for one declaration (format 4.2; `src/front/eqn-data.fs`). An `eqns_left_out` beside an `eqns` or `match_eqns` of the same declaration is read; the declaration then answers unsupported |
-| 54 | `a merged-binder list that does not fit the export` | invalid | `merged_binders` records that disagree on `exprs` or `complete`, a node not above the one before it or not below `exprs`, or one whose expression is no lambda or Pi of the stage (format 4.3; `src/front/merged-binders.fs`) |
+| 54 | `a merged-binder list that does not fit the export` | invalid | `merged_binders` records that disagree on `exprs` or `complete`, a node not above the one before it or not below `exprs`, or one whose expression is no lambda or Pi of the stage or not above the one before it (a tier that held some of the export's expressions before it was read; format 4.3; `src/front/merged-binders.fs`) |
 
 Misuse is refused before anything runs:
 
@@ -883,7 +883,7 @@ theorem of the library (errors 12, 14) and named once, one record a function (47
 outcome )` answers unsupported for older data. simp's `tryAutoCongrTheorem?` (`src/front/simp/congr.fs`) uses
 the theorem when its kinds are the ones it computes (Lean's `mkCongrSimp?`, `Simp/Types.lean:793`). The check's
 data line ends with ", N realized congruence theorems" (`cli-elab-format41`). Tests: `tests/front/simp-data.fs`,
-`tests/front/elab-kinds.fs`, `tests/front/test_simp_data.py` (the finisher's 4.1, eight damaged 4.1 files);
+`tests/front/elab-kinds.fs`, `tests/front/elab-kinds-sealed.fs` (the registry sealed by `context-new`), `tests/front/test_simp_data.py` (the finisher's 4.1, eight damaged 4.1 files);
 faults in `tests/mutants/faults.d/simp-data.toml`. The test export `tests/front/simp-slice.ndjson` holds 5
 realized theorems (`Decidable.decide.congr_simp` and `ite.congr_simp` among them) and, for plan task SD-b.8,
 `ForM.forM` with its two congruence lemmas (Init has no second `@[congr]` lemma of `ite`). Not written yet (SD-b's
@@ -1083,12 +1083,14 @@ The reader (`src/front/merged-binders.fs`, `lf-merged-own? ( e stage -- flag )`)
 into the stage's tier through the stage's map of export expressions (`import/stage-records.fs`'s
 `export>expr`), which exists while the stage is read and not sealed. `lib-decode.fs` then gives a decoded
 binder its own kind when the data is of format 4.3, read against that stage, every record complete, the map
-holds `exprs` expressions of one export (not a stage continuing another's tier), and the binder's tier
-expression was there when the list was read and is not listed. Otherwise the binder stays the export's, as
+holds `exprs` expressions of one export (not a stage continuing another's tier) and the tier those alone when
+the list was read (the export's image, every expression the generator walked), and the binder's tier
+expression is one of them and is not listed. Otherwise the binder stays the export's, as
 before: in every run from a snapshot (a snapshot keeps no map, so the list is never used there), with data
-older than 4.3, a list not complete, or for an expression the tier made later. Records that disagree on
-`exprs` or `complete`, a node not above the one before it or not below `exprs`, and a node whose expression is
-no lambda or Pi are error 54.
+older than 4.3, a list not complete, a tier that held more when the list was read, or for an expression the
+tier made later. Records that disagree on `exprs` or `complete`, a node not above the one before it or not
+below `exprs`, and a node whose expression is no lambda or Pi, or not above the one before it (a tier that held
+some of the export's expressions before it was read numbers them in another order), are error 54.
 
 | Export | Nodes | Listed | Generator |
 | --- | --- | --- | --- |

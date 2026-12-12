@@ -19,19 +19,22 @@
 \   every binder the generator walked had a node; nodes, the listed export
 \   expression indices, ascending across the records, at most 4096 a
 \   record. Records that disagree on exprs or complete, a node not above
-\   the one before it or not below exprs, or one whose expression is no
-\   lambda or Pi when the stage's map gives it are error 54; members are
-\   checked as elab-data.fs checks them (errors 10, 19, 22).
+\   the one before it or not below exprs, or, when the stage's map gives
+\   its expression, one whose expression is no lambda or Pi or not above
+\   the one before it (a tier that held some of the export's expressions
+\   before it was read) are error 54; members are checked as elab-data.fs
+\   checks them (errors 10, 19, 22).
 \
 \ lf-merged-own? ( e stage -- flag ): whether the binder kind of the tier
 \ expression e of stage, a lambda or Pi, is Lean's own: data of format 4.3
-\ read against stage, its records complete; the stage's map of export
-\ expressions (import/stage-records.fs's export>expr: kept while the stage
-\ is read and not sealed; empty for a stage loaded from a snapshot) of
-\ exprs entries, from one export (not a stage continuing another's tier);
-\ e one of the tier's expressions when the list was read, and not listed.
-\ Else false: the export's kind, marked as before (a snapshot run, data
-\ older than 4.3, a list not complete).
+\ read against stage, its records complete; when the list was read, the
+\ stage's map of export expressions (import/stage-records.fs's
+\ export>expr: kept while the stage is read and not sealed; empty for a
+\ stage loaded from a snapshot) of exprs entries, from one export (not a
+\ stage continuing another's tier), and the tier of exprs expressions,
+\ the export's image alone; e one of them, and not listed. Else false:
+\ the export's kind, marked as before (a snapshot run, data older than
+\ 4.3, a list not complete, the tier holding more when it was read).
 \
 \ Example (tests/front/merged-binders.fs; tests/front/binder-merge.lean's
 \ export, read but not sealed):
@@ -46,7 +49,6 @@
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/lib.fs
 require ../lib/slab.fs
-require ../lib/sort.fs
 require ../lib/bits.fs
 require ../import/stage.fs
 require ./elab-data.fs
@@ -56,16 +58,12 @@ begin-structure /mb
   field: mb-exprs    \ the records' expression count
   field: mb-whole    \ true: they say complete
   field: mb-mapped   \ true: the stage's map gave their nodes' expressions
-  field: mb-bound    \ the tier's expressions when the first record was read
   field: mb-last     \ the last node read, or -1
-  /sorter +field mb-sorter
 end-structure
 /mb context-record: mb
 1 cells context-slab: mb-records   \ the listed nodes' tier expressions, ascending
 1 cells context-slab: mb-units     \ the records' units (unused)
-: mb-clear ( -- )
-  mb-records slab-clear mb-units slab-clear mb /mb erase -1 mb mb-last !
-  ['] sort-unsigned mb mb-sorter sorter-cells drop ;
+: mb-clear ( -- ) mb-records slab-clear mb-units slab-clear mb /mb erase -1 mb mb-last ! ;
 
 \ ---- The record's steps ( value u -- outcome ), u its unit: 0 for the first.
 : mb-unfit ( -- outcome ) elab-e-merged elab-refuse ;
@@ -80,29 +78,33 @@ end-structure
   ok-then? if swap mb mb-whole mb-same else nip then ;
 : mb-digest ( value u -- outcome )
   drop c" digest" elab-member elab-natural? if outcome-ok else elab-malformed then ;
-\ The stage's map holds exprs expressions of one export.
+: mb-exprs? ( n -- flag ) mb mb-exprs @ = ;
+\ The stage's map holds exprs expressions of one export, and the tier
+\ those alone: the export's image, every expression the generator walked.
 : mb-map? ( -- flag )
-  elab-read-stage dup stage-continued @ 0=
-  swap stage-expr-map slab-count mb mb-exprs @ = and ;
+  elab-read-stage dup stage-continued @ 0= swap stage-expr-map slab-count mb-exprs? and
+  elab-tier tier-exprs cons-numbers mb-exprs? and ;
 : mb-map ( value u -- outcome )
-  nip if outcome-ok exit then
-  mb-map? mb mb-mapped !  elab-tier tier-exprs cons-numbers mb mb-bound !  outcome-ok ;
+  nip if outcome-ok exit then mb-map? mb mb-mapped ! outcome-ok ;
 : mb-next? ( n -- flag ) mb mb-last @ 1+ mb mb-exprs @ within ;
 : mb-binder? ( e -- flag ) elab-tier expr-tag@ binder-tag? ;
 : mb-binder ( n -- e outcome )
   elab-read-stage export>expr dup mb-binder? if outcome-ok else mb-unfit then ;
+\ Whether e is above the last listed node's expression, or none is listed.
+: mb-ascends? ( e -- e flag )
+  mb-records slab-count 0= if true else mb-records slab-last @ over u< then ;
+: mb-push ( e -- outcome )
+  mb-ascends? if mb-records slab-push elab-roomed else drop mb-unfit then ;
 : mb-keep ( n -- outcome )
   mb mb-mapped @ 0= if drop outcome-ok exit then
-  mb-binder ok-then? if mb-records slab-push elab-roomed then ;
+  mb-binder ok-then? if mb-push then ;
 : mb-node ( item -- outcome )
   elab-u32 ok-then? 0= if exit then
   dup mb-next? 0= if drop mb-unfit exit then dup mb mb-last ! mb-keep ;
 : mb-nodes ( value u -- outcome )
   drop c" nodes" elab-member ['] mb-node elab-array-items ;
-: mb-sorted ( value u -- outcome )
-  2drop 0 mb-records slab-at mb-records slab-count mb mb-sorter sort-records ;
 here 0 , ' mb-units , ' mb-exprs! , ' mb-complete! , ' mb-digest , ' mb-map , ' mb-nodes ,
-  ' mb-sorted , 0 , constant mb-form
+  0 , constant mb-form
 mb-form elab-keys-here
   s" complete" counted, s" digest" counted, s" exprs" counted, s" nodes" counted,
   0 0 counted,
@@ -115,8 +117,9 @@ mb-form ' mb-clear s" merged_binders" elab-add-kind43 constant lf-merged-kind
   dup mb-records slab-count < if mb-records slab-at @ = else 2drop false then ;
 : mb-active? ( stage -- flag )
   elab-read-against? elab-format43? and mb mb-whole @ and mb mb-mapped @ and ;
-\ A lambda or Pi the tier held when the list was read: one the generator walked.
-: mb-walked? ( e -- flag ) dup mb mb-bound @ u< if mb-binder? else drop false then ;
+\ A lambda or Pi of the export's image, the tier when the list was read
+\ (mb-map?): one the generator walked.
+: mb-walked? ( e -- flag ) dup mb mb-exprs @ u< if mb-binder? else drop false then ;
 : mb-unlisted? ( e -- flag ) mb-listed? 0= ;
 : mb-own? ( e -- flag ) dup mb-unlisted? swap mb-walked? and ;
 : lf-merged-own? ( e stage -- flag ) mb-active? 0= if drop false exit then mb-own? ;
