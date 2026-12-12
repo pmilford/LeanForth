@@ -59,4 +59,18 @@ T{ s" hash-fmix" lf-lib search-wordlist nip -> -1 }T
 T{ hash-3-all? 0 0 0 hash-3-same? -1 -1 -1 hash-3-same? -> true true true }T
 T{ 1 2 3 hash-3 3 2 1 hash-3 = 1 2 3 hash-3 in-range? -> false true }T
 T{ 1 2 3 ' hash-3 rs-checked -> 1 hash-fmix 2 hash-step 3 hash-step }T
+\ FNV-1a of 64 bits (batch 10), against Python's (h ^ c) * 1099511628211
+\ mod 2^64 from 14695981039346656037: the basis for no bytes, "a",
+\ "foobar", the codes 16 20 8 255 0 (the merged-binder digest's kind) and
+\ the bytes 0 .. 255; the prime private; a load under HEX (above).
+: fnv64-text ( c-addr u -- h ) fnv64-start -rot bounds ?do i c@ fnv64-step loop ;
+: fnv64-codes ( -- h ) fnv64-start 16 fnv64-step 20 fnv64-step 8 fnv64-step 255 fnv64-step 0 fnv64-step ;
+T{ fnv64? 1 cells 8 = = -> true }T
+fnv64? [if]
+T{ fnv64-start s" a" fnv64-text s" foobar" fnv64-text
+   -> -3750763034362895579 -5808556873153909620 -8821353812377114648 }T
+T{ fnv64-codes bytes256 256 fnv64-text -> 8204363236661433396 4774620800949106213 }T
+T{ fnv64-start 7 ' fnv64-step rs-checked -> fnv64-start 7 fnv64-step }T
+[then]
+T{ s" fnv64-prime" lf-lib search-wordlist s" fnv64-step" lf-lib search-wordlist nip -> 0 -1 }T
 bye

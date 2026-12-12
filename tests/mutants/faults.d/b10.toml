@@ -1,0 +1,12 @@
+# Planted faults of simp batch 10 (.claude/work/b10-architect.md): FNV-1a of 64 bits, the
+# merged-binder list in force on Init, the coercion-or-mismatch answer, induction generalizing
+# the hypotheses that depend on its target; read with faults.toml as one list (scripts/mutants.py).
+
+# ---- lib/hash32.fs: FNV-1a of 64 bits
+[[fault]]
+id = "b10-fnv64-xor-after"
+file = "src/lib/hash32.fs"
+old = ''': fnv64-step ( h c -- h' ) xor fnv64-prime * ;'''
+new = ''': fnv64-step ( h c -- h' ) swap fnv64-prime * xor ;'''
+test = "$GFORTH tests/lib/hash32.fs"
+reason = "batch 10: FNV-1 (multiply, then xor) in place of FNV-1a: another digest than the generator's"

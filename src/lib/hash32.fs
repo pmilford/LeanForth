@@ -11,18 +11,28 @@
 \ hash-bytes is FNV-1a over bytes (Fowler, Noll, Vo; offset basis
 \ 2166136261, prime 16777619), read one character at a time.
 \
+\ fnv64-start and fnv64-step are FNV-1a of 64 bits (basis
+\ 14695981039346656037, prime 1099511628211, every product modulo 2^64),
+\ one byte a step, for a digest another program computes the same way
+\ (front/merged-binders.fs: the export's node codes, scripts/
+\ export_simp.lean's codesDigest). They give FNV's values on a host of
+\ 64-bit cells alone: fnv64? is false elsewhere, and a caller then has no
+\ digest to compare.
+\
 \ Example: the hash of a record of three 32-bit fields 1 2 3, by hash-3
 \ and by hand, below 2^32 on any host; FNV-1a of "a", 0xe40c292c;
-\ Murmur3's finaliser of 1.
+\ Murmur3's finaliser of 1; FNV-1a 64 of "a", 0xaf63dc4c8601ec8c.
 \   1 2 3 hash-3  dup 1 hash-fmix 2 hash-step 3 hash-step = .
 \   u32-mask u> 0= .
 \   s" a" hash-bytes .  1 hash-fmix .   \ prints: -1 -1 3826002220 1364076727
-\ Interface: hash-fmix, hash-step, hash-3, hash-bytes. No state. Loads in decimal
-\ whatever BASE is, then restores it.
+\   fnv64-start char a fnv64-step u.  \ 12638187200555641996 (fnv64? true)
+\ Interface: hash-fmix, hash-step, hash-3, hash-bytes, fnv64?, fnv64-start,
+\ fnv64-step. No state. Loads in decimal whatever BASE is, then restores it.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./portability.fs
 require ./u32.fs
+require ./bits.fs
 require ./module.fs
 
 lf-lib-private module-open
@@ -33,6 +43,7 @@ $85EB 16 lshift $CA6B or constant hash-m1
 $C2B2 16 lshift $AE35 or constant hash-m2
 $811C 16 lshift $9DC5 or constant fnv-basis
 16777619 constant fnv-prime
+1 40 lshift $1B3 or constant fnv64-prime   \ 1099511628211
 : hash-mul ( h m -- h' ) * u32-mask and ;
 
 lf-lib set-current
@@ -50,6 +61,13 @@ lf-lib set-current
 \ FNV-1a of the u bytes at addr; 0 bytes give the basis.
 : hash-bytes ( addr u -- h )
   fnv-basis -rot over + swap ?do i c@ xor fnv-prime hash-mul loop ;
+
+\ FNV-1a of 64 bits: its basis from 16-bit pieces (no literal of more
+\ than 31 bits), a product a cell's low 64 bits when fnv64?.
+cell-bits 64 = constant fnv64?
+$CBF2 16 lshift $9CE4 or 16 lshift $8422 or 16 lshift $2325 or constant fnv64-start ( -- h )
+\ The byte c (0 .. 255) mixed into the 64-bit hash h.
+: fnv64-step ( h c -- h' ) xor fnv64-prime * ;
 
 module-close
 base !   \ the BASE this file was loaded with
