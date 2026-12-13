@@ -50,6 +50,8 @@
 \   no value has.
 \ - lf-rix-match ( e rix out -- outcome ): getMatchWithExtra
 \   (discr-tree.fs's lf-dtree-match-extra) after lf-rix-roots;
+\   lf-rix-get-match ( e rix out -- outcome ): getMatch (lf-dtree-match;
+\   front/refl-data.fs's, applyRfl's query);
 \   lf-rix-unify ( e rix out -- outcome ): getUnify (lf-dtree-unify).
 \ - lf-rix-each ( xt rix -- outcome ): xt ( v -- outcome ) on each record
 \   (not a left-out value) of the root being built, in rank order, while
@@ -182,6 +184,8 @@ end-structure
   dup lf-rix-roots ok-then? if lf-dtree-force else nip then ;
 : lf-rix-match ( e rix out -- outcome )
   over lf-rix-roots ok-then? if lf-dtree-match-extra else nip nip then ;
+: lf-rix-get-match ( e rix out -- outcome )
+  over lf-rix-roots ok-then? if lf-dtree-match else nip nip then ;
 : lf-rix-unify ( e rix out -- outcome )
   over lf-rix-roots ok-then? if lf-dtree-unify else nip nip then ;
 

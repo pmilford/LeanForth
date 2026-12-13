@@ -85,3 +85,85 @@ old = ''': ed-key! ( i key -- ) ed-key-kind! >r elab-eliminator-types r> ed-key-
 new = ''': ed-key! ( i key -- ) ed-key-kind! >r elab-eliminator-types swap r> ed-key-types cell-pair! ;'''
 test = "$GFORTH tests/front/elab-data.fs"
 reason = "batch 12, R1 clean-up: an eliminator's key with its target types' address and count swapped: no eliminator found"
+
+# --- batch 12, format 4.4 and S1: the @[refl] table and rw's closing rfl.
+[[fault]]
+id = "b12-refl-lemma-ignored"
+file = "src/front/meta-tactic/goal.fs"
+old = ''': mrf-other ( -- ) mrf-lemmas? if lf-unported then mrf-no-lemma ;'''
+new = ''': mrf-other ( -- ) mrf-no-lemma ;'''
+test = "GFORTH=$GFORTH python3 tests/front/test_refl_data.py --check"
+reason = "batch 12, S1: a relation with a registered @[refl] lemma reported as having none (Lean applies it)"
+
+[[fault]]
+id = "b12-refl-no-table"
+file = "src/front/refl-data.fs"
+old = '''  4 elab-format-at? 0= if drop 0 0 outcome-unsupported exit then'''
+new = '''  4 elab-format-at? 0= if drop then'''
+test = "$GFORTH tests/front/refl-data.fs"
+reason = "batch 12, S1: data without the refl table read as no lemma (529 where Lean may apply one), not unsupported"
+
+[[fault]]
+id = "b12-refl-with-extra"
+file = "src/front/data-index.fs"
+old = '''  over lf-rix-roots ok-then? if lf-dtree-match else nip nip then ;'''
+new = '''  over lf-rix-roots ok-then? if lf-dtree-match-extra else nip nip then ;'''
+test = "$GFORTH tests/front/refl-data.fs"
+reason = "batch 12, S1: applyRfl's getMatch answered by getMatchWithExtra (a prefix's lemmas, two cells each)"
+
+[[fault]]
+id = "b12-refl-not-reducible"
+file = "src/front/refl-data.fs"
+old = '''  rfl-rix rfl-out ['] lf-rix-get-match lf-with-reducible ;'''
+new = '''  rfl-rix rfl-out lf-rix-get-match ;'''
+test = "$GFORTH tests/front/refl-data.fs"
+reason = "batch 12, S1: getMatch at the caller's transparency, not getMatchCore's withReducible: @LE.le Nat instLENat unfolds at default and misses le_refl"
+
+[[fault]]
+id = "b12-refl-stale-index"
+file = "src/front/refl-data.fs"
+old = '''  elab-generation rfx rfx-data @ = if exit then'''
+new = '''  exit'''
+test = "$GFORTH tests/front/refl-data.fs"
+reason = "batch 12, S1: the refl index of an earlier read kept after the data is read again"
+
+[[fault]]
+id = "b12-refl-hint-dropped"
+file = "src/front/meta-tactic/goal.fs"
+old = '''  mrf-relation dup ['] mrf-refl-hint. swap lf-tac-framed-with. ;'''
+new = '''  mrf-relation dup ['] drop swap lf-tac-framed-with. ;'''
+test = "GFORTH=$GFORTH python3 tests/front/test_refl_data.py --check"
+reason = "batch 12, S1: error 529 without Lean's hint"
+
+[[fault]]
+id = "b12-coe-any-format"
+file = "src/front/elab-data.fs"
+old = '''  elab-tag-coe-decl = if 4 ed-format-level > 0= else ed-v4? then ;'''
+new = '''  elab-tag-coe-decl = if true else ed-v4? then ;'''
+test = "$GFORTH tests/front/refl-data.fs"
+reason = "batch 12, format 4.4: the coe_decl tag read in a format older than 4.4"
+
+[[fault]]
+id = "b12-coe-any-kind"
+file = "src/front/elab-data.fs"
+old = ''': ed-tag-kind ( tag -- kind ) elab-tag-coe-decl = if kind-def else kind-thm then ;'''
+new = ''': ed-tag-kind ( tag -- kind ) drop kind-thm ;'''
+test = "$GFORTH tests/front/refl-data.fs"
+reason = "batch 12, format 4.4: coe_decl held to a theorem's kind: a definition refused, a theorem taken"
+
+[[fault]]
+id = "b12-refl-root-kept"
+file = "scripts/export_simp.py"
+old = '''    bodies = sorted((b for k, b in mine if k == REFL if reachable(b["keys"], decls)),'''
+new = '''    bodies = sorted((b for k, b in mine if k == REFL),'''
+test = "python3 tests/front/test_refl_data.py"
+reason = "batch 12, format 4.4: a refl lemma of a relation the export lacks refuses the whole file instead of being left out"
+
+[[fault]]
+id = "b12-refl-lemma-unchecked"
+file = "scripts/export_simp.py"
+old = '''        if not all(n in decls for n in names):
+            raise ee.ElabError(f"refl {ee.text(body['name'])}: a lemma or key the export lacks")'''
+new = '''        pass'''
+test = "python3 tests/front/test_refl_data.py"
+reason = "batch 12, format 4.4: a kept root's lemma the export lacks written (the reader would then refuse the file)"

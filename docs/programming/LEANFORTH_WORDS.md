@@ -557,6 +557,7 @@ internal fault of LeanForth, exit 5 (review N1 of 2026-11-18).
 | 441 | invalid | Tactic `clear` failed: variable |
 | 442 | invalid | Tactic `clear` failed: target depends on |
 | 457 | invalid | Tactic `rfl` failed: Expected the goal to be a binary relation |
+| 529 | invalid | Tactic `rfl` failed: No `[refl]` lemma registered for relation |
 | 461 | invalid | don't know how to synthesize placeholder |
 | 389 | invalid | Unexpected term |
 | 380 | invalid | Tactic `apply` failed: could not unify the |

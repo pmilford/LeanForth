@@ -174,6 +174,7 @@
 441	1	lean	Tactic `clear` failed: variable
 442	1	lean	Tactic `clear` failed: target depends on
 457	1	lean	Tactic `rfl` failed: Expected the goal to be a binary relation
+529	1	lean	Tactic `rfl` failed: No `[refl]` lemma registered for relation
 461	1	lean	don't know how to synthesize placeholder
 389	1	lean	Unexpected term
 380	1	lean	Tactic `apply` failed: could not unify the

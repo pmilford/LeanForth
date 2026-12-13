@@ -1,0 +1,12 @@
+\ Lean (pinned 4.35.0, Init): theorem case_w_rfl_lt_self (a : Nat) : a < a := by rfl
+\ (wrong twin, batch 12, S1: Init has no @[refl] lemma of LT.lt, so Lean's "Tactic `rfl`
+\ failed: No `[refl]` lemma registered for relation", error 529, from format 4.4's table.
+\ Without the table: 93, not supported yet.)
+\ Needs: refl
+\ Expect: error 529
+theorem case_w_rfl_lt_self
+  Nat explicit: a
+  a a <
+:= by
+  by-rfl
+end case_w_rfl_lt_self

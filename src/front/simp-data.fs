@@ -112,6 +112,8 @@ end-structure
 : sd-at! ( a-addr x outcome -- outcome ) ['] noop elab-put ;
 : sd-name! ( value a-addr -- outcome ) swap c" name" elab-member sd-lemma sd-at! ;
 : sd-fun! ( value a-addr -- outcome ) swap c" fun" elab-member elab-decl sd-at! ;
+\ The member name, a declaration of any kind (eqn-data.fs's ext, refl-data.fs's refl).
+: sd-decl! ( value a-addr -- outcome ) swap c" name" elab-member elab-decl sd-at! ;
 : sdc-name! ( value c -- outcome ) sdc sdc-decl sd-name! ;
 : sdc-fun! ( value c -- outcome ) sdc sdc-fun sd-fun! ;
 : sdc-priority! ( value c -- outcome )

@@ -3,7 +3,7 @@
 group 4; docs/programming/ELABORATION_DATA.md, "Format 4.1: the default simp set").
 
 Usage (from any folder):
-  python3 scripts/export_simp.py RAW EXPORT OUTPUT [--bind] --format 4|4.1
+  python3 scripts/export_simp.py RAW EXPORT OUTPUT [--bind] --format 4|4.1|4.2|4.3|4.4
 
 scripts/export-elab.sh runs this, for ELAB_FORMAT 4 and 4.1, in place of
 scripts/export_elab.py, on RAW: export_elab.lean's records joined with
@@ -79,6 +79,18 @@ made are not the file's), nodes not ascending or not pi or lambda nodes of the
 export, and a list that misses a node whose kind check_binder_kinds.py's
 comparison finds differing: a leading binder, or a binder of a leading binder's
 domain, of a declaration whose binder_kinds record differs from the export's.
+
+With --format 4.4 (batch 12; ELABORATION_DATA.md "Format 4.4: the refl lemmas and
+coe_decl") it also writes export_simp.lean's records of reflExt and coeDeclAttr:
+
+  refl            an @[refl] lemma: its name, keys (the relation's mkPath) and rank
+                  under its root key, left out with its root when the export lacks
+                  the root key's constant; it refuses (nothing written) a kept
+                  lemma or key the export lacks, and ranks of a root that are not
+                  0, 1, 2, ...
+  tag coe_decl    a constant tagged @[coe_decl] (expandCoe unfolds it), written as
+                  a tag record when the export has it (no term of the export holds
+                  one it lacks); export_elab.py's own tags never include it
 """
 import argparse
 import hashlib
@@ -97,6 +109,9 @@ FORMAT_EQNS = "4.2"
 EQN_KINDS = ("recursive", "eqns", "eqns_left_out", "match_eqns", "ext", "backward_defeq")
 FORMAT_MERGED = "4.3"
 MERGED = "merged_binders"
+FORMAT_REFL = "4.4"
+REFL = "refl"
+COE_DECL = "coe_decl"   # export_simp.lean's raw kind, written as a tag record
 # The simp_set member "simprocs" is written in two parts: no quoted word of a script
 # scripts/changed-tests.py reads may be a folder name of the checkout (src/front/simp/simprocs).
 MEMBERS = {"simp_set": {"name", "simproc" "s"},
@@ -110,7 +125,9 @@ MEMBERS = {"simp_set": {"name", "simproc" "s"},
            "match_eqns": {"matcher", "eqns", "splitter", "module"},
            "ext": {"name", "priority", "keys", "rank"},
            "backward_defeq": {"name"},
-           MERGED: {"exprs", "digest", "complete", "nodes"}}
+           MERGED: {"exprs", "digest", "complete", "nodes"},
+           REFL: {"name", "keys", "rank"},
+           COE_DECL: {"name"}}
 # An eqns record's moves (2026-12-04), all four or none: none is "not known".
 MOVES = ("eqns_moves", "eqns_brings", "unfold_moves", "unfold_brings")
 
@@ -343,17 +360,42 @@ def merged_records(mine, export, rest):
     return [(MERGED, b) for b in bodies]
 
 
+# ---- Format 4.4 (batch 12): the @[refl] lemmas and the coe_decl tags.
+def refl_records(mine, decls):
+    """The refl records in a fixed order: a lemma whose root key names what the export lacks
+    is left out with its whole root (no goal of the export has its relation); a kept root's
+    lemma or key the export lacks stops the file (a reader that missed it would report that
+    a relation has no lemma where Lean applies one), as do ranks that are not 0, 1, 2, ..."""
+    bodies = sorted((b for k, b in mine if k == REFL if reachable(b["keys"], decls)),
+                    key=lambda b: ee.text({REFL: b}))
+    for body in bodies:
+        names = [ee.name_of(body["name"])] + [n for n, _ in ee.key_names(body["keys"])]
+        if not all(n in decls for n in names):
+            raise ee.ElabError(f"refl {ee.text(body['name'])}: a lemma or key the export lacks")
+    ee.gapless([(REFL, b) for b in bodies], REFL, lambda b: ee.text(b["keys"][0]),
+               "the ranks of the refl lemmas under")
+    return bodies
+
+
+def coe_tags(mine, decls):
+    """A tag record per coe_decl constant the export has (a constant it lacks cannot
+    occur in a term of that export, so leaving it out changes no expansion)."""
+    names = sorted({ee.text(b["name"]) for k, b in mine if k == COE_DECL
+                    if ee.name_of(b["name"]) in decls})
+    return [{"tag": {"name": json.loads(n), "tag": COE_DECL}} for n in names]
+
+
 def finish(raw, export, form):
     """The data's text (format form), the default set's records left out, and
     export_elab.finish's report (left out by kind, foreign bodies, binder kinds)."""
     rest, mine = split(raw)
-    merged = form == FORMAT_MERGED
-    eqns = form in (FORMAT_EQNS, FORMAT_MERGED)
+    merged = form in (FORMAT_MERGED, FORMAT_REFL)
+    eqns = form in (FORMAT_EQNS, FORMAT_MERGED, FORMAT_REFL)
     with tempfile.NamedTemporaryFile(suffix=".ndjson") as tmp:
         tmp.write(rest)
         tmp.flush()
         data, left, foreign, same = ee.finish(tmp.name, export, ee.FORMAT_REALIZED if eqns else form)
-    if form not in (ee.FORMAT_REALIZED, FORMAT_EQNS, FORMAT_MERGED):
+    if form not in (ee.FORMAT_REALIZED, FORMAT_EQNS, FORMAT_MERGED, FORMAT_REFL):
         return data, len(mine), (left, foreign, same)
     decls = ee.export_decls(export)[0]
     sets = [(k, b) for k, b in mine if k in SET_KINDS]
@@ -375,6 +417,13 @@ def finish(raw, export, form):
         body += "".join(ee.text({k: b}) + "\n" for k, b in lists)
         counts[MERGED] = len(lists)
         head["elab_data"]["format_version"] = FORMAT_MERGED
+    if form == FORMAT_REFL:
+        refls, tags = refl_records(mine, decls), coe_tags(mine, decls)
+        body += "".join(ee.text({REFL: b}) + "\n" for b in refls)
+        body += "".join(ee.text(t) + "\n" for t in tags)
+        counts[REFL] = len(refls)
+        counts["tag"] += len(tags)
+        head["elab_data"]["format_version"] = FORMAT_REFL
     head["elab_data"]["records_sha256"] = hashlib.sha256(body.encode()).hexdigest()
     return ee.text(head) + "\n" + body, dropped, (left, foreign, same)
 
@@ -385,8 +434,8 @@ def main(argv=None):
     parser.add_argument("export", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--bind", action="store_true")
-    parser.add_argument("--format", choices=("4", ee.FORMAT_REALIZED, FORMAT_EQNS, FORMAT_MERGED),
-                        required=True)
+    parser.add_argument("--format", required=True,
+                        choices=("4", ee.FORMAT_REALIZED, FORMAT_EQNS, FORMAT_MERGED, FORMAT_REFL))
     args = parser.parse_args(argv)
     form = args.format if args.format != "4" else ee.FORMAT_SIMP
     try:
@@ -399,7 +448,7 @@ def main(argv=None):
         ee.bind(args.export, data)
     counts = json.loads(data.split("\n", 1)[0])["elab_data"]["records"]
     print(f"{args.output}: format {args.format}; "
-          + ", ".join(f"{counts.get(k, 0)} {k}" for k in SET_KINDS + EQN_KINDS + (MERGED,)
+          + ", ".join(f"{counts.get(k, 0)} {k}" for k in SET_KINDS + EQN_KINDS + (MERGED, REFL)
                       if k in counts)
           + f"; {dropped} default-set records left out or dropped")
     return 0

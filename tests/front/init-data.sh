@@ -5,7 +5,8 @@
 # with its equation layer (scripts/export-eqns.sh: Init's, then the realized equations,
 # matcher templates and the library's _simp_N helpers), its format-4.2 data
 # (docs/programming/ELABORATION_DATA.md, "The Init equation layer"); FORMAT 4.3: the same
-# export, its format-4.3 data (also the merged-binder list). Each export is checked by
+# export, its format-4.3 data (also the merged-binder list); FORMAT 4.4: the same export, its
+# format-4.4 data (also the @[refl] lemmas and coe_decl tags, batch 12). Each export is checked by
 # its SHA-256. INIT_EXPORT, when set, is an export of that SHA-256 to use instead of a new one
 # (linked; its manifest is written in DIR, never beside it). Needs pinned Lean 4.35.0 (LEAN,
 # never a proxy: scripts/lean_pin.py) and Python 3.
@@ -18,8 +19,8 @@ toolchain=$("$lean" --print-prefix)
 leanexport=${LEANEXPORT:-$toolchain/bin/leanexport}
 case $format in
   4.1) pin=c1b2071a6d2132ace8c4711499f078aab2117d925213d5a222a1fe843a59a179 ;;
-  4.2|4.3) pin=cd2dc76ab5fb2b824b2306b06c882d3f0479b80477b8747de1b68ac2fde0e2e3 ;;
-  *) printf 'init-data.sh: unknown format %s (4.1, 4.2 or 4.3)\n' "$format" >&2; exit 2 ;;
+  4.2|4.3|4.4) pin=cd2dc76ab5fb2b824b2306b06c882d3f0479b80477b8747de1b68ac2fde0e2e3 ;;
+  *) printf 'init-data.sh: unknown format %s (4.1, 4.2, 4.3 or 4.4)\n' "$format" >&2; exit 2 ;;
 esac
 if [ -n "${INIT_EXPORT:-}" ]; then
   ln -s "$(cd "$(dirname "$INIT_EXPORT")" && pwd)/$(basename "$INIT_EXPORT")" "$work/init.ndjson"

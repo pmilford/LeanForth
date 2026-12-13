@@ -109,7 +109,7 @@ reason = "9.4.8l rfl: a relation of fewer than two arguments read for sides inst
 [[fault]]
 id = "tf-rfl-other-rel-closed"
 file = "src/front/meta-tactic/goal.fs"
-old = ''': mrf-eq-closed ( -- ) mrf mrf-eq @ mtg-is-eq drop mrf-closed ;'''
+old = ''': mrf-eq-closed ( -- ) mrf mrf-eq @ mtg-eq-app? if mrf-closed else mrf-other then ;'''
 new = ''': mrf-eq-closed ( -- ) mrf-closed ;'''
 test = "$GFORTH tests/front/tactic-lib.fs"
 reason = "9.4.8l rfl: equal sides of a relation other than Eq closed with Eq.refl where Lean looks for @[refl] lemmas (93; no slice goal reaches it, tactic-lib.fs drives mrf-eq-closed)"

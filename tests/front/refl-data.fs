@@ -1,0 +1,73 @@
+\ Unit tests of src/front/refl-data.fs (format 4.4's @[refl] lemmas, batch
+\ 12, item S1) and of src/front/elab-data.fs's coe_decl tag, over
+\ tests/front/whnf-slice.ndjson and the fixtures of tests/front/refl-data/
+\ (written by tests/front/test_refl_data.py: the slice's records under a
+\ format-4.4 header, Nat.le_refl standing in for Mathlib's le_refl under
+\ the keys pinned Lean's mkPath gives @LE.le Nat instLENat). First each
+\ fixture read on a stage of the slice that is not sealed: read, or
+\ refused with its code at its line (a refl record is the file's line
+\ 811); a root's ranks refused at its first build. Then the slice loaded
+\ (tests/front/menv-slice.fs) with the good fixture: lf-refl-match is
+\ getMatch (the relation's own keys, never a prefix's), and data of an
+\ older format answers unsupported. The loading must not depend on BASE
+\ and must leave BASE as it found it.
+include ../support/tester.fs
+hex require ../../src/front/refl-data.fs base @ decimal constant base-after-load
+require ./menv-slice.fs
+:noname ( -- c-addr u ) s" tests/front/refl-data/good.elab.ndjson" ; is menv-data
+T{ base-after-load refl-kind elab-tag-coe-decl -> 16 25 9 }T
+
+create lib /stage allot
+T{ 14 lib stage-init s" tests/front/whnf-slice.ndjson" lib stage-read -> outcome-ok outcome-ok }T
+: fx-on ( c-addr u stage -- outcome ) dup stage-manifest manifest-digest elab-read ;
+create fx-buf 128 allot
+: fx+ ( u c-addr n -- u' ) >r over fx-buf + r@ move r> + ;
+: fixture ( "name" -- outcome )
+  0 s" tests/front/refl-data/" fx+ parse-name fx+ s" .elab.ndjson" fx+ fx-buf swap lib fx-on ;
+: refused ( outcome -- code line flag ) elab-error-code elab-error-line rot outcome-invalid = ;
+: le-keys# ( r -- n ) lf-refl-keys nip ;
+
+\ The good fixture: one lemma, its keys and rank; the coe_decl tag on id.
+T{ fixture good lf-refl-count 0 le-keys# 0 lf-refl-rank -> outcome-ok 1 3 0 }T
+T{ elab-tag-coe-decl elab-tag-count 4 elab-format-at? ed-format-level -> 1 true 4 }T
+T{ fixture none lf-refl-count elab-tag-coe-decl elab-tag-count -> outcome-ok 0 0 }T
+\ Refused reads: a member missing, added or of another type (10), keys
+\ that are not one term (30), an unknown name (12), a rank beyond 32 bits
+\ (19, unsupported), coe_decl on a theorem (14); in a format-4.3 file the
+\ refl kind is unknown (11) and the coe_decl tag malformed (10). Nothing
+\ is kept.
+: beyond ( outcome -- code flag ) elab-error-code swap outcome-unsupported = ;
+T{ fixture missing refused fixture extra refused -> 10 811 true 10 811 true }T
+T{ fixture rank-text refused fixture keys-short refused -> 10 811 true 30 811 true }T
+T{ fixture unknown refused fixture wide beyond lf-refl-count -> 12 811 true 19 true 0 }T
+T{ fixture coe-thm refused elab-tag-coe-decl elab-tag-count -> 14 811 true 0 }T
+T{ fixture refl-in-4.3 refused fixture coe-in-4.3 refused -> 11 811 true 10 811 true }T
+
+\ A root's ranks, checked at its first build (data-index.fs): 0 and 1
+\ built; two lemmas of rank 0, or rank 1 alone, refused (invalid), the
+\ index marked refused until the next read.
+: root-built ( -- outcome )
+  rfl-same-data rfl-kind rfl-rix lf-rix-kind! rfl-rix lf-rix-roots drop
+  0 lf-refl-keys drop rfl-rix lf-rix-force ;
+T{ fixture two root-built rfl-rix lf-rix-refused? lf-refl-count -> outcome-ok outcome-ok false 2 }T
+T{ fixture same-rank root-built rfl-rix lf-rix-refused? -> outcome-ok outcome-invalid true }T
+T{ fixture gap root-built rfl-rix lf-rix-refused? -> outcome-ok outcome-invalid true }T
+T{ fixture good root-built rfl-rix lf-rix-refused? -> outcome-ok outcome-ok false }T
+T{ elab-reset lib stage-free -> }T
+
+\ ---- getMatch on the loaded slice.
+require ./whnf-cases.fs
+: rel ( c-addr u inst-u -- t ) 2>r l0 1 2swap cn nat app 0 2r> cn app ;
+s" LE.le" s" instLENat" rel constant le-rel
+s" LT.lt" s" instLTNat" rel constant lt-rel
+: first-lemma? ( a n outcome -- n outcome flag ) rot @ 0 lf-refl@ = ;
+T{ le-rel lf-refl-match first-lemma? -> 1 outcome-ok true }T
+T{ lt-rel lf-refl-match rot drop -> 0 outcome-ok }T
+\ The relation applied to its sides is no relation's key: none (getMatch,
+\ never getMatchWithExtra's prefixes).
+T{ le-rel fa app fa app lf-refl-match rot drop -> 0 outcome-ok }T
+\ The index is made once per read: a second query, the same answer.
+T{ le-rel lf-refl-match first-lemma? -> 1 outcome-ok true }T
+\ Data of an older format, or none: unsupported, never "no lemma".
+T{ elab-reset le-rel lf-refl-match rot drop lf-refl-count -> 0 outcome-unsupported 0 }T
+bye

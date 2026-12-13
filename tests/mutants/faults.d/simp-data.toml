@@ -93,16 +93,16 @@ reason = "SD-a: a refused or later read keeps the congr records of the one befor
 [[fault]]
 id = "ed-defeq-any-format"
 file = "src/front/elab-data.fs"
-old = '''  ed-v4? 0= if ed-malformed exit then over kind-thm ed-of-kind nip ;'''
-new = '''  over kind-thm ed-of-kind nip ;'''
+old = '''  elab-tag-coe-decl = if 4 ed-format-level > 0= else ed-v4? then ;'''
+new = '''  elab-tag-coe-decl = if 4 ed-format-level > 0= else true then ;'''
 test = "$GFORTH tests/front/simp-data.fs"
 reason = "SD-a: a defeq tag is read in a format-3.2 file, which has none"
 
 [[fault]]
 id = "ed-defeq-any-kind"
 file = "src/front/elab-data.fs"
-old = '''  ed-v4? 0= if ed-malformed exit then over kind-thm ed-of-kind nip ;'''
-new = '''  ed-v4? 0= if ed-malformed exit then outcome-ok ;'''
+old = '''  dup ed-tag-known? 0= if ed-malformed exit then 2dup ed-tag-kind ed-of-kind nip ;'''
+new = '''  dup ed-tag-known? 0= if ed-malformed exit then outcome-ok ;'''
 test = "$GFORTH tests/front/simp-data.fs"
 reason = "SD-a: a defeq tag of a definition is read (Lean's defeq attribute marks theorems)"
 

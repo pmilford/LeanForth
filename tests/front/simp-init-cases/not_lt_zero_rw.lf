@@ -1,0 +1,21 @@
+\ Lean (pinned 4.35.0, Init): theorem case_not_lt_zero_rw (a b c : Nat) (h : a < c - b)
+\     (hgt : c < b) : False := by
+\   apply Nat.not_lt_zero
+\   rw [Nat.sub_eq_zero_of_le (Nat.le_of_lt hgt)] at h
+\   exact h
+\ (batch 12, S1, the hand proofs' gap 5: apply leaves the goal ?n < 0; rw's closing
+\ try (with_reducible rfl) assigns ?n := 0, finds no @[refl] lemma of LT.lt in format 4.4's
+\ table and fails, error 529, which try undoes; exact h then gives ?n := a. Without the table:
+\ 93 there, not supported yet.)
+\ Needs: refl
+\ Expect: accepted
+theorem case_not_lt_zero_rw
+  Nat explicit: a  Nat explicit: b  Nat explicit: c
+  a c b - < explicit: h
+  c b < explicit: hgt
+  False
+:= by
+  ' Nat.not_lt_zero by-apply
+  by-rw[ hgt Nat.le_of_lt Nat.sub_eq_zero_of_le ] at[ h ]
+  ' h by-exact
+end case_not_lt_zero_rw

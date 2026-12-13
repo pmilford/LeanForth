@@ -190,6 +190,7 @@ require ../tactic-msg.fs
 require ../meta-must.fs
 require ../app-builder.fs
 require ../telescope.fs
+require ../refl-data.fs
 
 \ ---- checkNotAssigned.
 : lf-goal-not-assigned ( goal -- goal )
@@ -472,7 +473,7 @@ end-structure
 : mrf ( -- frame ) mrf-frames slab-last ;
 \ getType' (Util.lean:80): whnf at the transparency in force, instantiated.
 : mtg-eq-of ( goal -- t ) lf-goal-type lf-whnf! lf-instantiate! ;
-: mtg-is-eq ( t -- t ) dup lf-eq? if 2drop drop exit then outcome-unsupported lf-must ;
+: mtg-eq-app? ( t -- flag ) lf-eq? dup if nip nip nip then ;
 : mtg-inst2 ( a b -- a' b' ) lf-instantiate! swap lf-instantiate! swap ;   \ b first
 : mrf-eq! ( t -- ) dup mrf mrf-eq ! lf-eq? drop mtg-inst2 mrf mrf-sides 2! drop ;
 \ eq_refl's isDefEq: at the transparency the step runs at (default;
@@ -515,13 +516,30 @@ end-structure
 : mrf-rfl. ( x -- outcome )
   drop mrf mrf-goal @ mrf mrf-sides 2@ swap ['] mtg-rhs. swap lf-tac-framed-with. ;
 : mrf-unequal ( -- ) 0 ['] mrf-rfl. lf-tac-detail lfa-e-tac-rfl lf-tac-stop ;
-\ Equal sides of Eq close the goal; of another relation, Lean's @[refl]
-\ lemmas would (plan FE5): 93.
-: mrf-eq-closed ( -- ) mrf mrf-eq @ mtg-is-eq drop mrf-closed ;
+\ Equal sides of Eq close the goal (Eq.refl); of another relation
+\ (Rfl.lean:98-117) Lean applies the @[refl] lemmas of reflExt's getMatch
+\ of the relation rel (refl-data.fs): none is Lean's error 529 with its
+\ hint and the goal at type rel lhs lhs (setType, :101), an ordinary
+\ failure try undoes; a lemma (apply, :105-115, not ported) or data
+\ without the table (fail closed: never "no lemma"), 93.
+529 lfa-lean s" Tactic `rfl` failed: No `[refl]` lemma registered for relation"
+  lfa-code: lfa-e-rfl-no-lemma
+: mrf-relation ( -- rel ) mrf mrf-eq @ lf-term-first@ lf-term-first@ ;
+: mrf-refl-hint. ( rel -- outcome )
+  s\" \n\nHint: Add the `[refl]` attribute to reflexivity lemmas for " lf-pp-emit
+  lf-tac-inline. s"  to use this tactic" lf-pp-emit ;
+: mrf-no-lemma. ( goal -- outcome )
+  mrf-relation dup ['] mrf-refl-hint. swap lf-tac-framed-with. ;
+: mrf-lhs-type ( -- t ) mrf mrf-eq @ lf-term-first@ mrf-lhs lf-mk-app ;
+: mrf-no-lemma ( -- )
+  mrf-lhs-type mrf mrf-goal @ lf-goal-fresh ['] mrf-no-lemma. lf-tac-detail
+  lfa-e-rfl-no-lemma lf-tac-stop ;
+: mrf-lemmas? ( -- flag ) mrf-relation lf-refl-match lf-must nip 0<> ;
+: mrf-other ( -- ) mrf-lemmas? if lf-unported then mrf-no-lemma ;
+: mrf-eq-closed ( -- ) mrf mrf-eq @ mtg-eq-app? if mrf-closed else mrf-other then ;
 : mrf-apply-rfl ( -- ) mrf-whnf-r mrf-approx? 0= if mrf-unequal then mrf-eq-closed ;
 \ eq_refl on a goal that is no Eq (Lean's "equality expected", never the
 \ error shown) gives way to apply_rfl at once.
-: mtg-eq-app? ( t -- flag ) lf-eq? dup if nip nip nip then ;
 : mrf-eq-of? ( -- flag )
   mrf mrf-goal @ mtg-eq-of dup mtg-eq-app? if mrf-eq! true else drop false then ;
 : mrf-run ( -- )

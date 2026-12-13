@@ -1,0 +1,11 @@
+\ rfl on a < a (batch 12, S1; tests/front/test_refl_data.py, part 3): no
+\ @[refl] lemma of LT.lt in format-4.4 data, so Lean's error 529 with its
+\ hint and the goal; 93 with data of an older format.
+\ Lean (pinned 4.35.0, Init): theorem r_lt (a : Nat) : a < a := by rfl
+\   error: Tactic `rfl` failed: No `[refl]` lemma registered for relation
+theorem r_lt
+  Nat explicit: a
+  a a <
+:= by
+  by-rfl
+end r_lt

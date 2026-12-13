@@ -406,7 +406,7 @@ printed with its text (`at line 2 (error 12): unknown name`):
 | 4 | `not one JSON value within the limits` | invalid (full past 65,536 tokens or 8 levels) | a line that is not JSON |
 | 5 | `no header` | invalid | line 1 is not `{"elab_data": {...}}` |
 | 6 | `not elaboration data` | invalid | the header's format is another |
-| 7 | `another format version` | unsupported | `format_version` is none of the numbers 3 and 4 and the texts `"3.1"`, `"3.2"`, `"4.1"` and `"4.2"` (formats 1 and 2 among them, and `"4.3"`) |
+| 7 | `another format version` | unsupported | `format_version` is none of the numbers 3 and 4 and the texts `"3.1"`, `"3.2"`, `"4.1"`, `"4.2"`, `"4.3"` and `"4.4"` (formats 1 and 2 among them, and `"4.5"`, `"4.10"` or `"5.1"`) |
 | 8 | `another Lean version` | unsupported | written by another Lean version or revision |
 | 9 | `elaboration data of another export` | invalid | `export_sha256` is not the library's |
 | 10 | `malformed line` | invalid | a member missing, added or of the wrong type; a malformed name or key; discriminant names that are not one per discriminant; an inert node in a format-3 file, or whose `key` is no text |
@@ -1114,6 +1114,51 @@ reference-simp-init`'s `SIMP_INIT_EQNS=1` run reads format-4.3 data (`tests/fron
 the wrong twins `w_lam_foldl` and `w_lam_head` stop as Lean does (500, 97; 133 without the list, as their
 `\ Unmerged:` lines say), and `lam_foldl` and `lam_head` elaborate as Lean does on the export and, since batch
 10, item 1, in the check from Init's snapshot too: accepted, their terms equal to pinned Lean's.
+
+## Format 4.4: the refl lemmas and coe_decl
+
+Format 4.4 (batch 12) is format 4.3 and two more pieces of Lean's environment that the elaborator reads:
+the `@[refl]` lemmas, which `rfl` applies to a relation other than `Eq` (`Lean.MVarId.applyRfl`,
+`Meta/Tactic/Rfl.lean:98-117`), and the `@[coe_decl]` tag, which marks the coercion functions `expandCoe`
+unfolds (`Meta/Coe.lean:21-77`). Since batch 12 the format level is one number (`elab-add-kind-at ( form clear
+c-addr u level -- kind )`, `elab-format-at? ( level -- flag )`): a kind of level N is read in a file of
+version 4.N or later, and the reader knows the versions up to 4.4 (`ed-level-last`); "4.5" is error 7.
+
+| Record | Members | From |
+| --- | --- | --- |
+| `refl` | `name` (a declaration), `keys` (one term: `DiscrTree.mkPath` of the relation, as the attribute computes it, `Rfl.lean:55`), `rank` (its place under its root key in the depth-first walk of `reflExt`'s tree) | `reflExt`, `Rfl.lean:26-30` |
+| `tag` | the tag `coe_decl` (format 4.4 alone): a definition `expandCoe` unfolds | `coeDeclAttr`, `Meta/Coe.lean:21` |
+
+`{"refl":{"keys":[{"arity":0,"const":["Iff"]}],"name":["Iff","refl"],"rank":0}}` and
+`{"tag":{"name":["CoeT","coe"],"tag":"coe_decl"}}`. `scripts/export_simp.lean` writes both (`reflRecords`,
+`coeDeclRecords`) for every format from 4 on and `scripts/export_simp.py` keeps them only for `--format 4.4`,
+so the files of formats 4 to 4.3 stay byte for byte as before (`export_elab.py` and its digest, the Mathlib
+slice's cache key, are unchanged). The finisher leaves out a lemma whose root key names a constant the export
+lacks (no goal of the export has its relation), refuses (nothing written) a kept lemma or key the export lacks
+and ranks under a root that are not 0, 1, 2, ..., and writes a `coe_decl` tag for each tagged constant the
+export has, sorted. Init holds 4 `refl` lemmas (`Iff.refl`, `List.Perm.refl`, `Array.Perm.refl`,
+`Vector.Perm.refl`) and 14 `coe_decl` tags; `import Lean` has 24 lemmas.
+
+**Read** by `src/front/elab-data.fs` (the tag: of a definition, error 14; malformed before 4.4, like an
+unknown tag) and `src/front/refl-data.fs`, a kind added at level 4: members, names, keys and numbers as for
+every kind (errors 10-14, 19, 22, 30); two lemmas of one root key with one rank, or a gap, refuse that root at
+its first query (`src/front/data-index.fs`, invalid), never read as "no lemma". `lf-refl-match ( e -- a n
+outcome )` is `reflExt`'s `getMatch` of a relation under `withReducible` (`getMatchCore`), the lemmas in Lean's
+order, and answers unsupported for data older than 4.4. rfl (`src/front/meta-tactic/goal.fs`, `mrf-other`)
+asks it once the sides of a relation other than `Eq` are defeq: no lemma is Lean's error 529, "Tactic `rfl`
+failed: No `[refl]` lemma registered for relation", with its hint and the goal at type `rel lhs lhs`, an
+ordinary failure that `try` undoes (rw's closing `try (with_reducible rfl)`); a lemma (applying it is not
+ported) and data without the table stay 93, not supported yet. LeanForth prints the relation with its implicit
+arguments (`@LT.lt Nat instLTNat`) where Lean prints `LT.lt`: the printer does not know a library constant's
+parameters (a gap of every message, not of this one).
+
+Regenerate Init's data with the equation layer (the export of `scripts/export-eqns.sh`, SHA-256
+`cd2dc76a...`) with `INIT_EXPORT=EXPORT LEAN=... bash tests/front/init-data.sh 4.4 DIR` (4 minutes wall on
+2026-12-13): `DIR/init.elab.ndjson`, whose 4.3 part is byte for byte the 4.3 file's, plus the 4 `refl` lines
+and 14 tags. Tests: `tests/front/refl-data.fs` (the fixtures of `tests/front/refl-data/`, written by
+`tests/front/test_refl_data.py`, which also tests the finisher and, with `--check`, rfl through `bin/leanforth
+check`), the Init harness's fixed cases `not_lt_zero_rw` (accepted, its term pinned Lean's) and
+`w_rfl_lt_self` (529), each `\ Needs: refl`; faults in `tests/mutants/faults.d/b12.toml`.
 
 ## Unification hints: not in the data
 

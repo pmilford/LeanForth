@@ -33,6 +33,8 @@ require ../front/simp-data.fs
 require ../front/simp-set-data.fs
 require ../front/eqn-data.fs
 require ../front/merged-binders.fs
+\ Format 4.4's @[refl] lemmas (batch 12): rfl on another relation than Eq.
+require ../front/refl-data.fs
 require ../front/term-find.fs
 require ../front/unfold.fs
 require ../front/whnf.fs

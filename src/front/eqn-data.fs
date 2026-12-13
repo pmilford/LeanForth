@@ -284,8 +284,7 @@ eqm-form elab-keys-here
 eqm-form ' eqm-clear s" match_eqns" 2 elab-add-kind-at constant eqn-match-kind
 
 \ ---- ext: an @[ext] lemma (data for the next batch).
-: eqx-name! ( value x -- outcome )
-  eqx eqx-decl swap c" name" elab-member elab-decl sd-at! ;
+: eqx-name! ( value x -- outcome ) eqx eqx-decl sd-decl! ;
 : eqx-prio! ( value x -- outcome ) eqx eqx-prio c" priority" ss-u32-at ;
 : eqx-keys! ( value x -- outcome ) eqx eqx-value false ss-keys ;
 : eqx-rank! ( value x -- outcome ) eqx eqx-value ss-rank ;

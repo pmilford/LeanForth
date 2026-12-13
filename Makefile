@@ -1103,6 +1103,8 @@ test-elab-data:
 	$(RUN) python3 tests/front/test_eqn_data.py
 	$(RUN) $(GFORTH) tests/front/merged-binders.fs
 	$(RUN) python3 tests/front/test_merged_binders.py
+	$(RUN) $(GFORTH) tests/front/refl-data.fs
+	$(RUN) python3 tests/front/test_refl_data.py
 	$(RUN) $(GFORTH) tests/front/elab-kinds.fs
 	$(RUN) $(GFORTH) tests/front/elab-kinds-sealed.fs
 	$(RUN) $(GFORTH) tests/front/elab-check-lf.fs
@@ -1110,6 +1112,7 @@ test-elab-data:
 test-elab-data-e2e:
 	GFORTH=$(GFORTH) $(RUN) python3 tests/front/test_elab_data.py
 	GFORTH=$(GFORTH) $(RUN) python3 tests/front/test_simp_data.py
+	GFORTH=$(GFORTH) $(RUN) python3 tests/front/test_refl_data.py --check
 # With pinned Lean: scripts/export-elab.sh reproduces the init slice's data
 # byte for byte, and for all of Init its records equal pinned Lean's own
 # counts and LeanForth reads them against Init's export (about 60 s).

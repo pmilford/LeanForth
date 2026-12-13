@@ -12,7 +12,8 @@
 # data; with ELAB_FORMAT=4.3, also the merged-binder list of export_simp.lean
 # --merged-binders, run on the export's constants: those of MODULE..., the
 # NAME... given to scripts/export.sh after --, or with MERGED_LAYER=1 those of
-# scripts/export-eqns.sh, Init and its equation layer). The simp records are
+# scripts/export-eqns.sh, Init and its equation layer; with ELAB_FORMAT=4.4,
+# also the @[refl] lemmas and the coe_decl tags, batch 12). The simp records are
 # scripts/export_simp.lean's, whose output joins export_elab.lean's under
 # its header (which says "simp": true) before the finisher reads both.
 # A development tool, run when a library is exported, like scripts/export.sh
@@ -30,14 +31,15 @@
 #              the project's .tools toolchain)
 #   LEAN_PATH  where Lean finds the modules' .olean files, as for
 #              scripts/export.sh (Init needs none)
-#   ELAB_FORMAT  3 (the default), 4, 4.1 or 4.2 (also the equation data, for an
-#              EXPORT that holds the realized equations: scripts/export-eqns.sh)
+#   ELAB_FORMAT  3 (the default), 4, 4.1, 4.2 (also the equation data, for an
+#              EXPORT that holds the realized equations: scripts/export-eqns.sh),
+#              4.3 or 4.4
 set -eu
 
 here=$(cd "$(dirname "$0")/.." && pwd)
 lean=${LEAN:-$here/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/lean}
 if [ $# -lt 3 ]; then
-  sed -n '18,23p' "$0" >&2
+  sed -n '19,24p' "$0" >&2
   exit 2
 fi
 output=$1
@@ -46,8 +48,8 @@ shift 2
 case ${ELAB_FORMAT:-3} in
   3) simp= ;;
   4|4.1) simp=yes; simp_flag= ;;
-  4.2|4.3) simp=yes; simp_flag=--format=4.2 ;;
-  *) printf 'ELAB_FORMAT is 3, 4, 4.1, 4.2 or 4.3, not %s\n' "$ELAB_FORMAT" >&2; exit 2 ;;
+  4.2|4.3|4.4) simp=yes; simp_flag=--format=4.2 ;;
+  *) printf 'ELAB_FORMAT is 3, 4, 4.1, 4.2, 4.3 or 4.4, not %s\n' "$ELAB_FORMAT" >&2; exit 2 ;;
 esac
 
 # Never run an elan proxy, nor anything not known to be a toolchain's Lean
@@ -89,7 +91,7 @@ if [ -n "$simp" ]; then
     printf 'export_elab.lean and export_simp.lean disagree on Lean or the modules\n' >&2
     exit 1
   fi
-  if [ "${ELAB_FORMAT:-3}" = 4.3 ]; then
+  if [ "${ELAB_FORMAT:-3}" = 4.3 ] || [ "${ELAB_FORMAT:-3}" = 4.4 ]; then
     PATH="$toolchain/bin:$PATH" "$lean" -DwarningAsError=true --run \
       "$here/scripts/export_simp.lean" --merged-binders ${MERGED_LAYER:+--layer} "$@" >"$merged_raw"
     if [ "$(head -n 1 "$merged_raw")" != "$(head -n 1 "$simp_raw")" ]; then

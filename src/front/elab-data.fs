@@ -154,7 +154,10 @@
 \ format 4 at level N or higher. The levels: 4.1 simp sets and realized
 \ theorems (slice SD-b), 4.2 front/eqn-data.fs's equation data (simp family
 \ data piece D, error 53), 4.3 front/merged-binders.fs's list (simp batch
-\ 8, error 54). elab-read-stage ( -- stage ) is the stage the
+\ 8, error 54), 4.4 front/refl-data.fs's @[refl] lemmas (batch 12) and
+\ the tag coe_decl (elab-tag-coe-decl: a definition expandCoe
+\ unfolds, Meta/Coe.lean:21-29; of a definition, error 14; in an older
+\ format it is malformed). elab-read-stage ( -- stage ) is the stage the
 \ data was read against; elab-natural? ( index -- flag ) whether a value is
 \ a natural number of any size (its digits only); elab-natural= ( index
 \ c-addr u -- flag ) whether it is one, its digits c-addr u.
@@ -214,7 +217,8 @@ require ./elab-keys.fs
 4 constant elab-tag-cases-on   5 constant elab-tag-rec-on   6 constant elab-tag-brec-on
 7 constant elab-tag-match-pattern   \ Lean's @[match_pattern] (hasMatchPatternAttribute)
 8 constant elab-tag-defeq           \ Lean's @[defeq] (defeqAttr; format 4)
-25 constant elab-kinds-most         \ kinds with those other files add
+9 constant elab-tag-coe-decl        \ Lean's @[coe_decl] (coeDeclAttr; format 4.4)
+28 constant elab-kinds-most         \ kinds with those other files add
 \ Why a value of the instance tree is no instance record.
 0 constant elab-erased   1 constant elab-not-exported
 \ A smart-unfolding body's nodes (Lean's Expr; fields a, b, c, d) and levels.
@@ -693,7 +697,7 @@ create ed-tag-names
   s" elab_as_elim" counted, s" elab_without_expected_type" counted,
   s" aux_recursor" counted, s" no_confusion" counted, s" cases_on" counted,
   s" rec_on" counted, s" brec_on" counted, s" match_pattern" counted, s" defeq" counted,
-  0 0 counted,
+  s" coe_decl" counted, 0 0 counted,
 create ed-reason-names  s" erased" counted, s" not_exported" counted, 0 0 counted,
 \ An added kind's key, the counted name of its entry (name-entry-name
 \ is that name's COUNT).
@@ -1187,10 +1191,14 @@ create ed-tag-members  s" name" counted, s" tag" counted, 0 0 counted,
 : ed-tag-fact ( d tag -- outcome )
   2dup elab-tagged? if 2drop ed-e-tag ed-bad exit then
   ed-tag-bit swap ed-fact ed-fact-bits +! outcome-ok ;
-\ The defeq tag: format 4 alone (before, an unknown tag), of a theorem.
+\ The later formats' tags (before them, unknown tags): defeq of format 4,
+\ of a theorem; coe_decl of 4.4, of a definition.
+: ed-tag-kind ( tag -- kind ) elab-tag-coe-decl = if kind-def else kind-thm then ;
+: ed-tag-known? ( tag -- flag )
+  elab-tag-coe-decl = if 4 ed-format-level > 0= else ed-v4? then ;
 : ed-defeq-fits ( d tag -- d tag outcome )
-  dup elab-tag-defeq <> if outcome-ok exit then
-  ed-v4? 0= if ed-malformed exit then over kind-thm ed-of-kind nip ;
+  dup elab-tag-defeq < if outcome-ok exit then
+  dup ed-tag-known? 0= if ed-malformed exit then 2dup ed-tag-kind ed-of-kind nip ;
 : ed-tag-read ( d tag -- outcome )
   ed-defeq-fits dup ok? if drop ed-tag-fact else nip nip then ;
 : ed-on-tag ( value -- outcome )
@@ -1648,7 +1656,7 @@ create ed-head-keys
 : ed-v4! ( flag -- ) dup elab elab-v4 ! dup elab elab-v31 ! elab elab-v32 ! ;
 : ed-head-v4 ( index -- flag ) s" 4" ed-natural= dup ed-v4! ;
 : ed-head-v4-or-3 ( index -- flag ) dup ed-head-v4 swap ed-head-v3? or ;
-3 constant ed-level-last   \ the newest level the reader knows
+4 constant ed-level-last   \ the newest level the reader knows
 : ed-4.? ( c-addr u -- flag ) 3 = swap 2 s" 4." compare 0= and ;
 : ed-level-at ( c-addr u -- n ) over swap ed-4.? if 2 + c@ [char] 0 - else drop 0 then ;
 : ed-level-of ( c-addr u -- flag )

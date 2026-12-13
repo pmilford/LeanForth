@@ -41,8 +41,9 @@ WORK a folder for the texts and the runs.
    (twins.lean's dump, lean-terms.txt), node for node, and with its helper theorems. A case with a "\\ Needs: eqns" line
    (it uses a lemma or helper only Init's equation layer exports: case u8_lt meets
    UInt8.lt_irrefl, whose proof UInt8.lt_irrefl._simp_1 the plain export lacks) is held to
-   its Expect line only with that layer (DATA of format 4.2 or 4.3, SIMP_INIT_EQNS=1); without it,
-   it must stop with error 99. And DATA's simproc records must be
+   its Expect line only with that layer (DATA of format 4.2, 4.3 or 4.4, SIMP_INIT_EQNS=1); without it,
+   it must stop with error 99; a "\\ Needs: refl" line, the same with format 4.4's @[refl]
+   lemmas (batch 12). And DATA's simproc records must be
    tests/front/simp-data/init-simprocs.fs's (each a row of simp/simprocs/guards.fs's table or
    a port): a new Lean's simproc fails the run.
 
@@ -211,13 +212,17 @@ CASES = ROOT / "tests/front/simp-init-cases"
 SIMPROCS = ROOT / "tests/front/simp-data/init-simprocs.fs"
 
 
-def expected(text, eqns, merged=None):
+def expected(text, eqns, merged=None, refl=None):
     """A fixed case's "\\ Expect:" line: "accepted", or the error code (99 when none). A case
     with a "\\ Needs: eqns" line uses a lemma or helper only Init's equation layer exports (the
     SIMP_INIT_EQNS=1 run, eqns true): without it, it must stop not supported yet (99). A case
+    with a "\\ Needs: refl" line reads format 4.4's @[refl] lemmas (refl; by default as eqns),
+    which only data of that format carries: without them, 99 as well. A case
     with a "\\ Unmerged: error N" line reads a library binder whose kind only format 4.3's
     merged-binder list (merged; by default as eqns) gives as Lean's own: without it, N."""
     if not eqns and re.search(r"^\\ Needs: eqns$", text, re.M):
+        return 99
+    if not (eqns if refl is None else refl) and re.search(r"^\\ Needs: refl$", text, re.M):
         return 99
     unmerged = re.search(r"^\\ Unmerged: error (\d+)$", text, re.M)
     if unmerged and not (eqns if merged is None else merged):
@@ -233,19 +238,19 @@ def data_version(data):
 
 
 def eqns_data(data):
-    """Whether DATA is the data of Init with its equation layer: its header's format 4.2 or
-    4.3 (also the merged-binder list)."""
-    return data_version(data) in ("4.2", "4.3")
+    """Whether DATA is the data of Init with its equation layer: its header's format 4.2, 4.3
+    (also the merged-binder list) or 4.4 (also the @[refl] lemmas)."""
+    return data_version(data) in ("4.2", "4.3", "4.4")
 
 
-def add_cases(work, eqns, merged=False):
+def add_cases(work, eqns, merged=False, refl=False):
     """The fixed cases, written beside the texts and added to the list: {name: expected}, as
     a run with the equation layer (eqns) or without expects them. An accepted case's theorem
     is named as its text (case_STEM), so step 3 finds it."""
     names = {}
     for path in sorted(CASES.glob("*.lf")):
         name, text = f"case_{path.stem}", path.read_text(encoding="utf-8")
-        names[name] = expected(text, eqns, merged)
+        names[name] = expected(text, eqns, merged, refl)
         if expected(text, True, True) == "accepted" and f"theorem {name}\n" not in text:
             raise Failure(f"{path}: an accepted case's theorem must be named {name}")
         (work / "lf" / f"{name}.lf").write_text(text, encoding="utf-8")
@@ -609,6 +614,9 @@ def self_test(work):
     if ([expected(t, e) for t in (needs, "\\ Expect: error 89\n", "") for e in (False, True)]
             != [99, "accepted", 89, 89, 99, 99]):
         raise Failure("harness self-test: a fixed case's Expect or Needs line is misread")
+    refl = "\\ Needs: refl\n\\ Expect: accepted\n"
+    if [expected(refl, True, True, r) for r in (False, True)] != [99, "accepted"]:
+        raise Failure("harness self-test: a fixed case's Needs: refl line is misread")
     unmerged = "\\ Unmerged: error 133\n\\ Expect: accepted\n"
     if ([expected(unmerged, e, m) for e, m in ((False, False), (True, False), (True, True))]
             != [133, 133, "accepted"]):
@@ -716,7 +724,8 @@ def main(argv):
     # stop at their Expect lines (500, 97), not at their Unmerged ones (133); with older data
     # the Unmerged stop is still the expected one.
     # The small fixtures of tests/front/merged-binders/ test the list itself.
-    cases = add_cases(work, eqns_data(data), data_version(data) == "4.3")
+    cases = add_cases(work, eqns_data(data), data_version(data) in ("4.3", "4.4"),
+                      data_version(data) == "4.4")
     ran1 = phase1(export, data, work)
     ran = [n for n in names if ran1.get(n, (-3,))[0] == 0]
     # Every fixed case that ran goes on to the check, also one expected to stop: a run on the

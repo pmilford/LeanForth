@@ -71,6 +71,12 @@ theorem case_ind_gen_plain (a b : Nat) (h : a ≤ b) : a ≤ b := by
 -- batch 11, item 2: a ¬ lemma applied to its proof ($), and one checked against a ¬ type.
 theorem case_not_lt_zero_app (a : Nat) (h : a < 0) : False := Nat.not_lt_zero a h
 theorem case_lt_irrefl_val (a : Nat) : ¬a < a := Nat.lt_irrefl a
+-- batch 12, S1 (the hand proofs' gap 5): rw's closing rfl on ?n < 0 assigns ?n := 0, finds no
+-- @[refl] lemma of LT.lt and fails; try undoes it, and exact h gives ?n := a.
+theorem case_not_lt_zero_rw (a b c : Nat) (h : a < c - b) (hgt : c < b) : False := by
+  apply Nat.not_lt_zero
+  rw [Nat.sub_eq_zero_of_le (Nat.le_of_lt hgt)] at h
+  exact h
 
 #eval do
   for n in [`case_u8_add, `case_u8_lt, `case_u8_le_f, `case_i8_add, `case_u8_lit300, `case_i8_lit200, `case_int_bmod, `case_isize_toint,
@@ -80,6 +86,6 @@ theorem case_lt_irrefl_val (a : Nat) : ¬a < a := Nat.lt_irrefl a
       `case_getd_cons_zero_only, `case_dep_local, `case_ofnatlt_cast, `case_cond_or,
       `case_le_diff, `case_coe_finrange, `case_coe_flatmap_nil, `case_lam_head,
       `case_lam_foldl, `case_star_mul_zero, `case_ind_gen, `case_ind_gen_plain,
-      `case_not_lt_zero_app, `case_lt_irrefl_val] do
+      `case_not_lt_zero_app, `case_lt_irrefl_val, `case_not_lt_zero_rw] do
     dump n
     dumpHelpers n

@@ -19,7 +19,7 @@ include ../support/meta-sweeps.fs
 hex require ../../src/front/simp-data.fs base @ decimal constant base-after-load
 require ../../src/front/simp-set-data.fs   \ format 4.1's other kinds, which the slice's data holds
 T{ base-after-load simp-congr-kind simp-realized-kind elab-kinds-most elab-tag-defeq
-   -> 16 11 12 25 8 }T
+   -> 16 11 12 28 8 }T
 
 create lib /stage allot
 : digest ( -- sha ) lib stage-manifest manifest-digest ;

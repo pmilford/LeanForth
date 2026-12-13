@@ -422,6 +422,35 @@ def extRecords (env : Environment) : MetaM (Array Json) := do
        ("rank", toJson rank)]
   return out
 
+/-- The values of a trie depth first with their keys: a node's own values, then its
+children's in their stored order (trieValues's walk, so a value's place is its rank). -/
+partial def trieKeyed {α} : DiscrTree.Trie α → Array DiscrTree.Key →
+    Array (Array DiscrTree.Key × α) → Array (Array DiscrTree.Key × α)
+  | .node vs cs, path, acc =>
+    cs.foldl (fun acc (k, c) => trieKeyed c (path.push k) acc) (acc ++ vs.map (path, ·))
+
+/-- Every @[refl] lemma (format 4.4, batch 12): reflExt's tree (Meta/Tactic/Rfl.lean:26-57),
+which applyRfl's getMatch reads (:105), each value with its keys (the attribute's mkPath of
+the relation, :55) and its rank under its root key. -/
+def reflRecords (env : Environment) : MetaM (Array Json) := do
+  let mut out := #[]
+  for (root, trie) in (Rfl.reflExt.getState env).root.toList do
+    let values := trieKeyed trie #[root] #[]
+    for h : rank in [0:values.size] do
+      let (keys, name) := values[rank]
+      out := out.push <| record "refl"
+        [("name", nameJson name), ("keys", ← keysJson keys), ("rank", toJson rank)]
+  return out
+
+/-- Every constant tagged @[coe_decl] (format 4.4, batch 12; Meta/Coe.lean:21-29), which
+expandCoe unfolds (:44-77). -/
+def coeDeclRecords (env : Environment) : Array Json := Id.run do
+  let mut out := #[]
+  for (name, _) in env.constants.toList do
+    if isCoeDecl env name then
+      out := out.push <| record "coe_decl" [("name", nameJson name)]
+  return out
+
 def backwardDefeqRecords (env : Environment) : Array Json := Id.run do
   let mut out := #[]
   for (name, _) in env.constants.toList do
@@ -468,7 +497,8 @@ def allRecords (format42 : Bool) : MetaM (Array Json) := do
       {r.defs.size - known} without (not known)"
   let env ← getEnv
   let base := defeqRecords env ++ (← congrRecords env) ++ (← realizedRecords env)
-    ++ (← defaultSetRecords env) ++ (← simprocRecords env)
+    ++ (← defaultSetRecords env) ++ (← simprocRecords env) ++ (← reflRecords env)
+    ++ coeDeclRecords env
   if !format42 then return base
   return base ++ realizedRecords42 r ++ (← extRecords env) ++ backwardDefeqRecords env
 
