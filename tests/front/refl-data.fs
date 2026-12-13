@@ -6,14 +6,17 @@
 \ the keys pinned Lean's mkPath gives @LE.le Nat instLENat). First each
 \ fixture read on a stage of the slice that is not sealed: read, or
 \ refused with its code at its line (a refl record is the file's line
-\ 811); a root's ranks refused at its first build. Then the slice loaded
-\ (tests/front/menv-slice.fs) with the good fixture: lf-refl-match is
-\ getMatch (the relation's own keys, never a prefix's), and data of an
-\ older format answers unsupported. The loading must not depend on BASE
+\ 811); a root's ranks refused at its first build and at its query. Then
+\ the slice loaded (tests/front/menv-slice.fs) with the good fixture:
+\ lf-refl-match is getMatch (the relation's own keys, never a prefix's),
+\ rfl on fa < fa is Lean's 529 and on fa ≤ fa not supported yet
+\ (src/front/meta-tactic/goal.fs), and data of an older format answers
+\ unsupported. The loading must not depend on BASE
 \ and must leave BASE as it found it.
 include ../support/tester.fs
 hex require ../../src/front/refl-data.fs base @ decimal constant base-after-load
 require ./menv-slice.fs
+require ../../src/front/meta-tactic/goal.fs   \ rfl, below: loaded before any store is made
 :noname ( -- c-addr u ) s" tests/front/refl-data/good.elab.ndjson" ; is menv-data
 T{ base-after-load refl-kind elab-tag-coe-decl -> 16 25 9 }T
 
@@ -54,6 +57,9 @@ T{ fixture refl-in-4.3 refused fixture coe-in-4.3 refused -> 11 811 true 10 811 
   0 lf-refl-keys drop rfl-rix lf-rix-force ;
 T{ fixture two root-built rfl-rix lf-rix-refused? lf-refl-count -> outcome-ok outcome-ok false 2 }T
 T{ fixture same-rank root-built rfl-rix lf-rix-refused? -> outcome-ok outcome-invalid true }T
+\ ... and a query of it is that refusal, never "no lemma" (the relation is
+\ not looked at: 0 stands for it).
+T{ 0 lf-refl-match rot drop -> 0 outcome-invalid }T
 T{ fixture gap root-built rfl-rix lf-rix-refused? -> outcome-ok outcome-invalid true }T
 T{ fixture good root-built rfl-rix lf-rix-refused? -> outcome-ok outcome-ok false }T
 T{ elab-reset lib stage-free -> }T
@@ -71,6 +77,20 @@ T{ lt-rel lf-refl-match rot drop -> 0 outcome-ok }T
 T{ le-rel fa app fa app lf-refl-match rot drop -> 0 outcome-ok }T
 \ The index is made once per read: a second query, the same answer.
 T{ le-rel lf-refl-match first-lemma? -> 1 outcome-ok true }T
+
+\ ---- rfl on a relation other than Eq (goal.fs, Rfl.lean:98-117), the
+\ sides defeq: fa < fa has no @[refl] lemma, Lean's 529 with its hint;
+\ fa ≤ fa has one (Nat.le_refl here), whose application is not ported:
+\ not supported yet.
+: self ( rel -- t ) fa app fa app ;
+lt-rel self constant lt-self  le-rel self constant le-self
+: rfl-code ( type -- code ) 0 lf-mctx-view lf-goal-new made ['] lf-goal-refl catch dup if nip then ;
+: detail-has? ( c-addr u -- flag ) 0 lfa-detail slab-at lfa-detail slab-count 2swap search nip nip ;
+T{ lt-self rfl-code lf-author-code -> lf-author-throw 529 }T
+T{ s" Hint: Add the `[refl]` attribute to reflexivity lemmas for" detail-has? -> true }T
+lf-tac-forget
+T{ le-self rfl-code dup lf-meta-thrown? swap lf-meta-outcome -> true outcome-unsupported }T
+lf-tac-forget
 \ Data of an older format, or none: unsupported, never "no lemma".
 T{ elab-reset le-rel lf-refl-match rot drop lf-refl-count -> 0 outcome-unsupported 0 }T
 bye
