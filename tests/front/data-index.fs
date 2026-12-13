@@ -116,8 +116,9 @@ outcome-ok entry-out !
 mul-key constant mul-k   nat add0 constant add-nat
 : force-mul ( -- outcome ) mul-k rix lf-rix-force ;
 : match-add ( -- outcome ) add-nat rix outs lf-rix-match ;
-T{ ' force-mul roots-refused ' match-add roots-refused rix lf-dtree-live?
-   -> outcome-full outcome-full false }T
+: get-add ( -- outcome ) add-nat rix outs lf-rix-get-match ;
+T{ ' force-mul roots-refused ' match-add roots-refused ' get-add roots-refused rix lf-dtree-live?
+   -> outcome-full outcome-full outcome-full false }T
 t-kind fresh   rix lf-rix-roots drop
 
 \ ---- 2. Status cells: one per record, zero until stored.

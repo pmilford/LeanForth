@@ -112,6 +112,14 @@ test = "$GFORTH tests/front/refl-data.fs"
 reason = "batch 12, S1: applyRfl's getMatch answered by getMatchWithExtra (a prefix's lemmas, two cells each)"
 
 [[fault]]
+id = "b12-rix-get-refusal-ok"
+file = "src/front/data-index.fs"
+old = '''  over lf-rix-roots ok-then? if lf-dtree-match else nip nip then ;'''
+new = '''  over lf-rix-roots ok-then? if lf-dtree-match else nip nip drop outcome-ok then ;'''
+test = "$GFORTH tests/front/data-index.fs"
+reason = "batch 12, S1: the roots refused (no heap) answered as a query that found nothing"
+
+[[fault]]
 id = "b12-refl-not-reducible"
 file = "src/front/refl-data.fs"
 old = '''  rfl-rix rfl-out ['] lf-rix-get-match lf-with-reducible ;'''
