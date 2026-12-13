@@ -475,9 +475,12 @@ T{ 221 coe-pend lf-postpone-check lf-elab-synthesize lf-elab-error drop -> outco
 T{ 222 coe-pend lf-postpone-yes lf-elab-synthesize lf-elab-pending# lf-elab-error drop
    -> outcome-ok 1 0 }T
 T{ lf-postpone-partial lf-elab-synthesize lf-elab-pending# -> outcome-ok 1 }T
-\ ?c is synthetic opaque (TermElabM.lean:1309): isDefEq never assigns it.
-\ Once ?p is Nat.zero = Nat.zero, ?c and Eq.refl Nat.zero are defeq by
-\ proof irrelevance, ?c left unassigned (a synthetic one is assigned).
+\ ?c is synthetic opaque (TermElabM.lean:1309), which the kind check
+\ pins. Once ?p is Nat.zero = Nat.zero, ?c and Eq.refl Nat.zero are
+\ defeq by proof irrelevance and ?c is left unassigned; that line alone
+\ would pass for a synthetic ?c too, which LeanForth's isDefEq leaves
+\ unassigned while it is pending (re-check of batch 11, N1: whether Lean
+\ does the same is an open comparison with pinned Lean, not this test's).
 T{ 222 coe-pend cc @ lf-mvar-kind drop mv-opaque = -> true }T
 T{ cp @ zz lf-mvar-assign cc @ refl0 lf-elab-defeq cc @ lf-mvar-value
    -> outcome-ok true outcome-ok false }T

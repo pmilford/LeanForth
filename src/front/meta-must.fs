@@ -312,7 +312,7 @@ defer lf-tac-transparency-to ( mode -- )
 : lf-fvar-user-name ( fvar -- name ) lf-mctx-view swap lf-view-local-of lf-local-name ;
 : lf-goal-kind ( goal -- kind ) lf-mvar-kind lf-found ;
 : lf-with-mvar ( i*x xt mvar view -- j*x ) lf-mvar-view-or lf-with-view ;
-: lf-with-goal ( i*x goal xt -- j*x ) swap dup lf-goal-view lf-with-mvar ;
+: lf-with-goal ( i*x goal xt -- j*x ) swap lf-goal-view lf-with-view ;
 
 \ ---- matchConstInduct: a head's declaration, when it is an inductive type.
 : mm-inductive ( d -- d true | false )

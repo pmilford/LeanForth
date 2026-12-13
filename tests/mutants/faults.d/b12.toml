@@ -27,3 +27,12 @@ old = ''': lf-elab-at-kept ( i*x xt -- j*x ) lf-elab-at >r execute r> lf-elab-at
 new = ''': lf-elab-at-kept ( i*x xt -- j*x ) execute ;'''
 test = "$GFORTH tests/front/elab.fs"
 reason = "batch 12, S3: the step's position not put back: the application's later errors reported at its last argument"
+
+# ---- front/assign-check.fs: a metavariable with no context of its own (re-check of batch 11, N2)
+[[fault]]
+id = "b12-ac-view-current"
+file = "src/front/assign-check.fs"
+old = ''': ac-view ( mvar -- view ) lf-view-empty lf-mvar-view-or ;'''
+new = ''': ac-view ( mvar -- view ) lf-mctx-view lf-mvar-view-or ;'''
+test = "$GFORTH tests/front/defeq.fs"
+reason = "re-check of batch 11, N2: a stale metavariable in the value judged by the current context, longer than the target's, so a value checkAssignment passes fails"

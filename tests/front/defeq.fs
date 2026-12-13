@@ -605,6 +605,12 @@ T{ ctx-on ?n xs 0 ?z chk rot drop ctx-off
 : stale ( -- mvar ) ?n lf-term-first@ ?n lf-term-second@ 1+ lf-mvar-leaf must ;
 T{ stale xs 0 fk chk rot drop ?n xs 0 fdead chk rot drop
    -> false outcome-invalid false outcome-invalid }T
+\ A stale metavariable inside the value has no context of its own: the
+\ empty one stands in (assign-check.fs's ac-view), a sub-prefix of ?n's,
+\ so the value passes; the current context in its place, longer than
+\ ?n's, would fail it (re-check of batch 11, N2).
+T{ ?n xs 0 stale chk rot drop ?n xs 0 succ stale app chk rot drop
+   -> true outcome-ok true outcome-ok }T
 \ A quasi-pattern (k is in ?t's scope) needs isTypeCorrect: unsupported.
 T{ ?t fk app succ fk app lf-defeq-elab lf-defeq-quasi or with-flags
    s" processAssignment (quasi-pattern)" why= -> false outcome-unsupported true }T
