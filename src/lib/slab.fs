@@ -80,7 +80,8 @@
 \ slab-underflow slab-all? slab-2all?
 \ slab-generation /slab-mark slab-mark slab-mark-valid? slab-rollback, and
 \ the mark's fields slab-mark-slab slab-mark-epoch slab-mark-entry
-\ slab-mark-count slab-mark-serial. State: none of its own; every word takes a slab record
+\ slab-mark-count (with the serial after it, a pair for 2@). State: none
+\ of its own; every word takes a slab record
 \ made by the caller (in the dictionary or inside a larger record) and a
 \ slab owns its heap blocks until slab-free. One slab is single-threaded;
 \ separate slabs are independent. Its memory is host-specific and never
@@ -123,7 +124,7 @@ begin-structure /slab-mark
   field: slab-mark-epoch     \ its generation then
   field: slab-mark-entry     \ its entry's position on the mark stack
   field: slab-mark-count     \ the count marked; then its entry's serial
-  field: slab-mark-serial
+  1 cells +                  \ (the serial: read and written with the count by 2@ and 2!)
 end-structure
 lf-lib-private set-current
 

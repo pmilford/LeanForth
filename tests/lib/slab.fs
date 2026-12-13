@@ -133,7 +133,7 @@ T{ m0 s1 ' slab-rollback rs-checked s1 slab-count -> outcome-ok 0 }T
 \ Still valid: rolling back twice is harmless.
 T{ m0 s1 slab-mark-valid? m0 s1 slab-rollback s1 slab-count -> true outcome-ok 0 }T
 \ Marks at one count share an entry.
-T{ m1 s1 slab-mark s1 slab-depth @ m1 slab-mark-serial @ m0 slab-mark-serial @ = -> outcome-ok 1 true }T
+T{ m1 s1 slab-mark s1 slab-depth @ m1 slab-mark-count 2@ m0 slab-mark-count 2@ d= -> outcome-ok 1 true }T
 \ A mark above a rollback's target is stale, and stays stale when the
 \ count passes it again; the older mark stays valid.
 4 s1 slab-claim 2drop

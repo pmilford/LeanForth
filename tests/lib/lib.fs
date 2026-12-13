@@ -480,15 +480,8 @@ T{ 3 outcome-sane 6 outcome-sane 7 outcome-sane -1 outcome-sane true outcome-san
 T{ outcome-full ok? outcome-exhausted ok? -> false false }T
 T{ outcome-ok ok? outcome-unknown ok? -> true false }T
 T{ true flag>outcome false flag>outcome -> outcome-ok outcome-invalid }T
-\ room>outcome: only a true flag is room. visit-outcome: no fuel (zero or
-\ negative) is exhausted whatever the room; with fuel, the room decides.
+\ room>outcome: only a true flag is room.
 T{ true room>outcome false room>outcome 1 room>outcome -> outcome-ok outcome-full 6 }T
-T{ 1 true visit-outcome 1 false visit-outcome max-n true visit-outcome ->
-  outcome-ok outcome-full outcome-ok }T
-T{ 0 true visit-outcome 0 false visit-outcome -1 false visit-outcome ->
-  outcome-exhausted outcome-exhausted outcome-exhausted }T
-T{ max-n 1+ true visit-outcome 1 2 visit-outcome 3 true ' visit-outcome rs-checked ->
-  outcome-exhausted outcome-full outcome-ok }T
 \ outcome-text: every outcome's name; anything else reads as invalid.
 : named? ( outcome c-addr u -- flag ) rot outcome-text compare 0= ;
 T{ outcome-ok s" ok" named? outcome-invalid s" invalid" named? -> true true }T

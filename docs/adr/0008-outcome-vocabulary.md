@@ -91,9 +91,14 @@ failure, which was never accepted before and is not now.
 room (a frame, a depth limit, or a context level), the fuel decides: with
 no fuel left the outcome is *exhausted* whatever the room, and only with
 fuel left does missing room give *full*. One word states this rule,
-`visit-outcome ( fuel room? -- outcome )` in `outcome.fs`, used by
-`frame-room` (and through it `frame-call`, `frame-call2` and
-`frame-under`), `lf-lvalue-room`, `lf-lcmp-room` and `lf-minfer-room`.
+`frame-admit ( frames -- outcome )` in `frame.fs`, which every pass on an
+explicit stack uses (`lf-minfer-room` among them). Until those passes
+moved onto explicit stacks it was `outcome.fs`'s `visit-outcome ( fuel
+room? -- outcome )`, used by `frame-room`, `lf-lvalue-room` and
+`lf-lcmp-room`; with no caller left it was removed in batch 11
+(2026-12-13): `frame-admit` asks for room only when fuel is left, since
+asking may grow the stack, so it cannot take a room flag computed
+before.
 
 The exception, by design: limits that are checked where the work happens
 inside a visit that has already been paid for are checked independently of
