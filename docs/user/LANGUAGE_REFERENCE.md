@@ -197,10 +197,10 @@ reported there, and the reader builds a tree of steps that runs later, so a quot
 Three things that trip a first attempt. A tactic needs `:= by`; a bare `:=` before a tactic is error 81. A
 binder word inside the statement belongs to the next `∀`, `fun` or `∃`; one that none closes before `:=` is a
 parameter of the theorem ([Binders inside terms](#binders-inside-terms)). When
-the goal is a negation `¬ p`, `' k by-exact` is not supported yet (133: the arrow `p → False` comes from
-the library's `Not`, whose binder kind the export may have merged with another's; simp batch 7 read it, its
-review's M1 refused it again); from a `k` that contradicts it use `' k by-absurd`, or `by-contra[ h ]` and go on
-from `h`. The line that gives your theorem's verdict is `NAME: accepted`; the lines
+the goal is a negation `¬ p` or `a ≠ b`, `' k by-exact` with a `k` of that type is accepted, given the
+elaboration data (format 4.3, whose list of merged binders says the library's `Not` keeps its own binder
+kind); without that data it is not supported yet (133). From a `k` that contradicts the goal use
+`' k by-absurd`, or `by-contra[ h ]` and go on from `h`. The line that gives your theorem's verdict is `NAME: accepted`; the lines
 before it are the library's declarations, and a file stops at its first error.
 
 ## Reading this reference
