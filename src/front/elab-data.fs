@@ -1832,8 +1832,7 @@ synonym elab-u32 ed-u32                  ( index -- u outcome )
 synonym elab-decl ed-decl                ( index -- d outcome )
 synonym elab-of-kind ed-of-kind          ( d kind -- d outcome )
 synonym elab-refuse ed-bad               ( code -- outcome )
-\ A reader's check: ok when flag holds, else the refusal with code.
-: elab-fit ( flag code -- outcome ) swap if drop outcome-ok else elab-refuse then ;
+synonym elab-fit ed-or-bad               ( flag code -- outcome ) \ ok when flag holds
 synonym elab-malformed ed-malformed      ( -- outcome )
 synonym elab-roomed ed-roomed            ( outcome -- outcome ) \ a failure: error 22
 synonym elab-e-unfit ed-e-unfit          ( -- 37 )
