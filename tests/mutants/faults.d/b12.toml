@@ -1,0 +1,29 @@
+# Planted faults of batch 12 (.claude/work/b12-architect.md): the mismatch's position at the
+# argument, the elaboration data's format level as a number, format 4.4's refl records and
+# coe_decl tag, rw's closing rfl and the coercion's expansion; read with faults.toml as one
+# list (scripts/mutants.py).
+
+# ---- front/elab-app.fs: ensureArgType under withRef stx (App.lean:440-443)
+[[fault]]
+id = "b12-arg-at-application"
+file = "src/front/elab-app.fs"
+old = ''': ea-fits ( e -- e outcome ) ea-syntax? if ea-fits-at else ea-arg-fits then ;'''
+new = ''': ea-fits ( e -- e outcome ) ea-arg-fits ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "batch 12, S3: a syntax argument's mismatch reported at the application, not at the argument as Lean's withRef stx"
+
+[[fault]]
+id = "b12-arg-at-kept"
+file = "src/front/elab-app.fs"
+old = ''': ea-fits-at ( e -- e outcome ) ['] ea-fits-there lf-elab-at-kept ;'''
+new = ''': ea-fits-at ( e -- e outcome ) ea-fits-there ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "batch 12, S3: the argument's position left set after ensureArgType: the application's later errors (finalize's) reported at its last argument"
+
+[[fault]]
+id = "b12-at-kept-not-restored"
+file = "src/front/elab-pending.fs"
+old = ''': lf-elab-at-kept ( i*x xt -- j*x ) lf-elab-at >r execute r> lf-elab-at! ;'''
+new = ''': lf-elab-at-kept ( i*x xt -- j*x ) execute ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "batch 12, S3: the step's position not put back: the application's later errors reported at its last argument"

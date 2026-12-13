@@ -2,7 +2,8 @@
 \   Nat.not_lt_zero a h
 \ (wrong twin, batch 11, item 2: h : a < 1 meets the binder a < 0 of ¬a < 0 once unfolded;
 \ isDefEq fails, the CoeT search finds none and Lean reports "Application type mismatch: The
-\ argument h", as LeanForth's front/coerce.fs does, 222. Without the merged-binder list: 136.)
+\ argument h", as LeanForth's front/coerce.fs does, 222, its second position h's, 11:22, as
+\ Lean's (batch 12, S3). Without the merged-binder list: 136.)
 \ Unmerged: error 136
 \ Expect: error 222
 theorem case_w_not_lt_zero_app

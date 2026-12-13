@@ -163,8 +163,8 @@ reason = "the elaborator's default instances answer the refusal without recordin
 [[fault]]
 id = "mf2-synthesize-refusal-passed"
 file = "src/front/elab-pending.fs"
-old = '''  lf-elab-at >r ep-loop r> lf-elab-at! ep-data-kept ;'''
-new = '''  lf-elab-at >r ep-loop r> lf-elab-at! ;'''
+old = ''': lf-elab-synthesize ( mode -- outcome ) ['] ep-loop lf-elab-at-kept ep-data-kept ;'''
+new = ''': lf-elab-synthesize ( mode -- outcome ) ['] ep-loop lf-elab-at-kept ;'''
 test = "$GFORTH tests/front/elab.fs 2>&1 | grep -q 'all tests passed'"
 reason = "the synthesis step answers ok while the data is refused, so a declaration can go on"
 

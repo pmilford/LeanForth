@@ -215,6 +215,8 @@ end-structure
 \ ---- Errors and the position (Lean's ref and throwError).
 : lf-elab-at! ( pos -- ) ep ep-at ! ;
 : lf-elab-at ( -- pos ) ep ep-at @ ;
+\ xt run, the position put back after it (Lean's withRef around a step).
+: lf-elab-at-kept ( i*x xt -- j*x ) lf-elab-at >r execute r> lf-elab-at! ;
 : lf-elab-error ( -- code pos ) ep ep-code @ ep ep-where @ ;
 : lf-elab-error-reset ( -- )
   0 ep ep-code ! -1 ep ep-where ! -1 ep ep-term ! 0 ep ep-below ! 0 ep ep-rest ! ;
@@ -654,8 +656,7 @@ is ep-c-call
   begin lf-elab-pending# while
     dup ep-rounds ok-then2? 0= if exit then 0= if ep-stuck exit then
   repeat drop outcome-ok ;
-: lf-elab-synthesize ( mode -- outcome )
-  lf-elab-at >r ep-loop r> lf-elab-at! ep-data-kept ;
+: lf-elab-synthesize ( mode -- outcome ) ['] ep-loop lf-elab-at-kept ep-data-kept ;
 \ synthesizeUsingDefaultLoop, synthesizeSyntheticMVarsUsingDefault.
 : ep-default-loop ( -- outcome )
   begin ep-using-default dup ok? 0= if nip exit then drop

@@ -484,10 +484,17 @@ defer lf-elab-lambda-call ( node expected frames cont -- ... frames next )
 defer ea-main ( frames -- ... frames next )
 : ea-step-done ( outcome frames -- frames next | -1 outcome frames 0 )
   over ok? if nip ['] ea-main else ea-fail then ;
-\ ensureArgType: an argument's type mismatch is Lean's application one.
+\ ensureArgType: an argument's type mismatch is Lean's application one,
+\ a syntax argument's at that argument (elabAndAddNewArg's withRef stx,
+\ App.lean:440-443: the error's second position, and a coercion postponed
+\ there keeps it); a term argument's at the application (Arg.expr, :437).
 : ea-arg-fits ( e -- e outcome ) ea ea-dom @ lfa-e-elab-app-mismatch lf-elab-ensure-as ;
+: ea-arg-at ( -- pos ) ea ea-stx @ ea ea-next @ 1- syn-arg syn-at@ ;
+: ea-fits-there ( e -- e outcome ) ea-arg-at lf-elab-at! ea-arg-fits ;
+: ea-fits-at ( e -- e outcome ) ['] ea-fits-there lf-elab-at-kept ;
+: ea-fits ( e -- e outcome ) ea-syntax? if ea-fits-at else ea-arg-fits then ;
 : ea-added ( e outcome frames -- ... frames next )
-  >r ok-then? if ea-arg-fits ok-then? if ea-add then then r> ea-step-done ;
+  >r ok-then? if ea-fits ok-then? if ea-add then then r> ea-step-done ;
 \ No argument left (processExplicitArg, App.lean:826-877): under @ no
 \ optParam or autoParam is filled, nor an eta argument made: finalize.
 : ea-no-arg-plain ( frames -- ... frames next )

@@ -323,6 +323,25 @@ T{ m-arg ' coe-none coe-code-of m-arg ' coe-found coe-code-of m-arg ' coe-stuck 
 : coe-at ( c-addr u xt -- line col ) is lf-meta-synth nfails rot drop real-synth ;
 T{ m-arg ' coe-stuck coe-at m-arg ' coe-none coe-at d= -> true }T
 T{ m-arg ' coe-stuck coes-run drop -> 222 5 }T
+\ The mismatch's second position is the argument's (elabAndAddNewArg's
+\ withRef stx, App.lean:440-443; batch 12, S3): True.intro at column 35,
+\ found at once or after the coercion was postponed (its entry keeps the
+\ argument's place); of And.intro's two, the one that does not fit, the
+\ second, then the first (pinned Lean on the twins, theorem m2 : Nat.zero
+\ = Nat.zero := Eq.symm True.intro and m5/m6 : True ∧ True := And.intro
+\ True.intro true and its swap: Application type mismatch at the argument).
+: coe-see ( c-addr u xt -- code line col ) is lf-meta-synth nfails 2drop see-at real-synth ;
+T{ m-arg ' coe-none coe-see m-arg ' coe-stuck coe-see -> 222 1 35 222 1 35 }T
+T{ s" theorem m5 True True And := True.intro Bool.true And.intro end m5" ' coe-none coe-see
+   -> 222 1 40 }T
+T{ s" theorem m6 True True And := Bool.true True.intro And.intro end m6" ' coe-none coe-see
+   -> 222 1 29 }T
+\ The application's own later error is at the application again: with
+\ no HAdd instance, finalize's failed to synthesize at HAdd.hAdd, not at
+\ the argument that fitted last.
+: hadd-none ( type -- inst flag outcome )
+  dup s" HAdd" head-named? if drop -1 false outcome-ok else lf-synth-instance then ;
+T{ s" Nat.zero Nat.zero HAdd.hAdd #check" ' hadd-none coe-see -> 125 1 19 }T
 \ mkCoe's CoeT problem holds e itself (coerceSimple?, Meta/Coe.lean:77-82;
 \ CoeDep instances read it): CoeT Bool Bool.true (Nat.zero = Nat.zero),
 \ never a fresh local (review of batch 10, L1).
