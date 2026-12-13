@@ -78,9 +78,9 @@ rfl-form ' rfl-clear s" refl" 4 elab-add-kind-at constant refl-kind
 \ holding its lemma.
 : rfl-count ( rix -- n ) drop lf-refl-count ;
 : rfl-nth ( k rix -- r ) drop ;
-: rfl-checked ( rix -- outcome ) drop outcome-ok ;
 : rfl-entry ( r -- d outcome ) lf-refl@ outcome-ok ;
-' rfl-count ' rfl-nth ' lf-refl-count ' lf-refl-keys ' lf-refl-rank ' rfl-checked
+\ Every lemma was checked when read: outcome.fs's drop-ok checks nothing more.
+' rfl-count ' rfl-nth ' lf-refl-count ' lf-refl-keys ' lf-refl-rank ' drop-ok
   ' rfl-entry rix-kind, constant rfl-kind
 \ The index of the data as read now: made anew after another read.
 : rfl-same-data ( -- )

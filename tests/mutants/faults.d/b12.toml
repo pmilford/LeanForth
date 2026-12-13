@@ -59,7 +59,7 @@ id = "b12-version-last-refused"
 file = "src/front/elab-data.fs"
 old = '''  ed-level-at dup 1 ed-level-last 1+ within tuck and elab elab-level ! ;'''
 new = '''  ed-level-at dup 1 ed-level-last within tuck and elab elab-level ! ;'''
-test = "$GFORTH tests/front/merged-binders.fs"
+test = "$GFORTH tests/front/refl-data.fs"
 reason = "batch 12, R1: the newest level refused as another format version"
 
 [[fault]]

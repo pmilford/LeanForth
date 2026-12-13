@@ -26,9 +26,12 @@ create fx-buf 128 allot
   0 s" tests/front/refl-data/" fx+ parse-name fx+ s" .elab.ndjson" fx+ fx-buf swap lib fx-on ;
 : refused ( outcome -- code line flag ) elab-error-code elab-error-line rot outcome-invalid = ;
 : le-keys# ( r -- n ) lf-refl-keys nip ;
+\ The one lemma's key count and rank, -1 -1 when not one was read (a
+\ refused read leaves no record to look at).
+: one-lemma ( -- n rank ) lf-refl-count 1 = if 0 le-keys# 0 lf-refl-rank else -1 -1 then ;
 
 \ The good fixture: one lemma, its keys and rank; the coe_decl tag on id.
-T{ fixture good lf-refl-count 0 le-keys# 0 lf-refl-rank -> outcome-ok 1 3 0 }T
+T{ fixture good lf-refl-count one-lemma -> outcome-ok 1 3 0 }T
 T{ elab-tag-coe-decl elab-tag-count 4 elab-format-at? ed-format-level -> 1 true 4 }T
 T{ fixture none lf-refl-count elab-tag-coe-decl elab-tag-count -> outcome-ok 0 0 }T
 \ Refused reads: a member missing, added or of another type (10), keys
