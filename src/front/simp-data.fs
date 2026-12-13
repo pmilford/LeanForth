@@ -127,7 +127,7 @@ end-structure
   1 cells +loop drop true ;
 : sd-hyps-fit? ( limit c -- flag )
   sdc sdc-hyps tuck swap ed-below? if elab-span@ sd-increasing? else drop false then ;
-: sd-fit ( flag -- outcome ) if outcome-ok else elab-e-unfit elab-refuse then ;
+: sd-fit ( flag -- outcome ) elab-e-unfit elab-fit ;
 : sdc-fit ( value c -- outcome )
   nip dup sdc sdc-decl @ elab-type-pis swap sd-hyps-fit? sd-fit ;
 \ Lean's funName (mkSimpCongrTheorem, SimpCongrTheorems.lean): the

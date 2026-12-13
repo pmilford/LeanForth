@@ -214,3 +214,19 @@ old = ''': thv-named ( i goal k -- goal name i ) thv-name0 over 0= if lf-tac-unp
 new = ''': thv-named ( i goal k -- goal name i ) thv-name0 ;'''
 test = "$GFORTH tests/front/tactics/batch-b/test.fs"
 reason = "batch 10: by-have: _ (and let's) taken as x where only have := _ is ported: the others stay not supported yet (99)"
+
+[[fault]]
+id = "b10-elab-fit-always-ok"
+file = "src/front/elab-data.fs"
+old = ''': elab-fit ( flag code -- outcome ) swap if drop outcome-ok else elab-refuse then ;'''
+new = ''': elab-fit ( flag code -- outcome ) 2drop outcome-ok ;'''
+test = "$GFORTH tests/front/merged-binders.fs"
+reason = "batch 10 re-check: the shared reader check answers ok for a record that does not fit"
+
+[[fault]]
+id = "b10-elab-fit-never-ok"
+file = "src/front/elab-data.fs"
+old = ''': elab-fit ( flag code -- outcome ) swap if drop outcome-ok else elab-refuse then ;'''
+new = ''': elab-fit ( flag code -- outcome ) nip elab-refuse ;'''
+test = "$GFORTH tests/front/simp-data.fs"
+reason = "batch 10 re-check: the shared reader check refuses a record that fits"

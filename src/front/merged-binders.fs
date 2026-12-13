@@ -93,7 +93,7 @@ end-structure
 
 \ ---- The record's steps ( value u -- outcome ), u its unit: 0 for the first.
 : mb-unfit ( -- outcome ) elab-e-merged elab-refuse ;
-: mb-fit ( flag -- outcome ) if outcome-ok else mb-unfit then ;
+: mb-fit ( flag -- outcome ) elab-e-merged elab-fit ;
 \ A head member: the first record's kept at addr, a later one's the same.
 : mb-same ( x u addr -- outcome ) swap if @ = mb-fit else ! outcome-ok then ;
 : mb-exprs! ( value u -- outcome )
