@@ -12,11 +12,10 @@ theorem hand_add_lt_of_lt_sub
   b c ≤ by-have-by: hle                  \ have hle : b ≤ c := by
     ' Nat.ge_of_not_lt by-apply          \   apply Nat.ge_of_not_lt
     by-intro: hgt                        \   intro hgt
-    ' Nat.not_lt_zero by-apply           \   apply Nat.not_lt_zero  (a dropped: README.md)
-    by-rewrite[ hgt Nat.le_of_lt Nat.sub_eq_zero_of_le ] at[ h ]
-                                         \   rewrite [Nat.sub_eq_zero_of_le (Nat.le_of_lt hgt)] at h
-                                         \   (rw: README.md)
-    ' h by-exact                         \   exact h
+    a Nat.not_lt_zero by-apply           \   apply Nat.not_lt_zero a
+    by-rw[ hgt Nat.le_of_lt Nat.sub_eq_zero_of_le ] at[ h ]
+                                         \   rw [Nat.sub_eq_zero_of_le (Nat.le_of_lt hgt)] at h
+    ' h by-exact                        \   exact h
   by-end
   a Nat.succ b + c ≤  hle h Nat.add_le_of_le_sub  by-have: this
                                          \ have : a.succ + b ≤ c := Nat.add_le_of_le_sub hle h

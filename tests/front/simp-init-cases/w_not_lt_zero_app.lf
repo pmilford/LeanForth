@@ -1,0 +1,12 @@
+\ Lean (pinned 4.35.0, Init): theorem case_w_not_lt_zero_app (a : Nat) (h : a < 1) : False :=
+\   Nat.not_lt_zero a h
+\ (wrong twin, batch 11, item 2: h : a < 1 meets the binder a < 0 of ¬a < 0 once unfolded;
+\ isDefEq fails, the CoeT search finds none and Lean reports "Application type mismatch: The
+\ argument h", as LeanForth's front/coerce.fs does, 222. Without the merged-binder list: 136.)
+\ Unmerged: error 136
+\ Expect: error 222
+theorem case_w_not_lt_zero_app
+  Nat explicit: a  a 1 < explicit: h
+  False
+:= a Nat.not_lt_zero h $
+end case_w_not_lt_zero_app

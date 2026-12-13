@@ -68,6 +68,9 @@ theorem case_ind_gen (a b : Nat) (h : a ≤ b) (hb : 0 < b) (h2 : a < b + 1) : a
   | succ n ih => exact h
 theorem case_ind_gen_plain (a b : Nat) (h : a ≤ b) : a ≤ b := by
   induction a <;> exact h
+-- batch 11, item 2: a ¬ lemma applied to its proof ($), and one checked against a ¬ type.
+theorem case_not_lt_zero_app (a : Nat) (h : a < 0) : False := Nat.not_lt_zero a h
+theorem case_lt_irrefl_val (a : Nat) : ¬a < a := Nat.lt_irrefl a
 
 #eval do
   for n in [`case_u8_add, `case_u8_lt, `case_u8_le_f, `case_i8_add, `case_u8_lit300, `case_i8_lit200, `case_int_bmod, `case_isize_toint,
@@ -76,6 +79,7 @@ theorem case_ind_gen_plain (a b : Nat) (h : a ≤ b) : a ≤ b := by
       `case_i8_le_antisymm, `case_getelem_add_zero, `case_getd_cons_zero,
       `case_getd_cons_zero_only, `case_dep_local, `case_ofnatlt_cast, `case_cond_or,
       `case_le_diff, `case_coe_finrange, `case_coe_flatmap_nil, `case_lam_head,
-      `case_lam_foldl, `case_star_mul_zero, `case_ind_gen, `case_ind_gen_plain] do
+      `case_lam_foldl, `case_star_mul_zero, `case_ind_gen, `case_ind_gen_plain,
+      `case_not_lt_zero_app, `case_lt_irrefl_val] do
     dump n
     dumpHelpers n

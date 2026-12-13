@@ -11,7 +11,7 @@ checks the hand-written `.lf` text and hands the resulting term to its
 kernel, which checks it; a run that stops shows what the front end cannot
 do yet.
 
-| Proof | Lean | Tactic steps | Result (2026-12-12, batch 10: `make reference-hand-init`) |
+| Proof | Lean | Tactic steps | Result (2026-12-13, batch 11: `make reference-hand-init`) |
 |---|---|---|---|
 | `zipidx_eq_append_iff.lf` | `List.zipIdx_eq_append_iff`, Init/Data/List/Nat/Range.lean:399 | 13 | accepted; axioms propext, Quot.sound; type, term and helper theorems equal to Lean's |
 | `le_sub_of_add_le.lf` | `Nat.le_sub_of_add_le`, Init/Data/Nat/Basic.lean:1079 | 5 (and the simp of its have) | accepted; axioms propext; type, term and helper theorems equal to Lean's |
@@ -53,6 +53,16 @@ again (no `revert h`, no `intro h` in the cases), and it is accepted
 is refused by both with "Application type mismatch" (error 222, new in
 batch 10: a missing coercion is Lean's type mismatch). The other four
 texts did not change.
+
+**Batch 11** (2026-12-13): with Init's format-4.3 data a `¬` or `≠`
+lemma applied to its proof reads as Lean's application (gap 4, closed:
+the merged-binder list of batch 10 gives the unfolded binder its own
+kind), so add_lt_of_lt_sub is Lean's own text again (`apply
+Nat.not_lt_zero a`, `rw [..] at h`) and add_sub_of_le's `have hne : b -
+a ≠ 0 := Nat.sub_ne_zero_of_lt h` is too; their wrong twins changed the
+same way. `make reference-hand-init`: all five K, their terms node for
+node pinned Lean's, and each wrong twin refused by both with the error
+of before (94, 222, 500, 89, 89).
 
 ## How to run
 
@@ -190,17 +200,18 @@ the refusal each answers:
   without it `intro hgt` on the goal `¬c < b` stopped with error 93 at
   `by-intro:`, where Lean's intro unfolds `¬` to find the binder (gaps,
   3). Since batch 9 the text has no `show`, as Lean's.
-- `apply Nat.not_lt_zero a` is `apply Nat.not_lt_zero`, its `n` fixed by
-  `exact h`. `a Nat.not_lt_zero by-apply` (before batch 9 `' Nat.not_lt_zero
-  a $ by-apply`) stops with error 136 at
-  `by-apply` ("a binder whose kind the declaration's type does not give"):
-  the type `¬a < 0` of the application unfolds to a function type
-  (gaps, 4).
-- `rw [Nat.sub_eq_zero_of_le (Nat.le_of_lt hgt)] at h` is `rewrite [..] at
-  h`. With `rw` the rewrite of h succeeds, and then rw's `try
-  (with_reducible rfl)` on the main goal `?n < 0`, whose `n` is still
-  open, stops with error 93 at `by-rw[` (the goal printed `0 < 0`), where
-  Lean's rfl fails there and is undone (gaps, 5).
+- Until batch 11 `apply Nat.not_lt_zero a` was `apply Nat.not_lt_zero`,
+  its `n` fixed by `exact h`: `a Nat.not_lt_zero by-apply` stopped with
+  error 136 at `by-apply` ("a binder whose kind the declaration's type
+  does not give"), the type `¬a < 0` of the application unfolding to a
+  function type (gaps, 4). Since batch 11 the text is Lean's,
+  `a Nat.not_lt_zero by-apply`.
+- Until batch 11 `rw [Nat.sub_eq_zero_of_le (Nat.le_of_lt hgt)] at h` was
+  `rewrite [..] at h`: after `apply Nat.not_lt_zero` the main goal is
+  `?n < 0`, and rw's `try (with_reducible rfl)` on it stopped with error
+  93 at `by-rw[` (the goal printed `0 < 0`), where Lean's rfl fails and is
+  undone (gaps, 5). With `apply Nat.not_lt_zero a` the goal is `a < 0`,
+  whose rfl fails as Lean's does, so the text is `rw` again.
 
 The steps: have by (apply, intro, apply, rewrite at, exact), have, simp
 with a lemma at the hypothesis, exact.
@@ -246,8 +257,8 @@ What changed, in both texts (each spelling accepted by Lean):
 a + (b - a) = b, by induction on a.
 
 **Accepted** (batch 10, 2026-12-12): `hand_add_sub_of_le: accepted`;
-axioms propext, Lean's `#print axioms` the same. The terms were not
-compared (gaps, 9). Wrong twin: the last rewrite's rule is `ih h` (h : a
+axioms propext, Lean's `#print axioms` the same; type and value equal
+pinned Lean's node for node (batch 11). Wrong twin: the last rewrite's rule is `ih h` (h : a
 + 1 ≤ b) for `ih this`; both refuse it with "Application type mismatch:
 The argument h" (error 222 at `by-rw[`, exit 4).
 
@@ -257,10 +268,11 @@ and each case has it back by name. Until batch 10 both texts wrote
 `revert h` before the induction and `intro h` in each case, because
 LeanForth stopped with error 99 there (gaps, 7); and until batch 9's
 last merges the text stopped at its last line with error 133 (the rule
-`hne Nat.succ_pred`, gaps, 8). One spelling still differs from Lean's
-source, in both texts: `have hne : b - a ≠ 0 := Nat.sub_ne_zero_of_lt h`
-is proved by `apply Nat.sub_ne_zero_of_lt; exact h`, since the
-application would meet gap 4.
+`hne Nat.succ_pred`, gaps, 8). Until batch 11 `have hne : b - a ≠ 0 :=
+Nat.sub_ne_zero_of_lt h` was proved by `apply Nat.sub_ne_zero_of_lt;
+exact h` in both texts, since the application met gap 4; since batch 11
+it is Lean's, `b a - 0 ≠  h Nat.sub_ne_zero_of_lt  by-have: hne`, and
+the terms are compared (`make reference-hand-init`: equal node for node).
 
 ### The alternative: List.find?_flatten_eq_some_iff
 
@@ -300,7 +312,8 @@ Each is a candidate plan row; the smallest Lean text shows it (pinned
 Lean accepts each; the LeanForth translation of 1-4, 7 and 8 was run on
 2026-12-12 and stops with the code given). Gap 7 is closed by batch 10;
 gap 8's text no longer stops. Gaps 1, 3 and 10 are closed
-by batch 9, task A, gap 2 by task B.
+by batch 9, task A, gap 2 by task B; gap 4 by batch 11 (with format-4.3
+data).
 
 1. **rw with an `↔` rule** (was error 99 at `by-rw[`): Lean's
    `MVarId.rewrite` rewrites with `propext h` (Rewrite.lean:96-100).
@@ -312,8 +325,9 @@ by batch 9, task A, gap 2 by task B.
    `example (a b : Nat) (h : a < b) : a ≤ b := Nat.le_of_lt h`.
    Closed by batch 9, task B: such a name takes the arguments its type
    shows, further ones with `$` (`tests/front/tactics/name-args/`); for a
-   `¬` or `≠` conclusion the text reads, but its term stops where gaps 4
-   and 8 say (136, 133).
+   `¬` or `≠` conclusion the text reads, and its term is accepted with
+   format-4.3 data (batch 11; with older data it stops where gaps 4 and 8
+   say, 136 and 133).
 3. **intro on `¬p`** (was error 93 at `by-intro:`): Lean's intro unfolds
    the target to find a binder (whnf, Intro.lean:66-74).
    `example (a : Nat) : ¬ a < 0 := by intro h; exact Nat.not_lt_zero a h`.
@@ -322,10 +336,15 @@ by batch 9, task A, gap 2 by task B.
    values a hypothesis takes is known when tactics run"), exit 2.
 4. **An application whose type unfolds to a function type** (error 136):
    `example (a : Nat) (h : a < 0) : False := Nat.not_lt_zero a h`.
+   Closed by batch 11 on Init's format-4.3 data, whose merged-binder list
+   gives the unfolded binder its own kind (`a Nat.not_lt_zero h $`,
+   `tests/front/simp-init-cases/not_lt_zero_app.lf`, its term compared
+   with pinned Lean's by the Init harness, with a wrong twin); with older
+   data, such as the test slices', still 136.
 5. **rw's closing `try (with_reducible rfl)` on a goal with an open
    metavariable** stops (error 93) where Lean's rfl fails and is undone:
-   `apply Nat.not_lt_zero` then `rw [..] at h` (add_lt_of_lt_sub, above);
-   not reduced to a smaller text.
+   `apply Nat.not_lt_zero` then `rw [..] at h` (add_lt_of_lt_sub until
+   batch 11, above, whose text no longer meets it).
 6. **An instance problem of function type** (error 117), such as
    `DecidablePred` under `List.decidableBEx`:
    `example {xs : List Nat} {p : Nat → Bool} : Decidable (∃ x ∈ xs, p x)

@@ -14,8 +14,8 @@ theorem hand_add_lt_of_lt_sub_wrong
   b c ≤ by-have-by: hle
     ' Nat.le_of_lt by-apply
     by-intro: hgt
-    ' Nat.not_lt_zero by-apply
-    by-rewrite[ hgt Nat.le_of_lt Nat.sub_eq_zero_of_le ] at[ h ]
+    a Nat.not_lt_zero by-apply
+    by-rw[ hgt Nat.le_of_lt Nat.sub_eq_zero_of_le ] at[ h ]
     ' h by-exact
   by-end
   a Nat.succ b + c ≤  hle h Nat.add_le_of_le_sub  by-have: this

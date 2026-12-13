@@ -1,7 +1,9 @@
-\ Not supported yet (gap 8 of tests/front/hand/README.md, the merged-binder
-\ set): Nat.lt_irrefl a reads (its type shows one binder), but a term
-\ checked against an expected type ¬a < a, which unfolds to a function
-\ type, stops at the implicit lambda question (error 133, exit 2).
+\ Not supported yet with this folder's data (decide's slice, format 3.2;
+\ gap 8 of tests/front/hand/README.md): Nat.lt_irrefl a reads (its type
+\ shows one binder), but a term checked against an expected type ¬a < a,
+\ which unfolds to a function type, stops at the implicit lambda question
+\ (error 133, exit 2). With Init's format-4.3 data (the merged-binder list)
+\ it is accepted (batch 11: tests/front/simp-init-cases/lt_irrefl_val.lf).
 \ Lean: theorem x_lt_irrefl (a : Nat) : ¬a < a := Nat.lt_irrefl a
 theorem x_lt_irrefl
   Nat explicit: a

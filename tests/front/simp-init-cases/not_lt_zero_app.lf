@@ -1,0 +1,13 @@
+\ Lean (pinned 4.35.0, Init): theorem case_not_lt_zero_app (a : Nat) (h : a < 0) : False :=
+\   Nat.not_lt_zero a h
+\ (batch 11, item 2, the hand proofs' gap 4: a library name takes the arguments its type shows,
+\ as #check prints it, and $ gives one more, the proof of a < 0 for the conclusion ¬a < 0. The
+\ application's type unfolds to a < 0 → False; with format 4.3's merged-binder list the binder
+\ is Lean's own, default. Without the list: 136, a binder whose kind the type does not give.)
+\ Unmerged: error 136
+\ Expect: accepted
+theorem case_not_lt_zero_app
+  Nat explicit: a  a 0 < explicit: h
+  False
+:= a Nat.not_lt_zero h $
+end case_not_lt_zero_app

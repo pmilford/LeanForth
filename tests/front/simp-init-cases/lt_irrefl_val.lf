@@ -1,0 +1,11 @@
+\ Lean (pinned 4.35.0, Init): theorem case_lt_irrefl_val (a : Nat) : ¬a < a := Nat.lt_irrefl a
+\ (batch 11, item 2: a term checked against a ¬ type, which unfolds to a function type; with
+\ format 4.3's merged-binder list Lean's own default binder, no implicit lambda. Without the
+\ list: 133, an implicit lambda.)
+\ Unmerged: error 133
+\ Expect: accepted
+theorem case_lt_irrefl_val
+  Nat explicit: a
+  a a < ¬
+:= a Nat.lt_irrefl
+end case_lt_irrefl_val

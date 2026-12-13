@@ -7,8 +7,9 @@ tests/front/tactics/tactic_check.py's, against decide's slice of Init
 (tests/front/decide-slice.ndjson), with this folder's own Lean twins (names.lean,
 names-wrong.lean) and golden (names.golden). Each accepted theorem's type and value equal
 pinned Lean's node for node; one argument too many is LeanForth's own refusal (Lean's is
-"Function expected"); a ¬ conclusion reads but its term stops where the elaborator does
-(136, 133), never accepted."""
+"Function expected"); a ¬ conclusion reads but, with this slice's format-3.2 data, its term
+stops where the elaborator does (136, 133), never accepted (with Init's format-4.3 data the
+Init harness's cases not_lt_zero_app and lt_irrefl_val are accepted, batch 11)."""
 import pathlib
 import sys
 

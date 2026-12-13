@@ -7,7 +7,6 @@ theorem hand_add_sub_of_le_wrong {a b : Nat} (h : a ≤ b) : a + (b - a) = b := 
   induction a with
   | zero => simp
   | succ a ih =>
-    have hne : b - a ≠ 0 := by
-      apply Nat.sub_ne_zero_of_lt; exact h
+    have hne : b - a ≠ 0 := Nat.sub_ne_zero_of_lt h
     have : a ≤ b := Nat.le_of_succ_le h
     rw [Nat.sub_succ, Nat.succ_add, ← Nat.add_succ, Nat.succ_pred hne, ih h]

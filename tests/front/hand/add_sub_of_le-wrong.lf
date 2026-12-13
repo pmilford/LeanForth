@@ -11,9 +11,7 @@ theorem hand_add_sub_of_le_wrong
   a by-induction-with
   | zero => by-simp
   | succ a ih =>
-    b a - 0 ≠ by-have-by: hne
-      ' Nat.sub_ne_zero_of_lt by-apply  ' h by-exact
-    by-end
+    b a - 0 ≠  h Nat.sub_ne_zero_of_lt  by-have: hne
     a b ≤  h Nat.le_of_succ_le  by-have: this
     by-rw[ ' Nat.sub_succ ' Nat.succ_add ' Nat.add_succ <- hne Nat.succ_pred ' ih h $ ]
   by-end

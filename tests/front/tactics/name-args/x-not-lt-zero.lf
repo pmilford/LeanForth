@@ -1,7 +1,10 @@
-\ Not supported yet (gap 4 of tests/front/hand/README.md): Nat.not_lt_zero
-\ takes the argument its type shows, a, and $ gives one more, h; the
-\ application's type ¬a < 0 unfolds to a function type, which the
-\ elaborator does not take yet (error 136, exit 2).
+\ Not supported yet with this folder's data (decide's slice, format 3.2):
+\ Nat.not_lt_zero takes the argument its type shows, a, and $ gives one
+\ more, h; the application's type ¬a < 0 unfolds to a function type whose
+\ binder's kind only format 4.3's merged-binder list gives (error 136, exit
+\ 2). With Init's format-4.3 data it is accepted, its term pinned Lean's
+\ (batch 11: tests/front/simp-init-cases/not_lt_zero_app.lf, gap 4 of
+\ tests/front/hand/README.md).
 \ Lean: theorem x_not_lt_zero (a : Nat) (h : a < 0) : False := Nat.not_lt_zero a h
 theorem x_not_lt_zero
   Nat explicit: a  a 0 < explicit: h

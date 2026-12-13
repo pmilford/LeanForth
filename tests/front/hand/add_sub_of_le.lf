@@ -1,9 +1,9 @@
 \ Lean 4.35.0's Nat.add_sub_of_le (Init/Data/Nat/Basic.lean:980),
 \ translated by hand, tactic by tactic (plan row 9.4.8z20); the Lean text
 \ is add_sub_of_le.lean beside this file, and README.md says how to run it
-\ and where the run stops today (error 133 at line:col 20:5, by-rw[, its
-\ rule hne Nat.succ_pred at 20:60; exit 2). Each line ends with the Lean line it
-\ translates. Induction generalizes h itself, as Lean's (batch 10).
+\ and what it gives. Each line ends with the Lean line it translates.
+\ Induction generalizes h itself, as Lean's (batch 10); the have of hne is
+\ Lean's own application (batch 11, gap 4).
 theorem hand_add_sub_of_le
   Nat implicit: a  Nat implicit: b
   a b ≤ explicit: h                      \ (h : a ≤ b)
@@ -12,9 +12,8 @@ theorem hand_add_sub_of_le
   a by-induction-with                    \ induction a with
   | zero => by-simp                      \ | zero => simp
   | succ a ih =>                         \ | succ a ih =>
-    b a - 0 ≠ by-have-by: hne            \   have hne : b - a ≠ 0 := by
-      ' Nat.sub_ne_zero_of_lt by-apply  ' h by-exact
-    by-end                               \     apply Nat.sub_ne_zero_of_lt; exact h
+    b a - 0 ≠  h Nat.sub_ne_zero_of_lt  by-have: hne
+                                         \   have hne : b - a ≠ 0 := Nat.sub_ne_zero_of_lt h
     a b ≤  h Nat.le_of_succ_le  by-have: this
                                          \   have : a ≤ b := Nat.le_of_succ_le h
     by-rw[ ' Nat.sub_succ ' Nat.succ_add ' Nat.add_succ <- hne Nat.succ_pred ' ih this $ ]

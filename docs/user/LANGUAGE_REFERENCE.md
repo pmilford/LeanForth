@@ -1003,11 +1003,23 @@ example, from $a < b$ follows $a \le b$:
 (`tests/front/tactics/name-args/names.lf`, `na_le_of_lt`, its term
 equal to pinned Lean's). Two hypotheses: `h k Nat.lt_of_le_of_lt` is
 `Nat.lt_of_le_of_lt h k`; with `@` every binder: `a b h @ Nat.le_of_lt`.
-`¬a < 0` is `a < 0 → False` once unfolded, so `Nat.not_lt_zero a h` is
-`a Nat.not_lt_zero h $`, which is not supported yet (136: the
-application's type unfolds to a function type); a term checked against a
-`¬` or `≠` type, such as `a Nat.lt_irrefl` for `¬a < a`, stops with 133
-(an implicit lambda) until the next batch. One argument too many,
+`¬a < 0` is `a < 0 → False` once unfolded, so `Nat.not_lt_zero a h`, the
+proof of $a < 0$ given to a lemma concluding $\neg a < 0$, is
+`a Nat.not_lt_zero h $` (batch 11):
+
+| Mathematics | LeanForth | Lean |
+|---|---|---|
+| $h : a < 0 \vdash \bot$ | `Nat explicit: a  a 0 < explicit: h  False  :=  a Nat.not_lt_zero h $` | `theorem t (a : Nat) (h : a < 0) : False := Nat.not_lt_zero a h` |
+
+(`tests/front/simp-init-cases/not_lt_zero_app.lf`, its term equal to
+pinned Lean's; with `h : a < 1` both refuse it, "Application type
+mismatch", error 222). A term checked against a `¬` or `≠` type, such as
+`a Nat.lt_irrefl` for `¬a < a`, is accepted the same way
+(`lt_irrefl_val.lf`). Both need elaboration data of format 4.3, whose
+merged-binder list lets the library's binders keep Lean's own kinds
+(Init's data with its equation layer; `docs/programming/ELABORATION_DATA.md`,
+"Format 4.3"); with older data they stop, not supported yet, with 136 and
+133. One argument too many,
 `h k Nat.le_of_lt`, leaves `h` over: error 20 at `end`. A binder's type
 as written counts the same way: `(h : ¬p)`, `p ¬ explicit: h`, is a
 value taking none. The count is not known, error 73, only for a constant

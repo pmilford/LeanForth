@@ -70,3 +70,6 @@ theorem case_w_ind_gen (a b : Nat) (h : a ≤ b) : a + 1 ≤ b + 1 := by
   induction a with
   | zero => exact Nat.succ_le_succ h
   | succ n ih => exact ih
+-- batch 11, item 2: h : a < 1 for the a < 0 of ¬a < 0 ("Application type mismatch: The
+-- argument h", error 222).
+theorem case_w_not_lt_zero_app (a : Nat) (h : a < 1) : False := Nat.not_lt_zero a h
