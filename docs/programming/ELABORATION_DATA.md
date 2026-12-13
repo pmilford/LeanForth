@@ -1110,9 +1110,8 @@ which also tests the finisher; a heap sweep; a context freed), `tests/front/menv
 `tests/front/front.fs` (t2, t3, t7); faults in `tests/mutants/faults.d/simp-b8-b.toml`. `make
 reference-simp-init`'s `SIMP_INIT_EQNS=1` run reads format-4.3 data (`tests/front/init-data.sh 4.3`): with it
 the wrong twins `w_lam_foldl` and `w_lam_head` stop as Lean does (500, 97; 133 without the list, as their
-`\ Unmerged:` lines say), and `lam_foldl` and `lam_head` elaborate on the export as Lean does, but the check
-from Init's snapshot, which keeps no map of export expressions, still stops them at 133 (not supported yet: the
-list is used only where the export is read).
+`\ Unmerged:` lines say), and `lam_foldl` and `lam_head` elaborate as Lean does on the export and, since batch
+10, item 1, in the check from Init's snapshot too: accepted, their terms equal to pinned Lean's.
 
 ## Unification hints: not in the data
 

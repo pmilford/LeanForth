@@ -7,9 +7,10 @@
 \ simp batch 7, M1, that node, Ne's body decoded from the library, has the export's kind,
 \ which may be another binder's, never the binder's own: 133 again. With format 4.3's
 \ merged-binder list, simp batch 8, B2, the run on the export elaborates the text as Lean
-\ does, but the check from Init's snapshot, which keeps no map of export expressions, reads
-\ the export's kind: 133 still.)
-\ Expect: error 133
+\ does, and since batch 10, item 1, so does the check from Init's snapshot: accepted, its
+\ term equal to Lean's. Without the list (older data): 133.)
+\ Unmerged: error 133
+\ Expect: accepted
 theorem case_lam_head
   universe u_1
   u_1 Type implicit: v1

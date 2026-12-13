@@ -712,15 +712,16 @@ def main(argv):
         (work / "list.txt").write_text("".join(f"{work / 'lf' / n}.lf\n" for n in names))
     # The merged-binder list is in force on Init with format-4.3 data, from the export and from
     # its snapshot (batch 10, item 1: the count and digest prove that the tier's records are the
-    # export's nodes), so w_lam_foldl and w_lam_head stop at their Expect lines (500, 97), not
-    # at their Unmerged ones (133); with older data the Unmerged stop is still the expected one.
+    # export's nodes), so lam_foldl and lam_head are accepted and w_lam_foldl and w_lam_head
+    # stop at their Expect lines (500, 97), not at their Unmerged ones (133); with older data
+    # the Unmerged stop is still the expected one.
     # The small fixtures of tests/front/merged-binders/ test the list itself.
     cases = add_cases(work, eqns_data(data), data_version(data) == "4.3")
     ran1 = phase1(export, data, work)
     ran = [n for n in names if ran1.get(n, (-3,))[0] == 0]
     # Every fixed case that ran goes on to the check, also one expected to stop: a run on the
-    # export may read what the check from the snapshot cannot (format 4.3's merged-binder
-    # list: lam_foldl.lf), and the check's stop is then the one its Expect line names.
+    # export may read what the check from the snapshot cannot, and the check's stop is then
+    # the one its Expect line names.
     ran += [n for n in cases if ran1.get(n, (-3,))[0] == 0]
     checked, stopped = phase2(names, ran, snapshot, data, work)
     report = collections.OrderedDict()
