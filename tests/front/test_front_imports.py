@@ -64,6 +64,9 @@ ALLOWED = {
     "stage-expr-map": "the map of export expressions, its count read",
     "stage-continued": "whether the stage's reads continue a tier, read",
     "kind-def": "a kind code", "kind-thm": "a kind code",
+    # Batch 10, item 1: the walk over the tier's expression records for the digest.
+    "input-exprs": "how many expression records the stage's tier holds",
+    "exprs-walk": "each of them given to the caller's reader, in order",
     # import/manifest.fs: a manifest's digest (elab-data.fs binds the data
     # to it) and its JSON readers, functions of their arguments.
     "stage-manifest": "the stage's manifest record",
@@ -87,6 +90,7 @@ TIER_READERS = {
     "expr-a@": "its first part", "expr-b@": "its second part",
     "expr-body@": "a let's body", "binder-tag?": "whether a tag is a binder's",
     "let-tag?": "whether a tag is a let's",
+    "expr-next": "the record after an expression's (a let's takes two)",
     "expr-pi?": "whether an expression is a Pi",
     "expr-pis": "how many leading Pis an expression has",
     "expr-pi-end": "the expression after its leading Pis",
