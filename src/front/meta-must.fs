@@ -83,6 +83,9 @@
 \   lf-commit-when ( i*x xt -- j*x flag ) commitWhen (Util/MonadBacktrack
 \                                     .lean:50)
 \   lf-with-goal ( i*x goal xt -- j*x ) MVarId.withContext (Meta/Basic.lean)
+\   lf-with-mvar ( i*x xt mvar view -- j*x ) the same, xt run in view
+\                                     for a term no live metavariable's
+\                                     (lf-with-goal throws it invalid)
 \   lf-with-view ( i*x xt view -- j*x ) xt in that local context (withLCtx)
 \   lf-with-record ( i*x slab xt -- j*x ) xt ( i*x -- j*x ) run with a
 \                                     new frame, erased, on top of slab (a
@@ -296,8 +299,9 @@ defer lf-tac-transparency-to ( mode -- )
 : lf-with-new-depth ( i*x xt -- j*x )
   false lf-mctx-depth{ lf-must >r catch r> lfm-closed ;
 
-\ ---- withLCtx and withContext: xt run in a local context (a view) or the
-\ goal's, the current one put back however xt ends.
+\ ---- withLCtx and withContext: xt run in a local context (a view) or a
+\ metavariable's (a goal's: its record required, so its view is the
+\ stand-in never used), the current one put back however xt ends.
 : lf-with-view ( i*x xt view -- j*x )
   lf-mctx-view swap lf-mctx-view! >r catch r> lf-mctx-view! throw ;
 : lf-found ( x true | false -- x ) 0= if outcome-invalid lf-must then ;
@@ -307,7 +311,8 @@ defer lf-tac-transparency-to ( mode -- )
 : lf-view-local-of ( view fvar -- local ) over swap lf-view-find lf-found lf-view-local ;
 : lf-fvar-user-name ( fvar -- name ) lf-mctx-view swap lf-view-local-of lf-local-name ;
 : lf-goal-kind ( goal -- kind ) lf-mvar-kind lf-found ;
-: lf-with-goal ( i*x goal xt -- j*x ) swap lf-goal-view lf-with-view ;
+: lf-with-mvar ( i*x xt mvar view -- j*x ) lf-mvar-view-or lf-with-view ;
+: lf-with-goal ( i*x goal xt -- j*x ) swap dup lf-goal-view lf-with-mvar ;
 
 \ ---- matchConstInduct: a head's declaration, when it is an inductive type.
 : mm-inductive ( d -- d true | false )

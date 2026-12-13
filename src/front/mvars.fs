@@ -115,7 +115,8 @@
 \ ) (findUserName?), lf-mvar-live?,
 \ lf-mvar-type,
 \ lf-mvar-kind, lf-mvar-value, lf-mvar-view, lf-mvar-tag ( mvar -- x true
-\ | false ), lf-mvar-sees? ( mvar fvar -- flag ), lf-mvar-tag! ( mvar name
+\ | false ), lf-mvar-view-or ( mvar view -- view' ) (its local context,
+\ else view), lf-mvar-sees? ( mvar fvar -- flag ), lf-mvar-tag! ( mvar name
 \ -- outcome ), lf-mvar-kind! ( mvar kind -- outcome ), lf-mvar-assignable?,
 \ lf-mvar-assign ( mvar value -- outcome ), lf-delay-fvar ( fvar --
 \ outcome ), lf-mvar-delay ( mvar pending n -- outcome ), lf-mvar-delayed
@@ -316,6 +317,9 @@ end-structure
 \ Whether the free variable is in the metavariable's local context.
 : lf-mvar-sees? ( mvar fvar -- flag )
   swap lf-mvar-view if swap lf-view-has? else drop false then ;
+\ The metavariable's local context, else view (a term no live
+\ metavariable's: the caller's stand-in).
+: lf-mvar-view-or ( mvar view -- view' ) swap lf-mvar-view if nip then ;
 
 \ New term metavariables, in the current local context or a given one.
 : mv-kind? ( kind -- flag ) mv-natural mv-opaque 1+ within ;

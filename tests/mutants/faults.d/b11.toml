@@ -5,8 +5,8 @@
 [[fault]]
 id = "b11-coe-not-registered"
 file = "src/front/coerce.fs"
-old = '''  tuck swap r> lf-elab-coe-pend ok-or-none ;'''
-new = '''  nip r> drop outcome-ok ;'''
+old = '''  dup 2swap lf-elab-coe-pend ok-or-none ;'''
+new = '''  nip nip outcome-ok ;'''
 test = "$GFORTH tests/front/elab.fs"
 reason = "batch 11: the postponed coercion's metavariable made but not registered pending: never resumed nor reported, a hole left in the term"
 
@@ -33,6 +33,22 @@ old = '''  if co-again else 2drop lf-mvar-assign lf-elab-meta true swap then ;''
 new = '''  drop 2drop lf-mvar-assign lf-elab-meta true swap ;'''
 test = "$GFORTH tests/front/elab.fs"
 reason = "batch 11: e assigned without Lean's occursCheck: a term holding the metavariable itself makes the assignment fail (malformed) where Lean searches again"
+
+[[fault]]
+id = "b11-coe-placeholder-synthetic"
+file = "src/front/coerce.fs"
+old = '''  swap mv-opaque lf-mvar-new lf-elab-meta ok-then? 0= if nip exit then'''
+new = '''  swap mv-synthetic lf-mvar-new lf-elab-meta ok-then? 0= if nip exit then'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "batch 11 fix (review M2): the postponed coercion's placeholder synthetic, not Lean's syntheticOpaque: isDefEq may assign it while it is pending"
+
+[[fault]]
+id = "b11-coe-resume-outside-context"
+file = "src/front/coerce.fs"
+old = '''  over ['] co-resume swap lf-mctx-view lf-with-mvar ;'''
+new = '''  co-resume ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "batch 11 fix (review M1): the coercion resumed in the context in force, not in its metavariable's (Lean's withContext): the search again sees another local context"
 
 # ---- front/elab-pending.fs: the pending coercion entries, their dispatch and report
 [[fault]]
@@ -90,3 +106,11 @@ old = '''  ep-coes slab-clear 0 ep ep-base ! -1 lf-elab-at! lf-elab-error-reset 
 new = '''  0 ep ep-base ! -1 lf-elab-at! lf-elab-error-reset ;'''
 test = "$GFORTH tests/front/elab.fs"
 reason = "batch 11: the coercion entries kept past a fresh start: a later declaration's metavariable of the same number read as a coercion"
+
+[[fault]]
+id = "b11-coe-default-not-skipped"
+file = "src/front/elab-pending.fs"
+old = '''  ep-window-at 2@ over ep-coe-entry? if 2drop drop false outcome-ok exit then'''
+new = '''  ep-window-at 2@'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "batch 11 fix (review L2): default instances tried on a postponed coercion, which Lean's synthesizeUsingDefault passes by (.typeClass only): a coercion of a class type filled by a default instance"

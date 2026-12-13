@@ -103,28 +103,33 @@ require ./elab-pending.fs
 \ metavariable of the expected type, pending as e's coercion with the
 \ mismatch's code (elab-pending.fs's lf-elab-coe-pend), stands for e.
 : co-postpone ( e expected code -- mvar outcome )
-  >r mv-opaque lf-mvar-new lf-elab-meta ok-then? 0= if r> drop exit then
-  tuck swap r> lf-elab-coe-pend ok-or-none ;
+  swap mv-opaque lf-mvar-new lf-elab-meta ok-then? 0= if nip exit then
+  dup 2swap lf-elab-coe-pend ok-or-none ;
 
-\ ---- ensureHasType.
+\ ---- ensureHasType: the answer settled first (co-fit when isDefEq
+\ holds, else mkCoe's none or undef), the mismatch's code applied once.
+2 constant co-fit   \ beside synth.fs's lf-synth-some, -none and -undef
 : co-typed ( e expected -- e expected type outcome ) over lf-infer lf-elab-meta ;
 : co-fits ( e to from -- e to from flag outcome ) 2dup swap lf-elab-defeq lf-elab-meta ;
 \ mkCoe of e from its type to the expected one: the search's answer.
-: co-mk ( e to from -- e to answer outcome ) swap 2>r dup 2r@ co-none 2r> nip -rot ;
-\ e did not fit: none is the mismatch of code, undef the coercion
-\ postponed, its metavariable in e's place; a failure on the way stays.
-: co-unfit ( e to answer code -- e' outcome )
-  swap lf-synth-none = if nip lf-elab-fail else co-postpone then ;
-: co-coerced ( e to from code -- e' outcome )
-  >r co-mk ok-then? if r> co-unfit else nip r> drop then ;
-\ isDefEq's answer: e as it is when it fits, else the coercion.
-: co-fit? ( e to from flag code -- e' outcome )
-  swap if drop 2drop outcome-ok else co-coerced then ;
-: co-fitted ( e to from code -- e' outcome )
-  >r co-fits ok-then? if r> co-fit? else nip nip r> drop then ;
+: co-mk ( e to from -- e to answer outcome ) >r 2dup r> swap co-none ;
+: co-fit? ( e to from flag -- e to answer outcome )
+  if drop co-fit outcome-ok else co-mk then ;
+\ A failure on the way leaves -1 in the answer's place.
+: co-answer-of ( e to from -- e to answer outcome )
+  co-fits ok-then? if co-fit? else nip no-result then ;
+: co-settle ( e to -- e to answer outcome ) co-typed ['] co-answer-of ok-and ;
+\ e as it is when it fit; none is the mismatch of code, undef the
+\ coercion postponed, its metavariable in e's place.
+: co-applied ( e to answer code -- e' outcome )
+  swap dup co-fit = if 2drop drop outcome-ok exit then
+  lf-synth-none = if nip lf-elab-fail else co-postpone then ;
+\ A failure on the way stays, with e.
+: co-verdict ( e to answer outcome code -- e' outcome )
+  swap ok-then? if co-applied else nip nip then ;
 : lf-elab-ensure-as ( e expected code -- e outcome )
   over 0< if 2drop outcome-ok exit then
-  >r co-typed ok-then? if r> co-fitted else nip r> drop then ;
+  >r co-settle r> co-verdict ;
 : lf-elab-ensure ( e expected -- e outcome ) lfa-e-elab-mismatch lf-elab-ensure-as ;
 
 \ ---- The resumption of a postponed coercion (synthesizeSyntheticMVar's
@@ -132,23 +137,30 @@ require ./elab-pending.fs
 \ context: e's type defeq to the expected type at default transparency
 \ assigns e, unless e holds the metavariable (occursCheck); else mkCoe's
 \ search again, whose none and undef leave it pending (some: 131).
+\ The resumption gave up: its work items dropped, not filled, the outcome
+\ kept.
+: co-unfilled ( mvar e to from outcome -- false outcome ) nip nip nip nip false swap ;
 : co-again ( mvar e to from -- filled? outcome ) swap co-none nip nip false swap ;
 : co-occurs? ( mvar e to from -- mvar e to from flag outcome )
   2over lf-mvar-occurs? lf-elab-meta ;
 : co-assign ( mvar e to from -- filled? outcome )
-  co-occurs? ok-then? 0= if nip nip nip nip false swap exit then
+  co-occurs? ok-then? 0= if co-unfilled exit then
   if co-again else 2drop lf-mvar-assign lf-elab-meta true swap then ;
 : co-default-fits ( e to from -- e to from flag outcome )
   ['] co-fits lf-tr-default lf-meta-at ;
 : co-retried ( mvar e to from -- filled? outcome )
-  co-default-fits ok-then? 0= if nip nip nip nip false swap exit then
+  co-default-fits ok-then? 0= if co-unfilled exit then
   if co-assign else co-again then ;
+\ The expected type, instantiated, and e's (-1 for each not found).
+: co-types ( mvar e -- mvar e to from outcome )
+  over lf-mvar-type-instantiated lf-elab-meta
+  dup ok? if drop co-typed else no-result then ;
 : co-resume ( mvar e -- filled? outcome )
-  over lf-mvar-type-instantiated lf-elab-meta ok-then? 0= if nip nip false swap exit then
-  co-typed ok-then? if co-retried else nip nip nip false swap then ;
-: co-view ( mvar -- view ) lf-mvar-view 0= if lf-mctx-view then ;
+  co-types dup ok? if drop co-retried else co-unfilled then ;
+\ In ?c's local context (withContext); a term no live metavariable's
+\ in the current one, where co-resume refuses it.
 : co-resume-in ( mvar e -- filled? outcome )
-  over co-view ['] co-resume swap lf-with-view ;
+  over ['] co-resume swap lf-mctx-view lf-with-mvar ;
 ' co-resume-in is lf-elab-coe-resume
 
 base !   \ the BASE this file was loaded with

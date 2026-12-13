@@ -456,6 +456,12 @@ T{ 221 coe-pend lf-postpone-check lf-elab-synthesize lf-elab-error drop -> outco
 T{ 222 coe-pend lf-postpone-yes lf-elab-synthesize lf-elab-pending# lf-elab-error drop
    -> outcome-ok 1 0 }T
 T{ lf-postpone-partial lf-elab-synthesize lf-elab-pending# -> outcome-ok 1 }T
+\ ?c is synthetic opaque (TermElabM.lean:1309): isDefEq never assigns it.
+\ Once ?p is Nat.zero = Nat.zero, ?c and Eq.refl Nat.zero are defeq by
+\ proof irrelevance, ?c left unassigned (a synthetic one is assigned).
+T{ 222 coe-pend cc @ lf-mvar-kind drop mv-opaque = -> true }T
+T{ cp @ zz lf-mvar-assign cc @ refl0 lf-elab-defeq cc @ lf-mvar-value
+   -> outcome-ok true outcome-ok false }T
 \ Two left: the newest is reported (Lean's list order); with an older
 \ instance problem left too (OfNat ?α 0, no default instance), the
 \ coercion first, also for #check; that problem alone is 126, or none.
@@ -479,12 +485,28 @@ T{ lf-elab-reset tc-more lf-postpone-check lf-elab-synthesize lf-elab-pending# -
 \ resumed last.
 T{ lf-elab-reset 222 4 coe-more 7 lf-elab-at! tc-more lf-postpone-no lf-elab-synthesize drop
    lf-elab-error -> 222 4 }T
+\ Across a tactic's saved state (lf-elab-pending-keep, -kept): postponed
+\ in a branch that is undone (try, first), the window is as it was and
+\ nothing is reported, the entry left in ep-coes harmless (a declaration
+\ never makes a metavariable twice); kept, it stays pending and is reported.
+T{ lf-elab-reset lf-elab-pending-keep 222 4 coe-more true lf-elab-pending-kept
+   lf-postpone-no lf-elab-synthesize lf-elab-pending# ep-coes slab-count lf-elab-error drop
+   -> outcome-ok outcome-ok outcome-ok 0 1 0 }T
+T{ lf-elab-reset lf-elab-pending-keep 222 4 coe-more false lf-elab-pending-kept
+   lf-postpone-no lf-elab-synthesize lf-elab-error -> outcome-ok outcome-ok outcome-invalid 222 4 }T
 real-defaults
 \ A fresh start forgets the coercions (a new declaration's metavariables
 \ are numbered again).
 T{ 222 coe-pend ep-coes slab-count lf-elab-reset ep-coes slab-count -> 1 0 }T
-\ Default instances pass a coercion by (Lean's .typeClass case only).
-T{ 222 coe-pend 0 0 ep-default-entry -> false outcome-ok }T
+\ Default instances pass a coercion by (Lean's .typeClass case only): a
+\ coercion's metavariable of type OfNat Nat 0 stays open, where the
+\ data's default instance instOfNatNat (priority 100) fills an instance
+\ problem of the same type.
+: ofnat-nat ( -- t ) 0 0 u! s" OfNat" 1 cst nat app 0 nlit app ;
+T{ lf-elab-reset ofnat-nat mv-opaque lf-mvar-new drop cc ! cc @ refl0 222 lf-elab-coe-pend
+   100 0 ep-default-entry cc @ lf-mvar-value -> outcome-ok false outcome-ok false }T
+T{ lf-elab-reset ofnat-nat mv-synthetic lf-mvar-new drop cc ! cc @ lf-elab-pend
+   100 0 ep-default-entry cc @ lf-mvar-value nip -> outcome-ok true outcome-ok true }T
 \ The resumption alone (coerce.fs's co-resume-in through the hook): a
 \ term that is no live metavariable, refused; e holding ?c itself (the
 \ occurs check), the search again, stuck: pending; a type that is not
@@ -509,6 +531,24 @@ T{ lf-elab-reset zz opaque-of refl0 resumed -> true outcome-ok true }T
 : nat-lt-hole ( -- e ) s" Nat.lt" 0 cst zero app zero app mv-natural lf-mvar-new drop ;
 T{ lt-zz nat-lt-hole lf-infer drop ' lf-elab-defeq lf-tr-reducible lf-meta-at drop -> false }T
 T{ lf-elab-reset lt-zz opaque-of nat-lt-hole resumed-red -> true outcome-ok true }T
+\ In ?c's own local context (withContext, SyntheticMVars.lean:546): x :
+\ Nat a new local, ?p and Eq.refl x made in its view and the coercion
+\ postponed there; resumed outside it, the search runs again in ?c's view
+\ (a stand-in search notes the view in force), and once ?p is x = x the
+\ resumption assigns ?c := Eq.refl x.
+variable cx  variable cv  variable xv
+: coe-viewed ( type -- inst flag outcome ) lf-mctx-view cv ! coe-stuck ;
+: x-view ( -- view ) nat s" x" lfa-intern lf-binder-default lf-local-decl-new swap cx ! dup xv ! ;
+: x-pend ( -- ) prop0 opaque-of cp !  cx @ refl-nat cp @ 222 lf-elab-ensure-as drop cc ! ;
+: coe-pend-x ( -- ) lf-elab-reset ['] x-pend x-view lf-with-view 0 cv ! ;
+' coe-viewed is lf-meta-synth
+T{ coe-pend-x cc @ ep-coe-entry? cc @ lf-mvar-view drop xv @ = lf-mctx-view xv @ =
+   -> true true false }T
+T{ lf-postpone-yes lf-elab-synthesize lf-elab-pending# cv @ xv @ = -> outcome-ok 1 true }T
+T{ cp @ cx @ dup eq-nat lf-mvar-assign lf-postpone-no lf-elab-synthesize lf-elab-pending#
+   -> outcome-ok outcome-ok 0 }T
+T{ cc @ lf-mvar-value drop cx @ refl-nat same? -> true }T
+real-synth
 \ The hook before coerce.fs fills it: 131.
 T{ lf-elab-reset zero zero ep-coe-unported lf-elab-error drop -> false outcome-unsupported 131 }T
 \ Every refusal on the way (class 5): the postponement, then the

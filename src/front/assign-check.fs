@@ -74,7 +74,7 @@ end-structure
 : ac-x ( i -- x ) ac ac-xs @ cell-at@ ;
 : ac-xs? ( fvar -- flag ) false ac ac-n @ 0 ?do over i ac-x = or loop nip ;
 : ac-m ( -- mvar ) ac ac-target @ ;
-: ac-view ( mvar -- view ) lf-mvar-view 0= if lf-view-empty then ;
+: ac-view ( mvar -- view ) lf-view-empty lf-mvar-view-or ;
 \ ?n's context less the xi is a sub-prefix of ?m's (isSubPrefixOf with
 \ exceptFVars).
 : ac-prefix? ( mvar -- flag )
