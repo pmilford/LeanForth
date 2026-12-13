@@ -1,0 +1,92 @@
+# Planted faults of batch 11 (.claude/work/b11-architect.md): the postponed coercion (mkCoe's
+# undef, its resumption and its report); read with faults.toml as one list (scripts/mutants.py).
+
+# ---- front/coerce.fs: mkCoe's undef postpones, the resumption (SyntheticMVars.lean:545-560)
+[[fault]]
+id = "b11-coe-not-registered"
+file = "src/front/coerce.fs"
+old = '''  tuck swap r> lf-elab-coe-pend ok-or-none ;'''
+new = '''  nip r> drop outcome-ok ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "batch 11: the postponed coercion's metavariable made but not registered pending: never resumed nor reported, a hole left in the term"
+
+[[fault]]
+id = "b11-coe-resume-no-defeq"
+file = "src/front/coerce.fs"
+old = '''  if co-assign else co-again then ;'''
+new = '''  drop co-again ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "batch 11: the resumption skips isDefEq of e's type with the expected one: a coercion Lean resolves once the types agree reported as a mismatch"
+
+[[fault]]
+id = "b11-coe-resume-ambient"
+file = "src/front/coerce.fs"
+old = '''  ['] co-fits lf-tr-default lf-meta-at ;'''
+new = '''  co-fits ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "batch 11: the resumption's isDefEq at the caller's transparency, not Lean's withDefault: Nat.lt 0 0 against 0 < 0 under reducible left pending"
+
+[[fault]]
+id = "b11-coe-no-occurs-check"
+file = "src/front/coerce.fs"
+old = '''  if co-again else 2drop lf-mvar-assign lf-elab-meta true swap then ;'''
+new = '''  drop 2drop lf-mvar-assign lf-elab-meta true swap ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "batch 11: e assigned without Lean's occursCheck: a term holding the metavariable itself makes the assignment fail (malformed) where Lean searches again"
+
+# ---- front/elab-pending.fs: the pending coercion entries, their dispatch and report
+[[fault]]
+id = "b11-coe-dispatch-dropped"
+file = "src/front/elab-pending.fs"
+old = '''  dup ep-coe-of if nip ep-coe@ lf-elab-coe-resume else lf-elab-synth-core then ;'''
+new = '''  lf-elab-synth-core ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "batch 11: a postponed coercion resumed as an instance problem: its expected type searched as a class, failed to synthesize (125)"
+
+[[fault]]
+id = "b11-coe-stuck-as-126"
+file = "src/front/elab-pending.fs"
+old = '''  dup ep-reports? if ep-coe-left if nip ep-coe-stuck exit then then ep-stuck-tc ;'''
+new = '''  ep-stuck-tc ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "batch 11: a coercion still pending reported as a stuck instance problem (126), not as Lean's type mismatch (reportStuckSyntheticMVar's .coe)"
+
+[[fault]]
+id = "b11-coe-oldest-reported"
+file = "src/front/elab-pending.fs"
+old = '''  0 lf-elab-pending# ['] ep-window-coe? find-last-index ;'''
+new = '''  0 lf-elab-pending# ['] ep-window-coe? find-index ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "batch 11: of two pending coercions the oldest reported, where Lean's list puts the newest first"
+
+[[fault]]
+id = "b11-coe-check-silent"
+file = "src/front/elab-pending.fs"
+old = ''': ep-reports? ( mode -- flag ) lf-postpone-no lf-postpone-check between? ;'''
+new = ''': ep-reports? ( mode -- flag ) lf-postpone-no = ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "batch 11: #check's ignoreStuckTC taken to spare coercions too: a mismatch Lean reports passes"
+
+[[fault]]
+id = "b11-coe-code-lost"
+file = "src/front/elab-pending.fs"
+old = '''  ep-window-at 2@ lf-elab-at! ep-coe-of drop ep-coe epo-code @ lf-elab-fail ;'''
+new = '''  ep-window-at 2@ lf-elab-at! drop lfa-e-elab-mismatch lf-elab-fail ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "batch 11: the report's code not the coercion's: an argument's application type mismatch (222) printed as a term's (221)"
+
+[[fault]]
+id = "b11-coe-at-lost"
+file = "src/front/elab-pending.fs"
+old = '''  ep-window-at 2@ lf-elab-at! ep-coe-of drop ep-coe epo-code @ lf-elab-fail ;'''
+new = '''  ep-window-at 2@ drop ep-coe-of drop ep-coe epo-code @ lf-elab-fail ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "batch 11: the report at the last entry resumed, not at the coercion's syntax (Lean's withRef mvarDecl.stx)"
+
+[[fault]]
+id = "b11-coe-kept-at-reset"
+file = "src/front/elab-pending.fs"
+old = '''  ep-coes slab-clear 0 ep ep-base ! -1 lf-elab-at! lf-elab-error-reset ;'''
+new = '''  0 ep ep-base ! -1 lf-elab-at! lf-elab-error-reset ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "batch 11: the coercion entries kept past a fresh start: a later declaration's metavariable of the same number read as a coercion"

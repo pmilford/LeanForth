@@ -305,16 +305,24 @@ T{ s" axiom q3 Nat.zero end q3" nfails see-at -> 130 1 19 1 10 }T
 \ item 1b; TermElabM.lean:1294-1340, Meta/Coe.lean:259-278): the search
 \ for CoeT of the term itself. Its none is Lean's type mismatch, rejected:
 \ 221 for a value against the statement, 222 (Lean's application type
-\ mismatch) for an argument; found (expandCoe) and stuck (a postponed
-\ coercion) are 131, not ported. An expected type for which coerce? may
+\ mismatch) for an argument; found (expandCoe) is 131, not ported. Stuck
+\ postpones the coercion (batch 11; TermElabM.lean:1308-1311): still
+\ stuck when nothing may wait, it is the same mismatch, at the same
+\ place (reportStuckSyntheticMVar, SyntheticMVars.lean:304-310), after
+\ the search ran five times, as pinned Lean's did on batch 9's c-wrong
+\ (mkCoe and four resumptions). An expected type for which coerce? may
 \ do more than search (no proposition: a monad lift; a proposition whose
 \ whnfR is a pi: a coercion to a function): 131 whatever the search.
 : coe-code-of ( c-addr u xt -- code ) is lf-meta-synth nfails 2drop real-synth ;
 : m-val ( -- c-addr u ) s" theorem m1 Nat.zero Nat.zero = := Bool.true end m1" ;
 : m-arg ( -- c-addr u ) s" theorem m2 Nat.zero Nat.zero = := True.intro Eq.symm end m2" ;
 T{ m-val ' coe-none coe-code-of m-val ' coe-found coe-code-of m-val ' coe-stuck coe-code-of
-   -> 221 131 131 }T
-T{ m-arg ' coe-none coe-code-of m-arg ' coe-found coe-code-of -> 222 131 }T
+   -> 221 131 221 }T
+T{ m-arg ' coe-none coe-code-of m-arg ' coe-found coe-code-of m-arg ' coe-stuck coe-code-of
+   -> 222 131 222 }T
+: coe-at ( c-addr u xt -- line col ) is lf-meta-synth nfails rot drop real-synth ;
+T{ m-arg ' coe-stuck coe-at m-arg ' coe-none coe-at d= -> true }T
+T{ m-arg ' coe-stuck coes-run drop -> 222 5 }T
 \ mkCoe's CoeT problem holds e itself (coerceSimple?, Meta/Coe.lean:77-82;
 \ CoeDep instances read it): CoeT Bool Bool.true (Nat.zero = Nat.zero),
 \ never a fresh local (review of batch 10, L1).
@@ -422,6 +430,113 @@ T{ typed-hole swap et-ensure-type nip swap lf-mvar-value swap lf-sort?
 T{ prop0 ea-prop? type1 ea-prop? -> true outcome-ok false outcome-ok }T
 T{ sort-u 0 lf-level-mvar-assign drop ea-prop? -> true outcome-ok }T
 T{ prop0 mel-succ-sort? type1 mel-succ-sort? sort-u drop mel-succ-sort? -> false true false }T
+
+\ ---- 1, 6. A postponed coercion (batch 11, item 1; TermElabM.lean:
+\ 1308-1311, SyntheticMVars.lean:545-560 and 304-310). Against ?p, a
+\ synthetic opaque metavariable isDefEq leaves alone, Eq.refl Nat.zero
+\ meets a stuck search: a new metavariable ?c takes its place, pending.
+\ Once ?p is Nat.zero = Nat.zero (as a later step would make it), the
+\ resumption finds the types defeq at default transparency and assigns
+\ ?c := Eq.refl Nat.zero; still open when nothing may wait, the mismatch
+\ with its code, also for #check (ignoreStuckTC spares only instance
+\ problems); with postponing (and partial) it stays.
+variable cp  variable cc
+: refl0 ( -- t ) zero refl-nat ;
+: zz ( -- t ) zero zero eq-nat ;
+: coe-pend ( code -- )
+  lf-elab-reset prop0 mv-opaque lf-mvar-new drop cp !  ['] coe-stuck is lf-meta-synth
+  refl0 cp @ rot lf-elab-ensure-as drop cc ! ;
+T{ 222 coe-pend cc @ lf-mvar? cc @ refl0 = lf-elab-pending# cc @ ep-coe-entry? -> true false 1 true }T
+T{ cp @ zz lf-mvar-assign lf-postpone-no lf-elab-synthesize lf-elab-pending#
+   -> outcome-ok outcome-ok 0 }T
+T{ cc @ lf-mvar-value drop refl0 same? -> true }T
+T{ 222 coe-pend lf-postpone-no lf-elab-synthesize lf-elab-error drop lf-elab-pending#
+   -> outcome-invalid 222 1 }T
+T{ 221 coe-pend lf-postpone-check lf-elab-synthesize lf-elab-error drop -> outcome-invalid 221 }T
+T{ 222 coe-pend lf-postpone-yes lf-elab-synthesize lf-elab-pending# lf-elab-error drop
+   -> outcome-ok 1 0 }T
+T{ lf-postpone-partial lf-elab-synthesize lf-elab-pending# -> outcome-ok 1 }T
+\ Two left: the newest is reported (Lean's list order); with an older
+\ instance problem left too (OfNat ?α 0, no default instance), the
+\ coercion first, also for #check; that problem alone is 126, or none.
+: coe-more ( code pos -- )
+  lf-elab-at! prop0 mv-opaque lf-mvar-new drop refl0 swap rot lf-elab-ensure-as 2drop ;
+: tc-more ( -- )
+  level1 sort-of mv-natural lf-mvar-new drop 0 0 u! s" OfNat" 1 cst swap app 0 nlit app
+  mv-synthetic lf-mvar-new drop lf-elab-pend drop ;
+T{ 221 coe-pend 222 9 coe-more lf-postpone-no lf-elab-synthesize drop lf-elab-error -> 222 9 }T
+\ The report is at the coercion's syntax, where it was made (withRef).
+T{ lf-elab-reset 222 6 coe-more 77 lf-elab-at! lf-postpone-no lf-elab-synthesize drop
+   lf-elab-error -> 222 6 }T
+' no-defaults is lf-elab-default-instances
+T{ lf-elab-reset tc-more 222 4 coe-more lf-postpone-no lf-elab-synthesize drop lf-elab-error
+   -> 222 4 }T
+T{ lf-elab-reset tc-more 221 4 coe-more lf-postpone-check lf-elab-synthesize drop
+   lf-elab-error drop -> 221 }T
+T{ lf-elab-reset tc-more lf-postpone-no lf-elab-synthesize drop lf-elab-error drop -> 126 }T
+T{ lf-elab-reset tc-more lf-postpone-check lf-elab-synthesize lf-elab-pending# -> outcome-ok 1 }T
+\ The coercion's own position, though an instance problem made later was
+\ resumed last.
+T{ lf-elab-reset 222 4 coe-more 7 lf-elab-at! tc-more lf-postpone-no lf-elab-synthesize drop
+   lf-elab-error -> 222 4 }T
+real-defaults
+\ A fresh start forgets the coercions (a new declaration's metavariables
+\ are numbered again).
+T{ 222 coe-pend ep-coes slab-count lf-elab-reset ep-coes slab-count -> 1 0 }T
+\ Default instances pass a coercion by (Lean's .typeClass case only).
+T{ 222 coe-pend 0 0 ep-default-entry -> false outcome-ok }T
+\ The resumption alone (coerce.fs's co-resume-in through the hook): a
+\ term that is no live metavariable, refused; e holding ?c itself (the
+\ occurs check), the search again, stuck: pending; a type that is not
+\ defeq, the search's none: pending, found: 131 (expandCoe); Nat.lt
+\ Nat.zero Nat.zero against Nat.zero < Nat.zero is defeq at default
+\ transparency (instLTNat unfolds), which the resumption uses whatever
+\ the caller's (Lean's withDefault), not at reducible (pinned Lean the
+\ same: false withReducible, true at default).
+: opaque-of ( type -- mvar ) mv-opaque lf-mvar-new drop ;
+: resumed ( mvar e -- filled? outcome assigned? ) over >r lf-elab-coe-resume r> ep-assigned? ;
+T{ lf-elab-reset zero refl0 lf-elab-coe-resume lf-elab-error drop -> false outcome-invalid 76 }T
+T{ lf-elab-reset zz opaque-of dup resumed -> false outcome-ok false }T
+' coe-none is lf-meta-synth
+T{ lf-elab-reset zz opaque-of s" Bool.true" 0 cst resumed -> false outcome-ok false }T
+' coe-found is lf-meta-synth
+T{ lf-elab-reset zz opaque-of s" Bool.true" 0 cst resumed lf-elab-error drop
+   -> false outcome-unsupported false 131 }T
+real-synth
+T{ lf-elab-reset zz opaque-of refl0 resumed -> true outcome-ok true }T
+: resumed-red ( mvar e -- filled? outcome assigned? ) ['] resumed lf-tr-reducible lf-meta-at ;
+: lt-zz ( -- t ) 0 0 u! s" LT.lt" 1 cst nat app s" instLTNat" 0 cst app zero app zero app ;
+: nat-lt-hole ( -- e ) s" Nat.lt" 0 cst zero app zero app mv-natural lf-mvar-new drop ;
+T{ lt-zz nat-lt-hole lf-infer drop ' lf-elab-defeq lf-tr-reducible lf-meta-at drop -> false }T
+T{ lf-elab-reset lt-zz opaque-of nat-lt-hole resumed-red -> true outcome-ok true }T
+\ The hook before coerce.fs fills it: 131.
+T{ lf-elab-reset zero zero ep-coe-unported lf-elab-error drop -> false outcome-unsupported 131 }T
+\ Every refusal on the way (class 5): the postponement, then the
+\ resumption assigning e and the one that searches again, with the term
+\ store full at each request in turn (sharing off), each heap
+\ allocation refused in turn (the slabs given back first) and each
+\ slab of the entries with room for j units: full, or the answer, never
+\ another one.
+: postponed ( e -- n outcome )
+  lf-elab-pending-reset cp @ 222 lf-elab-ensure-as nip lf-elab-pending# swap ;
+variable ct
+: resumes ( e -- filled? outcome )
+  lf-elab-pending-reset ct @ mv-opaque lf-mvar-new ok-then? 0= if nip false swap exit then
+  swap lf-elab-coe-resume ;
+: coe-slabs ( -- ) ep-coes sweep-slab-anew ep-pending sweep-slab-anew ;
+' coe-stuck is lf-meta-synth
+lf-elab-reset prop0 opaque-of cp !  zz ct !
+T{ refl0 ' postponed room-sweep swept? refl0 ' resumes room-sweep swept? -> true true }T
+T{ s" Bool.true" 0 cst ' resumes room-sweep swept? -> true }T
+' coe-slabs sweep-slabs-xt !
+T{ refl0 ' postponed heap-sweep swept? refl0 ' resumes heap-sweep swept? -> true true }T
+T{ s" Bool.true" 0 cst ' resumes heap-sweep swept? -> true }T
+' noop sweep-slabs-xt !
+' ep-coes sweep-slab-xt !
+T{ refl0 ' postponed slab-sweep swept? -> true }T
+' ep-pending sweep-slab-xt !
+T{ refl0 ' postponed slab-sweep swept? -> true }T
+real-synth
 
 \ ---- 2. Malformed and unknown: a variable no parameter gives; a name
 \ the library lacks is the reader's (error 1, before elaboration); the

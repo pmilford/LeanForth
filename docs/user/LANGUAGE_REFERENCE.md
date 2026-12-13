@@ -1985,7 +1985,14 @@ refused as anywhere else, with 96 (type mismatch) or, where Lean would
 first try a coercion, with Lean's type mismatch when a proposition is
 expected and no coercion exists (221, or 222 for an argument: exit 4,
 rejected; batch 10), else 131 "not supported yet: a coercion" (exit 2,
-not accepted). A run stops at a file's first error: no later theorem of
+not accepted). When the search cannot tell yet, because a type still
+holds a metavariable (`h2 h1 Nat.le_trans by-have:= k` with `h1 : a ≤ b`
+and `h2 : b ≤ c` swapped, where `h1` meets `c ≤ ?m`), the coercion waits
+as in Lean: it is tried again whenever the other waiting problems are,
+first by unifying the two types at default transparency, and when it is
+still open at the end, LeanForth gives Lean's type mismatch, 222 for an
+argument, 221 for a term (exit 4, rejected; batch 11,
+`tests/front/simp-init-cases/w_coe_postponed.lf`). A run stops at a file's first error: no later theorem of
 the file is reported, and the library's declarations print before the
 file's own theorems. A block is a group of tactics that works on part
 of the proof. A brace `{ ... }` closes itself; a block a `by-` word opens

@@ -5,7 +5,8 @@
 \ Extra.lean:232-240) ask. Untrusted front end; LeanForth-specific. No
 \ coercion is inserted (expandCoe is not ported: 131, plan FE4); the
 \ search's answer none, which Lean turns into a type mismatch, is
-\ answered as Lean's, rejected.
+\ answered as Lean's, rejected; its undef postpones the coercion as
+\ Lean's does (batch 11), resumed with the pending instance problems.
 \
 \ lf-coe-has ( from to -- code outcome ): hasCoe from to, with CoeT in
 \   the environment (else lf-synth-none at once, as Lean): in a new local
@@ -22,14 +23,25 @@
 \   e itself when expected is a proposition (m α : Prop is no monad's, so
 \   coerceMonadLift? gives none) whose whnfR is no pi (no
 \   coerceToFunction?); its none is Lean's type mismatch, code (rejected).
-\   Some (expandCoe), undef (a postponed coercion, .coe), another
-\   expected type and an input without CoeT: 131, not supported yet; a
-\   failure of the search: its own refusal. binop%'s applyCoe asks no
+\   Its undef (TermElabM.lean:1308-1311) is a postponed coercion: a new
+\   synthetic opaque metavariable of the expected type, registered
+\   pending with e and code (elab-pending.fs's lf-elab-coe-pend), is the
+\   result in e's place. Some (expandCoe), another expected type and an
+\   input without CoeT: 131, not supported yet; a failure of the search:
+\   its own refusal. binop%'s applyCoe asks no
 \   mkCoe here: a leaf of another type than the max type needs a coercion
 \   analyze found, which elab-term.fs refuses there (131).
 \   lf-elab-ensure ( e expected -- e outcome ) with
 \   Lean's "Type mismatch" (an argument's is "Application type mismatch":
 \   elab-app.fs's ensureArgType). expected -1: none, ok.
+\ The resumption fills elab-pending.fs's hook lf-elab-coe-resume ( mvar e
+\   -- filled? outcome ) (SyntheticMVars.lean:545-560), in the
+\   metavariable's local context (withContext): when e's type is defeq to
+\   the expected type at default transparency and e does not hold the
+\   metavariable, it is assigned e (true); else mkCoe's search again, its
+\   none or undef false (still pending), some 131. One still pending when
+\   nothing may wait is reported there with its code (221, 222), as
+\   Lean's reportStuckSyntheticMVar.
 \
 \ Example (tests/front/elab.fs): a Nat where a proposition is expected,
 \ in Init: e's type Nat, expected True, no coercion: 221, rejected.
@@ -76,30 +88,65 @@ require ./elab-pending.fs
 : co-simple? ( to -- flag outcome )
   dup lf-meta-is-prop ok-then? 0= if nip false swap exit then
   if co-no-fun? else drop false outcome-ok then ;
-\ mkCoe's answer, ok for none (Lean's mismatch to come), else its failure.
-: co-answer ( answer -- outcome )
-  lf-synth-none = if outcome-ok else lfa-e-elab-coercion lf-elab-fail then ;
-: co-search ( e from to -- outcome ) ['] co-of 3 co-asked ok-then? if co-answer then ;
+\ mkCoe's answer, ok for none (Lean's mismatch to come) and undef (the
+\ coercion postponed); some is 131 (expandCoe not ported).
+: co-answer ( answer -- answer outcome )
+  dup lf-synth-some = if lfa-e-elab-coercion lf-elab-fail else outcome-ok then ;
+: co-search ( e from to -- answer outcome )
+  ['] co-of 3 co-asked ok-then? if co-answer else no-result then ;
 \ An input without CoeT (a slice; Init's prelude has it) cannot search: 131.
-: co-none ( e from to -- outcome )
-  dup co-simple? lf-elab-meta ok-then? 0= if nip nip nip exit then
-  lf-coe-t? and if co-search else 2drop drop lfa-e-elab-coercion lf-elab-fail then ;
-\ None is the mismatch of code; a failure stays.
-: co-mismatch ( outcome code -- outcome ) over ok? if nip lf-elab-fail else drop then ;
+: co-none ( e from to -- answer outcome )
+  dup co-simple? lf-elab-meta ok-then? 0= if nip nip nip no-result exit then
+  lf-coe-t? and if co-search exit then
+  2drop drop lfa-e-elab-coercion lf-elab-fail no-result ;
+\ mkCoe's undef (TermElabM.lean:1308-1311): a new synthetic opaque
+\ metavariable of the expected type, pending as e's coercion with the
+\ mismatch's code (elab-pending.fs's lf-elab-coe-pend), stands for e.
+: co-postpone ( e expected code -- mvar outcome )
+  >r mv-opaque lf-mvar-new lf-elab-meta ok-then? 0= if r> drop exit then
+  tuck swap r> lf-elab-coe-pend ok-or-none ;
 
 \ ---- ensureHasType.
 : co-typed ( e expected -- e expected type outcome ) over lf-infer lf-elab-meta ;
 : co-fits ( e to from -- e to from flag outcome ) 2dup swap lf-elab-defeq lf-elab-meta ;
-\ e checked against expected: fits? true when its type is defeq; else
-\ mkCoe's outcome (co-none's) or the failure on the way.
-: co-checked ( e expected -- e outcome fits? )
-  co-typed ok-then? 0= if nip false exit then
-  co-fits ok-then? 0= if nip nip false exit then
-  if 2drop outcome-ok true else swap 2>r dup 2r> co-none false then ;
-\ The mismatch's code when e did not fit, else 0 (no code is 0).
-: co-verdict ( outcome fits? code -- outcome ) swap 0= and ?dup if co-mismatch then ;
+\ mkCoe of e from its type to the expected one: the search's answer.
+: co-mk ( e to from -- e to answer outcome ) swap 2>r dup 2r@ co-none 2r> nip -rot ;
+\ e did not fit: none is the mismatch of code, undef the coercion
+\ postponed, its metavariable in e's place; a failure on the way stays.
+: co-unfit ( e to answer code -- e' outcome )
+  swap lf-synth-none = if nip lf-elab-fail else co-postpone then ;
+: co-coerced ( e to from code -- e' outcome )
+  >r co-mk ok-then? if r> co-unfit else nip r> drop then ;
+: co-fitted ( e to from code -- e' outcome )
+  >r co-fits ok-then? 0= if nip nip r> drop exit then
+  if 2drop r> drop outcome-ok else r> co-coerced then ;
 : lf-elab-ensure-as ( e expected code -- e outcome )
-  over 0< if 2drop outcome-ok exit then >r co-checked r> co-verdict ;
+  over 0< if 2drop outcome-ok exit then
+  >r co-typed ok-then? if r> co-fitted else nip r> drop then ;
 : lf-elab-ensure ( e expected -- e outcome ) lfa-e-elab-mismatch lf-elab-ensure-as ;
+
+\ ---- The resumption of a postponed coercion (synthesizeSyntheticMVar's
+\ .coe, SyntheticMVars.lean:545-560), in its metavariable's local
+\ context: e's type defeq to the expected type at default transparency
+\ assigns e, unless e holds the metavariable (occursCheck); else mkCoe's
+\ search again, whose none and undef leave it pending (some: 131).
+: co-again ( mvar e to from -- filled? outcome ) swap co-none nip nip false swap ;
+: co-occurs? ( mvar e to from -- mvar e to from flag outcome )
+  2over lf-mvar-occurs? lf-elab-meta ;
+: co-assign ( mvar e to from -- filled? outcome )
+  co-occurs? ok-then? 0= if nip nip nip nip false swap exit then
+  if co-again else 2drop lf-mvar-assign lf-elab-meta true swap then ;
+: co-default-fits ( e to from -- e to from flag outcome )
+  ['] co-fits lf-tr-default lf-meta-at ;
+: co-retried ( mvar e to from -- filled? outcome )
+  co-default-fits ok-then? 0= if nip nip nip nip false swap exit then
+  if co-assign else co-again then ;
+: co-resume ( mvar e -- filled? outcome )
+  over lf-mvar-type-instantiated lf-elab-meta ok-then? 0= if nip nip false swap exit then
+  co-typed ok-then? if co-retried else nip nip nip false swap then ;
+: co-view ( mvar -- view ) lf-mvar-view 0= if lf-mctx-view then ;
+: co-resume-in ( mvar e -- filled? outcome )
+  over co-view ['] co-resume swap lf-with-view ;
+' co-resume-in is lf-elab-coe-resume
 
 base !   \ the BASE this file was loaded with

@@ -377,4 +377,8 @@ data).
     `a + ?k = c - b` stopped with 139 and `have hd : c - b = d + a :=
     Nat.sub_eq_of_eq_add hd.symm` with 131 (a coercion), exit 2, where
     Lean refuses with "Type mismatch"; the twins kept use mutations both
-    refuse.
+    refuse. Batch 11 (2026-12-13), on Init's format-4.3 data: that `have`
+    (`c b - d a + = hd Eq.symm Nat.sub_eq_of_eq_add by-have: hd`) is
+    refused with 222, exit 4, and pinned Lean with "Application type
+    mismatch" at `hd` in `Eq.symm hd`, the same error; a coercion still
+    waiting on a metavariable at the end is that error too now (batch 11).

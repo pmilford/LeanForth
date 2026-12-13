@@ -36,6 +36,14 @@
 \   priority, again). Without elaboration data default instances are unknown
 \   (139). The recursion runs as lib/frame.fs steps on heap stacks, no host
 \   recursion.
+\ - Postponed coercions (Lean's .coe kind; batch 11): lf-elab-coe-pend
+\   ( mvar e code -- outcome ) registers coerce.fs's metavariable for e,
+\   pending at the current position, with the code of its mismatch (221,
+\   222); the step resumes it through the hook lf-elab-coe-resume ( mvar e
+\   -- filled? outcome ), which coerce.fs fills (until then 131); default
+\   instances pass it by; left with postponement off (and for #check) it is
+\   reported before any instance problem, the newest first, with its code
+\   at its position (reportStuckSyntheticMVar, SyntheticMVars.lean:304).
 \ - lf-elab-synth-core ( mvar -- flag outcome ), synthesizeInstMVarCore:
 \   the type instantiated, trySynthInstance (synth.fs's lf-try-synth,
 \   through defeq.fs's hook lf-meta-synth; undef, the stuck signal, is
@@ -103,7 +111,7 @@
 \ the kernel's check of a finished term decides anything.
 \ State: the record ep (window, position, first error, trace switch, the
 \ priorities' sorter), the frames ep-frames and the slabs ep-pending,
-\ ep-scratch, ep-prios, ep-defs, ep-goals, ep-bs, ep-cs and ep-trace, in
+\ ep-scratch, ep-prios, ep-defs, ep-goals, ep-bs, ep-cs, ep-coes and ep-trace, in
 \ the checker context (ADR 0009); lf-elab-pending-reset empties them.
 \ Loads in decimal whatever BASE is, then restores it.
 
@@ -111,6 +119,7 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 require ../lib/lib.fs
 require ../lib/sort.fs
 require ../lib/bounds.fs
+require ../lib/find.fs
 require ../core/terms.fs
 require ../core/levels.fs
 require ../core/names.fs
@@ -186,6 +195,12 @@ begin-structure /epc   \ synthesizePending on a list of metavariables
   field: epc-i         \ the next to try a default instance on
 end-structure
 /epc context-slab: ep-cs
+begin-structure /epo   \ a postponed coercion (Lean's SyntheticMVarKind.coe)
+  field: epo-mvar      \ its metavariable, pending in e's place
+  field: epo-e         \ the term to coerce
+  field: epo-code      \ its mismatch's code when it stays (221, 222)
+end-structure
+/epo context-slab: ep-coes   \ append-only: a metavariable is never made twice
 
 \ ---- The trace.
 : lf-elab-trace! ( flag -- ) ep ep-tracing ! ;
@@ -303,6 +318,22 @@ defer lf-elab-default-instances ( class -- addr n outcome )
 \ Entry k of the window taken out, the later ones moved down.
 : ep-remove ( k -- ) ep ep-base @ + ep-pending slab-remove ;
 
+\ ---- Postponed coercions (mkCoe's undef, TermElabM.lean:1308-1311),
+\ pending among the instance problems; coerce.fs resumes them through
+\ lf-elab-coe-resume ( mvar e -- filled? outcome ).
+defer lf-elab-coe-resume ( mvar e -- filled? outcome )
+: ep-coe-unported ( mvar e -- filled? outcome )
+  2drop false lfa-e-elab-coercion lf-elab-fail ;
+' ep-coe-unported is lf-elab-coe-resume
+: ep-coe ( i -- addr ) ep-coes slab-at ;
+: ep-coe? ( mvar k -- mvar flag ) ep-coe epo-mvar @ over = ;
+: ep-coe-of ( mvar -- i true | false ) ep-coes slab-count ['] ep-coe? find-index ;
+: ep-coe-entry? ( mvar -- flag ) ep-coe-of dup if nip then ;
+: ep-coe@ ( i -- mvar e ) ep-coe cell-pair@ ;   \ epo-mvar, then epo-e
+: lf-elab-coe-pend ( mvar e code -- outcome )
+  ep-coes slab-claim-one ok-then? 0= if nip nip nip exit then
+  tuck epo-code ! tuck epo-e ! over swap epo-mvar ! lf-elab-pend ;
+
 \ ---- synthesizeInstMVarCore over trySynthInstance's answer (synth.fs's
 \ lf-synth-some, lf-synth-none, lf-synth-undef: the stuck signal). A
 \ failed search records its own code when it set one of that outcome.
@@ -365,8 +396,12 @@ defer lf-elab-default-instances ( class -- addr n outcome )
 \ An entry resumed (at its syntax's position): kept when not filled.
 : ep-keep ( mvar pos filled? -- outcome )
   if 2drop outcome-ok else ep-scratch slab-2push then ;
+\ synthesizeSyntheticMVar by the entry's kind: a postponed coercion's
+\ resumption, else synthesizeInstMVarCore.
+: ep-entry-core ( mvar -- flag outcome )
+  dup ep-coe-of if nip ep-coe@ lf-elab-coe-resume else lf-elab-synth-core then ;
 : ep-try-entry ( mvar pos -- outcome )
-  dup lf-elab-at! over lf-elab-synth-core ok-then? 0= if nip nip exit then
+  dup lf-elab-at! over ep-entry-core ok-then? 0= if nip nip exit then
   >r over r> ep-resumed. ep-keep ;
 : ep-resume ( first k -- first outcome ) over + ep-scratch-at 2@ ep-try-entry ;
 : ep-resume-all ( first n -- first n outcome ) 2dup ['] ep-resume ok-each nip ;
@@ -576,7 +611,10 @@ is ep-c-call
 \ pass of its own on ep-frames), taken out of the window.
 : ep-frames-ready ( -- frames ) ep-frames lf-elab-frames-ready ;
 : ep-pass ( m only -- flag outcome ) ep-frames-ready ['] ep-b-call frame-through drop ;
-: ep-default-entry ( prio k -- flag outcome ) ep-window-at 2@ lf-elab-at! swap ep-pass ;
+\ Only instance problems take default instances (Lean's .typeClass case).
+: ep-default-entry ( prio k -- flag outcome )
+  ep-window-at 2@ over ep-coe-entry? if 2drop drop false outcome-ok exit then
+  lf-elab-at! swap ep-pass ;
 : lf-elab-settled? ( flag outcome -- flag outcome stop? ) 2dup ok? 0= or ;
 : ep-some-prio ( prio -- flag outcome )
   0 begin dup lf-elab-pending# < while
@@ -598,8 +636,21 @@ is ep-c-call
   ep-step lf-elab-settled? if rot drop exit then 2drop
   lf-postpone-yes = if false outcome-ok else ep-later then ;
 : ep-oldest-at ( -- ) 0 ep-window-at @ lf-elab-at! ;
-: ep-stuck ( mode -- outcome )
+\ reportStuckSyntheticMVars (:322-362), also for #check (ignoreStuckTC
+\ leaves only instance problems): a postponed coercion first, the newest
+\ (Lean's list order; every other kind sorts before instance problems),
+\ its mismatch at its syntax (:304-310); else the oldest instance
+\ problem's 126, with postponement off.
+: ep-window-coe? ( x k -- x flag ) ep-window-at 2@ drop ep-coe-entry? ;
+: ep-coe-left ( -- k true | false )
+  0 lf-elab-pending# ['] ep-window-coe? find-last-index ;
+: ep-coe-stuck ( k -- outcome )
+  ep-window-at 2@ lf-elab-at! ep-coe-of drop ep-coe epo-code @ lf-elab-fail ;
+: ep-reports? ( mode -- flag ) lf-postpone-no lf-postpone-check between? ;
+: ep-stuck-tc ( mode -- outcome )
   lf-postpone-no = if ep-oldest-at lfa-e-elab-stuck lf-elab-fail else outcome-ok then ;
+: ep-stuck ( mode -- outcome )
+  dup ep-reports? if ep-coe-left if nip ep-coe-stuck exit then then ep-stuck-tc ;
 : ep-loop ( mode -- outcome )
   begin lf-elab-pending# while
     dup ep-rounds ok-then2? 0= if exit then 0= if ep-stuck exit then
@@ -643,7 +694,7 @@ is ep-c-call
 : lf-elab-pending-reset ( -- )
   ep-pending slab-clear ep-scratch slab-clear ep-defs slab-clear
   ep-goals slab-clear ep-bs slab-clear ep-cs slab-clear ep-trace slab-clear
-  0 ep ep-base ! -1 lf-elab-at! lf-elab-error-reset ;
+  ep-coes slab-clear 0 ep ep-base ! -1 lf-elab-at! lf-elab-error-reset ;
 ' lf-elab-pending-reset context-setup
 
 base !   \ the BASE this file was loaded with

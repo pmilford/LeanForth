@@ -64,24 +64,24 @@ reason = "batch 10, review L4: a later record's digest not compared with the lis
 [[fault]]
 id = "b10-coe-search-local"
 file = "src/front/coerce.fs"
-old = ''': co-search ( e from to -- outcome ) ['] co-of 3 co-asked ok-then? if co-answer then ;'''
-new = ''': co-search ( e from to -- outcome ) rot drop ['] co-local 2 co-asked ok-then? if co-answer then ;'''
+old = '''  ['] co-of 3 co-asked ok-then? if co-answer else no-result then ;'''
+new = '''  rot drop ['] co-local 2 co-asked ok-then? if co-answer else no-result then ;'''
 test = "$GFORTH tests/front/elab.fs"
 reason = "batch 10, review L1: the CoeT search asked about a fresh local, not e itself (Lean's coerceSimple? asks CoeT eType e expectedType; CoeDep instances read e)"
 
 [[fault]]
 id = "b10-coe-none-as-131"
 file = "src/front/coerce.fs"
-old = '''  lf-synth-none = if outcome-ok else lfa-e-elab-coercion lf-elab-fail then ;'''
-new = '''  drop lfa-e-elab-coercion lf-elab-fail ;'''
+old = '''  dup lf-synth-some = if lfa-e-elab-coercion lf-elab-fail else outcome-ok then ;'''
+new = '''  dup lf-synth-undef = if outcome-ok else lfa-e-elab-coercion lf-elab-fail then ;'''
 test = "$GFORTH tests/front/elab.fs"
 reason = "batch 10: the CoeT search's none left at 131 (not supported yet) where Lean reports its type mismatch"
 
 [[fault]]
 id = "b10-coe-found-as-mismatch"
 file = "src/front/coerce.fs"
-old = '''  lf-synth-none = if outcome-ok else lfa-e-elab-coercion lf-elab-fail then ;'''
-new = '''  drop outcome-ok ;'''
+old = '''  dup lf-synth-some = if lfa-e-elab-coercion lf-elab-fail else outcome-ok then ;'''
+new = '''  outcome-ok ;'''
 test = "$GFORTH tests/front/elab.fs"
 reason = "batch 10: a coercion the search found (Lean's expandCoe, which LeanForth does not port) reported as a mismatch: a text Lean accepts rejected"
 
@@ -112,8 +112,8 @@ reason = "batch 10: an argument's mismatch reported as the whole term's (221), w
 [[fault]]
 id = "b10-coe-stuck-as-none"
 file = "src/front/coerce.fs"
-old = '''  lf-synth-none = if outcome-ok else lfa-e-elab-coercion lf-elab-fail then ;'''
-new = '''  lf-synth-some <> if outcome-ok else lfa-e-elab-coercion lf-elab-fail then ;'''
+old = '''  dup lf-synth-some = if lfa-e-elab-coercion lf-elab-fail else outcome-ok then ;'''
+new = '''  dup lf-synth-undef = if drop lf-synth-none then dup lf-synth-some = if lfa-e-elab-coercion lf-elab-fail else outcome-ok then ;'''
 test = "$GFORTH tests/front/elab.fs"
 reason = "batch 10: a stuck search (Lean's undef: a postponed coercion) read as none, a mismatch claimed where Lean waits"
 
@@ -177,8 +177,8 @@ reason = "batch 10: the block opened for the | alternatives without the generali
 [[fault]]
 id = "b10-coe-searched-without-coet"
 file = "src/front/coerce.fs"
-old = '''  lf-coe-t? and if co-search else 2drop drop lfa-e-elab-coercion lf-elab-fail then ;'''
-new = '''  if co-search else 2drop drop lfa-e-elab-coercion lf-elab-fail then ;'''
+old = '''  lf-coe-t? and if co-search exit then'''
+new = '''  if co-search exit then'''
 test = "$GFORTH tests/front/tactics/batch-small-2/test.fs"
 reason = "batch 10: mkCoe's search run on an input without CoeT: its constant names nothing and the text is refused as malformed (76, exit 4) where it is not supported (131)"
 
