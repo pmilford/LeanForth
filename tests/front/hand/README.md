@@ -313,7 +313,7 @@ Lean accepts each; the LeanForth translation of 1-4, 7 and 8 was run on
 2026-12-12 and stops with the code given). Gap 7 is closed by batch 10;
 gap 8's text no longer stops. Gaps 1, 3 and 10 are closed
 by batch 9, task A, gap 2 by task B; gap 4 by batch 11 (with format-4.3
-data).
+data); gap 5 by batch 12 (with format-4.4 data).
 
 1. **rw with an `↔` rule** (was error 99 at `by-rw[`): Lean's
    `MVarId.rewrite` rewrites with `propext h` (Rewrite.lean:96-100).
@@ -344,7 +344,14 @@ data).
 5. **rw's closing `try (with_reducible rfl)` on a goal with an open
    metavariable** stops (error 93) where Lean's rfl fails and is undone:
    `apply Nat.not_lt_zero` then `rw [..] at h` (add_lt_of_lt_sub until
-   batch 11, above, whose text no longer meets it).
+   batch 11, above, whose text no longer meets it). Closed by batch 12 on
+   format-4.4 data, which lists Lean's `@[refl]` lemmas: rfl on `?n < 0`
+   fails with Lean's error 529 (no `@[refl]` lemma for `LT.lt`), which
+   rw's `try` undoes (`tests/front/simp-init-cases/not_lt_zero_rw.lf`, the
+   text of `apply Nat.not_lt_zero` without `a`, its term compared with
+   pinned Lean's by the Init harness); with older data, still 93. The hand
+   text is Lean's own already (`apply Nat.not_lt_zero a`), so it does not
+   change.
 6. **An instance problem of function type** (error 117), such as
    `DecidablePred` under `List.decidableBEx`:
    `example {xs : List Nat} {p : Nat → Bool} : Decidable (∃ x ∈ xs, p x)
