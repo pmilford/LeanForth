@@ -44,8 +44,6 @@ $85EB 16 lshift $CA6B or constant hash-m1
 $C2B2 16 lshift $AE35 or constant hash-m2
 $811C 16 lshift $9DC5 or constant fnv-basis
 16777619 constant fnv-prime
-1 40 lshift $1B3 or constant fnv64-prime   \ 1099511628211
-$CBF2 16 lshift $9CE4 or constant fnv64-high   \ the basis's high 32 bits
 : hash-mul ( h m -- h' ) * u32-mask and ;
 
 lf-lib set-current
@@ -64,10 +62,16 @@ lf-lib set-current
 : hash-bytes ( addr u -- h )
   fnv-basis -rot over + swap ?do i c@ xor fnv-prime hash-mul loop ;
 
-\ FNV-1a of 64 bits: its basis from 16-bit pieces (no literal of more
-\ than 31 bits), a product a cell's low 64 bits when fnv64?.
+\ FNV-1a of 64 bits: its prime and basis from 16-bit pieces (no literal
+\ of more than 31 bits), built on a host of 64-bit cells alone (a shift
+\ past a cell's width is ambiguous, Forth-2012 LSHIFT), 0 elsewhere; a
+\ product is a cell's low 64 bits.
 cell-bits 64 = constant fnv64?
-fnv64-high 16 lshift $8422 or 16 lshift $2325 or constant fnv64-start ( -- h )
+lf-lib-private set-current
+fnv64? [if] 1 40 lshift $1B3 or [else] 0 [then] constant fnv64-prime   \ 1099511628211
+fnv64? [if] $CBF2 16 lshift $9CE4 or 32 lshift [else] 0 [then] constant fnv64-high
+lf-lib set-current
+fnv64? [if] fnv64-high $8422 16 lshift or $2325 or [else] 0 [then] constant fnv64-start
 \ The byte c (0 .. 255) mixed into the 64-bit hash h.
 : fnv64-step ( h c -- h' ) xor fnv64-prime * ;
 

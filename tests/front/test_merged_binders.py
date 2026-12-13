@@ -68,8 +68,12 @@ def member(**change):
 CASES = {
     "good": [record()],
     "two": [record(nodes=[480]), record(nodes=[484, 487])],
-    # The first record's digest decides whether the list is in force (batch 10).
+    # The first record's digest decides whether the list is in force; with it in force, a later
+    # one that differs is refused (54; batch 10, review L4).
     "two-digests": [record(nodes=[480]), record(nodes=[484, 487], digest=LIST["digest"] + 1)],
+    # Not in force (another expression count): a later digest is not compared.
+    "two-digests-off": [record(nodes=[480], exprs=LIST["exprs"] - 1),
+                        record(nodes=[484, 487], exprs=LIST["exprs"] - 1, digest=LIST["digest"] + 1)],
     "empty": [record(nodes=[])],
     "none": [],
     "incomplete": [record(complete=False)],
@@ -104,11 +108,13 @@ VERSIONS = {"in-4.2": ([record()], "4.2")}
 REPEAT = '{"const":{"name":1,"us":[]},"ie":506}'
 
 
-# Batch 10: a let (506), then a Pi over it (507, implicit) and a lambda over it (508); in the
-# tier the let spans two numbers, so 507 is the tier's 508 and 508 its 509.
+# Batch 10: a let (506), then a Pi over it (507, implicit), a lambda over it (508) and a string
+# literal (509, its code tag-str's: review of batch 10, L2); in the tier the let spans two
+# numbers, so 507 is the tier's 508, 508 its 509 and 509 its 510.
 LETS = ['{"ie":506,"letE":{"body":5,"name":4,"nondep":false,"type":1,"value":1}}',
         '{"forallE":{"binderInfo":"implicit","body":1,"name":4,"type":506},"ie":507}',
-        '{"ie":508,"lam":{"binderInfo":"default","body":5,"name":4,"type":506}}']
+        '{"ie":508,"lam":{"binderInfo":"default","body":5,"name":4,"type":506}}',
+        '{"ie":509,"strVal":"lf"}']
 
 
 def extended(name, added):
@@ -141,7 +147,7 @@ def repeats():
     lets, sha, digest = extended("lets", LETS)
     nodes = LIST["nodes"] + [507]
     for name, d in (("lets", digest), ("lets-digest", digest ^ 1), ("lets-wide", digest + 2 ** 64)):
-        body = record(nodes=nodes, exprs=LIST["exprs"] + 3, digest=d)
+        body = record(nodes=nodes, exprs=LIST["exprs"] + len(LETS), digest=d)
         lets.append((f"{name}.elab.ndjson", assemble([body], export=sha)))
     return texts + lets
 

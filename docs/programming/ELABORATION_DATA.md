@@ -1084,7 +1084,9 @@ first record, that the stage's tier is the export's image one record a node (bat
 of the tier's expression records in number order (a `letE` spans two numbers) counts them and folds their
 codes into the same FNV-1a digest (`src/lib/hash32.fs`'s `fnv64-step`). When the count is `exprs` and the
 digest the first record's, record `k` of the tier is export node `k`, on a run from the export and on a run
-from a snapshot alike; each listed index is then translated by a cursor that steps the records in that order.
+from a snapshot alike; each listed index is then translated by a cursor that steps the records in that order,
+and a later record whose digest is another is error 54 (review of batch 10, L4). This rests on the tier being
+filled in the export's order (the assumption `merged-binders.fs`'s header states).
 `lib-decode.fs` gives a decoded binder its own kind when the data is of format 4.3, read against that stage,
 every record complete, the list in force (count and digest; a 64-bit host; a stage that did not continue
 another's tier), and the binder's tier expression is one of the records walked and is not listed. Otherwise

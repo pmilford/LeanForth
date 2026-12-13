@@ -20,9 +20,10 @@
 \   generator walked had a node; nodes, the listed export expression
 \   indices, ascending across the records, at most 4096 a record. Records
 \   that disagree on exprs or complete, a node not above the one before
-\   it or not below exprs, or, when the list is in force, one that is no
-\   lambda or Pi are error 54; members are checked as elab-data.fs checks
-\   them (errors 10, 19, 22).
+\   it or not below exprs, or, when the list is in force, a later
+\   record's digest not the walk's or a node that is no lambda or Pi are
+\   error 54; members are checked as elab-data.fs checks them (errors 10,
+\   19, 22).
 \
 \ In force: when the first record is read, one walk of the stage's tier
 \ (import/stage.fs's exprs-walk; a letE spans two numbers) counts its
@@ -32,6 +33,17 @@
 \ snapshot run alike. Never on a 32-bit host, nor on a stage that
 \ continued another's tier. A listed index then becomes its tier record
 \ by a cursor that steps the records in number order.
+\
+\ The assumption (review of batch 10, I1): count and digest show that the
+\ codes (tag and binder kind) are the export's in order, not that the
+\ nodes are. That suffices because the data is bound to the export by
+\ its SHA-256 (from a snapshot too), a stage that continued no tier fills
+\ it in the export's order, one record a node (the export's Expr.eqv
+\ merges more than the tier does), and tier-save and tier-load keep the
+\ numbers. A reader that reordered the records (a parallel import, a
+\ compaction) could swap nodes of equal codes and pass: it needs a
+\ structural digest first. A listed binder then read as own is a
+\ different term, which the kernel checks, never an unsound theorem.
 \
 \ lf-merged-own? ( e stage -- flag ): whether the binder kind of the tier
 \ expression e of stage, a lambda or Pi, is Lean's own: data of format 4.3
@@ -81,9 +93,9 @@ end-structure
 
 \ ---- The record's steps ( value u -- outcome ), u its unit: 0 for the first.
 : mb-unfit ( -- outcome ) elab-e-merged elab-refuse ;
+: mb-fit ( flag -- outcome ) if outcome-ok else mb-unfit then ;
 \ A head member: the first record's kept at addr, a later one's the same.
-: mb-same ( x u addr -- outcome )
-  swap if @ = if outcome-ok else mb-unfit then else ! outcome-ok then ;
+: mb-same ( x u addr -- outcome ) swap if @ = mb-fit else ! outcome-ok then ;
 : mb-exprs! ( value u -- outcome )
   swap c" exprs" elab-member elab-u32
   ok-then? if swap mb mb-exprs mb-same else nip then ;
@@ -92,9 +104,15 @@ end-structure
   ok-then? if swap mb mb-whole mb-same else nip then ;
 : mb-exprs? ( n -- flag ) mb mb-exprs @ = ;
 \ The walk: a tier tag's code (export_simp.lean's exprCode: the export's
-\ tag times 4 plus a binder's kind; 44 for a tag no export node has).
-here 44 , 0 , 4 , 8 , 12 , 16 , 17 , 18 , 19 , 20 , 21 , 22 , 23 ,
-  24 , 24 , 36 , 28 , 32 , 44 , 44 , 40 , constant mb-codes
+\ tag times 4 plus a binder's kind; 44 for a tag no export node has),
+\ written at load from core/compact-exprs.fs's named tags.
+here tag-mdata 1+ cells allot constant mb-codes
+: mb-code! ( code tag -- ) cells mb-codes + ! ;
+: mb-kinds! ( code tag -- ) 4 0 do over i + over i + mb-code! loop 2drop ;
+44 0 mb-code!  0 tag-bvar mb-code!  4 tag-sort mb-code!  8 tag-const mb-code!
+12 tag-app mb-code!  16 tag-lam mb-kinds!  20 tag-pi mb-kinds!  36 tag-proj mb-code!
+24 tag-let mb-code!  24 tag-let-nondep mb-code!  44 tag-let-body mb-code!
+28 tag-nat mb-code!  32 tag-str mb-code!  40 tag-mdata mb-code!  44 tag-fvar mb-code!
 : mb-code ( e stage -- c ) stage-tier expr-tag@ cells mb-codes + @ ;
 : mb-mix ( e stage -- outcome )
   mb-code mb mb-sum tuck @ swap fnv64-step swap ! 1 mb mb-count +! outcome-ok ;
@@ -105,13 +123,17 @@ here 44 , 0 , 4 , 8 , 12 , 16 , 17 , 18 , 19 , 20 , 21 , 22 , 23 ,
 \ node k: their count and digest the data's (the digest at index), on a
 \ 64-bit host and a stage that continued no tier.
 : mb-may? ( -- flag ) fnv64? elab-read-stage stage-continued @ 0= and ;
+: mb-summed? ( index -- flag ) mb mb-sum @ u>decimal elab-natural= ;
 : mb-image? ( index -- flag )
   mb-may? 0= if drop false exit then elab-read-stage mb-walk
-  mb mb-sum @ u>decimal elab-natural= mb mb-count @ mb-exprs? and ;
+  mb-summed? mb mb-count @ mb-exprs? and ;
+\ A later record's digest, the list in force: the walk's (else 54).
+: mb-later ( index -- outcome )
+  mb mb-image @ if mb-summed? mb-fit else drop outcome-ok then ;
 \ The digest: a natural number; the first record's decides the image.
 : mb-digest ( value u -- outcome )
   swap c" digest" elab-member dup elab-natural? 0= if 2drop elab-malformed exit then
-  swap if drop outcome-ok exit then mb-image? mb mb-image ! outcome-ok ;
+  swap if mb-later exit then mb-image? mb mb-image ! outcome-ok ;
 : mb-next? ( n -- flag ) mb mb-last @ 1+ mb mb-exprs @ within ;
 : mb-binder? ( e -- flag ) elab-tier expr-tag@ binder-tag? ;
 \ The cursor moved on to export node n: its tier record.

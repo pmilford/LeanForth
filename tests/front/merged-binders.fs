@@ -59,7 +59,11 @@ T{ solo listed -> true false false false }T
 T{ 504 own? 505 own? -> false true }T   \ an application; BK.solo's value, a lambda
 \ One list in two records, and an empty one: every unlisted binder own.
 T{ fixture two solo listed -> outcome-ok true false false false }T
-T{ fixture two-digests solo listed -> outcome-ok true false false false }T   \ the first's digest
+\ In force by the first record's digest, a later one's that differs is
+\ refused (review of batch 10, L4); not in force (another expression
+\ count), a later digest is not compared.
+T{ fixture two-digests refused solo -> 54 3 true false }T
+T{ fixture two-digests-off solo -> outcome-ok false }T
 T{ fixture empty solo listed -> outcome-ok true true true true }T
 \ No list, a list not complete, one of another expression count, read
 \ against another stage: none own (the export's kinds, as before).
@@ -140,17 +144,18 @@ T{ pt tier-exprs cons-numbers 1 pre lf-merged-own? 503 pre-own? -> 507 false fal
 T{ elab-reset pre stage-free -> }T
 
 \ An export with a letE (batch 10; merged-binders/lets.ndjson: the
-\ fixture's export and a let 506, a Pi over it 507, listed, and a lambda
-\ over it 508). The let spans two tier numbers, so node 507 is the tier's
-\ 508 and 508 its 509: the list in force, 507 translated by the cursor,
+\ fixture's export and a let 506, a Pi over it 507, listed, a lambda
+\ over it 508 and a string literal 509, whose code the digest folds in).
+\ The let spans two tier numbers, so node 507 is the tier's 508, 508 its
+\ 509 and 509 its 510: the list in force, 507 translated by the cursor,
 \ 508 walked and own; another digest, or the right one plus 2^64: none.
 create lt /stage allot
 : lt-own? ( n -- flag ) lt export>expr lt lf-merged-own? ;
 : lt-read ( -- outcome ) 12 lt stage-init s" tests/front/merged-binders/lets.ndjson" lt stage-read ;
 T{ lt-read lt fixture-on lets -> outcome-ok outcome-ok outcome-ok }T
-T{ 506 lt export>expr 507 lt export>expr 508 lt export>expr -> 506 508 509 }T
+T{ 506 lt export>expr 507 lt export>expr 508 lt export>expr 509 lt export>expr -> 506 508 509 510 }T
 T{ 507 lt-own? 508 lt-own? 503 lt-own? 506 lt-own? 480 lt-own? -> false true true false false }T
-T{ mb-records slab-count 1- mb-records slab-at @ mb mb-bound @ -> 508 510 }T
+T{ mb-records slab-count 1- mb-records slab-at @ mb mb-bound @ -> 508 511 }T
 T{ lt fixture-on lets-digest 508 lt-own? 503 lt-own? -> outcome-ok false false }T
 T{ lt fixture-on lets-wide 508 lt-own? -> outcome-ok false }T
 \ The same from a snapshot: the stage sealed and its tier saved, loaded

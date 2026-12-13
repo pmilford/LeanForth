@@ -63,8 +63,8 @@ reason = "review of batch 8, M1 (batch 10's walk): a list used on a stage whose 
 [[fault]]
 id = "b8-merged-tier-count"
 file = "src/front/merged-binders.fs"
-old = '''  mb mb-sum @ u>decimal elab-natural= mb mb-count @ mb-exprs? and ;'''
-new = '''  mb mb-sum @ u>decimal elab-natural= ;'''
+old = '''  mb-summed? mb mb-count @ mb-exprs? and ;'''
+new = '''  mb-summed? ;'''
 test = "$GFORTH tests/front/merged-binders.fs"
 reason = "review of batch 8, L1 (batch 10's walk): a list used when the tier's records are not the data's count: one of exprs 505 on the export's 506 records of its digest"
 
@@ -79,7 +79,7 @@ reason = "batch 10 (was the map's count, gone with the map): the cursor not step
 [[fault]]
 id = "b8-merged-image"
 file = "src/front/merged-binders.fs"
-old = '''  mb mb-sum @ u>decimal elab-natural= mb mb-count @ mb-exprs? and ;'''
+old = '''  mb-summed? mb mb-count @ mb-exprs? and ;'''
 new = '''  drop mb mb-count @ mb-exprs? ;'''
 test = "$GFORTH tests/front/merged-binders.fs"
 reason = "re-check of batch 8's fixes, M (batch 10: the digest compared): an export that repeats an expression read on a tier that held one before, the count the data's: the expression made before read as Lean's own"
@@ -111,8 +111,8 @@ reason = "a node beyond the export's expressions read (the map's none)"
 [[fault]]
 id = "b8-merged-heads-differ"
 file = "src/front/merged-binders.fs"
-old = '''  swap if @ = if outcome-ok else mb-unfit then else ! outcome-ok then ;'''
-new = '''  swap if 2drop outcome-ok else ! outcome-ok then ;'''
+old = ''': mb-same ( x u addr -- outcome ) swap if @ = mb-fit else ! outcome-ok then ;'''
+new = ''': mb-same ( x u addr -- outcome ) swap if 2drop outcome-ok else ! outcome-ok then ;'''
 test = "$GFORTH tests/front/merged-binders.fs"
 reason = "records that disagree on exprs or complete read as one list"
 

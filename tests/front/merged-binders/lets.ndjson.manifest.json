@@ -1,5 +1,5 @@
 {
-  "bytes": 39039,
+  "bytes": 39064,
   "elab_records_sha256": "9974b4a47d64c4f9e491d15fa97fec7087250c82f08f5c6a95ef7e58cd14a304",
   "export_format": "3.1.0",
   "exporter": "lean4export",
@@ -8,7 +8,7 @@
   "format_version": 1,
   "lean_githash": "eb6cafb7290e8bd5f2937522d8d804f58f02bafc",
   "lean_version": "4.35.0",
-  "lines": 676,
+  "lines": 677,
   "mathlib_commit": null,
   "records": {
     "decl.axiom": 0,
@@ -27,7 +27,7 @@
     "expr.natVal": 1,
     "expr.proj": 5,
     "expr.sort": 12,
-    "expr.strVal": 0,
+    "expr.strVal": 1,
     "inductive.ctor": 9,
     "inductive.recursor": 8,
     "inductive.type": 8,
@@ -39,5 +39,5 @@
     "name.num": 17,
     "name.str": 106
   },
-  "sha256": "acaf5b69f42b1a87f0fc39996cde2f5607e4fa06117456592ac58df971c804ad"
+  "sha256": "ae46481989bf32189e62c1a21444d929dd5d73f0867c25e46ff51b633eb01ae2"
 }

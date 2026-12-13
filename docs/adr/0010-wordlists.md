@@ -250,7 +250,7 @@ order+`.
 | Load time of `src/main.fs` | median 42.9 → 43.7 ms (Gforth 1.0, 7 runs each), 50.7 → 53.2 ms (0.7.3, 5 runs): within the noise of the runs |
 | Run time | unchanged: the compiled code is the same (100,000 level substitutions took 2,946–3,103 ms against 2,877–3,049 ms before) |
 | Search order after `src/main.fs` | 4 entries (the host's 3 and `lf-lib`); 5 while a library module loads |
-| Planted faults | a file outside the library that names `store-shape@`, or `STORE-SHAPE@`, fails to load ("Undefined word") on both hosts and loads after `lf-lib-private order+`; the duplicate-name check finds no clash in `lf-lib` and `lf-lib-private`, and reports a helper planted as `WITHIN`, which loaded without a warning |
+| Planted faults | a file outside the library that names `store-shape@` (removed in batch 10), or `STORE-SHAPE@`, fails to load ("Undefined word") on both hosts and loads after `lf-lib-private order+`; the duplicate-name check finds no clash in `lf-lib` and `lf-lib-private`, and reports a helper planted as `WITHIN`, which loaded without a warning |
 
 Making every word a test uses public as well would need 167 switches, and
 also making a record's fields public together 155: the alternation of

@@ -103,9 +103,12 @@ create two-defaults 2 cells allot
 \ CoeT problems (analyze's hasCoe, elab-term.fs; simp batch 7, task A)
 \ answered none, stuck, found (the problem itself the instance), or none
 \ then found; each counted in coes, the first one's target (CoeT's last
-\ argument) kept in coe-to; any other problem to the search.
-variable coes  variable coe-to  variable coe-head
-: coe-first ( type -- ) dup lf-term-second@ coe-to ! lf-meta-head coe-head ! ;
+\ argument) kept in coe-to, its term (the middle one) in coe-val; any
+\ other problem to the search.
+variable coes  variable coe-to  variable coe-head  variable coe-val
+: coe-first ( type -- )
+  dup lf-term-second@ coe-to ! dup lf-term-first@ lf-term-second@ coe-val !
+  lf-meta-head coe-head ! ;
 : coe-asked ( type -- ) 1 coes +! coes @ 1 = if coe-first else drop then ;
 : coe? ( type -- type flag ) dup s" CoeT" head-named? ;
 : coe-none ( type -- inst flag outcome )
@@ -312,6 +315,10 @@ T{ s" axiom q3 Nat.zero end q3" nfails see-at -> 130 1 19 1 10 }T
 T{ m-val ' coe-none coe-code-of m-val ' coe-found coe-code-of m-val ' coe-stuck coe-code-of
    -> 221 131 131 }T
 T{ m-arg ' coe-none coe-code-of m-arg ' coe-found coe-code-of -> 222 131 }T
+\ mkCoe's CoeT problem holds e itself (coerceSimple?, Meta/Coe.lean:77-82;
+\ CoeDep instances read it): CoeT Bool Bool.true (Nat.zero = Nat.zero),
+\ never a fresh local (review of batch 10, L1).
+T{ m-val ' coe-none coes-run 2drop drop coe-val @ s" Bool.true" 0 cst same? -> true }T
 T{ s" Bool.true Nat.succ #check" ' coe-none coe-code-of -> 131 }T
 T{ s" theorem m3 True True → := Bool.true end m3" ' coe-none coe-code-of -> 131 }T
 T{ ' coe-none is lf-meta-synth m-val nrun real-synth -> outcome-invalid }T

@@ -31,20 +31,44 @@ reason = "batch 10: a listed export index kept as a tier number: after a let it 
 [[fault]]
 id = "b10-mb-code-kind"
 file = "src/front/merged-binders.fs"
-old = '''here 44 , 0 , 4 , 8 , 12 , 16 , 17 , 18 , 19 , 20 , 21 , 22 , 23 ,'''
-new = '''here 44 , 0 , 4 , 8 , 12 , 16 , 16 , 16 , 16 , 20 , 20 , 20 , 20 ,'''
+old = ''': mb-kinds! ( code tag -- ) 4 0 do over i + over i + mb-code! loop 2drop ;'''
+new = ''': mb-kinds! ( code tag -- ) 4 0 do over over i + mb-code! loop 2drop ;'''
 test = "$GFORTH tests/front/merged-binders.fs"
 reason = "batch 10: a binder's kind left out of its code: the walk's digest not the generator's, the list never in force"
 
 [[fault]]
 id = "b10-mb-walk-every-record"
 file = "src/front/merged-binders.fs"
-old = '''  swap if drop outcome-ok exit then mb-image? mb mb-image ! outcome-ok ;'''
+old = '''  swap if mb-later exit then mb-image? mb mb-image ! outcome-ok ;'''
 new = '''  drop mb-image? mb mb-image ! outcome-ok ;'''
 test = "$GFORTH tests/front/merged-binders.fs"
-reason = "batch 10: the image decided by each record's digest, a later record's over the first's: two records of one list read as not in force when the second's digest differs"
+reason = "batch 10: the image decided by each record's digest, a later record's over the first's: a later digest that differs turns the list off instead of being refused (54)"
+
+[[fault]]
+id = "b10-mb-code-str"
+file = "src/front/merged-binders.fs"
+old = '''28 tag-nat mb-code!  32 tag-str mb-code!  40 tag-mdata mb-code!  44 tag-fvar mb-code!'''
+new = '''28 tag-nat mb-code!  28 tag-str mb-code!  40 tag-mdata mb-code!  44 tag-fvar mb-code!'''
+test = "$GFORTH tests/front/merged-binders.fs"
+reason = "batch 10, review L2: a string literal's code taken as a natural's: the walk's digest not the generator's on an export with a string, the list never in force"
+
+[[fault]]
+id = "b10-mb-later-unchecked"
+file = "src/front/merged-binders.fs"
+old = '''  mb mb-image @ if mb-summed? mb-fit else drop outcome-ok then ;'''
+new = '''  drop outcome-ok ;'''
+test = "$GFORTH tests/front/merged-binders.fs"
+reason = "batch 10, review L4: a later record's digest not compared with the list in force: inconsistent data read, not refused (54)"
 
 # ---- coerce.fs: mkCoe's none is Lean's type mismatch (batch 10, item 1b)
+[[fault]]
+id = "b10-coe-search-local"
+file = "src/front/coerce.fs"
+old = ''': co-search ( e from to -- outcome ) ['] co-of 3 co-asked ok-then? if co-answer then ;'''
+new = ''': co-search ( e from to -- outcome ) rot drop ['] co-local 2 co-asked ok-then? if co-answer then ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "batch 10, review L1: the CoeT search asked about a fresh local, not e itself (Lean's coerceSimple? asks CoeT eType e expectedType; CoeDep instances read e)"
+
 [[fault]]
 id = "b10-coe-none-as-131"
 file = "src/front/coerce.fs"
