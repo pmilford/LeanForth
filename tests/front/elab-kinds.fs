@@ -1,5 +1,5 @@
 \ Unit tests of src/front/elab-data.fs's registry of the kinds other files
-\ add (elab-add-kind, elab-add-kind41), loaded with src/front/simp-data.fs,
+\ add (elab-add-kind, elab-add-kind-at), loaded with src/front/simp-data.fs,
 \ which adds congr (format 4) and realized (format 4.1): a key another kind
 \ has aborts, whether added or one of the file's own; a format-4 kind after
 \ a format-4.1 kind aborts (format 4 reads the kinds before the first of
@@ -11,7 +11,8 @@ require ../../src/front/simp-data.fs
 
 : caught ( c-addr u xt -- ior ) >r 0 ['] noop 2swap r> catch dup if nip nip nip nip else nip then ;
 : add-kind ( c-addr u -- ior ) ['] elab-add-kind caught ;
-: add-kind41 ( c-addr u -- ior ) ['] elab-add-kind41 caught ;
+: kind41 ( form clear c-addr u -- kind ) 1 elab-add-kind-at ;
+: add-kind41 ( c-addr u -- ior ) ['] kind41 caught ;
 T{ context-sealed? s" congr" add-kind s" tag" add-kind s" realized" add-kind41 ed-added#
    -> false -2 -2 -2 2 }T
 T{ s" a" add-kind s" a" ed-kind-index ed-added# ed-added-v4# -> -2 false 2 1 }T

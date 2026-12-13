@@ -618,6 +618,18 @@ def format1_cases():
              "unknown name"),
         ("version a text", assemble(GOOD_RECORDS, format_version="2"), 2, 1,
          "another format version"),
+        # Format 4's levels (batch 12: a number, src/front/elab-data.fs's ed-versions): one
+        # past the last, 4.0 and a level with a sign are other versions.
+        ("version 4.9, no level of the reader's", assemble(GOOD_RECORDS, format_version="4.9"),
+         2, 1, "another format version"),
+        ("version 4.0", assemble(GOOD_RECORDS, format_version="4.0"), 2, 1,
+         "another format version"),
+        ("version 4.-1", assemble(GOOD_RECORDS, format_version="4.-1"), 2, 1,
+         "another format version"),
+        ("version 5.1", assemble(GOOD_RECORDS, format_version="5.1"), 2, 1,
+         "another format version"),
+        ("version 4.10", assemble(GOOD_RECORDS, format_version="4.10"), 2, 1,
+         "another format version"),
         ("format missing", assemble(GOOD_RECORDS, format=DROP), 4, 1, "not elaboration data"),
         ("format a number", assemble(GOOD_RECORDS, format=1), 4, 1, "not elaboration data"),
         ("count a text", assemble(GOOD_RECORDS, records=dict(HEAD["records"], instance="3")),

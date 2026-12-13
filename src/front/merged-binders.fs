@@ -1,6 +1,6 @@
 \ The merged binders of format 4.3 (simp batch 8, task B2; docs/programming/
 \ ELABORATION_DATA.md, "Format 4.3: the merged binders"): a kind added to
-\ front/elab-data.fs's reader with elab-add-kind43, written by scripts/
+\ front/elab-data.fs's reader with elab-add-kind-at 3, written by scripts/
 \ export_simp.lean --merged-binders and checked by scripts/export_simp.py.
 \ lean4export writes one node for expressions equal up to binder kinds
 \ and names (Lean's BEq Expr, Expr.eqv; docs/design/S1_INTERFACE.md
@@ -73,7 +73,7 @@ require ../lib/hash32.fs
 require ../lib/decimal.fs
 require ../import/stage.fs
 require ./elab-data.fs
-require ./eqn-data.fs   \ format 4.2's kinds first: elab-add-kind43 comes after them
+require ./eqn-data.fs   \ format 4.2's kinds first: level 3 comes after them
 
 begin-structure /mb
   field: mb-exprs    \ the records' expression count
@@ -153,7 +153,7 @@ here 0 , ' mb-units , ' mb-exprs! , ' mb-complete! , ' mb-digest , ' mb-nodes ,
 mb-form elab-keys-here
   s" complete" counted, s" digest" counted, s" exprs" counted, s" nodes" counted,
   0 0 counted,
-mb-form ' mb-clear s" merged_binders" elab-add-kind43 constant lf-merged-kind
+mb-form ' mb-clear s" merged_binders" 3 elab-add-kind-at constant lf-merged-kind
 
 \ ---- The question.
 : mb-below? ( e k -- e flag ) mb-records slab-at @ over u< ;
@@ -161,7 +161,7 @@ mb-form ' mb-clear s" merged_binders" elab-add-kind43 constant lf-merged-kind
   0 mb-records slab-count ['] mb-below? lower-bound
   dup mb-records slab-count < if mb-records slab-at @ = else 2drop false then ;
 : mb-active? ( stage -- flag )
-  elab-read-against? elab-format43? and mb mb-whole @ and mb mb-image @ and ;
+  elab-read-against? 3 elab-format-at? and mb mb-whole @ and mb mb-image @ and ;
 \ A lambda or Pi of the records walked when the list was read (the
 \ export's nodes, mb-image?): one the generator walked.
 : mb-walked? ( e -- flag ) dup mb mb-bound @ u< if mb-binder? else drop false then ;

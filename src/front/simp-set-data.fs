@@ -2,7 +2,7 @@
 \ .claude/work/briefs/simp-group-4-architect.md section 1;
 \ docs/programming/ELABORATION_DATA.md, "Format 4.1: the default simp
 \ set"; SIMP_DATA.md section 3): kinds of format 4.1 added to
-\ front/elab-data.fs's reader (elab-add-kind41), written by
+\ front/elab-data.fs's reader (elab-add-kind-at 1), written by
 \ scripts/export_simp.lean and finished by scripts/export_simp.py.
 \ Untrusted and fail-closed like the rest of the data: a lemma named here
 \ is only tried, its keys recomputed when it is first tried
@@ -148,7 +148,7 @@ here 0 , ' ss-sets ,
   ' sss-ready , ' sss-name , ' sss-procs , ' sss-read , 0 , constant sss-form
 sss-form elab-keys-here  s" name" counted, s" simprocs" counted, 0 0 counted,
 : sss-clear ( -- ) ss-sets slab-clear false ss ss-set-read ! ;
-sss-form ' sss-clear s" simp_set" elab-add-kind41 constant simp-set-kind
+sss-form ' sss-clear s" simp_set" 1 elab-add-kind-at constant simp-set-kind
 
 \ ---- simp_lemma.
 : ssl-origin! ( value i -- outcome )
@@ -177,7 +177,7 @@ ssl-form elab-keys-here
   s" backward_rfl" counted, s" inv" counted, s" keys" counted, s" origin" counted,
   s" perm" counted, s" post" counted, s" priority" counted, s" proof" counted,
   s" rank" counted, s" rfl" counted, s" set" counted, 0 0 counted,
-ssl-form ' ssl-clear s" simp_lemma" elab-add-kind41 constant simp-lemma-kind
+ssl-form ' ssl-clear s" simp_lemma" 1 elab-add-kind-at constant simp-lemma-kind
 
 \ ---- simp_left_out: origin and proof well-formed, not both the
 \ library's (error 51).
@@ -206,7 +206,7 @@ here 0 , ' ss-lefts ,
 ssj-form elab-keys-here
   s" keys" counted, s" origin" counted, s" post" counted, s" priority" counted,
   s" proof" counted, s" rank" counted, s" reason" counted, s" set" counted, 0 0 counted,
-ssj-form ' ssj-clear s" simp_left_out" elab-add-kind41 constant simp-left-kind
+ssj-form ' ssj-clear s" simp_left_out" 1 elab-add-kind-at constant simp-left-kind
 
 \ ---- simp_unfold: a declaration the set unfolds.
 : ssu-name! ( value u -- outcome )
@@ -214,7 +214,7 @@ ssj-form ' ssj-clear s" simp_left_out" elab-add-kind41 constant simp-left-kind
 : ssu-clear ( -- ) ss-unfolds slab-clear ;
 here 0 , ' ss-unfolds ,  ' ss-set , ' ssu-name! , 0 , constant ssu-form
 ssu-form elab-keys-here  s" name" counted, s" set" counted, 0 0 counted,
-ssu-form ' ssu-clear s" simp_unfold" elab-add-kind41 constant simp-unfold-kind
+ssu-form ' ssu-clear s" simp_unfold" 1 elab-add-kind-at constant simp-unfold-kind
 
 \ ---- simproc: an entry of the default simproc set.
 \ Its name kept as text (the simproc ports are found by it): the parts
@@ -253,10 +253,10 @@ here 0 , ' ss-procs ,
 ssp-form elab-keys-here
   s" dsimproc" counted, s" keys" counted, s" name" counted, s" post" counted,
   s" rank" counted, 0 0 counted,
-ssp-form ' ssp-clear s" simproc" elab-add-kind41 constant simp-proc-kind
+ssp-form ' ssp-clear s" simproc" 1 elab-add-kind-at constant simp-proc-kind
 
 \ ---- The questions.
-: simp-default? ( -- flag ) elab-format41? ss ss-set-read @ and ;
+: simp-default? ( -- flag ) 1 elab-format-at? ss ss-set-read @ and ;
 : simp-values# ( post procs? -- n ) ss-list slab-count ;
 : simp-value ( k post procs? -- v ) ss-list slab-at @ ;
 : ss-lemma ( v -- addr ) dup 0< if invert ssj else ssl then ;

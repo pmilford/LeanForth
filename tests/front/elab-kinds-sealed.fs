@@ -10,7 +10,7 @@ include ../support/tester.fs
 require ../../src/front/simp-data.fs
 
 : add-kind41 ( c-addr u -- ior )
-  0 ['] noop 2swap ['] elab-add-kind41 catch dup if nip nip nip nip else nip then ;
+  0 ['] noop 2swap 1 ['] elab-add-kind-at catch dup if nip nip nip nip nip else nip then ;
 T{ context-sealed? ed-added# dup ed-added-most < -> false 2 true }T
 T{ context-new throw context-free throw context-sealed? -> true }T
 T{ s" late" add-kind41 s" late" ed-kind-index ed-added# -> -2 false 2 }T

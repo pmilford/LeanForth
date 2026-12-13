@@ -53,8 +53,9 @@ T{ solo listed -> false false false false }T
 
 \ The fixture's own data: the listed nodes the export's, BK.solo's type
 \ Lean's own; the data's other kinds read as before.
-T{ s" tests/front/binder-merge.elab.ndjson" fx elab-format43? elab-format42? lf-merged-kind elab-count
-   -> outcome-ok true true 1 }T
+T{ s" tests/front/binder-merge.elab.ndjson" fx 3 elab-format-at? 2 elab-format-at?
+   4 elab-format-at? ed-format-level lf-merged-kind elab-count
+   -> outcome-ok true true false 3 1 }T
 T{ solo listed -> true false false false }T
 T{ 504 own? 505 own? -> false true }T   \ an application; BK.solo's value, a lambda
 \ One list in two records, and an empty one: every unlisted binder own.
@@ -90,7 +91,7 @@ T{ fixture exprs-text refused -> 10 2 true }T
 T{ fixture complete-number refused -> 10 2 true }T
 T{ fixture wide elab-error-code elab-error-line rot -> 19 2 outcome-unsupported }T
 T{ fixture in-4.2 refused -> 11 2 true }T
-T{ solo elab-format43? mb-records slab-count -> false false 0 }T
+T{ solo 3 elab-format-at? mb-records slab-count -> false false 0 }T
 
 \ A read that continues a filled stage's tier (stage-continue), here with
 \ the export again: its tier holds the map's expressions alone, but the

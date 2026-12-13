@@ -51,7 +51,7 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
   ."  congruence lemmas, " simp-defeq-count .decimal ."  defeq tags" ;
 \ Format 4.1's realized congruence theorems.
 : cli-elab-format41 ( -- )
-  elab-format41? 0= if exit then
+  1 elab-format-at? 0= if exit then
   ." , " simp-realized-count .decimal ."  realized congruence theorems" ;
 \ Format 4.1's default simp set (front/simp-set-data.fs), when it has one.
 : cli-elab-simp-set ( -- )

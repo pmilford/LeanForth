@@ -223,7 +223,7 @@ create sdr-form  0 , ' simp-reals ,
   ' sdr-arity , ' sdr-fit , ' sdr-index , 0 ,
 sdr-form elab-keys-here
   s" arg_kinds" counted, s" fun" counted, s" kind" counted, s" name" counted, 0 0 counted,
-sdr-form ' sdr-clear s" realized" elab-add-kind41 constant simp-realized-kind
+sdr-form ' sdr-clear s" realized" 1 elab-add-kind-at constant simp-realized-kind
 
 \ ---- The questions.
 : simp-data? ( -- flag ) elab-format4? ;
@@ -239,7 +239,7 @@ sdr-form ' sdr-clear s" realized" elab-add-kind41 constant simp-realized-kind
   elab-tag-defeq elab-tagged? outcome-ok ;
 : simp-defeq-count ( -- n ) elab-tag-defeq elab-tag-count ;
 : simp-realized ( f -- r flag outcome )
-  elab-format41? 0= if drop 0 false outcome-unsupported exit then
+  1 elab-format-at? 0= if drop 0 false outcome-unsupported exit then
   sd-real-role sd-index memo@ if true else 0 false then outcome-ok ;
 : simp-realized@ ( r -- thm ) sdr sdr-decl @ ;
 : simp-realized-count ( -- n ) simp-reals slab-count ;

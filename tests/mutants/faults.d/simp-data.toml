@@ -295,8 +295,8 @@ reason = "SD-b: format 4's header must then count the realized kind, so SD-a's f
 [[fault]]
 id = "kind4-after-kind41"
 file = "src/front/elab-data.fs"
-old = '''  ed-added-upto# ed-added# <> abort" elab-add-kind: after a later format's kind" ;'''
-new = '''  drop ;'''
+old = '''  dup ed-added-upto# ed-added# <> abort" elab-add-kind: after a later format's kind" ;'''
+new = '''  ;'''
 test = "$GFORTH tests/front/elab-kinds.fs"
 reason = "SD-b: a format-4 kind added after a 4.1 kind would leave the kinds format 4 reads no prefix of the registry"
 

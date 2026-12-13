@@ -2,7 +2,7 @@
 \ decision of 2026-12-03, docs/project/OWNER_DECISIONS.md "simp family:
 \ equation data, format 4.2 and `by-unfold`"; docs/programming/
 \ ELABORATION_DATA.md, "Format 4.2: the equation data"): kinds added to
-\ front/elab-data.fs's reader with elab-add-kind42, written by
+\ front/elab-data.fs's reader with elab-add-kind-at 2, written by
 \ scripts/export_simp.lean --format=4.2 and finished by
 \ scripts/export_simp.py. Lean makes a definition's equation theorems and
 \ a matcher's equations on demand, in the file that first needs them; the
@@ -185,7 +185,7 @@ end-structure
 : eqd-units-clear ( -- ) eqd-units slab-clear ;
 here 0 , ' eqd-units ,  ' sdc-ready , ' eqr-name , 0 , constant eqr-form
 eqr-form elab-keys-here  s" name" counted, 0 0 counted,
-eqr-form ' eqd-units-clear s" recursive" elab-add-kind42 constant eqn-recursive-kind
+eqr-form ' eqd-units-clear s" recursive" 2 elab-add-kind-at constant eqn-recursive-kind
 
 \ ---- eqns.
 : eqe-name ( value i -- outcome )
@@ -243,11 +243,11 @@ eqe-form elab-keys-here
   s" unfold_on_demand" counted, s" ?" counted, s" eqns_moves" counted,
   s" eqns_brings" counted, s" unfold_moves" counted, s" unfold_brings" counted,
   0 0 counted,
-eqe-form ' eqe-clear s" eqns" elab-add-kind42 constant eqn-eqns-kind
+eqe-form ' eqe-clear s" eqns" 2 elab-add-kind-at constant eqn-eqns-kind
 
 here 0 , ' eqd-units ,  ' sdc-ready , ' eql-name , 0 , constant eql-form
 eql-form elab-keys-here  s" name" counted, 0 0 counted,
-eql-form ' eqd-units-clear s" eqns_left_out" elab-add-kind42 constant eqn-left-kind
+eql-form ' eqd-units-clear s" eqns_left_out" 2 elab-add-kind-at constant eqn-left-kind
 
 \ ---- match_eqns: templates under LeanForthEqns's private prefix.
 : eqd-matcher ( index -- d outcome )
@@ -281,7 +281,7 @@ here 0 , ' eqd-matches ,
 eqm-form elab-keys-here
   s" eqns" counted, s" matcher" counted, s" module" counted, s" splitter" counted,
   0 0 counted,
-eqm-form ' eqm-clear s" match_eqns" elab-add-kind42 constant eqn-match-kind
+eqm-form ' eqm-clear s" match_eqns" 2 elab-add-kind-at constant eqn-match-kind
 
 \ ---- ext: an @[ext] lemma (data for the next batch).
 : eqx-name! ( value x -- outcome )
@@ -296,14 +296,15 @@ here 0 , ' eqd-exts ,
   0 , constant eqx-form
 eqx-form elab-keys-here
   s" keys" counted, s" name" counted, s" priority" counted, s" rank" counted, 0 0 counted,
-eqx-form ' eqx-clear s" ext" elab-add-kind42 constant eqn-ext-kind
+eqx-form ' eqx-clear s" ext" 2 elab-add-kind-at constant eqn-ext-kind
 
 here 0 , ' eqd-units ,  ' sdc-ready , ' eqb-name , 0 , constant eqb-form
 eqb-form elab-keys-here  s" name" counted, 0 0 counted,
-eqb-form ' eqd-units-clear s" backward_defeq" elab-add-kind42 constant eqn-backward-kind
+eqb-form ' eqd-units-clear s" backward_defeq" 2 elab-add-kind-at
+  constant eqn-backward-kind
 
 \ ---- The questions.
-: eqn-data? ( -- flag ) elab-format42? ;
+: eqn-data? ( -- flag ) 2 elab-format-at? ;
 : eqd-role? ( d role -- flag outcome )
   eqn-data? 0= if 2drop false outcome-unsupported exit then
   sd-index memo@ dup if nip then outcome-ok ;

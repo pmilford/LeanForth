@@ -31,24 +31,24 @@ reason = "an expression made after the list was read (never walked by the genera
 [[fault]]
 id = "b8-merged-inactive-own"
 file = "src/front/merged-binders.fs"
-old = '''  elab-read-against? elab-format43? and mb mb-whole @ and mb mb-image @ and ;'''
-new = '''  elab-read-against? elab-format43? and mb mb-image @ and ;'''
+old = '''  elab-read-against? 3 elab-format-at? and mb mb-whole @ and mb mb-image @ and ;'''
+new = '''  elab-read-against? 3 elab-format-at? and mb mb-image @ and ;'''
 test = "$GFORTH tests/front/merged-binders.fs"
 reason = "a list the generator did not complete used: a merged node it could not see read as Lean's own"
 
 [[fault]]
 id = "b8-merged-unmapped-own"
 file = "src/front/merged-binders.fs"
-old = '''  elab-read-against? elab-format43? and mb mb-whole @ and mb mb-image @ and ;'''
-new = '''  elab-read-against? elab-format43? and mb mb-whole @ and ;'''
+old = '''  elab-read-against? 3 elab-format-at? and mb mb-whole @ and mb mb-image @ and ;'''
+new = '''  elab-read-against? 3 elab-format-at? and mb mb-whole @ and ;'''
 test = "$GFORTH tests/front/merged-binders.fs"
 reason = "a list of another export's expression count or digest used (batch 10: not the tier's records): unlisted nodes read as Lean's own"
 
 [[fault]]
 id = "b8-merged-other-stage"
 file = "src/front/merged-binders.fs"
-old = '''  elab-read-against? elab-format43? and mb mb-whole @ and mb mb-image @ and ;'''
-new = '''  drop elab-format43? mb mb-whole @ and mb mb-image @ and ;'''
+old = '''  elab-read-against? 3 elab-format-at? and mb mb-whole @ and mb mb-image @ and ;'''
+new = '''  drop 3 elab-format-at? mb mb-whole @ and mb mb-image @ and ;'''
 test = "$GFORTH tests/front/merged-binders.fs"
 reason = "a list read against one stage used for another's expressions"
 
@@ -135,16 +135,16 @@ reason = "a digest of another shape (a text, a negative number) read"
 [[fault]]
 id = "b8-v43-read-as-42"
 file = "src/front/elab-data.fs"
-old = ''': ed-format-level ( -- level ) ed-v41? 1 and ed-v42? 1 and + ed-v43? 1 and + ;'''
-new = ''': ed-format-level ( -- level ) ed-v41? 1 and ed-v42? 1 and + ;'''
+old = '''  ed-level-at dup 1 ed-level-last 1+ within tuck and elab elab-level ! ;'''
+new = '''  ed-level-at 2 min dup 1 ed-level-last 1+ within tuck and elab elab-level ! ;'''
 test = "$GFORTH tests/front/merged-binders.fs"
 reason = "a format-4.3 file read at 4.2's level: its merged_binders record refused as unknown (error 11)"
 
 [[fault]]
 id = "b8-v43-kind-in-42"
 file = "src/front/elab-data.fs"
-old = ''': ed-head-v43 ( index -- flag ) s" 4.3" ed-text= dup elab elab-v43 ! ;'''
-new = ''': ed-head-v43 ( index -- flag ) dup s" 4.2" ed-text= swap s" 4.3" ed-text= or dup elab elab-v43 ! ;'''
+old = '''  ed-level-at dup 1 ed-level-last 1+ within tuck and elab elab-level ! ;'''
+new = '''  ed-level-at dup 2 = - dup 1 ed-level-last 1+ within tuck and elab elab-level ! ;'''
 test = "$GFORTH tests/front/merged-binders.fs"
 reason = "format 4.2 read as 4.3: a merged_binders record read in a file whose format does not have it"
 

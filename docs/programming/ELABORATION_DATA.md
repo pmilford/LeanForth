@@ -876,7 +876,7 @@ export lacks 20 of the 256, of private functions); LeanForth then answers unsupp
 theorem, as for a function the library has none for (Lean makes it in the user's file). The record has no
 statement of its own: the theorem is the export's, checked by the kernel with the library.
 
-**Read** by `src/front/simp-data.fs` as a kind added with `elab-add-kind41` (`src/front/elab-data.fs`): read in a
+**Read** by `src/front/simp-data.fs` as a kind added with `elab-add-kind-at` at level 1 (`src/front/elab-data.fs`): read in a
 format-4.1 file alone (in format 4 an unknown kind, error 11, and not counted in its header); the theorem a
 theorem of the library (errors 12, 14) and named once, one record a function (47); the theorem is the function's
 `congr_simp` (37); `kind` the text `congr_simp` and the kinds numbers 0-3 (10). `simp-realized ( f -- r flag
@@ -918,7 +918,7 @@ lemmas (1 pre: `binderNameHint.eq_1`), 1,917 of them through a `_simp_N` helper,
 (`tests/front/simp-slice`): 194 lemmas kept, 4,203 left out, 2 definitions to unfold, 207 simprocs; its data grew
 from 0.43 to 2.18 MB.
 
-**Read** by `src/front/simp-set-data.fs`, kinds added with `elab-add-kind41`: members as for every kind (errors
+**Read** by `src/front/simp-set-data.fs`, kinds added with `elab-add-kind-at` at level 1: members as for every kind (errors
 10-14, 19, 22), keys one term (30), the checks of the table. Ranks are checked when a root is built
 (`src/front/data-index.fs`), not when the file is read: two records of one root key with one rank, or a rank no
 record of the root has (a gap), refuse the index, and `by-simp` stops with error 504 (exit 4: "elaboration data
@@ -962,7 +962,7 @@ The matcher templates are private to a module. LeanForth names a `.lf` file's mo
 replaces `LeanForthEqns` with that module and checks the instance with the kernel. Simp's `toUnfold` set is format
 4.1's `simp_unfold` (31 definitions in Init); 4.2 adds each one's equations through `eqns`.
 
-**Read** by `src/front/eqn-data.fs` (kinds added with `elab-add-kind42`): `lf-recursive? ( d -- flag outcome )`,
+**Read** by `src/front/eqn-data.fs` (kinds added with `elab-add-kind-at` at level 2): `lf-recursive? ( d -- flag outcome )`,
 `lf-eqns-for ( d -- a n outcome )`, `lf-unfold-eqn-for ( d -- thm flag outcome )`, `lf-eqns-on-demand?`,
 `lf-unfold-on-demand?`, `lf-match-eqns-for ( m -- r flag outcome )` with `lf-match-eqns@` and
 `lf-match-splitter`, `lf-ext@`, `lf-ext-keys`, `lf-ext-rank`, `lf-backward-defeq?`, and (2026-12-04)

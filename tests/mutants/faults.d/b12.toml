@@ -36,3 +36,52 @@ old = ''': ac-view ( mvar -- view ) lf-view-empty lf-mvar-view-or ;'''
 new = ''': ac-view ( mvar -- view ) lf-mctx-view lf-mvar-view-or ;'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "re-check of batch 11, N2: a stale metavariable in the value judged by the current context, longer than the target's, so a value checkAssignment passes fails"
+
+# ---- front/elab-data.fs: the format's level a number (batch 12, R1)
+[[fault]]
+id = "b12-kind-level-dropped"
+file = "src/front/elab-data.fs"
+old = '''  ed-check-order >r ed-add r> ed-level! ;'''
+new = '''  ed-check-order >r ed-add r> drop ;'''
+test = "$GFORTH tests/front/elab-kinds.fs"
+reason = "batch 12, R1: a kind added at a level kept at level 0: read in format 4, and a format-4 kind after it not refused"
+
+[[fault]]
+id = "b12-format-at-strict"
+file = "src/front/elab-data.fs"
+old = ''': elab-format-at? ( level -- flag ) ed-format-level > 0= elab-format4? and ;'''
+new = ''': elab-format-at? ( level -- flag ) ed-format-level < elab-format4? and ;'''
+test = "$GFORTH tests/front/merged-binders.fs"
+reason = "batch 12, R1: data of exactly the level asked for judged older: format 4.3's list never in force"
+
+[[fault]]
+id = "b12-version-last-refused"
+file = "src/front/elab-data.fs"
+old = '''  ed-level-at dup 1 ed-level-last 1+ within tuck and elab elab-level ! ;'''
+new = '''  ed-level-at dup 1 ed-level-last within tuck and elab elab-level ! ;'''
+test = "$GFORTH tests/front/merged-binders.fs"
+reason = "batch 12, R1: the newest level refused as another format version"
+
+[[fault]]
+id = "b12-version-any-level"
+file = "src/front/elab-data.fs"
+old = '''  ed-level-at dup 1 ed-level-last 1+ within tuck and elab elab-level ! ;'''
+new = '''  ed-level-at dup 1 10 within tuck and elab elab-level ! ;'''
+test = "GFORTH=$GFORTH python3 tests/front/test_elab_data.py"
+reason = "batch 12, R1: a level past the reader's (4.9) read as format 4, its unknown kinds left to error 11 rather than another format version"
+
+[[fault]]
+id = "b12-version-prefix-unchecked"
+file = "src/front/elab-data.fs"
+old = ''': ed-4.? ( c-addr u -- flag ) 3 = swap 2 s" 4." compare 0= and ;'''
+new = ''': ed-4.? ( c-addr u -- flag ) 3 = nip ;'''
+test = "GFORTH=$GFORTH python3 tests/front/test_elab_data.py"
+reason = "batch 12, R1: a version text of three characters read by its last digit whatever its first two (3.1 as 4.1)"
+
+[[fault]]
+id = "b12-elim-key-swapped"
+file = "src/front/elab-data.fs"
+old = ''': ed-key! ( i key -- ) ed-key-kind! >r elab-eliminator-types r> ed-key-types cell-pair! ;'''
+new = ''': ed-key! ( i key -- ) ed-key-kind! >r elab-eliminator-types swap r> ed-key-types cell-pair! ;'''
+test = "$GFORTH tests/front/elab-data.fs"
+reason = "batch 12, R1 clean-up: an eliminator's key with its target types' address and count swapped: no eliminator found"
