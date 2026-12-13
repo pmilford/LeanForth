@@ -28,4 +28,16 @@ export LF_COVERAGE_OUT
 # Through the strict wrapper (nonzero status after a reported error).
 LEANFORTH_GFORTH=$LF_COVERAGE_GFORTH
 export LEANFORTH_GFORTH
-exec "$here/gforth-strict.sh" "$here/coverage-prelude.fs" "$@"
+# Start-up options the caller put first (bin/leanforth passes those of
+# scripts/gforth-options, the stack sizes) stay before the prelude: Gforth
+# reads an option only before its first file, and would load one that
+# follows a file as a file. Each takes one value.
+options=
+while :; do
+  case ${1-} in
+  -r | -d | -f | -l | -m) options="$options $1 $2"; shift 2 ;;
+  *) break ;;
+  esac
+done
+# shellcheck disable=SC2086  # the options are words
+exec "$here/gforth-strict.sh" $options "$here/coverage-prelude.fs" "$@"

@@ -126,6 +126,16 @@ class EndToEnd(unittest.TestCase):
         result = self.run_tool("--", GFORTH, "-e", "bye")
         self.assertEqual(result.returncode, 1, result.stdout)
 
+    def test_start_up_options_before_the_file_stay_before_the_prelude(self):
+        # bin/leanforth starts "$GFORTH" with scripts/gforth-options first (-r 1M): after
+        # the prelude Gforth would load "-r" as a file (the daily run of 2026-12-13).
+        command = ["sh", "-c", f'"$GFORTH" -r 1M -d 64k {ROOT}/src/lib/outcome.fs -e bye </dev/null']
+        with tempfile.TemporaryDirectory() as folder:
+            result = self.run_tool("--baseline", str(Path(folder) / "b.json"), "--update-baseline",
+                                   "--reason", "test", "--", *command)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("1 Gforth runs with counts, 0 without", result.stdout)
+
     def test_a_counted_run_succeeds_and_the_ratchet_works(self):
         command = ["sh", "-c", f'"$GFORTH" {ROOT}/src/lib/outcome.fs -e bye </dev/null']
         with tempfile.TemporaryDirectory() as folder:
