@@ -38,7 +38,7 @@ reason = "batch 11: e assigned without Lean's occursCheck: a term holding the me
 [[fault]]
 id = "b11-coe-dispatch-dropped"
 file = "src/front/elab-pending.fs"
-old = '''  dup ep-coe-of if nip ep-coe@ lf-elab-coe-resume else lf-elab-synth-core then ;'''
+old = '''  dup ep-coe-of if nip ep-coe cell-pair@ lf-elab-coe-resume else lf-elab-synth-core then ;'''
 new = '''  lf-elab-synth-core ;'''
 test = "$GFORTH tests/front/elab.fs"
 reason = "batch 11: a postponed coercion resumed as an instance problem: its expected type searched as a class, failed to synthesize (125)"

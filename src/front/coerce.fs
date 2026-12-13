@@ -117,9 +117,11 @@ require ./elab-pending.fs
   swap lf-synth-none = if nip lf-elab-fail else co-postpone then ;
 : co-coerced ( e to from code -- e' outcome )
   >r co-mk ok-then? if r> co-unfit else nip r> drop then ;
+\ isDefEq's answer: e as it is when it fits, else the coercion.
+: co-fit? ( e to from flag code -- e' outcome )
+  swap if drop 2drop outcome-ok else co-coerced then ;
 : co-fitted ( e to from code -- e' outcome )
-  >r co-fits ok-then? 0= if nip nip r> drop exit then
-  if 2drop r> drop outcome-ok else r> co-coerced then ;
+  >r co-fits ok-then? if r> co-fit? else nip nip r> drop then ;
 : lf-elab-ensure-as ( e expected code -- e outcome )
   over 0< if 2drop outcome-ok exit then
   >r co-typed ok-then? if r> co-fitted else nip r> drop then ;

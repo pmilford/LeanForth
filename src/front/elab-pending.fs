@@ -197,7 +197,7 @@ end-structure
 /epc context-slab: ep-cs
 begin-structure /epo   \ a postponed coercion (Lean's SyntheticMVarKind.coe)
   field: epo-mvar      \ its metavariable, pending in e's place
-  field: epo-e         \ the term to coerce
+  field: epo-e         \ the term to coerce (after epo-mvar: cell-pair@ reads both)
   field: epo-code      \ its mismatch's code when it stays (221, 222)
 end-structure
 /epo context-slab: ep-coes   \ append-only: a metavariable is never made twice
@@ -329,7 +329,6 @@ defer lf-elab-coe-resume ( mvar e -- filled? outcome )
 : ep-coe? ( mvar k -- mvar flag ) ep-coe epo-mvar @ over = ;
 : ep-coe-of ( mvar -- i true | false ) ep-coes slab-count ['] ep-coe? find-index ;
 : ep-coe-entry? ( mvar -- flag ) ep-coe-of dup if nip then ;
-: ep-coe@ ( i -- mvar e ) ep-coe cell-pair@ ;   \ epo-mvar, then epo-e
 : lf-elab-coe-pend ( mvar e code -- outcome )
   ep-coes slab-claim-one ok-then? 0= if nip nip nip exit then
   tuck epo-code ! tuck epo-e ! over swap epo-mvar ! lf-elab-pend ;
@@ -399,7 +398,7 @@ defer lf-elab-coe-resume ( mvar e -- filled? outcome )
 \ synthesizeSyntheticMVar by the entry's kind: a postponed coercion's
 \ resumption, else synthesizeInstMVarCore.
 : ep-entry-core ( mvar -- flag outcome )
-  dup ep-coe-of if nip ep-coe@ lf-elab-coe-resume else lf-elab-synth-core then ;
+  dup ep-coe-of if nip ep-coe cell-pair@ lf-elab-coe-resume else lf-elab-synth-core then ;
 : ep-try-entry ( mvar pos -- outcome )
   dup lf-elab-at! over ep-entry-core ok-then? 0= if nip nip exit then
   >r over r> ep-resumed. ep-keep ;
