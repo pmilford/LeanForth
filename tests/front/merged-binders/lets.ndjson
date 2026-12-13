@@ -672,6 +672,6 @@
 {"ie":505,"lam":{"binderInfo":"default","body":504,"name":4,"type":1}}
 {"ie":506,"letE":{"body":5,"name":4,"nondep":false,"type":1,"value":1}}
 {"forallE":{"binderInfo":"implicit","body":1,"name":4,"type":506},"ie":507}
-{"ie":508,"lam":{"binderInfo":"default","body":5,"name":4,"type":506}}
-{"ie":509,"strVal":"lf"}
+{"ie":508,"strVal":"lf"}
+{"ie":509,"lam":{"binderInfo":"default","body":5,"name":4,"type":506}}
 {"thm":{"all":[123],"levelParams":[],"name":123,"type":503,"value":505}}

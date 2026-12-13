@@ -144,20 +144,21 @@ T{ pt tier-exprs cons-numbers 1 pre lf-merged-own? 503 pre-own? -> 507 false fal
 T{ elab-reset pre stage-free -> }T
 
 \ An export with a letE (batch 10; merged-binders/lets.ndjson: the
-\ fixture's export and a let 506, a Pi over it 507, listed, a lambda
-\ over it 508 and a string literal 509, whose code the digest folds in).
-\ The let spans two tier numbers, so node 507 is the tier's 508, 508 its
-\ 509 and 509 its 510: the list in force, 507 translated by the cursor,
-\ 508 walked and own; another digest, or the right one plus 2^64: none.
+\ fixture's export and a let 506, a Pi over it 507, listed, a string
+\ literal 508, whose code the digest folds in, and a lambda over the let
+\ 509). The let spans two tier numbers, so node 507 is the tier's 508,
+\ 508 its 509 and 509 its 510, the export's count: the list in force,
+\ 507 translated by the cursor, 509 walked and own; another digest, or
+\ the right one plus 2^64: none.
 create lt /stage allot
 : lt-own? ( n -- flag ) lt export>expr lt lf-merged-own? ;
 : lt-read ( -- outcome ) 12 lt stage-init s" tests/front/merged-binders/lets.ndjson" lt stage-read ;
 T{ lt-read lt fixture-on lets -> outcome-ok outcome-ok outcome-ok }T
 T{ 506 lt export>expr 507 lt export>expr 508 lt export>expr 509 lt export>expr -> 506 508 509 510 }T
-T{ 507 lt-own? 508 lt-own? 503 lt-own? 506 lt-own? 480 lt-own? -> false true true false false }T
+T{ 507 lt-own? 509 lt-own? 503 lt-own? 506 lt-own? 480 lt-own? -> false true true false false }T
 T{ mb-records slab-count 1- mb-records slab-at @ mb mb-bound @ -> 508 511 }T
-T{ lt fixture-on lets-digest 508 lt-own? 503 lt-own? -> outcome-ok false false }T
-T{ lt fixture-on lets-wide 508 lt-own? -> outcome-ok false }T
+T{ lt fixture-on lets-digest 509 lt-own? 503 lt-own? -> outcome-ok false false }T
+T{ lt fixture-on lets-wide 509 lt-own? -> outcome-ok false }T
 \ The same from a snapshot: the stage sealed and its tier saved, loaded
 \ into a fresh stage (read, not sealed, no map of export numbers) and the
 \ data read against it with the export's SHA-256: the same records.
@@ -168,8 +169,8 @@ s" lf-merged-binders-lets.tier" scratch-file 2constant sn-file
 T{ lt stage-seal sn-file lt sn-tf tier-save -> outcome-ok outcome-ok }T
 T{ 12 sn stage-init sn-file sn sn-tf tier-load -> outcome-ok outcome-ok }T
 T{ s" tests/front/merged-binders/lets.elab.ndjson" sn-read sn stage-expr-map slab-count -> outcome-ok 0 }T
-T{ 508 sn-own? 509 sn-own? 503 sn-own? 480 sn-own? -> false true true false }T
-T{ s" tests/front/merged-binders/lets-digest.elab.ndjson" sn-read 509 sn-own? -> outcome-ok false }T
+T{ 508 sn-own? 510 sn-own? 503 sn-own? 480 sn-own? -> false true true false }T
+T{ s" tests/front/merged-binders/lets-digest.elab.ndjson" sn-read 510 sn-own? -> outcome-ok false }T
 T{ elab-reset sn stage-free lt stage-free sn-file delete-file -> 0 }T
 
 \ The heap: every allocation of a read of the fixture's data refused in

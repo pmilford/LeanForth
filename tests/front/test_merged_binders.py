@@ -108,13 +108,13 @@ VERSIONS = {"in-4.2": ([record()], "4.2")}
 REPEAT = '{"const":{"name":1,"us":[]},"ie":506}'
 
 
-# Batch 10: a let (506), then a Pi over it (507, implicit), a lambda over it (508) and a string
-# literal (509, its code tag-str's: review of batch 10, L2); in the tier the let spans two
-# numbers, so 507 is the tier's 508, 508 its 509 and 509 its 510.
+# Batch 10: a let (506), then a Pi over it (507, implicit), a string literal (508, its code
+# tag-str's: review of batch 10, L2) and a lambda over the let (509); in the tier the let spans
+# two numbers, so 507 is the tier's 508, 508 its 509 and 509 its 510, the export's count.
 LETS = ['{"ie":506,"letE":{"body":5,"name":4,"nondep":false,"type":1,"value":1}}',
         '{"forallE":{"binderInfo":"implicit","body":1,"name":4,"type":506},"ie":507}',
-        '{"ie":508,"lam":{"binderInfo":"default","body":5,"name":4,"type":506}}',
-        '{"ie":509,"strVal":"lf"}']
+        '{"ie":508,"strVal":"lf"}',
+        '{"ie":509,"lam":{"binderInfo":"default","body":5,"name":4,"type":506}}']
 
 
 def extended(name, added):
