@@ -8,7 +8,8 @@
 # against Init's snapshot (SNAPSHOT, which make parallel-init writes), each accepted term
 # compared with Lean's node for node. Needs pinned Lean 4.35.0 (LEAN), Gforth 1.0 (GFORTH;
 # gforth-fast beside it for the check) and Python 3. INIT_EXPORT, when set, is an Init export
-# of that SHA-256 to use instead of a new one (its manifest is copied, never written).
+# of that SHA-256 to use instead of a new one (its manifest is copied, never written), and
+# INIT_DATA_ELAB its elaboration data of the run's format written before (tests/front/init-data.sh).
 # SIMP_INIT_EQNS=1 runs the same on Init with its equation layer (simp family, data piece D):
 # the export scripts/export-eqns.sh writes (Init's, then the realized equations, matcher
 # templates and the library's _simp_N helpers; its own SHA-256), its format-4.4 data (4.2's,
