@@ -95,7 +95,7 @@ require ./elab-pending.fs
 : co-pre ( e -- e' step ) dup co-decl? if co-unfolded else lf-tf-continue then ;
 : co-transform ( e -- e' ) ['] co-pre ['] lf-tf-post-none lf-meta-transform-all ;
 : co-checked ( e' to -- e' ) over lf-infer! swap lf-defeq! 0= if co-unported then ;
-: co-arg-2 ( f·a·b -- a ) lf-term-first@ lf-term-second@ ;   \ the one before the last
+: co-arg-2 ( f·a·b -- a ) lf-meta-args2 drop ;   \ the argument before the last
 \ The expansion of coe, @CoeT.coe from e to inst, to its type checked.
 : co-expand ( coe -- e' )
   dup co-arg-2 swap ['] co-transform lf-tr-instances lf-meta-at
