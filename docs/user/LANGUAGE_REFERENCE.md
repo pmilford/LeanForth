@@ -3991,8 +3991,9 @@ goals that were open beside the main one, as Lean's `pushGoals` puts them: after
 `cc_order` in `calc.lf`). Limits: a first step written alone (Lean's `calc a` for `a = _ := rfl`) has
 no form, so an odd count is 99; a later step that is `_` alone is 99; a chain whose type is
 not the goal's and cannot be extended is 131 (Lean looks for a coercion, then reports both
-sides: not ported); a proof whose type is not its step's is the elaborator's 131 (a
-coercion) where Lean says "type mismatch". Steps are a loop, not nested: 300 steps check in
+sides: not ported); a proof whose type is not its step's is Lean's "type mismatch" (221)
+once the coercion search finds none, on Init (131 on data with no `CoeT`, as the test
+slice of `batch-small-2`). Steps are a loop, not nested: 300 steps check in
 22 s (2026-11-26), and Lean takes 1,000.
 
 **with_reducible.** Definitional unfolding at a chosen transparency: `by-with-reducible ...

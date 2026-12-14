@@ -225,6 +225,21 @@ T{ s" Nat.zero Nat.zero HAdd.hAdd Bool.true Bool.and #check" nrun lf-author-code
 \ neither heterogeneous, and the leaf is made the max type's.
 ' two-hadd is lf-elab-default-instances
 T{ s" axiom c1h Nat explicit: n 0 n + n = end c1h" nrun -> outcome-ok }T
+\ One of them heterogeneous (a stand-in: instHSub's record twice, made
+\ to name Nat.succ_sub_succ_eq_sub, whose type ends in @Eq Nat _ _, Nat
+\ in a's place): the right leaf 0 is left as it is (Extra.lean:428-429),
+\ not made Nat, so OfNat ?α 0, which no default of the list solves, is
+\ stuck (126).
+variable hsub   variable hsub-decl
+: hetero-hsub ( class -- addr n outcome )
+  drop hsub @ dup two-defaults ! two-defaults cell+ ! two-defaults 2 outcome-ok ;
+: hsub-cell ( -- addr ) hsub @ ed-dflt ed-dflt-decl ;
+: hetero-on ( -- )
+  s" instHSub" dflt-named hsub ! hsub-cell @ hsub-decl !
+  s" Nat.succ_sub_succ_eq_sub" lfa-intern lf-menv-data-decl 0= abort" decl" hsub-cell ! ;
+' hetero-hsub is lf-elab-default-instances
+T{ hetero-on s" axiom c1k Nat explicit: n n 0 + n = end c1k" nrun hsub-decl @ hsub-cell !
+   lf-author-code -> outcome-invalid 126 }T
 real-defaults
 \ C16, 2 + 2 = 4, by rfl (Nat literals in isDefEq).
 T{ s" theorem z7 2 2 + 4 = := by by-rfl end z7" nrun ty 2 num 2 num hadd 4 num eq-nat same?

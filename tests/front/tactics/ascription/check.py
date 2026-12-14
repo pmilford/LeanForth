@@ -29,7 +29,7 @@ WRONG = [(D + "w-numeral-prop.lf", 127,
 # to synthesize".
 UNSUPPORTED = [(D + "u-string-escape.lf", 526, "a backslash escape in a string literal"),
                (D + "u-string-line.lf", 525, "a string literal that does not end on its line"),
-               (D + "u-mismatch.lf", 131, "a coercion"),
+               (D + "u-mismatch.lf", 119, "an instance the export left out"),
                (D + "u-no-ofnat.lf", 119, "an instance the export left out")]
 
 if __name__ == "__main__":

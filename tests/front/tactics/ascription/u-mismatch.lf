@@ -1,5 +1,6 @@
-\ Not supported yet: an ascription the term's type does not meet, where Lean tries a
-\ coercion and then answers its type mismatch (coercions: plan FE4; Lean: theorem u_mismatch
+\ Not supported yet on this export: an ascription the term's type does not meet, where Lean
+\ searches for a coercion (CoeT Nat n Bool) and then answers its type mismatch; the search
+\ tries an instance the export leaves out (119; Lean: theorem u_mismatch
 \ (n : Nat) : (n : Bool) = (n : Bool) := rfl).
 theorem u_mismatch
   Nat explicit: n
