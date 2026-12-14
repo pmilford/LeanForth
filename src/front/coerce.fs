@@ -93,9 +93,10 @@ require ./elab-pending.fs
 : co-pre ( e -- e' step ) dup co-decl? if co-unfolded else lf-tf-continue then ;
 : co-transform ( e -- e' ) ['] co-pre ['] lf-tf-post-none lf-meta-transform-all ;
 : co-checked ( e' to -- e' ) over lf-infer! swap lf-defeq! 0= if co-unported then ;
+: co-arg-2 ( f·a·b -- a ) lf-term-first@ lf-term-second@ ;   \ the one before the last
 \ The expansion of coe, @CoeT.coe from e to inst, to its type checked.
 : co-expand ( coe -- e' )
-  dup lf-term-first@ lf-term-second@ swap ['] co-transform lf-tr-instances lf-meta-at
+  dup co-arg-2 swap ['] co-transform lf-tr-instances lf-meta-at
   swap co-checked ;
 
 \ ---- The CoeT search.
@@ -113,7 +114,7 @@ require ./elab-pending.fs
 \ The search's some expanded (data older than 4.4: 131); none and undef
 \ give P's x itself.
 : co-some ( P inst code -- e' code )
-  dup lf-synth-some <> if nip swap lf-term-first@ lf-term-second@ swap exit then
+  dup lf-synth-some <> if nip swap co-arg-2 swap exit then
   drop 4 elab-format-at? 0= if co-unported then co-coe co-expand lf-synth-some ;
 : co-synth ( to c' x -- e' code outcome )
   lf-mk-app swap lf-mk-app dup lf-try-synth
@@ -169,10 +170,10 @@ require ./elab-pending.fs
 : co-applied ( to e' answer code -- e'' outcome )
   over lf-synth-some = if 2drop nip outcome-ok exit then
   swap lf-synth-none = if lf-elab-fail nip nip no-result else co-postpone then ;
-\ A failure on the way stays, -1 in e''s place.
-: co-verdict ( to e' answer outcome code -- e'' outcome )
-  swap ok-then? if co-applied else nip nip nip no-result then ;
-: co-run ( e expected code xt -- e' outcome ) swap >r execute r> co-verdict ;
+\ xt's answer applied with code; a failure on the way stays, -1 in e''s
+\ place.
+: co-run ( e expected code xt -- e' outcome )
+  swap >r execute ok-then? if r> co-applied else r> drop nip nip no-result then ;
 : lf-elab-ensure-as ( e expected code -- e' outcome )
   over 0< if 2drop outcome-ok exit then ['] co-settle co-run ;
 : lf-elab-ensure ( e expected -- e' outcome ) lfa-e-elab-mismatch lf-elab-ensure-as ;

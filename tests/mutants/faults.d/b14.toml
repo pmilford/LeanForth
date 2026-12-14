@@ -11,6 +11,15 @@ new = '''  swap ['] co-checked lf-tr-instances lf-meta-at ;'''
 test = "$GFORTH tests/front/coe.fs"
 reason = "the expanded term's type checked under instances transparency, not the caller's: id Int, Int only once the semireducible id unfolds, refused (131) where Lean accepts"
 
+# ---- meta-tactic/goal.fs: the 93 of rfl names its cause (batch 12 review L3)
+[[fault]]
+id = "b14-rfl-cause-swapped"
+file = "src/front/meta-tactic/goal.fs"
+old = '''  4 elab-format-at? 0= if mrf-old-data then mrf-relation lf-refl-match lf-must nip 0<> ;'''
+new = '''  4 elab-format-at? 0= if mrf-lemma then mrf-relation lf-refl-match lf-must nip 0<> ;'''
+test = "$GFORTH tests/front/refl-data.fs"
+reason = "data older than format 4.4 reported as a @[refl] lemma not ported: the 93's detail names the wrong cause"
+
 # ---- elab-term.fs: applyCoe's leaf at its own syntax (review L2)
 [[fault]]
 id = "b14-coe-leaf-at-dropped"

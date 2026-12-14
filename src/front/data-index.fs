@@ -182,11 +182,11 @@ end-structure
 \ ---- Queries.
 : lf-rix-force ( k rix -- outcome )
   dup lf-rix-roots ok-then? if lf-dtree-force else nip then ;
-: lf-rix-match ( e rix out -- outcome )
-  over lf-rix-roots ok-then? if lf-dtree-match-extra else nip nip then ;
-: lf-rix-get-match ( e rix out -- outcome )
-  over lf-rix-roots ok-then? if lf-dtree-match else nip nip then ;
-: lf-rix-unify ( e rix out -- outcome )
-  over lf-rix-roots ok-then? if lf-dtree-unify else nip nip then ;
+\ xt ( e rix out -- outcome ) on rix's roots, made first.
+: rix-rooted ( e rix out xt -- outcome )
+  >r over lf-rix-roots ok-then? if r> execute else r> drop nip nip then ;
+: lf-rix-match ( e rix out -- outcome ) ['] lf-dtree-match-extra rix-rooted ;
+: lf-rix-get-match ( e rix out -- outcome ) ['] lf-dtree-match rix-rooted ;
+: lf-rix-unify ( e rix out -- outcome ) ['] lf-dtree-unify rix-rooted ;
 
 base !   \ the BASE this file was loaded with

@@ -723,7 +723,8 @@ T{ s" Nat.add" lf-mk-const0 fr lf-mk-app fs lf-mk-app lf-meta-args2 -> fr fs }T
 : other-rel ( t -- ) mrf mrf-eq ! mrf-eq-closed ;
 : other-code ( t -- code )
   mrf-frames ['] other-rel ['] lf-with-record catch dup if nip nip nip then ;
-T{ fr fr id-eq other-code mrf-frames slab-count -> -4205 0 }T
+T{ fr fr id-eq other-code mrf-frames slab-count lf-author-code -> lf-author-throw 0 93 }T
+lf-tac-forget
 \ So does applyRfl itself on R r r (R a relation variable): its sides r
 \ and r equal by approxDefEq, the relation no Eq (driven directly: eq_refl
 \ stops such a goal first, its whnf no equation).
@@ -731,7 +732,9 @@ nat nat prop lf-term-pi lf-made! lf-term-pi lf-made! s" R" binder constant frel9
 : apply-rfl-run ( goal -- ) mrf mrf-goal ! mrf-apply-rfl ;
 : apply-rfl-code ( goal -- code )
   mrf-frames ['] apply-rfl-run ['] lf-with-record catch dup if nip nip nip then ;
-T{ frel9 fr lf-mk-app fr lf-mk-app goal-of apply-rfl-code mrf-frames slab-count -> -4205 0 }T
+T{ frel9 fr lf-mk-app fr lf-mk-app goal-of apply-rfl-code mrf-frames slab-count lf-author-code
+   -> lf-author-throw 0 93 }T
+lf-tac-forget
 \ Its Eq branch (mtg-is-eq's Eq side, plan 9.4.8t): r = r, the sides
 \ equal by approxDefEq, closes with @Eq.refl Nat r, the frame freed.
 fr fr lf-mk-eq goal-of constant g-rr

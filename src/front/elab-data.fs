@@ -1657,7 +1657,7 @@ create ed-head-keys
 : ed-head-v4 ( index -- flag ) s" 4" ed-natural= dup ed-v4! ;
 : ed-head-v4-or-3 ( index -- flag ) dup ed-head-v4 swap ed-head-v3? or ;
 4 constant ed-level-last   \ the newest level the reader knows
-: ed-4.? ( c-addr u -- flag ) 3 = swap 2 s" 4." compare 0= and ;
+: ed-4.? ( c-addr u -- flag ) 3 = if 2 s" 4." compare 0= else drop false then ;
 : ed-level-at ( c-addr u -- n ) 2dup ed-4.? if 2 /string decimal>u else 2drop 0 then ;
 : ed-level-of ( c-addr u -- flag )
   ed-level-at dup 1 ed-level-last 1+ within tuck and elab elab-level ! ;

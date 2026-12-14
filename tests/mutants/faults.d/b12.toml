@@ -73,7 +73,7 @@ reason = "batch 12, R1: a level past the reader's (4.9) read as format 4, its un
 [[fault]]
 id = "b12-version-prefix-unchecked"
 file = "src/front/elab-data.fs"
-old = ''': ed-4.? ( c-addr u -- flag ) 3 = swap 2 s" 4." compare 0= and ;'''
+old = ''': ed-4.? ( c-addr u -- flag ) 3 = if 2 s" 4." compare 0= else drop false then ;'''
 new = ''': ed-4.? ( c-addr u -- flag ) 3 = nip ;'''
 test = "GFORTH=$GFORTH python3 tests/front/test_elab_data.py"
 reason = "batch 12, R1: a version text of three characters read by its last digit whatever its first two (3.1 as 4.1)"
@@ -90,7 +90,7 @@ reason = "batch 12, R1 clean-up: an eliminator's key with its target types' addr
 [[fault]]
 id = "b12-refl-lemma-ignored"
 file = "src/front/meta-tactic/goal.fs"
-old = ''': mrf-other ( -- ) mrf-lemmas? if lf-unported then mrf-no-lemma ;'''
+old = ''': mrf-other ( -- ) mrf-lemmas? if mrf-lemma then mrf-no-lemma ;'''
 new = ''': mrf-other ( -- ) mrf-no-lemma ;'''
 test = "GFORTH=$GFORTH python3 tests/front/test_refl_data.py --check"
 reason = "batch 12, S1: a relation with a registered @[refl] lemma reported as having none (Lean applies it)"
@@ -106,16 +106,16 @@ reason = "batch 12, S1: data without the refl table read as no lemma (529 where 
 [[fault]]
 id = "b12-refl-with-extra"
 file = "src/front/data-index.fs"
-old = '''  over lf-rix-roots ok-then? if lf-dtree-match else nip nip then ;'''
-new = '''  over lf-rix-roots ok-then? if lf-dtree-match-extra else nip nip then ;'''
+old = ''': lf-rix-get-match ( e rix out -- outcome ) ['] lf-dtree-match rix-rooted ;'''
+new = ''': lf-rix-get-match ( e rix out -- outcome ) ['] lf-dtree-match-extra rix-rooted ;'''
 test = "$GFORTH tests/front/refl-data.fs"
 reason = "batch 12, S1: applyRfl's getMatch answered by getMatchWithExtra (a prefix's lemmas, two cells each)"
 
 [[fault]]
 id = "b12-rix-get-refusal-ok"
 file = "src/front/data-index.fs"
-old = '''  over lf-rix-roots ok-then? if lf-dtree-match else nip nip then ;'''
-new = '''  over lf-rix-roots ok-then? if lf-dtree-match else nip nip drop outcome-ok then ;'''
+old = '''  >r over lf-rix-roots ok-then? if r> execute else r> drop nip nip then ;'''
+new = '''  >r over lf-rix-roots ok-then? if r> execute else r> drop nip nip drop outcome-ok then ;'''
 test = "$GFORTH tests/front/data-index.fs"
 reason = "batch 12, S1: the roots refused (no heap) answered as a query that found nothing"
 
@@ -187,7 +187,7 @@ reason = "batch 12 review M2: the level one past the newest (4.5) read as format
 [[fault]]
 id = "b12-rfl-goal-as-written"
 file = "src/front/meta-tactic/goal.fs"
-old = ''': mrf-lhs-type ( -- t ) mrf mrf-eq @ lf-term-first@ mrf-lhs lf-mk-app ;'''
-new = ''': mrf-lhs-type ( -- t ) mrf mrf-eq @ ;'''
+old = ''': mrf-lhs-type ( -- t ) mrf-type lf-term-first@ mrf-lhs lf-mk-app ;'''
+new = ''': mrf-lhs-type ( -- t ) mrf-type ;'''
 test = "$GFORTH tests/front/refl-data.fs"
 reason = "batch 12 review M1: error 529 shows the goal as written, not Lean's rel lhs lhs"
