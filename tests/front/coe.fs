@@ -210,6 +210,16 @@ option-nat constant o-to
 : o-pass ( e -- e' outcome ) o-to lf-elab-coe lf-elab-error-reset ;
 T{ zero ' o-pass room-sweep swept? -> true }T
 T{ zero ' o-pass heap-sweep swept? -> true }T
+\ e's type refused on the way: @id.{1} ((fun x => Option x) Nat) Nat.zero
+\ against Option Int, its type's whnfR (isTypeApp?, a beta step) with the
+\ store full at each request in turn: full, or the monad lift's 131.
+: redex ( -- t )
+  level1 lf-term-symbolic-sort drop 0 0 u! s" Option" 1 cst 0 lf-term-bvar drop app
+  lf-term-lam drop nat app ;
+: id-redex ( -- t ) redex level1 0 u! s" id" 1 cst swap app zero app ;
+option-int constant oi-to
+: oi-pass ( e -- e' outcome ) oi-to lf-elab-coe lf-elab-error-reset ;
+T{ id-redex ' oi-pass room-sweep swept? -> true }T
 T{ depth -> 0 }T
 cr .( coe.fs: all tests passed) cr
 bye

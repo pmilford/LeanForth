@@ -426,6 +426,10 @@ T{ outcome-invalid ed-e-lookup ed-failed elab-error-code -> outcome-invalid ed-e
 \ at or past it, invalid with the code ed-e-order.
 T{ 10 3 2 ed-entry-in 10 3 3 ed-entry-in nip elab-error-code
    -> 12 outcome-ok outcome-invalid ed-e-order }T
+\ The format's version text (review of batch 12, L4): 4.N alone; no byte
+\ of a shorter text is read (0 0: no text at all, address 0).
+T{ s" 4.4" ed-level-at s" 3.1" ed-level-at s" 4.10" ed-level-at -> 4 0 0 }T
+T{ s" 4" ed-level-at 0 0 ed-level-at -> 0 0 }T
 T{ elab-reset -> }T
 T{ lib stage-free sealed stage-free -> }T
 bye
