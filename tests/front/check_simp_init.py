@@ -42,8 +42,9 @@ WORK a folder for the texts and the runs.
    (it uses a lemma or helper only Init's equation layer exports: case u8_lt meets
    UInt8.lt_irrefl, whose proof UInt8.lt_irrefl._simp_1 the plain export lacks) is held to
    its Expect line only with that layer (DATA of format 4.2, 4.3 or 4.4, SIMP_INIT_EQNS=1); without it,
-   it must stop with error 99; a "\\ Needs: refl" line, the same with format 4.4's @[refl]
-   lemmas (batch 12). And DATA's simproc records must be
+   it must stop with error 99; a "\\ Needs: refl" line is held to it only with format 4.4's
+   @[refl] lemmas (batch 12), and without them must stop with rfl's error 93. And DATA's
+   simproc records must be
    tests/front/simp-data/init-simprocs.fs's (each a row of simp/simprocs/guards.fs's table or
    a port): a new Lean's simproc fails the run.
 
@@ -217,13 +218,14 @@ def expected(text, eqns, merged=None, refl=None):
     with a "\\ Needs: eqns" line uses a lemma or helper only Init's equation layer exports (the
     SIMP_INIT_EQNS=1 run, eqns true): without it, it must stop not supported yet (99). A case
     with a "\\ Needs: refl" line reads format 4.4's @[refl] lemmas (refl; by default as eqns),
-    which only data of that format carries: without them, 99 as well. A case
+    which only data of that format carries: without them, rfl on a relation other than Eq
+    stops not supported yet at the tactic (93). A case
     with a "\\ Unmerged: error N" line reads a library binder whose kind only format 4.3's
     merged-binder list (merged; by default as eqns) gives as Lean's own: without it, N."""
     if not eqns and re.search(r"^\\ Needs: eqns$", text, re.M):
         return 99
     if not (eqns if refl is None else refl) and re.search(r"^\\ Needs: refl$", text, re.M):
-        return 99
+        return 93
     unmerged = re.search(r"^\\ Unmerged: error (\d+)$", text, re.M)
     if unmerged and not (eqns if merged is None else merged):
         return int(unmerged.group(1))
@@ -615,7 +617,7 @@ def self_test(work):
             != [99, "accepted", 89, 89, 99, 99]):
         raise Failure("harness self-test: a fixed case's Expect or Needs line is misread")
     refl = "\\ Needs: refl\n\\ Expect: accepted\n"
-    if [expected(refl, True, True, r) for r in (False, True)] != [99, "accepted"]:
+    if [expected(refl, True, True, r) for r in (False, True)] != [93, "accepted"]:
         raise Failure("harness self-test: a fixed case's Needs: refl line is misread")
     unmerged = "\\ Unmerged: error 133\n\\ Expect: accepted\n"
     if ([expected(unmerged, e, m) for e, m in ((False, False), (True, False), (True, True))]
