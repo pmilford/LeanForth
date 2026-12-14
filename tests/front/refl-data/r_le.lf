@@ -1,8 +1,8 @@
 \ rfl on a ≤ a (batch 12, S1; tests/front/test_refl_data.py, part 3): the
 \ good fixture's stand-in lemma Nat.le_refl is registered for LE.le, and
 \ applying a lemma is not ported: 93, never accepted, never rejected.
-\ (Pinned Lean with its own @[refl] lemma for ≤ on Nat closes it at the
-\ default transparency too: getMatch runs withReducible.)
+\ (Pinned Lean with Init alone registers no @[refl] lemma for ≤ on Nat and
+\ fails this text with the 529 error; the fixture's lemma is a stand-in.)
 theorem r_le
   Nat explicit: a
   a a ≤
