@@ -89,6 +89,14 @@ lt-rel self constant lt-self  le-rel self constant le-self
 T{ lt-self rfl-code lf-author-code -> lf-author-throw 529 }T
 T{ s" Hint: Add the `[refl]` attribute to reflexivity lemmas for" detail-has? -> true }T
 lf-tac-forget
+\ Sides that differ but are defeq: the goal shown is the relation on the
+\ left side twice (Lean's `rel lhs lhs`), never the goal as written
+\ (review of batch 12, M1).
+lt-rel fa app nat 0 bv lam fa app app constant lt-redex
+T{ lt-redex rfl-code lf-author-code -> lf-author-throw 529 }T
+\ (the test's locals have no user names: fa prints as [anonymous]✝²)
+T{ s" ⊢ [anonymous]✝² < [anonymous]✝²" detail-has? -> true }T
+lf-tac-forget
 T{ le-self rfl-code dup lf-meta-thrown? swap lf-meta-outcome -> true outcome-unsupported }T
 lf-tac-forget
 \ Data of an older format, or none: unsupported, never "no lemma".

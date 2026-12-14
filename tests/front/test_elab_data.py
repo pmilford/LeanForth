@@ -622,6 +622,9 @@ def format1_cases():
         # past the last, 4.0 and a level with a sign are other versions.
         ("version 4.9, no level of the reader's", assemble(GOOD_RECORDS, format_version="4.9"),
          2, 1, "another format version"),
+        # Exactly one past the newest level (review of batch 12, M2).
+        ("version 4.5, one past the last", assemble(GOOD_RECORDS, format_version="4.5"),
+         2, 1, "another format version"),
         ("version 4.0", assemble(GOOD_RECORDS, format_version="4.0"), 2, 1,
          "another format version"),
         ("version 4.-1", assemble(GOOD_RECORDS, format_version="4.-1"), 2, 1,

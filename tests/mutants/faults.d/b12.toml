@@ -175,3 +175,19 @@ old = '''        if not all(n in decls for n in names):
 new = '''        pass'''
 test = "python3 tests/front/test_refl_data.py"
 reason = "batch 12, format 4.4: a kept root's lemma the export lacks written (the reader would then refuse the file)"
+
+[[fault]]
+id = "b12-version-one-past"
+file = "src/front/elab-data.fs"
+old = '''  ed-level-at dup 1 ed-level-last 1+ within tuck and elab elab-level ! ;'''
+new = '''  ed-level-at dup 1 ed-level-last 2 + within tuck and elab elab-level ! ;'''
+test = "GFORTH=$GFORTH python3 tests/front/test_elab_data.py"
+reason = "batch 12 review M2: the level one past the newest (4.5) read as format 4"
+
+[[fault]]
+id = "b12-rfl-goal-as-written"
+file = "src/front/meta-tactic/goal.fs"
+old = ''': mrf-lhs-type ( -- t ) mrf mrf-eq @ lf-term-first@ mrf-lhs lf-mk-app ;'''
+new = ''': mrf-lhs-type ( -- t ) mrf mrf-eq @ ;'''
+test = "$GFORTH tests/front/refl-data.fs"
+reason = "batch 12 review M1: error 529 shows the goal as written, not Lean's rel lhs lhs"
