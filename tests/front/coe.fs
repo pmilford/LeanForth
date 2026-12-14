@@ -85,7 +85,9 @@ T{ s" theorem c1 Int explicit: i Nat explicit: n i n + i n + = := by by-rfl end 
 T{ s" theorem c2 Nat explicit: n n Int.natAbs n = := by by-rfl end c2" nrun -> 0 }T
 
 \ ---- 2. Refused.
-T{ lf-elab-reset zero bool lf-elab-coe err -> -1 outcome-invalid 221 }T
+\ No pending entry left by the refusal (class 6), here and after the
+\ wrong type's 131 below.
+T{ lf-elab-reset zero bool lf-elab-coe err lf-elab-pending# -> -1 outcome-invalid 221 0 }T
 T{ lf-elab-reset zero nat nat lf-term-pi drop lf-elab-coe nip err
    -> outcome-unsupported 131 }T
 : option-nat ( -- t ) 0 0 u! s" Option" 1 cst nat app ;
@@ -108,7 +110,20 @@ T{ 4 elab-format-at? -> true }T
 : coe-wrong ( type -- inst flag outcome )
   dup s" CoeT" head-named? if drop bool-inst true outcome-ok else lf-synth-instance then ;
 ' coe-wrong is lf-meta-synth
-T{ lf-elab-reset zero int lf-elab-coe nip err -> outcome-unsupported 131 }T
+T{ lf-elab-reset zero int lf-elab-coe nip err lf-elab-pending# -> outcome-unsupported 131 0 }T
+\ coerceSimple?'s check at the caller's transparency (default), as Lean's
+\ isDefEq: a stand-in answering @instCoeT.{1} (id Int) (@id (id Int)
+\ ↑Nat.zero), whose expansion's type, @id.{2} Type Int, is Int only when
+\ the semireducible id unfolds (never with instances).
+: level2 ( -- level ) level1 lf-level-succ 0= abort" level" ;
+: id-int ( -- t )
+  level2 0 u! s" id" 1 cst level1 lf-term-symbolic-sort 0= abort" sort" app int app ;
+: id-val ( -- t ) zero cast level1 0 u! s" id" 1 cst id-int app swap app ;
+: coe-id ( type -- inst flag outcome )
+  dup s" CoeT" head-named? 0= if lf-synth-instance exit then
+  drop level1 0 u! s" instCoeT" 1 cst id-int app id-val app true outcome-ok ;
+' coe-id is lf-meta-synth
+T{ lf-elab-reset zero int lf-elab-coe swap id-val same? -> outcome-ok true }T
 \ The resumption's occursCheck: a stand-in answering @instCoeT.{1} Int ?c,
 \ whose coe is ?c itself: ?c := ?c refused, not filled, no error.
 : coe-self ( type -- inst flag outcome )
@@ -148,6 +163,16 @@ variable coes
 ' coe-second-full is lf-meta-synth
 T{ 0 coes ! s" theorem c4 Int explicit: i Nat explicit: n i n + i = := by by-sorry end c4"
    nrun dup lf-author-outcome coes @ -> 60 outcome-full 2 }T
+\ The leaf's refusal at its own syntax (withRef): the second search
+\ answers an instance of another type (131), seen at n, column 46 (the
+\ statement's error stands at end).
+: coe-second-wrong ( type -- inst flag outcome )
+  dup s" CoeT" head-named? 0= if lf-synth-instance exit then
+  1 coes +! coes @ 2 = if coe-wrong else lf-synth-instance then ;
+' coe-second-wrong is lf-meta-synth
+: see-at ( -- line col ) lfa-error lfa-err-see @ lfa-pos> ;
+T{ 0 coes ! s" theorem c5 Int explicit: i Nat explicit: n i n + i = := by by-sorry end c5"
+   nrun see-at -> 131 1 46 }T
 real-synth
 T{ -1 lf-menv-coe-decl? -> false outcome-invalid }T
 : decl ( c-addr u -- d ) lfa-intern lf-menv-find ok? 0= abort" decl" ;

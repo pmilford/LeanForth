@@ -1,0 +1,21 @@
+# Planted faults of batch 14 (.claude/work/briefs/b14-a.md): the review findings of batch 13
+# (L1, L2) and Lean's coerceMonadLift? early return (Meta/Coe.lean); read with faults.toml as
+# one list (scripts/mutants.py).
+
+# ---- coerce.fs: coerceSimple?'s check (review L1)
+[[fault]]
+id = "b14-coe-check-instances"
+file = "src/front/coerce.fs"
+old = '''  swap co-checked ;'''
+new = '''  swap ['] co-checked lf-tr-instances lf-meta-at ;'''
+test = "$GFORTH tests/front/coe.fs"
+reason = "the expanded term's type checked under instances transparency, not the caller's: id Int, Int only once the semireducible id unfolds, refused (131) where Lean accepts"
+
+# ---- elab-term.fs: applyCoe's leaf at its own syntax (review L2)
+[[fault]]
+id = "b14-coe-leaf-at-dropped"
+file = "src/front/elab-term.fs"
+old = '''  dup tn tn-node @ et-at! dup tn tn-val @ eo eo-max @ lf-elab-coe et-leaf! ;'''
+new = '''  dup tn tn-val @ eo eo-max @ lf-elab-coe et-leaf! ;'''
+test = "$GFORTH tests/front/coe.fs"
+reason = "the leaf's coercion not at its own syntax (Lean's withRef): its refusal seen at another place than the leaf"

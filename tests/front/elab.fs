@@ -599,8 +599,11 @@ T{ lf-elab-reset zero zero ep-coe-unported lf-elab-error drop -> false outcome-u
 \ allocation refused in turn (the slabs given back first) and each
 \ slab of the entries with room for j units: full, or the answer, never
 \ another one.
+\ A refused postponement leaves no pending entry (class 6): a full run
+\ with one counts as another answer.
+: clean? ( n outcome -- n outcome ) dup outcome-full = if over if drop outcome-invalid then then ;
 : postponed ( e -- n outcome )
-  lf-elab-pending-reset cp @ 222 lf-elab-ensure-as nip lf-elab-pending# swap ;
+  lf-elab-pending-reset cp @ 222 lf-elab-ensure-as nip lf-elab-pending# swap clean? ;
 variable ct
 : resumes ( e -- filled? outcome )
   lf-elab-pending-reset ct @ mv-opaque lf-mvar-new ok-then? 0= if nip false swap exit then
