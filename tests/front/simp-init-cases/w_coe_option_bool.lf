@@ -1,0 +1,11 @@
+\ Lean (pinned 4.35.0, Init): theorem case_w_coe_option_bool (o : Option Nat) (b : Bool) : o = b := by rfl
+\ (wrong twin, batch 14: Bool is no type application either, so coerceMonadLift? gives none
+\ and the CoeT search for Bool to Option Nat runs, and finds none (optionCoe gives Option
+\ Bool); Lean: "Type mismatch" (221), with any data format.)
+\ Expect: error 221
+theorem case_w_coe_option_bool
+  Nat Option explicit: o  Bool explicit: b
+  o b =
+:= by
+  by-rfl
+end case_w_coe_option_bool

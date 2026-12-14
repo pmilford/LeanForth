@@ -1259,9 +1259,9 @@ kernel form (58). Not supported yet: a backslash in a string (526; Lean
 reads escapes such as `\n` there), a string with no closing `"` on its
 line (525: LeanForth's own rule, as Lean's string may go on over several
 lines), a term whose type differs from the ascribed one where the
-ascribed type is a pi or a type application that is no proposition (131:
-Lean may coerce to a function or lift a monad there, not ported; plan
-FE4). Elsewhere the coercion is Lean's (batch 13): one found is inserted
+ascribed type is a pi, or a type application that is no proposition
+while the term's type is a type application too (131: Lean may coerce to
+a function or lift a monad there, not ported; plan FE4). Elsewhere the coercion is Lean's (batch 13): one found is inserted
 (`n Int :` with `n : Nat` is `↑n`), and with none it is Lean's type
 mismatch, 221, rejected (`1 Nat : True :`, `Bool.true Nat :`, and a wrong
 `rfl` proof such as `1 Nat : 2 =`; 131 before batch 13), Lean's `(e :)`
@@ -1951,8 +1951,8 @@ a negation, whose arrow is the library's `Not`, of a kind the export may
 have merged: `x-anon-pi.lf`, where Lean says 463 "not an inductive
 type"); an item of another type: Lean's coercion first (batch 13: one found is inserted), and where none exists
 Lean's application type mismatch (222, rejected; batch 10); 131, unsupported, with the text "not supported yet: a
-coercion (plan FE4)", where the field's type is a pi or a type application that is no proposition, or the data is
-older than format 4.4 and a coercion is found (the theorem is not accepted); a private constructor: 139; a type longer
+coercion (plan FE4)", where the field's type is a pi, or a type application that is no proposition while the item's
+type is one too, or the data is older than format 4.4 and a coercion is found (the theorem is not accepted); a private constructor: 139; a type longer
 than 30 characters in the message: Lean indents it on its own line,
 LeanForth keeps it inline. A name in `by-revert[ ]`, `by-clear[ ]` or
 `at[ ]` that is no hypothesis (455) is reported at the list's word, where
@@ -2002,9 +2002,12 @@ first try a coercion: one found is inserted (batch 13: `i n Int.add_comm
 by-have:= k` with `i : Int` and `n : Nat` gives `k : i + ↑n = ↑n + i`),
 with none Lean's type mismatch (221, or 222 for an argument: exit 4,
 rejected; batch 10), and 131 "not supported yet: a coercion" (exit 2,
-not accepted) where the expected type is a pi or a type application that
-is no proposition, or the data older than format 4.4 and a coercion
-found. When the search cannot tell yet, because a type still
+not accepted) where the expected type is a pi, or a type application
+that is no proposition while the term's type is a type application too
+(Lean's monad lift), or the data older than format 4.4 and a coercion
+found. A term whose type is no type application is coerced to one (batch
+14, Lean's coerceMonadLift? giving way at once): `o n =` with `o : Option
+Nat` and `n : Nat` is `o = some n`, as in Lean. When the search cannot tell yet, because a type still
 holds a metavariable (`h2 h1 Nat.le_trans by-have:= k` with `h1 : a ≤ b`
 and `h2 : b ≤ c` swapped, where `h1` meets `c ≤ ?m`), the coercion waits
 as in Lean: it is tried again whenever the other waiting problems are,
@@ -3920,9 +3923,10 @@ Lean's re-run. On 2026-12-14 (batch 13) the run has 787 proofs: 715 are
 accepted with Lean's term node for node with Init's equation layer
 (`SIMP_INIT_EQNS=1`) and 546 without it, none with another term and none
 rejected. Error 131 now means a function or sort coercion (`CoeFun`,
-`CoeSort`), a monad lift, an expected type application that is no
-proposition, or elaboration data older than format 4.4; a coercion such as
-`Nat` to `Int` is inserted as Lean inserts it. The breakdown that follows is
+`CoeSort`), a monad lift (an expected type application that is no
+proposition, from a type application), or elaboration data older than
+format 4.4; a coercion such as `Nat` to `Int`, or `Nat` to `Option Nat`
+(batch 14), is inserted as Lean inserts it. The breakdown that follows is
 the older one of 2026-12-05 (simp family slice 4), when the run had 640
 proofs: 587 of the 640 can be
 written in LeanForth (53 cannot: chiefly a statement Lean prints so that it

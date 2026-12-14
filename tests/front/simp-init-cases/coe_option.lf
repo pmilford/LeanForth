@@ -1,0 +1,12 @@
+\ Lean (pinned 4.35.0, Init): theorem case_coe_option (o : Option Nat) (n : Nat) (h : o = n) : o = n := h
+\ (batch 14: n coerced to Option Nat, a type application that is no proposition, in the
+\ hypothesis and in the statement: Lean's coerceMonadLift? gives none at once, Nat being no
+\ type application, and the CoeT search's optionCoe expands to some n. Without format 4.4's
+\ coe_decl tags: 131, not supported yet.)
+\ Needs: coe
+\ Expect: accepted
+theorem case_coe_option
+  Nat Option explicit: o  Nat explicit: n  o n = explicit: h
+  o n =
+:= ' h
+end case_coe_option

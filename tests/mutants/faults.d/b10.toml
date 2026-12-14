@@ -88,16 +88,16 @@ reason = "batch 10: a coercion the search found reported as a mismatch (batch 13
 [[fault]]
 id = "b10-coe-fun-not-asked"
 file = "src/front/coerce.fs"
-old = '''  dup lf-term-pi? if 2drop false outcome-ok exit then'''
-new = '''  dup lf-term-pi? if 2drop true outcome-ok exit then'''
+old = '''  dup lf-term-pi? if 2drop drop false outcome-ok exit then'''
+new = '''  dup lf-term-pi? if 2drop drop true outcome-ok exit then'''
 test = "$GFORTH tests/front/elab.fs"
 reason = "batch 10: an expected type whose whnfR is a pi taken as the search alone: Lean's coerceToFunction? is skipped, a mismatch claimed where Lean may coerce"
 
 [[fault]]
 id = "b10-coe-prop-not-asked"
 file = "src/front/coerce.fs"
-old = '''  lf-meta-app? if lf-meta-is-prop else drop true outcome-ok then ;'''
-new = '''  lf-meta-app? if drop true outcome-ok else drop true outcome-ok then ;'''
+old = '''  lf-meta-app? if co-unlifted? else 2drop true outcome-ok then ;'''
+new = '''  lf-meta-app? if 2drop true outcome-ok else 2drop true outcome-ok then ;'''
 test = "$GFORTH tests/front/coe.fs"
 reason = "batch 10: an expected type application that is no proposition taken as the search alone: Lean's monad lift (isTypeApp?) is skipped, a mismatch claimed where Lean may lift"
 

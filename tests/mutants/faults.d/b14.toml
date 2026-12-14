@@ -28,3 +28,20 @@ old = '''  dup tn tn-node @ et-at! dup tn tn-val @ eo eo-max @ lf-elab-coe et-le
 new = '''  dup tn tn-val @ eo eo-max @ lf-elab-coe et-leaf! ;'''
 test = "$GFORTH tests/front/coe.fs"
 reason = "the leaf's coercion not at its own syntax (Lean's withRef): its refusal seen at another place than the leaf"
+
+# ---- coerce.fs: coerceMonadLift?'s early return (Meta/Coe.lean:204-205; review note I1 of batch 13)
+[[fault]]
+id = "b14-coe-lift-from-ignored"
+file = "src/front/coerce.fs"
+old = '''  if lf-meta-is-prop else drop true outcome-ok then ;'''
+new = '''  drop lf-meta-is-prop ;'''
+test = "$GFORTH tests/front/coe.fs"
+reason = "e's type not looked at: Nat to Option Nat, which Lean's coerceMonadLift? leaves at once for the CoeT search (optionCoe's some n), stays 131"
+
+[[fault]]
+id = "b14-coe-lift-searched"
+file = "src/front/coerce.fs"
+old = '''  if lf-meta-is-prop else drop true outcome-ok then ;'''
+new = '''  drop drop true outcome-ok ;'''
+test = "$GFORTH tests/front/coe.fs"
+reason = "a type application from another (Option Nat to Option Int) searched as if coerceMonadLift? gave none: Lean's monad lift (coeM), not ported, answered by the search"

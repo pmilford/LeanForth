@@ -1,0 +1,12 @@
+\ Lean (pinned 4.35.0, Init): theorem case_coe_option_rfl (n : Nat) : some n = n := by rfl
+\ (batch 14: the right side n coerced to the max type Option Nat of binrel%, a type
+\ application that is no proposition; optionCoe's some n, so both sides are some n and rfl
+\ closes the goal. Without format 4.4's coe_decl tags: 131, not supported yet.)
+\ Needs: coe
+\ Expect: accepted
+theorem case_coe_option_rfl
+  Nat explicit: n
+  n Option.some n =
+:= by
+  by-rfl
+end case_coe_option_rfl

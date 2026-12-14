@@ -34,8 +34,10 @@
 \   its type mismatch. When e's type from is not defeq to expected,
 \   mkCoe: Lean's coerce? (Meta/Coe.lean:259-278) is the CoeT search of
 \   e itself when expected's whnfR is neither a pi (no coerceToFunction?)
-\   nor an application (isTypeApp? none, so no coerceMonadLift?), or is a
-\   proposition that is no pi (m α : Prop is no monad's); its some is the
+\   nor an application (isTypeApp? none, so no coerceMonadLift?), or is an
+\   application when e's type's whnfR is none (coerceMonadLift?'s second
+\   isTypeApp? none: Nat to Option Nat, batch 14) or when it is a
+\   proposition (m α : Prop is no monad's); its some is the
 \   expansion, e' in e's place; its none is Lean's type mismatch, code
 \   (rejected). Its undef (TermElabM.lean:1308-1311) is a postponed
 \   coercion: a new synthetic opaque metavariable of the expected type,
@@ -133,15 +135,23 @@ require ./elab-pending.fs
   lf-coe-t? if ['] co-local 2 co-asked co-has else 2drop false outcome-ok then ;
 
 \ ---- mkCoe: coerce? is the CoeT search alone (above).
-: co-simple? ( to -- flag outcome )
-  dup lf-meta-whnf-r ok-then? 0= if nip false swap exit then
-  dup lf-term-pi? if 2drop false outcome-ok exit then
-  lf-meta-app? if lf-meta-is-prop else drop true outcome-ok then ;
+\ isTypeApp? (Meta/Coe.lean:128-132): t's whnfR an application.
+: co-type-app? ( t -- flag outcome )
+  lf-meta-whnf-r ok-then? if lf-meta-app? outcome-ok else false swap then ;
+\ coerceMonadLift? of a type application to (:201-248): none at once when
+\ from is none (:205), else (the lift, not ported) for a proposition.
+: co-unlifted? ( from to -- flag outcome )
+  swap co-type-app? ok-then? 0= if nip false swap exit then
+  if lf-meta-is-prop else drop true outcome-ok then ;
+: co-simple? ( from to -- flag outcome )
+  dup lf-meta-whnf-r ok-then? 0= if nip nip false swap exit then
+  dup lf-term-pi? if 2drop drop false outcome-ok exit then
+  lf-meta-app? if co-unlifted? else 2drop true outcome-ok then ;
 \ mkCoe's answer and e' (some's expansion, else e itself).
 : co-search ( e from to -- e' answer outcome ) ['] co-of 3 co-asked ;
 \ An input without CoeT (a slice; Init's prelude has it) cannot search: 131.
 : co-none ( e from to -- e' answer outcome )
-  dup co-simple? lf-elab-meta ok-then? 0= if nip nip nip no-result no-result exit then
+  2dup co-simple? lf-elab-meta ok-then? 0= if nip nip nip no-result no-result exit then
   lf-coe-t? and if co-search exit then
   2drop drop lfa-e-elab-coercion lf-elab-fail no-result no-result ;
 \ mkCoe's undef (TermElabM.lean:1308-1311): a new synthetic opaque

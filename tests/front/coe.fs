@@ -11,10 +11,11 @@
 \ 1. accepted with Lean's term: Nat.zero against Int is @Nat.cast Int
 \    instNatCastInt Nat.zero (pinned Lean's ↑Nat.zero, CoeT.coe's chain
 \    unfolded), by mkCoe, by ensureHasType and by its resumption; texts
-\    through binop% and an argument;
-\ 2. refused: Nat against Bool (the search finds none: Lean's type
-\    mismatch, 221), a pi and a type application that is no
-\    proposition (131: coerceToFunction? and the monad lift, not ported);
+\    through binop% and an argument; Nat.zero against Option Nat (batch
+\    14: coerceMonadLift?'s early return), @Option.some Nat Nat.zero;
+\ 2. refused: Nat against Bool and Bool against Option Nat (the search
+\    finds none: Lean's type mismatch, 221), a pi and a type application
+\    from another (131: coerceToFunction? and the monad lift, not ported);
 \    rfl on i + ↑n = ↑n + i (Lean's 97);
 \ 3. data older than format 4.4: a coercion found is 131, as before;
 \ 4. malformed: an instance of another type (CoeT.coe unfolds to a Bool
@@ -61,6 +62,14 @@ create us 4 2* cells allot
 T{ zero int lf-elab-coe swap zero cast same? -> outcome-ok true }T
 T{ lf-elab-reset zero int lf-elab-ensure swap zero cast same? -> outcome-ok true }T
 T{ zero nat lf-elab-ensure swap zero same? -> outcome-ok true }T
+\ Nat.zero against Option Nat, an application that is no proposition
+\ (batch 14): coerceMonadLift? gives none at once, Nat being no type
+\ application, so the search runs: optionCoe's @Option.some Nat Nat.zero,
+\ pinned Lean's ↑Nat.zero. Its leaf in a text: o n = for o : Option Nat.
+: option-nat ( -- t ) 0 0 u! s" Option" 1 cst nat app ;
+: some-zero ( -- t ) 0 0 u! s" Option.some" 1 cst nat app zero app ;
+T{ lf-elab-reset zero option-nat lf-elab-coe swap some-zero same? -> outcome-ok true }T
+T{ lf-elab-reset zero option-nat lf-elab-ensure swap some-zero same? -> outcome-ok true }T
 \ hasCoe (Extra.lean:232-240): the search from Nat to Int on a fresh local.
 T{ nat int lf-coe-has -> true outcome-ok }T
 \ The resumption of a postponed coercion: ?c : Int and Nat.zero, no longer
@@ -83,6 +92,8 @@ T{ occurs-run cv @ lf-mvar-value err -> false outcome-unsupported false 121 }T
 T{ s" theorem c1 Int explicit: i Nat explicit: n i n + i n + = := by by-rfl end c1" nrun
    -> 0 }T
 T{ s" theorem c2 Nat explicit: n n Int.natAbs n = := by by-rfl end c2" nrun -> 0 }T
+T{ s" theorem c6 Nat Option explicit: o Nat explicit: n o n = := by by-sorry end c6" nrun
+   -> 0 }T
 
 \ ---- 2. Refused.
 \ No pending entry left by the refusal (class 6), here and after the
@@ -90,8 +101,15 @@ T{ s" theorem c2 Nat explicit: n n Int.natAbs n = := by by-rfl end c2" nrun -> 0
 T{ lf-elab-reset zero bool lf-elab-coe err lf-elab-pending# -> -1 outcome-invalid 221 0 }T
 T{ lf-elab-reset zero nat nat lf-term-pi drop lf-elab-coe nip err
    -> outcome-unsupported 131 }T
-: option-nat ( -- t ) 0 0 u! s" Option" 1 cst nat app ;
-T{ lf-elab-reset zero option-nat lf-elab-coe nip err -> outcome-unsupported 131 }T
+\ A type application from another (Option Nat to Option Int): the monad
+\ lift (coerceMonadLift?'s isDefEq of Option and Option, coeM), not
+\ ported: 131, whatever the search. Bool.true against Option Nat is
+\ searched: none, Lean's type mismatch.
+: option-int ( -- t ) 0 0 u! s" Option" 1 cst int app ;
+: none-nat ( -- t ) 0 0 u! s" Option.none" 1 cst nat app ;
+T{ lf-elab-reset none-nat option-int lf-elab-coe nip err -> outcome-unsupported 131 }T
+T{ lf-elab-reset s" Bool.true" 0 cst option-nat lf-elab-coe err
+   -> -1 outcome-invalid 221 }T
 T{ s" theorem w1 Int explicit: i Nat explicit: n i n + n i + = := by by-rfl end w1" nrun
    -> 97 }T
 
@@ -99,6 +117,8 @@ T{ s" theorem w1 Int explicit: i Nat explicit: n i n + n i + = := by by-rfl end 
 : older ( -- level ) elab elab-level @ 3 elab elab-level ! ;
 : back ( level -- ) elab elab-level ! ;
 T{ older lf-elab-reset zero int lf-elab-coe nip err rot back -> outcome-unsupported 131 }T
+T{ older lf-elab-reset zero option-nat lf-elab-coe nip err rot back
+   -> outcome-unsupported 131 }T
 T{ older nat int lf-coe-has rot back -> false outcome-unsupported }T
 T{ 4 elab-format-at? -> true }T
 
@@ -110,7 +130,8 @@ T{ 4 elab-format-at? -> true }T
 : coe-wrong ( type -- inst flag outcome )
   dup s" CoeT" head-named? if drop bool-inst true outcome-ok else lf-synth-instance then ;
 ' coe-wrong is lf-meta-synth
-T{ lf-elab-reset zero int lf-elab-coe nip err lf-elab-pending# -> outcome-unsupported 131 0 }T
+T{ lf-elab-reset zero int lf-elab-coe nip err lf-elab-pending#
+   -> outcome-unsupported 131 0 }T
 \ coerceSimple?'s check at the caller's transparency (default), as Lean's
 \ isDefEq: a stand-in answering @instCoeT.{1} (id Int) (@id (id Int)
 \ ↑Nat.zero), whose expansion's type, @id.{2} Type Int, is Int only when
@@ -185,6 +206,10 @@ int constant c-to
 : c-pass ( e -- e' outcome ) c-to lf-elab-coe lf-elab-error-reset ;
 T{ zero ' c-pass room-sweep swept? -> true }T
 T{ zero ' c-pass heap-sweep swept? -> true }T
+option-nat constant o-to
+: o-pass ( e -- e' outcome ) o-to lf-elab-coe lf-elab-error-reset ;
+T{ zero ' o-pass room-sweep swept? -> true }T
+T{ zero ' o-pass heap-sweep swept? -> true }T
 T{ depth -> 0 }T
 cr .( coe.fs: all tests passed) cr
 bye
