@@ -3916,7 +3916,15 @@ congruence theorem keeps fixed that `dsimp` changes (simp family slice 4).
 **On all of Init.** `make reference-simp-init` (part of `make daily`) runs
 Init's 640 one-line `simp` and `simp [..]` proofs (and `simpa`'s and
 `simp_all`'s, D.15 and D.18) as LeanForth text against Init and pinned
-Lean's re-run. On 2026-12-05 (simp family slice 4), 587 of the 640 can be
+Lean's re-run. On 2026-12-14 (batch 13) the run has 787 proofs: 715 are
+accepted with Lean's term node for node with Init's equation layer
+(`SIMP_INIT_EQNS=1`) and 546 without it, none with another term and none
+rejected. Error 131 now means a function or sort coercion (`CoeFun`,
+`CoeSort`), a monad lift, an expected type application that is no
+proposition, or elaboration data older than format 4.4; a coercion such as
+`Nat` to `Int` is inserted as Lean inserts it. The breakdown that follows is
+the older one of 2026-12-05 (simp family slice 4), when the run had 640
+proofs: 587 of the 640 can be
 written in LeanForth (53 cannot: chiefly a statement Lean prints so that it
 reads as another, or an item `*` or a term in the brackets). With Init's
 equation layer (`SIMP_INIT_EQNS=1`), each of the 587 ends in exactly one
