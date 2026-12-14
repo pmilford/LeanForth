@@ -77,6 +77,19 @@ theorem case_not_lt_zero_rw (a b c : Nat) (h : a < c - b) (hgt : c < b) : False 
   apply Nat.not_lt_zero
   rw [Nat.sub_eq_zero_of_le (Nat.le_of_lt hgt)] at h
   exact h
+-- batch 13, expandCoe: Nat to Int in binop%, an argument, have, under binders, binrel%, and
+-- at two leaves; each ↑n is @Nat.cast Int instNatCastInt n.
+theorem case_coe_int_add (i : Int) (n : Nat) : i + n = i + n := by rfl
+theorem case_coe_natabs (n : Nat) : Int.natAbs n = n := by rfl
+theorem case_coe_have (i : Int) (n : Nat) : i + n = n + i := by
+  have k := Int.add_comm i n
+  exact k
+theorem case_coe_forall : ∀ (i : Int) (n : Nat), i + n = i + n := by
+  intro i
+  intro n
+  rfl
+theorem case_coe_hyp (i : Int) (n : Nat) (h : i = n) : i = n := h
+theorem case_coe_chain (i : Int) (m n : Nat) : i + m + n = i + m + n := by rfl
 
 #eval do
   for n in [`case_u8_add, `case_u8_lt, `case_u8_le_f, `case_i8_add, `case_u8_lit300, `case_i8_lit200, `case_int_bmod, `case_isize_toint,
@@ -86,6 +99,7 @@ theorem case_not_lt_zero_rw (a b c : Nat) (h : a < c - b) (hgt : c < b) : False 
       `case_getd_cons_zero_only, `case_dep_local, `case_ofnatlt_cast, `case_cond_or,
       `case_le_diff, `case_coe_finrange, `case_coe_flatmap_nil, `case_lam_head,
       `case_lam_foldl, `case_star_mul_zero, `case_ind_gen, `case_ind_gen_plain,
-      `case_not_lt_zero_app, `case_lt_irrefl_val, `case_not_lt_zero_rw] do
+      `case_not_lt_zero_app, `case_lt_irrefl_val, `case_not_lt_zero_rw, `case_coe_int_add,
+      `case_coe_natabs, `case_coe_have, `case_coe_forall, `case_coe_hyp, `case_coe_chain] do
     dump n
     dumpHelpers n

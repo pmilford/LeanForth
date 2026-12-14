@@ -342,8 +342,8 @@ two cases, as in Lean:
 
 - `Ne` is a plain function, while `≠` compares like `=`: when the two sides
   have different number types, Lean converts one for `n ≠ i` (`@Ne Int ↑n i`)
-  but refuses `Ne n i`. LeanForth refuses both today (error 131), so neither
-  builds a wrong term.
+  but refuses `Ne n i`. LeanForth does the same (batch 13): `n i ≠` is
+  `@Ne Int ↑n i`, and `n i Ne` Lean's application type mismatch (222).
 - A typed `Not` (or `Dvd.dvd`) is looked up like any name, so inside a
   namespace that has its own `Not` it means that one; `¬` always means the
   root `Not`.
@@ -908,8 +908,8 @@ term's place (`_ 1 max explicit: x`) is error 1 at `max`: Lean reads it as
 built). When the variable is then applied (`x x =`), error 73 at `x` comes
 first. A `rfl`
 or `<< >>` proof term that does not typecheck (`n 1 + n =` by `rfl`) is
-answered 131, not supported, where Lean says type mismatch; `by-rfl` on it is
-refused (97).
+Lean's type mismatch (221, exit 4; 131, not supported, before batch 13);
+`by-rfl` on it is refused (97).
 
 A theorem or an axiom whose statement leaves level metavariables (from `_`,
 or from a constant such as `PUnit` whose level nothing fixes) has them named
@@ -1049,9 +1049,22 @@ elaborated alone, so `0 List.finRange List.nil =` (`List.finRange 0 =
 ' v1 =` with `v1 : Lean.Omega.IntList` (Init's `IntList.add_nil`)
 elaborate as in Lean
 (`tests/front/simp-init-cases/coe_finrange.lf`). When a search finds a
-coercion, as for `n i =` with `n : Nat` and `i : Int` (Lean: `↑n = i`),
-LeanForth stops with 131 (not supported yet: Lean inserts the coercion
-next, which is not ported); it never builds the term without it.
+coercion, as for `i n +` with `i : Int` and `n : Nat` (Lean: `i + ↑n`),
+LeanForth inserts it as Lean does (Lean's `expandCoe`, batch 13): the
+instance found for `CoeT Nat n Int` is unfolded through the chain of
+`@[coe_decl]` functions (`CoeT.coe`, `CoeHTCT.coe`, ...) to
+`@Nat.cast Int instNatCastInt n`, the term pinned Lean builds, in an
+argument (`n Int.natAbs`), in `by-have:=` and under binders alike
+(`tests/front/simp-init-cases/coe_*.lf`). This needs elaboration data of
+format 4.4, whose `coe_decl` tags say which functions unfold; with older
+data a coercion found stops with 131 (not supported yet), and so do a
+coercion to a function (`CoeFun`), to a sort (`CoeSort`), a dependent one
+(`CoeDep`) where it does not follow from these steps, and a monad lift.
+LeanForth never builds the term without the coercion.
+
+| Mathematics | LeanForth | Lean |
+|---|---|---|
+| i + n, n ∈ ℕ seen in ℤ | `i n +` (`Int explicit: i  Nat explicit: n`) | `i + n` (elaborated `i + ↑n`) |
 The other symbols of Lean's arithmetic and logic
 are words too (slice S3a-ops; owner, 2026-11-20): `-` `/` `%` (`binop%`),
 `<` `>` `≥` `≠` (`binrel%`), `^` (`rightact%`), and `¬` `∧` `∨` `↔` `∣`,
@@ -1246,10 +1259,12 @@ kernel form (58). Not supported yet: a backslash in a string (526; Lean
 reads escapes such as `\n` there), a string with no closing `"` on its
 line (525: LeanForth's own rule, as Lean's string may go on over several
 lines), a term whose type differs from the ascribed one where the
-ascribed type is not a proposition (131: Lean tries a coercion, then says
-type mismatch; plan FE4; ascribed to a proposition with no coercion it
-is Lean's type mismatch, 221, rejected: `1 Nat : True :`), a wrong `rfl`
-proof such as `1 Nat : 2 =` (131 too, exit 2, where Lean rejects it), Lean's `(e :)`
+ascribed type is a pi or a type application that is no proposition (131:
+Lean may coerce to a function or lift a monad there, not ported; plan
+FE4). Elsewhere the coercion is Lean's (batch 13): one found is inserted
+(`n Int :` with `n : Nat` is `↑n`), and with none it is Lean's type
+mismatch, 221, rejected (`1 Nat : True :`, `Bool.true Nat :`, and a wrong
+`rfl` proof such as `1 Nat : 2 =`; 131 before batch 13), Lean's `(e :)`
 (no spelling), and a numeral at a type whose `OfNat` instance the loaded
 library lacks (119).
 
@@ -1934,9 +1949,10 @@ metavariable's application, for instance an operand of `+`): 132; an
 expected type that is a pi of an implicit or instance binder: 133 (so is
 a negation, whose arrow is the library's `Not`, of a kind the export may
 have merged: `x-anon-pi.lf`, where Lean says 463 "not an inductive
-type"); an item of another type: where the field is a proposition and no coercion exists, Lean's application type
-mismatch (222, rejected; batch 10), else 131, unsupported, with the text "not supported yet: a coercion (plan FE4)",
-because Lean tries a coercion before it reports its application type mismatch (the theorem is not accepted); a private constructor: 139; a type longer
+type"); an item of another type: Lean's coercion first (batch 13: one found is inserted), and where none exists
+Lean's application type mismatch (222, rejected; batch 10); 131, unsupported, with the text "not supported yet: a
+coercion (plan FE4)", where the field's type is a pi or a type application that is no proposition, or the data is
+older than format 4.4 and a coercion is found (the theorem is not accepted); a private constructor: 139; a type longer
 than 30 characters in the message: Lean indents it on its own line,
 LeanForth keeps it inline. A name in `by-revert[ ]`, `by-clear[ ]` or
 `at[ ]` that is no hypothesis (455) is reported at the list's word, where
@@ -1982,10 +1998,13 @@ proof" above, and a three-part "and" A ∧ (B ∧ C), Lean's `A ∧ B ∧ C`, is
 function is second and its value on top, `$ ( func value -- func(value) )`,
 so `' h ' Eq.symm $` is another term; and a wrong term inside a block is
 refused as anywhere else, with 96 (type mismatch) or, where Lean would
-first try a coercion, with Lean's type mismatch when a proposition is
-expected and no coercion exists (221, or 222 for an argument: exit 4,
-rejected; batch 10), else 131 "not supported yet: a coercion" (exit 2,
-not accepted). When the search cannot tell yet, because a type still
+first try a coercion: one found is inserted (batch 13: `i n Int.add_comm
+by-have:= k` with `i : Int` and `n : Nat` gives `k : i + ↑n = ↑n + i`),
+with none Lean's type mismatch (221, or 222 for an argument: exit 4,
+rejected; batch 10), and 131 "not supported yet: a coercion" (exit 2,
+not accepted) where the expected type is a pi or a type application that
+is no proposition, or the data older than format 4.4 and a coercion
+found. When the search cannot tell yet, because a type still
 holds a metavariable (`h2 h1 Nat.le_trans by-have:= k` with `h1 : a ≤ b`
 and `h2 : b ≤ c` swapped, where `h1` meets `c ≤ ?m`), the coercion waits
 as in Lean: it is tried again whenever the other waiting problems are,

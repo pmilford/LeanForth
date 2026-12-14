@@ -295,6 +295,11 @@ T{ a0 inst-nat same? annot-a inst-nat ' dsimped thrown -> true outcome-unsupport
   r> lf-mk-app ;
 T{ annot-dq a0 ite-self dup no-annot-run eqv? dr0 annot-a ite-self ' no-annot-run thrown
    -> true outcome-unsupported }T
+\ Meta.transform with its defaults, skipInstances false (transform.fs's
+\ lf-meta-transform-all, expandCoe's; batch 13): that d is visited too.
+: no-annot-all ( e -- e' ) ['] no-annot ['] lf-tf-post-none lf-meta-transform-all ;
+T{ annot-dq a0 ite-self ' no-annot-all thrown dr0 a0 ite-self dup no-annot-all eqv?
+   -> outcome-unsupported true }T
 
 \ ---- 1. isOfNatNatLit takes 3 or more arguments (Main.lean:40):
 \ @OfNat.ofNat (Nat -> Nat) 1 i a, a numeral of a function type applied,

@@ -1,0 +1,12 @@
+\ Lean (pinned 4.35.0, Init): theorem case_coe_natabs (n : Nat) : Int.natAbs n = n := by rfl
+\ (batch 13, expandCoe in an application's argument: Int.natAbs's Int argument n is
+\ coerced, ↑n, the statement of Init's Int.natAbs_natCast. Without format 4.4's coe_decl
+\ tags: 131, not supported yet.)
+\ Needs: coe
+\ Expect: accepted
+theorem case_coe_natabs
+  Nat explicit: n
+  n Int.natAbs n =
+:= by
+  by-rfl
+end case_coe_natabs

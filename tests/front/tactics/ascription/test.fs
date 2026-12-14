@@ -6,8 +6,9 @@
 \ run, by the classes of docs/development/TEST_COVERAGE_REVIEW.md:
 \ 1. outcomes: (e : T) and "text" elaborated and accepted (a numeral at
 \    its ascribed type, a hole as the type, a type ascribed in a binder);
-\    each refusal: 525 (no closing quote), 526 (a backslash), 131 (a
-\    mismatch: a coercion), 127 (a numeral ascribed a proposition, its
+\    each refusal: 525 (no closing quote), 526 (a backslash), 119 (a
+\    mismatch: the coercion's search meets an instance the slice lacks;
+\    131 before batch 13), 127 (a numeral ascribed a proposition, its
 \    type shown), 130 (a type that is no sort), 119 (an instance the
 \    slice lacks), 3 (: short of values), 58 (: in kernel form);
 \ 2. malformed input: an ascription node whose type is a numeral;
@@ -101,11 +102,13 @@ T{ s\" s\" \" s\" \" =" ran -> 0 }T
 T{ s" Nat Type :  explicit: x  x x =" ran s" Nat Nat -> Type :  explicit: f  0 f 0 f =" ran
    -> 0 0 }T
 \ The refusals: no closing quote (525), a backslash (526), a mismatch
-\ (131: Lean's coercion, then its type mismatch), a numeral ascribed a
-\ proposition (127), a type that is no sort (130), OfNat Bool 5 (119:
-\ the slice), : short of values (3), : in kernel form (58).
+\ (Lean's coercion, whose search here meets an instance the slice lacks,
+\ 119; on Init none, Lean's type mismatch, 221; 131 before batch 13), a
+\ numeral ascribed a proposition (127), a type that is no sort (130),
+\ OfNat Bool 5 (119: the slice), : short of values (3), : in kernel form
+\ (58).
 T{ s\" s\" ab" ran s\" s\" a\\b\" s\" a\\b\" =" ran -> 525 526 }T
-T{ s" Nat explicit: n  n Bool :  n Bool :  =" ran s" 0 True :  True.intro =" ran -> 131 127 }T
+T{ s" Nat explicit: n  n Bool :  n Bool :  =" ran s" 0 True :  True.intro =" ran -> 119 127 }T
 T{ s" 0 True.intro :  0 =" ran s" 5 Bool :  5 Bool :  =" ran -> 130 119 }T
 T{ s" 0 :  0 =" ran s" kernel-form axiom k Prop explicit: p p p : end k" thm -> 3 58 }T
 \ The ascribed type's instance problems are postponed (withSynthesize's
@@ -127,7 +130,7 @@ T{ lf-term-count @ 100 + et-numeral-error -> outcome-invalid }T
 \ 6. A refusal, in the type or after it, leaves the next declaration as
 \ before: the pending list put back, the view current.
 T{ s" 0 True.intro :  0 =" ran s" 1 _ :  1 =" ran -> 130 0 }T
-T{ s" Nat explicit: n  n Bool :  n Bool :  =" ran s" 2 _ :  2 =" ran -> 131 0 }T
+T{ s" Nat explicit: n  n Bool :  n Bool :  =" ran s" 2 _ :  2 =" ran -> 119 0 }T
 lf-tac-forget
 
 \ ---- 5. Resources: whole theorems, every heap allocation refused in

@@ -44,14 +44,16 @@
 \   synthesizeSyntheticMVars, postponing), analyze (the leaves' types,
 \   oldest first: the first known one is the max type; another not
 \   defeq to it, in a new depth with isDefEqStuckEx, asks hasCoe both
-\   ways in Lean's order: an instance found is 131 (expandCoe not
-\   ported), none or stuck both ways, or no CoeT, uncomparable), then with
+\   ways in Lean's order: to the max type keeps it, from it makes the
+\   leaf's type the max type (a coercion found is expanded: front/
+\   coerce.fs; 131 with data older than 4.4), none or stuck both ways, or
+\   no CoeT, uncomparable), then with
 \   no max type toExprCore and ensureHasType, else applyCoe (an operator
 \   below the root needs hasHomogeneousInstance: mkAppM C [max, max,
 \   max] and trySynthInstance of it; without one Lean elaborates the
 \   subtree apart, 139; a leaf of unknown type is left as it is when its
 \   operator's class has heterogeneous default instances, else must be
-\   isDefEqGuarded to the max type, else a coercion, 131), toExprCore
+\   isDefEqGuarded to the max type, else mkCoe at the leaf), toExprCore
 \   (each operator elabAppArgs of its two operands, no out-parameter
 \   support), isDefEqGuarded of its type and the max type when no leaf
 \   was unknown, and ensureHasType. rightact% (x ^ n) is an operator of
@@ -586,23 +588,22 @@ defer et-go-call ( node x frames cont -- ... frames next )
   false lf-mctx-depth{ ok-then? 0= if nip nip false swap exit then
   -rot et-stuck-guarded rot }lf-mctx-depth outcome-and lf-elab-meta ;
 \ analyze's two hasCoe tests (front/coerce.fs's lf-coe-has, Extra.lean:
-\ 232-240): none and undef are Lean's false and go on;
-\ some is refused (131: Lean expands the coercion, expandCoe, and checks
-\ its type next, not ported).
-: et-coe-some ( code -- outcome )
-  lf-synth-some = if lfa-e-elab-coercion lf-elab-fail else outcome-ok then ;
-: et-no-coe ( from to -- outcome ) lf-coe-has ok-then? if et-coe-some then ;
-: et-coe-to-max ( type -- outcome ) eo eo-max @ et-no-coe ;
-: et-coe-from-max ( type -- outcome ) eo eo-max @ swap et-no-coe ;
+\ 232-240, 314-320; a coercion found is expanded there, batch 13): for a
+\ leaf's type not defeq to the max type, hasCoe type max keeps the max
+\ type; else hasCoe max type makes the leaf's type the max type; else the
+\ two are uncomparable. (Data older than 4.4 refuses a coercion found, 131.)
+: et-coe-to-max ( type -- type flag outcome ) dup eo eo-max @ lf-coe-has ;
+: et-coe-from-max ( type -- type flag outcome ) eo eo-max @ over lf-coe-has ;
 : et-uncomp! ( -- outcome ) true eo eo-uncomp ! outcome-ok ;
-\ A leaf's type not defeq to the max type: hasCoe type max, then hasCoe
-\ max type, both false: uncomparable.
-: et-uncomparable ( type -- outcome )
-  outcome-ok ['] et-coe-to-max ok-with ['] et-coe-from-max ok-with nip
-  ['] et-uncomp! ok-and ;
+: et-max-from ( type -- outcome )
+  et-coe-from-max ok-then? 0= if nip exit then
+  if eo eo-max ! outcome-ok else drop et-uncomp! then ;
+: et-has-coe ( type -- outcome )
+  et-coe-to-max ok-then? 0= if nip exit then
+  if drop outcome-ok else et-max-from then ;
 : et-compared ( type -- outcome )
   dup eo eo-max @ swap et-deep-guarded ok-then? 0= if nip exit then
-  if drop outcome-ok else et-uncomparable then ;
+  if drop outcome-ok else et-has-coe then ;
 : et-analyze-leaf ( i -- outcome )
   et-leaf-type ok-then? 0= if exit then
   dup et-unknown? if drop true eo eo-unknown ! outcome-ok exit then
@@ -682,24 +683,29 @@ defer et-go-call ( node x frames cont -- ... frames next )
 
 \ ---- applyCoe (Extra.lean:415), the tree in pre-order: an operator below
 \ a predicate root needs a homogeneous instance (else Lean elaborates its
-\ subtree apart: 139); a leaf is left as it is, or must have the max type
-\ (else Lean's mkCoe, which only a coercion analyze found leads to; this
-\ port refuses that one there, so the branch fails closed, 131).
+\ subtree apart: 139); a leaf is left as it is, or is isDefEqGuarded to
+\ the max type, or is coerced to it at its own syntax (withRef: mkCoe,
+\ front/coerce.fs's lf-elab-coe, Extra.lean:448-451), the coerced term in
+\ its place.
 : et-pred? ( i -- flag ) eo eo-root @ = eo eo-rel @ and ;
 : et-coe-op ( i -- outcome )
   dup et-pred? if drop outcome-ok exit then
   tn tn-f @ et-homogeneous ok-then? 0= if exit then
   if outcome-ok else lfa-e-elab-step lf-elab-fail then ;
-: et-fits ( flag outcome -- outcome )
-  ok-then? if if outcome-ok else lfa-e-elab-coercion lf-elab-fail then then ;
-: et-coe-check ( type -- outcome ) eo eo-max @ swap lf-elab-guarded lf-elab-meta et-fits ;
+: et-leaf! ( i e' outcome -- outcome )
+  ok-then? if swap tn tn-val ! outcome-ok else nip then ;
+: et-coerce-there ( i -- outcome )
+  dup tn tn-node @ et-at! dup tn tn-val @ eo eo-max @ lf-elab-coe et-leaf! ;
+: et-coe-check ( i type -- outcome )
+  eo eo-max @ swap lf-elab-guarded lf-elab-meta ok-then? 0= if nip exit then
+  if drop outcome-ok else ['] et-coerce-there lf-elab-at-kept then ;
 : et-kept? ( i type -- flag outcome )
   et-unknown? 0= if drop false outcome-ok exit then
   dup tn tn-up @ 0< if drop false outcome-ok else et-hetero then ;
 : et-coe-leaf ( i -- outcome )
   dup et-leaf-type ok-then? 0= if nip exit then
   2dup et-kept? ok-then? 0= if nip nip exit then
-  if 2drop outcome-ok else nip et-coe-check then ;
+  if 2drop outcome-ok else et-coe-check then ;
 : et-coe-at ( i -- outcome )
   dup et-act? if drop outcome-ok exit then
   dup et-leaf? if et-coe-leaf else et-coe-op then ;

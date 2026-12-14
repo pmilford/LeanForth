@@ -64,42 +64,42 @@ reason = "batch 10, review L4: a later record's digest not compared with the lis
 [[fault]]
 id = "b10-coe-search-local"
 file = "src/front/coerce.fs"
-old = '''  ['] co-of 3 co-asked ok-then? if co-answer else no-result then ;'''
-new = '''  rot drop ['] co-local 2 co-asked ok-then? if co-answer else no-result then ;'''
+old = ''': co-search ( e from to -- e' answer outcome ) ['] co-of 3 co-asked ;'''
+new = ''': co-search ( e from to -- e' answer outcome ) rot drop ['] co-local 2 co-asked ;'''
 test = "$GFORTH tests/front/elab.fs"
 reason = "batch 10, review L1: the CoeT search asked about a fresh local, not e itself (Lean's coerceSimple? asks CoeT eType e expectedType; CoeDep instances read e)"
 
 [[fault]]
 id = "b10-coe-none-as-131"
 file = "src/front/coerce.fs"
-old = '''  dup lf-synth-some = if lfa-e-elab-coercion lf-elab-fail else outcome-ok then ;'''
-new = '''  dup lf-synth-undef = if outcome-ok else lfa-e-elab-coercion lf-elab-fail then ;'''
+old = '''  swap lf-synth-none = if lf-elab-fail nip nip no-result else co-postpone then ;'''
+new = '''  swap lf-synth-none = if drop lfa-e-elab-coercion lf-elab-fail nip nip no-result else co-postpone then ;'''
 test = "$GFORTH tests/front/elab.fs"
 reason = "batch 10: the CoeT search's none left at 131 (not supported yet) where Lean reports its type mismatch"
 
 [[fault]]
 id = "b10-coe-found-as-mismatch"
 file = "src/front/coerce.fs"
-old = '''  dup lf-synth-some = if lfa-e-elab-coercion lf-elab-fail else outcome-ok then ;'''
-new = '''  outcome-ok ;'''
-test = "$GFORTH tests/front/elab.fs"
-reason = "batch 10: a coercion the search found (Lean's expandCoe, which LeanForth does not port) reported as a mismatch: a text Lean accepts rejected"
+old = '''  over lf-synth-some = if 2drop nip outcome-ok exit then'''
+new = '''  over lf-synth-some = if swap drop lf-synth-none swap then'''
+test = "$GFORTH tests/front/coe.fs"
+reason = "batch 10: a coercion the search found reported as a mismatch (batch 13: Lean's expandCoe, ported, gives ↑e): a text Lean accepts rejected"
 
 [[fault]]
 id = "b10-coe-fun-not-asked"
 file = "src/front/coerce.fs"
-old = '''  if co-no-fun? else drop false outcome-ok then ;'''
-new = '''  if drop true outcome-ok else drop false outcome-ok then ;'''
+old = '''  dup lf-term-pi? if 2drop false outcome-ok exit then'''
+new = '''  dup lf-term-pi? if 2drop true outcome-ok exit then'''
 test = "$GFORTH tests/front/elab.fs"
-reason = "batch 10: an expected proposition whose whnfR is a pi taken as the search alone: Lean's coerceToFunction? is skipped, a mismatch claimed where Lean may coerce"
+reason = "batch 10: an expected type whose whnfR is a pi taken as the search alone: Lean's coerceToFunction? is skipped, a mismatch claimed where Lean may coerce"
 
 [[fault]]
 id = "b10-coe-prop-not-asked"
 file = "src/front/coerce.fs"
-old = '''  dup lf-meta-is-prop ok-then? 0= if nip false swap exit then'''
-new = '''  true outcome-ok ok-then? 0= if nip false swap exit then'''
-test = "$GFORTH tests/front/elab.fs"
-reason = "batch 10: an expected type that is no proposition taken as the search alone: Lean's monad lift is skipped, a mismatch claimed where Lean may lift"
+old = '''  lf-meta-app? if lf-meta-is-prop else drop true outcome-ok then ;'''
+new = '''  lf-meta-app? if drop true outcome-ok else drop true outcome-ok then ;'''
+test = "$GFORTH tests/front/coe.fs"
+reason = "batch 10: an expected type application that is no proposition taken as the search alone: Lean's monad lift (isTypeApp?) is skipped, a mismatch claimed where Lean may lift"
 
 [[fault]]
 id = "b10-coe-app-code-whole"
@@ -112,8 +112,8 @@ reason = "batch 10: an argument's mismatch reported as the whole term's (221), w
 [[fault]]
 id = "b10-coe-stuck-as-none"
 file = "src/front/coerce.fs"
-old = '''  dup lf-synth-some = if lfa-e-elab-coercion lf-elab-fail else outcome-ok then ;'''
-new = '''  dup lf-synth-undef = if drop lf-synth-none then dup lf-synth-some = if lfa-e-elab-coercion lf-elab-fail else outcome-ok then ;'''
+old = '''  swap lf-synth-none = if lf-elab-fail nip nip no-result else co-postpone then ;'''
+new = '''  swap lf-synth-some <> if lf-elab-fail nip nip no-result else co-postpone then ;'''
 test = "$GFORTH tests/front/elab.fs"
 reason = "batch 10: a stuck search (Lean's undef: a postponed coercion) read as none, a mismatch claimed where Lean waits"
 

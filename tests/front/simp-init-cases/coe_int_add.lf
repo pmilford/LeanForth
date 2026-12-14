@@ -1,0 +1,13 @@
+\ Lean (pinned 4.35.0, Init): theorem case_coe_int_add (i : Int) (n : Nat) :
+\   i + n = i + n := by rfl
+\ (batch 13, expandCoe: binop%'s analysis finds a coercion from Nat to the max type Int, and
+\ applyCoe's leaf n becomes @Nat.cast Int instNatCastInt n, CoeT.coe's chain unfolded as
+\ Lean's expandCoe does. Without format 4.4's coe_decl tags: 131, not supported yet.)
+\ Needs: coe
+\ Expect: accepted
+theorem case_coe_int_add
+  Int explicit: i  Nat explicit: n
+  i n + i n + =
+:= by
+  by-rfl
+end case_coe_int_add

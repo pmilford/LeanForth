@@ -37,8 +37,8 @@ reason = "batch 11: e assigned without Lean's occursCheck: a term holding the me
 [[fault]]
 id = "b11-coe-placeholder-synthetic"
 file = "src/front/coerce.fs"
-old = '''  swap mv-opaque lf-mvar-new lf-elab-meta ok-then? 0= if nip exit then'''
-new = '''  swap mv-synthetic lf-mvar-new lf-elab-meta ok-then? 0= if nip exit then'''
+old = '''  rot mv-opaque lf-mvar-new lf-elab-meta ok-then? 0= if nip nip no-result exit then'''
+new = '''  rot mv-synthetic lf-mvar-new lf-elab-meta ok-then? 0= if nip nip no-result exit then'''
 test = "$GFORTH tests/front/elab.fs"
 reason = "batch 11 fix (review M2): the postponed coercion's placeholder synthetic, not Lean's syntheticOpaque: isDefEq may assign it while it is pending"
 

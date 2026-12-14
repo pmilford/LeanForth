@@ -1129,6 +1129,11 @@ version 4.N or later, and the reader knows the versions up to 4.4 (`ed-level-las
 | `refl` | `name` (a declaration), `keys` (one term: `DiscrTree.mkPath` of the relation, as the attribute computes it, `Rfl.lean:55`), `rank` (its place under its root key in the depth-first walk of `reflExt`'s tree) | `reflExt`, `Rfl.lean:26-30` |
 | `tag` | the tag `coe_decl` (format 4.4 alone): a definition `expandCoe` unfolds | `coeDeclAttr`, `Meta/Coe.lean:21` |
 
+Since batch 13 the elaborator reads the tag (`meta-env.fs`'s `lf-menv-coe-decl?`, Lean's `isCoeDecl`): a
+coercion the CoeT search finds is expanded by `front/coerce.fs` as Lean's `expandCoe` does, the tagged heads
+unfolded to Lean's term (`@Nat.cast Int instNatCastInt n`); with data older than 4.4 a coercion found stops
+not supported yet (131), as before.
+
 `{"refl":{"keys":[{"arity":0,"const":["Iff"]}],"name":["Iff","refl"],"rank":0}}` and
 `{"tag":{"name":["CoeT","coe"],"tag":"coe_decl"}}`. `scripts/export_simp.lean` writes both (`reflRecords`,
 `coeDeclRecords`) for every format from 4 on and `scripts/export_simp.py` keeps them only for `--format 4.4`,

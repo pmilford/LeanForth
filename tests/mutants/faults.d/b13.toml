@@ -1,0 +1,104 @@
+# Planted faults of batch 13 (.claude/work/briefs/b13-coe.md): Lean's expandCoe (Meta/Coe.lean:
+# 54-90) after a CoeT search that finds an instance, in mkCoe, hasCoe, applyCoe's leaf and the
+# resumption; Meta.transform with its defaults; isCoeDecl from format 4.4's tags; read with
+# faults.toml as one list (scripts/mutants.py).
+
+# ---- coerce.fs: expandCoe
+[[fault]]
+id = "b13-coe-decl-ignored"
+file = "src/front/coerce.fs"
+old = ''': co-pre ( e -- e' step ) dup co-decl? if co-unfolded else lf-tf-continue then ;'''
+new = ''': co-pre ( e -- e' step ) lf-tf-continue ;'''
+test = "$GFORTH tests/front/coe.fs"
+reason = "expandCoe's pre never unfolds a @[coe_decl] head: @CoeT.coe Nat n Int inst left in the term, not Lean's @Nat.cast Int instNatCastInt n"
+
+[[fault]]
+id = "b13-coe-unfolded-done"
+file = "src/front/coerce.fs"
+old = '''  lf-meta-head-beta lf-must lf-tf-visit ;'''
+new = '''  lf-meta-head-beta lf-must lf-tf-done ;'''
+test = "$GFORTH tests/front/coe.fs"
+reason = "the unfolded term not visited again (Lean's .visit e'.headBeta): the chain stops at CoeHTCT.coe, one step in"
+
+[[fault]]
+id = "b13-coe-unfold-any"
+file = "src/front/coerce.fs"
+old = ''': co-pre ( e -- e' step ) dup co-decl? if co-unfolded else lf-tf-continue then ;'''
+new = ''': co-pre ( e -- e' step ) dup lf-meta-app-head lf-term-const? if co-unfolded else lf-tf-continue then ;'''
+test = "$GFORTH tests/front/coe.fs"
+reason = "every constant head unfolded, not only isCoeDecl's: Nat.cast unfolded past Lean's term"
+
+[[fault]]
+id = "b13-coe-type-unchecked"
+file = "src/front/coerce.fs"
+old = ''': co-checked ( e' to -- e' ) over lf-infer! swap lf-defeq! 0= if co-unported then ;'''
+new = ''': co-checked ( e' to -- e' ) drop ;'''
+test = "$GFORTH tests/front/coe.fs"
+reason = "coerceSimple?'s check of the expanded term's type dropped: an instance of another type gives a Bool where Int is expected"
+
+[[fault]]
+id = "b13-coe-old-data-expanded"
+file = "src/front/coerce.fs"
+old = '''  drop 4 elab-format-at? 0= if co-unported then co-coe co-expand lf-synth-some ;'''
+new = '''  drop co-coe co-expand lf-synth-some ;'''
+test = "$GFORTH tests/front/coe.fs"
+reason = "data older than format 4.4 expanded: it has no coe_decl tags, so nothing unfolds and @CoeT.coe stays in the term (131 before, as the brief requires)"
+
+[[fault]]
+id = "b13-coe-format-4-3"
+file = "src/front/coerce.fs"
+old = '''  drop 4 elab-format-at? 0= if co-unported then co-coe co-expand lf-synth-some ;'''
+new = '''  drop 3 elab-format-at? 0= if co-unported then co-coe co-expand lf-synth-some ;'''
+test = "$GFORTH tests/front/coe.fs"
+reason = "format 4.3's data taken as carrying the coe_decl tags (batch 12 added them in 4.4)"
+
+[[fault]]
+id = "b13-coe-has-any-answer"
+file = "src/front/coerce.fs"
+old = '''  ok-then2? if nip lf-synth-some = outcome-ok else false swap then ;'''
+new = '''  ok-then2? if 2drop true outcome-ok else false swap then ;'''
+test = "$GFORTH tests/front/elab.fs"
+reason = "hasCoe true for none too: every leaf comparable, Lean's uncomparable tree never made"
+
+# ---- coerce.fs: the resumption's some (SyntheticMVars.lean:552-557)
+[[fault]]
+id = "b13-coe-fill-unchecked"
+file = "src/front/coerce.fs"
+old = '''  if 2drop false outcome-ok else lf-mvar-assign lf-elab-meta true swap then ;'''
+new = '''  drop lf-mvar-assign lf-elab-meta true swap ;'''
+test = "$GFORTH tests/front/coe.fs"
+reason = "the coerced term assigned without Lean's occursCheck: ?c := ?c"
+
+[[fault]]
+id = "b13-coe-again-none-filled"
+file = "src/front/coerce.fs"
+old = '''  lf-synth-some = if co-fill else 2drop false outcome-ok then ;'''
+new = '''  drop co-fill ;'''
+test = "$GFORTH tests/front/coe.fs"
+reason = "a search that finds none still fills the metavariable, with e itself of another type"
+
+# ---- elab-term.fs: applyCoe's leaf (Extra.lean:448-451)
+[[fault]]
+id = "b13-coe-leaf-left"
+file = "src/front/elab-term.fs"
+old = '''  if drop outcome-ok else ['] et-coerce-there lf-elab-at-kept then ;'''
+new = '''  drop outcome-ok ;'''
+test = "$GFORTH tests/front/coe.fs"
+reason = "a leaf of another type than the max type left as it is: n : Nat added to an Int, the kernel's or the elaborator's refusal where Lean coerces"
+
+# ---- transform.fs and meta-env.fs
+[[fault]]
+id = "b13-transform-all-skips"
+file = "src/front/transform.fs"
+old = ''': xf-skips? ( -- flag ) xf xf-meta @ true = ;'''
+new = ''': xf-skips? ( -- flag ) xf xf-meta @ 0<> ;'''
+test = "$GFORTH tests/front/tactics/dsimp/test.fs"
+reason = "lf-meta-transform-all skips instance arguments as dsimp's transform does: Meta.transform's default skipInstances is false"
+
+[[fault]]
+id = "b13-coe-tag-other"
+file = "src/front/meta-env.fs"
+old = ''': me-coe-tag ( d' -- 0 true | false ) elab-tag-coe-decl me-tag ;'''
+new = ''': me-coe-tag ( d' -- 0 true | false ) elab-tag-match-pattern me-tag ;'''
+test = "$GFORTH tests/front/coe.fs"
+reason = "isCoeDecl read from the match_pattern tag: Nat.cast (@[match_pattern]) a coe_decl, CoeT.coe none"

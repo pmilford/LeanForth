@@ -41,6 +41,9 @@
 \   that is not explicit) is its
 \   own image, not visited; a let is unsupported (visitLet not ported,
 \   so usedLetOnly, which only drops let variables, never applies).
+\ - lf-meta-transform-all ( e pre post -- e' ): Meta.transform e
+\   (Transform.lean:177) with its defaults: as lf-meta-transform, every
+\   argument visited, instances too (expandCoe's, front/coerce.fs).
 \ - lf-zeta-delta-fvar ( e fvar -- e' ): zetaDeltaFVars e #[fvar]: every
 \   application of the let variable fvar (fvar alone included) replaced
 \   by its value (instantiated) applied to the arguments with head beta
@@ -99,7 +102,7 @@ require ./telescope.fs
 
 begin-structure /xf
   field: xf-pre  field: xf-post
-  field: xf-meta   \ true: Meta.transformWithCache's parts (lf-meta-transform)
+  field: xf-meta   \ true: Meta's parts, skipInstances (lf-meta-transform); 1: Meta's
 end-structure
 /xf context-record: xf
 ' frame-return context-frames: xf-frames   \ its visitor: frame-open never runs it
@@ -158,7 +161,7 @@ end-structure
   dup lf-meta-app? if xf-app exit then
   xf-n 1 = if xf-one exit then 0 xf-image@ 1 xf-image@ rot lf-meta-rebuilt lf-must ;
 
-\ ---- skipInstances (Meta's, Transform.lean:138-146): an argument at a
+\ ---- skipInstances (lf-meta-transform's, Transform.lean:138-146): an argument at a
 \ parameter of the head's image (part 0's) that FunInfo marks isInstance
 \ (getFunInfoNArgs; fun-info.fs's lf-param-instance?: a class type past
 \ the pis under a binder that is not explicit, FunInfo.lean:111) is its
@@ -179,8 +182,9 @@ end-structure
   1- 0 xf-image@ dup lf-term-lam? if xf-lam-instance? exit then
   xf-n 1- lf-meta-fun-deps lf-must over >
   if lf-param-instance? lf-must else drop false then ;
+: xf-skips? ( -- flag ) xf xf-meta @ true = ;
 : xf-skip? ( k -- flag )
-  dup 0= xf-meta? 0= or xf-e lf-meta-app? 0= or if drop false exit then xf-instance? ;
+  dup 0= xf-skips? 0= or xf-e lf-meta-app? 0= or if drop false exit then xf-instance? ;
 
 \ ---- Visits: steps ( ... frames -- ... frames next ) of lib/frame.fs.
 \ A node entered with the step cont that takes its image ( image frames
@@ -275,6 +279,7 @@ lf-tag-let lf-tag-let-nondep 2 lf-tags constant xf-let-tags
   ['] xf-scoped catch ?dup if xf-frames frame-reset throw then ;
 : lf-transform ( e pre post -- e' ) false xf-go ;
 : lf-meta-transform ( e pre post -- e' ) true xf-go ;
+: lf-meta-transform-all ( e pre post -- e' ) 1 xf-go ;
 
 \ ---- zetaDeltaFVars of one let variable: its record (the variable, one
 \ run at a time as the transform's).

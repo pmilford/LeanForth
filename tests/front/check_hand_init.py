@@ -36,9 +36,9 @@ PRINTER = [ROOT / "tests/front/sx-print.lean", ROOT / "tests/front/hand-terms.le
 THEOREM = re.compile(r"^theorem (hand_\w+)", re.M)
 # Each wrong twin's LeanForth error, as tests/front/hand/README.md gives it with Lean's message:
 # 94 no binder to introduce, 222 "Application type mismatch", 500 "`simp` made no progress",
-# 89 "unsolved goals".
+# 89 "unsolved goals", 215 "Tactic `rewrite` failed: Did not find an occurrence of the pattern".
 WRONG = {"add_lt_of_lt_sub": 94, "add_sub_of_le": 222, "findidx_lt_length": 500,
-         "le_sub_of_add_le": 89, "zipidx_eq_append_iff": 89}
+         "le_sub_of_add_le": 89, "ofNat_max_zero": 215, "zipidx_eq_append_iff": 89}
 
 
 class Failure(Exception):

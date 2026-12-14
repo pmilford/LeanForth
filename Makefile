@@ -1244,6 +1244,7 @@ test-front:
 	GFORTH=$(GFORTH) $(RUN) python3 tests/front/check_goals.py
 	@out=$$($(RUN) $(GFORTH) tests/front/elab.fs 2>&1) || \
 	  { printf '%s\n' "$$out" | tail -20 >&2; exit 1; }; echo "elab.fs: all tests passed"
+	$(RUN) $(GFORTH) tests/front/coe.fs
 
 # getStuckMVar? complete (whnf.fs's lf-meta-stuck-mvar) and isDefEqOnFailure's
 # use of it (simp batch 2, task S; tests/front/defeq-stuck.fs).

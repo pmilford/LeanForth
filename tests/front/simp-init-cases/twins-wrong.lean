@@ -76,3 +76,7 @@ theorem case_w_not_lt_zero_app (a : Nat) (h : a < 1) : False := Nat.not_lt_zero 
 -- batch 12, S1: rfl on a < a, no @[refl] lemma of LT.lt in Init ("Tactic `rfl` failed: No
 -- `[refl]` lemma registered for relation", error 529).
 theorem case_w_rfl_lt_self (a : Nat) : a < a := by rfl
+-- batch 13, expandCoe: i + ↑n and ↑n + i not definitionally equal ("Tactic `rfl` failed",
+-- error 97); and no coercion from Int to Nat ("Application type mismatch", error 222).
+theorem case_w_coe_comm_rfl (i : Int) (n : Nat) : i + n = n + i := by rfl
+theorem case_w_coe_int_to_nat (i : Int) : Nat.succ i = Nat.succ i := by rfl

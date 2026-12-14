@@ -1,0 +1,14 @@
+\ Lean (pinned 4.35.0, Init): theorem case_coe_have (i : Int) (n : Nat) : i + n = n + i := by
+\   have k := Int.add_comm i n
+\   exact k
+\ (batch 13, expandCoe in by-have:='s term: Int.add_comm's second argument n is coerced, and
+\ k's type is the goal's, both sides with ↑n. Without format 4.4's coe_decl tags: 131.)
+\ Needs: coe
+\ Expect: accepted
+theorem case_coe_have
+  Int explicit: i  Nat explicit: n
+  i n + n i + =
+:= by
+  i n Int.add_comm by-have:= k
+  ' k by-exact
+end case_coe_have

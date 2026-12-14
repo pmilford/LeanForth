@@ -97,6 +97,9 @@
 \ canUnfoldAtMatcher under meta-config.fs's lf-meta-at-matcher (S2 merge
 \ B: also a @[match_pattern] definition, lf-menv-match-pattern? ( d --
 \ flag outcome ) from the data's tag, and 21 names Lean lists);
+\ lf-menv-coe-decl? ( d -- flag outcome ) isCoeDecl, the data's coe_decl
+\ tag (format 4.4: front/coerce.fs reads it only from such data; false
+\ for another kind, unsupported without data);
 \ lf-menv-unfoldable ( name mode -- d flag outcome ) getUnfoldableConst?:
 \ flag true when the name is a definition that mode unfolds (a theorem
 \ or any other kind: false); lf-menv-matcher?, lf-menv-proj-fn?,
@@ -344,8 +347,8 @@ end-structure
 : me-defn-fact ( d xt -- flag outcome )
   over me-decl? 0= if 2drop false outcome-invalid exit then
   over me-defn? if me-fact else 2drop false outcome-ok then ;
-: me-aux-tag ( d -- 0 true | false )
-  elab-tag-aux-recursor elab-tagged? dup if 0 swap then ;
+: me-tag ( d tag -- 0 true | false ) elab-tagged? dup if 0 swap then ;   \ a fact's xt
+: me-aux-tag ( d -- 0 true | false ) elab-tag-aux-recursor me-tag ;
 : lf-menv-matcher? ( d -- flag outcome ) ['] elab-matcher-of me-defn-fact ;
 : lf-menv-proj-fn? ( d -- flag outcome ) ['] elab-projection-of me-defn-fact ;
 : lf-menv-smart? ( d -- flag outcome ) ['] elab-sunfold-of me-defn-fact ;
@@ -390,9 +393,11 @@ texts-end constant me-uint-op-texts
 : me-matcher-name? ( name -- flag )
   dup me-matcher-texts me-dotted-in? if drop true else me-uint-op? then ;
 \ Lean's hasMatchPatternAttribute: the data's match_pattern tag.
-: me-pattern-tag ( d' -- 0 true | false )
-  elab-tag-match-pattern elab-tagged? dup if 0 swap then ;
+: me-pattern-tag ( d' -- 0 true | false ) elab-tag-match-pattern me-tag ;
 : lf-menv-match-pattern? ( d -- flag outcome ) ['] me-pattern-tag me-defn-fact ;
+\ isCoeDecl (Meta/Coe.lean:27): the data's coe_decl tag (format 4.4).
+: me-coe-tag ( d' -- 0 true | false ) elab-tag-coe-decl me-tag ;
+: lf-menv-coe-decl? ( d -- flag outcome ) ['] me-coe-tag me-defn-fact ;
 \ ---- canUnfoldDefault: per mode, the statuses it unfolds (bit k for
 \ status k: semireducible, reducible, irreducible, implicit-reducible,
 \ instance-reducible); all and none need no status.

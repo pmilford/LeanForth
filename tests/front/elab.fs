@@ -213,11 +213,13 @@ T{ s" axiom p2 0 OfNat.ofNat Nat.succ Nat.zero Nat.succ = end p2" nrun -> outcom
 \ rest ends in γ, the out-parameter of the instance binder after it
 \ (isNextOutParamOfLocalInstanceAndResult, ea-binder-out?: binder k+1+j
 \ of the head), so Bool is not propagated; HAdd Nat Nat ?γ gives Nat,
-\ and Nat against Bool is Lean's coercion step (131; pinned Lean:
-\ Application type mismatch). Bool propagated first would make HAdd Nat
-\ Nat Bool, which has no instance (125; review of simp batch 7, m1, fault
-\ b7fix-out-binder-index).
-T{ s" Nat.zero Nat.zero HAdd.hAdd Bool.true Bool.and #check" nrun lf-author-code nip -> 131 }T
+\ and Nat against Bool is Lean's coercion step: Bool's whnfR no type
+\ application, so the CoeT search runs (131 before batch 13), and in this
+\ slice it meets an instance the slice leaves out (119; on Init it finds
+\ none, pinned Lean's Application type mismatch, 222). Bool propagated
+\ first would make HAdd Nat Nat Bool, which has no instance (125; review
+\ of simp batch 7, m1, fault b7fix-out-binder-index).
+T{ s" Nat.zero Nat.zero HAdd.hAdd Bool.true Bool.and #check" nrun lf-author-code nip -> 119 }T
 \ A leaf of unknown type under +, with two default instances of HAdd
 \ (a stand-in list): hasHeterogeneousDefaultInstances scans them, finds
 \ neither heterogeneous, and the leaf is made the max type's.
@@ -264,15 +266,16 @@ T{ s" theorem e4 Nat.zero Bool.true = := by by-sorry end e4" nfails see-at
 \ the max type), then CoeT Nat n Bool. None or stuck both ways is
 \ uncomparable: the tree is elaborated as it stands, HAdd Bool Nat ?c
 \ then has no instance (125), and the relation's sides alone meet
-\ ensureHasType's coercion (131). Found either way is refused at once
-\ (131: Lean expands the coercion next, expandCoe, not ported), the
-\ second test not asked after the first.
+\ ensureHasType's coercion, a third search, none: Lean's type mismatch
+\ (221; 131 before batch 13; pinned Lean on #check Nat.zero = Bool.true).
+\ Found either way is refused at once with this slice's format-3 data
+\ (131: expandCoe reads format 4.4's tags), the second test not asked.
 : coes-run ( c-addr u xt -- code coes to-nat? )
   is lf-meta-synth 0 coes ! nfails 2drop coes @ coe-to @ nat same? real-synth ;
 : c-add ( -- c-addr u ) s" theorem c1 Nat.zero Bool.true Nat.zero + = := by by-sorry end c1" ;
 T{ c-add ' coe-none coes-run c-add ' coe-stuck coes-run -> 125 2 true 125 2 true }T
 T{ c-add ' coe-found coes-run c-add ' coe-late coes-run -> 131 1 true 131 2 true }T
-T{ s" Nat.zero Bool.true = #check" ' coe-none coes-run -> 131 2 true }T
+T{ s" Nat.zero Bool.true = #check" ' coe-none coes-run -> 221 3 true }T
 \ ^'s exponent is no leaf of analyze (Extra.lean:269, the base only): a
 \ Bool exponent of a Nat base asks no coercion even where one would be
 \ found; the search for HPow Nat Bool ?c follows (119 here: the slice
@@ -305,14 +308,16 @@ T{ s" axiom q3 Nat.zero end q3" nfails see-at -> 130 1 19 1 10 }T
 \ item 1b; TermElabM.lean:1294-1340, Meta/Coe.lean:259-278): the search
 \ for CoeT of the term itself. Its none is Lean's type mismatch, rejected:
 \ 221 for a value against the statement, 222 (Lean's application type
-\ mismatch) for an argument; found (expandCoe) is 131, not ported. Stuck
+\ mismatch) for an argument; found is 131 with this slice's format-3 data
+\ (expandCoe reads format 4.4's coe_decl tags: tests/front/coe.fs). Stuck
 \ postpones the coercion (batch 11; TermElabM.lean:1308-1311): still
 \ stuck when nothing may wait, it is the same mismatch, at the same
 \ place (reportStuckSyntheticMVar, SyntheticMVars.lean:304-310), after
 \ the search ran five times, as pinned Lean's did on batch 9's c-wrong
 \ (mkCoe and four resumptions). An expected type for which coerce? may
-\ do more than search (no proposition: a monad lift; a proposition whose
-\ whnfR is a pi: a coercion to a function): 131 whatever the search.
+\ do more than search (whnfR a pi: a coercion to a function; a type
+\ application, not a proposition: a monad lift): 131 whatever the search;
+\ Nat, no application, is searched: none, 222 (131 before batch 13).
 : coe-code-of ( c-addr u xt -- code ) is lf-meta-synth nfails 2drop real-synth ;
 : m-val ( -- c-addr u ) s" theorem m1 Nat.zero Nat.zero = := Bool.true end m1" ;
 : m-arg ( -- c-addr u ) s" theorem m2 Nat.zero Nat.zero = := True.intro Eq.symm end m2" ;
@@ -346,7 +351,7 @@ T{ s" Nat.zero Nat.zero HAdd.hAdd #check" ' hadd-none coe-see -> 125 1 19 }T
 \ CoeDep instances read it): CoeT Bool Bool.true (Nat.zero = Nat.zero),
 \ never a fresh local (review of batch 10, L1).
 T{ m-val ' coe-none coes-run 2drop drop coe-val @ s" Bool.true" 0 cst same? -> true }T
-T{ s" Bool.true Nat.succ #check" ' coe-none coe-code-of -> 131 }T
+T{ s" Bool.true Nat.succ #check" ' coe-none coe-code-of -> 222 }T
 T{ s" theorem m3 True True → := Bool.true end m3" ' coe-none coe-code-of -> 131 }T
 T{ ' coe-none is lf-meta-synth m-val nrun real-synth -> outcome-invalid }T
 \ With the real search the slice's CoeT problem meets an instance it
@@ -364,11 +369,11 @@ nat 0 lf-term-bvar drop dup eq-nat lf-term-lam drop zero app constant m-redex
 : m-pass2 ( e -- e outcome ) m-redex lf-elab-ensure lf-elab-error-reset ;
 T{ s" Bool.true" 0 cst ' m-pass2 room-sweep swept? -> true }T
 real-synth
-\ #check of a term the elaborator refuses (131), and a #check line whose
-\ printing fails (the printer limited to one nested visit: no room, 60;
-\ review s1-elab L, the printer's outcome passed on).
+\ #check of a term the elaborator refuses (221, 131 before batch 13), and
+\ a #check line whose printing fails (the printer limited to one nested
+\ visit: no room, 60; review s1-elab L, the printer's outcome passed on).
 ' coe-none is lf-meta-synth
-T{ s" Nat.zero Bool.true = #check" nfails see-at -> 131 1 22 1 20 }T
+T{ s" Nat.zero Bool.true = #check" nfails see-at -> 221 1 22 1 20 }T
 real-synth
 1 lf-print-limit! drop
 T{ s" 0 0 + 0 = #check" nfails lfa-error lfa-err-see @ -> 60 1 11 -1 }T
@@ -751,7 +756,8 @@ T{ s" theorem w2 Nat := by 0 by-exact end w2" nfails detail s"   Nat.zero" compa
 real-synth
 \ The term goes with its error: a later error shows none.
 ' coe-none is lf-meta-synth
-T{ s" Nat.zero Bool.true = #check" nfails 2drop detail nip lfa-error lfa-err-cut @ -> 131 0 0 }T
+T{ s" theorem m3 True True → := Bool.true end m3" nfails 2drop detail nip lfa-error lfa-err-cut @
+   -> 131 0 0 }T
 real-synth
 
 \ ---- 1. Type annotations (Expr.lean:1716-1745; review s1-elab re-check
@@ -856,16 +862,17 @@ T{ ofnat-2 nat-c ofnat-full ofnat-2 nat-c et-of-nat-value nip -> -1 outcome-full
 \ hasCoe (front/coerce.fs's lf-coe-has) alone: a search that fails records
 \ its own code (on the slice an instance it leaves out, 119); with no
 \ room for the local x the failure is caught, full, never an answer (60);
-\ with no CoeT in the environment false (none) with no search.
+\ found, with this slice's format-3 data, 131 (batch 13: expandCoe reads
+\ format 4.4's tags); with no CoeT in the environment false with no search.
 : room0 ( -- limit ) lf-terms dup store-limit @ swap dup store-count @ swap store-limit! drop ;
-: coe-full ( from to -- code outcome )
+: coe-full ( from to -- flag outcome )
   lf-term-sharing? >r false lf-term-sharing! room0 >r lf-coe-has
   r> lf-terms store-limit! drop r> lf-term-sharing! ;
-: coe-code ( code outcome -- code outcome code' ) code@ lf-elab-error-reset ;
-T{ lf-elab-error-reset bool nat lf-coe-has coe-code -> -1 outcome-unsupported 119 }T
-T{ bool nat coe-full coe-code -> -1 outcome-full 60 }T
+: coe-code ( flag outcome -- flag outcome code ) code@ lf-elab-error-reset ;
+T{ lf-elab-error-reset bool nat lf-coe-has coe-code -> false outcome-unsupported 119 }T
+T{ bool nat coe-full coe-code -> false outcome-full 60 }T
 ' coe-found is lf-meta-synth
-T{ bool nat lf-coe-has coe-code -> lf-synth-some outcome-ok 0 }T
+T{ bool nat lf-coe-has coe-code -> false outcome-unsupported 131 }T
 real-synth
 \ useImplicitLambda's binder test (elab-term.fs's et-lambda?; simp batch
 \ 7, task B; TermElabM.lean:1771-1780) on Nat -> Nat with its binder of
@@ -972,6 +979,6 @@ T{ depth -> 0 }T
 \ once, no problem asked (Extra.lean:233).
 T{ lfc-library-close s" tests/author/init-slice.ndjson" true lfc-library-open -> outcome-ok }T
 T{ 0 coes ! ' coe-found is lf-meta-synth bool nat lf-coe-has coes @ real-synth
-   -> lf-synth-none outcome-ok 0 }T
+   -> false outcome-ok 0 }T
 cr .( elab.fs: all tests passed) cr
 bye

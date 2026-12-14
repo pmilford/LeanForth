@@ -1,0 +1,10 @@
+\ Lean (pinned 4.35.0, Init): theorem case_coe_hyp (i : Int) (n : Nat) (h : i = n) : i = n := h
+\ (batch 13, expandCoe in binrel%: Eq's sides Int and Nat, n coerced in the hypothesis and
+\ in the statement. Without format 4.4's coe_decl tags: 131, not supported yet.)
+\ Needs: coe
+\ Expect: accepted
+theorem case_coe_hyp
+  Int explicit: i  Nat explicit: n  i n = explicit: h
+  i n =
+:= ' h
+end case_coe_hyp

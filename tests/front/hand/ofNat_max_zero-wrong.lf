@@ -1,0 +1,12 @@
+\ The wrong twin of ofNat_max_zero.lf (plan row 9.4.8z20, batch 13): the
+\ rule is Int.max_eq_right, whose left side max 0 ↑n the goal max ↑n 0 =
+\ ↑n does not hold. Expected: LeanForth refuses it, error 215 at line:col
+\ 11:3 (by-rw[), "Tactic `rewrite` failed: Did not find an occurrence of
+\ the pattern"; exit 4. Lean refuses its twin, ofNat_max_zero-wrong.lean,
+\ with the same message.
+theorem hand_ofNat_max_zero_wrong
+  Nat explicit: n
+  n Int :  0 Max.max  n =
+:= by
+  by-rw[ n Int.natCast_nonneg Int.max_eq_right ]
+end hand_ofNat_max_zero_wrong

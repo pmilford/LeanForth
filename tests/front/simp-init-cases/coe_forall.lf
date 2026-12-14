@@ -1,0 +1,13 @@
+\ Lean (pinned 4.35.0, Init): theorem case_coe_forall : ∀ (i : Int) (n : Nat), i + n = i + n := by
+\   intro i
+\   intro n
+\   rfl
+\ (batch 13, expandCoe under binders: the coercion's local is the bound n, #0 in the
+\ statement. Without format 4.4's coe_decl tags: 131, not supported yet.)
+\ Needs: coe
+\ Expect: accepted
+theorem case_coe_forall
+  Int explicit: i  Nat explicit: n  i n + i n + =  ∀ ∀
+:= by
+  by-intro: i by-intro: n by-rfl
+end case_coe_forall

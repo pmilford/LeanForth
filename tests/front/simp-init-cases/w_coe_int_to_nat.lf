@@ -1,0 +1,11 @@
+\ Lean (pinned 4.35.0, Init): theorem case_w_coe_int_to_nat (i : Int) :
+\   Nat.succ i = Nat.succ i := by rfl
+\ (wrong twin, batch 13: Init has no coercion from Int to Nat, so the search for CoeT Int i
+\ Nat finds none; Lean: Application type mismatch, error 222, with any data format.)
+\ Expect: error 222
+theorem case_w_coe_int_to_nat
+  Int explicit: i
+  i Nat.succ i Nat.succ =
+:= by
+  by-rfl
+end case_w_coe_int_to_nat

@@ -18,6 +18,7 @@ do yet.
 | `add_lt_of_lt_sub.lf` | `Nat.add_lt_of_lt_sub`, Init/Data/Nat/Basic.lean:1087 | 9 | accepted; axioms propext; type, term and helper theorems equal to Lean's |
 | `findidx_lt_length.lf` | `List.findIdx_lt_length`, Init/Data/List/Find.lean:615 | 5 (9 rewrites and simp rules); uses `@ NAME` | accepted; axioms propext, Classical.choice, Quot.sound; type, term and helper theorems equal to Lean's |
 | `add_sub_of_le.lf` | `Nat.add_sub_of_le`, Init/Data/Nat/Basic.lean:980 | 6 | accepted (batch 10); axioms propext; type, term and helper theorems equal to Lean's |
+| `ofNat_max_zero.lf` | `Int.ofNat_max_zero`, Init/Data/Int/Order.lean:508 | 1 (a rewrite), two coercions in its statement | accepted (batch 13); axioms propext; see its section for the comparison |
 
 Each wrong twin is refused by both (exit 4 here, exit 1 from Lean), with
 the same message.
@@ -273,6 +274,22 @@ Nat.sub_ne_zero_of_lt h` was proved by `apply Nat.sub_ne_zero_of_lt;
 exact h` in both texts, since the application met gap 4; since batch 11
 it is Lean's, `b a - 0 ≠  h Nat.sub_ne_zero_of_lt  by-have: hne`, and
 the terms are compared (`make reference-hand-init`: equal node for node).
+
+### ofNat_max_zero
+
+`Int.ofNat_max_zero`, Init/Data/Int/Order.lean:508: for n : Nat,
+max ↑n 0 = ↑n in Int, by one rewrite with Int.max_eq_left. Batch 13's
+proof (Lean's `expandCoe`): both coercions of its statement, `n Int :`
+(Lean's `(n : Int)`) and the right side `n` coerced by binrel%'s
+analysis, are `@Nat.cast Int instNatCastInt n`. It was picked from
+Init's Int lemmas whose statement holds a coercion and whose proof is a
+tactic block (most such lemmas are `rfl` or `⟨_⟩` terms).
+
+**Accepted** (batch 13, 2026-12-14): `hand_ofNat_max_zero: accepted`;
+axioms propext. Wrong twin: the rule `Int.max_eq_right`, whose pattern
+max 0 ↑n the goal does not hold; both refuse it with "Tactic `rewrite`
+failed: Did not find an occurrence of the pattern" (error 215 at
+`by-rw[`, exit 4).
 
 ### The alternative: List.find?_flatten_eq_some_iff
 

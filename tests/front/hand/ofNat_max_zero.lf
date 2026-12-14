@@ -1,0 +1,12 @@
+\ Lean 4.35.0's Int.ofNat_max_zero (Init/Data/Int/Order.lean:508),
+\ translated by hand (plan row 9.4.8z20, batch 13: the coercion from Nat
+\ to Int, Lean's expandCoe); the Lean text is ofNat_max_zero.lean beside
+\ this file, and README.md says how to run it and what it gives. Each line
+\ ends with the Lean line it translates.
+theorem hand_ofNat_max_zero
+  Nat explicit: n                         \ (n : Nat)
+  n Int :  0 Max.max  n =                 \ : (max (n : Int) 0) = n
+:= by
+  by-rw[ n Int.natCast_nonneg Int.max_eq_left ]
+                                          \ rw [Int.max_eq_left (natCast_nonneg n)]
+end hand_ofNat_max_zero

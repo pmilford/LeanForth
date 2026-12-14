@@ -1,0 +1,12 @@
+\ Lean (pinned 4.35.0, Init): theorem case_coe_chain (i : Int) (m n : Nat) :
+\   i + m + n = i + m + n := by rfl
+\ (batch 13, expandCoe at two leaves of one binop% tree: each of m and n coerced, ↑m and
+\ ↑n, the tree's max type Int. Without format 4.4's coe_decl tags: 131.)
+\ Needs: coe
+\ Expect: accepted
+theorem case_coe_chain
+  Int explicit: i  Nat explicit: m  Nat explicit: n
+  i m + n + i m + n + =
+:= by
+  by-rfl
+end case_coe_chain

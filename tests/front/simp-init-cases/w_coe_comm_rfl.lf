@@ -1,0 +1,13 @@
+\ Lean (pinned 4.35.0, Init): theorem case_w_coe_comm_rfl (i : Int) (n : Nat) :
+\   i + n = n + i := by rfl
+\ (wrong twin, batch 13: both sides coerced, i + ↑n and ↑n + i, which are not
+\ definitionally equal; Lean: Tactic `rfl` failed, error 97. Without format 4.4's coe_decl
+\ tags: 131 at the statement, not supported yet.)
+\ Needs: coe
+\ Expect: error 97
+theorem case_w_coe_comm_rfl
+  Int explicit: i  Nat explicit: n
+  i n + n i + =
+:= by
+  by-rfl
+end case_w_coe_comm_rfl
