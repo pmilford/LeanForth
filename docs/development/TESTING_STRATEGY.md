@@ -1142,6 +1142,17 @@ and records its SHA-256 in that manifest (`elab_records_sha256`).
 `test.fs` fails when a declaration the design lists is missing. The two
 slices are nearly equal (plan row 9.4.8v: one is to be retired).
 
+The coercion slice (`tests/front/coe-slice`, from `coe-slice.roots`, batch 13;
+`tests/front/coe.fs`) needs format 4.4's data, whose merged-binder list is
+walked over the names given after `--`, so both steps take the roots by name
+(the slicer's closure is larger and its digest would differ):
+
+```sh
+scripts/export.sh tests/front/coe-slice.ndjson Init -- $(cat tests/front/coe-slice.roots)
+ELAB_FORMAT=4.4 scripts/export-elab.sh tests/front/coe-slice.elab.ndjson \
+  tests/front/coe-slice.ndjson Init -- $(cat tests/front/coe-slice.roots)
+```
+
 ### Engine gate
 
 `bin/leanforth` runs `check`, `replay` and `print` on `gforth-fast` by default

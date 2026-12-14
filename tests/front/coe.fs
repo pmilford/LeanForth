@@ -116,6 +116,38 @@ T{ lf-elab-reset zero int lf-elab-coe nip err -> outcome-unsupported 131 }T
   drop level1 0 u! s" instCoeT" 1 cst int app cv @ app true outcome-ok ;
 ' coe-self is lf-meta-synth
 T{ lf-elab-reset occurs-run cv @ lf-mvar-value err -> false outcome-ok false 0 }T
+\ Each refusal on the way of that resumption (the occurs check's too):
+\ full, or the same answer.
+: r-pass ( e -- filled? outcome ) drop occurs-run ;
+T{ zero ' r-pass heap-sweep swept? -> true }T
+\ An instance the projection cannot reduce (a stand-in's metavariable of
+\ type CoeT Nat Nat.zero Int): unfoldDefinition? none, .continue, and
+\ @CoeT.coe Nat Nat.zero Int ?i stays, as in Lean.
+: coe-mvar ( type -- inst flag outcome )
+  dup s" CoeT" head-named? 0= if lf-synth-instance exit then
+  mv-opaque lf-mvar-new ok? 0= abort" mvar" true outcome-ok ;
+' coe-mvar is lf-meta-synth
+T{ lf-elab-reset zero int lf-elab-coe swap s" CoeT.coe" head-named? -> outcome-ok true }T
+\ hasCoe from the max type (Extra.lean:312-313): Nat first, then Int,
+\ whose search to Nat finds none (a stand-in: on Init the real one finds
+\ none, this slice leaves out an instance it tries), so Int becomes the
+\ max type and n is coerced: n + i = n + i is ↑n + i = ↑n + i, by rfl.
+: to-nat? ( type -- flag ) lf-term-second@ s" Nat" 0 cst lf-meta-eqv drop ;
+: coe-no-nat ( type -- inst flag outcome )
+  dup s" CoeT" head-named? if dup to-nat? if drop -1 false outcome-ok exit then then
+  lf-synth-instance ;
+' coe-no-nat is lf-meta-synth
+T{ s" theorem c3 Nat explicit: n Int explicit: i n i + n i + = := by by-rfl end c3" nrun
+   -> 0 }T
+\ applyCoe's leaf when mkCoe is refused there (the second CoeT search
+\ full): the run ends full, never with the leaf left uncoerced.
+variable coes
+: coe-second-full ( type -- inst flag outcome )
+  dup s" CoeT" head-named? 0= if lf-synth-instance exit then
+  1 coes +! coes @ 2 = if drop -1 false outcome-full else lf-synth-instance then ;
+' coe-second-full is lf-meta-synth
+T{ 0 coes ! s" theorem c4 Int explicit: i Nat explicit: n i n + i = := by by-sorry end c4"
+   nrun dup lf-author-outcome coes @ -> 60 outcome-full 2 }T
 real-synth
 T{ -1 lf-menv-coe-decl? -> false outcome-invalid }T
 : decl ( c-addr u -- d ) lfa-intern lf-menv-find ok? 0= abort" decl" ;
