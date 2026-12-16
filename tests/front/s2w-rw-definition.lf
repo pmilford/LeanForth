@@ -1,6 +1,7 @@
 \ A wrong proof for S2's tactics (tests/front/check_s2.py): rewriting by
-\ a definition's name (Lean unfolds it by its equation lemmas) is not
-\ supported yet (error 99).
+\ a definition's name uses its equation theorems (Lean: 647, none
+\ rewrites 0 + n); this slice has no equation data, and generating
+\ Nat.add's is not supported yet (error 93).
 theorem w_rw_definition
   Nat explicit: n
   0 n + n =

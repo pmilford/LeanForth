@@ -2,7 +2,7 @@
 \ (prover batch A; Lean's foldRWRulesSeq processId, Elab/Tactic/
 \ Rewrite.lean:93-109). Nat.pow's eq_1 rewrites rw_one's goal; rw_succ's
 \ goal is no instance of eq_1, so eq_2 rewrites it. Lean twins in
-\ prover-a-rw.lean.
+\ rw-eqns.lean.
 \ Lean: theorem rw_one (a : Nat) : Nat.pow a Nat.zero = Nat.succ Nat.zero := by
 \         rw [Nat.pow]
 theorem rw_one

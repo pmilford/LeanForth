@@ -1,4 +1,4 @@
-\ Wrong twin (prover-a-rw-wrong.lean's w_rw): no equation theorem of
+\ Wrong twin (rw-eqns-wrong.lean's w_rw): no equation theorem of
 \ Nat.pow rewrites a + b = b + a; Lean's error, with its hint (two
 \ equations).
 theorem w_rw

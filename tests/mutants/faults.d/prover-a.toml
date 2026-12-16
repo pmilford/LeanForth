@@ -88,7 +88,7 @@ id = "prover-a-rw-first-only"
 file = "src/front/tactics/rewrite.fs"
 old = '''  over dup run-count ['] trw-try any? nip if 2drop else trw-failed then ;'''
 new = '''  over 1 ['] trw-try any? nip if 2drop else trw-failed then ;'''
-test = "GFORTH=$GFORTH python3 tests/front/tactics/prover-a-rw/check.py"
+test = "GFORTH=$GFORTH python3 tests/front/tactics/rw-eqns/check.py"
 reason = "foldRWRulesSeq: each equation theorem in turn (Nat.pow.eq_2 after eq_1 fails)"
 
 [[fault]]
@@ -96,5 +96,5 @@ id = "prover-a-rw-hint"
 file = "src/front/tactics/rewrite.fs"
 old = '''  run-count 1 = if ['] lf-tac-name-after. else ['] trw-hint. then ;'''
 new = '''  run-count 1 <> if ['] lf-tac-name-after. else ['] trw-hint. then ;'''
-test = "GFORTH=$GFORTH python3 tests/front/tactics/prover-a-rw/check.py"
+test = "GFORTH=$GFORTH python3 tests/front/tactics/rw-eqns/check.py"
 reason = "foldRWRulesSeq: the eq_def hint when there are several equation theorems"

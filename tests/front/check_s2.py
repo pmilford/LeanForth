@@ -179,7 +179,8 @@ LAMBDA = [("tests/front/s2-lambda-strict.lf", 0, "t_strict: accepted; axioms: no
 # Forth unit tests and resource sweeps of S2's words (tester.fs).
 UNITS = ["tests/front/s2-units.fs", "tests/front/s2-sweeps.fs"]
 # Proofs LeanForth does not support yet: exit 2, the code and its text.
-UNSUPPORTED = [("tests/front/s2w-rw-definition.lf", 99, "not supported yet: this case of the tactic"),
+UNSUPPORTED = [("tests/front/s2w-rw-definition.lf", 93,
+                "not supported yet: a type inference, reduction or let binder the tactic needs"),
                # Lean tries a coercion (CoeT's instance search) before its type
                # mismatch (w_add_zero in tests/front/s2-wrong.lean); since batch 10
                # LeanForth runs that search (src/front/coerce.fs), which meets an

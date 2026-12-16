@@ -1,6 +1,6 @@
--- The Lean twins of tests/front/tactics/prover-a-rw/*.lf (prover batch A: rw with a
+-- The Lean twins of tests/front/tactics/rw-eqns/*.lf (prover batch A: rw with a
 -- definition's equation theorems): each theorem's type and value as S-expressions
--- (batch-b.lean's printer), compared by tactic_check.py and kept in prover-a-rw.golden.
+-- (batch-b.lean's printer), compared by tactic_check.py and kept in rw-eqns.golden.
 import Lean
 open Lean Meta
 set_option linter.unusedVariables false

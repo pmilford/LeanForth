@@ -3,7 +3,7 @@
 (Elab/Tactic/Rewrite.lean foldRWRulesSeq): the harness and its usage are
 tests/front/tactics/tactic_check.py's, against the equation slice (tests/front/eqns-slice.ndjson
 and its format-4.2 data, which hold Nat.pow's equation theorems), with this batch's own Lean
-twins (prover-a-rw.lean, prover-a-rw-wrong.lean) and golden (prover-a-rw.golden)."""
+twins (rw-eqns.lean, rw-eqns-wrong.lean) and golden (rw-eqns.golden)."""
 import pathlib
 import sys
 
@@ -11,7 +11,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "tests/front/tactics"))
 import tactic_check  # noqa: E402
 
-D = "tests/front/tactics/prover-a-rw/"
+D = "tests/front/tactics/rw-eqns/"
 ENV = tactic_check.Env("tests/front/eqns-slice.ndjson", "tests/front/eqns-slice.elab.ndjson",
                        "eqns-dump")
 FILES = [(D + "rw.lf", ["rw_one", "rw_succ", "rw_local"])]
@@ -19,6 +19,6 @@ WRONG = [(D + "w-rw.lf", 647, "Failed to rewrite using equation theorems for `Na
           "\nHint: Try rewriting with `Nat.pow.eq_def`")]
 
 if __name__ == "__main__":
-    tactic_check.main("prover-a-rw", FILES, WRONG, [], env=ENV, lean=D + "prover-a-rw.lean",
-                      lean_wrong=D + "prover-a-rw-wrong.lean",
-                      golden=ROOT / D / "prover-a-rw.golden")
+    tactic_check.main("rw-eqns", FILES, WRONG, [], env=ENV, lean=D + "rw-eqns.lean",
+                      lean_wrong=D + "rw-eqns-wrong.lean",
+                      golden=ROOT / D / "rw-eqns.golden")

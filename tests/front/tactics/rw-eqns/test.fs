@@ -52,5 +52,5 @@ T{ s" Type implicit: α α BEq instance: i α explicit: a α explicit: b a b BEq
 : p-rw ( x -- code outcome ) drop pow-succ s" by-rw[ ' Nat.pow ]" text-full ;
 T{ 0 ' p-rw heap-sweep swept? -> true }T
 lf-tac-forget
-.( prover-a-rw test.fs: all tests passed) cr
+.( rw-eqns test.fs: all tests passed) cr
 bye
