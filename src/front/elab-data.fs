@@ -671,12 +671,8 @@ create ed-rank-hooks /htab-hooks allot
 : elab-unhashed ( outcome -- outcome ) elab-reset ed-e-hash swap ed-fail ;
 
 \ ---- Tables of keys: counted strings ending with an empty one
-\ (import/manifest.fs's exact-keys? reads them). ed-key-index finds a
+\ (import/manifest.fs's exact-keys? reads them). counted-index finds a
 \ text's place in one.
-: ed-key-index ( c-addr u table -- k true | false )
-  -rot 2>r 0 swap begin dup count nip while
-    dup count 2r@ compare 0= if drop 2r> 2drop true exit then counted-next swap 1+ swap
-  repeat 2drop 2r> 2drop false ;
 create ed-kind-names
   s" instance" counted, s" default_instance" counted, s" reducibility" counted,
   s" eliminator" counted, s" instance_left_out" counted, s" class" counted,
@@ -702,7 +698,7 @@ create ed-reason-names  s" erased" counted, s" not_exported" counted, 0 0 counte
 : ed-added-index ( c-addr u -- kind true | false )
   ed-names name-table-find dup if name-entry-data ed-kind-number @ true then ;
 : ed-kind-index ( c-addr u -- kind true | false )
-  2dup ed-kind-names ed-key-index if nip nip true else ed-added-index then ;
+  2dup ed-kind-names counted-index if nip nip true else ed-added-index then ;
 \ A load-time word: a kind whose key ( c-addr u ) no other kind has, read
 \ by form, cleared by clear; aborts after context-new or with no room.
 : ed-kind-new ( c-addr u -- c-addr u )
@@ -766,7 +762,7 @@ create ed-v3-kinds
   ed-view json-bool if outcome-ok else 0 ed-malformed then ;
 \ One of the table's texts: its place (ed-choice: else malformed).
 : ed-text-index ( index table -- k true | false )
-  >r ed-text r> swap if ed-key-index else drop false then ;
+  >r ed-text r> swap if counted-index else drop false then ;
 : ed-choice ( index table -- k outcome )
   ed-text-index if outcome-ok else 0 ed-malformed then ;
 \ xt ( item -- outcome ) on each element of an array in turn, while ok.
@@ -1339,7 +1335,7 @@ create ed-sun-members
 : ed-sole? ( index -- flag ) json-object ed-view json-items-of if 1 = else false then ;
 : ed-sole ( value table -- value' k true | false )
   over ed-sole? 0= if 2drop false exit then
-  swap ed-first-item dup 1+ -rot ed-view json-text@ rot ed-key-index dup 0= if nip then ;
+  swap ed-first-item dup 1+ -rot ed-view json-text@ rot counted-index dup 0= if nip then ;
 
 \ The universe parameters: their names in elab-orders, each f's next one.
 : ed-sun-decl@ ( -- d ) ed-sun-now ed-sun-decl @ ;

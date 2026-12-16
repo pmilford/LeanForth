@@ -197,15 +197,13 @@ cell negate constant back-cell
 : limbs/1! ( d addr n -- rem )
   dup 0= if 2drop drop 0 exit then limbs-down 0 -rot do over i @ -rot um/mod i !
   back-cell +loop nip ;
-\ -1, 0 or 1 as u1 is below, equal to or above u2.
-: limb-order ( u1 u2 -- n ) 2dup = if 2drop 0 exit then u< 2* 1+ ;
 lf-lib set-current
 \ Compare a[0..n) with b[0..n) from the top limb down: -1, 0 or 1 as a
 \ is below, equal to or above b (two limb vectors of one count; public
 \ for front/ac-lt.fs's Literal.lt, simp batch 4).
 : limbs-compare ( a b n -- n )
   dup 0= if drop 2drop 0 exit then >r over - swap r> limbs-down 0 -rot do
-  drop dup i + @ i @ swap limb-order dup if leave then back-cell +loop nip ;
+  drop dup i + @ i @ swap u-order dup if leave then back-cell +loop nip ;
 lf-lib-private set-current
 \ Bitwise and, or and exclusive or of src into dst, limb by limb.
 : limbs-and! ( src dst n -- ) limbs-paired ?do dup i + @ i @ and i ! cell +loop drop ;

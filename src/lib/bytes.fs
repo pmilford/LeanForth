@@ -48,7 +48,7 @@
 \ reader-strict reader-final-lf reader-keep-cr reader-keep-bom reader-free
 \ reader-attach reader-open reader-close reader-line reader-more?
 \ reader-position reader-line# byte-scan byte-index text-framed utf8-length utf8-valid?
-\ utf8-decode utf8-size utf8-put counted, bytes-put counted-next counted-nth
+\ utf8-count utf8-decode utf8-size utf8-put counted, bytes-put counted-next counted-nth counted-index
 \ counted-or-empty fnv-step bytes-mix. Requires portability.fs, bounds.fs
 \ (between?, bytes,),
 \ outcome.fs, store.fs (store-zeroed,), blocks.fs (heap-claim and
@@ -258,6 +258,12 @@ lf-lib set-current
 \ The n-th counted string of such a table, from 0 (n >= 0; unchecked: the
 \ table holds more than n).
 : counted-nth ( c-addr n -- c-addr' ) 0 ?do counted-next loop ;
+\ The place of c-addr u in such a table that an empty string ends: its
+\ index from 0 and true, or false when no string of it is c-addr u.
+: counted-index ( c-addr u table -- k true | false )
+  -rot 2>r 0 swap begin dup count nip while
+    dup count 2r@ compare 0= if drop 2r> 2drop true exit then counted-next swap 1+ swap
+  repeat 2drop 2r> 2drop false ;
 \ The text of a counted string, or empty text for 0 (an absent string: a
 \ table entry, a field name or a reason not given).
 : counted-or-empty ( c-addr|0 -- c-addr u ) ?dup if count else s" " then ;
@@ -309,6 +315,9 @@ lf-lib set-current
   begin dup while
     2dup utf8-length ?dup 0= if 2drop false exit then /string
   repeat 2drop true ;
+\ The characters (code points) of valid UTF-8 addr u: its bytes that do
+\ not continue a sequence (10xxxxxx), as Lean counts a column.
+: utf8-count ( addr u -- n ) 0 -rot bounds ?do i c@ $c0 and $80 <> - loop ;
 lf-lib-private set-current
 
 \ Decoding the valid sequence of n bytes at addr (n as utf8-length gave

@@ -9,6 +9,8 @@
 \ - A whole file read into a buffer the caller gives, once, as bytes, so
 \   that a program runs, and may hash, exactly the bytes it read.
 \ - Lines split at LF, and one CR just before an LF dropped.
+\ - A whole file read into a heap block; the start of every line of a
+\   text, and the line and column (in characters) of an offset in it.
 \ - The plain-text rule: every character printable ASCII, a space or a tab.
 \
 \ Example: run one line of plain text with only the word list my-words
@@ -28,7 +30,8 @@
 \   \ prints: 0 2 1 2 0
 \
 \ Interface (lf-lib): /run-settings, run-settings-order-max,
-\ run-settings-save, run-settings-restore, text-file-slurp, text-scan,
+\ run-settings-save, run-settings-restore, text-file-slurp, text-file-whole,
+\ text-scan, line-starts, line-col,
 \ text-any?, text-trim, text-line-end, text-cr-drop, text-plain-at, floats-depth,
 \ floats-drop-to.
 \ src/program/verify-runner.fs
@@ -39,6 +42,9 @@
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./portability.fs
 require ./outcome.fs
+require ./bytes.fs
+require ./bits.fs
+require ./slab.fs
 require ./module.fs
 
 lf-lib-private module-open
@@ -140,7 +146,40 @@ lf-lib set-current
 \ The line without one CR at its end (for a line that an LF ended).
 : text-cr-drop ( c-addr u -- c-addr u' )
   dup if 2dup 1- chars + c@ text-cr = if 1- then then ;
-\ Plain text: the offset of the first character that is not printable
+\ Line starts. line-starts fills slab, a slab of cells, with the offset
+\ of each line's first character in c-addr u: 0, then the offset after
+\ every LF (ok; full when the slab has no room, its contents then
+\ unspecified). line-col gives the line (from 1) and the column (from 0,
+\ in characters: utf8-count) of an offset of the text c-addr whose
+\ starts slab holds, by a binary search (lower-bound): the place Lean's
+\ FileMap.toPosition gives.
+lf-lib-private set-current
+: ls-lf? ( c-addr i -- flag ) chars + c@ text-lf? ;
+: ls-push ( slab i -- outcome ) 1+ swap slab-push ;
+: lc-below? ( offset slab k -- offset slab flag ) over slab-at @ 2 pick > 0= ;
+lf-lib set-current
+: line-starts ( c-addr u slab -- outcome )
+  dup slab-clear 0 over slab-push dup ok? 0= if nip nip nip exit then drop
+  swap 0 ?do
+    over i ls-lf? if dup i ls-push dup ok? 0= if nip nip unloop exit then drop then
+  loop 2drop outcome-ok ;
+: line-col ( offset c-addr slab -- line col )
+  rot swap 0 over slab-count ['] lc-below? lower-bound
+  tuck 1- swap slab-at @ rot over - >r rot + r> utf8-count ;
+
+\ A whole file: its bytes in a new heap block, which the caller frees
+\ (ok); 0 0 and invalid when it cannot be opened or read, full when the
+\ heap has no room for it.
+lf-lib-private set-current
+: tf-read ( fid -- addr len outcome )
+  >r r@ file-size if r> drop 2drop 0 0 outcome-invalid exit then d>s
+  dup 1 max allocate if r> drop 2drop 0 0 outcome-full exit then
+  swap over swap r> read-file if drop free drop 0 0 outcome-invalid exit then outcome-ok ;
+lf-lib set-current
+: text-file-whole ( c-addr u -- addr len outcome )
+  text-file-open if drop 0 0 outcome-invalid exit then dup >r tf-read r> close-file drop ;
+
+
 \ ASCII (! to ~), a space or a tab, or u when every character is. Such
 \ text reads the same on every host: no line end inside a line, no
 \ control or multi-byte character whose treatment differs.

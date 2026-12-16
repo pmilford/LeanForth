@@ -133,8 +133,8 @@ reason = "SD-a: a file of format 5 or 4.1 is read as format 4"
 [[fault]]
 id = "ed-added-kinds-unknown"
 file = "src/front/elab-data.fs"
-old = '''  2dup ed-kind-names ed-key-index if nip nip true else ed-added-index then ;'''
-new = '''  ed-kind-names ed-key-index ;'''
+old = '''  2dup ed-kind-names counted-index if nip nip true else ed-added-index then ;'''
+new = '''  ed-kind-names counted-index ;'''
 test = "$GFORTH tests/front/simp-data.fs"
 reason = "SD-a: the kinds other files add are never found: every format-4 file refused"
 

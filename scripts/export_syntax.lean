@@ -227,17 +227,21 @@ unsafe def firstOf (envL envI : Environment) (cats : ParserCategories) (c : Name
       return firstJson p.info.firstTokens
   | none => throw (IO.userError s!"export_syntax: no declaration {c}")
 
-/-- The built-in registrations: (category, declaration, leading?, priority). -/
+/-- The built-in registrations (category, declaration, leading?, priority) in the order they run: modules in import
+order, each module's declarations in order (Lean's tables list the parsers
+of one token newest first, and a tie of the longest match keeps that order). -/
 unsafe def builtins (envL : Environment) : MetaM (Array (Name × Name × Bool × Nat)) := do
   let mut acc := #[]
-  for (_, ci) in envL.constants.toList do
-    let some v := ci.value? | continue
-    let lead := v.getAppFn.isConstOf ``addBuiltinLeadingParser
-    unless lead || v.getAppFn.isConstOf ``addBuiltinTrailingParser do continue
-    let as := v.getAppArgs
-    let .const p _ := as[2]!.getAppFn | continue
-    acc := acc.push (← evalTo Name ``Name as[0]!, p, lead, ← evalTo Nat ``Nat as[3]!)
-  return acc.qsort (fun a b => a.2.1.toString < b.2.1.toString)
+  for md in envL.header.moduleData do
+    for c in md.constNames do
+      let some ci := envL.find? c | continue
+      let some v := ci.value? | continue
+      let lead := v.getAppFn.isConstOf ``addBuiltinLeadingParser
+      unless lead || v.getAppFn.isConstOf ``addBuiltinTrailingParser do continue
+      let as := v.getAppArgs
+      let .const p _ := as[2]!.getAppFn | continue
+      acc := acc.push (← evalTo Name ``Name as[0]!, p, lead, ← evalTo Nat ``Nat as[3]!)
+  return acc
 
 def behaviorName : LeadingIdentBehavior → String
   | .default => "default" | .symbol => "symbol" | .both => "both"
@@ -273,6 +277,9 @@ unsafe def main (mods : List String) : IO UInt32 := do
       [("category", toJson cat.toString), ("parser", toJson d.toString), ("prio", toJson prio),
        ("first", first)] ++ (match ns with | some n => [("scope", toJson n.toString)] | none => [])
     unless st.seen.contains d do st := { st with seen := st.seen.insert d, queue := st.queue.push d }
+  -- the module header, which the parser reads before the first command
+  unless st.seen.contains ``Lean.Parser.Module.header do
+    st := { st with seen := st.seen.insert ``Lean.Parser.Module.header, queue := st.queue.push ``Lean.Parser.Module.header }
   let mut done := 0
   while done < st.queue.size do
     let c := st.queue[done]!

@@ -35,7 +35,7 @@
 \   6 0 5 ' below? lower-bound nip .        \ 3: the first above 6
 \   \ prints: 10 -1 -1 0 2 3
 \
-\ Interface: cell-bits log2-ceiling bits>cells bit@ bit-on lower-bound.
+\ Interface: cell-bits log2-ceiling bits>cells bit@ bit-on lower-bound u-order.
 \ State: none (cell-bits is a constant). Requires
 \ portability.fs and module.fs; helpers private in lf-lib-private (ADR
 \ 0010). Loads in decimal whatever BASE is, then restores it.
@@ -80,6 +80,9 @@ lf-lib set-current
   >r 2>r begin 2r@ < while
     2r@ lb-mid 2r> r@ -rot 2>r over >r execute r> 2r> 2swap swap lb-half 2>r
   repeat 2r> drop r> drop ;
+\ -1, 0 or 1 as u1 is below, equal to or above u2 (unsigned): a
+\ three-way order for sorts, searches and lexicographic scores.
+: u-order ( u1 u2 -- n ) 2dup = if 2drop 0 exit then u< 2* 1+ ;
 
 module-close
 base !   \ the BASE this file was loaded with

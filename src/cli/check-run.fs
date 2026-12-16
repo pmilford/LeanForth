@@ -1122,14 +1122,8 @@ create ck-manifest-path manifest-name-room 16 + allot
 : ck-manifest-name ( -- c-addr u )
   ck-state ck-export 2@ manifest-name-room min ck-manifest-path swap 2dup 2>r move
   s" .manifest.json" 2r@ + swap move 2r> 14 + ;
-: ck-whole ( fid -- addr u outcome )
-  >r r@ file-size if r> drop 2drop 0 0 outcome-invalid exit then d>s
-  dup 1 max allocate if r> drop 2drop 0 0 outcome-full exit then
-  swap 2dup r> read-file nip if drop free drop 0 0 outcome-invalid exit then outcome-ok ;
 : ck-manifest-read ( -- outcome )
-  0 0 ck-manifest-text 2! ck-manifest-name r/o bin open-file if drop outcome-invalid exit
-  then
-  dup ck-whole >r ck-manifest-text 2! close-file drop r> ;
+  ck-manifest-name text-file-whole >r ck-manifest-text 2! r> ;
 : ck-manifest-sha ( -- )
   ck-hash sha256-init ck-manifest-text 2@ ck-hash sha256-update ck-digest ck-hash
   sha256-final ;
