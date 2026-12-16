@@ -1,14 +1,9 @@
 \ The converter's table (converter slice 1b; docs/user/CONVERT.md): one
 \ row per Lean form, in convert/convert.fs's texts, and the writers of the
-\ forms that need logic: binders, sorts and universes, the theorem,
-\ tactic blocks, have, intro, induction alternatives, simp's words.
-\ convert-text ( c-addr u -- outcome ) converts each theorem of a Lean text
-\ (rewritten in place, as syntax/module.fs's parse-each does) and gives
-\ parse-each's outcome: a theorem converted goes to the xt at cv cv-sink
-\ ( c-addr u -- ) as LeanForth text, one not converted is a comment line
-\ there and a line to the xt at cv cv-tell ( c-addr u -- ); cv cv-decl
-\ holds a full name to convert that theorem alone (0 0: all).
-\ convert-counts ( -- converted refused found ) after it. Untrusted.
+\ forms that need logic: binders, sorts and universes, tactic blocks,
+\ have, intro, induction alternatives, simp's words; and the theorem,
+\ cv-theorem ( protected? stx -- ), which convert/command.fs calls.
+\ Untrusted.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./convert.fs
@@ -27,8 +22,12 @@ require ./convert.fs
 writer: explicit
 :noname ( stx -- ) c" implicit:" cv-bracketed ; writer: implicit
 :noname ( stx -- ) c" strict-implicit:" cv-bracketed ; writer: strict
+\ [T] with no name: Lean names it inst✝ (with a macro scope), which no
+\ Lean text can write, so no name of the text reaches it.
+: cv-anonymous ( type -- )
+  dup cv-write s" inst✝" rot 0 cv-bind-text cv-newest s" instance:" cv-pair ;
 :noname ( stx -- )
-  dup dup 1 stx-get cv-absent? 0= c" an instance binder without a name" cv-must drop
+  dup 1 stx-get cv-absent? if 2 stx-get cv-anonymous exit then
   c" instance:" swap dup 2 stx-get swap 1 stx-get cv-binder-names ;
 writer: instance
 :noname ( stx -- )
@@ -88,17 +87,19 @@ writer: num
   dup 2 stx-get cv-must-absent dup 3 stx-get cv-must-absent 1 stx-get cv-by
   cv-line s" :=" cv-word s" by" cv-word cv-block ;
 : cv-sig-binder ( binder -- ) cv-line cv-write ;
-: cv-declared ( stx -- c-addr u ) 1 stx-get 0 stx-arg cv-name ; \ the name as written
-: cv-theorem-head ( stx -- )
-  cv-line dup cv-declared s" theorem" cv-pair 1 cv-deeper
+\ The name as written, but N for _root_.N (LeanForth reads no _root_ there).
+: cv-declared ( stx -- c-addr u ) 1 stx-get 0 stx-arg cv-name cv-unrooted ;
+: cv-theorem-word ( protected? -- c-addr u )
+  if s" protected theorem" else s" theorem" then ;
+: cv-theorem-head ( protected? stx -- )
+  cv-line swap cv-theorem-word 2>r dup cv-declared 2r> cv-pair 1 cv-deeper
   1 stx-get 1 stx-get 1 stx-get ['] cv-univ+ cv-each ;
 : cv-signature ( sig -- )
   dup cv-universes dup 0 stx-get ['] cv-sig-binder cv-each 1 stx-get cv-line cv-write
   -1 cv-deeper ;
-:noname ( stx -- )
-  dup cv-theorem-head dup 2 stx-get cv-signature dup 3 stx-get cv-proof
+: cv-theorem ( protected? stx -- )
+  tuck cv-theorem-head dup 2 stx-get cv-signature dup 3 stx-get cv-proof
   cv-line cv-declared s" end" cv-pair ;
-writer: theorem
 
 \ ---- Tactics: a line each; the locals a block binds end with it.
 : cv-tactic ( stx -- ) dup cv-null? 0= if cv-line then cv-write ;
@@ -245,10 +246,9 @@ head: «term_∨_» Or
 head: «term_↔_» Iff
 head: «term¬_» Not
 head: «term_×_» Prod
-\ The theorem.
-form: Lean.Parser.Command.declaration 0 1
-form: Lean.Parser.Command.declModifiers 0- 1? 2? 3? 4? 5? 6?
-form: Lean.Parser.Command.theorem @theorem
+\ A theorem's modifiers: those convert/command.fs reads (doc comment,
+\ attributes, visibility, protected) and those it refuses.
+form: Lean.Parser.Command.declModifiers 0- 1- 2- 3- 4? 5? 6?
 \ Tactics.
 form: Lean.Parser.Tactic.tacticSeq 0
 form: Lean.Parser.Tactic.tacticSeq1Indented @tactics
@@ -297,49 +297,6 @@ form: Lean.Parser.Tactic.rcasesPat.clear -
 form: Lean.Parser.Tactic.rcasesPat.ignore _
 form: Lean.Parser.Tactic.rcasesPat.paren 1
 
-\ ---- A theorem: converted whole into cv-out and given to the sink, or
-\ not, and a comment line says why.
 ' cv-app writer: app
-: cv-start ( -- )
-  0 cv-out slab-cut 0 cv-locals slab-cut 0 cv-argv slab-cut 0 cv-univs slab-cut
-  0 cv-names-back 0 cv cv-indent ! 0 cv cv-from ! 0 lf-pf-column ! ;
-: cv-full-name ( cmd -- c-addr u )
-  parse-namespace rot 1 stx-arg 1 stx-arg 0 stx-arg cv-text cv-join ;
-: cv-wanted? ( cmd -- flag ) \ every theorem, or the one --decl names
-  cv cv-decl @ 0= if drop true exit then cv-full-name cv cv-decl 2@ compare 0= ;
-: cv-ns-line ( word -- ) \ namespace N or end N, around a theorem in a namespace
-  parse-namespace dup if cv-line rot count cv-pair else 2drop drop then ;
-: cv-sunk ( c-addr u -- ) cv cv-sink @ execute ;
-: cv-convert ( cmd -- )
-  dup cv-wanted? 0= if drop exit then 1 cv cv-found +! cv-start
-  c" namespace" cv-ns-line cv-write c" end" cv-ns-line
-  cv-line cv-out slab-data cv-sunk 1 cv cv-done +! ;
-: cv-note ( c-addr u -- ) \ into cv-names, which needs no memory: a refusal's line
-  cv-names-most cv-names-at - min tuck cv-top swap move cv cv-names-used +! ;
-: cv-at-kind ( stx -- ) \ the form, or the token, where the theorem stopped
-  s"  (" cv-note dup cv-node? if cv-kind cv-note else dup cv-ident?
-  if s" identifier " else s" token " then cv-note cv-text cv-note then s" )" cv-note ;
-: cv-at-pos ( stx -- ) \ a node's place is its first token's, if it has one
-  dup cv-node? if stx-head dup 0< if drop exit then then
-  s"  at " cv-note stx-range drop ps-line-col swap u>decimal cv-note s" :" cv-note
-    u>decimal cv-note ;
-: cv-full-note ( cmd -- ) \ its full name, as cv-full-name, which may stop
-  parse-namespace dup if cv-note s" ." cv-note else 2drop then
-  1 stx-arg 1 stx-arg 0 stx-arg cv-text cv-note ;
-: cv-told ( -- ) \ the refusal's line: told without its \, and to the sink
-  cv cv-names cv-names-at 2dup 2 /string cv cv-tell @ execute cv-sunk s\" \n" cv-sunk ;
-: cv-refusal ( cmd -- )
-  0 cv-names-back s" \ not converted: " cv-note cv-full-note s" : " cv-note
-  cv cv-why @ count cv-note cv cv-at @ ?dup if dup cv-at-kind cv-at-pos then cv-told
-  1 cv cv-refused +! ;
-: cv-theorem-cmd ( cmd -- )
-  0 cv-names-back dup ['] cv-convert catch ?dup if dup cv-throw <> if throw then 2drop
-    cv-refusal else drop then ;
-: convert-text ( c-addr u -- outcome )
-  0 cv cv-done ! 0 cv cv-refused ! 0 cv cv-found ! lf-print-settings 2>r ['] cv-put 0
-    lf-print-setup
-  ['] cv-theorem-cmd ['] parse-each catch 2r> lf-print-setup throw ;
-: convert-counts ( -- converted refused found ) cv cv-done @ cv cv-refused @ cv cv-found @
-  ;
 
 base !   \ the BASE this file was loaded with

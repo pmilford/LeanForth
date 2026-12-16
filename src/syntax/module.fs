@@ -8,8 +8,8 @@
 \ parse-text ( c-addr u all? -- outcome ) parses a text and prints every
 \ command (all? true) or its theorems: `command LINE:COL` and the tree, or
 \ `error LINE:COL message` for a command that has a parse error;
-\ parse-each ( c-addr u xt -- outcome ) runs xt ( stx -- ) on each theorem
-\ instead (the converter, convert/convert.fs), with parse-namespace ( --
+\ parse-each ( c-addr u xt -- outcome ) runs xt ( stx -- ) on each command
+\ instead (the converter, convert/command.fs), with parse-namespace ( --
 \ c-addr u ), the current namespace, and parse-opens ( -- addr n ), the
 \ n namespaces open (c-addr u each, as written), during the call. The text
 \ is first rewritten in place with LF for each CRLF, as Lean's
@@ -239,7 +239,7 @@ create md-scopers  ' sk-open , ' md-open , ' sk-namespace , ' md-namespace ,
   crlf>lf ps-open dup ok? 0= if exit then drop md-header
   begin md-next while dup md-show md-scopers md-dispatch repeat md-outcome ;
 : parse-text ( c-addr u all? -- outcome ) md-reset md-run ;
-: parse-each ( c-addr u xt -- outcome ) false md-reset md md-each ! md-run ;
+: parse-each ( c-addr u xt -- outcome ) true md-reset md md-each ! md-run ;
 : parse-namespace ( -- c-addr u ) md-ns slab-data ;
 : parse-opens ( -- addr n ) md-open-texts slab-data ;
 : parse-errors ( -- n ) md md-errors @ ;

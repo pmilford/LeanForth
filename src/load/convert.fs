@@ -5,4 +5,4 @@
 \ counts asked through deferred words. src/load/cli.fs loads it for
 \ bin/leanforth convert (cli/leanforth-convert.fs).
 require ./syntax.fs
-require ../convert/forms.fs
+require ../convert/command.fs

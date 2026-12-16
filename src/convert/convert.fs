@@ -64,6 +64,7 @@ begin-structure /cv
   field: cv-from                       \ the application's first argument in cv-argv
   field: cv-seen   field: cv-opened    \ the row's children written (bits); its locals
   2 cells +field cv-cand  field: cv-cand?   \ a name's one candidate
+  2 cells +field cv-ns                      \ the namespace the theorem's names resolve in
   field: cv-names-used  cv-names-most +field cv-names   \ names built while written
 end-structure
 /cv context-record: cv
@@ -168,8 +169,9 @@ end-structure
   2swap 0 cv-put-at cv-dot-at cv-put-at cv-top swap ;
 : cv-const? ( c-addr u -- flag ) cv-arity dup if nip then ;
 : cv-dotted? ( c-addr u -- flag ) [char] . byte-scan nip 0<> ;
-\ Lean's resolveGlobalName: P.T for the current namespace P and each one
-\ around it, innermost first; else T and O.T for each namespace O open.
+\ Lean's resolveGlobalName: P.T for the theorem's namespace P (cv-ns, set
+\ by convert/command.fs) and each one around it, innermost first; else T
+\ and O.T for each namespace O open.
 \ Every candidate that is a constant must be the same name. Lean takes
 \ the innermost namespace's for a dotted T at once; for a short T a
 \ protected mark, which the data lacks, can hide one, so several distinct
@@ -183,11 +185,12 @@ end-structure
 : cv-found-dotted? ( t-addr t-u -- t-addr t-u flag ) 2dup cv-dotted? cv cv-cand? @ and ;
 : cv-outer ( p-addr p-u -- p-addr' p-u' ) gr-parent 0= if 0 0 then ;
 : cv-namespaces ( t-addr t-u -- t-addr t-u )
-  parse-namespace begin dup while 2dup 2>r cv-offer cv-found-dotted?
+  cv cv-ns 2@ begin dup while 2dup 2>r cv-offer cv-found-dotted?
     if 2r> 2drop exit then 2r> cv-outer repeat 2drop ;
 : cv-opens ( t-addr t-u -- t-addr t-u )
   0 0 cv-offer parse-opens 2* cells bounds ?do i 2@ cv-offer 2 cells +loop ;
 : cv-rooted? ( c-addr u -- flag ) 7 min s" _root_." compare 0= ;
+: cv-unrooted ( c-addr u -- c-addr' u' ) 2dup cv-rooted? if 7 /string then ;
 : cv-answer ( -- c-addr u true | false )
   cv cv-cand? @ if cv cv-cand 2@ true else false then ;
 : cv-search ( t-addr t-u -- t-addr t-u )

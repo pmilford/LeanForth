@@ -1,0 +1,85 @@
+# Planted faults of converter slice 1c (src/convert/command.fs, the theorem
+# writer of src/convert/forms.fs, parse-each of src/syntax/module.fs), read
+# with faults.toml as one list (scripts/mutants.py). Each turns a refusal
+# into a text, a text into another one, or a theorem into nothing: the unit
+# tests of tests/convert/ must catch it.
+
+[[fault]]
+id = "fconv-every-option-quiet"
+file = "src/convert/command.fs"
+old = '''  7 min s" linter." compare 0= ;'''
+new = '''  2drop true ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1c: a theorem after set_option X in converted for any X, though X may change its term (Lean's withScope)"
+
+[[fault]]
+id = "fconv-blocker-ignored"
+file = "src/convert/command.fs"
+old = '''  swap ?dup if c" a command before in" cv-stop then'''
+new = '''  nip'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1c: a theorem after attribute [local simp] .. in converted without the attribute its tactics see"
+
+[[fault]]
+id = "fconv-root-in-namespace"
+file = "src/convert/command.fs"
+old = ''': cv-around ( ident -- c-addr u ) cv-text cv-rooted? if 0 0 else parse-namespace then ;'''
+new = ''': cv-around ( ident -- c-addr u ) cv-text 2drop parse-namespace ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1c: _root_.N written inside the namespace around it, another full name than Lean's mkDeclName"
+
+[[fault]]
+id = "fconv-dotted-name-scope"
+file = "src/convert/command.fs"
+old = '''  cv-outer dup if cv-qualified cv-keep else 2drop parse-namespace then ;'''
+new = '''  2drop parse-namespace ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1c: the names of theorem A.b resolved without the namespace A Lean's expandDeclNamespace? opens"
+
+[[fault]]
+id = "fconv-private-kept"
+file = "src/convert/command.fs"
+old = '''  c" a private theorem" cv-must drop ;'''
+new = '''  2drop drop ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1c: a private theorem converted under its short name, which Lean's mkPrivateName changes"
+
+[[fault]]
+id = "fconv-attributes-unchecked"
+file = "src/convert/command.fs"
+old = '''  over cv-decl-ident cv-full-name cv-const?'''
+new = '''  true'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1c: the attributes of a theorem the library lacks dropped, so later uses would miss them"
+
+[[fault]]
+id = "fconv-protected-dropped"
+file = "src/convert/forms.fs"
+old = '''  if s" protected theorem" else s" theorem" then ;'''
+new = '''  drop s" theorem" ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1c: a protected theorem written unprotected, so its short name reaches it through the namespace"
+
+[[fault]]
+id = "fconv-instance-silent"
+file = "src/convert/command.fs"
+old = '''  cv-instance? if ['] cv-instance else 0 then ;'''
+new = '''  drop 0 ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1c: an instance converted to nothing and no message (the silent drops of slice 1b)"
+
+[[fault]]
+id = "fconv-theorems-only"
+file = "src/syntax/module.fs"
+old = ''': parse-each ( c-addr u xt -- outcome ) true md-reset md md-each ! md-run ;'''
+new = ''': parse-each ( c-addr u xt -- outcome ) false md-reset md md-each ! md-run ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1c: parse-each hands over theorems alone, so a theorem after X in and an instance go unreported"
+
+[[fault]]
+id = "fconv-anonymous-instance-named"
+file = "src/convert/forms.fs"
+old = '''  dup cv-write s" inst✝" rot 0 cv-bind-text cv-newest s" instance:" cv-pair ;'''
+new = '''  dup cv-write s" inst" rot 0 cv-bind-text cv-newest s" instance:" cv-pair ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1c: an instance binder with no name given one the text can write, so a name of the text may reach it"

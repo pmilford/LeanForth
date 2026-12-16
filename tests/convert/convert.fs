@@ -81,6 +81,9 @@ T{ s" theorem t (a : Nat) : a = a := by rfl" go sunk sunk# @
 \ Binder kinds; ⦃⦄ and instance binders; a binder with no type.
 T{ s" theorem t ⦃a : Nat⦄ [inst : Nat] (b) : a = b := by rfl" conv
    s" theorem t Nat strict-implicit: a Nat instance: inst _ explicit: b a ' b = := by by-rfl end t" t= -> true }T
+\ An instance binder with no name: Lean's inst✝, which no text can name.
+T{ s" theorem t [Nat] [List Nat] (inst : Nat) : inst = inst := by rfl" conv
+   s" theorem t Nat instance: inst✝ Nat List instance: inst✝ Nat explicit: inst inst inst = := by by-rfl end t" t= -> true }T
 \ Notations: operands first, the constant the macro gives.
 T{ s" theorem t (a b : Nat) (l : List Nat) : a - b * a / b % a ^ b ∣ a ∧ (a ≥ b ∨ a > b) ↔ ¬ a ≠ b ∧ a ∈ l ∧ a ∉ l ∧ l ++ a :: l = l := by rfl" conv
    s" theorem t Nat explicit: a Nat explicit: b Nat List explicit: l a b a * b / a b ^ % - a ∣ a b ≥ a b > ∨ ∧ a b ≠ ¬ l a Membership.mem l a Membership.mem ¬ l a l List.cons HAppend.hAppend l = ∧ ∧ ∧ ↔ := by by-rfl end t"
@@ -133,9 +136,30 @@ T{ s" namespace Foo theorem t : bar = 0 := by rfl end Foo" why
    s" not converted: Foo.t: a name with several meanings (identifier bar) at 1:26" t= -> true }T
 T{ s" open Baz theorem t : qux = _root_.bar := by rfl" conv
    s" theorem t Baz.qux bar = := by by-rfl end t" t= -> true }T
+\ A dotted name: its names resolve in the namespace it adds (Foo.Sub
+\ here); _root_.N is N, written in no namespace, its names resolved in
+\ the namespace around it.
+T{ s" namespace Foo theorem Sub.t : x = Sub.x := by rfl end Foo" conv
+   s" namespace Foo theorem Sub.t Foo.Sub.x Foo.Sub.x = := by by-rfl end Sub.t end Foo" t= -> true }T
+T{ s" namespace Foo theorem _root_.Baz.t : only = qux := by rfl end Foo" why
+   s" not converted: Baz.t: a name that is no local and no constant (identifier qux) at 1:44" t= -> true }T
+T{ s" namespace Foo theorem _root_.Baz.t : only = 0 := by rfl end Foo" conv
+   s" theorem Baz.t Foo.only 0 = := by by-rfl end Baz.t" t= -> true }T
+T{ s" namespace Foo @[simp] theorem _root_.Baz.qux : only = 0 := by rfl end Foo" conv
+   s" \ Lean's attributes, not written: simp theorem Baz.qux Foo.only 0 = := by by-rfl end Baz.qux" t= -> true }T
+\ Quiet options before in, a doc comment, public and protected; the
+\ attributes of a theorem the library holds, named in a comment line.
+T{ s" set_option linter.all false in set_option doc.verso true in /-- d -/ public protected theorem Foo.only : 1 = 1 := by rfl" conv
+   s" protected theorem Foo.only 1 1 = := by by-rfl end Foo.only" t= -> true }T
+T{ s" namespace Foo @[simp, local grind =] theorem bar : 1 = 1 := by rfl end Foo" go sunk sunk# @
+   s\" namespace Foo\n\\ Lean's attributes, not written: simp grind\ntheorem bar\n  1 1 =\n:= by\n  by-rfl\nend bar\nend Foo\n" t=
+   -> outcome-ok true }T
 \ --decl: that theorem alone, by its full name.
 T{ s" Foo.u" cv cv-decl 2! s" namespace Foo theorem t : only = only := by rfl theorem u : only = only := by rfl end Foo"
    0 sunk# ! convert-text convert-counts -> outcome-ok 1 0 1 }T
+\ An instance with no name is never the one --decl names.
+T{ s" Foo.u" cv cv-decl 2! s" instance : Nat := 0" 0 sunk# ! convert-text convert-counts
+   -> outcome-ok 0 0 0 }T
 
 \ ---- 4. Refusals: why, the form or token, where; the next theorem goes on.
 : refused ( c-addr u -- c-addr' u' ) why ;
@@ -170,14 +194,12 @@ T{ s" theorem t : 1 = 1 := by have k := by rfl; rfl" refused
    s" not converted: t: a have by a tactic block without its type (Lean.Parser.Term.byTactic) at 1:34" t= -> true }T
 T{ s" theorem t : 1 = 1 := by have ⟨a, b⟩ := 1; rfl" refused
    s" not converted: t: a have that names no hypothesis (Lean.Parser.Term.letPatDecl) at 1:29" t= -> true }T
-T{ s" theorem t [Nat] : 1 = 1 := by rfl" refused
-   s" not converted: t: an instance binder without a name (Lean.Parser.Term.instBinder) at 1:10" t= -> true }T
 T{ s" theorem t : 1 = 1 := by subst a b" refused
    s" not converted: t: several parts where one is taken (Lean.Parser.Tactic.subst) at 1:24" t= -> true }T
 T{ s" theorem t («a b» : Nat) : 1 = 1 := by rfl" refused
    s" not converted: t: a name in guillemets (identifier «a b») at 1:11" t= -> true }T
 T{ s" @[simp] theorem t : 1 = 1 := by rfl" refused
-   s" not converted: t: an option (Lean.Parser.Term.attributes) at 1:0" t= -> true }T
+   s" not converted: t: attributes on a theorem the library lacks (Lean.Parser.Term.attributes) at 1:0" t= -> true }T
 T{ s" theorem t : 1 = 1 := by simp (config := {}) " refused
    s" not converted: t: an option (Lean.Parser.Tactic.optConfig) at 1:29" t= -> true }T
 T{ s" theorem t : 1 = 1 := by induction 1 using Nat.rec" refused
@@ -188,6 +210,28 @@ T{ s" theorem t (a : Nat) : 1 = 1 := by exact (a : by exact Nat)" refused
    s" not converted: t: a form with no row (Lean.Parser.Term.byTactic) at 1:45" t= -> true }T
 T{ s" theorem t : (fun _ => 1) 2 = 1 := by rfl" refused
    s" not converted: t: a name that is no identifier (Lean.Parser.Term.hole) at 1:17" t= -> true }T
+\ Modifiers: private names another constant; noncomputable is refused by the row.
+T{ s" private theorem t : 1 = 1 := by rfl" refused
+   s" not converted: t: a private theorem (Lean.Parser.Command.private) at 1:0" t= -> true }T
+T{ s" noncomputable theorem t : 1 = 1 := by rfl" refused
+   s" not converted: t: an option (Lean.Parser.Command.noncomputable) at 1:0" t= -> true }T
+\ An instance: refused by its name, or as instance when it has none, at its first token.
+T{ s" namespace Foo instance inst : Nat := 0 end Foo" refused
+   s" not converted: Foo.inst: an instance declaration (Lean.Parser.Command.declaration) at 1:14" t= -> true }T
+T{ s" /-- doc -/ instance : Nat := 0" refused
+   s" not converted: instance: an instance declaration (Lean.Parser.Command.declaration) at 1:0" t= -> true }T
+T{ convert-counts -> 0 1 1 }T
+\ X in: a theorem after a command that changes it stops there.
+T{ s" set_option linter.unusedVariables false in attribute [local simp] Nat.add_comm in theorem t : 1 = 1 := by rfl" refused
+   s" not converted: t: a command before in (Lean.Parser.Command.attribute) at 1:43" t= -> true }T
+T{ s" set_option maxHeartbeats 400 in theorem t : 1 = 1 := by rfl" refused
+   s" not converted: t: a command before in (Lean.Parser.Command.set_option) at 1:0" t= -> true }T
+\ The first such command is the one named.
+T{ s" set_option maxHeartbeats 400 in attribute [local simp] Nat.add_comm in theorem t : 1 = 1 := by rfl" refused
+   s" not converted: t: a command before in (Lean.Parser.Command.set_option) at 1:0" t= -> true }T
+\ Other commands hold no theorem: nothing converted, nothing refused.
+T{ s" def d : Nat := 0 set_option maxHeartbeats 400 in def e : Nat := 0 example : 1 = 1 := rfl" go
+   convert-counts sunk# @ -> outcome-ok 0 0 0 0 }T
 \ A parse error: the parser's outcome, nothing converted.
 T{ s" theorem t : 1 = := by rfl" ' go >string-execute 2drop convert-counts -> outcome-invalid 0 0 0 }T
 

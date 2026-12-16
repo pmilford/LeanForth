@@ -29,19 +29,31 @@ theorem top
 := by
   by-rfl
 end top
+\\ Lean's attributes, not written: simp
+protected theorem Nat.prot
+:= by
+  by-rfl
+end Nat.prot
 """
 ERR = ("not converted: Nat.bad: an option (Lean.Parser.Command.protected) at 5:0\n"
-       "not converted: Lean.f: a name that is no local and no constant (identifier xs) at 9:3\n")
+       "not converted: Lean.f: a name that is no local and no constant (identifier xs) at 9:3\n"
+       "not converted: Ordering.«forall»: a name in guillemets (identifier «forall») at 12:20\n"
+       "not converted: instance: an instance declaration (Lean.Parser.Command.declaration) at 30:0\n")
 
 
 class Units(unittest.TestCase):
     def test_full_names(self):
-        self.assertEqual(sorted(c.converted_units(LF)), ["A.B.bar.baz", "Nat.foo", "top"])
+        self.assertEqual(sorted(c.converted_units(LF)), ["A.B.bar.baz", "Nat.foo", "Nat.prot", "top"])
 
     def test_rename_keeps_body_changes_ends(self):
         text = c.converted_units(LF)["Nat.foo"]
         self.assertEqual(c.renamed(text, "hand_c7").splitlines(),
                          ["theorem hand_c7", "  Nat explicit: n", ":= by", "  by-simp", "end hand_c7"])
+
+    def test_rename_drops_protected(self):
+        text = c.converted_units(LF)["Nat.prot"]
+        self.assertEqual(c.renamed(text, "hand_c8").splitlines(),
+                         ["theorem hand_c8", ":= by", "  by-rfl", "end hand_c8"])
 
     def test_unit_unclosed_is_not_a_unit(self):
         self.assertEqual(c.converted_units("theorem t\n:= by\n  by-rfl\n"), {})
@@ -49,12 +61,20 @@ class Units(unittest.TestCase):
     def test_not_converted_lines(self):
         self.assertEqual(c.not_converted(ERR), {
             "Nat.bad": "an option (Lean.Parser.Command.protected)",
-            "Lean.f": "a name that is no local and no constant (identifier xs)"})
+            "Lean.f": "a name that is no local and no constant (identifier xs)",
+            "Ordering.forall": "a name in guillemets (identifier «forall»)",
+            "instance@30": "an instance declaration (Lean.Parser.Command.declaration)"})
 
 
 class ConvertSide(unittest.TestCase):
     def result(self, name, line=1, code=2, err=ERR, units=None, text=""):
         return c.convert_result(name, line, code, err, units or {}, text)
+
+    def test_unnamed_instance_by_its_line(self):
+        self.assertEqual(self.result("Int8.instFoo", line=30),
+                         ("X", "an instance declaration (Lean.Parser.Command.declaration)"))
+        self.assertEqual(self.result("Int8.instFoo", line=31)[0], "X")
+        self.assertIn("no result", self.result("Int8.instFoo", line=31)[1])
 
     def test_converted(self):
         self.assertEqual(self.result("a", units={"a": "T"}), ("ok", "T"))

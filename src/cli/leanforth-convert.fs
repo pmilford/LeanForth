@@ -14,7 +14,7 @@ require ../lib/outcome.fs
 require ./leanforth.fs
 require ./check-lf.fs
 require ./leanforth-parse.fs
-require ../convert/forms.fs
+require ../convert/command.fs
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 
 \ ---- The library's answers (convert/convert.fs's deferred words): a full

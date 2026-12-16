@@ -51,6 +51,7 @@ BATCH = 24                       # converted theorems a check run starts with
 CONVERT_LIMIT = 1800             # seconds a convert run may take
 NOT_CONVERTED = re.compile(r"^not converted: (.+?): (.*) at (\d+):(\d+)$")
 NO_NAME = "a name that is no local and no constant"
+THEOREM_LINE = re.compile(r"^(?:protected )?theorem (\S+)$")
 
 
 def cause_key(message):
@@ -60,8 +61,9 @@ def cause_key(message):
 
 
 def converted_units(text):
-    """{full name: the theorem's text, from `theorem NAME` to `end NAME`} of a converted file:
-    namespace lines around a theorem give its full name and are dropped."""
+    """{full name: the theorem's text, from `theorem NAME` (or `protected theorem NAME`) to
+    `end NAME`} of a converted file: namespace lines around a theorem give its full name and are
+    dropped, and so are comment lines between theorems."""
     units, ns, current, lines = {}, [], None, []
     for line in text.splitlines():
         if current is None:
@@ -69,8 +71,8 @@ def converted_units(text):
                 ns.append(line.split()[1])
             elif line.startswith("end ") and ns and line.split()[1] == ns[-1]:
                 ns.pop()
-            elif line.startswith("theorem "):
-                current, lines = line.split()[1], [line]
+            elif THEOREM_LINE.match(line):
+                current, lines = THEOREM_LINE.match(line).group(1), [line]
         else:
             lines.append(line)
             if line == f"end {current}":
@@ -80,21 +82,29 @@ def converted_units(text):
 
 
 def renamed(unit, alias):
-    """A converted theorem's text under another name (theorem NAME ... end NAME)."""
+    """A converted theorem's text under another name (theorem NAME ... end NAME); a protected
+    mark goes (the alias is in no namespace, and the mark only hides the short name from later
+    uses, which an alias has none of)."""
     lines = unit.splitlines()
-    name = lines[0].split()[1]
-    lines[0] = lines[0].replace(name, alias, 1)
+    lines[0] = f"theorem {alias}"
     lines[-1] = f"end {alias}"
     return "\n".join(lines) + "\n"
 
 
+def lean_name(text):
+    """A name as the corpus spells it (Lean's Name.toString without escapes): no guillemets."""
+    return text.replace("«", "").replace("»", "")
+
+
 def not_converted(stderr):
-    """{full name: message} of a convert run's `not converted:` lines."""
+    """{full name: message} of a convert run's `not converted:` lines; an instance with no
+    name under instance@LINE, the line of its first token, where Lean's range starts."""
     found = {}
     for line in stderr.splitlines():
         m = NOT_CONVERTED.match(line)
         if m:
-            found[m.group(1)] = m.group(2)
+            name = m.group(1)
+            found[f"instance@{m.group(3)}" if name == "instance" else lean_name(name)] = m.group(2)
     return found
 
 
@@ -113,8 +123,9 @@ def convert_result(name, line, code, stderr, units, text="", kind=""):
     if code not in (0, 2, 4):
         return "E", f"convert exit {code}"
     failed = not_converted(stderr)
-    if name in failed:
-        return "X", cause_key(failed[name])
+    for key in (name, f"instance@{line}"):
+        if key in failed:
+            return "X", cause_key(failed[key])
     stop = STOPPED.search(text)
     if stop and line >= int(stop.group(1)):
         return "X", "file stopped: " + stop.group(2)

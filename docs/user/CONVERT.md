@@ -68,6 +68,31 @@ innermost first, then the root and the `open` namespaces); dot notation on a
 local (`h.symm`) is placed as Lean's `addLValArg` places it, from the type the
 text gives the local.
 
+The commands are read as Lean elaborates them (`src/convert/command.fs`):
+
+- A theorem's name follows Lean's `mkDeclName`: `theorem A.b` inside
+  `namespace P` is `P.A.b`, and its names are resolved in `P.A` (Lean's
+  `expandDeclNamespace?` opens it); `theorem _root_.N` is `N`, written outside
+  any namespace, its names resolved in `P`.
+- Its modifiers: a doc comment and `public` are dropped (the constant's name
+  is the same); `protected` is written (`protected theorem P.A.b`);
+  attributes are named in a comment line before the theorem (`\ Lean's
+  attributes, not written: simp grind`) when the library already holds a
+  constant of that full name, so its attributes are the library's; `private`
+  (Lean names the constant otherwise) and attributes on a theorem the library
+  lacks stop the theorem.
+- `set_option linter.X v in` and `set_option doc.verso v in` before a theorem
+  are dropped: they change only linting and documentation, not the term. Any
+  other `X in` (`attribute [local simp] .. in`, `open .. in`, `variable .. in`,
+  another option) stops the theorem, at X.
+- An instance binder with no name, `[DecidableEq α]`, is written
+  `α DecidableEq instance: inst✝`: Lean names it `inst✝` (with a macro
+  scope), a name no Lean text can write, so no name of the text reaches it.
+- An instance stops with "an instance declaration" (LeanForth has no word that
+  declares one); one with no name is reported as `instance`. Every other
+  command (a `def`, an `example`, a `structure`) holds no theorem and converts
+  to nothing.
+
 ## What is not converted, and why
 
 A theorem the converter cannot write is never guessed: the output has a
@@ -83,7 +108,7 @@ no row (`decide`, `omega`, `calc`, `match`, `show`, `cases`, term-mode proofs,
 a `protected` mark, which the data does not hold (a short name two namespaces
 hold stops the theorem); dot notation on a local whose type the text does not
 write; an argument left out that has a default (`optParam`, `autoParam`); an
-option such as an attribute or `(config := ...)`.
+option such as `(config := ...)`; the modifiers and `X in` commands above.
 
 ## Exit status
 
@@ -120,4 +145,4 @@ that is no local and no constant (2,231), an instance binder without a name
 `make test-convert` (the rows and writers on Init's grammar with a stub
 library, every refusal, each slab refused in turn, the command's exit codes
 and the library's answers on Init slices); planted faults in
-`tests/mutants/faults.d/fconv-1b.toml`.
+`tests/mutants/faults.d/fconv-1b.toml` and `fconv-1c.toml`.
