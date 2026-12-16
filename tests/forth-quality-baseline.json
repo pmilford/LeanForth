@@ -138,10 +138,10 @@
  "src/cli/leanforth-convert.fs": {
   "globals": 0,
   "long lines": 0,
-  "long words": 4,
+  "long words": 0,
   "rstack": 8,
   "shuffles": 2,
-  "words": 26
+  "words": 32
  },
  "src/cli/leanforth-parse.fs": {
   "globals": 0,
@@ -186,18 +186,18 @@
  "src/convert/convert.fs": {
   "globals": 3,
   "long lines": 0,
-  "long words": 5,
-  "rstack": 48,
-  "shuffles": 41,
-  "words": 85
+  "long words": 0,
+  "rstack": 43,
+  "shuffles": 9,
+  "words": 137
  },
  "src/convert/forms.fs": {
   "globals": 0,
   "long lines": 0,
-  "long words": 8,
-  "rstack": 31,
-  "shuffles": 24,
-  "words": 61
+  "long words": 0,
+  "rstack": 10,
+  "shuffles": 4,
+  "words": 77
  },
  "src/core/axiom-allowlist.fs": {
   "globals": 11,

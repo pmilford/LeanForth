@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests of scripts/forth-metrics.py's tokenizer (make check-forth-quality;
 review statement-cd 8): the word after [char] or CHAR, and the reservations
-of lfa-natural! and lfa-naturals, are text, never a comment, a string or a
+of lfa-natural! and lfa-naturals and a converter row's texts (form:), are text, never a comment, a string or a
 definition start; comments and strings are still removed; and a definition's
 counts see the words after [char] \\ on its line."""
 import importlib.util
@@ -40,6 +40,9 @@ class Tokens(unittest.TestCase):
         self.assertEqual(words('lfa-naturals + \\ ( : s"\nx'),
                          ["lfa-naturals", plain("+"), plain("\\"), plain("("), plain(":"), plain('s"'), "x"])
 
+    def test_converter_row(self):
+        self.assertEqual(words("form: K 1 3/0 :\nx"), ["form:", plain("k"), plain("1"), plain("3/0"), plain(":"), "x"])
+
     def test_parsing_word_compiled(self):
         self.assertEqual(words(": r lfa-naturals ; : s ;"), [":", "r", "lfa-naturals", ";", ":", "s", ";"])
 
@@ -65,6 +68,10 @@ class Analyse(unittest.TestCase):
 
     def test_reserved_colon_starts_no_definition(self):
         defs, _ = self.run_on("' x lfa-natural! :\nlfa-naturals + :\n: real ( -- ) ;\n")
+        self.assertEqual([d["name"] for d in defs], ["real"])
+
+    def test_row_colon_starts_no_definition(self):
+        defs, _ = self.run_on("form: K 0- 1 3/0 :\n: real ( -- ) ;\n")
         self.assertEqual([d["name"] for d in defs], ["real"])
 
 

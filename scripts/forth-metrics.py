@@ -50,7 +50,8 @@ NAMING = {"'", "[']", "postpone", "char", "[char]", "[defined]", "[undefined]"}
 READERS = {"create", "parse-name", "parse", "word"}
 # Words that read the next word of the source as text: [char] (also inside
 # a colon definition, where it runs at once), CHAR and the project's
-# lfa-natural! (author/groups.fs), and lfa-naturals (author/words.fs) the
+# lfa-natural! (author/groups.fs), and lfa-naturals (author/words.fs) and
+# form: (a converter row, convert/convert.fs: a kind and its texts) the
 # rest of its line, these outside a definition only (inside one they are
 # compiled and read nothing then). That text is no comment, string or
 # definition start ([char] \ is a character, lfa-natural! : a
@@ -58,7 +59,7 @@ READERS = {"create", "parse-name", "parse", "word"}
 # no keyword.
 NEXT_TEXT = {"[char]"}
 NEXT_TEXT_OUTSIDE = {"char", "lfa-natural!"}
-LINE_TEXT_OUTSIDE = {"lfa-naturals"}
+LINE_TEXT_OUTSIDE = {"lfa-naturals", "form:"}
 PLAIN = "\x00"
 
 

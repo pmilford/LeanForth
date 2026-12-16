@@ -7,24 +7,24 @@
 [[fault]]
 id = "fconv-apply-short"
 file = "src/convert/convert.fs"
-old = '''  dup 0< if drop cv-unapplied exit then 3 pick cv-count over < if cv-short exit then'''
-new = '''  dup 0< if drop cv-unapplied exit then 3 pick cv-count over 1+ < if cv-short exit then'''
+old = '''  dup cv-given > if drop cv-short exit then cv-saturated ;'''
+new = '''  dup 1+ cv-given > if drop cv-short exit then cv-saturated ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1b: a constant given exactly its explicit arguments written unapplied (' NAME a $), another term once read"
 
 [[fault]]
 id = "fconv-several-meanings"
 file = "src/convert/convert.fs"
-old = '''    if c" a name with several meanings" cv-stop-here then'''
-new = '''    if then'''
+old = '''  cv cv-cand 2@ compare if c" a name with several meanings" cv-stop-here then ;'''
+new = '''  cv cv-cand 2@ compare drop ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1b: a short name two namespaces hold taken as the first (Lean's protected mark may choose the other: a guess)"
 
 [[fault]]
 id = "fconv-dot-place"
 file = "src/convert/convert.fs"
-old = '''  3 pick + r> invert swap cv-insert cv-call ;'''
-new = '''  3 pick + 1+ r> invert swap cv-insert cv-call ;'''
+old = '''  0= if c" dot notation Lean's rule places nowhere" cv-stop-here then cv cv-from @ + ;'''
+new = '''  0= if c" dot notation Lean's rule places nowhere" cv-stop-here then cv cv-from @ + 1+ ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1b: dot notation's local one place after Lean's addLValArg puts it"
 
@@ -39,8 +39,8 @@ reason = "converter 1b: a local function written plain, so the reader applies it
 [[fault]]
 id = "fconv-default-left-out"
 file = "src/convert/convert.fs"
-old = '''  if c" an argument left out that has a default" cv-stop-here then cv-unapplied ;'''
-new = '''  drop cv-unapplied ;'''
+old = '''    if c" an argument left out that has a default" cv-stop-here then'''
+new = '''    drop'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1b: an argument with a default left out written unapplied, where Lean fills the default"
 
@@ -54,9 +54,9 @@ reason = "converter 1b: an attribute, configuration or using clause dropped inst
 
 [[fault]]
 id = "fconv-closers-short"
-file = "src/convert/forms.fs"
-old = '''  rot dup >r cv-mark swap - 0 ?do 2dup cv-word loop 2drop r> cv-unmark ;'''
-new = '''  rot dup >r cv-mark swap - 1- 0 max 0 ?do 2dup cv-word loop 2drop r> cv-unmark ;'''
+file = "src/convert/convert.fs"
+old = '''  dup >r cv-mark swap - 0 ?do 2dup cv-word loop 2drop r> cv-unmark ;'''
+new = '''  dup >r cv-mark swap - 1- 0 max 0 ?do 2dup cv-word loop 2drop r> cv-unmark ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1b: one closer fewer than the locals a binder bound"
 
@@ -95,8 +95,8 @@ reason = "converter 1b: dot notation's place counted over implicit binders too (
 [[fault]]
 id = "fconv-exit-code"
 file = "src/cli/leanforth-convert.fs"
-old = '''    2drop drop exit-malformed exit then then drop nip if exit-undecided else exit-accepted'''
-new = '''    2drop drop exit-malformed exit then then drop nip if exit-accepted else exit-accepted'''
+old = '''  drop nip if exit-undecided else exit-accepted then ;'''
+new = '''  drop nip if exit-accepted else exit-accepted then ;'''
 test = "$GFORTH tests/convert/library.fs"
 reason = "converter 1b: exit 0 when a theorem was not converted"
 

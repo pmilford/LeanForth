@@ -222,6 +222,15 @@ T{ s" theorem t : 1 = 1 := by obtain ⟨x⟩ : 1 = 1" refused
    s" not converted: t: a part missing (Lean.Parser.Tactic.obtain) at 1:24" t= -> true }T
 T{ s" theorem t (a : Nat) : 1 = 1 := by induction a with | zero => ?_ | succ k ih => rfl" refused
    s" not converted: t: an alternative that is no tactic block (Lean.Parser.Term.syntheticHole) at 1:61" t= -> true }T
+\ A name the reader reserves for a word (author/words.fs reserves divides,
+\ a Lean identifier, when the command line loads): not written.
+s" divides" lf-pf-reserve-more
+T{ s" theorem t (divides : Nat) : 1 = 1 := by rfl" refused
+   s" not converted: t: a name LeanForth cannot write (identifier divides) at 1:11" t= -> true }T
+\ A node with no token (a theorem's empty modifiers) has no place to report.
+variable placed
+: no-place ( cmd -- ) 0 cv-names-back 0 stx-arg cv-at-pos cv-names-at placed ! ;
+T{ s" theorem t : 1 = 1 := by rfl" ' no-place parse-each placed @ -> outcome-ok 0 }T
 \ A name longer than the names' room.
 create long-text 4200 chars allot
 : long ( -- c-addr u ) s" theorem t : " long-text swap move

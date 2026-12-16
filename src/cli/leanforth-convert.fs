@@ -77,33 +77,35 @@ is cv-result
   ['] cli-convert-put cv cv-sink ! outcome-ok ;
 : cli-convert-close ( -- )
   cli-state opt-out @ if cli-state run-convert-fid @ close-file drop then ;
+: cvl-said ( c-addr u -- ) ." error: " type cr ;
+: cvl-malformed ( c-addr u -- code ) cvl-said exit-malformed ;
+: cvl-failed ( outcome c-addr u -- code ) cvl-said outcome>code ;
+: cli-no-decl ( -- code ) \ --decl named no theorem
+  ." error: no theorem named " cli-state opt-decl 2@ type cr exit-malformed ;
 : cli-converted ( outcome -- code ) \ the exit status
   dup ok? 0= if outcome>code exit then drop convert-counts
-  cli-state opt-decl @ if dup 0= if ." error: no theorem named " cli-state opt-decl 2@
-    type cr
-    2drop drop exit-malformed exit then then drop nip if exit-undecided else exit-accepted
-    then ;
+  cli-state opt-decl @ over 0= and if 2drop drop cli-no-decl exit then
+  drop nip if exit-undecided else exit-accepted then ;
 : cli-convert-text ( c-addr u -- code )
-  2dup utf8-valid? 0= if 2drop ." error: the Lean file is not UTF-8" cr exit-malformed
-    exit then
-  cli-convert-sink dup ok? 0= if nip nip ." error: cannot write the text" cr outcome>code
-    exit then
+  2dup utf8-valid? 0= if 2drop s" the Lean file is not UTF-8" cvl-malformed exit then
+  cli-convert-sink dup ok? 0= if nip nip s" cannot write the text" cvl-failed exit then
   drop ['] cli-convert-tell cv cv-tell ! cli-state opt-decl 2@ cv cv-decl 2!
   convert-text cli-convert-close cli-converted ;
 : cli-convert-file ( -- code )
   0 cli-file text-file-whole dup ok? 0= if nip nip cli-lean-unread exit then
   drop over >r cli-convert-text r> free drop ;
-: cli-convert-ready ( -- code ) \ the library read, the syntax data next
-  cli-convert-library dup ok? 0= if ." error: cannot read the library" cr outcome>code
-    exit then
-  drop cli-syntax-file grammar-read dup ok? if drop cli-convert-file else
-    cli-syntax-unread then
+: cli-convert-syntax ( -- code ) \ the library read: the syntax data, then the file
+  cli-syntax-file grammar-read
+  dup ok? if drop cli-convert-file else cli-syntax-unread then
   grammar-free ;
+: cli-convert-ready ( -- code )
+  cli-convert-library dup ok? 0= if s" cannot read the library" cvl-failed exit then
+  drop cli-convert-syntax ;
+: cli-no-library? ( -- flag ) cli-library-file nip 0= cli-snapshot? 0= and ;
 :noname ( -- code )
-  cli-syntax-file nip 0= if ." error: convert needs --syntax DATA" cr exit-malformed exit
-    then
-  cli-library-file nip 0= cli-snapshot? 0= and
-  if ." error: convert needs --env EXPORT or --snapshot SNAP" cr exit-malformed exit then
+  cli-syntax-file nip 0= if s" convert needs --syntax DATA" cvl-malformed exit then
+  cli-no-library?
+  if s" convert needs --env EXPORT or --snapshot SNAP" cvl-malformed exit then
   cli-convert-ready ;
 is cli-convert-run
 
