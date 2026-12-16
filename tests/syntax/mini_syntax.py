@@ -52,6 +52,7 @@ L("Mini.match", "term", ["match"], lead("Mini.match", seq(sym("match "), ["withF
     sym(" with "), cat("term"))))
 L("Mini.by", "term", ["by"], lead("Mini.by", seq(sym("by "), ["sepBy1NoAntiquot", cat("tactic"), sym("; "), False])))
 L("Mini.star", "term", ["★"], lead("Mini.star", sym("★")), scope="Mini.Sc")
+L("Mini.star2", "term", ["☆"], lead("Mini.star2", sym("☆")), scope="Mini.Sd")
 L("Mini.interp", "term", ["%%"], ["interpolatedStr", cat("term")])
 L("Mini.stack", "term", ["%!"], ["parserOfStack", 0, 0])
 L("Mini.reset", "term", ["#r"], lead("Mini.reset", ["withResetCache", seq(sym("#r"), cat("term"))]))
@@ -135,8 +136,9 @@ kinds = {"ident", "num", "str", "char", "scientific", "name"}
 for r in R:
     for k in r[2] or []:
         if k not in kinds: toks.add(k)
-toks.discard("★")
-lines = [{"token": {"text": t}} for t in sorted(toks)] + [{"token": {"scope": "Mini.Sc", "text": "★"}}]
+toks.discard("★"); toks.discard("☆")
+lines = [{"token": {"text": t}} for t in sorted(toks)] + [{"token": {"scope": "Mini.Sc", "text": "★"}},
+    {"token": {"scope": "Mini.Sd", "text": "☆"}}]
 lines += [{"category": {"behavior": b, "name": n}} for n, b in cats]
 for kind, c, first, name, prio, scope in R:
     r = {"category": c, "first": first, "parser": name, "prio": prio}

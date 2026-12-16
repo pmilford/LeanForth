@@ -177,6 +177,7 @@ T{ s" #eval" true text -> outcome-invalid 1 }T
 T{ s" ) ) #eval a" true text -> outcome-invalid 1 }T
 T{ s\" open Mini.Sc\n#eval ★" true text -> outcome-ok 0 }T
 T{ s\" \"#eval a\"\n#eval b" true text -> outcome-invalid 1 }T
+T{ s\" open Foo\nopen Mini.Sc\nopen Mini.Sd\n#eval ☆" true text -> outcome-ok 0 }T
 T{ s\" open scoped Mini.Sc\n#eval ★" true text -> outcome-ok 0 }T
 T{ s\" namespace Mini.Sc\n#eval ★\nend Mini.Sc\n#eval ★" true text -> outcome-invalid 1 }T
 T{ s\" section S\nopen Mini.Sc\nend S\n#eval ★" true text -> outcome-invalid 1 }T
@@ -202,7 +203,7 @@ T{ s\" a\tb" true shown s\" error 1:1 tabs are not allowed; please configure you
 
 \ Damaged syntax data: where it was found and why (grammar-error).
 s" syntax-damaged.ndjson" scratch-file 2constant damaged
-create dbuf 32768 chars allot  variable d#
+create dbuf 80000 chars allot  variable d#
 : db+ ( c-addr u -- ) tuck dbuf d# @ chars + swap chars move d# +! ;
 : d-write ( -- )
   damaged w/o create-file throw >r dbuf d# @ r@ write-file throw r> close-file throw ;
@@ -230,7 +231,41 @@ T{ records 2dup 10 byte-scan 1 /string 2nip with-header read-damaged nip -> outc
 T{ 0 d# ! mini-header db+ s\" {\"token\":{\"text\":\"((\"}}\n" db+ records 2dup 10 byte-scan 1 /string 2nip db+ d-write
    read-damaged nip -> outcome-invalid 21 }T
 T{ s" tests/syntax/no-such.ndjson" grammar-read -> outcome-invalid }T
+\ Each malformed record (code 10 at line 2, or the count, 20, after a
+\ record read), each damaged header, a long line (3) and an empty file.
+: bad ( c-addr u -- code ) with-header read-damaged nip nip ;
+create ebuf 1024 chars allot
+: kept ( -- c-addr u ) dbuf ebuf d# @ chars move ebuf d# @ ;
+: cat-line ( -- c-addr u ) s\" {\"category\":{\"behavior\":\"default\",\"name\":\"term\"}}\n" ;
+: after-cat ( c-addr u -- code ) 0 d# ! mini-header db+ cat-line db+ db+ d-write read-damaged nip nip ;
+: reg ( c-addr u -- code ) 0 d# ! s\" {\"leading\":{\"category\":\"term\",\"parser\":\"A\"" db+ db+ s\" }}\n" db+
+  kept after-cat ;
+: tree ( c-addr u -- code ) 0 d# ! s\" {\"parser\":{\"name\":\"A\",\"tree\":" db+ db+ s\" }}\n" db+
+  kept bad ;
+: hdr ( c-addr u -- code )
+  0 d# ! s\" {\"syntax_data\":{\"format\":\"leanforth-syntax-data\",\"format_version\":\"1\",\"lean_githash\":\"eb6cafb7290e8bd5f2937522d8d804f58f02bafc\",\"lean_version\":\"4.35.0\"" db+ db+
+  s\" }}\n" db+ d-write read-damaged nip nip ;
+: hex0 ( -- c-addr u ) s\" ,\"records_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"" ;
+T{ s\" [\"symbolNoAntiquot\",5]" tree s\" [\"symbolNoAntiquot\",\"\"]" tree -> 10 20 }T
+T{ s\" [\"checkPrec\",\"x\"]" tree s\" [\"sepByNoAntiquot\",[\"skip\"],[\"skip\"],5]" tree -> 10 10 }T
+T{ s\" [\"withForbiddens\",[5],[\"skip\"]]" tree s\" [\"withForbiddens\",\"x\",[\"skip\"]]" tree -> 10 10 }T
+T{ s\" [5]" tree s\" {\"parser\":{\"tree\":[\"skip\"]}}\n" bad s\" {\"parser\":{\"name\":\"A\"}}\n" bad -> 10 10 10 }T
+T{ s\" {\"parser\":{\"name\":\"\",\"tree\":[\"skip\"]}}\n" bad s\" {\"token\":{}}\n" bad -> 10 10 }T
+T{ s\" {\"category\":{\"name\":\"c\"}}\n" bad s\" {\"category\":{\"name\":\"c\",\"behavior\":5}}\n" bad -> 10 10 }T
+T{ s\" {\"category\":{\"name\":\"c\",\"behavior\":\"odd\"}}\n" bad s\" {\"category\":{\"behavior\":\"both\"}}\n" bad
+   -> 10 10 }T
+T{ s\" {\"leading\":{\"parser\":\"A\"}}\n" bad s\" [1]\n" bad s\" {\"a\":1,\"b\":2}\n" bad -> 10 10 10 }T
+T{ s\" ,\"first\":null" reg s\" ,\"prio\":1,\"first\":[\"x\",\"x\"]" reg s\" ,\"prio\":1,\"first\":[5]" reg -> 10 20 10 }T
+T{ s\" ,\"prio\":1,\"first\":\"x\"" reg s\" ,\"prio\":1" reg -> 10 10 }T
+T{ 0 0 hdr s\" ,\"records_sha256\":\"xyz\"" hdr hex0 hdr -> 10 10 10 }T
+T{ 0 d# ! hex0 db+ s\" ,\"records\":{}" db+ kept hdr -> 10 }T
+T{ 0 d# ! hex0 db+ s\" ,\"records\":{\"category\":\"x\"}" db+ kept hdr -> 10 }T
+T{ s\" x\n" header-only read-damaged nip nip s\" [1]\n" header-only read-damaged nip nip -> 4 5 }T
+T{ s\" {\"a\":1,\"b\":2}\n" header-only read-damaged nip nip 0 0 header-only read-damaged -> 5 outcome-invalid 1 2 }T
+T{ 0 d# ! mini-header db+ dbuf d# @ chars + 70000 char x fill 70000 d# +! s\" \n" db+ d-write
+   read-damaged -> outcome-full 2 3 }T
 T{ mini grammar-read -> outcome-ok }T
+T{ -1 gr-text nip -> 0 }T
 
 \ Every heap request refused in turn: each run reads the grammar and parses
 \ a text in a new context, and ends ok or full, never another answer.
