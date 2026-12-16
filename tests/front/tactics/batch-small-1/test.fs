@@ -198,7 +198,7 @@ T{ s" Nat explicit: a Nat explicit: b a b + a b + =" s" a b + by-generalize: x b
    -> 0 }T
 T{ h3 s" a b + by-generalize-eq: k x at[ h ] ' h by-exact" tactic-ran -> 0 }T
 T{ h3 s" a b + by-generalize-eq: k x by-rw[ ' k <- ] ' h by-exact" tactic-ran -> 0 }T
-T{ h3 s" a b + by-generalize: x at[ * ] ' h by-exact" tactic-ran -> 99 }T
+T{ h3 s" a b + by-generalize: x at[ * ] ' h by-exact" tactic-ran -> 0 }T
 lf-tac-forget
 T{ h3 s" a b + by-generalize-eq: _ x ' h by-exact" tactic-ran -> 99 }T
 lf-tac-forget

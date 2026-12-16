@@ -1,0 +1,6 @@
+theorem w_not_ind
+  Nat Nat → explicit: f
+  True
+:= by
+  ' f by-cases
+end w_not_ind

@@ -182,16 +182,23 @@
 381	1	lean	Tactic `assumption` failed
 382	1	lean	Tactic `constructor` failed: target is not an inductive datatype
 383	1	lean	Tactic `constructor` failed: no applicable constructor found
-472	1	-	a pattern's bar | goes between two items
-473	1	-	this closer does not close the pattern's open bracket
-474	1	-	by-obtain[, by-rcases[ and by-contra[ take one pattern
-481	1	-	by-rintro[ takes one pattern or more
+646	1	lean	Tactic `cases` failed: major premise type is not an inductive type
 475	1	lean	Tactic `subst` failed: argument must be an equality proof
 476	1	lean	Tactic `subst` failed:
 477	1	lean	Tactic `subst` failed: invalid equality proof, it is not of the form
 478	1	lean	Tactic `subst` failed: invalid equality proof, it is not of the form
 479	1	lean	Tactic `subst` failed: did not find equation for eliminating
 480	1	lean	Tactic `subst` failed: variable
+640	1	lean	Tactic `injection` failed: equality expected
+641	1	lean	Tactic `injection` failed: equality of constructor applications expected
+642	1	lean	Tactic `injection` failed: ill-formed noConfusion auxiliary construction
+643	1	lean	Expected an equality, but found
+644	1	lean	Dependent elimination failed: Failed to solve equation
+645	1	lean	Alternative
+472	1	-	a pattern's bar | goes between two items
+473	1	-	this closer does not close the pattern's open bracket
+474	1	-	by-obtain[, by-rcases[ and by-contra[ take one pattern
+481	1	-	by-rintro[ takes one pattern or more
 470	1	lean	Tactic `rcases` failed:
 471	1	lean	Tactic `rcases` failed:
 450	1	lean	The main goal is
@@ -221,6 +228,7 @@
 385	1	lean	Tactic `left` failed: target is not an inductive datatype
 386	1	lean	Tactic `left` failed: left tactic works for inductive types with exactly 2 constructors
 482	1	lean	Failed to find a hypothesis with type
+647	1	lean	Failed to rewrite using equation theorems for
 387	1	lean	Tactic `right` failed: target is not an inductive datatype
 388	1	lean	Tactic `right` failed: right tactic works for inductive types with exactly 2 constructors
 456	1	lean	Type mismatch: The rewritten hypothesis
@@ -336,6 +344,7 @@ reserved by-apply word
 reserved by-assumption word
 reserved { word
 reserved by-focus word
+reserved by-paren word
 reserved by-all-goals word
 reserved <;> word
 reserved by-try word
@@ -356,6 +365,8 @@ reserved by-contra: word
 reserved by-contra word
 reserved by-contra[ word
 reserved by-calc[ word
+reserved by-cases word
+reserved by-cases-with word
 reserved by-change word
 reserved by-show word
 reserved by-clear word
@@ -434,84 +445,87 @@ kind 14 by-apply 0 apply run
 kind 15 by-assumption 0 assumption run
 kind 16 { 0 braces run
 kind 17 by-focus 0 focus run
-kind 18 by-all-goals 0 all_goals run
-kind 19 <;> 0 and_then run
-kind 20 by-try 0 try run
-kind 21 by-first 0 first run
-kind 22 by-any-goals 0 any_goals run
-kind 23 by-repeat 0 repeat run
-kind 24 by-have: 0 have run
-kind 25 by-have 0 have run
-kind 26 by-let: 0 let run
-kind 27 by-suffices: 0 suffices run
-kind 28 by-have-goal: 0 have run
-kind 29 by-have-by: 0 have run
-kind 30 by-have:= 0 have run
-kind 31 by-cases: 0 by_cases run
-kind 32 by-rintro[ 0 rintro run
-kind 33 by-contra-core 0 by_contra_core run
-kind 34 by-contra: 0 by_contra run
-kind 35 by-contra 0 by_contra run
-kind 36 by-contra[ 0 by_contra run
-kind 37 by-calc[ 0 calc run
-kind 38 by-change 0 change run
-kind 39 by-show 0 show run
-kind 40 by-clear 0 clear run
-kind 41 by-clear[ 0 clear run
-kind 42 by-constructor 0 constructor run
-kind 43 by-contradiction 0 contradiction run
-kind 44 by-decide 0 decide run
-kind 45 by-native-decide 0 native_decide run
-kind 46 by-delta 0 delta run
-kind 47 by-done 0 done run
-kind 48 by-dsimp 0 dsimp run
-kind 49 by-dsimp[ 0 dsimp run
-kind 50 by-dsimp-only[ 0 dsimp run
-kind 51 by-exacts[ 0 exacts run
-kind 52 by-exfalso 0 exfalso run
-kind 53 by-trivial 0 trivial run
-kind 54 by-exists[ 0 exists run
-kind 55 by-funext 0 funext run
-kind 56 by-funext[ 0 funext run
-kind 57 by-generalize: 0 generalize run
-kind 58 by-generalize-eq: 0 generalize run
-kind 59 by-infer-instance 0 infer_instance run
-kind 60 by-intro[ 0 intro run
-kind 61 by-intros 0 intros run
-kind 62 by-iterate 0 iterate run
-kind 63 by-left 0 left run
-kind 64 by-obtain[ 0 obtain run
-kind 65 by-rcases[ 0 rcases run
-kind 66 by-refine 0 refine run
-kind 67 by-rename-i[ 0 rename_i run
-kind 68 by-rename: 0 rename run
-kind 69 by-replace: 0 replace run
-kind 70 by-revert 0 revert run
-kind 71 by-revert[ 0 revert run
-kind 72 by-right 0 right run
-kind 73 by-rwa[ 0 rwa run
-kind 74 by-simp-all 0 simp_all run
-kind 75 by-simp-all[ 0 simp_all run
-kind 76 by-simp-all-only[ 0 simp_all run
-kind 77 by-simp-only[ 0 simp run
-kind 78 by-simp-rw[ 0 simp_rw run
-kind 79 by-simp 0 simp run
-kind 80 by-simp[ 0 simp run
-kind 81 by-simpa 0 simpa run
-kind 82 by-simpa[ 0 simpa run
-kind 83 by-simpa-only[ 0 simpa run
-kind 84 by-simpa-using 0 simpa run
-kind 85 by-simpa-using[ 0 simpa run
-kind 86 by-simpa-only-using[ 0 simpa run
-kind 87 by-skip 0 skip run
-kind 88 by-specialize 0 specialize run
-kind 89 by-subst 0 subst run
-kind 90 by-subst[ 0 subst run
-kind 91 by-subst-vars 0 subst_vars run
-kind 92 by-swap 0 swap run
-kind 93 by-symm 0 symm run
-kind 94 by-unfold 0 unfold run
-kind 95 by-unfold[ 0 unfold run
-kind 96 by-with-reducible 0 with_reducible run
-kind 97 by-with-reducible-and-instances 0 with_reducible_and_instances run
-kind 98 by-with-unfolding-all 0 with_unfolding_all run
+kind 18 by-paren 0 paren run
+kind 19 by-all-goals 0 all_goals run
+kind 20 <;> 0 and_then run
+kind 21 by-try 0 try run
+kind 22 by-first 0 first run
+kind 23 by-any-goals 0 any_goals run
+kind 24 by-repeat 0 repeat run
+kind 25 by-have: 0 have run
+kind 26 by-have 0 have run
+kind 27 by-let: 0 let run
+kind 28 by-suffices: 0 suffices run
+kind 29 by-have-goal: 0 have run
+kind 30 by-have-by: 0 have run
+kind 31 by-have:= 0 have run
+kind 32 by-cases: 0 by_cases run
+kind 33 by-rintro[ 0 rintro run
+kind 34 by-contra-core 0 by_contra_core run
+kind 35 by-contra: 0 by_contra run
+kind 36 by-contra 0 by_contra run
+kind 37 by-contra[ 0 by_contra run
+kind 38 by-calc[ 0 calc run
+kind 39 by-cases 0 cases run
+kind 40 by-cases-with 0 cases run
+kind 41 by-change 0 change run
+kind 42 by-show 0 show run
+kind 43 by-clear 0 clear run
+kind 44 by-clear[ 0 clear run
+kind 45 by-constructor 0 constructor run
+kind 46 by-contradiction 0 contradiction run
+kind 47 by-decide 0 decide run
+kind 48 by-native-decide 0 native_decide run
+kind 49 by-delta 0 delta run
+kind 50 by-done 0 done run
+kind 51 by-dsimp 0 dsimp run
+kind 52 by-dsimp[ 0 dsimp run
+kind 53 by-dsimp-only[ 0 dsimp run
+kind 54 by-exacts[ 0 exacts run
+kind 55 by-exfalso 0 exfalso run
+kind 56 by-trivial 0 trivial run
+kind 57 by-exists[ 0 exists run
+kind 58 by-funext 0 funext run
+kind 59 by-funext[ 0 funext run
+kind 60 by-generalize: 0 generalize run
+kind 61 by-generalize-eq: 0 generalize run
+kind 62 by-infer-instance 0 infer_instance run
+kind 63 by-intro[ 0 intro run
+kind 64 by-intros 0 intros run
+kind 65 by-iterate 0 iterate run
+kind 66 by-left 0 left run
+kind 67 by-obtain[ 0 obtain run
+kind 68 by-rcases[ 0 rcases run
+kind 69 by-refine 0 refine run
+kind 70 by-rename-i[ 0 rename_i run
+kind 71 by-rename: 0 rename run
+kind 72 by-replace: 0 replace run
+kind 73 by-revert 0 revert run
+kind 74 by-revert[ 0 revert run
+kind 75 by-right 0 right run
+kind 76 by-rwa[ 0 rwa run
+kind 77 by-simp-all 0 simp_all run
+kind 78 by-simp-all[ 0 simp_all run
+kind 79 by-simp-all-only[ 0 simp_all run
+kind 80 by-simp-only[ 0 simp run
+kind 81 by-simp-rw[ 0 simp_rw run
+kind 82 by-simp 0 simp run
+kind 83 by-simp[ 0 simp run
+kind 84 by-simpa 0 simpa run
+kind 85 by-simpa[ 0 simpa run
+kind 86 by-simpa-only[ 0 simpa run
+kind 87 by-simpa-using 0 simpa run
+kind 88 by-simpa-using[ 0 simpa run
+kind 89 by-simpa-only-using[ 0 simpa run
+kind 90 by-skip 0 skip run
+kind 91 by-specialize 0 specialize run
+kind 92 by-subst 0 subst run
+kind 93 by-subst[ 0 subst run
+kind 94 by-subst-vars 0 subst_vars run
+kind 95 by-swap 0 swap run
+kind 96 by-symm 0 symm run
+kind 97 by-unfold 0 unfold run
+kind 98 by-unfold[ 0 unfold run
+kind 99 by-with-reducible 0 with_reducible run
+kind 100 by-with-reducible-and-instances 0 with_reducible_and_instances run
+kind 101 by-with-unfolding-all 0 with_unfolding_all run

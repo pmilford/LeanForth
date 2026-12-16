@@ -20154,7 +20154,7 @@ reason = "S2 4 (checkAltNames): an alternative that names no case is not refused
 [[fault]]
 id = "s2-alt-missing-unchecked"
 file = "src/front/tactic-alts.fs"
-old = '''  over swap lf-elim-alt-name dup tal-written? if drop exit then'''
+old = '''  2dup lf-elim-alt-name tal-written? if drop exit then'''
 new = '''  drop exit'''
 test = "GFORTH=$GFORTH python3 tests/front/check_s2.py --tactics"
 reason = "S2 4 (evalAlts): a case no alternative took is not Lean's 'has not been provided'"
@@ -20162,16 +20162,16 @@ reason = "S2 4 (evalAlts): a case no alternative took is not Lean's 'has not bee
 [[fault]]
 id = "s2-induction-target-kept"
 file = "src/front/tactic-alts.fs"
-old = ''': tal-case ( goal -- ) lf-tac-only tal-intros tal-generalized tal-cleared ;'''
-new = ''': tal-case ( goal -- ) lf-tac-only tal-intros tal-generalized ;'''
+old = '''  lf-tac-only tal-intros tal-unify dup if tal-generalized tal-cleared then ;'''
+new = '''  lf-tac-only tal-intros tal-unify dup if tal-generalized then ;'''
 test = "GFORTH=$GFORTH python3 tests/front/check_s2.py --tactics"
 reason = "S2 4 (evalAlts' tryClear): the target stays in each case's context, which Lean's goals do not show"
 
 [[fault]]
 id = "s2-motive-unabstracted"
 file = "src/front/meta-tactic/elim.fs"
-old = ''': mes-lam ( goal -- lam ) lf-goal-type mes mes-target 1 lf-mk-lambda-fvars ;'''
-new = ''': mes-lam ( goal -- lam ) lf-goal-type mes mes-target 0 lf-mk-lambda-fvars ;'''
+old = ''': mes-abstract ( type addr -- lam ) mes-fill mes-n lf-mk-lambda-fvars ;'''
+new = ''': mes-abstract ( type addr -- lam ) mes-fill 0 lf-mk-lambda-fvars ;'''
 test = "GFORTH=$GFORTH python3 tests/front/check_s2.py --tactics"
 reason = "S2 4 (setMotiveArg): the motive closed over no variable (mkLambdaFVars of none), so it is the goal itself"
 

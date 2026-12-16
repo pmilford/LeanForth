@@ -740,6 +740,16 @@
   "reason": "family, table-driven later: the term, level and constant-reference stores (terms.fs, levels.fs, constant-references.fs) keep parallel interfaces over their own store, table and columns; one store-family record would serve them (9.4.8k follow-up 4)",
   "tokens": 16
  },
+ "6202e2e4464c": {
+  "copies": 2,
+  "kind": "shape",
+  "members": [
+   "src/front/meta-tactic/injection.fs:mij-framed",
+   "src/front/meta-tactic/unify-eq.fs:mue-framed"
+  ],
+  "reason": "accepted: two meta-tactics' own frame (`f f-goal cell-pair! f-goal@ ['] f-run lf-goal-within`, the goal and the hypothesis stored, the run in the goal's context); a shared word would take the frame's address and the xt and be as long as each copy, as group fc8626296052's (prover batch A)",
+  "tokens": 7
+ },
  "63b55fabdfc5": {
   "copies": 2,
   "kind": "shape",
@@ -1964,10 +1974,11 @@
   "tokens": 6
  },
  "fc8626296052": {
-  "copies": 2,
+  "copies": 3,
   "kind": "shape",
   "members": [
    "src/front/elab-pending.fs:ep-window-at",
+   "src/front/meta-tactic/unify-eq.fs:mug-at",
    "src/front/simp/simp-all.fs:sae"
   ],
   "reason": "accepted: two modules' own frame, base field and slab (`f f-base @ + s slab-at`, the i-th unit of the frame's window); a shared word would take all three and be as long as each copy (the clean-up's rule of 2026-11-19, plan 9.4.8l); the idiom `k + s slab-at` is at about 15 sites of src/front, a slab-window word in src/lib/slab.fs a clean-up candidate (simp family slice 4b's report)",

@@ -37,10 +37,6 @@
 
 require ../tactic-api.fs
 
-\ ---- The target: a free variable that is not a let.
-: tind-fvar ( e -- fvar )
-  dup lf-meta-fvar? 0= if lf-tac-unported then dup lf-fvar-let? if lf-tac-unported then ;
-: tind-target ( i -- fvar ) 0 lf-tac-elab-arg tind-fvar ;
 \ generalizeVars: gens the target, then each local taken, in order.
 : tind-on? ( lfvar fvar -- lfvar flag ) over swap lf-local-depends-on? lf-tac-must ;
 : tind-take ( gens local -- gens' outcome )
@@ -53,19 +49,21 @@ require ../tactic-api.fs
 
 \ ---- The eliminator applied, the motive set, the goal assigned.
 : tind-goal ( -- goal ) tb tb-goal @ ;
-: tind-elim ( target -- info target ) dup true lf-elim-for lf-elim-info swap ;
+\ (An eliminator with index targets, Nat.le.rec: not supported yet.)
+: tind-one ( info -- info ) dup lf-elim-targets# 1 <> if lf-tac-unported then ;
+: tind-elim ( target -- info target ) dup true lf-elim-for lf-elim-info tind-one swap ;
 : tind-motive ( target motive -- target ) over >r tind-goal swap r> lf-elim-set-motive ;
 : tind-closed ( f alts -- alts )
   swap tind-goal swap lf-mvar-assign lf-tac-must lf-tac-pop-main ;
 : tind-app ( info target -- info alts target )
   2dup tind-goal lf-goal-tag lf-elim-app -rot 2>r tind-motive 2r> tind-closed swap ;
-: tind-rest ( i target kept -- ) >r tind-elim tind-app r> lf-eval-alts ;
+: tind-rest ( i target kept -- ) >r tind-elim tind-app r> 0 lf-eval-alts ;
 \ After generalizeVars, in the new goal's context (Lean's withContext).
 : tind-run ( i -- )
-  dup tind-target tind-generalized tind-goal ['] tind-rest lf-with-goal ;
+  dup lf-elim-target tind-generalized tind-goal ['] tind-rest lf-with-goal ;
 
-: tind-with ( i -- ) lf-tac-focus over ['] tind-run lf-tac-step-run lf-tac-block ;
-: tind-plain ( i -- ) lf-tac-focus swap ['] tind-run lf-tac-step-run lf-tac-unfocus ;
+: tind-with ( i -- ) ['] tind-run lf-elim-tactic-with ;
+: tind-plain ( i -- ) ['] tind-run lf-elim-tactic ;
 ' tind-with tac-k-with lf-tactic-action!
 ' lf-alt-run tac-k-with lf-tactic-alt!
 ' lf-alts-missing tac-k-with lf-tactic-end!

@@ -970,9 +970,9 @@ T{ s" Explanation: the `induction` tactic is for constructor-based reasoning as 
    detail-has? s" applying custom induction principles with a 'using' clause or a " detail-has?
    s" registered '@[induction_eliminator]' theorem. The above type" detail-has? -> true true true }T
 lf-tac-forget
-\ (cases, induction? false: Lean's tacticName in the explanation, Induction.lean:776-788;
-\ the header stays error 205's, induction's, until cases is ported: plan 9.4.8l W)
-T{ fp9 false elim-code-of lf-author-code -> lf-author-throw 205 }T
+\ (cases, induction? false: Lean's tacticName in the explanation, Induction.lean:776-788,
+\ and cases' header, error 646, since prover batch A)
+T{ fp9 false elim-code-of lf-author-code -> lf-author-throw 646 }T
 T{ s" Explanation: the `cases` tactic is for constructor-based reasoning as well as for "
    detail-has? s" applying custom cases principles with a 'using' clause or a " detail-has?
    s" registered '@[cases_eliminator]' theorem. The above type" detail-has?
@@ -1088,10 +1088,10 @@ T{ fn9 0 ' deps lf-tac-in-record run-count -> 0 }T
 view9 lf-mctx-view!
 \ The target: a term that is no free variable, or a let variable,
 \ refused (99).
-T{ zero ' tind-fvar code1 lf-author-code -> lf-author-throw 99 }T
+T{ zero ' tal-fvar code1 lf-author-code -> lf-author-throw 99 }T
 lf-tac-forget
 nat zero lf-lctx-let made constant flet9
-T{ flet9 lf-meta-fvar? flet9 ' tind-fvar code1 lf-author-code fn9 tind-fvar fn9 =
+T{ flet9 lf-meta-fvar? flet9 ' tal-fvar code1 lf-author-code fn9 tal-fvar fn9 =
    -> true lf-author-throw 99 true }T
 lf-tac-forget
 \ The branches no proof text reaches: 205's message cut when the type
@@ -1107,7 +1107,7 @@ T{ s" No.such.type" lfa-intern 0 lf-mk-const-id mel-inductive s" Nat.add" lf-mk-
 T{ simple-code lf-author-code -> lf-author-throw 93 }T
 lf-tac-forget
 : first-cells ( info n -- info' ) 0 swap 0 ?do over i run@ run-push made loop nip ;
-T{ nat-info mel-head# mel-alt-cells + first-cells fn9 0 lf-elim-app drop run-count nip frames9?
+T{ nat-info dup mel-head# mel-alt-cells + first-cells fn9 0 lf-elim-app drop run-count nip frames9?
    -> 1 true }T
 \ tactic-alts.fs, in a step record: Lean's orList of the alternatives not
 \ written (none here: tal-js empty) for none, two and three; a field past
@@ -1116,7 +1116,8 @@ T{ nat-info mel-head# mel-alt-cells + first-cells fn9 0 lf-elim-app drop run-cou
 : alt+ ( info c-addr u -- info' ) lfa-intern run-push made 0 run-push made 0 run-push made ;
 : expected-in ( info i -- c-addr u ) drop tal tal-info ! tal-js slab-clear ['] tal-expected. sunk ;
 : expected ( info -- c-addr u ) 0 ['] expected-in lf-tac-in-record ;
-T{ nat-info mel-head# first-cells expected s" There are no unhandled alternatives" compare -> 0 }T
+T{ nat-info dup mel-head# first-cells expected s" There are no unhandled alternatives" compare
+   -> 0 }T
 T{ nat-info expected s" Expected `zero` or `succ`" compare -> 0 }T
 T{ nat-info s" c" alt+ expected s" Expected `zero`, `succ`, or `c`" compare -> 0 }T
 : kind-in ( info i -- code ) drop tal tal-info ! 0 tal tal-k ! 0 ['] tal-kind code1 ;
@@ -1126,16 +1127,18 @@ T{ lf-binder-implicit tal-name-for -> 0 }T
 \ An alternative with an implicit field (review tactic-move-c4 L4; the
 \ known gap s2-alt-field-kinds-ignored closed): Nat.le.rec's step,
 \ forall {m} (a : n.le m), motive m a -> motive m.succ _, by an
-\ information made by hand (Nat.le.rec's own conclusion has two
-\ targets, which lf-elim-info refuses, 99): one implicit field and two
+\ information made by hand (since prover batch A, lf-elim-info reads
+\ Nat.le.rec's own, two targets, below): one implicit field and two
 \ explicit, so two names fit and the first field takes none.
 : info+ ( run x -- run' ) run-push made ;
 : le-info ( -- info )
-  0 s" Nat.le.rec" decl info+ 6 info+ 1 info+ 5 info+ s" step" lfa-intern info+ 3 info+ 3 info+ ;
+  0 s" Nat.le.rec" decl info+ 6 info+ 1 info+ 2 info+ 4 info+ 5 info+ s" step" lfa-intern info+
+  3 info+ 3 info+ ;
 : explicit-in ( info i -- n f0 f1 f2 )
   drop tal tal-info ! 0 tal tal-k ! tal-explicit# 0 tal-explicit? 1 tal-explicit? 2 tal-explicit? ;
 T{ le-info lf-elim-alts# le-info 0 ' explicit-in lf-tac-in-record -> 1 2 false true true }T
-T{ s" Nat.le.rec" decl ' lf-elim-info code1 lf-author-code -> lf-author-throw 99 }T
+T{ s" Nat.le.rec" decl lf-elim-info dup lf-elim-targets# over 0 lf-elim-target-pos
+   rot 1 lf-elim-target-pos -> 2 4 5 }T
 lf-tac-forget
 : cleared-in ( target i -- goal ) drop tal tal-target ! tal-cleared lf-goals 0 run@ ;
 T{ fn9 0 ' cleared-in lf-tac-in-record g9 = -> true }T
@@ -1209,7 +1212,7 @@ rec-info constant info9b
 info9b fn9b s" t" lfa-intern lf-elim-app constant motive9b constant alts9b drop
 T{ g9b motive9b fn9b lf-elim-set-motive -> }T
 lf-mctx-view lf-view-count constant locals9b
-: plain-in ( i -- ) info9b alts9b fn9b 0 lf-eval-alts ;
+: plain-in ( i -- ) info9b alts9b fn9b 0 0 lf-eval-alts ;
 : goal-locals ( k -- n ) lf-goals swap run@ lf-goal-view lf-view-count ;
 : last-flags ( k -- flags ) lf-goals swap run@ lf-goal-view dup lf-view-count 1- lf-view-local
   lf-local-flags ;

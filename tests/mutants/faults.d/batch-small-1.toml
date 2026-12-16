@@ -162,26 +162,34 @@ reason = "small tactics 1: by-generalize-eq: makes no equation, so k names nothi
 [[fault]]
 id = "sm1-generalize-at-ignored"
 file = "src/front/tactics/generalize.fs"
-old = ''': tgz-hyps ( i -- hyps ) 0 swap ['] lf-run+ ['] tgz-target lf-with-location ;'''
-new = ''': tgz-hyps ( i -- hyps ) drop 0 ;'''
+old = '''  0 swap ['] lf-run+ ['] tgz-target lf-with-location ;'''
+new = '''  drop 0 ;'''
 test = "$GFORTH tests/front/tactics/batch-small-1/test.fs"
 reason = "small tactics 1: generalize e = x at h leaves h as it was (test.fs's at[ h ] ' h by-exact, 0; and at[ * ] answers no 99)"
 
 [[fault]]
 id = "sm1-generalize-at-reversed"
 file = "src/front/tactics/generalize.fs"
-old = ''': tgz-hyps ( i -- hyps ) 0 swap ['] lf-run+ ['] tgz-target lf-with-location ;'''
+old = ''': tgz-hyps ( i -- hyps )
+  dup lf-tac-loc-all? if drop lf-local-hyps exit then
+  0 swap ['] lf-run+ ['] tgz-target lf-with-location ;'''
 new = ''': tgz-front ( run x -- run' ) lf-run1 swap run-cat lf-must ;
-: tgz-hyps ( i -- hyps ) 0 swap ['] tgz-front ['] tgz-target lf-with-location ;'''
+: tgz-hyps ( i -- hyps )
+  dup lf-tac-loc-all? if drop lf-local-hyps exit then
+  0 swap ['] tgz-front ['] tgz-target lf-with-location ;'''
 test = "GFORTH=$GFORTH python3 tests/front/tactics/batch-small-1/check.py"
 reason = "small tactics 1 (review fault F3): the at[ ] hypotheses reverted in the reverse of the order written, where getFVarIds keeps it (check.py's gz_at_order: rename finds h2, the term differs from Lean's)"
 
 [[fault]]
 id = "sm1-generalize-at-first-only"
 file = "src/front/tactics/generalize.fs"
-old = ''': tgz-hyps ( i -- hyps ) 0 swap ['] lf-run+ ['] tgz-target lf-with-location ;'''
+old = ''': tgz-hyps ( i -- hyps )
+  dup lf-tac-loc-all? if drop lf-local-hyps exit then
+  0 swap ['] lf-run+ ['] tgz-target lf-with-location ;'''
 new = ''': tgz-first ( run x -- run' ) over if drop else lf-run+ then ;
-: tgz-hyps ( i -- hyps ) 0 swap ['] tgz-first ['] tgz-target lf-with-location ;'''
+: tgz-hyps ( i -- hyps )
+  dup lf-tac-loc-all? if drop lf-local-hyps exit then
+  0 swap ['] tgz-first ['] tgz-target lf-with-location ;'''
 test = "GFORTH=$GFORTH python3 tests/front/tactics/batch-small-1/check.py"
 reason = "small tactics 1 (review fault F9): only the first at[ ] name is generalized, where Lean takes each (check.py's gz_at_two: h1 keeps a + b, exit 4 where Lean accepts)"
 

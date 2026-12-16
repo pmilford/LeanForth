@@ -1,0 +1,8 @@
+theorem w_unneeded
+  Nat explicit: a  0 a 1 + = explicit: h
+  False
+:= by
+  ' h by-cases-with
+  | refl => by-rfl
+  by-end
+end w_unneeded

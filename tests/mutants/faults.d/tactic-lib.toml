@@ -657,8 +657,8 @@ reason = "C4: mkElimApp's alternatives keep their bare names, not the goal's tag
 [[fault]]
 id = "lib-elim-target-type-unchecked"
 file = "src/front/meta-tactic/elim.fs"
-old = '''  lf-term-first@ mea mea-target @ lf-infer! lf-tac-defeq lf-must 0= if'''
-new = '''  lf-term-first@ mea mea-target @ lf-infer! lf-tac-defeq lf-must drop false if'''
+old = '''  mea-take tuck lf-infer! >r lf-term-first@ r> lf-tac-defeq lf-must'''
+new = '''  mea-take tuck lf-infer! >r lf-term-first@ r> lf-tac-defeq lf-must drop true'''
 test = "$GFORTH tests/front/tactic-lib.fs"
 reason = "C4: a target whose type is not the eliminator's major premise's (b : Bool for Nat.rec) is applied, not refused (99)"
 

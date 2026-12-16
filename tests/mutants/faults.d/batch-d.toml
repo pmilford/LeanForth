@@ -115,8 +115,8 @@ reason = "TB2 3a: a constant's name answers Unknown identifier (rejected where L
 [[fault]]
 id = "tb3a-loc-unknown-code"
 file = "src/front/tactic-core.fs"
-old = '''  ['] tcr-quoted. lf-tac-inline lfa-e-tac-unknown-id lf-tac-stop ;'''
-new = '''  ['] tcr-quoted. lf-tac-inline lfa-e-tac-form lf-tac-stop ;'''
+old = '''  ['] lf-tac-name-after. lf-tac-inline lfa-e-tac-unknown-id lf-tac-stop ;'''
+new = '''  ['] lf-tac-name-after. lf-tac-inline lfa-e-tac-form lf-tac-stop ;'''
 test = "GFORTH=$GFORTH python3 tests/front/tactics/batch-d/check.py"
 reason = "TB2 3a: an unknown hypothesis is not supported instead of Lean's Unknown identifier"
 
@@ -246,8 +246,8 @@ reason = "TB2 3a: rw at h rewrites the goal's type and gives it to h"
 [[fault]]
 id = "tb3a-rw-target-only"
 file = "src/front/tactics/rewrite.fs"
-old = ''': trw-rule ( k i -- ) dup ['] trw-at-local ['] trw-at-target lf-with-location 2drop ;'''
-new = ''': trw-rule ( k i -- ) trw-at-target 2drop ;'''
+old = '''  dup ['] trw-at-local ['] trw-at-target lf-with-location 2drop ;'''
+new = '''  trw-at-target 2drop ;'''
 test = "GFORTH=$GFORTH python3 tests/front/tactics/batch-d/check.py"
 reason = "TB2 3a: rw's at[ ignored, the goal rewritten instead"
 

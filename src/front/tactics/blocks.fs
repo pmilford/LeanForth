@@ -47,6 +47,13 @@ s" focus" tac-k-focus lf-tactic-lean!
 ' lf-tac-focused tac-k-focus lf-tactic-action!
 lf-mode-focus tac-k-focus lf-tactic-mode!
 
+\ (t; t') is by-paren t t' by-end (Lean's paren, BuiltinTactic.lean's
+\ evalParen: the steps on the goals as they are, no focus and no done).
+0 0 0 tac-shape-block lf-tactic: by-paren constant tac-k-paren
+s" paren" tac-k-paren lf-tactic-lean!
+' lf-tac-all tac-k-paren lf-tactic-action!
+lf-mode-focus tac-k-paren lf-tactic-mode!
+
 0 0 0 tac-shape-block lf-tactic: by-all-goals constant tac-k-all-goals
 s" all_goals" tac-k-all-goals lf-tactic-lean!
 ' lf-tac-all tac-k-all-goals lf-tactic-action!

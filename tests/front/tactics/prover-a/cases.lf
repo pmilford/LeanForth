@@ -1,0 +1,99 @@
+\ by-cases and by-cases-with (prover batch A; Lean's cases, Elab/Tactic/
+\ Induction.lean evalCases): Or, Nat (Nat.casesAuxOn), Eq, Nat.le (an
+\ index target: Eq and HEq equations), List.Mem (injection through
+\ List.cons.noConfusion), an offset equation (Nat.Internal.elimOffset)
+\ and constructors that differ (noConfusion_of_Nat). Lean twins in
+\ prover-a.lean, compared node for node.
+\ Lean: theorem cs_or (p q : Prop) (h : p ∨ q) : q ∨ p := by
+\         cases h with
+\         | inl hp => exact Or.inr hp
+\         | inr hq => exact Or.inl hq
+theorem cs_or
+  Prop explicit: p  Prop explicit: q  p q ∨ explicit: h
+  q p ∨
+:= by
+  ' h by-cases-with
+  | inl hp => ' Or.inr ' hp $ by-exact
+  | inr hq => ' Or.inl ' hq $ by-exact
+  by-end
+end cs_or
+\ Lean: theorem cs_or_plain (p q : Prop) (h : p ∨ q) : q ∨ p := by
+\         cases h
+\         exact Or.inr ‹p›
+\         exact Or.inl ‹q›
+theorem cs_or_plain
+  Prop explicit: p  Prop explicit: q  p q ∨ explicit: h
+  q p ∨
+:= by
+  ' h by-cases
+  by-right by-assumption
+  by-left by-assumption
+end cs_or_plain
+\ Lean: theorem cs_nat (n : Nat) : n = 0 ∨ 0 < n := by
+\         cases n with
+\         | zero => left; rfl
+\         | succ m => right; exact Nat.succ_pos m
+theorem cs_nat
+  Nat explicit: n
+  n 0 = 0 n < ∨
+:= by
+  n by-cases-with
+  | zero => by-left by-rfl
+  | succ m => by-right ' Nat.succ_pos ' m $ by-exact
+  by-end
+end cs_nat
+\ Lean: theorem cs_eq (a b : Nat) (h : a = b) : b = a := by
+\         cases h
+\         rfl
+theorem cs_eq
+  Nat explicit: a  Nat explicit: b  a b = explicit: h
+  b a =
+:= by
+  ' h by-cases
+  by-rfl
+end cs_eq
+\ Lean: theorem cs_le (a b : Nat) (h : a ≤ b) : a ≤ b + 1 := by
+\         cases h with
+\         | refl => exact Nat.le_succ a
+\         | step k => exact Nat.le.step (Nat.le.step k)
+theorem cs_le
+  Nat explicit: a  Nat explicit: b  a b ≤ explicit: h
+  a b 1 + ≤
+:= by
+  ' h by-cases-with
+  | refl => ' Nat.le_succ ' a $ by-exact
+  | step k => ' Nat.le.step ' Nat.le.step ' k $ $ by-exact
+  by-end
+end cs_le
+\ Lean: theorem cs_list (x y : Nat) (l : List Nat) (h : List.Mem x (y :: l)) :
+\           x = y ∨ List.Mem x l := by
+\         cases h with
+\         | head as => left; rfl
+\         | tail b h' => right; exact h'
+theorem cs_list
+  Nat explicit: x  Nat explicit: y  Nat List explicit: l  x y l List.cons List.Mem explicit: h
+  x y = x l List.Mem ∨
+:= by
+  ' h by-cases-with
+  | head as => by-left by-rfl
+  | tail b h' => by-right ' h' by-exact
+  by-end
+end cs_list
+\ Lean: theorem cs_succ (a b : Nat) (h : a + 1 = b + 1) : a = b := by
+\         cases h
+\         rfl
+theorem cs_succ
+  Nat explicit: a  Nat explicit: b  a 1 + b 1 + = explicit: h
+  a b =
+:= by
+  ' h by-cases
+  by-rfl
+end cs_succ
+\ Lean: theorem cs_zero (a : Nat) (h : 0 = a + 1) : False := by
+\         cases h
+theorem cs_zero
+  Nat explicit: a  0 a 1 + = explicit: h
+  False
+:= by
+  ' h by-cases
+end cs_zero

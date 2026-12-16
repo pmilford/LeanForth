@@ -3,10 +3,15 @@
 \ blocks, after Lean 4.35.0's Elab/Tactic/Induction.lean (evalAlts :340,
 \ checkAltNames :283, getNumExplicitFields :317, evalAlt :83); the
 \ eliminator and its alternatives' goals are meta-tactic/elim.fs's:
-\   lf-eval-alts ( i info alts target kept -- )  evalAlts for step i, in
-\       its step record (which keeps them), alts the alternatives' goals
+\   lf-eval-alts ( i info alts target kept eqs -- )  evalAlts for step i,
+\       in its step record (which keeps them), alts the alternatives' goals
 \       (lf-elim-app's run), kept the locals induction generalized
-\       (meta-tactic/revert.fs's lf-goal-revert-kept's run, 0 for none):
+\       (meta-tactic/revert.fs's lf-goal-revert-kept's run, 0 for none),
+\       eqs cases' equations (numEqs, 0 for induction), which each
+\       alternative's goal solves after its fields (meta-tactic/
+\       unify-eq.fs's lf-goal-unify-eqs, Cases.unifyEqs?): one they close
+\       is unreachable, left out of the goals, its | Lean's "Alternative
+\       `x` is not needed" (645, logged) and its absence no error:
 \       when i's kind holds alternatives (tactic-run.fs's lf-tactic-alt!),
 \       their names checked (lf-alt-names-check) and the block's record
 \       opened for them (the caller opens the runner's block after it);
@@ -14,6 +19,16 @@
 \       inaccessible names, the generalized locals introduced again and
 \       the target cleared, in order, is the goal list (the caller
 \       unfocuses)
+\   lf-elim-target ( i -- fvar )  the target of an eliminating step i (its
+\       term elaborated with no expected type, tactic-core.fs's
+\       lf-tac-elab-arg): a free variable that is not a let, anything else
+\       (Lean's generalizeTargets, Induction.lean:906) not supported yet
+\       (99); induction's and cases'
+\   lf-elim-tactic ( i xt -- ), lf-elim-tactic-with ( i xt -- )  an
+\       eliminating step i (induction's, cases'): Lean's focus, xt ( i -- )
+\       run in step i's record (tactic-core.fs's lf-tac-step-run), then the
+\       goals it leaves before the others, or (-with) its block of
+\       alternatives opened over them (tactic-run.fs's lf-tac-block)
 \   lf-alt-names-check ( info i -- )  checkAltNames over the alternatives
 \       right inside step i, in text order (info kept as the running step
 \       record's tal-info, which the messages read): a name written twice 213 at
@@ -37,7 +52,8 @@
 \       block (unsolved goals at its =>)
 \   lf-alts-missing ( i -- )  at block i's end (lf-tactic-end!'s xt): an
 \       alternative no | wrote is 207 at i's word (Lean's first message
-\       there); the block's record dropped
+\       there), unless its equations close it (above); the block's record
+\       dropped
 \ A field's kind is the eliminator's declared type's (elim.fs's
 \ lf-elim-alt-kinds), never the goal's node: unknown kinds are 99. A
 \ difference from Lean kept from S2 (review tactic-move-c4 L4): Lean
@@ -73,6 +89,17 @@ require ./tactic-msg.fs
 require ./tactic-core.fs
 require ./meta-tactic/elim.fs
 require ./meta-tactic/assert.fs
+require ./meta-tactic/unify-eq.fs
+
+645 lfa-lean s" Alternative" lfa-code: lfa-e-tac-alt-unneeded
+
+\ ---- The target: a free variable that is not a let.
+: tal-fvar ( e -- fvar )
+  dup lf-meta-fvar? 0= if lf-tac-unported then dup lf-fvar-let? if lf-tac-unported then ;
+: lf-elim-target ( i -- fvar ) 0 lf-tac-elab-arg tal-fvar ;
+: lf-elim-tactic ( i xt -- ) lf-tac-focus -rot lf-tac-step-run lf-tac-unfocus ;
+: lf-elim-tactic-with ( i xt -- )
+  lf-tac-focus -rot over swap lf-tac-step-run swap lf-tac-block ;
 
 \ ---- The open blocks, in a tactic's saved state (tactic-run.fs's
 \ tac-state:; review C2 of 2026-11-18: a failed block left them open).
@@ -81,6 +108,7 @@ begin-structure /tab
   field: tab-alts         \ the alternatives' goals, a run
   field: tab-target       \ the target
   field: tab-gens         \ the generalized locals (revert's kept run)
+  field: tab-eqs          \ the equations each alternative solves
 end-structure
 /tab context-slab: tal-blocks
 /tab context-slab: tal-blocks-kept
@@ -98,6 +126,7 @@ begin-structure /tal
   field: tal-given        \ the names taken so far
   field: tal-k            \ the alternative
   field: tal-gens         \ the generalized locals (revert's kept run)
+  field: tal-eqs          \ the equations each alternative solves
 end-structure
 /tal lf-tac-work-cells cells >
 [if] .( tactic-alts.fs: its fields are wider than a step record) cr abort [then]
@@ -180,26 +209,33 @@ end-structure
   lf-tac-main swap dup run-count lf-goal-intro-kept drop lf-tac-only ;
 : tal-generalized ( -- ) tal-gens@ ?dup if tal-intro-gens then ;
 : tal-cleared ( -- ) lf-tac-main tal tal-target @ lf-goal-try-clear lf-tac-only ;
-: tal-case ( goal -- ) lf-tac-only tal-intros tal-generalized tal-cleared ;
+\ Cases.unifyEqs? of the goal's equations: false when they close it.
+: tal-eqs@ ( -- n ) tal tal-eqs @ ;
+: tal-unify ( -- reached? )
+  tal-eqs@ 0= if true exit then lf-tac-main tal-eqs@ lf-goal-unify-eqs
+  if lf-tac-only true else 0 lf-goals! lf-tac-must false then ;
+: tal-case ( goal -- reached? )
+  lf-tac-only tal-intros tal-unify dup if tal-generalized tal-cleared then ;
 
 \ ---- evalAlts: with alternatives, the block's record; without, every
 \ alternative's goal (the step's arguments counted as names already
 \ taken, so none is given), gathered as the goal list.
 \ (The step record holds i, info, alts, target and kept from tal-begin on;
 \ review tactic-move-c4 M3: no word takes the cells.)
-: tal-begin ( i info alts target kept -- ) tal tal-gens ! swap tal tal-alts ! tal-start ;
+: tal-begin ( i info alts target kept eqs -- )
+  tal tal-eqs ! tal tal-gens ! swap tal tal-alts ! tal-start ;
 : tal-open ( info alts target -- )
   1 tal-blocks slab-claim lf-tac-must tal-blocks slab-at tal-gens@ over tab-gens !
-  tuck tab-target ! tuck tab-alts ! tab-info ! ;
+  tal-eqs@ over tab-eqs ! tuck tab-target ! tuck tab-alts ! tab-info ! ;
 : tal-with ( -- )
   tal-info@ tal-i lf-alt-names-check tal-info@ tal-alts@ tal-target@ tal-open ;
 : tal-plain-case ( run k -- run' )
-  dup tal tal-k ! tal-alts@ swap run@ tal-case lf-tac-main run-push lf-tac-must ;
+  dup tal tal-k ! tal-alts@ swap run@ tal-case if lf-tac-main run-push lf-tac-must then ;
 : tal-unnamed ( -- ) tal-given# tal tal-given ! ;
 : tal-plain ( -- )
   tal-unnamed 0 tal-alts@ run-count 0 ?do i tal-plain-case loop lf-goals! lf-tac-must ;
 : tal-holder? ( i -- flag ) lf-tactic-step tac-kind @ lf-tactic-alt@ 0<> ;
-: lf-eval-alts ( i info alts target kept -- )
+: lf-eval-alts ( i info alts target kept eqs -- )
   tal-begin tal-i tal-holder? if tal-with else tal-plain then ;
 
 \ ---- evalAlt: the alternative step j in its own record, then its block.
@@ -216,17 +252,33 @@ end-structure
   tal-info@ tal-i tal-tag lf-elim-alt-find 0= if
     lfa-e-tac-record lf-tac-stop 0 then tal tal-k ! ;
 : tal-goal ( -- goal ) tal-block tab-alts @ tal-k@ run@ ;
+: tal-not-needed. ( x -- outcome )
+  drop s"  " lf-pp-emit tal-case-name@ lf-tac-.name s"  is not needed" lf-pp-emit
+  outcome-ok ;
+: tal-unneeded ( -- )
+  0 ['] tal-not-needed. lf-tac-inline tal-i lfa-e-tac-alt-unneeded tal-logged ;
+: tal-from-block ( j -- )
+  tal-block dup tab-gens @ tal tal-gens ! dup tab-eqs @ tal tal-eqs !
+  dup tab-info @ swap tab-target @ tal-start ;
 : tal-alt ( j -- )
-  tal-block dup tab-gens @ tal tal-gens ! dup tab-info @ swap tab-target @ tal-start
-  tal-k! tal-names-fit tal-goal tal-case ;
+  tal-from-block tal-k! tal-names-fit tal-goal tal-case 0= if tal-unneeded then ;
 : lf-alt-run ( j -- ) lf-goals over ['] tal-alt lf-tac-in-record lf-tac-block ;
 
 \ ---- At the block's end: an alternative no step wrote (207).
 : tal-missing. ( name -- outcome )
   s"  " lf-pp-emit lf-tac-.name s"  has not been provided" lf-pp-emit outcome-ok ;
+: tal-alt-goal ( k -- goal ) tal-block tab-alts @ swap run@ ;
+: tal-alt-fields ( k -- n ) tal-block tab-info @ swap lf-elim-alt-fields ;
+: tal-reached? ( k -- flag )   \ introN of its fields, then unifyEqs?
+  tal-block tab-eqs @ 0= if drop true exit then
+  dup tal-alt-goal 0 rot tal-alt-fields lf-goal-intro-names drop
+  tal-block tab-eqs @ lf-goal-unify-eqs dup if nip then ;
+: tal-not-provided ( i info k -- i info )
+  over swap lf-elim-alt-name ['] tal-missing. lf-tac-inline
+  over lfa-e-tac-alt-missing tal-logged ;
 : tal-unused ( i info k -- i info )
-  over swap lf-elim-alt-name dup tal-written? if drop exit then
-  ['] tal-missing. lf-tac-inline over lfa-e-tac-alt-missing tal-logged ;
+  2dup lf-elim-alt-name tal-written? if drop exit then
+  dup tal-reached? if tal-not-provided else drop then ;
 : lf-alts-missing ( i -- )
   dup tal-alts-of tal-block tab-info @ dup lf-elim-alts# 0 ?do i tal-unused loop 2drop
   tal-blocks slab-drop ;

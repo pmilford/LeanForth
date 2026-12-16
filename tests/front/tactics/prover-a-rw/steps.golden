@@ -1,0 +1,7 @@
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"rw_one","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a : Nat\n⊢ Nat.pow a Nat.zero = Nat.succ Nat.zero","goals_after":[],"parent":0,"source":"12:3","step":1,"tactic":"rw","word":"by-rw["}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"rw_succ","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a b : Nat\n⊢ Nat.pow a (Nat.succ b) = Nat.mul (Nat.pow a b) a","goals_after":[],"parent":0,"source":"20:3","step":1,"tactic":"rw","word":"by-rw["}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"rw_local","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"a : Nat\nh : Nat.pow a Nat.zero = a\n⊢ Nat.succ Nat.zero = a","goals_after":["a : Nat\nh : 1 = a\n⊢ Nat.succ Nat.zero = a"],"parent":0,"source":"29:3","step":1,"tactic":"rw","word":"by-rw["}
+{"goal_before":"a : Nat\nh : 1 = a\n⊢ Nat.succ Nat.zero = a","goals_after":[],"parent":0,"source":"30:7","step":2,"tactic":"exact","word":"by-exact"}

@@ -455,11 +455,11 @@ end-structure
 \ Lean's 389, not ported here (99), and no name at all Lean's unknown
 \ identifier, 455 (at the step's word, as getFVarId's 389 is; registered
 \ in elab-level.fs, whose universe names in a term's place meet it too).
-: tcr-quoted. ( name -- outcome ) s"  " lf-pp-emit lf-tac-.name outcome-ok ;
+: lf-tac-name-after. ( name -- outcome ) s"  " lf-pp-emit lf-tac-.name outcome-ok ;
 : tcr-constant? ( name -- flag ) lf-menv-find nip ok? ;
 : tcr-unknown ( name -- )
   dup tcr-constant? if lf-tac-unported then
-  ['] tcr-quoted. lf-tac-inline lfa-e-tac-unknown-id lf-tac-stop ;
+  ['] lf-tac-name-after. lf-tac-inline lfa-e-tac-unknown-id lf-tac-stop ;
 : lf-tac-name-fvar ( name -- fvar )
   dup lf-tac-main lf-goal-view swap lf-view-named-fvar if nip else tcr-unknown then ;
 : lf-tac-loc-fvar ( i k -- fvar ) lf-tac-loc-hyp lf-tac-name-fvar ;

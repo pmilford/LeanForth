@@ -16,18 +16,29 @@
 \       universe, then the main goal), under induction neither mutual nor
 \       nested (209, Lean's text and its hint; cases takes both, as
 \       getElimNameInfo's `induction &&` tests say), and its recursor
-\       C.rec (C.casesOn for induction? false) is the eliminator. 205's
-\       header, author/errors.fs's catalogue text, is induction's
-\       ("Tactic `induction` failed") whatever the flag, until cases is
-\       ported (plan 9.4.8l, item W)
+\       C.rec (C.casesOn for induction? false) is the eliminator; cases'
+\       header is 646's, "Tactic `cases` failed"
 \   lf-elim-info ( d -- info )  getElimExprInfo, read from d's declared
-\       type: past its pis, the motive applied to one target, both bound
-\       variables (an eliminator with index targets: 99); the alternatives
-\       are the other explicit binders (their kinds from the declaration's
+\       type: past its pis, the motive applied to the targets, all bound
+\       variables (a complex motive argument: 99); the alternatives are
+\       the other explicit binders (their kinds from the declaration's
 \       data, lf-menv-kind@: unknown 99), each named as its binder, with as
 \       many fields as its domain has pis. info is a run (lib/runs.fs, a
-\       value that never changes): d, the binders, the motive's and the
-\       target's positions, then name, position and fields per alternative
+\       value that never changes): d, the binders, the motive's position,
+\       the targets' count and positions (the motive's argument order),
+\       then name, position and fields per alternative
+\   lf-elim-targets# ( info -- n ), lf-elim-target-pos ( info i -- k )
+\       the targets (ElimInfo.targetsPos): an index target before the major
+\   lf-elim-targets ( info target -- targets )  addImplicitTargets
+\       (ElimInfo.lean:101-133) of the one explicit target: the
+\       eliminator's type at new level metavariables walked binder by
+\       binder (whnfD), a target binder that is explicit the target (its
+\       type defeq the binder's, else 99), an implicit one a new natural
+\       metavariable; the others new metavariables; each implicit target
+\       assigned by the end (else Lean's "Failed to infer implicit
+\       target": 99), the targets instantiated, a run in binder order
+\   lf-instantiate-run ( run -- run' )  each term of a run instantiated
+\       (targets.mapM instantiateMVars)
 \   lf-elim-decl ( info -- d ), lf-elim-alts# ( info -- n ),
 \   lf-elim-alt-name lf-elim-alt-pos lf-elim-alt-fields ( info k -- x )
 \       alternative k's name, binder position and number of fields (ElimAltInfo)
@@ -40,7 +51,9 @@
 \       current context: the eliminator at new level metavariables,
 \       applied binder by binder (whnf where no pi is left: 93 when none
 \       comes), the motive a new synthetic opaque metavariable; the target,
-\       its type defeq the binder's (99 otherwise); an alternative a new
+\       its type defeq the binder's (99 otherwise); lf-elim-app-n ( info
+\       targets tag -- f alts motive ) the same with a run of targets, one
+\       per target binder in order (fewer or more: 99); an alternative a new
 \       goal of the binder's type named tag.NAME (goal.fs's
 \       lf-name-append-tag, Lean's appendTag); an implicit binder a natural
 \       metavariable (an instance binder: 99); alts the alternatives'
@@ -49,7 +62,9 @@
 \       goal's type with the target abstracted (telescope.fs's
 \       lf-mk-lambda-fvars: x named and of the kind of the target's local),
 \       its type defeq the motive's (else error 212 with the motive, its
-\       type and the motive's, Lean's text), the motive assigned
+\       type and the motive's, Lean's text), the motive assigned;
+\       lf-elim-set-motive-n ( goal motive targets -- ) the same over a
+\       run of targets (fun xs => goal's type, cases' new variables)
 \   Shared with Meta induction and cases (meta-induction.fs, cases.fs):
 \   lf-decl-telescope ( d -- info concl ) a run of d and its type's
 \       binders, and the conclusion past them (forallTelescope);
@@ -61,12 +76,13 @@
 \       for none (cases.fs's Meta refusal)
 \ Errors are thrown as authoring errors at the step running
 \ (tactic-run.fs's lf-tac-stop and lf-tac-fail), Meta failures as
-\ outcomes (meta-must.fs). Not ported: generalizeVars and index targets
-\ (99, plan FE5).
+\ outcomes (meta-must.fs). Not ported: complex motive arguments and a
+\ target's coercion (99).
 \ Untrusted: only the kernel's check of the finished term decides.
-\ State: mea-frames and mes-frames (mkElimApp's and setMotiveArg's
-\ frames, one per call open, meta-must.fs's lf-with-record, in the
-\ checker context, ADR 0009); no other. Loads in decimal whatever BASE
+\ State: mit-frames, mea-frames and mes-frames (addImplicitTargets',
+\ mkElimApp's and setMotiveArg's frames, one per call open, meta-must.fs's
+\ lf-with-record) and mes-cells (setMotiveArg's variables), in the
+\ checker context (ADR 0009); no other. Loads in decimal whatever BASE
 \ is, then restores it.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
@@ -97,17 +113,20 @@ require ../telescope.fs
 require ./goal.fs
 
 \ ---- The information: a run of mel-head# cells, d, the binders, the
-\ motive's and the target's positions, then mel-alt-cells per alternative,
-\ its name, position and fields (review tactic-move-c4 M2: the layout
-\ named here, read only through these words).
-4 constant mel-head#        \ d, binders, the motive's and the target's positions
+\ motive's position, the targets' count and positions, then mel-alt-cells
+\ per alternative, its name, position and fields (review tactic-move-c4
+\ M2: the layout named here, read only through these words).
 3 constant mel-alt-cells    \ an alternative's name, position and fields
 : lf-elim-decl ( info -- d ) 0 run@ ;
 : mel-binders ( info -- n ) 1 run@ ;
 : mel-motive-at ( info -- k ) 2 run@ ;
-: mel-target-at ( info -- k ) 3 run@ ;
-: lf-elim-alts# ( info -- n ) run-count mel-head# - mel-alt-cells / ;
-: mel-alt@ ( info k field -- x ) swap mel-alt-cells * + mel-head# + run@ ;
+: lf-elim-targets# ( info -- n ) 3 run@ ;
+: lf-elim-target-pos ( info i -- k ) 4 + run@ ;
+: mel-head# ( info -- n ) lf-elim-targets# 4 + ;
+: mel-pos= ( info k i -- info k flag ) 2 pick swap lf-elim-target-pos over = ;
+: mel-target? ( info k -- flag ) over lf-elim-targets# ['] mel-pos= any? nip nip ;
+: lf-elim-alts# ( info -- n ) dup run-count swap mel-head# - mel-alt-cells / ;
+: mel-alt@ ( info k field -- x ) swap mel-alt-cells * + over mel-head# + run@ ;
 : lf-elim-alt-name ( info k -- name ) 0 mel-alt@ ;
 : lf-elim-alt-pos ( info k -- pos ) 1 mel-alt@ ;
 : lf-elim-alt-fields ( info k -- n ) 2 mel-alt@ ;
@@ -162,8 +181,12 @@ require ./goal.fs
 : mel-major. ( t induction? -- outcome )
   over lf-tac-indented. dup ok? 0= if nip nip exit then
   drop mel-explain. ['] mel-goal. ok-and ;
+646 lfa-lean s" Tactic `cases` failed: major premise type is not an inductive type"
+  lfa-code: lfa-e-cases-not-inductive
+: mel-not-ind-code ( induction? -- code )
+  if lfa-e-tac-not-inductive else lfa-e-cases-not-inductive then ;
 : mel-not-inductive ( t induction? -- )
-  2 ['] mel-major. lf-tac-detail-n lfa-e-tac-not-inductive lf-tac-stop ;
+  dup >r 2 ['] mel-major. lf-tac-detail-n r> mel-not-ind-code lf-tac-stop ;
 : mel-inductive ( t -- d true | false ) lf-meta-head lf-match-const-induct ;
 \ Mutual or nested (209): Lean's text and its hint, under induction only
 \ (Induction.lean:833-836: cases takes C.casesOn of any inductive type).
@@ -195,17 +218,22 @@ require ./goal.fs
 : lf-elim-for ( target induction? -- d )
   2dup mel-custom? if nip nip exit then mel-recursor ;
 
-\ ---- getElimExprInfo, from d's declared type.
-: mel-shape? ( concl -- flag )   \ a bound variable applied to one
-  dup lf-meta-head-args 1 = swap lf-term-bvar? and swap lf-term-second@ lf-term-bvar?
-  and ;
+\ ---- getElimExprInfo, from d's declared type: the motive (a bound
+\ variable) applied to bound variables only, the targets.
+: mel-bvar-at? ( t i -- t flag ) over swap lf-meta-app-arg lf-term-bvar? ;
+: mel-shape? ( concl -- flag )
+  dup lf-meta-head-args 0> swap lf-term-bvar? and 0= if drop false exit then
+  dup lf-meta-args# ['] mel-bvar-at? all? nip ;
 : lf-bvar-binder ( n bvar -- k ) lf-term-first@ - 1- ;
 : mel-at ( info bvar -- info k ) over mel-binders swap lf-bvar-binder ;
+: mel-target+ ( info concl i -- info' concl )
+  over swap lf-meta-app-arg swap >r mel-at lf-run+ r> ;
 : mel-ends ( info concl -- info' )
   dup mel-shape? 0= if lf-tac-unported then
-  tuck lf-term-first@ mel-at lf-run+ swap lf-term-second@ mel-at lf-run+ ;
-: mel-special? ( info k -- flag )   \ the motive's binder or the target's
-  2dup swap mel-motive-at = >r swap mel-target-at = r> or ;
+  tuck lf-meta-head mel-at lf-run+ over lf-meta-args# lf-run+ swap
+  dup lf-meta-args# 0 ?do i mel-target+ loop drop ;
+: mel-special? ( info k -- flag )   \ the motive's binder or a target's
+  2dup swap mel-motive-at = if 2drop true else mel-target? then ;
 : mel-kind ( info k -- kind )
   swap lf-elim-decl swap lf-menv-kind@ 0= if lf-tac-unported then ;
 : mel-alt? ( info k -- flag )   \ explicit, neither the motive nor the target
@@ -222,10 +250,54 @@ require ./goal.fs
   0 over lf-run+ swap lf-menv-type lf-meta-forall-body# rot swap lf-run+ swap ;
 : lf-elim-info ( d -- info ) lf-decl-telescope mel-ends mel-alts ;
 
+\ ---- addImplicitTargets of one explicit target: a frame per call open.
+begin-structure /mit
+  field: mit-info        \ the eliminator's information
+  field: mit-target      \ the explicit target
+  field: mit-taken       \ whether it was taken
+  field: mit-type        \ the eliminator's type so far
+  field: mit-out         \ the targets so far, a run
+  field: mit-mvars       \ the implicit targets' metavariables, a run
+end-structure
+/mit context-slab: mit-frames
+: mit ( -- frame ) mit-frames slab-last ;
+: mit-info@ ( -- info ) mit mit-info @ ;
+: mit-out+ ( x -- x ) dup mit mit-out lf-run+! ;
+: mit-mvar ( pi -- mvar ) lf-term-first@ mv-natural lf-mvar-new lf-must ;
+\ The explicit target, its type defeq the binder's (Lean's "Invalid
+\ target" and "Insufficient number of targets": 99).
+: mit-explicit ( pi -- x )
+  mit mit-taken @ if lf-tac-unported then true mit mit-taken !
+  lf-term-first@ mit mit-target @ dup >r lf-infer! lf-defeq! 0= if lf-tac-unported then
+  r> ;
+: mit-implicit ( pi -- x ) mit-mvar dup mit mit-mvars lf-run+! ;
+: mit-target-arg ( pi k -- x )
+  mit-info@ swap mel-kind lf-binder-default = if mit-explicit else mit-implicit then
+  mit-out+ ;
+: mit-arg ( pi k -- x )
+  mit-info@ over mel-target? if mit-target-arg else drop mit-mvar then ;
+: mit-pi ( -- pi ) mit mit-type @ lf-whnf-d! dup lf-term-pi? 0= if lf-tac-unported then ;
+: mit-step ( k -- ) mit-pi tuck swap mit-arg lf-meta-open lf-must mit mit-type ! ;
+\ The target taken (Lean's "Too many targets") and every implicit one
+\ assigned (Lean's "Failed to infer implicit target"): else 99.
+: mit-check ( -- )
+  mit mit-taken @ 0= if lf-tac-unported then
+  mit mit-mvars @ ['] lf-goal-unassigned? run-any? if lf-tac-unported then ;
+: mit-inst+ ( acc run i -- acc' run )
+  over swap run@ lf-instantiate! rot swap lf-run+ swap ;
+: lf-instantiate-run ( run -- run' ) 0 swap dup run-count 0 ?do i mit-inst+ loop drop ;
+: mit-instantiated ( -- targets ) mit mit-out @ lf-instantiate-run ;
+: mit-run ( -- targets )
+  mit-info@ lf-elim-decl lf-meta-const-fresh lf-must lf-infer! mit mit-type !
+  mit-info@ mel-binders 0 ?do i mit-step loop mit-check mit-instantiated ;
+: mit-framed ( info target -- targets ) mit mit-info cell-pair! mit-run ;
+: lf-elim-targets ( info target -- targets ) mit-frames ['] mit-framed lf-with-record ;
+
 \ ---- mkElimApp: a frame per call (lf-with-record), in the current context.
 begin-structure /mea
   field: mea-info        \ the eliminator's information
-  field: mea-target      \ the target
+  field: mea-targets     \ the targets, a run
+  field: mea-taken       \ how many were taken
   field: mea-tag         \ the goal's tag, the alternatives' tags' parent
   field: mea-f           \ the eliminator applied so far
   field: mea-ftype       \ and its type
@@ -237,9 +309,13 @@ end-structure
 : mea-info@ ( -- info ) mea mea-info @ ;
 : mea-motive-arg ( pi -- arg )
   lf-term-first@ mv-opaque lf-mvar-new lf-must dup mea mea-motive ! ;
+: mea-targets# ( -- n ) mea mea-targets @ run-count ;
+: mea-take ( -- t )
+  mea mea-taken @ dup mea-targets# < 0= if lf-tac-unported then
+  mea mea-targets @ swap run@ 1 mea mea-taken +! ;
 : mea-target-arg ( pi -- arg )
-  lf-term-first@ mea mea-target @ lf-infer! lf-tac-defeq lf-must 0= if
-    lf-tac-unported then mea mea-target @ ;
+  mea-take tuck lf-infer! >r lf-term-first@ r> lf-tac-defeq lf-must
+  0= if lf-tac-unported then ;
 : mea-implicit ( pi k -- arg )
   mea-info@ swap mel-kind lf-binder-instance = if lf-tac-unported then
   lf-term-first@ mv-natural lf-mvar-new lf-must ;
@@ -254,7 +330,7 @@ end-structure
   lf-term-first@ mea-alt-tag lf-mctx-view lf-goal-new lf-must dup mea mea-alts lf-run+! ;
 : mea-arg ( pi k -- arg )
   dup mea-info@ mel-motive-at = if drop mea-motive-arg exit then
-  dup mea-info@ mel-target-at = if drop mea-target-arg exit then
+  dup mea-info@ swap mel-target? if drop mea-target-arg exit then
   dup mea-alt? if drop mea-alt else mea-implicit then ;
 : mea-pi ( -- pi )
   mea mea-ftype @ lf-meta-whnf-forall lf-must dup lf-term-pi? 0= if
@@ -264,23 +340,29 @@ end-structure
 : mea-start ( -- )
   mea-info@ lf-elim-decl lf-meta-const-fresh lf-must dup mea mea-f ! lf-infer!
   mea mea-ftype ! ;
+: mea-all-taken ( -- ) mea mea-taken @ mea-targets# <> if lf-tac-unported then ;
 : mea-run ( -- f alts motive )
   mea-start mea-info@ mel-binders 0 ?do mea-pi dup i mea-arg mea-applied loop
-  mea mea-f @ mea mea-alts @ mea mea-motive @ ;
-: mea-framed ( info target tag -- f alts motive )
-  mea mea-tag ! mea mea-target ! mea mea-info ! mea-run ;
-: lf-elim-app ( info target tag -- f alts motive )
+  mea-all-taken mea mea-f @ mea mea-alts @ mea mea-motive @ ;
+: mea-framed ( info targets tag -- f alts motive )
+  mea mea-tag ! mea mea-targets ! mea mea-info ! mea-run ;
+: lf-elim-app-n ( info targets tag -- f alts motive )
   mea-frames ['] mea-framed lf-with-record ;
+: lf-elim-app ( info target tag -- f alts motive ) >r lf-run1 r> lf-elim-app-n ;
 
 \ ---- setMotiveArg: fun x => the goal's type over the target (Lean's
 \ mkLambdaFVars targets type: the target outside the current context is
 \ invalid), a frame per call holding the target as mkLambdaFVars' xs.
 begin-structure /mes
-  field: mes-target      \ the target (the xs of one)
+  field: mes-targets     \ the targets (the xs), a run
 end-structure
 /mes context-slab: mes-frames
+1 cells context-slab: mes-cells
 : mes ( -- frame ) mes-frames slab-last ;
-: mes-lam ( goal -- lam ) lf-goal-type mes mes-target 1 lf-mk-lambda-fvars ;
+: mes-n ( -- n ) mes mes-targets @ run-count ;
+: mes-fill ( addr -- addr ) mes-n 0 ?do mes mes-targets @ i run@ over i cells + ! loop ;
+: mes-abstract ( type addr -- lam ) mes-fill mes-n lf-mk-lambda-fvars ;
+: mes-lam ( goal -- lam ) lf-goal-type mes-n mes-cells ['] mes-abstract lf-with-cells ;
 \ The motive's inferred type against the motive metavariable's: unequal
 \ is error 212 with the motive and Lean's mkHasTypeButIsExpectedMsg
 \ (Induction.lean:271-273; tactic-msg.fs's lf-tac-type-mismatch).
@@ -289,7 +371,9 @@ end-structure
 : mes-fits ( motive lam -- motive lam )
   mes-types 2dup lf-tac-defeq lf-must if 2drop exit then
   2>r dup 2r> lfa-e-tac-elim-motive lf-tac-type-mismatch ;
-: mes-framed ( goal motive target -- )
-  mes mes-target ! swap mes-lam mes-fits lf-mvar-assign lf-must ;
-: lf-elim-set-motive ( goal motive target -- ) mes-frames ['] mes-framed lf-with-record ;
+: mes-framed ( goal motive targets -- )
+  mes mes-targets ! swap mes-lam mes-fits lf-mvar-assign lf-must ;
+: lf-elim-set-motive-n ( goal motive targets -- )
+  mes-frames ['] mes-framed lf-with-record ;
+: lf-elim-set-motive ( goal motive target -- ) lf-run1 lf-elim-set-motive-n ;
 base !   \ the BASE this file was loaded with

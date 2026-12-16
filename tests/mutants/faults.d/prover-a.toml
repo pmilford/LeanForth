@@ -1,0 +1,100 @@
+# Planted faults of prover batch A (cases and the goal equations library: src/front/
+# tactics/cases.fs, ctor-app.fs, meta-tactic/unify-eq.fs, meta-tactic/injection.fs,
+# meta-tactic/elim.fs's index targets, tactic-alts.fs's equations; rw with equation
+# theorems in tactics/rewrite.fs), read with faults.toml as one list (scripts/mutants.py).
+
+[[fault]]
+id = "prover-a-subst-older-side"
+file = "src/front/meta-tactic/unify-eq.fs"
+old = '''  mue-a@ mue-index mue-b@ mue-index < lf-subst-symm and mue-subst-eq ;'''
+new = '''  mue-a@ mue-index mue-b@ mue-index > lf-subst-symm and mue-subst-eq ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/prover-a/check.py"
+reason = "unifyEq?'s substEq of two free variables substitutes the older one (aDecl.index < bDecl.index is symm): a term unlike Lean's"
+
+[[fault]]
+id = "prover-a-offset-sides"
+file = "src/front/meta-tactic/unify-eq.fs"
+old = '''  2 pick over 2dup < if 2drop mue-lt exit then = if drop swap exit then'''
+new = '''  2 pick over 2dup > if 2drop mue-lt exit then = if drop swap exit then'''
+test = "$GFORTH tests/front/tactics/prover-a/test.fs"
+reason = "injectionOffset?: the larger offset's side gets the difference added (a + 1 = b + 3 must give a = b + 2)"
+
+[[fault]]
+id = "prover-a-offset-zero"
+file = "src/front/meta-tactic/unify-eq.fs"
+old = '''  mue-to-offset 0= if false exit then dup 0= if 2drop false exit then true ;'''
+new = '''  mue-to-offset 0= if false exit then true ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/prover-a/check.py"
+reason = "injectionOffset? gives none when either offset is 0 (0 = a + 1 goes to noConfusion_of_Nat, not elimOffset)"
+
+[[fault]]
+id = "prover-a-heq-for-eq"
+file = "src/front/meta-tactic/unify-eq.fs"
+old = '''  if over >r lf-mk-eq r> lf-mk-eq-refl else over >r lf-mk-heq r> lf-mk-heq-refl then ;'''
+new = '''  0= if over >r lf-mk-eq r> lf-mk-eq-refl else over >r lf-mk-heq r> lf-mk-heq-refl then ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/prover-a/check.py"
+reason = "generalizeTargetsEq's mkEqAndProof: Eq when the types are defeq, HEq otherwise (Nat.le's motive)"
+
+[[fault]]
+id = "prover-a-new-eqs-dropped"
+file = "src/front/meta-tactic/unify-eq.fs"
+old = '''    1- >r mue-intro1 lf-goal-unify-eq 0= if r> drop false exit then r> +'''
+new = '''    1- >r mue-intro1 lf-goal-unify-eq 0= if r> drop false exit then r> nip'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/prover-a/check.py"
+reason = "unifyEqs?: the equations injection or heqToEq adds are counted (numEqs - 1 + numNewEqs)"
+
+[[fault]]
+id = "prover-a-ctors-differ"
+file = "src/front/ctor-app.fs"
+old = ''': cnc-differ? ( -- flag ) cnc cnc-ca @ lf-ctor-cidx cnc cnc-cb @ lf-ctor-cidx <> ;'''
+new = ''': cnc-differ? ( -- flag ) cnc cnc-ca @ lf-ctor-cidx cnc cnc-cb @ lf-ctor-cidx = ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/prover-a/check.py"
+reason = "mkNoConfusion: constructors that differ give False.elim of noConfusion_of_Nat, the same one C.noConfusion"
+
+[[fault]]
+id = "prover-a-heq-continuation"
+file = "src/front/ctor-app.fs"
+old = '''  cnc-domain lf-heq-app? cnc cnc-h @ swap if lf-mk-heq-of-eq then cnc-push ;'''
+new = '''  cnc-domain lf-heq-app? cnc cnc-h @ swap drop cnc-push ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/prover-a/check.py"
+reason = "mkNoConfusion: an HEq binder of the continuation takes heq_of_eq h (List.cons.noConfusion)"
+
+[[fault]]
+id = "prover-a-unneeded-reached"
+file = "src/front/tactic-alts.fs"
+old = '''  if lf-tac-only true else 0 lf-goals! lf-tac-must false then ;'''
+new = '''  if lf-tac-only true else 0 lf-goals! lf-tac-must true then ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/prover-a/check.py"
+reason = "evalAlts: an alternative its equations close is not needed (645, Lean's text)"
+
+[[fault]]
+id = "prover-a-missing-silent"
+file = "src/front/tactic-alts.fs"
+old = '''  dup tal-reached? if tal-not-provided else drop then ;'''
+new = '''  drop ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/prover-a/check.py"
+reason = "evalAlts: a reachable alternative no | wrote is 207, Alternative `inr` has not been provided"
+
+[[fault]]
+id = "prover-a-no-equations"
+file = "src/front/tactics/cases.fs"
+old = '''  tce tce-info @ tce tce-alts @ tce tce-new @ dup run-count 1- run@ 0 tce-n lf-eval-alts ;'''
+new = '''  tce tce-info @ tce tce-alts @ tce tce-new @ dup run-count 1- run@ 0 0 lf-eval-alts ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/prover-a/check.py"
+reason = "evalCasesCore: evalAlts with numEqs the targets' count (each alternative solves its equations)"
+
+[[fault]]
+id = "prover-a-rw-first-only"
+file = "src/front/tactics/rewrite.fs"
+old = '''  over dup run-count ['] trw-try any? nip if 2drop else trw-failed then ;'''
+new = '''  over 1 ['] trw-try any? nip if 2drop else trw-failed then ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/prover-a-rw/check.py"
+reason = "foldRWRulesSeq: each equation theorem in turn (Nat.pow.eq_2 after eq_1 fails)"
+
+[[fault]]
+id = "prover-a-rw-hint"
+file = "src/front/tactics/rewrite.fs"
+old = '''  run-count 1 = if ['] lf-tac-name-after. else ['] trw-hint. then ;'''
+new = '''  run-count 1 <> if ['] lf-tac-name-after. else ['] trw-hint. then ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/prover-a-rw/check.py"
+reason = "foldRWRulesSeq: the eq_def hint when there are several equation theorems"

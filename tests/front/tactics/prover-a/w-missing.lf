@@ -1,0 +1,8 @@
+theorem w_missing
+  Prop explicit: p  Prop explicit: q  p q ∨ explicit: h
+  q p ∨
+:= by
+  ' h by-cases-with
+  | inl hp => ' Or.inr ' hp $ by-exact
+  by-end
+end w_missing

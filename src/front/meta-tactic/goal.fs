@@ -139,6 +139,9 @@
 \   lf-prop-hyps ( -- fvars )  getPropHyps (Meta/Tactic/Util.lean:148):
 \       the locals of the current context that are no implementation
 \       detail and whose type is a proposition, in order (simp's *)
+\   lf-local-hyps ( -- fvars )  getLocalHyps (Meta/Basic.lean): the
+\       locals of the current context that are no implementation detail,
+\       in order (generalize's and induction's at *)
 \   lf-goal-nondep-prop-hyps ( goal -- fvars )  MVarId.getNondepPropHyps
 \       (Meta/Tactic/Util.lean:98): goal's hypotheses that are
 \       propositions, no let (a have counts) and no implementation
@@ -236,6 +239,9 @@ require ../refl-data.fs
   dup lf-local-detail-at? if drop outcome-ok exit then
   lf-mctx-fvar dup mtg-prop? if lf-run+ else drop then outcome-ok ;
 : lf-prop-hyps ( -- fvars ) ['] mtg-prop-at mtg-locals ;
+: mtg-hyp-at ( run k -- run' outcome )
+  dup lf-local-detail-at? if drop outcome-ok exit then lf-mctx-fvar lf-run+ outcome-ok ;
+: lf-local-hyps ( -- fvars ) ['] mtg-hyp-at mtg-locals ;
 : mtg-eq ( goal goal' -- eq ) lf-goal-type swap lf-goal-type swap lf-mk-eq ;
 : mtg-hint ( goal goal' h -- goal goal' h' )
   >r 2dup mtg-eq r> swap lf-mk-expected-prop-hint ;

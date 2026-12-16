@@ -1,0 +1,10 @@
+\ Wrong twin (prover-a-wrong.lean's w_dep): Eq.casesOn's equation f b = f a
+\ has no free variable side, no constructors and no reduction: Lean's
+\ "Dependent elimination failed" (unifyEq?), 644.
+theorem w_dep
+  Nat Nat → explicit: f  Nat explicit: a  Nat explicit: b  a f b f = explicit: h
+  True
+:= by
+  ' h by-cases
+  by-trivial
+end w_dep

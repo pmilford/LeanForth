@@ -1,0 +1,63 @@
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"cs_or","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":5}}
+{"goal_before":"p q : Prop\nh : p ∨ q\n⊢ q ∨ p","goals_after":[],"parent":0,"source":"15:7","step":1,"tactic":"cases","word":"by-cases-with"}
+{"goal_before":null,"goals_after":["case inl\np q : Prop\nhp : p\n⊢ q ∨ p"],"parent":1,"source":"16:3","step":2,"tactic":"alternative","word":"|"}
+{"goal_before":"case inl\np q : Prop\nhp : p\n⊢ q ∨ p","goals_after":[],"parent":2,"source":"16:31","step":3,"tactic":"exact","word":"by-exact"}
+{"goal_before":null,"goals_after":["case inr\np q : Prop\nhq : q\n⊢ q ∨ p"],"parent":1,"source":"17:3","step":4,"tactic":"alternative","word":"|"}
+{"goal_before":"case inr\np q : Prop\nhq : q\n⊢ q ∨ p","goals_after":[],"parent":4,"source":"17:31","step":5,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"cs_or_plain","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":5}}
+{"goal_before":"p q : Prop\nh : p ∨ q\n⊢ q ∨ p","goals_after":["case inl\np q : Prop\nh✝ : p\n⊢ q ∨ p","case inr\np q : Prop\nh✝ : q\n⊢ q ∨ p"],"parent":0,"source":"28:7","step":1,"tactic":"cases","word":"by-cases"}
+{"goal_before":"case inl\np q : Prop\nh✝ : p\n⊢ q ∨ p","goals_after":["case inl\np q : Prop\nh✝ : p\n⊢ p","case inr\np q : Prop\nh✝ : q\n⊢ q ∨ p"],"parent":0,"source":"29:3","step":2,"tactic":"right","word":"by-right"}
+{"goal_before":"case inl\np q : Prop\nh✝ : p\n⊢ p","goals_after":["case inr\np q : Prop\nh✝ : q\n⊢ q ∨ p"],"parent":0,"source":"29:12","step":3,"tactic":"assumption","word":"by-assumption"}
+{"goal_before":"case inr\np q : Prop\nh✝ : q\n⊢ q ∨ p","goals_after":["case inr\np q : Prop\nh✝ : q\n⊢ q"],"parent":0,"source":"30:3","step":4,"tactic":"left","word":"by-left"}
+{"goal_before":"case inr\np q : Prop\nh✝ : q\n⊢ q","goals_after":[],"parent":0,"source":"30:11","step":5,"tactic":"assumption","word":"by-assumption"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"cs_nat","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":7}}
+{"goal_before":"n : Nat\n⊢ n = 0 ∨ 0 < n","goals_after":[],"parent":0,"source":"40:5","step":1,"tactic":"cases","word":"by-cases-with"}
+{"goal_before":null,"goals_after":["case zero\n⊢ 0 = 0 ∨ 0 < 0"],"parent":1,"source":"41:3","step":2,"tactic":"alternative","word":"|"}
+{"goal_before":"case zero\n⊢ 0 = 0 ∨ 0 < 0","goals_after":["case zero\n⊢ 0 = 0"],"parent":2,"source":"41:13","step":3,"tactic":"left","word":"by-left"}
+{"goal_before":"case zero\n⊢ 0 = 0","goals_after":[],"parent":2,"source":"41:21","step":4,"tactic":"rfl","word":"by-rfl"}
+{"goal_before":null,"goals_after":["case succ\nm : Nat\n⊢ m + 1 = 0 ∨ 0 < m + 1"],"parent":1,"source":"42:3","step":5,"tactic":"alternative","word":"|"}
+{"goal_before":"case succ\nm : Nat\n⊢ m + 1 = 0 ∨ 0 < m + 1","goals_after":["case succ\nm : Nat\n⊢ 0 < m + 1"],"parent":5,"source":"42:15","step":6,"tactic":"right","word":"by-right"}
+{"goal_before":"case succ\nm : Nat\n⊢ 0 < m + 1","goals_after":[],"parent":5,"source":"42:45","step":7,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"cs_eq","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"a b : Nat\nh : a = b\n⊢ b = a","goals_after":["case refl\na : Nat\n⊢ a = a"],"parent":0,"source":"52:7","step":1,"tactic":"cases","word":"by-cases"}
+{"goal_before":"case refl\na : Nat\n⊢ a = a","goals_after":[],"parent":0,"source":"53:3","step":2,"tactic":"rfl","word":"by-rfl"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"cs_le","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":5}}
+{"goal_before":"a b : Nat\nh : a ≤ b\n⊢ a ≤ b + 1","goals_after":[],"parent":0,"source":"63:7","step":1,"tactic":"cases","word":"by-cases-with"}
+{"goal_before":null,"goals_after":["case refl\na : Nat\n⊢ a ≤ a + 1"],"parent":1,"source":"64:3","step":2,"tactic":"alternative","word":"|"}
+{"goal_before":"case refl\na : Nat\n⊢ a ≤ a + 1","goals_after":[],"parent":2,"source":"64:33","step":3,"tactic":"exact","word":"by-exact"}
+{"goal_before":null,"goals_after":["case step\na m✝ : Nat\nk : Nat.le a m✝\n⊢ a ≤ Nat.succ m✝ + 1"],"parent":1,"source":"65:3","step":4,"tactic":"alternative","word":"|"}
+{"goal_before":"case step\na m✝ : Nat\nk : Nat.le a m✝\n⊢ a ≤ Nat.succ m✝ + 1","goals_after":[],"parent":4,"source":"65:51","step":5,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"cs_list","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":7}}
+{"goal_before":"x y : Nat\nl : @List Nat\nh : @List.Mem Nat x (@List.cons Nat y l)\n⊢ x = y ∨ @List.Mem Nat x l","goals_after":[],"parent":0,"source":"77:7","step":1,"tactic":"cases","word":"by-cases-with"}
+{"goal_before":null,"goals_after":["case head\nx : Nat\nl : @List Nat\n⊢ x = x ∨ @List.Mem Nat x l"],"parent":1,"source":"78:3","step":2,"tactic":"alternative","word":"|"}
+{"goal_before":"case head\nx : Nat\nl : @List Nat\n⊢ x = x ∨ @List.Mem Nat x l","goals_after":["case head\nx : Nat\nl : @List Nat\n⊢ x = x"],"parent":2,"source":"78:16","step":3,"tactic":"left","word":"by-left"}
+{"goal_before":"case head\nx : Nat\nl : @List Nat\n⊢ x = x","goals_after":[],"parent":2,"source":"78:24","step":4,"tactic":"rfl","word":"by-rfl"}
+{"goal_before":null,"goals_after":["case tail\nx y : Nat\nl : @List Nat\nh' : @List.Mem Nat x l\n⊢ x = y ∨ @List.Mem Nat x l"],"parent":1,"source":"79:3","step":5,"tactic":"alternative","word":"|"}
+{"goal_before":"case tail\nx y : Nat\nl : @List Nat\nh' : @List.Mem Nat x l\n⊢ x = y ∨ @List.Mem Nat x l","goals_after":["case tail\nx y : Nat\nl : @List Nat\nh' : @List.Mem Nat x l\n⊢ @List.Mem Nat x l"],"parent":5,"source":"79:18","step":6,"tactic":"right","word":"by-right"}
+{"goal_before":"case tail\nx y : Nat\nl : @List Nat\nh' : @List.Mem Nat x l\n⊢ @List.Mem Nat x l","goals_after":[],"parent":5,"source":"79:32","step":7,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"cs_succ","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"a b : Nat\nh : a + 1 = b + 1\n⊢ a = b","goals_after":["case refl\na : Nat\n⊢ a = a"],"parent":0,"source":"89:7","step":1,"tactic":"cases","word":"by-cases"}
+{"goal_before":"case refl\na : Nat\n⊢ a = a","goals_after":[],"parent":0,"source":"90:3","step":2,"tactic":"rfl","word":"by-rfl"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"cs_zero","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a : Nat\nh : 0 = a + 1\n⊢ False","goals_after":[],"parent":0,"source":"98:7","step":1,"tactic":"cases","word":"by-cases"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"ge_all","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"a : Nat\nh : a = 32\n⊢ 32 = a","goals_after":["a x : Nat\nh : a = x\n⊢ x = a"],"parent":0,"source":"10:6","step":1,"tactic":"generalize","word":"by-generalize:"}
+{"goal_before":"a x : Nat\nh : a = x\n⊢ x = a","goals_after":[],"parent":0,"source":"11:19","step":2,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"pa_two","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":4}}
+{"goal_before":"p q : Prop\nhp : p\nhq : q\n⊢ p ∧ q","goals_after":["case left\np q : Prop\nhp : p\nhq : q\n⊢ p","case right\np q : Prop\nhp : p\nhq : q\n⊢ q"],"parent":0,"source":"20:3","step":1,"tactic":"constructor","word":"by-constructor"}
+{"goal_before":"case left\np q : Prop\nhp : p\nhq : q\n⊢ p","goals_after":["case left\np q : Prop\nhp : p\nhq : q\n⊢ p","case right\np q : Prop\nhp : p\nhq : q\n⊢ q"],"parent":0,"source":"21:3","step":2,"tactic":"paren","word":"by-paren"}
+{"goal_before":"case left\np q : Prop\nhp : p\nhq : q\n⊢ p","goals_after":["case right\np q : Prop\nhp : p\nhq : q\n⊢ q"],"parent":2,"source":"21:17","step":3,"tactic":"exact","word":"by-exact"}
+{"goal_before":"case right\np q : Prop\nhp : p\nhq : q\n⊢ q","goals_after":[],"parent":2,"source":"21:31","step":4,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"pa_then","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":12}}
+{"goal_before":"p q : Prop\nh : p ∨ q\n⊢ q ∨ p","goals_after":["case inl\np q : Prop\nh✝ : p\n⊢ q ∨ p","case inr\np q : Prop\nh✝ : q\n⊢ q ∨ p"],"parent":0,"source":"29:7","step":1,"tactic":"cases","word":"by-cases"}
+{"goal_before":"case inl\np q : Prop\nh✝ : p\n⊢ q ∨ p","goals_after":["case inl\np q : Prop\nh✝ : p\n⊢ q ∨ p"],"parent":0,"source":"29:16","step":2,"tactic":"and_then","word":"<;>"}
+{"goal_before":"case inl\np q : Prop\nh✝ : p\n⊢ q ∨ p","goals_after":["case inl\np q : Prop\nh✝ : p\n⊢ q ∨ p"],"parent":2,"source":"29:20","step":3,"tactic":"paren","word":"by-paren"}
+{"goal_before":"case inl\np q : Prop\nh✝ : p\n⊢ q ∨ p","goals_after":["case inl\np q : Prop\nh✝ : p\n⊢ q ∨ p"],"parent":3,"source":"29:29","step":4,"tactic":"first","word":"by-first"}
+{"goal_before":"case inl\np q : Prop\nh✝ : p\n⊢ q ∨ p","goals_after":["case inl\np q : Prop\nh✝ : p\n⊢ q ∨ p"],"parent":4,"source":"29:38","step":5,"tactic":"alternative","word":"|"}
+{"goal_before":"case inl\np q : Prop\nh✝ : p\n⊢ q ∨ p","goals_after":["case inl\np q : Prop\nh✝ : p\n⊢ p"],"parent":5,"source":"29:40","step":6,"tactic":"right","word":"by-right"}
+{"goal_before":"case inl\np q : Prop\nh✝ : p\n⊢ p","goals_after":[],"parent":5,"source":"29:49","step":7,"tactic":"assumption","word":"by-assumption"}
+{"goal_before":"case inr\np q : Prop\nh✝ : q\n⊢ q ∨ p","goals_after":["case inr\np q : Prop\nh✝ : q\n⊢ q ∨ p"],"parent":2,"source":"29:20","step":8,"tactic":"paren","word":"by-paren"}
+{"goal_before":"case inr\np q : Prop\nh✝ : q\n⊢ q ∨ p","goals_after":["case inr\np q : Prop\nh✝ : q\n⊢ q ∨ p"],"parent":8,"source":"29:29","step":9,"tactic":"first","word":"by-first"}
+{"goal_before":"case inr\np q : Prop\nh✝ : q\n⊢ q ∨ p","goals_after":["case inr\np q : Prop\nh✝ : q\n⊢ q ∨ p"],"parent":9,"source":"29:63","step":10,"tactic":"alternative","word":"|"}
+{"goal_before":"case inr\np q : Prop\nh✝ : q\n⊢ q ∨ p","goals_after":["case inr\np q : Prop\nh✝ : q\n⊢ q"],"parent":10,"source":"29:65","step":11,"tactic":"left","word":"by-left"}
+{"goal_before":"case inr\np q : Prop\nh✝ : q\n⊢ q","goals_after":[],"parent":10,"source":"29:73","step":12,"tactic":"assumption","word":"by-assumption"}

@@ -16,6 +16,7 @@
 \                                      when f is made after its arguments)
 \   lf-mk-app-cells ( f addr n -- e )  mkAppN of the n arguments in cells
 \       at addr
+\   lf-mk-app-run ( f run -- e )      mkAppN of the cells of a run (lib/runs.fs)
 \   lf-mk-app-args-of ( f e -- f' )   mkAppN f e.getAppArgs: f applied to
 \       e's arguments in order (f when e is no application)
 \   lf-mk-eq ( a b -- e )                 mkEq (40)
@@ -39,6 +40,13 @@
 \                                         mkCongrFun')
 \   lf-mk-of-eq-true, lf-mk-eq-true, lf-mk-eq-false ( h -- h' )  mkOfEqTrue,
 \       mkEqTrue, mkEqFalse (636-660) with their shortcuts
+\   lf-mk-heq ( a b -- e )                mkHEq (46): HEq.{u} α a β b, α and
+\                                         β the sides' types, u α's level
+\   lf-mk-heq-refl ( a -- h )             mkHEqRefl (71): HEq.refl.{u} α a
+\   lf-heq-app? ( t -- flag )  t an application of HEq to four arguments
+\   lf-mk-heq-of-eq ( h -- h' )           mkHEqOfEq (179): heq_of_eq.{u} α a
+\                                         b h, h's type through infer an Eq
+\                                         (Expr.eq?; else rejected)
 \   lf-mk-eq-of-heq ( h -- h' )           mkEqOfHEq (166, check true):
 \                                         eq_of_heq.{u} α a b h, h's type
 \                                         through infer HEq α a β b with α
@@ -143,8 +151,9 @@
 \ new metavariable (synthetic for an instance binder, filled as
 \ mkAppM's), some x, which plain isDefEq (the transparency in force) must
 \ fit; entries left at a type whnfD makes no pi: rejected.
-\ Not ported yet: mkCongr's general build (both proofs no Eq.refl);
-\ mkHEq, mkHEqRefl and mkHEqOfEq (no caller yet).
+\ Not ported yet: mkCongr's general build (both proofs no Eq.refl).
+\ mkNoConfusion (450), which needs the constructor recognizers, is
+\ ctor-app.fs's lf-mk-no-confusion.
 \ Untrusted: only the kernel's check of the finished term decides.
 \ State: abl-cells (one call's levels or arguments, read before any other
 \ builder runs), abl-args (lf-mk-app-args-of's arguments, the same),
@@ -155,6 +164,7 @@
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/lib.fs
 require ../lib/slab.fs
+require ../lib/runs.fs
 require ../lib/bounds.fs
 require ../lib/context.fs
 require ../core/terms.fs
@@ -197,6 +207,8 @@ abl-most cells context-record: abl-cells
 : lf-mk-app-n ( f a1..an n -- e ) abl-stored abl-fold ;
 : lf-mk-apply ( a1..an n f -- e ) >r abl-stored r> -rot abl-fold ;
 : lf-mk-app-cells ( f addr n -- e ) abl-fold ;
+: abl-app-ok ( f x -- f' outcome ) lf-mk-app outcome-ok ;
+: lf-mk-app-run ( f run -- e ) ['] abl-app-ok run-each lf-must ;
 \ mkAppN f e.getAppArgs: e's arguments taken once into abl-args
 \ (meta-spine.fs's lf-meta-app-args-of, O(n), no host recursion), f
 \ applied to them in order; f itself when e is no application.
@@ -253,6 +265,9 @@ abl-most cells context-record: abl-cells
 : lf-mk-eq ( a b -- e ) swap s" Eq" abl-typed swap lf-mk-app swap lf-mk-app ;
 : lf-mk-not ( p -- e ) s" Not" lf-mk-const0 swap lf-mk-app ;
 : lf-mk-eq-refl ( a -- h ) s" Eq.refl" abl-typed swap lf-mk-app ;
+: lf-mk-heq-refl ( a -- h ) s" HEq.refl" abl-typed swap lf-mk-app ;
+: lf-mk-heq ( a b -- e )
+  swap s" HEq" abl-typed swap lf-mk-app over lf-infer! lf-mk-app swap lf-mk-app ;
 : lf-mk-eq-symm ( h -- h' )
   dup lf-eq-refl-app? if exit then
   dup abl-infer-d abl-eq s" Eq.symm" abl-eq-app swap lf-mk-app ;
@@ -522,12 +537,12 @@ end-structure
 \ unfolds Ne, and matchNot? retries after whnf itself.)
 : lf-match-ne? ( t -- α a b true | false )
   dup 3 s" Ne" lf-meta-app-of? if abl-args3 true else abl-eq-of-not then ;
-: abl-heq-app? ( t -- flag ) 4 s" HEq" lf-meta-app-of? ;
+: lf-heq-app? ( t -- flag ) 4 s" HEq" lf-meta-app-of? ;
 : abl-heq-at ( t -- α a β b true | t false )
-  dup abl-heq-app? if abl-args4 true else false then ;
+  dup lf-heq-app? if abl-args4 true else false then ;
 : lf-match-heq? ( t -- α a β b true | false ) ['] abl-heq-at abl-helper ;
 \ The same as one term: t, or t after whnf, an HEq application.
-: abl-heq-term ( t -- t flag ) dup abl-heq-app? ;
+: abl-heq-term ( t -- t flag ) dup lf-heq-app? ;
 : lf-match-heq-term? ( t -- heq true | false ) ['] abl-heq-term abl-helper ;
 : abl-heq-arg ( heq i -- x ) 4 lf-meta-nth-arg ;
 
@@ -542,6 +557,8 @@ end-structure
   abl-heq-term 0= if abl-fail then lf-heq-homogeneous? 0= if abl-fail then ;
 : lf-mk-eq-of-heq ( h -- h' )
   dup abl-infer-d abl-homogeneous abl-heq-parts s" eq_of_heq" abl-eq-app swap lf-mk-app ;
+: lf-mk-heq-of-eq ( h -- h' )
+  dup abl-infer-d abl-eq s" heq_of_eq" abl-eq-app swap lf-mk-app ;
 
 \ ---- mkEqNDRec (413), mkEqRec (428): a frame per call open.
 begin-structure /abr   \ the first six fields in mkAppN's order (abr-apps)

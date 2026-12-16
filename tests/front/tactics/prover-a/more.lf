@@ -1,0 +1,30 @@
+\ generalize .. at * (getLocalHyps) and (t; t') as by-paren .. by-end
+\ (prover batch A). Lean twins in prover-a.lean.
+\ Lean: theorem ge_all (a : Nat) (h : a = 32) : 32 = a := by
+\         generalize 32 = x at *
+\         exact Eq.symm h
+theorem ge_all
+  Nat explicit: a  a 32 = explicit: h
+  32 a =
+:= by
+  32 by-generalize: x at[ * ]
+  ' Eq.symm ' h $ by-exact
+end ge_all
+\ Lean: theorem pa_two (p q : Prop) (hp : p) (hq : q) : p ∧ q := by
+\         constructor
+\         (exact hp; exact hq)
+theorem pa_two
+  Prop explicit: p  Prop explicit: q  p explicit: hp  q explicit: hq
+  p q ∧
+:= by
+  by-constructor
+  by-paren ' hp by-exact ' hq by-exact by-end
+end pa_two
+\ Lean: theorem pa_then (p q : Prop) (h : p ∨ q) : q ∨ p := by
+\         cases h <;> (first | exact Or.inr ‹p› | exact Or.inl ‹q›)
+theorem pa_then
+  Prop explicit: p  Prop explicit: q  p q ∨ explicit: h
+  q p ∨
+:= by
+  ' h by-cases <;> by-paren by-first | by-right by-assumption | by-left by-assumption by-end by-end
+end pa_then

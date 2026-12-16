@@ -11,6 +11,7 @@ require ./by-cases.fs
 require ./by-contra.fs
 require ./calc.fs
 require ./case.fs
+require ./cases.fs
 require ./change.fs
 require ./clear.fs
 require ./constructor.fs

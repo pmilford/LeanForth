@@ -1,0 +1,31 @@
+\ by-rw[ ' f ] with a definition f: its equation theorems in turn
+\ (prover batch A; Lean's foldRWRulesSeq processId, Elab/Tactic/
+\ Rewrite.lean:93-109). Nat.pow's eq_1 rewrites rw_one's goal; rw_succ's
+\ goal is no instance of eq_1, so eq_2 rewrites it. Lean twins in
+\ prover-a-rw.lean.
+\ Lean: theorem rw_one (a : Nat) : Nat.pow a Nat.zero = Nat.succ Nat.zero := by
+\         rw [Nat.pow]
+theorem rw_one
+  Nat explicit: a
+  a Nat.zero Nat.pow Nat.zero Nat.succ =
+:= by
+  by-rw[ ' Nat.pow ]
+end rw_one
+\ Lean: theorem rw_succ (a b : Nat) : Nat.pow a (Nat.succ b) = Nat.mul (Nat.pow a b) a := by
+\         rw [Nat.pow]
+theorem rw_succ
+  Nat explicit: a  Nat explicit: b
+  a b Nat.succ Nat.pow a b Nat.pow a Nat.mul =
+:= by
+  by-rw[ ' Nat.pow ]
+end rw_succ
+\ Lean: theorem rw_local (a : Nat) (h : Nat.pow a Nat.zero = a) : Nat.succ Nat.zero = a := by
+\         rw [Nat.pow] at h
+\         exact h
+theorem rw_local
+  Nat explicit: a  a Nat.zero Nat.pow a = explicit: h
+  Nat.zero Nat.succ a =
+:= by
+  by-rw[ ' Nat.pow ] at[ h ]
+  ' h by-exact
+end rw_local

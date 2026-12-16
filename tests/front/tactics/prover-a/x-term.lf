@@ -1,0 +1,10 @@
+\ Not supported yet (99): cases of a term that is no free variable (Lean
+\ generalizes it first, Induction.lean generalizeTargets).
+theorem x_term
+  Nat explicit: a
+  True
+:= by
+  a 1 + by-cases
+  by-trivial
+  by-trivial
+end x_term

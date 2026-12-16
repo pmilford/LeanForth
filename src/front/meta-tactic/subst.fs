@@ -27,6 +27,10 @@
 \       other reverted locals introduced again keeping their names (introNP),
 \       and fs' fs with each of those to its new free variable, a to b and
 \       h to h again (FVarSubst.insert, fvar-subst.fs)
+\   lf-goal-subst-core? ( goal h fs flags -- fs' goal' true | false )
+\       observing? (substCore ..) as unifyEq?'s substEq calls it
+\       (UnifyEq.lean:66): a Lean error undone (lf-commit-when) and
+\       forgotten gives false; any other failure is thrown on
 \   lf-goal-heq-to-eq ( goal h -- h' goal' )  heqToEq (:122-137,
 \       tryToClear true), in goal's context: h's type through whnf HEq α a
 \       β b with α and β defeq gives a = b asserted with proof
@@ -226,6 +230,11 @@ end-structure
   msc msc-fs cell-pair! msc msc-goal cell-pair! msc-goal@ ['] msc-run lf-goal-within ;
 : lf-goal-subst-core ( goal h fs flags -- fs' goal' )
   msc-frames ['] msc-framed lf-with-record ;
+: msc-tried ( goal h fs flags -- fs' goal' true | false )
+  ['] lf-goal-subst-core catch ?dup 0= if true exit then
+  >r 2drop 2drop r> lf-tac-forget-lean false ;
+: lf-goal-subst-core? ( goal h fs flags -- fs' goal' true | false )
+  ['] msc-tried lf-commit-when ;
 
 \ ---- heqToEq and substEq: a frame per call open; goal and h next to each
 \ other (mse-heq-framed's cell-pair!).

@@ -153,16 +153,16 @@ reason = "batch 10: the reverted locals left in each alternative's goal as binde
 [[fault]]
 id = "b10-ind-gens-before-fields"
 file = "src/front/tactic-alts.fs"
-old = ''': tal-case ( goal -- ) lf-tac-only tal-intros tal-generalized tal-cleared ;'''
-new = ''': tal-case ( goal -- ) lf-tac-only tal-generalized tal-intros tal-cleared ;'''
+old = '''  lf-tac-only tal-intros tal-unify dup if tal-generalized tal-cleared then ;'''
+new = '''  lf-tac-only tal-generalized tal-intros tal-unify dup if tal-cleared then ;'''
 test = "$GFORTH tests/front/tactic-lib.fs"
 reason = "batch 10: the generalized locals introduced before the alternative's fields: succ's k takes h's name"
 
 [[fault]]
 id = "b10-ind-with-gens-lost"
 file = "src/front/tactic-alts.fs"
-old = '''  tal-block dup tab-gens @ tal tal-gens ! dup tab-info @ swap tab-target @ tal-start'''
-new = '''  tal-block 0 tal tal-gens ! dup tab-info @ swap tab-target @ tal-start'''
+old = '''  tal-block dup tab-gens @ tal tal-gens ! dup tab-eqs @ tal tal-eqs !'''
+new = '''  tal-block 0 tal tal-gens ! dup tab-eqs @ tal tal-eqs !'''
 test = "$GFORTH tests/front/tactic-lib.fs"
 reason = "batch 10: an alternative written with | does not read its block's generalized locals: h never comes back"
 

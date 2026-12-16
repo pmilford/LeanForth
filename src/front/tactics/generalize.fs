@@ -10,14 +10,15 @@
 \ lf-goal-generalize-hyp: the hypotheses holding e reverted, the goal's
 \ e abstracted into x, with h : e = x for the equation form, and those
 \ hypotheses introduced again) and the new goal in the main goal's
-\ place. x and h become hypotheses later steps may name. Not supported
-\ yet (99): a result that is not type correct (Lean's error), at[ * ]
-\ (getLocalHyps), and _ for x or h (Lean's parser wants an identifier);
+\ place. x and h become hypotheses later steps may name. at[ * ] takes
+\ every local that is no implementation detail (getLocalHyps: goal.fs's
+\ lf-local-hyps). Not supported yet (99): a result that is not type
+\ correct (Lean's error), and _ for x or h (Lean's parser wants an identifier);
 \ several arguments (generalize e1 = x, e2 = y) have no form.
 \ Lean call list: withMainContext, getMainGoal, replaceMainGoal [g] ->
 \ lf-lift-meta-tactic1 (tactic-core.fs); elabTerm stx none ->
 \ lf-tac-elab-arg; expandOptLocation, getFVarIds -> lf-with-location's
-\ walk of the names (lf-tac-loc-fvar; the wildcard 99); generalizeHyp ->
+\ walk of the names (lf-tac-loc-fvar); getLocalHyps -> lf-local-hyps; generalizeHyp ->
 \ lf-goal-generalize-hyp under lf-tac-ported (a case not ported: 99).
 \ Untrusted: only the kernel's check of the finished term decides.
 \ State: none of its own.
@@ -34,12 +35,15 @@ s" generalize" tac-k-generalize-eq lf-tactic-lean!
 
 \ ---- Step i's names (each an identifier: _ not supported), its argument
 \ k with e elaborated, the hypotheses of its at[ ] (getFVarIds, in the
-\ order written: lf-with-location's walk; at[ * ] not supported).
+\ order written: lf-with-location's walk; at[ * ] every hypothesis).
 : tgz-names ( i -- ) dup lf-tac-args# 1 ?do dup i lf-tac-name drop loop drop ;
 : tgz-arg ( i k -- args ) over swap lf-tac-arg swap 0 lf-tac-elab-arg swap lf-run2 ;
 \ The location's target (⊢) adds nothing: the goal is generalized anyway.
 : tgz-target ( hyps -- hyps ) ;
-: tgz-hyps ( i -- hyps ) 0 swap ['] lf-run+ ['] tgz-target lf-with-location ;
+\ at[ * ]: every local that is no implementation detail (getLocalHyps).
+: tgz-hyps ( i -- hyps )
+  dup lf-tac-loc-all? if drop lf-local-hyps exit then
+  0 swap ['] lf-run+ ['] tgz-target lf-with-location ;
 
 \ ---- generalize [h :] e = x at hyps, in Lean's order: the names (its
 \ parser's), e (argument k: x's place), the names of at[ ], then
