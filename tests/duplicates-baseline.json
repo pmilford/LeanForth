@@ -133,10 +133,11 @@
   "tokens": 11
  },
  "138dbe7926b2": {
-  "copies": 3,
+  "copies": 4,
   "kind": "shape",
   "members": [
    "src/cli/leanforth.fs:count-command",
+   "src/convert/convert.fs:cv-local-call",
    "src/front/tactic-syntax.fs:lft-block-end",
    "src/program/ir-run.fs:irx-block"
   ],
@@ -254,6 +255,16 @@
   ],
   "reason": "false positive: a copy loop between two arrays through their accessor words, each pair different",
   "tokens": 10
+ },
+ "2aede4c5b3ec": {
+  "copies": 2,
+  "kind": "shape",
+  "members": [
+   "src/convert/convert.fs:cv-search",
+   "src/front/meta-tactic/contradiction.fs:mcd-run"
+  ],
+  "reason": "false positive: a step, then a second step only when the first one's flag is false; different words each (converter 1c's factoring)",
+  "tokens": 6
  },
  "2b96592a9aea": {
   "copies": 3,
@@ -500,10 +511,11 @@
   "tokens": 17
  },
  "465b1376b48b": {
-  "copies": 5,
+  "copies": 6,
   "kind": "shape",
   "members": [
    "src/cli/check-run.fs:ck-left",
+   "src/convert/convert.fs:cv-whole",
    "src/front/infer.fs:if-induct-data",
    "src/front/tactic-run.fs:lfr-any-end",
    "src/kernel/defeq.fs:lf-lz-unknown",
