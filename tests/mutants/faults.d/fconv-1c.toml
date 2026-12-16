@@ -179,3 +179,27 @@ old = ''':noname ( l -- ) cvs-succs swap cvs-base ?dup if u>decimal cv-word s" +
 new = ''':noname ( l -- ) cvs-succs drop cvs-base ;'''
 test = "$GFORTH tests/convert/library.fs"
 reason = "converter 1c: a level's successors left out, another universe than the stored one"
+
+[[fault]]
+id = "fconv-cases-unbound"
+file = "src/convert/forms.fs"
+old = '''  dup 2 stx-get cv-whole cv-cases-name dup cv-name s" by-cases:" cv-pair 0 cv-bind ;'''
+new = '''  dup 2 stx-get cv-whole cv-cases-name cv-name s" by-cases:" cv-pair ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1c: by_cases's hypothesis not bound, a later step's name taken for no local"
+
+[[fault]]
+id = "fconv-unfold-unticked"
+file = "src/convert/forms.fs"
+old = ''':noname ( stx -- ) 1 stx-get ['] cv-whole cv-each ; writer: ticked'''
+new = ''':noname ( stx -- ) 1 stx-get ['] cv-write cv-each ; writer: ticked'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1c: unfold's names written as applied terms, not as the constants by-unfold[ takes"
+
+[[fault]]
+id = "fconv-hidden-all-instances"
+file = "src/convert/implicit.fs"
+old = ''': cv-hidden-base ( kind -- c-addr u ) 3 = if s" inst✝" else s" x✝" then ;'''
+new = ''': cv-hidden-base ( kind -- c-addr u ) drop s" inst✝" ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1c: a hygienic binder of any kind named as an instance"

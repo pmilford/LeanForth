@@ -62,7 +62,20 @@ hand_le_sub_of_add_le: accepted (checked in this run, uses results from the snap
 Each Lean form (a syntax kind of the grammar) has one row in
 `src/convert/forms.fs`: which children are written, in LeanForth's order
 (operands first, the word after), and the LeanForth word; forms that need
-logic (binders, `have`, `intro`, `induction ... with`, `simp`) name a writer.
+logic (binders, `have`, `intro`, `induction ... with`, `simp`, `by_cases`)
+name a writer. A notation whose macro gives a constant is written as that
+constant applied (Init/Notation.lean, Init/Core.lean, Init/GetElem.lean):
+`a == b` as `a b BEq.beq`, `&&&` `|||` `^^^` `<<<` `>>>` as `HAnd.hAnd`
+`HOr.hOr` `HXor.hXor` `HShiftLeft.hShiftLeft` `HShiftRight.hShiftRight`,
+`f ∘ g` as `Function.comp`, `α ⊕ β` as `Sum`, `-a` as `Neg.neg`, `&&` `||`
+`!` as `Bool.and` `Bool.or` `Bool.not` (Lean's aliases `and`, `or`, `not`),
+`l[i]!` as `GetElem?.getElem!`, `if c then t else e` as `c t e ite`. The
+tactics `t1 <;> t2`, `simp [*]` (`'*`), `by_cases h : p` (`p by-cases: h`)
+and `unfold f g at h` (`by-unfold[ ' f ' g ] at[ h ]`) have their LeanForth
+words. Where Lean's macro elaborates through `binop%`, `unop%` or
+`binrel_no_prop%` (its coercion analysis) the plain application gives the
+same term when no coercion is needed; `check`'s comparison with Lean tells
+any other case apart.
 A name is resolved as Lean's `resolveGlobalName` does (the namespaces around,
 innermost first, then the root and the `open` namespaces); dot notation on a
 local (`h.symm`) is placed as Lean's `addLValArg` places it, from the type the
@@ -112,9 +125,11 @@ The commands are read as Lean elaborates them (`src/convert/command.fs`):
 
   A kept name the stored binders do not hold (a proof's name, or a stored
   statement whose node lean4export shares with another declaration's, whose
-  binder names it carries), a hidden binder that is no instance, and a type
-  the converter cannot write (a lambda, a `let`, a dependent arrow, a level
-  built on `0`) stop the theorem at the first name kept.
+  binder names it carries) and a type the converter cannot write (a lambda,
+  a `let`, a dependent arrow, a level built on `0`) stop the theorem at the
+  first name kept. A hygienic binder (the type Lean gives an auto-bound
+  name, `α✝`, or an unnamed instance) is named `x✝` or `inst✝` and its
+  place: no text can name it, and the statement's term does not hold names.
 - An instance stops with "an instance declaration" (LeanForth has no word that
   declares one); one with no name is reported as `instance`. Every other
   command (a `def`, an `example`, a `structure`) holds no theorem and converts

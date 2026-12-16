@@ -12,7 +12,8 @@
 \ text writes none, up to the last a kept name names and the hidden
 \ instance binders right after it. Each kept name must be among them,
 \ else the theorem stops at it as before. A hidden (hygienic) binder,
-\ Lean's anonymous [C α] of a variable, is named inst✝ and its place.
+\ Lean's anonymous [C α] of a variable or the type it gave a name it bound,
+\ is named inst✝ or x✝ and its place.
 \ The library answers through deferred words the command line sets
 \ (cli/convert-stored.fs): cv-binder ( c-addr u i -- n-addr n-u kind
 \ true | false ), binder i of the constant's stored type, its name (empty
@@ -103,10 +104,11 @@ constant cv-kind-words
 : cv-stored-universes ( -- )
   0 begin dup >r cv cv-full 2@ r> cv-universe
   while cv-keep cv-writable cv-univ-text+ 1+ repeat drop ;
-: cv-hidden-name ( i c-addr u kind -- c-addr u ) \ inst✝ and its place for a hygienic one
-  over if drop rot drop exit then 3 <> if c" a hidden binder that is no instance"
-  cv-stop-kept then 2drop s" inst✝" 0 cv-put-at swap u>decimal rot cv-put-at cv-top swap
-  cv-keep ;
+\ A hygienic binder, which no text names: inst✝ or x✝ and its place.
+: cv-hidden-base ( kind -- c-addr u ) 3 = if s" inst✝" else s" x✝" then ;
+: cv-hidden-name ( i c-addr u kind -- c-addr u )
+  over if drop rot drop exit then nip nip cv-hidden-base 0 cv-put-at swap u>decimal rot
+  cv-put-at cv-top swap cv-keep ;
 : cv-binder-type-of ( i -- i ) \ its type, the names it spells given back
   cv-names-at >r dup cv cv-full 2@ rot cvi cvi-base @ cv-binder-type r> cv-names-back ;
 : cv-binder-line ( i -- )

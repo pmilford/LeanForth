@@ -170,6 +170,15 @@ texts-begin texts+ by-simp by-simp[ by-simp-only[
 texts-end constant cv-simps
 texts-begin texts+ by-simp-all by-simp-all[ by-simp-all-only[
 texts-end constant cv-simp-alls
+\ unfold's names: each a tactic's whole term.
+:noname ( stx -- ) 1 stx-get ['] cv-whole cv-each ; writer: ticked
+\ by_cases h : p, h bound; Lean names an unnamed one h✝, which no text reaches.
+: cv-cases-name ( stx -- ident ) \ its name; else the theorem stops at it
+  dup 1 stx-get dup cv-parts if nip 0 stx-arg exit then
+  drop c" by_cases with no name" cv-stop ;
+:noname ( stx -- )
+  dup 2 stx-get cv-whole cv-cases-name dup cv-name s" by-cases:" cv-pair 0 cv-bind ;
+writer: by-cases
 :noname ( stx -- ) cv-simps cv-simp-like ; writer: simp
 :noname ( stx -- ) cv-simp-alls cv-simp-like ; writer: simp-all
 
@@ -198,6 +207,21 @@ form: «term_×_» 0 2 Prod
 form: «term_∈_» 2 0 Membership.mem
 form: «term_∉_» 2 0 Membership.mem ¬
 form: «term_::_» 0 2 List.cons
+form: «term_==_» 0 2 BEq.beq
+form: «term_&&&_» 0 2 HAnd.hAnd
+form: «term_|||_» 0 2 HOr.hOr
+form: «term_^^^_» 0 2 HXor.hXor
+form: «term_<<<_» 0 2 HShiftLeft.hShiftLeft
+form: «term_>>>_» 0 2 HShiftRight.hShiftRight
+form: «term_∘_» 0 2 Function.comp
+form: «term_⊕_» 0 2 Sum
+form: «term-_» 1 Neg.neg
+\ Bool's and, or and not, Lean's aliases (export Bool (or and not)).
+form: «term_&&_» 0 2 Bool.and
+form: «term_||_» 0 2 Bool.or
+form: term!_ 1 Bool.not
+form: «term__[_]_!» 0 3 GetElem?.getElem!
+form: termIfThenElse 1 3 5 ite
 form: Lean.Parser.Term.arrow 0 2 →
 form: Lean.Parser.Term.app @app
 form: Lean.Parser.Term.paren 0- 1
@@ -280,6 +304,10 @@ form: Lean.Parser.Tactic.locationHyp at[ 0# 1? ]
 form: Lean.Parser.Tactic.simp 1? 2? @simp 5
 form: Lean.Parser.Tactic.simpAll 1? 2? @simp-all
 form: Lean.Parser.Tactic.simpLemma 0? 2! 1=<-
+form: Lean.Parser.Tactic.simpStar '*
+form: Lean.Parser.Tactic.«tactic_<;>_» 0 <;> 2
+form: «tacticBy_cases_:_» @by-cases
+form: Lean.Parser.Tactic.unfold by-unfold[ @ticked ] 2
 form: Lean.Parser.Tactic.dsimp 1? 2? 3? 4? by-dsimp 5
 form: Lean.Parser.Tactic.obtain 3/1/0! by-obtain[ 1 ] 2?
 form: Lean.Parser.Tactic.rintro by-rintro[ 1 ] 2?

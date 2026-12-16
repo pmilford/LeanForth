@@ -19,6 +19,7 @@ T{ s" tests/convert/init.syntax.ndjson" grammar-read -> outcome-ok }T
 name-table: stubs
 : const: ( "name" "texts" -- ) parse-name stubs name-entry align texts+ texts-end ;
 const: Nat 0 0 - - - -
+const: Bool 0 0 - - - -
 const: List 1 1 - - - -
 const: Nat.succ 1 1 - Nat - -
 const: Nat.le_succ_of_le 1 3 - LE.le - -
@@ -340,6 +341,42 @@ form: Lean.Parser.Term.byTactic by
 T{ s" theorem t : 1 = 1 := by exact (by rfl)" refused
    s" not converted: t: a part the row does not write (Lean.Parser.Tactic.tacticSeq) at 1:34" t= -> true }T
 
+\ ---- The notations whose macros give a constant (Init/Notation.lean,
+\ Init/Core.lean, Init/GetElem.lean), operands first, each with its twin
+\ of the operands swapped.
+: shown ( c-addr u -- c-addr' u' ) conv 2dup s" := by" search drop nip - ;
+T{ s" theorem t (a b : Nat) : (a == b) = (b == a) := by rfl" shown
+   s" theorem t Nat explicit: a Nat explicit: b a b BEq.beq b a BEq.beq = " t= -> true }T
+T{ s" theorem t (a b : Nat) : (b == a) = (a == b) := by rfl" shown
+   s" theorem t Nat explicit: a Nat explicit: b b a BEq.beq a b BEq.beq = " t= -> true }T
+T{ s" theorem t (a b : Nat) : (a &&& b) = (a ||| b) := by rfl" shown
+   s" theorem t Nat explicit: a Nat explicit: b a b HAnd.hAnd a b HOr.hOr = " t= -> true }T
+T{ s" theorem t (a b : Nat) : (a ^^^ b) = (b <<< a >>> b) := by rfl" shown
+   s" theorem t Nat explicit: a Nat explicit: b a b HXor.hXor b a HShiftLeft.hShiftLeft b HShiftRight.hShiftRight = " t= -> true }T
+T{ s" theorem t (f g : Nat → Nat) : f ∘ g = g ∘ f := by rfl" shown
+   s" theorem t Nat Nat → explicit: f Nat Nat → explicit: g ' f ' g Function.comp ' g ' f Function.comp = " t= -> true }T
+T{ s" theorem t : (Nat ⊕ List Nat) = (List Nat ⊕ Nat) := by rfl" shown
+   s" theorem t Nat Nat List Sum Nat List Nat Sum = " t= -> true }T
+T{ s" theorem t (a b : Nat) : -a = b := by rfl" shown
+   s" theorem t Nat explicit: a Nat explicit: b a Neg.neg b = " t= -> true }T
+T{ s" theorem t (a b : Bool) : (a && b) = (b || !a) := by rfl" shown
+   s" theorem t Bool explicit: a Bool explicit: b a b Bool.and b a Bool.not Bool.or = " t= -> true }T
+T{ s" theorem t (l : List Nat) (a b : Nat) : l[a]! = l[b]! := by rfl" shown
+   s" theorem t Nat List explicit: l Nat explicit: a Nat explicit: b l a GetElem?.getElem! l b GetElem?.getElem! = " t= -> true }T
+T{ s" theorem t (a b : Nat) : (if a = b then a else b) = (if b = a then b else a) := by rfl" shown
+   s" theorem t Nat explicit: a Nat explicit: b a b = a b ite b a = b a ite = " t= -> true }T
+\ Tactics: t1 <;> t2, simp's *, by_cases h : p (h bound after it; with
+\ no name, Lean's h✝, refused), unfold f g at h (each name ticked).
+T{ s" theorem t : 1 = 1 ∧ 2 = 2 := by constructor <;> rfl" conv
+   s" theorem t 1 1 = 2 2 = ∧ := by by-constructor <;> by-rfl end t" t= -> true }T
+T{ s" theorem t (h : 1 = 1) : 1 = 1 := by simp [*]" conv
+   s" theorem t 1 1 = explicit: h 1 1 = := by by-simp[ '* ] end t" t= -> true }T
+T{ s" theorem t (a b : Nat) : a = a := by by_cases h : a = b <;> simp [h]" conv
+   s" theorem t Nat explicit: a Nat explicit: b a a = := by a b = by-cases: h <;> by-simp[ ' h ] end t" t= -> true }T
+T{ s" theorem t (a b : Nat) : a = a := by by_cases a = b <;> rfl" why
+   s" not converted: t: by_cases with no name («tacticBy_cases_:_») at 1:36" t= -> true }T
+T{ s" theorem t (h : 1 = 1) : 1 = 1 := by unfold Nat.succ Foo.bar at h" conv
+   s" theorem t 1 1 = explicit: h 1 1 = := by by-unfold[ ' Nat.succ ' Foo.bar ] at[ h ] end t" t= -> true }T
 \ ---- Binders Lean adds itself (convert/implicit.fs): an auto-bound
 \ implicit or a section variable the statement names is kept, and the
 \ theorem converted again with the stored type's binders before the
@@ -358,8 +395,8 @@ T{ s" theorem t : b = b := by rfl" why
    s" not converted: t: a name that is no local and no constant (identifier b) at 1:12" t= -> true }T
 T{ s" theorem t (h : a = a) : a = a := by exact c" why
    s" not converted: t: a name that is no local and no constant (identifier c) at 1:42" t= -> true }T
-T{ s" theorem v : α = α := by rfl" why
-   s" not converted: v: a hidden binder that is no instance (identifier α) at 1:12" t= -> true }T
+T{ s" theorem v : α = α := by rfl" conv
+   s" theorem v universe u T0 explicit: x✝0 T1 implicit: α ' α ' α = := by by-rfl end v" t= -> true }T
 \ Only the statement's names are kept: k in a proof stays unknown, though
 \ the stored binders hold it; the next theorem keeps its own.
 T{ s" namespace Foo theorem w : xs = xs := by exact k end Foo" why
