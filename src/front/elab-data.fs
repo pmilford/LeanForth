@@ -849,6 +849,12 @@ end-structure
 : ed-on-form ( value form -- outcome )
   2dup ed-form-keys @ ed-shape? 0= if 2drop ed-malformed exit then
   dup ed-form-claim ok-then? if swap ed-form-steps outcome-steps2 else nip nip then ;
+\ A step of a form that reads members by rows into record i of the slab
+\ slab-xt gives: data-file.fs's dfile-fields rows (each a reader ( index
+\ -- x outcome ), a field's offset and the member's key), in order.
+: ed-rows ( value i rows -- outcome )
+  dup >r @ execute slab-at ed-dfile dfile-into ! r> cell+ swap ed-dfile dfile-fields ;
+: ed-rows: ( slab-xt "name" -- ) create , does> ( value i -- outcome ) ed-rows ;
 \ A form laid as one table: its keys cell 0, its slab and steps, then
 \ its members' names laid from here on (elab-add-kind's callers).
 : elab-keys-here ( form -- ) here swap ed-form-keys ! ;
@@ -976,13 +982,7 @@ create ed-key-readers  ' ed-key-const , ' ed-key-proj , ' ed-key-lit , ' ed-key-
   ok-then? 0= if exit then dup elab-keys# over ed-value-keys @ - swap ed-value-keys# !
   ed-one-term ;
 : ed-value-rank! ( value index -- outcome ) ed-u32 ['] ed-value-rank ed-put ;
-\ Members several records share, read for ed-put ( value addr -- addr x
-\ outcome ): the priority, the class, the parameter count; the rank into
-\ the record's value ( value addr -- outcome ).
-: ed-priority-at ( value addr -- addr u outcome )
-  swap c" priority" ed-member ed-u32 ;
-: ed-class-at ( value addr -- addr d outcome ) swap c" class" ed-member ed-a-class ;
-: ed-params-at ( value addr -- addr u outcome ) swap c" num_params" ed-member ed-u32 ;
+\ The rank into a record's value ( value addr -- outcome ).
 : ed-rank-into ( value addr -- outcome ) swap c" rank" ed-member ed-value-rank! ;
 \ A value into the ranks' table, unless one of its root key and rank is there.
 : ed-place ( e -- outcome )
@@ -1028,9 +1028,9 @@ create ed-owns   \ by kind (elab-instance .. elab-binders)
 create ed-inst-keys
   s" class" counted, s" keys" counted, s" name" counted, s" priority" counted,
   s" rank" counted, s" synth_order" counted, 0 0 counted,
-: ed-inst-class! ( value i -- outcome ) ed-inst ed-class-at ['] ed-inst-class ed-put ;
-: ed-inst-priority! ( value i -- outcome )
-  ed-inst ed-priority-at ['] ed-inst-priority ed-put ;
+' elab-insts ed-rows: ed-inst-class!   \ and the priority
+  ' ed-a-class , 0 ed-inst-class , s" class" counted,
+  ' ed-u32 , 0 ed-inst-priority , s" priority" counted,  0 ,
 : ed-inst-order! ( value i -- outcome )
   ed-inst ed-inst-order swap c" synth_order" ed-member ed-numbers ;
 : ed-inst-path! ( value i -- outcome )
@@ -1038,8 +1038,8 @@ create ed-inst-keys
 : ed-inst-rank! ( value i -- outcome ) ed-inst ed-inst-value ed-rank-into ;
 : ed-inst-place ( value i -- outcome ) nip 2* ed-place ;
 create ed-inst-form  ed-inst-keys , ' elab-insts ,
-  ' ed-own-decl! , ' ed-inst-class! , ' ed-inst-priority! , ' ed-inst-order! ,
-  ' ed-inst-path! , ' ed-inst-rank! , ' ed-inst-place , 0 ,
+  ' ed-own-decl! , ' ed-inst-class! , ' ed-inst-order! , ' ed-inst-path! ,
+  ' ed-inst-rank! , ' ed-inst-place , 0 ,
 : ed-on-instance ( value -- outcome ) ed-inst-form ed-on-form ;
 
 \ ---- Instances left out: why, name, priority, keys (foreign constants
@@ -1056,8 +1056,8 @@ create ed-left-members
   ed-left swap c" reason" ed-member ed-reason-names ed-choice ['] ed-left-reason ed-put ;
 : ed-left-name! ( value j -- outcome )
   ed-left ed-left-reason @ swap c" name" ed-member ed-left-name ;
-: ed-left-priority! ( value j -- outcome )
-  ed-left ed-priority-at ['] ed-left-priority ed-put ;
+' elab-lefts ed-rows: ed-left-priority!
+  ' ed-u32 , 0 ed-left-priority , s" priority" counted,  0 ,
 : ed-left-path! ( value j -- outcome )
   true elab elab-foreign ! ed-left ed-left-value swap c" keys" ed-member ed-keys-read
   false elab elab-foreign ! ;
@@ -1076,22 +1076,19 @@ create ed-left-form  ed-left-members , ' elab-lefts ,
 create ed-dflt-keys
   s" class" counted, s" name" counted, s" priority" counted, s" rank" counted,
   0 0 counted,
-\ A record's member name, a declaration that is no inductive type, into
-\ field xt of addr (default instances' and eliminators').
-: ed-decl-into ( addr value xt -- outcome )
-  swap c" name" ed-member ed-no-type rot ed-put ;
-: ed-dflt-decl! ( value i -- outcome ) ed-dflt swap ['] ed-dflt-decl ed-decl-into ;
-: ed-dflt-class! ( value i -- outcome ) ed-dflt ed-class-at ['] ed-dflt-class ed-put ;
-: ed-dflt-priority! ( value i -- outcome )
-  ed-dflt ed-priority-at ['] ed-dflt-priority ed-put ;
 \ A default instance's rank is at most elab-default-rank-most, so that
 \ FE1e3's answer, a cell per rank, stays small (ELABORATION_DATA.md; no
 \ Lean library has a class with that many default instances).
 65535 constant elab-default-rank-most
 : ed-rank-most ( u outcome -- u outcome )
   over elab-default-rank-most u> over ok? and if drop ed-e-dflt-most ed-bad then ;
-: ed-dflt-rank! ( value i -- outcome )
-  ed-dflt swap c" rank" ed-member ed-u32 ed-rank-most ['] ed-dflt-rank ed-put ;
+: ed-rank-u32 ( index -- u outcome ) ed-u32 ed-rank-most ;
+\ The name (a declaration that is no inductive type), class, priority, rank.
+' elab-dflts ed-rows: ed-dflt-fields!
+  ' ed-no-type , 0 ed-dflt-decl , s" name" counted,
+  ' ed-a-class , 0 ed-dflt-class , s" class" counted,
+  ' ed-u32 , 0 ed-dflt-priority , s" priority" counted,
+  ' ed-rank-u32 , 0 ed-dflt-rank , s" rank" counted,  0 ,
 \ Default instances are few (34 in Init, 52 in Mathlib): record i is
 \ compared with each record k before it (lib's any?).
 : ed-dflt-decl@ ( i -- d ) ed-dflt ed-dflt-decl @ ;
@@ -1114,8 +1111,7 @@ create ed-dflt-keys
   nip dup ['] ed-dflt-clash? any? if drop ed-e-default ed-bad exit then
   dup ['] ed-dflt-same? any? nip 0= ed-e-default-rank ed-or-bad ;
 create ed-dflt-form  ed-dflt-keys , ' elab-dflts ,
-  ' ed-dflt-decl! , ' ed-dflt-class! , ' ed-dflt-priority! , ' ed-dflt-rank! ,
-  ' ed-dflt-once , 0 ,
+  ' ed-dflt-fields! , ' ed-dflt-once , 0 ,
 : ed-on-default ( value -- outcome ) ed-dflt-form ed-on-form ;
 
 \ ---- Reducibility: name, status; no declaration twice.
@@ -1131,16 +1127,17 @@ create ed-red-keys  s" name" counted, s" status" counted, 0 0 counted,
 
 \ ---- Eliminators: kind, name, target types; one per kind and types.
 create ed-elim-keys  s" kind" counted, s" name" counted, s" types" counted, 0 0 counted,
-: ed-elim-kind! ( value i -- outcome )
-  ed-elim swap c" kind" ed-member ed-elim-names ed-choice ['] ed-elim-kind ed-put ;
-: ed-elim-decl! ( value i -- outcome ) ed-elim swap ['] ed-elim-decl ed-decl-into ;
+: ed-elim-kind@ ( index -- k outcome ) ed-elim-names ed-choice ;
+' elab-elims ed-rows: ed-elim-kind!   \ and the name, no inductive type
+  ' ed-elim-kind@ , 0 ed-elim-kind , s" kind" counted,
+  ' ed-no-type , 0 ed-elim-decl , s" name" counted,  0 ,
 : ed-type-item ( item -- outcome ) ed-decl elab-types ed-push-ok ;
 : ed-types-span ( addr -- )
   dup ed-elim-types @ elab-types slab-since swap ed-elim-types# ! ;
 : ed-elim-types! ( value i -- outcome )
   ed-elim elab-types slab-count over ed-elim-types ! swap c" types" ed-member
   ['] ed-type-item ed-array-items swap ed-types-span ;
-create ed-elim-steps  ' ed-elim-kind! , ' ed-elim-decl! , ' ed-elim-types! , 0 ,
+create ed-elim-steps  ' ed-elim-kind! , ' ed-elim-types! , 0 ,
 \ Eliminator i into the table, unless one of its key is there.
 : ed-twice ( i n -- outcome ) 2drop ed-e-eliminator ed-bad ;
 : ed-elim-insert ( i -- outcome )
@@ -1201,20 +1198,15 @@ create ed-match-members
 create ed-alt-members
   s" has_unit_thunk" counted, s" num_fields" counted, s" num_overlaps" counted,
   0 0 counted,
-: ed-match-params! ( value m -- outcome )
-  ed-match ed-params-at ['] ed-match-params ed-put ;
-: ed-match-discrs! ( value m -- outcome )
-  ed-match swap c" num_discrs" ed-member ed-u32 ['] ed-match-discrs ed-put ;
-: ed-match-elim! ( value m -- outcome )
-  ed-match swap c" u_elim_pos" ed-member ed-u32-or-none ['] ed-match-elim ed-put ;
-: ed-alt-fields! ( value a -- outcome )
-  ed-alt swap c" num_fields" ed-member ed-u32 ['] ed-alt-fields ed-put ;
-: ed-alt-overlaps! ( value a -- outcome )
-  ed-alt swap c" num_overlaps" ed-member ed-u32 ['] ed-alt-overlaps ed-put ;
-: ed-alt-thunk! ( value a -- outcome )
-  ed-alt swap c" has_unit_thunk" ed-member ed-bool ['] ed-alt-thunk ed-put ;
-create ed-alt-form  ed-alt-members , ' elab-alts ,
-  ' ed-alt-fields! , ' ed-alt-overlaps! , ' ed-alt-thunk! , 0 ,
+' elab-matches ed-rows: ed-match-counts!
+  ' ed-u32 , 0 ed-match-params , s" num_params" counted,
+  ' ed-u32 , 0 ed-match-discrs , s" num_discrs" counted,
+  ' ed-u32-or-none , 0 ed-match-elim , s" u_elim_pos" counted,  0 ,
+' elab-alts ed-rows: ed-alt-fields!
+  ' ed-u32 , 0 ed-alt-fields , s" num_fields" counted,
+  ' ed-u32 , 0 ed-alt-overlaps , s" num_overlaps" counted,
+  ' ed-bool , 0 ed-alt-thunk , s" has_unit_thunk" counted,  0 ,
+create ed-alt-form  ed-alt-members , ' elab-alts ,  ' ed-alt-fields! , 0 ,
 : ed-alt-item ( item -- outcome ) ed-alt-form ed-on-form ;
 : ed-match-alts! ( value m -- outcome )
   ed-match ed-match-alts dup elab-alts ed-span-open swap c" alt_infos" ed-member
@@ -1237,8 +1229,8 @@ create ed-alt-form  ed-alt-members , ' elab-alts ,
   dup ed-match-arity over elab-matcher@ 2drop ed-type-pis = swap ed-elim-fits? and ;
 : ed-match-fit ( value m -- outcome ) nip ed-match-fits? ed-e-unfit ed-or-bad ;
 create ed-match-form  ed-match-members , ' elab-matches ,
-  ' ed-own-decl! , ' ed-match-params! , ' ed-match-discrs! , ' ed-match-elim! ,
-  ' ed-match-alts! , ' ed-match-names! , ' ed-match-fit , 0 ,
+  ' ed-own-decl! , ' ed-match-counts! , ' ed-match-alts! , ' ed-match-names! ,
+  ' ed-match-fit , 0 ,
 : ed-on-matcher ( value -- outcome ) ed-match-form ed-on-form ;
 
 \ ---- Projection functions: name (not an inductive type, once), the
@@ -1248,14 +1240,11 @@ create ed-match-form  ed-match-members , ' elab-matches ,
 create ed-proj-members
   s" ctor" counted, s" from_class" counted, s" idx" counted, s" name" counted,
   s" num_params" counted, 0 0 counted,
-: ed-proj-ctor! ( value p -- outcome )
-  ed-proj swap c" ctor" ed-member ed-a-ctor ['] ed-proj-ctor ed-put ;
-: ed-proj-params! ( value p -- outcome )
-  ed-proj ed-params-at ['] ed-proj-params ed-put ;
-: ed-proj-idx! ( value p -- outcome )
-  ed-proj swap c" idx" ed-member ed-u32 ['] ed-proj-idx ed-put ;
-: ed-proj-class! ( value p -- outcome )
-  ed-proj swap c" from_class" ed-member ed-bool ['] ed-proj-class ed-put ;
+' elab-projs ed-rows: ed-proj-fields!
+  ' ed-a-ctor , 0 ed-proj-ctor , s" ctor" counted,
+  ' ed-u32 , 0 ed-proj-params , s" num_params" counted,
+  ' ed-u32 , 0 ed-proj-idx , s" idx" counted,
+  ' ed-bool , 0 ed-proj-class , s" from_class" counted,  0 ,
 : ed-proj-takes? ( p -- flag )
   ed-proj dup ed-proj-params @ swap ed-proj-decl @ ed-type-pis < ;
 : ed-proj-field? ( p -- flag )
@@ -1263,8 +1252,7 @@ create ed-proj-members
 : ed-proj-fit ( value p -- outcome )
   nip dup ed-proj-takes? swap ed-proj-field? and ed-e-unfit ed-or-bad ;
 create ed-proj-form  ed-proj-members , ' elab-projs ,
-  ' ed-own-decl! , ' ed-proj-ctor! , ' ed-proj-params! , ' ed-proj-idx! ,
-  ' ed-proj-class! , ' ed-proj-fit , 0 ,
+  ' ed-own-decl! , ' ed-proj-fields! , ' ed-proj-fit , 0 ,
 : ed-on-projection ( value -- outcome ) ed-proj-form ed-on-form ;
 
 \ ---- Smart-unfolding bodies (plan S2, format 3; S2_INTERFACE.md §3): the
@@ -1526,10 +1514,9 @@ create ed-const-node-members  s" const" counted, s" levels" counted, 0 0 counted
   ['] ed-node-item ed-array-items swap elab-nodes ed-span-close ;
 
 \ The root and the recursion argument; then the record fits f.
-: ed-sun-value! ( value s -- outcome )
-  ed-sun swap c" value" ed-member ed-root-ref ['] ed-sun-value ed-put ;
-: ed-sun-rec! ( value s -- outcome )
-  ed-sun swap c" rec_arg" ed-member ed-u32-or-none ['] ed-sun-rec ed-put ;
+' elab-suns ed-rows: ed-sun-value!   \ and the recursion argument
+  ' ed-root-ref , 0 ed-sun-value , s" value" counted,
+  ' ed-u32-or-none , 0 ed-sun-rec , s" rec_arg" counted,  0 ,
 : ed-sun-closed? ( addr -- flag ) ed-sun-value @ ed-loose 0= ;
 : ed-sun-all-params? ( addr -- flag )
   dup ed-sun-params# @ swap ed-sun-decl @ ed-levels = ;
@@ -1538,7 +1525,7 @@ create ed-const-node-members  s" const" counted, s" levels" counted, 0 0 counted
   ed-sun-closed? ed-e-loose ed-or-bad ;
 create ed-sun-steps
   ' ed-own-decl! , ' ed-sun-params! , ' ed-sun-levels! , ' ed-sun-nodes! ,
-  ' ed-sun-value! , ' ed-sun-rec! , ' ed-sun-fit , 0 ,
+  ' ed-sun-value! , ' ed-sun-fit , 0 ,
 : ed-on-sunfold ( value -- outcome )
   dup ed-sun-members ed-shape? 0= if drop ed-malformed exit then
   elab-suns ed-claim ok-then? 0= if nip exit then
