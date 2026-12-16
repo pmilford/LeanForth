@@ -42,7 +42,8 @@
 \ restores it.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
-require ./lib.fs
+require ./portability.fs
+require ./outcome.fs
 require ./slab.fs
 require ./htab.fs
 require ./hash32.fs

@@ -61,10 +61,12 @@ reference-eqn-moves:
 \t$(NOTE)
 reference-hand-init:
 \t$(NOTE)
+reference-parse-init:
+\t$(NOTE)
 .PHONY: test-unit test-e2e test check check-rest test-differential check-docs check-portable-forth check-forth-quality \\
 \treference-core mutants-check smoke test-lib test-front test-core test-cli reference-front \\
 \tcoverage-check coverage-focus cover-changed mutants sneaky parallel-init reference-decide-init \\
-\treference-simp-init reference-eqn-moves reference-hand-init
+\treference-simp-init reference-eqn-moves reference-hand-init reference-parse-init
 """
 
 GFORTH_STUB = """\
