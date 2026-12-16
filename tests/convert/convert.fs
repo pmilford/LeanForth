@@ -1,0 +1,208 @@
+\ Unit tests of the converter (src/convert/convert.fs, src/convert/forms.fs;
+\ docs/user/CONVERT.md) outside the checker: Lean text parsed with Init's
+\ grammar (tests/convert/init.syntax.ndjson, made by
+\ scripts/export-syntax.sh) and written as LeanForth text, the library's
+\ answers from the stub table below. Each row family and writer, each
+\ refusal with its reason and place, names through namespaces and opens,
+\ --decl, the layout, and every slab refusing in turn (the theorem not
+\ converted, for the memory, never another text). Run from the root.
+include ../support/tester.fs
+require ../../src/load/convert.fs
+
+context-new throw context-use
+T{ s" tests/convert/init.syntax.ndjson" grammar-read -> outcome-ok }T
+
+\ ---- The stub library: NAME explicit all default result self-type place
+\ (- for none): the explicit and all binder counts, the first explicit
+\ binder with a default, the head of the conclusion, and the place of the
+\ first explicit binder whose type is headed by self-type.
+name-table: stubs
+: const: ( "name" "texts" -- ) parse-name stubs name-entry align texts+ texts-end ;
+const: Nat 0 0 - - - -
+const: List 1 1 - - - -
+const: Nat.succ 1 1 - Nat - -
+const: Nat.le_succ_of_le 1 3 - LE.le - -
+const: Nat.add_comm 2 2 - Eq - -
+const: Nat.sub_eq_of_eq_add 1 4 - Eq Eq 0
+const: Eq.symm 1 4 - Eq Eq 0
+const: Eq.trans 2 6 - Eq Eq 0
+const: LE.le.trans 2 6 - LE.le LE.le 0
+const: LE.le.far 1 3 - LE.le LE.le 2
+const: List.merge 3 4 2 List - -
+const: Foo.bar 0 0 - - - -
+const: Foo.only 0 0 - - - -
+const: Baz.bar 0 0 - - - -
+const: Baz.qux 0 0 - - - -
+const: bar 0 0 - - - -
+: stub ( c-addr u -- texts true | false ) stubs name-table-find dup if name-entry-data true then ;
+: stub-field ( c-addr u k -- c-addr2 u2 flag )
+  >r stub 0= if r> drop 0 0 false exit then r> swap texts-at 2dup s" -" compare 0<> ;
+: stub-number ( c-addr u k -- n true | false )
+  stub-field if decimal>number 2drop d>s true else 2drop false then ;
+:noname ( c-addr u -- n true | false ) 0 stub-number ; is cv-arity
+:noname ( c-addr u -- n true | false ) 1 stub-number ; is cv-arity-all
+:noname ( c-addr u k -- flag ) >r 2 stub-number if r> < 0= else r> drop false then ; is cv-default?
+:noname ( c-addr u -- c-addr' u' true | false ) 3 stub-field dup 0= if nip nip then ; is cv-result
+:noname ( f-addr f-u t-addr t-u -- k true | false )
+  2over 4 stub-field 0= if 2drop 2drop 2drop false exit then compare
+  if 2drop false else 5 stub-number then ; is cv-self
+
+\ ---- The sink and the reports, collected; the text with its layout
+\ squeezed to single spaces (the layout has its own test).
+create sunk 8192 chars allot  variable sunk#
+create told 1024 chars allot  variable told#
+: sink+ ( c-addr u -- ) tuck sunk sunk# @ chars + swap chars move sunk# +! ;
+: tell+ ( c-addr u -- ) tuck told told# @ chars + swap chars move told# +! ;
+' sink+ cv cv-sink !  ' tell+ cv cv-tell !
+: blank? ( c -- flag ) bl 1+ < ;
+: squeezed ( -- c-addr u ) \ sunk's text, each run of blanks one space
+  0 sunk# @ 0 ?do sunk i chars + c@ dup blank? if drop dup if dup 1- sunk + c@ bl = 0=
+    if bl over sunk + c! 1+ then then else over sunk + c! 1+ then loop
+  dup if dup 1- sunk + c@ bl = if 1- then then sunk swap ;
+: go ( c-addr u -- outcome ) 0 sunk# ! 0 told# ! 0 0 cv cv-decl 2! convert-text ;
+: conv ( c-addr u -- c-addr' u' ) go outcome-ok <> abort" conv: outcome" squeezed ;
+: why ( c-addr u -- c-addr' u' ) go drop told told# @ ;
+: t= ( c-addr u c-addr' u' -- flag ) compare 0= ;
+
+\ ---- 1. Theorems converted: binders, the statement, := by, the tactics.
+T{ s" theorem t {a b : Nat} (h : a ≤ b) : a ≤ b + 1 := by exact Nat.le_succ_of_le h" conv
+   s" theorem t Nat implicit: a Nat implicit: b a b ≤ explicit: h a b 1 + ≤ := by h Nat.le_succ_of_le by-exact end t"
+   t= -> true }T
+T{ convert-counts -> 1 0 1 }T
+\ The layout: a line per binder group, the tactics two spaces deeper.
+T{ s" theorem t (a : Nat) : a = a := by rfl" go sunk sunk# @
+   s\" theorem t\n  Nat explicit: a\n  a a =\n:= by\n  by-rfl\nend t\n" t= -> outcome-ok true }T
+\ Binder kinds; ⦃⦄ and instance binders; a binder with no type.
+T{ s" theorem t ⦃a : Nat⦄ [inst : Nat] (b) : a = b := by rfl" conv
+   s" theorem t Nat strict-implicit: a Nat instance: inst _ explicit: b a b = := by by-rfl end t" t= -> true }T
+\ Notations: operands first, the constant the macro gives.
+T{ s" theorem t (a b : Nat) (l : List Nat) : a - b * a / b % a ^ b ∣ a ∧ (a ≥ b ∨ a > b) ↔ ¬ a ≠ b ∧ a ∈ l ∧ a ∉ l ∧ l ++ a :: l = l := by rfl" conv
+   s" theorem t Nat explicit: a Nat explicit: b Nat List explicit: l a b a * b / a b ^ % - a ∣ a b ≥ a b > ∨ ∧ a b ≠ ¬ l a Membership.mem l a Membership.mem ¬ l a l List.cons HAppend.hAppend l = ∧ ∧ ∧ ↔ := by by-rfl end t"
+   t= -> true }T
+\ Binding forms: ∀, →, a dependent arrow, fun, ∃ with and without
+\ brackets, a binder predicate; the closers once per local.
+T{ s" theorem t : ∀ (x y : Nat), x = y → (z : Nat) → ∃ w, ∃ (u v : Nat), (fun (k : Nat) j => k) w = u + v + z := by rfl" conv
+   s" theorem t Nat explicit: x Nat explicit: y x y = Nat explicit: z _ explicit: w Nat explicit: u Nat explicit: v Nat explicit: k _ explicit: j k fun fun w $ u v + z + = ∃ ∃ ∃ ∀ → ∀ ∀ := by by-rfl end t"
+   t= -> true }T
+T{ s" theorem t (l : List Nat) : (∃ x ∈ l, x < 2) ∧ ∀ y ≤ 3, y ≠ 4 ∧ (∃ z > 1, z ≥ 0) ∧ ∀ w ∉ l, w = w := by rfl" conv
+   s" theorem t Nat List explicit: l _ explicit: x l x Membership.mem x 2 < ∧ ∃ _ explicit: y y 3 ≤ y 4 ≠ _ explicit: z z 1 > z 0 ≥ ∧ ∃ _ explicit: w l w Membership.mem ¬ w w = → ∀ ∧ ∧ → ∀ ∧ := by by-rfl end t"
+   t= -> true }T
+\ Terms: ascription, holes, anonymous constructors, sorts and universes.
+T{ s" theorem t {α : Sort u} {β : Type v} (p : Prop) (q : Type) : (⟨(p : Prop), _⟩ : Nat × Nat) = ?_ := by rfl" conv
+   s" theorem t universe u universe v u Sort implicit: α v Type implicit: β Prop explicit: p Type explicit: q << p Prop : _ >> Nat Nat Prod : ?_ = := by by-rfl end t"
+   t= -> true }T
+\ Applications: a constant with as many arguments as it takes, more, fewer
+\ (unapplied), @ with every binder, a local function, a name alone.
+T{ s" theorem t (a b : Nat) (f : Nat → Nat) : Nat.add_comm a b = Nat.add_comm a ∧ @Nat.le_succ_of_le a b f = f a := by exact Nat.succ" conv
+   s" theorem t Nat explicit: a Nat explicit: b Nat Nat → explicit: f a b Nat.add_comm ' Nat.add_comm a $ = a b ' f @ Nat.le_succ_of_le ' f a $ = ∧ := by ' Nat.succ by-exact end t"
+   t= -> true }T
+\ Dot notation on a local: its type's head (written, or a notation's),
+\ the local at the place of the first binder of that type; on a have
+\ without a type, the head of its value's conclusion.
+T{ s" theorem t (a b c : Nat) (h : a ≤ b) (k : b ≤ c) (e : a = b) : a ≤ c := by have q := Nat.sub_eq_of_eq_add e; exact h.trans k; exact q.symm; exact e.symm; exact (e.trans e)" conv
+   s" theorem t Nat explicit: a Nat explicit: b Nat explicit: c a b ≤ explicit: h b c ≤ explicit: k a b = explicit: e a c ≤ := by e Nat.sub_eq_of_eq_add by-have:= q h k LE.le.trans by-exact q Eq.symm by-exact e Eq.symm by-exact e e Eq.trans by-exact end t"
+   t= -> true }T
+
+\ ---- 2. Tactics: a word each, terms first.
+T{ s" theorem t (a : Nat) (h : a = a) : a = a := by intro x; intro; intro x y; intros; constructor; left; right; assumption; contradiction; exfalso; trivial; skip; done; subst_vars; subst h; clear h; specialize h a; change a = a" conv
+   s" theorem t Nat explicit: a a a = explicit: h a a = := by by-intro: x by-intro: _ by-intro[ x y ] by-intros by-constructor by-left by-right by-assumption by-contradiction by-exfalso by-trivial by-skip by-done by-subst-vars h by-subst h by-clear ' h a $ by-specialize a a = by-change end t"
+   t= -> true }T
+T{ s" theorem t (a : Nat) (h : a = a) : a = a := by rw [h, ← Nat.add_comm] at h; rwa [h]; rwa [h] at h; simp; simp [h]; simp only [← h] at h; simp_all; simp_all [h]; simp_all only [h]; dsimp" conv
+   s" theorem t Nat explicit: a a a = explicit: h a a = := by by-rw[ ' h ' Nat.add_comm <- ] at[ h ] by-rwa[ ' h ] by-rwa[ ' h ] at[ h ] by-simp by-simp[ ' h ] by-simp-only[ ' h <- ] at[ h ] by-simp-all by-simp-all[ ' h ] by-simp-all-only[ ' h ] by-dsimp end t"
+   t= -> true }T
+T{ s" theorem t (a : Nat) (h : a = a) : a = a := by obtain ⟨x, -⟩ := h; rintro ⟨y, _⟩ rfl; · exact x; induction a; induction a with | zero => rfl | succ k ih => exact ih" conv
+   s" theorem t Nat explicit: a a a = explicit: h a a = := by ' h by-obtain[ << x - >> ] by-rintro[ << y _ >> rfl ] { ' x by-exact a by-induction a by-induction-with | zero => by-rfl | succ k ih => ' ih by-exact by-end } end t"
+   t= -> true }T
+\ have: with a type and a term, a term alone, by a block, unnamed.
+T{ s\" theorem t (a : Nat) (h : a = a) : a = a := by\n  have k : a = a := h; have m := h; have := h\n  have n : a = a := by exact h\n  exact n" conv
+   s" theorem t Nat explicit: a a a = explicit: h a a = := by a a = ' h by-have: k ' h by-have:= m ' h by-have a a = by-have-by: n ' h by-exact by-end ' n by-exact end t"
+   t= -> true }T
+
+\ ---- 3. Names: the namespace's first, then the opens; _root_.
+T{ s" namespace Foo theorem t : only = Foo.only := by rfl end Foo" conv
+   s" namespace Foo theorem t Foo.only Foo.only = := by by-rfl end t end Foo" t= -> true }T
+\ A short name the namespace and the root both hold: Lean's protected
+\ mark, which the data lacks, decides, so the theorem stops.
+T{ s" namespace Foo theorem t : bar = 0 := by rfl end Foo" why
+   s" not converted: Foo.t: a name with several meanings (identifier bar) at 1:26" t= -> true }T
+T{ s" open Baz theorem t : qux = _root_.bar := by rfl" conv
+   s" theorem t Baz.qux bar = := by by-rfl end t" t= -> true }T
+\ --decl: that theorem alone, by its full name.
+T{ s" Foo.u" cv cv-decl 2! s" namespace Foo theorem t : only = only := by rfl theorem u : only = only := by rfl end Foo"
+   0 sunk# ! convert-text convert-counts -> outcome-ok 1 0 1 }T
+
+\ ---- 4. Refusals: why, the form or token, where; the next theorem goes on.
+: refused ( c-addr u -- c-addr' u' ) why ;
+T{ s" theorem t : (2 : Nat) = 2 := by rfl theorem u : 0 = 0 := by decide" refused
+   s" not converted: u: a form with no row (Lean.Parser.Tactic.decide) at 1:60" t= -> true }T
+T{ convert-counts -> 1 1 2 }T
+T{ s" open Foo Baz theorem t : bar = bar := by rfl" refused
+   s" not converted: t: a name with several meanings (identifier bar) at 1:25" t= -> true }T
+T{ s" theorem t : zork = 0 := by rfl" refused
+   s" not converted: t: a name that is no local and no constant (identifier zork) at 1:12" t= -> true }T
+T{ s" theorem t (h : 1 = 1) : 1 = 1 := by exact h.symm.symm" refused
+   s" not converted: t: dot notation with several fields (identifier h.symm.symm) at 1:42" t= -> true }T
+T{ s" theorem t (h : Nat) : 1 = 1 := by exact h.symm" refused
+   s" not converted: t: dot notation Lean's rule places nowhere (identifier h.symm) at 1:40" t= -> true }T
+T{ s" theorem t (h : 1 ≤ 1) : 1 = 1 := by exact h.far" refused
+   s" not converted: t: dot notation placing past the arguments (identifier h.far) at 1:42" t= -> true }T
+T{ s" theorem t (h) : 1 = 1 := by exact h.symm" refused
+   s" not converted: t: dot notation on a local whose type the text does not show (identifier h.symm) at 1:34" t= -> true }T
+T{ s" theorem t (a : Nat) : 1 = 1 := by exact @Nat.le_succ_of_le a" refused
+   s" not converted: t: @ with another count of arguments than binders (identifier Nat.le_succ_of_le) at 1:41" t= -> true }T
+T{ s" theorem t (a : Nat) : 1 = 1 := by exact List.merge a a" refused
+   s" not converted: t: an argument left out that has a default (identifier List.merge) at 1:40" t= -> true }T
+T{ s" theorem t : 12345678901 = 1 := by rfl" refused
+   s" not converted: t: a number LeanForth does not read (num) at 1:12" t= -> true }T
+T{ s" theorem t : Sort (u+1) := by rfl" refused
+   s" not converted: t: a universe level that is no name (Lean.Parser.Level.paren) at 1:17" t= -> true }T
+T{ s" theorem t : 1 = 1 := rfl" refused
+   s" not converted: t: a proof that is no tactic block (identifier rfl) at 1:21" t= -> true }T
+T{ s" theorem t : 1 = 1 | _ => rfl" refused
+   s" not converted: t: a value that is no := term (Lean.Parser.Command.declValEqns) at 1:18" t= -> true }T
+T{ s" theorem t : 1 = 1 := by have k := by rfl; rfl" refused
+   s" not converted: t: a have by a tactic block without its type (Lean.Parser.Term.byTactic) at 1:34" t= -> true }T
+T{ s" theorem t : 1 = 1 := by have ⟨a, b⟩ := 1; rfl" refused
+   s" not converted: t: a have that names no hypothesis (Lean.Parser.Term.letPatDecl) at 1:29" t= -> true }T
+T{ s" theorem t [Nat] : 1 = 1 := by rfl" refused
+   s" not converted: t: an instance binder without a name (Lean.Parser.Term.instBinder) at 1:10" t= -> true }T
+T{ s" theorem t : 1 = 1 := by subst a b" refused
+   s" not converted: t: several parts where one is taken (Lean.Parser.Tactic.subst) at 1:24" t= -> true }T
+T{ s" theorem t («a b» : Nat) : 1 = 1 := by rfl" refused
+   s" not converted: t: a name in guillemets (identifier «a b») at 1:11" t= -> true }T
+T{ s" @[simp] theorem t : 1 = 1 := by rfl" refused
+   s" not converted: t: an option (Lean.Parser.Term.attributes) at 1:0" t= -> true }T
+T{ s" theorem t : 1 = 1 := by simp (config := {}) " refused
+   s" not converted: t: an option (Lean.Parser.Tactic.optConfig) at 1:29" t= -> true }T
+T{ s" theorem t : 1 = 1 := by induction 1 using Nat.rec" refused
+   s" not converted: t: an option (token using) at 1:36" t= -> true }T
+T{ s" theorem t : 1 = 1 := by induction 1 with | zero => rfl | succ => exact (by rfl)" refused
+   s" not converted: t: a form with no row (Lean.Parser.Term.byTactic) at 1:72" t= -> true }T
+T{ s" theorem t (a : Nat) : 1 = 1 := by exact (a : by exact Nat)" refused
+   s" not converted: t: a form with no row (Lean.Parser.Term.byTactic) at 1:45" t= -> true }T
+T{ s" theorem t : (fun _ => 1) 2 = 1 := by rfl" refused
+   s" not converted: t: a name that is no identifier (Lean.Parser.Term.hole) at 1:17" t= -> true }T
+\ A parse error: the parser's outcome, nothing converted.
+T{ s" theorem t : 1 = := by rfl" ' go >string-execute 2drop convert-counts -> outcome-invalid 0 0 0 }T
+
+\ ---- 5. Every slab refusing in turn: the text, or the theorem not
+\ converted for the memory; never another text.
+create normal 2048 chars allot  variable normal#
+s" theorem t {a b : Nat} (h : a ≤ b) {α : Type u} : ∀ x, x = h.trans h := by intro k; exact h" 2constant sample
+: sample-run ( -- ) sample go drop ;
+sample-run sunk normal sunk# @ move sunk# @ normal# !
+variable slab-under   variable fulls   variable bad
+: anew ( j slab -- ) dup slab-unit -rot dup slab-free slab-init drop ;
+: one-run ( j -- done? )
+  slab-under @ anew sample-run sunk sunk# @ normal normal# @ t= dup ?exit
+  told told# @ s" not converted: t: the memory ran out" search nip nip
+  if 1 fulls +! else 1 bad +! then ;
+: slab-sweep ( slab -- fulls bad )
+  dup slab-under ! slab-limit 0 fulls ! 0 bad ! -1 begin 1+ dup one-run until drop
+  slab-under @ anew fulls @ bad @ ;
+T{ cv-out slab-sweep -> 182 0 }T
+T{ cv-locals slab-sweep -> 5 0 }T
+T{ cv-argv slab-sweep -> 2 0 }T
+T{ cv-univs slab-sweep -> 1 0 }T
+
+bye

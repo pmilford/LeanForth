@@ -70,6 +70,7 @@ test-lib-standalone                unit
 test-manifest                      unit
 test-elab-data                     unit
 test-syntax                        unit    tests/syntax/stx.fs and parse.fs: the parser's unit tests on a small grammar
+test-convert                       unit    tests/convert/convert.fs and library.fs: the converter's table on Init's grammar, its library answers and exit codes
 test-instances                     unit
 test-author                        unit
 test-front                         unit
@@ -191,6 +192,7 @@ reference-mathlib-slice            e2e     the Mathlib slice fixture (MF1): its 
 reference-synth                    e2e
 reference-front                    e2e
 reference-parse-hand               e2e     check_parse.py hand: bin/leanforth parse on the hand files and parse errors, node for node pinned Lean's
+reference-convert-hand             e2e     check_convert_hand.py: bin/leanforth convert on the hand files, each converted proof K on Init, each wrong twin refused by both
 reference-constructions            e2e
 reference-reexport                 e2e
 
@@ -208,10 +210,7 @@ tests/lib/bignum_bench.py          manual  report-only benchmark against Python
 tests/syntax/mini_syntax.py        manual  writes tests/syntax/mini.syntax.ndjson, the parser's small grammar (run by hand when it changes)
 tests/front/simp_init_summary.py   manual  the simp-init measurement's summary (docs/development/measurements/simp-init-2026-11-26)
 tests/front/simp-init.sh           manual  make reference-simp-init's script (daily, not make check)
-tests/front/check_simp_init.py     manual  make reference-simp-init's comparison (daily, not make check)
-tests/front/simp-init.fs           manual  make reference-simp-init's LeanForth runs (daily, not make check)
 tests/front/eqn-moves.sh           manual  make reference-eqn-moves's script (daily, not make check)
-tests/front/check_hand_init.py     manual  make reference-hand-init's comparison (daily, not make check)
 tests/front/init-data.sh           manual  Init's export and elaboration data for make reference-simp-init and make reference-eqn-moves (daily, not make check)
 tests/lib/sha256-bench.fs          manual  report-only benchmark
 tests/lib/task-bench.fs            manual  report-only benchmark

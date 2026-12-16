@@ -25,8 +25,8 @@ require ./convert.fs
 :noname ( stx -- ) s" implicit:" cv-bracketed ; writer: implicit
 :noname ( stx -- ) s" strict-implicit:" cv-bracketed ; writer: strict
 :noname ( stx -- )
-  s" instance:" rot dup 2 stx-get swap 1 stx-get
-  dup cv-absent? if c" an instance binder without a name" cv-stop then cv-binder-names ;
+  dup 1 stx-get cv-absent? if c" an instance binder without a name" cv-stop then
+  s" instance:" rot dup 2 stx-get swap 1 stx-get cv-binder-names ;
 writer: instance
 :noname ( stx -- ) s" explicit:" rot dup 1 stx-get 1 stx-get swap 0 stx-get cv-binder-names ;
 writer: unbracketed
@@ -259,7 +259,8 @@ form: Lean.Parser.Tactic.clear 1/0 by-clear
 form: Lean.Parser.Tactic.specialize 1 by-specialize
 form: Lean.Parser.Tactic.change 1 by-change 2?
 form: Lean.Parser.Tactic.rwSeq 1? by-rw[ 2 ] 3
-form: Lean.Parser.Tactic.rwa 1? by-rwa[ 2 ] 3
+form: Lean.Parser.Tactic.rwa by-rwa[ 1 ]
+form: Lean.Parser.Tactic.rwaAt by-rwa[ 1 ] at[ 3 ]
 form: Lean.Parser.Tactic.rwRuleSeq 1,
 form: Lean.Parser.Tactic.rwRule 1! 0=<-
 form: Lean.Parser.Tactic.location 1
@@ -287,21 +288,24 @@ form: Lean.Parser.Tactic.rcasesPat.paren 1
   0 cv-names-back 0 cv cv-indent ! 0 lf-pf-column ! ;
 : cv-full-name ( cmd -- c-addr u ) 1 stx-arg 1 stx-arg 0 stx-arg cv-text parse-namespace 2swap cv-join ;
 : cv-wanted? ( c-addr u -- flag ) cv cv-decl 2@ dup if compare 0= else 2drop 2drop true then ;
-: cv-namespaced ( c-addr u -- ) dup if cv-line 2swap cv-pair else 2drop 2drop then ;
+: cv-namespaced ( w-addr w-u ns-addr ns-u -- ) dup if cv-line cv-pair else 2drop 2drop then ;
 : cv-convert ( cmd -- )
   dup cv-full-name cv-wanted? 0= if drop exit then 1 cv cv-found +! cv-start
   s" namespace" parse-namespace cv-namespaced cv-write s" end" parse-namespace cv-namespaced
   cv-line cv-out slab-data cv cv-sink @ execute 1 cv cv-done +! ;
+: cv-note ( c-addr u -- ) \ into cv-names, which needs no memory: a refusal's line
+  cv-names-most cv-names-at - min tuck cv-top swap move cv cv-names-used +! ;
 : cv-at-kind ( stx -- ) \ the form, or the token, where the theorem stopped
-  s"  (" cv-put dup cv-node? if cv-kind cv-put else dup cv-ident?
-    if s" identifier " else s" token " then cv-put cv-text cv-put then s" )" cv-put ;
-: cv-at-pos ( stx -- ) s"  at " cv-put stx-range drop ps-line-col swap u>decimal cv-put
-  s" :" cv-put u>decimal cv-put ;
+  s"  (" cv-note dup cv-node? if cv-kind cv-note else dup cv-ident?
+    if s" identifier " else s" token " then cv-note cv-text cv-note then s" )" cv-note ;
+: cv-at-pos ( stx -- ) \ a node's place is its first token's, if it has one
+  dup cv-node? if stx-head dup 0< if drop exit then then
+  s"  at " cv-note stx-range drop ps-line-col swap u>decimal cv-note s" :" cv-note u>decimal cv-note ;
 : cv-refusal ( cmd -- )
-  0 cv-out slab-cut s" \ not converted: " cv-put 0 cv-names-back cv-full-name cv-put s" : " cv-put
-  cv cv-why @ count cv-put cv cv-at @ ?dup if dup cv-at-kind cv-at-pos then
-  cv-out slab-data 2 /string cv cv-tell @ execute s\" \n" cv-put
-  cv-out slab-data cv cv-sink @ execute 1 cv cv-refused +! ;
+  0 cv-names-back s" \ not converted: " cv-note cv-full-name cv-note s" : " cv-note
+  cv cv-why @ count cv-note cv cv-at @ ?dup if dup cv-at-kind cv-at-pos then
+  cv cv-names cv-names-at 2dup 2 /string cv cv-tell @ execute cv cv-sink @ execute
+  s\" \n" cv cv-sink @ execute 1 cv cv-refused +! ;
 : cv-theorem-cmd ( cmd -- )
   dup ['] cv-convert catch ?dup if dup cv-throw <> if throw then 2drop cv-refusal else drop then ;
 : convert-text ( c-addr u -- outcome )

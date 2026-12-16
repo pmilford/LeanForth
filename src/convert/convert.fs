@@ -97,10 +97,11 @@ end-structure
   dup 0= if drop true exit then dup stx-kind stx-missing = if drop true exit then
   dup cv-node? 0= if drop false exit then
   true swap dup stx-args# 0 ?do dup i stx-arg recurse rot and swap loop drop ;
-: cv-must-absent ( stx -- ) dup cv-absent? if drop else c" an option" cv-stop then ;
+: cv-opt ( stx -- stx'|0 ) dup stx-args# if 0 stx-arg else drop 0 then ;
+: cv-must-absent ( stx -- ) \ the option's own form, where it stops
+  dup cv-absent? if drop exit then dup cv-null? if cv-opt then c" an option" cv-stop ;
 : cv-parts ( stx -- n ) \ its children that are no token
   0 swap dup stx-args# 0 ?do dup i stx-arg cv-atom? 0= rot swap - swap loop drop ;
-: cv-opt ( stx -- stx'|0 ) dup stx-args# if 0 stx-arg else drop 0 then ;
 \ xt ( i*x child -- i*x ) on each child of stx that is no token (the
 \ outer loop, run once, keeps xt as its index, as lib/outcome.fs's ok-each).
 : cv-each ( i*x stx xt -- i*x )
@@ -128,9 +129,10 @@ end-structure
 : cv-bind-text ( c-addr u type value -- )
   2>r 1 cv-locals slab-claim cv-room cv-local dup >r 2! r> 2 cells + 2r> swap rot 2! ;
 : cv-bind ( stx type -- ) >r cv-name r> 0 cv-bind-text ;
-\ A local that takes no argument by its type as written: plain, else '.
+\ A local that takes no argument by its type as written (none written:
+\ none known, as the reader counts): plain, else '.
 : cv-plain? ( type -- flag )
-  dup 0= if drop false exit then
+  dup 0= if drop true exit then
   dup s" Lean.Parser.Term.arrow" cv-kind? over s" Lean.Parser.Term.forall" cv-kind? or
   swap s" Lean.Parser.Term.depArrow" cv-kind? or 0= ;
 : cv-local-ref ( i -- )
@@ -257,7 +259,7 @@ end-structure
 : cv-hyp ( stx -- ) cv-name cv-word ;
 : cv-step ( node m -- node' ) \ a list on the way must have one part
   over 0= if drop exit then
-  over cv-null? if over cv-parts 1 > if drop c" several parts where one is taken" cv-stop
+  over cv-null? if over cv-parts 1 > if 2drop c" several parts where one is taken" cv-stop-here
   then then stx-get ;
 : cv-suffix ( stx child c-addr u -- stx )
   dup 0= if 2drop cv-write exit then

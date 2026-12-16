@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""The converter on the hand twins (converter slice 1b; make reference-convert-hand).
+
+    python3 tests/convert/check_convert_hand.py SNAPSHOT DATA WORK [--syntax DATA]
+
+Each tests/front/hand/NAME.lean and its wrong twin is converted by `bin/leanforth convert`
+(the syntax data DATA, else made by scripts/export-syntax.sh, as tests/syntax/check_parse.py
+does; SNAPSHOT and DATA, Init with its equation layer, as for make reference-hand-init). Then
+tests/front/check_hand_init.py's compare runs on the converted texts in place of the hand
+ones: each proof accepted by `bin/leanforth check` with pinned Lean's statement and term node
+for node (K), each wrong twin refused by Lean and stopped by LeanForth with the error the hand
+twin gives. A file in NOT_YET must not convert, for the reason given (a form or a fact the
+data lacks; tests/convert/README.md); every other file must convert. Without SNAPSHOT or DATA
+the run says SKIPPED, NOT RUN, as check_hand_init.py's.
+"""
+import os
+import pathlib
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(ROOT / "tests/front"))
+sys.path.insert(0, str(ROOT / "tests/syntax"))
+import check_hand_init as hi  # noqa: E402  (pairs, compare, self_test)
+import check_simp_init as si  # noqa: E402
+import check_parse as cp  # noqa: E402  (syntax_data)
+
+GFORTH = os.environ.get("GFORTH", "gforth")
+JOBS = int(os.environ.get("CONVERT_JOBS", "4"))
+# Not converted yet, and why: `max` is Lean's alias of Max.max (export Max (max)), which the
+# syntax data does not hold; l₁' is bound by ∃ with no type written, so dot notation on it has
+# no type to read.
+NOT_YET = {"ofNat_max_zero": "a name that is no local and no constant (identifier max)",
+           "zipidx_eq_append_iff": "dot notation on a local whose type the text does not show"}
+
+
+def convert(syntax, snapshot, data, lean, out):
+    """bin/leanforth convert of one file: its exit status and stderr."""
+    argv = ["bin/leanforth", "convert", "--syntax", str(syntax), "--snapshot", str(snapshot),
+            "--elab-data", str(data), "-o", str(out), str(lean)]
+    done = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True, timeout=1800,
+                          env=dict(os.environ, GFORTH=GFORTH))
+    return done.returncode, done.stderr
+
+
+def converted(syntax, snapshot, data, conv):
+    """Every hand file converted into CONV: the report's lines and the failures."""
+    lines, bugs = [], []
+    stems = sorted(list(hi.pairs(False)) + list(hi.pairs(True)))
+    with ThreadPoolExecutor(max_workers=JOBS) as pool:   # each run reads the snapshot, ~20 s
+        runs = list(pool.map(lambda s: convert(syntax, snapshot, data, hi.HAND / f"{s}.lean",
+                                               conv / f"{s}.lf"), stems))
+    for stem, (code, err) in zip(stems, runs):
+        base = stem[:-len("-wrong")] if stem.endswith("-wrong") else stem
+        if base in NOT_YET:
+            ok = code == 2 and NOT_YET[base] in err
+            lines.append(f"{stem}: not converted ({NOT_YET[base]}), as expected" if ok else
+                         f"{stem}: exit {code}, expected not converted: {err.strip()}")
+        else:
+            ok = code == 0
+            lines.append(f"{stem}: converted" if ok else f"{stem}: exit {code}: {err.strip()}")
+        if not ok:
+            bugs.append(lines[-1])
+    return lines, bugs
+
+
+def main(argv):
+    args = argv[1:]
+    given = None
+    if "--syntax" in args:
+        i = args.index("--syntax")
+        given = pathlib.Path(args[i + 1]).resolve()
+        del args[i:i + 2]
+    snapshot, data, work = (pathlib.Path(a).resolve() for a in args[:3])
+    missing = [str(p) for p in (snapshot, data) if not p.exists()]
+    if missing:
+        print(f"check_convert_hand: SKIPPED, NOT RUN: no {', '.join(missing)}.")
+        return 1 if os.environ.get("REQUIRE_INIT_SNAPSHOT") == "1" else 0
+    conv = work / "conv"
+    conv.mkdir(parents=True, exist_ok=True)
+    syntax = cp.syntax_data(work, given)
+    hi.self_test(work)
+    lines, bugs = converted(syntax, snapshot, data, conv)
+    more, wrong = hi.compare(snapshot, data, work, source=conv, skip=set(NOT_YET))
+    print("\n".join(lines + more))
+    if bugs or wrong:
+        print("check_convert_hand: FAILED: " + "; ".join(bugs + wrong), file=sys.stderr)
+        return 1
+    print(f"check_convert_hand: {len(more) // 2} of {len(hi.pairs(False))} hand proofs converted, "
+          f"each K (pinned Lean's terms node for node), their wrong twins refused by both; "
+          f"{len(NOT_YET)} not converted yet, for the reasons given")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv))
+    except (hi.Failure, si.Failure) as e:
+        print(f"check_convert_hand: FAILED: {e}", file=sys.stderr)
+        sys.exit(1)

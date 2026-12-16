@@ -85,13 +85,14 @@ def lean_side(work, files):
     return si.lean_terms(out), refused
 
 
-def leanforth_side(work, stems, snapshot, data):
-    """LeanForth's check of the texts in one file: {theorem: entry} and {theorem: (code, line,
+def leanforth_side(work, stems, snapshot, data, source=HAND):
+    """LeanForth's check of the texts (SOURCE/STEM.lf: the hand texts, or the converter's,
+    tests/convert/check_convert_hand.py) in one file: {theorem: entry} and {theorem: (code, line,
     unsupported)} for the ones that stopped."""
     (work / "lf").mkdir(parents=True, exist_ok=True)
     names = []
     for stem in stems:
-        lf = HAND / f"{stem}.lf"
+        lf = source / f"{stem}.lf"
         names.append(theorem(lf))
         (work / "lf" / f"{names[-1]}.lf").write_text(lf.read_text(encoding="utf-8"), encoding="utf-8")
     stopped, left = {}, list(names)
@@ -99,13 +100,14 @@ def leanforth_side(work, stems, snapshot, data):
     return si.dumped_entries(out, left), stopped
 
 
-def compare(snapshot, data, work):
-    """The lines of the report and the failures."""
-    proofs, twins = pairs(False), pairs(True)
+def compare(snapshot, data, work, source=HAND, skip=()):
+    """The lines of the report and the failures, for the texts in SOURCE but the stems SKIP."""
+    proofs = {s: n for s, n in pairs(False).items() if s not in skip}
+    twins = {s: n for s, n in pairs(True).items() if s[:-len("-wrong")] not in skip}
     files = [(HAND / f"{s}.lean", n) for s, n in list(proofs.items()) + list(twins.items())]
     rows, refused = lean_side(work, files)
     lines, bugs = [], []
-    checked, stopped = leanforth_side(work, proofs, snapshot, data)
+    checked, stopped = leanforth_side(work, proofs, snapshot, data, source)
     for stem, n in proofs.items():
         if n in refused:
             verdict = "refused by Lean"
@@ -116,7 +118,7 @@ def compare(snapshot, data, work):
         lines.append(f"{stem}: {'K, terms node for node pinned Lean' if verdict == 'k' else verdict}")
         if verdict != "k":
             bugs.append(f"{stem}: {verdict}")
-    _, stopped = leanforth_side(work / "wrong", twins, snapshot, data)
+    _, stopped = leanforth_side(work / "wrong", twins, snapshot, data, source)
     for stem, n in twins.items():
         code, _, unsupported = stopped.get(n, ("not stopped", 0, False))
         lines.append(f"{stem}: LeanForth error {code}, Lean {'refuses' if n in refused else 'ACCEPTS'}")

@@ -1405,6 +1405,15 @@ reference-parse-init:
 	LEAN=$(LEAN) GFORTH=$(GFORTH) $(RUN) python3 tests/syntax/check_parse.py init
 .PHONY: test-syntax reference-parse-hand reference-parse-init
 test: test-syntax
+# The converter's unit tests (converter slice 1b; docs/user/CONVERT.md): the
+# table and its writers on Init's grammar (tests/convert/init.syntax.ndjson)
+# with a stub library, every refusal and slab sweep, and the command's
+# library answers and exit codes on the Init slices; about 3 seconds.
+test-convert:
+	$(RUN) $(GFORTH) $(GFORTH_OPTIONS) tests/convert/convert.fs
+	$(RUN) $(SCRATCH) $(GFORTH) $(GFORTH_OPTIONS) tests/convert/library.fs
+.PHONY: test-convert
+test: test-convert
 test-differential: reference-parse-hand
 
 reference-eqn-moves:
@@ -1423,6 +1432,17 @@ reference-hand-init:
 	LEAN=$(LEAN) GFORTH=$(LEANFORTH_GFORTH) $(RUN) python3 tests/front/check_hand_init.py \
 	$(HAND_SNAPSHOT) $(HAND_ELAB) $(CURDIR)/.claude/work/hand-init
 .PHONY: reference-hand-init
+# The converter (converter slice 1b; docs/user/CONVERT.md) on the hand twins: each .lean file of
+# tests/front/hand/ converted by bin/leanforth convert, then reference-hand-init's comparison on
+# the converted texts (tests/convert/check_convert_hand.py): each converted proof K, each wrong
+# twin refused by both; the files not converted yet must stop for their stated reason. The same
+# snapshot as reference-hand-init (SKIPPED, NOT RUN without it); about 4 minutes.
+reference-convert-hand: RUN := timeout 3600
+reference-convert-hand:
+	LEAN=$(LEAN) GFORTH=$(LEANFORTH_GFORTH) $(RUN) python3 tests/convert/check_convert_hand.py \
+	$(HAND_SNAPSHOT) $(HAND_ELAB) $(CURDIR)/.claude/work/convert-hand
+.PHONY: reference-convert-hand
+test-differential: reference-convert-hand
 
 .PHONY: test-front test-front-e2e test-showcase reference-front reference-constructions reference-binder-kinds
 test: test-front test-front-e2e test-showcase

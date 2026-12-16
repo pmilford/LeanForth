@@ -1,0 +1,80 @@
+\ Tests of src/cli/leanforth-convert.fs (converter slice 1b;
+\ docs/user/CONVERT.md): the library's answers to the converter (argument
+\ counts, the place dot notation takes, defaults, a conclusion's head) on
+\ the Init slices tests/author/init-slice.ndjson and
+\ tests/front/eqns-slice.ndjson, and bin/leanforth convert's run: each
+\ exit code, -o and --decl, with Init's grammar
+\ (tests/convert/init.syntax.ndjson). Run from the repository root.
+include ../support/tester.fs
+include ../support/scratch.fs
+require ../../src/load/cli.fs
+
+[defined] >string-execute [if]
+: quiet ( i*x xt -- j*x ) >string-execute 2drop ;
+[else]
+: quiet ( i*x xt -- j*x ) execute ;
+[then]
+: t= ( c-addr u c-addr' u' -- flag ) compare 0= ;
+: slice ( -- c-addr u ) s" tests/author/init-slice.ndjson" ;
+
+\ ---- 1. The library's answers.
+T{ slice true lfc-library-open -> outcome-ok }T
+T{ s" Nat.add_comm" cv-arity s" Eq.symm" cv-arity-all -> 2 true 4 true }T
+T{ s" zork" cv-arity s" zork" cv-arity-all s" a..b" cv-arity -> false false false }T
+\ Eq.symm's first explicit binder of a type headed by Eq: its only one.
+T{ s" Eq.symm" s" Eq" cv-self s" Nat.add_comm" s" Eq" cv-self s" zork" s" Eq" cv-self
+   -> 0 true false false }T
+T{ s" Nat.add_comm" s" Nat" cv-self -> 0 true }T
+T{ s" Nat.add_comm" cv-result >r s" Eq" t= r> -> true true }T
+\ Eq.mpr's conclusion is a bound variable: no head.
+T{ s" Eq.mpr" cv-result s" zork" cv-result -> false false }T
+T{ s" Nat.add_comm" 0 cv-default? s" zork" 0 cv-default? -> false false }T
+lfc-library-close
+\ List.merge (xs ys : List α) (le : α → α → Bool := by exact ...): a
+\ default from its third explicit binder on.
+T{ s" tests/front/eqns-slice.ndjson" true lfc-library-open -> outcome-ok }T
+T{ s" List.merge" 2 cv-default? s" List.merge" 3 cv-default? -> true false }T
+lfc-library-close
+
+\ ---- 2. bin/leanforth convert: the text, its exit code.
+s" convert-a.lean" scratch-file 2constant lean-file
+s" convert-a.lf" scratch-file 2constant lf-file
+: put ( c-addr u -- ) lean-file w/o create-file throw >r r@ write-file throw r> close-file throw ;
+: set-options ( -- ) cli-options s" tests/convert/init.syntax.ndjson" cli-state opt-syntax 2!
+  slice cli-state opt-env 2! lean-file 0 cli-file! ;
+: run-text ( c-addr u -- code ) put set-options ['] cli-convert-run quiet ;
+: run-to ( c-addr u -- code ) put set-options lf-file cli-state opt-out 2! ['] cli-convert-run quiet ;
+create got 1024 chars allot
+: written ( -- c-addr u )
+  lf-file r/o open-file throw >r got 1024 r@ read-file throw r> close-file throw got swap ;
+s" theorem t (a b : Nat) : a + b = b + a := by exact Nat.add_comm a b" 2constant add-comm
+T{ add-comm run-to -> 0 }T
+T{ written s\" theorem t\n  Nat explicit: a Nat explicit: b\n  a b + b a + =\n:= by\n  a b Nat.add_comm by-exact\nend t\n" t= -> true }T
+T{ s" theorem t (h : 1 = 1) : 1 = 1 := by exact h.symm" run-to -> 0 }T
+T{ written s" h Eq.symm by-exact" search nip nip -> true }T
+\ One theorem not converted: a comment line in its place, exit 2.
+T{ s" theorem t : 1 = 1 := by decide theorem u : 1 = 1 := by rfl" run-to -> 2 }T
+T{ written s" \ not converted: t: a form with no row (Lean.Parser.Tactic.decide) at 1:24" search
+   nip nip -> true }T
+T{ add-comm run-text -> 0 }T
+\ --decl: the theorem named, or exit 4 when none is.
+T{ add-comm put set-options s" t" cli-state opt-decl 2! ' cli-convert-run quiet -> 0 }T
+T{ add-comm put set-options s" u" cli-state opt-decl 2! ' cli-convert-run quiet -> 4 }T
+\ Input it cannot read: a parse error, no syntax data, no library, a
+\ file that is not UTF-8, missing files, an -o it cannot write.
+T{ s" theorem t : 1 = := by rfl" run-text -> 4 }T
+T{ add-comm put cli-options lean-file 0 cli-file! ' cli-convert-run quiet -> 4 }T
+T{ add-comm put cli-options s" tests/convert/init.syntax.ndjson" cli-state opt-syntax 2!
+   lean-file 0 cli-file! ' cli-convert-run quiet -> 4 }T
+T{ s\" theorem t : 1 = 1 := by rfl \xff" run-text -> 4 }T
+T{ add-comm put set-options s" tests/convert/no-such.lean" 0 cli-file! ' cli-convert-run quiet -> 4 }T
+T{ add-comm put set-options s" tests/convert/no-such.ndjson" cli-state opt-syntax 2!
+   ' cli-convert-run quiet -> 4 }T
+T{ add-comm put set-options s" tests/convert/no-such.ndjson" cli-state opt-env 2!
+   ' cli-convert-run quiet 0= -> false }T
+T{ add-comm put set-options s" tests/convert/no-such/x.lf" cli-state opt-out 2! ' cli-convert-run quiet
+   0= -> false }T
+\ The command line's options: -o and --decl each take the next argument.
+T{ cli-options s" -o" ' cli-out-option quiet cli-state opt-out @ -> 0 }T
+
+bye
