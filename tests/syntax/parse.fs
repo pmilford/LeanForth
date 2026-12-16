@@ -58,6 +58,15 @@ T{ s" ⟨a, b,⟩" term s" (Mini.anon ⟨ (null a , b ,) ⟩)" t= -> true }T
 T{ s" [1, 2]" term s" (Mini.list [ (null (num 1) , (num 2)) ])" t= -> true }T
 T{ s" x.1" term s" (Lean.Parser.Term.proj x . (fieldIdx 1))" t= -> true }T
 T{ s" x.1?" term s" (Mini.quest (Lean.Parser.Term.proj x . (fieldIdx 1)) ?)" t= -> true }T
+\ A trailing parser needs its left side's precedence: app none after #g.
+T{ s" #g a b" term? -> false 5 }T
+T{ s" #g a b" term s" (Mini.low #g a)" t= -> true }T
+\ Of two candidates ending at one place the one without an error wins;
+\ a term parsed at one place at two precedences is kept apart.
+T{ s" #t a" term s" (Mini.tOk #t a)" t= -> true }T
+T{ s" #k a + b" term s" (Mini.kLow #k (Mini.add a + b))" t= -> true }T
+T{ s" #j a + b" term s" (Mini.jLow #j (Mini.add a + b))" t= -> true }T
+T{ s" #k a + b;" term s" (Mini.kLow #k (Mini.add a + b))" t= -> true }T
 T{ s" x.y?" term s" x.y?" t= -> true }T
 T{ s" «x»!" term s" (Mini.bang «x» !)" t= -> true }T
 T{ s" .a" term s" (Lean.Parser.Term.dotIdent . a)" t= -> true }T
@@ -167,6 +176,7 @@ T{ s\" #eval (a\n#eval b\n#eval (\n#eval c" true text -> outcome-invalid 2 }T
 T{ s" #eval" true text -> outcome-invalid 1 }T
 T{ s" ) ) #eval a" true text -> outcome-invalid 1 }T
 T{ s\" open Mini.Sc\n#eval ★" true text -> outcome-ok 0 }T
+T{ s\" \"#eval a\"\n#eval b" true text -> outcome-invalid 1 }T
 T{ s\" open scoped Mini.Sc\n#eval ★" true text -> outcome-ok 0 }T
 T{ s\" namespace Mini.Sc\n#eval ★\nend Mini.Sc\n#eval ★" true text -> outcome-invalid 1 }T
 T{ s\" section S\nopen Mini.Sc\nend S\n#eval ★" true text -> outcome-invalid 1 }T
@@ -183,6 +193,9 @@ T{ s\" theorem t : a := \"x\" #eval c" false shown
    s\" command 1:0\nnode Lean.Parser.Command.declaration\n  node null\n  node Lean.Parser.Command.theorem\n    atom \"theorem\" @0\n    ident \"t\" @8\n    atom \":\" @10\n    ident \"a\" @12\n    atom \":=\" @14\n    node str\n      atom \"\\\"x\\\"\" @17\n"
    t= -> true }T
 T{ s\" #eval (\n#eval a" false shown s\" error 1:7 unexpected token\n" t= -> true }T
+\ A token Lean does not know until its namespace is open; recovery skips
+\ a whole token (here a string with a command in it), as consumeInput.
+T{ s" #eval ★" false shown s\" error 1:6 token expected\n" t= -> true }T
 T{ s" #eval %%" false shown s\" error 1:6 stopped: unsupported\n" t= -> true }T
 T{ s\" a\tb" true shown s\" error 1:1 tabs are not allowed; please configure your editor to expand them\n" t= -> true }T
 [then]

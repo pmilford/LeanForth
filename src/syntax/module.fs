@@ -80,14 +80,15 @@ end-structure
   dup stx-kind sk-section = if md-section exit then dup stx-kind sk-end = if md-end exit then drop ;
 
 \ ---- Lean's parseCommand: whitespace, then the command category with the
-\ position saved; after an error, the first message kept (at the token
-\ Lean names, or just after the text before it), at least one character
-\ skipped, and the next try made unless the partial command has a place.
+\ position saved; after an error, the first message kept (where the parse
+\ stopped, or at an unexpected token, moved back over the whitespace
+\ before it as Lean's mkErrorMessage does), at least one token skipped,
+\ and the next try made unless the partial command has a place.
 : last-tail ( -- tok | -1 )
   size begin dup while 1- dup ps-stack slab-at @ stx-tail dup 0< 0= if nip exit then drop
   repeat drop -1 ;
 : msg-pos ( -- pos )
-  ps ps-tk @ dup 0< if drop pos@ then last-tail dup 0< if drop exit then
+  ps ps-tk @ dup 0< if drop pos@ exit then last-tail dup 0< if drop exit then
   dup stx-trail 2 pick = if stx-range nip nip else drop then ;
 : md-message ( -- )
   md md-msgs @ 0= if msg-pos md md-at ! ps ps-msg @ md md-msg ! then 1 md md-msgs +! ;

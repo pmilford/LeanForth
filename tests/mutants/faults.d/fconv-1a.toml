@@ -1,0 +1,174 @@
+# Planted faults of converter slice 1a (bin/leanforth parse, docs/user/PARSE.md): the
+# prefix table (src/lib/prefix-table.fs), the library words the parser added
+# (bits.fs u-order, bytes.fs utf8-count and counted-index, text-run.fs line-col),
+# the syntax data's reader (src/syntax/grammar.fs), the lexer, the parser's
+# combinators, longest match, Pratt loop, cache and nesting guard, and the command
+# loop (src/syntax/*.fs).
+
+[[fault]]
+id = "pt-longest-misses-longest"
+file = "src/lib/prefix-table.fs"
+old = '''  >r r@ pt-longest @ min begin dup while'''
+new = '''  >r r@ pt-longest @ 1- min begin dup while'''
+test = "$GFORTH tests/lib/prefix-table.fs"
+reason = "fconv-1a: the longest token is never matched, so <= reads as < (the header's example)"
+
+[[fault]]
+id = "pt-empty-token-added"
+file = "src/lib/prefix-table.fs"
+old = '''  2 pick 0= if 2drop 2drop outcome-invalid exit then'''
+new = '''  2 pick 0< if 2drop 2drop outcome-invalid exit then'''
+test = "$GFORTH tests/lib/prefix-table.fs"
+reason = "fconv-1a: the empty token is added instead of refused invalid"
+
+[[fault]]
+id = "pt-record-refusal-leaks"
+file = "src/lib/prefix-table.fs"
+old = '''  pt-records >r r@ slab-claim-one dup ok? 0= if nip pt-fail3 r> drop exit then'''
+new = '''  pt-records >r r@ slab-claim-one dup ok? 0= if pt-fail3 r> drop exit then'''
+test = "$GFORTH tests/lib/prefix-table.fs"
+reason = "fconv-1a: a refused record leaves a cell on the stack (the bug the heap sweep found)"
+
+[[fault]]
+id = "u-order-signed"
+file = "src/lib/bits.fs"
+old = ''': u-order ( u1 u2 -- n ) 2dup = if 2drop 0 exit then u< 2* 1+ ;'''
+new = ''': u-order ( u1 u2 -- n ) 2dup = if 2drop 0 exit then < 2* 1+ ;'''
+test = "$GFORTH tests/lib/bits.fs"
+reason = "fconv-1a: a number with the high bit set orders below 1"
+
+[[fault]]
+id = "utf8-count-ascii-only"
+file = "src/lib/bytes.fs"
+old = ''': utf8-count ( addr u -- n ) 0 -rot bounds ?do i c@ $c0 and $80 <> - loop ;'''
+new = ''': utf8-count ( addr u -- n ) 0 -rot bounds ?do i c@ $80 and $80 <> - loop ;'''
+test = "$GFORTH tests/lib/bytes.fs"
+reason = "fconv-1a: a multi-byte character is not counted"
+
+[[fault]]
+id = "counted-index-skips"
+file = "src/lib/bytes.fs"
+old = '''    dup count 2r@ compare 0= if drop 2r> 2drop true exit then counted-next swap 1+ swap'''
+new = '''    dup count 2r@ compare 0= if drop 2r> 2drop true exit then counted-next swap 2 + swap'''
+test = "$GFORTH tests/lib/bytes.fs"
+reason = "fconv-1a: the second entry is numbered 2"
+
+[[fault]]
+id = "line-col-bytes"
+file = "src/lib/text-run.fs"
+old = '''  tuck 1- swap slab-at @ rot over - >r rot + r> utf8-count ;'''
+new = '''  tuck 1- swap slab-at @ rot over - >r rot + r> nip ;'''
+test = "$GFORTH tests/lib/text-run.fs"
+reason = "fconv-1a: the column counts bytes, not characters (Lean's codepoint columns)"
+
+[[fault]]
+id = "gr-cat-refusal-leaks"
+file = "src/syntax/grammar.fs"
+old = '''  gr-cats slab-claim-one dup ok? 0= if nip nip nip exit then drop'''
+new = '''  gr-cats slab-claim-one dup ok? 0= if nip nip exit then drop'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a: a refused category record leaves a cell (the bug the heap sweep found)"
+
+[[fault]]
+id = "gr-scope-always-active"
+file = "src/syntax/grammar.fs"
+old = ''': gr-tok-on? ( i -- flag ) gr-toks slab-at 2@ nip dup 0< if drop true else gr-active? then ;'''
+new = ''': gr-tok-on? ( i -- flag ) gr-toks slab-at 2@ nip drop true ;'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a: a scoped token is a token before its namespace is open"
+
+[[fault]]
+id = "lx-ident-beats-token"
+file = "src/syntax/lexer.fs"
+old = '''  over 0> if 2 pick pos@ swap - 2 pick > 0= if lx-token exit then then'''
+new = '''  over 0> if 2 pick pos@ swap - 2 pick < if lx-token exit then then'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a: a keyword as long as the identifier (fun) reads as an identifier"
+
+[[fault]]
+id = "lx-tabs-allowed"
+file = "src/syntax/lexer.fs"
+old = '''  dup 9 = if drop c" tabs are not allowed; please configure your editor to expand them" fail true exit then'''
+new = '''  dup 9 = if drop false exit then'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a: a tab is whitespace instead of Lean's error"
+
+[[fault]]
+id = "parse-prec-unchecked"
+file = "src/syntax/parse.fs"
+old = ''': check-prec ( prec -- ) ps ps-prec @ < if prec-error then ;'''
+new = ''': check-prec ( prec -- ) drop ;'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a: a parser below the context's precedence runs, so a + b * c groups wrongly"
+
+[[fault]]
+id = "parse-lhs-unchecked"
+file = "src/syntax/parse.fs"
+old = ''': check-lhs ( prec -- ) ps ps-lhs @ > if prec-error then ;'''
+new = ''': check-lhs ( prec -- ) drop ;'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a: a trailing parser takes a left side of lower precedence"
+
+[[fault]]
+id = "lm-error-preferred"
+file = "src/syntax/parse.fs"
+old = '''  over lm lm-perr @ err? swap u-order ?dup if nip nip exit then'''
+new = '''  over lm lm-perr @ err? u-order ?dup if nip nip exit then'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a: of two candidates ending at one place the failed one wins (the BitVec bug the measure found)"
+
+[[fault]]
+id = "cache-key-no-prec"
+file = "src/syntax/parse.fs"
+old = '''  ps ps-key swap key, swap key, ps ps-prec @ key, ps ps-saved @ key, ps ps-forbid @ key,'''
+new = '''  ps ps-key swap key, swap key, 0 key, ps ps-saved @ key, ps ps-forbid @ key,'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a: a parse kept at one precedence is reused at another"
+
+[[fault]]
+id = "cache-never-hit"
+file = "src/syntax/parse.fs"
+old = '''  pos@ swap 2dup cache-key ps-memo memo-find ?dup if >r 2drop 2drop r> cache-hit exit then'''
+new = '''  pos@ swap 2dup cache-key ps-memo memo-find drop 0 ?dup if >r 2drop 2drop r> cache-hit exit then'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a: without Lean's cache nested parentheses take exponential time (the test times out)"
+
+[[fault]]
+id = "parse-depth-unbounded"
+file = "src/syntax/parse.fs"
+old = ''': too-deep? ( -- flag ) ps ps-depth @ parse-depth-most < 0= ;'''
+new = ''': too-deep? ( -- flag ) false ;'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a: nesting past the host's stacks is not stopped exhausted"
+
+[[fault]]
+id = "parse-runs-after-stop"
+file = "src/syntax/parse.fs"
+old = ''': run ( ip -- ) ps ps-stop @ if drop c" parse stopped" raise exit then dup gr-code@ execute ;'''
+new = ''': run ( ip -- ) dup gr-code@ execute ;'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a: parsers go on after a stop (a refused heap request), and a loop never ends"
+
+[[fault]]
+id = "md-header-error-not-recovering"
+file = "src/syntax/module.fs"
+old = '''  err? dup md md-recovering ! if md-message md-error-line then ;'''
+new = '''  err? if md-message md-error-line then ;'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a: after a header error the first command's error is reported again (Lean's recovering)"
+
+[[fault]]
+id = "md-consume-one-byte"
+file = "src/syntax/module.fs"
+old = '''  swap pos@ = if pos@ md-consume then true md md-recovering ! 0= ;'''
+new = '''  swap pos@ = if pos@ 1+ pos! then true md md-recovering ! 0= ;'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a: recovery skips a byte, not Lean's token, so a command starts inside one"
+
+[[fault]]
+id = "md-error-always-moved-back"
+file = "src/syntax/module.fs"
+old = '''  ps ps-tk @ dup 0< if drop pos@ exit then last-tail dup 0< if drop exit then'''
+new = '''  ps ps-tk @ dup 0< if drop pos@ then last-tail dup 0< if drop exit then'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a: an error with no unexpected token moves back over the whitespace before it (Lean moves only an unexpected token's)"

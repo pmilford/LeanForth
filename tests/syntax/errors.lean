@@ -21,6 +21,8 @@ theorem «weird name» : True := trivial
 
 theorem bad_char : 'ab' = 'a' := rfl
 
+theorem no_token : 1 = ¤ := rfl
+
 theorem unicode_ok (α : Type) (a : α) : a = a := rfl
 
 namespace Foo
