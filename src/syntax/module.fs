@@ -7,7 +7,11 @@
 \
 \ parse-text ( c-addr u all? -- outcome ) parses a text and prints every
 \ command (all? true) or its theorems: `command LINE:COL` and the tree, or
-\ `error LINE:COL message` for a command that has a parse error. The text
+\ `error LINE:COL message` for a command that has a parse error;
+\ parse-each ( c-addr u xt -- outcome ) runs xt ( stx -- ) on each theorem
+\ instead (the converter, convert/convert.fs), with parse-namespace ( --
+\ c-addr u ), the current namespace, and parse-opens ( -- addr n ), the
+\ n namespaces open (c-addr u each, as written), during the call. The text
 \ is first rewritten in place with LF for each CRLF, as Lean's
 \ mkInputContext does. ok when every command parsed; invalid when one had
 \ an error (parse-errors counts them); unsupported or full when the parse
@@ -37,10 +41,13 @@ begin-structure /md
   field: md-why                  \ why the parse stopped, a counted string, or 0
   field: md-opened               \ true: an `open` came before
   2 cells +field md-x  field: md-exact   \ the namespace an `open` names, md-scoped?'s
+  field: md-each                 \ xt ( stx -- ) run on each theorem
 end-structure
 /md context-record: md
 2 cells context-slab: md-scopes   \ per scope open: gr-scope-mark, md-ns's length
 1 chars context-slab: md-ns       \ the current namespace's text (Lean's currNamespace)
+2 cells context-slab: md-open-texts  \ the namespaces open: their text as written
+1 cells context-slab: md-open-marks  \ per scope open: md-open-texts' count
 64 context-walk2: md-walker        \ a tree, each node with its depth
 0 0 jw-size context-record: md-jw  \ atoms and identifiers as Lean's Json strings
 
@@ -86,8 +93,12 @@ end-structure
 \ name is X or ends with .X.
 : md-name ( stx -- c-addr u ) stx-range ps-text ;
 : md-activate ( c-addr u -- ) gr-name if gr-scope-open ?stop then ;
-: md-open-scope ( -- ) gr-scope-mark md-ns slab-count md-scopes slab-2push ?stop ;
-: md-close-scope ( -- ) md-scopes slab-2pop md-ns slab-cut gr-scope-cut ?stop ;
+: md-open-scope ( -- )
+  gr-scope-mark md-ns slab-count md-scopes slab-2push ?stop md-open-texts slab-count
+  md-open-marks slab-push ?stop ;
+: md-close-scope ( -- )
+  md-scopes slab-2pop md-ns slab-cut gr-scope-cut ?stop
+  md-open-marks slab-pop md-open-texts slab-cut ;
 : md-append ( c-addr u -- )
   dup md-ns slab-claim ok-then? if md-ns slab-at swap move else nip nip ps-stop! then ;
 : md-part ( c-addr u -- )
@@ -110,6 +121,7 @@ end-structure
   md md-opened @ if 2dup false md-scoped? else false then ;
 : md-stop ( stx why -- ) swap tok-pos md-refuse drop ;
 : md-open-ns ( ident -- )
+  dup md-name md-open-texts slab-2push ?stop
   dup md-name md-unresolved? if 2drop c" an open the syntax data cannot resolve" md-stop
   else rot drop md-activate then true md md-opened ! ;
 : md-idents ( stx -- ) \ each an identifier (the open parsers' many1 ident)
@@ -201,7 +213,7 @@ create md-scopers  ' sk-open , ' md-open , ' sk-namespace , ' md-namespace ,
   dup md-open-in? if c" open .. in a namespace with scoped syntax" md-stop exit then
   md md-msgs @ if drop md-error-line exit then
   dup declares? if c" the file declares syntax" md-stop exit then
-  dup theorem? md md-all @ or if md-command else drop then ;
+  dup theorem? md md-all @ or if md md-each @ execute else drop then ;
 : md-covered ( ident -- outcome )
   dup md-name gr-module? if drop outcome-ok exit then
   c" an import the syntax data does not cover" swap tok-pos md-refuse ;
@@ -217,14 +229,19 @@ create md-scopers  ' sk-open , ' md-open , ' sk-namespace , ' md-namespace ,
   err? dup md md-recovering ! ps ps-stop @ 0= and if md-message md-error-line then ;
 : md-reset ( all? -- )
   md md-all ! 0 md md-errors ! false md md-recovering ! 0 md md-why ! false md md-opened !
-  0 md-scopes slab-cut 0 md-ns slab-cut 0 gr-scope-cut ?stop
+  0 md-scopes slab-cut 0 md-ns slab-cut 0 md-open-texts slab-cut 0 md-open-marks slab-cut
+  0 gr-scope-cut ?stop ['] md-command md md-each !
   0 0 md-jw jw-init drop true md-jw jw-lean ! ;
 : md-outcome ( -- outcome )
   md md-msgs @ if md-error-line then ps ps-stop @ ?dup if md-stopped exit then
   md md-errors @ if outcome-invalid else outcome-ok then ;
-: parse-text ( c-addr u all? -- outcome )
-  md-reset crlf>lf ps-open dup ok? 0= if exit then drop md-header
+: md-run ( c-addr u -- outcome )
+  crlf>lf ps-open dup ok? 0= if exit then drop md-header
   begin md-next while dup md-show md-scopers md-dispatch repeat md-outcome ;
+: parse-text ( c-addr u all? -- outcome ) md-reset md-run ;
+: parse-each ( c-addr u xt -- outcome ) false md-reset md md-each ! md-run ;
+: parse-namespace ( -- c-addr u ) md-ns slab-data ;
+: parse-opens ( -- addr n ) md-open-texts slab-data ;
 : parse-errors ( -- n ) md md-errors @ ;
 : parse-stop ( -- outcome ) ps ps-stop @ ;
 

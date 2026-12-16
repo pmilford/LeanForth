@@ -1,0 +1,312 @@
+\ The converter's table (converter slice 1b; docs/user/CONVERT.md): one
+\ row per Lean form, in convert/convert.fs's texts, and the writers of the
+\ forms that need logic: binders and their closers, sorts and universes,
+\ the theorem, tactic blocks, have, intro, induction alternatives, simp's
+\ words. convert-text ( c-addr u -- outcome ) converts each theorem of a
+\ Lean text (rewritten in place, as syntax/module.fs's parse-each does) and
+\ gives parse-each's outcome: a theorem converted goes to the xt at cv
+\ cv-sink ( c-addr u -- ) as LeanForth text, one not converted is a comment
+\ line there and a line to the xt at cv cv-tell ( c-addr u -- ); cv
+\ cv-decl holds a full name to convert that theorem alone (0 0: all).
+\ convert-counts ( -- converted refused found ) after it. Untrusted.
+
+base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
+require ./convert.fs
+
+\ ---- Binders: a name each, its type written again before it ("_" when
+\ the text gives none), the binder's word after it; locals from then on.
+: cv-type-or-hole ( type -- ) ?dup if cv-write else s" _" cv-word then ;
+: cv-one-binder ( c-addr u type name -- c-addr u type )
+  over cv-type-or-hole 2>r 2dup r@ cv-name cv-pair 2r> over cv-bind ;
+: cv-binder-names ( c-addr u type names -- ) ['] cv-one-binder cv-each drop 2drop ;
+: cv-bracketed ( stx c-addr u -- ) rot dup 2 stx-get 1 stx-get swap 1 stx-get cv-binder-names ;
+: cv-explicit ( stx -- ) dup 3 stx-get cv-must-absent s" explicit:" cv-bracketed ;
+' cv-explicit writer: explicit
+:noname ( stx -- ) s" implicit:" cv-bracketed ; writer: implicit
+:noname ( stx -- ) s" strict-implicit:" cv-bracketed ; writer: strict
+:noname ( stx -- )
+  s" instance:" rot dup 2 stx-get swap 1 stx-get
+  dup cv-absent? if c" an instance binder without a name" cv-stop then cv-binder-names ;
+writer: instance
+:noname ( stx -- ) s" explicit:" rot dup 1 stx-get 1 stx-get swap 0 stx-get cv-binder-names ;
+writer: unbracketed
+:noname ( stx -- ) s" explicit:" rot dup 3 stx-get swap 1 stx-get cv-binder-names ;
+writer: bracketed
+\ A binder's closer once per local bound since from, which go then.
+: cv-closers ( from c-addr u -- )
+  rot dup >r cv-mark swap - 0 ?do 2dup cv-word loop 2drop r> cv-unmark ;
+: cv-simple-binder ( type name -- type ) >r s" explicit:" rot r> cv-one-binder nip nip ;
+: cv-binder-item ( type item -- type ) \ a name, (x : T), or a bracketed binder
+  dup s" Lean.Parser.Term.typeAscription" cv-kind?
+  if dup 3 stx-get cv-opt swap 1 stx-get cv-simple-binder drop exit then
+  dup cv-node? if dup s" Lean.Parser.Term.hole" cv-kind? 0= if cv-write exit then then
+  cv-simple-binder ;
+: cv-binding ( body binders type c-addr u -- )
+  cv-mark >r 2>r swap ['] cv-binder-item cv-each drop cv-write 2r> r> -rot cv-closers ;
+:noname ( stx -- ) dup 4 stx-get over 1 stx-get rot 2 stx-get 1 stx-get s" ∀" cv-binding ;
+writer: forall
+:noname ( stx -- ) dup 3 stx-get over 0 stx-get rot 1 stx-get 1 stx-get s" fun" cv-binding ;
+writer: fun
+:noname ( stx -- ) cv-mark >r dup 0 stx-get cv-write 2 stx-get cv-write r> s" ∀" cv-closers ;
+writer: dep-arrow
+:noname ( stx -- ) cv-mark >r dup 1 stx-get cv-write 3 stx-get cv-write r> s" ∃" cv-closers ;
+writer: exists
+\ ∃ x ∈ s, p and ∀ x ∈ s, p: the predicate about x (convert.fs's {x}),
+\ the body, the connective, then the closer.
+: cv-pred ( stx c-addr u -- from )
+  cv-mark >r 2>r 0 over 1 stx-get cv-simple-binder drop cv-mark 1- cv cv-bound !
+  dup 2 stx-get cv-write 4 stx-get cv-write 2r> cv-word r> ;
+:noname ( stx -- ) s" ∧" cv-pred s" ∃" cv-closers ; writer: exists-pred
+:noname ( stx -- ) s" →" cv-pred s" ∀" cv-closers ; writer: forall-pred
+
+\ ---- Numbers, sorts, universes.
+:noname ( stx -- )
+  0 stx-arg cv-text 2dup decimal-digits? over 10 < and 0=
+  if 2drop c" a number LeanForth does not read" cv-stop-here then cv-word ;
+writer: num
+: cv-sort ( stx c-addr u -- ) \ a level that is a universe name, then the word
+  rot 1 stx-get cv-opt ?dup if dup cv-ident? 0= if c" a universe level that is no name" cv-stop
+  then cv-text cv-word then cv-word ;
+:noname ( stx -- ) s" Type" cv-sort ; writer: type
+:noname ( stx -- ) s" Sort" cv-sort ; writer: sort
+2 cells context-slab: cv-univs   \ the theorem's universe names
+: cv-univ? ( c-addr u -- flag )
+  cv-univs slab-data 2* cells bounds ?do 2dup i 2@ compare 0=
+    if 2drop true unloop exit then 2 cells +loop 2drop false ;
+: cv-univ+ ( ident -- ) \ universe NAME, once a name
+  cv-name 2dup cv-univ? if 2drop exit then 2dup cv-univs slab-2push cv-room
+  cv-line s" universe" 2swap cv-pair ;
+: cv-universes ( stx -- ) \ the universe names the sorts under stx give
+  dup cv-node? 0= if drop exit then
+  dup s" Lean.Parser.Term.type" cv-kind? over s" Lean.Parser.Term.sort" cv-kind? or
+  if 1 stx-get cv-opt dup cv-ident? if cv-univ+ else drop then exit then
+  dup stx-args# 0 ?do dup i stx-arg recurse loop drop ;
+
+\ ---- The theorem: its name, universes, a line per binder group, the
+\ statement, := by and the tactics, end NAME.
+: cv-block ( seq -- ) 1 cv-deeper cv-write -1 cv-deeper ;
+: cv-proof ( stx -- )
+  dup s" Lean.Parser.Command.declValSimple" cv-kind? 0= if c" a value that is no := term" cv-stop
+  then dup 2 stx-get cv-must-absent dup 3 stx-get cv-must-absent 1 stx-get
+  dup s" Lean.Parser.Term.byTactic" cv-kind? 0= if c" a proof that is no tactic block" cv-stop then
+  cv-line s" :=" cv-word s" by" cv-word 1 stx-get cv-block ;
+: cv-sig-binder ( binder -- ) cv-line cv-write ;
+:noname ( stx -- )
+  dup 1 stx-get 0 stx-arg cv-name cv-line s" theorem" 2over cv-pair 1 cv-deeper
+  2 pick 1 stx-get 1 stx-get 1 stx-get ['] cv-univ+ cv-each
+  2 pick 2 stx-get dup cv-universes dup 0 stx-get ['] cv-sig-binder cv-each
+  1 stx-get cv-line cv-write -1 cv-deeper rot 3 stx-get cv-proof cv-line s" end" 2swap cv-pair ;
+writer: theorem
+
+\ ---- Tactics: a line each; the locals a block binds end with it.
+: cv-tactic ( stx -- ) dup cv-null? 0= if cv-line then cv-write ;
+:noname ( stx -- ) cv-mark >r 0 stx-get ['] cv-tactic cv-each r> cv-unmark ; writer: tactics
+:noname ( stx -- ) s" {" cv-word 1 stx-get cv-block cv-line s" }" cv-word ; writer: cdot
+: cv-intro-text ( stx -- c-addr u ) \ a name bound, or _
+  dup s" Lean.Parser.Term.hole" cv-kind? if drop s" _" exit then dup 0 cv-bind cv-name ;
+: cv-intro-one ( stx -- ) cv-intro-text cv-word ;
+:noname ( stx -- )
+  1 stx-get dup cv-parts case
+    0 of drop s" by-intro:" s" _" cv-pair endof
+    1 of 0 stx-get cv-intro-text s" by-intro:" 2swap cv-pair endof
+    drop s" by-intro[" cv-word ['] cv-intro-one cv-each s" ]" cv-word 0
+  endcase ;
+writer: intro
+:noname ( stx -- )
+  0 stx-arg dup cv-text s" rfl" compare if cv-intro-one else drop s" rfl" cv-word then ;
+writer: pat-name
+\ have NAME : T := by ... / := e, have NAME := e, have := e.
+: cv-have-id ( letId -- c-addr u ) \ its name; this when it has none
+  dup cv-opt dup 0= over s" hygieneInfo" cv-kind? or if 2drop s" this" exit then nip cv-name ;
+: cv-have-by ( c-addr u type value -- )
+  over 0= if c" a have by a tactic block without its type" cv-stop then
+  over cv-write 2over s" by-have-by:" 2swap cv-pair 1 stx-get cv-block
+  cv-line s" by-end" cv-word 0 cv-bind-text ;
+: cv-have-term ( c-addr u type value -- )
+  over cv-write? dup cv-whole 2>r 2dup s" this" compare 0= 2r@ drop 0= and
+  if s" by-have" cv-word else 2dup 2r@ drop if s" by-have:" else s" by-have:=" then 2swap cv-pair
+  then 2r> cv-bind-text ;
+:noname ( stx -- )
+  dup 1 stx-get cv-must-absent 2 stx-get 0 stx-get
+  dup s" Lean.Parser.Term.letIdDecl" cv-kind? 0= if c" a have that names no hypothesis" cv-stop
+  then dup 1 stx-get cv-must-absent dup 0 stx-get cv-have-id rot
+  dup 2 stx-get cv-opt dup if 1 stx-get then swap 4 stx-get
+  dup s" Lean.Parser.Term.byTactic" cv-kind? if cv-have-by else cv-have-term then ;
+writer: have
+\ induction t with | C names => tactics ... by-end.
+: cv-alt ( alt -- )
+  cv-mark >r cv-line s" |" cv-word dup 0 stx-get 0 cv-step
+  dup 1 stx-get dup 0 stx-get cv-must-absent 1 stx-get cv-name cv-word
+  2 stx-get ['] cv-intro-one cv-each s" =>" cv-word 1 stx-get 1 stx-get
+  dup s" Lean.Parser.Tactic.tacticSeq" cv-kind? 0= if c" an alternative that is no tactic block"
+    cv-stop then cv-block r> cv-unmark ;
+:noname ( stx -- )
+  dup 2 stx-get cv-must-absent dup 3 stx-get cv-must-absent
+  dup 1 stx-get 0 cv-step dup 0 stx-get cv-must-absent 1 stx-get cv-write
+  4 stx-get cv-opt ?dup 0= if s" by-induction" cv-word exit then
+  s" by-induction-with" cv-word dup 1 stx-get cv-must-absent 2 stx-get ['] cv-alt cv-each
+  cv-line s" by-end" cv-word ;
+writer: induction
+\ simp and simp_all: no brackets, brackets, or only; the location after.
+: cv-simp-like ( stx table -- )
+  over 1 stx-get cv-must-absent over 2 stx-get cv-must-absent
+  over 3 stx-get cv-absent? 0= 2 pick 4 stx-get dup cv-absent? if drop 0 then
+  tuck 0<> 1 and swap if drop 2 then dup >r rot texts-at cv-word
+  ?dup if 1 stx-get ['] cv-write cv-each then r> if s" ]" cv-word then 5 stx-get cv-write? ;
+texts-begin texts+ by-simp by-simp[ by-simp-only[
+texts-end constant cv-simps
+texts-begin texts+ by-simp-all by-simp-all[ by-simp-all-only[
+texts-end constant cv-simp-alls
+:noname ( stx -- ) cv-simps cv-simp-like ; writer: simp
+:noname ( stx -- ) cv-simp-alls cv-simp-like ; writer: simp-all
+
+\ ---- The rows. Terms: Lean's notations as the constants their macros
+\ give (Init/Prelude.lean, Init/Core.lean, Init/Notation.lean), in
+\ LeanForth's order, operands first.
+form: «term_+_» 0 2 +
+form: «term_-_» 0 2 -
+form: «term_*_» 0 2 *
+form: «term_/_» 0 2 /
+form: «term_%_» 0 2 %
+form: «term_^_» 0 2 ^
+form: «term_=_» 0 2 =
+form: «term_≠_» 0 2 ≠
+form: «term_≤_» 0 2 ≤
+form: «term_<_» 0 2 <
+form: «term_≥_» 0 2 ≥
+form: «term_>_» 0 2 >
+form: «term_∧_» 0 2 ∧
+form: «term_∨_» 0 2 ∨
+form: «term_↔_» 0 2 ↔
+form: «term¬_» 1 ¬
+form: «term_∣_» 0 2 ∣
+form: «term_++_» 0 2 HAppend.hAppend
+form: «term_×_» 0 2 Prod
+form: «term_∈_» 2 0 Membership.mem
+form: «term_∉_» 2 0 Membership.mem ¬
+form: «term_::_» 0 2 List.cons
+form: Lean.Parser.Term.arrow 0 2 →
+form: Lean.Parser.Term.app @app
+form: Lean.Parser.Term.paren 0- 1
+form: Lean.Parser.Term.typeAscription 0- 1 3/0 :
+form: Lean.Parser.Term.hole _
+form: Lean.Parser.Term.syntheticHole ?_
+form: Lean.Parser.Term.anonymousCtor << 1, >>
+form: Lean.Parser.Term.prop Prop
+form: Lean.Parser.Term.type @type
+form: Lean.Parser.Term.sort @sort
+form: num @num
+form: Lean.Parser.Term.forall @forall
+form: Lean.Parser.Term.depArrow @dep-arrow
+form: Lean.Parser.Term.fun 1
+form: Lean.Parser.Term.basicFun @fun
+form: «term∃_,_» @exists
+form: Lean.explicitBinders 0
+form: Lean.unbracketedExplicitBinders @unbracketed
+form: Lean.bracketedExplicitBinders @bracketed
+form: Lean.«term∃__,_» @exists-pred
+form: Lean.«term∀__,_» @forall-pred
+form: Lean.«binderPred∈_» 1 {x} Membership.mem
+form: Lean.«binderPred∉_» 1 {x} Membership.mem ¬
+form: Lean.«binderPred<_» {x} 1 <
+form: Lean.«binderPred≤_» {x} 1 ≤
+form: Lean.«binderPred>_» {x} 1 >
+form: Lean.«binderPred≥_» {x} 1 ≥
+form: Lean.«binderPred≠_» {x} 1 ≠
+form: Lean.Parser.Term.explicitBinder @explicit
+form: Lean.Parser.Term.implicitBinder @implicit
+form: Lean.Parser.Term.strictImplicitBinder @strict
+form: Lean.Parser.Term.instBinder @instance
+form: Lean.Parser.Term.typeSpec 1
+\ The constants heading a notation's type (for dot notation on a local).
+head: «term_=_» Eq
+head: «term_≠_» Ne
+head: «term_≤_» LE.le
+head: «term_<_» LT.lt
+head: «term_∧_» And
+head: «term_∨_» Or
+head: «term_↔_» Iff
+head: «term¬_» Not
+head: «term_×_» Prod
+\ The theorem.
+form: Lean.Parser.Command.declaration 0 1
+form: Lean.Parser.Command.declModifiers 0- 1? 2? 3? 4? 5? 6?
+form: Lean.Parser.Command.theorem @theorem
+\ Tactics.
+form: Lean.Parser.Tactic.tacticSeq 0
+form: Lean.Parser.Tactic.tacticSeq1Indented @tactics
+form: Lean.cdot @cdot
+form: Lean.Parser.Tactic.exact 1! by-exact
+form: Lean.Parser.Tactic.apply 1! by-apply
+form: Lean.Parser.Tactic.refine 1! by-refine
+form: Lean.Parser.Tactic.intro @intro
+form: Lean.Parser.Tactic.intros 1? by-intros
+form: Lean.Parser.Tactic.tacticHave__ @have
+form: Lean.Parser.Tactic.induction @induction
+form: Lean.Parser.Tactic.constructor 1? by-constructor
+form: Lean.Parser.Tactic.left 1? by-left
+form: Lean.Parser.Tactic.right 1? by-right
+form: Lean.Parser.Tactic.tacticRfl by-rfl
+form: Lean.Parser.Tactic.assumption by-assumption
+form: Lean.Parser.Tactic.contradiction by-contradiction
+form: Lean.Parser.Tactic.tacticExfalso by-exfalso
+form: Lean.Parser.Tactic.tacticTrivial by-trivial
+form: Lean.Parser.Tactic.skip by-skip
+form: Lean.Parser.Tactic.done by-done
+form: Lean.Parser.Tactic.substVars by-subst-vars
+form: Lean.Parser.Tactic.subst 1/0 by-subst
+form: Lean.Parser.Tactic.clear 1/0 by-clear
+form: Lean.Parser.Tactic.specialize 1 by-specialize
+form: Lean.Parser.Tactic.change 1 by-change 2?
+form: Lean.Parser.Tactic.rwSeq 1? by-rw[ 2 ] 3
+form: Lean.Parser.Tactic.rwa 1? by-rwa[ 2 ] 3
+form: Lean.Parser.Tactic.rwRuleSeq 1,
+form: Lean.Parser.Tactic.rwRule 1! 0=<-
+form: Lean.Parser.Tactic.location 1
+form: Lean.Parser.Tactic.locationHyp at[ 0# 1? ]
+form: Lean.Parser.Tactic.simp @simp
+form: Lean.Parser.Tactic.simpAll @simp-all
+form: Lean.Parser.Tactic.simpLemma 0? 2! 1=<-
+form: Lean.Parser.Tactic.dsimp 1? 2? 3? 4? by-dsimp 5
+form: Lean.Parser.Tactic.obtain 3/1/0! by-obtain[ 1 ] 2?
+form: Lean.Parser.Tactic.rintro by-rintro[ 1 ] 2?
+form: Lean.Parser.Tactic.rintroPat.one 0
+form: Lean.Parser.Tactic.rcasesPatMed 0/0
+form: Lean.Parser.Tactic.rcasesPatLo 0 1?
+form: Lean.Parser.Tactic.rcasesPat.tuple << 1, >>
+form: Lean.Parser.Tactic.rcasesPat.one @pat-name
+form: Lean.Parser.Tactic.rcasesPat.clear -
+form: Lean.Parser.Tactic.rcasesPat.ignore _
+form: Lean.Parser.Tactic.rcasesPat.paren 1
+
+\ ---- A theorem: converted whole into cv-out and given to the sink, or
+\ not, and a comment line says why.
+' cv-app writer: app
+: cv-start ( -- )
+  0 cv-out slab-cut 0 cv-locals slab-cut 0 cv-argv slab-cut 0 cv-univs slab-cut
+  0 cv-names-back 0 cv cv-indent ! 0 lf-pf-column ! ;
+: cv-full-name ( cmd -- c-addr u ) 1 stx-arg 1 stx-arg 0 stx-arg cv-text parse-namespace 2swap cv-join ;
+: cv-wanted? ( c-addr u -- flag ) cv cv-decl 2@ dup if compare 0= else 2drop 2drop true then ;
+: cv-namespaced ( c-addr u -- ) dup if cv-line 2swap cv-pair else 2drop 2drop then ;
+: cv-convert ( cmd -- )
+  dup cv-full-name cv-wanted? 0= if drop exit then 1 cv cv-found +! cv-start
+  s" namespace" parse-namespace cv-namespaced cv-write s" end" parse-namespace cv-namespaced
+  cv-line cv-out slab-data cv cv-sink @ execute 1 cv cv-done +! ;
+: cv-at-kind ( stx -- ) \ the form, or the token, where the theorem stopped
+  s"  (" cv-put dup cv-node? if cv-kind cv-put else dup cv-ident?
+    if s" identifier " else s" token " then cv-put cv-text cv-put then s" )" cv-put ;
+: cv-at-pos ( stx -- ) s"  at " cv-put stx-range drop ps-line-col swap u>decimal cv-put
+  s" :" cv-put u>decimal cv-put ;
+: cv-refusal ( cmd -- )
+  0 cv-out slab-cut s" \ not converted: " cv-put 0 cv-names-back cv-full-name cv-put s" : " cv-put
+  cv cv-why @ count cv-put cv cv-at @ ?dup if dup cv-at-kind cv-at-pos then
+  cv-out slab-data 2 /string cv cv-tell @ execute s\" \n" cv-put
+  cv-out slab-data cv cv-sink @ execute 1 cv cv-refused +! ;
+: cv-theorem-cmd ( cmd -- )
+  dup ['] cv-convert catch ?dup if dup cv-throw <> if throw then 2drop cv-refusal else drop then ;
+: convert-text ( c-addr u -- outcome )
+  0 cv cv-done ! 0 cv cv-refused ! 0 cv cv-found ! lf-print-settings 2>r ['] cv-put 0 lf-print-setup
+  ['] cv-theorem-cmd ['] parse-each catch 2r> lf-print-setup throw ;
+: convert-counts ( -- converted refused found ) cv cv-done @ cv cv-refused @ cv cv-found @ ;
+
+base !   \ the BASE this file was loaded with

@@ -18,3 +18,5 @@ require ../cli/leanforth.fs
 require ../cli/leanforth-text.fs
 require ./syntax.fs
 require ../cli/leanforth-parse.fs
+require ./convert.fs
+require ../cli/leanforth-convert.fs

@@ -1,0 +1,98 @@
+\ The command line's convert (converter slice 1b; docs/user/CONVERT.md):
+\ convert --syntax DATA (--env EXPORT | --snapshot SNAP) [--elab-data ELAB]
+\ [-o FILE.lf] [--decl NAME] FILE.lean writes each theorem of the Lean file
+\ as LeanForth text (convert/forms.fs), to FILE.lf or stdout; the library
+\ names the constants and counts their arguments, as the natural reader
+\ does (cli/check-lf.fs's lfc-arity and lfc-full). Exit 0 when every
+\ theorem converted, 2 when one did not (each is a comment line in the
+\ text and a line on stderr), 4 at input it cannot read or a parse error,
+\ or when --decl names no theorem, 3 when memory runs out. Sets
+\ cli/leanforth.fs's deferred cli-convert-run; loaded by src/load/cli.fs.
+\ Untrusted: the text is checked by `leanforth check`, by the kernel.
+require ../lib/lib.fs
+require ../lib/outcome.fs
+require ./leanforth.fs
+require ./check-lf.fs
+require ./leanforth-parse.fs
+require ../convert/forms.fs
+base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
+
+\ ---- The library's answers (convert/convert.fs's deferred words): a full
+\ name's declaration, its explicit binders, and the head of a binder's
+\ type, read from the stage's tier (core/compact-exprs.fs).
+: cvl-name ( c-addr u -- n ) ['] lfa-intern catch if 2drop -1 else lfc-name then ;
+: cvl-decl ( c-addr u -- d true | false ) cvl-name lfc-decl ;
+:noname ( c-addr u -- n true | false ) cvl-decl if lfc-count true else false then ;
+is cv-arity
+:noname ( c-addr u -- n true | false ) cvl-decl if lfc-all true else false then ;
+is cv-arity-all
+: cvl-head ( e -- n ) lfc-head dup lfc-tag tag-const = if lfc-tier expr-a@ else drop -1 then ;
+: cvl-domain ( e -- n ) lfc-tier expr-a@ cvl-head ;
+: cvl-explicit? ( e -- flag ) lfc-tag tag-pi = ;
+: cvl-next ( e -- e' ) lfc-tier expr-b@ ;
+\ The place of the first explicit binder whose type's head is tier name n.
+: cvl-place ( n e -- k true | false )
+  0 swap begin dup lfc-tier expr-pi? while dup cvl-explicit?
+    if dup cvl-domain 3 pick = if drop nip true exit then swap 1+ swap then cvl-next
+  repeat drop 2drop false ;
+:noname ( f-addr f-u t-addr t-u -- k true | false )
+  cvl-name >r cvl-decl if ck-stage staged-type@ r> swap cvl-place else r> drop false then ;
+is cv-self
+: cvl-default? ( n -- flag ) dup s" optParam" cvl-name = swap s" autoParam" cvl-name = or ;
+\ An explicit binder from the k-th on whose type is optParam or autoParam.
+: cvl-defaults ( k e -- flag )
+  begin dup lfc-tier expr-pi? while dup cvl-explicit?
+    if over if swap 1- swap else dup cvl-domain cvl-default? if 2drop true exit then then then
+    cvl-next repeat 2drop false ;
+:noname ( c-addr u k -- flag )
+  >r cvl-decl if ck-stage staged-type@ r> swap cvl-defaults else r> drop false then ;
+is cv-default?
+\ The text of tier name n (string parts only), built in convert's names.
+: cvl-spell ( n -- c-addr u )
+  dup 0= if drop 0 0 exit then
+  dup lfc-tier name-tag@ tag-name-str <> if drop c" a name with a number part" cv-stop-here then
+  dup lfc-tier name-prefix@ recurse cv-keep rot lfc-tier name-text@ cv-join ;
+:noname ( c-addr u -- c-addr' u' true | false )
+  cvl-decl 0= if false exit then ck-stage staged-type@ lfc-tier expr-pi-end cvl-head
+  dup 0< if drop false else cvl-spell true then ;
+is cv-result
+
+\ ---- The run: the syntax data, the library, the file, the text.
+: cli-convert-snapshot ( -- outcome )
+  cli-snapshot? 0= if outcome-ok exit then
+  cli-layers cli-state opt-snapshot 2@ cli-asked-fuel ck-snapshot-import ;
+: cli-convert-library ( -- outcome )
+  lfc-fresh cli-library-file lfc-env! cli-elab-file lfc-elab-file!
+  cli-convert-snapshot dup ok? if drop cli-checked? lfc-library-ready then ;
+: cli-convert-put ( c-addr u -- ) cli-state run-convert-fid @ write-file throw ;
+: cli-convert-tell ( c-addr u -- ) stderr write-line throw ;
+: cli-convert-sink ( -- outcome ) \ -o FILE, or stdout
+  cli-state opt-out 2@ dup 0= if 2drop ['] type cv cv-sink ! outcome-ok exit then
+  w/o create-file if drop outcome-full exit then cli-state run-convert-fid !
+  ['] cli-convert-put cv cv-sink ! outcome-ok ;
+: cli-convert-close ( -- )
+  cli-state opt-out @ if cli-state run-convert-fid @ close-file drop then ;
+: cli-converted ( outcome -- code ) \ the exit status
+  dup ok? 0= if outcome>code exit then drop convert-counts
+  cli-state opt-decl @ if dup 0= if ." error: no theorem named " cli-state opt-decl 2@ type cr
+    2drop drop exit-malformed exit then then drop nip if exit-undecided else exit-accepted then ;
+: cli-convert-text ( c-addr u -- code )
+  2dup utf8-valid? 0= if 2drop ." error: the Lean file is not UTF-8" cr exit-malformed exit then
+  cli-convert-sink dup ok? 0= if nip nip ." error: cannot write the text" cr outcome>code exit then
+  drop ['] cli-convert-tell cv cv-tell ! cli-state opt-decl 2@ cv cv-decl 2!
+  convert-text cli-convert-close cli-converted ;
+: cli-convert-file ( -- code )
+  0 cli-file text-file-whole dup ok? 0= if nip nip cli-lean-unread exit then
+  drop over >r cli-convert-text r> free drop ;
+: cli-convert-ready ( -- code ) \ the library read, the syntax data next
+  cli-convert-library dup ok? 0= if ." error: cannot read the library" cr outcome>code exit then
+  drop cli-syntax-file grammar-read dup ok? if drop cli-convert-file else cli-syntax-unread then
+  grammar-free ;
+:noname ( -- code )
+  cli-syntax-file nip 0= if ." error: convert needs --syntax DATA" cr exit-malformed exit then
+  cli-library-file nip 0= cli-snapshot? 0= and
+  if ." error: convert needs --env EXPORT or --snapshot SNAP" cr exit-malformed exit then
+  cli-convert-ready ;
+is cli-convert-run
+
+base !   \ the BASE this file was loaded with

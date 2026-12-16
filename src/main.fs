@@ -35,6 +35,10 @@ require ./load/front.fs
 \ trees, read with the syntax data pinned Lean exports.
 require ./load/syntax.fs
 
+\ The converter of Lean source to LeanForth text (src/load/convert.fs;
+\ untrusted): one row per Lean form over the parser's trees.
+require ./load/convert.fs
+
 \ The command line (src/load/cli.fs): check, replay, print, count,
 \ reexport, parse, version, capabilities, and the check of LeanForth text. The
 \ command line of exports and snapshots alone, without the front end, is
