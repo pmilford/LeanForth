@@ -1,0 +1,14 @@
+\ Lean (pinned 4.35.0, Init): theorem case_coe_outparam (n : outParam Nat) (f : Option Nat → Nat) : f n = f (some n) := by rfl
+\ (batch 14, review M1: n's type outParam Nat is an application, which isTypeApp?'s whnfR
+\ unfolds to Nat, no type application, so Lean's coerceMonadLift? gives none at once and the
+\ CoeT search's optionCoe gives @Option.some (outParam Nat) n; rfl closes f ↑n = f (some n).
+\ Without the reduction the monad lift's 131. Without format 4.4's coe_decl tags: 131, not
+\ supported yet.)
+\ Needs: coe
+\ Expect: accepted
+theorem case_coe_outparam
+  Nat outParam explicit: n  Nat Option Nat -> explicit: f
+  n f n Option.some f =
+:= by
+  by-rfl
+end case_coe_outparam

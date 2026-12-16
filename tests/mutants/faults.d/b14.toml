@@ -45,3 +45,28 @@ old = '''  if lf-meta-is-prop else drop true outcome-ok then ;'''
 new = '''  drop drop true outcome-ok ;'''
 test = "$GFORTH tests/front/coe.fs"
 reason = "a type application from another (Option Nat to Option Int) searched as if coerceMonadLift? gave none: Lean's monad lift (coeM), not ported, answered by the search"
+
+# ---- fix round of batch 14 (review M1, M2, L2)
+[[fault]]
+id = "b14-coe-type-app-unreduced"
+file = "src/front/coerce.fs"
+old = '''  lf-meta-whnf-r ok-then? if lf-meta-app? outcome-ok else false swap then ;'''
+new = '''  lf-meta-app? outcome-ok ;'''
+test = "$GFORTH tests/front/coe.fs"
+reason = "review M1: isTypeApp? without its whnfR: e of type outParam Nat (an application that reduces to Nat) taken for a type application, 131 where Lean's coerceMonadLift? gives none and the search finds @Option.some (outParam Nat) e"
+
+[[fault]]
+id = "b14-coe-unlifted-failure-dropped"
+file = "src/front/coerce.fs"
+old = '''  swap co-type-app? ok-then? 0= if nip false swap exit then'''
+new = '''  swap co-type-app? ok-then? 0= if 2drop true outcome-ok exit then'''
+test = "$GFORTH tests/front/coe.fs"
+reason = "review L2: a refused whnfR of e's type read as no type application: the CoeT search runs where the refusal must be passed on (full)"
+
+[[fault]]
+id = "b14-arg-2-last"
+file = "src/front/meta-spine.fs"
+old = ''': lf-meta-arg-2 ( f·a·b -- a ) lf-term-first@ lf-term-second@ ;'''
+new = ''': lf-meta-arg-2 ( f·a·b -- a ) lf-term-second@ ;'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "review M2: the last argument for the one before it (CoeT.coe's coerced term, an offset's base, a calc step's left side)"

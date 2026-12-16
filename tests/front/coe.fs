@@ -13,6 +13,9 @@
 \    unfolded), by mkCoe, by ensureHasType and by its resumption; texts
 \    through binop% and an argument; Nat.zero against Option Nat (batch
 \    14: coerceMonadLift?'s early return), @Option.some Nat Nat.zero;
+\    e of type outParam Nat against Option Nat, its type reduced first
+\    (isTypeApp?'s whnfR: Nat, no type application), @Option.some
+\    (outParam Nat) e;
 \ 2. refused: Nat against Bool and Bool against Option Nat (the search
 \    finds none: Lean's type mismatch, 221), a pi and a type application
 \    from another (131: coerceToFunction? and the monad lift, not ported);
@@ -22,7 +25,8 @@
 \    against Int: Lean's "coerced expression has wrong type"; 131 here);
 \    lf-menv-coe-decl? of no declaration;
 \ 5. resources: the term store full at each request in turn, each heap
-\    allocation refused in turn: full or Lean's term, never another one;
+\    allocation refused in turn: full or Lean's term, never another one
+\    (a refused reduction of e's type passed on, never the search alone);
 \ 6. stack effects (every T{ }T checks the depth); the data's format
 \    put back after test 3.
 include ../support/heap-watch.fs
@@ -70,6 +74,15 @@ T{ zero nat lf-elab-ensure swap zero same? -> outcome-ok true }T
 : some-zero ( -- t ) 0 0 u! s" Option.some" 1 cst nat app zero app ;
 T{ lf-elab-reset zero option-nat lf-elab-coe swap some-zero same? -> outcome-ok true }T
 T{ lf-elab-reset zero option-nat lf-elab-ensure swap some-zero same? -> outcome-ok true }T
+\ e's type reduced first (isTypeApp?'s whnfR, review M1 of batch 14):
+\ @id.{1} (outParam.{1} Nat) Nat.zero, of type outParam Nat, an
+\ application whose whnfR is Nat, against Option Nat: the search's
+\ @Option.some (outParam Nat) e, as pinned Lean's (simp-init-cases/
+\ coe_outparam.lf); without the reduction, the monad lift's 131.
+: out-nat ( -- t ) level1 0 u! s" outParam" 1 cst nat app ;
+: id-out ( -- t ) out-nat level1 0 u! s" id" 1 cst swap app zero app ;
+: some-out ( -- t ) 0 0 u! s" Option.some" 1 cst out-nat app id-out app ;
+T{ lf-elab-reset id-out option-nat lf-elab-coe swap some-out same? -> outcome-ok true }T
 \ hasCoe (Extra.lean:232-240): the search from Nat to Int on a fresh local.
 T{ nat int lf-coe-has -> true outcome-ok }T
 \ The resumption of a postponed coercion: ?c : Int and Nat.zero, no longer
@@ -212,7 +225,10 @@ T{ zero ' o-pass room-sweep swept? -> true }T
 T{ zero ' o-pass heap-sweep swept? -> true }T
 \ e's type refused on the way: @id.{1} ((fun x => Option x) Nat) Nat.zero
 \ against Option Int, its type's whnfR (isTypeApp?, a beta step) with the
-\ store full at each request in turn: full, or the monad lift's 131.
+\ store full at each request in turn, then each heap allocation refused
+\ in turn, the later ones granted: full, or the monad lift's 131, never
+\ the search that a refused reduction read as none would run (review L2
+\ of batch 14).
 : redex ( -- t )
   level1 lf-term-symbolic-sort drop 0 0 u! s" Option" 1 cst 0 lf-term-bvar drop app
   lf-term-lam drop nat app ;
@@ -220,6 +236,7 @@ T{ zero ' o-pass heap-sweep swept? -> true }T
 option-int constant oi-to
 : oi-pass ( e -- e' outcome ) oi-to lf-elab-coe lf-elab-error-reset ;
 T{ id-redex ' oi-pass room-sweep swept? -> true }T
+T{ id-redex ' oi-pass heap-sweep swept? -> true }T
 T{ depth -> 0 }T
 cr .( coe.fs: all tests passed) cr
 bye

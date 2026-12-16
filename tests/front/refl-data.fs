@@ -97,14 +97,16 @@ T{ lt-redex rfl-code lf-author-code -> lf-author-throw 529 }T
 \ (the test's locals have no user names: fa prints as [anonymous]✝²)
 T{ s" ⊢ [anonymous]✝² < [anonymous]✝²" detail-has? -> true }T
 lf-tac-forget
-\ Each 93 names its cause in the detail (review of batch 12, L3).
+\ Each 93 names its cause in the detail (review of batch 12, L3), on a
+\ line of its own before the goal (review L1 of batch 14).
 T{ le-self rfl-code lf-author-code -> lf-author-throw 93 }T
-T{ s" the cause: a @[refl] lemma, whose application is not ported" detail-has? -> true }T
+T{ s\" the cause: a @[refl] lemma, whose application is not ported\n" detail-has? -> true }T
 lf-tac-forget
 \ Data of an older format, or none: unsupported, never "no lemma".
 : older ( -- level ) elab elab-level @ 3 elab elab-level ! ;
 T{ older le-self rfl-code lf-author-code rot elab elab-level ! -> lf-author-throw 93 }T
-T{ s" the cause: elaboration data older than format 4.4" detail-has? -> true }T
+T{ s\" the cause: elaboration data older than format 4.4, no @[refl] table\n" detail-has?
+   -> true }T
 lf-tac-forget
 T{ elab-reset le-rel lf-refl-match rot drop lf-refl-count -> 0 outcome-unsupported 0 }T
 bye

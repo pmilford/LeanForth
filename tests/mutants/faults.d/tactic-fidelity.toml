@@ -232,8 +232,8 @@ reason = "review tactic-fidelity L1 (its r1): a relation of one argument read fo
 [[fault]]
 id = "tf-args2-swapped"
 file = "src/front/meta-spine.fs"
-old = ''': lf-meta-args2 ( term -- a b ) dup lf-term-first@ lf-term-second@ swap lf-term-second@ ;'''
-new = ''': lf-meta-args2 ( term -- a b ) dup lf-term-second@ swap lf-term-first@ lf-term-second@ ;'''
+old = ''': lf-meta-args2 ( term -- a b ) dup lf-meta-arg-2 swap lf-term-second@ ;'''
+new = ''': lf-meta-args2 ( term -- a b ) dup lf-term-second@ swap lf-meta-arg-2 ;'''
 test = "$GFORTH tests/front/tactic-lib.fs"
 reason = "review tactic-fidelity B1: the last two arguments given in the wrong order (an equation's sides, a sum's summands swapped)"
 

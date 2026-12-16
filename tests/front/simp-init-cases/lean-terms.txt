@@ -84,3 +84,5 @@ case_coe_option type (pi d (app Option.{0} Nat.{}) (pi d Nat.{} (pi d (app (app 
 case_coe_option value (lam (app Option.{0} Nat.{}) (lam Nat.{} (lam (app (app (app Eq.{1} (app Option.{0} Nat.{})) #1) (app (app Option.some.{0} Nat.{}) #0)) #0)))
 case_coe_option_rfl type (pi d Nat.{} (app (app (app Eq.{1} (app Option.{0} Nat.{})) (app (app Option.some.{0} Nat.{}) #0)) (app (app Option.some.{0} Nat.{}) #0)))
 case_coe_option_rfl value (lam Nat.{} (app (app Eq.refl.{1} (app Option.{0} Nat.{})) (app (app Option.some.{0} Nat.{}) #0)))
+case_coe_outparam type (pi d (app outParam.{1} Nat.{}) (pi d (pi d (app Option.{0} Nat.{}) Nat.{}) (app (app (app Eq.{1} Nat.{}) (app #0 (app (app Option.some.{0} (app outParam.{1} Nat.{})) #1))) (app #0 (app (app Option.some.{0} Nat.{}) #1)))))
+case_coe_outparam value (lam Nat.{} (lam (pi (app Option.{0} Nat.{}) Nat.{}) (app (app Eq.refl.{1} Nat.{}) (app #0 (app (app Option.some.{0} (app outParam.{1} Nat.{})) #1)))))

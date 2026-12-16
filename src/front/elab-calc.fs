@@ -80,7 +80,7 @@ require ./tactic-api.fs
 
 \ ---- getCalcRelation?: r a b of r a b.
 : lf-calc-rhs ( e -- b ) lf-term-second@ ;
-: lf-calc-lhs ( e -- a ) lf-term-first@ lf-term-second@ ;
+: lf-calc-lhs ( e -- a ) lf-meta-arg-2 ;
 : lf-calc-rel ( e -- r ) lf-term-first@ lf-term-first@ ;
 : lf-calc-rel? ( e -- flag ) lf-meta-args# 1 > ;
 : ecl-parts ( e -- r a b ) dup lf-calc-rel swap lf-meta-args2 ;

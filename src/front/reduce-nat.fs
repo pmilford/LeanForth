@@ -54,10 +54,9 @@ require ./term-find.fs
 : rn-succ ( e -- a b i true | false )
   dup lf-meta-head-name 0= if drop false exit then
   lf-nat-succ-name? if lf-term-second@ 0 lf-meta-nat-succ true else drop false then ;
-: rn-args ( e -- a b ) dup lf-term-first@ lf-term-second@ swap lf-term-second@ ;
 : rn-binary ( e -- a b i true | false )
   dup lf-meta-head-name 0= if drop false exit then
-  lf-nat-op dup 0< if 2drop false exit then >r rn-args r> true ;
+  lf-nat-op dup 0< if 2drop false exit then >r lf-meta-args2 r> true ;
 : lf-meta-nat-op? ( e -- a b i true | false )
   dup lf-meta-args# dup 1 = if drop rn-succ exit then
   2 = if rn-binary else drop false then ;

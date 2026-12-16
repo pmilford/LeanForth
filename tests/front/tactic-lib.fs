@@ -718,6 +718,10 @@ lf-tac-forget
 T{ fr fs lf-mk-eq dup lf-meta-app2? swap lf-meta-args2 succ-r lf-meta-app2? nat lf-meta-app2?
    -> true fr fs false false }T
 T{ s" Nat.add" lf-mk-const0 fr lf-mk-app fs lf-mk-app lf-meta-args2 -> fr fs }T
+\ lf-meta-arg-2 (review M2 of batch 14): the argument before the last, a
+\ of f a b and of f x a b.
+T{ s" Nat.add" lf-mk-const0 fr lf-mk-app fs lf-mk-app lf-meta-arg-2 fr fs lf-mk-eq lf-meta-arg-2
+   -> fr fr }T
 \ Equal sides of a relation other than Eq (no slice goal reaches it after
 \ eq_refl's failure): Lean's @[refl] lemmas, not ported, 93, the frame freed.
 : other-rel ( t -- ) mrf mrf-eq ! mrf-eq-closed ;

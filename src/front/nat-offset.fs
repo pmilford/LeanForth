@@ -273,7 +273,7 @@ constant no-calcs
 \ The layer's inner term (Nat.succ's argument, a sum's first summand)
 \ and k + v; unsupported past a cell.
 : no-inner ( e -- a )
-  dup lf-meta-succ? if 0 1 lf-meta-nth-arg else lf-meta-args2 drop then ;
+  dup lf-meta-succ? if 0 1 lf-meta-nth-arg else lf-meta-arg-2 then ;
 : no-more ( e k v -- a k' code outcome )
   u+? if swap no-inner swap lf-off-more outcome-ok
   else 0 outcome-unsupported no-lost then ;

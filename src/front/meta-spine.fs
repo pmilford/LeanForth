@@ -8,6 +8,9 @@
 \ - lf-meta-args2 ( term -- a b ): the last two arguments of such an
 \   application, unchecked (the caller has tested lf-meta-app2? or a
 \   head of known arity): an equation's sides, a sum's summands.
+\   lf-meta-arg-2 ( f·a·b -- a ): the first of them alone, the argument
+\   before the last (Lean's appFn!.appArg!): CoeT.coe's coerced term, an
+\   offset's base, a calc step's left side.
 \ - lf-meta-spine ( term slab -- head outcome ): the arguments of
 \   f a1 .. an into the slab, emptied first, an first; the head f. A
 \   refused cell gives -1 and full.
@@ -101,7 +104,8 @@ require ../core/let-terms.fs
 : lf-meta-app? ( term -- flag ) lf-term-tag@ lf-tag-app = ;
 : lf-meta-app2? ( term -- flag )
   dup lf-meta-app? if lf-term-first@ lf-meta-app? else drop false then ;
-: lf-meta-args2 ( term -- a b ) dup lf-term-first@ lf-term-second@ swap lf-term-second@ ;
+: lf-meta-arg-2 ( f·a·b -- a ) lf-term-first@ lf-term-second@ ;
+: lf-meta-args2 ( term -- a b ) dup lf-meta-arg-2 swap lf-term-second@ ;
 \ The head of an application spine, down the first parts (Lean's
 \ Expr.getAppFn); a term that is no application is its own head.
 : lf-meta-app-head ( term -- head ) begin dup lf-meta-app? while lf-term-first@ repeat ;

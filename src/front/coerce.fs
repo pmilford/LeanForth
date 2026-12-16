@@ -35,10 +35,10 @@
 \   mkCoe: Lean's coerce? (Meta/Coe.lean:259-278) is the CoeT search of
 \   e itself when expected's whnfR is neither a pi (no coerceToFunction?)
 \   nor an application (isTypeApp? none, so no coerceMonadLift?), or is an
-\   application when e's type's whnfR is none (coerceMonadLift?'s second
-\   isTypeApp? none: Nat to Option Nat, batch 14) or when it is a
-\   proposition (m α : Prop is no monad's); its some is the
-\   expansion, e' in e's place; its none is Lean's type mismatch, code
+\   application when e's type's whnfR is no application (coerceMonadLift?'s
+\   second isTypeApp? none: Nat to Option Nat, batch 14) or when the
+\   expected type is a proposition (m α : Prop is no monad's); its some is
+\   the expansion, e' in e's place; its none is Lean's type mismatch, code
 \   (rejected). Its undef (TermElabM.lean:1308-1311) is a postponed
 \   coercion: a new synthetic opaque metavariable of the expected type,
 \   registered pending with e and code (elab-pending.fs's
@@ -95,10 +95,9 @@ require ./elab-pending.fs
 : co-pre ( e -- e' step ) dup co-decl? if co-unfolded else lf-tf-continue then ;
 : co-transform ( e -- e' ) ['] co-pre ['] lf-tf-post-none lf-meta-transform-all ;
 : co-checked ( e' to -- e' ) over lf-infer! swap lf-defeq! 0= if co-unported then ;
-: co-arg-2 ( f·a·b -- a ) lf-meta-args2 drop ;   \ the argument before the last
 \ The expansion of coe, @CoeT.coe from e to inst, to its type checked.
 : co-expand ( coe -- e' )
-  dup co-arg-2 swap ['] co-transform lf-tr-instances lf-meta-at
+  dup lf-meta-arg-2 swap ['] co-transform lf-tr-instances lf-meta-at
   swap co-checked ;
 
 \ ---- The CoeT search.
@@ -116,7 +115,7 @@ require ./elab-pending.fs
 \ The search's some expanded (data older than 4.4: 131); none and undef
 \ give P's x itself.
 : co-some ( P inst code -- e' code )
-  dup lf-synth-some <> if nip swap co-arg-2 swap exit then
+  dup lf-synth-some <> if nip swap lf-meta-arg-2 swap exit then
   drop 4 elab-format-at? 0= if co-unported then co-coe co-expand lf-synth-some ;
 : co-synth ( to c' x -- e' code outcome )
   lf-mk-app swap lf-mk-app dup lf-try-synth
@@ -138,8 +137,9 @@ require ./elab-pending.fs
 \ isTypeApp? (Meta/Coe.lean:128-132): t's whnfR an application.
 : co-type-app? ( t -- flag outcome )
   lf-meta-whnf-r ok-then? if lf-meta-app? outcome-ok else false swap then ;
-\ coerceMonadLift? of a type application to (:201-248): none at once when
-\ from is none (:205), else (the lift, not ported) for a proposition.
+\ coerceMonadLift? of a type application to (:201-248): true when the CoeT
+\ search alone is Lean's coerce?: from's whnfR no application (none at
+\ once, :205), or else (the lift, not ported) to a proposition.
 : co-unlifted? ( from to -- flag outcome )
   swap co-type-app? ok-then? 0= if nip false swap exit then
   if lf-meta-is-prop else drop true outcome-ok then ;

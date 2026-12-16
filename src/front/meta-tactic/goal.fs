@@ -128,7 +128,9 @@
 \       lf-defeq-approx!): unequal is error 97 with Lean's text (the
 \       sides, the goal); equal sides of Eq close goal as above, of
 \       another relation 93 (its @[refl] lemmas, Init's Iff.refl and the
-\       Perm lemmas, are not in the elaboration data)
+\       Perm lemmas, are not in the elaboration data), thrown as a tactic
+\       error (lf-tac-fail) whose detail is its cause, on a line of its
+\       own, then the goals
 \   lf-goal-fresh ( type goal -- goal' )  mkFreshExprSyntheticOpaqueMVar
 \       type (getTag goal) in goal's context: a new synthetic opaque goal
 \       of type with goal's tag (the goal words' new goals)
@@ -527,7 +529,7 @@ end-structure
 529 lfa-lean s" Tactic `rfl` failed: No `[refl]` lemma registered for relation"
   lfa-code: lfa-e-rfl-no-lemma
 : mrf-relation ( -- rel ) mrf-type lf-term-first@ lf-term-first@ ;
-: mrf-cause. ( c-addr u -- outcome ) lf-pp-emit outcome-ok ;
+: mrf-cause. ( c-addr u -- outcome ) lf-pp-emit s\" \n" lf-pp-emit outcome-ok ;
 : mrf-unported ( c-addr u -- )
   2 ['] mrf-cause. lf-tac-detail-n lfa-e-tac-meta lf-tac-fail ;
 : mrf-old-data ( -- )

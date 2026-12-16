@@ -18111,7 +18111,7 @@ reason = "review s1-elab re-check H2 (rv-catch-not-forgotten): a caught Lean err
 [[fault]]
 id = "fe-meta-consume-opt-default"
 file = "src/front/term-eqv.fs"
-old = '''  dup lf-meta-opt-auto? if lf-term-first@ lf-term-second@ true exit then'''
+old = '''  dup lf-meta-opt-auto? if lf-meta-arg-2 true exit then'''
 new = '''  dup lf-meta-opt-auto? if lf-term-second@ true exit then'''
 test = "$GFORTH tests/front/elab.fs 2>&1 | grep -q 'all tests passed'"
 reason = "review s1-elab re-check H2 (rv-consume-opt-default): consumeTypeAnnotations of optParam a b gives b (the default), not a"

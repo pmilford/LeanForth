@@ -92,6 +92,7 @@ theorem case_coe_hyp (i : Int) (n : Nat) (h : i = n) : i = n := h
 theorem case_coe_chain (i : Int) (m n : Nat) : i + m + n = i + m + n := by rfl
 theorem case_coe_option (o : Option Nat) (n : Nat) (h : o = n) : o = n := h
 theorem case_coe_option_rfl (n : Nat) : some n = n := by rfl
+theorem case_coe_outparam (n : outParam Nat) (f : Option Nat → Nat) : f n = f (some n) := by rfl
 
 #eval do
   for n in [`case_u8_add, `case_u8_lt, `case_u8_le_f, `case_i8_add, `case_u8_lit300, `case_i8_lit200, `case_int_bmod, `case_isize_toint,
@@ -103,6 +104,6 @@ theorem case_coe_option_rfl (n : Nat) : some n = n := by rfl
       `case_lam_foldl, `case_star_mul_zero, `case_ind_gen, `case_ind_gen_plain,
       `case_not_lt_zero_app, `case_lt_irrefl_val, `case_not_lt_zero_rw, `case_coe_int_add,
       `case_coe_natabs, `case_coe_have, `case_coe_forall, `case_coe_hyp, `case_coe_chain,
-      `case_coe_option, `case_coe_option_rfl] do
+      `case_coe_option, `case_coe_option_rfl, `case_coe_outparam] do
     dump n
     dumpHelpers n

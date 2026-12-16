@@ -179,7 +179,7 @@ lf-tag-lam lf-tag-pi lf-tag-let lf-tag-let-nondep 4 lf-tags constant eq-named-ta
 : lf-meta-out-param? ( t -- flag )
   dup 1 s" outParam" lf-meta-app-of? swap 1 s" semiOutParam" lf-meta-app-of? or ;
 : eq-unwrapped ( t -- t' more? )
-  dup lf-meta-opt-auto? if lf-term-first@ lf-term-second@ true exit then
+  dup lf-meta-opt-auto? if lf-meta-arg-2 true exit then
   dup lf-meta-out-param? if lf-term-second@ true else false then ;
 : lf-meta-consume-annotations ( t -- t' ) begin eq-unwrapped 0= until ;
 : lf-meta-cleanup-annotations ( t -- t' )
