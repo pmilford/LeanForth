@@ -20,3 +20,4 @@ require ./syntax.fs
 require ../cli/leanforth-parse.fs
 require ./convert.fs
 require ../cli/leanforth-convert.fs
+require ../cli/convert-stored.fs

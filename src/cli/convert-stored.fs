@@ -1,0 +1,112 @@
+\ The library's stored statements for the binders Lean added to a theorem
+\ (converter slice 1c; convert/implicit.fs, docs/user/CONVERT.md): binder
+\ i of a constant's stored type, its name and Lean's kind (the elaboration
+\ data's binder_kinds where it has them, as cli/check-lf.fs's lfc-count
+\ reads them; else the export's), its type written as natural LeanForth,
+\ and the constant's universe parameters. The type is written so that the
+\ reader builds the same term: a constant applied with every binder given
+\ (`a1 .. an @ NAME`, every argument as stored, instances too), a local
+\ applied as `' NAME a $`, a sort as Prop, Type, `L Type` or `L Sort`
+\ (levels: a name, `L n +`, `L M max`, `L M imax`), an arrow whose
+\ binder its body does not use as `A B ->`. Any other term (a lambda, a
+\ literal, a dependent or non-default inner binder, a level built on 0, a
+\ constant applied to another count than its binders) stops the theorem:
+\ a binder type the converter cannot write. Sets convert/implicit.fs's
+\ deferred words; loaded by src/load/cli.fs. Untrusted presentation of
+\ the library's terms. State: the record cvs (the local the nearest
+\ outer binder is), one binder type at a time per context.
+
+base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
+require ./leanforth-convert.fs
+
+\ ---- A binder of the stored type: the Pi i deep, its name and kind.
+: cvs-pi ( e i -- e' flag ) \ e's binder i (a Pi), and whether it is there
+  0 ?do dup lfc-tier expr-pi? 0= if false unloop exit then lfc-tier expr-b@ loop
+  dup lfc-tier expr-pi? ;
+\ The elaboration data's kind of binder i: its record holds one per
+\ leading Pi (the reader refuses one that does not fit, ed-lead-fits?).
+: cvs-own ( d i -- kind true | false )
+  ck-stage elab-read-against? 0= if 2drop false exit then
+  swap elab-binder-kinds-of 0= if drop false exit then
+  elab-binder-kinds drop swap cells + @ true ;
+: cvs-kind ( d e i -- kind ) rot swap cvs-own if nip exit then lfc-tag tag-pi - ;
+: cvs-name ( e -- c-addr u ) \ the binder's name; empty for an anonymous or hygienic one
+  lfc-tier expr-payload@ dup lfc-tier name-tag@ tag-name-str <> if drop 0 0 exit then
+  cvl-spell ;
+: cvs-pi-of ( d i -- e flag ) swap ck-stage staged-type@ swap cvs-pi ; \ d's binder i
+: cvs-binder ( d i -- n-addr n-u kind true | false )
+  2dup cvs-pi-of 0= if drop 2drop false exit then
+  swap over >r cvs-kind r> cvs-name rot true ;
+: cvs-universe ( d i -- n-addr n-u true | false ) \ d's universe parameter i
+  over lfc-universes over u> 0= if 2drop false exit then
+  swap ck-stage staged-params@ ck-stage stage-tuples tuple-item cvl-spell true ;
+: cvs-decl ( c-addr u i -- d i true | i false ) >r cvl-decl r> swap ;
+:noname ( c-addr u i -- n-addr n-u kind true | false )
+  cvs-decl if cvs-binder else drop false then ; is cv-binder
+:noname ( c-addr u i -- n-addr n-u true | false )
+  cvs-decl if cvs-universe else drop false then ; is cv-universe
+
+\ ---- Its type as natural LeanForth.
+begin-structure /cvs
+  field: cvs-top   \ the local the binder just outside the type is
+end-structure
+/cvs context-record: cvs
+: cvs-cannot ( -- ) c" a binder type the converter cannot write" cv-stop-kept ;
+defer cvs-term ( e d -- )   \ e under d arrows of its own
+\ Bound variable k under d arrows: an arrow's (k < d: it is used, so
+\ dependent) is refused; else the local the k-d-th binder out is.
+: cvs-local ( e d -- c-addr u )
+  swap lfc-tier expr-a@ swap - dup 0< if cvs-cannot then cvs cvs-top @ swap -
+  cv-local-name ;
+: cvs-bvar ( e d -- ) cvs-local cv-tick ;
+: cvs-ltag ( l -- tag ) lfc-tier level-tag@ ;
+: cvs-succs ( l -- l' n ) \ below its successors, and how many
+  0 swap begin dup cvs-ltag tag-level-succ = while lfc-tier level-a@ swap 1+ swap repeat
+  swap ;
+: cvs-param ( l -- ) lfc-tier level-name@ cvl-spell cv-writable cv-word ;
+defer cvs-level ( l -- )
+: cvs-two ( l -- ) dup lfc-tier level-a@ cvs-level lfc-tier level-b@ cvs-level ;
+: cvs-base ( l -- ) \ a level that is no successor: a name, max, imax
+  dup cvs-ltag dup tag-level-param = if drop cvs-param exit then
+  dup tag-level-max = if drop cvs-two s" max" cv-word exit then
+  tag-level-imax = if cvs-two s" imax" cv-word exit then cvs-cannot ;
+:noname ( l -- ) cvs-succs swap cvs-base ?dup if u>decimal cv-word s" +" cv-word then ;
+is cvs-level
+: cvs-zero? ( l -- flag ) cvs-ltag tag-level-zero = ;
+: cvs-type ( l -- ) \ Sort (L+1): Type, or L Type
+  lfc-tier level-a@ dup cvs-zero? if drop else cvs-level then s" Type" cv-word ;
+: cvs-sort ( e -- )
+  lfc-tier expr-a@ dup cvs-zero? if drop s" Prop" cv-word exit then
+  dup cvs-ltag tag-level-succ = if cvs-type exit then cvs-level s" Sort" cv-word ;
+: cvs-$ ( -- ) s" $" cv-word ;
+\ e's last n arguments, the first first, each at depth d, xt after each.
+: cvs-args ( e d n xt -- )
+  over 0= if 2drop 2drop exit then
+  2>r over lfc-tier expr-a@ over 2r@ swap 1- swap recurse
+  swap lfc-tier expr-b@ swap cvs-term 2r> nip execute ;
+: cvs-count ( name -- n ) lfc-decl if lfc-all else -1 then ; \ its binders, -1: not known
+: cvs-const ( e d f n -- ) \ a constant with every binder given: a1 .. an @ NAME
+  over lfc-tier expr-a@ dup >r cvs-count over <> if cvs-cannot then
+  nip ['] noop cvs-args r> cvl-spell s" @" cv-pair ;
+: cvs-local-app ( e d f n -- ) >r over cvs-local cv-tick r> ['] cvs-$ cvs-args ;
+: cvs-app ( e d -- )
+  over lfc-tier expr-app-spine over lfc-tag dup tag-const = if drop cvs-const exit then
+  tag-bvar = if cvs-local-app exit then cvs-cannot ;
+: cvs-arrow ( e d -- ) \ a default binder its body does not use
+  over lfc-tag tag-pi <> if cvs-cannot then
+  over lfc-tier expr-a@ over cvs-term swap lfc-tier expr-b@ swap 1+ cvs-term
+  s" ->" cv-word ;
+:noname ( e d -- )
+  over lfc-tag dup tag-bvar = if drop cvs-bvar exit then
+  dup tag-sort = if 2drop cvs-sort exit then
+  dup tag-const = over tag-app = or if drop cvs-app exit then
+  tag-pi tag-let within if cvs-arrow exit then cvs-cannot ;
+is cvs-term
+64 constant cvs-deepest   \ a type deeper than this is not written (the host's recursion)
+:noname ( c-addr u i base -- )
+  over + 1- cvs cvs-top ! cvs-decl drop cvs-pi-of drop
+  lfc-tier expr-a@ dup lfc-tier expr-data@ data-depth cvs-deepest > if cvs-cannot then
+  0 cvs-term ;
+is cv-binder-type
+
+base !   \ the BASE this file was loaded with

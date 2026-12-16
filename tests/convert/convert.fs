@@ -53,6 +53,26 @@ const: List.length 1 2 - Nat List 0
   2over 4 stub-field 0= if 2drop 2drop 2drop false exit then compare
   if 2drop false else 5 stub-number then ; is cv-self
 
+\ The stored types of the theorems with binders Lean adds (convert/
+\ implicit.fs): NAME then each leading binder's name (- hygienic) and kind;
+\ binder i's type is written Ti, the universe parameter is u.
+name-table: binders
+: binders: ( "name" "texts" -- ) parse-name binders name-entry align texts+ texts-end ;
+binders: t α 1 a 1 h 0
+binders: Foo.w α 1 - 3 xs 1 - 3 k 0
+binders: v - 0 α 1
+binders: q end 1 h 0
+binders: many n0 1 n1 1 n2 1 n3 1 n4 1 n5 1 n6 1 n7 1 n8 1 n9 1 na 1 nb 1 nc 1 nd 1 ne 1 nf 1 ng 1
+: binder-text ( c-addr u k -- c-addr' u' true | false )
+  >r binders name-table-find dup 0= if r> drop 0 false exit then name-entry-data r> swap texts-at
+  dup 0<> ;
+:noname ( c-addr u i -- n-addr n-u kind true | false )
+  >r 2dup r@ 2* binder-text 0= if r> drop 2drop 2drop false exit then
+  2swap r> 2* 1+ binder-text drop decimal>number 2drop d>s
+  >r 2dup s" -" compare 0= if drop 0 then r> true ; is cv-binder
+:noname ( c-addr u i base -- ) drop nip nip s" T" cv-word u>decimal cv-emit ; is cv-binder-type
+:noname ( c-addr u i -- n-addr n-u true | false )
+  if 2drop false exit then binders name-table-find if s" u" true else false then ; is cv-universe
 \ ---- The sink and the reports, collected; the text with its layout
 \ squeezed to single spaces (the layout has its own test).
 create sunk 8192 chars allot  variable sunk#
@@ -319,6 +339,44 @@ T{ s" theorem t : 1 = 1 := by decide" refused
 form: Lean.Parser.Term.byTactic by
 T{ s" theorem t : 1 = 1 := by exact (by rfl)" refused
    s" not converted: t: a part the row does not write (Lean.Parser.Tactic.tacticSeq) at 1:34" t= -> true }T
+
+\ ---- Binders Lean adds itself (convert/implicit.fs): an auto-bound
+\ implicit or a section variable the statement names is kept, and the
+\ theorem converted again with the stored type's binders before the
+\ text's own: up to the text's first, or the last kept name and the
+\ hidden instances after it; a hidden instance is inst✝ and its place.
+T{ s" theorem t (h : a = a) : a = a := by exact h" conv
+   s" theorem t universe u T0 implicit: α T1 implicit: a ' a ' a = explicit: h ' a ' a = := by ' h by-exact end t" t= -> true }T
+T{ s" namespace Foo theorem w : xs = xs := by rfl end Foo" conv
+   s" namespace Foo theorem w universe u T0 implicit: α T1 instance: inst✝1 T2 implicit: xs T3 instance: inst✝3 ' xs ' xs = := by by-rfl end w end Foo" t= -> true }T
+\ The text's first binder written by Lean otherwise (kind) or absent from
+\ the stored type: no binder shown, the theorem stops at the first name
+\ kept, as before; a name kept that the binders do not hold, the same.
+T{ s" theorem t {h : a = a} : a = a := by rfl" why
+   s" not converted: t: a name that is no local and no constant (identifier a) at 1:15" t= -> true }T
+T{ s" theorem t : b = b := by rfl" why
+   s" not converted: t: a name that is no local and no constant (identifier b) at 1:12" t= -> true }T
+T{ s" theorem t (h : a = a) : a = a := by exact c" why
+   s" not converted: t: a name that is no local and no constant (identifier c) at 1:42" t= -> true }T
+T{ s" theorem v : α = α := by rfl" why
+   s" not converted: v: a hidden binder that is no instance (identifier α) at 1:12" t= -> true }T
+\ Only the statement's names are kept: k in a proof stays unknown, though
+\ the stored binders hold it; the next theorem keeps its own.
+T{ s" namespace Foo theorem w : xs = xs := by exact k end Foo" why
+   s" not converted: Foo.w: a name that is no local and no constant (identifier k) at 1:46" t= -> true }T
+T{ s" theorem t (h : a = a) : a = a := by exact h theorem u : a = a := by rfl" why
+   s" not converted: u: a name that is no local and no constant (identifier a) at 1:56" t= -> true }T
+\ An anonymous instance binder is the first stored one of kind 3; a stored
+\ name LeanForth cannot write stops the theorem at the name kept.
+T{ s" namespace Foo theorem w [C] : xs = xs := by rfl end Foo" why
+   s" not converted: Foo.w: a name that is no local and no constant (identifier C) at 1:25" t= -> true }T
+T{ s" theorem q (h : a = a) : a = a := by rfl" why
+   s" not converted: q: a name LeanForth cannot write (identifier a) at 1:15" t= -> true }T
+\ x.f keeps x; at most 16 names are kept.
+T{ s" theorem t (h : a = a) : a.f = a := by rfl" why
+   s" not converted: t: dot notation on a local whose type the text does not show (identifier a.f) at 1:24" t= -> true }T
+T{ s" theorem many : n0 = n1 ∧ n2 = n3 ∧ n4 = n5 ∧ n6 = n7 ∧ n8 = n9 ∧ na = nb ∧ nc = nd ∧ ne = nf ∧ ng = ng := by rfl" why
+   s" not converted: many: a name that is no local and no constant (identifier ng) at 1:95" t= -> true }T
 form: Lean.Parser.Tactic.omega 0z
 T{ s" theorem t : 1 = 1 := by omega" ' go catch nip nip lf-print-settings nip -> -2 0 }T
 T{ 0 s" nosuch" ' cv-writer-op catch nip nip nip -> -2 }T

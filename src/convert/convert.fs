@@ -65,6 +65,8 @@ begin-structure /cv
   field: cv-seen   field: cv-opened    \ the row's children written (bits); its locals
   2 cells +field cv-cand  field: cv-cand?   \ a name's one candidate
   2 cells +field cv-ns                      \ the namespace the theorem's names resolve in
+  2 cells +field cv-full   \ the theorem's full name
+  field: cv-stating         \ true while its statement is written
   field: cv-names-used  cv-names-most +field cv-names   \ names built while written
 end-structure
 /cv context-record: cv
@@ -144,6 +146,10 @@ end-structure
   cv-l-name 2! ;
 : cv-bind ( stx type -- ) >r cv-name r> 0 cv-bind-text ;
 : cv-newest ( -- c-addr u ) cv-mark 1- cv-local-name ;
+\ Whether a slab of texts (two cells each: address, length) holds c-addr u.
+: cv-listed? ( c-addr u slab -- flag )
+  slab-data 2* cells bounds ?do 2dup i 2@ compare 0=
+    if 2drop true unloop exit then 2 cells +loop 2drop false ;
 \ A local that takes no argument by its type as written: plain, else '
 \ (also for a local with no type written, which the reader then reads
 \ as Lean elaborates it: the hand twin findidx_lt_length's ∃ x ∈ xs, p x).
@@ -198,8 +204,8 @@ end-structure
 : cv-resolve ( t-addr t-u -- c-addr u true | false )
   false cv cv-cand? ! 2dup cv-rooted? if 7 /string 0 0 cv-offer else cv-search then 2drop
   cv-answer ;
-: cv-global ( t-addr t-u -- c-addr u )
-  cv-resolve 0= if c" a name that is no local and no constant" cv-stop-here then ;
+: cv-unknown ( -- why ) c" a name that is no local and no constant" ;
+: cv-global ( t-addr t-u -- c-addr u ) cv-resolve 0= if cv-unknown cv-stop-here then ;
 
 \ ---- Applications: the arguments of the frame from cv-from in cv-argv. A
 \ constant with n explicit arguments and m given: the first n before its

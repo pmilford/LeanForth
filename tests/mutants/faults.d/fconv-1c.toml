@@ -107,3 +107,75 @@ old = '''  2drop lf-author-code lfa-e-names-full = if c" the memory ran out" cv-
 new = '''  2drop -1 ;'''
 test = "$GFORTH tests/convert/library.fs"
 reason = "converter 1c: a full name store taken as a name the library lacks, so a theorem is refused for the wrong cause"
+
+[[fault]]
+id = "fconv-auto-in-proof"
+file = "src/convert/implicit.fs"
+old = '''  cv cv-why @ cv-unknown = cv cv-stating @ and cv cv-at @ cv-ident? and'''
+new = '''  cv cv-why @ cv-unknown = cv cv-at @ cv-ident? and'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1c: a name unknown in a proof kept as a binder Lean added, a binder the theorem does not have"
+
+[[fault]]
+id = "fconv-autos-leak"
+file = "src/convert/implicit.fs"
+old = '''  0 cv-autos slab-cut begin cv-once cv-again? while drop repeat nip ;'''
+new = '''  begin cv-once cv-again? while drop repeat nip ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1c: the names one theorem kept taken for the next one's"
+
+[[fault]]
+id = "fconv-auto-kind-ignored"
+file = "src/convert/implicit.fs"
+old = '''  cv-stored drop cvi cvi-kind @ = 0= if 2drop false exit then'''
+new = '''  cv-stored drop drop'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1c: the text's first binder found among the stored ones by its name alone, whatever kind Lean gave it"
+
+[[fault]]
+id = "fconv-instances-after-lost"
+file = "src/convert/implicit.fs"
+old = '''  if cv-first-at else cv-last-named cv-instances-after then ;'''
+new = '''  if cv-first-at else cv-last-named then ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1c: the hidden instance binders after the last name kept left out, a statement with fewer binders than Lean's"
+
+[[fault]]
+id = "fconv-stored-kind-exported"
+file = "src/cli/convert-stored.fs"
+old = ''': cvs-kind ( d e i -- kind ) rot swap cvs-own if nip exit then lfc-tag tag-pi - ;'''
+new = ''': cvs-kind ( d e i -- kind ) rot drop drop lfc-tag tag-pi - ;'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1c: a binder's kind read from the export's node, which lean4export may share with another declaration's"
+
+[[fault]]
+id = "fconv-stored-dependent"
+file = "src/cli/convert-stored.fs"
+old = '''  swap lfc-tier expr-a@ swap - dup 0< if cvs-cannot then cvs cvs-top @ swap -'''
+new = '''  swap lfc-tier expr-a@ swap - cvs cvs-top @ swap -'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1c: a dependent arrow written as a plain one, its bound variable named by an outer local"
+
+[[fault]]
+id = "fconv-stored-count"
+file = "src/cli/convert-stored.fs"
+old = '''  over lfc-tier expr-a@ dup >r cvs-count over <> if cvs-cannot then'''
+new = '''  over lfc-tier expr-a@ dup >r cvs-count drop'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1c: a constant applied to fewer arguments than its binders written with @, which takes one for each"
+
+[[fault]]
+id = "fconv-stored-deep"
+file = "src/cli/convert-stored.fs"
+old = '''  lfc-tier expr-a@ dup lfc-tier expr-data@ data-depth cvs-deepest > if cvs-cannot then'''
+new = '''  lfc-tier expr-a@'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1c: a binder type of any depth written by the recursive writer, past the host's return stack"
+
+[[fault]]
+id = "fconv-stored-succ-lost"
+file = "src/cli/convert-stored.fs"
+old = ''':noname ( l -- ) cvs-succs swap cvs-base ?dup if u>decimal cv-word s" +" cv-word then ;'''
+new = ''':noname ( l -- ) cvs-succs drop cvs-base ;'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1c: a level's successors left out, another universe than the stored one"

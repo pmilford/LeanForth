@@ -85,6 +85,52 @@ T{ add-comm put set-options s" tests/convert/no-such.ndjson" cli-state opt-env 2
    ' cli-convert-run quiet 0= -> false }T
 T{ add-comm put set-options s" tests/convert/no-such/x.lf" cli-state opt-out 2! ' cli-convert-run quiet
    0= -> false }T
+\ The binders Lean adds itself, from the stored statement
+\ (cli/convert-stored.fs; tests/convert/stored.lean, its export): each
+\ binder's name and kind, the universes, each type form written, and
+\ each one not written refusing the theorem at the name kept.
+s" tests/convert/stored.ndjson" 2constant stored
+: set-stored ( -- ) set-options stored cli-state opt-env 2! ;
+: stored-to ( c-addr u -- code ) put set-stored lf-file cli-state opt-out 2! ['] cli-convert-run quiet ;
+: has ( c-addr u -- flag ) written 2swap search nip nip ;
+T{ stored true lfc-library-open -> outcome-ok }T
+T{ s" lv" 0 cv-binder 2>r s" α" t= 2r> -> true 1 true }T
+T{ s" lv" 6 cv-binder 2>r s" h" t= 2r> s" lv" 7 cv-binder s" lv" 8 cv-binder
+   s" nosuch" 0 cv-binder -> true 0 true false false false }T
+T{ s" hy" 1 cv-binder 2>r nip 2r> -> 0 3 true }T
+T{ s" lv" 1 cv-universe >r s" v" t= r> s" lv" 2 cv-universe s" C" 0 cv-universe
+   s" nosuch" 0 cv-universe -> true true false false false }T
+lfc-library-close
+T{ s" theorem lv (h : ζ) : ζ := by exact h" stored-to -> 0 }T
+T{ written s\" theorem lv\n  universe u\n  universe v\n  u v max Sort implicit: α\n  u v imax Sort implicit: β\n  u 1 + Type implicit: γ\n  Type implicit: δ\n  u Type implicit: ε\n  Prop implicit: ζ\n  ' ζ explicit: h\n  ' ζ\n:= by\n  ' h by-exact\nend lv\n" t= -> true }T
+T{ s" theorem ar (h : P) : P := by exact h" stored-to -> 0 }T
+T{ s\" Prop implicit: P\n  ' P ' P -> implicit: f\n  Prop Prop -> implicit: F\n  ' F ' P $ implicit: g\n  ' P @ C implicit: c\n"
+   has -> true }T
+T{ s" theorem hy (h : P) : P := by exact h" stored-to -> 0 }T
+T{ s" ' P @ C instance: inst✝1" has -> true }T
+\ mg's statement is lv's node, its binders named ζ and h: P is none of them.
+T{ s" theorem mg (h : P) : P := by exact h" stored-to s" no local and no constant (identifier P)" has
+   -> 2 true }T
+: refused ( c-addr u -- flag ) \ the theorem's text, not converted: a type not written
+  stored-to 2 = s" a binder type the converter cannot write (identifier " has and ;
+T{ s" theorem z0 (h : ζ) : ζ := by exact h" refused -> true }T
+T{ s" theorem dep (h : ζ) : ζ := by exact h" refused -> true }T
+T{ s" theorem ib (h : ζ) : ζ := by exact h" refused -> true }T
+T{ s" theorem lm (h : ζ) : ζ := by exact h" refused -> true }T
+T{ s" theorem wc (h : ζ) : ζ := by exact h" refused -> true }T
+T{ s" theorem deep (h : ζ) : ζ := by exact h" refused -> true }T
+T{ s" theorem lh (h : ζ) : ζ := by exact h" refused -> true }T
+T{ s" theorem hb (h : ζ) : ζ := by exact h" refused -> true }T
+\ Lean's binder kinds from the elaboration data, not the export's (BK.expl
+\ takes n explicitly; its export's node, shared with BK.impl, says {n}).
+: bk-to ( c-addr u elab? -- code ) \ with the elaboration data when elab? is true
+  >r put set-options s" tests/front/binder-merge.ndjson" cli-state opt-env 2!
+  r> if s" tests/front/binder-merge.elab.ndjson" cli-state opt-elab 2! then
+  lf-file cli-state opt-out 2! ['] cli-convert-run quiet ;
+s" theorem BK.expl : n + 0 = n := by rfl" 2constant bk-expl
+T{ bk-expl false bk-to s" implicit: n" has -> 0 true }T
+T{ bk-expl true bk-to s" explicit: n" has -> 0 true }T
+T{ s" theorem BK.impl : n + 0 = n := by rfl" true bk-to s" implicit: n" has -> 0 true }T
 \ From a snapshot of the library in place of its export.
 s" convert-a.lfsnap" scratch-file 2constant snap-file
 T{ 20000000 ck-start slice true ck-load ok? -> true }T

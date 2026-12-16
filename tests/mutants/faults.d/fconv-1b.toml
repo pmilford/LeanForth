@@ -79,8 +79,8 @@ reason = "converter 1b: <- before its rule, where LeanForth's by-rw[ reads it af
 [[fault]]
 id = "fconv-refusal-rethrown"
 file = "src/convert/command.fs"
-old = '''  dup cv-throw <> if throw then drop 2drop nip cv-refusal ;'''
-new = '''  drop drop 2drop nip cv-refusal ;'''
+old = '''  dup cv-throw <> if throw then drop nip cv-refusal ;'''
+new = '''  drop drop nip cv-refusal ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1b: any THROW taken for a refusal, a fault reported as a theorem not converted"
 

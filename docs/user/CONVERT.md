@@ -88,6 +88,33 @@ The commands are read as Lean elaborates them (`src/convert/command.fs`):
 - An instance binder with no name, `[DecidableEq α]`, is written
   `α DecidableEq instance: inst✝`: Lean names it `inst✝` (with a macro
   scope), a name no Lean text can write, so no name of the text reaches it.
+- The binders Lean adds itself (`src/convert/implicit.fs`,
+  `src/cli/convert-stored.fs`): a statement that names an unbound `α` or one
+  of the file's `variable`s is elaborated by Lean with that name bound (its
+  `autoImplicit` retry), so the converter keeps the name and converts again,
+  writing the binders of the library's stored statement before the text's
+  own: its universes (`universe u_1`), then each binder up to the text's first
+  (or, with none, up to the last name kept and the hidden instances after
+  it), each type as natural LeanForth (`u_1 Sort implicit: α`,
+  `' α Prop -> explicit: p`, `' α ' a ' b @ Eq`, every binder of a constant
+  given with `@`). `theorem foo (h : a = b) : b = a` in a library that
+  stores `∀ {α : Sort u_1} {a b : α}, a = b → b = a` becomes
+
+  ```
+  theorem foo
+    universe u_1
+    u_1 Sort implicit: α
+    ' α implicit: a
+    ' α implicit: b
+    ' α ' a ' b @ Eq explicit: h
+    ...
+  ```
+
+  A kept name the stored binders do not hold (a proof's name, or a stored
+  statement whose node lean4export shares with another declaration's, whose
+  binder names it carries), a hidden binder that is no instance, and a type
+  the converter cannot write (a lambda, a `let`, a dependent arrow, a level
+  built on `0`) stop the theorem at the first name kept.
 - An instance stops with "an instance declaration" (LeanForth has no word that
   declares one); one with no name is reported as `instance`. Every other
   command (a `def`, an `example`, a `structure`) holds no theorem and converts
@@ -158,5 +185,6 @@ and `check`'s tactics.
 
 `make test-convert` (the rows and writers on Init's grammar with a stub
 library, every refusal, each slab refused in turn, the command's exit codes
-and the library's answers on Init slices); planted faults in
+and the library's answers on Init slices, the binders Lean adds on
+`tests/convert/stored.lean`'s export); planted faults in
 `tests/mutants/faults.d/fconv-1b.toml` and `fconv-1c.toml`.

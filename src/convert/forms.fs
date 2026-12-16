@@ -7,6 +7,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./convert.fs
+require ./implicit.fs
 
 \ ---- Binders: a name each, its type written again before it ("_" when
 \ the text gives none), the binder's word (counted) after it; locals from
@@ -61,13 +62,7 @@ writer: num
 : cv-sort ( stx word -- ) swap 1 stx-get cv-opt ?dup if cv-level then count cv-word ;
 :noname ( stx -- ) c" Type" cv-sort ; writer: type
 :noname ( stx -- ) c" Sort" cv-sort ; writer: sort
-2 cells context-slab: cv-univs   \ the theorem's universe names
-: cv-univ? ( c-addr u -- flag )
-  cv-univs slab-data 2* cells bounds ?do 2dup i 2@ compare 0=
-    if 2drop true unloop exit then 2 cells +loop 2drop false ;
-: cv-univ+ ( ident -- ) \ universe NAME, once a name
-  cv-name 2dup cv-univ? if 2drop exit then 2dup cv-univs slab-2push cv-room
-  cv-line s" universe" cv-pair ;
+: cv-univ+ ( ident -- ) cv-name cv-univ-text+ ; \ universe NAME, once a name
 : cv-sorted? ( stx -- flag )
   dup s" Lean.Parser.Term.type" cv-kind? swap s" Lean.Parser.Term.sort" cv-kind? or ;
 : cv-universes ( stx -- ) \ the universe names the sorts under stx give
@@ -94,9 +89,9 @@ writer: num
 : cv-theorem-head ( protected? stx -- )
   cv-line swap cv-theorem-word 2>r dup cv-declared 2r> cv-pair 1 cv-deeper
   1 stx-get 1 stx-get 1 stx-get ['] cv-univ+ cv-each ;
-: cv-signature ( sig -- )
-  dup cv-universes dup 0 stx-get ['] cv-sig-binder cv-each 1 stx-get cv-line cv-write
-  -1 cv-deeper ;
+: cv-signature ( sig -- ) \ Lean's binders it added, then the text's, the statement
+  cv-prefix true cv cv-stating ! dup cv-universes dup 0 stx-get ['] cv-sig-binder cv-each
+  1 stx-get cv-line cv-write false cv cv-stating ! -1 cv-deeper ;
 : cv-theorem ( protected? stx -- )
   tuck cv-theorem-head dup 2 stx-get cv-signature dup 3 stx-get cv-proof
   cv-line cv-declared s" end" cv-pair ;

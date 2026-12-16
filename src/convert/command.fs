@@ -60,9 +60,9 @@ require ./forms.fs
 \ ---- A theorem: converted whole into cv-out and given to the sink.
 : cv-start ( -- )
   0 cv-out slab-cut 0 cv-locals slab-cut 0 cv-argv slab-cut 0 cv-univs slab-cut
-  0 cv-names-back 0 cv cv-indent ! 0 cv cv-from ! 0 lf-pf-column ! ;
+  0 cv-names-back 0 cv cv-indent ! 0 cv cv-from ! 0 lf-pf-column ! false cv cv-stating ! ;
 : cv-setup ( decl -- decl ns-addr ns-u ) \ cv-ns set; the namespace of the lines around
-  dup cv-decl-ident dup cv-body-ns cv cv-ns 2! cv-around ;
+  dup cv-decl-ident dup cv-full-name cv-full! dup cv-body-ns cv cv-ns 2! cv-around ;
 : cv-ns-line ( ns-addr ns-u word -- ) \ namespace N or end N, for a namespace
   over if cv-line count cv-pair else drop 2drop then ;
 : cv-declaration ( decl -- ) cv-mods swap 1 stx-arg cv-theorem ;
@@ -97,12 +97,11 @@ require ./forms.fs
   cv cv-why @ count cv-note cv-where cv-told 1 cv cv-refused +! ;
 
 \ ---- The commands.
-: cv-caught ( in decl x1 x2 code -- ) \ a refusal reported; another THROW passed on
-  dup cv-throw <> if throw then drop 2drop nip cv-refusal ;
-: cv-try ( in decl xt -- ) \ xt ( in decl -- ) on a declaration wanted
+: cv-caught ( in decl code -- ) \ a refusal reported; another THROW passed on
+  dup cv-throw <> if throw then drop nip cv-refusal ;
+: cv-try ( in decl xt -- ) \ xt ( in decl -- ) on a declaration wanted (implicit.fs)
   over cv-wanted? 0= if drop 2drop exit then
-  1 cv cv-found +! 0 cv-names-back
-  >r 2dup r> catch ?dup if cv-caught else 2drop then ;
+  1 cv cv-found +! cv-tries ?dup if cv-caught else 2drop then ;
 : cv-quiet? ( c-addr u -- flag ) \ an option that leaves the term as it is
   2dup s" doc.verso" compare 0= if 2drop true exit then
   7 min s" linter." compare 0= ;
