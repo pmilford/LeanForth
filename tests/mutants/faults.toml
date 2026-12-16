@@ -3184,10 +3184,10 @@ reason = "a » in a component ends its « » early, so the rest of the line look
 
 [[fault]]
 id = "cli-name-subscript-signs"
-file = "src/present/name-text.fs"
+file = "src/core/lean-chars.fs"
 old = '''  $2080 , $2089 ,  $2090 , $209c ,  $1d62 , $1d6a ,  $2c7c , $2c7c ,'''
 new = '''  $2080 , $209c ,  $2090 , $209c ,  $1d62 , $1d6a ,  $2c7c , $2c7c ,'''
-test = "$GFORTH tests/cli/leanforth.fs"
+test = "$GFORTH tests/core/lean-chars.fs && $GFORTH tests/cli/leanforth.fs"
 reason = "subscript signs such as ₊ count as identifier characters, which Lean's isSubScriptAlnum does not (review round 2, L-b)"
 
 [[fault]]
@@ -11317,7 +11317,7 @@ reason = "an instance or eliminator that is an inductive type is accepted"
 [[fault]]
 id = "fe-elab-export-unchecked"
 file = "src/front/elab-data.fs"
-old = '''  ed-e-export ed-or-bad ;'''
+old = '''  drop elab elab-export @ ed-dfile dfile-export? ed-e-export ed-or-bad ;'''
 new = '''  2drop outcome-ok ;'''
 test = "$GFORTH tests/front/elab-data.fs"
 reason = "the header's export SHA-256 is not compared: data of another export is read"
@@ -11333,9 +11333,9 @@ reason = "the records of each kind are not compared with the header: a file cut 
 
 [[fault]]
 id = "fe-elab-sha-unchecked"
-file = "src/front/elab-data.fs"
-old = '''  elab elab-hex sha-digest-bytes 2* elab elab-records over compare 0= ;'''
-new = '''  true ;'''
+file = "src/front/data-file.fs"
+old = '''  r@ dfile-hex sha-digest-bytes 2* r> dfile-records over compare 0= ;'''
+new = '''  r> drop true ;'''
 test = "python3 tests/front/test_elab_data.py"
 reason = "the records' SHA-256 is not compared: a changed priority is read"
 
@@ -11418,7 +11418,7 @@ reason = "review fe1d L3, MF1 O2: a default instance named twice with two classe
 [[fault]]
 id = "fe-elab-lean-unchecked"
 file = "src/front/elab-data.fs"
-old = '''  ed-e-lean ed-or-other ;'''
+old = '''  drop ed-dfile dfile-lean? ed-e-lean ed-or-other ;'''
 new = '''  2drop outcome-ok ;'''
 test = "python3 tests/front/test_elab_data.py"
 reason = "review fe1d L3: data written by another Lean version or revision is read"
@@ -11442,8 +11442,8 @@ reason = "review fe1d L3: a priority or synthesis-order entry beyond 2^32 - 1 is
 [[fault]]
 id = "fe-elab-sealed-accepted"
 file = "src/front/elab-data.fs"
-old = '''  elab elab-sha sha256-init dup stage-sealed? if ed-sealed exit then'''
-new = '''  elab elab-sha sha256-init'''
+old = '''  dup stage-sealed? if ed-sealed exit then'''
+new = '''  \ the stage not checked'''
 test = "$GFORTH tests/front/elab-data.fs"
 reason = "review fe1d L3: a sealed stage is read, its names never found"
 

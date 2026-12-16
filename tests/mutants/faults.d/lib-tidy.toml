@@ -46,9 +46,9 @@ reason = "the export reader reads ordinary text: a last line without its line fe
 
 [[fault]]
 id = "lt3-elab-reader-ordinary-text"
-file = "src/front/elab-data.fs"
-old = '''  reader-strict elab elab-reader reader-rules!'''
-new = '''  reader-text elab elab-reader reader-rules!'''
+file = "src/front/data-file.fs"
+old = '''reader-strict r@ dfile-reader reader-rules!'''
+new = '''reader-text r@ dfile-reader reader-rules!'''
 test = "python3 tests/front/test_elab_data.py"
 reason = "the elaboration data's reader takes a last line without its line feed, which the strict framing refuses"
 

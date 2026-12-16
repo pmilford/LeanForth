@@ -197,6 +197,7 @@ require ../lib/text-run.fs
 require ../lib/decimal.fs
 require ../import/stage.fs
 require ./elab-keys.fs
+require ./data-file.fs
 
 \ Record kinds, numbered (the file orders them otherwise: class first).
 0 constant elab-instance   1 constant elab-default
@@ -323,9 +324,7 @@ begin-structure /ed-key
   field: ed-key-kind   field: ed-key-types   field: ed-key-types#   field: ed-key-one
 end-structure
 begin-structure /elab
-  /reader +field elab-reader
-  /json +field elab-json
-  /sha256 +field elab-sha
+  /dfile +field elab-dfile            \ the file's reader (front/data-file.fs)
   /htab +field elab-table            \ eliminators by kind and target types
   /ed-key +field elab-elim-key       \ the eliminator key looked up
   /ed-key +field elab-elim-probe     \ the hooks' key of an entry
@@ -337,14 +336,9 @@ begin-structure /elab
   field: elab-loaded                 \ true: the last read was ok
   field: elab-foreign                \ true: keys being read may name foreign constants
   field: elab-kind                   \ the kind of the record being read
-  field: elab-code                   \ why it failed: an error code, or 0
   field: elab-gen                    \ resets so far (each read starts with one)
-  field: elab-at                     \ the line it failed at
   elab-kinds-most cells +field elab-counts     \ records read of each kind
   elab-kinds-most cells +field elab-expected   \ the header's numbers
-  sha-digest-bytes chars +field elab-digest
-  sha-digest-bytes 2* chars +field elab-hex       \ a SHA-256 as text
-  sha-digest-bytes 2* chars +field elab-records   \ the header's records_sha256
   sha-digest-bytes 2* chars +field elab-bound     \ the records_sha256 elab-bind! named
   field: elab-bound-length           \ its length: 0 when none is named
   field: elab-modules#               \ the header's modules: how many
@@ -411,7 +405,8 @@ create ed-added  /ed-added allot  ed-added /ed-added erase
 : ed-added-v4# ( -- n ) 0 ed-added-upto# ;
 : ed-added-read# ( -- n ) ed-format-level ed-added-upto# ;
 
-: ed-view ( -- view ) elab elab-json ;
+: ed-dfile ( -- dfile ) elab elab-dfile ;
+: ed-view ( -- view ) ed-dfile dfile-json ;
 : ed-stage ( -- stage ) elab elab-stage @ ;
 : elab-count ( kind -- n ) cells elab elab-counts + @ ;
 : elab-loaded? ( -- flag ) elab elab-loaded @ ;
@@ -424,14 +419,13 @@ create ed-added  /ed-added allot  ed-added /ed-added erase
 \ Failing: an error code, stable (docs/programming/ELABORATION_DATA.md,
 \ "Errors"; ed-messages holds each one's text, 0 none), at the current
 \ line, with the outcome given.
-1 constant ed-e-file   2 constant ed-e-line   3 constant ed-e-long
-4 constant ed-e-json   5 constant ed-e-header   6 constant ed-e-format
-7 constant ed-e-version   8 constant ed-e-lean   9 constant ed-e-export
-10 constant ed-e-malformed   11 constant ed-e-kind   12 constant ed-e-unknown
+dfile-e-header constant ed-e-header   dfile-e-format constant ed-e-format   \ data-file.fs's 1-11, 20-22
+dfile-e-version constant ed-e-version   dfile-e-lean constant ed-e-lean   dfile-e-export constant ed-e-export
+dfile-e-malformed constant ed-e-malformed   dfile-e-kind constant ed-e-kind   12 constant ed-e-unknown
 13 constant ed-e-several   14 constant ed-e-wrong-kind   15 constant ed-e-instance
 16 constant ed-e-default   17 constant ed-e-reducibility
-18 constant ed-e-eliminator   19 constant ed-e-number   20 constant ed-e-count
-21 constant ed-e-sha   22 constant ed-e-room   23 constant ed-e-lookup
+18 constant ed-e-eliminator   19 constant ed-e-number   dfile-e-count constant ed-e-count
+dfile-e-sha constant ed-e-sha   dfile-e-room constant ed-e-room   23 constant ed-e-lookup
 24 constant ed-e-sealed   25 constant ed-e-busy   26 constant ed-e-hash
 27 constant ed-e-no-class   28 constant ed-e-class   29 constant ed-e-tag
 30 constant ed-e-term   31 constant ed-e-rank   32 constant ed-e-gap
@@ -504,8 +498,7 @@ create ed-messages
   s" a merged-binder list that does not fit the export" counted,
   0 0 counted,
 : ed-message ( code -- c-addr u ) ed-messages swap counted-nth count ;
-: ed-line ( -- n ) elab elab-reader reader-line# ;
-: ed-fail ( code outcome -- outcome ) ed-line elab elab-at ! swap elab elab-code ! ;
+: ed-fail ( code outcome -- outcome ) ed-dfile dfile-fail ;
 : ed-bad ( code -- outcome ) outcome-invalid ed-fail ;
 : ed-malformed ( -- outcome ) ed-e-malformed ed-bad ;
 : ed-or-bad ( flag why -- outcome ) swap if drop outcome-ok else ed-bad then ;
@@ -514,8 +507,8 @@ create ed-messages
 \ A failed outcome recorded with its code, an ok one passed on.
 : ed-failed ( outcome code -- outcome ) over ok? if drop else swap ed-fail then ;
 : ed-roomed ( outcome -- outcome ) ed-e-room ed-failed ;
-: elab-error-line ( -- line ) elab elab-at @ ;
-: elab-error-code ( -- code ) elab elab-code @ ;
+: elab-error-line ( -- line ) ed-dfile dfile-at @ ;
+: elab-error-code ( -- code ) ed-dfile dfile-code @ ;
 : elab-error-why ( -- c-addr u ) elab-error-code ed-message ;
 : elab-error ( -- line c-addr u ) elab-error-line elab-error-why ;
 
@@ -1614,9 +1607,7 @@ create ed-kind-handlers
   ' ed-on-instance , ' ed-on-default , ' ed-on-reducibility , ' ed-on-eliminator ,
   ' ed-on-left-out , ' ed-on-class , ' ed-on-tag , ' ed-on-matcher , ' ed-on-projection ,
   ' ed-on-sunfold , ' ed-on-binder-kinds ,
-: ed-one-member? ( -- flag ) 0 ed-sole? ;
-: ed-object-value? ( -- flag ) 2 ed-view json-object json-kind-at? ;
-: ed-wrapped? ( -- flag ) ed-one-member? if ed-object-value? else false then ;
+: ed-wrapped? ( -- flag ) ed-dfile dfile-wrapped? ;
 : ed-tally ( kind -- ) elab elab-counts cell-tally ;
 \ A record of an added kind, read by its form's reader in format 4 alone.
 : ed-added-read? ( kind -- flag ) elab-kinds - ed-added-read# < ed-v4? and ;
@@ -1670,14 +1661,9 @@ create ed-head-keys
 : ed-head-shape ( value i -- outcome )
   drop ed-head-keys ed-shape? ed-e-malformed ed-or-bad ;
 : ed-head-lean ( value i -- outcome )
-  drop dup c" lean_version" ed-member pinned-lean-version ed-text=
-  swap c" lean_githash" ed-member pinned-lean-githash ed-text= and
-  ed-e-lean ed-or-other ;
-: ed-export-hex ( -- c-addr u )
-  elab elab-export @ elab elab-hex sha256-hex elab elab-hex sha-digest-bytes 2* ;
+  drop ed-dfile dfile-lean? ed-e-lean ed-or-other ;
 : ed-head-export ( value i -- outcome )
-  drop c" export_sha256" ed-member ed-export-hex ed-text=
-  ed-e-export ed-or-bad ;
+  drop elab elab-export @ ed-dfile dfile-export? ed-e-export ed-or-bad ;
 : ed-expected ( kind -- addr ) cells elab elab-expected + ;
 : ed-expect ( object kind -- outcome )
   tuck ed-kind-name ed-member ed-view json-u if swap ed-expected ! outcome-ok
@@ -1707,10 +1693,9 @@ create ed-head-keys
   ed-bound dup if compare 0= else 2drop 2drop true then ;
 : ed-records-keep ( c-addr u -- outcome )
   2dup ed-bound-same? 0= if 2drop ed-e-bound ed-bad exit then
-  elab elab-records swap move outcome-ok ;
+  ed-dfile dfile-hash-keep outcome-ok ;
 : ed-head-hash ( value i -- outcome )
-  drop c" records_sha256" ed-member ed-text 0= if ed-malformed exit then
-  2dup sha-digest-bytes 2* hex-text? 0= if 2drop ed-malformed exit then ed-records-keep ;
+  drop ed-dfile dfile-hash-text if ed-records-keep else ed-malformed then ;
 \ (Counted for elab-init-only?: S2's unification hints.)
 : ed-module-count ( item -- )
   1 elab elab-modules# +! s" Init" ed-text= if 1 elab elab-inits# +! then ;
@@ -1733,23 +1718,16 @@ create ed-head-steps
   ed-wrapped? if ed-head-key? else false then 0= if ed-e-header ed-bad exit then
   2 0 ed-head-steps ed-steps ;
 
-\ ---- The file, line by line; each record line hashed before it is
-\ parsed (parsing decodes its strings in place). A line that cannot be
-\ read is the one after the last line read.
-: ed-line-why ( outcome -- why )
-  outcome-full = if ed-e-long exit then
-  ed-e-line ;
-: ed-unread ( outcome -- outcome ) dup ed-line-why swap ed-fail 1 elab elab-at +! ;
-: ed-next-line ( -- c-addr u outcome )
-  elab elab-reader reader-line dup ok? 0= if ed-unread then ;
-: ed-parse ( c-addr u -- outcome )
-  ed-view json-parse dup ok? 0= if ed-e-json swap ed-fail
-  then ;
+\ ---- The file, line by line (data-file.fs: each record line hashed
+\ before it is parsed; a line that cannot be read is the one after the
+\ last line read).
+: ed-next-line ( -- c-addr u outcome ) ed-dfile dfile-next-line ;
+: ed-parse ( c-addr u -- outcome ) ed-dfile dfile-parse ;
 : ed-header ( -- outcome )
   ed-next-line ok-then2? if ed-parse dup ok? if drop ed-on-header then then ;
 : ed-record-line ( c-addr u -- outcome )
-  2dup elab elab-sha sha256-line ed-parse dup ok? if drop ed-on-record then ;
-: ed-more? ( -- flag ) elab elab-reader reader-more? ;
+  ed-dfile dfile-record-line dup ok? if drop ed-on-record then ;
+: ed-more? ( -- flag ) ed-dfile dfile-reader reader-more? ;
 : ed-records ( -- outcome )
   begin ed-more? while
     ed-next-line ok-then2? 0= if exit then ed-record-line dup ok? 0= if exit then drop
@@ -1759,9 +1737,7 @@ create ed-head-steps
 \ rank r > 0 has one of rank r - 1 beside it).
 : ed-counts-same? ( -- flag )
   elab elab-counts elab-kinds cells elab elab-expected over compare 0= ;
-: ed-hash-same? ( -- flag )
-  elab elab-digest elab elab-sha sha256-final elab elab-digest elab elab-hex sha256-hex
-  elab elab-hex sha-digest-bytes 2* elab elab-records over compare 0= ;
+: ed-hash-same? ( -- flag ) ed-dfile dfile-hash-same? ;
 : ed-rank-probe ( k rank -- value )
   elab elab-ranked tuck ed-value-rank ! tuck ed-value-keys ! ;
 : ed-gapless? ( e -- flag )
@@ -1779,9 +1755,7 @@ create ed-head-steps
 : ed-ends ( -- outcome )
   ed-counts-same? ed-added-same? and 0= if ed-e-count ed-bad exit then
   ed-hash-same? 0= if ed-e-sha ed-bad exit then ed-ranks-whole ;
-: ed-open ( c-addr u -- outcome )
-  elab elab-reader reader-open
-  dup ok? 0= if ed-e-file swap ed-fail then ;
+: ed-open ( c-addr u -- outcome ) ed-dfile dfile-open ;
 : ed-steps-all ( c-addr u -- outcome )
   ed-open dup ok? if drop ed-header then dup ok? if drop ed-records then
   dup ok? if drop ed-ends then ;
@@ -1790,22 +1764,19 @@ create ed-head-steps
 \ freed on every path (a THROW passes on after that), and everything
 \ forgotten when it is not ok.
 : ed-views ( -- outcome )
-  reader-strict elab elab-reader reader-rules!
-  4096 elab-line-limit elab elab-reader reader-init dup ok? 0= if exit then drop
-  elab-depth-limit ed-view json-init
-  dup ok? if elab-token-limit ed-view json-token-limit ! then ;
+  elab-line-limit elab-depth-limit elab-token-limit ed-dfile dfile-views ;
 : ed-sealed ( stage -- outcome )
   drop ed-e-sealed ed-bad ;
 \ After an ok outcome, xt ( -- outcome ); no room is told as such.
 : ed-then ( outcome xt -- outcome ) over ok? if nip execute ed-roomed else drop then ;
 : ed-start ( stage sha -- outcome )
-  elab-reset 0 elab elab-code ! 0 elab elab-at ! false elab elab-foreign !
+  elab-reset 0 ed-dfile dfile-code ! 0 ed-dfile dfile-at ! false elab elab-foreign !
   elab elab-export ! dup elab elab-stage !
-  elab elab-sha sha256-init dup stage-sealed? if ed-sealed exit then
+  dup stage-sealed? if ed-sealed exit then
   stage-decls ed-facts-made ['] ed-tables-ready ed-then ['] ed-views ed-then ;
 : ed-close ( outcome -- outcome )
   0 elab elab-bound-length !
-  elab elab-reader dup reader-close drop reader-free ed-view json-free
+  ed-dfile dfile-close
   false elab elab-reading ! dup ok? dup elab elab-loaded ! 0= if elab-reset then ;
 : ed-caught ( c-addr u -- outcome code )
   ['] ed-steps-all catch dup if nip nip outcome-invalid swap then ;
