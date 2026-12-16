@@ -34,6 +34,8 @@
 \   s" x" tokens prefix-longest . .  tokens prefix-free
 \   \ prints: 2 2 1 1 0 0
 \
+\ Interface: prefix-new prefix-add prefix-longest prefix-find prefix-count
+\ prefix-text prefix-free.
 \ State: none of its own; a table is single-threaded (a lookup writes the
 \ key into the table's record and the hash table counts its finds), so
 \ each task uses its own. Loads in decimal whatever BASE is, then
