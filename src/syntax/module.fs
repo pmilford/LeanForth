@@ -38,14 +38,14 @@ end-structure
 : md-type ( c-addr u -- ) bounds ?do i c@ dup md-esc ?dup if type drop else emit then loop ;
 : md-quoted ( c-addr u -- ) [char] " emit md-type [char] " emit ;
 : md-token ( stx c-addr u -- ) type space dup stx-range ps-text md-quoted ."  @" stx-range drop 0 .r ;
+: md-leaf-name ( kind -- c-addr u )
+  dup stx-atom = if drop s" atom" exit then stx-ident = if s" ident" else 0 0 then ;
+: md-leaf? ( stx -- flag ) \ printed when a token or missing
+  dup stx-kind stx-missing = if drop ." missing" cr true exit then
+  dup stx-kind md-leaf-name dup if md-token cr true else 2drop drop false then ;
 : md-tree ( stx d -- )
-  dup 2* spaces over stx-kind case
-    stx-missing of 2drop ." missing" cr endof
-    stx-atom of drop s" atom" md-token cr endof
-    stx-ident of drop s" ident" md-token cr endof
-    drop ." node " over stx-kind gr-text type cr
-    1+ over stx-args# 0 ?do over i stx-arg over recurse loop 2drop 0
-  endcase ;
+  dup 2* spaces over md-leaf? if 2drop exit then ." node " over stx-kind gr-text type cr
+  1+ over stx-args# 0 ?do over i stx-arg over recurse loop 2drop ;
 : md-pos ( pos -- ) ps-line-col swap 0 .r [char] : emit 0 .r ;
 : md-command ( stx -- ) dup stx-head dup 0< if drop 0 else stx-range drop then
   ." command " md-pos cr 0 md-tree ;
