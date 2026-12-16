@@ -85,7 +85,7 @@
   "src/cli/convert-stored.fs": {
    "blocks": 130,
    "never_run": 1,
-   "reason": "unreachable: convert-stored.fs:84 cvs-count's else: a constant of a stored type is a declaration of the library, which refuses an export naming one it does not declare"
+   "reason": "unreachable: convert-stored.fs:87 cvs-count's else: a constant of a stored type is a declaration of the library, which refuses an export naming one it does not declare"
   },
   "src/cli/leanforth-convert.fs": {
    "blocks": 164,
