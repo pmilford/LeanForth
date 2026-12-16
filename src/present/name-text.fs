@@ -32,9 +32,9 @@
 \ 3. a backslash shows as \\, so that the text of an escape in a name is
 \    never read as an escape.
 \ An identifier is as Lean's isIdFirst and isIdRest have it
-\ (Init/Meta/Defs.lean). The components are gathered in a heap block,
-\ from the name up to the root, so there is no fixed limit but the heap's.
-\ Untrusted presentation; LeanForth-specific (Lean's names and identifier
+\ (Init/Meta/Defs.lean; core/lean-chars.fs). The components are gathered
+\ in a heap block, from the name up to the root, so there is no fixed
+\ limit but the heap's. Untrusted presentation; LeanForth-specific (Lean's names and identifier
 \ rules).
 \
 \ nt-name ( id -- c-addr u flag ) the display text of name id; flag false
@@ -70,6 +70,7 @@ require ../lib/decimal.fs
 require ../lib/text-rule.fs
 require ../lib/name-table.fs
 require ../core/names.fs
+require ../core/lean-chars.fs
 
 begin-structure /nt
   /slab +field nts-names     \ a name's text (nt-name, nt-part)
@@ -104,39 +105,18 @@ create nt-state /nt allot  nt-state /nt erase
 \ An escape: its prefix, the number in hexadecimal, then }.
 : nt-escape ( u c-addr u -- ) nt-put u>hex nt-put s" }" nt-put ;
 
-\ ---- Characters. The first character of a text: its code point and
-\ length, or the byte and 0 when it does not start a UTF-8 sequence.
-: nt-char ( c-addr u -- code n )
-  over swap utf8-length ?dup if tuck utf8-decode swap else c@ 0 then ;
-\ Ranges ( lo , hi , ) of code points. Lean's isIdFirst: ASCII letters,
-\ _ and isLetterLike (Greek but λ, Π and Σ, Coptic, Greek Extended, the
-\ letterlike block, Latin-1 letters but × and ÷, Latin Extended-A,
-\ mathematical Latin).
-create nt-first
-  $41 , $5a ,  $5f , $5f ,  $61 , $7a ,  $c0 , $d6 ,  $d8 , $f6 ,  $f8 , $17f ,
-  $391 , $39f ,  $3a1 , $3a2 ,  $3a4 , $3a9 ,  $3b1 , $3ba ,  $3bc , $3fb ,
-  $1f00 , $1ffe ,  $2100 , $214f ,  $1d49c , $1d59f ,
-here nt-first - 2 cells / constant nt-first#
-\ isIdRest adds digits, ' ! ? and isSubScriptAlnum: subscript digits
-\ ₀-₉, letters ₐ-ₜ and ᵢ-ᵪ, and ⱼ (not the subscript signs ₊ ₋ ₌ ₍ ₎).
-create nt-rest
-  $21 , $21 ,  $27 , $27 ,  $30 , $39 ,  $3f , $3f ,
-  $2080 , $2089 ,  $2090 , $209c ,  $1d62 , $1d6a ,  $2c7c , $2c7c ,
-here nt-rest - 2 cells / constant nt-rest#
-: nt-first? ( code -- flag ) nt-first nt-first# in-ranges? ;
-: nt-rest? ( code -- flag )
-  dup nt-first? if drop true else nt-rest nt-rest# in-ranges? then ;
+\ ---- Characters: Lean's identifier classes are core/lean-chars.fs's.
 \ Whether every character of c-addr u is valid UTF-8 and satisfies xt
 \ ( code -- flag ).
 : nt-all? ( c-addr u xt -- flag )
   >r begin dup while
-    2dup nt-char dup 0= if 2drop 2drop r> drop false exit then
+    2dup lean-char dup 0= if 2drop 2drop r> drop false exit then
     swap r@ execute 0= if drop 2drop r> drop false exit then /string
   repeat 2drop r> drop true ;
 \ An identifier: not empty, its first character isIdFirst, the rest isIdRest.
 : nt-ident? ( c-addr u -- flag )
-  dup 0= if 2drop false exit then 2dup nt-char dup 0= if 2drop 2drop false exit then
-  >r nt-first? 0= if r> drop 2drop false exit then r> /string ['] nt-rest? nt-all? ;
+  dup 0= if 2drop false exit then 2dup lean-char dup 0= if 2drop 2drop false exit then
+  >r lean-id-first? 0= if r> drop 2drop false exit then r> /string ['] lean-id-rest? nt-all? ;
 
 \ ---- Escaped text, one character at a time (see the header).
 : nt-escaped? ( code -- flag ) dup tr-banned? swap $bb = or ;
@@ -148,7 +128,7 @@ here nt-rest - 2 cells / constant nt-rest#
 \ The first character of c-addr u shown (a byte that starts none
 \ escaped); its length.
 : nt-put-char ( c-addr u -- n )
-  over swap nt-char ?dup if nt-shown exit then nip s" \x{" nt-escape 1 ;
+  over swap lean-char ?dup if nt-shown exit then nip s" \x{" nt-escape 1 ;
 : nt-out-char ( c-addr u -- c-addr' u' ) 2dup nt-put-char /string ;
 : nt-escaped ( c-addr u -- ) begin dup while nt-out-char repeat 2drop ;
 
