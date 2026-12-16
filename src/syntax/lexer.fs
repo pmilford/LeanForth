@@ -28,11 +28,11 @@ require ./state.fs
   dup dec? over [char] a [char] g within or swap [char] A [char] G within or ;
 : id-start? ( code -- flag ) dup lean-id-first? swap $ab = or ;   \ a letter or «
 : lx-white? ( code -- flag ) dup bl = over 9 = or over 10 = or swap 13 = or ;
-: eoi-error ( -- ) c" unexpected end of input" error ;
+: eoi-error ( -- ) c" unexpected end of input" raise ;
 : lx-while ( xt -- ) begin pos@ ps-end? 0= while cur over execute while adv repeat then drop ;
 
 \ ---- Whitespace and comments.
-: lx-eoc ( missing? -- ) c" unterminated comment" swap if error else fail then ;
+: lx-eoc ( missing? -- ) c" unterminated comment" swap if raise else fail then ;
 : lx-dash ( n -- n' ) cur [char] / = if adv 1- then ;
 : lx-slash ( n -- n' ) cur [char] - = if adv 1+ then ;
 : lx-step ( n code -- n' ) dup [char] - = if drop lx-dash else [char] / = if lx-slash then then ;
@@ -59,7 +59,7 @@ require ./state.fs
   err? if 2drop exit then size 2>r pos@ stx-atom lx-tok 2r> node-of ;
 
 \ ---- Numbers: Lean's numberFnAux, takeDigitsFn and the scientific forms.
-: lx-need ( -- ) pos@ ps-end? if eoi-error else c" unexpected character" error then ;
+: lx-need ( -- ) pos@ ps-end? if eoi-error else c" unexpected character" raise then ;
 : lx-digit ( xt need -- xt need' more? )
   pos@ ps-end? if false exit then cur [char] _ = if drop true adv true exit then
   cur 2 pick execute if drop false adv true exit then false ;
@@ -72,13 +72,13 @@ require ./state.fs
 : lx-sign ( pos -- pos' ) dup ps-get dup [char] - = swap [char] + = or if ps-next then ;
 : lx-exponent ( -- )
   pos@ ps-next lx-sign dup ps-get dec? if pos! ['] dec? false lx-digits exit then
-  drop c" missing exponent digits in scientific literal" error ;
+  drop c" missing exponent digits in scientific literal" raise ;
 : lx-dot ( -- bare? )
   cur [char] . <> if false exit then adv cur dec? dup if ['] dec? false lx-digits then 0= ;
 : lx-exp ( start bare? -- start )
   pos@ ps-end? if drop exit then cur $20 or [char] e = if drop lx-exponent exit then
   cur id-start? and if dup pos!
-    c" unexpected identifier after decimal point; consider parenthesizing the number" error then ;
+    c" unexpected identifier after decimal point; consider parenthesizing the number" raise then ;
 : lx-decimal ( start -- )
   cur [char] . = 1 after [char] . = and if sk-num lx-lit exit then
   cur dup [char] . = swap $20 or [char] e = or 0= if sk-num lx-lit exit then
@@ -91,12 +91,12 @@ require ./state.fs
 \ strLitFnAux, charLitFnAux and the raw strings.
 : lx-hex ( n -- )
   0 ?do pos@ ps-end? if eoi-error unloop exit then
-    cur hex? 0= if c" invalid hexadecimal numeral" error unloop exit then adv loop ;
+    cur hex? 0= if c" invalid hexadecimal numeral" raise unloop exit then adv loop ;
 : lx-gap-line ( seen -- seen' more? )
-  if c" unexpected additional newline in string gap" error true false else adv true true then ;
+  if c" unexpected additional newline in string gap" raise true false else adv true true then ;
 : lx-gap-step ( seen -- seen' more? )
   pos@ ps-end? if false exit then cur 10 = if lx-gap-line exit then
-  cur lx-white? if adv true exit then dup 0= if c" expecting newline in string gap" error then false ;
+  cur lx-white? if adv true exit then dup 0= if c" expecting newline in string gap" raise then false ;
 : lx-gap ( -- ) false begin lx-gap-step 0= until drop ;
 : quotable? ( code -- flag )
   dup [char] \ = over [char] " = or over [char] ' = or over [char] r = or
@@ -104,32 +104,32 @@ require ./state.fs
 : lx-quoted ( string? -- )
   pos@ ps-end? if drop eoi-error exit then cur quotable? if drop adv exit then
   cur [char] x = if drop adv 2 lx-hex exit then cur [char] u = if drop adv 4 lx-hex exit then
-  cur 10 = and if lx-gap else c" invalid escape sequence" error then ;
+  cur 10 = and if lx-gap else c" invalid escape sequence" raise then ;
 : lx-string ( start -- )
-  begin pos@ ps-end? if pos! c" unterminated string literal" error exit then
+  begin pos@ ps-end? if pos! c" unterminated string literal" raise exit then
     cur adv dup [char] " = if drop sk-str lx-lit exit then
     [char] \ = if true lx-quoted err? if drop exit then then
   again ;
 : lx-char ( start -- )
   pos@ ps-end? if drop eoi-error exit then cur adv [char] \ = if false lx-quoted then
   err? if drop exit then cur adv [char] ' = if sk-char lx-lit exit then
-  drop c" missing end of character literal" error ;
+  drop c" missing end of character literal" raise ;
 : lx-raw-step ( n k -- n k' done? )
   cur adv dup [char] " = if 2drop 0 over 0= exit then
   [char] # = over 0< 0= and if 1+ 2dup = exit then drop -1 false ;
 : lx-hashes ( -- n ) 0 begin cur [char] # = while 1+ adv repeat adv ;
 : lx-raw ( start -- )
-  lx-hashes -1 begin pos@ ps-end? if 2drop pos! c" unterminated raw string literal" error exit then
+  lx-hashes -1 begin pos@ ps-end? if 2drop pos! c" unterminated raw string literal" raise exit then
     lx-raw-step until 2drop sk-str lx-lit ;
 
 \ ---- Identifiers and tokens: Lean's identFnAux, mkIdResult and
 \ mkTokenAndFixPos. A token wins over an identifier as long or longer.
 : lx-token ( start n id -- )
-  over 0= if 2drop pos! c" token expected" error exit then
-  forbidden? if drop pos! c" forbidden token" error exit then over + stx-atom lx-tok ;
+  over 0= if 2drop pos! c" token expected" raise exit then
+  forbidden? if drop pos! c" forbidden token" raise exit then over + stx-atom lx-tok ;
 : lx-escaped ( -- ok? )
   adv pos@ begin pos@ ps-end? 0= cur $bb <> and while adv repeat
-  pos@ ps-end? if pos! c" unterminated identifier escape" error false else drop adv true then ;
+  pos@ ps-end? if pos! c" unterminated identifier escape" raise false else drop adv true then ;
 : lx-part ( -- n ) \ 1 a part read, 0 no identifier here, -1 an error
   cur $ab = if lx-escaped if 1 else -1 then exit then
   cur lean-id-first? if adv ['] lean-id-rest? lx-while 1 else 0 then ;

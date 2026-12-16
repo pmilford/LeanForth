@@ -10,7 +10,7 @@
 \ store, no error, no cache). pos@ pos! the byte offset; ps-get ( pos --
 \ code ) and ps-next ( pos -- pos' ) read one character, Lean's
 \ String.get and next: 'A' and one byte on at the end. err? the error
-\ flag; error ( msg -- ) Lean's mkError (the error and a missing node);
+\ flag; raise ( msg -- ) Lean's mkError (the error and a missing node);
 \ fail ( msg -- ) the error alone; ps-restore ( sz pos -- ). push pop back
 \ size shrink the stack; node ( kind sz -- ) Lean's mkNode, node-of
 \ ( kind sz -- ) without its error case. ps-stop! ( outcome -- ) stops the
@@ -82,8 +82,8 @@ end-structure
 : pop ( -- ) size 1- shrink ;
 : back ( -- stx ) size dup ps ps-floor @ > if 1- ps-stack slab-at @ else drop 0 then ;
 : missing ( -- ) 0 push ;
-: error ( msg -- ) fail missing ;
-: error-at ( msg pos sz -- ) shrink pos! error ;
+: raise ( msg -- ) fail missing ;
+: error-at ( msg pos sz -- ) shrink pos! raise ;
 : ps-restore ( sz pos -- ) pos! shrink false ps ps-err ! ;
 : node-of ( kind sz -- )
   dup >r ps-stack slab-at size r@ - rot stx-node r> shrink push? ;

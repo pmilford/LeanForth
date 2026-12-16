@@ -12,7 +12,7 @@
 \
 \ grammar-read ( c-addr u -- outcome ) reads the file: ok, invalid for a
 \ malformed or damaged file (grammar-error says where and why: the codes
-\ of data-file.fs, then 12 a combinator the parser lacks, 13 a malformed
+\ of data-file.fs (10 a malformed record or tree), then 12 a combinator the parser lacks,
 \ tree, 14 an unknown category, 15 a parser given twice), unsupported for
 \ another format version or Lean, full when the heap has no room. A read
 \ that is not ok keeps nothing. Every name, kind and token is a number
@@ -170,7 +170,7 @@ create gr-behaviors s" default" counted, s" symbol" counted, s" both" counted, 0
   c" behavior" gr-member 0= if gr-malformed exit then gr-string 0= if gr-malformed exit then
   gr-behaviors counted-index if outcome-ok else gr-malformed then ;
 : gr-cat-new ( name b -- outcome )
-  gr-cats slab-claim-one dup ok? 0= if nip nip exit then drop
+  gr-cats slab-claim-one dup ok? 0= if nip nip nip exit then drop
   tuck gc-behavior ! 2dup gc-name ! gc-unindexed -1 over ! -1 swap cell+ !
   gr-cats slab-count 1- swap gr-info@ gi-cat ! outcome-ok ;
 : gr-on-category ( o -- outcome )

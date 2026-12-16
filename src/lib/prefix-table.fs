@@ -78,7 +78,7 @@ create pt-hooks /htab-hooks allot
   pt-bytes >r dup r@ slab-claim dup ok? 0= if pt-fail3 r> drop exit then
   drop dup r@ slab-at swap >r swap move r> r> drop outcome-ok ;
 : pt-keep-record ( offset u id t -- n outcome )
-  pt-records >r r@ slab-claim-one dup ok? 0= if pt-fail3 r> drop exit then
+  pt-records >r r@ slab-claim-one dup ok? 0= if nip pt-fail3 r> drop exit then
   drop tuck 2 cells + ! 2! r> slab-count 1- outcome-ok ;
 : pt-longer ( u t -- ) pt-longest dup @ rot max swap ! ;
 : pt-insert ( i id t -- outcome )

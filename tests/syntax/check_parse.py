@@ -11,8 +11,10 @@ a command with a parse error, its position (LeanForth's messages are not
 Lean's words). A harness self-test first checks that a changed tree is told
 apart.
 
-  hand   the hand files tests/front/hand/*.lean (make reference-parse-hand):
-         every command equal, and exit 4 exactly for the files with an error.
+  hand   the hand files tests/front/hand/*.lean and tests/syntax/errors.lean,
+         a file of parse errors (make reference-parse-hand): every command
+         equal, every error at Lean's position, and exit 4 exactly for the
+         files with an error.
   init   every theorem of Init proved by a `by` block of two or more tactics,
          one after the other (lean-trees.lean's corpus; make
          reference-parse-init, daily): the counts equal, different and
@@ -116,7 +118,7 @@ def self_test():
 
 
 def hand(data):
-    files = sorted((ROOT / "tests/front/hand").glob("*.lean"))
+    files = sorted((ROOT / "tests/front/hand").glob("*.lean")) + [ROOT / "tests/syntax/errors.lean"]
     lean = lean_run(["file"] + [str(f.relative_to(ROOT)) for f in files]).stdout
     parts = re.split(r"^file (.*)\n", lean, flags=re.M)[1:]
     bad = 0

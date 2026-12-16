@@ -30,8 +30,9 @@ require ./state.fs
 require ./lexer.fs
 
 : p-arg ( ip n -- x ) + gr-code@ ;
-\ After a stop every parser fails at once, its place a missing node.
-: run ( ip -- ) ps ps-stop @ if drop missing exit then dup gr-code@ execute ;
+\ After a stop every parser fails at once, with no input read, so that
+\ every loop ends; its place a missing node.
+: run ( ip -- ) ps ps-stop @ if drop c" parse stopped" raise exit then dup gr-code@ execute ;
 : unsupported ( -- ) outcome-unsupported ps-stop! missing ;
 : run-parser ( id -- ) gr-root dup 0< if drop unsupported else run then ;
 \ Lean's adaptCacheableContextFn: x in the context field at addr while
@@ -46,11 +47,11 @@ require ./lexer.fs
 : p-optional ( ip -- )
   size pos@ 2>r 1 p-arg run err? pos@ r@ = and if 2r@ ps-restore then 2r> drop sk-null swap node ;
 : p-lookahead ( ip -- ) size pos@ 2>r 1 p-arg run err? if 2r> 2drop else 2r> ps-restore then ;
-: p-not-followed ( ip -- ) size pos@ 2>r 1 p-arg run err? 2r> ps-restore 0= if c" unexpected" error then ;
+: p-not-followed ( ip -- ) size pos@ 2>r 1 p-arg run err? 2r> ps-restore 0= if c" unexpected" raise then ;
 : wrap-many ( sz -- ) dup 1+ size < if sk-null swap node-of else drop then ;
 : many-step ( p -- p more? )
   size pos@ 2>r dup run 2r> err? if dup pos@ = if ps-restore else 2drop then false exit then
-  pos@ = if drop c" invalid 'many' parser combinator application" error false exit then
+  pos@ = if drop c" invalid 'many' parser combinator application" raise false exit then
   wrap-many true ;
 : many-aux ( p -- ) begin many-step 0= until drop ;
 : many1 ( p -- ) size >r dup run err? if drop else many-aux then sk-null r> node ;
@@ -69,7 +70,7 @@ require ./lexer.fs
 
 \ ---- Nodes and precedence.
 : prec-error ( -- )
-  c" unexpected token at this precedence level; consider parenthesizing the term" error ;
+  c" unexpected token at this precedence level; consider parenthesizing the term" raise ;
 : check-prec ( prec -- ) ps ps-prec @ < if prec-error then ;
 : check-lhs ( prec -- ) ps ps-lhs @ > if prec-error then ;
 : set-lhs ( prec -- ) err? if drop else ps ps-lhs ! then ;
@@ -120,7 +121,7 @@ require ./lexer.fs
 : p-comment-body ( ip -- ) drop pos@ true lx-block err? if drop exit then pos@ stx-atom lx-tok ;
 : p-raw-ch ( ip -- )
   pos@ ps-end? if drop eoi-error exit then
-  dup 1 p-arg gr-text lean-char drop cur <> if drop c" unexpected character" error exit then
+  dup 1 p-arg gr-text lean-char drop cur <> if drop c" unexpected character" raise exit then
   pos@ adv swap 2 p-arg if pos@ stx-atom lx-tok else pos@ dup stx-atom stx-token push? then ;
 
 \ ---- Checks of the position, the whitespace and the stack.
@@ -131,14 +132,14 @@ require ./lexer.fs
     1- dup ps-stack slab-at @ dup stx-none? 0= if nip exit then drop
   repeat drop 0 ;
 : tail-gap ( stx -- n ) stx-tail dup 0< if exit then dup stx-trail swap stx-range nip - ;
-: p-ws-before ( ip -- ) drop non-none tail-gap 0> 0= if c" space before" error then ;
-: p-no-ws-before ( ip -- ) drop non-none tail-gap 0<> if c" no space before" error then ;
+: p-ws-before ( ip -- ) drop non-none tail-gap 0> 0= if c" space before" raise then ;
+: p-no-ws-before ( ip -- ) drop non-none tail-gap 0<> if c" no space before" raise then ;
 : tail-break? ( stx -- flag )
   stx-tail dup 0< if drop false exit then dup stx-range nip swap stx-trail ps-text 10 byte-scan nip 0<> ;
-: p-linebreak ( ip -- ) drop back tail-break? 0= if c" line break" error then ;
+: p-linebreak ( ip -- ) drop back tail-break? 0= if c" line break" raise then ;
 : pos-check ( ip xt -- )
   nip ps ps-saved @ 0< if drop exit then
-  >r pos@ ps-line-col ps ps-saved @ ps-line-col r> execute 0= if c" position" error then ;
+  >r pos@ ps-line-col ps ps-saved @ ps-line-col r> execute 0= if c" position" raise then ;
 : col>= ( l c l' c' -- flag ) >r drop nip r> >= ;
 : col> ( l c l' c' -- flag ) >r drop nip r> > ;
 : col= ( l c l' c' -- flag ) >r drop nip r> = ;
@@ -148,13 +149,13 @@ require ./lexer.fs
 : p-col-eq ( ip -- ) ['] col= pos-check ;
 : p-line-eq ( ip -- ) ['] line= pos-check ;
 : p-error-saved ( ip -- )
-  ps ps-saved @ dup 0< if 2drop exit then swap 2 p-arg if ps-next then pos! c" unexpected" error ;
+  ps ps-saved @ dup 0< if 2drop exit then swap 2 p-arg if ps-next then pos! c" unexpected" raise ;
 : ident-or? ( stx -- flag )
   dup stx-kind stx-ident = over stx-kind sk-dot-ident = or swap stx-kind sk-proj = or ;
 : p-stack-top ( ip -- )
   1 p-arg dup sk-is-ident = if drop back stx-kind stx-ident = else
     sk-is-ident-or = 0= if unsupported exit then back ident-or? then
-  0= if c" expected preceding identifier" error then ;
+  0= if c" expected preceding identifier" raise then ;
 
 \ ---- Positions and forbidden tokens of the context.
 : p-with-pos ( ip -- ) pos@ ps ps-saved rot 1 p-arg ps-with ;
@@ -187,7 +188,7 @@ end-structure
 : run-lm ( left lhs id -- )
   >r over 0< if drop 1024 then ps ps-lhs ! size swap dup 0< if drop else push then
   r> run-parser dup 1+ size = if drop exit then
-  err? if shrink missing else drop c" longestMatch parsers must generate exactly one Syntax node" error then ;
+  err? if shrink missing else drop c" longestMatch parsers must generate exactly one Syntax node" raise then ;
 : lm-run ( f id -- ) >r dup lm lm-left @ swap lm lm-lhs @ r> run-lm ;
 : lm-save-error ( addr -- ) err? over lm-perr ! ps ps-msg @ over lm-pmsg ! ps ps-tk @ swap lm-ptk ! ;
 : lm-save ( f -- )
@@ -305,7 +306,7 @@ parse-depth-most parse-data-cells * 192 + parse-depth-most parse-return-cells * 
 : too-deep? ( -- flag ) ps ps-depth @ parse-depth-most < 0= ;
 : category ( id -- )
   too-deep? if drop outcome-exhausted ps-stop! missing exit then
-  dup sk-syntax = if drop sk-stx then dup gr-cat dup 0< if 2drop c" unknown parser category" error exit then
+  dup sk-syntax = if drop sk-stx then dup gr-cat dup 0< if 2drop c" unknown parser category" raise exit then
   ['] pratt rot nested ;
 : p-with-cache ( ip -- ) dup 2 p-arg ['] run rot 1 p-arg cached ;
 : p-reset-cache ( ip -- )

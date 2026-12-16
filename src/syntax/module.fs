@@ -93,9 +93,14 @@ end-structure
   md md-msgs @ 0= if msg-pos md md-at ! ps ps-msg @ md md-msg ! then 1 md md-msgs +! ;
 : md-attempt ( -- ) ps-command ?stop ws err? if exit then pos@ ps ps-saved ! sk-command category ;
 : md-ignore? ( -- flag ) size 0= back stx-head 0< or ;
+\ Lean's consumeInput: past the next token (and its whitespace), or one
+\ byte on when none is there; the failed command's stack is kept.
+: md-consume ( pos -- )
+  size >r dup pos! false ps ps-err ! -1 ps ps-tc-start ! token err? r> shrink
+  if 1+ pos! else drop then false ps ps-err ! ;
 : md-failed ( start -- done? )
   md-ignore? dup md md-recovering @ and 0= if md-message then
-  swap pos@ = if pos@ ps-next pos! then true md md-recovering ! 0= ;
+  swap pos@ = if pos@ md-consume then true md md-recovering ! 0= ;
 : md-next ( -- stx true | false )
   0 md md-msgs ! begin pos@ ps-end? if false exit then
     pos@ md-attempt ps ps-stop @ if drop false exit then
@@ -114,7 +119,7 @@ end-structure
   dup theorem? md md-all @ or if md-command else drop then ;
 : md-header ( -- )
   0 md md-msgs ! ps-command ?stop ws err? 0= if sk-header run-parser then
-  err? if md-message md-error-line then ;
+  err? dup md md-recovering ! if md-message md-error-line then ;
 : md-reset ( all? -- )
   md md-all ! 0 md md-errors ! false md md-recovering ! 0 md-scopes slab-cut 0 gr-scope-cut ?stop ;
 : parse-text ( c-addr u all? -- outcome )
