@@ -80,7 +80,7 @@ T{ s" theorem t (a : Nat) : a = a := by rfl" go sunk sunk# @
    s\" theorem t\n  Nat explicit: a\n  a a =\n:= by\n  by-rfl\nend t\n" t= -> outcome-ok true }T
 \ Binder kinds; ⦃⦄ and instance binders; a binder with no type.
 T{ s" theorem t ⦃a : Nat⦄ [inst : Nat] (b) : a = b := by rfl" conv
-   s" theorem t Nat strict-implicit: a Nat instance: inst _ explicit: b a b = := by by-rfl end t" t= -> true }T
+   s" theorem t Nat strict-implicit: a Nat instance: inst _ explicit: b a ' b = := by by-rfl end t" t= -> true }T
 \ Notations: operands first, the constant the macro gives.
 T{ s" theorem t (a b : Nat) (l : List Nat) : a - b * a / b % a ^ b ∣ a ∧ (a ≥ b ∨ a > b) ↔ ¬ a ≠ b ∧ a ∈ l ∧ a ∉ l ∧ l ++ a :: l = l := by rfl" conv
    s" theorem t Nat explicit: a Nat explicit: b Nat List explicit: l a b a * b / a b ^ % - a ∣ a b ≥ a b > ∨ ∧ a b ≠ ¬ l a Membership.mem l a Membership.mem ¬ l a l List.cons HAppend.hAppend l = ∧ ∧ ∧ ↔ := by by-rfl end t"
@@ -88,10 +88,10 @@ T{ s" theorem t (a b : Nat) (l : List Nat) : a - b * a / b % a ^ b ∣ a ∧ (a 
 \ Binding forms: ∀, →, a dependent arrow, fun, ∃ with and without
 \ brackets, a binder predicate; the closers once per local.
 T{ s" theorem t : ∀ (x y : Nat), x = y → (z : Nat) → ∃ w, ∃ (u v : Nat), (fun (k : Nat) j => k) w = u + v + z := by rfl" conv
-   s" theorem t Nat explicit: x Nat explicit: y x y = Nat explicit: z _ explicit: w Nat explicit: u Nat explicit: v Nat explicit: k _ explicit: j k fun fun w $ u v + z + = ∃ ∃ ∃ ∀ → ∀ ∀ := by by-rfl end t"
+   s" theorem t Nat explicit: x Nat explicit: y x y = Nat explicit: z _ explicit: w Nat explicit: u Nat explicit: v Nat explicit: k _ explicit: j k fun fun ' w $ u v + z + = ∃ ∃ ∃ ∀ → ∀ ∀ := by by-rfl end t"
    t= -> true }T
 T{ s" theorem t (l : List Nat) : (∃ x ∈ l, x < 2) ∧ ∀ y ≤ 3, y ≠ 4 ∧ (∃ z > 1, z ≥ 0) ∧ ∀ w ∉ l, w = w := by rfl" conv
-   s" theorem t Nat List explicit: l _ explicit: x l x Membership.mem x 2 < ∧ ∃ _ explicit: y y 3 ≤ y 4 ≠ _ explicit: z z 1 > z 0 ≥ ∧ ∃ _ explicit: w l w Membership.mem ¬ w w = → ∀ ∧ ∧ → ∀ ∧ := by by-rfl end t"
+   s" theorem t Nat List explicit: l _ explicit: x l ' x Membership.mem ' x 2 < ∧ ∃ _ explicit: y ' y 3 ≤ ' y 4 ≠ _ explicit: z ' z 1 > ' z 0 ≥ ∧ ∃ _ explicit: w l ' w Membership.mem ¬ ' w ' w = → ∀ ∧ ∧ → ∀ ∧ := by by-rfl end t"
    t= -> true }T
 \ Terms: ascription, holes, anonymous constructors, sorts and universes.
 T{ s" theorem t {α : Sort u} {β : Type v} (p : Prop) (q : Type) : (⟨(p : Prop), _⟩ : Nat × Nat) = ?_ := by rfl" conv
@@ -106,7 +106,7 @@ T{ s" theorem t (a b : Nat) (f : Nat → Nat) : Nat.add_comm a b = Nat.add_comm 
 \ the local at the place of the first binder of that type; on a have
 \ without a type, the head of its value's conclusion.
 T{ s" theorem t (a b c : Nat) (h : a ≤ b) (k : b ≤ c) (e : a = b) : a ≤ c := by have q := Nat.sub_eq_of_eq_add e; exact h.trans k; exact q.symm; exact e.symm; exact (e.trans e)" conv
-   s" theorem t Nat explicit: a Nat explicit: b Nat explicit: c a b ≤ explicit: h b c ≤ explicit: k a b = explicit: e a c ≤ := by e Nat.sub_eq_of_eq_add by-have:= q h k LE.le.trans by-exact q Eq.symm by-exact e Eq.symm by-exact e e Eq.trans by-exact end t"
+   s" theorem t Nat explicit: a Nat explicit: b Nat explicit: c a b ≤ explicit: h b c ≤ explicit: k a b = explicit: e a c ≤ := by e Nat.sub_eq_of_eq_add by-have:= q h k LE.le.trans by-exact ' q Eq.symm by-exact e Eq.symm by-exact e e Eq.trans by-exact end t"
    t= -> true }T
 
 \ ---- 2. Tactics: a word each, terms first.
@@ -248,7 +248,7 @@ variable slab-under   variable fulls   variable bad
 : slab-sweep ( slab -- fulls bad )
   dup slab-under ! slab-limit 0 fulls ! 0 bad ! -1 begin 1+ dup one-run until drop
   slab-under @ anew fulls @ bad @ ;
-T{ cv-out slab-sweep -> 182 0 }T
+T{ cv-out slab-sweep -> 184 0 }T
 T{ cv-locals slab-sweep -> 5 0 }T
 T{ cv-argv slab-sweep -> 2 0 }T
 T{ cv-univs slab-sweep -> 1 0 }T

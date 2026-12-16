@@ -106,14 +106,14 @@
    "never_run": 0
   },
   "src/convert/convert.fs": {
-   "blocks": 420,
+   "blocks": 430,
    "never_run": 6,
-   "reason": "unreachable: lines 97, 210 and 296, a missing node: a command with a parse error stops the file before any theorem is converted (syntax/module.fs parse-each); line 128, an identifier LeanForth reserves: every reserved word (present/print-forth.fs lf-pf-reserved) is a token of Lean's grammar, never an identifier, and guillemets stop before; lines 264 and 276, after cv-bad-text's abort\" (the block after a THROW; the abort itself runs, tests/convert/convert.fs section 6). New file of converter slice 1b, 2026-12-16."
+   "reason": "unreachable: lines 97, 216 and 307, a missing node: a command with a parse error stops the file before any theorem is converted (syntax/module.fs parse-each); line 128, an identifier LeanForth reserves: every reserved word (present/print-forth.fs lf-pf-reserved) is a token of Lean's grammar, never an identifier, and guillemets stop before; lines 275 and 287, after cv-bad-text's abort\" (the block after a THROW; the abort itself runs, tests/convert/convert.fs section 6). New file of converter slice 1b, 2026-12-16."
   },
   "src/convert/forms.fs": {
-   "blocks": 253,
+   "blocks": 274,
    "never_run": 1,
-   "reason": "unreachable: line 303, cv-at-pos of a node with no token: every node a refusal names holds one (cv-must-absent and cv-unwritten stop at a part that is not absent, the others at the node being written, which has its tokens). New file of converter slice 1b, 2026-12-16."
+   "reason": "unreachable: line 321, cv-at-pos of a node with no token: every node a refusal names holds one (cv-must-absent and cv-unwritten stop at a part that is not absent, the others at the node being written, which has its tokens). New file of converter slice 1b, 2026-12-16."
   },
   "src/core/annotations.fs": {
    "blocks": 16,

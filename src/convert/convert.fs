@@ -129,10 +129,11 @@ end-structure
 : cv-bind-text ( c-addr u type value -- )
   2>r 1 cv-locals slab-claim cv-room cv-local dup >r 2! r> 2 cells + 2r> swap rot 2! ;
 : cv-bind ( stx type -- ) >r cv-name r> 0 cv-bind-text ;
-\ A local that takes no argument by its type as written (none written:
-\ none known, as the reader counts): plain, else '.
+\ A local that takes no argument by its type as written: plain, else '
+\ (also for a local with no type written, which the reader then reads
+\ as Lean elaborates it: the hand twin findidx_lt_length's ∃ x ∈ xs, p x).
 : cv-plain? ( type -- flag )
-  dup 0= if drop true exit then
+  dup 0= if drop false exit then
   dup s" Lean.Parser.Term.arrow" cv-kind? over s" Lean.Parser.Term.forall" cv-kind? or
   swap s" Lean.Parser.Term.depArrow" cv-kind? or 0= ;
 : cv-local-ref ( i -- )
