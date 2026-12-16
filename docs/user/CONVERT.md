@@ -176,27 +176,35 @@ and is refused by both Lean and LeanForth. Two are refused for their stated
 reasons (`max`, an alias; dot notation on a local bound by `∃` with no type
 written). `make reference-convert-init` (2026-12-16) runs the converter on Init's
 9,089 theorems proved by a tactic block of two or more steps, shortest first.
-Of the first 300: 288 not converted (X), 3 converted and not supported by
-`check` (U, `by-rw[` cases), 8 converted and accepted with pinned Lean's term
-node for node (K), none different, rejected or crashed (slice 1b: X 294, U 2,
-K 3). Of all 9,089, 279 convert (1b: 71). The largest causes are a name that is
-no local and no constant (5,059: 4,216 an auto-bound implicit such as `α`,
-503 one of the file's `variable`s, 173 an alias), Lean's
-`.field` projection on a term (828), a file whose `open .. in` reaches scoped
-syntax (376), a named argument (247) and `private` (189). Slice 1c's two
-fixes behind the rise: the parser trimmed only spaces from the grammar's
-symbols, so no `inductive` constructor parsed and a file with one stopped at
-it; and each library lookup interned its name in a store of 64 names, so after
-about sixty names a file found no constant at all (both are pinned by tests and
-planted faults). About 30 minutes. The first 1,000 (`N=1000`, the same
-conversions): X 938, U 9, K 42, and 10 open bugs, each a text the converter
-wrote that is not Lean's proof: four rejected because `rwa .. at this` is
-written `at[ ' this ]`; two rejected because `min` and `max` (aliases of
-`Min.min`, `Max.max`) were taken through `open Nat` for the protected
-`Nat.min` and `Nat.max`, a mark the data does not hold; four accepted with
-another term or helper than Lean's (`Nat.div_zero`, `String.map_id`,
-`Int.le.intro_sub`, `Rat.le_refl`), not yet told apart between the converter
-and `check`'s tactics.
+Of the first 300: 269 not converted (X), 10 converted and not supported by
+`check` (U: 7 an elaboration step, 3 `by-rw[` cases), 15 converted and
+accepted with pinned Lean's term node for node (K), 3 different (D), 1
+rejected (R), 1 not compared (E). Of all 9,089, 579 convert (slice 1b: 71;
+1c before the binders Lean adds: 279). Each slice-1c step on the first 300
+and all 9,089: the binders Lean adds, K 8 to 10 and 279 to 404 converted;
+the notation and tactic rows and named hygienic binders, K 10 to 15 and 404
+to 584; `rwa .. at h` fixed and `∘` left out, 579. The largest causes left:
+Lean's `.field` projection on a term (2,201), a name that is no local and no
+constant (756: an alias, a name in a proof, or a kept name the stored
+binders do not hold), `cases` (409), a named argument
+(385), a file whose `open .. in` reaches scoped syntax (376), `private` (189),
+list literals (175), `rcases` (154), `xs[i]` (147) and `xs[i]?` (133). About
+35 minutes. The first 1,000 (`N=1000`, the same conversions): X 858, U 26,
+K 90, D 21, R 3, E 1 (before slice 1c's binders: X 938, U 9, K 42, 10
+bugs). Every D's statement is Lean's node for node and its proof another term
+or helper (`check`'s tactics, mostly `simp` with Init's whole simp set, which
+holds lemmas Lean's file has not yet seen and the theorem itself:
+`Lean.Grind.Preorder.lt_irrefl`, `Nat.zero_xor`, `Nat.xor_zero`,
+`Nat.div_zero`, `String.map_id`, `Int.le.intro_sub`, `BitVec.shiftLeft_zero`,
+`BitVec.sub_neg`, `BitVec.le_total`, `BitVec.neg_zero`, `Rat.le_refl`,
+`BitVec.lt_asymm`, `Nat.or_self`, `Nat.xor_self`, `Nat.and_self`,
+`BitVec.le_trans`, `BitVec.lt_trans`, `Nat.mul_div_right`, `BitVec.ne_of_lt`,
+`Array.mem_push`, `Array.replicate_append_replicate`); the R are
+`Option.some_inj` (the same simp set closes the goal `by simp; rfl` leaves
+for `rfl`) and `min`, `max` taken through `open Nat` for the protected
+`Nat.min`, `Nat.max` (`Int.min_eq_right`, `Int.max_eq_left`); the E is
+`List.map_id`, whose name a private theorem of another file shares, so the
+harness finds no term of pinned Lean's for it.
 
 ## Tests
 
