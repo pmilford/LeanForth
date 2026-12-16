@@ -10,8 +10,9 @@
 #
 # Usage: scripts/export-syntax.sh OUTPUT EXPORT MODULE...
 #   EXPORT is the library export made by scripts/export.sh for the same
-#   modules (its SHA-256 goes into OUTPUT's header). Writes OUTPUT only when
-#   every step succeeds (OUTPUT.partial first).
+#   modules (its SHA-256 goes into OUTPUT's header), or - for none (the
+#   tests' data: export_sha256 is then null). Writes OUTPUT only when every
+#   step succeeds (OUTPUT.partial first).
 # Environment:
 #   LEAN  the pinned Lean 4.35.0 binary, never an elan proxy (default: the
 #         project's .tools toolchain)
@@ -20,13 +21,13 @@ set -eu
 here=$(cd "$(dirname "$0")/.." && pwd)
 lean=${LEAN:-$here/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/lean}
 if [ $# -lt 3 ]; then
-  sed -n '11,17p' "$0" >&2
+  sed -n '11,18p' "$0" >&2
   exit 2
 fi
 output=$1
 export_file=$2
 shift 2
-[ -f "$export_file" ] || { printf 'No export file: %s\n' "$export_file" >&2; exit 2; }
+[ "$export_file" = - ] || [ -f "$export_file" ] || { printf 'No export file: %s\n' "$export_file" >&2; exit 2; }
 
 # Never run an elan proxy, nor anything not known to be a toolchain's Lean.
 python3 "$here/scripts/lean_pin.py" check "$lean" || exit 1
@@ -59,7 +60,7 @@ for line in lines:
     (kind,) = json.loads(line)
     counts[kind] += 1
 head = {'syntax_data': {
-    'export_sha256': hashlib.sha256(open(export, 'rb').read()).hexdigest(),
+    'export_sha256': None if export == '-' else hashlib.sha256(open(export, 'rb').read()).hexdigest(),
     'format': 'leanforth-syntax-data', 'format_version': '1',
     'lean_githash': githash, 'lean_version': '4.35.0', 'modules': modules,
     'records': counts, 'records_sha256': hashlib.sha256(b''.join(lines)).hexdigest()}}

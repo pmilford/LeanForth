@@ -30,7 +30,8 @@ require ./state.fs
 require ./lexer.fs
 
 : p-arg ( ip n -- x ) + gr-code@ ;
-: run ( ip -- ) dup gr-code@ execute ;
+\ After a stop every parser fails at once, its place a missing node.
+: run ( ip -- ) ps ps-stop @ if drop missing exit then dup gr-code@ execute ;
 : unsupported ( -- ) outcome-unsupported ps-stop! missing ;
 : run-parser ( id -- ) gr-root dup 0< if drop unsupported else run then ;
 \ Lean's adaptCacheableContextFn: x in the context field at addr while
@@ -160,9 +161,9 @@ require ./lexer.fs
 : p-without-pos ( ip -- ) -1 ps ps-saved rot 1 p-arg ps-with ;
 : p-pos-after-break ( ip -- ) back tail-break? if p-with-pos else 1 p-arg run then ;
 : p-without-forbidden ( ip -- ) -1 ps ps-forbid rot 1 p-arg ps-with ;
-: p-with-forbidden ( ip -- ) forbid-mark 2>r dup 1 p-arg forbid 2 p-arg run 2r> forbid-back ;
+: p-with-forbidden ( ip -- ) forbid-mark >r dup 1 p-arg forbid 2 p-arg run r> forbid-back ;
 : forbid-all ( sip -- ) dup gr-code@ 0 ?do dup i 1+ + gr-code@ forbid loop drop ;
-: p-with-forbiddens ( ip -- ) forbid-mark 2>r dup 1 p-arg forbid-all 2 p-arg run 2r> forbid-back ;
+: p-with-forbiddens ( ip -- ) forbid-mark >r dup 1 p-arg forbid-all 2 p-arg run r> forbid-back ;
 : p-hygiene-push ( pos trail -- )
   size >r >r dup r> stx-ident stx-token push? sk-hygiene r> node-of ;
 : p-hygiene-prev ( -- )
@@ -267,14 +268,48 @@ end-structure
   back dup >r pop swap longest r> 2r> err? if trailing-fail false else 2drop drop true then ;
 : pratt ( cat -- ) dup leading err? if drop exit then begin trailing-step 0= until drop ;
 : with-floor ( i*x xt floor -- j*x ) ps ps-floor @ >r ps ps-floor ! execute r> ps ps-floor ! ;
-\ Lean's withCacheFn (its memo left out): the parser sees a stack of its
-\ own and starts at precedence 0.
-: cached ( i*x xt -- j*x ) 0 ps ps-lhs ! size with-floor ;
+\ Lean's withCacheFn: the parser sees a stack of its own, starts at
+\ precedence 0 with no error, and its result (one tree, lhsPrec, the
+\ position, the error) is kept under its name, the position, the cacheable
+\ context (prec, savedPos?, forbiddenTks; quotDepth and suppressInsideQuot
+\ are always 0 and false here) and the cache's generation, which
+\ withResetCache renews; a second call with the same key takes it.
+: key, ( addr x -- addr' ) over ! cell+ ;
+: cache-key ( pos name -- key )
+  ps ps-key swap key, swap key, ps ps-prec @ key, ps ps-saved @ key, ps ps-forbid @ key,
+  ps ps-gen @ key, drop ps ps-key ;
+: cell@+ ( addr -- addr' x ) dup cell+ swap @ ;
+: cache-hit ( value -- )
+  cell@+ push cell@+ ps ps-lhs ! cell@+ pos! cell@+ ps ps-err ! cell@+ ps ps-msg ! @ ps ps-tk ! ;
+: cache-keep ( value -- )
+  back key, ps ps-lhs @ key, pos@ key, ps ps-err @ key, ps ps-msg @ key, ps ps-tk @ key, drop ;
+: cache-put ( pos name -- )
+  cache-key ps-memo memo-put dup ok? if drop cache-keep else nip ps-stop! then ;
+: cache-run ( x xt -- ) 0 ps ps-lhs ! false ps ps-err ! size with-floor ;
+: cached ( x xt name -- )
+  pos@ swap 2dup cache-key ps-memo memo-find ?dup if >r 2drop 2drop r> cache-hit exit then
+  2>r size >r cache-run size r> 1+ = ps ps-stop @ 0= and 2r> rot if cache-put else 2drop then ;
+\ Host stacks: each nested category (a parenthesis, an argument) takes 7
+\ data and at most 64 return cells (measured 2026-12-15, Gforth 1.0: 7 and
+\ 57 a parenthesis); 192 data and 1024 return cells are kept for the
+\ combinators between categories and the command loop. parse-depth-most
+\ is how deep categories may nest on this host's stacks (557 under
+\ bin/leanforth's -r 1M, 46 on Gforth 1.0's default stacks); deeper text
+\ stops the parse, exhausted. Jobs' workers are asked for that much.
+7 constant parse-data-cells   64 constant parse-return-cells
+: parse-guard ( r d -- n )
+  192 - parse-data-cells / swap 1024 - parse-return-cells / min 16 max ;
+s" RETURN-STACK-CELLS" env-cells s" STACK-CELLS" env-cells parse-guard constant parse-depth-most
+parse-depth-most parse-data-cells * 192 + parse-depth-most parse-return-cells * 1024 + context-need
+: nested ( x xt name -- ) 1 ps ps-depth +! cached -1 ps ps-depth +! ;
+: too-deep? ( -- flag ) ps ps-depth @ parse-depth-most < 0= ;
 : category ( id -- )
-  dup sk-syntax = if drop sk-stx then gr-cat dup 0< if drop c" unknown parser category" error exit then
-  ['] pratt cached ;
-: p-with-cache ( ip -- ) 2 p-arg ['] run cached ;
-: p-reset-cache ( ip -- ) 1 p-arg ['] run 0 with-floor ;
+  too-deep? if drop outcome-exhausted ps-stop! missing exit then
+  dup sk-syntax = if drop sk-stx then dup gr-cat dup 0< if 2drop c" unknown parser category" error exit then
+  ['] pratt rot nested ;
+: p-with-cache ( ip -- ) dup 2 p-arg ['] run rot 1 p-arg cached ;
+: p-reset-cache ( ip -- )
+  1 p-arg ps ps-gen @ >r 1 ps ps-gens +! ps ps-gens @ ps ps-gen ! ['] run 0 with-floor r> ps ps-gen ! ;
 : p-category ( ip -- ) ps ps-prec @ >r dup 2 p-arg ps ps-prec ! 1 p-arg category r> ps ps-prec ! ;
 
 \ ---- The runners, by the names the data gives them, with their

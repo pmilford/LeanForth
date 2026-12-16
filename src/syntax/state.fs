@@ -24,6 +24,7 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 require ../lib/lib.fs
 require ../lib/slab.fs
 require ../lib/text-run.fs
+require ../lib/memo.fs
 require ../core/lean-chars.fs
 require ./stx.fs
 require ./grammar.fs
@@ -42,8 +43,13 @@ begin-structure /ps
   field: ps-tc-start  field: ps-tc-stop  field: ps-tc-stx   \ s.cache.tokenCache
   field: ps-stop                        \ ok, or why the parse stopped
   field: ps-stop-at                     \ where it stopped
+  field: ps-gen  field: ps-gens         \ the parser cache's generation, the last one
+  field: ps-depth                       \ the categories nested now
+  6 cells +field ps-key                 \ a cache key being made
 end-structure
 /ps context-record: ps
+/memo context-record: ps-memo          \ Lean's s.cache.parserCache
+:noname ( -- ) ps-memo memo-free ; context-teardown
 1 cells context-slab: ps-stack
 1 cells context-slab: ps-lines
 2 cells context-slab: ps-forbids         \ ( token next ) pairs
@@ -89,7 +95,8 @@ end-structure
   ?dup 0= if back tok-pos then pos! fail back tok-pos ps ps-tk ! pop missing ;
 
 \ ---- The forbidden tokens: a list of name numbers, given back with
-\ forbid-back when the parser that set them returns.
+\ forbid-back when the parser that set them returns. A list is kept until
+\ the command ends, so that its number names it in the cache's keys.
 : forbid@ ( i -- token next ) ps-forbids slab-at 2@ ;
 : forbidden? ( id -- flag )
   ps ps-forbid @ begin dup 0< 0= while forbid@ >r over = if r> 2drop true exit then r> repeat
@@ -97,14 +104,14 @@ end-structure
 : forbid ( id -- )
   dup forbidden? if drop exit then ps ps-forbid @ ps-forbids slab-2push
   dup ok? if drop ps-forbids slab-count 1- ps ps-forbid ! else ps-stop! then ;
-: forbid-mark ( -- n list ) ps-forbids slab-count ps ps-forbid @ ;
-: forbid-back ( n list -- ) ps ps-forbid ! ps-forbids slab-cut ;
+: forbid-mark ( -- list ) ps ps-forbid @ ;
+: forbid-back ( list -- ) ps ps-forbid ! ;
 
 \ ---- Starting a text and a command.
 : ps-command ( -- outcome )
   0 ps-stack slab-cut 0 ps-forbids slab-cut false ps ps-err ! 0 ps ps-msg ! -1 ps ps-tk !
   0 ps ps-lhs ! 0 ps ps-prec ! -1 ps ps-saved ! -1 ps ps-forbid ! 0 ps ps-floor !
-  -1 ps ps-tc-start ! stx-reset ;
+  -1 ps ps-tc-start ! 0 ps ps-gen ! 0 ps ps-gens ! 0 ps ps-depth ! 6 6 ps-memo memo-ready stx-reset outcome-and ;
 : ps-open ( c-addr u -- outcome )
   2dup ps ps-len ! ps ps-in ! 0 pos! 0 ps ps-stop ! ps-lines line-starts ;
 

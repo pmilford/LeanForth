@@ -10,9 +10,10 @@ pinned Lean 4.35.0's syntax tree of each command, printed in the form
   ident "RAW" @BYTE          an identifier as written
   missing
 
-  lean --run tests/syntax/lean-trees.lean file PATH
-      every command of the file, as Lean's front end reads it (its `open`
-      and `namespace` commands elaborated, so scoped syntax is active)
+  lean --run tests/syntax/lean-trees.lean file PATH...
+      every command of each file, as Lean's front end reads it (its `open`
+      and `namespace` commands elaborated, so scoped syntax is active),
+      after a line `file PATH`
   lean --run tests/syntax/lean-trees.lean corpus OUT
       writes OUT: every theorem of Init proved by a `by` block of two or
       more tactics whose command pinned Lean parses alone (as
@@ -140,7 +141,7 @@ unsafe def corpusMode (outPath : String) : IO Unit := do
 unsafe def main (args : List String) : IO UInt32 := do
   initSearchPath (← findSysroot)
   match args with
-  | ["file", path] => fileMode path
+  | "file" :: paths@(_ :: _) => for p in paths do IO.println s!"file {p}"; fileMode p
   | ["corpus", out] => corpusMode out
-  | _ => IO.eprintln "usage: lean-trees.lean (file PATH | corpus OUT)"; return 2
+  | _ => IO.eprintln "usage: lean-trees.lean (file PATH... | corpus OUT)"; return 2
   return 0
