@@ -50,6 +50,8 @@ DUMP_FS = "tests/core/ndjson-dump.fs"
 TOOL = "scripts/ndjson-reexport.sh"
 META = b'{"meta":{"exporter":{"name":"lean4export","version":"3.1.0"}'
 NOT_EXPORTS = {
+    "tests/syntax/mini.syntax.ndjson":
+        "the parser's small grammar in the syntax data's format (docs/programming/SYNTAX_DATA.md)",
     "tests/lib/json-write-corpus.ndjson":
         "the JSON writer's corpus: record lines without metadata or the records they name",
     "tests/core/other-lean.ndjson":

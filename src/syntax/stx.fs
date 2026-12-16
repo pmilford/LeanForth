@@ -50,7 +50,7 @@ end-structure
 : stx-node? ( stx -- flag ) stx-kind 0< 0= ;
 : stx-args# ( stx -- n ) dup stx-node? if stx@ stx-a @ else drop 0 then ;
 : stx-arg ( stx i -- stx' ) swap stx@ stx-b @ + stx-args slab-at @ ;
-: stx-range ( stx -- pos end ) stx@ dup stx-a @ swap stx-b @ ;
+: stx-range ( stx -- pos end ) stx@ stx-a cell-pair@ ;
 : stx-trail ( stx -- trail ) stx@ stx-c @ ;
 : stx-mark ( -- n1 n2 ) stx-records slab-count stx-args slab-count ;
 : stx-cut ( n1 n2 -- ) stx-args slab-cut stx-records slab-cut ;

@@ -61,6 +61,10 @@ BYTE_WORDS = {
 # module of packed 32-bit fields, whose layout is defined by arithmetic.
 BYTE_MODULES = {
     "src/lib/texts.fs": "a table of counted texts: count bytes laid down and read",
+    "src/syntax/parse.fs":
+        "the Lean-source parser reads a token's bytes (an escaped name's guillemet) and its primitives' spec letters",
+    "src/syntax/grammar.fs": "the syntax data's reader reads its primitives' spec letters",
+    "src/syntax/module.fs": "the parser's printer escapes token bytes and splits dotted namespace names",
     "src/lib/bytes.fs": "line reader and UTF-8 checks read and write text bytes",
     "src/lib/json.fs": "JSON tokenizer reads text bytes and decodes escapes in place",
     "src/lib/decimal.fs": "decimal digits are read character by character, so BASE never matters",
@@ -80,6 +84,7 @@ BYTE_MODULES = {
         "texts are decoded from UTF-8, character by character, to check them against "
         "the text rule of run records and receipts",
     "src/lib/hash32.fs": "FNV-1a hashes a text one byte at a time (ADR 0016 C4)",
+    "src/core/lean-chars.fs": "Lean's identifier characters are read from UTF-8 bytes (moved from name-text.fs)",
     "src/present/name-text.fs":
         "names are decoded from UTF-8, character by character, to show them as Lean does, "
         "with escapes",

@@ -234,10 +234,10 @@ end-structure
 : cands-from ( e -- ) begin dup 0< 0= while cand-keep repeat drop ;
 : key-cands ( tb key -- ) gr-first cands-from ;
 : tok-key ( stx -- id true | false ) stx-range ps-text gr-name ;
-: id-value ( stx -- c-addr u ) \ an identifier's one-part name, or empty text
+: ident-part ( stx -- c-addr u ) \ an identifier's one-part name, or empty text
   stx-range ps-text 2dup s" ." search nip nip if 2drop 0 0 exit then
   dup 2 > if over c@ $c2 = if 2 /string 2 - then then ;
-: ident-key ( stx -- id true | false ) id-value dup if gr-name else 2drop false then ;
+: ident-key ( stx -- id true | false ) ident-part dup if gr-name else 2drop false then ;
 : ident-both ( tb b val -- )
   over 1 = over sk-ident = or nip nip if drop exit then sk-ident key-cands ;
 : ident-cands ( tb b stx -- )

@@ -146,7 +146,7 @@ create small-slab /slab allot  1 cells 2 small-slab slab-init drop
 T{ lines small-slab line-starts -> outcome-full }T
 T{ s" " lines-slab line-starts lines-slab slab-count -> outcome-ok 1 }T
 \ A whole file: its bytes in a new heap block; a missing file invalid.
-T{ s" tests/program/ir/clamp.ir" text-file-whole >r swap free drop r> -> 296 outcome-ok }T
+T{ s" tests/program/ir/clamp.ir" text-file-whole rot free drop -> 296 outcome-ok }T
 T{ s" tests/lib/no-such-file" text-file-whole -> 0 0 outcome-invalid }T
 T{ s" src" text-file-whole -> 0 0 outcome-invalid }T
 

@@ -649,6 +649,16 @@
   "reason": "accepted: a row's precedence copied into its left or its right precedence, six tokens each",
   "tokens": 6
  },
+ "58eb587fc122": {
+  "copies": 2,
+  "kind": "shape",
+  "members": [
+   "src/front/data-file.fs:dfile-line-why",
+   "src/import/ndjson.fs:natural-bad"
+  ],
+  "reason": "false positive: one comparison choosing between two different constants (a line's error code, a number's outcome): nothing to share (converter slice 1a)",
+  "tokens": 7
+ },
  "5a5a01221e51": {
   "copies": 2,
   "kind": "shape",
@@ -851,6 +861,16 @@
   ],
   "reason": "accepted: the same test in derivation-log.fs, whose allow-list (tests/core/check_log_isolation.py, ADR 0013 L5) admits no other module's words",
   "tokens": 8
+ },
+ "6eaca8e3df01": {
+  "copies": 2,
+  "kind": "shape",
+  "members": [
+   "src/core/constant-references.fs:lf-cref-current",
+   "src/syntax/stx.fs:stx-args#"
+  ],
+  "reason": "false positive: a field of two unrelated records read when a test holds, else a default (a constant reference's identity, a tree node's argument count): nothing to share (converter slice 1a)",
+  "tokens": 10
  },
  "6f7ad4fe91c5": {
   "copies": 2,
@@ -1629,14 +1649,15 @@
   "tokens": 7
  },
  "ce6289a7e339": {
-  "copies": 3,
+  "copies": 4,
   "kind": "shape",
   "members": [
    "src/front/elab-decl.fs:edc-must",
    "src/front/level-params.fs:lp-l-result",
-   "src/front/level-params.fs:lp-remapped"
+   "src/front/level-params.fs:lp-remapped",
+   "src/syntax/state.fs:?stop"
   ],
-  "reason": "planned: 9.4.8k front batch (reuse-front, after s2-unfold merge A): every copy in src/front",
+  "reason": "planned: 9.4.8k front batch (reuse-front, after s2-unfold merge A): every copy in src/front; src/syntax/state.fs ?stop (converter slice 1a) is the parser's own stop on an outcome that is not ok, in src/syntax",
   "tokens": 7
  },
  "d0295f55413b": {
