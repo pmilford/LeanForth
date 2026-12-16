@@ -353,8 +353,10 @@ T{ s" theorem t (a b : Nat) : (a &&& b) = (a ||| b) := by rfl" shown
    s" theorem t Nat explicit: a Nat explicit: b a b HAnd.hAnd a b HOr.hOr = " t= -> true }T
 T{ s" theorem t (a b : Nat) : (a ^^^ b) = (b <<< a >>> b) := by rfl" shown
    s" theorem t Nat explicit: a Nat explicit: b a b HXor.hXor b a HShiftLeft.hShiftLeft b HShiftRight.hShiftRight = " t= -> true }T
-T{ s" theorem t (f g : Nat → Nat) : f ∘ g = g ∘ f := by rfl" shown
-   s" theorem t Nat Nat → explicit: f Nat Nat → explicit: g ' f ' g Function.comp ' g ' f Function.comp = " t= -> true }T
+\ f ∘ g is Function.comp applied to two of its three explicit binders:
+\ no row, as LeanForth's count of its arguments would take three.
+T{ s" theorem t (f g : Nat → Nat) : f ∘ g = g ∘ f := by rfl" why
+   s" not converted: t: a form with no row («term_∘_») at 1:30" t= -> true }T
 T{ s" theorem t : (Nat ⊕ List Nat) = (List Nat ⊕ Nat) := by rfl" shown
    s" theorem t Nat Nat List Sum Nat List Nat Sum = " t= -> true }T
 T{ s" theorem t (a b : Nat) : -a = b := by rfl" shown
@@ -375,6 +377,8 @@ T{ s" theorem t (a b : Nat) : a = a := by by_cases h : a = b <;> simp [h]" conv
    s" theorem t Nat explicit: a Nat explicit: b a a = := by a b = by-cases: h <;> by-simp[ ' h ] end t" t= -> true }T
 T{ s" theorem t (a b : Nat) : a = a := by by_cases a = b <;> rfl" why
    s" not converted: t: by_cases with no name («tacticBy_cases_:_») at 1:36" t= -> true }T
+T{ s" theorem t (h : 1 = 1) : 1 = 1 := by have := h; rwa [Nat.add_comm] at this" conv
+   s" theorem t 1 1 = explicit: h 1 1 = := by ' h by-have by-rwa[ ' Nat.add_comm ] at[ this ] end t" t= -> true }T
 T{ s" theorem t (h : 1 = 1) : 1 = 1 := by unfold Nat.succ Foo.bar at h" conv
    s" theorem t 1 1 = explicit: h 1 1 = := by by-unfold[ ' Nat.succ ' Foo.bar ] at[ h ] end t" t= -> true }T
 \ ---- Binders Lean adds itself (convert/implicit.fs): an auto-bound

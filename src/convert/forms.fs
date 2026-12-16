@@ -170,6 +170,8 @@ texts-begin texts+ by-simp by-simp[ by-simp-only[
 texts-end constant cv-simps
 texts-begin texts+ by-simp-all by-simp-all[ by-simp-all-only[
 texts-end constant cv-simp-alls
+\ rwa [..] at h: h a hypothesis's name.
+:noname ( stx -- ) 3 stx-get cv-hyp ; writer: rwa-hyp
 \ unfold's names: each a tactic's whole term.
 :noname ( stx -- ) 1 stx-get ['] cv-whole cv-each ; writer: ticked
 \ by_cases h : p, h bound; Lean names an unnamed one h✝, which no text reaches.
@@ -213,7 +215,6 @@ form: «term_|||_» 0 2 HOr.hOr
 form: «term_^^^_» 0 2 HXor.hXor
 form: «term_<<<_» 0 2 HShiftLeft.hShiftLeft
 form: «term_>>>_» 0 2 HShiftRight.hShiftRight
-form: «term_∘_» 0 2 Function.comp
 form: «term_⊕_» 0 2 Sum
 form: «term-_» 1 Neg.neg
 \ Bool's and, or and not, Lean's aliases (export Bool (or and not)).
@@ -296,7 +297,7 @@ form: Lean.Parser.Tactic.specialize 1 by-specialize
 form: Lean.Parser.Tactic.change 1 by-change 2?
 form: Lean.Parser.Tactic.rwSeq 1? by-rw[ 2 ] 3
 form: Lean.Parser.Tactic.rwa by-rwa[ 1 ]
-form: Lean.Parser.Tactic.rwaAt by-rwa[ 1 ] at[ 3 ]
+form: Lean.Parser.Tactic.rwaAt by-rwa[ 1 ] at[ @rwa-hyp ]
 form: Lean.Parser.Tactic.rwRuleSeq 1,
 form: Lean.Parser.Tactic.rwRule 1! 0=<-
 form: Lean.Parser.Tactic.location 1

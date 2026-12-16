@@ -203,3 +203,11 @@ old = ''': cv-hidden-base ( kind -- c-addr u ) 3 = if s" inst✝" else s" x✝" 
 new = ''': cv-hidden-base ( kind -- c-addr u ) drop s" inst✝" ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1c: a hygienic binder of any kind named as an instance"
+
+[[fault]]
+id = "fconv-rwa-hyp-term"
+file = "src/convert/forms.fs"
+old = ''':noname ( stx -- ) 3 stx-get cv-hyp ; writer: rwa-hyp'''
+new = ''':noname ( stx -- ) 3 stx-get cv-write ; writer: rwa-hyp'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1c: rwa .. at h with h written as a term, at[ ' h ], which LeanForth's at[ never closes"

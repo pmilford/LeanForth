@@ -67,7 +67,7 @@ name a writer. A notation whose macro gives a constant is written as that
 constant applied (Init/Notation.lean, Init/Core.lean, Init/GetElem.lean):
 `a == b` as `a b BEq.beq`, `&&&` `|||` `^^^` `<<<` `>>>` as `HAnd.hAnd`
 `HOr.hOr` `HXor.hXor` `HShiftLeft.hShiftLeft` `HShiftRight.hShiftRight`,
-`f ∘ g` as `Function.comp`, `α ⊕ β` as `Sum`, `-a` as `Neg.neg`, `&&` `||`
+`α ⊕ β` as `Sum`, `-a` as `Neg.neg`, `&&` `||`
 `!` as `Bool.and` `Bool.or` `Bool.not` (Lean's aliases `and`, `or`, `not`),
 `l[i]!` as `GetElem?.getElem!`, `if c then t else e` as `c t e ite`. The
 tactics `t1 <;> t2`, `simp [*]` (`'*`), `by_cases h : p` (`p by-cases: h`)
@@ -75,7 +75,9 @@ and `unfold f g at h` (`by-unfold[ ' f ' g ] at[ h ]`) have their LeanForth
 words. Where Lean's macro elaborates through `binop%`, `unop%` or
 `binrel_no_prop%` (its coercion analysis) the plain application gives the
 same term when no coercion is needed; `check`'s comparison with Lean tells
-any other case apart.
+any other case apart. `f ∘ g` has no row: Lean's `Function.comp f g` gives
+two of the three explicit arguments LeanForth's count of `Function.comp`
+takes.
 A name is resolved as Lean's `resolveGlobalName` does (the namespaces around,
 innermost first, then the root and the `open` namespaces); dot notation on a
 local (`h.symm`) is placed as Lean's `addLValArg` places it, from the type the
