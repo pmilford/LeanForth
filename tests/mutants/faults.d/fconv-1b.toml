@@ -15,8 +15,8 @@ reason = "converter 1b: a constant given exactly its explicit arguments written 
 [[fault]]
 id = "fconv-several-meanings"
 file = "src/convert/convert.fs"
-old = '''  cv cv-cand? @ if cv cv-cand 2@ compare if c" a name with several meanings" cv-stop-here then'''
-new = '''  cv cv-cand? @ if cv cv-cand 2@ compare if then'''
+old = '''    if c" a name with several meanings" cv-stop-here then'''
+new = '''    if then'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1b: a short name two namespaces hold taken as the first (Lean's protected mark may choose the other: a guess)"
 
@@ -79,8 +79,8 @@ reason = "converter 1b: <- before its rule, where LeanForth's by-rw[ reads it af
 [[fault]]
 id = "fconv-refusal-rethrown"
 file = "src/convert/forms.fs"
-old = '''  0 cv-names-back dup ['] cv-convert catch ?dup if dup cv-throw <> if throw then 2drop cv-refusal else drop then ;'''
-new = '''  0 cv-names-back dup ['] cv-convert catch ?dup if drop 2drop cv-refusal else drop then ;'''
+old = '''  0 cv-names-back dup ['] cv-convert catch ?dup if dup cv-throw <> if throw then 2drop'''
+new = '''  0 cv-names-back dup ['] cv-convert catch ?dup if drop 2drop'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1b: any THROW taken for a refusal, a fault reported as a theorem not converted"
 

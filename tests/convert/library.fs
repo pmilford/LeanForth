@@ -25,7 +25,8 @@ T{ s" zork" cv-arity s" zork" cv-arity-all s" a..b" cv-arity -> false false fals
 T{ s" Eq.symm" s" Eq" cv-self s" Nat.add_comm" s" Eq" cv-self s" zork" s" Eq" cv-self
    -> 0 true false false }T
 T{ s" Nat.add_comm" s" Nat" cv-self -> 0 true }T
-T{ s" Nat.add_comm" cv-result >r s" Eq" t= r> -> true true }T
+: eq-result? ( c-addr u -- flag ) cv-result if s" Eq" t= else false then ;
+T{ s" Nat.add_comm" eq-result? -> true }T
 \ Eq.mpr's conclusion is a bound variable: no head.
 T{ s" Eq.mpr" cv-result s" zork" cv-result -> false false }T
 T{ s" Nat.add_comm" 0 cv-default? s" zork" 0 cv-default? -> false false }T
