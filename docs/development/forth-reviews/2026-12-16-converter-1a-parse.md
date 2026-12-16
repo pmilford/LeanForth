@@ -52,7 +52,7 @@ Forty-nine texts; the first review's findings confirmed fixed except part of M2.
   (lib/outcome.fs, with the new `outcome-steps2`); shuffles back to 3.
 - N4 three surviving faults: two now caught, one recorded as equivalent with a pinning test.
 
-Open, as plan tasks (9.4.9a): N3, `namespace X` followed by `open Y` is refused where Lean
+Open, as plan tasks (9.4.8z21): N3, `namespace X` followed by `open Y` is refused where Lean
 parses (the data cannot resolve a relative open); N5, the list of syntax-declaring commands
 in the generator is written by hand; N6, the parser's helper words are public (ADR 0010 asks
 for a private wordlist); three small copies (`pt-slab`, `pt-fail3` in prefix-table.fs,
