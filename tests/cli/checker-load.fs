@@ -14,6 +14,9 @@ decimal
 T{ [defined] lfc-library-open [defined] cli-text-report -> false false }T
 T{ cli-options composition cli-check -> 0 }T
 T{ text-check -> 4 }T
+[defined] >string-execute [if]
+T{ ' cli-parse-run >string-execute 2drop -> 4 }T   \ parse is bin/leanforth's
+[then]
 T{ text-check cli-options composition cli-check -> 4 0 }T
 [defined] >string-execute [if]
 : text-refusal ( -- c-addr u )

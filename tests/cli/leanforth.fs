@@ -1539,5 +1539,35 @@ T{ s" print" cli-commands cli-entry-find dup cli-entry-second @ swap cli-entry-f
 \ (lib/bytes.fs's byte-index; review of simp group 4, B4); no quote, all.
 T{ s\" abc\",\"x" cli-quote-at s" abc" cli-quote-at -> 3 3 }T
 
+\ parse (cli/leanforth-parse.fs, docs/user/PARSE.md): each exit code, on the
+\ parser's small grammar (tests/syntax/mini.syntax.ndjson), and its options.
+s" parse-a.lean" scratch-file 2constant parse-file
+[defined] >string-execute [if]
+: parse-quiet ( i*x xt -- j*x ) >string-execute 2drop ;
+[else]
+: parse-quiet ( i*x xt -- j*x ) execute ;
+[then]
+: parse-put ( c-addr u -- )
+  parse-file w/o create-file throw >r r@ write-file throw r> close-file throw ;
+: parse-with ( c-addr u syntax-addr syntax-u -- code )
+  cli-options cli-state opt-syntax 2! true cli-state opt-all ! parse-put
+  parse-file 0 cli-file! ['] cli-parse-run parse-quiet ;
+: mini-syntax ( -- c-addr u ) s" tests/syntax/mini.syntax.ndjson" ;
+T{ s" #eval a + b" mini-syntax parse-with s" #eval (" mini-syntax parse-with -> 0 4 }T
+T{ s" #eval $x" mini-syntax parse-with s\" #eval \xff" mini-syntax parse-with -> 2 4 }T
+T{ s" #eval a" s" tests/cli/leanforth.fs" parse-with s" #eval a" 0 0 parse-with -> 4 4 }T
+T{ cli-options mini-syntax cli-state opt-syntax 2! s" tests/cli/no-such.lean" 0 cli-file!
+   ' cli-parse-run parse-quiet -> 4 }T
+create deep-text 512 chars allot
+: parse-deep ( n -- c-addr u )
+  s" #eval " deep-text swap move dup 0 ?do [char] ( deep-text 6 + i + c! loop
+  [char] a over deep-text 6 + + c! dup 0 ?do [char] ) over deep-text 7 + + i + c! loop
+  deep-text swap 2* 7 + ;
+parse-depth-most 200 < [if]
+T{ parse-depth-most 2 + parse-deep mini-syntax parse-with -> 3 }T
+[then]
+T{ cli-options s" --all" cli-all-option cli-all? -> true }T
+T{ cli-options s" --syntax" ' cli-syntax-option parse-quiet cli-syntax-file nip -> 0 }T
+
 cases-done
 bye
