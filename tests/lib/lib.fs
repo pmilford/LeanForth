@@ -736,6 +736,10 @@ T{ 0 step-trail ! 3 outcome-ok ' step-d ok-with ' step-e ok-with ' step-d ok-wit
   -> 3 outcome-exhausted 33 }T
 T{ 4 outcome-ok ' step-d ' withed rs-checked 4 outcome-full ' step-d ' withed rs-checked
   -> 4 outcome-ok 4 4 outcome-full 0 }T
+\ ok-with2: the same with two values, both kept below.
+: step-f ( x1 x2 -- outcome ) + step-trail @ 10 * + step-trail ! outcome-ok ;
+T{ 0 step-trail ! 1 2 outcome-ok ' step-f ok-with2 ' step-f ok-with2 step-trail @ -> 1 2 outcome-ok 33 }T
+T{ 0 step-trail ! 1 2 outcome-full ' step-f ok-with2 step-trail @ -> 1 2 outcome-full 0 }T
 \ drop-ok: a step ( x -- outcome ) that accepts any x, a failing outcome
 \ or a value outside the vocabulary among them; as a step of a chain.
 T{ 5 drop-ok 7 outcome-rejected drop-ok -1 drop-ok -> outcome-ok 7 outcome-ok outcome-ok }T

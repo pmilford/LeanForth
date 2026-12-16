@@ -998,7 +998,8 @@
   },
   "src/lib/text-run.fs": {
    "blocks": 66,
-   "never_run": 0
+   "never_run": 1,
+   "reason": "unreachable: text-run.fs:189 tf-read's file-size failure: its one caller, text-file-whole, passes the file it has just opened, whose size Gforth's FILE-SIZE (fstat of an open descriptor) always gives (converter slice 1a's fix round, 2026-12-16)"
   },
   "src/lib/u32.fs": {
    "blocks": 37,

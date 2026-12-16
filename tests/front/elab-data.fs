@@ -19,6 +19,7 @@
 \ Loaded under HEX: loading must not depend on BASE, and must leave
 \ BASE as it found it.
 include ../support/tester.fs
+include ../support/scratch.fs
 include ../support/heap-watch.fs
 hex require ../../src/front/elab-data.fs base @ decimal constant base-after-load
 
@@ -327,6 +328,24 @@ T{ elims lib digest elab-read good lib digest elab-read counts
 T{ elab-reset empty? -> true }T
 T{ s" tests/front/no-such.ndjson" lib digest elab-read elab-error-line
    s" file missing or unreadable" why? empty? -> outcome-invalid 0 true true }T
+\ Damaged files made from the good one: its header (or the header with a
+\ records_sha256 that is not hex), then one record; the code and line.
+s" elab-damaged.ndjson" scratch-file 2constant edam
+create edbuf 4096 allot  variable ed#
+: ed+ ( c-addr u -- ) tuck edbuf ed# @ + swap move ed# +! ;
+: ed-head+ ( -- ) good text-file-whole drop 2dup 2dup 10 byte-scan nip - 1+ ed+ drop free throw ;
+: ed-hash-head ( -- )
+  0 ed# ! good text-file-whole drop over >r s\" \"records_sha256\"" search 2drop
+  r@ - r@ swap ed+ s\" \"records_sha256\":\"xyz\"}}\n" ed+ r> free throw ;
+: ed-written ( -- code line )
+  edam w/o create-file throw >r edbuf ed# @ r@ write-file throw r> close-file throw
+  edam lib digest elab-read drop elab-error-code elab-error-line ;
+: ed-file ( c-addr u -- code line ) 0 ed# ! ed-head+ ed+ ed-written ;
+T{ ed-hash-head ed-written -> 10 1 }T
+T{ s\" {\"reducibility\":{\"name\":[\"Id\"],\"status\":5}}\n" ed-file -> 10 2 }T
+T{ s\" {\"binder_kinds\":{\"kinds\":[],\"name\":[\"Id\"]}}\n" ed-file -> 11 2 }T
+T{ s\" {\"sunfold\":{\"level_params\":[],\"levels\":[\"zero\",{\"foo\":0}],\"name\":[\"Nat\",\"add\"],\"nodes\":[],\"rec_arg\":0,\"value\":0}}\n"
+   ed-file -> 10 2 }T
 
 \ A read while one is in progress is refused and changes nothing loaded.
 T{ good lib digest elab-read -> outcome-ok }T
@@ -418,8 +437,8 @@ T{ elab-generation elab-reset elab-generation swap -
    -> 1 true }T
 \ ed-failed (reuse-d, the room and lookup failures): an ok outcome passes
 \ and records nothing; a failure records its code.
-T{ elab-reset outcome-ok ed-e-room ed-failed elab-error-code -> outcome-ok 0 }T
-T{ outcome-full ed-e-room ed-failed elab-error-code -> outcome-full ed-e-room }T
+T{ elab-reset outcome-ok dfile-e-room ed-failed elab-error-code -> outcome-ok 0 }T
+T{ outcome-full dfile-e-room ed-failed elab-error-code -> outcome-full dfile-e-room }T
 T{ outcome-invalid ed-e-lookup ed-failed elab-error-code -> outcome-invalid ed-e-lookup }T
 \ An entry's number checked against the room left (ed-entry-in, split out
 \ of ed-entry-below by cleanup-families-3): inside it, first + number;

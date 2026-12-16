@@ -13,8 +13,9 @@
 \ stops with outcome-unsupported): antiquotations, interpolated strings,
 \ parserOfStack, an unknown checkStackTop test.
 \ Recursion: run calls itself through the runners, as Lean's parser
-\ functions do: the depth grows with the text's nesting, and
-\ parse-need states the stacks it takes (lib/context.fs context-need).
+\ functions do: the depth grows with the text's nesting, at most
+\ parse-depth-most categories deep, whose stacks context-need asks of
+\ every context (lib/context.fs); deeper text stops the parse, exhausted.
 \ State: syntax/state.fs. Loads in decimal whatever BASE is, then
 \ restores it.
 
@@ -244,10 +245,9 @@ end-structure
   over 0= if 2drop sk-ident key-cands exit then ident-key 0= if drop sk-ident key-cands exit then
   2 pick over gr-first dup 0< if 2drop drop sk-ident key-cands exit then
   cands-from ident-both ;
-: indexed ( tb b stx -- )
+: indexed ( tb b stx -- ) \ an identifier, a literal (a node) or an atom
   dup stx-kind stx-ident = if ident-cands exit then nip
-  dup stx-kind stx-atom = if tok-key if key-cands else drop then exit then
-  dup stx-node? if stx-kind key-cands else 2drop then ;
+  dup stx-node? if stx-kind key-cands exit then tok-key if key-cands else drop then ;
 : leading-cands ( cat stx -- ) >r dup 2* dup gr-unindexed cands-from swap gr-behavior r> indexed ;
 : trailing-cands ( cat stx -- ) >r 2* 1+ dup 0 r> indexed gr-unindexed cands-from ;
 

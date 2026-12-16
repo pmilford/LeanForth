@@ -21,7 +21,7 @@ reason = "MF1 review L3: an inert node whose key is no JSON text answers error 4
 [[fault]]
 id = "fe-bk-any-version"
 file = "src/front/elab-data.fs"
-old = '''  ed-v32? 0= if drop ed-e-kind ed-bad exit then'''
+old = '''  ed-v32? 0= if drop dfile-e-kind ed-bad exit then'''
 new = ''''''
 test = "python3 tests/front/test_elab_data.py"
 reason = "FE1c-bk: a binder_kinds record is read in a format-3 or 3.1 file, whose readers have no such kind (error 11)"

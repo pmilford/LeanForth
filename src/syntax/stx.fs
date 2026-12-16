@@ -8,7 +8,8 @@
 \ the source and where the whitespace and comments after it end (Lean's
 \ SourceInfo.original: the trailing text); its text is the source's. A
 \ node keeps its kind, a number the caller gives (syntax/grammar.fs's
-\ kinds), and its arguments, handles kept in a second slab. Handle 0 is
+\ kinds), its arguments, handles kept in a second slab, and its first and
+\ last tokens. Handle 0 is
 \ Lean's Syntax.missing, made by stx-reset.
 \
 \ stx-reset ( -- outcome ) empties the store. stx-token ( pos end trail
@@ -27,6 +28,7 @@
 \ back every record made after the mark. Outcomes: ok, or full when a slab
 \ has no room (the handle is then -1).
 \ Unchecked: handles must be the store's, made since the last reset.
+\ Recursion: none, so a tree of any height is safe on the host's stacks.
 \ State: two slabs of the current context (lib/context.fs); a context is
 \ single-threaded. Loads in decimal whatever BASE is, then restores it.
 
@@ -39,7 +41,8 @@ begin-structure /stx
   field: stx-kind-of      \ stx-atom, stx-ident, stx-missing or a node's kind
   field: stx-a            \ a token's start; a node's argument count
   field: stx-b            \ a token's end; a node's first argument in stx-args
-  field: stx-c            \ a token's trailing end
+  field: stx-c            \ a token's trailing end; a node's first token, or -1
+  field: stx-d            \ a node's last token, or -1
 end-structure
 /stx context-slab: stx-records
 1 cells context-slab: stx-args
@@ -54,54 +57,62 @@ end-structure
 : stx-trail ( stx -- trail ) stx@ stx-c @ ;
 : stx-mark ( -- n1 n2 ) stx-records slab-count stx-args slab-count ;
 : stx-cut ( n1 n2 -- ) stx-args slab-cut stx-records slab-cut ;
+\ The first and last tokens (Lean's getHeadInfo? and getTailInfo?): a
+\ token itself; a node's, kept when it is made (missing has none).
+: stx-end ( stx offset -- tok | -1 ) over stx-token? if drop exit then swap stx@ + @ ;
+: stx-head ( stx -- tok | -1 ) 0 stx-c stx-end ;
+: stx-tail ( stx -- tok | -1 ) 0 stx-d stx-end ;
 
-\ A new record: its four fields, the kind last.
-: stx-fill ( a b c kind addr -- )
-  tuck stx-kind-of ! tuck stx-c ! tuck stx-b ! stx-a ! ;
-: stx-new ( a b c kind -- stx outcome )
-  stx-records slab-claim-one dup ok? 0= if >r 2drop 2drop drop r> no-result exit then
+\ A new record: its five fields, the kind last.
+: stx-fill ( a b c d kind addr -- )
+  tuck stx-kind-of ! tuck stx-d ! tuck stx-c ! tuck stx-b ! stx-a ! ;
+: stx-new ( a b c d kind -- stx outcome )
+  stx-records slab-claim-one dup ok? 0= if >r 2drop 2drop 2drop r> no-result exit then
   drop stx-fill stx-records slab-count 1- outcome-ok ;
 : stx-reset ( -- outcome )
-  stx-records slab-clear stx-args slab-clear 0 0 0 stx-missing stx-new nip ;
-: stx-token ( pos end trail kind -- stx outcome ) stx-new ;
+  stx-records slab-clear stx-args slab-clear 0 0 -1 -1 stx-missing stx-new nip ;
+: stx-token ( pos end trail kind -- stx outcome ) 0 swap stx-new ;
 : stx-args, ( addr n -- first outcome )
   dup stx-args slab-claim dup ok? 0= if 2swap 2drop exit then
   drop dup >r stx-args slab-at swap cells move r> outcome-ok ;
-: stx-node ( addr n kind -- stx outcome )
-  >r tuck stx-args, dup ok? 0= if r> drop rot drop exit then drop
-  0 r> stx-new ;
-
-\ The first and last tokens: a walk down the first or last argument that
-\ has one (Lean's getHeadInfo? and getTailInfo?), recursive over the
-\ tree's height (stx-need states the stack it takes).
-: stx-tail ( stx -- tok | -1 )
-  dup stx-token? if exit then dup stx-args# begin dup while
-    1- 2dup stx-arg recurse dup 0< 0= if nip nip exit then drop
+\ A node's first and last tokens, from its arguments' (n handles at addr).
+: stx-firsts ( addr n -- tok | -1 )
+  cells bounds ?do i @ stx-head dup 0< 0= if unloop exit then drop cell +loop -1 ;
+: stx-lasts ( addr n -- tok | -1 )
+  begin dup while 1- 2dup cells + @ stx-tail dup 0< 0= if nip nip exit then drop
   repeat 2drop -1 ;
-: stx-head ( stx -- tok | -1 )
-  dup stx-token? if exit then dup stx-args# 0 ?do
-    dup i stx-arg recurse dup 0< 0= if nip unloop exit then drop
-  loop drop -1 ;
+: stx-ends ( n first -- n first head tail )
+  2dup stx-args slab-at swap 2dup stx-firsts -rot stx-lasts ;
+: stx-node-at ( n first kind -- stx outcome ) >r stx-ends r> stx-new ;
+: stx-node ( addr n kind -- stx outcome )
+  >r tuck stx-args, dup ok? 0= if r> drop rot drop exit then drop r> stx-node-at ;
 
-\ setTailInfo: a token copied with the new trailing end; a node copied
-\ with the argument that holds its last token replaced by its copy.
+\ setTailInfo: a token copied with the new trailing end; each node along
+\ the right edge (the last argument that has a token) copied with that
+\ argument replaced by its copy, from the bottom up. No recursion: the
+\ node k steps down the edge is found again for each k (the edge is short:
+\ a node's last argument is parsed after the others, by a nested parser).
 : stx-retoken ( tok trail -- tok' outcome )
-  >r dup stx-range rot stx-kind r> swap stx-new ;
+  >r dup stx-range rot stx-kind r> swap stx-token ;
 : stx-last-with ( stx -- i | -1 )
   dup stx-args# begin dup while 1- 2dup stx-arg stx-tail 0< 0= if nip exit then repeat
   2drop -1 ;
+: stx-down ( stx k -- stx' ) 0 ?do dup stx-last-with stx-arg loop ;
+: stx-edge# ( stx -- n ) \ the nodes on the right edge, down to the last token
+  0 swap begin dup stx-token? 0= while 1 stx-down swap 1+ swap repeat drop ;
 : stx-copy-args ( stx -- first outcome )
   dup stx-args# stx-args slab-claim dup ok? 0= if rot drop exit then drop
   swap dup stx@ stx-b @ stx-args slab-at swap stx-args#
   >r over stx-args slab-at r> cells move outcome-ok ;
 : stx-renode ( stx i a' -- stx' outcome )
-  >r >r dup stx-copy-args dup ok? 0= if 2r> 2drop rot drop exit then drop
+  >r >r dup stx-copy-args dup ok? 0= if 2r> 2drop nip nip no-result exit then drop
   r> over + stx-args slab-at r> swap ! swap
-  dup stx-args# swap stx-kind >r swap 0 r> stx-new ;
+  dup stx-args# swap stx-kind >r swap r> stx-node-at ;
+: stx-up ( stx new k -- stx new' outcome )
+  2 pick swap stx-down dup stx-last-with rot stx-renode ;
 : stx-retail ( stx trail -- stx' outcome )
-  over stx-token? if stx-retoken exit then
-  over stx-last-with dup 0< if 2drop outcome-ok exit then
-  >r over r@ stx-arg swap recurse dup ok? 0= if rot drop r> drop exit then drop
-  r> swap stx-renode ;
+  over stx-tail 0< if drop outcome-ok exit then
+  over stx-edge# >r over r@ stx-down swap stx-retoken
+  begin dup ok? r@ and while drop r> 1- dup >r stx-up repeat r> drop rot drop ;
 
 base !   \ the BASE this file was loaded with

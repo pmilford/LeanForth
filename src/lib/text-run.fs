@@ -32,8 +32,8 @@
 \ Interface (lf-lib): /run-settings, run-settings-order-max,
 \ run-settings-save, run-settings-restore, text-file-slurp, text-file-whole,
 \ text-scan, line-starts, line-col,
-\ text-any?, text-trim, text-line-end, text-cr-drop, text-plain-at, floats-depth,
-\ floats-drop-to.
+\ text-any?, text-trim, text-line-end, text-cr-drop, crlf>lf, text-ends?,
+\ text-plain-at, floats-depth, floats-drop-to.
 \ src/program/verify-runner.fs
 \ is a complete user. Offsets into a text count characters (/STRING).
 \ State: none; every word takes its record or buffer. Loads in decimal
@@ -146,6 +146,20 @@ lf-lib set-current
 \ The line without one CR at its end (for a line that an LF ended).
 : text-cr-drop ( c-addr u -- c-addr u' )
   dup if 2dup 1- chars + c@ text-cr = if 1- then then ;
+\ The text rewritten in place with an LF for each CR LF (a lone CR kept),
+\ as Lean's String.crlfToLf does before a file is parsed: its new length.
+lf-lib-private set-current
+: crlf? ( addr -- flag ) dup c@ text-cr = swap char+ c@ text-lf? and ;
+: crlf-at? ( c-addr u k -- flag ) tuck 1+ > if chars + crlf? else 2drop false then ;
+\ Byte i kept at place j, unless a CR LF starts there.
+: crlf-move ( c-addr u j i -- c-addr u j' )
+  >r 2 pick 2 pick r@ crlf-at? if r> drop exit then
+  2 pick r> chars + c@ 3 pick 2 pick chars + c! 1+ ;
+lf-lib set-current
+: crlf>lf ( c-addr u -- c-addr u' ) 0 over 0 ?do i crlf-move loop nip ;
+\ Whether the text c-addr u ends with the text x-addr x-u.
+: text-ends? ( c-addr u x-addr x-u -- flag )
+  2swap dup 3 pick < if 2drop 2drop false exit then 2 pick - chars + over compare 0= ;
 \ Line starts. line-starts fills slab, a slab of cells, with the offset
 \ of each line's first character in c-addr u: 0, then the offset after
 \ every LF (ok; full when the slab has no room, its contents then

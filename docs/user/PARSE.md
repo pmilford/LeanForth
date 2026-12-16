@@ -80,12 +80,14 @@ bin/leanforth parse FILE.lean --syntax SYNTAX.ndjson [--all]
 Each printed command starts with `command LINE:COLUMN` (line from 1,
 column in characters from 0, as Lean counts), then one line per node,
 indented two spaces a level: `node KIND`, `atom "TEXT" @BYTE`, `ident
-"NAME" @BYTE` (the byte offset of the token's start; a newline, tab or
-carriage return in a token's text is printed `\n`, `\t`, `\r`; other literals are atoms inside a `num`, `str`, `char`,
+"NAME" @BYTE` (the byte offset of the token's start; TEXT and NAME are
+JSON strings as Lean's `Json.compress` writes them: `\"`, `\\`, `\n`,
+`\r`, and `\u00XX` for the other control characters; literals are atoms inside a `num`, `str`, `char`,
 `scientific` or `name` node), or `missing` where an error left a gap. The
 whitespace and comments around tokens are not printed. The header
 (`import` lines) is read but not printed. Namespaces, sections and `open`
 are followed, so scoped syntax opened by `open` is available afterwards.
+Each CR LF of the file is read as LF first, as Lean does.
 
 ## Exit status
 
@@ -93,7 +95,7 @@ are followed, so scoped syntax opened by `open` is available afterwards.
 | --- | --- |
 | 0 | every command parsed |
 | 4 | text it cannot parse: each error is printed as `error LINE:COLUMN MESSAGE` at Lean's position, and parsing goes on after it as Lean's does; also a file that is missing, unreadable or not UTF-8, a missing `--syntax`, or damaged syntax data (`error: ...`) |
-| 2 | a form LeanForth does not parse yet (`error LINE:COLUMN stopped: unsupported`): an antiquotation (`$x`), an interpolated string (`s!"..."`), or a parser the data marks unsupported |
+| 2 | a form LeanForth does not parse yet (`error LINE:COLUMN stopped: unsupported`, with the reason when there is one): an antiquotation (`$x`), an interpolated string (`s!"..."`), a parser the data marks unsupported, an `import` the syntax data does not cover, a command that declares syntax (`notation`, `syntax`, `macro` and the others; the commands after it could use it), or an `open` whose namespace the data cannot resolve (below) |
 | 3 | a limit: nesting deeper than the host's stacks (`stopped: exhausted`; 557 nested categories, such as parentheses or arguments, under `bin/leanforth`), or memory refused (`stopped: full`) |
 
 `bin/leanforth-checker parse` exits 4: the export-only launcher has no
@@ -114,11 +116,13 @@ about 11 s, one thread each).
 
 - Messages are short (`unexpected token`, `position`); Lean's say what was
   expected. Positions are Lean's; the measure compares positions only.
-- Scoped syntax is found by its namespace's exact name (`open Foo` opens
-  the syntax scoped to `Foo`, not to a namespace `Foo` resolves to).
+- `open X` (also `open scoped X` and `open X hiding ...`) makes the
+  syntax scoped to X active when it is at the top level and no `open` came
+  before it, as Lean resolves X there. Elsewhere Lean may resolve X to a
+  namespace N.X (N the current namespace or one opened) that the data
+  cannot see; when a scoped namespace is X or ends with `.X`, the parse
+  stops (exit 2) instead of guessing.
 - No antiquotations, interpolated strings or syntax quotations
-  (`unsupported`); a file that declares new syntax (`notation`, `syntax`,
-  `macro`) is parsed with the data's grammar only, so its new notation is
-  not known.
+  (`unsupported`); a file that declares new syntax stops there (exit 2).
 - The header is read with the whole token table (Lean uses the empty
   environment's), which matters only for unusual `import` lines.

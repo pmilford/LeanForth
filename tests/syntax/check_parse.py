@@ -11,10 +11,13 @@ a command with a parse error, its position (LeanForth's messages are not
 Lean's words). A harness self-test first checks that a changed tree is told
 apart.
 
-  hand   the hand files tests/front/hand/*.lean and tests/syntax/errors.lean,
-         a file of parse errors (make reference-parse-hand): every command
-         equal, every error at Lean's position, and exit 4 exactly for the
-         files with an error.
+  hand   the hand files tests/front/hand/*.lean, a copy of the first with CR LF
+         line ends, and tests/syntax/errors.lean, a file of parse errors
+         (make reference-parse-hand): every command equal, every error at
+         Lean's position, and exit 4 exactly for the files with an error;
+         then the files of tests/syntax/refused/, which LeanForth stops in:
+         exit 2, the commands before the stop equal, the stop inside the
+         command Lean reads next.
   init   every theorem of Init proved by a `by` block of two or more tactics,
          one after the other (lean-trees.lean's corpus; make
          reference-parse-init, daily): the counts equal, different and
@@ -117,12 +120,44 @@ def self_test():
     assert compare("error 3:1 expected term\n", "error 3:1 unexpected token\n") == (1, [])
 
 
-def hand(data):
-    files = sorted((ROOT / "tests/front/hand").glob("*.lean")) + [ROOT / "tests/syntax/errors.lean"]
-    lean = lean_run(["file"] + [str(f.relative_to(ROOT)) for f in files]).stdout
+def lean_files(files):
+    """[(path, Lean's trees)] of the files, one run."""
+    lean = lean_run(["file"] + [str(f) for f in files]).stdout
     parts = re.split(r"^file (.*)\n", lean, flags=re.M)[1:]
+    if len(parts) != 2 * len(files):
+        sys.exit(f"check_parse: Lean printed {len(parts) // 2} of {len(files)} files")
+    return list(zip(parts[0::2], parts[1::2]))
+
+
+def position(cmd):
+    line, col = cmd[0].split()[1].split(":")
+    return int(line), int(col)
+
+
+def refused(data):
+    """The files LeanForth stops in: the number of them that did not stop as they should."""
+    files = sorted((ROOT / "tests/syntax/refused").glob("*.lean"))
     bad = 0
-    for path, trees in zip(parts[0::2], parts[1::2]):
+    for path, trees in lean_files([f.relative_to(ROOT) for f in files]):
+        forth = forth_parse(data, path)
+        a, b = commands(trees), commands(forth.stdout)
+        k = len(b) - 1
+        ok = (forth.returncode == 2 and k >= 0 and b[:k] == a[:k]
+              and re.search(r"^error \S+ stopped: unsupported: ", forth.stdout, re.M)
+              and (k + 1 >= len(a) or position(b[k]) < position(a[k + 1])))
+        bad += not ok
+        print(f"{pathlib.Path(path).name}: {'stopped after' if ok else 'NOT stopped as expected after'} "
+              f"{k} equal commands, exit {forth.returncode} {forth.stdout.splitlines()[-1:]}")
+    return bad
+
+
+def hand(data, work):
+    crlf = work / "crlf.lean"
+    first = sorted((ROOT / "tests/front/hand").glob("*.lean"))[0]
+    crlf.write_bytes(first.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+    files = sorted((ROOT / "tests/front/hand").glob("*.lean")) + [crlf, ROOT / "tests/syntax/errors.lean"]
+    bad = 0
+    for path, trees in lean_files(files):
         forth = forth_parse(data, path)
         equal, diffs = compare(trees, forth.stdout)
         want = 4 if "\nerror " in "\n" + trees else 0
@@ -134,7 +169,8 @@ def hand(data):
         else:
             print(f"{name}: {equal} commands equal, exit {want}")
     print(f"check_parse hand: {len(files) - bad} of {len(files)} files equal")
-    return 1 if bad or len(parts) != 2 * len(files) else 0
+    stops = refused(data)
+    return 1 if bad or stops else 0
 
 
 def init(data, work):
@@ -167,7 +203,7 @@ def main():
     work = pathlib.Path(args.work or ROOT / ".claude/work" / f"parse-{args.mode}")
     work.mkdir(parents=True, exist_ok=True)
     data = syntax_data(work, args.data)
-    return hand(data) if args.mode == "hand" else init(data, work)
+    return hand(data, work) if args.mode == "hand" else init(data, work)
 
 
 if __name__ == "__main__":

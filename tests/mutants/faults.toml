@@ -11317,7 +11317,7 @@ reason = "an instance or eliminator that is an inductive type is accepted"
 [[fault]]
 id = "fe-elab-export-unchecked"
 file = "src/front/elab-data.fs"
-old = '''  drop elab elab-export @ ed-dfile dfile-export? ed-e-export ed-or-bad ;'''
+old = '''  drop elab elab-export @ ed-dfile dfile-export? dfile-e-export ed-or-bad ;'''
 new = '''  2drop outcome-ok ;'''
 test = "$GFORTH tests/front/elab-data.fs"
 reason = "the header's export SHA-256 is not compared: data of another export is read"
@@ -11325,16 +11325,16 @@ quick = true
 
 [[fault]]
 id = "fe-elab-count-unchecked"
-file = "src/front/elab-data.fs"
-old = '''  elab elab-counts elab-kinds cells elab elab-expected over compare 0= ;'''
-new = '''  true ;'''
+file = "src/front/data-file.fs"
+old = ''': dfile-counted? ( spec -- flag ) dfs-counts @ execute cells tuck compare 0= ;'''
+new = ''': dfile-counted? ( spec -- flag ) drop true ;'''
 test = "python3 tests/front/test_elab_data.py"
 reason = "the records of each kind are not compared with the header: a file cut off between two lines or with a record added is told only by its SHA-256, or not at all"
 
 [[fault]]
 id = "fe-elab-sha-unchecked"
 file = "src/front/data-file.fs"
-old = '''  r@ dfile-hex sha-digest-bytes 2* r> dfile-records over compare 0= ;'''
+old = '''  r@ dfile-hex sha-digest-bytes 2* r> dfile-wanted over compare 0= ;'''
 new = '''  r> drop true ;'''
 test = "python3 tests/front/test_elab_data.py"
 reason = "the records' SHA-256 is not compared: a changed priority is read"
@@ -11418,7 +11418,7 @@ reason = "review fe1d L3, MF1 O2: a default instance named twice with two classe
 [[fault]]
 id = "fe-elab-lean-unchecked"
 file = "src/front/elab-data.fs"
-old = '''  drop ed-dfile dfile-lean? ed-e-lean ed-or-other ;'''
+old = '''  drop ed-dfile dfile-lean? dfile-e-lean ed-or-other ;'''
 new = '''  2drop outcome-ok ;'''
 test = "python3 tests/front/test_elab_data.py"
 reason = "review fe1d L3: data written by another Lean version or revision is read"
@@ -11426,7 +11426,7 @@ reason = "review fe1d L3: data written by another Lean version or revision is re
 [[fault]]
 id = "fe-elab-version-unchecked"
 file = "src/front/elab-data.fs"
-old = '''  ed-e-version ed-or-other ;'''
+old = '''  dfile-e-version ed-or-other ;'''
 new = '''  2drop outcome-ok ;'''
 test = "python3 tests/front/test_elab_data.py"
 reason = "review fe1d L3: another format version is read as version 1"
@@ -11458,7 +11458,7 @@ reason = "review fe1d L3: elab-eliminator-for looks up the induction eliminator 
 [[fault]]
 id = "fe-elab-head-shape-unchecked"
 file = "src/front/elab-data.fs"
-old = '''  drop ed-head-keys ed-shape? ed-e-malformed ed-or-bad ;'''
+old = '''  drop ed-head-keys ed-shape? dfile-e-malformed ed-or-bad ;'''
 new = '''  2drop outcome-ok ;'''
 test = "python3 tests/front/test_elab_data.py"
 reason = "review fe1d L3: a header with a member added is read"
@@ -11549,8 +11549,8 @@ reason = "two values of one root key with one rank are read, their order ambiguo
 [[fault]]
 id = "fe-ed2-gap-unchecked"
 file = "src/front/elab-data.fs"
-old = '''  ed-hash-same? 0= if ed-e-sha ed-bad exit then ed-ranks-whole ;'''
-new = '''  ed-hash-same? 0= if ed-e-sha ed-bad exit then outcome-ok ;'''
+old = '''  ed-spec ed-dfile dfile-read ['] ed-ranks-whole ok-and ;'''
+new = '''  ed-spec ed-dfile dfile-read ;'''
 test = "python3 tests/front/test_elab_data.py"
 reason = "ranks with a gap are read: a value of Lean's tree is missing and never answered unsupported (error 32 never given)"
 quick = true

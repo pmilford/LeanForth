@@ -72,8 +72,8 @@ reason = "fconv-1a: a refused category record leaves a cell (the bug the heap sw
 [[fault]]
 id = "gr-scope-always-active"
 file = "src/syntax/grammar.fs"
-old = ''': gr-tok-on? ( i -- flag ) gr-toks slab-at 2@ nip dup 0< if drop true else gr-active? then ;'''
-new = ''': gr-tok-on? ( i -- flag ) gr-toks slab-at 2@ nip drop true ;'''
+old = '''  gr-toks slab-at 2@ nip dup 0< if drop true else gr-active? then ;'''
+new = '''  gr-toks slab-at 2@ nip drop true ;'''
 test = "$GFORTH tests/syntax/parse.fs"
 reason = "fconv-1a: a scoped token is a token before its namespace is open"
 
@@ -152,8 +152,8 @@ reason = "fconv-1a: parsers go on after a stop (a refused heap request), and a l
 [[fault]]
 id = "md-header-error-not-recovering"
 file = "src/syntax/module.fs"
-old = '''  err? dup md md-recovering ! if md-message md-error-line then ;'''
-new = '''  err? if md-message md-error-line then ;'''
+old = '''  err? dup md md-recovering ! ps ps-stop @ 0= and if md-message md-error-line then ;'''
+new = '''  err? ps ps-stop @ 0= and if md-message md-error-line then ;'''
 test = "$GFORTH tests/syntax/parse.fs"
 reason = "fconv-1a: after a header error the first command's error is reported again (Lean's recovering)"
 
@@ -172,3 +172,198 @@ old = '''  ps ps-tk @ dup 0< if drop pos@ exit then last-tail dup 0< if drop exi
 new = '''  ps ps-tk @ dup 0< if drop pos@ then last-tail dup 0< if drop exit then'''
 test = "$GFORTH tests/syntax/parse.fs"
 reason = "fconv-1a: an error with no unexpected token moves back over the whitespace before it (Lean moves only an unexpected token's)"
+
+[[fault]]
+id = "stx-tail-last-arg-only"
+file = "src/syntax/stx.fs"
+old = '''  begin dup while 1- 2dup cells + @ stx-tail dup 0< 0= if nip nip exit then drop'''
+new = '''  begin dup while 1- 2dup cells + @ stx-tail dup 0< 0= if nip nip exit then drop 2drop -1 exit'''
+test = "$GFORTH tests/syntax/stx.fs"
+reason = "fconv-1a fix: a node's last token is its last argument's even when that has none (Lean's getTailInfo skips it)"
+
+[[fault]]
+id = "stx-retail-edge-not-copied"
+file = "src/syntax/stx.fs"
+old = '''  2 pick swap stx-down dup stx-last-with rot stx-renode ;'''
+new = '''  drop outcome-ok ;'''
+test = "$GFORTH tests/syntax/stx.fs"
+reason = "fconv-1a fix: setTailInfo gives the token alone, not the tree copied along its right edge"
+
+[[fault]]
+id = "md-walk-depth-kept"
+file = "src/syntax/module.fs"
+old = '''  invert 2 pick stx-args# + 2 pick swap stx-arg over 1+ md-push ;'''
+new = '''  invert 2 pick stx-args# + 2 pick swap stx-arg over md-push ;'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a fix (H2): the walk that prints a tree gives every child its parent's depth"
+
+[[fault]]
+id = "md-declares-ignored"
+file = "src/syntax/module.fs"
+old = '''  dup declares? if c" the file declares syntax" swap tok-pos md-refuse drop exit then
+'''
+new = ''''''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a fix (H1): a file that declares syntax is parsed on with a grammar that lacks it (a wrong tree, exit 0)"
+
+[[fault]]
+id = "gr-declares-not-kept"
+file = "src/syntax/grammar.fs"
+old = '''  tuck gi-root ! swap gw-prio @ swap gi-syntax !'''
+new = '''  tuck gi-root ! swap gw-prio @ 2drop'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a fix (H1): the data's declares_syntax is read but not kept"
+
+[[fault]]
+id = "md-import-unchecked"
+file = "src/syntax/module.fs"
+old = '''  dup md-name gr-module? if drop outcome-ok exit then'''
+new = '''  drop outcome-ok exit'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a fix (M3): an import outside the syntax data's modules is parsed with the wrong grammar"
+
+[[fault]]
+id = "gr-module-exact-only"
+file = "src/syntax/grammar.fs"
+old = '''    gr-parent 0= until false ;'''
+new = '''    2drop true until false ;'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a fix (M3): a module below one of the data's (Init.Core under Init) is refused"
+
+[[fault]]
+id = "gr-modules-not-kept"
+file = "src/syntax/grammar.fs"
+old = '''  gr-a-name ok-then? if gr-info@ true swap gi-module ! outcome-ok then ;'''
+new = '''  gr-a-name ok-then? if gr-info@ false swap gi-module ! outcome-ok then ;'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a fix (M3): the header's modules are read but not kept, so every import is refused"
+
+[[fault]]
+id = "md-open-in-namespace-guessed"
+file = "src/syntax/module.fs"
+old = '''  md-ns slab-count if 2dup true md-scoped? exit then'''
+new = '''  md-ns slab-count if false exit then'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a fix (M2): inside a namespace `open X` activates X, which Lean may resolve to N.X"
+
+[[fault]]
+id = "md-open-after-open-guessed"
+file = "src/syntax/module.fs"
+old = '''  md md-opened @ if 2dup false md-scoped? else false then ;'''
+new = '''  false ;'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a fix (M2): after an `open`, `open X` activates X though a scoped O.X may be what Lean opens"
+
+[[fault]]
+id = "md-open-hiding-ignored"
+file = "src/syntax/module.fs"
+old = '''  ' sk-open-hiding , ' md-open-hiding , 0 ,'''
+new = '''  0 ,'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a fix (M2): `open X hiding y` does not activate X's scoped syntax, as Lean's does"
+
+[[fault]]
+id = "crlf-kept"
+file = "src/lib/text-run.fs"
+old = ''': crlf>lf ( c-addr u -- c-addr u' ) 0 over 0 ?do i crlf-move loop nip ;'''
+new = ''': crlf>lf ( c-addr u -- c-addr u' ) ;'''
+test = "$GFORTH tests/lib/text-run.fs"
+reason = "fconv-1a fix (M1): CR LF is not read as LF, so positions after a CR LF line end differ from Lean's"
+
+[[fault]]
+id = "crlf-lone-cr-dropped"
+file = "src/lib/text-run.fs"
+old = ''': crlf? ( addr -- flag ) dup c@ text-cr = swap char+ c@ text-lf? and ;'''
+new = ''': crlf? ( addr -- flag ) c@ text-cr = ;'''
+test = "$GFORTH tests/lib/text-run.fs"
+reason = "fconv-1a fix (M1): a CR without an LF after it is dropped; Lean's crlfToLf keeps it"
+
+[[fault]]
+id = "md-atoms-python-escapes"
+file = "src/syntax/module.fs"
+old = '''  0 0 md-jw jw-init drop true md-jw jw-lean ! ;'''
+new = '''  0 0 md-jw jw-init drop false md-jw jw-lean ! ;'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a fix (M7): atoms are printed with Python's escapes, not Lean's Json.compress"
+
+[[fault]]
+id = "gr-primitive-after-seal"
+file = "src/syntax/grammar.fs"
+old = '''  context-sealed? abort" grammar: a primitive after context-new"
+'''
+new = ''''''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a fix (M5): a primitive registered after context-new writes the shared table while contexts run"
+
+[[fault]]
+id = "gr-primitive-kind-unchecked"
+file = "src/syntax/grammar.fs"
+old = '''  2dup gr-spec? 0= abort" grammar: a primitive's argument kind unknown"
+'''
+new = ''''''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a fix (M8): a primitive whose argument kind gr-arg-kinds lacks is accepted while loading"
+
+[[fault]]
+id = "p-col-ge-unchecked"
+file = "src/syntax/parse.fs"
+old = ''': p-col-ge ( ip -- ) ['] col>= pos-check ;'''
+new = ''': p-col-ge ( ip -- ) drop ;'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a fix (M8, review probe r04): checkColGe accepts a token left of the saved column"
+
+[[fault]]
+id = "p-ws-before-unchecked"
+file = "src/syntax/parse.fs"
+old = ''': p-ws-before ( ip -- ) drop non-none tail-gap 0> 0= if c" space before" raise then ;'''
+new = ''': p-ws-before ( ip -- ) drop ;'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a fix (M8): checkWsBefore accepts a token with no space before it"
+
+[[fault]]
+id = "ident-part-keeps-quotes"
+file = "src/syntax/parse.fs"
+old = '''  dup 2 > if over c@ $c2 = if 2 /string 2 - then then ;'''
+new = '''  ;'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a fix (M8): an identifier in « » is not the key of its name in a symbol category"
+
+[[fault]]
+id = "dfile-missing-member-found"
+file = "src/front/data-file.fs"
+old = ''': dfile-index ( object key df -- index ) dfile-member 0= if -1 then ;'''
+new = ''': dfile-index ( object key df -- index ) dfile-member 0= if 2 then ;'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a fix (M6): a member a record lacks is read as the record itself"
+
+[[fault]]
+id = "ok-with2-runs-on-failure"
+file = "src/lib/outcome.fs"
+old = '''  over ok? if nip >r 2dup r> execute else drop then ;'''
+new = '''  nip >r 2dup r> execute ;'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "fconv-1a fix (M6): ok-with2 runs its step after a failure"
+
+[[fault]]
+id = "text-ends-prefix"
+file = "src/lib/text-run.fs"
+old = '''  2swap dup 3 pick < if 2drop 2drop false exit then 2 pick - chars + over compare 0= ;'''
+new = '''  2swap dup 3 pick < if 2drop 2drop false exit then drop over compare 0= ;'''
+test = "$GFORTH tests/lib/text-run.fs"
+reason = "fconv-1a fix round: text-ends? compares the text's start, not its end"
+
+[[fault]]
+id = "gr-tokens-old-freed-first"
+file = "src/syntax/grammar.fs"
+old = '''  prefix-new ok-then? 0= if exit then dup gr-toks-fill dup ok?'''
+new = '''  gr-tokens-free prefix-new ok-then? 0= if exit then dup gr-toks-fill dup ok?'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a fix round: a refused rebuild of the token table leaves none, and the lexer reads freed memory"
+
+[[fault]]
+id = "md-open-exact-always"
+file = "src/syntax/module.fs"
+old = '''  md md-x @ - dup 0= if 2drop md md-exact @ exit then 1- chars + c@ [char] . = ;'''
+new = '''  md md-x @ - dup 0= if 2drop true exit then 1- chars + c@ [char] . = ;'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a fix (M2): after an open at the root, a scoped namespace equal to the one opened is taken as a second candidate, and the open stops"

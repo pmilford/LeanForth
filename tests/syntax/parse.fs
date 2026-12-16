@@ -16,7 +16,6 @@ include ../support/heap-watch.fs
 require ../../src/syntax/module.fs
 require ../../src/lib/text-run.fs
 
-context-new throw context-use
 : mini ( -- c-addr u ) s" tests/syntax/mini.syntax.ndjson" ;
 : t= ( c-addr u c-addr' u' -- flag ) compare 0= ;
 [defined] >string-execute [if]
@@ -24,6 +23,12 @@ context-new throw context-use
 [else]
 : quiet ( i*x xt -- j*x ) execute ;
 [then]
+\ A primitive is registered while loading only, its argument kinds known.
+: prim-code ( spec-addr spec-u -- code )
+  2>r ['] noop s" zz" 2r> ['] gr-primitive catch dup if >r 2drop 2drop drop r> then ;
+T{ s" q" prim-code -> -2 }T
+context-new throw context-use
+T{ s" p" prim-code -> -2 }T
 T{ mini grammar-read -> outcome-ok }T
 
 \ A tree as text: a node (KIND ARG...), a token its text, missing `?`.
@@ -142,6 +147,69 @@ T{ s" #w xz" term? -> true 4 }T
 T{ s" #!" term? -> true 1 }T
 T{ s" #x a" term s" (Mini.space #x a)" t= -> true }T
 T{ s" #x(a)" term? -> true 2 }T
+T{ s" #xa" term? -> true 2 }T
+\ The lexer's other paths: a decimal number with a leading 0, a number
+\ followed by `..`, a binary digit out of range, a string gap at the end,
+\ a character's bad escape, an identifier longer than a token it starts
+\ with, a name literal's bad escape, an unterminated doc comment.
+T{ s" 07" term s" (num 07)" t= -> true }T
+T{ s" 1..2" term? drop -> true }T
+T{ s" 0b2" term? drop -> true }T
+T{ s\" \"a\\\n" term? drop -> true }T
+T{ s" '\q'" term? drop -> true }T
+T{ s" funny" term s" funny" t= -> true }T
+T{ s" `«a" term? drop -> true }T
+T{ s" #c a b" term s" (Mini.ge #c a (null b))" t= -> true }T
+T{ s\" #c a\n b" term s" (Mini.app (Mini.ge #c a (null)) (null b))" t= -> true }T
+\ A category the data lacks (an error, as Lean's categoryParser), a
+\ parser it lacks (unsupported).
+T{ s" #z a" term? -> true 3 }T
+T{ s" #m a" term? drop parse-stop -> true outcome-unsupported }T
+\ The combinators' other paths, on the parsers mini_syntax.py adds for
+\ them: a many step of two items (wrapped) or of none (an error); node;
+\ a leading precedence below an argument's; a nonreserved symbol after
+\ the first token, unmatched or at the end; a forbidden word read as an
+\ identifier, and a token forbidden twice; checks after an empty optional
+\ and at a term's start; no saved position; an unknown stack test;
+\ hygiene after no token; a candidate with two nodes, alone or beside one
+\ that has one; two that tie (a choice); a parser of a closed scope.
+T{ s" #v a; b;" term s" (Mini.pairs #v (null (null a ;) (null b ;)))" t= -> true }T
+T{ s" #y" term? -> true 2 }T
+T{ s" #d a" term s" (Mini.nodeP #d (Mini.inner a))" t= -> true }T
+T{ s" f #i" term? -> false 2 }T
+T{ s" #nr to" term s" (Mini.nrLater #nr to)" t= -> true }T
+T{ s" #nr x" term? -> true 4 }T
+T{ s" #nr 5" term? -> true 4 }T
+T{ s" #nr" term? -> true 3 }T
+T{ s" #nt do" term s" (Mini.nrTok #nt do)" t= -> true }T
+T{ s" by to" term? -> true 3 }T
+T{ s" a" term? 2drop back missing non-none = -> true }T
+T{ s" a" term? 2drop 0 tok-pos pos@ = -> true }T
+\ An atom no table knows (the lexer makes none) has no candidates.
+T{ s" q" term? 2drop ps-cands slab-count 0 0 0 1 2 stx-atom stx-token drop indexed
+   ps-cands slab-count = -> true }T
+T{ s" #fb then" term? -> true 4 }T
+T{ s" for for x do y do z" term? -> true 10 }T
+T{ s" #sp a" term s" (Mini.optSpace #sp (null) a)" t= -> true }T
+T{ s" #ws" term? -> true 0 }T
+T{ s" #!!" term s" (Mini.savedNone #!!)" t= -> true }T
+T{ s" a ~" term? drop parse-stop -> false outcome-unsupported }T
+T{ s" #hy" term s" (Mini.hyNone #hy (null) (hygieneInfo ))" t= -> true }T
+T{ s\" #pn\nx" term s" (Mini.afterNone #pn (null) x)" t= -> true }T
+T{ s" #5 a" term? -> true 4 }T
+T{ s" #2 a" term s" (Mini.two2 #2 a)" t= -> true }T
+T{ s" #3 a" term s" (choice (Mini.c2 #3 a) (Mini.c1 #3 a))" t= -> true }T
+T{ s" #sc" term? -> true 0 }T
+\ Errors inside a list, a many1Unbox, a fun's arrow, a dot, a raw
+\ character and a line break: each at its place.
+T{ s" [a, (b]" term? -> true 6 }T
+T{ s" [a, ]" term? -> true 4 }T
+T{ s" #u" term? -> true 2 }T
+T{ s" fun x" term? -> true 5 }T
+T{ s" . a" term? -> true 2 }T
+T{ s" #w" term? -> true 2 }T
+T{ s" #q a b" term s" (Mini.app (Mini.column #q a (null)) (null b))" t= -> true }T
+T{ s" by a.b" term? -> true 3 }T
 T{ s" #r a + b" term s" (Mini.reset #r (Mini.add a + b))" t= -> true }T
 
 \ Errors, and the forms LeanForth does not support (the parse stops).
@@ -184,10 +252,47 @@ T{ s\" section S\nopen Mini.Sc\nend S\n#eval ★" true text -> outcome-invalid 1
 T{ s\" section\nend\nend\n#eval a" true text -> outcome-ok 0 }T
 T{ s" #eval a in #eval b" true text -> outcome-ok 0 }T
 T{ s\" /-- doc -/\n#eval a" true text -> outcome-ok 0 }T
+T{ s" /-- doc" true text -> outcome-invalid 1 }T
 T{ s\" @[simp, foo] #stx \"s\"" true text -> outcome-ok 0 }T
 T{ s" #eval $x" true text -> outcome-unsupported 0 }T
 T{ s" import" true text -> outcome-invalid 1 }T
 T{ s" " true text -> outcome-ok 0 }T
+\ Lean's own name in « » is the key of a symbol category: @[«simp»] is
+\ the simp attribute's text, which the nonreserved symbol refuses.
+T{ s\" @[«simp»] #stx \"s\"" true text -> outcome-invalid 1 }T
+\ Stops: an import the data does not cover (below one of its modules is
+\ covered), a command that declares syntax (also after `in`), an `open`
+\ whose namespace the data cannot resolve (inside a namespace, or after
+\ another `open` when a scoped namespace ends with it).
+T{ s\" import A.B\n#eval a" true text -> outcome-ok 0 }T
+T{ s\" import Mini.var\n#eval a" true text -> outcome-ok 0 }T
+T{ s\" import C\n#eval a" true text -> outcome-unsupported 0 }T
+T{ s\" #eval a\n#notation x\n#eval b" true text -> outcome-unsupported 0 }T
+T{ s" #eval a in #notation x" true text -> outcome-unsupported 0 }T
+T{ s\" open Mini.Sc hiding a\n#eval ★" true text -> outcome-ok 0 }T
+T{ s\" namespace N\nopen Mini.Sc\n#eval ★" true text -> outcome-unsupported 0 }T
+T{ s\" open Mini\nopen Sc\n#eval ★" true text -> outcome-unsupported 0 }T
+T{ s\" open Mini\nopen Foo\n#eval a" true text -> outcome-ok 0 }T
+T{ s\" open Mini\nopen Mini.Sc\n#eval ★" true text -> outcome-ok 0 }T
+T{ s\" namespace N\nopen Foo\n#eval a" true text -> outcome-ok 0 }T
+\ CR LF is read as LF (Lean's crlfToLf), a lone CR kept.
+T{ s\" #eval a\r\n#eval (\r\n" true text -> outcome-invalid 1 }T
+\ An error at the end with no command to show: its message last.
+T{ s\" #eval a\n★" true text -> outcome-invalid 1 }T
+\ The message's place: the error token's, when the last token's trailing
+\ whitespace does not end there.
+T{ s" a b" term? 2drop 0 ps ps-tk ! msg-pos -> 0 }T
+\ A tree of any height: 5,000 terms nested to the left, parsed and walked
+\ (no recursion; the old recursive walks overflowed the return stack).
+create hbuf 20010 chars allot
+: high ( n -- c-addr u ) \ #eval a + a + ... + a, n terms
+  s" #eval a" hbuf swap move 7 swap 1 ?do s"  + a" 2 pick hbuf + swap move 4 + loop hbuf swap ;
+variable seen  variable deepest
+: count-node ( stx depth -- outcome ) deepest @ max deepest ! drop 1 seen +! outcome-ok ;
+: walked ( stx -- outcome n depth ) 0 seen ! 0 deepest ! ['] count-node md-walk seen @ deepest @ ;
+T{ 5000 high false text -> outcome-ok 0 }T
+T{ 5000 high 6 /string s" term" in-cat back walked -> outcome-ok 14998 4999 }T
+T{ back stx-head stx-range drop back stx-tail stx-range drop -> 0 19996 }T
 [defined] >string-execute [if]
 : shown ( c-addr u all? -- c-addr' u' ) ['] parse-text >string-execute rot drop ;
 T{ s\" theorem t : a := \"x\" #eval c" false shown
@@ -198,6 +303,20 @@ T{ s\" #eval (\n#eval a" false shown s\" error 1:7 unexpected token\n" t= -> tru
 \ a whole token (here a string with a command in it), as consumeInput.
 T{ s" #eval ★" false shown s\" error 1:6 token expected\n" t= -> true }T
 T{ s" #eval %%" false shown s\" error 1:6 stopped: unsupported\n" t= -> true }T
+\ A tree with an error prints its missing node.
+T{ s" (a" s" term" in-cat back ' md-command >string-execute
+   s\" command 1:0\nnode Mini.tuple\n  atom \"(\" @0\n  ident \"a\" @1\n  missing\n" t= -> true }T
+T{ s" #notation x" false shown
+   s\" error 1:0 stopped: unsupported: the file declares syntax\n" t= -> true }T
+T{ s" import C" false shown
+   s\" error 1:7 stopped: unsupported: an import the syntax data does not cover\n" t= -> true }T
+\ Atoms as JSON strings, as Lean's Json.compress writes them.
+T{ s\" #eval \"a\nb\tc\"" true shown
+   s\" command 1:0\nnode Mini.eval\n  atom \"#eval\" @0\n  node str\n    atom \"\\\"a\\nb\\u0009c\\\"\" @6\n"
+   t= -> true }T
+T{ s\" #eval a\r\n#eval b" true shown
+   s\" command 1:0\nnode Mini.eval\n  atom \"#eval\" @0\n  ident \"a\" @6\ncommand 2:0\nnode Mini.eval\n  atom \"#eval\" @8\n  ident \"b\" @14\n"
+   t= -> true }T
 T{ s\" a\tb" true shown s\" error 1:1 tabs are not allowed; please configure your editor to expand them\n" t= -> true }T
 [then]
 
@@ -270,9 +389,11 @@ T{ -1 gr-text nip -> 0 }T
 \ Every heap request refused in turn: each run reads the grammar and parses
 \ a text in a new context, and ends ok or full, never another answer.
 variable fulls  variable bads
+: sweep-text ( -- c-addr u ) \ a node of 70 arguments outgrows a walk's first room
+  s\" import A\nopen Mini.Sc\nnamespace Mini.Sc\n#eval f (a, b) [c] ⟨d⟩ #s (·) ★ for a do b\n#eval (\n#eval x.1\n#eval f a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a" ;
 : sweep-run ( k -- outcome )
   context-new throw dup >r context-use heap-refusals ! mini grammar-read dup ok? if
-    drop s\" import A\n#eval f (a, b) [c] ⟨d⟩ #s\n#eval (\n#eval x.1" true ['] parse-text quiet
+    drop sweep-text true ['] parse-text quiet
   then grammar-free context-main context-use r> context-free drop ;
 : sweep-one ( outcome -- )
   dup outcome-full = if drop 1 fulls +! exit then outcome-invalid <> if 1 bads +! then ;

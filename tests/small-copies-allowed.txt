@@ -33,11 +33,3 @@ src/front/simp/simprocs/fixed.fs:sf-same  the identity operation of the members'
 src/front/simp/types.fs:st-a-type  in mkCongrFun', α := inferType a (Simp/Types.lean:684), the type of the argument a; st-beta infers e's own type, another value with the same two-token shape
 src/lib/prefix-table.fs:pt-slab  for the reviewer (converter slice 1a): a slab at its largest limit, as env-schedule.fs's lf-sch-slab-init; a slab.fs word for both is the fix if the review asks
 src/lib/prefix-table.fs:pt-fail3  for the reviewer (converter slice 1a): three cells dropped under a failure, as compact-tier.fs's private fail3; a shared outcome.fs word is the fix if the review asks
-src/syntax/grammar.fs:gr-view  the syntax data reader's binding of data-file.fs's dfile-json to its own record gr-df; elab-data.fs's ed-view binds it to ed-df
-src/syntax/grammar.fs:gr-fail  data-file.fs's dfile-fail on the grammar's record gr-df; elab-data.fs's ed-fail on ed-df
-src/syntax/grammar.fs:gr-bad  an invalid failure on the grammar's record (gr-fail); elab-data.fs's ed-bad on its own (ed-fail)
-src/syntax/grammar.fs:gr-string  a JSON string of the grammar's view (gr-view); elab-data.fs's ed-text of its own view
-src/syntax/grammar.fs:gr-xt  the primitives table's entry data: its runner; reader.fs's lfn-entry-kind reads its own table's layout
-src/syntax/grammar.fs:gr-spec  the primitives table's entry data: its argument letters after the runner; reader.fs's lfn-entry-const reads its own table's layout
-src/front/elab-data.fs:ed-view  data-file.fs's dfile-json on the elaboration data's record ed-dfile (the framing moved out in converter slice 1a); grammar.fs's gr-view binds it to gr-df
-src/front/elab-data.fs:ed-fail  data-file.fs's dfile-fail on the elaboration data's record ed-dfile; grammar.fs's gr-fail on gr-df

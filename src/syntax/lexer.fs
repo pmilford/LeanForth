@@ -96,7 +96,8 @@ require ./state.fs
   if c" unexpected additional newline in string gap" raise true false else adv true true then ;
 : lx-gap-step ( seen -- seen' more? )
   pos@ ps-end? if false exit then cur 10 = if lx-gap-line exit then
-  cur lx-white? if adv true exit then dup 0= if c" expecting newline in string gap" raise then false ;
+  cur lx-white? if adv true exit then false ;
+\ Begun on the newline, so Lean's "expecting newline in string gap" never occurs.
 : lx-gap ( -- ) false begin lx-gap-step 0= until drop ;
 : quotable? ( code -- flag )
   dup [char] \ = over [char] " = or over [char] ' = or over [char] r = or

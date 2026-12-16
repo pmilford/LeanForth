@@ -109,7 +109,7 @@ reason = "SD-a: a defeq tag of a definition is read (Lean's defeq attribute mark
 [[fault]]
 id = "ed-added-any-format"
 file = "src/front/elab-data.fs"
-old = '''  elab elab-kind @ ed-added-read? 0= if drop ed-e-kind ed-bad exit then'''
+old = '''  elab elab-kind @ ed-added-read? 0= if drop dfile-e-kind ed-bad exit then'''
 new = ''''''
 test = "$GFORTH tests/front/simp-data.fs"
 reason = "SD-a: a congr record is read in a format-3 file"
@@ -117,8 +117,8 @@ reason = "SD-a: a congr record is read in a format-3 file"
 [[fault]]
 id = "ed-added-counts-unchecked"
 file = "src/front/elab-data.fs"
-old = '''  ed-counts-same? ed-added-same? and 0= if ed-e-count ed-bad exit then'''
-new = '''  ed-counts-same? 0= if ed-e-count ed-bad exit then'''
+old = '''  elab elab-counts elab elab-expected elab-kinds ed-added# + ;'''
+new = '''  elab elab-counts elab elab-expected elab-kinds ;'''
 test = "$GFORTH tests/front/simp-data.fs"
 reason = "SD-a: congr records differing in number from the header are read"
 

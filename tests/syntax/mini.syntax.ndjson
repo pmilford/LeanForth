@@ -1,26 +1,46 @@
-{"syntax_data":{"export_sha256":null,"format":"leanforth-syntax-data","format_version":"1","lean_githash":"eb6cafb7290e8bd5f2937522d8d804f58f02bafc","lean_version":"4.35.0","modules":["Mini"],"records":{"category":5,"leading":57,"parser":72,"token":65,"trailing":9},"records_sha256":"ebcca77da308937c444c315598c7d6a2a37c0b7ff22afbb7db35ee0c0e04d316"}}
+{"syntax_data":{"export_sha256":null,"format":"leanforth-syntax-data","format_version":"1","lean_githash":"eb6cafb7290e8bd5f2937522d8d804f58f02bafc","lean_version":"4.35.0","modules":["Mini","A","B"],"records":{"category":5,"leading":79,"parser":97,"token":84,"trailing":10},"records_sha256":"2f9da21d8f3fad22ad7c24657178d3c3a05a7cc038f92c947439434dd7e31a6f"}}
 {"token":{"text":"!"}}
 {"token":{"text":"#!"}}
+{"token":{"text":"#!!"}}
+{"token":{"text":"#2"}}
+{"token":{"text":"#3"}}
+{"token":{"text":"#5"}}
 {"token":{"text":"#a"}}
 {"token":{"text":"#b"}}
+{"token":{"text":"#c"}}
+{"token":{"text":"#d"}}
 {"token":{"text":"#e"}}
 {"token":{"text":"#eval"}}
+{"token":{"text":"#fb"}}
 {"token":{"text":"#g"}}
 {"token":{"text":"#h"}}
+{"token":{"text":"#hy"}}
+{"token":{"text":"#i"}}
 {"token":{"text":"#j"}}
 {"token":{"text":"#k"}}
 {"token":{"text":"#l"}}
+{"token":{"text":"#m"}}
 {"token":{"text":"#n"}}
+{"token":{"text":"#notation"}}
+{"token":{"text":"#nr"}}
+{"token":{"text":"#nt"}}
 {"token":{"text":"#o"}}
 {"token":{"text":"#p"}}
+{"token":{"text":"#pn"}}
 {"token":{"text":"#q"}}
 {"token":{"text":"#r"}}
 {"token":{"text":"#s"}}
+{"token":{"text":"#sc"}}
+{"token":{"text":"#sp"}}
 {"token":{"text":"#stx"}}
 {"token":{"text":"#t"}}
 {"token":{"text":"#u"}}
+{"token":{"text":"#v"}}
 {"token":{"text":"#w"}}
+{"token":{"text":"#ws"}}
 {"token":{"text":"#x"}}
+{"token":{"text":"#y"}}
+{"token":{"text":"#z"}}
 {"token":{"text":"%!"}}
 {"token":{"text":"%%"}}
 {"token":{"text":"("}}
@@ -42,11 +62,10 @@
 {"token":{"text":"]"}}
 {"token":{"text":"by"}}
 {"token":{"text":"do"}}
-{"token":{"text":"done"}}
 {"token":{"text":"end"}}
-{"token":{"text":"exact"}}
 {"token":{"text":"for"}}
 {"token":{"text":"fun"}}
+{"token":{"text":"hiding"}}
 {"token":{"text":"import"}}
 {"token":{"text":"in"}}
 {"token":{"text":"match"}}
@@ -54,9 +73,9 @@
 {"token":{"text":"open"}}
 {"token":{"text":"scoped"}}
 {"token":{"text":"section"}}
-{"token":{"text":"simp"}}
 {"token":{"text":"theorem"}}
 {"token":{"text":"with"}}
+{"token":{"text":"~"}}
 {"token":{"text":"·"}}
 {"token":{"text":"λ"}}
 {"token":{"text":"↦"}}
@@ -105,6 +124,26 @@
 {"leading":{"category":"term","first":["#w"],"parser":"Mini.raw","prio":1000}}
 {"leading":{"category":"term","first":["#!"],"parser":"Mini.saved","prio":1000}}
 {"leading":{"category":"term","first":["#x"],"parser":"Mini.space","prio":1000}}
+{"leading":{"category":"term","first":["#c"],"parser":"Mini.ge","prio":1000}}
+{"leading":{"category":"term","first":["#v"],"parser":"Mini.pairs","prio":1000}}
+{"leading":{"category":"term","first":["#y"],"parser":"Mini.empty","prio":1000}}
+{"leading":{"category":"term","first":["#d"],"parser":"Mini.nodeP","prio":1000}}
+{"leading":{"category":"term","first":["#i"],"parser":"Mini.lowLead","prio":1000}}
+{"leading":{"category":"term","first":["#nt"],"parser":"Mini.nrTok","prio":1000}}
+{"leading":{"category":"term","first":["#nr"],"parser":"Mini.nrLater","prio":1000}}
+{"leading":{"category":"term","first":["#fb"],"parser":"Mini.forbid","prio":1000}}
+{"leading":{"category":"term","first":["#sp"],"parser":"Mini.optSpace","prio":1000}}
+{"leading":{"category":"term","first":["#ws"],"parser":"Mini.wsFirst","prio":1000}}
+{"leading":{"category":"term","first":["#!!"],"parser":"Mini.savedNone","prio":1000}}
+{"trailing":{"category":"term","first":["~"],"parser":"Mini.weird","prio":1000}}
+{"leading":{"category":"term","first":["#hy"],"parser":"Mini.hyNone","prio":1000}}
+{"leading":{"category":"term","first":["#pn"],"parser":"Mini.afterNone","prio":1000}}
+{"leading":{"category":"term","first":["#2"],"parser":"Mini.two1","prio":1000}}
+{"leading":{"category":"term","first":["#5"],"parser":"Mini.solo","prio":1000}}
+{"leading":{"category":"term","first":["#2"],"parser":"Mini.two2","prio":1000}}
+{"leading":{"category":"term","first":["#3"],"parser":"Mini.c1","prio":1000}}
+{"leading":{"category":"term","first":["#3"],"parser":"Mini.c2","prio":1000}}
+{"leading":{"category":"term","first":["#sc"],"parser":"Mini.scopedP","prio":1000,"scope":"Mini.Sc"}}
 {"leading":{"category":"term","first":["#g"],"parser":"Mini.low","prio":1000}}
 {"leading":{"category":"term","first":["#t"],"parser":"Mini.tFail","prio":1000}}
 {"leading":{"category":"term","first":["#t"],"parser":"Mini.tOk","prio":1000}}
@@ -112,6 +151,8 @@
 {"leading":{"category":"term","first":["#k"],"parser":"Mini.kLow","prio":1000}}
 {"leading":{"category":"term","first":["#j"],"parser":"Mini.jLow","prio":1000}}
 {"leading":{"category":"term","first":["#j"],"parser":"Mini.jHigh","prio":1000}}
+{"leading":{"category":"term","first":["#z"],"parser":"Mini.noCat","prio":1000}}
+{"leading":{"category":"term","first":["#m"],"parser":"Mini.absent","prio":1000}}
 {"trailing":{"category":"term","first":null,"parser":"Mini.app","prio":1000}}
 {"trailing":{"category":"term","first":["+"],"parser":"Mini.add","prio":1000}}
 {"trailing":{"category":"term","first":["*"],"parser":"Mini.mul","prio":1000}}
@@ -135,7 +176,9 @@
 {"leading":{"category":"command","first":["/--"],"parser":"Mini.doc","prio":1000}}
 {"leading":{"category":"command","first":["@["],"parser":"Mini.attrs","prio":1000}}
 {"leading":{"category":"command","first":["#stx"],"parser":"Mini.syntax","prio":1000}}
+{"leading":{"category":"command","first":["#notation"],"parser":"Mini.notation","prio":1000}}
 {"parser":{"name":"Mini.identP","tree":["identNoAntiquot"]}}
+{"parser":{"name":"Mini.forbidMany","tree":["withForbiddens",["f0","f1","f2","f3","f4","f5","f6","f7","f8","f9","f10","f11","f12"],["skip"]]}}
 {"parser":{"name":"Mini.var","tree":["andthen",["checkPrec",1024],["ref","Mini.identP"]]}}
 {"parser":{"name":"Mini.num","tree":["andthen",["checkPrec",1024],["numLitNoAntiquot"]]}}
 {"parser":{"name":"Mini.str","tree":["strLitNoAntiquot"]}}
@@ -172,6 +215,26 @@
 {"parser":{"name":"Mini.raw","tree":["leadingNode","Mini.raw",1024,["andthen",["symbolNoAntiquot","#w"],["andthen",["rawCh","x",false],["rawCh","y",true]]]]}}
 {"parser":{"name":"Mini.saved","tree":["leadingNode","Mini.saved",1024,["withPosition",["andthen",["symbolNoAntiquot","#!"],["errorAtSavedPos","saved",true]]]]}}
 {"parser":{"name":"Mini.space","tree":["leadingNode","Mini.space",1024,["andthen",["symbolNoAntiquot","#x"],["andthen",["checkWsBefore","space"],["identNoAntiquot"]]]]}}
+{"parser":{"name":"Mini.ge","tree":["leadingNode","Mini.ge",1024,["andthen",["symbolNoAntiquot","#c"],["withPosition",["andthen",["identNoAntiquot"],["manyNoAntiquot",["andthen",["checkColGe","column"],["identNoAntiquot"]]]]]]]}}
+{"parser":{"name":"Mini.pairs","tree":["leadingNode","Mini.pairs",1024,["andthen",["symbolNoAntiquot","#v"],["manyNoAntiquot",["andthen",["identNoAntiquot"],["symbolNoAntiquot",";"]]]]]}}
+{"parser":{"name":"Mini.empty","tree":["leadingNode","Mini.empty",1024,["andthen",["symbolNoAntiquot","#y"],["manyNoAntiquot",["optionalNoAntiquot",["symbolNoAntiquot","!"]]]]]}}
+{"parser":{"name":"Mini.nodeP","tree":["leadingNode","Mini.nodeP",1024,["andthen",["symbolNoAntiquot","#d"],["node","Mini.inner",["identNoAntiquot"]]]]}}
+{"parser":{"name":"Mini.lowLead","tree":["leadingNode","Mini.lowLead",50,["symbolNoAntiquot","#i"]]}}
+{"parser":{"name":"Mini.nrTok","tree":["leadingNode","Mini.nrTok",1024,["andthen",["symbolNoAntiquot","#nt"],["nonReservedSymbolNoAntiquot","do",false]]]}}
+{"parser":{"name":"Mini.nrLater","tree":["leadingNode","Mini.nrLater",1024,["andthen",["symbolNoAntiquot","#nr"],["nonReservedSymbolNoAntiquot","to",false]]]}}
+{"parser":{"name":"Mini.forbid","tree":["leadingNode","Mini.forbid",1024,["andthen",["symbolNoAntiquot","#fb"],["withForbidden","then",["categoryParser","term",0]]]]}}
+{"parser":{"name":"Mini.optSpace","tree":["leadingNode","Mini.optSpace",1024,["andthen",["symbolNoAntiquot","#sp"],["andthen",["optionalNoAntiquot",["symbolNoAntiquot","!"]],["andthen",["checkWsBefore","space"],["identNoAntiquot"]]]]]}}
+{"parser":{"name":"Mini.wsFirst","tree":["leadingNode","Mini.wsFirst",1024,["andthen",["checkWsBefore","space"],["symbolNoAntiquot","#ws"]]]}}
+{"parser":{"name":"Mini.savedNone","tree":["leadingNode","Mini.savedNone",1024,["andthen",["symbolNoAntiquot","#!!"],["errorAtSavedPos","saved",false]]]}}
+{"parser":{"name":"Mini.weird","tree":["trailingNode","Mini.weird",1024,0,["andthen",["checkStackTop","Mini.unknownTest","odd"],["symbolNoAntiquot","~"]]]}}
+{"parser":{"name":"Mini.hyNone","tree":["leadingNode","Mini.hyNone",1024,["andthen",["symbolNoAntiquot","#hy"],["andthen",["optionalNoAntiquot",["symbolNoAntiquot","!"]],["hygieneInfoNoAntiquot"]]]]}}
+{"parser":{"name":"Mini.afterNone","tree":["leadingNode","Mini.afterNone",1024,["andthen",["symbolNoAntiquot","#pn"],["andthen",["optionalNoAntiquot",["symbolNoAntiquot","!"]],["withPositionAfterLinebreak",["andthen",["checkColGe","column"],["identNoAntiquot"]]]]]]}}
+{"parser":{"name":"Mini.two1","tree":["andthen",["symbolNoAntiquot","#2"],["identNoAntiquot"]]}}
+{"parser":{"name":"Mini.solo","tree":["andthen",["symbolNoAntiquot","#5"],["identNoAntiquot"]]}}
+{"parser":{"name":"Mini.two2","tree":["leadingNode","Mini.two2",1024,["andthen",["symbolNoAntiquot","#2"],["identNoAntiquot"]]]}}
+{"parser":{"name":"Mini.c1","tree":["leadingNode","Mini.c1",1024,["andthen",["symbolNoAntiquot","#3"],["identNoAntiquot"]]]}}
+{"parser":{"name":"Mini.c2","tree":["leadingNode","Mini.c2",1024,["andthen",["symbolNoAntiquot","#3"],["identNoAntiquot"]]]}}
+{"parser":{"name":"Mini.scopedP","tree":["leadingNode","Mini.scopedP",1024,["symbolNoAntiquot","#sc"]]}}
 {"parser":{"name":"Mini.low","tree":["leadingNode","Mini.low",1022,["andthen",["symbolNoAntiquot","#g"],["categoryParser","term",1024]]]}}
 {"parser":{"name":"Mini.tFail","tree":["leadingNode","Mini.tFail",1024,["andthen",["symbolNoAntiquot","#t"],["andthen",["identNoAntiquot"],["symbolNoAntiquot",")"]]]]}}
 {"parser":{"name":"Mini.tOk","tree":["leadingNode","Mini.tOk",1024,["andthen",["symbolNoAntiquot","#t"],["identNoAntiquot"]]]}}
@@ -179,6 +242,8 @@
 {"parser":{"name":"Mini.kLow","tree":["leadingNode","Mini.kLow",1024,["andthen",["symbolNoAntiquot","#k"],["categoryParser","term",0]]]}}
 {"parser":{"name":"Mini.jLow","tree":["leadingNode","Mini.jLow",1024,["andthen",["symbolNoAntiquot","#j"],["categoryParser","term",0]]]}}
 {"parser":{"name":"Mini.jHigh","tree":["leadingNode","Mini.jHigh",1024,["andthen",["symbolNoAntiquot","#j"],["andthen",["categoryParser","term",66],["symbolNoAntiquot",";"]]]]}}
+{"parser":{"name":"Mini.noCat","tree":["leadingNode","Mini.noCat",1024,["andthen",["symbolNoAntiquot","#z"],["categoryParser","nocat",0]]]}}
+{"parser":{"name":"Mini.absent","tree":["leadingNode","Mini.absent",1024,["andthen",["symbolNoAntiquot","#m"],["ref","Mini.nowhere"]]]}}
 {"parser":{"name":"Mini.app","tree":["trailingNode","Mini.app",1023,1024,["many1NoAntiquot",["andthen",["checkWsBefore","space"],["andthen",["checkColGt","column"],["categoryParser","term",1024]]]]]}}
 {"parser":{"name":"Mini.add","tree":["trailingNode","Mini.add",65,0,["andthen",["symbolNoAntiquot"," + "],["categoryParser","term",66]]]}}
 {"parser":{"name":"Mini.mul","tree":["trailingNode","Mini.mul",70,0,["andthen",["symbolNoAntiquot"," * "],["categoryParser","term",71]]]}}
@@ -196,7 +261,8 @@
 {"parser":{"name":"Lean.Parser.Command.declaration","tree":["leadingNode","Lean.Parser.Command.declaration",1024,["andthen",["pushNone"],["ref","Lean.Parser.Command.theorem"]]]}}
 {"parser":{"name":"Lean.Parser.Command.openSimple","tree":["leadingNode","Lean.Parser.Command.openSimple",1024,["many1NoAntiquot",["andthen",["checkColGt","column"],["identNoAntiquot"]]]]}}
 {"parser":{"name":"Lean.Parser.Command.openScoped","tree":["leadingNode","Lean.Parser.Command.openScoped",1024,["andthen",["symbolNoAntiquot","scoped "],["many1NoAntiquot",["identNoAntiquot"]]]]}}
-{"parser":{"name":"Lean.Parser.Command.open","tree":["leadingNode","Lean.Parser.Command.open",1024,["andthen",["symbolNoAntiquot","open "],["orelse",["ref","Lean.Parser.Command.openScoped"],["ref","Lean.Parser.Command.openSimple"]]]]}}
+{"parser":{"name":"Lean.Parser.Command.openHiding","tree":["leadingNode","Lean.Parser.Command.openHiding",1024,["andthen",["atomic",["andthen",["identNoAntiquot"],["symbolNoAntiquot"," hiding"]]],["many1NoAntiquot",["identNoAntiquot"]]]]}}
+{"parser":{"name":"Lean.Parser.Command.open","tree":["leadingNode","Lean.Parser.Command.open",1024,["andthen",["symbolNoAntiquot","open "],["orelse",["ref","Lean.Parser.Command.openScoped"],["orelse",["ref","Lean.Parser.Command.openHiding"],["ref","Lean.Parser.Command.openSimple"]]]]]}}
 {"parser":{"name":"Lean.Parser.Command.namespace","tree":["leadingNode","Lean.Parser.Command.namespace",1024,["andthen",["symbolNoAntiquot","namespace "],["identNoAntiquot"]]]}}
 {"parser":{"name":"Lean.Parser.Command.section","tree":["leadingNode","Lean.Parser.Command.section",1024,["andthen",["symbolNoAntiquot","section"],["optionalNoAntiquot",["identNoAntiquot"]]]]}}
 {"parser":{"name":"Lean.Parser.Command.end","tree":["leadingNode","Lean.Parser.Command.end",1024,["andthen",["symbolNoAntiquot","end"],["optionalNoAntiquot",["identNoAntiquot"]]]]}}
@@ -205,5 +271,6 @@
 {"parser":{"name":"Mini.doc","tree":["leadingNode","Mini.doc",1024,["andthen",["symbolNoAntiquot","/--"],["Command.commentBody"]]]}}
 {"parser":{"name":"Mini.attrs","tree":["leadingNode","Mini.attrs",1024,["andthen",["symbolNoAntiquot","@["],["andthen",["sepBy1NoAntiquot",["categoryParser","attr",0],["symbolNoAntiquot",", "],false],["symbolNoAntiquot","]"]]]]}}
 {"parser":{"name":"Mini.syntax","tree":["leadingNode","Mini.syntax",1024,["andthen",["symbolNoAntiquot","#stx "],["categoryParser","syntax",0]]]}}
+{"parser":{"declares_syntax":true,"name":"Mini.notation","tree":["leadingNode","Mini.notation",1024,["andthen",["symbolNoAntiquot","#notation "],["identNoAntiquot"]]]}}
 {"parser":{"name":"Mini.import","tree":["leadingNode","Mini.import",1024,["andthen",["symbolNoAntiquot","import "],["identNoAntiquot"]]]}}
 {"parser":{"name":"Lean.Parser.Module.header","tree":["withCache","Lean.Parser.Module.header",["leadingNode","Lean.Parser.Module.header",1024,["manyNoAntiquot",["ref","Mini.import"]]]]}}

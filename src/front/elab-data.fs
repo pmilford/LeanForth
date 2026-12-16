@@ -419,13 +419,10 @@ create ed-added  /ed-added allot  ed-added /ed-added erase
 \ Failing: an error code, stable (docs/programming/ELABORATION_DATA.md,
 \ "Errors"; ed-messages holds each one's text, 0 none), at the current
 \ line, with the outcome given.
-dfile-e-header constant ed-e-header   dfile-e-format constant ed-e-format   \ data-file.fs's 1-11, 20-22
-dfile-e-version constant ed-e-version   dfile-e-lean constant ed-e-lean   dfile-e-export constant ed-e-export
-dfile-e-malformed constant ed-e-malformed   dfile-e-kind constant ed-e-kind   12 constant ed-e-unknown
+12 constant ed-e-unknown   \ the codes 1-11 and 20-22 are data-file.fs's dfile-e-*
 13 constant ed-e-several   14 constant ed-e-wrong-kind   15 constant ed-e-instance
 16 constant ed-e-default   17 constant ed-e-reducibility
-18 constant ed-e-eliminator   19 constant ed-e-number   dfile-e-count constant ed-e-count
-dfile-e-sha constant ed-e-sha   dfile-e-room constant ed-e-room   23 constant ed-e-lookup
+18 constant ed-e-eliminator   19 constant ed-e-number   23 constant ed-e-lookup
 24 constant ed-e-sealed   25 constant ed-e-busy   26 constant ed-e-hash
 27 constant ed-e-no-class   28 constant ed-e-class   29 constant ed-e-tag
 30 constant ed-e-term   31 constant ed-e-rank   32 constant ed-e-gap
@@ -500,13 +497,13 @@ create ed-messages
 : ed-message ( code -- c-addr u ) ed-messages swap counted-nth count ;
 : ed-fail ( code outcome -- outcome ) ed-dfile dfile-fail ;
 : ed-bad ( code -- outcome ) outcome-invalid ed-fail ;
-: ed-malformed ( -- outcome ) ed-e-malformed ed-bad ;
+: ed-malformed ( -- outcome ) dfile-e-malformed ed-bad ;
 : ed-or-bad ( flag why -- outcome ) swap if drop outcome-ok else ed-bad then ;
 : ed-or-other ( flag why -- outcome )
   swap if drop outcome-ok else outcome-unsupported ed-fail then ;
 \ A failed outcome recorded with its code, an ok one passed on.
 : ed-failed ( outcome code -- outcome ) over ok? if drop else swap ed-fail then ;
-: ed-roomed ( outcome -- outcome ) ed-e-room ed-failed ;
+: ed-roomed ( outcome -- outcome ) dfile-e-room ed-failed ;
 : elab-error-line ( -- line ) ed-dfile dfile-at @ ;
 : elab-error-code ( -- code ) ed-dfile dfile-code @ ;
 : elab-error-why ( -- c-addr u ) elab-error-code ed-message ;
@@ -726,7 +723,7 @@ create ed-v3-kinds
 \ table's keys once and no other member, where the keys after an entry
 \ "?" may be absent (members a later version of a format adds: absent,
 \ not known); ed-member gives a key's value, -1 when absent.
-: ed-member ( value key -- index ) swap ed-view json-find 0= if -1 then ;
+: ed-member ( value key -- index ) ed-dfile dfile-index ;
 : ed-holds? ( value key -- flag ) swap ed-view has-key? ;
 : ed-key-mark? ( key -- flag ) count s" ?" compare 0= ;
 : ed-keys-end? ( key -- flag ) dup count nip 0= swap ed-key-mark? or ;
@@ -1365,7 +1362,7 @@ create ed-level-readers  ' ed-lv-succ , ' ed-lv-pair , ' ed-lv-pair , ' ed-lv-pa
   dup 1+ ed-lv ed-node-kind ! cells ed-level-readers + @ execute ;
 : ed-lv-object ( item -- outcome )
   ed-level-names ed-sole if ed-lv-form else ed-malformed then ;
-: ed-lv-zero ( item -- outcome ) s" zero" ed-text= ed-e-malformed ed-or-bad ;
+: ed-lv-zero ( item -- outcome ) s" zero" ed-text= dfile-e-malformed ed-or-bad ;
 : ed-level-item ( item -- outcome )
   elab-levels ed-entry-new dup ok? 0= if nip exit then drop
   dup ed-string? if ed-lv-zero else ed-lv-object then ;
@@ -1593,7 +1590,7 @@ create ed-sun-steps
 create ed-bk-members  s" kinds" counted, s" name" counted, 0 0 counted,
 create ed-bk-steps  ' ed-own-decl! , ' ed-bk-kinds! , ' ed-bk-doms! , ' ed-bk-fit , 0 ,
 : ed-on-binder-kinds ( value -- outcome )
-  ed-v32? 0= if drop ed-e-kind ed-bad exit then
+  ed-v32? 0= if drop dfile-e-kind ed-bad exit then
   dup ed-bk-members ed-shape? 0= if drop ed-malformed exit then
   elab-bks ed-claim ok-then? if ed-bk-steps ed-steps else nip then ;
 
@@ -1603,32 +1600,22 @@ create ed-kind-handlers
   ' ed-on-instance , ' ed-on-default , ' ed-on-reducibility , ' ed-on-eliminator ,
   ' ed-on-left-out , ' ed-on-class , ' ed-on-tag , ' ed-on-matcher , ' ed-on-projection ,
   ' ed-on-sunfold , ' ed-on-binder-kinds ,
-: ed-wrapped? ( -- flag ) ed-dfile dfile-wrapped? ;
-: ed-tally ( kind -- ) elab elab-counts cell-tally ;
 \ A record of an added kind, read by its form's reader in format 4 alone.
 : ed-added-read? ( kind -- flag ) elab-kinds - ed-added-read# < ed-v4? and ;
 : ed-on-added ( value -- outcome )
-  elab elab-kind @ ed-added-read? 0= if drop ed-e-kind ed-bad exit then
+  elab elab-kind @ ed-added-read? 0= if drop dfile-e-kind ed-bad exit then
   elab elab-kind @ ed-kind-data ed-kind-form @ ed-on-form ;
 : ed-handler ( kind -- xt )
   dup elab-kinds u< if cells ed-kind-handlers + @ else drop ['] ed-on-added then ;
-: ed-dispatch ( value kind -- outcome )
-  dup elab elab-kind ! dup ed-tally ed-handler execute ;
-: ed-on-record ( -- outcome )
-  ed-wrapped? 0= if ed-malformed exit then
-  1 ed-view json-text@ ed-kind-index
-  0= if ed-e-kind ed-bad exit then
-  2 swap ed-dispatch ;
+: ed-record ( value kind -- outcome ) dup elab elab-kind ! ed-handler execute ;
 
-\ ---- The header: its format and version first, so that another version
-\ is told as such, then its shape, Lean, the export and the numbers.
+\ ---- The header (its key and format checked by data-file.fs): its
+\ version first, so that another version is told as such, then its
+\ shape, Lean, the export and the numbers.
 create ed-head-keys
   s" export_sha256" counted, s" format" counted, s" format_version" counted,
   s" lean_githash" counted, s" lean_version" counted, s" modules" counted,
   s" records" counted, s" records_sha256" counted, 0 0 counted,
-: ed-head-format ( value i -- outcome )
-  drop c" format" ed-member s" leanforth-elab-data" ed-text=
-  ed-e-format ed-or-bad ;
 \ Format 3 (the number), or 3.1 (the text; an inert node allowed:
 \ elab-v31), or 3.2 (also binder kinds: elab-v32, plan FE1c-bk).
 : ed-head-v32 ( index -- flag ) s" 3.2" ed-text= dup elab elab-v32 ! ;
@@ -1653,13 +1640,13 @@ create ed-head-keys
   dup ed-head-v4n if drop true dup ed-v4! else ed-head-v4-or-3 then ;
 : ed-head-version ( value i -- outcome )
   drop c" format_version" ed-member dup ed-head-v4x if drop true else ed-head-v31 then
-  ed-e-version ed-or-other ;
+  dfile-e-version ed-or-other ;
 : ed-head-shape ( value i -- outcome )
-  drop ed-head-keys ed-shape? ed-e-malformed ed-or-bad ;
+  drop ed-head-keys ed-shape? dfile-e-malformed ed-or-bad ;
 : ed-head-lean ( value i -- outcome )
-  drop ed-dfile dfile-lean? ed-e-lean ed-or-other ;
+  drop ed-dfile dfile-lean? dfile-e-lean ed-or-other ;
 : ed-head-export ( value i -- outcome )
-  drop elab elab-export @ ed-dfile dfile-export? ed-e-export ed-or-bad ;
+  drop elab elab-export @ ed-dfile dfile-export? dfile-e-export ed-or-bad ;
 : ed-expected ( kind -- addr ) cells elab elab-expected + ;
 : ed-expect ( object kind -- outcome )
   tuck ed-kind-name ed-member ed-view json-u if swap ed-expected ! outcome-ok
@@ -1707,33 +1694,19 @@ create ed-head-keys
 : elab-init-only? ( -- flag )
   elab-loaded? elab dup elab-modules# @ 1 = swap elab-inits# @ 1 = and and ;
 create ed-head-steps
-  ' ed-head-format , ' ed-head-version , ' ed-head-shape , ' ed-head-lean ,
+  ' ed-head-version , ' ed-head-shape , ' ed-head-lean ,
   ' ed-head-export , ' ed-head-records , ' ed-head-hash , ' ed-head-modules , 0 ,
-: ed-head-key? ( -- flag ) 1 ed-view json-text@ s" elab_data" compare 0= ;
-: ed-on-header ( -- outcome )
-  ed-wrapped? if ed-head-key? else false then 0= if ed-e-header ed-bad exit then
-  2 0 ed-head-steps ed-steps ;
+: ed-on-header ( value -- outcome ) 0 ed-head-steps ed-steps ;
+: ed-counted ( -- counts expected n )
+  elab elab-counts elab elab-expected elab-kinds ed-added# + ;
+here s" elab_data" counted,  here s" leanforth-elab-data" counted,
+create ed-spec  swap , , 0 ,
+  ' ed-on-header , ' ed-kind-index , ' ed-record , ' ed-counted ,
 
-\ ---- The file, line by line (data-file.fs: each record line hashed
-\ before it is parsed; a line that cannot be read is the one after the
-\ last line read).
-: ed-next-line ( -- c-addr u outcome ) ed-dfile dfile-next-line ;
-: ed-parse ( c-addr u -- outcome ) ed-dfile dfile-parse ;
-: ed-header ( -- outcome )
-  ed-next-line ok-then2? if ed-parse dup ok? if drop ed-on-header then then ;
-: ed-record-line ( c-addr u -- outcome )
-  ed-dfile dfile-record-line dup ok? if drop ed-on-record then ;
-: ed-more? ( -- flag ) ed-dfile dfile-reader reader-more? ;
-: ed-records ( -- outcome )
-  begin ed-more? while
-    ed-next-line ok-then2? 0= if exit then ed-record-line dup ok? 0= if exit then drop
-  repeat outcome-ok ;
-\ At the end: the records of each kind and their SHA-256, as the header
-\ says; then the ranks under each root key without a gap (each value of
-\ rank r > 0 has one of rank r - 1 beside it).
-: ed-counts-same? ( -- flag )
-  elab elab-counts elab-kinds cells elab elab-expected over compare 0= ;
-: ed-hash-same? ( -- flag ) ed-dfile dfile-hash-same? ;
+\ ---- The file (data-file.fs's dfile-read: the header, each record line
+\ hashed before it is parsed, the numbers of each kind and their SHA-256),
+\ then the ranks under each root key without a gap (each value of rank
+\ r > 0 has one of rank r - 1 beside it).
 : ed-rank-probe ( k rank -- value )
   elab elab-ranked tuck ed-value-rank ! tuck ed-value-keys ! ;
 : ed-gapless? ( e -- flag )
@@ -1745,16 +1718,8 @@ create ed-head-steps
 : ed-ranks-whole ( -- outcome )
   elab-instance 0 ed-kind-gapless? elab-left-out 1 ed-kind-gapless? and
   ed-e-gap ed-or-bad ;
-: ed-added-cells ( addr -- addr' u ) elab-kinds cells + ed-added# cells ;
-: ed-added-same? ( -- flag )
-  elab elab-counts ed-added-cells elab elab-expected ed-added-cells compare 0= ;
-: ed-ends ( -- outcome )
-  ed-counts-same? ed-added-same? and 0= if ed-e-count ed-bad exit then
-  ed-hash-same? 0= if ed-e-sha ed-bad exit then ed-ranks-whole ;
-: ed-open ( c-addr u -- outcome ) ed-dfile dfile-open ;
 : ed-steps-all ( c-addr u -- outcome )
-  ed-open dup ok? if drop ed-header then dup ok? if drop ed-records then
-  dup ok? if drop ed-ends then ;
+  ed-spec ed-dfile dfile-read ['] ed-ranks-whole ok-and ;
 
 \ ---- The read: started with every table empty, its reader and view
 \ freed on every path (a THROW passes on after that), and everything

@@ -6,8 +6,8 @@ pinned Lean 4.35.0's syntax tree of each command, printed in the form
 
   command LINE:COL           the command's first token (line from 1, column from 0)
   node KIND                  then its children, two spaces deeper
-  atom "TEXT" @BYTE          an atom, its text escaped (\\ \" \n \t \r), its start
-  ident "RAW" @BYTE          an identifier as written
+  atom "TEXT" @BYTE          an atom, its text a JSON string (Lean's Json.compress), its start
+  ident "RAW" @BYTE          an identifier as written, the same
   missing
 
   lean --run tests/syntax/lean-trees.lean file PATH...
@@ -25,10 +25,7 @@ Untrusted test tooling: it only prints what Lean parsed.
 import Lean
 open Lean Elab Parser
 
-def esc (s : String) : String :=
-  s.foldl (init := "") fun acc c => acc ++ match c with
-    | '\\' => "\\\\" | '"' => "\\\"" | '\n' => "\\n" | '\t' => "\\t" | '\r' => "\\r"
-    | c => c.toString
+def esc (s : String) : String := (toJson s).compress
 
 def posText (info : SourceInfo) : String :=
   match info.getPos? with
@@ -37,8 +34,8 @@ def posText (info : SourceInfo) : String :=
 
 partial def pr (out : IO.FS.Stream) (d : Nat) : Syntax → IO Unit
   | .missing => out.putStrLn ("".pushn ' ' (2 * d) ++ "missing")
-  | .atom info v => out.putStrLn s!"{"".pushn ' ' (2 * d)}atom \"{esc v}\"{posText info}"
-  | .ident info raw _ _ => out.putStrLn s!"{"".pushn ' ' (2 * d)}ident \"{esc raw.toString}\"{posText info}"
+  | .atom info v => out.putStrLn s!"{"".pushn ' ' (2 * d)}atom {esc v}{posText info}"
+  | .ident info raw _ _ => out.putStrLn s!"{"".pushn ' ' (2 * d)}ident {esc raw.toString}{posText info}"
   | .node _ k args => do
     out.putStrLn s!"{"".pushn ' ' (2 * d)}node {k}"
     for a in args do pr out (d + 1) a
@@ -50,7 +47,9 @@ def printCommand (out : IO.FS.Stream) (fm : FileMap) (stx : Syntax) : IO Unit :=
 
 /-- One command as Lean's front end reads it (Frontend.processCommand): parsed
 with the scopes of the commands before it, printed, or its first parse error's
-position, then elaborated, so that `open` activates scoped syntax. -/
+position (also when the parse recovered to the end of the file, so that the
+command is the end of input), then elaborated, so that `open` activates
+scoped syntax. -/
 partial def fileLoop (out : IO.FS.Stream) : Frontend.FrontendM Unit := do
   Frontend.updateCmdPos
   let cmdState ← Frontend.getCommandState
@@ -60,10 +59,9 @@ partial def fileLoop (out : IO.FS.Stream) : Frontend.FrontendM Unit := do
                  currNamespace := scope.currNamespace, openDecls := scope.openDecls }
   let (cmd, ps, msgs) := parseCommand ictx pmctx (← Frontend.getParserState) {}
   Frontend.setParserState ps
-  unless cmd.isOfKind ``Command.eoi do
-    match msgs.toList.head? with
-    | some m => out.putStrLn s!"error {m.pos.line}:{m.pos.column} {← m.data.toString}"
-    | none => printCommand out ictx.fileMap cmd
+  match msgs.toList.head? with
+  | some m => out.putStrLn s!"error {m.pos.line}:{m.pos.column} {← m.data.toString}"
+  | none => unless cmd.isOfKind ``Command.eoi do printCommand out ictx.fileMap cmd
   Frontend.elabCommandAtFrontend cmd
   unless isTerminalCommand cmd do fileLoop out
 
@@ -132,10 +130,10 @@ unsafe def corpusMode (outPath : String) : IO Unit := do
   repeat
     let (stx, mps', msgs') := parseCommand ictx { env, options := {} } mps {}
     mps := mps'
-    if stx.isOfKind ``Command.eoi then break
     match msgs'.toList.head? with
     | some m => out.putStrLn s!"error {m.pos.line}:{m.pos.column}"; errors := errors + 1
-    | none => printCommand out ictx.fileMap stx
+    | none => unless stx.isOfKind ``Command.eoi do printCommand out ictx.fileMap stx
+    if stx.isOfKind ``Command.eoi then break
   IO.eprintln s!"lean-trees: {cmds.size} commands, {errors} parse errors"
 
 unsafe def main (args : List String) : IO UInt32 := do

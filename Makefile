@@ -1099,7 +1099,7 @@ test-differential: reference-manifest
 # the reader's unit tests and the check step's, then its finisher and every
 # damaged file through leanforth check --elab-data. Gforth and Python 3 only.
 test-elab-data:
-	$(RUN) $(GFORTH) tests/front/elab-data.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/front/elab-data.fs
 	$(RUN) $(GFORTH) tests/front/simp-data.fs
 	$(RUN) $(GFORTH) tests/front/eqn-data.fs
 	$(RUN) python3 tests/front/test_eqn_data.py

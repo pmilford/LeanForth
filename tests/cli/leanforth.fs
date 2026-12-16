@@ -164,6 +164,8 @@ T{ s\" a\\b" shows s" «a\\b»" compare -> 0 }T
 T{ s\" fake: accepted\xc2\xbb" shows s" «fake: accepted\u{BB}»" compare -> 0 }T
 T{ s\" \xce\xb1\xce\xb2\xce\xb3" shows s\" \xce\xb1\xce\xb2\xce\xb3" compare -> 0 }T
 T{ s" x'" shows s" x'" compare s" 1x" shows s" «1x»" compare -> 0 0 }T
+\ Not valid UTF-8, first or later: no identifier.
+T{ s\" \xff" nt-ident? s\" a\xff" nt-ident? -> false false }T
 \ Subscripts as Lean's isSubScriptAlnum: digits and letters, not signs.
 T{ s\" x\xe2\x82\x81" shows s\" x\xe2\x82\x81" compare -> 0 }T      \ x₁
 T{ s\" x\xe2\x82\x90" shows s\" x\xe2\x82\x90" compare -> 0 }T      \ xₐ

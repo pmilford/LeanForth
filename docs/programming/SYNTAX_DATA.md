@@ -47,7 +47,7 @@ by `src/front/data-file.fs`: a header line, then the records, whose bytes
 | `token` | `text`; `scope`, the namespace whose `open` makes a scoped token active |
 | `category` | `name`; `behavior`: `default`, `symbol` or `both` (Lean's `LeadingIdentBehavior`) |
 | `leading`, `trailing` | `category`, `parser` (a `parser` record's name), `prio`, `first` (the first tokens or kinds it is indexed by, or `null` when Lean does not index it), `scope` as for tokens |
-| `parser` | `name`, `tree` |
+| `parser` | `name`, `tree`; `declares_syntax`, true for a command whose elaboration declares syntax (`notation`, `syntax`, `macro`, `declare_syntax_cat` and the others of the generator's `declaring` list) |
 
 A tree is a JSON array `[KEY, ARG...]`. KEY is one of the primitives the
 parser implements (`src/syntax/parse.fs` registers each by name with the
@@ -77,17 +77,26 @@ that is not ok keeps nothing. `grammar-error ( -- line code )` says where
 and why; `bin/leanforth parse` prints `error: the syntax data, line L:
 code C` and exits 4 (2 for unsupported).
 
+The data holds the grammar of its header's `modules` with everything they
+import, and nothing more; its `export_sha256` is not compared (the data of
+Init has none). So a parse stops as unsupported (exit 2) at an `import` of
+a module that is neither one of them nor below one (`Init.Data.List` is
+below `Init`; the grammar is then the whole data's, a superset of what that
+import alone declares), and at the first command that declares syntax (a
+`parser` record with `declares_syntax`): the commands after it may use
+syntax the data does not hold.
+
 | Code | Meaning |
 | --- | --- |
 | 1 | the file cannot be opened |
 | 2, 3 | a line cannot be read; a line too long |
 | 4 | a line is not JSON |
-| 5, 6, 7, 8, 9 | the header: missing or malformed, another format, another format version, another Lean, another export |
+| 5, 6, 7, 8 | the header: missing or malformed, another format, another format version, another Lean |
 | 10 | a malformed record or tree |
 | 11 | a record of an unknown kind |
-| 12 | a tree names a combinator the parser lacks |
-| 14 | a parser names an unknown category |
-| 15 | a parser given twice |
+| 12 | a tree names a combinator the parser lacks (`gr-e-combinator`) |
+| 14 | a parser names an unknown category (`gr-e-category`) |
+| 15 | a parser given twice (`gr-e-twice`) |
 | 20, 21, 22 | the counts differ from the header's; the SHA-256 differs; no room |
 
 ## The Forth interface (`src/syntax/`)

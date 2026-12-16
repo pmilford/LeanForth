@@ -29,4 +29,16 @@ namespace Foo
 theorem in_ns : 0 = 0 := rfl
 end Foo
 
+-- checkColGe in a tactic block (review probe r04): the second tactic
+-- left of the first ends the block.
+theorem col_ge : True ∧ True := by
+    constructor;
+  trivial
+
+-- A string with a newline and a tab in it (review probe r01).
+theorem str_nl : "a
+b	c" = "a\nb\tc" := rfl
+
+-- The last command's error recovers to the end of the file: Lean's
+-- message must still be compared.
 theorem last : "abc = "abc" := rfl

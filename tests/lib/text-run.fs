@@ -73,6 +73,17 @@ T{ s" " text-line-end -> 0 false }T
 T{ s\" ab\r" text-cr-drop nip -> 2 }T
 T{ s\" ab\r\r" text-cr-drop nip -> 3 }T
 T{ s" " text-cr-drop nip -> 0 }T
+\ crlf>lf: each CR LF becomes LF in place, a lone CR stays (Lean's crlfToLf).
+\ text-ends?: a suffix, the whole text, the empty one; a longer or a different one not.
+T{ s" A.Foo" s" Foo" text-ends? s" Foo" s" Foo" text-ends? s" Foo" 0 0 text-ends? -> true true true }T
+T{ s" oo" s" Foo" text-ends? s" A.Foo" s" Fo" text-ends? -> false false }T
+create crlf-buf 16 allot
+: crlf-of ( c-addr u -- c-addr' u' ) tuck crlf-buf swap move crlf-buf swap crlf>lf ;
+T{ s\" a\r\nb\r\n" crlf-of s\" a\nb\n" compare -> 0 }T
+T{ s\" a\rb\r\r\n" crlf-of s\" a\rb\r\n" compare -> 0 }T
+T{ s\" \r" crlf-of s\" \r" compare -> 0 }T
+T{ s\" \n\r" crlf-of s\" \n\r" compare -> 0 }T
+T{ s" " crlf-of nip -> 0 }T
 
 \ text-any? (review reuse-out-2 rc3 B2): whether any character passes the
 \ test, in the first place, the last or none; false for an empty text; it

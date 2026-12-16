@@ -30,16 +30,35 @@ T{ 1 5 stx-retail drop stx-trail -> 5 }T
 T{ 0 5 stx-retail -> 0 outcome-ok }T
 \ Marks: everything made after one given back.
 T{ stx-mark 0 1 1 stx-ident stx-token 2drop stx-cut stx-mark -> 9 9 }T
+\ The last argument with a token: past those without; none, -1.
+T{ 4 stx-last-with 5 stx-last-with -> 0 1 }T
+create none1 0 ,
+T{ none1 1 9 stx-node drop stx-last-with -> -1 }T
+
+\ A tree of any height: its first and last tokens are kept in each node,
+\ so no walk is needed (a chain of 100,000 nodes); setTailInfo copies a
+\ right edge of 1,000 nodes.
+: chain ( n -- stx ) 1 swap 0 ?do sp@ 1 9 stx-node drop nip loop ;
+T{ 100000 chain dup stx-head swap stx-tail -> 1 1 }T
+T{ 1000 chain 9 stx-retail drop dup stx-tail dup stx-trail swap rot stx-head = -> 9 true }T
 
 \ Every heap request refused in turn, from an empty store: each run ends
-\ ok with the same tree or full with -1, never another answer.
+\ ok with the same tree or full, never another answer. Both slabs are
+\ full (16 units, their first block) when setTailInfo copies, so its
+\ own requests are refused too.
+create fourteen 14 cells allot
+: ones ( -- ) 14 0 do 1 fourteen i cells + ! loop ;  ones
+: atoms ( n -- outcome )
+  0 ?do 5 6 7 stx-atom stx-token nip dup ok? 0= if unloop exit then drop loop outcome-ok ;
 : build ( -- stx outcome )
   stx-reset dup ok? 0= if 0 swap exit then drop
   0 1 2 stx-ident stx-token 2drop 2 3 4 stx-atom stx-token 2drop
-  two 2 7 stx-node dup ok? 0= if exit then drop 9 stx-retail ;
+  fourteen 14 7 stx-node nip dup ok? 0= if 0 swap exit then drop
+  two 2 7 stx-node dup ok? 0= if exit then drop
+  11 atoms dup ok? 0= if 0 swap exit then drop 9 stx-retail ;
 variable fulls  variable bads
 : sweep-one ( stx outcome -- )
-  dup outcome-full = if 2drop 1 fulls +! exit then ok? swap 5 = and 0= if 1 bads +! then ;
+  dup outcome-full = if 2drop 1 fulls +! exit then ok? swap 17 = and 0= if 1 bads +! then ;
 : sweep ( -- fulls bads )
   0 fulls ! 0 bads ! 1 begin
     context-new throw dup >r context-use dup heap-refusals ! build sweep-one

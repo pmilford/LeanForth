@@ -18,7 +18,8 @@ module parser use with those modules imported and no namespace open:
             indexed by them) and, for a scoped one, its namespace; the
             built-in parsers of the Lean binary (their `_regBuiltin`
             registrations) and those the modules declare
-  parser    every parser declaration reached from those: its combinator tree
+  parser    every parser declaration reached from those: its combinator tree and,
+            for a command that declares syntax (`declaring`), declares_syntax
 
 A tree is a JSON array [KEY, ARG...]: KEY names one of LeanForth's parser
 primitives (src/syntax/), ARGs are trees, strings, numbers, booleans or
@@ -246,6 +247,15 @@ unsafe def builtins (envL : Environment) : MetaM (Array (Name × Name × Bool ×
       acc := acc.push (← evalTo Name ``Name as[0]!, p, lead, ← evalTo Nat ``Nat as[3]!)
   return acc
 
+/-- The commands whose elaboration declares syntax (new tokens, parsers or categories): a file
+that runs one parses its later commands with a grammar the data does not hold, so LeanForth
+stops there (`declares_syntax` on their parser records). -/
+def declaring : List Name :=
+  [`Lean.Parser.Command.mixfix, `Lean.Parser.Command.notation, `Lean.Parser.Command.syntax,
+   `Lean.Parser.Command.syntaxAbbrev, `Lean.Parser.Command.syntaxCat, `Lean.Parser.Command.macro,
+   `Lean.Parser.Command.elab, `Lean.Parser.Command.binderPredicate,
+   `Lean.Parser.Command.registerSimpAttr, `Lean.Parser.Tactic.declareSimpLikeTactic]
+
 def behaviorName : LeadingIdentBehavior → String
   | .default => "default" | .symbol => "symbol" | .both => "both"
 
@@ -289,7 +299,8 @@ unsafe def main (mods : List String) : IO UInt32 := do
     done := done + 1
     let ((j, st'), _) ← ((record c).run st).run'.toIO ctx { env := envL }
     st := st'
-    out "parser" [("name", toJson c.toString), ("tree", j)]
+    out "parser" <| [("name", toJson c.toString), ("tree", j)] ++
+      (if declaring.contains c then [("declares_syntax", toJson true)] else [])
   for u in st.unsupported.toList do IO.eprintln s!"export_syntax: unsupported {u}"
   IO.eprintln s!"export_syntax: {all.size} registrations, {st.queue.size} parsers, {st.unsupported.size} unsupported"
   return 0
