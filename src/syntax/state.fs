@@ -41,6 +41,7 @@ begin-structure /ps
   field: ps-floor                       \ the stack below it is out of sight
   field: ps-tc-start  field: ps-tc-stop  field: ps-tc-stx   \ s.cache.tokenCache
   field: ps-stop                        \ ok, or why the parse stopped
+  field: ps-stop-at                     \ where it stopped
 end-structure
 /ps context-record: ps
 1 cells context-slab: ps-stack
@@ -64,7 +65,7 @@ end-structure
 : err? ( -- flag ) ps ps-err @ ;
 : fail ( msg -- ) ps ps-msg ! -1 ps ps-tk ! true ps ps-err ! ;
 : ps-stop! ( outcome -- )
-  ps ps-stop dup @ if 2drop else ! then c" parse stopped" fail ;
+  ps ps-stop dup @ if 2drop else ! pos@ ps ps-stop-at ! then c" parse stopped" fail ;
 : ?stop ( outcome -- ) dup ok? if drop else ps-stop! then ;
 
 \ ---- The syntax stack.

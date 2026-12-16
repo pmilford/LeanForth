@@ -123,11 +123,11 @@ require ./lexer.fs
   pos@ adv swap 2 p-arg if pos@ stx-atom lx-tok else pos@ dup stx-atom stx-token push? then ;
 
 \ ---- Checks of the position, the whitespace and the stack.
-: none? ( stx -- flag )
+: stx-none? ( stx -- flag )
   dup stx-kind stx-missing = if drop true exit then dup stx-kind sk-null = swap stx-args# 0= and ;
 : non-none ( -- stx )
   size begin dup ps ps-floor @ > while
-    1- dup ps-stack slab-at @ dup none? 0= if nip exit then drop
+    1- dup ps-stack slab-at @ dup stx-none? 0= if nip exit then drop
   repeat drop 0 ;
 : tail-gap ( stx -- n ) stx-tail dup 0< if exit then dup stx-trail swap stx-range nip - ;
 : p-ws-before ( ip -- ) drop non-none tail-gap 0> 0= if c" space before" error then ;
@@ -182,7 +182,7 @@ begin-structure /lm
 end-structure
 /lm context-slab: ps-frames
 : lm ( f -- addr ) ps-frames slab-at ;
-: cand@ ( i -- e ) ps-cands slab-at @ ;
+: lm-cand@ ( i -- e ) ps-cands slab-at @ ;
 : run-lm ( left lhs id -- )
   >r over 0< if drop 1024 then ps ps-lhs ! size swap dup 0< if drop else push then
   r> run-parser dup 1+ size = if drop exit then
@@ -213,11 +213,11 @@ end-structure
   ps-frames slab-claim-one dup ok? 0= if ps-stop! 2drop missing false exit then
   drop lm-fill ps-frames slab-count 1- true ;
 : lm-first ( base f -- base f )
-  over cand@ 2dup ge-prio@ swap lm lm-prio ! ge-id@ over swap lm-run ;
-: lm-rest ( base f -- f ) ps-cands slab-count rot 1+ ?do dup i cand@ lm-step loop ;
+  over lm-cand@ 2dup ge-prio@ swap lm lm-prio ! ge-id@ over swap lm-run ;
+: lm-rest ( base f -- f ) ps-cands slab-count rot 1+ ?do dup i lm-cand@ lm-step loop ;
 : lm-end ( f -- )
   dup lm lm-size @ dup 1+ size < if sk-choice swap node-of else drop then ps-frames slab-cut ;
-: longest-one ( left base -- ) cand@ ge-id@ ps ps-lhs @ swap run-lm ;
+: longest-one ( left base -- ) lm-cand@ ge-id@ ps ps-lhs @ swap run-lm ;
 : longest-many ( left base -- ) swap lm-new if lm-first lm-rest lm-end else drop then ;
 : longest ( left base -- )
   dup >r ps-cands slab-count over - 1 = if longest-one else longest-many then

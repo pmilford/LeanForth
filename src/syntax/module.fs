@@ -16,6 +16,7 @@
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/lib.fs
 require ../lib/slab.fs
+require ../lib/outcome.fs
 require ./stx.fs
 require ./grammar.fs
 require ./state.fs
@@ -37,18 +38,17 @@ end-structure
 : md-type ( c-addr u -- ) bounds ?do i c@ dup md-esc ?dup if type drop else emit then loop ;
 : md-quoted ( c-addr u -- ) [char] " emit md-type [char] " emit ;
 : md-token ( stx c-addr u -- ) type space dup stx-range ps-text md-quoted ."  @" stx-range drop 0 .r ;
-: md-line ( d -- ) cr 2* spaces ;
 : md-tree ( stx d -- )
-  dup md-line over stx-kind case
-    stx-missing of 2drop ." missing" endof
-    stx-atom of drop s" atom" md-token endof
-    stx-ident of drop s" ident" md-token endof
-    drop ." node " over stx-kind gr-text type
+  dup 2* spaces over stx-kind case
+    stx-missing of 2drop ." missing" cr endof
+    stx-atom of drop s" atom" md-token cr endof
+    stx-ident of drop s" ident" md-token cr endof
+    drop ." node " over stx-kind gr-text type cr
     1+ over stx-args# 0 ?do over i stx-arg over recurse loop 2drop 0
   endcase ;
 : md-pos ( pos -- ) ps-line-col swap 0 .r [char] : emit 0 .r ;
 : md-command ( stx -- ) dup stx-head dup 0< if drop 0 else stx-range drop then
-  cr ." command " md-pos 0 md-tree ;
+  ." command " md-pos cr 0 md-tree ;
 
 \ ---- Scopes: `open N` makes N's scoped syntax active (N by its name as
 \ written), `namespace A.B` opens a scope for A and one for A.B, each
@@ -104,7 +104,9 @@ end-structure
 
 \ ---- The file: its header, then each command shown and its scope kept.
 : md-error-line ( -- )
-  1 md md-errors +! cr ." error " md md-at @ md-pos space md md-msg @ ?dup if count type then ;
+  1 md md-errors +! ." error " md md-at @ md-pos space md md-msg @ ?dup if count type then cr ;
+: md-stopped ( -- )
+  ." error " ps ps-stop-at @ md-pos ."  stopped: " ps ps-stop @ outcome-text type cr ;
 : theorem? ( stx -- flag )
   dup stx-kind sk-declaration = if 1 stx-arg stx-kind sk-theorem = else drop false then ;
 : md-show ( stx -- )
@@ -118,7 +120,7 @@ end-structure
 : parse-text ( c-addr u all? -- outcome )
   md-reset ps-open dup ok? 0= if exit then drop md-header
   begin md-next while dup md-show md-scope repeat md md-msgs @ if md-error-line then
-  ps ps-stop @ ?dup if exit then md md-errors @ if outcome-invalid else outcome-ok then ;
+  ps ps-stop @ ?dup if md-stopped exit then md md-errors @ if outcome-invalid else outcome-ok then ;
 : parse-errors ( -- n ) md md-errors @ ;
 : parse-stop ( -- outcome ) ps ps-stop @ ;
 

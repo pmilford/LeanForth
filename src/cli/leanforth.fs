@@ -203,6 +203,8 @@ begin-structure /cli-run
   field: arg-paths              \ the files the command reads and writes (/cli-path each)
   field: arg-paths#             \ how many
   field: opt-engines            \ 1: --fast given, 2: --checked given (both: a mistake)
+  2 cells +field opt-syntax     \ parse: the syntax data (--syntax), or 0 0
+  field: opt-all                \ parse: true with --all (every command, not only theorems)
   /cli-info +field run-info     \ a snapshot's build information while it is written
 end-structure
 /cli-run context-record: cli-state
@@ -238,6 +240,7 @@ manifest: cli-manifest
 1048576 constant takes-kernel
 2097152 constant takes-env
 4194304 constant takes-elab
+8388608 constant takes-syntax
 
 \ Options. cli-options also forgets the file names, any mistake and an
 \ earlier command's memory limit per check (cli-fed-run sets this one's).
@@ -1513,6 +1516,18 @@ end-structure
   cli-lf? 0= if cli-unchecked-note then ['] cli-print-library cli-fed-run ;
 
 \ ---------------------------------------------------------------------------
+\ parse (docs/user/PARSE.md): its run is cli/leanforth-parse.fs's, which sets
+\ this word and is loaded by src/load/cli.fs; the command line of exports and
+\ snapshots (src/load/cli-checker.fs) refuses it: exit 4.
+defer cli-parse-run ( -- code )
+:noname ( -- code )
+  ." error: bin/leanforth-checker checks exports and snapshots only; "
+  ." parse a Lean file with bin/leanforth" cr exit-malformed ;
+is cli-parse-run
+: cli-syntax-file ( -- c-addr u ) cli-state opt-syntax 2@ ;
+: cli-all? ( -- flag ) cli-state opt-all @ ;
+
+\ ---------------------------------------------------------------------------
 \ count: the report of ndjson-count.fs, or its error line.
 : cli-count-read ( c-addr u -- outcome )
   cli-unchecked @ if count-plain-read else count-checked-read then ;
@@ -1691,7 +1706,10 @@ end-structure
   ."       exit status is 2 (the text is not the export)" cr
   ."   count [--no-manifest] EXPORT     count the export's records by kind" cr
   ."   reexport [--no-manifest] EXPORT COPY" cr
-  ."       write the export again, byte for byte as Lean's exporter writes it" cr ;
+  ."       write the export again, byte for byte as Lean's exporter writes it" cr
+  ."   parse --syntax DATA [--all] FILE.lean" cr
+  ."       print Lean's syntax tree of each theorem command (each command with" cr
+  ."       --all), read with the syntax data DATA; exit 4 at a parse error" cr ;
 : cli-verify-usage. ( -- )
   ."   verify SOURCE.fs --contract CONTRACT [--out DIR] [--json] [--detail]" cr
   ."         [--write-ir]" cr
@@ -1786,6 +1804,8 @@ end-structure
 : cli-text! ( c-addr u addr -- ) >r cli-value if r> 2! else r> drop then ;
 : cli-env-option ( c-addr u -- ) cli-state opt-env cli-text! ;
 : cli-elab-option ( c-addr u -- ) cli-state opt-elab cli-text! ;
+: cli-syntax-option ( c-addr u -- ) cli-state opt-syntax cli-text! ;
+: cli-all-option ( c-addr u -- ) 2drop true cli-state opt-all ! ;
 \ --elab-fuel N (plan S1, S1_INTERFACE.md 8): the front end's steps per
 \ declaration (elaboration, synthesis, unification, whnf, tactic steps),
 \ at most cli-fuel-most; --fuel stays the kernel's.
@@ -1886,6 +1906,8 @@ name-table: cli-option-table
 ' cli-elab-option takes-elab cli-option, --elab-data
 ' cli-elab-fuel-option takes-elab cli-option, --elab-fuel
 ' cli-steps-option takes-elab cli-option, --steps
+' cli-syntax-option takes-syntax cli-option, --syntax
+' cli-all-option takes-syntax cli-option, --all
 : cli-takes? ( entry -- flag ) cli-entry-first @ cli-state arg-set @ and 0<> ;
 : cli-taken ( c-addr u entry -- )
   dup cli-takes? if cli-entry-run @ execute exit then
@@ -1920,6 +1942,7 @@ name-table: cli-commands
 ' print-command 1 print-set cli-command, print
 ' count-command 1 takes-no-manifest cli-command, count
 ' reexport-command 2 takes-no-manifest cli-command, reexport
+' cli-parse-run 1 takes-syntax cli-command, parse
 ' version-command 0 0 cli-command, version
 ' version-command 0 0 cli-command, --version
 ' capabilities-command 0 0 cli-command, capabilities

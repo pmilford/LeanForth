@@ -39,7 +39,8 @@ ENTRIES = {
     "src/load/present.fs": {"lib", "core", "present"},
     "src/load/front.fs": {"lib", "core", "present", "author", "import", "front"},
     "src/load/cli-checker.fs": {"lib", "core", "kernel", "import", "present", "cli"},
-    "src/load/cli.fs": {"lib", "core", "kernel", "import", "present", "author", "front", "cli"},
+    "src/load/syntax.fs": {"lib", "core", "import", "front", "syntax"},
+    "src/load/cli.fs": {"lib", "core", "kernel", "import", "present", "author", "front", "syntax", "cli"},
 }
 # The import pass names its run records' declarations with the presentation's name text
 # (import/run-record.fs): the only modules of present/ the checker loads.

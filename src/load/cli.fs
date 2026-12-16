@@ -16,3 +16,5 @@ require ../cli/check-lf.fs
 require ../cli/check-json.fs
 require ../cli/leanforth.fs
 require ../cli/leanforth-text.fs
+require ./syntax.fs
+require ../cli/leanforth-parse.fs

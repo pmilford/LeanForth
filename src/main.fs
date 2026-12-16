@@ -31,8 +31,12 @@ require ./load/present.fs
 \ layer, the elaborator and the tactics.
 require ./load/front.fs
 
+\ The parser of Lean source (src/load/syntax.fs; untrusted): Lean's syntax
+\ trees, read with the syntax data pinned Lean exports.
+require ./load/syntax.fs
+
 \ The command line (src/load/cli.fs): check, replay, print, count,
-\ reexport, version, capabilities, and the check of LeanForth text. The
+\ reexport, parse, version, capabilities, and the check of LeanForth text. The
 \ command line of exports and snapshots alone, without the front end, is
 \ src/load/cli-checker.fs (bin/leanforth-checker).
 require ./load/cli.fs
