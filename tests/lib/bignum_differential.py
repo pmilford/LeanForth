@@ -124,8 +124,8 @@ FAULTS = [
      ": big-fits? ( big arena -- flag ) arena-limit @ swap big-bits < 0= ;",
      ": big-fits? ( big arena -- flag ) arena-limit @ 1+ swap big-bits < 0= ;"),
     ("comparison of equal-size numbers looks at the top limb only",
-     "swap limb-order dup if leave then back-cell +loop nip ;",
-     "swap limb-order leave back-cell +loop nip ;"),
+     "swap u-order dup if leave then back-cell +loop nip ;",
+     "swap u-order leave back-cell +loop nip ;"),
 ]
 
 
