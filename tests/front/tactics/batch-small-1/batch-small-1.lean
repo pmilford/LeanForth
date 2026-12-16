@@ -72,6 +72,9 @@ theorem gz_at_order (a b c : Nat) (h1 : a + b = c) (h2 : a + b = c) : a + b = c 
 theorem gz_absent (a b : Nat) (h : a = b) : a = b := by
   generalize a + b = x
   exact h
+theorem gz_star (a b c : Nat) (h : a + b = c) : a + b = c := by
+  generalize a + b = x at *
+  exact h
 theorem sk_one (a b : Nat) (h : a = b) : a = b := by
   skip
   exact h
@@ -108,5 +111,5 @@ def dump (n : Name) : MetaM Unit := do
   for n in [``fx_one, ``fx_plain, ``fx_none, ``fx_blank, ``fx_two, ``ii_sub, ``ii_have, ``ii_and,
             ``rn_one, ``rn_newest, ``rn_hole, ``rn_defeq, ``gz_one, ``gz_eq, ``gz_eq_used,
             ``gz_at, ``gz_at_eq, ``gz_at_skip, ``gz_at_two, ``gz_at_dep, ``gz_at_order,
-            ``gz_absent, ``sk_one, ``sk_after, ``dn_try] do
+            ``gz_absent, ``gz_star, ``sk_one, ``sk_after, ``dn_try] do
     dump n

@@ -42,6 +42,8 @@ gz_at_order type (pi Nat.{} (pi Nat.{} (pi Nat.{} (pi (app (app (app Eq.{1} Nat.
 gz_at_order value (lam Nat.{} (lam Nat.{} (lam Nat.{} (lam (app (app (app Eq.{1} Nat.{}) (app (app (app (app (app (app HAdd.hAdd.{0,0,0} Nat.{}) Nat.{}) Nat.{}) (app (app instHAdd.{0} Nat.{}) instAddNat.{})) #2) #1)) #0) (lam (app (app (app Eq.{1} Nat.{}) (app (app (app (app (app (app HAdd.hAdd.{0,0,0} Nat.{}) Nat.{}) Nat.{}) (app (app instHAdd.{0} Nat.{}) instAddNat.{})) #3) #2)) #1) #1)))))
 gz_absent type (pi Nat.{} (pi Nat.{} (pi (app (app (app Eq.{1} Nat.{}) #1) #0) (app (app (app Eq.{1} Nat.{}) #2) #1))))
 gz_absent value (lam Nat.{} (lam Nat.{} (lam (app (app (app Eq.{1} Nat.{}) #1) #0) #0)))
+gz_star type (pi Nat.{} (pi Nat.{} (pi Nat.{} (pi (app (app (app Eq.{1} Nat.{}) (app (app (app (app (app (app HAdd.hAdd.{0,0,0} Nat.{}) Nat.{}) Nat.{}) (app (app instHAdd.{0} Nat.{}) instAddNat.{})) #2) #1)) #0) (app (app (app Eq.{1} Nat.{}) (app (app (app (app (app (app HAdd.hAdd.{0,0,0} Nat.{}) Nat.{}) Nat.{}) (app (app instHAdd.{0} Nat.{}) instAddNat.{})) #3) #2)) #1)))))
+gz_star value (lam Nat.{} (lam Nat.{} (lam Nat.{} (lam (app (app (app Eq.{1} Nat.{}) (app (app (app (app (app (app HAdd.hAdd.{0,0,0} Nat.{}) Nat.{}) Nat.{}) (app (app instHAdd.{0} Nat.{}) instAddNat.{})) #2) #1)) #0) #0))))
 sk_one type (pi Nat.{} (pi Nat.{} (pi (app (app (app Eq.{1} Nat.{}) #1) #0) (app (app (app Eq.{1} Nat.{}) #2) #1))))
 sk_one value (lam Nat.{} (lam Nat.{} (lam (app (app (app Eq.{1} Nat.{}) #1) #0) #0)))
 sk_after type (pi Nat.{} (pi Nat.{} (pi (app (app (app Eq.{1} Nat.{}) #1) #0) (app (app (app Eq.{1} Nat.{}) #2) #1))))

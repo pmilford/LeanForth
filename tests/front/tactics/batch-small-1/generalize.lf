@@ -117,3 +117,11 @@ theorem gz_absent
   a b + by-generalize: x
   ' h by-exact
 end gz_absent
+
+\ at[ * ]: every hypothesis (Lean's getLocalHyps), here h (prover batch A).
+theorem gz_star
+  Nat explicit: a  Nat explicit: b  Nat explicit: c  a b + c = explicit: h  a b + c =
+:= by
+  a b + by-generalize: x at[ * ]
+  ' h by-exact
+end gz_star

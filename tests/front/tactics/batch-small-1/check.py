@@ -14,7 +14,7 @@ Two wrong twins compare Lean's first line only: LeanForth prints the class of w-
 goal's type (w-ii-class.lf). OWN is w-funext.lf, where Lean names the constant `@funext` and
 LeanForth `funext` (no @ before a bare constant), so --lean does not ask Lean for its text.
 UNSUPPORTED are the texts LeanForth answers not supported yet for (exit 2): u-gen-type.lf and
-u-ii-left-out.lf, which Lean rejects too; u-gen-star.lf (at *), which Lean accepts;
+u-ii-left-out.lf, which Lean rejects too (at * is generalize.lf's gz_star since prover batch A);
 u-gen-blank.lf and u-rename-blank.lf, whose _ Lean's parser refuses."""
 import pathlib
 import sys
@@ -33,7 +33,7 @@ FILES = [(D + "funext.lf", ["fx_one" + FUNEXT, "fx_plain" + FUNEXT, "fx_none",
          (D + "rename.lf", ["rn_one", "rn_newest", "rn_hole", "rn_defeq"]),
          (D + "generalize.lf", ["gz_one", "gz_eq", "gz_eq_used", "gz_at", "gz_at_eq",
                                 "gz_at_skip", "gz_at_two", "gz_at_dep", "gz_at_order",
-                                "gz_absent"]),
+                                "gz_absent", "gz_star"]),
          (D + "skip-done.lf", ["sk_one", "sk_after", "dn_try"])]
 
 WRONG = [(D + "w-done.lf", 89, "unsolved goals", "a b : Nat\nh : a = b\n⊢ a = b"),
@@ -43,7 +43,7 @@ WRONG = [(D + "w-done.lf", 89, "unsolved goals", "a b : Nat\nh : a = b\n⊢ a = 
 OWN = [(D + "w-funext.lf", 380, "Tactic `apply` failed: could not unify the conclusion of `funext`",
         "  ?f = ?g\nwith the goal\n  a + 0 = a")]
 NOT_YET = "not supported yet"
-UNSUPPORTED = [(D + "u-gen-type.lf", 99, NOT_YET), (D + "u-gen-star.lf", 99, NOT_YET),
+UNSUPPORTED = [(D + "u-gen-type.lf", 99, NOT_YET),
                (D + "u-gen-blank.lf", 99, NOT_YET), (D + "u-rename-blank.lf", 99, NOT_YET),
                (D + "u-ii-left-out.lf", 119, NOT_YET),
                (D + "u-gen-dep.lf", 93, NOT_YET)]

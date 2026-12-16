@@ -67,6 +67,9 @@
 {"tactic_steps":{"axioms":[],"cut":false,"declaration":"gz_absent","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
 {"goal_before":"a b : Nat\nh : a = b\n⊢ a = b","goals_after":["a b : Nat\nh : a = b\nx : Nat\n⊢ a = b"],"parent":0,"source":"117:9","step":1,"tactic":"generalize","word":"by-generalize:"}
 {"goal_before":"a b : Nat\nh : a = b\nx : Nat\n⊢ a = b","goals_after":[],"parent":0,"source":"118:7","step":2,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"gz_star","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"a b c : Nat\nh : a + b = c\n⊢ a + b = c","goals_after":["a b c x : Nat\nh : x = c\n⊢ x = c"],"parent":0,"source":"125:9","step":1,"tactic":"generalize","word":"by-generalize:"}
+{"goal_before":"a b c x : Nat\nh : x = c\n⊢ x = c","goals_after":[],"parent":0,"source":"126:7","step":2,"tactic":"exact","word":"by-exact"}
 {"tactic_steps":{"axioms":[],"cut":false,"declaration":"sk_one","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":3}}
 {"goal_before":"a b : Nat\nh : a = b\n⊢ a = b","goals_after":["a b : Nat\nh : a = b\n⊢ a = b"],"parent":0,"source":"11:3","step":1,"tactic":"skip","word":"by-skip"}
 {"goal_before":"a b : Nat\nh : a = b\n⊢ a = b","goals_after":[],"parent":0,"source":"12:7","step":2,"tactic":"exact","word":"by-exact"}
