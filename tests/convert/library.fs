@@ -94,11 +94,11 @@ s" tests/convert/stored.ndjson" 2constant stored
 : stored-to ( c-addr u -- code ) put set-stored lf-file cli-state opt-out 2! ['] cli-convert-run quiet ;
 : has ( c-addr u -- flag ) written 2swap search nip nip ;
 T{ stored true lfc-library-open -> outcome-ok }T
-T{ s" lv" 0 cv-binder 2>r s" α" t= 2r> -> true 1 true }T
-T{ s" lv" 6 cv-binder 2>r s" h" t= 2r> s" lv" 7 cv-binder s" lv" 8 cv-binder
-   s" nosuch" 0 cv-binder -> true 0 true false false false }T
-T{ s" hy" 1 cv-binder 2>r nip 2r> -> 0 3 true }T
-T{ s" lv" 1 cv-universe >r s" v" t= r> s" lv" 2 cv-universe s" C" 0 cv-universe
+T{ s" lv" 0 cv-binder 2swap s" α" t= -> 1 true true }T
+T{ s" lv" 6 cv-binder 2swap s" h" t= s" lv" 7 cv-binder s" lv" 8 cv-binder
+   s" nosuch" 0 cv-binder -> 0 true true false false false }T
+T{ s" hy" 1 cv-binder 2swap nip -> 3 true 0 }T
+T{ s" lv" 1 cv-universe -rot s" v" t= s" lv" 2 cv-universe s" C" 0 cv-universe
    s" nosuch" 0 cv-universe -> true true false false false }T
 lfc-library-close
 T{ s" theorem lv (h : ζ) : ζ := by exact h" stored-to -> 0 }T
