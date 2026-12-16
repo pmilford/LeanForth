@@ -132,13 +132,27 @@ and is refused by both Lean and LeanForth. Two are refused for their stated
 reasons (`max`, an alias; dot notation on a local bound by `∃` with no type
 written). `make reference-convert-init` (2026-12-16) runs the converter on Init's
 9,089 theorems proved by a tactic block of two or more steps, shortest first.
-Of the first 300: 294 not converted (X), 2 converted and not supported by
-`check` (U, `by-rw[` cases), 3 converted and accepted with pinned Lean's term
-node for node (K), none different, rejected or crashed. Of all 9,089, 71
-convert. The largest causes are an attribute on the theorem (3,194), a name
-that is no local and no constant (2,231), an instance binder without a name
-(992) and `protected` (414); the full ranking is in
-`.claude/work/fconv-init-ranking.md` of the main checkout. About 39 minutes.
+Of the first 300: 288 not converted (X), 3 converted and not supported by
+`check` (U, `by-rw[` cases), 8 converted and accepted with pinned Lean's term
+node for node (K), none different, rejected or crashed (slice 1b: X 294, U 2,
+K 3). Of all 9,089, 279 convert (1b: 71). The largest causes are a name that is
+no local and no constant (5,059: 4,216 an auto-bound implicit such as `α`,
+503 one of the file's `variable`s, 173 an alias), Lean's
+`.field` projection on a term (828), a file whose `open .. in` reaches scoped
+syntax (376), a named argument (247) and `private` (189). Slice 1c's two
+fixes behind the rise: the parser trimmed only spaces from the grammar's
+symbols, so no `inductive` constructor parsed and a file with one stopped at
+it; and each library lookup interned its name in a store of 64 names, so after
+about sixty names a file found no constant at all (both are pinned by tests and
+planted faults). About 30 minutes. The first 1,000 (`N=1000`, the same
+conversions): X 938, U 9, K 42, and 10 open bugs, each a text the converter
+wrote that is not Lean's proof: four rejected because `rwa .. at this` is
+written `at[ ' this ]`; two rejected because `min` and `max` (aliases of
+`Min.min`, `Max.max`) were taken through `open Nat` for the protected
+`Nat.min` and `Nat.max`, a mark the data does not hold; four accepted with
+another term or helper than Lean's (`Nat.div_zero`, `String.map_id`,
+`Int.le.intro_sub`, `Rat.le_refl`), not yet told apart between the converter
+and `check`'s tactics.
 
 ## Tests
 
