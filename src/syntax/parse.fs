@@ -266,9 +266,15 @@ end-structure
   dup ps-cands slab-count = if ps-cands slab-cut 2r> 2drop false exit then
   back dup >r pop swap longest r> 2r> err? if trailing-fail false else 2drop drop true then ;
 : pratt ( cat -- ) dup leading err? if drop exit then begin trailing-step 0= until drop ;
+: with-floor ( i*x xt floor -- j*x ) ps ps-floor @ >r ps ps-floor ! execute r> ps ps-floor ! ;
+\ Lean's withCacheFn (its memo left out): the parser sees a stack of its
+\ own and starts at precedence 0.
+: cached ( i*x xt -- j*x ) 0 ps ps-lhs ! size with-floor ;
 : category ( id -- )
   dup sk-syntax = if drop sk-stx then gr-cat dup 0< if drop c" unknown parser category" error exit then
-  ps ps-floor @ >r size ps ps-floor ! 0 ps ps-lhs ! pratt r> ps ps-floor ! ;
+  ['] pratt cached ;
+: p-with-cache ( ip -- ) 2 p-arg ['] run cached ;
+: p-reset-cache ( ip -- ) 1 p-arg ['] run 0 with-floor ;
 : p-category ( ip -- ) ps ps-prec @ >r dup 2 p-arg ps ps-prec ! 1 p-arg category r> ps ps-prec ! ;
 
 \ ---- The runners, by the names the data gives them, with their
@@ -300,6 +306,7 @@ end-structure
 ' p-pos-after-break prim withPositionAfterLinebreak p
 ' p-without-forbidden prim withoutForbidden p  ' p-with-forbidden prim withForbidden sp
 ' p-with-forbiddens prim withForbiddens Sp  ' p-hygiene prim hygieneInfoNoAntiquot -
-' p-category prim categoryParser sn
+' p-category prim categoryParser sn       ' p-with-cache prim withCache sp
+' p-reset-cache prim withResetCache p
 
 base !   \ the BASE this file was loaded with

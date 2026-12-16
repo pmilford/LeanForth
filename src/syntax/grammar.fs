@@ -335,7 +335,7 @@ create gr-fixed-names
 : gr-start ( -- outcome )
   grammar-free 0 gr-df dfile-code ! 0 gr-df dfile-at !
   prefix-new dup ok? 0= if nip exit then drop grammar gr-names !
-  4096 256 8192 gr-df dfile-views dup ok? if drop gr-fix-all then ;
+  65536 256 8192 gr-df dfile-views dup ok? if drop gr-fix-all then ;
 : gr-load ( c-addr u -- outcome )
   gr-df dfile-open dup ok? 0= if exit then drop
   gr-header ['] gr-records ok-and ['] gr-tail ok-and ['] gr-tokens-build ok-and ;

@@ -39,9 +39,9 @@ namespace ExportSyntax
 
 /-- Wrappers dropped: the argument kept. -/
 def dropped : List (Name × Nat) := [
-  (``withAntiquot, 1), (``withAntiquotAcceptLhs, 1), (``withCache, 1), (``withoutInfo, 0),
+  (``withAntiquot, 1), (``withAntiquotAcceptLhs, 1), (``withoutInfo, 0),
   (``withAntiquotSuffixSplice, 1), (``withAntiquotSpliceAndSuffix, 1), (``tokenWithAntiquot, 0),
-  (``withResetCache, 0), (``recover, 0), (``recover', 0), (``withOpen, 0), (``withOpenDecl, 0),
+  (``recover, 0), (``recover', 0), (``withOpen, 0), (``withOpenDecl, 0),
   (``incQuotDepth, 0), (``decQuotDepth, 0), (``suppressInsideQuot, 0), (``withSetOption, 0),
   (``withSetOptionValue, 0), (``Lean.Doc.Parser.ifVerso, 1), (``Lean.Doc.Parser.ifVersoModuleDocs, 1),
   (``Lean.Doc.Parser.withoutVersoSyntax, 0)]
@@ -63,7 +63,7 @@ def prims : List Name := [
   ``withForbiddens, ``withoutForbidden,
   ``atomic, ``lookahead, ``notFollowedBy, ``setExpected, ``errorAtSavedPos, ``error, ``skip,
   ``pushNone, ``eoi, ``checkStackTop, ``categoryParser, ``rawCh,
-  ``Command.commentBody, ``interpolatedStr, ``parserOfStack]
+  ``Command.commentBody, ``interpolatedStr, ``parserOfStack, ``withCache, ``withResetCache]
 
 def shortName (n : Name) : String :=
   let s := n.toString
@@ -179,7 +179,8 @@ unsafe def descr : ParserDescr → M Json
   | .node k prec p => do return Json.arr #["leadingNode", toJson k.toString, toJson prec, ← descr p]
   | .trailingNode k prec lhs p => do
     return Json.arr #["trailingNode", toJson k.toString, toJson prec, toJson lhs, ← descr p]
-  | .nodeWithAntiquot _ k p => do return Json.arr #["node", toJson k.toString, ← descr p]
+  | .nodeWithAntiquot _ k p => do
+    return Json.arr #["withCache", toJson k.toString, Json.arr #["node", toJson k.toString, ← descr p]]
   | .sepBy p _ psep trail => do return Json.arr #["sepByNoAntiquot", ← descr p, ← descr psep, toJson trail]
   | .sepBy1 p _ psep trail => do return Json.arr #["sepBy1NoAntiquot", ← descr p, ← descr psep, toJson trail]
   | .symbol tk => return Json.arr #["symbolNoAntiquot", toJson tk]
