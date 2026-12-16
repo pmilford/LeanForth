@@ -499,9 +499,9 @@ def unanswered(code, out, left, path):
                       f"{len(left)} texts (first {missing[0]}); output ends: {out[-300:]!r}")
 
 
-def check_part(left, path, snapshot, data, work, stopped):
-    """One part's check until no text stops: LEFT loses each text that stops (into STOPPED);
-    the last run's output."""
+def check_part(left, path, snapshot, data, work, stopped, messages=None):
+    """One part's check until no text stops: LEFT loses each text that stops (into STOPPED, and
+    its error's message, the line's rest, into MESSAGES when given); the last run's output."""
     fast = os.environ.get("GFORTH_FAST") or pathlib.Path(GFORTH).parent / "gforth-fast"
     engine = str(fast) if pathlib.Path(fast).exists() else GFORTH
     out = ""
@@ -525,6 +525,8 @@ def check_part(left, path, snapshot, data, work, stopped):
             raise Failure(f"{path}: error {ENTRIES_FULL}, the declaration capacity; lower PART_TEXTS")
         bad, line = theorem_at(left, work, int(m.group(2)))
         stopped[bad] = (int(m.group(1)), line, UNSUPPORTED in m.group(3))
+        if messages is not None:
+            messages[bad] = m.group(3).strip()
         left.remove(bad)
     return out
 

@@ -105,8 +105,15 @@ of `tests/front/hand/`, four convert, and each is accepted by `check` with
 pinned Lean's statement and term node for node; each one's wrong twin converts
 and is refused by both Lean and LeanForth. Two are refused for their stated
 reasons (`max`, an alias; dot notation on a local bound by `∃` with no type
-written). The measure on Init's theorems (`make reference-convert-init`) is not
-built yet.
+written). `make reference-convert-init` (2026-12-16) runs the converter on Init's
+9,089 theorems proved by a tactic block of two or more steps, shortest first.
+Of the first 300: 294 not converted (X), 2 converted and not supported by
+`check` (U, `by-rw[` cases), 3 converted and accepted with pinned Lean's term
+node for node (K), none different, rejected or crashed. Of all 9,089, 71
+convert. The largest causes are an attribute on the theorem (3,194), a name
+that is no local and no constant (2,231), an instance binder without a name
+(992) and `protected` (414); the full ranking is in
+`.claude/work/fconv-init-ranking.md` of the main checkout. About 39 minutes.
 
 ## Tests
 

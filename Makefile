@@ -1443,6 +1443,26 @@ reference-convert-hand:
 	$(HAND_SNAPSHOT) $(HAND_ELAB) $(CURDIR)/.claude/work/convert-hand
 .PHONY: reference-convert-hand
 test-differential: reference-convert-hand
+# The converter on Init's theorems proved by a tactic block of two or more steps (converter
+# slice 1b; tests/convert/check_convert_init.py): the first N, shortest first, each converted,
+# checked and put in one class (X convert stopped, U check not supported, K term equal to pinned
+# Lean's node for node, D different, R rejected, E crash), the X and U causes ranked; then the
+# census, convert alone over all 9,089 and its X causes ranked. N=300 and JOBS (at most 6
+# runs, each loading the snapshot, ~20 s) set the size; a D, R or E fails the run. Part of make
+# daily only (about 40 minutes); a run without the snapshot says SKIPPED, NOT RUN. The report
+# is WORK/convert-init.log; REPORT=FILE also writes the full tables.
+N ?= 300
+REPORT ?=
+reference-convert-init: RUN := timeout 7200
+reference-convert-init:
+	LEAN=$(LEAN) GFORTH=$(LEANFORTH_GFORTH) CONVERT_JOBS=$(JOBS) $(RUN) python3 tests/convert/check_convert_init.py \
+	$(HAND_SNAPSHOT) $(HAND_ELAB) $(CURDIR)/.claude/work/convert-init -n $(N) $(if $(REPORT),--report $(REPORT))
+.PHONY: reference-convert-init
+# The unit tests of that measure's classifier and readers (no Lean, no Gforth).
+test-convert-init:
+	$(RUN) python3 tests/convert/test_check_convert_init.py
+.PHONY: test-convert-init
+test: test-convert-init
 
 .PHONY: test-front test-front-e2e test-showcase reference-front reference-constructions reference-binder-kinds
 test: test-front test-front-e2e test-showcase

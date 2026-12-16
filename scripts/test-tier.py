@@ -131,7 +131,7 @@ FULL_SUITES = (
 # (make reference-eqn-moves; review simp-family-2, second re-check L4), and the hand-translated
 # proofs' terms against pinned Lean's on Init (make reference-hand-init; batch 10, item 5), and
 # bin/leanforth parse on Init's theorems against pinned Lean's trees (make reference-parse-init;
-# converter slice 1a).
+# converter slice 1a), and the converter on Init's tactic proofs (make reference-convert-init; slice 1b).
 DAILY_SUITES = (
     {"label": "coverage-check", "goals": ["coverage-check"]},
     {"label": "testfast", "goals": ["test-unit"], "engine": "fast"},
@@ -143,6 +143,7 @@ DAILY_SUITES = (
     {"label": "reference-eqn-moves", "goals": ["reference-eqn-moves"]},
     {"label": "reference-hand-init", "goals": ["reference-hand-init"]},
     {"label": "reference-parse-init", "goals": ["reference-parse-init"]},
+    {"label": "reference-convert-init", "goals": ["reference-convert-init"]},
 )
 
 

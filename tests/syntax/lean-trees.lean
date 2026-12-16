@@ -20,6 +20,10 @@ pinned Lean 4.35.0's syntax tree of each command, printed in the form
       tests/front/proofs-init.lean's scan selects them), one after the other,
       a blank line between; then prints the trees of OUT read by Lean's module
       parser (Init imported, no namespace open) and, on standard error, the count.
+  lean --run tests/syntax/lean-trees.lean list OUT
+      writes OUT: the same theorems, in the same order, one JSON object a line
+      (name, module, file, line, size of the command), for
+      tests/convert/check_convert_init.py, which converts their source files.
 Untrusted test tooling: it only prints what Lean parsed.
 -/
 import Lean
@@ -100,13 +104,18 @@ def selected (env : Environment) (tac : SyntaxNodeKindSet) (cmd : String) : Bool
     | some v => v[1].getKind == ``Term.byTactic && countTactics tac v[1] ≥ 2
     | none => false
 
-unsafe def corpusMode (outPath : String) : IO Unit := do
-  let some root := (← IO.appDir).parent | throw (IO.userError "no toolchain root")
-  enableInitializersExecution
-  let env ← importModules #[{ module := `Init }] {} (loadExts := true)
+/-- One theorem of the corpus: its user name, its module, the line its command starts at and its text. -/
+structure Entry where
+  name : Name
+  module : Name
+  line : Nat
+  cmd : String
+
+/-- The corpus in the order of Init's modules (the order of the corpus file). -/
+unsafe def corpusEntries (env : Environment) (root : System.FilePath) : IO (Array Entry) := do
   let tac := ((parserExtension.getState env).categories.find? `tactic).get!.kinds
   let ctx : Core.Context := { fileName := "<corpus>", fileMap := default }
-  let mut cmds : Array String := #[]
+  let mut found : Array Entry := #[]
   for h : idx in [0 : env.header.moduleNames.size] do
     let mod := env.header.moduleNames[idx]
     if mod.getRoot != `Init then continue
@@ -119,7 +128,26 @@ unsafe def corpusMode (outPath : String) : IO Unit := do
       let (r, _) ← (findDeclarationRanges? n : CoreM _).toIO ctx { env }
       let some rs := r | continue
       let cmd := slice ls ⟨rs.range.pos.line, 0⟩ rs.range.endPos
-      if selected env tac cmd then cmds := cmds.push cmd
+      if selected env tac cmd then found := found.push ⟨user, mod, rs.range.pos.line, cmd⟩
+  return found
+
+/-- OUT: one JSON object a line for each theorem of the corpus (tests/convert/check_convert_init.py). -/
+unsafe def listMode (outPath : String) : IO Unit := do
+  let some root := (← IO.appDir).parent | throw (IO.userError "no toolchain root")
+  enableInitializersExecution
+  let env ← importModules #[{ module := `Init }] {} (loadExts := true)
+  let entries ← corpusEntries env root
+  let line (e : Entry) := (Json.mkObj [("name", toJson e.name.toString), ("module", toJson e.module.toString),
+    ("file", toJson (modulePath root e.module).toString), ("line", toJson e.line),
+    ("size", toJson e.cmd.length)]).compress
+  IO.FS.writeFile outPath ("\n".intercalate (entries.toList.map line) ++ "\n")
+  IO.eprintln s!"lean-trees: {entries.size} theorems listed"
+
+unsafe def corpusMode (outPath : String) : IO Unit := do
+  let some root := (← IO.appDir).parent | throw (IO.userError "no toolchain root")
+  enableInitializersExecution
+  let env ← importModules #[{ module := `Init }] {} (loadExts := true)
+  let cmds := (← corpusEntries env root).map (·.cmd)
   let text := "\n\n".intercalate cmds.toList ++ "\n"
   IO.FS.writeFile outPath text
   -- Lean's module parser over the corpus, as for a file of these commands
@@ -141,5 +169,6 @@ unsafe def main (args : List String) : IO UInt32 := do
   match args with
   | "file" :: paths@(_ :: _) => for p in paths do IO.println s!"file {p}"; fileMode p
   | ["corpus", out] => corpusMode out
-  | _ => IO.eprintln "usage: lean-trees.lean (file PATH... | corpus OUT)"; return 2
+  | ["list", out] => listMode out
+  | _ => IO.eprintln "usage: lean-trees.lean (file PATH... | corpus OUT | list OUT)"; return 2
   return 0

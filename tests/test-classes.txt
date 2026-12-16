@@ -30,6 +30,7 @@ reference-simp-init                daily   simp-init.sh: by-simp on Init's one-l
 reference-eqn-moves                daily   eqn-moves.sh: the equation data's counter moves against pinned Lean's on all of Init
 reference-hand-init                daily   check_hand_init.py: the hand-translated proofs on Init, node for node pinned Lean's
 reference-parse-init               daily   check_parse.py init: bin/leanforth parse on Init's theorems, node for node pinned Lean's
+reference-convert-init             daily   check_convert_init.py: bin/leanforth convert and check on Init's tactic proofs, classes X U K D R E, causes ranked, census of all 9,089
 
 # make test: unit
 check-tools-untracked              unit
@@ -192,6 +193,7 @@ reference-mathlib-slice            e2e     the Mathlib slice fixture (MF1): its 
 reference-synth                    e2e
 reference-front                    e2e
 reference-parse-hand               e2e     check_parse.py hand: bin/leanforth parse on the hand files and parse errors, node for node pinned Lean's
+test-convert-init                  unit    tests/convert/test_check_convert_init.py: the Init measure's classifier and readers
 reference-convert-hand             e2e     check_convert_hand.py: bin/leanforth convert on the hand files, each converted proof K on Init, each wrong twin refused by both
 reference-constructions            e2e
 reference-reexport                 e2e

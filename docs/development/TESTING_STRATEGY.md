@@ -1244,6 +1244,18 @@ kinds of test hold it:
   `tests/front/hand-terms.lean` after the shared printer
   `tests/front/sx-print.lean`). Without its inputs a user's run says
   "SKIPPED, NOT RUN" and exits 0; a recorded run fails.
+- **`make reference-convert-init`** (`make daily` only; converter slice 1b): the
+  converter on Init's 9,089 theorems proved by a tactic block of two or more
+  steps (`tests/convert/check_convert_init.py`, inputs as `reference-hand-init`,
+  `N=300`, `JOBS` at most 6, about 30 minutes). The first N, shortest first, are
+  each converted in their own source file, renamed `hand_cK`, checked and put
+  in one class (X convert stopped, U check not supported, K term equal to
+  pinned Lean's node for node, D different, R rejected, E crash), the X and U
+  causes ranked; then a census converts every module and ranks its X causes
+  (the ranking for choosing the next converter work; `REPORT=FILE` writes the
+  tables). A D, R or E fails the run. Its classifier has unit tests
+  (`make test-convert-init`); Lean's side is `tests/convert/init-terms.lean`
+  after `tests/front/sx-print.lean` and `lean-trees.lean list`.
 - **`make reference-eqn-moves`** (`make daily` only; simp family slice 3b,
   from review simp-family-2's second re-check L4): Init with its equation
   layer and format-4.2 data (`tests/front/init-data.sh`, which `make
