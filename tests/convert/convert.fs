@@ -232,6 +232,10 @@ T{ s" set_option maxHeartbeats 400 in attribute [local simp] Nat.add_comm in the
 \ Other commands hold no theorem: nothing converted, nothing refused.
 T{ s" def d : Nat := 0 set_option maxHeartbeats 400 in def e : Nat := 0 example : 1 = 1 := rfl" go
    convert-counts sunk# @ -> outcome-ok 0 0 0 0 }T
+\ An inductive's constructors, with a doc comment before the | (Lean's
+\ ctor symbol "\n| ", trimmed as Lean's symbol does): no parse error.
+T{ s\" inductive D where\n  /-- z -/\n  | zero\n  | succ (n : Nat)\ntheorem t : 1 = 1 := by rfl" go
+   convert-counts -> outcome-ok 1 0 1 }T
 \ A parse error: the parser's outcome, nothing converted.
 T{ s" theorem t : 1 = := by rfl" ' go >string-execute 2drop convert-counts -> outcome-invalid 0 0 0 }T
 

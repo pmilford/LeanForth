@@ -90,7 +90,12 @@ require ./lexer.fs
 : p-unsupported ( ip -- ) drop unsupported ;
 
 \ ---- Tokens.
-: sym-text ( id -- c-addr u ) gr-text text-trim ;
+\ A symbol's text as Lean's symbol takes it, String.trim: no whitespace
+\ (lexer.fs's, newlines too: ctor's "\n| ", seq1's ";\n") at either end.
+: sym-black? ( char -- flag ) lx-white? 0= ;
+: sym-text ( id -- c-addr u )
+  gr-text 2dup ['] sym-black? text-scan /string
+  begin dup while 2dup + 1- c@ lx-white? while 1- repeat then ;
 : atom-is? ( stx c-addr u -- flag )
   rot dup stx-kind stx-atom = if stx-range ps-text compare 0= else drop 2drop false then ;
 : sym-check ( pos flag -- ) if drop else c" unexpected token" swap unexpected-token then ;

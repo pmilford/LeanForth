@@ -105,8 +105,10 @@ parser.
 
 `make reference-parse-hand` (in `make check`) compares the trees of the 12
 hand-translated proofs of `tests/front/hand/`, of a file of parse errors
-(`tests/syntax/errors.lean`), of a `prelude` and a `module` header and of a copy with
-CRLF line ends (16 files) with pinned Lean's, node for node, positions included; errors by
+(`tests/syntax/errors.lean`), of a `prelude` and a `module` header, of commands other than
+theorems (`tests/syntax/commands.lean`: inductive constructors, with and without a doc comment,
+a structure; 2026-12-16, after the fix that trims a symbol's newlines as Lean's `symbol` does)
+and of a copy with CRLF line ends (17 files) with pinned Lean's, node for node, positions included; errors by
 position. Files it must refuse (`tests/syntax/refused/`) must stop with exit 2. `make reference-parse-init` (in `make daily`)
 does the same for Init's theorems proved by a `by` block of two or more
 tactics, 9,089 commands in one file: on 2026-12-15 all 9,089 were equal,

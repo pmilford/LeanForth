@@ -83,3 +83,11 @@ old = '''  dup cv-write s" inst✝" rot 0 cv-bind-text cv-newest s" instance:" c
 new = '''  dup cv-write s" inst" rot 0 cv-bind-text cv-newest s" instance:" cv-pair ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1c: an instance binder with no name given one the text can write, so a name of the text may reach it"
+
+[[fault]]
+id = "fconv-symbol-newline-kept"
+file = "src/syntax/parse.fs"
+old = '''  gr-text 2dup ['] sym-black? text-scan /string'''
+new = '''  gr-text text-trim exit'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1c: a symbol's newline kept (only spaces trimmed), so no constructor of an inductive parses and the file has a parse error"
