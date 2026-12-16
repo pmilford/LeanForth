@@ -45,7 +45,7 @@ toolchain=$("$lean" --print-prefix)
 
 raw=$(mktemp)
 trap 'rm -f "$raw"' EXIT   # only this script's own temporary file
-PATH="$toolchain/bin:$PATH" "$lean" --run "$here/scripts/export_syntax.lean" "$@" >"$raw"
+PATH="$toolchain/bin:$PATH" "$lean" -DwarningAsError=true --run "$here/scripts/export_syntax.lean" "$@" >"$raw"
 
 # The header: format, Lean, the export's SHA-256, the modules, the number of
 # records of each kind and the SHA-256 of every record line with its line feed.

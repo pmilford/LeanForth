@@ -318,5 +318,14 @@ T{ 2 1 fnv-step 3 16777619 * = -> true }T
 T{ 5 s" ab" bytes-mix 5 char a fnv-step char b fnv-step = -> true }T
 T{ 5 s" ab" bytes-mix 5 s" ba" bytes-mix = 7 pad 0 bytes-mix -> false 7 }T
 
+\ utf8-count: the characters of a valid UTF-8 text (its non-continuation
+\ bytes), as Lean counts columns.
+T{ s" " utf8-count s" abc" utf8-count s\" a\xce\xb1\xe2\x86\x92\xf0\x9d\x94\xb8" utf8-count -> 0 3 4 }T
+\ counted-index: the position of a text in a table of counted strings
+\ that ends with an empty one.
+create kinds-table s" alpha" counted, s" beta" counted, 0 0 counted,
+T{ s" beta" kinds-table counted-index s" alpha" kinds-table counted-index -> 1 true 0 true }T
+T{ s" gamma" kinds-table counted-index s" " kinds-table counted-index -> false false }T
+
 cases-done
 bye

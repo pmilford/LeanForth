@@ -108,4 +108,7 @@ T{ 0 misses ! 2000 searches misses @ -> 0 }T
 create seen 100 bits>cells cells allot  seen 100 bits>cells cells erase
 5 seen bit-on
 T{ 5 seen bit@ 6 seen bit@ 1000 log2-ceiling -> true false 10 }T
+\ u-order: unsigned comparison as -1, 0 or 1 (the high bit is large).
+T{ 1 2 u-order 2 1 u-order 3 3 u-order -1 1 u-order 0 -1 u-order -> -1 1 0 1 -1 }T
+
 bye

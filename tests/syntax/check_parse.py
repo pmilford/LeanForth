@@ -51,7 +51,7 @@ def lean_run(args):
     env = dict(os.environ)
     prefix = run([lean, "--print-prefix"]).stdout.strip()
     env["PATH"] = f"{prefix}/bin:{env.get('PATH', '')}"
-    out = run([lean, "--run", TREES] + args, env=env)
+    out = run([lean, "-DwarningAsError=true", "--run", TREES] + args, env=env)
     if out.returncode != 0:
         sys.exit(f"check_parse: Lean failed ({out.returncode}): {out.stderr[-2000:]}")
     return out

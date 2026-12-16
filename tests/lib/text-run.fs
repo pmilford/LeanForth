@@ -133,5 +133,22 @@ T{ 1e floats-depth 2e 3e floats-drop-to fdepth floats-depth = fdrop -> true }T
 [else]
 T{ floats-depth 0 floats-drop-to -> 0 }T
 [then]
+\ Line starts and positions: the offset of each line's first byte, and an
+\ offset's line (from 1) and column (in characters, from 0), as Lean's
+\ FileMap gives them; the slab refused when full.
+create lines-slab /slab allot  1 cells 16 lines-slab slab-init drop
+: lines ( -- c-addr u ) s\" ab\n\xce\xb1x\n\nz" ;
+T{ lines lines-slab line-starts lines-slab slab-count -> outcome-ok 4 }T
+T{ 0 lines drop lines-slab line-col 1 lines drop lines-slab line-col -> 1 0 1 1 }T
+T{ 5 lines drop lines-slab line-col 7 lines drop lines-slab line-col 8 lines drop lines-slab line-col -> 2 1 3 0 4 0 }T
+T{ 3 lines drop lines-slab line-col 2 lines drop lines-slab line-col -> 2 0 1 2 }T
+create small-slab /slab allot  1 cells 2 small-slab slab-init drop
+T{ lines small-slab line-starts -> outcome-full }T
+T{ s" " lines-slab line-starts lines-slab slab-count -> outcome-ok 1 }T
+\ A whole file: its bytes in a new heap block; a missing file invalid.
+T{ s" tests/program/ir/clamp.ir" text-file-whole >r swap free drop r> -> 296 outcome-ok }T
+T{ s" tests/lib/no-such-file" text-file-whole -> 0 0 outcome-invalid }T
+T{ s" src" text-file-whole -> 0 0 outcome-invalid }T
+
 T{ depth -> 0 }T
 bye

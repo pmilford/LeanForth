@@ -405,6 +405,7 @@ test-lib:
 	$(RUN) $(GFORTH) tests/lib/task-serial.fs
 	$(RUN) $(GFORTH) tests/lib/task-no-env.fs
 	$(RUN) $(GFORTH) tests/lib/bytes.fs
+	$(RUN) $(GFORTH) tests/lib/prefix-table.fs
 	$(RUN) $(GFORTH) tests/lib/text-rule.fs
 	$(RUN) $(GFORTH) tests/lib/name-table.fs
 	$(RUN) $(GFORTH) -e hex $(CURDIR)/src/lib/name-table.fs -e "base @ decimal 16 <> throw bye"
@@ -1377,6 +1378,26 @@ reference-simp-init:
 # tests/front/check_eqn_moves.py, failing on any unmarked difference from eqns.fs's rule (about
 # 4 minutes). Part of make daily only, never of make check.
 reference-eqn-moves: RUN := timeout 3600
+# The parser of Lean source (converter slice 1a; docs/user/PARSE.md): the
+# syntax tree store's and the parser's unit tests on the small grammar
+# tests/syntax/mini.syntax.ndjson, with the launcher's stacks (512 nested
+# parentheses), and bin/leanforth parse against pinned Lean's trees: the
+# hand files and a file of parse errors (in make check, about 1 minute),
+# and Init's theorems proved by a by block of two or more tactics (make
+# daily only, about 2 minutes). Both make the syntax data with
+# scripts/export-syntax.sh first.
+test-syntax:
+	$(RUN) $(GFORTH) tests/syntax/stx.fs
+	$(RUN) $(SCRATCH) $(GFORTH) $(GFORTH_OPTIONS) tests/syntax/parse.fs
+reference-parse-hand:
+	LEAN=$(LEAN) GFORTH=$(GFORTH) $(RUN) python3 tests/syntax/check_parse.py hand
+reference-parse-init: RUN := timeout 3600
+reference-parse-init:
+	LEAN=$(LEAN) GFORTH=$(GFORTH) $(RUN) python3 tests/syntax/check_parse.py init
+.PHONY: test-syntax reference-parse-hand reference-parse-init
+test: test-syntax
+test-differential: reference-parse-hand
+
 reference-eqn-moves:
 	LEAN=$(LEAN) $(RUN) bash tests/front/eqn-moves.sh
 .PHONY: reference-eqn-moves

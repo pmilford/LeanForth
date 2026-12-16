@@ -29,6 +29,7 @@ reference-decide-init              daily   decide/check.py --init: symbol words 
 reference-simp-init                daily   simp-init.sh: by-simp on Init's one-line simp proofs, K of N node for node pinned Lean's
 reference-eqn-moves                daily   eqn-moves.sh: the equation data's counter moves against pinned Lean's on all of Init
 reference-hand-init                daily   check_hand_init.py: the hand-translated proofs on Init, node for node pinned Lean's
+reference-parse-init               daily   check_parse.py init: bin/leanforth parse on Init's theorems, node for node pinned Lean's
 
 # make test: unit
 check-tools-untracked              unit
@@ -68,6 +69,7 @@ test-sections                      unit
 test-lib-standalone                unit
 test-manifest                      unit
 test-elab-data                     unit
+test-syntax                        unit    tests/syntax/stx.fs and parse.fs: the parser's unit tests on a small grammar
 test-instances                     unit
 test-author                        unit
 test-front                         unit
@@ -187,6 +189,7 @@ reference-elab-data                e2e
 reference-mathlib-slice            e2e     the Mathlib slice fixture (MF1): its snapshot and four texts
 reference-synth                    e2e
 reference-front                    e2e
+reference-parse-hand               e2e     check_parse.py hand: bin/leanforth parse on the hand files and parse errors, node for node pinned Lean's
 reference-constructions            e2e
 reference-reexport                 e2e
 
