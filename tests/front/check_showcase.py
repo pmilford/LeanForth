@@ -98,7 +98,7 @@ STOPPED = ["bash", SCRIPT, "tests/front/s2w-rw-definition.lf"]
 def stopped_part(finished):
     status, out, _ = next(finished)
     check(status == 1, f"a file whose check stops: script exit 1, got {status}")
-    check("error 99 at line:col 8:3 (token `by-rw[`)" in out and "    exit status 2" in out,
+    check("error 93 at line:col 8:3 (token `by-rw[`)" in out and "    exit status 2" in out,
           "the stopped file's error and exit status 2 are shown")
     check("\\ None: the run stopped before the kernel was given this theorem." in out,
           "a theorem with no verdict says so")

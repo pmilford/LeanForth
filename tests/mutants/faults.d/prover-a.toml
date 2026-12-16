@@ -57,7 +57,8 @@ file = "src/front/ctor-app.fs"
 old = '''  cnc-domain lf-heq-app? cnc cnc-h @ swap if lf-mk-heq-of-eq then cnc-push ;'''
 new = '''  cnc-domain lf-heq-app? cnc cnc-h @ swap drop cnc-push ;'''
 test = "GFORTH=$GFORTH python3 tests/front/tactics/prover-a/check.py"
-reason = "mkNoConfusion: an HEq binder of the continuation takes heq_of_eq h (List.cons.noConfusion)"
+reason = "mkNoConfusion: an HEq binder of the continuation takes heq_of_eq h"
+gap = "no slice reaches it: the continuation's h binder is an HEq only in an indexed family's C.noConfusion, and the patterns slice's cases (List.cons, Nat.succ, Nat.le) all meet an Eq binder; a test needs an indexed Type family with its noConfusion in a slice (prover batch A's report)"
 
 [[fault]]
 id = "prover-a-unneeded-reached"

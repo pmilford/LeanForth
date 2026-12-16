@@ -2666,7 +2666,7 @@ agree, as in Lean.
 
 The other files of the owner's set are `ps-add-comm.lf` and `ps-mul-add.lf`.
 Wrong twins: `s2w-rw-empty.lf` (`by-rw[ ]` leaves the goal: 89),
-`s2w-rw-definition.lf` (a definition as a rule, 99), and `s2w-rw-unsolved.lf`,
+`s2w-rw-definition.lf` (a definition as a rule: its equation theorems, which S2's slice lacks and generating Nat.add's is not supported yet, 93), and `s2w-rw-unsolved.lf`,
 `s2w-not-eq.lf`, `s2w-pattern.lf`, each refused with Lean's first message.
 
 ### D.6 `by-case:`
