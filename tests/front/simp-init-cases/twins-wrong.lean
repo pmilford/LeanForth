@@ -80,3 +80,6 @@ theorem case_w_rfl_lt_self (a : Nat) : a < a := by rfl
 -- error 97); and no coercion from Int to Nat ("Application type mismatch", error 222).
 theorem case_w_coe_comm_rfl (i : Int) (n : Nat) : i + n = n + i := by rfl
 theorem case_w_coe_int_to_nat (i : Int) : Nat.succ i = Nat.succ i := by rfl
+-- batch 14, coerceMonadLift?'s early return: Bool to Option Nat searched, no coercion found
+-- ("Type mismatch", error 221).
+theorem case_w_coe_option_bool (o : Option Nat) (b : Bool) : o = b := by rfl
