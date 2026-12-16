@@ -27,8 +27,10 @@ parsers are combinator values too: their definitions are walked as
 expressions (applications of primitives, definitions unfolded with their
 arguments, nullary parser constants kept as references); `syntax`
 declarations are ParserDescr values, walked through the parser aliases.
-Antiquotation, cache and pretty-printing wrappers are dropped (LeanForth
-refuses `$` and `%$` where an antiquotation could start). A definition
+Antiquotation and pretty-printing wrappers are dropped (LeanForth
+refuses `$` and `%$` where an antiquotation could start); Lean's parser
+cache (withCache, withResetCache) is kept, since a cached parser sees a
+stack of its own and its trees depend on that. A definition
 whose value is no combinator tree becomes ["unsupported", NAME], which
 LeanForth reports as a form it does not support when it is reached.
 -/

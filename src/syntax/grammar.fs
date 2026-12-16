@@ -12,8 +12,9 @@
 \
 \ grammar-read ( c-addr u -- outcome ) reads the file: ok, invalid for a
 \ malformed or damaged file (grammar-error says where and why: the codes
-\ of data-file.fs (10 a malformed record or tree), then 12 a combinator the parser lacks,
-\ tree, 14 an unknown category, 15 a parser given twice), unsupported for
+\ of data-file.fs, 10 a malformed record or tree among them, then 12 a
+\ combinator the parser lacks, 14 an unknown category, 15 a parser given
+\ twice), unsupported for
 \ another format version or Lean, full when the heap has no room. A read
 \ that is not ok keeps nothing. Every name, kind and token is a number
 \ (gr-name finds it, gr-text gives its text back); gr-root ( id -- ip |

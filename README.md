@@ -107,6 +107,8 @@ bin/leanforth check --env tests/front/decide-slice.ndjson --elab-data tests/fron
 
 The output first lists the slice's library declarations, then yours. A `sorryAx` line in the S2 slice's list is part of the library and is marked NOT PROVED, as the summary says.
 
+**Parse a Lean file:** `bin/leanforth parse FILE.lean --syntax init.syntax.ndjson` prints Lean's syntax tree of each theorem, node for node as pinned Lean's parser builds it, from a grammar data file pinned Lean writes once (`scripts/export-syntax.sh`); on 2026-12-15 it matched Lean on all 9,089 theorem commands of its Init measure. It checks nothing; see [PARSE.md](docs/user/PARSE.md).
+
 ## Where to go next
 
 - [docs/README.md](docs/README.md): every document, by folder and audience.
