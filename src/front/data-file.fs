@@ -28,8 +28,9 @@
 \ dfile-hash-text ( object df -- c-addr u true | false ) and dfile-hash-keep
 \ ( c-addr u df -- ) the parts of dfile-hash. Members: dfile-member ( object
 \ key df -- index true | false ), dfile-string ( object key df -- c-addr u
-\ true | false ) with key a counted string; dfile-fields ( object rows
-\ record df -- outcome ) reads members into a record by rows (below).
+\ true | false ) with key a counted string; dfile-fields ( rows object
+\ df -- outcome ) reads members into the record at dfile-into by rows
+\ (below; a row's reader must not call it again).
 \ dfile-fail ( code outcome df -- outcome ) records code at the current
 \ line, dfile-bad ( code df -- outcome ) as invalid; dfile-code ( df --
 \ addr ) and dfile-at ( df -- addr ) hold them.
@@ -54,6 +55,10 @@ begin-structure /dfile
   sha-digest-bytes 2* chars +field dfile-wanted     \ the header's records_sha256
   field: dfile-code                                 \ why a read failed, or 0
   field: dfile-at                                   \ the line it failed at
+  field: dfile-spec                                 \ dfile-read's spec (below)
+  2 cells +field dfile-file                         \ dfile-read's file name
+  field: dfile-obj                                  \ dfile-fields' object
+  field: dfile-into                                 \ dfile-fields' record
 end-structure
 \ What a file's lines hold, for dfile-read: the header's key, format and
 \ format_version (counted strings; version 0: the check reads it), the
@@ -75,23 +80,26 @@ end-structure
 : dfile-fail ( code outcome df -- outcome )
   dup dfile-reader reader-line# over dfile-at ! rot swap dfile-code ! ;
 : dfile-bad ( code df -- outcome ) outcome-invalid swap dfile-fail ;
-: dfile-must ( flag code outcome df -- outcome )
-  >r rot if 2drop r> drop outcome-ok else r> dfile-fail then ;
-: dfile-line-why ( outcome -- code )
-  outcome-full = if dfile-e-long else dfile-e-line then ;
-: dfile-unread ( outcome df -- outcome )
-  >r dup dfile-line-why swap r@ dfile-fail 1 r> dfile-at +! ;
+\ outcome, recorded with code when it is not ok; ok when flag, else invalid
+\ (dfile-must) or unsupported (dfile-needs) with code.
+: dfile-or ( outcome code df -- outcome )
+  >r over ok? if drop r> drop else swap r> dfile-fail then ;
+: dfile-must ( df flag code -- outcome )
+  swap if 2drop outcome-ok else swap dfile-bad then ;
+: dfile-needs ( df flag code -- outcome )
+  swap if 2drop outcome-ok else swap outcome-unsupported swap dfile-fail then ;
+: dfile-unread ( outcome df -- outcome ) \ at the line it could not read
+  >r dup outcome-full = if dfile-e-long else dfile-e-line then
+  swap r@ dfile-fail 1 r> dfile-at +! ;
 : dfile-next-line ( df -- c-addr u outcome )
   dup >r dfile-reader reader-line dup ok? if r> drop else r> dfile-unread then ;
 : dfile-parse ( c-addr u df -- outcome )
-  >r r@ dfile-json json-parse dup ok? if r> drop
-  else dfile-e-json swap r> dfile-fail then ;
+  dup >r dfile-json json-parse dfile-e-json r> dfile-or ;
 : dfile-record-line ( c-addr u df -- outcome )
   >r 2dup r@ dfile-sha sha256-line r> dfile-parse ;
-: dfile-open ( c-addr u df -- outcome )
-  0 over dfile-code ! 0 over dfile-at ! dup dfile-sha
-  sha256-init >r r@ dfile-reader reader-open
-  dup ok? if r> drop else dfile-e-file swap r> dfile-fail then ;
+: dfile-open ( df -- outcome )
+  0 over dfile-code ! 0 over dfile-at ! dup dfile-sha sha256-init
+  >r r@ dfile-file 2@ r@ dfile-reader reader-open dfile-e-file r> dfile-or ;
 : dfile-views ( lines depth tokens df -- outcome )
   >r reader-strict r@ dfile-reader reader-rules! rot 4096 swap r@ dfile-reader reader-init
   dup ok? 0= if nip nip r> drop exit then drop swap r@ dfile-json json-init
@@ -106,17 +114,14 @@ end-structure
 : dfile-member ( object key df -- index true | false ) dfile-json >r swap r> json-find ;
 : dfile-string ( object key df -- c-addr u true | false )
   dup >r dfile-member if r> dfile-json json-string-of else r> drop false then ;
-: dfile-text= ( object key df c-addr u -- flag )
-  2>r dfile-string if 2r> compare 0= else 2r> 2drop false then ;
+: dfile-text ( object key df -- c-addr u ) dfile-string 0= if 0 0 then ; \ none: empty
 : dfile-lean? ( object df -- flag )
-  2dup c" lean_version" swap pinned-lean-version dfile-text=
-  -rot c" lean_githash" swap pinned-lean-githash dfile-text= and ;
-: dfile-lean ( object df -- outcome )
-  tuck dfile-lean? swap >r dfile-e-lean outcome-unsupported r> dfile-must ;
-: dfile-sha-hex ( sha df -- c-addr u )
-  dfile-hex dup >r sha256-hex r> sha-digest-bytes 2* ;
+  2dup c" lean_version" swap dfile-text pinned-lean-version compare 0= >r
+  c" lean_githash" swap dfile-text pinned-lean-githash compare 0= r> and ;
+: dfile-lean ( object df -- outcome ) tuck dfile-lean? dfile-e-lean dfile-needs ;
+: dfile-sha-hex ( sha df -- c-addr u ) dfile-hex tuck sha256-hex sha-digest-bytes 2* ;
 : dfile-export? ( object sha df -- flag )
-  tuck dfile-sha-hex 2>r c" export_sha256" swap 2r> dfile-text= ;
+  tuck dfile-sha-hex 2>r c" export_sha256" swap dfile-text 2r> compare 0= ;
 : dfile-hash-text ( object df -- c-addr u true | false )
   c" records_sha256" swap dfile-string 0= if false exit then
   2dup sha-digest-bytes 2* hex-text? if true else 2drop false then ;
@@ -124,68 +129,60 @@ end-structure
 : dfile-hash ( object df -- outcome )
   tuck dfile-hash-text if rot dfile-hash-keep outcome-ok
   else dfile-e-malformed swap dfile-bad then ;
-: dfile-hash-same? ( df -- flag )
-  >r r@ dfile-digest r@ dfile-sha sha256-final r@ dfile-digest r@ dfile-hex sha256-hex
-  r@ dfile-hex sha-digest-bytes 2* r> dfile-wanted over compare 0= ;
+: dfile-hash-same? ( df -- flag ) \ the records' SHA-256 is the header's
+  dup dfile-digest over dfile-sha sha256-final
+  dup >r dfile-digest r@ dfile-sha-hex r> dfile-wanted over compare 0= ;
 
 \ ---- Fields: rows that read an object's members into a record, each a
 \ reader ( index -- x outcome ), the offset x is stored at, and the
 \ member's key (a counted string, aligned); a 0 ends them. A member the
 \ object lacks is read as index -1 (a reader of an optional member takes
-\ it; the others refuse it). Read in order while ok.
+\ it; the others refuse it). Read in order while ok, into the record at
+\ dfile-into.
 : dfile-index ( object key df -- index ) dfile-member 0= if -1 then ;
-: dfile-row ( object row df -- x outcome )
-  >r dup 2 cells + rot swap r> dfile-index swap @ execute ;
-: dfile-store ( x row record -- ) swap cell+ @ + ! ;
-: dfile-field ( object record df row -- object record df outcome )
-  >r 2 pick r@ 2 pick dfile-row ok-then?
-  if r> 3 pick dfile-store outcome-ok else r> drop then ;
-: dfile-fields ( object rows record df -- outcome )
-  rot begin dup @ while >r r@ dfile-field ok-then? 0= if r> drop nip nip exit then
-    r> 2 cells + counted-next repeat 2drop 2drop outcome-ok ;
+: dfile-row ( row df -- x outcome )
+  >r dup 2 cells + r@ dfile-obj @ swap r> dfile-index swap @ execute ;
+: dfile-slot ( row df -- a-addr ) dfile-into @ swap cell+ @ + ;
+: dfile-field ( row df -- outcome ) 2dup dfile-slot >r dfile-row r> swap ok-store ;
+: dfile-fields ( rows object df -- outcome )
+  tuck dfile-obj ! begin over @ while 2dup dfile-field ok-then? 0= if nip exit then
+    swap 2 cells + counted-next swap repeat 2drop outcome-ok ;
 
-\ ---- A whole file (dfile-read): the header, the records, the ends.
-: dfile-line ( df -- outcome )
-  dup >r dfile-next-line ok-then2? if r@ dfile-parse then r> drop ;
-: dfile-key? ( key df -- flag )
-  dup dfile-wrapped? if 1 swap dfile-json json-text@
-  rot count compare 0= else 2drop false then ;
-: dfile-keyed ( spec df -- outcome )
-  swap dfs-key @ over dfile-key? if drop outcome-ok
-  else dfile-e-header swap dfile-bad then ;
-: dfile-text-of= ( object key text df -- flag ) swap count dfile-text= ;
-: dfile-format ( spec df -- outcome )
-  >r dfs-format @ 2 c" format" rot r@ dfile-text-of=
-  dfile-e-format outcome-invalid r> dfile-must ;
-: dfile-version ( spec df -- outcome )
-  >r dfs-version @ ?dup 0= if r> drop outcome-ok exit then
-  2 c" format_version" rot r@ dfile-text-of=
-  dfile-e-version outcome-unsupported r> dfile-must ;
-: dfile-checked ( spec df -- outcome ) drop 2 swap dfs-header @ execute ;
-: dfile-head ( spec df -- outcome )
-  dup dfile-line ['] dfile-keyed ok-with2
-  ['] dfile-format ok-with2 ['] dfile-version ok-with2
-  ['] dfile-checked ok-with2 nip nip ;
-: dfile-kind ( spec df -- k true | false )
-  1 swap dfile-json json-text@ rot dfs-kind @ execute ;
+\ ---- A whole file (dfile-read): steps ( df -- outcome ) in turn, the
+\ header's (object 2: the value of its one member) then the records'.
+: dfile-then ( df xt -- outcome ) \ the next line, then xt ( c-addr u df -- outcome )
+  >r dup >r dfile-next-line ok-then2? if r> r> execute else r> r> 2drop then ;
+: dfile-line ( df -- outcome ) ['] dfile-parse dfile-then ;
+: dfile-key? ( df -- flag )
+  dup dfile-wrapped? 0= if drop false exit then
+  >r r@ dfile-spec @ dfs-key @ count 1 r> dfile-json json-text@ compare 0= ;
+: dfile-keyed ( df -- outcome ) dup dfile-key? dfile-e-header dfile-must ;
+: dfile-is? ( df key text -- df flag ) \ the header's member key is text (counted)
+  >r over >r 2 swap r> dfile-text r> count compare 0= ;
+: dfile-format ( df -- outcome )
+  c" format" over dfile-spec @ dfs-format @ dfile-is? dfile-e-format dfile-must ;
+: dfile-version ( df -- outcome ) \ unless the spec has none
+  dup dfile-spec @ dfs-version @ ?dup 0= if drop outcome-ok exit then
+  c" format_version" swap dfile-is? dfile-e-version dfile-needs ;
+: dfile-checked ( df -- outcome ) 2 swap dfile-spec @ dfs-header @ execute ;
+: dfile-kind ( df -- k true | false )
+  >r 1 r@ dfile-json json-text@ r> dfile-spec @ dfs-kind @ execute ;
 : dfile-tally ( k spec -- ) dfs-counts @ execute 2drop cell-tally ;
-: dfile-dispatch ( spec k -- outcome )
-  2dup swap dfile-tally 2 swap rot dfs-record @ execute ;
-: dfile-record ( spec df -- outcome )
-  dup dfile-wrapped? 0= if nip dfile-e-malformed swap dfile-bad exit then
-  2dup dfile-kind if nip dfile-dispatch else nip dfile-e-kind swap dfile-bad then ;
-: dfile-line-of ( spec df -- spec df outcome )
-  dup dfile-next-line ok-then2? if 2 pick dfile-record-line then ;
-: dfile-records ( spec df -- outcome )
-  begin dup dfile-reader reader-more? while
-    dfile-line-of ['] dfile-record ok-with2 dup ok? 0= if nip nip exit then drop
-  repeat 2drop outcome-ok ;
-: dfile-counted? ( spec -- flag ) dfs-counts @ execute cells tuck compare 0= ;
-: dfile-ends ( spec df -- outcome )
-  over dfile-counted? 0= if nip dfile-e-count swap dfile-bad exit then
-  nip dup dfile-hash-same? if drop outcome-ok else dfile-e-sha swap dfile-bad then ;
+: dfile-on ( k spec -- outcome ) 2dup dfile-tally dfs-record @ >r 2 swap r> execute ;
+: dfile-record ( df -- outcome )
+  dup dfile-wrapped? 0= if dfile-e-malformed swap dfile-bad exit then
+  dup dfile-kind 0= if dfile-e-kind swap dfile-bad exit then
+  swap dfile-spec @ dfile-on ;
+: dfile-records ( df -- outcome )
+  begin dup dfile-reader reader-more? while dup ['] dfile-record-line dfile-then
+    ['] dfile-record ok-with ok-then? 0= if exit then repeat drop outcome-ok ;
+: dfile-counted? ( df -- flag ) dfile-spec @ dfs-counts @ execute cells tuck compare 0= ;
+: dfile-counts ( df -- outcome ) dup dfile-counted? dfile-e-count dfile-must ;
+: dfile-same ( df -- outcome ) dup dfile-hash-same? dfile-e-sha dfile-must ;
+create dfile-steps  ' dfile-open , ' dfile-line , ' dfile-keyed , ' dfile-format ,
+  ' dfile-version , ' dfile-checked , ' dfile-records , ' dfile-counts ,
+  ' dfile-same , 0 ,
 : dfile-read ( c-addr u spec df -- outcome )
-  2swap 2 pick dfile-open ['] dfile-head ok-with2 ['] dfile-records ok-with2
-  ['] dfile-ends ok-with2 nip nip ;
+  tuck dfile-spec ! dup >r dfile-file 2! r> dfile-steps outcome-steps ;
 
 base !   \ the BASE this file was loaded with

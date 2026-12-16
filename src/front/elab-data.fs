@@ -828,11 +828,8 @@ create ed-v3-kinds
   dup elab-class-of if drop outcome-ok else ed-e-no-class ed-bad then ;
 
 \ ---- Fields. A record's fields are steps ( value i -- outcome ), run in
-\ turn while ok; ed-put stores x in a field of record addr when ok.
-: ed-step ( value i outcome xt -- value i outcome )
-  over ok? 0= if drop exit then nip 2dup-under execute ;
-: ed-steps ( value i table -- outcome )
-  outcome-ok swap begin dup @ while dup cell+ >r @ ed-step r> repeat drop nip nip ;
+\ turn while ok (outcome-steps2); ed-put stores x in a field of record
+\ addr when ok.
 : ed-put ( addr x outcome xt -- outcome )
   over ok? 0= if drop nip nip exit then nip rot swap execute ! outcome-ok ;
 : ed-claim ( slab -- i outcome ) 1 swap slab-claim ed-roomed ;
@@ -841,7 +838,7 @@ create ed-v3-kinds
 \ x pushed when the outcome before it is ok, else that outcome.
 : ed-push-ok ( x outcome slab -- outcome ) swap ok-then? if ed-push else nip then ;
 \ A record form: a table of its members' names (ed-shape?), the slab its
-\ records go to (an xt), then its steps, as ed-steps reads them;
+\ records go to (an xt), then its steps, as outcome-steps2 reads them;
 \ ed-on-form reads one record of the form into a unit claimed for it.
 begin-structure /ed-form
   field: ed-form-keys      \ the table of its members' names
@@ -851,7 +848,7 @@ end-structure
 : ed-form-claim ( form -- i outcome ) ed-form-slab @ execute ed-claim ;
 : ed-on-form ( value form -- outcome )
   2dup ed-form-keys @ ed-shape? 0= if 2drop ed-malformed exit then
-  dup ed-form-claim ok-then? if swap ed-form-steps ed-steps else nip nip then ;
+  dup ed-form-claim ok-then? if swap ed-form-steps outcome-steps2 else nip nip then ;
 \ A form laid as one table: its keys cell 0, its slab and steps, then
 \ its members' names laid from here on (elab-add-kind's callers).
 : elab-keys-here ( form -- ) here swap ed-form-keys ! ;
@@ -1152,7 +1149,7 @@ create ed-elim-steps  ' ed-elim-kind! , ' ed-elim-decl! , ' ed-elim-types! , 0 ,
   if ed-twice else ed-table htab-put outcome-ok then ;
 : ed-on-eliminator ( value -- outcome )
   dup ed-elim-keys ed-shape? 0= if drop ed-malformed exit then
-  elab-elims ed-claim ok-then? 0= if nip exit then tuck ed-elim-steps ed-steps
+  elab-elims ed-claim ok-then? 0= if nip exit then tuck ed-elim-steps outcome-steps2
   ok-then? if ed-elim-insert then ;
 
 \ ---- Classes: name (an inductive type, once), out-parameters. They fit
@@ -1545,7 +1542,7 @@ create ed-sun-steps
 : ed-on-sunfold ( value -- outcome )
   dup ed-sun-members ed-shape? 0= if drop ed-malformed exit then
   elab-suns ed-claim ok-then? 0= if nip exit then
-  dup ed-sun /ed-sun erase ed-sun-steps ed-steps ;
+  dup ed-sun /ed-sun erase ed-sun-steps outcome-steps2 ;
 
 \ ---- Binder kinds (format 3.2 alone; plan FE1c-bk): a declaration's name
 \ and one text per leading Pi binder of its type, its kind's digit (Lean's
@@ -1592,7 +1589,7 @@ create ed-bk-steps  ' ed-own-decl! , ' ed-bk-kinds! , ' ed-bk-doms! , ' ed-bk-fi
 : ed-on-binder-kinds ( value -- outcome )
   ed-v32? 0= if drop dfile-e-kind ed-bad exit then
   dup ed-bk-members ed-shape? 0= if drop ed-malformed exit then
-  elab-bks ed-claim ok-then? if ed-bk-steps ed-steps else nip then ;
+  elab-bks ed-claim ok-then? if ed-bk-steps outcome-steps2 else nip then ;
 
 \ ---- Lines. Each is one JSON object with one member: the header's key
 \ elab_data, or a record kind, whose value is an object.
@@ -1696,7 +1693,7 @@ create ed-head-keys
 create ed-head-steps
   ' ed-head-version , ' ed-head-shape , ' ed-head-lean ,
   ' ed-head-export , ' ed-head-records , ' ed-head-hash , ' ed-head-modules , 0 ,
-: ed-on-header ( value -- outcome ) 0 ed-head-steps ed-steps ;
+: ed-on-header ( value -- outcome ) 0 ed-head-steps outcome-steps2 ;
 : ed-counted ( -- counts expected n )
   elab elab-counts elab elab-expected elab-kinds ed-added# + ;
 here s" elab_data" counted,  here s" leanforth-elab-data" counted,

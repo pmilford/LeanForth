@@ -740,6 +740,14 @@ T{ 4 outcome-ok ' step-d ' withed rs-checked 4 outcome-full ' step-d ' withed rs
 : step-f ( x1 x2 -- outcome ) + step-trail @ 10 * + step-trail ! outcome-ok ;
 T{ 0 step-trail ! 1 2 outcome-ok ' step-f ok-with2 ' step-f ok-with2 step-trail @ -> 1 2 outcome-ok 33 }T
 T{ 0 step-trail ! 1 2 outcome-full ' step-f ok-with2 step-trail @ -> 1 2 outcome-full 0 }T
+\ outcome-steps2: the steps ( x1 x2 -- outcome ) of a 0-ended list in
+\ order, to the first that is not ok, both values dropped at the end.
+: step-g ( x1 x2 -- outcome ) step-f drop outcome-unknown ;
+create steps2-fgf ' step-f , ' step-g , ' step-f , 0 ,
+: stepped2 ( x1 x2 a -- outcome trail ) 0 step-trail ! outcome-steps2 step-trail @ ;
+T{ 1 2 steps-none stepped2 -> outcome-ok 0 }T
+T{ 1 2 steps2-fgf stepped2 -> outcome-unknown 33 }T
+T{ 1 2 steps2-fgf 2 cells + ' stepped2 rs-checked -> outcome-ok 3 }T
 \ drop-ok: a step ( x -- outcome ) that accepts any x, a failing outcome
 \ or a value outside the vocabulary among them; as a step of a chain.
 T{ 5 drop-ok 7 outcome-rejected drop-ok -1 drop-ok -> outcome-ok 7 outcome-ok outcome-ok }T

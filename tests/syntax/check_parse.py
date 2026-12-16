@@ -12,7 +12,8 @@ Lean's words). A harness self-test first checks that a changed tree is told
 apart.
 
   hand   the hand files tests/front/hand/*.lean, a copy of the first with CR LF
-         line ends, and tests/syntax/errors.lean, a file of parse errors
+         line ends, tests/syntax/errors.lean, a file of parse errors, and
+         two files with a `prelude` and a `module` header
          (make reference-parse-hand): every command equal, every error at
          Lean's position, and exit 4 exactly for the files with an error;
          then the files of tests/syntax/refused/, which LeanForth stops in:
@@ -155,7 +156,8 @@ def hand(data, work):
     crlf = work / "crlf.lean"
     first = sorted((ROOT / "tests/front/hand").glob("*.lean"))[0]
     crlf.write_bytes(first.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
-    files = sorted((ROOT / "tests/front/hand").glob("*.lean")) + [crlf, ROOT / "tests/syntax/errors.lean"]
+    files = sorted((ROOT / "tests/front/hand").glob("*.lean")) + [crlf] + [
+        ROOT / "tests/syntax" / n for n in ("errors.lean", "header-prelude.lean", "header-module.lean")]
     bad = 0
     for path, trees in lean_files(files):
         forth = forth_parse(data, path)

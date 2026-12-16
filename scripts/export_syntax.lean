@@ -10,7 +10,9 @@ It imports the modules (for Init: Init alone) and writes, on standard output,
 one JSON object per line, the grammar `Lean.Parser.runParserCategory` and the
 module parser use with those modules imported and no namespace open:
 
-  token     every token of the token table (`Parser.getTokenTable`), and each
+  token     every token of the token table (`Parser.getTokenTable`), the header's
+            own (Lean's parseHeader adds them for the header alone: scope
+            Lean.Parser.Module.header), and each
             scoped token of the modules with the namespace that activates it
   category  every parser category: its name and leading-identifier behaviour
   leading   a leading parser of a category: its declaration, priority, first
@@ -269,6 +271,9 @@ unsafe def main (mods : List String) : IO UInt32 := do
   let cats := st.categories
   -- tokens: the table, then the scoped ones with their namespace
   for tk in (getTokenTable envI).values.qsort (· < ·) do out "token" [("text", toJson tk)]
+  let hdr := (Module.header.info.collectTokens []).filter ((getTokenTable envI).find? · |>.isNone)
+  for tk in hdr.toArray.qsort (· < ·) do
+    out "token" [("text", toJson tk), ("scope", toJson "Lean.Parser.Module.header")]
   let mut regs : Array (Name × Name × Bool × Nat × Option Name) := #[]
   for i in [0 : envI.header.moduleNames.size] do
     for e in parserExtension.ext.getModuleEntries envI i do

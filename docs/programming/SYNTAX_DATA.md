@@ -33,7 +33,7 @@ by `src/front/data-file.fs`: a header line, then the records, whose bytes
 (each line and its newline) hash to the header's `records_sha256`.
 
 ```json
-{"syntax_data":{"export_sha256":null,"format":"leanforth-syntax-data","format_version":"1","lean_githash":"eb6cafb7...","lean_version":"4.35.0","modules":["Init"],"records":{"category":24,"leading":840,"parser":1196,"token":453,"trailing":123},"records_sha256":"..."}}
+{"syntax_data":{"export_sha256":null,"format":"leanforth-syntax-data","format_version":"1","lean_githash":"eb6cafb7...","lean_version":"4.35.0","modules":["Init"],"records":{"category":24,"leading":840,"parser":1196,"token":456,"trailing":123},"records_sha256":"..."}}
 {"token":{"text":"theorem"}}
 {"token":{"scope":"Mini.Sc","text":"★"}}
 {"category":{"behavior":"default","name":"term"}}
@@ -44,7 +44,7 @@ by `src/front/data-file.fs`: a header line, then the records, whose bytes
 
 | Record | Members |
 | --- | --- |
-| `token` | `text`; `scope`, the namespace whose `open` makes a scoped token active |
+| `token` | `text`; `scope`, the namespace whose `open` makes a scoped token active, or `Lean.Parser.Module.header` for the header's own tokens (`all`, `module`, `prelude`: Lean's `parseHeader` adds them for the header alone, `bin/leanforth parse` while it reads the header) |
 | `category` | `name`; `behavior`: `default`, `symbol` or `both` (Lean's `LeadingIdentBehavior`) |
 | `leading`, `trailing` | `category`, `parser` (a `parser` record's name), `prio`, `first` (the first tokens or kinds it is indexed by, or `null` when Lean does not index it), `scope` as for tokens |
 | `parser` | `name`, `tree`; `declares_syntax`, true for a command whose elaboration declares syntax (`notation`, `syntax`, `macro`, `declare_syntax_cat` and the others of the generator's `declaring` list) |

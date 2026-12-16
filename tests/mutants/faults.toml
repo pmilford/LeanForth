@@ -11326,16 +11326,16 @@ quick = true
 [[fault]]
 id = "fe-elab-count-unchecked"
 file = "src/front/data-file.fs"
-old = ''': dfile-counted? ( spec -- flag ) dfs-counts @ execute cells tuck compare 0= ;'''
-new = ''': dfile-counted? ( spec -- flag ) drop true ;'''
+old = ''': dfile-counted? ( df -- flag ) dfile-spec @ dfs-counts @ execute cells tuck compare 0= ;'''
+new = ''': dfile-counted? ( df -- flag ) drop true ;'''
 test = "python3 tests/front/test_elab_data.py"
 reason = "the records of each kind are not compared with the header: a file cut off between two lines or with a record added is told only by its SHA-256, or not at all"
 
 [[fault]]
 id = "fe-elab-sha-unchecked"
 file = "src/front/data-file.fs"
-old = '''  r@ dfile-hex sha-digest-bytes 2* r> dfile-wanted over compare 0= ;'''
-new = '''  r> drop true ;'''
+old = '''  dup >r dfile-digest r@ dfile-sha-hex r> dfile-wanted over compare 0= ;'''
+new = '''  drop true ;'''
 test = "python3 tests/front/test_elab_data.py"
 reason = "the records' SHA-256 is not compared: a changed priority is read"
 

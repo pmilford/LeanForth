@@ -5,8 +5,8 @@
 \ out of fuel (exhausted: more time would help) and running out of room
 \ (full: more memory or a larger limit would help) are distinct, and
 \ neither is ever ok. Chains of steps that stop at the first failure:
-\ outcome-and, outcome-steps, ok-and, ok-with, ok-with2, drop-ok (a step that
-\ accepts any value), the ok-then and ok-keep
+\ outcome-and, outcome-steps, outcome-steps2, ok-and, ok-with, ok-with2,
+\ drop-ok (a step that accepts any value), the ok-then and ok-keep
 \ words, and the loops ok-each, ok-each-of (over one record's parts) and
 \ ok-fold; the tests over every index,
 \ all? (a flag) and ok-all? (a flag and an outcome), with ok-true? their
@@ -72,11 +72,14 @@ get-current lf-lib set-current   \ every word below is public, in lf-lib
 \ The same for a step ( x -- outcome ) of x, which stays below for the
 \ next. Example: `file outcome-ok ['] size-ok ok-with ['] sum-ok ok-with nip`.
 : ok-with ( x outcome xt -- x outcome ) over ok? if nip over swap execute else drop then ;
-\ The same for a step ( x1 x2 -- outcome ) of two values (data-file.fs's
-\ steps of a spec and a reader). Example: `spec df outcome-ok ['] head
-\ ok-with2 ['] records ok-with2 nip nip`.
+\ The same for a step ( x1 x2 -- outcome ) of two values. Example: `spec
+\ df outcome-ok ['] head ok-with2 ['] records ok-with2 nip nip`.
 : ok-with2 ( x1 x2 outcome xt -- x1 x2 outcome )
   over ok? if nip >r 2dup r> execute else drop then ;
+\ outcome-steps for steps ( x1 x2 -- outcome ) of two values, which stay
+\ below for the next. Example: `value i fields outcome-steps2`.
+: outcome-steps2 ( x1 x2 a -- outcome )
+  outcome-ok swap begin dup @ while dup cell+ >r @ ok-with2 r> repeat drop nip nip ;
 \ A step ( x -- outcome ) that accepts any x: a table's entry for a value
 \ with nothing to check, a part with nothing to print. Example:
 \ `' drop-ok , ' size-ok , 0 ,` as outcome-steps' list.

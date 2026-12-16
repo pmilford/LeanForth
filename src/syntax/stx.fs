@@ -17,7 +17,8 @@
 \ ( addr n kind -- stx outcome ) a node of the n handles at addr (a syntax
 \ stack's top). stx-kind ( stx -- kind ): stx-atom, stx-ident,
 \ stx-missing or a node's kind. stx-args# ( stx -- n ), stx-arg ( stx i --
-\ stx' ) a node's arguments (none for the others). stx-range ( stx -- pos
+\ stx' ) a node's arguments (none for the others); stx-get ( stx i --
+\ stx' ) Lean's stx[i]: missing past the last. stx-range ( stx -- pos
 \ end ) a token's text. stx-trail ( stx -- trail ) where a token's
 \ trailing text ends. stx-tail ( stx -- tok | -1 ) the last token of a
 \ tree, Lean's getTailInfo; stx-head ( stx -- tok | -1 ) its first,
@@ -53,6 +54,7 @@ end-structure
 : stx-node? ( stx -- flag ) stx-kind 0< 0= ;
 : stx-args# ( stx -- n ) dup stx-node? if stx@ stx-a @ else drop 0 then ;
 : stx-arg ( stx i -- stx' ) swap stx@ stx-b @ + stx-args slab-at @ ;
+: stx-get ( stx i -- stx' ) 2dup swap stx-args# u< if stx-arg else 2drop 0 then ;
 : stx-range ( stx -- pos end ) stx@ stx-a cell-pair@ ;
 : stx-trail ( stx -- trail ) stx@ stx-c @ ;
 : stx-mark ( -- n1 n2 ) stx-records slab-count stx-args slab-count ;

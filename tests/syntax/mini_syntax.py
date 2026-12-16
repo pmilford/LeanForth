@@ -152,6 +152,12 @@ L("Lean.Parser.Command.section", "command", ["section"], lead("Lean.Parser.Comma
     seq(sym("section"), ["optionalNoAntiquot", ident])))
 L("Lean.Parser.Command.end", "command", ["end"], lead("Lean.Parser.Command.end", seq(sym("end"), ["optionalNoAntiquot", ident])))
 T("Lean.Parser.Command.in", "command", ["in"], trail("Lean.Parser.Command.in", seq(sym(" in "), cat("command"))))
+DECL = ["orelse", ["ref", "Lean.Parser.Command.openScoped"], ["orelse", ["ref", "Lean.Parser.Command.openHiding"],
+    ["ref", "Lean.Parser.Command.openSimple"]]]  # the open forms a term and a tactic take, as Command.openDecl
+L("Lean.Parser.Term.open", "term", ["open"], lead("Lean.Parser.Term.open",
+    seq(sym("open"), DECL, sym(" in "), cat("term"))))
+L("Lean.Parser.Tactic.open", "tactic", ["open"], lead("Lean.Parser.Tactic.open",
+    seq(sym("open "), DECL, sym(" in "), cat("tactic"))))
 L("Mini.eval", "command", ["#eval"], lead("Mini.eval", seq(sym("#eval "), cat("term"))))
 L("Mini.doc", "command", ["/--"], lead("Mini.doc", seq(sym("/--"), ["Command.commentBody"])))
 L("Mini.attrs", "command", ["@["], lead("Mini.attrs", seq(sym("@["), ["sepBy1NoAntiquot", cat("attr"), sym(", "), False], sym("]"))))
@@ -160,7 +166,7 @@ L("Mini.notation", "command", ["#notation"], lead("Mini.notation", seq(sym("#not
 DECLARES = {"Mini.notation"}  # a command that declares syntax (export_syntax.lean's `declaring`)
 P["Mini.import"] = lead("Mini.import", seq(sym("import "), ident))
 P["Lean.Parser.Module.header"] = cached("Lean.Parser.Module.header", lead("Lean.Parser.Module.header",
-    ["manyNoAntiquot", ["ref", "Mini.import"]]))
+    seq(["optionalNoAntiquot", sym("prelude")], ["manyNoAntiquot", ["ref", "Mini.import"]])))
 cats = [("attr", "symbol"), ("command", "default"), ("stx", "default"), ("tactic", "both"), ("term", "default")]
 toks, nonreserved = set(), set()
 def collect(t):
@@ -175,9 +181,9 @@ kinds = {"ident", "num", "str", "char", "scientific", "name"}
 for r in R:  # a first key is a token, except a nonreserved symbol's (an identifier, as Lean's)
     for k in r[2] or []:
         if k not in kinds and k not in nonreserved: toks.add(k)
-toks.discard("★"); toks.discard("☆")
+toks.discard("★"); toks.discard("☆"); toks.discard("prelude")
 lines = [{"token": {"text": t}} for t in sorted(toks)] + [{"token": {"scope": "Mini.Sc", "text": "★"}},
-    {"token": {"scope": "Mini.Sd", "text": "☆"}}]
+    {"token": {"scope": "Mini.Sd", "text": "☆"}}, {"token": {"scope": "Lean.Parser.Module.header", "text": "prelude"}}]
 lines += [{"category": {"behavior": b, "name": n}} for n, b in cats]
 for kind, c, first, name, prio, scope in R:
     r = {"category": c, "first": first, "parser": name, "prio": prio}

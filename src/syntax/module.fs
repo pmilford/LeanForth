@@ -13,7 +13,8 @@
 \ an error (parse-errors counts them); unsupported or full when the parse
 \ stopped (parse-stop): unsupported also at an import the syntax data
 \ does not cover, at a command that declares syntax (the data marks its
-\ kind), and at an `open` whose namespace the data cannot resolve.
+\ kind), at an `open` whose namespace the data cannot resolve, and at an
+\ `open X in` whose X may have scoped syntax.
 \ State: the current context's record, slabs and walk. Loads in decimal
 \ whatever BASE is, then restores it.
 
@@ -103,12 +104,14 @@ end-structure
 : md-scoped? ( c-addr u exact? -- flag )
   md md-exact ! md md-x 2!
   gr-info slab-count 0 ?do i md-hit? if unloop true exit then loop false ;
+: md-quoted? ( c-addr u -- flag ) s" «" search nip nip ; \ the text is not the name
 : md-unresolved? ( c-addr u -- c-addr u flag )
-  md-ns slab-count if 2dup true md-scoped? exit then
+  2dup md-quoted? if true exit then md-ns slab-count if 2dup true md-scoped? exit then
   md md-opened @ if 2dup false md-scoped? else false then ;
+: md-stop ( stx why -- ) swap tok-pos md-refuse drop ;
 : md-open-ns ( ident -- )
-  dup md-name md-unresolved? if 2drop c" an open the syntax data cannot resolve" swap
-    tok-pos md-refuse drop else rot drop md-activate then true md md-opened ! ;
+  dup md-name md-unresolved? if 2drop c" an open the syntax data cannot resolve" md-stop
+  else rot drop md-activate then true md md-opened ! ;
 : md-idents ( stx -- ) \ each an identifier (the open parsers' many1 ident)
   dup stx-args# 0 ?do dup i stx-arg md-open-ns loop drop ;
 : md-ident-in ( stx -- ident | 0 ) \ the first argument that starts with an identifier
@@ -131,6 +134,26 @@ create md-opens
 : md-open ( cmd -- ) 1 stx-arg md-opens md-dispatch ;
 create md-scopers  ' sk-open , ' md-open , ' sk-namespace , ' md-namespace ,
   ' sk-section , ' md-section , ' sk-end , ' md-end , 0 ,
+\ Lean's withOpen and withOpenDecl: after `open X in` (the command
+\ Command.in, the term Term.open, the tactic Tactic.open) the rest is
+\ parsed with the scoped syntax of the namespaces X resolves to active,
+\ a simple or a scoped open's (withOpenDeclFnCore). The data drops that
+\ step, so the parse stops when one of them may be X's: a scoped
+\ namespace is X or ends with .X, or X is written in « ».
+: md-in-id? ( stx k -- stx flag )
+  over swap stx-get md-name 2dup md-quoted? if 2drop true else true md-scoped? then ;
+: md-in-ids? ( stx -- flag ) dup stx-args# ['] md-in-id? any? nip ;
+: md-decl-scoped? ( decl -- flag )
+  dup stx-kind sk-open-simple = if 0 stx-get md-in-ids? exit then
+  dup stx-kind sk-open-scoped = if 1 stx-get md-in-ids? exit then drop false ;
+: md-opener? ( stx -- flag ) stx-kind dup sk-term-open = swap sk-tactic-open = or ;
+: md-decl-of ( stx -- decl ) \ the open decl the rest of a node is parsed with, or missing
+  dup stx-kind sk-in = if 0 stx-get dup stx-kind sk-open = 0= if drop 0 exit then
+  else dup md-opener? 0= if drop 0 exit then then 1 stx-get ;
+: md-open-in ( stx depth -- outcome ) \ a walk's step: unsupported at such an open
+  drop md-decl-of md-decl-scoped? if outcome-unsupported else outcome-ok then ;
+: md-open-in? ( stx -- flag ) \ (the walk's full stops the parse)
+  ['] md-open-in md-walk dup outcome-unsupported = if drop true else ?stop false then ;
 
 \ ---- Lean's parseCommand: whitespace, then the command category with the
 \ position saved; after an error, the first message kept (where the parse
@@ -175,8 +198,9 @@ create md-scopers  ' sk-open , ' md-open , ' sk-namespace , ' md-namespace ,
 : declares? ( stx -- flag )
   begin dup stx-kind sk-in = while 2 stx-arg repeat stx-kind 0 max gr-syntax? ;
 : md-show ( stx -- )
+  dup md-open-in? if c" open .. in a namespace with scoped syntax" md-stop exit then
   md md-msgs @ if drop md-error-line exit then
-  dup declares? if c" the file declares syntax" swap tok-pos md-refuse drop exit then
+  dup declares? if c" the file declares syntax" md-stop exit then
   dup theorem? md md-all @ or if md-command else drop then ;
 : md-covered ( ident -- outcome )
   dup md-name gr-module? if drop outcome-ok exit then
@@ -184,8 +208,12 @@ create md-scopers  ' sk-open , ' md-open , ' sk-namespace , ' md-namespace ,
 : md-import ( stx depth -- outcome )
   drop dup stx-kind stx-ident = if md-covered else drop outcome-ok then ;
 : md-imports ( -- ) err? 0= if back ['] md-import md-walk ?stop then ;
+\ The header's own tokens (`prelude`, `module`, `all`) are the data's
+\ scope Lean.Parser.Module.header, active for the header alone (Lean's
+\ parseHeader adds them to a token table of its own).
 : md-header ( -- )
-  0 md md-msgs ! ps-command ?stop ws err? 0= if sk-header run-parser then md-imports
+  0 md md-msgs ! ps-command ?stop gr-scope-mark sk-header gr-scope-open ?stop
+  ws err? 0= if sk-header run-parser then gr-scope-cut ?stop md-imports
   err? dup md md-recovering ! ps ps-stop @ 0= and if md-message md-error-line then ;
 : md-reset ( all? -- )
   md md-all ! 0 md md-errors ! false md md-recovering ! 0 md md-why ! false md md-opened !

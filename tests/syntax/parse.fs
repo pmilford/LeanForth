@@ -275,6 +275,29 @@ T{ s\" open Mini\nopen Sc\n#eval ★" true text -> outcome-unsupported 0 }T
 T{ s\" open Mini\nopen Foo\n#eval a" true text -> outcome-ok 0 }T
 T{ s\" open Mini\nopen Mini.Sc\n#eval ★" true text -> outcome-ok 0 }T
 T{ s\" namespace N\nopen Foo\n#eval a" true text -> outcome-ok 0 }T
+\ A scoped name that ends with X but not with .X is not X's: Mini.Sc and c.
+T{ s\" open Foo\nopen c\n#eval a" true text -> outcome-ok 0 }T
+T{ s\" open «Mini.Sc»\n#eval a" true text -> outcome-unsupported 0 }T
+\ `open X in` (Lean's withOpen, withOpenDecl): a stop when X may have
+\ scoped syntax, in the command (also where the rest has an error), the
+\ term and the tactic; a simple or scoped open only (hiding activates
+\ nothing); one with no scoped syntax parses as before.
+T{ s\" open Mini.Sc in #eval a" true text -> outcome-unsupported 0 }T
+T{ s\" open Mini.Sc in #eval ★" true text -> outcome-unsupported 0 }T
+T{ s\" open scoped Mini.Sc in #eval a" true text -> outcome-unsupported 0 }T
+T{ s\" open Foo Sc in #eval a" true text -> outcome-unsupported 0 }T
+T{ s\" open «Foo» in #eval a" true text -> outcome-unsupported 0 }T
+T{ s\" #eval open Mini.Sc in a" true text -> outcome-unsupported 0 }T
+T{ s\" #eval (open Mini.Sc in ★)" true text -> outcome-unsupported 0 }T
+T{ s\" #eval by open Mini.Sc in exact a" true text -> outcome-unsupported 0 }T
+T{ s\" #eval a\nopen Foo in open Mini.Sd in #eval a" true text -> outcome-unsupported 0 }T
+T{ s\" open Foo in #eval a" true text -> outcome-ok 0 }T
+T{ s\" open Mini.Sc hiding a in #eval a" true text -> outcome-ok 0 }T
+T{ s\" #eval open Foo in a" true text -> outcome-ok 0 }T
+T{ s\" #eval by open Foo in exact a" true text -> outcome-ok 0 }T
+\ The header's own token: `prelude` in the header, an identifier after it.
+T{ s\" prelude\nimport A\n#eval prelude" true text -> outcome-ok 0 }T
+T{ s\" #eval prelude" true text -> outcome-ok 0 }T
 \ CR LF is read as LF (Lean's crlfToLf), a lone CR kept.
 T{ s\" #eval a\r\n#eval (\r\n" true text -> outcome-invalid 1 }T
 \ An error at the end with no command to show: its message last.
@@ -310,6 +333,10 @@ T{ s" #notation x" false shown
    s\" error 1:0 stopped: unsupported: the file declares syntax\n" t= -> true }T
 T{ s" import C" false shown
    s\" error 1:7 stopped: unsupported: an import the syntax data does not cover\n" t= -> true }T
+T{ s\" import A\nimport C\nimport D" false shown
+   s\" error 2:7 stopped: unsupported: an import the syntax data does not cover\n" t= -> true }T
+T{ s\" #eval a\nopen Mini.Sc in\n#eval a" false shown
+   s\" error 2:0 stopped: unsupported: open .. in a namespace with scoped syntax\n" t= -> true }T
 \ Atoms as JSON strings, as Lean's Json.compress writes them.
 T{ s\" #eval \"a\nb\tc\"" true shown
    s\" command 1:0\nnode Mini.eval\n  atom \"#eval\" @0\n  node str\n    atom \"\\\"a\\nb\\u0009c\\\"\" @6\n"

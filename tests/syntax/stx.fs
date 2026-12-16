@@ -15,6 +15,7 @@ T{ 0 1 2 stx-ident stx-token 2 3 4 stx-atom stx-token -> 1 outcome-ok 2 outcome-
 create two 1 , 2 ,
 T{ two 2 7 stx-node -> 3 outcome-ok }T
 T{ 3 stx-kind 3 stx-args# 3 0 stx-arg 3 1 stx-arg -> 7 2 1 2 }T
+T{ 3 1 stx-get 3 2 stx-get 3 -1 stx-get 1 0 stx-get 0 0 stx-get -> 2 0 0 0 0 }T
 T{ 1 stx-range 1 stx-trail 1 stx-kind 2 stx-args# -> 0 1 2 stx-ident 0 }T
 T{ 3 stx-head 3 stx-tail -> 1 2 }T
 \ A node whose last argument has no token: its tail is the one before.

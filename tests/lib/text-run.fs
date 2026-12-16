@@ -84,6 +84,9 @@ T{ s\" a\rb\r\r\n" crlf-of s\" a\rb\r\n" compare -> 0 }T
 T{ s\" \r" crlf-of s\" \r" compare -> 0 }T
 T{ s\" \n\r" crlf-of s\" \n\r" compare -> 0 }T
 T{ s" " crlf-of nip -> 0 }T
+\ A CR at the end, an LF just past it: kept, the LF never read (Lean's
+\ crlfToLf reads the text alone).
+T{ s\" \r\n" drop 1 crlf>lf s\" \r" compare -> 0 }T
 
 \ text-any? (review reuse-out-2 rc3 B2): whether any character passes the
 \ test, in the first place, the last or none; false for an empty text; it

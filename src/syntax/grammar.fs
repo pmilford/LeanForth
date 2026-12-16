@@ -198,7 +198,8 @@ name-table: gr-prims
 is gr-tree
 
 \ ---- Records, their members read into gr-row by rows (data-file.fs).
-: gr-fields ( object rows -- outcome ) grammar gr-row grammar dfile-fields ;
+: gr-fields ( object rows -- outcome ) \ into gr-row
+  grammar gr-row grammar dfile-into ! swap grammar dfile-fields ;
 : gr-row@ ( -- row ) grammar gr-row ;
 : gr-a-parser ( index -- id outcome ) \ a parser's name, given once
   gr-a-name ok-then? 0= if no-result exit then
@@ -297,15 +298,15 @@ create gr-handlers
 : gr-module ( index -- outcome )
   gr-a-name ok-then? if gr-info@ true swap gi-module ! outcome-ok then ;
 : gr-modules ( object -- outcome ) c" modules" grammar dfile-index ['] gr-module gr-each ;
+: gr-lean ( object -- outcome ) grammar dfile-lean ;
 : gr-hash ( object -- outcome ) grammar dfile-hash ;
-: gr-header ( object -- outcome )
-  dup grammar dfile-lean ['] gr-hash ok-with
-  ['] gr-numbers ok-with ['] gr-modules ok-with nip ;
+create gr-head-steps  ' gr-lean , ' gr-hash , ' gr-numbers , ' gr-modules , 0 ,
 : gr-kind ( c-addr u -- k true | false ) gr-kind-names counted-index ;
 : gr-record ( object k -- outcome ) cells gr-handlers + @ execute ;
 : gr-tallies ( -- counts expected n ) grammar gr-counts grammar gr-expected gr-kinds# ;
 here s" syntax_data" counted,
   here s" leanforth-syntax-data" counted,  here s" 1" counted,
+: gr-header ( object -- outcome ) gr-head-steps outcome-steps ;
 create gr-spec  rot , swap , ,  ' gr-header , ' gr-kind , ' gr-record , ' gr-tallies ,
 
 \ ---- The names the parser itself uses, numbered first.
@@ -322,7 +323,8 @@ create gr-fixed-names
   s" Lean.Parser.Command.section" counted, s" Lean.Parser.Command.end" counted,
   s" Lean.Parser.Command.openSimple" counted, s" Lean.Parser.Command.openScoped" counted,
   s" Lean.Parser.Command.in" counted,
-  s" Lean.Parser.Command.openHiding" counted, 0 0 counted,
+  s" Lean.Parser.Command.openHiding" counted, s" Lean.Parser.Term.open" counted,
+  s" Lean.Parser.Tactic.open" counted, 0 0 counted,
 : gr-fixed@ ( n -- id ) cells grammar gr-fixed + @ ;
 : gr-fix ( k c-addr -- k outcome )
   count gr-intern ok-then? if over cells grammar gr-fixed + ! outcome-ok then ;
@@ -339,7 +341,8 @@ create gr-fixed-names
 18 fixed: sk-header   19 fixed: sk-declaration   20 fixed: sk-theorem
 21 fixed: sk-open   22 fixed: sk-namespace   23 fixed: sk-section   24 fixed: sk-end
 25 fixed: sk-open-simple   26 fixed: sk-open-scoped
-  27 fixed: sk-in   28 fixed: sk-open-hiding
+  27 fixed: sk-in   28 fixed: sk-open-hiding   29 fixed: sk-term-open
+  30 fixed: sk-tactic-open
 
 \ ---- Tokens and scopes: the lexer's table holds the tokens of no scope
 \ and those of the scopes opened.

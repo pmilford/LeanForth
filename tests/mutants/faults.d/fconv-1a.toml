@@ -200,7 +200,7 @@ reason = "fconv-1a fix (H2): the walk that prints a tree gives every child its p
 [[fault]]
 id = "md-declares-ignored"
 file = "src/syntax/module.fs"
-old = '''  dup declares? if c" the file declares syntax" swap tok-pos md-refuse drop exit then
+old = '''  dup declares? if c" the file declares syntax" md-stop exit then
 '''
 new = ''''''
 test = "$GFORTH tests/syntax/parse.fs"
@@ -241,8 +241,8 @@ reason = "fconv-1a fix (M3): the header's modules are read but not kept, so ever
 [[fault]]
 id = "md-open-in-namespace-guessed"
 file = "src/syntax/module.fs"
-old = '''  md-ns slab-count if 2dup true md-scoped? exit then'''
-new = '''  md-ns slab-count if false exit then'''
+old = '''  2dup md-quoted? if true exit then md-ns slab-count if 2dup true md-scoped? exit then'''
+new = '''  2dup md-quoted? if true exit then md-ns slab-count if false exit then'''
 test = "$GFORTH tests/syntax/parse.fs"
 reason = "fconv-1a fix (M2): inside a namespace `open X` activates X, which Lean may resolve to N.X"
 
@@ -265,8 +265,8 @@ reason = "fconv-1a fix (M2): `open X hiding y` does not activate X's scoped synt
 [[fault]]
 id = "crlf-kept"
 file = "src/lib/text-run.fs"
-old = ''': crlf>lf ( c-addr u -- c-addr u' ) 0 over 0 ?do i crlf-move loop nip ;'''
-new = ''': crlf>lf ( c-addr u -- c-addr u' ) ;'''
+old = '''  r@ crlf-skip dup c@ rot tuck c! char+ swap char+ repeat r> 2drop over - ;'''
+new = '''  dup c@ rot tuck c! char+ swap char+ repeat r> 2drop over - ;'''
 test = "$GFORTH tests/lib/text-run.fs"
 reason = "fconv-1a fix (M1): CR LF is not read as LF, so positions after a CR LF line end differ from Lean's"
 
@@ -367,3 +367,93 @@ old = '''  md md-x @ - dup 0= if 2drop md md-exact @ exit then 1- chars + c@ [ch
 new = '''  md md-x @ - dup 0= if 2drop true exit then 1- chars + c@ [char] . = ;'''
 test = "$GFORTH tests/syntax/parse.fs"
 reason = "fconv-1a fix (M2): after an open at the root, a scoped namespace equal to the one opened is taken as a second candidate, and the open stops"
+
+[[fault]]
+id = "crlf-reads-past-end"
+file = "src/lib/text-run.fs"
+old = ''': crlf-skip ( src end -- src' ) over char+ > if dup crlf? if char+ then then ;'''
+new = ''': crlf-skip ( src end -- src' ) over > if dup crlf? if char+ then then ;'''
+test = "$GFORTH tests/lib/text-run.fs"
+reason = "fconv-1a fix 2 (N4a): a CR at the end is read as a CR LF with the byte just past the text"
+
+[[fault]]
+id = "stx-get-past-last"
+file = "src/syntax/stx.fs"
+old = ''': stx-get ( stx i -- stx' ) 2dup swap stx-args# u< if stx-arg else 2drop 0 then ;'''
+new = ''': stx-get ( stx i -- stx' ) stx-arg ;'''
+test = "$GFORTH tests/syntax/stx.fs"
+reason = "fconv-1a fix 2 (N1): an argument past a partial node's last is read from the next node's"
+
+[[fault]]
+id = "md-open-in-ignored"
+file = "src/syntax/module.fs"
+old = '''  dup md-open-in? if c" open .. in a namespace with scoped syntax" md-stop exit then
+'''
+new = ''''''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a fix 2 (N1): `open X in` parses the rest without X's scoped syntax, a tree that differs from Lean's"
+
+[[fault]]
+id = "md-open-in-term-ignored"
+file = "src/syntax/module.fs"
+old = ''': md-opener? ( stx -- flag ) stx-kind dup sk-term-open = swap sk-tactic-open = or ;'''
+new = ''': md-opener? ( stx -- flag ) stx-kind sk-tactic-open = ;'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a fix 2 (N1): the term `open X in e` parses e without X's scoped syntax"
+
+[[fault]]
+id = "md-open-in-scoped-ignored"
+file = "src/syntax/module.fs"
+old = '''  dup stx-kind sk-open-scoped = if 1 stx-get md-in-ids? exit then drop false ;'''
+new = '''  drop false ;'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a fix 2 (N1): `open scoped X in` parses the rest without X's scoped syntax, as Lean's withOpenDeclFnCore activates it"
+
+[[fault]]
+id = "md-open-quoted-resolved"
+file = "src/syntax/module.fs"
+old = '''  2dup md-quoted? if true exit then md-ns slab-count if 2dup true md-scoped? exit then'''
+new = '''  md-ns slab-count if 2dup true md-scoped? exit then'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a fix 2 (N1): `open «X»` is looked up by its text, which is not X's name, so X's scoped syntax is missed"
+
+[[fault]]
+id = "md-header-tokens-off"
+file = "src/syntax/module.fs"
+old = '''  0 md md-msgs ! ps-command ?stop gr-scope-mark sk-header gr-scope-open ?stop'''
+new = '''  0 md md-msgs ! ps-command ?stop gr-scope-mark'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a fix 2 (N2): the header's own tokens are off, so `prelude` and `module` headers fail where Lean parses them"
+
+[[fault]]
+id = "md-header-tokens-kept"
+file = "src/syntax/module.fs"
+old = '''  ws err? 0= if sk-header run-parser then gr-scope-cut ?stop md-imports'''
+new = '''  ws err? 0= if sk-header run-parser then drop md-imports'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a fix 2 (N2): the header's tokens stay on after it, so `prelude` in a command is a keyword, not Lean's identifier"
+
+[[fault]]
+id = "md-open-suffix-no-dot"
+file = "src/syntax/module.fs"
+old = '''  md md-x @ - dup 0= if 2drop md md-exact @ exit then 1- chars + c@ [char] . = ;'''
+new = '''  md md-x @ - dup 0= if 2drop md md-exact @ exit then 2drop true ;'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a fix 2 (N4b): a scoped name that ends with X but not with .X refuses `open X` (an over-refusal)"
+
+[[fault]]
+id = "outcome-steps2-runs-on"
+file = "src/lib/outcome.fs"
+old = '''  outcome-ok swap begin dup @ while dup cell+ >r @ ok-with2 r> repeat drop nip nip ;'''
+new = '''  outcome-ok swap begin dup @ while dup cell+ >r @ nip >r 2dup r> execute r> repeat drop nip nip ;'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "fconv-1a fix 2 (R1): outcome-steps2 runs the steps after one failed, and keeps the last outcome"
+
+[[fault]]
+id = "md-import-refusal-walked-on"
+file = "src/syntax/module.fs"
+old = '''  drop dup stx-kind stx-ident = if md-covered else drop outcome-ok then ;'''
+new = '''  drop dup stx-kind stx-ident = if md-covered drop outcome-ok else drop outcome-ok then ;'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "fconv-1a fix 2 (N4c): the walk of the imports goes on after an uncovered one"
+equivalent = "md-covered's md-refuse has already stopped the parse, and ps-stop! keeps the first stop and its place, so a later uncovered import changes neither the stop, its position nor its reason (tests/syntax/parse.fs pins the stop at the first of two); only the walk's early end, a saving, is lost"

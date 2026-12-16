@@ -150,13 +150,12 @@ lf-lib set-current
 \ as Lean's String.crlfToLf does before a file is parsed: its new length.
 lf-lib-private set-current
 : crlf? ( addr -- flag ) dup c@ text-cr = swap char+ c@ text-lf? and ;
-: crlf-at? ( c-addr u k -- flag ) tuck 1+ > if chars + crlf? else 2drop false then ;
-\ Byte i kept at place j, unless a CR LF starts there.
-: crlf-move ( c-addr u j i -- c-addr u j' )
-  >r 2 pick 2 pick r@ crlf-at? if r> drop exit then
-  2 pick r> chars + c@ 3 pick 2 pick chars + c! 1+ ;
+\ Past the CR of a CR LF at src, when the LF is before end.
+: crlf-skip ( src end -- src' ) over char+ > if dup crlf? if char+ then then ;
 lf-lib set-current
-: crlf>lf ( c-addr u -- c-addr u' ) 0 over 0 ?do i crlf-move loop nip ;
+: crlf>lf ( c-addr u -- c-addr u' ) \ a place read, one written
+  over + >r dup dup begin dup r@ < while
+    r@ crlf-skip dup c@ rot tuck c! char+ swap char+ repeat r> 2drop over - ;
 \ Whether the text c-addr u ends with the text x-addr x-u.
 : text-ends? ( c-addr u x-addr x-u -- flag )
   2swap dup 3 pick < if 2drop 2drop false exit then 2 pick - chars + over compare 0= ;
