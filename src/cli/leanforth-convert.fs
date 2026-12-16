@@ -20,7 +20,12 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 \ ---- The library's answers (convert/convert.fs's deferred words): a full
 \ name's declaration, its explicit binders, and the head of a binder's
 \ type, read from the stage's tier (core/compact-exprs.fs).
-: cvl-name ( c-addr u -- n ) ['] lfa-intern catch if 2drop -1 else lfc-name then ;
+\ A name the text spells, interned to be sought (-1: none such, or not a
+\ name); a full name store stops the theorem, as the memory running out.
+: cvl-unnamed ( c-addr u -- -1 )
+  2drop lf-author-code lfa-e-names-full = if c" the memory ran out" cv-stop-here then -1 ;
+: cvl-name ( c-addr u -- n )
+  lfa-error-reset ['] lfa-intern catch if cvl-unnamed else lfc-name then ;
 : cvl-decl ( c-addr u -- d true | false ) cvl-name lfc-decl ;
 :noname ( c-addr u -- n true | false ) cvl-decl if lfc-count true else false then ;
 is cv-arity
@@ -86,11 +91,17 @@ is cv-result
   dup ok? 0= if outcome>code exit then drop convert-counts
   cli-state opt-decl @ over 0= and if 2drop drop cli-no-decl exit then
   drop nip if exit-undecided else exit-accepted then ;
+\ The text converted with the stores' room raised and given back after
+\ the stores are emptied, as check does (check-lf.fs's lfc-rooms, lfc-back):
+\ every name a lookup interns stays for the run, past the names' setting.
+: cvl-roomy ( c-addr u -- outcome )
+  lfc-rooms dup ok? if drop convert-text else nip nip then lfc-empty lfc-rooms-back
+  outcome-and ;
 : cli-convert-text ( c-addr u -- code )
   2dup utf8-valid? 0= if 2drop s" the Lean file is not UTF-8" cvl-malformed exit then
   cli-convert-sink dup ok? 0= if nip nip s" cannot write the text" cvl-failed exit then
   drop ['] cli-convert-tell cv cv-tell ! cli-state opt-decl 2@ cv cv-decl 2!
-  convert-text cli-convert-close cli-converted ;
+  cvl-roomy cli-convert-close cli-converted ;
 : cli-convert-file ( -- code )
   0 cli-file text-file-whole dup ok? 0= if nip nip cli-lean-unread exit then
   drop over >r cli-convert-text r> free drop ;

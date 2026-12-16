@@ -33,6 +33,13 @@ T{ s" Nat.add_comm" 0 cv-default? s" zork" 0 cv-default? -> false false }T
 \ A name with a number part is no LeanForth word: the theorem stops.
 T{ s" _private.Init.Data.Nat.Basic.0.Nat.add_comm.match_1_1" cvl-name
    ' cvl-spell catch nip -> 4711 }T
+\ A full name store stops the theorem, as the memory running out; a
+\ malformed name (a..b above) is no name.
+lf-name-capacity constant names-setting
+T{ lf-name-count @ lf-name-capacity! -> outcome-ok }T
+T{ s" qq.fresh" ' cvl-name catch nip nip cv cv-why @ count s" the memory ran out" t=
+   -> cv-throw true }T
+T{ names-setting lf-name-capacity! -> outcome-ok }T
 lfc-library-close
 \ List.merge (xs ys : List α) (le : α → α → Bool := by exact ...): a
 \ default from its third explicit binder on.
@@ -85,6 +92,18 @@ T{ ck-check snap-file s" {}" ck-snapshot-save ok? -> true }T
 ck-release
 T{ add-comm put set-options 0 0 cli-state opt-env 2! snap-file cli-state opt-snapshot 2!
    ' cli-convert-run quiet -> 0 }T
+\ Every name a lookup interns stays for the run, past the names' own
+\ setting (64): 70 theorems refused for 70 names, then Nat.zero_add found,
+\ a name no earlier lookup interned.
+create many 4096 chars allot   variable many#
+: many+ ( c-addr u -- ) tuck many many# @ + swap move many# +! ;
+: digits+ ( n -- ) 0 <# #s #> many+ ;
+: unknown+ ( i -- ) s"  theorem t" many+ dup digits+ s"  : y" many+ digits+ s"  = 1 := by rfl" many+ ;
+: unknowns ( -- c-addr u ) 0 many# ! 70 0 do i unknown+ loop bl many many# @ + c! 1 many# +!
+  s" theorem z (n : Nat) : 0 + n = n := by exact Nat.zero_add n" many+ many many# @ ;
+T{ unknowns put set-options 0 0 cli-state opt-env 2! snap-file cli-state opt-snapshot 2!
+   ' cli-convert-run quiet convert-counts -> 2 1 70 71 }T
+T{ lf-name-capacity -> names-setting }T
 \ The command line's options: -o and --decl each take the next argument.
 T{ cli-options s" -o" ' cli-out-option quiet cli-state opt-out @ -> 0 }T
 T{ cli-options s" --decl" ' cli-decl-option quiet cli-state opt-decl @ -> 0 }T

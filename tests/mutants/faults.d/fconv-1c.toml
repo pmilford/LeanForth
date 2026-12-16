@@ -91,3 +91,19 @@ old = '''  gr-text 2dup ['] sym-black? text-scan /string'''
 new = '''  gr-text text-trim exit'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1c: a symbol's newline kept (only spaces trimmed), so no constructor of an inductive parses and the file has a parse error"
+
+[[fault]]
+id = "fconv-names-room-kept"
+file = "src/cli/leanforth-convert.fs"
+old = '''  cvl-roomy cli-convert-close cli-converted ;'''
+new = '''  convert-text cli-convert-close cli-converted ;'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1c: the names' own setting (64) kept for the run, so after about 60 names a file's lookups find no constant and its theorems are refused for names the library has"
+
+[[fault]]
+id = "fconv-full-names-unknown"
+file = "src/cli/leanforth-convert.fs"
+old = '''  2drop lf-author-code lfa-e-names-full = if c" the memory ran out" cv-stop-here then -1 ;'''
+new = '''  2drop -1 ;'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1c: a full name store taken as a name the library lacks, so a theorem is refused for the wrong cause"

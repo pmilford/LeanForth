@@ -83,8 +83,9 @@
    "reason": "measured 2026-11-12 at 3ac0558, not yet reviewed"
   },
   "src/cli/leanforth-convert.fs": {
-   "blocks": 153,
-   "never_run": 0
+   "blocks": 164,
+   "never_run": 1,
+   "reason": "unreachable: leanforth-convert.fs:98 cvl-roomy's else, the stores' room refused (check-lf.fs's lfc-rooms): every store it raises is a live heap store made at load, and feed-most fits each one's plan (lib/store.fs's store-limit-ok?), as check-lf.fs's baseline says of lfc-making's same branch (converter 1c)"
   },
   "src/cli/leanforth.fs": {
    "blocks": 1714,
