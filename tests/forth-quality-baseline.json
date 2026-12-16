@@ -135,6 +135,14 @@
   "shuffles": 13,
   "words": 384
  },
+ "src/cli/leanforth-convert.fs": {
+  "globals": 0,
+  "long lines": 0,
+  "long words": 4,
+  "rstack": 8,
+  "shuffles": 2,
+  "words": 26
+ },
  "src/cli/leanforth-parse.fs": {
   "globals": 0,
   "long lines": 3,
@@ -174,6 +182,22 @@
   "rstack": 0,
   "shuffles": 2,
   "words": 20
+ },
+ "src/convert/convert.fs": {
+  "globals": 3,
+  "long lines": 0,
+  "long words": 5,
+  "rstack": 48,
+  "shuffles": 41,
+  "words": 85
+ },
+ "src/convert/forms.fs": {
+  "globals": 0,
+  "long lines": 0,
+  "long words": 8,
+  "rstack": 31,
+  "shuffles": 24,
+  "words": 61
  },
  "src/core/axiom-allowlist.fs": {
   "globals": 11,
@@ -536,12 +560,12 @@
   "words": 112
  },
  "src/front/elab-data.fs": {
-  "globals": 71,
+  "globals": 79,
   "long lines": 0,
   "long words": 0,
-  "rstack": 18,
-  "shuffles": 25,
-  "words": 511
+  "rstack": 20,
+  "shuffles": 24,
+  "words": 490
  },
  "src/front/elab-decl.fs": {
   "globals": 0,

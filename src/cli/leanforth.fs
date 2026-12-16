@@ -1958,8 +1958,8 @@ name-table: cli-commands
 ' count-command 1 takes-no-manifest cli-command, count
 ' reexport-command 2 takes-no-manifest cli-command, reexport
 ' cli-parse-run 1 takes-syntax cli-command, parse
-' cli-convert-run 1 takes-syntax takes-convert or takes-env or takes-elab or takes-snapshot or
-takes-no-manifest or takes-fuel or cli-command, convert
+' cli-convert-run 1 takes-syntax takes-convert or takes-env or takes-elab or
+takes-snapshot or takes-no-manifest or takes-fuel or cli-command, convert
 ' version-command 0 0 cli-command, version
 ' version-command 0 0 cli-command, --version
 ' capabilities-command 0 0 cli-command, capabilities

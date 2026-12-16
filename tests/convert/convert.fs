@@ -34,11 +34,17 @@ const: Foo.only 0 0 - - - -
 const: Baz.bar 0 0 - - - -
 const: Baz.qux 0 0 - - - -
 const: bar 0 0 - - - -
+const: Foo.Sub.x 0 0 - - - -
+const: Odd x x - - - -
+const: LE.le.ghost - - - - LE.le 0
+const: Half 1 - - - - -
+const: List.length 1 2 - Nat List 0
 : stub ( c-addr u -- texts true | false ) stubs name-table-find dup if name-entry-data true then ;
 : stub-field ( c-addr u k -- c-addr2 u2 flag )
   >r stub 0= if r> drop 0 0 false exit then r> swap texts-at 2dup s" -" compare 0<> ;
-: stub-number ( c-addr u k -- n true | false )
-  stub-field if decimal>number 2drop d>s true else 2drop false then ;
+: stub-number ( c-addr u k -- n true | false ) \ x: not known (-1)
+  stub-field 0= if 2drop false exit then 2dup s" x" compare 0= if 2drop -1 true exit then
+  decimal>number 2drop d>s true ;
 :noname ( c-addr u -- n true | false ) 0 stub-number ; is cv-arity
 :noname ( c-addr u -- n true | false ) 1 stub-number ; is cv-arity-all
 :noname ( c-addr u k -- flag ) >r 2 stub-number if r> < 0= else r> drop false then ; is cv-default?
@@ -50,7 +56,7 @@ const: bar 0 0 - - - -
 \ ---- The sink and the reports, collected; the text with its layout
 \ squeezed to single spaces (the layout has its own test).
 create sunk 8192 chars allot  variable sunk#
-create told 1024 chars allot  variable told#
+create told 8192 chars allot  variable told#
 : sink+ ( c-addr u -- ) tuck sunk sunk# @ chars + swap chars move sunk# +! ;
 : tell+ ( c-addr u -- ) tuck told told# @ chars + swap chars move told# +! ;
 ' sink+ cv cv-sink !  ' tell+ cv cv-tell !
@@ -185,6 +191,49 @@ T{ s" theorem t : (fun _ => 1) 2 = 1 := by rfl" refused
 \ A parse error: the parser's outcome, nothing converted.
 T{ s" theorem t : 1 = := by rfl" ' go >string-execute 2drop convert-counts -> outcome-invalid 0 0 0 }T
 
+\ The same name by the namespace and an open; a dotted name in the
+\ namespace; a constant whose argument count is not known.
+T{ s" namespace Foo open Foo theorem t : only = Sub.x := by rfl end Foo" conv
+   s" namespace Foo theorem t Foo.only Foo.Sub.x = := by by-rfl end t end Foo" t= -> true }T
+T{ s" open Foo Foo theorem t : only = 0 := by rfl" conv s" theorem t Foo.only 0 = := by by-rfl end t" t= -> true }T
+T{ s" theorem t (a : Nat) : Odd a = 0 := by rfl" conv
+   s" theorem t Nat explicit: a ' Odd a $ 0 = := by by-rfl end t" t= -> true }T
+\ Dot notation through an application and a parenthesis.
+T{ s" theorem t (l : List Nat) (m : (List Nat)) : l.length = m.length := by rfl" conv
+   s" theorem t Nat List explicit: l Nat List explicit: m l List.length m List.length = := by by-rfl end t"
+   t= -> true }T
+\ intro of _; a universe named twice, declared once.
+T{ s" theorem t {α : Sort u} {β : Sort u} : 1 = 1 := by intro _; intro x _" conv
+   s" theorem t universe u u Sort implicit: α u Sort implicit: β 1 1 = := by by-intro: _ by-intro[ x _ ] end t"
+   t= -> true }T
+T{ s" theorem t {α : Type} (h : α) : h.length = 0 := by rfl" refused
+   s" not converted: t: dot notation on a local whose type the text does not show (identifier h.length) at 1:31" t= -> true }T
+T{ s" theorem t (h : 1 = 1) : 1 = 1 := by have q := h; exact q.symm" refused
+   s" not converted: t: dot notation on a local whose type the text does not show (identifier q.symm) at 1:55" t= -> true }T
+T{ s" theorem t : 1 = 1 := by have q := Nat.sub_eq_of_eq_add; exact q.symm" refused
+   s" not converted: t: dot notation on a local whose type the text does not show (identifier q.symm) at 1:62" t= -> true }T
+\ A library whose answers disagree: a field the dot rule places but no
+\ constant; a constant with no binder count for @.
+T{ s" theorem t (h : 1 ≤ 1) : 1 = 1 := by exact h.ghost" refused
+   s" not converted: t: a name that is no constant (identifier h.ghost) at 1:42" t= -> true }T
+T{ s" theorem t : 1 = 1 := by exact @Half 1" refused
+   s" not converted: t: a name that is no constant (identifier Half) at 1:31" t= -> true }T
+T{ s" theorem t : 1 = 1 := by obtain ⟨x⟩ : 1 = 1" refused
+   s" not converted: t: a part missing (Lean.Parser.Tactic.obtain) at 1:24" t= -> true }T
+T{ s" theorem t (a : Nat) : 1 = 1 := by induction a with | zero => ?_ | succ k ih => rfl" refused
+   s" not converted: t: an alternative that is no tactic block (Lean.Parser.Term.syntheticHole) at 1:61" t= -> true }T
+\ A name longer than the names' room.
+create long-text 4200 chars allot
+: long ( -- c-addr u ) s" theorem t : " long-text swap move
+  long-text 12 + 4100 [char] x fill s"  = 0 := by rfl" long-text 4112 + swap move long-text 4126 ;
+T{ long refused s" not converted: t: a name too long" search nip nip -> true }T
+\ A theorem's name too long: the report cut at the names' room; the next
+\ theorem starts with all of it.
+: long-name ( -- c-addr u ) s" theorem " long-text swap move s" : zork = 0 := by rfl" long-text 4108 + swap move
+  long-text 8 + 4100 [char] y fill long-text 4128 ;
+T{ long-name go convert-counts told# @ -> outcome-ok 0 1 1 4096 2 - }T
+T{ s" theorem t : 0 = 0 := by rfl" conv s" theorem t 0 0 = := by by-rfl end t" t= -> true }T
+
 \ ---- 5. Every slab refusing in turn: the text, or the theorem not
 \ converted for the memory; never another text.
 create normal 2048 chars allot  variable normal#
@@ -193,10 +242,9 @@ s" theorem t {a b : Nat} (h : a ≤ b) {α : Type u} : ∀ x, x = h.trans h := b
 sample-run sunk normal sunk# @ move sunk# @ normal# !
 variable slab-under   variable fulls   variable bad
 : anew ( j slab -- ) dup slab-unit -rot dup slab-free slab-init drop ;
-: one-run ( j -- done? )
-  slab-under @ anew sample-run sunk sunk# @ normal normal# @ t= dup ?exit
-  told told# @ s" not converted: t: the memory ran out" search nip nip
-  if 1 fulls +! else 1 bad +! then ;
+: one-run ( j -- done? ) \ done when the run ran out of nothing
+  slab-under @ anew sample-run told told# @ s" not converted: t: the memory ran out" search nip nip
+  if 1 fulls +! false exit then sunk sunk# @ normal normal# @ t= 0= if 1 bad +! then true ;
 : slab-sweep ( slab -- fulls bad )
   dup slab-under ! slab-limit 0 fulls ! 0 bad ! -1 begin 1+ dup one-run until drop
   slab-under @ anew fulls @ bad @ ;
@@ -204,5 +252,18 @@ T{ cv-out slab-sweep -> 182 0 }T
 T{ cv-locals slab-sweep -> 5 0 }T
 T{ cv-argv slab-sweep -> 2 0 }T
 T{ cv-univs slab-sweep -> 1 0 }T
+
+\ ---- 6. Rows that are wrong (none of convert/forms.fs's): a token or a
+\ child written as a term, an unknown text or writer; a THROW other than
+\ a refusal passes on, the printer's settings put back.
+form: Lean.Parser.Tactic.decide 0
+T{ s" theorem t : 1 = 1 := by decide" refused
+   s" not converted: t: a token where a term is expected (token decide) at 1:24" t= -> true }T
+form: Lean.Parser.Term.byTactic by
+T{ s" theorem t : 1 = 1 := by exact (by rfl)" refused
+   s" not converted: t: a part the row does not write (Lean.Parser.Tactic.tacticSeq) at 1:34" t= -> true }T
+form: Lean.Parser.Tactic.omega 0z
+T{ s" theorem t : 1 = 1 := by omega" ' go catch nip nip lf-print-settings nip -> -2 0 }T
+T{ 0 s" nosuch" ' cv-writer-op catch nip nip nip -> -2 }T
 
 bye

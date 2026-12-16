@@ -11367,8 +11367,8 @@ quick = true
 [[fault]]
 id = "fe-priority-ignored"
 file = "src/front/elab-data.fs"
-old = '''  swap c" priority" ed-member ed-u32 ;'''
-new = '''  swap c" priority" ed-member ed-u32 nip 0 swap ;'''
+old = '''  ' ed-u32 , 0 ed-inst-priority , s" priority" counted,  0 ,'''
+new = '''  ' ed-u32 , 0 ed-inst-priority cell+ , s" priority" counted,  0 ,'''
 test = "$GFORTH tests/front/elab-data.fs"
 reason = "design 8.4: an instance's priority is kept as 0"
 
@@ -17733,8 +17733,8 @@ reason = "synthInstanceTypedMVarAndUnify skipped: a value that is not admissible
 [[fault]]
 id = "fe-elab-default-rank-unbounded"
 file = "src/front/elab-data.fs"
-old = '''  ed-dflt swap c" rank" ed-member ed-u32 ed-rank-most ['] ed-dflt-rank ed-put ;'''
-new = '''  ed-dflt swap c" rank" ed-member ed-u32 ['] ed-dflt-rank ed-put ;'''
+old = '''  ' ed-rank-u32 , 0 ed-dflt-rank , s" rank" counted,  0 ,'''
+new = '''  ' ed-u32 , 0 ed-dflt-rank , s" rank" counted,  0 ,'''
 test = "python3 tests/front/test_elab_data.py"
 reason = "s1-synth re-check M2': a default instance's rank of up to 2^32 - 1 is read, and getDefaultInstances then asks for a cell per rank (32 GiB)"
 

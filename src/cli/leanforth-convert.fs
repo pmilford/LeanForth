@@ -26,7 +26,8 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 is cv-arity
 :noname ( c-addr u -- n true | false ) cvl-decl if lfc-all true else false then ;
 is cv-arity-all
-: cvl-head ( e -- n ) lfc-head dup lfc-tag tag-const = if lfc-tier expr-a@ else drop -1 then ;
+: cvl-head ( e -- n ) lfc-head dup lfc-tag tag-const = if lfc-tier expr-a@ else drop -1
+  then ;
 : cvl-domain ( e -- n ) lfc-tier expr-a@ cvl-head ;
 : cvl-explicit? ( e -- flag ) lfc-tag tag-pi = ;
 : cvl-next ( e -- e' ) lfc-tier expr-b@ ;
@@ -36,13 +37,16 @@ is cv-arity-all
     if dup cvl-domain 3 pick = if drop nip true exit then swap 1+ swap then cvl-next
   repeat drop 2drop false ;
 :noname ( f-addr f-u t-addr t-u -- k true | false )
-  cvl-name >r cvl-decl if ck-stage staged-type@ r> swap cvl-place else r> drop false then ;
+  cvl-name >r cvl-decl if ck-stage staged-type@ r> swap cvl-place else r> drop false then
+    ;
 is cv-self
-: cvl-default? ( n -- flag ) dup s" optParam" cvl-name = swap s" autoParam" cvl-name = or ;
+: cvl-default? ( n -- flag ) dup s" optParam" cvl-name = swap s" autoParam" cvl-name = or
+  ;
 \ An explicit binder from the k-th on whose type is optParam or autoParam.
 : cvl-defaults ( k e -- flag )
   begin dup lfc-tier expr-pi? while dup cvl-explicit?
-    if over if swap 1- swap else dup cvl-domain cvl-default? if 2drop true exit then then then
+    if over if swap 1- swap else dup cvl-domain cvl-default? if 2drop true exit then then
+    then
     cvl-next repeat 2drop false ;
 :noname ( c-addr u k -- flag )
   >r cvl-decl if ck-stage staged-type@ r> swap cvl-defaults else r> drop false then ;
@@ -50,7 +54,8 @@ is cv-default?
 \ The text of tier name n (string parts only), built in convert's names.
 : cvl-spell ( n -- c-addr u )
   dup 0= if drop 0 0 exit then
-  dup lfc-tier name-tag@ tag-name-str <> if drop c" a name with a number part" cv-stop-here then
+  dup lfc-tier name-tag@ tag-name-str <> if drop c" a name with a number part"
+    cv-stop-here then
   dup lfc-tier name-prefix@ recurse cv-keep rot lfc-tier name-text@ cv-join ;
 :noname ( c-addr u -- c-addr' u' true | false )
   cvl-decl 0= if false exit then ck-stage staged-type@ lfc-tier expr-pi-end cvl-head
@@ -74,22 +79,29 @@ is cv-result
   cli-state opt-out @ if cli-state run-convert-fid @ close-file drop then ;
 : cli-converted ( outcome -- code ) \ the exit status
   dup ok? 0= if outcome>code exit then drop convert-counts
-  cli-state opt-decl @ if dup 0= if ." error: no theorem named " cli-state opt-decl 2@ type cr
-    2drop drop exit-malformed exit then then drop nip if exit-undecided else exit-accepted then ;
+  cli-state opt-decl @ if dup 0= if ." error: no theorem named " cli-state opt-decl 2@
+    type cr
+    2drop drop exit-malformed exit then then drop nip if exit-undecided else exit-accepted
+    then ;
 : cli-convert-text ( c-addr u -- code )
-  2dup utf8-valid? 0= if 2drop ." error: the Lean file is not UTF-8" cr exit-malformed exit then
-  cli-convert-sink dup ok? 0= if nip nip ." error: cannot write the text" cr outcome>code exit then
+  2dup utf8-valid? 0= if 2drop ." error: the Lean file is not UTF-8" cr exit-malformed
+    exit then
+  cli-convert-sink dup ok? 0= if nip nip ." error: cannot write the text" cr outcome>code
+    exit then
   drop ['] cli-convert-tell cv cv-tell ! cli-state opt-decl 2@ cv cv-decl 2!
   convert-text cli-convert-close cli-converted ;
 : cli-convert-file ( -- code )
   0 cli-file text-file-whole dup ok? 0= if nip nip cli-lean-unread exit then
   drop over >r cli-convert-text r> free drop ;
 : cli-convert-ready ( -- code ) \ the library read, the syntax data next
-  cli-convert-library dup ok? 0= if ." error: cannot read the library" cr outcome>code exit then
-  drop cli-syntax-file grammar-read dup ok? if drop cli-convert-file else cli-syntax-unread then
+  cli-convert-library dup ok? 0= if ." error: cannot read the library" cr outcome>code
+    exit then
+  drop cli-syntax-file grammar-read dup ok? if drop cli-convert-file else
+    cli-syntax-unread then
   grammar-free ;
 :noname ( -- code )
-  cli-syntax-file nip 0= if ." error: convert needs --syntax DATA" cr exit-malformed exit then
+  cli-syntax-file nip 0= if ." error: convert needs --syntax DATA" cr exit-malformed exit
+    then
   cli-library-file nip 0= cli-snapshot? 0= and
   if ." error: convert needs --env EXPORT or --snapshot SNAP" cr exit-malformed exit then
   cli-convert-ready ;

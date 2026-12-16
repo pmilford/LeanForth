@@ -65,6 +65,8 @@ BYTE_MODULES = {
         "the Lean-source parser reads a token's bytes (an escaped name's guillemet) and its primitives' spec letters",
     "src/syntax/grammar.fs": "the syntax data's reader reads its primitives' spec letters",
     "src/syntax/module.fs": "the parser's printer escapes token bytes and splits dotted namespace names",
+    "src/convert/convert.fs":
+        "the converter reads its rows' texts by bytes (a child's number, its suffix letter) and joins names with a dot",
     "src/lib/bytes.fs": "line reader and UTF-8 checks read and write text bytes",
     "src/lib/json.fs": "JSON tokenizer reads text bytes and decodes escapes in place",
     "src/lib/decimal.fs": "decimal digits are read character by character, so BASE never matters",

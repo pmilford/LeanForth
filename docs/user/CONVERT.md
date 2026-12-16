@@ -1,0 +1,116 @@
+# Converting Lean theorems to LeanForth text
+
+`bin/leanforth convert` reads a Lean source file and writes each of its
+theorems as LeanForth text (the natural form of
+[LANGUAGE_REFERENCE.md](LANGUAGE_REFERENCE.md)), which `bin/leanforth check`
+then checks against the library. It needs only Gforth and data files: the
+[syntax data](../programming/SYNTAX_DATA.md) of the library (Lean's grammar,
+written once by pinned Lean) and the library itself (its export or a
+snapshot). Neither Lean nor Python is needed to run it.
+
+```
+bin/leanforth convert FILE.lean --syntax SYNTAX.ndjson (--env EXPORT | --snapshot SNAP)
+                      [--elab-data ELAB] [-o FILE.lf] [--decl NAME]
+```
+
+- `--syntax`: the library's grammar (`scripts/export-syntax.sh OUT - Init` writes Init's);
+- `--env` or `--snapshot`: the library the theorems use, which names the constants
+  and counts their arguments, as `check` reads LeanForth text;
+- `-o FILE.lf`: the text goes there (else to standard output);
+- `--decl NAME`: only the theorem with that full name.
+
+## An example in three forms
+
+Mathematics: for natural numbers with a ≤ b, a + (b − a) = b.
+
+Lean (`tests/front/hand/add_sub_of_le.lean`, part):
+
+```lean
+theorem hand_add_sub_of_le {a b : Nat} (h : a ≤ b) : a + (b - a) = b := by
+  induction a with
+  | zero => simp
+  | succ a ih => ...
+```
+
+LeanForth, as `convert` writes it:
+
+```
+theorem hand_add_sub_of_le
+  Nat implicit: a Nat implicit: b
+  a b ≤ explicit: h
+  a b a - + b =
+:= by
+  a by-induction-with
+  | zero =>
+    by-simp
+  ...
+end hand_add_sub_of_le
+```
+
+The command and what it says, on one hand file (Init with its equation layer,
+as `make reference-hand-init` uses it):
+
+```
+$ bin/leanforth convert --syntax init.syntax.ndjson --snapshot init-eqns.lfsn \
+    --elab-data init-eqns.elab.ndjson tests/front/hand/le_sub_of_add_le.lean -o out.lf
+$ bin/leanforth check --snapshot init-eqns.lfsn --elab-data init-eqns.elab.ndjson out.lf
+hand_le_sub_of_add_le: accepted (checked in this run, uses results from the snapshot); axioms: propext
+```
+
+## How it converts
+
+Each Lean form (a syntax kind of the grammar) has one row in
+`src/convert/forms.fs`: which children are written, in LeanForth's order
+(operands first, the word after), and the LeanForth word; forms that need
+logic (binders, `have`, `intro`, `induction ... with`, `simp`) name a writer.
+A name is resolved as Lean's `resolveGlobalName` does (the namespaces around,
+innermost first, then the root and the `open` namespaces); dot notation on a
+local (`h.symm`) is placed as Lean's `addLValArg` places it, from the type the
+text gives the local.
+
+## What is not converted, and why
+
+A theorem the converter cannot write is never guessed: the output has a
+comment line in its place and standard error says why, the form and where:
+
+```
+\ not converted: hand_ofNat_max_zero: a name that is no local and no constant (identifier max) at 6:41
+```
+
+The other theorems of the file are still converted. Causes today: a form with
+no row (`decide`, `omega`, `calc`, `match`, `show`, `cases`, term-mode proofs,
+`fun _ =>`); a name Lean finds only through an alias (`export`) or decides by
+a `protected` mark, which the data does not hold (a short name two namespaces
+hold stops the theorem); dot notation on a local whose type the text does not
+write; an argument left out that has a default (`optParam`, `autoParam`); an
+option such as an attribute or `(config := ...)`.
+
+## Exit status
+
+0 every theorem converted; 2 some not converted; 3 memory ran out; 4 input it
+cannot read (no syntax data, no library, a file that is not UTF-8, a parse
+error) or `--decl` names no theorem.
+
+## Trust
+
+The converter is untrusted, like the parser. Only the kernel accepts a proof:
+`check` checks the converted text. A converted text that `check` accepts with
+another term than Lean's would be a converter bug; a refusal is always
+allowed.
+
+## Measured
+
+`make reference-convert-hand` (2026-12-16): of the six hand-translated proofs
+of `tests/front/hand/`, four convert, and each is accepted by `check` with
+pinned Lean's statement and term node for node; each one's wrong twin converts
+and is refused by both Lean and LeanForth. Two are refused for their stated
+reasons (`max`, an alias; dot notation on a local bound by `∃` with no type
+written). The measure on Init's theorems (`make reference-convert-init`) is not
+built yet.
+
+## Tests
+
+`make test-convert` (the rows and writers on Init's grammar with a stub
+library, every refusal, each slab refused in turn, the command's exit codes
+and the library's answers on Init slices); planted faults in
+`tests/mutants/faults.d/fconv-1b.toml`.

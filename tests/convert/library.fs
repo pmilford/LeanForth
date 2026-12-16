@@ -29,6 +29,9 @@ T{ s" Nat.add_comm" cv-result >r s" Eq" t= r> -> true true }T
 \ Eq.mpr's conclusion is a bound variable: no head.
 T{ s" Eq.mpr" cv-result s" zork" cv-result -> false false }T
 T{ s" Nat.add_comm" 0 cv-default? s" zork" 0 cv-default? -> false false }T
+\ A name with a number part is no LeanForth word: the theorem stops.
+T{ s" _private.Init.Data.Nat.Basic.0.Nat.add_comm.match_1_1" cvl-name
+   ' cvl-spell catch nip -> 4711 }T
 lfc-library-close
 \ List.merge (xs ys : List α) (le : α → α → Bool := by exact ...): a
 \ default from its third explicit binder on.
@@ -74,7 +77,15 @@ T{ add-comm put set-options s" tests/convert/no-such.ndjson" cli-state opt-env 2
    ' cli-convert-run quiet 0= -> false }T
 T{ add-comm put set-options s" tests/convert/no-such/x.lf" cli-state opt-out 2! ' cli-convert-run quiet
    0= -> false }T
+\ From a snapshot of the library in place of its export.
+s" convert-a.lfsnap" scratch-file 2constant snap-file
+T{ 20000000 ck-start slice true ck-load ok? -> true }T
+T{ ck-check snap-file s" {}" ck-snapshot-save ok? -> true }T
+ck-release
+T{ add-comm put set-options 0 0 cli-state opt-env 2! snap-file cli-state opt-snapshot 2!
+   ' cli-convert-run quiet -> 0 }T
 \ The command line's options: -o and --decl each take the next argument.
 T{ cli-options s" -o" ' cli-out-option quiet cli-state opt-out @ -> 0 }T
+T{ cli-options s" --decl" ' cli-decl-option quiet cli-state opt-decl @ -> 0 }T
 
 bye

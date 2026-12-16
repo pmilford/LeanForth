@@ -81,16 +81,16 @@ reason = "a full slab or a failed lookup refuses the data without its error code
 [[fault]]
 id = "rd-ed-class-at-name"
 file = "src/front/elab-data.fs"
-old = ''': ed-class-at ( value addr -- addr d outcome ) swap c" class" ed-member ed-a-class ;'''
-new = ''': ed-class-at ( value addr -- addr d outcome ) swap c" name" ed-member ed-a-class ;'''
+old = '''  ' ed-a-class , 0 ed-inst-class , s" class" counted,'''
+new = '''  ' ed-a-class , 0 ed-inst-class , s" name" counted,'''
 test = "python3 tests/front/test_elab_data.py"
 reason = "an instance's class is read from its own name"
 
 [[fault]]
 id = "rd-ed-params-at-discriminants"
 file = "src/front/elab-data.fs"
-old = ''': ed-params-at ( value addr -- addr u outcome ) swap c" num_params" ed-member ed-u32 ;'''
-new = ''': ed-params-at ( value addr -- addr u outcome ) swap c" num_discrs" ed-member ed-u32 ;'''
+old = '''  ' ed-u32 , 0 ed-match-params , s" num_params" counted,'''
+new = '''  ' ed-u32 , 0 ed-match-params , s" num_discrs" counted,'''
 test = "python3 tests/front/test_elab_data.py"
 reason = "a matcher's and a projection's parameter count is read from another member"
 

@@ -65,7 +65,7 @@ end-structure
 /cv context-record: cv
 1 chars context-slab: cv-out      \ the theorem's text until it is whole
 4 cells context-slab: cv-locals   \ c-addr u type value: each local, the newest last
-1 cells context-slab: cv-argv     \ an application's arguments: trees, or invert of a local
+1 cells context-slab: cv-argv     \ an application's arguments: trees, or a local inverted
 
 \ ---- Stopping the theorem, at stx, for why (a counted text).
 4711 constant cv-throw
@@ -91,8 +91,8 @@ end-structure
 : cv-atom? ( stx -- flag ) stx-kind stx-atom = ;
 : cv-ident? ( stx -- flag ) dup if stx-kind stx-ident = then ;
 : cv-null? ( stx -- flag ) dup if stx-kind sk-null = then ;
-: cv-kind? ( stx c-addr u -- flag )
-  rot dup cv-node? if cv-kind compare 0= else drop 2drop false then ;
+: cv-kind? ( stx c-addr u -- flag ) \ 0, an atom or an identifier: no kind's text
+  rot ?dup if stx-kind gr-text else 0 0 then compare 0= ;
 : cv-absent? ( stx -- flag ) \ missing, or a node of absent parts only
   dup 0= if drop true exit then dup stx-kind stx-missing = if drop true exit then
   dup cv-node? 0= if drop false exit then
@@ -145,7 +145,8 @@ end-structure
 : cv-top ( -- addr ) cv cv-names cv-names-at + ;
 : cv-keep ( c-addr u -- c-addr u ) dup cv cv-names-used +! ;
 : cv-join ( p-addr p-u t-addr t-u -- c-addr u ) \ P.T (T alone for an empty P)
-  2over nip over + 1+ cv-names-at + cv-names-most > if c" a name too long" cv-stop-here then
+  2over nip over + 1+ cv-names-at + cv-names-most >
+    if c" a name too long" cv-stop-here then
   2swap dup >r cv-top swap move r@ if [char] . cv-top r@ + c! r> 1+ else r> then
   >r cv-top r@ + swap dup >r move r> r> + cv-top swap ;
 : cv-const? ( c-addr u -- flag ) cv-arity dup if nip then ;
@@ -158,8 +159,9 @@ end-structure
 \ candidates stop the theorem. Aliases (export) are not in the data either.
 : cv-offer ( t-addr t-u p-addr p-u -- t-addr t-u )
   2over cv-join 2dup cv-const? 0= if 2drop exit then
-  cv cv-cand? @ if cv cv-cand 2@ compare if c" a name with several meanings" cv-stop-here
-    then exit then
+  cv cv-cand? @ if cv cv-cand 2@ compare
+    if c" a name with several meanings" cv-stop-here then
+    exit then
   cv-keep cv cv-cand 2! true cv cv-cand? ! ;
 : cv-namespaces ( t-addr t-u -- t-addr t-u )
   parse-namespace begin dup while 2dup 2>r cv-offer 2r> gr-parent 0= if 0 0 then
@@ -178,13 +180,14 @@ end-structure
 \ n explicit arguments and m given: the first n before its name and the
 \ rest each with $ when m >= n; else ' NAME and each with $, unless an
 \ argument left out has a default (Lean fills it; refused).
-: cv-arg ( v -- ) dup 0< if invert cv-local-ref else cv-write then ;
+: cv-arg ( v -- ) dup 0< if invert cv-local-ref exit then cv-write ;
 : cv-args ( from to -- ) swap ?do i cv-argv slab-at @ cv-arg loop ;
 : cv-args$ ( from to -- ) swap ?do i cv-argv slab-at @ cv-arg s" $" cv-word loop ;
 : cv-push-arg ( v -- ) cv-argv slab-push cv-room ;
 : cv-count ( mark -- m ) cv-argv slab-count swap - ;
 : cv-insert ( v at -- ) \ v at index at, the later arguments one on
-  dup cv-argv slab-count > if c" dot notation placing past the arguments" cv-stop-here then
+  dup cv-argv slab-count >
+    if c" dot notation placing past the arguments" cv-stop-here then
   0 cv-push-arg dup cv-argv slab-at dup cell+ cv-argv slab-count 1- 3 pick - cells move
   cv-argv slab-at ! ;
 : cv-unapplied ( mark c-addr u -- ) cv-tick cv-argv slab-count cv-args$ ;
@@ -199,12 +202,14 @@ end-structure
 \ @NAME: every binder given, as Lean's explicit application.
 : cv-explicit-call ( mark c-addr u -- )
   2dup cv-arity-all 0= if c" a name that is no constant" cv-stop-here then
-  3 pick cv-count <> if c" @ with another count of arguments than binders" cv-stop-here then
+  3 pick cv-count <>
+    if c" @ with another count of arguments than binders" cv-stop-here then
   rot cv-argv slab-count cv-args s" @" 2swap cv-pair ;
 \ The constant heading a type as written: a name, an application, a
 \ parenthesis or a notation of cv-heads; a local type variable has none.
 : cv-type-head ( stx -- c-addr u true | false )
-  dup cv-ident? if cv-text 2dup cv-find-local if drop 2drop false else cv-resolve then exit then
+  dup cv-ident? if cv-text 2dup cv-find-local if drop 2drop false else cv-resolve then
+    exit then
   dup s" Lean.Parser.Term.app" cv-kind? if 0 stx-arg recurse exit then
   dup s" Lean.Parser.Term.paren" cv-kind? if 1 stx-arg recurse exit then
   dup cv-node? 0= if drop false exit then
@@ -212,16 +217,18 @@ end-structure
 : cv-split ( c-addr u -- c-addr u' r-addr r-u ) \ the first part, the rest after its dot
   2dup [char] . byte-scan dup 0= if 2drop 0 0 exit then rot over - -rot 1 /string ;
 \ An untyped have's value applied to as many arguments as it takes
-\ explicitly: the head of the constant's conclusion.
+\ explicitly: the head of the constant's conclusion (cv-global's name is
+\ a constant, so its count is known).
 : cv-value-head ( i -- c-addr u true | false )
   cv-local-value dup s" Lean.Parser.Term.app" cv-kind?
   if dup 1 stx-get cv-parts swap 0 stx-get else 0 swap then
   dup cv-ident? 0= if 2drop false exit then
   cv-text 2dup cv-split 2drop cv-find-local if drop 2drop drop false exit then
-  cv-global 2dup cv-arity 0= if 2drop drop false exit then 3 roll = if cv-result else 2drop false then ;
+  cv-global 2dup cv-arity drop 3 roll = if cv-result else 2drop false then ;
 : cv-dot-head ( i -- c-addr u ) \ kept
   dup cv-local-type ?dup if nip cv-type-head else cv-value-head then
-  0= if c" dot notation on a local whose type the text does not show" cv-stop-here then cv-keep ;
+  0= if c" dot notation on a local whose type the text does not show" cv-stop-here then
+    cv-keep ;
 \ x.f with x local i and the arguments from mark: C.f for x's type's head
 \ C, x at the place of C.f's first explicit binder of type C.
 : cv-dot ( mark f-addr f-u i -- )
@@ -230,14 +237,16 @@ end-structure
   0= if c" dot notation Lean's rule places nowhere" cv-stop-here then
   3 pick + r> invert swap cv-insert cv-call ;
 : cv-local-call ( mark i -- )
-  over cv-count if cv-local-name cv-tick cv-argv slab-count cv-args$ else nip cv-local-ref then ;
+  over cv-count if cv-local-name cv-tick cv-argv slab-count cv-args$ else nip cv-local-ref
+    then ;
 : cv-ident-call ( mark ident -- )
   dup cv cv-here ! cv-text cv-split 2swap cv-find-local
   if over if cv-dot else nip nip cv-local-call then exit then
   2drop cv cv-here @ cv-text cv-global cv-keep cv-call ;
 \ A name as a term; as a tactic's whole term, a name alone is ticked.
 : cv-ident ( ident -- )
-  cv-names-at >r cv-argv slab-count dup >r swap cv-ident-call r> cv-argv slab-cut r> cv-names-back ;
+  cv-names-at >r cv-argv slab-count dup >r swap cv-ident-call r> cv-argv slab-cut r>
+    cv-names-back ;
 : cv-whole ( stx -- )
   dup cv-ident? 0= if cv-write exit then
   dup cv-text cv-split 2swap cv-find-local
@@ -259,8 +268,10 @@ end-structure
 : cv-hyp ( stx -- ) cv-name cv-word ;
 : cv-step ( node m -- node' ) \ a list on the way must have one part
   over 0= if drop exit then
-  over cv-null? if over cv-parts 1 > if 2drop c" several parts where one is taken" cv-stop-here
-  then then stx-get ;
+  over cv-null? if over cv-parts 1 > if 2drop c" several parts where one is taken"
+    cv-stop-here then
+  then stx-get ;
+: cv-bad-text ( -- ) true abort" convert: a row's text it cannot read" ;
 : cv-suffix ( stx child c-addr u -- stx )
   dup 0= if 2drop cv-write exit then
   over c@ case
@@ -271,7 +282,7 @@ end-structure
     [char] # of 2drop ['] cv-hyp cv-each endof
     [char] = of 1 /string rot cv-absent? if 2drop else cv-word then endof
     [char] / of 1 /string cv-number 2>r cv-step 2r> recurse endof
-    true abort" convert: a row's text it cannot read"
+    cv-bad-text
   endcase ;
 : cv-child-op ( stx c-addr u -- stx )
   cv-number rot dup cv-seen! >r 2 pick r> stx-get -rot cv-suffix ;
@@ -296,13 +307,15 @@ end-structure
   dup cv-ident? if cv-ident exit then
   dup cv-atom? if c" a token where a term is expected" cv-stop then
   dup cv-null? if ['] cv-write cv-each exit then
-  dup cv-kind cv-forms name-table-find ?dup 0= if c" a form with no row" cv-stop then cv-row ;
+  dup cv-kind cv-forms name-table-find ?dup 0= if c" a form with no row" cv-stop then
+    cv-row ;
 is cv-write
 
 \ ---- Rows and writers: form: KIND TEXTS (to the end of the line),
 \ writer: NAME ( xt -- ) and head: KIND NAME.
 : form: ( "kind" "texts" -- ) parse-name cv-forms name-entry align texts+ texts-end ;
 : writer: ( xt "name" -- ) parse-name cv-writers name-entry align , ;
-: head: ( "kind" "name" -- ) parse-name cv-heads name-entry align parse-name counted, align ;
+: head: ( "kind" "name" -- ) parse-name cv-heads name-entry align parse-name counted,
+  align ;
 
 base !   \ the BASE this file was loaded with

@@ -1,0 +1,109 @@
+# Planted faults of the converter (converter slice 1b: src/convert/convert.fs,
+# src/convert/forms.fs, src/cli/leanforth-convert.fs and the opens of
+# src/syntax/module.fs), read with faults.toml as one list (scripts/mutants.py).
+# Each turns a converted text into another one, or a refusal into a text: the
+# unit tests of tests/convert/ must catch it.
+
+[[fault]]
+id = "fconv-apply-short"
+file = "src/convert/convert.fs"
+old = '''  dup 0< if drop cv-unapplied exit then 3 pick cv-count over < if cv-short exit then'''
+new = '''  dup 0< if drop cv-unapplied exit then 3 pick cv-count over 1+ < if cv-short exit then'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1b: a constant given exactly its explicit arguments written unapplied (' NAME a $), another term once read"
+
+[[fault]]
+id = "fconv-several-meanings"
+file = "src/convert/convert.fs"
+old = '''  cv cv-cand? @ if cv cv-cand 2@ compare if c" a name with several meanings" cv-stop-here then'''
+new = '''  cv cv-cand? @ if cv cv-cand 2@ compare if then'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1b: a short name two namespaces hold taken as the first (Lean's protected mark may choose the other: a guess)"
+
+[[fault]]
+id = "fconv-dot-place"
+file = "src/convert/convert.fs"
+old = '''  3 pick + r> invert swap cv-insert cv-call ;'''
+new = '''  3 pick + 1+ r> invert swap cv-insert cv-call ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1b: dot notation's local one place after Lean's addLValArg puts it"
+
+[[fault]]
+id = "fconv-plain-arrow"
+file = "src/convert/convert.fs"
+old = '''  swap s" Lean.Parser.Term.depArrow" cv-kind? or 0= ;'''
+new = '''  swap s" Lean.Parser.Term.depArrow" cv-kind? or drop true ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1b: a local function written plain, so the reader applies it to the arguments after it"
+
+[[fault]]
+id = "fconv-default-left-out"
+file = "src/convert/convert.fs"
+old = '''  if c" an argument left out that has a default" cv-stop-here then cv-unapplied ;'''
+new = '''  drop cv-unapplied ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1b: an argument with a default left out written unapplied, where Lean fills the default"
+
+[[fault]]
+id = "fconv-options-ignored"
+file = "src/convert/convert.fs"
+old = '''  dup cv-absent? if drop exit then dup cv-null? if cv-opt then c" an option" cv-stop ;'''
+new = '''  drop ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1b: an attribute, configuration or using clause dropped instead of stopping the theorem"
+
+[[fault]]
+id = "fconv-closers-short"
+file = "src/convert/forms.fs"
+old = '''  rot dup >r cv-mark swap - 0 ?do 2dup cv-word loop 2drop r> cv-unmark ;'''
+new = '''  rot dup >r cv-mark swap - 1- 0 max 0 ?do 2dup cv-word loop 2drop r> cv-unmark ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1b: one closer fewer than the locals a binder bound"
+
+[[fault]]
+id = "fconv-mem-order"
+file = "src/convert/forms.fs"
+old = '''form: «term_∈_» 2 0 Membership.mem'''
+new = '''form: «term_∈_» 0 2 Membership.mem'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1b: a ∈ s written with the element first (Lean's binop macro: Membership.mem s a, the collection first)"
+
+[[fault]]
+id = "fconv-rw-backwards-first"
+file = "src/convert/forms.fs"
+old = '''form: Lean.Parser.Tactic.rwRule 1! 0=<-'''
+new = '''form: Lean.Parser.Tactic.rwRule 0=<- 1!'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1b: <- before its rule, where LeanForth's by-rw[ reads it after"
+
+[[fault]]
+id = "fconv-refusal-rethrown"
+file = "src/convert/forms.fs"
+old = '''  0 cv-names-back dup ['] cv-convert catch ?dup if dup cv-throw <> if throw then 2drop cv-refusal else drop then ;'''
+new = '''  0 cv-names-back dup ['] cv-convert catch ?dup if drop 2drop cv-refusal else drop then ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1b: any THROW taken for a refusal, a fault reported as a theorem not converted"
+
+[[fault]]
+id = "fconv-place-implicit"
+file = "src/cli/leanforth-convert.fs"
+old = '''    if dup cvl-domain 3 pick = if drop nip true exit then swap 1+ swap then cvl-next'''
+new = '''    if dup cvl-domain 3 pick = if drop nip true exit then then swap 1+ swap cvl-next'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1b: dot notation's place counted over implicit binders too (addLValArg counts the explicit ones)"
+
+[[fault]]
+id = "fconv-exit-code"
+file = "src/cli/leanforth-convert.fs"
+old = '''    2drop drop exit-malformed exit then then drop nip if exit-undecided else exit-accepted'''
+new = '''    2drop drop exit-malformed exit then then drop nip if exit-accepted else exit-accepted'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1b: exit 0 when a theorem was not converted"
+
+[[fault]]
+id = "fconv-opens-lost"
+file = "src/syntax/module.fs"
+old = '''  dup md-name md-open-texts slab-2push ?stop'''
+new = '''  dup md-name 2drop'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1b: open forgotten, so a name only an open namespace holds is not found"

@@ -109,6 +109,8 @@ The output first lists the slice's library declarations, then yours. A `sorryAx`
 
 **Parse a Lean file:** `bin/leanforth parse FILE.lean --syntax init.syntax.ndjson` prints Lean's syntax tree of each theorem, node for node as pinned Lean's parser builds it, from a grammar data file pinned Lean writes once (`scripts/export-syntax.sh`); on 2026-12-15 it matched Lean on all 9,089 theorem commands of its Init measure. It checks nothing; see [PARSE.md](docs/user/PARSE.md).
 
+**Convert a Lean file to LeanForth text:** `bin/leanforth convert FILE.lean --syntax init.syntax.ndjson --env init.ndjson -o FILE.lf` writes each theorem as LeanForth text that `bin/leanforth check` then checks; a theorem it cannot write yet is a comment saying why. On 2026-12-16, four of the six hand-translated proofs of `tests/front/hand/` converted and were accepted with pinned Lean's terms; see [CONVERT.md](docs/user/CONVERT.md).
+
 ## Where to go next
 
 - [docs/README.md](docs/README.md): every document, by folder and audience.
