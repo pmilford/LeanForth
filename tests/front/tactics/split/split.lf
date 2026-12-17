@@ -106,3 +106,60 @@ theorem sp_over
   by-next =>  ' hg ' a $ by-exact  by-end
   by-next =>  ' hg ' b $ by-exact  by-end
 end sp_over
+\ dsimp after split (re-check review H1): split's own run (neutralConfig
+\ and its discharger) leaves no mode behind, so a later dsimp reduces the
+\ projection (a, b).1 as Lean's does: a = a, closed by Eq.refl a.
+\ Lean: theorem sp_dsimp (p : Prop) [Decidable p] (a b : Nat) :
+\           (if p then (a, b).1 + 0 else a) = a := by
+\         split
+\         next => dsimp only [Nat.add_zero]
+\         next => rfl
+theorem sp_dsimp
+  Prop explicit: p  p Decidable instance: inst  Nat explicit: a  Nat explicit: b
+  p  ' Prod.fst ' Prod.mk a $ b $ $ 0 +  a ite  a =
+:= by
+  by-split
+  by-next =>  by-dsimp-only[ ' Nat.add_zero ]  by-end
+  by-next =>  by-rfl  by-end
+end sp_dsimp
+\ The same, the target left open: dsimp makes progress ((a, b).1 = b
+\ becomes a = b), where split's leftover mode had it make none (514).
+\ Lean: theorem sp_dsimp_hyp (p : Prop) [Decidable p] (a b : Nat) (h : a = b) :
+\           (if p then (a, b).1 else b) = b := by
+\         split
+\         next => dsimp only; exact h
+\         next => rfl
+theorem sp_dsimp_hyp
+  Prop explicit: p  p Decidable instance: inst  Nat explicit: a  Nat explicit: b
+  a b = explicit: h
+  p  ' Prod.fst ' Prod.mk a $ b $ $  b ite  b =
+:= by
+  by-split
+  by-next =>  by-dsimp-only[ ]  ' h by-exact  by-end
+  by-next =>  by-rfl  by-end
+end sp_dsimp_hyp
+\ A ∀'s domain is searched before its body (findSplit?'s visit,
+\ SplitIf.lean:73; re-check review M1): p's if-then-else, in the
+\ premise, splits first, then q's after intro.
+\ Lean: theorem sp_domain (p : Prop) [Decidable p] (q : Prop) [Decidable q] (a : Nat) :
+\           (if p then a else a) = a → (if q then a else a) = a := by
+\         split <;> intro _ <;> split <;> rfl
+theorem sp_domain
+  Prop explicit: p  p Decidable instance: ip  Prop explicit: q  q Decidable instance: iq
+  Nat explicit: a
+  p a a ite a =  q a a ite a =  →
+:= by
+  by-split <;> by-intro: _ <;> by-split <;> by-rfl
+end sp_domain
+\ The discharger takes the newest hypothesis that fits (findDeclRevM?;
+\ re-check review M2): in the isTrue goal both hp and split's own h : p
+\ fit, and h, the newer, is the proof of p.
+\ Lean: theorem sp_newest (p : Prop) [Decidable p] (a : Nat) (hp : p) :
+\           (if p then a else a) = a := by
+\         split <;> rfl
+theorem sp_newest
+  Prop explicit: p  p Decidable instance: inst  Nat explicit: a  p explicit: hp
+  p a a ite a =
+:= by
+  by-split <;> by-rfl
+end sp_newest

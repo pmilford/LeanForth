@@ -13,7 +13,8 @@
 \ node into walk-node and calls the visitor ( walk -- outcome ), which reads
 \ that node and pushes its children. It stops at the first outcome that is
 \ not ok, with exhausted when fuel reaches zero, full when the work stack
-\ has no room for a push, or ok when the stack empties. Room for a push is
+\ has no room for a push, or ok when the stack empties (a search that has
+\ found its node empties it with walk-drain). Room for a push is
 \ checked where the push happens, independently of fuel: a visit that took
 \ the last unit of fuel and then finds no room for a child is full, not
 \ exhausted (ADR 0008). A root that cannot be pushed means a corrupted
@@ -158,6 +159,10 @@ max-n 1 cells / constant walk-most-cells
 : walk-children-at ( first second context walk -- outcome )
   >r rot r@ walk-context @ r@ walk-push-pair
   if r> walk-pair-outcome else 2drop r> drop outcome-full then ;
+\ A search's stop: a visitor that found what it looks for (and keeps it
+\ itself) empties the work stack, so the walk ends ok after this visit,
+\ its fuel as that visit left it. Any walk, paired or not.
+: walk-drain ( walk -- outcome ) 0 swap walk-pending ! outcome-ok ;
 : walk-child? ( index walk -- flag ) walk-node @ index? ;
 : walk-child ( index walk -- outcome )
   2dup walk-child? if walk-push-outcome else 2drop outcome-invalid then ;

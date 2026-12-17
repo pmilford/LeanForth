@@ -37,6 +37,21 @@ theorem sp_over (g : Nat → Nat) (n a b : Nat) (hg : ∀ x, g x = 1) :
   split
   next => exact hg a
   next => exact hg b
+theorem sp_dsimp (p : Prop) [Decidable p] (a b : Nat) :
+    (if p then (a, b).1 + 0 else a) = a := by
+  split
+  next => dsimp only [Nat.add_zero]
+  next => rfl
+theorem sp_dsimp_hyp (p : Prop) [Decidable p] (a b : Nat) (h : a = b) :
+    (if p then (a, b).1 else b) = b := by
+  split
+  next => dsimp only; exact h
+  next => rfl
+theorem sp_domain (p : Prop) [Decidable p] (q : Prop) [Decidable q] (a : Nat) :
+    (if p then a else a) = a → (if q then a else a) = a := by
+  split <;> intro _ <;> split <;> rfl
+theorem sp_newest (p : Prop) [Decidable p] (a : Nat) (hp : p) : (if p then a else a) = a := by
+  split <;> rfl
 def pl (l : Level) : String := match l.toNat with
   | some n => toString n
   | none => "?l"
@@ -59,5 +74,6 @@ def dump (n : Name) : MetaM Unit := do
   IO.println s!"{n} value {← sx i.value}"
 
 #eval do
-  for n in [``sp_ite, ``sp_dite, ``sp_nested, ``sp_notnot, ``sp_at, ``sp_then, ``sp_over] do
+  for n in [``sp_ite, ``sp_dite, ``sp_nested, ``sp_notnot, ``sp_at, ``sp_then, ``sp_over,
+            ``sp_dsimp, ``sp_dsimp_hyp, ``sp_domain, ``sp_newest] do
     dump n

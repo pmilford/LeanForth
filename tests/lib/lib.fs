@@ -540,6 +540,18 @@ T{ 5 ' fib-visit w2 walk-run -> outcome-exhausted }T
 100 w2 walk-budget drop
 T{ 5 ' fib-visit w2 ' walk-run rs-checked w2 walk-fuel @ -> outcome-ok 85 }T
 T{ 0 w2 walk-budget drop 5 ' fib-visit w2 walk-run -> outcome-exhausted }T
+\ walk-drain: a search that stops at node 3, its first visit of 3 (root 5
+\ visits 5, then 3, n-2 first), with 4 still pending: ok, the stack empty,
+\ two visits spent and no more; the visitor kept the stack balanced.
+: drain-at-3 ( walk -- outcome )
+  dup walk-node @ 3 = if walk-drain exit then fib-visit ;
+100 w2 walk-budget drop
+T{ 5 ' drain-at-3 w2 walk-run w2 walk-pending @ w2 walk-fuel @ -> outcome-ok 0 98 }T
+T{ 100 w2 walk-budget drop 5 ' drain-at-3 w2 ' walk-run rs-checked -> outcome-ok }T
+\ Paired too: a paired walk's stack emptied, whatever its width.
+T{ 4 walk2: wd2 -> }T
+T{ 7 9 wd2 walk-push-pair 1 2 wd2 walk-push-pair wd2 walk-drain wd2 walk-pending @
+   -> true true outcome-ok 0 }T
 \ Out of room rather than fuel: a work stack of two items cannot hold the
 \ pending children, which is full, with fuel left.
 T{ 2 walk: w3 -> }T

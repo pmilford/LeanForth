@@ -34,6 +34,9 @@
 {"tactic_steps":{"axioms":[],"cut":false,"declaration":"uf_eq_def","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
 {"goal_before":"n : Nat\n⊢ Int.natAbs (Int.ofNat n) = n","goals_after":["n : Nat\n⊢ n = n"],"parent":0,"source":"160:16","step":1,"tactic":"unfold","word":"by-unfold"}
 {"goal_before":"n : Nat\n⊢ n = n","goals_after":[],"parent":0,"source":"161:3","step":2,"tactic":"rfl","word":"by-rfl"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"uf_dsimp","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"n : Nat\n⊢ Nat.pred (Nat.succ n) = Int.natAbs (Int.ofNat n)","goals_after":["n : Nat\n⊢ Nat.pred (Nat.succ n) = n"],"parent":0,"source":"175:16","step":1,"tactic":"unfold","word":"by-unfold"}
+{"goal_before":"n : Nat\n⊢ Nat.pred (Nat.succ n) = n","goals_after":[],"parent":0,"source":"176:3","step":2,"tactic":"dsimp","word":"by-dsimp-only["}
 {"tactic_steps":{"axioms":[],"cut":false,"declaration":"uf2h","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
 {"goal_before":"n m : Nat\nh : Nat.add n Nat.zero = m\nk : Nat.add m Nat.zero = n\n⊢ n = m","goals_after":["n m : Nat\nh : n = m\nk : m = n\n⊢ n = m"],"parent":0,"source":"18:13","step":1,"tactic":"unfold","word":"by-unfold"}
 {"goal_before":"n m : Nat\nh : n = m\nk : m = n\n⊢ n = m","goals_after":[],"parent":0,"source":"19:7","step":2,"tactic":"exact","word":"by-exact"}

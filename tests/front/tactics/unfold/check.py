@@ -16,7 +16,7 @@ D = "tests/front/tactics/unfold/"
 ENV = tactic_check.Env("tests/front/eqns-slice.ndjson", "tests/front/eqns-slice.elab.ndjson",
                        "eqns-dump")
 FILES = [(D + "unfold.lf", ["dbl", "tpl", "uf_target", "uf_at", "uf_two", "uf_lib", "uf_intro", "uf_rec",
-                            "uf_rec_at", "uf_let", "uf_let_at", "uf_eq_def"]),
+                            "uf_rec_at", "uf_let", "uf_let_at", "uf_eq_def", "uf_dsimp"]),
          # The helper counter after realizations (review simp-family-2 B4): each helper is
          # checked and dumped like a theorem, its name equal to Lean's.
          (D + "counter.lf", ["uf2h", "cnt2h._simp_1_2=propext", "cnt2h=propext",

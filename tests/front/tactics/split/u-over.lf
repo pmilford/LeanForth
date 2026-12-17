@@ -1,0 +1,10 @@
+\ Not supported yet (99): an if-then-else applied to one more argument
+\ (re-check review L2): a step split needs for it is not ported yet;
+\ split-wrong.lean's u_over, which Lean accepts.
+theorem u_over
+  Prop explicit: p  p Decidable instance: ip  Prop explicit: q  q Decidable instance: iq
+  Nat Nat → explicit: f  Nat Nat → explicit: g  Nat explicit: a
+  p ' f ' g ite  q a a ite  $  p ' f ' g ite  a $  =
+:= by
+  by-split <;> by-split <;> by-rfl
+end u_over

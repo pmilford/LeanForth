@@ -136,14 +136,15 @@ lf-walk-room context-walk: msp-walk
   dup lf-let? if dup lf-let-body swap lf-let-value msp-push2 exit then msp-child ;
 : msp-proof? ( e -- flag ) dup lf-closed! if lf-is-proof! else drop false then ;
 : msp-visit ( walk -- outcome )
-  walk-node @ dup msp-candidate if msp-hit ! drop outcome-rejected exit then
+  walk-node @ dup msp-candidate if msp-hit ! drop msp-walk walk-drain exit then
   dup msp-proof? if drop outcome-ok exit then msp-children ;
-\ find?: one walk, the found candidate's outcome rejected (its stop).
+\ find?: one walk, stopped at the first candidate (walk-drain), which
+\ msp-hit keeps; none found leaves it 0.
 : msp-ran ( outcome -- c true | false )
-  msp-walk walk-fuel @ lf-meta-budget!
-  dup outcome-rejected = if drop msp-hit @ true exit then lf-must false ;
+  msp-walk walk-fuel @ lf-meta-budget! lf-must msp-hit @ ?dup 0<> ;
 : msp-find ( e -- c true | false )
-  lf-meta-budget msp-walk walk-budget drop ['] msp-visit msp-walk walk-run msp-ran ;
+  lf-meta-budget msp-walk walk-budget drop 0 msp-hit !
+  ['] msp-visit msp-walk walk-run msp-ran ;
 \ go: the innermost if-then-else of the conditions.
 : msp-nested ( c -- c' ) begin dup 5 1 lf-term-arg msp-find while nip repeat ;
 : lf-split-find ( e -- c true | false )

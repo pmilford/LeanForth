@@ -160,3 +160,18 @@ theorem uf_eq_def
   ' Int.natAbs by-unfold
   by-rfl
 end uf_eq_def
+
+\ dsimp after unfold (re-check review H1's probe): Meta.unfold's own run
+\ (neutralConfig) leaves no mode behind, so dsimp only [Nat.pred] unfolds
+\ Nat.pred and reduces its match as Lean's does: n = n, closed by
+\ Eq.refl n (it made no progress before the fix: 514).
+\ Lean: theorem uf_dsimp (n : Nat) : Nat.pred (Nat.succ n) = Int.natAbs (Int.ofNat n) := by
+\         unfold Int.natAbs
+\         dsimp only [Nat.pred]
+theorem uf_dsimp
+  Nat explicit: n
+  ' Nat.pred ' Nat.succ n $ $  ' Int.natAbs ' Int.ofNat n $ $ =
+:= by
+  ' Int.natAbs by-unfold
+  by-dsimp-only[ ' Nat.pred ]
+end uf_dsimp

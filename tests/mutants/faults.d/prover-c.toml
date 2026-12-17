@@ -121,3 +121,44 @@ old = ''': lf-closed! ( e -- flag ) lf-meta-loose lf-must 0= ;'''
 new = ''': lf-closed! ( e -- flag ) lf-meta-loose lf-must 0<> ;'''
 test = "$GFORTH tests/front/tactics/split/test.fs"
 reason = "hasLooseBVars read the wrong way round: a closed term counted open"
+
+# The re-check review's fix round (2026-12-17): H1, M1, M2, L1, L3.
+[[fault]]
+id = "prover-c-dsimp-mode-kept"
+file = "src/front/simp/dsimp.fs"
+old = ''': lf-dsimp-main ( e -- e' ) lf-simp-mode-off ['] dsp-guarded lf-with-simp-context ;'''
+new = ''': lf-dsimp-main ( e -- e' ) ['] dsp-guarded lf-with-simp-context ;'''
+test = "$GFORTH tests/front/tactics/split/test.fs"
+reason = "the last simp run's mode kept for a standalone dsimp (review H1): after split, dsimp only folds literals, so (a, b).1 = b makes no progress (514) where Lean's dsimp gives a = b"
+
+[[fault]]
+id = "prover-c-split-body-first"
+file = "src/front/meta-tactic/split.fs"
+old = '''  dup lf-term-pi? if dup lf-term-second@ swap lf-term-first@ msp-push2 exit then'''
+new = '''  dup lf-term-pi? if dup lf-term-first@ swap lf-term-second@ msp-push2 exit then'''
+test = "$GFORTH tests/front/tactics/split/test.fs"
+reason = "a pi's body searched before its domain (review M1; SplitIf.lean:73 visits the domain first): q's if-then-else splits first, and after intro no if-then-else is left (672)"
+
+[[fault]]
+id = "prover-c-split-oldest-hyp"
+file = "src/front/meta-tactic/split.fs"
+old = '''  lf-simp-lctx-init ['] msp-fits? find-last-index 0= if drop false exit then'''
+new = '''  lf-simp-lctx-init ['] msp-fits? find-index 0= if drop false exit then'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/split/check.py"
+reason = "the discharger takes the oldest hypothesis that fits (review M2; Lean's findDeclRevM? the newest): sp_newest's proof of p is hp, not split's own h, so its term is not Lean's"
+
+[[fault]]
+id = "prover-c-split-meta-93"
+file = "src/front/tactics/split.fs"
+old = ''': tspl-inner ( i goal -- goals ) ['] tspl-split lf-tac-ported lf-goals2 ;'''
+new = ''': tspl-inner ( i goal -- goals ) tspl-split lf-goals2 ;'''
+test = "$GFORTH tests/front/tactics/split/test.fs"
+reason = "a Meta step split does not port stops with 93 (review L1), where the tactic's documentation promises 99: Iff's cases hint"
+
+[[fault]]
+id = "prover-c-walk-drain-kept"
+file = "src/lib/walk.fs"
+old = ''': walk-drain ( walk -- outcome ) 0 swap walk-pending ! outcome-ok ;'''
+new = ''': walk-drain ( walk -- outcome ) drop outcome-ok ;'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "walk-drain leaves the work stack as it was (review L3): the search goes on past the node it found"

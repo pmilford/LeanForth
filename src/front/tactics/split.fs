@@ -13,7 +13,9 @@
 \ `T` of `h`"; each with mkCasesHint (conjunction, pair) and the trace
 \ hint, then the goal. Not supported yet (99): a match Lean would split
 \ (splitMatch), at[ * ] (getNondepPropHyps), several locations (Lean's
-\ error "Specifying multiple targets"), a structure's cases hint.
+\ error "Specifying multiple targets"), a structure's cases hint, an
+\ if-then-else applied to more arguments: every case the Meta layer does
+\ not port, its unsupported throw made 99 (lf-tac-ported, as for cases).
 \ Lean call list: liftMetaTactic -> lf-lift-meta-tactic; splitTarget? ->
 \ lf-goal-split-target; splitLocalDecl? -> lf-goal-split-local;
 \ getFVarId -> lf-tac-loc-fvar; throwTacticEx -> lf-tac-stop with
@@ -69,7 +71,7 @@ s" split" tac-k-split lf-tactic-lean!
 : tspl-split ( i goal -- pos neg )
   over tspl-hyps ?dup 0= if nip tspl-target exit then
   1 > if lf-tac-unported then swap 0 lf-tac-loc-fvar tspl-local ;
-: tspl-inner ( i goal -- goals ) tspl-split lf-goals2 ;
+: tspl-inner ( i goal -- goals ) ['] tspl-split lf-tac-ported lf-goals2 ;
 : tspl-tac ( i goal -- goals ) ['] tspl-inner lf-dt-scoped ;
 : tspl-lifted ( i -- ) dup ['] tspl-tac lf-lift-meta-tactic ;
 : tspl-run ( i -- ) ['] tspl-lifted lf-simp-only-guard ;

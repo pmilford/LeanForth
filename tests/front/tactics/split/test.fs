@@ -17,8 +17,9 @@
 \ 3. by-split through text: the target, at[ h ], at[ ⊢ ], <;>, ¬¬c
 \    discharged by c, id g (if ..); split's errors (672 none, a
 \    conjunction, True, a domain simp leaves; 673 at a hypothesis, none or
-\    a domain simp leaves); at[ * ] and two locations
-\    not supported yet (99);
+\    a domain simp leaves); at[ * ], two locations and a structure's
+\    cases hint not supported yet (99); a ∀'s domain split before its
+\    body; a dsimp after split as Lean's (split's run leaves no mode);
 \ 4. resources: a split through text with every heap allocation refused
 \    in turn: the answer or full.
 \ The tactic's end-to-end runs against pinned Lean are check.py's.
@@ -178,6 +179,18 @@ T{ s-at s" by-split at[ * ]" tactic-ran -> 99 }T
 lf-tac-forget
 T{ s-at s" by-split at[ h ⊢ ]" tactic-ran -> 99 }T
 lf-tac-forget
+\ A Meta step not ported (Iff's cases hint, a structure's): 99, not 93.
+T{ s" Prop explicit: p p p ↔" s" by-split" tactic-ran -> 99 }T
+lf-tac-forget
+\ A ∀'s domain before its body: p's if-then-else first, so after intro
+\ the target still has q's (review M1; body first leaves a = a: 672).
+T{ s" Prop explicit: p p Decidable instance: ip Prop explicit: q q Decidable instance: iq Nat explicit: a p a a ite a = q a a ite a = →"
+   s" by-split <;> by-intro: _ <;> by-split <;> by-rfl" tactic-ran -> 0 }T
+\ dsimp after split: split's run leaves no mode, so dsimp reduces
+\ (a, b).1 = b to a = b (review H1; with split's mode left: 514).
+T{ s" Prop explicit: p p Decidable instance: inst Nat explicit: a Nat explicit: b a b = explicit: h p ' Prod.fst ' Prod.mk a $ b $ $ b ite b ="
+   s" by-split by-next => by-dsimp-only[ ] ' h by-exact by-end by-next => by-rfl by-end"
+   tactic-ran -> 0 }T
 
 \ ---- 4. Resources: split at the target and at h through text, every
 \ heap allocation refused in turn: the answer or full.

@@ -57,6 +57,10 @@
 \ - lf-simp-unfolding? ( -- flag ): whether the run is Meta.unfold's
 \   (lf-simp-unfold), whose methods have no discharger (Methods.discharge?'s
 \   default none, Types.lean:429).
+\ - lf-simp-mode-off ( -- ): the last run's mode (lf-simp-unfold's,
+\   lf-simp-neutral-with's) cleared, for a dsimp outside any run (simp/
+\   dsimp.fs's lf-dsimp-main: dsimpGoal's default methods and config); a
+\   run sets its own (sm-ready), so one that ended or threw leaves none.
 \ - lf-simp-nested ( e -- e' h ): Simp.simp of e inside the walk running
 \   (a simproc's or the discharger's nested simp, Lean's simp in SimpM):
 \   its visits on the same frames, from the cells then in use (frame.fs's
@@ -548,8 +552,8 @@ defer lf-simp-parts-reset ( -- )
 ' noop is lf-simp-parts-reset
 : sm-cache-ready ( -- )
   1 2 sm-cache memo-ready lf-must ;
-: sm-counts ( max -- )
-  sm sm-max ! 0 sm sm-steps ! 0 sm sm-unfold ! 0 sm sm-dis ! ;
+: lf-simp-mode-off ( -- ) 0 sm sm-unfold ! 0 sm sm-dis ! ;
+: sm-counts ( max -- ) sm sm-max ! 0 sm sm-steps ! lf-simp-mode-off ;
 : sm-ready ( max -- )
   sm-frames frame-busy? if lf-unported then
   sm-counts lf-mctx-view lf-view-count sm sm-lctx0 !

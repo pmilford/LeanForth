@@ -22,7 +22,10 @@
 \   unsupported outside a simp walk (simp/discharge.fs).
 \ - lf-dsimp-main ( e -- e' ): dsimpMain (753-760, Meta.dsimp 776): lf-dsimp
 \   under withSimpContext (main.fs's lf-with-simp-context), rewrite.fs's
-\   frames forgotten after a throw.
+\   frames forgotten after a throw; the mode a simp run left (Meta.unfold's,
+\   split's neutralConfig and discharger) cleared first (main.fs's
+\   lf-simp-mode-off), so the dsimp is the default methods' and config's
+\   whatever ran before, a thrown run included.
 \ simp/main.fs's hook lf-simp-dsimp is lf-dsimp (simp/goal.fs loads this
 \ file), so simp's dsimp of a dependent argument, of a binder's domain
 \ and of a pi that is no proposition is this one.
@@ -89,6 +92,6 @@ lf-simp-continue lf-tf-continue <> or
 : lf-dsimp ( e -- e' ) ['] dsp-pre ['] dsp-post lf-meta-transform ;
 ' lf-dsimp is lf-simp-dsimp
 : dsp-guarded ( e -- e' ) ['] lf-dsimp catch ?dup if lf-simp-rewrite-reset throw then ;
-: lf-dsimp-main ( e -- e' ) ['] dsp-guarded lf-with-simp-context ;
+: lf-dsimp-main ( e -- e' ) lf-simp-mode-off ['] dsp-guarded lf-with-simp-context ;
 
 base !   \ the BASE this file was loaded with

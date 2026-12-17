@@ -1,0 +1,9 @@
+\ Not supported yet (99): split's error for a structure with fields
+\ (Iff): Lean's cases hint calls it a structure (isStructure), which the
+\ data do not tell (split-wrong.lean's u_iff).
+theorem u_iff
+  Prop explicit: p
+  p p ↔
+:= by
+  by-split
+end u_iff

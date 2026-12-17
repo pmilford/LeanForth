@@ -1,0 +1,10 @@
+\ Not supported yet (99): a match, which Lean splits by splitMatch (not
+\ ported); the hypothesis unfolded first, Nat.pred n's match exposed
+\ (split-wrong.lean's u_match).
+theorem u_match
+  Nat explicit: n  ' Nat.pred n $ 0 = explicit: h
+  True
+:= by
+  by-dsimp-only[ ' Nat.pred ] at[ h ]
+  by-split at[ h ] <;> ' True.intro by-exact
+end u_match

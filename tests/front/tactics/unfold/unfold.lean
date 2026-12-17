@@ -97,6 +97,11 @@ theorem pow_pred (n : Nat) : (Nat.succ n = Nat.zero) = False := by
 theorem pred_pow (n : Nat) : (Nat.succ n = Nat.zero) = False := by
   simp only [Nat.pred, Nat.pow, Nat.succ_ne_zero]
 
+-- dsimp after unfold (re-check review H1's probe), after the counter's twins.
+theorem uf_dsimp (n : Nat) : Nat.pred (Nat.succ n) = Int.natAbs (Int.ofNat n) := by
+  unfold Int.natAbs
+  dsimp only [Nat.pred]
+
 def pl (l : Level) : String := match l.toNat with
   | some n => toString n
   | none => "?l"
@@ -128,5 +133,5 @@ def dump (n : Name) : MetaM Unit := do
             `cnt8._simp_1_4, ``cnt9, `cnt9._simp_1_2, ``cnt4, `cnt4._simp_1_4, ``brought,
             `brought._simp_1_4, ``pred2, `pred2._simp_1_4, ``pred_first,
             `pred_first._simp_1_7, ``pow_pred, `pow_pred._simp_1_6, ``pred_pow,
-            `pred_pow._simp_1_7] do
+            `pred_pow._simp_1_7, ``uf_dsimp] do
     dump n
