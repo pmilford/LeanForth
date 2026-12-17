@@ -12,17 +12,15 @@
 \ intro rfl substitutes, plan FE5). The goal's errors (94, 93, 99) are
 \ lf-goal-intro-n's.
 \ Lean call list: liftMetaTactic and introN 1 -> lf-tac-intro1
-\ (tactic-core.fs); the pattern's name -> lf-tac-arg.
+\ (tactic-core.fs); the pattern's name -> lf-tac-intro-name.
 \ Untrusted: only the kernel's check of the finished term decides.
 \ State: none of its own. Its kind is the runner's tac-k-intro (a fixed
 \ kind, scripts/check-tactic-plugins.py's ownership table).
 
 require ../tactic-api.fs
 
-: tin-rfl? ( name -- flag ) dup if s" rfl" lfa-intern = else drop false then ;
-: tin-name ( i k -- name ) lf-tac-arg dup tin-rfl? if lf-tac-unported then ;
 \ introStep of step i's name k.
-: tin-one ( i k -- i ) over swap tin-name over -1 swap lf-tac-intro1 ;
+: tin-one ( i k -- i ) over swap lf-tac-intro-name over -1 swap lf-tac-intro1 ;
 : tin-run ( i -- ) 0 tin-one drop ;
 ' tin-run tac-k-intro lf-tactic-action!
 

@@ -449,8 +449,9 @@ end-structure
   over mvl-binary? if lf-meta-level-images or exit then
   over mvl-succ? if swap mvl-first swap dw-image exit then
   swap mvl-value-of if swap dw-image else drop 0 then ;
-: lf-level-mvar-occurs? ( mvar level -- flag outcome )
-  swap mv-target ! ['] mvl-occurs-build mvl-walk dw-run swap 0<> swap ;
+: mvl-occurs ( level -- flag outcome )
+  ['] mvl-occurs-build mvl-walk dw-run swap 0<> swap ;
+: lf-level-mvar-occurs? ( mvar level -- flag outcome ) swap mv-target ! mvl-occurs ;
 \ Lean's hasAssignableLevelMVar; a stale metavariable anywhere.
 : lf-level-assignable-mvar? ( level -- flag outcome ) -1 swap lf-level-mvar-occurs? ;
 : lf-level-stale-mvar? ( level -- flag outcome ) -2 swap lf-level-mvar-occurs? ;
@@ -913,15 +914,21 @@ end-structure
 \ Level.hasMVar of a leaf's levels (shared with reduce-nat.fs's
 \ lf-meta-has-mvar-fvar?): a Sort's level, any of a constant's universe
 \ arguments; false and ok for any other leaf; full when a level walk's
-\ heap blocks are refused.
+\ heap blocks are refused. lf-leaf-level-assignable? the same for
+\ hasAssignableMVar's .const and .sort cases (hasAssignableLevelMVar: an
+\ unassigned level metavariable of the current depth or deeper).
+\ The walk seeks mv-target's kind (-3 any, -1 assignable), set by the
+\ caller: no other walk runs between.
 : mv-arg-mvar? ( addr k -- addr flag outcome )
-  over swap lf-cref-pair@ drop lf-level-has-mvar? ;
+  over swap lf-cref-pair@ drop mvl-occurs ;
 : mv-const-mvar? ( node -- flag outcome )
   lf-const-slot lf-cref-pairs ['] mv-arg-mvar? ok-any? >r nip r> ;
-: lf-leaf-level-mvar? ( leaf -- flag outcome )
+: mv-leaf-hit? ( leaf -- flag outcome )
   dup lf-tag-constant lf-term-tag? if mv-const-mvar? exit then
-  dup lf-tag-symbolic-sort lf-term-tag? if lf-term-first@ lf-level-has-mvar? exit then
+  dup lf-tag-symbolic-sort lf-term-tag? if lf-term-first@ mvl-occurs exit then
   drop false outcome-ok ;
+: lf-leaf-level-mvar? ( leaf -- flag outcome ) -3 mv-target ! mv-leaf-hit? ;
+: lf-leaf-level-assignable? ( leaf -- flag outcome ) -1 mv-target ! mv-leaf-hit? ;
 : mv-kept? ( node -- flag )
   mv-named? if lf-leaf-level-mvar? mv-refuse 0= else drop false then ;
 : mv-sort-build ( node -- image )

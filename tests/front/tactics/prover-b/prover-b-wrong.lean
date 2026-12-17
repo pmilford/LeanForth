@@ -9,3 +9,7 @@ theorem w_ext_not_eq (p : Prop) : p ↔ p := by
   ext
 theorem w_ext_none (n : Nat) : n = n := by
   ext
+-- u-ext-rfl.lf's twin (LeanForth: not supported yet, 99): ext's pattern rfl substitutes.
+theorem w_ext_rfl (f g : Nat → Nat) (h : ∀ x, f x = g x) : f = g := by
+  ext rfl
+  exact h rfl

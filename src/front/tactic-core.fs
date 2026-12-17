@@ -37,6 +37,9 @@
 \       a pattern item's span (pattern-syntax.fs), 0 for any other
 \       argument; lf-tac-name ( i k -- name ) argument k, a name, _ (0)
 \       not supported yet (99: Lean's parser wants an identifier there);
+\       lf-tac-intro-name ( i k -- name ) argument k as an intro or rintro
+\       pattern's name (_ is 0), the name rfl not supported yet (99:
+\       Lean's pattern rfl substitutes, plan FE5; intro, ext);
 \       lf-tac-arg-mod ( i k -- code ) a simp bracket's item kind
 \       (tactic-syntax.fs: lf-tac-mod-rule, -erase, -star);
 \       lf-tac-args-each ( i xt -- ) xt ( i k -- ) of each argument k in
@@ -299,6 +302,8 @@ end-structure
 : tcr-arg ( i k -- x pos ) tcr-arg-index lf-tactic-arg ;
 : lf-tac-arg ( i k -- x ) tcr-arg drop ;
 : lf-tac-name ( i k -- name ) lf-tac-arg dup 0= if lf-tac-unported then ;
+: tcr-rfl? ( name -- flag ) dup if s" rfl" lfa-intern = else drop false then ;
+: lf-tac-intro-name ( i k -- name ) lf-tac-arg dup tcr-rfl? if lf-tac-unported then ;
 : lf-tac-arg-at ( i k -- pos ) tcr-arg nip ;
 : lf-tac-arg-symm? ( i k -- flag ) tcr-arg-index lf-tactic-arg-symm? ;
 : lf-tac-arg-span ( i k -- n ) tcr-arg-index lf-tactic-arg-span ;

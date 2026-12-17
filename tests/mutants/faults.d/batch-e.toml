@@ -551,9 +551,9 @@ reason = "TB2 3b: every hypothesis by-intro[ ] introduces takes the first name"
 
 [[fault]]
 id = "tb3b-intro-rfl"
-file = "src/front/tactics/intro.fs"
-old = ''': tin-name ( i k -- name ) lf-tac-arg dup tin-rfl? if lf-tac-unported then ;'''
-new = ''': tin-name ( i k -- name ) lf-tac-arg ;'''
+file = "src/front/tactic-core.fs"
+old = ''': lf-tac-intro-name ( i k -- name ) lf-tac-arg dup tcr-rfl? if lf-tac-unported then ;'''
+new = ''': lf-tac-intro-name ( i k -- name ) lf-tac-arg ;'''
 test = "$GFORTH tests/front/tactics/batch-e/test.fs"
 reason = "TB2 3b: intro rfl introduces a hypothesis named rfl (not 99)"
 

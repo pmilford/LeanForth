@@ -126,18 +126,16 @@ reason = "lf-lambda-local runs its body with the new local in view: without it m
 [[fault]]
 id = "omega-1-hasmvar-levels"
 file = "src/front/app-builder.fs"
-old = '''  lf-leaf-level-mvar? dup ok? if drop else lf-term-find-refuse drop true then ;
-: lf-meta-has-mvar? ( term -- flag outcome ) ['] abl-hole? lf-term-holds? ;'''
-new = '''  drop false ;
-: lf-meta-has-mvar? ( term -- flag outcome ) ['] abl-hole? lf-term-holds? ;'''
+old = '''  dup lf-mvar? if drop true exit then lf-leaf-level-mvar? abl-level? ;'''
+new = '''  dup lf-mvar? if drop true exit then drop false ;'''
 test = "$GFORTH tests/front/tactic-lib.fs"
 reason = "Expr.hasMVar counts a level metavariable in a Sort or a constant's universes"
 
 [[fault]]
 id = "omega-1-app-m-open-unnoted"
 file = "src/front/app-builder.fs"
-old = ''': abl-noted ( addr leaf -- addr flag ) dup abl-assignable? if over on then abl-hole? ;'''
-new = ''': abl-noted ( addr leaf -- addr flag ) abl-hole? ;'''
+old = '''  dup lf-meta-has-assignable? if lf-reject then ;'''
+new = '''  dup lf-meta-has-assignable? if lf-unported then ;'''
 test = "$GFORTH tests/front/tactic-lib.fs"
 reason = "mkAppM's result with an assignable metavariable is Lean's failure (rejected), not an unsupported case"
 

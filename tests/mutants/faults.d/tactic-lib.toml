@@ -312,10 +312,10 @@ reason = "a2-i review F1: mkAppM's result keeps an assignable metavariable unrej
 [[fault]]
 id = "lib-app-m-other-mvar-taken"
 file = "src/front/app-builder.fs"
-old = '''  dup lf-meta-head lf-meta-has-mvar? lf-must if lf-reject then ;'''
-new = '''  dup lf-meta-head lf-meta-has-mvar? lf-must drop ;'''
+old = '''  dup lf-mvar? if lf-mvar-assignable? else lf-leaf-level-assignable? abl-level? then ;'''
+new = '''  dup lf-mvar? if lf-mvar-assignable? else drop false then ;'''
 test = "GFORTH=$GFORTH python3 tests/front/check_whnf.py --golden"
-reason = "a2-i review F4, prover batch B: a result whose constant keeps an unassigned level metavariable of the new depth (mkAppM id #[]: id.{?u}) returned, where Lean says result contains metavariables"
+reason = "a2-i review F4, prover batch B and its review M1: hasAssignableMVar without its level cases, so a result whose constant keeps an unassigned level metavariable of the new depth (mkAppM id #[]: id.{?u}) is returned, where Lean says result contains metavariables"
 
 [[fault]]
 id = "lib-eq-sides-swapped"

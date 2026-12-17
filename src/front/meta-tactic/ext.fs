@@ -111,8 +111,9 @@ end-structure
   dup mex-guard if mex-apply true else drop 0 false then ;
 : mex-caught ( d -- goals true | 0 false )
   ['] mex-attempt catch ?dup if nip lf-tac-forget-lean 0 false then ;
-: mex-applied? ( x k -- x flag )
-  mex-out slab-at @ lf-ext@ drop ['] mex-caught lf-commit-when
+\ Lemma k of the n cells at a (lf-ext-theorems's), tried.
+: mex-applied? ( a k -- a flag )
+  cells over + @ lf-ext@ drop ['] mex-caught lf-commit-when
   if mex mex-goals ! true else drop false then ;
 
 \ Errors 670 and 671 (throwError: no goal printed).
@@ -126,8 +127,8 @@ end-structure
 : mex-type ( -- ty ) mex mex-tgt @ lf-eq? 0= if mex-not-eq then 2drop ;
 : mex-target! ( goal -- ) dup mex mex-goal ! lf-goal-type' mex mex-tgt ! ;
 : mex-run ( goal -- goals )
-  mex-target! mex-type dup lf-ext-theorems nip
-  0 swap ['] mex-applied? find-last-index if 2drop mex mex-goals @ else mex-none 0 then ;
+  mex-target! mex-type dup lf-ext-theorems
+  ['] mex-applied? find-last-index if 2drop mex mex-goals @ else mex-none 0 then ;
 : lf-goal-apply-ext ( goal -- goals )
   dup ['] mex-run mex-frames ['] lf-with-goal lf-with-record ;
 base !   \ the BASE this file was loaded with

@@ -6,8 +6,8 @@
 [[fault]]
 id = "prover-b-ext-first-tried"
 file = "src/front/meta-tactic/ext.fs"
-old = '''  0 swap ['] mex-applied? find-last-index if 2drop mex mex-goals @ else mex-none 0 then ;'''
-new = '''  0 swap ['] mex-applied? find-index if 2drop mex mex-goals @ else mex-none 0 then ;'''
+old = '''  ['] mex-applied? find-last-index if 2drop mex mex-goals @ else mex-none 0 then ;'''
+new = '''  ['] mex-applied? find-index if 2drop mex mex-goals @ else mex-none 0 then ;'''
 test = "$GFORTH tests/front/tactics/prover-b/test.fs"
 reason = "getExtTheorems sorts by priority, lowest first, then reverses: the highest priority is tried first (ext-prio's Eq.refl before funext), not the lowest"
 
@@ -154,3 +154,45 @@ old = '''  lf-mvar-value if recurse else false outcome-ok then ;'''
 new = '''  drop false outcome-unsupported ;'''
 test = "$GFORTH tests/front/tactics/prover-b/test.fs"
 reason = "isClassQuick? of a metavariable: Lean answers its value's (none when unassigned); unsupported stops cases on an Iff hypothesis"
+
+# The fixes for the Forth review of prover batch B (2026-12-17: H1, M1, L1-L3).
+
+[[fault]]
+id = "prover-b-ext-rfl-named"
+file = "src/front/tactics/ext.fs"
+old = '''  tet tet-step @ swap lf-tac-intro-name over ['] tet-intro-in lf-with-goal ;'''
+new = '''  tet tet-step @ swap lf-tac-arg over ['] tet-intro-in lf-with-goal ;'''
+test = "$GFORTH tests/front/tactics/prover-b/test.fs"
+reason = "review H1: ext rfl introduces a hypothesis named rfl, where Lean's pattern rfl substitutes (and refuses this proof): not supported yet (99)"
+
+[[fault]]
+id = "prover-b-app-m-outer-level"
+file = "src/front/app-builder.fs"
+old = '''  dup lf-mvar? if lf-mvar-assignable? else lf-leaf-level-assignable? abl-level? then ;'''
+new = '''  dup lf-mvar? if lf-mvar-assignable? else lf-leaf-level-mvar? abl-level? then ;'''
+test = "$GFORTH tests/front/tactics/prover-b/test.fs"
+reason = "review M1: mkAppM refuses a level metavariable of an outer depth (mkAppM id #[?x], ?x : PUnit.{?v}), where Lean's hasAssignableMVar returns id.{?v} PUnit.{?v} ?x"
+
+[[fault]]
+id = "prover-b-ext-depth-2"
+file = "src/front/tactics/ext.fs"
+old = '''100 constant tet-depth'''
+new = '''2 constant tet-depth'''
+test = "$GFORTH tests/front/tactics/prover-b/test.fs"
+reason = "review L1: ext's depth is Lean's 100 (evalExt), counted as the proof's 100 nested Eq.symm on ext-prio's data, not only its parity"
+
+[[fault]]
+id = "prover-b-rw-holes-first"
+file = "src/front/tactics/rewrite.fs"
+old = '''  dup run-count 1 > if lf-tac-unported then run-cat lf-tac-must ;'''
+new = '''  dup run-count 1 > if lf-tac-unported then swap run-cat lf-tac-must ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/prover-b/check.py"
+reason = "review L2: a rule's ?_ holes (otherMVarIds) before its new goals, where Lean's rewriteTarget gives mvarId' :: newMVarIds ++ otherMVarIds (rw-side.lf's rw_holes, rw_holes_at, rw_holes_two)"
+
+[[fault]]
+id = "prover-b-class-mvar-pi"
+file = "src/front/instances.fs"
+old = '''  lf-mvar-value if recurse else false outcome-ok then ;'''
+new = '''  lf-mvar-value if it-quick else false outcome-ok then ;'''
+test = "$GFORTH tests/front/tactics/prover-b/test.fs"
+reason = "review L3: isClassQuick? of an assigned metavariable whose value is a pi ending in a class (Nat -> Decidable (n = n)) answers none, where Lean goes on past the pis to the class"

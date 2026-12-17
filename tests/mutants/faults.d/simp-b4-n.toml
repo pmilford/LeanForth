@@ -20,7 +20,7 @@ reason = "hasMVar counts level metavariables: a constant's universe arguments no
 [[fault]]
 id = "n4-sort-level-skipped"
 file = "src/front/mvars.fs"
-old = '''  dup lf-tag-symbolic-sort lf-term-tag? if lf-term-first@ lf-level-has-mvar? exit then'''
+old = '''  dup lf-tag-symbolic-sort lf-term-tag? if lf-term-first@ mvl-occurs exit then'''
 new = '''  dup lf-tag-symbolic-sort lf-term-tag? if drop false outcome-ok exit then'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "hasMVar counts level metavariables: a Sort's level not looked at, so Sort ?u passes as closed and 2 ^ 300 reaches reduceNat?"

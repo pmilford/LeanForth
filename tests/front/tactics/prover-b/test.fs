@@ -76,6 +76,11 @@ lf-tac-forget
 \ funext goal's Nat equation stays; any other failure passes on.
 T{ s-fg s" by-ext[ y ]" tactic-ran -> 89 }T
 lf-tac-forget
+\ The pattern rfl substitutes in Lean (rintro): not supported yet (99),
+\ never a hypothesis named rfl (review H1; Lean refuses this proof).
+T{ s-fg s" by-ext[ rfl ] ' h ' rfl $ by-exact" tactic-ran -> 99 }T
+lf-tac-forget
+T{ s-fg s" by-ext[ y rfl ] ' h ' y $ by-exact" tactic-ran -> 0 }T
 
 \ ---- 4. Priorities (ext-prio.elab.ndjson: funext 1000 for functions,
 \ Prod.ext 100, Eq.symm 50 and Eq.refl 2000 for any type): sorted 50,
@@ -94,6 +99,12 @@ T{ nat-nat lf-ext-theorems swap 3 prio@ -> 4 2000 }T
 T{ nat-nat s" f4" binder dup lf-mk-eq goal-of lf-goal-apply-ext run-count -> 0 }T
 T{ s" Nat explicit: n Nat explicit: m n m = explicit: h n m =" s" by-ext ' h by-exact"
    tactic-ran -> 0 }T
+\ The levels counted (review L1): the proof is 100 Eq.symm around h.
+: t-value ( -- e ) s" t" lfa-intern lf-menv-find? drop lf-menv-value drop ;
+: body3 ( e -- e' ) lf-term-second@ lf-term-second@ lf-term-second@ ;
+: symm? ( e -- flag ) 4 s" Eq.symm" lf-meta-app-of? ;
+: symms ( e -- n ) 0 swap begin dup symm? while lf-term-second@ swap 1+ swap repeat drop ;
+T{ t-value body3 symms -> 100 }T
 nat s" n8" binder constant fn8  nat mv-natural lf-mvar-new made constant vm8
 T{ vm8 fn8 lf-mk-eq goal-of lf-goal-apply-ext run-count vm8 lf-mvar-open? -> 1 true }T
 T{ slice-data -> outcome-ok outcome-ok }T
@@ -173,6 +184,26 @@ T{ sp kind@ sn kind@ -> mv-opaque mv-natural }T
 : arrow-mv ( -- t ) prop goal-of prop goal-of arrow ;
 T{ prop goal-of dup arrow-mv lf-mvar-assign made lf-class? -> false outcome-ok }T
 T{ prop goal-of lf-class? -> false outcome-ok }T
+\ A value that is a pi ending in a class: the class (review L3).
+nat s" n9" binder constant fn9
+: dec-nn ( -- t ) s" Decidable" lf-mk-const0 fn9 fn9 lf-mk-eq lf-mk-app nat swap arrow ;
+: class-mv ( -- mvar ) prop goal-of dup dec-nn lf-mvar-assign made ;
+T{ class-mv lf-class? >r drop s" Decidable" name= r> -> true outcome-ok }T
+
+\ ---- 9b. mkAppM keeps a level metavariable of an outer depth (review M1;
+\ pinned Lean's MetaM: mkAppM id #[?x] with ?x : PUnit.{?v}, ?v made
+\ outside, gives id.{?v} PUnit.{?v} ?x; Eq.refl ?x the same), and refuses
+\ one of its own depth left open (id with no argument: id.{?u} ?α).
+: eqv? ( a b -- flag ) lf-meta-eqv made ;
+lf-level-mvar-new made constant lv-out
+s" PUnit" lv-out lf-mk-const1 constant punit-v
+punit-v mv-natural lf-mvar-new made constant vx
+: id-v ( -- e ) s" id" lv-out lf-mk-const1 punit-v lf-mk-app vx lf-mk-app ;
+T{ s" id" vx 1 lf-mk-app-m id-v eqv? -> true }T
+: refl-v ( -- e ) s" Eq.refl" lv-out lf-mk-const1 punit-v lf-mk-app vx lf-mk-app ;
+T{ s" Eq.refl" vx 1 lf-mk-app-m refl-v eqv? -> true }T
+: id-bare ( -- e ) s" id" 0 lf-mk-app-m ;
+T{ ' id-bare catch -> lf-meta-throw-base outcome-rejected - }T
 
 \ ---- 10. Resources: ext and rw through text, every heap allocation
 \ refused in turn: the answer or full.

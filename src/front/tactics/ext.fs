@@ -14,13 +14,15 @@
 \   every leading binder, named inaccessibly) and withExtN; else, the
 \   goal's type through whnf, instantiated (getType') a pi, rintro of the
 \   next name (intro: the name, _ an inaccessible one, then no case
-\   split) and tryIntros of the rest; else withExtN with the names kept.
+\   split; the pattern rfl, which substitutes, not supported yet, 99) and
+\   tryIntros of the rest; else withExtN with the names kept.
 \ Lean's count of the names used only feeds the unused-pattern linter's
 \ warning, which LeanForth does not print.
 \ Lean call list: getMainGoal, replaceMainGoal -> lf-lift-meta-tactic;
 \ applyExtTheoremAt -> lf-goal-apply-ext; g.intros -> lf-goal-intros;
 \ getType' -> lf-goal-type'; isForall -> lf-term-pi?; RCases.rintro of a
-\ name -> lf-goal-intro-names; try/catch -> CATCH, lf-tac-forget-lean.
+\ name -> lf-tac-intro-name, lf-goal-intro-names; try/catch -> CATCH,
+\ lf-tac-forget-lean.
 \ Untrusted: only the kernel's check of the finished term decides.
 \ State: tet-frames (a frame per step running, meta-must.fs's
 \ lf-with-record), in the checker context (ADR 0009).
@@ -50,7 +52,7 @@ end-structure
 : tet-forall? ( goal -- flag ) dup ['] lf-goal-type' lf-with-goal lf-term-pi? ;
 : tet-intro-in ( goal name -- goal' ) lf-run1 1 lf-goal-intro-names drop ;
 : tet-intro ( goal k -- goal' )
-  tet tet-step @ swap lf-tac-arg over ['] tet-intro-in lf-with-goal ;
+  tet tet-step @ swap lf-tac-intro-name over ['] tet-intro-in lf-with-goal ;
 : tet-intros ( goal k -- )
   dup tet-names# = if swap lf-goal-intros swap false tet-ext-n exit then
   over tet-forall? if tuck tet-intro swap 1+ recurse exit then false tet-ext-n ;
@@ -58,6 +60,13 @@ end-structure
 \ ---- withExt1 and withExtN.
 : tet-each ( k goals -- ) dup run-count 0 ?do 2dup i run@ swap tet-intros loop 2drop ;
 : tet-ext1 ( goal k -- ) swap lf-goal-apply-ext tet-down tet-each tet-up ;
+\ try ... catch. Lean's depth is a parameter and StateT's catch gives the
+\ goal array back as it was at the try; here neither can have changed when
+\ a Lean error is caught: it comes from applyExtTheoremAt, before
+\ tet-down and any push at this level, because after it only tryIntros
+\ runs here (intros, and intro on a goal whose whnf is a pi: no Lean
+\ error) and every level below catches its own. Any other failure is
+\ thrown on and ends the tactic.
 : tet-try ( goal k -- )
   2dup ['] tet-ext1 catch ?dup 0= if 2drop exit then
   nip nip lf-tac-forget-lean drop tet-push ;

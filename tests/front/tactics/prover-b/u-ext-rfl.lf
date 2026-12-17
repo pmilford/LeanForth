@@ -1,0 +1,11 @@
+\ Not supported yet (99): ext's pattern rfl, which in Lean substitutes (rintro's rfl; the
+\ review of prover batch B, H1). Pinned Lean refuses this proof (prover-b-wrong.lean's
+\ w_ext_rfl: "Tactic `subst` failed: invalid equality proof"); LeanForth must never accept it.
+theorem u_ext_rfl
+  Nat Nat → explicit: f  Nat Nat → explicit: g
+  Nat explicit: x  ' f x $ ' g x $ = ∀ explicit: h
+  ' f ' g =
+:= by
+  by-ext[ rfl ]
+  ' h ' rfl $ by-exact
+end u_ext_rfl

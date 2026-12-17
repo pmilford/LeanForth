@@ -132,9 +132,10 @@
 \                                         metavariable among e's own nodes
 \                                         (term-find.fs's walk, each node
 \                                         once, an annotation a leaf)
-\   lf-meta-has-assignable? ( e -- flag )  hasAssignableMVar's term part: a
+\   lf-meta-has-assignable? ( e -- flag )  hasAssignableMVar: a term or level
 \                                         metavariable of the current depth
-\                                         reached (mkAppM's check; simp/rewrite.fs)
+\                                         reached, unassigned (mkAppM's check;
+\                                         simp/rewrite.fs, simp/congr.fs)
 \ Levels pass on the stack (never through a global); at most abl-most
 \ levels or arguments a call. AppBuilder's private infer is inferType then
 \ whnfD. mkAppM walks the constant's type in a new metavariable depth
@@ -371,9 +372,12 @@ abl-most cells context-record: abl-cells
 \ node; this walks the term's own nodes once each (core/reach.fs's tables,
 \ used here before, cost the whole store a question: minutes in by-omega
 \ on Init, whose mkAppM asks it of each congruence proof it builds).
+\ A level test's answer on a leaf (mvars.fs); its own failure, a level
+\ walk's heap refused, ends the term's walk with that outcome (true stops it).
+: abl-level? ( flag outcome -- flag )
+  dup ok? if drop else lf-term-find-refuse drop true then ;
 : abl-hole? ( leaf -- flag )
-  dup lf-mvar? if drop true exit then
-  lf-leaf-level-mvar? dup ok? if drop else lf-term-find-refuse drop true then ;
+  dup lf-mvar? if drop true exit then lf-leaf-level-mvar? abl-level? ;
 : lf-meta-has-mvar? ( term -- flag outcome ) ['] abl-hole? lf-term-holds? ;
 
 \ ---- mkAppM and mkAppOptM: a frame per call open.
@@ -438,16 +442,18 @@ end-structure
 \ lf-synth-instance! reaches defeq's deferred hooks, which may open a nested
 \ mkAppM frame and grow abm-frames, and a RESIZE may move this frame.
 : abm-synths ( -- ) abm abm-insts# @ 0 ?do abm abm-insts i cells + @ abm-synth loop ;
+\ hasAssignableMVar (HasAssignableMVar.lean:26-50): a term metavariable,
+\ or a level one in a Sort or a constant's universe arguments, that the
+\ current depth may assign.
 : abl-assignable? ( leaf -- flag )
-  dup lf-mvar? if lf-mvar-assignable? else drop false then ;
+  dup lf-mvar? if lf-mvar-assignable? else lf-leaf-level-assignable? abl-level? then ;
 : lf-meta-has-assignable? ( e -- flag ) ['] abl-assignable? lf-term-holds? lf-must ;
-\ mkAppMFinal's hasAssignableMVar: a term metavariable of the new depth,
-\ or a level one the constant was made with (its only level metavariables
-\ of that depth), left unassigned is Lean's error; one of an outer depth
-\ stays in the term (rw at h's side goal, prover batch B).
+\ mkAppMFinal's hasAssignableMVar: one of the new depth left unassigned
+\ (the constant's own level metavariables included) is Lean's error; one
+\ of an outer depth stays in the term (rw at h's side goal, prover batch
+\ B; id.{?v} PUnit.{?v} ?x for an outer ?v).
 : abl-closed ( e -- e )
-  dup lf-meta-has-assignable? if lf-reject then
-  dup lf-meta-head lf-meta-has-mvar? lf-must if lf-reject then ;
+  dup lf-meta-has-assignable? if lf-reject then ;
 : abm-run ( -- e )
   abm abm-d @ lf-meta-const-fresh lf-must dup abm abm-app ! lf-infer! abm abm-type !
   begin abm-done? 0= while abm-step repeat abm-synths abm abm-app @ lf-instantiate!

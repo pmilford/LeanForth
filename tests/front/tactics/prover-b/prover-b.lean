@@ -38,6 +38,24 @@ theorem rw_at (n m k : Nat) (h : m ≤ n) (e : n - m + m = k) : n = k := by
   rw [Nat.sub_add_cancel] at e
   · exact e
   · exact h
+theorem rw_holes (n m k j : Nat) (h1 : m ≤ n) (h2 : j ≤ k)
+    (e : m ≤ n → j ≤ k → n - m + m = n) : n - m + m = n := by
+  rw [e ?_]
+  · exact h2
+  · exact h1
+theorem rw_holes_at (n m k j i : Nat) (h1 : m ≤ n) (h2 : j ≤ k)
+    (e : m ≤ n → j ≤ k → n - m + m = n) (f : n - m + m = i) : n = i := by
+  rw [e ?_] at f
+  · exact f
+  · exact h2
+  · exact h1
+theorem rw_holes_two (n m k j : Nat) (h1 : m ≤ n) (h2 : j ≤ k)
+    (e : m ≤ n → j ≤ k → n - m + m = n) :
+    n - m + m + (k - j + j) = n + k := by
+  rw [e ?_, Nat.sub_add_cancel]
+  · exact h2
+  · exact h2
+  · exact h1
 def pl (l : Level) : String := match l.toNat with
   | some n => toString n
   | none => "?l"
@@ -60,5 +78,5 @@ def dump (n : Name) : MetaM Unit := do
   IO.println s!"{n} value {← sx i.value}"
 
 #eval do
-  for n in [``ex_fun, ``ex_nested, ``ex_prod, ``ex_prop, ``ex_intros, ``rw_side, ``rw_two, ``rw_hole, ``rw_at] do
+  for n in [``ex_fun, ``ex_nested, ``ex_prod, ``ex_prop, ``ex_intros, ``rw_side, ``rw_two, ``rw_hole, ``rw_at, ``rw_holes, ``rw_holes_at, ``rw_holes_two] do
     dump n

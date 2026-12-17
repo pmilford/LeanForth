@@ -50,3 +50,58 @@ theorem rw_at
   ' e by-exact
   ' h by-exact
 end rw_at
+\ A rule's new goals before its ?_ holes (review L2): e ?_ leaves j <= k
+\ (the rule's premise) and then m <= n (the hole); at a hypothesis the
+\ same; with a second rule, its premise first (the main goal's rule),
+\ then the first rule's goal and hole.
+\ Lean: theorem rw_holes (n m k j : Nat) (h1 : m ≤ n) (h2 : j ≤ k)
+\           (e : m ≤ n → j ≤ k → n - m + m = n) : n - m + m = n := by
+\         rw [e ?_]
+\         · exact h2
+\         · exact h1
+theorem rw_holes
+  Nat explicit: n  Nat explicit: m  Nat explicit: k  Nat explicit: j
+  m n ≤ explicit: h1  j k ≤ explicit: h2
+  m n ≤ j k ≤ n m - m + n = → → explicit: e
+  n m - m + n =
+:= by
+  by-rw[ ' e ?_ $ ]
+  ' h2 by-exact
+  ' h1 by-exact
+end rw_holes
+\ Lean: theorem rw_holes_at (n m k j i : Nat) (h1 : m ≤ n) (h2 : j ≤ k)
+\           (e : m ≤ n → j ≤ k → n - m + m = n) (f : n - m + m = i) : n = i := by
+\         rw [e ?_] at f
+\         · exact f
+\         · exact h2
+\         · exact h1
+theorem rw_holes_at
+  Nat explicit: n  Nat explicit: m  Nat explicit: k  Nat explicit: j  Nat explicit: i
+  m n ≤ explicit: h1  j k ≤ explicit: h2
+  m n ≤ j k ≤ n m - m + n = → → explicit: e
+  n m - m + i = explicit: f
+  n i =
+:= by
+  by-rw[ ' e ?_ $ ] at[ f ]
+  ' f by-exact
+  ' h2 by-exact
+  ' h1 by-exact
+end rw_holes_at
+\ Lean: theorem rw_holes_two (n m k j : Nat) (h1 : m ≤ n) (h2 : j ≤ k)
+\           (e : m ≤ n → j ≤ k → n - m + m = n) :
+\           n - m + m + (k - j + j) = n + k := by
+\         rw [e ?_, Nat.sub_add_cancel]
+\         · exact h2
+\         · exact h2
+\         · exact h1
+theorem rw_holes_two
+  Nat explicit: n  Nat explicit: m  Nat explicit: k  Nat explicit: j
+  m n ≤ explicit: h1  j k ≤ explicit: h2
+  m n ≤ j k ≤ n m - m + n = → → explicit: e
+  n m - m + k j - j + + n k + =
+:= by
+  by-rw[ ' e ?_ $ ' Nat.sub_add_cancel ]
+  ' h2 by-exact
+  ' h2 by-exact
+  ' h1 by-exact
+end rw_holes_two
