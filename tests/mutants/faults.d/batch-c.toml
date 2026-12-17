@@ -262,16 +262,16 @@ reason = "review statement-cd 1: a value of priority low among getUnify's placed
 [[fault]]
 id = "tb2c-cases-neg-not-negated"
 file = "src/front/meta-tactic/by-cases.fs"
-old = '''  mbc mbc-p @ lf-mk-not s" neg" mbc-branch rot swap lf-mk-app ;'''
-new = '''  mbc mbc-p @ s" neg" mbc-branch rot swap lf-mk-app ;'''
+old = '''  mbc mbc-p @ lf-mk-not s" neg" mbc-branch mbc-applied ;'''
+new = '''  mbc mbc-p @ s" neg" mbc-branch mbc-applied ;'''
 test = "$GFORTH tests/front/tactics/batch-c/test.fs"
 reason = "TB2: the goal neg's hypothesis is p, not ¬p"
 
 [[fault]]
 id = "tb2c-cases-tags-swapped"
 file = "src/front/meta-tactic/by-cases.fs"
-old = ''': mbc-pos ( e -- pos e' ) mbc mbc-p @ s" pos" mbc-branch rot swap lf-mk-app ;'''
-new = ''': mbc-pos ( e -- pos e' ) mbc mbc-p @ s" neg" mbc-branch rot swap lf-mk-app ;'''
+old = ''': mbc-pos ( e -- pos e' ) mbc mbc-p @ s" pos" mbc-branch mbc-applied ;'''
+new = ''': mbc-pos ( e -- pos e' ) mbc mbc-p @ s" neg" mbc-branch mbc-applied ;'''
 test = "$GFORTH tests/front/tactics/batch-c/test.fs"
 reason = "TB2: the goal pos is tagged neg"
 
