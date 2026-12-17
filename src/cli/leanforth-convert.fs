@@ -15,6 +15,7 @@ require ./leanforth.fs
 require ./check-lf.fs
 require ./leanforth-parse.fs
 require ../convert/command.fs
+require ../front/name-data.fs
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 
 \ ---- The library's answers (convert/convert.fs's deferred words): a full
@@ -31,6 +32,18 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 is cv-arity
 :noname ( c-addr u -- n true | false ) cvl-decl if lfc-all true else false then ;
 is cv-arity-all
+\ What a full name is for the resolver: a constant's protection is the
+\ elaboration data's (format 4.5, front/name-data.fs; unknown in older
+\ data, and none without data), and so are the aliases of `export`.
+: cvl-names? ( -- flag ) ck-stage elab-read-against? lf-names-data? and ;
+: cvl-protection ( d -- kind )
+  cvl-names? 0= if drop rn-unknown exit then
+  elab-tag-protected elab-tagged? if rn-protected else rn-plain then ;
+:noname ( c-addr u -- kind ) cvl-decl if cvl-protection else rn-none then ;
+is cv-name-kind
+: cvl-alias ( c-addr u d -- ) cvl-protection rn-alias ;
+:noname ( c-addr u -- ) cvl-names? if ['] cvl-alias lf-alias-each else 2drop then ;
+is cv-aliases
 : cvl-head ( e -- n ) lfc-head dup lfc-tag tag-const = if lfc-tier expr-a@ else drop -1
   then ;
 : cvl-domain ( e -- n ) lfc-tier expr-a@ cvl-head ;

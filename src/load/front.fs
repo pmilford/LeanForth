@@ -35,6 +35,8 @@ require ../front/eqn-data.fs
 require ../front/merged-binders.fs
 \ Format 4.4's @[refl] lemmas (batch 12): rfl on another relation than Eq.
 require ../front/refl-data.fs
+\ Format 4.5's aliases and binder names (converter batch 1e).
+require ../front/name-data.fs
 require ../front/term-find.fs
 require ../front/unfold.fs
 require ../front/whnf.fs

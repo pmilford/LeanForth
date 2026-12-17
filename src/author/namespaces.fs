@@ -72,6 +72,7 @@ begin-structure /lfa-knowns
   lfa-known-capacity /lfa-known * +field lfa-knowns-table
   lfa-known-bytes +field lfa-knowns-bytes
   /lfa-text +field lfa-knowns-scratch     \ a name being joined
+  /rn-env +field lfa-knowns-hooks         \ the resolver's hooks (lfa-hooks)
 end-structure
 /lfa-knowns context-record: lfa-knowns
 : lfa-known ( i -- known ) /lfa-known * lfa-knowns lfa-knowns-table + ;
@@ -184,9 +185,12 @@ lfa-space-capacity /lfa-space 0 context-store: lfa-spaces
   dup lfa-entered? if drop false else lfa-space-name true then ;
 : lfa-opens-each ( xt -- )
   dup 1+ swap ?do lfa-space# 0 ?do i lfa-space lfa-opened if j execute then loop loop ;
+: lfa-hooks ( -- env ) \ no alias table: the library's data is not read here
+  ['] lfa-name-kind ['] lfa-opens-each ['] 2drop lfa-knowns lfa-knowns-hooks rn-env!
+  lfa-knowns lfa-knowns-hooks ;
 : lfa-why ( why -- false )
   dup rn-absent = if drop false exit then dup rn-short = lfa-e-library-short and
   swap rn-ambiguous = lfa-e-ambiguous and or ?dup 0= if lfa-e-names-full then lfa-fail ;
 : lfa-resolve ( p-addr p-u -- decl true | false )
-  lfa-token 2swap ['] lfa-name-kind ['] lfa-opens-each rn-resolve
+  lfa-token 2swap lfa-hooks rn-resolve
   ?dup if lfa-why else lfa-const-named then ;

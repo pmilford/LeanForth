@@ -146,8 +146,8 @@ reason = "batch 12, S1: error 529 without Lean's hint"
 [[fault]]
 id = "b12-coe-any-format"
 file = "src/front/elab-data.fs"
-old = '''  elab-tag-coe-decl = if 4 ed-format-level > 0= else ed-v4? then ;'''
-new = '''  elab-tag-coe-decl = if true else ed-v4? then ;'''
+old = '''  ed-tag-level ?dup if ed-format-level > 0= else ed-v4? then ;'''
+new = '''  ed-tag-level ?dup if drop true else ed-v4? then ;'''
 test = "$GFORTH tests/front/refl-data.fs"
 reason = "batch 12, format 4.4: the coe_decl tag read in a format older than 4.4"
 

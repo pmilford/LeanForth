@@ -451,6 +451,34 @@ def coeDeclRecords (env : Environment) : Array Json := Id.run do
       out := out.push <| record "coe_decl" [("name", nameJson name)]
   return out
 
+/-- Every protected constant (format 4.5, converter batch 1e; Modifiers.lean:20, which
+resolveQualifiedName reads, ResolveName.lean:134-143). -/
+def protectedRecords (env : Environment) : Array Json := Id.run do
+  let mut out := #[]
+  for (name, _) in env.constants.toList do
+    if isProtected env name then
+      out := out.push <| record "protected" [("name", nameJson name)]
+  return out
+
+/-- Every projection function of a subobject field, a parent's `toB` (format 4.5, converter
+batch 1e; StructureFieldInfo.subobject?, Structure.lean:31-45), which `findField?` follows
+(Structure.lean:197-201) when dot notation names no field of the structure itself. -/
+def subobjectRecords (env : Environment) : Array Json := Id.run do
+  let mut out := #[]
+  for (name, _) in env.constants.toList do
+    if let some info := getStructureInfo? env name then
+      for field in info.fieldInfo do
+        if field.subobject?.isSome then
+          out := out.push <| record "subobject" [("name", nameJson field.projFn)]
+  return out
+
+/-- Every alias of `export` (format 4.5; aliasExtension, ResolveName.lean:60-92): the
+alias's name and the constant it stands for, one record a pair. -/
+def aliasRecords (env : Environment) : Array Json :=
+  (getAliasState env).fold (fun out a es =>
+    es.foldl (fun out e => out.push <| record "alias"
+      [("name", nameJson a), ("target", nameJson e)]) out) #[]
+
 def backwardDefeqRecords (env : Environment) : Array Json := Id.run do
   let mut out := #[]
   for (name, _) in env.constants.toList do
@@ -498,7 +526,7 @@ def allRecords (format42 : Bool) : MetaM (Array Json) := do
   let env ← getEnv
   let base := defeqRecords env ++ (← congrRecords env) ++ (← realizedRecords env)
     ++ (← defaultSetRecords env) ++ (← simprocRecords env) ++ (← reflRecords env)
-    ++ coeDeclRecords env
+    ++ coeDeclRecords env ++ protectedRecords env ++ subobjectRecords env ++ aliasRecords env
   if !format42 then return base
   return base ++ realizedRecords42 r ++ (← extRecords env) ++ backwardDefeqRecords env
 
@@ -624,9 +652,46 @@ def writtenParts : ConstantInfo → List Expr
   | .opaqueInfo v => [v.type, v.value] | .recInfo v => v.type :: v.rules.map (·.rhs)
   | c => [c.type]
 
+/-- The binder name the file writes for each pi node: its key's, the first
+expression the exporter keyed there (Expr's == ignores binder names, so a
+later constant with other names shares the node and its name). -/
+def nodeNames (ids : Std.HashMap Expr Nat) : Array Name := Id.run do
+  let mut names := Array.replicate ids.size Name.anonymous
+  for (e, k) in ids do
+    if let .forallE n .. := e then names := names.set! k n
+  return names
+
+/-- e's leading binder names (mdata skipped, as the exporter drops it),
+when one of them differs from its node's name in the file. -/
+partial def leadNames (w : MergeWalk) (ids : Std.HashMap Expr Nat) (names : Array Name)
+    (e : Expr) (acc : Array Name) (differs : Bool) : Option (Array Name) :=
+  match e with
+  | .forallE n _ b _ =>
+    let same := match w.memo[Exact.mk e]? >>= (ids[·]?) with
+      | some k => names[k]? == some n
+      | none => false
+    leadNames w ids names b (acc.push n) (differs || !same)
+  | .mdata _ b => leadNames w ids names b acc differs
+  | _ => if differs then some acc else none
+
+/-- The binder_names records (format 4.5, converter batch 1e): each theorem
+whose leading binder names differ from those the file writes for its type's
+nodes, with Lean's own names, in order. -/
+def binderNameRecords (env : Environment) (st : LeanExport.State) (w : MergeWalk) :
+    Array Json := Id.run do
+  let names := nodeNames st.visitedExprs
+  let mut out := #[]
+  for c in st.visitedConstants.toList do
+    if let some (.thmInfo v) := env.find? c then
+      if let some ns := leadNames w st.visitedExprs names v.type #[] false then
+        out := out.push <| record "binder_names"
+          [("name", nameJson c), ("names", Json.arr (ns.map nameJson))]
+  return out
+
 /-- The merged_binders records of the export of names: the nodes listed,
 ascending, at most 4096 a record, each with the export's node count, the
-codes' digest and whether every binder was paired with a node (complete). -/
+codes' digest and whether every binder was paired with a node (complete);
+then the binder_names records. -/
 def mergedRecords (env : Environment) (names : List Name) : IO (Array Json) := do
   let st ← exportState env names
   let codes := nodeCodes st.visitedExprs
@@ -644,7 +709,10 @@ def mergedRecords (env : Environment) (names : List Name) : IO (Array Json) := d
   let chunks := (List.range ((nodes.size + 4095) / 4096)).map fun i =>
     nodes.extract (i * 4096) ((i + 1) * 4096)
   let chunks := if chunks.isEmpty then [#[]] else chunks
-  return chunks.toArray.map fun ns => record "merged_binders" (head ++ [("nodes", toJson ns)])
+  let binders := binderNameRecords env st w
+  IO.eprintln s!"export_simp --merged-binders: {binders.size} theorems with other binder names"
+  return chunks.toArray.map (fun ns => record "merged_binders" (head ++ [("nodes", toJson ns)]))
+    ++ binders
 
 /-- With the flag merged-binders: the export is the library's (leanexport's),
 with the flag layer the equation layer's (writeExport's names), or the names given. -/

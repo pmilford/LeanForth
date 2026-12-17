@@ -454,6 +454,7 @@ printed with its text (`at line 2 (error 12): unknown name`):
 | 52 | `a simp set other than the default one, or given twice` | invalid | a `simp_set` record other than `{"name":["simp"],"simprocs":["simprocAttr"]}`, a second one, or a lemma, left-out lemma or definition to unfold of another `set` (format 4.1) |
 | 53 | `a declaration given twice in the equation data` | invalid | a second record of one kind (`recursive`, `eqns`, `eqns_left_out`, `match_eqns`, `ext`, `backward_defeq`) for one declaration (format 4.2; `src/front/eqn-data.fs`). An `eqns_left_out` beside an `eqns` or `match_eqns` of the same declaration is read; the declaration then answers unsupported |
 | 54 | `a merged-binder list that does not fit the export` | invalid | `merged_binders` records that disagree on `exprs` or `complete`, a node not above the one before it or not below `exprs`, or, when the stage's map is used, one that is no lambda or Pi of the stage (format 4.3; `src/front/merged-binders.fs`) |
+| 55 | `a theorem's binder names given twice` | invalid | a second `binder_names` record for one theorem (format 4.5; `src/front/name-data.fs`) |
 
 Misuse is refused before anything runs:
 
@@ -1122,7 +1123,8 @@ the `@[refl]` lemmas, which `rfl` applies to a relation other than `Eq` (`Lean.M
 `Meta/Tactic/Rfl.lean:98-117`), and the `@[coe_decl]` tag, which marks the coercion functions `expandCoe`
 unfolds (`Meta/Coe.lean:21-77`). Since batch 12 the format level is one number (`elab-add-kind-at ( form clear
 c-addr u level -- kind )`, `elab-format-at? ( level -- flag )`): a kind of level N is read in a file of
-version 4.N or later, and the reader knows the versions up to 4.4 (`ed-level-last`); "4.5" is error 7.
+version 4.N or later, and the reader knows the versions up to 4.5 (`ed-level-last`; before batch 1e of the
+converter, up to 4.4, and "4.5" was error 7).
 
 | Record | Members | From |
 | --- | --- | --- |
@@ -1164,6 +1166,54 @@ and 14 tags. Tests: `tests/front/refl-data.fs` (the fixtures of `tests/front/ref
 `tests/front/test_refl_data.py`, which also tests the finisher and, with `--check`, rfl through `bin/leanforth
 check`), the Init harness's fixed cases `not_lt_zero_rw` (accepted, its term pinned Lean's) and
 `w_rfl_lt_self` (529), each `\ Needs: refl`; faults in `tests/mutants/faults.d/b12.toml`.
+
+## Format 4.5: protected names, aliases and binder names
+
+Format 4.5 (converter batch 1e) is format 4.4 and three pieces of Lean's environment that name resolution and
+the converter read (`docs/user/CONVERT.md`): which constants are protected, which projections are a parent's
+subobject field, the alias table `export` fills, and each theorem's own binder names where the export gives
+others.
+
+| Record | Members | From |
+| --- | --- | --- |
+| `tag` | the tag `protected` (format 4.5 alone): a protected constant, of any kind (an inductive type too) | `isProtected`, `Modifiers.lean:20` |
+| `tag` | the tag `subobject` (format 4.5 alone): the projection function of a subobject field (a parent's `toB`), which Lean's `findField?` follows past the structure's own fields; no inductive type | `StructureFieldInfo.subobject?`, `Structure.lean:31-45`, `findField?` `:197-201` |
+| `alias` | `name` (a name, which no declaration needs to have), `target` (a declaration) | `aliasExtension`, `ResolveName.lean:56-92` (`export A (x)` in namespace `B` makes `B.x` stand for `A.x`) |
+| `binder_names` | `name` (a theorem, once), `names` (one name a leading Pi binder of its type, in order; `[]` is the anonymous name) | the theorem's type in Lean, where lean4export writes another theorem's names for a node it shares (its `Expr ==` ignores binder names) |
+
+`{"tag":{"name":["Nat","min"],"tag":"protected"}}`, `{"alias":{"name":["min"],"target":["Min","min"]}}` and
+`{"binder_names":{"name":["Array","all_eq_true_iff_forall_mem"],"names":[["α"],["p"],["xs"]]}}`.
+`scripts/export_simp.lean` writes the protected, subobject and alias records for every format from 4 on
+(`protectedRecords`, `subobjectRecords`, `aliasRecords`) and the binder names in its `--merged-binders` run (`binderNameRecords`:
+the export made again, as for the merged binders, each theorem's leading binders compared with the names the
+file writes for their nodes); `scripts/export_simp.py` keeps them only for `--format 4.5`, so the older files
+stay byte for byte as before. The finisher writes a `protected` tag for each protected constant the export
+has and a `subobject` tag for each subobject projection it has, each sorted; refuses (nothing written) an alias whose target the export lacks, since a resolver that missed
+it would take another name; and keeps the binder names of each theorem the export has, refusing those of
+another kind of declaration or of another count than the export's type's leading binders. Init holds 5,595
+protected constants, 139 aliases and 1,633 theorems with other binder names (2026-12-16).
+
+**Read** by `src/front/elab-data.fs` (the tags, `elab-tag-protected` and `elab-tag-subobject`; a subobject
+tag of an inductive type is error 14; malformed before 4.5, like an unknown tag) and
+`src/front/name-data.fs`, two kinds added at level 5: members, names and kinds as for every kind (errors
+10-14, 22); a theorem's binder names given twice, error 55; another count, error 37. A name is kept as its
+text, its parts joined by dots; one with a number part (a hygienic name) as the empty text. The interface:
+`lf-names-data? ( -- flag )` (data of 4.5 or later), `lf-alias-each ( c-addr u xt -- )` (xt ( t-addr t-u d
+-- ) on the target of each alias of the name, in file order), `lf-names-of ( d -- b true | false )` and
+`lf-names-at ( b i -- c-addr u )`. Used by the converter (`src/cli/leanforth-convert.fs`): a constant's
+protection and the aliases for Lean's `resolveGlobalName` (`src/core/resolve-name.fs`), so a short name
+inside a namespace or an open resolves as Lean resolves it where older data stops ("a short name found
+through a namespace (protection unknown)"); and `src/cli/convert-stored.fs`, a binder Lean added to a
+theorem written with Lean's name. The authoring words (`check FILE.lf`, `src/author/namespaces.fs`) do not
+read them yet: a short name reaching a library constant still stops there (error 55 of the author).
+
+Regenerate Init's data with `INIT_EXPORT=EXPORT LEAN=... bash tests/front/init-data.sh 4.5 DIR` (the export
+of `scripts/export-eqns.sh`, SHA-256 `cd2dc76a...`; 6 minutes wall on 2026-12-16): `DIR/init.elab.ndjson`,
+whose 4.4 records are the 4.4 file's, plus the tags, aliases and binder names. Tests:
+`tests/front/name-data.fs` (the fixtures of `tests/front/name-data/`, written by `tests/front/test_name_data.py`,
+which also tests the finisher), `tests/core/resolve-name.fs` (the aliases), `tests/convert/library.fs` (the
+converter's answers with and without the data), and `make reference-convert-hand` with the data
+(`HAND_ELAB=DIR/init.elab.ndjson`).
 
 ## Unification hints: not in the data
 

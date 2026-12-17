@@ -13,6 +13,7 @@ twin gives. A file in NOT_YET must not convert, for the reason given (a form or 
 data lacks; tests/convert/README.md); every other file must convert. Without SNAPSHOT or DATA
 the run says SKIPPED, NOT RUN, as check_hand_init.py's.
 """
+import json
 import os
 import pathlib
 import subprocess
@@ -28,14 +29,26 @@ import check_parse as cp  # noqa: E402  (syntax_data)
 
 GFORTH = os.environ.get("GFORTH", "gforth")
 JOBS = int(os.environ.get("CONVERT_JOBS", "4"))
-# Not converted yet, and why: `max` is Lean's alias of Max.max (export Max (max)), which the
-# syntax data does not hold. findIdx_le_length and zipIdx are found by their short names inside
-# namespace List, which Lean allows only for a constant that is not protected, a mark the data
-# does not hold (Lean's ResolveName.lean resolveQualifiedName; docs/user/CONVERT.md); after it
-# zipIdx_eq_append_iff would stop at dot notation on l₁', bound by ∃ with no type written.
-NOT_YET = {"ofNat_max_zero": "a name that is no local and no constant (identifier max)",
-           "zipidx_eq_append_iff": "a short name found through a namespace (protection unknown)",
-           "findidx_lt_length": "a short name found through a namespace (protection unknown)"}
+# Not converted yet, and why, with elaboration data older than format 4.5: `max` is Lean's
+# alias of Max.max (export Max (max)), which such data does not hold. findIdx_le_length and
+# zipIdx are found by their short names inside namespace List, which Lean allows only for a
+# constant that is not protected, a mark such data does not hold (Lean's ResolveName.lean
+# resolveQualifiedName; docs/user/CONVERT.md). With format 4.5 (both held, converter batch 1e)
+# only zipIdx_eq_append_iff stops: at dot notation on l₁', bound by ∃ with no type written.
+NOT_YET_OLD = {"ofNat_max_zero": "a name that is no local and no constant (identifier max)",
+               "zipidx_eq_append_iff": "a short name found through a namespace (protection unknown)",
+               "findidx_lt_length": "a short name found through a namespace (protection unknown)"}
+NOT_YET_45 = {"zipidx_eq_append_iff": "dot notation on a local whose type the text does not show "
+                                      "(identifier l₁'.length)"}
+NOT_YET = NOT_YET_OLD
+
+
+def not_yet(data):
+    """The files that stop with the elaboration data DATA, by its format version."""
+    with open(data, encoding="utf-8") as lines:
+        version = str(json.loads(lines.readline())["elab_data"]["format_version"])
+    newer = version.startswith("4.") and int(version[2:]) >= 5
+    return NOT_YET_45 if newer else NOT_YET_OLD
 
 
 def convert(syntax, snapshot, data, lean, out):
@@ -82,6 +95,8 @@ def main(argv):
         return 1 if os.environ.get("REQUIRE_INIT_SNAPSHOT") == "1" else 0
     conv = work / "conv"
     conv.mkdir(parents=True, exist_ok=True)
+    global NOT_YET
+    NOT_YET = not_yet(data)
     syntax = cp.syntax_data(work, given)
     hi.self_test(work)
     lines, bugs = converted(syntax, snapshot, data, conv)

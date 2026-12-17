@@ -80,11 +80,14 @@ two of the three explicit arguments LeanForth's count of `Function.comp`
 takes.
 A name is resolved as Lean's `resolveGlobalName` does (`src/core/resolve-name.fs`,
 shared with the authoring words: the namespaces around, innermost first, then
-the root and the `open` namespaces); a one-part name that reaches a library
-constant through a namespace or an `open` stops ("a short name found through
-a namespace (protection unknown)"), since the data does not say which
-constants are `protected` or which aliases `export` made, and Lean skips a
-protected one there (`open Nat` then `min` is `Min.min`, not `Nat.min`).
+the root and the `open` namespaces, each with the aliases `export` made); a
+one-part name never reaches a `protected` constant through a namespace or an
+`open` (`open Nat` then `min` is `Min.min` through `export Min (min)`, not the
+protected `Nat.min`). Both come from the elaboration data of format 4.5
+(`docs/programming/ELABORATION_DATA.md`, "Format 4.5"); with older data, which
+says neither, a one-part name that reaches a library constant through a
+namespace or an `open` stops ("a short name found through a namespace
+(protection unknown)"), and no alias is found.
 A theorem's universes are written in Lean's order (`sortDeclLevelParams`):
 the file's `universe` names in scope that it uses, in their order, then its
 own `.{u, v}`, then the rest by name. Dot notation on a
@@ -136,9 +139,10 @@ The commands are read as Lean elaborates them (`src/convert/command.fs`):
     ...
   ```
 
-  A kept name the stored binders do not hold (a proof's name, or a stored
-  statement whose node lean4export shares with another declaration's, whose
-  binder names it carries) and a type the converter cannot write (a lambda,
+  A binder's name is Lean's: the export's, or, where lean4export writes another
+  theorem's names for a node it shares, format 4.5's `binder_names` (with older
+  data such a binder carries the other theorem's name). A kept name the stored
+  binders do not hold (a proof's name, or such a shared node's) and a type the converter cannot write (a lambda,
   a `let`, a dependent arrow, a level built on `0`) stop the theorem at the
   first name kept. A hygienic binder (the type Lean gives an auto-bound
   name, `α✝`, or an unnamed instance) is named `x✝` or `inst✝` and its
@@ -159,9 +163,10 @@ comment line in its place and standard error says why, the form and where:
 
 The other theorems of the file are still converted. Causes today: a form with
 no row (`decide`, `omega`, `calc`, `match`, `show`, `cases`, term-mode proofs,
-`fun _ =>`, a `fun` binder that is a pattern such as `fun ⟨a, b⟩ =>`); a name Lean finds only through an alias (`export`) or decides by
-a `protected` mark, which the data does not hold (a short name two namespaces
-hold stops the theorem); dot notation on a local whose type the text does not
+`fun _ =>`, a `fun` binder that is a pattern such as `fun ⟨a, b⟩ =>`); with
+data older than format 4.5, a name Lean finds only through an alias (`export`)
+or decides by a `protected` mark; a short name two namespaces hold, which Lean
+decides by the expected type; dot notation on a local whose type the text does not
 write; an argument left out that has a default (`optParam`, `autoParam`); an
 option such as `(config := ...)`; the modifiers and `X in` commands above.
 
@@ -181,13 +186,14 @@ allowed.
 ## Measured
 
 `make reference-convert-hand` (2026-12-16): of the six hand-translated proofs
-of `tests/front/hand/`, three convert, and each is accepted by `check` with
-pinned Lean's statement and term node for node; each one's wrong twin converts
-and is refused by both Lean and LeanForth. Three are refused for their stated
-reasons: `max`, an alias, and, since batch 1d, `findIdx_le_length` and
-`zipIdx` named by their short names inside `namespace List`, whose protection
-the data does not hold (after it the third would stop at dot notation on a
-local bound by `∃` with no type written).
+of `tests/front/hand/`, with format-4.5 data (`HAND_ELAB=`, batch 1e) five
+convert, and each is accepted by `check` with pinned Lean's statement and term
+node for node; each one's wrong twin converts and is refused by both Lean and
+LeanForth. `zipIdx_eq_append_iff` stops for its stated reason: dot notation on
+`l₁'`, a local bound by `∃` with no type written. With older data three
+convert: `max`, an alias, and `findIdx_le_length` and `zipIdx`, named by their
+short names inside `namespace List`, stop as the data does not say what is
+protected.
 
 `make reference-convert-init N=1000 JOBS=2` (2026-12-16, batch 1d, exit 0,
 71 minutes on a shared machine) runs the converter on Init's 9,089 theorems

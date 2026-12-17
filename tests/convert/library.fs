@@ -46,6 +46,28 @@ lfc-library-close
 T{ s" tests/front/eqns-slice.ndjson" true lfc-library-open -> outcome-ok }T
 T{ s" List.merge" 2 cv-default? s" List.merge" 3 cv-default? -> true false }T
 lfc-library-close
+\ Format 4.5's names (converter batch 1e; tests/front/name-data/): a
+\ constant's protection and the aliases from the data, Lean's binder names
+\ where the export's differ; with older data or none, protection unknown,
+\ no alias and the export's names.
+: slice-data ( c-addr u -- outcome ) ck-stage dup stage-manifest manifest-digest elab-read ;
+: resolves ( t-addr t-u p-addr p-u -- c-addr u 0 | why ) cv-env rn-resolve ;
+: resolves-to ( t-addr t-u p-addr p-u c-addr u -- flag )
+  2>r resolves if 2r> 2drop false else 2r> t= then ;
+: stored-binder ( c-addr u i -- c-addr' u' ) cv-binder 0= abort" no binder" drop ;
+T{ s" tests/front/whnf-slice.ndjson" true lfc-library-open -> outcome-ok }T
+T{ s" Nat.add" cv-name-kind s" Nat.succ_le_succ" 1 stored-binder s" m" t= -> rn-unknown true }T
+T{ s" min" 0 0 resolves -> rn-absent }T
+T{ s" tests/front/name-data/good.elab.ndjson" slice-data -> outcome-ok }T
+T{ s" Nat.add" cv-name-kind s" Nat.succ" cv-name-kind s" zork" cv-name-kind
+   -> rn-protected rn-plain rn-none }T
+T{ s" min" 0 0 s" Nat.succ" resolves-to -> true }T
+T{ s" add" s" Nat" resolves s" succ" s" Nat" s" Nat.succ" resolves-to -> rn-absent true }T
+T{ s" Nat.succ_le_succ" 0 stored-binder s" n" t= s" Nat.succ_le_succ" 1 stored-binder nip
+   -> true 0 }T
+T{ s" tests/front/whnf-slice.elab.ndjson" slice-data s" Nat.add" cv-name-kind
+   -> outcome-ok rn-unknown }T
+lfc-library-close
 
 \ ---- 2. bin/leanforth convert: the text, its exit code.
 s" convert-a.lean" scratch-file 2constant lean-file

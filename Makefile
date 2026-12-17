@@ -1108,6 +1108,8 @@ test-elab-data:
 	$(RUN) python3 tests/front/test_merged_binders.py
 	$(RUN) $(GFORTH) tests/front/refl-data.fs
 	$(RUN) python3 tests/front/test_refl_data.py
+	$(RUN) $(GFORTH) tests/front/name-data.fs
+	$(RUN) python3 tests/front/test_name_data.py
 	$(RUN) $(GFORTH) tests/front/elab-kinds.fs
 	$(RUN) $(GFORTH) tests/front/elab-kinds-sealed.fs
 	$(RUN) $(GFORTH) tests/front/elab-check-lf.fs

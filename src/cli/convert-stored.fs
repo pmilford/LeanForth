@@ -33,9 +33,16 @@ require ./leanforth-convert.fs
   lfc-tier expr-payload@ dup lfc-tier name-tag@ tag-name-str <> if drop 0 0 exit then
   cvl-spell ;
 : cvs-pi-of ( d i -- e flag ) swap ck-stage staged-type@ swap cvs-pi ; \ d's binder i
+\ Lean's name of binder i: the elaboration data's (format 4.5's
+\ binder_names, front/name-data.fs) where the export's is another
+\ theorem's (lean4export shares the node), else the export's.
+: cvs-data-name ( d i -- c-addr u true | false )
+  ck-stage elab-read-against? 0= if 2drop false exit then
+  swap lf-names-of if swap lf-names-at true else drop false then ;
+: cvs-name-of ( d i e -- c-addr u ) >r cvs-data-name if r> drop else r> cvs-name then ;
 : cvs-binder ( d i -- n-addr n-u kind true | false )
   2dup cvs-pi-of 0= if drop 2drop false exit then
-  swap over >r cvs-kind r> cvs-name rot true ;
+  >r 2dup r@ cvs-name-of 2swap r> swap cvs-kind true ;
 : cvs-universe ( d i -- n-addr n-u true | false ) \ d's universe parameter i
   over lfc-universes over u> 0= if 2drop false exit then
   swap ck-stage staged-params@ ck-stage stage-tuples tuple-item cvl-spell true ;

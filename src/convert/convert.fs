@@ -27,7 +27,12 @@
 \ headed by the constant t; cv-default? ( c-addr u k -- flag ), whether an
 \ explicit binder from the k-th on has a default value or tactic;
 \ cv-result ( c-addr u -- c-addr' u' true | false ), the constant heading
-\ the conclusion of the constant's type (its text in cv-names, not kept).
+\ the conclusion of the constant's type (its text in cv-names, not kept);
+\ cv-name-kind ( c-addr u -- kind ), what the full name is for the
+\ resolver (core/resolve-name.fs): rn-none, or a constant's protection,
+\ rn-unknown where the library's data does not give it (the default:
+\ every constant rn-unknown); cv-aliases ( c-addr u -- ), each alias of
+\ the name given to rn-alias (the default: none).
 \ A refusal THROWs cv-throw; convert/forms.fs's convert-text catches it
 \ around each theorem. Untrusted: only the kernel accepts a proof; a text
 \ it accepts with another term than Lean's is a bug here. Recursion: the
@@ -50,6 +55,8 @@ defer cv-arity-all ( c-addr u -- n true | false )
 defer cv-self ( f-addr f-u t-addr t-u -- k true | false )
 defer cv-default? ( c-addr u k -- flag )
 defer cv-result ( c-addr u -- c-addr' u' true | false )
+defer cv-name-kind ( c-addr u -- kind )
+defer cv-aliases ( c-addr u -- )
 defer cv-write ( stx -- )
 name-table: cv-forms     \ a row per Lean form: its texts (convert/forms.fs)
 \ The rows' named actions: a writer (@NAME), an xt ( stx -- ), and a
@@ -66,6 +73,7 @@ begin-structure /cv
   field: cv-from                       \ the application's first argument in cv-argv
   field: cv-seen   field: cv-opened    \ the row's children written (bits); its locals
   2 cells +field cv-ns                      \ the namespace the theorem's names resolve in
+  /rn-env +field cv-hooks                   \ the resolver's hooks
   2 cells +field cv-full   \ the theorem's full name
   field: cv-stating         \ true while its statement is written
   field: cv-names-used  cv-names-most +field cv-names   \ names built while written
@@ -182,11 +190,15 @@ end-structure
 : cv-dotted? ( c-addr u -- flag ) [char] . byte-scan nip 0<> ;
 \ Lean's resolveGlobalName (core/resolve-name.fs, the authoring words'
 \ too) in the theorem's namespace (cv-ns, set by convert/command.fs) with
-\ its file's opens; every constant is the library's, whose protection the
-\ data does not give, so a short name that reaches one through a
-\ namespace or an open stops (review H1). The answer kept in cv-names.
-: cv-name-kind ( c-addr u -- kind ) cv-const? if rn-unknown else rn-none then ;
+\ its file's opens; every constant is the library's, so where its data
+\ does not say which are protected (cv-name-kind's rn-unknown), a short
+\ name that reaches one through a namespace or an open stops (review H1).
+\ The answer kept in cv-names.
+:noname ( c-addr u -- kind ) cv-const? if rn-unknown else rn-none then ; is cv-name-kind
+' 2drop is cv-aliases
 : cv-opens-each ( xt -- ) parse-opens rot pairs-each ;
+: cv-env ( -- env )
+  ['] cv-name-kind ['] cv-opens-each ['] cv-aliases cv cv-hooks rn-env! cv cv-hooks ;
 : cv-unprotected ( -- ) \ a one-part name that reaches a library constant around it
   c" a short name found through a namespace (protection unknown)" cv-stop-here ;
 : cv-unresolved ( why -- false )
@@ -195,7 +207,7 @@ end-structure
   c" a name too long" cv-stop-here ;
 : cv-kept ( c-addr u -- c-addr' u' ) tuck 0 cv-put-at drop cv-top swap cv-keep ;
 : cv-resolve ( t-addr t-u -- c-addr u true | false )
-  cv cv-ns 2@ ['] cv-name-kind ['] cv-opens-each rn-resolve
+  cv cv-ns 2@ cv-env rn-resolve
   ?dup if cv-unresolved else cv-kept true then ;
 : cv-unknown ( -- why ) c" a name that is no local and no constant" ;
 : cv-global ( t-addr t-u -- c-addr u ) cv-resolve 0= if cv-unknown cv-stop-here then ;

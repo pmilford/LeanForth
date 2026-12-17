@@ -157,7 +157,12 @@
 \ 8, error 54), 4.4 front/refl-data.fs's @[refl] lemmas (batch 12) and
 \ the tag coe_decl (elab-tag-coe-decl: a definition expandCoe
 \ unfolds, Meta/Coe.lean:21-29; of a definition, error 14; in an older
-\ format it is malformed). elab-read-stage ( -- stage ) is the stage the
+\ format it is malformed), 4.5 front/name-data.fs's aliases and binder
+\ names (converter batch 1e, error 55) and the tags protected
+\ (elab-tag-protected, Lean's isProtected; of any declaration) and
+\ subobject (elab-tag-subobject: the projection of a parent's field toB,
+\ which Lean's findField? follows; of a declaration that is no type,
+\ error 14); in an older format both are malformed. elab-read-stage ( -- stage ) is the stage the
 \ data was read against; elab-natural? ( index -- flag ) whether a value is
 \ a natural number of any size (its digits only); elab-natural= ( index
 \ c-addr u -- flag ) whether it is one, its digits c-addr u.
@@ -219,6 +224,8 @@ require ./data-file.fs
 7 constant elab-tag-match-pattern   \ Lean's @[match_pattern] (hasMatchPatternAttribute)
 8 constant elab-tag-defeq           \ Lean's @[defeq] (defeqAttr; format 4)
 9 constant elab-tag-coe-decl        \ Lean's @[coe_decl] (coeDeclAttr; format 4.4)
+10 constant elab-tag-protected      \ Lean's protected (isProtected; format 4.5)
+11 constant elab-tag-subobject      \ a subobject field's projection (subobject?; format 4.5)
 28 constant elab-kinds-most         \ kinds with those other files add
 \ Why a value of the instance tree is no instance record.
 0 constant elab-erased   1 constant elab-not-exported
@@ -437,6 +444,7 @@ create ed-added  /ed-added allot  ed-added /ed-added erase
 52 constant elab-e-simp-set   \ (format 4.1: the default simp set)
 53 constant elab-e-eqn-twice   \ front/eqn-data.fs's (format 4.2: the equation data)
 54 constant elab-e-merged      \ front/merged-binders.fs's (format 4.3)
+55 constant elab-e-names-twice  \ front/name-data.fs's (format 4.5: binder names)
 create ed-messages
   s" none" counted,
   s" file missing or unreadable" counted,
@@ -493,6 +501,7 @@ create ed-messages
   s" a simp set other than the default one, or given twice" counted,
   s" a declaration given twice in the equation data" counted,
   s" a merged-binder list that does not fit the export" counted,
+  s" a theorem's binder names given twice" counted,
   0 0 counted,
 : ed-message ( code -- c-addr u ) ed-messages swap counted-nth count ;
 : ed-fail ( code outcome -- outcome ) ed-dfile dfile-fail ;
@@ -683,7 +692,7 @@ create ed-tag-names
   s" elab_as_elim" counted, s" elab_without_expected_type" counted,
   s" aux_recursor" counted, s" no_confusion" counted, s" cases_on" counted,
   s" rec_on" counted, s" brec_on" counted, s" match_pattern" counted, s" defeq" counted,
-  s" coe_decl" counted, 0 0 counted,
+  s" coe_decl" counted, s" protected" counted, s" subobject" counted, 0 0 counted,
 create ed-reason-names  s" erased" counted, s" not_exported" counted, 0 0 counted,
 \ An added kind's key, the counted name of its entry (name-entry-name
 \ is that name's COUNT).
@@ -1171,19 +1180,27 @@ create ed-tag-members  s" name" counted, s" tag" counted, 0 0 counted,
 : ed-tag-fact ( d tag -- outcome )
   2dup elab-tagged? if 2drop ed-e-tag ed-bad exit then
   ed-tag-bit swap ed-fact ed-fact-bits +! outcome-ok ;
-\ The later formats' tags (before them, unknown tags): defeq of format 4,
-\ of a theorem; coe_decl of 4.4, of a definition.
+\ The tags of format 3 are of any declaration but an inductive type; the
+\ later formats' (before them, unknown tags): defeq of format 4, of a
+\ theorem; coe_decl of 4.4, of a definition; protected of 4.5, of any;
+\ subobject of 4.5, of any but an inductive type.
 : ed-tag-kind ( tag -- kind ) elab-tag-coe-decl = if kind-def else kind-thm then ;
+: ed-tag-level ( tag -- level ) \ format 4.5's from protected on
+  dup elab-tag-protected < if elab-tag-coe-decl = 4 and else drop 5 then ;
 : ed-tag-known? ( tag -- flag )
-  elab-tag-coe-decl = if 4 ed-format-level > 0= else ed-v4? then ;
+  ed-tag-level ?dup if ed-format-level > 0= else ed-v4? then ;
+: ed-tag-of-type ( d tag -- d tag outcome )
+  over ed-type? if ed-e-wrong-kind ed-bad else outcome-ok then ;
 : ed-defeq-fits ( d tag -- d tag outcome )
-  dup elab-tag-defeq < if outcome-ok exit then
-  dup ed-tag-known? 0= if ed-malformed exit then 2dup ed-tag-kind ed-of-kind nip ;
+  dup elab-tag-defeq < if ed-tag-of-type exit then
+  dup ed-tag-known? 0= if ed-malformed exit then
+  dup elab-tag-protected = if outcome-ok exit then
+  dup elab-tag-subobject = if ed-tag-of-type exit then 2dup ed-tag-kind ed-of-kind nip ;
 : ed-tag-read ( d tag -- outcome )
   ed-defeq-fits dup ok? if drop ed-tag-fact else nip nip then ;
 : ed-on-tag ( value -- outcome )
   dup ed-tag-members ed-shape? 0= if drop ed-malformed exit then
-  dup c" name" ed-member ed-no-type ok-then? 0= if nip exit then
+  dup c" name" ed-member ed-decl ok-then? 0= if nip exit then
   swap c" tag" ed-member ed-tag-names ed-choice ok-then? if ed-tag-read else nip then ;
 
 \ ---- Matchers: name (a definition, once), parameters, discriminants,
@@ -1614,7 +1631,7 @@ create ed-head-keys
 : ed-v4! ( flag -- ) dup elab elab-v4 ! dup elab elab-v31 ! elab elab-v32 ! ;
 : ed-head-v4 ( index -- flag ) s" 4" ed-natural= dup ed-v4! ;
 : ed-head-v4-or-3 ( index -- flag ) dup ed-head-v4 swap ed-head-v3? or ;
-4 constant ed-level-last   \ the newest level the reader knows
+5 constant ed-level-last   \ the newest level the reader knows
 : ed-4.? ( c-addr u -- flag ) 3 = if 2 s" 4." compare 0= else drop false then ;
 : ed-level-at ( c-addr u -- n ) 2dup ed-4.? if 2 /string decimal>u else 2drop 0 then ;
 : ed-level-of ( c-addr u -- flag )

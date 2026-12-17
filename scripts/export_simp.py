@@ -3,7 +3,7 @@
 group 4; docs/programming/ELABORATION_DATA.md, "Format 4.1: the default simp set").
 
 Usage (from any folder):
-  python3 scripts/export_simp.py RAW EXPORT OUTPUT [--bind] --format 4|4.1|4.2|4.3|4.4
+  python3 scripts/export_simp.py RAW EXPORT OUTPUT [--bind] --format 4|4.1|4.2|4.3|4.4|4.5
 
 scripts/export-elab.sh runs this, for ELAB_FORMAT 4 and 4.1, in place of
 scripts/export_elab.py, on RAW: export_elab.lean's records joined with
@@ -91,6 +91,26 @@ coe_decl") it also writes export_simp.lean's records of reflExt and coeDeclAttr:
   tag coe_decl    a constant tagged @[coe_decl] (expandCoe unfolds it), written as
                   a tag record when the export has it (no term of the export holds
                   one it lacks); export_elab.py's own tags never include it
+
+With --format 4.5 (converter batch 1e; ELABORATION_DATA.md "Format 4.5: protected
+names, aliases and binder names") it also writes the records name resolution and
+the converter read:
+
+  tag protected   a protected constant (Lean's isProtected), written as a tag record
+                  when the export has it (a constant it lacks names nothing a text of
+                  that export can mean)
+  tag subobject   the projection function of a subobject field, a parent's `toB`
+                  (StructureFieldInfo.subobject?), written as a tag record when the
+                  export has it: the fields Lean's findField? searches past the
+                  structure's own
+  alias           an alias of `export`: its name (no declaration is needed) and the
+                  constant it stands for; it refuses (nothing written) a target the
+                  export lacks, as a resolver that missed it would take another name
+  binder_names    a theorem whose leading binder names differ from those the export
+                  writes for its type's nodes (lean4export shares a node among
+                  expressions equal up to binder names): its name and Lean's names, one
+                  a leading binder; kept when the export has the theorem, refused when
+                  their number is not the export's type's leading binders'
 """
 import argparse
 import hashlib
@@ -112,6 +132,9 @@ MERGED = "merged_binders"
 FORMAT_REFL = "4.4"
 REFL = "refl"
 COE_DECL = "coe_decl"   # export_simp.lean's raw kind, written as a tag record
+FORMAT_NAMES = "4.5"
+PROTECTED, SUBOBJECT = "protected", "subobject"   # export_simp.lean's raw kinds, written as tags
+ALIAS, BINDER_NAMES = "alias", "binder_names"
 # The simp_set member "simprocs" is written in two parts: no quoted word of a script
 # scripts/changed-tests.py reads may be a folder name of the checkout (src/front/simp/simprocs).
 MEMBERS = {"simp_set": {"name", "simproc" "s"},
@@ -127,7 +150,11 @@ MEMBERS = {"simp_set": {"name", "simproc" "s"},
            "backward_defeq": {"name"},
            MERGED: {"exprs", "digest", "complete", "nodes"},
            REFL: {"name", "keys", "rank"},
-           COE_DECL: {"name"}}
+           COE_DECL: {"name"},
+           PROTECTED: {"name"},
+           SUBOBJECT: {"name"},
+           ALIAS: {"name", "target"},
+           BINDER_NAMES: {"name", "names"}}
 # An eqns record's moves (2026-12-04), all four or none: none is "not known".
 MOVES = ("eqns_moves", "eqns_brings", "unfold_moves", "unfold_brings")
 
@@ -385,17 +412,57 @@ def coe_tags(mine, decls):
     return [{"tag": {"name": json.loads(n), "tag": COE_DECL}} for n in names]
 
 
+# ---- Format 4.5 (converter batch 1e): protected names, aliases, binder names.
+def name_tags(mine, decls):
+    """A tag record per protected constant and per subobject projection the export has,
+    the protected ones first, each sorted by name."""
+    tags = []
+    for kind in (PROTECTED, SUBOBJECT):
+        names = sorted({ee.text(b["name"]) for k, b in mine if k == kind
+                        if ee.name_of(b["name"]) in decls})
+        tags += [{"tag": {"name": json.loads(n), "tag": kind}} for n in names]
+    return tags
+
+
+def alias_records(mine, decls):
+    """The alias records in a fixed order, each target a constant of the export."""
+    bodies = sorted((b for k, b in mine if k == ALIAS), key=lambda b: ee.text({ALIAS: b}))
+    for body in bodies:
+        ee.name_of(body["name"])
+        if ee.name_of(body["target"]) not in decls:
+            raise ee.ElabError(f"alias {ee.text(body['name'])}: a target the export lacks")
+    return bodies
+
+
+def binder_name_records(mine, decls, pis):
+    """The binder_names records of theorems the export has, each with one name a
+    leading binder of the export's type."""
+    bodies = sorted((b for k, b in mine if k == BINDER_NAMES
+                     if ee.name_of(b["name"]) in decls), key=lambda b: ee.text({BINDER_NAMES: b}))
+    for body in bodies:
+        name = ee.name_of(body["name"])
+        names = body["names"]
+        if decls[name] != "thm" or not isinstance(names, list):
+            raise ee.ElabError(f"binder_names {ee.text(body['name'])}: no theorem's names")
+        for n in names:
+            ee.binder_name(n)
+        if len(names) != len(pis.lead(pis.types[name])[1]):
+            raise ee.ElabError(f"binder_names {ee.text(body['name'])}: {len(names)} names, "
+                               "not one a leading binder of the export's type")
+    return bodies
+
+
 def finish(raw, export, form):
     """The data's text (format form), the default set's records left out, and
     export_elab.finish's report (left out by kind, foreign bodies, binder kinds)."""
     rest, mine = split(raw)
-    merged = form in (FORMAT_MERGED, FORMAT_REFL)
-    eqns = form in (FORMAT_EQNS, FORMAT_MERGED, FORMAT_REFL)
+    merged = form in (FORMAT_MERGED, FORMAT_REFL, FORMAT_NAMES)
+    eqns = form in (FORMAT_EQNS, FORMAT_MERGED, FORMAT_REFL, FORMAT_NAMES)
     with tempfile.NamedTemporaryFile(suffix=".ndjson") as tmp:
         tmp.write(rest)
         tmp.flush()
         data, left, foreign, same = ee.finish(tmp.name, export, ee.FORMAT_REALIZED if eqns else form)
-    if form not in (ee.FORMAT_REALIZED, FORMAT_EQNS, FORMAT_MERGED, FORMAT_REFL):
+    if form not in (ee.FORMAT_REALIZED, FORMAT_EQNS, FORMAT_MERGED, FORMAT_REFL, FORMAT_NAMES):
         return data, len(mine), (left, foreign, same)
     decls = ee.export_decls(export)[0]
     sets = [(k, b) for k, b in mine if k in SET_KINDS]
@@ -417,13 +484,22 @@ def finish(raw, export, form):
         body += "".join(ee.text({k: b}) + "\n" for k, b in lists)
         counts[MERGED] = len(lists)
         head["elab_data"]["format_version"] = FORMAT_MERGED
-    if form == FORMAT_REFL:
+    if form in (FORMAT_REFL, FORMAT_NAMES):
         refls, tags = refl_records(mine, decls), coe_tags(mine, decls)
         body += "".join(ee.text({REFL: b}) + "\n" for b in refls)
         body += "".join(ee.text(t) + "\n" for t in tags)
         counts[REFL] = len(refls)
         counts["tag"] += len(tags)
         head["elab_data"]["format_version"] = FORMAT_REFL
+    if form == FORMAT_NAMES:
+        tags, aliases = name_tags(mine, decls), alias_records(mine, decls)
+        binders = binder_name_records(mine, decls, ee.export_decls(export)[2])
+        body += "".join(ee.text(t) + "\n" for t in tags)
+        body += "".join(ee.text({ALIAS: b}) + "\n" for b in aliases)
+        body += "".join(ee.text({BINDER_NAMES: b}) + "\n" for b in binders)
+        counts["tag"] += len(tags)
+        counts[ALIAS], counts[BINDER_NAMES] = len(aliases), len(binders)
+        head["elab_data"]["format_version"] = FORMAT_NAMES
     head["elab_data"]["records_sha256"] = hashlib.sha256(body.encode()).hexdigest()
     return ee.text(head) + "\n" + body, dropped, (left, foreign, same)
 
@@ -435,7 +511,8 @@ def main(argv=None):
     parser.add_argument("output", type=Path)
     parser.add_argument("--bind", action="store_true")
     parser.add_argument("--format", required=True,
-                        choices=("4", ee.FORMAT_REALIZED, FORMAT_EQNS, FORMAT_MERGED, FORMAT_REFL))
+                        choices=("4", ee.FORMAT_REALIZED, FORMAT_EQNS, FORMAT_MERGED, FORMAT_REFL,
+                                 FORMAT_NAMES))
     args = parser.parse_args(argv)
     form = args.format if args.format != "4" else ee.FORMAT_SIMP
     try:
@@ -448,7 +525,8 @@ def main(argv=None):
         ee.bind(args.export, data)
     counts = json.loads(data.split("\n", 1)[0])["elab_data"]["records"]
     print(f"{args.output}: format {args.format}; "
-          + ", ".join(f"{counts.get(k, 0)} {k}" for k in SET_KINDS + EQN_KINDS + (MERGED, REFL)
+          + ", ".join(f"{counts.get(k, 0)} {k}"
+                      for k in SET_KINDS + EQN_KINDS + (MERGED, REFL, ALIAS, BINDER_NAMES)
                       if k in counts)
           + f"; {dropped} default-set records left out or dropped")
     return 0

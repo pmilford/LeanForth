@@ -1,0 +1,102 @@
+# Planted faults of converter batch 1e: the elaboration data's format 4.5
+# (src/front/name-data.fs, elab-data.fs's protected tag), the aliases in
+# the shared name resolver (src/core/resolve-name.fs) and the converter's
+# use of both (src/cli/leanforth-convert.fs, src/cli/convert-stored.fs).
+# Read with faults.toml as one list (scripts/mutants.py); each must be
+# caught by the test it names.
+
+[[fault]]
+id = "fconv-alias-protected-taken"
+file = "src/core/resolve-name.fs"
+old = '''  rn-protected = rn-one-part? and if 2drop else rn-candidate then ;'''
+new = '''  drop rn-candidate ;'''
+test = "$GFORTH tests/core/resolve-name.fs"
+reason = "converter 1e: an alias to a protected constant taken for a one-part name (Lean's getAliases skips it, skipProtected := id.isAtomic)"
+
+[[fault]]
+id = "fconv-namespace-aliases-skipped"
+file = "src/core/resolve-name.fs"
+old = '''  rn-join 2dup rn-aliases 2dup rn-kind ?dup if rn-through else 2drop then ;'''
+new = '''  rn-join 2dup rn-kind ?dup if rn-through else 2drop then ;'''
+test = "$GFORTH tests/core/resolve-name.fs"
+reason = "converter 1e: the aliases of ns.id not searched in a namespace or an open (Lean's resolveQualifiedName reads getAliases there)"
+
+[[fault]]
+id = "fconv-root-aliases-skipped"
+file = "src/core/resolve-name.fs"
+old = '''  rn-itself 0 0 rn-join rn-aliases ['] rn-open 0 rn-env-opens rn-hook execute ;'''
+new = '''  rn-itself ['] rn-open 0 rn-env-opens rn-hook execute ;'''
+test = "$GFORTH tests/core/resolve-name.fs"
+reason = "converter 1e: the aliases of the name itself not searched at the root (Lean's resolveGlobalName step 4, getAliases env id)"
+
+[[fault]]
+id = "fconv-names-twice-read"
+file = "src/front/name-data.fs"
+old = '''  dup 0 nd-index memo-at if elab-e-names-twice elab-refuse else outcome-ok then ;'''
+new = '''  outcome-ok ;'''
+test = "$GFORTH tests/front/name-data.fs"
+reason = "converter 1e: a theorem's binder names given twice read (the second would replace the first): error 55"
+
+[[fault]]
+id = "fconv-names-count-unchecked"
+file = "src/front/name-data.fs"
+old = '''  nip dup ndb-count swap ndb ndb-decl @ elab-type-pis = elab-e-unfit elab-fit ;'''
+new = '''  2drop outcome-ok ;'''
+test = "$GFORTH tests/front/name-data.fs"
+reason = "converter 1e: binder names of another count than the theorem's leading binders read (a name would be given to the wrong binder): error 37"
+
+[[fault]]
+id = "fconv-numbered-name-kept"
+file = "src/front/name-data.fs"
+old = ''': nd-numbered-cut ( -- ) nd nd-numbered @ if nd nd-start @ nd-texts slab-cut then ;'''
+new = ''': nd-numbered-cut ( -- ) ;'''
+test = "$GFORTH tests/front/name-data.fs"
+reason = "converter 1e: a hygienic name (one with a number part) kept as text that no Lean source can write"
+
+[[fault]]
+id = "fconv-alias-any-name"
+file = "src/front/name-data.fs"
+old = '''  dup nda nda-name 2@ nd-text@ nd nd-query 2@ compare if drop exit then'''
+new = '''  dup nda nda-name 2@ nd-text@ nd nd-query 2@ 2drop 2drop'''
+test = "$GFORTH tests/front/name-data.fs"
+reason = "converter 1e: every alias given for any name (lf-alias-each must give only the name's own)"
+
+[[fault]]
+id = "fconv-protected-tag-early"
+file = "src/front/elab-data.fs"
+old = '''  dup elab-tag-protected < if elab-tag-coe-decl = 4 and else drop 5 then ;'''
+new = '''  dup elab-tag-protected < if elab-tag-coe-decl = 4 and else drop 4 then ;'''
+test = "$GFORTH tests/front/name-data.fs"
+reason = "converter 1e: the protected tag read in format 4.4, which does not have it (malformed, like an unknown tag)"
+
+[[fault]]
+id = "fconv-subobject-of-type"
+file = "src/front/elab-data.fs"
+old = '''  dup elab-tag-subobject = if ed-tag-of-type exit then 2dup ed-tag-kind ed-of-kind nip ;'''
+new = '''  dup elab-tag-subobject = if outcome-ok exit then 2dup ed-tag-kind ed-of-kind nip ;'''
+test = "$GFORTH tests/front/name-data.fs"
+reason = "converter 1e: a subobject tag on an inductive type read (only a projection function is a subobject field's)"
+
+[[fault]]
+id = "fconv-protection-guessed"
+file = "src/cli/leanforth-convert.fs"
+old = '''  cvl-names? 0= if drop rn-unknown exit then'''
+new = '''  cvl-names? 0= if drop rn-plain exit then'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1e: a constant taken as not protected with data older than 4.5, which does not say (open Nat then min would be Nat.min)"
+
+[[fault]]
+id = "fconv-aliases-unread"
+file = "src/cli/leanforth-convert.fs"
+old = ''':noname ( c-addr u -- ) cvl-names? if ['] cvl-alias lf-alias-each else 2drop then ;'''
+new = ''':noname ( c-addr u -- ) 2drop ;'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1e: format 4.5's aliases not given to the resolver (max, Lean's alias of Max.max, a name that is no constant)"
+
+[[fault]]
+id = "fconv-data-names-unread"
+file = "src/cli/convert-stored.fs"
+old = '''  swap lf-names-of if swap lf-names-at true else drop false then ;'''
+new = '''  2drop false ;'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1e: a theorem's binder written with the name lean4export shares from another theorem where format 4.5 gives Lean's"

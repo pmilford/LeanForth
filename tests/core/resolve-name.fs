@@ -2,10 +2,13 @@
 \ converter slices 1b-1c H1 and H3): Lean's resolveGlobalName over name
 \ texts, by the classes of docs/development/TEST_COVERAGE_REVIEW.md:
 \ outcomes (each step's answer, rn-absent, rn-ambiguous, rn-short,
-\ rn-long), the protected rule, _root_, the opens, malformed input (empty
+\ rn-long), the protected rule, _root_, the opens, the aliases of
+\ `export` (converter batch 1e: through a namespace, an open and the root;
+\ a protected target skipped for a short name), malformed input (empty
 \ and over-long names), interfaces (the stack effects, the answer valid
 \ until the next call), and rn-parent, rn-rooted? and rn-unrooted. The
-\ world: a table of names and their kinds, and a list of opens.
+\ world: a table of names and their kinds, a list of opens and one of
+\ aliases.
 include ../support/tester.fs
 require ../../src/core/resolve-name.fs
 decimal
@@ -27,7 +30,19 @@ create opens 8 cells allot  variable opens#
 : open: ( "name" -- ) parse-name save-mem opens opens# @ 2* cells + 2! 1 opens# +! ;
 : no-opens ( -- ) 0 opens# ! ;
 : each-open ( xt -- ) opens# @ 0 ?do i 2* cells opens + 2@ 2 pick execute loop drop ;
-: res ( t-addr t-u p-addr p-u -- c-addr u 0 | why ) ['] kind-of ['] each-open rn-resolve ;
+\ The aliases: a name and its target, the target's kind from the world.
+create aliases 16 cells allot  variable aliases#
+: alias: ( "name" "target" -- )
+  aliases aliases# @ 4 * cells + parse-name save-mem 2 pick 2! parse-name save-mem rot
+  2 cells + 2! 1 aliases# +! ;
+: no-aliases ( -- ) 0 aliases# ! ;
+: alias-at ( i -- addr ) 4 * cells aliases + ;
+: alias-give ( c-addr u i -- c-addr u )
+  >r 2dup r@ alias-at 2@ compare if r> drop exit then
+  r> alias-at 2 cells + 2@ 2dup kind-of rn-alias ;
+: each-alias ( c-addr u -- ) aliases# @ 0 ?do i alias-give loop 2drop ;
+create env /rn-env allot  ' kind-of ' each-open ' each-alias env rn-env!
+: res ( t-addr t-u p-addr p-u -- c-addr u 0 | why ) env rn-resolve ;
 : res= ( t-addr t-u p-addr p-u c-addr u -- flag ) 2>r res if 2r> 2drop false else 2r> compare 0= then ;
 
 \ ---- rn-parent, rn-rooted?, rn-unrooted.
@@ -80,6 +95,25 @@ T{ s" " s" Foo" res -> rn-absent }T
 create long 300 allot  long 300 char a fill
 T{ long 300 0 0 res -> rn-long }T
 T{ long 200 long 100 res -> rn-long }T
+\ ---- The aliases (getAliases): of P.T in a namespace, of O.T for an open
+\ O, of T at the root; a protected target is skipped for a one-part T, and
+\ taken for a dotted one; an alias and a constant of one level are two.
+no-aliases alias: Foo.tail Baz.bar  alias: Lib.m Foo.min  alias: top Foo.only
+T{ s" tail" s" Foo" s" Baz.bar" res= -> true }T
+open: Foo
+T{ s" tail" 0 0 s" Baz.bar" res= -> true }T
+no-opens
+T{ s" top" 0 0 s" Foo.only" res= -> true }T
+T{ s" m" s" Lib" res -> rn-absent }T
+T{ s" Lib.m" 0 0 s" Foo.min" res= -> true }T
+alias: Sub.y Foo.min
+T{ s" Sub.y" s" Foo" s" Foo.min" res= -> true }T
+alias: Foo.bar Baz.bar
+T{ s" bar" s" Foo" res -> rn-ambiguous }T
+\ The same target as the constant itself is one candidate.
+no-aliases alias: Foo.bar Foo.bar
+T{ s" bar" s" Foo" s" Foo.bar" res= -> true }T
+no-aliases
 \ ---- Interfaces: the stack below is left as it was, the answer valid
 \ until the next call.
 T{ 7 s" bar" s" Foo" res drop 2drop -> 7 }T
