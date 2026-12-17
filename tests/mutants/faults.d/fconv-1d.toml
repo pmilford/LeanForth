@@ -76,3 +76,29 @@ old = ''': cv-instance-binder? ( i -- flag ) cv-stored if 3 = nip nip else false
 new = ''': cv-instance-binder? ( i -- flag ) cv-stored if 3 = swap 0= and nip else false then ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1d, review H2: a named instance variable after the last name kept is Lean's binder too."
+
+[[fault]]
+id = "fconv-universes-unsorted"
+file = "src/convert/implicit.fs"
+old = '''  cv-rest 2dup cv-univ-sort sort-records cv-room ;'''
+new = '''  cv-rest ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1d, review M1: the universes neither declared nor the theorem's own go by name (Name.lt), not by occurrence"
+
+[[fault]]
+id = "fconv-scope-universes-last"
+file = "src/convert/implicit.fs"
+old = '''  parse-universes ['] cv-used-line pairs-each
+'''
+new = '''
+'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1d, review M1: the file's universe names in scope come first, in their order"
+
+[[fault]]
+id = "fconv-universe-outlives-section"
+file = "src/syntax/module.fs"
+old = '''  md-open-marks slab-2pop md-univ-texts slab-cut md-open-texts slab-cut ;'''
+new = '''  md-open-marks slab-2pop drop md-open-texts slab-cut ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1d, review M1: a section's universe names end with the section"

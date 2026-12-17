@@ -30,6 +30,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/texts.fs
+require ../lib/sort.fs
 require ./convert.fs
 
 defer cv-binder ( c-addr u i -- n-addr n-u kind true | false )
@@ -38,6 +39,7 @@ defer cv-universe ( c-addr u i -- n-addr n-u true | false )
 
 begin-structure /cvi   \ the locals the added ones start at; the text's binders' place
   field: cvi-kind   field: cvi-base   field: cvi-m   field: cvi-p   field: cvi-count
+  field: cvi-own   \ how many of cv-univs are the theorem's own, .{u, v}
 end-structure
 /cvi context-record: cvi
 begin-structure /cvh   \ a binder of the text: its name (empty: none) and kind
@@ -45,11 +47,30 @@ begin-structure /cvh   \ a binder of the text: its name (empty: none) and kind
 end-structure
 /cvh context-slab: cv-own
 
-\ ---- The theorem's universe names, a line each, once a name.
+\ ---- The theorem's universe names: collected, once a name, from its
+\ head, the stored binders and the statement, then written a line each
+\ in Lean's order (DeclUtil.lean sortDeclLevelParams; review M1): the
+\ file's `universe` names in scope that it uses, in their order; its own
+\ .{u, v}, in theirs; the rest (auto-bound) by Name.lt, which for these
+\ one-part names is the order of their bytes.
 2 cells context-slab: cv-univs
+/sorter context-record: cv-univ-sort
 : cv-univ-text+ ( c-addr u -- )
-  2dup cv-univs cv-listed? if 2drop exit then 2dup cv-univs slab-2push cv-room
-  cv-line s" universe" cv-pair ;
+  2dup cv-univs cv-listed? if 2drop exit then cv-univs slab-2push cv-room ;
+: cv-univ-line ( c-addr u -- ) cv-line s" universe" cv-pair ;
+: cv-used-line ( c-addr u -- ) 2dup cv-univs cv-listed? if cv-univ-line else 2drop then ;
+: cv-own-line ( c-addr u -- ) \ unless a `universe` name, written with those
+  2dup parse-universes cv-in-pairs? if 2drop else cv-univ-line then ;
+: cv-by-name ( a-addr1 a-addr2 -- n ) >r 2@ r> 2@ compare ;
+: cv-rest ( -- a-addr n ) \ the names after the theorem's own
+  cvi cvi-own @ dup cv-univs slab-at cv-univs slab-count rot - ;
+: cv-rest-sorted ( -- a-addr n )
+  2 cells ['] cv-by-name cv-univ-sort sorter-init cv-room
+  cv-rest 2dup cv-univ-sort sort-records cv-room ;
+: cv-universe-lines ( -- )
+  parse-universes ['] cv-used-line pairs-each
+  0 cv-univs slab-at cvi cvi-own @ ['] cv-own-line pairs-each
+  cv-rest-sorted ['] cv-own-line pairs-each ;
 \ The theorem's full name, held in cv-names while it is converted.
 : cv-full! ( c-addr u -- ) dup >r 0 cv-put-at drop cv-top r> cv-keep cv cv-full 2! ;
 
@@ -140,8 +161,13 @@ constant cv-kind-words
 : cv-binder-line ( i -- )
   cv-line cv-binder-type-of dup cv-stored drop >r cv-keep r> dup >r cv-hidden-name
   cv-writable 2dup r> cv-kind-words texts-at cv-pair 0 0 cv-bind-text ;
+: cv-any-kept? ( -- flag ) cv-autos slab-count 0<> ; \ names kept: binders Lean added
 : cv-prefix ( sig -- sig ) \ the binders Lean added, when names were kept
-  cv-autos slab-count 0= if exit then cv-stored-universes
+  cv-any-kept? 0= if exit then
   cv-mark cvi cvi-base ! dup cv-added# 0 ?do i cv-binder-line loop ;
+\ The universes known before the statement's: the theorem's own (counted)
+\ and, when names were kept, the stored type's.
+: cv-universes-before ( -- )
+  cv-univs slab-count cvi cvi-own ! cv-any-kept? if cv-stored-universes then ;
 
 base !   \ the BASE this file was loaded with

@@ -78,8 +78,16 @@ same term when no coercion is needed; `check`'s comparison with Lean tells
 any other case apart. `f ∘ g` has no row: Lean's `Function.comp f g` gives
 two of the three explicit arguments LeanForth's count of `Function.comp`
 takes.
-A name is resolved as Lean's `resolveGlobalName` does (the namespaces around,
-innermost first, then the root and the `open` namespaces); dot notation on a
+A name is resolved as Lean's `resolveGlobalName` does (`src/core/resolve-name.fs`,
+shared with the authoring words: the namespaces around, innermost first, then
+the root and the `open` namespaces); a one-part name that reaches a library
+constant through a namespace or an `open` stops ("a short name found through
+a namespace (protection unknown)"), since the data does not say which
+constants are `protected` or which aliases `export` made, and Lean skips a
+protected one there (`open Nat` then `min` is `Min.min`, not `Nat.min`).
+A theorem's universes are written in Lean's order (`sortDeclLevelParams`):
+the file's `universe` names in scope that it uses, in their order, then its
+own `.{u, v}`, then the rest by name. Dot notation on a
 local (`h.symm`) is placed as Lean's `addLValArg` places it, from the type the
 text gives the local.
 

@@ -10,7 +10,8 @@
 \ `error LINE:COL message` for a command that has a parse error;
 \ parse-each ( c-addr u xt -- outcome ) runs xt ( stx -- ) on each command
 \ instead (the converter, convert/command.fs), with parse-namespace ( --
-\ c-addr u ), the current namespace, and parse-opens ( -- addr n ), the
+\ c-addr u ), the current namespace, parse-universes ( -- addr n ), the
+\ `universe` names in scope, and parse-opens ( -- addr n ), the
 \ n namespaces open (c-addr u each, as written), during the call. The text
 \ is first rewritten in place with LF for each CRLF, as Lean's
 \ mkInputContext does. ok when every command parsed; invalid when one had
@@ -47,7 +48,8 @@ end-structure
 2 cells context-slab: md-scopes   \ per scope open: gr-scope-mark, md-ns's length
 1 chars context-slab: md-ns       \ the current namespace's text (Lean's currNamespace)
 2 cells context-slab: md-open-texts  \ the namespaces open: their text as written
-1 cells context-slab: md-open-marks  \ per scope open: md-open-texts' count
+2 cells context-slab: md-univ-texts  \ the `universe` names in scope, in their order
+2 cells context-slab: md-open-marks  \ per scope: md-open-texts', md-univ-texts' counts
 64 context-walk2: md-walker        \ a tree, each node with its depth
 0 0 jw-size context-record: md-jw  \ atoms and identifiers as Lean's Json strings
 
@@ -95,10 +97,10 @@ end-structure
 : md-activate ( c-addr u -- ) gr-name if gr-scope-open ?stop then ;
 : md-open-scope ( -- )
   gr-scope-mark md-ns slab-count md-scopes slab-2push ?stop md-open-texts slab-count
-  md-open-marks slab-push ?stop ;
+  md-univ-texts slab-count md-open-marks slab-2push ?stop ;
 : md-close-scope ( -- )
   md-scopes slab-2pop md-ns slab-cut gr-scope-cut ?stop
-  md-open-marks slab-pop md-open-texts slab-cut ;
+  md-open-marks slab-2pop md-univ-texts slab-cut md-open-texts slab-cut ;
 : md-append ( c-addr u -- )
   dup md-ns slab-claim ok-then? if md-ns slab-at swap move else nip nip ps-stop! then ;
 : md-part ( c-addr u -- )
@@ -124,8 +126,9 @@ end-structure
   dup md-name md-open-texts slab-2push ?stop
   dup md-name md-unresolved? if 2drop c" an open the syntax data cannot resolve" md-stop
   else rot drop md-activate then true md md-opened ! ;
-: md-idents ( stx -- ) \ each an identifier (the open parsers' many1 ident)
-  dup stx-args# 0 ?do dup i stx-arg md-open-ns loop drop ;
+: md-args-each ( stx xt -- ) \ xt ( stx' -- ) on each argument of stx
+  over stx-args# 0 ?do over i stx-arg over execute loop 2drop ;
+: md-idents ( stx -- ) ['] md-open-ns md-args-each ; \ each an identifier (many1 ident)
 : md-ident-in ( stx -- ident | 0 ) \ the first argument that starts with an identifier
   dup stx-args# 0 ?do dup i stx-arg stx-head dup 0< 0= if dup stx-kind stx-ident =
   if nip unloop exit then then drop loop drop 0 ;
@@ -144,8 +147,12 @@ create md-opens
   ' sk-open-simple , ' md-open-simple , ' sk-open-scoped , ' md-open-scoped ,
   ' sk-open-hiding , ' md-open-hiding , 0 ,
 : md-open ( cmd -- ) 1 stx-arg md-opens md-dispatch ;
+\ `universe u v`: its names, in scope until the scope's `end` (Lean's
+\ scope levelNames, which sortDeclLevelParams puts first).
+: md-univ+ ( ident -- ) md-name md-univ-texts slab-2push ?stop ;
+: md-universe ( cmd -- ) 1 stx-arg ['] md-univ+ md-args-each ;
 create md-scopers  ' sk-open , ' md-open , ' sk-namespace , ' md-namespace ,
-  ' sk-section , ' md-section , ' sk-end , ' md-end , 0 ,
+  ' sk-section , ' md-section , ' sk-end , ' md-end , ' sk-universe , ' md-universe , 0 ,
 \ Lean's withOpen and withOpenDecl: after `open X in` (the command
 \ Command.in, the term Term.open, the tactic Tactic.open) the rest is
 \ parsed with the scoped syntax of the namespaces X resolves to active,
@@ -229,7 +236,8 @@ create md-scopers  ' sk-open , ' md-open , ' sk-namespace , ' md-namespace ,
   err? dup md md-recovering ! ps ps-stop @ 0= and if md-message md-error-line then ;
 : md-reset ( all? -- )
   md md-all ! 0 md md-errors ! false md md-recovering ! 0 md md-why ! false md md-opened !
-  0 md-scopes slab-cut 0 md-ns slab-cut 0 md-open-texts slab-cut 0 md-open-marks slab-cut
+  0 md-scopes slab-cut 0 md-ns slab-cut 0 md-open-texts slab-cut 0 md-univ-texts slab-cut
+  0 md-open-marks slab-cut
   0 gr-scope-cut ?stop ['] md-command md md-each !
   0 0 md-jw jw-init drop true md-jw jw-lean ! ;
 : md-outcome ( -- outcome )
@@ -242,6 +250,7 @@ create md-scopers  ' sk-open , ' md-open , ' sk-namespace , ' md-namespace ,
 : parse-each ( c-addr u xt -- outcome ) true md-reset md md-each ! md-run ;
 : parse-namespace ( -- c-addr u ) md-ns slab-data ;
 : parse-opens ( -- addr n ) md-open-texts slab-data ;
+: parse-universes ( -- addr n ) md-univ-texts slab-data ;
 : parse-errors ( -- n ) md md-errors @ ;
 : parse-stop ( -- outcome ) ps ps-stop @ ;
 

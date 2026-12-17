@@ -147,10 +147,12 @@ end-structure
   cv-l-name 2! ;
 : cv-bind ( stx type -- ) >r cv-name r> 0 cv-bind-text ;
 : cv-newest ( -- c-addr u ) cv-mark 1- cv-local-name ;
-\ Whether a slab of texts (two cells each: address, length) holds c-addr u.
-: cv-listed? ( c-addr u slab -- flag )
-  slab-data 2* cells bounds ?do 2dup i 2@ compare 0=
+\ Whether n texts (two cells each: address, length) at a-addr, or a slab
+\ of them, hold c-addr u.
+: cv-in-pairs? ( c-addr u a-addr n -- flag )
+  2* cells bounds ?do 2dup i 2@ compare 0=
     if 2drop true unloop exit then 2 cells +loop 2drop false ;
+: cv-listed? ( c-addr u slab -- flag ) slab-data cv-in-pairs? ;
 \ A local that takes no argument by its type as written: plain, else '
 \ (also for a local with no type written, which the reader then reads
 \ as Lean elaborates it: the hand twin findidx_lt_length's ∃ x ∈ xs, p x).

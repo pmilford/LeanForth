@@ -90,7 +90,8 @@ writer: num
   cv-line swap cv-theorem-word 2>r dup cv-declared 2r> cv-pair 1 cv-deeper
   1 stx-get 1 stx-get 1 stx-get ['] cv-univ+ cv-each ;
 : cv-signature ( sig -- ) \ Lean's binders it added, then the text's, the statement
-  cv-prefix true cv cv-stating ! dup cv-universes dup 0 stx-get ['] cv-sig-binder cv-each
+  cv-universes-before dup cv-universes cv-universe-lines
+  cv-prefix true cv cv-stating ! dup 0 stx-get ['] cv-sig-binder cv-each
   1 stx-get cv-line cv-write false cv cv-stating ! -1 cv-deeper ;
 : cv-theorem ( protected? stx -- )
   tuck cv-theorem-head dup 2 stx-get cv-signature dup 3 stx-get cv-proof

@@ -393,6 +393,17 @@ T{ s" theorem t (h : 1 = 1) : 1 = 1 := by have := h; rwa [Nat.add_comm] at this"
    s" theorem t 1 1 = explicit: h 1 1 = := by ' h by-have by-rwa[ ' Nat.add_comm ] at[ this ] end t" t= -> true }T
 T{ s" theorem t (h : 1 = 1) : 1 = 1 := by unfold Nat.succ Foo.bar at h" conv
    s" theorem t 1 1 = explicit: h 1 1 = := by by-unfold[ ' Nat.succ ' Foo.bar ] at[ h ] end t" t= -> true }T
+\ Universes in Lean's order (sortDeclLevelParams; review M1): the file's
+\ `universe` names in scope that the theorem uses, in their order; its own
+\ .{w}; the rest by name. A section's names end with it.
+T{ s" universe v u theorem t {α : Sort u} {β : Sort v} (a : α) : a = a := by rfl" conv
+   s" theorem t universe v universe u u Sort implicit: α v Sort implicit: β α explicit: a a a = := by by-rfl end t" t= -> true }T
+T{ s" theorem t.{w} {α : Sort b} {β : Sort w} {γ : Sort a} (x : α) : x = x := by rfl" conv
+   s" theorem t universe w universe a universe b b Sort implicit: α w Sort implicit: β a Sort implicit: γ α explicit: x x x = := by by-rfl end t" t= -> true }T
+T{ s" section universe v end theorem t {α : Sort v} {β : Sort u} (a : α) : a = a := by rfl" conv
+   s" theorem t universe u universe v v Sort implicit: α u Sort implicit: β α explicit: a a a = := by by-rfl end t" t= -> true }T
+T{ s" section universe v u theorem t.{w} {α : Sort w} {β : Sort u} (a : α) : a = a := by rfl end" conv
+   s" theorem t universe u universe w w Sort implicit: α u Sort implicit: β α explicit: a a a = := by by-rfl end t" t= -> true }T
 \ ---- Binders Lean adds itself (convert/implicit.fs): an auto-bound
 \ implicit or a section variable the statement names is kept, and the
 \ theorem converted again with the stored type's binders before the
