@@ -30,9 +30,12 @@ GFORTH = os.environ.get("GFORTH", "gforth")
 JOBS = int(os.environ.get("CONVERT_JOBS", "4"))
 # Not converted yet, and why: `max` is Lean's alias of Max.max (export Max (max)), which the
 # syntax data does not hold; l₁' is bound by ∃ with no type written, so dot notation on it has
-# no type to read.
+# no type to read; findIdx_le_length is found by its short name inside namespace List, which
+# Lean allows only if List.findIdx_le_length is not protected, a mark the data does not hold
+# (Lean's ResolveName.lean resolveQualifiedName; docs/user/CONVERT.md).
 NOT_YET = {"ofNat_max_zero": "a name that is no local and no constant (identifier max)",
-           "zipidx_eq_append_iff": "dot notation on a local whose type the text does not show"}
+           "zipidx_eq_append_iff": "dot notation on a local whose type the text does not show",
+           "findidx_lt_length": "a short name found through a namespace (protection unknown)"}
 
 
 def convert(syntax, snapshot, data, lean, out):

@@ -181,11 +181,12 @@ allowed.
 ## Measured
 
 `make reference-convert-hand` (2026-12-16): of the six hand-translated proofs
-of `tests/front/hand/`, four convert, and each is accepted by `check` with
+of `tests/front/hand/`, three convert, and each is accepted by `check` with
 pinned Lean's statement and term node for node; each one's wrong twin converts
-and is refused by both Lean and LeanForth. Two are refused for their stated
+and is refused by both Lean and LeanForth. Three are refused for their stated
 reasons (`max`, an alias; dot notation on a local bound by `∃` with no type
-written). `make reference-convert-init` (2026-12-16) runs the converter on Init's
+written; `findIdx_le_length` named by its short name inside `namespace List`,
+whose protection the data does not hold, batch 1d). `make reference-convert-init` (2026-12-16) runs the converter on Init's
 9,089 theorems proved by a tactic block of two or more steps, shortest first.
 Of the first 300: 269 not converted (X), 10 converted and not supported by
 `check` (U: 7 an elaboration step, 3 `by-rw[` cases), 15 converted and
