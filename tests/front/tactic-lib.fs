@@ -310,13 +310,16 @@ T{ mismatch abm-frames slab-count lf-mctx-marks -> -4204 0 0 }T
 T{ hadd-code lf-synth-error abm-frames slab-count lf-mctx-marks -> -4201 110 0 0 }T
 : refl-zero ( -- e ) s" Eq.refl" zero 1 lf-mk-app-m ;
 T{ ' refl-zero lf-tr-all lf-meta-at 2 s" Eq.refl" lf-meta-app-of? -> true }T
-\ mkCongrArg: a dependent function is no arrow (rejected). (A congrFun
+\ mkCongrArg: a dependent function is no arrow, and a term whose type is
+\ no function (Nat.zero : Nat) none either: both rejected. (A congrFun
 \ proof fused through congrArg? is check_whnf.py's, against pinned Lean.)
 \ (Eq.refl.{1} Nat, at Nat's level: a well-typed dependent function.)
 : refl-fun ( -- f ) s" Eq.refl" nat lf-level! lf-mk-const1 nat lf-mk-app ;
 nat0 zero zero lf-mk-eq s" h" binder constant fh
 : dependent ( -- code ) refl-fun fh ['] lf-mk-congr-arg catch dup if nip nip then ;
 T{ dependent -> -4204 }T
+: no-fun ( -- code ) zero fh ['] lf-mk-congr-arg catch dup if nip nip then ;
+T{ no-fun -> -4204 }T
 \ congrArg? fuses a nested congrArg into fun x => Nat.succ (Nat.succ x),
 \ its binder named x; and congrFun w k (u v : Nat → Nat, w : u = v) into
 \ congrArg of fun x => Nat.succ (x k), x of the pi ∀ x : Nat, Nat named x

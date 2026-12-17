@@ -434,7 +434,7 @@
   "src/front/meta-must.fs": {
    "blocks": 0,
    "never_run": 1,
-   "reason": "unreachable: meta-must.fs:251 an inductive type or constructor with no data (lf-menv-data!, prover batch A, shared by ctor-app.fs and meta-tactic/cases.fs): the library mode the tactics run in decodes every one (meta-env.fs's me-lib-data)"
+   "reason": "unreachable: meta-must.fs:252 an inductive type or constructor with no data (lf-menv-data!, prover batch A, shared by ctor-app.fs and meta-tactic/cases.fs): the library mode the tactics run in decodes every one (meta-env.fs's me-lib-data)"
   },
   "src/front/meta-spine.fs": {
    "blocks": 79,
