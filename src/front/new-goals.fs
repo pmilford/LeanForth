@@ -10,6 +10,10 @@
 \       delayed-assigned, oldest first, a run (lib/runs.fs). A
 \       delayed-assigned metavariable in e, whose pending one Lean's
 \       collectMVars enters, is not supported yet (99).
+\   lf-other-mvars ( goals e from -- others )  otherMVarIds
+\       (Rewrite.lean:86-87, as elabRewrite keeps them): lf-fresh-mvars's
+\       of e, from `from` on, that the run goals does not hold, oldest
+\       first, a run (tactics/rewrite.fs's side goals)
 \   lf-natural-mvars ( mvars -- mvars' )  those of kind natural (the
 \       filter withCollectingNewGoalsFrom applies without
 \       allowNaturalHoles), in order, a new run.
@@ -67,6 +71,10 @@ require ./meta-tactic/goal.fs
   dup ['] lf-mvar-delayed? lf-term-holds? lf-must if lf-tac-unported then ;
 : lf-fresh-mvars ( e from -- mvars )
   swap lf-instantiate! tng-undelayed swap tng-collect ;
+: tng-other+ ( goals acc mvar -- goals acc' outcome )
+  >r over r@ swap run-has? r> swap if drop else lf-run+ then outcome-ok ;
+: lf-other-mvars ( goals e from -- others )
+  lf-fresh-mvars >r 0 r> ['] tng-other+ run-each lf-must nip ;
 : tng-natural? ( mvar -- flag ) lf-mvar-kind if mv-natural = else false then ;
 : lf-natural-mvars ( mvars -- mvars' ) ['] tng-natural? run-filter lf-must ;
 

@@ -24,6 +24,7 @@ require ./exact.fs
 require ./exacts.fs
 require ./exfalso.fs
 require ./exists.fs
+require ./ext.fs
 require ./funext.fs
 require ./generalize.fs
 require ./have.fs

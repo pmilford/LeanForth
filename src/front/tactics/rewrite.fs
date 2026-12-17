@@ -18,10 +18,15 @@
 \   expected type, postponing allowed
 \   (lf-tac-elab-term); the occurs check (220, the rule and the goal);
 \   MVarId.rewrite of the target as stored (meta-tactic/rewrite.fs's
-\   lf-goal-rewrite: errors 215-219, 99); then the new metavariables left
-\   unassigned, or any other metavariable left in the proof (Lean's new
-\   goals), not supported yet (99, slice LA); replaceTargetEq (meta-
-\   tactic/goal.fs) and the new goal in the main goal's place.
+\   lf-goal-rewrite: errors 215-219, 99, its new goals tagged by
+\   appendParentTag); Lean's otherMVarIds after them (the rule's open
+\   metavariables made in the rule's step: one at most, else 99); after
+\   withSynthesize (finishElabRewrite) those still unassigned, each of a
+\   proposition made synthetic opaque; any older metavariable left open
+\   in the proof not supported yet (99); replaceTargetEq (meta-tactic/
+\   goal.fs) and the new goal in the main goal's place, the side goals
+\   right after it (rewriteTarget's replaceMainGoal (mvarId' ::
+\   mvarIds)), so a later rule's go before an earlier one's.
 \   With a trailing at[ ] (plan row TB2 batch 3a), each rule runs at each
 \   location in turn (withLocation, tactic-core.fs's lf-with-location):
 \   a hypothesis named (getFVarId by its name, so one an earlier rule
@@ -60,6 +65,7 @@
 require ../tactic-api.fs
 require ../meta-tactic/assert.fs
 require ../eqns.fs
+require ../new-goals.fs
 
 \ ---- Errors at the rule k: its place second, unless one is set.
 : trw-at ( k -- pos ) lf-tac-step swap lf-tac-arg-at ;
@@ -93,24 +99,45 @@ end-structure
   over >r swap trw-call ?dup if >r 2drop 2drop r> r> trw-placed then r> drop ;
 \ Rule k rewriting e: the goal's type (rewriteTarget) or a hypothesis's
 \ (rewriteLocalDeclCore: its local's type as stored).
+\ otherMVarIds (Rewrite.lean:84-86) as elabRewrite keeps them (:36): the
+\ rule's open metavariables made since the rule's step began (new-goals.fs's
+\ lf-other-mvars) after the new goals; two or more, whose order Lean takes
+\ from the term (collectMVars), not supported yet (99).
+: trw-others ( goals heq -- goals' )
+  over swap tb tb-from @ lf-other-mvars
+  dup run-count 1 > if lf-tac-unported then run-cat lf-tac-must ;
 : trw-inner ( e k -- k new proof goals )
-  tuck dup trw-elaborated trw-occurs-free trw-rewrite ;
-\ finishElabRewrite: new goals, or another metavariable left in the
-\ proof, not supported yet (99).
-: trw-open? ( proof goals -- flag )
-  ['] lf-meta-unassigned? run-filter lf-tac-must run-count 0<>
-  swap lf-instantiate-mvars lf-tac-must lf-has-open-mvar? or ;
-: trw-closed ( k new proof goals -- new proof )
-  over swap trw-open? if 2drop lfa-e-tac-form trw-stop then rot drop ;
-: trw-main! ( goal' -- ) lf-goals1 lf-replace-main lf-tac-must ;
-: trw-replaced ( new proof -- ) tb tb-goal @ -rot lf-goal-replace-target-eq trw-main! ;
+  tuck dup trw-elaborated trw-occurs-free dup >r trw-rewrite r> trw-others ;
+\ finishElabRewrite (:63-68): the new goals still unassigned, a
+\ proposition's made synthetic opaque. Another metavariable left open in
+\ the proof (one older than the rule) is not supported yet (99).
+: trw-goal-prop ( mvar -- flag ) lf-goal-type lf-is-prop! ;
+: trw-opaque ( mvar -- outcome )
+  dup dup ['] trw-goal-prop lf-with-goal 0= if drop outcome-ok exit then
+  mv-opaque lf-mvar-kind! ;
+: trw-finished ( goals -- goals' )
+  ['] lf-meta-unassigned? run-filter lf-tac-must dup ['] trw-opaque run-each lf-tac-must ;
+: trw-stray-leaf? ( goals leaf -- goals flag )
+  dup lf-mvar-open? if over run-has? 0= else drop false then ;
+: trw-stray? ( proof goals -- flag )
+  swap lf-instantiate-mvars lf-tac-must swap ['] trw-stray-leaf? lf-term-holds-with?
+  lf-tac-must ;
+: trw-closed ( k new proof goals -- new proof goals' )
+  trw-finished 2dup trw-stray? if 2drop drop lfa-e-tac-form trw-stop then
+  >r rot drop r> ;
+\ replaceMainGoal (mvarId' :: mvarIds): the new goals after the main goal.
+: trw-main! ( goal' goals -- )
+  swap lf-run1 swap run-cat lf-tac-must lf-replace-main lf-tac-must ;
+: trw-replaced ( new proof goals -- )
+  >r tb tb-goal @ -rot lf-goal-replace-target-eq r> trw-main! ;
 : trw-target-run ( k i -- )
   drop tb tb-want @ swap ['] trw-inner lf-tac-with-synth trw-closed trw-replaced ;
 \ rewriteLocalDeclCore: replaceLocalDecl outside withSynthesize, the new
-\ goal in the main goal's place; the new hypothesis given (rwa's).
-: trw-local-replaced ( fvar new proof -- fvar' )
-  2>r tb tb-goal @ swap 2r> lf-goal-replace-local-decl swap trw-main! ;
-: trw-local-inner ( fvar k -- fvar new proof )
+\ goal in the main goal's place, the new goals after it; the new
+\ hypothesis given (rwa's).
+: trw-local-replaced ( fvar new proof goals -- fvar' )
+  >r 2>r tb tb-goal @ swap 2r> lf-goal-replace-local-decl swap r> trw-main! ;
+: trw-local-inner ( fvar k -- fvar new proof goals )
   over lf-fvar-type swap ['] trw-inner lf-tac-with-synth trw-closed ;
 : trw-local-run ( fvar k i -- fvar' ) drop trw-local-inner trw-local-replaced ;
 : trw-local ( fvar k i -- fvar' ) ['] trw-local-run lf-tac-step-run ;

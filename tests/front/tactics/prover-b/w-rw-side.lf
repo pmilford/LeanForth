@@ -1,0 +1,7 @@
+\ Wrong twin: the side goal left open (Lean: unsolved goals, case h).
+theorem w_rw_side
+  Nat explicit: n  Nat explicit: m  m n ≤ explicit: h
+  n m - m + n =
+:= by
+  by-rw[ ' Nat.sub_add_cancel ]
+end w_rw_side

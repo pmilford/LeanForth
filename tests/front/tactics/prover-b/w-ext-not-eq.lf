@@ -1,0 +1,7 @@
+\ Wrong twin: ext on no equality (Lean: This extensionality tactic only applies to equalities).
+theorem w_ext_not_eq
+  Prop explicit: p
+  p p ↔
+:= by
+  by-ext
+end w_ext_not_eq

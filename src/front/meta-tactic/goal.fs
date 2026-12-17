@@ -37,6 +37,12 @@
 \       Lean's eraseMacroScopes), inside a hygienic parent's macro scopes
 \       (Name.modifyBase): zero and a._@.M._hyg.3 give zero.a, x._@.M._hyg.1
 \       and left give x.left._@.M._hyg.1; an anonymous tag gives parent
+\   lf-append-parent-tag ( goal mvars xt -- )  appendParentTag (Util.lean:
+\       20-33): one metavariable in the run mvars takes goal's tag; more,
+\       under a tagged goal, each unassigned one k whose binder is no
+\       instance binder (xt ( k -- flag ), Lean's binderInfos[k], indexed
+\       as the caller's list) gets goal's tag ++ its own
+\       (lf-goal-tag-append); apply's and rewrite's new goals
 \   lf-name-append-tag ( parent tag -- tag' )  appendTag itself, on names:
 \       the tag lf-goal-tag-append gives (an anonymous parent gives tag
 \       with its macro scopes erased; mkElimApp's alternatives' tags)
@@ -131,6 +137,9 @@
 \       Perm lemmas, are not in the elaboration data), thrown as a tactic
 \       error (lf-tac-fail) whose detail is its cause, on a line of its
 \       own, then the goals
+\   lf-goal-type' ( goal -- t )  MVarId.getType' (Util.lean:80): goal's
+\       type through whnf at the transparency in force, instantiated
+\       (eq_refl's; ext's, meta-tactic/ext.fs and tactics/ext.fs)
 \   lf-goal-fresh ( type goal -- goal' )  mkFreshExprSyntheticOpaqueMVar
 \       type (getTag goal) in goal's context: a new synthetic opaque goal
 \       of type with goal's tag (the goal words' new goals)
@@ -161,7 +170,8 @@
 \ State: mti-frames and mrf-frames (introN's and refl's frames, one per
 \ call open, meta-must.fs's lf-with-record), mti-cells (intros' free
 \ variables, n cells a call, meta-must.fs's lf-with-cells) and mtk-frames
-\ (intro-names' and intro-kept's frames, one per call open), in the
+\ (intro-names' and intro-kept's frames, one per call open) and
+\ mpt-frames (appendParentTag's), in the
 \ checker context (ADR 0009); no other. Loads in
 \ decimal whatever BASE is, then restores it.
 
@@ -284,6 +294,25 @@ require ../refl-data.fs
   over lf-pp-unhygienic mtg-plus >r mtg-scopes r> mtg-graft ;
 : lf-goal-tag-append ( goal parent -- )
   over lf-goal-tag lf-name-append-tag lf-mvar-tag! lf-must ;
+
+\ ---- appendParentTag (Util.lean:20-33): a frame per call open.
+begin-structure /mpt
+  field: mpt-parent      \ the goal's tag
+  field: mpt-mvars       \ the new metavariables, a run
+  field: mpt-inst        \ ( k -- flag ): binder k is an instance binder
+end-structure
+/mpt context-slab: mpt-frames
+: mpt ( -- frame ) mpt-frames slab-last ;
+: mpt-mvar ( k -- mvar ) mpt mpt-mvars @ swap run@ ;
+: mpt-one ( k -- )
+  dup mpt mpt-inst @ execute if drop exit then mpt-mvar
+  dup lf-goal-assigned? if drop exit then mpt mpt-parent @ lf-goal-tag-append ;
+: mpt-only ( mvar -- ) mpt mpt-parent @ lf-mvar-tag! lf-must ;
+: mpt-run ( goal mvars xt -- )
+  mpt mpt-inst ! mpt mpt-mvars ! lf-goal-tag mpt mpt-parent !
+  mpt mpt-mvars @ run-count 1 = if 0 mpt-mvar mpt-only exit then
+  mpt mpt-parent @ 0= if exit then mpt mpt-mvars @ run-count 0 ?do i mpt-one loop ;
+: lf-append-parent-tag ( goal mvars xt -- ) mpt-frames ['] mpt-run lf-with-record ;
 
 \ ---- Name.isSuffixOf and Name.isPrefixOf, component by component
 \ (core/name-equal.fs's lf-name-part= and lf-name-same?).
@@ -480,8 +509,7 @@ end-structure
 /mrf context-slab: mrf-frames
 : mrf ( -- frame ) mrf-frames slab-last ;
 : mrf-type ( -- t ) mrf mrf-eq @ ;
-\ getType' (Util.lean:80): whnf at the transparency in force, instantiated.
-: mtg-eq-of ( goal -- t ) lf-goal-type lf-whnf! lf-instantiate! ;
+: lf-goal-type' ( goal -- t ) lf-goal-type lf-whnf! lf-instantiate! ;
 : mtg-eq-app? ( t -- flag ) lf-eq? dup if nip nip nip then ;
 : mtg-inst2 ( a b -- a' b' ) lf-instantiate! swap lf-instantiate! swap ;   \ b first
 : mrf-eq! ( t -- ) dup mrf mrf-eq ! lf-eq? drop mtg-inst2 mrf mrf-sides 2! drop ;
@@ -559,7 +587,7 @@ end-structure
 \ eq_refl on a goal that is no Eq (Lean's "equality expected", never the
 \ error shown) gives way to apply_rfl at once.
 : mrf-eq-of? ( -- flag )
-  mrf mrf-goal @ mtg-eq-of dup mtg-eq-app? if mrf-eq! true else drop false then ;
+  mrf mrf-goal @ lf-goal-type' dup mtg-eq-app? if mrf-eq! true else drop false then ;
 : mrf-run ( -- )
   mrf-eq-of? 0= if mrf-apply-rfl exit then
   mrf-equal? if mrf-closed else mrf-apply-rfl then ;

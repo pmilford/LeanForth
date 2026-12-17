@@ -1,0 +1,52 @@
+\ rw's side goals (tactics/rewrite.fs, prover batch B): the rule's
+\ premises left open are new goals after the main one (rewriteTarget's
+\ replaceMainGoal (mvarId' :: mvarIds)), a later rule's before an earlier
+\ one's; a ?_ in the rule (Lean's otherMVarIds) after the rule's own; at a
+\ hypothesis the same. Lean's twins in prover-b.lean.
+\ Lean: theorem rw_side (n m : Nat) (h : m ≤ n) : n - m + m = n := by
+\         rw [Nat.sub_add_cancel]
+\         exact h
+theorem rw_side
+  Nat explicit: n  Nat explicit: m  m n ≤ explicit: h
+  n m - m + n =
+:= by
+  by-rw[ ' Nat.sub_add_cancel ]
+  ' h by-exact
+end rw_side
+\ Lean: theorem rw_two (n m k j : Nat) (h1 : m ≤ n) (h2 : j ≤ k) :
+\           n - m + m + (k - j + j) = n + k := by
+\         rw [Nat.sub_add_cancel, Nat.sub_add_cancel]
+\         · exact h2
+\         · exact h1
+theorem rw_two
+  Nat explicit: n  Nat explicit: m  Nat explicit: k  Nat explicit: j
+  m n ≤ explicit: h1  j k ≤ explicit: h2
+  n m - m + k j - j + + n k + =
+:= by
+  by-rw[ ' Nat.sub_add_cancel ' Nat.sub_add_cancel ]
+  ' h2 by-exact
+  ' h1 by-exact
+end rw_two
+\ Lean: theorem rw_hole (n m : Nat) (h : m ≤ n) : n - m + m = n := by
+\         rw [Nat.sub_add_cancel ?_]
+\         exact h
+theorem rw_hole
+  Nat explicit: n  Nat explicit: m  m n ≤ explicit: h
+  n m - m + n =
+:= by
+  by-rw[ ' Nat.sub_add_cancel ?_ $ ]
+  ' h by-exact
+end rw_hole
+\ Lean: theorem rw_at (n m k : Nat) (h : m ≤ n) (e : n - m + m = k) : n = k := by
+\         rw [Nat.sub_add_cancel] at e
+\         · exact e
+\         · exact h
+theorem rw_at
+  Nat explicit: n  Nat explicit: m  Nat explicit: k  m n ≤ explicit: h
+  n m - m + k = explicit: e
+  n k =
+:= by
+  by-rw[ ' Nat.sub_add_cancel ] at[ e ]
+  ' e by-exact
+  ' h by-exact
+end rw_at

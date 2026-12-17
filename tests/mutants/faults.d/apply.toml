@@ -14,16 +14,16 @@ reason = "a2-iii: the range of argument counts starts at 0, not numArgs less the
 [[fault]]
 id = "apply-dependent-first"
 file = "src/front/meta-tactic/apply.fs"
-old = ''': ap-result ( -- goals ) 0 false ap-those true ap-those ;'''
-new = ''': ap-result ( -- goals ) 0 true ap-those false ap-those ;'''
+old = '''  ap ap-all @ if ap-in-order exit then 0 false ap-those true ap-those ;'''
+new = '''  ap ap-all @ if ap-in-order exit then 0 true ap-those false ap-those ;'''
 test = "GFORTH=$GFORTH python3 tests/front/tactics/apply/check.py"
 reason = "a2-iii: reorderGoals puts the dependent goals first (Nat.le_trans's m before h₁, h₂)"
 
 [[fault]]
 id = "apply-one-goal-keeps-tag"
-file = "src/front/meta-tactic/apply.fs"
-old = '''  ap-goals slab-count 1 = if 0 ap-goal@ ap-tag lf-mvar-tag! lf-must exit then'''
-new = '''  ap-goals slab-count 1 = if exit then'''
+file = "src/front/meta-tactic/goal.fs"
+old = '''  mpt mpt-mvars @ run-count 1 = if 0 mpt-mvar mpt-only exit then'''
+new = '''  mpt mpt-mvars @ run-count 1 = if exit then'''
 test = "GFORTH=$GFORTH python3 tests/front/tactics/constructor/check.py"
 reason = "a2-iii: appendParentTag leaves a single new goal its binder's tag (Or.inl's h) instead of the parent's"
 
@@ -101,9 +101,9 @@ reason = "review tactic-a2ii B1: a search stuck on a metavariable is a fault, no
 
 [[fault]]
 id = "apply-tag-inst-not-skipped"
-file = "src/front/meta-tactic/apply.fs"
-old = '''  dup ap-inst? if drop exit then ap-goal@ ap-tag lf-goal-tag-append ;'''
-new = '''  ap-goal@ ap-tag lf-goal-tag-append ;'''
+file = "src/front/meta-tactic/goal.fs"
+old = '''  dup mpt mpt-inst @ execute if drop exit then mpt-mvar'''
+new = '''  mpt-mvar'''
 test = "$GFORTH tests/front/tactics/apply/test.fs"
 reason = "review tactic-a2ii B1 (its tag-inst-not-skipped): appendParentTag tags the goal at an instance binder's index (Lean: case h2, not zero.h2)"
 

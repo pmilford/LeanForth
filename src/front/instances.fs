@@ -252,11 +252,17 @@ lf-inst-local-tag 1- constant lf-inst-classical
     lf-tag-mvar of iq-head endof  lf-tag-let of iq-undef endof
     lf-tag-let-nondep of iq-undef endof  lf-tag-projection of iq-undef endof
     iq-none swap endcase ;
-: lf-class? ( type -- class true outcome | false outcome )
-  lf-meta-forall-body dup lf-term-tag@ it-quick-kind case
+: it-quick ( body -- class true outcome | false outcome )
+  dup lf-term-tag@ it-quick-kind case
     iq-none of drop false outcome-ok endof
     iq-undef of drop false outcome-unsupported endof
     >r lf-meta-head it-quick-head r> endcase ;
+\ A metavariable past the pis (not an application's head): its value's
+\ answer, none when unassigned (isClassQuick?'s .mvar case, prover batch B:
+\ an Iff field's type ?a -> ?b).
+: lf-class? ( type -- class true outcome | false outcome )
+  lf-meta-forall-body dup lf-mvar? 0= if it-quick exit then
+  lf-mvar-value if recurse else false outcome-ok then ;
 
 \ ---- The checks (§4). A check runs xt ( body r -- outcome ) on record
 \ r and the telescope of declaration d's type, in Lean's default

@@ -53,7 +53,7 @@ T{ fixture refl-in-4.3 refused fixture coe-in-4.3 refused -> 11 811 true 10 811 
 \ built; two lemmas of rank 0, or rank 1 alone, refused (invalid), the
 \ index marked refused until the next read.
 : root-built ( -- outcome )
-  rfl-same-data rfl-kind rfl-rix lf-rix-kind! rfl-rix lf-rix-roots drop
+  rfl-rix dix-same-data rfl-kind rfl-rix lf-rix-kind! rfl-rix lf-rix-roots drop
   0 lf-refl-keys drop rfl-rix lf-rix-force ;
 T{ fixture two root-built rfl-rix lf-rix-refused? lf-refl-count -> outcome-ok outcome-ok false 2 }T
 T{ fixture same-rank root-built rfl-rix lf-rix-refused? -> outcome-ok outcome-invalid true }T

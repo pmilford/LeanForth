@@ -1,0 +1,156 @@
+# Planted faults of prover batch B (ext: src/front/meta-tactic/ext.fs, tactics/ext.fs; apply's
+# newGoals .all and appendParentTag in meta-tactic/apply.fs and goal.fs; rw's side goals in
+# tactics/rewrite.fs and new-goals.fs's otherMVarIds; isClassQuick? of an assigned
+# metavariable in instances.fs), read with faults.toml as one list (scripts/mutants.py).
+
+[[fault]]
+id = "prover-b-ext-first-tried"
+file = "src/front/meta-tactic/ext.fs"
+old = '''  0 swap ['] mex-applied? find-last-index if 2drop mex mex-goals @ else mex-none 0 then ;'''
+new = '''  0 swap ['] mex-applied? find-index if 2drop mex mex-goals @ else mex-none 0 then ;'''
+test = "$GFORTH tests/front/tactics/prover-b/test.fs"
+reason = "getExtTheorems sorts by priority, lowest first, then reverses: the highest priority is tried first (ext-prio's Eq.refl before funext), not the lowest"
+
+[[fault]]
+id = "prover-b-ext-unsorted"
+file = "src/front/meta-tactic/ext.fs"
+old = '''  mex-kind mex-index mex-out lf-dix-get-match lf-must mex-sorted mex-out slab-data ;'''
+new = '''  mex-kind mex-index mex-out lf-dix-get-match lf-must mex-out slab-data ;'''
+test = "$GFORTH tests/front/tactics/prover-b/test.fs"
+reason = "getExtTheorems' insertionSort by priority left out: the discrimination tree's order decides which theorem is tried first"
+
+[[fault]]
+id = "prover-b-ext-old-data"
+file = "src/front/meta-tactic/ext.fs"
+old = '''  2 elab-format-at? 0= if drop lf-unported then'''
+new = '''  2 elab-format-at? 0= if drop 0 0 exit then'''
+test = "$GFORTH tests/front/tactics/prover-b/test.fs"
+reason = "data older than format 4.2 has no ext records: no theorem found (Lean's error 671) instead of not supported yet"
+
+[[fault]]
+id = "prover-b-ext-guard-skipped"
+file = "src/front/meta-tactic/ext.fs"
+old = '''  dup mex-guard if mex-apply true else drop 0 false then ;'''
+new = '''  mex-apply true ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/prover-b/check.py"
+reason = "applyExtTheoremAt's guard (the lemma's conclusion defeq the target, a depth deeper) left out: a lemma that only apply's unification fits is applied"
+
+[[fault]]
+id = "prover-b-ext-error-swallowed"
+file = "src/front/meta-tactic/ext.fs"
+old = '''  ['] mex-attempt catch ?dup if nip lf-tac-forget-lean 0 false then ;'''
+new = '''  ['] mex-attempt catch ?dup if 2drop 0 false then ;'''
+test = "$GFORTH tests/front/tactics/prover-b/test.fs"
+reason = "a failure that is no Lean error (not supported yet, a full store) taken as the lemma not applying: a heap refusal becomes Lean's error 671"
+
+[[fault]]
+id = "prover-b-ext-not-eq-passed"
+file = "src/front/meta-tactic/ext.fs"
+old = ''': mex-type ( -- ty ) mex mex-tgt @ lf-eq? 0= if mex-not-eq then 2drop ;'''
+new = ''': mex-type ( -- ty ) mex mex-tgt @ lf-eq? 0= if mex mex-tgt @ 0 0 then 2drop ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/prover-b/check.py"
+reason = "a target that is no equation looked up as its own type instead of Lean's error 670"
+
+[[fault]]
+id = "prover-b-ext-reordered"
+file = "src/front/meta-tactic/apply.fs"
+old = ''': lf-goal-apply-all ( goal e -- goals ) false true ap-mode! ap-apply ;'''
+new = ''': lf-goal-apply-all ( goal e -- goals ) false false ap-mode! ap-apply ;'''
+test = "$GFORTH tests/front/tactics/prover-b/test.fs"
+reason = "applyExtTheoremAt's newGoals .all applied as nonDependentFirst: Eq.trans's b after h1, h2"
+
+[[fault]]
+id = "prover-b-ext-first-level-caught"
+file = "src/front/tactics/ext.fs"
+old = '''  tet tet-left @ 0= if 2drop tet-push exit then if tet-ext1 else tet-try then ;'''
+new = '''  tet tet-left @ 0= if 2drop tet-push exit then drop tet-try ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/prover-b/check.py"
+reason = "extCore's failIfUnchanged: at the first level withExt1's error is the tactic's (670, 671); caught, the goal comes back unchanged"
+
+[[fault]]
+id = "prover-b-ext-depth-unlimited"
+file = "src/front/tactics/ext.fs"
+old = ''': tet-ext1 ( goal k -- ) swap lf-goal-apply-ext tet-down tet-each tet-up ;'''
+new = ''': tet-ext1 ( goal k -- ) swap lf-goal-apply-ext tet-each ;'''
+test = "$GFORTH tests/front/tactics/prover-b/test.fs"
+reason = "withExt1's goals run at the same depth, not one less: depth 100 never reached, so a type that extends forever would not stop (and the depth's meaning differs from Lean's)"
+
+[[fault]]
+id = "prover-b-ext-names-ignored"
+file = "src/front/tactics/ext.fs"
+old = '''  over tet-forall? if tuck tet-intro swap 1+ recurse exit then false tet-ext-n ;'''
+new = '''  false tet-ext-n ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/prover-b/check.py"
+reason = "tryIntros with names left: rintro of the next name on a pi skipped, so ext y does not introduce y (the goal stays a pi for funext again)"
+
+[[fault]]
+id = "prover-b-ext-intros-skipped"
+file = "src/front/tactics/ext.fs"
+old = '''  dup tet-names# = if swap lf-goal-intros swap false tet-ext-n exit then'''
+new = '''  dup tet-names# = if false tet-ext-n exit then'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/prover-b/check.py"
+reason = "tryIntros with no names: MVarId.intros left out, so ext's binders stay in the goal (ex_intros' h by-apply then gets another goal)"
+
+[[fault]]
+id = "prover-b-tag-parent-kept"
+file = "src/front/meta-tactic/goal.fs"
+old = '''  mpt mpt-parent @ 0= if exit then mpt mpt-mvars @ run-count 0 ?do i mpt-one loop ;'''
+new = '''  exit ;'''
+test = "$GFORTH tests/front/tactics/prover-b/test.fs"
+reason = "appendParentTag under a tagged parent: the new goals keep their own tags (b, not top.b)"
+
+[[fault]]
+id = "prover-b-tag-assigned"
+file = "src/front/meta-tactic/goal.fs"
+old = '''  dup lf-goal-assigned? if drop exit then mpt mpt-parent @ lf-goal-tag-append ;'''
+new = '''  mpt mpt-parent @ lf-goal-tag-append ;'''
+test = "$GFORTH tests/front/tactics/prover-b/test.fs"
+reason = "appendParentTag tags an assigned new metavariable too (rewrite's list is unfiltered): Lean leaves it"
+
+[[fault]]
+id = "prover-b-rw-side-before-main"
+file = "src/front/tactics/rewrite.fs"
+old = '''  swap lf-run1 swap run-cat lf-tac-must lf-replace-main lf-tac-must ;'''
+new = '''  swap lf-run1 run-cat lf-tac-must lf-replace-main lf-tac-must ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/prover-b/check.py"
+reason = "replaceMainGoal (mvarId' :: mvarIds): the side goals put before the rewritten goal, so rfl tries the side goal and the proofs' order differs from Lean's"
+
+[[fault]]
+id = "prover-b-rw-others-dropped"
+file = "src/front/tactics/rewrite.fs"
+old = '''  dup run-count 1 > if lf-tac-unported then run-cat lf-tac-must ;'''
+new = '''  drop ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/prover-b/check.py"
+reason = "otherMVarIds left out: a ?_ in the rule is no goal, so it is refused as a stray metavariable (99) where Lean gives it as a goal"
+
+[[fault]]
+id = "prover-b-rw-others-unlimited"
+file = "src/front/tactics/rewrite.fs"
+old = '''  dup run-count 1 > if lf-tac-unported then run-cat lf-tac-must ;'''
+new = '''  run-cat lf-tac-must ;'''
+test = "$GFORTH tests/front/tactics/prover-b/test.fs"
+reason = "two or more other metavariables taken in index order, where Lean's order is collectMVars' occurrence order (not ported: 99)"
+
+[[fault]]
+id = "prover-b-rw-prop-goal-natural"
+file = "src/front/tactics/rewrite.fs"
+old = '''  mv-opaque lf-mvar-kind! ;'''
+new = '''  drop outcome-ok ;'''
+test = "$GFORTH tests/front/tactics/prover-b/test.fs"
+reason = "finishElabRewrite makes a proposition's side goal synthetic opaque: left natural, a later unification may assign it"
+
+[[fault]]
+id = "prover-b-other-mvars-goal-twice"
+file = "src/front/new-goals.fs"
+old = '''  >r over r@ swap run-has? r> swap if drop else lf-run+ then outcome-ok ;'''
+new = '''  lf-run+ outcome-ok ;'''
+test = "$GFORTH tests/front/tactics/prover-b/test.fs"
+reason = "otherMVarIds' filter (!newMVarIds.contains) left out: a new goal given twice"
+
+[[fault]]
+id = "prover-b-class-mvar-unsupported"
+file = "src/front/instances.fs"
+old = '''  lf-mvar-value if recurse else false outcome-ok then ;'''
+new = '''  drop false outcome-unsupported ;'''
+test = "$GFORTH tests/front/tactics/prover-b/test.fs"
+reason = "isClassQuick? of a metavariable: Lean answers its value's (none when unassigned); unsupported stops cases on an Iff hypothesis"

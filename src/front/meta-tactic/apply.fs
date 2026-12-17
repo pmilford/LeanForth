@@ -35,6 +35,10 @@
 \       binder), reorderGoals nonDependentFirst (those no other new
 \       metavariable's type names first, the others after, each in
 \       order) and headBetaType of each (meta-tactic/goal.fs).
+\   lf-goal-apply-all ( goal e -- goals )  the same as lf-goal-apply with
+\       newGoals .all (applyExtTheoremAt's, Elab/Tactic/Ext.lean:229;
+\       meta-tactic/ext.fs): the unassigned new metavariables in their
+\       order, no reordering (reorderGoals, Apply.lean:157)
 \   lf-goal-apply-const ( goal c-addr u -- goals )  apply c written in a
 \       macro (funext's funext, trivial's And.intro), c a constant's full
 \       name: elabTermForApply of the identifier (Term.resolveId?: the
@@ -103,6 +107,7 @@ begin-structure /ap
   field: ap-lower        \ the range of argument counts
   field: ap-upper
   field: ap-named        \ term? given (`e`), else none ("the term")
+  field: ap-all          \ newGoals .all, else nonDependentFirst
 end-structure
 /ap context-record: ap
 2 cells context-slab: ap-news   \ (mvar, kind): Lean's newMVars and binderInfos
@@ -191,13 +196,9 @@ end-structure
   ap-goals slab-clear ap-new# 0 ?do i ap-new drop dup lf-goal-assigned?
     if drop else ap-goals slab-push lf-must then loop ;
 : ap-goal@ ( k -- mvar ) ap-goals slab-at @ ;
-: ap-tag ( -- tag ) ap ap-goal @ lf-goal-tag ;
-\ appendParentTag: binderInfos indexed as the unfiltered list (Lean's).
-: ap-tag-one ( k -- )
-  dup ap-inst? if drop exit then ap-goal@ ap-tag lf-goal-tag-append ;
+\ appendParentTag (goal.fs): binderInfos indexed as the unfiltered list (Lean's).
 : ap-parent-tag ( -- )
-  ap-goals slab-count 1 = if 0 ap-goal@ ap-tag lf-mvar-tag! lf-must exit then
-  ap-tag 0= if exit then ap-goals slab-count 0 ?do i ap-tag-one loop ;
+  ap ap-goal @ ap-goals slab-data lf-run-cells ['] ap-inst? lf-append-parent-tag ;
 \ getMVarsNoDelayed e: not ported; e instantiated must hold no open metavariable.
 : ap-alone ( -- )
   ap ap-e @ lf-instantiate! lf-has-open-mvar?
@@ -216,7 +217,9 @@ end-structure
 : ap-in? ( dependent? k -- flag ) ap-goal@ ap-dependent? = ;
 : ap-those ( run dependent? -- run )
   ap-goals slab-count 0 ?do dup i ap-in? if swap i ap-goal@ ap-push swap then loop drop ;
-: ap-result ( -- goals ) 0 false ap-those true ap-those ;
+: ap-in-order ( -- goals ) 0 ap-goals slab-count 0 ?do i ap-goal@ ap-push loop ;
+: ap-result ( -- goals )
+  ap ap-all @ if ap-in-order exit then 0 false ap-those true ap-those ;
 
 \ (The goal's type and e's are instantiated first: LeanForth's Meta words
 \ take instantiated terms, Lean's isDefEq instantiates as it goes, and
@@ -227,8 +230,10 @@ end-structure
   ap-synth-instances
   ap-assign ap-unassigned ap-parent-tag ap-alone ap-result ;
 : ap-apply ( goal e -- goals ) ap ap-e ! ap ap-goal ! ap-run ;
-: lf-goal-apply ( goal e -- goals ) false ap ap-named ! ap-apply ;
-: lf-goal-apply-named ( goal e -- goals ) true ap ap-named ! ap-apply ;
+: ap-mode! ( named? all? -- ) ap ap-all ! ap ap-named ! ;
+: lf-goal-apply ( goal e -- goals ) false false ap-mode! ap-apply ;
+: lf-goal-apply-named ( goal e -- goals ) true false ap-mode! ap-apply ;
+: lf-goal-apply-all ( goal e -- goals ) false true ap-mode! ap-apply ;
 \ resolveId? of a constant's full name: the constant at new level metavariables.
 : ap-const ( c-addr u -- e ) lfa-intern lf-menv-find lf-must lf-meta-const-fresh lf-must ;
 : lf-goal-apply-const ( goal c-addr u -- goals ) ap-const lf-goal-apply-named ;

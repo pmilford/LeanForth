@@ -1,0 +1,8 @@
+\ Wrong twin: an equality of a type no extensionality theorem has (Lean: No applicable
+\ extensionality theorem found for type Nat).
+theorem w_ext_none
+  Nat explicit: n
+  n n =
+:= by
+  by-ext
+end w_ext_none

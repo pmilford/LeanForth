@@ -121,17 +121,17 @@ reason = "batch 12, S1: the roots refused (no heap) answered as a query that fou
 
 [[fault]]
 id = "b12-refl-not-reducible"
-file = "src/front/refl-data.fs"
-old = '''  rfl-rix rfl-out ['] lf-rix-get-match lf-with-reducible ;'''
-new = '''  rfl-rix rfl-out lf-rix-get-match ;'''
+file = "src/front/data-index.fs"
+old = '''  ['] lf-rix-get-match lf-with-reducible ;'''
+new = '''  lf-rix-get-match ;'''
 test = "$GFORTH tests/front/refl-data.fs"
 reason = "batch 12, S1: getMatch at the caller's transparency, not getMatchCore's withReducible: @LE.le Nat instLENat unfolds at default and misses le_refl"
 
 [[fault]]
 id = "b12-refl-stale-index"
-file = "src/front/refl-data.fs"
-old = '''  elab-generation rfx rfx-data @ = if exit then'''
-new = '''  exit'''
+file = "src/front/data-index.fs"
+old = '''  dup dix-data @ elab-generation = if drop exit then'''
+new = '''  drop exit'''
 test = "$GFORTH tests/front/refl-data.fs"
 reason = "batch 12, S1: the refl index of an earlier read kept after the data is read again"
 

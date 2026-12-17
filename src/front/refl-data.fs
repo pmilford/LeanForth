@@ -28,8 +28,8 @@
 \ Untrusted: a lemma only proposes a proof the kernel checks. State: the
 \ context slabs of the records (rfl-lemmas) and of a query's lemmas
 \ (rfl-out), emptied by every reset of the data and each query; the
-\ context record rfx (the index, made anew for each read of the data,
-\ elab-generation). Not reentrant. Loads in decimal whatever BASE is,
+\ context record rfl-rix (data-index.fs's data index, made anew for each
+\ read of the data). Not reentrant. Loads in decimal whatever BASE is,
 \ then restores it.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
@@ -42,7 +42,6 @@ require ./simp-set-data.fs
 require ./eqn-data.fs          \ the lower levels' kinds first (elab-add-kind-at's order)
 require ./merged-binders.fs
 require ./data-index.fs
-require ./meta-config.fs
 
 begin-structure /rfl   \ a refl record
   /elab-value +field rfl-value   \ its keys and rank
@@ -50,13 +49,8 @@ begin-structure /rfl   \ a refl record
 end-structure
 /rfl context-slab: rfl-lemmas
 1 cells context-slab: rfl-out
-begin-structure /rfx
-  /rix +field rfx-rix     \ the index of the records (data-index.fs)
-  field: rfx-data         \ the elab-generation it was made from
-end-structure
-/rfx context-record: rfx
+/dix context-record: rfl-rix   \ the index of the records (data-index.fs)
 : rfl ( r -- addr ) rfl-lemmas slab-at ;
-: rfl-rix ( -- rix ) rfx rfx-rix ;
 :noname ( -- ) rfl-rix lf-rix-free ; context-teardown
 
 \ ---- The record: name, keys, rank.
@@ -82,17 +76,10 @@ rfl-form ' rfl-clear s" refl" 4 elab-add-kind-at constant refl-kind
 \ Every lemma was checked when read: outcome.fs's drop-ok checks nothing more.
 ' rfl-count ' rfl-nth ' lf-refl-count ' lf-refl-keys ' lf-refl-rank ' drop-ok
   ' rfl-entry rix-kind, constant rfl-kind
-\ The index of the data as read now: made anew after another read.
-: rfl-same-data ( -- )
-  elab-generation rfx rfx-data @ = if exit then
-  rfl-rix lf-rix-free elab-generation rfx rfx-data ! ;
-\ getMatchCore runs withReducible (DiscrTree/Main.lean:470).
-: rfl-query ( e -- outcome )
-  rfl-same-data rfl-out slab-clear rfl-kind rfl-rix lf-rix-kind!
-  rfl-rix rfl-out ['] lf-rix-get-match lf-with-reducible ;
-: rfl-found ( -- a n ) 0 rfl-out slab-at rfl-out slab-count ;
+\ The index of the data as read now (data-index.fs's lf-dix-get-match:
+\ made anew after another read, getMatchCore withReducible).
 : lf-refl-match ( e -- a n outcome )
   4 elab-format-at? 0= if drop 0 0 outcome-unsupported exit then
-  rfl-query rfl-found rot ;
+  rfl-kind rfl-rix rfl-out lf-dix-get-match rfl-out slab-data rot ;
 
 base !   \ the BASE this file was loaded with

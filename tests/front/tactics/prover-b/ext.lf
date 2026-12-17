@@ -1,0 +1,64 @@
+\ ext (tactics/ext.fs, prover batch B) against pinned Lean's twins in
+\ prover-b.lean: funext with a name, funext then Prod.ext (depth), Prod.ext
+\ alone, propext's goal kept (its p <-> q is no equality: the error is
+\ caught below the first level), and no names (intros of every binder).
+\ Lean: theorem ex_fun (f g : Nat → Nat) (h : ∀ x, f x = g x) : f = g := by
+\         ext y
+\         exact h y
+theorem ex_fun
+  Nat Nat → explicit: f  Nat Nat → explicit: g
+  Nat explicit: x  ' f x $ ' g x $ = ∀ explicit: h
+  ' f ' g =
+:= by
+  by-ext[ y ]
+  ' h ' y $ by-exact
+end ex_fun
+\ Lean: theorem ex_nested (f g : Nat → Nat × Nat) (h1 : ∀ x, (f x).1 = (g x).1)
+\           (h2 : ∀ x, (f x).2 = (g x).2) : f = g := by
+\         ext x
+\         · exact h1 x
+\         · exact h2 x
+theorem ex_nested
+  Nat Nat Nat Prod → explicit: f  Nat Nat Nat Prod → explicit: g
+  Nat explicit: x  ' f x $ Prod.fst ' g x $ Prod.fst = ∀ explicit: h1
+  Nat explicit: x  ' f x $ Prod.snd ' g x $ Prod.snd = ∀ explicit: h2
+  ' f ' g =
+:= by
+  by-ext[ x ]
+  ' h1 ' x $ by-exact
+  ' h2 ' x $ by-exact
+end ex_nested
+\ Lean: theorem ex_prod (p q : Nat × Nat) (h1 : p.1 = q.1) (h2 : p.2 = q.2) : p = q := by
+\         ext
+\         · exact h1
+\         · exact h2
+theorem ex_prod
+  Nat Nat Prod explicit: p  Nat Nat Prod explicit: q
+  ' p Prod.fst ' q Prod.fst = explicit: h1  ' p Prod.snd ' q Prod.snd = explicit: h2
+  ' p ' q =
+:= by
+  by-ext
+  ' h1 by-exact
+  ' h2 by-exact
+end ex_prod
+\ Lean: theorem ex_prop (p q : Prop) (hpq : p → q) (hqp : q → p) : p = q := by
+\         ext
+\         exact Iff.intro hpq hqp
+theorem ex_prop
+  Prop explicit: p  Prop explicit: q  p q → explicit: hpq  q p → explicit: hqp
+  p q =
+:= by
+  by-ext
+  ' Iff.intro ' hpq $ ' hqp $ by-exact
+end ex_prop
+\ Lean: theorem ex_intros (f g : Nat → Nat → Nat) (h : ∀ x y, f x y = g x y) : f = g := by
+\         ext
+\         apply h
+theorem ex_intros
+  Nat Nat Nat → → explicit: f  Nat Nat Nat → → explicit: g
+  Nat explicit: x  Nat explicit: y  ' f x $ y $ ' g x $ y $ = ∀ ∀ explicit: h
+  ' f ' g =
+:= by
+  by-ext
+  ' h by-apply
+end ex_intros

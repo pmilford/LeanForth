@@ -62,6 +62,16 @@
 \ - lf-rix-left-out? ( v -- flag ); lf-rix-tree ( rix -- tree );
 \   lf-rix-free ( rix -- ): everything given back, the roots forgotten,
 \   the kind kept.
+\ - A data index (prover batch B; moved here from front/refl-data.fs, its
+\   first user, for meta-tactic/ext.fs): a /dix record, an index (its
+\   first field, so its address is the index's) and the elaboration data's
+\   generation (elab-data.fs's elab-generation) it was made from.
+\   lf-dix-get-match ( e kind dix out -- outcome ): getMatch of e
+\   (lf-rix-get-match at reducible transparency, as getMatchCore runs,
+\   DiscrTree/Main.lean:470) with the index's kind set, the index given
+\   back first when the data was read again since; out (a slab of cells)
+\   emptied first, then holding the values found, in Lean's order.
+\   lf-rix-free gives a data index back (its user's context teardown).
 \ Outcomes: ok; invalid for a gap in a root's ranks; the tree's (its
 \ queries' keys, full) and the kind's hooks' otherwise. Not reentrant on
 \ one index: the builder places a root's values in the index's one slab.
@@ -79,6 +89,8 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 require ../lib/lib.fs
 require ../lib/slab.fs
 require ./elab-keys.fs
+require ./elab-data.fs
+require ./meta-config.fs
 require ./discr-tree.fs
 
 begin-structure /rix-kind
@@ -188,5 +200,17 @@ end-structure
 : lf-rix-match ( e rix out -- outcome ) ['] lf-dtree-match-extra rix-rooted ;
 : lf-rix-get-match ( e rix out -- outcome ) ['] lf-dtree-match rix-rooted ;
 : lf-rix-unify ( e rix out -- outcome ) ['] lf-dtree-unify rix-rooted ;
+
+\ ---- A data index: made anew after another read of the data.
+begin-structure /dix
+  /rix +field dix-rix    \ first: the index's address is the record's
+  field: dix-data        \ the elab-generation it was made from
+end-structure
+: dix-same-data ( dix -- )
+  dup dix-data @ elab-generation = if drop exit then
+  dup lf-rix-free elab-generation swap dix-data ! ;
+: lf-dix-get-match ( e kind dix out -- outcome )
+  dup slab-clear >r tuck lf-rix-kind! dup dix-same-data r>
+  ['] lf-rix-get-match lf-with-reducible ;
 
 base !   \ the BASE this file was loaded with

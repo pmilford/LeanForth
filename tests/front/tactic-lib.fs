@@ -319,10 +319,13 @@ T{ no-such abm-frames slab-count lf-mctx-marks -> -4201 0 0 }T
 T{ mismatch abm-frames slab-count lf-mctx-marks -> -4204 0 0 }T
 \ A result with a metavariable: one mkAppM made and left open (False.elim's
 \ motive) is Lean's failure (rejected); one from outside, not assignable
-\ at mkAppM's depth, is not supported yet.
+\ at mkAppM's depth, stays in the result (hasAssignableMVar is false:
+\ Nat.succ ?m, as Lean's mkAppM gives it).
 : app-m-code ( c-addr u e -- code ) 1 ['] lf-mk-app-m catch dup if nip nip nip nip then ;
 : outer-mv ( type -- e ) mv-natural lf-mvar-new made ;
-T{ s" Nat.succ" nat outer-mv app-m-code abm-frames slab-count -> -4205 0 }T
+nat outer-mv constant om0
+: succ-om0 ( -- e ) s" Nat.succ" lf-mk-const0 om0 lf-mk-app ;
+T{ s" Nat.succ" om0 1 lf-mk-app-m succ-om0 lf-meta-eqv made abm-frames slab-count -> true 0 }T
 T{ s" False.elim" s" False" lf-mk-const0 outer-mv app-m-code abm-frames slab-count -> -4204 0 }T
 \ mkAppM at transparency all keeps it (withAtLeastTransparency).
 \ An instance binder in this run, which has no elaboration data: no class

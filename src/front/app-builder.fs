@@ -389,7 +389,6 @@ begin-structure /abm
   abl-most cells +field abm-insts
   field: abm-opt         \ true: mkAppOptM's entries, abm-mask their somes
   field: abm-mask        \ bit i set: entry i is some x, else none
-  field: abm-held        \ the result holds an assignable metavariable
 end-structure
 /abm context-slab: abm-frames
 : abm ( -- addr ) abm-frames slab-last ;
@@ -442,12 +441,13 @@ end-structure
 : abl-assignable? ( leaf -- flag )
   dup lf-mvar? if lf-mvar-assignable? else drop false then ;
 : lf-meta-has-assignable? ( e -- flag ) ['] abl-assignable? lf-term-holds? lf-must ;
-\ mkAppMFinal's check in one walk: an assignable metavariable (noted at
-\ addr) is Lean's failure, any other metavariable not supported yet.
-: abl-noted ( addr leaf -- addr flag ) dup abl-assignable? if over on then abl-hole? ;
+\ mkAppMFinal's hasAssignableMVar: a term metavariable of the new depth,
+\ or a level one the constant was made with (its only level metavariables
+\ of that depth), left unassigned is Lean's error; one of an outer depth
+\ stays in the term (rw at h's side goal, prover batch B).
 : abl-closed ( e -- e )
-  abm abm-held off  dup abm abm-held ['] abl-noted lf-term-holds-with? lf-must
-  abm abm-held @ if lf-reject then if lf-unported then ;
+  dup lf-meta-has-assignable? if lf-reject then
+  dup lf-meta-head lf-meta-has-mvar? lf-must if lf-reject then ;
 : abm-run ( -- e )
   abm abm-d @ lf-meta-const-fresh lf-must dup abm abm-app ! lf-infer! abm abm-type !
   begin abm-done? 0= while abm-step repeat abm-synths abm abm-app @ lf-instantiate!

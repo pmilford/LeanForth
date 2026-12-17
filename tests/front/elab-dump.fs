@@ -132,6 +132,11 @@ defer .binder ( t -- )
 : omega-dump ( c-addr u -- )
   [: s" tests/front/omega-slice.ndjson" ;] is dump-lib
   [: s" tests/front/omega-slice.elab.ndjson" ;] is dump-data elab-dump ;
+\ Prover batch B's slice: the equation slice's roots and rw's, split's
+\ (tests/front/prover-b-slice.roots; tests/front/tactics/prover-b/check.py).
+: prover-b-dump ( c-addr u -- )
+  [: s" tests/front/prover-b-slice.ndjson" ;] is dump-lib
+  [: s" tests/front/prover-b-slice.elab.ndjson" ;] is dump-data elab-dump ;
 \ The command line's own check, after src/main.fs, each declaration of
 \ the text printed as it is handed to the kernel (lf-front-closing runs
 \ with the type and value below it; decide's check.py --init, against

@@ -28,11 +28,14 @@
 \       dependence (217, under withLocalDeclD _a α: the instantiated
 \       body's type defeq e's); proof congrArg.{u1, u2} α T lhs rhs motive
 \       heq, u1 and u2 the levels of α and T, e's type; goals the new
-\       metavariables still unassigned, a run (Lean's newMVarIds). goal
-\       is not assigned. Not supported yet (99, slice LA): an instance
-\       binder (postprocessAppMVars); Lean's
-\       otherMVarIds (getMVarsNoDelayed of heq) and appendParentTag are
-\       not ported (the caller refuses new goals).
+\       metavariables still unassigned, a run (Lean's newMVarIds), tagged
+\       by appendParentTag over all of them (goal.fs's
+\       lf-append-parent-tag: one takes goal's tag, more under a tagged
+\       goal goal's tag ++ their own). goal is not assigned. Not supported
+\       yet (99, slice LA): an instance binder (postprocessAppMVars);
+\       Lean's otherMVarIds (getMVarsNoDelayed of heq) are the caller's
+\       (tactics/rewrite.fs, which knows the elaboration's first
+\       metavariable).
 \ Errors are thrown as authoring errors at the step running
 \ (tactic-run.fs's lf-tac-stop), Meta failures as outcomes (meta-must.fs).
 \ Not ported: addPPExplicitToExposeDiff in 215's text (plan 8.6), 216's
@@ -178,7 +181,12 @@ end-structure
 : mrw-proof ( -- proof )
   s" congrArg" mrw mrw-alpha @ lf-level! mrw mrw-etype @ lf-level! 2 lf-mk-const
   mrw-args ;
-: mrw-goals ( -- goals ) mrw mrw-mvars @ ['] lf-meta-unassigned? run-filter lf-must ;
+\ appendParentTag over all the new metavariables (Rewrite.lean:83): none
+\ is an instance binder here (refused above).
+: mrw-inst? ( k -- flag ) drop false ;
+: mrw-tagged ( -- ) mrw mrw-goal @ mrw mrw-mvars @ ['] mrw-inst? lf-append-parent-tag ;
+: mrw-goals ( -- goals )
+  mrw mrw-mvars @ ['] lf-meta-unassigned? run-filter lf-must mrw-tagged ;
 : mrw-run ( -- new proof goals )
   mrw mrw-goal @ lf-goal-not-assigned drop mrw-equation mrw-abstracted mrw-new
   mrw-motive! mrw-checked mrw-independent mrw-proof mrw-goals ;

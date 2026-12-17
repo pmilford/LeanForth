@@ -53,8 +53,8 @@ reason = "review tactic-move M2 through exact: the opaque bit tcr-defeq sets los
 [[fault]]
 id = "tf-rfl-type-whnf-core"
 file = "src/front/meta-tactic/goal.fs"
-old = ''': mtg-eq-of ( goal -- t ) lf-goal-type lf-whnf! lf-instantiate! ;'''
-new = ''': mtg-eq-of ( goal -- t ) lf-goal-type lf-instantiate! lf-whnf-core lf-must ;'''
+old = ''': lf-goal-type' ( goal -- t ) lf-goal-type lf-whnf! lf-instantiate! ;'''
+new = ''': lf-goal-type' ( goal -- t ) lf-goal-type lf-instantiate! lf-whnf-core lf-must ;'''
 test = "$GFORTH tests/front/tactic-lib.fs"
 reason = "9.4.8l rfl: eq_refl's getType' by whnfCore, not whnf: id (r = r) answers 93 where Lean's rfl closes it"
 

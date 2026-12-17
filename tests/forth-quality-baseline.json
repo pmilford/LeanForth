@@ -1103,6 +1103,14 @@
   "shuffles": 0,
   "words": 9
  },
+ "src/front/tactics/ext.fs": {
+  "globals": 2,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 0,
+  "shuffles": 0,
+  "words": 16
+ },
  "src/front/tactics/funext.fs": {
   "globals": 2,
   "long lines": 0,

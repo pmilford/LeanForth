@@ -254,8 +254,8 @@ reason = "TB2 3a: rw's at[ ignored, the goal rewritten instead"
 [[fault]]
 id = "tb3a-rw-local-goal-kept"
 file = "src/front/tactics/rewrite.fs"
-old = '''  2>r tb tb-goal @ swap 2r> lf-goal-replace-local-decl swap trw-main! ;'''
-new = '''  2>r tb tb-goal @ swap 2r> lf-goal-replace-local-decl nip ;'''
+old = '''  >r 2>r tb tb-goal @ swap 2r> lf-goal-replace-local-decl swap r> trw-main! ;'''
+new = '''  >r 2>r tb tb-goal @ swap 2r> lf-goal-replace-local-decl nip r> drop ;'''
 test = "$GFORTH tests/front/tactics/batch-d/test.fs"
 reason = "TB2 3a: the goal replaceLocalDecl made never takes the main goal's place"
 

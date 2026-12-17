@@ -237,16 +237,21 @@ T{ detail s\" occurs-check failure\n\np : Prop\nh : p\n⊢ p" search nip nip -> 
 \ rw's own refusals at the rule (plan 9.4.8l-I C3, tactics/rewrite.fs),
 \ the rule's place second: a rule holding the goal itself (220, Lean's
 \ occurs check; no LeanForth text names the goal's metavariable, so the
-\ stand-in gives it) and a rule left with an open metavariable (Lean's
-\ new goals, 99). A place set already is kept.
+\ stand-in gives it) and a rule that is a metavariable made before the
+\ rule's step (99: not one of Lean's new goals, elabRewrite's filter).
+\ (A metavariable made while the rule is elaborated is Lean's
+\ otherMVarIds, a new goal after the main one: tests/front/tactics/
+\ prover-b/test.fs, whose library has Eq.mpr.) A place set already is
+\ kept.
 : the-goal ( -- t ) lf-main-goal made ;
-: open-eq ( -- t ) p @ p @ eq-of mv-natural lf-mvar-new made ;
 : see@ ( -- line col ) lfa-error lfa-err-see @ lfa-pos> ;
 ' eq-pp stating  ' the-goal chosen !
 T{ s" by-rw[ 0 ] end t" proof nrun err see@ -> outcome-invalid 220 1 43 1 50 }T
 T{ 7 lfa-see! 0 trw-see lfa-error lfa-err-see @ -> 7 }T
-' open-eq chosen !
+: holed-eq ( -- type ) eq-pp p @ p @ eq-of mv-natural lf-mvar-new made old ! ;
+' holed-eq stating  ' old-hole chosen !
 T{ s" by-rw[ 0 ] end t" proof nrun err see@ -> outcome-unsupported 99 1 43 1 50 }T
+' eq-pp stating
 \ An error of MVarId.rewrite's own (lf-goal-rewrite's 218: p is no
 \ equation) gets the rule's place too.
 ' p-term chosen !

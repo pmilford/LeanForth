@@ -69,6 +69,10 @@ Process for the batches (plan row TB2 and after):
    `trans`, `funext`, `use`, `exists`, `unfold`, `delta`, `revert`, `generalize`, `rename`,
    `trivial`, `calc`; then `simp` (designed in parallel), `ext`, `congr`, `ring`.
 
+Prover batch B (2026-12-17, branch `prover-b`; tests in `tests/front/tactics/prover-b/`, each
+term node for node pinned Lean's): `ext` (`by-ext`, `by-ext[ x .. ]`; 15,709 uses) and `rw`'s
+side goals.
+
 Small tactics 1 (2026-11-26, branch `small-tactics-1`; tests in
 `tests/front/tactics/batch-small-1/`, each term node for node pinned Lean's): `funext`
 (`by-funext`, `by-funext[ x .. ]`; 989 uses), `infer_instance` (`by-infer-instance`; 2,842),

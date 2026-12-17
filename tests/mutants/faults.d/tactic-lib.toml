@@ -304,18 +304,18 @@ reason = "a2-i review F1: mkAppM takes \"no instance\" for found and assigns the
 [[fault]]
 id = "lib-app-m-assignable-left"
 file = "src/front/app-builder.fs"
-old = '''  abm abm-held @ if lf-reject then if lf-unported then ;'''
-new = '''  abm abm-held @ drop if lf-unported then ;'''
+old = '''  dup lf-meta-has-assignable? if lf-reject then'''
+new = '''  dup lf-meta-has-assignable? drop'''
 test = "GFORTH=$GFORTH python3 tests/front/check_whnf.py --golden"
 reason = "a2-i review F1: mkAppM's result keeps an assignable metavariable unrejected (Lean: result contains metavariables); check_whnf.py's mkAppM congrArg #[u] expects rejected"
 
 [[fault]]
 id = "lib-app-m-other-mvar-taken"
 file = "src/front/app-builder.fs"
-old = '''  abm abm-held @ if lf-reject then if lf-unported then ;'''
-new = '''  abm abm-held @ if lf-reject then drop ;'''
+old = '''  dup lf-meta-head lf-meta-has-mvar? lf-must if lf-reject then ;'''
+new = '''  dup lf-meta-head lf-meta-has-mvar? lf-must drop ;'''
 test = "GFORTH=$GFORTH python3 tests/front/check_whnf.py --golden"
-reason = "a2-i review F4: a result with a level or outer metavariable answered as a term, where LeanForth cannot yet tell Lean's verdict (a listed gap must answer unsupported)"
+reason = "a2-i review F4, prover batch B: a result whose constant keeps an unassigned level metavariable of the new depth (mkAppM id #[]: id.{?u}) returned, where Lean says result contains metavariables"
 
 [[fault]]
 id = "lib-eq-sides-swapped"
@@ -582,8 +582,8 @@ reason = "9.4.8l-I C3 MVarId.rewrite: an instance binder becomes a plain new met
 [[fault]]
 id = "lib-rw-goals-unfiltered"
 file = "src/front/meta-tactic/rewrite.fs"
-old = ''': mrw-goals ( -- goals ) mrw mrw-mvars @ ['] lf-meta-unassigned? run-filter lf-must ;'''
-new = ''': mrw-goals ( -- goals ) mrw mrw-mvars @ ;'''
+old = '''  mrw mrw-mvars @ ['] lf-meta-unassigned? run-filter lf-must mrw-tagged ;'''
+new = '''  mrw mrw-mvars @ mrw-tagged ;'''
 test = "$GFORTH tests/front/tactic-lib.fs"
 reason = "9.4.8l-I C3 MVarId.rewrite: a new metavariable the pattern assigned is still given as a new goal"
 
@@ -606,10 +606,10 @@ reason = "9.4.8l-I C3 rw: a rule holding the goal itself is rewritten with inste
 [[fault]]
 id = "tac-rw-new-goals-taken"
 file = "src/front/tactics/rewrite.fs"
-old = '''  over swap trw-open? if 2drop lfa-e-tac-form trw-stop then rot drop ;'''
-new = '''  drop rot drop ;'''
+old = '''  trw-finished 2dup trw-stray? if 2drop drop lfa-e-tac-form trw-stop then'''
+new = '''  trw-finished'''
 test = "$GFORTH tests/front/tactic-basic.fs"
-reason = "9.4.8l-I C3 rw: a rule left with an open metavariable (Lean's new goals) is not refused (99), so the goal is replaced by a proof with a hole"
+reason = "9.4.8l-I C3 rw, prover batch B: a rule holding an open metavariable made before its step (no new goal of Lean's: elabRewrite's filter) is not refused (99), so the goal is replaced by a proof with a hole"
 
 [[fault]]
 id = "tac-rw-place-overwritten"
