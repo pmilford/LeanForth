@@ -31,6 +31,7 @@ reference-eqn-moves                daily   eqn-moves.sh: the equation data's cou
 reference-hand-init                daily   check_hand_init.py: the hand-translated proofs on Init, node for node pinned Lean's
 reference-parse-init               daily   check_parse.py init: bin/leanforth parse on Init's theorems, node for node pinned Lean's
 reference-convert-init             daily   check_convert_init.py: bin/leanforth convert and check on Init's tactic proofs, classes X U K D R E, causes ranked, census of all 9,089
+reference-omega-init               daily   omega/replay.py: every 8th of Init's omega helpers, LeanForth's against pinned Lean's replay
 
 # make test: unit
 check-tools-untracked              unit
@@ -218,8 +219,8 @@ tests/front/init-data.sh           manual  Init's export and elaboration data fo
 tests/lib/sha256-bench.fs          manual  report-only benchmark
 tests/lib/task-bench.fs            manual  report-only benchmark
 tests/front/check_binder_kinds.py  manual  make reference-binder-kinds, a measurement on all of Init
-tests/front/omega/replay.py        manual  make reference-omega-replay: omega's Init helpers replayed, K/U/D against pinned Lean
-tests/front/omega/replay.fs        manual  make reference-omega-replay's LeanForth runs
+tests/front/omega/replay.py        manual  make reference-omega-init's comparison (daily, not make check); all helpers: make reference-omega-replay
+tests/front/omega/replay.fs        manual  make reference-omega-init's LeanForth runs (daily, not make check)
 tests/support/gforth-log.sh        manual  make check-log-identity's wrapper
 tests/support/pinned-lean.sh       manual  sourced by every shell runner of Lean: lean_pin.py's pinned Lean, an elan proxy refused unrun
 tests/support/tier-both-ways.fs    manual  a driver for comparisons on all of Init, run by hand

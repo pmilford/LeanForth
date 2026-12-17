@@ -8,12 +8,19 @@ the helper's binders, and the two results compared node for node.
 EXPORT is Init's export and DATA its elaboration data, machine-local (on the development
 machine .claude/work/simp-e/init-eqns.ndjson and init-eqns.elab.ndjson); without them a run
 says SKIPPED, NOT RUN and exits 0, and a recorded run (REQUIRE_INIT_SNAPSHOT=1) fails. WORK
-keeps both sides' output (lean.txt, names.txt, forth.txt). Each helper is
-K: LeanForth's helper type and value equal Lean's replay's (both "same" as the helper, or the
-   same S-expressions);
+keeps both sides' output (lean.txt, names.txt, forth.txt). Both replays see only the binders
+the helper kept (the hypotheses omega read and did not use are gone), so Lean's own replay
+gives the stored helper for about half; LeanForth is judged against Lean's replay, which saw
+the same input. Each helper is
+K: LeanForth's helper type and value equal Lean's replay's: both the stored helper (K1), or
+   the same digests (K2; replay.lean's header: a 64-bit hash of the terms' graph);
 U: LeanForth stops (not supported yet), with the word that refused;
 L: Lean's own replay fails (a helper omega wrote under options, after bv_omega's simp ...);
+M: no declaration of that name in the export;
 D: anything else, which fails the run (a term other than Lean's is a bug).
+A sample (both sides): OMEGA_REPLAY_EVERY=k every k-th helper from the first, then
+OMEGA_REPLAY_LIMIT=n the first n of those; OMEGA_REPLAY_JOBS=j splits LeanForth's run over j
+processes (each loads the export, about 100 s). The report ends with the slowest helpers.
 """
 import collections
 import os
@@ -25,7 +32,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 LEAN_TEXT = ROOT / "tests/front/omega/replay.lean"
 FORTH = ROOT / "tests/front/omega/replay.fs"
-LINE = re.compile(r"^(\S+) (same|stop|differs|missing|type|value)(?: (.*))?$")
+LINE = re.compile(r"^(\S+) (same|stop|digest|missing)(?: (.*))?$")
 BT_WORD = re.compile(r"\b((?:om|pb|fm|mp|lc|rk|ck|fbc|clo|cast|fin|an|sp|rj|fact|not|split|try)"
                      r"-[\w?!@-]*|lf-unported|lf-reject)\b")
 
@@ -35,20 +42,12 @@ def tool(name, default):
 
 
 def parse(text):
-    """name -> ("same",) | ("stop", detail) | ("terms", type, value)."""
+    """name -> (kind, rest): same, stop (its detail), digest (type and value, lower case), missing."""
     out = {}
-    pending = {}
     for line in text.splitlines():
         match = LINE.match(line)
-        if not match:
-            continue
-        name, kind, rest = match.group(1), match.group(2), match.group(3) or ""
-        if kind in ("same", "stop", "differs", "missing"):
-            out[name] = (kind, rest)
-        elif kind == "type":
-            pending[name] = rest
-        else:
-            out[name] = ("terms", pending.pop(name, None), rest)
+        if match:
+            out[match.group(1)] = (match.group(2), (match.group(3) or "").strip().lower())
     return out
 
 
@@ -59,15 +58,43 @@ def reason(detail):
 
 
 def judge(lean, forth):
-    if forth[0] == "same":   # LeanForth's replay is the helper Lean wrote, node for node
-        return "K"
     if forth[0] == "missing":   # the export has no declaration of that name
         return "M"
+    if lean[0] == "stop":   # Lean's own replay fails on the helper's binders
+        return "L"
     if forth[0] == "stop":
         return "U"
-    if lean[0] != "same":   # Lean's own replay does not give the helper either: the method's
-        return "L"          # (it sees only the helper's binders), not a LeanForth difference
+    if forth == lean:   # both the stored helper (K1), or both the same digests (K2)
+        return "K1" if forth[0] == "same" else "K2"
     return "D"
+
+
+def run_forth(export, data, work, names, jobs):
+    """LeanForth's replay of names, round robin over jobs processes: their output and failures."""
+    procs = []
+    for k in range(max(1, min(jobs, len(names)))):
+        part = work / f"names-{k}.txt"
+        part.write_text("".join(n + "\n" for n in names[k::max(1, jobs)]), encoding="utf-8")
+        command = f's" {export}" s" {data}" s" {part}" omega-replay bye'
+        sink = open(work / f"forth-{k}.txt", "w", encoding="utf-8")
+        procs.append((subprocess.Popen([tool("GFORTH", "gforth"), str(FORTH), "-e", command],
+                                       cwd=ROOT, stdout=sink, stderr=subprocess.STDOUT), sink, k))
+    text, failed = "", []
+    for proc, sink, k in procs:
+        try:
+            code = proc.wait(timeout=36000)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            code = "timeout"
+        sink.close()
+        text += (work / f"forth-{k}.txt").read_text(encoding="utf-8", errors="replace")
+        if code != 0:
+            failed.append(f"forth-{k}.txt: exit {code}")
+    (work / "forth.txt").write_text(text, encoding="utf-8")
+    return text, failed
+
+
+TIME = re.compile(r"^(\S+) ms (\d+) (\d+)$", re.M)
 
 
 def main(argv):
@@ -89,14 +116,13 @@ def main(argv):
         print(f"omega replay: pinned Lean exit {lean.returncode}; see {work / 'lean.txt'}")
         return 1
     want = parse(lean.stdout)
-    names = list(want)[:int(os.environ.get("OMEGA_REPLAY_LIMIT") or len(want))]   # a sample
+    names = list(want)   # Lean's replay printed the sample
     (work / "names.txt").write_text("".join(n + "\n" for n in names), encoding="utf-8")
-    command = (f's" {export}" s" {data}" s" {work / "names.txt"}" omega-replay bye')
-    forth = subprocess.run([tool("GFORTH", "gforth"), str(FORTH), "-e", command], cwd=ROOT,
-                           capture_output=True, text=True, timeout=14400)
-    (work / "forth.txt").write_text(forth.stdout + forth.stderr, encoding="utf-8")
-    got = parse(forth.stdout)
+    out, failed = run_forth(export, data, work, names,
+                            int(os.environ.get("OMEGA_REPLAY_JOBS") or 1))
+    got = parse(out)
     counts, reasons, differ = collections.Counter(), collections.Counter(), []
+    lean_same = sum(want[name][0] == "same" for name in names)
     for name in names:
         verdict = judge(want[name], got.get(name, ("missing", "")))
         if got.get(name) is None:
@@ -106,15 +132,25 @@ def main(argv):
             reasons[reason(got[name][1])] += 1
         if verdict == "D":
             differ.append(name)
-    print(f"omega replay: {len(names)} helpers: K {counts['K']}, U {counts['U']}, "
-          f"D {counts['D']}, L {counts['L']} (Lean's own replay not the helper either), "
-          f"M {counts['M']} (not in the export)")
+    print(f"omega replay: {len(names)} helpers: K {counts['K1'] + counts['K2']} (K1 {counts['K1']} "
+          f"the stored helper, K2 {counts['K2']} Lean's replay's other term), U {counts['U']}, "
+          f"D {counts['D']}, L {counts['L']} (Lean's own replay stops), M {counts['M']} (not in "
+          f"the export); Lean's replay gives the stored helper for {lean_same}")
+    (work / "verdicts.txt").write_text(
+        "".join(f"{judge(want[n], got.get(n, ('missing', '')))} {n}\n" for n in names),
+        encoding="utf-8")
     for word, n in reasons.most_common(12):
         print(f"  U {n:5}  {word}")
     for name in differ[:20]:
-        print(f"  D {name}")
-    if forth.returncode != 0:
-        print(f"omega replay: gforth exit {forth.returncode}; see {work / 'forth.txt'}")
+        print(f"  D {name} (Lean {want[name][0]}, LeanForth {got.get(name, ('none',))[0]})")
+    times = sorted(((int(t), int(c), n) for n, c, t in TIME.findall(out)), reverse=True)
+    if times:
+        print(f"  LeanForth: {sum(t for t, _, _ in times) / 1000:.0f} s over {len(times)} helpers "
+              f"(the export's loading not counted); slowest, ms in all and to the closure:")
+    for total, close, name in times[:5]:
+        print(f"    {total:7} {close:7}  {name}")
+    if failed:
+        print(f"omega replay: gforth {', '.join(failed)} in {work}")
         return 1
     return 1 if differ else 0
 

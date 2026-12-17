@@ -1476,18 +1476,24 @@ test-convert-init:
 	$(RUN) python3 tests/convert/test_check_convert_init.py
 .PHONY: test-convert-init
 test: test-convert-init
-# The omega helper replay (batch O1; tests/front/omega/replay.py): every helper theorem Lean's
-# omega wrote in Init, replayed by pinned Lean and by LeanForth's by-omega on its binders, the two
-# compared node for node (K, U, D; D fails). A measurement on all of Init, not part of make check
-# or make daily; OMEGA_EXPORT and OMEGA_ELAB default to the main checkout's Init export with its
-# equation layer and data (reference-simp-init's SIMP_INIT_EQNS=1 run).
+# The omega helper replay (batch O1; tests/front/omega/replay.py): the helper theorems Lean's
+# omega wrote in Init, replayed by pinned Lean and by LeanForth's by-omega on their binders, the
+# two compared (K, U, D; D fails). reference-omega-replay: all of them, a measurement run by hand;
+# reference-omega-init: every 8th, in make daily. LeanForth's side runs as OMEGA_JOBS processes;
+# OMEGA_EXPORT and OMEGA_ELAB default to the main checkout's Init export with its equation layer
+# and data (reference-simp-init's SIMP_INIT_EQNS=1 run).
 OMEGA_EXPORT ?= $(DECIDE_CHECKOUT)/.claude/work/simp-e/init-eqns.ndjson
 OMEGA_ELAB ?= $(DECIDE_CHECKOUT)/.claude/work/simp-e/init-eqns.elab.ndjson
-reference-omega-replay: RUN := timeout 7200
+OMEGA_JOBS ?= 2
+OMEGA_REPLAY = LEAN=$(LEAN) GFORTH=$(LEANFORTH_GFORTH) OMEGA_REPLAY_JOBS=$(OMEGA_JOBS) $(RUN) \
+	python3 tests/front/omega/replay.py $(OMEGA_EXPORT) $(OMEGA_ELAB)
+reference-omega-replay: RUN := timeout 39600
 reference-omega-replay:
-	LEAN=$(LEAN) GFORTH=$(LEANFORTH_GFORTH) $(RUN) python3 tests/front/omega/replay.py \
-	$(OMEGA_EXPORT) $(OMEGA_ELAB) $(CURDIR)/.claude/work/omega-replay
-.PHONY: reference-omega-replay
+	$(OMEGA_REPLAY) $(CURDIR)/.claude/work/omega-replay
+reference-omega-init: RUN := timeout 3600
+reference-omega-init:
+	OMEGA_REPLAY_EVERY=8 $(OMEGA_REPLAY) $(CURDIR)/.claude/work/omega-init
+.PHONY: reference-omega-replay reference-omega-init
 
 .PHONY: test-front test-front-e2e test-showcase reference-front reference-constructions reference-binder-kinds
 test: test-front test-front-e2e test-showcase
