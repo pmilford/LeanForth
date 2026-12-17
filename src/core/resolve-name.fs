@@ -94,12 +94,12 @@ end-structure
   dup rn rn-scratch-u @ + rn-capacity > if 2drop rn-long rn-stop exit then
   tuck rn-text + swap move rn rn-scratch-u +! ;
 : rn-so-far ( -- c-addr u ) rn rn-why @ if 0 0 else rn-text then ;
-\ rn-from P then rn-then T: P.T, the "." left out after an empty P.
-: rn-from ( p-addr p-u -- ) 0 rn rn-scratch-u ! rn-put ;
+\ rn-prefix P then rn-then T: P.T, the "." left out after an empty P.
+: rn-prefix ( p-addr p-u -- ) 0 rn rn-scratch-u ! rn-put ;
 : rn-then ( t-addr t-u -- c-addr u )
   rn rn-scratch-u @ if s" ." rn-put then rn-put rn-so-far ;
-: rn-join ( p-addr p-u -- c-addr u ) rn-from rn rn-t 2@ rn-then ;
-: rn-in-open ( t-addr t-u -- c-addr u ) rn rn-o 2@ rn-from rn-then ; \ O.T
+: rn-join ( p-addr p-u -- c-addr u ) rn-prefix rn rn-t 2@ rn-then ;
+: rn-in-open ( t-addr t-u -- c-addr u ) rn rn-o 2@ rn-prefix rn-then ; \ O.T
 : rn-hook ( offset -- xt ) rn rn-env @ + @ ;
 : rn-kind ( c-addr u -- kind ) dup if 0 rn-env-kind rn-hook execute else nip then ;
 : rn-aliases ( c-addr u -- ) 0 rn-env-aliases rn-hook execute ;
@@ -139,7 +139,7 @@ end-structure
 \ empty or from its dot on.
 : rn-head ( u -- c-addr u' ) rn rn-t cell+ @ swap rn rn-t @ min ; \ T's first u characters
 : rn-rest ( u -- r-addr r-u ) >r rn rn-t 2@ r> /string ;
-: rn-part-end? ( r-addr r-u -- flag ) dup if drop c@ [char] . = else 2drop true then ;
+: rn-part-end? ( r-addr r-u -- flag ) [char] . byte-index 0= ; \ empty, or a "." first
 : rn-past ( b-addr b-u -- r-addr r-u true | false )
   tuck dup rn-head compare if drop false exit then
   rn-rest 2dup rn-part-end? dup 0= if nip nip then ;

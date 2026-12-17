@@ -52,7 +52,7 @@ reason = "converter 1f (H1): `open O (a)` of an a that is no constant of O taken
 [[fault]]
 id = "fconv-explicit-prefix-by-text"
 file = "src/core/resolve-name.fs"
-old = ''': rn-part-end? ( r-addr r-u -- flag ) dup if drop c@ [char] . = else 2drop true then ;'''
+old = ''': rn-part-end? ( r-addr r-u -- flag ) [char] . byte-index 0= ;'''
 new = ''': rn-part-end? ( r-addr r-u -- flag ) 2drop true ;'''
 test = "$GFORTH tests/core/resolve-name.fs"
 reason = "converter 1f (H1): an opened b a prefix of T by its characters, not its parts (Lean's Name.isPrefixOf compares parts)"
