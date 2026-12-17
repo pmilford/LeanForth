@@ -121,7 +121,7 @@ constant cv-kind-words
 \ empty for a hygienic one).
 : cv-same-binder? ( n-addr n-u kind j -- flag )
   cv-own slab-at tuck cvh-kind @ = if cvh-name 2@ compare 0= else drop 2drop false then ;
-: cv-fits-at? ( p j -- flag ) \ stored binder p+j (below cv-binders#) is the text's binder j
+: cv-fits-at? ( p j -- flag ) \ stored binder p+j (one of them) is the text's binder j
   dup >r + cv-stored drop r> cv-same-binder? ;
 : cv-fits? ( p -- flag )
   cvi cvi-m @ 0 ?do dup i cv-fits-at? 0= if drop false unloop exit then loop drop true ;
