@@ -22,7 +22,7 @@
 \ cv-field-subobject for a parent's subobject (the field toB) and
 \ cv-field-unknown when the data cannot say whether it is one; 0 0 0 past
 \ the fields and for a type that is no structure; 0 0 cv-field-unknown
-\ without data (the default). Untrusted, like convert.fs; recursion: the
+\ without data for a type that may be one. Untrusted, like convert.fs; recursion: the
 \ host's, over the term, as convert.fs's.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
@@ -33,7 +33,6 @@ require ./convert.fs
 1 constant cv-field-one   2 constant cv-field-class
 4 constant cv-field-subobject   8 constant cv-field-unknown
 defer cv-proj ( t-addr t-u k -- c-addr u kind )
-:noname ( t-addr t-u k -- c-addr u kind ) drop 2drop 0 0 cv-field-unknown ; is cv-proj
 begin-structure /cvm
   2 cells +field cvm-type   2 cells +field cvm-sought   \ the type's head, the field
   field: cvm-k   field: cvm-kinds   field: cvm-n          \ a field, those seen; a count
@@ -64,9 +63,9 @@ end-structure
   begin cv-field dup cv-field-one cv-has? while
     >r 2dup cv-sought? if r> exit then 2drop r> cv-passed repeat ;
 \ f no own field: Lean's findField? goes on through the parents' fields.
-: cv-parents ( -- ) cvm cvm-kinds @ dup cv-field-unknown cv-has?
-  if c" dot notation on a structure whose parents the data does not give" cv-stop-here
-  then cv-field-subobject cv-has?
+: cv-parents-known ( kinds -- kinds ) dup cv-field-unknown cv-has? if
+  c" dot notation on a structure whose parents the data does not give" cv-stop-here then ;
+: cv-parents ( -- ) cvm cvm-kinds @ cv-parents-known cv-field-subobject cv-has?
   if c" dot notation on a structure with a parent" cv-stop-here then ;
 : cv-by-field ( c-addr u f-addr f-u -- n-addr n-u true | false ) \ projFn
   cvm cvm-sought 2! cvm cvm-type 2! cv-own-field dup cv-field-one cv-has?

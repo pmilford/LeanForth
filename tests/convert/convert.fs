@@ -31,6 +31,7 @@ const: Wrap 0 0 - - - -
 const: Old 0 0 - - - -
 const: Cls 0 0 - - - -
 const: Shy 0 0 - - - -
+const: Bare 0 0 - - - -
 const: Nat.succ 1 1 - Nat - -
 const: Nat.le_succ_of_le 1 3 - LE.le - -
 const: Nat.add_comm 2 2 - Eq - -
@@ -88,6 +89,7 @@ struct: Wrap Wrap.toBase 5 Wrap.val 1
 struct: Cls Cls.op 3
 struct: Old Old.val 9
 struct: Shy - 8
+struct: Bare Bare.it 1
 : struct-text ( texts i -- c-addr u ) swap texts-at ;
 : struct-kind ( texts i -- kind ) 1+ struct-text decimal>number 2drop d>s ;
 :noname ( t-addr t-u k -- c-addr u kind )
@@ -272,6 +274,10 @@ T{ s" theorem t (p : Nat × Nat) : 1 = 1 := by exact (p 1).1" refused
    s" not converted: t: dot notation on a term whose type the text does not show (Lean.Parser.Term.proj) at 1:46" t= -> true }T
 T{ s" theorem t (a : Nat) : 1 = 1 := by exact (Prod.mk a).1" refused
    s" not converted: t: dot notation on a term whose type the text does not show (Lean.Parser.Term.proj) at 1:40" t= -> true }T
+T{ s" theorem t (b : Bare) : 1 = 1 := by exact b.it.1" refused
+   s" not converted: t: dot notation on a term whose type the text does not show (Lean.Parser.Term.proj) at 1:41" t= -> true }T
+T{ s" theorem t : 1 = 1 := by exact (1 + 1).1" refused
+   s" not converted: t: dot notation on a term whose type the text does not show (Lean.Parser.Term.proj) at 1:30" t= -> true }T
 T{ s" theorem t : 1 = 1 := by exact ((fun x => x) 1).1" refused
    s" not converted: t: dot notation on a term whose type the text does not show (Lean.Parser.Term.proj) at 1:30" t= -> true }T
 T{ s" theorem t (p) : 1 = 1 := by exact (p).1" refused
@@ -391,6 +397,8 @@ T{ s" theorem t (a b : Nat) (p) (q : Nat × Nat) (h : a ≤ b) (k : b ≤ b) : (
    t= -> true }T
 \ (e :): e's type (its writing stops: LeanForth has no ascription
 \ without a type).
+T{ s" theorem t (q : Nat × Nat) : (q).swap.1 = q.1 := by rfl" conv
+   s" theorem t Nat Nat Prod explicit: q q Prod.swap Prod.fst q Prod.fst = := by by-rfl end t" t= -> true }T
 T{ s" theorem t (p : Nat × Nat) : (p :).1 = (p).1 := by rfl" why
    s" not converted: t: a part missing (identifier p) at 1:29" t= -> true }T
 \ A field of a structure with a parent (Lean's findField? goes on

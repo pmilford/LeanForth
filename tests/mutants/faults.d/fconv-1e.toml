@@ -120,8 +120,8 @@ reason = "converter 1e: a class's field written as a structure's (its self is an
 [[fault]]
 id = "fconv-dot-parent-ignored"
 file = "src/convert/dot.fs"
-old = '''  then cv-field-subobject cv-has?'''
-new = '''  then drop false'''
+old = ''': cv-parents ( -- ) cvm cvm-kinds @ cv-parents-known cv-field-subobject cv-has?'''
+new = ''': cv-parents ( -- ) cvm cvm-kinds @ cv-parents-known drop false'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1e: a field no own field of a structure with a parent taken as the constant C.f (Lean's findField? reaches the parent's field first)"
 

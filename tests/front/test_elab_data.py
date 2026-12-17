@@ -453,7 +453,8 @@ ERRORS = ["file missing or unreadable", "no line, or a line without its line fee
           "a left-out simp lemma the library has",
           "a simp set other than the default one, or given twice",
           "a declaration given twice in the equation data",
-          "a merged-binder list that does not fit the export"]
+          "a merged-binder list that does not fit the export",
+          "a theorem's binder names given twice"]
 
 
 def refusal(line, reason):
@@ -623,7 +624,7 @@ def format1_cases():
         ("version 4.9, no level of the reader's", assemble(GOOD_RECORDS, format_version="4.9"),
          2, 1, "another format version"),
         # Exactly one past the newest level (review of batch 12, M2).
-        ("version 4.5, one past the last", assemble(GOOD_RECORDS, format_version="4.5"),
+        ("version 4.6, one past the last", assemble(GOOD_RECORDS, format_version="4.6"),
          2, 1, "another format version"),
         ("version 4.0", assemble(GOOD_RECORDS, format_version="4.0"), 2, 1,
          "another format version"),
