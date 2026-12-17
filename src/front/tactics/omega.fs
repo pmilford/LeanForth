@@ -8,7 +8,8 @@
 \   theorem t ( x y : Nat ) ( h : x < y ) : x + 1 <= y := by omega
 \ Errors: Lean's "omega could not prove the goal" when no hypothesis
 \ gives a usable constraint; the counterexample text when some do is not
-\ supported yet, nor are omega's configuration options.
+\ supported yet, nor are omega's configuration options: a case the port
+\ does not cover is 99 (lf-tac-ported), omega's reason in its detail.
 \ Untrusted: the kernel checks the helper and the proof. State: none.
 
 require ../tactic-api.fs
@@ -28,7 +29,11 @@ s" omega" tac-k-omega lf-tactic-lean!
 
 : tom-fail ( -- ) lfa-e-omega lf-tac-stop ;
 ' tom-fail is om-fail-hook
-: tom-tac ( goal -- goals ) lf-omega-goal 0 ;   \ liftMetaFinishingTactic
+: tom-why. ( c-addr u -- outcome ) s" omega: " lf-pp-emit lf-pp-emit outcome-ok ;
+: tom-why ( c-addr u -- ) 2 ['] tom-why. lf-tac-detail-n ;
+' tom-why is om-why
+\ liftMetaFinishingTactic: omega's body, a case it does not port 99.
+: tom-tac ( goal -- goals ) ['] lf-omega-goal lf-tac-ported 0 ;
 : tom-omega ( -- ) lf-tac-step ['] tom-tac lf-lift-meta-tactic ;
 : tom-assumption ( -- ) ['] tas-row lf-tr-instances lf-tac-at ;
 : tom-run ( i -- ) drop ['] tom-omega ['] tom-assumption 2 lf-tac-first-of ;

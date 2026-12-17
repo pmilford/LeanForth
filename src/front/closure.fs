@@ -49,13 +49,15 @@ begin-structure /clo  field: clo-set  end-structure
 \ process: each variable's type scanned in turn, the set growing.
 : clo-types ( -- )
   0 begin dup clo clo-set @ run-count < while clo clo-set @ over run@ lf-infer!
-  clo-scan 1+ repeat drop ;
+  lf-instantiate! clo-scan 1+ repeat drop ;
 : clo-keep ( fvar -- ) dup clo-new? if drop else clo-xs slab-push lf-must then ;
 : clo-xs-n ( -- addr n ) clo-xs slab-count dup if 0 clo-xs slab-at swap else 0 swap then ;
 : clo-order ( -- addr n )
   clo-xs slab-clear lf-local-hyps dup run-count 0 ?do dup i run@ clo-keep loop drop
   clo-xs slab-count clo clo-set @ run-count <> if lf-unported then clo-xs-n ;
 
+\ instantiateMVars of the type and the value, before and after.
+: clo-made ( a b -- a' b' ) lf-instantiate! swap lf-instantiate! swap ;
 : lf-value-type-closure ( type value -- type' value' fvars )
-  0 clo clo-set !  over clo-scan dup clo-scan clo-types clo-order 2>r
-  2r@ lf-mk-lambda-fvars swap 2r@ lf-mk-forall-fvars swap 2r> lf-run-cells ;
+  0 clo clo-set !  clo-made over clo-scan dup clo-scan clo-types clo-order 2>r
+  2r@ lf-mk-lambda-fvars swap 2r@ lf-mk-forall-fvars swap clo-made 2r> lf-run-cells ;

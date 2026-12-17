@@ -9,8 +9,8 @@
 \   s" green" colours name-entry 2 ,
 \   s" green" colours name-table-find name-entry-data @ .
 \   s" blue" colours name-table-find .   \ prints: 2 0
-\ Interface: name-table:, name-entry, name-table-find, name-entry-name,
-\ name-entry-data, name-table-each.
+\ Interface: name-table:, name-entry, name-table-find, name-table-seek,
+\ name-entry-name, name-entry-data, name-table-each.
 \
 \ name-table: ( "name" -- ) makes an empty table; the name gives its
 \ address. Any two cells set to 0 serve as an empty table too, such as
@@ -21,6 +21,10 @@
 \ space (`,`, `c,`, `allot`), before the next entry.
 \ name-table-find ( c-addr u table -- entry | 0 ) the first entry, in the
 \ order laid down, whose name is c-addr u byte for byte; 0 when none is.
+\ name-table-seek ( x table xt -- x entry | x 0 ) the first entry, in
+\ order, that xt ( x entry -- x flag ) accepts, x the caller's (a name
+\ kept in another form, as a structured name compared with each entry's
+\ name by its dotted text); 0 when none is.
 \ name-entry-name ( entry -- c-addr u ) and name-entry-data ( entry --
 \ a-addr ) its name and the aligned address of its data.
 \ name-table-each ( table xt -- ) runs xt ( entry -- ) on each entry in
@@ -49,6 +53,8 @@ lf-lib-private module-open
 \ Whether entry's name is c-addr u, keeping both.
 : ntab-named? ( c-addr u entry -- c-addr u entry flag )
   >r 2dup r@ cell+ count compare 0= r> swap ;
+\ Whether xt accepts entry's name, keeping x, xt and entry.
+: ntab-asks ( x xt entry -- x xt entry flag ) 2dup 2>r swap execute 2r> rot ;
 
 lf-lib set-current
 : name-table: ( "name" -- ) create 0 , 0 , ;
@@ -59,6 +65,8 @@ lf-lib set-current
   align here over ntab-tail ! here swap ntab-last ! 0 , counted, ;
 : name-table-find ( c-addr u table -- entry | 0 )
   @ begin dup while ntab-named? if nip nip exit then @ repeat nip nip ;
+: name-table-seek ( x table xt -- x entry | x 0 )
+  swap @ begin dup while ntab-asks if nip exit then @ repeat nip ;
 : name-table-each ( table xt -- )
   swap @ begin dup while 2dup swap execute @ repeat 2drop ;
 

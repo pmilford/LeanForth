@@ -47,6 +47,16 @@ T{ s" a" wide name-table-find name-entry-data @ s" b" wide name-table-find name-
   -> 10 40 }T
 T{ long 254 wide name-table-find -> 0 }T
 
+\ name-table-seek: the first entry a test accepts, x kept; 0 for none.
+: len? ( n entry -- n flag ) name-entry-name nip over = ;
+T{ 255 wide ' len? name-table-seek name-entry-data @ -> 255 20 }T
+T{ 1 wide ' len? name-table-seek name-entry-data @ -> 1 10 }T
+: b? ( x entry -- x flag ) name-entry-name s" b" compare 0= ;
+T{ 7 wide ' b? name-table-seek name-entry-data @ -> 7 40 }T
+: none? ( x entry -- x flag ) drop false ;
+T{ 7 wide ' none? name-table-seek -> 7 0 }T
+T{ 7 keywords ' b? name-table-seek nip  name-table: nothing  7 nothing ' b? name-table-seek -> 0 7 0 }T
+
 \ Every entry once, in order, the stack below kept.
 variable seen  0 seen !
 : visit ( x entry -- x ) name-entry-data @ seen @ 100 * + seen ! ;

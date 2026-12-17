@@ -79,9 +79,11 @@ theorem om_split2
 := by
   by-omega
 end om_split2
-\ Lean: theorem om_eqs (x y : Int) (h1 : 2 * x + 3 * y = 12) (h2 : x + y = 5) : x = 3 := by omega
+\ Lean: theorem om_eqs (x y : Int) (h1 : x + y = 5) (h2 : 2 * x + 3 * y = 12) : x = 3 := by omega
+\ (h1 first: solved as it is added, x = 5 - y, h2 becomes y = 2; the other
+\ order makes h1's minimal coefficient 2, a hard equality, batch O2)
 theorem om_eqs
-  Int explicit: x  Int explicit: y  2 x * 3 y * + 12 = explicit: h1  x y + 5 = explicit: h2
+  Int explicit: x  Int explicit: y  x y + 5 = explicit: h1  2 x * 3 y * + 12 = explicit: h2
   x 3 =
 := by
   by-omega

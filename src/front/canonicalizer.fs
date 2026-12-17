@@ -37,44 +37,47 @@ require ../lib/runs.fs
 
 \ ---- A term's key as a spine: the terms mixed in, the last first, then
 \ its base (a constant or a leaf), in one run.
-: ck-kept? ( i m -- flag )   \ argument i kept: past the parameters, or explicit, no proof
+\ Argument i kept: past the parameters, or explicit and no proof.
+: cnz-kept? ( i m -- flag )
   over > if lf-meta-param 0= swap lf-binder-default = and else drop true then ;
-: ck-info ( f n -- m ) over lf-meta-loose lf-must if 2drop 0 else lf-meta-fun-info
+: cnz-info ( f n -- m ) over lf-meta-loose lf-must if 2drop 0 else lf-meta-fun-info
   lf-must then ;
-: ck-arg ( run e i -- run' e ) over swap lf-meta-app-arg >r swap r> lf-run+ swap ;
-: ck-arg? ( run e i m -- run' e ) over swap ck-kept? if ck-arg else drop then ;
+: cnz-arg ( run e i -- run' e ) over swap lf-meta-app-arg >r swap r> lf-run+ swap ;
+: cnz-arg? ( run e i m -- run' e ) over swap cnz-kept? if cnz-arg else drop then ;
 \ An application: its kept arguments, the last first, then its head.
-: ck-app ( run e -- run' f )
-  dup lf-meta-args# over lf-meta-head over ck-info swap
-  begin ?dup while 1- 2>r 2r@ swap ck-arg? 2r> repeat drop lf-meta-head ;
-: ck-binder? ( e -- flag ) dup lf-term-lam? swap lf-term-pi? or ;
-: ck-let? ( e -- flag ) lf-term-tag@ dup lf-tag-let = swap lf-tag-let-nondep = or ;
-: ck-bind ( run e -- run' t true ) tuck lf-term-second@ lf-run+ swap lf-term-first@ true ;
-: ck-let ( run e -- run' v true ) tuck lf-let-body lf-run+ swap lf-let-value true ;
-: ck-proj ( run e -- run' leaf true ) tuck lf-proj-struct lf-run+ swap lf-proj-leaf true ;
-: ck-step ( run e -- run' e' go? )
-  lf-annot-strip dup lf-term-app? if ck-app true exit then
-  dup ck-binder? if ck-bind exit then  dup ck-let? if ck-let exit then
-  dup lf-proj? if ck-proj exit then false ;
-: ck-spine ( e -- run ) 0 swap begin ck-step 0= until lf-run+ ;
-: ck-base= ( a b -- flag )
+: cnz-app ( run e -- run' f )
+  dup lf-meta-args# over lf-meta-head over cnz-info swap
+  begin ?dup while 1- 2>r 2r@ swap cnz-arg? 2r> repeat drop lf-meta-head ;
+: cnz-binder? ( e -- flag ) dup lf-term-lam? swap lf-term-pi? or ;
+: cnz-let? ( e -- flag ) lf-term-tag@ dup lf-tag-let = swap lf-tag-let-nondep = or ;
+: cnz-bind ( run e -- run' t true )
+  tuck lf-term-second@ lf-run+ swap lf-term-first@ true ;
+: cnz-let ( run e -- run' v true ) tuck lf-let-body lf-run+ swap lf-let-value true ;
+: cnz-proj ( run e -- run' leaf true )
+  tuck lf-proj-struct lf-run+ swap lf-proj-leaf true ;
+: cnz-step ( run e -- run' e' go? )
+  lf-annot-strip dup lf-term-app? if cnz-app true exit then
+  dup cnz-binder? if cnz-bind exit then  dup cnz-let? if cnz-let exit then
+  dup lf-proj? if cnz-proj exit then false ;
+: cnz-spine ( e -- run ) 0 swap begin cnz-step 0= until lf-run+ ;
+: cnz-base= ( a b -- flag )
   over lf-term-const? over lf-term-const? 2dup and if 2drop lf-const-name swap
   lf-const-name =
   exit then or if 2drop false else lf-eqv! then ;
-defer ck=
-: ck-pair ( ra rb i -- x y ) tuck run@ >r run@ r> ;
-: ck-elems= ( ra rb -- flag )   \ the mixed terms by their keys, the bases last
+defer cnz=
+: cnz-pair ( ra rb i -- x y ) tuck run@ >r run@ r> ;
+: cnz-elems= ( ra rb -- flag )   \ the mixed terms by their keys, the bases last
   2dup run-count swap run-count <> if 2drop false exit then
-  dup run-count 1- 0 ?do 2dup i ck-pair ck= 0= if 2drop false unloop exit then loop
-  dup run-count 1- ck-pair ck-base= ;
-: ck-keys= ( a b -- flag ) ck-spine swap ck-spine ck-elems= ;
-' ck-keys= is ck=
+  dup run-count 1- 0 ?do 2dup i cnz-pair cnz= 0= if 2drop false unloop exit then loop
+  dup run-count 1- cnz-pair cnz-base= ;
+: cnz-keys= ( a b -- flag ) cnz-spine swap cnz-spine cnz-elems= ;
+' cnz-keys= is cnz=
 
 \ ---- canon: the newest recorded term with e's key that is defeq to e.
-: ck-defeq? ( e x -- flag ) ['] lf-defeq! lf-tr-instances lf-meta-at ;
-: ck-same? ( e x -- flag ) 2dup ck= if ck-defeq? else 2drop false then ;
-: ck-hit ( e x -- e|x flag ) 2dup ck-same? if nip true else drop false then ;
+: cnz-defeq? ( e x -- flag ) ['] lf-defeq! lf-tr-instances lf-meta-at ;
+: cnz-same? ( e x -- flag ) 2dup cnz= if cnz-defeq? else 2drop false then ;
+: cnz-hit ( e x -- e|x flag ) 2dup cnz-same? if nip true else drop false then ;
 
-: lf-canon-key= ( a b -- flag ) ck= ;
+: lf-canon-key= ( a b -- flag ) cnz= ;
 : lf-canon ( e seen -- e' seen' )
-  tuck ['] ck-hit run-any? if swap exit then tuck lf-run1 swap run-cat lf-must ;
+  tuck ['] cnz-hit run-any? if swap exit then tuck lf-run1 swap run-cat lf-must ;

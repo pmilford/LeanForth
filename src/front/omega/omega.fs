@@ -28,14 +28,14 @@ require ../../author/declarations.fs
 defer om-fail-hook ( -- )
 : om-no-hook ( -- ) lf-reject ;
 ' om-no-hook is om-fail-hook
-: om-fail ( m -- ) mp-pb pb-empty? if om-fail-hook then lf-unported ;
+: om-fail ( m -- )
+  mp-pb pb-empty? if om-fail-hook then s" omega's counterexample message" om-stop ;
 
 \ ---- splitDisjunction (Frontend.lean:620-646): q holds m, the
 \ disjunction h (the list's head), the rest t and h's type through whnfD.
 defer om-impl ( m -- e )
 : q-ty ( q i -- ty ) swap om-4@ swap 2 lf-meta-nth-arg ;
 : q-mt ( q -- m t ) dup om-1@ swap om-3@ ;
-: om-lam ( e fvar -- e' ) 1 om-claim cell+ tuck ! 1 lf-mk-lambda-fvars ;
 : om-branch ( m t h -- m' )   \ {m with facts := [h], disjunctions := t}, its own problem
   lf-run1 rot mp-copy 2 om-put 3 om-put dup mp-pb pb-copy swap 1 om-put ;
 : try-h1 ( m t h1 -- p1|0 )

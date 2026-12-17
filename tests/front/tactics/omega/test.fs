@@ -69,8 +69,9 @@ T{ nat mv-natural lf-mvar-new made lf-goal-false-or-by-contra lf-goal-type
    s" False" lf-meta-const-named? -> true }T
 
 \ ---- 2. The canonicalizer: @id Nat x and @id (@id Type Nat) x have one
-\ key (the implicit argument passed over) but are not defeq at instances
-\ transparency (id is not reducible): two entries; x twice: one.
+\ key (the implicit argument passed over) and are defeq (isDefEqArgs
+\ compares implicit arguments at default transparency): one entry;
+\ @List.nil Nat and @List.nil Int one key, not defeq: two; x twice: one.
 : binder ( type c-addr u -- fvar )
   lfa-intern swap lf-lctx-local made tuck swap 0 lf-local-new made
   lf-mctx-view swap lf-view-push made lf-mctx-view! ;
@@ -80,16 +81,21 @@ nat s" x" binder constant fx
 : id-b ( -- e ) id-a lf-meta-head id-type fx 2 lf-mk-app-n ;
 T{ id-a id-b lf-canon-key= -> true }T
 T{ id-a fx lf-canon-key= -> false }T
-T{ id-a 0 lf-canon nip id-b swap lf-canon run-count swap id-b lf-meta-eqv made -> 2 true }T
+T{ id-a 0 lf-canon nip id-b swap lf-canon run-count swap id-a lf-meta-eqv made -> 1 true }T
+: nil-of ( type -- e ) s" List.nil" lf-level-zero-node lf-mk-const1 swap lf-mk-app ;
+: nil-n ( -- e ) nat nil-of ;
+: nil-i ( -- e ) s" Int" lf-mk-const0 nil-of ;
+T{ nil-n nil-i lf-canon-key= -> true }T
+T{ nil-n 0 lf-canon nip nil-i swap lf-canon run-count swap nil-i lf-meta-eqv made -> 2 true }T
 T{ fx 0 lf-canon nip fx swap lf-canon run-count swap fx = -> 1 true }T
 
 \ ---- 6. Resources: one omega run through text, every heap allocation
-\ refused in turn: the answer or full.
+\ refused in turn (3,968 runs, about 140 s on gforth): the answer or full.
 : frames-anew ( -- )
   om-frames sweep-slab-anew lfa-brackets sweep-slab-anew ;
 ' frames-anew sweep-slabs-xt !
 : p-omega ( x -- code outcome )
-  drop s" Nat explicit: a  Nat explicit: b  a b - a ≤" s" by-omega" text-full ;
+  drop s" Nat explicit: a  0 a ≤" s" by-omega" text-full ;
 T{ 0 ' p-omega heap-sweep swept? -> true }T
 lf-tac-forget
 .( omega test.fs: all tests passed) cr

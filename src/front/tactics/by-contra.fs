@@ -33,13 +33,16 @@
 \ Lean call list: first -> lf-tac-first-of; guard_target -> lf-whnf-r!,
 \ lf-meta-app-of?; change -> lf-whnf!, lf-goal-replace-target-defeq;
 \ refine -> lf-goal-target, lf-meta-is-prop, lf-synth-instance!,
-\ lf-goal-fresh, lf-mvar-assign; liftMetaTactic1 -> lf-lift-meta-tactic1;
+\ lf-goal-fresh, lf-mvar-assign (false-or-by-contra.fs's
+\ lf-mk-by-contra-dec, lf-mk-by-contra-cls, lf-goal-refine-hole);
+\ liftMetaTactic1 -> lf-lift-meta-tactic1;
 \ the macros -> lf-tactic-seq: of tac-k-rintro (tactics/rintro.fs).
 \ Untrusted: only the kernel's check of the finished term decides.
 \ State: none of its own.
 
 require ../tactic-api.fs
 require ../meta-tactic/by-cases.fs
+require ../meta-tactic/false-or-by-contra.fs
 require ./by-cases.fs
 require ./rintro.fs
 
@@ -56,14 +59,8 @@ s" by_contra_core" tac-k-by-contra-core lf-tactic-lean!
 
 \ ---- refine @C _ ?_: goal assigned e ?g, ?g of the domain of e's type.
 : tbc-target ( goal -- goal p ) dup lf-goal-target drop tbs-prop ;
-: tbc-hole ( goal e -- goal e g ) 2dup lf-infer! lf-term-first@ swap lf-goal-fresh ;
-: tbc-refined ( goal e -- g ) tbc-hole tuck lf-mk-app rot swap lf-mvar-assign lf-must ;
-: tbc-dec-term ( p -- e )
-  s" Decidable.byContradiction" lf-mk-const0 over lf-mk-app swap lf-mk-decidable
-  lf-synth-instance! lf-mk-app ;
-: tbc-dec-tac ( goal -- g ) tbc-target tbc-dec-term tbc-refined ;
-: tbc-cls-term ( p -- e ) s" Classical.byContradiction" lf-mk-const0 swap lf-mk-app ;
-: tbc-cls-tac ( goal -- g ) tbc-target tbc-cls-term tbc-refined ;
+: tbc-dec-tac ( goal -- g ) tbc-target lf-mk-by-contra-dec lf-goal-refine-hole ;
+: tbc-cls-tac ( goal -- g ) tbc-target lf-mk-by-contra-cls lf-goal-refine-hole ;
 
 \ ---- The alternatives, the first on top.
 : tbc-change ( -- ) lf-tac-step ['] tbc-change-tac lf-lift-meta-tactic1 ;

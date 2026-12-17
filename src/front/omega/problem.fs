@@ -84,7 +84,7 @@ require ../std-hashmap.fs
 \ Lean's hashes need 64-bit cells (std-hashmap.fs): a narrower host's
 \ maps are not supported yet.
 lhm-64? [if] : om-map ( -- m ) ['] lhm-intlists om-do ;
-[else] : om-map ( -- m ) lf-unported ; [then]
+[else] : om-map ( -- m ) s" Lean's hash map order needs 64-bit cells" om-stop ; [then]
 : pb-new ( elims -- p )
   6 om-claim tuck pb-elims !  0 over pb-vars !  om-map over pb-map !  om-map over pb-eqs !
   true over pb-ok !  0 over pb-false ! ;
@@ -102,12 +102,12 @@ lhm-64? [if] : om-map ( -- m ) ['] lhm-intlists om-do ;
   dup fact-iv iv-impossible? if 1 ['] rj-false om-recipe over pb-false ! false swap
   pb-ok !
   exit then  pb-widen pb-exact >r pb-map @ r@ fact-l r> map+ ;
-: merged ( f g r -- h )   \ (f's list, r, Justification.combine)
+: merge-made ( f g r -- h )   \ (f's list, r, Justification.combine)
   >r 2dup 2 ['] rj-combine om-recipe >r drop fact-l r> r> swap om-fact ;
 : merge-fact ( f g -- h|0 )   \ the fact addConstraint inserts, 0 for none
   2dup ['] fact-iv both ['] iv-combine om-do
   over fact-iv over iv= if drop 2drop 0 exit then
-  2 pick fact-iv over iv= if 2drop exit then merged ;
+  2 pick fact-iv over iv= if 2drop exit then merge-made ;
 : pb-add ( p f -- )
   over pb-ok @ 0= if 2drop exit then
   over pb-map @ over fact-l lhm-find if merge-fact ?dup 0= if drop exit then then
@@ -141,7 +141,7 @@ lhm-64? [if] : om-map ( -- m ) ['] lhm-intlists om-do ;
   over pb-elims @ swap lf-run+ pb-new swap pb-map @ ['] easy-step lhm-fold ;
 : pb-solve ( p -- p' )
   begin dup pb-ok @ while dup pb-select while
-    1 >big bigint-compare if lf-unported then pb-easy
+    1 >big bigint-compare if s" a hard equality (bmod, slice O2)" om-stop then pb-easy
   repeat then ;
 
 \ ---- addInequality, addEquality (Core.lean:396-424).

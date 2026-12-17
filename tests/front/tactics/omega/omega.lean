@@ -16,7 +16,7 @@ theorem om_mod (n : Nat) : n % 2 < 2 := by omega
 theorem om_div (n : Nat) : n / 3 * 3 ≤ n := by omega
 theorem om_and (a b : Nat) (h : a ≤ b ∧ b ≤ a) : a = b := by omega
 theorem om_split2 (a b : Nat) (h1 : a = 1 ∨ a = 2) (h2 : b = 1 ∨ b = 2) : a + b ≤ 4 := by omega
-theorem om_eqs (x y : Int) (h1 : 2 * x + 3 * y = 12) (h2 : x + y = 5) : x = 3 := by omega
+theorem om_eqs (x y : Int) (h1 : x + y = 5) (h2 : 2 * x + 3 * y = 12) : x = 3 := by omega
 theorem om_hyp (a : Nat) (h : a < 3) : a < 3 := by omega
 
 def pl (l : Level) : String := match l.toNat with

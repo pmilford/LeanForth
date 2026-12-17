@@ -71,12 +71,16 @@ def wanted():
     for path in FILES:
         text = path.read_text(encoding="utf-8")
         for words in rows(text):
-            if words:
+            if words and NAME.match(words[0]):
                 yield path, words[0]
             yield from ((path, word) for word in words[1:] if constant_like(word))
         code = "\n".join(line for line in text.splitlines()
                          if not line.lstrip().startswith("\\"))
-        yield from ((path, s) for s in STRING.findall(code) if constant_like(s))
+        for s in STRING.findall(code):
+            if s.endswith("_") and constant_like(s):   # a prefix the code appends a digit to
+                yield from ((path, s + str(k)) for k in range(10))
+            elif constant_like(s):
+                yield path, s
 
 
 def main():

@@ -20,7 +20,8 @@ ENV = tactic_check.Env("tests/front/omega-slice.ndjson", "tests/front/omega-slic
                        "omega-dump")
 NAMES = ["om_lt", "om_false", "om_odd", "om_int", "om_sub", "om_two", "om_ne", "om_mod",
          "om_div", "om_and", "om_split2", "om_eqs"]
-FILES = [(D + "cases.lf", [part for name in NAMES for part in (name + "._proof_1_1", name)]
+AX = "=propext, Quot.sound"   # pinned Lean's #print axioms of each (omega.lean)
+FILES = [(D + "cases.lf", [part + AX for name in NAMES for part in (name + "._proof_1_1", name)]
          + ["om_hyp"])]
 NONE = ("No usable constraints found. You may need to unfold definitions so `omega` can see"
         " linear arithmetic facts about `Nat` and `Int`, which may also involve"

@@ -86,6 +86,11 @@ end-structure
 : om-4@ ( r -- x ) 4 cells + @ ;
 : >big ( n -- i ) ['] n>bigint om-do ;
 : both ( a b xt -- a' b' ) tuck execute >r execute r> ;
+\ A named stop: a case this port does not cover yet, thrown unsupported,
+\ its reason given to om-why first (tactics/omega.fs prints it).
+defer om-why ( c-addr u -- )
+' 2drop is om-why
+: om-stop ( c-addr u -- ) om-why lf-unported ;
 
 \ ---- Recipes: the word ( r -- e ), the evaluation and the term of its
 \ last run (fields 1-3), then its own fields (om-rc@ 0, 1, ...).
@@ -182,8 +187,9 @@ s" Int" lf-lit-type constant om-int
 : om-row-lemma ( row -- c-addr u ) om-row-data count ;
 : om-row-spec ( row -- c-addr u ) om-row-data counted-next count ;
 : om-row-run ( i*x row -- j*x ) dup name-entry-data om-1@ execute ;
+: row-named? ( name entry -- name flag ) over swap name-entry-name lf-name-dotted? ;
 : row-of ( e table -- row|0 )
-  >r lf-meta-head-name if lf-name-text r> name-table-find exit then r> drop 0 ;
+  swap lf-meta-head-name 0= if drop 0 exit then swap ['] row-named? name-table-seek nip ;
 : arity-ok ( e row -- row|0 )
   dup 0= if nip exit then tuck name-entry-data @ swap lf-meta-args# <> if drop 0 then ;
 : om-row ( e table -- e row|0 ) over swap row-of over swap arity-ok ;
@@ -198,12 +204,12 @@ s" Int" lf-lit-type constant om-int
   dup [char] h = if drop om om-h @ exit then  dup [char] n = if drop om om-x @ exit then
   dup [char] x < 0= if sp-pair exit then
   dup [char] a < if [char] 0 - sp-t else [char] a - sp-dec then ;
-: sp-apply ( f c-addr u -- e ) over + swap ?do i c@ om-sp-arg lf-mk-app loop ;
+: om-sp-call ( f c-addr u -- e ) over + swap ?do i c@ om-sp-arg lf-mk-app loop ;
 : om-spec-app ( t x h addr -- e )   \ addr: the counted lemma, then the counted spec
-  >r sp-set r> dup count lf-mk-const0 swap counted-next count sp-apply ;
+  >r sp-set r> dup count lf-mk-const0 swap counted-next count om-sp-call ;
 : om-row-app ( t x h row -- e ) om-row-data om-spec-app ;
 : by-row ( t row -- rw ) >r 0 0 r> om-row-app ;
-: spec-lv ( t row f -- e ) >r swap 0 0 sp-set r> swap om-row-spec sp-apply ;
+: spec-lv ( t row f -- e ) >r swap 0 0 sp-set r> swap om-row-spec om-sp-call ;
 
 \ ---- Expr.nat?, Expr.int?, natCast?, groundNat?, groundInt?.
 : ofnat? ( e -- e' flag ) lf-meta-cleanup-annotations dup 3 s" OfNat.ofNat"
@@ -352,9 +358,29 @@ align here  0 coord, 1 coord, 2 coord, 3 coord, 4 coord, 5 coord, 6 coord, 7 coo
   dup s" Lean.Omega.Int.sub_congr" rk-congr swap s" Lean.Omega.LinearCombo.sub_eval"
   rk-eval
   rk-sym ;
-: zero-e ( lc -- e ) lc-l om-list>e s" Lean.Omega.Coeffs.isZero" om-app1 ;
-: mul-h ( r -- h ) dup 0 om-rc@ zero-e swap 1 om-rc@ zero-e 2 s" Or" om-call
-  lf-mk-decide-proof ;
+\ mul's decide proof of isZero xl \/ isZero yl (Frontend.lean:181).
+\ synthInstance answers Decidable (isZero l), an abbrev of forall x, x in
+\ l -> x = 0, with Init's List.decidableBAll, its DecidablePred subgoal
+\ fun a => Int.instDecidableEq a 0. synth.fs does not yet solve a
+\ pi-typed subgoal (its 117), so this instance is made here as the
+\ search makes it: the subgoal's answer synthesized under its binder
+\ and abstracted. A replay difference shows if another instance wins.
+: om-lam ( e fvar -- e' ) 1 om-claim cell+ tuck ! 1 lf-mk-lambda-fvars ;
+: zero-p ( x -- p ) om-int0 lf-mk-eq ;
+: x-zero ( x -- p x ) dup zero-p swap ;
+: dec-zero ( x -- d x ) dup zero-p s" Decidable" om-app1 lf-synth-instance! swap ;
+: om-under ( xt c-addr u -- e )
+  lfa-intern om-int-t swap lf-binder-default [: swap execute om-lam ;]
+  lf-with-local-decl ;
+: zero-dec ( l -- d )
+  >r ['] x-zero s" x" om-under ['] dec-zero s" a" om-under r> 3
+  s" List.decidableBAll" om-int-call ;
+: zero-e ( lc -- p d )
+  lc-l om-list>e dup s" Lean.Omega.Coeffs.isZero" om-app1 swap zero-dec ;
+: or-dec ( p d q e -- p|q i )
+  rot swap 2over 2 s" Or" om-call >r 4 s" instDecidableOr" om-call r> swap ;
+: om-decide ( p i -- h ) over swap 2 s" Decidable.decide" om-call lf-mk-decide-proof-of ;
+: mul-h ( r -- h ) dup 0 om-rc@ zero-e rot 1 om-rc@ zero-e or-dec om-decide ;
 : rk-mul ( r -- h )
   dup s" Lean.Omega.Int.mul_congr" rk-congr over s" Lean.Omega.LinearCombo.mul_eval"
   rk-eval

@@ -1,0 +1,26 @@
+{"tactic_steps":{"axioms":["propext","Quot.sound"],"cut":false,"declaration":"om_lt","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a b : Nat\nh : a < b\n⊢ a + 2 ≤ b + 1","goals_after":[],"parent":0,"source":"10:3","step":1,"tactic":"omega","word":"by-omega"}
+{"tactic_steps":{"axioms":["propext","Quot.sound"],"cut":false,"declaration":"om_false","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a : Nat\nh1 : a < 3\nh2 : 5 < a\n⊢ False","goals_after":[],"parent":0,"source":"17:3","step":1,"tactic":"omega","word":"by-omega"}
+{"tactic_steps":{"axioms":["propext","Quot.sound"],"cut":false,"declaration":"om_odd","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a : Nat\nh : 2 * a = 7\n⊢ False","goals_after":[],"parent":0,"source":"24:3","step":1,"tactic":"omega","word":"by-omega"}
+{"tactic_steps":{"axioms":["propext","Quot.sound"],"cut":false,"declaration":"om_int","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"x y : Int\nh1 : x + y = 10\nh2 : x - y = 2\n⊢ x = 6","goals_after":[],"parent":0,"source":"31:3","step":1,"tactic":"omega","word":"by-omega"}
+{"tactic_steps":{"axioms":["propext","Quot.sound"],"cut":false,"declaration":"om_sub","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a b : Nat\n⊢ a - b ≤ a","goals_after":[],"parent":0,"source":"38:3","step":1,"tactic":"omega","word":"by-omega"}
+{"tactic_steps":{"axioms":["propext","Quot.sound"],"cut":false,"declaration":"om_two","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a : Nat\nh : a < 2\n⊢ a = 0 ∨ a = 1","goals_after":[],"parent":0,"source":"45:3","step":1,"tactic":"omega","word":"by-omega"}
+{"tactic_steps":{"axioms":["propext","Quot.sound"],"cut":false,"declaration":"om_ne","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a b : Nat\nh : a < b ∨ b < a\n⊢ a ≠ b","goals_after":[],"parent":0,"source":"52:3","step":1,"tactic":"omega","word":"by-omega"}
+{"tactic_steps":{"axioms":["propext","Quot.sound"],"cut":false,"declaration":"om_mod","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"n : Nat\n⊢ n % 2 < 2","goals_after":[],"parent":0,"source":"59:3","step":1,"tactic":"omega","word":"by-omega"}
+{"tactic_steps":{"axioms":["propext","Quot.sound"],"cut":false,"declaration":"om_div","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"n : Nat\n⊢ n / 3 * 3 ≤ n","goals_after":[],"parent":0,"source":"66:3","step":1,"tactic":"omega","word":"by-omega"}
+{"tactic_steps":{"axioms":["propext","Quot.sound"],"cut":false,"declaration":"om_and","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a b : Nat\nh : a ≤ b ∧ b ≤ a\n⊢ a = b","goals_after":[],"parent":0,"source":"73:3","step":1,"tactic":"omega","word":"by-omega"}
+{"tactic_steps":{"axioms":["propext","Quot.sound"],"cut":false,"declaration":"om_split2","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a b : Nat\nh1 : a = 1 ∨ a = 2\nh2 : b = 1 ∨ b = 2\n⊢ a + b ≤ 4","goals_after":[],"parent":0,"source":"80:3","step":1,"tactic":"omega","word":"by-omega"}
+{"tactic_steps":{"axioms":["propext","Quot.sound"],"cut":false,"declaration":"om_eqs","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"x y : Int\nh1 : x + y = 5\nh2 : 2 * x + 3 * y = 12\n⊢ x = 3","goals_after":[],"parent":0,"source":"89:3","step":1,"tactic":"omega","word":"by-omega"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"om_hyp","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a : Nat\nh : a < 3\n⊢ a < 3","goals_after":[],"parent":0,"source":"96:3","step":1,"tactic":"omega","word":"by-omega"}

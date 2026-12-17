@@ -7,6 +7,13 @@
 \   Decidable.byContradiction (its instance found), else, on a Lean error,
 \   Classical.byContradiction, then intro1 of the new goal ¬p → False;
 \   no proposition: apply False.elim. 0 when an apply leaves no goal.
+\ - lf-mk-by-contra-dec ( p -- e ) @Decidable.byContradiction p inst, the
+\   instance synthesized (none: "failed to synthesize", 122, thrown
+\   rejected); lf-mk-by-contra-cls ( p -- e ) @Classical.byContradiction p;
+\ - lf-goal-refine-hole ( goal e -- g ) goal assigned e ?g, ?g a new goal
+\   of the domain of e's type (refine e ?_, also by-contra's).
+\ The decidable apply is this refine, so that its failure is a Lean error
+\ the try catches (apply.fs's would stop the tactic): the same term.
 \ The introduced hypotheses are named as the binders are, made
 \ inaccessible (goal.fs's lf-goal-intro-names with no names); intro1P
 \ keeps the name accessible, which changes no term.
@@ -18,6 +25,7 @@ require ../meta-config.fs
 require ../term-eqv.fs
 require ./goal.fs
 require ./apply.fs
+require ./by-cases.fs
 
 : fbc-type-in ( goal -- t ) lf-goal-type lf-whnf-r! ;
 : fbc-type ( goal -- goal t ) dup dup ['] fbc-type-in lf-with-goal ;
@@ -27,7 +35,16 @@ require ./apply.fs
 : fbc-intro1p ( goal -- goal' ) ['] fbc-intro1 lf-tr-default lf-meta-at ;
 : fbc-one ( goals -- goal|0 )
   dup run-count dup 0= if 2drop 0 exit then 1 <> if outcome-invalid lf-must then 0 run@ ;
-: fbc-dec ( goal -- goals ) s" Decidable.byContradiction" lf-goal-apply-const ;
+: lf-mk-by-contra-dec ( p -- e )
+  s" Decidable.byContradiction" lf-mk-const0 over lf-mk-app swap lf-mk-decidable
+  lf-synth-instance! lf-mk-app ;
+: lf-mk-by-contra-cls ( p -- e )
+  s" Classical.byContradiction" lf-mk-const0 swap lf-mk-app ;
+: fbc-hole ( goal e -- goal e g ) 2dup lf-infer! lf-term-first@ swap lf-goal-fresh ;
+: lf-goal-refine-hole ( goal e -- g )
+  fbc-hole tuck lf-mk-app rot swap lf-mvar-assign lf-must ;
+: fbc-dec ( goal -- goals )
+  dup lf-goal-type lf-mk-by-contra-dec lf-goal-refine-hole lf-run1 ;
 : fbc-cls ( goal -- goals ) s" Classical.byContradiction" lf-goal-apply-const ;
 : fbc-contra ( goal -- goal'|0 )
   dup ['] fbc-dec 1 1 lf-meta-try if nip else fbc-cls then fbc-one dup if fbc-intro1

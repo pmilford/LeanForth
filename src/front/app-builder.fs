@@ -418,10 +418,16 @@ end-structure
   abm abm-type @ lf-whnf-d! dup lf-term-pi? 0= if lf-reject then
   abm abm-type ! -1 abm abm-d ! ;
 : abm-step ( -- ) abm abm-type @ dup lf-term-pi? if abm-binder else drop abm-reduce then ;
-\ mkAppMFinal: the instances (synthInstance: none is Lean's "failed to
-\ synthesize", synth.fs's lf-synth-instance!), the result instantiated
-\ and closed.
-: abm-synth ( mvar -- ) dup lf-mvar-type drop lf-synth-instance! lf-mvar-assign lf-must ;
+\ mkAppMFinal (AppBuilder.lean:275-282): the instances (synthInstance:
+\ none is Lean's "failed to synthesize", synth.fs's lf-synth-instance!),
+\ each assigned to its metavariable, the result instantiated and closed.
+\ Lean's assign overwrites one an argument's type fixed already (as
+\ le_of_le_of_eq's, by h's a <= b): the same instance changes nothing;
+\ another is not supported yet (the store keeps a first assignment).
+: abm-again ( value old -- ) lf-meta-eqv lf-must 0= if lf-unported then ;
+: abm-synth ( mvar -- )
+  dup lf-mvar-type drop lf-synth-instance! over lf-mvar-value if abm-again drop exit then
+  lf-mvar-assign lf-must ;
 \ Not cells-each: abm is found again for each instance, because
 \ lf-synth-instance! reaches defeq's deferred hooks, which may open a nested
 \ mkAppM frame and grow abm-frames, and a RESIZE may move this frame.
