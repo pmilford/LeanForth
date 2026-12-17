@@ -5745,8 +5745,8 @@ reason = "8.2.1d: leanforth check runs the text unchecked, so import-stub is acc
 [[fault]]
 id = "lf-library-short-name"
 file = "src/author/namespaces.fs"
-old = '''  dup lfa-library-short? 0= lfa-e-library-short lfa-must'''
-new = ''''''
+old = '''  lfa-const-named 0= if rn-none exit then dup lfa-library? if drop rn-unknown exit then'''
+new = '''  lfa-const-named 0= if rn-none exit then dup lfa-library? if drop rn-plain exit then'''
 test = "$GFORTH tests/author/author.fs"
 reason = "8.2.1d: a one-part name through a namespace reaches a library constant the export does not say is not protected; Lean may resolve it elsewhere"
 

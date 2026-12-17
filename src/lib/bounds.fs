@@ -5,7 +5,7 @@
 \ set (a negative u) never fits. No state.
 \ Interface: cell-pair@ cell-pair! cell-triple@ cell-triple! between? upto?
 \ range-at in-ranges? cells-zero? cells= index? cells-index cells-has?
-\ cells-each cell-at@ pair-at record-at first-nonzero ascii-upper?
+\ cells-each pairs-each cell-at@ pair-at record-at first-nonzero ascii-upper?
 \ first-or-second one-of2? one-of3? cell-tally cell-spend? epoch+ d+! d-floor
 \ timed /steady steady steady-raise cell-with bytes, cell-counted, cell-count
 \ cell-counted! cell-counted+!
@@ -101,6 +101,10 @@ lf-lib set-current
 \ i*x and its cell's value alone. A step must not change the n cells.
 : cells-each ( i*x a-addr n xt -- i*x )
   dup 1+ swap ?do 0 max cells bounds ?do i @ j execute cell +loop loop ;
+\ The same over an array of n cell pairs, each read with 2@ (the
+\ converter's opens, address and length; converter batch 1d).
+: pairs-each ( i*x a-addr n xt -- i*x )
+  dup 1+ swap ?do 0 max 2* cells bounds ?do i 2@ j execute 2 cells +loop loop ;
 \ Element i of an array of cells at a-addr; the address of pair i of an
 \ array of cell pairs (2@ and 2! read and write it); the address of
 \ record i, of size bytes each, from a-addr. Unchecked: the caller keeps

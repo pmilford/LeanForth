@@ -40,6 +40,8 @@ require ../lib/decimal.fs
 require ../lib/slab.fs
 require ../lib/texts.fs
 require ../lib/name-table.fs
+require ../lib/bounds.fs
+require ../core/resolve-name.fs
 require ../syntax/module.fs
 require ../present/print-forth.fs
 
@@ -63,7 +65,6 @@ begin-structure /cv
   field: cv-indent field: cv-bound     \ the indentation; a binder predicate's local
   field: cv-from                       \ the application's first argument in cv-argv
   field: cv-seen   field: cv-opened    \ the row's children written (bits); its locals
-  2 cells +field cv-cand  field: cv-cand?   \ a name's one candidate
   2 cells +field cv-ns                      \ the namespace the theorem's names resolve in
   2 cells +field cv-full   \ the theorem's full name
   field: cv-stating         \ true while its statement is written
@@ -175,35 +176,23 @@ end-structure
   2swap 0 cv-put-at cv-dot-at cv-put-at cv-top swap ;
 : cv-const? ( c-addr u -- flag ) cv-arity dup if nip then ;
 : cv-dotted? ( c-addr u -- flag ) [char] . byte-scan nip 0<> ;
-\ Lean's resolveGlobalName: P.T for the theorem's namespace P (cv-ns, set
-\ by convert/command.fs) and each one around it, innermost first; else T
-\ and O.T for each namespace O open.
-\ Every candidate that is a constant must be the same name. Lean takes
-\ the innermost namespace's for a dotted T at once; for a short T a
-\ protected mark, which the data lacks, can hide one, so several distinct
-\ candidates stop the theorem. Aliases (export) are not in the data either.
-: cv-same ( c-addr u -- )
-  cv cv-cand 2@ compare if c" a name with several meanings" cv-stop-here then ;
-: cv-candidate ( c-addr u -- ) \ a constant: the first one, or the same name again
-  cv cv-cand? @ if cv-same exit then cv-keep cv cv-cand 2! true cv cv-cand? ! ;
-: cv-offer ( t-addr t-u p-addr p-u -- t-addr t-u )
-  2over cv-join 2dup cv-const? if cv-candidate else 2drop then ;
-: cv-found-dotted? ( t-addr t-u -- t-addr t-u flag ) 2dup cv-dotted? cv cv-cand? @ and ;
-: cv-outer ( p-addr p-u -- p-addr' p-u' ) gr-parent 0= if 0 0 then ;
-: cv-namespaces ( t-addr t-u -- t-addr t-u )
-  cv cv-ns 2@ begin dup while 2dup 2>r cv-offer cv-found-dotted?
-    if 2r> 2drop exit then 2r> cv-outer repeat 2drop ;
-: cv-opens ( t-addr t-u -- t-addr t-u )
-  0 0 cv-offer parse-opens 2* cells bounds ?do i 2@ cv-offer 2 cells +loop ;
-: cv-rooted? ( c-addr u -- flag ) 7 min s" _root_." compare 0= ;
-: cv-unrooted ( c-addr u -- c-addr' u' ) 2dup cv-rooted? if 7 /string then ;
-: cv-answer ( -- c-addr u true | false )
-  cv cv-cand? @ if cv cv-cand 2@ true else false then ;
-: cv-search ( t-addr t-u -- t-addr t-u )
-  cv-namespaces cv-found-dotted? 0= if cv-opens then ;
+\ Lean's resolveGlobalName (core/resolve-name.fs, the authoring words'
+\ too) in the theorem's namespace (cv-ns, set by convert/command.fs) with
+\ its file's opens; every constant is the library's, whose protection the
+\ data does not give, so a short name that reaches one through a
+\ namespace or an open stops (review H1). The answer kept in cv-names.
+: cv-name-kind ( c-addr u -- kind ) cv-const? if rn-unknown else rn-none then ;
+: cv-opens-each ( xt -- ) >r parse-opens r> pairs-each ;
+: cv-unresolved ( why -- false )
+  dup rn-absent = if drop false exit then
+  dup rn-short = if c" a short name found through a namespace (protection unknown)"
+    cv-stop-here then
+  rn-ambiguous = if c" a name with several meanings" cv-stop-here then
+  c" a name too long" cv-stop-here ;
+: cv-kept ( c-addr u -- c-addr' u' ) dup >r 0 cv-put-at drop cv-top r> cv-keep ;
 : cv-resolve ( t-addr t-u -- c-addr u true | false )
-  false cv cv-cand? ! 2dup cv-rooted? if 7 /string 0 0 cv-offer else cv-search then 2drop
-  cv-answer ;
+  cv cv-ns 2@ ['] cv-name-kind ['] cv-opens-each rn-resolve
+  ?dup if cv-unresolved else cv-kept true then ;
 : cv-unknown ( -- why ) c" a name that is no local and no constant" ;
 : cv-global ( t-addr t-u -- c-addr u ) cv-resolve 0= if cv-unknown cv-stop-here then ;
 

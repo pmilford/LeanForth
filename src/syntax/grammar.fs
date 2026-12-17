@@ -45,6 +45,7 @@ require ../lib/slab.fs
 require ../lib/json.fs
 require ../lib/name-table.fs
 require ../lib/prefix-table.fs
+require ../core/resolve-name.fs
 require ../import/manifest.fs
 require ../front/data-file.fs
 
@@ -111,7 +112,7 @@ end-structure
 : gr-syntax? ( kind -- flag ) gr-info@ gi-syntax @ ;
 \ A module name's text before its last part.
 : gr-parent ( c-addr u -- c-addr u' true | false )
-  begin dup while 1- 2dup + c@ [char] . = if true exit then repeat 2drop false ;
+  rn-parent dup if true else 2drop false then ;
 : gr-module? ( c-addr u -- flag )
   begin 2dup gr-name if gr-info@ gi-module @ if 2drop true exit then then
     gr-parent 0= until false ;

@@ -14,11 +14,11 @@ reason = "converter 1b: a constant given exactly its explicit arguments written 
 
 [[fault]]
 id = "fconv-several-meanings"
-file = "src/convert/convert.fs"
-old = '''  cv cv-cand 2@ compare if c" a name with several meanings" cv-stop-here then ;'''
-new = '''  cv cv-cand 2@ compare drop ;'''
-test = "$GFORTH tests/convert/convert.fs"
-reason = "converter 1b: a short name two namespaces hold taken as the first (Lean's protected mark may choose the other: a guess)"
+file = "src/core/resolve-name.fs"
+old = '''  rn rn-found @ if rn-same? 0= if rn-ambiguous rn-stop then exit then'''
+new = '''  rn rn-found @ if 2drop exit then'''
+test = "$GFORTH tests/core/resolve-name.fs"
+reason = "converter 1b (core/resolve-name.fs since 1d): a name the root and an open both hold taken as the first (Lean tries both against the expected type: a guess)"
 
 [[fault]]
 id = "fconv-dot-place"

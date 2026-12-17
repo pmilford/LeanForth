@@ -34,11 +34,11 @@ require ./forms.fs
   dup if 0 stx-arg then ;
 : cv-qualified ( t-addr t-u -- c-addr u ) parse-namespace 2swap cv-join ; \ P.T, not kept
 : cv-full-name ( ident -- c-addr u ) \ Lean's mkDeclName: P.b, or N for _root_.N
-  cv-text 2dup cv-rooted? if 7 /string else cv-qualified then ;
+  cv-text 2dup rn-rooted? if 7 /string else cv-qualified then ;
 : cv-body-ns ( ident -- c-addr u ) \ P.A for A.b (kept), P for b and _root_.N
-  cv-text 2dup cv-rooted? if 2drop parse-namespace exit then
-  cv-outer dup if cv-qualified cv-keep else 2drop parse-namespace then ;
-: cv-around ( ident -- c-addr u ) cv-text cv-rooted? if 0 0 else parse-namespace then ;
+  cv-text 2dup rn-rooted? if 2drop parse-namespace exit then
+  rn-parent dup if cv-qualified cv-keep else 2drop parse-namespace then ;
+: cv-around ( ident -- c-addr u ) cv-text rn-rooted? if 0 0 else parse-namespace then ;
 : cv-wanted? ( decl -- flag ) \ every declaration, or the one --decl names
   cv cv-decl @ 0= if drop true exit then cv-decl-ident ?dup 0= if false exit then
   cv-full-name cv cv-decl 2@ compare 0= ;
@@ -87,7 +87,7 @@ require ./forms.fs
   u>decimal cv-note ;
 : cv-ns-note ( -- ) parse-namespace dup if cv-note s" ." cv-note else 2drop then ;
 : cv-name-note ( ident -- ) \ its full name, as cv-full-name gives it
-  cv-text 2dup cv-rooted? if 7 /string else cv-ns-note then cv-note ;
+  cv-text 2dup rn-rooted? if 7 /string else cv-ns-note then cv-note ;
 : cv-who ( decl -- ) cv-decl-ident ?dup if cv-name-note else s" instance" cv-note then ;
 : cv-where ( -- ) cv cv-at @ ?dup if dup cv-at-kind cv-at-pos then ;
 : cv-told ( -- ) \ the refusal's line: told without its \, and to the sink

@@ -36,6 +36,7 @@ const: Baz.bar 0 0 - - - -
 const: Baz.qux 0 0 - - - -
 const: bar 0 0 - - - -
 const: Foo.Sub.x 0 0 - - - -
+const: Foo.Sub.In.y 0 0 - - - -
 const: Odd x x - - - -
 const: LE.le.ghost - - - - LE.le 0
 const: Half 1 - - - - -
@@ -149,24 +150,31 @@ T{ s\" theorem t (a : Nat) (h : a = a) : a = a := by\n  have k : a = a := h; hav
    t= -> true }T
 
 \ ---- 3. Names: the namespace's first, then the opens; _root_.
-T{ s" namespace Foo theorem t : only = Foo.only := by rfl end Foo" conv
+\ Lean's resolveGlobalName (core/resolve-name.fs): a dotted name in the
+\ namespace first, else itself; a short name that reaches a library
+\ constant through a namespace or an open stops, for the data does not
+\ say whether it is protected (Lean skips a protected one, and may then
+\ take an export alias: `open Nat` then `min` is Min.min, review H1).
+T{ s" namespace Foo theorem t : Foo.only = Foo.only := by rfl end Foo" conv
    s" namespace Foo theorem t Foo.only Foo.only = := by by-rfl end t end Foo" t= -> true }T
-\ A short name the namespace and the root both hold: Lean's protected
-\ mark, which the data lacks, decides, so the theorem stops.
+T{ s" namespace Foo theorem t : only = 0 := by rfl end Foo" why
+   s" not converted: Foo.t: a short name found through a namespace (protection unknown) (identifier only) at 1:26" t= -> true }T
 T{ s" namespace Foo theorem t : bar = 0 := by rfl end Foo" why
-   s" not converted: Foo.t: a name with several meanings (identifier bar) at 1:26" t= -> true }T
-T{ s" open Baz theorem t : qux = _root_.bar := by rfl" conv
+   s" not converted: Foo.t: a short name found through a namespace (protection unknown) (identifier bar) at 1:26" t= -> true }T
+T{ s" open Baz theorem t : qux = _root_.bar := by rfl" why
+   s" not converted: t: a short name found through a namespace (protection unknown) (identifier qux) at 1:21" t= -> true }T
+T{ s" open Baz theorem t : Baz.qux = _root_.bar := by rfl" conv
    s" theorem t Baz.qux bar = := by by-rfl end t" t= -> true }T
 \ A dotted name: its names resolve in the namespace it adds (Foo.Sub
 \ here); _root_.N is N, written in no namespace, its names resolved in
 \ the namespace around it.
-T{ s" namespace Foo theorem Sub.t : x = Sub.x := by rfl end Foo" conv
-   s" namespace Foo theorem Sub.t Foo.Sub.x Foo.Sub.x = := by by-rfl end Sub.t end Foo" t= -> true }T
-T{ s" namespace Foo theorem _root_.Baz.t : only = qux := by rfl end Foo" why
-   s" not converted: Baz.t: a name that is no local and no constant (identifier qux) at 1:44" t= -> true }T
-T{ s" namespace Foo theorem _root_.Baz.t : only = 0 := by rfl end Foo" conv
+T{ s" namespace Foo theorem Sub.t : In.y = Sub.x := by rfl end Foo" conv
+   s" namespace Foo theorem Sub.t Foo.Sub.In.y Foo.Sub.x = := by by-rfl end Sub.t end Foo" t= -> true }T
+T{ s" namespace Foo theorem _root_.Baz.t : Foo.only = qux := by rfl end Foo" why
+   s" not converted: Baz.t: a name that is no local and no constant (identifier qux) at 1:48" t= -> true }T
+T{ s" namespace Foo theorem _root_.Baz.t : Foo.only = 0 := by rfl end Foo" conv
    s" theorem Baz.t Foo.only 0 = := by by-rfl end Baz.t" t= -> true }T
-T{ s" namespace Foo @[simp] theorem _root_.Baz.qux : only = 0 := by rfl end Foo" conv
+T{ s" namespace Foo @[simp] theorem _root_.Baz.qux : Foo.only = 0 := by rfl end Foo" conv
    s" \ Lean's attributes, not written: simp theorem Baz.qux Foo.only 0 = := by by-rfl end Baz.qux" t= -> true }T
 \ Quiet options before in, a doc comment, public and protected; the
 \ attributes of a theorem the library holds, named in a comment line.
@@ -176,7 +184,7 @@ T{ s" namespace Foo @[simp, local grind =] theorem bar : 1 = 1 := by rfl end Foo
    s\" namespace Foo\n\\ Lean's attributes, not written: simp grind\ntheorem bar\n  1 1 =\n:= by\n  by-rfl\nend bar\nend Foo\n" t=
    -> outcome-ok true }T
 \ --decl: that theorem alone, by its full name.
-T{ s" Foo.u" cv cv-decl 2! s" namespace Foo theorem t : only = only := by rfl theorem u : only = only := by rfl end Foo"
+T{ s" Foo.u" cv cv-decl 2! s" namespace Foo theorem t : 0 = 0 := by rfl theorem u : 0 = 0 := by rfl end Foo"
    0 sunk# ! convert-text convert-counts -> outcome-ok 1 0 1 }T
 \ An instance with no name is never the one --decl names.
 T{ s" Foo.u" cv cv-decl 2! s" instance : Nat := 0" 0 sunk# ! convert-text convert-counts
@@ -188,7 +196,7 @@ T{ s" theorem t : (2 : Nat) = 2 := by rfl theorem u : 0 = 0 := by decide" refuse
    s" not converted: u: a form with no row (Lean.Parser.Tactic.decide) at 1:60" t= -> true }T
 T{ convert-counts -> 1 1 2 }T
 T{ s" open Foo Baz theorem t : bar = bar := by rfl" refused
-   s" not converted: t: a name with several meanings (identifier bar) at 1:25" t= -> true }T
+   s" not converted: t: a short name found through a namespace (protection unknown) (identifier bar) at 1:25" t= -> true }T
 T{ s" theorem t : zork = 0 := by rfl" refused
    s" not converted: t: a name that is no local and no constant (identifier zork) at 1:12" t= -> true }T
 T{ s" theorem t (h : 1 = 1) : 1 = 1 := by exact h.symm.symm" refused
@@ -262,9 +270,10 @@ T{ s" theorem t : 1 = := by rfl" ' go >string-execute 2drop convert-counts -> ou
 
 \ The same name by the namespace and an open; a dotted name in the
 \ namespace; a constant whose argument count is not known.
-T{ s" namespace Foo open Foo theorem t : only = Sub.x := by rfl end Foo" conv
+T{ s" namespace Foo open Foo theorem t : Foo.only = Sub.x := by rfl end Foo" conv
    s" namespace Foo theorem t Foo.only Foo.Sub.x = := by by-rfl end t end Foo" t= -> true }T
-T{ s" open Foo Foo theorem t : only = 0 := by rfl" conv s" theorem t Foo.only 0 = := by by-rfl end t" t= -> true }T
+T{ s" open Foo Foo theorem t : only = 0 := by rfl" why
+   s" not converted: t: a short name found through a namespace (protection unknown) (identifier only) at 1:25" t= -> true }T
 T{ s" theorem t (a : Nat) : Odd a = 0 := by rfl" conv
    s" theorem t Nat explicit: a ' Odd a $ 0 = := by by-rfl end t" t= -> true }T
 \ Dot notation through an application and a parenthesis.

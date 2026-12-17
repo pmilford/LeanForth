@@ -29,6 +29,7 @@ require ../lib/bytes.fs
 require ../lib/text-run.fs
 require ../lib/decimal.fs
 require ../lib/text-rule.fs
+require ../core/resolve-name.fs
 
 65536 constant lfa-line-unit
 
@@ -108,8 +109,8 @@ end-structure
 \ The offset of the first dot, or u.
 : lfa-dot? ( char -- flag ) [char] . = ;
 : lfa-dot ( c-addr u -- n ) ['] lfa-dot? text-scan ;
-\ The name without its last part (and the dot before it); empty for one part.
-: lfa-cut ( c-addr u -- c-addr u' ) begin dup while 1- 2dup lfa-dot-at? until then ;
+\ The name without its last part (and the dot before it), empty for one
+\ part, is core/resolve-name.fs's rn-parent.
 \ An empty part: a dot first, last or twice in a row, or no text.
 : lfa-empty-part? ( c-addr u -- flag )
   dup 0= if 2drop true exit then

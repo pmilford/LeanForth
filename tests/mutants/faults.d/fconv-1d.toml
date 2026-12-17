@@ -1,8 +1,33 @@
-# Planted faults of converter batch 1d: the simp helper's binder
+# Planted faults of converter batch 1d: the shared name resolver
+# (src/core/resolve-name.fs) and its two callers, the simp helper's binder
 # kinds (src/front/simp/preprocess.fs) and the lemmas hidden from the
 # default simp set (src/front/simp/hidden.fs, rewrite.fs's sr-hidden?).
 # Read with faults.toml as one list (scripts/mutants.py); each must be
 # caught by the test it names.
+
+[[fault]]
+id = "fconv-protected-found"
+file = "src/core/resolve-name.fs"
+old = '''  dup rn-protected = if drop 2drop exit then'''
+new = '''  dup rn-protected = if drop rn-candidate exit then'''
+test = "$GFORTH tests/core/resolve-name.fs"
+reason = "converter 1d: a protected constant found through a namespace for a one-part name (Lean's resolveQualifiedName skips it)"
+
+[[fault]]
+id = "fconv-unknown-protection-taken"
+file = "src/core/resolve-name.fs"
+old = '''  rn-unknown = if 2drop rn-short rn-stop else rn-candidate then ;'''
+new = '''  drop rn-candidate ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1d (review H1): a short name taken through a namespace though its protection is unknown (open Nat then min written Nat.min)"
+
+[[fault]]
+id = "fconv-namespaces-not-innermost"
+file = "src/core/resolve-name.fs"
+old = '''  begin dup rn-done? 0= and while 2dup rn-qualified rn-parent repeat 2drop ;'''
+new = '''  begin dup rn-why @ 0= and while 2dup rn-qualified rn-parent repeat 2drop ;'''
+test = "$GFORTH tests/core/resolve-name.fs"
+reason = "converter 1d: the namespaces around searched past the innermost one that has the name (two candidates where Lean takes the first)"
 
 [[fault]]
 id = "fconv-helper-kinds-unchecked"

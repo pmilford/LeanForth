@@ -83,7 +83,7 @@ writer: num
   cv-line s" :=" cv-word s" by" cv-word cv-block ;
 : cv-sig-binder ( binder -- ) cv-line cv-write ;
 \ The name as written, but N for _root_.N (LeanForth reads no _root_ there).
-: cv-declared ( stx -- c-addr u ) 1 stx-get 0 stx-arg cv-name cv-unrooted ;
+: cv-declared ( stx -- c-addr u ) 1 stx-get 0 stx-arg cv-name rn-unrooted ;
 : cv-theorem-word ( protected? -- c-addr u )
   if s" protected theorem" else s" theorem" then ;
 : cv-theorem-head ( protected? stx -- )

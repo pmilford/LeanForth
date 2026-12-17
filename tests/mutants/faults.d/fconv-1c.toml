@@ -23,7 +23,7 @@ reason = "converter 1c: a theorem after attribute [local simp] .. in converted w
 [[fault]]
 id = "fconv-root-in-namespace"
 file = "src/convert/command.fs"
-old = ''': cv-around ( ident -- c-addr u ) cv-text cv-rooted? if 0 0 else parse-namespace then ;'''
+old = ''': cv-around ( ident -- c-addr u ) cv-text rn-rooted? if 0 0 else parse-namespace then ;'''
 new = ''': cv-around ( ident -- c-addr u ) cv-text 2drop parse-namespace ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1c: _root_.N written inside the namespace around it, another full name than Lean's mkDeclName"
@@ -31,7 +31,7 @@ reason = "converter 1c: _root_.N written inside the namespace around it, another
 [[fault]]
 id = "fconv-dotted-name-scope"
 file = "src/convert/command.fs"
-old = '''  cv-outer dup if cv-qualified cv-keep else 2drop parse-namespace then ;'''
+old = '''  rn-parent dup if cv-qualified cv-keep else 2drop parse-namespace then ;'''
 new = '''  2drop parse-namespace ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1c: the names of theorem A.b resolved without the namespace A Lean's expandDeclNamespace? opens"

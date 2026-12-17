@@ -27,6 +27,7 @@
 \ scopes entered and the namespaces opened in them, oldest first).
 
 require ../lib/lib.fs
+require ../core/resolve-name.fs
 require ./groups.fs
 
 \ The token _ (a binder or hypothesis without a name, a hole).
@@ -37,7 +38,7 @@ require ./groups.fs
   lfa-token! ;
 
 \ Name texts (the dots in them: source.fs).
-: lfa-last-part ( c-addr u -- c-addr' u' ) 2dup lfa-cut dup if 1+ then nip /string ;
+: lfa-last-part ( c-addr u -- c-addr' u' ) 2dup rn-parent dup if 1+ then nip /string ;
 \ A name a word is made for: no empty part, and the whole dotted token is not
 \ number-like (a part may be a number: no word is made for a part).
 : lfa-word-name ( c-addr u -- c-addr u )
@@ -145,7 +146,7 @@ lfa-space-capacity /lfa-space 0 context-store: lfa-spaces
   rot lfa-entered-below dup 0< if lfa-e-no-namespace lfa-fail then
   dup >r lfa-space lfa-space-name lfa-last-part compare 0= lfa-e-end-name lfa-must r> ;
 : lfa-split-last ( c-addr u -- rest-addr rest-u part-addr part-u )
-  2dup lfa-cut 2swap lfa-last-part ;
+  2dup rn-parent 2swap lfa-last-part ;
 : lfa-end-namespace ( c-addr u -- )
   2dup lfa-empty-part? 0= lfa-e-end-name lfa-must
   lfa-space# -rot begin dup while lfa-split-last 2>r rot 2r> lfa-end-part -rot repeat
@@ -153,12 +154,10 @@ lfa-space-capacity /lfa-space 0 context-store: lfa-spaces
 
 \ open NAME: the namespaces NAME can mean, each opened.
 \ First: P.NAME for the current namespace P or the nearest one around it,
-\ else NAME itself (written _root_.NAME or not).
-: lfa-unrooted ( c-addr u -- c-addr' u' )
-  2dup 7 min s" _root_." compare 0= if 7 /string then ;
+\ else NAME itself (written _root_.NAME or not: rn-unrooted).
 : lfa-scoped ( c-addr u -- i true | false )
   lfa-current-space begin dup while 2over 2over lfa-joined lfa-known-find
-    if nip nip nip nip true exit then lfa-cut repeat 2drop lfa-unrooted lfa-known-find ;
+    if nip nip nip nip true exit then rn-parent repeat 2drop rn-unrooted lfa-known-find ;
 \ Then: O.NAME for every namespace O open before this open.
 : lfa-open-one ( i -- ) lfa-space-opened lfa-space-push ;
 : lfa-opened-in ( c-addr u space -- )
@@ -169,28 +168,25 @@ lfa-space-capacity /lfa-space 0 context-store: lfa-spaces
   r@ 0 ?do 2dup i lfa-space lfa-opened-in loop 2drop
   lfa-space# r> > lfa-e-unknown-space lfa-must ;
 
-\ A constant's name, the current token, in the namespace p-addr p-u:
-\ first the namespaces around, innermost first; then the root and the
-\ namespaces open, which must agree. Through a namespace, a name of one
-\ part never finds a protected constant (Lean's resolveQualifiedName).
-: lfa-one-part? ( c-addr u -- flag ) tuck lfa-dot = ;
-: lfa-hidden? ( decl -- flag ) lfa-decl lf-fdecl-protected @ lfa-token lfa-one-part? and ;
-\ A library's export does not say what is protected (library.fs): a name
-\ of one part that reaches a library constant through a namespace stops.
-: lfa-library-short? ( decl -- flag ) lfa-library? lfa-token lfa-one-part? and ;
-: lfa-const-in-space ( p-addr p-u -- decl true | false )
-  lfa-token 2swap lfa-joined lfa-const-named 0= if false exit then
-  dup lfa-library-short? 0= lfa-e-library-short lfa-must
-  dup lfa-hidden? if drop false else true then ;
-: lfa-const-around ( p-addr p-u -- decl true | false )
-  begin dup while 2dup lfa-const-in-space if nip nip true exit then lfa-cut repeat
-  2drop false ;
-: lfa-agree ( found decl -- found' )
-  over 0< if nip exit then over = lfa-e-ambiguous lfa-must ;
-: lfa-agree-open ( found space -- found' )
-  dup lfa-entered? if drop exit then lfa-space-name lfa-const-in-space if lfa-agree then ;
-: lfa-const-open ( -- found | -1 )
-  -1 lfa-token lfa-const-named if lfa-agree then
-  lfa-space# 0 ?do i lfa-space lfa-agree-open loop ;
+\ A constant's name, the current token, in the namespace p-addr p-u, by
+\ Lean's resolveGlobalName (core/resolve-name.fs): what a name is, a
+\ library constant's protection unknown (library.fs: its export does not
+\ say), and the namespaces open. A short name that reaches a library
+\ constant through a namespace stops (lfa-e-library-short), two
+\ candidates are ambiguous (lfa-e-ambiguous).
+: lfa-name-kind ( c-addr u -- kind )
+  lfa-const-named 0= if rn-none exit then dup lfa-library? if drop rn-unknown exit then
+  lfa-decl lf-fdecl-protected @ if rn-protected else rn-plain then ;
+\ Each namespace opened (not entered) given to xt ( c-addr u -- ); xt is
+\ the index of an outer loop run once, read with J (lib/bounds.fs's
+\ cells-each idiom).
+: lfa-opened ( space -- c-addr u true | false )
+  dup lfa-entered? if drop false else lfa-space-name true then ;
+: lfa-opens-each ( xt -- )
+  dup 1+ swap ?do lfa-space# 0 ?do i lfa-space lfa-opened if j execute then loop loop ;
+: lfa-why ( why -- false )
+  dup rn-absent = if drop false exit then dup rn-short = lfa-e-library-short and
+  swap rn-ambiguous = lfa-e-ambiguous and or ?dup 0= if lfa-e-names-full then lfa-fail ;
 : lfa-resolve ( p-addr p-u -- decl true | false )
-  lfa-const-around if true exit then lfa-const-open dup 0< if drop false else true then ;
+  lfa-token 2swap ['] lfa-name-kind ['] lfa-opens-each rn-resolve
+  ?dup if lfa-why else lfa-const-named then ;

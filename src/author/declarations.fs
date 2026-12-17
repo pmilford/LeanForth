@@ -116,7 +116,7 @@ end-structure
 \ needs a namespace (Lean: "protected declarations must be in a
 \ namespace"); the error points at the name.
 : lfa-protect ( -- )
-  lfa-full lfa-cut nip 0<> lfa-e-protected-root lfa-must
+  lfa-full rn-parent nip 0<> lfa-e-protected-root lfa-must
   true lfa-this lf-fdecl-protected ! ;
 
 \ universe NAME, right after the declaration's name: a level parameter.
@@ -249,7 +249,7 @@ end-structure
 
 \ A constant's name, run: resolved in the declaration's namespace (its
 \ own name's prefix), or outside declarations in the current namespace.
-: lfa-name-space ( -- c-addr u ) lfa-inside? if lfa-full lfa-cut else lfa-current-space
+: lfa-name-space ( -- c-addr u ) lfa-inside? if lfa-full rn-parent else lfa-current-space
   then ;
 : lfa-resolved-run ( body -- )
   drop lfa-name-space lfa-resolve 0= if lfa-e-unknown lfa-fail then lfa-const-value

@@ -621,8 +621,14 @@ term; the kernel checks it. Lean: `rfl`, `exact`, `rw`, `induction ... with`.
 `add_succ` alone finds it. A *protected* declaration is not found by its short
 name through a namespace: `protected theorem Nat.foo` can be written
 `Nat.foo` even inside `namespace Nat`, but not `foo`. `private` (visible only
-in its file) has no LeanForth word. Lean: `namespace`, `open`, `protected`,
-`private`.
+in its file) has no LeanForth word. A name is looked up as Lean's
+`resolveGlobalName` does (`src/core/resolve-name.fs`, which the converter
+shares): `_root_.N` is `N` itself; else `P.N` for the current namespace `P`
+and each one around it, innermost first; else a dotted `N` itself; else `N`
+and `O.N` for each namespace `O` open, which must be one constant (error 27).
+A short name that reaches a library constant through a namespace or an open
+stops (error 55): the library's export does not say which constants are
+protected. Lean: `namespace`, `open`, `protected`, `private`.
 
 ### Sort and universe level
 

@@ -152,7 +152,7 @@ FAULTS = [
      [(VALUES, ": lfa-in-scope ( slot -- slot ) dup lfa-depth < lfa-e-not-value lfa-must ;",
        ": lfa-in-scope ( slot -- slot ) ;")]),
     ("2: a dotted declaration's body outside its namespace", "lean",
-     [(DECLS, "lfa-inside? if lfa-full lfa-cut else lfa-current-space\n  then ;",
+     [(DECLS, "lfa-inside? if lfa-full rn-parent else lfa-current-space\n  then ;",
        "lfa-current-space ;")]),
     ("2: the root and open namespaces before the namespace around", "lean",
      [(SPACES, "  lfa-const-around if true exit then lfa-const-open",
