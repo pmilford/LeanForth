@@ -101,7 +101,7 @@ end-structure
 \ ---- Trees: 0 is a part not there.
 : cv-text ( tok -- c-addr u ) md-name ;
 : cv-kind ( stx -- c-addr u ) stx-kind gr-text ;
-: cv-node? ( stx -- flag ) dup if stx-kind 0< 0= then ;
+: cv-node? ( stx -- flag ) dup if stx-node? then ;
 : cv-atom? ( stx -- flag ) stx-kind stx-atom = ;
 : cv-ident? ( stx -- flag ) dup if stx-kind stx-ident = then ;
 : cv-null? ( stx -- flag ) dup if stx-kind sk-null = then ;
@@ -137,7 +137,7 @@ end-structure
 : cv-unmark ( n -- ) cv-locals slab-cut ;
 : cv-binder-id ( stx -- ident ) dup s" Lean.binderIdent" cv-kind? if 0 stx-arg then ;
 : cv-name-why ( c-addr u -- why | 0 ) \ a name LeanForth cannot take, and why
-  2dup s" «" search nip nip if 2drop c" a name in guillemets" exit then
+  2dup md-quoted? if 2drop c" a name in guillemets" exit then
   lf-pf-token? if 0 else c" a name LeanForth cannot write" then ;
 : cv-name ( stx -- c-addr u ) \ a name LeanForth can take
   cv-binder-id dup cv-ident? c" a name that is no identifier" cv-must

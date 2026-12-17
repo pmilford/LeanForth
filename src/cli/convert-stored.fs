@@ -21,8 +21,7 @@ require ./leanforth-convert.fs
 
 \ ---- A binder of the stored type: the Pi i deep, its name and kind.
 : cvs-pi ( e i -- e' flag ) \ e's binder i (a Pi), and whether it is there
-  0 ?do dup lfc-tier expr-pi? 0= if false unloop exit then lfc-tier expr-b@ loop
-  dup lfc-tier expr-pi? ;
+  lfc-tier swap expr-pi-after 2dup expr-pi? nip ;
 \ The elaboration data's kind of binder i: its record holds one per
 \ leading Pi (the reader refuses one that does not fit, ed-lead-fits?).
 : cvs-own ( d i -- kind true | false )
