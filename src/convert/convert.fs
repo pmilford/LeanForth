@@ -107,6 +107,8 @@ end-structure
 : cv-null? ( stx -- flag ) dup if stx-kind sk-null = then ;
 : cv-kind-text ( stx -- c-addr u ) ?dup if cv-kind else 0 0 then ; \ a token's: empty
 : cv-kind? ( stx c-addr u -- flag ) rot cv-kind-text compare 0= ;
+: cv-must-be ( stx c-addr u why -- stx ) \ stx of that kind, else a stop at it
+  >r 2>r dup 2r> cv-kind? r> cv-must ;
 \ Not there, or a node with no token under it (the parser hands over no
 \ command with a missing part: syntax/module.fs parse-each).
 : cv-absent? ( stx -- flag )
