@@ -296,6 +296,47 @@ T{ 1 spp-bool-rhs s" Bool.false" lf-meta-const-named? 2 spp-bool-rhs s" Bool.tru
 : add-succ ( -- ) s" Nat.succ" decl true false lf-simp-add-const ;
 T{ lf-simp-set-new ' add-succ outcome-of -> outcome-unsupported }T
 
+\ ---- 1. A helper's binder kinds (converter batch 1d): a constant's stored
+\ type may hold another declaration's kinds (lean4export's one node for
+\ types equal up to kinds), where the data's binder_kinds record has
+\ Lean's. Nat.le_of_sub_le_sub_right's record says 1 1 1 0 0 and its
+\ stored type 1 0 0 0 0: they differ, and a helper made from it is not
+\ supported yet; Eq.refl has no record, so its own type agrees, and read
+\ against the record its second binder differs.
+s" Nat.le_of_sub_le_sub_right" decl constant d-bk
+: kinds-of ( t d -- flag ) spp spp-source ! spp-kinds-differ? ;
+T{ d-bk lf-menv-type d-bk kinds-of d-refl lf-menv-type d-refl kinds-of -> true false }T
+T{ d-refl lf-menv-type d-bk kinds-of -> true }T
+: help-bk ( -- ) d-bk spp spp-source ! 0 d-bk lf-menv-type spp-helped ;
+T{ ' help-bk outcome-of -> outcome-unsupported }T
+
+\ ---- 1. Lemmas hidden from the default set (simp/hidden.fs, check
+\ --simp-hide; converter batch 1d): a file of names, a private one's
+\ number part among them, each a data declaration; a name the data lacks,
+\ an empty line, a file that is not there: not ok, and lf-simp-hidden#
+\ counts what was read before; a default-set lemma hidden is passed over
+\ (rewrite.fs's sr-hidden?), any other is not.
+: hide ( c-addr u -- outcome ) lf-simp-hidden-clear lf-simp-hide-file ;
+: data-decl ( c-addr u -- d ) decl lf-menv-elab 0= abort" data-decl" ;
+T{ s" tests/front/tactics/simp-5/hide.txt" hide lf-simp-hidden# -> outcome-ok 3 }T
+T{ s" imp_self" data-decl lf-simp-hidden? s" Nat.le_of_sub_le_sub_right" data-decl lf-simp-hidden?
+   s" implies_true" data-decl lf-simp-hidden? -> true true false }T
+: lemma-of ( d -- i ) simp-lemma-count 0 ?do i simp-lemma-origin over = if drop i unloop exit then loop
+  true abort" lemma-of" ;
+: thm-of ( c-addr u -- t ) data-decl lemma-of lf-simp-data-entry lf-must ;
+T{ false s" imp_self" thm-of sr-skip? false s" implies_true" thm-of sr-skip? -> true false }T
+T{ s" tests/front/tactics/simp-5/hide-unknown.txt" hide lf-simp-hidden# -> outcome-invalid 1 }T
+T{ s" tests/front/tactics/simp-5/hide-empty-line.txt" hide lf-simp-hidden# -> outcome-invalid 1 }T
+T{ s" tests/front/tactics/simp-5/no-such-file.txt" hide ok? lf-simp-hidden# -> false 0 }T
+T{ lf-simp-hidden-clear lf-simp-hidden# s" imp_self" data-decl lf-simp-hidden? -> 0 false }T
+\ Every heap allocation of a read refused in turn (the reader's buffer,
+\ the memo's table and entries): full, or the same answer.
+: hide-run ( x -- x outcome ) drop 0 s" tests/front/tactics/simp-5/hide.txt" lf-simp-hide-file ;
+: hidden-anew ( -- ) sh-set memo-free ;
+' hidden-anew sweep-slabs-xt !
+T{ 0 ' hide-run heap-sweep swept? -> true }T
+' noop sweep-slabs-xt !  lf-simp-hidden-clear
+
 \ ---- 2. Origins and erasure in an empty set (SimpTheorems.lean:599-690).
 lf-simp-set-new
 az false lf-simp-decl-origin constant o-az

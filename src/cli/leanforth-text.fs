@@ -86,13 +86,18 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
   cli-steps? 0= if exit then cli-steps-out ok? if exit then
   ." error: the step log could not be written: " cli-steps type cli-steps-left. cr
   outcome-full outcome>code cli-code! ;
+: cli-hide-error ( -- )
+  ." error: " ck-read-outcome dup outcome-text type ." : the --simp-hide file "
+  cli-simp-hide-file type ."  names a declaration the elaboration data lacks, or"
+  ."  could not be read; the LeanForth text was not checked" cr outcome>code cli-code! ;
 : cli-text-report ( -- )
   lfc-elab-failed? if cli-elab-error exit then
+  lfc-hide-failed? if cli-hide-error exit then
   cli-checks-only? if cli-checks-only exit then
   lfc-failed? if cli-text-error exit then lfc-refused? if cli-records-error exit then
   cli-fed-tally cli-fed-report cli-open-parts cli-steps-write ;
 : cli-text-load ( -- outcome )
-  cli-library-file lfc-env! cli-elab-file lfc-elab-file!
+  cli-library-file lfc-env! cli-elab-file lfc-elab-file! cli-simp-hide-file lfc-hide-file!
   0 cli-file cli-checked? ck-lf-load ;
 : cli-text-loaded ( -- outcome )
   cli-snapshot? 0= if cli-text-load exit then

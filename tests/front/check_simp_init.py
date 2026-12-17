@@ -499,9 +499,10 @@ def unanswered(code, out, left, path):
                       f"{len(left)} texts (first {missing[0]}); output ends: {out[-300:]!r}")
 
 
-def check_part(left, path, snapshot, data, work, stopped, messages=None):
+def check_part(left, path, snapshot, data, work, stopped, messages=None, extra=()):
     """One part's check until no text stops: LEFT loses each text that stops (into STOPPED, and
-    its error's message, the line's rest, into MESSAGES when given); the last run's output."""
+    its error's message, the line's rest, into MESSAGES when given); the last run's output.
+    EXTRA: more options of check (tests/convert's --simp-hide FILE)."""
     fast = os.environ.get("GFORTH_FAST") or pathlib.Path(GFORTH).parent / "gforth-fast"
     engine = str(fast) if pathlib.Path(fast).exists() else GFORTH
     out = ""
@@ -510,7 +511,7 @@ def check_part(left, path, snapshot, data, work, stopped, messages=None):
                         encoding="utf-8")
         argv = [engine, *OPTIONS, "src/main.fs", "tests/front/elab-dump.fs", "-e", "cli-dump-kinds (bye)",
                 "check",
-                "--snapshot", str(snapshot), "--elab-data", str(data), str(path)]
+                "--snapshot", str(snapshot), "--elab-data", str(data), *extra, str(path)]
         done = subprocess.run(argv, cwd=ROOT, stdin=subprocess.DEVNULL, capture_output=True,
                               text=True, timeout=3600)
         out = done.stdout + done.stderr

@@ -1170,7 +1170,18 @@ def command_line(work):
     status, out = check(work / "wrong.ndjson", no_manifest)
     if status != 4 or "another export" not in out:
         fail(f"wrong data with --no-manifest: exit {status}: {out[-300:]}")
+    # --simp-hide (converter batch 1d): a name the data lacks refuses the file, nothing runs;
+    # a file of names the data has changes no verdict of a text that uses no simp.
+    (work / "hide-bad.txt").write_text("Nat.no_such_lemma\n")
+    (work / "hide-good.txt").write_text("Nat.add\n")
+    status, out = check(GOOD, ("--env", str(SLICE), "--simp-hide", str(work / "hide-bad.txt")))
+    if status != 4 or "the --simp-hide file" not in out or "not checked" not in out:
+        fail(f"--simp-hide with an unknown name: exit {status}: {out[-300:]}")
+    status, out = check(GOOD, ("--env", str(SLICE), "--simp-hide", str(work / "hide-good.txt")))
+    if status != 0:
+        fail(f"--simp-hide with a known name: exit {status}: {out[-300:]}")
     misuse = [(["--elab-data", str(GOOD), str(TEXT)], "--elab-data needs --env or --snapshot"),
+              (["--env", str(SLICE), "--simp-hide", str(TEXT), str(TEXT)], "--simp-hide needs --elab-data"),
               (["--elab-data", str(GOOD), str(SLICE)], "--elab-data goes only with a LeanForth text"),
               (["--elab-data"], "an option without its value"),
               (["--snapshot", str(snapshot), "--snapshot", str(snapshot), "--elab-data",

@@ -19,9 +19,20 @@ first N theorems gets one class:
   X  convert stopped (the cause: the form its message names)
   U  converted, check answered not supported (the cause: its error and text)
   K  converted, accepted, term equal to pinned Lean's node for node
+  S  converted, as pinned Lean on the same library: accepted with the term, or rejected with the
+     error, of pinned Lean's own run of the theorem's Lean text on the whole of Init
+     (tests/convert/init-rerun.lean), where Init's stored term differs (it was made in its file,
+     at its place: an earlier simp set and instances, its file's aux-lemma cache, its module's
+     private helper names), so the comparison with it says nothing of the converter
   D  converted, accepted, term different from Lean's      (a bug: the run fails)
   R  converted, rejected where Lean accepts               (a bug: the run fails)
   E  anything else: a crash, exit 3 or 5, a timeout      (a bug: the run fails)
+
+A D or R is checked again before it counts, first with the library as Lean's own build had it
+before the theorem (check --simp-hide: the default simp set less every lemma not declared above
+it in its module or in a module it imports, tests/convert/init-before.lean), then run again by
+pinned Lean (init-rerun.lean): S when either gives check's term node for node (type, term,
+helpers) with Init's stored one, the run's, or check's error is the run's first error.
 
 Then the census: convert alone over every module of the corpus (no check), the causes ranked.
 Untrusted test tooling: a converted text is only ever checked by the kernel.
@@ -231,27 +242,198 @@ def convert_files(files, syntax, snapshot, data, conv, reuse=False):
         return dict(zip(files, results))
 
 
+def lean_program(work, name):
+    """WORK/NAME: tests/front/sx-print.lean then tests/convert/NAME, the program a run reads."""
+    program = work / name
+    program.write_text((ROOT / "tests/front/sx-print.lean").read_text(encoding="utf-8")
+                       + (ROOT / "tests/convert" / name).read_text(encoding="utf-8"), encoding="utf-8")
+    return program
+
+
+def renamed_dump(lines):
+    """The dump lines of LINES ("== KEY.. CONSTANT" heads, a constant's lines after its head)
+    named by alias: [(head words, line)] where a head's words are (alias, constant) after
+    the caller's mapping; each constant's lines and its helpers' named after the alias."""
+    text, alias, real = [], None, None
+    for words, line in lines:
+        if words is not None:
+            alias, real = words
+        elif alias and real and line.startswith(real):
+            text.append(alias + line[len(real):].replace(f"{real}._simp_", f"{alias}._simp_"))
+    return si.lean_terms("\n".join(text) + "\n")
+
+
+def init_rows(stdout, aliases):
+    """init-terms.lean's output read: {alias: row}, a head "== NAME MODULE CONSTANT" naming the
+    theorem by its user name and module (ALIASES: {(name, module): alias})."""
+    def heads(line):
+        if not line.startswith("== "):
+            return None, line
+        _, user, module, real = line.split(" ", 3)
+        return (aliases.get((user, module)), real), line
+    return renamed_dump(heads(l) for l in stdout.splitlines())
+
+
 def lean_rows(entries, aliases, work):
     """pinned Lean's rows (check_simp_init's lean_terms) of Init's theorems ENTRIES, named by
-    their ALIASES."""
+    their ALIASES ({(name, module): alias})."""
     lean, env = lean_env()
     names = work / "names.txt"
-    names.write_text("".join(e["name"] + "\n" for e in entries), encoding="utf-8")
-    program = work / "init-terms.lean"
-    program.write_text((ROOT / "tests/front/sx-print.lean").read_text(encoding="utf-8")
-                       + (ROOT / "tests/convert/init-terms.lean").read_text(encoding="utf-8"),
-                       encoding="utf-8")
+    names.write_text("".join(f"{e['name']} {e['module']}\n" for e in entries), encoding="utf-8")
+    program = lean_program(work, "init-terms.lean")
     out = run([lean, "-DwarningAsError=true", "--run", str(program), str(names)], env=env, timeout=3600)
     if out.returncode != 0:
         sys.exit(f"check_convert_init: Lean's terms failed ({out.returncode}): {out.stderr[-2000:]}")
-    text, alias, real = [], None, None
-    for line in out.stdout.splitlines():
-        if line.startswith("== "):
-            _, user, real = line.split(" ", 2)
-            alias = aliases[user]
-        elif alias and line.startswith(real):
-            text.append(alias + line[len(real):].replace(f"{real}._simp_", f"{alias}._simp_"))
-    return si.lean_terms("\n".join(text) + "\n")
+    return init_rows(out.stdout, aliases)
+
+
+def rerun_rows(stdout):
+    """init-rerun.lean's output read: ({alias: row}, {alias: first error}); a head
+    "== ALIAS CONSTANT" before the constant's dump, "== ALIAS error MESSAGE", "== ALIAS missing"."""
+    errors = {}
+    def heads(line):
+        if not line.startswith("== "):
+            return None, line
+        _, alias, rest = line.split(" ", 2)
+        if rest.startswith("error ") or rest == "missing":
+            errors[alias] = rest
+            return (None, None), line
+        return (alias, rest), line
+    rows = renamed_dump(heads(l) for l in stdout.splitlines())
+    return rows, errors
+
+
+def lean_reruns(entries, work):
+    """pinned Lean's own runs of ENTRIES' texts on the whole of Init (init-rerun.lean)."""
+    if not entries:
+        return {}, {}
+    lean, env = lean_env()
+    wanted = work / "rerun.txt"
+    wanted.write_text("".join(f"{e['alias']} {e['line']} {e['file']}\n" for e in entries), encoding="utf-8")
+    program = lean_program(work, "init-rerun.lean")
+    out = run([lean, "--run", str(program), str(wanted)], env=env, timeout=3600)
+    if out.returncode != 0:
+        sys.exit(f"check_convert_init: Lean's runs failed ({out.returncode}): {out.stderr[-2000:]}")
+    return rerun_rows(out.stdout)
+
+
+def simp_origins(data):
+    """The default simp set's lemmas of the elaboration data DATA: {dotted name: JSON name}."""
+    out = {}
+    with open(data, encoding="utf-8") as f:
+        for line in f:
+            if line.startswith('{"simp_lemma"'):
+                name = json.loads(line)["simp_lemma"]["origin"]
+                out[".".join(str(p) for p in name)] = json.dumps(name, separators=(",", ":"))
+    return out
+
+
+def before_rows(stdout):
+    """init-before.lean's output read: ({module: direct imports}, {(name, module): (module index,
+    line, full name)}, {JSON name: (module index, line)})."""
+    imports, theorems, places = collections.defaultdict(set), {}, {}
+    for line in stdout.splitlines():
+        f = line.split(" ")
+        if f[0] == "I":
+            imports[int(f[1])].add(int(f[2]))
+        elif f[0] == "T" and len(f) == 6:
+            theorems[(f[1], f[2])] = (int(f[3]), int(f[4]), f[5])
+        elif f[0] == "N" and len(f) == 4:
+            places[f[1]] = (int(f[2]), int(f[3]))
+    return imports, theorems, places
+
+
+def imported(imports, module):
+    """Every module MODULE imports, directly or not."""
+    seen, todo = set(), [module]
+    while todo:
+        for j in imports[todo.pop()] - seen:
+            seen.add(j)
+            todo.append(j)
+    return seen
+
+
+def hidden(theorem, imports, places, origins):
+    """The dotted names of ORIGINS ({dotted: JSON}) not declared before THEOREM (module, line,
+    full name) in Lean's build: T itself, a lemma of a module its module does not import, and one
+    of its own module at or below its line (or with no line)."""
+    module, line, full = theorem
+    seen = imported(imports, module)
+
+    def before(text, js):
+        i, at = places.get(js, (-1, -1))
+        if text == full:
+            return False
+        return (i in seen and i != module) or (i == module and 0 <= at < line)
+    return sorted(t for t, js in origins.items() if not before(t, js))
+
+
+def before_hides(entries, data, work):
+    """{alias: hide file} of ENTRIES: each theorem's lemmas of hidden(), one a line."""
+    if not entries:
+        return {}
+    lean, env = lean_env()
+    origins = simp_origins(data)
+    request = work / "before.txt"
+    request.write_text("".join(f"T {e['module']} {e['name']}\n" for e in entries)
+                       + "".join(f"N {js}\n" for js in origins.values()), encoding="utf-8")
+    out = run([lean, "--run", str(ROOT / "tests/convert/init-before.lean"), str(request)], env=env,
+              timeout=3600)
+    if out.returncode != 0:
+        sys.exit(f"check_convert_init: Lean's declaration places failed ({out.returncode}): "
+                 f"{out.stderr[-2000:]}")
+    imports, theorems, places = before_rows(out.stdout)
+    hides = {}
+    (work / "hide").mkdir(parents=True, exist_ok=True)
+    for e in entries:
+        theorem = theorems.get((e["name"], e["module"]))
+        if theorem is None:
+            continue
+        hides[e["alias"]] = work / "hide" / f"{e['alias']}.txt"
+        hides[e["alias"]].write_text("".join(f"{t}\n" for t in hidden(theorem, imports, places, origins)),
+                                     encoding="utf-8")
+    return hides
+
+
+def before_checks(hides, snapshot, data, work):
+    """{alias: check_batches' answer} of each text of HIDES checked alone with its hide file."""
+    def one(alias):
+        left, stopped, messages = [alias], {}, {}
+        try:
+            out = si.check_part(left, work / f"before-{alias}.lf", snapshot, data, work, stopped,
+                                messages, ("--simp-hide", str(hides[alias])))
+        except (si.Failure, subprocess.TimeoutExpired) as e:
+            return alias, ("failed", str(e)[:200], None)
+        if alias in stopped:
+            return alias, ("stopped", stopped[alias], messages[alias])
+        line = next((l for l in out.splitlines() if l.startswith(f"{alias}: ")), None)
+        return alias, ("ran", line, si.dumped_entries(out, left)[alias])
+    with ThreadPoolExecutor(max_workers=JOBS) as pool:
+        return dict(pool.map(one, list(hides)))
+
+
+def as_before(alias, cls, answer, rows):
+    """A D or R (CLS) of ALIAS re-checked with the library before the theorem (ANSWER, as
+    check_batches gives one): ("S", why) when its term is Init's stored one (ROWS) node for node."""
+    if answer is not None and judge(alias, answer, rows)[0] == "K":
+        return "S", "the term of Init with the library as it was before the theorem (--simp-hide)"
+    return cls
+
+
+def as_lean_on_init(alias, cls, answer, row, error):
+    """A D or R (CLS, its cause) of ALIAS against pinned Lean's own run on the whole of Init:
+    ("S", why) when check's term is the run's node for node (ROW, judged as judge does) or
+    check's rejection has the run's first ERROR (its message, check's own being Lean's text);
+    else CLS unchanged."""
+    if cls[0] == "D" and row is not None and answer[0] == "ran":
+        entry = answer[2]
+        if entry[0] == "accepted" and si.judged(row, si.helpers_named(alias, entry)) == "k":
+            return "S", "the term of Lean's own run on the whole of Init"
+    if cls[0] == "R" and error and error.startswith("error "):
+        message = error[len("error "):].strip()
+        if message and message in cls[1]:
+            return "S", f"rejected as Lean's own run on the whole of Init: {message}"
+    return cls
 
 
 def check_batches(texts, snapshot, data, work):
@@ -356,11 +538,22 @@ def main(argv):
     t = time.time()
     done = {}
     if texts:
-        rows = lean_rows([e for e in first if e["alias"] in texts], {e["name"]: e["alias"] for e in first}, work)
+        rows = lean_rows([e for e in first if e["alias"] in texts],
+                         {(e["name"], e["module"]): e["alias"] for e in first}, work)
         done = check_batches(texts, snapshot, data, work)
+        judged = {e["alias"]: judge(e["alias"], done[e["alias"]], rows) for e in first if e["alias"] in texts}
+        again = [e for e in first if judged.get(e["alias"], ("",))[0] in ("D", "R")]
+        hides = before_hides(again, data, work)
+        befores = before_checks(hides, snapshot, data, work)
+        for e in again:
+            judged[e["alias"]] = as_before(e["alias"], judged[e["alias"]], befores.get(e["alias"]), rows)
+        again = [e for e in again if judged[e["alias"]][0] in ("D", "R")]
+        rerun, errors = lean_reruns(again, work)
         for e in first:
             if e["alias"] in texts:
-                cls = judge(e["alias"], done[e["alias"]], rows)
+                cls = judged[e["alias"]]
+                if e in again:
+                    cls = as_lean_on_init(e["alias"], cls, done[e["alias"]], rerun.get(e["alias"]), errors.get(e["alias"]))
                 classes[e["name"]] = cls
                 if cls[0] in "DRE":
                     bugs.append(f"{cls[0]} {e['name']} ({e['alias']}): {cls[1]}: "
@@ -368,8 +561,9 @@ def main(argv):
     stamps["check"] = time.time() - t
     counts = collections.Counter(c for c, _ in classes.values())
     say(f"check_convert_init: the first {len(first)} of {len(entries)} theorems, shortest first: "
-        + ", ".join(f"{c} {counts[c]}" for c in "XUKDRE"))
-    for c, title in (("X", "X (convert stopped), by cause"), ("U", "U (check: not supported), by cause")):
+        + ", ".join(f"{c} {counts[c]}" for c in "XUKSDRE"))
+    for c, title in (("X", "X (convert stopped), by cause"), ("U", "U (check: not supported), by cause"),
+                     ("S", "S (as Lean's own run on the whole of Init), by cause")):
         say(*table(title, ranked((cause, e["name"]) for e in first
                                  for cl, cause in [classes[e["name"]]] if cl == c)))
     say(*(["bugs (D, R, E):"] + [f"  {b}" for b in bugs] if bugs else ["bugs (D, R, E): none"]))

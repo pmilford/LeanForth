@@ -1,0 +1,21 @@
+# Planted faults of converter batch 1d: the simp helper's binder
+# kinds (src/front/simp/preprocess.fs) and the lemmas hidden from the
+# default simp set (src/front/simp/hidden.fs, rewrite.fs's sr-hidden?).
+# Read with faults.toml as one list (scripts/mutants.py); each must be
+# caught by the test it names.
+
+[[fault]]
+id = "fconv-helper-kinds-unchecked"
+file = "src/front/simp/preprocess.fs"
+old = '''  dup spp-kinds-differ? if lf-unported then spp-walk false ;'''
+new = '''  spp-walk false ;'''
+test = "$GFORTH tests/front/tactics/simp-5/test.fs"
+reason = "converter 1d: a simp helper made from a stored type whose binder kinds are another declaration's (Lean's helper has the data's)"
+
+[[fault]]
+id = "fconv-hidden-lemma-tried"
+file = "src/front/simp/rewrite.fs"
+old = '''  dup lf-simp-thm-erased? over sr-hidden? or if 2drop true exit then'''
+new = '''  dup lf-simp-thm-erased? if 2drop true exit then'''
+test = "$GFORTH tests/front/tactics/simp-5/test.fs"
+reason = "converter 1d: a lemma --simp-hide names still tried, so check proves T with T itself or a later lemma"

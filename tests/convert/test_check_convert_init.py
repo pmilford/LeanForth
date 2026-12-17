@@ -154,6 +154,84 @@ class CheckSide(unittest.TestCase):
         self.assertEqual(c.judge("hand_c1", ("failed", "boom", None), {}), ("E", "boom"))
 
 
+class LeanRuns(unittest.TestCase):
+    """The readers of pinned Lean's terms, its re-runs and its declaration places, and the
+    second look at a D or R (class S)."""
+    DUMP = ("== Nat.foo Init.Data.Nat.Basic Nat.foo\n"
+            "Nat.foo type T\nNat.foo value V Nat.foo._simp_1\n"
+            "Nat.foo._simp_1 type HT\nNat.foo._simp_1 value HV\n"
+            "== Nat.gone Init.Data.Nat.Basic Nat.gone\nNat.gone type X\n")
+
+    def test_init_rows_by_name_and_module(self):
+        rows = c.init_rows(self.DUMP, {("Nat.foo", "Init.Data.Nat.Basic"): "hand_c1"})
+        self.assertEqual(rows["hand_c1"]["type"], "T")
+        self.assertEqual(rows["hand_c1"]["term"], "V THEOREM._simp_1")
+        self.assertEqual(rows["hand_c1"]["helper_decls"], [{"type": "HT", "value": "HV",
+                                                            "name": "THEOREM._simp_1"}])
+        self.assertNotIn("hand_c2", rows)
+
+    def test_rerun_rows_terms_and_errors(self):
+        out = ("== hand_c1 Nat.foo\nNat.foo type T\nNat.foo value V\n"
+               "== hand_c2 error unsolved goals\n== hand_c3 missing\n")
+        rows, errors = c.rerun_rows(out)
+        self.assertEqual(rows["hand_c1"]["term"], "V")
+        self.assertEqual(errors, {"hand_c2": "error unsolved goals", "hand_c3": "missing"})
+
+    ENTRY = ("accepted", "T", "V", {})
+
+    def test_as_lean_on_init(self):
+        row = {"closed": True, "type": "T", "term": "V"}
+        ran = ("ran", "hand_c1: accepted", self.ENTRY)
+        self.assertEqual(c.as_lean_on_init("hand_c1", ("D", "other term"), ran, row, None)[0], "S")
+        other = dict(row, term="W")
+        self.assertEqual(c.as_lean_on_init("hand_c1", ("D", "other term"), ran, other, None),
+                         ("D", "other term"))
+        self.assertEqual(c.as_lean_on_init("hand_c1", ("R", "error 89: No goals to be solved"), ran,
+                                           None, "error No goals to be solved")[0], "S")
+        self.assertEqual(c.as_lean_on_init("hand_c1", ("R", "error 89: unsolved goals"), ran, None,
+                                           "error type mismatch")[0], "R")
+        self.assertEqual(c.as_lean_on_init("hand_c1", ("R", "x"), ran, None, "missing")[0], "R")
+
+    def test_as_before(self):
+        rows = {"hand_c1": {"closed": True, "type": "T", "term": "V"}}
+        ran = ("ran", "hand_c1: accepted; axioms: none", self.ENTRY)
+        self.assertEqual(c.as_before("hand_c1", ("D", "other term"), ran, rows)[0], "S")
+        self.assertEqual(c.as_before("hand_c1", ("D", "other term"), None, rows), ("D", "other term"))
+        wrong = ("ran", "hand_c1: accepted; axioms: none", ("accepted", "T", "W", {}))
+        self.assertEqual(c.as_before("hand_c1", ("D", "other term"), wrong, rows), ("D", "other term"))
+        self.assertEqual(c.as_before("hand_c1", ("R", "e"), ("failed", "boom", None), rows), ("R", "e"))
+
+    PLACES = ("M 0 Init.Prelude\nM 1 Init.Core\nM 2 Init.Data\nM 3 Init.Other\n"
+              "I 1 0\nI 2 1\n"
+              "T Nat.t Init.Data 2 50 Nat.t\n"
+              'N ["Nat","t"] 2 50\nN ["Nat","above"] 2 10\nN ["Nat","below"] 2 60\n'
+              'N ["Nat","core"] 1 900\nN ["Nat","prelude"] 0 5\nN ["Nat","other"] 3 1\n'
+              'N ["Nat","eq_1"] 2 -1\nN ["Nat","gone"] -1 -1\nT broken\n')
+
+    def test_before_rows_and_imports(self):
+        imports, theorems, places = c.before_rows(self.PLACES)
+        self.assertEqual(theorems[("Nat.t", "Init.Data")], (2, 50, "Nat.t"))
+        self.assertEqual(places['["Nat","core"]'], (1, 900))
+        self.assertEqual(c.imported(imports, 2), {0, 1})
+        self.assertEqual(c.imported(imports, 0), set())
+
+    def test_hidden_keeps_only_what_came_before(self):
+        imports, theorems, places = c.before_rows(self.PLACES)
+        origins = {n: f'["Nat","{n[4:]}"]' for n in ("Nat.t", "Nat.above", "Nat.below", "Nat.core",
+                                                      "Nat.prelude", "Nat.other", "Nat.eq_1",
+                                                      "Nat.gone", "Nat.unasked")}
+        self.assertEqual(c.hidden(theorems[("Nat.t", "Init.Data")], imports, places, origins),
+                         ["Nat.below", "Nat.eq_1", "Nat.gone", "Nat.other", "Nat.t", "Nat.unasked"])
+
+    def test_simp_origins(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            data = pathlib.Path(d) / "data.ndjson"
+            data.write_text('{"elab_data":{}}\n{"simp_lemma":{"origin":["_private","A",0,"f"]}}\n'
+                            '{"tag":{"name":["g"]}}\n')
+            self.assertEqual(c.simp_origins(data), {"_private.A.0.f": '["_private","A",0,"f"]'})
+
+
 class Ranking(unittest.TestCase):
     def test_ranked_by_count_then_cause_with_three_examples(self):
         pairs = [("b", "n1"), ("a", "n2"), ("b", "n3"), ("b", "n4"), ("b", "n5"), ("a", "n6")]

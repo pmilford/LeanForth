@@ -69,6 +69,7 @@ require ../binder-hint.fs
 require ../ac-lt.fs
 require ./types.fs
 require ./theorems.fs
+require ./hidden.fs
 
 1 cells context-slab: sr-cands   \ (theorem, extra arguments) pairs
 1 cells context-slab: sr-xs      \ the theorems' metavariables, in order
@@ -167,10 +168,15 @@ defer lf-simp-discharge ( x type -- flag )
 : sr-try ( e t n -- e' h true | false )
   srt srt-n ! dup srt srt-thm ! swap srt srt-e ! ['] sr-go lf-with-new-depth ;
 
+\ A default-set lemma check was told to hide (simp/hidden.fs).
+: sr-hidden? ( t -- flag )
+  sth sth-origin @ dup so-kind so-k-data =
+  if so-key lf-simp-hidden? else drop false then ;
 : sr-skip? ( rfl-only t -- flag )
-  dup lf-simp-thm-erased? if 2drop true exit then lf-simp-thm-rfl? 0= and ;
+  dup lf-simp-thm-erased? over sr-hidden? or if 2drop true exit then
+  lf-simp-thm-rfl? 0= and ;
 \ A candidate passed over (its origin erased, Rewrite.lean:256's
-\ inErasedSet; or rfl-only), else checked before it is tried
+\ inErasedSet; hidden; or rfl-only), else checked before it is tried
 \ (theorems.fs's lf-simp-thm-usable: one the library lacks unsupported).
 : sr-candidate ( e rfl-only i -- e rfl-only e' h true | e rfl-only false )
   sr-pair >r 2dup sr-skip? if r> 2drop false exit then

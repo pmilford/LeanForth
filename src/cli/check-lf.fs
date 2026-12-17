@@ -41,12 +41,16 @@
 \ (--elab-data, plan row FE1d; 0 0 none), read and checked after the
 \ library and before the text runs (front/elab-data.fs), and
 \ lfc-elab-failed? ( -- flag ) says whether it was refused (then
-\ elab-error tells where and why, and the text did not run).
+\ elab-error tells where and why, and the text did not run);
+\ lfc-hide-file! ( c-addr u -- ) names the lemmas simp's default set leaves
+\ out (--simp-hide, front/simp/hidden.fs; 0 0 none), read after the data,
+\ and lfc-hide-failed? ( -- flag ) whether that file was refused.
 \ Untrusted, like the stage and the words: neither can make a declaration
 \ accepted; only check-declaration and the publisher decide.
 \ State: one context record, lfc (the library's name, whether the text
 \ failed or its records were refused, the settings kept while the words
-\ run, the elaboration data's name and whether it was refused).
+\ run, the elaboration data's and the hidden lemmas' file names and
+\ whether each was refused).
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/lib.fs
@@ -57,6 +61,7 @@ require ../front/reader.fs
 require ../front/tactics/all.fs
 require ../import/stage.fs
 require ../front/elab-data.fs
+require ../front/simp/hidden.fs
 require ../front/meta-env.fs
 require ../front/mvars.fs
 require ./check-run.fs
@@ -69,6 +74,8 @@ begin-structure /lfc
   field: lfc-names               \ the name store's capacity setting before it
   2 cells +field lfc-elab-file   \ the elaboration data's file name, or 0 0
   field: lfc-elab-failed         \ true: the elaboration data was refused
+  2 cells +field lfc-hide-file   \ the lemmas simp leaves out (--simp-hide), or 0 0
+  field: lfc-hide-failed         \ true: that file was refused
 end-structure
 /lfc context-record: lfc
 
@@ -79,7 +86,8 @@ end-structure
 : lfc-refused? ( -- flag ) lfc lfc-refused @ ;
 \ No flag set: at the start of each text's run (review N3).
 : lfc-fresh ( -- )
-  false lfc lfc-failed ! false lfc lfc-refused ! false lfc lfc-elab-failed ! ;
+  false lfc lfc-failed ! false lfc lfc-refused ! false lfc lfc-elab-failed !
+  false lfc lfc-hide-failed ! ;
 
 \ ---- The stores' room while the words run: the name store's setting and
 \ those of check-run.fs's table (ck-rooms: terms, levels, references and
@@ -196,8 +204,15 @@ end-structure
 : lfc-elab-step ( -- outcome )
   lfc lfc-elab-file @ 0= if outcome-ok exit then
   lfc-elab-read dup ok? 0= lfc lfc-elab-failed ! ;
+\ The lemmas the default simp set leaves out (--simp-hide; front/simp/
+\ hidden.fs), named against the data just read; refused, nothing runs.
+: lfc-hide-file! ( c-addr u -- ) lfc lfc-hide-file 2! ;
+: lfc-hide-failed? ( -- flag ) lfc lfc-hide-failed @ ;
+: lfc-hide-step ( -- outcome )
+  lf-simp-hidden-clear lfc lfc-hide-file 2@ dup 0= if 2drop outcome-ok exit then
+  lf-simp-hide-file dup ok? 0= lfc lfc-hide-failed ! ;
 : lfc-library-ready ( checked? -- outcome )
-  lfc-stage-start ['] lfc-elab-step ok-and ;
+  lfc-stage-start ['] lfc-elab-step ok-and ['] lfc-hide-step ok-and ;
 
 \ ---- The text: run by the words, a checked run with the library's finder.
 : lfc-finder ( -- xt|0 ) lfc-library? if ['] lfc-find else 0 then ;

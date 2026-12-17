@@ -209,9 +209,21 @@ end-structure
   spp-sides spp-check false ;
 : spp-const-type ( -- e type )   \ the constant at its own universes
   spp-src lf-meta-const-own lf-must dup lf-infer! lf-instantiate! ;
+\ lean4export writes one node for types equal up to binder kinds, so d's
+\ stored type may carry another declaration's (meta-env.fs) and a helper
+\ made from it would too, where Lean's has d's own (the data's): such a d
+\ is not supported yet (Std.lt_iff_le_and_not_ge's [LT α] stored as {}).
+: spp-kind-differs? ( pi k -- flag ) \ binder k: d's kind (telescope.fs) not the node's
+  over spp-src rot lf-binder-kind-at
+  if swap lf-pres-kind@ if <> exit then then drop false ;
+: spp-kinds-differ? ( type -- flag )
+  0 begin over lf-term-pi? while 2dup spp-kind-differs? if 2drop true exit then
+    1+ swap lf-term-second@ swap repeat 2drop false ;
+: spp-helped ( e type -- plain? ) \ each part a helper (465-470)
+  dup spp-kinds-differ? if lf-unported then spp-walk false ;
 : spp-const-body ( -- plain? )   \ true: d itself is the theorem
   true spp spp-global ! spp-const-type dup lf-is-prop! 0= if lf-unported then
-  spp-inv? 0= if dup spp-should? 0= if 2drop true exit then then spp-walk false ;
+  spp-inv? 0= if dup spp-should? 0= if 2drop true exit then then spp-helped ;
 : spp-const-walk ( -- plain? ) ['] spp-const-body lf-with-simp-keys ;
 \ Each part a helper theorem (465-470), then the set's theorem.
 : spp-defeq ( -- flag ) spp-inv? dup if drop spp-src lf-defeq-tag? then ;

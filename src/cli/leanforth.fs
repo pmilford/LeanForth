@@ -192,6 +192,7 @@ begin-structure /cli-run
   2 cells +field opt-elab       \ the library's elaboration data (--elab-data), or 0 0
   field: opt-elab-fuel          \ elaboration steps of a declaration (--elab-fuel)
   field: opt-elab-fuel-given    \ true: --elab-fuel was given
+  2 cells +field opt-simp-hide  \ lemmas simp's default set leaves out (--simp-hide), or 0 0
   2 cells +field opt-steps      \ the step log's file, or - (--steps), or 0 0
   field: run-steps-fid          \ the step log's file while it is written
   field: run-steps-bad          \ true: writing it (or an axiom's name) failed
@@ -1141,6 +1142,9 @@ here cli-plain-chars - 2 cells / constant cli-plain-chars#
 \ (cli-text-file? is defined with the workers, above.)
 : cli-library-file ( -- c-addr u ) cli-state opt-env 2@ ;
 : cli-elab-file ( -- c-addr u ) cli-state opt-elab 2@ ;
+\ --simp-hide FILE (converter batch 1d): the default set's lemmas FILE
+\ names left out (front/simp/hidden.fs); only with --elab-data.
+: cli-simp-hide-file ( -- c-addr u ) cli-state opt-simp-hide 2@ ;
 \ An error's outcome as the line names it: error 41's is none of the
 \ vocabulary, an internal fault (exit 5, author/errors.fs lfa-internal).
 : cli-author-outcome. ( outcome -- )
@@ -1245,7 +1249,10 @@ is cli-text-run
 : cli-elab-layered? ( -- flag ) cli-elab? cli-state opt-layers# @ 0<> and ;
 : cli-elab-layers ( -- code )
   s" --elab-data does not go with a layered snapshot yet" cli-misuse-snap ;
+: cli-hide-alone? ( -- flag ) cli-simp-hide-file nip 0<> cli-elab? 0= and ;
+: cli-hide-alone ( -- code ) s" --simp-hide needs --elab-data" cli-misuse-snap ;
 : cli-elab-misuse ( -- code | 0 )
+  cli-hide-alone? if cli-hide-alone exit then
   cli-elab-alone? if cli-elab-alone exit then
   cli-elab-layered? if cli-elab-layers exit then 0 ;
 : cli-steps-misplaced? ( -- code true | false )
@@ -1386,6 +1393,7 @@ end-structure
 : cli-copy-out+ ( copy? -- ) if 1 cli-file c" COPY" cli-out+ then ;
 : cli-inputs ( -- )
   cli-first-in cli-env-in cli-elab-file c" the --elab-data file" cli-in+
+  cli-simp-hide-file c" the --simp-hide file" cli-in+
   cli-state opt-snapshot 2@ c" the snapshot read" cli-in+ cli-layers-in ;
 : cli-outputs ( copy? -- )
   cli-copy-out+ cli-record 2@ c" RECORD" cli-out+
@@ -1689,12 +1697,14 @@ defer cli-convert-run ( -- code )
   ."       the same for a small export, and write its run record to RECORD" cr
   ."   check [--env EXPORT | --snapshot FILE] [--fuel N] [--resources] [--jobs N]" cr
   ."         [--strict-axioms] [--no-manifest] [--memory-per-check MB]" cr
-  ."         [--elab-data DATA] [--elab-fuel N] [--steps FILE|-] FILE.lf" cr
+  ."         [--elab-data DATA [--simp-hide NAMES]] [--elab-fuel N] [--steps FILE|-]" cr
+  ."         FILE.lf" cr
   ."       check a LeanForth text, against Lean's library EXPORT or a snapshot" cr
   ."       FILE of one: its declarations built by the words, checked as an export's;" cr
   ."       DATA: the library's elaboration data (scripts/export-elab.sh); N: the" cr
   ."       elaborator's steps per declaration (default 100000000; out of them:" cr
-  ."       exit 3); a text of only #check lines checks nothing and exits 0" cr ;
+  ."       exit 3); NAMES: lemmas of the default simp set to leave out, one" cr
+  ."       a line; a text of only #check lines checks nothing and exits 0" cr ;
 : cli-engine-usage. ( -- )
   ."   check, replay and print run on gforth-fast, the default engine; --checked" cr
   ."       runs Gforth's checking engine instead, about 2.4 times slower, which" cr
@@ -1827,6 +1837,7 @@ end-structure
     exit then
   cli-state opt-elab-fuel ! 2drop true cli-state opt-elab-fuel-given ! ;
 : cli-steps-option ( c-addr u -- ) cli-state opt-steps cli-text! ;
+: cli-simp-hide-option ( c-addr u -- ) cli-state opt-simp-hide cli-text! ;
 : cli-elab-fuel-option ( c-addr u -- )
   cli-value 0= if exit then 2dup cli-decimal
   if cli-elab-fuel-value else c" not an elaboration fuel amount" cli-wrong then ;
@@ -1919,6 +1930,7 @@ name-table: cli-option-table
 ' cli-elab-option takes-elab cli-option, --elab-data
 ' cli-elab-fuel-option takes-elab cli-option, --elab-fuel
 ' cli-steps-option takes-elab cli-option, --steps
+' cli-simp-hide-option takes-elab cli-option, --simp-hide
 ' cli-syntax-option takes-syntax cli-option, --syntax
 ' cli-all-option takes-syntax cli-option, --all
 ' cli-out-option takes-convert cli-option, -o
