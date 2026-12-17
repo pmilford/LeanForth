@@ -20,15 +20,15 @@
 \       tagged neg (Lean's named holes ?pos and ?neg); goal assigned
 \       @dite.{u} T p inst (fun name : p => pos) (fun name : Not p =>
 \       neg), T the target and u its level (getLevel), each fun made by
-\       telescope.fs's lf-mk-lambda-fvars (elimMVar: fun h => ?n h, ?n
-\       delayed-assigned the goal)
+\       telescope.fs's lf-lambda-local (mkLambdaFVars' elimMVar: fun h =>
+\       ?n h, ?n delayed-assigned the goal)
 \ Not ported: the macro scopes Lean's tags pos and neg carry (the macro's
 \ hygiene; by-case: erases them, as Lean's case does, so only their
 \ printing differs).
 \ Lean call list: getMainTarget -> lf-goal-target (assert.fs);
-\ withLocalDecl -> lf-local-decl-new, lf-with-view; mkFreshExprMVar
-\ (syntheticOpaque, named) -> lf-goal-new; mkLambdaFVars ->
-\ lf-mk-lambda-fvars; mkApp -> lf-mk-app-n; getLevel -> lf-level!;
+\ withLocalDecl and mkLambdaFVars -> lf-lambda-local; mkFreshExprMVar
+\ (syntheticOpaque, named) -> lf-goal-new; mkApp -> lf-mk-app-n;
+\ getLevel -> lf-level!;
 \ synthInstance -> lf-synth-instance!; assign -> lf-mvar-assign.
 \ Untrusted: only the kernel's check of the finished term decides.
 \ State: mbc-frames (a frame per call open, meta-must.fs's lf-with-record),
@@ -58,7 +58,6 @@ begin-structure /mbc
   field: mbc-name        \ the hypothesis' name
   field: mbc-p           \ the proposition
   field: mbc-inst        \ its Decidable instance
-  field: mbc-fvar        \ the branch's variable (mkLambdaFVars' cell)
 end-structure
 /mbc context-slab: mbc-frames
 : mbc ( -- frame ) mbc-frames slab-last ;
@@ -66,21 +65,19 @@ end-structure
 \ ---- A branch: fun name : type => ?g, ?g a new goal of the target
 \ tagged tag, in goal's context with the new local.
 : mbc-target ( -- T ) mbc mbc-goal @ lf-goal-target drop ;
-: mbc-bind ( tag -- g fun )
-  mbc-target swap lf-mctx-view lf-goal-new lf-must dup mbc mbc-fvar 1 lf-mk-lambda-fvars ;
-: mbc-local ( type -- view )
-  mbc mbc-name @ lf-binder-default lf-local-decl-new swap mbc mbc-fvar ! ;
+: mbc-bind ( tag fvar -- g g ) drop mbc-target swap lf-mctx-view lf-goal-new lf-must dup ;
 : mbc-branch ( type c-addr u -- g fun )
-  lfa-intern swap mbc-local ['] mbc-bind swap lf-with-view ;
+  lfa-intern ['] mbc-bind rot mbc mbc-name @ lf-binder-default lf-lambda-local ;
 
 \ ---- @dite.{u} T p inst (fun h => pos) (fun h => neg), applied a branch
 \ at a time.
 : mbc-dite ( T -- f ) >r s" dite" r> lf-level! lf-mk-const1 ;
 : mbc-head ( -- e )
   mbc-target dup mbc-dite swap lf-mk-app mbc mbc-p @ lf-mk-app mbc mbc-inst @ lf-mk-app ;
-: mbc-pos ( e -- pos e' ) mbc mbc-p @ s" pos" mbc-branch rot swap lf-mk-app ;
+: mbc-applied ( e g fun -- g e' ) rot swap lf-mk-app ;   \ e fun
+: mbc-pos ( e -- pos e' ) mbc mbc-p @ s" pos" mbc-branch mbc-applied ;
 : mbc-neg ( pos e -- pos neg e' )
-  mbc mbc-p @ lf-mk-not s" neg" mbc-branch rot swap lf-mk-app ;
+  mbc mbc-p @ lf-mk-not s" neg" mbc-branch mbc-applied ;
 : mbc-run ( goal -- pos neg )
   lf-goal-not-assigned >r mbc-head mbc-pos mbc-neg r> swap lf-mvar-assign lf-must ;
 : mbc-framed ( goal name p inst -- pos neg )

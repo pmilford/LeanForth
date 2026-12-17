@@ -69,6 +69,7 @@ This prints `ba7816bf...f20015ad`, the SHA-256 of "abc".
 | --- | --- |
 | `bignum.fs` | Arbitrary-size natural numbers. |
 | `bigint.fs` | Arbitrary-size signed integers. |
+| `intlist.fs` | Immutable lists of `bigint.fs` integers (Lean's `IntList` and `Coeffs`: sums, scaling, gcd, exact division) and intervals with optional ends (Lean's `Constraint`). |
 | `decimal.fs` | Decimal and hex text conversion, independent of `BASE`. |
 | `bits.fs` | Bit sets, the width of a cell, base-2 logarithm, and binary search. |
 | `find.fs` | The first index of a linear search by a caller's test (`find-index`). |

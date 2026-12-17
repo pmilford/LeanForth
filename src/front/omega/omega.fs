@@ -39,8 +39,8 @@ defer om-impl ( m -- e )
 : om-branch ( m t h -- m' )   \ {m with facts := [h], disjunctions := t}, its own problem
   lf-run1 rot mp-copy 2 om-put 3 om-put dup mp-pb pb-copy swap 1 om-put ;
 : try-h1 ( m t h1 -- p1|0 )
-  dup >r om-branch om-process 0= if drop r> drop 0 exit then om-impl r> om-lam ;
-: try-h2 ( m t h2 -- p2 ) dup >r om-branch om-impl r> om-lam ;
+  dup >r om-branch om-process 0= if drop r> drop 0 exit then om-impl r> lf-mk-lambda1 ;
+: try-h2 ( m t h2 -- p2 ) dup >r om-branch om-impl r> lf-mk-lambda1 ;
 : split-1 ( m t ty1 -- p1|0 )   \ withoutModifyingState
   om-save 2>r s" h₁" lfa-intern lf-binder-default ['] try-h1 lf-with-local-decl
   2r> om-restore ;
@@ -53,16 +53,13 @@ defer om-impl ( m -- e )
 : split-q ( m -- q )
   dup mp-disj dup 0 run@ swap 1 run-after lf-must over lf-infer! lf-whnf-d!
   lf-meta-cleanup-annotations dup 2 s" Or" lf-meta-app-of? 0= if lf-reject then om-rec4 ;
-: om-split ( m -- e )
-  dup mp-disj run-count 0= if om-fail then split-q
-  dup q-mt 2 pick 0 q-ty split-1 ?dup if split-both exit then
-  q-mt 3 om-mp! recurse ;
+: om-split ( m -- e ) dup mp-disj run-count 0= if om-fail then split-q
+  dup q-mt 2 pick 0 q-ty split-1 ?dup if split-both exit then q-mt 3 om-mp! recurse ;
 
 \ ---- omegaImpl (Frontend.lean:649-664): the facts read, the problem
 \ eliminated; possible: a case split, else its proof of False.
 : om-false ( p -- e ) pb-false @ om-proof lf-instantiate! ;
-:noname ( m -- e )
-  om-process drop dup mp-pb dup pb-ok @ if pb-eliminate then
+:noname ( m -- e ) om-process drop dup mp-pb dup pb-ok @ if pb-eliminate then
   dup pb-ok @ if drop om-split else nip om-false then ; is om-impl
 : om-start ( fvars -- e ) 0 pb-new swap 0 0 om-mp om-impl ;
 : lf-omega-false ( fvars -- prf ) ['] om-start lf-omega-run ;

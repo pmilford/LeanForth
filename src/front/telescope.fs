@@ -73,6 +73,12 @@
 \       and mkForallFVars (Basic.lean:1174-1180; MetavarContext.lean's
 \       mkBinding and elimMVar): fvars the address of n free variables,
 \       oldest first, each a local of the current view
+\   lf-mk-lambda1 ( e fvar -- e' )  mkLambdaFVars #[x] e of one variable
+\   lf-lambda-local ( i*x xt type name bi -- j*x e )  withLocalDecl name
+\       bi type fun x => do mkLambdaFVars #[x] (<- k x): xt ( i*x fvar --
+\       j*x b ) makes b with the new local x in view, e is fun x => b; the
+\       local is kept (a goal made inside may name it: by-cases.fs);
+\       lf-with-new-locals around it scopes it (omega's om-under)
 \   lf-mk-let-fvars ( e fvars n -- e' )  mkLetFVars (Basic.lean:1183,
 \       usedLetOnly and generalizeNondepLet false) as elabLetDeclAux
 \       (Elab/Binders.lean:832) calls it: the same, a
@@ -384,4 +390,10 @@ defer tl-bind-in ( e addr n view mode -- e' )
 : lf-mk-lambda-fvars ( e fvars n -- e' ) tl-lambdas tl-made ;
 : lf-mk-forall-fvars ( e fvars n -- e' ) tl-foralls tl-made ;
 : lf-mk-let-fvars ( e fvars n -- e' ) tl-lets tl-made ;
+\ mkLambdaFVars #[x] e, x's cell set just before it runs (it runs no
+\ caller's code, so it never meets another).
+1 cells context-record: tl-one
+: lf-mk-lambda1 ( e fvar -- e' ) tl-one ! tl-one 1 lf-mk-lambda-fvars ;
+: tl-under ( i*x xt fvar -- j*x e ) tuck >r execute r> lf-mk-lambda1 ;
+: lf-lambda-local ( i*x xt type name bi -- j*x e ) ['] tl-under tl-opened ;
 base !   \ the BASE this file was loaded with

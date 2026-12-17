@@ -68,8 +68,7 @@ align here 0 , 0 , constant om-nots
 2 ' not-row om-nots om-rw-row: Or Lean.Omega.and_not_not_of_not_or 01h
 2 ' not-row om-nots om-rw-row: Iff Lean.Omega.Decidable.and_not_or_not_and_of_not_iff
   01abh
-: om-push-not ( h P -- h' true | false )
-  lf-whnf-r! dup lf-term-pi? if not-pi exit then
+: om-push-not ( h P -- h' true | false ) lf-whnf-r! dup lf-term-pi? if not-pi exit then
   dup lf-term-app? 0= if 2drop false exit then
   lf-meta-cleanup-annotations om-nots om-row ?dup if om-row-run exit then 2drop false ;
 
@@ -143,10 +142,8 @@ align here 0 , 0 , constant om-facts
 2 ' fact-or om-facts om-row: Or
 : fact-app ( m h t -- m' n )
   lf-meta-cleanup-annotations om-facts om-row ?dup if om-row-run exit then 2drop 0 ;
-:noname ( m h -- m' n )
-  over mp-pb pb-ok @ 0= if drop 0 exit then
-  dup lf-infer! lf-whnf-r! lf-instantiate!
-  dup lf-term-pi? if fact-pi exit then
+:noname ( m h -- m' n ) over mp-pb pb-ok @ 0= if drop 0 exit then
+  dup lf-infer! lf-whnf-r! lf-instantiate! dup lf-term-pi? if fact-pi exit then
   dup lf-term-app? if fact-app exit then 2drop 0 ; is om-add-fact
 
 \ ---- processFacts (Frontend.lean:515-526).

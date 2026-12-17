@@ -39,12 +39,10 @@ require ../std-hashmap.fs
 : impossible-h ( iv -- h )
   om-iv>e s" Lean.Omega.Constraint.isImpossible" om-app1 s" Bool.true" lf-mk-const0
   lf-mk-eq lf-mk-decide-proof ;
-: rj-fact ( f c -- e )
-  dup [char] S = if drop fact-iv om-iv>e exit then
+: rj-fact ( f c -- e ) dup [char] S = if drop fact-iv om-iv>e exit then
   dup [char] L = if drop fact-l om-list>e exit then
   [char] D = if fact-iv impossible-h else fact-j om-eval then ;
-: rj-conv ( x c -- e )
-  dup [char] Z > 0= if rj-fact exit then
+: rj-conv ( x c -- e ) dup [char] Z > 0= if rj-fact exit then
   dup [char] i = if drop om-iv>e exit then  dup [char] l = if drop om-list>e exit then
   [char] n = if om-int>e else om-eval then ;
 : rj-arg ( r d k -- e )
@@ -60,14 +58,12 @@ require ../std-hashmap.fs
   s" Lean.Omega.Constraint.not_sat'_of_isImpossible" s" 0S0D0L-v0J" rj-apply ;
 
 \ ---- Fact.tidy and Fact.combo.
-: om-fact-tidy ( f -- f' )
-  dup fact-iv over fact-l ['] il-tidy om-do 0= if 2drop exit then
+: om-fact-tidy ( f -- f' ) dup fact-iv over fact-l ['] il-tidy om-do 0= if 2drop exit then
   swap rot 1 ['] rj-tidy om-recipe om-fact ;
 : combo-l ( r -- l )
   dup 0 om-rc@ over 1 om-rc@ fact-l 2 pick 2 om-rc@ 3 pick 3 om-rc@ fact-l
   ['] il-combo om-do nip ;
-: combo-iv ( r -- iv )
-  dup 1 om-rc@ fact-iv over 0 om-rc@ ['] iv-scale om-do
+: combo-iv ( r -- iv ) dup 1 om-rc@ fact-iv over 0 om-rc@ ['] iv-scale om-do
   over 3 om-rc@ fact-iv 2 pick 2 om-rc@ ['] iv-scale om-do ['] iv-add om-do nip ;
 : om-fact-combo ( a f b g -- h )
   4 ['] rj-combo om-recipe dup combo-l over combo-iv rot om-fact ;
@@ -100,16 +96,14 @@ lhm-64? [if] : om-map ( -- m ) ['] lhm-intlists om-do ;
 : pb-exact ( p f -- p f ) dup fact-iv iv-exact? if over pb-eqs @ over fact-l 0 map+ then ;
 : pb-insert ( p f -- )
   dup fact-iv iv-impossible? if 1 ['] rj-false om-recipe over pb-false ! false swap
-  pb-ok !
-  exit then  pb-widen pb-exact >r pb-map @ r@ fact-l r> map+ ;
+  pb-ok ! exit then  pb-widen pb-exact >r pb-map @ r@ fact-l r> map+ ;
 : merge-made ( f g r -- h )   \ (f's list, r, Justification.combine)
   >r 2dup 2 ['] rj-combine om-recipe >r drop fact-l r> r> swap om-fact ;
 : merge-fact ( f g -- h|0 )   \ the fact addConstraint inserts, 0 for none
   2dup ['] fact-iv both ['] iv-combine om-do
   over fact-iv over iv= if drop 2drop 0 exit then
   2 pick fact-iv over iv= if 2drop exit then merge-made ;
-: pb-add ( p f -- )
-  over pb-ok @ 0= if 2drop exit then
+: pb-add ( p f -- ) over pb-ok @ 0= if 2drop exit then
   over pb-map @ over fact-l lhm-find if merge-fact ?dup 0= if drop exit then then
   dup fact-iv iv-trivial? if 2drop else pb-insert then ;
 
@@ -121,8 +115,7 @@ lhm-64? [if] : om-map ( -- m ) ['] lhm-intlists om-do ;
 : sel-better? ( best cand -- flag )   \ m' < m, or m' = m and the smaller maxNatAbs
   2dup ['] om-2@ both swap bigint-compare dup if nip nip 0< exit then
   drop ['] om-1@ both ['] max-abs both swap bigint-compare 0< ;
-: sel-step ( best c v -- best' )
-  drop over 0= if nip sel-new exit then
+: sel-step ( best c v -- best' ) drop over 0= if nip sel-new exit then
   over om-2@ 2 >big bigint-compare 0< if drop exit then
   sel-new 2dup sel-better? if nip else drop then ;
 : pb-select ( p -- c m true | false )
@@ -135,12 +128,10 @@ lhm-64? [if] : om-map ( -- m ) ['] lhm-intlists om-do ;
 : easy-step ( p coeffs g -- p )
   nip over pb-elims @ run-last elim-y ?dup 0= if drop over swap pb-add exit then
   elim-k swap om-1@ combo-1 om-fact-tidy over swap pb-add ;
-: pb-easy ( p c -- p' )
-  over pb-map @ over lhm-find 0= if drop exit then
+: pb-easy ( p c -- p' ) over pb-map @ over lhm-find 0= if drop exit then
   swap dup il-unit-index 0 max tuck il@ bigint-sign >big om-rec3
   over pb-elims @ swap lf-run+ pb-new swap pb-map @ ['] easy-step lhm-fold ;
-: pb-solve ( p -- p' )
-  begin dup pb-ok @ while dup pb-select while
+: pb-solve ( p -- p' ) begin dup pb-ok @ while dup pb-select while
     1 >big bigint-compare if s" a hard equality (bmod, slice O2)" om-stop then pb-easy
   repeat then ;
 
@@ -169,16 +160,14 @@ lhm-64? [if] : om-map ( -- m ) ['] lhm-intlists om-do ;
   swap ! ;
 : fm-add ( d pair k -- d pair ) dup >r fm-list+ r> fm-exact! ;
 : fm-x ( d f -- d f x|0 ) over fm-i @ over fact-l swap il@0 ;
-: fm-step ( d coeffs f -- d )
-  nip fm-x ?dup 0= if over fm-irr lf-run+! exit then
+: fm-step ( d coeffs f -- d ) nip fm-x ?dup 0= if over fm-irr lf-run+! exit then
   2dup swap fact-iv swap ['] iv-scale om-do >r om-rec2
   r@ iv-lo if 3 fm-add then r> iv-hi if 4 fm-add then drop ;
 : fm-data ( p i -- d ) fm-new swap pb-map @ ['] fm-step lhm-fold ;
 : fm-size ( d -- n ) dup fm-low @ run-count swap fm-up @ run-count * ;
 : fm-exact ( d -- flag ) dup 5 cells + @ swap 6 cells + @ or ;
 : fm-empty? ( d -- flag ) dup fm-low @ run-count swap fm-up @ run-count or 0= ;
-: fm-better? ( best d -- flag )
-  dup fm-size 0= if 2drop true exit then
+: fm-better? ( best d -- flag ) dup fm-size 0= if 2drop true exit then
   over fm-exact 0= over fm-exact and if 2drop true exit then
   2dup fm-exact swap fm-exact = >r fm-size swap fm-size < r> and ;
 : fm-pick ( best d -- best' ) over 0= if nip exit then 2dup fm-better? if nip else drop

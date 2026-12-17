@@ -198,6 +198,21 @@ T{ fx xs ! outside -> -4201 }T
 nat zero lf-lctx-let made constant flet
 T{ flet xs ! flet lf-mctx-view swap s" w" lfa-intern 0 lf-local-new made lf-view-push made
    lf-mctx-view! outside view0 lf-mctx-view! -> -4205 }T
+\ lf-mk-lambda1 is lf-mk-lambda-fvars of one variable. lf-lambda-local:
+\ fun (z : Nat) => xt's body, xt given the new variable and the stack
+\ beneath; the view put back, also after a THROW, and the local dropped
+\ by lf-with-new-locals around it.
+: lam1-x ( -- t ) succ-x fx lf-mk-lambda1 ;
+T{ ' lam1-x in-view1 ' lam-x in-view1 lf-eqv! -> true }T
+: succ-at ( n fvar -- n+1 e ) s" Nat.succ" lf-mk-const0 swap lf-mk-app swap 1+ swap ;
+: lam-local ( n -- n+1 lam ) ['] succ-at nat0 s" z" lfa-intern lf-binder-default lf-lambda-local ;
+: body-bvar? ( lam -- lam flag ) dup lf-term-second@ lf-term-second@ lf-term-bvar? ;
+lf-lctx-count @ constant count1
+T{ 41 ' lam-local lf-with-new-locals body-bvar? swap binder? nat0 = rot s" z" name=
+   lf-lctx-count @ lf-mctx-view -> 42 true lf-binder-default true true count1 view0 }T
+: lam-fails ( -- ) ['] local-fails nat0 s" z" lfa-intern lf-binder-default lf-lambda-local ;
+: lam-thrown ( -- code ) ['] lam-fails ['] lf-with-new-locals catch dup if nip then ;
+T{ lam-thrown lf-lctx-count @ lf-mctx-view -> -4205 count1 view0 }T
 
 \ ---- elimMVar's case (intro's fun x => ?n x): an unassigned synthetic
 \ opaque metavariable whose context ends with x becomes ?n x, ?n new in

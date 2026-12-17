@@ -161,9 +161,9 @@ end-structure
 : cnc-differ ( -- e ) cnc cnc-target @ cnc-of-nat lf-mk-false-elim ;
 
 \ The same constructor with no field: fun (P : target) => P.
-: cnc-lam ( fvar -- e ) dup cnc cnc-e ! cnc cnc-e 1 lf-mk-lambda-fvars ;
 : cnc-trivial ( -- e )
-  cnc cnc-target @ s" P" lfa-intern lf-binder-default ['] cnc-lam lf-with-local-decl ;
+  ['] noop cnc cnc-target @ s" P" lfa-intern lf-binder-default ['] lf-lambda-local
+  lf-with-new-locals ;
 \ x's arguments from..to-1 applied to the term so far.
 : cnc-args ( t to from -- ) ?do dup i lf-meta-app-arg cnc-push loop drop ;
 : cnc-params ( -- n ) cnc cnc-ca @ lf-menv-ctor-params lf-must ;

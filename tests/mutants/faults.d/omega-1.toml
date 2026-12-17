@@ -89,3 +89,11 @@ old = ''': both ( a b xt -- a' b' ) dup 1+ swap ?do i execute swap i execute swa
 new = ''': both ( a b xt -- a' b' ) dup 1+ swap ?do swap i execute swap i execute loop ;'''
 test = "$GFORTH tests/lib/lib.fs"
 reason = "both runs its step on b, then on a: a step with an effect (a trail, a claim in an arena) sees them in that order"
+
+[[fault]]
+id = "omega-1-lambda-local-view"
+file = "src/front/telescope.fs"
+old = ''': lf-lambda-local ( i*x xt type name bi -- j*x e ) ['] tl-under tl-opened ;'''
+new = ''': lf-lambda-local ( i*x xt type name bi -- j*x e ) lf-local-decl-new drop tl-under ;'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "lf-lambda-local runs its body with the new local in view: without it mkLambdaFVars meets a variable outside the current view"
