@@ -110,3 +110,27 @@ old = '''  dup cv-group-kind 0< 0= c" a fun binder that is a pattern" cv-must cv
 new = '''  cv-write ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1d, review M2: a fun binder that is a pattern was written as a term, the fun lost"
+
+[[fault]]
+id = "fconv-forall-type-dropped"
+file = "src/convert/forms.fs"
+old = ''': cv-opt-type ( opt -- type|0 ) cv-opt dup if 1 stx-get then ;'''
+new = ''': cv-opt-type ( opt -- type|0 ) 1 stx-get ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1d: the type of ∀ x : T and fun x : T is in Lean's typeSpec; read one level up it is lost and written _"
+
+[[fault]]
+id = "fconv-plain-forall-local"
+file = "src/convert/convert.fs"
+old = '''  dup s" Lean.Parser.Term.arrow" cv-kind? over s" Lean.Parser.Term.forall" cv-kind? or'''
+new = '''  dup s" Lean.Parser.Term.arrow" cv-kind? over drop false or'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1d, review F4: a local typed ∀ takes arguments, so it is ticked when passed"
+
+[[fault]]
+id = "fconv-plain-dep-arrow-local"
+file = "src/convert/convert.fs"
+old = '''  swap s" Lean.Parser.Term.depArrow" cv-kind? or 0= ;'''
+new = '''  nip 0= ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1d, review F5: a local typed with a dependent arrow takes arguments, so it is ticked when passed"

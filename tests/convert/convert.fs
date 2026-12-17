@@ -240,6 +240,15 @@ T{ s" theorem t : 1 = 1 := by induction 1 with | zero => rfl | succ => exact (by
    s" not converted: t: a form with no row (Lean.Parser.Term.byTactic) at 1:72" t= -> true }T
 T{ s" theorem t (a : Nat) : 1 = 1 := by exact (a : by exact Nat)" refused
    s" not converted: t: a form with no row (Lean.Parser.Term.byTactic) at 1:45" t= -> true }T
+\ ∀ x : T and fun x : T: T is the type of each unbracketed binder (Lean's
+\ optType, a typeSpec; it was written _). A local typed ∀ or with a
+\ dependent arrow is ticked when passed (review M5, faults F4 and F5).
+T{ s" theorem t : ∀ n : Nat, n = n := by rfl" conv
+   s" theorem t Nat explicit: n n n = ∀ := by by-rfl end t" t= -> true }T
+T{ s" theorem t : (fun x : Nat => x) = (fun y => y) := by rfl" conv
+   s" theorem t Nat explicit: x x fun _ explicit: y ' y fun = := by by-rfl end t" t= -> true }T
+T{ s" theorem t (f : ∀ n : Nat, n = n) (g : (n : Nat) → n = n) : Nat.succ f = Nat.succ g := by rfl" conv
+   s" theorem t Nat explicit: n n n = ∀ explicit: f Nat explicit: n n n = ∀ explicit: g ' f Nat.succ ' g Nat.succ = := by by-rfl end t" t= -> true }T
 \ A fun binder that is a pattern stops (review M2: fun ⟨⟩ => .. was
 \ written as the term ⟨⟩, with no fun); the bracketed kinds convert.
 T{ s" theorem t : (fun ⟨⟩ => (1 : Nat)) = (fun _ => 1) := by rfl" why

@@ -47,9 +47,12 @@ writer: bracketed
   dup cv-plain-item? if cv-simple-binder exit then
   dup cv-group-kind 0< 0= c" a fun binder that is a pattern" cv-must cv-write ;
 : cv-binder-items ( binders type -- ) swap ['] cv-binder-item cv-each drop ;
-:noname ( stx -- ) dup 1 stx-get swap 2 stx-get 1 stx-get cv-binder-items ;
+\ ∀ and fun: the binders, then Lean's optType, an optional typeSpec
+\ ( : T ), whose T is every unbracketed binder's type.
+: cv-opt-type ( opt -- type|0 ) cv-opt dup if 1 stx-get then ;
+:noname ( stx -- ) dup 1 stx-get swap 2 stx-get cv-opt-type cv-binder-items ;
 writer: forall-binders
-:noname ( stx -- ) dup 0 stx-get swap 1 stx-get 1 stx-get cv-binder-items ;
+:noname ( stx -- ) dup 0 stx-get swap 1 stx-get cv-opt-type cv-binder-items ;
 writer: fun-binders
 \ ∃ x ∈ s, p and ∀ x ∈ s, p: x bound with no type, the local the
 \ predicate is about (convert.fs's {x}).
