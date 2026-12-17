@@ -29,12 +29,12 @@ import check_parse as cp  # noqa: E402  (syntax_data)
 GFORTH = os.environ.get("GFORTH", "gforth")
 JOBS = int(os.environ.get("CONVERT_JOBS", "4"))
 # Not converted yet, and why: `max` is Lean's alias of Max.max (export Max (max)), which the
-# syntax data does not hold; l₁' is bound by ∃ with no type written, so dot notation on it has
-# no type to read; findIdx_le_length is found by its short name inside namespace List, which
-# Lean allows only if List.findIdx_le_length is not protected, a mark the data does not hold
-# (Lean's ResolveName.lean resolveQualifiedName; docs/user/CONVERT.md).
+# syntax data does not hold. findIdx_le_length and zipIdx are found by their short names inside
+# namespace List, which Lean allows only for a constant that is not protected, a mark the data
+# does not hold (Lean's ResolveName.lean resolveQualifiedName; docs/user/CONVERT.md); after it
+# zipIdx_eq_append_iff would stop at dot notation on l₁', bound by ∃ with no type written.
 NOT_YET = {"ofNat_max_zero": "a name that is no local and no constant (identifier max)",
-           "zipidx_eq_append_iff": "dot notation on a local whose type the text does not show",
+           "zipidx_eq_append_iff": "a short name found through a namespace (protection unknown)",
            "findidx_lt_length": "a short name found through a namespace (protection unknown)"}
 
 
