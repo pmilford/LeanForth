@@ -187,37 +187,28 @@ and is refused by both Lean and LeanForth. Three are refused for their stated
 reasons: `max`, an alias, and, since batch 1d, `findIdx_le_length` and
 `zipIdx` named by their short names inside `namespace List`, whose protection
 the data does not hold (after it the third would stop at dot notation on a
-local bound by `∃` with no type written). `make reference-convert-init` (2026-12-16) runs the converter on Init's
-9,089 theorems proved by a tactic block of two or more steps, shortest first.
-Of the first 300: 269 not converted (X), 10 converted and not supported by
-`check` (U: 7 an elaboration step, 3 `by-rw[` cases), 15 converted and
-accepted with pinned Lean's term node for node (K), 3 different (D), 1
-rejected (R), 1 not compared (E). Of all 9,089, 579 convert (slice 1b: 71;
-1c before the binders Lean adds: 279). Each slice-1c step on the first 300
-and all 9,089: the binders Lean adds, K 8 to 10 and 279 to 404 converted;
-the notation and tactic rows and named hygienic binders, K 10 to 15 and 404
-to 584; `rwa .. at h` fixed and `∘` left out, 579. The largest causes left:
-Lean's `.field` projection on a term (2,201), a name that is no local and no
-constant (756: an alias, a name in a proof, or a kept name the stored
-binders do not hold), `cases` (409), a named argument
-(385), a file whose `open .. in` reaches scoped syntax (376), `private` (189),
-list literals (175), `rcases` (154), `xs[i]` (147) and `xs[i]?` (133). About
-35 minutes. The first 1,000 (`N=1000`, the same conversions): X 858, U 26,
-K 90, D 21, R 3, E 1 (before slice 1c's binders: X 938, U 9, K 42, 10
-bugs). Every D's statement is Lean's node for node and its proof another term
-or helper (`check`'s tactics, mostly `simp` with Init's whole simp set, which
-holds lemmas Lean's file has not yet seen and the theorem itself:
-`Lean.Grind.Preorder.lt_irrefl`, `Nat.zero_xor`, `Nat.xor_zero`,
-`Nat.div_zero`, `String.map_id`, `Int.le.intro_sub`, `BitVec.shiftLeft_zero`,
-`BitVec.sub_neg`, `BitVec.le_total`, `BitVec.neg_zero`, `Rat.le_refl`,
-`BitVec.lt_asymm`, `Nat.or_self`, `Nat.xor_self`, `Nat.and_self`,
-`BitVec.le_trans`, `BitVec.lt_trans`, `Nat.mul_div_right`, `BitVec.ne_of_lt`,
-`Array.mem_push`, `Array.replicate_append_replicate`); the R are
-`Option.some_inj` (the same simp set closes the goal `by simp; rfl` leaves
-for `rfl`) and `min`, `max` taken through `open Nat` for the protected
-`Nat.min`, `Nat.max` (`Int.min_eq_right`, `Int.max_eq_left`); the E is
-`List.map_id`, whose name a private theorem of another file shares, so the
-harness finds no term of pinned Lean's for it.
+local bound by `∃` with no type written).
+
+`make reference-convert-init N=1000 JOBS=2` (2026-12-16, batch 1d, exit 0,
+71 minutes on a shared machine) runs the converter on Init's 9,089 theorems
+proved by a tactic block of two or more steps, shortest first, and checks the
+first 1,000: X 946 not converted, U 5 converted and not supported by `check`
+(`by-rw[`, `by-intro:`, `by-simp` and `by-simp[` cases), K 42 accepted with
+pinned Lean's term node for node, S 6 as pinned Lean on the same library (5
+with the library as Lean had it before the theorem, `check --simp-hide`; 1,
+`String.map_id`, as Lean's own run of the text on the whole of Init), no D, R
+or E. Per step: slice 1c's head X 858, U 26, K 90, D 21, R 3, E 1; the S
+class and `List.map_id` found by its private name, X 858, U 27, K 91, S 21,
+R 2; the protection stop, X 946, U 5, K 42, S 6. That stop (a short name found
+through a namespace or an `open`, whose constant Lean skips if it is
+protected, a mark the data does not hold) is the cause of 328 of the first
+1,000 and the first stop of 853 of all 9,089, so 247 of all 9,089 convert
+(slice 1b 71, slice 1c 579). The largest causes over all 9,089: Lean's
+`.field` projection on a term (1,815), a name that is no local and no
+constant (433), a file whose `open .. in` reaches scoped syntax (376), the
+protection stop's names `Slice` (271), `Iterator` (236), `Context` (195) and
+`UpwardEnumerable` (151), `private` (189), `cases` (163) and a file that
+declares syntax (126).
 
 ## Tests
 
