@@ -11,12 +11,16 @@
 \ binder its body does not use as `A B ->`. Any other term (a lambda, a
 \ literal, a dependent or non-default inner binder, a level built on 0, a
 \ constant applied to another count than its binders) stops the theorem:
-\ a binder type the converter cannot write. Sets convert/implicit.fs's
-\ deferred words; loaded by src/load/cli.fs. Untrusted presentation of
-\ the library's terms. State: the record cvs (the local the nearest
-\ outer binder is), one binder type at a time per context.
+\ a binder type the converter cannot write. And the structures' fields
+\ dot notation reads (converter batch 1e; convert/dot.fs's cv-proj): the
+\ elaboration data's projection records (Lean's getProjectionFnInfo?).
+\ Sets convert/implicit.fs's and convert/dot.fs's deferred words; loaded
+\ by src/load/cli.fs. Untrusted presentation of the library's terms.
+\ State: the records cvs (the local the nearest outer binder is) and cvd
+\ (the field sought), one binder type or field at a time per context.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
+require ../lib/find.fs
 require ./leanforth-convert.fs
 
 \ ---- A binder of the stored type: the Pi i deep, its name and kind.
@@ -114,5 +118,38 @@ is cvs-term
   lfc-tier expr-a@ dup lfc-tier expr-data@ data-depth cvs-deepest > if cvs-cannot then
   0 cvs-term ;
 is cv-binder-type
+
+\ ---- Field k of the structure t: the projection record whose index is k
+\ and whose constructor is t's (a constructor's name is its type's and
+\ one part more); a class's, a subobject's (format 4.5's tag), or not
+\ known to be none (older data, cv-field-unknown). Without data, a type
+\ that Lean's isStructureLike refuses (another kind of declaration, a
+\ recursive type, indices, not one constructor) is surely no structure;
+\ another is not known to be none.
+begin-structure /cvd  field: cvd-type  field: cvd-k  end-structure
+/cvd context-record: cvd
+: cvd-of-type? ( ctor -- flag )
+  ck-stage staged-name@ lfc-tier name-prefix@ cvd cvd-type @ = ;
+: cvd-field? ( x p -- x flag ) elab-projection@ cvd cvd-k @ = nip swap cvd-of-type? and ;
+: cvd-subobject ( d -- kind ) cvl-names? 0= if drop cv-field-unknown exit then
+  elab-tag-subobject elab-tagged? cv-field-subobject and ;
+: cvd-kind ( p -- kind ) dup elab-projection-class? cv-field-class and cv-field-one or
+  swap elab-projection-decl cvd-subobject or ;
+: cvd-named ( p -- c-addr u kind )
+  dup elab-projection-decl ck-stage staged-name@ cvl-spell rot cvd-kind ;
+: cvd-item ( d i -- u ) swap ck-stage staged-item ;
+: cvd-one-ctor? ( d -- flag )
+  more-type-ctors cvd-item ck-stage stage-tuples tuple-length 1 = ;
+: cvd-like? ( d -- flag ) \ Lean's isStructureLike
+  dup ck-stage staged-kind@ kind-type = over ck-stage staged-rec? 0= and
+  over more-type-indices cvd-item 0= and if cvd-one-ctor? else drop false then ;
+\ No data: a structure-like type not known to be no structure.
+: cvd-unread ( t-addr t-u -- c-addr u kind )
+  cvl-decl if cvd-like? else false then cv-field-unknown and 0 0 rot ;
+:noname ( t-addr t-u k -- c-addr u kind )
+  ck-stage elab-read-against? 0= if drop cvd-unread exit then
+  cvd cvd-k ! cvl-name cvd cvd-type ! 0 elab-projection elab-count ['] cvd-field?
+  find-index if cvd-named else 0 0 0 then ;
+is cv-proj
 
 base !   \ the BASE this file was loaded with

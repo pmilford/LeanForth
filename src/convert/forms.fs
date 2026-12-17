@@ -8,6 +8,7 @@
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./convert.fs
 require ./implicit.fs
+require ./dot.fs
 
 \ ---- Binders: a name each, its type written again before it ("_" when
 \ the text gives none), the binder's word (counted) after it; locals from
@@ -68,6 +69,15 @@ writer: num
   dup cv-ident? c" a universe level that is no name" cv-must cv-text cv-word ;
 : cv-sort ( stx word -- ) swap 1 stx-get cv-opt ?dup if cv-level then count cv-word ;
 :noname ( stx -- ) c" Type" cv-sort ; writer: type
+\ [a, b] as Lean's macro expands it, List.cons a (List.cons b List.nil),
+\ when its elements and commas are fewer than 64 (more go through
+\ %[ .. | ..], whose halves are let-bound); #[a, b] is List.toArray [a, b].
+: cv-conses ( n -- ) 0 ?do s" List.cons" cv-word loop ;
+: cv-list ( stx -- )
+  1 stx-get dup stx-args# 64 < c" a list of 64 elements and commas or more" cv-must
+  dup ['] cv-write cv-each s" List.nil" cv-word cv-parts cv-conses ;
+' cv-list writer: list
+:noname ( stx -- ) cv-list s" List.toArray" cv-word ; writer: array
 :noname ( stx -- ) c" Sort" cv-sort ; writer: sort
 : cv-univ+ ( ident -- ) cv-name cv-univ-text+ ; \ universe NAME, once a name
 : cv-sorted? ( stx -- flag )
@@ -228,6 +238,9 @@ form: «term_&&_» 0 2 Bool.and
 form: «term_||_» 0 2 Bool.or
 form: term!_ 1 Bool.not
 form: «term__[_]_!» 0 3 GetElem?.getElem!
+form: «term__[_]_?» 0 3 GetElem?.getElem?
+form: «term[_]» @list
+form: «term#[_,]» @array
 form: termIfThenElse 1 3 5 ite
 form: Lean.Parser.Term.arrow 0 2 →
 form: Lean.Parser.Term.app @app
@@ -262,6 +275,7 @@ form: Lean.Parser.Term.implicitBinder @implicit
 form: Lean.Parser.Term.strictImplicitBinder @strict
 form: Lean.Parser.Term.instBinder @instance
 form: Lean.Parser.Term.typeSpec 1
+form: Lean.Parser.Term.proj @proj
 \ The constants heading a notation's type (for dot notation on a local).
 head: «term_=_» Eq
 head: «term_≠_» Ne

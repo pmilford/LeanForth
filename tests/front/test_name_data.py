@@ -7,7 +7,9 @@ ELABORATION_DATA.md, "Format 4.5: protected names, aliases and binder names"), t
    export, with protected and subobject tags, alias records and binder_names records. Good
    ones: a protected tag on Nat.add and on the inductive Nat.le, a subobject tag on Nat.add, an
    alias min of Nat.succ (a dotted target), an alias Foo.x whose name no declaration has,
-   Lean's names for Nat.succ_le_succ's three binders (one hygienic, one anonymous); none.
+   Lean's names for Nat.succ_le_succ's three binders (one hygienic, one anonymous); none;
+   Fin.val tagged subobject (tests/convert/library.fs: dot notation on a structure with a
+   parent).
    Damaged ones the reader refuses: a member missing or added (10); a name part that is
    neither text nor number (10, in an alias and in binder names); an alias's unknown target
    and a protected tag's unknown name (12); binder names of a definition (14); a subobject tag on a type (14); two records of one theorem (55); another number of
@@ -90,6 +92,7 @@ CASES = {
     "subobject-type": [protected(("Nat", "le"), es.SUBOBJECT)],
     "tag-unknown": [protected(("Nat", "zork"))],
     "names-part": [binders(names=(["n"], ["m", True], []))],
+    "parent": [protected(("Fin", "val"), es.SUBOBJECT)],
 }
 VERSIONS = {"protected-in-4.4": ([protected(("Nat", "add"))], "4.4"),
             "alias-in-4.4": ([alias(("min",), ("Nat", "succ"))], "4.4"),

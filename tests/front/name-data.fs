@@ -5,7 +5,7 @@
 \ name-data/ (written by tests/front/test_name_data.py: the slice's records
 \ under a format-4.5 header; the first added record is the file's line
 \ 811). Classes (docs/development/TEST_COVERAGE_REVIEW.md): each outcome
-\ (read; refused with its code at its line, nothing kept), malformed input
+\ (read; refused with its code at its line, nothing nd-kept), malformed input
 \ (a member missing or added, a part neither text nor number, an unknown
 \ target or tagged name, a definition's names, a type's subobject tag, a
 \ theorem twice, another count, the 4.5 kinds in a 4.4 file), resources
@@ -53,8 +53,9 @@ T{ s" succ_le_succ" theorem-names dup 0 lf-names-at s" n" compare
 T{ s" add" nat lf-names-of s" succ" nat lf-names-of -> false false }T
 \ No records: none found; a reset forgets the good fixture's.
 T{ fixture none s" min" aliases nip s" succ_le_succ" nat lf-names-of -> outcome-ok 0 false }T
+T{ fixture parent s" add" subobject? elab-tag-subobject elab-tag-count -> outcome-ok false 1 }T
 T{ fixture good drop elab-reset s" min" aliases nip lf-names-data? -> 0 false }T
-\ Refused reads, nothing kept: a member missing or added (10), a part
+\ Refused reads, nothing nd-kept: a member missing or added (10), a part
 \ neither text nor number (10; an alias's, a binder's name), an unknown
 \ target or tagged name (12), a definition's names and a type's subobject
 \ tag (14), one theorem twice (55, at its second record), another count
@@ -77,10 +78,10 @@ T{ elab-tag-protected elab-tag-count s" min" aliases nip -> 0 0 }T
 ' anew sweep-slabs-xt !
 \ What a read keeps: the length of min's aliases' text and of the first
 \ binder name of Nat.succ_le_succ (99 when it has none).
-: kept ( -- n )
+: nd-kept ( -- n )
   s" min" aliases nip s" succ_le_succ" nat lf-names-of if 0 lf-names-at nip else 99 then + ;
 : read-good ( e -- x outcome )
-  drop s" tests/front/name-data/good.elab.ndjson" lib fx-on dup ok? if kept else 0 then swap ;
+  drop s" tests/front/name-data/good.elab.ndjson" lib fx-on dup ok? if nd-kept else 0 then swap ;
 T{ 0 ' read-good heap-sweep swap 0> -> 0 true }T
 ' noop sweep-slabs-xt !
 \ The names' texts with room for j characters, every j until the read

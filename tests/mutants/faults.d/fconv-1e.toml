@@ -100,3 +100,123 @@ old = '''  swap lf-names-of if swap lf-names-at true else drop false then ;'''
 new = '''  2drop false ;'''
 test = "$GFORTH tests/convert/library.fs"
 reason = "converter 1e: a theorem's binder written with the name lean4export shares from another theorem where format 4.5 gives Lean's"
+
+[[fault]]
+id = "fconv-dot-index-from-zero"
+file = "src/convert/dot.fs"
+old = '''  cv-number 2drop 1- cv-proj dup cv-field-one cv-has? 0= if cv-no-field then'''
+new = '''  cv-number 2drop cv-proj dup cv-field-one cv-has? 0= if cv-no-field then'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1e: .k taken as field k from 0 (Lean's fieldIdx counts from 1: h.1 is the first field)"
+
+[[fault]]
+id = "fconv-dot-class-field"
+file = "src/convert/dot.fs"
+old = ''': cv-classy ( kind -- ) cv-field-class cv-has?'''
+new = ''': cv-classy ( kind -- ) drop false'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1e: a class's field written as a structure's (its self is an instance argument)"
+
+[[fault]]
+id = "fconv-dot-parent-ignored"
+file = "src/convert/dot.fs"
+old = '''  then cv-field-subobject cv-has?'''
+new = '''  then drop false'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1e: a field no own field of a structure with a parent taken as the constant C.f (Lean's findField? reaches the parent's field first)"
+
+[[fault]]
+id = "fconv-dot-whole-name"
+file = "src/convert/dot.fs"
+old = ''': cv-sought? ( c-addr u -- flag ) cv-last cvm cvm-sought 2@ compare 0= ;'''
+new = ''': cv-sought? ( c-addr u -- flag ) cvm cvm-sought 2@ compare 0= ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1e: a field sought by the projection's whole name (no own field ever found)"
+
+[[fault]]
+id = "fconv-dot-itself"
+file = "src/convert/dot.fs"
+old = '''  if c" dot notation naming the theorem itself" cv-stop-here then 0 0 cv-resolve-in 0='''
+new = '''  if then 0 0 cv-resolve-in 0='''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1e: dot notation naming the theorem itself taken as the constant (Lean's local recursive call)"
+
+[[fault]]
+id = "fconv-dot-in-namespace"
+file = "src/convert/dot.fs"
+old = '''  if c" dot notation naming the theorem itself" cv-stop-here then 0 0 cv-resolve-in 0='''
+new = '''  if c" dot notation naming the theorem itself" cv-stop-here then cv-resolve 0='''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1e: C.f resolved in the theorem's namespace (Lean's findMethod? resolves it outside every namespace)"
+
+[[fault]]
+id = "fconv-dot-unsaturated"
+file = "src/convert/dot.fs"
+old = '''  cv-takes? if cv-result cv-keep? else 2drop false then ;'''
+new = '''  drop cv-result cv-keep? ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1e: the type of an application of another count taken as its function's conclusion (a function type then)"
+
+[[fault]]
+id = "fconv-dot-local-applied"
+file = "src/convert/dot.fs"
+old = '''  then nip nip cv-count if drop false exit then cv-local-head cv-keep? ;'''
+new = '''  then nip nip cv-local-head cv-keep? ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1e: a local applied to arguments taken for the type of the local itself"
+
+[[fault]]
+id = "fconv-dot-ascription-ignored"
+file = "src/convert/dot.fs"
+old = '''  dup 3 stx-get cv-opt ?dup if nip cv-type-head cv-keep? exit then'''
+new = '''  dup 3 stx-get cv-opt ?dup if drop then'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1e: (e : T)'s type taken as e's (Lean's is T)"
+
+[[fault]]
+id = "fconv-dot-field-any-index"
+file = "src/cli/convert-stored.fs"
+old = ''': cvd-field? ( x p -- x flag ) elab-projection@ cvd cvd-k @ = nip swap cvd-of-type? and ;'''
+new = ''': cvd-field? ( x p -- x flag ) elab-projection@ drop true nip swap cvd-of-type? and ;'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1e: a projection of the structure taken whatever its index (h.2 would be And.left)"
+
+[[fault]]
+id = "fconv-dot-parents-guessed"
+file = "src/cli/convert-stored.fs"
+old = ''': cvd-subobject ( d -- kind ) cvl-names? 0= if drop cv-field-unknown exit then'''
+new = ''': cvd-subobject ( d -- kind ) cvl-names? 0= if drop 0 exit then'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1e: a structure taken to have no parent with data older than 4.5, which does not say"
+
+[[fault]]
+id = "fconv-dot-like-any"
+file = "src/cli/convert-stored.fs"
+old = '''  more-type-ctors cvd-item ck-stage stage-tuples tuple-length 1 = ;'''
+new = '''  more-type-ctors cvd-item ck-stage stage-tuples tuple-length 0> ;'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1e: a type of several constructors taken as structure-like without data (Nat.succ refused)"
+
+[[fault]]
+id = "fconv-list-long"
+file = "src/convert/forms.fs"
+old = '''  1 stx-get dup stx-args# 64 < c" a list of 64 elements and commas or more" cv-must'''
+new = '''  1 stx-get dup stx-args# 66 < c" a list of 64 elements and commas or more" cv-must'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1e: a list of 33 elements written as conses (Lean's macro expands it through %[ .. | .. ], let-bound halves)"
+
+[[fault]]
+id = "fconv-list-commas-counted"
+file = "src/convert/forms.fs"
+old = '''  dup ['] cv-write cv-each s" List.nil" cv-word cv-parts cv-conses ;'''
+new = '''  dup ['] cv-write cv-each s" List.nil" cv-word stx-args# cv-conses ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1e: a List.cons for each comma too"
+
+[[fault]]
+id = "fconv-stale-elab-data"
+file = "src/cli/check-lf.fs"
+old = '''  lfc lfc-elab-file @ 0= if elab-reset outcome-ok exit then \ none: an earlier run's gone'''
+new = '''  lfc lfc-elab-file @ 0= if outcome-ok exit then \ none: an earlier run's gone'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1e: a run without elaboration data reads an earlier run's, of another library, as its own (its stage at the same place)"

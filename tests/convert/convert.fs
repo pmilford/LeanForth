@@ -27,6 +27,10 @@ name-table: stubs
 const: Nat 0 0 - - - -
 const: Bool 0 0 - - - -
 const: List 1 1 - - - -
+const: Wrap 0 0 - - - -
+const: Old 0 0 - - - -
+const: Cls 0 0 - - - -
+const: Shy 0 0 - - - -
 const: Nat.succ 1 1 - Nat - -
 const: Nat.le_succ_of_le 1 3 - LE.le - -
 const: Nat.add_comm 2 2 - Eq - -
@@ -48,6 +52,17 @@ const: Odd x x - - - -
 const: LE.le.ghost - - - - LE.le 0
 const: Half 1 - - - - -
 const: List.length 1 2 - Nat List 0
+const: Nat.bad 1 1 - - Bool 0
+const: Prod.mk 2 4 - Prod - -
+const: Prod.fst 1 3 - - Prod 0
+const: Prod.snd 1 3 - - Prod 0
+const: Prod.swap 1 3 - Prod Prod 0
+const: Foo.Prod.swap 1 3 - Nat Prod 0
+const: And.left 1 3 - - And 0
+const: Wrap.val 1 1 - Nat Wrap 0
+const: Old.val 1 1 - Nat Old 0
+const: Pair.it 0 0 - Prod - -
+const: LE.le.zz 1 3 - LE.le LE.le 0
 : stub ( c-addr u -- texts true | false ) stubs name-table-find dup if name-entry-data true then ;
 : stub-field ( c-addr u k -- c-addr2 u2 flag )
   >r stub 0= if r> drop 0 0 false exit then r> swap texts-at 2dup s" -" compare 0<> ;
@@ -61,6 +76,24 @@ const: List.length 1 2 - Nat List 0
 :noname ( f-addr f-u t-addr t-u -- k true | false )
   2over 4 stub-field 0= if 2drop 2drop 2drop false exit then compare
   if 2drop false else 5 stub-number then ; is cv-self
+\ The structures (convert/dot.fs's cv-proj): NAME then each field's
+\ projection and kind (1 a field, +2 a class's, +4 a subobject's, +8 the
+\ parents not known); a type not listed is no structure, one whose field
+\ is - not described by the data.
+name-table: structs
+: struct: ( "name" "texts" -- ) parse-name structs name-entry align texts+ texts-end ;
+struct: Prod Prod.fst 1 Prod.snd 1
+struct: And And.left 1 And.right 1
+struct: Wrap Wrap.toBase 5 Wrap.val 1
+struct: Cls Cls.op 3
+struct: Old Old.val 9
+struct: Shy - 8
+: struct-text ( texts i -- c-addr u ) swap texts-at ;
+: struct-kind ( texts i -- kind ) 1+ struct-text decimal>number 2drop d>s ;
+:noname ( t-addr t-u k -- c-addr u kind )
+  >r structs name-table-find ?dup 0= if r> drop 0 0 0 exit then
+  name-entry-data r> 2* 2dup struct-text 2swap struct-kind
+  >r 2dup s" -" compare 0= if 2drop 0 0 then r> ; is cv-proj
 
 \ The stored types of the theorems with binders Lean adds (convert/
 \ implicit.fs): NAME then each leading binder's name (- hygienic) and kind;
@@ -211,8 +244,40 @@ T{ s" theorem t : zork = 0 := by rfl" refused
    s" not converted: t: a name that is no local and no constant (identifier zork) at 1:12" t= -> true }T
 T{ s" theorem t (h : 1 = 1) : 1 = 1 := by exact h.symm.symm" refused
    s" not converted: t: dot notation with several fields (identifier h.symm.symm) at 1:42" t= -> true }T
+T{ s" theorem t (h : Nat) : 1 = 1 := by exact h.bad" refused
+   s" not converted: t: dot notation Lean's rule places nowhere (identifier h.bad) at 1:40" t= -> true }T
 T{ s" theorem t (h : Nat) : 1 = 1 := by exact h.symm" refused
-   s" not converted: t: dot notation Lean's rule places nowhere (identifier h.symm) at 1:40" t= -> true }T
+   s" not converted: t: dot notation naming no constant of the type's namespace (identifier h.symm) at 1:40" t= -> true }T
+\ Dot notation Lean resolves by what the text and the data do not give.
+T{ s" theorem t (w : Wrap) : 1 = 1 := by exact w.foo" refused
+   s" not converted: t: dot notation on a structure with a parent (identifier w.foo) at 1:41" t= -> true }T
+T{ s" theorem t (o : Old) : 1 = 1 := by exact o.foo" refused
+   s" not converted: t: dot notation on a structure whose parents the data does not give (identifier o.foo) at 1:40" t= -> true }T
+T{ s" theorem t (c : Cls) : 1 = 1 := by exact c.op" refused
+   s" not converted: t: dot notation on a class's field (identifier c.op) at 1:40" t= -> true }T
+T{ s" theorem t (c : Cls) : 1 = 1 := by exact c.1" refused
+   s" not converted: t: dot notation on a class's field (Lean.Parser.Term.proj) at 1:40" t= -> true }T
+T{ s" theorem t (s : Shy) : 1 = 1 := by exact s.op" refused
+   s" not converted: t: dot notation on a type the elaboration data does not describe (identifier s.op) at 1:40" t= -> true }T
+T{ s" theorem t (s : Shy) : 1 = 1 := by exact s.1" refused
+   s" not converted: t: dot notation on a type the elaboration data does not describe (Lean.Parser.Term.proj) at 1:40" t= -> true }T
+T{ s" theorem t (p : Nat × Nat) : 1 = 1 := by exact p.3" refused
+   s" not converted: t: dot notation .N on no field of a structure (Lean.Parser.Term.proj) at 1:46" t= -> true }T
+T{ s" theorem LE.le.zz (h : 1 ≤ 1) : 1 = 1 := by exact h.zz" refused
+   s" not converted: LE.le.zz: dot notation naming the theorem itself (identifier h.zz) at 1:49" t= -> true }T
+\ A term whose type the text does not show: a local applied, an
+\ application of another count, a function that is no name, a type not
+\ written; several fields.
+T{ s" theorem t (p : Nat × Nat) : 1 = 1 := by exact (p 1).1" refused
+   s" not converted: t: dot notation on a term whose type the text does not show (Lean.Parser.Term.proj) at 1:46" t= -> true }T
+T{ s" theorem t (a : Nat) : 1 = 1 := by exact (Prod.mk a).1" refused
+   s" not converted: t: dot notation on a term whose type the text does not show (Lean.Parser.Term.proj) at 1:40" t= -> true }T
+T{ s" theorem t : 1 = 1 := by exact ((fun x => x) 1).1" refused
+   s" not converted: t: dot notation on a term whose type the text does not show (Lean.Parser.Term.proj) at 1:30" t= -> true }T
+T{ s" theorem t (p) : 1 = 1 := by exact (p).1" refused
+   s" not converted: t: dot notation on a term whose type the text does not show (Lean.Parser.Term.proj) at 1:34" t= -> true }T
+T{ s" theorem t (p : Nat × Nat) : 1 = 1 := by exact (p).swap.fst" refused
+   s" not converted: t: dot notation with several fields (Lean.Parser.Term.proj) at 1:46" t= -> true }T
 T{ s" theorem t (h : 1 ≤ 1) : 1 = 1 := by exact h.far" refused
    s" not converted: t: dot notation placing past the arguments (identifier h.far) at 1:42" t= -> true }T
 T{ s" theorem t (h) : 1 = 1 := by exact h.symm" refused
@@ -310,6 +375,28 @@ T{ s" theorem t (a : Nat) : Odd a = 0 := by rfl" conv
 T{ s" theorem t (l : List Nat) (m : (List Nat)) : l.length = m.length := by rfl" conv
    s" theorem t Nat List explicit: l Nat List explicit: m l List.length m List.length = := by by-rfl end t"
    t= -> true }T
+\ Lean's resolveLValAux (convert/dot.fs): .k the projection of field k;
+\ .f a field of the structure itself, else the constant C.f (by
+\ resolveGlobalName outside the namespace: Prod.swap, not Foo.Prod.swap).
+T{ s" theorem t (p : Nat × Nat) (h : p = p ∧ p = p) : p.1 = p.snd ∧ h.1 = h.left := by rfl" conv
+   s" theorem t Nat Nat Prod explicit: p p p = p p = ∧ explicit: h p Prod.fst p Prod.snd = h And.left h And.left = ∧ := by by-rfl end t"
+   t= -> true }T
+T{ s" namespace Foo theorem t (p : Nat × Nat) : p.swap = p := by rfl end Foo" conv
+   s" namespace Foo theorem t Nat Nat Prod explicit: p p Prod.swap p = := by by-rfl end t end Foo"
+   t= -> true }T
+\ The term's type: a parenthesis, an ascription, a constant, a saturated
+\ application, dot notation, an application whose function is e.f.
+T{ s" theorem t (a b : Nat) (p) (q : Nat × Nat) (h : a ≤ b) (k : b ≤ b) : (Prod.mk a b).1 = Pair.it.2 ∧ (p : Nat × Nat).1 = q.swap.1 := by exact ((h).trans k).trans k" conv
+   s" theorem t Nat explicit: a Nat explicit: b _ explicit: p Nat Nat Prod explicit: q a b ≤ explicit: h b b ≤ explicit: k a b Prod.mk Prod.fst Pair.it Prod.snd = ' p Nat Nat Prod : Prod.fst q Prod.swap Prod.fst = ∧ := by h k LE.le.trans k LE.le.trans by-exact end t"
+   t= -> true }T
+\ (e :): e's type (its writing stops: LeanForth has no ascription
+\ without a type).
+T{ s" theorem t (p : Nat × Nat) : (p :).1 = (p).1 := by rfl" why
+   s" not converted: t: a part missing (identifier p) at 1:29" t= -> true }T
+\ A field of a structure with a parent (Lean's findField? goes on
+\ through it) or data that does not say: a field of its own still found.
+T{ s" theorem t (w : Wrap) (o : Old) : w.val = o.val := by rfl" conv
+   s" theorem t Wrap explicit: w Old explicit: o w Wrap.val o Old.val = := by by-rfl end t" t= -> true }T
 \ intro of _; a universe named twice, declared once.
 T{ s" theorem t {α : Sort u} {β : Sort u} : 1 = 1 := by intro _; intro x _" conv
    s" theorem t universe u u Sort implicit: α u Sort implicit: β 1 1 = := by by-intro: _ by-intro[ x _ ] end t"
@@ -323,7 +410,7 @@ T{ s" theorem t : 1 = 1 := by have q := Nat.sub_eq_of_eq_add; exact q.symm" refu
 \ A library whose answers disagree: a field the dot rule places but no
 \ constant; a constant with no binder count for @.
 T{ s" theorem t (h : 1 ≤ 1) : 1 = 1 := by exact h.ghost" refused
-   s" not converted: t: a name that is no constant (identifier h.ghost) at 1:42" t= -> true }T
+   s" not converted: t: dot notation naming no constant of the type's namespace (identifier h.ghost) at 1:42" t= -> true }T
 T{ s" theorem t : 1 = 1 := by exact @Half 1" refused
    s" not converted: t: a name that is no constant (identifier Half) at 1:31" t= -> true }T
 T{ s" theorem t : 1 = 1 := by obtain ⟨x⟩ : 1 = 1" refused
@@ -402,6 +489,18 @@ T{ s" theorem t (a b : Bool) : (a && b) = (b || !a) := by rfl" shown
    s" theorem t Bool explicit: a Bool explicit: b a b Bool.and b a Bool.not Bool.or = " t= -> true }T
 T{ s" theorem t (l : List Nat) (a b : Nat) : l[a]! = l[b]! := by rfl" shown
    s" theorem t Nat List explicit: l Nat explicit: a Nat explicit: b l a GetElem?.getElem! l b GetElem?.getElem! = " t= -> true }T
+T{ s" theorem t (l : List Nat) : l[0]? = l[1]? := by rfl" shown
+   s" theorem t Nat List explicit: l l 0 GetElem?.getElem? l 1 GetElem?.getElem? = " t= -> true }T
+\ [a, b], [], a trailing comma, #[a]: Lean's list macro.
+T{ s" theorem t (a : Nat) : [a, 1] = [] ++ [a,] ∧ #[a] = #[] := by rfl" shown
+   s" theorem t Nat explicit: a a 1 List.nil List.cons List.cons List.nil a List.nil List.cons HAppend.hAppend = a List.nil List.cons List.toArray List.nil List.toArray = ∧ " t= -> true }T
+\ 32 elements: 63 elements and commas, Lean's own expansion; 33: %[ .. ].
+create list-text 200 chars allot   variable list#
+: list+ ( c-addr u -- ) tuck list-text list# @ + swap move list# +! ;
+: ones ( n -- c-addr u ) 0 list# ! s" theorem t : [1" list+ 1 ?do s" ,1" list+ loop
+  s" ] = [] := by rfl" list+ list-text list# @ ;
+T{ 32 ones shown s" 1 List.nil" search nip nip -> true }T
+T{ 33 ones why s" not converted: t: a list of 64 elements and commas or more (null) at 1:13" t= -> true }T
 T{ s" theorem t (a b : Nat) : (if a = b then a else b) = (if b = a then b else a) := by rfl" shown
    s" theorem t Nat explicit: a Nat explicit: b a b = a b ite b a = b a ite = " t= -> true }T
 \ Tactics: t1 <;> t2, simp's *, by_cases h : p (h bound after it; with

@@ -69,7 +69,11 @@ constant applied (Init/Notation.lean, Init/Core.lean, Init/GetElem.lean):
 `HOr.hOr` `HXor.hXor` `HShiftLeft.hShiftLeft` `HShiftRight.hShiftRight`,
 `α ⊕ β` as `Sum`, `-a` as `Neg.neg`, `&&` `||`
 `!` as `Bool.and` `Bool.or` `Bool.not` (Lean's aliases `and`, `or`, `not`),
-`l[i]!` as `GetElem?.getElem!`, `if c then t else e` as `c t e ite`. The
+`l[i]!` and `l[i]?` as `GetElem?.getElem!` and `GetElem?.getElem?`,
+`if c then t else e` as `c t e ite`; the list
+`[a, b]` as Lean's macro expands it, `a b List.nil List.cons List.cons`
+(a list of 64 elements and commas or more stops: Lean then binds halves
+with `let`), and `#[a, b]` as that list's `List.toArray` (batch 1e). The
 tactics `t1 <;> t2`, `simp [*]` (`'*`), `by_cases h : p` (`p by-cases: h`)
 and `unfold f g at h` (`by-unfold[ ' f ' g ] at[ h ]`) have their LeanForth
 words. Where Lean's macro elaborates through `binop%`, `unop%` or
@@ -90,9 +94,24 @@ namespace or an `open` stops ("a short name found through a namespace
 (protection unknown)"), and no alias is found.
 A theorem's universes are written in Lean's order (`sortDeclLevelParams`):
 the file's `universe` names in scope that it uses, in their order, then its
-own `.{u, v}`, then the rest by name. Dot notation on a
-local (`h.symm`) is placed as Lean's `addLValArg` places it, from the type the
-text gives the local.
+own `.{u, v}`, then the rest by name. Dot notation (`h.symm`, `h.1`,
+`(xs.push x).size`, `Nat.pos_iff_ne_zero.2 h`; `src/convert/dot.fs`, since
+batch 1e) is resolved as Lean's `elabAppLValsAux` resolves it: the constant
+`C` heading the term's type (a local's type as the text writes it or its
+`have`'s value, a constant or dot notation applied to exactly its explicit
+arguments, a parenthesis, an ascription's type), then for `.k` the
+projection of `C`'s field `k`, for `.f` `C`'s own field `f`, else the
+constant `C.f` found by `resolveGlobalName` outside every namespace; the term
+goes at the place of the first explicit binder of type `C` (`addLValArg`).
+The fields come from the elaboration data's projection records; whether a
+structure has a parent, whose fields Lean's `findField?` also searches, from
+format 4.5's subobject tags. The theorem stops where Lean would need more: a
+type the text does not show (`(f x).1` for a local `f`, a `fun`, a type
+that is a variable), a class's field, a field that is not the structure's
+own when the structure has a parent (or the data, older than 4.5, does not
+say), the theorem itself (Lean's local recursive call), no constant `C.f`
+(Lean then unfolds `C` or searches its parents), and, without elaboration
+data, any structure-like type (one constructor, no indices, not recursive).
 
 The commands are read as Lean elaborates them (`src/convert/command.fs`):
 
@@ -166,8 +185,8 @@ no row (`decide`, `omega`, `calc`, `match`, `show`, `cases`, term-mode proofs,
 `fun _ =>`, a `fun` binder that is a pattern such as `fun ⟨a, b⟩ =>`); with
 data older than format 4.5, a name Lean finds only through an alias (`export`)
 or decides by a `protected` mark; a short name two namespaces hold, which Lean
-decides by the expected type; dot notation on a local whose type the text does not
-write; an argument left out that has a default (`optParam`, `autoParam`); an
+decides by the expected type; dot notation on a term whose type the text does not
+show, and the other dot notation stops above; an argument left out that has a default (`optParam`, `autoParam`); an
 option such as `(config := ...)`; the modifiers and `X in` commands above.
 
 ## Exit status

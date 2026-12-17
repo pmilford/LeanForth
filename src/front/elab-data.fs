@@ -162,10 +162,11 @@
 \ (elab-tag-protected, Lean's isProtected; of any declaration) and
 \ subobject (elab-tag-subobject: the projection of a parent's field toB,
 \ which Lean's findField? follows; of a declaration that is no type,
-\ error 14); in an older format both are malformed. elab-read-stage ( -- stage ) is the stage the
-\ data was read against; elab-natural? ( index -- flag ) whether a value is
-\ a natural number of any size (its digits only); elab-natural= ( index
-\ c-addr u -- flag ) whether it is one, its digits c-addr u.
+\ error 14); in an older format both are malformed. elab-read-stage
+\ ( -- stage ) is the stage the data was read against; elab-natural?
+\ ( index -- flag ) whether a value is a natural number of any size (its
+\ digits only); elab-natural= ( index c-addr u -- flag ) whether it is
+\ one, its digits c-addr u.
 \
 \ Example (the export read but not sealed, its manifest checked):
 \   create lib /stage allot   12 lib stage-init drop
@@ -225,7 +226,7 @@ require ./data-file.fs
 8 constant elab-tag-defeq           \ Lean's @[defeq] (defeqAttr; format 4)
 9 constant elab-tag-coe-decl        \ Lean's @[coe_decl] (coeDeclAttr; format 4.4)
 10 constant elab-tag-protected      \ Lean's protected (isProtected; format 4.5)
-11 constant elab-tag-subobject      \ a subobject field's projection (subobject?; format 4.5)
+11 constant elab-tag-subobject      \ a parent field's projection (subobject?; format 4.5)
 28 constant elab-kinds-most         \ kinds with those other files add
 \ Why a value of the instance tree is no instance record.
 0 constant elab-erased   1 constant elab-not-exported

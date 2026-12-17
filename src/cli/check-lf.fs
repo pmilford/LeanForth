@@ -202,7 +202,7 @@ end-structure
   lfc-elab-bound elab-bind!  lfc lfc-elab-file 2@ ck-stage lfc-export-sha
   ok-then? if elab-read else nip nip nip elab-unhashed then ;
 : lfc-elab-step ( -- outcome )
-  lfc lfc-elab-file @ 0= if outcome-ok exit then
+  lfc lfc-elab-file @ 0= if elab-reset outcome-ok exit then \ none: an earlier run's gone
   lfc-elab-read dup ok? 0= lfc lfc-elab-failed ! ;
 \ The lemmas the default simp set leaves out (--simp-hide; front/simp/
 \ hidden.fs), named against the data just read; refused, nothing runs.

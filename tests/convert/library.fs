@@ -154,6 +154,34 @@ s" theorem BK.expl : n + 0 = n := by rfl" 2constant bk-expl
 T{ bk-expl false bk-to s" implicit: n" has -> 0 true }T
 T{ bk-expl true bk-to s" explicit: n" has -> 0 true }T
 T{ s" theorem BK.impl : n + 0 = n := by rfl" true bk-to s" implicit: n" has -> 0 true }T
+\ Dot notation by the projection records (cli/convert-stored.fs's
+\ cv-proj) on the whnf slice: with its format-3.2 data (no parents
+\ known), with format 4.5's, without data (a structure-like type not
+\ described; Nat, recursive, surely no structure).
+: dot-to ( c-addr u d-addr d-u -- code ) \ no data for d-u = 0
+  2>r put set-options s" tests/front/whnf-slice.ndjson" cli-state opt-env 2!
+  2r> dup if cli-state opt-elab 2! else 2drop then lf-file cli-state opt-out 2!
+  ['] cli-convert-run quiet ;
+s" tests/front/whnf-slice.elab.ndjson" 2constant old-data
+s" tests/front/name-data/good.elab.ndjson" 2constant new-data
+s" theorem t (h : 1 = 1 ∧ 2 = 2) : 2 = 2 := by exact h.2" 2constant and-2
+s" theorem t (h : 1 = 1 ∧ 2 = 2) : 1 = 1 := by exact h.foo" 2constant and-foo
+T{ and-2 old-data dot-to s" h And.right by-exact" has -> 0 true }T
+T{ s" theorem t (h : 1 = 1 ∧ 2 = 2) (i : Fin 3) : i.1 = i.val := by exact h.left" old-data dot-to
+   s" i Fin.val i Fin.val =" has s" h And.left by-exact" has -> 0 true true }T
+T{ and-foo old-data dot-to s" whose parents the data does not give (identifier h.foo)" has -> 2 true }T
+T{ and-foo new-data dot-to s" naming no constant of the type's namespace" has -> 2 true }T
+T{ s" theorem t (i : Fin 3) : 1 = 1 := by exact i.foo" s" tests/front/name-data/parent.elab.ndjson"
+   dot-to s" on a structure with a parent" has -> 2 true }T
+T{ s" theorem t (l : LE Nat) : 1 = 1 := by exact l.le" old-data dot-to s" a class's field" has
+   -> 2 true }T
+T{ s" theorem t (h : 1 = 1 ∧ 2 = 2) : 1 = 1 := by exact h.3" old-data dot-to s" .N on no field" has
+   -> 2 true }T
+\ A run without data after runs with data: none read (the earlier run's
+\ data were once taken for this library's, its stage at the same place).
+T{ and-2 0 0 dot-to s" elaboration data does not describe" has -> 2 true }T
+T{ s" theorem t (n : Nat) : n.succ = n.succ := by rfl" 0 0 dot-to s" n Nat.succ n Nat.succ =" has
+   -> 0 true }T
 \ From a snapshot of the library in place of its export.
 s" convert-a.lfsnap" scratch-file 2constant snap-file
 T{ 20000000 ck-start slice true ck-load ok? -> true }T

@@ -58,6 +58,11 @@ defer cv-result ( c-addr u -- c-addr' u' true | false )
 defer cv-name-kind ( c-addr u -- kind )
 defer cv-aliases ( c-addr u -- )
 defer cv-write ( stx -- )
+\ Dot notation's rule and writer (convert/dot.fs): the function x.f calls
+\ for x of a type headed by C (kept; here C.f), and an application whose
+\ function is (e).f written (here a stop).
+defer cv-member ( c-addr u f-addr f-u -- n-addr n-u )
+defer cv-proj-call ( proj -- )
 name-table: cv-forms     \ a row per Lean form: its texts (convert/forms.fs)
 \ The rows' named actions: a writer (@NAME), an xt ( stx -- ), and a
 \ child's suffix (its one character), an xt ( stx child c-addr u -- stx ).
@@ -75,6 +80,7 @@ begin-structure /cv
   2 cells +field cv-ns                      \ the namespace the theorem's names resolve in
   /rn-env +field cv-hooks                   \ the resolver's hooks
   2 cells +field cv-full   \ the theorem's full name
+  2 cells +field cv-dot-type   field: cv-dot-v   \ dot notation's type head and term
   field: cv-stating         \ true while its statement is written
   field: cv-names-used  cv-names-most +field cv-names   \ names built while written
 end-structure
@@ -186,6 +192,7 @@ end-structure
 : cv-dot-at ( n -- n' ) dup if >r s" ." r> cv-put-at then ;
 : cv-join ( p-addr p-u t-addr t-u -- c-addr u ) \ P.T (T alone for an empty P)
   2swap 0 cv-put-at cv-dot-at cv-put-at cv-top swap ;
+:noname ( c-addr u f-addr f-u -- n-addr n-u ) cv-join cv-keep ; is cv-member
 : cv-const? ( c-addr u -- flag ) cv-arity dup if nip then ;
 : cv-dotted? ( c-addr u -- flag ) [char] . byte-scan nip 0<> ;
 \ Lean's resolveGlobalName (core/resolve-name.fs, the authoring words'
@@ -206,9 +213,9 @@ end-structure
   rn-ambiguous = if c" a name with several meanings" cv-stop-here then
   c" a name too long" cv-stop-here ;
 : cv-kept ( c-addr u -- c-addr' u' ) tuck 0 cv-put-at drop cv-top swap cv-keep ;
-: cv-resolve ( t-addr t-u -- c-addr u true | false )
-  cv cv-ns 2@ cv-env rn-resolve
-  ?dup if cv-unresolved else cv-kept true then ;
+: cv-resolve-in ( t-addr t-u p-addr p-u -- c-addr u true | false ) \ in namespace P
+  cv-env rn-resolve ?dup if cv-unresolved else cv-kept true then ;
+: cv-resolve ( t-addr t-u -- c-addr u true | false ) cv cv-ns 2@ cv-resolve-in ;
 : cv-unknown ( -- why ) c" a name that is no local and no constant" ;
 : cv-global ( t-addr t-u -- c-addr u ) cv-resolve 0= if cv-unknown cv-stop-here then ;
 
@@ -280,19 +287,22 @@ end-structure
 : cv-value-head ( i -- c-addr u true | false )
   cv-local-value cv-applied >r cv-constant-ident 0= if r> drop false exit then
   2dup cv-arity drop r> = if cv-result else 2drop false then ;
+: cv-local-head ( i -- c-addr u true | false ) \ as written, or by its value
+  dup cv-local-type ?dup if nip cv-type-head else cv-value-head then ;
 : cv-dot-head ( i -- c-addr u ) \ kept
-  dup cv-local-type ?dup if nip cv-type-head else cv-value-head then
-  0= if c" dot notation on a local whose type the text does not show" cv-stop-here then
-    cv-keep ;
-\ x.f with x local i in the frame: C.f for x's type's head C, x at the
-\ place of C.f's first explicit binder of type C.
+  cv-local-head 0= if c" dot notation on a local whose type the text does not show"
+  cv-stop-here then cv-keep ;
+\ v.f with v (a tree, or a local inverted) of a type headed by C, in the
+\ frame: the function F f names for C (cv-member), v at the place of F's
+\ first explicit binder of type C (Lean's addLValArg).
 : cv-one-field ( f-addr f-u -- f-addr f-u )
   2dup cv-dotted? if c" dot notation with several fields" cv-stop-here then ;
 : cv-placed ( k true | false -- at )
   0= if c" dot notation Lean's rule places nowhere" cv-stop-here then cv cv-from @ + ;
-: cv-dot ( f-addr f-u i -- )
-  >r cv-one-field r@ cv-dot-head 2dup 2>r 2swap cv-join cv-keep 2dup 2r> cv-self cv-placed
-  r> invert swap cv-insert cv-call ;
+: cv-member-call ( f-addr f-u v c-addr u -- )
+  cv cv-dot-type 2! cv cv-dot-v ! cv cv-dot-type 2@ 2swap cv-member
+  2dup cv cv-dot-type 2@ cv-self cv-placed cv cv-dot-v @ swap cv-insert cv-call ;
+: cv-dot ( f-addr f-u i -- ) >r cv-one-field r@ invert r> cv-dot-head cv-member-call ;
 : cv-local-call ( i -- ) cv-given if cv-local-name cv-unapplied else cv-local-ref then ;
 : cv-ident-call ( ident -- )
   dup cv cv-here ! cv-head-local
@@ -308,9 +318,11 @@ end-structure
 \ Lean.Parser.Term.app: the function, then its arguments.
 : cv-explicit-head ( explicit -- )
   1 stx-arg dup cv cv-here ! cv-text cv-global cv-keep cv-explicit-call ;
+:noname ( proj -- ) c" a form with no row" cv-stop ; is cv-proj-call
 : cv-app-head ( head -- )
   dup cv-ident? if cv-ident-call exit then
   dup s" Lean.Parser.Term.explicit" cv-kind? if cv-explicit-head exit then
+  dup s" Lean.Parser.Term.proj" cv-kind? if cv-proj-call exit then
   cv-write cv cv-from @ cv-rest$ ;
 : cv-app-in ( stx -- ) dup 1 stx-get ['] cv-push-arg cv-each 0 stx-arg cv-app-head ;
 : cv-app ( stx -- ) ['] cv-app-in cv-framed ;
