@@ -280,6 +280,9 @@ create arms
 0 arm| Nat explicit: a  a 3 <  a 5 < ↔ ¬ explicit: h  a 2 >
 0 arm| Nat Prop → explicit: P  0 P ¬ explicit: h  Nat explicit: a  a a ≤
 0 arm| Prop explicit: p  p Prop → explicit: q  p explicit: hh  hh q ∀ ¬ explicit: h  Nat explicit: a  a a ≤
+\ falseOrByContra: a goal with no Decidable instance (a Prop variable):
+\ Classical.byContradiction.
+0 arm| Prop explicit: p  Nat explicit: a  a 3 < explicit: h  5 a < explicit: h2  p
 \ splitDisjunction: a first case with no new fact is passed over.
 0 arm| Prop explicit: p  Nat explicit: a  a 3 <  a 2 <  ∨ explicit: h1  p p ∨ explicit: h2  a 5 <
 \ selectEquality, as x = 1 solved makes several equalities at once: the

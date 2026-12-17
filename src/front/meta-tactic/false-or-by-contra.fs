@@ -33,7 +33,8 @@ require ./by-cases.fs
 : fbc-intro1 ( goal -- goal' ) 0 1 lf-goal-intro-names drop ;
 : fbc-intro1p ( goal -- goal' ) ['] fbc-intro1 lf-tr-default lf-meta-at ;
 : fbc-one ( goals -- goal|0 )
-  dup run-count dup 0= if 2drop 0 exit then 1 <> if outcome-invalid lf-must then 0 run@ ;
+  dup run-count dup 0= if 2drop 0 exit then
+  1 <> if outcome-invalid lf-must then 0 run@ ;
 : lf-mk-by-contra-dec ( p -- e )
   s" Decidable.byContradiction" lf-mk-const0 over lf-mk-app swap lf-mk-decidable
   lf-synth-instance! lf-mk-app ;

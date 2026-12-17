@@ -477,6 +477,11 @@
    "blocks": 220,
    "never_run": 0
   },
+  "src/front/meta-tactic/false-or-by-contra.fs": {
+   "blocks": 44,
+   "never_run": 2,
+   "reason": "unreachable: new file (batch O1, by-omega). fbc-one's two refusals, no goal (false-or-by-contra.fs:36) and more than one (false-or-by-contra.fs:37): applying byContradiction to the goal leaves exactly one goal, its hypothesis' (Lean's falseOrByContra panics 'expected one subgoal' otherwise)."
+  },
   "src/front/meta-tactic/goal.fs": {
    "blocks": 187,
    "never_run": 0
@@ -504,6 +509,26 @@
    "blocks": 360,
    "never_run": 30,
    "reason": "new file (plan FE1c, branch fe1c-3, 2026-11-13; measured over make test-front): never run are the failures of making a constant (a name the context lacks, a level store without zero, a reference or term refused), a literal or sum beyond a cell, an evaluation stack refused, the offset layer codes for an Add.add or HAdd.hAdd whose instance comparison fails for room, and the forms of Lean's evalNat left unported (division, modulo, power, Sub and HSub through Add's path)"
+  },
+  "src/front/omega/facts.fs": {
+   "blocks": 142,
+   "never_run": 1,
+   "reason": "unreachable: new file (batch O1, by-omega). facts.fs:52 not-pi's second refusal: the pi under a negation is a proposition, so with a propositional domain its body is one too (Sort (imax 0 v) is Prop only for v = 0); a pi over a proof's open body is a Prop to lf-is-prop! as to Lean's isProp (the arm table's row)."
+  },
+  "src/front/omega/linear.fs": {
+   "blocks": 539,
+   "never_run": 7,
+   "reason": "unreachable: new file (batch O1, by-omega). an-abs (linear.fs:265, linear.fs:266) with ins-app1, its helper (linear.fs:264), and an-two (linear.fs:307, linear.fs:308, linear.fs:309): analyzeAtom's natAbs and min/max arms run only with splitNatAbs or splitMinMax off (Frontend.lean), and by-omega takes omega's default options, which rewrite natAbs, min and max first, until batch O2 ports the configuration (Lean's own branches are dead under the defaults too; review omega-1 L5). linear.fs:392 rw-rhs's refusal: every rewrite row's lemma is an equation, so the rewrite's type is an Eq (Lean's mkEqTrans would panic)."
+  },
+  "src/front/omega/omega.fs": {
+   "blocks": 55,
+   "never_run": 1,
+   "reason": "unreachable: new file (batch O1, by-omega). omega.fs:54 split-q's refusal: only Or facts enter the disjunctions (facts.fs's fact-or), so the head's type is an Or."
+  },
+  "src/front/omega/problem.fs": {
+   "blocks": 227,
+   "never_run": 2,
+   "reason": "unreachable: new file (batch O1, by-omega). problem.fs:131 pb-easy's missing constraint: the equality solved is a key of the constraints by construction (Lean's solveEasyEquality: '| _ => p -- unreachable'). problem.fs:195 pb-fm's stop when no variable is left: elimination runs on a problem with constraints, each tidied to a nonzero coefficient, so some variable has data (Lean reads data[0]! of an empty array there)."
   },
   "src/front/prop-quick.fs": {
    "blocks": 244,
