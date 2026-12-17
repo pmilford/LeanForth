@@ -32,9 +32,30 @@ do yet.
 | `subnat_zero.lf` | `Fin.subNat_zero`, Init/Data/Fin/Lemmas.lean:828 | 2: `ext`, `simp` | accepted (prover batch B) |
 | `iff_symm_cases.lf` | the statement of `Iff.symm`, Init/Core.lean:1059 (proof a term), proved by `cases h with \| intro mp mpr => exact Iff.intro mpr mp` | 2 | accepted (prover batch B) |
 | `reverse_reverse_eq.lf` | `BitVec.reverse_reverse_eq`, Init/Data/BitVec/Lemmas.lean:6228 | 2: `ext k hk` (BitVec's eq_of_getElem_eq, two names), `rw` of three rules | accepted (prover batch B) |
+| `getelem_take.lf` | `List.getElem?_take`, Init/Data/List/Nat/TakeDrop.lean:68 | 3: `split`, `next h => exact ..` twice | accepted (prover batch C, 2026-12-17); type and term equal to Lean's |
+| `mul_nonneg.lf` | `Lean.Grind.Linarith.Poly.mul_Nonneg`, Init/Grind/Module/NatModuleNorm.lean:143 | 5: `simp [mul]`, `intro h`, `split`, `next => constructor`, `next => simp [.., *]` | accepted (prover batch C); type, term and helper theorems equal to Lean's |
+| `filter_cons.lf` | `List.filter_cons`, Init/Data/List/Lemmas.lean:1267 | 1: `split <;> simp [*]` | accepted (prover batch C); type and term equal to Lean's |
+| `countp_replicate.lf` | `List.countP_replicate`, Init/Data/List/Count.lean:124 | 2: `simp only [..]`, `split <;> simp` | accepted (prover batch C); type and term equal to Lean's |
+| `insert_zero.lf` | `List.getElem?_insert_zero`, Init/Data/List/Lemmas.lean:3583 | 2: `simp only [List.insert_eq]`, `split <;> simp` | accepted (prover batch C); type and term equal to Lean's |
+| `insert_succ.lf` | `List.getElem?_insert_succ`, Init/Data/List/Lemmas.lean:3588 | 2: `simp only [List.insert_eq]`, `split <;> simp` | accepted (prover batch C); type and term equal to Lean's |
 
 Each wrong twin is refused by both (exit 4 here, exit 1 from Lean), with
 the same message.
+
+**Prover batch C** (2026-12-17): six Init proofs that use `split` on an
+if-then-else (`by-split`; the last six rows). Their comparison with pinned
+Lean (the harness's compare on these six alone): all six K, node for node;
+each wrong twin is refused by both: getelem_take 222 (the cases' proofs
+swapped: "Application type mismatch"), mul_nonneg 672 (a second `split`
+where no if-then-else is left: split's own error), filter_cons,
+insert_zero and insert_succ 500 ("`simp` made no progress"),
+countp_replicate 89 (unsolved goals). Init proofs tried and not
+translated: Nat.compare_eq_ite_le and Int.compare_eq_ite_le (split
+right, then simp [Nat.le_of_lt hlt, ..] stops: 99), List.getElem?_dropLast
+(rw's side goals: 99), Array.size_swapAt! (139), ByteArray.getElem!_set!
+and BitVec.getLsbD_eq_getElem?_getD (their statements: 117),
+Array.size_replace and Array.eraseP_replicate (simp only before the
+split: 99); each stops at a step other than split.
 
 **Prover batch B** (2026-12-17): six texts for the batch's words,
 `by-ext` and `by-ext[ x .. ]`, `rw`'s side goals and `cases` on an `Iff`

@@ -278,7 +278,7 @@ reason = "reduceStep's beta skipped: (fun y => a + y) 0 kept, where Nat.add_zero
 [[fault]]
 id = "sf4-unfold-mode-reduces"
 file = "src/front/simp/main.fs"
-old = '''  sm-unfolding? if drop sm-fold-lit exit then'''
+old = '''  sm-neutral? if drop sm-fold-lit exit then'''
 new = ''''''
 test = "$GFORTH tests/front/tactics/unfold/test.fs"
 reason = "Meta.unfold's run (Simp.neutralConfig: beta, proj, iota and zeta off) reduces as dsimp does: (Nat.zero, ..).1 reduced where it is refused"

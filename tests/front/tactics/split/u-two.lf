@@ -1,0 +1,8 @@
+\ Not supported yet (99): several locations; Lean's error "Specifying
+\ multiple targets" (split-wrong.lean's u_two) is not ported yet.
+theorem u_two
+  Prop explicit: p  p Decidable instance: inst  Nat explicit: a  p a a ite a = explicit: h
+  p a a ite a =
+:= by
+  by-split at[ h ⊢ ]
+end u_two

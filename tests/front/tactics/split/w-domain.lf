@@ -1,0 +1,9 @@
+\ Wrong twin: the if-then-else in a ∀'s domain is found, but simp rewrites
+\ neither case's target (it does not rewrite a binder's type): split's
+\ error, all undone.
+theorem w_domain
+  Prop explicit: p  p Decidable instance: inst
+  p Nat Nat ite explicit: x  ' x ' x = ∀
+:= by
+  by-split
+end w_domain

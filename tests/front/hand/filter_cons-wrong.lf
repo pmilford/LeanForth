@@ -1,0 +1,9 @@
+\ The wrong twin (prover batch C) of filter_cons.lf: simp without the hypothesis split made, so neither case's if-then-else is decided.
+theorem hand_filter_cons_wrong
+  universe u_1
+  u_1 Type implicit: α
+  α implicit: x  α List implicit: xs  α Bool → implicit: p
+  ' p x xs List.cons List.filter  x p Bool.true =  x ' p xs List.filter List.cons  ' p xs List.filter  ite  =
+:= by
+  by-split <;> by-simp
+end hand_filter_cons_wrong

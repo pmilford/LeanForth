@@ -1,0 +1,92 @@
+\ split on an if-then-else (tactics/split.fs, prover batch C): the goal's
+\ first if-then-else (findSplit?: explicit arguments, the innermost of a
+\ condition) split by cases into isTrue (h : c) and isFalse (h : ¬c), each
+\ target simplified with h (simpIfTarget; the discharger takes h, or
+\ not_not_intro h for ¬¬c); at a hypothesis, the hypothesis simplified.
+\ Lean's twins in split.lean.
+\ Lean: theorem sp_ite (p : Prop) [Decidable p] (a b : Nat) (ha : p → a = 1)
+\           (hb : b = 1) : (if p then a else b) = 1 := by
+\         split
+\         next h => exact ha h
+\         next h => exact hb
+theorem sp_ite
+  Prop explicit: p  p Decidable instance: inst  Nat explicit: a  Nat explicit: b
+  p a 1 = → explicit: ha  b 1 = explicit: hb
+  p a b ite 1 =
+:= by
+  by-split
+  by-next h =>  ' ha ' h $ by-exact  by-end
+  by-next h =>  ' hb by-exact  by-end
+end sp_ite
+\ Lean: theorem sp_dite (p : Prop) [Decidable p] (f : p → Nat) (b : Nat)
+\           (hf : ∀ h, f h = 1) (hb : b = 1) : (if h : p then f h else b) = 1 := by
+\         split
+\         next h => exact hf h
+\         next => exact hb
+theorem sp_dite
+  Prop explicit: p  p Decidable instance: inst  p Nat → explicit: f  Nat explicit: b
+  p explicit: h  ' f ' h $ 1 = ∀ explicit: hf  b 1 = explicit: hb
+  p  p explicit: h ' f ' h $ fun  p ¬ explicit: h b fun  dite  1 =
+:= by
+  by-split
+  by-next h =>  ' hf ' h $ by-exact  by-end
+  by-next =>  ' hb by-exact  by-end
+end sp_dite
+\ The condition's own if-then-else first (go repeats in the condition):
+\ n = 0 splits before (if n = 0 then m else n) = 0; with h : ¬n = 0 the
+\ outer condition is decided too.
+\ Lean: theorem sp_nested (n m : Nat) :
+\           (if (if n = 0 then m else n) = 0 then 1 else 1) = 1 := by
+\         split
+\         next h => split <;> rfl
+\         next h => rfl
+theorem sp_nested
+  Nat explicit: n  Nat explicit: m
+  n 0 = m n ite 0 = 1 1 ite 1 =
+:= by
+  by-split
+  by-next h =>  by-split <;> by-rfl  by-end
+  by-next h =>  by-rfl  by-end
+end sp_nested
+\ ¬¬c discharged by h : c (not_not_intro): after splitting q, the second
+\ if-then-else's condition ¬q is decided by h.
+\ Lean: theorem sp_notnot (q : Prop) [Decidable q] (a b c d : Nat) (h1 : a + d = 1)
+\           (h2 : b + c = 1) : (if q then a else b) + (if ¬q then c else d) = 1 := by
+\         split
+\         next => exact h1
+\         next => exact h2
+theorem sp_notnot
+  Prop explicit: q  q Decidable instance: inst
+  Nat explicit: a  Nat explicit: b  Nat explicit: c  Nat explicit: d
+  a d + 1 = explicit: h1  b c + 1 = explicit: h2
+  q a b ite  q ¬ c d ite  +  1 =
+:= by
+  by-split
+  by-next =>  ' h1 by-exact  by-end
+  by-next =>  ' h2 by-exact  by-end
+end sp_notnot
+\ at a hypothesis: h's if-then-else split, h simplified in each goal.
+\ Lean: theorem sp_at (p : Prop) [Decidable p] (a b : Nat) (hb : b = a)
+\           (h : (if p then a else b) = 1) : a = 1 := by
+\         split at h
+\         next => exact h
+\         next => rw [← hb]; exact h
+theorem sp_at
+  Prop explicit: p  p Decidable instance: inst  Nat explicit: a  Nat explicit: b
+  b a = explicit: hb  p a b ite 1 = explicit: h
+  a 1 =
+:= by
+  by-split at[ h ]
+  by-next =>  ' h by-exact  by-end
+  by-next =>  by-rw[ ' hb <- ]  ' h by-exact  by-end
+end sp_at
+\ The goals' tags (isTrue, isFalse) after the main goal's: `case`-free
+\ `<;>` and a goal named by its tag.
+\ Lean: theorem sp_then (p : Prop) [Decidable p] (a : Nat) : (if p then a else a) = a := by
+\         split <;> rfl
+theorem sp_then
+  Prop explicit: p  p Decidable instance: inst  Nat explicit: a
+  p a a ite a =
+:= by
+  by-split <;> by-rfl
+end sp_then

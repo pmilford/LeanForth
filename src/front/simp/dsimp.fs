@@ -72,7 +72,7 @@ lf-simp-continue lf-tf-continue <> or
   true dsp-d dup lf-tf-continue = if drop lf-tf-done then ;
 : dsp-not-visited ( e -- e' step )
   dup sm-literal? if dsp-literal exit then
-  dup sm-proof? if lf-tf-done else lf-tf-continue then ;
+  dup lf-is-proof! if lf-tf-done else lf-tf-continue then ;
 \ An annotation (mdata) node is not supported yet: the dsimprocs' ports
 \ read their operands without consumeMData (simp/simprocs/nat.fs).
 : dsp-pre ( e -- e' step )

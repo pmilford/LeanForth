@@ -1,0 +1,10 @@
+\ The wrong twin (prover batch C) of mul_nonneg.lf: the first case split again, where its target Poly.nil.NonnegCoeffs holds no if-then-else: split's own error.
+theorem hand_mul_nonneg_wrong
+  Lean.Grind.Linarith.Poly explicit: p  Nat explicit: k
+  p Lean.Grind.Linarith.Poly.NonnegCoeffs  p k Nat.cast Lean.Grind.Linarith.Poly.mul Lean.Grind.Linarith.Poly.NonnegCoeffs →
+:= by
+  by-simp[ ' Lean.Grind.Linarith.Poly.mul ]  by-intro: h
+  by-split
+  by-next =>  by-split  by-end
+  by-next =>  by-simp[ ' Lean.Grind.Linarith.Poly.mul'_Nonneg '* ]  by-end
+end hand_mul_nonneg_wrong

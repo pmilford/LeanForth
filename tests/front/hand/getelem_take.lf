@@ -1,0 +1,13 @@
+\ Lean 4.35.0's List.getElem?_take (Init/Data/List/Nat/TakeDrop.lean:68), translated by hand, tactic by
+\ tactic (prover batch C, split); the Lean text is getelem_take.lean beside this
+\ file, and README.md says how to run it.
+theorem hand_getelem_take
+  universe u_1
+  u_1 Type implicit: α
+  α List implicit: l  Nat implicit: i  Nat implicit: j
+  i l List.take j GetElem?.getElem?  j i <  l j GetElem?.getElem?  Option.none  ite  =
+:= by
+  by-split
+  by-next h =>  ' h List.getElem?_take_of_lt by-exact  by-end
+  by-next h =>  ' h Nat.le_of_not_lt List.getElem?_take_eq_none by-exact  by-end
+end hand_getelem_take

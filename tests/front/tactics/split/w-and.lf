@@ -1,0 +1,7 @@
+\ Wrong twin: a conjunction (Lean's mkCasesHint: "use the `cases` tactic").
+theorem w_and
+  Prop explicit: p  Prop explicit: q  p explicit: hp  q explicit: hq
+  p q ∧
+:= by
+  by-split
+end w_and

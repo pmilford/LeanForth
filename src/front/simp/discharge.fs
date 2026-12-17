@@ -124,6 +124,11 @@ require ./main.fs
 : lf-simp-discharge-default ( x type -- flag )
   lf-simp-walking? 0= if lf-unported then
   dis-stopped? if 2drop false else dis-deeper then ;
-' lf-simp-discharge-default is lf-simp-discharge
+\ The hook: the run's own discharger (main.fs's lf-simp-discharger, set by
+\ lf-simp-neutral-with: Methods.discharge? as mkMethods takes it, with no
+\ depth of its own), else the default.
+: dis-run ( x type -- flag )
+  lf-simp-discharger ?dup if execute else lf-simp-discharge-default then ;
+' dis-run is lf-simp-discharge
 
 base !   \ the BASE this file was loaded with

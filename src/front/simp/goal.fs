@@ -33,6 +33,12 @@
 \   unfoldLocalDecl does) asserted under fvar's user name with proof
 \   Eq.mp.{u} T T' h fvar, fvar cleared when nothing depends on it
 \   (tryClear) and the new hypothesis introduced (intro1P).
+\ - lf-goal-simp-step-local ( goal fvar T' h -- goal' ): simpLocalDecl's
+\   end (866-872) with mayCloseGoal false (split's, SplitIf.lean:297): the
+\   value of T' (applySimpResult, 807-822: Eq.mp with a proof, else fvar,
+\   @id T' fvar when T' is not the instantiated type T), then
+\   applySimpResultToLocalDeclCore (833-849): T' == fvar's type (Lean's
+\   localDecl.type, not instantiated) gives goal itself, else Core.
 \ - lf-goal-dsimp ( goal target? fvars -- goal' | 0 ): dsimpGoal (929-960)
 \   in goal's context (checkNotAssigned first): each hypothesis of fvars
 \   in order, its type T instantiated and dsimp'd (simp/dsimp.fs's
@@ -221,6 +227,15 @@ end-structure
   sg-local lf-goal-intro1-as drop ;
 : sg-local-run ( goal fvar T' h -- goal' )
   2swap sg sg-fvar ! sg sg-goal ! sg-fvar-mp sg-core ;
+\ simpLocalDecl's end: the value of T' for fvar, then Core unless T' is
+\ fvar's type.
+: sg-step-val ( T' h -- T' val' )
+  over >r 2>r sg-fvar@ dup lf-fvar-type lf-instantiate! 2r> sg-val r> swap ;
+: sg-step-run ( goal fvar T' h -- goal' )
+  2swap sg sg-fvar ! sg sg-goal ! sg-step-val
+  over sg-fvar@ lf-fvar-type lf-eqv! if 2drop sg-goal@ else sg-core then ;
+: lf-goal-simp-step-local ( goal fvar T' h -- goal' )
+  sg-frames ['] sg-step-run lf-with-record ;
 : lf-goal-simp-local ( goal fvar T' h -- goal' )
   dup lf-simp-none? if drop lf-goal-replace-local-decl-defeq exit then
   sg-frames ['] sg-local-run lf-with-record ;

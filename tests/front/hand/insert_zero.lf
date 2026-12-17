@@ -1,0 +1,12 @@
+\ Lean 4.35.0's List.getElem?_insert_zero (Init/Data/List/Lemmas.lean:3583), translated by hand, tactic by
+\ tactic (prover batch C, split); the Lean text is insert_zero.lean beside this
+\ file, and README.md says how to run it.
+theorem hand_insert_zero
+  universe u_1
+  u_1 Type implicit: α
+  α BEq instance: inst  α LawfulBEq instance: inst_1  α List implicit: l  α implicit: a
+  a l List.insert 0 GetElem?.getElem?  l a Membership.mem  l 0 GetElem?.getElem?  a Option.some  ite  =
+:= by
+  by-simp-only[ ' List.insert_eq ]
+  by-split <;> by-simp
+end hand_insert_zero

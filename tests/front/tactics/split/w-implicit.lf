@@ -1,0 +1,8 @@
+\ Wrong twin: the if-then-else only in Eq's implicit type argument, which
+\ findSplit? does not visit (its FunInfo: explicit arguments only).
+theorem w_implicit
+  Prop explicit: p  p Decidable instance: inst  p Nat Nat ite explicit: x
+  ' x ' x =
+:= by
+  by-split
+end w_implicit

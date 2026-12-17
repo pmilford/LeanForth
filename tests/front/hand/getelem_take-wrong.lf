@@ -1,0 +1,11 @@
+\ The wrong twin (prover batch C) of getelem_take.lf: the two cases' proofs swapped: the first gets h : j < i, which Nat.le_of_not_lt does not take.
+theorem hand_getelem_take_wrong
+  universe u_1
+  u_1 Type implicit: α
+  α List implicit: l  Nat implicit: i  Nat implicit: j
+  i l List.take j GetElem?.getElem?  j i <  l j GetElem?.getElem?  Option.none  ite  =
+:= by
+  by-split
+  by-next h =>  ' h Nat.le_of_not_lt List.getElem?_take_eq_none by-exact  by-end
+  by-next h =>  ' h List.getElem?_take_of_lt by-exact  by-end
+end hand_getelem_take_wrong

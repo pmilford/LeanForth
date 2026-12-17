@@ -1,0 +1,11 @@
+\ Lean 4.35.0's List.filter_cons (Init/Data/List/Lemmas.lean:1267), translated by hand, tactic by
+\ tactic (prover batch C, split); the Lean text is filter_cons.lean beside this
+\ file, and README.md says how to run it.
+theorem hand_filter_cons
+  universe u_1
+  u_1 Type implicit: α
+  α implicit: x  α List implicit: xs  α Bool → implicit: p
+  ' p x xs List.cons List.filter  x p Bool.true =  x ' p xs List.filter List.cons  ' p xs List.filter  ite  =
+:= by
+  by-split <;> by-simp[ '* ]
+end hand_filter_cons

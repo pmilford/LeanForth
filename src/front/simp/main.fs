@@ -17,6 +17,21 @@
 \   (whnf.fs's lf-reduce-matcher) and done, else continue; post done;
 \   reduceStep a metavariable head and foldRawNatLit alone; dsimp the
 \   identity (sm-dsimp). t must be in lf-simp-set-new's empty set.
+\ - lf-simp-neutral-with ( e xt -- e' h ): Simp.main of e with the methods
+\   of mkMethods #[] xt (Rewrite.lean:652; Main.lean:769, simp's call with
+\   a discharger): Simp.neutralConfig with dsimp := false and letToHave
+\   (SplitIf.lean:142-151, split's context; a let in e not supported
+\   yet), the set's theorems and congruence lemmas, no simprocs, pre
+\   rewritePre and post rewritePost (simpMatch is off: iota), dsimp the
+\   identity (dsimpImpl's cfg.dsimp), reduceStep as Meta.unfold's, and
+\   the discharger xt ( x type -- flag ) (lf-simp-discharger gives it,
+\   simp/discharge.fs's hook calls it). Lean's wellBehavedDischarge false
+\   opens a fresh cache at each binder: the results are the same, the
+\   steps may differ (near maxSteps only).
+\ - lf-goal-apply-simp-target ( goal target e' h -- goal' ):
+\   applySimpResultToTarget (Main.lean:788): a proof replaces the target
+\   (replaceTargetEq), a different term with none replaceTargetDefEq, else
+\   goal itself.
 \ - lf-simp-walking? ( -- flag ): whether a walk runs (lf-simp-nested's
 \   condition; simp/discharge.fs refuses a discharge outside one).
 \ - lf-with-simp-context ( i*x xt -- j*x ): withSimpContext (Types.lean:
@@ -147,6 +162,7 @@ begin-structure /sm
   field: sm-steps  field: sm-max
   field: sm-unfold   \ Meta.unfold's theorem record + 1 (lf-simp-unfold), else 0
   field: sm-lctx0    \ the locals when the run began (lctxInitIndices)
+  field: sm-dis      \ the run's own discharger (lf-simp-neutral-with), else 0
 end-structure
 /sm context-record: sm
 /memo context-record: sm-cache
@@ -171,6 +187,9 @@ end-structure
 : lf-simp-steps ( -- n ) sm sm-steps @ ;
 : sm-unfolding? ( -- flag ) sm sm-unfold @ 0<> ;
 synonym lf-simp-unfolding? sm-unfolding?   ( -- flag )
+: lf-simp-discharger ( -- xt|0 ) sm sm-dis @ ;
+\ Simp.neutralConfig's runs: Meta.unfold's and lf-simp-neutral-with's.
+: sm-neutral? ( -- flag ) sm-unfolding? lf-simp-discharger 0<> or ;
 : lf-simp-lctx-init ( -- n ) sm sm-lctx0 @ ;
 \ Simp.Config.contextual, true in simp_all's ConfigCtx (Init/MetaTypes.lean:
 \ 421): set for the runs of lf-with-simp-contextual's xt, false after.
@@ -321,7 +340,7 @@ lf-tag-let lf-tag-let-nondep 2 lf-tags constant sm-let-tags
   sm-zeta-check sm-unfold-or-fold ;
 : sm-reduce-step ( e -- e' )
   dup lf-meta-head dup lf-mvar? if drop lf-instantiate! exit then
-  sm-unfolding? if drop sm-fold-lit exit then
+  sm-neutral? if drop sm-fold-lit exit then
   lf-term-lam? if lf-meta-head-beta lf-must exit then sm-step-rest ;
 \ reduce (Main.lean:246): reduceStep until it gives its term back (==);
 \ more than sm-depth-max steps unsupported (Lean's maxRecDepth error,
@@ -347,7 +366,7 @@ defer lf-simp-dprocs ( e post? -- e' step )   ' lf-simp-no-dprocs is lf-simp-dpr
 \ Meta.unfold's run the term itself: its methods' dpre continues and its
 \ dpost is .done (Types.lean:427-428), so no step of dsimp changes a node.
 defer lf-simp-dsimp ( e -- e' )   ' lf-unported is lf-simp-dsimp
-: sm-dsimp ( a -- a' ) sm-unfolding? if exit then lf-simp-dsimp ;
+: sm-dsimp ( a -- a' ) sm-neutral? if exit then lf-simp-dsimp ;
 
 \ ---- simpAppUsingCongr (Types.lean:732): the head, then each argument.
 0 constant sm-way-simp   1 constant sm-way-inst   2 constant sm-way-dsimp
@@ -508,18 +527,16 @@ defer sm-loop-call ( e cont -- e frames xt )
   dup sm sm-unfold @ 1- lf-simp-try-theorem? 0= if false exit then
   rot drop sm-uf-reduced true ;
 : sm-uf-loop ( e -- ... ) sm-uf-pre if sm-finish else lf-simp-none sm-pre-continue then ;
+: sm-pre-procs ( e -- ... ) false lf-simp-procs sm-pre-stepped ;
 : sm-pre-match ( e -- ... )
-  sm-match? if lf-simp-none sm-again exit then
-  sm-match-check false lf-simp-procs sm-pre-stepped ;
+  sm-neutral? if sm-pre-procs exit then
+  sm-match? if lf-simp-none sm-again exit then sm-match-check sm-pre-procs ;
 : sm-loop ( e frames -- ... )
   drop sm-cached if sm-done exit then sm-count dup sm-push
   sm-unfolding? if sm-uf-loop exit then sm-pre if sm-again else sm-pre-match then ;
 :noname ( e cont -- e frames xt ) ['] sm-loop sm-call ; is sm-loop-call
-: sm-proof? ( e -- flag )
-  dup lf-meta-proof-quick lf-must dup lf-lb-undef =
-  if drop lf-infer! lf-is-prop! else nip lf-lb-true = then ;
 : sm-simp ( e frames -- ... )
-  drop dup sm-proof? if lf-simp-none sm-done exit then ['] frame-return sm-loop-call ;
+  drop dup lf-is-proof! if lf-simp-none sm-done exit then ['] frame-return sm-loop-call ;
 :noname ( e cont -- e frames xt ) ['] sm-simp sm-call ; is sm-simp-call
 :noname ( a -- a frames xt ) ['] sm-app-simped sm-simp-call ; is sm-simp-arg
 
@@ -531,9 +548,11 @@ defer lf-simp-parts-reset ( -- )
 ' noop is lf-simp-parts-reset
 : sm-cache-ready ( -- )
   1 2 sm-cache memo-ready lf-must ;
+: sm-counts ( max -- )
+  sm sm-max ! 0 sm sm-steps ! 0 sm sm-unfold ! 0 sm sm-dis ! ;
 : sm-ready ( max -- )
   sm-frames frame-busy? if lf-unported then
-  sm sm-max ! 0 sm sm-steps ! 0 sm sm-unfold ! lf-mctx-view lf-view-count sm sm-lctx0 !
+  sm-counts lf-mctx-view lf-view-count sm sm-lctx0 !
   sm-acts slab-clear sm-xs slab-clear sm-cache-ready
   lf-simp-rewrite-reset sm-frames frame-reset max-n sm-frames frame-budget drop ;
 : sm-root ( e frames cont -- e frames xt ) nip sm-simp-call ;
@@ -558,19 +577,23 @@ defer lf-simp-parts-reset ( -- )
 \ Meta.unfold: letToHave (a let in e: not supported yet), then the run
 \ with Simp.neutralConfig.
 : sm-let-node? ( node -- flag ) lf-term-tag@ lf-tag-let = ;
+: sm-no-let ( e -- e )
+  dup ['] sm-let-node? lf-term-holds-node? lf-must if lf-unported then ;
 : sm-unfold-main ( e -- e' h ) ['] sm-main lf-with-simp-neutral ;
 : lf-simp-unfold ( e t -- e' h )
-  over ['] sm-let-node? lf-term-holds-node? lf-must if lf-unported then
-  lf-simp-max-steps sm-ready 1+ sm sm-unfold ! sm-unfold-main ;
+  swap sm-no-let swap lf-simp-max-steps sm-ready 1+ sm sm-unfold ! sm-unfold-main ;
+: lf-simp-neutral-with ( e xt -- e' h )
+  swap sm-no-let swap lf-simp-max-steps sm-ready sm sm-dis ! sm-unfold-main ;
 
 \ ---- simpTargetCore (Main.lean:781) and applySimpResultToTarget.
 : sm-close ( goal h -- 0 )
   dup lf-simp-none? if drop s" True.intro" lf-mk-const0 else lf-mk-of-eq-true then
   lf-mvar-assign lf-must 0 ;
-: sm-target-done ( goal target e' h -- goal' | 0 )
-  over lf-meta-true? if nip nip sm-close exit then
+: lf-goal-apply-simp-target ( goal target e' h -- goal' )
   dup lf-simp-none? 0= if rot drop lf-goal-replace-target-eq exit then
   drop tuck lf-eqv! if drop else lf-goal-replace-target-defeq then ;
+: sm-target-done ( goal target e' h -- goal' | 0 )
+  over lf-meta-true? if nip nip sm-close exit then lf-goal-apply-simp-target ;
 : sm-target ( goal max -- goal' | 0 )
   >r dup lf-goal-type lf-instantiate! dup r> lf-simp sm-target-done ;
 : lf-goal-simp-target ( goal max -- goal' | 0 ) over ['] sm-target lf-with-goal ;

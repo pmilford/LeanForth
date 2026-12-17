@@ -2435,6 +2435,7 @@ too) takes none.
 | `by-funext[ NAME ... ]` | `( -- )` | parsing: names up to `]` as `by-intro[`, one at least (460) | read: a step; each name a hypothesis word (`_` a hidden one). Run: for each name, `apply funext`, then the name introduced | The same with the variables named; a goal that is no equation of functions: 380. | `funext x y` |
 | `by-ext` | `( -- )` | ordinary | read: a step. Run: Lean's `ext`: the main goal's equation extended by the `@[ext]` theorem of its type (the highest priority first, the theorem's conclusion matched first), every binder of each new goal introduced with a hidden name, again on each new goal to depth 100 | Turns `f = g` between functions into `f x = g x`, `p = q` between pairs into `p.1 = q.1` and `p.2 = q.2`, `p = q` between propositions into `p ↔ q`, and so on to the bottom; below the first level a goal no theorem extends stays as it is. Errors: 670 a goal that is no equation (Lean's "This extensionality tactic only applies to equalities, not"), 671 no theorem for the type ("No applicable extensionality theorem found for type", with Lean's note); elaboration data older than format 4.2 (no `ext` records): 93. Needs format-4.2 data. | `ext` |
 | `by-ext[ NAME ... ]` | `( -- )` | parsing: names up to `]` as `by-intro[` | read: a step; each name a hypothesis word (`_` a hidden one). Run: as `by-ext`, the names introduced in turn where the goal is a pi, the binders after the last name with hidden names | The same with the variables named: `by-ext[ x ]` on `f = g` between functions into pairs leaves `(f x).1 = (g x).1` and `(f x).2 = (g x).2` with `x` named. A name left over is ignored (Lean's linter only warns). The name `rfl` where it would be introduced: 99 (in Lean the pattern `rfl` substitutes; not supported yet). | `ext x y` |
+| `by-split` | `( -- )` | ordinary; `at[ h ]` or `at[ ⊢ ]` after it | read: a step. Run: Lean's `split` on an if-then-else: the target's first `ite` or `dite` (the explicit arguments, left to right, the innermost of a condition first) split by cases into goals `isTrue` (`h✝ : c`) and `isFalse` (`h✝ : ¬c`), each target simplified with `h✝` (Lean's `simpIfTarget`: `if c then t else e` becomes `t` or `e`); `at[ h ]` the same in `h`'s type, `h` simplified in each goal | Turns `(if p then a else b) = 1` into `a = 1` with `p` and `b = 1` with `¬p`. Errors: 672 no if-then-else in the target, or neither target changes (Lean's "Could not split an `if` or `match` expression in the goal", with mkCasesHint for a conjunction or pair and the trace hint); 673 none in `h`'s type ("... in the type `T` of `h`"). Not supported yet (99): a `match` (Lean's `splitMatch`), `at[ * ]`, several locations, the cases hint of a structure with fields. | `split`, `split at h` |
 | `by-infer-instance` | `( -- )` | ordinary | read: a step. Run: `by-exact` of `inferInstance`, its instance found by instance search | Closes a goal that is a class (`Decidable (a = b)`, `Subsingleton (Decidable p)`); none found: 125; the goal no class: 110; a search that meets an instance the export left out: 119 (not supported yet). The context's local instances of the class (a parameter or hypothesis of class type) are tried first, the newest first, as Lean. | `infer_instance` |
 | `by-generalize: NAME` | `( e -- )` (top: e) | parsing: one name after it, on its line; a trailing `at[ h ... ]` may follow | read: a step holding e; NAME a hypothesis word. Run: e's occurrences in the goal, and in the hypotheses of `at[ ]` (taken out and put back), replaced by a new variable NAME | Abstracts e into a variable; `at[ * ]` (prover batch A): every hypothesis that holds e (Lean's getLocalHyps, `32 by-generalize: x at[ * ]`, `tests/front/tactics/prover-a/more.lf`); a result that is not type correct or `_`: 99 (not supported yet). | `generalize e = NAME`, `... at h`, `... at *` |
 | `by-generalize-eq: HYP-NAME NAME` | `( e -- )` (top: e) | parsing: two names after it, on its line; a trailing `at[ h ... ]` may follow | read: as `by-generalize:`, HYP-NAME a hypothesis word too. Run: as `by-generalize:`, then HYP-NAME : e = NAME | The same, keeping the equation; errors as `by-generalize:`. | `generalize HYP-NAME : e = NAME` |
@@ -3556,6 +3557,24 @@ against pinned Lean's in `tests/front/tactics/prover-b/` (`check.py`):
 | mathematics | two functions $f, g : \mathbb{N} \to \mathbb{N} \times \mathbb{N}$ agree when both components agree at every $x$: $(\forall x,\ (f\,x)_1 = (g\,x)_1) \wedge (\forall x,\ (f\,x)_2 = (g\,x)_2) \Rightarrow f = g$ |
 | LeanForth | the statement `' f ' g =` (with `h1`, `h2`), proved by `by-ext[ x ]` (two goals: the first and the second component at `x`), then `' h1 ' x $ by-exact` and `' h2 ' x $ by-exact` |
 | Lean | `theorem ex_nested (f g : Nat → Nat × Nat) (h1 : ∀ x, (f x).1 = (g x).1) (h2 : ∀ x, (f x).2 = (g x).2) : f = g := by ext x; exact h1 x; exact h2 x` |
+
+`split` on an if-then-else (`by-split`, `by-split at[ h ]`, prover batch C)
+is `Elab/Tactic/Split.lean`'s `evalSplit` over `Meta/Tactic/SplitIf.lean`
+(`findSplit?`, `splitIfTarget?`, `splitIfLocalDecl?`, under Lean's default
+`backward.split`): the cases come from `byCasesDec` on the if-then-else's
+own `Decidable` instance, and each case's target is simplified by Lean's
+four lemmas `ite_eq_left`, `ite_eq_right`, `dite_eq_left`, `dite_eq_right`
+with the new hypothesis as the discharger
+(`src/front/meta-tactic/split.fs`); the terms are checked against pinned
+Lean's in `tests/front/tactics/split/` (`check.py`) and six Init proofs in
+`tests/front/hand/` (`getelem_take.lf` and five more). A `match` is not
+supported yet (99):
+
+| Form | Example |
+| --- | --- |
+| mathematics | for $p$ decidable and $a, b \in \mathbb{N}$ with $p \Rightarrow a = 1$ and $b = 1$: $(\text{if } p \text{ then } a \text{ else } b) = 1$ |
+| LeanForth | the statement `p a b ite 1 =` (with `ha`, `hb`), proved by `by-split`, then `by-next h =>  ' ha ' h $ by-exact  by-end` and `by-next h =>  ' hb by-exact  by-end` |
+| Lean | `theorem sp_ite (p : Prop) [Decidable p] (a b : Nat) (ha : p → a = 1) (hb : b = 1) : (if p then a else b) = 1 := by split; next h => exact ha h; next h => exact hb` |
 
 | Form | Example |
 | --- | --- |

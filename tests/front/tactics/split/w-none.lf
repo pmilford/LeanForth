@@ -1,0 +1,7 @@
+\ Wrong twin: no if-then-else in the goal (Lean: split's error, the trace hint).
+theorem w_none
+  Nat explicit: a
+  a a =
+:= by
+  by-split
+end w_none

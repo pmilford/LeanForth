@@ -1,0 +1,7 @@
+\ Wrong twin: True, structure-like with no fields (Lean's mkCasesHint: no
+\ hint, since True has no fields).
+theorem w_true
+  True
+:= by
+  by-split
+end w_true

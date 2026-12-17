@@ -26,6 +26,9 @@
 \   record of declaration d in no tree (origin .decl d, rfl its defeq
 \   tag), the theorem tryTheorem? is given directly (Meta.unfold's pre,
 \   simpMatchCore).
+\ - lf-simp-add-named ( c-addr u -- ): SimpTheorems.addConst (post, not
+\   inverted) of the constant of that name: lf-simp-add-decl of it
+\   (simp only's builtins, args.fs; split's set, meta-tactic/split.fs).
 \ - lf-simp-add-hyp-as ( h post o -- ): mkSimpTheoremCore of the proof
 \   h, a hypothesis or the term preprocess made of one (the caller's:
 \   simp/preprocess.fs), origin o (.stx, Elab/Tactic/Simp.lean:363, or
@@ -321,6 +324,8 @@ is sth-perm?
 : lf-simp-add-decl-as ( d post o -- )
   -rot sth-keys-rooted 2>r sth-decl-record 2r> sth-perm! sth-rule-keys sth-insert ;
 : lf-simp-add-decl ( d post -- ) over false lf-simp-decl-origin lf-simp-add-decl-as ;
+: lf-simp-add-named ( c-addr u -- )
+  lfa-intern lf-menv-find lf-must true lf-simp-add-decl ;
 : lf-simp-thm-of ( d -- t )
   dup false lf-simp-decl-origin swap false sth-decl-flags tuck sth sth-origin ! ;
 : sth-body ( type -- body ) 0 swap -1 ['] 2drop lf-forall-meta-telescope-reducing nip ;

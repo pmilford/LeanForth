@@ -44,7 +44,7 @@ reason = "Expr.ctorWeight: fvar and mvar swapped"
 [[fault]]
 id = "p4-reduce-skipped"
 file = "src/front/ac-lt.fs"
-old = ''': al-reduce ( e -- e' ) dup al-closed? if al-by-mode then ;'''
+old = ''': al-reduce ( e -- e' ) dup lf-closed! if al-by-mode then ;'''
 new = ''': al-reduce ( e -- e' ) ;'''
 test = "$GFORTH tests/front/ac-lt.fs"
 reason = "reduce (ACLt.lean): DiscrTree.reduce never applied, so a closed beta redex is ordered as an application"
@@ -52,7 +52,7 @@ reason = "reduce (ACLt.lean): DiscrTree.reduce never applied, so a closed beta r
 [[fault]]
 id = "p4-loose-reduced"
 file = "src/front/ac-lt.fs"
-old = ''': al-reduce ( e -- e' ) dup al-closed? if al-by-mode then ;'''
+old = ''': al-reduce ( e -- e' ) dup lf-closed! if al-by-mode then ;'''
 new = ''': al-reduce ( e -- e' ) al-by-mode ;'''
 test = "$GFORTH tests/front/ac-lt.fs"
 reason = "reduce (ACLt.lean): a term with loose bound variables reduced"

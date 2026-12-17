@@ -1,0 +1,123 @@
+# Planted faults of prover batch C (split: src/front/meta-tactic/split.fs, tactics/split.fs;
+# byCasesDec's goals in meta-tactic/by-cases.fs; isProof and hasLooseBVars in meta-must.fs),
+# read with faults.toml as one list (scripts/mutants.py).
+
+[[fault]]
+id = "prover-c-split-one-arg-skipped"
+file = "src/front/meta-tactic/split.fs"
+old = '''  >r swap msp-walk walk-push swap r> 1- 0 swap do i msp-arg -1 +loop drop room>outcome ;'''
+new = '''  >r swap msp-walk walk-push swap r> 1- 0 swap ?do i msp-arg -1 +loop drop room>outcome ;'''
+test = "$GFORTH tests/front/tactics/split/test.fs"
+reason = "visitApp?'s arguments with ?do: the one argument of a one-argument application (Nat.succ (if ..)) is never visited, so split finds nothing there (the regression the walk had)"
+
+[[fault]]
+id = "prover-c-split-implicit-visited"
+file = "src/front/meta-tactic/split.fs"
+old = '''  lf-meta-param 0= swap lf-binder-default = and ;'''
+new = '''  drop drop true ;'''
+test = "$GFORTH tests/front/tactics/split/test.fs"
+reason = "every argument visited, implicit ones too: x = x with x : if n = 0 then Nat else Nat finds the if-then-else in Eq's type argument, which Lean's FunInfo test skips"
+
+[[fault]]
+id = "prover-c-split-proof-visited"
+file = "src/front/meta-tactic/split.fs"
+old = ''': msp-proof? ( e -- flag ) dup lf-closed! if lf-is-proof! else drop false then ;'''
+new = ''': msp-proof? ( e -- flag ) drop false ;'''
+test = "$GFORTH tests/front/tactics/split/test.fs"
+reason = "a closed proof searched like any term: Eq.refl (if 0 = 0 then 0 else 0) gives its if-then-else, which Lean's isProof test passes over"
+
+[[fault]]
+id = "prover-c-split-loose-cond"
+file = "src/front/meta-tactic/split.fs"
+old = '''  2dup dup 4 - lf-term-arg lf-closed! 0= if 2drop false exit then 5 - lf-term-fns true ;'''
+new = '''  5 - lf-term-fns true ;'''
+test = "$GFORTH tests/front/tactics/split/test.fs"
+reason = "isCandidate?'s test that the condition has no loose bound variable left out: fun x => if x = 0 then a else b is split on a condition with a dangling variable"
+
+[[fault]]
+id = "prover-c-split-outer-cond"
+file = "src/front/meta-tactic/split.fs"
+old = ''': msp-nested ( c -- c' ) begin dup 5 1 lf-term-arg msp-find while nip repeat ;'''
+new = ''': msp-nested ( c -- c' ) ;'''
+test = "$GFORTH tests/front/tactics/split/test.fs"
+reason = "go's search in the condition left out: the outer if-then-else is split before the one in its condition (Lean splits n = 0 first)"
+
+[[fault]]
+id = "prover-c-split-no-not-not"
+file = "src/front/meta-tactic/split.fs"
+old = '''  lf-instantiate! dup msp-not-not msp-q !'''
+new = '''  lf-instantiate! 0 msp-q !'''
+test = "$GFORTH tests/front/tactics/split/test.fs"
+reason = "discharge?'s ¬¬q case left out: after splitting q, if ¬q then c else d is not decided by h : q (not_not_intro), so the isTrue target keeps it and exact h1 fails"
+
+[[fault]]
+id = "prover-c-split-no-ite-right"
+file = "src/front/meta-tactic/split.fs"
+old = '''  lf-simp-set-new s" ite_eq_left" lf-simp-add-named s" ite_eq_right" lf-simp-add-named'''
+new = '''  lf-simp-set-new s" ite_eq_left" lf-simp-add-named'''
+test = "$GFORTH tests/front/tactics/split/test.fs"
+reason = "getSimpContext's ite_eq_right left out: the isFalse target keeps if p then a else b, and exact hb no longer fits"
+
+[[fault]]
+id = "prover-c-split-unchanged-kept"
+file = "src/front/meta-tactic/split.fs"
+old = '''  msp-cases msp-both dup 0= if nip nip then ;'''
+new = '''  msp-cases msp-both drop true ;'''
+test = "$GFORTH tests/front/tactics/split/test.fs"
+reason = "splitIfTarget?'s check that a target changed left out: a ∀ over (if p then Nat else Nat), which simp does not rewrite, is split into two goals as they were instead of split's error 672"
+
+[[fault]]
+id = "prover-c-split-hint-pair"
+file = "src/front/meta-tactic/split.fs"
+old = '''  lf-meta-head dup s" And" lf-meta-const-named? if drop s" conjunction" exit then'''
+new = '''  lf-meta-head dup s" And" lf-meta-const-named? if drop s" pair" exit then'''
+test = "$GFORTH tests/front/tactics/split/test.fs"
+reason = "mkCasesHint calls a conjunction a pair"
+
+[[fault]]
+id = "prover-c-split-hint-fieldless"
+file = "src/front/meta-tactic/split.fs"
+old = ''': msp-fields? ( data -- flag ) lf-ity-ctors@ drop @ lf-menv-find lf-must lf-ctor-fields 0> ;'''
+new = ''': msp-fields? ( data -- flag ) drop true ;'''
+test = "$GFORTH tests/front/tactics/split/test.fs"
+reason = "isStructure's fields.size > 0 left out: True, structure-like with no fields, stops with 99 where Lean gives split's error with no cases hint"
+
+[[fault]]
+id = "prover-c-by-cases-dec-visible"
+file = "src/front/meta-tactic/by-cases.fs"
+old = ''': mbc-kind ( -- kind ) lf-binder-default mbc mbc-dec @ if lf-local-inaccessible or then ;'''
+new = ''': mbc-kind ( -- kind ) lf-binder-default ;'''
+test = "$GFORTH tests/front/tactics/split/test.fs"
+reason = "byCasesDec's h left accessible: Lean makes it h✝ (mkFreshUserName), which the user cannot name"
+
+[[fault]]
+id = "prover-c-by-cases-dec-tags"
+file = "src/front/meta-tactic/by-cases.fs"
+old = ''': mbc-pos$ ( -- c-addr u ) mbc mbc-dec @ if s" isTrue" else s" pos" then ;'''
+new = ''': mbc-pos$ ( -- c-addr u ) mbc mbc-dec @ if s" isFalse" else s" pos" then ;'''
+test = "$GFORTH tests/front/tactics/split/test.fs"
+reason = "byCasesDec's first goal tagged isFalse: Lean's are isTrue then isFalse (Decidable's constructors)"
+
+[[fault]]
+id = "prover-c-split-two-locations"
+file = "src/front/tactics/split.fs"
+old = '''  dup lf-tac-loc# swap lf-tac-loc-goal? over 0> and if 1+ then ;'''
+new = '''  dup lf-tac-loc# swap drop ;'''
+test = "$GFORTH tests/front/tactics/split/test.fs"
+reason = "at[ h ⊢ ] counted as the one hypothesis h: split runs at h alone where Lean refuses several locations (LeanForth: 99)"
+
+[[fault]]
+id = "prover-c-is-proof-never"
+file = "src/front/meta-must.fs"
+old = '''  if drop lf-infer! lf-is-prop! else nip lf-lb-true = then ;'''
+new = '''  if drop lf-infer! lf-is-prop! else nip drop false then ;'''
+test = "$GFORTH tests/front/tactics/split/test.fs"
+reason = "isProof's quick answer true read as false: a proof variable h : n = 0 is no proof"
+
+[[fault]]
+id = "prover-c-closed-inverted"
+file = "src/front/meta-must.fs"
+old = ''': lf-closed! ( e -- flag ) lf-meta-loose lf-must 0= ;'''
+new = ''': lf-closed! ( e -- flag ) lf-meta-loose lf-must 0<> ;'''
+test = "$GFORTH tests/front/tactics/split/test.fs"
+reason = "hasLooseBVars read the wrong way round: a closed term counted open"

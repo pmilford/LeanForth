@@ -182,9 +182,8 @@ end-structure
 
 \ ---- simp only's set (mkSimpContext, :565-567): simpOnlyBuiltins,
 \ eq_self and iff_self, in a new set.
-: sar-builtin ( c-addr u -- ) lfa-intern lf-menv-find lf-must true lf-simp-add-decl ;
 : lf-simp-only-set ( -- )
-  lf-simp-set-new s" eq_self" sar-builtin s" iff_self" sar-builtin ;
+  lf-simp-set-new s" eq_self" lf-simp-add-named s" iff_self" lf-simp-add-named ;
 : lf-simp-only-guard ( i*x xt -- j*x ) catch lf-simp-set-new throw ;
 \ A run on the default set (default-set.fs): the data refused while it ran
 \ is error 504 in place of the run's own outcome (exit 4), the set made new

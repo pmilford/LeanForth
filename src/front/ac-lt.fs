@@ -121,7 +121,6 @@ defer al-lt ( a b -- flag )
 : al-cmp ( a b -- n ) 2dup al-lt if 2drop 1 exit then swap al-lt if -1 else 0 then ;
 
 \ ---- reduce: none with loose bound variables; else by the mode.
-: al-closed? ( e -- flag ) lf-meta-loose lf-must 0= ;
 : al-dt-reduce ( e -- e' ) lf-dt-reduce lf-must ;
 \ ACLt.config, a fresh Config: simpGlobalConfig's (SimpTheorems.lean:282,
 \ meta-config.fs's lf-with-simp-keys) with zetaDelta at its default, on.
@@ -131,7 +130,7 @@ defer al-lt ( a b -- flag )
 : al-by-mode ( e -- e' )
   al-mode @ dup lf-ac-reduce-none = if drop exit then
   lf-ac-reduce = if al-dt-reduce else al-simple then ;
-: al-reduce ( e -- e' ) dup al-closed? if al-by-mode then ;
+: al-reduce ( e -- e' ) dup lf-closed! if al-by-mode then ;
 
 \ ---- getParamsInfo: the instance parameters of f's first n, as a mask
 \ of one cell: a head of more arguments than a cell has bits is refused
@@ -146,7 +145,7 @@ defer al-lt ( a b -- flag )
   lf-meta-fun-deps lf-must 0 swap 0 ?do i al-instance loop ;
 : al-kept ( f n -- mask ) 2dup al-infos dup 2swap al-masks memo! drop ;
 : al-instances ( f n -- mask )
-  over al-closed? 0= if 2drop 0 exit then
+  over lf-closed! 0= if 2drop 0 exit then
   2dup al-masks memo@ if nip nip else al-kept then ;
 : al-spine-mask ( a -- a mask n ) dup lf-meta-head-args 2dup 2>r al-instances 2r> nip ;
 : al-skip? ( mask i -- flag ) rshift 1 and 0<> ;

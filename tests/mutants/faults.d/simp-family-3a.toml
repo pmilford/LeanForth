@@ -74,8 +74,8 @@ reason = "a nested simp's result taken for True whatever it is: h1's condition p
 [[fault]]
 id = "simp-disch-lctx-init-zero"
 file = "src/front/simp/main.fs"
-old = '''  sm sm-max ! 0 sm sm-steps ! 0 sm sm-unfold ! lf-mctx-view lf-view-count sm sm-lctx0 !'''
-new = '''  sm sm-max ! 0 sm sm-steps ! 0 sm sm-unfold ! 0 sm sm-lctx0 !'''
+old = '''  sm-counts lf-mctx-view lf-view-count sm sm-lctx0 !'''
+new = '''  sm-counts 0 sm sm-lctx0 !'''
 test = "$GFORTH tests/front/tactics/simp-disch/test.fs"
 reason = "the run's lctxInitIndices recorded as 0: dischargeUsingAssumption? searches no local, so h0b no longer proves the equation theorem's hypothesis"
 

@@ -22,6 +22,13 @@
 \       neg), T the target and u its level (getLevel), each fun made by
 \       telescope.fs's lf-lambda-local (mkLambdaFVars' elimMVar: fun h =>
 \       ?n h, ?n delayed-assigned the goal)
+\   lf-goal-by-cases-dec ( goal p inst -- pos neg )  MVarId.byCasesDec
+\       (Meta/Tactic/Cases.lean:376-384) with hName splitIfAt?'s fresh h
+\       (SplitIf.lean:268, mkFreshUserName: an inaccessible h): the same
+\       dite, the branches tagged goal's tag with isTrue and isFalse
+\       appended (Name.append, meta-tactic/goal.fs's
+\       lf-name-append-tag), the target goal's type as getMainTarget's
+\       (the same term once instantiated)
 \ Not ported: the macro scopes Lean's tags pos and neg carry (the macro's
 \ hygiene; by-case: erases them, as Lean's case does, so only their
 \ printing differs).
@@ -58,31 +65,41 @@ begin-structure /mbc
   field: mbc-name        \ the hypothesis' name
   field: mbc-p           \ the proposition
   field: mbc-inst        \ its Decidable instance
+  field: mbc-dec         \ byCasesDec's tags and hidden name, else by_cases'
 end-structure
 /mbc context-slab: mbc-frames
 : mbc ( -- frame ) mbc-frames slab-last ;
 
 \ ---- A branch: fun name : type => ?g, ?g a new goal of the target
-\ tagged tag, in goal's context with the new local.
+\ tagged tag, in goal's context with the new local, applied to e.
 : mbc-target ( -- T ) mbc mbc-goal @ lf-goal-target drop ;
 : mbc-bind ( tag fvar -- g g ) drop mbc-target swap lf-mctx-view lf-goal-new lf-must dup ;
-: mbc-branch ( type c-addr u -- g fun )
-  lfa-intern ['] mbc-bind rot mbc mbc-name @ lf-binder-default lf-lambda-local ;
+: mbc-kind ( -- kind ) lf-binder-default mbc mbc-dec @ if lf-local-inaccessible or then ;
+: mbc-tag ( c-addr u -- tag )
+  lfa-intern mbc mbc-dec @ if mbc mbc-goal @ lf-goal-tag swap lf-name-append-tag then ;
+: mbc-applied ( e g fun -- g e' ) rot swap lf-mk-app ;   \ e fun
+: mbc-branch ( e type c-addr u -- g e' )
+  mbc-tag ['] mbc-bind rot mbc mbc-name @ mbc-kind lf-lambda-local mbc-applied ;
+: mbc-pos$ ( -- c-addr u ) mbc mbc-dec @ if s" isTrue" else s" pos" then ;
+: mbc-neg$ ( -- c-addr u ) mbc mbc-dec @ if s" isFalse" else s" neg" then ;
 
 \ ---- @dite.{u} T p inst (fun h => pos) (fun h => neg), applied a branch
 \ at a time.
 : mbc-dite ( T -- f ) >r s" dite" r> lf-level! lf-mk-const1 ;
 : mbc-head ( -- e )
   mbc-target dup mbc-dite swap lf-mk-app mbc mbc-p @ lf-mk-app mbc mbc-inst @ lf-mk-app ;
-: mbc-applied ( e g fun -- g e' ) rot swap lf-mk-app ;   \ e fun
-: mbc-pos ( e -- pos e' ) mbc mbc-p @ s" pos" mbc-branch mbc-applied ;
-: mbc-neg ( pos e -- pos neg e' )
-  mbc mbc-p @ lf-mk-not s" neg" mbc-branch mbc-applied ;
+: mbc-pos ( e -- pos e' ) mbc mbc-p @ mbc-pos$ mbc-branch ;
+: mbc-neg ( pos e -- pos neg e' ) mbc mbc-p @ lf-mk-not mbc-neg$ mbc-branch ;
 : mbc-run ( goal -- pos neg )
   lf-goal-not-assigned >r mbc-head mbc-pos mbc-neg r> swap lf-mvar-assign lf-must ;
-: mbc-framed ( goal name p inst -- pos neg )
-  mbc mbc-inst ! mbc mbc-p ! mbc mbc-name ! dup mbc mbc-goal !
-  dup ['] mbc-run lf-with-goal ;
+: mbc-p-inst! ( p inst -- ) mbc mbc-inst ! mbc mbc-p ! ;
+: mbc-go ( goal dec -- pos neg )
+  mbc mbc-dec ! dup mbc mbc-goal ! dup ['] mbc-run lf-with-goal ;
+: mbc-framed ( goal name p inst -- pos neg ) mbc-p-inst! mbc mbc-name ! false mbc-go ;
+: mbc-framed-dec ( goal p inst -- pos neg )
+  mbc-p-inst! s" h" lfa-intern mbc mbc-name ! true mbc-go ;
 : lf-goal-by-cases ( goal name p inst -- pos neg )
   mbc-frames ['] mbc-framed lf-with-record ;
+: lf-goal-by-cases-dec ( goal p inst -- pos neg )
+  mbc-frames ['] mbc-framed-dec lf-with-record ;
 base !   \ the BASE this file was loaded with

@@ -612,6 +612,8 @@ internal fault of LeanForth, exit 5 (review N1 of 2026-11-18).
 | 504 | invalid | elaboration data refused: two simp records of a root key with one rank, or a gap |
 | 670 | invalid | This extensionality tactic only applies to equalities, not |
 | 671 | invalid | No applicable extensionality theorem found for type |
+| 672 | invalid | Tactic `split` failed: Could not split an `if` or `match` expression in the goal |
+| 673 | invalid | Tactic `split` failed: Could not split an `if` or `match` expression in the type |
 | 648 | invalid | Variable |
 | 649 | invalid | Unnecessary `generalizing` argument: Variable |
 | 385 | invalid | Tactic `left` failed: target is not an inductive datatype |
@@ -651,6 +653,8 @@ What follows the first line of nineteen of these messages (the table gives the f
 - 660: `by-omega`'s, when no hypothesis gives a usable constraint: Lean's "No usable constraints found" paragraph on the next line.
 - 670: the target indented (`by-ext`, `src/front/meta-tactic/ext.fs`, prover batch B).
 - 671: the type indented, a blank line, then Lean's note "Extensionality theorems can be registered by marking them with the `[ext]` attribute".
+- 672: a blank line, mkCasesHint's "Hint: If you meant to destruct this conjunction (or pair), use the `cases` tactic instead" and a blank line when the target is one, then "Hint: Use `set_option trace.split.failure true` to display additional diagnostic information", then the goal (`by-split`, `src/front/tactics/split.fs`, prover batch C).
+- 673: the hypothesis's type in backticks and " of `h`" on the first line (Lean's `inlineExpr`), then the hints and the goal as for 672 (`by-split at[ h ]`).
 
 Codes come in ranges (`src/author/errors.fs`): 1 to 73 the words, the
 runner, the stores and natural text read (FE1a); 74 to 79 elaboration and
@@ -680,7 +684,8 @@ would end the block before it; the first of FE2's command codes); 205 to
 `meta-tactic/rewrite.fs` and `tactics/rewrite.fs`: Lean's texts, the names they hold ending the
 message's own line, as in "Invalid alternative name `suc`: Expected
 `succ`"; 210 and 211 `by-case:`'s, `src/front/tactics/case.fs` and `meta-tactic/rename.fs`; 214
-kept); 670 and 671 `ext`'s (`src/front/meta-tactic/ext.fs`, prover batch B); the rest of 100 on free. Codes 81 to
+kept); 670 and 671 `ext`'s (`src/front/meta-tactic/ext.fs`, prover batch B); 672 and 673
+`split`'s (`src/front/tactics/split.fs`, prover batch C); the rest of 100 on free. Codes 81 to
 88 are the reading of
 tactic proofs (`src/front/tactic-syntax.fs`, plan FE1g-2): 82 names the
 word and the open block's (by-induction-with for an alternative, by-rw[

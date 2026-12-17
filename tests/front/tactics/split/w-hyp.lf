@@ -1,0 +1,7 @@
+\ Wrong twin: none in h's type (Lean: "... in the type `a = 1` of `h`").
+theorem w_hyp
+  Nat explicit: a  a 1 = explicit: h
+  a 1 =
+:= by
+  by-split at[ h ]
+end w_hyp

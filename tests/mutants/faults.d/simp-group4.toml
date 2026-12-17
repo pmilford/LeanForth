@@ -216,8 +216,8 @@ reason = "the default simprocs never asked: if True then x else y is not x by re
 [[fault]]
 id = "pre-simprocs-unasked"
 file = "src/front/simp/main.fs"
-old = '''  sm-match-check false lf-simp-procs sm-pre-stepped ;'''
-new = '''  sm-match-check lf-simp-none sm-pre-continue ;'''
+old = ''': sm-pre-procs ( e -- ... ) false lf-simp-procs sm-pre-stepped ;'''
+new = ''': sm-pre-procs ( e -- ... ) lf-simp-none sm-pre-continue ;'''
 test = "$GFORTH tests/front/tactics/simp-4/test.fs"
 reason = "the pre simprocs never asked: if True then x else x is rewritten by ite_self at the post step, where Lean's reduceIte fires first"
 
@@ -432,7 +432,7 @@ reason = "by-simp at[ h ] simplifies the target alone: h : ¬True is never False
 [[fault]]
 id = "dsimp-proof-visited"
 file = "src/front/simp/dsimp.fs"
-old = '''  dup sm-proof? if lf-tf-done else lf-tf-continue then ;'''
+old = '''  dup lf-is-proof! if lf-tf-done else lf-tf-continue then ;'''
 new = '''  lf-tf-continue ;'''
 test = "$GFORTH tests/front/tactics/dsimp/test.fs"
 reason = "a proof visited (doNotVisitProofs ignored; simp family slice 4 replaced group 4's dsimp scan by dsimp itself): Eq.refl (2 + 3) becomes Eq.refl 5"

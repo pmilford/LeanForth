@@ -1,0 +1,8 @@
+\ Not supported yet (99): split at * (Lean's getNondepPropHyps). Pinned Lean
+\ splits h here, then leaves the two goals open (split-wrong.lean's u_star).
+theorem u_star
+  Prop explicit: p  p Decidable instance: inst  Nat explicit: a  p a a ite a = explicit: h
+  a a =
+:= by
+  by-split at[ * ]
+end u_star

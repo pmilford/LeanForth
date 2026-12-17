@@ -38,7 +38,8 @@ THEOREM = re.compile(r"^theorem (hand_\w+)", re.M)
 # 94 no binder to introduce, 222 "Application type mismatch", 500 "`simp` made no progress",
 # 89 "unsolved goals", 215 "Tactic `rewrite` failed: Did not find an occurrence of the pattern",
 # 660 "omega could not prove the goal" (batch O1's four, by-exfalso before by-omega).
-# 90 "No goals to be solved", 96 exact's "Type mismatch", 206 "Invalid alternative name".
+# 90 "No goals to be solved", 96 exact's "Type mismatch", 206 "Invalid alternative name",
+# 672 split's "Could not split an `if` or `match` expression in the goal".
 WRONG = {"add_lt_of_lt_sub": 94, "add_sub_of_le": 222, "findidx_lt_length": 500,
          "le_sub_of_add_le": 89, "ofNat_max_zero": 215, "zipidx_eq_append_iff": 89,
          "zero_pow_of_pos": 207,
@@ -54,7 +55,13 @@ WRONG = {"add_lt_of_lt_sub": 94, "add_sub_of_le": 222, "findidx_lt_length": 500,
          "pow_zero_fin": 96,
          "subnat_zero": 90,
          "iff_symm_cases": 206,
-         "reverse_reverse_eq": 89}
+         "reverse_reverse_eq": 89,
+         "getelem_take": 222,
+         "mul_nonneg": 672,
+         "filter_cons": 500,
+         "countp_replicate": 89,
+         "insert_zero": 500,
+         "insert_succ": 500}
 
 
 class Failure(Exception):

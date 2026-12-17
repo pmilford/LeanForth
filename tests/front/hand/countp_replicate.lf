@@ -1,0 +1,12 @@
+\ Lean 4.35.0's List.countP_replicate (Init/Data/List/Count.lean:124), translated by hand, tactic by
+\ tactic (prover batch C, split); the Lean text is countp_replicate.lean beside this
+\ file, and README.md says how to run it.
+theorem hand_countp_replicate
+  universe u_1
+  u_1 Type implicit: α
+  α Bool → implicit: p  α implicit: a  Nat implicit: n
+  ' p n a List.replicate List.countP  a p Bool.true =  n 0 ite  =
+:= by
+  by-simp-only[ ' List.countP_eq_length_filter ' List.filter_replicate ]
+  by-split <;> by-simp
+end hand_countp_replicate

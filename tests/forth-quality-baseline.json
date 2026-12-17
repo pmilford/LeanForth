@@ -1295,6 +1295,14 @@
   "shuffles": 1,
   "words": 7
  },
+ "src/front/tactics/split.fs": {
+  "globals": 1,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 0,
+  "shuffles": 2,
+  "words": 15
+ },
  "src/front/tactics/subst.fs": {
   "globals": 3,
   "long lines": 0,

@@ -50,6 +50,10 @@
 \                                     lf-menv-data); none is not
 \                                     supported yet
 \   lf-is-prop! ( e -- flag )         isProp (fun-info.fs's lf-meta-is-prop)
+\   lf-is-proof! ( e -- flag )        isProof (InferType.lean:448):
+\                                     isProofQuick, else isProp of e's type
+\   lf-closed! ( e -- flag )          !e.hasLooseBVars (instantiate.fs's
+\                                     lf-meta-loose)
 \   lf-defeq! ( t s -- flag )         isDefEq (the configuration in force)
 \   lf-defeq-instances! ( t s -- flag ) withTransparency .instances isDefEq
 \                                     (the canonicalizer's and Nat.reduceOffset's)
@@ -261,6 +265,10 @@ end-structure
 : lf-level! ( type -- level ) lf-get-level lf-must ;
 : lf-menv-data! ( d -- data ) lf-menv-data dup 0= if lf-unported then ;
 : lf-is-prop! ( e -- flag ) lf-meta-is-prop lf-must ;
+: lf-is-proof! ( e -- flag )
+  dup lf-meta-proof-quick lf-must dup lf-lb-undef =
+  if drop lf-infer! lf-is-prop! else nip lf-lb-true = then ;
+: lf-closed! ( e -- flag ) lf-meta-loose lf-must 0= ;
 : lf-defeq! ( t s -- flag ) lf-meta-defeq outcome-sane lf-must ;
 : lf-defeq-instances! ( t s -- flag ) ['] lf-defeq! lf-tr-instances lf-meta-at ;
 : lf-eqv! ( a b -- flag ) lf-meta-eqv lf-must ;

@@ -1,0 +1,12 @@
+\ Lean 4.35.0's Lean.Grind.Linarith.Poly.mul_Nonneg (Init/Grind/Module/NatModuleNorm.lean:143), translated by hand, tactic by
+\ tactic (prover batch C, split); the Lean text is mul_nonneg.lean beside this
+\ file, and README.md says how to run it.
+theorem hand_mul_nonneg
+  Lean.Grind.Linarith.Poly explicit: p  Nat explicit: k
+  p Lean.Grind.Linarith.Poly.NonnegCoeffs  p k Nat.cast Lean.Grind.Linarith.Poly.mul Lean.Grind.Linarith.Poly.NonnegCoeffs →
+:= by
+  by-simp[ ' Lean.Grind.Linarith.Poly.mul ]  by-intro: h
+  by-split
+  by-next =>  by-constructor  by-end
+  by-next =>  by-simp[ ' Lean.Grind.Linarith.Poly.mul'_Nonneg '* ]  by-end
+end hand_mul_nonneg

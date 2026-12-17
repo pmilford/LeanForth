@@ -1,0 +1,10 @@
+\ The wrong twin (prover batch C) of insert_succ.lf: the two branches of the statement swapped.
+theorem hand_insert_succ_wrong
+  universe u_1
+  u_1 Type implicit: α
+  α BEq instance: inst  α LawfulBEq instance: inst_1  α List implicit: l  α implicit: a  Nat implicit: i
+  a l List.insert i 1 + GetElem?.getElem?  l a Membership.mem  l i GetElem?.getElem?  l i 1 + GetElem?.getElem?  ite  =
+:= by
+  by-simp-only[ ' List.insert_eq ]
+  by-split <;> by-simp
+end hand_insert_succ_wrong
