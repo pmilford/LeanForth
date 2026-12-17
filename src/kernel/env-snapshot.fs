@@ -91,6 +91,7 @@ require ../lib/u32.fs
 require ../lib/slab.fs
 require ../lib/sections.fs
 require ../lib/sort.fs
+require ../lib/bits.fs
 require ../lib/blocks.fs
 require ../lib/sha256.fs
 require ../lib/xt-table.fs
@@ -371,7 +372,6 @@ create snap-outers /outers allot  snap-outers /outers erase
   dup lf-slot-looked @ ?dup 0= if drop false exit then
   1- swap lf-slot-look drop key-beyond? ;
 \ The content order of two names of the environment's tier: -1, 0 or 1.
-: u-order ( u1 u2 -- n ) 2dup u> >r u< r> - ;
 : part-order ( a b -- n )
   over outer name-tag@ over outer name-tag@ 2dup <> if u-order nip nip exit then 2drop
   over outer name-tag@ tag-name-str =
