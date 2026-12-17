@@ -83,7 +83,7 @@ is cvs-level
   over 0= if 2drop 2drop exit then
   2>r over lfc-tier expr-a@ over 2r@ swap 1- swap recurse
   swap lfc-tier expr-b@ swap cvs-term 2r> nip execute ;
-: cvs-count ( name -- n ) lfc-decl if lfc-all else -1 then ; \ its binders, -1: not known
+: cvs-count ( name -- n ) -1 swap lfc-decl if nip lfc-all then ; \ its binders, -1: not known
 : cvs-const ( e d f n -- ) \ a constant with every binder given: a1 .. an @ NAME
   over lfc-tier expr-a@ dup >r cvs-count over <> if cvs-cannot then
   nip ['] noop cvs-args r> cvl-spell s" @" cv-pair ;

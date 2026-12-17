@@ -213,9 +213,9 @@ end-structure
 \ stored type may carry another declaration's (meta-env.fs) and a helper
 \ made from it would too, where Lean's has d's own (the data's): such a d
 \ is not supported yet (Std.lt_iff_le_and_not_ge's [LT α] stored as {}).
+: spp-node-kind ( pi -- kind ) 0 swap lf-pres-kind@ if nip then ; \ none: explicit
 : spp-kind-differs? ( pi k -- flag ) \ binder k: d's kind (telescope.fs) not the node's
-  over spp-src rot lf-binder-kind-at
-  if swap lf-pres-kind@ if <> exit then then drop false ;
+  over spp-src rot lf-binder-kind! swap spp-node-kind <> ;
 : spp-kinds-differ? ( type -- flag )
   0 begin over lf-term-pi? while 2dup spp-kind-differs? if 2drop true exit then
     1+ swap lf-term-second@ swap repeat 2drop false ;

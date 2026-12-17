@@ -335,6 +335,11 @@ T{ lf-simp-hidden-clear lf-simp-hidden# s" imp_self" data-decl lf-simp-hidden? -
 : hidden-anew ( -- ) sh-set memo-free ;
 ' hidden-anew sweep-slabs-xt !
 T{ 0 ' hide-run heap-sweep swept? -> true }T
+\ A line past the reader's first buffer (hide-long.txt, 300 bytes): its
+\ growth refused is full; unrefused, the name is unknown (invalid).
+: hide-long-run ( x -- x outcome ) drop 0 s" tests/front/tactics/simp-5/hide-long.txt" lf-simp-hide-file ;
+T{ 0 hide-long-run nip -> outcome-invalid }T
+T{ 0 ' hide-long-run heap-sweep swept? -> true }T
 ' noop sweep-slabs-xt !  lf-simp-hidden-clear
 
 \ ---- 2. Origins and erasure in an empty set (SimpTheorems.lean:599-690).

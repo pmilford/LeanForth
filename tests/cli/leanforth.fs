@@ -562,6 +562,14 @@ s" leanforth-cli-text-test.lfsnap" scratch-file 2constant text-snap
   cli-options text-snap cli-save! composition cli-check
   cli-options text-snap cli-snapshot! identity-text cli-check ;
 T{ elab-refused -> 4 true }T
+\ --simp-hide: a file naming a declaration the data lacks stops the run
+\ (exit 4, the text not checked); without --elab-data it is a misuse,
+\ and with no value it sets nothing (both at the end, after parse-quiet).
+: hide-refused ( -- code failed? )
+  cli-options s1-library s" tests/front/s1-slice.elab.ndjson" cli-state opt-elab 2!
+  s" tests/front/tactics/simp-5/hide-unknown.txt" cli-state opt-simp-hide 2!
+  identity-text cli-check lfc-hide-failed? ;
+T{ hide-refused -> 4 true }T
 T{ checks-only elab-fuel-given steps-unwritable -> 0 0 5000 3 }T
 T{ snapshot-text -> 0 0 }T
 [defined] >string-execute [if]
@@ -1570,6 +1578,9 @@ T{ parse-depth-most 2 + parse-deep mini-syntax parse-with -> 3 }T
 [then]
 T{ cli-options s" --all" cli-all-option cli-all? -> true }T
 T{ cli-options s" --syntax" ' cli-syntax-option parse-quiet cli-syntax-file nip -> 0 }T
+T{ cli-options s" --simp-hide" ' cli-simp-hide-option parse-quiet cli-simp-hide-file nip -> 0 }T
+: hide-alone ( -- code ) cli-options s" x.txt" cli-state opt-simp-hide 2! cli-elab-misuse ;
+T{ ' hide-alone parse-quiet -> 4 }T
 
 cases-done
 bye

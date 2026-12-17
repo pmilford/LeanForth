@@ -390,6 +390,10 @@ T{ s" namespace A.B import-stub c end c end A.B theorem t A.B.c := A.B.c end t" 
 T{ s" namespace A.B theorem t Prop := Prop end t end A.B namespace A theorem u B.t := B.t end u"
    run -> outcome-ok }T
 T{ s" namespace A.B end A" fails -> 22 1 15 }T
+\ A name joined to its namespace past the resolver's room stops (error 62).
+text0 s" import-stub bbbbbbbbbbb end bbbbbbbbbbb namespace " text+ s" a" 250 times
+s"  theorem t bbbbbbbbbbb := bbbbbbbbbbb end t" text+
+T{ text$ fails -> lfa-e-names-full 1 312 }T
 T{ s" namespace A import-stub c end c namespace B theorem t c := c end t end B end A" run
    -> outcome-ok }T
 T{ s" import-stub A.B.c end A.B.c namespace A open B theorem t c := c end t end A" run

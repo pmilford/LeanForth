@@ -43,6 +43,7 @@ const: Baz.qux 0 0 - - - -
 const: bar 0 0 - - - -
 const: Foo.Sub.x 0 0 - - - -
 const: Foo.Sub.In.y 0 0 - - - -
+const: Baz.Sub.x 0 0 - - - -
 const: Odd x x - - - -
 const: LE.le.ghost - - - - LE.le 0
 const: Half 1 - - - - -
@@ -298,6 +299,9 @@ T{ s" theorem t : 1 = := by rfl" ' go >string-execute 2drop convert-counts -> ou
 \ namespace; a constant whose argument count is not known.
 T{ s" namespace Foo open Foo theorem t : Foo.only = Sub.x := by rfl end Foo" conv
    s" namespace Foo theorem t Foo.only Foo.Sub.x = := by by-rfl end t end Foo" t= -> true }T
+\ A dotted name two opens give: two meanings.
+T{ s" open Foo Baz theorem t : Sub.x = Sub.x := by rfl" why
+   s" not converted: t: a name with several meanings (identifier Sub.x) at 1:25" t= -> true }T
 T{ s" open Foo Foo theorem t : only = 0 := by rfl" why
    s" not converted: t: a short name found through a namespace (protection unknown) (identifier only) at 1:25" t= -> true }T
 T{ s" theorem t (a : Nat) : Odd a = 0 := by rfl" conv
@@ -458,6 +462,9 @@ T{ s" theorem t (h : a = a) : a = a := by exact h theorem u : a = a := by rfl" w
 \ alone fits after either of Foo.w's two instances, and stops.
 T{ s" theorem e [List α] (l : Nat) : l = l := by rfl" conv
    s" theorem e universe u T0 implicit: α T1 instance: inst✝1 ' α List instance: inst✝ Nat explicit: l l l = := by by-rfl end e" t= -> true }T
+\ A binder _ has no name: only a hygienic stored binder fits it.
+T{ s" theorem t (h : a = a) (_ : Nat) : a = a := by exact h" why
+   s" not converted: t: a name that is no local and no constant (identifier a) at 1:15" t= -> true }T
 T{ s" theorem t (g : a = a) : a = a := by exact g" why
    s" not converted: t: a name that is no local and no constant (identifier a) at 1:15" t= -> true }T
 T{ s" namespace Foo theorem w [C] : xs = xs := by rfl end Foo" why

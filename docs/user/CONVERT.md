@@ -223,4 +223,5 @@ harness finds no term of pinned Lean's for it.
 library, every refusal, each slab refused in turn, the command's exit codes
 and the library's answers on Init slices, the binders Lean adds on
 `tests/convert/stored.lean`'s export); planted faults in
-`tests/mutants/faults.d/fconv-1b.toml` and `fconv-1c.toml`.
+`tests/mutants/faults.d/fconv-1b.toml`, `fconv-1c.toml` and `fconv-1d.toml`;
+the name resolver's own tests in `tests/core/resolve-name.fs`.
