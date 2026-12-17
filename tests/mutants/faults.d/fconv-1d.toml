@@ -150,3 +150,11 @@ old = ''': cv-rows-open ( -- ) context-sealed? abort" convert: a row added after
 new = ''': cv-rows-open ( -- ) ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1d, review L4: a row added once a context exists is missing from it; adding one must abort"
+
+[[fault]]
+id = "fconv-before-first-dot"
+file = "src/lib/bytes.fs"
+old = '''  >r begin dup while 1- 2dup chars + c@ r@ = until then r> drop ;'''
+new = '''  >r 2dup r> byte-index nip ;'''
+test = "$GFORTH tests/lib/bytes.fs"
+reason = "converter 1d: byte-before-last cuts at the last char (a dotted name's parent), not the first"

@@ -57,8 +57,7 @@ begin-structure /rn
 end-structure
 /rn context-record: rn
 
-: rn-parent ( c-addr u -- c-addr u' )
-  begin dup while 1- 2dup chars + c@ [char] . = until then ;
+: rn-parent ( c-addr u -- c-addr u' ) [char] . byte-before-last ;
 : rn-rooted? ( c-addr u -- flag ) 7 min s" _root_." compare 0= ;
 : rn-unrooted ( c-addr u -- c-addr' u' ) 2dup rn-rooted? if 7 /string then ;
 

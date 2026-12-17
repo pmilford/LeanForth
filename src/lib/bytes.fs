@@ -47,7 +47,7 @@
 \ Interface: /reader reader: reader-init reader-rules! reader-text
 \ reader-strict reader-final-lf reader-keep-cr reader-keep-bom reader-free
 \ reader-attach reader-open reader-close reader-line reader-more?
-\ reader-position reader-line# byte-scan byte-index text-framed utf8-length utf8-valid?
+\ reader-position reader-line# byte-scan byte-index byte-before-last text-framed utf8-length utf8-valid?
 \ utf8-count utf8-decode utf8-size utf8-put counted, bytes-put counted-next counted-nth counted-index
 \ counted-or-empty fnv-step bytes-mix. Requires portability.fs, bounds.fs
 \ (between?, bytes,),
@@ -147,6 +147,10 @@ s" gforth" environment? [if] 2drop
 \ is none: a token's length up to its delimiter (a name's first part,
 \ a word up to a space, a text up to its closing quote).
 : byte-index ( addr u char -- n ) >r tuck r> byte-scan nip - ;
+\ addr u up to its last byte char, which is left out: u' is the char's
+\ offset, 0 when there is none (a dotted name's parent: A.B of A.B.c).
+: byte-before-last ( addr u char -- addr u' )
+  >r begin dup while 1- 2dup chars + c@ r@ = until then r> drop ;
 lf-lib-private set-current
 \ The number of bytes before the first line feed, if there is one.
 : lf-index ( addr u -- n true | false )
