@@ -240,6 +240,14 @@ T{ s" theorem t : 1 = 1 := by induction 1 with | zero => rfl | succ => exact (by
    s" not converted: t: a form with no row (Lean.Parser.Term.byTactic) at 1:72" t= -> true }T
 T{ s" theorem t (a : Nat) : 1 = 1 := by exact (a : by exact Nat)" refused
    s" not converted: t: a form with no row (Lean.Parser.Term.byTactic) at 1:45" t= -> true }T
+\ A fun binder that is a pattern stops (review M2: fun ⟨⟩ => .. was
+\ written as the term ⟨⟩, with no fun); the bracketed kinds convert.
+T{ s" theorem t : (fun ⟨⟩ => (1 : Nat)) = (fun _ => 1) := by rfl" why
+   s" not converted: t: a fun binder that is a pattern (Lean.Parser.Term.anonymousCtor) at 1:17" t= -> true }T
+T{ s" theorem t : (fun (x) => x) = (fun (y : Nat) => y) := by rfl" why
+   s" not converted: t: a fun binder that is a pattern (Lean.Parser.Term.paren) at 1:17" t= -> true }T
+T{ s" theorem t : (fun (x : Nat) {y : Nat} [z : Nat] w => x) = (fun a b => b) := by rfl" conv
+   s" theorem t Nat explicit: x Nat implicit: y Nat instance: z _ explicit: w x fun fun fun fun _ explicit: a _ explicit: b ' b fun fun = := by by-rfl end t" t= -> true }T
 T{ s" theorem t : (fun _ => 1) 2 = 1 := by rfl" refused
    s" not converted: t: a name that is no identifier (Lean.Parser.Term.hole) at 1:17" t= -> true }T
 \ Modifiers: private names another constant; noncomputable is refused by the row.

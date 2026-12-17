@@ -37,11 +37,15 @@ writer: unbracketed
 :noname ( stx -- ) c" explicit:" swap dup 3 stx-get swap 1 stx-get cv-binder-names ;
 writer: bracketed
 : cv-simple-binder ( type name -- type ) c" explicit:" -rot cv-one-binder nip ;
-: cv-binder-item ( type item -- type ) \ a name, (x : T), or a bracketed binder
+\ A name or _, (x : T), or a bracketed binder; any other term is a
+\ pattern Lean matches on (fun ⟨a, b⟩ => ..), which stops (review M2).
+: cv-plain-item? ( item -- flag )
+  dup cv-node? 0= swap s" Lean.Parser.Term.hole" cv-kind? or ;
+: cv-binder-item ( type item -- type )
   dup s" Lean.Parser.Term.typeAscription" cv-kind?
   if dup 3 stx-get cv-opt swap 1 stx-get cv-simple-binder drop exit then
-  dup cv-node? if dup s" Lean.Parser.Term.hole" cv-kind? 0= if cv-write exit then then
-  cv-simple-binder ;
+  dup cv-plain-item? if cv-simple-binder exit then
+  dup cv-group-kind 0< 0= c" a fun binder that is a pattern" cv-must cv-write ;
 : cv-binder-items ( binders type -- ) swap ['] cv-binder-item cv-each drop ;
 :noname ( stx -- ) dup 1 stx-get swap 2 stx-get 1 stx-get cv-binder-items ;
 writer: forall-binders

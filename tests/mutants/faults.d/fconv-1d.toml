@@ -102,3 +102,11 @@ old = '''  md-open-marks slab-2pop md-univ-texts slab-cut md-open-texts slab-cut
 new = '''  md-open-marks slab-2pop drop md-open-texts slab-cut ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1d, review M1: a section's universe names end with the section"
+
+[[fault]]
+id = "fconv-fun-pattern-written"
+file = "src/convert/forms.fs"
+old = '''  dup cv-group-kind 0< 0= c" a fun binder that is a pattern" cv-must cv-write ;'''
+new = '''  cv-write ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1d, review M2: a fun binder that is a pattern was written as a term, the fun lost"

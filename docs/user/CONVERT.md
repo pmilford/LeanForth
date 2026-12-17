@@ -159,7 +159,7 @@ comment line in its place and standard error says why, the form and where:
 
 The other theorems of the file are still converted. Causes today: a form with
 no row (`decide`, `omega`, `calc`, `match`, `show`, `cases`, term-mode proofs,
-`fun _ =>`); a name Lean finds only through an alias (`export`) or decides by
+`fun _ =>`, a `fun` binder that is a pattern such as `fun ⟨a, b⟩ =>`); a name Lean finds only through an alias (`export`) or decides by
 a `protected` mark, which the data does not hold (a short name two namespaces
 hold stops the theorem); dot notation on a local whose type the text does not
 write; an argument left out that has a default (`optParam`, `autoParam`); an
