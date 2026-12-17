@@ -1,9 +1,9 @@
-\ The wrong twin (prover batch C) of countp_replicate.lf: the statement claims every element counts: the case p a = false leaves 0 = n.
+\ The wrong twin (prover batch C) of countp_replicate.lf: the statement's two branches swapped: the case p a = true leaves n = 0.
 theorem hand_countp_replicate_wrong
   universe u_1
   u_1 Type implicit: α
   α Bool → implicit: p  α implicit: a  Nat implicit: n
-  ' p n a List.replicate List.countP  n  =
+  ' p n a List.replicate List.countP  a p Bool.true =  0 n ite  =
 := by
   by-simp-only[ ' List.countP_eq_length_filter ' List.filter_replicate ]
   by-split <;> by-simp

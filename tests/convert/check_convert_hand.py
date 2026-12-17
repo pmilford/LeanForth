@@ -48,16 +48,28 @@ NOT_YET_ROWS = {"length_cons": "dot notation on a term whose type the text does 
                 "zero_pow_of_pos": "a form with no row (Lean.Parser.Tactic.cases)",
                 **{stem: "a form with no row (Lean.Parser.Tactic.omega)"
                    for stem in ("eq_of_le_of_le", "le_of_eq_1", "le_offset", "sub_sub_right")}}
+# The hand proofs of prover batch C (split): the table has no row for split yet, nor for an
+# `open .. in` before a command (mul_nonneg); with data older than format 4.5 the names none,
+# some and true (Lean's export aliases) stop them first.
+SPLIT_ROW = "a form with no row (Lean.Parser.Tactic.split)"
+NOT_YET_SPLIT = {"mul_nonneg": "a command before in (Lean.Parser.Command.open)",
+                 "insert_succ": SPLIT_ROW}
+NOT_YET_SPLIT_OLD = {"getelem_take": "a name that is no local and no constant (identifier none)",
+                     "filter_cons": "a name that is no local and no constant (identifier true)",
+                     "countp_replicate": "a name that is no local and no constant "
+                                         "(identifier true)",
+                     "insert_zero": "a name that is no local and no constant (identifier some)"}
+NOT_YET_SPLIT_45 = {stem: SPLIT_ROW for stem in NOT_YET_SPLIT_OLD}
 NOT_YET_OLD = {"le_iff_toBitVec32_le": "dot notation on a structure whose parents the data does "
                                        "not give (identifier a.toBitVec32)",
-               **NOT_YET_ROWS,
+               **NOT_YET_ROWS, **NOT_YET_SPLIT, **NOT_YET_SPLIT_OLD,
                "ofNat_max_zero": "a name that is no local and no constant (identifier max)",
                "zipidx_eq_append_iff": "a short name found through a namespace (protection unknown)",
                "findidx_lt_length": "a short name found through a namespace (protection unknown)"}
 NOT_YET_45 = {"zipidx_eq_append_iff": "dot notation on a local whose type the text does not show "
                                       "(identifier l₁'.length)",
               "le_iff_toBitVec32_le": "a form with no row (Lean.Parser.Tactic.generalize)",
-              **NOT_YET_ROWS}
+              **NOT_YET_ROWS, **NOT_YET_SPLIT, **NOT_YET_SPLIT_45}
 NOT_YET = NOT_YET_OLD
 
 
