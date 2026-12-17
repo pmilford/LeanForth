@@ -38,13 +38,16 @@ JOBS = int(os.environ.get("CONVERT_JOBS", "4"))
 # The hand proofs of prover batch A (main, 2026-12-17) use forms the table has no row for yet
 # (cases, generalize .. at *, induction .. generalizing) or dot notation on (a :: as), whose
 # type the text does not show; USize's parents come only with format 4.5's subobject tags.
+# The hand proofs of batch O1 (by-omega) close by omega, which the table has no row for yet.
 NOT_YET_ROWS = {"length_cons": "dot notation on a term whose type the text does not show "
                                "(Lean.Parser.Term.proj)",
                 "length_set": "an option (token generalizing)",
                 "pred_mul": "a form with no row (Lean.Parser.Tactic.cases)",
                 "sub_le_succ_sub": "a form with no row (Lean.Parser.Tactic.cases)",
                 "sub_one_mul": "a form with no row (Lean.Parser.Tactic.cases)",
-                "zero_pow_of_pos": "a form with no row (Lean.Parser.Tactic.cases)"}
+                "zero_pow_of_pos": "a form with no row (Lean.Parser.Tactic.cases)",
+                **{stem: "a form with no row (Lean.Parser.Tactic.omega)"
+                   for stem in ("eq_of_le_of_le", "le_of_eq_1", "le_offset", "sub_sub_right")}}
 NOT_YET_OLD = {"le_iff_toBitVec32_le": "dot notation on a structure whose parents the data does "
                                        "not give (identifier a.toBitVec32)",
                **NOT_YET_ROWS,

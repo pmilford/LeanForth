@@ -21,6 +21,9 @@ FILES = sorted((ROOT / "src/front/omega").glob("*.fs")) + [
 ROW = re.compile(r"(?:^|\s)(om-row:|om-rw-row:|typed:|ground:)\s+(.*)$")
 STRING = re.compile(r'\bs" ([^"]*)"')
 NAME = re.compile(r"[A-Za-z][A-Za-z0-9_.']*$")
+# A spec string (linear.fs's om-spec): digits and lower-case letters, or an upper-case kind
+# and a field's digit, as S0L0vJ0; no constant's name.
+SPEC = re.compile(r"(?:[A-Z][0-9]|[0-9a-z])+$")
 
 
 def declared(path):
@@ -79,7 +82,7 @@ def wanted():
         for s in STRING.findall(code):
             if s.endswith("_") and constant_like(s):   # a prefix the code appends a digit to
                 yield from ((path, s + str(k)) for k in range(10))
-            elif constant_like(s):
+            elif constant_like(s) and not SPEC.match(s):
                 yield path, s
 
 
