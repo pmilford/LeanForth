@@ -14,8 +14,7 @@
 \   and no usable constraint (Lean's error "omega could not prove the
 \   goal" with formatErrorMessage's first line); the tactic sets it.
 \ Not supported yet (unsupported): the error's counterexample text for a
-\ problem with constraints (formatErrorMessage's second case); a helper
-\ whose closure has universe parameters (Lean renames them u_1, u_2 ...).
+\ problem with constraints (formatErrorMessage's second case).
 \ Throws as meta-must.fs's words do. Untrusted: the kernel checks the
 \ helper and the proof. State: none of its own.
 
@@ -66,15 +65,10 @@ defer om-impl ( m -- e )
 
 \ ---- omegaTactic's body (Frontend.lean:683-696).
 : om-proof-kind ( -- c-addr u ) s" _proof" ;
-\ lf-aux-lemma takes the helper's universe parameters from a declaration:
-\ the closure's are none (no-params?), as False's.
-: om-src ( -- d ) s" False" lfa-intern lf-menv-find? 0= if lf-unported then ;
-: no-params? ( type value -- flag ) lf-term-no-params? swap lf-term-no-params? and ;
-: om-aux ( type value -- name )
-  om-src false ['] om-proof-kind lf-aux-lemma drop lf-menv-name ;
+: om-aux ( type value -- name )   \ over the closure's u_1 .. u_k
+  lf-closure-universes false ['] om-proof-kind lf-aux-lemma-over drop lf-menv-name ;
 : om-helper ( type value -- e )   \ mkAuxTheorem type value (zetaDelta := true)
-  lf-value-type-closure >r 2dup no-params? 0= if lf-unported then
-  om-aux 0 lf-mk-const-id r> lf-mk-app-run ;
+  lf-value-type-closure >r om-aux lf-closure-level-args lf-mk-const-id r> lf-mk-app-run ;
 : om-close ( goal -- )
   dup lf-goal-type lf-local-hyps lf-omega-false om-helper lf-mvar-assign lf-must ;
 : lf-omega-goal ( goal -- )

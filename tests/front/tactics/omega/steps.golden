@@ -24,3 +24,5 @@
 {"goal_before":"x y : Int\nh1 : x + y = 5\nh2 : 2 * x + 3 * y = 12\n⊢ x = 3","goals_after":[],"parent":0,"source":"89:3","step":1,"tactic":"omega","word":"by-omega"}
 {"tactic_steps":{"axioms":[],"cut":false,"declaration":"om_hyp","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
 {"goal_before":"a : Nat\nh : a < 3\n⊢ a < 3","goals_after":[],"parent":0,"source":"96:3","step":1,"tactic":"omega","word":"by-omega"}
+{"tactic_steps":{"axioms":["propext","Quot.sound"],"cut":false,"declaration":"om_univ","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"β : Sort v\nα : Sort u\ng : β → Nat\ny : β\nf : α → Nat\nx : α\nh : f x + g y < 1\n⊢ f x = 0","goals_after":[],"parent":0,"source":"109:3","step":1,"tactic":"omega","word":"by-omega"}

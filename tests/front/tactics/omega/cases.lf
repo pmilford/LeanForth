@@ -95,3 +95,16 @@ theorem om_hyp
 := by
   by-omega
 end om_hyp
+\ Lean: theorem om_univ.{v, u} {β : Sort v} {α : Sort u} (g : β → Nat) (y : β) (f : α → Nat)
+\   (x : α) (h : f x + g y < 1) : f x = 0 := by omega
+\ (the helper's universes renamed in the order its proof meets them, Closure's
+\ collectLevel: u_1 for u, u_2 for v, the helper used as _proof_1_1.{u, v})
+theorem om_univ
+  universe v
+  universe u
+  v Sort implicit: β  u Sort implicit: α  β Nat → explicit: g  β explicit: y
+  α Nat → explicit: f  α explicit: x  x f y g + 1 < explicit: h
+  x f 0 =
+:= by
+  by-omega
+end om_univ

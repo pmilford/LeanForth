@@ -67,9 +67,19 @@ defer .binder ( t -- )
 : .proj ( t -- )
   ." (proj " dup lf-proj-leaf dup lf-proj-name .nm space lf-proj-idx 0 .r space
   lf-proj-struct .t ." )" ;
+\ A literal's value in decimal, of any size, as Lean prints a Nat: a cell's
+\ unsigned, a longer one's through a scratch arena (literals.fs's
+\ lf-lit>big, bignum.fs's big>decimal; the Init omega replay's 2^63, 2^64).
+: .lit-text ( leaf arena -- )
+  tuck lf-lit>big abort" elab-dump: a literal" swap big>decimal abort" elab-dump: a literal"
+  type ;
+: .t-lit ( leaf -- )
+  dup lf-lit-small? if lf-lit-cell 0 u.r exit then
+  dup lf-lit-vector nip 8 * 64 + lf-lit-arena abort" elab-dump: no room"
+  dup >r .lit-text r> lf-lit-arena-free ;
 :noname ( t -- )
   dup lf-term-tag@ lf-tag-symbolic-sort = if ." Sort " lf-term-first@ .lv exit then
-  dup lf-lit-leaf? if lf-lit-cell 0 .r exit then
+  dup lf-lit-leaf? if .t-lit exit then
   dup lf-str-leaf? if [char] " emit lf-str-text type [char] " emit exit then
   dup lf-term-tag@ case
     lf-tag-let of s" let" .let endof  lf-tag-let-nondep of s" let-nd" .let endof

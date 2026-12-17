@@ -16,8 +16,8 @@ reason = "the cache's key without the defeq flag (AuxLemma.lean:47): a helper as
 [[fault]]
 id = "aux-counter-not-advanced"
 file = "src/front/aux-lemma.fs"
-old = '''  ar-type ar-value ar-src ar-kind lf-aux-decl-name aux-record aux-handed aux-next ;'''
-new = '''  ar-type ar-value ar-src ar-kind lf-aux-decl-name aux-record aux-handed ;'''
+old = '''  ar-type ar-value ar-params ar-kind lf-aux-decl-name aux-record aux-handed aux-next ;'''
+new = '''  ar-type ar-value ar-params ar-kind lf-aux-decl-name aux-record aux-handed ;'''
 test = "$GFORTH tests/front/tactics/simp-5/test.fs"
 reason = "the counter not moved on after a helper: after a failed first alternative the second makes _simp_1_1 again, where Lean's counter, kept across the restore, gives _simp_1_2"
 

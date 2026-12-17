@@ -15,6 +15,9 @@
 \    the canonicalizer's keys (implicit arguments passed over) and canon's
 \    hit and miss;
 \ 3. stack effects: each T{ }T checks the depth;
+\ 4. the closure's universes (Closure's collectLevel): each parameter met
+\    renamed u_i in the order met, given back as the level arguments; a
+\    level metavariable not supported yet; no room for u_i's level: full;
 \ 6. resources: one run through text with every heap allocation refused
 \    in turn: the answer or full, never another error.
 \ Nothing here accepts a theorem: only the kernel's check does.
@@ -54,6 +57,10 @@ T{ s" Int explicit: x  Int explicit: y  x  x y Max.max ≤" ran -> 0 }T
 T{ s" Nat explicit: n  3 n divides explicit: h  n 3 % 0 =" ran -> 0 }T
 T{ s" Nat explicit: a  a 3 <  a 4 < →" ran -> 0 }T
 T{ s" Nat explicit: a  a 3 < explicit: h  a 3 <" ran -> 0 }T   \ assumption
+\ Two universes, u_1 and u_2 in the theorem, the helper's the other way
+\ round (process meets α's type first): cases.lf's om_univ against Lean.
+T{ s" _ Sort implicit: β  _ Sort implicit: α  β Nat → explicit: g  β explicit: y  α Nat → explicit: f  α explicit: x  x f y g + 1 < explicit: h  x f 0 ="
+   ran -> 0 }T
 \ The hazard: f x, two nodes or one, is one atom (by alpha-equivalence).
 T{ s" Nat Nat → explicit: f  Nat explicit: x  x f 3 < explicit: h1  5 x f < explicit: h2  False"
    ran -> 0 }T
@@ -88,6 +95,29 @@ T{ id-a 0 lf-canon nip id-b swap lf-canon run-count swap id-a lf-meta-eqv made -
 T{ nil-n nil-i lf-canon-key= -> true }T
 T{ nil-n 0 lf-canon nip nil-i swap lf-canon run-count swap nil-i lf-meta-eqv made -> 2 true }T
 T{ fx 0 lf-canon nip fx swap lf-canon run-count swap fx = -> 1 true }T
+
+\ ---- 4. The closure's universes: HAdd.hAdd.{c, a, c} meets c, then a.
+: u-param ( c-addr u -- level ) lfa-intern lf-level-param 0= abort" omega test: no level" ;
+: u-at ( i -- level ) lf-universe-name lf-level-param 0= abort" omega test: no level" ;
+: hadd ( l1 l2 l3 -- e ) >r >r >r s" HAdd.hAdd" r> r> r> 3 lf-mk-const ;
+: false-t ( -- t ) s" False" lf-mk-const0 ;
+: c-a-c ( -- e ) s" c" u-param s" a" u-param s" c" u-param hadd ;
+T{ false-t c-a-c lf-value-type-closure ( fvars ) drop nip  1 u-at 2 u-at 1 u-at hadd
+   lf-meta-eqv made -> true }T
+T{ lf-closure-universes drop 2@ swap 1 lf-universe-name 2 lf-universe-name d= -> true }T
+\ The level arguments, c then a (equal by name: a level is no shared node).
+: arg-names ( l1 l2 2 -- n2 n1 2 ) >r lf-level-first@ swap lf-level-first@ r> ;
+T{ lf-closure-level-args arg-names -> s" a" lfa-intern s" c" lfa-intern 2 }T
+: throw-code ( outcome -- n ) lf-meta-throw-base swap - ;
+: closed-code ( type value -- n ) ['] lf-value-type-closure catch >r 2drop r> ;
+T{ false-t lf-level-mvar-new made s" id" rot lf-mk-const1 closed-code
+   -> outcome-unsupported throw-code }T
+\ u_3's level refused (the level store full): full, nothing else.
+lf-level-capacity constant level-room
+: a-b-c ( -- e ) s" a" u-param s" b" u-param s" c" u-param hadd ;
+: no-room ( type value -- outcome n ) lf-level-count @ lf-level-capacity! >r closed-code r> swap ;
+T{ false-t a-b-c no-room level-room lf-level-capacity!
+   -> outcome-ok outcome-full throw-code outcome-ok }T
 
 \ ---- 6. Resources: one omega run through text, every heap allocation
 \ refused in turn (3,968 runs, about 140 s on gforth): the answer or full.

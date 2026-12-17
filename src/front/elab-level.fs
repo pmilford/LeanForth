@@ -53,6 +53,11 @@
 \ - lf-level-mvar-first ( term -- level|0 outcome ): the first unassigned
 \   level metavariable of term in that order, 0 when none (elab-decl.fs:
 \   a def's, which Lean names after the value, is not supported yet).
+\ - lf-level-first ( term xt -- level|0 outcome ): the first level in that
+\   order that xt ( level -- flag ) answers true for (closure.fs: a
+\   universe parameter not yet met, Closure's collectLevel); xt must not
+\   start a walk.
+\ - lf-universe-name ( i -- name ): u_i, for i from 1 to 8.
 \ - lf-level-add-offset ( level n -- level' outcome ): Lean's
 \   Level.addOffset, n successors.
 \ Codes: 520 (455, Lean's Unknown identifier, is elab-pending.fs's).
@@ -166,8 +171,9 @@ defer el-culprit ( node depth -- node|-1 )
 \ successor's part, an assigned metavariable's value).
 : elv-unset? ( level -- flag ) lf-level-mvar-value dup if nip then 0= ;
 : elv-free? ( level -- flag ) dup lf-level-mvar-live? if elv-unset? else drop false then ;
+1 cells context-record: elv-want   \ the search's test ( level -- flag )
 : elv-build ( node walk -- image )
-  over elv-free? if drop exit then
+  over elv-want @ execute if drop exit then
   over mvl-binary? if lf-meta-level-images first-nonzero exit then
   over mvl-succ? if swap mvl-first swap dw-image exit then
   swap mvl-value-of if swap dw-image else drop 0 then ;
@@ -183,8 +189,9 @@ defer el-culprit ( node depth -- node|-1 )
     lf-tag-constant of elv-const endof nip 0 swap endcase ;
 : elv-tbuild ( node walk -- image )
   over lf-term-binary? if dw-part-images first-nonzero else drop elv-leaf then ;
-: lf-level-mvar-first ( term -- level|0 outcome )
-  ['] elv-tbuild ['] dw-want-binary elv-twalk dw-on-terms dw-run ;
+: lf-level-first ( term xt -- level|0 outcome )
+  elv-want ! ['] elv-tbuild ['] dw-want-binary elv-twalk dw-on-terms dw-run ;
+: lf-level-mvar-first ( term -- level|0 outcome ) ['] elv-free? lf-level-first ;
 
 \ The names: u_i, mkParamName's prefix u with appendIndexAfter i.
 texts-begin texts+ u_1 u_2 u_3 u_4 u_5 u_6 u_7 u_8
@@ -193,6 +200,7 @@ lf-decl-universe-capacity 8 <> [if]
   .( elab-level.fs: names u_1 .. u_8 serve a capacity of 8 universes only) cr abort
 [then]
 : elv-name ( i -- name ) 1- elv-names texts-at lfa-intern ;
+synonym lf-universe-name elv-name   ( i -- name )
 \ The next name from index i on that is no universe of the declaration.
 : elv-fresh ( i -- i' name )
   begin dup elv-name dup lfa-has-universe? while drop 1+ repeat swap 1+ swap ;

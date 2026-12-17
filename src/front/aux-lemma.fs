@@ -40,6 +40,9 @@
 \   is made (a comparison not supported yet stops before anything is
 \   made, 93; n + 0 = n's, through isDefEqProjInst since simp batch 5 B,
 \   is made and tagged, as Lean's).
+\ - lf-aux-lemma-over ( type value addr n defeq kind -- d rfl ): the same
+\   with the universe parameters' n names in cells at addr (mkAuxTheorem's
+\   levelParams, the closure's u_1 .. u_k: omega/omega.fs).
 \ - lf-aux-realized ( name -- flag ): realizeConst's counter step
 \   (Meta/Basic.lean:2728-2748): a constant not yet on the theorem's
 \   branch (containsOnBranch) is put there and moves the counter on by one
@@ -207,26 +210,25 @@ action-of lfa-declaration-fresh constant aux-fresh-before
 
 \ ---- The call's request, kept while it runs (it makes no helper inside).
 begin-structure /auxr
-  field: auxr-type  field: auxr-value  field: auxr-src
+  field: auxr-type  field: auxr-value  2field: auxr-params   \ the names' cells, count
   field: auxr-defeq  field: auxr-kind
 end-structure
 /auxr context-record: auxr
-: auxr! ( type value src defeq kind -- )
-  auxr auxr-kind ! 0<> auxr auxr-defeq ! auxr auxr-src !
+: auxr! ( type value addr n defeq kind -- )
+  auxr auxr-kind ! 0<> auxr auxr-defeq ! auxr auxr-params 2!
   auxr auxr-value ! auxr auxr-type ! ;
 : ar-type ( -- type ) auxr auxr-type @ ;
 : ar-value ( -- value ) auxr auxr-value @ ;
-: ar-src ( -- d ) auxr auxr-src @ ;
+: ar-params ( -- addr n ) auxr auxr-params 2@ ;
 : ar-defeq ( -- flag ) auxr auxr-defeq @ ;
 : ar-kind ( -- kind ) auxr auxr-kind @ ;
 
 \ ---- The cache (AuxLemma.lean:70-74): defeq, the universe parameter
 \ names, then the type up to alpha-equivalence.
-: aux-params= ( d src -- flag )
-  lf-menv-params cells rot lf-menv-params cells compare 0= ;
+: aux-params= ( d -- flag ) lf-menv-params cells ar-params cells compare 0= ;
 : aux-same? ( e -- flag )
   dup auxc-defeq @ ar-defeq = 0= if drop false exit then
-  dup auxc-d @ ar-src aux-params= 0= if drop false exit then
+  dup auxc-d @ aux-params= 0= if drop false exit then
   auxc-type @ ar-type lf-meta-eqv lf-must ;
 : aux-same-at? ( x i -- x flag ) aux-at aux-same? ;
 : aux-hit ( -- d rfl true | false )
@@ -240,17 +242,18 @@ end-structure
 \ on (addDecl), and its tag (AuxLemma.lean:52-69). The tag reads only
 \ the type and value, so it is found first: a check not supported yet
 \ stops before anything is made.
-: aux-record ( src name -- i )
-  lfa-helper-new swap lf-menv-params rot dup >r lfa-helper-universes! r> ;
+: aux-record ( addr n name -- i ) lfa-helper-new dup >r lfa-helper-universes! r> ;
 : aux-handed ( type value i -- d )
   lfa-decl dup >r -rot lf-handover-aux lf-must r@ lf-menv-add lf-must
   r@ lf-front-aux-handed r> lf-fdecl-name @ lf-menv-find lf-must ;
 : aux-new ( -- d )
-  ar-type ar-value ar-src ar-kind lf-aux-decl-name aux-record aux-handed aux-next ;
+  ar-type ar-value ar-params ar-kind lf-aux-decl-name aux-record aux-handed aux-next ;
 : aux-tag ( -- rfl ) ar-defeq if true exit then ar-type ar-value aux-inferred ;
 : aux-made-new ( -- d rfl ) aux-tag aux-new swap 2dup aux-remember ;
-: lf-aux-lemma ( type value src defeq kind -- d rfl )
+: lf-aux-lemma-over ( type value addr n defeq kind -- d rfl )
   aux-in-theorem auxr! aux-hit 0= if aux-made-new then ;
+: lf-aux-lemma ( type value src defeq kind -- d rfl )
+  2>r lf-menv-params 2r> lf-aux-lemma-over ;
 
 \ ---- realizeConst (Meta/Basic.lean:2728-2748): the branch's names, the
 \ counter moved for each new one; the file's declaration made once, its
@@ -268,7 +271,8 @@ end-structure
 : aux-tag! ( d rfl -- )
   aux-tags slab-claim-one lf-must tuck auxt-rfl ! auxt-d ! ;
 : aux-realize-new ( type value src name -- d )
-  dup aux-file-decl if nip nip nip nip exit then aux-record aux-handed ;
+  dup aux-file-decl if nip nip nip nip exit then
+  >r lf-menv-params r> aux-record aux-handed ;
 : lf-aux-realize ( type value src name -- d )
   aux-in-theorem 2over aux-inferred >r aux-realize-new
   dup aux-tagged if drop r> drop exit then dup r> aux-tag! ;

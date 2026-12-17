@@ -18,10 +18,17 @@ theorem om_and (a b : Nat) (h : a ≤ b ∧ b ≤ a) : a = b := by omega
 theorem om_split2 (a b : Nat) (h1 : a = 1 ∨ a = 2) (h2 : b = 1 ∨ b = 2) : a + b ≤ 4 := by omega
 theorem om_eqs (x y : Int) (h1 : x + y = 5) (h2 : 2 * x + 3 * y = 12) : x = 3 := by omega
 theorem om_hyp (a : Nat) (h : a < 3) : a < 3 := by omega
+theorem om_univ.{v, u} {β : Sort v} {α : Sort u} (g : β → Nat) (y : β) (f : α → Nat) (x : α)
+    (h : f x + g y < 1) : f x = 0 := by omega
 
-def pl (l : Level) : String := match l.toNat with
+partial def pl (l : Level) : String := match l.toNat with
   | some n => toString n
-  | none => "?l"
+  | none => match l with
+    | .param n => n.toString
+    | .succ a => s!"(succ {pl a})"
+    | .max a b => s!"(max {pl a} {pl b})"
+    | .imax a b => s!"(imax {pl a} {pl b})"
+    | _ => "?l"
 
 partial def sx : Expr → MetaM String
   | .bvar i => return s!"#{i}"
@@ -36,13 +43,17 @@ partial def sx : Expr → MetaM String
   | .proj s i e => return s!"(proj {s} {i} {← sx e})"
   | e => return s!"?? {e}"
 
+-- A declaration's universe parameters before its type, as universes.lean prints them.
+def univs (ls : List Name) : String :=
+  if ls.isEmpty then "" else ".{" ++ ",".intercalate (ls.map toString) ++ "} "
+
 def dump (n : Name) : MetaM Unit := do
   let some (.thmInfo i) := (← getEnv).find? n | IO.println s!"{n} ??"
-  IO.println s!"{n} type {← sx i.type}"
+  IO.println s!"{n} type {univs i.levelParams}{← sx i.type}"
   IO.println s!"{n} value {← sx i.value}"
 
 #eval do
-  for n in ([``om_lt, ``om_false, ``om_odd, ``om_int, ``om_sub, ``om_two, ``om_ne, ``om_mod, ``om_div, ``om_and, ``om_split2, ``om_eqs, ``om_hyp] : List Name) do
+  for n in ([``om_lt, ``om_false, ``om_odd, ``om_int, ``om_sub, ``om_two, ``om_ne, ``om_mod, ``om_div, ``om_and, ``om_split2, ``om_eqs, ``om_hyp, ``om_univ] : List Name) do
     for k in [1, 2, 3] do
       let h := Name.str n s!"_proof_1_{k}"
       if (← getEnv).contains h then dump h

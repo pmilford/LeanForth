@@ -115,3 +115,27 @@ old = ''': abl-noted ( addr leaf -- addr flag ) dup abl-assignable? if over on t
 new = ''': abl-noted ( addr leaf -- addr flag ) abl-hole? ;'''
 test = "$GFORTH tests/front/tactic-lib.fs"
 reason = "mkAppM's result with an assignable metavariable is Lean's failure (rejected), not an unsupported case"
+
+[[fault]]
+id = "omega-1-closure-unrenamed"
+file = "src/front/closure.fs"
+old = '''  lf-meta-instantiate-level-params lf-must ;'''
+new = '''  drop drop drop ;'''
+test = "$GFORTH tests/front/tactics/omega/test.fs"
+reason = "the closure's universes kept as they are: the helper over the theorem's v and u, where Lean's Closure names them u_1, u_2 in the order it meets them"
+
+[[fault]]
+id = "omega-1-closure-types-ascending"
+file = "src/front/closure.fs"
+old = '''  clo-xs slab-count swap - 1- clo-xs slab-at @ lf-infer! lf-instantiate! ;'''
+new = '''  clo-xs slab-at @ lf-infer! lf-instantiate! ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/omega/check.py"
+reason = "the variables' types searched from the first: β's universe becomes u_1, where Lean's process meets the latest variable first and names α's u_1 (om_univ)"
+
+[[fault]]
+id = "omega-1-closure-met-by-node"
+file = "src/front/closure.fs"
+old = '''  clu-arg@ lf-level-first@ over lf-level-first@ = ;'''
+new = '''  clu-arg@ over = ;'''
+test = "$GFORTH tests/front/tactics/omega/test.fs"
+reason = "a parameter met twice counted twice (levels are no shared nodes): u_1, u_2, u_3 for c, a, c where Lean has two"
