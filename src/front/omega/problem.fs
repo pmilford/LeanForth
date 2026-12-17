@@ -163,12 +163,13 @@ end-structure
 \ A side's exact flag (the field xt gives) kept true while each x is a unit.
 : fm-exact! ( d pair xt -- d pair )
   >r over r> execute over om-2@ unit? over @ and swap ! ;
-: fm-lower ( d pair -- d pair ) ['] fm-low fm-list+ ['] fm-low-x fm-exact! ;
-: fm-upper ( d pair -- d pair ) ['] fm-up fm-list+ ['] fm-up-x fm-exact! ;
+\ A bound into one side: its list and its exact flag, as two fields' xts.
+: fm-add ( d pair list exact -- d pair ) >r fm-list+ r> fm-exact! ;
 : fm-x ( d f -- d f x|0 ) over fm-i @ over fact-l swap il@0 ;
 : fm-step ( d coeffs f -- d ) nip fm-x ?dup 0= if over fm-irr lf-run+! exit then
   2dup swap fact-iv swap ['] iv-scale om-do >r om-rec2
-  r@ iv-lo if fm-lower then r> iv-hi if fm-upper then drop ;
+  r@ iv-lo if ['] fm-low ['] fm-low-x fm-add then
+  r> iv-hi if ['] fm-up ['] fm-up-x fm-add then drop ;
 : fm-data ( p i -- d ) fm-new swap pb-map @ ['] fm-step lhm-fold ;
 : fm-size ( d -- n ) dup fm-low @ run-count swap fm-up @ run-count * ;
 : fm-exact ( d -- flag ) dup fm-low-x @ swap fm-up-x @ or ;
