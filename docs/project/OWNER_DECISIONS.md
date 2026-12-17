@@ -2182,3 +2182,11 @@ The two reads of both sides' second children in `src/kernel/defeq.fs` (`lf-bd-ad
    under the decision of 2026-11-19 and states no new decision).
 4. Every question to the owner comes with the coordinator's recommendation.
 5. Work is mostly paused from 2026-12-05: what was in flight was closed, and nothing new starts until asked.
+
+The removal of the private `u-order` of `src/kernel/env-snapshot.fs` in favour of `lib/bits.fs`'s word of the
+same name and value (commit 73bbb8b7, 2026-12-17; the copy had made the whole-suite coverage ratchet of
+`make daily` fail) was made as behaviour-preserving refactoring of kernel code under "The kernel is code like
+any other" (2026-11-19), with no new decision: Forth review
+[2026-12-17-snapshot-u-order.md](../development/forth-reviews/2026-12-17-snapshot-u-order.md) (may merge; the two
+words agree on 800,256 pairs on three engines), the full tier with every pinned-Lean comparison, reported to
+the owner afterwards.
