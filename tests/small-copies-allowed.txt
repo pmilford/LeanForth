@@ -35,3 +35,4 @@ src/lib/prefix-table.fs:pt-slab  for the reviewer (converter slice 1a): a slab a
 src/lib/prefix-table.fs:pt-fail3  for the reviewer (converter slice 1a): three cells dropped under a failure, as compact-tier.fs's private fail3; a shared outcome.fs word is the fix if the review asks
 src/front/meta-tactic/elim.fs:lf-elim-targets#  the eliminator information's target count (its fourth cell); meta-induction.fs's lf-rinfo-major reads another record's fourth cell, the major premise
 src/front/meta-tactic/ext.fs:mex-count  data-index.fs's kind of the ext records: their count, the rix unused, as refl-data.fs's rfl-count is the refl records'; each kind reads its own store
+src/cli/leanforth-convert.fs:cvl-no  the walk's answer no, beside cvl-unsure; it calls cvl-answer, not lf-env-unhold's word

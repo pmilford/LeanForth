@@ -57,7 +57,7 @@ T{ s" Nat" cvl-name 7 num cvl-internal? s" Nat.add._f" cvl-name cvl-internal? s"
 : odd-private ( -- n ) s" _private.Init" cvl-name 0 num s" Qq" str ;
 T{ odd-private cvl-user odd-private s" r" str cvl-user s" _private.Init" cvl-name 0 num cvl-user
    -> -1 -1 0 }T
-: marks ( -- n ) 0 cvl-spaces slab-count 0 ?do i cvl-spaces slab-at c@ + loop ;
+: marks ( -- n ) 0 cvl-spaces slab-count cell-bits * 0 ?do i cvl-bits bit@ - loop ;
 T{ marks odd-private s" r" str cvl-mark-user s" _private.Init" cvl-name 0 num s" foo" str
    cvl-mark-user s" x" cvl-name 5 num s" y" str cvl-mark-user marks = -> true }T
 \ The name store full: the parse stops, full, and the answer is none; so
@@ -69,6 +69,8 @@ T{ names-setting lf-name-capacity! -> outcome-ok }T
   cvl-spaces dup slab-unit -rot dup slab-free slab-init throw ;
 cvl-spaces slab-limit constant spaces-most
 T{ 4 spaces-limit ps ps-stop off s" Nat" cvl-space? ps ps-stop @ -> false outcome-full }T
+\ A bit a name: a slab of 4 cells too small for the tier's names.
+T{ ck-stage stage-by-name slab-count 4 cell-bits * > -> true }T
 spaces-most spaces-limit  ps ps-stop off
 lfc-library-close
 \ List.merge (xs ys : List α) (le : α → α → Bool := by exact ...): a

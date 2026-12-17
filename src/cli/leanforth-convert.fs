@@ -49,11 +49,13 @@ is cv-aliases
 \ registerNamePrefixes): each prefix of a constant's user name (a private
 \ name's after its _private.M.0, privateToUserName), unless its last
 \ part starts with _ or is a number, or the prefix has a number part.
-\ Marked once a library per tier name in cvl-spaces (cli-convert-library
+\ Marked once a library in cvl-spaces, a bit per tier name (lib/bits.fs;
+\ cli-convert-library
 \ empties it). Not seen: a namespace only `namespace` commands make, and
 \ one only private constants make that is no name of the library itself
 \ (a part of none); an open of it then fails where Lean's does not.
-1 chars context-slab: cvl-spaces
+1 cells context-slab: cvl-spaces
+: cvl-bits ( -- a-addr ) 0 cvl-spaces slab-at ;
 : cvl-str? ( n -- flag ) lfc-tier name-tag@ tag-name-str = ;
 : cvl-up ( n -- n' ) lfc-tier name-prefix@ ;
 : cvl-root ( n -- n' ) begin dup cvl-up dup while nip repeat drop ;
@@ -68,19 +70,19 @@ is cv-aliases
   swap cvl-part ;
 : cvl-internal? ( n -- flag ) \ a last part Lean registers no namespace for
   dup cvl-str? 0= if drop true exit then lfc-tier name-text@ 1 min s" _" compare 0= ;
-: cvl-mark ( n -- ) begin dup while 1 over cvl-spaces slab-at c! cvl-up repeat drop ;
+: cvl-mark ( n -- ) begin dup while dup cvl-bits bit-on cvl-up repeat drop ;
 : cvl-mark-user ( n -- ) \ the prefixes of n's user name
   dup cvl-internal? if drop exit then cvl-up dup cvl-private? if cvl-user then
   dup 0> if dup cvl-all-str? if cvl-mark exit then then drop ;
 : cvl-marked ( -- ) \ once a library; the parse stops when the memory runs out
-  ck-stage stage-by-name slab-count dup cvl-spaces slab-zeroed dup ok?
+  ck-stage stage-by-name slab-count dup bits>cells cvl-spaces slab-zeroed dup ok?
   if drop 0 ?do i lfc-decl if drop i cvl-mark-user then loop else ps-stop! drop then ;
 : cvl-space-name ( c-addr u -- n ) \ the name store full: the parse stops
   ['] cvl-name catch dup cv-throw = if drop 2drop outcome-full ps-stop! -1 exit then
   throw ;
 : cvl-space? ( c-addr u -- flag )
   cvl-spaces slab-count 0= if cvl-marked then cvl-space-name
-  dup 0 cvl-spaces slab-count within if cvl-spaces slab-at c@ 0<> else drop false then ;
+  dup 0 cvl-spaces slab-count cell-bits * within if cvl-bits bit@ else drop false then ;
 : cvl-head ( e -- n ) lfc-head dup lfc-tag tag-const = if lfc-tier expr-a@ else drop -1
   then ;
 : cvl-domain ( e -- n ) lfc-tier expr-a@ cvl-head ;

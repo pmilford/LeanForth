@@ -209,7 +209,8 @@ T{ s" Bar" s" Foo" nsp -> false }T
 T{ s" bar" s" Foo" nsp -> false }T
 T{ s" Nope" s" Foo.Sub" nsp -> false }T
 \ The stack below is left as it was; the xt is the caller's each call.
-T{ 9 s" Sub" s" Foo" nsp >r 2drop r> -> 9 true }T
+: nsp-kept ( x c-addr u p-addr p-u -- x flag ) nsp >r 2drop r> ;
+T{ 9 s" Sub" s" Foo" nsp-kept -> 9 true }T
 : never ( c-addr u -- flag ) 2drop false ;
 T{ s" Foo" 0 0 ' never rn-namespace -> false }T
 bye
