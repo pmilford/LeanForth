@@ -28,8 +28,8 @@ require ./linear.fs
 require ../std-hashmap.fs
 
 \ ---- Facts and their justifications: recipes whose spec reads their
-\ fields in pairs, a field's digit and a kind: i, l, n its interval, list
-\ or integer as a term, p its proof; S, L, D, J the field fact's
+\ fields in pairs, a field's digit and a kind: l, n its list or integer
+\ as a term, p its proof; S, L, D, J the field fact's
 \ interval, list, isImpossible's decide proof and justification's proof;
 \ "-v" is atomsCoeffs.
 : om-fact ( l iv j -- f ) om-rec3 ;
@@ -43,8 +43,7 @@ require ../std-hashmap.fs
   dup [char] L = if drop fact-l om-list>e exit then
   [char] D = if fact-iv impossible-h else fact-j om-eval then ;
 : rj-conv ( x c -- e ) dup [char] Z > 0= if rj-fact exit then
-  dup [char] i = if drop om-iv>e exit then  dup [char] l = if drop om-list>e exit then
-  [char] n = if om-int>e else om-eval then ;
+  dup [char] l = if drop om-list>e exit then  [char] n = if om-int>e else om-eval then ;
 : rj-arg ( r d k -- e )
   over [char] - = if 2drop drop om-v exit then >r [char] 0 - om-rc@ r> rj-conv ;
 : rj-apply ( r c-addr u spec u' -- e )
@@ -60,23 +59,24 @@ require ../std-hashmap.fs
 \ ---- Fact.tidy and Fact.combo.
 : om-fact-tidy ( f -- f' ) dup fact-iv over fact-l ['] il-tidy om-do 0= if 2drop exit then
   swap rot 1 ['] rj-tidy om-recipe om-fact ;
-: combo-l ( r -- l )
-  dup 0 om-rc@ over 1 om-rc@ fact-l 2 pick 2 om-rc@ 3 pick 3 om-rc@ fact-l
-  ['] il-combo om-do nip ;
-: combo-iv ( r -- iv ) dup 1 om-rc@ fact-iv over 0 om-rc@ ['] iv-scale om-do
-  over 3 om-rc@ fact-iv 2 pick 2 om-rc@ ['] iv-scale om-do ['] iv-add om-do nip ;
+: rc-pair ( r i -- x l ) 2dup om-rc@ -rot 1+ om-rc@ fact-l ;   \ a weight, its fact's list
+: combo-l ( r -- l ) dup 0 rc-pair rot 2 rc-pair ['] il-combo om-do ;
+: rc-scaled ( r i -- iv ) 2dup 1+ om-rc@ fact-iv -rot om-rc@ ['] iv-scale om-do ;
+: combo-iv ( r -- iv ) dup 0 rc-scaled swap 2 rc-scaled ['] iv-add om-do ;
 : om-fact-combo ( a f b g -- h )
   4 ['] rj-combo om-recipe dup combo-l over combo-iv rot om-fact ;
 : combo-1 ( g k f -- h ) rot 1 >big swap om-fact-combo ;   \ Fact.combo k f 1 g
 
 \ ---- Problems: numVars, constraints, equalities, eliminations, possible,
 \ proveFalse?'s recipe (the assumptions live in their facts' recipes).
-: pb-vars ( p -- addr ) cell+ ;
-: pb-map ( p -- addr ) 2 cells + ;
-: pb-eqs ( p -- addr ) 3 cells + ;
-: pb-elims ( p -- addr ) 4 cells + ;
-: pb-ok ( p -- addr ) 5 cells + ;
-: pb-false ( p -- addr ) 6 cells + ;
+begin-structure /pb  cell+   \ after the record's count cell (om-claim)
+  field: pb-vars
+  field: pb-map
+  field: pb-eqs
+  field: pb-elims
+  field: pb-ok
+  field: pb-false
+end-structure
 \ Lean's hashes need 64-bit cells (std-hashmap.fs): a narrower host's
 \ maps are not supported yet.
 lhm-64? [if] : om-map ( -- m ) ['] lhm-intlists om-do ;
@@ -86,7 +86,7 @@ lhm-64? [if] : om-map ( -- m ) ['] lhm-intlists om-do ;
   true over pb-ok !  0 over pb-false ! ;
 : map-copy ( addr -- ) dup @ lhm-copy lf-must swap ! ;
 : pb-copy ( p -- p' )
-  6 om-claim 2dup 7 cells move nip dup pb-map map-copy dup pb-eqs map-copy ;
+  6 om-claim 2dup /pb move nip dup pb-map map-copy dup pb-eqs map-copy ;
 : pb-empty? ( p -- flag ) pb-map @ lhm-size 0= ;
 : map+ ( m key value -- ) lhm-insert lf-must drop ;
 
@@ -100,7 +100,7 @@ lhm-64? [if] : om-map ( -- m ) ['] lhm-intlists om-do ;
 : merge-made ( f g r -- h )   \ (f's list, r, Justification.combine)
   >r 2dup 2 ['] rj-combine om-recipe >r drop fact-l r> r> swap om-fact ;
 : merge-fact ( f g -- h|0 )   \ the fact addConstraint inserts, 0 for none
-  2dup ['] fact-iv both ['] iv-combine om-do
+  2dup ['] fact-iv 2each ['] iv-combine om-do
   over fact-iv over iv= if drop 2drop 0 exit then
   2 pick fact-iv over iv= if 2drop exit then merge-made ;
 : pb-add ( p f -- ) over pb-ok @ 0= if 2drop exit then
@@ -113,8 +113,8 @@ lhm-64? [if] : om-map ( -- m ) ['] lhm-intlists om-do ;
 : sel-new ( c -- pair ) dup ['] il-min-abs om-do om-rec2 ;
 : max-abs ( l -- i ) ['] il-max-abs om-do ;
 : sel-better? ( best cand -- flag )   \ m' < m, or m' = m and the smaller maxNatAbs
-  2dup ['] om-2@ both swap bigint-compare dup if nip nip 0< exit then
-  drop ['] om-1@ both ['] max-abs both swap bigint-compare 0< ;
+  2dup ['] om-2@ 2each swap bigint-compare dup if nip nip 0< exit then
+  drop ['] om-1@ 2each ['] max-abs 2each swap bigint-compare 0< ;
 : sel-step ( best c v -- best' ) drop over 0= if nip sel-new exit then
   over om-2@ 2 >big bigint-compare 0< if drop exit then
   sel-new 2dup sel-better? if nip else drop then ;
@@ -146,26 +146,32 @@ lhm-64? [if] : om-map ( -- m ) ['] lhm-intlists om-do ;
 \ ---- Fourier-Motzkin (Core.lean:435-572): a variable's data (its index,
 \ the irrelevant facts, the lower and upper bounds as (fact, x) pairs,
 \ both exact flags, the new problem), its selection, the elimination.
-: fm-i ( d -- addr ) cell+ ;
-: fm-irr ( d -- addr ) 2 cells + ;
-: fm-low ( d -- addr ) 3 cells + ;
-: fm-up ( d -- addr ) 4 cells + ;
-: fm-r ( d -- addr ) 7 cells + ;
+begin-structure /fm  cell+   \ after the record's count cell (om-claim)
+  field: fm-i
+  field: fm-irr
+  field: fm-low
+  field: fm-up
+  field: fm-low-x   \ the lower bounds all exact
+  field: fm-up-x
+  field: fm-r
+end-structure
 : fm-new ( i -- d )
-  7 om-claim dup cell+ 7 cells erase tuck fm-i !  true over 5 cells + !  true over 6
-  cells + ! ;
+  7 om-claim dup cell+ 7 cells erase tuck fm-i !  true over fm-low-x !
+  true over fm-up-x ! ;
 : unit? ( x -- flag ) dup 1 >big bigint-compare 0= swap -1 >big bigint-compare 0= or ;
-: fm-list+ ( d pair k -- d pair ) >r 2dup swap r> cells + lf-run+! ;
-: fm-exact! ( d pair k -- d pair ) 2 + cells >r over r> + over om-2@ unit? over @ and
-  swap ! ;
-: fm-add ( d pair k -- d pair ) dup >r fm-list+ r> fm-exact! ;
+: fm-list+ ( d pair xt -- d pair ) >r 2dup swap r> execute lf-run+! ;   \ xt: a field
+\ A side's exact flag (the field xt gives) kept true while each x is a unit.
+: fm-exact! ( d pair xt -- d pair )
+  >r over r> execute over om-2@ unit? over @ and swap ! ;
+: fm-lower ( d pair -- d pair ) ['] fm-low fm-list+ ['] fm-low-x fm-exact! ;
+: fm-upper ( d pair -- d pair ) ['] fm-up fm-list+ ['] fm-up-x fm-exact! ;
 : fm-x ( d f -- d f x|0 ) over fm-i @ over fact-l swap il@0 ;
 : fm-step ( d coeffs f -- d ) nip fm-x ?dup 0= if over fm-irr lf-run+! exit then
   2dup swap fact-iv swap ['] iv-scale om-do >r om-rec2
-  r@ iv-lo if 3 fm-add then r> iv-hi if 4 fm-add then drop ;
+  r@ iv-lo if fm-lower then r> iv-hi if fm-upper then drop ;
 : fm-data ( p i -- d ) fm-new swap pb-map @ ['] fm-step lhm-fold ;
 : fm-size ( d -- n ) dup fm-low @ run-count swap fm-up @ run-count * ;
-: fm-exact ( d -- flag ) dup 5 cells + @ swap 6 cells + @ or ;
+: fm-exact ( d -- flag ) dup fm-low-x @ swap fm-up-x @ or ;
 : fm-empty? ( d -- flag ) dup fm-low @ run-count swap fm-up @ run-count or 0= ;
 : fm-better? ( best d -- flag ) dup fm-size 0= if 2drop true exit then
   over fm-exact 0= over fm-exact and if 2drop true exit then

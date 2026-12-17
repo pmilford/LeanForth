@@ -22,6 +22,10 @@
 \ texts-at ( k table -- c-addr u ) is the text at index k (0 for the
 \ first), the empty text (u = 0) for a k at or past the end (statement
 \ review R2, 2026-12-02: a table of names read by number).
+\ parse-name-across ( "name" -- c-addr u ) is the next blank-separated
+\ name of the input, refilling it as lines end (a table, a row or a
+\ statement laid over several lines); the empty text (u = 0) at the end
+\ of the input (an EVALUATEd string's end too: REFILL fails there).
 \ Cost: one call of xt per text up to the first hit, a linear search meant
 \ for tables of tens of texts; no memory beyond the table's bytes (one per
 \ text and per character, one for the end, then alignment).
@@ -36,7 +40,7 @@
 \   char r ' starts? stack-words texts-find .   \ prints: swap 2 0
 \
 \ Interface: texts-begin texts+ text, texts-end text-next texts-find
-\ texts-index texts-at.
+\ texts-index texts-at parse-name-across.
 \ State: none of its own; a table is dictionary space laid down while
 \ loading. Requires portability.fs, bounds.fs (bytes,) and module.fs;
 \ helpers are private in lf-lib-private (ADR 0010). Loads in decimal
@@ -75,6 +79,9 @@ lf-lib set-current
 \ The text at index k; the end's empty text when the table is shorter.
 : texts-at ( k table -- c-addr u )
   swap 0 ?do dup c@ 0= if leave then text-next loop count ;
+\ The next name of the input, refilled as lines end; 0 0 at its end.
+: parse-name-across ( "name" -- c-addr u )
+  begin parse-name dup 0= while 2drop refill 0= if 0 0 exit then repeat ;
 
 module-close
 base !   \ the BASE this file was loaded with

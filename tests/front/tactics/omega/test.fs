@@ -240,8 +240,8 @@ create arms
 0 arm| Int explicit: x  Int explicit: y  x y < x y ite x y Max.max ≤
 \ addFact: an implication, a pi that is no arrow, Eq of Int (y 0 and
 \ not), Nat, Fin and another type, the orders over Fin, Ne over Fin (no
-\ lemma), Dvd over Nat and Int, Prod.Lex, Exists, Subtype, Iff, another
-\ application (no row).
+\ lemma), Dvd over Nat and Int, and over Fin by a local instance (no
+\ lemma), Prod.Lex, Exists, Subtype, Iff, another application (no row).
 0 arm| Nat explicit: a  a 3 <  a 2 <  → explicit: h  a 3 < explicit: h2  a 2 <
 0 arm| Nat explicit: n  n 5 < ∀ explicit: h  Nat explicit: a  a a ≤
 0 arm| Prop explicit: p  Prop explicit: q  p q = explicit: h  Nat explicit: a  a a ≤
@@ -253,6 +253,7 @@ create arms
 0 arm| 5 Fin explicit: i  5 Fin explicit: j  i j ≠ explicit: h  i Fin.val 5 <
 0 arm| Nat explicit: n  3 n divides explicit: h  n 3 % 0 =
 0 arm| Int explicit: x  3 x divides explicit: h  x 3 % 0 =
+0 arm| 5 Fin Dvd explicit: d  5 Fin explicit: i  5 Fin explicit: j  i j divides explicit: h  Nat explicit: a  a a ≤
 0 arm| Nat explicit: a  Nat explicit: b  Nat explicit: c  Nat explicit: d  Nat Nat Prop → → explicit: r  ' r ' r a b Prod.mk c d Prod.mk Prod.Lex explicit: h  c a < explicit: h1  a c ≠
 0 arm| Nat explicit: x  x 0 < ∃ explicit: h  False
 0 arm| Nat explicit: x  x 0 <  λ  Subtype explicit: s  False

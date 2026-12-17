@@ -15,6 +15,7 @@
 \ export's (tests/front/omega/lean-names.txt).
 \ Throws as meta-must.fs's words do. Untrusted. State: none of its own.
 
+require ../../lib/name-table.fs
 require ./linear.fs
 require ./problem.fs
 
@@ -53,7 +54,7 @@ require ./problem.fs
 : not-typed ( h P row -- h' true | false ) >r swap r> om-typed ;
 : not-row ( h P row -- h' true ) >r swap 0 swap r> om-row-app true ;
 : not-lex ( h P row -- h' true ) 2drop s" Lean.Omega.Prod.of_not_lex" om-app-m1 true ;
-align here 0 , 0 , constant om-nots
+name-table, constant om-nots
 4 ' not-typed om-nots typed: LT.lt Lean.Omega.Int.le_of_not_lt 23h Nat.le_of_not_lt 23h
   Lean.Omega.Fin.le_of_not_lt n23h
 4 ' not-typed om-nots typed: LE.le Lean.Omega.Int.lt_of_not_le 23h Nat.lt_of_not_le 23h
@@ -119,7 +120,7 @@ defer om-add-fact ( m h -- m' n )
   lv-lemma swap lf-mk-app-args-of swap lf-mk-app om-add-fact ;
 : fact-row ( m h t row -- m' n ) >r swap 0 swap r> om-row-app om-add-fact ;
 : fact-or ( m h t row -- m' n ) 2drop over mp-disj swap om-insert 3 om-mp! 1 ;
-align here 0 , 0 , constant om-facts
+name-table, constant om-facts
 3 ' fact-eq om-facts typed: Eq Int.sub_eq_zero_of_eq 12h Lean.Omega.Int.ofNat_congr 12h
   Fin.val_congr n12h
 4 ' fact-le om-facts typed: LE.le Int.sub_nonneg_of_le 32h
@@ -136,8 +137,8 @@ align here 0 , 0 , constant om-facts
 1 ' fact-not om-facts om-row: Not
 6 ' fact-lex om-facts om-row: Prod.Lex
 2 ' fact-and om-facts om-row: And
-2 ' fact-exists om-facts om-rw-row: Exists Exists.choose_spec 01h
-2 ' fact-exists om-facts om-rw-row: Subtype Subtype.property 01h
+2 ' fact-exists om-facts om-lemma-row: Exists Exists.choose_spec
+2 ' fact-exists om-facts om-lemma-row: Subtype Subtype.property
 2 ' fact-row om-facts om-rw-row: Iff Lean.Omega.Decidable.and_or_not_and_not_of_iff 01bh
 2 ' fact-or om-facts om-row: Or
 : fact-app ( m h t -- m' n )

@@ -51,6 +51,7 @@
 
 require ../lib/lib.fs
 require ../lib/bytes.fs
+require ../lib/texts.fs
 require ./constant-references.fs
 require ./constant-term-boundary.fs
 require ./generation-handles.fs
@@ -225,8 +226,7 @@ end-structure
 \ kept with one space between tokens.
 : lf-stmt: ( code arity "name" -- ) create swap , , ;
 : lf-text, ( c-addr u -- ) dup , here over allot swap move align ;
-: lf-next-token ( -- c-addr u )
-  begin parse-name dup 0= while 2drop refill 0= abort" statement: no end" repeat ;
+: lf-next-token ( -- c-addr u ) parse-name-across dup 0= abort" statement: no end" ;
 : lf-keep ( count-addr c-addr u -- count-addr )
   dup 3 pick +! here over allot swap move ;
 : lf-space ( -- c-addr u ) s"  " ;   \ one space: S" skips only the first

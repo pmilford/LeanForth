@@ -32,6 +32,12 @@ name-table: none
 T{ s" alpha" none name-table-find -> 0 }T
 s" " none name-entry 7 ,
 T{ s" " none name-table-find name-entry-data @ s" x" none name-table-find -> 7 0 }T
+\ A table laid by name-table, and kept as a constant: aligned, empty,
+\ then found in like any other (review omega-1 M2).
+1 c, name-table, constant laid
+T{ laid aligned laid = laid @ laid cell+ @ s" x" laid name-table-find -> true 0 0 0 }T
+s" x" laid name-entry 9 ,
+T{ s" x" laid name-table-find name-entry-data @ -> 9 }T
 
 \ Three data cells, a name of 255 bytes, two equal names (the first
 \ found), and an entry laid after other definitions.

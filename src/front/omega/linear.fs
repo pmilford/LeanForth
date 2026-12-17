@@ -59,8 +59,10 @@ begin-structure /om
   field: om-gen     \ the proof evaluation running
   field: om-av      \ atomsCoeffs's term, made in evaluation om-av-gen
   field: om-av-gen
-  field: om-done    \ the facts read, for facts.fs's filter
+  field: om-done    \ the facts read, for facts.fs's filter (run-filter's
+                    \ test is given the cell alone, no context)
   field: om-t       \ a row's term, value and proof while its spec is read
+                    \ (om-sp-arg, one per character inside om-sp-call's loop)
   field: om-x
   field: om-h
 end-structure
@@ -150,7 +152,7 @@ s" Int" lf-lit-type constant om-int
 : lc-of ( c -- lc ) 0 ['] il-cells om-do lc-new ;
 : lc-unit ( n -- lc ) 0 >big swap ['] il-unit om-do lc-new ;   \ coordinate n
 : lc2 ( a b xtc xtl -- lc )
-  2>r 2dup ['] lc-l both r> om-do -rot ['] lc-c both r> om-do swap lc-new ;
+  2>r 2dup ['] lc-l 2each r> om-do -rot ['] lc-c 2each r> om-do swap lc-new ;
 : lc+ ( a b -- c ) ['] bigint+ ['] il+ lc2 ;
 : lc- ( a b -- c ) ['] bigint- ['] il- lc2 ;
 : lc-neg ( a -- b ) dup lc-c ['] bigint-negate om-do swap lc-l ['] il-negate om-do
@@ -159,7 +161,7 @@ s" Int" lf-lit-type constant om-int
   2dup swap lc-c ['] bigint* om-do -rot swap lc-l swap ['] il-smul om-do lc-new ;
 \ l2.const * l1 + l1.const * l2 - {const := l1.const * l2.const}.
 : lc-mul ( a b -- c ) 2dup lc-c lc-smul >r 2dup swap lc-c lc-smul >r
-  ['] lc-c both ['] bigint* om-do lc-of r> r> swap lc+ swap lc- ;
+  ['] lc-c 2each ['] bigint* om-do lc-of r> r> swap lc+ swap lc- ;
 
 \ ---- Results (lc, proof, facts) and fact lists (runs, the head first).
 : om-res ( lc prf facts -- res ) om-rec3 ;
@@ -177,10 +179,10 @@ s" Int" lf-lit-type constant om-int
 \ ---- Rows: a head's arity, its word, then (rewrite rows) a lemma and a
 \ spec of its arguments; om-row finds e's row, its arity checked.
 : om-word ( "name" -- c-addr u )   \ the next name, on a later line if need be
-  begin parse-name dup 0= while 2drop refill 0= abort" omega: a row ends" repeat ;
+  parse-name-across dup 0= abort" omega: a row ends" ;
 : om-row: ( n xt table "head" -- ) >r om-word r> name-entry swap , , ;
-: om-rw-row: ( n xt table "head" "lemma" "spec" -- )
-  om-row: om-word counted, om-word counted, ;
+: om-lemma-row: ( n xt table "head" "lemma" -- ) om-row: om-word counted, ;
+: om-rw-row: ( n xt table "head" "lemma" "spec" -- ) om-lemma-row: om-word counted, ;
 : om-row-data ( row -- addr ) name-entry-data 2 cells + ;
 : om-row-lemma ( row -- c-addr u ) om-row-data count ;
 : om-row-spec ( row -- c-addr u ) om-row-data counted-next count ;
@@ -234,7 +236,7 @@ defer om-gi ( e -- i true | false )
 : clamp0 ( z ar -- z' )   \ max z 0
   over bigint-sign 0< if nip 0 swap n>bigint lf-must else drop then ;
 : nat- ( x y ar -- z o ) dup >r bigint- lf-must r> clamp0 outcome-ok ;   \ truncated
-align here 0 , 0 , constant om-grounds   \ data: arity 6, Nat's, Int's op, the exponent's
+name-table, constant om-grounds   \ data: arity 6, Nat's, Int's op, the exponent's
 : ground: ( nat int y "head" -- ) om-word om-grounds name-entry 6 , >r >r , r> , r> , ;
 ' bigint+ ' bigint+ ' om-gi ground: HAdd.hAdd
 ' bigint* ' bigint* ' om-gi ground: HMul.hMul
@@ -256,8 +258,8 @@ align here 0 , 0 , constant om-grounds   \ data: arity 6, Nat's, Int's op, the e
 ' om-ground-int? is om-gi
 
 \ ---- analyzeAtom (OmegaM.lean:166-232): facts about a new atom.
-align here 0 , 0 , constant om-ans    \ analyzeAtom's heads
-align here 0 , 0 , constant om-subs   \ the heads under an atom ((x : Nat) : Int)
+name-table, constant om-ans    \ analyzeAtom's heads
+name-table, constant om-subs   \ the heads under an atom ((x : Nat) : Int)
 : an-ins ( r e' row -- r' ) by-row om-insert ;
 : ins-app1 ( r x c-addr u -- r' x ) 2>r tuck 2r> om-app1 om-insert swap ;
 : an-abs ( r e' row -- r' ) drop 0 1 lf-meta-nth-arg s" Int.le_natAbs" ins-app1
@@ -301,6 +303,7 @@ align here 0 , 0 , constant om-subs   \ the heads under an atom ((x : Nat) : Int
 : an-mod ( e row -- facts )
   drop om-xy dup pow? if mod-pow exit then dup om-int-cast? if an-cast-mod else 2drop 0
   then ;
+\ min and max: the row's lemma, then the second lemma in its spec's place.
 : an-two ( e row -- facts )
   >r dup 2 4 lf-meta-nth-arg swap 3 4 lf-meta-nth-arg 2dup r@ om-row-spec om-app2 -rot
   r> om-row-lemma om-app2 swap om-facts2 ;
@@ -347,12 +350,12 @@ texts-end constant om-coords
 : rk-congr ( r c-addr u -- e ) rot rk-prfs 2 lf-mk-app-m ;   \ mkAppM name #[p1, p2]
 : rk-eval ( r c-addr u -- e )
   lf-mk-const0 swap dup 0 om-rc@ om-lc>e swap 1 om-rc@ om-lc>e om-v 3 lf-mk-app-n ;
+: rk-op ( r c-addr u c-addr' u' -- h )   \ the congruence, then the eval lemma
+  2>r 2>r dup 2r> rk-congr swap 2r> rk-eval rk-sym ;
 : rk-add ( r -- h )
-  dup s" Lean.Omega.Int.add_congr" rk-congr swap s" Lean.Omega.LinearCombo.add_eval"
-  rk-eval rk-sym ;
+  s" Lean.Omega.Int.add_congr" s" Lean.Omega.LinearCombo.add_eval" rk-op ;
 : rk-sub ( r -- h )
-  dup s" Lean.Omega.Int.sub_congr" rk-congr swap s" Lean.Omega.LinearCombo.sub_eval"
-  rk-eval rk-sym ;
+  s" Lean.Omega.Int.sub_congr" s" Lean.Omega.LinearCombo.sub_eval" rk-op ;
 \ mul's decide proof of isZero xl \/ isZero yl (Frontend.lean:181).
 \ synthInstance answers Decidable (isZero l), an abbrev of forall x, x in
 \ l -> x = 0, with Init's List.decidableBAll, its DecidablePred subgoal
@@ -390,10 +393,10 @@ defer om-lc ( e -- res )
 : om-rewrite ( rw -- res ) dup rw-rhs om-lc tuck om-res-prf 2 ['] rk-rw om-recipe
   res-prf! ;
 : let-rewrite ( e v -- res ) om-refl-as om-rewrite ;
-: res-lc ( r1 r2 op -- r1 r2 lc ) >r 2dup ['] om-res-lc both r> execute ;
+: res-lc ( r1 r2 op -- r1 r2 lc ) >r 2dup ['] om-res-lc 2each r> execute ;
 : res-rec ( r1 r2 rk -- prf )
-  >r 2dup ['] om-res-lc both 2swap ['] om-res-prf both 4 r> om-recipe ;
-: res-facts ( r1 r2 -- facts ) ['] om-res-facts both om-cat ;
+  >r 2dup ['] om-res-lc 2each 2swap ['] om-res-prf 2each 4 r> om-recipe ;
+: res-facts ( r1 r2 -- facts ) ['] om-res-facts 2each om-cat ;
 : res2 ( r1 r2 rk op -- res )   \ op on the combinations, rk the proof's recipe
   swap >r res-lc -rot 2dup r> res-rec -rot res-facts om-res ;
 : lc-arg ( e i -- res ) 6 lf-meta-nth-arg om-lc ;
@@ -436,7 +439,7 @@ defer om-lc ( e -- res )
   over 2 3 lf-meta-nth-arg prod-mk? 0= if drop om-atom exit then
   dup 0 mk-level swap 1 mk-level >r >r dup r> r> lemma-lv2 spec-lv om-rewrite ;
 : lc-by-row ( e row -- res ) by-row om-rewrite ;
-align here 0 , 0 , constant om-lcs   \ asLinearCombo's heads
+name-table, constant om-lcs   \ asLinearCombo's heads
 6 ' lc-add om-lcs om-row: HAdd.hAdd
 6 ' lc-sub om-lcs om-row: HSub.hSub
 3 ' lc-negate om-lcs om-row: Neg.neg
@@ -480,7 +483,7 @@ align here 0 , 0 , constant om-lcs   \ asLinearCombo's heads
 defer om-fin-val ( e n x -- res )
 : cast-fin ( e n row -- res ) drop dup 0 2 lf-meta-nth-arg swap 1 2 lf-meta-nth-arg
   om-fin-val ;
-align here 0 , 0 , constant om-casts
+name-table, constant om-casts
 1 ' cast-by-row om-casts om-rw-row: Nat.succ Int.natCast_succ 0
 6 ' cast-by-row om-casts om-rw-row: HAdd.hAdd Int.natCast_add 45
 6 ' cast-mul om-casts om-rw-row: HMul.hMul Int.natCast_mul 45
@@ -519,7 +522,7 @@ align here 0 , 0 , constant om-casts
   1 3 lf-meta-nth-arg dup lf-lit-leaf? if om-ar lf-lit-int true else drop false then ;
 : fin-lit ( e n x row -- res ) drop swap fin-m 0= if drop om-atom exit then
   swap fin-y 0= if drop om-atom exit then fin-lit-rw nip om-rewrite ;
-align here 0 , 0 , constant om-fins
+name-table, constant om-fins
 6 ' fin-by-row om-fins om-rw-row: HAdd.hAdd Lean.Omega.Fin.ofNat_val_add n45
 6 ' fin-by-row om-fins om-rw-row: HMul.hMul Lean.Omega.Fin.ofNat_val_mul n45
 6 ' fin-sub om-fins om-rw-row: HSub.hSub Lean.Omega.Fin.ofNat_val_sub n45

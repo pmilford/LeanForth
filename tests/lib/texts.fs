@@ -7,7 +7,8 @@
 \ first, -1 for none), x handed to the test unchanged, a test that never
 \ answers true,
 \ the shortest and longest texts, a text of 0 or 256 characters refused
-\ (abort) with nothing laid down, alignment after a table. Loaded under
+\ (abort) with nothing laid down, alignment after a table; a name read
+\ across lines and none at the input's end. Loaded under
 \ HEX: the module must not depend on BASE. T{ }T checks results and stack
 \ depth.
 include ../support/tester.fs
@@ -84,6 +85,13 @@ texts-end constant commented
 T{ commented count s" one" compare commented text-next count s" \x" compare -> 0 0 }T
 T{ commented text-next text-next count s" four" compare -> 0 }T
 T{ commented text-next text-next text-next c@ -> 0 }T
+\ parse-name-across: the next name on this line, on a later line past
+\ the line's end (review omega-1 M1), the empty text at the end of an
+\ EVALUATEd string.
+T{ parse-name-across here nip -> 4 }T
+T{ parse-name-across
+   later s" later" compare -> 0 }T
+T{ s" parse-name-across" evaluate nip s" parse-name-across  " evaluate nip -> 0 0 }T
 
 T{ depth -> 0 }T
 cr .( texts.fs: all tests passed) cr

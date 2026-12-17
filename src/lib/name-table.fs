@@ -9,12 +9,15 @@
 \   s" green" colours name-entry 2 ,
 \   s" green" colours name-table-find name-entry-data @ .
 \   s" blue" colours name-table-find .   \ prints: 2 0
-\ Interface: name-table:, name-entry, name-table-find, name-table-seek,
-\ name-entry-name, name-entry-data, name-table-each.
+\ Interface: name-table:, name-table,, name-entry, name-table-find,
+\ name-table-seek, name-entry-name, name-entry-data, name-table-each.
 \
 \ name-table: ( "name" -- ) makes an empty table; the name gives its
-\ address. Any two cells set to 0 serve as an empty table too, such as
-\ a field of a module's own record.
+\ address. name-table, ( -- table ) lays one down at the aligned
+\ dictionary pointer and gives its address, to keep as a CONSTANT (as
+\ texts.fs's tables are kept: no defined word per table). Any two cells
+\ set to 0 serve as an empty table too, such as a field of a module's
+\ own record.
 \ name-entry ( c-addr u table -- ) appends an entry named c-addr
 \ u (at most 255 bytes; a longer name aborts, the table unchanged) to the
 \ table; the caller then lays down the entry's data, if any, in the data
@@ -57,7 +60,8 @@ lf-lib-private module-open
 : ntab-asks ( x xt entry -- x xt entry flag ) 2dup 2>r swap execute 2r> rot ;
 
 lf-lib set-current
-: name-table: ( "name" -- ) create 0 , 0 , ;
+: name-table, ( -- table ) align here 0 , 0 , ;
+: name-table: ( "name" -- ) create name-table, drop ;
 : name-entry-name ( entry -- c-addr u ) cell+ count ;
 : name-entry-data ( entry -- a-addr ) name-entry-name + aligned ;
 : name-entry ( c-addr u table -- )

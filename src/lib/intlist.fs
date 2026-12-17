@@ -175,7 +175,7 @@ lf-lib set-current
 : il-fold ( acc l xt -- acc' )
   dup 1+ swap ?do dup il-len 0 ?do dup i il-cell @ rot j execute swap loop loop drop ;
 lf-lib-private set-current
-: il-mag< ( x y -- flag ) ['] bigint-magnitude both big-compare 0< ;   \ |x| < |y|
+: il-mag< ( x y -- flag ) ['] bigint-magnitude 2each big-compare 0< ;   \ |x| < |y|
 : int-max-abs ( x m -- m' ) 2dup il-mag< if nip else drop then ;
 \ Whether x is a better least magnitude than m (m 0: none yet): nonzero
 \ and below m, so the first of equals stays.
@@ -219,8 +219,8 @@ lf-lib set-current
 : iv-hi ( iv -- x | 0 ) 1 il@ ;
 lf-lib-private set-current
 : iv-ends ( iv -- lo hi ) dup iv-lo swap iv-hi ;
-: iv-los ( a b -- lo1 lo2 ) ['] iv-lo both ;
-: iv-his ( a b -- hi1 hi2 ) ['] iv-hi both ;
+: iv-los ( a b -- lo1 lo2 ) ['] iv-lo 2each ;
+: iv-his ( a b -- hi1 hi2 ) ['] iv-hi 2each ;
 : iv-both? ( x y -- flag ) 0<> swap 0<> and ;
 : iv-opt= ( x y -- flag ) 2dup iv-both? if bigint-compare 0= else = then ;
 \ lo compared with hi (bigint-compare's -1, 0 or 1), when both are there.

@@ -29,8 +29,8 @@ reason = "splitDisjunction splits the list's head, the disjunction found last (L
 [[fault]]
 id = "omega-1-select-least"
 file = "src/front/omega/problem.fs"
-old = '''  2dup ['] om-2@ both swap bigint-compare dup if nip nip 0< exit then'''
-new = '''  2dup ['] om-2@ both swap bigint-compare dup if nip nip 0> exit then'''
+old = '''  2dup ['] om-2@ 2each swap bigint-compare dup if nip nip 0< exit then'''
+new = '''  2dup ['] om-2@ 2each swap bigint-compare dup if nip nip 0> exit then'''
 test = "GFORTH=$GFORTH python3 tests/front/tactics/omega/check.py"
 reason = "selectEquality takes the least minNatAbs (Core.lean): om_least solves y + z = 5 before 2y + 3z = 12, a hard equality (batch O2)"
 
@@ -86,8 +86,8 @@ reason = "mkIdx folds the hash twice (h xor h >> 32, then xor >> 16): the bucket
 [[fault]]
 id = "omega-1-il-magnitude"
 file = "src/lib/intlist.fs"
-old = ''': il-mag< ( x y -- flag ) ['] bigint-magnitude both big-compare 0< ;   \ |x| < |y|'''
-new = ''': il-mag< ( x y -- flag ) ['] bigint-magnitude both big-compare 0> ;   \ |x| < |y|'''
+old = ''': il-mag< ( x y -- flag ) ['] bigint-magnitude 2each big-compare 0< ;   \ |x| < |y|'''
+new = ''': il-mag< ( x y -- flag ) ['] bigint-magnitude 2each big-compare 0> ;   \ |x| < |y|'''
 test = "$GFORTH tests/lib/intlist.fs"
 reason = "minNatAbs and maxNatAbs compare magnitudes: the least nonzero and the largest |x|"
 
@@ -100,10 +100,10 @@ test = "$GFORTH tests/lib/intlist.fs"
 reason = "il-try gives back the arena bound before it: a nested operation in another arena leaves the outer one bound"
 
 [[fault]]
-id = "omega-1-both-order"
+id = "omega-1-2each-order"
 file = "src/lib/outcome.fs"
-old = ''': both ( a b xt -- a' b' ) dup 1+ swap ?do i execute swap i execute swap loop ;'''
-new = ''': both ( a b xt -- a' b' ) dup 1+ swap ?do swap i execute swap i execute loop ;'''
+old = ''': 2each ( a b xt -- a' b' ) dup 1+ swap ?do i execute swap i execute swap loop ;'''
+new = ''': 2each ( a b xt -- a' b' ) dup 1+ swap ?do swap i execute swap i execute loop ;'''
 test = "$GFORTH tests/lib/lib.fs"
 reason = "both runs its step on b, then on a: a step with an effect (a trail, a claim in an arena) sees them in that order"
 

@@ -697,12 +697,12 @@ T{ 1 2 3 2dup-under 4 5 6 ' 2dup-under rs-checked -> 1 2 1 2 3 4 5 4 5 6 }T
 : cell-is? ( x addr k -- x addr flag ) 2dup-under cells + @ = ;
 create three-cells 4 , 7 , 9 ,
 T{ 9 three-cells 3 ' cell-is? any? nip nip 8 three-cells 3 ' cell-is? any? nip nip -> true false }T
-\ both: one step on each of two values, b first (the trail shows the
+\ 2each: one step on each of two values, b first (the trail shows the
 \ order), the return stack as it was.
 variable trail
 : trailed ( x -- x ) dup trail @ 10 * + trail ! ;
-T{ 3 4 ' negate both 0 trail ! 1 2 ' trailed both trail @ -> -3 -4 1 2 21 }T
-T{ 5 6 ' 1+ ' both rs-checked -> 6 7 }T
+T{ 3 4 ' negate 2each 0 trail ! 1 2 ' trailed 2each trail @ -> -3 -4 1 2 21 }T
+T{ 5 6 ' 1+ ' 2each rs-checked -> 6 7 }T
 \ ok-then3? keeps three values only on ok (review FRI B6).
 T{ 5 6 7 outcome-ok ok-then3? -> 5 6 7 true }T
 T{ 5 6 7 outcome-full ok-then3? -> outcome-full false }T

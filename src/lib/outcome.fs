@@ -12,7 +12,7 @@
 \ all? (a flag) and ok-all? (a flag and an outcome), with ok-true? their
 \ stop test, and over some index, any? and ok-any? (ok-found? its stop
 \ test); 2dup-under gives a step of these loops a copy of its two values,
-\ both ( a b xt -- a' b' ) runs one step on each of two values;
+\ 2each ( a b xt -- a' b' ) runs one step on each of two values;
 \ outcome-first! keeps a first
 \ failure in a cell and ok-store a step's result only on ok; no-result,
 \ no-result-flag (a failure of a step that gives a result and a flag),
@@ -120,9 +120,9 @@ get-current lf-lib set-current   \ every word below is public, in lf-lib
 \ Example: `: in-at? ( x addr k -- x addr flag ) 2dup-under cells + @ = ;`.
 : 2dup-under ( x1 x2 k -- x1 x2 x1 x2 k ) >r 2dup r> ;
 \ xt ( x -- x' ) run on b, then on a: the same step on two values, as
-\ `['] bigint-magnitude both big-compare` compares two magnitudes. (The
+\ `['] bigint-magnitude 2each big-compare` compares two magnitudes. (The
 \ loop runs once, with xt as its index, as in the loops below.)
-: both ( a b xt -- a' b' ) dup 1+ swap ?do i execute swap i execute swap loop ;
+: 2each ( a b xt -- a' b' ) dup 1+ swap ?do i execute swap i execute swap loop ;
 \ Run the step xt ( i*x k -- i*x outcome ) for k = 0, 1, ... n-1 while it
 \ gives ok: ok, or the first outcome that is not ok, after which no step
 \ runs. The values below k are the steps' to read and replace, keeping
