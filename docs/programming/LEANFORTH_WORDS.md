@@ -610,6 +610,8 @@ internal fault of LeanForth, exit 5 (review N1 of 2026-11-18).
 | 516 | invalid | Invalid `←` modifier: |
 | 515 | invalid | unexpected token '*'; expected ']' |
 | 504 | invalid | elaboration data refused: two simp records of a root key with one rank, or a gap |
+| 670 | invalid | This extensionality tactic only applies to equalities, not |
+| 671 | invalid | No applicable extensionality theorem found for type |
 | 648 | invalid | Variable |
 | 649 | invalid | Unnecessary `generalizing` argument: Variable |
 | 385 | invalid | Tactic `left` failed: target is not an inductive datatype |
@@ -617,8 +619,6 @@ internal fault of LeanForth, exit 5 (review N1 of 2026-11-18).
 | 660 | invalid | omega could not prove the goal: |
 | 482 | invalid | Failed to find a hypothesis with type |
 | 647 | invalid | Failed to rewrite using equation theorems for |
-| 670 | invalid | This extensionality tactic only applies to equalities, not |
-| 671 | invalid | No applicable extensionality theorem found for type |
 | 387 | invalid | Tactic `right` failed: target is not an inductive datatype |
 | 388 | invalid | Tactic `right` failed: right tactic works for inductive types with exactly 2 constructors |
 | 456 | invalid | Type mismatch: The rewritten hypothesis |

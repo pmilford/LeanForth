@@ -227,6 +227,8 @@
 516	1	lean	Invalid `←` modifier:
 515	1	lean	unexpected token '*'; expected ']'
 504	1	-	elaboration data refused: two simp records of a root key with one rank, or a gap
+670	1	lean	This extensionality tactic only applies to equalities, not
+671	1	lean	No applicable extensionality theorem found for type
 648	1	lean	Variable
 649	1	lean	Unnecessary `generalizing` argument: Variable
 385	1	lean	Tactic `left` failed: target is not an inductive datatype
@@ -391,6 +393,8 @@ reserved by-exacts[ word
 reserved by-exfalso word
 reserved by-trivial word
 reserved by-exists[ word
+reserved by-ext word
+reserved by-ext[ word
 reserved by-funext word
 reserved by-funext[ word
 reserved by-generalize: word
@@ -493,48 +497,50 @@ kind 54 by-exacts[ 0 exacts run
 kind 55 by-exfalso 0 exfalso run
 kind 56 by-trivial 0 trivial run
 kind 57 by-exists[ 0 exists run
-kind 58 by-funext 0 funext run
-kind 59 by-funext[ 0 funext run
-kind 60 by-generalize: 0 generalize run
-kind 61 by-generalize-eq: 0 generalize run
-kind 62 by-infer-instance 0 infer_instance run
-kind 63 by-intro[ 0 intro run
-kind 64 by-intros 0 intros run
-kind 65 by-iterate 0 iterate run
-kind 66 by-left 0 left run
-kind 67 by-obtain[ 0 obtain run
-kind 68 by-rcases[ 0 rcases run
-kind 69 by-omega 0 omega run
-kind 70 by-refine 0 refine run
-kind 71 by-rename-i[ 0 rename_i run
-kind 72 by-rename: 0 rename run
-kind 73 by-replace: 0 replace run
-kind 74 by-revert 0 revert run
-kind 75 by-revert[ 0 revert run
-kind 76 by-right 0 right run
-kind 77 by-rwa[ 0 rwa run
-kind 78 by-simp-all 0 simp_all run
-kind 79 by-simp-all[ 0 simp_all run
-kind 80 by-simp-all-only[ 0 simp_all run
-kind 81 by-simp-only[ 0 simp run
-kind 82 by-simp-rw[ 0 simp_rw run
-kind 83 by-simp 0 simp run
-kind 84 by-simp[ 0 simp run
-kind 85 by-simpa 0 simpa run
-kind 86 by-simpa[ 0 simpa run
-kind 87 by-simpa-only[ 0 simpa run
-kind 88 by-simpa-using 0 simpa run
-kind 89 by-simpa-using[ 0 simpa run
-kind 90 by-simpa-only-using[ 0 simpa run
-kind 91 by-skip 0 skip run
-kind 92 by-specialize 0 specialize run
-kind 93 by-subst 0 subst run
-kind 94 by-subst[ 0 subst run
-kind 95 by-subst-vars 0 subst_vars run
-kind 96 by-swap 0 swap run
-kind 97 by-symm 0 symm run
-kind 98 by-unfold 0 unfold run
-kind 99 by-unfold[ 0 unfold run
-kind 100 by-with-reducible 0 with_reducible run
-kind 101 by-with-reducible-and-instances 0 with_reducible_and_instances run
-kind 102 by-with-unfolding-all 0 with_unfolding_all run
+kind 58 by-ext 0 ext run
+kind 59 by-ext[ 0 ext run
+kind 60 by-funext 0 funext run
+kind 61 by-funext[ 0 funext run
+kind 62 by-generalize: 0 generalize run
+kind 63 by-generalize-eq: 0 generalize run
+kind 64 by-infer-instance 0 infer_instance run
+kind 65 by-intro[ 0 intro run
+kind 66 by-intros 0 intros run
+kind 67 by-iterate 0 iterate run
+kind 68 by-left 0 left run
+kind 69 by-obtain[ 0 obtain run
+kind 70 by-rcases[ 0 rcases run
+kind 71 by-omega 0 omega run
+kind 72 by-refine 0 refine run
+kind 73 by-rename-i[ 0 rename_i run
+kind 74 by-rename: 0 rename run
+kind 75 by-replace: 0 replace run
+kind 76 by-revert 0 revert run
+kind 77 by-revert[ 0 revert run
+kind 78 by-right 0 right run
+kind 79 by-rwa[ 0 rwa run
+kind 80 by-simp-all 0 simp_all run
+kind 81 by-simp-all[ 0 simp_all run
+kind 82 by-simp-all-only[ 0 simp_all run
+kind 83 by-simp-only[ 0 simp run
+kind 84 by-simp-rw[ 0 simp_rw run
+kind 85 by-simp 0 simp run
+kind 86 by-simp[ 0 simp run
+kind 87 by-simpa 0 simpa run
+kind 88 by-simpa[ 0 simpa run
+kind 89 by-simpa-only[ 0 simpa run
+kind 90 by-simpa-using 0 simpa run
+kind 91 by-simpa-using[ 0 simpa run
+kind 92 by-simpa-only-using[ 0 simpa run
+kind 93 by-skip 0 skip run
+kind 94 by-specialize 0 specialize run
+kind 95 by-subst 0 subst run
+kind 96 by-subst[ 0 subst run
+kind 97 by-subst-vars 0 subst_vars run
+kind 98 by-swap 0 swap run
+kind 99 by-symm 0 symm run
+kind 100 by-unfold 0 unfold run
+kind 101 by-unfold[ 0 unfold run
+kind 102 by-with-reducible 0 with_reducible run
+kind 103 by-with-reducible-and-instances 0 with_reducible_and_instances run
+kind 104 by-with-unfolding-all 0 with_unfolding_all run

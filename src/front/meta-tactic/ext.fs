@@ -124,9 +124,10 @@ end-structure
 : mex-none. ( ty -- outcome ) lf-tac-indented. ['] mex-note. ok-and ;
 : mex-none ( ty -- ) ['] mex-none. lf-tac-detail lfa-e-ext-none lf-tac-stop ;
 : mex-type ( -- ty ) mex mex-tgt @ lf-eq? 0= if mex-not-eq then 2drop ;
-: mex-run ( -- goals )
-  mex mex-goal @ lf-goal-type' mex mex-tgt ! mex-type dup lf-ext-theorems nip
+: mex-target! ( goal -- ) dup mex mex-goal ! lf-goal-type' mex mex-tgt ! ;
+: mex-run ( goal -- goals )
+  mex-target! mex-type dup lf-ext-theorems nip
   0 swap ['] mex-applied? find-last-index if 2drop mex mex-goals @ else mex-none 0 then ;
-: mex-framed ( goal -- goals ) dup mex mex-goal ! ['] mex-run lf-with-goal ;
-: lf-goal-apply-ext ( goal -- goals ) mex-frames ['] mex-framed lf-with-record ;
+: lf-goal-apply-ext ( goal -- goals )
+  dup ['] mex-run mex-frames ['] lf-with-goal lf-with-record ;
 base !   \ the BASE this file was loaded with

@@ -63,7 +63,11 @@ NOT_EXPORTS = {
        for name in ("init-slice", "eliminators", "cut-off", "whnf-slice", "bad-keys", "odd-keys",
                     "s1-slice", "s2-slice", "format31", "format32", "binder-merge",
                     "mul-wrong", "implicit-lambda", "decide-slice", "patterns-slice",
-                    "simp-slice", "eqns-slice", "coe-slice", "vec-slice", "omega-slice")},
+                    "simp-slice", "eqns-slice", "coe-slice", "vec-slice", "omega-slice",
+                    "prover-b-slice")},
+    "tests/front/tactics/prover-b/ext-prio.elab.ndjson":
+        "the prover-b slice's elaboration data with ext records changed for ext's priority, guard and "
+        "depth tests (docs/development/TESTING_STRATEGY.md, \"Test exports cut from Init\")",
     **{path.relative_to(ROOT).as_posix(): "simp's elaboration data fixtures (tests/front/test_simp_data.py)"
        for path in (ROOT / "tests/front/simp-data").glob("*.elab.ndjson")},
     **{path.relative_to(ROOT).as_posix(): "format 4.2's equation data fixtures (tests/front/test_eqn_data.py)"

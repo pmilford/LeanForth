@@ -54,8 +54,8 @@ reason = "a target that is no equation looked up as its own type instead of Lean
 [[fault]]
 id = "prover-b-ext-reordered"
 file = "src/front/meta-tactic/apply.fs"
-old = ''': lf-goal-apply-all ( goal e -- goals ) false true ap-mode! ap-apply ;'''
-new = ''': lf-goal-apply-all ( goal e -- goals ) false false ap-mode! ap-apply ;'''
+old = ''': lf-goal-apply-all ( goal e -- goals ) false true ap-apply ;'''
+new = ''': lf-goal-apply-all ( goal e -- goals ) false false ap-apply ;'''
 test = "$GFORTH tests/front/tactics/prover-b/test.fs"
 reason = "applyExtTheoremAt's newGoals .all applied as nonDependentFirst: Eq.trans's b after h1, h2"
 

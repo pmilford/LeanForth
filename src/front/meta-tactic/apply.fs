@@ -229,11 +229,11 @@ end-structure
   ap ap-e @ dup ap-d! lf-infer! lf-instantiate! ap ap-etype ! ap-range ap-search
   ap-synth-instances
   ap-assign ap-unassigned ap-parent-tag ap-alone ap-result ;
-: ap-apply ( goal e -- goals ) ap ap-e ! ap ap-goal ! ap-run ;
-: ap-mode! ( named? all? -- ) ap ap-all ! ap ap-named ! ;
-: lf-goal-apply ( goal e -- goals ) false false ap-mode! ap-apply ;
-: lf-goal-apply-named ( goal e -- goals ) true false ap-mode! ap-apply ;
-: lf-goal-apply-all ( goal e -- goals ) false true ap-mode! ap-apply ;
+: ap-apply ( goal e named? all? -- goals )
+  ap ap-all ! ap ap-named ! ap ap-e ! ap ap-goal ! ap-run ;
+: lf-goal-apply ( goal e -- goals ) false false ap-apply ;
+: lf-goal-apply-named ( goal e -- goals ) true false ap-apply ;
+: lf-goal-apply-all ( goal e -- goals ) false true ap-apply ;
 \ resolveId? of a constant's full name: the constant at new level metavariables.
 : ap-const ( c-addr u -- e ) lfa-intern lf-menv-find lf-must lf-meta-const-fresh lf-must ;
 : lf-goal-apply-const ( goal c-addr u -- goals ) ap-const lf-goal-apply-named ;
