@@ -64,7 +64,7 @@ $c6a4a793 32 lshift $5bd1e995 or constant lhm-m
 \ ---- A map: its header, its bucket array and its entries in the arena
 \ (each claimed by intlist.fs's il-claim: a count cell first).
 begin-structure /lhm
-  field: lhm-count  field: lhm-size  field: lhm-buckets  field: lhm-hash  field: lhm-same
+  field: lhm-count  field: lhm-n  field: lhm-buckets  field: lhm-hash  field: lhm-same
   field: lhm-ar
 end-structure
 begin-structure /lhe
@@ -75,7 +75,7 @@ end-structure
 : lhm-bucket ( m i -- addr ) swap lhm-buckets @ swap 1+ cells + ;
 : lhm-array ( n ar -- a ) over swap il-claim tuck cell+ swap cells erase ;
 : lhm-new-in ( hash same ar -- m )
-  dup /lhm swap lhm-claim tuck lhm-ar ! tuck lhm-same ! tuck lhm-hash ! 0 over lhm-size !
+  dup /lhm swap lhm-claim tuck lhm-ar ! tuck lhm-same ! tuck lhm-hash ! 0 over lhm-n !
   16 over lhm-ar @ lhm-array over lhm-buckets ! ;
 : lhm-slot ( m key -- addr ) over lhm-hash @ execute over lhm-nb lhm-index lhm-bucket ;
 : lhm-entry ( key value next m -- e )
@@ -85,19 +85,23 @@ end-structure
 : lhm-3dup ( a b c -- a b c a b c ) 2 pick 2 pick 2 pick ;
 : lhm-seek ( m key e -- e|0 ) begin dup while lhm-3dup lhm-hit? 0= while lhe-next @ repeat then nip nip ;
 : lhm-entry-of ( m key -- e|0 ) 2dup lhm-slot @ lhm-seek ;
-\ Doubling (expand): every entry, old buckets in order and each head
-\ first, put at the head of its bucket in an array twice as long.
+\ Insert (Defs.lean's insert, then expandIfNecessary): an entry for a new
+\ key goes at its bucket's head; when the new size * 4 / 3 exceeds the
+\ buckets, every entry, old buckets in order and each head first, goes at
+\ the head of its bucket in an array twice as long (expand's
+\ reinsertAux). Both claims come first, so a refusal leaves m as it was.
 : lhm-move ( m e -- m ) 2dup lhe-key @ lhm-slot 2dup @ swap lhe-next ! ! ;
 : lhm-moves ( m e -- m ) begin ?dup while dup lhe-next @ >r lhm-move r> repeat ;
-: lhm-grow ( m -- m )
-  dup lhm-buckets @ >r dup lhm-nb 2* over lhm-ar @ lhm-array over lhm-buckets !
-  r> dup il-len 0 ?do dup i 1+ cells + @ rot swap lhm-moves swap loop drop ;
-: lhm-full? ( m -- flag ) dup lhm-size @ 4 * 3 / swap lhm-nb > ;
-: lhm-added ( m -- m ) 1 over lhm-size +! dup lhm-full? if lhm-grow then ;
+: lhm-moves-from ( m old -- m ) dup il-len 0 ?do dup i 1+ cells + @ rot swap lhm-moves swap loop drop ;
+: lhm-grows? ( m -- flag ) dup lhm-n @ 1+ 4 * 3 / swap lhm-nb > ;
+: lhm-new-array ( m -- a|0 ) dup lhm-grows? if dup lhm-nb 2* swap lhm-ar @ lhm-array else drop 0 then ;
+: lhm-grow-into ( m a -- m ) over lhm-buckets dup @ >r ! r> lhm-moves-from ;
 : lhm-new-entry ( m key value -- m )
-  >r 2dup lhm-slot dup @ rot r> rot 4 pick lhm-entry swap ! lhm-added ;
+  0 3 pick lhm-entry over lhm-new-array >r lhm-move 1 over lhm-n +! r> ?dup if lhm-grow-into then ;
+\ A key already there: its entry's key and value replaced (AssocList.replace).
+: lhm-replace ( key value e -- ) tuck lhe-value ! lhe-key ! ;
 : lhm-put ( m key value -- m )
-  >r 2dup lhm-entry-of ?dup if nip r> swap lhe-value ! exit then r> lhm-new-entry ;
+  2 pick 2 pick lhm-entry-of ?dup if lhm-replace else lhm-new-entry then ;
 \ Folding, bucket by bucket, each head first.
 : lhm-visit ( x xt e -- x' xt ) dup lhe-key @ swap lhe-value @ rot dup >r execute r> ;
 : lhm-bucket-fold ( x xt e -- x' xt ) begin ?dup while dup lhe-next @ >r lhm-visit r> repeat ;
@@ -106,7 +110,7 @@ end-structure
   >r dup lhe-key @ swap lhe-value @ 0 r> lhm-entry tuck swap ! lhe-next ;
 : lhm-copy-bucket ( m' slot e -- m' ) begin ?dup while dup >r 2 pick lhm-copy-entry r> lhe-next @ repeat drop ;
 : lhm-copy-in ( m -- m' )
-  dup lhm-hash @ over lhm-same @ 2 pick lhm-ar @ lhm-new-in  over lhm-size @ over lhm-size !
+  dup lhm-hash @ over lhm-same @ 2 pick lhm-ar @ lhm-new-in  over lhm-n @ over lhm-n !
   over lhm-nb over lhm-ar @ lhm-array over lhm-buckets !
   swap lhm-buckets @ dup il-len 0 ?do
     2dup i 1+ cells + @ swap i lhm-bucket swap rot >r lhm-copy-bucket r> loop drop ;
@@ -115,7 +119,7 @@ end-structure
 : lhm-intlists ( ar -- m o ) ['] lean-list-hash ['] il= rot lhm-new ;
 : lhm-insert ( m key value -- m o ) 3 ['] lhm-put il-try ;
 : lhm-find ( m key -- value true | false ) lhm-entry-of ?dup if lhe-value @ true else false then ;
-: lhm-size ( m -- n ) lhm-size @ ;
+: lhm-size ( m -- n ) lhm-n @ ;
 : lhm-fold ( x m xt -- x' )
   swap lhm-buckets @ dup il-len 0 ?do dup i 1+ cells + @ swap >r lhm-bucket-fold r> loop 2drop ;
 : lhm-copy ( m -- m' o ) 1 ['] lhm-copy-in il-try ;
