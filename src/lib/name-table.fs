@@ -9,8 +9,8 @@
 \   s" green" colours name-entry 2 ,
 \   s" green" colours name-table-find name-entry-data @ .
 \   s" blue" colours name-table-find .   \ prints: 2 0
-\ Interface: name-table:, name-table,, name-entry, name-table-find,
-\ name-table-seek, name-entry-name, name-entry-data, name-table-each.
+\ Interface: name-table: name-table, name-entry name-table-find
+\ name-table-seek name-entry-name name-entry-data name-table-each.
 \
 \ name-table: ( "name" -- ) makes an empty table; the name gives its
 \ address. name-table, ( -- table ) lays one down at the aligned
