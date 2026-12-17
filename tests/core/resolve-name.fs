@@ -83,5 +83,7 @@ T{ long 200 long 100 res -> rn-long }T
 \ ---- Interfaces: the stack below is left as it was, the answer valid
 \ until the next call.
 T{ 7 s" bar" s" Foo" res drop 2drop -> 7 }T
-T{ s" bar" s" Foo" res drop 2>r s" min" 0 0 res drop 2drop 2r> s" Foo.bar" compare 0<> -> true }T
+: kept-after ( -- flag ) \ a second call overwrites the first answer
+  s" bar" s" Foo" res drop 2>r s" min" 0 0 res drop 2drop 2r> s" Foo.bar" compare 0<> ;
+T{ kept-after -> true }T
 bye

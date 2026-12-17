@@ -237,8 +237,7 @@ create md-scopers  ' sk-open , ' md-open , ' sk-namespace , ' md-namespace ,
 : md-reset ( all? -- )
   md md-all ! 0 md md-errors ! false md md-recovering ! 0 md md-why ! false md md-opened !
   0 md-scopes slab-cut 0 md-ns slab-cut 0 md-open-texts slab-cut 0 md-univ-texts slab-cut
-  0 md-open-marks slab-cut
-  0 gr-scope-cut ?stop ['] md-command md md-each !
+  0 md-open-marks slab-cut 0 gr-scope-cut ?stop ['] md-command md md-each !
   0 0 md-jw jw-init drop true md-jw jw-lean ! ;
 : md-outcome ( -- outcome )
   md md-msgs @ if md-error-line then ps ps-stop @ ?dup if md-stopped exit then

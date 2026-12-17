@@ -53,7 +53,7 @@ require ../elab-data.fs
 : sh-live ( -- outcome )
   sh-set memo-live? if outcome-ok else 1 1 sh-set memo-init then ;
 : sh-add ( d -- outcome ) sh-live ok-then? if true swap 0 sh-set memo! then ;
-: sh-line ( c-addr u -- outcome ) sh-decl if sh-add else outcome-invalid then ;
+: sh-line ( c-addr u -- outcome ) sh-decl 0= if outcome-invalid exit then sh-add ;
 : sh-lines ( -- outcome )
   outcome-ok begin dup ok? sh-rd reader-more? and while
     drop sh-rd reader-line ok-then? if sh-line else nip then repeat ;

@@ -81,10 +81,10 @@ writer: num
 \ statement, := by and the tactics, end NAME.
 : cv-block ( seq -- ) 1 cv-deeper cv-write -1 cv-deeper ;
 : cv-by ( term -- seq )
-  s" Lean.Parser.Term.byTactic" c" a proof that is no tactic block" cv-must-be
+  c" a proof that is no tactic block" s" Lean.Parser.Term.byTactic" cv-must-be
   1 stx-get ;
 : cv-proof ( val -- )
-  s" Lean.Parser.Command.declValSimple" c" a value that is no := term" cv-must-be
+  c" a value that is no := term" s" Lean.Parser.Command.declValSimple" cv-must-be
   dup 2 stx-get cv-must-absent dup 3 stx-get cv-must-absent 1 stx-get cv-by
   cv-line s" :=" cv-word s" by" cv-word cv-block ;
 : cv-sig-binder ( binder -- ) cv-line cv-write ;
@@ -144,7 +144,7 @@ writer: pat-name
   dup cv-have-type cv-write? dup 4 stx-get dup cv-whole over cv-have-say cv-have-bind ;
 : cv-have-decl ( stx -- decl )
   dup 1 stx-get cv-must-absent 2 stx-get 0 stx-get
-  s" Lean.Parser.Term.letIdDecl" c" a have that names no hypothesis" cv-must-be
+  c" a have that names no hypothesis" s" Lean.Parser.Term.letIdDecl" cv-must-be
   dup 1 stx-get cv-must-absent ;
 :noname ( stx -- )
   cv-have-decl dup 4 stx-get s" Lean.Parser.Term.byTactic" cv-kind?
@@ -156,7 +156,7 @@ writer: have
 : cv-alt-lhs ( lhs -- )
   s" |" cv-word dup cv-alt-ctor 2 stx-get ['] cv-intro-one cv-each s" =>" cv-word ;
 : cv-alt-body ( alt -- seq ) 1 stx-get 1 stx-get
-  s" Lean.Parser.Tactic.tacticSeq" c" an alternative that is no tactic block" cv-must-be ;
+  c" an alternative that is no tactic block" s" Lean.Parser.Tactic.tacticSeq" cv-must-be ;
 : cv-alt ( alt -- )
   cv-mark >r cv-line dup 0 stx-get 0 cv-step cv-alt-lhs cv-alt-body cv-block
   r> cv-unmark ;

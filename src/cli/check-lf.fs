@@ -211,8 +211,8 @@ end-structure
 : lfc-hide-step ( -- outcome )
   lf-simp-hidden-clear lfc lfc-hide-file 2@ dup 0= if 2drop outcome-ok exit then
   lf-simp-hide-file dup ok? 0= lfc lfc-hide-failed ! ;
-: lfc-library-ready ( checked? -- outcome )
-  lfc-stage-start ['] lfc-elab-step ok-and ['] lfc-hide-step ok-and ;
+: lfc-data-steps ( -- outcome ) lfc-elab-step ['] lfc-hide-step ok-and ;
+: lfc-library-ready ( checked? -- outcome ) lfc-stage-start ['] lfc-data-steps ok-and ;
 
 \ ---- The text: run by the words, a checked run with the library's finder.
 : lfc-finder ( -- xt|0 ) lfc-library? if ['] lfc-find else 0 then ;

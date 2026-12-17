@@ -311,7 +311,7 @@ def lean_reruns(entries, work):
     wanted = work / "rerun.txt"
     wanted.write_text("".join(f"{e['alias']} {e['line']} {e['file']}\n" for e in entries), encoding="utf-8")
     program = lean_program(work, "init-rerun.lean")
-    out = run([lean, "--run", str(program), str(wanted)], env=env, timeout=3600)
+    out = run([lean, "-DwarningAsError=true", "--run", str(program), str(wanted)], env=env, timeout=3600)
     if out.returncode != 0:
         sys.exit(f"check_convert_init: Lean's runs failed ({out.returncode}): {out.stderr[-2000:]}")
     return rerun_rows(out.stdout)
@@ -377,8 +377,8 @@ def before_hides(entries, data, work):
     request = work / "before.txt"
     request.write_text("".join(f"T {e['module']} {e['name']}\n" for e in entries)
                        + "".join(f"N {js}\n" for js in origins.values()), encoding="utf-8")
-    out = run([lean, "--run", str(ROOT / "tests/convert/init-before.lean"), str(request)], env=env,
-              timeout=3600)
+    out = run([lean, "-DwarningAsError=true", "--run", str(ROOT / "tests/convert/init-before.lean"),
+               str(request)], env=env, timeout=3600)
     if out.returncode != 0:
         sys.exit(f"check_convert_init: Lean's declaration places failed ({out.returncode}): "
                  f"{out.stderr[-2000:]}")
