@@ -1336,11 +1336,12 @@ reference-binder-kinds:
 # A tactic's own tests (tactic plug-in design, slice (a1)): tests/front/tactics/NAME/test.fs is
 # the unit target test-tactic-NAME and tests/front/tactics/NAME/check.py the end-to-end target
 # test-tactic-NAME-e2e, both part of make test, found from the files, so a branch that adds a
-# tactic edits no Makefile line (tests/test-classes.txt classes them by pattern).
-TACTIC_UNIT_TARGETS := $(patsubst tests/front/tactics/%/test.fs,test-tactic-%,\
-	$(sort $(wildcard tests/front/tactics/*/test.fs)))
-TACTIC_E2E_TARGETS := $(patsubst tests/front/tactics/%/check.py,test-tactic-%-e2e,\
-	$(sort $(wildcard tests/front/tactics/*/check.py)))
+# tactic edits no Makefile line (tests/test-classes.txt classes them by pattern). Sorted by the
+# folder's name, not its path (prover-a before prover-a-vec, as tests/scripts/test_test_classes.py).
+TACTIC_UNIT_TARGETS := $(patsubst %,test-tactic-%,\
+	$(sort $(patsubst tests/front/tactics/%/test.fs,%,$(wildcard tests/front/tactics/*/test.fs))))
+TACTIC_E2E_TARGETS := $(patsubst %,test-tactic-%-e2e,\
+	$(sort $(patsubst tests/front/tactics/%/check.py,%,$(wildcard tests/front/tactics/*/check.py))))
 $(TACTIC_UNIT_TARGETS): test-tactic-%:
 	$(RUN) $(GFORTH) tests/front/tactics/$*/test.fs
 $(TACTIC_E2E_TARGETS): test-tactic-%-e2e:
