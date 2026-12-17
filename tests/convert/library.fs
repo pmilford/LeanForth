@@ -83,8 +83,9 @@ T{ add-comm put set-options s" tests/convert/no-such.ndjson" cli-state opt-synta
    ' cli-convert-run quiet -> 4 }T
 T{ add-comm put set-options s" tests/convert/no-such.ndjson" cli-state opt-env 2!
    ' cli-convert-run quiet 0= -> false }T
+\ An -o FILE that cannot be written: exit 4, as an input not read (review L3).
 T{ add-comm put set-options s" tests/convert/no-such/x.lf" cli-state opt-out 2! ' cli-convert-run quiet
-   0= -> false }T
+   -> 4 }T
 \ The binders Lean adds itself, from the stored statement
 \ (cli/convert-stored.fs; tests/convert/stored.lean, its export): each
 \ binder's name and kind, the universes, each type form written, and

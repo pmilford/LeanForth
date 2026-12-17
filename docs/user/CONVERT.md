@@ -169,7 +169,7 @@ option such as `(config := ...)`; the modifiers and `X in` commands above.
 
 0 every theorem converted; 2 some not converted; 3 memory ran out; 4 input it
 cannot read (no syntax data, no library, a file that is not UTF-8, a parse
-error) or `--decl` names no theorem.
+error), an `-o FILE` it cannot write, or `--decl` names no theorem.
 
 ## Trust
 

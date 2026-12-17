@@ -99,7 +99,7 @@ is cv-result
   outcome-and ;
 : cli-convert-text ( c-addr u -- code )
   2dup utf8-valid? 0= if 2drop s" the Lean file is not UTF-8" cvl-malformed exit then
-  cli-convert-sink dup ok? 0= if nip nip s" cannot write the text" cvl-failed exit then
+  cli-convert-sink dup ok? 0= if drop 2drop s" cannot write the text" cvl-malformed exit then
   drop ['] cli-convert-tell cv cv-tell ! cli-state opt-decl 2@ cv cv-decl 2!
   cvl-roomy cli-convert-close cli-converted ;
 : cli-convert-file ( -- code )
