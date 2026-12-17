@@ -77,6 +77,9 @@ s" iota.bool-true" ' slots outcome-ok cs-probe-gives
 0 0 lf-stmt: st-q  s" T.q" lf-text,  lf-statement: Q end-statement
 0 0 lf-stmt: st-zz  s" T.zz" lf-text,  lf-statement: zz end-statement
 0 0 lf-stmt: st-zs  s" T.zs" lf-text,  lf-statement: zS end-statement
+\ A statement the input ends in before end-statement aborts (an
+\ EVALUATEd string's end: parse-name-across's empty text, review omega-1 M1).
+T{ s" lf-statement: L S" ' evaluate catch nip nip -> -2 }T
 : built ( entry -- root|-1 outcome ) cs-plenty lf-stmt-fuel ! 0 lf-stmt-build ;
 : st-level ( node -- level ) lf-term-first@ ;
 : letter-tags ( root -- tag domain-tag body-tag succ-tag )
