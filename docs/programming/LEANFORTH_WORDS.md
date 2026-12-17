@@ -612,8 +612,6 @@ internal fault of LeanForth, exit 5 (review N1 of 2026-11-18).
 | 504 | invalid | elaboration data refused: two simp records of a root key with one rank, or a gap |
 | 670 | invalid | This extensionality tactic only applies to equalities, not |
 | 671 | invalid | No applicable extensionality theorem found for type |
-| 672 | invalid | Tactic `split` failed: Could not split an `if` or `match` expression in the goal |
-| 673 | invalid | Tactic `split` failed: Could not split an `if` or `match` expression in the type |
 | 648 | invalid | Variable |
 | 649 | invalid | Unnecessary `generalizing` argument: Variable |
 | 385 | invalid | Tactic `left` failed: target is not an inductive datatype |
@@ -627,6 +625,8 @@ internal fault of LeanForth, exit 5 (review N1 of 2026-11-18).
 | 509 | invalid | simp_all made no progress |
 | 517 | invalid | Type mismatch: After simplification, term |
 | 447 | invalid | 'specialize' requires a term of the form `h x_1 .. x_n` where `h` appears in the local context |
+| 672 | invalid | Tactic `split` failed: Could not split an `if` or `match` expression in the goal |
+| 673 | invalid | Tactic `split` failed: Could not split an `if` or `match` expression in the type |
 | 446 | invalid | goal index `2` is out of bounds |
 | 451 | invalid | Symmetry lemmas only apply to binary relations, not |
 | 507 | invalid | Tactic `unfold` failed to unfold |

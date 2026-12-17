@@ -64,12 +64,8 @@ require ./app-builder.fs
 : eqs-name ( d' -- name ) eqs-of-data lf-menv-name ;
 \ realizeConst's counter: d's name on the theorem's branch.
 : eqs-realized ( d -- d ) dup lf-menv-name lf-aux-realized drop ;
-\ A term holding a matcher's constant (every constant of a term is
-\ declared, in the library or the text).
-: eqs-matcher-leaf? ( leaf -- flag )
-  dup lf-term-const? 0= if drop false exit then
-  lf-const-name lf-menv-find lf-must lf-menv-matcher? lf-must ;
-: eqs-has-match? ( term -- flag ) ['] eqs-matcher-leaf? lf-term-holds? lf-must ;
+\ A term holding a matcher's constant (meta-must.fs's lf-matcher-const?).
+: eqs-has-match? ( term -- flag ) ['] lf-matcher-const? lf-term-holds? lf-must ;
 \ A definition's value: unsupported for one with none (an opaque).
 : eqs-body ( d -- value ) lf-menv-value 0= outcome-unsupported and lf-must ;
 

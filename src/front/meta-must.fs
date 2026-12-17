@@ -54,6 +54,13 @@
 \                                     isProofQuick, else isProp of e's type
 \   lf-closed! ( e -- flag )          !e.hasLooseBVars (instantiate.fs's
 \                                     lf-meta-loose)
+\   lf-matcher-const? ( e -- flag )   e a constant that is a matcher
+\                                     (isMatcher; every constant of a
+\                                     term is declared)
+\   lf-unported-holding ( e xt -- e ) e, or not supported yet when a
+\                                     node of e satisfies xt ( node --
+\                                     flag ) (term-find.fs's
+\                                     lf-term-holds-node?)
 \   lf-defeq! ( t s -- flag )         isDefEq (the configuration in force)
 \   lf-defeq-instances! ( t s -- flag ) withTransparency .instances isDefEq
 \                                     (the canonicalizer's and Nat.reduceOffset's)
@@ -269,6 +276,11 @@ end-structure
   dup lf-meta-proof-quick lf-must dup lf-lb-undef =
   if drop lf-infer! lf-is-prop! else nip lf-lb-true = then ;
 : lf-closed! ( e -- flag ) lf-meta-loose lf-must 0= ;
+: lf-matcher-const? ( e -- flag )
+  dup lf-term-const? 0= if drop false exit then
+  lf-const-name lf-menv-find lf-must lf-menv-matcher? lf-must ;
+: lf-unported-holding ( e xt -- e )
+  over swap lf-term-holds-node? lf-must if lf-unported then ;
 : lf-defeq! ( t s -- flag ) lf-meta-defeq outcome-sane lf-must ;
 : lf-defeq-instances! ( t s -- flag ) ['] lf-defeq! lf-tr-instances lf-meta-at ;
 : lf-eqv! ( a b -- flag ) lf-meta-eqv lf-must ;

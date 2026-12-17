@@ -59,7 +59,7 @@
 \ metavariable (synthesizeArgs).
 \ Lean call list: instantiateMVars -> lf-instantiate!; findSplit? ->
 \ lf-split-find; isProof -> lf-is-proof!; hasLooseBVars -> lf-closed!;
-\ getFunInfo -> lf-meta-fun-info; isMatcherAppCore? -> lf-menv-matcher?;
+\ getFunInfo -> lf-meta-fun-info; isMatcherAppCore? -> lf-matcher-const?;
 \ byCasesDec -> lf-goal-by-cases-dec; simpTarget -> msp-target-in;
 \ simpLocalDecl -> lf-goal-simp-step-local; commitWhenSome? ->
 \ lf-commit-when; findDeclRevM? -> find-last-index (lib/find.fs);
@@ -104,12 +104,9 @@ lf-walk-room context-walk: msp-walk
 : msp-ite ( e n -- c true | false )
   dup 5 < if 2drop false exit then
   2dup dup 4 - lf-term-arg lf-closed! 0= if 2drop false exit then 5 - lf-term-fns true ;
-: msp-matcher? ( head -- flag )
-  dup lf-term-const? 0= if drop false exit then
-  lf-const-name lf-menv-find lf-must lf-menv-matcher? lf-must ;
 : msp-candidate ( e -- c true | false )
   dup lf-meta-head-args swap dup msp-ite-head? if drop msp-ite exit then
-  msp-matcher? if lf-unported then 2drop false ;
+  lf-matcher-const? if lf-unported then 2drop false ;
 
 \ ---- visitApp?'s arguments, pushed last first above the head (n >= 1:
 \ do, not ?do, which would skip the one argument of n = 1).
@@ -203,7 +200,8 @@ lf-walk-room context-walk: msp-walk
   over ['] msp-local lf-with-goal ;
 
 \ ---- mkCasesHint's kind.
-: msp-fields? ( data -- flag ) lf-ity-ctors@ drop @ lf-menv-find lf-must lf-ctor-fields 0> ;
+: msp-fields? ( data -- flag )
+  lf-ity-ctors@ drop @ lf-menv-find lf-must lf-ctor-fields 0> ;
 : msp-structure? ( head -- flag )
   lf-match-const-induct 0= if false exit then
   lf-menv-data! dup lf-structure-like? if msp-fields? else drop false then ;

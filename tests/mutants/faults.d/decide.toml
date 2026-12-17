@@ -38,8 +38,8 @@ reason = "S3a: a goal with a metavariable goes on, where Lean refuses it (252)"
 [[fault]]
 id = "decide-let-not-zeta"
 file = "src/front/tactics/decide.fs"
-old = '''  dup ['] tdc-let? lf-term-holds-node? lf-must if lf-unported then ;'''
-new = '''  ;'''
+old = ''': tdc-zeta ( p -- p ) ['] tdc-let? lf-unported-holding ;'''
+new = ''': tdc-zeta ( p -- p ) ;'''
 test = "$GFORTH tests/front/tactics/decide/test.fs"
 reason = "S3a: a let variable or let expression is taken for a free variable (251) where Lean's zetaReduce unfolds it first (not ported: unsupported)"
 

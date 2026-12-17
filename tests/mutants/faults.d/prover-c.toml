@@ -77,8 +77,8 @@ reason = "mkCasesHint calls a conjunction a pair"
 [[fault]]
 id = "prover-c-split-hint-fieldless"
 file = "src/front/meta-tactic/split.fs"
-old = ''': msp-fields? ( data -- flag ) lf-ity-ctors@ drop @ lf-menv-find lf-must lf-ctor-fields 0> ;'''
-new = ''': msp-fields? ( data -- flag ) drop true ;'''
+old = '''  lf-ity-ctors@ drop @ lf-menv-find lf-must lf-ctor-fields 0> ;'''
+new = '''  drop true ;'''
 test = "$GFORTH tests/front/tactics/split/test.fs"
 reason = "isStructure's fields.size > 0 left out: True, structure-like with no fields, stops with 99 where Lean gives split's error with no cases hint"
 

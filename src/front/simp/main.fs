@@ -577,8 +577,7 @@ defer lf-simp-parts-reset ( -- )
 \ Meta.unfold: letToHave (a let in e: not supported yet), then the run
 \ with Simp.neutralConfig.
 : sm-let-node? ( node -- flag ) lf-term-tag@ lf-tag-let = ;
-: sm-no-let ( e -- e )
-  dup ['] sm-let-node? lf-term-holds-node? lf-must if lf-unported then ;
+: sm-no-let ( e -- e ) ['] sm-let-node? lf-unported-holding ;
 : sm-unfold-main ( e -- e' h ) ['] sm-main lf-with-simp-neutral ;
 : lf-simp-unfold ( e t -- e' h )
   swap sm-no-let swap lf-simp-max-steps sm-ready 1+ sm sm-unfold ! sm-unfold-main ;

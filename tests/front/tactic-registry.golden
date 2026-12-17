@@ -243,6 +243,8 @@ No usable constraints found. You may need to unfold definitions so `omega` can s
 509	1	lean	simp_all made no progress
 517	1	lean	Type mismatch: After simplification, term
 447	1	lean	'specialize' requires a term of the form `h x_1 .. x_n` where `h` appears in the local context
+672	1	lean	Tactic `split` failed: Could not split an `if` or `match` expression in the goal
+673	1	lean	Tactic `split` failed: Could not split an `if` or `match` expression in the type
 446	1	lean	goal index `2` is out of bounds
 451	1	lean	Symmetry lemmas only apply to binary relations, not
 507	1	lean	Tactic `unfold` failed to unfold
@@ -430,6 +432,7 @@ reserved by-simpa-using[ word
 reserved by-simpa-only-using[ word
 reserved by-skip word
 reserved by-specialize word
+reserved by-split word
 reserved by-subst word
 reserved by-subst[ word
 reserved by-subst-vars word
@@ -534,13 +537,14 @@ kind 91 by-simpa-using[ 0 simpa run
 kind 92 by-simpa-only-using[ 0 simpa run
 kind 93 by-skip 0 skip run
 kind 94 by-specialize 0 specialize run
-kind 95 by-subst 0 subst run
-kind 96 by-subst[ 0 subst run
-kind 97 by-subst-vars 0 subst_vars run
-kind 98 by-swap 0 swap run
-kind 99 by-symm 0 symm run
-kind 100 by-unfold 0 unfold run
-kind 101 by-unfold[ 0 unfold run
-kind 102 by-with-reducible 0 with_reducible run
-kind 103 by-with-reducible-and-instances 0 with_reducible_and_instances run
-kind 104 by-with-unfolding-all 0 with_unfolding_all run
+kind 95 by-split 0 split run
+kind 96 by-subst 0 subst run
+kind 97 by-subst[ 0 subst run
+kind 98 by-subst-vars 0 subst_vars run
+kind 99 by-swap 0 swap run
+kind 100 by-symm 0 symm run
+kind 101 by-unfold 0 unfold run
+kind 102 by-unfold[ 0 unfold run
+kind 103 by-with-reducible 0 with_reducible run
+kind 104 by-with-reducible-and-instances 0 with_reducible_and_instances run
+kind 105 by-with-unfolding-all 0 with_unfolding_all run

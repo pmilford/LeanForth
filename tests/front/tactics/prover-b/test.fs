@@ -188,7 +188,8 @@ T{ prop goal-of lf-class? -> false outcome-ok }T
 nat s" n9" binder constant fn9
 : dec-nn ( -- t ) s" Decidable" lf-mk-const0 fn9 fn9 lf-mk-eq lf-mk-app nat swap arrow ;
 : class-mv ( -- mvar ) prop goal-of dup dec-nn lf-mvar-assign made ;
-T{ class-mv lf-class? >r drop s" Decidable" name= r> -> true outcome-ok }T
+: class-named? ( mvar -- flag outcome ) lf-class? >r drop s" Decidable" name= r> ;
+T{ class-mv class-named? -> true outcome-ok }T
 
 \ ---- 9b. mkAppM keeps a level metavariable of an outer depth (review M1;
 \ pinned Lean's MetaM: mkAppM id #[?x] with ?x : PUnit.{?v}, ?v made

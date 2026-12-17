@@ -59,8 +59,7 @@ s" native_decide" tac-k-native-decide lf-tactic-lean!
 \ of P is a let (or have) expression or a let variable (meta-spine.fs's
 \ lf-meta-let-fvar?): not ported, unsupported.
 : tdc-let? ( t -- flag ) dup lf-let? swap lf-meta-let-fvar? or ;
-: tdc-zeta ( p -- p )
-  dup ['] tdc-let? lf-term-holds-node? lf-must if lf-unported then ;
+: tdc-zeta ( p -- p ) ['] tdc-let? lf-unported-holding ;
 : tdc-pre ( type -- p )
   lf-instantiate! dup lf-meta-has-fvar? if tdc-zeta then
   dup lf-meta-has-mvar? lf-must if ['] lf-tac-indented. lfa-e-decide-mvars tdc-fail then

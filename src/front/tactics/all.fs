@@ -52,8 +52,8 @@ require ./simp-rw.fs
 require ./simp.fs
 require ./simpa.fs
 require ./skip.fs
-require ./split.fs
 require ./specialize.fs
+require ./split.fs
 require ./subst.fs
 require ./swap.fs
 require ./symm.fs

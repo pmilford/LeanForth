@@ -92,12 +92,11 @@ end-structure
 : mbc-neg ( pos e -- pos neg e' ) mbc mbc-p @ lf-mk-not mbc-neg$ mbc-branch ;
 : mbc-run ( goal -- pos neg )
   lf-goal-not-assigned >r mbc-head mbc-pos mbc-neg r> swap lf-mvar-assign lf-must ;
-: mbc-p-inst! ( p inst -- ) mbc mbc-inst ! mbc mbc-p ! ;
-: mbc-go ( goal dec -- pos neg )
-  mbc mbc-dec ! dup mbc mbc-goal ! dup ['] mbc-run lf-with-goal ;
-: mbc-framed ( goal name p inst -- pos neg ) mbc-p-inst! mbc mbc-name ! false mbc-go ;
-: mbc-framed-dec ( goal p inst -- pos neg )
-  mbc-p-inst! s" h" lfa-intern mbc mbc-name ! true mbc-go ;
+: mbc-start ( goal name p inst dec -- pos neg )
+  mbc mbc-dec ! mbc mbc-inst ! mbc mbc-p ! mbc mbc-name !
+  dup mbc mbc-goal ! dup ['] mbc-run lf-with-goal ;
+: mbc-framed ( goal name p inst -- pos neg ) false mbc-start ;
+: mbc-framed-dec ( goal p inst -- pos neg ) s" h" lfa-intern -rot true mbc-start ;
 : lf-goal-by-cases ( goal name p inst -- pos neg )
   mbc-frames ['] mbc-framed lf-with-record ;
 : lf-goal-by-cases-dec ( goal p inst -- pos neg )

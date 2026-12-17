@@ -79,9 +79,9 @@ reason = "review s3a-decide B2: lf-term-holds-node? shows the test leaves only, 
 
 [[fault]]
 id = "s3a-decide-let-node-unseen"
-file = "src/front/tactics/decide.fs"
-old = '''  dup ['] tdc-let? lf-term-holds-node? lf-must if lf-unported then ;'''
-new = '''  dup ['] tdc-let? lf-term-holds? lf-must if lf-unported then ;'''
+file = "src/front/meta-must.fs"
+old = '''  over swap lf-term-holds-node? lf-must if lf-unported then ;'''
+new = '''  over swap lf-term-holds? lf-must if lf-unported then ;'''
 test = "$GFORTH tests/front/tactics/decide/test.fs"
 reason = "review s3a-decide B2: a let expression with a free variable in P is not seen, so it gives 251 (invalid) where Lean's zetaReduce would remove it (not ported: unsupported)"
 
