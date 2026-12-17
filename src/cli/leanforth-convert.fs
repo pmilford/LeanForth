@@ -68,14 +68,18 @@ is cv-aliases
 : cvl-may-unfold ( -- ) \ a binder before the first of the type's that Lean may see as it
   c" dot notation past a binder whose type may unfold to the type's head" cv-stop-here ;
 : cvl-count ( k e -- k' e ) dup cvl-explicit? if swap 1+ swap then ;
-: cvl-passed ( k e -- k' e' ) \ a binder whose type's head is not n
-  dup cvl-domain cvl-unfolds? if cvl-may-unfold then cvl-count cvl-next ;
-: cvl-found ( n k e -- k true ) \ the binder: Lean names an implicit one
-  cvl-explicit? 0= if c" dot notation Lean passes by a binder's name" cv-stop-here then
-  nip true ;
-: cvl-place ( n e -- k true | false )
-  0 swap begin dup lfc-tier expr-pi? while dup cvl-domain 3 pick =
-    if cvl-found exit then cvl-passed repeat drop 2drop false ;
+: cvl-explicits ( e -- k ) \ its explicit binders
+  0 swap begin dup lfc-tier expr-pi? while cvl-count cvl-next repeat drop ;
+: cvl-passed ( e -- e' ) \ a binder whose type's head is not the type's
+  dup cvl-domain cvl-unfolds? if cvl-may-unfold then cvl-next ;
+: cvl-binder ( n e -- e' true | false ) \ the first binder whose type's head is n
+  begin dup lfc-tier expr-pi? while 2dup cvl-domain = if nip true exit then cvl-passed
+  repeat 2drop false ;
+: cvl-by-name ( -- ) \ an implicit binder, which Lean fills as (x := e)
+  c" dot notation Lean passes by a binder's name" cv-stop-here ;
+: cvl-found ( e0 e -- k true ) \ the explicit binders before e, an explicit one
+  dup cvl-explicit? 0= if cvl-by-name then cvl-explicits swap cvl-explicits swap - true ;
+: cvl-place ( n e -- k true | false ) tuck cvl-binder if cvl-found else drop false then ;
 :noname ( f-addr f-u t-addr t-u -- k true | false )
   cvl-name >r cvl-decl if ck-stage staged-type@ r> swap cvl-place else r> drop false then
     ;

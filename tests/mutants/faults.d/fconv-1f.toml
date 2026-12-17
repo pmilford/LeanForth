@@ -93,16 +93,16 @@ reason = "converter 1f (H1): `open X renaming a -> b` read as opening a under it
 [[fault]]
 id = "fconv-place-implicit-positional"
 file = "src/cli/leanforth-convert.fs"
-old = '''  cvl-explicit? 0= if c" dot notation Lean passes by a binder's name" cv-stop-here then'''
-new = '''  drop'''
+old = '''  dup cvl-explicit? 0= if cvl-by-name then cvl-explicits swap cvl-explicits swap - true ;'''
+new = '''  cvl-explicits swap cvl-explicits swap - true ;'''
 test = "$GFORTH tests/convert/library.fs"
 reason = "converter 1f (M2): dot notation's first binder of the type taken positionally when implicit (Lean's addLValArg passes it by name)"
 
 [[fault]]
 id = "fconv-place-unfold-unchecked"
 file = "src/cli/leanforth-convert.fs"
-old = '''  dup cvl-domain cvl-unfolds? if cvl-may-unfold then cvl-count cvl-next ;'''
-new = '''  cvl-count cvl-next ;'''
+old = '''  dup cvl-domain cvl-unfolds? if cvl-may-unfold then cvl-next ;'''
+new = '''  cvl-next ;'''
 test = "$GFORTH tests/convert/library.fs"
 reason = "converter 1f (M2): dot notation placed past a binder whose type Lean may unfold to the type's head (typeMatchesBaseName at instances transparency)"
 

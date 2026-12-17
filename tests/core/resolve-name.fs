@@ -133,6 +133,10 @@ T{ s" q" 0 0 s" Baz.qux" res= s" q.deep" 0 0 s" Baz.qux.deep" res= -> true true 
 T{ s" q.none" 0 0 res s" qq.deep" 0 0 res s" qux" 0 0 res -> rn-absent rn-absent rn-absent }T
 explicit: Foo zork z
 T{ s" z" 0 0 res s" z.deep" 0 0 res s" w" 0 0 res -> rn-bad-open rn-bad-open rn-bad-open }T
+\ A stop made by an open before (a hidden name no constant) is kept.
+no-opens hiding: Baz zork
+explicit: Foo only only
+T{ s" only" 0 0 res -> rn-bad-open }T
 T{ s" Sub.x" 0 0 s" Sub.x" res= -> true }T
 no-opens
 \ ---- 1. _root_: the name itself, never the namespace's.
