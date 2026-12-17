@@ -182,6 +182,9 @@ T{ s" theorem t (h : 1 = 1 ∧ 2 = 2) : 1 = 1 := by exact h.3" old-data dot-to s
 T{ and-2 0 0 dot-to s" elaboration data does not describe" has -> 2 true }T
 T{ s" theorem t (n : Nat) : n.succ = n.succ := by rfl" 0 0 dot-to s" n Nat.succ n Nat.succ =" has
    -> 0 true }T
+\ Or, two constructors: no structure, its dot notation Or.f.
+T{ s" theorem t (h : 1 = 1 ∨ 2 = 2) : 1 = 1 := by exact h.foo" 0 0 dot-to
+   s" naming no constant of the type's namespace" has -> 2 true }T
 \ From a snapshot of the library in place of its export.
 s" convert-a.lfsnap" scratch-file 2constant snap-file
 T{ 20000000 ck-start slice true ck-load ok? -> true }T
