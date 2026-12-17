@@ -24,12 +24,11 @@ decimal
 : rp-close ( d -- type' value' )
   lf-menv-type ['] drop lf-forall-telescope drop
   lf-local-hyps lf-omega-false rp-false swap lf-value-type-closure drop ;
-: rp-same? ( d type' value' -- flag ) >r over lf-menv-type rp-eqv swap rp-value r> rp-eqv and ;
+: rp-same? ( d type' value' -- flag )
+  >r over lf-menv-type rp-eqv swap rp-value r> rp-eqv and ;
 : rp-name. ( d -- ) lf-menv-name .nm ;
-: rp-show ( d type' value' -- )
-  2 pick rp-name. ."  type " swap .t cr  swap rp-name. ."  value " .t cr ;
 : rp-result ( d type' value' -- )
-  3dup rp-same? if 2drop rp-name. ."  same" cr else rp-show then ;
+  2 pick rp-name. rp-same? if ."  same" else ."  differs" then cr ;
 : rp-body ( d -- ) dup rp-close rp-result ;
 : rp-scoped ( d -- ) ['] rp-body lf-with-new-locals ;
 : rp-stop ( d code -- ) swap rp-name. ."  stop " . si-bt. cr ;

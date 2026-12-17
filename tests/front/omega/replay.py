@@ -25,7 +25,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 LEAN_TEXT = ROOT / "tests/front/omega/replay.lean"
 FORTH = ROOT / "tests/front/omega/replay.fs"
-LINE = re.compile(r"^(\S+) (same|stop|type|value)(?: (.*))?$")
+LINE = re.compile(r"^(\S+) (same|stop|differs|type|value)(?: (.*))?$")
 BT_WORD = re.compile(r"\b((?:om|pb|fm|mp|lc|rk|ck|fbc|clo|cast|fin|an|sp|rj|fact|not|split|try)"
                      r"-[\w?!@-]*|lf-unported|lf-reject)\b")
 
@@ -43,7 +43,7 @@ def parse(text):
         if not match:
             continue
         name, kind, rest = match.group(1), match.group(2), match.group(3) or ""
-        if kind in ("same", "stop"):
+        if kind in ("same", "stop", "differs"):
             out[name] = (kind, rest)
         elif kind == "type":
             pending[name] = rest
@@ -59,14 +59,12 @@ def reason(detail):
 
 
 def judge(lean, forth):
-    if lean[0] == "stop":
-        return "L"
+    if forth[0] == "same":   # LeanForth's replay is the helper Lean wrote, node for node
+        return "K"
     if forth[0] == "stop":
         return "U"
-    if lean[0] == forth[0] == "same":
-        return "K"
-    if lean[0] == forth[0] == "terms" and lean[1:] == forth[1:]:
-        return "K"
+    if lean[0] != "same":   # Lean's own replay does not give the helper either: the method's
+        return "L"          # (it sees only the helper's binders), not a LeanForth difference
     return "D"
 
 
@@ -89,7 +87,7 @@ def main(argv):
         print(f"omega replay: pinned Lean exit {lean.returncode}; see {work / 'lean.txt'}")
         return 1
     want = parse(lean.stdout)
-    names = list(want)
+    names = list(want)[:int(os.environ.get("OMEGA_REPLAY_LIMIT") or len(want))]   # a sample
     (work / "names.txt").write_text("".join(n + "\n" for n in names), encoding="utf-8")
     command = (f's" {export}" s" {data}" s" {work / "names.txt"}" omega-replay bye')
     forth = subprocess.run([tool("GFORTH", "gforth"), str(FORTH), "-e", command], cwd=ROOT,

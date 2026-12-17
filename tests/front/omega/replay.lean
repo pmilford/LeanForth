@@ -11,9 +11,16 @@
 import Lean
 open Lean Meta Elab Tactic Omega
 
-def pl (l : Level) : String := match l.toNat with
+-- A level as elab-dump.fs's .lv prints it: a number, a parameter's name, (succ L), (max L M),
+-- (imax L M), ?l for a metavariable.
+partial def pl (l : Level) : String := match l.toNat with
   | some n => toString n
-  | none => "?l"
+  | none => match l with
+    | .param n => n.toString
+    | .succ a => s!"(succ {pl a})"
+    | .max a b => s!"(max {pl a} {pl b})"
+    | .imax a b => s!"(imax {pl a} {pl b})"
+    | _ => "?l"
 
 partial def sx : Expr → MetaM String
   | .bvar i => return s!"#{i}"
@@ -39,7 +46,8 @@ def helpers : MetaM (Array (Name × ConstantInfo)) := do
   for (n, ci) in env.constants.map₁.toList do
     if let .thmInfo t := ci then
       if inInit env n && (t.value.find? (·.isConstOf ``Constraint.not_sat'_of_isImpossible)).isSome
-      then out := out.push (n, ci)
+        && (← forallTelescope ci.type fun _ b => pure (b.isConstOf ``False))
+      then out := out.push (n, ci)   -- omega's helpers: ∀ hyps, False (not a theorem using one)
   return out.qsort (fun a b => a.1.toString < b.1.toString)
 
 def replay (n : Name) (ci : ConstantInfo) : MetaM String := do
@@ -50,9 +58,11 @@ def replay (n : Name) (ci : ConstantInfo) : MetaM String := do
       let prf ← instantiateMVars g
       let r ← Closure.mkValueTypeClosure body prf true
       if r.type == ci.type && r.value == ci.value! then return s!"{n} same"
-      return s!"{n} type {← sx r.type}\n{n} value {← sx r.value}"
+      return s!"{n} differs"   -- not printed: a value's tree can be exponentially large
   catch e => return s!"{n} stop {(← e.toMessageData.toString).replace "\n" " "}"
 
+-- OMEGA_REPLAY_LIMIT: the first n helpers only (a sample; replay.py takes the same).
 #eval show MetaM Unit from do
-  for (n, ci) in ← helpers do
+  let lim := ((← IO.getEnv "OMEGA_REPLAY_LIMIT").bind String.toNat?).getD 1000000
+  for (n, ci) in (← helpers).toList.take lim do
     IO.println (← replay n ci)
