@@ -5,7 +5,8 @@
 \ tryIntros, withExt1, withExtN), apply's newGoals .all
 \ (lf-goal-apply-all), appendParentTag (goal.fs's lf-append-parent-tag),
 \ otherMVarIds (new-goals.fs's lf-other-mvars) and rw's side goals
-\ through text; every heap allocation refused in turn at the end.
+\ through text; the data's lemma decoded before it is tried (no room: full
+\ thrown); every heap allocation refused in turn at the end.
 require ../../../support/tester.fs
 include ../../../support/heap-watch.fs
 include ../../../support/meta-sweeps.fs
@@ -46,6 +47,18 @@ T{ prod-nn lf-ext-theorems tuck first-ext s" Prod.ext" name= -> 1 true }T
 T{ nat-nat lf-ext-theorems tuck first-ext s" funext" name= -> 1 true }T
 T{ prop lf-ext-theorems tuck first-ext s" propext" name= -> 1 true }T
 T{ nat lf-ext-theorems nip -> 0 }T
+\ The data's lemma is decoded before it is tried (mex-decl): with no room
+\ for a term, full is thrown, never an undecoded record read. An abort, so
+\ that a planted fault stops here, before the heap sweep of class 10 (where
+\ the record read is memory before the records, 2026-12-17).
+lf-meta-throw-base outcome-full - constant thrown-full
+: decl-code ( a -- code ) 0 ['] mex-decl catch nip nip ;
+: limit-back ( limit -- ) lf-terms store-limit! ok? 0= abort" limit" ;
+: no-room-decl ( a -- code ) 0 lf-terms sweep-room! >r decl-code r> limit-back ;
+: decl-full ( code -- ) thrown-full <> abort" prover-b test: an ext lemma tried undecoded" ;
+lf-libdec-stage lf-libdec-stage!
+nat-nat lf-ext-theorems drop no-room-decl decl-full
+T{ nat-nat lf-ext-theorems drop decl-code -> 0 }T
 : old-data ( ty -- code )
   elab elab-level @ >r 1 elab elab-level ! ['] lf-ext-theorems code1 r> elab elab-level ! ;
 T{ nat old-data -> thrown-unsupported }T

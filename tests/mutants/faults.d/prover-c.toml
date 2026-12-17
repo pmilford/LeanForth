@@ -162,3 +162,11 @@ old = ''': walk-drain ( walk -- outcome ) 0 swap walk-pending ! outcome-ok ;'''
 new = ''': walk-drain ( walk -- outcome ) drop outcome-ok ;'''
 test = "$GFORTH tests/lib/lib.fs"
 reason = "walk-drain leaves the work stack as it was (review L3): the search goes on past the node it found"
+
+[[fault]]
+id = "prover-c-ext-data-undecoded"
+file = "src/front/meta-tactic/ext.fs"
+old = ''': mex-decl ( a k -- a d ) cells over + @ lf-ext@ drop lf-menv-of-data lf-must ;'''
+new = ''': mex-decl ( a k -- a d ) cells over + @ lf-ext@ drop ;'''
+test = "$GFORTH tests/front/tactics/prover-b/test.fs"
+reason = "ext tries the data's lemma without decoding it (lf-menv-of-data): a decoding refused leaves the record read at -1, memory before the records (a heap sweep's 38 GB runaway, 2026-12-17)"

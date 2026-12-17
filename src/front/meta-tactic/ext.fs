@@ -111,9 +111,13 @@ end-structure
   dup mex-guard if mex-apply true else drop 0 false then ;
 : mex-caught ( d -- goals true | 0 false )
   ['] mex-attempt catch ?dup if nip lf-tac-forget-lean 0 false then ;
-\ Lemma k of the n cells at a (lf-ext-theorems's), tried.
+\ Lemma k of the n cells at a (lf-ext-theorems's): the data's declaration
+\ as the library's, decoded (lf-menv-of-data; a decoding that fails, full
+\ or unsupported, is thrown, never tried as a lemma that did not apply).
+: mex-decl ( a k -- a d ) cells over + @ lf-ext@ drop lf-menv-of-data lf-must ;
+\ That lemma, tried.
 : mex-applied? ( a k -- a flag )
-  cells over + @ lf-ext@ drop ['] mex-caught lf-commit-when
+  mex-decl ['] mex-caught lf-commit-when
   if mex mex-goals ! true else drop false then ;
 
 \ Errors 670 and 671 (throwError: no goal printed).
