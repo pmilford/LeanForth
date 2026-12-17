@@ -164,8 +164,9 @@ require ./rewrite.fs
 
 begin-structure /sm
   field: sm-steps  field: sm-max
-  field: sm-unfold   \ Meta.unfold's theorem record + 1 (lf-simp-unfold), else 0
   field: sm-lctx0    \ the locals when the run began (lctxInitIndices)
+  \ The run's mode, two cells side by side (lf-simp-mode-off erases both):
+  field: sm-unfold   \ Meta.unfold's theorem record + 1 (lf-simp-unfold), else 0
   field: sm-dis      \ the run's own discharger (lf-simp-neutral-with), else 0
 end-structure
 /sm context-record: sm
@@ -552,8 +553,8 @@ defer lf-simp-parts-reset ( -- )
 ' noop is lf-simp-parts-reset
 : sm-cache-ready ( -- )
   1 2 sm-cache memo-ready lf-must ;
-: lf-simp-mode-off ( -- ) 0 sm sm-unfold ! 0 sm sm-dis ! ;
-: sm-counts ( max -- ) sm sm-max ! 0 sm sm-steps ! lf-simp-mode-off ;
+: lf-simp-mode-off ( -- ) sm sm-unfold 2 cells erase ;
+: sm-counts ( max -- ) lf-simp-mode-off sm sm-max ! 0 sm sm-steps ! ;
 : sm-ready ( max -- )
   sm-frames frame-busy? if lf-unported then
   sm-counts lf-mctx-view lf-view-count sm sm-lctx0 !
