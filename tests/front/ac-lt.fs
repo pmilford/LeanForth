@@ -37,7 +37,7 @@ nat nat nat lf-term-pi lf-made! lf-term-pi lf-made! s" k" binder constant k
 : lt ( a b -- flag ) lf-ac-reduce-none lf-ac-lt ;
 : lt-simple ( a b -- flag ) lf-ac-reduce-simple lf-ac-lt ;
 : refused ( a b -- outcome | flag ) ['] lt catch ?dup if nip nip lf-meta-outcome then ;
-: both ( a b -- ab ba ) 2dup lt -rot swap lt ;
+: lt-both ( a b -- ab ba ) 2dup lt -rot swap lt ;
 : bvar ( i -- t ) lf-term-bvar drop ;
 : lam ( type body -- t ) lf-term-lam lf-made! ;
 : pi ( type body -- t ) lf-term-pi lf-made! ;
@@ -52,57 +52,57 @@ nat nat nat lf-term-pi lf-made! lf-term-pi lf-made! s" k" binder constant k
 \ ---- ctorWeight: a lighter constructor is below (bvar 0, fvar 1, mvar
 \ 2, sort 3, const 4, lit 5, proj 7, app 8, lam 9, forallE 10, letE 11).
 nat 0 lf-mvar-new made constant m1   nat 0 lf-mvar-new made constant m2
-T{ 0 bvar a both -> true false }T
-T{ a m1 both -> true false }T
-T{ m1 1 sort both -> true false }T
-T{ 1 sort s" Nat" const both -> true false }T
-T{ s" Nat" const 3 nlit both -> true false }T
-T{ 3 nlit a 0 proj both -> true false }T
-T{ a 0 proj a a k2 both -> true false }T
-T{ a a k2 nat a lam both -> true false }T
-T{ nat a lam nat a pi both -> true false }T
-T{ nat a pi a nat a let both -> true false }T
+T{ 0 bvar a lt-both -> true false }T
+T{ a m1 lt-both -> true false }T
+T{ m1 1 sort lt-both -> true false }T
+T{ 1 sort s" Nat" const lt-both -> true false }T
+T{ s" Nat" const 3 nlit lt-both -> true false }T
+T{ 3 nlit a 0 proj lt-both -> true false }T
+T{ a 0 proj a a k2 lt-both -> true false }T
+T{ a a k2 nat a lam lt-both -> true false }T
+T{ nat a lam nat a pi lt-both -> true false }T
+T{ nat a pi a nat a let lt-both -> true false }T
 \ A child of b at least a: a is below (someChildGe), whatever the weights.
-T{ nat a lam dup b k2 both -> true false }T
+T{ nat a lam dup b k2 lt-both -> true false }T
 \ ---- lexSameCtor.
-T{ 0 bvar 1 bvar both -> true false }T
-T{ a b both -> true false }T          \ the older local first
+T{ 0 bvar 1 bvar lt-both -> true false }T
+T{ a b lt-both -> true false }T          \ the older local first
 T{ a a lt -> false }T                 \ equal: never below
-T{ 0 sort 1 sort both -> true false }T
-T{ 0 ssort 0 lf-level-succ drop ssort both -> true false }T
-T{ s" Nat" const s" Nat.add" const both -> true false }T
-T{ 1 nlit 2 nlit both -> true false }T
-T{ 255 nlit 256 nlit both -> true false }T   \ fewer bits
-T{ s" a" slit s" b" slit both -> true false }T
-T{ 5 nlit s" a" slit both -> true false }T
-T{ a 0 proj a 1 proj both -> true false }T
-T{ a 0 proj b 0 proj both -> true false }T
+T{ 0 sort 1 sort lt-both -> true false }T
+T{ 0 ssort 0 lf-level-succ drop ssort lt-both -> true false }T
+T{ s" Nat" const s" Nat.add" const lt-both -> true false }T
+T{ 1 nlit 2 nlit lt-both -> true false }T
+T{ 255 nlit 256 nlit lt-both -> true false }T   \ fewer bits
+T{ s" a" slit s" b" slit lt-both -> true false }T
+T{ 5 nlit s" a" slit lt-both -> true false }T
+T{ a 0 proj a 1 proj lt-both -> true false }T
+T{ a 0 proj b 0 proj lt-both -> true false }T
 \ ltApp: heads, then the count, then the arguments left to right.
-T{ a b k2 b a k2 both -> true false }T
-T{ k a lf-mk-app a b k2 both -> true false }T
+T{ a b k2 b a k2 lt-both -> true false }T
+T{ k a lf-mk-app a b k2 lt-both -> true false }T
 nat nat nat lf-term-pi lf-made! lf-term-pi lf-made! s" g" binder constant g
-T{ a b k2 g a lf-mk-app b lf-mk-app both -> true false }T   \ k older than g
+T{ a b k2 g a lf-mk-app b lf-mk-app lt-both -> true false }T   \ k older than g
 \ A head with a loose bound variable: no parameter facts, none skipped.
-T{ 0 bvar a lf-mk-app 0 bvar b lf-mk-app both -> true false }T
-T{ 2 nlit 3 nlit both -> true false }T   \ one bit length, one cell
+T{ 0 bvar a lf-mk-app 0 bvar b lf-mk-app lt-both -> true false }T
+T{ 2 nlit 3 nlit lt-both -> true false }T   \ one bit length, one cell
 \ A projection's leaf is no term: no ctorWeight, unsupported.
 T{ a 0 proj lf-term-first@ a refused -> outcome-unsupported }T
 \ Binders and lets: domain (value), then body.
-T{ nat a lam nat b lam both -> true false }T
-T{ 0 sort a lam nat a lam both -> true false }T
-T{ a nat b let b nat a let both -> true false }T
-T{ a nat a let a nat b let both -> true false }T
+T{ nat a lam nat b lam lt-both -> true false }T
+T{ 0 sort a lam nat a lam lt-both -> true false }T
+T{ a nat b let b nat a let lt-both -> true false }T
+T{ a nat a let a nat b let lt-both -> true false }T
 \ allChildrenLt of a let reads its body too: let x := a; L2 has its value
 \ below L2 = let x := b; b but its body (L2 itself) not, so it is not
 \ below L2, while L2 is below it; reduceSimpleOnly zeta-reduces both to
 \ b (pinned Lean 4.35.0: false true, false false).
 : let2 ( -- t ) b nat b let ;
-T{ a nat let2 let let2 both a nat let2 let let2 2dup lt-simple -rot swap lt-simple
+T{ a nat let2 let let2 lt-both a nat let2 let let2 2dup lt-simple -rot swap lt-simple
    -> false true false false }T
 \ An annotation (Lean's mdata) taken off either side.
 : annot ( t -- t' ) 0 lf-annot made ;
-T{ a annot b both -> true false }T
-T{ a b annot both -> true false }T
+T{ a annot b lt-both -> true false }T
+T{ a b annot lt-both -> true false }T
 
 \ ---- An instance-implicit argument is skipped (HAdd.hAdd's fourth):
 \ two sums that differ only there are below neither way; differing in a
@@ -111,13 +111,13 @@ T{ a b annot both -> true false }T
 : inst-type ( -- t ) s" HAdd" 0 0 0 3 lf-mk-const nat lf-mk-app nat lf-mk-app nat lf-mk-app ;
 inst-type s" i1" binder constant i1   inst-type s" i2" binder constant i2
 : sum ( i x y -- t ) >r >r hadd swap lf-mk-app r> lf-mk-app r> lf-mk-app ;
-T{ i2 a b sum i1 a b sum both -> false false }T
-T{ i2 a a sum i1 a b sum both -> true false }T
+T{ i2 a b sum i1 a b sum lt-both -> false false }T
+T{ i2 a a sum i1 a b sum lt-both -> true false }T
 \ allChildrenLt skips it too: i2 is newer than every other part.
-T{ i2 a b sum i2 both -> false true }T
+T{ i2 a b sum i2 lt-both -> false true }T
 
 \ ltPair's last test is lt, not le: bodies below neither way.
-T{ nat i2 a b sum lam nat i1 a b sum lam both -> false false }T
+T{ nat i2 a b sum lam nat i1 a b sum lam lt-both -> false false }T
 
 \ ---- isPerm (simp/theorems.fs's sth-perm?, SimpTheorems.lean:291-303):
 \ two metavariables unify (isDefEq assigns them), applications part by
@@ -161,8 +161,8 @@ T{ stray a refused -> outcome-unsupported }T
 : big ( c-addr u -- e ) lf-hterm-decimal lf-made-term made ;
 s" 18446744073709551616" big constant 2^64   s" 18446744073709551617" big constant 2^64+1
 s" 36893488147419103232" big constant 2^65   s" 55340232221128654848" big constant 3*2^64
-T{ 2^64 2^64+1 both 2^65 3*2^64 both -> true false true false }T
-T{ 2^64 2^64 both 1 nlit 2^64 both -> false false true false }T
+T{ 2^64 2^64+1 lt-both 2^65 3*2^64 lt-both -> true false true false }T
+T{ 2^64 2^64 lt-both 1 nlit 2^64 lt-both -> false false true false }T
 
 \ ---- A closed head applied to more arguments than a cell has bits:
 \ unsupported (the instance mask is one cell, review simp-b4 M2), never
@@ -170,7 +170,7 @@ T{ 2^64 2^64 both 1 nlit 2^64 both -> false false true false }T
 : many ( x n -- t ) k swap 0 ?do over lf-mk-app loop nip ;
 T{ a 65 many b 65 many refused b 65 many a 65 many refused
    -> outcome-unsupported outcome-unsupported }T
-T{ a 64 many b 64 many both -> true false }T
+T{ a 64 many b 64 many lt-both -> true false }T
 
 \ ---- checkSystem (ACLt.lean:178): each lpo step spends the Meta budget.
 \ Sums nested three deep, ((b+a)+a)+a against ((c+a)+a)+a with c newer
@@ -205,9 +205,9 @@ hadd constant hx
 : six ( e -- t ) k6 5 0 ?do a lf-mk-app loop swap lf-mk-app ;
 : three ( e -- t ) h3 nat lf-mk-app hx lf-mk-app swap lf-mk-app ;
 : both-simple ( a b -- ab ba ) 2dup lt-simple -rot swap lt-simple ;
-T{ i2 a b sum six i1 a b sum six 2dup both 2swap both-simple
+T{ i2 a b sum six i1 a b sum six 2dup lt-both 2swap both-simple
    -> false false false false }T
-T{ i2 a b hx-sum three i1 a b hx-sum three 2dup both 2swap both-simple
+T{ i2 a b hx-sum three i1 a b hx-sum three 2dup lt-both 2swap both-simple
    -> false false false false }T
 
 \ ---- The depth guard: a lopsided term whose comparison recurses one lt

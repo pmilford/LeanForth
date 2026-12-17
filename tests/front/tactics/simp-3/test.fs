@@ -307,9 +307,9 @@ T{ b+0 1 b+0 lf-simp-none modified? b+0 0 b0 h0 modified? -> false true }T
 \ or full); then, for the walk with the proof, every heap allocation
 \ refused in turn (the rules made before: the answer or full).
 x-cell 1 x=a constant lam-a   xy+0 constant lam-xy0
-: both ( -- e' ) lam-a simp drop drop lam-xy0 simp drop ;
+: both-lams ( -- e' ) lam-a simp drop drop lam-xy0 simp drop ;
 : caught ( xt -- e' outcome ) catch ?dup if lf-meta-outcome 0 swap else outcome-ok then ;
-: p-lam ( x -- e' outcome ) drop ['] both caught ;
+: p-lam ( x -- e' outcome ) drop ['] both-lams caught ;
 with-h
 ' sm-xs sweep-slab-xt !   T{ 0 ' p-lam slab-sweep swept? -> true }T
 : lam-anew ( -- ) sm-xs sweep-slab-anew sm-acts sweep-slab-anew ;
