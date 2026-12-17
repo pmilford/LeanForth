@@ -101,16 +101,16 @@ reason = "converter 1f (M2): dot notation's first binder of the type taken posit
 [[fault]]
 id = "fconv-place-unfold-unchecked"
 file = "src/cli/leanforth-convert.fs"
-old = '''  dup cvl-domain cvl-unfolds? if cvl-may-unfold then cvl-next ;'''
-new = '''  cvl-next ;'''
+old = '''    dup 0< if cvl-may-unfold then if nip true exit then cvl-next repeat 2drop false ;'''
+new = '''    1 = if nip true exit then cvl-next repeat 2drop false ;'''
 test = "$GFORTH tests/convert/library.fs"
 reason = "converter 1f (M2): dot notation placed past a binder whose type Lean may unfold to the type's head (typeMatchesBaseName at instances transparency)"
 
 [[fault]]
 id = "fconv-place-implicit-reducible-unfolds"
 file = "src/cli/leanforth-convert.fs"
-old = '''  dup elab-status elab-reducible elab-instance-reducible one-of2? if drop true exit then'''
-new = '''  dup elab-status elab-irreducible <> if drop true exit then'''
+old = '''  elab-status elab-reducible elab-instance-reducible one-of2? ;'''
+new = '''  elab-status dup elab-implicit-reducible = swap elab-reducible elab-instance-reducible one-of2? or ;'''
 test = "$GFORTH tests/convert/library.fs"
 reason = "converter 1f (M2): an implicit-reducible definition taken to unfold at instances transparency (GetUnfoldableConst does not unfold it)"
 

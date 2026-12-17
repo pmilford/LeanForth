@@ -88,17 +88,49 @@ lfc-library-close
 T{ s" tests/front/whnf-slice.ndjson" true lfc-library-open -> outcome-ok }T
 T{ s" Nat.add" cv-name-kind s" Nat.succ_le_succ" 1 stored-binder s" m" t= -> rn-unknown true }T
 T{ s" min" 0 0 resolves -> rn-absent }T
+\ typeMatchesBaseName on a head alone (cvl-matches: 1, 0, -1 unsure).
+: k-const ( c-addr u -- e ) cvl-name 0 lfc-tier expr-const throw ;
+: k-app ( f a -- e ) lfc-tier expr-app throw ;
+: k-apps ( f a n -- e ) 0 ?do tuck k-app swap loop drop ;
+: nat ( -- e ) s" Nat" k-const ;
+: matches ( e c-addr u -- r ) cvl-name swap cvl-matches ;
 \ Without elaboration data any definition may unfold (dot notation's
 \ binder search, review of batches 1d-1e M2); a type never does.
-T{ s" Nat.lt" cvl-name cvl-unfolds? s" Nat" cvl-name cvl-unfolds? -> true false }T
+T{ s" Nat.lt" k-const nat 2 k-apps s" Nat.le" matches nat s" Nat.le" matches -> -1 0 }T
 T{ s" tests/front/name-data/good.elab.ndjson" slice-data -> outcome-ok }T
-\ With the data: a reducible or instance-reducible definition or a
-\ class's field unfolds at Lean's instances transparency; an implicit
-\ reducible or irreducible one, a type, a theorem or no constant does not.
-T{ s" GE.ge" cvl-name cvl-unfolds? s" Nat.add" cvl-name cvl-unfolds? s" LT.lt" cvl-name cvl-unfolds?
-   -> true true true }T
-T{ s" Nat.lt" cvl-name cvl-unfolds? s" Nat.div" cvl-name cvl-unfolds? s" Nat" cvl-name cvl-unfolds?
-   s" Nat.succ_le_succ" cvl-name cvl-unfolds? s" zork" cvl-name cvl-unfolds? -> false false false false false }T
+\ With the data: a reducible or instance-reducible definition unfolds
+\ (GE.ge a b is LE.le b a), applied to enough arguments (else a lambda,
+\ no match); a class's field may (unfoldProjInst?); an implicit reducible
+\ one (Nat.lt), a type, a constant that is none, a binder of the
+\ telescope match nothing but themselves; a recursor (whnfCore's iota)
+\ and a smart unfolding (Nat.add's) are unsure, and so is a walk past
+\ cvl-walk-most steps.
+T{ s" GE.ge" k-const nat 4 k-apps dup s" LE.le" matches swap s" LT.lt" matches -> 1 -1 }T
+T{ s" GE.ge" k-const nat 1 k-apps s" LE.le" matches s" outParam" k-const nat k-app s" Nat" matches
+   -> 0 1 }T
+T{ s" Nat.lt" k-const nat 2 k-apps s" Nat.le" matches nat s" LT.lt" matches -> 0 0 }T
+T{ s" x" k-const s" Nat" matches 0 lfc-tier expr-bvar throw s" Nat" matches -> 0 0 }T
+\ optParam α d is α: its value's second variable, the first argument.
+T{ s" optParam" k-const nat k-app s" x" k-const k-app s" Nat" matches
+   1 lfc-tier expr-bvar throw s" Nat" matches -> 1 0 }T
+\ Nat.add has a smart unfolding: unsure whatever its status.
+T{ s" Nat.add" cvl-decl drop cvl-opaque? s" GE.ge" cvl-decl drop cvl-opaque? -> true false }T
+T{ s" Nat.rec" k-const s" Nat" matches s" Nat.add" k-const nat 2 k-apps s" Nat" matches -> -1 -1 }T
+T{ nat nat 300 k-apps s" LT.lt" matches -> -1 }T
+\ A sort, a Pi and a literal match nothing; mdata is unsure.
+: type-of ( c-addr u -- e ) cvl-decl drop ck-stage staged-type@ ;
+T{ s" Nat" type-of s" Nat" matches s" Nat.succ_le_succ" type-of s" Nat" matches -> 0 0 }T
+T{ 0 lfc-tier expr-nat throw s" Nat" matches nat lfc-tier expr-mdata throw s" Nat" matches
+   -> 0 -1 }T
+\ A refused claim stops the theorem, as the memory running out.
+: walk-why ( e c-addr u -- code c-addr' u' ) ['] matches catch >r 2drop drop r> cv cv-why @ count ;
+: slab-limit! ( j slab -- ) dup slab-unit -rot dup slab-free slab-init throw ;
+cvl-args slab-limit constant args-most   cvl-envs slab-limit constant envs-most
+T{ 0 cvl-args slab-limit! nat nat k-app s" Nat" walk-why s" the memory ran out" t= -> cv-throw true }T
+args-most cvl-args slab-limit!
+T{ 0 cvl-envs slab-limit! s" GE.ge" k-const nat 4 k-apps s" LE.le" walk-why s" the memory ran out" t=
+   -> cv-throw true }T
+envs-most cvl-envs slab-limit!
 \ Lean's addLValArg: the first binder of any kind of the type, explicit
 \ (its place among the explicit ones), implicit (Lean names it: a stop);
 \ one before it that may unfold to the type stops.

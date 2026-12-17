@@ -122,11 +122,17 @@ batch 1e) is resolved as Lean's `elabAppLValsAux` resolves it: the constant
 arguments, a parenthesis, an ascription's type), then for `.k` the
 projection of `C`'s field `k`, for `.f` `C`'s own field `f`, else the
 constant `C.f` found by `resolveGlobalName` outside every namespace; the term
-goes at the place of the first binder of type `C` (`addLValArg`), which must
-be explicit: an implicit one, which Lean fills by name (`(n := x)`), stops
-("dot notation Lean passes by a binder's name"), as does a binder before it
-whose type Lean may unfold to `C` (a reducible or instance definition or a
-class's field, as the elaboration data says; any definition without it).
+goes at the place of the first binder whose type Lean matches with `C`
+(`addLValArg`, `typeMatchesBaseName`): headed by `C`, or by a reducible or
+instance-reducible definition (as the elaboration data says) that unfolds to
+`C` (since batch 1f, followed on the head alone: `Poly.denote' (ctx :
+Context) (p : Poly)` passes `ctx`, for the abbreviation `Context` is
+`RArray Int`). That binder must be explicit: an implicit one, which Lean
+fills by name (`(n := x)`), stops ("dot notation Lean passes by a binder's
+name"), as does a binder before it whose type Lean might match otherwise
+than that walk shows: a class's field (`a < b`, which unfolds through its
+instance), a recursor, a matcher or a let on the way, a smart unfolding,
+and any definition when there is no elaboration data.
 The fields come from the elaboration data's projection records; whether a
 structure has a parent, whose fields Lean's `findField?` also searches, from
 format 4.5's subobject tags. The theorem stops where Lean would need more: a

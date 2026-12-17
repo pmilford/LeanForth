@@ -140,3 +140,69 @@ old = '''  if drop 0 ?do i lfc-decl if drop i cvl-mark-user then loop else ps-st
 new = '''  if drop 0 ?do i lfc-decl if drop i cvl-mark-user then loop else 2drop then ;'''
 test = "$GFORTH tests/convert/library.fs"
 reason = "converter 1f item 1: the marks' memory refused and the parse goes on, every open failing (it must stop, full)"
+
+# Item 2: dot notation's binder search as Lean's typeMatchesBaseName.
+
+[[fault]]
+id = "fconv1f-unfold-no-beta"
+file = "src/cli/leanforth-convert.fs"
+old = '''  cvl-args slab-2pop cvw cvw-env @ cvl-bind cvw cvw-env ! lfc-tier expr-b@ ;'''
+new = '''  cvl-args slab-2pop 2drop lfc-tier expr-b@ ;'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1f item 2: an unfolded value's variable not bound to its argument (Lean's deltaBetaDefinition instantiates it)"
+
+[[fault]]
+id = "fconv1f-unfold-wrong-variable"
+file = "src/cli/leanforth-convert.fs"
+old = '''  swap 0 ?do dup 0= if leave then cvl-node cvl-node-next @ loop ;'''
+new = '''  nip ;'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1f item 2: a bound variable read as the innermost one whatever its index"
+
+[[fault]]
+id = "fconv1f-unfold-default"
+file = "src/cli/leanforth-convert.fs"
+old = '''  dup cvl-reducible? if ck-stage staged-value@ 0 cvw cvw-env ! exit then'''
+new = '''  dup elab-status elab-irreducible <> if ck-stage staged-value@ 0 cvw cvw-env ! exit then'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1f item 2: a default-reducibility definition unfolded (typeMatchesBaseName runs at reducible and instances transparency)"
+
+[[fault]]
+id = "fconv1f-class-field-unfolded"
+file = "src/cli/leanforth-convert.fs"
+old = '''  cvl-class-field? if 0 cvl-unsure else 0 cvl-no then ;'''
+new = '''  drop 0 cvl-no ;'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1f item 2: a class's field taken as matching nothing (Lean's unfoldProjInstWhenInstances? may unfold it through its instance)"
+
+[[fault]]
+id = "fconv1f-iota-ignored"
+file = "src/cli/leanforth-convert.fs"
+old = '''  dup cvl-kind kind-def = 0= if cvl-iota? if 0 cvl-unsure else 0 cvl-no then exit then'''
+new = '''  dup cvl-kind kind-def = 0= if drop 0 cvl-no exit then'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1f item 2: a recursor head taken as matching nothing (whnfCore's iota may reduce it)"
+
+[[fault]]
+id = "fconv1f-sunfold-ignored"
+file = "src/cli/leanforth-convert.fs"
+old = '''  dup ['] elab-matcher-of cvl-has? swap ['] elab-sunfold-of cvl-has? or'''
+new = '''  dup ['] elab-matcher-of cvl-has? nip'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1f item 2: a definition with a smart unfolding unfolded by its value (Lean's unfoldDefinition? uses smartUnfoldingReduce?)"
+
+[[fault]]
+id = "fconv1f-walk-unbounded"
+file = "src/cli/leanforth-convert.fs"
+old = ''': cvl-walked ( -- r ) cvw cvw-answer @ dup 2 = if drop -1 then ;'''
+new = ''': cvl-walked ( -- r ) cvw cvw-answer @ dup 2 = if drop 0 then ;'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1f item 2: a walk cut off after cvl-walk-most steps answered as no match"
+
+[[fault]]
+id = "fconv1f-match-first-binder"
+file = "src/cli/leanforth-convert.fs"
+old = '''  lfc-tier expr-a@ dup cvw cvw-base @ = if 1 cvl-answer exit then'''
+new = '''  lfc-tier expr-a@ dup cvw cvw-base @ = if 1 cvl-answer exit then dup lfc-decl if drop 1 cvl-answer exit then'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1f item 2: any constant head matched (only the type's head n, or what unfolds to it)"

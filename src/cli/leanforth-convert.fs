@@ -87,31 +87,92 @@ is cv-aliases
 : cvl-explicit? ( e -- flag ) lfc-tag tag-pi = ;
 : cvl-next ( e -- e' ) lfc-tier expr-b@ ;
 \ Lean's addLValArg (Elab/App.lean:1735-1778): the first binder of any
-\ kind whose type's head is tier name n (typeMatchesBaseName); explicit,
-\ its place among the explicit binders; else Lean passes the term by the
-\ binder's name, which LeanForth does not write: a stop. Lean matches a
-\ binder type it unfolds to n, at reducible and instances transparency (a
-\ reducible or instance-reducible definition, GetUnfoldableConst.lean, or
-\ a class's field, WHNF.lean's unfoldProjInst?): a binder before the
-\ match headed by such a definition stops, and by any definition when
-\ no elaboration data gives the statuses.
-: cvl-unfolds-by? ( d -- flag ) \ with the elaboration data read
-  dup elab-status elab-reducible elab-instance-reducible one-of2? if drop true exit then
+\ kind whose type matches tier name n (typeMatchesBaseName, below);
+\ explicit, its place among the explicit binders; else Lean passes the
+\ term by the binder's name, which LeanForth does not write: a stop.
+\ typeMatchesBaseName (Elab/App.lean:1712-1725), at reducible and
+\ instances transparency: a type matches n when its head is n, else when
+\ it does after whnfCore and one unfoldDefinition? step (WHNF.lean:
+\ 844-928), a reducible or instance-reducible definition's value
+\ (GetUnfoldableConst.lean). Walked on the head alone, building no term:
+\ the expression in hand has an environment, the closures of its bound
+\ variables, innermost first (a node of cvl-envs: an expression, its
+\ environment, the next node; 0 none); the arguments not yet taken wait
+\ in cvl-args, the first on top, each with its environment. A bound
+\ variable past its environment is a binder of the telescope, an fvar
+\ nothing unfolds. The answer: 1 it matches, 0 it does not, -1 Lean may
+\ see it otherwise than this walk (whnfCore at a projection, a let, a
+\ recursor, a quotient or a matcher; a smart unfolding; a class's field,
+\ unfoldProjInst?; a definition with no status in the data; more than
+\ cvl-walk-most steps): a binder before the match that answers -1 stops.
+begin-structure /cvl-node
+  field: cvl-node-e   field: cvl-node-env   field: cvl-node-next
+end-structure
+/cvl-node context-slab: cvl-envs
+2 cells context-slab: cvl-args
+begin-structure /cvw
+  field: cvw-base   field: cvw-env   field: cvw-answer   \ the answer: 2 while it walks
+end-structure
+/cvw context-record: cvw
+256 constant cvl-walk-most
+: cvl-answer ( x r -- x ) cvw cvw-answer ! ;
+: cvl-no ( x -- x ) 0 cvl-answer ;
+: cvl-unsure ( x -- x ) -1 cvl-answer ;
+: cvl-arg+ ( e -- e' ) \ an application: its argument waits, its function next
+  dup lfc-tier expr-b@ cvw cvw-env @ cvl-args slab-2push cv-room lfc-tier expr-a@ ;
+: cvl-node ( env -- addr ) 1- cvl-envs slab-at ;
+: cvl-nth ( i env -- env' ) \ i nodes on; 0 past the list
+  swap 0 ?do dup 0= if leave then cvl-node cvl-node-next @ loop ;
+: cvl-bvar ( e -- e' ) \ its closure; a binder of the telescope matches nothing
+  lfc-tier expr-a@ cvw cvw-env @ cvl-nth ?dup 0= if 0 cvl-no exit then
+  cvl-node dup cvl-node-env @ cvw cvw-env ! cvl-node-e @ ;
+: cvl-bind ( e env next -- node ) \ a new node over next
+  cvl-envs slab-claim-one cv-room tuck cvl-node-next ! tuck cvl-node-env !
+  tuck cvl-node-e ! drop cvl-envs slab-count ;
+: cvl-lam ( e -- e' ) \ beta: its variable bound to the first argument
+  cvl-args slab-count 0= if cvl-no exit then
+  cvl-args slab-2pop cvw cvw-env @ cvl-bind cvw cvw-env ! lfc-tier expr-b@ ;
+: cvl-kind ( d -- kind ) ck-stage staged-kind@ ;
+: cvl-iota? ( d -- flag ) cvl-kind kind-recursor kind-quot one-of2? ;
+: cvl-has? ( d xt -- flag ) execute dup if nip then ;
+: cvl-opaque? ( d -- flag ) \ whnfCore's matcher, a smart unfolding, no statuses
+  dup ['] elab-matcher-of cvl-has? swap ['] elab-sunfold-of cvl-has? or
+  ck-stage elab-read-against? 0= or ;
+: cvl-reducible? ( d -- flag )
+  elab-status elab-reducible elab-instance-reducible one-of2? ;
+: cvl-class-field? ( d -- flag )
   elab-projection-of if elab-projection-class? else false then ;
-: cvl-unfolds? ( n -- flag )
-  lfc-decl 0= if false exit then
-  dup ck-stage staged-kind@ kind-def = 0= if drop false exit then
-  ck-stage elab-read-against? if cvl-unfolds-by? else drop true then ;
+: cvl-def ( d -- e' ) \ its value, closed, when Lean unfolds it
+  dup cvl-reducible? if ck-stage staged-value@ 0 cvw cvw-env ! exit then
+  cvl-class-field? if 0 cvl-unsure else 0 cvl-no then ;
+: cvl-unfold ( d -- e' )
+  dup cvl-kind kind-def = 0= if cvl-iota? if 0 cvl-unsure else 0 cvl-no then exit then
+  dup cvl-opaque? if cvl-unsure exit then cvl-def ;
+: cvl-const ( e -- e' )
+  lfc-tier expr-a@ dup cvw cvw-base @ = if 1 cvl-answer exit then
+  lfc-decl if cvl-unfold else 0 cvl-no then ;
+: cvl-plain? ( tag -- flag ) \ a sort, a Pi, a literal: nothing to unfold
+  dup tag-sort = over tag-pi tag-let within or swap tag-nat tag-let-body within or ;
+: cvl-other ( e tag -- e' ) cvl-plain? if cvl-no else cvl-unsure then ;
+: cvl-binding ( e tag -- e' )
+  dup tag-lam tag-pi within if drop cvl-lam else cvl-other then ;
+: cvl-step ( e -- e' ) \ by its tag (core/compact-exprs.fs)
+  dup lfc-tag dup tag-app = if drop cvl-arg+ exit then
+  dup tag-const = if drop cvl-const exit then
+  dup tag-bvar = if drop cvl-bvar exit then cvl-binding ;
+: cvl-walked ( -- r ) cvw cvw-answer @ dup 2 = if drop -1 then ;
+: cvl-matches ( n e -- r ) \ typeMatchesBaseName of the type e for n
+  swap cvw cvw-base ! 0 cvw cvw-env ! 2 cvw cvw-answer ! 0 cvl-envs slab-cut
+  0 cvl-args slab-cut cvl-walk-most 0 do cvl-step cvw cvw-answer @ 2 < if leave then loop
+  drop cvl-walked ;
 : cvl-may-unfold ( -- ) \ a binder before the first of the type's that Lean may see as it
   c" dot notation past a binder whose type may unfold to the type's head" cv-stop-here ;
 : cvl-count ( k e -- k' e ) dup cvl-explicit? if swap 1+ swap then ;
 : cvl-explicits ( e -- k ) \ its explicit binders
   0 swap begin dup lfc-tier expr-pi? while cvl-count cvl-next repeat drop ;
-: cvl-passed ( e -- e' ) \ a binder whose type's head is not the type's
-  dup cvl-domain cvl-unfolds? if cvl-may-unfold then cvl-next ;
-: cvl-binder ( n e -- e' true | false ) \ the first binder whose type's head is n
-  begin dup lfc-tier expr-pi? while 2dup cvl-domain = if nip true exit then cvl-passed
-  repeat 2drop false ;
+: cvl-binder ( n e -- e' true | false ) \ the first binder whose type matches n
+  begin dup lfc-tier expr-pi? while 2dup lfc-tier expr-a@ cvl-matches
+    dup 0< if cvl-may-unfold then if nip true exit then cvl-next repeat 2drop false ;
 : cvl-by-name ( -- ) \ an implicit binder, which Lean fills as (x := e)
   c" dot notation Lean passes by a binder's name" cv-stop-here ;
 : cvl-found ( e0 e -- k true ) \ the explicit binders before e, an explicit one
