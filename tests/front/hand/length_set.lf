@@ -1,0 +1,22 @@
+\ Lean 4.35.0's List.length_set (Init/Data/List/Basic.lean:94), translated
+\ by hand, tactic by tactic (prover batch A's fix round); the Lean text is
+\ length_set.lean beside this file, and README.md says how to run it.
+\ Each line ends with the Lean line it translates. Lean's auto-bound α is
+\ written as Lean elaborates it: {α : Type u_1}.
+theorem hand_length_set
+  universe u_1
+  u_1 Type implicit: α
+  α List implicit: as  Nat implicit: i  α implicit: a
+  as i a List.set List.length  as List.length =
+                                         \ : (as.set i a).length = as.length
+:= by
+  as by-induction-with generalizing[ i ] \ induction as generalizing i with
+  | nil => by-rfl                        \ | nil => rfl
+  | cons x xs ih =>                      \ | cons x xs ih =>
+    i by-cases-with                      \   cases i with
+    | zero => by-rfl                     \   | zero => rfl
+    | succ i => by-simp[ ' List.set ' ih ]
+                                         \   | succ i => simp [List.set, ih]
+    by-end
+  by-end
+end hand_length_set

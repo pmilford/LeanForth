@@ -1,0 +1,14 @@
+\ The wrong twin of le_iff_toBitVec32_le.lf (prover batch A's fix round):
+\ subst h is left out, so the casts' equation is h : numBits = x, not
+\ rfl, and BitVec.cast_eq does not apply. Expected: LeanForth refuses it,
+\ error 500 ("`simp` made no progress"); exit 4. Lean refuses its twin,
+\ le_iff_toBitVec32_le-wrong.lean, with the same message.
+theorem hand_le_iff_toBitVec32_le_wrong
+  USize implicit: a  USize implicit: b
+  System.Platform.numBits 32 = explicit: h
+  a b ≤  a h USize.toBitVec32  b h USize.toBitVec32 ≤  ↔
+:= by
+  by-simp-only[ ' USize.le_iff_toBitVec_le ' USize.toBitVec32_eq_toBitVec ]
+  32 by-generalize: x at[ * ]
+  by-simp-only[ ' BitVec.cast_eq ]
+end hand_le_iff_toBitVec32_le_wrong

@@ -1,0 +1,14 @@
+\ Lean 4.35.0's Nat.zero_pow_of_pos (Init/Data/Nat/Basic.lean:820),
+\ translated by hand, tactic by tactic (prover batch A's fix round); the
+\ Lean text is zero_pow_of_pos.lean beside this file, and README.md says
+\ how to run it. Each line ends with the Lean line it translates.
+theorem hand_zero_pow_of_pos
+  Nat explicit: n
+  0 n < explicit: h                      \ (h : 0 < n)
+  0 n ^ 0 =                              \ : 0 ^ n = 0
+:= by
+  n by-cases-with                        \ cases n with
+  | zero => ' h by-cases                 \ | zero => cases h
+  | succ n => by-simp[ ' Nat.pow_succ ]  \ | succ n => simp [Nat.pow_succ]
+  by-end
+end hand_zero_pow_of_pos

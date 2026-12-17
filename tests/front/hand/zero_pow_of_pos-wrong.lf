@@ -1,0 +1,13 @@
+\ The wrong twin of zero_pow_of_pos.lf (prover batch A's fix round): the
+\ zero alternative is left out. Expected: LeanForth refuses it, error 207
+\ ("Alternative `zero` has not been provided"); exit 4. Lean refuses its
+\ twin, zero_pow_of_pos-wrong.lean, with the same message.
+theorem hand_zero_pow_of_pos_wrong
+  Nat explicit: n
+  0 n < explicit: h
+  0 n ^ 0 =
+:= by
+  n by-cases-with
+  | succ n => by-simp[ ' Nat.pow_succ ]
+  by-end
+end hand_zero_pow_of_pos_wrong

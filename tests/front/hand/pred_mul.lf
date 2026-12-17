@@ -1,0 +1,14 @@
+\ Lean 4.35.0's Nat.pred_mul (Init/Data/Nat/Basic.lean:1184), translated
+\ by hand, tactic by tactic (prover batch A's fix round); the Lean text is
+\ pred_mul.lean beside this file, and README.md says how to run it. Each
+\ line ends with the Lean line it translates.
+theorem hand_pred_mul
+  Nat explicit: n  Nat explicit: m
+  n Nat.pred m *  n m * m -  =           \ : pred n * m = n * m - m
+:= by
+  n by-cases-with                        \ cases n with
+  | zero => by-simp                      \ | zero => simp
+  | succ n => by-rw[ ' Nat.pred_succ ' Nat.succ_mul ' Nat.add_sub_cancel ]
+                                         \ | succ n => rw [Nat.pred_succ, succ_mul, Nat.add_sub_cancel]
+  by-end
+end hand_pred_mul

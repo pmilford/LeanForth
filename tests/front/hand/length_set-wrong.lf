@@ -1,0 +1,19 @@
+\ The wrong twin of length_set.lf (prover batch A's fix round): the nil
+\ case is closed by a cases on i, which leaves both of its goals open.
+\ Expected: LeanForth refuses it, error 89 ("unsolved goals"); exit 4.
+\ Lean refuses its twin, length_set-wrong.lean, with the same message.
+theorem hand_length_set_wrong
+  universe u_1
+  u_1 Type implicit: α
+  α List implicit: as  Nat implicit: i  α implicit: a
+  as i a List.set List.length  as List.length =
+:= by
+  as by-induction-with generalizing[ i ]
+  | nil => i by-cases
+  | cons x xs ih =>
+    i by-cases-with
+    | zero => by-rfl
+    | succ i => by-simp[ ' List.set ' ih ]
+    by-end
+  by-end
+end hand_length_set_wrong

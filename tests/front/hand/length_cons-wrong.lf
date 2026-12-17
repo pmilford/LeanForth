@@ -1,0 +1,13 @@
+\ The wrong twin of length_cons.lf (prover batch A's fix round): the
+\ rewrite names List.reverse, none of whose equation theorems applies.
+\ Expected: LeanForth refuses it, error 647 ("Failed to rewrite using
+\ equation theorems for `List.reverse`"); exit 4. Lean refuses its twin,
+\ length_cons-wrong.lean, with the same message.
+theorem hand_length_cons_wrong
+  universe u_1
+  u_1 Type implicit: α
+  α explicit: a  α List explicit: as
+  a as List.cons List.length  as List.length 1 +  =
+:= by
+  by-rw[ ' List.reverse ]
+end hand_length_cons_wrong

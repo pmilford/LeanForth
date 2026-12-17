@@ -1,0 +1,14 @@
+\ The wrong twin of sub_le_succ_sub.lf (prover batch A's fix round): the
+\ succ alternative names two variables where its constructor has one
+\ field. Expected: LeanForth refuses it, error 208 ("Too many variable
+\ names provided at alternative `succ`"); exit 4. Lean refuses its twin,
+\ sub_le_succ_sub-wrong.lean, with the same message.
+theorem hand_sub_le_succ_sub_wrong
+  Nat explicit: a  Nat explicit: i
+  a i -  a Nat.succ i -  ≤
+:= by
+  i by-cases-with
+  | zero => ' Nat.le_of_lt by-apply ' Nat.lt_succ_self by-apply
+  | succ i j => by-rw[ ' Nat.sub_succ ' Nat.succ_sub_succ ] ' Nat.pred_le by-apply
+  by-end
+end hand_sub_le_succ_sub_wrong

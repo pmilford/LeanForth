@@ -1,0 +1,15 @@
+\ Lean 4.35.0's Nat.sub_le_succ_sub (Init/Data/Nat/Basic.lean:952),
+\ translated by hand, tactic by tactic (prover batch A's fix round); the
+\ Lean text is sub_le_succ_sub.lean beside this file, and README.md says
+\ how to run it. Each line ends with the Lean line it translates.
+theorem hand_sub_le_succ_sub
+  Nat explicit: a  Nat explicit: i
+  a i -  a Nat.succ i -  ≤               \ : a - i ≤ a.succ - i
+:= by
+  i by-cases-with                        \ cases i with
+  | zero => ' Nat.le_of_lt by-apply ' Nat.lt_succ_self by-apply
+                                         \ | zero => apply Nat.le_of_lt; apply Nat.lt_succ_self
+  | succ i => by-rw[ ' Nat.sub_succ ' Nat.succ_sub_succ ] ' Nat.pred_le by-apply
+                                         \ | succ i => rw [Nat.sub_succ, Nat.succ_sub_succ]; apply Nat.pred_le
+  by-end
+end hand_sub_le_succ_sub

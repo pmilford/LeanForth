@@ -19,9 +19,29 @@ do yet.
 | `findidx_lt_length.lf` | `List.findIdx_lt_length`, Init/Data/List/Find.lean:615 | 5 (9 rewrites and simp rules); uses `@ NAME` | accepted; axioms propext, Classical.choice, Quot.sound; type, term and helper theorems equal to Lean's |
 | `add_sub_of_le.lf` | `Nat.add_sub_of_le`, Init/Data/Nat/Basic.lean:980 | 6 | accepted (batch 10); axioms propext; type, term and helper theorems equal to Lean's |
 | `ofNat_max_zero.lf` | `Int.ofNat_max_zero`, Init/Data/Int/Order.lean:508 | 1 (a rewrite), two coercions in its statement | accepted (batch 13, 2026-12-14); axioms propext; type and term equal to Lean's |
+| `zero_pow_of_pos.lf` | `Nat.zero_pow_of_pos`, Init/Data/Nat/Basic.lean:820 | 3: `cases n with`, a `cases h` on `0 < 0` that its index equations close, `simp [Nat.pow_succ]` | accepted (prover batch A's fix round, 2026-12-16); axioms propext; type, term and helper theorems equal to Lean's |
+| `sub_le_succ_sub.lf` | `Nat.sub_le_succ_sub`, Init/Data/Nat/Basic.lean:952 | 5: `cases i with`, `apply` twice, `rw` and `apply` | accepted (prover batch A's fix round, 2026-12-16); axioms none; type, term and helper theorems equal to Lean's |
+| `pred_mul.lf` | `Nat.pred_mul`, Init/Data/Nat/Basic.lean:1184 | 3: `cases n with`, `simp`, `rw` of three rules | accepted (prover batch A's fix round, 2026-12-16); axioms propext; type, term and helper theorems equal to Lean's |
+| `sub_one_mul.lf` | `Nat.sub_one_mul`, Init/Data/Nat/Basic.lean:1189; its rewrite split into a `(t; t')` block (`by-paren`) | 4: `cases n with`, `simp`, `(rw [..]; rw [..])` | accepted (prover batch A's fix round, 2026-12-16); axioms propext; type, term and helper theorems equal to Lean's |
+| `length_set.lf` | `List.length_set`, Init/Data/List/Basic.lean:94 | 5: `induction as generalizing i with`, `cases i with` in its step, `rfl` twice, `simp [List.set, ih]` | accepted (prover batch A's fix round, 2026-12-16); axioms propext; type, term and helper theorems equal to Lean's |
+| `length_cons.lf` | the statement of `List.length_cons`, Init/Data/List/Basic.lean (proof rfl), proved by `rw [List.length]`, a definition's equation theorems | 1 | accepted (prover batch A's fix round, 2026-12-16); axioms none; type, term and helper theorems equal to Lean's |
+| `le_iff_toBitVec32_le.lf` | `USize.le_iff_toBitVec32_le`, Init/Data/UInt/IntToBitVec.lean:23; its last step, `rfl`, written `simp only [BitVec.cast_eq]` (LeanForth's `by-rfl` stops there with 93) | 4: `simp only`, `generalize 32 = x at *`, `subst h`, `simp only` | accepted (prover batch A's fix round, 2026-12-16); axioms propext; type, term and helper theorems equal to Lean's |
 
 Each wrong twin is refused by both (exit 4 here, exit 1 from Lean), with
 the same message.
+
+**Prover batch A's fix round** (2026-12-16): seven texts for the batch's
+forms, `by-cases`, `by-cases-with`, `generalizing[ ]`, `by-paren`, `rw`
+with a definition's name and `by-generalize: .. at[ * ]` (the last seven
+rows). `make reference-hand-init`: exit 0, all 13 proofs K (type, term
+and helper theorems node for node pinned Lean's), each wrong twin
+refused by both: zero_pow_of_pos 207 (an alternative left out),
+sub_le_succ_sub 208 (too many names), pred_mul, sub_one_mul and
+length_set 89 (unsolved goals), length_cons 647 (no equation theorem of
+`List.reverse` applies), le_iff_toBitVec32_le 500 (`simp` made no
+progress without the `subst`). One gap: `rfl` on `BitVec.cast rfl x ≤ ..`
+is not supported yet (93), so le_iff_toBitVec32_le ends with `simp only
+[BitVec.cast_eq]` in both texts.
 
 **Batch 9, task A** (2026-12-12): `rw` with an `↔` rule, `intro` on `¬p`
 and `have h := e` (`e by-have:= h`) are ported (gaps 1, 3 and 10), so the

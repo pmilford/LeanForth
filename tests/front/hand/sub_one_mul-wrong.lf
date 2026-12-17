@@ -1,0 +1,15 @@
+\ The wrong twin of sub_one_mul.lf (prover batch A's fix round): the
+\ block's last rewrite, Nat.add_sub_cancel, is left out, so
+\ n * m + m - m = n * m stays. Expected: LeanForth refuses it, error 89
+\ ("unsolved goals"); exit 4. Lean refuses its twin,
+\ sub_one_mul-wrong.lean, with the same message.
+theorem hand_sub_one_mul_wrong
+  Nat explicit: n  Nat explicit: m
+  n 1 - m *  n m * m -  =
+:= by
+  n by-cases-with
+  | zero => by-simp
+  | succ n =>
+    by-paren by-rw[ ' Nat.add_sub_cancel ] by-rw[ ' Nat.add_one_mul ] by-end
+  by-end
+end hand_sub_one_mul_wrong

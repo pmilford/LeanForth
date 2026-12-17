@@ -1,0 +1,16 @@
+\ Lean 4.35.0's Nat.sub_one_mul (Init/Data/Nat/Basic.lean:1189),
+\ translated by hand, tactic by tactic (prover batch A's fix round); the
+\ Lean text is sub_one_mul.lean beside this file, and README.md says how
+\ to run it. Each line ends with the Lean line it translates. The succ
+\ alternative's one rewrite is two in a (t; t') block, by-paren.
+theorem hand_sub_one_mul
+  Nat explicit: n  Nat explicit: m
+  n 1 - m *  n m * m -  =                \ : (n - 1) * m = n * m - m
+:= by
+  n by-cases-with                        \ cases n with
+  | zero => by-simp                      \ | zero => simp
+  | succ n =>                            \ | succ n =>
+    by-paren by-rw[ ' Nat.add_sub_cancel ] by-rw[ ' Nat.add_one_mul ' Nat.add_sub_cancel ] by-end
+                                         \   (rw [Nat.add_sub_cancel]; rw [Nat.add_one_mul, Nat.add_sub_cancel])
+  by-end
+end hand_sub_one_mul

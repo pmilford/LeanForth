@@ -1,0 +1,19 @@
+\ Lean 4.35.0's USize.le_iff_toBitVec32_le (Init/Data/UInt/
+\ IntToBitVec.lean:23), translated by hand, tactic by tactic (prover
+\ batch A's fix round); the Lean text is le_iff_toBitVec32_le.lean beside
+\ this file, and README.md says how to run it. Each line ends with the
+\ Lean line it translates. Lean's last step, rfl, is simp only
+\ [BitVec.cast_eq] in both texts (by-rfl stops with 93 there).
+theorem hand_le_iff_toBitVec32_le
+  USize implicit: a  USize implicit: b
+  System.Platform.numBits 32 = explicit: h
+                                         \ (h : System.Platform.numBits = 32)
+  a b ≤  a h USize.toBitVec32  b h USize.toBitVec32 ≤  ↔
+                                         \ : a ≤ b ↔ a.toBitVec32 h ≤ b.toBitVec32 h
+:= by
+  by-simp-only[ ' USize.le_iff_toBitVec_le ' USize.toBitVec32_eq_toBitVec ]
+                                         \ simp only [USize.le_iff_toBitVec_le, USize.toBitVec32_eq_toBitVec]
+  32 by-generalize: x at[ * ]            \ generalize 32 = x at *
+  ' h by-subst                           \ subst h
+  by-simp-only[ ' BitVec.cast_eq ]       \ simp only [BitVec.cast_eq]
+end hand_le_iff_toBitVec32_le
