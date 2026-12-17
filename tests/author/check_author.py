@@ -124,6 +124,7 @@ VALUES = "src/author/values.fs"
 GROUPS = "src/author/groups.fs"
 SPACES = "src/author/namespaces.fs"
 DECLS = "src/author/declarations.fs"
+RESOLVE = "src/core/resolve-name.fs"   # the name resolver the converter shares
 PRINT = "src/present/print-forth.fs"
 FAULTS = [
     ("implicit kind lost", "any",
@@ -155,8 +156,8 @@ FAULTS = [
      [(DECLS, "lfa-inside? if lfa-full rn-parent else lfa-current-space\n  then ;",
        "lfa-current-space ;")]),
     ("2: the root and open namespaces before the namespace around", "lean",
-     [(SPACES, "  lfa-const-around if true exit then lfa-const-open",
-       "  2drop lfa-const-open")]),
+     [(RESOLVE, "  >r rn-around rn-done? 0= if rn-exact then rn-done? if r> drop else r> rn-opened then ;",
+       "  >r 2drop r> rn-opened rn-done? 0= if rn-exact then ;")]),
     ("3: names that are numbers", "any",
      [(SPACES, "  2dup lfa-number-like? 0= lfa-e-bad-name lfa-must ;", "  ;"),
       (GROUPS, "  2dup lfa-number-like? 0= lfa-e-bad-name lfa-must\n", ""),
@@ -187,7 +188,8 @@ FAULTS = [
      [(DECLS, ": lfa-params-tight ( -- ) lfa-depth 0 ?do i lfa-no-gap loop ;",
        ": lfa-params-tight ( -- ) ;")]),
     ("re-review: a protected constant found by one part through a namespace", "lean",
-     [(SPACES, "  dup lfa-hidden? if drop false else true then ;", "  true ;")]),
+     [(SPACES, "  lfa-decl lf-fdecl-protected @ if rn-protected else rn-plain then ;",
+       "  drop rn-plain ;")]),
     ("re-review: protected not printed", "any",
      [(PRINT, ": lf-pf-modifier ( decl -- ) lf-fdecl-protected @ if s\" protected \" lf-pp-put"
               " then ;", ": lf-pf-modifier ( decl -- ) drop ;")]),
