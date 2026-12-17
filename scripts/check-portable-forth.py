@@ -64,6 +64,8 @@ BYTE_MODULES = {
     "src/syntax/parse.fs":
         "the Lean-source parser reads a token's bytes (an escaped name's guillemet) and its primitives' spec letters",
     "src/syntax/grammar.fs": "the syntax data's reader reads its primitives' spec letters",
+    "src/front/omega/linear.fs": "omega's rows read the spec letters of their lemmas' arguments",
+    "src/front/omega/problem.fs": "omega's justification proofs read the spec letters of their lemmas' arguments",
     "src/syntax/module.fs": "the parser's printer escapes token bytes and splits dotted namespace names",
     "src/convert/convert.fs":
         "the converter reads its rows' texts by bytes (a child's number, its suffix letter) and joins names with a dot",

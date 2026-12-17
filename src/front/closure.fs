@@ -35,7 +35,6 @@ begin-structure /clo  field: clo-set  end-structure
 /clo context-record: clo
 1 cells context-slab: clo-xs
 
-: clo-fvar? ( leaf -- flag ) lf-term-tag@ lf-tag-fvar = ;
 : clo-new? ( fvar -- flag ) clo clo-set @ run-has? 0= ;
 : clo-add ( fvar -- ) clo clo-set lf-run+! ;
 : clo-leaf ( fvar -- )
@@ -44,7 +43,7 @@ begin-structure /clo  field: clo-set  end-structure
 : clo-note ( x leaf -- x false )
   dup lf-term-tag@ lf-tag-mvar = if drop outcome-unsupported lf-term-find-refuse false
   exit then
-  dup clo-fvar? if clo-leaf else drop then false ;
+  dup lf-tag-fvar lf-term-tag? if clo-leaf else drop then false ;
 : clo-scan ( e -- ) 0 ['] clo-note lf-term-holds-with? lf-must drop ;
 \ process: each variable's type scanned in turn, the set growing.
 : clo-types ( -- )
@@ -57,7 +56,6 @@ begin-structure /clo  field: clo-set  end-structure
   clo-xs slab-count clo clo-set @ run-count <> if lf-unported then clo-xs-n ;
 
 \ instantiateMVars of the type and the value, before and after.
-: clo-made ( a b -- a' b' ) lf-instantiate! swap lf-instantiate! swap ;
 : lf-value-type-closure ( type value -- type' value' fvars )
-  0 clo clo-set !  clo-made over clo-scan dup clo-scan clo-types clo-order 2>r
-  2r@ lf-mk-lambda-fvars swap 2r@ lf-mk-forall-fvars swap clo-made 2r> lf-run-cells ;
+  0 clo clo-set !  mtg-inst2 over clo-scan dup clo-scan clo-types clo-order 2>r
+  2r@ lf-mk-lambda-fvars swap 2r@ lf-mk-forall-fvars swap mtg-inst2 2r> lf-run-cells ;

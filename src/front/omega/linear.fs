@@ -47,6 +47,7 @@ require ../../lib/runs.fs
 require ../../lib/find.fs
 require ../../lib/name-table.fs
 require ../../lib/bytes.fs
+require ../../lib/texts.fs
 require ../../lib/context.fs
 
 \ ---- The run: its frame and arena.
@@ -105,12 +106,11 @@ defer om-why ( c-addr u -- )
 \ ---- ToExpr (Lean's instances for Int, Nat, List Int, Option Int,
 \ Constraint, LinearCombo) and mkApp of constants.
 s" Int" lf-lit-type constant om-int
-: om-c.0 ( c-addr u -- e ) lf-level-zero-node lf-mk-const1 ;
 : om-int-t ( -- e ) s" Int" lf-mk-const0 ;
 : int-t? ( e -- flag ) om-int-t lf-eqv! ;
 : om-call ( a1..an n c-addr u -- e ) lf-mk-const0 lf-mk-apply ;
-: om-call0 ( a1..an n c-addr u -- e ) om-c.0 lf-mk-apply ;   \ the constant at level 0
-: om-int-call ( a1..an n c-addr u -- e ) om-c.0 om-int-t lf-mk-app lf-mk-apply ;
+: om-call0 ( a1..an n c-addr u -- e ) lv-const lf-mk-apply ;   \ the constant at level 0
+: om-int-call ( a1..an n c-addr u -- e ) lv-const om-int-t lf-mk-app lf-mk-apply ;
 : om-app1 ( a c-addr u -- e ) lf-mk-const0 swap lf-mk-app ;
 : om-app2 ( a b c-addr u -- e ) lf-mk-const0 2 swap lf-mk-apply ;
 : om-app3 ( a b c c-addr u -- e ) lf-mk-const0 3 swap lf-mk-apply ;
@@ -234,14 +234,13 @@ defer om-gi ( e -- i true | false )
 : clamp0 ( z ar -- z' )   \ max z 0
   over bigint-sign 0< if nip 0 swap n>bigint lf-must else drop then ;
 : nat- ( x y ar -- z o ) dup >r bigint- lf-must r> clamp0 outcome-ok ;   \ truncated
-: int^ ( x y ar -- z o ) >r bigint-magnitude r> bigint-pow ;
 align here 0 , 0 , constant om-grounds   \ data: arity 6, Nat's, Int's op, the exponent's
 : ground: ( nat int y "head" -- ) om-word om-grounds name-entry 6 , >r >r , r> , r> , ;
 ' bigint+ ' bigint+ ' om-gi ground: HAdd.hAdd
 ' bigint* ' bigint* ' om-gi ground: HMul.hMul
 ' nat- ' bigint- ' om-gi ground: HSub.hSub
 ' bigint-ediv ' bigint-ediv ' om-gi ground: HDiv.hDiv
-' int^ ' int^ ' om-gn ground: HPow.hPow
+' lf-int-pow ' lf-int-pow ' om-gn ground: HPow.hPow
 : g-op ( e xtx xty op -- z true | false ) >r g-two if r> om-do true else r> drop false
   then ;
 : g-nat ( e row -- z true | false ) name-entry-data om-1@ >r ['] om-gn dup r> g-op ;
@@ -306,7 +305,7 @@ align here 0 , 0 , constant om-subs   \ the heads under an atom ((x : Nat) : Int
   >r dup 2 4 lf-meta-nth-arg swap 3 4 lf-meta-nth-arg 2dup r@ om-row-spec om-app2 -rot
   r> om-row-lemma om-app2 swap om-facts2 ;
 : an-ite ( e row -- facts ) drop dup 0 5 lf-meta-nth-arg int-t? 0= if drop 0 exit then
-  s" Lean.Omega.ite_disjunction" om-c.0 swap lf-mk-app-args-of lf-run1 ;
+  s" Lean.Omega.ite_disjunction" lv-const swap lf-mk-app-args-of lf-run1 ;
 3 ' an-cast om-ans om-row: Nat.cast
 6 ' an-div om-ans om-row: HDiv.hDiv
 6 ' an-mod om-ans om-row: HMod.hMod
@@ -327,11 +326,14 @@ align here 0 , 0 , constant om-subs   \ the heads under an atom ((x : Nat) : Int
 \ ---- The proofs' recipes (Frontend.lean:72-89, 147-188, 252).
 : lc-eval ( lc -- e ) om-lc>e om-v 2 s" Lean.Omega.LinearCombo.eval" om-call ;
 : rk-rfl ( r -- h ) dup 0 om-rc@ swap 1 om-rc@ lc-eval om-refl-as ;   \ mkEvalRflProof
-: coord, ( n -- ) s" Lean.Omega.LinearCombo.coordinate_eval_" dup 1+ c, bytes, [char] 0
-  + c, align ;
-align here  0 coord, 1 coord, 2 coord, 3 coord, 4 coord, 5 coord, 6 coord, 7 coord,
-  8 coord, 9 coord,  constant om-coords
-: coord-const ( n -- f ) om-coords swap counted-nth count lf-mk-const0 ;
+texts-begin
+  texts+ Lean.Omega.LinearCombo.coordinate_eval_0 Lean.Omega.LinearCombo.coordinate_eval_1
+  texts+ Lean.Omega.LinearCombo.coordinate_eval_2 Lean.Omega.LinearCombo.coordinate_eval_3
+  texts+ Lean.Omega.LinearCombo.coordinate_eval_4 Lean.Omega.LinearCombo.coordinate_eval_5
+  texts+ Lean.Omega.LinearCombo.coordinate_eval_6 Lean.Omega.LinearCombo.coordinate_eval_7
+  texts+ Lean.Omega.LinearCombo.coordinate_eval_8 Lean.Omega.LinearCombo.coordinate_eval_9
+texts-end constant om-coords
+: coord-const ( n -- f ) om-coords texts-at lf-mk-const0 ;
 : coord-small ( e n -- h )
   nip dup coord-const over 1+ 0 ?do i atom@ lf-mk-app loop swap 1+ atoms-from lf-mk-app
   lf-mk-eq-symm ;

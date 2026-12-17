@@ -231,6 +231,8 @@
 649	1	lean	Unnecessary `generalizing` argument: Variable
 385	1	lean	Tactic `left` failed: target is not an inductive datatype
 386	1	lean	Tactic `left` failed: left tactic works for inductive types with exactly 2 constructors
+660	1	lean	omega could not prove the goal:
+No usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.
 482	1	lean	Failed to find a hypothesis with type
 647	1	lean	Failed to rewrite using equation theorems for
 387	1	lean	Tactic `right` failed: target is not an inductive datatype
@@ -400,6 +402,7 @@ reserved by-iterate word
 reserved by-left word
 reserved by-obtain[ word
 reserved by-rcases[ word
+reserved by-omega word
 reserved by-refine word
 reserved by-rename-i[ word
 reserved by-rename: word
@@ -501,36 +504,37 @@ kind 65 by-iterate 0 iterate run
 kind 66 by-left 0 left run
 kind 67 by-obtain[ 0 obtain run
 kind 68 by-rcases[ 0 rcases run
-kind 69 by-refine 0 refine run
-kind 70 by-rename-i[ 0 rename_i run
-kind 71 by-rename: 0 rename run
-kind 72 by-replace: 0 replace run
-kind 73 by-revert 0 revert run
-kind 74 by-revert[ 0 revert run
-kind 75 by-right 0 right run
-kind 76 by-rwa[ 0 rwa run
-kind 77 by-simp-all 0 simp_all run
-kind 78 by-simp-all[ 0 simp_all run
-kind 79 by-simp-all-only[ 0 simp_all run
-kind 80 by-simp-only[ 0 simp run
-kind 81 by-simp-rw[ 0 simp_rw run
-kind 82 by-simp 0 simp run
-kind 83 by-simp[ 0 simp run
-kind 84 by-simpa 0 simpa run
-kind 85 by-simpa[ 0 simpa run
-kind 86 by-simpa-only[ 0 simpa run
-kind 87 by-simpa-using 0 simpa run
-kind 88 by-simpa-using[ 0 simpa run
-kind 89 by-simpa-only-using[ 0 simpa run
-kind 90 by-skip 0 skip run
-kind 91 by-specialize 0 specialize run
-kind 92 by-subst 0 subst run
-kind 93 by-subst[ 0 subst run
-kind 94 by-subst-vars 0 subst_vars run
-kind 95 by-swap 0 swap run
-kind 96 by-symm 0 symm run
-kind 97 by-unfold 0 unfold run
-kind 98 by-unfold[ 0 unfold run
-kind 99 by-with-reducible 0 with_reducible run
-kind 100 by-with-reducible-and-instances 0 with_reducible_and_instances run
-kind 101 by-with-unfolding-all 0 with_unfolding_all run
+kind 69 by-omega 0 omega run
+kind 70 by-refine 0 refine run
+kind 71 by-rename-i[ 0 rename_i run
+kind 72 by-rename: 0 rename run
+kind 73 by-replace: 0 replace run
+kind 74 by-revert 0 revert run
+kind 75 by-revert[ 0 revert run
+kind 76 by-right 0 right run
+kind 77 by-rwa[ 0 rwa run
+kind 78 by-simp-all 0 simp_all run
+kind 79 by-simp-all[ 0 simp_all run
+kind 80 by-simp-all-only[ 0 simp_all run
+kind 81 by-simp-only[ 0 simp run
+kind 82 by-simp-rw[ 0 simp_rw run
+kind 83 by-simp 0 simp run
+kind 84 by-simp[ 0 simp run
+kind 85 by-simpa 0 simpa run
+kind 86 by-simpa[ 0 simpa run
+kind 87 by-simpa-only[ 0 simpa run
+kind 88 by-simpa-using 0 simpa run
+kind 89 by-simpa-using[ 0 simpa run
+kind 90 by-simpa-only-using[ 0 simpa run
+kind 91 by-skip 0 skip run
+kind 92 by-specialize 0 specialize run
+kind 93 by-subst 0 subst run
+kind 94 by-subst[ 0 subst run
+kind 95 by-subst-vars 0 subst_vars run
+kind 96 by-swap 0 swap run
+kind 97 by-symm 0 symm run
+kind 98 by-unfold 0 unfold run
+kind 99 by-unfold[ 0 unfold run
+kind 100 by-with-reducible 0 with_reducible run
+kind 101 by-with-reducible-and-instances 0 with_reducible_and_instances run
+kind 102 by-with-unfolding-all 0 with_unfolding_all run

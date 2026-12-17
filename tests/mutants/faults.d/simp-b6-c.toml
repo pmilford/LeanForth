@@ -67,8 +67,8 @@ reason = "an offset of 0 taken for a NatOffset: x + 0 ≤ 5 rewritten, where Lea
 [[fault]]
 id = "b6c-any-instance"
 file = "src/front/simp/simprocs/nat.fs"
-old = ''': sn-inst-ok? ( e -- flag ) lf-meta-offset-inst lf-must ['] sn-matches lf-with-new-depth ;'''
-new = ''': sn-inst-ok? ( e -- flag ) drop true ;'''
+old = '''  lf-meta-offset-inst lf-must ['] lf-defeq-instances! lf-with-new-depth ;'''
+new = '''  drop true ;'''
 test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
 reason = "matchesInstance skipped: + with Nat's * instance read as an offset"
 

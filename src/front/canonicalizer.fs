@@ -74,8 +74,7 @@ defer cnz=
 ' cnz-keys= is cnz=
 
 \ ---- canon: the newest recorded term with e's key that is defeq to e.
-: cnz-defeq? ( e x -- flag ) ['] lf-defeq! lf-tr-instances lf-meta-at ;
-: cnz-same? ( e x -- flag ) 2dup cnz= if cnz-defeq? else 2drop false then ;
+: cnz-same? ( e x -- flag ) 2dup cnz= if lf-defeq-instances! else 2drop false then ;
 : cnz-hit ( e x -- e|x flag ) 2dup cnz-same? if nip true else drop false then ;
 
 : lf-canon-key= ( a b -- flag ) cnz= ;

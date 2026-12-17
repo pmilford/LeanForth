@@ -22,6 +22,8 @@
 \   n and the raw literal's value mod n (Fin.ofNat), both literals.
 \ - lf-lit-below-pow2? ( v n -- flag ): v < 2^n, for literals v and n
 \   (by core/literals.fs's lf-lit-bits, the bit length).
+\ - lf-int-pow ( i j arena -- k outcome ): Int's i ^ j with j a natural
+\   number given as an integer (bigint.fs's bigint-pow of its magnitude).
 \ The table: a row per type of Lean's two macros, unsigned UInt8-64
 \ (declare_uint_simprocs, UInt.lean:94-100) and signed Int8-64
 \ (declare_sint_simprocs, SInt.lean:120-126), and Int (no width, signed),
@@ -162,6 +164,10 @@ align here 0 , 0 , constant lv-types   \ a name table (lib/name-table.fs)
 : lv-from ( lit neg? type arena -- i ) tuck 2>r lv-int 2r> lf-lit-wrap ;
 : lf-lit-from-expr? ( e type arena -- i true | false )
   >r tuck lv-value? if rot r> lv-from true else drop r> drop false then ;
+
+\ Int's i ^ j (HPow Int Nat Int, Int.pow): j a natural number as an
+\ integer, by its magnitude (simp's Int.reducePow, omega's groundInt?).
+: lf-int-pow ( i j arena -- k outcome ) >r bigint-magnitude r> bigint-pow ;
 
 \ ---- toExpr.
 : lv-const ( c-addr u -- e ) lf-level-zero-node lf-mk-const1 ;   \ c.{0}

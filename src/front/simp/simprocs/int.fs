@@ -29,7 +29,6 @@ require ./fixed.fs
 
 \ ---- Operations (the second value a Nat's, a bignum to bigint.fs).
 : si-bmod ( i j arena -- k outcome ) >r bigint-magnitude r> bigint-bmod ;
-: si-pow ( i j arena -- k outcome ) >r bigint-magnitude r> bigint-pow ;
 : si-neg-succ ( i arena -- k outcome ) >r -1 r@ n>bigint lf-must swap r> bigint- ;
 \ checkExponent: an exponent at most the threshold.
 : si-small? ( j -- flag ) bigint>n if rn-threshold > 0= else false then ;
@@ -38,7 +37,7 @@ require ./fixed.fs
 
 align here
 ' si-bmod 0 0 ' sf-run ' sf-int-nat? ' sf-op-done 2 true sf-e: .bmod .reduceBmod
-' si-pow 0 0 ' sf-run ' si-pow? ' sf-op-done 6 true sf-e: HPow.hPow .reducePow
+' lf-int-pow 0 0 ' sf-run ' si-pow? ' sf-op-done 6 true sf-e: HPow.hPow .reducePow
 ' sf-same 0 0 ' sf-run ' sf-arg? ' sf-nat-done 1 true sf-e: .natAbs .reduceAbs
 ' sf-clamp 0 0 ' sf-run ' sf-arg? ' sf-nat-done 1 true sf-e: .toNat .reduceToNat
 ' si-neg-succ 0 0 ' sf-run ' sf-nat-arg? ' sf-op-done 1 true

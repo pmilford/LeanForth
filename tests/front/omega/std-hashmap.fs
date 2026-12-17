@@ -21,9 +21,10 @@ create txt 8192 allot  variable #txt
 : c>txt ( c -- ) txt #txt @ + c! 1 #txt +! ;
 : s>txt ( c-addr u -- ) bounds ?do i c@ c>txt loop ;
 : i>txt ( i -- ) ar bigint>decimal made s>txt ;
-: l>txt ( l -- ) [char] [ c>txt dup il-len 0 ?do i if [char] , c>txt then dup i il@ i>txt loop drop [char] ] c>txt ;
-: k>txt ( first? key value -- first?' ) drop swap 0= if [char] , c>txt then l>txt false ;
-: m>txt ( m -- ) [char] [ c>txt true swap ['] k>txt lhm-fold drop [char] ] c>txt ;
+91 constant lbr  93 constant rbr  44 constant comma   \ [ ] , (as numbers: no bracket in the code)
+: l>txt ( l -- ) lbr c>txt dup il-len 0 ?do i if comma c>txt then dup i il@ i>txt loop drop rbr c>txt ;
+: k>txt ( first? key value -- first?' ) drop swap 0= if comma c>txt then l>txt false ;
+: m>txt ( m -- ) lbr c>txt true swap ['] k>txt lhm-fold drop rbr c>txt ;
 : new ( -- m ) ar lhm-intlists made ;
 : ins ( m l -- m ) 0 lhm-insert made ;
 : ks ( -- l1..l14 )

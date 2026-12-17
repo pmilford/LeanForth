@@ -127,7 +127,8 @@ T{ 0 small-arena 0 6 big ivn -2 -4 2 lst small il-tidy -> -1 -1 false outcome-fu
 T{ il-arena 3 ar 1 ' claim-step il-try swap il-len il-arena -> 0 outcome-ok 3 0 }T
 T{ 5 ar 1 ' arena-step il-try 5 ar 1 ' nested-step ' il-try rs-checked -> ar outcome-ok true outcome-ok }T
 T{ 5 ar 1 ' refuse-step il-try il-arena -> -1 outcome-rejected 0 }T
-T{ 5 ar 1 ' foreign-step ' il-try catch >r 2drop 2drop r> il-arena -> -77 0 }T
+: foreign-tried ( -- code ) 5 ar 1 ['] foreign-step ['] il-try catch >r 2drop 2drop r> ;
+T{ foreign-tried il-arena -> -77 0 }T
 T{ 7 outcome-ok il-ok 0 small-arena 1 small 1 ' claim-step il-try -> 7 -1 outcome-full }T
 
 bye

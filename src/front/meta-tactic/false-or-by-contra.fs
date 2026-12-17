@@ -29,7 +29,6 @@ require ./by-cases.fs
 
 : fbc-type-in ( goal -- t ) lf-goal-type lf-whnf-r! ;
 : fbc-type ( goal -- goal t ) dup dup ['] fbc-type-in lf-with-goal ;
-: fbc-false? ( t -- flag ) s" False" lf-meta-const-named? ;
 : fbc-intro? ( t -- flag ) dup lf-term-pi? swap 1 s" Not" lf-meta-app-of? or ;
 : fbc-intro1 ( goal -- goal' ) 0 1 lf-goal-intro-names drop ;
 : fbc-intro1p ( goal -- goal' ) ['] fbc-intro1 lf-tr-default lf-meta-at ;
@@ -54,6 +53,5 @@ require ./by-cases.fs
 : fbc-other ( goal t -- goal'|0 ) over ['] fbc-other-in lf-with-goal ;
 
 : lf-goal-false-or-by-contra ( goal -- goal' | 0 )
-  begin fbc-type dup fbc-false? if drop exit then dup fbc-intro? while drop fbc-intro1p
-  repeat
-  fbc-other ;
+  begin fbc-type dup lf-meta-false? if drop exit then dup fbc-intro? while
+  drop fbc-intro1p repeat fbc-other ;

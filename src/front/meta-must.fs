@@ -51,6 +51,8 @@
 \                                     supported yet
 \   lf-is-prop! ( e -- flag )         isProp (fun-info.fs's lf-meta-is-prop)
 \   lf-defeq! ( t s -- flag )         isDefEq (the configuration in force)
+\   lf-defeq-instances! ( t s -- flag ) withTransparency .instances isDefEq
+\                                     (the canonicalizer's and Nat.reduceOffset's)
 \   lf-eqv! ( a b -- flag )           Lean's == (term-eqv.fs's lf-meta-eqv)
 \   lf-defeq-approx! ( t s -- flag )  approxDefEq <| isDefEqGuarded
 \                                     (Basic.lean:2125): foApprox, ctxApprox
@@ -260,6 +262,7 @@ end-structure
 : lf-menv-data! ( d -- data ) lf-menv-data dup 0= if lf-unported then ;
 : lf-is-prop! ( e -- flag ) lf-meta-is-prop lf-must ;
 : lf-defeq! ( t s -- flag ) lf-meta-defeq outcome-sane lf-must ;
+: lf-defeq-instances! ( t s -- flag ) ['] lf-defeq! lf-tr-instances lf-meta-at ;
 : lf-eqv! ( a b -- flag ) lf-meta-eqv lf-must ;
 : lf-defeq-approx! ( t s -- flag )
   ['] lf-meta-defeq-guarded lf-with-approx outcome-sane lf-must ;

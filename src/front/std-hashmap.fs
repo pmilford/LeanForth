@@ -55,7 +55,7 @@ require ../lib/outcome.fs
 
 \ ---- Lean's hashes, on 64-bit cells.
 cell 8 = constant lhm-64?
-$c6a4a793 32 lshift $5bd1e995 or constant lhm-m
+$c6a4 16 lshift $a793 or 32 lshift $5bd1e995 or constant lhm-m   \ 0xc6a4a7935bd1e995
 : lean-mix-hash ( h k -- h' ) lhm-m * dup 47 rshift xor lhm-m xor xor lhm-m * ;
 : lhm-low ( big -- u ) big-vector if @ else drop 0 then ;   \ UInt64.ofNat: the low limb
 : lean-int-hash ( i -- h ) dup bigint-magnitude lhm-low 2* swap bigint-sign 0< + ;

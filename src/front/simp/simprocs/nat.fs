@@ -83,8 +83,8 @@ require ../simprocs.fs
 \ Nat's instance (matchesInstance, Offset.lean:72: isDefEq at instances
 \ transparency one depth deeper; nat-offset.fs's lf-meta-offset-inst
 \ gives the instance and Nat's), o a value (Nat.fromExpr?).
-: sn-matches ( inst want -- flag ) ['] lf-defeq! lf-tr-instances lf-meta-at ;
-: sn-inst-ok? ( e -- flag ) lf-meta-offset-inst lf-must ['] sn-matches lf-with-new-depth ;
+: sn-inst-ok? ( e -- flag )
+  lf-meta-offset-inst lf-must ['] lf-defeq-instances! lf-with-new-depth ;
 : sn-sum? ( e -- flag )
   dup 2 s" Nat.add" lf-meta-app-of? if drop true exit then
   dup 4 s" Add.add" lf-meta-app-of? over 6 s" HAdd.hAdd" lf-meta-app-of? or
