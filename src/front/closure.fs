@@ -37,7 +37,7 @@ begin-structure /clo  field: clo-set  end-structure
 
 : clo-fvar? ( leaf -- flag ) lf-term-tag@ lf-tag-fvar = ;
 : clo-new? ( fvar -- flag ) clo clo-set @ run-has? 0= ;
-: clo-add ( fvar -- ) clo clo-set @ swap lf-run+ clo clo-set ! ;
+: clo-add ( fvar -- ) clo clo-set lf-run+! ;
 : clo-leaf ( fvar -- )
   dup lf-fvar-let? if drop outcome-unsupported lf-term-find-refuse exit then
   dup clo-new? if clo-add else drop then ;

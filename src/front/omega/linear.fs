@@ -246,12 +246,13 @@ align here 0 , 0 , constant om-grounds   \ data: arity 6, Nat's, Int's op, the e
   then ;
 : g-nat ( e row -- z true | false ) name-entry-data om-1@ >r ['] om-gn dup r> g-op ;
 : g-int ( e row -- z true | false ) name-entry-data >r ['] om-gi r@ om-3@ r> om-2@ g-op ;
-: om-ground-nat? ( e -- i true | false )
-  cast? if 2 3 lf-meta-nth-arg om-gn exit then om-grounds om-row ?dup if g-nat else
-  om-nat? then ;
-: om-ground-int? ( e -- i true | false )
-  cast? if 2 3 lf-meta-nth-arg om-gn exit then om-grounds om-row ?dup if g-int else
-  om-int? then ;
+\ A cast's argument by groundNat?, a row's operation by g ( e row -- i
+\ true | false ), else a literal by lit ( e -- i true | false ).
+: om-ground ( e g lit -- i true | false )
+  2>r cast? if 2r> 2drop 2 3 lf-meta-nth-arg om-gn exit then
+  om-grounds om-row ?dup if 2r> drop execute exit then 2r> nip execute ;
+: om-ground-nat? ( e -- i true | false ) ['] g-nat ['] om-nat? om-ground ;
+: om-ground-int? ( e -- i true | false ) ['] g-int ['] om-int? om-ground ;
 ' om-ground-nat? is om-gn
 ' om-ground-int? is om-gi
 
@@ -318,7 +319,7 @@ align here 0 , 0 , constant om-subs   \ the heads under an atom ((x : Nat) : Int
 \ new atom's facts (-1 for an atom seen before).
 : atom-at? ( e k -- e flag ) atom@ over lf-eqv! ;
 : atom-index ( e -- i true | false ) #atoms ['] atom-at? find-index ;
-: atom+ ( e -- ) om om-atoms @ swap lf-run+ om om-atoms ! ;
+: atom+ ( e -- ) om om-atoms lf-run+! ;
 : om-lookup ( e -- i facts|-1 )
   om om-seen @ lf-canon om om-seen !  dup atom-index if nip -1 exit then
   dup om-analyze swap #atoms swap atom+ swap ;

@@ -62,6 +62,16 @@
   "reason": "false positive: the guarded test `dup a? if b else drop false then` (or with 2dup/2drop) of two different words",
   "tokens": 8
  },
+ "07adc2050ddf": {
+  "copies": 2,
+  "kind": "shape",
+  "members": [
+   "src/front/std-hashmap.fs:lhm-chain",
+   "src/front/std-hashmap.fs:lhm-moves"
+  ],
+  "reason": "false positive: a chain walk that reads each entry's successor before its step, once relinking the entry into a new array (expand's reinsertAux), once visiting it for a fold whose step keeps its xt below; equal shape, different steps and stacks",
+  "tokens": 10
+ },
  "08e35888555b": {
   "copies": 2,
   "kind": "shape",
@@ -621,6 +631,16 @@
   "reason": "false positive: the guarded test `dup a? if b else drop true then`, each store's own two tests (terms, levels, references), and defeq.fs's de-ho-push (a higher-order parameter's index pushed)",
   "tokens": 8
  },
+ "55f9bbdac542": {
+  "copies": 2,
+  "kind": "shape",
+  "members": [
+   "src/front/omega/linear.fs:lc-add",
+   "src/front/omega/linear.fs:lc-sub"
+  ],
+  "reason": "false positive: asLinearCombo's add and sub arms, the same `drop lc-args ['] rk ['] op res2` with their own recipe and operation (Frontend.lean's two match arms)",
+  "tokens": 7
+ },
  "56076e76423f": {
   "copies": 2,
   "kind": "shape",
@@ -925,11 +945,12 @@
   "tokens": 11
  },
  "74e0a562ad5c": {
-  "copies": 4,
+  "copies": 5,
   "kind": "shape",
   "members": [
    "src/cli/check-run.fs:ck-hooks!",
    "src/front/mvars.fs:mv-depths!",
+   "src/front/omega/linear.fs:om-restore",
    "src/import/run-record.fs:rr-settings!",
    "src/kernel/inductive-recursor.fs:lf-rcr-place!"
   ],
@@ -1372,6 +1393,16 @@
   "reason": "accepted: program/sha-words.fs is the text of lib/sha256.fs's helper words character for character, proved by tests/reference/program-ir.lean; plan row SHA-2 has the library load it (planned)",
   "tokens": 11
  },
+ "aa9a2435f78a": {
+  "copies": 2,
+  "kind": "shape",
+  "members": [
+   "src/front/discr-keys.fs:dk-start",
+   "src/front/omega/linear.fs:sp-set"
+  ],
+  "reason": "false positive: three fields of a frame set from the stack (discr-keys' walk, omega's row spec); equal shape, unrelated records",
+  "tokens": 9
+ },
  "ac834e546fa9": {
   "copies": 4,
   "kind": "shape",
@@ -1432,6 +1463,16 @@
   "reason": "family, table-driven later: 9.4.8k follow-up 8, one text pool (texts as offset and length into a growable byte slab) for namespaces.fs, note-table.fs, names.fs and print-job.fs",
   "tokens": 10
  },
+ "b380e2991a4d": {
+  "copies": 2,
+  "kind": "shape",
+  "members": [
+   "src/front/std-hashmap.fs:lhm-kv",
+   "src/front/tactic-run.fs:lfr-todo@"
+  ],
+  "reason": "false positive: two fields of one record read (a hash map entry's key and value, a tactic frame's goals and index); equal shape, unrelated meaning",
+  "tokens": 6
+ },
  "b441222231c7": {
   "copies": 28,
   "kind": "shape",
@@ -1479,12 +1520,13 @@
   "tokens": 11
  },
  "b69e73b09f8a": {
-  "copies": 4,
+  "copies": 5,
   "kind": "shape",
   "members": [
    "src/cli/leanforth.fs:cli-seen",
    "src/front/elab-pending.fs:lf-elab-error",
    "src/front/meta-tactic/rewrite.fs:mrw-sides",
+   "src/front/omega/linear.fs:om-save",
    "src/front/tactics/change.fs:tsh-error"
   ],
   "reason": "false positive: two fields of one record read (the arguments seen, an elaboration error, show's error printer and code, a rewrite's two sides); equal shape, unrelated meaning",
@@ -1512,12 +1554,13 @@
   "tokens": 7
  },
  "bf88a9b691e8": {
-  "copies": 4,
+  "copies": 5,
   "kind": "shape",
   "members": [
    "src/author/build.fs:lfa-ref-match?",
    "src/cli/leanforth.fs:cli-clash?",
    "src/core/name-equal.fs:lf-name-equal?",
+   "src/front/canonicalizer.fs:cnz-same?",
    "src/kernel/env-snapshot.fs:slot-fine?"
   ],
   "reason": "false positive: the guarded test `dup a? if b else drop false then` (or with 2dup/2drop) of two different words",
@@ -1721,6 +1764,16 @@
   ],
   "reason": "accepted: words of one file that differ in the steps, fields or continuations they call (a parallel store, a second test, the next state); one shared word would take those as execution tokens and be as long as each copy (cleanup-families-3; the clean-up's rule of 2026-11-19, plan 9.4.8l: a family stays as copies when a shared word would be as long as each copy or would cost an EXECUTE on a hot path)",
   "tokens": 9
+ },
+ "d4960ec5eab6": {
+  "copies": 2,
+  "kind": "shape",
+  "members": [
+   "src/front/tactics/absurd.fs:tab-run",
+   "src/front/tactics/omega.fs:tom-run"
+  ],
+  "reason": "false positive: a tactic's action as the first of two alternatives (absurd's two orders, omega then assumption), each its own pair",
+  "tokens": 7
  },
  "d5a43d664104": {
   "copies": 3,
