@@ -235,6 +235,18 @@ protection stop's names `Slice` (271), `Iterator` (236), `Context` (195) and
 `UpwardEnumerable` (151), `private` (189), `cases` (163) and a file that
 declares syntax (126).
 
+Batch 1e (2026-12-17; the same command with `HAND_ELAB=` Init's format-4.5
+data, `JOBS=3`, exit 0, 49 minutes): of the first 1,000, X 829, U 37 (the
+largest causes `check`'s elaboration step, error 139, 11, and `by-rw[`,
+`by-simp[` and `by-simp-only[` cases), K 103, S 30, no D, R or E; of all
+9,089, 799 convert. The protection stop is gone; the largest causes now: dot
+notation on a term whose type the text does not show (929; `(f x).1` and
+the like, where Lean's elaborator gives the type), `cases` (706), a named
+argument `(x := e)` (406), `open .. in` with scoped syntax (376), `rcases`
+(328), a name that is no local and no constant (288), `split` (245),
+`xs[i]` (208, whose proof is `get_elem_tactic`'s), a `by` block as a term
+(197) and `private` (189).
+
 ## Tests
 
 `make test-convert` (the rows and writers on Init's grammar with a stub
