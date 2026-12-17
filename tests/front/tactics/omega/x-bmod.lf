@@ -1,0 +1,11 @@
+\ Not supported yet (batch O1): a hard equality (every coefficient at
+\ least 2), which Lean's omega solves by balanced mod (bmod, batch O2).
+\ Lean: theorem x_bmod (x y : Int) (h1 : 3 * x + 5 * y = 1) (h2 : 0 ≤ x) (h3 : x ≤ 1)
+\         (h4 : 0 ≤ y) (h5 : y ≤ 1) : False := by omega
+theorem x_bmod
+  Int explicit: x  Int explicit: y  3 x * 5 y * + 1 = explicit: h1
+  0 x ≤ explicit: h2  x 1 ≤ explicit: h3  0 y ≤ explicit: h4  y 1 ≤ explicit: h5
+  False
+:= by
+  by-omega
+end x_bmod

@@ -118,6 +118,10 @@ defer .binder ( t -- )
 : vec-dump ( c-addr u -- )
   [: s" tests/front/vec-slice.ndjson" ;] is dump-lib
   [: s" tests/front/vec-slice.elab.ndjson" ;] is dump-data elab-dump ;
+\ omega's slice (tests/front/tactics/omega/check.py; batch O1).
+: omega-dump ( c-addr u -- )
+  [: s" tests/front/omega-slice.ndjson" ;] is dump-lib
+  [: s" tests/front/omega-slice.elab.ndjson" ;] is dump-data elab-dump ;
 \ The command line's own check, after src/main.fs, each declaration of
 \ the text printed as it is handed to the kernel (lf-front-closing runs
 \ with the type and value below it; decide's check.py --init, against

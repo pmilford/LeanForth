@@ -1167,6 +1167,14 @@
   "shuffles": 0,
   "words": 1
  },
+ "src/front/tactics/omega.fs": {
+  "globals": 1,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 0,
+  "shuffles": 0,
+  "words": 5
+ },
  "src/front/tactics/refine.fs": {
   "globals": 1,
   "long lines": 0,

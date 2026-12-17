@@ -41,7 +41,8 @@
 \ - lf-lit-to-expr ( i type arena -- e ): toExpr (T.ofInt i):
 \   OfNat.ofNat.{0} T r (T.instOfNat r) for a value r >= 0, below 0
 \   Neg.neg.{0} T T.instNeg of that term of -r (r a raw literal).
-\ - lf-lit-nat-expr ( i -- e ): Nat's toExpr (mkNatLit) of an i >= 0.
+\ - lf-lit-nat-expr ( i -- e ): Nat's toExpr (mkNatLit) of an i >= 0;
+\   lf-lit-raw ( i -- r ) the raw literal of an i >= 0 (Expr.lit).
 \ - lf-lit-int ( lit arena -- i ): a literal's value, Int.ofNat of it.
 \ - lf-lit-with-arena ( i*x xt cells -- j*x ): xt ( i*x arena -- j*x )
 \   run on a fresh arena of cells, freed after it, after a throw too
@@ -82,9 +83,9 @@ require ../nat-offset.fs
   lf-meta-cleanup-annotations dup 3 s" OfNat.ofNat" lf-meta-app-of?
   if dup 0 3 lf-meta-nth-arg swap 1 3 lf-meta-nth-arg true else drop false then ;
 : lv-type? ( t c-addr u -- flag ) 2>r lf-whnf-d! lf-meta-head 2r> lf-meta-const-named? ;
-: lv-raw-if ( n flag -- lit true | false ) if lf-raw-nat-value? else drop false then ;
+: lf-lit-raw-if ( n flag -- lit true | false ) if lf-raw-nat-value? else drop false then ;
 : lf-of-nat-value? ( e c-addr u -- lit true | false )
-  2>r lv-parts if swap 2r> lv-type? lv-raw-if else 2r> 2drop false then ;
+  2>r lv-parts if swap 2r> lv-type? lf-lit-raw-if else 2r> 2drop false then ;
 : lv-neg-arg ( e -- a true | false )
   lf-meta-cleanup-annotations dup 3 s" Neg.neg" lf-meta-app-of?
   if 2 3 lf-meta-nth-arg true else drop false then ;
@@ -164,8 +165,8 @@ align here 0 , 0 , constant lv-types   \ a name table (lib/name-table.fs)
 
 \ ---- toExpr.
 : lv-const ( c-addr u -- e ) lf-level-zero-node lf-mk-const1 ;   \ c.{0}
-: lv-raw ( i -- r ) bigint-magnitude lf-hterm-big lf-made-term lf-must ;
-: lf-lit-nat-expr ( i -- e ) lv-raw lf-meta-nat-of-lit! ;
+: lf-lit-raw ( i -- r ) bigint-magnitude lf-hterm-big lf-made-term lf-must ;
+: lf-lit-nat-expr ( i -- e ) lf-lit-raw lf-meta-nat-of-lit! ;
 : lv-type-const ( type -- t ) lf-lit-type-name lf-mk-const0 ;
 : lv-inst ( r type -- e ) lv-inst-of-nat lf-mk-const0 swap lf-mk-app ;
 : lv-applied ( f type -- f' ) lv-type-const lf-mk-app ;   \ f T
@@ -175,7 +176,7 @@ align here 0 , 0 , constant lv-types   \ a name table (lib/name-table.fs)
   s" Neg.neg" lv-const over lv-applied swap lv-inst-neg lf-mk-const0 lf-mk-app ;
 : lv-negative ( e type -- e' ) lv-neg-head swap lf-mk-app ;
 : lv-expr ( i type -- e )
-  swap dup bigint-sign 0< >r lv-raw over lv-numeral swap
+  swap dup bigint-sign 0< >r lf-lit-raw over lv-numeral swap
   r> if lv-negative else drop then ;
 : lf-lit-to-expr ( i type arena -- e ) over >r lf-lit-wrap r> lv-expr ;
 

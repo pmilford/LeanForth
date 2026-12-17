@@ -1,0 +1,8 @@
+\ Wrong twin (batch O1): a proposition omega cannot read, Lean's error.
+\ Lean: theorem w_prop (p : Prop) : p := by omega
+theorem w_prop
+  Prop explicit: p
+  p
+:= by
+  by-omega
+end w_prop

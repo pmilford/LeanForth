@@ -1,0 +1,7 @@
+\ Wrong twin (batch O1): no hypothesis omega can read, Lean's error.
+\ Lean: theorem w_true : True := by omega
+theorem w_true
+  True
+:= by
+  by-omega
+end w_true

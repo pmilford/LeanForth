@@ -81,6 +81,7 @@ test-front-ac-lt                   unit    tests/front/ac-lt.fs: ACLt, simp's te
 test-front-lit-values              unit    tests/front/lit-values.fs: the numerals library's literal values (getNatValue? and the fixed-width table)
 test-front-goal-injection          unit    tests/front/goal-injection.fs: injectionCore of a constructor with a proof field (Vector.mk: one new equation)
 test-front-simp-fixed              unit    tests/front/tactics/simp-procs/fixed.fs: the fixed-width integer and Int simprocs, lf-mk-decide-proof
+test-front-omega                   unit    tests/front/omega/std-hashmap.fs and test_tables.py: Lean's hash map order, omega's table constants in its slice
 test-coverage                      unit    tests/support/test_coverage.py, tests/scripts/test_coverage_debt.py (make cover, cover-debt), test_cover_changed.py (cover-changed)
 test-mutants                       unit
 test-reexport                      unit
@@ -217,6 +218,8 @@ tests/front/init-data.sh           manual  Init's export and elaboration data fo
 tests/lib/sha256-bench.fs          manual  report-only benchmark
 tests/lib/task-bench.fs            manual  report-only benchmark
 tests/front/check_binder_kinds.py  manual  make reference-binder-kinds, a measurement on all of Init
+tests/front/omega/replay.py        manual  make reference-omega-replay: omega's Init helpers replayed, K/U/D against pinned Lean
+tests/front/omega/replay.fs        manual  make reference-omega-replay's LeanForth runs
 tests/support/gforth-log.sh        manual  make check-log-identity's wrapper
 tests/support/pinned-lean.sh       manual  sourced by every shell runner of Lean: lean_pin.py's pinned Lean, an elan proxy refused unrun
 tests/support/tier-both-ways.fs    manual  a driver for comparisons on all of Init, run by hand

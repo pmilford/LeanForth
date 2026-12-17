@@ -1,0 +1,10 @@
+\ Not supported yet (batch O1): omega fails with constraints left, where
+\ Lean prints a possible counterexample (formatErrorMessage's text is not
+\ ported).
+\ Lean: theorem x_cex (a b : Nat) (h : a ≤ b) : b ≤ a := by omega
+theorem x_cex
+  Nat explicit: a  Nat explicit: b  a b ≤ explicit: h
+  b a ≤
+:= by
+  by-omega
+end x_cex

@@ -396,6 +396,7 @@ test-lib:
 	$(RUN) $(GFORTH) tests/lib/texts.fs
 	$(RUN) $(GFORTH) tests/lib/blocks.fs
 	$(RUN) $(GFORTH) tests/lib/runs.fs
+	$(RUN) $(GFORTH) tests/lib/intlist.fs
 	$(RUN) $(GFORTH) tests/lib/lib.fs
 	$(RUN) $(GFORTH) tests/lib/lib-model.fs
 	$(RUN) $(GFORTH) tests/lib/context.fs
@@ -1284,6 +1285,15 @@ test-front-goal-injection:
 .PHONY: test-front-goal-injection
 test: test-front-goal-injection
 
+# omega's libraries (batch O1): Lean's hash map order against pinned Lean's golden
+# (src/front/std-hashmap.fs; tests/front/omega/std-hashmap.fs, hm-order.golden) and every
+# constant omega's tables name declared in omega's slice (tests/front/omega/test_tables.py).
+test-front-omega:
+	$(RUN) $(GFORTH) tests/front/omega/std-hashmap.fs
+	$(RUN) python3 tests/front/omega/test_tables.py
+.PHONY: test-front-omega
+test: test-front-omega
+
 # The fixed-width integer and Int simprocs (src/front/simp/simprocs/fixed.fs, int.fs;
 # tests/front/tactics/simp-procs/fixed.fs; simp batch 3, task A2).
 test-front-simp-fixed:
@@ -1466,6 +1476,18 @@ test-convert-init:
 	$(RUN) python3 tests/convert/test_check_convert_init.py
 .PHONY: test-convert-init
 test: test-convert-init
+# The omega helper replay (batch O1; tests/front/omega/replay.py): every helper theorem Lean's
+# omega wrote in Init, replayed by pinned Lean and by LeanForth's by-omega on its binders, the two
+# compared node for node (K, U, D; D fails). A measurement on all of Init, not part of make check
+# or make daily; OMEGA_EXPORT and OMEGA_ELAB default to the main checkout's Init export with its
+# equation layer and data (reference-simp-init's SIMP_INIT_EQNS=1 run).
+OMEGA_EXPORT ?= $(DECIDE_CHECKOUT)/.claude/work/simp-e/init-eqns.ndjson
+OMEGA_ELAB ?= $(DECIDE_CHECKOUT)/.claude/work/simp-e/init-eqns.elab.ndjson
+reference-omega-replay: RUN := timeout 7200
+reference-omega-replay:
+	LEAN=$(LEAN) GFORTH=$(LEANFORTH_GFORTH) $(RUN) python3 tests/front/omega/replay.py \
+	$(OMEGA_EXPORT) $(OMEGA_ELAB) $(CURDIR)/.claude/work/omega-replay
+.PHONY: reference-omega-replay
 
 .PHONY: test-front test-front-e2e test-showcase reference-front reference-constructions reference-binder-kinds
 test: test-front test-front-e2e test-showcase

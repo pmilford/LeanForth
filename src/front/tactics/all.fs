@@ -34,6 +34,7 @@ require ./intros.fs
 require ./iterate.fs
 require ./left.fs
 require ./obtain.fs
+require ./omega.fs
 require ./refine.fs
 require ./rename-i.fs
 require ./rename.fs

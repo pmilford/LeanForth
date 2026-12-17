@@ -1,0 +1,96 @@
+\ Unit tests of by-omega (batch O1: src/front/tactics/omega.fs, the
+\ omega folder src/front/omega/, canonicalizer.fs, closure.fs and
+\ meta-tactic/false-or-by-contra.fs) over omega's slice of Init in an
+\ authoring run, by the classes of docs/development/TEST_COVERAGE_REVIEW.md:
+\ 1. outcomes through LeanForth text (tests/support/tactic-text.fs):
+\    accepted over Nat and Int (strict and weak bounds, equalities solved,
+\    Nat subtraction's case split, a disjunction in a hypothesis split,
+\    And, Not, Iff, ≠, min, max, if-then-else, / and % by a numeral, a
+\    Nat cast, ∣, a pi goal, assumption first); Lean's 660 (no usable
+\    constraint, a goal that is no proposition); not supported yet (99): a
+\    hard equality (bmod, batch O2), a failure with constraints left (the
+\    counterexample text);
+\ 2. the hazard of the design (atoms by alpha-equivalence, not by the
+\    node): one atom under two binders' bodies, f x in two hypotheses;
+\    the canonicalizer's keys (implicit arguments passed over) and canon's
+\    hit and miss;
+\ 3. stack effects: each T{ }T checks the depth;
+\ 6. resources: one run through text with every heap allocation refused
+\    in turn: the answer or full, never another error.
+\ Nothing here accepts a theorem: only the kernel's check does.
+require ../../../support/tester.fs
+include ../../../support/heap-watch.fs
+include ../../../support/meta-sweeps.fs
+require ../../../../src/load/checker.fs
+require ../../../../src/load/front.fs
+require ../../../../src/cli/check-lf.fs
+require ../../../support/tactic-text.fs
+decimal
+
+4000000 lf-term-capacity! drop  100000 lf-cref-capacity! drop
+T{ s" tests/front/omega-slice.ndjson" true lfc-library-open -> outcome-ok }T
+T{ s" tests/front/omega-slice.elab.ndjson" lfc-elab-file! lfc-elab-read lfc-rooms
+   -> outcome-ok outcome-ok }T
+lf-author-begin
+: made ( x outcome -- x ) ok? 0= abort" omega test: not made" ;
+: ran ( c-addr u -- code ) s" by-omega" tactic-ran lf-tac-forget ;
+
+\ ---- 1. Outcomes through text.
+T{ s" Nat explicit: a  Nat explicit: b  a b < explicit: h  a 2 + b 1 + ≤" ran -> 0 }T
+T{ s" Nat explicit: a  a 3 < explicit: h1  5 a < explicit: h2  False" ran -> 0 }T
+T{ s" Nat explicit: a  2 a * 7 = explicit: h  False" ran -> 0 }T
+T{ s" Int explicit: x  Int explicit: y  x y + 10 = explicit: h1  x y - 2 = explicit: h2  x 6 ="
+   ran -> 0 }T
+T{ s" Nat explicit: a  Nat explicit: b  a b - a ≤" ran -> 0 }T
+T{ s" Nat explicit: a  a 2 < explicit: h  a 0 =  a 1 =  ∨" ran -> 0 }T
+T{ s" Nat explicit: a  Nat explicit: b  a b <  b a <  ∨ explicit: h  a b ≠" ran -> 0 }T
+T{ s" Nat explicit: a  Nat explicit: b  a b ≤  b a ≤  ∧ explicit: h  a b =" ran -> 0 }T
+T{ s" Nat explicit: a  Nat explicit: b  a b ≤  b a ≤  ↔ explicit: h  a b ≤ explicit: h'  b a ≤"
+   ran -> 0 }T
+T{ s" Nat explicit: n  n 2 % 2 <" ran -> 0 }T
+T{ s" Nat explicit: n  n 3 / 3 * n ≤" ran -> 0 }T
+T{ s" Nat explicit: a  Nat explicit: b  a b Min.min a ≤" ran -> 0 }T
+T{ s" Int explicit: x  Int explicit: y  x  x y Max.max ≤" ran -> 0 }T
+T{ s" Nat explicit: n  3 n divides explicit: h  n 3 % 0 =" ran -> 0 }T
+T{ s" Nat explicit: a  a 3 <  a 4 < →" ran -> 0 }T
+T{ s" Nat explicit: a  a 3 < explicit: h  a 3 <" ran -> 0 }T   \ assumption
+\ The hazard: f x, two nodes or one, is one atom (by alpha-equivalence).
+T{ s" Nat Nat → explicit: f  Nat explicit: x  x f 3 < explicit: h1  5 x f < explicit: h2  False"
+   ran -> 0 }T
+T{ s" True" ran -> 660 }T
+T{ s" Prop explicit: p  p" ran -> 660 }T
+T{ s" Int explicit: x  Int explicit: y  3 x * 5 y * + 1 = explicit: h1  0 x ≤ explicit: h2  x 1 ≤ explicit: h3  0 y ≤ explicit: h4  y 1 ≤ explicit: h5  False"
+   ran -> 99 }T
+T{ s" Nat explicit: a  Nat explicit: b  a b ≤ explicit: h  b a ≤" ran -> 99 }T
+
+\ A goal that is no proposition: False.elim's goal False (falseOrByContra).
+: nat ( -- t ) s" Nat" lf-mk-const0 ;
+T{ nat mv-natural lf-mvar-new made lf-goal-false-or-by-contra lf-goal-type
+   s" False" lf-meta-const-named? -> true }T
+
+\ ---- 2. The canonicalizer: @id Nat x and @id (@id Type Nat) x have one
+\ key (the implicit argument passed over) but are not defeq at instances
+\ transparency (id is not reducible): two entries; x twice: one.
+: binder ( type c-addr u -- fvar )
+  lfa-intern swap lf-lctx-local made tuck swap 0 lf-local-new made
+  lf-mctx-view swap lf-view-push made lf-mctx-view! ;
+nat s" x" binder constant fx
+: id-a ( -- e ) s" id" fx 1 lf-mk-app-m ;
+: id-type ( -- e ) s" id" nat 1 lf-mk-app-m ;
+: id-b ( -- e ) id-a lf-meta-head id-type fx 2 lf-mk-app-n ;
+T{ id-a id-b lf-canon-key= -> true }T
+T{ id-a fx lf-canon-key= -> false }T
+T{ id-a 0 lf-canon nip id-b swap lf-canon run-count swap id-b lf-meta-eqv made -> 2 true }T
+T{ fx 0 lf-canon nip fx swap lf-canon run-count swap fx = -> 1 true }T
+
+\ ---- 6. Resources: one omega run through text, every heap allocation
+\ refused in turn: the answer or full.
+: frames-anew ( -- )
+  om-frames sweep-slab-anew lfa-brackets sweep-slab-anew ;
+' frames-anew sweep-slabs-xt !
+: p-omega ( x -- code outcome )
+  drop s" Nat explicit: a  Nat explicit: b  a b - a ≤" s" by-omega" text-full ;
+T{ 0 ' p-omega heap-sweep swept? -> true }T
+lf-tac-forget
+.( omega test.fs: all tests passed) cr
+bye

@@ -1,0 +1,75 @@
+# Planted faults of batch O1, by-omega (src/front/tactics/omega.fs, src/front/omega/,
+# src/front/canonicalizer.fs, closure.fs, meta-tactic/false-or-by-contra.fs, std-hashmap.fs
+# and src/lib/intlist.fs), read with faults.toml as one list (scripts/mutants.py).
+
+[[fault]]
+id = "omega-1-assumption-first"
+file = "src/front/tactics/omega.fs"
+old = ''': tom-run ( i -- ) drop ['] tom-omega ['] tom-assumption 2 lf-tac-first-of ;'''
+new = ''': tom-run ( i -- ) drop ['] tom-assumption ['] tom-omega 2 lf-tac-first-of ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/omega/check.py"
+reason = "evalOmega tries assumption first (Frontend.lean:706): om_hyp's proof is h, no helper"
+
+[[fault]]
+id = "omega-1-facts-head-first"
+file = "src/front/omega/facts.fs"
+old = ''': pop-fact ( m -- m' h ) dup mp-facts dup 0 run@ >r 1 run-after lf-must 2 om-mp! r> ;'''
+new = ''': pop-fact ( m -- m' h ) dup mp-facts dup run-last >r run-drop-last lf-must 2 om-mp! r> ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/omega/check.py"
+reason = "processFacts reads the facts list head first (the hypotheses in context order): atoms and terms in Lean's order"
+
+[[fault]]
+id = "omega-1-split-lifo"
+file = "src/front/omega/omega.fs"
+old = '''  dup mp-disj dup 0 run@ swap 1 run-after lf-must over lf-infer! lf-whnf-d!'''
+new = '''  dup mp-disj dup run-last swap run-drop-last lf-must over lf-infer! lf-whnf-d!'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/omega/check.py"
+reason = "splitDisjunction splits the list's head, the disjunction found last (List.insert prepends): om_split2's Or.elim nesting"
+
+[[fault]]
+id = "omega-1-select-least"
+file = "src/front/omega/problem.fs"
+old = '''  2dup ['] om-2@ both swap bigint-compare dup if nip nip 0< exit then'''
+new = '''  2dup ['] om-2@ both swap bigint-compare dup if nip nip 0> exit then'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/omega/check.py"
+reason = "selectEquality takes the least minNatAbs (Core.lean): om_eqs solves x + y = 5 first, never the hard 2x + 3y = 12"
+
+[[fault]]
+id = "omega-1-canon-explicit"
+file = "src/front/canonicalizer.fs"
+old = '''  over > if lf-meta-param 0= swap lf-binder-default = and else drop true then ;'''
+new = '''  over > if lf-meta-param 0= swap lf-binder-default <> and else drop true then ;'''
+test = "$GFORTH tests/front/tactics/omega/test.fs"
+reason = "mkKey mixes only explicit non-proof arguments: @id Nat x and @id (@id Type Nat) x share a key"
+
+[[fault]]
+id = "omega-1-atoms-eqv"
+file = "src/front/omega/linear.fs"
+old = ''': atom-at? ( e k -- e flag ) atom@ over lf-eqv! ;'''
+new = ''': atom-at? ( e k -- e flag ) atom@ over = ;'''
+test = "$GFORTH tests/front/tactics/omega/test.fs"
+reason = "the design's hazard: atoms are found by Expr BEq (alpha-equivalence), not by the node: f x in two hypotheses is one atom"
+
+[[fault]]
+id = "omega-1-decidable-first"
+file = "src/front/meta-tactic/false-or-by-contra.fs"
+old = '''  dup ['] fbc-dec 1 1 lf-meta-try if nip else fbc-cls then fbc-one dup if fbc-intro1'''
+new = '''  fbc-cls fbc-one dup if fbc-intro1'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/omega/check.py"
+reason = "falseOrByContra applies Decidable.byContradiction when an instance is found, Classical.byContradiction only when not"
+
+[[fault]]
+id = "omega-1-hm-index"
+file = "src/front/std-hashmap.fs"
+old = ''': lhm-index ( h n -- i ) swap dup 32 rshift xor dup 16 rshift xor swap 1- and ;'''
+new = ''': lhm-index ( h n -- i ) swap dup 32 rshift xor swap 1- and ;'''
+test = "$GFORTH tests/front/omega/std-hashmap.fs"
+reason = "mkIdx folds the hash twice (h xor h >> 32, then xor >> 16): the bucket order pinned Lean's fold gives"
+
+[[fault]]
+id = "omega-1-il-magnitude"
+file = "src/lib/intlist.fs"
+old = ''': il-mag< ( x y -- flag ) bigint-magnitude swap bigint-magnitude swap big-compare 0< ;   \ |x| < |y|'''
+new = ''': il-mag< ( x y -- flag ) bigint-magnitude swap bigint-magnitude swap big-compare 0> ;   \ |x| < |y|'''
+test = "$GFORTH tests/lib/intlist.fs"
+reason = "minNatAbs and maxNatAbs compare magnitudes: the least nonzero and the largest |x|"

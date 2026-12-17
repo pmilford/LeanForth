@@ -1,0 +1,10 @@
+\ Lean 4.35.0's Nat.eq_of_le_of_le (src/lean/Init/Grind/Offset.lean:93),
+\ translated by hand (plan row 9.4.8z20; batch O1, by-omega); the Lean
+\ text is eq_of_le_of_le.lean beside this file, and README.md says how to run it
+\ and what it gives. Each line ends with the Lean line it translates.
+theorem hand_eq_of_le_of_le
+  Nat explicit: u  Nat explicit: v
+  u v ≤  v u ≤  u v =  →  →
+:= by
+  by-omega                               \ omega
+end hand_eq_of_le_of_le

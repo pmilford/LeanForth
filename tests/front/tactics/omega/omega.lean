@@ -1,0 +1,49 @@
+-- The Lean twins of tests/front/tactics/omega/cases.lf (batch O1): each theorem's
+-- type and value, and omega's helper theorem's, as S-expressions (batch-b.lean's printer),
+-- which tactic_check.py compares with LeanForth's and keeps in omega.golden.
+import Lean
+open Lean Meta
+set_option linter.unusedVariables false
+
+theorem om_lt (a b : Nat) (h : a < b) : a + 2 ≤ b + 1 := by omega
+theorem om_false (a : Nat) (h1 : a < 3) (h2 : 5 < a) : False := by omega
+theorem om_odd (a : Nat) (h : 2 * a = 7) : False := by omega
+theorem om_int (x y : Int) (h1 : x + y = 10) (h2 : x - y = 2) : x = 6 := by omega
+theorem om_sub (a b : Nat) : a - b ≤ a := by omega
+theorem om_two (a : Nat) (h : a < 2) : a = 0 ∨ a = 1 := by omega
+theorem om_ne (a b : Nat) (h : a < b ∨ b < a) : a ≠ b := by omega
+theorem om_mod (n : Nat) : n % 2 < 2 := by omega
+theorem om_div (n : Nat) : n / 3 * 3 ≤ n := by omega
+theorem om_and (a b : Nat) (h : a ≤ b ∧ b ≤ a) : a = b := by omega
+theorem om_split2 (a b : Nat) (h1 : a = 1 ∨ a = 2) (h2 : b = 1 ∨ b = 2) : a + b ≤ 4 := by omega
+theorem om_eqs (x y : Int) (h1 : 2 * x + 3 * y = 12) (h2 : x + y = 5) : x = 3 := by omega
+theorem om_hyp (a : Nat) (h : a < 3) : a < 3 := by omega
+
+def pl (l : Level) : String := match l.toNat with
+  | some n => toString n
+  | none => "?l"
+
+partial def sx : Expr → MetaM String
+  | .bvar i => return s!"#{i}"
+  | .const n us => return n.toString ++ ".{" ++ String.intercalate "," (us.map pl) ++ "}"
+  | .app f a => return s!"(app {← sx f} {← sx a})"
+  | .lam _ t b _ => return s!"(lam {← sx t} {← sx b})"
+  | .forallE _ t b _ => return s!"(pi {← sx t} {← sx b})"
+  | .letE _ t v b nd => return s!"({if nd then "let-nd" else "let"} {← sx t} {← sx v} {← sx b})"
+  | .sort l => return "Sort " ++ pl l
+  | .lit (.natVal n) => return toString n
+  | .mdata _ e => sx e
+  | .proj s i e => return s!"(proj {s} {i} {← sx e})"
+  | e => return s!"?? {e}"
+
+def dump (n : Name) : MetaM Unit := do
+  let some (.thmInfo i) := (← getEnv).find? n | IO.println s!"{n} ??"
+  IO.println s!"{n} type {← sx i.type}"
+  IO.println s!"{n} value {← sx i.value}"
+
+#eval do
+  for n in ([``om_lt, ``om_false, ``om_odd, ``om_int, ``om_sub, ``om_two, ``om_ne, ``om_mod, ``om_div, ``om_and, ``om_split2, ``om_eqs, ``om_hyp] : List Name) do
+    for k in [1, 2, 3] do
+      let h := Name.str n s!"_proof_1_{k}"
+      if (← getEnv).contains h then dump h
+    dump n

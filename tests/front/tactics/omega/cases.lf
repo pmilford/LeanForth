@@ -1,0 +1,95 @@
+\ by-omega (batch O1): Lean 4.35.0's omega on linear arithmetic over Nat
+\ and Int. Each theorem's statement and proof, and omega's helper
+\ theorem (THM._proof_1_1), equal pinned Lean's node for node; Lean
+\ twins in omega.lean.
+\ Lean: theorem om_lt (a b : Nat) (h : a < b) : a + 2 ≤ b + 1 := by omega
+theorem om_lt
+  Nat explicit: a  Nat explicit: b  a b < explicit: h
+  a 2 + b 1 + ≤
+:= by
+  by-omega
+end om_lt
+\ Lean: theorem om_false (a : Nat) (h1 : a < 3) (h2 : 5 < a) : False := by omega
+theorem om_false
+  Nat explicit: a  a 3 < explicit: h1  5 a < explicit: h2
+  False
+:= by
+  by-omega
+end om_false
+\ Lean: theorem om_odd (a : Nat) (h : 2 * a = 7) : False := by omega
+theorem om_odd
+  Nat explicit: a  2 a * 7 = explicit: h
+  False
+:= by
+  by-omega
+end om_odd
+\ Lean: theorem om_int (x y : Int) (h1 : x + y = 10) (h2 : x - y = 2) : x = 6 := by omega
+theorem om_int
+  Int explicit: x  Int explicit: y  x y + 10 = explicit: h1  x y - 2 = explicit: h2
+  x 6 =
+:= by
+  by-omega
+end om_int
+\ Lean: theorem om_sub (a b : Nat) : a - b ≤ a := by omega
+theorem om_sub
+  Nat explicit: a  Nat explicit: b
+  a b - a ≤
+:= by
+  by-omega
+end om_sub
+\ Lean: theorem om_two (a : Nat) (h : a < 2) : a = 0 ∨ a = 1 := by omega
+theorem om_two
+  Nat explicit: a  a 2 < explicit: h
+  a 0 =  a 1 =  ∨
+:= by
+  by-omega
+end om_two
+\ Lean: theorem om_ne (a b : Nat) (h : a < b ∨ b < a) : a ≠ b := by omega
+theorem om_ne
+  Nat explicit: a  Nat explicit: b  a b <  b a <  ∨ explicit: h
+  a b ≠
+:= by
+  by-omega
+end om_ne
+\ Lean: theorem om_mod (n : Nat) : n % 2 < 2 := by omega
+theorem om_mod
+  Nat explicit: n
+  n 2 % 2 <
+:= by
+  by-omega
+end om_mod
+\ Lean: theorem om_div (n : Nat) : n / 3 * 3 ≤ n := by omega
+theorem om_div
+  Nat explicit: n
+  n 3 / 3 * n ≤
+:= by
+  by-omega
+end om_div
+\ Lean: theorem om_and (a b : Nat) (h : a ≤ b ∧ b ≤ a) : a = b := by omega
+theorem om_and
+  Nat explicit: a  Nat explicit: b  a b ≤  b a ≤  ∧ explicit: h
+  a b =
+:= by
+  by-omega
+end om_and
+\ Lean: theorem om_split2 (a b : Nat) (h1 : a = 1 ∨ a = 2) (h2 : b = 1 ∨ b = 2) : a + b ≤ 4 := by omega
+theorem om_split2
+  Nat explicit: a  Nat explicit: b  a 1 =  a 2 =  ∨ explicit: h1  b 1 =  b 2 =  ∨ explicit: h2
+  a b + 4 ≤
+:= by
+  by-omega
+end om_split2
+\ Lean: theorem om_eqs (x y : Int) (h1 : 2 * x + 3 * y = 12) (h2 : x + y = 5) : x = 3 := by omega
+theorem om_eqs
+  Int explicit: x  Int explicit: y  2 x * 3 y * + 12 = explicit: h1  x y + 5 = explicit: h2
+  x 3 =
+:= by
+  by-omega
+end om_eqs
+\ Lean: theorem om_hyp (a : Nat) (h : a < 3) : a < 3 := by omega   (assumption first: no helper)
+theorem om_hyp
+  Nat explicit: a  a 3 < explicit: h
+  a 3 <
+:= by
+  by-omega
+end om_hyp
