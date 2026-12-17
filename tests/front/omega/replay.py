@@ -33,8 +33,12 @@ ROOT = pathlib.Path(__file__).resolve().parents[3]
 LEAN_TEXT = ROOT / "tests/front/omega/replay.lean"
 FORTH = ROOT / "tests/front/omega/replay.fs"
 LINE = re.compile(r"^(\S+) (same|stop|digest|missing)(?: (.*))?$")
-BT_WORD = re.compile(r"\b((?:om|pb|fm|mp|lc|rk|ck|fbc|clo|cast|fin|an|sp|rj|fact|not|split|try)"
-                     r"-[\w?!@-]*|lf-unported|lf-reject)\b")
+OMEGA_WORD = re.compile(r"(?:om|pb|fm|mp|lc|rk|ck|fbc|clo|cast|fin|an|sp|rj|fact|not|split|try)-")
+FRAME = re.compile(r"\.fs:\d+:\d+:\s+\d+ \$[0-9a-f]+ (\S+)")
+PLUMBING = {"si-save", "perform", "execute", "catch", "throw", "lf-must", "lf-meta-at", "lf-unported",
+            "lf-reject", "lf-must-at"}
+CODES = {"-4201": "invalid", "-4202": "out of fuel", "-4203": "unknown", "-4204": "rejected",
+         "-4205": "unsupported", "-4206": "full"}
 
 
 def tool(name, default):
@@ -42,19 +46,27 @@ def tool(name, default):
 
 
 def parse(text):
-    """name -> (kind, rest): same, stop (its detail), digest (type and value, lower case), missing."""
-    out = {}
+    """name -> (kind, rest): same, stop (its code and backtrace), digest (type and value, lower
+    case), missing. A stop's backtrace runs over the lines after it, up to </bt>."""
+    out, last = {}, None
     for line in text.splitlines():
         match = LINE.match(line)
         if match:
-            out[match.group(1)] = (match.group(2), (match.group(3) or "").strip().lower())
+            last = match.group(1)
+            out[last] = (match.group(2), (match.group(3) or "").strip().lower())
+        elif last and out[last][0] == "stop" and "</bt>" not in out[last][1]:
+            out[last] = ("stop", out[last][1] + " " + line.strip().lower())
     return out
 
 
 def reason(detail):
-    """The word that refused: the innermost omega word of the backtrace, else the code."""
-    words = BT_WORD.findall(detail.split("<bt>", 1)[-1])
-    return words[0] if words else detail.split(" ", 1)[0]
+    """A stop's outcome, the innermost word of the backtrace that is not plumbing (a catch, a
+    must) and the innermost omega word, when it is another."""
+    code = detail.split(" ", 1)[0]
+    words = [w for w in FRAME.findall(detail) if w not in PLUMBING]
+    omega = [w for w in words if OMEGA_WORD.match(w)]
+    text = CODES.get(code, code) + (f" at {words[0]}" if words else "")
+    return text + (f" in {omega[0]}" if omega and omega[0] != words[0] else "")
 
 
 def judge(lean, forth):
