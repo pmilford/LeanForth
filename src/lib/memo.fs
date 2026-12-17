@@ -64,8 +64,8 @@
 \
 \ Interface: /memo memo-init memo-free memo-live? memo-count memo-bytes
 \ memo-find memo-put memo-at memo-claim memo@ memo! memo-clear memo-empty
-\ memo-ready memo-cut memo-check! memo-admit! memo-small. State: none of its own;
-\ every word takes a memo record made by the caller (in the dictionary or
+\ memo-ready memo-once memo-cut memo-check! memo-admit! memo-small. State:
+\ none of its own; every word takes a memo record made by the caller (in the dictionary or
 \ inside a larger record, which may move: a member of a checker context
 \ moves while modules load), which owns its heap blocks (the table and
 \ the entries) until memo-free. One memo is single-threaded; separate memos
@@ -140,6 +140,10 @@ lf-lib set-current
 \ Free the blocks; the record is zero, not live.
 : memo-free ( memo -- ) dup memo-release /memo erase ;
 : memo-live? ( memo -- flag ) dup memo-table htab-live? swap memo-entries slab-live? and ;
+\ A memo made once: ok when it is live (its shape and entries kept, unlike
+\ memo-ready's), else memo-init's outcome.
+: memo-once ( kcells vcells memo -- outcome )
+  dup memo-live? if drop 2drop outcome-ok else memo-init then ;
 \ Entries held (0 when not live), and address units held.
 : memo-count ( memo -- n ) dup memo-live? if memo-entries slab-count else drop 0 then ;
 : memo-bytes ( memo -- u )

@@ -659,6 +659,7 @@ sq memo-free
 | `memo@`, `memo!` | `( k1 k2 memo -- x true \| false )`, `( x k1 k2 memo -- outcome )` | the first value cell, read or written |
 | `memo-clear`, `memo-empty` | `( memo -- )` | every entry out; `memo-empty` makes a table of more than `memo-small` (1,024) slots small again, its blocks given back |
 | `memo-ready` | `( kcells vcells memo -- outcome )` | made ready for a new run: a live memo emptied (`memo-empty`, its shape and hooks kept), else made (`memo-init`); full when the heap refuses (simp's cache, `transform.fs`'s) |
+| `memo-once` | `( kcells vcells memo -- outcome )` | made once: a live memo kept as it is, its entries too, else made (`memo-init`); full when the heap refuses (the name data's index, simp's hidden set; batch 1e) |
 | `memo-cut` | `( n memo -- )` | the entries from the n-th on taken out, newest first |
 | `memo-check!`, `memo-admit!` | `( xt memo -- )` | hooks: `check ( a-addr -- flag )` whether a found value still holds; `admit ( memo -- flag )` whether an entry may be added |
 

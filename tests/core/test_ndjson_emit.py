@@ -72,6 +72,8 @@ NOT_EXPORTS = {
        for path in (ROOT / "tests/front/merged-binders").glob("*.elab.ndjson")},
     **{path.relative_to(ROOT).as_posix(): "format 4.4's refl and coe_decl fixtures (tests/front/test_refl_data.py)"
        for path in (ROOT / "tests/front/refl-data").glob("*.elab.ndjson")},
+    **{path.relative_to(ROOT).as_posix(): "format 4.5's name data fixtures (tests/front/test_name_data.py)"
+       for path in (ROOT / "tests/front/name-data").glob("*.elab.ndjson")},
 }
 SEED = 20261103
 SPELLINGS = int(os.environ.get("LF_REEXPORT_SPELLINGS", "2"))

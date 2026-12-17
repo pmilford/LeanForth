@@ -1197,8 +1197,7 @@ create ed-tag-members  s" name" counted, s" tag" counted, 0 0 counted,
   dup ed-tag-known? 0= if ed-malformed exit then
   dup elab-tag-protected = if outcome-ok exit then
   dup elab-tag-subobject = if ed-tag-of-type exit then 2dup ed-tag-kind ed-of-kind nip ;
-: ed-tag-read ( d tag -- outcome )
-  ed-defeq-fits dup ok? if drop ed-tag-fact else nip nip then ;
+: ed-tag-read ( d tag -- outcome ) ed-defeq-fits ok-then2? if ed-tag-fact then ;
 : ed-on-tag ( value -- outcome )
   dup ed-tag-members ed-shape? 0= if drop ed-malformed exit then
   dup c" name" ed-member ed-decl ok-then? 0= if nip exit then

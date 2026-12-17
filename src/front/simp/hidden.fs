@@ -50,8 +50,7 @@ require ../elab-data.fs
   0 -rot begin sh-split 2>r sh-seek dup 0< r@ 0= or 2r> rot until 2drop ;
 : sh-decl ( c-addr u -- d true | false )
   sh-name dup 0< if drop false else elab-decl-of then ;
-: sh-live ( -- outcome )
-  sh-set memo-live? if outcome-ok else 1 1 sh-set memo-init then ;
+: sh-live ( -- outcome ) 1 1 sh-set memo-once ;
 : sh-add ( d -- outcome ) sh-live ok-then? if true swap 0 sh-set memo! then ;
 : sh-line ( c-addr u -- outcome ) sh-decl 0= if outcome-invalid exit then sh-add ;
 : sh-lines ( -- outcome )

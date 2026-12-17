@@ -49,8 +49,13 @@ T{ key3 m3 memo-find cell+ @ -> 20 }T
 \ found nowhere, a put refused (invalid), nothing read past the probe.
 T{ 1 2 m3 memo-at 1 2 m3 memo@ 5 1 2 m3 memo! 1 2 m3 memo-claim m3 memo-count
    -> 0 false outcome-invalid 0 outcome-invalid 1 }T
+\ memo-once: a live memo kept with its entries (its shape too), else made.
+T{ 9 9 m3 memo-once key3 m3 memo-find @ -> outcome-ok 10 }T
 sq memo-free  m3 memo-free
 T{ blocks sq memo-live? m3 memo-live? -> 0 false false }T
+T{ 3 2 m3 memo-once m3 memo-live? m3 memo-count key3 m3 memo-find -> outcome-ok true 0 0 }T
+m3 memo-free
+T{ 0 1 m3 memo-once m3 memo-live? -> outcome-invalid false }T
 
 \ ---- Shapes: a key of at least one cell, values of none or more, an
 \ entry within a cell's count of address units; nothing is made else.

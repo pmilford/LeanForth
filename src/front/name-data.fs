@@ -84,7 +84,7 @@ end-structure
   else nip nip then ;
 : nd-dot ( -- outcome )
   nd-texts slab-count nd nd-start @ = if outcome-ok else s" ." nd-put then ;
-: nd-string ( c-addr u -- outcome ) nd-dot dup ok? if drop nd-put else nip nip then ;
+: nd-string ( c-addr u -- outcome ) nd-dot ok-then2? if nd-put then ;
 : nd-part ( item -- outcome )
   dup elab-string if rot drop nd-string exit then
   elab-natural? if true nd nd-numbered ! outcome-ok else elab-malformed then ;
@@ -116,8 +116,7 @@ nda-form ' nd-clear s" alias" 5 elab-add-kind-at constant nd-alias-kind
   nd nd-each ! nd nd-query 2! nd-aliases slab-count 0 ?do i nd-alias-at loop ;
 
 \ ---- binder_names: name (a theorem, once), names (one a leading binder).
-: nd-ready ( -- outcome )
-  nd-index memo-live? if outcome-ok else 1 1 nd-index memo-init then ;
+: nd-ready ( -- outcome ) 1 1 nd-index memo-once ;
 : ndb-ready ( value b -- outcome ) 2drop nd-ready elab-roomed ;
 : ndb-once ( d -- d outcome )
   dup 0 nd-index memo-at if elab-e-names-twice elab-refuse else outcome-ok then ;

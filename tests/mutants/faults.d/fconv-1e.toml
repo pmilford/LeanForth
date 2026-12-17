@@ -220,3 +220,11 @@ old = '''  lfc lfc-elab-file @ 0= if elab-reset outcome-ok exit then \ none: an 
 new = '''  lfc lfc-elab-file @ 0= if outcome-ok exit then \ none: an earlier run's gone'''
 test = "$GFORTH tests/convert/library.fs"
 reason = "converter 1e: a run without elaboration data reads an earlier run's, of another library, as its own (its stage at the same place)"
+
+[[fault]]
+id = "fconv-memo-once-empties"
+file = "src/lib/memo.fs"
+old = '''  dup memo-live? if drop 2drop outcome-ok else memo-init then ;'''
+new = '''  memo-init ;'''
+test = "$GFORTH tests/lib/memo.fs"
+reason = "converter 1e: memo-once makes a live memo again, its entries lost (and its blocks leaked)"

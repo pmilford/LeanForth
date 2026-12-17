@@ -51,6 +51,7 @@
 require ../lib/lib.fs
 require ../lib/bytes.fs
 require ../lib/context.fs
+require ../lib/bounds.fs
 
 0 constant rn-none   1 constant rn-plain   2 constant rn-protected   3 constant rn-unknown
 1 constant rn-absent   2 constant rn-ambiguous   3 constant rn-short   4 constant rn-long
@@ -58,8 +59,7 @@ require ../lib/context.fs
 begin-structure /rn-env   \ a caller's hooks
   field: rn-env-kind   field: rn-env-opens   field: rn-env-aliases
 end-structure
-: rn-env! ( kind-xt opens-xt aliases-xt env -- )
-  tuck rn-env-aliases ! tuck rn-env-opens ! rn-env-kind ! ;
+: rn-env! ( kind-xt opens-xt aliases-xt env -- ) rn-env-kind cell-triple! ;
 begin-structure /rn
   2 cells +field rn-t            \ the name resolved, its _root_. taken off
   field: rn-env
