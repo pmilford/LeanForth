@@ -1,12 +1,14 @@
 \ The Lean-to-LeanForth converter's engine (converter slice 1b;
 \ docs/user/CONVERT.md): a theorem's syntax tree (syntax/module.fs) written
 \ as LeanForth text in the style of tests/front/hand/*.lf. Each Lean form
-\ has one row of convert/forms.fs, laid down with form: KIND TEXTS, which
+\ has one row of convert/forms.fs, laid down with form: KIND TEXTS (or,
+\ over lines, form-open: KIND TEXTS, texts+ TEXTS.., texts-end), which
 \ cv-write interprets on a node of that kind, text by text:
 \   N      child N written as a term      N!  child N as a tactic's term
 \   N,     each part of child N (a list)  N?  child N must be absent
 \   N-     child N not written            N#  child N's names, as names
 \   N=W    the word W when child N is there, nothing else
+\   N~W    the word W when child N is absent      N>  child N indented, a line
 \   N/M..  child N's child M (a list on the way must have one part)
 \   {x}    the local a binder predicate is about
 \   *W     the word W once per local the row bound, which go then
