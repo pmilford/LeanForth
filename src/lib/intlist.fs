@@ -68,6 +68,12 @@
 \   0 6 ar n>bigint drop ar iv-new drop l ar il-tidy drop drop
 \   0 il@ ar bigint>decimal drop type space iv-lo ar bigint>decimal drop type
 \   \ prints: 1 -3
+\ Interface: lists il-cells il-unit il-len il@ il-fold il= il-zero?
+\ il-leading il-unit-index il-combo il+ il- il-negate il-smul il-sdiv
+\ il-gcd il-min-abs il-max-abs; intervals iv-new iv-lo iv-hi iv= iv-scale
+\ iv-add iv-combine iv-impossible? iv-exact? iv-trivial? il-tidy; steps
+\ il-try il-arena il-claim il-fail il-ok.
+\
 \ Outcomes (lib/outcome.fs): ok, or full when the arena has no room (the
 \ result -1, the arena's top where an inner step left it: a caller frees
 \ the arena, as by-omega does). Operands are trusted (made by these words
