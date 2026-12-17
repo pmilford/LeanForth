@@ -345,6 +345,20 @@ The largest causes now: dot notation on a term (938), a named argument
 (273), a `by` block as a term (216), `xs[i]` (208), `private` (195), a
 name that is no local and no constant (180) and `ext` (154).
 
+Batch 1g (2026-12-17; the same command, `JOBS=3`, 52 minutes, exit 0): of
+the first 1,000, X 664, U 103, K 191, S 41, no D, R or E; of all 9,089,
+1,120 convert. The three are fixed: `Sum.swap_swap` and `Prod.swap_inj`
+write their auto-bound binders `_` and check with Lean's term, and
+`Lean.Grind.IsCharP.natCast_eq_zero_iff` stops, with the other theorems
+under a scope's own attribute. That stop is now the largest cause (1,377,
+in 34 files of Init with `attribute [local ..]` or a local instance),
+before dot notation on a term (807), `open .. in` with scoped syntax (376),
+a named argument (365), `rcases` (280), a universe Lean leaves to
+elaboration (261: a hidden or `variable` binder of such a universe, or an
+auto-bound one whose type is no sort, as `m : Type u_1 → Type u_2`),
+`split` (195), `xs[i]` (187), a `by` block as a term (173) and `private`
+(131).
+
 ## Tests
 
 `make test-convert` (the rows and writers on Init's grammar with a stub
