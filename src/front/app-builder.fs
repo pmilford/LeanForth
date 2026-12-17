@@ -129,7 +129,9 @@
 \   lf-arrow? ( t -- flag )               Expr.isArrow: a pi whose body has
 \                                         no loose bound variable (simp/main.fs)
 \   lf-meta-has-mvar? ( e -- flag outcome ) Expr.hasMVar: a term or level
-\                                         metavariable reached (core/reach.fs)
+\                                         metavariable among e's own nodes
+\                                         (term-find.fs's walk, each node
+\                                         once, an annotation a leaf)
 \   lf-meta-has-assignable? ( e -- flag )  hasAssignableMVar's term part: a
 \                                         metavariable of the current depth
 \                                         reached (mkAppM's check; simp/rewrite.fs)
@@ -170,7 +172,6 @@ require ../lib/context.fs
 require ../core/terms.fs
 require ../core/levels.fs
 require ../core/names.fs
-require ../core/reach.fs
 require ../core/constant-references.fs
 require ../core/constant-term-boundary.fs
 require ../core/tagged-sort-boundary.fs
@@ -365,10 +366,15 @@ abl-most cells context-record: abl-cells
   s" eq_true" lf-mk-const0 over lf-infer! lf-mk-app swap lf-mk-app ;
 
 
-\ ---- Expr.hasMVar (core/reach.fs's tables, made for the question and freed).
-: lf-meta-has-mvar? ( term -- flag outcome )
-  lf-reach-open 0= if drop false outcome-full exit then
-  lf-reach-term lf-reach-sweep lf-reach-holes? lf-reach-close outcome-ok ;
+\ ---- Expr.hasMVar: a metavariable leaf, or a level metavariable in a
+\ Sort's level or a constant's universes. Lean reads a flag cached in each
+\ node; this walks the term's own nodes once each (core/reach.fs's tables,
+\ used here before, cost the whole store a question: minutes in by-omega
+\ on Init, whose mkAppM asks it of each congruence proof it builds).
+: abl-hole? ( leaf -- flag )
+  dup lf-mvar? if drop true exit then
+  lf-leaf-level-mvar? dup ok? if drop else lf-term-find-refuse drop true then ;
+: lf-meta-has-mvar? ( term -- flag outcome ) ['] abl-hole? lf-term-holds? ;
 
 \ ---- mkAppM and mkAppOptM: a frame per call open.
 begin-structure /abm
@@ -383,6 +389,7 @@ begin-structure /abm
   abl-most cells +field abm-insts
   field: abm-opt         \ true: mkAppOptM's entries, abm-mask their somes
   field: abm-mask        \ bit i set: entry i is some x, else none
+  field: abm-held        \ the result holds an assignable metavariable
 end-structure
 /abm context-slab: abm-frames
 : abm ( -- addr ) abm-frames slab-last ;
@@ -435,9 +442,12 @@ end-structure
 : abl-assignable? ( leaf -- flag )
   dup lf-mvar? if lf-mvar-assignable? else drop false then ;
 : lf-meta-has-assignable? ( e -- flag ) ['] abl-assignable? lf-term-holds? lf-must ;
+\ mkAppMFinal's check in one walk: an assignable metavariable (noted at
+\ addr) is Lean's failure, any other metavariable not supported yet.
+: abl-noted ( addr leaf -- addr flag ) dup abl-assignable? if over on then abl-hole? ;
 : abl-closed ( e -- e )
-  dup lf-meta-has-assignable? if lf-reject then
-  dup lf-meta-has-mvar? lf-must if lf-unported then ;
+  abm abm-held off  dup abm abm-held ['] abl-noted lf-term-holds-with? lf-must
+  abm abm-held @ if lf-reject then if lf-unported then ;
 : abm-run ( -- e )
   abm abm-d @ lf-meta-const-fresh lf-must dup abm abm-app ! lf-infer! abm abm-type !
   begin abm-done? 0= while abm-step repeat abm-synths abm abm-app @ lf-instantiate!

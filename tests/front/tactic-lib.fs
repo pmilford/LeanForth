@@ -24,6 +24,7 @@ require ../support/tester.fs
 require ../../src/load/checker.fs
 require ../../src/load/front.fs
 require ../../src/cli/check-lf.fs
+require ../support/meta-sweeps.fs
 decimal
 
 \ Room as the command line gives it (a new context's term store is small).
@@ -316,6 +317,13 @@ T{ many-levels -> -4201 }T
 T{ no-such abm-frames slab-count lf-mctx-marks -> -4201 0 0 }T
 : mismatch ( -- code ) s" Nat.succ" refl-nat 1 ['] lf-mk-app-m catch dup if nip nip nip nip then ;
 T{ mismatch abm-frames slab-count lf-mctx-marks -> -4204 0 0 }T
+\ A result with a metavariable: one mkAppM made and left open (False.elim's
+\ motive) is Lean's failure (rejected); one from outside, not assignable
+\ at mkAppM's depth, is not supported yet.
+: app-m-code ( c-addr u e -- code ) 1 ['] lf-mk-app-m catch dup if nip nip nip nip then ;
+: outer-mv ( type -- e ) mv-natural lf-mvar-new made ;
+T{ s" Nat.succ" nat outer-mv app-m-code abm-frames slab-count -> -4205 0 }T
+T{ s" False.elim" s" False" lf-mk-const0 outer-mv app-m-code abm-frames slab-count -> -4204 0 }T
 \ mkAppM at transparency all keeps it (withAtLeastTransparency).
 \ An instance binder in this run, which has no elaboration data: no class
 \ is known, so instance search refuses the goal (110, invalid), never a
@@ -1519,5 +1527,19 @@ lf-tac-forget
 \ (cases takes it: FE6.Even.casesOn, Lean's mkCasesOnName; review
 \ tactic-move-c4 B1)
 T{ fe10 false s" FE6.Even.casesOn" elim-name? -> true }T
+
+\ ---- lf-meta-has-mvar? (Expr.hasMVar): a metavariable anywhere in the
+\ term, a level metavariable in a Sort or in a constant's universes; none
+\ in a closed term; full when the walk's heap is refused.
+lf-level-mvar-new made constant lmv0
+: lmv-sort ( -- t ) lmv0 lf-term-symbolic-sort 0= abort" tactic-lib: no sort" ;
+: succ-on ( t -- t' ) s" Nat.succ" lf-mk-const0 swap lf-mk-app ;
+: deep-mv ( -- t ) nat mv-natural lf-mvar-new made succ-on succ-on ;
+: lmv-const ( -- t ) s" OfNat" lmv0 lf-mk-const1 succ-on ;
+T{ nat succ-on lf-meta-has-mvar? deep-mv lf-meta-has-mvar? -> false 0 true 0 }T
+T{ lmv-sort lf-meta-has-mvar? lmv-const lf-meta-has-mvar? -> true 0 true 0 }T
+: s-lmv ( -- e xt ) lmv-const ['] lf-meta-has-mvar? ;
+: s-deep ( -- e xt ) deep-mv ['] lf-meta-has-mvar? ;
+T{ s-lmv heap-sweep swept? s-deep heap-sweep swept? -> true true }T
 .( tactic-lib.fs: all tests passed) cr
 bye

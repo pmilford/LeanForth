@@ -304,16 +304,16 @@ reason = "a2-i review F1: mkAppM takes \"no instance\" for found and assigns the
 [[fault]]
 id = "lib-app-m-assignable-left"
 file = "src/front/app-builder.fs"
-old = '''  dup lf-meta-has-assignable? if lf-reject then'''
-new = '''  dup lf-meta-has-assignable? drop'''
+old = '''  abm abm-held @ if lf-reject then if lf-unported then ;'''
+new = '''  abm abm-held @ drop if lf-unported then ;'''
 test = "GFORTH=$GFORTH python3 tests/front/check_whnf.py --golden"
 reason = "a2-i review F1: mkAppM's result keeps an assignable metavariable unrejected (Lean: result contains metavariables); check_whnf.py's mkAppM congrArg #[u] expects rejected"
 
 [[fault]]
 id = "lib-app-m-other-mvar-taken"
 file = "src/front/app-builder.fs"
-old = '''  dup lf-meta-has-mvar? lf-must if lf-unported then ;'''
-new = '''  dup lf-meta-has-mvar? lf-must drop ;'''
+old = '''  abm abm-held @ if lf-reject then if lf-unported then ;'''
+new = '''  abm abm-held @ if lf-reject then drop ;'''
 test = "GFORTH=$GFORTH python3 tests/front/check_whnf.py --golden"
 reason = "a2-i review F4: a result with a level or outer metavariable answered as a term, where LeanForth cannot yet tell Lean's verdict (a listed gap must answer unsupported)"
 
