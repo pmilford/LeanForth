@@ -40,6 +40,7 @@ defer cv-universe ( c-addr u i -- n-addr n-u true | false )
 begin-structure /cvi   \ the locals the added ones start at; the text's binders' place
   field: cvi-kind   field: cvi-base   field: cvi-m   field: cvi-p   field: cvi-count
   field: cvi-own   \ how many of cv-univs are the theorem's own, .{u, v}
+  field: cvi-first   \ the first identifier kept, where a stop of the kept names is
 end-structure
 /cvi context-record: cvi
 begin-structure /cvh   \ a binder of the text: its name (empty: none) and kind
@@ -74,20 +75,21 @@ end-structure
 \ The theorem's full name, held in cv-names while it is converted.
 : cv-full! ( c-addr u -- ) dup >r 0 cv-put-at drop cv-top r> cv-keep cv cv-full 2! ;
 
-\ ---- The names kept: the identifiers that stopped the statement.
-1 cells context-slab: cv-autos
+\ ---- The names kept: the texts of the identifiers that stopped the
+\ statement (for x.f, x).
+2 cells context-slab: cv-autos
 16 constant cv-autos-most
 : cv-auto-text ( ident -- c-addr u ) cv-text cv-split 2>r 2drop 2r> ;
-: cv-kept? ( c-addr u -- flag )
-  cv-autos slab-count 0 ?do 2dup i cv-autos slab-at @ cv-auto-text compare 0=
-    if 2drop true unloop exit then loop 2drop false ;
+: cv-kept? ( c-addr u -- flag ) cv-autos cv-listed? ;
+: cv-keep-ident ( ident -- outcome ) \ its text kept; the first one's place too
+  cv-autos slab-count 0= if dup cvi cvi-first ! then cv-auto-text cv-autos slab-2push ;
 : cv-new-name? ( -- flag ) cv cv-at @ cv-auto-text cv-kept? 0= ; \ the one stopped at
 \ The statement stopped at a name not kept, room for it: kept, true. A
 \ name kept again is one the binders Lean added do not hold.
 : cv-bindable? ( -- flag )
   cv cv-why @ cv-unknown = cv cv-stating @ and cv cv-at @ cv-ident? and
   cv-autos slab-count cv-autos-most < and dup if drop cv-new-name? then
-  dup if drop cv cv-at @ cv-autos slab-push ok? then ;
+  dup if drop cv cv-at @ cv-keep-ident ok? then ;
 : cv-again? ( code -- code flag ) dup cv-throw = if cv-bindable? else false then ;
 : cv-once ( in decl xt -- in decl xt code ) \ one try: its refusal's code, or 0
   0 cv-names-back >r 2dup r@ catch dup if nip nip then r> swap ;
@@ -131,7 +133,7 @@ constant cv-kind-words
 \ No binders shown (the library lacks the theorem, or the text's fit
 \ nowhere): the theorem stops at the first name kept, as before; they fit
 \ in two places: it stops there too, for Lean's are not known.
-: cv-stop-kept ( why -- ) 0 cv-autos slab-at @ swap cv-stop ; \ at the first name kept
+: cv-stop-kept ( why -- ) cvi cvi-first @ swap cv-stop ; \ at the first name kept
 : cv-unshown ( -- ) cv-unknown cv-stop-kept ;
 : cv-one-place ( -- p )
   cvi cvi-count @ dup 0= if cv-unshown then
