@@ -355,7 +355,10 @@ is cv-write
 \ ---- The suffixes, and the words that lay down rows and writers: form:
 \ KIND TEXTS (to the end of the line), writer: NAME ( xt -- ) and head:
 \ KIND NAME.
-: cv-action: ( xt "name" -- ) parse-name cv-actions name-entry align , ;
+\ The tables are made while modules load; a row added once a context is
+\ made would be missing from it (review L4), as elab-data.fs's kinds.
+: cv-rows-open ( -- ) context-sealed? abort" convert: a row added after context-new" ;
+: cv-action: ( xt "name" -- ) cv-rows-open parse-name cv-actions name-entry align , ;
 :noname ( stx child c-addr u -- stx ) 2drop cv-whole ; cv-action: !
 :noname ( stx child c-addr u -- stx ) 2drop ['] cv-write cv-each ; cv-action: ,
 :noname ( stx child c-addr u -- stx ) 2drop cv-must-absent ; cv-action: ?
@@ -366,9 +369,10 @@ is cv-write
 cv-action: =
 :noname ( stx child c-addr u -- stx ) 1 /string cv-number 2>r cv-step 2r> cv-suffix ;
 cv-action: /
-: form: ( "kind" "texts" -- ) parse-name cv-forms name-entry align texts+ texts-end ;
+: form: ( "kind" "texts" -- )
+  cv-rows-open parse-name cv-forms name-entry align texts+ texts-end ;
 : writer: ( xt "name" -- ) cv-action: ;
-: head: ( "kind" "name" -- ) parse-name cv-heads name-entry align parse-name counted,
-  align ;
+: head: ( "kind" "name" -- )
+  cv-rows-open parse-name cv-heads name-entry align parse-name counted, align ;
 
 base !   \ the BASE this file was loaded with

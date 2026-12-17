@@ -142,3 +142,11 @@ old = '''  cli-convert-sink dup ok? 0= if drop 2drop s" cannot write the text" c
 new = '''  cli-convert-sink dup ok? 0= if nip nip s" cannot write the text" cvl-failed exit then'''
 test = "$GFORTH tests/convert/library.fs"
 reason = "converter 1d, review L3: an -o FILE that cannot be written exits 4, not 3 (memory ran out)"
+
+[[fault]]
+id = "fconv-row-after-context"
+file = "src/convert/convert.fs"
+old = ''': cv-rows-open ( -- ) context-sealed? abort" convert: a row added after context-new" ;'''
+new = ''': cv-rows-open ( -- ) ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1d, review L4: a row added once a context exists is missing from it; adding one must abort"

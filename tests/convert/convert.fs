@@ -8,6 +8,12 @@
 \ converted, for the memory, never another text). Run from the root.
 include ../support/tester.fs
 require ../../src/load/convert.fs
+\ Rows that are wrong (section 6 and the end), made while loading as
+\ every row is (none of convert/forms.fs's): a token or a child written
+\ as a term, a malformed action.
+form: Lean.Parser.Tactic.tacticSorry 0
+form: Lean.Parser.Term.suffices suffices
+form: Lean.Parser.Tactic.omega 0z
 
 context-new throw context-use
 T{ s" tests/convert/init.syntax.ndjson" grammar-read -> outcome-ok }T
@@ -360,15 +366,13 @@ T{ cv-locals slab-sweep -> 5 0 }T
 T{ cv-argv slab-sweep -> 2 0 }T
 T{ cv-univs slab-sweep -> 1 0 }T
 
-\ ---- 6. Rows that are wrong (none of convert/forms.fs's): a token or a
-\ child written as a term, an unknown text or writer; a THROW other than
+\ ---- 6. Rows that are wrong (the prelude's): a token or a child written
+\ as a term, an unknown text or writer; a THROW other than
 \ a refusal passes on, the printer's settings put back.
-form: Lean.Parser.Tactic.decide 0
-T{ s" theorem t : 1 = 1 := by decide" refused
-   s" not converted: t: a token where a term is expected (token decide) at 1:24" t= -> true }T
-form: Lean.Parser.Term.byTactic by
-T{ s" theorem t : 1 = 1 := by exact (by rfl)" refused
-   s" not converted: t: a part the row does not write (Lean.Parser.Tactic.tacticSeq) at 1:34" t= -> true }T
+T{ s" theorem t : 1 = 1 := by sorry" refused
+   s" not converted: t: a token where a term is expected (token sorry) at 1:24" t= -> true }T
+T{ s" theorem t : 1 = 1 := by exact (suffices h : 1 = 1 from h; rfl)" refused
+   s" not converted: t: a part the row does not write (Lean.Parser.Term.sufficesDecl) at 1:40" t= -> true }T
 
 \ ---- The notations whose macros give a constant (Init/Notation.lean,
 \ Init/Core.lean, Init/GetElem.lean), operands first, each with its twin
@@ -473,7 +477,10 @@ T{ s" theorem t (h : a = a) : a.f = a := by rfl" why
    s" not converted: t: dot notation on a local whose type the text does not show (identifier a.f) at 1:24" t= -> true }T
 T{ s" theorem many : n0 = n1 ∧ n2 = n3 ∧ n4 = n5 ∧ n6 = n7 ∧ n8 = n9 ∧ na = nb ∧ nc = nd ∧ ne = nf ∧ ng = ng := by rfl" why
    s" not converted: many: a name that is no local and no constant (identifier ng) at 1:95" t= -> true }T
-form: Lean.Parser.Tactic.omega 0z
+\ Rows are made while loading: one added once a context exists aborts (review L4).
+T{ s" form: Lean.Parser.Tactic.omega 0" ' evaluate catch nip nip -> -2 }T
+T{ s" head: X Y" ' evaluate catch nip nip -> -2 }T
+T{ 0 s" ' drop cv-action: ~" ' evaluate catch nip nip nip -> -2 }T
 T{ s" theorem t : 1 = 1 := by omega" ' go catch nip nip lf-print-settings nip -> -2 0 }T
 T{ 0 s" nosuch" ' cv-writer-op catch nip nip nip -> -2 }T
 
