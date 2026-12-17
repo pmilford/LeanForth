@@ -924,7 +924,13 @@ statement meets them, skipping names already declared, after the declared
 ones (pinned Lean: `theorem un_skip.{u_1, u_2}` for `universe u_1` and one
 `_`). A `def` with one, in its statement or only in a parameter's type, is
 not supported yet (139: Lean names a `def`'s after its value). Universe
-names are not values: `' u` is error 59.
+names are not values: `' u` is error 59. A binder's type may be the hole
+itself, `_ implicit: α`: Lean's auto-bound `{α : ?T}`, a type elaboration
+fills; its universes are metavariables until the statement is elaborated,
+so a `max` of two is ordered by when they were made, as Lean's
+`Level.normalize` orders them (Level.lean:293), and named after, as above
+(`bin/leanforth convert` writes Lean's auto-bound binders so in a theorem
+of two universes or more, converter batch 1g).
 
 A parameter whose type is an `optParam` or `outParam` keeps it in the
 declaration's type, while the proof sees the parameter at the type without

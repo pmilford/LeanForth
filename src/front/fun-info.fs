@@ -271,8 +271,7 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-fvar lf-tag-lit lf-tag-bvar 5 lf-tags
 \ definition is no class (addClass): none.
 : lf-name-decl-kind ( name -- kind ) lf-menv-find ok? if lf-menv-kind else drop -1 then ;
 : lf-head-other ( name -- false outcome )
-  false swap lf-name-decl-kind lf-kind-definition =
-  if outcome-unsupported else outcome-ok then ;
+  false swap lf-name-decl-kind lf-kind-definition = unsupported-if ;
 \ Whether whnfR may unfold an application of definition d, test k of
 \ three for outcome.fs's ok-any?: delta of a reducible definition, and
 \ whnfCore's of a matcher or an auxiliary recursor.
@@ -281,7 +280,7 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-fvar lf-tag-lit lf-tag-bvar 5 lf-tags
   1 = if lf-menv-matcher? else lf-menv-aux-def? then ;
 : fi-defn-class ( d -- false outcome )
   3 ['] fi-moves-at ok-any? ok-then?
-  if if outcome-unsupported else outcome-ok then then nip false swap ;
+  if unsupported-if then nip false swap ;
 : fi-decl-class ( d -- false outcome )
   dup lf-menv-kind lf-kind-definition = if fi-defn-class else drop false outcome-ok then ;
 : fi-not-class ( name -- false outcome )   \ a name the data records no class of

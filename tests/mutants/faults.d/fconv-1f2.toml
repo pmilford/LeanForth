@@ -64,8 +64,8 @@ reason = "converter 1f item 1: the current namespace and those around it not nam
 [[fault]]
 id = "fconv1f-failed-open-kept"
 file = "src/syntax/module.fs"
-old = '''  md md-open-failed @ if md md-open-from @ md-open-texts slab-cut then ;'''
-new = '''  ;'''
+old = '''  md md-open-failed @ 0= if exit then md md-open-from @ md-open-texts slab-cut'''
+new = '''  md md-open-failed @ 0= if exit then'''
 test = "$GFORTH tests/syntax/parse.fs"
 reason = "converter 1f item 1: an open command that fails keeps the opens before its failure (Lean's elabOpenDecl throws: none kept)"
 
@@ -80,8 +80,8 @@ reason = "converter 1f item 1: renaming or hiding in an ambiguous namespace acce
 [[fault]]
 id = "fconv1f-scoped-kept"
 file = "src/syntax/module.fs"
-old = '''  md-spaces-of if ['] md-activate md-found-each else md-fail then ;'''
-new = '''  md-spaces-of if ['] md-plain-open md-found-each else md-fail then ;'''
+old = '''  md-spaces-of if md-founds ['] md-activate pairs-each else md-fail then ;'''
+new = '''  md-spaces-of if md-founds ['] md-plain-open pairs-each else md-fail then ;'''
 test = "$GFORTH tests/syntax/parse.fs"
 reason = "converter 1f item 1: `open scoped X` kept as an open of X (Lean's elabOpenDecl adds no OpenDecl for it)"
 
@@ -276,3 +276,157 @@ old = ''':noname ( with -- ) 2 stx-get ['] cv-alt cv-each cv-line s" by-end" cv-
 new = ''':noname ( with -- ) 2 stx-get ['] cv-alt cv-each ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1f item 3: the alternatives of cases or induction with not closed by by-end"
+
+# Converter batch 1g (.claude/work/briefs/fconv-1g.md) and the review of
+# batch 1f (.claude/work/2026-12-17-fconv-1f-review.md).
+[[fault]]
+id = "fconv1g-step-let-plain"
+file = "src/cli/leanforth-convert.fs"
+old = '''  ' cvl-unsure , ' cvl-unsure , ' cvl-unsure , ' cvl-no , ' cvl-no , ' cvl-unsure ,'''
+new = '''  ' cvl-no , ' cvl-no , ' cvl-unsure , ' cvl-no , ' cvl-no , ' cvl-unsure ,'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "review of 1f M1: a let-headed binder type answers no match, where whnfCore's zeta may reach the head"
+
+[[fault]]
+id = "fconv1g-step-outside-no"
+file = "src/cli/leanforth-convert.fs"
+old = '''  1- dup tag-mdata u< if cells cvl-steps + @ else drop ['] cvl-unsure then ;'''
+new = '''  1- dup tag-mdata u< if cells cvl-steps + @ else drop ['] cvl-no then ;'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "review of 1f L3: a tag outside the step table answers no match instead of unsure"
+
+[[fault]]
+id = "fconv1g-failed-open-silent"
+file = "src/syntax/module.fs"
+old = '''  c" an open Lean refuses (no namespace, or several where it takes one)" md-scope-stop ;'''
+new = '''  ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "review of 1f L2: a theorem after an open Lean refuses converts, from a file Lean rejects"
+
+[[fault]]
+id = "fconv1g-scope-why-outlives"
+file = "src/syntax/module.fs"
+old = '''  md-var-marks slab-2pop md md-scope-why ! md-var-texts slab-cut ;'''
+new = '''  md-var-marks slab-2pop drop md-var-texts slab-cut ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1g item 0: a local attribute outlives the section that set it"
+
+[[fault]]
+id = "fconv1g-scope-why-last"
+file = "src/syntax/module.fs"
+old = '''  md md-scope-why @ if drop else md md-scope-why ! then ;'''
+new = '''  md md-scope-why ! ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1g item 0: a later reason replaces the first in scope"
+
+[[fault]]
+id = "fconv1g-erase-attr-kept"
+file = "src/syntax/module.fs"
+old = '''texts+ Lean.Parser.Command.eraseAttr'''
+new = '''texts+ Lean.Parser.Command.eraseAttrNone'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1g item 0: attribute [-simp] a is not seen as an attribute the scope sets for itself"
+
+[[fault]]
+id = "fconv1g-instance-attrkind"
+file = "src/syntax/module.fs"
+old = '''  dup 0 stx-arg md-local+ 1 stx-arg dup md-instance? if 0 stx-arg md-local+ else drop'''
+new = '''  dup 0 stx-arg md-local+ 1 stx-arg dup md-instance? if drop else drop'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1g item 0: a scoped or local instance is not seen"
+
+[[fault]]
+id = "fconv1g-decl-modifiers"
+file = "src/syntax/module.fs"
+old = '''  dup 0 stx-arg md-local+ 1 stx-arg dup md-instance? if 0 stx-arg md-local+ else drop'''
+new = '''  dup 1 stx-arg dup md-instance? if 0 stx-arg md-local+ else drop'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1g item 0: a theorem's own @[local ..] or @[scoped ..] is not seen for the theorems after it"
+
+[[fault]]
+id = "fconv1g-var-implicit"
+file = "src/syntax/module.fs"
+old = '''texts-begin texts+ Lean.Parser.Term.explicitBinder Lean.Parser.Term.implicitBinder'''
+new = '''texts-begin texts+ Lean.Parser.Term.explicitBinder'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1g item 0: a variable's {a} binder is not recorded"
+
+[[fault]]
+id = "fconv1g-var-outlives"
+file = "src/syntax/module.fs"
+old = '''  md-var-marks slab-2pop md md-scope-why ! md-var-texts slab-cut ;'''
+new = '''  md-var-marks slab-2pop md md-scope-why ! drop ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1g item 0: a section's variables outlive the section"
+
+[[fault]]
+id = "fconv1g-scope-ignored"
+file = "src/convert/command.fs"
+old = ''': cv-scope-plain ( decl -- decl ) parse-scope-why ?dup if over swap cv-stop then ;'''
+new = ''': cv-scope-plain ( decl -- decl ) ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1g item 0: a theorem under a local attribute converts (Init/Grind/Ring/Basic.lean:151, the one wrong refusal)"
+
+[[fault]]
+id = "fconv1g-mvar-any-suffix"
+file = "src/convert/implicit.fs"
+old = '''  2dup 2 min s" u_" compare if 2drop false else 2 /string decimal-digits? then ;'''
+new = '''  2dup 2 min s" u_" compare if 2drop false else 2drop true then ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1g item 0: u_x taken for a name levelMVarToParam gives"
+
+[[fault]]
+id = "fconv1g-left-declared"
+file = "src/convert/implicit.fs"
+old = '''  cv-multi? if 2dup cv-left? if 2drop exit then then cv-writable cv-univ-text+ ;'''
+new = '''  cv-writable cv-univ-text+ ;'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1g item 0 (D 2): an auto-bound universe declared by name, so the front end orders max by name, not as Lean (Level.lean:293)"
+
+[[fault]]
+id = "fconv1g-left-alone"
+file = "src/convert/implicit.fs"
+old = '''  cv-multi? if 2dup cv-left? if 2drop exit then then cv-writable cv-univ-text+ ;'''
+new = '''  2dup cv-left? if 2drop exit then cv-writable cv-univ-text+ ;'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1g item 0: a theorem's one universe left undeclared"
+
+[[fault]]
+id = "fconv1g-variable-hole"
+file = "src/cli/convert-stored.fs"
+old = '''  cvs cvs-called 2@ dup 0= if 2drop true else parse-variables text-among? then ;'''
+new = '''  cvs cvs-called 2@ dup 0= if 2drop true else 2drop false then ;'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1g item 0: a section variable's binder written _, though Lean elaborates it from the variable's text"
+
+[[fault]]
+id = "fconv1g-hidden-hole"
+file = "src/cli/convert-stored.fs"
+old = '''  cvs cvs-called 2@ dup 0= if 2drop true else parse-variables text-among? then ;'''
+new = '''  cvs cvs-called 2@ dup 0= if 2drop false else parse-variables text-among? then ;'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1g item 0: a hidden binder's sort written _"
+
+[[fault]]
+id = "fconv1g-left-max"
+file = "src/cli/convert-stored.fs"
+old = '''  dup lfc-tier level-a@ recurse swap lfc-tier level-b@ recurse or ;'''
+new = '''  drop false ;'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1g item 0: a universe left to elaboration inside a max not seen"
+
+[[fault]]
+id = "fconv1g-hole-name-late"
+file = "src/cli/convert-stored.fs"
+old = ''': cvs-hole? ( t -- flag ) cvs-as-stored? 0= swap cvs-left-sort? and ; \ its name first'''
+new = ''': cvs-hole? ( t -- flag ) cvs-left-sort? cvs-as-stored? 0= and ;'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1g item 0: the binder's name read after cvl-spell wrote over its buffer"
+
+[[fault]]
+id = "fconv1g-unsupported-if-only-true"
+file = "src/lib/outcome.fs"
+old = ''': unsupported-if ( flag -- outcome ) if outcome-unsupported else outcome-ok then ;'''
+new = ''': unsupported-if ( flag -- outcome ) true = if outcome-unsupported else outcome-ok then ;'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "converter 1g (duplicate group of md-local-node and md-open-in): a nonzero flag other than true read as no hit"

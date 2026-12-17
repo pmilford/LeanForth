@@ -48,6 +48,10 @@ get-current lf-lib set-current   \ every word below is public, in lf-lib
 \ A room flag as an outcome: only a true flag is ok; false, or a status
 \ passed by mistake, is full.
 : room>outcome ( flag -- outcome ) true = if outcome-ok else outcome-full then ;
+\ A hit as an outcome: any true (nonzero) flag is unsupported, false ok
+\ (a walk's step that stops at what it looks for; a check that meets
+\ what it does not support).
+: unsupported-if ( flag -- outcome ) if outcome-unsupported else outcome-ok then ;
 \ Continue only on ok: keep x and give true, or replace x by the failing
 \ outcome and give false.
 : ok-then? ( x outcome -- x true | outcome false )

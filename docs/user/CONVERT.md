@@ -114,7 +114,11 @@ is what Lean registers: a prefix of a library constant's name (of a private
 constant's name without its `_private.M.0`), unless the name's last part
 starts with `_`, and the current namespace with those around it. An `open`
 that names no namespace, or two where Lean takes one (`hiding`, `renaming`),
-opens nothing, as Lean's fails; `open scoped X` activates `X`'s scoped
+opens nothing, as Lean's fails, and since Lean's failure is an error that
+rejects the file, each theorem after it in its scope stops ("an open Lean
+refuses (no namespace, or several where it takes one)", since batch 1g:
+`namespace Lean` `open Omega` `open Int hiding ..` is Lean's "ambiguous
+namespace `Int`", Elab/Open.lean:99); `open scoped X` activates `X`'s scoped
 syntax and opens no names, as in Lean. Not seen: a namespace that only
 `namespace` commands make, which Lean also counts (an `open` of it then
 stops where Lean's succeeds). On the Init yardstick the library holds the
@@ -165,6 +169,16 @@ The commands are read as Lean elaborates them (`src/convert/command.fs`):
   constant of that full name, so its attributes are the library's; `private`
   (Lean names the constant otherwise) and attributes on a theorem the library
   lacks stop the theorem.
+- An attribute a scope sets for itself (`attribute [local simp] a`,
+  `attribute [-simp] a`, `local instance`, a theorem's own `@[local ..]` or
+  `@[scoped ..]`) changes what each later theorem in that scope elaborates
+  with, and no LeanForth word sets one: those theorems stop ("an attribute
+  set for the scope alone (attribute [local ..])", since batch 1g), until the
+  scope's `end`. The theorem that sets one, and a global attribute, do not.
+  Init/Grind/Ring/Basic.lean:151's `attribute [local instance]
+  Semiring.natCast Ring.intCast` (inside `namespace Lean.Grind`) gives `(x :
+  α)` the coercion of a `Semiring α`, which `check` without it does not find
+  (batch 1f's R).
 - `set_option linter.X v in` and `set_option doc.verso v in` before a theorem
   are dropped: they change only linting and documentation, not the term. Any
   other `X in` (`attribute [local simp] .. in`, `open .. in`, `variable .. in`,
@@ -205,6 +219,35 @@ The commands are read as Lean elaborates them (`src/convert/command.fs`):
   first name kept. A hygienic binder (the type Lean gives an auto-bound
   name, `α✝`, or an unnamed instance) is named `x✝` or `inst✝` and its
   place: no text can name it, and the statement's term does not hold names.
+
+  In a theorem of two universes or more, a stored universe `u_1`, `u_2`, ...
+  that neither the text nor a `universe` in scope names was a level
+  metavariable while Lean elaborated (since batch 1g): an auto-bound binder
+  is `{α : ?T}` (`withAutoBoundImplicit`, Elab/Term/TermElabM.lean:2000-2003),
+  its universes named only once the statement is elaborated
+  (`levelMVarToParam`, MetavarContext.lean:1462-1479), and until then
+  `Level.normalize` orders a `max` of metavariables by when they were made
+  (Level.lean:293; a constant's are made last first, Meta/Basic.lean:929-931),
+  not by name as it orders parameters (Level.lean:286). `theorem
+  Sum.swap_swap (x : α ⊕ β)` is stored with Eq's universe
+  `max (succ u_2) (succ u_1)`; written with `universe u_1 u_2` it would be
+  `max (succ u_1) (succ u_2)` (batch 1f's D). So such a binder is written
+  `_ implicit: α`, its universe not declared, and `check`'s elaborator makes
+  and names the metavariables as Lean does:
+
+  ```
+  theorem au
+    _ implicit: α
+    _ implicit: β
+    ' α ' β PSum explicit: x
+    x x =
+  ...
+  ```
+
+  A section variable's binder (Lean elaborates it from the variable's own
+  text, which the library does not keep) and a hygienic binder with such a
+  universe stop ("a universe Lean leaves to elaboration"); with one universe
+  no order can differ, and it is declared as before.
 - An instance stops with "an instance declaration" (LeanForth has no word that
   declares one); one with no name is reported as `instance`. Every other
   command (a `def`, an `example`, a `structure`) holds no theorem and converts

@@ -150,9 +150,30 @@ constant cv-kind-words
   if swap cv-offsets cv-one-place else cv-last-named cv-instances-after then ;
 \ ---- Writing them: universes, then a line a binder, each a local.
 : cv-writable ( c-addr u -- c-addr u ) 2dup cv-name-why ?dup if cv-stop-kept then ;
+\ In a theorem of two universes or more, a stored one that neither the
+\ text nor a `universe` in scope names was a level metavariable while
+\ Lean elaborated, an auto-bound binder's ({α : ?T}, TermElabM.lean:
+\ 2000-2003), named u_1, u_2 only after, as the statement meets them
+\ (MetavarContext.lean:1462-1479). Until then Level.normalize orders
+\ metavariables by their creation, not by name (Level.lean:293; a
+\ constant's are made last first, Meta/Basic.lean:929-931), so Lean's
+\ `max (succ u_2) (succ u_1)` is the other order by name. Such a
+\ universe is not declared; its binder is written `_`
+\ (cli/convert-stored.fs), for the front end to make and name the
+\ metavariables as Lean. With one universe no order can differ.
+: cv-multi? ( -- flag ) cv cv-full 2@ 1 cv-universe dup if nip nip then ;
+\ A name levelMVarToParam gives: u_ and a number (mkParamName,
+\ MetavarContext.lean:1451-1460; the front end's elv-names).
+: cv-mvar-name? ( c-addr u -- flag )
+  2dup 2 min s" u_" compare if 2drop false else 2 /string decimal-digits? then ;
+: cv-left? ( c-addr u -- flag ) \ such a name, named neither by the text nor a `universe`
+  2dup cv-univs cv-listed? if 2drop false exit then
+  2dup parse-universes text-among? if 2drop false else cv-mvar-name? then ;
+: cv-stored-univ+ ( c-addr u -- )
+  cv-multi? if 2dup cv-left? if 2drop exit then then cv-writable cv-univ-text+ ;
 : cv-stored-universes ( -- )
   0 begin dup >r cv cv-full 2@ r> cv-universe
-  while cv-keep cv-writable cv-univ-text+ 1+ repeat drop ;
+  while cv-keep cv-stored-univ+ 1+ repeat drop ;
 \ A hygienic binder, which no text names: inst✝ or x✝ and its place.
 : cv-hidden-base ( kind -- c-addr u ) 3 = if s" inst✝" else s" x✝" then ;
 : cv-hidden-name ( i c-addr u kind -- c-addr u )
@@ -167,9 +188,10 @@ constant cv-kind-words
 : cv-prefix ( sig -- sig ) \ the binders Lean added, when names were kept
   cv-any-kept? 0= if exit then
   cv-mark cvi cvi-base ! dup cv-added# 0 ?do i cv-binder-line loop ;
-\ The universes known before the statement's: the theorem's own (counted)
-\ and, when names were kept, the stored type's.
-: cv-universes-before ( -- )
-  cv-univs slab-count cvi cvi-own ! cv-any-kept? if cv-stored-universes then ;
+\ The universes known before the statement's: the theorem's own
+\ (counted), then (forms.fs) those the text's sorts name, then, when
+\ names were kept, the stored type's (but those left, cv-left?).
+: cv-own-universes ( -- ) cv-univs slab-count cvi cvi-own ! ;
+: cv-added-universes ( -- ) cv-any-kept? if cv-stored-universes then ;
 
 base !   \ the BASE this file was loaded with

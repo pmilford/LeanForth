@@ -138,7 +138,7 @@ lf-tag-lam lf-tag-pi lf-tag-let lf-tag-let-nondep 4 lf-tags constant eq-named-ta
 : eq-named? ( node -- flag ) lf-term-tag@ eq-named-tags lf-tag-in? ;
 : eq-unnamed? ( t -- outcome )   \ ok: t holds no binder
   ['] eq-named? lf-term-holds-node? ok-then?
-  if if outcome-unsupported else outcome-ok then then ;
+  if unsupported-if then ;
 : eq-both-unnamed ( a b -- flag outcome )
   eq-unnamed? dup ok? if drop eq-unnamed? else nip then true swap ;
 : lf-meta-equal? ( a b -- flag outcome )

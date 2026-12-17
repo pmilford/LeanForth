@@ -59,6 +59,9 @@ require ./leanforth-convert.fs
 \ ---- Its type as natural LeanForth.
 begin-structure /cvs
   field: cvs-top   \ the local the binder just outside the type is
+  \ The binder's own name (empty: hidden), in the buffer cvl-spell
+  \ writes too: read before a level is spelled.
+  2 cells +field cvs-called
 end-structure
 /cvs context-record: cvs
 : cvs-cannot ( -- ) c" a binder type the converter cannot write" cv-stop-kept ;
@@ -73,7 +76,12 @@ defer cvs-term ( e d -- )   \ e under d arrows of its own
 : cvs-succs ( l -- l' n ) \ below its successors, and how many
   0 swap begin dup cvs-ltag tag-level-succ = while lfc-tier level-a@ swap 1+ swap repeat
   swap ;
-: cvs-param ( l -- ) lfc-tier level-name@ cvl-spell cv-writable cv-word ;
+: cvs-level-name ( l -- c-addr u ) lfc-tier level-name@ cvl-spell ;
+: cvs-declared? ( l -- flag ) cvs-level-name cv-univs cv-listed? ;
+\ A universe left to elaboration (implicit.fs's cv-left?) is not written.
+: cvs-param ( l -- )
+  dup cvs-declared? 0= if c" a universe Lean leaves to elaboration" cv-stop-kept then
+  cvs-level-name cv-writable cv-word ;
 defer cvs-level ( l -- )
 : cvs-two ( l -- ) dup lfc-tier level-a@ cvs-level lfc-tier level-b@ cvs-level ;
 : cvs-base ( l -- ) \ a level that is no successor: a name, max, imax
@@ -113,10 +121,29 @@ is cvs-level
   tag-pi tag-let within if cvs-arrow exit then cvs-cannot ;
 is cvs-term
 64 constant cvs-deepest   \ a type deeper than this is not written (the host's recursion)
+: cvs-written ( t -- )
+  dup lfc-tier expr-data@ data-depth cvs-deepest > if cvs-cannot then 0 cvs-term ;
+\ A binder Lean bound itself whose type is a sort of a universe left to
+\ elaboration (implicit.fs's cv-left?): Lean bound it {α : ?T}, ?T a type
+\ metavariable elaboration assigns (TermElabM.lean:2000-2003), written
+\ `_`. A hidden one (the type Lean gave an auto-bound name,
+\ addAutoBoundImplicits) and a `variable`'s binder (Lean elaborates it
+\ from the variable's own text, which the library does not keep) are
+\ written as stored, where such a universe stops.
+: cvs-max? ( l -- flag ) cvs-ltag dup tag-level-max = swap tag-level-imax = or ;
+: cvs-left-level? ( l -- flag ) \ a universe in it left to elaboration
+  cvs-succs drop dup cvs-ltag tag-level-param = if cvs-declared? 0= exit then
+  dup cvs-max? 0= if drop false exit then
+  dup lfc-tier level-a@ recurse swap lfc-tier level-b@ recurse or ;
+: cvs-left-sort? ( t -- flag )
+  dup lfc-tag tag-sort = if lfc-tier expr-a@ cvs-left-level? else drop false then ;
+: cvs-as-stored? ( -- flag ) \ hidden, or a `variable`'s
+  cvs cvs-called 2@ dup 0= if 2drop true else parse-variables text-among? then ;
+: cvs-hole? ( t -- flag ) cvs-as-stored? 0= swap cvs-left-sort? and ; \ its name first
+: cvs-binder-of ( t -- ) dup cvs-hole? if drop s" _" cv-word else cvs-written then ;
 :noname ( c-addr u i base -- )
-  over + 1- cvs cvs-top ! cvs-decl drop cvs-pi-of drop
-  lfc-tier expr-a@ dup lfc-tier expr-data@ data-depth cvs-deepest > if cvs-cannot then
-  0 cvs-term ;
+  over + 1- cvs cvs-top ! cvs-decl drop 2dup cvs-binder 2drop cvs cvs-called 2!
+  cvs-pi-of drop lfc-tier expr-a@ cvs-binder-of ;
 is cv-binder-type
 
 \ ---- Field k of the structure t: the projection record whose index is k

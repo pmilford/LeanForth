@@ -98,8 +98,8 @@ reason = "converter 1d, review M1: the file's universe names in scope come first
 [[fault]]
 id = "fconv-universe-outlives-section"
 file = "src/syntax/module.fs"
-old = '''  md-open-marks slab-2pop md-univ-texts slab-cut md-open-texts slab-cut ;'''
-new = '''  md-open-marks slab-2pop drop md-open-texts slab-cut ;'''
+old = '''  md-open-marks slab-2pop md-univ-texts slab-cut md-open-texts slab-cut'''
+new = '''  md-open-marks slab-2pop drop md-open-texts slab-cut'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1d, review M1: a section's universe names end with the section"
 

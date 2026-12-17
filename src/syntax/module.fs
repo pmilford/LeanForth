@@ -14,7 +14,15 @@
 \ c-addr u -- flag ), whether a name is a namespace, by which each open's
 \ namespace is resolved as Lean resolves it (below, md-resolve), with
 \ parse-namespace ( -- c-addr u ), the current namespace, parse-universes
-\ ( -- addr n ), the `universe` names in scope, parse-opens ( -- addr n ),
+\ ( -- addr n ), the `universe` names in scope, parse-variables ( -- addr
+\ n ), the names `variable` binders bind in scope (Lean's varDecls; an
+\ instance binder's not), parse-scope-why ( -- why | 0 ), why no theorem
+\ in scope converts, a counted string: a command in scope sets an
+\ attribute for the scope alone (`attribute [local simp] a`, `attribute
+\ [-simp] a`, `local instance`, `@[scoped simp] theorem`: Lean's attrKind
+\ local or scoped and eraseAttr, scoped entries that the scope's end
+\ drops), or an open in scope failed (Lean's unknown or ambiguous
+\ namespace, an error: Lean rejects the file), parse-opens ( -- addr n ),
 \ the opens in scope as n pairs (two cells each), and parse-opens-each (
 \ i*x xt -- i*x ), xt ( i*x a-addr -- i*x ) on each, during the call: per open declaration
 \ (Lean's OpenDecl, Elab/Open.lean), a pair (kind m) then m texts (c-addr u,
@@ -41,6 +49,7 @@ require ../lib/outcome.fs
 require ../lib/walk.fs
 require ../lib/json-write.fs
 require ../lib/text-run.fs
+require ../lib/texts.fs
 require ./stx.fs
 require ./grammar.fs
 require ./state.fs
@@ -58,7 +67,10 @@ begin-structure /md
   field: md-spaces-xt   \ xt ( c-addr u -- flag ): a namespace? or 0 (parse-each-in)
   field: md-open-from   \ the open command's first text in md-open-texts
   field: md-open-failed \ true: the open command fails
-  field: md-sought-a   field: md-sought-u   \ the namespace X an open names, resolved
+  \ The X md-resolve resolves (address and length), the argument of the
+  \ steps parse-opens-each runs for it, which get only the open.
+  2 cells +field md-sought
+  field: md-scope-why   \ why no theorem in scope converts (counted), or 0
 end-structure
 /md context-record: md
 4096 constant md-names-most
@@ -69,6 +81,8 @@ end-structure
 2 cells context-slab: md-open-texts  \ the opens: per open, (kind m) and its m texts
 2 cells context-slab: md-univ-texts  \ the `universe` names in scope, in their order
 2 cells context-slab: md-open-marks  \ per scope: md-open-texts', md-univ-texts' counts
+2 cells context-slab: md-var-texts   \ the names `variable` binds in scope, in their order
+2 cells context-slab: md-var-marks   \ per scope: md-var-texts' count, md-scope-why
 64 context-walk2: md-walker        \ a tree, each node with its depth
 0 0 jw-size context-record: md-jw  \ atoms and identifiers as Lean's Json strings
 
@@ -116,10 +130,12 @@ end-structure
 : md-activate ( c-addr u -- ) gr-name if gr-scope-open ?stop then ;
 : md-open-scope ( -- )
   gr-scope-mark md-ns slab-count md-scopes slab-2push ?stop md-open-texts slab-count
-  md-univ-texts slab-count md-open-marks slab-2push ?stop ;
+  md-univ-texts slab-count md-open-marks slab-2push ?stop
+  md-var-texts slab-count md md-scope-why @ md-var-marks slab-2push ?stop ;
 : md-close-scope ( -- )
   md-scopes slab-2pop md-ns slab-cut gr-scope-cut ?stop
-  md-open-marks slab-2pop md-univ-texts slab-cut md-open-texts slab-cut ;
+  md-open-marks slab-2pop md-univ-texts slab-cut md-open-texts slab-cut
+  md-var-marks slab-2pop md md-scope-why ! md-var-texts slab-cut ;
 : md-append ( c-addr u -- )
   dup md-ns slab-claim ok-then? if md-ns slab-at swap move else nip nip ps-stop! then ;
 : md-part ( c-addr u -- )
@@ -169,9 +185,9 @@ end-structure
 : md-kept ( u -- c-addr u ) md-names slab-top swap dup md-names slab-commit ;
 : md-copy ( c-addr u -- c-addr' u' ) \ kept in md-names; 0 0 when it is full
   dup md-fits? if tuck md-names slab-top swap move md-kept else 2drop 0 0 then ;
-: md-sought@ ( -- c-addr u ) md md-sought-a @ md md-sought-u @ ;
-: md-sought-to ( addr -- ) md md-sought-a @ swap md md-sought-u @ move ;
-: md-dotted-u ( o-u -- u ) md md-sought-u @ + 1+ ;
+: md-sought@ ( -- c-addr u ) md md-sought 2@ ;
+: md-sought-to ( addr -- ) md-sought@ drop swap md-sought@ nip move ;
+: md-dotted-u ( o-u -- u ) md-sought@ nip + 1+ ;
 : md-dot-at ( o-u -- addr ) md-names slab-top + [char] . over c! 1+ ;
 : md-dotted-at ( o-addr o-u -- c-addr u ) \ O.X written at md-names' top
   tuck md-names slab-top swap move dup md-dot-at md-sought-to md-dotted-u
@@ -180,8 +196,7 @@ end-structure
   dup md-dotted-u md-fits? if md-dotted-at else 2drop 0 0 then ;
 : md-found+ ( c-addr u -- ) md-found slab-2push ?stop ;
 : md-found-at ( i -- c-addr u ) md-found slab-at 2@ ;
-: md-found-each ( xt -- ) \ xt ( c-addr u -- ) on each namespace found
-  dup 1+ swap ?do md-found slab-count 0 ?do i md-found-at j execute loop loop ;
+: md-founds ( -- a-addr n ) md-found slab-data ; \ the namespaces found, for pairs-each
 : md-part-end? ( u -- flag ) \ md-ns's text from u on: empty, or a "." first
   md-ns slab-data drop over + swap md-ns slab-count swap - rn-part-end? ;
 : md-around? ( c-addr u -- flag ) \ the current namespace or one around it
@@ -199,7 +214,7 @@ end-structure
   dup md-plain? 0= if drop exit then dup md-hides? if drop exit then
   2 cells + md-opened-in ;
 : md-resolve ( x-addr x-u -- n )
-  2dup md md-sought-u ! md md-sought-a ! md-ns slab-data ['] md-space? rn-namespace
+  2dup md md-sought 2! md-ns slab-data ['] md-space? rn-namespace
   if md-copy md-found+ then ['] md-plain-hit parse-opens-each md-found slab-count ;
 : md-written ( ident -- n ) \ X as written, unless the data cannot tell which Lean finds
   dup md-name md-unresolved? if 2drop c" an open the syntax data cannot resolve" md-stop 0
@@ -208,11 +223,14 @@ end-structure
   0 md-found slab-cut md md-spaces-xt @
   if dup md-name md-quoted? 0= if md-name md-resolve exit then then md-written ;
 : md-fail ( -- ) true md md-open-failed ! ;
+: md-scope-stop ( why -- ) \ the first reason in scope stays
+  md md-scope-why @ if drop else md md-scope-why ! then ;
 : md-unique? ( ident -- flag ) \ one namespace (md-found's first); else the open fails
   md-spaces-of 1 = dup 0= if md-fail then ;
 : md-plain-open ( c-addr u -- ) md-plain 1 md-keep 2dup md-keep md-activate ;
 : md-open-ns ( ident -- ) \ open X: each namespace it names
-  md-spaces-of if ['] md-plain-open md-found-each true md md-opened ! else md-fail then ;
+  md-spaces-of if md-founds ['] md-plain-open pairs-each true md md-opened !
+  else md-fail then ;
 
 : md-args-each ( stx xt -- ) \ xt ( stx' -- ) on each argument of stx
   over stx-args# 0 ?do over i stx-arg over execute loop 2drop ;
@@ -240,7 +258,7 @@ end-structure
 \ open scoped X: the scoped syntax of each namespace X names, no open
 \ kept (Lean's elabOpenDecl adds no OpenDecl for it).
 : md-scoped-one ( ident -- )
-  md-spaces-of if ['] md-activate md-found-each else md-fail then ;
+  md-spaces-of if md-founds ['] md-activate pairs-each else md-fail then ;
 : md-open-scoped ( decl -- ) 1 stx-arg ['] md-scoped-one md-args-each ;
 \ open X hiding a b: the one namespace X names (resolved before it is
 \ kept), then the names it hides.
@@ -260,8 +278,11 @@ create md-opens
   ' sk-open-simple , ' md-open-simple , ' sk-open-scoped , ' md-open-scoped ,
   ' sk-open-hiding , ' md-open-hiding , ' sk-open-only , ' md-open-only ,
   ' sk-open-renaming , ' md-open-renaming , 0 ,
-: md-open-cut ( -- ) \ a failed open's texts
-  md md-open-failed @ if md md-open-from @ md-open-texts slab-cut then ;
+\ A failed open (Lean's error: the file does not compile) keeps none of
+\ its texts, and the theorems in scope after it stop.
+: md-open-cut ( -- )
+  md md-open-failed @ 0= if exit then md md-open-from @ md-open-texts slab-cut
+  c" an open Lean refuses (no namespace, or several where it takes one)" md-scope-stop ;
 : md-open ( cmd -- ) \ an open that fails keeps none
   md-open-texts slab-count md md-open-from ! false md md-open-failed !
   1 stx-arg md-opens md-dispatch md-open-cut ;
@@ -269,11 +290,45 @@ create md-opens
 \ scope levelNames, which sortDeclLevelParams puts first).
 : md-univ+ ( ident -- ) md-name md-univ-texts slab-2push ?stop ;
 : md-universe ( cmd -- ) 1 stx-arg ['] md-univ+ md-args-each ;
-: md-universe-kind ( -- kind ) \ the command's kind, -2 when the grammar has none
-  s" Lean.Parser.Command.universe" gr-name 0= if -2 then ;
+: md-kind-of ( c-addr u -- kind ) gr-name 0= if -2 then ; \ -2: the grammar has none
+: md-universe-kind ( -- kind ) s" Lean.Parser.Command.universe" md-kind-of ;
+: md-kind? ( stx c-addr u -- flag ) \ stx is a node of the kind so named
+  gr-name if swap stx-kind = else drop false then ;
+: md-among? ( stx table -- flag ) ['] md-kind? swap texts-find 0<> ;
+\ Whether xt's walk of stx answered unsupported, its sign of a hit (the
+\ walk's full stops the parse).
+: md-found? ( stx xt -- flag )
+  md-walk dup outcome-unsupported = if drop true else ?stop false then ;
+\ `variable {α β : Type u} (n : Nat) [C α]`: the names of its binders
+\ but an instance binder's, in scope until the scope's `end`.
+texts-begin texts+ Lean.Parser.Term.explicitBinder Lean.Parser.Term.implicitBinder
+texts+ Lean.Parser.Term.strictImplicitBinder
+texts-end constant md-var-binders
+: md-var+ ( stx -- ) \ an identifier (a hole binds none)
+  dup stx-kind stx-ident = if md-name md-var-texts slab-2push ?stop else drop then ;
+: md-var-group ( binder -- )
+  dup md-var-binders md-among? if 1 stx-arg ['] md-var+ md-args-each else drop then ;
+: md-variable ( cmd -- ) 1 stx-arg ['] md-var-group md-args-each ;
+: md-variable-kind ( -- kind ) s" Lean.Parser.Command.variable" md-kind-of ;
+\ An attribute set for the scope alone: an `attribute` command's, a
+\ declaration's modifiers' and an instance's own attrKind (`local
+\ instance`), each a local, a scoped or an erased one.
+texts-begin texts+ Lean.Parser.Term.local Lean.Parser.Term.scoped
+texts+ Lean.Parser.Command.eraseAttr
+texts-end constant md-local-kinds
+: md-local-node ( stx depth -- outcome )
+  drop md-local-kinds md-among? unsupported-if ;
+: md-local+ ( stx -- ) ['] md-local-node md-found?
+  if c" an attribute set for the scope alone (attribute [local ..])" md-scope-stop then ;
+: md-attribute-kind ( -- kind ) s" Lean.Parser.Command.attribute" md-kind-of ;
+: md-instance? ( stx -- flag ) s" Lean.Parser.Command.instance" md-kind? ;
+: md-declaration ( cmd -- ) \ its modifiers, an instance's attrKind
+  dup 0 stx-arg md-local+ 1 stx-arg dup md-instance? if 0 stx-arg md-local+ else drop
+  then ;
 create md-scopers  ' sk-open , ' md-open , ' sk-namespace , ' md-namespace ,
   ' sk-section , ' md-section , ' sk-end , ' md-end ,
-  ' md-universe-kind , ' md-universe , 0 ,
+  ' md-universe-kind , ' md-universe , ' md-variable-kind , ' md-variable ,
+  ' md-attribute-kind , ' md-local+ , ' sk-declaration , ' md-declaration , 0 ,
 \ Lean's withOpen and withOpenDecl: after `open X in` (the command
 \ Command.in, the term Term.open, the tactic Tactic.open) the rest is
 \ parsed with the scoped syntax of the namespaces X resolves to active,
@@ -291,9 +346,8 @@ create md-scopers  ' sk-open , ' md-open , ' sk-namespace , ' md-namespace ,
   dup stx-kind sk-in = if 0 stx-get dup stx-kind sk-open = 0= if drop 0 exit then
   else dup md-opener? 0= if drop 0 exit then then 1 stx-get ;
 : md-open-in ( stx depth -- outcome ) \ a walk's step: unsupported at such an open
-  drop md-decl-of md-decl-scoped? if outcome-unsupported else outcome-ok then ;
-: md-open-in? ( stx -- flag ) \ (the walk's full stops the parse)
-  ['] md-open-in md-walk dup outcome-unsupported = if drop true else ?stop false then ;
+  drop md-decl-of md-decl-scoped? unsupported-if ;
+: md-open-in? ( stx -- flag ) ['] md-open-in md-found? ;
 
 \ ---- Lean's parseCommand: whitespace, then the command category with the
 \ position saved; after an error, the first message kept (where the parse
@@ -358,10 +412,12 @@ create md-scopers  ' sk-open , ' md-open , ' sk-namespace , ' md-namespace ,
 : md-opens-reset ( -- ) \ no open, no namespace found, opens as written
   0 md-open-texts slab-cut 0 md-open-marks slab-cut 0 md-found slab-cut
   0 md-names slab-cut md-names-ready 0 md md-spaces-xt ! ;
+: md-scopes-reset ( -- ) \ no scope, namespace, universe, variable or reason
+  0 md-scopes slab-cut 0 md-ns slab-cut 0 md-univ-texts slab-cut
+  0 md-var-texts slab-cut 0 md-var-marks slab-cut 0 md md-scope-why ! ;
 : md-reset ( all? -- )
   md md-all ! 0 md md-errors ! false md md-recovering ! 0 md md-why ! false md md-opened !
-  0 md-scopes slab-cut 0 md-ns slab-cut 0 md-univ-texts slab-cut md-opens-reset
-  0 gr-scope-cut ?stop ['] md-command md md-each !
+  md-scopes-reset md-opens-reset 0 gr-scope-cut ?stop ['] md-command md md-each !
   0 0 md-jw jw-init drop true md-jw jw-lean ! ;
 : md-outcome ( -- outcome )
   md md-msgs @ if md-error-line then ps ps-stop @ ?dup if md-stopped exit then
@@ -376,6 +432,8 @@ create md-scopers  ' sk-open , ' md-open , ' sk-namespace , ' md-namespace ,
 : parse-namespace ( -- c-addr u ) md-ns slab-data ;
 : parse-opens ( -- addr n ) md-open-texts slab-data ;
 : parse-universes ( -- addr n ) md-univ-texts slab-data ;
+: parse-variables ( -- addr n ) md-var-texts slab-data ;
+: parse-scope-why ( -- why | 0 ) md md-scope-why @ ;
 : parse-errors ( -- n ) md md-errors @ ;
 : parse-stop ( -- outcome ) ps ps-stop @ ;
 

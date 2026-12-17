@@ -153,15 +153,23 @@ end-structure
 : cvl-const ( e -- e' )
   lfc-tier expr-a@ dup cvw cvw-base @ = if 1 cvl-answer exit then
   lfc-decl if cvl-unfold else 0 cvl-no then ;
-: cvl-plain? ( tag -- flag ) \ a sort, a Pi, a literal: nothing to unfold
-  dup tag-sort = over tag-pi tag-let within or swap tag-nat tag-let-body within or ;
-: cvl-other ( e tag -- e' ) cvl-plain? if cvl-no else cvl-unsure then ;
-: cvl-binding ( e tag -- e' )
-  dup tag-lam tag-pi within if drop cvl-lam else cvl-other then ;
-: cvl-step ( e -- e' ) \ by its tag (core/compact-exprs.fs)
-  dup lfc-tag dup tag-app = if drop cvl-arg+ exit then
-  dup tag-const = if drop cvl-const exit then
-  dup tag-bvar = if drop cvl-bvar exit then cvl-binding ;
+\ The step of each tag (core/compact-exprs.fs: 1 bvar .. 20 mdata), a
+\ table laid down at load and only read: a sort, a Pi (9 .. 12) and a
+\ literal (16, 17) have nothing to unfold; whnfCore may see a let (13,
+\ 14, 18), a projection (15), an fvar or mdata otherwise than this walk.
+align here
+  ' cvl-bvar , ' cvl-no , ' cvl-const , ' cvl-arg+ ,
+  ' cvl-lam , ' cvl-lam , ' cvl-lam , ' cvl-lam ,
+  ' cvl-no , ' cvl-no , ' cvl-no , ' cvl-no ,
+  ' cvl-unsure , ' cvl-unsure , ' cvl-unsure , ' cvl-no , ' cvl-no , ' cvl-unsure ,
+  ' cvl-unsure , ' cvl-unsure ,
+dup here swap - cell / tag-mdata = tag-bvar 1 = and tag-pi 9 = and
+tag-nat 16 = and tag-let-body 18 = and 0=
+[if] .( leanforth-convert.fs: one step per tag, in order) cr abort [then]
+constant cvl-steps
+: cvl-step-of ( tag -- xt ) \ another tag than the table's: unsure
+  1- dup tag-mdata u< if cells cvl-steps + @ else drop ['] cvl-unsure then ;
+: cvl-step ( e -- e' ) dup lfc-tag cvl-step-of execute ;
 : cvl-walked ( -- r ) cvw cvw-answer @ dup 2 = if drop -1 then ;
 : cvl-matches ( n e -- r ) \ typeMatchesBaseName of the type e for n
   swap cvw cvw-base ! 0 cvw cvw-env ! 2 cvw cvw-answer ! 0 cvl-envs slab-cut

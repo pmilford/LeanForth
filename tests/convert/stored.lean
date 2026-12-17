@@ -9,7 +9,13 @@ and level form it writes (lv), arrows, a local and a constant applied
 cannot write and refuses (z0 a level built on 0, dep a dependent arrow,
 ib an implicit inner binder, lm a lambda, wc a constant applied to fewer
 arguments than its binders, lh a let, hb a lambda applied, built by
-meta code since the elaborator reduces it, deep a type nested past 64).
+meta code since the elaborator reduces it, deep a type nested past 64);
+au has two universes Lean leaves to elaboration (the auto-bound α and
+β, named u_1 and u_2 after their max was ordered while they were still
+metavariables), av one of them from a section variable, ah two hidden
+ones (the types Lean gave a and b), am an auto-bound α of Sort (max 1
+u_2 u_3), and a1 a theorem of one such universe, which no order can
+change (converter batch 1g).
 lean4export writes one node for expressions equal up to binder names
 (Expr.eqv), so the theorems end in lv's {ζ : Prop} (h : ζ) : ζ, whose names
 they share; mg shows the converter refusing a text whose names a shared
@@ -18,7 +24,7 @@ with the pinned toolchain's lean and leanexport, as scripts/export.sh
 does:
   lean -o Stored.olean stored.lean   (as module Stored)
   LEAN_PATH=.:<toolchain>/lib/lean leanexport Stored -- C G lv z0 ar hy mg dep ib lm wc lh hb \
-    deep > stored.ndjson
+    deep au av ah am a1 > stored.ndjson
   python3 scripts/export_manifest.py stored.ndjson
 -/
 import Lean
@@ -54,3 +60,11 @@ theorem deep {ζ : Prop} {d : C (C (C (C (C (C (C (C (C (C (C (C (C (C (C (C (C 
   (C (C (C (C (C (C (C (C (C (C (C (C (C (C (C (C (C (C (C (C
   ζ)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))}
   (h : ζ) : ζ := h
+theorem au (x : PSum α β) : x = x := rfl
+section
+variable {α : Sort _}
+theorem av (x : PSum α β) : x = x := rfl
+end
+theorem ah (h : a = a) (k : b = b) : True := trivial
+theorem am (h : α = PSum β γ) : True := trivial
+theorem a1 (x : Option α) : x = x := rfl

@@ -124,6 +124,15 @@ T{ nat nat 300 k-apps s" LT.lt" matches -> -1 }T
 T{ s" Nat" type-of s" Nat" matches s" Nat.succ_le_succ" type-of s" Nat" matches -> 0 0 }T
 T{ 0 lfc-tier expr-nat throw s" Nat" matches nat lfc-tier expr-mdata throw s" Nat" matches
    -> 0 -1 }T
+\ The step table's bounds (review of batch 1f M1): a let, dependent or
+\ not, is unsure (whnfCore's zeta may reach the head); a Pi and a string
+\ literal match nothing; a tag outside the table is unsure.
+: k-let ( nondep? -- e ) 0 swap let-head nat nat nat lfc-tier expr-let throw ;
+T{ false k-let s" Nat" matches true k-let s" Nat" matches -> -1 -1 }T
+T{ 0 0 pi-head nat nat lfc-tier expr-make throw s" Nat" matches
+   0 lfc-tier expr-str throw s" Nat" matches -> 0 0 }T
+T{ 0 cvl-step-of 21 cvl-step-of 13 cvl-step-of -> ' cvl-unsure ' cvl-unsure ' cvl-unsure }T
+T{ 16 cvl-step-of 2 cvl-step-of 9 cvl-step-of 12 cvl-step-of -> ' cvl-no ' cvl-no ' cvl-no ' cvl-no }T
 \ A refused claim stops the theorem, as the memory running out.
 : walk-why ( e c-addr u -- code c-addr' u' ) ['] matches catch >r 2drop drop r> cv cv-why @ count ;
 : slab-limit! ( j slab -- ) dup slab-unit -rot dup slab-free slab-init throw ;
@@ -228,6 +237,21 @@ T{ s" theorem wc (h : ζ) : ζ := by exact h" refused -> true }T
 T{ s" theorem deep (h : ζ) : ζ := by exact h" refused -> true }T
 T{ s" theorem lh (h : ζ) : ζ := by exact h" refused -> true }T
 T{ s" theorem hb (h : ζ) : ζ := by exact h" refused -> true }T
+\ Universes Lean left to elaboration (converter batch 1g): au's auto-bound
+\ α and β are written `_`, their universes not declared, so the front
+\ end makes them metavariables in Lean's order, also of a max (am's α,
+\ Sort (max 1 u_2 u_3)); a section variable's (av) and a hidden binder's
+\ (ah, Sort u_1 and Sort u_2) stop; one alone is declared (a1).
+T{ s" theorem au (x : PSum α β) : x = x := by rfl" stored-to -> 0 }T
+T{ written s\" theorem au\n  _ implicit: α\n  _ implicit: β\n  ' α ' β PSum explicit: x\n  x x =\n:= by\n  by-rfl\nend au\n" t=
+   -> true }T
+: left ( c-addr u -- flag ) stored-to 2 = s" a universe Lean leaves to elaboration" has and ;
+T{ s" variable {α : Sort _} theorem av (x : PSum α β) : x = x := by rfl" left -> true }T
+T{ s" theorem ah (h : a = a) (k : b = b) : True := by trivial" left -> true }T
+T{ s" theorem am (h : α = PSum β γ) : True := by trivial" stored-to
+   s\" _ implicit: α\n  _ implicit: β\n  _ implicit: γ\n  ' α ' β ' γ PSum = explicit: h\n" has -> 0 true }T
+T{ s" theorem a1 (x : Option α) : x = x := by rfl" stored-to
+   s\" theorem a1\n  universe u_1\n  u_1 Type implicit: α\n" has -> 0 true }T
 \ Lean's binder kinds from the elaboration data, not the export's (BK.expl
 \ takes n explicitly; its export's node, shared with BK.impl, says {n}).
 : bk-to ( c-addr u elab? -- code ) \ with the elaboration data when elab? is true

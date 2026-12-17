@@ -284,10 +284,16 @@ T{ s" namespace Foo open Sub theorem t : In.y = In.y := by rfl end Foo" why
    s" not converted: Foo.t: a name that is no local and no constant (identifier In.y) at 1:35" t= -> true }T
 T{ s" open Foo open Sub theorem t : In.y = In.y := by rfl" spaced-conv
    s" theorem t Foo.Sub.In.y Foo.Sub.In.y = := by by-rfl end t" t= -> true }T
+\ A failed open is Lean's error, the file rejected: each theorem in its
+\ scope stops (review of batch 1f, L2), the first reason kept.
 T{ s" open Foo Nope theorem t : Sub.x = Sub.x := by rfl" spaced
-   s" not converted: t: a name that is no local and no constant (identifier Sub.x) at 1:26" t= -> true }T
+   s" not converted: t: an open Lean refuses (no namespace, or several where it takes one) (Lean.Parser.Command.declaration) at 1:14" t= -> true }T
 T{ s" open Foo Baz open Sub renaming x → z theorem t : z = z := by rfl" spaced
-   s" not converted: t: a name that is no local and no constant (identifier z) at 1:49" t= -> true }T
+   s" not converted: t: an open Lean refuses (no namespace, or several where it takes one) (Lean.Parser.Command.declaration) at 1:37" t= -> true }T
+T{ s" section open Nope end theorem t : Foo.bar = bar := by rfl" spaced-conv
+   s" theorem t Foo.bar bar = := by by-rfl end t" t= -> true }T
+T{ s" open Nope attribute [local simp] Foo.bar theorem t : 0 = 0 := by rfl" spaced
+   s" not converted: t: an open Lean refuses (no namespace, or several where it takes one) (Lean.Parser.Command.declaration) at 1:41" t= -> true }T
 T{ s" open Foo Baz open Sub (x) theorem t : x = x := by rfl" spaced
    s" not converted: t: a name with several meanings (identifier x) at 1:38" t= -> true }T
 T{ s" open Foo open Sub renaming x → z theorem t : z = z := by rfl" spaced-conv
@@ -295,9 +301,9 @@ T{ s" open Foo open Sub renaming x → z theorem t : z = z := by rfl" spaced-con
 \ An open of names (`open X (a)`) opens no namespace for a later open
 \ (Lean's resolveNamespaceUsingOpenDecls takes the simple ones only).
 T{ s" open Foo (only) open Sub theorem t : only = In.y := by rfl" spaced
-   s" not converted: t: a name that is no local and no constant (identifier In.y) at 1:44" t= -> true }T
+   s" not converted: t: an open Lean refuses (no namespace, or several where it takes one) (Lean.Parser.Command.declaration) at 1:25" t= -> true }T
 T{ s" open Nope (only) theorem t : only = 0 := by rfl" spaced
-   s" not converted: t: a name that is no local and no constant (identifier only) at 1:29" t= -> true }T
+   s" not converted: t: an open Lean refuses (no namespace, or several where it takes one) (Lean.Parser.Command.declaration) at 1:17" t= -> true }T
 T{ s" open scoped Foo theorem t : Foo.bar = bar := by rfl" conv
    s" theorem t Foo.bar bar = := by by-rfl end t" t= -> true }T
 \ An open ends with its section, its names with it.
@@ -321,6 +327,48 @@ T{ s" set_option linter.all false in set_option doc.verso true in /-- d -/ publi
 T{ s" namespace Foo @[simp, local grind =] theorem bar : 1 = 1 := by rfl end Foo" go sunk sunk# @
    s\" namespace Foo\n\\ Lean's attributes, not written: simp grind\ntheorem bar\n  1 1 =\n:= by\n  by-rfl\nend bar\nend Foo\n" t=
    -> outcome-ok true }T
+\ An attribute a scope sets for itself (attribute [local ..], [-..],
+\ local instance, a theorem's own @[local ..] or @[scoped ..]) stops
+\ each later theorem in that scope (Lean elaborates them with it; Init/
+\ Grind/Ring/Basic.lean:151's local instance, converter batch 1g); the
+\ theorem that sets one, a global attribute and a scope ended do not.
+T{ s" attribute [local simp] Foo.bar theorem t : Foo.bar = bar := by rfl" why
+   s" not converted: t: an attribute set for the scope alone (attribute [local ..]) (Lean.Parser.Command.declaration) at 1:31" t= -> true }T
+T{ s" attribute [simp] Foo.bar theorem t : Foo.bar = bar := by rfl" conv
+   s" theorem t Foo.bar bar = := by by-rfl end t" t= -> true }T
+T{ s" section attribute [-simp] Foo.bar end theorem t : Foo.bar = bar := by rfl" conv
+   s" theorem t Foo.bar bar = := by by-rfl end t" t= -> true }T
+T{ s" namespace Foo @[scoped simp] theorem bar : 1 = 1 := by rfl theorem u : 0 = 0 := by rfl end Foo" go
+   drop told told# @ s" not converted: Foo.u: an attribute set for the scope alone (attribute [local ..]) (Lean.Parser.Command.declaration) at 1:59" t= sunk# @ 0> -> true true }T
+T{ s" local instance : Foo.bar := 0 theorem t : Foo.bar = bar := by rfl" why
+   s" not converted: instance: an instance declaration (Lean.Parser.Command.declaration) at 1:0not converted: t: an attribute set for the scope alone (attribute [local ..]) (Lean.Parser.Command.declaration) at 1:30" t= -> true }T
+\ What syntax/module.fs keeps for them at the text's last command: the
+\ names `variable` binds in scope (parse-variables; not an instance
+\ binder's), a reason in scope (parse-scope-why, shown as !).
+create scope-out 256 chars allot  variable scope-out#
+: scope-out+ ( c-addr u -- ) tuck scope-out scope-out# @ + swap move scope-out# +! ;
+: var-shown ( c-addr u -- ) scope-out+ s" ;" scope-out+ ;
+: scope-shown ( stx -- )
+  drop 0 scope-out# ! parse-variables ['] var-shown pairs-each parse-scope-why if s" !" scope-out+ then ;
+: in-scope ( c-addr u -- c-addr' u' ) ['] scope-shown 0 parse-each-in drop scope-out scope-out# @ ;
+T{ s" variable (a b : Nat) {c : Nat} ⦃d : Nat⦄ [Inhabited Nat] #check a" in-scope s" a;b;c;d;" t=
+   -> true }T
+T{ s" section variable (a : Nat) end variable {b : Nat} #check b" in-scope s" b;" t= -> true }T
+T{ s" variable (_ : Nat) (a : Nat) #check a" in-scope s" a;" t= -> true }T
+T{ s" section attribute [local simp] Foo.bar #check 0" in-scope s" !" t= -> true }T
+T{ s" section attribute [local simp] Foo.bar end variable (a : Nat) #check 0" in-scope s" a;" t=
+   -> true }T
+T{ s" @[local simp] theorem t : 1 = 1 := by rfl #check 0" in-scope s" !" t= -> true }T
+T{ s" scoped instance : Inhabited Nat := ⟨0⟩ #check 0" in-scope s" !" t= -> true }T
+T{ s" attribute [-simp] Foo.bar #check 0" in-scope s" !" t= -> true }T
+T{ s" @[simp] theorem t : 1 = 1 := by rfl instance : Inhabited Nat := ⟨0⟩ #check 0" in-scope s" " t=
+   -> true }T
+\ A stored universe Lean left to elaboration (implicit.fs's cv-left?):
+\ levelMVarToParam's u_ and digits, named by no `universe` in scope and
+\ not by the text (cv-univs).
+T{ s" universe u_1 #check 0" in-scope 2drop s" u_1" cv-left? s" u_2" cv-left? -> false true }T
+T{ s" u" cv-left? s" u_" cv-left? s" u_x" cv-left? s" v_1" cv-left? -> false false false false }T
+T{ s" u_2" cv-univs slab-2push s" u_2" cv-left? 0 cv-univs slab-cut -> outcome-ok false }T
 \ --decl: that theorem alone, by its full name.
 T{ s" Foo.u" cv cv-decl 2! s" namespace Foo theorem t : 0 = 0 := by rfl theorem u : 0 = 0 := by rfl end Foo"
    0 sunk# ! convert-text convert-counts -> outcome-ok 1 0 1 }T

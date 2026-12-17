@@ -752,7 +752,7 @@ wc-smatch-kind 1+ constant wc-srec-kind
   repeat drop false outcome-ok ;
 : wc-smart-ok ( e1 -- e1 outcome )
   dup lf-whnf-args-marked? ok-then? 0= if exit then
-  if outcome-unsupported else outcome-ok then ;
+  unsupported-if ;
 : wc-smart ( e e1 -- e' flag outcome )
   dup wc-smart-m 0= if drop outcome-unsupported wc-drop-fail exit then drop
   wc-smart-ok dup ok? 0= if wc-2drop-fail exit then drop
@@ -1032,7 +1032,7 @@ constant wc-resumers
 : gs-if ( a flag xt -- found outcome ) swap if execute exit then 2drop gs-on ;
 \ Unsupported when the flag is true, else none here.
 : gs-refuse-if ( flag -- false outcome )
-  false swap if outcome-unsupported else outcome-ok then ;
+  false swap unsupported-if ;
 \ Argument k's whnf, or none for a shorter application (k -1: no place).
 : gs-whnf-at ( k -- flag outcome )
   dup wc-args slab-count u< if wc-args lf-meta-arg gs-whnf else drop gs-on then ;

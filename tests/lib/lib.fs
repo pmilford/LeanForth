@@ -493,6 +493,9 @@ T{ outcome-ok ok? outcome-unknown ok? -> true false }T
 T{ true flag>outcome false flag>outcome -> outcome-ok outcome-invalid }T
 \ room>outcome: only a true flag is room.
 T{ true room>outcome false room>outcome 1 room>outcome -> outcome-ok outcome-full 6 }T
+\ unsupported-if: any true flag is unsupported, false ok.
+T{ true unsupported-if false unsupported-if 1 unsupported-if
+   -> outcome-unsupported outcome-ok outcome-unsupported }T
 \ outcome-text: every outcome's name; anything else reads as invalid.
 : named? ( outcome c-addr u -- flag ) rot outcome-text compare 0= ;
 T{ outcome-ok s" ok" named? outcome-invalid s" invalid" named? -> true true }T

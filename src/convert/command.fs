@@ -71,8 +71,13 @@ require ./forms.fs
 : cv-in-namespace ( decl ns-addr ns-u -- )
   2dup c" namespace" cv-ns-line 2>r cv-declaration 2r> c" end" cv-ns-line ;
 : cv-sunk ( c-addr u -- ) cv cv-sink @ execute ;
+\ A theorem in a scope that sets an attribute for itself (Lean's
+\ attribute [local instance] .., attribute [-simp] .., local instance:
+\ what it elaborates with changes, and no LeanForth word sets one) or
+\ after an open Lean refuses stops, for the reason syntax/module.fs gives.
+: cv-scope-plain ( decl -- decl ) parse-scope-why ?dup if over swap cv-stop then ;
 : cv-convert ( in decl -- ) \ in: the X of an `X in` before it that changes it, or 0
-  swap ?dup if c" a command before in" cv-stop then
+  swap ?dup if c" a command before in" cv-stop then cv-scope-plain
   cv-start cv-setup cv-in-namespace cv-line cv-out slab-data cv-sunk 1 cv cv-done +! ;
 : cv-instance ( in decl -- ) \ no LeanForth word declares one
   nip c" an instance declaration" cv-stop ;

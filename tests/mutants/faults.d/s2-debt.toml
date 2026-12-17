@@ -32,7 +32,7 @@ reason = "s2-debt: a class field whose structure is a literal (HAdd.hAdd Nat Nat
 [[fault]]
 id = "fe-smart-marked-args-ignored"
 file = "src/front/whnf.fs"
-old = '''  if outcome-unsupported else outcome-ok then ;'''
+old = '''  unsupported-if ;'''
 new = '''  drop outcome-ok ;'''
 test = "$GFORTH tests/front/whnf.fs"
 reason = "s2-debt: the smart path goes on with a sunfoldMatch marker in e1's arguments, which Lean's go would visit (not ported: unsupported)"
