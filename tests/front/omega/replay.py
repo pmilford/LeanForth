@@ -25,7 +25,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 LEAN_TEXT = ROOT / "tests/front/omega/replay.lean"
 FORTH = ROOT / "tests/front/omega/replay.fs"
-LINE = re.compile(r"^(\S+) (same|stop|differs|type|value)(?: (.*))?$")
+LINE = re.compile(r"^(\S+) (same|stop|differs|missing|type|value)(?: (.*))?$")
 BT_WORD = re.compile(r"\b((?:om|pb|fm|mp|lc|rk|ck|fbc|clo|cast|fin|an|sp|rj|fact|not|split|try)"
                      r"-[\w?!@-]*|lf-unported|lf-reject)\b")
 
@@ -43,7 +43,7 @@ def parse(text):
         if not match:
             continue
         name, kind, rest = match.group(1), match.group(2), match.group(3) or ""
-        if kind in ("same", "stop", "differs"):
+        if kind in ("same", "stop", "differs", "missing"):
             out[name] = (kind, rest)
         elif kind == "type":
             pending[name] = rest
@@ -61,6 +61,8 @@ def reason(detail):
 def judge(lean, forth):
     if forth[0] == "same":   # LeanForth's replay is the helper Lean wrote, node for node
         return "K"
+    if forth[0] == "missing":   # the export has no declaration of that name
+        return "M"
     if forth[0] == "stop":
         return "U"
     if lean[0] != "same":   # Lean's own replay does not give the helper either: the method's
@@ -105,7 +107,8 @@ def main(argv):
         if verdict == "D":
             differ.append(name)
     print(f"omega replay: {len(names)} helpers: K {counts['K']}, U {counts['U']}, "
-          f"D {counts['D']}, L {counts['L']} (Lean's own replay stops)")
+          f"D {counts['D']}, L {counts['L']} (Lean's own replay not the helper either), "
+          f"M {counts['M']} (not in the export)")
     for word, n in reasons.most_common(12):
         print(f"  U {n:5}  {word}")
     for name in differ[:20]:
