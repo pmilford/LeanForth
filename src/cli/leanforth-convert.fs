@@ -44,6 +44,43 @@ is cv-name-kind
 : cvl-alias ( c-addr u d -- ) cvl-protection rn-alias ;
 :noname ( c-addr u -- ) cvl-names? if ['] cvl-alias lf-alias-each else 2drop then ;
 is cv-aliases
+\ Lean's isNamespace for the opens (syntax/module.fs's parse-each-in):
+\ the namespaces the library's constants make (AddDecl.lean:49-66,
+\ registerNamePrefixes): each prefix of a constant's user name (a private
+\ name's after its _private.M.0, privateToUserName), unless its last
+\ part starts with _ or is a number, or the prefix has a number part.
+\ Marked once a library per tier name in cvl-spaces (cli-convert-library
+\ empties it). Not seen: a namespace only `namespace` commands make, and
+\ one only private constants make that is no name of the library itself
+\ (a part of none); an open of it then fails where Lean's does not.
+1 chars context-slab: cvl-spaces
+: cvl-str? ( n -- flag ) lfc-tier name-tag@ tag-name-str = ;
+: cvl-up ( n -- n' ) lfc-tier name-prefix@ ;
+: cvl-root ( n -- n' ) begin dup cvl-up dup while nip repeat drop ;
+: cvl-all-str? ( n -- flag )
+  begin dup while dup cvl-str? 0= if drop false exit then cvl-up repeat drop true ;
+: cvl-private? ( n -- flag ) cvl-root dup cvl-str? if lfc-tier name-text@ s" _private"
+  compare 0= else drop false then ;
+: cvl-part ( prefix n -- n' ) \ n's last part after prefix, in the tier (-1: not there)
+  lfc-tier name-text@ lfc-tier name-seek-str drop ;
+: cvl-user ( n -- n' ) \ the parts after its last number part (-1: not in the tier)
+  dup cvl-str? 0= if drop 0 exit then dup cvl-up recurse dup 0< if nip exit then
+  swap cvl-part ;
+: cvl-internal? ( n -- flag ) \ a last part Lean registers no namespace for
+  dup cvl-str? 0= if drop true exit then lfc-tier name-text@ 1 min s" _" compare 0= ;
+: cvl-mark ( n -- ) begin dup while 1 over cvl-spaces slab-at c! cvl-up repeat drop ;
+: cvl-mark-user ( n -- ) \ the prefixes of n's user name
+  dup cvl-internal? if drop exit then cvl-up dup cvl-private? if cvl-user then
+  dup 0> if dup cvl-all-str? if cvl-mark exit then then drop ;
+: cvl-marked ( -- ) \ once a library; the parse stops when the memory runs out
+  ck-stage stage-by-name slab-count dup cvl-spaces slab-zeroed dup ok?
+  if drop 0 ?do i lfc-decl if drop i cvl-mark-user then loop else ps-stop! drop then ;
+: cvl-space-name ( c-addr u -- n ) \ the name store full: the parse stops
+  ['] cvl-name catch dup cv-throw = if drop 2drop outcome-full ps-stop! -1 exit then
+  throw ;
+: cvl-space? ( c-addr u -- flag )
+  cvl-spaces slab-count 0= if cvl-marked then cvl-space-name
+  dup 0 cvl-spaces slab-count within if cvl-spaces slab-at c@ 0<> else drop false then ;
 : cvl-head ( e -- n ) lfc-head dup lfc-tag tag-const = if lfc-tier expr-a@ else drop -1
   then ;
 : cvl-domain ( e -- n ) lfc-tier expr-a@ cvl-head ;
@@ -111,7 +148,7 @@ is cv-result
   cli-snapshot? 0= if outcome-ok exit then
   cli-layers cli-state opt-snapshot 2@ cli-asked-fuel ck-snapshot-import ;
 : cli-convert-library ( -- outcome )
-  lfc-fresh cli-library-file lfc-env! cli-elab-file lfc-elab-file!
+  0 cvl-spaces slab-cut lfc-fresh cli-library-file lfc-env! cli-elab-file lfc-elab-file!
   cli-convert-snapshot dup ok? if drop cli-checked? lfc-library-ready then ;
 : cli-convert-put ( c-addr u -- ) cli-state run-convert-fid @ write-file throw ;
 : cli-convert-tell ( c-addr u -- ) stderr write-line throw ;
@@ -138,11 +175,13 @@ is cv-result
   outcome-and ;
 : cvl-unwritable ( c-addr u outcome -- code ) \ -o FILE not made: as an input not read
   drop 2drop s" cannot write the text" cvl-malformed ;
+: cli-convert-hooks ( -- ) \ the reports, the namespaces, the one declaration
+  ['] cli-convert-tell cv cv-tell ! ['] cvl-space? cv cv-spaces !
+  cli-state opt-decl 2@ cv cv-decl 2! ;
 : cli-convert-text ( c-addr u -- code )
   2dup utf8-valid? 0= if 2drop s" the Lean file is not UTF-8" cvl-malformed exit then
   cli-convert-sink dup ok? 0= if cvl-unwritable exit then
-  drop ['] cli-convert-tell cv cv-tell ! cli-state opt-decl 2@ cv cv-decl 2!
-  cvl-roomy cli-convert-close cli-converted ;
+  drop cli-convert-hooks cvl-roomy cli-convert-close cli-converted ;
 : cli-convert-file ( -- code )
   0 cli-file text-file-whole dup ok? 0= if nip nip cli-lean-unread exit then
   drop over >r cli-convert-text r> free drop ;

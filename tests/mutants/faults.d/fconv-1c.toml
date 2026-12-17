@@ -71,8 +71,8 @@ reason = "converter 1c: an instance converted to nothing and no message (the sil
 [[fault]]
 id = "fconv-theorems-only"
 file = "src/syntax/module.fs"
-old = ''': parse-each ( c-addr u xt -- outcome ) true md-reset md md-each ! md-run ;'''
-new = ''': parse-each ( c-addr u xt -- outcome ) false md-reset md md-each ! md-run ;'''
+old = '''  true md-reset md md-spaces-xt ! md md-each ! md-run ;'''
+new = '''  false md-reset md md-spaces-xt ! md md-each ! md-run ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1c: parse-each hands over theorems alone, so a theorem after X in and an instance go unreported"
 
@@ -95,8 +95,8 @@ reason = "converter 1c: a symbol's newline kept (only spaces trimmed), so no con
 [[fault]]
 id = "fconv-names-room-kept"
 file = "src/cli/leanforth-convert.fs"
-old = '''  cvl-roomy cli-convert-close cli-converted ;'''
-new = '''  convert-text cli-convert-close cli-converted ;'''
+old = '''  drop cli-convert-hooks cvl-roomy cli-convert-close cli-converted ;'''
+new = '''  drop cli-convert-hooks convert-text cli-convert-close cli-converted ;'''
 test = "$GFORTH tests/convert/library.fs"
 reason = "converter 1c: the names' own setting (64) kept for the run, so after about 60 names a file's lookups find no constant and its theorems are refused for names the library has"
 

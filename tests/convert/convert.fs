@@ -230,6 +230,42 @@ T{ s" open Foo renaming only → o theorem t : only = 0 := by rfl" why
    s" not converted: t: a name that is no local and no constant (identifier only) at 1:39" t= -> true }T
 T{ s" open Foo (zork) theorem t : zork = 0 := by rfl" why
    s" not converted: t: an open naming no constant of its namespace (identifier zork) at 1:28" t= -> true }T
+\ The namespace an open names as Lean's resolveNamespace finds it, with
+\ the library's word for what is a namespace (cv cv-spaces; the command
+\ line sets its own): Sub in namespace Foo is Foo.Sub, Sub after `open
+\ Foo` too; without the word, Sub as written. Two namespaces where Lean
+\ takes one, and one that is none, fail the open whole; `open X (a)`
+\ takes a in each; `open scoped` opens none (Lean adds no OpenDecl).
+texts-begin texts+ Foo Foo.Sub Foo.Sub.In Baz Baz.Sub
+texts-end constant stub-spaces
+2variable sought-space
+: space-hit? ( pair c-addr u -- flag ) rot 2@ compare 0= ;
+: stub-space? ( c-addr u -- flag )
+  sought-space 2! sought-space ['] space-hit? stub-spaces texts-find 0<> ;
+: spaced ( c-addr u -- c-addr' u' ) ['] stub-space? cv cv-spaces ! why 0 cv cv-spaces ! ;
+: spaced-conv ( c-addr u -- c-addr' u' ) ['] stub-space? cv cv-spaces ! conv 0 cv cv-spaces ! ;
+T{ s" namespace Foo open Sub theorem t : In.y = In.y := by rfl end Foo" spaced-conv
+   s" namespace Foo theorem t Foo.Sub.In.y Foo.Sub.In.y = := by by-rfl end t end Foo" t= -> true }T
+T{ s" namespace Foo open Sub theorem t : In.y = In.y := by rfl end Foo" why
+   s" not converted: Foo.t: a name that is no local and no constant (identifier In.y) at 1:35" t= -> true }T
+T{ s" open Foo open Sub theorem t : In.y = In.y := by rfl" spaced-conv
+   s" theorem t Foo.Sub.In.y Foo.Sub.In.y = := by by-rfl end t" t= -> true }T
+T{ s" open Foo Nope theorem t : Sub.x = Sub.x := by rfl" spaced
+   s" not converted: t: a name that is no local and no constant (identifier Sub.x) at 1:26" t= -> true }T
+T{ s" open Foo Baz open Sub renaming x → z theorem t : z = z := by rfl" spaced
+   s" not converted: t: a name that is no local and no constant (identifier z) at 1:49" t= -> true }T
+T{ s" open Foo Baz open Sub (x) theorem t : x = x := by rfl" spaced
+   s" not converted: t: a name with several meanings (identifier x) at 1:38" t= -> true }T
+T{ s" open Foo open Sub renaming x → z theorem t : z = z := by rfl" spaced-conv
+   s" theorem t Foo.Sub.x Foo.Sub.x = := by by-rfl end t" t= -> true }T
+\ An open of names (`open X (a)`) opens no namespace for a later open
+\ (Lean's resolveNamespaceUsingOpenDecls takes the simple ones only).
+T{ s" open Foo (only) open Sub theorem t : only = In.y := by rfl" spaced
+   s" not converted: t: a name that is no local and no constant (identifier In.y) at 1:44" t= -> true }T
+T{ s" open Nope (only) theorem t : only = 0 := by rfl" spaced
+   s" not converted: t: a name that is no local and no constant (identifier only) at 1:29" t= -> true }T
+T{ s" open scoped Foo theorem t : Foo.bar = bar := by rfl" conv
+   s" theorem t Foo.bar bar = := by by-rfl end t" t= -> true }T
 \ An open ends with its section, its names with it.
 T{ s" section open Foo (only) end theorem t : only = 0 := by rfl" why
    s" not converted: t: a name that is no local and no constant (identifier only) at 1:40" t= -> true }T

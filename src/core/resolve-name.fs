@@ -48,6 +48,16 @@
 \   aliases, `s" Nat.succ" 0 0 env rn-resolve` gives Nat.succ and 0,
 \   `s" succ" s" Nat" env ...` rn-short.
 \ rn-env! ( kind-xt opens-xt aliases-xt env -- ) fills a /rn-env record.
+\ rn-namespace ( n-addr n-u p-addr p-u xt -- c-addr u true | false ) is
+\   Lean's resolveNamespaceUsingScope? (ResolveName.lean:220-230): the
+\   namespace N written in namespace P means through the scope, P.N for P
+\   and each namespace around it, innermost first, the first that xt (
+\   c-addr u -- flag ) says is a namespace, else N itself (_root_. taken
+\   off) when it is one; valid until the next call. The opens' namespaces
+\   (resolveNamespaceUsingOpenDecls) are the caller's. The authoring
+\   words' open (author/namespaces.fs) and the parser's (syntax/module.fs)
+\   use it. Example: with Lean.Grind.Semiring a namespace, `s" Semiring"
+\   s" Lean.Grind" xt rn-namespace` gives Lean.Grind.Semiring and true.
 \ rn-rooted? ( c-addr u -- flag ) whether a name starts _root_. and
 \   rn-unrooted ( c-addr u -- c-addr' u' ) the name after that prefix (the
 \   name itself without one).
@@ -74,6 +84,7 @@ begin-structure /rn
   2 cells +field rn-t            \ the name resolved, its _root_. taken off
   2 cells +field rn-o            \ the namespace of the open declaration read
   field: rn-env
+  field: rn-spaces               \ rn-namespace's xt: is a name a namespace
   field: rn-why                  \ 0, or why the call stopped
   field: rn-found                \ true: rn-answer holds a candidate
   field: rn-answer-u   rn-capacity +field rn-answer
@@ -161,3 +172,14 @@ end-structure
 : rn-resolve ( t-addr t-u p-addr p-u env -- c-addr u 0 | why )
   >r 2over rn-rooted? r> swap if rn-root else >r 2swap r> rn-start rn-search then
   rn-answer@ ;
+\ The scope's namespace: P.N (N in rn-t, P.N in the scratch text) for P
+\ and each namespace around it; P._root_.N is no namespace (no name has
+\ such a part), so _root_.N reaches only the last step, N at the root.
+: rn-space? ( c-addr u -- flag ) rn rn-spaces @ execute ;
+: rn-space-in? ( p-addr p-u -- flag ) 0 rn-stop rn-join rn-space? ;
+: rn-scoped? ( p-addr p-u -- flag )
+  begin dup while 2dup rn-space-in? if 2drop true exit then dotted-parent repeat
+  2drop false ;
+: rn-namespace ( n-addr n-u p-addr p-u xt -- c-addr u true | false )
+  rn rn-spaces ! 2swap rn rn-t 2! rn-scoped? if rn-text true exit then
+  rn rn-t 2@ rn-unrooted 2dup rn-space? dup 0= if nip nip then ;

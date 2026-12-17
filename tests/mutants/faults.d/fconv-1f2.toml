@@ -1,0 +1,142 @@
+# Planted faults of converter batch 1f (.claude/work/briefs/fconv-1f.md):
+# an open's namespace resolved as Lean's resolveNamespace does, with the
+# shared rn-namespace (src/core/resolve-name.fs), the parser's opens
+# (src/syntax/module.fs) and the library's namespaces
+# (src/cli/leanforth-convert.fs). Read with faults.toml as one list
+# (scripts/mutants.py); each must be caught by the test it names.
+
+[[fault]]
+id = "fconv1f-scope-root-first"
+file = "src/core/resolve-name.fs"
+old = '''  rn rn-spaces ! 2swap rn rn-t 2! rn-scoped? if rn-text true exit then'''
+new = '''  rn rn-spaces ! 2swap rn rn-t 2! 2drop rn rn-t 2@ rn-space? if rn rn-t 2@ true exit then'''
+test = "$GFORTH tests/core/resolve-name.fs"
+reason = "converter 1f item 1: the root N taken before the scope's P.N (Lean's resolveNamespaceUsingScope? tries P.N innermost first)"
+
+[[fault]]
+id = "fconv1f-scope-innermost-only"
+file = "src/core/resolve-name.fs"
+old = '''  begin dup while 2dup rn-space-in? if 2drop true exit then dotted-parent repeat'''
+new = '''  dup if 2dup rn-space-in? if 2drop true exit then then'''
+test = "$GFORTH tests/core/resolve-name.fs"
+reason = "converter 1f item 1: only the current namespace tried, not those around it"
+
+[[fault]]
+id = "fconv1f-rooted-kept"
+file = "src/core/resolve-name.fs"
+old = '''  rn rn-t 2@ rn-unrooted 2dup rn-space? dup 0= if nip nip then ;'''
+new = '''  rn rn-t 2@ 2dup rn-space? dup 0= if nip nip then ;'''
+test = "$GFORTH tests/core/resolve-name.fs"
+reason = "converter 1f item 1: _root_.N looked up with its _root_ (Lean's replacePrefix rootNamespace)"
+
+[[fault]]
+id = "fconv1f-opens-not-searched"
+file = "src/syntax/module.fs"
+old = '''  if md-copy md-found+ then ['] md-plain-hit parse-opens-each md-found slab-count ;'''
+new = '''  if md-copy md-found+ then md-found slab-count ;'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "converter 1f item 1: O.X of the plain opens before not found (Lean's resolveNamespaceUsingOpenDecls)"
+
+[[fault]]
+id = "fconv1f-hidden-ignored"
+file = "src/syntax/module.fs"
+old = '''  dup md-plain? 0= if drop exit then dup md-hides? if drop exit then'''
+new = '''  dup md-plain? 0= if drop exit then'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "converter 1f item 1: O.X found through an open that hides X (Lean skips a simple OpenDecl whose exs holds X)"
+
+[[fault]]
+id = "fconv1f-explicit-opened"
+file = "src/syntax/module.fs"
+old = '''  dup md-plain? 0= if drop exit then dup md-hides? if drop exit then'''
+new = '''  dup md-hides? if drop exit then'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1f item 1: an open of names (`open X (a)`) taken as a namespace for later opens"
+
+[[fault]]
+id = "fconv1f-around-not-namespace"
+file = "src/syntax/module.fs"
+old = '''  2dup md-around? if 2drop true else md md-spaces-xt @ execute then ;'''
+new = '''  md md-spaces-xt @ execute ;'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "converter 1f item 1: the current namespace and those around it not namespaces (Lean's namespace command registers them)"
+
+[[fault]]
+id = "fconv1f-failed-open-kept"
+file = "src/syntax/module.fs"
+old = '''  md md-open-failed @ if md md-open-from @ md-open-texts slab-cut then ;'''
+new = '''  ;'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "converter 1f item 1: an open command that fails keeps the opens before its failure (Lean's elabOpenDecl throws: none kept)"
+
+[[fault]]
+id = "fconv1f-ambiguous-taken"
+file = "src/syntax/module.fs"
+old = '''  md-spaces-of 1 = dup 0= if md-fail then ;'''
+new = '''  md-spaces-of 0<> dup 0= if md-fail then ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1f item 1: renaming or hiding in an ambiguous namespace accepted (Lean's resolveUniqueNamespace fails)"
+
+[[fault]]
+id = "fconv1f-scoped-kept"
+file = "src/syntax/module.fs"
+old = '''  md-spaces-of if ['] md-activate md-found-each else md-fail then ;'''
+new = '''  md-spaces-of if ['] md-plain-open md-found-each else md-fail then ;'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "converter 1f item 1: `open scoped X` kept as an open of X (Lean's elabOpenDecl adds no OpenDecl for it)"
+
+[[fault]]
+id = "fconv1f-quoted-resolved"
+file = "src/syntax/module.fs"
+old = '''  if dup md-name md-quoted? 0= if md-name md-resolve exit then then md-written ;'''
+new = '''  if md-name md-resolve exit then md-written ;'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "converter 1f item 1: a quoted namespace («X») resolved where the parser does not know its parts"
+
+[[fault]]
+id = "fconv1f-names-unbounded"
+file = "src/syntax/module.fs"
+old = ''': md-fits? ( u -- flag ) md-room u> 0= dup 0= if outcome-full ps-stop! then ;'''
+new = ''': md-fits? ( u -- flag ) drop true ;'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "converter 1f item 1: md-names written past its reserved room (its addresses, which the opens keep, would move or overflow)"
+
+[[fault]]
+id = "fconv1f-private-not-user"
+file = "src/cli/leanforth-convert.fs"
+old = '''  dup cvl-internal? if drop exit then cvl-up dup cvl-private? if cvl-user then'''
+new = '''  dup cvl-internal? if drop exit then cvl-up'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1f item 1: a private constant's _private.M.0 prefixes taken as namespaces, not its user name's (Lean's privateToUserName)"
+
+[[fault]]
+id = "fconv1f-internal-registered"
+file = "src/cli/leanforth-convert.fs"
+old = '''  dup cvl-str? 0= if drop true exit then lfc-tier name-text@ 1 min s" _" compare 0= ;'''
+new = '''  dup cvl-str? 0= if drop true exit then drop false ;'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1f item 1: a constant whose last part starts with _ registers its prefixes (Lean's registerNamePrefixes skips it)"
+
+[[fault]]
+id = "fconv1f-number-prefix-registered"
+file = "src/cli/leanforth-convert.fs"
+old = '''  dup 0> if dup cvl-all-str? if cvl-mark exit then then drop ;'''
+new = '''  dup 0> if cvl-mark exit then drop ;'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1f item 1: a prefix with a number part registered (Lean's isNamespaceName stops there)"
+
+[[fault]]
+id = "fconv1f-full-store-answers"
+file = "src/cli/leanforth-convert.fs"
+old = '''  ['] cvl-name catch dup cv-throw = if drop 2drop outcome-full ps-stop! -1 exit then'''
+new = '''  ['] cvl-name catch dup cv-throw = if drop 2drop -1 exit then'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1f item 1: a full name store lets the parse go on with the open unresolved (it must stop, full)"
+
+[[fault]]
+id = "fconv1f-marks-refusal-ignored"
+file = "src/cli/leanforth-convert.fs"
+old = '''  if drop 0 ?do i lfc-decl if drop i cvl-mark-user then loop else ps-stop! drop then ;'''
+new = '''  if drop 0 ?do i lfc-decl if drop i cvl-mark-user then loop else 2drop then ;'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1f item 1: the marks' memory refused and the parse goes on, every open failing (it must stop, full)"

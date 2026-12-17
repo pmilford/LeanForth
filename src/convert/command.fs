@@ -19,7 +19,9 @@
 \ outcome: a theorem converted goes to the xt at cv cv-sink ( c-addr u
 \ -- ) as LeanForth text, one not converted is a comment line there and
 \ a line to the xt at cv cv-tell ( c-addr u -- ); cv cv-decl holds a full
-\ name to convert that declaration alone (0 0: all). convert-counts ( --
+\ name to convert that declaration alone (0 0: all); cv cv-spaces an xt
+\ ( c-addr u -- flag ), Lean's isNamespace, to resolve each open's
+\ namespace as Lean does (parse-each-in), or 0: as written. convert-counts ( --
 \ converted refused found ) after it. Untrusted. State: the context's
 \ record (convert/convert.fs).
 
@@ -120,7 +122,8 @@ require ./forms.fs
   dup cv-declared-xt ?dup if cv-try else 2drop then ;
 : convert-text ( c-addr u -- outcome )
   0 cv cv-done ! 0 cv cv-refused ! 0 cv cv-found ! lf-print-settings 2>r ['] cv-put 0
-  lf-print-setup ['] cv-command ['] parse-each catch 2r> lf-print-setup throw ;
+  lf-print-setup ['] cv-command cv cv-spaces @ ['] parse-each-in catch 2r> lf-print-setup
+  throw ;
 : convert-counts ( -- converted refused found )
   cv cv-done @ cv cv-refused @ cv cv-found @ ;
 

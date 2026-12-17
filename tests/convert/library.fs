@@ -40,6 +40,36 @@ T{ lf-name-count @ lf-name-capacity! -> outcome-ok }T
 T{ s" qq.fresh" ' cvl-name catch nip nip cv cv-why @ count s" the memory ran out" t=
    -> cv-throw true }T
 T{ names-setting lf-name-capacity! -> outcome-ok }T
+\ Lean's isNamespace for the opens (registerNamePrefixes): the prefixes of
+\ the constants' user names, a private one's after its _private.M.0
+\ (Nat.add_comm: its private match_1_1; its _f, internal, none); none
+\ through a last part that starts with _ or is a number, or through a
+\ number part; a name the library does not hold, none.
+0 cvl-spaces slab-cut
+T{ s" Nat" cvl-space? s" Nat.add" cvl-space? s" Nat.add_comm" cvl-space? s" Nat.brecOn" cvl-space?
+   -> true true true true }T
+T{ s" Nat.succ" cvl-space? s" _private" cvl-space? s" _private.Init" cvl-space? s" zork.y" cvl-space?
+   -> false false false false }T
+: num ( n u -- n' ) lfc-tier name-num throw ;
+: str ( n c-addr u -- n' ) lfc-tier name-str throw ;
+T{ s" Nat" cvl-name 7 num cvl-internal? s" Nat.add._f" cvl-name cvl-internal? s" Nat.add" cvl-name
+   cvl-internal? -> true true false }T
+: odd-private ( -- n ) s" _private.Init" cvl-name 0 num s" Qq" str ;
+T{ odd-private cvl-user odd-private s" r" str cvl-user s" _private.Init" cvl-name 0 num cvl-user
+   -> -1 -1 0 }T
+: marks ( -- n ) 0 cvl-spaces slab-count 0 ?do i cvl-spaces slab-at c@ + loop ;
+T{ marks odd-private s" r" str cvl-mark-user s" _private.Init" cvl-name 0 num s" foo" str
+   cvl-mark-user s" x" cvl-name 5 num s" y" str cvl-mark-user marks = -> true }T
+\ The name store full: the parse stops, full, and the answer is none; so
+\ when the marks' memory runs out.
+T{ lf-name-count @ lf-name-capacity! -> outcome-ok }T
+T{ ps ps-stop off s" qq.spaced" cvl-space? ps ps-stop @ -> false outcome-full }T
+T{ names-setting lf-name-capacity! -> outcome-ok }T
+: spaces-limit ( j -- ) \ the marks' slab given back, with room for j
+  cvl-spaces dup slab-unit -rot dup slab-free slab-init throw ;
+cvl-spaces slab-limit constant spaces-most
+T{ 4 spaces-limit ps ps-stop off s" Nat" cvl-space? ps ps-stop @ -> false outcome-full }T
+spaces-most spaces-limit  ps ps-stop off
 lfc-library-close
 \ List.merge (xs ys : List α) (le : α → α → Bool := by exact ...): a
 \ default from its third explicit binder on.

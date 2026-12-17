@@ -184,4 +184,32 @@ T{ 7 s" bar" s" Foo" res drop 2drop -> 7 }T
 : kept-after ( -- flag ) \ a second call overwrites the first answer
   s" bar" s" Foo" res drop 2>r s" min" 0 0 res drop 2drop 2r> s" Foo.bar" compare 0<> ;
 T{ kept-after -> true }T
+
+\ ---- rn-namespace: Lean's resolveNamespaceUsingScope?. The namespaces
+\ are the prefixes of the world's names (A.B.c makes A and A.B).
+: below? ( s-addr s-u c-addr u -- flag ) \ c is s.more
+  2over nip over < 0= if 2drop 2drop false exit then
+  over 3 pick + c@ [char] . = >r drop over compare 0= r> and ;
+: world-space? ( c-addr u -- flag )
+  world# @ 0 ?do 2dup i entry 2@ below? if 2drop true unloop exit then loop 2drop false ;
+: nsp ( n-addr n-u p-addr p-u -- c-addr u true | false ) ['] world-space? rn-namespace ;
+: nsp= ( n-addr n-u p-addr p-u c-addr u -- flag ) 2>r nsp if 2r> compare 0= else 2r> 2drop false then ;
+T{ s" Foo" world-space? s" Foo.Sub" world-space? s" Foo.bar" world-space? s" Fo" world-space?
+   -> true true false false }T
+\ P.N innermost first, then each namespace around; N at the root last.
+T{ s" Sub" s" Foo" s" Foo.Sub" nsp= -> true }T
+T{ s" Foo" s" Foo" s" Foo.Foo" nsp= -> true }T
+T{ s" Sub" s" Foo.Sub" s" Foo.Sub" nsp= -> true }T
+T{ s" Foo" s" Baz" s" Foo" nsp= -> true }T
+T{ s" Deep" s" Lib.Deep" s" Lib.Deep" nsp= -> true }T
+\ _root_.N: N at the root only; a name that is no namespace: none.
+T{ s" _root_.Foo" s" Foo" s" Foo" nsp= -> true }T
+T{ s" _root_.Sub" s" Foo" s" Sub" nsp= -> true }T
+T{ s" Bar" s" Foo" nsp -> false }T
+T{ s" bar" s" Foo" nsp -> false }T
+T{ s" Nope" s" Foo.Sub" nsp -> false }T
+\ The stack below is left as it was; the xt is the caller's each call.
+T{ 9 s" Sub" s" Foo" nsp >r 2drop r> -> 9 true }T
+: never ( c-addr u -- flag ) 2drop false ;
+T{ s" Foo" 0 0 ' never rn-namespace -> false }T
 bye

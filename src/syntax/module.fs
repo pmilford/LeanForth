@@ -9,16 +9,21 @@
 \ command (all? true) or its theorems: `command LINE:COL` and the tree, or
 \ `error LINE:COL message` for a command that has a parse error;
 \ parse-each ( c-addr u xt -- outcome ) runs xt ( stx -- ) on each command
-\ instead (the converter, convert/command.fs), with parse-namespace ( --
-\ c-addr u ), the current namespace, parse-universes ( -- addr n ), the
-\ `universe` names in scope, and parse-opens ( -- addr n ), the opens in
-\ scope as n pairs (two cells each), during the call: per open declaration
+\ instead (the converter, convert/command.fs), and parse-each-in ( c-addr
+\ u xt spaces-xt -- outcome ) the same with the caller's spaces-xt (
+\ c-addr u -- flag ), whether a name is a namespace, by which each open's
+\ namespace is resolved as Lean resolves it (below, md-resolve), with
+\ parse-namespace ( -- c-addr u ), the current namespace, parse-universes
+\ ( -- addr n ), the `universe` names in scope, parse-opens ( -- addr n ),
+\ the opens in scope as n pairs (two cells each), and parse-opens-each (
+\ i*x xt -- i*x ), xt ( i*x a-addr -- i*x ) on each, during the call: per open declaration
 \ (Lean's OpenDecl, Elab/Open.lean), a pair (kind m) then m texts (c-addr u,
 \ as written): kind md-plain, the namespace and the names it hides (`open
 \ X`, `open X hiding a b`), or md-only, the namespace, the name in it and
 \ the name it is opened as (`open X (a)`: a and a; `open X renaming a ->
 \ b`: a and b; Lean's openOnly and openRenaming activate no scoped
-\ syntax and leave the namespaces later opens resolve to as they are). The text
+\ syntax and leave the namespaces later opens resolve to as they are),
+\ each namespace as resolved (without spaces-xt: as written). The text
 \ is first rewritten in place with LF for each CRLF, as Lean's
 \ mkInputContext does. ok when every command parsed; invalid when one had
 \ an error (parse-errors counts them); unsupported or full when the parse
@@ -41,6 +46,7 @@ require ./grammar.fs
 require ./state.fs
 require ./lexer.fs
 require ./parse.fs
+require ../core/resolve-name.fs
 
 begin-structure /md
   field: md-recovering   field: md-msgs   field: md-errors   field: md-all
@@ -49,8 +55,15 @@ begin-structure /md
   field: md-opened               \ true: an `open` came before
   2 cells +field md-x  field: md-exact   \ the namespace an `open` names, md-scoped?'s
   field: md-each                 \ xt ( stx -- ) run on each theorem
+  field: md-spaces-xt   \ xt ( c-addr u -- flag ): a namespace? or 0 (parse-each-in)
+  field: md-open-from   \ the open command's first text in md-open-texts
+  field: md-open-failed \ true: the open command fails
+  field: md-sought-a   field: md-sought-u   \ the namespace X an open names, resolved
 end-structure
 /md context-record: md
+4096 constant md-names-most
+1 chars context-slab: md-names    \ the namespaces opens resolve to (never moved)
+2 cells context-slab: md-found    \ the namespaces of the open being read
 2 cells context-slab: md-scopes   \ per scope open: gr-scope-mark, md-ns's length
 1 chars context-slab: md-ns       \ the current namespace's text (Lean's currNamespace)
 2 cells context-slab: md-open-texts  \ the opens: per open, (kind m) and its m texts
@@ -131,11 +144,76 @@ end-structure
 0 constant md-plain   1 constant md-only   \ the kinds of the opens kept
 : md-keep ( x1 x2 -- ) md-open-texts slab-2push ?stop ;
 : md-keep-name ( stx -- ) md-name md-keep ;
-: md-open-x ( ident -- ) \ the namespace X kept, its scoped syntax active
-  dup md-keep-name
-  dup md-name md-unresolved? if 2drop c" an open the syntax data cannot resolve" md-stop
-  else rot drop md-activate then true md md-opened ! ;
-: md-open-ns ( ident -- ) md-plain 1 md-keep md-open-x ;
+\ xt ( i*x a-addr -- i*x ) on each open kept, oldest first: a-addr its
+\ pair (kind m), its m texts after (the outer loop, run once, keeps xt
+\ as its index, as lib/outcome.fs's ok-each); xt must keep no open.
+: parse-opens-each ( i*x xt -- i*x )
+  dup 1+ swap ?do md-open-texts slab-data 2* cells bounds
+    ?do i j execute i 2@ nip 1+ 2* cells +loop loop ;
+
+\ ---- The namespaces an open names. With the caller's word for what is
+\ a namespace (parse-each-in): Lean's resolveNamespace (ResolveName.lean:
+\ 252-255), the scope's one (core/resolve-name.fs's rn-namespace), then
+\ O.X for each plain open O kept that does not hide X; the current
+\ namespace and those around it are namespaces too (Lean's namespace
+\ command registers them). Without it: X as written, unless the data
+\ cannot tell (md-unresolved?). Each copied into md-names, which never
+\ grows past md-names-most (its addresses stay: the opens keep them),
+\ and listed in md-found. None (Lean's "unknown namespace"), or several
+\ where Lean takes one (hiding, renaming: "ambiguous namespace"), and
+\ the open command fails: it keeps no open (md-open), the scoped syntax
+\ it made active stays, as Lean's.
+: md-names-ready ( -- ) md-names-most md-names slab-reserve ?stop ;
+: md-room ( -- u ) md-names slab-capacity md-names slab-count - ;
+: md-fits? ( u -- flag ) md-room u> 0= dup 0= if outcome-full ps-stop! then ;
+: md-kept ( u -- c-addr u ) md-names slab-top swap dup md-names slab-commit ;
+: md-copy ( c-addr u -- c-addr' u' ) \ kept in md-names; 0 0 when it is full
+  dup md-fits? if tuck md-names slab-top swap move md-kept else 2drop 0 0 then ;
+: md-sought@ ( -- c-addr u ) md md-sought-a @ md md-sought-u @ ;
+: md-sought-to ( addr -- ) md md-sought-a @ swap md md-sought-u @ move ;
+: md-dotted-u ( o-u -- u ) md md-sought-u @ + 1+ ;
+: md-dot-at ( o-u -- addr ) md-names slab-top + [char] . over c! 1+ ;
+: md-dotted-at ( o-addr o-u -- c-addr u ) \ O.X written at md-names' top
+  tuck md-names slab-top swap move dup md-dot-at md-sought-to md-dotted-u
+  md-names slab-top swap ;
+: md-dotted ( o-addr o-u -- c-addr u ) \ O.X at the top, not kept; 0 0: full
+  dup md-dotted-u md-fits? if md-dotted-at else 2drop 0 0 then ;
+: md-found+ ( c-addr u -- ) md-found slab-2push ?stop ;
+: md-found-at ( i -- c-addr u ) md-found slab-at 2@ ;
+: md-found-each ( xt -- ) \ xt ( c-addr u -- ) on each namespace found
+  dup 1+ swap ?do md-found slab-count 0 ?do i md-found-at j execute loop loop ;
+: md-part-end? ( u -- flag ) \ md-ns's text from u on: empty, or a "." first
+  md-ns slab-data drop over + swap md-ns slab-count swap - rn-part-end? ;
+: md-around? ( c-addr u -- flag ) \ the current namespace or one around it
+  dup md-ns slab-count > if 2drop false exit then
+  tuck md-ns slab-data drop over compare if drop false else md-part-end? then ;
+: md-space? ( c-addr u -- flag )
+  dup 0= if nip exit then
+  2dup md-around? if 2drop true else md md-spaces-xt @ execute then ;
+: md-plain? ( a-addr -- flag ) 2@ drop md-plain = ;
+: md-hidden ( a-addr -- addr n ) dup 4 cells + swap 2@ nip 1- ; \ the names it hides
+: md-hides? ( a-addr -- flag ) md-sought@ rot md-hidden text-among? ;
+: md-opened-in ( texts -- ) \ O.X, when a namespace
+  2@ md-dotted 2dup md-space? if nip md-kept md-found+ else 2drop then ;
+: md-plain-hit ( a-addr -- ) \ a plain open O: O.X, unless it hides X
+  dup md-plain? 0= if drop exit then dup md-hides? if drop exit then
+  2 cells + md-opened-in ;
+: md-resolve ( x-addr x-u -- n )
+  2dup md md-sought-u ! md md-sought-a ! md-ns slab-data ['] md-space? rn-namespace
+  if md-copy md-found+ then ['] md-plain-hit parse-opens-each md-found slab-count ;
+: md-written ( ident -- n ) \ X as written, unless the data cannot tell which Lean finds
+  dup md-name md-unresolved? if 2drop c" an open the syntax data cannot resolve" md-stop 0
+  exit then md-found+ drop 1 ;
+: md-spaces-of ( ident -- n ) \ the namespaces the open's X names, in md-found
+  0 md-found slab-cut md md-spaces-xt @
+  if dup md-name md-quoted? 0= if md-name md-resolve exit then then md-written ;
+: md-fail ( -- ) true md md-open-failed ! ;
+: md-unique? ( ident -- flag ) \ one namespace (md-found's first); else the open fails
+  md-spaces-of 1 = dup 0= if md-fail then ;
+: md-plain-open ( c-addr u -- ) md-plain 1 md-keep 2dup md-keep md-activate ;
+: md-open-ns ( ident -- ) \ open X: each namespace it names
+  md-spaces-of if ['] md-plain-open md-found-each true md md-opened ! else md-fail then ;
+
 : md-args-each ( stx xt -- ) \ xt ( stx' -- ) on each argument of stx
   over stx-args# 0 ?do over i stx-arg over execute loop 2drop ;
 : md-idents ( stx -- ) ['] md-open-ns md-args-each ; \ each an identifier (many1 ident)
@@ -145,8 +223,8 @@ end-structure
 : md-only-one ( ident -- ) dup md-only-name ;
 : md-renamed ( item -- ) \ an openRenamingItem; the commas between them skipped
   dup stx-kind stx-atom = if drop exit then dup 0 stx-arg swap 2 stx-arg md-only-name ;
-: md-explicit ( decl xt -- )
-  over 0 stx-arg md-name md md-x 2! swap 2 stx-arg swap md-args-each ;
+: md-explicit-in ( decl xt c-addr u -- decl xt ) \ the names, in namespace c-addr u
+  md md-x 2! 2dup swap 2 stx-arg swap md-args-each ;
 : md-ident-in ( stx -- ident | 0 ) \ the first argument that starts with an identifier
   dup stx-args# 0 ?do dup i stx-arg stx-head dup 0< 0= if dup stx-kind stx-ident =
   if nip unloop exit then then drop loop drop 0 ;
@@ -159,17 +237,34 @@ end-structure
   begin dup @ while 2dup @ execute swap stx-kind = if cell+ @ execute exit then 2 cells +
   repeat 2drop ;
 : md-open-simple ( decl -- ) 0 stx-arg md-idents ;
-: md-open-scoped ( decl -- ) 1 stx-arg md-idents ;
+\ open scoped X: the scoped syntax of each namespace X names, no open
+\ kept (Lean's elabOpenDecl adds no OpenDecl for it).
+: md-scoped-one ( ident -- )
+  md-spaces-of if ['] md-activate md-found-each else md-fail then ;
+: md-open-scoped ( decl -- ) 1 stx-arg ['] md-scoped-one md-args-each ;
+\ open X hiding a b: the one namespace X names (resolved before it is
+\ kept), then the names it hides.
+: md-hides ( decl -- n ) 2 stx-arg stx-args# ;
+: md-hiding-kept ( decl -- decl )
+  md-plain over md-hides 1+ md-keep 0 md-found-at 2dup md-keep md-activate
+  true md md-opened ! ;
 : md-open-hiding ( decl -- )
-  md-plain over 2 stx-arg stx-args# 1+ md-keep dup 0 stx-arg md-open-x
-  2 stx-arg ['] md-keep-name md-args-each ;
-: md-open-only ( decl -- ) ['] md-only-one md-explicit ;
-: md-open-renaming ( decl -- ) ['] md-renamed md-explicit ;
+  dup 0 stx-arg md-unique? if md-hiding-kept 2 stx-arg ['] md-keep-name md-args-each
+  else drop then ;
+: md-open-only ( decl -- ) \ the names in each namespace X names
+  ['] md-only-one over 0 stx-arg md-spaces-of 0= if md-fail then
+  md-found slab-count 0 ?do i md-found-at md-explicit-in loop 2drop ;
+: md-open-renaming ( decl -- ) \ in the one namespace X names
+  ['] md-renamed over 0 stx-arg md-unique? if 0 md-found-at md-explicit-in then 2drop ;
 create md-opens
   ' sk-open-simple , ' md-open-simple , ' sk-open-scoped , ' md-open-scoped ,
   ' sk-open-hiding , ' md-open-hiding , ' sk-open-only , ' md-open-only ,
   ' sk-open-renaming , ' md-open-renaming , 0 ,
-: md-open ( cmd -- ) 1 stx-arg md-opens md-dispatch ;
+: md-open-cut ( -- ) \ a failed open's texts
+  md md-open-failed @ if md md-open-from @ md-open-texts slab-cut then ;
+: md-open ( cmd -- ) \ an open that fails keeps none
+  md-open-texts slab-count md md-open-from ! false md md-open-failed !
+  1 stx-arg md-opens md-dispatch md-open-cut ;
 \ `universe u v`: its names, in scope until the scope's `end` (Lean's
 \ scope levelNames, which sortDeclLevelParams puts first).
 : md-univ+ ( ident -- ) md-name md-univ-texts slab-2push ?stop ;
@@ -260,10 +355,13 @@ create md-scopers  ' sk-open , ' md-open , ' sk-namespace , ' md-namespace ,
   0 md md-msgs ! ps-command ?stop gr-scope-mark sk-header gr-scope-open ?stop
   ws err? 0= if sk-header run-parser then gr-scope-cut ?stop md-imports
   err? dup md md-recovering ! ps ps-stop @ 0= and if md-message md-error-line then ;
+: md-opens-reset ( -- ) \ no open, no namespace found, opens as written
+  0 md-open-texts slab-cut 0 md-open-marks slab-cut 0 md-found slab-cut
+  0 md-names slab-cut md-names-ready 0 md md-spaces-xt ! ;
 : md-reset ( all? -- )
   md md-all ! 0 md md-errors ! false md md-recovering ! 0 md md-why ! false md md-opened !
-  0 md-scopes slab-cut 0 md-ns slab-cut 0 md-open-texts slab-cut 0 md-univ-texts slab-cut
-  0 md-open-marks slab-cut 0 gr-scope-cut ?stop ['] md-command md md-each !
+  0 md-scopes slab-cut 0 md-ns slab-cut 0 md-univ-texts slab-cut md-opens-reset
+  0 gr-scope-cut ?stop ['] md-command md md-each !
   0 0 md-jw jw-init drop true md-jw jw-lean ! ;
 : md-outcome ( -- outcome )
   md md-msgs @ if md-error-line then ps ps-stop @ ?dup if md-stopped exit then
@@ -272,7 +370,9 @@ create md-scopers  ' sk-open , ' md-open , ' sk-namespace , ' md-namespace ,
   crlf>lf ps-open dup ok? 0= if exit then drop md-header
   begin md-next while dup md-show md-scopers md-dispatch repeat md-outcome ;
 : parse-text ( c-addr u all? -- outcome ) md-reset md-run ;
-: parse-each ( c-addr u xt -- outcome ) true md-reset md md-each ! md-run ;
+: parse-each-in ( c-addr u xt spaces-xt -- outcome )
+  true md-reset md md-spaces-xt ! md md-each ! md-run ;
+: parse-each ( c-addr u xt -- outcome ) 0 parse-each-in ;
 : parse-namespace ( -- c-addr u ) md-ns slab-data ;
 : parse-opens ( -- addr n ) md-open-texts slab-data ;
 : parse-universes ( -- addr n ) md-univ-texts slab-data ;

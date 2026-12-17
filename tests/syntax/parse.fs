@@ -15,6 +15,7 @@ include ../support/scratch.fs
 include ../support/heap-watch.fs
 require ../../src/syntax/module.fs
 require ../../src/lib/text-run.fs
+require ../../src/lib/texts.fs
 
 : mini ( -- c-addr u ) s" tests/syntax/mini.syntax.ndjson" ;
 : t= ( c-addr u c-addr' u' -- flag ) compare 0= ;
@@ -295,6 +296,60 @@ T{ s\" open Foo in #eval a" true text -> outcome-ok 0 }T
 T{ s\" open Mini.Sc hiding a in #eval a" true text -> outcome-ok 0 }T
 T{ s\" #eval open Foo in a" true text -> outcome-ok 0 }T
 T{ s\" #eval by open Foo in exact a" true text -> outcome-ok 0 }T
+\ The namespaces an open names, with the caller's word for what is a
+\ namespace (parse-each-in; Lean's resolveNamespace): the scope's
+\ innermost P.X, else X; and O.X for each plain open O kept that does not
+\ hide X. Each command shows the opens kept as kind (p plain, o only)
+\ and texts, `;` after each (the opens of a name, `open X (a)` and
+\ `renaming`, which this grammar lacks: tests/convert/convert.fs).
+texts-begin texts+ Mini Mini.Sc Mini.Sd Sd Foo Foo.Bar N N.Foo Big
+texts-end constant known
+: hit? ( pair c-addr u -- flag ) rot 2@ compare 0= ;
+2variable sought
+: known? ( c-addr u -- flag ) sought 2! sought ['] hit? known texts-find 0<> ;
+create opened 512 chars allot   variable opened#
+: opened+ ( c-addr u -- ) tuck opened opened# @ + swap move opened# +! ;
+: opened-text ( a-addr -- ) \ one open kept: its kind and texts
+  dup 2@ swap md-plain = if s" p" else s" o" then opened+
+  >r 2 cells + r> 0 ?do s"  " opened+ dup 2@ opened+ 2 cells + loop drop s" ;" opened+ ;
+: opens-shown ( stx -- ) drop 0 opened# ! ['] opened-text parse-opens-each ;
+: opens ( c-addr u -- c-addr' u' outcome ) \ the opens kept at the text's last command
+  0 opened# ! ['] opens-shown ['] known? ['] parse-each-in quiet opened opened# @ rot ;
+: opens? ( c-addr u c-addr' u' -- flag outcome ) 2>r opens 2r> rot >r compare 0= r> ;
+T{ s\" namespace N\nopen Foo\n#eval a" s" p N.Foo;" opens? -> true outcome-ok }T
+T{ s\" open Foo\nopen Bar\n#eval a" s" p Foo;p Foo.Bar;" opens? -> true outcome-ok }T
+T{ s\" open Foo Bar\n#eval a" s" p Foo;p Foo.Bar;" opens? -> true outcome-ok }T
+T{ s\" open Mini\nopen Sd\n#eval a" s" p Mini;p Sd;p Mini.Sd;" opens? -> true outcome-ok }T
+T{ s\" namespace N\nopen _root_.Foo\n#eval a" s" p Foo;" opens? -> true outcome-ok }T
+T{ s\" namespace Q.R\nopen R\n#eval a" s" p Q.R;" opens? -> true outcome-ok }T
+T{ s\" namespace Mini.Sd\nopen Foo\n#eval a" s" p Foo;" opens? -> true outcome-ok }T
+T{ s\" namespace Mini.Sd\nopen Min\n#eval a" s" " opens? -> true outcome-ok }T
+\ An open that names no namespace, or two where Lean takes one, fails
+\ whole: `open Foo Nope` keeps no open, not even Foo.
+T{ s\" open Nope\n#eval a" s" " opens? -> true outcome-ok }T
+T{ s\" open Foo Nope\n#eval a" s" " opens? -> true outcome-ok }T
+T{ s\" open Foo hiding x\n#eval a" s" p Foo x;" opens? -> true outcome-ok }T
+T{ s\" open Foo hiding x\nopen Bar\n#eval a" s" p Foo x;p Foo.Bar;" opens? -> true outcome-ok }T
+T{ s\" open Foo hiding Bar\nopen Bar\n#eval a" s" p Foo Bar;" opens? -> true outcome-ok }T
+T{ s\" open Mini\nopen Sd hiding z\n#eval a" s" p Mini;" opens? -> true outcome-ok }T
+\ The scoped syntax of the namespaces found: inside N, Mini.Sc (no N.Mini.Sc);
+\ Sc through `open Mini`; `open scoped` makes it active and keeps no open.
+T{ s\" namespace N\nopen Mini.Sc\n#eval ★" s" p Mini.Sc;" opens? -> true outcome-ok }T
+T{ s\" open Mini\nopen Sc\n#eval ★" s" p Mini;p Mini.Sc;" opens? -> true outcome-ok }T
+T{ s\" open scoped Mini.Sc\n#eval ★" s" " opens? -> true outcome-ok }T
+T{ s\" open scoped Nope\n#eval a" s" " opens? -> true outcome-ok }T
+T{ s\" open «Foo»\n#eval a" s" " opens? -> true outcome-unsupported }T
+\ The namespaces found are kept in md-names (4096 characters); past it the
+\ parse stops, full.
+: long-opens ( -- c-addr u ) \ 25 opens of Big.Big..., 199 characters each
+  nbuf 0 25 0 ?do s" open Big" 2over + swap move 8 + 48 0 ?do s" .Big" 2over + swap move 4 + loop
+  s\" \n" 2over + swap move 1+ loop s" #eval a" 2over + swap move 7 + ;
+: yes ( c-addr u -- flag ) 2drop true ;
+T{ long-opens ' drop ' yes ' parse-each-in quiet -> outcome-full }T
+T{ long-opens drop 402 ' drop ' yes ' parse-each-in quiet -> outcome-ok }T
+: long-open ( -- c-addr u ) \ one name longer than md-names
+  s" open " nbuf swap move nbuf 5 + 4100 [char] B fill nbuf 4105 ;
+T{ long-open ' drop ' yes ' parse-each-in quiet -> outcome-full }T
 \ The header's own token: `prelude` in the header, an identifier after it.
 T{ s\" prelude\nimport A\n#eval prelude" true text -> outcome-ok 0 }T
 T{ s\" #eval prelude" true text -> outcome-ok 0 }T

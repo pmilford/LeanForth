@@ -82,6 +82,7 @@ begin-structure /cv
   2 cells +field cv-full   \ the theorem's full name
   2 cells +field cv-dot-type   field: cv-dot-v   \ dot notation's type head and term
   field: cv-stating         \ true while its statement is written
+  field: cv-spaces          \ xt ( c-addr u -- flag ): a namespace? 0: opens as written
   field: cv-names-used  cv-names-most +field cv-names   \ names built while written
 end-structure
 /cv context-record: cv
@@ -202,8 +203,7 @@ end-structure
 \ to the resolver: a pair (kind m), then its m texts.
 : cv-open ( a-addr -- )
   dup 2 cells + swap 2@ swap md-only = if drop rn-open-explicit else rn-open-hiding then ;
-: cv-opens-each ( -- )
-  parse-opens 2* cells bounds ?do i cv-open i 2@ nip 1+ 2* cells +loop ;
+: cv-opens-each ( -- ) ['] cv-open parse-opens-each ;
 : cv-env ( -- env )
   ['] cv-name-kind ['] cv-opens-each ['] cv-aliases cv cv-hooks rn-env! cv cv-hooks ;
 \ Why the resolver stopped, from rn-ambiguous on (core/resolve-name.fs's

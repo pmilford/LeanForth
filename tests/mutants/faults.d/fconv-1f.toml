@@ -69,8 +69,8 @@ reason = "converter 1f (M1): an alias's target over rn-capacity characters writt
 [[fault]]
 id = "fconv-open-hiding-dropped"
 file = "src/syntax/module.fs"
-old = '''  2 stx-arg ['] md-keep-name md-args-each ;'''
-new = '''  drop ;'''
+old = '''  dup 0 stx-arg md-unique? if md-hiding-kept 2 stx-arg ['] md-keep-name md-args-each'''
+new = '''  dup 0 stx-arg md-unique? if md-hiding-kept drop'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1f (H1): the names an `open X hiding` hides not kept for the resolver"
 

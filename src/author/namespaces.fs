@@ -154,11 +154,11 @@ lfa-space-capacity /lfa-space 0 context-store: lfa-spaces
 
 \ open NAME: the namespaces NAME can mean, each opened.
 \ First: P.NAME for the current namespace P or the nearest one around it,
-\ else NAME itself (written _root_.NAME or not: rn-unrooted).
+\ else NAME itself (written _root_.NAME or not), by the resolver's
+\ rn-namespace (core/resolve-name.fs), the converter's too.
+: lfa-known? ( c-addr u -- flag ) lfa-known-find dup if nip then ;
 : lfa-scoped ( c-addr u -- i true | false )
-  lfa-current-space begin dup while 2over 2over lfa-joined lfa-known-find
-    if nip nip nip nip true exit then dotted-parent repeat
-  2drop rn-unrooted lfa-known-find ;
+  lfa-current-space ['] lfa-known? rn-namespace if lfa-known-find else false then ;
 \ Then: O.NAME for every namespace O open before this open.
 : lfa-open-one ( i -- ) lfa-space-opened lfa-space-push ;
 : lfa-opened-in ( c-addr u space -- )

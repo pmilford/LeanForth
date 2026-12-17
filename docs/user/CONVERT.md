@@ -96,8 +96,22 @@ namespace or an `open` stops ("a short name found through a namespace
 (a)` gives `X.a` for `a` (and `X.a.b` for `a.b`), `open X renaming a → b`
 `X.a` for `b`; a name hidden or opened that is no constant of `X` stops at the
 first name resolved through the opens ("an open naming no constant of its
-namespace"), where Lean's `open` itself fails. The namespace of an `open`
-written inside `namespace N` is taken as written (Lean also tries `N.X`).
+namespace"), where Lean's `open` itself fails. The namespace an `open X`
+names is found as Lean's `resolveNamespace` finds it (since batch 1f;
+`rn-namespace` in `src/core/resolve-name.fs`, shared with the authoring
+words): inside `namespace N`, `N.X` (and so on outwards) before `X`, then
+`O.X` for every plain `open O` before it that does not hide `X`. A namespace
+is what Lean registers: a prefix of a library constant's name (of a private
+constant's name without its `_private.M.0`), unless the name's last part
+starts with `_`, and the current namespace with those around it. An `open`
+that names no namespace, or two where Lean takes one (`hiding`, `renaming`),
+opens nothing, as Lean's fails; `open scoped X` activates `X`'s scoped
+syntax and opens no names, as in Lean. Not seen: a namespace that only
+`namespace` commands make, which Lean also counts (an `open` of it then
+stops where Lean's succeeds). On the Init yardstick the library holds the
+file's own later declarations too, so a namespace they make counts before
+its first declaration (`open Nat` inside `namespace Nat` is `Nat.Nat` once
+any `Nat.Nat.x` exists).
 A theorem's universes are written in Lean's order (`sortDeclLevelParams`):
 the file's `universe` names in scope that it uses, in their order, then its
 own `.{u, v}`, then the rest by name. Dot notation (`h.symm`, `h.1`,
