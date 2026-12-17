@@ -2,17 +2,19 @@
 \ splitDisjunction, omega and omegaTactic's body (src/lean/Lean/Elab/
 \ Tactic/Omega/Frontend.lean:614-696), over omega/facts.fs and
 \ problem.fs. Its caller is by-omega (tactics/omega.fs).
-\ - lf-omega-false ( fvars -- prf ): in the current goal's context,
-\   omega's proof of False from the hypotheses fvars (a run, the local
-\   context's order): OmegaM.run (omegaImpl { facts }); the case splits
-\   on disjunctions last found first, each branch in a local h₁ or h₂.
-\ - lf-omega-goal ( goal -- ): omegaTactic's body on a goal of the
-\   current view: falseOrByContra, then the proof of False hidden in a
-\   helper theorem over the hypotheses it uses (mkAuxTheorem, zetaDelta:
-\   closure.fs and aux-lemma.fs, kind _proof), the goal assigned with it.
-\ - om-fail-hook ( -- ): what to do when omega finds no contradiction
-\   and no usable constraint (Lean's error "omega could not prove the
-\   goal" with formatErrorMessage's first line); the tactic sets it.
+\ - lf-omega-false ( fvars fail why -- prf ): in the current goal's
+\   context, omega's proof of False from the hypotheses fvars (a run, the
+\   local context's order): OmegaM.run (omegaImpl { facts }); the case
+\   splits on disjunctions last found first, each branch in a local h₁ or
+\   h₂. fail ( -- ) runs when omega finds no contradiction and no usable
+\   constraint (Lean's error "omega could not prove the goal" with
+\   formatErrorMessage's first line); why ( c-addr u -- ) is given a
+\   named stop's reason (linear.fs's lf-omega-run).
+\ - lf-omega-goal ( goal fail why -- ): omegaTactic's body on a goal of
+\   the current view, in one run (fail and why as lf-omega-false's):
+\   falseOrByContra, then the proof of False hidden in a helper theorem
+\   over the hypotheses it uses (mkAuxTheorem, zetaDelta: closure.fs and
+\   aux-lemma.fs, kind _proof), the goal assigned with it.
 \ Not supported yet (unsupported): the error's counterexample text for a
 \ problem with constraints (formatErrorMessage's second case).
 \ Throws as meta-must.fs's words do. Untrusted: the kernel checks the
@@ -24,11 +26,9 @@ require ../aux-lemma.fs
 require ../meta-tactic/false-or-by-contra.fs
 require ../../author/declarations.fs
 
-defer om-fail-hook ( -- )
-: om-no-hook ( -- ) lf-reject ;
-' om-no-hook is om-fail-hook
-: om-fail ( m -- )
-  mp-pb pb-empty? if om-fail-hook then s" omega's counterexample message" om-stop ;
+: om-fail ( m -- )   \ the run's fail, else the error's second case
+  mp-pb pb-empty? if om om-fail-xt @ execute then
+  s" omega's counterexample message" om-stop ;
 
 \ ---- splitDisjunction (Frontend.lean:620-646): q holds m, the
 \ disjunction h (the list's head), the rest t and h's type through whnfD.
@@ -61,7 +61,7 @@ defer om-impl ( m -- e )
 :noname ( m -- e ) om-process drop dup mp-pb dup pb-ok @ if pb-eliminate then
   dup pb-ok @ if drop om-split else nip om-false then ; is om-impl
 : om-start ( fvars -- e ) 0 pb-new swap 0 0 om-mp om-impl ;
-: lf-omega-false ( fvars -- prf ) ['] om-start lf-omega-run ;
+: lf-omega-false ( fvars fail why -- prf ) ['] om-start lf-omega-run ;
 
 \ ---- omegaTactic's body (Frontend.lean:683-696).
 : om-proof-kind ( -- c-addr u ) s" _proof" ;
@@ -70,6 +70,7 @@ defer om-impl ( m -- e )
 : om-helper ( type value -- e )   \ mkAuxTheorem type value (zetaDelta := true)
   lf-value-type-closure >r om-aux lf-closure-level-args lf-mk-const-id r> lf-mk-app-run ;
 : om-close ( goal -- )
-  dup lf-goal-type lf-local-hyps lf-omega-false om-helper lf-mvar-assign lf-must ;
-: lf-omega-goal ( goal -- )
+  dup lf-goal-type lf-local-hyps om-start om-helper lf-mvar-assign lf-must ;
+: om-goal ( goal -- )
   lf-goal-false-or-by-contra ?dup if dup ['] om-close lf-with-goal then ;
+: lf-omega-goal ( goal fail why -- ) ['] om-goal lf-omega-run ;

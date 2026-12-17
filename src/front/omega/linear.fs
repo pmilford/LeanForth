@@ -4,9 +4,11 @@
 \ LinearCombo's arithmetic (Init/Omega/LinearCombo.lean) on
 \ lib/intlist.fs's lists. For by-omega (omega/facts.fs, problem.fs,
 \ omega.fs).
-\ - lf-omega-run ( i*x xt -- j*x ): OmegaM.run: xt with a fresh state (no
-\   atoms, an empty cache and canonicalizer) and an arena of its own for
-\   the run's integers, lists and records, all gone after.
+\ - lf-omega-run ( i*x fail why xt -- j*x ): OmegaM.run: xt with a fresh
+\   state (no atoms, an empty cache and canonicalizer) and an arena of its
+\   own for the run's integers, lists and records, all gone after; the
+\   caller's fail ( -- ) runs where omega finds no usable constraint, why
+\   ( c-addr u -- ) is given a named stop's reason (om-stop).
 \ - om-save ( -- s1 s2 ), om-restore ( s1 s2 -- ): the atoms and the
 \   cache (OmegaM's State and Cache, which commitWhen and
 \   withoutModifyingState put back; the canonicalizer's state is kept).
@@ -65,14 +67,17 @@ begin-structure /om
                     \ (om-sp-arg, one per character inside om-sp-call's loop)
   field: om-x
   field: om-h
+  field: om-fail-xt   \ the caller's fail and why (lf-omega-run)
+  field: om-why-xt
 end-structure
 /om context-slab: om-frames
 : om ( -- addr ) om-frames slab-last ;
 : om-ar ( -- arena ) om om-arena @ ;
 1 20 lshift constant om-cells   \ a run's arena: 8 MiB
-: om-in ( i*x xt arena -- j*x ) om om-arena !  1 om om-gen !  execute ;
-: om-armed ( i*x xt -- j*x ) ['] om-in om-cells lf-lit-with-arena ;
-: lf-omega-run ( i*x xt -- j*x ) om-frames ['] om-armed lf-with-record ;
+: om-in ( i*x fail why xt arena -- j*x )
+  om om-arena !  1 om om-gen !  -rot om om-why-xt !  om om-fail-xt !  execute ;
+: om-armed ( i*x fail why xt -- j*x ) ['] om-in om-cells lf-lit-with-arena ;
+: lf-omega-run ( i*x fail why xt -- j*x ) om-frames ['] om-armed lf-with-record ;
 : om-save ( -- s1 s2 ) om om-atoms @ om om-cache @ ;
 : om-restore ( s1 s2 -- ) om om-cache ! om om-atoms ! ;
 
@@ -89,10 +94,8 @@ end-structure
 : om-4@ ( r -- x ) 4 cells + @ ;
 : >big ( n -- i ) ['] n>bigint om-do ;
 \ A named stop: a case this port does not cover yet, thrown unsupported,
-\ its reason given to om-why first (tactics/omega.fs prints it).
-defer om-why ( c-addr u -- )
-' 2drop is om-why
-: om-stop ( c-addr u -- ) om-why lf-unported ;
+\ its reason given to the run's why first (tactics/omega.fs prints it).
+: om-stop ( c-addr u -- ) om om-why-xt @ execute lf-unported ;
 
 \ ---- Recipes: the word ( r -- e ), the evaluation and the term of its
 \ last run (fields 1-3), then its own fields (om-rc@ 0, 1, ...).

@@ -317,7 +317,7 @@ T{ arms-run -> 0 }T
 \ Fin.isLt), a pair of level max 0 0 under Prod.fst's cast (no zero
 \ level: an atom). Then List.insert of a fact there, processFacts with a
 \ fact twice (the second passed over), a row's name past the input,
-\ the default failure hook, the closure of a metavariable and of a
+\ the closure of a metavariable and of a
 \ variable outside the context, a type's universes met before the
 \ value's, and mkAppMFinal's second assignment, the same and another.
 : int ( -- t ) s" Int" lf-mk-const0 ;
@@ -326,7 +326,8 @@ fx fx lf-mk-eq s" hx" binder constant fh
 : id-int ( -- t ) s" id" int 1 lf-mk-app-m ;
 : cast-in ( type n -- e ) >r s" instNatCastInt" lf-mk-const0 r> 3 s" Nat.cast" om-call0 ;
 : lc-shape ( xt -- atoms facts ) execute om-lc om-res-facts run-count #atoms swap ;
-: shaped ( xt -- atoms facts ) ['] lc-shape lf-omega-run ;
+: om-run ( i*x xt -- j*x ) >r ['] lf-reject ['] 2drop r> lf-omega-run ;
+: shaped ( xt -- atoms facts ) ['] lc-shape om-run ;
 : t-cast-id ( -- e ) id-int fx cast-in ;
 : t-ite-id ( -- e ) id-int fy om-int0 lf-mk-eq fx fy fy 5 s" ite" lvl1 lf-mk-const1 lf-mk-apply ;
 : hmod-int ( -- inst ) int s" Int.instMod" lf-mk-const0 2 s" instHMod" om-call0 ;
@@ -349,9 +350,8 @@ T{ 0 fx om-insert fx om-insert run-count -> 1 }T
 : processed ( facts -- n ) 0 pb-new swap 0 0 om-mp om-process nip ;
 : h-once ( -- n ) fh lf-run1 processed ;
 : h-twice ( -- n ) fh fh lf-run2 processed ;
-T{ ' h-once lf-omega-run ' h-twice lf-omega-run = -> true }T
+T{ ' h-once om-run ' h-twice om-run = -> true }T
 T{ s" om-word" ' evaluate catch nip nip -> -2 }T
-T{ ' om-no-hook catch -> outcome-rejected throw-code }T
 T{ false-t nat mv-natural lf-mvar-new made closed-code -> outcome-unsupported throw-code }T
 T{ false-t nat lf-lctx-local made closed-code -> outcome-unsupported throw-code }T
 T{ c-a-c false-t lf-value-type-closure drop drop 1 u-at 2 u-at 1 u-at hadd lf-meta-eqv made

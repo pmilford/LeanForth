@@ -28,12 +28,10 @@ tac-shape-plain lf-tactic: by-omega constant tac-k-omega
 s" omega" tac-k-omega lf-tactic-lean!
 
 : tom-fail ( -- ) lfa-e-omega lf-tac-stop ;
-' tom-fail is om-fail-hook
 : tom-why. ( c-addr u -- outcome ) s" omega: " lf-pp-emit lf-pp-emit outcome-ok ;
 : tom-why ( c-addr u -- ) 2 ['] tom-why. lf-tac-detail-n ;
-' tom-why is om-why
 \ liftMetaFinishingTactic: omega's body, a case it does not port 99.
-: tom-tac ( goal -- goals ) ['] lf-omega-goal lf-tac-ported 0 ;
+: tom-tac ( goal -- goals ) ['] tom-fail ['] tom-why ['] lf-omega-goal lf-tac-ported 0 ;
 : tom-omega ( -- ) lf-tac-step ['] tom-tac lf-lift-meta-tactic ;
 : tom-assumption ( -- ) ['] tas-row lf-tr-instances lf-tac-at ;
 : tom-run ( i -- ) drop ['] tom-omega ['] tom-assumption 2 lf-tac-first-of ;

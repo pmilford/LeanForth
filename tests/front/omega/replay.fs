@@ -26,7 +26,8 @@ decimal
 : rp-value ( d -- v ) lf-menv-value 0= abort" omega replay: a helper with no value" ;
 : rp-close ( d -- type' value' )
   lf-menv-type ['] drop lf-forall-telescope drop
-  lf-local-hyps lf-omega-false rp-false swap lf-value-type-closure drop ;
+  lf-local-hyps ['] lf-reject ['] 2drop lf-omega-false rp-false swap
+  lf-value-type-closure drop ;
 : rp-same? ( d type' value' -- flag )
   >r over lf-menv-type rp-eqv swap rp-value r> rp-eqv and ;
 : rp-name. ( d -- ) lf-menv-name .nm ;
