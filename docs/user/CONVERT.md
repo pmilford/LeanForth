@@ -286,6 +286,22 @@ argument `(x := e)` (406), `open .. in` with scoped syntax (376), `rcases`
 `xs[i]` (208, whose proof is `get_elem_tactic`'s), a `by` block as a term
 (197) and `private` (189).
 
+Batch 1f (2026-12-17; the same command, `JOBS=3`, 59 minutes, exit 2): of
+the first 1,000, X 601, U 121, K 218, S 56, D 2, R 1, E 0; of all 9,089,
+1,415 convert (main's head the same day: X 829, U 33, K 104, S 33, 750). The
+three are bugs that the run found, each in a theorem that now converts:
+`Sum.swap_swap` and `Prod.swap_inj` (D) give Eq's universe as
+`max (succ u_1) (succ u_2)` where Lean gives `max (succ u_2) (succ u_1)`
+(the universes are auto-bound in Lean's text, level metavariables while it
+elaborates, and the converted text names them); in
+`Lean.Grind.IsCharP.natCast_eq_zero_iff` (R) `check` refuses the
+proof after `rw [← ofNat_eq_natCast]` with error 221. With the same data,
+`make reference-convert-hand` converts 11 of the 13 hand proofs, each K.
+The largest causes now: dot notation on a term (938), a named argument
+(437), `open .. in` with scoped syntax (376), `rcases` (329), `split`
+(273), a `by` block as a term (216), `xs[i]` (208), `private` (195), a
+name that is no local and no constant (180) and `ext` (154).
+
 ## Tests
 
 `make test-convert` (the rows and writers on Init's grammar with a stub
