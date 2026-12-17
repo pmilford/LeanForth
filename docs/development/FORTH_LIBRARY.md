@@ -1624,8 +1624,9 @@ library's tests on both engines (faults in
   table of counted strings ending with an empty one (the syntax data's
   record kinds and category behaviours, once per record).
 - `bits.fs`: `u-order ( u1 u2 -- n )`, -1, 0 or 1 for an unsigned
-  comparison (3 / 1 ns); caller the parser's longest match, three per
-  candidate compared.
+  comparison (3 / 1 ns); callers the parser's longest match (three per
+  candidate compared), the snapshot writer's name sort
+  (`kernel/env-snapshot.fs`) and `bignum.fs`'s limb comparison.
 
 ## Runs
 
