@@ -56,6 +56,9 @@ T{ 3 -3 2 lst ar il-min-abs made >n -3 3 2 lst ar il-max-abs made >n -> 3 3 }T
 : big2 ( a b -- l ) >r 1 0 2 lst r> 0 1 2 lst ar il-combo made ;   \ [a, b]
 T{ 2^70 dup ar bigint+ made 2^70 big2 ar il-gcd made 2^70 bigint-compare -> 0 }T
 T{ 2^70 dup big2 2^70 ar il-sdiv made un -> 1 1 2 }T
+\ A magnitude past a cell is no unit; a gcd past a cell divides (tidy).
+T{ 2^70 1 big big2 il-unit-index -> 1 }T
+T{ 1 lo-only 2^70 dup big2 tid -> 1 1 2 true 1 -999 }T
 
 \ Intervals: Option ends, scale (k = 0, k > 0, k < 0 flips), add, combine.
 T{ 1 0 iv iv-impossible? 2 2 iv iv-exact? 0 0 ivn iv-trivial? 3 lo-only iv-exact? -> true true true false }T
@@ -64,12 +67,14 @@ T{ 2 5 iv 0 big ar iv-scale made ends 1 0 iv 0 big ar iv-scale made ends -> 0 0 
 T{ 2 5 iv 3 big ar iv-scale made ends 2 hi-only -3 big ar iv-scale made ends -> 6 15 -6 -999 }T
 T{ 2 5 iv 1 lo-only ar iv-add made ends 2 5 iv 1 7 iv ar iv-add made ends -> 3 -999 3 12 }T
 T{ 2 5 iv 3 lo-only ar iv-combine made ends 4 hi-only 0 0 ivn ar iv-combine made ends -> 3 5 -999 4 }T
+T{ 2 5 iv 1 3 iv ar iv-combine made ends -> 2 3 }T
 \ tidy: nothing to do (none), positivize only, normalize by the gcd
-\ (inward rounding), gcd 0 (trivial when 0 fits, else impossible).
+\ (inward rounding, an upper end alone too), gcd 0 (trivial when 0 fits, else impossible).
 T{ 1 5 iv 1 2 2 lst ar il-tidy made nip nip -> false }T
 T{ 1 5 iv -1 2 2 lst tid -> 1 -2 2 true -5 -1 }T
 T{ 1 5 iv 2 4 2 lst tid -> 1 2 2 true 1 2 }T
 T{ -5 hi-only -3 -6 2 lst tid -> 1 2 2 true 2 -999 }T
+T{ 5 hi-only 2 4 2 lst tid -> 1 2 2 true -999 2 }T
 T{ -1 3 iv 0 0 2 lst tid -> 0 0 2 true -999 -999 }T
 T{ 1 3 iv 0 0 2 lst tid -> 0 0 2 true 1 0 }T
 T{ 0 0 ivn 0 lst tid -> 0 true -999 -999 }T

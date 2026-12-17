@@ -20,6 +20,12 @@ theorem om_eqs (x y : Int) (h1 : x + y = 5) (h2 : 2 * x + 3 * y = 12) : x = 3 :=
 theorem om_hyp (a : Nat) (h : a < 3) : a < 3 := by omega
 theorem om_univ.{v, u} {β : Sort v} {α : Sort u} (g : β → Nat) (y : β) (f : α → Nat) (x : α)
     (h : f x + g y < 1) : f x = 0 := by omega
+theorem om_mul (a b : Nat) (h : a * b + a < 1) (h2 : 1 ≤ a) : False := by omega
+theorem om_sel (x y z : Int) (h1 : x + 3 * y + z ≥ 8) (h2 : 3 * y + z ≤ 7)
+    (h3 : x + y + z ≥ 4) (h4 : y + z ≤ 3) (h5 : x = 1) (h6 : y ≥ 3) : False := by omega
+theorem om_least (x y z : Int) (h1 : x + 2 * y + 3 * z ≥ 13) (h2 : 2 * y + 3 * z ≤ 12)
+    (h3 : x + 2 * y + 5 * z ≥ 17) (h4 : 2 * y + 5 * z ≤ 16) (h5 : x + y + z ≥ 6)
+    (h6 : y + z ≤ 5) (h7 : x = 1) (h8 : z ≥ 3) : False := by omega
 
 partial def pl (l : Level) : String := match l.toNat with
   | some n => toString n
@@ -53,7 +59,7 @@ def dump (n : Name) : MetaM Unit := do
   IO.println s!"{n} value {← sx i.value}"
 
 #eval do
-  for n in ([``om_lt, ``om_false, ``om_odd, ``om_int, ``om_sub, ``om_two, ``om_ne, ``om_mod, ``om_div, ``om_and, ``om_split2, ``om_eqs, ``om_hyp, ``om_univ] : List Name) do
+  for n in ([``om_lt, ``om_false, ``om_odd, ``om_int, ``om_sub, ``om_two, ``om_ne, ``om_mod, ``om_div, ``om_and, ``om_split2, ``om_eqs, ``om_hyp, ``om_univ, ``om_mul, ``om_sel, ``om_least] : List Name) do
     for k in [1, 2, 3] do
       let h := Name.str n s!"_proof_1_{k}"
       if (← getEnv).contains h then dump h

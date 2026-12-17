@@ -26,3 +26,9 @@
 {"goal_before":"a : Nat\nh : a < 3\n⊢ a < 3","goals_after":[],"parent":0,"source":"96:3","step":1,"tactic":"omega","word":"by-omega"}
 {"tactic_steps":{"axioms":["propext","Quot.sound"],"cut":false,"declaration":"om_univ","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
 {"goal_before":"β : Sort v\nα : Sort u\ng : β → Nat\ny : β\nf : α → Nat\nx : α\nh : f x + g y < 1\n⊢ f x = 0","goals_after":[],"parent":0,"source":"109:3","step":1,"tactic":"omega","word":"by-omega"}
+{"tactic_steps":{"axioms":["propext","Quot.sound"],"cut":false,"declaration":"om_mul","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a b : Nat\nh : a * b + a < 1\nh2 : 1 ≤ a\n⊢ False","goals_after":[],"parent":0,"source":"117:3","step":1,"tactic":"omega","word":"by-omega"}
+{"tactic_steps":{"axioms":["propext","Quot.sound"],"cut":false,"declaration":"om_sel","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"x y z : Int\nh1 : x + 3 * y + z ≥ 8\nh2 : 3 * y + z ≤ 7\nh3 : x + y + z ≥ 4\nh4 : y + z ≤ 3\nh5 : x = 1\nh6 : y ≥ 3\n⊢ False","goals_after":[],"parent":0,"source":"129:3","step":1,"tactic":"omega","word":"by-omega"}
+{"tactic_steps":{"axioms":["propext","Quot.sound"],"cut":false,"declaration":"om_least","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"x y z : Int\nh1 : x + 2 * y + 3 * z ≥ 13\nh2 : 2 * y + 3 * z ≤ 12\nh3 : x + 2 * y + 5 * z ≥ 17\nh4 : 2 * y + 5 * z ≤ 16\nh5 : x + y + z ≥ 6\nh6 : y + z ≤ 5\nh7 : x = 1\nh8 : z ≥ 3\n⊢ False","goals_after":[],"parent":0,"source":"144:3","step":1,"tactic":"omega","word":"by-omega"}

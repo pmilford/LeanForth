@@ -32,7 +32,23 @@ file = "src/front/omega/problem.fs"
 old = '''  2dup ['] om-2@ both swap bigint-compare dup if nip nip 0< exit then'''
 new = '''  2dup ['] om-2@ both swap bigint-compare dup if nip nip 0> exit then'''
 test = "GFORTH=$GFORTH python3 tests/front/tactics/omega/check.py"
-reason = "selectEquality takes the least minNatAbs (Core.lean): om_eqs solves x + y = 5 first, never the hard 2x + 3y = 12"
+reason = "selectEquality takes the least minNatAbs (Core.lean): om_least solves y + z = 5 before 2y + 3z = 12, a hard equality (batch O2)"
+
+[[fault]]
+id = "omega-1-select-easy-stops"
+file = "src/front/omega/problem.fs"
+old = '''  over om-2@ 2 >big bigint-compare 0< if drop exit then'''
+new = '''  over om-2@ 1 >big bigint-compare 0< if drop exit then'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/omega/check.py"
+reason = "selectEquality looks no further once its choice is easy (2 ≤ m fails, Core.lean): om_sel solves 3y + z = 7, met first, not y + z = 3 (review F7)"
+
+[[fault]]
+id = "omega-1-times-restore"
+file = "src/front/omega/linear.fs"
+old = '''  if ['] rk-mul ['] lc-mul res2 nip 2r> 2drop exit then 2drop 2r> om-restore om-atom ;'''
+new = '''  if ['] rk-mul ['] lc-mul res2 nip 2r> 2drop exit then 2drop 2r> 2drop om-atom ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/omega/check.py"
+reason = "asLinearCombo's mul arm falls back to mkAtomLinearCombo with the state before the factors (commitWhen's rollback): om_mul's a * b is one atom, the factors' facts dropped (review F6)"
 
 [[fault]]
 id = "omega-1-canon-explicit"

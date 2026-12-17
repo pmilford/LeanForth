@@ -19,7 +19,7 @@ D = "tests/front/tactics/omega/"
 ENV = tactic_check.Env("tests/front/omega-slice.ndjson", "tests/front/omega-slice.elab.ndjson",
                        "omega-dump")
 NAMES = ["om_lt", "om_false", "om_odd", "om_int", "om_sub", "om_two", "om_ne", "om_mod",
-         "om_div", "om_and", "om_split2", "om_eqs", "om_univ"]
+         "om_div", "om_and", "om_split2", "om_eqs", "om_univ", "om_mul", "om_sel", "om_least"]
 AX = "=propext, Quot.sound"   # pinned Lean's #print axioms of each (omega.lean)
 FILES = [(D + "cases.lf", [part + AX for name in NAMES for part in (name + "._proof_1_1", name)]
          + ["om_hyp"])]
