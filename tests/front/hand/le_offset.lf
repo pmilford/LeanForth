@@ -1,4 +1,4 @@
-\ Lean 4.35.0's Nat.le_offset (src/lean/Init/Grind/Offset.lean:94),
+\ Lean 4.35.0's Lean.Grind.Nat.le_offset (src/lean/Init/Grind/Offset.lean:94),
 \ translated by hand (plan row 9.4.8z20; batch O1, by-omega); the Lean
 \ text is le_offset.lean beside this file, and README.md says how to run it
 \ and what it gives. Each line ends with the Lean line it translates.

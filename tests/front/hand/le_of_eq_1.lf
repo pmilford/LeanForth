@@ -1,4 +1,4 @@
-\ Lean 4.35.0's Nat.le_of_eq_1 (src/lean/Init/Grind/Offset.lean:91),
+\ Lean 4.35.0's Lean.Grind.Nat.le_of_eq_1 (src/lean/Init/Grind/Offset.lean:91),
 \ translated by hand (plan row 9.4.8z20; batch O1, by-omega); the Lean
 \ text is le_of_eq_1.lean beside this file, and README.md says how to run it
 \ and what it gives. Each line ends with the Lean line it translates.
