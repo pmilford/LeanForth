@@ -120,7 +120,7 @@ require ../nat-offset.fs
 begin-structure /lv-row
   field: lv-width   field: lv-signed
 end-structure
-align here 0 , 0 , constant lv-types   \ a name table (lib/name-table.fs)
+name-table, constant lv-types   \ a name table (lib/name-table.fs)
 \ Rows are laid only while loading: one after a context is made (lib/
 \ context.fs's context-sealed?) aborts before it writes (review B3).
 : lv-open ( -- ) context-sealed? abort" lit-values: a type after context-new" ;
