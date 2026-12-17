@@ -220,8 +220,8 @@ s" Int" lf-lit-type constant om-int
 : sp-field ( x k -- e ) case
     [char] C of om-list>e endof  [char] I of om-int>e endof  [char] E of om-lc>e endof
     [char] P of om-eval endof  [char] S of om-2@ om-iv>e endof
-    [char] L of om-1@ om-list>e endof  [char] J of om-3@ om-eval endof
-    [char] D of om-2@ impossible-h endof  endcase ;
+    [char] L of om-1@ om-list>e endof  [char] D of om-2@ impossible-h endof
+    swap om-3@ om-eval swap endcase ;   \ J
 : sp-kind ( r a -- e ) dup c@ >r 1+ c@ [char] 0 - om-rc@ r> sp-field ;
 : sp-arg ( ctx a -- x n )   \ the argument at a, n its characters
   dup c@ [char] A - 26 u< if sp-kind 2 exit then c@ sp-char 1 ;

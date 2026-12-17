@@ -518,7 +518,7 @@
   "src/front/omega/linear.fs": {
    "blocks": 539,
    "never_run": 7,
-   "reason": "unreachable: new file (batch O1, by-omega). an-abs (linear.fs:265, linear.fs:266) with ins-app1, its helper (linear.fs:264), and an-two (linear.fs:307, linear.fs:308, linear.fs:309): analyzeAtom's natAbs and min/max arms run only with splitNatAbs or splitMinMax off (Frontend.lean), and by-omega takes omega's default options, which rewrite natAbs, min and max first, until batch O2 ports the configuration (Lean's own branches are dead under the defaults too; review omega-1 L5). linear.fs:392 rw-rhs's refusal: every rewrite row's lemma is an equation, so the rewrite's type is an Eq (Lean's mkEqTrans would panic)."
+   "reason": "unreachable: new file (batch O1, by-omega). an-abs (linear.fs:288, linear.fs:289) with ins-app1, its helper (linear.fs:287), and an-two (linear.fs:330, linear.fs:331, linear.fs:332): analyzeAtom's natAbs and min/max arms run only with splitNatAbs or splitMinMax off (Frontend.lean), and by-omega takes omega's default options, which rewrite natAbs, min and max first, until batch O2 ports the configuration (Lean's own branches are dead under the defaults too; review omega-1 L5). linear.fs:412 rw-rhs's refusal: every rewrite row's lemma is an equation, so the rewrite's type is an Eq (Lean's mkEqTrans would panic)."
   },
   "src/front/omega/omega.fs": {
    "blocks": 55,
@@ -528,7 +528,7 @@
   "src/front/omega/problem.fs": {
    "blocks": 227,
    "never_run": 2,
-   "reason": "unreachable: new file (batch O1, by-omega). problem.fs:131 pb-easy's missing constraint: the equality solved is a key of the constraints by construction (Lean's solveEasyEquality: '| _ => p -- unreachable'). problem.fs:196 pb-fm's stop when no variable is left: elimination runs on a problem with constraints, each tidied to a nonzero coefficient, so some variable has data (Lean reads data[0]! of an empty array there)."
+   "reason": "unreachable: new file (batch O1, by-omega). problem.fs:114 pb-easy's missing constraint: the equality solved is a key of the constraints by construction (Lean's solveEasyEquality: '| _ => p -- unreachable'). problem.fs:179 pb-fm's stop when no variable is left: elimination runs on a problem with constraints, each tidied to a nonzero coefficient, so some variable has data (Lean reads data[0]! of an empty array there)."
   },
   "src/front/prop-quick.fs": {
    "blocks": 244,

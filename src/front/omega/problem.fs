@@ -32,7 +32,6 @@ require ../std-hashmap.fs
 : om-fact ( l iv j -- f ) om-rec3 ;
 : fact-l ( f -- l ) om-1@ ;
 : fact-iv ( f -- iv ) om-2@ ;
-: fact-j ( f -- j ) om-3@ ;
 : rj-tidy ( r -- e ) s" Lean.Omega.tidy_sat" s" S0L0vJ0" om-spec ;
 : rj-combine ( r -- e ) s" Lean.Omega.Constraint.combine_sat'" s" S0S1L0vJ0J1" om-spec ;
 : rj-combo ( r -- e ) s" Lean.Omega.combo_sat'" s" S1S3I0L1I2L3vJ1J3" om-spec ;

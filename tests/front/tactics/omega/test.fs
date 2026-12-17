@@ -351,6 +351,17 @@ T{ 0 fx om-insert fx om-insert run-count -> 1 }T
 : h-once ( -- n ) fh lf-run1 processed ;
 : h-twice ( -- n ) fh fh lf-run2 processed ;
 T{ ' h-once om-run ' h-twice om-run = -> true }T
+\ The run's fail and why (lf-omega-run, lf-omega-false): x = x gives no
+\ usable constraint, so the caller's fail runs; a named stop gives the
+\ caller's why its reason, then throws unsupported.
+: fail-77 ( -- ) 77 throw ;
+variable why-u
+: why-kept ( c-addr u -- ) why-u ! drop ;
+T{ fh lf-run1 ' fail-77 ' why-kept ' lf-omega-false catch nip nip nip -> 77 }T
+: stopped ( -- ) s" because" om-stop ;
+T{ ' lf-reject ' why-kept ' stopped ' lf-omega-run catch nip nip nip
+   -> outcome-unsupported throw-code }T
+T{ why-u @ -> 7 }T
 T{ s" om-word" ' evaluate catch nip nip -> -2 }T
 T{ false-t nat mv-natural lf-mvar-new made closed-code -> outcome-unsupported throw-code }T
 T{ false-t nat lf-lctx-local made closed-code -> outcome-unsupported throw-code }T
