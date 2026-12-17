@@ -65,8 +65,8 @@ begin-structure /om
   field: om-av-gen
   field: om-done    \ the facts read, for facts.fs's filter (run-filter's
                     \ test is given the cell alone, no context)
-  field: om-x       \ a row's value and proof while its spec is read
-  field: om-h       \ (sp-char, one per character inside om-sp-call's loop)
+  field: om-h       \ a row's proof and value while its spec is read (sp-char,
+  field: om-x       \ one per character inside om-sp-call's loop; sp-xh's 2!)
   field: om-fail-xt   \ the caller's fail and why (lf-omega-run)
   field: om-why-xt
 end-structure
@@ -210,7 +210,7 @@ s" Int" lf-lit-type constant om-int
 \ and its interval, list or justification's proof, D the decide proof
 \ that its interval is impossible. A recipe's spec may evaluate others
 \ inside its loop: ctx stays on the stack, never in the frame.
-: sp-xh ( x h -- ) om om-h ! om om-x ! ;
+: sp-xh ( x h -- ) om om-h 2! ;
 : sp-dec ( t i -- a ) lf-meta-app-arg s" Classical.propDecidable" om-app1 ;
 : sp-pair ( t c -- a ) [char] x - 2 + swap 2 lf-meta-app-arg swap lf-meta-app-arg ;
 : sp-char ( t c -- a )

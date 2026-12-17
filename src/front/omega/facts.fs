@@ -38,8 +38,8 @@ require ./problem.fs
 : typed-at ( t row -- x addr|0 )   \ the class's value and lemma, 0 for none
   swap 0 lf-meta-app-arg om-class dup 3 = if 2drop drop 0 0 exit then
   rot swap typed-addr dup count s" -" compare 0= if drop 0 then ;
-: om-typed ( t h row -- e true | false )
-  2 pick swap typed-at ?dup 0= if drop 2drop false exit then >r swap r> om-spec-app true ;
+: om-typed ( h t row -- e true | false )
+  over swap typed-at ?dup 0= if drop 2drop false exit then >r rot r> om-spec-app true ;
 : typed: ( n xt table "head" 6*"lemma or spec" -- ) om-row: 6 0 do om-word counted, loop ;
 
 \ ---- pushNot (Frontend.lean:372-420).
@@ -51,17 +51,16 @@ require ./problem.fs
   dup lf-term-first@ lf-is-prop! 0= if 2drop false exit then
   dup lf-term-second@ lf-is-prop! 0= if 2drop false exit then
   s" Lean.Omega.Decidable.and_not_of_not_imp" pi-fact true ;
-: not-typed ( h P row -- h' true | false ) >r swap r> om-typed ;
 : not-row ( h P row -- h' true ) >r swap 0 swap r> om-row-app true ;
 : not-lex ( h P row -- h' true ) 2drop s" Lean.Omega.Prod.of_not_lex" om-app-m1 true ;
 name-table, constant om-nots
-4 ' not-typed om-nots typed: LT.lt Lean.Omega.Int.le_of_not_lt 23h Nat.le_of_not_lt 23h
+4 ' om-typed om-nots typed: LT.lt Lean.Omega.Int.le_of_not_lt 23h Nat.le_of_not_lt 23h
   Lean.Omega.Fin.le_of_not_lt n23h
-4 ' not-typed om-nots typed: LE.le Lean.Omega.Int.lt_of_not_le 23h Nat.lt_of_not_le 23h
+4 ' om-typed om-nots typed: LE.le Lean.Omega.Int.lt_of_not_le 23h Nat.lt_of_not_le 23h
   Lean.Omega.Fin.lt_of_not_le n23h
-3 ' not-typed om-nots typed: Eq Int.lt_or_gt_of_ne 12h Nat.lt_or_gt_of_ne 12h
+3 ' om-typed om-nots typed: Eq Int.lt_or_gt_of_ne 12h Nat.lt_or_gt_of_ne 12h
   Lean.Omega.Fin.lt_or_gt_of_ne n12h
-4 ' not-typed om-nots typed: Dvd.dvd Int.emod_pos_of_not_dvd 23h
+4 ' om-typed om-nots typed: Dvd.dvd Int.emod_pos_of_not_dvd 23h
   Nat.emod_pos_of_not_dvd 23h - -
 6 ' not-lex om-nots om-row: Prod.Lex
 1 ' not-row om-nots om-rw-row: Not Decidable.of_not_not 0ah
@@ -98,7 +97,7 @@ defer om-add-fact ( m h -- m' n )
 : fact-pi ( m h t -- m' n )
   dup fact-arrow? 0= if 2drop 0 exit then s" Decidable.not_or_of_imp" pi-fact
   om-add-fact ;
-: fact-typed ( m h t row -- m' n ) rot swap om-typed if om-add-fact else 0 then ;
+: fact-typed ( m h t row -- m' n ) om-typed 0= if 0 exit then om-add-fact ;
 : int-zero? ( e -- flag ) om-int? if bigint-sign 0= else false then ;
 : int-at? ( t i -- flag )   \ t's type Int and its argument i the numeral 0
   over 0 lf-meta-app-arg lf-meta-cleanup-annotations s" Int" lf-meta-const-named?

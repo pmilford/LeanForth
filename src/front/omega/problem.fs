@@ -85,9 +85,8 @@ lhm-64? [if] : om-map ( -- m ) ['] lhm-intlists om-do ;
 : merge-made ( f g r -- h )   \ (f's list, r, Justification.combine)
   >r 2dup 2 ['] rj-combine om-recipe >r drop fact-l r> r> swap om-fact ;
 : merge-fact ( f g -- h|0 )   \ the fact addConstraint inserts, 0 for none
-  2dup ['] fact-iv 2each ['] iv-combine om-do
-  over fact-iv over iv= if drop 2drop 0 exit then
-  2 pick fact-iv over iv= if 2drop exit then merge-made ;
+  2dup ['] fact-iv 2each 2dup ['] iv-combine om-do   \ s t s.combine t
+  tuck iv= if 2drop 2drop 0 exit then  tuck iv= if 2drop exit then merge-made ;
 : pb-add ( p f -- ) over pb-ok @ 0= if 2drop exit then
   over pb-map @ over fact-l lhm-find if merge-fact ?dup 0= if drop exit then then
   dup fact-iv iv-trivial? if 2drop else pb-insert then ;
