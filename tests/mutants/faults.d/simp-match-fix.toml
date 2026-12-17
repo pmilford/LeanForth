@@ -109,8 +109,8 @@ reason = "simp-match-final: isDefEqMVarSelf answers true for one metavariable ap
 [[fault]]
 id = "final-no-name-refusal-skipped"
 file = "src/front/nat-offset.fs"
-old = '''  0 -rot begin no-split 2>r lf-nat-intern ok-then? 0= if 2r> 2drop no-result exit then'''
-new = '''  0 -rot begin no-split 2>r lf-nat-intern ok-then? 0= if drop 0 then'''
+old = '''    0= if 2r> 2drop no-result exit then 2r> dup 0= until 2drop outcome-ok ;'''
+new = '''    0= if drop 0 then 2r> dup 0= until 2drop outcome-ok ;'''
 test = "$GFORTH tests/front/defeq.fs"
 reason = "simp-match-final: a name part the names store refuses is taken as the anonymous prefix, so Nat's constant is made under another name instead of answering full"
 

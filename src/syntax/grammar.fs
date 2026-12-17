@@ -64,7 +64,7 @@ begin-structure /gr
   gr-kinds# cells +field gr-counts
   gr-kinds# cells +field gr-expected
   /gr-row +field gr-row
-  32 cells +field gr-fixed         \ the numbers of the names the parser itself uses
+  33 cells +field gr-fixed         \ the numbers of the names the parser itself uses
 end-structure
 /gr context-record: grammar
 begin-structure /gr-info           \ per name
@@ -112,7 +112,7 @@ end-structure
 : gr-syntax? ( kind -- flag ) gr-info@ gi-syntax @ ;
 \ A module name's text before its last part.
 : gr-parent ( c-addr u -- c-addr u' true | false )
-  rn-parent dup if true else 2drop false then ;
+  dotted-parent dup if true else 2drop false then ;
 : gr-module? ( c-addr u -- flag )
   begin 2dup gr-name if gr-info@ gi-module @ if 2drop true exit then then
     gr-parent 0= until false ;
@@ -325,7 +325,8 @@ create gr-fixed-names
   s" Lean.Parser.Command.openSimple" counted, s" Lean.Parser.Command.openScoped" counted,
   s" Lean.Parser.Command.in" counted,
   s" Lean.Parser.Command.openHiding" counted, s" Lean.Parser.Term.open" counted,
-  s" Lean.Parser.Tactic.open" counted, 0 0 counted,
+  s" Lean.Parser.Tactic.open" counted, s" Lean.Parser.Command.openOnly" counted,
+  s" Lean.Parser.Command.openRenaming" counted, 0 0 counted,
 : gr-fixed@ ( n -- id ) cells grammar gr-fixed + @ ;
 : gr-fix ( k c-addr -- k outcome )
   count gr-intern ok-then? if over cells grammar gr-fixed + ! outcome-ok then ;
@@ -343,7 +344,7 @@ create gr-fixed-names
 21 fixed: sk-open   22 fixed: sk-namespace   23 fixed: sk-section   24 fixed: sk-end
 25 fixed: sk-open-simple   26 fixed: sk-open-scoped
   27 fixed: sk-in   28 fixed: sk-open-hiding   29 fixed: sk-term-open
-  30 fixed: sk-tactic-open
+  30 fixed: sk-tactic-open   31 fixed: sk-open-only   32 fixed: sk-open-renaming
 
 \ ---- Tokens and scopes: the lexer's table holds the tokens of no scope
 \ and those of the scopes opened.

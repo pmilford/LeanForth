@@ -257,8 +257,8 @@ reason = "fconv-1a fix (M2): after an `open`, `open X` activates X though a scop
 [[fault]]
 id = "md-open-hiding-ignored"
 file = "src/syntax/module.fs"
-old = '''  ' sk-open-hiding , ' md-open-hiding , 0 ,'''
-new = '''  0 ,'''
+old = '''  ' sk-open-hiding , ' md-open-hiding , ' sk-open-only , ' md-open-only ,'''
+new = '''  ' sk-open-only , ' md-open-only ,'''
 test = "$GFORTH tests/syntax/parse.fs"
 reason = "fconv-1a fix (M2): `open X hiding y` does not activate X's scoped syntax, as Lean's does"
 

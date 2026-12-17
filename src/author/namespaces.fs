@@ -38,11 +38,10 @@ require ./groups.fs
   lfa-token! ;
 
 \ Name texts (the dots in them: source.fs).
-: lfa-last-part ( c-addr u -- c-addr' u' ) 2dup rn-parent dup if 1+ then nip /string ;
 \ A name a word is made for: no empty part, and the whole dotted token is not
 \ number-like (a part may be a number: no word is made for a part).
 : lfa-word-name ( c-addr u -- c-addr u )
-  2dup lfa-empty-part? 0= lfa-e-bad-name lfa-must
+  2dup dotted-gap? 0= lfa-e-bad-name lfa-must
   2dup lfa-number-like? 0= lfa-e-bad-name lfa-must ;
 
 \ Texts of up to 256 characters in a record.
@@ -145,11 +144,11 @@ lfa-space-capacity /lfa-space 0 context-store: lfa-spaces
   begin 1- dup 0< if exit then dup lfa-space lfa-entered? until ;
 : lfa-end-part ( i c-addr u -- j )
   rot lfa-entered-below dup 0< if lfa-e-no-namespace lfa-fail then
-  dup >r lfa-space lfa-space-name lfa-last-part compare 0= lfa-e-end-name lfa-must r> ;
+  dup >r lfa-space lfa-space-name dotted-last compare 0= lfa-e-end-name lfa-must r> ;
 : lfa-split-last ( c-addr u -- rest-addr rest-u part-addr part-u )
-  2dup rn-parent 2swap lfa-last-part ;
+  2dup dotted-parent 2swap dotted-last ;
 : lfa-end-namespace ( c-addr u -- )
-  2dup lfa-empty-part? 0= lfa-e-end-name lfa-must
+  2dup dotted-gap? 0= lfa-e-end-name lfa-must
   lfa-space# -rot begin dup while lfa-split-last 2>r rot 2r> lfa-end-part -rot repeat
   2drop lfa-spaces store-count ! ;
 
@@ -158,7 +157,8 @@ lfa-space-capacity /lfa-space 0 context-store: lfa-spaces
 \ else NAME itself (written _root_.NAME or not: rn-unrooted).
 : lfa-scoped ( c-addr u -- i true | false )
   lfa-current-space begin dup while 2over 2over lfa-joined lfa-known-find
-    if nip nip nip nip true exit then rn-parent repeat 2drop rn-unrooted lfa-known-find ;
+    if nip nip nip nip true exit then dotted-parent repeat
+  2drop rn-unrooted lfa-known-find ;
 \ Then: O.NAME for every namespace O open before this open.
 : lfa-open-one ( i -- ) lfa-space-opened lfa-space-push ;
 : lfa-opened-in ( c-addr u space -- )
@@ -178,13 +178,10 @@ lfa-space-capacity /lfa-space 0 context-store: lfa-spaces
 : lfa-name-kind ( c-addr u -- kind )
   lfa-const-named 0= if rn-none exit then dup lfa-library? if drop rn-unknown exit then
   lfa-decl lf-fdecl-protected @ if rn-protected else rn-plain then ;
-\ Each namespace opened (not entered) given to xt ( c-addr u -- ); xt is
-\ the index of an outer loop run once, read with J (lib/bounds.fs's
-\ cells-each idiom).
+\ Each namespace opened (not entered) given to the resolver (no name hidden).
 : lfa-opened ( space -- c-addr u true | false )
   dup lfa-entered? if drop false else lfa-space-name true then ;
-: lfa-opens-each ( xt -- )
-  dup 1+ swap ?do lfa-space# 0 ?do i lfa-space lfa-opened if j execute then loop loop ;
+: lfa-opens-each ( -- ) lfa-space# 0 ?do i lfa-space lfa-opened if rn-open then loop ;
 : lfa-hooks ( -- env ) \ no alias table: the library's data is not read here
   ['] lfa-name-kind ['] lfa-opens-each ['] 2drop lfa-knowns lfa-knowns-hooks rn-env!
   lfa-knowns lfa-knowns-hooks ;

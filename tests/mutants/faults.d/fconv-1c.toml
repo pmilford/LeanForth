@@ -31,7 +31,7 @@ reason = "converter 1c: _root_.N written inside the namespace around it, another
 [[fault]]
 id = "fconv-dotted-name-scope"
 file = "src/convert/command.fs"
-old = '''  rn-parent dup if cv-qualified cv-keep else 2drop parse-namespace then ;'''
+old = '''  dotted-parent dup if cv-qualified cv-keep else 2drop parse-namespace then ;'''
 new = '''  2drop parse-namespace ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1c: the names of theorem A.b resolved without the namespace A Lean's expandDeclNamespace? opens"

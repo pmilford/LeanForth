@@ -163,12 +163,8 @@ end-structure
   cv-l-name 2! ;
 : cv-bind ( stx type -- ) >r cv-name r> 0 cv-bind-text ;
 : cv-newest ( -- c-addr u ) cv-mark 1- cv-local-name ;
-\ Whether n texts (two cells each: address, length) at a-addr, or a slab
-\ of them, hold c-addr u.
-: cv-in-pairs? ( c-addr u a-addr n -- flag )
-  2* cells bounds ?do 2dup i 2@ compare 0=
-    if 2drop true unloop exit then 2 cells +loop 2drop false ;
-: cv-listed? ( c-addr u slab -- flag ) slab-data cv-in-pairs? ;
+\ Whether a slab of texts (two cells each: address, length) holds c-addr u.
+: cv-listed? ( c-addr u slab -- flag ) slab-data text-among? ;
 \ A local that takes no argument by its type as written: plain, else '
 \ (also for a local with no type written, which the reader then reads
 \ as Lean elaborates it: the hand twin findidx_lt_length's ∃ x ∈ xs, p x).
@@ -202,15 +198,24 @@ end-structure
 \ The answer kept in cv-names.
 :noname ( c-addr u -- kind ) cv-const? if rn-unknown else rn-none then ; is cv-name-kind
 ' 2drop is cv-aliases
-: cv-opens-each ( xt -- ) parse-opens rot pairs-each ;
+\ The opens the parser kept (syntax/module.fs's parse-opens), each given
+\ to the resolver: a pair (kind m), then its m texts.
+: cv-open ( a-addr -- )
+  dup 2 cells + swap 2@ swap md-only = if drop rn-open-explicit else rn-open-hiding then ;
+: cv-opens-each ( -- )
+  parse-opens 2* cells bounds ?do i cv-open i 2@ nip 1+ 2* cells +loop ;
 : cv-env ( -- env )
   ['] cv-name-kind ['] cv-opens-each ['] cv-aliases cv cv-hooks rn-env! cv cv-hooks ;
-: cv-unprotected ( -- ) \ a one-part name that reaches a library constant around it
-  c" a short name found through a namespace (protection unknown)" cv-stop-here ;
+\ Why the resolver stopped, from rn-ambiguous on (core/resolve-name.fs's
+\ numbers): rn-short is a one-part name that reaches a library constant
+\ around it, rn-bad-open an open Lean refuses.
+create cv-unresolved-whys
+  s" a name with several meanings" counted,
+  s" a short name found through a namespace (protection unknown)" counted,
+  s" a name too long" counted,  s" an open naming no constant of its namespace" counted,
 : cv-unresolved ( why -- false )
-  dup rn-absent = if drop false exit then dup rn-short = if cv-unprotected then
-  rn-ambiguous = if c" a name with several meanings" cv-stop-here then
-  c" a name too long" cv-stop-here ;
+  dup rn-absent = if drop false exit then
+  rn-ambiguous - cv-unresolved-whys swap counted-nth cv-stop-here ;
 : cv-kept ( c-addr u -- c-addr' u' ) tuck 0 cv-put-at drop cv-top swap cv-keep ;
 : cv-resolve-in ( t-addr t-u p-addr p-u -- c-addr u true | false ) \ in namespace P
   cv-env rn-resolve ?dup if cv-unresolved else cv-kept true then ;
@@ -269,11 +274,8 @@ end-structure
 : cv-type-head ( stx -- c-addr u true | false )
   dup cv-ident? if cv-ident-head exit then
   dup cv-head-child ?dup if nip recurse exit then cv-notation-head ;
-\ A dotted name: the rest after its first part, and that part.
-: cv-split ( c-addr u -- r-addr r-u f-addr f-u )
-  2dup [char] . byte-scan dup if 1 /string then 2swap 2dup [char] . byte-index nip ;
 : cv-head-local ( stx -- r-addr r-u i true | false ) \ an identifier x.f.. with x a local
-  cv-text cv-split cv-find-local dup 0= if nip nip then ;
+  cv-text 2dup dotted-rest 2swap dotted-first cv-find-local dup 0= if nip nip then ;
 \ An untyped have's value applied to as many arguments as it takes
 \ explicitly: the head of the constant's conclusion (cv-global's name is
 \ a constant, so its count is known).
@@ -314,13 +316,22 @@ end-structure
   dup cv-head-local 0= if ['] cv-tick-global cv-framed exit then
   over if 2drop drop cv-write else nip nip nip cv-local-name cv-tick then ;
 : cv-whole ( stx -- ) dup cv-ident? if cv-whole-name else cv-write then ;
-\ Lean.Parser.Term.app: the function, then its arguments.
+\ Tables of words by a node's kind: kind: KIND lays down xt in table (as
+\ the rows, while modules load), cv-kind-row finds the word for a kind (an
+\ identifier is a token: no kind of the grammar's).
+: cv-rows-open ( -- ) context-sealed? abort" convert: a row added after context-new" ;
+: kind: ( xt table "kind" -- ) cv-rows-open >r parse-name r> name-entry align , ;
+: cv-kind-row ( c-addr u table -- xt | 0 ) name-table-find dup if name-entry-data @ then ;
+\ Lean.Parser.Term.app: the function, by its kind, then its arguments.
 : cv-explicit-head ( explicit -- )
   1 stx-arg dup cv cv-here ! cv-text cv-global cv-keep cv-explicit-call ;
+name-table: cv-app-heads
+name-table: cv-term-heads   \ a term's type head, by its kind (convert/dot.fs)
+' cv-explicit-head cv-app-heads kind: Lean.Parser.Term.explicit
+' cv-proj-call cv-app-heads kind: Lean.Parser.Term.proj
 : cv-app-head ( head -- )
   dup cv-ident? if cv-ident-call exit then
-  dup s" Lean.Parser.Term.explicit" cv-kind? if cv-explicit-head exit then
-  dup s" Lean.Parser.Term.proj" cv-kind? if cv-proj-call exit then
+  dup cv-kind-text cv-app-heads cv-kind-row ?dup if execute exit then
   cv-write cv cv-from @ cv-rest$ ;
 : cv-app-in ( stx -- ) dup 1 stx-get ['] cv-push-arg cv-each 0 stx-arg cv-app-head ;
 : cv-app ( stx -- ) ['] cv-app-in cv-framed ;
@@ -380,8 +391,8 @@ is cv-write
 \ KIND TEXTS (to the end of the line), writer: NAME ( xt -- ) and head:
 \ KIND NAME.
 \ The tables are made while modules load; a row added once a context is
-\ made would be missing from it (review L4), as elab-data.fs's kinds.
-: cv-rows-open ( -- ) context-sealed? abort" convert: a row added after context-new" ;
+\ made would be missing from it (review L4), as elab-data.fs's kinds
+\ (cv-rows-open, with kind: above).
 : cv-action: ( xt "name" -- ) cv-rows-open parse-name cv-actions name-entry align , ;
 :noname ( stx child c-addr u -- stx ) 2drop cv-whole ; cv-action: !
 :noname ( stx child c-addr u -- stx ) 2drop ['] cv-write cv-each ; cv-action: ,

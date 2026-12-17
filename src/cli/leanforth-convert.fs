@@ -49,11 +49,33 @@ is cv-aliases
 : cvl-domain ( e -- n ) lfc-tier expr-a@ cvl-head ;
 : cvl-explicit? ( e -- flag ) lfc-tag tag-pi = ;
 : cvl-next ( e -- e' ) lfc-tier expr-b@ ;
-\ The place of the first explicit binder whose type's head is tier name n.
+\ Lean's addLValArg (Elab/App.lean:1735-1778): the first binder of any
+\ kind whose type's head is tier name n (typeMatchesBaseName); explicit,
+\ its place among the explicit binders; else Lean passes the term by the
+\ binder's name, which LeanForth does not write: a stop. Lean matches a
+\ binder type it unfolds to n, at reducible and instances transparency (a
+\ reducible or instance-reducible definition, GetUnfoldableConst.lean, or
+\ a class's field, WHNF.lean's unfoldProjInst?): a binder before the
+\ match headed by such a definition stops, and by any definition when
+\ no elaboration data gives the statuses.
+: cvl-unfolds-by? ( d -- flag ) \ with the elaboration data read
+  dup elab-status elab-reducible elab-instance-reducible one-of2? if drop true exit then
+  elab-projection-of if elab-projection-class? else false then ;
+: cvl-unfolds? ( n -- flag )
+  lfc-decl 0= if false exit then
+  dup ck-stage staged-kind@ kind-def = 0= if drop false exit then
+  ck-stage elab-read-against? if cvl-unfolds-by? else drop true then ;
+: cvl-may-unfold ( -- ) \ a binder before the first of the type's that Lean may see as it
+  c" dot notation past a binder whose type may unfold to the type's head" cv-stop-here ;
+: cvl-count ( k e -- k' e ) dup cvl-explicit? if swap 1+ swap then ;
+: cvl-passed ( k e -- k' e' ) \ a binder whose type's head is not n
+  dup cvl-domain cvl-unfolds? if cvl-may-unfold then cvl-count cvl-next ;
+: cvl-found ( n k e -- k true ) \ the binder: Lean names an implicit one
+  cvl-explicit? 0= if c" dot notation Lean passes by a binder's name" cv-stop-here then
+  nip true ;
 : cvl-place ( n e -- k true | false )
-  0 swap begin dup lfc-tier expr-pi? while dup cvl-explicit?
-    if dup cvl-domain 3 pick = if drop nip true exit then swap 1+ swap then cvl-next
-  repeat drop 2drop false ;
+  0 swap begin dup lfc-tier expr-pi? while dup cvl-domain 3 pick =
+    if cvl-found exit then cvl-passed repeat drop 2drop false ;
 :noname ( f-addr f-u t-addr t-u -- k true | false )
   cvl-name >r cvl-decl if ck-stage staged-type@ r> swap cvl-place else r> drop false then
     ;

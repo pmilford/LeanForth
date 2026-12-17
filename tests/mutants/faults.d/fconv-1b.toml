@@ -87,8 +87,8 @@ reason = "converter 1b: any THROW taken for a refusal, a fault reported as a the
 [[fault]]
 id = "fconv-place-implicit"
 file = "src/cli/leanforth-convert.fs"
-old = '''    if dup cvl-domain 3 pick = if drop nip true exit then swap 1+ swap then cvl-next'''
-new = '''    if dup cvl-domain 3 pick = if drop nip true exit then then swap 1+ swap cvl-next'''
+old = ''': cvl-count ( k e -- k' e ) dup cvl-explicit? if swap 1+ swap then ;'''
+new = ''': cvl-count ( k e -- k' e ) swap 1+ swap ;'''
 test = "$GFORTH tests/convert/library.fs"
 reason = "converter 1b: dot notation's place counted over implicit binders too (addLValArg counts the explicit ones)"
 
@@ -103,7 +103,7 @@ reason = "converter 1b: exit 0 when a theorem was not converted"
 [[fault]]
 id = "fconv-opens-lost"
 file = "src/syntax/module.fs"
-old = '''  dup md-name md-open-texts slab-2push ?stop'''
-new = '''  dup md-name 2drop'''
+old = ''': md-keep ( x1 x2 -- ) md-open-texts slab-2push ?stop ;'''
+new = ''': md-keep ( x1 x2 -- ) 2drop ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1b: open forgotten, so a name only an open namespace holds is not found"

@@ -61,7 +61,7 @@ end-structure
 : cv-univ-line ( c-addr u -- ) cv-line s" universe" cv-pair ;
 : cv-used-line ( c-addr u -- ) 2dup cv-univs cv-listed? if cv-univ-line else 2drop then ;
 : cv-own-line ( c-addr u -- ) \ unless a `universe` name, written with those
-  2dup parse-universes cv-in-pairs? if 2drop else cv-univ-line then ;
+  2dup parse-universes text-among? if 2drop else cv-univ-line then ;
 : cv-by-name ( a-addr1 a-addr2 -- n ) >r 2@ r> 2@ compare ;
 : cv-rest ( -- a-addr n ) \ the names after the theorem's own
   cvi cvi-own @ dup cv-univs slab-at cv-univs slab-count rot - ;
@@ -79,7 +79,7 @@ end-structure
 \ statement (for x.f, x).
 2 cells context-slab: cv-autos
 16 constant cv-autos-most
-: cv-auto-text ( ident -- c-addr u ) cv-text cv-split 2>r 2drop 2r> ;
+: cv-auto-text ( ident -- c-addr u ) cv-text dotted-first ;
 : cv-kept? ( c-addr u -- flag ) cv-autos cv-listed? ;
 : cv-keep-ident ( ident -- outcome ) \ its text kept; the first one's place too
   cv-autos slab-count 0= if dup cvi cvi-first ! then cv-auto-text cv-autos slab-2push ;

@@ -43,6 +43,7 @@ const: LE.le.far 1 3 - LE.le LE.le 2
 const: List.merge 3 4 2 List - -
 const: Foo.bar 0 0 - - - -
 const: Foo.only 0 0 - - - -
+const: Foo.only.deep 0 0 - - - -
 const: Baz.bar 0 0 - - - -
 const: Baz.qux 0 0 - - - -
 const: bar 0 0 - - - -
@@ -210,6 +211,28 @@ T{ s" open Baz theorem t : qux = _root_.bar := by rfl" why
    s" not converted: t: a short name found through a namespace (protection unknown) (identifier qux) at 1:21" t= -> true }T
 T{ s" open Baz theorem t : Baz.qux = _root_.bar := by rfl" conv
    s" theorem t Baz.qux bar = := by by-rfl end t" t= -> true }T
+\ The opens as Lean's OpenDecl (Elab/Open.lean; review of batches 1d-1e,
+\ H1): `open X hiding a` skips X.a for a; `open X (a)` gives X.a for a
+\ and X.a.R for a.R, whatever the protection; `open X renaming a -> b`
+\ the same for b, not a; a name an open hides or opens that is no
+\ constant of X stops (Lean's open fails at it).
+T{ s" open Foo hiding bar theorem t : bar = _root_.bar := by rfl" conv
+   s" theorem t bar bar = := by by-rfl end t" t= -> true }T
+T{ s" open Foo hiding zork theorem t : bar = 0 := by rfl" why
+   s" not converted: t: an open naming no constant of its namespace (identifier bar) at 1:33" t= -> true }T
+T{ s" open Foo (only) theorem t : only = only.deep := by rfl" conv
+   s" theorem t Foo.only Foo.only.deep = := by by-rfl end t" t= -> true }T
+T{ s" open Foo (bar) theorem t : bar = 0 := by rfl" why
+   s" not converted: t: a name with several meanings (identifier bar) at 1:27" t= -> true }T
+T{ s" open Foo renaming only → o, bar → b theorem t : o = b := by rfl" conv
+   s" theorem t Foo.only Foo.bar = := by by-rfl end t" t= -> true }T
+T{ s" open Foo renaming only → o theorem t : only = 0 := by rfl" why
+   s" not converted: t: a name that is no local and no constant (identifier only) at 1:39" t= -> true }T
+T{ s" open Foo (zork) theorem t : zork = 0 := by rfl" why
+   s" not converted: t: an open naming no constant of its namespace (identifier zork) at 1:28" t= -> true }T
+\ An open ends with its section, its names with it.
+T{ s" section open Foo (only) end theorem t : only = 0 := by rfl" why
+   s" not converted: t: a name that is no local and no constant (identifier only) at 1:40" t= -> true }T
 \ A dotted name: its names resolve in the namespace it adds (Foo.Sub
 \ here); _root_.N is N, written in no namespace, its names resolved in
 \ the namespace around it.

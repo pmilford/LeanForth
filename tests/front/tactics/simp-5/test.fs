@@ -313,7 +313,7 @@ T{ ' help-bk outcome-of -> outcome-unsupported }T
 \ ---- 1. Lemmas hidden from the default set (simp/hidden.fs, check
 \ --simp-hide; converter batch 1d): a file of names, a private one's
 \ number part among them, each a data declaration; a name the data lacks,
-\ an empty line, a file that is not there: not ok, and lf-simp-hidden#
+\ an empty line, an empty part, a file that is not there: not ok, and lf-simp-hidden#
 \ counts what was read before; a default-set lemma hidden is passed over
 \ (rewrite.fs's sr-hidden?), any other is not.
 : hide ( c-addr u -- outcome ) lf-simp-hidden-clear lf-simp-hide-file ;
@@ -327,6 +327,8 @@ T{ s" imp_self" data-decl lf-simp-hidden? s" Nat.le_of_sub_le_sub_right" data-de
 T{ false s" imp_self" thm-of sr-skip? false s" implies_true" thm-of sr-skip? -> true false }T
 T{ s" tests/front/tactics/simp-5/hide-unknown.txt" hide lf-simp-hidden# -> outcome-invalid 1 }T
 T{ s" tests/front/tactics/simp-5/hide-empty-line.txt" hide lf-simp-hidden# -> outcome-invalid 1 }T
+\ A name with an empty part (Nat. is not Nat; review of batches 1d-1e, L3).
+T{ s" tests/front/tactics/simp-5/hide-empty-part.txt" hide lf-simp-hidden# -> outcome-invalid 1 }T
 T{ s" tests/front/tactics/simp-5/no-such-file.txt" hide ok? lf-simp-hidden# -> false 0 }T
 T{ lf-simp-hidden-clear lf-simp-hidden# s" imp_self" data-decl lf-simp-hidden? -> 0 false }T
 \ Every heap allocation of a read refused in turn (the reader's buffer,

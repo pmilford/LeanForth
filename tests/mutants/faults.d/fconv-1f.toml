@@ -1,0 +1,171 @@
+# Planted faults of the fix round of converter batches 1d-1e
+# (.claude/work/2026-12-17-fconv-1de-review.md): Lean's open declarations
+# `open X hiding ..`, `open X (a)` and `open X renaming a -> b` in the
+# shared resolver (src/core/resolve-name.fs) and the parser's record of
+# them (src/syntax/module.fs); the resolver's bounded answer; dot
+# notation's binder search (src/cli/leanforth-convert.fs); the dotted-name
+# and text-list words of src/lib/bytes.fs; pairs-each; the simp hide
+# file's empty parts and its clearing between checks. Read with
+# faults.toml as one list (scripts/mutants.py); each must be caught by the
+# test it names.
+
+[[fault]]
+id = "fconv-hidden-name-taken"
+file = "src/core/resolve-name.fs"
+old = '''  2dup rn-in-open rn-bad-open? drop rn rn-t 2@ compare 0= or ;'''
+new = '''  2dup rn-in-open rn-bad-open? drop 2drop ;'''
+test = "$GFORTH tests/core/resolve-name.fs"
+reason = "converter 1f (H1): a name `open O hiding` hides still found as O.T (Lean's simple OpenDecl skips id when exs.contains id)"
+
+[[fault]]
+id = "fconv-hidden-unchecked"
+file = "src/core/resolve-name.fs"
+old = '''  2dup rn-in-open rn-bad-open? drop rn rn-t 2@ compare 0= or ;'''
+new = '''  rn rn-t 2@ compare 0= or ;'''
+test = "$GFORTH tests/core/resolve-name.fs"
+reason = "converter 1f (H1): a hidden name that is no constant of its namespace accepted (Lean's open fails at resolveId)"
+
+[[fault]]
+id = "fconv-open-hiding-not-opened"
+file = "src/core/resolve-name.fs"
+old = '''  rn rn-why @ or 0= if rn rn-o 2@ rn-qualified then ;'''
+new = '''  drop ;'''
+test = "$GFORTH tests/core/resolve-name.fs"
+reason = "converter 1f (H1): `open O hiding a` opens nothing, so O's other names are not found"
+
+[[fault]]
+id = "fconv-explicit-prefix-skipped"
+file = "src/core/resolve-name.fs"
+old = '''  4 cells + 2@ rn-past if rn-beyond then ;'''
+new = '''  4 cells + 2@ rn-past if dup if 2drop else rn-beyond then then ;'''
+test = "$GFORTH tests/core/resolve-name.fs"
+reason = "converter 1f (H1): b.R of `open O (b)` not resolved to O.b.R (Lean's explicit OpenDecl: openedId.isPrefixOf id)"
+
+[[fault]]
+id = "fconv-explicit-unchecked"
+file = "src/core/resolve-name.fs"
+old = '''  dup 2 cells + 2@ rn-in-open rn-bad-open? if drop exit then'''
+new = '''  dup 2 cells + 2@ rn-in-open 2drop'''
+test = "$GFORTH tests/core/resolve-name.fs"
+reason = "converter 1f (H1): `open O (a)` of an a that is no constant of O taken (Lean: Unknown constant at the open)"
+
+[[fault]]
+id = "fconv-explicit-prefix-by-text"
+file = "src/core/resolve-name.fs"
+old = ''': rn-part-end? ( r-addr r-u -- flag ) dup if drop c@ [char] . = else 2drop true then ;'''
+new = ''': rn-part-end? ( r-addr r-u -- flag ) 2drop true ;'''
+test = "$GFORTH tests/core/resolve-name.fs"
+reason = "converter 1f (H1): an opened b a prefix of T by its characters, not its parts (Lean's Name.isPrefixOf compares parts)"
+
+[[fault]]
+id = "fconv-answer-unbounded"
+file = "src/core/resolve-name.fs"
+old = '''  dup rn-capacity > if 2drop rn-long rn-stop exit then
+  dup rn rn-answer-u !'''
+new = '''  dup rn rn-answer-u !'''
+test = "$GFORTH tests/core/resolve-name.fs"
+reason = "converter 1f (M1): an alias's target over rn-capacity characters written past the resolver's answer"
+
+[[fault]]
+id = "fconv-open-hiding-dropped"
+file = "src/syntax/module.fs"
+old = '''  2 stx-arg ['] md-keep-name md-args-each ;'''
+new = '''  drop ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1f (H1): the names an `open X hiding` hides not kept for the resolver"
+
+[[fault]]
+id = "fconv-open-only-ignored"
+file = "src/syntax/module.fs"
+old = '''  ' sk-open-hiding , ' md-open-hiding , ' sk-open-only , ' md-open-only ,'''
+new = '''  ' sk-open-hiding , ' md-open-hiding ,'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1f (H1): `open X (a)` not read, so a is not found"
+
+[[fault]]
+id = "fconv-renaming-from-as-to"
+file = "src/syntax/module.fs"
+old = '''  dup stx-kind stx-atom = if drop exit then dup 0 stx-arg swap 2 stx-arg md-only-name ;'''
+new = '''  dup stx-kind stx-atom = if drop exit then dup 0 stx-arg swap 0 stx-arg md-only-name ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1f (H1): `open X renaming a -> b` read as opening a under its own name"
+
+[[fault]]
+id = "fconv-place-implicit-positional"
+file = "src/cli/leanforth-convert.fs"
+old = '''  cvl-explicit? 0= if c" dot notation Lean passes by a binder's name" cv-stop-here then'''
+new = '''  drop'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1f (M2): dot notation's first binder of the type taken positionally when implicit (Lean's addLValArg passes it by name)"
+
+[[fault]]
+id = "fconv-place-unfold-unchecked"
+file = "src/cli/leanforth-convert.fs"
+old = '''  dup cvl-domain cvl-unfolds? if cvl-may-unfold then cvl-count cvl-next ;'''
+new = '''  cvl-count cvl-next ;'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1f (M2): dot notation placed past a binder whose type Lean may unfold to the type's head (typeMatchesBaseName at instances transparency)"
+
+[[fault]]
+id = "fconv-place-implicit-reducible-unfolds"
+file = "src/cli/leanforth-convert.fs"
+old = '''  dup elab-status elab-reducible elab-instance-reducible one-of2? if drop true exit then'''
+new = '''  dup elab-status elab-irreducible <> if drop true exit then'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1f (M2): an implicit-reducible definition taken to unfold at instances transparency (GetUnfoldableConst does not unfold it)"
+
+[[fault]]
+id = "dotted-last-from-first"
+file = "src/lib/bytes.fs"
+old = '''  2dup dotted-parent nip dup if 1+ /string exit then drop dotted-lead ;'''
+new = '''  [char] . byte-scan dup if 1 /string then ;'''
+test = "$GFORTH tests/lib/bytes.fs"
+reason = "converter 1f (M3): dotted-last gives the rest after the first dot, not the last part"
+
+[[fault]]
+id = "dotted-rest-keeps-dot"
+file = "src/lib/bytes.fs"
+old = ''': dotted-rest ( addr u -- addr' u' ) [char] . byte-scan dup if 1 /string then ;'''
+new = ''': dotted-rest ( addr u -- addr' u' ) [char] . byte-scan ;'''
+test = "$GFORTH tests/lib/bytes.fs"
+reason = "converter 1f (M3): dotted-rest keeps the dot before the rest"
+
+[[fault]]
+id = "dotted-gap-ends-unchecked"
+file = "src/lib/bytes.fs"
+old = '''  dup 0= if 2drop true exit then 2dup dotted-end? if 2drop true exit then'''
+new = '''  dup 0= if 2drop true exit then'''
+test = "$GFORTH tests/lib/bytes.fs"
+reason = "converter 1f (M3, L3): a dotted text with a dot first or last not found to have an empty part"
+
+[[fault]]
+id = "text-among-negative"
+file = "src/lib/bytes.fs"
+old = '''  0 max 2* cells bounds ?do 2dup i 2@ compare 0='''
+new = '''  2* cells bounds ?do 2dup i 2@ compare 0='''
+test = "timeout 60 $GFORTH tests/lib/bytes.fs"
+reason = "converter 1f (M3): text-among? over a negative count reads memory before the list"
+
+[[fault]]
+id = "pairs-each-negative"
+file = "src/lib/bounds.fs"
+old = '''  dup 1+ swap ?do 0 max 2* cells bounds ?do i 2@ j execute 2 cells +loop loop ;'''
+new = '''  dup 1+ swap ?do 2* cells bounds ?do i 2@ j execute 2 cells +loop loop ;'''
+test = "timeout 60 $GFORTH tests/lib/lib.fs"
+reason = "converter 1f (L1): pairs-each runs its step for a negative count"
+
+[[fault]]
+id = "simp-hide-empty-part-taken"
+file = "src/front/simp/hidden.fs"
+old = '''  2dup dotted-gap? if 2drop outcome-invalid exit then'''
+new = ''''''
+test = "$GFORTH tests/front/tactics/simp-5/test.fs"
+reason = "converter 1f (L3): a hide file's name with an empty part (Nat.) taken as its first parts"
+
+[[fault]]
+id = "simp-hide-not-cleared"
+file = "src/cli/check-lf.fs"
+old = '''  lf-simp-hidden-clear lfc lfc-hide-file 2@ dup 0= if 2drop outcome-ok exit then'''
+new = '''  lfc lfc-hide-file 2@ dup 0= if 2drop outcome-ok exit then'''
+test = "$GFORTH tests/cli/leanforth.fs"
+reason = "converter 1f (L2): the names a --simp-hide file hid kept for the next check, which named none"

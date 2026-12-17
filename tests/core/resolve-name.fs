@@ -2,13 +2,14 @@
 \ converter slices 1b-1c H1 and H3): Lean's resolveGlobalName over name
 \ texts, by the classes of docs/development/TEST_COVERAGE_REVIEW.md:
 \ outcomes (each step's answer, rn-absent, rn-ambiguous, rn-short,
-\ rn-long), the protected rule, _root_, the opens, the aliases of
-\ `export` (converter batch 1e: through a namespace, an open and the root;
-\ a protected target skipped for a short name), malformed input (empty
-\ and over-long names), interfaces (the stack effects, the answer valid
-\ until the next call), and rn-parent, rn-rooted? and rn-unrooted. The
-\ world: a table of names and their kinds, a list of opens and one of
-\ aliases.
+\ rn-long, rn-bad-open), the protected rule, _root_, the opens (plain,
+\ hiding names and explicit: Lean's OpenDecl, converter fix round after
+\ the 1d-1e review, H1), the aliases of `export` (converter batch 1e:
+\ through a namespace, an open and the root; a protected target skipped
+\ for a short name), malformed input (empty and over-long names),
+\ interfaces (the stack effects, the answer valid until the next call),
+\ and rn-rooted? and rn-unrooted. The world: a table of names and their
+\ kinds, the opens and the aliases.
 include ../support/tester.fs
 require ../../src/core/resolve-name.fs
 decimal
@@ -23,15 +24,31 @@ create world 64 cells allot  variable world#
 rn-plain c: Foo.bar          rn-plain c: Foo.Sub.x      rn-protected c: Foo.min
 rn-plain c: Baz.bar          rn-unknown c: Lib.succ     rn-plain c: min
 rn-plain c: Foo.Foo.only     rn-plain c: Foo.only       rn-plain c: bar
-rn-unknown c: Lib.Deep.z     rn-plain c: Sub.x
+rn-unknown c: Lib.Deep.z     rn-plain c: Sub.x          rn-plain c: Baz.qux
+rn-plain c: Baz.qux.deep
+rn-plain c: Baz.quxq.deep   \ q of qq.deep is not the part q
 
-\ The opens: up to four names.
+\ The opens: up to four plain namespaces, one hiding up to three names,
+\ and up to two explicit ones (the namespace, the name in it, the name
+\ it is opened as).
 create opens 8 cells allot  variable opens#
 : open: ( "name" -- ) parse-name save-mem opens opens# @ 2* cells + 2! 1 opens# +! ;
-: no-opens ( -- ) 0 opens# ! ;
-: each-open ( xt -- ) opens# @ 0 ?do i 2* cells opens + 2@ 2 pick execute loop drop ;
+create hiding 8 cells allot  variable hiding#   \ the namespace, then the names
+: hiding: ( "name" "names" -- )
+  0 hiding# ! begin parse-name dup while
+    save-mem hiding hiding# @ 2* cells + 2! 1 hiding# +! repeat 2drop ;
+create explicits 12 cells allot  variable explicits#
+: explicit: ( "name" "from" "to" -- )
+  explicits explicits# @ 6 * cells + 3 0 do parse-name save-mem 2 pick 2! 2 cells + loop drop
+  1 explicits# +! ;
+: no-opens ( -- ) 0 opens# ! 0 hiding# ! 0 explicits# ! ;
+no-opens
+: each-open ( -- )
+  opens# @ 0 ?do i 2* cells opens + 2@ rn-open loop
+  hiding# @ ?dup if hiding swap rn-open-hiding then
+  explicits# @ 0 ?do i 6 * cells explicits + rn-open-explicit loop ;
 \ The aliases: a name and its target, the target's kind from the world.
-create aliases 16 cells allot  variable aliases#
+create aliases 32 cells allot  variable aliases#   \ up to eight
 : alias: ( "name" "target" -- )
   aliases aliases# @ 4 * cells + parse-name save-mem 2 pick 2! parse-name save-mem rot
   2 cells + 2! 1 aliases# +! ;
@@ -45,9 +62,7 @@ create env /rn-env allot  ' kind-of ' each-open ' each-alias env rn-env!
 : res ( t-addr t-u p-addr p-u -- c-addr u 0 | why ) env rn-resolve ;
 : res= ( t-addr t-u p-addr p-u c-addr u -- flag ) 2>r res if 2r> 2drop false else 2r> compare 0= then ;
 
-\ ---- rn-parent, rn-rooted?, rn-unrooted.
-T{ s" A.B.C" rn-parent s" A.B" compare -> 0 }T
-T{ s" A" rn-parent nip s" " rn-parent nip -> 0 0 }T
+\ ---- rn-rooted?, rn-unrooted.
 T{ s" _root_.x" rn-rooted? s" _root_" rn-rooted? s" x" rn-rooted? -> true false false }T
 T{ s" _root_.x.y" rn-unrooted s" x.y" compare s" x" rn-unrooted s" x" compare -> 0 0 }T
 
@@ -86,6 +101,40 @@ T{ s" only" 0 0 s" Foo.only" res= -> true }T
 open: Foo
 T{ s" only" 0 0 s" Foo.only" res= -> true }T
 no-opens
+\ ---- 4. `open O hiding ..`: O.T unless T is hidden (Lean's exs.contains
+\ id); the others still found; a name hidden that is no constant of O
+\ stops (Lean's open fails), as does one past rn-capacity.
+hiding: Baz bar
+T{ s" bar" 0 0 s" bar" res= s" qux" 0 0 s" Baz.qux" res= -> true true }T
+no-opens hiding: Baz qux bar
+T{ s" bar" 0 0 s" bar" res= s" qux" 0 0 res -> true rn-absent }T
+\ Only the name itself is hidden: qux.deep is not qux.
+T{ s" qux.deep" 0 0 s" Baz.qux.deep" res= -> true }T
+no-opens hiding: Baz zork
+T{ s" bar" 0 0 res -> rn-bad-open }T
+\ Steps 1-3 never read the opens: a dotted constant found first.
+T{ s" Sub.x" 0 0 s" Sub.x" res= -> true }T
+no-opens hiding: Foo bar
+open: Baz
+T{ s" bar" 0 0 res -> rn-ambiguous }T
+no-opens
+\ ---- 4. `open O (a)`, `open O renaming a -> b`: O.a for b, taken
+\ whatever its protection; O.a.R for b.R when a constant, a prefix by
+\ parts only; a name opened that is no constant of O stops every name
+\ that reaches the opens (Lean's open fails), one found before them not.
+explicit: Foo only only
+T{ s" only" 0 0 s" Foo.only" res= -> true }T
+no-opens explicit: Foo min fm
+T{ s" fm" 0 0 s" Foo.min" res= s" min" 0 0 s" min" res= -> true true }T
+no-opens explicit: Foo bar bar
+T{ s" bar" 0 0 res -> rn-ambiguous }T
+no-opens explicit: Baz qux q
+T{ s" q" 0 0 s" Baz.qux" res= s" q.deep" 0 0 s" Baz.qux.deep" res= -> true true }T
+T{ s" q.none" 0 0 res s" qq.deep" 0 0 res s" qux" 0 0 res -> rn-absent rn-absent rn-absent }T
+explicit: Foo zork z
+T{ s" z" 0 0 res s" z.deep" 0 0 res s" w" 0 0 res -> rn-bad-open rn-bad-open rn-bad-open }T
+T{ s" Sub.x" 0 0 s" Sub.x" res= -> true }T
+no-opens
 \ ---- 1. _root_: the name itself, never the namespace's.
 T{ s" _root_.bar" s" Foo" s" bar" res= -> true }T
 T{ s" _root_.only" s" Foo" res -> rn-absent }T
@@ -110,6 +159,17 @@ alias: Sub.y Foo.min
 T{ s" Sub.y" s" Foo" s" Foo.min" res= -> true }T
 alias: Foo.bar Baz.bar
 T{ s" bar" s" Foo" res -> rn-ambiguous }T
+\ An alias whose target is longer than rn-capacity (the caller's data):
+\ rn-long, the answer never written past (review of batches 1d-1e, M1);
+\ one of rn-capacity characters is taken.
+create big 600 allot  big 600 char Q fill
+: big-alias ( u -- ) >r no-aliases s" lng" aliases 2! big r> aliases 2 cells + 2! 1 aliases# ! ;
+600 big-alias
+T{ s" lng" 0 0 res -> rn-long }T
+T{ 9 s" lng" 0 0 res drop -> 9 }T
+rn-capacity big-alias
+T{ s" lng" 0 0 res rot drop -> rn-capacity 0 }T
+no-aliases
 \ The same target as the constant itself is one candidate.
 no-aliases alias: Foo.bar Foo.bar
 T{ s" bar" s" Foo" s" Foo.bar" res= -> true }T

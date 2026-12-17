@@ -118,6 +118,29 @@ T{ s" .x" char . byte-index s" " char . byte-index -> 0 0 }T
 T{ s" A.B.c" dotted-parent s" A.B" compare -> 0 }T
 T{ s" Nat" dotted-parent nip s" .x" dotted-parent nip -> 0 0 }T
 T{ s" " dotted-parent nip s" ab." dotted-parent nip -> 0 2 }T
+\ dotted-last: after the last dot, all without one; at the text's place.
+T{ s" A.B.c" dotted-last s" c" compare s" Nat" dotted-last s" Nat" compare -> 0 0 }T
+T{ s" ab." dotted-last nip s" " dotted-last nip s" .x" dotted-last s" x" compare -> 0 0 0 }T
+T{ s" A.B.c" drop dup 5 dotted-last drop swap - -> 4 }T
+\ dotted-first: before the first dot (all without one); dotted-rest: after
+\ it (the empty text at the end without one); a dot first or last: an
+\ empty part.
+T{ s" A.B.c" dotted-first s" A" compare s" A.B.c" dotted-rest s" B.c" compare -> 0 0 }T
+T{ s" Nat" dotted-first s" Nat" compare s" Nat" dotted-rest nip -> 0 0 }T
+T{ s" Nat" drop dup 3 dotted-rest drop swap - s" Nat" drop dup 3 dotted-first drop - -> 3 0 }T
+T{ s" .x" dotted-first nip s" .x" dotted-rest s" x" compare -> 0 0 }T
+T{ s" A." dotted-first nip s" A." dotted-rest nip s" " dotted-first nip s" " dotted-rest nip -> 1 0 0 0 }T
+T{ 7 s" A.B" dotted-first 2drop s" A.B" dotted-rest 2drop -> 7 }T
+\ dotted-gap?: an empty part (no text, a dot first, last or twice), else none.
+T{ s" " dotted-gap? s" ." dotted-gap? s" .A" dotted-gap? s" A." dotted-gap? -> true true true true }T
+T{ s" A..b" dotted-gap? s" A.b" dotted-gap? s" Nat" dotted-gap? s" a" dotted-gap? -> true false false false }T
+\ text-among?: whether n texts (address, length each) hold the text; none
+\ for n 0 or less; a prefix or a longer text is not it.
+create among 6 cells allot   s" bar" among 2!  s" qux" among 2 cells + 2!  s" b" among 4 cells + 2!
+T{ s" qux" among 3 text-among? s" bar" among 1 text-among? s" b" among 3 text-among? -> true true true }T
+T{ s" ba" among 3 text-among? s" barr" among 3 text-among? s" qux" among 1 text-among? -> false false false }T
+T{ s" bar" among 0 text-among? s" bar" among -1 text-among? s" " among 3 text-among? -> false false false }T
+T{ 7 s" b" among 3 text-among? drop -> 7 }T
 T{ s" " char a byte-scan nip -> 0 }T
 T{ s" abcabc" char c byte-scan-portable nip s" abcabc" char c byte-scan nip -> 4 4 }T
 : scans-agree? ( addr u -- flag )

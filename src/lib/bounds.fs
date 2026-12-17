@@ -101,8 +101,9 @@ lf-lib set-current
 \ i*x and its cell's value alone. A step must not change the n cells.
 : cells-each ( i*x a-addr n xt -- i*x )
   dup 1+ swap ?do 0 max cells bounds ?do i @ j execute cell +loop loop ;
-\ The same over an array of n cell pairs, each read with 2@ (the
-\ converter's opens, address and length; converter batch 1d).
+\ The same over an array of n cell pairs, each read with 2@ (texts,
+\ address and length: the converter's universe names, the resolver's
+\ hidden names; converter batch 1d).
 : pairs-each ( i*x a-addr n xt -- i*x )
   dup 1+ swap ?do 0 max 2* cells bounds ?do i 2@ j execute 2 cells +loop loop ;
 \ Element i of an array of cells at a-addr; the address of pair i of an

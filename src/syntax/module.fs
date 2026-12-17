@@ -11,8 +11,14 @@
 \ parse-each ( c-addr u xt -- outcome ) runs xt ( stx -- ) on each command
 \ instead (the converter, convert/command.fs), with parse-namespace ( --
 \ c-addr u ), the current namespace, parse-universes ( -- addr n ), the
-\ `universe` names in scope, and parse-opens ( -- addr n ), the
-\ n namespaces open (c-addr u each, as written), during the call. The text
+\ `universe` names in scope, and parse-opens ( -- addr n ), the opens in
+\ scope as n pairs (two cells each), during the call: per open declaration
+\ (Lean's OpenDecl, Elab/Open.lean), a pair (kind m) then m texts (c-addr u,
+\ as written): kind md-plain, the namespace and the names it hides (`open
+\ X`, `open X hiding a b`), or md-only, the namespace, the name in it and
+\ the name it is opened as (`open X (a)`: a and a; `open X renaming a ->
+\ b`: a and b; Lean's openOnly and openRenaming activate no scoped
+\ syntax and leave the namespaces later opens resolve to as they are). The text
 \ is first rewritten in place with LF for each CRLF, as Lean's
 \ mkInputContext does. ok when every command parsed; invalid when one had
 \ an error (parse-errors counts them); unsupported or full when the parse
@@ -47,7 +53,7 @@ end-structure
 /md context-record: md
 2 cells context-slab: md-scopes   \ per scope open: gr-scope-mark, md-ns's length
 1 chars context-slab: md-ns       \ the current namespace's text (Lean's currNamespace)
-2 cells context-slab: md-open-texts  \ the namespaces open: their text as written
+2 cells context-slab: md-open-texts  \ the opens: per open, (kind m) and its m texts
 2 cells context-slab: md-univ-texts  \ the `universe` names in scope, in their order
 2 cells context-slab: md-open-marks  \ per scope: md-open-texts', md-univ-texts' counts
 64 context-walk2: md-walker        \ a tree, each node with its depth
@@ -122,13 +128,25 @@ end-structure
   2dup md-quoted? if true exit then md-ns slab-count if 2dup true md-scoped? exit then
   md md-opened @ if 2dup false md-scoped? else false then ;
 : md-stop ( stx why -- ) swap tok-pos md-refuse drop ;
-: md-open-ns ( ident -- )
-  dup md-name md-open-texts slab-2push ?stop
+0 constant md-plain   1 constant md-only   \ the kinds of the opens kept
+: md-keep ( x1 x2 -- ) md-open-texts slab-2push ?stop ;
+: md-keep-name ( stx -- ) md-name md-keep ;
+: md-open-x ( ident -- ) \ the namespace X kept, its scoped syntax active
+  dup md-keep-name
   dup md-name md-unresolved? if 2drop c" an open the syntax data cannot resolve" md-stop
   else rot drop md-activate then true md md-opened ! ;
+: md-open-ns ( ident -- ) md-plain 1 md-keep md-open-x ;
 : md-args-each ( stx xt -- ) \ xt ( stx' -- ) on each argument of stx
   over stx-args# 0 ?do over i stx-arg over execute loop 2drop ;
 : md-idents ( stx -- ) ['] md-open-ns md-args-each ; \ each an identifier (many1 ident)
+\ open X (a b) and open X renaming a -> b: per name, X (in md-x), a, b.
+: md-only-name ( from to -- )
+  md-only 3 md-keep md md-x 2@ md-keep swap md-keep-name md-keep-name ;
+: md-only-one ( ident -- ) dup md-only-name ;
+: md-renamed ( item -- ) \ an openRenamingItem; the commas between them skipped
+  dup stx-kind stx-atom = if drop exit then dup 0 stx-arg swap 2 stx-arg md-only-name ;
+: md-explicit ( decl xt -- )
+  over 0 stx-arg md-name md md-x 2! swap 2 stx-arg swap md-args-each ;
 : md-ident-in ( stx -- ident | 0 ) \ the first argument that starts with an identifier
   dup stx-args# 0 ?do dup i stx-arg stx-head dup 0< 0= if dup stx-kind stx-ident =
   if nip unloop exit then then drop loop drop 0 ;
@@ -142,10 +160,15 @@ end-structure
   repeat 2drop ;
 : md-open-simple ( decl -- ) 0 stx-arg md-idents ;
 : md-open-scoped ( decl -- ) 1 stx-arg md-idents ;
-: md-open-hiding ( decl -- ) 0 stx-arg md-open-ns ;
+: md-open-hiding ( decl -- )
+  md-plain over 2 stx-arg stx-args# 1+ md-keep dup 0 stx-arg md-open-x
+  2 stx-arg ['] md-keep-name md-args-each ;
+: md-open-only ( decl -- ) ['] md-only-one md-explicit ;
+: md-open-renaming ( decl -- ) ['] md-renamed md-explicit ;
 create md-opens
   ' sk-open-simple , ' md-open-simple , ' sk-open-scoped , ' md-open-scoped ,
-  ' sk-open-hiding , ' md-open-hiding , 0 ,
+  ' sk-open-hiding , ' md-open-hiding , ' sk-open-only , ' md-open-only ,
+  ' sk-open-renaming , ' md-open-renaming , 0 ,
 : md-open ( cmd -- ) 1 stx-arg md-opens md-dispatch ;
 \ `universe u v`: its names, in scope until the scope's `end` (Lean's
 \ scope levelNames, which sortDeclLevelParams puts first).

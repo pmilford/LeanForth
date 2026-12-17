@@ -24,8 +24,8 @@ reason = "converter 1d (review H1): a short name taken through a namespace thoug
 [[fault]]
 id = "fconv-namespaces-not-innermost"
 file = "src/core/resolve-name.fs"
-old = '''  begin dup rn-done? 0= and while 2dup rn-qualified rn-parent repeat 2drop ;'''
-new = '''  begin dup rn-why @ 0= and while 2dup rn-qualified rn-parent repeat 2drop ;'''
+old = '''  begin dup rn-done? 0= and while 2dup rn-qualified dotted-parent repeat 2drop ;'''
+new = '''  begin dup rn-why @ 0= and while 2dup rn-qualified dotted-parent repeat 2drop ;'''
 test = "$GFORTH tests/core/resolve-name.fs"
 reason = "converter 1d: the namespaces around searched past the innermost one that has the name (two candidates where Lean takes the first)"
 

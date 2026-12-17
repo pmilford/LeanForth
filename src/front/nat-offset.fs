@@ -86,11 +86,9 @@ end-structure
 1 cells context-slab: no-stack
 
 \ ---- Constants by name, their universe arguments all zero.
-: no-split ( c-addr u -- c-addr i rest u' )
-  2dup s" ." search if 2>r r@ - 2r> 1 /string else 2drop 0 -1 then ;
-: no-name ( c-addr u -- name outcome )
-  0 -rot begin no-split 2>r lf-nat-intern ok-then? 0= if 2r> 2drop no-result exit then
-  2r> dup 0< until 2drop outcome-ok ;
+: no-name ( c-addr u -- name outcome ) \ a name of no empty part
+  0 -rot begin 2dup dotted-rest 2>r dotted-first lf-nat-intern ok-then?
+    0= if 2r> 2drop no-result exit then 2r> dup 0= until 2drop outcome-ok ;
 : no-pair ( i -- addr ) 2* cells no no-pairs + ;
 : no-zero? ( -- flag ) 0 lf-level-tag@ lf-level-tag-zero = ;
 : no-zeros ( k -- outcome )

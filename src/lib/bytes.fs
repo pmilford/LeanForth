@@ -47,7 +47,8 @@
 \ Interface: /reader reader: reader-init reader-rules! reader-text
 \ reader-strict reader-final-lf reader-keep-cr reader-keep-bom reader-free
 \ reader-attach reader-open reader-close reader-line reader-more?
-\ reader-position reader-line# byte-scan byte-index dotted-parent text-framed
+\ reader-position reader-line# byte-scan byte-index dotted-parent dotted-last
+\ dotted-first dotted-rest dotted-gap? text-among? text-framed
 \ utf8-length utf8-valid?
 \ utf8-count utf8-decode utf8-size utf8-put counted, bytes-put counted-next counted-nth counted-index
 \ counted-or-empty fnv-step bytes-mix. Requires portability.fs, bounds.fs
@@ -152,6 +153,30 @@ s" gforth" environment? [if] 2drop
 \ when there is none (A.B of A.B.c, the empty text of Nat).
 : dotted-parent ( addr u -- addr u' )
   begin dup while 1- 2dup chars + c@ [char] . = until then ;
+lf-lib-private set-current
+: dotted-lead ( addr u -- addr' u' ) dup if over c@ [char] . = if 1 /string then then ;
+: dotted-end? ( addr u -- flag ) \ a "." first or last
+  over c@ [char] . = if 2drop true exit then + 1- c@ [char] . = ;
+lf-lib set-current
+\ Its last part, after the last "." (all of it when there is none): c of
+\ A.B.c, Nat of Nat, x of .x.
+: dotted-last ( addr u -- addr' u' )
+  2dup dotted-parent nip dup if 1+ /string exit then drop dotted-lead ;
+\ Its first part, before the first "." (all of it when there is none),
+\ and the rest after that "." (empty when there is none): A and B.c of
+\ A.B.c, Nat and the empty text at its end of Nat.
+: dotted-first ( addr u -- addr u1 ) 2dup [char] . byte-index nip ;
+: dotted-rest ( addr u -- addr' u' ) [char] . byte-scan dup if 1 /string then ;
+\ Whether a dotted text has an empty part: no text, or a "." first, last
+\ or twice in a row (A..b, .A, A.).
+: dotted-gap? ( addr u -- flag )
+  dup 0= if 2drop true exit then 2dup dotted-end? if 2drop true exit then
+  s" .." search nip nip ;
+\ Whether the n texts (address, length each) from a-addr hold c-addr u;
+\ n <= 0 holds none.
+: text-among? ( c-addr u a-addr n -- flag )
+  0 max 2* cells bounds ?do 2dup i 2@ compare 0=
+    if 2drop true unloop exit then 2 cells +loop 2drop false ;
 lf-lib-private set-current
 \ The number of bytes before the first line feed, if there is one.
 : lf-index ( addr u -- n true | false )

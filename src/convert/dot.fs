@@ -54,8 +54,7 @@ end-structure
 \ field, else 0 0 and the kind past them; cvm-kinds the kinds of those
 \ passed. A structure's fields have distinct names, its own and its
 \ parents' (Lean's structure command refuses another), so the first is it.
-: cv-last ( c-addr u -- c-addr' u' ) 2dup dotted-parent nip dup if 1+ then /string ;
-: cv-sought? ( c-addr u -- flag ) cv-last cvm cvm-sought 2@ compare 0= ;
+: cv-sought? ( c-addr u -- flag ) dotted-last cvm cvm-sought 2@ compare 0= ;
 : cv-field ( -- c-addr u kind ) cvm cvm-type 2@ cvm cvm-k @ cv-proj ;
 : cv-passed ( kind -- ) cvm cvm-kinds @ or cvm cvm-kinds ! 1 cvm cvm-k +! ;
 : cv-own-field ( -- c-addr u kind )
@@ -119,14 +118,18 @@ defer cv-term-head ( stx -- c-addr u true | false )
 : cv-ascribed ( stx -- c-addr u true | false ) \ (e : T): T's; (e :): e's
   dup 3 stx-get cv-opt ?dup if nip cv-type-head cv-keep? exit then
   1 stx-get cv-term-head ;
-: cv-wrapped-head ( stx -- c-addr u true | false ) \ a parenthesis, an ascription
-  dup s" Lean.Parser.Term.paren" cv-kind? if 1 stx-get cv-term-head exit then
-  dup s" Lean.Parser.Term.typeAscription" cv-kind? if cv-ascribed exit then drop false ;
+\ The term's type head, by its kind (convert.fs's kind: and cv-term-heads);
+\ none for another.
+' cv-app-term cv-term-heads kind: Lean.Parser.Term.app
+:noname ( proj -- c-addr u true | false ) cv-proj-fn 1 cv-applied-head ;
+  cv-term-heads kind: Lean.Parser.Term.proj
+:noname ( paren -- c-addr u true | false ) 1 stx-get cv-term-head ;
+  cv-term-heads kind: Lean.Parser.Term.paren
+' cv-ascribed cv-term-heads kind: Lean.Parser.Term.typeAscription
 :noname ( stx -- c-addr u true | false )
   dup cv-ident? if 0 cv-ident-term exit then
-  dup s" Lean.Parser.Term.app" cv-kind? if cv-app-term exit then
-  dup s" Lean.Parser.Term.proj" cv-kind? if cv-proj-fn 1 cv-applied-head exit then
-  cv-wrapped-head ; is cv-term-head
+  dup cv-kind-text cv-term-heads cv-kind-row ?dup if execute else drop false then ;
+is cv-term-head
 
 \ ---- e.f written: e at its place in the frame (an application's
 \ function, convert.fs's cv-app-head), or in a frame of its own.

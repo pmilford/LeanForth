@@ -37,7 +37,7 @@ require ./forms.fs
   cv-text 2dup rn-rooted? if 7 /string else cv-qualified then ;
 : cv-body-ns ( ident -- c-addr u ) \ P.A for A.b (kept), P for b and _root_.N
   cv-text 2dup rn-rooted? if 2drop parse-namespace exit then
-  rn-parent dup if cv-qualified cv-keep else 2drop parse-namespace then ;
+  dotted-parent dup if cv-qualified cv-keep else 2drop parse-namespace then ;
 : cv-around ( ident -- c-addr u ) cv-text rn-rooted? if 0 0 else parse-namespace then ;
 : cv-wanted? ( decl -- flag ) \ every declaration, or the one --decl names
   cv cv-decl @ 0= if drop true exit then cv-decl-ident ?dup 0= if false exit then

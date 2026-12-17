@@ -109,6 +109,17 @@ T{ 0 0 some-cells 5 ' ce-last2 cells-each -> -1 0 }T
 T{ 0 0 some-cells 2 ' ce-last2 cells-each -> 4 -1 }T
 T{ 7 some-cells 0 ' + cells-each 7 some-cells -2 ' + cells-each -> 7 7 }T
 T{ 0 some-cells 4 ' + ' cells-each rs-checked -> 11 }T
+\ pairs-each (converter batch 1d; review of batches 1d-1e, L1): each pair
+\ read with 2@, first first, the values below passed through to the step
+\ (a fold); none for 0 pairs or a negative count; the return stack kept.
+create some-pairs 1 , 2 , 3 , 4 , 5 , 6 ,
+: pe-sum ( n x1 x2 -- n' ) + + ;
+: pe-last ( a b x1 x2 -- x1 x2 ) 2swap 2drop ;
+T{ 0 some-pairs 3 ' pe-sum pairs-each 0 some-pairs 1 ' pe-sum pairs-each -> 21 3 }T
+T{ 0 0 some-pairs 3 ' pe-last pairs-each -> 6 5 }T
+T{ 0 0 some-pairs 1 ' pe-last pairs-each -> 2 1 }T
+T{ 7 some-pairs 0 ' pe-sum pairs-each 7 some-pairs -2 ' pe-sum pairs-each -> 7 7 }T
+T{ 0 some-pairs 2 ' pe-sum ' pairs-each rs-checked -> 10 }T
 \ cell-at@, pair-at, record-at (reuse-d): element i of an array of
 \ cells, the address of pair i, of record i of a size; with the rs check.
 T{ 0 some-cells cell-at@ 4 some-cells cell-at@ 2 some-cells ' cell-at@ rs-checked -> 4 0 9 }T

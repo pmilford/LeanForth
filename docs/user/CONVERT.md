@@ -91,7 +91,13 @@ protected `Nat.min`). Both come from the elaboration data of format 4.5
 (`docs/programming/ELABORATION_DATA.md`, "Format 4.5"); with older data, which
 says neither, a one-part name that reaches a library constant through a
 namespace or an `open` stops ("a short name found through a namespace
-(protection unknown)"), and no alias is found.
+(protection unknown)"), and no alias is found. The opens are Lean's
+`OpenDecl`s (`Elab/Open.lean`): `open X hiding a` opens `X` but `a`; `open X
+(a)` gives `X.a` for `a` (and `X.a.b` for `a.b`), `open X renaming a → b`
+`X.a` for `b`; a name hidden or opened that is no constant of `X` stops at the
+first name resolved through the opens ("an open naming no constant of its
+namespace"), where Lean's `open` itself fails. The namespace of an `open`
+written inside `namespace N` is taken as written (Lean also tries `N.X`).
 A theorem's universes are written in Lean's order (`sortDeclLevelParams`):
 the file's `universe` names in scope that it uses, in their order, then its
 own `.{u, v}`, then the rest by name. Dot notation (`h.symm`, `h.1`,
@@ -102,7 +108,11 @@ batch 1e) is resolved as Lean's `elabAppLValsAux` resolves it: the constant
 arguments, a parenthesis, an ascription's type), then for `.k` the
 projection of `C`'s field `k`, for `.f` `C`'s own field `f`, else the
 constant `C.f` found by `resolveGlobalName` outside every namespace; the term
-goes at the place of the first explicit binder of type `C` (`addLValArg`).
+goes at the place of the first binder of type `C` (`addLValArg`), which must
+be explicit: an implicit one, which Lean fills by name (`(n := x)`), stops
+("dot notation Lean passes by a binder's name"), as does a binder before it
+whose type Lean may unfold to `C` (a reducible or instance definition or a
+class's field, as the elaboration data says; any definition without it).
 The fields come from the elaboration data's projection records; whether a
 structure has a parent, whose fields Lean's `findField?` also searches, from
 format 4.5's subobject tags. The theorem stops where Lean would need more: a

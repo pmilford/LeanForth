@@ -10,8 +10,9 @@
 \ shipped data: the converter's yardstick computes it from pinned Lean's
 \ declaration ranges and module imports (tests/convert/init-before.lean).
 \ A name is its parts joined by dots, a part of decimal digits a number
-\ part (a private name's); a name the library lacks, an empty line or a
-\ file that cannot be read refuses the file. Untrusted: a lemma passed
+\ part (a private name's); a name the library lacks, a name with an empty
+\ part (Nat., .x, A..b), an empty line or a file that cannot be read
+\ refuses the file. Untrusted: a lemma passed
 \ over only takes a rewrite away; the kernel checks what is left.
 \ lf-simp-hide-file ( c-addr u -- outcome ) reads FILE into the set, ok
 \ or why (invalid for a name, the reader's outcome otherwise);
@@ -41,18 +42,19 @@ require ../elab-data.fs
   lf-simp-hidden# if 0 sh-set memo@ dup if nip then else drop false then ;
 
 \ A name's text, part by part, looked up in the data's names (-1: none).
-: sh-split ( c-addr u -- part-addr part-u rest-addr rest-u )
-  2dup s" ." search if 2>r r@ - 2r> 1 /string else 2drop 2dup + 0 then ;
 : sh-seek ( prefix c-addr u -- name )
   2dup decimal-digits? if decimal>number 2drop drop elab-tier name-seek-num
   else elab-tier name-seek-str then drop ;
-: sh-name ( c-addr u -- name )
-  0 -rot begin sh-split 2>r sh-seek dup 0< r@ 0= or 2r> rot until 2drop ;
+: sh-name ( c-addr u -- name ) \ -1 from the first part missing on
+  0 -rot begin 2dup dotted-rest 2>r dotted-first sh-seek dup 0< 0= r@ 0<> and
+  while 2r> repeat 2r> 2drop ;
 : sh-decl ( c-addr u -- d true | false )
   sh-name dup 0< if drop false else elab-decl-of then ;
 : sh-live ( -- outcome ) 1 1 sh-set memo-once ;
 : sh-add ( d -- outcome ) sh-live ok-then? if true swap 0 sh-set memo! then ;
-: sh-line ( c-addr u -- outcome ) sh-decl 0= if outcome-invalid exit then sh-add ;
+: sh-line ( c-addr u -- outcome )
+  2dup dotted-gap? if 2drop outcome-invalid exit then
+  sh-decl if sh-add else outcome-invalid then ;
 : sh-lines ( -- outcome )
   outcome-ok begin dup ok? sh-rd reader-more? and while
     drop sh-rd reader-line ok-then? if sh-line else nip then repeat ;

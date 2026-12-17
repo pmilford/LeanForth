@@ -58,7 +58,27 @@ lfc-library-close
 T{ s" tests/front/whnf-slice.ndjson" true lfc-library-open -> outcome-ok }T
 T{ s" Nat.add" cv-name-kind s" Nat.succ_le_succ" 1 stored-binder s" m" t= -> rn-unknown true }T
 T{ s" min" 0 0 resolves -> rn-absent }T
+\ Without elaboration data any definition may unfold (dot notation's
+\ binder search, review of batches 1d-1e M2); a type never does.
+T{ s" Nat.lt" cvl-name cvl-unfolds? s" Nat" cvl-name cvl-unfolds? -> true false }T
 T{ s" tests/front/name-data/good.elab.ndjson" slice-data -> outcome-ok }T
+\ With the data: a reducible or instance-reducible definition or a
+\ class's field unfolds at Lean's instances transparency; an implicit
+\ reducible or irreducible one, a type, a theorem or no constant does not.
+T{ s" GE.ge" cvl-name cvl-unfolds? s" Nat.add" cvl-name cvl-unfolds? s" LT.lt" cvl-name cvl-unfolds?
+   -> true true true }T
+T{ s" Nat.lt" cvl-name cvl-unfolds? s" Nat.div" cvl-name cvl-unfolds? s" Nat" cvl-name cvl-unfolds?
+   s" Nat.succ_le_succ" cvl-name cvl-unfolds? s" zork" cvl-name cvl-unfolds? -> false false false false false }T
+\ Lean's addLValArg: the first binder of any kind of the type, explicit
+\ (its place among the explicit ones), implicit (Lean names it: a stop);
+\ one before it that may unfold to the type stops.
+: self-why ( f-addr f-u t-addr t-u -- code c-addr u )
+  ['] cv-self catch >r 2drop 2drop r> cv cv-why @ count ;
+T{ s" Nat.lt_of_lt_of_le" s" LT.lt" cv-self -> 0 true }T
+T{ s" Nat.lt_of_lt_of_le" s" LE.le" self-why
+   s" dot notation past a binder whose type may unfold to the type's head" t= -> cv-throw true }T
+T{ s" Nat.le_succ_of_le" s" Nat" self-why s" dot notation Lean passes by a binder's name" t=
+   -> cv-throw true }T
 T{ s" Nat.add" cv-name-kind s" Nat.succ" cv-name-kind s" zork" cv-name-kind
    -> rn-protected rn-plain rn-none }T
 T{ s" min" 0 0 s" Nat.succ" resolves-to -> true }T
@@ -187,6 +207,33 @@ T{ s" theorem t (h : 1 ≠ 2) : 1 = 1 := by exact h.foo" 0 0 dot-to
    s" naming no constant of the type's namespace" has -> 2 true }T
 T{ s" theorem t (h : 1 = 1 ∨ 2 = 2) : 1 = 1 := by exact h.foo" 0 0 dot-to
    s" naming no constant of the type's namespace" has -> 2 true }T
+\ The opens with format 4.5's protection (review of batches 1d-1e, H1;
+\ its probes p29 and p37): pinned Lean refuses both theorems hiding a name
+\ (Unknown identifier `succ_le_succ`; `succ` taken as an auto-bound
+\ implicit, then "Function expected"), and the converter stops at it.
+\ Open, or opened by name or renamed, Nat's constant is taken.
+: le-succ ( c-addr u -- c-addr' u' ) \ the open, then the theorem
+  s" theorem t {a b : Nat} (h : a ≤ b) : Nat.succ a ≤ Nat.succ b := by exact " ;
+create opened 400 chars allot  variable opened#
+: open+ ( c-addr u -- ) tuck opened opened# @ + swap move opened# +! ;
+: opened-text ( o-addr o-u p-addr p-u -- c-addr u )
+  0 opened# ! 2swap open+ s"  " open+ le-succ open+ open+ opened opened# @ ;
+: opened-to ( o-addr o-u p-addr p-u -- code ) opened-text new-data dot-to ;
+T{ s" open Nat hiding succ_le_succ" s" succ_le_succ h" opened-to
+   s" no local and no constant (identifier succ_le_succ)" has -> 2 true }T
+T{ s" open Nat" s" succ_le_succ h" opened-to s" h Nat.succ_le_succ by-exact" has -> 0 true }T
+T{ s" open Nat (succ_le_succ)" s" succ_le_succ h" opened-to s" h Nat.succ_le_succ by-exact" has
+   -> 0 true }T
+T{ s" open Nat renaming succ_le_succ → ss" s" ss h" opened-to s" h Nat.succ_le_succ by-exact" has
+   -> 0 true }T
+T{ s\" open Nat hiding succ\ntheorem t {a b : Nat} (h : a ≤ b) : succ a ≤ succ b := by exact Nat.succ_le_succ h"
+   new-data dot-to s" no local and no constant (identifier succ)" has -> 2 true }T
+T{ s\" open Nat\ntheorem t {a b : Nat} (h : a ≤ b) : succ a ≤ succ b := by exact Nat.succ_le_succ h"
+   new-data dot-to s" a Nat.succ b Nat.succ ≤" has -> 0 true }T
+\ Probe p13 of the re-check (review M2): n.f with f's first Nat binder
+\ implicit, which Lean passes as (n := n); it stops, never placed later.
+T{ s" theorem t (n m : Nat) (h : n ≤ m) : n ≤ Nat.succ m := by exact n.le_succ_of_le h" new-data dot-to
+   s" dot notation Lean passes by a binder's name (identifier n.le_succ_of_le)" has -> 2 true }T
 \ From a snapshot of the library in place of its export.
 s" convert-a.lfsnap" scratch-file 2constant snap-file
 T{ 20000000 ck-start slice true ck-load ok? -> true }T

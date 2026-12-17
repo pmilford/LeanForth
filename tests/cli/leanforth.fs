@@ -570,6 +570,13 @@ T{ elab-refused -> 4 true }T
   s" tests/front/tactics/simp-5/hide-unknown.txt" cli-state opt-simp-hide 2!
   identity-text cli-check lfc-hide-failed? ;
 T{ hide-refused -> 4 true }T
+\ The set a run read (And.left, before the name it lacks) is emptied by
+\ the next run without --simp-hide (review of batches 1d-1e, L2).
+: hide-then-none ( -- code n code' n' )
+  cli-options s1-library s" tests/front/s1-slice.elab.ndjson" cli-state opt-elab 2!
+  s" tests/cli/hide-s1.txt" cli-state opt-simp-hide 2! identity-text cli-check
+  lf-simp-hidden# checks-only lf-simp-hidden# ;
+T{ hide-then-none -> 4 1 0 0 }T
 T{ checks-only elab-fuel-given steps-unwritable -> 0 0 5000 3 }T
 T{ snapshot-text -> 0 0 }T
 [defined] >string-execute [if]

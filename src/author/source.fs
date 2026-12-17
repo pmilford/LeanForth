@@ -110,12 +110,7 @@ end-structure
 : lfa-dot? ( char -- flag ) [char] . = ;
 : lfa-dot ( c-addr u -- n ) ['] lfa-dot? text-scan ;
 \ The name without its last part (and the dot before it), empty for one
-\ part, is core/resolve-name.fs's rn-parent.
-\ An empty part: a dot first, last or twice in a row, or no text.
-: lfa-empty-part? ( c-addr u -- flag )
-  dup 0= if 2drop true exit then
-  over c@ [char] . = >r 2dup lfa-last-char [char] . = r> or if 2drop true exit then
-  s" .." search nip nip ;
+\ part, is lib/bytes.fs's dotted-parent; an empty part, its dotted-gap?.
 
 \ Numbers. The only LeanForth number is a plain decimal: one to nine
 \ digits, exact in a cell on every host. A spelling is number-like when a

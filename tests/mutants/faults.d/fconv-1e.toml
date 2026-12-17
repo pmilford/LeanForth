@@ -24,8 +24,8 @@ reason = "converter 1e: the aliases of ns.id not searched in a namespace or an o
 [[fault]]
 id = "fconv-root-aliases-skipped"
 file = "src/core/resolve-name.fs"
-old = '''  rn-itself 0 0 rn-join rn-aliases ['] rn-open 0 rn-env-opens rn-hook execute ;'''
-new = '''  rn-itself ['] rn-open 0 rn-env-opens rn-hook execute ;'''
+old = ''': rn-opened ( -- ) rn-itself 0 0 rn-join rn-aliases 0 rn-env-opens rn-hook execute ;'''
+new = ''': rn-opened ( -- ) rn-itself 0 rn-env-opens rn-hook execute ;'''
 test = "$GFORTH tests/core/resolve-name.fs"
 reason = "converter 1e: the aliases of the name itself not searched at the root (Lean's resolveGlobalName step 4, getAliases env id)"
 
@@ -128,7 +128,7 @@ reason = "converter 1e: a field no own field of a structure with a parent taken 
 [[fault]]
 id = "fconv-dot-whole-name"
 file = "src/convert/dot.fs"
-old = ''': cv-sought? ( c-addr u -- flag ) cv-last cvm cvm-sought 2@ compare 0= ;'''
+old = ''': cv-sought? ( c-addr u -- flag ) dotted-last cvm cvm-sought 2@ compare 0= ;'''
 new = ''': cv-sought? ( c-addr u -- flag ) cvm cvm-sought 2@ compare 0= ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1e: a field sought by the projection's whole name (no own field ever found)"
