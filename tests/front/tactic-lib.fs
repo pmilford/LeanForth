@@ -352,8 +352,8 @@ T{ ' config@ lf-with-reducible config@ -> lf-meta-default lf-tr-reducible lf-met
 T{ ' config@ lf-with-assignable-opaque config@
    -> lf-meta-default lf-defeq-opaque or lf-tr-instances lf-meta-default lf-tr-instances }T
 T{ ' config@ lf-with-approx -> lf-meta-default approx-bits or lf-tr-instances }T
-: both ( -- flags mode ) ['] config@ lf-with-assignable-opaque ;
-T{ ' both lf-with-approx -> lf-meta-default approx-bits or lf-defeq-opaque or lf-tr-instances }T
+: opaque-config ( -- flags mode ) ['] config@ lf-with-assignable-opaque ;
+T{ ' opaque-config lf-with-approx -> lf-meta-default approx-bits or lf-defeq-opaque or lf-tr-instances }T
 T{ ' config-fails ' lf-with-reducible code1 config@ -> -4206 lf-meta-default lf-tr-instances }T
 T{ ' config-fails ' lf-with-assignable-opaque code1 config@
    -> -4206 lf-meta-default lf-tr-instances }T

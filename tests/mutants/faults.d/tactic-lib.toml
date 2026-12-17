@@ -296,8 +296,8 @@ reason = "a2-i mkEqMPR (AppBuilder.lean:447): Eq.mp where Lean applies Eq.mpr"
 [[fault]]
 id = "lib-app-m-no-instance-found"
 file = "src/front/app-builder.fs"
-old = ''': abm-synth ( mvar -- ) dup lf-mvar-type drop lf-synth-instance! lf-mvar-assign lf-must ;'''
-new = ''': abm-synth ( mvar -- ) dup lf-mvar-type drop lf-synth-instance? drop lf-mvar-assign lf-must ;'''
+old = '''  dup lf-mvar-type drop lf-synth-instance! over lf-mvar-value if abm-again drop exit then'''
+new = '''  dup lf-mvar-type drop lf-synth-instance? drop over lf-mvar-value if abm-again drop exit then'''
 test = "$GFORTH tests/front/tactic-lib.fs"
 reason = "a2-i review F1: mkAppM takes \"no instance\" for found and assigns the instance binder (Lean: failed to synthesize); tactic-lib.fs's Append.append #[Nat, Nat] expects rejected"
 

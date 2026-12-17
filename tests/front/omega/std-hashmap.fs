@@ -1,4 +1,4 @@
-\ Tests of Lean's hash map m-order (src/front/std-hashmap.fs), outside the
+\ Tests of Lean's hash map order (src/front/std-hashmap.fs), outside the
 \ checker: the orders pinned Lean 4.35.0 gives for maps of 1, 12, 13, 14
 \ and 40 keys, a set of 40, 40 keys inserted again and lists of length 0
 \ to 4 (hm-order.golden, the output of `lean hm-order.lean`; this file
@@ -7,6 +7,7 @@
 \ size and copy; and every refusal: insert and copy in arenas one cell
 \ larger each time until they succeed, each smaller one refusing with
 \ full and the map as it was. Every T{ }T checks the data stack's depth.
+\ Run from the repository root (the golden's path).
 include ../../support/tester.fs
 require ../../../src/front/std-hashmap.fs
 
@@ -45,7 +46,7 @@ ks kss!
 create gold 8192 allot  variable #gold
 : keep ( c -- ) dup bl > if gold #gold @ + c! 1 #gold +! else drop then ;
 : golden ( -- c-addr u )
-  0 #gold !  s" hm-order.golden" slurp-file bounds ?do i c@ keep loop gold #gold @ ;
+  0 #gold !  s" tests/front/omega/hm-order.golden" slurp-file bounds ?do i c@ keep loop gold #gold @ ;
 T{ orders golden compare -> 0 }T
 
 \ ---- Hashes: lean-int-hash 2n, 2(-n-1)+1; lists foldl mixHash from 7.

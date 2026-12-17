@@ -109,10 +109,25 @@ variable op   \ xt ( arena -- x o )
 : a-gcd ( ar -- x o ) >r 4 6 2 lst r> il-gcd ;
 : a-scale ( ar -- x o ) >r 2 5 iv -3 big r> iv-scale ;
 : a-combine ( ar -- x o ) >r 2 5 iv 3 lo-only r> iv-combine ;
-: a-min ( ar -- x o ) >r 4 6 2 lst r> il-min-abs ;
+: a-min ( ar -- x o ) >r -4 6 2 lst r> il-min-abs ;   \ |-4| is made
 T{ ' a-cells sweep 0> ' a-unit sweep 0> ' a-add sweep 0> ' a-tidy sweep 0> -> true true true true }T
 T{ ' a-gcd sweep 0> ' a-scale sweep 0> ' a-combine sweep 0> ' a-min sweep 0> -> true true true true }T
 \ A refusal inside il-tidy drops its three inputs.
 T{ 0 small-arena 0 6 big ivn -2 -4 2 lst small il-tidy -> -1 -1 false outcome-full }T
+
+\ ---- Building on the lists: il-try binds the arena for its steps and
+\ gives the one before back, after a result, a refusal (il-fail, il-ok)
+\ and a foreign THROW, which it passes on; none is bound outside a step.
+: claim-step ( n -- l ) il-claim ;
+: arena-step ( x -- ar ) drop il-arena ;
+: nested-step ( x -- flag )
+  small 1 ['] arena-step il-try drop small = il-arena ar = and ;
+: refuse-step ( x -- ) outcome-rejected il-ok ;
+: foreign-step ( x -- ) drop -77 throw ;
+T{ il-arena 3 ar 1 ' claim-step il-try swap il-len il-arena -> 0 outcome-ok 3 0 }T
+T{ 5 ar 1 ' arena-step il-try 5 ar 1 ' nested-step ' il-try rs-checked -> ar outcome-ok true outcome-ok }T
+T{ 5 ar 1 ' refuse-step il-try il-arena -> -1 outcome-rejected 0 }T
+T{ 5 ar 1 ' foreign-step ' il-try catch >r 2drop 2drop r> il-arena -> -77 0 }T
+T{ 7 outcome-ok il-ok 0 small-arena 1 small 1 ' claim-step il-try -> 7 -1 outcome-full }T
 
 bye

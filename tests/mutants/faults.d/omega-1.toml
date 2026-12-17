@@ -69,7 +69,23 @@ reason = "mkIdx folds the hash twice (h xor h >> 32, then xor >> 16): the bucket
 [[fault]]
 id = "omega-1-il-magnitude"
 file = "src/lib/intlist.fs"
-old = ''': il-mag< ( x y -- flag ) bigint-magnitude swap bigint-magnitude swap big-compare 0< ;   \ |x| < |y|'''
-new = ''': il-mag< ( x y -- flag ) bigint-magnitude swap bigint-magnitude swap big-compare 0> ;   \ |x| < |y|'''
+old = ''': il-mag< ( x y -- flag ) ['] bigint-magnitude both big-compare 0< ;   \ |x| < |y|'''
+new = ''': il-mag< ( x y -- flag ) ['] bigint-magnitude both big-compare 0> ;   \ |x| < |y|'''
 test = "$GFORTH tests/lib/intlist.fs"
 reason = "minNatAbs and maxNatAbs compare magnitudes: the least nonzero and the largest |x|"
+
+[[fault]]
+id = "omega-1-il-try-unbound"
+file = "src/lib/intlist.fs"
+old = '''  rot il-bind >r ['] il-attempt catch r> il-bound ! throw ;'''
+new = '''  rot il-bind >r ['] il-attempt catch r> drop throw ;'''
+test = "$GFORTH tests/lib/intlist.fs"
+reason = "il-try gives back the arena bound before it: a nested operation in another arena leaves the outer one bound"
+
+[[fault]]
+id = "omega-1-both-order"
+file = "src/lib/outcome.fs"
+old = ''': both ( a b xt -- a' b' ) dup 1+ swap ?do i execute swap i execute swap loop ;'''
+new = ''': both ( a b xt -- a' b' ) dup 1+ swap ?do swap i execute swap i execute loop ;'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "both runs its step on b, then on a: a step with an effect (a trail, a claim in an arena) sees them in that order"
