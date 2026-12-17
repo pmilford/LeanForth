@@ -49,5 +49,5 @@ T{ s" Vec.elimFree" info 2 nlit ' lf-elim-targets code2 -> 99 }T
 T{ s" Nat.casesOn" info 0 0 ' lf-elim-app-n code3 -> 99 }T
 T{ s" Nat.casesOn" info two 0 ' lf-elim-app-n code3 -> 99 }T
 lf-tac-forget
-.( prover-a-vec test.fs: all tests passed) cr
+.( prover-vec test.fs: all tests passed) cr
 bye

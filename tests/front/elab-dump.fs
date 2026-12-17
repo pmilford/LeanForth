@@ -114,7 +114,7 @@ defer .binder ( t -- )
 : patterns-dump ( c-addr u -- )
   [: s" tests/front/patterns-slice.ndjson" ;] is dump-lib
   [: s" tests/front/patterns-slice.elab.ndjson" ;] is dump-data elab-dump ;
-\ The indexed families' slice (tests/front/tactics/prover-a-vec/check.py).
+\ The indexed families' slice (tests/front/tactics/prover-vec/check.py).
 : vec-dump ( c-addr u -- )
   [: s" tests/front/vec-slice.ndjson" ;] is dump-lib
   [: s" tests/front/vec-slice.elab.ndjson" ;] is dump-data elab-dump ;

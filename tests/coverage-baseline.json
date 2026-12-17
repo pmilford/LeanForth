@@ -282,7 +282,7 @@
   "src/front/ctor-app.fs": {
    "blocks": 159,
    "never_run": 2,
-   "reason": "unreachable: new file (prover batch A); ctor-app.fs:183 a C.noConfusion whose type, through whnfForall, has no pi left for an index equation (cnc-domain) and ctor-app.fs:186 an index equation's domain neither an HEq nor an Eq (cnc-refl): mkNoConfusion runs only on the noConfusion constant Lean generates for the inductive type, whose type the kernel checked: one pi per index equation, each an Eq or an HEq (Lean's own throwError there guards hand-made environments)"
+   "reason": "unreachable: new file (prover batch A); ctor-app.fs:182 a C.noConfusion whose type, through whnfForall, has no pi left for an index equation (cnc-domain) and ctor-app.fs:185 an index equation's domain neither an HEq nor an Eq (cnc-refl): mkNoConfusion runs only on the noConfusion constant Lean generates for the inductive type, whose type the kernel checked: one pi per index equation, each an Eq or an HEq (Lean's own throwError there guards hand-made environments)"
   },
   "src/front/ctor-idx.fs": {
    "blocks": 184,
@@ -434,7 +434,7 @@
   "src/front/meta-must.fs": {
    "blocks": 0,
    "never_run": 1,
-   "reason": "unreachable: meta-must.fs:252 an inductive type or constructor with no data (lf-menv-data!, prover batch A, shared by ctor-app.fs and meta-tactic/cases.fs): the library mode the tactics run in decodes every one (meta-env.fs's me-lib-data)"
+   "reason": "unreachable: meta-must.fs:255 an inductive type or constructor with no data (lf-menv-data!, prover batch A, shared by ctor-app.fs and meta-tactic/cases.fs): the library mode the tactics run in decodes every one (meta-env.fs's me-lib-data)"
   },
   "src/front/meta-spine.fs": {
    "blocks": 79,
@@ -466,7 +466,7 @@
   "src/front/meta-tactic/injection.fs": {
    "blocks": 53,
    "never_run": 1,
-   "reason": "unreachable: new file (prover batch A); injection.fs:100 mkNoConfusion's value not of a pi type (mij-domain): for constructors that are the same, mkNoConfusion gives C.noConfusion applied to all but its last argument, whose type through whnfD is the generated pi, (the field equations -> P) -> P, as ctor-app.fs:183"
+   "reason": "unreachable: new file (prover batch A); injection.fs:100 mkNoConfusion's value not of a pi type (mij-domain): for constructors that are the same, mkNoConfusion gives C.noConfusion applied to all but its last argument, whose type through whnfD is the generated pi, (the field equations -> P) -> P, as ctor-app.fs:182"
   },
   "src/front/meta-tactic/meta-induction.fs": {
    "blocks": 218,

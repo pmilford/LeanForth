@@ -3,7 +3,7 @@
 \ Eq (Vec.cons: n + 1 = n' + 1) or an HEq (Tri.mk: Vec.cons x v ≍ ...)
 \ and whose equation binder is an HEq (mkNoConfusion's heq_of_eq h), over
 \ the families of tests/reference/prover-vec.lean (tests/front/vec-slice).
-\ Lean twins in prover-a-vec.lean, compared node for node.
+\ Lean twins in prover-vec.lean, compared node for node.
 \ Lean: theorem vc_head {α : Type} {n : Nat} (a b : α) (v w : Vec α n)
 \         (h : Vec.cons a v = Vec.cons b w) : a = b := by
 \         cases h

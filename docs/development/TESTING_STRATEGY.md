@@ -1160,7 +1160,7 @@ LEAN_PATH=W scripts/export-elab.sh tests/front/vec-slice.elab.ndjson \
   tests/front/vec-slice.ndjson ProverVec
 ```
 
-Its tests are `tests/front/tactics/prover-a-vec/` (cases on `Vec.cons` and
+Its tests are `tests/front/tactics/prover-vec/` (cases on `Vec.cons` and
 `Tri.mk` equations, compared node for node with pinned Lean; elim.fs's
 eliminator shapes).
 

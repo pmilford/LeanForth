@@ -56,7 +56,7 @@ id = "prover-a-heq-continuation"
 file = "src/front/ctor-app.fs"
 old = '''  cnc-domain lf-heq-app? cnc cnc-h @ swap if lf-mk-heq-of-eq then cnc-push ;'''
 new = '''  cnc-domain lf-heq-app? cnc cnc-h @ swap drop cnc-push ;'''
-test = "GFORTH=$GFORTH python3 tests/front/tactics/prover-a-vec/check.py"
+test = "GFORTH=$GFORTH python3 tests/front/tactics/prover-vec/check.py"
 reason = "mkNoConfusion: the equation binder of an indexed family's C.noConfusion is an HEq, which takes heq_of_eq h (Vec.cons, tests/front/vec-slice)"
 
 [[fault]]

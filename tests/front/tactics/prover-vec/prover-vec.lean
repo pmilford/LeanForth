@@ -1,8 +1,8 @@
--- The Lean twins of tests/front/tactics/prover-a-vec/*.lf (prover batch A: cases on an
+-- The Lean twins of tests/front/tactics/prover-vec/*.lf (prover batch A: cases on an
 -- indexed family's constructors): the families of tests/reference/prover-vec.lean (the
 -- source of tests/front/vec-slice.ndjson), restated here, then each theorem's type and value
 -- as S-expressions (batch-b.lean's printer), which tactic_check.py compares with LeanForth's
--- and keeps in prover-a-vec.golden.
+-- and keeps in prover-vec.golden.
 import Lean
 open Lean Meta
 set_option linter.unusedVariables false

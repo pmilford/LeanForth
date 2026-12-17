@@ -1,4 +1,4 @@
--- Pinned Lean's errors for the wrong twin of tests/front/tactics/prover-a-vec/w-vec.lf
+-- Pinned Lean's errors for the wrong twin of tests/front/tactics/prover-vec/w-vec.lf
 -- (prover batch A): tactic_check.py --lean checks that the message the LeanForth file must
 -- print is Lean's.
 set_option linter.unusedVariables false

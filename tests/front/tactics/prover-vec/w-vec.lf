@@ -1,4 +1,4 @@
-\ The wrong twin of vc_head (prover-a-vec-wrong.lean): its goal after
+\ The wrong twin of vc_head (prover-vec-wrong.lean): its goal after
 \ by-cases left open, Lean's "unsolved goals".
 theorem w_vec
   Type implicit: α  Nat implicit: n  α explicit: a  α explicit: b
