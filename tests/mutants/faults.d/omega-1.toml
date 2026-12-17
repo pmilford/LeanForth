@@ -49,6 +49,7 @@ old = ''': atom-at? ( e k -- e flag ) atom@ over lf-eqv! ;'''
 new = ''': atom-at? ( e k -- e flag ) atom@ over = ;'''
 test = "$GFORTH tests/front/tactics/omega/test.fs"
 reason = "the design's hazard: atoms are found by Expr BEq (alpha-equivalence), not by the node: f x in two hypotheses is one atom"
+equivalent = "om-lookup looks an atom up after the canonicalizer (lf-canon), which gives back the node it met first for any term of the same key that is defeq to it, so two alpha-equivalent atoms reach atom-index as one node: = and lf-eqv! answer alike (second half's fault run, 2026-12-17)"
 
 [[fault]]
 id = "omega-1-decidable-first"
