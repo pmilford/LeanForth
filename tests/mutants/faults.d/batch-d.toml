@@ -58,8 +58,8 @@ reason = "TB2 3a: at[ _ ] or at[ by-rfl ] read as a hypothesis's name (not 454)"
 [[fault]]
 id = "tb3a-at-count-lost"
 file = "src/front/tactic-syntax.fs"
-old = '''  lft-loc-open 1 over lft-rec tac-loc# +! ;'''
-new = '''  lft-loc-open ;'''
+old = '''  lfa-must lfn-name-id lfa-here lft-arg! 1 over lft-rec tac-loc# +! ;'''
+new = '''  lfa-must lfn-name-id lfa-here lft-arg! ;'''
 test = "$GFORTH tests/front/tactics/batch-d/test.fs"
 reason = "TB2 3a: the names are stored but not counted: no hypothesis is a location"
 

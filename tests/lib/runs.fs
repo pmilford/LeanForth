@@ -88,6 +88,8 @@ T{ r78 r79 run-cat made ' trail-8? any-walk -> true 78 }T
 T{ r79 ' trail-8? any-walk 0 ' trail-8? any-walk -> false 79 false 0 }T
 : above? ( n x -- n flag ) over > ;
 T{ 8 r79 ' above? run-any? 9 r78 ' above? run-any? -> 8 true 9 false }T
+\ run-has?: a cell first, last, absent, and the empty run.
+T{ 7 r78 run-has? 8 r78 run-has? 9 r78 run-has? 7 0 run-has? -> true true false false }T
 : inner ( n x -- n' outcome ) drop r79 ['] sum run-each ;
 T{ 0 r78 ' inner run-each -> 32 outcome-ok }T
 : push-each ( run x -- run' outcome ) run-push ;

@@ -209,24 +209,14 @@ require ./library.fs
     2dup lf-pf-reserved? abort" words.fs: reserved twice"
     lf-pf-reserve-more >in ! ['] lfa-w-natural-only lfa-word repeat 2drop drop ;
 lfa-naturals + - * / % = ≠ < > ≤ <= ≥ >= ¬ ∧ /\ ∨ \/ ↔ <-> ∣ divides << >> ⟨ ⟩ ∀ λ ∃ → @ :
-' lfa-w-tactic lfa-word-both by-induction
-' lfa-w-tactic lfa-word-both by-case:
-' lfa-w-tactic lfa-word-both by-next
-' lfa-w-tactic lfa-word-both by-rfl
-' lfa-w-tactic lfa-word-both by-sorry
-' lfa-w-tactic lfa-word-both by-exact
-' lfa-w-tactic lfa-word-both by-intro:
-' lfa-w-tactic lfa-word-both by-induction-with
-' lfa-w-tactic lfa-word-both by-end
-' lfa-w-tactic lfa-word-both }
-' lfa-w-tactic lfa-word-both by-rw[
-' lfa-w-tactic lfa-word-both by-rewrite[
-' lfa-w-tactic lfa-word-both ]
-' lfa-w-tactic lfa-word-both <-
-' lfa-w-tactic lfa-word-both -'
+\ The tactic words of the core and their clauses (each word of the rest of
+\ the line made by lfa-word-both, meaning lfa-w-tactic in both forms until
+\ tactic-syntax.fs gives its natural meaning).
+: lfa-tactics ( "word ..." -- )
+  begin >in @ parse-name nip while >in ! ['] lfa-w-tactic lfa-word-both repeat drop ;
+lfa-tactics by-induction by-case: by-next by-rfl by-sorry by-exact by-intro:
+lfa-tactics by-induction-with by-end } by-rw[ by-rewrite[ ] <- -'
 [defined] warnings [if] warnings @ warnings off [then]   \ '* spelt as a word
 ' lfa-w-tactic lfa-word-both '*
 [defined] warnings [if] warnings ! [then]
-' lfa-w-tactic lfa-word-both at[
-' lfa-w-tactic lfa-word-both |
-' lfa-w-tactic lfa-word-both =>
+lfa-tactics at[ generalizing[ | =>

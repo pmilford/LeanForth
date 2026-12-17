@@ -1,5 +1,5 @@
 -- The Lean twins of tests/front/tactics/prover-a/*.lf (prover batch A: cases, generalize at *,
--- (t; t')): each theorem's type and value as S-expressions (batch-b.lean's printer), which
+-- (t; t'), induction .. generalizing): each theorem's type and value as S-expressions (batch-b.lean's printer), which
 -- tactic_check.py compares with LeanForth's and keeps in prover-a.golden.
 import Lean
 open Lean Meta
@@ -43,6 +43,15 @@ theorem pa_two (p q : Prop) (hp : p) (hq : q) : p ∧ q := by
 theorem pa_then (p q : Prop) (h : p ∨ q) : q ∨ p := by
   cases h <;> (first | right; assumption | left; assumption)
 
+theorem gi_with (n m : Nat) (h : m = n) : n = m := by
+  induction n generalizing m with
+  | zero => exact Eq.symm h
+  | succ k ih => exact Eq.symm h
+theorem gi_plain (n m : Nat) (h : m = n) : n = m := by
+  induction n generalizing m
+  case zero => exact Eq.symm h
+  case succ k ih => exact Eq.symm h
+
 def pl (l : Level) : String := match l.toNat with
   | some n => toString n
   | none => "?l"
@@ -66,5 +75,5 @@ def dump (n : Name) : MetaM Unit := do
 
 #eval do
   for n in [``cs_or, ``cs_or_plain, ``cs_nat, ``cs_eq, ``cs_le, ``cs_list, ``cs_succ, ``cs_zero,
-            ``ge_all, ``pa_two, ``pa_then] do
+            ``ge_all, ``pa_two, ``pa_then, ``gi_with, ``gi_plain] do
     dump n

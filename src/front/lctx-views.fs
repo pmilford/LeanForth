@@ -22,7 +22,7 @@
 \   lf-local-name, lf-local-flags, lf-local-binder, lf-local-class
 \   ( local -- x ), lf-local-inaccessible?, lf-local-lent?,
 \   lf-local-detail? (Lean's isImplementationDetail: not of the default
-\   kind) ( local -- flag );
+\   kind), lf-local-aux? (LocalDecl.isAuxDecl) ( local -- flag );
 \   lf-fvar-ldecl? ( fvar -- flag ) a let or a have (LocalDecl.ldecl);
 \   lf-local-renamed ( local name -- local' outcome ) (setUserName: the
 \   new name is the user's, accessible); lf-local-renamed-fresh ( local
@@ -113,6 +113,7 @@ end-structure
 : lf-local-inaccessible? ( local -- flag ) lf-local-inaccessible lv-flag? ;
 : lf-local-lent? ( local -- flag ) lf-local-lent lv-flag? ;
 : lf-local-detail? ( local -- flag ) lf-local-flags lf-local-kind-mask and 0<> ;
+: lf-local-aux? ( local -- flag ) lf-local-aux-decl lv-flag? ;
 \ Whether a live free variable has a value: a let or a have (Lean's
 \ LocalDecl.ldecl, nondep or not).
 : lf-fvar-ldecl? ( fvar -- flag ) dup lf-fvar-let? swap lf-fvar-nondep? or ;

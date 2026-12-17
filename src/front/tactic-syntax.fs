@@ -665,9 +665,11 @@ end-structure
 : lft-loc! ( i flag -- i ) swap lft-loc-open swap over lft-rec tac-loc tuck @ or swap ! ;
 : lft-turnstile? ( c-addr u -- flag )
   2dup s" |-" lfa-token= if 2drop true else s" ⊢" lfa-token= then ;
+\ A hypothesis name after step i's arguments (flag: it is one, else code).
+: lft-name+ ( i c-addr u flag code -- i )
+  lfa-must lfn-name-id lfa-here lft-arg! 1 over lft-rec tac-loc# +! ;
 : lft-loc-hyp ( i c-addr u -- i )
-  2dup lft-loc-name? lfa-e-tac-at-names lfa-must lfn-name-id lfa-here lft-arg!
-  lft-loc-open 1 over lft-rec tac-loc# +! ;
+  2dup lft-loc-name? lfa-e-tac-at-names lft-name+ lft-loc-open ;
 \ * only first: nothing named yet.
 : lft-loc-fresh? ( i -- flag )
   dup lft-loc@ tac-loc-given = swap lft-rec tac-loc# @ 0= and ;
@@ -677,10 +679,38 @@ end-structure
   2dup lft-turnstile? if 2drop tac-loc-goal lft-loc! exit then
   2dup lft-star? if 2drop lft-loc-star exit then lft-loc-hyp ;
 : lft-loc-names ( i -- i ) begin lft-list-name while lft-loc-token repeat ;
-: lft-loc-some ( i -- i ) dup lft-loc-fresh? 0= lfa-e-tac-at-names lfa-must ;
+\ One name at least (else code).
+: lft-loc-named ( i code -- i ) over lft-loc-fresh? 0= swap lfa-must ;
+: lft-loc-some ( i -- i ) lfa-e-tac-at-names lft-loc-named ;
 : lft-w-at ( -- )
   lft-poised 0 lft-takes lft-located tac-loc-given lft-loc! lft-list-open
   lft-loc-names lft-loc-some lft-done ;
+
+\ generalizing[ NAMES ] (Lean's generalizingVars, " generalizing " many1
+\ ident; prover batch A, design step 2): amends the by-induction read
+\ just before it, a step of the open block, or the by-induction-with
+\ block it has just opened (no alternative yet), with no list yet (else
+\ 650), no value left (86); hypothesis names up to ] (a LeanForth word,
+\ _ or * among them 651; none 460), kept as at['s are (the step's
+\ location, the goal not among it: tactic-core.fs's lf-tac-loc# and
+\ lf-tac-loc-fvars read them). A by-induction's text ends past the ];
+\ a by-induction-with's at its by-end.
+650 outcome-invalid s" generalizing[ follows no by-induction or by-induction-with"
+  lfa-code: lfa-e-tac-gen
+651 outcome-invalid s" generalizing[ takes names of hypotheses up to ]"
+  lfa-code: lfa-e-tac-gen-names
+: lft-gen-kind? ( addr -- flag )
+  dup tac-loc @ 0= swap tac-kind @ dup tac-k-induction = swap tac-k-with = or and ;
+: lft-generalizable? ( i -- flag )
+  dup lft-open = over lft-rec lft-own? or swap lft-rec lft-gen-kind? and ;
+: lft-gen-located ( -- i )
+  lf-tactic-count 1- dup lft-generalizable? lfa-e-tac-gen lfa-must ;
+: lft-gen-hyp ( i c-addr u -- i ) 2dup lft-loc-name? lfa-e-tac-gen-names lft-name+ ;
+: lft-gen-names ( i -- i ) begin lft-list-name while lft-gen-hyp repeat ;
+: lft-gen-done ( i -- ) dup lft-open <> if lft-to! else drop then lft-from! ;
+: lft-w-generalizing ( -- )
+  lft-poised 0 lft-takes lft-gen-located tac-loc-given lft-loc! lft-list-open
+  lft-gen-names lfa-e-tac-list-empty lft-loc-named lft-gen-done ;
 
 \ := by opens the proof; its end NAME needs every block closed and no
 \ value left, and then the tactics run (lf-tactic-proof-end; without the
@@ -744,3 +774,4 @@ defer lf-tactic-proof-end ( -- )
 ' lft-w-erase lfa-natural! -'
 ' lft-w-star lfa-natural! '*
 ' lft-w-at lfa-natural! at[
+' lft-w-generalizing lfa-natural! generalizing[

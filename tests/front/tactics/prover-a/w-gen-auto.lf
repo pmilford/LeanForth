@@ -1,0 +1,11 @@
+\ Wrong twin (prover batch A): h depends on n and is generalized anyway
+\ (Lean's logged "Unnecessary `generalizing` argument"); prover-a-wrong.lean's
+\ w_gen_auto.
+theorem w_gen_auto
+  Nat explicit: n  Nat explicit: m  m n = explicit: h
+  n m =
+:= by
+  n by-induction generalizing[ h ]
+  by-case: zero => ' Eq.symm ' h $ by-exact by-end
+  by-case: succ k ih => ' Eq.symm ' h $ by-exact by-end
+end w_gen_auto

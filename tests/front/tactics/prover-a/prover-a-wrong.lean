@@ -14,3 +14,11 @@ theorem w_not_ind (f : Nat → Nat) : True := by
 theorem w_dep (f : Nat → Nat) (a b : Nat) (h : f a = f b) : True := by
   cases h
   trivial
+theorem w_gen_dep (α : Type) (l : List α) : l = l := by
+  induction l generalizing α
+  rfl
+  rfl
+theorem w_gen_auto (n m : Nat) (h : m = n) : n = m := by
+  induction n generalizing h
+  case zero => exact Eq.symm h
+  case succ k ih => exact Eq.symm h

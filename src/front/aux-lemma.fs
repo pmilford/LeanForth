@@ -156,7 +156,7 @@ action-of lfa-declaration-fresh constant aux-fresh-before
   aux-part aux-this -rot lf-name-str 0= if outcome-full lf-must then ;
 \ isConflict: a declaration of the file, or one the library has.
 : aux-taken? ( name -- flag )
-  dup lfa-declared? swap lf-menv-find? dup if nip then or ;
+  dup lfa-declared? swap lf-menv-contains? or ;
 : aux-next ( -- ) 1 aux aux-idx +! ;
 : aux-free ( kind -- name )
   begin dup aux aux-idx @ aux-name-at dup aux-taken? while drop aux-next repeat nip ;

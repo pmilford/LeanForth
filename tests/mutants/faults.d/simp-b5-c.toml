@@ -38,8 +38,8 @@ reason = "dependsOnHigherOrderOutParam never set: g1 : Eq fu fu after the instan
 [[fault]]
 id = "b5c-dep-any-earlier"
 file = "src/front/fun-info.fs"
-old = '''  dup lf-param-ho? if fi-x fi-t swap fi-occurs? else drop false outcome-ok then ;'''
-new = '''  true if fi-x fi-t swap fi-occurs? else drop false outcome-ok then ;'''
+old = '''  dup lf-param-ho? if fi-x fi-t swap lf-term-has? else drop false outcome-ok then ;'''
+new = '''  true if fi-x fi-t swap lf-term-has? else drop false outcome-ok then ;'''
 test = "$GFORTH tests/front/simp-meta.fs"
 reason = "dependsOn of any earlier parameter, flagged or not: GetElem?.getElem?'s self (its type holds coll) depends, where Lean sets no flag"
 

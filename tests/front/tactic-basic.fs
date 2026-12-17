@@ -382,6 +382,10 @@ T{ 1 lf-whnf-fuel! s" by-intro: h end t" proof nrun err 0 lf-whnf-fuel!
 : fvar? ( leaf -- flag ) lf-term-tag@ lf-tag-fvar = ;
 T{ prop ' fvar? lf-term-holds? p @ ' fvar? lf-term-holds? -> false outcome-ok true outcome-ok }T
 T{ 1 heap-refusals ! p @ prop app ' fvar? lf-term-holds? nip -> outcome-full }T
+\ lf-term-has?: the leaf itself, in an application, absent; the walk refused.
+T{ p @ p @ lf-term-has? p @ prop app p @ lf-term-has? prop p @ lf-term-has?
+   -> true outcome-ok true outcome-ok false outcome-ok }T
+T{ 1 heap-refusals ! p @ prop app p @ lf-term-has? nip -> outcome-full }T
 \ lf-term-holds-node? (review s3a-decide B2): the root and every inner node
 \ are shown too, where lf-term-holds? shows leaves only; an inner node
 \ found under the root; each node once, a shared part too; the outcome.

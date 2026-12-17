@@ -92,7 +92,7 @@ reason = "TB2 3b: * after |- or a name, and an empty at[ ], read (not 454)"
 [[fault]]
 id = "tb3b-loc-some-none"
 file = "src/front/tactic-syntax.fs"
-old = ''': lft-loc-some ( i -- i ) dup lft-loc-fresh? 0= lfa-e-tac-at-names lfa-must ;'''
+old = ''': lft-loc-some ( i -- i ) lfa-e-tac-at-names lft-loc-named ;'''
 new = ''': lft-loc-some ( i -- i ) ;'''
 test = "$GFORTH tests/front/tactics/batch-d/test.fs"
 reason = "TB2 3b: at[ ] with no name read as no location (not 454)"

@@ -80,6 +80,7 @@ T{ nat-typed 5 ofn neg int? int-typed x0 neg int? 5 raw int? -> -1 0 -1 0 -1 0 }
 : fin? ( e -- n v | -1 -1 ) lf-fin-value? if lf-lit-cell >r lf-lit-cell r> else -1 -1 then ;
 T{ 5 raw fin-of 7 ofn fin? 5 raw fin-of 3 ofn fin? -> 5 2 5 3 }T
 T{ 0 raw fin-of 7 ofn fin? x0 fin-of 7 ofn fin? nat-typed 7 ofn fin? -> -1 -1 -1 -1 -1 -1 }T
+T{ 5 raw fin-of x0 ofn-of fin? -> -1 -1 }T
 \ The negative half for another type (ISize: the guard's reader).
 T{ isize-typed 3 ofn neg s" ISize" lf-neg-of-nat-value? cell? 3 ofn s" ISize" lf-neg-of-nat-value?
    -> 3 false }T

@@ -312,7 +312,8 @@ T{ hadd-code lf-synth-error abm-frames slab-count lf-mctx-marks -> -4201 110 0 0
 T{ ' refl-zero lf-tr-all lf-meta-at 2 s" Eq.refl" lf-meta-app-of? -> true }T
 \ mkCongrArg: a dependent function is no arrow (rejected). (A congrFun
 \ proof fused through congrArg? is check_whnf.py's, against pinned Lean.)
-: refl-fun ( -- f ) s" Eq.refl" nat lf-infer! lf-level! lf-mk-const1 nat lf-mk-app ;
+\ (Eq.refl.{1} Nat, at Nat's level: a well-typed dependent function.)
+: refl-fun ( -- f ) s" Eq.refl" nat lf-level! lf-mk-const1 nat lf-mk-app ;
 nat0 zero zero lf-mk-eq s" h" binder constant fh
 : dependent ( -- code ) refl-fun fh ['] lf-mk-congr-arg catch dup if nip nip then ;
 T{ dependent -> -4204 }T
@@ -443,6 +444,11 @@ T{ fk hadd-lean lf-mk-app-args-of dup lf-meta-args# swap 5 lf-meta-app-arg -> 6 
 T{ id-nat nat lf-tr-default lf-defeq-elab-at id-nat nat lf-tr-reducible lf-defeq-elab-at config@
    -> true outcome-ok false outcome-ok lf-defeq-elab lf-tr-default }T
 T{ id-nat nat lf-tac-defeq -> true outcome-ok }T
+\ mkAppM's type made a pi by whnfD: id's α assigned Nat → Nat, then a
+\ second argument (@id (Nat → Nat) Nat.succ Nat.zero).
+: id-succ ( -- e ) s" id" succ-c zero 2 lf-mk-app-m ;
+T{ id-succ dup 3 s" id" lf-meta-app-of? swap 2 lf-meta-app-arg zero lf-meta-eqv
+   -> true true outcome-ok }T
 \ It adds the elaborator's flags to the configuration in force (review
 \ tactic-move M2, plan 9.4.8l J): a synthetic opaque ?o : Type is
 \ assigned Nat only under withAssignableSyntheticOpaque, which stays set.
@@ -1063,8 +1069,8 @@ T{ s" ↦ Nat" detail-has? -> true }T
 T{ s\" ↦ Nat\nhas type\n  Nat → Type\nof sort `Type 1` but is expected to have type\n  Nat → Prop\nof sort `Type`"
    detail-has? -> true }T
 lf-tac-forget
-\ generalizeVars (tactics/induction.fs's tind-dependents, in a step
-\ record whose context is the current one; batch 10, item 2): hm : m = m
+\ generalizeVars (meta-tactic/generalize-vars.fs's lf-fvars-to-generalize,
+\ in the current context; batch 10, item 2, and prover batch A): hm : m = m
 \ holds m, taken; hk : hm = hm holds it again (and hm), taken after it;
 \ an instance binder [im : m = m] that holds m is not (Lean's
 \ getFVarSetToGeneralize); no local holds n.
@@ -1081,10 +1087,38 @@ fm9 fm9 lf-mk-eq s" im" ibinder constant fim9
   lfa-intern >r lf-lctx-let made dup r> 0 lf-local-new made
   lf-mctx-view swap lf-view-push made lf-mctx-view! ;
 nat fm9 s" c" let-binder constant fc9   fc9 fc9 lf-mk-eq s" hc" binder constant fhc9
-: deps ( target i -- fvars ) drop lf-mctx-view tb tb-view ! tind-dependents ;
+: deps ( target -- fvars ) lf-run1 0 lf-fvars-to-generalize ;
 : cells4 ( run -- a b c d ) 4 0 do dup i run@ swap loop drop ;
-T{ fm9 0 ' deps lf-tac-in-record dup run-count swap cells4 -> 4 fhm9 fhk9 fc9 fhc9 }T
-T{ fn9 0 ' deps lf-tac-in-record run-count -> 0 }T
+T{ fm9 deps dup run-count swap cells4 -> 4 fhm9 fhk9 fc9 fhc9 }T
+T{ fn9 deps run-count -> 0 }T
+\ A local in the forbidden set is left, and what holds only it (none
+\ here: hk holds m through its type's m = m too); a target that is no
+\ free variable adds nothing to s.
+T{ fm9 lf-run1 fhm9 lf-run1 lf-fvars-to-generalize dup run-count swap 0 run@ -> 3 fhk9 }T
+T{ fm9 lf-mk-eq-refl lf-run1 0 lf-fvars-to-generalize run-count -> 0 }T
+\ mkGeneralizationForbiddenSet: a target and what its declaration names
+\ (hm and m); hc : c = c names c, and c := m names m, which is not
+\ visited (Lean's loop skips a local visit added); a target that is no
+\ free variable, what its type names (Eq.refl m : m = m, m), and a
+\ free-variable target already in the set then not visited (m's type
+\ Nat names nothing anyway); none, empty.
+: has? ( run fvar -- run flag ) over run-has? ;
+T{ fhm9 lf-run1 lf-forbidden-set dup run-count swap fm9 has? swap fhm9 has? nip
+   -> 2 true true }T
+T{ fhc9 lf-run1 lf-forbidden-set dup run-count swap fm9 has? nip -> 2 false }T
+T{ fm9 lf-mk-eq-refl lf-run1 lf-forbidden-set dup run-count swap fm9 has? nip -> 1 true }T
+T{ fm9 lf-mk-eq-refl fm9 lf-run2 lf-forbidden-set dup run-count swap 0 run@ -> 1 fm9 }T
+T{ 0 lf-forbidden-set -> 0 }T
+\ sortFVarIds: the context's order; none.
+T{ fhc9 fm9 lf-run2 lf-fvars-sorted dup run-count swap dup 0 run@ swap 1 run@
+   -> 2 fm9 fhc9 }T
+T{ 0 lf-fvars-sorted -> 0 }T
+\ An auxiliary declaration that holds m is not taken either.
+: aux-binder ( type c-addr u -- fvar )
+  lfa-intern swap lf-lctx-local made tuck swap lf-local-aux-decl lf-local-new made
+  lf-mctx-view swap lf-view-push made lf-mctx-view! ;
+fm9 fm9 lf-mk-eq s" ax" aux-binder constant fax9
+T{ fm9 deps run-count fax9 lf-run1 lf-fvars-sorted run-count -> 4 1 }T
 view9 lf-mctx-view!
 \ The target: a term that is no free variable, or a let variable,
 \ refused (99).
@@ -1237,6 +1271,17 @@ T{ s" n by-induction-with | zero => ' h by-exact | succ k ih => ' h by-exact by-
    s" n by-induction <;> ' h by-exact" gen-ran -> 0 0 }T
 T{ s" n by-induction-with | zero => ' h by-exact | succ k ih => ' ih by-exact by-end" gen-ran
    0= -> false }T
+\ unifyEq?'s injectionOffset? in an environment without
+\ Nat.Internal.elimOffset (this slice): the constructors' way, as Lean's
+\ (n + 1 = m + 1 through Nat.succ's injection), which this slice, without
+\ Nat's noConfusion data, refuses (93) where the elimOffset way would
+\ have named a constant the environment lacks.
+: off-ran ( c-addr u -- code )
+  0 lf-text# ! s" theorem t Nat explicit: n Nat explicit: m n 1 + m 1 + = explicit: h n m = := by "
+  lf-text+ lf-text+ s"  end t" lf-text+ lf-author-begin lf-text lf-text# @ lf-author-text
+  lf-author-code nip lf-tac-forget tal-blocks slab-clear ;
+T{ s" Nat.Internal.elimOffset" lfa-intern lf-menv-contains? s" ' h by-cases by-rfl" off-ran
+   -> false 93 }T
 
 \ ---- 9c. by-case: (src/front/tactics/case.fs, Lean's evalCase; its
 \ end-to-end twin tests/front/s2-case.lf), on texts of the theorem above

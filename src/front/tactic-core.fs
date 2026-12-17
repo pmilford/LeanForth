@@ -176,7 +176,10 @@
 \       location name k; lf-tac-arg-names ( i -- names ) step i's
 \       arguments in order, a run (a header's or a list's names: case's,
 \       rename_i's); lf-tac-arg-fvars ( i -- fvars ) getFVarIds of them,
-\       a run (by-revert[, by-clear[)
+\       a run (by-revert[, by-clear[); lf-tac-loc-fvars ( i -- fvars )
+\       getFVarIds of step i's location names, a run in order (the goal,
+\       when named, adds none; at[ * ] 99): generalize's at[ ],
+\       induction's generalizing[ ]
 \   lf-tac-elab-holes ( node expected allow? -- e goals ) and
 \   lf-tac-tag-new ( goals suffix -- goals ), one after the other
 \       elabTermWithHoles (ElabTerm.lean:150-205; plan row TB2, batch 3b):
@@ -494,6 +497,8 @@ end-structure
 \ The same for a run word whose actions take step i alone: ( i -- i ) and
 \ ( i fvar -- i ).
 : lf-at-location ( i xt-local xt-target -- ) rot dup 2swap lf-with-location drop ;
+: tcr-no-target ( fvars -- fvars ) ;
+: lf-tac-loc-fvars ( i -- fvars ) 0 swap ['] lf-run+ ['] tcr-no-target lf-with-location ;
 \ Such actions of a goal operation (the header gives their xts).
 : lf-lift-target1 ( i xt -- i ) over tuck swap lf-lift-meta-tactic1 ;
 : lf-lift-local1 ( i fvar xt -- i ) >r over tuck r> lf-lift-meta-tactic1 ;

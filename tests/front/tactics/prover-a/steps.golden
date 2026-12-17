@@ -61,3 +61,15 @@
 {"goal_before":"case inr\np q : Prop\nh✝ : q\n⊢ q ∨ p","goals_after":["case inr\np q : Prop\nh✝ : q\n⊢ q ∨ p"],"parent":9,"source":"29:63","step":10,"tactic":"alternative","word":"|"}
 {"goal_before":"case inr\np q : Prop\nh✝ : q\n⊢ q ∨ p","goals_after":["case inr\np q : Prop\nh✝ : q\n⊢ q"],"parent":10,"source":"29:65","step":11,"tactic":"left","word":"by-left"}
 {"goal_before":"case inr\np q : Prop\nh✝ : q\n⊢ q","goals_after":[],"parent":10,"source":"29:73","step":12,"tactic":"assumption","word":"by-assumption"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"gi_with","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":5}}
+{"goal_before":"n m : Nat\nh : m = n\n⊢ n = m","goals_after":[],"parent":0,"source":"11:5","step":1,"tactic":"induction","word":"by-induction-with"}
+{"goal_before":null,"goals_after":["case zero\nm : Nat\nh : m = 0\n⊢ 0 = m"],"parent":1,"source":"12:3","step":2,"tactic":"alternative","word":"|"}
+{"goal_before":"case zero\nm : Nat\nh : m = 0\n⊢ 0 = m","goals_after":[],"parent":2,"source":"12:29","step":3,"tactic":"exact","word":"by-exact"}
+{"goal_before":null,"goals_after":["case succ\nk : Nat\nih : (m : Nat) → m = k → k = m\nm : Nat\nh : m = k + 1\n⊢ k + 1 = m"],"parent":1,"source":"13:3","step":4,"tactic":"alternative","word":"|"}
+{"goal_before":"case succ\nk : Nat\nih : (m : Nat) → m = k → k = m\nm : Nat\nh : m = k + 1\n⊢ k + 1 = m","goals_after":[],"parent":4,"source":"13:34","step":5,"tactic":"exact","word":"by-exact"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"gi_plain","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":5}}
+{"goal_before":"n m : Nat\nh : m = n\n⊢ n = m","goals_after":["case zero\nm : Nat\nh : m = 0\n⊢ 0 = m","case succ\nn✝ : Nat\na✝ : (m : Nat) → m = n✝ → n✝ = m\nm : Nat\nh : m = n✝ + 1\n⊢ n✝ + 1 = m"],"parent":0,"source":"24:5","step":1,"tactic":"induction","word":"by-induction"}
+{"goal_before":"case zero\nm : Nat\nh : m = 0\n⊢ 0 = m","goals_after":["m : Nat\nh : m = 0\n⊢ 0 = m"],"parent":0,"source":"25:3","step":2,"tactic":"case","word":"by-case:"}
+{"goal_before":"m : Nat\nh : m = 0\n⊢ 0 = m","goals_after":[],"parent":2,"source":"25:36","step":3,"tactic":"exact","word":"by-exact"}
+{"goal_before":"case succ\nn✝ : Nat\na✝ : (m : Nat) → m = n✝ → n✝ = m\nm : Nat\nh : m = n✝ + 1\n⊢ n✝ + 1 = m","goals_after":["k : Nat\nih : (m : Nat) → m = k → k = m\nm : Nat\nh : m = k + 1\n⊢ k + 1 = m"],"parent":0,"source":"26:3","step":4,"tactic":"case","word":"by-case:"}
+{"goal_before":"k : Nat\nih : (m : Nat) → m = k → k = m\nm : Nat\nh : m = k + 1\n⊢ k + 1 = m","goals_after":[],"parent":4,"source":"26:41","step":5,"tactic":"exact","word":"by-exact"}

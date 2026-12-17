@@ -120,25 +120,25 @@ reason = "batch 10: a stuck search (Lean's undef: a postponed coercion) read as 
 # ---- induction.fs and tactic-alts.fs: generalizeVars (batch 10, item 2)
 [[fault]]
 id = "b10-ind-inst-taken"
-file = "src/front/tactics/induction.fs"
-old = '''  dup lf-local-binder lf-binder-instance = if drop outcome-ok exit then'''
-new = '''  dup lf-local-binder lf-binder-instance = 0 and if drop outcome-ok exit then'''
+file = "src/front/meta-tactic/generalize-vars.fs"
+old = '''  dup lf-local-aux? swap lf-local-binder lf-binder-instance = or ;'''
+new = '''  dup lf-local-aux? swap lf-local-binder lf-binder-instance = 0 and or ;'''
 test = "$GFORTH tests/front/tactic-lib.fs"
 reason = "batch 10: an instance binder that depends on the target generalized, where Lean's getFVarSetToGeneralize leaves it"
 
 [[fault]]
 id = "b10-ind-target-only"
-file = "src/front/tactics/induction.fs"
-old = '''  lf-local-fvar over ['] tind-on? run-any? if lf-run+ else drop then outcome-ok ;'''
-new = '''  lf-local-fvar over 0 run@ tind-on? if lf-run+ else drop then outcome-ok ;'''
+file = "src/front/meta-tactic/generalize-vars.fs"
+old = ''': mgv-take ( fvar -- ) dup mgv+ mgv mgv-x lf-run+! ;'''
+new = ''': mgv-take ( fvar -- ) mgv+ ;'''
 test = "$GFORTH tests/front/tactic-lib.fs"
 reason = "batch 10: only locals that hold the target itself taken: one that holds it through another taken local (hc : c = c, c := m) is left behind"
 
 [[fault]]
 id = "b10-ind-not-reverted"
 file = "src/front/tactics/induction.fs"
-old = '''  dup tind-dependents tb tb-goal @ swap lf-goal-revert-kept swap tb tb-goal ! ;'''
-new = '''  dup tind-dependents drop 0 ;'''
+old = '''  tuck tind-goal ['] tind-framed lf-with-goal tind-goal swap lf-goal-revert-kept'''
+new = '''  tuck tind-goal ['] tind-framed lf-with-goal drop 0 exit'''
 test = "$GFORTH tests/front/tactic-lib.fs"
 reason = "batch 10: the dependents found but not reverted: each alternative keeps the old h, whose type names the target, not the case's value"
 

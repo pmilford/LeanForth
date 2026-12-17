@@ -551,6 +551,8 @@ internal fault of LeanForth, exit 5 (review N1 of 2026-11-18).
 | 468 | invalid | <;> follows no tactic of its block (t1 <;> t2) |
 | 453 | invalid | at[ follows no tactic word that takes a location |
 | 454 | invalid | at[ takes hypothesis names and \|-, or * alone, up to ] |
+| 650 | invalid | generalizing[ follows no by-induction or by-induction-with |
+| 651 | invalid | generalizing[ takes names of hypotheses up to ] |
 | 490 | unsupported | Lean logs this error and goes on; a block around may take it back: not followed yet |
 | 469 | invalid | Tactic failed on all goals: |
 | 440 | invalid | Tactic `clear` failed: unknown variable |
@@ -608,6 +610,8 @@ internal fault of LeanForth, exit 5 (review N1 of 2026-11-18).
 | 516 | invalid | Invalid `←` modifier: |
 | 515 | invalid | unexpected token '*'; expected ']' |
 | 504 | invalid | elaboration data refused: two simp records of a root key with one rank, or a gap |
+| 648 | invalid | Variable |
+| 649 | invalid | Unnecessary `generalizing` argument: Variable |
 | 385 | invalid | Tactic `left` failed: target is not an inductive datatype |
 | 386 | invalid | Tactic `left` failed: left tactic works for inductive types with exactly 2 constructors |
 | 482 | invalid | Failed to find a hypothesis with type |

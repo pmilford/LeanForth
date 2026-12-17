@@ -1,0 +1,11 @@
+\ Wrong twin (prover batch A): l's type names α, which cannot be
+\ generalized (Lean's "cannot be generalized because the induction target
+\ depends on it"); prover-a-wrong.lean's w_gen_dep.
+theorem w_gen_dep
+  Type explicit: α  α List explicit: l
+  l l =
+:= by
+  l by-induction generalizing[ α ]
+  by-rfl
+  by-rfl
+end w_gen_dep

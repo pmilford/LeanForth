@@ -67,9 +67,8 @@ require ./telescope.fs
 require ./num/lit-values.fs
 
 \ ---- A constructor's data.
-: cta-data ( d -- data ) lf-menv-data ?dup 0= if lf-unported 0 then ;
-: lf-ctor-cidx ( d -- n ) cta-data lf-ict-cidx lf-more-field ;
-: lf-ctor-fields ( d -- n ) cta-data lf-ict-fields lf-more-field ;
+: lf-ctor-cidx ( d -- n ) lf-menv-data! lf-ict-cidx lf-more-field ;
+: lf-ctor-fields ( d -- n ) lf-menv-data! lf-ict-fields lf-more-field ;
 : cta-ctor? ( d -- flag ) lf-menv-kind lf-kind-constructor = ;
 : cta-decl ( name -- d true | false )
   lf-menv-find? 0= if false exit then dup cta-ctor? dup 0= if nip then ;

@@ -1,0 +1,27 @@
+\ induction .. generalizing (prover batch A, design step 2): m taken by
+\ the user's list, h with it automatically. Lean twins in prover-a.lean.
+\ Lean: theorem gi_with (n m : Nat) (h : m = n) : n = m := by
+\         induction n generalizing m with
+\         | zero => exact Eq.symm h
+\         | succ k ih => exact Eq.symm h
+theorem gi_with
+  Nat explicit: n  Nat explicit: m  m n = explicit: h
+  n m =
+:= by
+  n by-induction-with generalizing[ m ]
+  | zero => ' Eq.symm ' h $ by-exact
+  | succ k ih => ' Eq.symm ' h $ by-exact
+  by-end
+end gi_with
+\ Lean: theorem gi_plain (n m : Nat) (h : m = n) : n = m := by
+\         induction n generalizing m
+\         case zero => exact Eq.symm h
+\         case succ k ih => exact Eq.symm h
+theorem gi_plain
+  Nat explicit: n  Nat explicit: m  m n = explicit: h
+  n m =
+:= by
+  n by-induction generalizing[ m ]
+  by-case: zero => ' Eq.symm ' h $ by-exact by-end
+  by-case: succ k ih => ' Eq.symm ' h $ by-exact by-end
+end gi_plain

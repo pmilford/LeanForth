@@ -141,7 +141,7 @@ lf-tag-let lf-tag-let-nondep lf-tag-annotation 3 lf-tags constant eqs-expand-tag
 \ that names none for a recursive d, or while the library holds d.eq_def,
 \ is unsupported, never delta (review simp-family-2 B1).
 : eqs-eq-def ( d' -- name ) eqs-name s" eq_def" lf-name-str lf-made! ;
-: eqs-eq-def-held? ( d' -- flag ) eqs-eq-def lf-menv-find? dup if nip then ;
+: eqs-eq-def-held? ( d' -- flag ) eqs-eq-def lf-menv-contains? ;
 : eqs-unnamed ( d' thm -- false )
   drop dup lf-recursive? lf-must swap eqs-eq-def-held? or
   outcome-unsupported and lf-must false ;

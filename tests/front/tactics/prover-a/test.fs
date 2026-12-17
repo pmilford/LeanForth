@@ -93,6 +93,31 @@ T{ s" Prop explicit: p Prop explicit: q p explicit: hp q explicit: hq p q ∧"
 T{ s" Prop explicit: p p explicit: hp p" s" by-paren by-end" tactic-ran -> 85 }T
 lf-tac-forget
 
+\ ---- 3b. induction .. generalizing[ ]: m taken and introduced again in
+\ each case (by-induction-with, by-induction); the reader's refusals (no
+\ induction before it or a list already, 650; _ among the names, 651;
+\ none, 460; a value left, 86); a variable the target depends on (648),
+\ one taken already, automatically or named before (649), an unknown
+\ name (455).
+: s-gen ( -- c-addr u ) s" Nat explicit: n Nat explicit: m m n = explicit: h n m =" ;
+T{ s-gen s" n by-induction-with generalizing[ m ] | zero => ' Eq.symm ' h $ by-exact | succ k ih => ' Eq.symm ' h $ by-exact by-end"
+   tactic-ran -> 0 }T
+T{ s-gen s" n by-induction generalizing[ m ] by-case: zero => ' Eq.symm ' h $ by-exact by-end by-case: succ k ih => ' Eq.symm ' h $ by-exact by-end"
+   tactic-ran -> 0 }T
+T{ s-gen s" ' h by-exact generalizing[ m ]" tactic-ran -> 650 }T
+T{ s-gen s" n by-cases generalizing[ m ]" tactic-ran -> 650 }T
+T{ s-gen s" n by-induction generalizing[ m ] generalizing[ m ]" tactic-ran -> 650 }T
+T{ s-gen s" n by-induction-with | zero => by-rfl generalizing[ m ] by-end" tactic-ran -> 650 }T
+T{ s-gen s" n by-induction generalizing[ _ ]" tactic-ran -> 651 }T
+T{ s-gen s" n by-induction generalizing[ ]" tactic-ran -> 460 }T
+T{ s-gen s" n by-induction m generalizing[ m ]" tactic-ran -> 86 }T
+T{ s" Type explicit: α α List explicit: l l l =" s" l by-induction generalizing[ α ]"
+   tactic-ran -> 648 }T
+T{ s-gen s" n by-induction generalizing[ h ]" tactic-ran -> 649 }T
+T{ s-gen s" n by-induction generalizing[ m m ]" tactic-ran -> 649 }T
+T{ s-gen s" n by-induction generalizing[ z ]" tactic-ran -> 455 }T
+lf-tac-forget
+
 \ ---- 4. The library on terms built here.
 : nat ( -- t ) s" Nat" lf-mk-const0 ;
 : nlit ( n -- e ) lf-meta-nat-lit lf-must ;

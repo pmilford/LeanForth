@@ -164,9 +164,8 @@ end-structure
 : mat-fvar-at ( k -- fvar ) mat-view swap lf-view-fvar ;
 
 \ ---- findMaxFVar: the newest local after fvar that the type names.
-: mat-is? ( fvar leaf -- fvar flag ) over = ;
 : mat-names? ( k j -- k flag )
-  over + 1+ mat-fvar-at mat mat-type @ swap ['] mat-is? lf-term-holds-with? lf-must ;
+  over + 1+ mat-fvar-at mat mat-type @ swap lf-term-has? lf-must ;
 : mat-later ( -- k n ) mat-k mat-view lf-view-count over - 1- ;
 : mat-max ( -- )
   mat-later ['] mat-names? find-last-index 0= if exit then

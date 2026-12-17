@@ -37,9 +37,14 @@
 \                                     has the name, any other failure
 \                                     (no room, a declaration not decoded)
 \                                     thrown
+\   lf-menv-contains? ( name -- flag )  Environment.contains, the same
 \   lf-whnf! lf-whnf-r! lf-whnf-d! ( e -- e' )  whnf, whnfR, whnfD
 \   lf-infer! ( e -- type )           inferType
 \   lf-level! ( type -- level )       getLevel
+\   lf-menv-data! ( d -- data )       an inductive type's or a
+\                                     constructor's data (meta-env.fs's
+\                                     lf-menv-data); none is not
+\                                     supported yet
 \   lf-is-prop! ( e -- flag )         isProp (fun-info.fs's lf-meta-is-prop)
 \   lf-defeq! ( t s -- flag )         isDefEq (the configuration in force)
 \   lf-eqv! ( a b -- flag )           Lean's == (term-eqv.fs's lf-meta-eqv)
@@ -244,6 +249,7 @@ end-structure
 : lf-whnf-d! ( e -- e' ) ['] lf-whnf! lf-tr-default lf-meta-at ;
 : lf-infer! ( e -- type ) lf-infer lf-must ;
 : lf-level! ( type -- level ) lf-get-level lf-must ;
+: lf-menv-data! ( d -- data ) lf-menv-data dup 0= if lf-unported then ;
 : lf-is-prop! ( e -- flag ) lf-meta-is-prop lf-must ;
 : lf-defeq! ( t s -- flag ) lf-meta-defeq outcome-sane lf-must ;
 : lf-eqv! ( a b -- flag ) lf-meta-eqv lf-must ;
@@ -323,6 +329,7 @@ defer lf-tac-transparency-to ( mode -- )
   dup lf-menv-kind lf-kind-inductive = dup 0= if nip then ;
 : lf-menv-find? ( name -- d true | false )
   lf-menv-find dup outcome-invalid = if 2drop false exit then lf-must true ;
+: lf-menv-contains? ( name -- flag ) lf-menv-find? dup if nip then ;
 : lf-match-const-induct ( f -- d true | false )
   dup lf-term-const? 0= if drop false exit then
   lf-const-name lf-menv-find? dup if drop mm-inductive then ;

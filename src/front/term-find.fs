@@ -10,6 +10,9 @@
 \ flag ): the same with a context x the test reads (Lean's findMVar? or
 \ getMVars with a closure, plan 9.4.8l L5), so that no test reads a
 \ register set for it.
+\ lf-term-has? ( term x -- flag outcome ): whether the leaf x (a free
+\ variable, a metavariable, a constant) is in term (Lean's occurs,
+\ containsFVar, findMVar? of one), an annotation a leaf.
 \ lf-term-holds-node? ( term xt -- flag outcome ), xt ( node -- flag ):
 \ the same with every node shown to the test, the term itself and each
 \ binary node too (Lean's Expr.find? with a predicate on any expression,
@@ -61,6 +64,8 @@ end-structure
   ['] tf-build ['] dw-want-binary tf-run ;
 : tf-bare ( xt leaf -- xt flag ) over execute ;
 : lf-term-holds? ( term xt -- flag outcome ) ['] tf-bare lf-term-holds-with? ;
+: tf-is? ( x leaf -- x flag ) over = ;
+: lf-term-has? ( term x -- flag outcome ) ['] tf-is? lf-term-holds-with? ;
 : lf-term-holds-node? ( term xt -- flag outcome )
   ['] tf-bare ['] tf-build-node ['] dw-want-binary tf-run ;
 : lf-term-holds-through? ( term xt -- flag outcome )

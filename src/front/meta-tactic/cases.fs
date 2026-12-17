@@ -69,8 +69,7 @@ end-structure
 \ ---- mkCasesContext?: the environment's names, the major's type.
 : mcs-named ( c-addr u -- d true | false ) lfa-intern lf-menv-find? ;
 : mcs-has ( c-addr u -- ) mcs-named 0= if lf-unported then drop ;
-: mcs-data ( -- addr )
-  mcs mcs-d @ lf-menv-data ?dup 0= if lf-unported then ;
+: mcs-data ( -- addr ) mcs mcs-d @ lf-menv-data! ;
 : mcs-params# ( -- n ) mcs-data lf-ity-params lf-more-field ;
 : mcs-indices# ( -- n ) mcs-data lf-ity-indices lf-more-field ;
 : mcs-cases-on ( -- d )

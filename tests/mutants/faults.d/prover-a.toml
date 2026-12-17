@@ -114,3 +114,76 @@ old = '''  >r swap r> mcd-differ? if lf-defeq! else 2drop false then ;'''
 new = '''  >r swap r> mcd-differ? if 2drop true else 2drop false then ;'''
 test = "GFORTH=$GFORTH python3 tests/front/tactics/batch-a/check.py"
 reason = "contradiction's rule 4 on an HEq needs its two types defeq (HEq Nat.zero true: no rule, 449)"
+
+# ---- induction .. generalizing[ ] (prover batch A, second half, design step 2)
+[[fault]]
+id = "pa2-gen-forbidden-ignored"
+file = "src/front/tactics/induction.fs"
+old = '''  tgv tgv-forbid tind-in? if ['] tind-target-dep. lfa-e-gen-target tind-refuse then'''
+new = '''  tgv tgv-forbid tind-in? drop'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/prover-a/check.py"
+reason = "generalizeVars: a variable the target depends on (w-gen-dep's α) generalized, where Lean refuses it"
+
+[[fault]]
+id = "pa2-gen-unneeded-ignored"
+file = "src/front/tactics/induction.fs"
+old = '''  tgv tgv-gens tind-in? if tind-unneeded then tgv tgv-gens lf-run+! outcome-ok ;'''
+new = '''  tgv tgv-gens tind-in? drop tgv tgv-gens lf-run+! outcome-ok ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/prover-a/check.py"
+reason = "generalizeVars: a variable generalized automatically named again with no logged error (w-gen-auto)"
+
+[[fault]]
+id = "pa2-gen-unsorted"
+file = "src/front/tactics/induction.fs"
+old = '''  tgv tgv-gens @ lf-fvars-sorted ;'''
+new = '''  tgv tgv-gens @ ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/prover-a/check.py"
+reason = "generalizeVars: the set reverted in the order taken (h before m), not sortFVarIds' context order (gi_with)"
+
+[[fault]]
+id = "pa2-forbidden-type-skipped"
+file = "src/front/meta-tactic/generalize-vars.fs"
+old = '''  lf-infer! lf-instantiate! ['] mgv-names? mgv-sweep outcome-ok ;'''
+new = '''  drop outcome-ok ;'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "mkGeneralizationForbiddenSet: a target that is no free variable adds the locals of its type (Eq.refl m: m)"
+
+[[fault]]
+id = "pa2-forbidden-transitive"
+file = "src/front/meta-tactic/generalize-vars.fs"
+old = '''  dup mgv+ ['] mgv-decl-names? mgv-sweep outcome-ok ;'''
+new = '''  dup mgv+ ['] mgv-decl-names? mgv-sweep mgv mgv-set @ [: ['] mgv-decl-names? mgv-sweep outcome-ok ;] run-each ;'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "mkGeneralizationForbiddenSet: the locals a target's declaration names visited in turn (hc's c, then m), where Lean's loop skips them"
+
+[[fault]]
+id = "pa2-sorted-as-given"
+file = "src/front/meta-tactic/generalize-vars.fs"
+old = ''': mgv-sorted ( fvars -- fvars' ) 0 mgv mgv-set ! ['] mgv-in? mgv-sweep mgv mgv-set @ ;'''
+new = ''': mgv-sorted ( fvars -- fvars' ) ;'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "sortFVarIds: the free variables given back in the order given, not the context's"
+
+[[fault]]
+id = "pa2-aux-taken"
+file = "src/front/meta-tactic/generalize-vars.fs"
+old = '''  dup lf-local-aux? swap lf-local-binder lf-binder-instance = or ;'''
+new = '''  lf-local-binder lf-binder-instance = ;'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "getFVarSetToGeneralize: an auxiliary declaration that holds the target taken, where Lean leaves it"
+
+[[fault]]
+id = "pa2-gen-any-step"
+file = "src/front/tactic-syntax.fs"
+old = '''  dup tac-loc @ 0= swap tac-kind @ dup tac-k-induction = swap tac-k-with = or and ;'''
+new = '''  tac-loc @ 0= ;'''
+test = "$GFORTH tests/front/tactics/prover-a/test.fs"
+reason = "generalizing[ amends a step that is no induction (by-exact, by-cases), where Lean's parser has no such clause (650)"
+
+[[fault]]
+id = "pa2-elim-offset-assumed"
+file = "src/front/meta-tactic/unify-eq.fs"
+old = '''  mue-elim-offset? 0= if false exit then'''
+new = '''  true 0= if false exit then'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "injectionOffset?: Nat.Internal.elimOffset used in an environment that lacks it, where Lean takes the constructors' way (the s2 slice)"

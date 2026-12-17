@@ -56,8 +56,7 @@ require ./meta-must.fs
 require ./meta-tactic/goal.fs
 
 \ ---- collectFreshMVars: metavariable n kept when open and held by e.
-: tng-sought? ( mvar leaf -- mvar flag ) over = ;
-: tng-in? ( e mvar -- flag ) ['] tng-sought? lf-term-holds-with? lf-must ;
+: tng-in? ( e mvar -- flag ) lf-term-has? lf-must ;
 \ (e is instantiated and holds no delayed-assigned metavariable, which is
 \ refused first: every metavariable it holds is open.)
 : tng-holds? ( e n -- flag ) lf-mvar-at tng-in? ;

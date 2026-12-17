@@ -224,10 +224,8 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-fvar lf-tag-lit lf-tag-bvar 5 lf-tags
 \ one's type or the result's holds. More than fi-deps-most parameters
 \ answer unsupported.
 62 constant fi-deps-most
-: fi-is-x ( x leaf -- x flag ) over = ;
-: fi-occurs? ( term x -- flag outcome ) ['] fi-is-x lf-term-holds-with? ;
 : fi-bit ( mask term j -- mask' outcome )
-  tuck fi-x fi-occurs? ok-then? 0= if nip nip no-result exit then
+  tuck fi-x lf-term-has? ok-then? 0= if nip nip no-result exit then
   if 1 swap lshift or else drop then outcome-ok ;
 : fi-mask ( term n -- mask outcome )
   0 swap 0 ?do over i fi-bit ok-then? 0= if nip no-result unloop exit then loop
@@ -345,11 +343,11 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-fvar lf-tag-lit lf-tag-bvar 5 lf-tags
 : fi-ho ( i -- outcome )
   dup lf-meta-param drop lf-binder-default = if drop outcome-ok else fi-ho-any then ;
 \ dependsOnHigherOrderOutParam of parameter j (fi-at, its type fi-type):
-\ its type holds a parameter flagged so far (fi-occurs?, Expr.find? of the
+\ its type holds a parameter flagged so far (lf-term-has?, Expr.find? of the
 \ flagged free variables; none flagged, no search, as Lean's isEmpty
 \ test). The flag is valid when the outcome is ok.
 : fi-dep-at ( k -- flag outcome )
-  dup lf-param-ho? if fi-x fi-t swap fi-occurs? else drop false outcome-ok then ;
+  dup lf-param-ho? if fi-x fi-t swap lf-term-has? else drop false outcome-ok then ;
 : fi-dep! ( flag -- ) fi-state fi-at @ fi-param fp-ho-dep ! ;
 : fi-ho-dep ( -- outcome ) fi-state fi-at @ ['] fi-dep-at ok-any? swap fi-dep! ;
 : fi-ho-step ( j -- outcome ) dup fi-ho-at fi-ho-dep ok-then? if fi-ho then ;

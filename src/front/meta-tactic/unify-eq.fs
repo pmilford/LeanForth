@@ -24,8 +24,10 @@
 \       but found" and the type), both sides instantiated: two free
 \       variables, substEq of the newer by the older; a free variable on
 \       one side, substEq of it; else, defeq, h cleared (n 0); else
-\       injection: an offset equation (toOffset?: a Nat value k is 0 + k,
-\       else isOffset?) with both offsets above 0 is
+\       injection: when the environment has Nat.Internal.elimOffset
+\       (else the constructors' way below, as Lean's), an offset equation
+\       (toOffset?: a Nat value k is 0 + k, else isOffset?) with both
+\       offsets above 0 is
 \       Nat.Internal.elimOffset.{u} target x y k h ?g, the smaller offset
 \       k, ?g : x = y -> target a new goal and h tried for clearing in it
 \       (n 1); two constructor applications (ctor-app.fs's lf-ctor-app?)
@@ -154,14 +156,19 @@ end-structure
 : mue-fvars ( -- goal' n true )
   mue-a@ mue-index mue-b@ mue-index < lf-subst-symm and mue-subst-eq ;
 
-\ ---- injectionOffset?: toOffset? of both sides, both offsets above 0.
+\ ---- injectionOffset?: only in an environment that has
+\ Nat.Internal.elimOffset (Lean's getEnv contains check: a prelude
+\ environment, or a slice, without it takes the constructors' way), then
+\ toOffset? of both sides, both offsets above 0.
 : mue-to-offset ( e -- s k true | false )
   dup lf-meta-eval-nat lf-must if nip 0 lf-meta-nat-lit lf-must swap true exit then
   drop lf-meta-offset lf-must dup 0= if nip nip then ;
 \ (An offset of 0 is none: Lean's default noConfusion takes the pair.)
 : mue-offset? ( e -- s k true | false )
   mue-to-offset 0= if false exit then dup 0= if 2drop false exit then true ;
+: mue-elim-offset? ( -- flag ) s" Nat.Internal.elimOffset" lfa-intern lf-menv-contains? ;
 : mue-offsets ( -- xa ka xb kb true | false )
+  mue-elim-offset? 0= if false exit then
   mue-a@ mue-offset? 0= if false exit then
   mue-b@ mue-offset? 0= if 2drop false exit then true ;
 : mue-plus ( x d -- x' ) lf-meta-nat-lit lf-must lf-meta-nat-add lf-must ;   \ mkAdd x d
