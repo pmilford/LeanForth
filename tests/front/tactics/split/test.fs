@@ -7,14 +7,17 @@
 \    regression: a loop that skipped the one argument), the innermost of
 \    a condition, none; a closed proof passed over; a condition with a
 \    loose bound variable no candidate; an implicit argument not visited;
-\    a matcher not supported yet (99);
+\    a matcher not supported yet (99); a projection's, an annotation's and
+\    a let's children; a head with a loose bound variable, an argument
+\    past the head's FunInfo; the discharger past an auxiliary local;
 \ 2. the shared words: byCasesDec's goals (lf-goal-by-cases-dec: tags
 \    isTrue and isFalse after the goal's, h inaccessible), isProof
 \    (lf-is-proof!), hasLooseBVars (lf-closed!), a simp lemma by name
 \    (lf-simp-add-named), mkCasesHint's kind (lf-split-cases-kind);
 \ 3. by-split through text: the target, at[ h ], at[ ⊢ ], <;>, ¬¬c
-\    discharged by c; split's errors (672 none, a conjunction, True, a
-\    domain simp leaves; 673 at a hypothesis); at[ * ] and two locations
+\    discharged by c, id g (if ..); split's errors (672 none, a
+\    conjunction, True, a domain simp leaves; 673 at a hypothesis, none or
+\    a domain simp leaves); at[ * ] and two locations
 \    not supported yet (99);
 \ 4. resources: a split through text with every heap allocation refused
 \    in turn: the answer or full.
@@ -71,6 +74,32 @@ fn eq0 nat nat ite3 s" x" binder constant fx
 T{ fx fx lf-mk-eq found -> 0 }T
 \ A matcher's application, which Lean's splitMatch would split: 99.
 T{ s" Nat.add.match_1" lf-mk-const0 fa lf-mk-app ' found code1 -> thrown-unsupported }T
+\ The other children: a projection's structure, an annotation's child, a
+\ let's value; a head with a loose bound variable (no FunInfo: every
+\ argument visited) and an argument past the head's FunInfo (id g x).
+: prod-nn ( -- t ) s" Prod" 0 0 2 lf-mk-const nat lf-mk-app nat lf-mk-app ;
+prod-nn s" p" binder constant fp   prod-nn s" q" binder constant fq
+nat nat lf-term-pi drop s" g" binder constant fg   create g-cell fg ,
+: fst-ite ( -- e ) fn eq0 fp fq ite3 s" Prod" lfa-intern 0 lf-proj-of made ;
+T{ fst-ite found fn eq0 fp fq ite3 eqv? -> true }T
+\ (each open, below a binder: the walk asks the type of no open term; a
+\ closed one's, lf-is-proof!'s, is not supported yet for an annotation or
+\ a let)
+: ite-an ( -- e ) fa eq0 fn fb ite3 ;   \ if a = 0 then n else b
+: annot-ite ( -- e ) ite-an lf-annot-match lf-annot made succ x-cell 1 lf-mk-lambda-fvars ;
+T{ annot-ite found 5 1 lf-term-arg fa eq0 eqv? -> true }T
+: let-ite ( -- e )   \ fun n => succ (let x := if a = 0 then n else b; b)
+  ite-an fb x-cell 1 lf-mk-lambda-fvars false lf-let-make drop succ x-cell 1 lf-mk-lambda-fvars ;
+T{ let-ite found 5 1 lf-term-arg fa eq0 eqv? -> true }T
+T{ fg i1 lf-mk-app g-cell 1 lf-mk-lambda-fvars lf-term-second@ found i1 eqv? -> true }T
+T{ s" id" fg 1 lf-mk-app-m i1 lf-mk-app found i1 eqv? -> true }T
+\ The discharger passes over an auxiliary declaration (isAuxDecl), whatever
+\ its type.
+: aux-binder ( type c-addr u -- fvar )
+  lfa-intern swap lf-lctx-local made tuck swap lf-local-aux-decl lf-local-new made
+  lf-mctx-view swap lf-view-push made lf-mctx-view! ;
+fn eq0 constant n=0   n=0 s" rec" aux-binder drop
+T{ n=0 lf-mctx-view lf-view-count 1- msp-fits? -> n=0 false }T
 
 \ ---- 2. The shared words. byCasesDec: isTrue then isFalse, h made
 \ inaccessible (Lean's h✝), the goal's tag first when it has one.
@@ -137,6 +166,14 @@ lf-tac-forget
 T{ s" Prop explicit: p p Decidable instance: inst p Nat Nat ite explicit: x ' x ' x ="
    s" by-split" tactic-ran -> 672 }T
 lf-tac-forget
+\ h : ∀ x : (if p then Nat else Nat), x = x: found, but h unchanged in
+\ both goals (simp does not rewrite a binder's type): 673, all undone.
+T{ s" Prop explicit: p p Decidable instance: inst p Nat Nat ite explicit: x ' x ' x = ∀ explicit: h True"
+   s" by-split at[ h ]" tactic-ran -> 673 }T
+lf-tac-forget
+T{ s" Nat Nat → explicit: g Nat explicit: n Nat explicit: a Nat explicit: b Nat explicit: x ' g ' x $ 1 = ∀ explicit: hg ' g id n 0 = a b ite $ 1 ="
+   s" by-split by-next => ' hg ' a $ by-exact by-end by-next => ' hg ' b $ by-exact by-end"
+   tactic-ran -> 0 }T
 T{ s-at s" by-split at[ * ]" tactic-ran -> 99 }T
 lf-tac-forget
 T{ s-at s" by-split at[ h ⊢ ]" tactic-ran -> 99 }T

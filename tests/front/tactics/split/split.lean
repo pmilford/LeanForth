@@ -32,6 +32,11 @@ theorem sp_at (p : Prop) [Decidable p] (a b : Nat) (hb : b = a)
   next => rw [← hb]; exact h
 theorem sp_then (p : Prop) [Decidable p] (a : Nat) : (if p then a else a) = a := by
   split <;> rfl
+theorem sp_over (g : Nat → Nat) (n a b : Nat) (hg : ∀ x, g x = 1) :
+    id g (if n = 0 then a else b) = 1 := by
+  split
+  next => exact hg a
+  next => exact hg b
 def pl (l : Level) : String := match l.toNat with
   | some n => toString n
   | none => "?l"
@@ -54,5 +59,5 @@ def dump (n : Name) : MetaM Unit := do
   IO.println s!"{n} value {← sx i.value}"
 
 #eval do
-  for n in [``sp_ite, ``sp_dite, ``sp_nested, ``sp_notnot, ``sp_at, ``sp_then] do
+  for n in [``sp_ite, ``sp_dite, ``sp_nested, ``sp_notnot, ``sp_at, ``sp_then, ``sp_over] do
     dump n

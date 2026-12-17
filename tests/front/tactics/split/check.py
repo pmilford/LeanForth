@@ -17,7 +17,7 @@ import tactic_check  # noqa: E402
 D = "tests/front/tactics/split/"
 ENV = tactic_check.Env("tests/front/simp-slice.ndjson", "tests/front/simp-slice.elab.ndjson",
                        "simp-dump")
-FILES = [(D + "split.lf", ["sp_ite", "sp_dite", "sp_nested", "sp_notnot", "sp_at", "sp_then"])]
+FILES = [(D + "split.lf", ["sp_ite", "sp_dite", "sp_nested", "sp_notnot", "sp_at", "sp_then", "sp_over"])]
 FAILED = "Tactic `split` failed: Could not split an `if` or `match` expression in the "
 TRACE = "Hint: Use `set_option trace.split.failure true` to display additional diagnostic information"
 WRONG = [(D + "w-none.lf", 672, FAILED + "goal", f"\n{TRACE}\n\na : Nat\n⊢ a = a"),

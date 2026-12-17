@@ -90,3 +90,19 @@ theorem sp_then
 := by
   by-split <;> by-rfl
 end sp_then
+\ An argument past the head's FunInfo (id applied to two): visited, as
+\ every such argument is.
+\ Lean: theorem sp_over (g : Nat → Nat) (n a b : Nat) (hg : ∀ x, g x = 1) :
+\           id g (if n = 0 then a else b) = 1 := by
+\         split
+\         next => exact hg a
+\         next => exact hg b
+theorem sp_over
+  Nat Nat → explicit: g  Nat explicit: n  Nat explicit: a  Nat explicit: b
+  Nat explicit: x  ' g ' x $ 1 = ∀ explicit: hg
+  ' g id  n 0 = a b ite  $  1 =
+:= by
+  by-split
+  by-next =>  ' hg ' a $ by-exact  by-end
+  by-next =>  ' hg ' b $ by-exact  by-end
+end sp_over
