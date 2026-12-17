@@ -289,7 +289,7 @@ lf-tag-let lf-tag-let-nondep 2 lf-tags constant sm-let-tags
 : sm-unfold? ( c -- flag ) lf-const-name lf-menv-find lf-must lf-simp-unfold? ;
 : sm-ofnat-unfolds? ( -- flag ) s" OfNat.ofNat" lf-mk-const0 sm-unfold? ;
 : sm-fold-lit ( e -- e' )
-  dup sm-raw? 0= if exit then sm-ofnat-unfolds? if exit then lf-meta-nat-of-lit lf-must ;
+  dup sm-raw? 0= if exit then sm-ofnat-unfolds? if exit then lf-meta-nat-of-lit! ;
 \ unfold? (Main.lean:189-206; autoUnfold off): a head the set unfolds
 \ (simp/theorems.fs's lf-simp-unfold?: simp [f]'s names, the default
 \ set's simp_unfold records) that is no projection function (unfold?'s

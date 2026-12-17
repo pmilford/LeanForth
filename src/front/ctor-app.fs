@@ -81,15 +81,14 @@ require ./num/lit-values.fs
 \ ---- litToCtor: mkNatLit (n - 1) of a raw literal n > 0 is the
 \ argument of toCtorIfLit's Nat.succ made an OfNat.ofNat.
 : cta-pred ( lit -- term )
-  lf-meta-ctor-if-lit lf-must lf-term-second@ lf-meta-nat-of-lit lf-must ;
+  lf-meta-ctor-if-lit lf-must lf-term-second@ lf-meta-nat-of-lit! ;
 : cta-nat ( lit -- e )
   dup 0 lf-lit-u> 0= if drop s" Nat.zero" lf-mk-const0 exit then
   s" Nat.succ" lf-mk-const0 swap cta-pred lf-mk-app ;
 : cta-int ( lit neg? -- e )
   over 0 lf-lit-u> and if s" Int.negSucc" lf-mk-const0 swap cta-pred lf-mk-app exit then
-  s" Int.ofNat" lf-mk-const0 swap lf-meta-nat-of-lit lf-must lf-mk-app ;
+  s" Int.ofNat" lf-mk-const0 swap lf-meta-nat-of-lit! lf-mk-app ;
 \ A Fin value: Fin.mk n i with Lean's proof made by hand.
-: cta-lit ( lit -- e ) lf-meta-nat-of-lit lf-must ;
 : cta-lt ( i n -- p )   \ LT.lt.{0} Nat instLTNat i n
   2>r s" LT.lt" 0 1 lf-mk-const s" Nat" lf-mk-const0 s" instLTNat" lf-mk-const0
   2 lf-mk-app-n 2r> 2 lf-mk-app-n ;
@@ -98,7 +97,7 @@ require ./num/lit-values.fs
   2dup cta-lt -rot cta-dec-lt s" Bool.true" lf-mk-const0 lf-mk-eq-refl
   3 s" of_decide_eq_true" lf-mk-const0 lf-mk-apply ;
 : cta-fin ( n v -- e )
-  swap cta-lit swap cta-lit 2dup swap cta-fin-proof
+  swap lf-meta-nat-of-lit! swap lf-meta-nat-of-lit! 2dup swap cta-fin-proof
   3 s" Fin.mk" lf-mk-const0 lf-mk-apply ;
 : lf-lit-to-ctor ( e -- e' )
   lf-instantiate! dup lf-nat-value? if nip cta-nat exit then

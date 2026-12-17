@@ -53,7 +53,7 @@ require ../simprocs.fs
   swap lf-nat-value? if true else drop false then ;
 
 \ ---- The results: a literal as mkNatLit's term, a Bool as it is.
-: sn-expr ( node -- e ) dup lf-lit-leaf? if lf-meta-nat-of-lit lf-must then ;
+: sn-expr ( node -- e ) dup lf-lit-leaf? if lf-meta-nat-of-lit! then ;
 : sn-done ( node -- e h step ) sn-expr lf-simp-none lf-simp-done ;
 : sn-folded ( e v1 v2 i -- e' h step ) lf-meta-nat-fold lf-must nip sn-done ;
 : sn-bin ( e i -- e' h step )

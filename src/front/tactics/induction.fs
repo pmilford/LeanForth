@@ -71,11 +71,10 @@ end-structure
   s"  cannot be generalized because the induction target depends on it" tind-var. ;
 : tind-auto. ( fvar -- outcome ) s"  is generalized automatically" tind-var. ;
 : tind-in? ( fvar addr -- fvar flag ) @ over swap run-has? ;
-: tind-refuse ( fvar xt code -- ) >r lf-tac-inline r> lf-tac-stop ;
 : tind-unneeded ( fvar -- )
   ['] tind-auto. lf-tac-inline lfa-e-gen-unneeded lf-tac-log-fail ;
 : tind-user ( fvar -- outcome )
-  tgv tgv-forbid tind-in? if ['] tind-target-dep. lfa-e-gen-target tind-refuse then
+  tgv tgv-forbid tind-in? if ['] tind-target-dep. lfa-e-gen-target lf-tac-inline-stop then
   tgv tgv-gens tind-in? if tind-unneeded then tgv tgv-gens lf-run+! outcome-ok ;
 : tind-gens ( i target -- fvars )
   swap lf-tac-loc-fvars swap lf-run1 dup lf-forbidden-set dup tgv tgv-forbid !

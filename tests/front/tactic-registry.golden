@@ -168,6 +168,8 @@
 468	1	-	<;> follows no tactic of its block (t1 <;> t2)
 453	1	-	at[ follows no tactic word that takes a location
 454	1	-	at[ takes hypothesis names and |-, or * alone, up to ]
+650	1	-	generalizing[ follows no by-induction or by-induction-with
+651	1	-	generalizing[ takes names of hypotheses up to ]
 490	5	-	Lean logs this error and goes on; a block around may take it back: not followed yet
 469	1	lean	Tactic failed on all goals:
 440	1	lean	Tactic `clear` failed: unknown variable
@@ -225,6 +227,8 @@
 516	1	lean	Invalid `←` modifier:
 515	1	lean	unexpected token '*'; expected ']'
 504	1	-	elaboration data refused: two simp records of a root key with one rank, or a gap
+648	1	lean	Variable
+649	1	lean	Unnecessary `generalizing` argument: Variable
 385	1	lean	Tactic `left` failed: target is not an inductive datatype
 386	1	lean	Tactic `left` failed: left tactic works for inductive types with exactly 2 constructors
 482	1	lean	Failed to find a hypothesis with type
@@ -305,6 +309,7 @@ reserved by-sorry word
 reserved } word
 reserved -' word
 reserved '* word
+reserved generalizing[ word
 reserved #check word
 reserved + word
 reserved - word

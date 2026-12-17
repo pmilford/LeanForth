@@ -39,6 +39,8 @@
 \                                     thrown
 \   lf-menv-contains? ( name -- flag )  Environment.contains, the same
 \   lf-whnf! lf-whnf-r! lf-whnf-d! ( e -- e' )  whnf, whnfR, whnfD
+\   lf-meta-nat-of-lit! ( lit -- e )  mkNatLit (nat-offset.fs's
+\                                     lf-meta-nat-of-lit)
 \   lf-infer! ( e -- type )           inferType
 \   lf-level! ( type -- level )       getLevel
 \   lf-menv-data! ( d -- data )       an inductive type's or a
@@ -245,6 +247,7 @@ end-structure
 
 \ ---- The Meta core's throwing faces.
 : lf-whnf! ( e -- e' ) lf-meta-whnf lf-must ;
+: lf-meta-nat-of-lit! ( lit -- e ) lf-meta-nat-of-lit lf-must ;
 : lf-whnf-r! ( e -- e' ) lf-meta-whnf-r lf-must ;
 : lf-whnf-d! ( e -- e' ) ['] lf-whnf! lf-tr-default lf-meta-at ;
 : lf-infer! ( e -- type ) lf-infer lf-must ;

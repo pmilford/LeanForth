@@ -212,17 +212,17 @@ end-structure
 : sz-read ( a sz -- lit neg? true | false ) 2dup sz-type lf-of-nat-value?
   if -rot nip sz-pos exit then dup sz-signed? if sz-neg else 2drop false then ;
 \ The proof: lemma ne (mkDecideProof (rel ne (mkNatLit bound))).
-: sz-ne ( lit -- ne ) lf-meta-nat-of-lit lf-must ;
-: sz-bound-e ( sz -- e ) sz-bound @ lf-nat-lit lf-must sz-ne ;
+: sz-bound-e ( sz -- e ) sz-bound @ lf-nat-lit lf-must lf-meta-nat-of-lit! ;
 : sz-rel ( a b neg? -- p ) if lf-mk-nat-le else lf-mk-nat-lt then ;   \ mkLENat, mkLTNat
 : sz-decided ( ne neg? sz -- ne h ) >r over r> sz-bound-e rot sz-rel lf-mk-decide-proof ;
-: sz-proof ( lit neg? sz -- h ) 2dup sz-lemma lf-mk-const0 >r rot sz-ne -rot sz-decided
+: sz-proof ( lit neg? sz -- h )
+  2dup sz-lemma lf-mk-const0 >r rot lf-meta-nat-of-lit! -rot sz-decided
   r> -rot 2 lf-mk-app-n ;
 \ The results ( lit neg? -- e ): Int's toExpr of n or -n; mkNatLit of n or 0.
 : sz-int-in ( lit neg? arena -- e ) >r swap r@ lf-lit-int swap
   if r@ bigint-negate lf-must then sf-int-row r> lf-lit-to-expr ;
 : sz-int ( lit neg? -- e ) ['] sz-int-in sf-cells lf-lit-with-arena ;
-: sz-nat ( lit neg? -- e ) if drop 0 lf-nat-lit lf-must then sz-ne ;
+: sz-nat ( lit neg? -- e ) if drop 0 lf-nat-lit lf-must then lf-meta-nat-of-lit! ;
 : sz-made ( lit neg? sz -- e' h step ) >r 2dup r@ sz-result @ execute -rot
   r> sz-proof lf-simp-done ;
 : sf-size ( e sz -- e' h step )

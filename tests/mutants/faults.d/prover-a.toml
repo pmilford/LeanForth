@@ -119,7 +119,7 @@ reason = "contradiction's rule 4 on an HEq needs its two types defeq (HEq Nat.ze
 [[fault]]
 id = "pa2-gen-forbidden-ignored"
 file = "src/front/tactics/induction.fs"
-old = '''  tgv tgv-forbid tind-in? if ['] tind-target-dep. lfa-e-gen-target tind-refuse then'''
+old = '''  tgv tgv-forbid tind-in? if ['] tind-target-dep. lfa-e-gen-target lf-tac-inline-stop then'''
 new = '''  tgv tgv-forbid tind-in? drop'''
 test = "GFORTH=$GFORTH python3 tests/front/tactics/prover-a/check.py"
 reason = "generalizeVars: a variable the target depends on (w-gen-dep's α) generalized, where Lean refuses it"

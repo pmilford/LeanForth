@@ -165,7 +165,7 @@ align here 0 , 0 , constant lv-types   \ a name table (lib/name-table.fs)
 \ ---- toExpr.
 : lv-const ( c-addr u -- e ) lf-level-zero-node lf-mk-const1 ;   \ c.{0}
 : lv-raw ( i -- r ) bigint-magnitude lf-hterm-big lf-made-term lf-must ;
-: lf-lit-nat-expr ( i -- e ) lv-raw lf-meta-nat-of-lit lf-must ;
+: lf-lit-nat-expr ( i -- e ) lv-raw lf-meta-nat-of-lit! ;
 : lv-type-const ( type -- t ) lf-lit-type-name lf-mk-const0 ;
 : lv-inst ( r type -- e ) lv-inst-of-nat lf-mk-const0 swap lf-mk-app ;
 : lv-applied ( f type -- f' ) lv-type-const lf-mk-app ;   \ f T

@@ -124,7 +124,6 @@ end-structure
   s\" \n\nNote: This simp theorem will rewrite" lf-pp-emit lf-tac-spaced. ;
 : spp-true. ( p -- outcome ) ['] spp-to-true. spp-note. ;
 : spp-false. ( p -- outcome ) ['] spp-to-false. spp-note. ;
-: spp-refuse ( p xt code -- ) >r lf-tac-inline r> lf-tac-stop ;
 
 \ ---- checkBadRewrite (306), in global mode only.
 : spp-reduced ( lhs -- lhs' ) ['] lf-dt-reduce-root lf-with-simp-keys lf-must ;
@@ -162,10 +161,10 @@ end-structure
   2swap 2drop spp-not-bool-of true ;
 : spp-not-eq ( e p -- p' t ) s" False" lf-mk-const0 lf-mk-eq >r lf-mk-eq-false r> ;
 : spp-not ( e p -- p' t )
-  spp-inv? if dup ['] spp-false. lfa-e-simp-symm-not spp-refuse then
+  spp-inv? if dup ['] spp-false. lfa-e-simp-symm-not lf-tac-inline-stop then
   spp-not-bool 0= if spp-not-eq then ;
 : spp-true ( e t -- p t' )
-  spp-inv? if dup ['] spp-true. lfa-e-simp-symm-true spp-refuse then
+  spp-inv? if dup ['] spp-true. lfa-e-simp-symm-true lf-tac-inline-stop then
   dup s" True" lf-mk-const0 lf-mk-eq >r drop lf-mk-eq-true r> ;
 
 \ ---- The inner nodes: a pi's binders opened, an And's two projections.

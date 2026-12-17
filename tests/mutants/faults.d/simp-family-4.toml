@@ -97,8 +97,8 @@ reason = "a let (reduceStep's zeta, not ported) kept as it is"
 [[fault]]
 id = "sf4-fold-under-unfold"
 file = "src/front/simp/main.fs"
-old = '''  dup sm-raw? 0= if exit then sm-ofnat-unfolds? if exit then lf-meta-nat-of-lit lf-must ;'''
-new = '''  dup sm-raw? 0= if exit then lf-meta-nat-of-lit lf-must ;'''
+old = '''  dup sm-raw? 0= if exit then sm-ofnat-unfolds? if exit then lf-meta-nat-of-lit! ;'''
+new = '''  dup sm-raw? 0= if exit then lf-meta-nat-of-lit! ;'''
 test = "$GFORTH tests/front/tactics/simp-unfold/test.fs"
 reason = "foldRawNatLit with OfNat.ofNat to unfold (Main.lean:242 skips it): the raw literal folded"
 

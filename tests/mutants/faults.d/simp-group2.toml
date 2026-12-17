@@ -95,7 +95,7 @@ reason = "SD-b.7: a congruence lemma's hypothesis places checked for order alone
 [[fault]]
 id = "symm-true-ignored"
 file = "src/front/simp/preprocess.fs"
-old = '''  spp-inv? if dup ['] spp-true. lfa-e-simp-symm-true spp-refuse then'''
+old = '''  spp-inv? if dup ['] spp-true. lfa-e-simp-symm-true lf-tac-inline-stop then'''
 new = ''''''
 test = "$GFORTH tests/front/tactics/simp-2/test.fs"
 reason = "9.4.8z2(e): <- on a proposition ignored, so h is used as p = True where Lean refuses the rule"
@@ -121,7 +121,7 @@ reason = "SL1b: preprocess (SimpTheorems.lean:377) makes eq_false h of a Not; ta
 [[fault]]
 id = "not-symm-taken"
 file = "src/front/simp/preprocess.fs"
-old = '''  spp-inv? if dup ['] spp-false. lfa-e-simp-symm-not spp-refuse then'''
+old = '''  spp-inv? if dup ['] spp-false. lfa-e-simp-symm-not lf-tac-inline-stop then'''
 new = ''''''
 test = "$GFORTH tests/front/tactics/simp-2/test.fs"
 reason = "SL1b: <- on a Not or a Ne is Lean's error 503 (SimpTheorems.lean:369); ignored, the rule is taken left to right"
