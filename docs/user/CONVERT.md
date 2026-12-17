@@ -76,7 +76,16 @@ constant applied (Init/Notation.lean, Init/Core.lean, Init/GetElem.lean):
 with `let`), and `#[a, b]` as that list's `List.toArray` (batch 1e). The
 tactics `t1 <;> t2`, `simp [*]` (`'*`), `by_cases h : p` (`p by-cases: h`)
 and `unfold f g at h` (`by-unfold[ ' f ' g ] at[ h ]`) have their LeanForth
-words. Where Lean's macro elaborates through `binop%`, `unop%` or
+words, and since batch 1f prover batch A's: `cases h` (`' h by-cases`),
+`cases h with | C x => ..` (`' h by-cases-with | C x => .. by-end`),
+`induction n generalizing h` (`n by-induction generalizing[ h ]`, also with
+`with`), `generalize e = x` and `generalize h : e = x`, each with `at h` or
+`at *` (`e by-generalize: x`, `e by-generalize-eq: h x`, `at[ * ]`), and
+`(t; t')` (`by-paren t t' by-end`). `at *` is written `at[ * ]` for every
+tactic; LeanForth takes it for `generalize` and the simp words only (99,
+not supported yet, elsewhere). `cases h : e`, a target that is a term (99
+in LeanForth), `using`, several targets and several `generalize` arguments
+stop or are refused as before. Where Lean's macro elaborates through `binop%`, `unop%` or
 `binrel_no_prop%` (its coercion analysis) the plain application gives the
 same term when no coercion is needed; `check`'s comparison with Lean tells
 any other case apart. `f ∘ g` has no row: Lean's `Function.comp f g` gives

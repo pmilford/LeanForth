@@ -206,3 +206,73 @@ old = '''  lfc-tier expr-a@ dup cvw cvw-base @ = if 1 cvl-answer exit then'''
 new = '''  lfc-tier expr-a@ dup cvw cvw-base @ = if 1 cvl-answer exit then dup lfc-decl if drop 1 cvl-answer exit then'''
 test = "$GFORTH tests/convert/library.fs"
 reason = "converter 1f item 2: any constant head matched (only the type's head n, or what unfolds to it)"
+
+# Item 3: prover batch A's tactics as rows.
+
+[[fault]]
+id = "fconv1f-absent-word-always"
+file = "src/convert/convert.fs"
+old = '''  1 /string rot cv-absent? if cv-word else 2drop then ;
+cv-action: ~'''
+new = '''  1 /string rot drop cv-word ;
+cv-action: ~'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1f item 3: a row's N~W word written when child N is there too (by-cases before by-cases-with)"
+
+[[fault]]
+id = "fconv1f-generalizing-dropped"
+file = "src/convert/forms.fs"
+old = '''  texts+ 3=generalizing[ 3/1# 3=] 4'''
+new = '''  texts+ 3- 4'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1f item 3: induction's generalizing clause not written (the induction hypothesis then holds for one value only)"
+
+[[fault]]
+id = "fconv1f-cases-target-unticked"
+file = "src/convert/forms.fs"
+old = '''form: Lean.Parser.Tactic.cases 2? 1/0/0? 1/0/1! 3~by-cases 3=by-cases-with 3'''
+new = '''form: Lean.Parser.Tactic.cases 2? 1/0/0- 1/0/1! 3~by-cases 3=by-cases-with 3'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1f item 3: `cases h : e` converted with its equation's name dropped"
+
+[[fault]]
+id = "fconv1f-generalize-unbound"
+file = "src/convert/forms.fs"
+old = ''': cv-gen-name ( arg -- ) 3 stx-get dup 0 cv-bind cv-name s" by-generalize:" cv-pair ;'''
+new = ''': cv-gen-name ( arg -- ) 3 stx-get cv-name s" by-generalize:" cv-pair ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1f item 3: generalize's new variable not bound, so a later use of it stops as no local"
+
+[[fault]]
+id = "fconv1f-generalize-eq-order"
+file = "src/convert/forms.fs"
+old = '''  s" by-generalize-eq:" cv-emit s"  " cv-emit 2 cv-nth-name cv-emit s"  " cv-emit
+  1 cv-nth-name cv-emit ;'''
+new = '''  s" by-generalize-eq:" cv-emit s"  " cv-emit 1 cv-nth-name cv-emit s"  " cv-emit
+  2 cv-nth-name cv-emit ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1f item 3: by-generalize-eq: given the variable before the hypothesis (LeanForth reads HYP-NAME NAME)"
+
+[[fault]]
+id = "fconv1f-generalize-eq-wrapped"
+file = "src/convert/forms.fs"
+old = ''': cv-gen-gap ( -- ) 2 cv-nth-name nip 1 cv-nth-name nip + 19 + lf-pf-gap ;'''
+new = ''': cv-gen-gap ( -- ) 18 lf-pf-gap ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1f item 3: by-generalize-eq: and its two names, which must stay on one line, written past the printer's width (the room for all three not asked for)"
+
+[[fault]]
+id = "fconv1f-paren-unclosed"
+file = "src/convert/forms.fs"
+old = '''form: Lean.Parser.Tactic.paren by-paren 1> by-end'''
+new = '''form: Lean.Parser.Tactic.paren by-paren 1>'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1f item 3: (t; t') written without the by-end that closes by-paren"
+
+[[fault]]
+id = "fconv1f-alts-unclosed"
+file = "src/convert/forms.fs"
+old = ''':noname ( with -- ) 2 stx-get ['] cv-alt cv-each cv-line s" by-end" cv-word ;'''
+new = ''':noname ( with -- ) 2 stx-get ['] cv-alt cv-each ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1f item 3: the alternatives of cases or induction with not closed by by-end"

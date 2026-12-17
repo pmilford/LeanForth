@@ -117,7 +117,7 @@ writer: num
 : cv-tactic ( stx -- ) dup cv-null? 0= if cv-line then cv-write ;
 :noname ( stx -- ) cv-mark >r 0 stx-get ['] cv-tactic cv-each r> cv-unmark ;
 writer: tactics
-:noname ( stx -- ) s" {" cv-word 1 stx-get cv-block cv-line s" }" cv-word ; writer: cdot
+:noname ( stx child c-addr u -- stx ) 2drop cv-block cv-line ; cv-action: >
 : cv-intro-text ( stx -- c-addr u ) \ a name bound, or _
   dup s" Lean.Parser.Term.hole" cv-kind? if drop s" _" exit then dup 0 cv-bind cv-name ;
 : cv-intro-one ( stx -- ) cv-intro-text cv-word ;
@@ -160,7 +160,7 @@ writer: pat-name
   cv-have-decl dup 4 stx-get s" Lean.Parser.Term.byTactic" cv-kind?
   if cv-have-by else cv-have-term then ;
 writer: have
-\ induction t with | C names => tactics ... by-end.
+\ induction t with and cases t with: | C names => tactics ... by-end.
 : cv-alt-ctor ( lhs -- )
   1 stx-get dup 0 stx-get cv-must-absent 1 stx-get cv-name cv-word ;
 : cv-alt-lhs ( lhs -- )
@@ -170,11 +170,20 @@ writer: have
 : cv-alt ( alt -- )
   cv-mark >r cv-line dup 0 stx-get 0 cv-step cv-alt-lhs cv-alt-body cv-block
   r> cv-unmark ;
-: cv-alts ( with -- )
-  s" by-induction-with" cv-word dup 1 stx-get cv-must-absent 2 stx-get ['] cv-alt cv-each
-  cv-line s" by-end" cv-word ;
-:noname ( stx -- ) 4 stx-get cv-opt ?dup if cv-alts else s" by-induction" cv-word then ;
-writer: induction-with
+:noname ( with -- ) 2 stx-get ['] cv-alt cv-each cv-line s" by-end" cv-word ;
+writer: alts
+\ generalize h : e = x and generalize e = x: x (and h) bound, written with
+\ the word on one line.
+: cv-nth-name ( k -- c-addr u ) cv-mark swap - cv-local-name ; \ the k-th newest local's
+: cv-gen-gap ( -- ) 2 cv-nth-name nip 1 cv-nth-name nip + 19 + lf-pf-gap ;
+: cv-gen-eq ( arg -- ) \ by-generalize-eq: h x, h and x bound
+  dup 0 stx-get 0 stx-get 0 cv-bind 3 stx-get 0 cv-bind cv-gen-gap
+  s" by-generalize-eq:" cv-emit s"  " cv-emit 2 cv-nth-name cv-emit s"  " cv-emit
+  1 cv-nth-name cv-emit ;
+: cv-gen-name ( arg -- ) 3 stx-get dup 0 cv-bind cv-name s" by-generalize:" cv-pair ;
+:noname ( arg -- )
+  dup 1 stx-get cv-whole dup 0 stx-get cv-absent? if cv-gen-name else cv-gen-eq then ;
+writer: generalize-arg
 \ simp and simp_all: no brackets, brackets, or only.
 : cv-simp-at ( stx -- k ) \ 0 no arguments, 1 arguments, 2 only
   dup 3 stx-get cv-absent? if 4 stx-get cv-absent? 0= 1 and else drop 2 then ;
@@ -292,14 +301,21 @@ form: Lean.Parser.Command.declModifiers 0- 1- 2- 3- 4? 5? 6?
 \ Tactics.
 form: Lean.Parser.Tactic.tacticSeq 0
 form: Lean.Parser.Tactic.tacticSeq1Indented @tactics
-form: Lean.cdot @cdot
+form: Lean.cdot 0- { 1> }
+form: Lean.Parser.Tactic.paren by-paren 1> by-end
 form: Lean.Parser.Tactic.exact 1! by-exact
 form: Lean.Parser.Tactic.apply 1! by-apply
 form: Lean.Parser.Tactic.refine 1! by-refine
 form: Lean.Parser.Tactic.intro @intro
 form: Lean.Parser.Tactic.intros 1? by-intros
 form: Lean.Parser.Tactic.tacticHave__ @have
-form: Lean.Parser.Tactic.induction 2? 3? 1/0/0? 1/0/1 @induction-with
+form-open: Lean.Parser.Tactic.induction 2? 1/0/0? 1/0/1 4~by-induction 4=by-induction-with
+  texts+ 3=generalizing[ 3/1# 3=] 4
+  texts-end
+form: Lean.Parser.Tactic.cases 2? 1/0/0? 1/0/1! 3~by-cases 3=by-cases-with 3
+form: Lean.Parser.Tactic.inductionAlts 1? @alts
+form: Lean.Parser.Tactic.generalize 1/0 2
+form: Lean.Parser.Tactic.generalizeArg @generalize-arg
 form: Lean.Parser.Tactic.constructor 1? by-constructor
 form: Lean.Parser.Tactic.left 1? by-left
 form: Lean.Parser.Tactic.right 1? by-right
@@ -322,6 +338,7 @@ form: Lean.Parser.Tactic.rwRuleSeq 1,
 form: Lean.Parser.Tactic.rwRule 1! 0=<-
 form: Lean.Parser.Tactic.location 1
 form: Lean.Parser.Tactic.locationHyp at[ 0# 1? ]
+form: Lean.Parser.Tactic.locationWildcard at[ * ]
 form: Lean.Parser.Tactic.simp 1? 2? @simp 5
 form: Lean.Parser.Tactic.simpAll 1? 2? @simp-all
 form: Lean.Parser.Tactic.simpLemma 0? 2! 1=<-

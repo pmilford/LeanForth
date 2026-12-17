@@ -146,6 +146,19 @@ T{ convert-counts -> 1 0 1 }T
 \ The layout: a line per binder group, the tactics two spaces deeper.
 T{ s" theorem t (a : Nat) : a = a := by rfl" go sunk sunk# @
    s\" theorem t\n  Nat explicit: a\n  a a =\n:= by\n  by-rfl\nend t\n" t= -> outcome-ok true }T
+\ generalize's word and its two names on one line, wherever the term ends.
+create gen-text 400 chars allot   variable gen#
+: gen+ ( c-addr u -- ) tuck gen-text gen# @ + swap move gen# +! ;
+: gen-long ( k -- c-addr u ) \ a term of k + 1 operands
+  0 gen# ! s" theorem t (a : Nat) : a = a := by generalize hhhhhhhhhhhhhhhhhhhh : a" gen+
+  0 ?do s"  + a" gen+ loop s"  = xxxxxxxxxxxxxxxxxxxx" gen+ gen-text gen# @ ;
+: widest ( c-addr u -- n ) \ its longest line
+  0 >r begin dup while 2dup 10 byte-index dup r> max >r 1+ /string repeat 2drop r> ;
+: gen-one-line? ( k -- flag ) \ on one line, and no line past the printer's width
+  gen-long go drop sunk sunk# @ 2dup widest lf-pf-width > 0= >r
+  s" by-generalize-eq: hhhhhhhhhhhhhhhhhhhh xxxxxxxxxxxxxxxxxxxx" search nip nip r> and ;
+: gen-lines? ( -- flag ) true 30 0 do i gen-one-line? and loop ;
+T{ gen-lines? -> true }T
 \ Binder kinds; ⦃⦄ and instance binders; a binder with no type.
 T{ s" theorem t ⦃a : Nat⦄ [inst : Nat] (b) : a = b := by rfl" conv
    s" theorem t Nat strict-implicit: a Nat instance: inst _ explicit: b a ' b = := by by-rfl end t" t= -> true }T
@@ -190,6 +203,27 @@ T{ s" theorem t (a : Nat) (h : a = a) : a = a := by rw [h, ← Nat.add_comm] at 
 T{ s" theorem t (a : Nat) (h : a = a) : a = a := by obtain ⟨x, -⟩ := h; rintro ⟨y, _⟩ rfl; · exact x; induction a; induction a with | zero => rfl | succ k ih => exact ih" conv
    s" theorem t Nat explicit: a a a = explicit: h a a = := by ' h by-obtain[ << x - >> ] by-rintro[ << y _ >> rfl ] { ' x by-exact a by-induction a by-induction-with | zero => by-rfl | succ k ih => ' ih by-exact by-end } end t"
    t= -> true }T
+\ cases and induction (prover batch A's words): with and without
+\ alternatives, induction's generalizing; generalize, with an equation
+\ and at a hypothesis or everywhere; (t; t'), its names kept inside it.
+T{ s" theorem t (a : Nat) (h : a = a) : a = a := by cases h; cases a with | zero => rfl | succ k => exact h" conv
+   s" theorem t Nat explicit: a a a = explicit: h a a = := by ' h by-cases ' a by-cases-with | zero => by-rfl | succ k => ' h by-exact by-end end t"
+   t= -> true }T
+T{ s" theorem t (a : Nat) (h : a = a) : a = a := by induction a generalizing h; induction a generalizing h with | zero => rfl" conv
+   s" theorem t Nat explicit: a a a = explicit: h a a = := by a by-induction generalizing[ h ] a by-induction-with generalizing[ h ] | zero => by-rfl by-end end t"
+   t= -> true }T
+T{ s" theorem t (a : Nat) (h : a = a) : a = a := by generalize a = x at h; generalize k : a + 1 = y at *; exact k x" conv
+   s" theorem t Nat explicit: a a a = explicit: h a a = := by ' a by-generalize: x at[ h ] a 1 + by-generalize-eq: k y at[ * ] ' k ' x $ by-exact end t"
+   t= -> true }T
+T{ s" theorem t (a : Nat) (h : a = a) : a = a := by (rfl; exact h); · rfl" conv
+   s" theorem t Nat explicit: a a a = explicit: h a a = := by by-paren by-rfl ' h by-exact by-end { by-rfl } end t"
+   t= -> true }T
+T{ s" theorem t (a : Nat) : a = a := by generalize a = x, a = y" why
+   s" not converted: t: several parts where one is taken (Lean.Parser.Tactic.generalize) at 1:34" t= -> true }T
+T{ s" theorem t (a : Nat) (h : a = a) : a = a := by cases k : a" why
+   s" not converted: t: an option (Lean.binderIdent) at 1:52" t= -> true }T
+T{ s" theorem t (a : Nat) : a = a := by cases a, a" why
+   s" not converted: t: several parts where one is taken (Lean.Parser.Tactic.cases) at 1:34" t= -> true }T
 \ have: with a type and a term, a term alone, by a block, unnamed.
 T{ s\" theorem t (a : Nat) (h : a = a) : a = a := by\n  have k : a = a := h; have m := h; have := h\n  have n : a = a := by exact h\n  exact n" conv
    s" theorem t Nat explicit: a a a = explicit: h a a = := by a a = ' h by-have: k ' h by-have:= m ' h by-have a a = by-have-by: n ' h by-exact by-end ' n by-exact end t"

@@ -402,10 +402,14 @@ is cv-write
 :noname ( stx child c-addr u -- stx )
   1 /string rot cv-absent? if 2drop else cv-word then ;
 cv-action: =
+:noname ( stx child c-addr u -- stx )
+  1 /string rot cv-absent? if cv-word else 2drop then ;
+cv-action: ~
 :noname ( stx child c-addr u -- stx ) 1 /string cv-number 2>r cv-step 2r> cv-suffix ;
 cv-action: /
-: form: ( "kind" "texts" -- )
-  cv-rows-open parse-name cv-forms name-entry align texts+ texts-end ;
+: form-open: ( "kind" "texts" -- ) \ a row more lines of texts+ go on, texts-end ends
+  cv-rows-open parse-name cv-forms name-entry align texts+ ;
+: form: ( "kind" "texts" -- ) form-open: texts-end ;
 : writer: ( xt "name" -- ) cv-action: ;
 : head: ( "kind" "name" -- )
   cv-rows-open parse-name cv-heads name-entry align parse-name counted, align ;
