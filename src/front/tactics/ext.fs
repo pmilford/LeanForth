@@ -32,6 +32,7 @@ begin-structure /tet
   field: tet-step        \ the step (its names)
   field: tet-goals       \ extCore's goals so far, a run
   field: tet-left        \ withExtN's depth at the level running
+  field: tet-on          \ tet-n's xt: tryIntros goes on with withExtN
 end-structure
 /tet context-slab: tet-frames
 : tet ( -- frame ) tet-frames slab-last ;
@@ -43,7 +44,9 @@ end-structure
 : tet-up ( -- ) 1 tet tet-left +! ;
 
 \ ---- tryIntros ( goal k -- ): the names from argument k on.
-defer tet-ext-n ( goal k fiu -- )
+\ withExtN and tryIntros call each other: tryIntros reaches withExtN
+\ through the frame's xt (set by tet-run), not a hook.
+: tet-ext-n ( goal k fiu -- ) tet tet-on @ execute ;
 : tet-forall? ( goal -- flag ) dup ['] lf-goal-type' lf-with-goal lf-term-pi? ;
 : tet-intro-in ( goal name -- goal' ) lf-run1 1 lf-goal-intro-names drop ;
 : tet-intro ( goal k -- goal' )
@@ -60,13 +63,12 @@ defer tet-ext-n ( goal k fiu -- )
   nip nip lf-tac-forget-lean drop tet-push ;
 : tet-n ( goal k fiu -- )
   tet tet-left @ 0= if 2drop tet-push exit then if tet-ext1 else tet-try then ;
-' tet-n is tet-ext-n
 
 \ ---- extCore with depth 100, failIfUnchanged.
 100 constant tet-depth
 : tet-run ( i goal -- goals )
   swap tet tet-step ! 0 tet tet-goals ! tet-depth tet tet-left !
-  0 true tet-ext-n tet tet-goals @ ;
+  ['] tet-n tet tet-on ! 0 true tet-n tet tet-goals @ ;
 : tet-framed ( i goal -- goals ) tet-frames ['] tet-run lf-with-record ;
 : tet-action ( i -- ) dup ['] tet-framed lf-lift-meta-tactic ;
 
