@@ -79,19 +79,25 @@ lf-lib-private module-open
 \ ---- Failures: an inner step that gets no room throws il-throw-base -
 \ outcome; each public word catches it and gives the outcome, so no
 \ outcome is threaded through the steps by hand.
+\ il-ok and il-try are public: a library built on these lists (front/
+\ std-hashmap.fs) words its own steps the same way.
 -4170 constant il-throw-base
-: il-fail ( outcome -- ) il-throw-base swap - throw ;
-: il-ok ( x outcome -- x ) dup ok? if drop else il-fail then ;
 : il-thrown? ( code -- flag ) il-throw-base swap - dup outcome-ok <> swap outcome? and ;
 : il-caught ( code -- outcome ) dup il-thrown? if il-throw-base swap - else throw then ;
 : il-drops ( x1..xn y n -- y ) 0 ?do nip loop ;
+lf-lib set-current
+: il-fail ( outcome -- ) il-throw-base swap - throw ;
+: il-ok ( x outcome -- x ) dup ok? if drop else il-fail then ;
 \ xt run on the n values below it: its result and ok, or -1 and the
 \ outcome of the step that failed (the n values dropped).
 : il-try ( x1..xn n xt -- r outcome )
   swap >r catch ?dup if il-caught r> il-drops no-result else r> drop outcome-ok then ;
+lf-lib-private set-current
 
 \ ---- Lists in the arena: arena-claim's counted cells.
+lf-lib set-current
 : il-claim ( n ar -- l ) arena-claim 0= if outcome-full il-fail then ;
+lf-lib-private set-current
 : il-cell ( l i -- addr ) 1+ cells + ;
 : il-k ( n ar -- i ) n>bigint il-ok ;
 : il-empty ( ar -- l ) 0 swap il-claim ;
