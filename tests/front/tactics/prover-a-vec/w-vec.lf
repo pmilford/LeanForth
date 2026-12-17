@@ -1,0 +1,9 @@
+\ The wrong twin of vc_head (prover-a-vec-wrong.lean): its goal after
+\ by-cases left open, Lean's "unsolved goals".
+theorem w_vec
+  Type implicit: α  Nat implicit: n  α explicit: a  α explicit: b
+  α n Vec explicit: v  α n Vec explicit: w  a v Vec.cons b w Vec.cons = explicit: h
+  v w =
+:= by
+  ' h by-cases
+end w_vec

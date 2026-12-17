@@ -238,10 +238,10 @@ reason = "TB2: an indexed family passed over where Lean tries cases (a wrong ver
 [[fault]]
 id = "tb2-cn-ctor-same"
 file = "src/front/meta-tactic/contradiction.fs"
-old = '''  lf-name-same? 0= if lf-tac-unported then ;'''
-new = '''  lf-name-same? if lf-tac-unported then ;'''
+old = '''  lf-menv-name swap lf-menv-name lf-name-same? 0= ;'''
+new = '''  lf-menv-name swap lf-menv-name lf-name-same? ;'''
 test = "$GFORTH tests/front/tactics/batch-a/test.fs"
-reason = "TB2: the constructor test inverted (same constructors refused, different passed on)"
+reason = "TB2: the constructor test inverted (same constructors closed by noConfusion, different passed on; prover batch A)"
 
 [[fault]]
 id = "tb2-cn-decide-any"
@@ -270,24 +270,24 @@ reason = "TB2: an implementation detail used as a hypothesis"
 [[fault]]
 id = "tb2-cn-heq-not-equation"
 file = "src/front/meta-tactic/contradiction.fs"
-old = '''  dup mcd-type lf-match-heq? 0= if false exit then nip rot drop mcd-ctors true ;'''
-new = '''  dup mcd-type lf-match-heq? 0= if false exit then nip rot drop mcd-ctors false ;'''
+old = '''  if true false exit then dup mcd-fvar lf-mk-eq-of-heq mcd-confusion ;'''
+new = '''  if false false exit then dup mcd-fvar lf-mk-eq-of-heq mcd-confusion ;'''
 test = "$GFORTH tests/front/tactics/batch-a/test.fs"
 reason = "TB2: an HEq hypothesis not marked (isHEq), so the empty-type rule runs on it"
 
 [[fault]]
 id = "tb2-cn-eq-not-equation"
 file = "src/front/meta-tactic/contradiction.fs"
-old = '''  dup mcd-type lf-match-eq? 0= if false exit then rot drop mcd-ctors true ;'''
-new = '''  dup mcd-type lf-match-eq? 0= if false exit then rot drop mcd-ctors false ;'''
+old = '''  if true false exit then dup mcd-fvar mcd-confusion ;'''
+new = '''  if false false exit then dup mcd-fvar mcd-confusion ;'''
 test = "$GFORTH tests/front/tactics/batch-a/test.fs"
 reason = "TB2 review 5: an Eq hypothesis not marked (isEq), so the empty-type rule runs on Eq, an indexed family"
 
 [[fault]]
 id = "tb2-cn-heq-never-tried"
 file = "src/front/meta-tactic/contradiction.fs"
-old = ''': mcd-equation ( k -- k flag ) mcd-eq dup if exit then drop mcd-heq ;'''
-new = ''': mcd-equation ( k -- k flag ) mcd-eq ;'''
+old = '''  mcd-eq dup if exit then over if exit then 2drop mcd-heq ;'''
+new = '''  mcd-eq ;'''
 test = "$GFORTH tests/front/tactics/batch-a/test.fs"
 reason = "TB2 review 5: no HEq test after a local that is no Eq (HEq of two constructors passes unseen)"
 

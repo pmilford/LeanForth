@@ -9,8 +9,10 @@
 \   lf-lit-to-ctor ( e -- e' )  litToCtor: e instantiated; a Nat value
 \       (num/lit-values.fs's lf-nat-value?) Nat.zero, or Nat.succ of
 \       mkNatLit (n - 1); an Int value Int.ofNat of mkNatLit n, or below
-\       0 Int.negSucc of mkNatLit (-n - 1); a Fin value (OfNat.ofNat of a
-\       Fin): not supported yet; anything else e itself
+\       0 Int.negSucc of mkNatLit (-n - 1); a Fin value (num/lit-values.fs's
+\       lf-fin-value?: n, v) Fin.mk n v (of_decide_eq_true (v < n)
+\       (Nat.decLt v n) (Eq.refl true)), n and v made mkNatLit; anything
+\       else e itself
 \   lf-ctor-app? ( e -- d app true | false )  constructorApp? (useRaw
 \       false; isConstructorApp? is its d): app := litToCtor e, its head a
 \       constructor's constant (d) applied to numParams + numFields
@@ -19,9 +21,9 @@
 \       e = (s, k) gives none for k = 0, else Nat.succ with app Nat.succ s
 \       (k = 1) or Nat.succ (s + (k - 1)) (nat-offset.fs's
 \       lf-meta-cleanup-offset: mkNatAdd, mkNatLit); else lf-ctor-app? of
-\       e, else of e put through whnf, a Lean error there none (try ...
-\       catch _ => none; meta-must.fs's lf-meta-try); isConstructorApp'?
-\       is its d
+\       e, else of e put through whnf (Lean's try .. catch _ => none: the
+\       front end's whnf gives no Lean error, only a failure, which is
+\       thrown on); isConstructorApp'? is its d
 \   lf-match-ctor-app? ( e -- d true | false )  matchConstructorApp?:
 \       isConstructorApp? of e, else of e put through whnf (matchHelper?)
 \   lf-ctor-cidx lf-ctor-fields ( d -- n )  a constructor's ConstructorVal
@@ -87,11 +89,22 @@ require ./num/lit-values.fs
 : cta-int ( lit neg? -- e )
   over 0 lf-lit-u> and if s" Int.negSucc" lf-mk-const0 swap cta-pred lf-mk-app exit then
   s" Int.ofNat" lf-mk-const0 swap lf-meta-nat-of-lit lf-must lf-mk-app ;
-: cta-fin? ( e -- flag ) s" Fin" lf-of-nat-value? dup if nip then ;
+\ A Fin value: Fin.mk n i with Lean's proof made by hand.
+: cta-lit ( lit -- e ) lf-meta-nat-of-lit lf-must ;
+: cta-lt ( i n -- p )   \ LT.lt.{0} Nat instLTNat i n
+  2>r s" LT.lt" 0 1 lf-mk-const s" Nat" lf-mk-const0 s" instLTNat" lf-mk-const0
+  2 lf-mk-app-n 2r> 2 lf-mk-app-n ;
+: cta-dec-lt ( i n -- dec ) 2>r s" Nat.decLt" lf-mk-const0 2r> 2 lf-mk-app-n ;
+: cta-fin-proof ( i n -- h )   \ of_decide_eq_true (i < n) (Nat.decLt i n) (Eq.refl true)
+  2dup cta-lt -rot cta-dec-lt s" Bool.true" lf-mk-const0 lf-mk-eq-refl
+  3 s" of_decide_eq_true" lf-mk-const0 lf-mk-apply ;
+: cta-fin ( n v -- e )
+  swap cta-lit swap cta-lit 2dup swap cta-fin-proof
+  3 s" Fin.mk" lf-mk-const0 lf-mk-apply ;
 : lf-lit-to-ctor ( e -- e' )
   lf-instantiate! dup lf-nat-value? if nip cta-nat exit then
   dup lf-int-value? if rot drop cta-int exit then
-  dup cta-fin? if lf-unported then ;
+  dup lf-fin-value? if rot drop cta-fin then ;
 
 \ ---- constructorApp?, constructorApp'?, matchConstructorApp?.
 : lf-ctor-app? ( e -- d app true | false )
@@ -99,8 +112,7 @@ require ./num/lit-values.fs
 : cta-succ ( -- d ) s" Nat.succ" lfa-intern lf-menv-find lf-must ;
 : cta-offset ( e s k -- d app true | false )
   0= if 2drop false exit then drop lf-meta-cleanup-offset lf-must cta-succ swap true ;
-: cta-whnf ( e -- d app true | false )
-  ['] lf-whnf! 1 1 lf-meta-try if lf-ctor-app? else false then ;
+: cta-whnf ( e -- d app true | false ) lf-whnf! lf-ctor-app? ;
 : lf-ctor-app'? ( e -- d app true | false )
   dup lf-meta-offset lf-must if cta-offset exit then 2drop
   dup lf-ctor-app? if rot drop true exit then cta-whnf ;
@@ -125,14 +137,13 @@ begin-structure /cnc
 end-structure
 /cnc context-slab: cnc-frames
 : cnc ( -- frame ) cnc-frames slab-last ;
-: cnc-fail ( -- ) outcome-rejected lf-must ;   \ throwAppBuilderException, throwError
 : cnc-alpha@ ( -- α ) cnc cnc-alpha @ ;
 : cnc-eq ( -- )   \ type ← whnf (inferType h); type.eq?
-  cnc cnc-h @ lf-infer! lf-whnf! lf-eq? 0= if cnc-fail then
+  cnc cnc-h @ lf-infer! lf-whnf! lf-eq? 0= if lf-reject then
   cnc cnc-rhs ! cnc cnc-lhs ! lf-whnf-d! cnc cnc-alpha ! ;
 : cnc-ind! ( -- )
-  cnc-alpha@ lf-meta-head lf-match-const-induct 0= if cnc-fail then cnc cnc-ind ! ;
-: cnc-ctor ( e -- d app ) lf-ctor-app'? 0= if cnc-fail then ;
+  cnc-alpha@ lf-meta-head lf-match-const-induct 0= if lf-reject then cnc cnc-ind ! ;
+: cnc-ctor ( e -- d app ) lf-ctor-app'? 0= if lf-reject then ;
 : cnc-ctors ( -- )
   cnc cnc-lhs @ cnc-ctor cnc cnc-ya ! cnc cnc-ca !
   cnc cnc-rhs @ cnc-ctor cnc cnc-yb ! cnc cnc-cb ! ;
@@ -170,10 +181,10 @@ end-structure
 \ an HEq (HEq.refl of its left side) or an Eq (Eq.refl), else rejected.
 : cnc-domain ( -- t )
   cnc cnc-e @ lf-infer! lf-meta-whnf-forall lf-must
-  dup lf-term-pi? 0= if cnc-fail then lf-term-first@ ;
+  dup lf-term-pi? 0= if lf-reject then lf-term-first@ ;
 : cnc-refl ( t -- h )
   dup lf-heq-app? if 1 4 lf-meta-nth-arg lf-mk-heq-refl exit then
-  lf-eq? 0= if cnc-fail then drop nip lf-mk-eq-refl ;
+  lf-eq? 0= if lf-reject then drop nip lf-mk-eq-refl ;
 : cnc-arity ( name -- n ) lf-menv-find lf-must lf-menv-type lf-meta-forall-body# nip ;
 : cnc-ind-eqs# ( name -- n ) cnc-arity cnc cnc-e @ lf-meta-args# 2 + - ;
 : cnc-ind-eqs ( n -- ) 0 ?do cnc-domain lf-whnf! cnc-refl cnc-push loop ;

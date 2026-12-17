@@ -56,9 +56,8 @@ id = "prover-a-heq-continuation"
 file = "src/front/ctor-app.fs"
 old = '''  cnc-domain lf-heq-app? cnc cnc-h @ swap if lf-mk-heq-of-eq then cnc-push ;'''
 new = '''  cnc-domain lf-heq-app? cnc cnc-h @ swap drop cnc-push ;'''
-test = "GFORTH=$GFORTH python3 tests/front/tactics/prover-a/check.py"
-reason = "mkNoConfusion: an HEq binder of the continuation takes heq_of_eq h"
-gap = "no slice reaches it: the continuation's h binder is an HEq only in an indexed family's C.noConfusion, and the patterns slice's cases (List.cons, Nat.succ, Nat.le) all meet an Eq binder; a test needs an indexed Type family with its noConfusion in a slice (prover batch A's report)"
+test = "GFORTH=$GFORTH python3 tests/front/tactics/prover-a-vec/check.py"
+reason = "mkNoConfusion: the equation binder of an indexed family's C.noConfusion is an HEq, which takes heq_of_eq h (Vec.cons, tests/front/vec-slice)"
 
 [[fault]]
 id = "prover-a-unneeded-reached"
@@ -99,3 +98,19 @@ old = '''  run-count 1 = if ['] lf-tac-name-after. else ['] trw-hint. then ;'''
 new = '''  run-count 1 <> if ['] lf-tac-name-after. else ['] trw-hint. then ;'''
 test = "GFORTH=$GFORTH python3 tests/front/tactics/rw-eqns/check.py"
 reason = "foldRWRulesSeq: the eq_def hint when there are several equation theorems"
+
+[[fault]]
+id = "prover-a-cn-heq-raw"
+file = "src/front/meta-tactic/contradiction.fs"
+old = '''  if true false exit then dup mcd-fvar lf-mk-eq-of-heq mcd-confusion ;'''
+new = '''  if true false exit then dup mcd-fvar mcd-confusion ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/batch-a/check.py"
+reason = "contradiction's rule 4 on an HEq: mkNoConfusion of eq_of_heq h (cn_heq)"
+
+[[fault]]
+id = "prover-a-cn-heq-types"
+file = "src/front/meta-tactic/contradiction.fs"
+old = '''  >r swap r> mcd-differ? if lf-defeq! else 2drop false then ;'''
+new = '''  >r swap r> mcd-differ? if 2drop true else 2drop false then ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/batch-a/check.py"
+reason = "contradiction's rule 4 on an HEq needs its two types defeq (HEq Nat.zero true: no rule, 449)"

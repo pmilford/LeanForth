@@ -116,3 +116,33 @@ theorem ab_pos
   ' h by-absurd
   by-assumption
 end ab_pos
+\ Two constructors that differ (Bool.true, Bool.false; Nat.succ a,
+\ Nat.zero): mkNoConfusion (prover batch A's ctor-app.fs).
+\ Lean: theorem cn_ctor (a b : Nat) (h : true = false) : a = b := by
+\         contradiction
+theorem cn_ctor
+  Nat explicit: a  Nat explicit: b
+  Bool.true Bool.false = explicit: h
+  a b =
+:= by
+  by-contradiction
+end cn_ctor
+\ Lean: theorem cn_succ (a : Nat) (h : Nat.succ a = Nat.zero) : False := by
+\         contradiction
+theorem cn_succ
+  Nat explicit: a  ' Nat.succ a $ ' Nat.zero = explicit: h
+  False
+:= by
+  by-contradiction
+end cn_succ
+\ An HEq of two such constructors, its types defeq: mkNoConfusion of
+\ eq_of_heq h.
+\ Lean: theorem cn_heq (a b : Nat) (h : HEq true false) : a = b := by
+\         contradiction
+theorem cn_heq
+  Nat explicit: a  Nat explicit: b
+  Bool.true Bool.false HEq explicit: h
+  a b =
+:= by
+  by-contradiction
+end cn_heq

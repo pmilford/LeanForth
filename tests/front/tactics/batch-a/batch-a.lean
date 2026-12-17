@@ -85,6 +85,9 @@ theorem de_revisit (a : Nat) :
 theorem cn_false (a b : Nat) (h : False) : a = b := by contradiction
 theorem cn_not (a b : Nat) (h : ¬ a ≤ b) (h2 : a ≤ b) : a = b := by contradiction
 theorem cn_ne (a b : Nat) (h : a ≠ a) : a = b := by contradiction
+theorem cn_ctor (a b : Nat) (h : true = false) : a = b := by contradiction
+theorem cn_succ (a : Nat) (h : Nat.succ a = Nat.zero) : False := by contradiction
+theorem cn_heq (a b : Nat) (h : HEq true false) : a = b := by contradiction
 theorem tr_rfl (a : Nat) : a = a := by trivial
 theorem tr_and : True ∧ True := by trivial
 theorem tr_decide : 2 + 2 = 4 := by trivial
@@ -119,6 +122,6 @@ def dump (n : Name) : MetaM Unit := do
 
 #eval do
   for n in [``ch_target, ``ch_same, ``sh_target, ``sh_second, ``sw_and, ``rv_hyp, ``rv_dep,
-      ``sp_self, ``sp_exact, ``sp_later, ``rv_reuse, ``de_ge, ``de_revisit, ``cn_false, ``cn_not, ``cn_ne, ``tr_rfl, ``tr_and, ``tr_decide,
+      ``sp_self, ``sp_exact, ``sp_later, ``rv_reuse, ``de_ge, ``de_revisit, ``cn_false, ``cn_not, ``cn_ne, ``cn_ctor, ``cn_succ, ``cn_heq, ``tr_rfl, ``tr_and, ``tr_decide,
       ``tr_false, ``tr_assumption, ``ab_neg, ``ab_pos] do
     dump n

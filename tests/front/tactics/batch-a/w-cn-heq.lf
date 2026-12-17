@@ -1,0 +1,12 @@
+\ A wrong twin (prover batch A; batch-a-wrong.lean): h : HEq Nat.zero true
+\ equates two constructors (Nat.zero, Bool.true) of types that differ, so
+\ no noConfusion applies and nothing else contradicts: error 449.
+\ Lean: theorem w_cn_heq (a b : Nat) (h : HEq Nat.zero true) : a = b := by
+\         contradiction
+theorem w_cn_heq
+  Nat explicit: a  Nat explicit: b
+  Nat.zero Bool.true HEq explicit: h
+  a b =
+:= by
+  by-contradiction
+end w_cn_heq

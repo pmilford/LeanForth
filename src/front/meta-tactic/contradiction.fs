@@ -14,14 +14,14 @@
 \       2. h : Nat.hasNotBit m i: not ported (99);
 \       3. h : x ≠ x (lf-match-ne?: Ne, or ¬ an equation) with x and its
 \          other side defeq: absurd.{u} (x = x) T (Eq.refl x) h (mkAbsurd);
-\       4. h : a = b (lf-match-eq?) or HEq a b (lf-match-heq?), a and b
-\          both constructor applications (isConstructorApp?, on the term,
-\          then after whnf; a literal is Nat.zero or Nat.succ) of
-\          different constructors: noConfusion is not ported (99); the
-\          same constructor, or a side that is none, passes on (the
-\          constructor's argument count is not checked: a partial
-\          application of two different ones answers 99 too, where Lean
-\          passes on);
+\       4. h : a = b (lf-match-eq?), a and b both constructor
+\          applications (ctor-app.fs's lf-match-ctor-app?,
+\          matchConstructorApp?: on the term, then after whnf; a literal
+\          through litToCtor) of different constructors (by name):
+\          mkNoConfusion T h (ctor-app.fs's lf-mk-no-confusion); or HEq
+\          α a β b (lf-match-heq?), the same of a and b with α and β
+\          defeq: mkNoConfusion T (eq_of_heq h); the same constructor, or
+\          a side that is none, passes on;
 \       5. h : p, p with no free variable (as stored and instantiated)
 \          and no metavariable: mkDecide p (app-builder.fs's lf-mk-decide)
 \          put in whnf at default transparency; Bool.false closes the goal
@@ -60,7 +60,9 @@
 \ Lean call list: withContext -> lf-with-goal (meta-must.fs);
 \ checkNotAssigned -> lf-goal-not-assigned (goal.fs); matchNot?, matchNe?,
 \ matchEq?, matchHEq? -> lf-match-not?, lf-match-ne?, lf-match-eq?,
-\ lf-match-heq? (app-builder.fs); findLocalDeclWithType? ->
+\ lf-match-heq? (app-builder.fs); matchConstructorApp?, mkNoConfusion ->
+\ lf-match-ctor-app?, lf-mk-no-confusion (ctor-app.fs); mkEqOfHEq ->
+\ lf-mk-eq-of-heq; findLocalDeclWithType? ->
 \ lf-local-index-with-type? (assumption.fs); mkFalseElim, mkAbsurd,
 \ mkEqRefl, mkDecide -> lf-mk-false-elim, lf-mk-absurd, lf-mk-eq-refl,
 \ lf-mk-decide (app-builder.fs); whnfD -> lf-whnf-d!; matchConstInduct ->
@@ -91,6 +93,7 @@ require ../tactic-run.fs
 require ../tactic-msg.fs
 require ../meta-must.fs
 require ../app-builder.fs
+require ../ctor-app.fs
 require ./goal.fs
 require ./assumption.fs
 require ./cases.fs
@@ -127,28 +130,25 @@ end-structure
   dup mcd-type lf-match-ne? 0= if false exit then
   rot drop over swap lf-defeq! if mcd-refl else drop false then ;
 
-\ ---- 4. Two constructors (matchConstructorApp?): the same passes on,
-\ different ones would be noConfusion (not ported).
-: mcd-lit-ctor ( lit -- name )
-  lf-term-second@ if s" Nat.succ" else s" Nat.zero" then lfa-intern ;
-: mcd-ctor-const ( const -- name true | false )
-  lf-const-name dup lf-menv-find? 0= if drop false exit then
-  lf-menv-kind lf-kind-constructor = dup 0= if nip then ;
-: mcd-ctor-at ( e -- name true | false )
-  dup lf-lit-leaf? if mcd-lit-ctor true exit then
-  lf-meta-app-head dup lf-term-const? if mcd-ctor-const else drop false then ;
-: mcd-ctor? ( e -- name true | false )
-  dup mcd-ctor-at if nip true exit then lf-whnf! mcd-ctor-at ;
-: mcd-ctors ( a b -- )
-  mcd-ctor? 0= if drop exit then swap mcd-ctor? 0= if drop exit then
-  lf-name-same? 0= if lf-tac-unported then ;
-\ Each answers whether the local's type is an equation (isEq, isHEq), for
-\ rule 6; an Eq is never an HEq, so the HEq test runs only when no Eq.
-: mcd-eq ( k -- k eq? )
-  dup mcd-type lf-match-eq? 0= if false exit then rot drop mcd-ctors true ;
-: mcd-heq ( k -- k heq? )
-  dup mcd-type lf-match-heq? 0= if false exit then nip rot drop mcd-ctors true ;
-: mcd-equation ( k -- k flag ) mcd-eq dup if exit then drop mcd-heq ;
+\ ---- 4. Two constructors that differ (matchConstructorApp?): Lean's
+\ noConfusion. Each answers whether the local's type is an equation
+\ (isEq, isHEq, for rule 6) and whether it closed the goal; an Eq is
+\ never an HEq, so the HEq test runs only when no Eq.
+: mcd-differ? ( a b -- flag )
+  lf-match-ctor-app? 0= if drop false exit then
+  swap lf-match-ctor-app? 0= if drop false exit then
+  lf-menv-name swap lf-menv-name lf-name-same? 0= ;
+: mcd-confusion ( k h -- k true true ) mcd-target swap lf-mk-no-confusion mcd-close true ;
+: mcd-eq ( k -- k eq? closed? )
+  dup mcd-type lf-match-eq? 0= if false false exit then rot drop mcd-differ? 0=
+  if true false exit then dup mcd-fvar mcd-confusion ;
+: mcd-heq-differ? ( α a β b -- flag )
+  >r swap r> mcd-differ? if lf-defeq! else 2drop false then ;
+: mcd-heq ( k -- k heq? closed? )
+  dup mcd-type lf-match-heq? 0= if false false exit then mcd-heq-differ? 0=
+  if true false exit then dup mcd-fvar lf-mk-eq-of-heq mcd-confusion ;
+: mcd-equation ( k -- k equation? closed? )
+  mcd-eq dup if exit then over if exit then 2drop mcd-heq ;
 
 \ ---- 5. decide p reduces to false.
 : mcd-closed? ( t -- flag )
@@ -185,7 +185,7 @@ end-structure
   swap mcd-decide if 2drop true exit then swap mcd-empty nip ;
 : mcd-rules ( k -- flag )
   mcd-not-pair if drop true exit then mcd-bit mcd-ne if drop true exit then
-  mcd-equation mcd-last ;
+  mcd-equation if 2drop true exit then mcd-last ;
 : mcd-local? ( x k -- x flag ) dup lf-local-detail-at? if drop false else mcd-rules then ;
 : mcd-locals ( -- flag )
   0 lf-mctx-view lf-view-count ['] mcd-local? any? nip ;

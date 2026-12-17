@@ -17,6 +17,9 @@
 \ - lf-int-value? ( e -- lit neg? true | false ): getIntValue?: an
 \   OfNat.ofNat of Int (neg? false) or the Neg.neg of one (true): lit or
 \   -lit.
+\ - lf-fin-value? ( e -- n v true | false ): getFinValue?: an
+\   OfNat.ofNat of Fin m whose m through whnfD is a Nat value n above 0:
+\   n and the raw literal's value mod n (Fin.ofNat), both literals.
 \ - lf-lit-below-pow2? ( v n -- flag ): v < 2^n, for literals v and n
 \   (by core/literals.fs's lf-lit-bits, the bit length).
 \ The table: a row per type of Lean's two macros, unsigned UInt8-64
@@ -63,6 +66,7 @@ require ../../lib/context.fs
 require ../../lib/bigint.fs
 require ../../core/terms.fs
 require ../../core/literals.fs
+require ../../core/nat-ops.fs
 require ../../core/annotations.fs
 require ../../core/generation-handles.fs
 require ../term-eqv.fs
@@ -94,6 +98,14 @@ require ../nat-offset.fs
   2dup count lf-of-nat-value? if nip nip false true exit then
   count lf-neg-of-nat-value? if true true else false then ;
 : lf-int-value? ( e -- lit neg? true | false ) c" Int" lv-signed-value? ;
+\ Fin m's m, through whnfD a Nat value above 0.
+: lv-fin-bound ( t -- n true | false )
+  lf-whnf-d! dup lf-meta-head s" Fin" lf-meta-const-named? 0= if drop false exit then
+  lf-term-second@ lf-whnf-d! lf-nat-value? 0= if false exit then
+  dup 0 lf-lit-u> dup 0= if nip then ;
+: lf-fin-value? ( e -- n v true | false )
+  lv-parts 0= if false exit then swap lv-fin-bound 0= if drop false exit then
+  swap lf-raw-nat-value? 0= if drop false exit then over 5 lf-nat-lit-op lf-must true ;
 
 \ ---- v < 2^n (core/literals.fs's lf-lit-bits); a width of more than
 \ one limb is beyond any literal's length.

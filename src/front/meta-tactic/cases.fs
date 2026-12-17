@@ -94,9 +94,8 @@ end-structure
 : mcs-ctor+ ( i -- ) mcs-ctor mcs+ ;
 : mcs-head ( name -- e ) mcs mcs-type @ lf-meta-head lf-const-levels lf-mk-const-id ;
 : mcs-param ( e k -- e' ) mcs mcs-type @ swap lf-meta-app-arg lf-mk-app ;
-: mcs-field ( e x -- e' outcome ) lf-mk-app outcome-ok ;
 : mcs-ctor-app ( name fields -- e )
-  swap mcs-head mcs-params# 0 ?do i mcs-param loop swap ['] mcs-field run-each lf-must ;
+  swap mcs-head mcs-params# 0 ?do i mcs-param loop swap lf-mk-app-run ;
 : mcs-subst ( fs e -- fs' ) >r mcs mcs-major @ lf-fsubst-erase mcs mcs-major @
   r> lf-fsubst-insert ;
 : mcs-goal+ ( s i -- s i fields )

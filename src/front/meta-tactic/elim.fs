@@ -32,11 +32,15 @@
 \   lf-elim-targets ( info target -- targets )  addImplicitTargets
 \       (ElimInfo.lean:101-133) of the one explicit target: the
 \       eliminator's type at new level metavariables walked binder by
-\       binder (whnfD), a target binder that is explicit the target (its
-\       type defeq the binder's, else 99), an implicit one a new natural
-\       metavariable; the others new metavariables; each implicit target
-\       assigned by the end (else Lean's "Failed to infer implicit
-\       target": 99), the targets instantiated, a run in binder order
+\       binder (its declared binders: Lean's whnfD of each is the pi
+\       itself), a target binder that is explicit the target (its type
+\       defeq the binder's, else Lean's "Target ... has type": 99; a
+\       second explicit one, Lean's "Insufficient number of targets":
+\       99), an implicit one a new natural metavariable; the others new
+\       metavariables; the target taken (else Lean's "Extra targets": 99)
+\       and each implicit target assigned by the end (else Lean's "Failed
+\       to infer implicit target": 99), the targets instantiated, a run in
+\       binder order
 \   lf-instantiate-run ( run -- run' )  each term of a run instantiated
 \       (targets.mapM instantiateMVars)
 \   lf-elim-decl ( info -- d ), lf-elim-alts# ( info -- n ),
@@ -276,9 +280,10 @@ end-structure
   mit-out+ ;
 : mit-arg ( pi k -- x )
   mit-info@ over mel-target? if mit-target-arg else drop mit-mvar then ;
-: mit-pi ( -- pi ) mit mit-type @ lf-whnf-d! dup lf-term-pi? 0= if lf-tac-unported then ;
+\ (A binder of the declared type, counted by mel-binders: a pi already.)
+: mit-pi ( -- pi ) mit mit-type @ ;
 : mit-step ( k -- ) mit-pi tuck swap mit-arg lf-meta-open lf-must mit mit-type ! ;
-\ The target taken (Lean's "Too many targets") and every implicit one
+\ The target taken (Lean's "Extra targets") and every implicit one
 \ assigned (Lean's "Failed to infer implicit target"): else 99.
 : mit-check ( -- )
   mit mit-taken @ 0= if lf-tac-unported then

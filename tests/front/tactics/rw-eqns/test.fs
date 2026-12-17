@@ -5,7 +5,8 @@
 \ theorem's record made, then found), a hypothesis (at[ h ]), error 647
 \ with the eq_def hint (two equations) and without it (bne, one), a
 \ definition of the text (its one equation), a theorem named (the rule
-\ itself), and every heap allocation of a run refused in turn.
+\ itself), and every heap allocation of a run refused in turn, then every
+\ syntax node past room j (j up to 79).
 include ../../../support/heap-watch.fs
 require ../../../support/tester.fs
 include ../../../support/meta-sweeps.fs
@@ -51,6 +52,18 @@ T{ s" Type implicit: α α BEq instance: i α explicit: a α explicit: b a b BEq
 ' frames-anew sweep-slabs-xt !
 : p-rw ( x -- code outcome ) drop pow-succ s" by-rw[ ' Nat.pow ]" text-full ;
 T{ 0 ' p-rw heap-sweep swept? -> true }T
+\ And with room for j syntax nodes (the store emptied first, as each run
+\ begins), j from 0 to 79: each run full (the equation theorem's node in
+\ the rule's place refused among them, trw-eqn-node) or the answer; the
+\ last the answer.
+: syn-room! ( j -- ) syn-reset syn-store store-limit! ok? 0= abort" syn-room!" ;
+: syn-run ( j -- code outcome ) syn-room! 0 p-rw syn-limit syn-room! ;
+variable syn-fulls  variable syn-bad
+: syn-tally ( code outcome -- )
+  outcome-full = if drop 1 syn-fulls +! else 0<> if 1 syn-bad +! then then ;
+: syn-sweep ( n -- fulls bad )
+  0 syn-fulls ! 0 syn-bad ! 0 ?do i syn-run syn-tally loop syn-fulls @ syn-bad @ ;
+T{ 80 syn-sweep swap 0> 79 syn-run -> 0 true 0 outcome-ok }T
 lf-tac-forget
 .( rw-eqns test.fs: all tests passed) cr
 bye

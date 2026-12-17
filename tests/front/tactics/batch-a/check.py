@@ -20,7 +20,8 @@ FILES = [(D + "change.lf", ["ch_target", "ch_same", "sh_target", "sh_second"]),
          (D + "goals.lf", ["sw_and", "rv_hyp", "rv_dep", "sp_self", "sp_exact", "sp_later",
                            "rv_reuse"]),
          (D + "close.lf", ["de_ge", "cn_false", "cn_not", "cn_ne", "tr_rfl", "tr_and", "tr_decide",
-                           "tr_false", "tr_assumption", "ab_neg", "ab_pos"])]
+                           "tr_false", "tr_assumption", "ab_neg", "ab_pos", "cn_ctor",
+                           "cn_succ", "cn_heq"])]
 NOT_EQUAL = "is not definitionally equal to target\n  a ≥ b"
 WRONG = [(D + "w-ch.lf", 443, "'change' tactic failed, pattern", "  a ≤ b\n" + NOT_EQUAL),
          (D + "w-sh.lf", 444, "'show' tactic failed, pattern", "  a ≤ b\n" + NOT_EQUAL),
@@ -39,11 +40,13 @@ WRONG = [(D + "w-ch.lf", 443, "'change' tactic failed, pattern", "  a ≤ b\n" +
          (D + "w-de.lf", 448, "Tactic `delta` failed: did not delta reduce [Ne]",
           "\na b : Nat\nh : b ≤ a\n⊢ a ≥ b"),
          (D + "w-cn.lf", 449, "Tactic `contradiction` failed", "\na b : Nat\nh : a = b\n⊢ b = a"),
+         # (LeanForth prints h's type @HEq Nat Nat.zero Bool Bool.true, Lean Nat.zero ≍ true:
+         # the printer has no ≍ notation; the lines before it are compared.)
+         (D + "w-cn-heq.lf", 449, "Tactic `contradiction` failed", "\na b : Nat\n"),
          (D + "w-tr.lf", 381, "Tactic `assumption` failed", "\na b : Nat\nh : a = b\n⊢ b = a"),
          (D + "w-ab.lf", 381, "Tactic `assumption` failed", "\na b : Nat\nh h2 : a ≤ b\n⊢ ¬a ≤ b")]
 NOT_YET = "not supported yet: this case of the tactic"
-UNSUPPORTED = [(D + "x-cn-le.lf", 99, NOT_YET), (D + "x-cn-ctor.lf", 99, NOT_YET),
-               (D + "x-tr-le.lf", 99, NOT_YET),
+UNSUPPORTED = [(D + "x-cn-le.lf", 99, NOT_YET), (D + "x-tr-le.lf", 99, NOT_YET),
                (D + "x-sp-not.lf", 136, "a binder whose kind the declaration's type does not give")]
 
 if __name__ == "__main__":

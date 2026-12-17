@@ -74,6 +74,12 @@ T{ int-typed 4 ofn lf-nat-value? x0 lf-nat-value? -> false false }T
 : int? ( e -- lit-cell neg? | -1 0 ) lf-int-value? if swap lf-lit-cell swap else -1 0 then ;
 T{ int-typed 5 ofn int? 5 ofn neg int? 5 ofn neg annot int? -> 5 false 5 true 5 true }T
 T{ nat-typed 5 ofn neg int? int-typed x0 neg int? 5 raw int? -> -1 0 -1 0 -1 0 }T
+\ getFinValue?: Fin 5's 7 is (5, 2); Fin 0 and Fin x (no value) none; a
+\ Nat value none.
+: fin-of ( m -- ) s" Fin" c0 swap lf-mk-app ty ! s" Fin.instOfNat" c0 inst ! ;
+: fin? ( e -- n v | -1 -1 ) lf-fin-value? if lf-lit-cell >r lf-lit-cell r> else -1 -1 then ;
+T{ 5 raw fin-of 7 ofn fin? 5 raw fin-of 3 ofn fin? -> 5 2 5 3 }T
+T{ 0 raw fin-of 7 ofn fin? x0 fin-of 7 ofn fin? nat-typed 7 ofn fin? -> -1 -1 -1 -1 -1 -1 }T
 \ The negative half for another type (ISize: the guard's reader).
 T{ isize-typed 3 ofn neg s" ISize" lf-neg-of-nat-value? cell? 3 ofn s" ISize" lf-neg-of-nat-value?
    -> 3 false }T

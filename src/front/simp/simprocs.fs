@@ -64,10 +64,12 @@ require ../../lib/texts.fs
 require ../../core/terms.fs
 require ../../core/input.fs
 require ../../core/nat-ops.fs
+require ../../core/name-equal.fs
 require ../simp-set-data.fs
 require ../fun-info.fs
 require ../nat-offset.fs
 require ../num/lit-values.fs
+require ../ctor-app.fs
 require ./types.fs
 
 \ ---- The ports, by Lean's name: an entry's data, then its head's name.
@@ -167,42 +169,15 @@ lf-tag-lit lf-tag-str lf-tag-mvar lf-tag-annotation 4 lf-tags constant sp-lit-ta
   drop dup lf-meta-args2 sp-offset? swap sp-offset? and if lf-unported then lf-simp-pass ;
 
 \ ---- reduceCtorEq (Core.lean:88): Eq _ lhs rhs with both sides
-\ constructor applications (constructorApp'?, CtorRecognizer.lean:97:
-\ isOffset?, then the head with litToCtor, then the head of whnf, at
-\ reducible and instances transparency) of different constructors gives
-\ False: unsupported; the same constructor, or a side with none:
-\ continue. constructorApp? reads a Nat, Int or Fin value as litToCtor
-\ (LitValues.lean:250-271) makes it a constructor's application: Nat.zero
-\ or Nat.succ, Int.ofNat or Int.negSucc (n < 0), Fin.mk; those five are
-\ codes here, the same at a head and from a value (review M1 of simp
-\ batch 3); another literal (UInt8's, Char's) is no constructor's: whnf's.
-texts-begin texts+ Nat.succ Nat.zero Int.ofNat Int.negSucc Fin.mk
-texts-end constant sp-lit-ctors
-: sp-code ( i -- c ) 2 + negate ;   \ Nat.succ -2 ... Fin.mk -6; 0 none
-0 sp-code constant sp-succ   1 sp-code constant sp-zero
-2 sp-code constant sp-int-of-nat   3 sp-code constant sp-neg-succ
-4 sp-code constant sp-fin-mk
-: sp-nat-ctor ( lit -- c ) 0 lf-lit-u> if sp-succ else sp-zero then ;
-: sp-int-ctor ( lit neg? -- c )
-  swap 0 lf-lit-u> and if sp-neg-succ else sp-int-of-nat then ;
-: sp-int-or-fin ( a -- c ) dup lf-int-value? if rot drop sp-int-ctor exit then
-  s" Fin" lf-of-nat-value? if drop sp-fin-mk else 0 then ;
-: sp-lit-ctor ( a -- c )   \ litToCtor: getNatValue?, getIntValue?, getFinValue?
-  dup lf-nat-value? if nip sp-nat-ctor else sp-int-or-fin then ;
-: sp-lit-index ( name -- i | -1 ) ['] lf-name-dotted? sp-lit-ctors texts-index ;
-: sp-named-ctor ( name -- c ) dup sp-lit-index dup 0< if drop else nip sp-code then ;
-\ (A term's constants are declared: lf-menv-find refuses any other.)
-: sp-ctor-name ( name -- c )
-  dup lf-menv-find lf-must lf-menv-kind lf-kind-constructor =
-  if sp-named-ctor else drop 0 then ;
-: sp-head-ctor ( a -- c )
-  dup sp-lit-ctor ?dup if nip exit then lf-meta-head-name if sp-ctor-name else 0 then ;
-: sp-offset ( a -- a c true | a false )
-  dup lf-meta-offset lf-must if nip 0<> sp-succ and true else 2drop false then ;
-: sp-whnf-ctor ( a -- c ) ['] lf-whnf! lf-tr-instances lf-meta-at sp-head-ctor ;
-: sp-ctor-of ( a -- c )
-  sp-offset if nip exit then dup sp-head-ctor ?dup if nip exit then sp-whnf-ctor ;
-: sp-ctors-fire? ( c1 c2 -- flag ) 2dup <> >r 0<> swap 0<> and r> and ;
+\ constructor applications (ctor-app.fs's lf-ctor-app'?, constructorApp'?:
+\ isOffset?, litToCtor's Nat, Int and Fin values, the head fully applied,
+\ then whnf's; at reducible and instances transparency) of different
+\ constructors (by name) gives False: unsupported; the same constructor,
+\ or a side with none: continue.
+: sp-ctor-of ( a -- name | 0 )
+  ['] lf-ctor-app'? lf-tr-instances lf-meta-at if drop lf-menv-name else 0 then ;
+: sp-ctors-fire? ( n1 n2 -- flag )
+  2dup 0<> swap 0<> and if lf-name-same? 0= else 2drop false then ;
 : sp-ctor-guard ( e x -- e h step )
   drop dup lf-meta-args2 sp-ctor-of swap sp-ctor-of sp-ctors-fire? if lf-unported then
   lf-simp-pass ;

@@ -217,7 +217,6 @@ abl-most cells context-record: abl-cells
 : abl-app2 ( a b f -- e ) >r swap r> swap lf-mk-app swap lf-mk-app ;   \ mkApp2 f a b
 
 \ ---- Shapes and AppBuilder's helpers.
-: abl-fail ( -- ) outcome-rejected lf-must ;   \ throwAppBuilderException
 : abl-decl ( c-addr u -- d ) lfa-intern lf-menv-find lf-must ;   \ getConstVal's
 : abl-infer-d ( e -- type ) lf-infer! lf-whnf-d! ;
 \ An application's last argument and its function (abl-peel); the three
@@ -234,8 +233,8 @@ abl-most cells context-record: abl-cells
   dup lf-iff-app? if lf-meta-args2 true else drop false then ;
 : lf-eq-or-iff? ( t -- a b true | false )
   dup lf-eq-app? if lf-meta-args2 true else lf-iff? then ;
-: abl-eq ( t -- α a b ) lf-eq? 0= if abl-fail then ;
-: abl-sides ( t -- a b ) dup lf-eq-app? 0= if abl-fail then lf-meta-args2 ;
+: abl-eq ( t -- α a b ) lf-eq? 0= if lf-reject then ;
+: abl-sides ( t -- a b ) dup lf-eq-app? 0= if lf-reject then lf-meta-args2 ;
 : lf-eq-refl-app? ( h -- flag ) lf-meta-head s" Eq.refl" lf-meta-const-named? ;
 : abl-refl-arg? ( h -- a true | h false )   \ isRefl?
   dup 2 s" Eq.refl" lf-meta-app-of? if lf-term-second@ true else false then ;
@@ -316,8 +315,8 @@ abl-most cells context-record: abl-cells
   >r abl-bvar0 abl-beta1 rot swap abl-beta1 abl-lam-x r> ;
 \ fType.arrow?: a pi whose body has no loose bound variable.
 : abl-arrow ( t -- α β )
-  dup lf-term-pi? 0= if abl-fail then dup lf-term-second@ lf-meta-loose lf-must
-  0> if abl-fail then dup lf-term-first@ swap lf-term-second@ ;
+  dup lf-term-pi? 0= if lf-reject then dup lf-term-second@ lf-meta-loose lf-must
+  0> if lf-reject then dup lf-term-first@ swap lf-term-second@ ;
 : abl-levels ( α β -- u v ) swap lf-level! swap lf-level! ;
 : abl-at2 ( α β u v c-addr u -- e ) 2swap 2 lf-mk-const abl-app2 ;   \ c.{u, v} α β
 : abl-congr-head ( α β -- c ) 2dup abl-levels s" congrArg" abl-at2 ;
@@ -341,7 +340,7 @@ abl-most cells context-record: abl-cells
 : lf-pi-lam ( α pi -- lam )
   tuck lf-term-second@ lf-term-lam lf-made! swap lf-binder-name lf-binder-named ;
 : abl-pi-parts ( pi -- α β' )
-  dup lf-term-pi? 0= if abl-fail then dup lf-term-first@ tuck swap lf-pi-lam ;
+  dup lf-term-pi? 0= if lf-reject then dup lf-term-first@ tuck swap lf-pi-lam ;
 : abl-fun-fused ( a α f1 h1 -- h' )
   >r abl-bvar0 abl-beta1 rot abl-beta1 abl-lam-x r> lf-mk-congr-arg ;
 : abl-fun-head ( ρ a -- c )   \ congrFun.{u, v} α β' of ρ's whnfD
@@ -402,21 +401,21 @@ end-structure
 \ isDefEq at default transparency at least (withAtLeastTransparency).
 : abl-defeq-d ( t s -- flag ) ['] lf-defeq! lf-tr-default lf-with-at-least ;
 : abm-explicit ( pi -- )
-  dup lf-term-first@ abm-x lf-infer! abl-defeq-d 0= if abl-fail then
+  dup lf-term-first@ abm-x lf-infer! abl-defeq-d 0= if lf-reject then
   abm-x abm-enter 1 abm abm-i +! ;
 : abm-kind ( pi -- kind ) abm abm-d lf-walk-kind ;
 \ mkAppOptMAux (370): some x, which plain isDefEq must fit; none, a new
 \ metavariable, synthetic for an instance binder.
 : abo-some? ( -- flag ) abm abm-mask @ abm abm-i @ rshift 1 and ;
 : abo-some ( pi -- )
-  dup lf-term-first@ abm-x lf-infer! lf-defeq! 0= if abl-fail then abm-x abm-enter ;
+  dup lf-term-first@ abm-x lf-infer! lf-defeq! 0= if lf-reject then abm-x abm-enter ;
 : abo-entry ( pi -- )
   abo-some? if abo-some else dup abm-kind abm-hole then 1 abm abm-i +! ;
 : abm-binder ( pi -- )
   abm abm-opt @ if abo-entry exit then
   dup abm-kind dup lf-binder-default = if drop abm-explicit else abm-hole then ;
 : abm-reduce ( -- )
-  abm abm-type @ lf-whnf-d! dup lf-term-pi? 0= if abl-fail then
+  abm abm-type @ lf-whnf-d! dup lf-term-pi? 0= if lf-reject then
   abm abm-type ! -1 abm abm-d ! ;
 : abm-step ( -- ) abm abm-type @ dup lf-term-pi? if abm-binder else drop abm-reduce then ;
 \ mkAppMFinal: the instances (synthInstance: none is Lean's "failed to
@@ -431,7 +430,7 @@ end-structure
   dup lf-mvar? if lf-mvar-assignable? else drop false then ;
 : lf-meta-has-assignable? ( e -- flag ) ['] abl-assignable? lf-term-holds? lf-must ;
 : abl-closed ( e -- e )
-  dup lf-meta-has-assignable? if abl-fail then
+  dup lf-meta-has-assignable? if lf-reject then
   dup lf-meta-has-mvar? lf-must if lf-unported then ;
 : abm-run ( -- e )
   abm abm-d @ lf-meta-const-fresh lf-must dup abm abm-app ! lf-infer! abm abm-type !
@@ -554,7 +553,7 @@ end-structure
 : lf-heq-sides ( heq -- a b ) dup 1 abl-heq-arg swap 3 abl-heq-arg ;
 : abl-heq-parts ( heq -- α a b ) dup 0 abl-heq-arg swap lf-heq-sides ;
 : abl-homogeneous ( t -- heq )
-  abl-heq-term 0= if abl-fail then lf-heq-homogeneous? 0= if abl-fail then ;
+  abl-heq-term 0= if lf-reject then lf-heq-homogeneous? 0= if lf-reject then ;
 : lf-mk-eq-of-heq ( h -- h' )
   dup abl-infer-d abl-homogeneous abl-heq-parts s" eq_of_heq" abl-eq-app swap lf-mk-app ;
 : lf-mk-heq-of-eq ( h -- h' )
@@ -580,7 +579,7 @@ end-structure
 \ (else rejected, "invalid motive"). A motive that is no lambda (none of
 \ subst's) is not supported yet (thrown unsupported).
 : abl-sort-level ( t -- u )
-  dup lf-tag-symbolic-sort lf-term-tag? 0= if abl-fail then lf-term-first@ ;
+  dup lf-tag-symbolic-sort lf-term-tag? 0= if lf-reject then lf-term-first@ ;
 : abr-open ( lam x -- body ) swap lf-term-second@ swap lf-meta-instantiate1 lf-must ;
 : abr-lambda ( lam -- lam dom name bi )
   dup lf-term-lam? 0= if lf-unported then

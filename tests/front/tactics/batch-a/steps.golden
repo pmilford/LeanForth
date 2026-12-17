@@ -65,3 +65,9 @@
 {"tactic_steps":{"axioms":[],"cut":false,"declaration":"ab_pos","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
 {"goal_before":"a b : Nat\nh : a ≤ b\nh2 : ¬a ≤ b\n⊢ a = b","goals_after":["a b : Nat\nh : a ≤ b\nh2 : ¬a ≤ b\n⊢ ¬a ≤ b"],"parent":0,"source":"116:7","step":1,"tactic":"absurd","word":"by-absurd"}
 {"goal_before":"a b : Nat\nh : a ≤ b\nh2 : ¬a ≤ b\n⊢ ¬a ≤ b","goals_after":[],"parent":0,"source":"117:3","step":2,"tactic":"assumption","word":"by-assumption"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"cn_ctor","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a b : Nat\nh : Bool.true = Bool.false\n⊢ a = b","goals_after":[],"parent":0,"source":"128:3","step":1,"tactic":"contradiction","word":"by-contradiction"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"cn_succ","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a : Nat\nh : Nat.succ a = Nat.zero\n⊢ False","goals_after":[],"parent":0,"source":"136:3","step":1,"tactic":"contradiction","word":"by-contradiction"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"cn_heq","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
+{"goal_before":"a b : Nat\nh : @HEq Bool Bool.true Bool Bool.false\n⊢ a = b","goals_after":[],"parent":0,"source":"147:3","step":1,"tactic":"contradiction","word":"by-contradiction"}

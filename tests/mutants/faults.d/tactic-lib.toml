@@ -256,7 +256,7 @@ reason = "a2-i mkEqSymm (AppBuilder.lean:98): Eq.symm of Eq.refl a, where Lean g
 [[fault]]
 id = "lib-congr-arg-not-arrow"
 file = "src/front/app-builder.fs"
-old = '''  dup lf-term-pi? 0= if abl-fail then dup lf-term-second@ lf-meta-loose lf-must'''
+old = '''  dup lf-term-pi? 0= if lf-reject then dup lf-term-second@ lf-meta-loose lf-must'''
 new = '''  dup lf-term-second@ lf-meta-loose lf-must'''
 test = "GFORTH=$GFORTH python3 tests/front/check_whnf.py --golden"
 reason = "a2-i mkCongrArg (AppBuilder.lean:212): fType.arrow? not checked; a function of no pi type gets a congrArg"
@@ -272,7 +272,7 @@ reason = "a2-i mkExpectedPropHint (AppBuilder.lean:29): id's arguments swapped (
 [[fault]]
 id = "lib-app-m-defeq-ignored"
 file = "src/front/app-builder.fs"
-old = '''  dup lf-term-first@ abm-x lf-infer! abl-defeq-d 0= if abl-fail then'''
+old = '''  dup lf-term-first@ abm-x lf-infer! abl-defeq-d 0= if lf-reject then'''
 new = '''  dup lf-term-first@ abm-x lf-infer! abl-defeq-d drop'''
 test = "GFORTH=$GFORTH python3 tests/front/check_whnf.py --golden"
 reason = "a2-i mkAppM (AppBuilder.lean:345): an explicit argument whose type does not fit is taken (Lean throws)"
@@ -304,7 +304,7 @@ reason = "a2-i review F1: mkAppM takes \"no instance\" for found and assigns the
 [[fault]]
 id = "lib-app-m-assignable-left"
 file = "src/front/app-builder.fs"
-old = '''  dup lf-meta-has-assignable? if abl-fail then'''
+old = '''  dup lf-meta-has-assignable? if lf-reject then'''
 new = '''  dup lf-meta-has-assignable? drop'''
 test = "GFORTH=$GFORTH python3 tests/front/check_whnf.py --golden"
 reason = "a2-i review F1: mkAppM's result keeps an assignable metavariable unrejected (Lean: result contains metavariables); check_whnf.py's mkAppM congrArg #[u] expects rejected"

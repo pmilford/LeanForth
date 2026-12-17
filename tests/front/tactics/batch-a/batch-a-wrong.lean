@@ -47,6 +47,8 @@ theorem w_de (a b : Nat) (h : b ≤ a) : a ≥ b := by
   delta Ne
 theorem w_cn (a b : Nat) (h : a = b) : b = a := by
   contradiction
+theorem w_cn_heq (a b : Nat) (h : HEq Nat.zero true) : a = b := by
+  contradiction
 theorem w_tr (a b : Nat) (h : a = b) : b = a := by
   trivial
 theorem w_ab (a b : Nat) (h : a ≤ b) (h2 : a ≤ b) : a = b := by

@@ -1142,6 +1142,28 @@ and records its SHA-256 in that manifest (`elab_records_sha256`).
 `test.fs` fails when a declaration the design lists is missing. The two
 slices are nearly equal (plan row 9.4.8v: one is to be retired).
 
+The indexed families' slice (`tests/front/vec-slice`, prover batch A) is no
+cut of Init: it is the export of `tests/reference/prover-vec.lean` (`Vec`, an
+indexed family of types, and `Tri`, whose index's type depends on another
+index, whose constructors' `noConfusion` take an Eq and an HEq index
+equation and their equation as an HEq; an eliminator shape for
+`addImplicitTargets`) and what its named declarations need from Init, made
+by pinned Lean as `tests/front/unfold-slice` is (the module compiled in a
+scratch folder `W`, then exported from there):
+
+```sh
+lean -DwarningAsError=true -o W/ProverVec.olean tests/reference/prover-vec.lean
+LEAN_PATH=W scripts/export.sh tests/front/vec-slice.ndjson ProverVec -- \
+  Vec.cons_head_aux Tri.mk_aux Vec.elimFree Vec.ctorIdx Tri.ctorIdx \
+  noConfusion_of_Nat Nat.Internal.elimOffset True.intro Nat.div.inductionOn Eq.ndrec
+LEAN_PATH=W scripts/export-elab.sh tests/front/vec-slice.elab.ndjson \
+  tests/front/vec-slice.ndjson ProverVec
+```
+
+Its tests are `tests/front/tactics/prover-a-vec/` (cases on `Vec.cons` and
+`Tri.mk` equations, compared node for node with pinned Lean; elim.fs's
+eliminator shapes).
+
 The coercion slice (`tests/front/coe-slice`, from `coe-slice.roots`, batch 13;
 `tests/front/coe.fs`) needs format 4.4's data, whose merged-binder list is
 walked over the names given after `--`, so both steps take the roots by name

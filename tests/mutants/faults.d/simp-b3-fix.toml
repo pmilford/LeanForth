@@ -54,41 +54,33 @@ reason = "a row's declaration .ofNatLT kept without its type: the simproc keyed 
 
 [[fault]]
 id = "b3f-int-ctor-sign"
-file = "src/front/simp/simprocs.fs"
-old = '''  swap 0 lf-lit-u> and if sp-neg-succ else sp-int-of-nat then ;'''
-new = '''  2drop sp-int-of-nat ;'''
+file = "src/front/ctor-app.fs"
+old = '''  dup lf-int-value? if rot drop cta-int exit then'''
+new = '''  dup lf-int-value? if rot drop drop false cta-int exit then'''
 test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
 reason = "review M1: every Int value read as Int.ofNat, so 3 = -3 continues where Lean's reduceCtorEq gives False"
 
 [[fault]]
 id = "b3f-int-neg-zero"
-file = "src/front/simp/simprocs.fs"
-old = '''  swap 0 lf-lit-u> and if sp-neg-succ else sp-int-of-nat then ;'''
-new = '''  nip if sp-neg-succ else sp-int-of-nat then ;'''
+file = "src/front/ctor-app.fs"
+old = '''  over 0 lf-lit-u> and if s" Int.negSucc" lf-mk-const0 swap cta-pred lf-mk-app exit then'''
+new = '''  if s" Int.negSucc" lf-mk-const0 swap cta-pred lf-mk-app exit then'''
 test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
 reason = "litToCtor's n < 0 read as a Neg.neg: -0 made Int.negSucc, so -0 = 5 refused where Lean continues"
 
 [[fault]]
 id = "b3f-lit-ctor-none"
-file = "src/front/simp/simprocs.fs"
-old = '''  dup lf-nat-value? if nip sp-nat-ctor else sp-int-or-fin then ;'''
-new = '''  drop 0 ;'''
+file = "src/front/ctor-app.fs"
+old = '''  lf-instantiate! dup lf-nat-value? if nip cta-nat exit then'''
+new = '''  lf-instantiate! exit'''
 test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
 reason = "review M1: no literal read as its constructor, so 2 = 0 continues where Lean's reduceCtorEq gives False"
 
 [[fault]]
-id = "b3f-named-ctor-name"
-file = "src/front/simp/simprocs.fs"
-old = ''': sp-named-ctor ( name -- c ) dup sp-lit-index dup 0< if drop else nip sp-code then ;'''
-new = ''': sp-named-ctor ( name -- c ) ;'''
-test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
-reason = "a head Int.ofNat not the code of litToCtor's Int.ofNat: Int.ofNat x = 3 refused where Lean continues"
-
-[[fault]]
 id = "b3f-fin-succ"
-file = "src/front/simp/simprocs.fs"
-old = '''  s" Fin" lf-of-nat-value? if drop sp-fin-mk else 0 then ;'''
-new = '''  s" Fin" lf-of-nat-value? if drop sp-succ else 0 then ;'''
+file = "src/front/ctor-app.fs"
+old = '''  3 s" Fin.mk" lf-mk-const0 lf-mk-apply ;'''
+new = '''  3 s" Nat.succ" lf-mk-const0 lf-mk-apply ;'''
 test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
 reason = "a Fin value read as another constructor than Fin.mk: 1 = Fin.mk 3 x y refused where Lean continues"
 

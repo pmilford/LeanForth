@@ -1,0 +1,30 @@
+\ by-cases on an equation of an indexed family's constructors (prover
+\ batch A): injection through C.noConfusion, whose index equations are an
+\ Eq (Vec.cons: n + 1 = n' + 1) or an HEq (Tri.mk: Vec.cons x v ≍ ...)
+\ and whose equation binder is an HEq (mkNoConfusion's heq_of_eq h), over
+\ the families of tests/reference/prover-vec.lean (tests/front/vec-slice).
+\ Lean twins in prover-a-vec.lean, compared node for node.
+\ Lean: theorem vc_head {α : Type} {n : Nat} (a b : α) (v w : Vec α n)
+\         (h : Vec.cons a v = Vec.cons b w) : a = b := by
+\         cases h
+\         rfl
+theorem vc_head
+  Type implicit: α  Nat implicit: n  α explicit: a  α explicit: b
+  α n Vec explicit: v  α n Vec explicit: w  a v Vec.cons b w Vec.cons = explicit: h
+  a b =
+:= by
+  ' h by-cases
+  by-rfl
+end vc_head
+\ Lean: theorem tri_mk {n : Nat} (v : Vec Nat n) (x y z : Nat)
+\         (h : Tri.mk v x y = Tri.mk v x z) : y = z := by
+\         cases h
+\         rfl
+theorem tri_mk
+  Nat implicit: n  Nat n Vec explicit: v  Nat explicit: x  Nat explicit: y  Nat explicit: z
+  v x y Tri.mk v x z Tri.mk = explicit: h
+  y z =
+:= by
+  ' h by-cases
+  by-rfl
+end tri_mk

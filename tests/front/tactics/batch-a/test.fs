@@ -270,11 +270,16 @@ T{ fresh ca cb le not-of hyp ca cb le s" h2" binder drop c-ab rules -> 0 }T
 T{ fresh ca ca ne hyp c-ab rules -> 0 }T
 T{ fresh ca cb ne hyp c-ab rules -> 449 }T
 T{ fresh ca cb le hyp c-ab rules -> 99 }T
-T{ fresh s" Bool.true" lf-mk-const0 s" Bool.false" lf-mk-const0 lf-mk-eq hyp c-ab rules -> 99 }T
+\ Two constructors that differ: noConfusion closes the goal (an Eq; an
+\ HEq of defeq types).
+T{ fresh s" Bool.true" lf-mk-const0 s" Bool.false" lf-mk-const0 lf-mk-eq hyp c-ab rules -> 0 }T
 T{ fresh 1 nlit 2 nlit lf-mk-eq hyp c-ab rules -> 0 }T
 T{ fresh ca 0 nlit lf-mk-eq hyp c-ab rules -> 449 }T
 T{ fresh s" HEq" s" Bool.true" lf-mk-const0 s" Bool.false" lf-mk-const0 2 lf-mk-app-m hyp
-   c-ab rules -> 99 }T
+   c-ab rules -> 0 }T
+\ An HEq of constructors of types that differ: no rule (449).
+T{ fresh s" HEq" s" Nat.zero" lf-mk-const0 s" Bool.true" lf-mk-const0 2 lf-mk-app-m hyp
+   c-ab rules -> 449 }T
 T{ fresh s" HEq" ca cb 2 lf-mk-app-m hyp c-ab rules -> 449 }T
 T{ fresh s" True" lf-mk-const0 hyp c-ab rules -> 449 }T
 T{ fresh prop mvar hyp c-ab rules -> 449 }T

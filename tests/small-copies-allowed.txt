@@ -33,6 +33,4 @@ src/front/simp/simprocs/fixed.fs:sf-same  the identity operation of the members'
 src/front/simp/types.fs:st-a-type  in mkCongrFun', α := inferType a (Simp/Types.lean:684), the type of the argument a; st-beta infers e's own type, another value with the same two-token shape
 src/lib/prefix-table.fs:pt-slab  for the reviewer (converter slice 1a): a slab at its largest limit, as env-schedule.fs's lf-sch-slab-init; a slab.fs word for both is the fix if the review asks
 src/lib/prefix-table.fs:pt-fail3  for the reviewer (converter slice 1a): three cells dropped under a failure, as compact-tier.fs's private fail3; a shared outcome.fs word is the fix if the review asks
-src/front/app-builder.fs:abl-app-ok  an application as run-each's step ( f x -- f' outcome ); meta-tactic/cases.fs's mcs-field is that module's private field step, which app-builder.fs (loaded first) cannot use
-src/front/ctor-app.fs:cnc-fail  mkNoConfusion's own throwError (outcome-rejected lf-must), as app-builder.fs's private abl-fail; both one phrase, an outcome.fs word if the review asks
 src/front/meta-tactic/elim.fs:lf-elim-targets#  the eliminator information's target count (its fourth cell); meta-induction.fs's lf-rinfo-major reads another record's fourth cell, the major premise

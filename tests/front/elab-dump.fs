@@ -114,6 +114,10 @@ defer .binder ( t -- )
 : patterns-dump ( c-addr u -- )
   [: s" tests/front/patterns-slice.ndjson" ;] is dump-lib
   [: s" tests/front/patterns-slice.elab.ndjson" ;] is dump-data elab-dump ;
+\ The indexed families' slice (tests/front/tactics/prover-a-vec/check.py).
+: vec-dump ( c-addr u -- )
+  [: s" tests/front/vec-slice.ndjson" ;] is dump-lib
+  [: s" tests/front/vec-slice.elab.ndjson" ;] is dump-data elab-dump ;
 \ The command line's own check, after src/main.fs, each declaration of
 \ the text printed as it is handed to the kernel (lf-front-closing runs
 \ with the type and value below it; decide's check.py --init, against

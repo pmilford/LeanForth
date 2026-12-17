@@ -1,0 +1,6 @@
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"vc_head","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"α : Type\nn : Nat\na b : α\nv w : @Vec α n\nh : @Vec.cons α n a v = @Vec.cons α n b w\n⊢ a = b","goals_after":["case refl\nα : Type\nn : Nat\na : α\nv : @Vec α n\n⊢ a = a"],"parent":0,"source":"16:7","step":1,"tactic":"cases","word":"by-cases"}
+{"goal_before":"case refl\nα : Type\nn : Nat\na : α\nv : @Vec α n\n⊢ a = a","goals_after":[],"parent":0,"source":"17:3","step":2,"tactic":"rfl","word":"by-rfl"}
+{"tactic_steps":{"axioms":[],"cut":false,"declaration":"tri_mk","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"n : Nat\nv : @Vec Nat n\nx y z : Nat\nh : Tri.mk n v x y = Tri.mk n v x z\n⊢ y = z","goals_after":["case refl\nn : Nat\nv : @Vec Nat n\nx y : Nat\n⊢ y = y"],"parent":0,"source":"28:7","step":1,"tactic":"cases","word":"by-cases"}
+{"goal_before":"case refl\nn : Nat\nv : @Vec Nat n\nx y : Nat\n⊢ y = y","goals_after":[],"parent":0,"source":"29:3","step":2,"tactic":"rfl","word":"by-rfl"}

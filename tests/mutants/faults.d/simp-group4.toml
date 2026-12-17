@@ -304,8 +304,8 @@ reason = "every operand read as a literal's form: Int.reduceAdd's guard refuses 
 [[fault]]
 id = "ctor-eq-same-ctor"
 file = "src/front/simp/simprocs.fs"
-old = ''': sp-ctors-fire? ( c1 c2 -- flag ) 2dup <> >r 0<> swap 0<> and r> and ;'''
-new = ''': sp-ctors-fire? ( c1 c2 -- flag ) 0<> swap 0<> and ;'''
+old = '''  2dup 0<> swap 0<> and if lf-name-same? 0= else 2drop false then ;'''
+new = '''  2dup 0<> swap 0<> and if 2drop true else 2drop false then ;'''
 test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
 reason = "reduceCtorEq's guard refuses two sides of the same constructor (x + 1 = y + 1), where Lean continues"
 
@@ -543,9 +543,9 @@ reason = "review B4: byte-index counts the delimiter too"
 
 [[fault]]
 id = "sg4r-ctor-no-whnf"
-file = "src/front/simp/simprocs.fs"
-old = '''  sp-offset if nip exit then dup sp-head-ctor ?dup if nip exit then sp-whnf-ctor ;'''
-new = '''  sp-offset if nip exit then dup sp-head-ctor ?dup if nip exit then drop 0 ;'''
+file = "src/front/ctor-app.fs"
+old = '''  dup lf-ctor-app? if rot drop true exit then cta-whnf ;'''
+new = '''  dup lf-ctor-app? if rot drop true exit then drop false ;'''
 test = "$GFORTH tests/front/tactics/simp-procs/test.fs"
 reason = "review M1: reduceCtorEq's guard reads no constructor through whnf, so (fun h => Nat.zero) x = x + 1 continues where Lean's constructorApp'? fires"
 

@@ -37,6 +37,11 @@ T{ s" Nat Nat → explicit: f True" s" ' f by-cases" tactic-ran -> 646 }T
 T{ s" Nat Nat → explicit: f Nat explicit: a Nat explicit: b a f b f = explicit: h True"
    s" ' h by-cases by-trivial" tactic-ran -> 644 }T
 T{ s" Nat explicit: a True" s" a 1 + by-cases by-trivial by-trivial" tactic-ran -> 99 }T
+\ Constructors that differ of a type whose ctorIdx the slice lacks
+\ (Option.ctorIdx: Lean's "Missing", which Init never meets): a Meta
+\ refusal, not supported yet (93).
+T{ s" Nat explicit: a a Option.some Option.none = explicit: h False" s" ' h by-cases"
+   tactic-ran -> 93 }T
 : ran-code ( c-addr u c-addr' u' -- code ) tactic-ran lf-tac-forget ;
 T{ s" Nat explicit: a True" s" 3 by-have: b a by-intro: c ' b by-cases by-trivial by-trivial"
    ran-code 0<> -> true }T
@@ -69,6 +74,10 @@ T{ s" Nat explicit: a Nat explicit: b a 1 + b 3 + = explicit: h a b 2 + =" s" ' 
 T{ s" Nat explicit: a Nat explicit: b a 3 + b 1 + = explicit: h a 2 + b =" s" ' h by-cases by-rfl"
    tactic-ran -> 0 }T
 T{ s" Nat explicit: a 0 a 1 + = explicit: h False" s" ' h by-cases" tactic-ran -> 0 }T
+\ An alternative its equations close, not written: no error (Nat.le's
+\ step for a ≤ 0).
+T{ s" Nat explicit: a a 0 ≤ explicit: h a 0 =" s" ' h by-cases-with | refl => by-rfl by-end"
+   tactic-ran -> 0 }T
 T{ s" Nat explicit: a a 1 + 0 = explicit: h False" s" ' h by-cases" tactic-ran -> 0 }T
 \ An equation of two equal terms (a defeq pair, skipped), and of two
 \ constructor applications with no offset (Nat.succ written as such).
@@ -106,6 +115,24 @@ T{ s" Nat.add" lf-mk-const0 2 nlit lf-mk-app lf-ctor-app? -> false }T
 T{ s" Nat.succ" lf-mk-const0 lf-ctor-app? -> false }T
 T{ add01 lf-match-ctor-app? swap s" Nat.succ" head? -> true true }T
 T{ add01 lf-ctor-app'? -rot drop s" Nat.succ" head? -> true true }T
+\ A constant the environment lacks: no constructor application.
+T{ s" Nat.notDeclared" lf-mk-const0 lf-ctor-app? -> false }T
+\ litToCtor of Int values (Int.ofNat n; below 0 Int.negSucc (-n - 1); -0
+\ Int.ofNat 0) and of a Fin value (Fin.mk n (v mod n) and Lean's proof).
+: raw ( u -- e ) lf-nat-lit made ;
+: int ( -- t ) s" Int" lf-mk-const0 ;
+: ofn ( t u -- e ) >r s" OfNat.ofNat" 0 1 lf-mk-const swap lf-mk-app r> raw lf-mk-app int lf-mk-app ;
+: neg ( e -- e' ) >r s" Neg.neg" 0 1 lf-mk-const int lf-mk-app int lf-mk-app r> lf-mk-app ;
+: ctor-arg ( e -- name n )   \ litToCtor's head and its argument's value
+  lf-lit-to-ctor dup lf-meta-head-name drop swap lf-term-second@ lf-nat-value? drop lf-lit-cell ;
+T{ int 3 ofn ctor-arg swap s" Int.ofNat" lfa-intern = -> 3 true }T
+T{ int 3 ofn neg ctor-arg swap s" Int.negSucc" lfa-intern = -> 2 true }T
+T{ int 0 ofn neg ctor-arg swap s" Int.ofNat" lfa-intern = -> 0 true }T
+: fin5 ( -- t ) s" Fin" lf-mk-const0 5 nlit lf-mk-app ;
+: fin-arg ( e i -- n ) lf-meta-app-arg lf-nat-value? drop lf-lit-cell ;
+: fin-ctor ( e -- name n v ) lf-lit-to-ctor dup lf-meta-head-name drop over 0 fin-arg rot 1 fin-arg ;
+T{ fin5 7 ofn fin-ctor rot s" Fin.mk" lfa-intern = -> 5 2 true }T
+T{ fin5 7 ofn lf-ctor-app? -rot drop s" Fin.mk" head? -> true true }T
 lf-tac-forget
 
 \ ---- 4b. The library on goals built here: injectionCore's refusals
@@ -143,6 +170,15 @@ T{ fhn ' nc-in code1 true-t lf-mk-eq-refl ' nc-in code1 fhab ' nc-in code1
 : gte-in ( fvar -- goal' ) true-t goal-of true-t rot 0 swap lf-run+ lf-goal-generalize-targets-eq ;
 T{ fa ' gte-in code1 -> thrown-unsupported }T
 T{ fhab lf-mk-heq-of-eq lf-infer! lf-heq-app? -> true }T
+\ isOffset? of a + 0 is (a, 0): constructorApp'? gives none.
+T{ fa 0 nlit lf-meta-nat-add lf-must lf-ctor-app'? -> false }T
+\ getLocalHyps leaves out an implementation detail.
+lf-local-hyps run-count constant hyps#
+: detail-binder ( type c-addr u -- fvar )
+  lfa-intern swap lf-lctx-local made tuck swap lf-local-impl-detail lf-local-new made
+  lf-mctx-view swap lf-view-push made lf-mctx-view! ;
+nat s" aux" detail-binder drop
+T{ lf-local-hyps run-count -> hyps# }T
 T{ s" Nat explicit: a Nat explicit: b a b ≤ explicit: h True" s" ' h by-induction by-trivial"
    tactic-ran -> 99 }T
 lf-tac-forget

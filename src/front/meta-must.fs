@@ -10,6 +10,9 @@
 \   lf-made! ( flag -- )              a term store's false thrown as full
 \   lf-unported ( -- )                a case not ported yet thrown
 \                                     unsupported (99 at a tactic)
+\   lf-reject ( -- )                  a Lean error (throwError,
+\                                     throwAppBuilderException) thrown
+\                                     rejected
 \   lf-run+ ( run x -- run' )         run-push's throwing face (lib/runs.fs)
 \   lf-run+! ( x addr -- )            the run in the cell at addr made
 \                                     that run, then x (a frame's list)
@@ -206,6 +209,7 @@ end-structure
   outcome-sane lf-meta-throw-base swap - throw ;
 : lf-made! ( flag -- ) 0= if outcome-full lf-must then ;
 : lf-unported ( -- ) outcome-unsupported lf-must ;
+: lf-reject ( -- ) outcome-rejected lf-must ;
 : lf-run+ ( run x -- run' ) run-push lf-must ;
 : lf-run+! ( x addr -- ) tuck @ swap lf-run+ swap ! ;
 : lf-run1 ( x -- run ) run-one lf-must ;
