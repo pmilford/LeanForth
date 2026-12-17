@@ -51,6 +51,14 @@ test = "GFORTH=$GFORTH python3 tests/front/tactics/omega/check.py"
 reason = "asLinearCombo's mul arm falls back to mkAtomLinearCombo with the state before the factors (commitWhen's rollback): om_mul's a * b is one atom, the factors' facts dropped (review F6)"
 
 [[fault]]
+id = "omega-1-spec-kind-width"
+file = "src/front/omega/linear.fs"
+old = '''  dup c@ [char] A - 26 u< if sp-kind 2 exit then c@ sp-char 1 ;'''
+new = '''  dup c@ [char] A - 26 u< if sp-kind 1 exit then c@ sp-char 1 ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/omega/check.py"
+reason = "a recipe's spec argument is two characters, a kind and its field's digit (the one spec interpreter, review L4): every justification's lemma is applied to its own fields, once each"
+
+[[fault]]
 id = "omega-1-canon-explicit"
 file = "src/front/canonicalizer.fs"
 old = '''  over > if lf-meta-param 0= swap lf-binder-default = and else drop true then ;'''

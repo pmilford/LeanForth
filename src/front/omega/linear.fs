@@ -25,8 +25,10 @@
 \ - Tables: om-row: and om-rw-row: lay a row (arity, word, lemma and
 \   argument spec) keyed by a head's name; om-row ( e table -- e row|0 )
 \   finds e's; om-row-app ( t x h row -- e ) applies the row's lemma to
-\   its spec's arguments: a digit i is t's argument i, a letter a-j
-\   Classical.propDecidable of argument 0-9, h is h, n is x.
+\   its spec's arguments, read from t, x and h.
+\ - Specs, one language for rows and recipes: om-spec ( ctx c-addr u
+\   spec u' -- e ) the constant c-addr u applied to the arguments spec
+\   names, read from ctx (a term or a recipe; the spec section below).
 \ The hazard (brief O1): Lean keys the atoms, the cache and the processed
 \ facts by Expr's BEq (Expr.eqv) through hashes; here each is a run
 \ searched with lf-eqv!, which finds the same entry, since no two eqv
@@ -63,10 +65,8 @@ begin-structure /om
   field: om-av-gen
   field: om-done    \ the facts read, for facts.fs's filter (run-filter's
                     \ test is given the cell alone, no context)
-  field: om-t       \ a row's term, value and proof while its spec is read
-                    \ (om-sp-arg, one per character inside om-sp-call's loop)
-  field: om-x
-  field: om-h
+  field: om-x       \ a row's value and proof while its spec is read
+  field: om-h       \ (sp-char, one per character inside om-sp-call's loop)
   field: om-fail-xt   \ the caller's fail and why (lf-omega-run)
   field: om-why-xt
 end-structure
@@ -132,6 +132,9 @@ s" Int" lf-lit-type constant om-int
   ?dup if om-int>e 1 s" Option.some" om-int-call exit then 0 s" Option.none" om-int-call ;
 : om-iv>e ( iv -- e )
   dup iv-lo om-opt>e swap iv-hi om-opt>e 2 s" Lean.Omega.Constraint.mk" om-call ;
+: impossible-h ( iv -- h )   \ decide (iv.isImpossible = true)
+  om-iv>e s" Lean.Omega.Constraint.isImpossible" om-app1 s" Bool.true" lf-mk-const0
+  lf-mk-eq lf-mk-decide-proof ;
 : lc-c ( lc -- c ) om-1@ ;
 : lc-l ( lc -- l ) om-2@ ;
 : om-lc>e ( lc -- e )
@@ -196,23 +199,40 @@ s" Int" lf-lit-type constant om-int
 : arity-ok ( e row -- row|0 )
   dup 0= if nip exit then tuck name-entry-data @ swap lf-meta-args# <> if drop 0 then ;
 : om-row ( e table -- e row|0 ) over swap row-of over swap arity-ok ;
-\ A spec: a digit i is t's argument i, a letter a-j Classical.propDecidable
-\ of argument 0-9, h the proof h, n the value x, x and y the arguments 2
-\ and 3 of t's argument 2 (a Prod.mk).
-: sp-set ( t x h -- ) om om-h ! om om-x ! om om-t ! ;
-: sp-t ( i -- a ) om om-t @ swap lf-meta-app-arg ;
-: sp-dec ( i -- a ) sp-t s" Classical.propDecidable" om-app1 ;
-: sp-pair ( c -- a ) 2 sp-t swap [char] x - 2 + lf-meta-app-arg ;
-: om-sp-arg ( c -- a )
-  dup [char] h = if drop om om-h @ exit then  dup [char] n = if drop om om-x @ exit then
-  dup [char] x < 0= if sp-pair exit then
-  dup [char] a < if [char] 0 - sp-t else [char] a - sp-dec then ;
-: om-sp-call ( f c-addr u -- e ) over + swap ?do i c@ om-sp-arg lf-mk-app loop ;
+\ A spec names a lemma's arguments, read from a context ctx: a term t
+\ (a row's), one character each: a digit i t's argument i, a letter a-j
+\ Classical.propDecidable of argument 0-9, h the proof h and n the value
+\ x (sp-xh's), x and y the arguments 2 and 3 of t's argument 2 (a
+\ Prod.mk), v atomsCoeffs; or a recipe r, each argument an upper-case
+\ kind and the digit d of r's field x (om-rc@): C, I, E x a list, an
+\ integer or a linear combination as a term, P x's proof (om-eval); S,
+\ L, J x a fact (problem.fs's om-fact: list, interval, justification)
+\ and its interval, list or justification's proof, D the decide proof
+\ that its interval is impossible. A recipe's spec may evaluate others
+\ inside its loop: ctx stays on the stack, never in the frame.
+: sp-xh ( x h -- ) om om-h ! om om-x ! ;
+: sp-dec ( t i -- a ) lf-meta-app-arg s" Classical.propDecidable" om-app1 ;
+: sp-pair ( t c -- a ) [char] x - 2 + swap 2 lf-meta-app-arg swap lf-meta-app-arg ;
+: sp-char ( t c -- a )
+  dup [char] h = if 2drop om om-h @ exit then  dup [char] n = if 2drop om om-x @ exit then
+  dup [char] v = if 2drop om-v exit then  dup [char] x < 0= if sp-pair exit then
+  dup [char] a < if [char] 0 - lf-meta-app-arg else [char] a - sp-dec then ;
+: sp-field ( x k -- e ) case
+    [char] C of om-list>e endof  [char] I of om-int>e endof  [char] E of om-lc>e endof
+    [char] P of om-eval endof  [char] S of om-2@ om-iv>e endof
+    [char] L of om-1@ om-list>e endof  [char] J of om-3@ om-eval endof
+    [char] D of om-2@ impossible-h endof  endcase ;
+: sp-kind ( r a -- e ) dup c@ >r 1+ c@ [char] 0 - om-rc@ r> sp-field ;
+: sp-arg ( ctx a -- x n )   \ the argument at a, n its characters
+  dup c@ [char] A - 26 u< if sp-kind 2 exit then c@ sp-char 1 ;
+: om-sp-call ( ctx f c-addr u -- e )
+  over + swap ?do over i sp-arg >r lf-mk-app r> +loop nip ;
+: om-spec ( ctx c-addr u spec u' -- e ) 2>r lf-mk-const0 2r> om-sp-call ;
 : om-spec-app ( t x h addr -- e )   \ addr: the counted lemma, then the counted spec
-  >r sp-set r> dup count lf-mk-const0 swap counted-next count om-sp-call ;
+  >r sp-xh r> dup count rot counted-next count om-spec ;
 : om-row-app ( t x h row -- e ) om-row-data om-spec-app ;
 : by-row ( t row -- rw ) >r 0 0 r> om-row-app ;
-: spec-lv ( t row f -- e ) >r swap 0 0 sp-set r> swap om-row-spec om-sp-call ;
+: spec-lv ( t row f -- e ) 0 0 sp-xh swap om-row-spec om-sp-call ;
 
 \ ---- Expr.nat?, Expr.int?, natCast?, groundNat?, groundInt?.
 : ofnat? ( e -- e' flag ) lf-meta-cleanup-annotations dup 3 s" OfNat.ofNat"
@@ -351,8 +371,7 @@ texts-end constant om-coords
   dup 0 om-rc@ swap 1 om-rc@ dup 10 < if coord-small else coord-big then ;
 : rk-prfs ( r -- p1 p2 ) dup 2 om-rc@ om-eval swap 3 om-rc@ om-eval ;
 : rk-congr ( r c-addr u -- e ) rot rk-prfs 2 lf-mk-app-m ;   \ mkAppM name #[p1, p2]
-: rk-eval ( r c-addr u -- e )
-  lf-mk-const0 swap dup 0 om-rc@ om-lc>e swap 1 om-rc@ om-lc>e om-v 3 lf-mk-app-n ;
+: rk-eval ( r c-addr u -- e ) s" E0E1v" om-spec ;   \ name l1 l2 atomsCoeffs
 : rk-op ( r c-addr u c-addr' u' -- h )   \ the congruence, then the eval lemma
   2>r 2>r dup 2r> rk-congr swap 2r> rk-eval rk-sym ;
 : rk-add ( r -- h )
@@ -381,10 +400,8 @@ texts-end constant om-coords
 : rk-mul ( r -- h )
   dup s" Lean.Omega.Int.mul_congr" rk-congr over s" Lean.Omega.LinearCombo.mul_eval"
   rk-eval rot mul-h lf-mk-app rk-sym ;
-: neg-eval ( lc -- e ) om-lc>e om-v 2 s" Lean.Omega.LinearCombo.neg_eval" om-call ;
-: rk-neg ( r -- h )
-  dup 1 om-rc@ om-eval s" Lean.Omega.Int.neg_congr" om-app-m1 swap 0 om-rc@ neg-eval
-  rk-sym ;
+: rk-neg ( r -- h ) dup 1 om-rc@ om-eval s" Lean.Omega.Int.neg_congr" om-app-m1
+  swap s" Lean.Omega.LinearCombo.neg_eval" s" E0v" om-spec rk-sym ;
 : rk-rw ( r -- h ) dup 0 om-rc@ swap 1 om-rc@ om-eval lf-mk-eq-trans ;
 
 \ ---- asLinearCombo (Frontend.lean:105-253).

@@ -27,34 +27,19 @@
 require ./linear.fs
 require ../std-hashmap.fs
 
-\ ---- Facts and their justifications: recipes whose spec reads their
-\ fields in pairs, a field's digit and a kind: l, n its list or integer
-\ as a term, p its proof; S, L, D, J the field fact's
-\ interval, list, isImpossible's decide proof and justification's proof;
-\ "-v" is atomsCoeffs.
+\ ---- Facts and their justifications: recipes whose specs (linear.fs's
+\ om-spec) read their fields.
 : om-fact ( l iv j -- f ) om-rec3 ;
 : fact-l ( f -- l ) om-1@ ;
 : fact-iv ( f -- iv ) om-2@ ;
 : fact-j ( f -- j ) om-3@ ;
-: impossible-h ( iv -- h )
-  om-iv>e s" Lean.Omega.Constraint.isImpossible" om-app1 s" Bool.true" lf-mk-const0
-  lf-mk-eq lf-mk-decide-proof ;
-: rj-fact ( f c -- e ) dup [char] S = if drop fact-iv om-iv>e exit then
-  dup [char] L = if drop fact-l om-list>e exit then
-  [char] D = if fact-iv impossible-h else fact-j om-eval then ;
-: rj-conv ( x c -- e ) dup [char] Z > 0= if rj-fact exit then
-  dup [char] l = if drop om-list>e exit then  [char] n = if om-int>e else om-eval then ;
-: rj-arg ( r d k -- e )
-  over [char] - = if 2drop drop om-v exit then >r [char] 0 - om-rc@ r> rj-conv ;
-: rj-apply ( r c-addr u spec u' -- e )
-  2>r lf-mk-const0 2r> over + swap ?do over i c@ i 1+ c@ rj-arg lf-mk-app 2 +loop nip ;
-: rj-tidy ( r -- e ) s" Lean.Omega.tidy_sat" s" 0S0L-v0J" rj-apply ;
-: rj-combine ( r -- e ) s" Lean.Omega.Constraint.combine_sat'" s" 0S1S0L-v0J1J" rj-apply ;
-: rj-combo ( r -- e ) s" Lean.Omega.combo_sat'" s" 1S3S0n1L2n3L-v1J3J" rj-apply ;
-: rj-ineq ( r -- e ) s" Lean.Omega.Constraint.addInequality_sat" s" 0n1l-v2p" rj-apply ;
-: rj-eq ( r -- e ) s" Lean.Omega.Constraint.addEquality_sat" s" 0n1l-v2p" rj-apply ;
+: rj-tidy ( r -- e ) s" Lean.Omega.tidy_sat" s" S0L0vJ0" om-spec ;
+: rj-combine ( r -- e ) s" Lean.Omega.Constraint.combine_sat'" s" S0S1L0vJ0J1" om-spec ;
+: rj-combo ( r -- e ) s" Lean.Omega.combo_sat'" s" S1S3I0L1I2L3vJ1J3" om-spec ;
+: rj-ineq ( r -- e ) s" Lean.Omega.Constraint.addInequality_sat" s" I0C1vP2" om-spec ;
+: rj-eq ( r -- e ) s" Lean.Omega.Constraint.addEquality_sat" s" I0C1vP2" om-spec ;
 : rj-false ( r -- e )
-  s" Lean.Omega.Constraint.not_sat'_of_isImpossible" s" 0S0D0L-v0J" rj-apply ;
+  s" Lean.Omega.Constraint.not_sat'_of_isImpossible" s" S0D0L0vJ0" om-spec ;
 
 \ ---- Fact.tidy and Fact.combo.
 : om-fact-tidy ( f -- f' ) dup fact-iv over fact-l ['] il-tidy om-do 0= if 2drop exit then
