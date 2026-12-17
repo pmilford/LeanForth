@@ -93,7 +93,7 @@ end-structure
 : cv-emit ( c-addr u -- ) dup lf-pf-column +! lf-pp-emit ;
 \ WORD NAME, a word and the name it reads, on one line.
 : cv-pair ( n-addr n-u w-addr w-u -- )
-  2 pick over + 1+ lf-pf-gap cv-emit s"  " cv-emit cv-emit ;
+  2over nip over + 1+ lf-pf-gap cv-emit s"  " cv-emit cv-emit ;
 : cv-tick ( c-addr u -- ) s" '" cv-pair ;
 : cv-line ( -- ) cv cv-indent @ lf-pf-open ;
 : cv-deeper ( n -- ) 2* cv cv-indent +! ;

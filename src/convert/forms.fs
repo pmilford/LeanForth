@@ -14,7 +14,7 @@ require ./implicit.fs
 \ then on.
 : cv-type-or-hole ( type -- ) ?dup if cv-write else s" _" cv-word then ;
 : cv-one-binder ( word type name -- word type )
-  over cv-type-or-hole over cv-bind cv-newest 3 pick count cv-pair ;
+  over cv-type-or-hole over cv-bind cv-newest 2over drop count cv-pair ;
 : cv-binder-names ( word type names -- ) ['] cv-one-binder cv-each 2drop ;
 \ ( x : T ) and its kin: the names at child 1, the type at 2/1.
 : cv-bracketed ( stx word -- )

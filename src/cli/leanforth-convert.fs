@@ -37,10 +37,11 @@ is cv-arity-all
 : cvl-explicit? ( e -- flag ) lfc-tag tag-pi = ;
 : cvl-next ( e -- e' ) lfc-tier expr-b@ ;
 \ The place of the first explicit binder whose type's head is tier name n.
+: cvl-heads? ( n e -- n e flag ) 2dup cvl-domain = ; \ e's domain is headed by n
 : cvl-place ( n e -- k true | false )
-  0 swap begin dup lfc-tier expr-pi? while dup cvl-explicit?
-    if dup cvl-domain 3 pick = if drop nip true exit then swap 1+ swap then cvl-next
-  repeat drop 2drop false ;
+  0 -rot begin dup lfc-tier expr-pi? while dup cvl-explicit?
+    if cvl-heads? if 2drop true exit then rot 1+ -rot then cvl-next
+  repeat 2drop drop false ;
 :noname ( f-addr f-u t-addr t-u -- k true | false )
   cvl-name >r cvl-decl if ck-stage staged-type@ r> swap cvl-place else r> drop false then
     ;
