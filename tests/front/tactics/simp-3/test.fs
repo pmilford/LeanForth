@@ -255,10 +255,11 @@ create ht-cell ht0 ,   create hn-cell hn0 ,
 T{ with-h dite-xa simp s" dite_congr" head? swap 1 5 lf-meta-nth-arg x0 b0 lf-mk-eq lf-meta-eqv
    drop -> true true }T
 \ mkIffOfEq's Lean error (a proof of no Eq) fails the hypothesis, false;
-\ any other failure (a metavariable left, unsupported) is thrown.
+\ a proof that is a metavariable of an outer depth gives Lean's
+\ Iff.of_eq ?h (mkAppM keeps such a metavariable, prover batch B).
 T{ hp0 sc-iff-fits? -> false }T
 p0 q0 lf-mk-eq mv-natural lf-mvar-new made constant mpq
-T{ mpq ' sc-iff-fits? catch nip lf-meta-outcome -> outcome-unsupported }T
+T{ mpq ' lf-mk-iff-of-eq catch nip -> 0 }T
 
 \ ---- 2. The scope: after a run below binders, and after a throw below
 \ one (a let variable in a lambda's body, reduceFVar's case not ported),
@@ -348,15 +349,16 @@ T{ 0 refl-p ' sc-iff-proof with-iff swap s" propext" head? -> 0 true true }T
 T{ iff-full -> outcome-full 1 }T
 T{ lf-simp-parts-reset sc-acts slab-count -> 0 }T
 \ Every other failure of propext passes on as well, never false (re-check
-\ R1 of 2026-12-10): unification out of fuel (exhausted), a proof that
-\ is a metavariable (unsupported, as mkIffOfEq's above).
+\ R1 of 2026-12-10): unification out of fuel (exhausted). A proof that is
+\ a metavariable of an outer depth gives Lean's propext ?h (mkAppM keeps
+\ such a metavariable, as mkIffOfEq's above; prover batch B).
 iff-pq mv-natural lf-mvar-new made constant m-iff
 : iff-starved-in ( -- ) 1 lf-defeq-fuel! 0 refl-p ['] sc-iff-proof with-iff ;
-: iff-mvar-in ( -- ) 0 m-iff ['] sc-iff-proof with-iff ;
 : iff-thrown ( xt -- outcome n )
   catch 0 lf-defeq-fuel! lf-meta-outcome sc-acts slab-count lf-simp-parts-reset ;
-T{ ' iff-starved-in iff-thrown ' iff-mvar-in iff-thrown
-   -> outcome-exhausted 1 outcome-unsupported 1 }T
+T{ ' iff-starved-in iff-thrown -> outcome-exhausted 1 }T
+T{ 0 m-iff ' sc-iff-proof with-iff swap s" propext" head? -> 0 true true }T
+lf-simp-parts-reset
 
 \ ---- 1. Through the tactic's text (each run a new authoring run: the
 \ locals above are gone after it): the target ∀ a, a + 0 = a

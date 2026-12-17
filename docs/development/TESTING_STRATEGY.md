@@ -1150,9 +1150,11 @@ its equation layer) the same way, its data written with `ELAB_FORMAT=4.2`
 (the first with `ext` records); like the simp slice it is the re-export's
 copy, a fixed point. Its fixture `tests/front/tactics/prover-b/ext-prio.elab.ndjson`
 is that data without the simp, instance and congr records, with ext records
-added for the priority, guard and depth tests (funext and Eq.refl for
-functions; Prod.ext and Eq.symm for any type, keys `["star"]`), its header's
-counts and `records_sha256` written again.
+changed for the priority, guard and depth tests (funext for functions;
+Prod.ext, Eq.symm and Eq.refl for any type, keys `["star"]`, priorities 100,
+50 and 2000, ranks 0 to 2; the Prod-keyed Prod.ext record left out, since a
+declaration has one record), its header's counts and `records_sha256`
+written again.
 
 The indexed families' slice (`tests/front/vec-slice`, prover batch A) is no
 cut of Init: it is the export of `tests/reference/prover-vec.lean` (`Vec`, an

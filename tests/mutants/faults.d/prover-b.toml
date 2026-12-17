@@ -32,8 +32,8 @@ id = "prover-b-ext-guard-skipped"
 file = "src/front/meta-tactic/ext.fs"
 old = '''  dup mex-guard if mex-apply true else drop 0 false then ;'''
 new = '''  mex-apply true ;'''
-test = "GFORTH=$GFORTH python3 tests/front/tactics/prover-b/check.py"
-reason = "applyExtTheoremAt's guard (the lemma's conclusion defeq the target, a depth deeper) left out: a lemma that only apply's unification fits is applied"
+test = "$GFORTH tests/front/tactics/prover-b/test.fs"
+reason = "applyExtTheoremAt's guard (the lemma's conclusion defeq the target, a depth deeper) left out: Eq.refl, star-keyed in the priority fixture, would assign the goal's metavariable ?m := n and close ?m = n, which the guard skips (test.fs section 4)"
 
 [[fault]]
 id = "prover-b-ext-error-swallowed"

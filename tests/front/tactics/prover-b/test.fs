@@ -77,14 +77,14 @@ lf-tac-forget
 T{ s-fg s" by-ext[ y ]" tactic-ran -> 89 }T
 lf-tac-forget
 
-\ ---- 4. Priorities (ext-prio.elab.ndjson: funext 1000 and Eq.refl 2000
-\ for functions, Prod.ext 100 and Eq.symm 50 for any type): sorted 50,
+\ ---- 4. Priorities (ext-prio.elab.ndjson: funext 1000 for functions,
+\ Prod.ext 100, Eq.symm 50 and Eq.refl 2000 for any type): sorted 50,
 \ 100, 1000, 2000; tried from the highest: Eq.refl closes f = f
-\ (funext's goal never made), Eq.symm is never tried. For n = m,
-\ Prod.ext's guard fails and Eq.symm applies at each of withExtN's 100
-\ levels, n = m again; for p = q of a metavariable's type ?A the guard
-\ (a new depth, ?A not assignable there) skips Prod.ext, which apply
-\ alone would take (?A := ?α × ?β). Then the slice's data again.
+\ (funext's goal never made), Eq.symm is never tried. For n = m, Eq.refl's
+\ and Prod.ext's guards fail and Eq.symm applies at each of withExtN's 100
+\ levels, n = m again; for ?m = n, ?m a metavariable of the goal, the
+\ guard (a new depth, ?m not assignable there) skips Eq.refl, which apply
+\ alone would take (?m := n). Then the slice's data again.
 : prio-data ( -- oa ob ) s" tests/front/tactics/prover-b/ext-prio.elab.ndjson" data ;
 T{ prio-data -> outcome-ok outcome-ok }T
 : prio@ ( a k -- priority ) cells + @ lf-ext@ nip ;
@@ -94,9 +94,8 @@ T{ nat-nat lf-ext-theorems swap 3 prio@ -> 4 2000 }T
 T{ nat-nat s" f4" binder dup lf-mk-eq goal-of lf-goal-apply-ext run-count -> 0 }T
 T{ s" Nat explicit: n Nat explicit: m n m = explicit: h n m =" s" by-ext ' h by-exact"
    tactic-ran -> 0 }T
-: type1 ( -- t ) 0 lf-level-succ drop lf-term-symbolic-sort drop ;
-type1 mv-natural lf-mvar-new made constant va6
-T{ va6 s" p6" binder va6 s" q6" binder lf-mk-eq goal-of lf-goal-apply-ext run-count -> 1 }T
+nat s" n8" binder constant fn8  nat mv-natural lf-mvar-new made constant vm8
+T{ vm8 fn8 lf-mk-eq goal-of lf-goal-apply-ext run-count vm8 lf-mvar-open? -> 1 true }T
 T{ slice-data -> outcome-ok outcome-ok }T
 nat s" n" binder constant fn5
 

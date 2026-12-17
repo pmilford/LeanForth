@@ -100,11 +100,17 @@ T{ ' unsup ported ' rejd ported ' unported ported -> 99 thrown-rejected 99 }T
 : invd ( -- ) outcome-invalid lf-must ;
 T{ ' fulld ported ' invd ported -> thrown-full thrown-invalid }T
 T{ 5 ' 1+ lf-tac-ported -> 6 }T
-\ meta-must.fs's lf-unported at a site: mkAppM's result holding a
-\ metavariable of an outer depth (app-builder.fs's abl-closed).
+\ meta-must.fs's lf-unported at a site: lf-open-mvar-free on a term
+\ holding an open metavariable. mkAppM keeps a metavariable of an outer
+\ depth in its result and refuses one of its own depth left open
+\ (mkAppMFinal's hasAssignableMVar, app-builder.fs's abl-closed, prover
+\ batch B): id with no argument leaves its type ?α.
 nat mv-natural lf-mvar-new made constant m-outer
+T{ m-outer ' lf-open-mvar-free catch nip -> thrown-unsupported }T
 : refl-of ( m -- e ) s" Eq.refl" rot 1 lf-mk-app-m ;
-T{ m-outer ' refl-of catch nip -> thrown-unsupported }T
+T{ m-outer ' refl-of catch nip -> 0 }T
+: id-bare ( -- e ) s" id" 0 lf-mk-app-m ;
+T{ ' id-bare catch -> thrown-rejected }T
 T{ 7 ' abort ' lf-tac-ported catch nip nip -> -1 }T
 lf-tac-forget
 
