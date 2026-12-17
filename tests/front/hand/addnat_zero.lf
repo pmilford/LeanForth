@@ -1,0 +1,12 @@
+\ Lean 4.35.0's Fin.addNat_zero (Init/Data/Fin/Lemmas.lean:659),
+\ translated by hand, tactic by tactic (prover batch B); the Lean text is
+\ addnat_zero.lean beside this file, and README.md says how to run it.
+\ Each line ends with the Lean line it translates. ext applies Fin.ext
+\ (the data's ext theorem for Fin), leaving the values' equation.
+theorem hand_addNat_zero
+  Nat explicit: n  n Fin explicit: i
+  i 0 Fin.addNat  i  =                   \ : addNat i 0 = i
+:= by
+  by-ext                                 \ ext
+  by-simp                                \ simp
+end hand_addNat_zero

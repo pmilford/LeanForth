@@ -26,9 +26,29 @@ do yet.
 | `length_set.lf` | `List.length_set`, Init/Data/List/Basic.lean:94 | 5: `induction as generalizing i with`, `cases i with` in its step, `rfl` twice, `simp [List.set, ih]` | accepted (prover batch A's fix round, 2026-12-16); axioms propext; type, term and helper theorems equal to Lean's |
 | `length_cons.lf` | the statement of `List.length_cons`, Init/Data/List/Basic.lean (proof rfl), proved by `rw [List.length]`, a definition's equation theorems | 1 | accepted (prover batch A's fix round, 2026-12-16); axioms none; type, term and helper theorems equal to Lean's |
 | `le_iff_toBitVec32_le.lf` | `USize.le_iff_toBitVec32_le`, Init/Data/UInt/IntToBitVec.lean:23; its last step, `rfl`, written `simp only [BitVec.cast_eq]` (LeanForth's `by-rfl` stops there with 93) | 4: `simp only`, `generalize 32 = x at *`, `subst h`, `simp only` | accepted (prover batch A's fix round, 2026-12-16); axioms propext; type, term and helper theorems equal to Lean's |
+| `setwidth_prime_eq.lf` | `BitVec.setWidth'_eq`, Init/Data/BitVec/Lemmas.lean:995 | 4: `apply`, `rw` of two rules, `rw [Nat.mod_eq_of_lt]` whose premise is a side goal after the rewritten one, `exact` of it | accepted (prover batch B, 2026-12-17) |
+| `addnat_zero.lf` | `Fin.addNat_zero`, Init/Data/Fin/Lemmas.lean:659 | 2: `ext` (Fin.ext), `simp` | accepted (prover batch B) |
+| `pow_zero_fin.lf` | `Fin.pow_zero`, Init/Data/Fin/Lemmas.lean:1235 | 2: `ext`, `exact` | accepted (prover batch B) |
+| `subnat_zero.lf` | `Fin.subNat_zero`, Init/Data/Fin/Lemmas.lean:828 | 2: `ext`, `simp` | accepted (prover batch B) |
+| `iff_symm_cases.lf` | the statement of `Iff.symm`, Init/Core.lean:1059 (proof a term), proved by `cases h with \| intro mp mpr => exact Iff.intro mpr mp` | 2 | accepted (prover batch B) |
+| `reverse_reverse_eq.lf` | `BitVec.reverse_reverse_eq`, Init/Data/BitVec/Lemmas.lean:6228 | 2: `ext k hk` (BitVec's eq_of_getElem_eq, two names), `rw` of three rules | accepted (prover batch B) |
 
 Each wrong twin is refused by both (exit 4 here, exit 1 from Lean), with
 the same message.
+
+**Prover batch B** (2026-12-17): six texts for the batch's words,
+`by-ext` and `by-ext[ x .. ]`, `rw`'s side goals and `cases` on an `Iff`
+hypothesis (the last six rows). `make reference-hand-init`: exit 0, all
+19 proofs K (type, term and helper theorems node for node pinned Lean's);
+each wrong twin is refused by both:
+setwidth_prime_eq 89 (rw's side goal left open), addnat_zero and
+reverse_reverse_eq 89 (unsolved goals), pow_zero_fin 96 (exact's "Type
+mismatch"), subnat_zero 90 ("No goals to be solved", a second ext),
+iff_symm_cases 206 ("Invalid alternative name `mk`: Expected `intro`").
+Init proofs tried and not translated, each stopping with "not supported
+yet": Fin.ofNat_val_eq_self (`rw [val_ofNat, ..]`, 99 at its first rule),
+Fin.pow_succ (exact's term, 139), Fin.last_zero, BitVec.or_self,
+BitVec.not_not and BitVec.append_zero_width (`simp` after `ext`, 99).
 
 **Prover batch A's fix round** (2026-12-16): seven texts for the batch's
 forms, `by-cases`, `by-cases-with`, `generalizing[ ]`, `by-paren`, `rw`

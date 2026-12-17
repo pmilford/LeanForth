@@ -1,0 +1,10 @@
+\ The wrong twin of addnat_zero.lf (prover batch B): simp is left out, so
+\ ext's goal, the values' equation, stays open. Expected: LeanForth
+\ refuses it, error 89 ("unsolved goals"); exit 4. Lean refuses its twin,
+\ addnat_zero-wrong.lean, with the same message.
+theorem hand_addNat_zero_wrong
+  Nat explicit: n  n Fin explicit: i
+  i 0 Fin.addNat  i  =
+:= by
+  by-ext
+end hand_addNat_zero_wrong

@@ -1,0 +1,13 @@
+\ The wrong twin of setwidth_prime_eq.lf (prover batch B): the last step,
+\ exact, is left out, so the second rewrite's side goal, Nat.mod_eq_of_lt's
+\ premise x.toNat < 2 ^ v, stays open. Expected: LeanForth refuses it,
+\ error 89 ("unsolved goals"); exit 4. Lean refuses its twin,
+\ setwidth_prime_eq-wrong.lean, with the same message.
+theorem hand_setWidth_prime_eq_wrong
+  Nat implicit: w  Nat implicit: v  w BitVec implicit: x  w v ≤ explicit: h
+  h x BitVec.setWidth'  v x BitVec.setWidth  =
+:= by
+  ' BitVec.eq_of_toNat_eq by-apply
+  by-rw[ ' BitVec.toNat_setWidth ' BitVec.toNat_setWidth' ]
+  by-rw[ ' Nat.mod_eq_of_lt ]
+end hand_setWidth_prime_eq_wrong

@@ -1,0 +1,12 @@
+\ The wrong twin of reverse_reverse_eq.lf (prover batch B): the last
+\ rewrite, getLsbD_eq_getElem, is left out, so x.getLsbD k = x[k] stays.
+\ Expected: LeanForth refuses it, error 89 ("unsolved goals"); exit 4.
+\ Lean refuses its twin, reverse_reverse_eq-wrong.lean, with the same
+\ message.
+theorem hand_reverse_reverse_eq_wrong
+  Nat implicit: w  w BitVec implicit: x
+  x BitVec.reverse BitVec.reverse  x  =
+:= by
+  by-ext[ k hk ]
+  by-rw[ ' BitVec.getElem_reverse ' BitVec.getMsbD_reverse ]
+end hand_reverse_reverse_eq_wrong

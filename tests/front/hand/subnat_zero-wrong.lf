@@ -1,0 +1,12 @@
+\ The wrong twin of subnat_zero.lf (prover batch B): a second ext after
+\ simp has proved the goal. Expected: LeanForth refuses it with Lean's
+\ "No goals to be solved"; exit 4. Lean refuses its twin,
+\ subnat_zero-wrong.lean, with the same message.
+theorem hand_subNat_zero_wrong
+  Nat implicit: n  n Fin explicit: i  0 i Fin.val ≤ explicit: h
+  0 i h Fin.subNat  i  =
+:= by
+  by-ext
+  by-simp
+  by-ext
+end hand_subNat_zero_wrong

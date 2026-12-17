@@ -1,0 +1,18 @@
+\ Lean 4.35.0's BitVec.setWidth'_eq (Init/Data/BitVec/Lemmas.lean:995),
+\ translated by hand, tactic by tactic (prover batch B); the Lean text is
+\ setwidth_prime_eq.lean beside this file, and README.md says how to run
+\ it. Each line ends with the Lean line it translates. The second rewrite
+\ leaves Nat.mod_eq_of_lt's premise as a goal after the rewritten one
+\ (rw's side goal), which exact closes.
+theorem hand_setWidth_prime_eq
+  Nat implicit: w  Nat implicit: v  w BitVec implicit: x  w v ≤ explicit: h
+  h x BitVec.setWidth'  v x BitVec.setWidth  =
+                                         \ : x.setWidth' h = x.setWidth v
+:= by
+  ' BitVec.eq_of_toNat_eq by-apply      \ apply eq_of_toNat_eq
+  by-rw[ ' BitVec.toNat_setWidth ' BitVec.toNat_setWidth' ]
+                                         \ rw [toNat_setWidth, toNat_setWidth']
+  by-rw[ ' Nat.mod_eq_of_lt ]            \ rw [Nat.mod_eq_of_lt]
+  x BitVec.isLt  ' Nat.zero_lt_two h Nat.pow_le_pow_right  Nat.lt_of_lt_of_le by-exact
+                                         \ exact Nat.lt_of_lt_of_le x.isLt (Nat.pow_le_pow_right (Nat.zero_lt_two) h)
+end hand_setWidth_prime_eq

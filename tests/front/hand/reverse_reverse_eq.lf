@@ -1,0 +1,13 @@
+\ Lean 4.35.0's BitVec.reverse_reverse_eq (Init/Data/BitVec/Lemmas.lean:
+\ 6228), translated by hand, tactic by tactic (prover batch B); the Lean
+\ text is reverse_reverse_eq.lean beside this file, and README.md says how
+\ to run it. Each line ends with the Lean line it translates. ext applies
+\ BitVec's ext theorem (eq_of_getElem_eq) and names its two binders.
+theorem hand_reverse_reverse_eq
+  Nat implicit: w  w BitVec implicit: x
+  x BitVec.reverse BitVec.reverse  x  =  \ : x.reverse.reverse = x
+:= by
+  by-ext[ k hk ]                         \ ext k hk
+  by-rw[ ' BitVec.getElem_reverse ' BitVec.getMsbD_reverse ' BitVec.getLsbD_eq_getElem ]
+                                         \ rw [getElem_reverse, getMsbD_reverse, getLsbD_eq_getElem]
+end hand_reverse_reverse_eq

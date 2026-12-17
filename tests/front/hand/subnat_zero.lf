@@ -1,0 +1,12 @@
+\ Lean 4.35.0's Fin.subNat_zero (Init/Data/Fin/Lemmas.lean:828),
+\ translated by hand, tactic by tactic (prover batch B); the Lean text is
+\ subnat_zero.lean beside this file, and README.md says how to run it.
+\ Each line ends with the Lean line it translates.
+theorem hand_subNat_zero
+  Nat implicit: n  n Fin explicit: i  0 i Fin.val ≤ explicit: h
+                                         \ (i : Fin n) (h : 0 ≤ (i : Nat))
+  0 i h Fin.subNat  i  =                 \ : Fin.subNat 0 i h = i
+:= by
+  by-ext                                 \ ext
+  by-simp                                \ simp
+end hand_subNat_zero

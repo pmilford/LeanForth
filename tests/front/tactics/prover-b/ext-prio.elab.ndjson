@@ -1,4 +1,4 @@
-{"elab_data":{"export_sha256":"c7d8cb2f044924d4b1182ef6bbb8c5e4d447b63183ebc62072538a7ff7f42f83","format":"leanforth-elab-data","format_version":"4.2","lean_githash":"eb6cafb7290e8bd5f2937522d8d804f58f02bafc","lean_version":"4.35.0","modules":["Init"],"records":{"backward_defeq":13,"binder_kinds":14,"class":21,"congr":0,"default_instance":0,"eliminator":1,"eqns":7,"eqns_left_out":242,"ext":6,"instance":0,"instance_left_out":0,"match_eqns":3,"matcher":74,"projection":34,"realized":0,"recursive":15,"reducibility":204,"simp_left_out":0,"simp_lemma":0,"simp_set":0,"simp_unfold":0,"simproc":0,"sunfold":14,"tag":75},"records_sha256":"0660f0c3ba9995d97f48150dc830d79b4c7bdd5920eeb45bf6cbe8d851f05b42"}}
+{"elab_data":{"export_sha256":"c7d8cb2f044924d4b1182ef6bbb8c5e4d447b63183ebc62072538a7ff7f42f83","format":"leanforth-elab-data","format_version":"4.2","lean_githash":"eb6cafb7290e8bd5f2937522d8d804f58f02bafc","lean_version":"4.35.0","modules":["Init"],"records":{"backward_defeq":13,"binder_kinds":14,"class":21,"congr":0,"default_instance":0,"eliminator":1,"eqns":7,"eqns_left_out":242,"ext":6,"instance":0,"instance_left_out":0,"match_eqns":3,"matcher":74,"projection":34,"realized":0,"recursive":15,"reducibility":204,"simp_left_out":0,"simp_lemma":0,"simp_set":0,"simp_unfold":0,"simproc":0,"sunfold":14,"tag":75},"records_sha256":"9f275572e1a1116d7663e379f30cae58a112518b0c73aa5aa4fe52995e53196a"}}
 {"class":{"name":["Add"],"out_level_params":[],"out_params":[]}}
 {"class":{"name":["BEq"],"out_level_params":[],"out_params":[]}}
 {"class":{"name":["Decidable"],"out_level_params":[],"out_params":[]}}
@@ -704,11 +704,11 @@
 {"match_eqns":{"eqns":[["_private","LeanForthEqns",0,"Nat","pow","match_1","eq_1"],["_private","LeanForthEqns",0,"Nat","pow","match_1","eq_2"]],"matcher":["Nat","pow","match_1"],"module":["LeanForthEqns"],"splitter":["_private","LeanForthEqns",0,"Nat","pow","match_1","splitter"]}}
 {"match_eqns":{"eqns":[],"matcher":["PEmpty","elim","match_1"],"module":["LeanForthEqns"],"splitter":["_private","LeanForthEqns",0,"PEmpty","elim","match_1","splitter"]}}
 {"ext":{"keys":["arrow","star"],"name":["funext"],"priority":1000,"rank":0}}
-{"ext":{"keys":["arrow","star"],"name":["Eq","symm"],"priority":500,"rank":1}}
-{"ext":{"keys":["arrow","star"],"name":["Eq","refl"],"priority":2000,"rank":2}}
+{"ext":{"keys":["arrow","star"],"name":["Eq","refl"],"priority":2000,"rank":1}}
 {"ext":{"keys":["other"],"name":["propext"],"priority":1000,"rank":0}}
 {"ext":{"keys":[{"arity":0,"const":["PUnit"]}],"name":["PUnit","ext"],"priority":1000,"rank":0}}
-{"ext":{"keys":[{"arity":2,"const":["Prod"]},"star","star"],"name":["Prod","ext"],"priority":1000,"rank":0}}
+{"ext":{"keys":["star"],"name":["Prod","ext"],"priority":100,"rank":0}}
+{"ext":{"keys":["star"],"name":["Eq","symm"],"priority":50,"rank":1}}
 {"backward_defeq":{"name":["Int","natAbs","eq_1"]}}
 {"backward_defeq":{"name":["Int","natAbs","eq_2"]}}
 {"backward_defeq":{"name":["Int","natAbs","eq_def"]}}

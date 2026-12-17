@@ -1,0 +1,15 @@
+\ The statement of Lean 4.35.0's Iff.symm (Init/Core.lean:1059), whose own
+\ proof is the term Iff.intro h.mpr h.mp, proved by cases on the Iff
+\ hypothesis (prover batch B); the Lean text is iff_symm_cases.lean beside
+\ this file, and README.md says how to run it. Each line ends with the
+\ Lean line it translates. cases takes Iff's one constructor, intro, and
+\ names its fields.
+theorem hand_iff_symm
+  Prop implicit: a  Prop implicit: b  a b ↔ explicit: h
+  b a ↔                                  \ (h : a ↔ b) : b ↔ a
+:= by
+  h by-cases-with                        \ cases h with
+  | intro mp mpr => mpr mp Iff.intro by-exact
+                                         \ | intro mp mpr => exact Iff.intro mpr mp
+  by-end
+end hand_iff_symm

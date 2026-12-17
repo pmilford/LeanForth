@@ -1,0 +1,12 @@
+\ Lean 4.35.0's Fin.pow_zero (Init/Data/Fin/Lemmas.lean:1235), translated
+\ by hand, tactic by tactic (prover batch B); the Lean text is
+\ pow_zero_fin.lean beside this file, and README.md says how to run it.
+\ Each line ends with the Lean line it translates. ext applies Fin.ext;
+\ exact's term matches the values' equation up to unfolding Fin's power.
+theorem hand_fin_pow_zero
+  Nat implicit: n  n NeZero instance: i  n Fin explicit: a
+  a 0 HPow.hPow  1  =                    \ : a ^ 0 = 1
+:= by
+  by-ext                                 \ ext;
+  a Fin.val n Nat.powMod_zero by-exact   \ exact Nat.powMod_zero a.val n
+end hand_fin_pow_zero

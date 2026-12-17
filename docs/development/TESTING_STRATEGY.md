@@ -1142,6 +1142,18 @@ and records its SHA-256 in that manifest (`elab_records_sha256`).
 `test.fs` fails when a declaration the design lists is missing. The two
 slices are nearly equal (plan row 9.4.8v: one is to be retired).
 
+The prover-b slice (`tests/front/prover-b-slice`, prover batch B; 543
+declarations, from `prover-b-slice.roots`: the equation slice's roots and
+what ext, rw's side goals, cases on an `Iff` and split's lemmas need) is cut
+from the main checkout's `.claude/work/simp-e/init-eqns.ndjson` (Init with
+its equation layer) the same way, its data written with `ELAB_FORMAT=4.2`
+(the first with `ext` records); like the simp slice it is the re-export's
+copy, a fixed point. Its fixture `tests/front/tactics/prover-b/ext-prio.elab.ndjson`
+is that data without the simp, instance and congr records, with ext records
+added for the priority, guard and depth tests (funext and Eq.refl for
+functions; Prod.ext and Eq.symm for any type, keys `["star"]`), its header's
+counts and `records_sha256` written again.
+
 The indexed families' slice (`tests/front/vec-slice`, prover batch A) is no
 cut of Init: it is the export of `tests/reference/prover-vec.lean` (`Vec`, an
 indexed family of types, and `Tri`, whose index's type depends on another

@@ -1,0 +1,13 @@
+\ The wrong twin of iff_symm_cases.lf (prover batch B): the alternative
+\ is named mk, which is no constructor of Iff (its one constructor is
+\ intro). Expected: LeanForth refuses it with Lean's "Invalid alternative
+\ name `mk`: Expected `intro`"; exit 4. Lean refuses its twin,
+\ iff_symm_cases-wrong.lean, with the same message.
+theorem hand_iff_symm_wrong
+  Prop implicit: a  Prop implicit: b  a b ↔ explicit: h
+  b a ↔
+:= by
+  h by-cases-with
+  | mk mp mpr => mpr mp Iff.intro by-exact
+  by-end
+end hand_iff_symm_wrong

@@ -1,0 +1,12 @@
+\ The wrong twin of pow_zero_fin.lf (prover batch B): exact's term is
+\ Nat.powMod_zero for the exponent's base n and modulus a.val, swapped,
+\ which proves powMod n 0 a.val = 1 % a.val. Expected: LeanForth refuses
+\ it, error 96 ("Type mismatch"); exit 4. Lean refuses its twin,
+\ pow_zero_fin-wrong.lean, with the same message.
+theorem hand_fin_pow_zero_wrong
+  Nat implicit: n  n NeZero instance: i  n Fin explicit: a
+  a 0 HPow.hPow  1  =
+:= by
+  by-ext
+  n a Fin.val Nat.powMod_zero by-exact
+end hand_fin_pow_zero_wrong

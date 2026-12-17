@@ -617,6 +617,8 @@ internal fault of LeanForth, exit 5 (review N1 of 2026-11-18).
 | 660 | invalid | omega could not prove the goal: |
 | 482 | invalid | Failed to find a hypothesis with type |
 | 647 | invalid | Failed to rewrite using equation theorems for |
+| 670 | invalid | This extensionality tactic only applies to equalities, not |
+| 671 | invalid | No applicable extensionality theorem found for type |
 | 387 | invalid | Tactic `right` failed: target is not an inductive datatype |
 | 388 | invalid | Tactic `right` failed: right tactic works for inductive types with exactly 2 constructors |
 | 456 | invalid | Type mismatch: The rewritten hypothesis |
@@ -628,7 +630,7 @@ internal fault of LeanForth, exit 5 (review N1 of 2026-11-18).
 | 507 | invalid | Tactic `unfold` failed to unfold |
 | 508 | invalid | Tactic `unfold` failed: Local variable |
 
-What follows the first line of seventeen of these messages (the table gives the first line, as `src/author/errors.fs` holds it):
+What follows the first line of nineteen of these messages (the table gives the first line, as `src/author/errors.fs` holds it):
 
 - 122: Meta's synthInstance, the tactic library's: mkAppM's, mkAppOptM's and apply's instance binders, `by-decide`'s instance; the type indented and Lean's hint follow.
 - 250: the proposition indented, then "is false".
@@ -647,6 +649,8 @@ What follows the first line of seventeen of these messages (the table gives the 
 - 516: the name in backticks, then " is a declaration name to be unfolded", on the first line (`simp [<- f]` of a definition, `src/front/simp/args.fs`; simp family slice 2). Lean's hint after it (use `rw`, or `←` with an equation lemma) is not printed yet.
 - 517: the term indented, " has type" (after a space, as `mkTypeMismatchError` puts one after its header), its type indented, "but is expected to have type", the target indented (`by-simpa-using`, `src/front/tactics/simpa.fs`; simp family slice 3c).
 - 660: `by-omega`'s, when no hypothesis gives a usable constraint: Lean's "No usable constraints found" paragraph on the next line.
+- 670: the target indented (`by-ext`, `src/front/meta-tactic/ext.fs`, prover batch B).
+- 671: the type indented, a blank line, then Lean's note "Extensionality theorems can be registered by marking them with the `[ext]` attribute".
 
 Codes come in ranges (`src/author/errors.fs`): 1 to 73 the words, the
 runner, the stores and natural text read (FE1a); 74 to 79 elaboration and
@@ -676,7 +680,7 @@ would end the block before it; the first of FE2's command codes); 205 to
 `meta-tactic/rewrite.fs` and `tactics/rewrite.fs`: Lean's texts, the names they hold ending the
 message's own line, as in "Invalid alternative name `suc`: Expected
 `succ`"; 210 and 211 `by-case:`'s, `src/front/tactics/case.fs` and `meta-tactic/rename.fs`; 214
-kept); the rest of 100 on free. Codes 81 to
+kept); 670 and 671 `ext`'s (`src/front/meta-tactic/ext.fs`, prover batch B); the rest of 100 on free. Codes 81 to
 88 are the reading of
 tactic proofs (`src/front/tactic-syntax.fs`, plan FE1g-2): 82 names the
 word and the open block's (by-induction-with for an alternative, by-rw[
