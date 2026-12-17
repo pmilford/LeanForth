@@ -35,11 +35,26 @@ JOBS = int(os.environ.get("CONVERT_JOBS", "4"))
 # constant that is not protected, a mark such data does not hold (Lean's ResolveName.lean
 # resolveQualifiedName; docs/user/CONVERT.md). With format 4.5 (both held, converter batch 1e)
 # only zipIdx_eq_append_iff stops: at dot notation on l₁', bound by ∃ with no type written.
-NOT_YET_OLD = {"ofNat_max_zero": "a name that is no local and no constant (identifier max)",
+# The hand proofs of prover batch A (main, 2026-12-17) use forms the table has no row for yet
+# (cases, generalize .. at *, induction .. generalizing) or dot notation on (a :: as), whose
+# type the text does not show; USize's parents come only with format 4.5's subobject tags.
+NOT_YET_ROWS = {"length_cons": "dot notation on a term whose type the text does not show "
+                               "(Lean.Parser.Term.proj)",
+                "length_set": "an option (token generalizing)",
+                "pred_mul": "a form with no row (Lean.Parser.Tactic.cases)",
+                "sub_le_succ_sub": "a form with no row (Lean.Parser.Tactic.cases)",
+                "sub_one_mul": "a form with no row (Lean.Parser.Tactic.cases)",
+                "zero_pow_of_pos": "a form with no row (Lean.Parser.Tactic.cases)"}
+NOT_YET_OLD = {"le_iff_toBitVec32_le": "dot notation on a structure whose parents the data does "
+                                       "not give (identifier a.toBitVec32)",
+               **NOT_YET_ROWS,
+               "ofNat_max_zero": "a name that is no local and no constant (identifier max)",
                "zipidx_eq_append_iff": "a short name found through a namespace (protection unknown)",
                "findidx_lt_length": "a short name found through a namespace (protection unknown)"}
 NOT_YET_45 = {"zipidx_eq_append_iff": "dot notation on a local whose type the text does not show "
-                                      "(identifier l₁'.length)"}
+                                      "(identifier l₁'.length)",
+              "le_iff_toBitVec32_le": "a form with no row (Lean.Parser.Tactic.generalize)",
+              **NOT_YET_ROWS}
 NOT_YET = NOT_YET_OLD
 
 
