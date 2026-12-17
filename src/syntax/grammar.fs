@@ -325,8 +325,7 @@ create gr-fixed-names
   s" Lean.Parser.Command.openSimple" counted, s" Lean.Parser.Command.openScoped" counted,
   s" Lean.Parser.Command.in" counted,
   s" Lean.Parser.Command.openHiding" counted, s" Lean.Parser.Term.open" counted,
-  s" Lean.Parser.Tactic.open" counted, s" Lean.Parser.Command.universe" counted,
-  0 0 counted,
+  s" Lean.Parser.Tactic.open" counted, 0 0 counted,
 : gr-fixed@ ( n -- id ) cells grammar gr-fixed + @ ;
 : gr-fix ( k c-addr -- k outcome )
   count gr-intern ok-then? if over cells grammar gr-fixed + ! outcome-ok then ;
@@ -344,7 +343,7 @@ create gr-fixed-names
 21 fixed: sk-open   22 fixed: sk-namespace   23 fixed: sk-section   24 fixed: sk-end
 25 fixed: sk-open-simple   26 fixed: sk-open-scoped
   27 fixed: sk-in   28 fixed: sk-open-hiding   29 fixed: sk-term-open
-  30 fixed: sk-tactic-open   31 fixed: sk-universe
+  30 fixed: sk-tactic-open
 
 \ ---- Tokens and scopes: the lexer's table holds the tokens of no scope
 \ and those of the scopes opened.

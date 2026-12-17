@@ -192,7 +192,7 @@ begin-structure /cli-run
   2 cells +field opt-elab       \ the library's elaboration data (--elab-data), or 0 0
   field: opt-elab-fuel          \ elaboration steps of a declaration (--elab-fuel)
   field: opt-elab-fuel-given    \ true: --elab-fuel was given
-  2 cells +field opt-simp-hide  \ lemmas simp's default set leaves out (--simp-hide), or 0 0
+  2 cells +field opt-simp-hide  \ --simp-hide's file of lemmas left out, or 0 0
   2 cells +field opt-steps      \ the step log's file, or - (--steps), or 0 0
   field: run-steps-fid          \ the step log's file while it is written
   field: run-steps-bad          \ true: writing it (or an axiom's name) failed

@@ -138,8 +138,8 @@ reason = "converter 1d, review F5: a local typed with a dependent arrow takes ar
 [[fault]]
 id = "fconv-unwritable-output-full"
 file = "src/cli/leanforth-convert.fs"
-old = '''  cli-convert-sink dup ok? 0= if drop 2drop s" cannot write the text" cvl-malformed exit then'''
-new = '''  cli-convert-sink dup ok? 0= if nip nip s" cannot write the text" cvl-failed exit then'''
+old = '''  drop 2drop s" cannot write the text" cvl-malformed ;'''
+new = '''  nip nip s" cannot write the text" cvl-failed ;'''
 test = "$GFORTH tests/convert/library.fs"
 reason = "converter 1d, review L3: an -o FILE that cannot be written exits 4, not 3 (memory ran out)"
 
@@ -154,7 +154,7 @@ reason = "converter 1d, review L4: a row added once a context exists is missing 
 [[fault]]
 id = "fconv-before-first-dot"
 file = "src/lib/bytes.fs"
-old = '''  >r begin dup while 1- 2dup chars + c@ r@ = until then r> drop ;'''
-new = '''  >r 2dup r> byte-index nip ;'''
+old = '''  begin dup while 1- 2dup chars + c@ [char] . = until then ;'''
+new = '''  2dup [char] . byte-index nip ;'''
 test = "$GFORTH tests/lib/bytes.fs"
-reason = "converter 1d: byte-before-last cuts at the last char (a dotted name's parent), not the first"
+reason = "converter 1d: dotted-parent cuts at the last dot, not the first"

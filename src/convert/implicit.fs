@@ -73,7 +73,7 @@ end-structure
   0 cv-univs slab-at cvi cvi-own @ ['] cv-own-line pairs-each
   cv-rest-sorted ['] cv-own-line pairs-each ;
 \ The theorem's full name, held in cv-names while it is converted.
-: cv-full! ( c-addr u -- ) dup >r 0 cv-put-at drop cv-top r> cv-keep cv cv-full 2! ;
+: cv-full! ( c-addr u -- ) cv-kept cv cv-full 2! ;
 
 \ ---- The names kept: the texts of the identifiers that stopped the
 \ statement (for x.f, x).

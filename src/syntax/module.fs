@@ -151,8 +151,11 @@ create md-opens
 \ scope levelNames, which sortDeclLevelParams puts first).
 : md-univ+ ( ident -- ) md-name md-univ-texts slab-2push ?stop ;
 : md-universe ( cmd -- ) 1 stx-arg ['] md-univ+ md-args-each ;
+: md-universe-kind ( -- kind ) \ the command's kind, -2 when the grammar has none
+  s" Lean.Parser.Command.universe" gr-name 0= if -2 then ;
 create md-scopers  ' sk-open , ' md-open , ' sk-namespace , ' md-namespace ,
-  ' sk-section , ' md-section , ' sk-end , ' md-end , ' sk-universe , ' md-universe , 0 ,
+  ' sk-section , ' md-section , ' sk-end , ' md-end ,
+  ' md-universe-kind , ' md-universe , 0 ,
 \ Lean's withOpen and withOpenDecl: after `open X in` (the command
 \ Command.in, the term Term.open, the tactic Tactic.open) the rest is
 \ parsed with the scoped syntax of the namespaces X resolves to active,

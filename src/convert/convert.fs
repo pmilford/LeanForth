@@ -193,7 +193,7 @@ end-structure
   dup rn-absent = if drop false exit then dup rn-short = if cv-unprotected then
   rn-ambiguous = if c" a name with several meanings" cv-stop-here then
   c" a name too long" cv-stop-here ;
-: cv-kept ( c-addr u -- c-addr' u' ) dup >r 0 cv-put-at drop cv-top r> cv-keep ;
+: cv-kept ( c-addr u -- c-addr' u' ) tuck 0 cv-put-at drop cv-top swap cv-keep ;
 : cv-resolve ( t-addr t-u -- c-addr u true | false )
   cv cv-ns 2@ ['] cv-name-kind ['] cv-opens-each rn-resolve
   ?dup if cv-unresolved else cv-kept true then ;

@@ -87,8 +87,8 @@ reason = "converter 1b: any THROW taken for a refusal, a fault reported as a the
 [[fault]]
 id = "fconv-place-implicit"
 file = "src/cli/leanforth-convert.fs"
-old = '''    if cvl-heads? if 2drop true exit then rot 1+ -rot then cvl-next'''
-new = '''    if cvl-heads? if 2drop true exit then then rot 1+ -rot cvl-next'''
+old = '''    if dup cvl-domain 3 pick = if drop nip true exit then swap 1+ swap then cvl-next'''
+new = '''    if dup cvl-domain 3 pick = if drop nip true exit then then swap 1+ swap cvl-next'''
 test = "$GFORTH tests/convert/library.fs"
 reason = "converter 1b: dot notation's place counted over implicit binders too (addLValArg counts the explicit ones)"
 

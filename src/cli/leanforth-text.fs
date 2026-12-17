@@ -90,10 +90,11 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
   ." error: " ck-read-outcome dup outcome-text type ." : the --simp-hide file "
   cli-simp-hide-file type ."  names a declaration the elaboration data lacks, or"
   ."  could not be read; the LeanForth text was not checked" cr outcome>code cli-code! ;
+: cli-data-refused? ( -- flag ) \ the elaboration data or the --simp-hide file, reported
+  lfc-elab-failed? if cli-elab-error true exit then
+  lfc-hide-failed? dup if cli-hide-error then ;
 : cli-text-report ( -- )
-  lfc-elab-failed? if cli-elab-error exit then
-  lfc-hide-failed? if cli-hide-error exit then
-  cli-checks-only? if cli-checks-only exit then
+  cli-data-refused? if exit then cli-checks-only? if cli-checks-only exit then
   lfc-failed? if cli-text-error exit then lfc-refused? if cli-records-error exit then
   cli-fed-tally cli-fed-report cli-open-parts cli-steps-write ;
 : cli-text-load ( -- outcome )
