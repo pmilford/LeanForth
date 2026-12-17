@@ -44,3 +44,35 @@ old = '''  dup lf-simp-thm-erased? over sr-hidden? or if 2drop true exit then'''
 new = '''  dup lf-simp-thm-erased? if 2drop true exit then'''
 test = "$GFORTH tests/front/tactics/simp-5/test.fs"
 reason = "converter 1d: a lemma --simp-hide names still tried, so check proves T with T itself or a later lemma"
+
+[[fault]]
+id = "fconv-binder-name-ignored"
+file = "src/convert/implicit.fs"
+old = '''  cv-own slab-at tuck cvh-kind @ = if cvh-name 2@ compare 0= else drop 2drop false then ;'''
+new = '''  cv-own slab-at tuck cvh-kind @ = if drop 2drop true else drop 2drop false then ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1d, review F3 and H2: a text binder of the stored kind but another name must not fit there."
+
+[[fault]]
+id = "fconv-binders-two-places"
+file = "src/convert/implicit.fs"
+old = '''  1 > if c" binders Lean added that the text's own fit in two places" cv-stop-kept then'''
+new = '''  drop'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1d, review H2: the text's binders fitting the stored ones in two places leave Lean's unknown; the first must not be taken."
+
+[[fault]]
+id = "fconv-first-binder-only"
+file = "src/convert/implicit.fs"
+old = '''  over cvi cvi-m ! swap - 1+ 0 max 0 cvi cvi-count ! 0 ?do i cv-fit loop ;'''
+new = '''  1 cvi cvi-m ! swap - 1+ 0 max 0 cvi cvi-count ! 0 ?do i cv-fit loop ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1d, review H2: matching the text's first binder alone dropped a variable's instance binder (List.erase_cons_head)."
+
+[[fault]]
+id = "fconv-named-instance-dropped"
+file = "src/convert/implicit.fs"
+old = ''': cv-instance-binder? ( i -- flag ) cv-stored if 3 = nip nip else false then ;'''
+new = ''': cv-instance-binder? ( i -- flag ) cv-stored if 3 = swap 0= and nip else false then ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1d, review H2: a named instance variable after the last name kept is Lean's binder too."

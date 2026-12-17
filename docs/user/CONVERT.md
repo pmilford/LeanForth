@@ -108,9 +108,12 @@ The commands are read as Lean elaborates them (`src/convert/command.fs`):
   of the file's `variable`s is elaborated by Lean with that name bound (its
   `autoImplicit` retry), so the converter keeps the name and converts again,
   writing the binders of the library's stored statement before the text's
-  own: its universes (`universe u_1`), then each binder up to the text's first
-  (or, with none, up to the last name kept and the hidden instances after
-  it), each type as natural LeanForth (`u_1 Sort implicit: α`,
+  own: its universes (`universe u_1`), then each binder before the place
+  where the text's whole binder list fits the stored binders (each binder's
+  kind, and its name where the text gives one; a list that fits in two
+  places stops the theorem, for Lean's binders are not known), or, with no
+  binder written, up to the last name kept and the instance binders after
+  it, each type as natural LeanForth (`u_1 Sort implicit: α`,
   `' α Prop -> explicit: p`, `' α ' a ' b @ Eq`, every binder of a constant
   given with `@`). `theorem foo (h : a = b) : b = a` in a library that
   stores `∀ {α : Sort u_1} {a b : α}, a = b → b = a` becomes

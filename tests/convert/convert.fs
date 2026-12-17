@@ -64,6 +64,9 @@ binders: t α 1 a 1 h 0
 binders: Foo.w α 1 - 3 xs 1 - 3 k 0
 binders: v - 0 α 1
 binders: q end 1 h 0
+binders: e α 1 - 3 - 3 l 0
+binders: vx n 0 h 0
+binders: ni α 1 a 1 inst 3 h 0
 binders: many n0 1 n1 1 n2 1 n3 1 n4 1 n5 1 n6 1 n7 1 n8 1 n9 1 na 1 nb 1 nc 1 nd 1 ne 1 nf 1 ng 1
 : binder-text ( c-addr u k -- c-addr' u' true | false )
   >r binders name-table-find dup 0= if r> drop 0 false exit then name-entry-data r> swap texts-at
@@ -416,10 +419,25 @@ T{ s" namespace Foo theorem w : xs = xs := by exact k end Foo" why
    s" not converted: Foo.w: a name that is no local and no constant (identifier k) at 1:46" t= -> true }T
 T{ s" theorem t (h : a = a) : a = a := by exact h theorem u : a = a := by rfl" why
    s" not converted: u: a name that is no local and no constant (identifier a) at 1:56" t= -> true }T
-\ An anonymous instance binder is the first stored one of kind 3; a stored
-\ name LeanForth cannot write stops the theorem at the name kept.
+\ The text's whole binder list is matched against the stored binders
+\ (review H2): [List α] (l : Nat) fits only after both stored instances,
+\ so the variable's [inst✝1] is kept (matching the first instance alone
+\ dropped it); a binder of the kind but another name fits nowhere; [C]
+\ alone fits after either of Foo.w's two instances, and stops.
+T{ s" theorem e [List α] (l : Nat) : l = l := by rfl" conv
+   s" theorem e universe u T0 implicit: α T1 instance: inst✝1 ' α List instance: inst✝ Nat explicit: l l l = := by by-rfl end e" t= -> true }T
+T{ s" theorem t (g : a = a) : a = a := by exact g" why
+   s" not converted: t: a name that is no local and no constant (identifier a) at 1:15" t= -> true }T
 T{ s" namespace Foo theorem w [C] : xs = xs := by rfl end Foo" why
-   s" not converted: Foo.w: a name that is no local and no constant (identifier C) at 1:25" t= -> true }T
+   s" not converted: Foo.w: binders Lean added that the text's own fit in two places (identifier C) at 1:25" t= -> true }T
+\ No binder written: the instance after the last name kept is Lean's
+\ (included with its variables), named or not.
+T{ s" theorem ni : a = a := by rfl" conv
+   s" theorem ni universe u T0 implicit: α T1 implicit: a T2 instance: inst ' a ' a = := by by-rfl end ni" t= -> true }T
+\ A section variable, explicit, before the text's own explicit binder.
+T{ s" variable (n : Nat) theorem vx (h : n = n) : n = n := by exact h" conv
+   s" theorem vx universe u T0 explicit: n ' n ' n = explicit: h ' n ' n = := by ' h by-exact end vx" t= -> true }T
+\ A stored name LeanForth cannot write stops the theorem at the name kept.
 T{ s" theorem q (h : a = a) : a = a := by rfl" why
    s" not converted: q: a name LeanForth cannot write (identifier a) at 1:15" t= -> true }T
 \ x.f keeps x; at most 16 names are kept.

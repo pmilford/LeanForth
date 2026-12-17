@@ -127,16 +127,16 @@ reason = "converter 1c: the names one theorem kept taken for the next one's"
 [[fault]]
 id = "fconv-auto-kind-ignored"
 file = "src/convert/implicit.fs"
-old = '''  cv-stored drop cvi cvi-kind @ = 0= if 2drop false exit then'''
-new = '''  cv-stored drop drop'''
+old = '''  cv-own slab-at tuck cvh-kind @ = if cvh-name 2@ compare 0= else drop 2drop false then ;'''
+new = '''  cv-own slab-at nip cvh-name 2@ compare 0= ;'''
 test = "$GFORTH tests/convert/convert.fs"
-reason = "converter 1c: the text's first binder found among the stored ones by its name alone, whatever kind Lean gave it"
+reason = "converter 1c: the text's binders found among the stored ones by their names alone, whatever kind Lean gave it"
 
 [[fault]]
 id = "fconv-instances-after-lost"
 file = "src/convert/implicit.fs"
-old = '''  if cv-first-at else cv-last-named cv-instances-after then ;'''
-new = '''  if cv-first-at else cv-last-named then ;'''
+old = '''  if swap cv-offsets cv-one-place else cv-last-named cv-instances-after then ;'''
+new = '''  if swap cv-offsets cv-one-place else cv-last-named then ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1c: the hidden instance binders after the last name kept left out, a statement with fewer binders than Lean's"
 

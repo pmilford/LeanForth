@@ -7,11 +7,14 @@
 \ keeps it (cv-tries; for x.f, its first part x) and converts the theorem
 \ again. With names kept, the binders before the text's own are written
 \ from the library's stored type, which holds what Lean made of them, in
-\ its order, with its kinds, types and universes: the leading binders up
-\ to the one that is the text's first (its name and kind), or, when the
-\ text writes none, up to the last a kept name names and the hidden
-\ instance binders right after it. Each kept name must be among them,
-\ else the theorem stops at it as before. A hidden (hygienic) binder,
+\ its order, with its kinds, types and universes: the leading binders
+\ before the text's own, found where the text's whole binder list (each
+\ name's kind, and its name where the text gives one) fits the stored
+\ binders, which must be at one place only (review H2), or, when the text
+\ writes none, up to the last a kept name names and the instance binders
+\ right after it (Lean includes an instance variable whose variables are
+\ included). Each kept name must be among them, else the theorem stops at
+\ it as before. A hidden (hygienic) binder,
 \ Lean's anonymous [C α] of a variable or the type it gave a name it bound,
 \ is named inst✝ or x✝ and its place.
 \ The library answers through deferred words the command line sets
@@ -33,10 +36,14 @@ defer cv-binder ( c-addr u i -- n-addr n-u kind true | false )
 defer cv-binder-type ( c-addr u i base -- )
 defer cv-universe ( c-addr u i -- n-addr n-u true | false )
 
-begin-structure /cvi   \ the text's first binder; the locals the added ones start at
-  2 cells +field cvi-name   field: cvi-kind   field: cvi-base
+begin-structure /cvi   \ the locals the added ones start at; the text's binders' place
+  field: cvi-kind   field: cvi-base   field: cvi-m   field: cvi-p   field: cvi-count
 end-structure
 /cvi context-record: cvi
+begin-structure /cvh   \ a binder of the text: its name (empty: none) and kind
+  2 cells +field cvh-name   field: cvh-kind
+end-structure
+/cvh context-slab: cv-own
 
 \ ---- The theorem's universe names, a line each, once a name.
 2 cells context-slab: cv-univs
@@ -66,7 +73,7 @@ end-structure
 : cv-tries ( in decl xt -- in decl code ) \ again while a refusal keeps a name
   0 cv-autos slab-cut begin cv-once cv-again? while drop repeat nip ;
 
-\ ---- The stored type's binders: the text's first among them.
+\ ---- The stored type's binders: the text's own among them.
 texts-begin texts+ Lean.Parser.Term.explicitBinder Lean.Parser.Term.implicitBinder
 texts+ Lean.Parser.Term.strictImplicitBinder Lean.Parser.Term.instBinder
 texts-end constant cv-group-kinds   \ a binder group's kind, Lean's numbering
@@ -74,31 +81,49 @@ texts-begin texts+ explicit: implicit: strict-implicit: instance: texts-end
 constant cv-kind-words
 : cv-group-kind ( group -- kind ) ['] cv-kind? cv-group-kinds texts-index ;
 : cv-ident-text ( stx -- c-addr u ) dup cv-ident? if cv-text else drop 0 0 then ;
-: cv-group-name ( group -- c-addr u ) \ its first name; empty for none
-  dup cv-group-kind 3 = if 1 stx-get cv-opt cv-ident-text exit then
-  1 stx-get 0 stx-arg cv-binder-id cv-ident-text ;
-: cv-first ( sig -- flag ) \ the text's first binder, into cvi; false for none
-  0 stx-get dup cv-parts 0= if drop false exit then 0 stx-arg
-  dup cv-group-name cvi cvi-name 2! cv-group-kind cvi cvi-kind ! true ;
 : cv-stored ( i -- n-addr n-u kind true | false ) cv cv-full 2@ rot cv-binder ;
 : cv-binders# ( -- n ) 0 begin dup cv-stored while drop 2drop 1+ repeat ;
-: cv-first-here? ( i -- flag ) \ binder i (below cv-binders#) is the text's first
-  cv-stored drop cvi cvi-kind @ = 0= if 2drop false exit then
-  cvi cvi-name 2@ dup if compare 0= else 2drop 2drop true then ;
-\ No binders shown (the library lacks the theorem, or no binder is the
-\ text's first): the theorem stops at the first name kept, as before.
+\ The text's binders, a name each with its group's kind (an instance
+\ with no name: one, its name empty; a hole's name is empty too).
+: cv-head! ( c-addr u addr -- ) dup >r cvh-name 2! cvi cvi-kind @ r> cvh-kind ! ;
+: cv-head+ ( c-addr u -- ) 1 cv-own slab-claim cv-room cv-own slab-at cv-head! ;
+: cv-name-head ( name -- ) cv-binder-id cv-ident-text cv-head+ ;
+: cv-unnamed? ( names -- flag ) cvi cvi-kind @ 3 = swap cv-absent? and ;
+: cv-group-heads ( group -- )
+  dup cv-group-kind cvi cvi-kind ! 1 stx-get
+  dup cv-unnamed? if drop 0 0 cv-head+ else ['] cv-name-head cv-each then ;
+: cv-heads-of ( sig -- m )
+  cv-own slab-clear 0 stx-get ['] cv-group-heads cv-each cv-own slab-count ;
+\ Stored binder p+j is the text's binder j: the same kind and name (both
+\ empty for a hygienic one).
+: cv-same-binder? ( n-addr n-u kind j -- flag )
+  cv-own slab-at tuck cvh-kind @ = if cvh-name 2@ compare 0= else drop 2drop false then ;
+: cv-fits-at? ( p j -- flag ) dup >r + cv-stored if r> cv-same-binder? else r> drop false then ;
+: cv-fits? ( p -- flag )
+  cvi cvi-m @ 0 ?do dup i cv-fits-at? 0= if drop false unloop exit then loop drop true ;
+: cv-fit ( p -- ) \ counted, the first kept
+  dup cv-fits? 0= if drop exit then cvi cvi-count @ 0= if dup cvi cvi-p ! then
+  drop 1 cvi cvi-count +! ;
+: cv-offsets ( m n -- ) \ every place the m binders fit among the n stored
+  over cvi cvi-m ! swap - 1+ 0 max 0 cvi cvi-count ! 0 ?do i cv-fit loop ;
+\ No binders shown (the library lacks the theorem, or the text's fit
+\ nowhere): the theorem stops at the first name kept, as before; they fit
+\ in two places: it stops there too, for Lean's are not known.
 : cv-stop-kept ( why -- ) 0 cv-autos slab-at @ swap cv-stop ; \ at the first name kept
 : cv-unshown ( -- ) cv-unknown cv-stop-kept ;
-: cv-first-at ( n -- p ) 0 ?do i cv-first-here? if i unloop exit then loop cv-unshown 0 ;
+: cv-one-place ( -- p )
+  cvi cvi-count @ dup 0= if cv-unshown then
+  1 > if c" binders Lean added that the text's own fit in two places" cv-stop-kept then
+  cvi cvi-p @ ;
 \ With no binder written: up to the last a kept name names, and the
-\ hidden instance binders right after it.
+\ instance binders right after it, named or not.
 : cv-named? ( i -- flag ) cv-stored 2drop cv-kept? ; \ i below cv-binders#
 : cv-last-named ( n -- p ) 0 swap 0 ?do i cv-named? if drop i 1+ then loop ;
-: cv-hidden-instance? ( i -- flag ) cv-stored if 3 = swap 0= and nip else false then ;
-: cv-instances-after ( p -- p' ) begin dup cv-hidden-instance? while 1+ repeat ;
+: cv-instance-binder? ( i -- flag ) cv-stored if 3 = nip nip else false then ;
+: cv-instances-after ( p -- p' ) begin dup cv-instance-binder? while 1+ repeat ;
 : cv-added# ( sig -- p ) \ the binders Lean added before the text's
-  cv-binders# dup 0= if cv-unshown then swap cv-first
-  if cv-first-at else cv-last-named cv-instances-after then ;
+  cv-binders# dup 0= if cv-unshown then swap cv-heads-of ?dup
+  if swap cv-offsets cv-one-place else cv-last-named cv-instances-after then ;
 \ ---- Writing them: universes, then a line a binder, each a local.
 : cv-writable ( c-addr u -- c-addr u ) 2dup cv-name-why ?dup if cv-stop-kept then ;
 : cv-stored-universes ( -- )
