@@ -34,6 +34,11 @@ T{ s-or s" ' h by-cases-with | inl hp => ' Or.inr ' hp $ by-exact by-end" tactic
 T{ s" Nat explicit: a 0 a 1 + = explicit: h False" s" ' h by-cases-with | refl => by-rfl by-end"
    tactic-ran -> 645 }T
 T{ s" Nat Nat → explicit: f True" s" ' f by-cases" tactic-ran -> 646 }T
+\ An alternative not needed stops there (tal-logged throws): its block
+\ never runs, as Lean's applyAltStx returns at unusedAlt; 645, not the
+\ "no goals" (90) its steps would give (review of prover batch A, 6).
+T{ s" Nat explicit: a 0 a 1 + = explicit: h False" s" ' h by-cases-with | refl => by-rfl by-rfl by-end"
+   tactic-ran -> 645 }T
 T{ s" Nat Nat → explicit: f Nat explicit: a Nat explicit: b a f b f = explicit: h True"
    s" ' h by-cases by-trivial" tactic-ran -> 644 }T
 T{ s" Nat explicit: a True" s" a 1 + by-cases by-trivial by-trivial" tactic-ran -> 99 }T

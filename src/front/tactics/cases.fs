@@ -28,8 +28,9 @@
 \ setMotiveArg -> lf-elim-set-motive-n; MVarId.assign -> lf-mvar-assign;
 \ evalAlts -> lf-eval-alts, lf-alt-run, lf-alts-missing.
 \ Not supported yet (99): a target that is no free variable (Lean
-\ generalizes it), cases h : e, cases .. using, a pre-tactic, and what
-\ the library refuses (acyclic equations, a complex motive argument).
+\ generalizes it), cases h : e, cases .. using, a pre-tactic; (93, the
+\ library's lf-unported through lf-tac-must) what the library refuses
+\ (acyclic equations, a complex motive argument).
 \ Untrusted: only the kernel's check of the finished term decides.
 \ State: tce-frames (a frame per step running, meta-must.fs's
 \ lf-with-record), in the checker context (ADR 0009).

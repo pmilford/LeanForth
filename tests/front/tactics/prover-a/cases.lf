@@ -97,3 +97,17 @@ theorem cs_zero
 := by
   ' h by-cases
 end cs_zero
+\ An equation whose sides are no constructor applications until whnf
+\ (unifyEq?'s injection: id (Nat.succ a) reduced, the reduced equation
+\ asserted, then its constructors injected; review of prover batch A,
+\ finding 1).
+\ Lean: theorem s_red (a b : Nat) (h : id (Nat.succ a) = Nat.succ b) : a = b := by
+\         cases h
+\         rfl
+theorem s_red
+  Nat explicit: a  Nat explicit: b  a Nat.succ id b Nat.succ = explicit: h
+  a b =
+:= by
+  ' h by-cases
+  by-rfl
+end s_red

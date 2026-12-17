@@ -311,7 +311,7 @@ defer lf-elab-default-instances ( class -- addr n outcome )
 \ ---- The pending list and its window.
 : ep-count ( -- n ) ep-pending slab-count ;
 : lf-elab-pending# ( -- n ) ep-count ep ep-base @ - ;
-: ep-window-at ( k -- addr ) ep ep-base @ + ep-pending slab-at ;
+: ep-window-at ( k -- addr ) ep ep-base @ ep-pending slab-from ;
 : lf-elab-window{ ( -- saved ) ep ep-base @ ep-count ep ep-base ! ;
 : }lf-elab-window ( saved -- ) ep ep-base ! ;
 : ep-window-cut ( -- ) ep ep-base @ ep-pending slab-cut ;

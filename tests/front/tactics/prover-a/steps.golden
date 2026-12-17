@@ -40,6 +40,9 @@
 {"goal_before":"case refl\na : Nat\n⊢ a = a","goals_after":[],"parent":0,"source":"90:3","step":2,"tactic":"rfl","word":"by-rfl"}
 {"tactic_steps":{"axioms":[],"cut":false,"declaration":"cs_zero","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":1}}
 {"goal_before":"a : Nat\nh : 0 = a + 1\n⊢ False","goals_after":[],"parent":0,"source":"98:7","step":1,"tactic":"cases","word":"by-cases"}
+{"tactic_steps":{"axioms":["propext"],"cut":false,"declaration":"s_red","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
+{"goal_before":"a b : Nat\nh : @id Nat (Nat.succ a) = Nat.succ b\n⊢ a = b","goals_after":["case refl\na : Nat\n⊢ a = a"],"parent":0,"source":"111:7","step":1,"tactic":"cases","word":"by-cases"}
+{"goal_before":"case refl\na : Nat\n⊢ a = a","goals_after":[],"parent":0,"source":"112:3","step":2,"tactic":"rfl","word":"by-rfl"}
 {"tactic_steps":{"axioms":[],"cut":false,"declaration":"ge_all","format":"leanforth-tactic-steps","format_version":1,"open_parts":0,"steps":2}}
 {"goal_before":"a : Nat\nh : a = 32\n⊢ 32 = a","goals_after":["a x : Nat\nh : a = x\n⊢ x = a"],"parent":0,"source":"10:6","step":1,"tactic":"generalize","word":"by-generalize:"}
 {"goal_before":"a x : Nat\nh : a = x\n⊢ x = a","goals_after":[],"parent":0,"source":"11:19","step":2,"tactic":"exact","word":"by-exact"}

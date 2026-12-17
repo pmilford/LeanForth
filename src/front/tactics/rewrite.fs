@@ -133,10 +133,9 @@ end-structure
 : trw-decl? ( node -- d true | false )
   dup syn-kind@ syn-k-const <> if drop false exit then
   syn-a@ lfa-decl-name lf-menv-find? ;
-: trw-copy ( a n -- run ) 0 swap 0 ?do over i cells + @ lf-run+ loop nip ;
 : trw-eqns ( k -- run d true | false )
   trw-node trw-decl? 0= if false exit then
-  dup lf-eqns-get ?dup 0= if 2drop false exit then trw-copy swap true ;
+  dup lf-eqns-get ?dup 0= if 2drop false exit then lf-run-cells swap true ;
 \ mkCIdentFrom: the theorem's constant as the text names it, at the rule.
 : trw-decl-of ( name -- i )
   dup lfa-decl-find if nip exit then lfa-library-new? lf-found ;

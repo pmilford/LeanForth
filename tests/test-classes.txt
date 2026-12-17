@@ -77,6 +77,7 @@ test-front-defeq-stuck             unit    tests/front/defeq-stuck.fs: getStuckM
 test-front-binder-hint             unit    tests/front/binder-hint.fs: binderNameHint resolved (simp's and rw's results)
 test-front-ac-lt                   unit    tests/front/ac-lt.fs: ACLt, simp's term order for perm theorems
 test-front-lit-values              unit    tests/front/lit-values.fs: the numerals library's literal values (getNatValue? and the fixed-width table)
+test-front-goal-injection          unit    tests/front/goal-injection.fs: injectionCore of a constructor with a proof field (Vector.mk: one new equation)
 test-front-simp-fixed              unit    tests/front/tactics/simp-procs/fixed.fs: the fixed-width integer and Int simprocs, lf-mk-decide-proof
 test-coverage                      unit    tests/support/test_coverage.py, tests/scripts/test_coverage_debt.py (make cover, cover-debt), test_cover_changed.py (cover-changed)
 test-mutants                       unit

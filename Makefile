@@ -1273,6 +1273,14 @@ test-front-lit-values:
 .PHONY: test-front-lit-values
 test: test-front-lit-values
 
+# The goal equations library's injection of a constructor with a proof field
+# (src/front/meta-tactic/injection.fs; tests/front/goal-injection.fs, Vector.mk
+# of the simp slice; the fix round of prover batch A).
+test-front-goal-injection:
+	$(RUN) $(GFORTH) tests/front/goal-injection.fs
+.PHONY: test-front-goal-injection
+test: test-front-goal-injection
+
 # The fixed-width integer and Int simprocs (src/front/simp/simprocs/fixed.fs, int.fs;
 # tests/front/tactics/simp-procs/fixed.fs; simp batch 3, task A2).
 test-front-simp-fixed:

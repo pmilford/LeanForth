@@ -16,7 +16,7 @@ D = "tests/front/tactics/prover-a/"
 ENV = tactic_check.Env("tests/front/patterns-slice.ndjson",
                        "tests/front/patterns-slice.elab.ndjson", "patterns-dump")
 FILES = [(D + "cases.lf", ["cs_or", "cs_or_plain", "cs_nat", "cs_eq", "cs_le", "cs_list",
-                           "cs_succ=propext", "cs_zero"]),
+                           "cs_succ=propext", "cs_zero", "s_red=propext"]),
          (D + "more.lf", ["ge_all", "pa_two", "pa_then"]),
          (D + "gen.lf", ["gi_with", "gi_plain"])]
 

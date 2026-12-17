@@ -9,7 +9,7 @@
 \                                     word followed by lf-must
 \   lf-made! ( flag -- )              a term store's false thrown as full
 \   lf-unported ( -- )                a case not ported yet thrown
-\                                     unsupported (99 at a tactic)
+\                                     unsupported (93 at a tactic)
 \   lf-reject ( -- )                  a Lean error (throwError,
 \                                     throwAppBuilderException) thrown
 \                                     rejected
@@ -18,6 +18,8 @@
 \                                     that run, then x (a frame's list)
 \   lf-run1 ( x -- run )              the run of x alone
 \   lf-run2 ( x y -- run )            the run of x then y
+\   lf-run-cells ( a n -- run )       the run of the n cells from a, in
+\                                     order (a table's entries)
 \   lf-frame-open ( x cont xt frames -- x frames xt )  a visit of a
 \                                     pass on lib/frame.fs opened
 \                                     (frame-open) once frame-admit-max
@@ -56,6 +58,8 @@
 \                                     configuration in force (meta-config.fs's
 \                                     lf-with-approx); apply's and rfl's test
 \   lf-instantiate! ( e -- e' )       instantiateMVars
+\   lf-instantiate-run ( run -- run' )  each term of a run instantiated,
+\                                     a new run (es.mapM instantiateMVars)
 \   lf-meta-equal-inst? ( old new -- new' flag )  replaceTargetDefEq's and
 \                                     replaceLocalDeclDefEq's no-change test
 \                                     (Replace.lean:49-56, 116-123):
@@ -221,6 +225,7 @@ end-structure
 : lf-run+! ( x addr -- ) tuck @ swap lf-run+ swap ! ;
 : lf-run1 ( x -- run ) run-one lf-must ;
 : lf-run2 ( x y -- run ) >r lf-run1 r> lf-run+ ;
+: lf-run-cells ( a n -- run ) 0 swap 0 ?do over i cells + @ lf-run+ loop nip ;
 : lf-frame-open ( x cont xt frames -- x frames xt )
   dup frame-admit-max lf-must -rot frame-open ;
 \ A failure's outcome, any other code thrown on.
@@ -259,6 +264,9 @@ end-structure
 : lf-defeq-approx! ( t s -- flag )
   ['] lf-meta-defeq-guarded lf-with-approx outcome-sane lf-must ;
 : lf-instantiate! ( e -- e' ) lf-instantiate-mvars lf-must ;
+: lfm-inst+ ( acc run i -- acc' run )
+  over swap run@ lf-instantiate! rot swap lf-run+ swap ;
+: lf-instantiate-run ( run -- run' ) 0 swap dup run-count 0 ?do i lfm-inst+ loop drop ;
 \ Expr.equal as stored, else both instantiated (Replace.lean:49-56, 116-123).
 : lf-meta-equal-inst? ( old new -- new' flag )
   2dup lf-meta-equal? lf-must if nip true exit then

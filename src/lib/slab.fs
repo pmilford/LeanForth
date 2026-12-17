@@ -71,7 +71,8 @@
 \   todo slab-free                              \ prints: Nat8 7 0 0 -1
 \
 \ Interface: /slab slab-init slab-free slab-live? slab-valid? slab-count slab-since
-\ slab-capacity slab-limit slab-unit slab-at slab-base slab-data slab-top slab-room
+\ slab-capacity slab-limit slab-unit slab-at slab-from slab-base slab-data slab-top
+\ slab-room
 \ slab-reserve slab-hold slab-claim slab-claim-one slab-commit slab-cut slab-remove
 \ slab-bad-cut slab-trim slab-zeroed slab-cell-put slab-cell-put-with
 \ slab-clear slabs-clear slab-bytes slab-used-bytes slab-limit-max slab-offset
@@ -166,6 +167,9 @@ lf-lib set-current
   dup slab-live? if slab-count index? else 2drop false then ;
 \ Unchecked: the address of unit i, and of the first free unit.
 : slab-at ( i slab -- addr ) tuck slab-unit * swap slab-block @ + ;
+\ Unchecked: unit i of the window that starts at unit k (a scope's units
+\ from a count kept as it opened, as slab-since counts them).
+: slab-from ( i k slab -- addr ) >r + r> slab-at ;
 \ Unit 0's address, for callers that step through units themselves.
 : slab-base ( slab -- addr ) slab-block @ ;
 \ The units in use: unit 0's address and the count (a block that moves when
@@ -398,10 +402,12 @@ lf-lib set-current
   else nip swap /slab-mark erase then ;
 lf-lib-private set-current
 
-\ Checks of a mark against a slab.
+\ Checks of a mark against a slab: made by it, the slab live, and of its
+\ generation.
+: slab-mark-of? ( mark slab -- flag ) swap slab-mark-slab @ = ;
+: slab-mark-epoch? ( mark slab -- flag ) slab-generation swap slab-mark-epoch @ = ;
 : slab-mark-this? ( mark slab -- flag )
-  2dup swap slab-mark-slab @ = >r dup slab-live? >r
-  slab-generation swap slab-mark-epoch @ = r> r> and and ;
+  2dup slab-mark-of? over slab-live? and if slab-mark-epoch? else 2drop false then ;
 \ Its entry is on the stack and the count marked is not above the count.
 : slab-mark-held? ( mark slab -- flag )
   2dup swap slab-mark-entry @ swap slab-depth @ index? >r

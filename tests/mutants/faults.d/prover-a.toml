@@ -14,8 +14,8 @@ reason = "unifyEq?'s substEq of two free variables substitutes the older one (aD
 [[fault]]
 id = "prover-a-offset-sides"
 file = "src/front/meta-tactic/unify-eq.fs"
-old = '''  2 pick over 2dup < if 2drop mue-lt exit then = if drop swap exit then'''
-new = '''  2 pick over 2dup > if 2drop mue-lt exit then = if drop swap exit then'''
+old = ''': mue-xyk ( xa ka xb kb -- x y k ) 2 pick over min mue-raise swap >r mue-raise r> swap ;'''
+new = ''': mue-xyk ( xa ka xb kb -- x y k ) 2 pick over max mue-raise swap >r mue-raise r> swap ;'''
 test = "$GFORTH tests/front/tactics/prover-a/test.fs"
 reason = "injectionOffset?: the larger offset's side gets the difference added (a + 1 = b + 3 must give a = b + 2)"
 
@@ -143,7 +143,7 @@ reason = "generalizeVars: the set reverted in the order taken (h before m), not 
 [[fault]]
 id = "pa2-forbidden-type-skipped"
 file = "src/front/meta-tactic/generalize-vars.fs"
-old = '''  lf-infer! lf-instantiate! ['] mgv-names? mgv-sweep outcome-ok ;'''
+old = '''  dup lf-meta-fvar? if drop outcome-ok exit then lf-infer! mgv-collect outcome-ok ;'''
 new = '''  drop outcome-ok ;'''
 test = "$GFORTH tests/front/tactic-lib.fs"
 reason = "mkGeneralizationForbiddenSet: a target that is no free variable adds the locals of its type (Eq.refl m: m)"
@@ -151,8 +151,8 @@ reason = "mkGeneralizationForbiddenSet: a target that is no free variable adds t
 [[fault]]
 id = "pa2-forbidden-transitive"
 file = "src/front/meta-tactic/generalize-vars.fs"
-old = '''  dup mgv+ ['] mgv-decl-names? mgv-sweep outcome-ok ;'''
-new = '''  dup mgv+ ['] mgv-decl-names? mgv-sweep mgv mgv-set @ [: ['] mgv-decl-names? mgv-sweep outcome-ok ;] run-each ;'''
+old = '''  dup mgv+ dup lf-fvar-type mgv-collect mgv-value outcome-ok ;'''
+new = '''  dup mgv+ dup lf-fvar-type mgv-collect mgv-value mgv mgv-set @ [: dup lf-fvar-type mgv-collect mgv-value outcome-ok ;] run-each ;'''
 test = "$GFORTH tests/front/tactic-lib.fs"
 reason = "mkGeneralizationForbiddenSet: the locals a target's declaration names visited in turn (hc's c, then m), where Lean's loop skips them"
 
@@ -187,3 +187,52 @@ old = '''  mue-elim-offset? 0= if false exit then'''
 new = '''  true 0= if false exit then'''
 test = "$GFORTH tests/front/tactic-lib.fs"
 reason = "injectionOffset?: Nat.Internal.elimOffset used in an environment that lacks it, where Lean takes the constructors' way (the s2 slice)"
+
+# The fix round of prover batch A (review 2026-12-16).
+[[fault]]
+id = "paf-reduced-either-side"
+file = "src/front/meta-tactic/unify-eq.fs"
+old = '''  mue-a@ lf-whnf! mue-b@ lf-whnf! over mue-a@ lf-eqv! over mue-b@ lf-eqv! and'''
+new = '''  mue-a@ lf-whnf! mue-b@ lf-whnf! over mue-a@ lf-eqv! over mue-b@ lf-eqv! or'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/prover-a/check.py"
+reason = "unifyEq?'s injection: the sides whnf'd go on when either changed (Lean's a' != a || b' != b): id (succ a) = succ b (s_red), else 644"
+
+[[fault]]
+id = "paf-prop-fields-counted"
+file = "src/front/meta-tactic/injection.fs"
+old = ''': mij-prop ( fvar -- ) lf-fvar-type lf-is-prop! 1 and mij mij-props +! ;'''
+new = ''': mij-prop ( fvar -- ) drop 0 mij mij-props +! ;'''
+test = "$GFORTH tests/front/goal-injection.fs"
+reason = "injectionCore's n: numFields less getCtorNumPropFields, noConfusion giving no equation for a proof field (Vector.mk: 1, not 2)"
+
+[[fault]]
+id = "paf-forbidden-may-dependency"
+file = "src/front/meta-tactic/generalize-vars.fs"
+old = ''': mgv-names? ( e fvar -- e flag ) over swap lf-term-has? lf-must ;'''
+new = ''': mgv-names? ( e fvar -- e flag ) over swap lf-depends-on? lf-must ;'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "mkGeneralizationForbiddenSet's collectFVars is syntactic: a local in an open metavariable's context is not forbidden (dependsOn's may dependency is not Lean's here)"
+
+[[fault]]
+id = "paf-forbidden-let-value"
+file = "src/front/meta-tactic/generalize-vars.fs"
+old = ''': mgv-value ( fvar -- ) dup lf-fvar-let? if lf-fvar-value mgv-collect else drop then ;'''
+new = ''': mgv-value ( fvar -- ) drop ;'''
+test = "$GFORTH tests/front/tactic-lib.fs"
+reason = "mkGeneralizationForbiddenSet's visit collects a let target's value too (LocalDecl.value?: c := m forbids m)"
+
+[[fault]]
+id = "paf-slab-from-base"
+file = "src/lib/slab.fs"
+old = ''': slab-from ( i k slab -- addr ) >r + r> slab-at ;'''
+new = ''': slab-from ( i k slab -- addr ) >r drop r> slab-at ;'''
+test = "$GFORTH tests/lib/slab.fs"
+reason = "slab-from: unit i of the window from unit k is unit k + i (generalizeTargetsEq's variables, the elaborator's pending window, simp_all's entries)"
+
+[[fault]]
+id = "paf-raise-zero"
+file = "src/front/meta-tactic/unify-eq.fs"
+old = ''': mue-raise ( x k m -- x' m ) dup >r - ?dup if mue-plus then r> ;'''
+new = ''': mue-raise ( x k m -- x' m ) dup >r - mue-plus r> ;'''
+test = "GFORTH=$GFORTH python3 tests/front/tactics/prover-a/check.py"
+reason = "injectionOffset?: the side of the smaller offset is kept as it is, no + 0 (Lean's mkAdd only of a positive difference: cs_succ's a = b)"

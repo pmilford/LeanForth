@@ -34,6 +34,9 @@ theorem cs_succ (a b : Nat) (h : a + 1 = b + 1) : a = b := by
   rfl
 theorem cs_zero (a : Nat) (h : 0 = a + 1) : False := by
   cases h
+theorem s_red (a b : Nat) (h : id (Nat.succ a) = Nat.succ b) : a = b := by
+  cases h
+  rfl
 theorem ge_all (a : Nat) (h : a = 32) : 32 = a := by
   generalize 32 = x at *
   exact Eq.symm h
@@ -74,6 +77,6 @@ def dump (n : Name) : MetaM Unit := do
   IO.println s!"{n} value {← sx i.value}"
 
 #eval do
-  for n in [``cs_or, ``cs_or_plain, ``cs_nat, ``cs_eq, ``cs_le, ``cs_list, ``cs_succ, ``cs_zero,
+  for n in [``cs_or, ``cs_or_plain, ``cs_nat, ``cs_eq, ``cs_le, ``cs_list, ``cs_succ, ``cs_zero, ``s_red,
             ``ge_all, ``pa_two, ``pa_then, ``gi_with, ``gi_plain] do
     dump n

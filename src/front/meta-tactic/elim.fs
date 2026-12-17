@@ -41,8 +41,6 @@
 \       and each implicit target assigned by the end (else Lean's "Failed
 \       to infer implicit target": 99), the targets instantiated, a run in
 \       binder order
-\   lf-instantiate-run ( run -- run' )  each term of a run instantiated
-\       (targets.mapM instantiateMVars)
 \   lf-elim-decl ( info -- d ), lf-elim-alts# ( info -- n ),
 \   lf-elim-alt-name lf-elim-alt-pos lf-elim-alt-fields ( info k -- x )
 \       alternative k's name, binder position and number of fields (ElimAltInfo)
@@ -288,9 +286,6 @@ end-structure
 : mit-check ( -- )
   mit mit-taken @ 0= if lf-tac-unported then
   mit mit-mvars @ ['] lf-goal-unassigned? run-any? if lf-tac-unported then ;
-: mit-inst+ ( acc run i -- acc' run )
-  over swap run@ lf-instantiate! rot swap lf-run+ swap ;
-: lf-instantiate-run ( run -- run' ) 0 swap dup run-count 0 ?do i mit-inst+ loop drop ;
 : mit-instantiated ( -- targets ) mit mit-out @ lf-instantiate-run ;
 : mit-run ( -- targets )
   mit-info@ lf-elim-decl lf-meta-const-fresh lf-must lf-infer! mit mit-type !

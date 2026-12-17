@@ -37,6 +37,10 @@ T{ 1 s1 slab-claim s1 slab-count -> -1 outcome-full 10 }T
 T{ 0 s1 slab-room -1 s1 slab-room -1 s1 slab-claim -> outcome-ok outcome-invalid -1 outcome-invalid }T
 T{ 0 s1 slab-valid? 9 s1 slab-valid? 10 s1 slab-valid? -1 s1 slab-valid? -> true true false false }T
 T{ 1 s1 slab-at 0 s1 slab-at - s1 slab-top 10 s1 slab-at = -> 1 cells true }T
+\ slab-from (prover batch A's fix round): unit i of the window from unit
+\ k is unit k + i; unit 0 of the window from the count is slab-top.
+T{ 2 3 s1 slab-from 5 s1 slab-at = 0 10 s1 slab-from s1 slab-top =
+   0 0 s1 ' slab-from rs-checked s1 slab-base = -> true true true }T
 \ slab-claim-one (review tb2-batch3b 3): the claimed unit's address, each
 \ claim the next unit; at the limit -1 and full, nothing claimed; a slab
 \ not live -1 and invalid.

@@ -10,7 +10,7 @@
 \       generalizeTargetsEq, in goal's context (checkNotAssigned first):
 \       mtype, the motive's type, opened by forallTelescopeReducing
 \       (telescope.fs's lf-forall-open), one new variable per target
-\       (targets a run; more or fewer binders: not supported yet); per
+\       (targets a run; more or fewer binders: not supported yet, 93); per
 \       target t and variable x an equation named h, t = x with proof
 \       Eq.refl t when their types are defeq, else HEq t x with HEq.refl
 \       t (mkEqAndProof); goal' a new synthetic opaque goal with goal's
@@ -37,7 +37,7 @@
 \       equation" and the type. substEq is observing? (substCore with
 \       tryToSkip, subst.fs's lf-goal-subst-core?), else, the sides
 \       defeq, h cleared, else Lean's acyclic, not ported: not supported
-\       yet (99)
+\       yet (93 at a tactic, lf-unported)
 \   lf-goal-unify-eqs ( goal n -- goal' true | false )  unifyEqs?: n
 \       times intro1, then unifyEq? of the new hypothesis, each new
 \       equation counted in; false when an equation solved the goal
@@ -96,8 +96,8 @@ end-structure
 : mug ( -- frame ) mug-frames slab-last ;
 : mug-n ( -- n ) mug mug-targets @ run-count ;
 : mug-x+ ( fvar -- ) mug-xs slab-push lf-must ;
-: mug-at ( k -- addr ) mug mug-base @ + mug-xs slab-at ;
-: mug-new# ( -- n ) mug-xs slab-count mug mug-base @ - ;
+: mug-at ( k -- addr ) mug mug-base @ mug-xs slab-from ;
+: mug-new# ( -- n ) mug mug-base @ mug-xs slab-since ;
 \ mkEqAndProof: Eq when the two types are defeq, else HEq.
 : mug-eq ( lhs rhs -- type refl )
   over lf-infer! over lf-infer! lf-defeq!
@@ -172,10 +172,9 @@ end-structure
   mue-a@ mue-offset? 0= if false exit then
   mue-b@ mue-offset? 0= if 2drop false exit then true ;
 : mue-plus ( x d -- x' ) lf-meta-nat-lit lf-must lf-meta-nat-add lf-must ;   \ mkAdd x d
-: mue-lt ( xa ka xb kb -- x y k ) 2 pick - mue-plus swap ;
-: mue-xyk ( xa ka xb kb -- x y k )
-  2 pick over 2dup < if 2drop mue-lt exit then = if drop swap exit then
-  2swap 2 pick - mue-plus -rot ;
+\ mkAdd x (k - m) unless k = m; Lean's smaller offset m kept.
+: mue-raise ( x k m -- x' m ) dup >r - ?dup if mue-plus then r> ;
+: mue-xyk ( xa ka xb kb -- x y k ) 2 pick over min mue-raise swap >r mue-raise r> swap ;
 : mue-arrow ( x y -- pi )   \ mkArrow (mkEq x y) target
   lf-mk-eq mue-goal@ lf-goal-type lf-term-pi lf-made! s" x" lfa-intern lf-binder-named ;
 : mue-elim-head ( -- f )

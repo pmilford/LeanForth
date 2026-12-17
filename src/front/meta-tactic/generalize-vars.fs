@@ -8,10 +8,12 @@
 \   lf-forbidden-set ( targets -- fvars )  mkGeneralizationForbiddenSet
 \       (GeneralizeVars.lean:18-49) from the empty set: for each target
 \       that is no free variable, the locals the type of it
-\       (instantiated) names; then each free-variable target in order
-\       that is not in the set yet, with the locals its declaration names
-\       (its type, and its value when it is a let that is no have:
-\       LocalDecl.value?). As Lean's loop, a local added for a target's
+\       (instantiated) names, syntactically (collectFVars: a local in an
+\       open metavariable's context is not named); then each
+\       free-variable target in order that is not in the set yet, with
+\       the locals its declaration names the same way (its type, and its
+\       value when it is a let that is no have: LocalDecl.value?, each
+\       instantiated). As Lean's loop, a local added for a target's
 \       declaration is not visited in turn (visit adds it to the set and
 \       to todo, and loop skips a member): the set holds the targets'
 \       direct dependencies only.
@@ -26,9 +28,9 @@
 \       context that fvars holds, in the context's order (a free variable
 \       not in the context, which Lean sorts first, is left out: no
 \       caller has one).
-\ Lean call list: collectFVars of a type -> lf-depends-on? of each local
-\ (mvars.fs, Lean's dependsOn, which instantiates as it goes);
-\ collectFVars of a declaration, findLocalDeclDependsOn ->
+\ Lean call list: instantiateMVars -> lf-instantiate!; collectFVars ->
+\ term-find.fs's lf-term-has? of each local; LocalDecl.value? ->
+\ lf-fvar-let?, lf-fvar-value; findLocalDeclDependsOn ->
 \ lf-local-depends-on? (goals.fs); FVarIdSet.contains -> run-has?;
 \ LocalDecl.isAuxDecl -> lf-local-aux?, binderInfo.isInstImplicit ->
 \ lf-local-binder (lctx-views.fs).
@@ -47,6 +49,7 @@ require ../mvars.fs
 require ../lctx-views.fs
 require ../goals.fs
 require ../meta-spine.fs
+require ../term-find.fs
 require ../meta-must.fs
 
 base @ decimal
@@ -71,22 +74,27 @@ end-structure
 : mgv-sweep ( x xt -- )
   mgv mgv-test ! mgv mgv-x ! lf-mctx-view lf-view-count ['] mgv-at ok-each lf-must ;
 
-\ ---- mkGeneralizationForbiddenSet.
-: mgv-names? ( type fvar -- type flag ) over swap lf-depends-on? lf-must ;
+\ ---- mkGeneralizationForbiddenSet: collectFVars, which is syntactic (a
+\ local in an open metavariable's context does not count, unlike
+\ dependsOn's), of a target's type and of a visited declaration's type
+\ and let value, each instantiated.
+: mgv-names? ( e fvar -- e flag ) over swap lf-term-has? lf-must ;
+: mgv-collect ( e -- ) lf-instantiate! ['] mgv-names? mgv-sweep ;
 : mgv-type-locals ( e -- outcome )
-  dup lf-meta-fvar? if drop outcome-ok exit then
-  lf-infer! lf-instantiate! ['] mgv-names? mgv-sweep outcome-ok ;
-: mgv-decl-names? ( f fvar -- f flag ) over swap lf-local-depends-on? lf-must ;
+  dup lf-meta-fvar? if drop outcome-ok exit then lf-infer! mgv-collect outcome-ok ;
+: mgv-value ( fvar -- ) dup lf-fvar-let? if lf-fvar-value mgv-collect else drop then ;
 : mgv-visit ( e -- outcome )
   dup lf-meta-fvar? 0= over mgv-has? or if drop outcome-ok exit then
-  dup mgv+ ['] mgv-decl-names? mgv-sweep outcome-ok ;
+  dup mgv+ dup lf-fvar-type mgv-collect mgv-value outcome-ok ;
 : mgv-forbidden ( targets -- fvars )
   0 mgv mgv-set ! dup ['] mgv-type-locals run-each lf-must
   ['] mgv-visit run-each lf-must mgv mgv-set @ ;
 : lf-forbidden-set ( targets -- fvars ) mgv-frames ['] mgv-forbidden lf-with-record ;
 
 \ ---- getFVarSetToGeneralize: s, the free-variable targets and each local
-\ taken, in mgv-x; the locals taken in mgv-set.
+\ taken, in mgv-x; the locals taken in mgv-set; findLocalDeclDependsOn,
+\ dependsOn's "may" dependency included.
+: mgv-decl-names? ( f fvar -- f flag ) over swap lf-local-depends-on? lf-must ;
 : mgv-skip? ( local -- flag )
   dup lf-local-aux? swap lf-local-binder lf-binder-instance = or ;
 : mgv-on-s? ( fvar -- flag ) mgv mgv-x @ ['] mgv-decl-names? run-any? nip ;

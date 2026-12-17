@@ -88,7 +88,7 @@ end-structure
 : sal ( -- frame ) sal-frames slab-last ;
 : sal-goal@ ( -- goal ) sal sal-goal @ ;
 : sal-n ( -- n ) sal sal-base @ sal-entries slab-since ;
-: sae ( i -- addr ) sal sal-base @ + sal-entries slab-at ;
+: sae ( i -- addr ) sal sal-base @ sal-entries slab-from ;
 
 \ ---- initEntries: the rules, then an entry per hypothesis nothing
 \ depends on whose .fvar h is not erased.

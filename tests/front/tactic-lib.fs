@@ -1122,6 +1122,16 @@ T{ 0 lf-fvars-sorted -> 0 }T
   lf-mctx-view swap lf-view-push made lf-mctx-view! ;
 fm9 fm9 lf-mk-eq s" ax" aux-binder constant fax9
 T{ fm9 deps run-count fax9 lf-run1 lf-fvars-sorted run-count -> 4 1 }T
+\ mkGeneralizationForbiddenSet's collectFVars is syntactic (review of
+\ prover batch A, finding 5): a target whose type holds an open
+\ metavariable, whose context holds every local here, forbids none of
+\ them (Eq.refl ?g : ?g = ?g); a free-variable target whose declared
+\ type does (hq : ?g = ?g) forbids itself alone; a let target c := m
+\ forbids c and, through its value, m.
+T{ nat goal-of lf-mk-eq-refl lf-run1 lf-forbidden-set run-count -> 0 }T
+nat goal-of dup lf-mk-eq s" hq" binder constant fhq9
+T{ fhq9 lf-run1 lf-forbidden-set dup run-count swap 0 run@ -> 1 fhq9 }T
+T{ fc9 lf-run1 lf-forbidden-set dup run-count swap fm9 has? nip -> 2 true }T
 view9 lf-mctx-view!
 \ The target: a term that is no free variable, or a let variable,
 \ refused (99).
