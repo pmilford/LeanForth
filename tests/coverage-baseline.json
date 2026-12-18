@@ -457,7 +457,7 @@
   "src/front/meta-spine.fs": {
    "blocks": 79,
    "never_run": 2,
-   "reason": "new file (plan FE1c, branch fe1c-2, 2026-11-13): never run is the branch where a slab refuses a cell (full) while a universe-argument list is filled; the spine refusal is tested through whnf.fs; and (plan S2 merge A) mkApp's refusal when the term store has no room for the node (the tests' stores are sized ahead); S2 (branch s2-tactics): lf-meta-has-fvar?'s leaf branch for a free variable alone (its callers pass applications)"
+   "reason": "new file (plan FE1c, branch fe1c-2, 2026-11-13): never run is the branch where a slab refuses a cell (full) while a universe-argument list is filled; the spine refusal is tested through whnf.fs; and (plan S2 merge A) mkApp's refusal when the term store has no room for the node (the tests' stores are sized ahead); S2's never-run leaf branch of lf-meta-has-fvar? is gone (hasmvar A2: one read of the word)"
   },
   "src/front/meta-tactic/apply.fs": {
    "blocks": 172,

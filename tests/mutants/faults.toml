@@ -8500,7 +8500,7 @@ reason = "6.5.5: has_loose_bvars read from the data word counts a free variable 
 
 [[fault]]
 id = "s6a-infer-word-short"
-file = "src/kernel/mixed-infer.fs"
+file = "src/core/terms.fs"
 old = '''  lf-term-data@ if lf-data-loose true else false then ;'''
 new = '''  lf-term-data@ if lf-data-loose 1- 0 max true else false then ;'''
 test = "$GFORTH tests/core/mixed-infer.fs"
@@ -12655,8 +12655,8 @@ reason = "FE1c tidy-up d: a delayed assignment whose pending value still holds a
 [[fault]]
 id = "fe-inst-spine-table-unchecked"
 file = "src/front/mvars.fs"
-old = '''  mctx mctx-named ! mctx mctx-levels ! mv-spine-block 0= if drop -1 outcome-full exit then'''
-new = '''  mctx mctx-named ! mctx mctx-levels ! mv-spine-block drop'''
+old = '''  mv-spine-block 0= if drop -1 outcome-full exit then'''
+new = '''  mv-spine-block drop'''
 test = "$GFORTH tests/front/meta-heap.fs"
 reason = "FE1c tidy-up d: instantiateMVars runs with no spine table when the heap refuses it, instead of answering full"
 

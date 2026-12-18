@@ -96,9 +96,8 @@ T{ ?k u lf-level-mvar-assign -> outcome-ok }T
 : same ( t -- flag outcome ) dup lf-instantiate-mvars >r = r> ;
 T{ nx same prop same -> true outcome-ok true outcome-ok }T
 T{ ?k sort lf-instantiate-mvars swap lf-term-first@ u = -> outcome-ok true }T
-\ An assigned level metavariable is not skipped: the walk goes on
-\ through its value, which holds no assignable one.
-T{ ?k sort lf-meta-has-assignable? ?k sort lf-leaf-level-mvar? -> false true outcome-ok }T
+\ An assigned level metavariable keeps its bit: its leaf is not skipped.
+T{ ?k sort lf-leaf-level-mvar? ?k sort lf-term-level-mvar-free? -> true outcome-ok false }T
 hole constant n
 T{ n nat lf-mvar-assign -> outcome-ok }T
 T{ nx n app lf-instantiate-mvars swap dup lf-term-first@ nx = swap lf-term-second@ nat =
