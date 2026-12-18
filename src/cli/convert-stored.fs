@@ -121,7 +121,7 @@ is cvs-level
   tag-pi tag-let within if cvs-arrow exit then cvs-cannot ;
 is cvs-term
 64 constant cvs-deepest   \ a type deeper than this is not walked (the host's recursion)
-: cvs-deep? ( t -- flag ) lfc-tier expr-data@ data-depth cvs-deepest > ;
+: cvs-deep? ( t -- flag ) lfc-tier expr-data@ lf-data-depth cvs-deepest > ;
 : cvs-written ( t -- ) dup cvs-deep? if cvs-cannot then 0 cvs-term ;
 \ A binder Lean bound itself whose type holds a universe left to
 \ elaboration (implicit.fs's cv-left?), in a sort the type would write (a
@@ -167,7 +167,7 @@ defer cvs-uses? ( e i -- flag )   \ e mentions bound variable i (one more under 
   2dup swap lfc-tier expr-a@ swap cvs-uses? if 2drop true exit then
   over lfc-tag tag-app <> - swap lfc-tier expr-b@ swap cvs-uses? ;
 :noname ( e i -- flag )
-  over lfc-tier expr-data@ data-range over > 0= if 2drop false exit then
+  over lfc-tier expr-data@ lf-data-loose over > 0= if 2drop false exit then
   over lfc-tag dup tag-bvar = if drop swap lfc-tier expr-a@ = exit then
   cvs-parts? 0= if cvn-unplaced then cvs-part-uses? ;
 is cvs-uses?
