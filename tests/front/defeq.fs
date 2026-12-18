@@ -1375,10 +1375,13 @@ T{ lf-tr-reducible lf-defeq-mode! sid3 4 nlit dq lf-tr-default lf-defeq-mode! si
 T{ 2 nlit 300 nlit nat-pow fk dq delta? 2 nlit 300 nlit nat-pow lvu sort dq delta?
    -> false outcome-unsupported true false outcome-unsupported true }T
 \ Each heap allocation refused in turn (heap-sweep): the walks of
-\ de-open?, a level's included, answer full or as before.
+\ de-open?, a level's included, answer full or as before (a constant's
+\ valid universes are read from their bits, a Sort's level is walked).
 : nat-pass ( e -- flag outcome ) drop succ 7 nlit app 8 nlit dq ;
 : lvl-pass ( e -- flag outcome ) drop 2 nlit 300 nlit nat-pow lvu 1 s" PUnit" cn dq ;
+: lvs-pass ( e -- flag outcome ) drop 2 nlit 300 nlit nat-pow lvu sort dq ;
 T{ fk ' nat-pass heap-sweep swept? fk ' lvl-pass heap-sweep swept? -> true true }T
+T{ fk ' lvs-pass heap-sweep swept? -> true }T
 \ Each room of the term store in turn (room-sweep; simp batch 4, task
 \ F): isProp's whnfD of fne's type Not (a = b), and getFunInfo's
 \ telescope whnf of it, make a pi, so a refusal there ends full, never

@@ -1548,5 +1548,9 @@ T{ lmv-sort lf-meta-has-mvar? lmv-const lf-meta-has-mvar? -> true 0 true 0 }T
 T{ s-lmv heap-sweep s-deep heap-sweep -> 0 0 0 0 }T
 : s-cdeep ( -- e xt ) 0 lf-term-sort drop deep-mv lf-mk-app ['] lf-meta-has-mvar? ;
 T{ s-cdeep heap-sweep swept? -> true }T
+\ The walk finds a level metavariable in a constant's universes or a
+\ Sort's level below a node without a word.
+: cs-on ( t -- t' ) 0 lf-term-sort drop swap lf-mk-app ;
+T{ lmv-const cs-on lf-meta-has-mvar? lmv-sort cs-on lf-meta-has-mvar? -> true 0 true 0 }T
 .( tactic-lib.fs: all tests passed) cr
 bye
