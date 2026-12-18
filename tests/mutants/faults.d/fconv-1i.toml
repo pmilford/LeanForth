@@ -83,3 +83,52 @@ old = '''  1 stx-get cv-one-part 0 stx-get dup 0 stx-get cv-tag-text s" by-case:
 new = '''  1 stx-get 0 stx-get dup 0 stx-get cv-tag-text s" by-case:" cv-pair'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1i item 1: case a | b => t is written as one case"
+
+[[fault]]
+id = "fconv1i-dite-else-type-c"
+file = "src/convert/forms.fs"
+old = '''  dup 3 stx-get dup cv-write cv-write cv-then dup 3 stx-get cv-write s" ¬" cv-word cv-else'''
+new = '''  dup 3 stx-get dup cv-write cv-write cv-then dup 3 stx-get cv-write cv-else'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i item 2: if h : c's else branch binds h : c, not h : ¬c"
+
+[[fault]]
+id = "fconv1i-dite-h-kept"
+file = "src/convert/forms.fs"
+old = ''': cv-dite-arm ( n stx type -- stx ) ['] cv-arm cv-scoped s" fun" cv-word ;'''
+new = ''': cv-dite-arm ( n stx type -- stx ) cv-arm s" fun" cv-word ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i item 2: a dependent if's h stays a local after its branch"
+
+[[fault]]
+id = "fconv1i-subtype-untyped"
+file = "src/convert/forms.fs"
+old = ''':noname ( stx -- ) dup 2 stx-get 1 stx-get swap 1 stx-get cv-simple-binder drop ;'''
+new = ''':noname ( stx -- ) 0 swap 1 stx-get cv-simple-binder drop ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i item 2: {x : T // p} drops the binder's type"
+
+[[fault]]
+id = "fconv1i-tuple-nests-left"
+file = "src/convert/forms.fs"
+old = '''  1 stx-get dup 0 stx-get cv-write 2 stx-get dup ['] cv-write cv-each
+  ['] cv-prod cv-each ;'''
+new = '''  1 stx-get dup 0 stx-get cv-write 2 stx-get [: cv-write s" Prod.mk" cv-word ;] cv-each ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i item 2: (a, b, c) nests to the left, Prod.mk (Prod.mk a b) c"
+
+[[fault]]
+id = "fconv1i-bitvec-swapped"
+file = "src/convert/forms.fs"
+old = '''form: BitVec.«term__#__» 2 0 BitVec.ofNat'''
+new = '''form: BitVec.«term__#__» 0 2 BitVec.ofNat'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i item 2: n#w is BitVec.ofNat n w, not BitVec.ofNat w n"
+
+[[fault]]
+id = "fconv1i-own-name-a-constant"
+file = "src/convert/convert.fs"
+old = '''  2dup cv-itself? if 2drop rn-none else cv-name-kind then ;'''
+new = '''  cv-name-kind ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i: a theorem's own name resolves to the library's copy of it (Init's), which Lean's environment does not hold yet"

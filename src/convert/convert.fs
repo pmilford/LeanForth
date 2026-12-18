@@ -158,6 +158,8 @@ end-structure
     if 2drop r> true exit then r> repeat drop 2drop false ;
 : cv-mark ( -- n ) cv-locals slab-count ;
 : cv-unmark ( n -- ) cv-locals slab-cut ;
+\ xt ( i*x -- j*x ) run, the locals it binds unbound after it.
+: cv-scoped ( i*x xt -- j*x ) cv-mark >r execute r> cv-unmark ;
 : cv-binder-id ( stx -- ident ) dup s" Lean.binderIdent" cv-kind? if 0 stx-arg then ;
 : cv-name-why ( c-addr u -- why | 0 ) \ a name LeanForth cannot take, and why
   2dup md-quoted? if 2drop c" a name in guillemets" exit then
@@ -204,6 +206,11 @@ end-structure
 \ name that reaches one through a namespace or an open stops (review H1).
 \ The answer kept in cv-names.
 :noname ( c-addr u -- kind ) cv-const? if rn-unknown else rn-none then ; is cv-name-kind
+\ The theorem's own full name is no constant for it, as in Lean, whose
+\ environment does not hold it yet (the library read may, as Init's does).
+: cv-itself? ( c-addr u -- flag ) cv cv-full 2@ compare 0= ;
+: cv-kind-before ( c-addr u -- kind )
+  2dup cv-itself? if 2drop rn-none else cv-name-kind then ;
 ' 2drop is cv-aliases
 \ The opens the parser kept (syntax/module.fs's parse-opens), each given
 \ to the resolver: a pair (kind m), then its m texts.
@@ -211,7 +218,7 @@ end-structure
   dup 2 cells + swap 2@ swap md-only = if drop rn-open-explicit else rn-open-hiding then ;
 : cv-opens-each ( -- ) ['] cv-open parse-opens-each ;
 : cv-env ( -- env )
-  ['] cv-name-kind ['] cv-opens-each ['] cv-aliases cv cv-hooks rn-env! cv cv-hooks ;
+  ['] cv-kind-before ['] cv-opens-each ['] cv-aliases cv cv-hooks rn-env! cv cv-hooks ;
 \ Why the resolver stopped, from rn-ambiguous on (core/resolve-name.fs's
 \ numbers): rn-short is a one-part name that reaches a library constant
 \ around it, rn-bad-open an open Lean refuses.

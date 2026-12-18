@@ -70,7 +70,17 @@ constant applied (Init/Notation.lean, Init/Core.lean, Init/GetElem.lean):
 `α ⊕ β` as `Sum`, `-a` as `Neg.neg`, `&&` `||`
 `!` as `Bool.and` `Bool.or` `Bool.not` (Lean's aliases `and`, `or`, `not`),
 `l[i]!` and `l[i]?` as `GetElem?.getElem!` and `GetElem?.getElem?`,
-`if c then t else e` as `c t e ite`; the list
+`if c then t else e` as `c t e ite`, and since batch 1i `~~~a` `a⁻¹` `a ≍ b`
+`f <$> x` `x >>= f` `s ⊆ t` `a != b` `5#3` `l <+: m` `l <:+ m` `l <:+: m`
+`a ^^ b` `x[i]'h` `-[n+1]` as `Complement.complement` `Inv.inv` `HEq`
+`Functor.map` `Bind.bind` `HasSubset.Subset` `bne` `BitVec.ofNat`
+`List.IsPrefix` `List.IsSuffix` `List.IsInfix` `Bool.xor` `GetElem.getElem`
+`Int.negSucc` (each row cites its line of Lean's source), `(a, b, c)` as
+`a b c Prod.mk Prod.mk` (Lean's `mkPairs`; `()` stops), `{x : T // p}` as
+`T explicit: x p fun Subtype` (`_` for no type), and `if h : c then t else e`
+as Lean's macro gives it, `c c explicit: h t fun c ¬ explicit: h e fun dite`
+(`h` a local in its branch only; `if _ : c` stops). `a • b` has no row: its
+macro is `leftact% HSMul.hSMul`, an elaborator no LeanForth word has. The list
 `[a, b]` as Lean's macro expands it, `a b List.nil List.cons List.cons`
 (a list of 64 elements and commas or more stops: Lean then binds halves
 with `let`), and `#[a, b]` as that list's `List.toArray` (batch 1e). The
@@ -117,7 +127,11 @@ shared with the authoring words: the namespaces around, innermost first, then
 the root and the `open` namespaces, each with the aliases `export` made); a
 one-part name never reaches a `protected` constant through a namespace or an
 `open` (`open Nat` then `min` is `Min.min` through `export Min (min)`, not the
-protected `Nat.min`). Both come from the elaboration data of format 4.5
+protected `Nat.min`). The theorem's own name is no constant in its own text
+(since batch 1i), as in Lean, whose environment does not hold it yet: in
+`namespace List`, `filterMap f l₁` in `theorem IsSuffix.filterMap` is
+`List.filterMap`, though the library read (Init's, on the yardstick) holds
+`List.IsSuffix.filterMap`. Both come from the elaboration data of format 4.5
 (`docs/programming/ELABORATION_DATA.md`, "Format 4.5"); with older data, which
 says neither, a one-part name that reaches a library constant through a
 namespace or an `open` stops ("a short name found through a namespace

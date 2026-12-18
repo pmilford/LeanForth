@@ -71,8 +71,7 @@ end-structure
   if cv-classy cv-keep true exit then
   cv-field-unknown cv-has? if cv-undescribed then 2drop cv-parents false ;
 \ findMethod?: C.f by resolveGlobalName outside every namespace; the
-\ theorem's own name is Lean's local recursive call.
-: cv-itself? ( c-addr u -- flag ) cv cv-full 2@ compare 0= ;
+\ theorem's own name (cv-itself?) is Lean's local recursive call.
 : cv-method ( c-addr u f-addr f-u -- n-addr n-u )
   cv-join cv-keep 2dup cv-itself?
   if c" dot notation naming the theorem itself" cv-stop-here then 0 0 cv-resolve-in 0=

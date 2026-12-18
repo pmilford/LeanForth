@@ -79,6 +79,31 @@ writer: num
   dup ['] cv-write cv-each s" List.nil" cv-word ['] cv-cons cv-each ;
 ' cv-list writer: list
 :noname ( stx -- ) cv-list s" List.toArray" cv-word ; writer: array
+\ (a, b, c): Lean's mkPairs (Elab/BuiltinNotation.lean:246-256, 414-418),
+\ Prod.mk a (Prod.mk b c): the elements, a Prod.mk per element after the
+\ first; () (Unit.unit) stops.
+: cv-prod ( part -- ) drop s" Prod.mk" cv-word ;
+:noname ( stx -- )
+  dup 1 stx-get cv-absent? 0= c" the unit ()" cv-must
+  1 stx-get dup 0 stx-get cv-write 2 stx-get dup ['] cv-write cv-each
+  ['] cv-prod cv-each ;
+writer: tuple
+\ {x : T // p}, {x // p}: Lean's macro Subtype (fun (x : T) => p), T _
+\ when not written (Init/Notation.lean:583-587); x bound for p.
+:noname ( stx -- ) dup 2 stx-get 1 stx-get swap 1 stx-get cv-simple-binder drop ;
+writer: subtype-binder
+\ if h : c then t else e: Lean's macro dite c (fun h => t) (fun h => e)
+\ (Init/Notation.lean:474-477), h's types c and ¬c as dite's binders give
+\ them, h a local in its branch (of type c in t, none known in e).
+: cv-arm ( n stx type -- stx ) \ explicit: h, then the stx's child n
+  over 1 stx-get swap cv-bind cv-newest s" explicit:" cv-pair tuck swap stx-get cv-write ;
+: cv-dite-arm ( n stx type -- stx ) ['] cv-arm cv-scoped s" fun" cv-word ;
+: cv-then ( stx -- stx ) 5 swap dup 3 stx-get cv-dite-arm ;
+: cv-else ( stx -- stx ) 7 swap 0 cv-dite-arm ;
+:noname ( stx -- )
+  dup 3 stx-get dup cv-write cv-write cv-then dup 3 stx-get cv-write s" ¬" cv-word cv-else
+  drop s" dite" cv-word ;
+writer: dite
 :noname ( stx -- ) c" Sort" cv-sort ; writer: sort
 : cv-univ+ ( ident -- ) cv-name cv-univ-text+ ; \ universe NAME, once a name
 : cv-sorted? ( stx -- flag )
@@ -115,8 +140,6 @@ writer: num
   cv-line cv-declared s" end" cv-pair ;
 
 \ ---- Tactics: a line each; the locals a block binds end with it.
-\ xt ( i*x -- j*x ) run, the locals it binds unbound after it.
-: cv-scoped ( i*x xt -- j*x ) cv-mark >r execute r> cv-unmark ;
 : cv-tactic ( stx -- ) dup cv-null? 0= if cv-line then cv-write ;
 : cv-tactics ( stx -- ) 0 stx-get ['] cv-tactic cv-each ;
 :noname ( stx -- ) ['] cv-tactics cv-scoped ; writer: tactics
@@ -328,6 +351,26 @@ form: «term__[_]_?» 0 3 GetElem?.getElem?
 form: «term[_]» @list
 form: «term#[_,]» @array
 form: termIfThenElse 1 3 5 ite
+form: termDepIfThenElse @dite
+form: Lean.Parser.Term.tuple @tuple
+form: «term{_:_//_}» @subtype-binder 4 *fun Subtype
+\ Since batch 1i: notations whose macro is the constant applied, no
+\ binop%-like elaborator between (x • y is leftact% HSMul.hSMul,
+\ Notation.lean:347, which no LeanForth word elaborates: no row).
+form: «term~~~_» 1 Complement.complement     \ Init/Notation.lean:294
+form: «term_⁻¹» 0 Inv.inv                    \ Notation.lean:295
+form: «term_≍_» 0 2 HEq                      \ Notation.lean:381
+form: «term_<$>_» 0 2 Functor.map            \ Notation.lean:428
+form: «term_>>=_» 0 2 Bind.bind              \ Notation.lean:429
+form: «term_⊆_» 0 2 HasSubset.Subset         \ Init/Core.lean:539 (export Subset, 506)
+form: «term_!=_» 0 2 bne                     \ Core.lean:775-777: binrel_no_prop%, as ==
+form: BitVec.«term__#__» 2 0 BitVec.ofNat    \ Init/Data/BitVec/Basic.lean:175-176
+form: List.«term_<+:_» 0 2 List.IsPrefix     \ Init/Data/List/Basic.lean:1134
+form: List.«term_<:+_» 0 2 List.IsSuffix     \ List/Basic.lean:1226
+form: List.«term_<:+:_» 0 2 List.IsInfix     \ List/Basic.lean:1242
+form: Bool.«term_^^_» 0 2 Bool.xor           \ Init/Data/Bool.lean:28-30 (namespace Bool)
+form: «term__[_]'_» 0 2 4 GetElem.getElem    \ Init/GetElem.lean:85-86 (export, 78)
+form: Int.«term-[_+1]» 1 Int.negSucc         \ Init/Data/Int/Basic.lean:74, scoped
 form: Lean.Parser.Term.arrow 0 2 →
 form: Lean.Parser.Term.app @app
 form: Lean.Parser.Term.paren 0- 1

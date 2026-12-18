@@ -402,6 +402,13 @@ T{ s" namespace Foo theorem t : only = 0 := by rfl end Foo" why
    s" not converted: Foo.t: a short name found through a namespace (protection unknown) (identifier only) at 1:26" t= -> true }T
 T{ s" namespace Foo theorem t : bar = 0 := by rfl end Foo" why
    s" not converted: Foo.t: a short name found through a namespace (protection unknown) (identifier bar) at 1:26" t= -> true }T
+\ The theorem's own name is no constant for it (Lean's environment does
+\ not hold it yet; batch 1i): bar in Foo.bar is _root_.bar, Foo.bar there
+\ none.
+T{ s" namespace Foo theorem bar : bar = bar := by rfl end Foo" conv
+   s" namespace Foo theorem bar bar bar = := by by-rfl end bar end Foo" t= -> true }T
+T{ s" namespace Foo theorem bar : Foo.bar = 0 := by rfl end Foo" why
+   s" not converted: Foo.bar: a name that is no local and no constant (identifier Foo.bar) at 1:28" t= -> true }T
 T{ s" open Baz theorem t : qux = _root_.bar := by rfl" why
    s" not converted: t: a short name found through a namespace (protection unknown) (identifier qux) at 1:21" t= -> true }T
 T{ s" open Baz theorem t : Baz.qux = _root_.bar := by rfl" conv
@@ -817,6 +824,26 @@ T{ s" theorem t (a b : Nat) : (a &&& b) = (a ||| b) := by rfl" shown
    s" theorem t Nat explicit: a Nat explicit: b a b HAnd.hAnd a b HOr.hOr = " t= -> true }T
 T{ s" theorem t (a b : Nat) : (a ^^^ b) = (b <<< a >>> b) := by rfl" shown
    s" theorem t Nat explicit: a Nat explicit: b a b HXor.hXor b a HShiftLeft.hShiftLeft b HShiftRight.hShiftRight = " t= -> true }T
+\ Batch 1i: the plain notations (the constant applied, Init/Notation.lean,
+\ Init/Core.lean, BitVec, List, Bool, GetElem, Int's scoped -[n+1]); a
+\ tuple as Prod.mk's, a subtype as Subtype of a fun, a dependent if as
+\ dite of two funs (h : c, h : ¬c); (), x • y (leftact%) and if _ stop.
+T{ s" theorem t (a b : Nat) (l m : List Nat) : (~~~a)⁻¹ = a ∧ a ≍ b ∧ l ⊆ m ∧ (a != b) = (b != a) ∧ l <+: m ∧ l <:+ m ∧ l <:+: m := by rfl" shown
+   s" theorem t Nat explicit: a Nat explicit: b Nat List explicit: l Nat List explicit: m a Complement.complement Inv.inv a = a b HEq l m HasSubset.Subset a b bne b a bne = l m List.IsPrefix l m List.IsSuffix l m List.IsInfix ∧ ∧ ∧ ∧ ∧ ∧ " t= -> true }T
+T{ s" theorem t (f : Nat → Nat) (x : List Nat) (a b : Bool) (h : 1 < 2) : (f <$> x) = (x >>= f) ∧ 5#3 = 2#3 ∧ (a ^^ b) = (x[1]'h = 0) := by rfl" shown
+   s" theorem t Nat Nat → explicit: f Nat List explicit: x Bool explicit: a Bool explicit: b 1 2 < explicit: h ' f x Functor.map x ' f Bind.bind = 3 5 BitVec.ofNat 3 2 BitVec.ofNat = a b Bool.xor x 1 h GetElem.getElem 0 = = ∧ ∧ " t= -> true }T
+T{ s" open Int theorem t (a : Nat) : -[a+1] = -[2+1] := by rfl" shown
+   s" theorem t Nat explicit: a a Int.negSucc 2 Int.negSucc = " t= -> true }T
+T{ s" theorem t (a b : Nat) : (a, b, a) = (a, (b, a)) ∧ {x : Nat // x = a} = {y // b = y} := by rfl" shown
+   s" theorem t Nat explicit: a Nat explicit: b a b a Prod.mk Prod.mk a b a Prod.mk Prod.mk = Nat explicit: x x a = fun Subtype _ explicit: y b ' y = fun Subtype = ∧ " t= -> true }T
+T{ s" theorem t (a b : Nat) : (if h : a = b then h.symm else a) = (if k : b = a then a else k) := by rfl" shown
+   s" theorem t Nat explicit: a Nat explicit: b a b = a b = explicit: h h Eq.symm fun a b = ¬ explicit: h a fun dite b a = b a = explicit: k a fun b a = ¬ explicit: k ' k fun dite = " t= -> true }T
+T{ s" theorem t (a b : Nat) : (if h : a = b then a else b) = h := by rfl" why
+   s" not converted: t: a name that is no local and no constant (identifier h) at 1:55" t= -> true }T
+T{ s" theorem t : () = () := by rfl" why s" not converted: t: the unit () (Lean.Parser.Term.tuple) at 1:12" t= -> true }T
+T{ s" theorem t (a b : Nat) : a • b = a := by rfl" why s" not converted: t: a form with no row («term_•_») at 1:24" t= -> true }T
+T{ s" theorem t (a b : Nat) : (if _ : a = b then a else b) = a := by rfl" why
+   s" not converted: t: a name that is no identifier (Lean.Parser.Term.hole) at 1:28" t= -> true }T
 \ f ∘ g is Function.comp applied to two of its three explicit binders:
 \ no row, as LeanForth's count of its arguments would take three.
 T{ s" theorem t (f g : Nat → Nat) : f ∘ g = g ∘ f := by rfl" why
