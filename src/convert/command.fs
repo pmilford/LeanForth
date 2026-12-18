@@ -135,12 +135,12 @@ require ./forms.fs
 : cv-decl-run ( in decl -- ) dup cv-declared-xt ?dup if cv-try else 2drop then ;
 \ A declaration's full name kept after it (convert.fs's cv-filed), unless
 \ the library holds it, as Lean's environment holds it from then on; one
-\ longer than the names' room is lost (cv-filed-lost).
+\ longer than the names' room, or any THROW, is lost (cv-filed-lost).
 : cv-filed-name ( decl -- )
   0 cv-names-back cv-decl-ident dup cv-ident? 0= if drop exit then
   cv-full-name 2dup cv-const? if 2drop else cv-filed-keep then ;
 : cv-filed+ ( decl -- )
-  ['] cv-filed-name catch ?dup if dup cv-throw <> if throw then 2drop cv-filed-lose then ;
+  ['] cv-filed-name catch if drop cv-filed-lose then ;
 : cv-command ( cmd -- ) \ parse-each's xt
   cv-past-in dup s" Lean.Parser.Command.declaration" cv-kind? 0= if 2drop exit then
   dup >r cv-decl-run r> cv-filed+ ;

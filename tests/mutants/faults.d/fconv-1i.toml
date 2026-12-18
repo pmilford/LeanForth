@@ -128,8 +128,8 @@ reason = "converter 1i item 2: n#w is BitVec.ofNat n w, not BitVec.ofNat w n"
 [[fault]]
 id = "fconv1i-own-name-a-constant"
 file = "src/convert/convert.fs"
-old = '''  2dup cv-itself? if 2drop rn-none else cv-name-kind then ;'''
-new = '''  cv-name-kind ;'''
+old = '''  2dup cv-itself? if 2drop rn-none else cv-lean-kind then ;'''
+new = '''  cv-lean-kind ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1i: a theorem's own name resolves to the library's copy of it (Init's), which Lean's environment does not hold yet"
 
@@ -216,7 +216,7 @@ reason = "converter 1i review H1: without a names-xt (parse-each-in) a local sim
 [[fault]]
 id = "fconv1i-local-simp-own-name"
 file = "src/convert/convert.fs"
-old = '''  parse-namespace ['] cv-name-kind cv-env-with rn-resolve'''
+old = '''  parse-namespace ['] cv-lean-kind cv-env-with rn-resolve'''
 new = '''  parse-namespace ['] cv-kind-before cv-env-with rn-resolve'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1i review H1: a local simp attribute naming the theorem declared just before it finds no constant (the theorem's own-name rule applied at the attribute)"
@@ -324,3 +324,59 @@ old = ''': bytes-mix ( h addr u -- h' ) bounds ?do i c@ fnv-step loop ;'''
 new = ''': bytes-mix ( h addr u -- h' ) bounds ?do i 1+ c@ fnv-step loop ;'''
 test = "$GFORTH tests/lib/bytes.fs"
 reason = "converter 1i re-check M1: bytes-mix, rewritten on bounds, mixes each byte's successor"
+
+[[fault]]
+id = "fconv1i-as-read-unrooted"
+file = "src/convert/convert.fs"
+old = '''  2dup cv-reads-back? 0= if s" _root_." cv-prefixed then ;'''
+new = '''  2dup cv-reads-back? drop ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i re-check H1: a constant the reader takes for another is written unrooted (p4's _root_.trivial read as P4.trivial)"
+
+[[fault]]
+id = "fconv1i-read-kind-no-file"
+file = "src/convert/convert.fs"
+old = '''  2dup cv-const? if 2drop rn-unknown else cv-filed? if rn-plain else rn-none then then ;'''
+new = '''  cv-const? if rn-unknown else rn-none then ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i re-check H1: the reader's resolution forgets the file's own declarations"
+
+[[fault]]
+id = "fconv1i-lean-kind-no-file"
+file = "src/convert/convert.fs"
+old = '''  2dup cv-name-kind ?dup if nip nip else cv-filed? if rn-unknown else rn-none then then ;'''
+new = '''  cv-name-kind ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i re-check H1, the dual: a short name reaching the file's own declaration through a namespace resolves as no constant"
+
+[[fault]]
+id = "fconv1i-filed-not-kept"
+file = "src/convert/command.fs"
+old = '''  dup >r cv-decl-run r> cv-filed+ ;'''
+new = '''  cv-decl-run ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i re-check H1: no declaration of the file is kept"
+
+[[fault]]
+id = "fconv1i-filed-lost-ignored"
+file = "src/convert/command.fs"
+old = '''  cv cv-filed-lost @ if dup c" a declaration before it that the converter did not keep"'''
+new = '''  false if dup c" a declaration before it that the converter did not keep"'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i re-check H1: a theorem after a declaration the converter could not keep converts with the names it lacks"
+
+[[fault]]
+id = "fconv1i-filed-reset-kept"
+file = "src/convert/command.fs"
+old = '''  0 cv-filed slab-cut false cv cv-filed-lost ! ;'''
+new = '''  false cv cv-filed-lost ! ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i re-check H1: a file's declarations stay for the next file"
+
+[[fault]]
+id = "fconv1i-filed-refusal-ignored"
+file = "src/convert/convert.fs"
+old = '''  if cv-filed-put cv-filed-ended else 2drop cv-filed-lose then ;'''
+new = '''  if cv-filed-put cv-filed-ended else 2drop then ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i re-check H1: a declaration the store refused is forgotten, and later theorems convert without it"

@@ -938,6 +938,16 @@ T{ cv-out slab-sweep -> 184 0 }T
 T{ cv-locals slab-sweep -> 5 0 }T
 T{ cv-argv slab-sweep -> 2 0 }T
 T{ cv-univs slab-sweep -> 1 0 }T
+\ The file's declarations refused (none, or Qux.bar's 9 bytes but one):
+\ the theorem after it stops; with room it converts.
+cv-filed slab-limit constant filed-limit
+: filed-run ( j -- c-addr u )
+  cv-filed anew s" theorem Qux.bar : 0 = 0 := by rfl theorem t : 0 = 0 := by rfl" go drop
+  told told# @ ;
+: filed-refused? ( j -- flag )
+  filed-run s" t: a declaration before it that the converter did not keep" search nip nip ;
+T{ 0 filed-refused? 8 filed-refused? 9 filed-refused? -> true true false }T
+filed-limit cv-filed anew
 
 \ ---- 6. Rows that are wrong (the prelude's): a token or a child written
 \ as a term, an unknown text or writer; a THROW other than
