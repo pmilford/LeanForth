@@ -112,6 +112,15 @@ missing data.
   bound of 64, front/expr-remap.fs's leaf test) need no more.
 - The front end can skip, as Lean does, every walk of a term that holds no metavariable
   (Lean/MetavarContext.lean 645, 1127; Closure.lean 139; HasAssignableMVar.lean 27).
+  Slice A2 does: core/terms.fs answers each question of the word with one reader
+  (`lf-term-word-free?` and `-has?`, `lf-term-mvar-free?`, `-expr-mvar-free?`,
+  `-level-mvar-free?`, `-fvar-mvar-free?`, `lf-term-has-mvar?`, `lf-term-loose`), the
+  transitional `lf-meta-data@` is gone, and instantiateMVars, elimMVarDeps' search, the
+  closure's scan, hasAssignableMVar, the level-metavariable tests, abstract, instantiate1 and
+  instantiateLevelParams skip what the word shows they need not visit, each image the one
+  the full walk gave. One answer becomes Lean's: `lf-meta-has-fvar?` (hasFVar) is true of a
+  term with a free variable beside a metavariable (decide's zetaReduce test, contradiction's
+  `!localDecl.type.hasFVar`, Contradiction.lean 200).
 
 ## Rejected alternatives
 

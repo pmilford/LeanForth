@@ -144,7 +144,9 @@ and **summary bits 8-15** (bit 8: has an expression metavariable, for the front 
 unchanged (bits 0-19 loose range, 20 has a universe parameter, 21 has a free variable, 22-31 depth),
 which is Lean's `Expr.Data` (Expr.lean 118-160: hash 32, approxDepth 8, four flags, looseBVarRange 20)
 without the hash and the metavariable flags. (Since ADR 0022, 2026-12-17, the data word is Lean's layout
-with all four flags, for every node, from `core/expr-data.fs`; the summary bits were never built.) **No hash in the node**: children are hash-consed, so
+with all four flags, for every node, from `core/expr-data.fs`; the summary bits were never built.
+`core/terms.fs` answers each of Lean's questions of it with one reader, `lf-term-mvar-free?` and the
+like, and the front end's walks skip on them as Lean's do: hasmvar slice A2.) **No hash in the node**: children are hash-consed, so
 `hash-3` of (tag, first, second) over child numbers is a structural hash, cheaper than Lean's.
 Per store node besides: the 8-byte identity (birth serial, unchanged: handles and rollback need it) and
 an 8-byte table slot (32-bit hash, index plus one; today 4 bytes) at a load of at most 3/4.
