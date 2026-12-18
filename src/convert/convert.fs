@@ -97,7 +97,10 @@ begin-structure /cv-local              \ a local: its name, its type as written,
 end-structure
 1 chars context-slab: cv-out      \ the theorem's text until it is whole
 /cv-local context-slab: cv-locals \ each local, the newest last
-1 chars context-slab: cv-filed  \ the file's declarations, counted (cv-filed?)
+1 chars context-slab: cv-filed  \ the file's declarations, counted (cv-in?)
+1 chars context-slab: cv-filed-prot \ those protected
+1 chars context-slab: cv-spans  \ those whose every D.x Lean may hold
+1 chars context-slab: cv-held   \ the theorems converted, which the text holds
 1 cells context-slab: cv-argv     \ an application's arguments: trees, or a local inverted
 
 \ ---- Stopping the theorem, at stx, for why (a counted text).
@@ -212,29 +215,29 @@ end-structure
 \ name that reaches one through a namespace or an open stops (review H1).
 \ The answer kept in cv-names.
 :noname ( c-addr u -- kind ) cv-const? if rn-unknown else rn-none then ; is cv-name-kind
-\ The file's own declarations (re-check H1): the full name of each it
-\ declared before, that the library does not hold (any kind, converted or
-\ stopped: Lean's environment holds them, the text's reader the converted
-\ ones), in cv-filed as a table bytes.fs's counted-index reads, a zero
-\ count after the last. A name too long for a count, or no memory, and
-\ every later theorem stops (cv-filed-lost; convert/command.fs).
-: cv-filed? ( c-addr u -- flag )
-  cv-filed slab-count 0= if 2drop false exit then
-  cv-filed slab-base counted-index dup if nip then ;
+\ The file's own declarations (re-check H1, re-check 2 H1 and M1), each
+\ that the library does not hold, kept by convert/command.fs as it goes:
+\ its full name D, in cv-filed (and cv-filed-prot if protected), as Lean's
+\ environment holds it; D in cv-spans, as Lean may hold any D.x it makes
+\ (a constructor, a field, a recursor, an equation, a where's or a
+\ termination's own); a theorem converted in cv-held, the one kind the
+\ text's reader holds. Each a table of slab.fs's counted-slab+; no room,
+\ or a name over 255 bytes, loses them (cv-filed-lost; command.fs).
+: cv-in? ( c-addr u slab -- flag )
+  dup slab-count 0= if drop 2drop false exit then
+  slab-base counted-index dup if nip then ;
 : cv-filed-lose ( -- ) true cv cv-filed-lost ! ;
-: cv-filed-claim ( n -- addr true | false )
-  cv-filed slab-claim ok? if cv-filed slab-at true else drop false then ;
-: cv-filed-put ( c-addr u addr -- ) 2dup c! 1+ swap move ;
-: cv-filed-ended ( -- ) \ a zero count after the last name, not counted
-  cv-filed slab-count 1- dup cv-filed slab-at 0 swap c! cv-filed slab-cut ;
-: cv-filed-keep ( c-addr u -- )
-  dup 255 > if 2drop cv-filed-lose exit then
-  dup 1+ aligned 1+ cv-filed-claim
-  if cv-filed-put cv-filed-ended else 2drop cv-filed-lose then ;
-\ What a full name is for Lean here: the library's constant, else the
-\ file's own declaration (its protection unknown), else none.
+: cv-keep-in ( c-addr u slab -- ) counted-slab+ ok? 0= if cv-filed-lose then ;
+: cv-spanned? ( c-addr u -- flag ) \ D.x of a D in cv-spans
+  begin dotted-parent dup while 2dup cv-spans cv-in? if 2drop true exit then repeat
+  2drop false ;
+: cv-file-kind ( c-addr u -- kind ) \ known protection, D.x's unknown
+  2dup cv-filed-prot cv-in? if 2drop rn-protected exit then
+  2dup cv-filed cv-in? if 2drop rn-plain exit then
+  cv-spanned? if rn-unknown else rn-none then ;
+\ What a full name is for Lean here: the library's, else the file's.
 : cv-lean-kind ( c-addr u -- kind )
-  2dup cv-name-kind ?dup if nip nip else cv-filed? if rn-unknown else rn-none then then ;
+  2dup cv-name-kind ?dup if nip nip else cv-file-kind then ;
 \ The theorem's own full name is no constant in its statement, as in
 \ Lean, whose environment does not hold it yet (the library read may, as
 \ Init's does); in its proof it is a local, and stops (cv-recursive?).
@@ -288,20 +291,34 @@ create cv-unresolved-whys
 \ The text's reader (author/namespaces.fs's lfa-resolve) reads a name in
 \ the namespace around the theorem (its full name's parent: `namespace`
 \ and the declaration's prefix) with no opens, a library constant's
-\ protection unknown, a declaration of the text plain (re-check H1).
+\ protection unknown, a theorem of the text plain (re-check H1; a
+\ protected one as plain roots more names, never fewer).
+: cv-held? ( c-addr u -- flag ) 2dup cv-const? if 2drop true else cv-held cv-in? then ;
 : cv-read-kind ( c-addr u -- kind )
-  2dup cv-const? if 2drop rn-unknown else cv-filed? if rn-plain else rn-none then then ;
+  2dup cv-held? if cv-const? if rn-unknown else rn-plain then else 2drop rn-none then ;
 : cv-reader-env ( -- env )
   ['] cv-read-kind ['] noop ['] 2drop cv cv-hooks rn-env! cv cv-hooks ;
+: cv-read-as ( c-addr u -- c-addr' u' 0 | why ) \ the constant the reader takes
+  cv cv-full 2@ dotted-parent cv-reader-env rn-resolve ;
 : cv-reads-back? ( c-addr u -- flag ) \ the reader takes the full name for itself
-  2dup cv cv-full 2@ dotted-parent cv-reader-env rn-resolve
-  if 2drop false else compare 0= then ;
+  2dup cv-read-as if 2drop false else compare 0= then ;
+: cv-reads-other? ( c-addr u -- flag ) \ the reader takes another constant
+  2dup cv-read-as if 2drop false else compare 0<> then ;
+: cv-rooted ( c-addr u -- c-addr' u' ) s" _root_." cv-prefixed ;
 \ A full name as the text writes it: _root_.F where the reader would take
 \ F for another constant (P.F of a namespace around, the library's or the
 \ file's: Lean's _root_.trivial beside P4.trivial) or for none (a short
-\ name reaching a library constant through a namespace); else F.
+\ name reaching a library constant through a namespace); else F. A
+\ declaration of the file the text does not hold (a theorem stopped, a
+\ definition's, a constructor) stops the theorem (re-check 2 M1).
 : cv-as-read ( c-addr u -- c-addr' u' )
-  2dup cv-reads-back? 0= if s" _root_." cv-prefixed then ;
+  2dup cv-held? 0= if c" a declaration of the file the text does not hold"
+    cv-stop-here then
+  2dup cv-reads-back? 0= if cv-rooted then ;
+\ A constant a notation writes (Prod.mk of (a, b), Lean's hygienic name):
+\ _root_.F where the reader would take F for another (re-check 2 L1).
+: cv-fixed ( c-addr u -- c-addr' u' ) 2dup cv-reads-other? if cv-rooted then ;
+: cv-fixed-word ( c-addr u -- ) cv-fixed cv-word ;
 
 \ ---- Applications: the arguments of the frame from cv-from in cv-argv. A
 \ constant with n explicit arguments and m given: the first n before its

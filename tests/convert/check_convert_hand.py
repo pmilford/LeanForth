@@ -13,8 +13,8 @@ twin gives. A file in NOT_YET must not convert, for the reason given (a form or 
 data lacks; tests/convert/README.md); every other file must convert. Then the converter's own
 wrong texts, tests/convert/wrong/NAME.lean (review of converter batch 1i), one tactic or scope
 rule each, with no hand twin: each refused by pinned Lean, converted, and refused by check
-with the error WRONG_ONLY gives. Without SNAPSHOT or DATA the run says SKIPPED, NOT RUN, as
-check_hand_init.py's.
+with the error WRONG_ONLY gives, or stopped by convert with the reason WRONG_STOPS gives.
+Without SNAPSHOT or DATA the run says SKIPPED, NOT RUN, as check_hand_init.py's.
 """
 import json
 import os
@@ -84,6 +84,10 @@ NOT_YET = NOT_YET_OLD
 WRONG_DIR = ROOT / "tests/convert/wrong"
 WRONG_ONLY = {"rcases": 222, "simpa": 517, "case": 96, "next": 96, "replace": 96, "let": 96,
               "exists": 89, "scope_ns": 500, "prefix": 500, "shadow": 500, "rooted": 96}
+# Wrong texts the converter must stop (re-check 2 of batch 1i, H1): the reason convert gives.
+WRONG_STOPS = {"ctor": "a short name found through a namespace (protection unknown)",
+               "field": "a short name found through a namespace (protection unknown)",
+               "mutual": "may declare names the converter does not keep"}
 
 
 def not_yet(data):
@@ -145,8 +149,9 @@ def wrong_texts(syntax, snapshot, data, work):
     """Each wrong text refused by Lean, converted and refused by check with WRONG_ONLY's error:
     the report's lines and the failures."""
     stems = sorted(p.stem for p in WRONG_DIR.glob("*.lean"))
-    if stems != sorted(WRONG_ONLY):
-        raise hi.Failure(f"{WRONG_DIR}: texts {stems}, WRONG_ONLY {sorted(WRONG_ONLY)}")
+    if stems != sorted({**WRONG_ONLY, **WRONG_STOPS}):
+        raise hi.Failure(f"{WRONG_DIR}: texts {stems}, WRONG_ONLY {sorted(WRONG_ONLY)}, "
+                         f"WRONG_STOPS {sorted(WRONG_STOPS)}")
     out = work / "wrong-texts"
     out.mkdir(parents=True, exist_ok=True)
 
@@ -160,7 +165,13 @@ def wrong_texts(syntax, snapshot, data, work):
         runs = list(pool.map(one, stems))
     lines, bugs = [], []
     for stem, (refused, code, err, got) in zip(stems, runs):
-        if code != 0:
+        if stem in WRONG_STOPS:
+            stopped = code == 2 and WRONG_STOPS[stem] in err
+            lines.append(f"wrong/{stem}: convert {'stops' if stopped else f'exit {code}'}, "
+                         f"Lean {'refuses' if refused else 'ACCEPTS'}")
+            if not stopped or not refused:
+                bugs.append(f"{lines[-1]}; expected the stop {WRONG_STOPS[stem]!r}: {err.strip()}")
+        elif code != 0:
             lines.append(f"wrong/{stem}: exit {code}, expected converted: {err.strip()}")
         else:
             lean = "refuses" if refused else "ACCEPTS"

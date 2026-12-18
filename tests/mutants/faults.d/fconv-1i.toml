@@ -160,8 +160,8 @@ reason = "converter 1i item 3: simp only takes the scope's lemmas, which Lean's 
 [[fault]]
 id = "fconv1i-erased-added"
 file = "src/syntax/module.fs"
-old = ''': md-erased+ ( ident -- ) md-simp-kept true md-simp+ ;'''
-new = ''': md-erased+ ( ident -- ) md-simp-kept false md-simp+ ;'''
+old = ''': md-erased+ ( ident -- ) md-simp-kept if true md-simp-entry else md-simp-lost then ;'''
+new = ''': md-erased+ ( ident -- ) md-simp-kept if false md-simp-entry else md-simp-lost then ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1i item 3: attribute [-simp] a is written as simp [a]"
 
@@ -200,8 +200,8 @@ reason = "converter 1i review H1: the name resolved at the attribute is written 
 [[fault]]
 id = "fconv1i-local-simp-unresolved-kept"
 file = "src/syntax/module.fs"
-old = '''  swap if md-simp-entry else drop parse-simp-why md-scope-stop then ;'''
-new = '''  swap if md-simp-entry else drop then ;'''
+old = ''': md-simp-lost ( -- ) parse-simp-why md-scope-stop ;'''
+new = ''': md-simp-lost ( -- ) ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1i review H1: a local simp name with no constant where the attribute stands is dropped, and simp runs without it"
 
@@ -328,7 +328,7 @@ reason = "converter 1i re-check M1: bytes-mix, rewritten on bounds, mixes each b
 [[fault]]
 id = "fconv1i-as-read-unrooted"
 file = "src/convert/convert.fs"
-old = '''  2dup cv-reads-back? 0= if s" _root_." cv-prefixed then ;'''
+old = '''  2dup cv-reads-back? 0= if cv-rooted then ;'''
 new = '''  2dup cv-reads-back? drop ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1i re-check H1: a constant the reader takes for another is written unrooted (p4's _root_.trivial read as P4.trivial)"
@@ -336,15 +336,15 @@ reason = "converter 1i re-check H1: a constant the reader takes for another is w
 [[fault]]
 id = "fconv1i-read-kind-no-file"
 file = "src/convert/convert.fs"
-old = '''  2dup cv-const? if 2drop rn-unknown else cv-filed? if rn-plain else rn-none then then ;'''
-new = '''  cv-const? if rn-unknown else rn-none then ;'''
+old = '''  2dup cv-held? if cv-const? if rn-unknown else rn-plain then else 2drop rn-none then ;'''
+new = '''  2dup cv-const? if 2drop rn-unknown else 2drop rn-none then ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1i re-check H1: the reader's resolution forgets the file's own declarations"
 
 [[fault]]
 id = "fconv1i-lean-kind-no-file"
 file = "src/convert/convert.fs"
-old = '''  2dup cv-name-kind ?dup if nip nip else cv-filed? if rn-unknown else rn-none then then ;'''
+old = '''  2dup cv-name-kind ?dup if nip nip else cv-file-kind then ;'''
 new = '''  cv-name-kind ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1i re-check H1, the dual: a short name reaching the file's own declaration through a namespace resolves as no constant"
@@ -352,31 +352,167 @@ reason = "converter 1i re-check H1, the dual: a short name reaching the file's o
 [[fault]]
 id = "fconv1i-filed-not-kept"
 file = "src/convert/command.fs"
-old = '''  dup >r cv-decl-run r> cv-filed+ ;'''
-new = '''  cv-decl-run ;'''
+old = '''  if cv-decl-run else 2drop then r> cv-filed+ ;'''
+new = '''  if cv-decl-run else 2drop then r> drop ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1i re-check H1: no declaration of the file is kept"
 
 [[fault]]
 id = "fconv1i-filed-lost-ignored"
 file = "src/convert/command.fs"
-old = '''  cv cv-filed-lost @ if dup c" a declaration before it that the converter did not keep"'''
-new = '''  false if dup c" a declaration before it that the converter did not keep"'''
+old = '''  cv cv-filed-lost @ 0= if exit then'''
+new = '''  exit'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1i re-check H1: a theorem after a declaration the converter could not keep converts with the names it lacks"
 
 [[fault]]
 id = "fconv1i-filed-reset-kept"
 file = "src/convert/command.fs"
-old = '''  0 cv-filed slab-cut false cv cv-filed-lost ! ;'''
-new = '''  false cv cv-filed-lost ! ;'''
+old = '''  0 cv-filed slab-cut 0 cv-filed-prot slab-cut 0 cv-spans slab-cut 0 cv-held slab-cut'''
+new = '''  0 cv-filed-prot slab-cut 0 cv-spans slab-cut 0 cv-held slab-cut'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1i re-check H1: a file's declarations stay for the next file"
 
 [[fault]]
 id = "fconv1i-filed-refusal-ignored"
 file = "src/convert/convert.fs"
-old = '''  if cv-filed-put cv-filed-ended else 2drop cv-filed-lose then ;'''
-new = '''  if cv-filed-put cv-filed-ended else 2drop then ;'''
+old = ''': cv-keep-in ( c-addr u slab -- ) counted-slab+ ok? 0= if cv-filed-lose then ;'''
+new = ''': cv-keep-in ( c-addr u slab -- ) counted-slab+ drop ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1i re-check H1: a declaration the store refused is forgotten, and later theorems convert without it"
+
+[[fault]]
+id = "lib-counted-slab-no-end"
+file = "src/lib/slab.fs"
+old = '''  dup slab-top c@ 1+ aligned over slab-commit 0 swap slab-top c! ;'''
+new = '''  dup slab-top c@ 1+ aligned swap slab-commit ;'''
+test = "$GFORTH tests/lib/slab.fs"
+reason = "converter 1i re-check 2 M2: counted-slab+ writes no zero count after the last string"
+
+[[fault]]
+id = "lib-counted-slab-256"
+file = "src/lib/slab.fs"
+old = '''  over 255 u> if drop 2drop outcome-full exit then'''
+new = '''  over 256 u> if drop 2drop outcome-full exit then'''
+test = "$GFORTH tests/lib/slab.fs"
+reason = "converter 1i re-check 2 M2: a 256-byte string, whose count wraps, is kept"
+
+[[fault]]
+id = "lib-counted-slab-room-short"
+file = "src/lib/slab.fs"
+old = ''': counted-room ( u slab -- outcome ) swap 1+ aligned 1+ swap slab-room ;'''
+new = ''': counted-room ( u slab -- outcome ) swap 1+ swap slab-room ;'''
+test = "$GFORTH tests/lib/slab.fs"
+reason = "converter 1i re-check 2 M2: the room asked leaves out the padding and the end mark"
+
+[[fault]]
+id = "fconv1i-span-ignored"
+file = "src/convert/convert.fs"
+old = '''  cv-spanned? if rn-unknown else rn-none then ;'''
+new = '''  2drop rn-none ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i re-check 2 H1: a constructor or field D.x of the file's D is no name for Lean (g1, g2)"
+
+[[fault]]
+id = "fconv1i-span-not-kept"
+file = "src/convert/command.fs"
+old = '''  2dup cv-spans cv-keep-in cv-filed cv-keep-in'''
+new = '''  cv-filed cv-keep-in'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i re-check 2 H1: a declaration's D.x are not kept"
+
+[[fault]]
+id = "fconv1i-prot-as-plain"
+file = "src/convert/convert.fs"
+old = '''  2dup cv-filed-prot cv-in? if 2drop rn-protected exit then'''
+new = '''  2dup cv-filed-prot cv-in? if 2drop rn-plain exit then'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i re-check 2: a protected file declaration is reached by its last part"
+
+[[fault]]
+id = "fconv1i-prot-not-kept"
+file = "src/convert/command.fs"
+old = '''  dup cv-protected? if cv-decl-name cv-filed-prot cv-keep-in else drop then ;'''
+new = '''  drop ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i re-check 2: a protected file declaration is kept as plain"
+
+[[fault]]
+id = "fconv1i-mutual-kept"
+file = "src/convert/command.fs"
+old = '''  cv-nameless cv-among? 0= if cv-filed-lose then ;'''
+new = '''  drop ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i re-check 2 H1: a mutual block, export or another command the converter does not know keeps the file's names (g5)"
+
+[[fault]]
+id = "fconv1i-anonymous-instance-kept"
+file = "src/convert/command.fs"
+old = '''  1 stx-arg cv-instance? if cv-filed-lose then ;'''
+new = '''  drop ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i re-check 2 H1: an instance with no name, whose name Lean makes, keeps the file's names"
+
+[[fault]]
+id = "fconv1i-deriving-kept"
+file = "src/convert/command.fs"
+old = '''  if cv-derives? if cv-filed-lose then else drop then ;'''
+new = '''  drop ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i re-check 2 H1: a deriving clause's instances are not counted"
+
+[[fault]]
+id = "fconv1i-attr-kept"
+file = "src/convert/command.fs"
+old = '''  1 stx-arg cv-quiet-attr? 0= if cv-filed-lose then ;'''
+new = '''  drop ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i re-check 2 H1: an attribute that may make a declaration (ext) keeps the file's names"
+
+[[fault]]
+id = "fconv1i-lost-library-stops"
+file = "src/convert/command.fs"
+old = '''  dup cv-decl-ident cv-full-name cv-const? if exit then'''
+new = ''''''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i re-check 2: a theorem the library holds stops after a command that may declare names"
+
+[[fault]]
+id = "fconv1i-unheld-written"
+file = "src/convert/convert.fs"
+old = '''  2dup cv-held? 0= if c" a declaration of the file the text does not hold"'''
+new = '''  2dup cv-held? 0= 0 and if c" a declaration of the file the text does not hold"'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i re-check 2 M1: a theorem the converter stopped is named and written (g8), check refusing the file"
+
+[[fault]]
+id = "fconv1i-held-not-kept"
+file = "src/convert/command.fs"
+old = '''  cv-setup cv-in-namespace cv-line cv-out slab-data cv-sunk cv-held+ 1 cv cv-done +! ;'''
+new = '''  cv-setup cv-in-namespace cv-line cv-out slab-data cv-sunk 1 cv cv-done +! ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i re-check 2 M1: no converted theorem is held"
+
+[[fault]]
+id = "fconv1i-fixed-unrooted"
+file = "src/convert/convert.fs"
+old = ''': cv-fixed-word ( c-addr u -- ) cv-fixed cv-word ;'''
+new = ''': cv-fixed-word ( c-addr u -- ) cv-word ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i re-check 2 L1: a notation's Prod.mk is read as the file's Qux.Prod.mk"
+
+[[fault]]
+id = "fconv1i-explicit-unrooted"
+file = "src/convert/convert.fs"
+old = '''  cv cv-from @ cv-argv slab-count cv-args cv-as-read s" @" cv-pair ;'''
+new = '''  cv cv-from @ cv-argv slab-count cv-args s" @" cv-pair ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i re-check 2 L1: an @ call is written unrooted"
+
+[[fault]]
+id = "fconv1i-short-unrooted"
+file = "src/convert/convert.fs"
+old = '''  cv-as-read cv-unapplied ;'''
+new = '''  cv-unapplied ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i re-check 2 L1: a constant given fewer arguments than its binders is written unrooted"

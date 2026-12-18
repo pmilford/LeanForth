@@ -73,16 +73,16 @@ writer: num
 \ [a, b] as Lean's macro expands it, List.cons a (List.cons b List.nil),
 \ when its elements and commas are fewer than 64 (more go through
 \ %[ .. | ..], whose halves are let-bound); #[a, b] is List.toArray [a, b].
-: cv-cons ( part -- ) drop s" List.cons" cv-word ; \ a List.cons per part
+: cv-cons ( part -- ) drop s" List.cons" cv-fixed-word ; \ a List.cons per part
 : cv-list ( stx -- )
   1 stx-get dup stx-args# 64 < c" a list of 64 elements and commas or more" cv-must
-  dup ['] cv-write cv-each s" List.nil" cv-word ['] cv-cons cv-each ;
+  dup ['] cv-write cv-each s" List.nil" cv-fixed-word ['] cv-cons cv-each ;
 ' cv-list writer: list
-:noname ( stx -- ) cv-list s" List.toArray" cv-word ; writer: array
+:noname ( stx -- ) cv-list s" List.toArray" cv-fixed-word ; writer: array
 \ (a, b, c): Lean's mkPairs (Elab/BuiltinNotation.lean:246-256, 414-418),
 \ Prod.mk a (Prod.mk b c): the elements, a Prod.mk per element after the
 \ first; () (Unit.unit) stops.
-: cv-prod ( part -- ) drop s" Prod.mk" cv-word ;
+: cv-prod ( part -- ) drop s" Prod.mk" cv-fixed-word ;
 :noname ( stx -- )
   dup 1 stx-get cv-absent? 0= c" the unit ()" cv-must
   1 stx-get dup 0 stx-get cv-write 2 stx-get dup ['] cv-write cv-each
@@ -102,7 +102,7 @@ writer: subtype-binder
 : cv-else ( stx -- stx ) 7 swap 0 cv-dite-arm ;
 :noname ( stx -- )
   dup 3 stx-get dup cv-write cv-write cv-then dup 3 stx-get cv-write s" ¬" cv-word cv-else
-  drop s" dite" cv-word ;
+  drop s" dite" cv-fixed-word ;
 writer: dite
 :noname ( stx -- ) c" Sort" cv-sort ; writer: sort
 : cv-univ+ ( ident -- ) cv-name cv-univ-text+ ; \ universe NAME, once a name

@@ -413,22 +413,88 @@ T{ s" theorem Qux.bar : 0 = 0 := by rfl theorem Qux.t : 0 = 0 := by simp [_root_
 T{ s" theorem Foo.Eq.symm : 0 = 0 := by rfl namespace Foo theorem t (h : 0 = 0) : 0 = 0 := by exact _root_.Eq.symm h end Foo" conv
    s" theorem Foo.Eq.symm 0 0 = := by by-rfl end Foo.Eq.symm namespace Foo theorem t 0 0 = explicit: h 0 0 = := by h _root_.Eq.symm by-exact end t end Foo"
    t= -> true }T
-\ A file's own declaration Lean reaches through a namespace stops, as a
-\ library constant does (its protection is unknown); written in full it
-\ reads back.
-T{ s" theorem Qux.zork : 0 = 0 := by rfl namespace Qux theorem t : 0 = 0 := by exact zork end Qux" why
-   s" not converted: Qux.t: a short name found through a namespace (protection unknown) (identifier zork) at 1:79"
+\ A file's own declaration Lean reaches through a namespace: its
+\ protection is known (re-check 2, the dual stop): a plain one is taken,
+\ a protected one is not; written in full it reads back.
+T{ s" theorem Qux.zork : 0 = 0 := by rfl namespace Qux theorem t : 0 = 0 := by exact zork end Qux" conv
+   s" theorem Qux.zork 0 0 = := by by-rfl end Qux.zork namespace Qux theorem t 0 0 = := by ' Qux.zork by-exact end t end Qux"
+   t= -> true }T
+T{ s" protected theorem Qux.zork : 0 = 0 := by rfl namespace Qux theorem t : 0 = 0 := by exact zork end Qux" why
+   s" not converted: Qux.t: a name that is no local and no constant (identifier zork) at 1:89"
    t= -> true }T
 T{ s" theorem Qux.zork : 0 = 0 := by rfl namespace Qux theorem t : 0 = 0 := by exact Qux.zork end Qux" conv
    s" theorem Qux.zork 0 0 = := by by-rfl end Qux.zork namespace Qux theorem t 0 0 = := by ' Qux.zork by-exact end t end Qux"
    t= -> true }T
-\ A declaration whose name is not kept (too long for a count) stops every
-\ later theorem: the converter no longer knows the file's names.
+\ Re-check 2 H1: what a command puts in Lean's scope. A declaration's
+\ full name D and every D.x (a constructor, a field, a where's own), so
+\ the probes g1 and g2 stop (at the first name D.x may capture); a mutual
+\ block, an instance with no name, export, deriving and an attribute that
+\ may make a declaration (ext) lose the file's names; an example, #check,
+\ simp and inline do not.
+: lost? ( c-addr u -- flag ) why s" may declare names the converter does not keep" search nip nip ;
+T{ s" inductive P5 where | trivial namespace P5 theorem g1 : True := by exact trivial end P5" why
+   s" not converted: P5.g1: a short name found through a namespace (protection unknown) (identifier True) at 1:55"
+   t= -> true }T
+T{ s" structure P6 where rfl : Nat namespace P6 theorem g2 : (1 : Nat) = 1 := by exact rfl end P6" why
+   s" not converted: P6.g2: a short name found through a namespace (protection unknown) (identifier Nat) at 1:60"
+   t= -> true }T
+T{ s" def f : Nat := g where g : Nat := 1 namespace f theorem t : 0 = 0 := by exact bar end f" why
+   s" not converted: f.t: a short name found through a namespace (protection unknown) (identifier bar) at 1:78"
+   t= -> true }T
+T{ s" instance foo : Inhabited Nat := ⟨0⟩ namespace foo theorem t : 0 = 0 := by exact bar end foo" why
+   s" protection unknown) (identifier bar)" search nip nip -> true }T
+T{ s" mutual theorem P5m.trivial : 1 = 1 := by rfl end namespace P5m theorem g5 : True := by exact trivial end P5m" lost?
+   s" instance : Inhabited Nat := ⟨0⟩ theorem t : 0 = 0 := by rfl" lost?
+   s" export Foo (bar) theorem t : 0 = 0 := by rfl" lost?
+   s" structure S where x : Nat deriving Repr theorem t : 0 = 0 := by rfl" lost?
+   s" @[ext] theorem Qux.e : 0 = 0 := by rfl theorem t : 0 = 0 := by rfl" lost?
+   s" attribute [ext] Foo.bar theorem t : 0 = 0 := by rfl" lost? -> true true true true true true }T
+T{ s" @[simp] theorem Qux.e : 0 = 0 := by rfl theorem t : 0 = 0 := by rfl" lost?
+   s" attribute [inline] Foo.bar theorem t : 0 = 0 := by rfl" lost?
+   s" attribute [-simp] Foo.bar theorem t : 0 = 0 := by rfl" lost?
+   s" example : 0 = 0 := by rfl theorem t : 0 = 0 := by rfl" lost?
+   s" #check 0 theorem t : 0 = 0 := by rfl" lost? -> false false false false false }T
+\ Lost costs nothing to a theorem the library holds (Init's: the library
+\ then holds what the file declares).
+T{ s" export Foo (bar) theorem Foo.bar : 0 = 0 := by rfl" conv
+   s" theorem Foo.bar 0 0 = := by by-rfl end Foo.bar" t= -> true }T
+\ Re-check 2 M1: a theorem naming one the converter stopped stops, the
+\ file's others convert (the probe g8).
+T{ s" theorem P8.ok : 2 = 2 := by rfl private theorem P8.foo : 1 = 1 := by rfl namespace P8 theorem g8 : 1 = 1 := by exact P8.foo end P8" go
+   drop told told# @ s" not converted: P8.foo: a private theorem (Lean.Parser.Command.private) at 1:32not converted: P8.g8: a declaration of the file the text does not hold (identifier P8.foo) at 1:117" t=
+   sunk sunk# @ s" end P8.ok" search nip nip -> true true }T
+\ Re-check 2 L1: rooting in an @ call, in a short application, in the
+\ constants a notation writes; a second, shorter file in the same
+\ context reads no name of the first (the tables' end marks).
+T{ s" theorem Foo.Eq.symm : 0 = 0 := by rfl namespace Foo theorem t (h : 0 = 0) : 0 = 0 := by exact @_root_.Eq.symm Nat 0 0 h end Foo" conv
+   s" theorem Foo.Eq.symm 0 0 = := by by-rfl end Foo.Eq.symm namespace Foo theorem t 0 0 = explicit: h 0 0 = := by Nat 0 0 h @ _root_.Eq.symm by-exact end t end Foo"
+   t= -> true }T
+T{ s" theorem Foo.Eq.symm : 0 = 0 := by rfl namespace Foo theorem t : 0 = 0 := by exact _root_.Eq.symm end Foo" conv
+   s" theorem Foo.Eq.symm 0 0 = := by by-rfl end Foo.Eq.symm namespace Foo theorem t 0 0 = := by ' _root_.Eq.symm by-exact end t end Foo"
+   t= -> true }T
+T{ s" theorem Qux.Prod.mk : 0 = 0 := by rfl namespace Qux theorem t (a : Nat) : (a, a) = (a, a) := by rfl end Qux" conv
+   s" theorem Qux.Prod.mk 0 0 = := by by-rfl end Qux.Prod.mk namespace Qux theorem t Nat explicit: a a a _root_.Prod.mk a a _root_.Prod.mk = := by by-rfl end t end Qux"
+   t= -> true }T
+T{ s" theorem Qux.aaa : 0 = 0 := by rfl theorem Qux.bar : 0 = 0 := by rfl" go
+   s" theorem Q.b : 0 = 0 := by rfl namespace Qux theorem t : 0 = 0 := by exact _root_.bar end Qux" conv
+   s" theorem Q.b 0 0 = := by by-rfl end Q.b namespace Qux theorem t 0 0 = := by ' bar by-exact end t end Qux"
+   t= -> outcome-ok true }T
+T{ s" theorem Qux.zork : 0 = 0 := by rfl" go
+   s" namespace Qux theorem t : 0 = 0 := by exact zork end Qux" why
+   s" not converted: Qux.t: a name that is no local and no constant (identifier zork) at 1:44"
+   t= -> outcome-ok true }T
+T{ s" theorem Foo.Prod.mk : 0 = 0 := by rfl namespace Foo theorem t (a : Nat) : _root_.Prod.mk a = _root_.Prod.mk a := by rfl end Foo" conv
+   s" theorem Foo.Prod.mk 0 0 = := by by-rfl end Foo.Prod.mk namespace Foo theorem t Nat explicit: a ' _root_.Prod.mk a $ ' _root_.Prod.mk a $ = := by by-rfl end t end Foo"
+   t= -> true }T
+\ A declaration whose name is not kept (over 255 bytes, a count's most)
+\ stops every later theorem the library does not hold: the converter no
+\ longer knows the file's names. One of 255 bytes is kept.
 create lbuf 320 allot
-: long-decl ( -- c-addr u ) s" theorem " lbuf swap move lbuf 8 + 260 [char] A fill
-  s"  : 0 = 0 := by rfl theorem t : 0 = 0 := by rfl" lbuf 268 + swap move lbuf 314 ;
-T{ long-decl why
-   s" not converted: t: a declaration before it that the converter did not keep (Lean.Parser.Command.declaration) at 1:287"
+: n-decl ( n -- c-addr u ) s" theorem " lbuf swap move lbuf 8 + over [char] A fill
+  s"  : 0 = 0 := by rfl theorem t : 0 = 0 := by rfl" 2 pick lbuf 8 + + swap move lbuf swap 54 + ;
+: n-lost? ( n -- flag ) n-decl why s" may declare names the converter does not keep" search nip nip ;
+T{ 255 n-lost? 256 n-lost? 260 n-lost? -> false true true }T
+T{ 260 n-decl why s" not converted: t: a command before it that may declare names the converter does not keep (Lean.Parser.Command.declaration) at 1:287"
    t= -> true }T
 \ A name bound in ( .. ) or all_goals stays a local after it, as in Lean's
 \ goal; after try t, which Lean keeps only when t succeeds, a use of it
@@ -946,7 +1012,8 @@ cv-filed slab-limit constant filed-limit
   cv-filed anew s" theorem Qux.bar : 0 = 0 := by rfl theorem t : 0 = 0 := by rfl" go drop
   told told# @ ;
 : filed-refused? ( j -- flag )
-  filed-run s" t: a declaration before it that the converter did not keep" search nip nip ;
+  filed-run s" t: a command before it that may declare names the converter does not keep"
+  search nip nip ;
 T{ 0 filed-refused? 8 filed-refused? 9 filed-refused? -> true true false }T
 filed-limit cv-filed anew
 

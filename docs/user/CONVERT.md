@@ -179,17 +179,41 @@ namespace around the theorem with no opens (`lfa-resolve`,
 1i, H1): `_root_.F` where it would take another (`_root_.trivial` inside
 `namespace P4` of a file that declared `P4.trivial`, `_root_.and_comm` inside
 `namespace Bool`), else `F` as resolved (`le_succ_of_le` through `open Nat` is
-`Nat.le_succ_of_le`). The converter keeps the full name of each declaration of
-the file before the theorem that the library does not hold, converted or
-stopped, as Lean's environment holds it; a short name that reaches one through
-a namespace stops as a library constant's does ("a short name found through a
-namespace (protection unknown)"), and a name it cannot keep (over 255 bytes, no
-memory) stops every later theorem ("a declaration before it that the converter
-did not keep"). Not kept yet: the names a declaration generates (`S.mk`,
-`f.eq_1`, an instance's own name), and the fixed constants a notation writes
-(`Prod.mk` of `(a, b)`, `List.cons`, `dite`) are not rooted; a file that
-declares `N.Prod.mk` and writes `(a, b)` inside `namespace N` is read with its
-own.
+`Nat.le_succ_of_le`), and the same for the constants a notation writes
+(`_root_.Prod.mk` for `(a, b)` inside `namespace N` of a file whose theorem
+`N.Prod.mk` converted; re-check 2). The converter keeps, as it goes, what each
+command puts in Lean's scope that the library does not hold (re-check 2 of
+batch 1i, H1; `src/convert/command.fs`):
+- a declaration (theorem, def, abbrev, opaque, axiom, named instance,
+  inductive, class inductive, structure or class): its full name `D`, with its
+  protection, and `D` as a span, since Lean may hold any `D.x` it makes (a
+  constructor, a field, a recursor, an equation, a `where`'s or a
+  termination's own). A short name that may reach a span through a namespace
+  stops ("a short name found through a namespace (protection unknown)"): inside
+  `namespace P5` after `inductive P5 | trivial` even `True` stops, as `P5.True`
+  might be one; a name reaching `D` itself is resolved with its known
+  protection;
+- an `example`, and a command that declares no name (`namespace`, `section`,
+  `end`, `open`, `universe`, `variable`, `include`, `omit`, `set_option`,
+  `#check`, `#eval`, `#print`, `#reduce`, `#synth`, `#exit`, `#guard`, module
+  and declaration docs, `assert_not_exists`, `recommended_spelling`, an
+  `attribute` of the kinds below): nothing;
+- anything else loses the file's names, and each later theorem the library
+  does not hold stops ("a command before it that may declare names the
+  converter does not keep"): a `mutual` block, an instance with no name
+  (Lean makes one), a `deriving` clause or command, an attribute that may make
+  a declaration (`ext`'s `x_iff`, any but simp, grind, instance,
+  default_instance, specialize, extern, export, norm_cast, class, recursor,
+  deprecated, coe and the plain inline, reducible, irreducible, csimp,
+  match_pattern, the eliminators, elab_as_elim, refl and symm), `export`,
+  `initialize`, a simproc, `gen_injective_theorems%`, `run_cmd`, `#guard_msgs
+  in`, an unknown command, a name over 255 bytes or no memory. A command that
+  declares syntax already stops the whole file. On a library that holds the
+  file (Init's yardstick) this costs nothing: a theorem the library holds
+  never stops for it.
+A theorem that names a declaration of the file the text does not hold (one
+the converter stopped, a definition, a constructor) stops ("a declaration of
+the file the text does not hold"), where `check` would refuse the whole file.
 A theorem's universes are written in Lean's order (`sortDeclLevelParams`):
 the file's `universe` names in scope that it uses, in their order, then its
 own `.{u, v}`, then the rest by name. Dot notation (`h.symm`, `h.1`,
