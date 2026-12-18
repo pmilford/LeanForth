@@ -776,7 +776,9 @@ T{ ' loose 4 block-verdict drop -> outcome-invalid lf-diag-out-of-scope }T
 \ (inductive.cpp 261, 468; ADR 0022): a term metavariable as a
 \ constructor's type, a level metavariable in the type's Sort, a hole
 \ under a node without data (a variable of index 2^20 - 1 beside it, found
-\ by M's walk), and a hole with a loose variable (before V1): rejected,
+\ by M's walk), a hole with a loose variable (before V1) and a hole beside
+\ an unsupported form (a projection leaf, before U2, as Lean's
+\ check_no_metavar runs before any other check): rejected,
 \ code 102; the input unsealed and sealed again, unchanged, accepted. A
 \ new node joins the input only while it is not sealed (a check rolls the
 \ term store back to the input's marks), so each tamper unseals the input
@@ -799,6 +801,12 @@ T{ ' sort-hole 4 block-verdict -> outcome-rejected lf-diag-has-mvars 0 }T
 T{ ' deep-hole 4 block-verdict -> outcome-rejected lf-diag-has-mvars 0 }T
 : hole-and-loose ( -- ) loose ctor-hole ;
 T{ ' hole-and-loose 4 block-verdict -> outcome-rejected lf-diag-has-mvars 0 }T
+: proj-leaf ( -- node ) lf-form-proj lf-hterm-unsupported must drop ;
+: hole-and-form ( -- )
+  unseal proj-leaf hole lf-term-app must 5 lf-input-decl lf-idecl-type ! reseal ;
+T{ ' hole-and-form 4 block-verdict -> outcome-rejected lf-diag-has-mvars 0 }T
+: form-alone ( -- ) unseal proj-leaf 5 lf-input-decl lf-idecl-type ! reseal ;
+T{ ' form-alone 4 block-verdict drop -> outcome-unsupported lf-diag-unsupported-form }T
 
 \ ---------------------------------------------------------------------------
 \ 4. Fuel: every budget 2^k - 1 gives ok or exhausted; the least budget

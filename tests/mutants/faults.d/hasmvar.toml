@@ -98,6 +98,14 @@ test = "$GFORTH tests/core/check-block.fs"
 reason = "the block's M passes a root without data unwalked"
 
 [[fault]]
+id = "hasmvar-ind-m-after-u2"
+file = "src/kernel/inductive-block.fs"
+old = '''  lf-ind-m ['] lf-ind-u2 ok-and ['] lf-ind-v1 ok-and ['] lf-ind-scoped ok-and ;'''
+new = '''  lf-ind-u2 ['] lf-ind-m ok-and ['] lf-ind-v1 ok-and ['] lf-ind-scoped ok-and ;'''
+test = "$GFORTH tests/core/check-block.fs"
+reason = "the block's M runs after U2: a hole beside an unsupported form in a constructor type ends unsupported, where Lean's check_no_metavar rejects it first"
+
+[[fault]]
 id = "hasmvar-tier-version-1"
 file = "src/import/snapshot-tier.fs"
 old = '''2 constant tier-version'''
