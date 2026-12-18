@@ -1265,6 +1265,12 @@ test-front-binder-hint:
 	$(RUN) $(GFORTH) tests/front/binder-hint.fs
 .PHONY: test-front-binder-hint
 test: test-front-binder-hint
+# The front end's reads of the data word (ADR 0022) and its walks that skip on them
+# (tests/front/mvar-bits.fs).
+test-front-mvar-bits:
+	$(RUN) $(GFORTH) tests/front/mvar-bits.fs
+.PHONY: test-front-mvar-bits
+test: test-front-mvar-bits
 # ACLt, simp's term order for perm theorems (src/front/ac-lt.fs; tests/front/ac-lt.fs).
 test-front-ac-lt:
 	$(RUN) $(GFORTH) tests/front/ac-lt.fs

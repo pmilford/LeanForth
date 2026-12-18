@@ -444,10 +444,13 @@ end-structure
 : abm-synths ( -- ) abm abm-insts# @ 0 ?do abm abm-insts i cells + @ abm-synth loop ;
 \ hasAssignableMVar (HasAssignableMVar.lean:26-50): a term metavariable,
 \ or a level one in a Sort or a constant's universe arguments, that the
-\ current depth may assign.
+\ current depth may assign. A node whose word shows no metavariable of
+\ either kind is skipped, the root first (:27, !e.hasMVar).
 : abl-assignable? ( leaf -- flag )
   dup lf-mvar? if lf-mvar-assignable? else lf-leaf-level-assignable? abl-level? then ;
-: lf-meta-has-assignable? ( e -- flag ) ['] abl-assignable? lf-term-holds? lf-must ;
+: lf-meta-has-assignable? ( e -- flag )
+  dup lf-term-mvar-free? if drop false exit then
+  ['] abl-assignable? ['] lf-term-mvar-free? lf-term-holds-skip? lf-must ;
 \ mkAppMFinal's hasAssignableMVar: one of the new depth left unassigned
 \ (the constant's own level metavariables included) is Lean's error; one
 \ of an outer depth stays in the term (rw at h's side goal, prover batch

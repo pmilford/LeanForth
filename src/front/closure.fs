@@ -55,7 +55,14 @@ begin-structure /clo  field: clo-set  end-structure
   dup lf-term-tag@ lf-tag-mvar = if drop outcome-unsupported lf-term-find-refuse false
   exit then
   dup lf-tag-fvar lf-term-tag? if clo-leaf else drop then false ;
-: clo-scan ( e -- ) 0 ['] clo-note lf-term-holds-with? lf-must drop ;
+\ The scan skips a node whose word shows no free variable and no term
+\ metavariable, the root first, as Lean's visitExpr does one with none of
+\ these and no universe parameter (Closure.lean:139): this scan collects
+\ only variables (the universes apart, below), and clo-note sees no leaf
+\ but those two kinds.
+: clo-scan ( e -- )
+  dup lf-term-fvar-mvar-free? if drop exit then
+  0 ['] clo-note ['] lf-term-fvar-mvar-free? lf-term-holds-skip-with? lf-must drop ;
 \ process: each variable's type scanned in turn, the set growing.
 : clo-types ( -- )
   0 begin dup clo clo-set @ run-count < while clo clo-set @ over run@ lf-infer!

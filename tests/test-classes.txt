@@ -78,6 +78,7 @@ test-author                        unit
 test-front                         unit
 test-front-defeq-stuck             unit    tests/front/defeq-stuck.fs: getStuckMVar? complete and its isDefEq use
 test-front-binder-hint             unit    tests/front/binder-hint.fs: binderNameHint resolved (simp's and rw's results)
+test-front-mvar-bits               unit    tests/front/mvar-bits.fs: the data word's reads and the walks that skip on them
 test-front-ac-lt                   unit    tests/front/ac-lt.fs: ACLt, simp's term order for perm theorems
 test-front-lit-values              unit    tests/front/lit-values.fs: the numerals library's literal values (getNatValue? and the fixed-width table)
 test-front-goal-injection          unit    tests/front/goal-injection.fs: injectionCore of a constructor with a proof field (Vector.mk: one new equation)

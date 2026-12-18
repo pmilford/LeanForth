@@ -16,9 +16,15 @@
 \ pinned Lean's replay prints (replay.lean).
 \ Usage:
 \   gforth tests/front/omega/replay.fs -e 's" EXPORT" s" DATA" s" LIST" omega-replay bye'
+\ With OMEGA_REPLAY_CHECK=1 in the environment (a test of the data words,
+\ ADR 0022, which the front end's walks skip on), each helper's lines end
+\ with "NAME data-words N", N the term store's records whose cached word
+\ differs from Lean's rules (0; tests/support/expr-data-sweep.fs), swept
+\ before the helper's terms are given back.
 require ../simp-init.fs
 require ../elab-dump.fs
 require ../../../src/lib/memo.fs
+require ../../support/expr-data-sweep.fs
 decimal
 
 : rp-false ( -- t ) s" False" lf-mk-const0 ;
@@ -77,8 +83,12 @@ variable rp-closed   \ the time (microseconds) omega's closure ended
 : rp-timed ( d -- )
   rp-us dup rp-closed ! >r dup rp-one rp-name. ."  ms " r@ rp-closed @ rp-ms. space
   r> rp-us rp-ms. cr ;
+s" OMEGA_REPLAY_CHECK" getenv s" 1" str= constant rp-check?
+: rp-checked ( d -- )
+  rp-check? if rp-name. ."  data-words " term-data-sweep 0 .r cr else drop then ;
 : rp-line ( c-addr u -- )
-  0 si-rp ! lf-author-begin 2dup lfa-intern lf-menv-find? if nip nip rp-timed exit then
+  0 si-rp ! lf-author-begin 2dup lfa-intern lf-menv-find?
+  if nip nip dup rp-timed rp-checked exit then
   type ."  missing" cr ;
 : rp-names ( fid -- ) begin dup si-next while rp-line repeat close-file throw ;
 : omega-replay ( export-a export-u data-a data-u list-a list-u -- )

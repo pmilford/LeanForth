@@ -173,9 +173,11 @@ create lf-level-hooks /htab-hooks allot
 5 constant lf-level-tag-mvar
 /slab context-record: lf-level-param-flags
 1 cells ' lf-level-param-flags lf-level-columns column-add
-\ A level's bits, unchecked: level is allocated.
+\ A level's bits, and Level.hasParam and Level.hasMVar of it, unchecked:
+\ level is allocated.
 : lf-level-bits ( level -- bits ) lf-level-param-flags column-at @ ;
 : lf-level-params? ( level -- flag ) lf-level-bits lf-data-params? ;
+: lf-level-mvar-in? ( level -- flag ) lf-level-bits lf-data-level-mvar? ;
 : lf-level-child-bits ( child -- bits )
   dup lf-level-valid? if lf-level-bits else drop 0 then ;
 : lf-level-pair-bits ( first second -- bits )

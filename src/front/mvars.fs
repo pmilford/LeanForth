@@ -455,7 +455,11 @@ end-structure
 \ Lean's hasAssignableLevelMVar; a stale metavariable anywhere.
 : lf-level-assignable-mvar? ( level -- flag outcome ) -1 swap lf-level-mvar-occurs? ;
 : lf-level-stale-mvar? ( level -- flag outcome ) -2 swap lf-level-mvar-occurs? ;
-: lf-level-has-mvar? ( level -- flag outcome ) -3 swap lf-level-mvar-occurs? ;
+\ Level.hasMVar: the level's bit (core/levels.fs, Level.lean:24-28, 43);
+\ the walk for a level that is not allocated (invalid, as before).
+: lf-level-has-mvar? ( level -- flag outcome )
+  dup lf-level-valid? if lf-level-mvar-in? outcome-ok exit then
+  -3 swap lf-level-mvar-occurs? ;
 
 \ ---- Scopes: one undo trail shaped as a tree (S1 §3). While a scope is
 \ open, each change of a record's field (an assignment, plain, level or
@@ -781,9 +785,12 @@ end-structure
 \ mv-args, the last first (a_j is n - j there).
 : mv-head-cell ( node -- addr ) mctx mctx-spine @ pair-at ;
 : mv-count-cell ( node -- addr ) mv-head-cell cell+ ;
-: mv-first-head ( node -- head ) lf-term-first@ dup mv-app? if mv-head-cell @ then ;
+\ A first part the walk skipped (lf-term-mvar-free?, below) has no cells:
+\ no metavariable heads it, so it stands for its own head, with count 1.
+: mv-spined? ( node -- flag ) dup lf-term-mvar-free? 0= swap mv-app? and ;
+: mv-first-head ( node -- head ) lf-term-first@ dup mv-spined? if mv-head-cell @ then ;
 : mv-first-count ( node -- n )
-  lf-term-first@ dup mv-app? if mv-count-cell @ 1+ else drop 1 then ;
+  lf-term-first@ dup mv-spined? if mv-count-cell @ 1+ else drop 1 then ;
 : mv-spine-set ( node -- )
   dup mv-first-head over mv-head-cell ! dup mv-first-count swap mv-count-cell ! ;
 
@@ -802,7 +809,13 @@ end-structure
   tuck swap dw-new? if true else drop false then ;
 : mv-app-pending ( node walk -- child true | false )
   swap mv-delay-child if mv-fresh else drop false then ;
+\ instantiateMVars's !e.hasMVar (MetavarContext.lean:645; the kernel's
+\ instantiate_mvars.cpp keeps such a node too): a node whose word shows
+\ no metavariable of either kind (core/terms.fs's lf-term-mvar-free?;
+\ an assigned one keeps its bit) is its own image, never entered;
+\ mv-instantiate asks it of the root first, as Lean does.
 : mv-inst-pending ( node walk -- child true | false )
+  over lf-term-mvar-free? if 2drop false exit then
   2dup mv-term-pending if nip nip true exit then
   over mv-app? if mv-app-pending else 2drop false then ;
 : mv-hole-build ( node walk -- 0|1 )
@@ -918,12 +931,15 @@ end-structure
 \ hasAssignableMVar's .const and .sort cases (hasAssignableLevelMVar: an
 \ unassigned level metavariable of the current depth or deeper).
 \ The walk seeks mv-target's kind (-3 any, -1 assignable), set by the
-\ caller: no other walk runs between.
+\ caller: no other walk runs between. A leaf whose word shows no level
+\ metavariable is skipped: each of these kinds is reached only through
+\ one, assigned or not.
 : mv-arg-mvar? ( addr k -- addr flag outcome )
   over swap lf-cref-pair@ drop mvl-occurs ;
 : mv-const-mvar? ( node -- flag outcome )
   lf-const-slot lf-cref-pairs ['] mv-arg-mvar? ok-any? >r nip r> ;
 : mv-leaf-hit? ( leaf -- flag outcome )
+  dup lf-term-level-mvar-free? if drop false outcome-ok exit then
   dup lf-tag-constant lf-term-tag? if mv-const-mvar? exit then
   dup lf-tag-symbolic-sort lf-term-tag? if lf-term-first@ mvl-occurs exit then
   drop false outcome-ok ;
@@ -943,6 +959,7 @@ end-structure
   over lf-term-tag@ case lf-tag-symbolic-sort of drop mv-sort-build endof
     lf-tag-constant of drop mv-const-build endof drop mv-leaf-build 0 endcase ;
 : mv-build ( node walk -- image )
+  over lf-term-mvar-free? if drop exit then
   over lf-term-binary? if mv-pair-build else mv-leaf-kind then ;
 : mv-spine-block ( -- flag )
   lf-term-mark 2* cells 1 max allocate
@@ -952,7 +969,8 @@ end-structure
   ['] mv-build ['] mv-inst-pending mv-twalk dw-on-terms dw-run ;
 \ xt instantiates the levels; named? is levelMVarToParam's walk.
 : mv-instantiate ( term xt named? -- term' outcome )
-  mctx mctx-named ! mctx mctx-levels ! mv-spine-block 0= if drop -1 outcome-full exit then
+  mctx mctx-named ! mctx mctx-levels ! dup lf-term-mvar-free? if outcome-ok exit then
+  mv-spine-block 0= if drop -1 outcome-full exit then
   mv-inst-run mctx mctx-spine heap-release ;
 : lf-instantiate-mvars ( term -- term' outcome )
   ['] lf-level-instantiate-mvars false mv-instantiate ;

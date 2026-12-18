@@ -4,7 +4,10 @@
 # check_no_metavar (src/core/constant-term-scope.fs, src/kernel/
 # check-declaration.fs, src/kernel/inductive-block.fs), read with faults.toml
 # as one list (scripts/mutants.py). Each loses a bit, a depth or a step:
-# the unit tests must catch it.
+# the unit tests must catch it. Slice A2's faults (the end of the file): a
+# front-end walk that skips on the word, skipping on the wrong bit or
+# whatever the bit says, and a reader that hides a fact behind a
+# metavariable as before ADR 0022.
 
 [[fault]]
 id = "hasmvar-merge-one-child"
@@ -109,3 +112,85 @@ old = '''  max-n over walk-budget drop dup lf-walk-marking walk-run ;'''
 new = '''  0 over walk-budget drop dup lf-walk-marking walk-run ;'''
 test = "$GFORTH tests/core/check-declaration.fs"
 reason = "M's walk of a root without data runs on no fuel: it is exhausted at once, so a hole there is never found"
+
+[[fault]]
+id = "hasmvar-inst-root-expr-only"
+file = "src/front/mvars.fs"
+old = '''  mctx mctx-named ! mctx mctx-levels ! dup lf-term-mvar-free? if outcome-ok exit then'''
+new = '''  mctx mctx-named ! mctx mctx-levels ! dup lf-term-expr-mvar-free? if outcome-ok exit then'''
+test = "$GFORTH tests/front/mvar-bits.fs"
+reason = "instantiateMVars keeps a root with no term metavariable: a Sort whose level metavariable is assigned is left unchanged, where Lean's !e.hasMVar reads both kinds"
+
+[[fault]]
+id = "hasmvar-inst-build-expr-only"
+file = "src/front/mvars.fs"
+old = '''  over lf-term-mvar-free? if drop exit then
+  over lf-term-binary? if mv-pair-build else mv-leaf-kind then ;'''
+new = '''  over lf-term-expr-mvar-free? if drop exit then
+  over lf-term-binary? if mv-pair-build else mv-leaf-kind then ;'''
+test = "$GFORTH tests/front/mvar-bits.fs"
+reason = "instantiateMVars' image of a node with level metavariables only is the node: their assignments are lost"
+
+[[fault]]
+id = "hasmvar-leaf-level-skip-all"
+file = "src/front/mvars.fs"
+old = '''  dup lf-term-level-mvar-free? if drop false outcome-ok exit then'''
+new = '''  dup lf-term-valid? if drop false outcome-ok exit then'''
+test = "$GFORTH tests/front/mvar-bits.fs"
+reason = "a leaf's level metavariable test skips every leaf, whatever its word: a Sort over a level metavariable holds none"
+
+[[fault]]
+id = "hasmvar-level-has-mvar-params"
+file = "src/front/mvars.fs"
+old = '''  dup lf-level-valid? if lf-level-mvar-in? outcome-ok exit then'''
+new = '''  dup lf-level-valid? if lf-level-params? outcome-ok exit then'''
+test = "$GFORTH tests/front/mvar-bits.fs"
+reason = "Level.hasMVar reads the level's parameter bit: a metavariable is missed, a parameter counted"
+
+[[fault]]
+id = "hasmvar-offender-level-bit"
+file = "src/front/telescope.fs"
+old = '''  tle tle-found ['] tl-keep ['] lf-term-expr-mvar-free? lf-term-holds-skip-with? lf-must'''
+new = '''  tle tle-found ['] tl-keep ['] lf-term-level-mvar-free? lf-term-holds-skip-with? lf-must'''
+test = "$GFORTH tests/front/mvar-bits.fs"
+reason = "elimMVarDeps' search skips on the level bit: a term metavariable that sees the variables is never reverted"
+
+[[fault]]
+id = "hasmvar-closure-mvar-only"
+file = "src/front/closure.fs"
+old = '''  0 ['] clo-note ['] lf-term-fvar-mvar-free? lf-term-holds-skip-with? lf-must drop ;'''
+new = '''  0 ['] clo-note ['] lf-term-mvar-free? lf-term-holds-skip-with? lf-must drop ;'''
+test = "$GFORTH tests/front/tactics/omega/test.fs"
+reason = "the closure's scan skips a node with free variables but no metavariable: the helper is closed over none of them"
+
+[[fault]]
+id = "hasmvar-assignable-expr-only"
+file = "src/front/app-builder.fs"
+old = '''  ['] abl-assignable? ['] lf-term-mvar-free? lf-term-holds-skip? lf-must ;'''
+new = '''  ['] abl-assignable? ['] lf-term-expr-mvar-free? lf-term-holds-skip? lf-must ;'''
+test = "$GFORTH tests/front/mvar-bits.fs"
+reason = "hasAssignableMVar skips a node with no term metavariable: an assignable level metavariable in a Sort is missed"
+
+[[fault]]
+id = "hasmvar-abstract-fvar-only"
+file = "src/front/instantiate.fs"
+old = '''  dup lf-term-inner? 0= if in-hole? 0= exit then lf-term-fvar-mvar-free? ;'''
+new = '''  dup lf-term-inner? 0= if in-hole? 0= exit then lf-data-fvar-bit lf-term-word-free? ;'''
+test = "$GFORTH tests/front/mvar-bits.fs"
+reason = "abstract keeps a node with no free variable: a metavariable it abstracts (mkLambdaFVars over one) stays in it"
+
+[[fault]]
+id = "hasmvar-has-fvar-masked"
+file = "src/front/meta-spine.fs"
+old = ''': lf-meta-has-fvar? ( term -- flag ) lf-data-fvar-bit lf-term-word-has? ;'''
+new = ''': lf-meta-has-fvar? ( term -- flag ) dup lf-term-has-mvar? 0= swap lf-data-fvar-bit lf-term-word-has? and ;'''
+test = "$GFORTH tests/front/mvar-bits.fs"
+reason = "hasFVar answers false beside a metavariable, as the word did before ADR 0022 (decide's zetaReduce test, contradiction's !hasFVar)"
+
+[[fault]]
+id = "hasmvar-nat-open-expr-bit"
+file = "src/front/reduce-nat.fs"
+old = '''  dup lf-term-level-mvar-free? if drop false outcome-ok exit then'''
+new = '''  dup lf-term-expr-mvar-free? if drop false outcome-ok exit then'''
+test = "$GFORTH tests/front/mvar-bits.fs"
+reason = "hasMVar || hasFVar of a term that is not open reads the term bit: a level metavariable is missed"

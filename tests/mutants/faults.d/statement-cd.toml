@@ -55,8 +55,9 @@ reason = "plan 9.4.8z17 (b), re-check T1: the header's re-open refused (the loca
 [[fault]]
 id = "n1-has-mvar-assignable"
 file = "src/front/mvars.fs"
-old = ''': lf-level-has-mvar? ( level -- flag outcome ) -3 swap lf-level-mvar-occurs? ;'''
-new = ''': lf-level-has-mvar? ( level -- flag outcome ) -1 swap lf-level-mvar-occurs? ;'''
+old = '''  dup lf-level-valid? if lf-level-mvar-in? outcome-ok exit then
+  -3 swap lf-level-mvar-occurs? ;'''
+new = '''  -1 swap lf-level-mvar-occurs? ;'''
 test = "$GFORTH tests/front/front.fs"
 reason = "plan 9.4.8z17 (b), re-check T2: Level.hasMVar as hasAssignableLevelMVar, a metavariable made below the depth or assigned not counted"
 

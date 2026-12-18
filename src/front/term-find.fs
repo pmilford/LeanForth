@@ -23,6 +23,17 @@
 \ test (binder-hint.fs's hasBinderNameHint; re-check R2 of 2026-12-09).
 \ lf-term-find-refuse ( outcome -- ): a test's own failure ends its walk
 \ with that outcome (reduce-nat.fs's lf-meta-has-mvar-fvar?).
+\ lf-term-holds-skip-with? ( term x xt skip -- flag outcome ), skip ( node
+\ -- flag ): lf-term-holds-with? that neither tests nor enters a node skip
+\ is true of (its image 0), as Lean's walks test a node's cached data
+\ first; skip must be true only of a node below which no leaf can pass
+\ (core/terms.fs's readers: lf-term-mvar-free? for a test that passes
+\ only on a metavariable or a level one, HasAssignableMVar.lean:27;
+\ lf-term-expr-mvar-free? for one that passes only on a term
+\ metavariable, elimMVarDeps; lf-term-fvar-mvar-free? for one on a free
+\ variable or a term metavariable, the closure's scan, Closure.lean:139).
+\ lf-term-holds-skip? ( term xt skip -- flag outcome ): the same with
+\ xt ( leaf -- flag ).
 \ Users: meta-tactic/goal.fs and tactic-core.fs (open holes, outside variables),
 \ meta-tactic/rewrite.fs, meta-tactic/apply.fs, telescope.fs,
 \ app-builder.fs, front/whnf.fs (dite in a matcher's value,
@@ -42,6 +53,7 @@ require ./dag-walk.fs
 begin-structure /tf
   field: tf-test         \ the leaf test ( x leaf -- x flag )
   field: tf-x            \ and its context x
+  field: tf-skip         \ the skipping walks' test ( node -- flag )
   /dw +field tf-walk     \ and its walk
 end-structure
 /tf context-record: tf
@@ -63,6 +75,14 @@ end-structure
 : lf-term-holds-with? ( term x xt -- flag outcome )
   ['] tf-build ['] dw-want-binary tf-run ;
 : tf-bare ( xt leaf -- xt flag ) over execute ;
+: tf-skip? ( node -- flag ) tf tf-skip @ execute ;
+: tf-want-skip ( node walk -- child true | false )
+  over tf-skip? if 2drop false exit then dw-want-binary ;
+: tf-build-skip ( node walk -- 0|1 ) over tf-skip? if 2drop 0 exit then tf-build ;
+: lf-term-holds-skip-with? ( term x xt skip -- flag outcome )
+  tf tf-skip ! ['] tf-build-skip ['] tf-want-skip tf-run ;
+: lf-term-holds-skip? ( term xt skip -- flag outcome )
+  ['] tf-bare swap lf-term-holds-skip-with? ;
 : lf-term-holds? ( term xt -- flag outcome ) ['] tf-bare lf-term-holds-with? ;
 : tf-is? ( x leaf -- x flag ) over = ;
 : lf-term-has? ( term x -- flag outcome ) ['] tf-is? lf-term-holds-with? ;

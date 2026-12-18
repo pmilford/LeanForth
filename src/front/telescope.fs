@@ -365,13 +365,19 @@ defer tl-bind-in ( e addr n view mode -- e' )
 \ whose ?n xs Lean puts in e's place, delayed-assigned, not assignable,
 \ with locals after the variables, or with no context) is refused
 \ (unsupported). The test throws nothing and writes only tle-found (it
-\ runs inside lf-term-holds-with?'s walk, whose context is the cell).
+\ runs inside lf-term-holds-skip-with?'s walk, whose context is the cell).
+\ The walk skips a node whose word shows no term metavariable, the root
+\ first (elimMVarDeps' visit, !e.hasMVar: MetavarContext.lean:1127; the
+\ test passes only on a term metavariable, so skipping a node with level
+\ ones only too finds the same).
 : tl-sees-xs? ( x leaf -- x flag )
   dup lf-mvar? 0= if drop false exit then lf-mvar-view 0= if true exit then tle-sees? ;
 : tl-keep ( addr leaf -- addr flag )
   2dup tl-sees-xs? nip if over ! true else drop false then ;
 : tl-offender ( e -- mvar true | false )
-  tle tle-found ['] tl-keep lf-term-holds-with? lf-must dup if tle tle-found @ swap then ;
+  dup lf-term-expr-mvar-free? if drop false exit then
+  tle tle-found ['] tl-keep ['] lf-term-expr-mvar-free? lf-term-holds-skip-with? lf-must
+  dup if tle tle-found @ swap then ;
 : tl-assignable? ( mvar -- flag )
   dup lf-mvar-open? over lf-mvar-assignable? and 0= if drop false exit then
   lf-mvar-kind dup if drop mv-opaque <> then ;
