@@ -55,11 +55,11 @@ NOT_YET_SPLIT_OLD = {"getelem_take": "a name that is no local and no constant (i
                      "insert_zero": "a name that is no local and no constant (identifier some)"}
 NOT_YET_SPLIT_45 = {stem: SPLIT_ROW for stem in NOT_YET_SPLIT_OLD}
 # The hand proofs of prover batch B (ext, cases on an Iff, a chain of dot fields): no row for
-# ext or cases yet; x.setWidth' stops at the structure's parents with data older than format
-# 4.5, and with 4.5 at the binder of x, whose type may unfold to the head.
+# ext yet (iff_symm_cases converts since the cases row of converter batch 1f); x.setWidth'
+# stops at the structure's parents with data older than format 4.5, and with 4.5 at the
+# binder of x, whose type may unfold to the head.
 EXT_ROW = "a form with no row (Lean.Elab.Tactic.Ext.ext)"
 NOT_YET_EXT = {"addnat_zero": EXT_ROW, "pow_zero_fin": EXT_ROW, "subnat_zero": EXT_ROW,
-               "iff_symm_cases": "a form with no row (Lean.Parser.Tactic.cases)",
                "reverse_reverse_eq": "dot notation with several fields "
                                      "(identifier x.reverse.reverse)"}
 NOT_YET_EXT_OLD = {"setwidth_prime_eq": "dot notation on a structure whose parents the data "
