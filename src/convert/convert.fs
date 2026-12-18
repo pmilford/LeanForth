@@ -86,6 +86,7 @@ begin-structure /cv
   2 cells +field cv-dot-type   field: cv-dot-v   \ dot notation's type head and term
   field: cv-stating         \ true while its statement is written
   field: cv-filed-lost      \ true: a declaration of the file not kept (cv-filed)
+  field: cv-exited          \ true past an #exit (command.fs)
   field: cv-set-why         \ why a step reading the simp set stops (module.fs), or 0
   field: cv-spaces          \ xt ( c-addr u -- flag ): a namespace? 0: opens as written
   field: cv-names-used  cv-names-most +field cv-names   \ names built while written
@@ -225,7 +226,7 @@ end-structure
 \ or a name over 255 bytes, loses them (cv-filed-lost; command.fs).
 : cv-in? ( c-addr u slab -- flag )
   dup slab-count 0= if drop 2drop false exit then
-  slab-base counted-index dup if nip then ;
+  slab-base counted-has? ;
 : cv-filed-lose ( -- ) true cv cv-filed-lost ! ;
 : cv-keep-in ( c-addr u slab -- ) counted-slab+ ok? 0= if cv-filed-lose then ;
 : cv-spanned? ( c-addr u -- flag ) \ D.x of a D in cv-spans

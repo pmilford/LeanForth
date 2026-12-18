@@ -441,8 +441,34 @@ T{ s" structure P6 where rfl : Nat namespace P6 theorem g2 : (1 : Nat) = 1 := by
 T{ s" def f : Nat := g where g : Nat := 1 namespace f theorem t : 0 = 0 := by exact bar end f" why
    s" not converted: f.t: a short name found through a namespace (protection unknown) (identifier bar) at 1:78"
    t= -> true }T
-T{ s" instance foo : Inhabited Nat := ⟨0⟩ namespace foo theorem t : 0 = 0 := by exact bar end foo" why
-   s" protection unknown) (identifier bar)" search nip nip -> true }T
+\ Re-check 3 H2: the file's instances change Lean's instance resolution
+\ (the probes q11, q12): a named instance, attribute [instance] and
+\ [default_instance] lose the file's names too. Re-check 3 H1: a
+\ variable's instance binder (q1, q10), which Lean includes and the
+\ text's statement does not carry, stops a theorem the library does not
+\ hold. Re-check 3 M1: nothing after #exit converts (q14).
+T{ s" instance foo : Inhabited Nat := ⟨0⟩ namespace foo theorem t : 0 = 0 := by exact bar end foo" lost?
+   s" def Q12.five : Inhabited Nat := ⟨5⟩ attribute [instance] Q12.five theorem t : 0 = 0 := by rfl" lost?
+   s" attribute [default_instance] Foo.bar theorem t : 0 = 0 := by rfl" lost? -> true true true }T
+T{ s" variable [trivial : Inhabited Nat] theorem Q1.t : True := by exact trivial" why
+   s" not converted: Q1.t: a variable's instance binder the text does not carry (Lean.Parser.Command.declaration) at 1:35"
+   t= -> true }T
+T{ s" section variable [Inhabited Nat] end theorem t : 0 = 0 := by rfl" conv
+   s" theorem t 0 0 = := by by-rfl end t" t= -> true }T
+T{ s" variable (n : Nat) theorem t : 0 = 0 := by rfl" conv s" theorem t 0 0 = := by by-rfl end t" t= -> true }T
+T{ s" variable [Inhabited Nat] theorem Foo.bar : 0 = 0 := by rfl" conv
+   s" theorem Foo.bar 0 0 = := by by-rfl end Foo.bar" t= -> true }T
+T{ s" theorem a : 1 = 1 := by rfl #exit theorem b : 2 = 2 := by rfl" conv
+   s" theorem a 1 1 = := by by-rfl end a" t= convert-counts -> true 1 0 1 }T
+T{ s" #exit theorem b : 2 = 2 := by rfl" go drop s" theorem t : 0 = 0 := by rfl" conv
+   s" theorem t 0 0 = := by by-rfl end t" t= -> true }T
+\ Re-check 3 M2: a plain attribute not listed loses the names; a span
+\ covers every D.x below D, not only its children (q15: Foo.Prod.mk.injEq
+\ before the library's Prod.mk.injEq; here Qux.Foo.Sub.x before Foo.Sub.x).
+T{ s" @[nospecialize] theorem Qux.e : 0 = 0 := by rfl theorem t : 0 = 0 := by rfl" lost? -> true }T
+T{ s" structure Qux.Foo where mk :: a : Nat namespace Qux theorem t : 0 = 0 := by exact Foo.Sub.x end Qux" why
+   s" not converted: Qux.t: a declaration of the file the text does not hold (identifier Foo.Sub.x) at 1:82"
+   t= -> true }T
 T{ s" mutual theorem P5m.trivial : 1 = 1 := by rfl end namespace P5m theorem g5 : True := by exact trivial end P5m" lost?
    s" instance : Inhabited Nat := ⟨0⟩ theorem t : 0 = 0 := by rfl" lost?
    s" export Foo (bar) theorem t : 0 = 0 := by rfl" lost?
@@ -744,7 +770,8 @@ create scope-out 256 chars allot  variable scope-out#
   s" zork" compare if s" R.x" true else false then ;
 : in-scope-named ( c-addr u -- c-addr' u' )
   ['] scope-shown 0 ['] test-simp-name parse-each-with drop scope-out scope-out# @ ;
-T{ s" variable (a b : Nat) {c : Nat} ⦃d : Nat⦄ [Inhabited Nat] #check a" in-scope s" a;b;c;d;" t=
+\ An instance binder is kept as "[" (no name: re-check 3 H1).
+T{ s" variable (a b : Nat) {c : Nat} ⦃d : Nat⦄ [Inhabited Nat] #check a" in-scope s" a;b;c;d;[;" t=
    -> true }T
 T{ s" section variable (a : Nat) end variable {b : Nat} #check b" in-scope s" b;" t= -> true }T
 T{ s" variable (_ : Nat) (a : Nat) #check a" in-scope s" a;" t= -> true }T

@@ -83,11 +83,20 @@ require ./forms.fs
   parse-scope-why dup parse-simp-why = if cv cv-set-why ! exit then
   ?dup if over swap cv-stop then
   parse-simp-count if parse-simp-why cv cv-set-why ! then ;
-: cv-filed-whole ( decl -- decl ) \ every name before it kept, or the library's own
-  cv cv-filed-lost @ 0= if exit then
-  dup cv-decl-ident cv-full-name cv-const? if exit then
-  dup c" a command before it that may declare names the converter does not keep"
-  cv-stop ;
+: cv-own? ( decl -- flag ) cv-decl-ident cv-full-name cv-const? 0= ; \ not the library's
+\ A theorem the library does not hold stops past a command that may
+\ declare names or instances the converter does not keep, and where a
+\ `variable` instance binder is in scope (syntax/module.fs's "["): Lean
+\ includes it, the text's statement does not carry it. The library's
+\ theorem is written from its stored type, which carries both, and is
+\ compared with it.
+: cv-filed-whole ( decl -- decl )
+  dup cv-own? 0= if exit then
+  cv cv-filed-lost @
+  if dup c" a command before it that may declare names the converter does not keep"
+    cv-stop then
+  s" [" parse-variables text-among?
+  if dup c" a variable's instance binder the text does not carry" cv-stop then ;
 : cv-held+ ( -- ) cv cv-full 2@ 2dup cv-const? if 2drop else cv-held cv-keep-in then ;
 : cv-convert ( in decl -- ) \ in: the X of an `X in` before it that changes it, or 0
   swap ?dup if c" a command before in" cv-stop then cv-start cv-scope-plain cv-filed-whole
@@ -162,14 +171,14 @@ texts+ Lean.Parser.Command.set_option Lean.Parser.Command.check Lean.Parser.Comm
 texts+ Lean.Parser.Command.check_failure Lean.Parser.Command.evalBang
 texts+ Lean.Parser.Command.print Lean.Parser.Command.printAxioms
 texts+ Lean.Parser.Command.printEqns Lean.Parser.Command.printSig
-texts+ Lean.Parser.Command.synth Lean.Parser.Command.exit Lean.Parser.Command.version
+texts+ Lean.Parser.Command.synth Lean.Parser.Command.version
 texts+ Lean.Parser.Command.moduleDoc Lean.Parser.Command.addDocString
 texts+ Lean.Parser.Command.guardCmd Lean.Parser.Command.guardExprCmd Lean.reduceCmd
 texts+ Lean.Parser.Command.assertNotExists Lean.Parser.Command.assertNotImported
 texts+ Lean.Parser.Command.recommended_spelling
 texts-end constant cv-nameless   \ commands that declare no name
-texts-begin texts+ Lean.Parser.Attr.simp Lean.Parser.Attr.grind Lean.Parser.Attr.instance
-texts+ Lean.Parser.Attr.default_instance Lean.Parser.Attr.specialize
+texts-begin texts+ Lean.Parser.Attr.simp Lean.Parser.Attr.grind
+texts+ Lean.Parser.Attr.specialize
 texts+ Lean.Parser.Attr.extern Lean.Parser.Attr.export Lean.Parser.Attr.norm_cast
 texts+ Lean.Parser.Attr.class
 texts+ Lean.Parser.Attr.recursor Lean.deprecated Lean.Attr.coe
@@ -182,7 +191,7 @@ align here s" inline" counted, s" noinline" counted, s" macro_inline" counted,
 constant cv-quiet-simple   \ the plain (Lean.Parser.Attr.simple) ones of those
 : cv-among? ( stx table -- flag ) ['] cv-kind? swap texts-find 0<> ;
 : cv-quiet-simple? ( attr -- flag )
-  0 stx-arg cv-text cv-quiet-simple counted-index dup if nip then ;
+  0 stx-arg cv-text cv-quiet-simple counted-has? ;
 : cv-quiet-attr? ( attr -- flag )
   dup cv-quiet-attrs cv-among? if drop true exit then
   dup s" Lean.Parser.Attr.simple" cv-kind? if cv-quiet-simple? else drop false then ;
@@ -202,13 +211,15 @@ constant cv-quiet-simple   \ the plain (Lean.Parser.Attr.simple) ones of those
   dup cv-decl-name 2dup cv-const? if 2drop drop exit then
   2dup cv-spans cv-keep-in cv-filed cv-keep-in
   dup cv-protected? if cv-decl-name cv-filed-prot cv-keep-in else drop then ;
-: cv-ident-filed ( decl -- ) \ no identifier: an example's nothing, an instance's lost
-  dup cv-decl-ident cv-ident? if cv-named-filed exit then
-  1 stx-arg cv-instance? if cv-filed-lose then ;
+: cv-ident-filed ( decl -- ) \ no identifier: an instance (lost already)
+  dup cv-decl-ident cv-ident? if cv-named-filed else drop then ;
 : cv-unnamed-decl ( decl -- ) \ an example declares nothing, an unknown kind may
   1 stx-arg s" Lean.Parser.Command.example" cv-kind? 0= if cv-filed-lose then ;
+: cv-instance-filed ( decl -- decl ) \ the file's instance: Lean resolves with it
+  dup 1 stx-arg cv-instance? if cv-filed-lose then ;
 : cv-decl-filed ( decl -- )
   dup 1 stx-arg cv-named-decls cv-among? 0= if cv-unnamed-decl exit then
+  cv-instance-filed
   cv-mods-filed cv-deriving-filed cv-ident-filed ;
 : cv-filed-command ( cmd -- )
   dup s" Lean.Parser.Command.declaration" cv-kind? if cv-decl-filed exit then
@@ -216,13 +227,17 @@ constant cv-quiet-simple   \ the plain (Lean.Parser.Attr.simple) ones of those
   cv-nameless cv-among? 0= if cv-filed-lose then ;
 : cv-filed+ ( cmd -- )
   0 cv-names-back ['] cv-filed-command catch if drop cv-filed-lose then ;
+\ #exit ends the file: Lean elaborates nothing after it.
+: cv-past-exit? ( cmd -- flag )
+  s" Lean.Parser.Command.exit" cv-kind? if true cv cv-exited ! then cv cv-exited @ ;
 : cv-command ( cmd -- ) \ parse-each's xt
+  dup cv-past-exit? if drop exit then
   cv-past-in dup >r dup s" Lean.Parser.Command.declaration" cv-kind?
   if cv-decl-run else 2drop then r> cv-filed+ ;
 : cv-file-start ( -- ) \ no theorem counted, no declaration kept
   0 cv cv-done ! 0 cv cv-refused ! 0 cv cv-found !
   0 cv-filed slab-cut 0 cv-filed-prot slab-cut 0 cv-spans slab-cut 0 cv-held slab-cut
-  false cv cv-filed-lost ! ;
+  false cv cv-filed-lost ! false cv cv-exited ! ;
 : convert-text ( c-addr u -- outcome )
   cv-file-start lf-print-settings 2>r ['] cv-put 0
   lf-print-setup ['] cv-command cv cv-spaces @ ['] cv-local-simp-name

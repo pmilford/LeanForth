@@ -87,7 +87,12 @@ WRONG_ONLY = {"rcases": 222, "simpa": 517, "case": 96, "next": 96, "replace": 96
 # Wrong texts the converter must stop (re-check 2 of batch 1i, H1): the reason convert gives.
 WRONG_STOPS = {"ctor": "a short name found through a namespace (protection unknown)",
                "field": "a short name found through a namespace (protection unknown)",
-               "mutual": "may declare names the converter does not keep"}
+               "mutual": "may declare names the converter does not keep",
+               "var_inst_named": "a variable's instance binder the text does not carry",
+               "var_inst": "a variable's instance binder the text does not carry",
+               "instance": "may declare names the converter does not keep",
+               "attr_instance": "may declare names the converter does not keep",
+               "span_deep": "a name that is no constant"}
 
 
 def not_yet(data):

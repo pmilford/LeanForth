@@ -360,8 +360,10 @@ reason = "converter 1i re-check H1: no declaration of the file is kept"
 [[fault]]
 id = "fconv1i-filed-lost-ignored"
 file = "src/convert/command.fs"
-old = '''  cv cv-filed-lost @ 0= if exit then'''
-new = '''  exit'''
+old = '''  cv cv-filed-lost @
+  if dup c" a command before it that may declare names the converter does not keep"'''
+new = '''  cv cv-filed-lost @ drop false
+  if dup c" a command before it that may declare names the converter does not keep"'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1i re-check H1: a theorem after a declaration the converter could not keep converts with the names it lacks"
 
@@ -446,14 +448,6 @@ test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1i re-check 2 H1: a mutual block, export or another command the converter does not know keeps the file's names (g5)"
 
 [[fault]]
-id = "fconv1i-anonymous-instance-kept"
-file = "src/convert/command.fs"
-old = '''  1 stx-arg cv-instance? if cv-filed-lose then ;'''
-new = '''  drop ;'''
-test = "$GFORTH tests/convert/convert.fs"
-reason = "converter 1i re-check 2 H1: an instance with no name, whose name Lean makes, keeps the file's names"
-
-[[fault]]
 id = "fconv1i-deriving-kept"
 file = "src/convert/command.fs"
 old = '''  if cv-derives? if cv-filed-lose then else drop then ;'''
@@ -472,7 +466,7 @@ reason = "converter 1i re-check 2 H1: an attribute that may make a declaration (
 [[fault]]
 id = "fconv1i-lost-library-stops"
 file = "src/convert/command.fs"
-old = '''  dup cv-decl-ident cv-full-name cv-const? if exit then'''
+old = '''  dup cv-own? 0= if exit then'''
 new = ''''''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1i re-check 2: a theorem the library holds stops after a command that may declare names"
@@ -516,3 +510,67 @@ old = '''  cv-as-read cv-unapplied ;'''
 new = '''  cv-unapplied ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1i re-check 2 L1: a constant given fewer arguments than its binders is written unrooted"
+
+[[fault]]
+id = "fconv1i-simple-all-quiet"
+file = "src/convert/command.fs"
+old = '''  0 stx-arg cv-text cv-quiet-simple counted-has? ;'''
+new = '''  drop true ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i re-check 3 M2 (F1): every plain attribute counts as one that makes no declaration"
+
+[[fault]]
+id = "fconv1i-span-parent-only"
+file = "src/convert/convert.fs"
+old = '''  begin dotted-parent dup while 2dup cv-spans cv-in? if 2drop true exit then repeat'''
+new = '''  dotted-parent dup if 2dup cv-spans cv-in? if 2drop true exit then then'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i re-check 3 M2 (F2): a span covers only D's children, not D.mk.injEq (q15)"
+
+[[fault]]
+id = "fconv1i-named-instance-kept"
+file = "src/convert/command.fs"
+old = '''  dup 1 stx-arg cv-instance? if cv-filed-lose then ;'''
+new = '''  ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i re-check 3 H2: a named instance of the file keeps the file's names (q11)"
+
+[[fault]]
+id = "fconv1i-var-inst-carried"
+file = "src/convert/command.fs"
+old = '''  if dup c" a variable's instance binder the text does not carry" cv-stop then ;'''
+new = '''  if then ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i re-check 3 H1: a theorem is written without a variable's instance binder Lean includes (q1, q10)"
+
+[[fault]]
+id = "fconv1i-var-inst-unmarked"
+file = "src/syntax/module.fs"
+old = '''  s" Lean.Parser.Term.instBinder" md-kind? if md-var-inst then ;'''
+new = '''  drop ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i re-check 3 H1: a variable's instance binder is not marked in scope"
+
+[[fault]]
+id = "fconv1i-exit-ignored"
+file = "src/convert/command.fs"
+old = '''  s" Lean.Parser.Command.exit" cv-kind? if true cv cv-exited ! then cv cv-exited @ ;'''
+new = '''  drop false ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i re-check 3 M1: a theorem after #exit converts (q14)"
+
+[[fault]]
+id = "fconv1i-exit-kept"
+file = "src/convert/command.fs"
+old = '''  false cv cv-filed-lost ! false cv cv-exited ! ;'''
+new = '''  false cv cv-filed-lost ! ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i re-check 3 M1: an #exit stops the next file too"
+
+[[fault]]
+id = "lib-counted-has-inverted"
+file = "src/lib/bytes.fs"
+old = ''': counted-has? ( c-addr u table -- flag ) counted-index dup if nip then ;'''
+new = ''': counted-has? ( c-addr u table -- flag ) counted-index 0= dup if nip then ;'''
+test = "$GFORTH tests/lib/bytes.fs"
+reason = "converter 1i re-check 3 L1: counted-has? answers the other way"

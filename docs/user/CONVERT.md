@@ -184,8 +184,8 @@ namespace around the theorem with no opens (`lfa-resolve`,
 `N.Prod.mk` converted; re-check 2). The converter keeps, as it goes, what each
 command puts in Lean's scope that the library does not hold (re-check 2 of
 batch 1i, H1; `src/convert/command.fs`):
-- a declaration (theorem, def, abbrev, opaque, axiom, named instance,
-  inductive, class inductive, structure or class): its full name `D`, with its
+- a declaration (theorem, def, abbrev, opaque, axiom, instance, inductive,
+  class inductive, structure or class): its full name `D`, with its
   protection, and `D` as a span, since Lean may hold any `D.x` it makes (a
   constructor, a field, a recursor, an equation, a `where`'s or a
   termination's own). A short name that may reach a span through a namespace
@@ -195,15 +195,17 @@ batch 1i, H1; `src/convert/command.fs`):
   protection;
 - an `example`, and a command that declares no name (`namespace`, `section`,
   `end`, `open`, `universe`, `variable`, `include`, `omit`, `set_option`,
-  `#check`, `#eval`, `#print`, `#reduce`, `#synth`, `#exit`, `#guard`, module
+  `#check`, `#eval`, `#print`, `#reduce`, `#synth`, `#guard`, module
   and declaration docs, `assert_not_exists`, `recommended_spelling`, an
   `attribute` of the kinds below): nothing;
 - anything else loses the file's names, and each later theorem the library
   does not hold stops ("a command before it that may declare names the
-  converter does not keep"): a `mutual` block, an instance with no name
-  (Lean makes one), a `deriving` clause or command, an attribute that may make
-  a declaration (`ext`'s `x_iff`, any but simp, grind, instance,
-  default_instance, specialize, extern, export, norm_cast, class, recursor,
+  converter does not keep"): a `mutual` block, every instance (Lean
+  resolves instances with the file's own: re-check 3 H2; one with no name
+  also gets a name Lean makes), `attribute [instance]` and
+  `[default_instance]`, a `deriving` clause or command, an attribute that may
+  make a declaration (`ext`'s `x_iff`, any but simp, grind, specialize,
+  extern, export, norm_cast, class, recursor,
   deprecated, coe and the plain inline, reducible, irreducible, csimp,
   match_pattern, the eliminators, elab_as_elim, refl and symm), `export`,
   `initialize`, a simproc, `gen_injective_theorems%`, `run_cmd`, `#guard_msgs
@@ -211,6 +213,13 @@ batch 1i, H1; `src/convert/command.fs`):
   declares syntax already stops the whole file. On a library that holds the
   file (Init's yardstick) this costs nothing: a theorem the library holds
   never stops for it.
+A `variable` instance binder (`variable [BEq α]`, `[inst : C α]`) in scope
+stops a theorem the library does not hold ("a variable's instance binder the
+text does not carry", re-check 3 H1): Lean includes it, the text's statement
+does not. A theorem the library holds is written from its stored type, which
+carries it (named as Lean names it, `inst✝` for an anonymous one), and is
+compared with it. Nothing after `#exit` is converted, as Lean elaborates
+nothing after it.
 A theorem that names a declaration of the file the text does not hold (one
 the converter stopped, a definition, a constructor) stops ("a declaration of
 the file the text does not hold"), where `check` would refuse the whole file.

@@ -19,7 +19,7 @@
 \ parse-namespace ( -- c-addr u ), the current namespace, parse-universes
 \ ( -- addr n ), the `universe` names in scope, parse-variables ( -- addr
 \ n ), the names `variable` binders bind in scope (Lean's varDecls; an
-\ instance binder's not), parse-scope-why ( -- why | 0 ), why no theorem
+\ instance binder as "[", no name), parse-scope-why ( -- why | 0 ), why no theorem
 \ in scope converts, a counted string: a command in scope sets an
 \ attribute for the scope alone (`local instance`, `attribute
 \ [local irreducible] a`: Lean's attrKind local or scoped and eraseAttr,
@@ -330,8 +330,11 @@ texts+ Lean.Parser.Term.strictImplicitBinder
 texts-end constant md-var-binders
 : md-var+ ( stx -- ) \ an identifier (a hole binds none)
   dup stx-kind stx-ident = if md-name md-var-texts slab-2push ?stop else drop then ;
+\ An instance binder, which Lean includes in a theorem that its own do.
+: md-var-inst ( -- ) s" [" md-var-texts slab-2push ?stop ;
 : md-var-group ( binder -- )
-  dup md-var-binders md-among? if 1 stx-arg ['] md-var+ md-args-each else drop then ;
+  dup md-var-binders md-among? if 1 stx-arg ['] md-var+ md-args-each exit then
+  s" Lean.Parser.Term.instBinder" md-kind? if md-var-inst then ;
 : md-variable ( cmd -- ) 1 stx-arg ['] md-var-group md-args-each ;
 : md-variable-kind ( -- kind ) s" Lean.Parser.Command.variable" md-kind-of ;
 \ An attribute set for the scope alone: an `attribute` command's or a
