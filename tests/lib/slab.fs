@@ -441,4 +441,26 @@ variable model-n   variable model-seed   variable model-bad
   swap model-seed ! 0 model-bad ! 0 model-n ! model-alive #model-marks cells erase
   1 cells 60 s1 slab-init drop 0 ?do model-step loop s1 slab-free model-bad @ ;
 T{ 1 20000 model-run 2 20000 model-run 3 20000 model-run -> 0 0 0 }T
+
+\ counted-slab+: a table counted-index reads, a zero count after the last
+\ string; 255 bytes kept, 256 full; every room short of one string's
+\ refused with nothing changed; a shorter table after a cut ends at its
+\ own last string.
+require ../../src/lib/bytes.fs
+create t1 /slab allot   create long-text 256 allot   long-text 256 char a fill
+: t1-new ( limit -- ) t1 slab-free 1 chars swap t1 slab-init drop ;
+1 chars 1000 t1 slab-init drop
+T{ s" Nat" t1 counted-slab+ s" A.b" t1 counted-slab+ -> outcome-ok outcome-ok }T
+T{ s" A.b" t1 slab-base counted-index s" Nat" t1 slab-base counted-index
+   s" A" t1 slab-base counted-index -> 1 true 0 true false }T
+T{ t1 slab-count t1 slab-top c@ -> 2 cells 0 }T
+T{ long-text 255 t1 counted-slab+ long-text 255 t1 slab-base counted-index
+   -> outcome-ok 2 true }T
+T{ t1 slab-count long-text 256 t1 counted-slab+ t1 slab-count -> 2 cells 256 + outcome-full 2 cells 256 + }T
+T{ 0 t1 slab-cut s" N" t1 counted-slab+ s" A.b" t1 slab-base counted-index
+   s" N" t1 slab-base counted-index -> outcome-ok false 0 true }T
+: refused? ( limit -- flag ) t1-new s" Nat" t1 counted-slab+ outcome-full = t1 slab-count 0= and ;
+T{ 0 refused? 8 refused? 9 refused? -> true true false }T
+T{ s" Nat" t1 slab-base counted-index -> 0 true }T
+T{ 0 t1-new t1 slab-free s" Nat" t1 counted-slab+ -> outcome-invalid }T
 bye

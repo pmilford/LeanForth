@@ -74,7 +74,7 @@
 \ slab-capacity slab-limit slab-unit slab-at slab-from slab-base slab-data slab-top
 \ slab-room
 \ slab-reserve slab-hold slab-claim slab-claim-one slab-commit slab-cut slab-remove
-\ slab-bad-cut slab-trim slab-zeroed slab-cell-put slab-cell-put-with
+\ slab-bad-cut slab-trim slab-zeroed slab-cell-put slab-cell-put-with counted-slab+
 \ slab-clear slabs-clear slab-bytes slab-used-bytes slab-limit-max slab-offset
 \ slab-push slab-pop slab-2push slab-2pop slab-last slab-drop
 \ slab-keep slab-restore slab-forget slab-kept
@@ -261,6 +261,25 @@ lf-lib set-current
 \ live), nothing claimed. The address is valid until the next claim.
 : slab-claim-one ( slab -- addr outcome )
   1 over slab-claim ok-then? if swap slab-at outcome-ok else nip no-result then ;
+lf-lib-private set-current
+: counted-room ( u slab -- outcome ) swap 1+ aligned 1+ swap slab-room ;
+: counted-put ( c-addr u addr -- ) 2dup c! 1+ swap move ;
+: counted-at-top ( c-addr u slab -- slab ) dup >r slab-top counted-put r> ;
+: counted-in ( slab -- ) \ the text at the top counted, a zero count after it
+  dup slab-top c@ 1+ aligned over slab-commit 0 swap slab-top c! ;
+lf-lib set-current
+\ c-addr u appended to a table of counted strings in a slab of chars that
+\ was empty or built by this word alone, as counted, lays them down, with
+\ a zero count after the last one, not counted: bytes.fs's counted-index
+\ and counted-next read the table at slab-base while slab-count is not
+\ 0. Ok; full for a text over 255 bytes or no room (slab-room's outcome,
+\ invalid for a slab not live), nothing changed.
+\ Example: s" Nat" t counted-slab+ drop  s" Nat" t slab-base counted-index
+\ gives 0 true.
+: counted-slab+ ( c-addr u slab -- outcome )
+  over 255 u> if drop 2drop outcome-full exit then
+  2dup counted-room dup ok? 0= if nip nip nip exit then drop
+  counted-at-top counted-in outcome-ok ;
 lf-lib-private set-current
 
 \ A stack on a slab: the newest unit is the top, one value or pair to a

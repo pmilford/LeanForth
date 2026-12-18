@@ -1632,6 +1632,28 @@ library's tests on both engines (faults in
   `counted-index ( c-addr u table -- k true | false )`, a text's place in a
   table of counted strings ending with an empty one (the syntax data's
   record kinds and category behaviours, once per record).
+- `slab.fs`: `counted-slab+ ( c-addr u slab -- outcome )` (re-check 2 M2 of
+  converter batch 1i, 2026-12-18), a text appended to such a table that a
+  slab of chars holds, as `counted,` lays them down (a count byte, the
+  bytes, padding to a cell), a zero count written after it and not
+  counted, so `counted-index` and `counted-next` read the table at
+  `slab-base` while `slab-count` is not 0 (an empty slab has no table).
+  Algorithm: one `slab-room` for the text, its padding and the end mark,
+  then one `MOVE` and a commit; ok, full (nothing changed) for a text over
+  255 bytes or no room, invalid for a slab not live. Generic over any
+  text; assumes the slab was empty or built by this word alone (a cut to
+  a count it gave keeps a table, as the next append ends it again). Cost:
+  constant per append but the slab's doubling growth; lookups are
+  `counted-index`'s linear scan. Speed not measured apart: a file's
+  declarations, a few per file. Callers: the converter's four tables of a
+  file's own declarations (`cv-filed`, `cv-filed-prot`, `cv-spans`,
+  `cv-held`; `src/convert/command.fs`), one append per declaration the
+  library does not hold, none on the Init yardstick, whose library holds
+  every declaration. Tests in `tests/lib/slab.fs` (two texts read back,
+  255 bytes kept, 256 full and nothing changed, a shorter table after a
+  cut, every room short of one text refused, a slab not live); faults
+  `lib-counted-slab-no-end`, `lib-counted-slab-256`,
+  `lib-counted-slab-room-short`.
 - `bits.fs`: `u-order ( u1 u2 -- n )`, -1, 0 or 1 for an unsigned
   comparison (3 / 1 ns); callers the parser's longest match (three per
   candidate compared), the snapshot writer's name sort
