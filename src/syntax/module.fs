@@ -12,7 +12,10 @@
 \ instead (the converter, convert/command.fs), and parse-each-in ( c-addr
 \ u xt spaces-xt -- outcome ) the same with the caller's spaces-xt (
 \ c-addr u -- flag ), whether a name is a namespace, by which each open's
-\ namespace is resolved as Lean resolves it (below, md-resolve), with
+\ namespace is resolved as Lean resolves it (below, md-resolve),
+\ parse-each-with ( c-addr u xt spaces-xt names-xt -- outcome ) also
+\ with names-xt ( c-addr u -- c-addr' u' true | false ), the text a
+\ local simp attribute's name is kept as (resolved where it stands), with
 \ parse-namespace ( -- c-addr u ), the current namespace, parse-universes
 \ ( -- addr n ), the `universe` names in scope, parse-variables ( -- addr
 \ n ), the names `variable` binders bind in scope (Lean's varDecls; an
@@ -23,10 +26,11 @@
 \ scoped entries that the scope's end drops; parse-simp-why ( -- why ),
 \ for a simp or grind one, `attribute [local simp] a`, `attribute [-simp]
 \ a`, `@[scoped simp] theorem`, stops only the steps that read the simp
-\ set; parse-simp-texts ( -- addr n ) holds instead, as n pairs, the names
-\ of a plain `attribute [local simp] a b` or `attribute [-simp] a` in
-\ scope, oldest first, as written, an erased name's length inverted, which
-\ parse-simp-erased ( n -- u flag ) reads), or an open in scope failed
+\ set; parse-simp-each ( i*x xt -- i*x ) runs xt ( i*x c-addr u erased?
+\ -- i*x ) instead on each name of a plain `attribute [local simp] a b`
+\ or `attribute [-simp] a` in scope, oldest first, as names-xt resolved
+\ it at the attribute (parse-each-with), parse-simp-count ( -- n ) their
+\ number), or an open in scope failed
 \ (Lean's unknown or ambiguous namespace, an error: Lean rejects the
 \ file), parse-opens ( -- addr n ),
 \ the opens in scope as n pairs (two cells each), and parse-opens-each (
@@ -77,6 +81,11 @@ begin-structure /md
   \ steps parse-opens-each runs for it, which get only the open.
   2 cells +field md-sought
   field: md-scope-why   \ why no theorem in scope converts (counted), or 0
+  field: md-names-xt    \ xt ( c-addr u -- c-addr' u' true | false ): a simp name, or 0
+  field: md-erasing     \ true: the attribute command read erases (attribute [-simp] ..)
+end-structure
+begin-structure /md-simp   \ a simp change kept: the name, and whether it erases
+  2 cells +field md-simp-name   field: md-simp-erased
 end-structure
 /md context-record: md
 4096 constant md-names-most
@@ -90,7 +99,7 @@ end-structure
 2 cells context-slab: md-var-texts   \ the names `variable` binds in scope, in their order
 2 cells context-slab: md-var-marks   \ per scope: md-var-texts' count, md-scope-why
 2 cells context-slab: md-in-marks    \ per `open X in` parsed: md-opened, md-names' count
-2 cells context-slab: md-simp-texts  \ the simp set's changes in scope (parse-simp-texts)
+/md-simp context-slab: md-simp-texts  \ the simp set's changes in scope (parse-simp-each)
 1 cells context-slab: md-simp-marks  \ per scope: md-simp-texts' count
 64 context-walk2: md-walker        \ a tree, each node with its depth
 0 0 jw-size context-record: md-jw  \ atoms and identifiers as Lean's Json strings
@@ -185,7 +194,8 @@ end-structure
 \ namespace and those around it are namespaces too (Lean's namespace
 \ command registers them). Without it: X as written, unless the data
 \ cannot tell (md-unresolved?). Each copied into md-names, which never
-\ grows past md-names-most (its addresses stay: the opens keep them),
+\ grows past md-names-most (its addresses stay: the opens and the simp
+\ changes, md-simp+, keep them; Init's most, Grind/AC.lean, about 1200),
 \ and listed in md-found. None (Lean's "unknown namespace"), or several
 \ where Lean takes one (hiding, renaming: "ambiguous namespace"), and
 \ the open command fails: it keeps no open (md-open), the scoped syntax
@@ -360,10 +370,13 @@ texts-end constant md-set-attrs   \ the attributes only those steps read
   ['] md-set-node md-found? if parse-simp-why md-scope-stop then ;
 : md-attribute-kind ( -- kind ) s" Lean.Parser.Command.attribute" md-kind-of ;
 \ `attribute [local simp] a b` and `attribute [-simp] a`, one attribute
-\ each, a plain simp (no ↓ or ↑, no ←, no priority): the names kept in
-\ md-simp-texts for the scope, as written, an erased one's length
-\ inverted (parse-simp-texts), which convert/forms.fs's simp words take as
-\ arguments; any other simp change stops the steps that read the set.
+\ each, a plain simp (no ↓ or ↑, no ←, no priority): each name kept in
+\ md-simp-texts for the scope with whether it erases (parse-simp-each),
+\ which convert/forms.fs's simp words take as arguments. Lean fixes the
+\ constant when the attribute runs: names-xt (parse-each-with) resolves
+\ the name here, in this namespace with these opens, to the text kept
+\ (none: as written); a name it cannot resolve, and any other simp
+\ change, stops the steps that read the set.
 : md-empty? ( stx -- flag ) stx-args# 0= ;
 : md-bare-simp? ( attr -- flag )
   dup s" Lean.Parser.Attr.simp" md-kind? 0= if drop false exit then
@@ -376,15 +389,19 @@ texts-end constant md-set-attrs   \ the attributes only those steps read
   dup 0 stx-arg md-local-kind? if 1 stx-arg md-bare-simp? else drop false then ;
 : md-erase-simp? ( inst -- flag )
   dup md-erase? if 1 stx-arg md-name s" simp" compare 0= else drop false then ;
-: md-simp+ ( c-addr n -- ) md-simp-texts slab-2push ?stop ;
-: md-added+ ( ident -- ) md-name md-simp+ ;
-: md-erased+ ( ident -- ) md-name invert md-simp+ ;
-: md-simp-xt ( cmd -- xt | 0 ) \ the keeper of a plain simp change's names
-  2 stx-arg dup stx-args# 1 <> if drop 0 exit then 0 stx-arg
-  dup md-erase-simp? if drop ['] md-erased+ exit then
-  md-local-simp? if ['] md-added+ else 0 then ;
+: md-resolved ( c-addr u -- c-addr' u' true | false ) \ by names-xt, or as written
+  md md-names-xt @ ?dup if execute else true then ;
+: md-simp-kept ( ident -- c-addr u true | false ) \ resolved, copied into md-names
+  md-name md-resolved if md-copy dup 0<> else false then ;
+: md-simp-entry ( c-addr u erased? -- )
+  md-simp-texts slab-claim-one ?stop tuck md-simp-erased ! md-simp-name 2! ;
+: md-simp+ ( ident -- )
+  md-simp-kept if md md-erasing @ md-simp-entry else parse-simp-why md-scope-stop then ;
+: md-simp-change? ( cmd -- flag ) \ a plain simp change; md-erasing set
+  2 stx-arg dup stx-args# 1 <> if drop false exit then 0 stx-arg
+  dup md-erase-simp? dup md md-erasing ! if drop true else md-local-simp? then ;
 : md-attribute ( cmd -- )
-  dup md-simp-xt ?dup if swap 4 stx-arg swap md-args-each else md-local+ then ;
+  dup md-simp-change? if 4 stx-arg ['] md-simp+ md-args-each else md-local+ then ;
 : md-instance? ( stx -- flag ) s" Lean.Parser.Command.instance" md-kind? ;
 : md-declaration ( cmd -- ) \ its modifiers, an instance's attrKind
   dup 0 stx-arg md-local+ 1 stx-arg dup md-instance? 0= if drop exit then
@@ -471,7 +488,7 @@ is parse-open-out
   err? dup md md-recovering ! ps ps-stop @ 0= and if md-message md-error-line then ;
 : md-opens-reset ( -- ) \ no open, no namespace found, opens as written
   0 md-open-texts slab-cut 0 md-open-marks slab-cut 0 md-found slab-cut
-  0 md-names slab-cut md-names-ready 0 md md-spaces-xt ! ;
+  0 md-names slab-cut md-names-ready 0 md md-spaces-xt ! 0 md md-names-xt ! ;
 : md-scopes-reset ( -- ) \ no scope, namespace, universe, variable or reason
   0 md-scopes slab-cut 0 md-ns slab-cut 0 md-univ-texts slab-cut
   0 md-var-texts slab-cut 0 md-var-marks slab-cut 0 md md-scope-why !
@@ -487,16 +504,22 @@ is parse-open-out
   crlf>lf ps-open dup ok? 0= if exit then drop md-header
   begin md-next while dup md-show md-scopers md-dispatch repeat md-outcome ;
 : parse-text ( c-addr u all? -- outcome ) md-reset md-run ;
-: parse-each-in ( c-addr u xt spaces-xt -- outcome )
-  true md-reset md md-spaces-xt ! md md-each ! md-run ;
+: parse-each-with ( c-addr u xt spaces-xt names-xt -- outcome )
+  true md-reset md md-names-xt ! md md-spaces-xt ! md md-each ! md-run ;
+: parse-each-in ( c-addr u xt spaces-xt -- outcome ) 0 parse-each-with ;
 : parse-each ( c-addr u xt -- outcome ) 0 parse-each-in ;
 : parse-namespace ( -- c-addr u ) md-ns slab-data ;
 : parse-opens ( -- addr n ) md-open-texts slab-data ;
 : parse-universes ( -- addr n ) md-univ-texts slab-data ;
 : parse-variables ( -- addr n ) md-var-texts slab-data ;
 : parse-scope-why ( -- why | 0 ) md md-scope-why @ ;
-: parse-simp-texts ( -- addr n ) md-simp-texts slab-data ;
-: parse-simp-erased ( n -- u flag ) dup 0< if invert true else false then ;
+: md-simp-at ( i -- a-addr ) md-simp-texts slab-at ;
+: parse-simp-count ( -- n ) md-simp-texts slab-count ;
+\ xt ( i*x c-addr u erased? -- i*x ) on each simp change in scope, oldest
+\ first (the outer loop, run once, keeps xt as its index).
+: parse-simp-each ( i*x xt -- i*x )
+  dup 1+ swap ?do parse-simp-count 0 ?do
+    i md-simp-at md-simp-name 2@ i md-simp-at md-simp-erased @ j execute loop loop ;
 : parse-errors ( -- n ) md md-errors @ ;
 : parse-stop ( -- outcome ) ps ps-stop @ ;
 

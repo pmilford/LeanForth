@@ -160,8 +160,8 @@ reason = "converter 1i item 3: simp only takes the scope's lemmas, which Lean's 
 [[fault]]
 id = "fconv1i-erased-added"
 file = "src/syntax/module.fs"
-old = ''': md-erased+ ( ident -- ) md-name invert md-simp+ ;'''
-new = ''': md-erased+ ( ident -- ) md-name md-simp+ ;'''
+old = '''  dup md-erase-simp? dup md md-erasing ! if drop true else md-local-simp? then ;'''
+new = '''  dup md-erase-simp? false md md-erasing ! if drop true else md-local-simp? then ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1i item 3: attribute [-simp] a is written as simp [a]"
 
@@ -180,3 +180,43 @@ old = '''  dup 0 stx-arg md-local-kind? if 1 stx-arg md-bare-simp? else drop fal
 new = '''  1 stx-arg md-bare-simp? ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1i item 3: attribute [scoped simp] a (or a global one) is kept as a local lemma"
+
+[[fault]]
+id = "fconv1i-local-simp-at-theorem"
+file = "src/convert/command.fs"
+old = '''  lf-print-setup ['] cv-command cv cv-spaces @ ['] cv-local-simp-name'''
+new = '''  lf-print-setup ['] cv-command cv cv-spaces @ 0'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i review H1: a local simp name is kept as written and resolved at the theorem, where a namespace, a declaration prefix or a local captures it"
+
+[[fault]]
+id = "fconv1i-local-simp-unrooted"
+file = "src/convert/convert.fs"
+old = '''  if false else s" _root_." cv-prefixed true then ;'''
+new = '''  if false else s" " cv-prefixed true then ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i review H1: the name resolved at the attribute is written without _root_., so the theorem's namespace or a local of that name captures it"
+
+[[fault]]
+id = "fconv1i-local-simp-unresolved-kept"
+file = "src/syntax/module.fs"
+old = '''  md-simp-kept if md md-erasing @ md-simp-entry else parse-simp-why md-scope-stop then ;'''
+new = '''  md-simp-kept if md md-erasing @ md-simp-entry then ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i review H1: a local simp name with no constant where the attribute stands is dropped, and simp runs without it"
+
+[[fault]]
+id = "fconv1i-local-simp-no-resolver"
+file = "src/syntax/module.fs"
+old = '''  md md-names-xt @ ?dup if execute else true then ;'''
+new = '''  md md-names-xt @ ?dup if execute else false then ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i review H1: without a names-xt (parse-each-in) a local simp name is refused instead of kept as written"
+
+[[fault]]
+id = "fconv1i-local-simp-own-name"
+file = "src/convert/convert.fs"
+old = '''  parse-namespace ['] cv-name-kind cv-env-with rn-resolve'''
+new = '''  parse-namespace ['] cv-kind-before cv-env-with rn-resolve'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i review H1: a local simp attribute naming the theorem declared just before it finds no constant (the theorem's own-name rule applied at the attribute)"

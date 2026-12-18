@@ -82,7 +82,7 @@ require ./forms.fs
 : cv-scope-plain ( decl -- decl )
   parse-scope-why dup parse-simp-why = if cv cv-set-why ! exit then
   ?dup if over swap cv-stop then
-  parse-simp-texts nip if parse-simp-why cv cv-set-why ! then ;
+  parse-simp-count if parse-simp-why cv cv-set-why ! then ;
 : cv-convert ( in decl -- ) \ in: the X of an `X in` before it that changes it, or 0
   swap ?dup if c" a command before in" cv-stop then cv-start cv-scope-plain
   cv-setup cv-in-namespace cv-line cv-out slab-data cv-sunk 1 cv cv-done +! ;
@@ -134,8 +134,8 @@ require ./forms.fs
   dup cv-declared-xt ?dup if cv-try else 2drop then ;
 : convert-text ( c-addr u -- outcome )
   0 cv cv-done ! 0 cv cv-refused ! 0 cv cv-found ! lf-print-settings 2>r ['] cv-put 0
-  lf-print-setup ['] cv-command cv cv-spaces @ ['] parse-each-in catch 2r> lf-print-setup
-  throw ;
+  lf-print-setup ['] cv-command cv cv-spaces @ ['] cv-local-simp-name
+  ['] parse-each-with catch 2r> lf-print-setup throw ;
 : convert-counts ( -- converted refused found )
   cv cv-done @ cv cv-refused @ cv cv-found @ ;
 

@@ -236,18 +236,18 @@ writer: generalize-arg
 \ Simp.lean:555-568), which a plain `attribute [local simp] a` or
 \ `attribute [-simp] a` in scope changes as the argument a or -a does:
 \ the same entries (mkSimpTheoremsFromConst; Simp.lean:436-455), so the
-\ names (syntax/module.fs's parse-simp-texts) go first in the brackets,
-\ each resolved here, ' NAME or -' NAME; any other change stops. Lean
+\ names (syntax/module.fs's parse-simp-each, resolved at the attribute,
+\ _root_.FULL: cv-local-simp-name) go first in the brackets, ' NAME or -' NAME;
+\ any other change stops. Lean
 \ puts a in the set at the attribute, before what the file declares after
 \ it; a lemma of the same priority and key tried in another order shows
 \ in check's comparison with Lean.
 : cv-set-read? ( k -- flag ) 3 mod 2 < cv cv-set-why @ 0<> and ; \ not only, set changed
 : cv-with-args ( k -- k' ) dup 3 mod 0= - ; \ none: brackets for the scope's
-: cv-scope-simp ( c-addr n -- )
-  parse-simp-erased >r cv-global r> if s" -'" else s" '" then cv-pair ;
+: cv-simp-tick ( erased? -- c-addr u ) if s" -'" else s" '" then ;
+: cv-scope-simp ( c-addr u erased? -- ) cv-simp-tick cv-pair ; \ ' NAME, -' NAME
 : cv-scope-simps ( -- )
-  parse-scope-why if cv cv-set-why @ cv-stop-here then
-  parse-simp-texts ['] cv-scope-simp pairs-each ;
+  parse-scope-why if cv cv-set-why @ cv-stop-here then ['] cv-scope-simp parse-simp-each ;
 : cv-rules ( args k -- ) \ the scope's changes, the arguments, ]
   cv-set-read? if cv-scope-simps then dup if 1 stx-get then ['] cv-write cv-items] ;
 : cv-simp-rules ( args k table -- )

@@ -363,9 +363,9 @@ reason = "converter 1g item 0: a section's variables outlive the section"
 id = "fconv1g-scope-ignored"
 file = "src/convert/command.fs"
 old = '''  ?dup if over swap cv-stop then
-  parse-simp-texts'''
+  parse-simp-count'''
 new = '''  drop
-  parse-simp-texts'''
+  parse-simp-count'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1g item 0: a theorem under a local attribute converts (Init/Grind/Ring/Basic.lean:151, the one wrong refusal)"
 

@@ -505,18 +505,33 @@ T{ s" namespace Foo @[simp, local grind =] theorem bar : 1 = 1 := by rfl end Foo
 \ cases, induction, obtain, rintro, contradiction; one for every theorem
 \ replaces it, never the other way. Since batch 1i a plain `attribute
 \ [local simp] a` or `attribute [-simp] a` goes into simp's, simp_all's
-\ and simpa's brackets instead, first, as ' a and -' a (resolved where
-\ the theorem is); another (←, a priority, scoped, two in one) stops.
+\ and simpa's brackets instead, first, as ' _root_.A and -' _root_.A: A
+\ resolved where the attribute stands, as Lean fixes the constant there,
+\ and rooted, so that no later namespace, declaration prefix or local
+\ captures it (review H1); a name with no constant there, and another
+\ change (←, a priority, scoped, two in one), stops.
 T{ s" attribute [local simp] Foo.bar theorem t : Foo.bar = bar := by rfl" conv
    s" theorem t Foo.bar bar = := by by-rfl end t" t= -> true }T
 T{ s" attribute [local simp] Foo.bar theorem t : Foo.bar = bar := by simp" conv
-   s" theorem t Foo.bar bar = := by by-simp[ ' Foo.bar ] end t" t= -> true }T
+   s" theorem t Foo.bar bar = := by by-simp[ ' _root_.Foo.bar ] end t" t= -> true }T
 T{ s" attribute [local simp] Foo.bar attribute [-simp] Nat.add_comm theorem t : Foo.bar = bar := by simp [Eq.symm] at *; simp_all; simpa using bar" conv
-   s" theorem t Foo.bar bar = := by by-simp[ ' Foo.bar -' Nat.add_comm ' Eq.symm ] at[ * ] by-simp-all[ ' Foo.bar -' Nat.add_comm ] ' bar by-simpa-using[ ' Foo.bar -' Nat.add_comm ] end t" t= -> true }T
+   s" theorem t Foo.bar bar = := by by-simp[ ' _root_.Foo.bar -' _root_.Nat.add_comm ' Eq.symm ] at[ * ] by-simp-all[ ' _root_.Foo.bar -' _root_.Nat.add_comm ] ' bar by-simpa-using[ ' _root_.Foo.bar -' _root_.Nat.add_comm ] end t" t= -> true }T
 T{ s" namespace Foo attribute [local simp] Foo.bar end Foo theorem t : bar = bar := by simp" conv
    s" theorem t bar bar = := by by-simp end t" t= -> true }T
 T{ s" namespace Foo attribute [local simp] Foo.only theorem t : Foo.only = Foo.only := by simp; simpa only end Foo" conv
-   s" namespace Foo theorem t Foo.only Foo.only = := by by-simp[ ' Foo.only ] by-simpa-only[ ] end t end Foo" t= -> true }T
+   s" namespace Foo theorem t Foo.only Foo.only = := by by-simp[ ' _root_.Foo.only ] by-simpa-only[ ] end t end Foo" t= -> true }T
+T{ s" section attribute [local simp] bar namespace Foo theorem t : 0 = 0 := by simp end Foo end" conv
+   s" namespace Foo theorem t 0 0 = := by by-simp[ ' _root_.bar ] end t end Foo" t= -> true }T
+T{ s" attribute [local simp] bar theorem Foo.t : 0 = 0 := by simp" conv
+   s" theorem Foo.t 0 0 = := by by-simp[ ' _root_.bar ] end Foo.t" t= -> true }T
+T{ s" attribute [local simp] bar theorem t (bar : Nat) : bar = bar := by simp" conv
+   s" theorem t Nat explicit: bar bar bar = := by by-simp[ ' _root_.bar ] end t" t= -> true }T
+T{ s" theorem Foo.bar : 0 = 0 := by rfl attribute [local simp] Foo.bar theorem t : 0 = 0 := by simp" conv
+   s" theorem Foo.bar 0 0 = := by by-rfl end Foo.bar theorem t 0 0 = := by by-simp[ ' _root_.Foo.bar ] end t" t= -> true }T
+T{ s" namespace Foo attribute [local simp] Sub.x theorem t : 0 = 0 := by simp end Foo" conv
+   s" namespace Foo theorem t 0 0 = := by by-simp[ ' _root_.Foo.Sub.x ] end t end Foo" t= -> true }T
+T{ s" namespace Foo attribute [local simp] only open Baz theorem t : 0 = 0 := by simp end Foo" why
+   s" not converted: Foo.t: a simp attribute set for the scope alone (attribute [local simp] ..) (Lean.Parser.Tactic.simp) at 1:75" t= -> true }T
 T{ s" attribute [local simp ←] Foo.bar theorem t : Foo.bar = bar := by simp" why
    s" not converted: t: a simp attribute set for the scope alone (attribute [local simp] ..) (Lean.Parser.Tactic.simp) at 1:65" t= -> true }T
 T{ s" attribute [local simp] Foo.bar attribute [scoped simp] bar theorem t : Foo.bar = bar := by simp_all" why
@@ -524,7 +539,7 @@ T{ s" attribute [local simp] Foo.bar attribute [scoped simp] bar theorem t : Foo
 T{ s" attribute [local simp] Foo.bar attribute [local simp, -simp] bar theorem t : Foo.bar = bar := by simpa" why
    s" not converted: t: a simp attribute set for the scope alone (attribute [local simp] ..) (Lean.Parser.Tactic.simpaArgsRest)" t= -> true }T
 T{ s" attribute [local simp] zork theorem t : Foo.bar = bar := by simp" why
-   s" not converted: t: a name that is no local and no constant (Lean.Parser.Tactic.simp) at 1:60" t= -> true }T
+   s" not converted: t: a simp attribute set for the scope alone (attribute [local simp] ..) (Lean.Parser.Tactic.simp) at 1:60" t= -> true }T
 T{ s" attribute [local simp] Foo.bar theorem t : Foo.bar = bar := by simp only [Foo.bar]; simp_all only" conv
    s" theorem t Foo.bar bar = := by by-simp-only[ ' Foo.bar ] by-simp-all-only[ ] end t" t= -> true }T
 T{ s" attribute [-simp] Foo.bar theorem t (n : Nat) : n = n := by cases n <;> simp only [Foo.bar]" why
@@ -561,11 +576,17 @@ T{ s" attribute [local instance] Foo.bar attribute [local simp] Foo.bar theorem 
 create scope-out 256 chars allot  variable scope-out#
 : scope-out+ ( c-addr u -- ) tuck scope-out scope-out# @ + swap move scope-out# +! ;
 : var-shown ( c-addr u -- ) scope-out+ s" ;" scope-out+ ;
-: simp-shown ( c-addr n -- ) parse-simp-erased if s" -" else s" +" then scope-out+ var-shown ;
+: simp-shown ( c-addr u erased? -- ) if s" -" else s" +" then scope-out+ var-shown ;
 : scope-shown ( stx -- )
   drop 0 scope-out# ! parse-variables ['] var-shown pairs-each parse-scope-why if s" !" scope-out+ then
-  parse-simp-texts ['] simp-shown pairs-each ;
+  ['] simp-shown parse-simp-each ;
 : in-scope ( c-addr u -- c-addr' u' ) ['] scope-shown 0 parse-each-in drop scope-out scope-out# @ ;
+\ A names-xt (parse-each-with) gives the text each simp name is kept as,
+\ or none, which stops the steps that read the set.
+: test-simp-name ( c-addr u -- c-addr' u' true | false )
+  s" zork" compare if s" R.x" true else false then ;
+: in-scope-named ( c-addr u -- c-addr' u' )
+  ['] scope-shown 0 ['] test-simp-name parse-each-with drop scope-out scope-out# @ ;
 T{ s" variable (a b : Nat) {c : Nat} ⦃d : Nat⦄ [Inhabited Nat] #check a" in-scope s" a;b;c;d;" t=
    -> true }T
 T{ s" section variable (a : Nat) end variable {b : Nat} #check b" in-scope s" b;" t= -> true }T
@@ -573,6 +594,9 @@ T{ s" variable (_ : Nat) (a : Nat) #check a" in-scope s" a;" t= -> true }T
 T{ s" section attribute [local simp ↓] Foo.bar #check 0" in-scope s" !" t= -> true }T
 T{ s" section attribute [local simp] Foo.bar bar attribute [-simp] Nat.add_comm #check 0" in-scope s" +Foo.bar;+bar;-Nat.add_comm;" t= -> true }T
 T{ s" section attribute [local simp] Foo.bar section attribute [-simp] bar end #check 0" in-scope s" +Foo.bar;" t= -> true }T
+T{ s" attribute [local simp] Foo.bar attribute [-simp] bar #check 0" in-scope-named s" +R.x;-R.x;" t= -> true }T
+T{ s" attribute [local simp] Foo.bar zork #check 0" in-scope-named s" !+R.x;" t= -> true }T
+T{ s" attribute [local simp] Foo.bar #check 0" in-scope s" +Foo.bar;" t= -> true }T
 T{ s" section attribute [local simp] Foo.bar end variable (a : Nat) #check 0" in-scope s" a;" t=
    -> true }T
 T{ s" @[local simp] theorem t : 1 = 1 := by rfl #check 0" in-scope s" !" t= -> true }T

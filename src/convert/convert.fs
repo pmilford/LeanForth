@@ -217,8 +217,18 @@ end-structure
 : cv-open ( a-addr -- )
   dup 2 cells + swap 2@ swap md-only = if drop rn-open-explicit else rn-open-hiding then ;
 : cv-opens-each ( -- ) ['] cv-open parse-opens-each ;
-: cv-env ( -- env )
-  ['] cv-kind-before ['] cv-opens-each ['] cv-aliases cv cv-hooks rn-env! cv cv-hooks ;
+: cv-env-with ( kind-xt -- env )
+  ['] cv-opens-each ['] cv-aliases cv cv-hooks rn-env! cv cv-hooks ;
+: cv-env ( -- env ) ['] cv-kind-before cv-env-with ;
+: cv-prefixed ( t-addr t-u p-addr p-u -- c-addr u ) \ PT, in cv-names' top
+  0 cv-put-at cv-put-at cv-top swap ;
+\ A name of `attribute [local simp] a` (syntax/module.fs's names-xt),
+\ resolved where the command stands, as Lean fixes the constant there
+\ (no theorem's own name left out), and written _root_.FULL, which no
+\ local and no namespace of a later theorem captures; none: false.
+: cv-local-simp-name ( c-addr u -- c-addr' u' true | false )
+  parse-namespace ['] cv-name-kind cv-env-with rn-resolve
+  if false else s" _root_." cv-prefixed true then ;
 \ Why the resolver stopped, from rn-ambiguous on (core/resolve-name.fs's
 \ numbers): rn-short is a one-part name that reaches a library constant
 \ around it, rn-bad-open an open Lean refuses.

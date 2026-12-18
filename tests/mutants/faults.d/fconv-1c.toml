@@ -71,8 +71,8 @@ reason = "converter 1c: an instance converted to nothing and no message (the sil
 [[fault]]
 id = "fconv-theorems-only"
 file = "src/syntax/module.fs"
-old = '''  true md-reset md md-spaces-xt ! md md-each ! md-run ;'''
-new = '''  false md-reset md md-spaces-xt ! md md-each ! md-run ;'''
+old = '''  true md-reset md md-names-xt ! md md-spaces-xt ! md md-each ! md-run ;'''
+new = '''  false md-reset md md-names-xt ! md md-spaces-xt ! md md-each ! md-run ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1c: parse-each hands over theorems alone, so a theorem after X in and an instance go unreported"
 

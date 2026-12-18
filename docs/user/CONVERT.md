@@ -260,11 +260,18 @@ The commands are read as Lean elaborates them (`src/convert/command.fs`):
   a` (one attribute, no `←`, `↓` or priority, not `scoped`) goes into the
   brackets of `simp`, `simp_all` and `simpa` without `only` instead, first,
   in the order the scope set them: `simp [c]` after `attribute [local simp]
-  a` and `attribute [-simp] b` is `by-simp[ ' a -' b ' c ]`, the entries
-  Lean's attribute adds (`mkSimpTheoremsFromConst`; its argument `a` or `-b`
-  adds and erases the same, Elab/Tactic/Simp.lean:436-455). Each name is
-  resolved where the theorem is, not at the attribute (the same constant
-  unless an `open` between them changes it). Lean puts `a` in the set at
+  a` and `attribute [-simp] b` is `by-simp[ ' _root_.a -' _root_.b ' c ]`,
+  the entries Lean's attribute adds (`mkSimpTheoremsFromConst`; its argument
+  `a` or `-b` adds and erases the same, Elab/Tactic/Simp.lean:436-455). Lean
+  fixes the constant when the attribute runs, so each name is resolved
+  there, in that namespace with those opens, and written in full after
+  `_root_.`, which no later namespace, declaration prefix (`theorem
+  Bool.t`) or local of the same name (a binder `(a : ..)`) captures: in
+  `section attribute [local simp] and_left_comm namespace Bool theorem t ..
+  := by simp end Bool end` the lemma stays the root `and_left_comm`, not
+  `Bool.and_left_comm`, as in Lean (review of batch 1i, H1). A name with no
+  constant where the attribute stands stops the steps that read the set,
+  as Lean's unknown constant fails the attribute. Lean puts `a` in the set at
   the attribute, before what the file declares after it; the argument comes
   after the whole set, so where two lemmas of one priority rewrite the same
   term Lean may try them in another order: `check`'s comparison with Lean
