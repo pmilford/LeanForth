@@ -156,6 +156,28 @@ own when the structure has a parent (or the data, older than 4.5, does not
 say), the theorem itself (Lean's local recursive call), no constant `C.f`
 (Lean then unfolds `C` or searches its parents), and, without elaboration
 data, any structure-like type (one constructor, no indices, not recursive).
+A named argument (`Nat.succ_le_succ (n := a) h`; `src/convert/named.fs`,
+since batch 1h) is placed as Lean's `elabAppArgs` places it
+(`Elab/App.lean`, 820-946), and the application is written with every binder
+given, `a _ h @ Nat.succ_le_succ`, arguments past the binders each with `$`.
+The function's binders in order: one the named argument names (Lean's binder
+name, from format 4.5's `binder_names`) takes its value, once; an implicit or
+instance binder is `_`, a strict-implicit one `_` while arguments remain; an
+explicit one takes the next positional argument, or, when none is left, `_`
+if a named argument left names a later binder whose type mentions it
+(`findNamedArgDependsOn?`, the type cleaned of `optParam` and its kin as
+Lean's `cleanupAnnotations` does). Elsewhere it stops, as the table shows:
+
+| Lean | Stop |
+|---|---|
+| an explicit binder left out with nothing depending on it (Lean eta-expands, `fun x => f x ..`) | a named argument Lean eta-expands for |
+| an explicit binder left out that has a default, or a later one has | an argument left out that has a default |
+| binders after the last argument (Lean leaves them; `@` takes all) | binders left after the named arguments (@ takes them all) |
+| a name no binder has | a named argument no binder takes |
+| a recursor, `casesOn`, `recOn`, `brecOn`, `@[elab_as_elim]` (`shouldElabAsElim`, 1322) | a named argument to an eliminator |
+| data older than 4.5 (no Lean binder names) | a named argument without Lean's binder names |
+| a local, `@f`, `(f)` as the function | a named argument to no constant |
+| a binder type with a `let`, `mdata` or a projection, or fewer binders than `@` takes | a named argument the converter cannot place |
 
 The commands are read as Lean elaborates them (`src/convert/command.fs`):
 

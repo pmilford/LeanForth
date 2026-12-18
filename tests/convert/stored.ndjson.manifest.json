@@ -1,5 +1,5 @@
 {
-  "bytes": 37395,
+  "bytes": 40345,
   "export_format": "3.1.0",
   "exporter": "lean4export",
   "exporter_version": "3.1.0",
@@ -7,21 +7,21 @@
   "format_version": 1,
   "lean_githash": "eb6cafb7290e8bd5f2937522d8d804f58f02bafc",
   "lean_version": "4.35.0",
-  "lines": 667,
+  "lines": 713,
   "mathlib_commit": null,
   "records": {
     "decl.axiom": 0,
-    "decl.def": 7,
+    "decl.def": 9,
     "decl.inductive": 6,
     "decl.opaque": 0,
     "decl.quot": 0,
-    "decl.thm": 20,
-    "expr.app": 204,
+    "decl.thm": 23,
+    "expr.app": 212,
     "expr.bvar": 6,
-    "expr.const": 41,
-    "expr.forallE": 130,
-    "expr.lam": 98,
-    "expr.letE": 1,
+    "expr.const": 43,
+    "expr.forallE": 143,
+    "expr.lam": 109,
+    "expr.letE": 2,
     "expr.mdata": 0,
     "expr.natVal": 1,
     "expr.proj": 1,
@@ -36,7 +36,7 @@
     "level.succ": 7,
     "meta": 1,
     "name.num": 8,
-    "name.str": 104
+    "name.str": 110
   },
-  "sha256": "092790f64b89bfde66751c892f4b07bea1a3a271f546e6317c977715751fa009"
+  "sha256": "6be480e3b95cf36e0c48eb0b2e0a04edc2a1d41ed67958710031aaa16673700e"
 }

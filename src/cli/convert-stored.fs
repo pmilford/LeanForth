@@ -154,6 +154,35 @@ is cvs-term
   cvs-pi-of drop lfc-tier expr-a@ cvs-binder-of ;
 is cv-binder-type
 
+\ ---- Whether binder j's type mentions binder k < j (convert/named.fs's
+\ cv-depends?): Lean's exprDependsOn on the type cleaned of its
+\ annotations (findNamedArgDependsOn?, Elab/App.lean:320-339;
+\ Expr.lean:1739-1756: optParam α d and autoParam α t are α, outParam α
+\ and semiOutParam α too), here the bound variable j-1-k in binder j's
+\ domain. A form other than a variable, a sort, a constant, a literal, an
+\ application or a binder (a let, mdata, a projection) stops the theorem.
+defer cvs-uses? ( e i -- flag )   \ e mentions bound variable i (one more under a binder)
+: cvs-part-uses? ( e i -- flag ) \ an application's two parts, a binder's domain and body
+  2dup swap lfc-tier expr-a@ swap cvs-uses? if 2drop true exit then
+  over lfc-tag tag-app <> - swap lfc-tier expr-b@ swap cvs-uses? ;
+:noname ( e i -- flag )
+  over lfc-tier expr-data@ data-range over > 0= if 2drop false exit then
+  over lfc-tag dup tag-bvar = if drop swap lfc-tier expr-a@ = exit then
+  cvs-parts? 0= if cvn-unplaced then cvs-part-uses? ;
+is cvs-uses?
+: cvs-annotation ( e -- n ) \ the arguments of the annotation heading e, or 0
+  cvl-head dup cvl-default? if drop 2 exit then
+  dup s" outParam" cvl-name = swap s" semiOutParam" cvl-name = or 1 and ;
+: cvs-strip ( e -- e' true | e false ) \ consumeTypeAnnotations' one step
+  dup cvs-annotation ?dup 0= if false exit then
+  over lfc-tier expr-app-spine nip over <> if drop false exit then
+  1- 0 ?do lfc-tier expr-a@ loop lfc-tier expr-b@ true ;
+: cvs-cleaned ( e -- e ) begin cvs-strip 0= until ;
+:noname ( k j c-addr u -- flag )
+  cvl-decl 0= if cvn-unplaced then over cvs-pi-of 0= if cvn-unplaced then
+  lfc-tier expr-a@ cvs-cleaned -rot swap - 1- cvs-uses? ;
+is cv-depends?
+
 \ ---- Field k of the structure t: the projection record whose index is k
 \ and whose constructor is t's (a constructor's name is its type's and
 \ one part more); a class's, a subobject's (format 4.5's tag), or not

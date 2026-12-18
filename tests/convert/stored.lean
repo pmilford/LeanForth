@@ -17,7 +17,10 @@ ones (the types Lean gave a and b), am an auto-bound α of Sort (max 1
 u_2 u_3), and a1 a theorem of one such universe, which no order can
 change (converter batch 1g); af an auto-bound m of Type u_1 → Type u_2,
 no sort but holding two such universes, and ag an auto-bound g of Nat →
-Type u_1, such a universe only in its body (converter batch 1h).
+Type u_1, such a universe only in its body; OP, PD, PF and LD the binder
+types a named argument's dependence is read from: an optParam, a binder
+mentioning an earlier one under its own, one mentioning
+another one under its own, and a let (converter batch 1h).
 lean4export writes one node for expressions equal up to binder names
 (Expr.eqv), so the theorems end in lv's {ζ : Prop} (h : ζ) : ζ, whose names
 they share; mg shows the converter refusing a text whose names a shared
@@ -26,7 +29,7 @@ with the pinned toolchain's lean and leanexport, as scripts/export.sh
 does:
   lean -o Stored.olean stored.lean   (as module Stored)
   LEAN_PATH=.:<toolchain>/lib/lean leanexport Stored -- C G lv z0 ar hy mg dep ib lm wc lh hb \
-    deep au av ah am a1 MT af NT ag > stored.ndjson
+    deep au av ah am a1 MT af NT ag OP PD PF LD > stored.ndjson
   python3 scripts/export_manifest.py stored.ndjson
 -/
 import Lean
@@ -74,3 +77,7 @@ def MT (m : Type u → Type v) (α : Type u) : Type v := m α
 theorem af (x : MT m α) : x = x := rfl
 def NT (g : Nat → Type u) : Type u := g 0
 theorem ag (x : PSum (NT g) β) : x = x := rfl
+def OP (n : Nat) (k : Nat := n) : Nat := k
+theorem PD (n : Nat) (h : ∀ m : Nat, m = n) : True := trivial
+theorem PF (n p : Nat) (h : ∀ m : Nat, m = n) : True := trivial
+theorem LD (n : Nat) (h : (let x := n; x) = n) : True := trivial

@@ -9,6 +9,7 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 require ./convert.fs
 require ./implicit.fs
 require ./dot.fs
+require ./named.fs
 
 \ ---- Binders: a name each, its type written again before it ("_" when
 \ the text gives none), the binder's word (counted) after it; locals from

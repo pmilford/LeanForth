@@ -231,7 +231,10 @@ create cv-unresolved-whys
 \ constant with n explicit arguments and m given: the first n before its
 \ name and the rest each with $ when m >= n; else ' NAME and each with $,
 \ unless an argument left out has a default (Lean fills it; refused).
-: cv-arg ( v -- ) dup 0< if invert cv-local-ref exit then cv-write ;
+0 invert 1 rshift invert constant cv-hole   \ an argument written _ (convert/named.fs)
+: cv-arg ( v -- )
+  dup cv-hole = if drop s" _" cv-word exit then dup 0< if invert cv-local-ref exit then
+  cv-write ;
 : cv-args ( from to -- ) swap ?do i cv-argv slab-at @ cv-arg loop ;
 : cv-args$ ( from to -- ) swap ?do i cv-argv slab-at @ cv-arg s" $" cv-word loop ;
 : cv-push-arg ( v -- ) cv-argv slab-push cv-room ;
@@ -331,13 +334,23 @@ create cv-unresolved-whys
   1 stx-arg dup cv cv-here ! cv-text cv-global cv-keep cv-explicit-call ;
 name-table: cv-app-heads
 name-table: cv-term-heads   \ a term's type head, by its kind (convert/dot.fs)
+\ An application's named arguments (x := e), each kept apart from the
+\ positional ones for convert/named.fs's cv-named-call ( head -- ), which
+\ writes the application and takes them all (0 once taken).
+1 cells context-slab: cv-nameds
+defer cv-named-call ( head -- )
 ' cv-explicit-head cv-app-heads kind: Lean.Parser.Term.explicit
 ' cv-proj-call cv-app-heads kind: Lean.Parser.Term.proj
 : cv-app-head ( head -- )
   dup cv-ident? if cv-ident-call exit then
   dup cv-kind-text cv-app-heads cv-kind-row ?dup if execute exit then
   cv-write cv cv-from @ cv-rest$ ;
-: cv-app-in ( stx -- ) dup 1 stx-get ['] cv-push-arg cv-each 0 stx-arg cv-app-head ;
+: cv-push-any ( arg -- )
+  dup s" Lean.Parser.Term.namedArgument" cv-kind? 0= if cv-push-arg exit then
+  cv-nameds slab-push cv-room ;
+: cv-app-in ( stx -- )
+  dup 1 stx-get ['] cv-push-any cv-each 0 stx-arg
+  cv-nameds slab-count if cv-named-call else cv-app-head then ;
 : cv-app ( stx -- ) ['] cv-app-in cv-framed ;
 
 \ ---- The rows' interpreter: a row's children written as cv-seen's bits,

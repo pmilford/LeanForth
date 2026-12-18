@@ -90,6 +90,10 @@ lfc-library-close
 T{ s" tests/front/whnf-slice.ndjson" true lfc-library-open -> outcome-ok }T
 T{ s" Nat.add" cv-name-kind s" Nat.succ_le_succ" 1 stored-binder s" m" t= -> rn-unknown true }T
 T{ s" min" 0 0 resolves -> rn-absent }T
+\ Named arguments' dependence (cli/convert-stored.fs's cv-depends?):
+\ Nat.succ_le_succ's third binder, n ≤ m, mentions n and m; m's type not n.
+T{ 0 2 s" Nat.succ_le_succ" cv-depends? 1 2 s" Nat.succ_le_succ" cv-depends?
+   0 1 s" Nat.succ_le_succ" cv-depends? -> true true false }T
 \ typeMatchesBaseName on a head alone (cvl-matches: 1, 0, -1 unsure).
 : k-const ( c-addr u -- e ) cvl-name 0 lfc-tier expr-const throw ;
 : k-app ( f a -- e ) lfc-tier expr-app throw ;
@@ -256,6 +260,16 @@ T{ s" theorem a1 (x : Option α) : x = x := by rfl" stored-to
 \ af's m : Type u_1 → Type u_2 is written `_` too.
 T{ s" theorem af (x : MT m α) : x = x := by rfl" stored-to
    s\" theorem af\n  _ implicit: m\n  _ implicit: α\n  ' m ' α MT explicit: x\n" has -> 0 true }T
+\ Under a binder (PD's ∀ m, m = n mentions n), a type Lean cleans (OP's
+\ k : optParam Nat n: its default does not count), PF's h : ∀ m, m = n
+\ mentioning n but not p, and a let (LD's),
+\ which stops (cv-throw), as a constant not there does.
+T{ s" tests/convert/stored.ndjson" true lfc-library-open -> outcome-ok }T
+T{ 0 1 s" PD" cv-depends? 0 2 s" af" cv-depends? 0 1 s" af" cv-depends? -> true true false }T
+T{ 0 1 s" OP" cv-depends? 1 2 s" PF" cv-depends? 0 2 s" PF" cv-depends? -> false false true }T
+T{ 0 1 s" LD" ' cv-depends? catch nip nip nip nip -> 4711 }T
+T{ 0 1 s" NoSuch" ' cv-depends? catch nip nip nip nip -> 4711 }T
+T{ 0 3 s" PD" ' cv-depends? catch nip nip nip nip -> 4711 }T
 T{ s" theorem ag (x : PSum (NT g) β) : x = x := by rfl" stored-to
    s\" theorem ag\n  _ implicit: g\n  _ implicit: β\n" has -> 0 true }T
 \ Lean's binder kinds from the elaboration data, not the export's (BK.expl
@@ -324,6 +338,18 @@ T{ s\" open Nat hiding succ\ntheorem t {a b : Nat} (h : a ≤ b) : succ a ≤ su
    new-data dot-to s" no local and no constant (identifier succ)" has -> 2 true }T
 T{ s\" open Nat\ntheorem t {a b : Nat} (h : a ≤ b) : succ a ≤ succ b := by exact Nat.succ_le_succ h"
    new-data dot-to s" a Nat.succ b Nat.succ ≤" has -> 0 true }T
+\ Named arguments with Lean's binder names (format 4.5): n named, m (a
+\ hygienic name) _, the explicit h; without them, and to an eliminator,
+\ a stop.
+: nm-text ( c-addr u -- c-addr' u' ) \ the theorem whose proof is exact c-addr u
+  0 opened# ! s" theorem t {a b : Nat} (h : a ≤ b) : Nat.succ a ≤ Nat.succ b := by exact "
+  open+ open+ opened opened# @ ;
+T{ s" Nat.succ_le_succ (n := a) h" nm-text new-data dot-to
+   s" a _ h @ Nat.succ_le_succ by-exact" has -> 0 true }T
+T{ s" Nat.succ_le_succ (n := a) h" nm-text old-data dot-to
+   s" a named argument without Lean's binder names" has -> 2 true }T
+T{ s" Nat.rec (zero := h)" nm-text new-data dot-to s" a named argument to an eliminator" has
+   -> 2 true }T
 \ Probe p13 of the re-check (review M2): n.f with f's first Nat binder
 \ implicit, which Lean passes as (n := n); it stops, never placed later.
 T{ s" theorem t (n m : Nat) (h : n ≤ m) : n ≤ Nat.succ m := by exact n.le_succ_of_le h" new-data dot-to

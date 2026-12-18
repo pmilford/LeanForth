@@ -44,6 +44,20 @@ is cv-name-kind
 : cvl-alias ( c-addr u d -- ) cvl-protection rn-alias ;
 :noname ( c-addr u -- ) cvl-names? if ['] cvl-alias lf-alias-each else 2drop then ;
 is cv-aliases
+\ Why f's named arguments are not placed (convert/named.fs): Lean's
+\ binder names come only with format 4.5's data (front/name-data.fs; the
+\ export's may be another constant's), and Lean elaborates an application
+\ of an eliminator otherwise (shouldElabAsElim, Elab/App.lean:1322-1328: a
+\ recursor, casesOn, recOn, brecOn, elab_as_elim).
+: cvl-tag-any? ( d -- flag )
+  dup elab-tag-as-elim elab-tagged? over elab-tag-cases-on elab-tagged? or
+  over elab-tag-rec-on elab-tagged? or swap elab-tag-brec-on elab-tagged? or ;
+: cvl-eliminator? ( d -- flag )
+  dup ck-stage staged-kind@ kind-recursor = if drop true else cvl-tag-any? then ;
+:noname ( c-addr u -- why | 0 )
+  cvl-names? 0= if 2drop cvn-unnamed exit then
+  cvl-decl if cvl-eliminator? c" a named argument to an eliminator" and else 0 then ;
+is cv-named-why
 \ Lean's isNamespace for the opens (syntax/module.fs's parse-each-in):
 \ the namespaces the library's constants make (AddDecl.lean:49-66,
 \ registerNamePrefixes): each prefix of a constant's user name (a private

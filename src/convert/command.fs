@@ -62,6 +62,7 @@ require ./forms.fs
 \ ---- A theorem: converted whole into cv-out and given to the sink.
 : cv-start ( -- )
   0 cv-out slab-cut 0 cv-locals slab-cut 0 cv-argv slab-cut 0 cv-univs slab-cut
+  0 cv-nameds slab-cut
   0 cv-names-back 0 cv cv-indent ! 0 cv cv-from ! 0 lf-pf-column ! false cv cv-stating !
   0 cv cv-set-why ! ;
 : cv-setup ( decl -- decl ns-addr ns-u ) \ cv-ns set; the namespace of the lines around
