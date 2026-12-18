@@ -14,7 +14,8 @@ apart.
   hand   the hand files tests/front/hand/*.lean, a copy of the first with CR LF
          line ends, tests/syntax/errors.lean, a file of parse errors, and
          two files with a `prelude` and a `module` header, and
-         tests/syntax/commands.lean (commands other than theorems)
+         tests/syntax/commands.lean (commands other than theorems) and
+         tests/syntax/open-in/*.lean (`open X in` with X's scoped syntax)
          (make reference-parse-hand): every command equal, every error at
          Lean's position, and exit 4 exactly for the files with an error;
          then the files of tests/syntax/refused/, which LeanForth stops in:
@@ -159,7 +160,8 @@ def hand(data, work):
     crlf.write_bytes(first.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
     files = sorted((ROOT / "tests/front/hand").glob("*.lean")) + [crlf] + [
         ROOT / "tests/syntax" / n for n in ("errors.lean", "header-prelude.lean", "header-module.lean",
-                                            "commands.lean")]
+                                            "commands.lean")] + sorted(
+        (ROOT / "tests/syntax/open-in").glob("*.lean"))
     bad = 0
     for path, trees in lean_files(files):
         forth = forth_parse(data, path)

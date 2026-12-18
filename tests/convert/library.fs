@@ -364,6 +364,10 @@ T{ s" theorem t : Decidable.decide (p := 1 = 1) = Decidable.decide (1 = 1) := by
    new-data dot-to s" 1 1 = _ @ Decidable.decide" has -> 0 true }T
 T{ s" Nat.succ_le_succ (n := a) h" nm-text old-data dot-to
    s" a named argument without Lean's binder names" has -> 2 true }T
+\ A name the library does not hold gives no reason (the converter has
+\ stopped at it as no constant before it asks).
+T{ s" " put set-options s" tests/front/whnf-slice.ndjson" cli-state opt-env 2!
+   new-data cli-state opt-elab 2! cli-convert-library ok? s" zork" cv-named-why -> true 0 }T
 T{ s" Nat.casesOn (zero := h)" nm-text new-data dot-to s" a named argument to an eliminator" has
    -> 2 true }T
 T{ s" Nat.rec (zero := h)" nm-text new-data dot-to s" a named argument to an eliminator" has
