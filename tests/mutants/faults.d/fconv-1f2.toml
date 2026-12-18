@@ -222,8 +222,8 @@ reason = "converter 1f item 3: a row's N~W word written when child N is there to
 [[fault]]
 id = "fconv1f-generalizing-dropped"
 file = "src/convert/forms.fs"
-old = '''  texts+ 3=generalizing[ 3/1# 3=] 4'''
-new = '''  texts+ 3- 4'''
+old = '''  texts+ 4~by-induction 4=by-induction-with 3=generalizing[ 3/1# 3=] 4'''
+new = '''  texts+ 4~by-induction 4=by-induction-with 3- 4'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1f item 3: induction's generalizing clause not written (the induction hypothesis then holds for one value only)"
 
@@ -418,8 +418,8 @@ reason = "converter 1g item 0: a universe left to elaboration inside a max not s
 [[fault]]
 id = "fconv1g-hole-name-late"
 file = "src/cli/convert-stored.fs"
-old = ''': cvs-hole? ( t -- flag ) cvs-as-stored? 0= swap cvs-left-sort? and ; \ its name first'''
-new = ''': cvs-hole? ( t -- flag ) cvs-left-sort? cvs-as-stored? 0= and ;'''
+old = ''': cvs-hole? ( t -- flag ) cvs-as-stored? 0= swap cvs-left-type? and ; \ its name first'''
+new = ''': cvs-hole? ( t -- flag ) cvs-left-type? cvs-as-stored? 0= and ;'''
 test = "$GFORTH tests/convert/library.fs"
 reason = "converter 1g item 0: the binder's name read after cvl-spell wrote over its buffer"
 

@@ -75,3 +75,19 @@ old = '''  0 cv cv-set-why ! ;'''
 new = ''';'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1h item 1: the simp reason of one theorem's scope outlives it into the next text"
+
+[[fault]]
+id = "fconv1h-left-sort-only"
+file = "src/cli/convert-stored.fs"
+old = '''  cvs-parts? 0= if drop false exit then'''
+new = '''  drop drop false exit'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1h item 2: an auto-bound m : Type u_1 → Type u_2 (no sort) is written as stored and stops"
+
+[[fault]]
+id = "fconv1h-left-body-skipped"
+file = "src/cli/convert-stored.fs"
+old = '''  dup lfc-tier expr-a@ recurse swap lfc-tier expr-b@ recurse or ;'''
+new = '''  lfc-tier expr-a@ recurse ;'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "converter 1h item 2: a left universe in an arrow's body (Type u_2 of m) is not seen"

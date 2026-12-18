@@ -258,6 +258,9 @@ The commands are read as Lean elaborates them (`src/convert/command.fs`):
   ...
   ```
 
+  Since batch 1h this holds for every such binder whose type holds such a
+  universe in a sort the converter would write, not only a sort: `OptionT`'s
+  `m : Type u_1 → Type u_2` (in `OptionT.ext`) is `_ implicit: m` too.
   A section variable's binder (Lean elaborates it from the variable's own
   text, which the library does not keep) and a hygienic binder with such a
   universe stop ("a universe Lean leaves to elaboration"); with one universe

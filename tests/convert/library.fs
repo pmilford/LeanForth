@@ -252,6 +252,12 @@ T{ s" theorem am (h : α = PSum β γ) : True := by trivial" stored-to
    s\" _ implicit: α\n  _ implicit: β\n  _ implicit: γ\n  ' α ' β ' γ PSum = explicit: h\n" has -> 0 true }T
 T{ s" theorem a1 (x : Option α) : x = x := by rfl" stored-to
    s\" theorem a1\n  universe u_1\n  u_1 Type implicit: α\n" has -> 0 true }T
+\ A type that is no sort but holds such universes (converter batch 1h):
+\ af's m : Type u_1 → Type u_2 is written `_` too.
+T{ s" theorem af (x : MT m α) : x = x := by rfl" stored-to
+   s\" theorem af\n  _ implicit: m\n  _ implicit: α\n  ' m ' α MT explicit: x\n" has -> 0 true }T
+T{ s" theorem ag (x : PSum (NT g) β) : x = x := by rfl" stored-to
+   s\" theorem ag\n  _ implicit: g\n  _ implicit: β\n" has -> 0 true }T
 \ Lean's binder kinds from the elaboration data, not the export's (BK.expl
 \ takes n explicitly; its export's node, shared with BK.impl, says {n}).
 : bk-to ( c-addr u elab? -- code ) \ with the elaboration data when elab? is true

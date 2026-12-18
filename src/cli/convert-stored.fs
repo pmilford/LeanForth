@@ -123,10 +123,12 @@ is cvs-term
 64 constant cvs-deepest   \ a type deeper than this is not written (the host's recursion)
 : cvs-written ( t -- )
   dup lfc-tier expr-data@ data-depth cvs-deepest > if cvs-cannot then 0 cvs-term ;
-\ A binder Lean bound itself whose type is a sort of a universe left to
-\ elaboration (implicit.fs's cv-left?): Lean bound it {α : ?T}, ?T a type
-\ metavariable elaboration assigns (TermElabM.lean:2000-2003), written
-\ `_`. A hidden one (the type Lean gave an auto-bound name,
+\ A binder Lean bound itself whose type holds a universe left to
+\ elaboration (implicit.fs's cv-left?), in a sort the type would write (a
+\ sort, an application's function or argument, a binder's domain or body:
+\ α : Sort u_1, m : Type u_1 → Type u_2): Lean bound it {α : ?T}, ?T a
+\ type metavariable elaboration assigns (TermElabM.lean:2000-2003),
+\ written `_`. A hidden one (the type Lean gave an auto-bound name,
 \ addAutoBoundImplicits) and a `variable`'s binder (Lean elaborates it
 \ from the variable's own text, which the library does not keep) are
 \ written as stored, where such a universe stops.
@@ -135,11 +137,17 @@ is cvs-term
   cvs-succs drop dup cvs-ltag tag-level-param = if cvs-declared? 0= exit then
   dup cvs-max? 0= if drop false exit then
   dup lfc-tier level-a@ recurse swap lfc-tier level-b@ recurse or ;
-: cvs-left-sort? ( t -- flag )
-  dup lfc-tag tag-sort = if lfc-tier expr-a@ cvs-left-level? else drop false then ;
+: cvs-parts? ( e tag -- e flag ) \ an application or a binder: two parts
+  dup tag-app = swap tag-pi tag-let within or ;
+: cvs-left-in? ( e -- flag ) \ the depth cvs-written allows
+  dup lfc-tag dup tag-sort = if drop lfc-tier expr-a@ cvs-left-level? exit then
+  cvs-parts? 0= if drop false exit then
+  dup lfc-tier expr-a@ recurse swap lfc-tier expr-b@ recurse or ;
+: cvs-left-type? ( t -- flag )
+  dup lfc-tier expr-data@ data-depth cvs-deepest > if drop false else cvs-left-in? then ;
 : cvs-as-stored? ( -- flag ) \ hidden, or a `variable`'s
   cvs cvs-called 2@ dup 0= if 2drop true else parse-variables text-among? then ;
-: cvs-hole? ( t -- flag ) cvs-as-stored? 0= swap cvs-left-sort? and ; \ its name first
+: cvs-hole? ( t -- flag ) cvs-as-stored? 0= swap cvs-left-type? and ; \ its name first
 : cvs-binder-of ( t -- ) dup cvs-hole? if drop s" _" cv-word else cvs-written then ;
 :noname ( c-addr u i base -- )
   over + 1- cvs cvs-top ! cvs-decl drop 2dup cvs-binder 2drop cvs cvs-called 2!
