@@ -373,15 +373,16 @@ abl-most cells context-record: abl-cells
 \ cached in each node, and so does this, from the term's word
 \ (core/terms.fs, ADR 0022); only a term without one (a concrete Sort or
 \ an unsupported form below) is walked, its nodes with a word that shows
-\ none skipped, an annotation a leaf. A level test's answer on a leaf
-\ (mvars.fs); its own failure, a level walk's heap refused, ends the
-\ term's walk with that outcome (true stops it).
+\ none skipped, each leaf answered by its own word (an annotation, a leaf
+\ to the walk, by its child's; a leaf without a word, a concrete Sort or
+\ an unsupported form, holds none; an annotation over a child without
+\ one is not entered). A level test's answer on a leaf (mvars.fs); its
+\ own failure, a level walk's heap refused, ends the term's walk with that
+\ outcome (true stops it).
 : abl-level? ( flag outcome -- flag )
   dup ok? if drop else lf-term-find-refuse drop true then ;
-: abl-hole? ( leaf -- flag )
-  dup lf-mvar? if drop true exit then lf-leaf-level-mvar? abl-level? ;
 : abl-holes? ( term -- flag outcome )
-  ['] abl-hole? ['] lf-term-mvar-free? lf-term-holds-skip? ;
+  ['] lf-term-has-mvar? ['] lf-term-mvar-free? lf-term-holds-skip? ;
 : lf-meta-has-mvar? ( term -- flag outcome )
   dup lf-term-has-mvar? if drop true outcome-ok exit then
   dup lf-term-mvar-free? if drop false outcome-ok exit then abl-holes? ;

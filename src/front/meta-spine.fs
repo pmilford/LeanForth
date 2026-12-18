@@ -49,10 +49,11 @@
 \   still the export's when old's were (lf-pres-binder-copy: never read
 \   as the binder's own); full when the table has no room for them (a
 \   rebuilt node that is an input node keeps its record's: ok).
-\ - lf-meta-mvar-free? ( term -- flag ): no metavariable in the term, as
-\   far as the term store tells: a binary node's data word is known only
-\   then (core/terms.fs), a leaf is no metavariable (Lean's !hasExprMVar;
-\   a node whose word is unknown is taken to hold one).
+\ - lf-meta-mvar-free? ( term -- flag ): no term metavariable in the
+\   term, from its data word (core/terms.fs; Lean's !hasExprMVar), an
+\   annotation's included (its word is its child's); a node whose word is
+\   unknown is taken to hold one, but for a concrete Sort or an
+\   unsupported form.
 \ - lf-meta-has-fvar? ( term -- flag ): its data word shows a free
 \   variable (Lean's hasFVar; false for a term the store keeps no word
 \   for). core/terms.fs's readers answer the other questions of the word
@@ -93,6 +94,7 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 require ../lib/lib.fs
 require ../lib/slab.fs
 require ../core/terms.fs
+require ../core/annotations.fs
 require ../core/constant-references.fs
 require ../core/constant-term-boundary.fs
 require ./meta-env.fs
@@ -133,10 +135,14 @@ require ../core/let-terms.fs
   loop 2drop outcome-ok ;
 : ms-full ( outcome -- outcome' ) outcome-full = if outcome-full else outcome-ok then ;
 : lf-meta-named ( new old -- new outcome ) over swap lf-pres-binder-copy ms-full ;
-\ Whether a term holds no term metavariable (a binary node by its word).
+\ Whether a term holds no term metavariable (Lean's !hasExprMVar): by its
+\ word (an annotation's is its child's, as Lean's mdata has its child's
+\ flag); one without a word is taken to hold one, but for a leaf that
+\ holds no term (a concrete Sort, an unsupported form).
+: ms-wordless-free? ( term -- flag )
+  dup lf-term-binary? over lf-annot? or if drop false else lf-term-tag@ lf-tag-mvar <> then ;
 : lf-meta-mvar-free? ( term -- flag )
-  dup lf-term-binary? if lf-term-expr-mvar-free? exit then
-  lf-term-tag@ lf-tag-mvar <> ;
+  dup lf-term-data@ if nip lf-data-expr-mvar? 0= else ms-wordless-free? then ;
 \ Lean's hasFVar, from the word, a metavariable beside the free variable
 \ or not (ADR 0022: every node above a metavariable has its word).
 : lf-meta-has-fvar? ( term -- flag ) lf-data-fvar-bit lf-term-word-has? ;

@@ -158,7 +158,12 @@ T{ m u sort app names levels 1 lf-meta-instantiate-level-params
 
 \ ---- 8. Expr.hasMVar: one read of the word, either kind, an annotation's
 \ child included (Lean's mdata has its child's flag); a term without a
-\ word (over a concrete Sort) walked, an annotation a leaf to the walk.
+\ word (over a concrete Sort) walked, each leaf by its word: an
+\ annotation, a leaf to the walk, by its child's (true over a hole, as
+\ Lean's, where the walk's tag test gave false before), a level
+\ metavariable's Sort; an annotation over a child without a word is not
+\ entered (its hole missed: only a concrete Sort or an unsupported form
+\ makes a node without a word, and no front-end word builds one).
 0 lf-term-sort drop constant cprop
 T{ nx lf-meta-has-mvar? m nat app lf-meta-has-mvar? ?l sort nat app lf-meta-has-mvar?
    -> false outcome-ok true outcome-ok true outcome-ok }T
@@ -166,7 +171,22 @@ T{ m lf-annot-match annot lf-meta-has-mvar? nat lf-annot-match annot lf-meta-has
    -> true outcome-ok false outcome-ok }T
 T{ cprop m lam lf-meta-has-mvar? cprop nat lam lf-meta-has-mvar? cprop lf-meta-has-mvar?
    -> true outcome-ok false outcome-ok false outcome-ok }T
-T{ cprop m lf-annot-match annot lam lf-meta-has-mvar? -> false outcome-ok }T
+T{ cprop m lf-annot-match annot lam lf-meta-has-mvar? cprop nat lf-annot-match annot lam
+   lf-meta-has-mvar? -> true outcome-ok false outcome-ok }T
+T{ cprop ?l sort lam lf-meta-has-mvar? cprop ?l sort lf-annot-match annot lam lf-meta-has-mvar?
+   -> true outcome-ok true outcome-ok }T
+T{ cprop cprop m lam lf-annot-match annot lam lf-meta-has-mvar? -> false outcome-ok }T
+\ A term with a word is answered with no walk: no heap block asked for.
+T{ 1 heap-refusals ! m nat app lf-meta-has-mvar? nx lf-meta-has-mvar? heap-refusals @
+   0 heap-refusals ! -> true outcome-ok false outcome-ok 1 }T
+\ meta-spine.fs's lf-meta-mvar-free? (Lean's !hasExprMVar), by the word
+\ first: a hole under an annotation is not free (it was, by the
+\ annotation's tag, before); a level metavariable is no term one; a node
+\ without a word is taken to hold one, but a concrete Sort.
+T{ m lf-annot-match annot lf-meta-mvar-free? nat lf-annot-match annot lf-meta-mvar-free?
+   m lf-meta-mvar-free? ?l sort lf-meta-mvar-free? -> false true false true }T
+T{ cprop nat lam lf-meta-mvar-free? cprop nat lam lf-annot-match annot lf-meta-mvar-free?
+   cprop lf-meta-mvar-free? -> false false true }T
 
 \ ---- 9. Every record after these runs: its word worked out again from
 \ its fields, and its term-metavariable, level-metavariable and

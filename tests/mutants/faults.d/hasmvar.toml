@@ -229,6 +229,22 @@ test = "$GFORTH tests/front/tactics/batch-a/test.fs"
 reason = "contradiction's decide rule loses Lean's !localDecl.type.hasFVar test before instantiating: h : ?m a with ?m := fun _ => True ∧ False is decided, where Lean never tries decide"
 
 [[fault]]
+id = "hasmvar-mvar-free-by-tag"
+file = "src/front/meta-spine.fs"
+old = '''  dup lf-term-data@ if nip lf-data-expr-mvar? 0= else ms-wordless-free? then ;'''
+new = '''  dup lf-term-binary? if lf-term-expr-mvar-free? else lf-term-tag@ lf-tag-mvar <> then ;'''
+test = "$GFORTH tests/front/mvar-bits.fs"
+reason = "!hasExprMVar of a leaf by its tag, as before: a hole under an annotation is taken as free, where Lean's mdata has its child's flag"
+
+[[fault]]
+id = "hasmvar-mvar-free-wordless-annotation"
+file = "src/front/meta-spine.fs"
+old = '''  dup lf-term-binary? over lf-annot? or if drop false else lf-term-tag@ lf-tag-mvar <> then ;'''
+new = '''  dup lf-term-binary? if drop false else lf-term-tag@ lf-tag-mvar <> then ;'''
+test = "$GFORTH tests/front/mvar-bits.fs"
+reason = "an annotation over a child without a word is taken as free of metavariables, though its child is never read"
+
+[[fault]]
 id = "hasmvar-nat-open-expr-bit"
 file = "src/front/reduce-nat.fs"
 old = '''  dup lf-term-mvar-free? over lf-meta-has-fvar? 0= and if drop false outcome-ok exit then'''
@@ -250,4 +266,4 @@ file = "src/front/app-builder.fs"
 old = '''  dup lf-term-has-mvar? if drop true outcome-ok exit then'''
 new = '''  abl-holes? exit'''
 test = "$GFORTH tests/front/mvar-bits.fs"
-reason = "hasMVar by the walk alone: a metavariable under an annotation is missed, where Lean's mdata has its child's flag"
+reason = "hasMVar by the walk alone, where Lean reads the root's cached flag: a term with a word allocates the walk's heap blocks (full when they are refused)"
