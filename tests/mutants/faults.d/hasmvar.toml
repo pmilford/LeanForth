@@ -317,3 +317,27 @@ old = '''  dup lf-term-has-mvar? if drop true outcome-ok exit then'''
 new = '''  abl-holes? exit'''
 test = "$GFORTH tests/front/mvar-bits.fs"
 reason = "hasMVar by the walk alone, where Lean reads the root's cached flag: a term with a word allocates the walk's heap blocks (full when they are refused)"
+
+[[fault]]
+id = "hasmvar-level-child-unallocated"
+file = "src/core/levels.fs"
+old = '''  dup lf-level-valid? if lf-level-bits else drop 0 then ;'''
+new = '''  dup lf-level-valid? if lf-level-bits else drop lf-data-param-bit then ;'''
+test = "$GFORTH tests/core/expr-data.fs"
+reason = "a level over a child that is not allocated takes a universe parameter from it, which it has not"
+
+[[fault]]
+id = "hasmvar-const-dead-ref-closed"
+file = "src/core/constant-term-boundary.fs"
+old = '''  dup lf-cref-current lf-cref-levels if lf-cterm-level-bits else lf-data-unknown then ;'''
+new = '''  dup lf-cref-current lf-cref-levels if lf-cterm-level-bits else 0 then ;'''
+test = "$GFORTH tests/core/expr-data.fs"
+reason = "a constant of a reference that is not live gets a closed word without parameters, so walks skip it"
+
+[[fault]]
+id = "hasmvar-closed-body-no-data"
+file = "src/kernel/mixed-infer.fs"
+old = '''  lf-term-loose if 0= else false then ;'''
+new = '''  lf-term-loose if 0= else true then ;'''
+test = "$GFORTH tests/core/mixed-infer.fs"
+reason = "a body without data is taken as closed: its argument is not put for its bound variables"

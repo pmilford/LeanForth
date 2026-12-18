@@ -416,4 +416,8 @@ sm-fill  1 heap-refusals !
 T{ lf-scratch-push lf-scratch-size = -> 0 outcome-full true }T
 0 heap-refusals !  lf-scratch-reset
 T{ lf-scratch-depth @ sm-push lf-scratch-drop -> 0 outcome-ok }T
+\ lf-minfer-closed-body? by the body's word: a symbolic Sort closed, a
+\ bound variable loose, a concrete Sort (no data) not known closed.
+T{ 0 lf-term-symbolic-sort drop lf-minfer-closed-body? 0 lf-term-bvar drop lf-minfer-closed-body?
+   0 lf-term-sort drop lf-minfer-closed-body? -> true false false }T
 bye

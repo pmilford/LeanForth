@@ -113,6 +113,12 @@ T{ param lhole lmax succ sort dw zero param limax sort dw
 T{ zero param const2 dw zero lhole const2 dw zero zero const2 dw
    -> lf-data-param-bit lf-data-level-mvar-bit 0 }T
 T{ hole dw 4 var dw -> lf-data-expr-mvar-bit 5 12 lshift }T
+\ A raw caller's leaves over what is not allocated: a level over such a
+\ child counts the child as none (levels.fs's lf-level-child-bits); a
+\ constant of a reference that is not live has no data.
+T{ lf-level-tag-succ 60000 0 lf-level-add must lf-level-bits
+   lf-level-tag-max param 60000 lf-level-add must lf-level-bits -> 0 lf-data-param-bit }T
+T{ lf-tag-constant 60000 0 lf-term-add must lf-term-data@ -> false }T
 zero sort constant prop
 T{ prop lf-lctx-local nip -> outcome-ok }T
 T{ prop lf-lctx-local drop dw -> lf-data-fvar-bit }T
