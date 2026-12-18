@@ -144,7 +144,7 @@ is cvs-term
   cvs-parts? 0= if drop false exit then
   dup lfc-tier expr-a@ recurse swap lfc-tier expr-b@ recurse or ;
 : cvs-left-type? ( t -- flag )
-  dup cvs-deep? if drop false else cvs-left-in? then ;
+  dup cvs-deep? if drop false exit then cvs-left-in? ;
 : cvs-as-stored? ( -- flag ) \ hidden, or a `variable`'s
   cvs cvs-called 2@ dup 0= if 2drop true else parse-variables text-among? then ;
 : cvs-hole? ( t -- flag ) cvs-as-stored? 0= swap cvs-left-type? and ; \ its name first
