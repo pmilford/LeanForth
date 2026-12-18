@@ -144,7 +144,7 @@ D6 and Amendment 3:
 
 | Snapshot | Today |
 | --- | --- |
-| another format version (header field 1, `snap-version` 1; the tier's own `tier-version` 1) | refused, *unsupported*, exit status 2 |
+| another format version (header field 1, `snap-version` 1; the tier's own `tier-version` 2 since [ADR 0022](../adr/0022-expr-data-word.md), 2026-12-17: Lean's data-word layout; a tier of version 1 is refused) | refused, *unsupported*, exit status 2 |
 | an older verdict version (header field 2) | refused, *unsupported*, status 2; with `--snapshot-stale-ok` loaded, every result labelled stale, nothing saved |
 | a newer verdict version | refused, *unsupported*, status 2 |
 | other fuel or allowlist than the run's | refused, *invalid*, status 4 (`--fuel` defaults to the snapshot's) |
@@ -244,7 +244,10 @@ flowchart TD
    (ADR 0016 C8, ADR 0020 D4), which are never weakened for a translated
    file. Two translators chain for a file two formats back. The format
    version and the tier's `tier-version` move together; a reader knows
-   which pairs it reads.
+   which pairs it reads. (ADR 0022, 2026-12-17, moved the tier's alone,
+   to 2: the check report's schema 0.5 pins `formatVersion` 1, and the
+   loader refuses a tier of another version as it refuses another format,
+   so a file of tier version 1 is refused, unsupported, never read.)
 5. **Byte identity** (owner, 2026-11-12: refactors keep snapshot bytes
    identical): a change that bumps neither version writes the same bytes
    in every section but the information section, which names the build

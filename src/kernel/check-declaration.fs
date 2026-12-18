@@ -133,27 +133,15 @@ lf-walk-room context-walk: lf-check-walker
   lf-check-decl dup lf-idecl-kind @ lf-check-kind? 0= if lf-check-out-of-scope exit then
   dup lf-check-value? if lf-check-safety else lf-check-bad-value then ;
 
-\ U2's and M's walks: every node of a root once, however many paths reach
-\ it (constant-term-boundary.fs's marks, as Lean reads data each node
-\ keeps; a node reached again costs its visit's unit only), each visit
-\ one unit of the audit's fuel, binary nodes pushing their children.
-: lf-check-walked ( outcome -- outcome )
-  lf-check-walker lf-check-left lf-check-site lf-diag-walked ;
-: lf-check-budget? ( -- flag ) lf-check-left @ lf-check-walker walk-budget ;
-: lf-check-walk ( root visit-xt -- outcome )
-  lf-check-walker lf-walk-marking lf-check-walker walk-run lf-check-walked ;
-\ Whether a root has a data word (core/terms.fs computes it from the
-\ children when the node is made; a leaf of an unsupported form has none,
-\ nor has any node above one).
-: lf-check-data? ( root -- flag ) lf-term-data@ dup if nip then ;
-
 \ M: no metavariable, term or level, in the type, then in the value
 \ (Lean's check_no_metavar, environment.cpp 87-90, which
 \ check_constant_val runs on the type, 130, and add_definition,
 \ add_theorem and add_opaque on the value, 173-262, before checking
 \ either; ADR 0022 D5): rejected, with the node whose word names one
 \ (core/constant-term-scope.fs's lf-cts-no-mvar). A root with a data word
-\ is read, no fuel; a root without one is walked, each leaf read.
+\ is read; a root without one is walked, each leaf read, each node once
+\ (constant-term-boundary.fs's marks), charged to no fuel: M only reads
+\ what the nodes keep, and the fuel a check reports stays U2's and V1's.
 : lf-check-mvar-dispatch ( first second walk tag -- outcome )
   dup lf-term-binary-tag? if drop walk-children exit then
   drop nip nip walk-node @ lf-check-site lf-cts-no-mvar ;
@@ -161,13 +149,13 @@ lf-walk-room context-walk: lf-check-walker
   ['] lf-check-mvar-dispatch lf-walk-once ;
 : lf-check-mvar-visit ( walk -- outcome ) ['] lf-check-mvar-once lf-term-visit ;
 : lf-check-no-mvar ( root -- outcome )
-  dup lf-check-data? if lf-check-site lf-cts-no-mvar exit then
-  lf-check-budget? 0= if drop outcome-invalid exit then ['] lf-check-mvar-visit lf-check-walk ;
-\ U2: no leaf of an unsupported form reachable from a root; recorded with
-\ the form and the node. Any other leaf passes here, for V1 to judge. A
-\ root with a data word holds none (compact-store plan step S6 (c); ADR
-\ 0014 Amendment 4), so it passes at once; a root without one takes the
-\ walk, which finds the form (or passes the graph on to V1).
+  dup lf-term-data@ if drop lf-check-site lf-cts-no-mvar exit then
+  ['] lf-check-mvar-visit lf-check-walker lf-walk-uncharged ;
+\ U2: no leaf of an unsupported form reachable from a root, each visit one
+\ unit of the audit's fuel; recorded with the form and the node. Any other
+\ leaf passes here, for V1 to judge. Each node is looked at once, however
+\ many paths reach it (constant-term-boundary.fs's marks, as Lean reads
+\ data each node keeps): a node reached again costs its visit's unit only.
 : lf-check-form ( first second walk -- outcome )
   nip walk-node @ lf-check-site lf-diag-unsupported-form lf-diag-note
   outcome-unsupported ;
@@ -178,9 +166,20 @@ lf-walk-room context-walk: lf-check-walker
   ['] lf-check-forms-dispatch lf-walk-once ;
 : lf-check-forms-visit ( walk -- outcome )
   ['] lf-check-forms-once lf-term-visit ;
+: lf-check-walked ( outcome -- outcome )
+  lf-check-walker lf-check-left lf-check-site lf-diag-walked ;
+: lf-check-forms-walk ( root -- outcome )
+  lf-check-walker lf-walk-marking
+  ['] lf-check-forms-visit lf-check-walker walk-run lf-check-walked ;
+\ A root with a data word holds no unsupported leaf (compact-store plan
+\ step S6 (c); ADR 0014 Amendment 4): such a leaf has none, and neither
+\ has any node above one (core/terms.fs computes the word from the
+\ children when the node is made), so it passes at once; a root without
+\ one takes the walk, which finds the form (or passes the graph on to V1).
+: lf-check-forms-word? ( root -- flag ) lf-term-data@ dup if nip then ;
 : lf-check-forms ( root -- outcome )
-  lf-check-budget? 0= if drop outcome-invalid exit then
-  dup lf-check-data? if drop outcome-ok else ['] lf-check-forms-visit lf-check-walk then ;
+  lf-check-left @ lf-check-walker walk-budget 0= if drop outcome-invalid exit then
+  dup lf-check-forms-word? if drop outcome-ok else lf-check-forms-walk then ;
 
 \ V1: a live root whose graph is well formed, in the session's level
 \ context, with every bound variable under its binder; the audit's fuel.

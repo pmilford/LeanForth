@@ -235,6 +235,12 @@ create lf-pair-hooks /htab-hooks allot
 : lf-mark-next ( -- run )
   lf-mark-runs @ 1+ dup 0= if lf-marks-erase 1+ then dup lf-mark-runs ! ;
 : lf-walk-marking ( walk -- ) lf-mark-next swap walk-arg ! ;
+\ A marking walk of root by visit-xt ( walk -- outcome ) charged to no
+\ caller's fuel (the marks bound it to each node once): for a pass that
+\ only reads what the nodes keep, so the fuel a check reports stays that of
+\ its other passes (the declaration audits' step M, ADR 0022).
+: lf-walk-uncharged ( root visit-xt walk -- outcome )
+  max-n over walk-budget drop dup lf-walk-marking walk-run ;
 : lf-mark-unit ( walk -- unit ) walk-node @ lf-mark-at ;
 \ A walk's unit holds its run, then the depth.
 : lf-mark-held? ( depth run unit -- flag )

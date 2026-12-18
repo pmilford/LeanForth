@@ -110,6 +110,14 @@ are indexed here.
 - **Compact store for Mathlib-scale input** ([ADR 0016](../adr/0016-compact-store.md), accepted 2026-11-03).
   Rejected: B-trees, unshared trees (10^14 nodes), 64-bit fields (about twice the memory), a stored hash, chaining,
   file-backed storage, one input copy per worker.
+- **Lean's node data in the one data word, and Lean's no-metavariable rule, 2026-12-17**
+  ([ADR 0022](../adr/0022-expr-data-word.md); [OWNER_DECISIONS.md](OWNER_DECISIONS.md#leans-data-word-and-the-no-metavariable-rule-2026-12-17)):
+  the 32-bit word holds the upper half of Lean's `Expr.Data` for every node, built by one shared library; the
+  snapshot's tier format is version 2; the kernel rejects a declaration mentioning a metavariable (code 102).
+  Rejected: a one-byte side column of metavariable bits (a second place for a node's facts and a third
+  construction path, keeping the "no data above a metavariable" workarounds: technical debt), a lazy per-node memo
+  (a hash probe per question), level-metavariable leaves without data, and Lean's 64-bit word with its hash (a
+  quarter more memory per record for a hash computed from the fields anyway).
 - **Stores that grow on the heap, 2026-11-03** (agent KC; [ADR 0016](../adr/0016-compact-store.md) C9 step 3): doubling
   heap blocks with per-context capacities and the old values as defaults, so verdicts, fuel counts and diagnostics
   stay identical; growth refused gives *full*. Cost then: `Init` up to 1.27 GB, about 2.2 times slower on random

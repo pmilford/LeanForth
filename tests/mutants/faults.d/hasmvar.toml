@@ -73,7 +73,7 @@ reason = "no step M: a declaration with a metavariable is invalid (V1) or unsupp
 [[fault]]
 id = "hasmvar-m-no-walk"
 file = "src/kernel/check-declaration.fs"
-old = '''  lf-check-budget? 0= if drop outcome-invalid exit then ['] lf-check-mvar-visit lf-check-walk ;'''
+old = '''  ['] lf-check-mvar-visit lf-check-walker lf-walk-uncharged ;'''
 new = '''  drop outcome-ok ;'''
 test = "$GFORTH tests/core/check-declaration.fs"
 reason = "M passes a root without data unwalked: a hole beside a node without data is not rejected"
@@ -89,7 +89,7 @@ reason = "an inductive block's audit has no step M: a constructor type with a ho
 [[fault]]
 id = "hasmvar-ind-m-no-walk"
 file = "src/kernel/inductive-block.fs"
-old = '''  ['] lf-ind-mvar-leaf lf-ind-walk ;'''
+old = '''  ['] lf-ind-mvar-leaf lf-ind-leaf! ['] lf-ind-visit lf-ind-walker lf-walk-uncharged ;'''
 new = '''  drop outcome-ok ;'''
 test = "$GFORTH tests/core/check-block.fs"
 reason = "the block's M passes a root without data unwalked"
@@ -101,3 +101,11 @@ old = '''2 constant tier-version'''
 new = '''1 constant tier-version'''
 test = "$GFORTH tests/core/snapshot-tier.fs"
 reason = "the tier's format stays 1 though its data words are ADR 0022's: an old file would be read"
+
+[[fault]]
+id = "hasmvar-m-charged"
+file = "src/core/constant-term-boundary.fs"
+old = '''  max-n over walk-budget drop dup lf-walk-marking walk-run ;'''
+new = '''  0 over walk-budget drop dup lf-walk-marking walk-run ;'''
+test = "$GFORTH tests/core/check-declaration.fs"
+reason = "M's walk of a root without data runs on no fuel: it is exhausted at once, so a hole there is never found"

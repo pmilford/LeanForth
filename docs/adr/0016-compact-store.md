@@ -126,7 +126,9 @@ range, depth? Do they move into a bit-field word?**
   values; Lean's elaborator also uses it as a cheap size limit. The compact
   node keeps the range and the universe-parameter flag, keeps a depth
   (wider, capped at 1023, for sizing the walkers' explicit stacks), and
-  drops the hash and the two metavariable flags (C1).
+  drops the hash and the two metavariable flags (C1). Since
+  [ADR 0022](0022-expr-data-word.md) (2026-12-17) the word is Lean's own
+  layout without the hash: the depth saturating at 255 and all four flags.
 
 ## Facts
 
@@ -274,6 +276,12 @@ field 3  data   bits 0-19 loose bound-variable range (exact, as Lean's)
                 bit 21 has free variables (scratch only; 0 in the input)
                 bits 22-31 approximate depth, capped at 1023
 ```
+
+Since [ADR 0022](0022-expr-data-word.md) (2026-12-17) field 3 is laid out
+as Lean's `Expr.Data` without its hash (core/expr-data.fs): bits 0-7 the
+depth saturating at 255, bit 8 free variables, bits 9 and 10 the two
+metavariable flags (never set in a tier), bit 11 universe parameters, bits
+12-31 the loose range; the tier's format is version 2.
 
 A field is an unsigned number 0 … 2³²−1 read and written only through
 `u32@` and `u32!` (C7); bit fields are shifts and masks of that number, so

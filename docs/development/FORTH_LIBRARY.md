@@ -2198,7 +2198,8 @@ on scratch tiers. Records are ADR 0016 C1's: `/quad` with the fields
 is built (C8: children are records of the tier, unused fields are 0, fields
 fit 32 bits, a constant's list holds only levels) and compute its data word
 as Lean's `Expr.mkData` does (loose bound-variable range, universe-parameter
-and free-variable flags, depth capped at 1023). A constant's payload is kept
+and free-variable flags, depth saturating at 255), with core/expr-data.fs's
+builders, which the term store shares (ADR 0022). A constant's payload is kept
 out of its key, for the declaration C4 resolves at sealing. Limits, each
 *full*: 2²⁷ names, a bound variable's range of 2²⁰ − 1 (Lean's), 2³² − 1
 numbers per family, name components under 2²⁷ bytes and numeric components

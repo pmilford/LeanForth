@@ -2190,3 +2190,23 @@ any other" (2026-11-19), with no new decision: Forth review
 [2026-12-17-snapshot-u-order.md](../development/forth-reviews/2026-12-17-snapshot-u-order.md) (may merge; the two
 words agree on 800,256 pairs on three engines), the full tier with every pinned-Lean comparison, reported to
 the owner afterwards.
+
+## Lean's data word and the no-metavariable rule (2026-12-17)
+
+At 21:05 the owner approved, in these words, "building the cached flags as Lean's data-word layout, with the
+snapshot format going to version 2 and the kernel refusing any declaration that mentions a metavariable, as
+Lean's kernel does" ([ADR 0022](../adr/0022-expr-data-word.md), gate: kernel and format). Earlier the same
+evening the owner had rejected the first design, a one-byte side column of metavariable bits: "Designing around
+avoiding my approval is not a good practice. Forcing backwards compatibility with existing snapshots is also not
+a good design goal - we are not yet close to even an alpha release, are you designing technical debt into the
+project?" So:
+
+1. Every term node keeps Lean's `Expr.Data` without its hash in its one 32-bit data word (depth saturating at
+   255, hasFVar, hasExprMVar, hasLevelMVar, hasLevelParam, looseBVarRange), from one builder both term stores
+   share (`src/core/expr-data.fs`).
+2. The snapshot's tier format goes to version 2; a version-1 file is refused, and no translator is kept in the
+   product (the committed test fixtures were translated once by a test tool).
+3. The kernel rejects a declaration or an inductive block whose type, value or constructor type mentions a term
+   or level metavariable (diagnostic 102), as Lean's `check_no_metavar` does; before, such a declaration was
+   refused as invalid, and no export can hold one, so no verdict of an export changes.
+

@@ -7879,8 +7879,9 @@ reason = "EX: every walk takes run 1, so a node a check passed before is skipped
 [[fault]]
 id = "ex-marks-u2-unmarked"
 file = "src/kernel/check-declaration.fs"
-old = '''  lf-check-walker lf-walk-marking lf-check-walker walk-run lf-check-walked ;'''
-new = '''  lf-check-walker walk-run lf-check-walked ;'''
+old = '''  lf-check-walker lf-walk-marking
+'''
+new = ''
 test = "$GFORTH tests/core/check-declaration.fs"
 reason = "EX: U2 runs on run 0, which every unwritten unit holds: each node is skipped and no unsupported form is found"
 
@@ -8375,8 +8376,8 @@ reason = "S6C: V1 from the data word passes a variable one binder out of scope"
 [[fault]]
 id = "s6c-u2-word-without-data"
 file = "src/kernel/check-declaration.fs"
-old = ''': lf-check-data? ( root -- flag ) lf-term-data@ dup if nip then ;'''
-new = ''': lf-check-data? ( root -- flag ) drop true ;'''
+old = ''': lf-check-forms-word? ( root -- flag ) lf-term-data@ dup if nip then ;'''
+new = ''': lf-check-forms-word? ( root -- flag ) drop true ;'''
 test = "$GFORTH tests/core/check-declaration.fs"
 reason = "S6C: U2 passes a root without a data word, so an unsupported form is reported as another failure"
 

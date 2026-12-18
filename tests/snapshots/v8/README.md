@@ -21,7 +21,8 @@ its own set; a set that leaves the window of two versions is deleted by name.
 Translated to tier format 2 on 2026-12-17 ([ADR 0022](../../../docs/adr/0022-expr-data-word.md)) by
 `python3 tests/support/translate-tier-v2.py tests/snapshots/v*/*.lfsnap`: each level's and
 expression's data word in Lean's Expr.Data layout and the tier's version 2, with the
-SHA-256 of those sections and of the header written again; nothing else changed (a fresh
+SHA-256 of those sections and of the header written again, and `dependent`'s base
+identity (`inductive`'s new header SHA-256); nothing else changed (a fresh
 save by the build of the translation gives set v9's bytes but its information section).
 
 SHA-256 of each file:
@@ -33,5 +34,5 @@ f6c14cf4206393e81791192421af300e4cb11e349861bd9c990c2f716cd2a27f  kinds.lfsnap
 f96668b4e62ebce60e4155121c9beac0188e91dcdd2d5faaf4ad1508c1f976f7  unfold.lfsnap
 e5c04f0b1f895415273c34d932fcbdb6a2dd5a6ddcb6013672483ef075d76e8c  let-b.lfsnap
 c7f053be2df2182241e33e0af7cbc86e003ca0c181ff81d06570629ab7ef7f4b  init-slice.lfsnap
-1250b11cc181f0f0e2c47a58a18a1303b7bbc423e18d46ddac8e1a14fc8f46c3  dependent.lfsnap
+b864d7cab94de3effc32f0a24c95f4f2866192c8b1c62def2754941540446230  dependent.lfsnap
 ```

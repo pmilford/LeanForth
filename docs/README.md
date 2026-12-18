@@ -180,7 +180,8 @@ approval; the others are proposals.
 [0018](adr/0018-exceptions.md) when to use `CATCH` and `THROW` (proposed; piloted on level substitution) ·
 [0019](adr/0019-program-words-two-modes.md) program words in two modes: the same source loaded with a LeanForth vocabulary that emits IR, or with ordinary Forth to run it (accepted in direction; mode shift or alias still open; [prototype](development/measurements/two-mode-prototype-2026-11-03/README.md)) ·
 [0020](adr/0020-checked-snapshot.md) the checked-environment snapshot: a library checked once, saved position-independently with format and verdict versions, reloaded to check a dependent library with exactly a fresh check's verdicts, labelled as saved results (accepted 2026-11-12; plan task 6.2.5) ·
-[0021](adr/0021-front-end.md) the front end: an untrusted elaborator and tactic engine in Forth whose every result the kernel re-checks; natural LeanForth as postfix words that build a Lean-shaped syntax tree; Lean's behaviour by default (proposed 2026-11-12; plan FE1–FE12).
+[0021](adr/0021-front-end.md) the front end: an untrusted elaborator and tactic engine in Forth whose every result the kernel re-checks; natural LeanForth as postfix words that build a Lean-shaped syntax tree; Lean's behaviour by default (proposed 2026-11-12; plan FE1–FE12) ·
+[0022](adr/0022-expr-data-word.md) Lean's node data (`Expr.Data` without its hash) in every term's 32-bit data word, from one builder both stores share; the snapshot's tier format 2; the kernel's no-metavariable rule, Lean's `check_no_metavar` (accepted 2026-12-17).
 
 ## `reviews/` — review packets and records
 
