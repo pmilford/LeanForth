@@ -98,17 +98,17 @@ T{ nx same prop same -> true outcome-ok true outcome-ok }T
 T{ ?k sort lf-instantiate-mvars swap lf-term-first@ u = -> outcome-ok true }T
 \ An assigned level metavariable keeps its bit: its leaf is not skipped.
 T{ ?k sort lf-leaf-level-mvar? ?k sort lf-term-level-mvar-free? -> true outcome-ok false }T
-hole constant n
-T{ n nat lf-mvar-assign -> outcome-ok }T
-T{ nx n app lf-instantiate-mvars swap dup lf-term-first@ nx = swap lf-term-second@ nat =
+hole constant nh
+T{ nh nat lf-mvar-assign -> outcome-ok }T
+T{ nx nh app lf-instantiate-mvars swap dup lf-term-first@ nx = swap lf-term-second@ nat =
    -> outcome-ok true true }T
-T{ nx n app b0 app lf-instantiate-mvars swap lf-term-first@ dup lf-term-first@ nx =
+T{ nx nh app b0 app lf-instantiate-mvars swap lf-term-first@ dup lf-term-first@ nx =
    swap lf-term-second@ nat = -> outcome-ok true true }T
 hole constant f
 T{ f prop b0 lam lf-mvar-assign -> outcome-ok }T
 T{ f nx app lf-instantiate-mvars swap nx = -> outcome-ok true }T
 \ An assigned metavariable keeps its bit (Lean's: "mentions one").
-T{ n lf-term-has-mvar? n lf-term-mvar-free? -> true false }T
+T{ nh lf-term-has-mvar? nh lf-term-mvar-free? -> true false }T
 
 \ ---- 6. elimMVarDeps (telescope.fs's tl-offender skips what holds no
 \ term metavariable): fun z => ?q z, ?q made in z's scope, reverts ?q,
@@ -134,8 +134,8 @@ T{ m nat app dup xs 1 lf-meta-abstract kept? ?l sort nat app dup xs 1 lf-meta-ab
 T{ x m app xs 1 lf-meta-abstract swap lf-term-first@ 0 lf-term-bvar-is? -> outcome-ok true }T
 \ A metavariable abstracted (mkLambdaFVars over one): a node with no free
 \ variable is entered for it.
-create ms m ,
-T{ nat m app ms 1 lf-meta-abstract swap lf-term-second@ 0 lf-term-bvar-is? -> outcome-ok true }T
+create m-cell m ,
+T{ nat m app m-cell 1 lf-meta-abstract swap lf-term-second@ 0 lf-term-bvar-is? -> outcome-ok true }T
 create names u-name ,
 create levels 0 ,
 T{ m nat app dup names levels 1 lf-meta-instantiate-level-params kept? -> true outcome-ok }T
@@ -169,7 +169,7 @@ m lf-annot-match annot drop  ?l sort lf-annot-match annot drop
 : rec-bad? ( t -- flag )
   dup ['] emv? lf-data-expr-mvar-bit bit-bad? over ['] lmv? lf-data-level-mvar-bit bit-bad? or
   swap ['] fv? lf-data-fvar-bit bit-bad? or ;
-: known-bad? ( t -- flag ) dup lf-term-data@ nip if rec-bad? else drop false then ;
+: known-bad? ( t -- flag ) dup lf-term-data@ if drop rec-bad? else drop false then ;
 : walk-sweep ( -- n ) 0 lf-term-count @ 0 ?do i lf-term-base + known-bad? - loop ;
 T{ walk-sweep term-data-sweep -> 0 0 }T
 
