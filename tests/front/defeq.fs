@@ -1336,12 +1336,16 @@ T{ fk de-open? succ ?r app de-open? lvu sort de-open? lvu 1 s" PUnit" cn de-open
    -> true true true true }T
 T{ nat de-open? succ 3 nlit app de-open? lv1 1 s" PUnit" cn de-open? lv1 sort de-open?
    -> false false false false }T
-\ The shared words alone (review simp-b4 B1): lf-meta-has-mvar-fvar?
-\ looks below an annotation, where lf-meta-open?'s data bits do not;
-\ lf-leaf-level-mvar? reads a Sort's level and every universe argument (a
-\ metavariable third of HAdd's three), false for any other leaf.
+\ The shared words alone (review simp-b4 B1): lf-meta-has-mvar-fvar? and
+\ lf-meta-open? both see a metavariable below an annotation, as Lean's
+\ mdata carries its child's hasExprMVar (Expr.lean 478-480) and
+\ withNatValue's a.hasExprMVar || a.hasFVar reads it (Meta/WHNF.lean 980;
+\ lf-meta-open? read the annotation's tag, and so answered false, until
+\ the hasmvar review's Low 1); lf-leaf-level-mvar? reads a Sort's level
+\ and every universe argument (a metavariable third of HAdd's three),
+\ false for any other leaf.
 T{ ?r an lf-meta-has-mvar-fvar? ?r an lf-meta-open? nat an lf-meta-has-mvar-fvar?
-   -> true outcome-ok false false outcome-ok }T
+   -> true outcome-ok true false outcome-ok }T
 T{ lvu sort lf-leaf-level-mvar? l0 l0 lvu 3 s" HAdd" cn lf-leaf-level-mvar?
    -> true outcome-ok true outcome-ok }T
 T{ lv1 sort lf-leaf-level-mvar? hadd-nat lf-meta-head lf-leaf-level-mvar? fk lf-leaf-level-mvar?

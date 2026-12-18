@@ -13,10 +13,10 @@ reason = "a refused level walk read as no metavariable: isDefEqNat folds a side 
 [[fault]]
 id = "b4f-expr-leaf-skipped"
 file = "src/front/reduce-nat.fs"
-old = '''  dup lf-term-tag@ lf-fvar-mvar-tag? if drop true exit then'''
-new = '''  dup lf-term-tag@ lf-fvar-mvar-tag? if drop false exit then'''
+old = '''  dup lf-meta-open? if drop true outcome-ok exit then'''
+new = '''  dup lf-meta-open? if drop false outcome-ok exit then'''
 test = "$GFORTH tests/front/defeq.fs"
-reason = "hasMVar of a metavariable below an annotation (Lean's mdata child counts): the leaf itself not counted, so ?r under an annotation passes as closed"
+reason = "hasMVar or hasFVar of a term whose word shows a metavariable (?r below an annotation, Lean's mdata carrying its child's data) answered false: it passes as closed"
 
 [[fault]]
 id = "b4f-every-level"

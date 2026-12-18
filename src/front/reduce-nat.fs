@@ -68,9 +68,11 @@ require ./term-find.fs
 \ whose word shows no metavariable of either kind and no free variable
 \ holds none (Lean's hasMVar and hasFVar, read from it); only one whose
 \ word shows a level metavariable, which lf-meta-open? does not count, or
-\ one without a word, is walked.
+\ a leaf without a word, is walked. Neither holds a free variable or a
+\ term metavariable: each such leaf has its word (constant-term-boundary.fs)
+\ and a word without one shows none below, so a leaf is asked only for
+\ its levels.
 : rn-leaf-open? ( leaf -- flag )
-  dup lf-term-tag@ lf-fvar-mvar-tag? if drop true exit then
   lf-leaf-level-mvar? dup ok? if drop else lf-term-find-refuse drop true then ;
 : lf-meta-has-mvar-fvar? ( e -- flag outcome )
   dup lf-meta-open? if drop true outcome-ok exit then
