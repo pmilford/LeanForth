@@ -228,7 +228,7 @@ reason = "converter 1h item 4: `open X in cmd` parses cmd without X's scoped syn
 [[fault]]
 id = "fconv1h-with-open-decl-ignored"
 file = "src/syntax/parse.fs"
-old = ''': p-with-open-decl ( ip -- ) back dup if open-run else drop 1 p-arg run then ;'''
+old = ''': p-with-open-decl ( ip -- ) back open-run ;'''
 new = ''': p-with-open-decl ( ip -- ) 1 p-arg run ;'''
 test = "$GFORTH tests/syntax/parse.fs"
 reason = "converter 1h item 4: the term or tactic `open X in` parses the rest without X's scoped syntax"

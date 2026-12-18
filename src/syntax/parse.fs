@@ -326,17 +326,18 @@ parse-depth-most parse-data-cells * 192 + parse-depth-most parse-return-cells * 
 \ (withStackDrop 0, Types.lean:530-542), as p-reset-cache; after any
 \ other (only, hiding, renaming) p as it is (withOpenDeclFnCore, 616-629).
 \ The decl: withOpen's, the second part of an open command on the stack;
-\ withOpenDecl's, whatever is on the stack. Loaded alone, an open
-\ activates nothing.
+\ withOpenDecl's, whatever is on the stack (0, none: p as it is). Loaded
+\ alone, an open activates nothing.
 defer parse-open-in ( decl -- )   ' drop is parse-open-in
 defer parse-open-out ( -- )       ' noop is parse-open-out
-: open-active? ( decl -- flag ) stx-kind sk-open-simple sk-open-scoped one-of2? ;
-: open-run ( ip decl -- )
+: open-active? ( decl | 0 -- flag )
+  dup if stx-kind sk-open-simple sk-open-scoped one-of2? then ;
+: open-run ( ip decl | 0 -- )
   dup open-active? 0= if drop 1 p-arg run exit then
   parse-open-in 1 p-arg ['] run-unfloored renewed parse-open-out ;
 : p-with-open ( ip -- )
   back dup if dup stx-kind sk-open = if 1 stx-arg open-run exit then then drop 1 p-arg run ;
-: p-with-open-decl ( ip -- ) back dup if open-run else drop 1 p-arg run then ;
+: p-with-open-decl ( ip -- ) back open-run ;
 : p-category ( ip -- ) ps ps-prec @ >r dup 2 p-arg ps ps-prec ! 1 p-arg category r> ps ps-prec ! ;
 
 \ ---- The runners, by the names the data gives them, with their

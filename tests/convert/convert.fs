@@ -74,6 +74,7 @@ const: Nm.e 1 1 - - - -
 const: Nm.u 1 2 - - - -
 const: Nm.x2 2 2 - - - -
 const: Nm.g2 3 3 - - - -
+const: Nm.st 1 2 - - - -
 : stub ( c-addr u -- texts true | false ) stubs name-table-find dup if name-entry-data true then ;
 : stub-field ( c-addr u k -- c-addr2 u2 flag )
   >r stub 0= if r> drop 0 0 false exit then r> swap texts-at 2dup s" -" compare 0<> ;
@@ -128,6 +129,7 @@ binders: Nm.e x 0
 binders: Nm.u x 0
 binders: Nm.x2 x 0 x 0
 binders: Nm.g2 x 0 y 0 h 0
+binders: Nm.st s 2 x 0
 binders: many n0 1 n1 1 n2 1 n3 1 n4 1 n5 1 n6 1 n7 1 n8 1 n9 1 na 1 nb 1 nc 1 nd 1 ne 1 nf 1 ng 1
 : binder-text ( c-addr u k -- c-addr' u' true | false )
   >r binders name-table-find dup 0= if r> drop 0 false exit then name-entry-data r> swap texts-at
@@ -137,6 +139,10 @@ binders: many n0 1 n1 1 n2 1 n3 1 n4 1 n5 1 n6 1 n7 1 n8 1 n9 1 na 1 nb 1 nc 1 n
   2swap r> 2* 1+ binder-text drop decimal>number 2drop d>s
   >r 2dup s" -" compare 0= if drop 0 then r> true ; is cv-binder
 :noname ( c-addr u i base -- ) drop nip nip s" T" cv-word u>decimal cv-emit ; is cv-binder-type
+\ named.fs's defaults, before the library's answers are set: no binder
+\ names, so no named argument is placed.
+T{ s" Nm.f" cv-named-why cvn-unnamed = -> true }T
+T{ 0 1 s" Nm.f" ' cv-depends? catch nip nip nip nip -> cv-throw }T
 \ Named arguments (convert/named.fs): Nm.f's h depends on its x, Nm.g2's
 \ h on its x; Nm.e is an eliminator.
 : nm-dep ( c-addr u -- k true | false ) \ the binder Nm's third binder depends on
@@ -298,6 +304,18 @@ T{ s" Nm.u (x := a)" nm why
    s" not converted: t: a named argument the converter cannot place (identifier Nm.u) at 1:52" t= -> true }T
 T{ s" Nm.dd (y := a)" nm why
    s" not converted: t: an argument left out that has a default (identifier Nm.dd) at 1:52" t= -> true }T
+\ A strict-implicit binder with a named argument after it is _
+\ (processStrictImplicitArg); an explicit one left out with no named
+\ argument left stops (Lean leaves it); a named argument taken already,
+\ and a later name the data does not reach, make no dependence (eta).
+T{ s" Nm.st (x := a)" nm conv
+   s" theorem t Nat explicit: a a a = explicit: h a a = := by _ a @ Nm.st by-exact end t" t= -> true }T
+T{ s" Nm.f (x := a)" nm why
+   s" not converted: t: binders left after the named arguments (@ takes them all) (identifier Nm.f) at 1:52" t= -> true }T
+T{ s" Nm.g2 (x := a) (h := h)" nm why
+   s" not converted: t: a named argument Lean eta-expands for (identifier Nm.g2) at 1:52" t= -> true }T
+T{ s" Nm.u (z := a)" nm why
+   s" not converted: t: a named argument Lean eta-expands for (identifier Nm.u) at 1:52" t= -> true }T
 \ have: with a type and a term, a term alone, by a block, unnamed.
 T{ s\" theorem t (a : Nat) (h : a = a) : a = a := by\n  have k : a = a := h; have m := h; have := h\n  have n : a = a := by exact h\n  exact n" conv
    s" theorem t Nat explicit: a a a = explicit: h a a = := by a a = ' h by-have: k ' h by-have:= m ' h by-have a a = by-have-by: n ' h by-exact by-end ' n by-exact end t"
