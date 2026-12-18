@@ -92,19 +92,18 @@ end-structure
 
 \ Loose ranges (Lean's looseBVarRange): a leaf's from itself, a node's
 \ (an annotation's too: core/annotations.fs) from its data word when
-\ known.
+\ known and it holds no term metavariable (meta-spine.fs's lf-meta-data@).
 : in-leaf-range ( leaf -- range )
   dup lf-term-bvar? if lf-term-first@ 1+ else drop 0 then ;
 : in-range ( node -- range true | false )
   dup lf-term-inner? 0= if in-leaf-range true exit then
-  lf-term-data@ if lf-data-loose true else false then ;
+  lf-meta-data@ if lf-data-loose true else false then ;
 : in-closed? ( node depth -- flag ) swap in-range if < 0= else drop false then ;
-\ For abstract: a node known to hold no free variable or metavariable
-\ (a metavariable makes a data word unknown).
+\ For abstract: a node known to hold no free variable or term
+\ metavariable (meta-spine.fs's lf-meta-fvar-free?).
 : in-hole? ( leaf -- flag ) lf-fvar-mvar-tags lf-term-in? ;
 : in-solid? ( node -- flag )
-  dup lf-term-inner? 0= if in-hole? 0= exit then
-  lf-term-data@ if lf-data-fvar? 0= else false then ;
+  dup lf-term-inner? 0= if in-hole? 0= exit then lf-meta-fvar-free? ;
 : in-abstracting? ( -- flag ) in-state in-abstracting @ ;
 : in-kept? ( node depth -- flag ) in-abstracting? if drop in-solid? else in-closed? then ;
 

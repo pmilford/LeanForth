@@ -222,12 +222,12 @@ T{ counts@ -> 5 5 1 }T
 2 actuals pair!
 T{ 2 substitute-count -> 4 root-id @ outcome-ok }T
 \ Terms without a data word (core/terms.fs: a bound variable of index
-\ lf-data-unknown or more, and every term above it) are audited and
+\ 2^20 - 1 or more, and every term above it) are audited and
 \ rebuilt as before compact-store step S4, never skipped as closed: app
 \ (Sort p) (bvar U) becomes app (Sort q) (bvar U), the same variable
 \ kept as its own image; the variable alone is its own image.
 setup
-: no-data-var ( -- index id ) lf-data-unknown lf-hterm-bvar 0= abort" bvar" ;
+: no-data-var ( -- index id ) lf-data-ranges 1- lf-hterm-bvar 0= abort" bvar" ;
 : no-data-app ( -- index id )
   result @ result-id @ no-data-var lf-hterm-app 0= abort" app" ;
 no-data-var 2constant var-u

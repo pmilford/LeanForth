@@ -7,7 +7,9 @@
 \     declaration with a value, or an axiom or quotient record without one
 \     (U1: a value missing or present against its kind is invalid), safe
 \     (an unsafe or partial declaration is skipped, as Lean's replay skips
-\     it: rejected, reported skipped; plan task 5.2.7); no
+\     it: rejected, reported skipped; plan task 5.2.7); no metavariable,
+\     term or level, in its type or value (M, Lean's check_no_metavar:
+\     rejected; ADR 0022); no
 \     unsupported term form in its type or value (U2, the leaves of
 \     core/unsupported-forms.fs); both terms closed and well formed (V1,
 \     lf-constant-term-scope: invalid);
@@ -131,11 +133,41 @@ lf-walk-room context-walk: lf-check-walker
   lf-check-decl dup lf-idecl-kind @ lf-check-kind? 0= if lf-check-out-of-scope exit then
   dup lf-check-value? if lf-check-safety else lf-check-bad-value then ;
 
-\ U2: no leaf of an unsupported form reachable from a root, each visit one
-\ unit of the audit's fuel; recorded with the form and the node. Any other
-\ leaf passes here, for V1 to judge. Each node is looked at once, however
-\ many paths reach it (constant-term-boundary.fs's marks, as Lean reads
-\ data each node keeps): a node reached again costs its visit's unit only.
+\ U2's and M's walks: every node of a root once, however many paths reach
+\ it (constant-term-boundary.fs's marks, as Lean reads data each node
+\ keeps; a node reached again costs its visit's unit only), each visit
+\ one unit of the audit's fuel, binary nodes pushing their children.
+: lf-check-walked ( outcome -- outcome )
+  lf-check-walker lf-check-left lf-check-site lf-diag-walked ;
+: lf-check-budget? ( -- flag ) lf-check-left @ lf-check-walker walk-budget ;
+: lf-check-walk ( root visit-xt -- outcome )
+  lf-check-walker lf-walk-marking lf-check-walker walk-run lf-check-walked ;
+\ Whether a root has a data word (core/terms.fs computes it from the
+\ children when the node is made; a leaf of an unsupported form has none,
+\ nor has any node above one).
+: lf-check-data? ( root -- flag ) lf-term-data@ dup if nip then ;
+
+\ M: no metavariable, term or level, in the type, then in the value
+\ (Lean's check_no_metavar, environment.cpp 87-90, which
+\ check_constant_val runs on the type, 130, and add_definition,
+\ add_theorem and add_opaque on the value, 173-262, before checking
+\ either; ADR 0022 D5): rejected, with the node whose word names one
+\ (core/constant-term-scope.fs's lf-cts-no-mvar). A root with a data word
+\ is read, no fuel; a root without one is walked, each leaf read.
+: lf-check-mvar-dispatch ( first second walk tag -- outcome )
+  dup lf-term-binary-tag? if drop walk-children exit then
+  drop nip nip walk-node @ lf-check-site lf-cts-no-mvar ;
+: lf-check-mvar-once ( first second walk tag -- outcome )
+  ['] lf-check-mvar-dispatch lf-walk-once ;
+: lf-check-mvar-visit ( walk -- outcome ) ['] lf-check-mvar-once lf-term-visit ;
+: lf-check-no-mvar ( root -- outcome )
+  dup lf-check-data? if lf-check-site lf-cts-no-mvar exit then
+  lf-check-budget? 0= if drop outcome-invalid exit then ['] lf-check-mvar-visit lf-check-walk ;
+\ U2: no leaf of an unsupported form reachable from a root; recorded with
+\ the form and the node. Any other leaf passes here, for V1 to judge. A
+\ root with a data word holds none (compact-store plan step S6 (c); ADR
+\ 0014 Amendment 4), so it passes at once; a root without one takes the
+\ walk, which finds the form (or passes the graph on to V1).
 : lf-check-form ( first second walk -- outcome )
   nip walk-node @ lf-check-site lf-diag-unsupported-form lf-diag-note
   outcome-unsupported ;
@@ -146,20 +178,9 @@ lf-walk-room context-walk: lf-check-walker
   ['] lf-check-forms-dispatch lf-walk-once ;
 : lf-check-forms-visit ( walk -- outcome )
   ['] lf-check-forms-once lf-term-visit ;
-: lf-check-walked ( outcome -- outcome )
-  lf-check-walker lf-check-left lf-check-site lf-diag-walked ;
-: lf-check-forms-walk ( root -- outcome )
-  lf-check-walker lf-walk-marking
-  ['] lf-check-forms-visit lf-check-walker walk-run lf-check-walked ;
-\ A root with a data word holds no unsupported leaf (compact-store plan
-\ step S6 (c); ADR 0014 Amendment 4): such a leaf has none, and neither
-\ has any node above one (core/terms.fs computes the word from the
-\ children when the node is made), so it passes at once; a root without
-\ one takes the walk, which finds the form (or passes the graph on to V1).
-: lf-check-forms-word? ( root -- flag ) lf-term-data@ dup if nip then ;
 : lf-check-forms ( root -- outcome )
-  lf-check-left @ lf-check-walker walk-budget 0= if drop outcome-invalid exit then
-  dup lf-check-forms-word? if drop outcome-ok else lf-check-forms-walk then ;
+  lf-check-budget? 0= if drop outcome-invalid exit then
+  dup lf-check-data? if drop outcome-ok else ['] lf-check-forms-visit lf-check-walk then ;
 
 \ V1: a live root whose graph is well formed, in the session's level
 \ context, with every bound variable under its binder; the audit's fuel.
@@ -169,16 +190,17 @@ lf-walk-room context-walk: lf-check-walker
   dup lf-term-identity 0= if lf-check-bad-root exit then
   0 lf-check-left @ lf-constant-term-scope lf-cts-fuel @ lf-check-left ! ;
 
-\ Step 1, the audit: U1, then U2 and V1, each on the type, then on the
-\ value when there is one.
+\ Step 1, the audit: U1, then M, U2 and V1, each on the type, then on
+\ the value when there is one.
 : lf-check-valued? ( -- flag ) lf-check-value-root 0< 0= ;
 : lf-check-both ( xt -- outcome )
   >r lf-check-claim r@ execute dup ok? lf-check-valued? and
   if drop lf-check-value-root r@ execute then r> drop ;
+: lf-check-m ( -- outcome ) ['] lf-check-no-mvar lf-check-both ;
 : lf-check-u2 ( -- outcome ) ['] lf-check-forms lf-check-both ;
 : lf-check-v1 ( -- outcome ) ['] lf-check-closed lf-check-both ;
 : lf-check-audit ( -- outcome )
-  lf-check-u1 ['] lf-check-u2 ok-and ['] lf-check-v1 ok-and ;
+  lf-check-u1 ['] lf-check-m ok-and ['] lf-check-u2 ok-and ['] lf-check-v1 ok-and ;
 
 \ Step 4: the declared type's type, in a new inference job in environment
 \ mode, with the fuel the audit left.

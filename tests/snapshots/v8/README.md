@@ -18,14 +18,20 @@ its own set; a set that leaves the window of two versions is deleted by name.
 | `init-slice.lfsnap` | `check --save-snapshot init-slice.lfsnap author/init-slice.ndjson` |
 | `dependent.lfsnap` | `check --save-snapshot dependent.lfsnap --snapshot snapshots/v8/inductive.lfsnap cli/dependent.ndjson` |
 
+Translated to tier format 2 on 2026-12-17 ([ADR 0022](../../../docs/adr/0022-expr-data-word.md)) by
+`python3 tests/support/translate-tier-v2.py tests/snapshots/v*/*.lfsnap`: each level's and
+expression's data word in Lean's Expr.Data layout and the tier's version 2, with the
+SHA-256 of those sections and of the header written again; nothing else changed (a fresh
+save by the build of the translation gives set v9's bytes but its information section).
+
 SHA-256 of each file:
 
 ```text
-d984fe6f978492d0c8401bd9358cc679ca47f24fea275000689c40d9b81286f2  inductive.lfsnap
-fda650d43922d8ba1a5e346952980b272a5c269f78c355f8be109caa284ae904  nested.lfsnap
-eb2ad3500ced77f4f2b7399e0d8c105cef8d598c11d5fd2ba772820b241c5817  kinds.lfsnap
-d426dad5d38c38d2ac3f933f56994e308d0807df93e1d833139a16250954e7aa  unfold.lfsnap
-ff935ef618d05acef83418d2746f7340158cab6c528ed65a2ec4bf4b0c736f5f  let-b.lfsnap
-56f8430ee547614537924c06e7c89b27c3412cd9d3babce30b5862cf789bc8a3  init-slice.lfsnap
-ef914645351ba2f0c9d51155ca8c07163b2061bfcdf52dce133d1e63e4dfe80d  dependent.lfsnap
+89b76af9c21c4512818d1068b3e39f3ce12763dbd709aeaadf819a7d099c105b  inductive.lfsnap
+064648f898fcb6c1872334ff6ddd0cc573b85cc7dd000802457a0117505303fe  nested.lfsnap
+f6c14cf4206393e81791192421af300e4cb11e349861bd9c990c2f716cd2a27f  kinds.lfsnap
+f96668b4e62ebce60e4155121c9beac0188e91dcdd2d5faaf4ad1508c1f976f7  unfold.lfsnap
+e5c04f0b1f895415273c34d932fcbdb6a2dd5a6ddcb6013672483ef075d76e8c  let-b.lfsnap
+c7f053be2df2182241e33e0af7cbc86e003ca0c181ff81d06570629ab7ef7f4b  init-slice.lfsnap
+1250b11cc181f0f0e2c47a58a18a1303b7bbc423e18d46ddac8e1a14fc8f46c3  dependent.lfsnap
 ```

@@ -35,18 +35,21 @@
 \ it gives back out of the table by Knuth's Algorithm R, as lib/cons.fs
 \ does; a reset empties the table.
 \
-\ The data word (ADR 0016 C1) is computed when a node is made, from its
-\ fields and its children's data words: bits 0-19 the loose bound
-\ variable range (1 + the largest loose index, or 0: Lean's
-\ loose_bvar_range), bit 20 set when a universe parameter occurs
-\ (has_param_univ), bit 21 when a free variable occurs (has_fvar), bits
-\ 22-31 the depth (a leaf 0, a node 1 + its deepest child), capped at
-\ 1023. A range of all ones means no data: a leaf whose facts the term
-\ store cannot know (its tag is unknown here, or a level or reference it
-\ names is not valid when it is made), a range of 2^20 - 1 or more, and
-\ every node above one. Leaves other than bound variables get their data
-\ from the hook lf-term-leaf-data, which core/constant-term-boundary.fs
-\ sets while loading.
+\ The data word (ADR 0016 C1, ADR 0022) is Lean's Expr.Data in the
+\ layout of core/expr-data.fs, which builds it: computed when a node is
+\ made, from its fields and its children's words (the depth, saturating
+\ at 255; whether a free variable, a term metavariable, a level
+\ metavariable or a universe parameter occurs; the loose bound variable
+\ range). Every node has one, a metavariable and every node above one
+\ too, except "no data" (lf-data-unknown): a leaf whose facts the term
+\ store cannot know (an unsupported form or a concrete Sort, which Lean
+\ has not; a level or reference it names that is not valid when it is
+\ made), a range of 2^20 - 1 or more, and every node above one. Leaves
+\ other than bound variables get their word from the hook
+\ lf-term-leaf-data, which core/constant-term-boundary.fs sets while
+\ loading. lf-term-has-mvar? and the -free? readers below answer Lean's
+\ hasMVar questions from it; an assigned metavariable keeps its bit, as
+\ in Lean, so a walk may skip a node whose word says none occurs.
 \
 \ Terms have no fixed depth (plan task 6.2.0): every pass keeps its
 \ pending work on a stack in the heap that grows with the depth (walks,
@@ -113,6 +116,7 @@ require ./diagnostics.fs
 require ./compact.fs
 require ../lib/store-columns.fs
 require ./scratch-meter.fs
+require ./expr-data.fs
 
 64 constant lf-term-default
 64 constant lf-walk-room     \ a walk's first room, in items
@@ -131,6 +135,9 @@ require ./scratch-meter.fs
 \ A smart-unfolding marker, ANNOTATION(child, key) (core/annotations.fs):
 \ front-end only, not binary; its data word is its child's.
 17 constant lf-tag-annotation
+\ A metavariable leaf (core/mvar-leaves.fs makes them; the tag is here,
+\ before the leaves' data words, constant-term-boundary.fs, that read it).
+16 constant lf-tag-mvar
 \ A tag's place in a tag set of one cell, and its bit (tags above 31
 \ share bit 31, which no binary tag has; a negative tag, which no node
 \ has, gets bit 0, which no tag has, never a shift by a negative count).
@@ -526,33 +533,8 @@ create lf-tbind-hooks /htab-hooks allot
   >r lf-term-walk-read if r> execute else r> drop outcome-invalid then ;
 
 \ ---------------------------------------------------------------------------
-\ The data word (see the header).
-1 20 lshift constant lf-data-ranges   \ the ranges a data word holds
-lf-data-ranges 1- constant lf-data-unknown   \ no data: the range all ones
-: lf-data-loose ( data -- range ) lf-data-ranges 1- and ;
-: lf-data-params? ( data -- flag ) lf-data-ranges and 0<> ;
-: lf-data-fvar? ( data -- flag ) lf-data-ranges 2* and 0<> ;
-: lf-data-depth ( data -- depth ) 22 rshift 1023 and ;
-: lf-data-known? ( data -- flag ) lf-data-loose lf-data-unknown <> ;
-\ The data word of a range below lf-data-unknown and two flags, depth 0.
-: lf-data ( range params? fvar? -- data )
-  lf-data-ranges 2* and swap lf-data-ranges and or or ;
-\ A bound variable's: its index plus one, when that is below the
-\ unknown range.
-: lf-data-bvar ( index -- data )
-  1+ dup lf-data-unknown u< 0= if drop lf-data-unknown then ;
-\ A node's from its children's: the larger range (a binder's body counts
-\ one less), the flags of either, one more than the deeper depth.
-lf-data-ranges 3 * constant lf-data-flags
-: lf-data-loose2 ( d1 d2 binder? -- range )
-  >r lf-data-loose swap lf-data-loose swap r> if 1- 0 max then max ;
-: lf-data-deeper ( d1 d2 -- bits )
-  lf-data-depth swap lf-data-depth max 1+ 1023 min 22 lshift ;
-: lf-data-both ( d1 d2 -- bits ) 2dup or lf-data-flags and -rot lf-data-deeper or ;
-: lf-data-pair ( d1 d2 binder? -- data )
-  >r 2dup lf-data-known? swap lf-data-known? and 0=
-  if 2drop r> drop lf-data-unknown exit then
-  2dup lf-data-both -rot r> lf-data-loose2 or ;
+\ The data word (see the header; its layout and builders are
+\ core/expr-data.fs's).
 \ An input node's data word: its record's (C1's, computed when it was
 \ staged); a let's lambda's from its type's and body's, as made here; a
 \ projection leaf's 0 (closed, no parameter), as constant-term-boundary.fs
@@ -577,6 +559,15 @@ lf-data-ranges 3 * constant lf-data-flags
 \ !hasLevelParam); false for a node without data.
 : lf-term-no-params? ( node -- flag )
   lf-term-data@ if lf-data-params? 0= else false then ;
+\ Lean's hasMVar questions (Expr.hasMVar, hasExprMVar, hasLevelMVar):
+\ whether node's word shows that none of bits occurs (false without
+\ data: a walk may then skip the node); and whether it shows that a
+\ metavariable, term or level, occurs (false without data: a refusal
+\ needs a word that names one). An invalid node has no data.
+: lf-term-word-free? ( node bits -- flag )
+  swap lf-term-data@ if and 0= else drop false then ;
+: lf-term-expr-mvar-free? ( node -- flag ) lf-data-expr-mvar-bit lf-term-word-free? ;
+: lf-term-has-mvar? ( node -- flag ) lf-term-data@ if lf-data-mvar? else false then ;
 \ Data of a leaf (tag first second -- data): bound variables here; the
 \ hook knows the other leaves of the checker (set while loading by
 \ core/constant-term-boundary.fs).
@@ -828,19 +819,15 @@ defer lf-term-view-hook ( -- outcome )
 \ Data of a child; a child that is not allocated (a raw caller's) has none.
 : lf-term-child-data ( index -- data )
   dup lf-term-valid? if lf-term-data-word else drop lf-data-unknown then ;
-\ A let's data word as Lean's letE and the stage make it: the value and the
-\ lambda LET(v, fun x : T => b) hold, one level deeper than the deepest of
-\ type, value and body, not than the lambda (which is one deeper than T
-\ and b; review rvS5B M1). An unknown word stays unknown.
+\ A let's data word as Lean's letE and the stage make it, from the value
+\ and the lambda LET(v, fun x : T => b) holds (expr-data.fs's lf-data-let:
+\ one level deeper than the deepest of type, value and body, not than
+\ the lambda; review rvS5B M1).
 : lf-term-let-tag? ( tag -- flag ) lf-let-tags lf-tag-in? ;
-: lf-let-lam-data ( data -- data' )
-  dup lf-data-known? if 1 22 lshift - then ;
-: lf-term-let-data ( value-data lam-data -- data )
-  lf-let-lam-data false lf-data-pair ;
 : lf-term-data-of ( tag first second -- data )
   2 pick lf-term-binary-tag? 0= if lf-term-leaf-data exit then
   lf-term-child-data swap lf-term-child-data swap rot
-  dup lf-term-let-tag? if drop lf-term-let-data exit then
+  dup lf-term-let-tag? if drop lf-data-let exit then
   lf-term-binder-tag? lf-data-pair ;
 : lf-term-store! ( tag first second data addr -- )
   tuck lf-term-data-at + u32! tuck lf-term-second-at + u32!

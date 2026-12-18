@@ -69,8 +69,8 @@ T{ 1 cb 0 cb capp cbits  cz csort 0 cb lf-term-lam must cbits  0 cb 0 cb lf-term
 \ it has.
 T{ max-n lf-term-bvar  max-n 2/ lf-term-bvar  max-n 2 rshift 1- lf-term-bvar
    -> false false false }T
-T{ u32-mask cb lf-term-facts  lf-data-unknown 1- cb lf-term-facts -> false false }T
-T{ lf-data-unknown 2 - cb cbits -> lf-data-unknown 1- 2 lshift }T
+T{ u32-mask cb lf-term-facts  lf-data-ranges 1- 1- cb lf-term-facts -> false false }T
+T{ lf-data-ranges 1- 2 - cb cbits -> lf-data-ranges 1- 1- 2 lshift }T
 0 cb constant ckey
 create cbefore /lf-scratch allot
 T{ cbefore lf-scratch-mark -> outcome-ok }T
@@ -378,6 +378,63 @@ fc-read-term S s z constant concrete-type
   fc-buf lf-input-add ok? must drop ;
 concrete-decl
 T{ check-last nip -> outcome-invalid audit }T
+
+\ ---------------------------------------------------------------------------
+\ Rejected. M, Lean's check_no_metavar (environment.cpp 87-90; ADR 0022;
+\ tests/reference/declaration-oracle.lean asks pinned Lean the same): a
+\ term metavariable in the type or in the value, a level metavariable in
+\ a Sort, each rejected at the audit with code 102 and the node; before
+\ U2 and V1 (a hole with a loose variable or an unsupported form beside it
+\ is rejected, not invalid or unsupported); a hole under a node without
+\ data (a variable of index 2^20 - 1 beside it) found by U2's walk; the
+\ same declarations without the hole accepted.
+require ../../src/core/mvar-leaves.fs
+: hole ( -- node ) 0 0 lf-mvar-leaf must ;
+: m-decl ( type value kind "name" -- )
+  fc-buf /lf-idecl erase fc-buf lf-idecl-kind ! fc-buf lf-idecl-value !
+  fc-buf lf-idecl-type ! fc-name fc-buf lf-idecl-name ! fc-hint
+  fc-buf lf-input-add ok? must drop ;
+: m-diag ( -- n1 n2 code ) check-run lf-diag@ nip env-done ;
+fc-case mvar-type
+fc-read-term S z hole lf-term-pi must  fc-read-term S z  lf-kind-definition m-decl holeType
+T{ check-last -> outcome-rejected lf-diag-has-mvars audit }T
+\ The node recorded: the root whose word names the hole, or the hole
+\ itself when the walk finds it.
+fc-case mvar-type-node
+fc-read-term S z hole lf-term-pi must dup constant the-root
+fc-read-term S z  lf-kind-definition m-decl holeType
+T{ m-diag -> the-root 0 lf-diag-has-mvars }T
+fc-case mvar-leaf-node
+hole constant the-hole
+fc-read-term S s z  lf-data-ranges 1- lf-term-bvar must the-hole lf-term-app must
+lf-kind-definition m-decl holeDeep
+T{ m-diag -> the-hole 0 lf-diag-has-mvars }T
+fc-case mvar-value
+fc-read-term P S z S z  fc-read-term S z hole lf-term-lam must  lf-kind-definition m-decl holeValue
+T{ check-last -> outcome-rejected lf-diag-has-mvars audit }T
+fc-case mvar-value-twin
+fc-read-term P S z S z  fc-read-term L S z V 0  lf-kind-definition m-decl holeValue
+T{ check-last -> outcome-ok 0 lf-step-done }T
+fc-case level-mvar
+fc-read-term S s s z  0 0 lf-level-mvar-leaf must lf-level-succ must lf-term-symbolic-sort must
+lf-kind-definition m-decl holeLevel
+T{ check-last -> outcome-rejected lf-diag-has-mvars audit }T
+fc-case level-mvar-twin
+fc-read-term S s s z  fc-read-term S s z  lf-kind-definition m-decl holeLevel
+T{ check-last -> outcome-ok 0 lf-step-done }T
+fc-case mvar-before-v1
+fc-read-term S z hole lf-term-pi must  fc-read-term V 3  lf-kind-definition m-decl holeLoose
+T{ check-last -> outcome-rejected lf-diag-has-mvars audit }T
+fc-case mvar-before-u2
+fc-read-term S s z  fc-read-term Xproj hole lf-term-app must  lf-kind-definition m-decl holeProj
+T{ check-last -> outcome-rejected lf-diag-has-mvars audit }T
+fc-case mvar-without-data
+fc-read-term S s z  lf-data-ranges 1- lf-term-bvar must hole lf-term-app must
+lf-kind-definition m-decl holeDeep
+T{ check-last -> outcome-rejected lf-diag-has-mvars audit }T
+fc-case mvar-theorem-value
+fc-read-term P S z P V 0 V 1  fc-read-term S z hole lf-term-lam must  lf-kind-theorem m-decl holeProof
+T{ check-last -> outcome-rejected lf-diag-has-mvars audit }T
 fc-case no-value
 fc-decl check def safe noValue 0 TYPE S s z VALUE none
 T{ check-last -> outcome-invalid lf-diag-bad-argument audit }T
@@ -644,7 +701,7 @@ T{ 400 sweep -> outcome-ok 63 true }T
 \ compared, in the check above run once more.
 variable cd-asked  variable cd-known  variable cd-wrong
 : cd-pack ( x true | false -- x | -1 ) 0= if -1 then ;
-: cd-bits ( data true | false -- x | -1 ) if lf-data-ranges 4 * 1- and else -1 then ;
+: cd-bits ( data true | false -- x | -1 ) if lf-data-depth-max invert and else -1 then ;
 : cd-facts ( node -- data | -1 ) lf-term-facts if nip lf-cd-word cd-pack else -1 then ;
 : cd-note ( node -- )
   1 cd-asked +!  dup lf-term-data@ cd-bits  dup 0< 0= 1 and cd-known +!
@@ -660,7 +717,7 @@ T{ cd-asked @ 0> cd-known @ 0> cd-wrong @ -> true true 0 }T
 \ the skeleton memo's bits also keep whether a universe parameter occurs
 \ (has_param_univ: in a Sort's level, a constant's universe arguments or
 \ either child), and lf-term-data@ gives the loose range and the two bits
-\ as ADR 0016 C1's data word while the caches are on.
+\ as core/expr-data.fs's data word (ADR 0022) while the caches are on.
 lf-caches-clear
 lf-term-reset
 T{ lf-ssession-begin -> true }T
@@ -674,14 +731,14 @@ create cpairs 2 cells allot
   0 s" cc" lf-name-str must lf-name-generation @ cpairs 1 lf-cref-new must
   lf-cterm-new must drop ;
 T{ cu cconst cbits  cz cconst cbits  cu cconst 2 cb capp cbits -> 2 0 14 }T
-T{ 6 lf-cd-word -> 1 true false lf-data true }T
+T{ 6 lf-cd-word -> 1 lf-data-param-bit lf-data true }T
 T{ 7 lf-cd-word drop dup lf-data-loose over lf-data-params? rot lf-data-fvar?
    -> 1 true true }T
-T{ lf-data-ranges 1- 2 lshift lf-cd-word -> lf-data-ranges 1- false false lf-data true }T
+T{ lf-data-ranges 1- 2 lshift lf-cd-word -> lf-data-ranges 1- 0 lf-data true }T
 T{ lf-data-ranges 2 lshift lf-cd-word -> false }T
 \ Since step S3 every record keeps its data word, caches on or off.
 T{ false lf-caches-enable  cu csort lf-term-data@  true lf-caches-enable
-   -> 0 true false lf-data true }T
+   -> 0 lf-data-param-bit lf-data true }T
 \ The term store hash-conses (step S3), but never a free variable: one
 \ made after the local context was emptied is a new node, and the dead
 \ one does not come back as its variable.

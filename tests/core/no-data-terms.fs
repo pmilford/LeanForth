@@ -1,5 +1,5 @@
 \ Terms without a data word in the checker's passes (core/terms.fs: a
-\ bound variable of index lf-data-unknown or more, a concrete Sort leaf,
+\ bound variable of index 2^20 - 1 or more, a concrete Sort leaf,
 \ and every term above one; ADR 0016 C1, compact-store plan step S3).
 \ Where Lean reads a node's cached flags (has_loose_bvars, has_fvar),
 \ such a node asks the caches' memo (kernel/caches.fs's hook
@@ -19,7 +19,7 @@
 require ../support/case-sweeps.fs
 
 \ Nodes, made in the job's scratch.
-: var-u ( -- node ) lf-data-unknown lf-term-bvar cs-must ;
+: var-u ( -- node ) lf-data-ranges 1- lf-term-bvar cs-must ;
 : var ( i -- node ) lf-term-bvar cs-must ;
 : sort-c ( -- node ) 0 lf-term-sort cs-must ;
 : lam ( T b -- node ) lf-term-lam cs-must ;
@@ -67,7 +67,7 @@ s" proj.data" ' dry-scans outcome-ok cs-probe-gives
 : zeta ( -- )
   T{ job closed-lam dup let-of whnf -rot = unjob -> outcome-ok true }T
   T{ job var-u let-of whnf over lf-term-tag@ rot lf-term-first@ unjob
-     -> outcome-ok lf-tag-bvar lf-data-unknown }T ;
+     -> outcome-ok lf-tag-bvar lf-data-ranges 1- }T ;
 s" proj.data" ' zeta outcome-ok cs-probe-gives
 
 \ ---------------------------------------------------------------------------
@@ -77,14 +77,14 @@ s" proj.data" ' zeta outcome-ok cs-probe-gives
 \ and the loose variable comes down by one.
 variable beta-arg
 : prop ( -- node ) 0 lf-term-symbolic-sort cs-must ;
-: beta-of ( P -- node ) prop 0 var lf-data-unknown 1+ var app lam swap app ;
+: beta-of ( P -- node ) prop 0 var lf-data-ranges 1- 1+ var app lam swap app ;
 : beta-run ( -- node' outcome ) job prop dup beta-arg ! beta-of whnf ;
 : parts ( node -- first tag index )
   dup lf-term-first@ swap lf-term-second@ dup lf-term-tag@ swap lf-term-first@ ;
 : beta ( -- )
-  T{ beta-run swap parts unjob -> outcome-ok beta-arg @ lf-tag-bvar lf-data-unknown }T
+  T{ beta-run swap parts unjob -> outcome-ok beta-arg @ lf-tag-bvar lf-data-ranges 1- }T
   false lf-caches-enable
-  T{ beta-run swap parts unjob -> outcome-ok beta-arg @ lf-tag-bvar lf-data-unknown }T
+  T{ beta-run swap parts unjob -> outcome-ok beta-arg @ lf-tag-bvar lf-data-ranges 1- }T
   true lf-caches-enable ;
 s" proj.data" ' beta outcome-ok cs-probe-gives
 
@@ -105,7 +105,7 @@ s" proj.data" ' beta outcome-ok cs-probe-gives
      -> outcome-ok beta-arg @ lf-tag-lit lf-tag-str }T
   T{ job lit-zeta whnf over lf-term-tag@ rot dup lf-term-first@ lf-term-first@
      swap lf-term-second@ lf-term-tag@ unjob
-     -> outcome-ok lf-tag-app lf-data-unknown lf-tag-str }T ;
+     -> outcome-ok lf-tag-app lf-data-ranges 1- lf-tag-str }T ;
 s" proj.data" ' literals outcome-ok cs-probe-gives
 
 \ ---------------------------------------------------------------------------

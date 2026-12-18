@@ -142,6 +142,8 @@ require ../lib/slab.fs
 100 constant lf-diag-lookups-full      \ full: the declaration, the lookups recorded
 \ A check's memory limit (check --memory-per-check; core/scratch-meter.fs).
 101 constant lf-diag-memory-limit      \ full: the bytes asked for, the limit
+\ Lean's check_no_metavar (kernel/check-declaration.fs, inductive-block.fs).
+102 constant lf-diag-has-mvars         \ M (rejected): the node, 0
 
 begin-structure /lf-diag
   field: lf-diag-code       \ reason code; lf-diag-none while clear
@@ -342,6 +344,7 @@ create lf-diag-catalogue
     s" rejected: ill-formed nested inductive declaration (N1, N3)" lf-diag-entry,
   lf-diag-lookups-full s" lookup list full" lf-diag-entry,
   lf-diag-memory-limit s" memory limit per check" lf-diag-entry,
+  lf-diag-has-mvars s" rejected: declaration has metavariables (M)" lf-diag-entry,
   lf-diag-none s" unknown code" lf-diag-entry,
 : lf-diag-end? ( code entry -- flag ) lf-diag-entry-code tuck = swap lf-diag-none = or ;
 \ The entry of code, or the last entry.

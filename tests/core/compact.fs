@@ -2,7 +2,7 @@
 \ ADR 0016): names, levels, lists and literals, and every expression kind,
 \ each built, interned to one number, read back and refused when a part
 \ is wrong; the data words as Lean computes them (loose range, universe
-\ parameters, free variables, depth capped at 1023); the limits at and one
+\ parameters, free variables, depth saturating at 255); the limits at and one
 \ past their bounds (a bound variable's range, a name's length and number,
 \ fields beyond 32 bits); invalid handles; two tiers (a sealed input, a
 \ scratch tier over it whose numbers continue and which finds the input's
@@ -77,9 +77,9 @@ u one 2 list-of constant [one,u]
 
 \ Expressions: every kind, its data word, and interning.
 : ex ( e outcome -- e ) ok? 0= abort" ex" ;
-: range@ ( e -- n ) input expr-data@ data-range ;
-: depth@ ( e -- n ) input expr-data@ data-depth ;
-: params@ ( e -- flag ) input expr-data@ data-params? ;
+: range@ ( e -- n ) input expr-data@ lf-data-loose ;
+: depth@ ( e -- n ) input expr-data@ lf-data-depth ;
+: params@ ( e -- flag ) input expr-data@ lf-data-params? ;
 0 input expr-bvar ex constant b0
 1 input expr-bvar ex constant b1
 T{ 0 input expr-bvar b0 range@ b1 range@ b0 depth@ -> b0 0 1 2 0 }T
@@ -144,10 +144,11 @@ T{ nat42 input expr-a@ input tier-texts text@ s" 42" compare nat42 range@ -> 0 0
 succ-b0 input expr-mdata ex constant md
 T{ md range@ md depth@ md input expr-a@ md input expr-tag@ -> 1 2 succ-b0 tag-mdata }T
 T{ succ-b0 input expr-mdata md input expr-mdata ex md depth@ 1+ swap depth@ -> md 0 3 3 }T
-\ The depth is capped at 1023.
+\ The depth saturates at 255 (Lean's approxDepth, core/expr-data.fs).
 : chain ( n -- e ) b0 swap 0 ?do c-succ swap input expr-app ex loop ;
-T{ 1022 chain depth@ 1023 chain depth@ 1100 chain depth@ -> 1022 1023 1023 }T
+T{ 254 chain depth@ 255 chain depth@ 256 chain depth@ 1100 chain depth@ -> 254 255 255 255 }T
 \ A bound variable's range: at Lean's bound, and one past it (full).
+lf-data-ranges 1- constant range-max
 T{ range-max 1- input expr-bvar ex range@ range-max input expr-bvar -> range-max -1 outcome-full }T
 \ The index is compared before 1+: 2^32 - 1, which a 32-bit host's u32@
 \ gives as the cell -1, never wraps to a range of 0.
@@ -201,7 +202,7 @@ T{ input-finds b0 b0 check expr-app nip swap input-finds swap - -> 0 1 }T
 \ Free variables: scratch only, with their flag.
 T{ 3 check expr-fvar drop 3 check expr-fvar -rot = -> 0 true }T
 3 check expr-fvar drop constant fv
-T{ fv check expr-data@ data-fvars? c-succ fv check expr-app drop check expr-data@ data-fvars? -> true true }T
+T{ fv check expr-data@ lf-data-fvar? c-succ fv check expr-app drop check expr-data@ lf-data-fvar? -> true true }T
 T{ fv check expr-valid? fv input expr-valid? -> true false }T
 
 \ Marks over all five families; a rollback checks them all first.

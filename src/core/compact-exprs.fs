@@ -8,9 +8,8 @@
 \   quad-a     first operand: a child expression, or a level, name, list,
 \              text, index or variable number
 \   quad-b     second operand
-\   quad-data  bits 0-19 loose bound-variable range, bit 20 has universe
-\              parameters, bit 21 has free variables, bits 22-31 depth
-\              (Lean's Expr.Data without its hash and metavariable flags)
+\   quad-data  Lean's Expr.Data without its hash, in core/expr-data.fs's
+\              layout (ADR 0022): depth, flags, loose bound-variable range
 \
 \   kind              tag     payload             a           b
 \   bound variable    1       0                   index       0
@@ -36,13 +35,15 @@
 \ a term that holds one (Lean's exporter writes none unless asked to).
 \
 \ The data field is computed from the children when the record is built,
-\ as Lean's Expr.mkData does (ADR 0016 facts L2, L3): a bound variable i
+\ as Lean's Expr.mkData does (ADR 0016 facts L2, L3), by core/expr-data.fs's
+\ builders, which the term store (terms.fs) shares: a bound variable i
 \ has range i + 1; a binder the larger of its type's range and its body's
 \ range minus one (never below zero); a letE the largest of its type's,
 \ value's and body's minus one; an application, projection or mdata the
 \ largest of its children's; the flags are or-ed, a Sort's and a constant's
-\ parameter flag come from their levels; the depth is 0 for leaves and one
-\ more than the deepest child, capped at 1023. Every record is checked
+\ parameter flag come from their levels, a free variable has its flag
+\ (no metavariable is ever built here); the depth is 0 for leaves and one
+\ more than the deepest child, saturating at 255. Every record is checked
 \ when it is built (C8): children are expressions of the tier (never the
 \ body record of a letE), names, levels, lists and texts are the tier's, a
 \ constant's list holds only levels, unused fields are 0, and a bound
@@ -53,8 +54,8 @@
 \ expr-bvar expr-sort expr-const expr-app expr-nat expr-str expr-fvar
 \ expr-mdata expr-next expr-resolve!
 \ expr-valid? expr-head@ expr-tag@ expr-pi? expr-payload@ expr-a@ expr-b@ expr-data@
-\ expr-body@ expr-pi-after expr-pis expr-pi-end expr-domain data-range
-\ data-depth data-params? data-fvars? range-max depth-max bvar-fits?.
+\ expr-body@ expr-pi-after expr-pis expr-pi-end expr-domain bvar-fits?;
+\ a data field is read with expr-data.fs's readers.
 \ Outcomes: ok, full, invalid. State: expr-class and the check
 \ table, made while loading, read-only afterwards.
 
@@ -91,27 +92,6 @@ require ./compact-levels.fs
 : pi-head ( name info -- head ) tag-pi + swap pack-head ;
 : let-head ( name nondep? -- head ) if tag-let-nondep else tag-let then swap pack-head ;
 : proj-head ( name -- head ) tag-proj swap pack-head ;
-
-\ The data field.
-1 20 lshift 1- constant range-max
-1 21 lshift constant data-fvars-bit
-22 constant depth-shift
-1023 constant depth-max
-1 depth-shift lshift 1- constant data-low-mask
-: data-range ( d -- n ) range-max and ;
-: data-depth ( d -- n ) depth-shift rshift ;
-: data-params? ( d -- flag ) data-params-bit and 0<> ;
-: data-fvars? ( d -- flag ) data-fvars-bit and 0<> ;
-: data-flags ( d -- bits ) data-params-bit data-fvars-bit or and ;
-: >data ( range flags depth -- d ) depth-max min depth-shift lshift or or ;
-\ The larger range, both flags and the larger depth.
-: data-merge ( d1 d2 -- d )
-  2dup or data-flags >r over data-range over data-range max >r
-  data-depth swap data-depth max r> r> rot >data ;
-: data-deeper ( d -- d' )
-  dup data-depth 1+ depth-max min depth-shift lshift swap data-low-mask and or ;
-\ The range of a binder's body seen from outside the binder.
-: data-lower ( d -- d' ) dup data-range dup if 1- then swap range-max invert and or ;
 
 \ Records and unchecked accessors.
 /quad cons-numbers-max cons-class: expr-class
@@ -204,11 +184,10 @@ require ./compact-levels.fs
 : child-a ( top exprs -- d valid? ) swap quad-a u32@ swap expr-child ;
 : child-b ( top exprs -- d valid? ) swap quad-b u32@ swap expr-child ;
 : child-body ( top exprs -- d valid? ) swap body-of swap expr-child ;
-: merged ( d1 valid1? d2 valid2? -- d valid? ) rot and >r data-merge r> ;
-\ An application's children; a binder's type and body seen from outside.
-: child-pair ( top exprs -- d valid? ) 2dup child-a 2swap child-b merged ;
-: binder-pair ( top exprs -- d valid? ) 2dup child-a 2swap child-b >r data-lower r>
-  merged ;
+\ The data of a node over its two children a and b (an application's;
+\ a binder's, b its body, when binder? is true), valid when both are.
+: child-pair ( top exprs binder? -- d valid? )
+  >r 2dup child-a 2swap child-b rot and r> swap >r lf-data-pair r> ;
 : pair-under? ( top exprs -- flag )
   cons-first @ >r dup quad-a u32@ r@ u< swap quad-b u32@ r> u< and ;
 \ The payload as a name of the tier: whether it is one, and an input one.
@@ -218,32 +197,37 @@ require ./compact-levels.fs
 
 : expr-bad ( top exprs -- under? outcome ) 2drop false outcome-invalid ;
 : check-app ( top exprs -- under? outcome )
-  2dup child-pair >r data-deeper data! over payload-zero? r> and >r pair-under? r>
+  2dup false child-pair >r data! over payload-zero? r> and >r pair-under? r>
   flag>outcome ;
 : check-binder ( top exprs -- under? outcome )
-  2dup binder-pair >r data-deeper data! 2dup name-checks swap r> and >r >r
+  2dup true child-pair >r data! 2dup name-checks swap r> and >r >r
   pair-under? r> and r> flag>outcome ;
 \ A letE's data: its type's, value's and lowered body's, one level
-\ deeper; valid when all three are expressions of the set and the tag is
-\ a letE's. Its parts are input records when type, value and body are.
+\ deeper (lf-data-let, from the value's and that of the lambda over type
+\ and body, as the term store makes it); valid when all three are
+\ expressions of the set and the tag is a letE's. Its parts are input
+\ records when type, value and body are.
+: lam-data ( top exprs -- d valid? )
+  2dup child-a 2swap child-body rot and >r true lf-data-pair r> ;
 : let-data ( top exprs -- top exprs valid? )
-  2dup child-pair 2over child-body >r data-lower r> merged >r data-deeper data!
-  over quad-head u32@ head-tag let-tag? r> and ;
+  2dup lam-data >r >r 2dup child-b r> swap >r lf-data-let data!
+  r> r> and 2 pick record-let? and ;
 : body-under? ( top exprs -- flag ) swap body-of swap cons-under? ;
 : let-under? ( top exprs -- flag ) 2dup body-under? >r pair-under? r> and ;
 : check-let ( top exprs -- under? outcome )
   let-data >r 2dup name-checks swap r> and >r >r let-under? r> and r> flag>outcome ;
 : check-proj ( top exprs -- under? outcome )
-  2dup child-a >r data-deeper data! 2dup name-checks swap r> and >r >r
+  2dup child-a >r lf-data-deeper data! 2dup name-checks swap r> and >r >r
   swap quad-a u32@ swap cons-under? r> and r> flag>outcome ;
 \ A bound variable's index must be below 2^20 - 1, so that its range,
 \ index + 1, is at most Lean's limit (L2); beyond it, full. The index is
-\ compared before 1+, which would wrap at 2^32 - 1 on a 32-bit host.
-: bvar-fits? ( index -- flag ) range-max u< ;
+\ compared before 1+, which would wrap at 2^32 - 1 on a 32-bit host. Its
+\ data is lf-data-bvar's (no data for the last index, as in terms.fs).
+: bvar-fits? ( index -- flag ) lf-data-ranges 1- u< ;
 : check-bvar ( top exprs -- under? outcome )
   drop dup bare? 0= if drop false outcome-invalid exit then
   dup quad-a u32@ dup bvar-fits? 0= if 2drop false outcome-full exit then
-  1+ swap quad-data u32! true outcome-ok ;
+  lf-data-bvar swap quad-data u32! true outcome-ok ;
 : check-sort ( top exprs -- under? outcome )
   exprs>levels >r dup quad-a u32@ r@ level-data >r over quad-data u32! dup bare? r> and
   swap quad-a u32@ r> cons-under? swap flag>outcome ;
@@ -266,11 +250,11 @@ require ./compact-levels.fs
   swap quad-a u32@ r> cons-under? swap flag>outcome ;
 \ A free variable: only in a scratch tier, never an input record.
 : check-fvar ( top exprs -- under? outcome )
-  cons-under @ 0<> over bare? and data-fvars-bit rot quad-data u32! false swap
+  cons-under @ 0<> over bare? and lf-data-fvar-bit rot quad-data u32! false swap
   flag>outcome ;
 \ An mdata record: one child, whose data it takes one level deeper.
 : check-mdata ( top exprs -- under? outcome )
-  2dup child-a >r data-deeper data! over bare? r> and >r
+  2dup child-a >r lf-data-deeper data! over bare? r> and >r
   swap quad-a u32@ swap cons-under? r> flag>outcome ;
 
 check-table expr-checks

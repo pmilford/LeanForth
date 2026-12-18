@@ -772,6 +772,33 @@ T{ s" mutual.even-odd" used -> outcome-ok 0 }T
 : a-variable ( -- node ) 0 begin dup lf-term-tag@ lf-tag-bvar <> while 1+ repeat ;
 : loose ( -- ) a-variable 6 0 rhs ! ;
 T{ ' loose 4 block-verdict drop -> outcome-invalid lf-diag-out-of-scope }T
+\ M, Lean's check_no_metavar on the types and the constructors' types
+\ (inductive.cpp 261, 468; ADR 0022): a term metavariable as a
+\ constructor's type, a level metavariable in the type's Sort, a hole
+\ under a node without data (a variable of index 2^20 - 1 beside it, found
+\ by M's walk), and a hole with a loose variable (before V1): rejected,
+\ code 102; the input unsealed and sealed again, unchanged, accepted. A
+\ new node joins the input only while it is not sealed (a check rolls the
+\ term store back to the input's marks), so each tamper unseals the input
+\ and seals it again, which marks the stores anew (test-only).
+require ../../src/core/mvar-leaves.fs
+: unseal ( -- ) false lf-input-state lf-inrec-sealed ! ;
+: reseal ( -- ) lf-input-end ok? must ;
+: hole ( -- node ) 0 0 lf-mvar-leaf must ;
+: resealed ( -- ) unseal reseal ;
+T{ ' resealed 4 block-verdict -> outcome-ok 0 0 }T
+: ctor-hole ( -- ) unseal hole 5 lf-input-decl lf-idecl-type ! reseal ;
+T{ ' ctor-hole 4 block-verdict -> outcome-rejected lf-diag-has-mvars 0 }T
+: sort-hole ( -- )
+  unseal 0 0 lf-level-mvar-leaf must lf-term-symbolic-sort must
+  4 lf-input-decl lf-idecl-type ! reseal ;
+T{ ' sort-hole 4 block-verdict -> outcome-rejected lf-diag-has-mvars 0 }T
+: deep-hole ( -- )
+  unseal lf-data-ranges 1- lf-term-bvar must hole lf-term-app must
+  5 lf-input-decl lf-idecl-type ! reseal ;
+T{ ' deep-hole 4 block-verdict -> outcome-rejected lf-diag-has-mvars 0 }T
+: hole-and-loose ( -- ) loose ctor-hole ;
+T{ ' hole-and-loose 4 block-verdict -> outcome-rejected lf-diag-has-mvars 0 }T
 
 \ ---------------------------------------------------------------------------
 \ 4. Fuel: every budget 2^k - 1 gives ok or exhausted; the least budget

@@ -1,0 +1,103 @@
+# Planted faults of Lean's data word (ADR 0022; src/core/expr-data.fs, the
+# level bits of src/core/levels.fs, the leaves of
+# src/core/constant-term-boundary.fs) and of the kernel's rule M, Lean's
+# check_no_metavar (src/core/constant-term-scope.fs, src/kernel/
+# check-declaration.fs, src/kernel/inductive-block.fs), read with faults.toml
+# as one list (scripts/mutants.py). Each loses a bit, a depth or a step:
+# the unit tests must catch it.
+
+[[fault]]
+id = "hasmvar-merge-one-child"
+file = "src/core/expr-data.fs"
+old = '''  2dup or lf-data-flags and >r 2dup lf-data-depths-max >r lf-data-ranges-max r> or r> or ;'''
+new = '''  over lf-data-flags and >r 2dup lf-data-depths-max >r lf-data-ranges-max r> or r> or ;'''
+test = "$GFORTH tests/core/expr-data.fs"
+reason = "a node's flags are its first child's only: a metavariable or parameter in the second is lost"
+
+[[fault]]
+id = "hasmvar-depth-unsaturated"
+file = "src/core/expr-data.fs"
+old = ''': lf-data-deeper ( d -- d' ) dup lf-data-depth lf-data-depth-max u< if 1+ then ;'''
+new = ''': lf-data-deeper ( d -- d' ) 1+ ;'''
+test = "$GFORTH tests/core/expr-data.fs"
+reason = "the depth is not saturated at 255: past it the depth carries into the flags"
+
+[[fault]]
+id = "hasmvar-level-bit-lost-max"
+file = "src/core/levels.fs"
+old = '''  lf-level-child-bits swap lf-level-child-bits or ;'''
+new = '''  drop lf-level-child-bits ;'''
+test = "$GFORTH tests/core/expr-data.fs"
+reason = "max and imax keep their first argument's bits only: a level metavariable in the second is lost"
+
+[[fault]]
+id = "hasmvar-level-mvar-no-bit"
+file = "src/core/levels.fs"
+old = '''    lf-level-tag-mvar of 2drop lf-data-level-mvar-bit endof'''
+new = '''    lf-level-tag-mvar of 2drop 0 endof'''
+test = "$GFORTH tests/core/check-declaration.fs"
+reason = "a level metavariable has no bit: a Sort of one passes M and the kernel goes on"
+
+[[fault]]
+id = "hasmvar-mvar-leaf-no-bit"
+file = "src/core/constant-term-boundary.fs"
+old = '''    lf-tag-mvar of 2drop lf-data-expr-mvar-bit endof'''
+new = '''    lf-tag-mvar of 2drop 0 endof'''
+test = "$GFORTH tests/core/check-declaration.fs"
+reason = "a metavariable leaf has no bit: a declaration holding one passes M"
+
+[[fault]]
+id = "hasmvar-const-param-bit-only"
+file = "src/core/constant-term-boundary.fs"
+old = '''  0 swap 0 ?do over i lf-cref-pair@ drop lf-level-bits or loop nip ;'''
+new = '''  0 swap 0 ?do over i lf-cref-pair@ drop lf-level-bits lf-data-param-bit and or loop nip ;'''
+test = "$GFORTH tests/core/expr-data.fs"
+reason = "a constant keeps its universe arguments' parameter bit only: a level metavariable among them is lost"
+
+[[fault]]
+id = "hasmvar-kernel-expr-mvar-only"
+file = "src/core/terms.fs"
+old = ''': lf-term-has-mvar? ( node -- flag ) lf-term-data@ if lf-data-mvar? else false then ;'''
+new = ''': lf-term-has-mvar? ( node -- flag ) lf-term-data@ if lf-data-expr-mvar? else false then ;'''
+test = "$GFORTH tests/core/check-declaration.fs"
+reason = "M reads Lean's hasExprMVar only: a level metavariable is accepted where Lean's check_no_metavar refuses it"
+
+[[fault]]
+id = "hasmvar-m-skipped"
+file = "src/kernel/check-declaration.fs"
+old = '''  lf-check-u1 ['] lf-check-m ok-and ['] lf-check-u2 ok-and ['] lf-check-v1 ok-and ;'''
+new = '''  lf-check-u1 ['] lf-check-u2 ok-and ['] lf-check-v1 ok-and ;'''
+test = "$GFORTH tests/core/check-declaration.fs"
+reason = "no step M: a declaration with a metavariable is invalid (V1) or unsupported, never rejected as Lean rejects it"
+
+[[fault]]
+id = "hasmvar-m-no-walk"
+file = "src/kernel/check-declaration.fs"
+old = '''  lf-check-budget? 0= if drop outcome-invalid exit then ['] lf-check-mvar-visit lf-check-walk ;'''
+new = '''  drop outcome-ok ;'''
+test = "$GFORTH tests/core/check-declaration.fs"
+reason = "M passes a root without data unwalked: a hole beside a node without data is not rejected"
+
+[[fault]]
+id = "hasmvar-ind-m-skipped"
+file = "src/kernel/inductive-block.fs"
+old = '''  lf-ind-m ['] lf-ind-u2 ok-and ['] lf-ind-v1 ok-and ['] lf-ind-scoped ok-and ;'''
+new = '''  lf-ind-u2 ['] lf-ind-v1 ok-and ['] lf-ind-scoped ok-and ;'''
+test = "$GFORTH tests/core/check-block.fs"
+reason = "an inductive block's audit has no step M: a constructor type with a hole is not rejected as Lean rejects it"
+
+[[fault]]
+id = "hasmvar-ind-m-no-walk"
+file = "src/kernel/inductive-block.fs"
+old = '''  ['] lf-ind-mvar-leaf lf-ind-walk ;'''
+new = '''  drop outcome-ok ;'''
+test = "$GFORTH tests/core/check-block.fs"
+reason = "the block's M passes a root without data unwalked"
+
+[[fault]]
+id = "hasmvar-tier-version-1"
+file = "src/import/snapshot-tier.fs"
+old = '''2 constant tier-version'''
+new = '''1 constant tier-version'''
+test = "$GFORTH tests/core/snapshot-tier.fs"
+reason = "the tier's format stays 1 though its data words are ADR 0022's: an old file would be read"

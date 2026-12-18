@@ -43,6 +43,35 @@ run_cmd do
     hints := .abbrev
     safety := .safe
   }
+  -- check_no_metavar (environment.cpp 87-90, ADR 0022 D5): a term
+  -- metavariable in the type, one in the value, and a level metavariable,
+  -- each refused as declHasMVars; tests/core/check-declaration.fs's twins.
+  let hole := Expr.mvar ⟨`LeanForthOracle.hole⟩
+  let mvarType : Declaration := .thmDecl {
+    name := `LeanForthOracle.MVarType
+    levelParams := []
+    type := Expr.forallE `P prop hole .default
+    value := identity
+  }
+  let mvarValue : Declaration := .thmDecl {
+    name := `LeanForthOracle.MVarValue
+    levelParams := []
+    type := target
+    value := Expr.lam `P prop hole .default
+  }
+  let levelMVar : Declaration := .defnDecl {
+    name := `LeanForthOracle.LevelMVar
+    levelParams := []
+    type := Expr.sort (.succ (.succ .zero))
+    value := Expr.sort (.succ (.mvar ⟨`LeanForthOracle.u⟩))
+    hints := .abbrev
+    safety := .safe
+  }
+  for d in [mvarType, mvarValue, levelMVar] do
+    match env.addDeclCore 1000000 1000 d none with
+      | .error (.declHasMVars ..) => pure ()
+      | .error _ => throwError "Lean kernel refused a metavariable for another reason"
+      | .ok _ => throwError "Lean kernel accepted a declaration with a metavariable"
   match env.addDeclCore 1000000 1000 valid none with
     | .ok _ => pure ()
     | .error _ => throwError "Lean kernel rejected valid identity declaration"

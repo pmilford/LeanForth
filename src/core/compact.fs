@@ -27,7 +27,7 @@
 \   input tier-seal drop  input check tier-extend drop
 \   succ x check expr-app drop succ-x = .       \ -1: the input's number
 \   succ succ-x check expr-app drop .           \ 3: the scratch tier's first
-\   succ-x check expr-data@ data-range .        \ 1: #0 is loose
+\   succ-x check expr-data@ lf-data-loose .     \ 1: #0 is loose
 \   check tier-reset drop  check tier-free  input tier-free
 \
 \ Interface: tier-init, and everything the modules below give. State: none.

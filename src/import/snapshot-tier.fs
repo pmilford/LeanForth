@@ -9,7 +9,9 @@
 \   4 lists (4)        5 text bytes (1)   6 texts (8)    7 expressions (16)
 \   8 declarations (32)                   9 lines (4)
 \ The information section holds 15 32-bit fields: this format's version
-\ (1), the unit count of sections 1 to 8 (the lines have one per
+\ (2 since ADR 0022: the data words in Lean's Expr.Data layout of
+\ core/expr-data.fs; a file of version 1 is refused as unsupported,
+\ never read), the unit count of sections 1 to 8 (the lines have one per
 \ declaration), whether the metadata names other versions, and its five
 \ texts (stage-other?, stage-meta-text), else 0. Every 32-bit field is
 \ little-endian (lib/u32.fs; a section is one block where the host keeps
@@ -82,7 +84,7 @@ require ../lib/json.fs
 require ../core/compact.fs
 require ./stage.fs
 
-1 constant tier-version
+2 constant tier-version
 10 constant tier-sections#
 \ Section positions the record checks name.
 4 constant tp-lists  6 constant tp-texts  7 constant tp-exprs  8 constant tp-decls

@@ -13,8 +13,10 @@
 \ stage refuses every record kind it does not know. The leaves are never
 \ shared, as a free variable's are not (core/local-context.fs): a new
 \ metavariable is always a new node with a new identity. Untrusted.
-\ Words: lf-tag-mvar, lf-level-tag-mvar, lf-mvar-leaf ( n epoch -- term
-\ true | false ), lf-level-mvar-leaf ( n epoch -- level true | false ),
+\ Words: lf-tag-mvar and lf-level-tag-mvar (defined in core/terms.fs and
+\ core/levels.fs, whose data words and level bits know them),
+\ lf-mvar-leaf ( n epoch -- term true | false ),
+\ lf-level-mvar-leaf ( n epoch -- level true | false ),
 \ lf-mvar? ( term -- flag ), lf-level-mvar? ( level -- flag ), lf-holes?
 \ ( -- flag ): whether the term or level store holds a metavariable.
 \ No state of its own.
@@ -24,8 +26,6 @@ require ./terms.fs
 require ./levels.fs
 require ./local-context.fs
 
-16 constant lf-tag-mvar
-5 constant lf-level-tag-mvar
 lf-tag-mvar lf-term-unshare
 \ A free variable's or a metavariable's tag: a leaf that stands for a term
 \ the term does not hold, never shared (the front end's instantiation and

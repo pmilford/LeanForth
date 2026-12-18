@@ -67,33 +67,32 @@ lf-tag-constant tag-const lf-term-input-leaf-tag
 lf-walk-room context-walk: lf-cterm-walker
 
 \ The data words of the checker's leaves (terms.fs's hook lf-term-leaf-data;
-\ ADR 0016 C1, compact-store plan step S3), the facts kernel/caches.fs's
-\ memo finds for them: a bound variable its index plus one; a free
-\ variable the free-variable bit; a symbolic Sort and a constant the
-\ parameter bit of their levels (levels.fs keeps it per level), when the
-\ level, or the reference and its levels, are valid when the node is
-\ made, else no data; a projection, literal, string literal or let leaf
-\ nothing (0); a smart-unfolding annotation (core/annotations.fs) its
-\ child's; any other leaf (a concrete Sort, an unsupported form) no
-\ data.
-: lf-data-params ( flag -- data ) 0 swap false lf-data ;
+\ ADR 0016 C1, ADR 0022; Lean's Expr.data, Lean/Expr.lean 473-513), the
+\ facts kernel/caches.fs's memo finds for them: a bound variable its index
+\ plus one; a free variable the free-variable bit; a metavariable the
+\ term-metavariable bit; a symbolic Sort and a constant the parameter
+\ and level-metavariable bits of their levels (levels.fs keeps them per
+\ level), when the level, or the reference and its levels, are valid when
+\ the node is made, else no data; a projection, literal, string literal
+\ or let leaf nothing (0); a smart-unfolding annotation
+\ (core/annotations.fs) its child's; any other leaf (a concrete Sort or
+\ an unsupported form, which Lean has not) no data.
 : lf-cterm-sort-data ( level second -- data )
-  drop dup lf-level-valid? 0= if drop lf-data-unknown exit then
-  lf-level-params? lf-data-params ;
-: lf-cterm-params? ( addr count -- flag )
-  false swap 0 ?do over i lf-cref-pair@ drop lf-level-params? or loop nip ;
+  drop dup lf-level-valid? if lf-level-bits else drop lf-data-unknown then ;
+: lf-cterm-level-bits ( addr count -- bits )
+  0 swap 0 ?do over i lf-cref-pair@ drop lf-level-bits or loop nip ;
 \ A constant's reference by its index (its second field is 0): the record
 \ there, which lf-cterm-new checked just before making the node.
 : lf-cterm-const-data ( cref second -- data )
   if drop lf-data-unknown exit then
-  dup lf-cref-current lf-cref-levels
-  if lf-cterm-params? lf-data-params else lf-data-unknown then ;
+  dup lf-cref-current lf-cref-levels if lf-cterm-level-bits else lf-data-unknown then ;
 : lf-cterm-leaf-data ( tag first second -- data )
   rot case
     lf-tag-bvar of lf-bvar-data endof
     lf-tag-symbolic-sort of lf-cterm-sort-data endof
     lf-tag-constant of lf-cterm-const-data endof
-    lf-tag-fvar of 2drop 0 false true lf-data endof
+    lf-tag-fvar of 2drop lf-data-fvar-bit endof
+    lf-tag-mvar of 2drop lf-data-expr-mvar-bit endof
     lf-tag-proj of 2drop 0 endof  lf-tag-lit of 2drop 0 endof
     lf-tag-str of 2drop 0 endof
     lf-tag-annotation of drop lf-term-child-data endof

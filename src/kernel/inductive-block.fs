@@ -355,6 +355,17 @@ lf-walk-room context-walk2: lf-ind-pair-walker
   lf-ind-walker lf-walk-marking lf-ind-walker walk-run lf-ind-walked ;
 : lf-ind-walk ( root leaf-xt -- outcome ) lf-ind-leaf! ['] lf-ind-visit lf-ind-run ;
 
+\ M: no metavariable in a member's type or constructor type, nor in a
+\ recursor's rules (Lean's check_no_metavar on the types, inductive.cpp
+\ 261, and the constructors', 468; ADR 0022 D5): rejected, as
+\ check-declaration.fs's M, from the root's data word, or for a root
+\ without one from each leaf's on a walk (core/constant-term-scope.fs's
+\ lf-cts-no-mvar).
+: lf-ind-mvar-leaf ( first second walk tag -- outcome )
+  drop nip nip walk-node @ lf-ind-site lf-cts-no-mvar ;
+: lf-ind-no-mvar ( root -- outcome )
+  dup lf-term-data@ if drop lf-ind-site lf-cts-no-mvar exit then
+  ['] lf-ind-mvar-leaf lf-ind-walk ;
 \ U2: no leaf of an unsupported form (core/unsupported-forms.fs). A root
 \ with a data word holds none (core/terms.fs computes the word from the
 \ children; such a leaf has none, nor has any node above one), as
@@ -563,12 +574,14 @@ lf-walk-room context-walk2: lf-ind-pair-walker
   lf-ind-ctors-once dup ok? 0= if exit then drop
   lf-ind-any-safe? if lf-ind-mixed exit then
   lf-kind-inductive lf-safety-unsafe lf-ind-members lf-env-skip ;
+\ M, U2 and V1 on every member's root, each step on all before the next.
+: lf-ind-m ( -- outcome ) ['] lf-ind-no-mvar lf-ind-each ;
+: lf-ind-u2 ( -- outcome ) ['] lf-ind-forms lf-ind-each ;
+: lf-ind-v1 ( -- outcome ) ['] lf-ind-closed lf-ind-each ;
 : lf-ind-audit ( -- outcome )
   lf-ind-b0 dup ok? 0= if exit then drop
   lf-ind-safe? 0= if lf-ind-unsafe exit then
-  ['] lf-ind-forms lf-ind-each dup ok? 0= if exit then drop
-  ['] lf-ind-closed lf-ind-each dup ok? 0= if exit then drop
-  lf-ind-scoped ;
+  lf-ind-m ['] lf-ind-u2 ok-and ['] lf-ind-v1 ok-and ['] lf-ind-scoped ok-and ;
 
 \ ---------------------------------------------------------------------------
 \ T0: no constant whose name starts with the component _nested, and no

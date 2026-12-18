@@ -187,9 +187,9 @@ end-structure
   ac ac-n @ 2 < if false exit then ac-ranks 0= if true exit then
   false -rot swap 1+ ?do i ac-let-at? or loop ;
 \ elimMVarDeps would act: a metavariable whose scope holds an xi (a node
-\ whose data word is known holds no metavariable).
+\ whose data word shows no term metavariable holds none).
 : ac-dep-inner? ( node -- flag )
-  dup lf-term-binary? if lf-term-data@ dup if nip then 0= else drop false then ;
+  dup lf-term-binary? if lf-term-expr-mvar-free? 0= else drop false then ;
 : ac-dep-pending ( node walk -- child true | false ) over ac-dep-inner? ac-parts-if ;
 : ac-dep-leaf ( node -- 0|1 )
   dup lf-mvar? if ac-sees-x? 1 and else drop 0 then ;

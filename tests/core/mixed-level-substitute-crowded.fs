@@ -47,7 +47,7 @@ q actuals level-pair!  x actuals 2 cells + level-pair!  q levels !  x levels cel
 p cargs level-pair!  q cargs 2 cells + level-pair!
 \ app (Sort p) (bvar U), U past the data word's range: three terms reached.
 : sort-p ( -- index id ) p dup lf-level-identity must lf-hterm-sort must ;
-: var-u ( -- index id ) lf-data-unknown lf-hterm-bvar must ;
+: var-u ( -- index id ) lf-data-ranges 1- lf-hterm-bvar must ;
 sort-p var-u lf-hterm-app must 2constant app-u
 \ The constant C.{p, q}: one term reached, two level pairs rebuilt.
 0 s" C" lf-name-str must drop

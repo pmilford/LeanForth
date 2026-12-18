@@ -76,11 +76,11 @@ end-structure
 : remap-b ( e remap -- b ) remap-tier@ expr-b@ ;
 : remap-tag ( e remap -- tag ) remap-tier@ expr-tag@ ;
 : remap-base ( remap -- n ) dup frame-context @ swap remap-cutoff @ + ;
-: remap-loose? ( d remap -- flag ) swap data-range swap remap-base > ;
+: remap-loose? ( d remap -- flag ) swap lf-data-loose swap remap-base > ;
 \ Nothing to change below e: no variable to renumber, and no binder to
 \ rename when names are erased (a leaf, of depth 0).
 : remap-changes? ( d remap -- flag )
-  dup remap-erase @ if drop data-depth 0<> else remap-loose? then ;
+  dup remap-erase @ if drop lf-data-depth 0<> else remap-loose? then ;
 : remap-clean? ( e remap -- flag ) tuck remap-tier@ expr-data@ swap remap-changes? 0= ;
 
 \ Variables: index b renumbered, or refused.

@@ -1,7 +1,8 @@
 \ Untrusted scope audit for mixed constant-bearing symbolic terms: every
-\ bound variable must point inside the binders around it. This does not
-\ check types, declarations, dependencies or proofs. Handles are forgeable
-\ diagnostics.
+\ bound variable must point inside the binders around it; and the
+\ declaration audits' rule M, no metavariable (lf-cts-no-mvar, at the
+\ end). This does not check types, declarations, dependencies or proofs.
+\ Handles are forgeable diagnostics.
 \ State: one paired walk record, lf-cts-walker, whose items are a node and
 \ the number of binders available at it; a member of the checker context
 \ (lib/context.fs); its marks are constant-term-boundary.fs's.
@@ -82,3 +83,14 @@ lf-walk-room context-walk2: lf-cts-walker
 : lf-constant-term-scope ( index identity depth fuel -- status )
   lf-cts-walker walk-budget 0= if 2drop drop outcome-invalid exit then
   dup lf-cts-depth? if lf-cts-scope else drop 2drop outcome-invalid then ;
+
+\ M: no metavariable (Lean's check_no_metavar, environment.cpp 87-90, on
+\ a declaration's type and value; ADR 0022 D5), the declaration audits'
+\ step before U2 and V1 (kernel/check-declaration.fs,
+\ kernel/inductive-block.fs): a node whose data word names one, term or
+\ level, assigned or not (core/expr-data.fs), is rejected with the node
+\ recorded at site; any other passes (a node without data too: the audits
+\ walk such a root and read each leaf).
+: lf-cts-no-mvar ( node site -- outcome )
+  over lf-term-has-mvar? 0= if 2drop outcome-ok exit then
+  >r 0 r> lf-diag-has-mvars lf-diag-note outcome-rejected ;

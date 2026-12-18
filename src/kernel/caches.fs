@@ -60,8 +60,10 @@
 \ under the scope), ordered by identity, so a success on (t, s) answers
 \ (s, t).
 \
-\ Why each is sound. Kernel terms have no metavariables and free
-\ variables are unique with fixed types (type_checker.h 33-39), so
+\ Why each is sound. Kernel terms have no metavariables (check-declaration.fs's
+\ and inductive-block.fs's step M refuse a declaration that mentions one,
+\ as Lean's check_no_metavar, before any pass of a check reads it; ADR
+\ 0022) and free variables are unique with fixed types (type_checker.h 33-39), so
 \ inference, whnf_core, whnf, unfolding and is_def_eq are functions of
 \ their arguments within one check's environment snapshot and one local
 \ context. Every table is emptied when either changes: when a check
@@ -327,11 +329,13 @@ create lf-cache-values 2 , 2 , 2 , 2 , 2 , 0 , 0 , 1 ,
 \ mixed-compare.fs's lf-expr-equal decides.
 : lf-cs-same? ( t s -- flag ) lf-caches-on? if = else 2drop false then ;
 ' lf-cs-same? is lf-dq-known-same?
-\ The facts' bits as ADR 0016 C1's data word, when the range fits its 20
-\ bits (the tests compare it with lf-term-data@).
+\ The facts' bits as a data word of depth 0 (core/expr-data.fs), when the
+\ range fits its 20 bits (the tests compare it with lf-term-data@).
+: lf-cd-flags ( bits -- flags )
+  dup lf-bits-params lf-data-param-bit * swap lf-bits-fvar lf-data-fvar-bit * or ;
 : lf-cd-word ( bits -- data true | false )
   dup lf-bits-loose dup lf-data-ranges u< 0= if 2drop false exit then
-  over lf-bits-params 0<> rot lf-bits-fvar 0<> lf-data true ;
+  swap lf-cd-flags lf-data true ;
 \ ---------------------------------------------------------------------------
 \ Nodes as keys (by identity) and values (a live node and its identity).
 : lf-node-key ( node -- id 0 true | false ) lf-term-facts if drop 0 true else false then ;

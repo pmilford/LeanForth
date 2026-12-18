@@ -6,7 +6,8 @@
 \ A level record is a /quad: the head holds the tag and, for a parameter,
 \ its name as the payload; quad-a and quad-b the children (succ uses
 \ quad-a; both 0 where unused); quad-data the "has universe parameters"
-\ bit, computed from the children when the level is built, never taken
+\ bit (core/expr-data.fs's lf-data-param-bit, as in an expression's
+\ word), computed from the children when the level is built, never taken
 \ from the input. Number 0 of an input tier is zero (compact.fs makes it
 \ first). Every record is checked when it is built (ADR 0016 C8): children
 \ are levels of the tier, a parameter's name is a name of the tier, unused
@@ -43,7 +44,7 @@ require ./compact-names.fs
 : level-b@ ( l tier -- l' ) level-record quad-b u32@ ;
 : level-name@ ( l tier -- name ) level-record quad-head u32@ head-payload ;
 : level-data@ ( l tier -- d ) level-record quad-data u32@ ;
-: level-params? ( l tier -- flag ) level-data@ data-params-bit and 0<> ;
+: level-params? ( l tier -- flag ) level-data@ lf-data-params? ;
 \ Whether l is a level of the tier (or of the input tier under it).
 : level-valid? ( l tier -- flag ) tier-levels cons-in? ;
 
@@ -84,7 +85,7 @@ require ./compact-names.fs
 \ which sits tier-levels after the tier's start.
 : levels>tier ( levels -- tier ) 0 tier-levels - ;
 : check-param ( levels -- under? valid? )
-  data-params-bit over cand-data! dup cand-payload over levels>tier tier-names
+  lf-data-param-bit over cand-data! dup cand-payload over levels>tier tier-names
   2dup cons-in? >r cons-under? swap cand-ab-zero? r> and ;
 : level-bad ( levels -- under? valid? ) drop false false ;
 

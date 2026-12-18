@@ -175,25 +175,27 @@ lf-term-count @ 1- lf-term-count !
 T{ 0 lf-term-bvar lf-term-count @ -> 1 true 2 }T
 lf-term-reset
 
-\ The data word of lf-term-data@ is ADR 0016 C1's: the range in bits
-\ 0-19, the parameter bit 20, the free-variable bit 21, the depth in
-\ bits 22-31; it is kept in each record, computed when the node is made
-\ (compact-store plan step S3). Here, without core/constant-term-
-\ boundary.fs, only bound variables and the nodes over them have data;
-\ a concrete Sort has none, and nor has any node above it.
-T{ 5 true false lf-data  5 false true lf-data -> 1 20 lshift 5 +  1 21 lshift 5 + }T
-T{ 1 20 lshift 2 - true true lf-data dup lf-data-loose over lf-data-params? rot lf-data-fvar?
+\ The data word of lf-term-data@ is Lean's Expr.Data in core/expr-data.fs's
+\ layout (ADR 0022): the depth in bits 0-7, the free-variable bit 8, the
+\ metavariable bits 9 and 10, the parameter bit 11, the range in bits
+\ 12-31; it is kept in each record, computed when the node is made
+\ (compact-store plan step S3; tests/core/expr-data.fs tests the
+\ builders). Here, without core/constant-term-boundary.fs, only bound
+\ variables and the nodes over them have data; a concrete Sort has none
+\ (Lean has no such node), and nor has any node above it.
+T{ 5 lf-data-param-bit lf-data  5 lf-data-fvar-bit lf-data -> 5 12 lshift $800 +  5 12 lshift $100 + }T
+T{ 1 20 lshift 2 - lf-data-flags lf-data dup lf-data-loose over lf-data-params? rot lf-data-fvar?
    -> 1 20 lshift 2 - true true }T
 T{ 0 lf-term-sort drop lf-term-data@ -> false }T
-T{ 3 lf-term-bvar drop lf-term-data@ -> 4 true }T
-T{ 0 lf-term-bvar 2drop  1 1 lf-term-app 2drop  3 lf-term-data@ -> 1 22 lshift 4 or true }T
-T{ 2 1 lf-term-lam 2drop  4 lf-term-data@ -> 1 22 lshift 3 or true }T
-T{ 3 2 lf-term-app 2drop  5 lf-term-data@ -> 2 22 lshift 4 or true }T
+T{ 3 lf-term-bvar drop lf-term-data@ -> 4 12 lshift true }T
+T{ 0 lf-term-bvar 2drop  1 1 lf-term-app 2drop  3 lf-term-data@ -> 4 12 lshift 1 or true }T
+T{ 2 1 lf-term-lam 2drop  4 lf-term-data@ -> 3 12 lshift 1 or true }T
+T{ 3 2 lf-term-app 2drop  5 lf-term-data@ -> 4 12 lshift 2 or true }T
 T{ 0 1 lf-term-pi 2drop  6 lf-term-data@ -> false }T
 \ The largest range is no data (Lean stops at 2^20; terms.fs), and an
 \ index that is not allocated has none.
 T{ 1 20 lshift 2 - lf-term-bvar drop lf-term-data@ -> false }T
-T{ 1 20 lshift 3 - lf-term-bvar drop lf-term-data@ -> 1 20 lshift 2 - true }T
+T{ 1 20 lshift 3 - lf-term-bvar drop lf-term-data@ -> 1 20 lshift 2 - 12 lshift true }T
 T{ 99 lf-term-data@ -1 lf-term-data@ -> false false }T
 \ lf-term-no-params?: data without the parameter bit (node 1, a bound
 \ variable); none for a node without data (0, a Sort; 6, a Pi over it) or

@@ -116,7 +116,7 @@ end-structure
 \ child: Lean's instantiateLevelParams goes through mdata), unless its
 \ data word shows no parameter.
 : lp-refuse ( outcome -- ) lp-state lp-dw dw-refuse ;
-: lp-fixed? ( node -- flag ) lf-term-no-params? ;
+: lp-fixed? ( node -- flag ) lf-meta-data@ if lf-data-params? 0= else false then ;
 : lp-pending ( node walk -- child true | false )
   over lp-fixed? if 2drop false else dw-want-inner then ;
 

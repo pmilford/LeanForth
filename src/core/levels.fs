@@ -159,23 +159,34 @@ create lf-level-hooks /htab-hooks allot
 : lf-level-room? ( -- flag )
   lf-level-steady? if true exit then
   lf-levels store-ready ok? if lf-level-covered lf-level-columns columns-ready else false then ;
-\ Whether a universe parameter occurs in a level (Lean's has_param_univ),
-\ kept per level in a column when the level is made, from its children's
-\ (compact-store plan step S3: the term store's data words read it,
-\ core/terms.fs). A record changed in place later (only tests do that)
-\ keeps the flag it was made with; a child that is not allocated (a raw
-\ caller's) counts as none.
+\ What occurs in a level, kept per level in a column when the level is
+\ made, from its children's, as the bits of a term's data word
+\ (core/expr-data.fs, Lean's Level.hasParam and Level.hasMVar,
+\ Lean/Level.lean 120-124): lf-data-param-bit when a universe parameter
+\ occurs, lf-data-level-mvar-bit when a level metavariable does,
+\ assigned or not (core/mvar-leaves.fs makes those leaves; their tag is
+\ here, so that this column knows it). A level metavariable is no
+\ parameter. A Sort's and a constant's data words take these bits
+\ (constant-term-boundary.fs). A record changed in place later (only
+\ tests do that) keeps the bits it was made with; a child that is not
+\ allocated (a raw caller's) counts as none.
+5 constant lf-level-tag-mvar
 /slab context-record: lf-level-param-flags
 1 cells ' lf-level-param-flags lf-level-columns column-add
-: lf-level-params? ( level -- flag ) lf-level-param-flags column-at @ 0<> ;
-: lf-level-child-params? ( child -- flag )
-  dup lf-level-valid? if lf-level-params? else drop false then ;
-: lf-level-params-of ( tag first second -- flag )
-  rot case lf-level-tag-param of 2drop true endof
-    lf-level-tag-succ of drop lf-level-child-params? endof
-    lf-level-tag-max of lf-level-child-params? swap lf-level-child-params? or endof
-    lf-level-tag-imax of lf-level-child-params? swap lf-level-child-params? or endof
-    >r 2drop false r> endcase ;
+\ A level's bits, unchecked: level is allocated.
+: lf-level-bits ( level -- bits ) lf-level-param-flags column-at @ ;
+: lf-level-params? ( level -- flag ) lf-level-bits lf-data-params? ;
+: lf-level-child-bits ( child -- bits )
+  dup lf-level-valid? if lf-level-bits else drop 0 then ;
+: lf-level-pair-bits ( first second -- bits )
+  lf-level-child-bits swap lf-level-child-bits or ;
+: lf-level-params-of ( tag first second -- bits )
+  rot case lf-level-tag-param of 2drop lf-data-param-bit endof
+    lf-level-tag-mvar of 2drop lf-data-level-mvar-bit endof
+    lf-level-tag-succ of drop lf-level-child-bits endof
+    lf-level-tag-max of lf-level-pair-bits endof
+    lf-level-tag-imax of lf-level-pair-bits endof
+    >r 2drop 0 r> endcase ;
 \ A new level is charged to a check's memory limit here, where it is made,
 \ never one found shared (review rvRS F4).
 : lf-level-new ( tag first second -- index true | false )

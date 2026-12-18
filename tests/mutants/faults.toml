@@ -18,7 +18,7 @@
 [[fault]]
 id = "cd-skip-audit"
 file = "src/kernel/check-declaration.fs"
-old = '''  lf-check-u1 ['] lf-check-u2 ok-and ['] lf-check-v1 ok-and ;'''
+old = '''  lf-check-u1 ['] lf-check-m ok-and ['] lf-check-u2 ok-and ['] lf-check-v1 ok-and ;'''
 new = '''  outcome-ok ;'''
 test = "$GFORTH tests/core/check-declaration.fs"
 reason = "CD: step 1 (the audit) skipped; axioms, let and loose variables reach inference"
@@ -27,8 +27,8 @@ quick = true
 [[fault]]
 id = "cd-skip-kind-audit"
 file = "src/kernel/check-declaration.fs"
-old = '''  lf-check-u1 ['] lf-check-u2 ok-and'''
-new = '''  outcome-ok ['] lf-check-u2 ok-and'''
+old = '''  lf-check-u1 ['] lf-check-m ok-and'''
+new = '''  outcome-ok ['] lf-check-m ok-and'''
 test = "$GFORTH tests/core/check-declaration.fs"
 reason = "CD: U1 skipped; an axiom, opaque or unsafe declaration is checked as if in scope"
 
@@ -4111,8 +4111,8 @@ reason = "numbers past the limit read as room left, so a set commits beyond its 
 [[fault]]
 id = "bvar-index-wraps"
 file = "src/core/compact-exprs.fs"
-old = ''': bvar-fits? ( index -- flag ) range-max u< ;'''
-new = ''': bvar-fits? ( index -- flag ) 1+ range-max u> 0= ;'''
+old = ''': bvar-fits? ( index -- flag ) lf-data-ranges 1- u< ;'''
+new = ''': bvar-fits? ( index -- flag ) 1+ lf-data-ranges 1- u> 0= ;'''
 test = "$GFORTH tests/core/compact.fs"
 reason = "the index is compared after 1+, which wraps 2^32 - 1 to a range of 0 on a 32-bit host"
 
@@ -4534,11 +4534,11 @@ quick = true
 
 [[fault]]
 id = "let-data-counts-lambda"
-file = "src/core/terms.fs"
-old = '''  lf-let-lam-data false lf-data-pair ;'''
-new = '''  false lf-data-pair ;'''
-test = "$GFORTH tests/core/check-declaration-ndjson.fs"
-reason = "M1: a store let's depth counts its lambda, so == meets it apart from the equal input let"
+file = "src/core/expr-data.fs"
+old = ''': lf-data-let ( value lam -- data ) lf-data-shallower false lf-data-pair ;'''
+new = ''': lf-data-let ( value lam -- data ) false lf-data-pair ;'''
+test = "$GFORTH tests/core/expr-data.fs"
+reason = "M1: a let's depth counts its lambda, one more than Lean's letE (both stores share the builder since ADR 0022, so the sweep and the unit tests catch it, not == between them)"
 quick = true
 
 [[fault]]
@@ -7879,9 +7879,8 @@ reason = "EX: every walk takes run 1, so a node a check passed before is skipped
 [[fault]]
 id = "ex-marks-u2-unmarked"
 file = "src/kernel/check-declaration.fs"
-old = '''  lf-check-walker lf-walk-marking
-'''
-new = ''
+old = '''  lf-check-walker lf-walk-marking lf-check-walker walk-run lf-check-walked ;'''
+new = '''  lf-check-walker walk-run lf-check-walked ;'''
 test = "$GFORTH tests/core/check-declaration.fs"
 reason = "EX: U2 runs on run 0, which every unwritten unit holds: each node is skipped and no unsupported form is found"
 
@@ -8155,11 +8154,11 @@ reason = "S2: a loose range of 20 bits or more is cut to 20 bits in the data wor
 
 [[fault]]
 id = "s2-data-bits-swapped"
-file = "src/core/terms.fs"
-old = '''  lf-data-ranges 2* and swap lf-data-ranges and or or ;'''
-new = '''  lf-data-ranges and swap lf-data-ranges 2* and or or ;'''
-test = "$GFORTH tests/core/terms.fs"
-reason = "S2: the parameter and free-variable bits of the data word are swapped (not ADR 0016 C1's layout)"
+file = "src/core/expr-data.fs"
+old = ''': lf-data-fvar? ( data -- flag ) lf-data-fvar-bit and 0<> ;'''
+new = ''': lf-data-fvar? ( data -- flag ) lf-data-param-bit and 0<> ;'''
+test = "$GFORTH tests/core/expr-data.fs"
+reason = "S2: the free-variable bit of the data word read as the parameter bit (not ADR 0022's layout)"
 
 # Review rvPSE M1 (agent FX7): the level passes check and push a shared node's
 # children only the first time a walk reaches it.
@@ -8243,9 +8242,9 @@ reason = "S3: an equal node is given back by a store that refuses allocations (b
 
 [[fault]]
 id = "s3-data-binder-range"
-file = "src/core/terms.fs"
-old = '''  >r lf-data-loose swap lf-data-loose swap r> if 1- 0 max then max ;'''
-new = '''  >r lf-data-loose swap lf-data-loose swap r> drop max ;'''
+file = "src/core/expr-data.fs"
+old = '''  r> if lf-data-lower then lf-data-merge lf-data-deeper ;'''
+new = '''  r> drop lf-data-merge lf-data-deeper ;'''
 test = "$GFORTH tests/core/terms.fs"
 reason = "S3: a binder's data word keeps its body's range (a wrong, stale range)"
 
@@ -8376,8 +8375,8 @@ reason = "S6C: V1 from the data word passes a variable one binder out of scope"
 [[fault]]
 id = "s6c-u2-word-without-data"
 file = "src/kernel/check-declaration.fs"
-old = ''': lf-check-forms-word? ( root -- flag ) lf-term-data@ dup if nip then ;'''
-new = ''': lf-check-forms-word? ( root -- flag ) drop true ;'''
+old = ''': lf-check-data? ( root -- flag ) lf-term-data@ dup if nip then ;'''
+new = ''': lf-check-data? ( root -- flag ) drop true ;'''
 test = "$GFORTH tests/core/check-declaration.fs"
 reason = "S6C: U2 passes a root without a data word, so an unsupported form is reported as another failure"
 

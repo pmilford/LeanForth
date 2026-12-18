@@ -43,6 +43,7 @@ require ../lib/u32.fs
 require ../lib/slab.fs
 require ../lib/htab.fs
 require ../lib/cons.fs
+require ./expr-data.fs
 
 \ The 16-byte record.
 begin-structure /quad
@@ -65,9 +66,6 @@ end-structure
 \ A head is at most 32 bits; a larger one has a payload beyond 27 bits.
 : head-fits? ( head -- flag ) u32-mask u> 0= ;
 
-\ The "has universe parameters" bit of a level's and an expression's
-\ data field (Lean's hasLevelParam, ADR 0016 C1).
-1 20 lshift constant data-params-bit
 
 \ The candidate record of a family, at its set's free end, and its fields.
 : cand-head ( cons -- u ) cons-top quad-head u32@ ;

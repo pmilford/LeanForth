@@ -133,12 +133,20 @@ require ../core/let-terms.fs
   loop 2drop outcome-ok ;
 : ms-full ( outcome -- outcome' ) outcome-full = if outcome-full else outcome-ok then ;
 : lf-meta-named ( new old -- new outcome ) over swap lf-pres-binder-copy ms-full ;
+\ The data word of a term that holds no term metavariable, or false
+\ (also for a term without data): the word as the readers below and
+\ instantiate.fs's and level-params.fs's read it while a metavariable
+\ left every node above it without data (before ADR 0022), so that their
+\ answers stay as they were; hasmvar slice A2 gives them Lean's readers.
+: lf-meta-data@ ( term -- data true | false )
+  lf-term-data@ 0= if false exit then dup lf-data-expr-mvar? if drop false else true then ;
+\ Whether a term holds no term metavariable (a binary node by its word).
 : lf-meta-mvar-free? ( term -- flag )
-  dup lf-term-binary? if lf-term-data@ dup if nip then exit then
+  dup lf-term-binary? if lf-term-expr-mvar-free? exit then
   lf-term-tag@ lf-tag-mvar <> ;
-: lf-meta-fvar-free? ( term -- flag ) lf-term-data@ if lf-data-fvar? 0= else false then ;
+: lf-meta-fvar-free? ( term -- flag ) lf-meta-data@ if lf-data-fvar? 0= else false then ;
 : lf-meta-has-fvar? ( term -- flag )
-  dup lf-term-binary? if lf-term-data@ if lf-data-fvar? else false then exit then
+  dup lf-term-binary? if lf-meta-data@ if lf-data-fvar? else false then exit then
   lf-term-tag@ lf-tag-fvar = ;
 : lf-meta-tag? ( term tag -- flag ) swap lf-term-tag@ = ;
 : lf-meta-under ( e tag -- e' true | e false )

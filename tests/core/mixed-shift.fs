@@ -71,7 +71,7 @@ T{ lf-term-count @ -> 11 }T
 \ first child is visited. That binder check is independent of fuel (ADR
 \ 0008): when the root's visit takes the last unit the lambda is still
 \ full, with no fuel left.
-T{ lf-data-unknown lf-term-bvar -> 11 true }T
+T{ lf-data-ranges 1- lf-term-bvar -> 11 true }T
 T{ 1 11 lf-term-lam -> 12 true }T
 T{ 12 dup lf-term-data@ -> 12 false }T
 T{ 12 term-serial lf-mshift-max 1 100 lf-mixed-shift lf-mshift-fuel @ ->

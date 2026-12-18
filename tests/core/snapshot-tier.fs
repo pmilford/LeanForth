@@ -231,7 +231,11 @@ T{ fresh-img a-def 8 0 peek staged-marked-bit or a-def 8 0 poke 8 forged attempt
 T{ fresh-img 7 0 0 peek 1+ 7 0 0 poke 0 forged attempted -> outcome-invalid true }T
 T{ fresh-img 2 0 0 peek 1+ 2 0 0 poke 0 forged attempted -> outcome-invalid true }T
 T{ fresh-img 2 0 0 peek 1- 2 0 0 poke 0 forged attempted -> outcome-invalid true }T
-T{ fresh-img 2 0 0 0 poke 0 forged attempted -> outcome-unsupported true }T
+\ Another format version, unsupported: 1, whose data words were laid out
+\ before ADR 0022 (never read as this format's), and 3.
+T{ fresh-img 0 0 0 peek -> 2 }T
+T{ fresh-img 1 0 0 0 poke 0 forged attempted -> outcome-unsupported true }T
+T{ fresh-img 3 0 0 0 poke 0 forged attempted -> outcome-unsupported true }T
 \ A tier of the pinned versions holds no metadata: its five texts all 0,
 \ the last too (review reuse-out-2 rc3 L3; information fields 10-14).
 T{ fresh-img 1 14 0 0 poke 0 forged attempted -> outcome-invalid true }T
