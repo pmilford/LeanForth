@@ -62,7 +62,8 @@ require ./forms.fs
 \ ---- A theorem: converted whole into cv-out and given to the sink.
 : cv-start ( -- )
   0 cv-out slab-cut 0 cv-locals slab-cut 0 cv-argv slab-cut 0 cv-univs slab-cut
-  0 cv-names-back 0 cv cv-indent ! 0 cv cv-from ! 0 lf-pf-column ! false cv cv-stating ! ;
+  0 cv-names-back 0 cv cv-indent ! 0 cv cv-from ! 0 lf-pf-column ! false cv cv-stating !
+  0 cv cv-set-why ! ;
 : cv-setup ( decl -- decl ns-addr ns-u ) \ cv-ns set; the namespace of the lines around
   dup cv-decl-ident dup cv-full-name cv-full! dup cv-body-ns cv cv-ns 2! cv-around ;
 : cv-ns-line ( ns-addr ns-u word -- ) \ namespace N or end N, for a namespace
@@ -72,13 +73,16 @@ require ./forms.fs
   2dup c" namespace" cv-ns-line 2>r cv-declaration 2r> c" end" cv-ns-line ;
 : cv-sunk ( c-addr u -- ) cv cv-sink @ execute ;
 \ A theorem in a scope that sets an attribute for itself (Lean's
-\ attribute [local instance] .., attribute [-simp] .., local instance:
-\ what it elaborates with changes, and no LeanForth word sets one) or
-\ after an open Lean refuses stops, for the reason syntax/module.fs gives.
-: cv-scope-plain ( decl -- decl ) parse-scope-why ?dup if over swap cv-stop then ;
+\ attribute [local instance] .., local instance: what it elaborates with
+\ changes, and no LeanForth word sets one) or after an open Lean refuses
+\ stops, for the reason syntax/module.fs gives; where only the simp set
+\ changes (attribute [local simp] .., [-simp]), at a step that reads it.
+: cv-scope-plain ( decl -- decl )
+  parse-scope-why dup parse-simp-why = if cv cv-set-why ! exit then
+  ?dup if over swap cv-stop then ;
 : cv-convert ( in decl -- ) \ in: the X of an `X in` before it that changes it, or 0
-  swap ?dup if c" a command before in" cv-stop then cv-scope-plain
-  cv-start cv-setup cv-in-namespace cv-line cv-out slab-data cv-sunk 1 cv cv-done +! ;
+  swap ?dup if c" a command before in" cv-stop then cv-start cv-scope-plain
+  cv-setup cv-in-namespace cv-line cv-out slab-data cv-sunk 1 cv cv-done +! ;
 : cv-instance ( in decl -- ) \ no LeanForth word declares one
   nip c" an instance declaration" cv-stop ;
 

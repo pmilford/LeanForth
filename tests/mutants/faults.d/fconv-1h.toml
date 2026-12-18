@@ -1,0 +1,77 @@
+# Planted faults of converter batch 1h (.claude/work/briefs/fconv-1h.md):
+# a scope's simp attribute stopping only the steps that read the simp set
+# (src/syntax/module.fs, src/convert/convert.fs, src/convert/command.fs).
+# Read with faults.toml as one list (scripts/mutants.py); each must be
+# caught by the test it names.
+
+[[fault]]
+id = "fconv1h-simp-attr-full"
+file = "src/syntax/module.fs"
+old = '''  1 stx-arg md-set-attrs md-among? ;'''
+new = '''  1 stx-arg md-set-attrs md-among? drop false ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1h item 1: a local simp attribute stops every theorem in its scope, not only its readers"
+
+[[fault]]
+id = "fconv1h-other-attr-narrowed"
+file = "src/syntax/module.fs"
+old = '''  drop dup md-scoped-attr? if md-of-set? 0= else drop false then unsupported-if ;'''
+new = '''  drop dup md-scoped-attr? if md-of-set? 0= drop false else drop false then unsupported-if ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1h item 1: a local instance or irreducible attribute stops only the simp set's readers"
+
+[[fault]]
+id = "fconv1h-erased-any"
+file = "src/syntax/module.fs"
+old = '''  dup md-erase? if 1 stx-arg md-name s" simp" compare 0= exit then'''
+new = '''  dup md-erase? if drop true exit then'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1h item 1: attribute [-instance] is taken for an erased simp attribute"
+
+[[fault]]
+id = "fconv1h-unscoped-attr"
+file = "src/syntax/module.fs"
+old = '''  dup s" Lean.Parser.Term.attrInstance" md-kind? if 0 stx-arg md-kind-local? exit then'''
+new = '''  dup s" Lean.Parser.Term.attrInstance" md-kind? if drop true exit then'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1h item 1: a global attribute (attribute [simp] a) is taken for one the scope sets for itself"
+
+[[fault]]
+id = "fconv1h-full-kept-under-simp"
+file = "src/syntax/module.fs"
+old = '''  dup ['] md-other-node md-found? if drop md-local-why md-scope-stop exit then'''
+new = '''  dup ['] md-set-node md-found? if drop parse-simp-why md-scope-stop exit then'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1h item 1: attribute [local simp, local instance] keeps only the simp reason"
+
+[[fault]]
+id = "fconv1h-reader-ignored"
+file = "src/convert/convert.fs"
+old = '''  [char] % cv-marked? if cv-reads-op true exit then'''
+new = '''  [char] % cv-marked? if 2drop true exit then'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1h item 1: a simp step in a scope with a local simp attribute converts (Lean's term differs)"
+
+[[fault]]
+id = "fconv1h-only-reads"
+file = "src/convert/convert.fs"
+old = ''': cv-names-only? ( stx n -- flag ) dup 0< if 2drop false else stx-get cv-absent? 0= then ;'''
+new = ''': cv-names-only? ( stx n -- flag ) dup 0< if 2drop false else 2drop false then ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1h item 1: simp only, which reads no simp set, stops"
+
+[[fault]]
+id = "fconv1h-always-skipped"
+file = "src/convert/convert.fs"
+old = ''': cv-names-only? ( stx n -- flag ) dup 0< if 2drop false else stx-get cv-absent? 0= then ;'''
+new = ''': cv-names-only? ( stx n -- flag ) dup 0< if 2drop true else stx-get cv-absent? 0= then ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1h item 1: cases, induction, obtain, rintro, contradiction and trivial (%-) read no simp set"
+
+[[fault]]
+id = "fconv1h-reason-not-reset"
+file = "src/convert/command.fs"
+old = '''  0 cv cv-set-why ! ;'''
+new = ''';'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1h item 1: the simp reason of one theorem's scope outlives it into the next text"

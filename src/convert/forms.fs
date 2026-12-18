@@ -298,7 +298,16 @@ head: «term_×_» Prod
 \ A theorem's modifiers: those convert/command.fs reads (doc comment,
 \ attributes, visibility, protected) and those it refuses.
 form: Lean.Parser.Command.declModifiers 0- 1- 2- 3- 4? 5? 6?
-\ Tactics.
+\ Tactics. %N marks a step that reads Lean's simp set, which a scope's
+\ local or erased simp attribute changes (syntax/module.fs's
+\ parse-simp-why): mkSimpContext's (simp, simp_all, dsimp; Elab/Tactic/
+\ Simp.lean:555), but with only, child 3 (Simp.lean:564-568 take no set
+\ then); trivial, whose macro tries simp and contradiction (Init/
+\ Tactics.lean:1197, 1536); and those that reach Cases.unifyEqs?, whose
+\ acyclic runs simp with the whole set (Meta/Tactic/Cases.lean:236,
+\ Acyclic.lean:47): cases, induction, rcases's obtain and rintro,
+\ contradiction. A row for another such step (simpa, split, a term's
+\ match) gets its %N too.
 form: Lean.Parser.Tactic.tacticSeq 0
 form: Lean.Parser.Tactic.tacticSeq1Indented @tactics
 form: Lean.cdot 0- { 1> }
@@ -309,10 +318,10 @@ form: Lean.Parser.Tactic.refine 1! by-refine
 form: Lean.Parser.Tactic.intro @intro
 form: Lean.Parser.Tactic.intros 1? by-intros
 form: Lean.Parser.Tactic.tacticHave__ @have
-form-open: Lean.Parser.Tactic.induction 2? 1/0/0? 1/0/1 4~by-induction 4=by-induction-with
-  texts+ 3=generalizing[ 3/1# 3=] 4
+form-open: Lean.Parser.Tactic.induction %- 2? 1/0/0? 1/0/1
+  texts+ 4~by-induction 4=by-induction-with 3=generalizing[ 3/1# 3=] 4
   texts-end
-form: Lean.Parser.Tactic.cases 2? 1/0/0? 1/0/1! 3~by-cases 3=by-cases-with 3
+form: Lean.Parser.Tactic.cases %- 2? 1/0/0? 1/0/1! 3~by-cases 3=by-cases-with 3
 form: Lean.Parser.Tactic.inductionAlts 1? @alts
 form: Lean.Parser.Tactic.generalize 1/0 2
 form: Lean.Parser.Tactic.generalizeArg @generalize-arg
@@ -321,9 +330,9 @@ form: Lean.Parser.Tactic.left 1? by-left
 form: Lean.Parser.Tactic.right 1? by-right
 form: Lean.Parser.Tactic.tacticRfl by-rfl
 form: Lean.Parser.Tactic.assumption by-assumption
-form: Lean.Parser.Tactic.contradiction by-contradiction
+form: Lean.Parser.Tactic.contradiction %- by-contradiction
 form: Lean.Parser.Tactic.tacticExfalso by-exfalso
-form: Lean.Parser.Tactic.tacticTrivial by-trivial
+form: Lean.Parser.Tactic.tacticTrivial %- by-trivial
 form: Lean.Parser.Tactic.skip by-skip
 form: Lean.Parser.Tactic.done by-done
 \ omega (Init/Tactics.lean:1572, "omega" optConfig): a configuration stops.
@@ -341,16 +350,16 @@ form: Lean.Parser.Tactic.rwRule 1! 0=<-
 form: Lean.Parser.Tactic.location 1
 form: Lean.Parser.Tactic.locationHyp at[ 0# 1? ]
 form: Lean.Parser.Tactic.locationWildcard at[ * ]
-form: Lean.Parser.Tactic.simp 1? 2? @simp 5
-form: Lean.Parser.Tactic.simpAll 1? 2? @simp-all
+form: Lean.Parser.Tactic.simp %3 1? 2? @simp 5
+form: Lean.Parser.Tactic.simpAll %3 1? 2? @simp-all
 form: Lean.Parser.Tactic.simpLemma 0? 2! 1=<-
 form: Lean.Parser.Tactic.simpStar '*
 form: Lean.Parser.Tactic.«tactic_<;>_» 0 <;> 2
 form: «tacticBy_cases_:_» @by-cases
 form: Lean.Parser.Tactic.unfold by-unfold[ @ticked ] 2
-form: Lean.Parser.Tactic.dsimp 1? 2? 3? 4? by-dsimp 5
-form: Lean.Parser.Tactic.obtain 3/1/0! by-obtain[ 1 ] 2?
-form: Lean.Parser.Tactic.rintro by-rintro[ 1 ] 2?
+form: Lean.Parser.Tactic.dsimp %3 1? 2? 3? 4? by-dsimp 5
+form: Lean.Parser.Tactic.obtain %- 3/1/0! by-obtain[ 1 ] 2?
+form: Lean.Parser.Tactic.rintro %- by-rintro[ 1 ] 2?
 form: Lean.Parser.Tactic.rintroPat.one 0
 form: Lean.Parser.Tactic.rcasesPatMed 0/0
 form: Lean.Parser.Tactic.rcasesPatLo 0 1?

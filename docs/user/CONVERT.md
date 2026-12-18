@@ -179,7 +179,20 @@ The commands are read as Lean elaborates them (`src/convert/command.fs`):
   Init/Grind/Ring/Basic.lean:151's `attribute [local instance]
   Semiring.natCast Ring.intCast` (inside `namespace Lean.Grind`) gives `(x :
   α)` the coercion of a `Semiring α`, which `check` without it does not find
-  (batch 1f's R).
+  (batch 1f's R). Since batch 1h a simp or grind attribute set so (`attribute
+  [local simp] a`, `attribute [-simp] a`, `@[local simp]`, `@[scoped simp]`,
+  `@[local grind =]`) stops only a step that reads Lean's simp set ("a simp
+  attribute set for the scope alone (attribute [local simp] ..)", at that
+  step): `simp`, `simp_all` and `dsimp` without `only` (Lean's
+  mkSimpContext takes no set with `only`, Elab/Tactic/Simp.lean:564-568),
+  `trivial` (its macro tries `simp` and `contradiction`), and the steps that
+  reach Lean's `Cases.unifyEqs?`, whose acyclicity check runs `simp` with the
+  whole set (Meta/Tactic/Cases.lean:236, Acyclic.lean:47): `cases`,
+  `induction`, `obtain`, `rintro`, `contradiction`. The rows mark them `%3`
+  (unless child 3, `only`, is there) or `%-` (`src/convert/forms.fs`). `rfl`,
+  `rw`, `exact`, `omega`, `unfold` and the others read no such set. Any other
+  attribute set so, an instance or a transparency (`[local irreducible]`)
+  above all, still stops every theorem in the scope, and replaces a simp one.
 - `set_option linter.X v in` and `set_option doc.verso v in` before a theorem
   are dropped: they change only linting and documentation, not the term. Any
   other `X in` (`attribute [local simp] .. in`, `open .. in`, `variable .. in`,

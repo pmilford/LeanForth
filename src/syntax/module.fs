@@ -18,10 +18,12 @@
 \ n ), the names `variable` binders bind in scope (Lean's varDecls; an
 \ instance binder's not), parse-scope-why ( -- why | 0 ), why no theorem
 \ in scope converts, a counted string: a command in scope sets an
-\ attribute for the scope alone (`attribute [local simp] a`, `attribute
-\ [-simp] a`, `local instance`, `@[scoped simp] theorem`: Lean's attrKind
-\ local or scoped and eraseAttr, scoped entries that the scope's end
-\ drops), or an open in scope failed (Lean's unknown or ambiguous
+\ attribute for the scope alone (`local instance`, `attribute
+\ [local irreducible] a`: Lean's attrKind local or scoped and eraseAttr,
+\ scoped entries that the scope's end drops; parse-simp-why ( -- why ),
+\ for a simp or grind one, `attribute [local simp] a`, `attribute [-simp]
+\ a`, `@[scoped simp] theorem`, stops only the steps that read the simp
+\ set), or an open in scope failed (Lean's unknown or ambiguous
 \ namespace, an error: Lean rejects the file), parse-opens ( -- addr n ),
 \ the opens in scope as n pairs (two cells each), and parse-opens-each (
 \ i*x xt -- i*x ), xt ( i*x a-addr -- i*x ) on each, during the call: per open declaration
@@ -223,8 +225,12 @@ end-structure
   0 md-found slab-cut md md-spaces-xt @
   if dup md-name md-quoted? 0= if md-name md-resolve exit then then md-written ;
 : md-fail ( -- ) true md md-open-failed ! ;
-: md-scope-stop ( why -- ) \ the first reason in scope stays
-  md md-scope-why @ if drop else md md-scope-why ! then ;
+\ The first reason in scope stays, but one for every theorem replaces
+\ parse-simp-why (a local simp attribute, below), which stops fewer.
+: parse-simp-why ( -- why )
+  c" a simp attribute set for the scope alone (attribute [local simp] ..)" ;
+: md-scope-stop ( why -- )
+  md md-scope-why @ dup 0= swap parse-simp-why = or if md md-scope-why ! else drop then ;
 : md-unique? ( ident -- flag ) \ one namespace (md-found's first); else the open fails
   md-spaces-of 1 = dup 0= if md-fail then ;
 : md-plain-open ( c-addr u -- ) md-plain 1 md-keep 2dup md-keep md-activate ;
@@ -310,21 +316,42 @@ texts-end constant md-var-binders
   dup md-var-binders md-among? if 1 stx-arg ['] md-var+ md-args-each else drop then ;
 : md-variable ( cmd -- ) 1 stx-arg ['] md-var-group md-args-each ;
 : md-variable-kind ( -- kind ) s" Lean.Parser.Command.variable" md-kind-of ;
-\ An attribute set for the scope alone: an `attribute` command's, a
-\ declaration's modifiers' and an instance's own attrKind (`local
-\ instance`), each a local, a scoped or an erased one.
-texts-begin texts+ Lean.Parser.Term.local Lean.Parser.Term.scoped
-texts+ Lean.Parser.Command.eraseAttr
-texts-end constant md-local-kinds
-: md-local-node ( stx depth -- outcome )
-  drop md-local-kinds md-among? unsupported-if ;
-: md-local+ ( stx -- ) ['] md-local-node md-found?
-  if c" an attribute set for the scope alone (attribute [local ..])" md-scope-stop then ;
+\ An attribute set for the scope alone: an `attribute` command's or a
+\ declaration's modifiers' attribute of attrKind local or scoped, or an
+\ erased one (eraseAttr), and an instance's own attrKind (`local
+\ instance`). Lean's simp set (simpExtension) is read only by
+\ mkSimpContext's tactics (simp, simp_all, dsimp, simpa; Elab/Tactic/
+\ Simp.lean:555) and by MVarId.acyclic, which Cases.unifyEqs? calls
+\ (Meta/Tactic/Cases.lean:236: cases, induction, rcases, contradiction,
+\ split, match), and a grind attribute only by grind: such an attribute
+\ stops only a step convert/forms.fs's reads: rows name (parse-simp-why);
+\ any other, an instance or a transparency above all, every theorem in
+\ its scope.
+texts-begin texts+ Lean.Parser.Attr.simp Lean.Parser.Attr.grind
+texts-end constant md-set-attrs   \ the attributes only those steps read
+: md-erase? ( stx -- flag ) s" Lean.Parser.Command.eraseAttr" md-kind? ;
+: md-kind-local? ( kind -- flag ) stx-head 0< 0= ; \ an attrKind: local or scoped
+: md-scoped-attr? ( stx -- flag ) \ an attribute instance set for the scope, an erasure
+  dup md-erase? if drop true exit then
+  dup s" Lean.Parser.Term.attrInstance" md-kind? if 0 stx-arg md-kind-local? exit then
+  drop false ;
+: md-of-set? ( attr -- flag ) \ of the simp set (an erased simp) or of grind's
+  dup md-erase? if 1 stx-arg md-name s" simp" compare 0= exit then
+  1 stx-arg md-set-attrs md-among? ;
+: md-set-node ( stx depth -- outcome )
+  drop dup md-scoped-attr? if md-of-set? else drop false then unsupported-if ;
+: md-other-node ( stx depth -- outcome )
+  drop dup md-scoped-attr? if md-of-set? 0= else drop false then unsupported-if ;
+: md-local-why ( -- why )
+  c" an attribute set for the scope alone (attribute [local ..])" ;
+: md-local+ ( stx -- )
+  dup ['] md-other-node md-found? if drop md-local-why md-scope-stop exit then
+  ['] md-set-node md-found? if parse-simp-why md-scope-stop then ;
 : md-attribute-kind ( -- kind ) s" Lean.Parser.Command.attribute" md-kind-of ;
 : md-instance? ( stx -- flag ) s" Lean.Parser.Command.instance" md-kind? ;
 : md-declaration ( cmd -- ) \ its modifiers, an instance's attrKind
-  dup 0 stx-arg md-local+ 1 stx-arg dup md-instance? if 0 stx-arg md-local+ else drop
-  then ;
+  dup 0 stx-arg md-local+ 1 stx-arg dup md-instance? 0= if drop exit then
+  0 stx-arg md-kind-local? if md-local-why md-scope-stop then ;
 create md-scopers  ' sk-open , ' md-open , ' sk-namespace , ' md-namespace ,
   ' sk-section , ' md-section , ' sk-end , ' md-end ,
   ' md-universe-kind , ' md-universe , ' md-variable-kind , ' md-variable ,

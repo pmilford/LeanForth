@@ -12,6 +12,7 @@
 \   N/M..  child N's child M (a list on the way must have one part)
 \   {x}    the local a binder predicate is about
 \   *W     the word W once per local the row bound, which go then
+\   %N     the step reads Lean's simp set unless child N is there (%-: always)
 \   @NAME  the writer NAME (writer: NAME), for a form that needs logic
 \   other  a LeanForth word, written as it is
 \ A child a row does not name must be a token or absent, and a form with no
@@ -84,6 +85,7 @@ begin-structure /cv
   2 cells +field cv-full   \ the theorem's full name
   2 cells +field cv-dot-type   field: cv-dot-v   \ dot notation's type head and term
   field: cv-stating         \ true while its statement is written
+  field: cv-set-why         \ why a step reading the simp set stops (module.fs), or 0
   field: cv-spaces          \ xt ( c-addr u -- flag ): a namespace? 0: opens as written
   field: cv-names-used  cv-names-most +field cv-names   \ names built while written
 end-structure
@@ -362,8 +364,16 @@ name-table: cv-term-heads   \ a term's type head, by its kind (convert/dot.fs)
 : cv-closer-op ( stx c-addr u -- stx ) 1 /string cv cv-opened @ cv-close ;
 : cv-bound-op ( stx c-addr u -- stx ) 2drop cv cv-bound @ cv-local-ref ;
 : cv-marked? ( c-addr u char -- c-addr u flag ) >r over c@ r> = over 1 > and ;
-: cv-marked-op ( stx c-addr u -- stx true | stx c-addr u false ) \ @NAME *W {x}
+\ %N: a step that reads Lean's simp set stops in a scope that changes it
+\ (cv-set-why), unless its child N (only) is there; %- has no such child.
+: cv-child# ( c-addr u -- n ) over c@ [char] - = if 2drop -1 else cv-number 2drop then ;
+: cv-names-only? ( stx n -- flag ) dup 0< if 2drop false else stx-get cv-absent? 0= then ;
+: cv-reads-op ( stx c-addr u -- stx )
+  1 /string cv-child# cv cv-set-why @ 0= if drop exit then
+  over swap cv-names-only? if exit then dup cv cv-set-why @ cv-stop ;
+: cv-marked-op ( stx c-addr u -- stx true | stx c-addr u false ) \ @NAME *W {x} %N
   [char] @ cv-marked? if cv-writer-op true exit then
+  [char] % cv-marked? if cv-reads-op true exit then
   [char] * cv-marked? if cv-closer-op true exit then
   [char] { cv-marked? if cv-bound-op true exit then false ;
 : cv-op ( stx c-addr u -- stx )
@@ -415,5 +425,6 @@ cv-action: /
 : writer: ( xt "name" -- ) cv-action: ;
 : head: ( "kind" "name" -- )
   cv-rows-open parse-name cv-heads name-entry align parse-name counted, align ;
+
 
 base !   \ the BASE this file was loaded with

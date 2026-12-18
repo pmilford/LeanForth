@@ -336,17 +336,43 @@ T{ s" namespace Foo @[simp, local grind =] theorem bar : 1 = 1 := by rfl end Foo
 \ local instance, a theorem's own @[local ..] or @[scoped ..]) stops
 \ each later theorem in that scope (Lean elaborates them with it; Init/
 \ Grind/Ring/Basic.lean:151's local instance, converter batch 1g); the
-\ theorem that sets one, a global attribute and a scope ended do not.
-T{ s" attribute [local simp] Foo.bar theorem t : Foo.bar = bar := by rfl" why
-   s" not converted: t: an attribute set for the scope alone (attribute [local ..]) (Lean.Parser.Command.declaration) at 1:31" t= -> true }T
+\ theorem that sets one, a global attribute and a scope ended do not. A
+\ simp attribute (local, scoped or erased) stops only a step that reads
+\ the simp set (batch 1h): simp, simp_all, dsimp without only, trivial,
+\ cases, induction, obtain, rintro, contradiction; one for every theorem
+\ replaces it, never the other way.
+T{ s" attribute [local simp] Foo.bar theorem t : Foo.bar = bar := by rfl" conv
+   s" theorem t Foo.bar bar = := by by-rfl end t" t= -> true }T
+T{ s" attribute [local simp] Foo.bar theorem t : Foo.bar = bar := by simp" why
+   s" not converted: t: a simp attribute set for the scope alone (attribute [local simp] ..) (Lean.Parser.Tactic.simp) at 1:63" t= -> true }T
+T{ s" attribute [local simp] Foo.bar theorem t : Foo.bar = bar := by simp only [Foo.bar]; simp_all only" conv
+   s" theorem t Foo.bar bar = := by by-simp-only[ ' Foo.bar ] by-simp-all-only[ ] end t" t= -> true }T
+T{ s" attribute [-simp] Foo.bar theorem t (n : Nat) : n = n := by cases n <;> simp only [Foo.bar]" why
+   s" not converted: t: a simp attribute set for the scope alone (attribute [local simp] ..) (Lean.Parser.Tactic.cases) at 1:60" t= -> true }T
+\ Each step of convert/forms.fs's reads: rows stops so.
+: set-text ( c-addr u -- c-addr' u' )
+  0 gen# ! s" attribute [-simp] Foo.bar theorem t (h : 1 = 1) : 1 = 1 := by " gen+ gen+
+  gen-text gen# @ ;
+: set-stops? ( c-addr u -- flag ) set-text why parse-simp-why count search nip nip ;
+T{ s" simp_all" set-stops? s" dsimp" set-stops? s" induction h" set-stops?
+   s" obtain ⟨⟩ := h" set-stops? s" rintro ⟨⟩" set-stops? s" contradiction" set-stops?
+   s" exact h" set-stops? -> true true true true true true false }T
 T{ s" attribute [simp] Foo.bar theorem t : Foo.bar = bar := by rfl" conv
    s" theorem t Foo.bar bar = := by by-rfl end t" t= -> true }T
-T{ s" section attribute [-simp] Foo.bar end theorem t : Foo.bar = bar := by rfl" conv
-   s" theorem t Foo.bar bar = := by by-rfl end t" t= -> true }T
-T{ s" namespace Foo @[scoped simp] theorem bar : 1 = 1 := by rfl theorem u : 0 = 0 := by rfl end Foo" go
-   drop told told# @ s" not converted: Foo.u: an attribute set for the scope alone (attribute [local ..]) (Lean.Parser.Command.declaration) at 1:59" t= sunk# @ 0> -> true true }T
+T{ s" section attribute [-simp] Foo.bar end theorem t : Foo.bar = bar := by simp" conv
+   s" theorem t Foo.bar bar = := by by-simp end t" t= -> true }T
+T{ s" namespace Foo @[scoped simp] theorem bar : 1 = 1 := by rfl theorem u : 0 = 0 := by trivial end Foo" go
+   drop told told# @ s" not converted: Foo.u: a simp attribute set for the scope alone (attribute [local simp] ..) (Lean.Parser.Tactic.tacticTrivial) at 1:83" t= sunk# @ 0> -> true true }T
 T{ s" local instance : Foo.bar := 0 theorem t : Foo.bar = bar := by rfl" why
    s" not converted: instance: an instance declaration (Lean.Parser.Command.declaration) at 1:0not converted: t: an attribute set for the scope alone (attribute [local ..]) (Lean.Parser.Command.declaration) at 1:30" t= -> true }T
+T{ s" attribute [local irreducible] Foo.bar theorem t : Foo.bar = bar := by rfl" why
+   s" not converted: t: an attribute set for the scope alone (attribute [local ..]) (Lean.Parser.Command.declaration) at 1:38" t= -> true }T
+T{ s" attribute [-instance] Foo.bar theorem t : Foo.bar = bar := by rfl" why
+   s" not converted: t: an attribute set for the scope alone (attribute [local ..]) (Lean.Parser.Command.declaration) at 1:30" t= -> true }T
+T{ s" attribute [local simp] Foo.bar attribute [local instance] Foo.bar theorem t : Foo.bar = bar := by rfl" why
+   s" not converted: t: an attribute set for the scope alone (attribute [local ..]) (Lean.Parser.Command.declaration) at 1:66" t= -> true }T
+T{ s" attribute [local instance] Foo.bar attribute [local simp] Foo.bar theorem t : Foo.bar = bar := by simp" why
+   s" not converted: t: an attribute set for the scope alone (attribute [local ..]) (Lean.Parser.Command.declaration) at 1:66" t= -> true }T
 \ What syntax/module.fs keeps for them at the text's last command: the
 \ names `variable` binds in scope (parse-variables; not an instance
 \ binder's), a reason in scope (parse-scope-why, shown as !).
@@ -366,6 +392,8 @@ T{ s" section attribute [local simp] Foo.bar end variable (a : Nat) #check 0" in
 T{ s" @[local simp] theorem t : 1 = 1 := by rfl #check 0" in-scope s" !" t= -> true }T
 T{ s" scoped instance : Inhabited Nat := ⟨0⟩ #check 0" in-scope s" !" t= -> true }T
 T{ s" attribute [-simp] Foo.bar #check 0" in-scope s" !" t= -> true }T
+T{ s" attribute [-simp] Foo.bar #check 0" in-scope 2drop parse-scope-why parse-simp-why = -> true }T
+T{ s" attribute [local simp, local instance] Foo.bar #check 0" in-scope 2drop parse-scope-why parse-simp-why = -> false }T
 T{ s" @[simp] theorem t : 1 = 1 := by rfl instance : Inhabited Nat := ⟨0⟩ #check 0" in-scope s" " t=
    -> true }T
 \ A stored universe Lean left to elaboration (implicit.fs's cv-left?):
