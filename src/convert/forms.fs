@@ -231,7 +231,7 @@ writer: generalize-arg
 \ bracket the arguments (args, the [ .. ] node, or 0) and ].
 : cv-simp-at ( stx n -- k ) \ 0 no arguments, 1 arguments, 2 only
   2dup stx-get cv-absent? if 1+ stx-get cv-absent? 0= 1 and else 2drop 2 then ;
-: cv-bracket? ( c-addr u -- flag ) + 1- c@ [char] [ = ;
+: cv-bracket? ( c-addr u -- flag ) s" [" text-ends? ;
 \ Without only, simp reads the default set (mkSimpContext, Elab/Tactic/
 \ Simp.lean:555-568), which a plain `attribute [local simp] a` or
 \ `attribute [-simp] a` in scope changes as the argument a or -a does:
@@ -305,7 +305,7 @@ writer: funext
 : cv-case-arg ( stx -- names ) \ by-case: TAG written, the names left
   1 stx-get cv-one-part 0 stx-get dup 0 stx-get cv-tag-text s" by-case:" cv-pair
   1 stx-get ;
-:noname ( stx -- ) dup cv-case-arg swap 3 stx-get cv-named-block cv-by-end ; writer: case
+:noname ( stx -- ) dup cv-case-arg swap 3 stx-get cv-named-block cv-by-end ; writer: case-tag
 :noname ( stx -- )
   s" by-next" cv-word dup 1 stx-get swap 3 stx-get cv-named-block cv-by-end ;
 writer: next
@@ -517,7 +517,7 @@ form: Lean.Parser.Tactic.simpa 1? 2? 3
 form: Lean.Parser.Tactic.simpaArgsRest 0? 1? @simpa
 form: tacticFunext___ @funext
 form: Lean.Parser.Tactic.renameI @rename-i
-form: Lean.Parser.Tactic.case @case
+form: Lean.Parser.Tactic.case @case-tag
 form: Lean.Parser.Tactic.«tacticNext_=>_» @next
 form: Lean.Parser.Tactic.allGoals by-all-goals 1> by-end
 \ try t (Init/Tactics.lean:445, first | t | skip); infer_instance (518,
