@@ -344,10 +344,22 @@ T{ s\" open Nat\ntheorem t {a b : Nat} (h : a ≤ b) : succ a ≤ succ b := by e
 : nm-text ( c-addr u -- c-addr' u' ) \ the theorem whose proof is exact c-addr u
   0 opened# ! s" theorem t {a b : Nat} (h : a ≤ b) : Nat.succ a ≤ Nat.succ b := by exact "
   open+ open+ opened opened# @ ;
-T{ s" Nat.succ_le_succ (n := a) h" nm-text new-data dot-to
-   s" a _ h @ Nat.succ_le_succ by-exact" has -> 0 true }T
+\ Past f's own binders Lean goes on into those its result unfolds to
+\ (review of batches 1g-1h, H1; its probe hand_n10, Subrelation): a
+\ conclusion headed by a definition (LE.le) or a bound variable (Or.elim's
+\ c) stops; an inductive type (Eq) or a sort (LE.le's own Prop) does not.
+s" a named argument to a function whose result may unfold to binders" 2constant unfolds
+T{ s" Nat.succ_le_succ (n := a) h" nm-text new-data dot-to unfolds has -> 2 true }T
+T{ s" theorem t (h : 1 = 1 ∨ 1 = 1) : 1 = 1 := by exact Or.elim (h := h) id id" new-data dot-to
+   unfolds has -> 2 true }T
+T{ s" theorem t (a b : Nat) (h : a = b) : b = a := by exact Eq.symm (h := h)" new-data dot-to
+   s" _ _ _ h @ Eq.symm by-exact" has -> 0 true }T
+T{ s" theorem t : LE.le (α := Nat) 1 1 := by exact Nat.le_refl 1" new-data dot-to
+   s" Nat _ 1 1 @ LE.le" has -> 0 true }T
 T{ s" Nat.succ_le_succ (n := a) h" nm-text old-data dot-to
    s" a named argument without Lean's binder names" has -> 2 true }T
+T{ s" Nat.casesOn (zero := h)" nm-text new-data dot-to s" a named argument to an eliminator" has
+   -> 2 true }T
 T{ s" Nat.rec (zero := h)" nm-text new-data dot-to s" a named argument to an eliminator" has
    -> 2 true }T
 \ Probe p13 of the re-check (review M2): n.f with f's first Nat binder

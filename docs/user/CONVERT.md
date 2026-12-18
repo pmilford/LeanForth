@@ -156,10 +156,10 @@ own when the structure has a parent (or the data, older than 4.5, does not
 say), the theorem itself (Lean's local recursive call), no constant `C.f`
 (Lean then unfolds `C` or searches its parents), and, without elaboration
 data, any structure-like type (one constructor, no indices, not recursive).
-A named argument (`Nat.succ_le_succ (n := a) h`; `src/convert/named.fs`,
+A named argument (`Eq.symm (h := h)`; `src/convert/named.fs`,
 since batch 1h) is placed as Lean's `elabAppArgs` places it
 (`Elab/App.lean`, 820-946), and the application is written with every binder
-given, `a _ h @ Nat.succ_le_succ`, arguments past the binders each with `$`.
+given, `_ _ _ h @ Eq.symm`, arguments past the binders each with `$`.
 The function's binders in order: one the named argument names (Lean's binder
 name, from format 4.5's `binder_names`) takes its value, once; an implicit or
 instance binder is `_`, a strict-implicit one `_` while arguments remain; an
@@ -178,6 +178,13 @@ Lean's `cleanupAnnotations` does). Elsewhere it stops, as the table shows:
 | data older than 4.5 (no Lean binder names) | a named argument without Lean's binder names |
 | a local, `@f`, `(f)` as the function | a named argument to no constant |
 | a binder type with a `let`, `mdata` or a projection, or fewer binders than `@` takes | a named argument the converter cannot place |
+| binders the function's result unfolds to (`fTypeIsForall`, 238-249: Lean fills an implicit one, `@` does not), so any conclusion but a sort or an inductive type applied: a definition (`Subrelation`, `≤`, `¬`), a bound variable | a named argument to a function whose result may unfold to binders |
+
+`@` blocks Lean's implicit lambda, as Lean's own `@f` does, where Lean opens
+one for `f (x := e)`: against a goal such as `∀ {n : Nat}, n = n`,
+`exact Eq.refl (a := _)` is accepted by Lean and refused by `check` (error
+96, the term's type is not the goal's), never accepted with another term,
+since a sort or an inductive type applied is never a pi.
 
 The commands are read as Lean elaborates them (`src/convert/command.fs`):
 

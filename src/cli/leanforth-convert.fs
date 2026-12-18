@@ -11,6 +11,7 @@
 \ Untrusted: the text is checked by `leanforth check`, by the kernel.
 require ../lib/lib.fs
 require ../lib/outcome.fs
+require ../lib/find.fs
 require ./leanforth.fs
 require ./check-lf.fs
 require ./leanforth-parse.fs
@@ -46,17 +47,33 @@ is cv-name-kind
 is cv-aliases
 \ Why f's named arguments are not placed (convert/named.fs): Lean's
 \ binder names come only with format 4.5's data (front/name-data.fs; the
-\ export's may be another constant's), and Lean elaborates an application
-\ of an eliminator otherwise (shouldElabAsElim, Elab/App.lean:1322-1328: a
-\ recursor, casesOn, recOn, brecOn, elab_as_elim).
-: cvl-tag-any? ( d -- flag )
-  dup elab-tag-as-elim elab-tagged? over elab-tag-cases-on elab-tagged? or
-  over elab-tag-rec-on elab-tagged? or swap elab-tag-brec-on elab-tagged? or ;
+\ export's may be another constant's); Lean elaborates an application of
+\ an eliminator otherwise (shouldElabAsElim, Elab/App.lean:1322-1328: a
+\ recursor, or elab-app.fs's ea-elim-tag: elab_as_elim, casesOn, recOn,
+\ brecOn); and Lean's main loop goes on past f's own binders into the
+\ ones whnfForall finds in f's result, filling an implicit one
+\ (fTypeIsForall, 238-249; processImplicitArg, 882-887), where @ takes
+\ f's own only. So f's conclusion must be a sort or an inductive type
+\ applied, which no unfolding makes a pi; a definition (Subrelation,
+\ LE.le, Not), a bound variable or any other head stops (review of
+\ batches 1g-1h, H1).
+: cvl-head ( e -- n ) lfc-head dup lfc-tag tag-const = if lfc-tier expr-a@ else drop -1
+  then ;
+: cvl-elim-tag? ( d k -- d flag ) ea-elim-tag over swap elab-tagged? ;
 : cvl-eliminator? ( d -- flag )
-  dup ck-stage staged-kind@ kind-recursor = if drop true else cvl-tag-any? then ;
+  dup ck-stage staged-kind@ kind-recursor = if drop true exit then
+  4 ['] cvl-elim-tag? find-index dup if nip then ;
+: cvl-inductive? ( n -- flag ) lfc-decl if ck-stage staged-kind@ kind-type = else false then ;
+: cvl-rigid? ( d -- flag ) \ its conclusion a sort or an inductive type applied
+  ck-stage staged-type@ lfc-tier expr-pi-end
+  dup lfc-tag tag-sort = if drop true else cvl-head cvl-inductive? then ;
+: cvl-named-why ( d -- why | 0 )
+  dup cvl-eliminator? if drop c" a named argument to an eliminator" exit then
+  cvl-rigid? if 0 else c" a named argument to a function whose result may unfold to binders"
+  then ;
 :noname ( c-addr u -- why | 0 )
   cvl-names? 0= if 2drop cvn-unnamed exit then
-  cvl-decl if cvl-eliminator? c" a named argument to an eliminator" and else 0 then ;
+  cvl-decl if cvl-named-why else 0 then ;
 is cv-named-why
 \ Lean's isNamespace for the opens (syntax/module.fs's parse-each-in):
 \ the namespaces the library's constants make (AddDecl.lean:49-66,
@@ -97,8 +114,6 @@ is cv-named-why
 : cvl-space? ( c-addr u -- flag )
   cvl-spaces slab-count 0= if cvl-marked then cvl-space-name
   dup 0 cvl-spaces slab-count cell-bits * within if cvl-bits bit@ else drop false then ;
-: cvl-head ( e -- n ) lfc-head dup lfc-tag tag-const = if lfc-tier expr-a@ else drop -1
-  then ;
 : cvl-domain ( e -- n ) lfc-tier expr-a@ cvl-head ;
 : cvl-explicit? ( e -- flag ) lfc-tag tag-pi = ;
 : cvl-next ( e -- e' ) lfc-tier expr-b@ ;

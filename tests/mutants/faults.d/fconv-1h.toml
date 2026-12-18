@@ -209,8 +209,8 @@ reason = "converter 1h item 3: named arguments placed by the export's binder nam
 [[fault]]
 id = "fconv1h-named-eliminator"
 file = "src/cli/leanforth-convert.fs"
-old = '''  dup ck-stage staged-kind@ kind-recursor = if drop true else cvl-tag-any? then ;'''
-new = '''  drop false ;'''
+old = '''  dup ck-stage staged-kind@ kind-recursor = if drop true exit then'''
+new = '''  drop false exit'''
 test = "$GFORTH tests/convert/library.fs"
 reason = "converter 1h item 3: a named argument to a recursor is placed by binder order"
 
@@ -264,3 +264,39 @@ old = '''  dup stx-kind sk-open-scoped = if md-open-scoped exit then drop ;'''
 new = '''  drop ;'''
 test = "$GFORTH tests/syntax/parse.fs"
 reason = "converter 1h item 4: `open scoped X in` activates nothing"
+
+# The fix round after the Forth review (.claude/work/briefs/fconv-1h-fix.md):
+# finding 1, a named argument only to a function whose conclusion no
+# unfolding makes a pi (src/cli/leanforth-convert.fs's cvl-rigid?).
+
+[[fault]]
+id = "fconv1h-fix-rigid-any"
+file = "src/cli/leanforth-convert.fs"
+old = '''  dup lfc-tag tag-sort = if drop true else cvl-head cvl-inductive? then ;'''
+new = '''  drop true ;'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "review H1: named arguments to Subrelation's or LE.le's theorems written with @, where Lean fills the binders the result unfolds to"
+
+[[fault]]
+id = "fconv1h-fix-any-constant"
+file = "src/cli/leanforth-convert.fs"
+old = '''lfc-decl if ck-stage staged-kind@ kind-type = else false then ;'''
+new = '''lfc-decl if drop true else false then ;'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "review H1: a conclusion headed by a definition taken as rigid"
+
+[[fault]]
+id = "fconv1h-fix-sort-refused"
+file = "src/cli/leanforth-convert.fs"
+old = '''  dup lfc-tag tag-sort = if drop true else'''
+new = '''  dup lfc-tag tag-sort = if drop false else'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "review H1: a function whose result is a sort (LE.le) refused named arguments"
+
+[[fault]]
+id = "fconv1h-fix-elim-tags"
+file = "src/cli/leanforth-convert.fs"
+old = '''  4 ['] cvl-elim-tag? find-index dup if nip then ;'''
+new = '''  0 ['] cvl-elim-tag? find-index dup if nip then ;'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "review finding 9: shouldElabAsElim's tags (casesOn) not read"
