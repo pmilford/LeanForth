@@ -90,13 +90,13 @@ require ./forms.fs
 \ includes it, the text's statement does not carry it. The library's
 \ theorem is written from its stored type, which carries both, and is
 \ compared with it.
-: cv-filed-whole ( decl -- decl )
-  dup cv-own? 0= if exit then
-  cv cv-filed-lost @
-  if dup c" a command before it that may declare names the converter does not keep"
-    cv-stop then
-  s" [" parse-variables text-among?
-  if dup c" a variable's instance binder the text does not carry" cv-stop then ;
+: cv-lost-stop ( decl -- decl )
+  cv cv-filed-lost @ 0= if exit then
+  dup c" a command before it that may declare names the converter does not keep" cv-stop ;
+: cv-var-inst-stop ( decl -- decl )
+  s" [" parse-variables text-among? 0= if exit then
+  dup c" a variable's instance binder the text does not carry" cv-stop ;
+: cv-filed-whole ( decl -- decl ) dup cv-own? if cv-lost-stop cv-var-inst-stop then ;
 : cv-held+ ( -- ) cv cv-full 2@ 2dup cv-const? if 2drop else cv-held cv-keep-in then ;
 : cv-convert ( in decl -- ) \ in: the X of an `X in` before it that changes it, or 0
   swap ?dup if c" a command before in" cv-stop then cv-start cv-scope-plain cv-filed-whole

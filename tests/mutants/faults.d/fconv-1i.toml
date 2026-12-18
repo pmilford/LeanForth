@@ -360,10 +360,8 @@ reason = "converter 1i re-check H1: no declaration of the file is kept"
 [[fault]]
 id = "fconv1i-filed-lost-ignored"
 file = "src/convert/command.fs"
-old = '''  cv cv-filed-lost @
-  if dup c" a command before it that may declare names the converter does not keep"'''
-new = '''  cv cv-filed-lost @ drop false
-  if dup c" a command before it that may declare names the converter does not keep"'''
+old = '''  cv cv-filed-lost @ 0= if exit then'''
+new = '''  exit'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1i re-check H1: a theorem after a declaration the converter could not keep converts with the names it lacks"
 
@@ -466,10 +464,10 @@ reason = "converter 1i re-check 2 H1: an attribute that may make a declaration (
 [[fault]]
 id = "fconv1i-lost-library-stops"
 file = "src/convert/command.fs"
-old = '''  dup cv-own? 0= if exit then'''
-new = ''''''
+old = ''': cv-filed-whole ( decl -- decl ) dup cv-own? if cv-lost-stop cv-var-inst-stop then ;'''
+new = ''': cv-filed-whole ( decl -- decl ) cv-lost-stop cv-var-inst-stop ;'''
 test = "$GFORTH tests/convert/convert.fs"
-reason = "converter 1i re-check 2: a theorem the library holds stops after a command that may declare names"
+reason = "converter 1i re-check 2 and 3: a theorem the library holds stops after a command that may declare names or under a variable instance binder"
 
 [[fault]]
 id = "fconv1i-unheld-written"
@@ -538,8 +536,8 @@ reason = "converter 1i re-check 3 H2: a named instance of the file keeps the fil
 [[fault]]
 id = "fconv1i-var-inst-carried"
 file = "src/convert/command.fs"
-old = '''  if dup c" a variable's instance binder the text does not carry" cv-stop then ;'''
-new = '''  if then ;'''
+old = '''  s" [" parse-variables text-among? 0= if exit then'''
+new = '''  exit'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1i re-check 3 H1: a theorem is written without a variable's instance binder Lean includes (q1, q10)"
 
