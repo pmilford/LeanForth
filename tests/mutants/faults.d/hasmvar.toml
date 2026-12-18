@@ -194,3 +194,19 @@ old = '''  dup lf-term-level-mvar-free? if drop false outcome-ok exit then'''
 new = '''  dup lf-term-expr-mvar-free? if drop false outcome-ok exit then'''
 test = "$GFORTH tests/front/mvar-bits.fs"
 reason = "hasMVar || hasFVar of a term that is not open reads the term bit: a level metavariable is missed"
+
+[[fault]]
+id = "hasmvar-has-mvar-every-term"
+file = "src/front/app-builder.fs"
+old = '''  dup lf-term-has-mvar? if drop true outcome-ok exit then'''
+new = '''  dup lf-term-valid? if drop true outcome-ok exit then'''
+test = "$GFORTH tests/front/mvar-bits.fs"
+reason = "hasMVar true of every term, whatever its word says: mkAppM's and decide's tests refuse closed terms"
+
+[[fault]]
+id = "hasmvar-has-mvar-walked"
+file = "src/front/app-builder.fs"
+old = '''  dup lf-term-has-mvar? if drop true outcome-ok exit then'''
+new = '''  abl-holes? exit'''
+test = "$GFORTH tests/front/mvar-bits.fs"
+reason = "hasMVar by the walk alone: a metavariable under an annotation is missed, where Lean's mdata has its child's flag"

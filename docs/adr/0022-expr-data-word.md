@@ -120,7 +120,9 @@ missing data.
   instantiateLevelParams skip what the word shows they need not visit, each image the one
   the full walk gave. One answer becomes Lean's: `lf-meta-has-fvar?` (hasFVar) is true of a
   term with a free variable beside a metavariable (decide's zetaReduce test, contradiction's
-  `!localDecl.type.hasFVar`, Contradiction.lean 200).
+  `!localDecl.type.hasFVar`, Contradiction.lean 200). `lf-meta-has-mvar?` (hasMVar) is one
+  read too, and so counts a metavariable under a smart-unfolding annotation, as Lean's mdata
+  has its child's flag (the walk it replaces took the annotation for a leaf).
 
 ## Rejected alternatives
 

@@ -10,7 +10,8 @@
 \ assigned metavariable after a first part that holds none, which has no
 \ spine cells, is replaced); elimMVarDeps through mkLambdaFVars;
 \ instantiate1, abstract and instantiateLevelParams on terms that hold a
-\ metavariable (each the same term as a walk into the node gave). Then
+\ metavariable (each the same term as a walk into the node gave);
+\ Expr.hasMVar as one read (a walk only without a word). Then
 \ every record of the store after these runs: its word worked out again
 \ from its fields (tests/support/expr-data-sweep.fs), and its three
 \ occurrence bits a full walk's answers. Every T{ }T checks the data
@@ -142,7 +143,19 @@ T{ m nat app dup names levels 1 lf-meta-instantiate-level-params kept? -> true o
 T{ m u sort app names levels 1 lf-meta-instantiate-level-params
    swap lf-term-second@ lf-term-first@ -> outcome-ok 0 }T
 
-\ ---- 8. Every record after these runs: its word worked out again from
+\ ---- 8. Expr.hasMVar: one read of the word, either kind, an annotation's
+\ child included (Lean's mdata has its child's flag); a term without a
+\ word (over a concrete Sort) walked, an annotation a leaf to the walk.
+0 lf-term-sort drop constant cprop
+T{ nx lf-meta-has-mvar? m nat app lf-meta-has-mvar? ?l sort nat app lf-meta-has-mvar?
+   -> false outcome-ok true outcome-ok true outcome-ok }T
+T{ m lf-annot-match annot lf-meta-has-mvar? nat lf-annot-match annot lf-meta-has-mvar?
+   -> true outcome-ok false outcome-ok }T
+T{ cprop m lam lf-meta-has-mvar? cprop nat lam lf-meta-has-mvar? cprop lf-meta-has-mvar?
+   -> true outcome-ok false outcome-ok false outcome-ok }T
+T{ cprop m lf-annot-match annot lam lf-meta-has-mvar? -> false outcome-ok }T
+
+\ ---- 9. Every record after these runs: its word worked out again from
 \ its fields, and its term-metavariable, level-metavariable and
 \ free-variable bits the answers of a full walk (annotations entered, as
 \ their word is their child's).

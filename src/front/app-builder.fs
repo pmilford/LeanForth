@@ -368,17 +368,23 @@ abl-most cells context-record: abl-cells
 
 
 \ ---- Expr.hasMVar: a metavariable leaf, or a level metavariable in a
-\ Sort's level or a constant's universes. Lean reads a flag cached in each
-\ node; this walks the term's own nodes once each (core/reach.fs's tables,
-\ used here before, cost the whole store a question: minutes in by-omega
-\ on Init, whose mkAppM asks it of each congruence proof it builds).
-\ A level test's answer on a leaf (mvars.fs); its own failure, a level
-\ walk's heap refused, ends the term's walk with that outcome (true stops it).
+\ Sort's level or a constant's universes, anywhere below (an annotation's
+\ child too, as Lean's mdata has its child's flag). Lean reads a flag
+\ cached in each node, and so does this, from the term's word
+\ (core/terms.fs, ADR 0022); only a term without one (a concrete Sort or
+\ an unsupported form below) is walked, its nodes with a word that shows
+\ none skipped, an annotation a leaf. A level test's answer on a leaf
+\ (mvars.fs); its own failure, a level walk's heap refused, ends the
+\ term's walk with that outcome (true stops it).
 : abl-level? ( flag outcome -- flag )
   dup ok? if drop else lf-term-find-refuse drop true then ;
 : abl-hole? ( leaf -- flag )
   dup lf-mvar? if drop true exit then lf-leaf-level-mvar? abl-level? ;
-: lf-meta-has-mvar? ( term -- flag outcome ) ['] abl-hole? lf-term-holds? ;
+: abl-holes? ( term -- flag outcome )
+  ['] abl-hole? ['] lf-term-mvar-free? lf-term-holds-skip? ;
+: lf-meta-has-mvar? ( term -- flag outcome )
+  dup lf-term-has-mvar? if drop true outcome-ok exit then
+  dup lf-term-mvar-free? if drop false outcome-ok exit then abl-holes? ;
 
 \ ---- mkAppM and mkAppOptM: a frame per call open.
 begin-structure /abm
