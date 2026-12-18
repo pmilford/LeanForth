@@ -402,13 +402,34 @@ T{ s" namespace Foo theorem t : only = 0 := by rfl end Foo" why
    s" not converted: Foo.t: a short name found through a namespace (protection unknown) (identifier only) at 1:26" t= -> true }T
 T{ s" namespace Foo theorem t : bar = 0 := by rfl end Foo" why
    s" not converted: Foo.t: a short name found through a namespace (protection unknown) (identifier bar) at 1:26" t= -> true }T
-\ The theorem's own name is no constant for it (Lean's environment does
-\ not hold it yet; batch 1i): bar in Foo.bar is _root_.bar, Foo.bar there
-\ none.
+\ The theorem's own name is no constant in its statement (Lean's
+\ environment does not hold it yet; batch 1i): bar in Foo.bar is
+\ _root_.bar, Foo.bar there none.
 T{ s" namespace Foo theorem bar : bar = bar := by rfl end Foo" conv
    s" namespace Foo theorem bar bar bar = := by by-rfl end bar end Foo" t= -> true }T
 T{ s" namespace Foo theorem bar : Foo.bar = 0 := by rfl end Foo" why
    s" not converted: Foo.bar: a name that is no local and no constant (identifier Foo.bar) at 1:28" t= -> true }T
+\ In its proof the theorem's name is a local of Lean's (withAuxDecl): the
+\ full name and each of its whole-part suffixes stop, a recursive call
+\ (review M1), in a term, a have's type and simp's brackets alike; a
+\ binder of the name shadows it, _root_.N and a part's tail are no match.
+T{ s" namespace Foo theorem bar : 0 = 0 := by exact bar end Foo" why
+   s" not converted: Foo.bar: a name of the theorem itself (a recursive call) (identifier bar) at 1:46" t= -> true }T
+T{ s" theorem Foo.Sub.x : 0 = 0 := by exact Sub.x" why
+   s" not converted: Foo.Sub.x: a name of the theorem itself (a recursive call) (identifier Sub.x) at 1:38" t= -> true }T
+T{ s" theorem Foo.Sub.x : 0 = 0 := by exact Foo.Sub.x" why
+   s" not converted: Foo.Sub.x: a name of the theorem itself (a recursive call) (identifier Foo.Sub.x) at 1:38" t= -> true }T
+T{ s" namespace Foo theorem Sub.x : 0 = 0 := by simp [x] end Foo" why
+   s" not converted: Foo.Sub.x: a name of the theorem itself (a recursive call) (identifier x) at 1:48" t= -> true }T
+T{ s" namespace Foo theorem bar : 0 = 0 := by have h : bar = bar := rfl; exact h end Foo" why
+   s" not converted: Foo.bar: a name of the theorem itself (a recursive call) (identifier bar) at 1:49" t= -> true }T
+T{ s" namespace Foo theorem bar (bar : 0 = 0) : 0 = 0 := by exact bar end Foo" conv
+   s" namespace Foo theorem bar 0 0 = explicit: bar 0 0 = := by ' bar by-exact end bar end Foo" t= -> true }T
+T{ s" theorem Foo.bar : 0 = 0 := by exact _root_.bar" conv
+   s" theorem Foo.bar 0 0 = := by ' bar by-exact end Foo.bar" t= -> true }T
+T{ s" theorem Foo.bar : 0 = 0 := by exact ar" why
+   s" not converted: Foo.bar: a name that is no local and no constant (identifier ar) at 1:36" t= -> true }T
+
 T{ s" open Baz theorem t : qux = _root_.bar := by rfl" why
    s" not converted: t: a short name found through a namespace (protection unknown) (identifier qux) at 1:21" t= -> true }T
 T{ s" open Baz theorem t : Baz.qux = _root_.bar := by rfl" conv

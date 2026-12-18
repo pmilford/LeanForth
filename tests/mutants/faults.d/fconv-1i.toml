@@ -220,3 +220,35 @@ old = '''  parse-namespace ['] cv-name-kind cv-env-with rn-resolve'''
 new = '''  parse-namespace ['] cv-kind-before cv-env-with rn-resolve'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1i review H1: a local simp attribute naming the theorem declared just before it finds no constant (the theorem's own-name rule applied at the attribute)"
+
+[[fault]]
+id = "fconv1i-recursive-taken"
+file = "src/convert/convert.fs"
+old = '''  cv cv-stating @ if 2drop false else cv cv-full 2@ dotted-suffix-of? then ;'''
+new = '''  2drop false ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i review M1: in its proof the theorem's own name, a local of Lean's (a recursive call), resolves to the library's constant of that name"
+
+[[fault]]
+id = "fconv1i-recursive-in-statement"
+file = "src/convert/convert.fs"
+old = '''  cv cv-stating @ if 2drop false else cv cv-full 2@ dotted-suffix-of? then ;'''
+new = '''  cv cv-full 2@ dotted-suffix-of? ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i review M1: the theorem's own name stops in its statement too, where Lean binds no local of it"
+
+[[fault]]
+id = "lib-dotted-suffix-part-tail"
+file = "src/lib/bytes.fs"
+old = '''  2 pick - 2dup dotted-cut? 0= if 2drop 2drop false exit then chars + over compare 0= ;'''
+new = '''  2 pick - chars + over compare 0= ;'''
+test = "$GFORTH tests/lib/bytes.fs"
+reason = "converter 1i review M1: dotted-suffix-of? takes a part's tail (b.c of A.xb.c) for whole parts"
+
+[[fault]]
+id = "lib-dotted-suffix-longer"
+file = "src/lib/bytes.fs"
+old = '''  2 pick over u> if 2drop 2drop false exit then'''
+new = '''  2 pick over u> if 2drop 2drop true exit then'''
+test = "$GFORTH tests/lib/bytes.fs"
+reason = "converter 1i review M1: dotted-suffix-of? takes a text longer than the name for its suffix"

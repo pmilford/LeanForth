@@ -48,7 +48,7 @@
 \ reader-strict reader-final-lf reader-keep-cr reader-keep-bom reader-free
 \ reader-attach reader-open reader-close reader-line reader-more?
 \ reader-position reader-line# byte-scan byte-index dotted-parent dotted-last
-\ dotted-first dotted-rest dotted-gap? text-among? text-framed
+\ dotted-first dotted-rest dotted-gap? dotted-suffix-of? text-among? text-framed
 \ utf8-length utf8-valid?
 \ utf8-count utf8-decode utf8-size utf8-put counted, bytes-put counted-next counted-nth counted-index
 \ counted-or-empty fnv-step bytes-mix. Requires portability.fs, bounds.fs
@@ -167,6 +167,16 @@ lf-lib set-current
 \ A.B.c, Nat and the empty text at its end of Nat.
 : dotted-first ( addr u -- addr u1 ) 2dup [char] . byte-index nip ;
 : dotted-rest ( addr u -- addr' u' ) [char] . byte-scan dup if 1 /string then ;
+\ Whether offset k of addr u starts a part: k is 0, or a "." is before it.
+lf-lib-private set-current
+: dotted-cut? ( addr k -- flag ) dup if chars + 1 chars - c@ [char] . = else nip 0= then ;
+lf-lib set-current
+\ Whether s-addr s-u is the dotted text addr u's last whole parts, as
+\ Lean's Name.isSuffixOf: c, B.c and A.B.c of A.B.c, not b.c (part of
+\ xb.c), .c or a longer text; the empty text of the empty text alone.
+: dotted-suffix-of? ( s-addr s-u addr u -- flag )
+  2 pick over u> if 2drop 2drop false exit then
+  2 pick - 2dup dotted-cut? 0= if 2drop 2drop false exit then chars + over compare 0= ;
 \ Whether a dotted text has an empty part: no text, or a "." first, last
 \ or twice in a row (A..b, .A, A.).
 : dotted-gap? ( addr u -- flag )

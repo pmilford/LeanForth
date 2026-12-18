@@ -1860,7 +1860,7 @@
   "long lines": 1,
   "long words": 0,
   "rstack": 36,
-  "shuffles": 15,
+  "shuffles": 17,
   "words": 74
  },
  "src/lib/cons.fs": {

@@ -127,11 +127,18 @@ shared with the authoring words: the namespaces around, innermost first, then
 the root and the `open` namespaces, each with the aliases `export` made); a
 one-part name never reaches a `protected` constant through a namespace or an
 `open` (`open Nat` then `min` is `Min.min` through `export Min (min)`, not the
-protected `Nat.min`). The theorem's own name is no constant in its own text
+protected `Nat.min`). The theorem's own name is no constant in its statement
 (since batch 1i), as in Lean, whose environment does not hold it yet: in
-`namespace List`, `filterMap f l₁` in `theorem IsSuffix.filterMap` is
-`List.filterMap`, though the library read (Init's, on the yardstick) holds
-`List.IsSuffix.filterMap`. Both come from the elaboration data of format 4.5
+`namespace List`, `filterMap f l₁` in `theorem IsSuffix.filterMap`'s statement
+is `List.filterMap`, though the library read (Init's, on the yardstick) holds
+`List.IsSuffix.filterMap`. In its proof Lean binds the name as a local
+(`withAuxDecl`, Elab/MutualDef.lean:366) that the full name and every suffix
+of it by whole parts reach (`matchAuxRecDecl?`, ResolveName.lean:497-550):
+`trivial` in the proof of `namespace Foo theorem trivial`, `b.c` in that of
+`theorem A.b.c`, are recursive calls, which stop ("a name of the theorem
+itself (a recursive call)"; review of batch 1i, M1), where the library's
+`trivial` was taken before; a binder of the same name shadows it, and
+`_root_.N` is no such name. Both come from the elaboration data of format 4.5
 (`docs/programming/ELABORATION_DATA.md`, "Format 4.5"); with older data, which
 says neither, a one-part name that reaches a library constant through a
 namespace or an `open` stops ("a short name found through a namespace

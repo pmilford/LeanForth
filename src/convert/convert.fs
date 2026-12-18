@@ -206,8 +206,9 @@ end-structure
 \ name that reaches one through a namespace or an open stops (review H1).
 \ The answer kept in cv-names.
 :noname ( c-addr u -- kind ) cv-const? if rn-unknown else rn-none then ; is cv-name-kind
-\ The theorem's own full name is no constant for it, as in Lean, whose
-\ environment does not hold it yet (the library read may, as Init's does).
+\ The theorem's own full name is no constant in its statement, as in
+\ Lean, whose environment does not hold it yet (the library read may, as
+\ Init's does); in its proof it is a local, and stops (cv-recursive?).
 : cv-itself? ( c-addr u -- flag ) cv cv-full 2@ compare 0= ;
 : cv-kind-before ( c-addr u -- kind )
   2dup cv-itself? if 2drop rn-none else cv-name-kind then ;
@@ -242,7 +243,17 @@ create cv-unresolved-whys
 : cv-kept ( c-addr u -- c-addr' u' ) tuck 0 cv-put-at drop cv-top swap cv-keep ;
 : cv-resolve-in ( t-addr t-u p-addr p-u -- c-addr u true | false ) \ in namespace P
   cv-env rn-resolve ?dup if cv-unresolved else cv-kept true then ;
-: cv-resolve ( t-addr t-u -- c-addr u true | false ) cv cv-ns 2@ cv-resolve-in ;
+\ In the proof Lean binds the theorem's short name as a local of its own
+\ (MutualDef.lean:366, withAuxDecl), which matchAuxRecDecl? (ResolveName.
+\ lean:497-550) finds for every name the full name ends with by whole
+\ parts (trivial and Foo.trivial for Foo.trivial): a recursive call,
+\ which stops; a binder of the name, a later local, shadows it (the
+\ callers look for locals first). In the statement, the rule above.
+: cv-recursive? ( t-addr t-u -- flag )
+  cv cv-stating @ if 2drop false else cv cv-full 2@ dotted-suffix-of? then ;
+: cv-resolve ( t-addr t-u -- c-addr u true | false )
+  2dup cv-recursive? if c" a name of the theorem itself (a recursive call)"
+  cv-stop-here then cv cv-ns 2@ cv-resolve-in ;
 : cv-unknown ( -- why ) c" a name that is no local and no constant" ;
 : cv-global ( t-addr t-u -- c-addr u ) cv-resolve 0= if cv-unknown cv-stop-here then ;
 
