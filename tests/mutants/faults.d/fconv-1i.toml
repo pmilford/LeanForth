@@ -160,8 +160,8 @@ reason = "converter 1i item 3: simp only takes the scope's lemmas, which Lean's 
 [[fault]]
 id = "fconv1i-erased-added"
 file = "src/syntax/module.fs"
-old = '''  dup md-erase-simp? dup md md-erasing ! if drop true else md-local-simp? then ;'''
-new = '''  dup md-erase-simp? false md md-erasing ! if drop true else md-local-simp? then ;'''
+old = ''': md-erased+ ( ident -- ) md-simp-kept true md-simp+ ;'''
+new = ''': md-erased+ ( ident -- ) md-simp-kept false md-simp+ ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1i item 3: attribute [-simp] a is written as simp [a]"
 
@@ -200,8 +200,8 @@ reason = "converter 1i review H1: the name resolved at the attribute is written 
 [[fault]]
 id = "fconv1i-local-simp-unresolved-kept"
 file = "src/syntax/module.fs"
-old = '''  md-simp-kept if md md-erasing @ md-simp-entry else parse-simp-why md-scope-stop then ;'''
-new = '''  md-simp-kept if md md-erasing @ md-simp-entry then ;'''
+old = '''  swap if md-simp-entry else drop parse-simp-why md-scope-stop then ;'''
+new = '''  swap if md-simp-entry else drop then ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1i review H1: a local simp name with no constant where the attribute stands is dropped, and simp runs without it"
 
@@ -240,18 +240,18 @@ reason = "converter 1i review M1: the theorem's own name stops in its statement 
 [[fault]]
 id = "lib-dotted-suffix-part-tail"
 file = "src/lib/bytes.fs"
-old = '''  2 pick - 2dup dotted-cut? 0= if 2drop 2drop false exit then chars + over compare 0= ;'''
-new = '''  2 pick - chars + over compare 0= ;'''
+old = '''  begin 2 pick over u< while dotted-rest repeat compare 0= ;'''
+new = '''  begin 2 pick over u< while 1 /string repeat compare 0= ;'''
 test = "$GFORTH tests/lib/bytes.fs"
-reason = "converter 1i review M1: dotted-suffix-of? takes a part's tail (b.c of A.xb.c) for whole parts"
+reason = "converter 1i re-check M1: dotted-suffix-of? takes a part's tail (b.c of A.xb.c) for whole parts"
 
 [[fault]]
-id = "lib-dotted-suffix-longer"
+id = "lib-dotted-suffix-whole-dropped"
 file = "src/lib/bytes.fs"
-old = '''  2 pick over u> if 2drop 2drop false exit then'''
-new = '''  2 pick over u> if 2drop 2drop true exit then'''
+old = '''  begin 2 pick over u< while dotted-rest repeat compare 0= ;'''
+new = '''  begin 2 pick over u<= while dotted-rest repeat compare 0= ;'''
 test = "$GFORTH tests/lib/bytes.fs"
-reason = "converter 1i review M1: dotted-suffix-of? takes a text longer than the name for its suffix"
+reason = "converter 1i re-check M1: dotted-suffix-of? drops the first part even when the text is as long as the name, so the full name is no suffix of itself"
 
 [[fault]]
 id = "fconv1i-block-local-outlives"
@@ -316,3 +316,11 @@ old = '''  1 cv-locals slab-claim cv-room cv-local false over cv-l-maybe !'''
 new = '''  1 cv-locals slab-claim cv-room cv-local'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1i review note: a local bound in a slot a try's name held stays marked, and its use stops"
+
+[[fault]]
+id = "lib-bytes-mix-skips-first"
+file = "src/lib/bytes.fs"
+old = ''': bytes-mix ( h addr u -- h' ) bounds ?do i c@ fnv-step loop ;'''
+new = ''': bytes-mix ( h addr u -- h' ) bounds ?do i 1+ c@ fnv-step loop ;'''
+test = "$GFORTH tests/lib/bytes.fs"
+reason = "converter 1i re-check M1: bytes-mix, rewritten on bounds, mixes each byte's successor"

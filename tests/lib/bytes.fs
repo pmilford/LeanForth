@@ -133,12 +133,13 @@ T{ s" A." dotted-first nip s" A." dotted-rest nip s" " dotted-first nip s" " dot
 T{ 7 s" A.B" dotted-first 2drop s" A.B" dotted-rest 2drop -> 7 }T
 \ dotted-suffix-of?: the last whole parts (the whole text too); not a part's
 \ tail, a text with the dot, a longer one or a middle; the empty text of
-\ the empty text alone; the inputs are left as they were.
+\ every text (Lean's anonymous name); the inputs are left as they were.
 T{ s" c" s" A.B.c" dotted-suffix-of? s" B.c" s" A.B.c" dotted-suffix-of? -> true true }T
 T{ s" A.B.c" s" A.B.c" dotted-suffix-of? s" " s" " dotted-suffix-of? -> true true }T
 T{ s" b.c" s" A.xb.c" dotted-suffix-of? s" .c" s" A.c" dotted-suffix-of? -> false false }T
 T{ s" X.A.c" s" A.c" dotted-suffix-of? s" B" s" A.B.c" dotted-suffix-of? -> false false }T
-T{ s" " s" A.c" dotted-suffix-of? s" c" s" " dotted-suffix-of? s" c" s" d" dotted-suffix-of? -> false false false }T
+T{ s" " s" A.c" dotted-suffix-of? s" c" s" " dotted-suffix-of? s" c" s" d" dotted-suffix-of? -> true false false }T
+T{ s" A.B" s" A.B.c" dotted-suffix-of? s" c" s" A..c" dotted-suffix-of? -> false true }T
 T{ 7 s" c" s" A.c" dotted-suffix-of? drop -> 7 }T
 \ dotted-gap?: an empty part (no text, a dot first, last or twice), else none.
 T{ s" " dotted-gap? s" ." dotted-gap? s" .A" dotted-gap? s" A." dotted-gap? -> true true true true }T

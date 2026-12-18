@@ -82,7 +82,6 @@ begin-structure /md
   2 cells +field md-sought
   field: md-scope-why   \ why no theorem in scope converts (counted), or 0
   field: md-names-xt    \ xt ( c-addr u -- c-addr' u' true | false ): a simp name, or 0
-  field: md-erasing     \ true: the attribute command read erases (attribute [-simp] ..)
 end-structure
 begin-structure /md-simp   \ a simp change kept: the name, and whether it erases
   2 cells +field md-simp-name   field: md-simp-erased
@@ -395,13 +394,16 @@ texts-end constant md-set-attrs   \ the attributes only those steps read
   md-name md-resolved if md-copy dup 0<> else false then ;
 : md-simp-entry ( c-addr u erased? -- )
   md-simp-texts slab-claim-one ?stop tuck md-simp-erased ! md-simp-name 2! ;
-: md-simp+ ( ident -- )
-  md-simp-kept if md md-erasing @ md-simp-entry else parse-simp-why md-scope-stop then ;
-: md-simp-change? ( cmd -- flag ) \ a plain simp change; md-erasing set
-  2 stx-arg dup stx-args# 1 <> if drop false exit then 0 stx-arg
-  dup md-erase-simp? dup md md-erasing ! if drop true else md-local-simp? then ;
+: md-simp+ ( c-addr u true erased? | false erased? -- ) \ md-simp-kept's answer kept
+  swap if md-simp-entry else drop parse-simp-why md-scope-stop then ;
+: md-added+ ( ident -- ) md-simp-kept false md-simp+ ;
+: md-erased+ ( ident -- ) md-simp-kept true md-simp+ ;
+: md-simp-xt ( cmd -- xt | 0 ) \ the keeper of a plain simp change's names
+  2 stx-arg dup stx-args# 1 <> if drop 0 exit then 0 stx-arg
+  dup md-erase-simp? if drop ['] md-erased+ exit then
+  md-local-simp? if ['] md-added+ else 0 then ;
 : md-attribute ( cmd -- )
-  dup md-simp-change? if 4 stx-arg ['] md-simp+ md-args-each else md-local+ then ;
+  dup md-simp-xt ?dup if swap 4 stx-arg swap md-args-each else md-local+ then ;
 : md-instance? ( stx -- flag ) s" Lean.Parser.Command.instance" md-kind? ;
 : md-declaration ( cmd -- ) \ its modifiers, an instance's attrKind
   dup 0 stx-arg md-local+ 1 stx-arg dup md-instance? 0= if drop exit then

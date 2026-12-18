@@ -167,16 +167,13 @@ lf-lib set-current
 \ A.B.c, Nat and the empty text at its end of Nat.
 : dotted-first ( addr u -- addr u1 ) 2dup [char] . byte-index nip ;
 : dotted-rest ( addr u -- addr' u' ) [char] . byte-scan dup if 1 /string then ;
-\ Whether offset k of addr u starts a part: k is 0, or a "." is before it.
-lf-lib-private set-current
-: dotted-cut? ( addr k -- flag ) dup if chars + 1 chars - c@ [char] . = else nip 0= then ;
-lf-lib set-current
 \ Whether s-addr s-u is the dotted text addr u's last whole parts, as
 \ Lean's Name.isSuffixOf: c, B.c and A.B.c of A.B.c, not b.c (part of
-\ xb.c), .c or a longer text; the empty text of the empty text alone.
+\ xb.c), .c or a longer text; the empty text, as Lean's anonymous name,
+\ of every text. Its parts are dropped from the front (dotted-rest)
+\ while it is longer than s, then the rest is compared once.
 : dotted-suffix-of? ( s-addr s-u addr u -- flag )
-  2 pick over u> if 2drop 2drop false exit then
-  2 pick - 2dup dotted-cut? 0= if 2drop 2drop false exit then chars + over compare 0= ;
+  begin 2 pick over u< while dotted-rest repeat compare 0= ;
 \ Whether a dotted text has an empty part: no text, or a "." first, last
 \ or twice in a row (A..b, .A, A.).
 : dotted-gap? ( addr u -- flag )
@@ -394,7 +391,7 @@ lf-lib set-current
 \ modules read bytes. A guard against mistakes, not forgery; valid within
 \ one host only, never compared across machines or written out.
 : fnv-step ( h x -- h' ) xor 16777619 um* drop ;
-: bytes-mix ( h addr u -- h' ) 0 ?do dup c@ rot fnv-step swap char+ loop drop ;
+: bytes-mix ( h addr u -- h' ) bounds ?do i c@ fnv-step loop ;
 
 module-close
 base !   \ the BASE this file was loaded with (not reached when loading throws)
