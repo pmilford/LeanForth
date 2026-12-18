@@ -326,6 +326,8 @@ form: Lean.Parser.Tactic.tacticExfalso by-exfalso
 form: Lean.Parser.Tactic.tacticTrivial by-trivial
 form: Lean.Parser.Tactic.skip by-skip
 form: Lean.Parser.Tactic.done by-done
+\ omega (Init/Tactics.lean:1572, "omega" optConfig): a configuration stops.
+form: Lean.Parser.Tactic.omega 1? by-omega
 form: Lean.Parser.Tactic.substVars by-subst-vars
 form: Lean.Parser.Tactic.subst 1/0 by-subst
 form: Lean.Parser.Tactic.clear 1/0 by-clear

@@ -13,7 +13,7 @@ require ../../src/load/convert.fs
 \ as a term, a malformed action.
 form: Lean.Parser.Tactic.tacticSorry 0
 form: Lean.Parser.Term.suffices suffices
-form: Lean.Parser.Tactic.omega 0z
+form: Lean.Parser.Tactic.tacticAdmit 0z
 
 context-new throw context-use
 T{ s" tests/convert/init.syntax.ndjson" grammar-read -> outcome-ok }T
@@ -218,6 +218,11 @@ T{ s" theorem t (a : Nat) (h : a = a) : a = a := by generalize a = x at h; gener
 T{ s" theorem t (a : Nat) (h : a = a) : a = a := by (rfl; exact h); · rfl" conv
    s" theorem t Nat explicit: a a a = explicit: h a a = := by by-paren by-rfl ' h by-exact by-end { by-rfl } end t"
    t= -> true }T
+\ omega (batch O1's by-omega); with a configuration, a stop.
+T{ s" theorem t (a : Nat) : a ≤ a + 1 := by omega" conv
+   s" theorem t Nat explicit: a a a 1 + ≤ := by by-omega end t" t= -> true }T
+T{ s" theorem t (a : Nat) : a ≤ a + 1 := by omega +splitDisjunctions" why
+   s" not converted: t: an option (Lean.Parser.Tactic.optConfig) at 1:44" t= -> true }T
 T{ s" theorem t (a : Nat) : a = a := by generalize a = x, a = y" why
    s" not converted: t: several parts where one is taken (Lean.Parser.Tactic.generalize) at 1:34" t= -> true }T
 T{ s" theorem t (a : Nat) (h : a = a) : a = a := by cases k : a" why
@@ -733,10 +738,10 @@ T{ s" theorem t (h : a = a) : a.f = a := by rfl" why
 T{ s" theorem many : n0 = n1 ∧ n2 = n3 ∧ n4 = n5 ∧ n6 = n7 ∧ n8 = n9 ∧ na = nb ∧ nc = nd ∧ ne = nf ∧ ng = ng := by rfl" why
    s" not converted: many: a name that is no local and no constant (identifier ng) at 1:95" t= -> true }T
 \ Rows are made while loading: one added once a context exists aborts (review L4).
-T{ s" form: Lean.Parser.Tactic.omega 0" ' evaluate catch nip nip -> -2 }T
+T{ s" form: Lean.Parser.Tactic.tacticAdmit 0" ' evaluate catch nip nip -> -2 }T
 T{ s" head: X Y" ' evaluate catch nip nip -> -2 }T
 T{ 0 s" ' drop cv-action: ~" ' evaluate catch nip nip nip -> -2 }T
-T{ s" theorem t : 1 = 1 := by omega" ' go catch nip nip lf-print-settings nip -> -2 0 }T
+T{ s" theorem t : 1 = 1 := by admit" ' go catch nip nip lf-print-settings nip -> -2 0 }T
 T{ 0 s" nosuch" ' cv-writer-op catch nip nip nip -> -2 }T
 
 bye

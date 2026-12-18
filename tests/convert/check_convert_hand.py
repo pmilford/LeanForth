@@ -39,11 +39,9 @@ JOBS = int(os.environ.get("CONVERT_JOBS", "4"))
 # induction .. generalizing have rows since converter batch 1f, length_cons stops at dot
 # notation on (a :: as), whose type the text does not show; USize's parents come only with
 # format 4.5's subobject tags.
-# The hand proofs of batch O1 (by-omega) close by omega, which the table has no row for yet.
+# The hand proofs of batch O1 (by-omega) convert since converter batch 1h's omega row.
 NOT_YET_ROWS = {"length_cons": "dot notation on a term whose type the text does not show "
-                               "(Lean.Parser.Term.proj)",
-                **{stem: "a form with no row (Lean.Parser.Tactic.omega)"
-                   for stem in ("eq_of_le_of_le", "le_of_eq_1", "le_offset", "sub_sub_right")}}
+                               "(Lean.Parser.Term.proj)"}
 # The hand proofs of prover batch C (split): the table has no row for split yet, nor for an
 # `open .. in` before a command (mul_nonneg); with data older than format 4.5 the names none,
 # some and true (Lean's export aliases) stop them first.

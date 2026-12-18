@@ -81,7 +81,8 @@ words, and since batch 1f prover batch A's: `cases h` (`' h by-cases`),
 `induction n generalizing h` (`n by-induction generalizing[ h ]`, also with
 `with`), `generalize e = x` and `generalize h : e = x`, each with `at h` or
 `at *` (`e by-generalize: x`, `e by-generalize-eq: h x`, `at[ * ]`), and
-`(t; t')` (`by-paren t t' by-end`). `at *` is written `at[ * ]` for every
+`(t; t')` (`by-paren t t' by-end`), and since batch 1h `omega` (`by-omega`;
+with a configuration, `omega +splitDisjunctions`, it stops). `at *` is written `at[ * ]` for every
 tactic; LeanForth takes it for `generalize` and the simp words only (99,
 not supported yet, elsewhere). `cases h : e`, a target that is a term (99
 in LeanForth), `using`, several targets and several `generalize` arguments
