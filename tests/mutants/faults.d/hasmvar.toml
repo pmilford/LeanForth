@@ -106,6 +106,14 @@ test = "$GFORTH tests/core/check-declaration.fs"
 reason = "M passes a root without data unwalked: a hole beside a node without data is not rejected"
 
 [[fault]]
+id = "hasmvar-m-full-dropped"
+file = "src/kernel/check-declaration.fs"
+old = '''  ['] lf-check-mvar-visit lf-check-walker lf-walk-uncharged ;'''
+new = '''  ['] lf-check-mvar-visit lf-check-walker lf-walk-uncharged dup outcome-full = if drop outcome-ok then ;'''
+test = "$GFORTH tests/core/check-declaration.fs"
+reason = "M's walk that the heap refused to grow passes: the hole it did not reach is never rejected, and the check goes on to another outcome"
+
+[[fault]]
 id = "hasmvar-ind-m-skipped"
 file = "src/kernel/inductive-block.fs"
 old = '''  lf-ind-m ['] lf-ind-u2 ok-and ['] lf-ind-v1 ok-and ['] lf-ind-scoped ok-and ;'''

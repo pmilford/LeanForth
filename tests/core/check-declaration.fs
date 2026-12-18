@@ -18,6 +18,7 @@
 \ Test-only; nothing here accepts a theorem outside the code under test.
 include ../support/tester.fs
 include ../support/checks.fs
+include ../support/heap-watch.fs
 require ../support/first-checker-driver.fs
 
 \ ---------------------------------------------------------------------------
@@ -435,6 +436,41 @@ T{ check-last -> outcome-rejected lf-diag-has-mvars audit }T
 fc-case mvar-theorem-value
 fc-read-term P S z P V 0 V 1  fc-read-term S z hole lf-term-lam must  lf-kind-theorem m-decl holeProof
 T{ check-last -> outcome-rejected lf-diag-has-mvars audit }T
+\ Resources: M's walk asks the heap only to grow its room (64 items at
+\ first, core/terms.fs's lf-walk-room) past a root without data: a hole
+\ under a chain of 100 applications of one node to itself (each visit
+\ leaves one copy pending; the marks skip it later). The first heap
+\ allocation of the check refused, then each in turn (heap-watch.fs's
+\ heap-refusals), until a run asks fewer: each ends rejected (code 102)
+\ or full, never another outcome, and the refused growth ends full. A
+\ declaration of store nodes asks for nothing else (their marks are the
+\ term store's column): a chain of 8 spends no refusal.
+variable m-k  variable m-left
+: m-armed ( -- ) m-k @ heap-refusals ! lf-check-declaration heap-refusals @ m-left ! 0 heap-refusals ! ;
+: m-heap-run ( k -- outcome code left )
+  m-k ! fc-fuel lf-check-budget 64 lf-env-new ok? must dup the-env ! lf-env-use ok? must
+  ['] m-armed ['] fc-no-maker lf-env-run ok? must lf-diag-code@ >r
+  lf-env-view ok? must fc-last lf-env-outcome env-done r> m-left @ ;
+: self-chain ( t n -- t' ) 0 ?do dup lf-term-app must loop ;
+: wide-hole ( -- t ) lf-data-ranges 1- lf-term-bvar must hole lf-term-app must ;
+variable m-fulls  variable m-bad
+: m-note ( outcome code -- )
+  over outcome-full = if 2drop 1 m-fulls +! exit then
+  lf-diag-has-mvars = swap outcome-rejected = and 0= if 1 m-bad +! then ;
+: m-heap-sweep ( -- fulls bad )
+  0 m-fulls ! 0 m-bad ! 1 begin dup m-heap-run >r m-note r> 0= while 1+ repeat drop
+  m-fulls @ m-bad @ ;
+lf-term-capacity constant m-capacity
+fc-case mvar-heap
+T{ 256 lf-term-capacity! -> outcome-ok }T
+fc-read-term S s z  wide-hole 100 self-chain  lf-kind-definition m-decl holeHeap
+lf-input-end ok? must
+T{ m-heap-sweep swap 0> -> 0 true }T
+fc-case mvar-heap-small
+T{ m-capacity lf-term-capacity! -> outcome-ok }T
+fc-read-term S s z  wide-hole 8 self-chain  lf-kind-definition m-decl holeSmall
+lf-input-end ok? must
+T{ 1 m-heap-run -> outcome-rejected lf-diag-has-mvars 1 }T
 fc-case no-value
 fc-decl check def safe noValue 0 TYPE S s z VALUE none
 T{ check-last -> outcome-invalid lf-diag-bad-argument audit }T

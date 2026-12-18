@@ -6,7 +6,10 @@
 \ cd-word ( bits -- data true | false ): the word, or false when the range
 \ does not fit below 2^20 - 1 (a word of that range is no data).
 \ Example: 6 cd-word ( -> 1 lf-data-param-bit lf-data true ).
-\ Load after kernel/caches.fs. State: none.
+\ State: none.
+
+require ../../src/core/expr-data.fs
+require ../../src/kernel/caches.fs
 
 : cd-flags ( bits -- flags )
   dup lf-bits-params lf-data-param-bit * swap lf-bits-fvar lf-data-fvar-bit * or ;

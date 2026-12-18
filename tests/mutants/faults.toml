@@ -8147,11 +8147,11 @@ reason = "S2: a root not checked: a print reads term and level stores whose seal
 
 [[fault]]
 id = "s2-data-range-unbounded"
-file = "src/kernel/caches.fs"
-old = '''  dup lf-bits-loose dup lf-data-ranges u< 0= if 2drop false exit then'''
+file = "tests/support/cache-data.fs"
+old = '''  dup lf-bits-loose dup lf-data-ranges 1- u< 0= if 2drop false exit then'''
 new = '''  dup lf-bits-loose'''
 test = "$GFORTH tests/core/check-declaration.fs"
-reason = "S2: a loose range of 20 bits or more is cut to 20 bits in the data word"
+reason = "S2: a loose range of 2^20 - 1 or more is cut to 20 bits in the facts' data word (the test's comparison word since it left kernel/caches.fs)"
 
 [[fault]]
 id = "s2-data-bits-swapped"
