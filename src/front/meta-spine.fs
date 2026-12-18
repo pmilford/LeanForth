@@ -139,7 +139,8 @@ require ../core/let-terms.fs
 \ left every node above it without data (before ADR 0022), so that their
 \ answers stay as they were; hasmvar slice A2 gives them Lean's readers.
 : lf-meta-data@ ( term -- data true | false )
-  lf-term-data@ 0= if false exit then dup lf-data-expr-mvar? if drop false else true then ;
+  lf-term-data@ 0= if false exit then
+  dup lf-data-expr-mvar? if drop false else true then ;
 \ Whether a term holds no term metavariable (a binary node by its word).
 : lf-meta-mvar-free? ( term -- flag )
   dup lf-term-binary? if lf-term-expr-mvar-free? exit then

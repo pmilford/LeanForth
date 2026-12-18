@@ -93,4 +93,4 @@ lf-walk-room context-walk2: lf-cts-walker
 \ walk such a root and read each leaf).
 : lf-cts-no-mvar ( node site -- outcome )
   over lf-term-has-mvar? 0= if 2drop outcome-ok exit then
-  >r 0 r> lf-diag-has-mvars lf-diag-note outcome-rejected ;
+  0 swap lf-diag-has-mvars lf-diag-note outcome-rejected ;
