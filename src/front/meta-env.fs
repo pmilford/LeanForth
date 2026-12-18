@@ -204,7 +204,12 @@ end-structure
 : me-way ( d -- d k ) me-run? 0= if 0 exit then dup me-lib# u< if 1 else 2 then ;
 : me-table ( fed-xt lib-xt text-xt "name" -- ) create rot , swap , , ;
 : me-ask ( d table -- i*x ) swap me-way rot swap cells + @ execute ;
-: me-rec ( d -- r ) lf-libdec-decl drop ;
+\ A library declaration's record, decoded if it is not yet: a decoding
+\ that fails (no room, malformed tier data) is thrown, never record -1
+\ read (prover batch B). me-must is meta-must.fs's lf-must once that file
+\ is loaded (it lies above this one), before it a bare THROW (ok is 0).
+defer me-must ( outcome -- )  ' throw is me-must
+: me-rec ( d -- r ) lf-libdec-decl me-must ;
 : me-text ( d -- mtx ) me-lib# - me-texts slab-at ;
 
 \ ---- Declarations: found by name, the text's newest first in the run

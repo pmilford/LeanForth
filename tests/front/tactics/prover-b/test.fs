@@ -59,6 +59,16 @@ lf-meta-throw-base outcome-full - constant thrown-full
 lf-libdec-stage lf-libdec-stage!
 nat-nat lf-ext-theorems drop no-room-decl decl-full
 T{ nat-nat lf-ext-theorems drop decl-code -> 0 }T
+\ meta-env.fs's me-rec checks the decoding it reads too: the same index
+\ read unmapped (lf-menv-type), records forgotten and no room, throws
+\ full (before the fix, record -1 was read: an abort here for the same
+\ reason).
+: type-code ( d -- code ) ['] lf-menv-type catch nip ;
+: no-room-type ( d -- code ) 0 lf-terms sweep-room! >r type-code r> limit-back ;
+: type-full ( code -- ) thrown-full <> abort" prover-b test: a declaration read undecoded" ;
+lf-libdec-stage lf-libdec-stage!
+nat-nat lf-ext-theorems first-ext no-room-type type-full
+T{ nat-nat lf-ext-theorems first-ext type-code -> 0 }T
 : old-data ( ty -- code )
   elab elab-level @ >r 1 elab elab-level ! ['] lf-ext-theorems code1 r> elab elab-level ! ;
 T{ nat old-data -> thrown-unsupported }T

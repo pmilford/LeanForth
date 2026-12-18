@@ -153,7 +153,8 @@
 \                                     library declaration not decoded)
 \                                     thrown. (Here, not in meta-env.fs,
 \                                     which lies below this file and
-\                                     throws nothing.)
+\                                     throws only a failed decoding, by
+\                                     its me-must: this file's lf-must.)
 \   lf-with-cells ( i*x n slab xt -- j*x ) xt ( i*x addr -- j*x ) run
 \                                     with n cells claimed on slab (units
 \                                     of a cell; Lean's Array of n, such as
@@ -231,6 +232,7 @@ end-structure
 : lf-must ( outcome -- )
   dup ok? if drop exit then 0 mmf mmf-code !
   outcome-sane lf-meta-throw-base swap - throw ;
+' lf-must is me-must   \ meta-env.fs's reads of a library declaration
 : lf-made! ( flag -- ) 0= if outcome-full lf-must then ;
 : lf-unported ( -- ) outcome-unsupported lf-must ;
 : lf-reject ( -- ) outcome-rejected lf-must ;

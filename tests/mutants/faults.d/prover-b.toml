@@ -196,3 +196,11 @@ old = '''  lf-mvar-value if recurse else false outcome-ok then ;'''
 new = '''  lf-mvar-value if it-quick else false outcome-ok then ;'''
 test = "$GFORTH tests/front/tactics/prover-b/test.fs"
 reason = "review L3: isClassQuick? of an assigned metavariable whose value is a pi ending in a class (Nat -> Decidable (n = n)) answers none, where Lean goes on past the pis to the class"
+
+[[fault]]
+id = "prover-b-menv-rec-unchecked"
+file = "src/front/meta-env.fs"
+old = ''': me-rec ( d -- r ) lf-libdec-decl me-must ;'''
+new = ''': me-rec ( d -- r ) lf-libdec-decl drop ;'''
+test = "$GFORTH tests/front/tactics/prover-b/test.fs"
+reason = "a library declaration read with its decoding's failure dropped: record -1, memory before the records, is read (the 38 GB runaway of 2026-12-17); Lean's environment has no undecoded declaration, so LeanForth must throw full or unsupported"
