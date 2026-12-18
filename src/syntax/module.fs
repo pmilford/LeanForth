@@ -358,15 +358,15 @@ create md-scopers  ' sk-open , ' md-open , ' sk-namespace , ' md-namespace ,
   ' md-universe-kind , ' md-universe , ' md-variable-kind , ' md-variable ,
   ' md-attribute-kind , ' md-local+ , ' sk-declaration , ' md-declaration , 0 ,
 \ Lean's withOpenDeclFnCore (Parser/Extension.lean:605-629), for the
-\ parser (parse.fs's parse-open-in): after `open X in` the rest of the
-\ node (Command.in, Term.open, Tactic.open) is parsed with the scoped
-\ syntax of each namespace X names active, as an `open` command makes
-\ it, a simple open's also opened for the X after it (withNamespaces);
-\ hiding, only and renaming activate nothing. Then the scopes, the opens
-\ and the names kept are as before (parse-open-out), in md-in-marks.
+\ parser (parse.fs's parse-open-in, given a simple or scoped open decl:
+\ hiding, only and renaming activate nothing): after `open X in` the rest
+\ of the node (Command.in, Term.open, Tactic.open) is parsed with the
+\ scoped syntax of each namespace X names active, as an `open` command
+\ makes it, a simple open's also opened for the X after it
+\ (withNamespaces). Then the scopes, the opens and the names kept are as
+\ before (parse-open-out), in md-in-marks.
 : md-in-decl ( decl -- )
-  dup stx-kind sk-open-simple = if md-open-simple exit then
-  dup stx-kind sk-open-scoped = if md-open-scoped exit then drop ;
+  dup stx-kind sk-open-simple = if md-open-simple else md-open-scoped then ;
 :noname ( decl -- )
   md-open-scope md md-opened @ md-names slab-count md-in-marks slab-2push ?stop
   md-in-decl ;

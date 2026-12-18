@@ -301,6 +301,16 @@ T{ s\" open Foo in #eval a" true text -> outcome-ok 0 }T
 T{ s\" open Mini.Sc hiding a in #eval a" true text -> outcome-ok 0 }T
 T{ s\" #eval open Foo in a" true text -> outcome-ok 0 }T
 T{ s\" #eval by open Foo in exact a" true text -> outcome-ok 0 }T
+\ A simple or scoped open's body is read with a cache of its own
+\ (withNamespaces' adaptUncacheableContextFn, review of batches 1g-1h,
+\ finding 4: no grammar of Init reads one place both inside and outside
+\ an open, so the cache generations the text took show it); an only,
+\ hiding or renaming open's body with the cache it has.
+: gens ( c-addr u -- n ) true text 2drop ps ps-gens @ ;
+T{ s" #eval a" gens s" open Mini.Sc in #eval a" gens s" open scoped Mini.Sc in #eval a" gens
+   -> 0 1 1 }T
+T{ s" #eval open Mini.Sc in by open Mini.Sd in exact a" gens -> 2 }T
+T{ s" open Mini.Sc hiding a in #eval a" gens s" open Mini.Sc (a) in #eval a" gens -> 0 0 }T
 \ The opens of an `open X in` are gone after it (a later open of Sc as
 \ written: no open before).
 T{ s\" open Foo in #eval a\nopen Sc\n#eval a" true text -> outcome-ok 0 }T

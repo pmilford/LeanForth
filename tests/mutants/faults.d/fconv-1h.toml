@@ -252,16 +252,16 @@ reason = "converter 1h item 4: an `open X in` counts as an open for the commands
 [[fault]]
 id = "fconv1h-open-in-simple-skipped"
 file = "src/syntax/module.fs"
-old = '''  dup stx-kind sk-open-simple = if md-open-simple exit then'''
-new = '''  dup stx-kind sk-open-simple = if drop exit then'''
+old = '''  dup stx-kind sk-open-simple = if md-open-simple else md-open-scoped then ;'''
+new = '''  dup stx-kind sk-open-simple = if drop else md-open-scoped then ;'''
 test = "$GFORTH tests/syntax/parse.fs"
 reason = "converter 1h item 4: a simple `open X in` activates nothing"
 
 [[fault]]
 id = "fconv1h-open-in-scoped-skipped"
 file = "src/syntax/module.fs"
-old = '''  dup stx-kind sk-open-scoped = if md-open-scoped exit then drop ;'''
-new = '''  drop ;'''
+old = '''  dup stx-kind sk-open-simple = if md-open-simple else md-open-scoped then ;'''
+new = '''  dup stx-kind sk-open-simple = if md-open-simple else drop then ;'''
 test = "$GFORTH tests/syntax/parse.fs"
 reason = "converter 1h item 4: `open scoped X in` activates nothing"
 
@@ -300,3 +300,23 @@ old = '''  4 ['] cvl-elim-tag? find-index dup if nip then ;'''
 new = '''  0 ['] cvl-elim-tag? find-index dup if nip then ;'''
 test = "$GFORTH tests/convert/library.fs"
 reason = "review finding 9: shouldElabAsElim's tags (casesOn) not read"
+
+# Findings 2, 4 and 6: an `open X in` of a simple or scoped open runs its
+# body with a cache of its own and the stack floor at 0 (withResetCacheFn),
+# any other open its body as it is (src/syntax/parse.fs's open-run).
+
+[[fault]]
+id = "fconv1h-fix-open-cache-kept"
+file = "src/syntax/parse.fs"
+old = '''  parse-open-in 1 p-arg ['] run-unfloored renewed parse-open-out ;'''
+new = '''  parse-open-in 1 p-arg run-unfloored parse-open-out ;'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "review finding 4: the body of `open X in` read with the cache made before X's syntax was active"
+
+[[fault]]
+id = "fconv1h-fix-open-hiding-renewed"
+file = "src/syntax/parse.fs"
+old = '''  dup open-active? 0= if drop 1 p-arg run exit then'''
+new = ''''''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "withOpenDeclFnCore: an only, hiding or renaming open runs its body as it is, with the cache and floor it has"

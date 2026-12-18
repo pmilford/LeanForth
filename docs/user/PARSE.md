@@ -130,8 +130,11 @@ about 11 s, one thread each).
   to each namespace X names active, and after it not (Lean's `withOpen`
   and `withOpenDecl`, since converter batch 1h; format 2 of the syntax
   data marks where). X is resolved as for `open X`, and the parse stops
-  where the data cannot resolve it (above). `open X hiding .. in`, `open X
-  (a) in` and `open X renaming .. in` activate nothing, as in Lean.
+  where the data cannot resolve it (above). As in Lean's
+  `withNamespaces`, that part is read with a parser cache of its own and
+  the whole syntax stack in view (`withResetCacheFn`). `open X hiding ..
+  in`, `open X (a) in` and `open X renaming .. in` activate nothing and
+  read what follows as it is, as in Lean (`withOpenDeclFnCore`).
 - No antiquotations, interpolated strings or syntax quotations
   (`unsupported`); a file that declares new syntax stops there (exit 2).
 - The header (`module`, `prelude`, `public`, `meta`, `import all`) is read

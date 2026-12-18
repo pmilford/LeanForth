@@ -318,14 +318,22 @@ parse-depth-most parse-data-cells * 192 + parse-depth-most parse-return-cells * 
   ps ps-gen @ >r 1 ps ps-gens +! ps ps-gens @ ps ps-gen ! execute r> ps ps-gen ! ;
 : run-unfloored ( ip -- ) ['] run 0 with-floor ;
 : p-reset-cache ( ip -- ) 1 p-arg ['] run-unfloored renewed ;
-\ Lean's withOpen and withOpenDecl (Parser/Extension.lean:605-648): p
-\ parsed with the namespaces of the open decl before it active, and a
-\ cache of its own (adaptUncacheableContextFn), as module.fs's
-\ parse-open-in makes them; then all as before (parse-open-out). The
-\ decl: withOpen's, the second part of an open command on the stack;
-\ withOpenDecl's, whatever is on the stack.
-defer parse-open-in ( decl -- )   defer parse-open-out ( -- )
-: open-run ( ip decl -- ) parse-open-in 1 p-arg ['] run renewed parse-open-out ;
+\ Lean's withOpen and withOpenDecl (Parser/Extension.lean:605-648): after
+\ a simple or scoped open decl, p parsed with its namespaces active, as
+\ module.fs's parse-open-in makes them, then all as before
+\ (parse-open-out), through withNamespaces' adaptUncacheableContextFn:
+\ withResetCacheFn, a cache of its own and the stack floor reset to 0
+\ (withStackDrop 0, Types.lean:530-542), as p-reset-cache; after any
+\ other (only, hiding, renaming) p as it is (withOpenDeclFnCore, 616-629).
+\ The decl: withOpen's, the second part of an open command on the stack;
+\ withOpenDecl's, whatever is on the stack. Loaded alone, an open
+\ activates nothing.
+defer parse-open-in ( decl -- )   ' drop is parse-open-in
+defer parse-open-out ( -- )       ' noop is parse-open-out
+: open-active? ( decl -- flag ) stx-kind sk-open-simple sk-open-scoped one-of2? ;
+: open-run ( ip decl -- )
+  dup open-active? 0= if drop 1 p-arg run exit then
+  parse-open-in 1 p-arg ['] run-unfloored renewed parse-open-out ;
 : p-with-open ( ip -- )
   back dup if dup stx-kind sk-open = if 1 stx-arg open-run exit then then drop 1 p-arg run ;
 : p-with-open-decl ( ip -- ) back dup if open-run else drop 1 p-arg run then ;
