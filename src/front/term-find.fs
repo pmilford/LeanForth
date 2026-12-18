@@ -75,12 +75,13 @@ end-structure
 : lf-term-holds-with? ( term x xt -- flag outcome )
   ['] tf-build ['] dw-want-binary tf-run ;
 : tf-bare ( xt leaf -- xt flag ) over execute ;
+: tf-skip! ( skip -- ) tf tf-skip ! ;
 : tf-skip? ( node -- flag ) tf tf-skip @ execute ;
 : tf-want-skip ( node walk -- child true | false )
   over tf-skip? if 2drop false exit then dw-want-binary ;
 : tf-build-skip ( node walk -- 0|1 ) over tf-skip? if 2drop 0 exit then tf-build ;
 : lf-term-holds-skip-with? ( term x xt skip -- flag outcome )
-  tf tf-skip ! ['] tf-build-skip ['] tf-want-skip tf-run ;
+  tf-skip! ['] tf-build-skip ['] tf-want-skip tf-run ;
 : lf-term-holds-skip? ( term xt skip -- flag outcome )
   ['] tf-bare swap lf-term-holds-skip-with? ;
 : lf-term-holds? ( term xt -- flag outcome ) ['] tf-bare lf-term-holds-with? ;
