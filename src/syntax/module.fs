@@ -194,7 +194,7 @@ end-structure
 \ command registers them). Without it: X as written, unless the data
 \ cannot tell (md-unresolved?). Each copied into md-names, which never
 \ grows past md-names-most (its addresses stay: the opens and the simp
-\ changes, md-simp+, keep them; Init's most, Grind/AC.lean, about 1200),
+\ changes, md-added+ and md-erased+, keep them; Init's most, Grind/AC.lean, about 1200),
 \ and listed in md-found. None (Lean's "unknown namespace"), or several
 \ where Lean takes one (hiding, renaming: "ambiguous namespace"), and
 \ the open command fails: it keeps no open (md-open), the scoped syntax
@@ -394,10 +394,9 @@ texts-end constant md-set-attrs   \ the attributes only those steps read
   md-name md-resolved if md-copy dup 0<> else false then ;
 : md-simp-entry ( c-addr u erased? -- )
   md-simp-texts slab-claim-one ?stop tuck md-simp-erased ! md-simp-name 2! ;
-: md-simp+ ( c-addr u true erased? | false erased? -- ) \ md-simp-kept's answer kept
-  swap if md-simp-entry else drop parse-simp-why md-scope-stop then ;
-: md-added+ ( ident -- ) md-simp-kept false md-simp+ ;
-: md-erased+ ( ident -- ) md-simp-kept true md-simp+ ;
+: md-simp-lost ( -- ) parse-simp-why md-scope-stop ; \ a name not resolved
+: md-added+ ( ident -- ) md-simp-kept if false md-simp-entry else md-simp-lost then ;
+: md-erased+ ( ident -- ) md-simp-kept if true md-simp-entry else md-simp-lost then ;
 : md-simp-xt ( cmd -- xt | 0 ) \ the keeper of a plain simp change's names
   2 stx-arg dup stx-args# 1 <> if drop 0 exit then 0 stx-arg
   dup md-erase-simp? if drop ['] md-erased+ exit then
