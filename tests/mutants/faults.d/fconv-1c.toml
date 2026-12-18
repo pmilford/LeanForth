@@ -167,8 +167,8 @@ reason = "converter 1c: a constant applied to fewer arguments than its binders w
 [[fault]]
 id = "fconv-stored-deep"
 file = "src/cli/convert-stored.fs"
-old = '''  dup lfc-tier expr-data@ data-depth cvs-deepest > if cvs-cannot then 0 cvs-term ;'''
-new = '''  0 cvs-term ;'''
+old = ''': cvs-written ( t -- ) dup cvs-deep? if cvs-cannot then 0 cvs-term ;'''
+new = ''': cvs-written ( t -- ) 0 cvs-term ;'''
 test = "$GFORTH tests/convert/library.fs"
 reason = "converter 1c: a binder type of any depth written by the recursive writer, past the host's return stack"
 

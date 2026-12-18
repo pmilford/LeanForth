@@ -63,14 +63,15 @@ is cv-aliases
 : cvl-eliminator? ( d -- flag )
   dup ck-stage staged-kind@ kind-recursor = if drop true exit then
   4 ['] cvl-elim-tag? find-index dup if nip then ;
-: cvl-inductive? ( n -- flag ) lfc-decl if ck-stage staged-kind@ kind-type = else false then ;
+: cvl-inductive? ( n -- flag ) \ tier name n an inductive type
+  lfc-decl if ck-stage staged-kind@ kind-type = else false then ;
 : cvl-rigid? ( d -- flag ) \ its conclusion a sort or an inductive type applied
   ck-stage staged-type@ lfc-tier expr-pi-end
   dup lfc-tag tag-sort = if drop true else cvl-head cvl-inductive? then ;
 : cvl-named-why ( d -- why | 0 )
   dup cvl-eliminator? if drop c" a named argument to an eliminator" exit then
-  cvl-rigid? if 0 else c" a named argument to a function whose result may unfold to binders"
-  then ;
+  cvl-rigid? 0= c" a named argument to a function whose result may unfold to binders"
+  and ;
 :noname ( c-addr u -- why | 0 )
   cvl-names? 0= if 2drop cvn-unnamed exit then
   cvl-decl if cvl-named-why else 0 then ;

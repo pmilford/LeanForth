@@ -15,8 +15,8 @@ reason = "converter 1h item 1: a local simp attribute stops every theorem in its
 [[fault]]
 id = "fconv1h-other-attr-narrowed"
 file = "src/syntax/module.fs"
-old = '''  drop dup md-scoped-attr? if md-of-set? 0= else drop false then unsupported-if ;'''
-new = '''  drop dup md-scoped-attr? if md-of-set? 0= drop false else drop false then unsupported-if ;'''
+old = ''': md-other-node ( stx depth -- outcome ) drop md-attr-class 2 = unsupported-if ;'''
+new = ''': md-other-node ( stx depth -- outcome ) drop md-attr-class drop false unsupported-if ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1h item 1: a local instance or irreducible attribute stops only the simp set's readers"
 
@@ -185,8 +185,8 @@ reason = "converter 1h item 3: a binder's body is read without its own variable"
 [[fault]]
 id = "fconv1h-depends-index"
 file = "src/cli/convert-stored.fs"
-old = '''  lfc-tier expr-a@ cvs-cleaned -rot swap - 1- cvs-uses? ;'''
-new = '''  lfc-tier expr-a@ cvs-cleaned -rot swap - cvs-uses? ;'''
+old = '''  -rot swap - 1- cvs-uses? ;'''
+new = '''  -rot swap - cvs-uses? ;'''
 test = "$GFORTH tests/convert/library.fs"
 reason = "converter 1h item 3: the dependence is read at the wrong variable"
 
@@ -320,3 +320,32 @@ old = '''  dup open-active? 0= if drop 1 p-arg run exit then'''
 new = ''''''
 test = "$GFORTH tests/syntax/parse.fs"
 reason = "withOpenDeclFnCore: an only, hiding or renaming open runs its body as it is, with the cache and floor it has"
+
+# Findings 3 and 5: the dependence walk's depth guard; an instance binder
+# after every argument.
+
+[[fault]]
+id = "fconv1h-fix-depends-deep"
+file = "src/cli/convert-stored.fs"
+old = '''  lfc-tier expr-a@ cvs-cleaned dup cvs-deep? if cvn-unplaced then'''
+new = '''  lfc-tier expr-a@ cvs-cleaned'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "review finding 3: a binder type of any depth walked by the recursive dependence test, past the host's return stack"
+
+[[fault]]
+id = "fconv1h-fix-instance-strict"
+file = "src/convert/named.fs"
+old = '''  dup 0= if drop cvn-explicit exit then 2 = if cvn-strict else cvn-hole then ;'''
+new = '''  dup 0= if drop cvn-explicit exit then 1 > if cvn-strict else cvn-hole then ;'''
+test = "$GFORTH tests/convert/library.fs"
+reason = "review finding 5: an instance binder after every argument handled as a strict-implicit one (Lean synthesizes it)"
+
+# Finding 8: one class of a scope's attribute for both walks.
+
+[[fault]]
+id = "fconv1h-fix-attr-class"
+file = "src/syntax/module.fs"
+old = '''  dup md-scoped-attr? if md-of-set? 2 + else drop 0 then ;'''
+new = '''  dup md-scoped-attr? if md-of-set? 1 + else drop 0 then ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "review finding 8: a scope's simp attribute counted as none, another as the simp set's"

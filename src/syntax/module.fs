@@ -339,10 +339,12 @@ texts-end constant md-set-attrs   \ the attributes only those steps read
 : md-of-set? ( attr -- flag ) \ of the simp set (an erased simp) or of grind's
   dup md-erase? if 1 stx-arg md-name s" simp" compare 0= exit then
   1 stx-arg md-set-attrs md-among? ;
-: md-set-node ( stx depth -- outcome )
-  drop dup md-scoped-attr? if md-of-set? else drop false then unsupported-if ;
-: md-other-node ( stx depth -- outcome )
-  drop dup md-scoped-attr? if md-of-set? 0= else drop false then unsupported-if ;
+\ An attribute node's class: 0 none set for the scope, 1 of the simp set
+\ (or grind's), 2 another.
+: md-attr-class ( stx -- 0|1|2 )
+  dup md-scoped-attr? if md-of-set? 2 + else drop 0 then ;
+: md-set-node ( stx depth -- outcome ) drop md-attr-class 1 = unsupported-if ;
+: md-other-node ( stx depth -- outcome ) drop md-attr-class 2 = unsupported-if ;
 : md-local-why ( -- why )
   c" an attribute set for the scope alone (attribute [local ..])" ;
 : md-local+ ( stx -- )

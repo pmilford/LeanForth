@@ -34,7 +34,7 @@ defer cv-depends? ( k j c-addr u -- flag )  \ f's binder j's type mentions binde
 begin-structure /cvn
   2 cells +field cvn-f        \ the function's full name, kept in cv-names
   2 cells +field cvn-sought   \ a name sought among the binders or the named
-  field: cvn-n   field: cvn-k   field: cvn-kind   \ f's binders, the one in hand
+  field: cvn-n   field: cvn-k   \ f's binders, the one in hand
   field: cvn-p   field: cvn-end   \ the next positional argument, the frame's end
   field: cvn-e                    \ f's explicit binders before the one in hand
   field: cvn-left                 \ the named arguments not taken
@@ -86,8 +86,7 @@ end-structure
 : cvn-strict ( -- ) cvn-arg? cvn cvn-left @ or 0= if cvn-unfilled then cvn-hole ;
 : cvn-by-kind ( kind -- ) \ 0 explicit, 2 strict-implicit, else implicit or instance
   dup 0= if drop cvn-explicit exit then 2 = if cvn-strict else cvn-hole then ;
-: cvn-step ( n-addr n-u kind -- )
-  cvn cvn-kind ! cvn-find if cvn-take else cvn cvn-kind @ cvn-by-kind then ;
+: cvn-step ( n-addr n-u kind -- ) -rot cvn-find if nip cvn-take else cvn-by-kind then ;
 : cvn-walk ( -- ) \ each of f's binders, as many as @ takes
   cvn cvn-n @ 0 ?do i cvn cvn-k ! i cvn-binder 0= if cvn-unplaced then cvn-step loop ;
 

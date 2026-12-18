@@ -270,6 +270,9 @@ T{ 0 1 s" OP" cv-depends? 1 2 s" PF" cv-depends? 0 2 s" PF" cv-depends? -> false
 T{ 0 1 s" LD" ' cv-depends? catch nip nip nip nip -> 4711 }T
 T{ 0 1 s" NoSuch" ' cv-depends? catch nip nip nip nip -> 4711 }T
 T{ 0 3 s" PD" ' cv-depends? catch nip nip nip nip -> 4711 }T
+\ A domain deeper than the walk's guard (deep's d) stops, as cvs-written's
+\ does (review of batches 1g-1h, finding 3).
+T{ 0 1 s" deep" ' cv-depends? catch nip nip nip nip -> 4711 }T
 T{ s" theorem ag (x : PSum (NT g) β) : x = x := by rfl" stored-to
    s\" theorem ag\n  _ implicit: g\n  _ implicit: β\n" has -> 0 true }T
 \ Lean's binder kinds from the elaboration data, not the export's (BK.expl
@@ -356,6 +359,9 @@ T{ s" theorem t (a b : Nat) (h : a = b) : b = a := by exact Eq.symm (h := h)" ne
    s" _ _ _ h @ Eq.symm by-exact" has -> 0 true }T
 T{ s" theorem t : LE.le (α := Nat) 1 1 := by exact Nat.le_refl 1" new-data dot-to
    s" Nat _ 1 1 @ LE.le" has -> 0 true }T
+\ An instance binder after every argument is _ (finding 5): decide's h.
+T{ s" theorem t : Decidable.decide (p := 1 = 1) = Decidable.decide (1 = 1) := by rfl"
+   new-data dot-to s" 1 1 = _ @ Decidable.decide" has -> 0 true }T
 T{ s" Nat.succ_le_succ (n := a) h" nm-text old-data dot-to
    s" a named argument without Lean's binder names" has -> 2 true }T
 T{ s" Nat.casesOn (zero := h)" nm-text new-data dot-to s" a named argument to an eliminator" has

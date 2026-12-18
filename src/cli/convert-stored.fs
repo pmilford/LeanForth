@@ -120,9 +120,9 @@ is cvs-level
   dup tag-const = over tag-app = or if drop cvs-app exit then
   tag-pi tag-let within if cvs-arrow exit then cvs-cannot ;
 is cvs-term
-64 constant cvs-deepest   \ a type deeper than this is not written (the host's recursion)
-: cvs-written ( t -- )
-  dup lfc-tier expr-data@ data-depth cvs-deepest > if cvs-cannot then 0 cvs-term ;
+64 constant cvs-deepest   \ a type deeper than this is not walked (the host's recursion)
+: cvs-deep? ( t -- flag ) lfc-tier expr-data@ data-depth cvs-deepest > ;
+: cvs-written ( t -- ) dup cvs-deep? if cvs-cannot then 0 cvs-term ;
 \ A binder Lean bound itself whose type holds a universe left to
 \ elaboration (implicit.fs's cv-left?), in a sort the type would write (a
 \ sort, an application's function or argument, a binder's domain or body:
@@ -144,7 +144,7 @@ is cvs-term
   cvs-parts? 0= if drop false exit then
   dup lfc-tier expr-a@ recurse swap lfc-tier expr-b@ recurse or ;
 : cvs-left-type? ( t -- flag )
-  dup lfc-tier expr-data@ data-depth cvs-deepest > if drop false else cvs-left-in? then ;
+  dup cvs-deep? if drop false else cvs-left-in? then ;
 : cvs-as-stored? ( -- flag ) \ hidden, or a `variable`'s
   cvs cvs-called 2@ dup 0= if 2drop true else parse-variables text-among? then ;
 : cvs-hole? ( t -- flag ) cvs-as-stored? 0= swap cvs-left-type? and ; \ its name first
@@ -160,7 +160,8 @@ is cv-binder-type
 \ Expr.lean:1739-1756: optParam α d and autoParam α t are α, outParam α
 \ and semiOutParam α too), here the bound variable j-1-k in binder j's
 \ domain. A form other than a variable, a sort, a constant, a literal, an
-\ application or a binder (a let, mdata, a projection) stops the theorem.
+\ application or a binder (a let, mdata, a projection), or a domain
+\ deeper than cvs-deepest, stops the theorem.
 defer cvs-uses? ( e i -- flag )   \ e mentions bound variable i (one more under a binder)
 : cvs-part-uses? ( e i -- flag ) \ an application's two parts, a binder's domain and body
   2dup swap lfc-tier expr-a@ swap cvs-uses? if 2drop true exit then
@@ -180,7 +181,8 @@ is cvs-uses?
 : cvs-cleaned ( e -- e ) begin cvs-strip 0= until ;
 :noname ( k j c-addr u -- flag )
   cvl-decl 0= if cvn-unplaced then over cvs-pi-of 0= if cvn-unplaced then
-  lfc-tier expr-a@ cvs-cleaned -rot swap - 1- cvs-uses? ;
+  lfc-tier expr-a@ cvs-cleaned dup cvs-deep? if cvn-unplaced then
+  -rot swap - 1- cvs-uses? ;
 is cv-depends?
 
 \ ---- Field k of the structure t: the projection record whose index is k
