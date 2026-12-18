@@ -1347,10 +1347,11 @@ T{ lvu sort lf-leaf-level-mvar? l0 l0 lvu 3 s" HAdd" cn lf-leaf-level-mvar?
 T{ lv1 sort lf-leaf-level-mvar? hadd-nat lf-meta-head lf-leaf-level-mvar? fk lf-leaf-level-mvar?
    ?r lf-leaf-level-mvar? -> false outcome-ok false outcome-ok false outcome-ok false outcome-ok }T
 \ A refused level walk answers true: the walk must end full, never false
-\ for Sort ?u (each heap allocation refused in turn); Sort 1's word shows
-\ no metavariable, so it is answered with no walk and no allocation.
+\ for Sort ?u (each heap allocation refused in turn: all five, its level
+\ walk's two among them, end full); Sort 1's word shows no metavariable,
+\ so it is answered with no walk and no allocation.
 : has-pass ( e -- flag outcome ) lf-meta-has-mvar-fvar? ;
-T{ lv1 sort ' has-pass heap-sweep lvu sort ' has-pass heap-sweep swept? -> 0 0 true }T
+T{ lv1 sort ' has-pass heap-sweep lvu sort ' has-pass heap-sweep -> 0 0 5 0 }T
 \ isDefEqNat: Nat.succ 7 against 8 true, against 9 false (the wrong
 \ twin); 3 against Nat.succ (Nat.succ (Nat.succ Nat.zero)) true (the old
 \ gap); Nat.beq 3 3 against Bool.true and 5 - 2 against 3 true, both

@@ -68,6 +68,7 @@ old = '''  ['] lf-level-instantiate-named true mv-instantiate ;'''
 new = '''  ['] lf-level-instantiate-named false mv-instantiate ;'''
 test = "$GFORTH tests/front/front.fs"
 reason = "plan 9.4.8z17 (c), re-check S2: levelMVarToParam's walk without its mode, a Sort or constant with no level metavariable rebuilt (Lean's !e.hasMVar keeps it)"
+equivalent = "hasmvar A2: mv-build keeps every node whose word shows no metavariable (Lean's !e.hasMVar, MetavarContext.lean:645), so a Sort or constant with none never reaches mv-kept?; one that reaches it holds a level metavariable, which both modes rebuild, or has no word (an invalid level, which lf-mk-const and the store refuse to build)"
 
 [[fault]]
 id = "cd-level-ops-universe-only"

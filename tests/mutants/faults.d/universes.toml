@@ -182,6 +182,7 @@ old = '''  mv-named? if lf-leaf-level-mvar? mv-refuse 0= else drop false then ;'
 new = '''  drop false ;'''
 test = "$GFORTH tests/front/front.fs"
 reason = "second statement re-check B2: levelMVarToParam's visitLevel applied to a Sort or constant with no level metavariable (Lean's main keeps it, !e.hasMVar: Sort (max (n1p+1) 1) becomes Sort (n1p+1))"
+equivalent = "hasmvar A2: mv-build keeps every node whose word shows no metavariable (Lean's !e.hasMVar, MetavarContext.lean:645), so a Sort or constant with none never reaches mv-kept?; one that reaches it holds a level metavariable, which both modes rebuild, or has no word (an invalid level, which lf-mk-const and the store refuse to build)"
 
 [[fault]]
 id = "n1-named-per-level"
