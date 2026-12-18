@@ -55,8 +55,8 @@ reason = "converter 1b: an attribute, configuration or using clause dropped inst
 [[fault]]
 id = "fconv-closers-short"
 file = "src/convert/convert.fs"
-old = '''  dup >r cv-mark swap - 0 ?do 2dup cv-word loop 2drop r> cv-unmark ;'''
-new = '''  dup >r cv-mark swap - 1- 0 max 0 ?do 2dup cv-word loop 2drop r> cv-unmark ;'''
+old = '''  cv-mark over - swap cv-unmark cv-words ;'''
+new = '''  cv-mark over - 1- 0 max swap cv-unmark cv-words ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1b: one closer fewer than the locals a binder bound"
 

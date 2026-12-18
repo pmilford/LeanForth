@@ -272,8 +272,8 @@ reason = "converter 1f item 3: (t; t') written without the by-end that closes by
 [[fault]]
 id = "fconv1f-alts-unclosed"
 file = "src/convert/forms.fs"
-old = ''':noname ( with -- ) 2 stx-get ['] cv-alt cv-each cv-line s" by-end" cv-word ;'''
-new = ''':noname ( with -- ) 2 stx-get ['] cv-alt cv-each ;'''
+old = ''':noname ( with -- ) 2 stx-get ['] cv-alt cv-each cv-by-end ; writer: alts'''
+new = ''':noname ( with -- ) 2 stx-get ['] cv-alt cv-each ; writer: alts'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1f item 3: the alternatives of cases or induction with not closed by by-end"
 

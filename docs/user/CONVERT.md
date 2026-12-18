@@ -86,7 +86,27 @@ with a configuration, `omega +splitDisjunctions`, it stops). `at *` is written `
 tactic; LeanForth takes it for `generalize` and the simp words only (99,
 not supported yet, elsewhere). `cases h : e`, a target that is a term (99
 in LeanForth), `using`, several targets and several `generalize` arguments
-stop or are refused as before. Where Lean's macro elaborates through `binop%`, `unop%` or
+stop or are refused as before. Since batch 1i these tactics have their
+words too, each only where the word is Lean's step:
+
+| Lean | LeanForth | stops |
+|---|---|---|
+| `rcases e with pat` | `' e by-obtain[ pat ]` (Lean's `obtain pat := e`, the same `RCases.rcases`) | `h : e`, several targets, no `with` |
+| `split`, `split at h` | `by-split`, `by-split at[ h ]` | a term, `at *` (99 in `check`), two places (Lean refuses) |
+| `ext`, `ext x _` | `by-ext`, `by-ext[ x _ ]` | `ext : n`, a pattern that is no name or `_` (`rfl`, `⟨a, b⟩`) |
+| `simpa`, `simpa [..]`, `simpa only [..]`, each with `using e` | `by-simpa`, `by-simpa[`, `by-simpa-only[`; `' e by-simpa-using`, `' e by-simpa-using[`, `' e by-simpa-only-using[` | `simpa?`, `simpa!`, a configuration, a discharger |
+| `funext`, `funext x _` | `by-funext`, `by-funext[ x _ ]` | a pattern (`funext (a, b)`) |
+| `rename_i x _` | `by-rename-i[ x _ ]` | |
+| `case tag x => t`, `next x => t` | `by-case: tag x => t by-end`, `by-next x => t by-end` | `case a \| b` |
+| `all_goals t`, `try t` | `by-all-goals t by-end`, `by-try t by-end` | |
+| `infer_instance`, `exists a, b`, `decide`, `show T` | `by-infer-instance`, `by-exists[ a b ]`, `by-decide`, `T by-show` | `decide` with a configuration |
+| `replace h : T := e`, `let x : T := e` | `T ' e by-replace: h`, `T ' e by-let: x` | no type |
+
+A name `rename_i`, `case` or `next` gives is a local from then on (in
+`case` and `next` until the block's end); `exists` reads the simp set (its
+`try trivial` tries `simp`), as do `rcases` and `split`, and `simpa` unless
+`only`.
+Where Lean's macro elaborates through `binop%`, `unop%` or
 `binrel_no_prop%` (its coercion analysis) the plain application gives the
 same term when no coercion is needed; `check`'s comparison with Lean tells
 any other case apart. `f ∘ g` has no row: Lean's `Function.comp f g` gives
@@ -312,7 +332,7 @@ comment line in its place and standard error says why, the form and where:
 ```
 
 The other theorems of the file are still converted. Causes today: a form with
-no row (`decide`, `omega`, `calc`, `match`, `show`, `cases`, term-mode proofs,
+no row (`calc`, `match`, `congr`, `ext1`, term-mode proofs,
 `fun _ =>`, a `fun` binder that is a pattern such as `fun ⟨a, b⟩ =>`); with
 data older than format 4.5, a name Lean finds only through an alias (`export`)
 or decides by a `protected` mark; a short name two namespaces hold, which Lean

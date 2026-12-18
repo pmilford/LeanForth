@@ -267,6 +267,69 @@ T{ s" theorem t (a : Nat) (h : a = a) : a = a := by cases k : a" why
    s" not converted: t: an option (Lean.binderIdent) at 1:52" t= -> true }T
 T{ s" theorem t (a : Nat) : a = a := by cases a, a" why
    s" not converted: t: several parts where one is taken (Lean.Parser.Tactic.cases) at 1:34" t= -> true }T
+\ Batch 1i's tactic rows: rcases as obtain, split, ext, simpa's six words,
+\ funext, rename_i, case and next, all_goals, try, infer_instance,
+\ exists, replace and let with a type, decide, show; each one's stops.
+: tac ( c-addr u -- c-addr' u' ) 0 gen# ! s" theorem t (a : Nat) (h : a = a) : a = a := by " gen+ gen+ gen-text gen# @ ;
+: tac-conv ( c-addr u -- c-addr' u' ) tac conv s" := by " search drop 6 /string ;
+T{ s" rcases h with ⟨x, -⟩; rcases (h) with x | y" tac why
+   s" not converted: t: several parts where one is taken (Lean.Parser.Tactic.rcasesPatMed) at 1:84" t= -> true }T
+T{ s" rcases h with ⟨x, -⟩; exact x" tac-conv s" ' h by-obtain[ << x - >> ] ' x by-exact end t" t= -> true }T
+T{ s" rcases k : h with x" tac why
+   s" not converted: t: an option (Lean.binderIdent) at 1:53" t= -> true }T
+T{ s" rcases h, h with x" tac why
+   s" not converted: t: several parts where one is taken (Lean.Parser.Tactic.rcases) at 1:46" t= -> true }T
+T{ s" rcases h" tac why
+   s" not converted: t: a part missing (Lean.Parser.Tactic.rcases) at 1:46" t= -> true }T
+T{ s" split; split at h; split at ⊢" tac why
+   s" not converted: t: a name that is no identifier (Lean.Parser.Tactic.locationType) at 1:74" t= -> true }T
+T{ s" split; split at h" tac-conv s" by-split by-split at[ h ] end t" t= -> true }T
+T{ s" split at *" tac why
+   s" not converted: t: split at * (by-split takes one place) (Lean.Parser.Tactic.locationWildcard) at 1:55" t= -> true }T
+T{ s" split at h h" tac why
+   s" not converted: t: split at several places (Lean refuses) (Lean.Parser.Tactic.locationHyp) at 1:55" t= -> true }T
+T{ s" split at h ⊢" tac why
+   s" not converted: t: split at several places (Lean refuses) (Lean.Parser.Tactic.locationHyp) at 1:55" t= -> true }T
+T{ s" split a" tac why
+   s" not converted: t: an option (identifier a) at 1:52" t= -> true }T
+T{ s" ext; ext x _; exact x" tac-conv s" by-ext by-ext[ x _ ] ' x by-exact end t" t= -> true }T
+T{ s" ext ⟨x, y⟩" tac why
+   s" not converted: t: an ext pattern that is no name or _ (Lean.Parser.Tactic.rintroPat.one) at 1:50" t= -> true }T
+T{ s" ext rfl" tac why
+   s" not converted: t: an ext pattern that is no name or _ (Lean.Parser.Tactic.rintroPat.one) at 1:50" t= -> true }T
+T{ s" ext : 2" tac why
+   s" not converted: t: an option (token :) at 1:50" t= -> true }T
+T{ s" simpa; simpa [h]; simpa only [h]; simpa only; simpa using h" tac-conv
+   s" by-simpa by-simpa[ ' h ] by-simpa-only[ ' h ] by-simpa-only[ ] ' h by-simpa-using end t" t= -> true }T
+T{ s" simpa [h] using h; simpa only [h] using a; simpa only using h" tac-conv
+   s" ' h by-simpa-using[ ' h ] ' a by-simpa-only-using[ ' h ] ' h by-simpa-only-using[ ] end t" t= -> true }T
+T{ s" simpa?" tac why s" not converted: t: a form with no row (Lean.Parser.Tactic.tacticSimpa?_) at 1:46" t= -> true }T
+T{ s" simpa!" tac why s" not converted: t: a form with no row (Lean.Parser.Tactic.tacticSimpa!_) at 1:46" t= -> true }T
+T{ s" simpa +arith" tac why
+   s" not converted: t: an option (Lean.Parser.Tactic.optConfig) at 1:52" t= -> true }T
+T{ s" funext; funext x _; exact x" tac-conv s" by-funext by-funext[ x _ ] ' x by-exact end t" t= -> true }T
+T{ s" funext (x, y)" tac why
+   s" not converted: t: a name that is no identifier (Lean.Parser.Term.tuple) at 1:53" t= -> true }T
+T{ s" rename_i x _; exact x" tac-conv s" by-rename-i[ x _ ] ' x by-exact end t" t= -> true }T
+\ A block's ; goes on inside it, as Lean parses it.
+T{ s\" \n  case succ k _ => exact k\n  next x => exact x\n  case _ => rfl; next => rfl" tac-conv
+   s" by-case: succ k _ => ' k by-exact by-end by-next x => ' x by-exact by-end by-case: _ => by-rfl by-next => by-rfl by-end by-end end t" t= -> true }T
+T{ s\" \n  next x => rfl\n  exact x" tac why
+   s" not converted: t: a name that is no local and no constant (identifier x) at 3:8" t= -> true }T
+T{ s" case inl | inr => rfl" tac why
+   s" not converted: t: several parts where one is taken (Lean.Parser.Tactic.case) at 1:46" t= -> true }T
+T{ s\" \n  all_goals rfl\n  try (exact h)\n  infer_instance; exists a, h; decide; show a = a" tac-conv
+   s" by-all-goals by-rfl by-end by-try by-paren ' h by-exact by-end by-end by-infer-instance by-exists[ a h ] by-decide a a = by-show end t" t= -> true }T
+T{ s" decide +kernel" tac why
+   s" not converted: t: an option (Lean.Parser.Tactic.optConfig) at 1:53" t= -> true }T
+T{ s" replace h : a = a := h; let x : Nat := a; exact x" tac-conv
+   s" a a = ' h by-replace: h Nat ' a by-let: x ' x by-exact end t" t= -> true }T
+T{ s" replace h := h" tac why
+   s" not converted: t: a let or replace without its type (Lean.Parser.Term.letIdDecl) at 1:54" t= -> true }T
+T{ s" let x := a" tac why
+   s" not converted: t: a let or replace without its type (Lean.Parser.Term.letIdDecl) at 1:50" t= -> true }T
+T{ s" replace ⟨x, y⟩ := h" tac why
+   s" not converted: t: a have that names no hypothesis (Lean.Parser.Term.letPatDecl) at 1:54" t= -> true }T
 \ Named arguments (batch 1h): every binder given, @ f, the rest with $;
 \ an implicit or instance binder _, an explicit one the next positional
 \ argument, or _ when a named one left depends on it; nested calls; the
@@ -450,6 +513,8 @@ T{ s" attribute [-simp] Foo.bar theorem t (n : Nat) : n = n := by cases n <;> si
 T{ s" simp_all" set-stops? s" dsimp" set-stops? s" induction h" set-stops?
    s" obtain ⟨⟩ := h" set-stops? s" rintro ⟨⟩" set-stops? s" contradiction" set-stops?
    s" exact h" set-stops? -> true true true true true true false }T
+T{ s" simpa" set-stops? s" simpa only" set-stops? s" split" set-stops? s" rcases h with x" set-stops?
+   s" exists 1" set-stops? s" decide" set-stops? -> true false true true true false }T
 T{ s" attribute [simp] Foo.bar theorem t : Foo.bar = bar := by rfl" conv
    s" theorem t Foo.bar bar = := by by-rfl end t" t= -> true }T
 T{ s" section attribute [-simp] Foo.bar end theorem t : Foo.bar = bar := by simp" conv
@@ -504,8 +569,8 @@ T{ s" Foo.u" cv cv-decl 2! s" instance : Nat := 0" 0 sunk# ! convert-text conver
 
 \ ---- 4. Refusals: why, the form or token, where; the next theorem goes on.
 : refused ( c-addr u -- c-addr' u' ) why ;
-T{ s" theorem t : (2 : Nat) = 2 := by rfl theorem u : 0 = 0 := by decide" refused
-   s" not converted: u: a form with no row (Lean.Parser.Tactic.decide) at 1:60" t= -> true }T
+T{ s" theorem t : (2 : Nat) = 2 := by rfl theorem u : 0 = 0 := by congr" refused
+   s" not converted: u: a form with no row (Lean.Parser.Tactic.congr) at 1:60" t= -> true }T
 T{ convert-counts -> 1 1 2 }T
 T{ s" open Foo Baz theorem t : bar = bar := by rfl" refused
    s" not converted: t: a short name found through a namespace (protection unknown) (identifier bar) at 1:25" t= -> true }T

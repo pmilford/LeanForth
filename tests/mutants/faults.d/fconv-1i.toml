@@ -1,0 +1,85 @@
+# Planted faults of converter batch 1i (.claude/work/briefs/fconv-1i.md):
+# the shared words and the tactic rows (src/convert/forms.fs), the term
+# rows and writers, scope-local simp lemmas as simp arguments and private
+# theorems. Read with faults.toml as one list (scripts/mutants.py); each
+# must be caught by the test it names.
+
+[[fault]]
+id = "fconv1i-rcases-pattern-first"
+file = "src/convert/forms.fs"
+old = '''form: Lean.Parser.Tactic.rcases %- 1/0/0? 1/0/1! by-obtain[ 2/1 ]'''
+new = '''form: Lean.Parser.Tactic.rcases %- 1/0/0? by-obtain[ 2/1 ] 1/0/1!'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i item 1: rcases e with pat writes the pattern before the term"
+
+[[fault]]
+id = "fconv1i-ext-rfl"
+file = "src/convert/forms.fs"
+old = '''  0 stx-arg cv-rfl? 0= ;'''
+new = '''  drop true ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i item 1: ext's writer takes the rfl pattern, which by-ext[ does not"
+
+[[fault]]
+id = "fconv1i-simpa-only-args"
+file = "src/convert/forms.fs"
+old = '''texts-begin texts+ by-simpa by-simpa[ by-simpa-only[ by-simpa-using by-simpa-using['''
+new = '''texts-begin texts+ by-simpa by-simpa-only[ by-simpa[ by-simpa-using by-simpa-using['''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i item 1: simpa's table swaps only and the arguments"
+
+[[fault]]
+id = "fconv1i-simpa-using-dropped"
+file = "src/convert/forms.fs"
+old = '''  4 stx-get dup cv-absent? if drop 0 else 1 stx-get cv-whole 3 then ;'''
+new = '''  4 stx-get dup cv-absent? if drop 0 else 1 stx-get cv-whole 0 then ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i item 1: simpa using e writes e and then a simpa word without using"
+
+[[fault]]
+id = "fconv1i-split-wildcard"
+file = "src/convert/forms.fs"
+old = '''  1 stx-get dup s" Lean.Parser.Tactic.locationWildcard" cv-kind? 0='''
+new = '''  1 stx-get dup s" Lean.Parser.Tactic.locationWildcard" cv-kind? drop true'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i item 1: split at * is written, which by-split does not take"
+
+[[fault]]
+id = "fconv1i-split-several"
+file = "src/convert/forms.fs"
+old = '''  dup 0 stx-get cv-parts over 1 stx-get cv-absent? 0= - 1 ='''
+new = '''  dup 0 stx-get cv-parts over 1 stx-get cv-absent? 0= - 0>'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i item 1: split at two places is written, which Lean refuses"
+
+[[fault]]
+id = "fconv1i-named-block-leaks"
+file = "src/convert/forms.fs"
+old = ''': cv-named-block ( names seq -- ) ['] cv-names=> cv-scoped ;'''
+new = ''': cv-named-block ( names seq -- ) cv-names=> ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i item 0: a case's or next's names stay locals after its block"
+
+[[fault]]
+id = "fconv1i-decl-untyped"
+file = "src/convert/forms.fs"
+old = '''  2>r dup cv-have-type c" a let or replace without its type" cv-must'''
+new = '''  2>r'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i item 1: replace h := e is written as by-replace:, which needs a type"
+
+[[fault]]
+id = "fconv1i-exists-reads-none"
+file = "src/convert/forms.fs"
+old = '''form: Lean.Parser.Tactic.«tacticExists_,,» %- by-exists[ 1, ]'''
+new = '''form: Lean.Parser.Tactic.«tacticExists_,,» by-exists[ 1, ]'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i item 1: exists, whose try trivial tries simp, converts in a scope with its own simp attribute"
+
+[[fault]]
+id = "fconv1i-case-tag-bound"
+file = "src/convert/forms.fs"
+old = '''  1 stx-get cv-one-part 0 stx-get dup 0 stx-get cv-tag-text s" by-case:" cv-pair'''
+new = '''  1 stx-get 0 stx-get dup 0 stx-get cv-tag-text s" by-case:" cv-pair'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i item 1: case a | b => t is written as one case"

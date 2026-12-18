@@ -208,8 +208,8 @@ reason = "converter 1e: a list of 33 elements written as conses (Lean's macro ex
 [[fault]]
 id = "fconv-list-commas-counted"
 file = "src/convert/forms.fs"
-old = '''  dup ['] cv-write cv-each s" List.nil" cv-word cv-parts cv-conses ;'''
-new = '''  dup ['] cv-write cv-each s" List.nil" cv-word stx-args# cv-conses ;'''
+old = '''  dup ['] cv-write cv-each s" List.nil" cv-word ['] cv-cons cv-each ;'''
+new = '''  dup ['] cv-write cv-each s" List.nil" cv-word stx-args# 0 ?do s" List.cons" cv-word loop ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1e: a List.cons for each comma too"
 

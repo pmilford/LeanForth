@@ -139,8 +139,8 @@ writer: num
   1 stx-get dup cv-parts 1 >
   if cv-intro-many else cv-intro-name s" by-intro:" cv-pair then ;
 writer: intro
-:noname ( stx -- )
-  0 stx-arg dup cv-text s" rfl" compare if cv-intro-one else drop s" rfl" cv-word then ;
+: cv-rfl? ( ident -- flag ) cv-text s" rfl" compare 0= ;
+:noname ( stx -- ) 0 stx-arg dup cv-rfl? if drop s" rfl" cv-word else cv-intro-one then ;
 writer: pat-name
 \ have NAME : T := by ... / := e, have NAME := e, have := e, from the
 \ have's letIdDecl decl: its name, type and value; NAME a local then.
@@ -203,17 +203,75 @@ writer: have
 :noname ( arg -- )
   dup 1 stx-get cv-whole dup 0 stx-get cv-absent? if cv-gen-name else cv-gen-eq then ;
 writer: generalize-arg
-\ simp and simp_all: no brackets, brackets, or only.
-: cv-simp-at ( stx -- k ) \ 0 no arguments, 1 arguments, 2 only
-  dup 3 stx-get cv-absent? if 4 stx-get cv-absent? 0= 1 and else drop 2 then ;
-: cv-simp-args ( stx -- )
-  4 stx-get dup cv-absent? if drop else 1 stx-get ['] cv-write cv-each then ;
-: cv-simp-like ( stx table -- )
-  over cv-simp-at dup >r swap texts-at cv-word cv-simp-args r> if s" ]" cv-word then ;
+\ simp, simp_all and simpa: no brackets, brackets, or only, child n only
+\ and n+1 the arguments; the k-th word of a table, and when it opens a
+\ bracket the arguments (args, the [ .. ] node, or 0) and ].
+: cv-simp-at ( stx n -- k ) \ 0 no arguments, 1 arguments, 2 only
+  2dup stx-get cv-absent? if 1+ stx-get cv-absent? 0= 1 and else 2drop 2 then ;
+: cv-bracket? ( c-addr u -- flag ) + 1- c@ [char] [ = ;
+: cv-simp-rules ( args k table -- )
+  texts-at 2dup cv-word cv-bracket? 0= if drop exit then
+  dup if 1 stx-get then ['] cv-write cv-items] ;
+: cv-simp-like ( stx table -- ) >r dup 4 stx-get swap 3 cv-simp-at r> cv-simp-rules ;
 texts-begin texts+ by-simp by-simp[ by-simp-only[
 texts-end constant cv-simps
 texts-begin texts+ by-simp-all by-simp-all[ by-simp-all-only[
 texts-end constant cv-simp-alls
+\ simpa (Init/Tactics.lean:826, simpaArgsRest): simp's three by only
+\ (child 2) and the arguments (3), the next three with using e (4), e
+\ first as a tactic's term (Elab/Tactic/Simpa.lean:56-149).
+texts-begin texts+ by-simpa by-simpa[ by-simpa-only[ by-simpa-using by-simpa-using[
+  texts+ by-simpa-only-using[
+texts-end constant cv-simpas
+: cv-using ( rest -- k ) \ 3 with using e, e written; else 0
+  4 stx-get dup cv-absent? if drop 0 else 1 stx-get cv-whole 3 then ;
+:noname ( rest -- )
+  dup 3 stx-get cv-opt swap dup cv-using swap 2 cv-simp-at + cv-simpas cv-simp-rules ;
+writer: simpa
+\ split's place (Lean's evalSplit, Elab/Tactic/Split.lean:17-41): the
+\ target or one hypothesis; two places Lean refuses
+\ (throwMultipleLocationsAt), and at *, which by-split does not take (99).
+: cv-split-at ( loc -- )
+  1 stx-get dup s" Lean.Parser.Tactic.locationWildcard" cv-kind? 0=
+  c" split at * (by-split takes one place)" cv-must
+  dup 0 stx-get cv-parts over 1 stx-get cv-absent? 0= - 1 =
+  c" split at several places (Lean refuses)" cv-must cv-write ;
+:noname ( stx -- ) s" by-split" cv-word 2 stx-get cv-opt ?dup if cv-split-at then ;
+writer: split
+\ ext x y (Lean's evalExt, Elab/Tactic/Ext.lean:307-317, its rintro
+\ patterns): a name (rcasesPat.one, not rfl) or _ each; another pattern stops.
+: cv-pat-name? ( pat -- flag ) \ a name but rfl (rcasesPat.one), or _ (.ignore)
+  dup s" Lean.Parser.Tactic.rcasesPat.ignore" cv-kind? if drop true exit then
+  dup s" Lean.Parser.Tactic.rcasesPat.one" cv-kind? 0= if drop false exit then
+  0 stx-arg cv-rfl? 0= ;
+: cv-not-ext ( -- why ) c" an ext pattern that is no name or _" ;
+: cv-ext-pat ( pat -- )
+  cv-not-ext s" Lean.Parser.Tactic.rintroPat.one" cv-must-be
+  dup 0 stx-get cv-pat-name? cv-not-ext cv-must cv-write ;
+:noname ( stx -- )
+  dup 2 stx-get cv-must-absent 1 stx-get dup cv-parts
+  if s" by-ext[" cv-word ['] cv-ext-pat cv-items] else drop s" by-ext" cv-word then ;
+writer: ext
+\ funext x y (Init/NotationExtra.lean:279-284: apply funext; intro x, ..):
+\ names and _; a term that is a pattern stops.
+:noname ( stx -- )
+  1 stx-get dup cv-parts
+  if s" by-funext[" cv-bracket-names else drop s" by-funext" cv-word then ;
+writer: funext
+:noname ( stx -- ) 1 stx-get s" by-rename-i[" cv-bracket-names ; writer: rename-i
+\ case TAG NAMES => tactics (one tag; several stop) and next NAMES =>
+\ tactics (Init/Tactics.lean:333, 348: case _), then by-end.
+: cv-case-arg ( stx -- names ) \ by-case: TAG written, the names left
+  1 stx-get cv-one-part 0 stx-get dup 0 stx-get cv-tag-text s" by-case:" cv-pair
+  1 stx-get ;
+:noname ( stx -- ) dup cv-case-arg swap 3 stx-get cv-named-block cv-by-end ; writer: case
+:noname ( stx -- )
+  s" by-next" cv-word dup 1 stx-get swap 3 stx-get cv-named-block cv-by-end ;
+writer: next
+\ replace h : T := e and let x : T := e (Init/Tactics.lean:1387, letDecl;
+\ tacticLet__): T e by-replace: h, T e by-let: x; with no type they stop.
+:noname ( stx -- ) 1 stx-get cv-let-id s" by-replace:" cv-decl-step ; writer: replace
+:noname ( stx -- ) cv-have-decl s" by-let:" cv-decl-step ; writer: let
 \ rwa [..] at h: h a hypothesis's name.
 :noname ( stx -- ) 3 stx-get cv-hyp ; writer: rwa-hyp
 \ unfold's names: each a tactic's whole term.
@@ -387,6 +445,29 @@ form: Lean.Parser.Tactic.rcasesPat.one @pat-name
 form: Lean.Parser.Tactic.rcasesPat.clear -
 form: Lean.Parser.Tactic.rcasesPat.ignore _
 form: Lean.Parser.Tactic.rcasesPat.paren 1
+\ rcases e with pat: RCases.rcases #[(none, e)] pat, as obtain pat := e
+\ (Elab/Tactic/RCases.lean:521-543); h : e, several targets and no with
+\ (Lean's pattern ⟨⟩) stop.
+form: Lean.Parser.Tactic.rcases %- 1/0/0? 1/0/1! by-obtain[ 2/1 ]
+form: Lean.Parser.Tactic.split %- 1? @split
+form: Lean.Elab.Tactic.Ext.ext @ext
+form: Lean.Parser.Tactic.simpa 1? 2? 3
+form: Lean.Parser.Tactic.simpaArgsRest %2 0? 1? @simpa
+form: tacticFunext___ @funext
+form: Lean.Parser.Tactic.renameI @rename-i
+form: Lean.Parser.Tactic.case @case
+form: Lean.Parser.Tactic.«tacticNext_=>_» @next
+form: Lean.Parser.Tactic.allGoals by-all-goals 1> by-end
+\ try t (Init/Tactics.lean:445, first | t | skip); infer_instance (518,
+\ exact inferInstance); exists e, .. (1293, refine ⟨e, .., ?_⟩; try
+\ trivial, whose macro tries simp).
+form: Lean.Parser.Tactic.tacticTry_ by-try 1> by-end
+form: Lean.Parser.Tactic.tacticInfer_instance by-infer-instance
+form: Lean.Parser.Tactic.«tacticExists_,,» %- by-exists[ 1, ]
+form: Lean.Parser.Tactic.replace @replace
+form: Lean.Parser.Tactic.tacticLet__ @let
+form: Lean.Parser.Tactic.decide 1? by-decide
+form: Lean.Parser.Tactic.show 1 by-show
 
 ' cv-app writer: app
 

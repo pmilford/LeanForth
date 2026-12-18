@@ -183,8 +183,8 @@ T{ written s\" theorem t\n  Nat explicit: a Nat explicit: b\n  a b + b a + =\n:=
 T{ s" theorem t (h : 1 = 1) : 1 = 1 := by exact h.symm" run-to -> 0 }T
 T{ written s" h Eq.symm by-exact" search nip nip -> true }T
 \ One theorem not converted: a comment line in its place, exit 2.
-T{ s" theorem t : 1 = 1 := by decide theorem u : 1 = 1 := by rfl" run-to -> 2 }T
-T{ written s" \ not converted: t: a form with no row (Lean.Parser.Tactic.decide) at 1:24" search
+T{ s" theorem t : 1 = 1 := by congr theorem u : 1 = 1 := by rfl" run-to -> 2 }T
+T{ written s" \ not converted: t: a form with no row (Lean.Parser.Tactic.congr) at 1:24" search
    nip nip -> true }T
 T{ add-comm run-text -> 0 }T
 \ --decl: the theorem named, or exit 4 when none is.
