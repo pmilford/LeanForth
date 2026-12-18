@@ -42,7 +42,7 @@ writer: bracketed
 \ A name or _, (x : T), or a bracketed binder; any other term is a
 \ pattern Lean matches on (fun ⟨a, b⟩ => ..), which stops (review M2).
 : cv-plain-item? ( item -- flag )
-  dup cv-node? 0= swap s" Lean.Parser.Term.hole" cv-kind? or ;
+  dup cv-node? 0= swap cv-hole? or ;
 : cv-binder-item ( type item -- type )
   dup s" Lean.Parser.Term.typeAscription" cv-kind?
   if dup 3 stx-get cv-opt swap 1 stx-get cv-simple-binder drop exit then
@@ -73,10 +73,10 @@ writer: num
 \ [a, b] as Lean's macro expands it, List.cons a (List.cons b List.nil),
 \ when its elements and commas are fewer than 64 (more go through
 \ %[ .. | ..], whose halves are let-bound); #[a, b] is List.toArray [a, b].
-: cv-conses ( n -- ) 0 ?do s" List.cons" cv-word loop ;
+: cv-cons ( part -- ) drop s" List.cons" cv-word ; \ a List.cons per part
 : cv-list ( stx -- )
   1 stx-get dup stx-args# 64 < c" a list of 64 elements and commas or more" cv-must
-  dup ['] cv-write cv-each s" List.nil" cv-word cv-parts cv-conses ;
+  dup ['] cv-write cv-each s" List.nil" cv-word ['] cv-cons cv-each ;
 ' cv-list writer: list
 :noname ( stx -- ) cv-list s" List.toArray" cv-word ; writer: array
 :noname ( stx -- ) c" Sort" cv-sort ; writer: sort
@@ -115,15 +115,24 @@ writer: num
   cv-line cv-declared s" end" cv-pair ;
 
 \ ---- Tactics: a line each; the locals a block binds end with it.
+\ xt ( i*x -- j*x ) run, the locals it binds unbound after it.
+: cv-scoped ( i*x xt -- j*x ) cv-mark >r execute r> cv-unmark ;
 : cv-tactic ( stx -- ) dup cv-null? 0= if cv-line then cv-write ;
-:noname ( stx -- ) cv-mark >r 0 stx-get ['] cv-tactic cv-each r> cv-unmark ;
-writer: tactics
+: cv-tactics ( stx -- ) 0 stx-get ['] cv-tactic cv-each ;
+:noname ( stx -- ) ['] cv-tactics cv-scoped ; writer: tactics
 :noname ( stx child c-addr u -- stx ) 2drop cv-block cv-line ; cv-action: >
-: cv-intro-text ( stx -- c-addr u ) \ a name bound, or _
-  dup s" Lean.Parser.Term.hole" cv-kind? if drop s" _" exit then dup 0 cv-bind cv-name ;
+: cv-by-end ( -- ) cv-line s" by-end" cv-word ; \ a block's end, on a line of its own
+\ A name or _ (a hole, or a binderIdent of either): its text, a name
+\ bound as a local from then on (cv-intro-text).
+: cv-tag-text ( stx -- c-addr u )
+  cv-binder-id dup cv-hole? if drop s" _" else cv-name then ;
+: cv-intro-text ( stx -- c-addr u ) dup cv-binder-id cv-hole? 0= if dup 0 cv-bind then
+  cv-tag-text ;
 : cv-intro-one ( stx -- ) cv-intro-text cv-word ;
-: cv-intro-many ( names -- )
-  s" by-intro[" cv-word ['] cv-intro-one cv-each s" ]" cv-word ;
+\ A bracket's items, each by xt ( item -- ), then ]; WORD NAMES ].
+: cv-items] ( list xt -- ) cv-each s" ]" cv-word ;
+: cv-bracket-names ( names c-addr u -- ) cv-word ['] cv-intro-one cv-items] ;
+: cv-intro-many ( names -- ) s" by-intro[" cv-bracket-names ;
 : cv-intro-name ( names -- c-addr u ) dup cv-parts if 0 stx-get cv-intro-text else drop
   s" _" then ;
 :noname ( stx -- )
@@ -146,33 +155,42 @@ writer: pat-name
   dup 4 stx-get over cv-have-type
   c" a have by a tactic block without its type" cv-must drop
   dup cv-have-type cv-write dup cv-have-name s" by-have-by:" cv-pair
-  dup 4 stx-get 1 stx-get cv-block cv-line s" by-end" cv-word 0 cv-have-bind ;
-: cv-have-say ( decl -- ) \ by-have: with a type, by-have:= without, by-have for this
-  dup cv-have-type if cv-have-name s" by-have:" cv-pair exit then
+  dup 4 stx-get 1 stx-get cv-block cv-by-end 0 cv-have-bind ;
+\ A step of a value: its type when written, the value as a tactic's term,
+\ the word, and the name a local then (its type and value kept).
+: cv-decl-value ( decl -- decl ) dup cv-have-type cv-write? dup 4 stx-get cv-whole ;
+: cv-decl-bind ( decl -- ) dup 4 stx-get cv-have-bind ;
+: cv-decl-step ( decl c-addr u -- ) \ T e WORD NAME: one with a type
+  2>r dup cv-have-type c" a let or replace without its type" cv-must
+  cv-decl-value dup cv-have-name 2r> cv-pair cv-decl-bind ;
+: cv-have-untyped ( decl -- ) \ by-have:= NAME, or by-have for this
   cv-have-name 2dup s" this" compare
   if s" by-have:=" cv-pair else 2drop s" by-have" cv-word then ;
 : cv-have-term ( decl -- )
-  dup cv-have-type cv-write? dup 4 stx-get dup cv-whole over cv-have-say cv-have-bind ;
-: cv-have-decl ( stx -- decl )
-  dup 1 stx-get cv-must-absent 2 stx-get 0 stx-get
-  c" a have that names no hypothesis" s" Lean.Parser.Term.letIdDecl" cv-must-be
+  dup cv-have-type if s" by-have:" cv-decl-step exit then
+  cv-decl-value dup cv-have-untyped cv-decl-bind ;
+\ The letIdDecl of a letDecl (have's, let's, replace's): no binders.
+: cv-let-id ( letDecl -- decl )
+  0 stx-get c" a have that names no hypothesis" s" Lean.Parser.Term.letIdDecl" cv-must-be
   dup 1 stx-get cv-must-absent ;
+: cv-have-decl ( stx -- decl ) dup 1 stx-get cv-must-absent 2 stx-get cv-let-id ;
 :noname ( stx -- )
   cv-have-decl dup 4 stx-get s" Lean.Parser.Term.byTactic" cv-kind?
   if cv-have-by else cv-have-term then ;
 writer: have
+\ NAMES => tactics, each name a local until the block's end (an
+\ alternative's, a case's, next's).
+: cv-names=> ( names seq -- ) swap ['] cv-intro-one cv-each s" =>" cv-word cv-block ;
+: cv-named-block ( names seq -- ) ['] cv-names=> cv-scoped ;
 \ induction t with and cases t with: | C names => tactics ... by-end.
 : cv-alt-ctor ( lhs -- )
-  1 stx-get dup 0 stx-get cv-must-absent 1 stx-get cv-name cv-word ;
-: cv-alt-lhs ( lhs -- )
-  s" |" cv-word dup cv-alt-ctor 2 stx-get ['] cv-intro-one cv-each s" =>" cv-word ;
+  s" |" cv-word 1 stx-get dup 0 stx-get cv-must-absent 1 stx-get cv-name cv-word ;
 : cv-alt-body ( alt -- seq ) 1 stx-get 1 stx-get
   c" an alternative that is no tactic block" s" Lean.Parser.Tactic.tacticSeq" cv-must-be ;
 : cv-alt ( alt -- )
-  cv-mark >r cv-line dup 0 stx-get 0 cv-step cv-alt-lhs cv-alt-body cv-block
-  r> cv-unmark ;
-:noname ( with -- ) 2 stx-get ['] cv-alt cv-each cv-line s" by-end" cv-word ;
-writer: alts
+  cv-line dup 0 stx-get 0 cv-step dup cv-alt-ctor 2 stx-get swap cv-alt-body
+  cv-named-block ;
+:noname ( with -- ) 2 stx-get ['] cv-alt cv-each cv-by-end ; writer: alts
 \ generalize h : e = x and generalize e = x: x (and h) bound, written with
 \ the word on one line.
 : cv-nth-name ( k -- c-addr u ) cv-mark swap - cv-local-name ; \ the k-th newest local's

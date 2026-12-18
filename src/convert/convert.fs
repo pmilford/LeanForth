@@ -109,6 +109,7 @@ end-structure
 \ line wrapped at 90 columns), its sink cv-put; a pair stays on one line.
 : cv-put ( c-addr u -- ) dup cv-out slab-claim cv-room cv-out slab-at swap move ;
 : cv-word ( c-addr u -- ) lf-pf-text ;
+: cv-words ( c-addr u n -- ) 0 ?do 2dup cv-word loop 2drop ; \ the word n times
 : cv-emit ( c-addr u -- ) dup lf-pf-column +! lf-pp-emit ;
 \ WORD NAME, a word and the name it reads, on one line.
 : cv-pair ( n-addr n-u w-addr w-u -- )
@@ -128,6 +129,7 @@ end-structure
 : cv-kind? ( stx c-addr u -- flag ) rot cv-kind-text compare 0= ;
 : cv-must-be ( stx why c-addr u -- stx ) \ stx of that kind, else a stop at it
   2>r over 2r> cv-kind? swap cv-must ;
+: cv-hole? ( stx -- flag ) s" Lean.Parser.Term.hole" cv-kind? ; \ _
 \ Not there, or a node with no token under it (the parser hands over no
 \ command with a missing part: syntax/module.fs parse-each).
 : cv-absent? ( stx -- flag )
@@ -373,7 +375,7 @@ defer cv-named-call ( head -- )
   1 /string cv-actions name-table-find dup 0= abort" convert: a row names no writer"
   -1 cv cv-seen ! over swap name-entry-data @ execute ;
 : cv-close ( c-addr u from -- ) \ the word once per local bound since from, which go then
-  dup >r cv-mark swap - 0 ?do 2dup cv-word loop 2drop r> cv-unmark ;
+  cv-mark over - swap cv-unmark cv-words ;
 : cv-closer-op ( stx c-addr u -- stx ) 1 /string cv cv-opened @ cv-close ;
 : cv-bound-op ( stx c-addr u -- stx ) 2drop cv cv-bound @ cv-local-ref ;
 : cv-marked? ( c-addr u char -- c-addr u flag ) >r over c@ r> = over 1 > and ;
