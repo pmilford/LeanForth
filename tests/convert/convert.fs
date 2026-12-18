@@ -386,6 +386,14 @@ T{ s" Nm.g2 (x := a) (h := h)" nm why
 T{ s" Nm.u (z := a)" nm why
    s" not converted: t: a named argument Lean eta-expands for (identifier Nm.u) at 1:52" t= -> true }T
 \ have: with a type and a term, a term alone, by a block, unnamed.
+\ A name bound inside a · block or a have's own by is no local after it
+\ (review L2): zork there is a global, which the stub has not.
+T{ s\" theorem t (h : 0 = 0) : 0 = 0 := by\n  · have zork : 0 = 0 := h\n    exact zork\n  exact h" conv
+   s" theorem t 0 0 = explicit: h 0 0 = := by { 0 0 = ' h by-have: zork ' zork by-exact } ' h by-exact end t" t= -> true }T
+T{ s\" theorem t (h : 0 = 0) : 0 = 0 := by\n  · have zork : 0 = 0 := h\n    exact zork\n  exact zork" why
+   s" not converted: t: a name that is no local and no constant (identifier zork) at 4:8" t= -> true }T
+T{ s\" theorem t (h : 0 = 0) : 0 = 0 := by\n  have k : 0 = 0 := by\n    have zork : 0 = 0 := h\n    exact zork\n  exact zork" why
+   s" not converted: t: a name that is no local and no constant (identifier zork) at 5:8" t= -> true }T
 T{ s\" theorem t (a : Nat) (h : a = a) : a = a := by\n  have k : a = a := h; have m := h; have := h\n  have n : a = a := by exact h\n  exact n" conv
    s" theorem t Nat explicit: a a a = explicit: h a a = := by a a = ' h by-have: k ' h by-have:= m ' h by-have a a = by-have-by: n ' h by-exact by-end ' n by-exact end t"
    t= -> true }T

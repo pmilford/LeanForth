@@ -47,8 +47,8 @@ reason = "converter 1i item 1: split at * is written, which by-split does not ta
 [[fault]]
 id = "fconv1i-split-several"
 file = "src/convert/forms.fs"
-old = '''  dup 0 stx-get cv-parts over 1 stx-get cv-absent? 0= - 1 ='''
-new = '''  dup 0 stx-get cv-parts over 1 stx-get cv-absent? 0= - 0>'''
+old = '''  dup 0 stx-get cv-parts 1 = c" split at several places (Lean refuses)" cv-must cv-write ;'''
+new = '''  dup 0 stx-get cv-parts 0> c" split at several places (Lean refuses)" cv-must cv-write ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1i item 1: split at two places is written, which Lean refuses"
 
@@ -152,7 +152,7 @@ reason = "converter 1i item 3: the scope's lemmas after simp's own arguments, no
 [[fault]]
 id = "fconv1i-local-simp-in-only"
 file = "src/convert/forms.fs"
-old = ''': cv-set-read? ( k -- flag ) 3 mod 2 < cv cv-set-why @ 0<> and ; \ not only, set changed'''
+old = ''': cv-set-read? ( k -- flag ) cv-only? 0= cv cv-set-why @ 0<> and ; \ not only, set changed'''
 new = ''': cv-set-read? ( k -- flag ) drop cv cv-set-why @ 0<> ; \ not only, set changed'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1i item 3: simp only takes the scope's lemmas, which Lean's only leaves out"
@@ -252,3 +252,27 @@ old = '''  2 pick over u> if 2drop 2drop false exit then'''
 new = '''  2 pick over u> if 2drop 2drop true exit then'''
 test = "$GFORTH tests/lib/bytes.fs"
 reason = "converter 1i review M1: dotted-suffix-of? takes a text longer than the name for its suffix"
+
+[[fault]]
+id = "fconv1i-block-local-outlives"
+file = "src/convert/forms.fs"
+old = ''':noname ( stx -- ) ['] cv-tactics cv-scoped ; writer: tactics'''
+new = ''':noname ( stx -- ) cv-tactics ; writer: tactics'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i review L2: a name bound inside a · block or a have's by stays a local after the block, where Lean has no such local"
+
+[[fault]]
+id = "fconv1i-simp-bare-bracketed"
+file = "src/convert/forms.fs"
+old = ''': cv-bare? ( k -- flag ) cv-simp-form 0= ;'''
+new = ''': cv-bare? ( k -- flag ) drop false ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i review L3: a bare simp (no arguments, no scope change) is written with a bracket's ]"
+
+[[fault]]
+id = "fconv1i-simp-only-as-args"
+file = "src/convert/forms.fs"
+old = ''': cv-only? ( k -- flag ) cv-simp-form 2 = ;'''
+new = ''': cv-only? ( k -- flag ) cv-simp-form 1 = ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i review L3: simp only [..] takes the scope's simp changes, simp [..] does not"

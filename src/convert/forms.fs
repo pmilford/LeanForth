@@ -231,7 +231,11 @@ writer: generalize-arg
 \ bracket the arguments (args, the [ .. ] node, or 0) and ].
 : cv-simp-at ( stx n -- k ) \ 0 no arguments, 1 arguments, 2 only
   2dup stx-get cv-absent? if 1+ stx-get cv-absent? 0= 1 and else 2drop 2 then ;
-: cv-bracket? ( c-addr u -- flag ) s" [" text-ends? ;
+\ The k-th word's form (k mod 3; simpa's using adds 3, the table's second
+\ half): 0 bare, no brackets; 1 brackets, the arguments; 2 only.
+: cv-simp-form ( k -- n ) 3 mod ;
+: cv-only? ( k -- flag ) cv-simp-form 2 = ;
+: cv-bare? ( k -- flag ) cv-simp-form 0= ;
 \ Without only, simp reads the default set (mkSimpContext, Elab/Tactic/
 \ Simp.lean:555-568), which a plain `attribute [local simp] a` or
 \ `attribute [-simp] a` in scope changes as the argument a or -a does:
@@ -242,8 +246,8 @@ writer: generalize-arg
 \ puts a in the set at the attribute, before what the file declares after
 \ it; a lemma of the same priority and key tried in another order shows
 \ in check's comparison with Lean.
-: cv-set-read? ( k -- flag ) 3 mod 2 < cv cv-set-why @ 0<> and ; \ not only, set changed
-: cv-with-args ( k -- k' ) dup 3 mod 0= - ; \ none: brackets for the scope's
+: cv-set-read? ( k -- flag ) cv-only? 0= cv cv-set-why @ 0<> and ; \ not only, set changed
+: cv-with-args ( k -- k' ) dup cv-bare? - ; \ bare: brackets for the scope's
 : cv-simp-tick ( erased? -- c-addr u ) if s" -'" else s" '" then ;
 : cv-scope-simp ( c-addr u erased? -- ) cv-simp-tick cv-pair ; \ ' NAME, -' NAME
 : cv-scope-simps ( -- )
@@ -252,7 +256,7 @@ writer: generalize-arg
   cv-set-read? if cv-scope-simps then dup if 1 stx-get then ['] cv-write cv-items] ;
 : cv-simp-rules ( args k table -- )
   over cv-set-read? if swap cv-with-args swap then
-  over swap texts-at 2dup cv-word cv-bracket? if cv-rules else 2drop then ;
+  over swap texts-at cv-word dup cv-bare? if 2drop else cv-rules then ;
 : cv-simp-like ( stx table -- ) >r dup 4 stx-get swap 3 cv-simp-at r> cv-simp-rules ;
 texts-begin texts+ by-simp by-simp[ by-simp-only[
 texts-end constant cv-simps
@@ -270,13 +274,13 @@ texts-end constant cv-simpas
   dup 3 stx-get cv-opt swap dup cv-using swap 2 cv-simp-at + cv-simpas cv-simp-rules ;
 writer: simpa
 \ split's place (Lean's evalSplit, Elab/Tactic/Split.lean:17-41): the
-\ target or one hypothesis; two places Lean refuses
+\ target or one hypothesis (locationHyp, Init/Tactics.lean:530, one list
+\ of places, ⊢ among them); two places Lean refuses
 \ (throwMultipleLocationsAt), and at *, which by-split does not take (99).
 : cv-split-at ( loc -- )
   1 stx-get dup s" Lean.Parser.Tactic.locationWildcard" cv-kind? 0=
   c" split at * (by-split takes one place)" cv-must
-  dup 0 stx-get cv-parts over 1 stx-get cv-absent? 0= - 1 =
-  c" split at several places (Lean refuses)" cv-must cv-write ;
+  dup 0 stx-get cv-parts 1 = c" split at several places (Lean refuses)" cv-must cv-write ;
 :noname ( stx -- ) s" by-split" cv-word 2 stx-get cv-opt ?dup if cv-split-at then ;
 writer: split
 \ ext x y (Lean's evalExt, Elab/Tactic/Ext.lean:307-317, its rintro
