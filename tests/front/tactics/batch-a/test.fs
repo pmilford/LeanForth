@@ -294,6 +294,29 @@ T{ c-ab goal dup lf-goal-contradiction lf-goal-assigned? -> true }T
 : eq-unknown ( -- t )
   ca ca lf-mk-eq lf-term-first@ s" No.such" lfa-intern 0 lf-mk-const-id lf-mk-app ;
 T{ fresh eq-unknown hyp c-ab rules -> 449 }T
+\ decide's rule tests the stored type's hasFVar before instantiating it
+\ (Contradiction.lean:200): True ∧ False is closed; (fun _ => True ∧
+\ False) a and ?m a with ?m := fun _ => True ∧ False hold a, so decide is
+\ never tried (449, though ?m a instantiates to a closed proposition);
+\ ?q := True ∧ False, holding no variable, is decided. Pinned Lean 4.35.0
+\ answers the same on the text `have h : (?p : Nat → Prop) a := ?hp;
+\ case p => exact fun _ => True ∧ False; ...; fail_if_success
+\ contradiction` (run by hand on 2026-12-18: contradiction fails there;
+\ no .lf form of a named hole in a binder's type exists for check.py).
+: true-t ( -- t ) s" True" lf-mk-const0 ;
+: t-and-f ( -- t ) s" And" lf-mk-const0 true-t false-t 2 lf-mk-app-n ;
+: lam-tf ( -- t ) nat t-and-f lf-term-lam lf-made! ;
+T{ fresh t-and-f hyp false-t rules -> 0 }T
+fresh nat s" a" binder constant cg-a
+T{ lam-tf cg-a lf-mk-app hyp false-t rules -> 449 }T
+fresh nat s" a" binder constant cg-a2
+nat prop lf-term-pi lf-made! mvar constant cg-m
+T{ cg-m lam-tf lf-mvar-assign -> outcome-ok }T
+T{ cg-m cg-a2 lf-mk-app dup lf-meta-has-fvar? swap lf-term-has-mvar? -> true true }T
+T{ cg-m cg-a2 lf-mk-app hyp false-t rules -> 449 }T
+fresh prop mvar constant cg-q
+T{ cg-q t-and-f lf-mvar-assign -> outcome-ok }T
+T{ cg-q hyp false-t rules -> 0 }T
 T{ s" Not" lfa-intern lf-menv-find made ' mcd-data code1 authored -> 99 }T
 
 \ ---- first: no alternative is a fault; one runs bare.

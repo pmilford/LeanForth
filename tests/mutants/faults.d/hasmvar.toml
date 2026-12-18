@@ -204,6 +204,15 @@ test = "$GFORTH tests/front/mvar-bits.fs"
 reason = "hasFVar answers false beside a metavariable, as the word did before ADR 0022 (decide's zetaReduce test, contradiction's !hasFVar)"
 
 [[fault]]
+id = "hasmvar-contradiction-fvar-gate-gone"
+file = "src/front/meta-tactic/contradiction.fs"
+old = '''  dup lf-meta-has-fvar? if drop false exit then
+  lf-instantiate! dup lf-meta-has-fvar? swap lf-meta-has-mvar? lf-must or 0= ;'''
+new = '''  lf-instantiate! dup lf-meta-has-fvar? swap lf-meta-has-mvar? lf-must or 0= ;'''
+test = "$GFORTH tests/front/tactics/batch-a/test.fs"
+reason = "contradiction's decide rule loses Lean's !localDecl.type.hasFVar test before instantiating: h : ?m a with ?m := fun _ => True ∧ False is decided, where Lean never tries decide"
+
+[[fault]]
 id = "hasmvar-nat-open-expr-bit"
 file = "src/front/reduce-nat.fs"
 old = '''  dup lf-term-mvar-free? over lf-meta-has-fvar? 0= and if drop false outcome-ok exit then'''
