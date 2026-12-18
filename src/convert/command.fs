@@ -178,7 +178,7 @@ align here s" inline" counted, s" noinline" counted, s" macro_inline" counted,
   s" always_inline" counted, s" reducible" counted, s" irreducible" counted,
   s" semireducible" counted, s" csimp" counted, s" match_pattern" counted,
   s" induction_eliminator" counted, s" cases_eliminator" counted,
-  s" elab_as_elim" counted, s" refl" counted, s" symm" counted, 0 c, align
+  s" elab_as_elim" counted, s" refl" counted, s" symm" counted, texts-end
 constant cv-quiet-simple   \ the plain (Lean.Parser.Attr.simple) ones of those
 : cv-among? ( stx table -- flag ) ['] cv-kind? swap texts-find 0<> ;
 : cv-quiet-simple? ( attr -- flag )

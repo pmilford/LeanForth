@@ -61,6 +61,7 @@ BYTE_WORDS = {
 # module of packed 32-bit fields, whose layout is defined by arithmetic.
 BYTE_MODULES = {
     "src/lib/texts.fs": "a table of counted texts: count bytes laid down and read",
+    "src/lib/slab.fs": "counted-slab+ lays down a counted text's count byte and the zero count after it",
     "src/syntax/parse.fs":
         "the Lean-source parser reads a token's bytes (an escaped name's guillemet) and its primitives' spec letters",
     "src/syntax/grammar.fs": "the syntax data's reader reads its primitives' spec letters",
