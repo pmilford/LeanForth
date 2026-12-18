@@ -463,5 +463,6 @@ auto-bound one whose type is no sort, as `m : Type u_1 → Type u_2`),
 library, every refusal, each slab refused in turn, the command's exit codes
 and the library's answers on Init slices, the binders Lean adds on
 `tests/convert/stored.lean`'s export); planted faults in
-`tests/mutants/faults.d/fconv-1b.toml`, `fconv-1c.toml` and `fconv-1d.toml`;
+`tests/mutants/faults.d/fconv-1b.toml` to `fconv-1i.toml` (batch 1i's: the
+new tactic rows, the notation writers, the scope's simp lemmas);
 the name resolver's own tests in `tests/core/resolve-name.fs`.

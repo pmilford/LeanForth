@@ -42,25 +42,20 @@ JOBS = int(os.environ.get("CONVERT_JOBS", "4"))
 # The hand proofs of batch O1 (by-omega) convert since converter batch 1h's omega row.
 NOT_YET_ROWS = {"length_cons": "dot notation on a term whose type the text does not show "
                                "(Lean.Parser.Term.proj)"}
-# The hand proofs of prover batch C (split): the table has no row for split yet, nor for an
-# `open .. in` before a command (mul_nonneg); with data older than format 4.5 the names none,
-# some and true (Lean's export aliases) stop them first.
-SPLIT_ROW = "a form with no row (Lean.Parser.Tactic.split)"
-NOT_YET_SPLIT = {"mul_nonneg": "a command before in (Lean.Parser.Command.open)",
-                 "insert_succ": SPLIT_ROW}
+# The hand proofs of prover batch C (split) convert since converter batch 1i's split row,
+# but mul_nonneg: the table has no row for an `open .. in` before a command; with data older
+# than format 4.5 the names none, some and true (Lean's export aliases) stop them first.
+NOT_YET_SPLIT = {"mul_nonneg": "a command before in (Lean.Parser.Command.open)"}
 NOT_YET_SPLIT_OLD = {"getelem_take": "a name that is no local and no constant (identifier none)",
                      "filter_cons": "a name that is no local and no constant (identifier true)",
                      "countp_replicate": "a name that is no local and no constant "
                                          "(identifier true)",
                      "insert_zero": "a name that is no local and no constant (identifier some)"}
-NOT_YET_SPLIT_45 = {stem: SPLIT_ROW for stem in NOT_YET_SPLIT_OLD}
-# The hand proofs of prover batch B (ext, cases on an Iff, a chain of dot fields): no row for
-# ext yet (iff_symm_cases converts since the cases row of converter batch 1f); x.setWidth'
-# stops at the structure's parents with data older than format 4.5, and with 4.5 at the
-# binder of x, whose type may unfold to the head.
-EXT_ROW = "a form with no row (Lean.Elab.Tactic.Ext.ext)"
-NOT_YET_EXT = {"addnat_zero": EXT_ROW, "pow_zero_fin": EXT_ROW, "subnat_zero": EXT_ROW,
-               "reverse_reverse_eq": "dot notation with several fields "
+# The hand proofs of prover batch B (ext, cases on an Iff, a chain of dot fields): ext's
+# convert since converter batch 1i's ext row (iff_symm_cases since the cases row of converter
+# batch 1f); x.setWidth' stops at the structure's parents with data older than format 4.5,
+# and with 4.5 at the binder of x, whose type may unfold to the head.
+NOT_YET_EXT = {"reverse_reverse_eq": "dot notation with several fields "
                                      "(identifier x.reverse.reverse)"}
 NOT_YET_EXT_OLD = {"setwidth_prime_eq": "dot notation on a structure whose parents the data "
                                         "does not give (identifier x.setWidth')"}
@@ -75,8 +70,7 @@ NOT_YET_OLD = {"le_iff_toBitVec32_le": "dot notation on a structure whose parent
                "findidx_lt_length": "a short name found through a namespace (protection unknown)"}
 NOT_YET_45 = {"zipidx_eq_append_iff": "dot notation on a local whose type the text does not show "
                                       "(identifier l₁'.length)",
-              **NOT_YET_ROWS, **NOT_YET_SPLIT, **NOT_YET_SPLIT_45,
-              **NOT_YET_EXT, **NOT_YET_EXT_45}
+              **NOT_YET_ROWS, **NOT_YET_SPLIT, **NOT_YET_EXT, **NOT_YET_EXT_45}
 NOT_YET = NOT_YET_OLD
 
 
