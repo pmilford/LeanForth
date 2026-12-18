@@ -232,9 +232,27 @@ writer: generalize-arg
 : cv-simp-at ( stx n -- k ) \ 0 no arguments, 1 arguments, 2 only
   2dup stx-get cv-absent? if 1+ stx-get cv-absent? 0= 1 and else 2drop 2 then ;
 : cv-bracket? ( c-addr u -- flag ) + 1- c@ [char] [ = ;
+\ Without only, simp reads the default set (mkSimpContext, Elab/Tactic/
+\ Simp.lean:555-568), which a plain `attribute [local simp] a` or
+\ `attribute [-simp] a` in scope changes as the argument a or -a does:
+\ the same entries (mkSimpTheoremsFromConst; Simp.lean:436-455), so the
+\ names (syntax/module.fs's parse-simp-texts) go first in the brackets,
+\ each resolved here, ' NAME or -' NAME; any other change stops. Lean
+\ puts a in the set at the attribute, before what the file declares after
+\ it; a lemma of the same priority and key tried in another order shows
+\ in check's comparison with Lean.
+: cv-set-read? ( k -- flag ) 3 mod 2 < cv cv-set-why @ 0<> and ; \ not only, set changed
+: cv-with-args ( k -- k' ) dup 3 mod 0= - ; \ none: brackets for the scope's
+: cv-scope-simp ( c-addr n -- )
+  parse-simp-erased >r cv-global r> if s" -'" else s" '" then cv-pair ;
+: cv-scope-simps ( -- )
+  parse-scope-why if cv cv-set-why @ cv-stop-here then
+  parse-simp-texts ['] cv-scope-simp pairs-each ;
+: cv-rules ( args k -- ) \ the scope's changes, the arguments, ]
+  cv-set-read? if cv-scope-simps then dup if 1 stx-get then ['] cv-write cv-items] ;
 : cv-simp-rules ( args k table -- )
-  texts-at 2dup cv-word cv-bracket? 0= if drop exit then
-  dup if 1 stx-get then ['] cv-write cv-items] ;
+  over cv-set-read? if swap cv-with-args swap then
+  over swap texts-at 2dup cv-word cv-bracket? if cv-rules else 2drop then ;
 : cv-simp-like ( stx table -- ) >r dup 4 stx-get swap 3 cv-simp-at r> cv-simp-rules ;
 texts-begin texts+ by-simp by-simp[ by-simp-only[
 texts-end constant cv-simps
@@ -420,14 +438,15 @@ head: «term_×_» Prod
 form: Lean.Parser.Command.declModifiers 0- 1- 2- 3- 4? 5? 6?
 \ Tactics. %N marks a step that reads Lean's simp set, which a scope's
 \ local or erased simp attribute changes (syntax/module.fs's
-\ parse-simp-why): mkSimpContext's (simp, simp_all, dsimp; Elab/Tactic/
-\ Simp.lean:555), but with only, child 3 (Simp.lean:564-568 take no set
-\ then); trivial, whose macro tries simp and contradiction (Init/
-\ Tactics.lean:1197, 1536); and those that reach Cases.unifyEqs?, whose
-\ acyclic runs simp with the whole set (Meta/Tactic/Cases.lean:236,
-\ Acyclic.lean:47): cases, induction, rcases's obtain and rintro,
-\ contradiction. A row for another such step (simpa, split, a term's
-\ match) gets its %N too.
+\ parse-simp-why): mkSimpContext's (dsimp; Elab/Tactic/Simp.lean:555),
+\ but with only, child 3 (Simp.lean:564-568 take no set then; simp,
+\ simp_all and simpa, whose writers take a plain change as arguments,
+\ check it themselves: cv-set-read?); trivial, whose macro tries simp
+\ and contradiction (Init/Tactics.lean:1197, 1536); and those that reach
+\ Cases.unifyEqs?, whose acyclic runs simp with the whole set
+\ (Meta/Tactic/Cases.lean:236, Acyclic.lean:47): cases, induction,
+\ rcases's obtain and rintro, contradiction. A row for another such step
+\ (split, a term's match) gets its %N too.
 form: Lean.Parser.Tactic.tacticSeq 0
 form: Lean.Parser.Tactic.tacticSeq1Indented @tactics
 form: Lean.cdot 0- { 1> }
@@ -470,8 +489,8 @@ form: Lean.Parser.Tactic.rwRule 1! 0=<-
 form: Lean.Parser.Tactic.location 1
 form: Lean.Parser.Tactic.locationHyp at[ 0# 1? ]
 form: Lean.Parser.Tactic.locationWildcard at[ * ]
-form: Lean.Parser.Tactic.simp %3 1? 2? @simp 5
-form: Lean.Parser.Tactic.simpAll %3 1? 2? @simp-all
+form: Lean.Parser.Tactic.simp 1? 2? @simp 5
+form: Lean.Parser.Tactic.simpAll 1? 2? @simp-all
 form: Lean.Parser.Tactic.simpLemma 0? 2! 1=<-
 form: Lean.Parser.Tactic.simpStar '*
 form: Lean.Parser.Tactic.«tactic_<;>_» 0 <;> 2
@@ -495,7 +514,7 @@ form: Lean.Parser.Tactic.rcases %- 1/0/0? 1/0/1! by-obtain[ 2/1 ]
 form: Lean.Parser.Tactic.split %- 1? @split
 form: Lean.Elab.Tactic.Ext.ext @ext
 form: Lean.Parser.Tactic.simpa 1? 2? 3
-form: Lean.Parser.Tactic.simpaArgsRest %2 0? 1? @simpa
+form: Lean.Parser.Tactic.simpaArgsRest 0? 1? @simpa
 form: tacticFunext___ @funext
 form: Lean.Parser.Tactic.renameI @rename-i
 form: Lean.Parser.Tactic.case @case

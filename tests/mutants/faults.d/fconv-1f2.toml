@@ -306,8 +306,8 @@ reason = "review of 1f L2: a theorem after an open Lean refuses converts, from a
 [[fault]]
 id = "fconv1g-scope-why-outlives"
 file = "src/syntax/module.fs"
-old = '''  md-var-marks slab-2pop md md-scope-why ! md-var-texts slab-cut ;'''
-new = '''  md-var-marks slab-2pop drop md-var-texts slab-cut ;'''
+old = '''  md-var-marks slab-2pop md md-scope-why ! md-var-texts slab-cut'''
+new = '''  md-var-marks slab-2pop drop md-var-texts slab-cut'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1g item 0: a local attribute outlives the section that set it"
 
@@ -354,16 +354,18 @@ reason = "converter 1g item 0: a variable's {a} binder is not recorded"
 [[fault]]
 id = "fconv1g-var-outlives"
 file = "src/syntax/module.fs"
-old = '''  md-var-marks slab-2pop md md-scope-why ! md-var-texts slab-cut ;'''
-new = '''  md-var-marks slab-2pop md md-scope-why ! drop ;'''
+old = '''  md-var-marks slab-2pop md md-scope-why ! md-var-texts slab-cut'''
+new = '''  md-var-marks slab-2pop md md-scope-why ! drop'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1g item 0: a section's variables outlive the section"
 
 [[fault]]
 id = "fconv1g-scope-ignored"
 file = "src/convert/command.fs"
-old = '''  ?dup if over swap cv-stop then ;'''
-new = '''  drop ;'''
+old = '''  ?dup if over swap cv-stop then
+  parse-simp-texts'''
+new = '''  drop
+  parse-simp-texts'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1g item 0: a theorem under a local attribute converts (Init/Grind/Ring/Basic.lean:151, the one wrong refusal)"
 

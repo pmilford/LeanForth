@@ -503,18 +503,35 @@ T{ s" namespace Foo @[simp, local grind =] theorem bar : 1 = 1 := by rfl end Foo
 \ simp attribute (local, scoped or erased) stops only a step that reads
 \ the simp set (batch 1h): simp, simp_all, dsimp without only, trivial,
 \ cases, induction, obtain, rintro, contradiction; one for every theorem
-\ replaces it, never the other way.
+\ replaces it, never the other way. Since batch 1i a plain `attribute
+\ [local simp] a` or `attribute [-simp] a` goes into simp's, simp_all's
+\ and simpa's brackets instead, first, as ' a and -' a (resolved where
+\ the theorem is); another (←, a priority, scoped, two in one) stops.
 T{ s" attribute [local simp] Foo.bar theorem t : Foo.bar = bar := by rfl" conv
    s" theorem t Foo.bar bar = := by by-rfl end t" t= -> true }T
-T{ s" attribute [local simp] Foo.bar theorem t : Foo.bar = bar := by simp" why
-   s" not converted: t: a simp attribute set for the scope alone (attribute [local simp] ..) (Lean.Parser.Tactic.simp) at 1:63" t= -> true }T
+T{ s" attribute [local simp] Foo.bar theorem t : Foo.bar = bar := by simp" conv
+   s" theorem t Foo.bar bar = := by by-simp[ ' Foo.bar ] end t" t= -> true }T
+T{ s" attribute [local simp] Foo.bar attribute [-simp] Nat.add_comm theorem t : Foo.bar = bar := by simp [Eq.symm] at *; simp_all; simpa using bar" conv
+   s" theorem t Foo.bar bar = := by by-simp[ ' Foo.bar -' Nat.add_comm ' Eq.symm ] at[ * ] by-simp-all[ ' Foo.bar -' Nat.add_comm ] ' bar by-simpa-using[ ' Foo.bar -' Nat.add_comm ] end t" t= -> true }T
+T{ s" namespace Foo attribute [local simp] Foo.bar end Foo theorem t : bar = bar := by simp" conv
+   s" theorem t bar bar = := by by-simp end t" t= -> true }T
+T{ s" namespace Foo attribute [local simp] Foo.only theorem t : Foo.only = Foo.only := by simp; simpa only end Foo" conv
+   s" namespace Foo theorem t Foo.only Foo.only = := by by-simp[ ' Foo.only ] by-simpa-only[ ] end t end Foo" t= -> true }T
+T{ s" attribute [local simp ←] Foo.bar theorem t : Foo.bar = bar := by simp" why
+   s" not converted: t: a simp attribute set for the scope alone (attribute [local simp] ..) (Lean.Parser.Tactic.simp) at 1:65" t= -> true }T
+T{ s" attribute [local simp] Foo.bar attribute [scoped simp] bar theorem t : Foo.bar = bar := by simp_all" why
+   s" not converted: t: a simp attribute set for the scope alone (attribute [local simp] ..) (Lean.Parser.Tactic.simpAll) at 1:91" t= -> true }T
+T{ s" attribute [local simp] Foo.bar attribute [local simp, -simp] bar theorem t : Foo.bar = bar := by simpa" why
+   s" not converted: t: a simp attribute set for the scope alone (attribute [local simp] ..) (Lean.Parser.Tactic.simpaArgsRest)" t= -> true }T
+T{ s" attribute [local simp] zork theorem t : Foo.bar = bar := by simp" why
+   s" not converted: t: a name that is no local and no constant (Lean.Parser.Tactic.simp) at 1:60" t= -> true }T
 T{ s" attribute [local simp] Foo.bar theorem t : Foo.bar = bar := by simp only [Foo.bar]; simp_all only" conv
    s" theorem t Foo.bar bar = := by by-simp-only[ ' Foo.bar ] by-simp-all-only[ ] end t" t= -> true }T
 T{ s" attribute [-simp] Foo.bar theorem t (n : Nat) : n = n := by cases n <;> simp only [Foo.bar]" why
    s" not converted: t: a simp attribute set for the scope alone (attribute [local simp] ..) (Lean.Parser.Tactic.cases) at 1:60" t= -> true }T
 \ Each step of convert/forms.fs's reads: rows stops so.
 : set-text ( c-addr u -- c-addr' u' )
-  0 gen# ! s" attribute [-simp] Foo.bar theorem t (h : 1 = 1) : 1 = 1 := by " gen+ gen+
+  0 gen# ! s" attribute [local simp ←] Foo.bar theorem t (h : 1 = 1) : 1 = 1 := by " gen+ gen+
   gen-text gen# @ ;
 : set-stops? ( c-addr u -- flag ) set-text why parse-simp-why count search nip nip ;
 T{ s" simp_all" set-stops? s" dsimp" set-stops? s" induction h" set-stops?
@@ -544,20 +561,24 @@ T{ s" attribute [local instance] Foo.bar attribute [local simp] Foo.bar theorem 
 create scope-out 256 chars allot  variable scope-out#
 : scope-out+ ( c-addr u -- ) tuck scope-out scope-out# @ + swap move scope-out# +! ;
 : var-shown ( c-addr u -- ) scope-out+ s" ;" scope-out+ ;
+: simp-shown ( c-addr n -- ) parse-simp-erased if s" -" else s" +" then scope-out+ var-shown ;
 : scope-shown ( stx -- )
-  drop 0 scope-out# ! parse-variables ['] var-shown pairs-each parse-scope-why if s" !" scope-out+ then ;
+  drop 0 scope-out# ! parse-variables ['] var-shown pairs-each parse-scope-why if s" !" scope-out+ then
+  parse-simp-texts ['] simp-shown pairs-each ;
 : in-scope ( c-addr u -- c-addr' u' ) ['] scope-shown 0 parse-each-in drop scope-out scope-out# @ ;
 T{ s" variable (a b : Nat) {c : Nat} ⦃d : Nat⦄ [Inhabited Nat] #check a" in-scope s" a;b;c;d;" t=
    -> true }T
 T{ s" section variable (a : Nat) end variable {b : Nat} #check b" in-scope s" b;" t= -> true }T
 T{ s" variable (_ : Nat) (a : Nat) #check a" in-scope s" a;" t= -> true }T
-T{ s" section attribute [local simp] Foo.bar #check 0" in-scope s" !" t= -> true }T
+T{ s" section attribute [local simp ↓] Foo.bar #check 0" in-scope s" !" t= -> true }T
+T{ s" section attribute [local simp] Foo.bar bar attribute [-simp] Nat.add_comm #check 0" in-scope s" +Foo.bar;+bar;-Nat.add_comm;" t= -> true }T
+T{ s" section attribute [local simp] Foo.bar section attribute [-simp] bar end #check 0" in-scope s" +Foo.bar;" t= -> true }T
 T{ s" section attribute [local simp] Foo.bar end variable (a : Nat) #check 0" in-scope s" a;" t=
    -> true }T
 T{ s" @[local simp] theorem t : 1 = 1 := by rfl #check 0" in-scope s" !" t= -> true }T
 T{ s" scoped instance : Inhabited Nat := ⟨0⟩ #check 0" in-scope s" !" t= -> true }T
-T{ s" attribute [-simp] Foo.bar #check 0" in-scope s" !" t= -> true }T
-T{ s" attribute [-simp] Foo.bar #check 0" in-scope 2drop parse-scope-why parse-simp-why = -> true }T
+T{ s" attribute [-simp] Foo.bar #check 0" in-scope s" -Foo.bar;" t= -> true }T
+T{ s" attribute [local simp 1100] Foo.bar #check 0" in-scope 2drop parse-scope-why parse-simp-why = -> true }T
 T{ s" attribute [local simp, local instance] Foo.bar #check 0" in-scope 2drop parse-scope-why parse-simp-why = -> false }T
 T{ s" @[simp] theorem t : 1 = 1 := by rfl instance : Inhabited Nat := ⟨0⟩ #check 0" in-scope s" " t=
    -> true }T

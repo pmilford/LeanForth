@@ -256,6 +256,21 @@ The commands are read as Lean elaborates them (`src/convert/command.fs`):
   `rw`, `exact`, `omega`, `unfold` and the others read no such set. Any other
   attribute set so, an instance or a transparency (`[local irreducible]`)
   above all, still stops every theorem in the scope, and replaces a simp one.
+  Since batch 1i a plain `attribute [local simp] a b` or `attribute [-simp]
+  a` (one attribute, no `←`, `↓` or priority, not `scoped`) goes into the
+  brackets of `simp`, `simp_all` and `simpa` without `only` instead, first,
+  in the order the scope set them: `simp [c]` after `attribute [local simp]
+  a` and `attribute [-simp] b` is `by-simp[ ' a -' b ' c ]`, the entries
+  Lean's attribute adds (`mkSimpTheoremsFromConst`; its argument `a` or `-b`
+  adds and erases the same, Elab/Tactic/Simp.lean:436-455). Each name is
+  resolved where the theorem is, not at the attribute (the same constant
+  unless an `open` between them changes it). Lean puts `a` in the set at
+  the attribute, before what the file declares after it; the argument comes
+  after the whole set, so where two lemmas of one priority rewrite the same
+  term Lean may try them in another order: `check`'s comparison with Lean
+  shows such a case as a different term (a D on the yardstick), never as
+  the same. The other steps that read the set, `dsimp` among them, still
+  stop; so does any step after a theorem's own `@[local simp]`.
 - `set_option linter.X v in` and `set_option doc.verso v in` before a theorem
   are dropped: they change only linting and documentation, not the term. Any
   other `X in` (`attribute [local simp] .. in`, `open .. in`, `variable .. in`,

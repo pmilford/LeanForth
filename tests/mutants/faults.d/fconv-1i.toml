@@ -132,3 +132,51 @@ old = '''  2dup cv-itself? if 2drop rn-none else cv-name-kind then ;'''
 new = '''  cv-name-kind ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1i: a theorem's own name resolves to the library's copy of it (Init's), which Lean's environment does not hold yet"
+
+[[fault]]
+id = "fconv1i-local-simp-outlives"
+file = "src/syntax/module.fs"
+old = '''  md-simp-marks slab-pop md-simp-texts slab-cut ;'''
+new = '''  md-simp-marks slab-pop drop ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i item 3: a local simp lemma outlives the section that set it"
+
+[[fault]]
+id = "fconv1i-local-simp-after-args"
+file = "src/convert/forms.fs"
+old = '''  cv-set-read? if cv-scope-simps then dup if 1 stx-get then ['] cv-write cv-items] ;'''
+new = '''  dup if 1 stx-get then ['] cv-write cv-each cv-set-read? if cv-scope-simps then s" ]" cv-word ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i item 3: the scope's lemmas after simp's own arguments, not where Lean's set has them"
+
+[[fault]]
+id = "fconv1i-local-simp-in-only"
+file = "src/convert/forms.fs"
+old = ''': cv-set-read? ( k -- flag ) 3 mod 2 < cv cv-set-why @ 0<> and ; \ not only, set changed'''
+new = ''': cv-set-read? ( k -- flag ) drop cv cv-set-why @ 0<> ; \ not only, set changed'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i item 3: simp only takes the scope's lemmas, which Lean's only leaves out"
+
+[[fault]]
+id = "fconv1i-erased-added"
+file = "src/syntax/module.fs"
+old = ''': md-erased+ ( ident -- ) md-name invert md-simp+ ;'''
+new = ''': md-erased+ ( ident -- ) md-name md-simp+ ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i item 3: attribute [-simp] a is written as simp [a]"
+
+[[fault]]
+id = "fconv1i-simp-arrow-kept"
+file = "src/syntax/module.fs"
+old = '''  dup 1 stx-arg md-empty? over 2 stx-arg md-empty? and swap 3 stx-arg md-empty? and ;'''
+new = '''  dup 1 stx-arg md-empty? swap 3 stx-arg md-empty? and ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i item 3: attribute [local simp ←] a is written as simp [a]"
+
+[[fault]]
+id = "fconv1i-scoped-simp-kept"
+file = "src/syntax/module.fs"
+old = '''  dup 0 stx-arg md-local-kind? if 1 stx-arg md-bare-simp? else drop false then ;'''
+new = '''  1 stx-arg md-bare-simp? ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i item 3: attribute [scoped simp] a (or a global one) is kept as a local lemma"

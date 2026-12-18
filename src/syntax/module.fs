@@ -23,8 +23,12 @@
 \ scoped entries that the scope's end drops; parse-simp-why ( -- why ),
 \ for a simp or grind one, `attribute [local simp] a`, `attribute [-simp]
 \ a`, `@[scoped simp] theorem`, stops only the steps that read the simp
-\ set), or an open in scope failed (Lean's unknown or ambiguous
-\ namespace, an error: Lean rejects the file), parse-opens ( -- addr n ),
+\ set; parse-simp-texts ( -- addr n ) holds instead, as n pairs, the names
+\ of a plain `attribute [local simp] a b` or `attribute [-simp] a` in
+\ scope, oldest first, as written, an erased name's length inverted, which
+\ parse-simp-erased ( n -- u flag ) reads), or an open in scope failed
+\ (Lean's unknown or ambiguous namespace, an error: Lean rejects the
+\ file), parse-opens ( -- addr n ),
 \ the opens in scope as n pairs (two cells each), and parse-opens-each (
 \ i*x xt -- i*x ), xt ( i*x a-addr -- i*x ) on each, during the call: per open declaration
 \ (Lean's OpenDecl, Elab/Open.lean), a pair (kind m) then m texts (c-addr u,
@@ -86,6 +90,8 @@ end-structure
 2 cells context-slab: md-var-texts   \ the names `variable` binds in scope, in their order
 2 cells context-slab: md-var-marks   \ per scope: md-var-texts' count, md-scope-why
 2 cells context-slab: md-in-marks    \ per `open X in` parsed: md-opened, md-names' count
+2 cells context-slab: md-simp-texts  \ the simp set's changes in scope (parse-simp-texts)
+1 cells context-slab: md-simp-marks  \ per scope: md-simp-texts' count
 64 context-walk2: md-walker        \ a tree, each node with its depth
 0 0 jw-size context-record: md-jw  \ atoms and identifiers as Lean's Json strings
 
@@ -134,11 +140,13 @@ end-structure
 : md-open-scope ( -- )
   gr-scope-mark md-ns slab-count md-scopes slab-2push ?stop md-open-texts slab-count
   md-univ-texts slab-count md-open-marks slab-2push ?stop
-  md-var-texts slab-count md md-scope-why @ md-var-marks slab-2push ?stop ;
+  md-var-texts slab-count md md-scope-why @ md-var-marks slab-2push ?stop
+  md-simp-texts slab-count md-simp-marks slab-push ?stop ;
 : md-close-scope ( -- )
   md-scopes slab-2pop md-ns slab-cut gr-scope-cut ?stop
   md-open-marks slab-2pop md-univ-texts slab-cut md-open-texts slab-cut
-  md-var-marks slab-2pop md md-scope-why ! md-var-texts slab-cut ;
+  md-var-marks slab-2pop md md-scope-why ! md-var-texts slab-cut
+  md-simp-marks slab-pop md-simp-texts slab-cut ;
 : md-append ( c-addr u -- )
   dup md-ns slab-claim ok-then? if md-ns slab-at swap move else nip nip ps-stop! then ;
 : md-part ( c-addr u -- )
@@ -351,6 +359,32 @@ texts-end constant md-set-attrs   \ the attributes only those steps read
   dup ['] md-other-node md-found? if drop md-local-why md-scope-stop exit then
   ['] md-set-node md-found? if parse-simp-why md-scope-stop then ;
 : md-attribute-kind ( -- kind ) s" Lean.Parser.Command.attribute" md-kind-of ;
+\ `attribute [local simp] a b` and `attribute [-simp] a`, one attribute
+\ each, a plain simp (no ↓ or ↑, no ←, no priority): the names kept in
+\ md-simp-texts for the scope, as written, an erased one's length
+\ inverted (parse-simp-texts), which convert/forms.fs's simp words take as
+\ arguments; any other simp change stops the steps that read the set.
+: md-empty? ( stx -- flag ) stx-args# 0= ;
+: md-bare-simp? ( attr -- flag )
+  dup s" Lean.Parser.Attr.simp" md-kind? 0= if drop false exit then
+  dup 1 stx-arg md-empty? over 2 stx-arg md-empty? and swap 3 stx-arg md-empty? and ;
+: md-local-kind? ( attrKind -- flag ) \ local, not scoped
+  0 stx-arg dup md-empty? if drop false exit then
+  0 stx-arg s" Lean.Parser.Term.local" md-kind? ;
+: md-local-simp? ( inst -- flag )
+  dup s" Lean.Parser.Term.attrInstance" md-kind? 0= if drop false exit then
+  dup 0 stx-arg md-local-kind? if 1 stx-arg md-bare-simp? else drop false then ;
+: md-erase-simp? ( inst -- flag )
+  dup md-erase? if 1 stx-arg md-name s" simp" compare 0= else drop false then ;
+: md-simp+ ( c-addr n -- ) md-simp-texts slab-2push ?stop ;
+: md-added+ ( ident -- ) md-name md-simp+ ;
+: md-erased+ ( ident -- ) md-name invert md-simp+ ;
+: md-simp-xt ( cmd -- xt | 0 ) \ the keeper of a plain simp change's names
+  2 stx-arg dup stx-args# 1 <> if drop 0 exit then 0 stx-arg
+  dup md-erase-simp? if drop ['] md-erased+ exit then
+  md-local-simp? if ['] md-added+ else 0 then ;
+: md-attribute ( cmd -- )
+  dup md-simp-xt ?dup if swap 4 stx-arg swap md-args-each else md-local+ then ;
 : md-instance? ( stx -- flag ) s" Lean.Parser.Command.instance" md-kind? ;
 : md-declaration ( cmd -- ) \ its modifiers, an instance's attrKind
   dup 0 stx-arg md-local+ 1 stx-arg dup md-instance? 0= if drop exit then
@@ -358,7 +392,7 @@ texts-end constant md-set-attrs   \ the attributes only those steps read
 create md-scopers  ' sk-open , ' md-open , ' sk-namespace , ' md-namespace ,
   ' sk-section , ' md-section , ' sk-end , ' md-end ,
   ' md-universe-kind , ' md-universe , ' md-variable-kind , ' md-variable ,
-  ' md-attribute-kind , ' md-local+ , ' sk-declaration , ' md-declaration , 0 ,
+  ' md-attribute-kind , ' md-attribute , ' sk-declaration , ' md-declaration , 0 ,
 \ Lean's withOpenDeclFnCore (Parser/Extension.lean:605-629), for the
 \ parser (parse.fs's parse-open-in, given a simple or scoped open decl:
 \ hiding, only and renaming activate nothing): after `open X in` the rest
@@ -441,7 +475,7 @@ is parse-open-out
 : md-scopes-reset ( -- ) \ no scope, namespace, universe, variable or reason
   0 md-scopes slab-cut 0 md-ns slab-cut 0 md-univ-texts slab-cut
   0 md-var-texts slab-cut 0 md-var-marks slab-cut 0 md md-scope-why !
-  0 md-in-marks slab-cut ;
+  0 md-in-marks slab-cut 0 md-simp-texts slab-cut 0 md-simp-marks slab-cut ;
 : md-reset ( all? -- )
   md md-all ! 0 md md-errors ! false md md-recovering ! 0 md md-why ! false md md-opened !
   md-scopes-reset md-opens-reset 0 gr-scope-cut ?stop ['] md-command md md-each !
@@ -461,6 +495,8 @@ is parse-open-out
 : parse-universes ( -- addr n ) md-univ-texts slab-data ;
 : parse-variables ( -- addr n ) md-var-texts slab-data ;
 : parse-scope-why ( -- why | 0 ) md md-scope-why @ ;
+: parse-simp-texts ( -- addr n ) md-simp-texts slab-data ;
+: parse-simp-erased ( n -- u flag ) dup 0< if invert true else false then ;
 : parse-errors ( -- n ) md md-errors @ ;
 : parse-stop ( -- outcome ) ps ps-stop @ ;
 
