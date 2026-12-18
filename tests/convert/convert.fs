@@ -166,6 +166,12 @@ create told 8192 chars allot  variable told#
     if bl over sunk + c! 1+ then then else over sunk + c! 1+ then loop
   dup if dup 1- sunk + c@ bl = if 1- then then sunk swap ;
 : go ( c-addr u -- outcome ) 0 sunk# ! 0 told# ! 0 0 cv cv-decl 2! convert-text ;
+\ Run XT with what it prints kept off the output (Gforth 0.7.3 has no >string-execute: it prints).
+[defined] >string-execute [if]
+: quiet ( i*x xt -- j*x ) >string-execute 2drop ;
+[else]
+: quiet ( i*x xt -- j*x ) execute ;
+[then]
 : conv ( c-addr u -- c-addr' u' ) go outcome-ok <> abort" conv: outcome" squeezed ;
 : why ( c-addr u -- c-addr' u' ) go drop told told# @ ;
 : t= ( c-addr u c-addr' u' -- flag ) compare 0= ;
@@ -625,7 +631,7 @@ T{ s" def d : Nat := 0 set_option maxHeartbeats 400 in def e : Nat := 0 example 
 T{ s\" inductive D where\n  /-- z -/\n  | zero\n  | succ (n : Nat)\ntheorem t : 1 = 1 := by rfl" go
    convert-counts -> outcome-ok 1 0 1 }T
 \ A parse error: the parser's outcome, nothing converted.
-T{ s" theorem t : 1 = := by rfl" ' go >string-execute 2drop convert-counts -> outcome-invalid 0 0 0 }T
+T{ s" theorem t : 1 = := by rfl" ' go quiet convert-counts -> outcome-invalid 0 0 0 }T
 
 \ The same name by the namespace and an open; a dotted name in the
 \ namespace; a constant whose argument count is not known.
