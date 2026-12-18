@@ -460,7 +460,8 @@ T{ t1 slab-count long-text 256 t1 counted-slab+ t1 slab-count -> 2 cells 256 + o
 T{ 0 t1 slab-cut s" N" t1 counted-slab+ s" A.b" t1 slab-base counted-index
    s" N" t1 slab-base counted-index -> outcome-ok false 0 true }T
 : refused? ( limit -- flag ) t1-new s" Nat" t1 counted-slab+ outcome-full = t1 slab-count 0= and ;
-T{ 0 refused? 8 refused? 9 refused? -> true true false }T
+4 aligned 1+ constant nat-room   \ "Nat": a count byte, 3 bytes, padding, the end mark
+T{ 0 refused? nat-room 1- refused? nat-room refused? -> true true false }T
 T{ s" Nat" t1 slab-base counted-index -> 0 true }T
 T{ 0 t1-new t1 slab-free s" Nat" t1 counted-slab+ -> outcome-invalid }T
 bye

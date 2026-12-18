@@ -50,7 +50,8 @@
 \ reader-position reader-line# byte-scan byte-index dotted-parent dotted-last
 \ dotted-first dotted-rest dotted-gap? dotted-suffix-of? text-among? text-framed
 \ utf8-length utf8-valid?
-\ utf8-count utf8-decode utf8-size utf8-put counted, bytes-put counted-next counted-nth counted-index
+\ utf8-count utf8-decode utf8-size utf8-put counted, bytes-put counted-next counted-nth
+\ counted-index counted-has?
 \ counted-or-empty fnv-step bytes-mix. Requires portability.fs, bounds.fs
 \ (between?, bytes,),
 \ outcome.fs, store.fs (store-zeroed,), blocks.fs (heap-claim and
@@ -301,6 +302,8 @@ lf-lib set-current
   -rot 2>r 0 swap begin dup count nip while
     dup count 2r@ compare 0= if drop 2r> 2drop true exit then counted-next swap 1+ swap
   repeat 2drop 2r> 2drop false ;
+\ Whether such a table holds c-addr u.
+: counted-has? ( c-addr u table -- flag ) counted-index dup if nip then ;
 \ The text of a counted string, or empty text for 0 (an absent string: a
 \ table entry, a field name or a reason not given).
 : counted-or-empty ( c-addr|0 -- c-addr u ) ?dup if count else s" " then ;

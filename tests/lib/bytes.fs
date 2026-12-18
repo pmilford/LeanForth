@@ -363,6 +363,10 @@ T{ s" " utf8-count s" abc" utf8-count s\" a\xce\xb1\xe2\x86\x92\xf0\x9d\x94\xb8"
 create kinds-table s" alpha" counted, s" beta" counted, 0 0 counted,
 T{ s" beta" kinds-table counted-index s" alpha" kinds-table counted-index -> 1 true 0 true }T
 T{ s" gamma" kinds-table counted-index s" " kinds-table counted-index -> false false }T
+\ counted-has?: whether the table holds a text.
+T{ s" beta" kinds-table counted-has? s" alpha" kinds-table counted-has? -> true true }T
+T{ s" gamma" kinds-table counted-has? s" " kinds-table counted-has? s" bet" kinds-table counted-has?
+   -> false false false }T
 
 cases-done
 bye

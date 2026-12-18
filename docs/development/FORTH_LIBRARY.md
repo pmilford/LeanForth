@@ -1631,7 +1631,11 @@ library's tests on both engines (faults in
   (its bytes that are no continuation byte; 30 / 7 ns for 8 bytes), and
   `counted-index ( c-addr u table -- k true | false )`, a text's place in a
   table of counted strings ending with an empty one (the syntax data's
-  record kinds and category behaviours, once per record).
+  record kinds and category behaviours, once per record); `counted-has? (
+  c-addr u table -- flag )`, whether such a table holds the text (re-check 3
+  L1 of converter batch 1i, in place of two `counted-index dup if nip then`;
+  callers the converter's file-declaration tables and its plain-attribute
+  names, a few a declaration; fault `lib-counted-has-inverted`).
 - `slab.fs`: `counted-slab+ ( c-addr u slab -- outcome )` (re-check 2 M2 of
   converter batch 1i, 2026-12-18), a text appended to such a table that a
   slab of chars holds, as `counted,` lays them down (a count byte, the
