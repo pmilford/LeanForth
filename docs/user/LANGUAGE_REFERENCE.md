@@ -2859,7 +2859,7 @@ decision procedure and trusts it through the axiom `Lean.ofReduceBool`,
 which LeanForth never accepts (ADR 0021 D7), so the word is always
 refused: error 254, not supported, exit 2 (`x-dc-native.lf`).
 
-Lean: `decide`, `native_decide`. `by-omega` is Lean's `omega` (batch O1,
+Lean: `decide`, `native_decide`. `by-omega` is LeanForth's port of Lean's `omega` (batch O1,
 `src/front/tactics/omega.fs` and `src/front/omega/`): for
 $h : a < b \vdash a + 2 \le b + 1$, LeanForth
 `Nat explicit: a  Nat explicit: b  a b < explicit: h  a 2 + b 1 + ≤ := by by-omega`,
