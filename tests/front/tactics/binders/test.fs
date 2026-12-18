@@ -223,6 +223,9 @@ T{ 111 -7 ea-closed? lf-elab-error-reset -> 111 false outcome-invalid }T
 mvar-pi constant m-pi
 : bvar0 ( -- t ) 0 lf-term-bvar 0= abort" binders test: no bvar" ;
 T{ m-pi ea-closed? bvar0 ea-closed? -> true outcome-ok false outcome-ok }T
-T{ m-pi ' ea-closed? heap-sweep swept? -> true }T
+\ A type whose word gives its range is answered with no walk and no
+\ allocation; one without a word (a concrete Sort inside) is walked.
+: csort-pi ( -- t ) 0 lf-term-sort drop dup mv-natural lf-mvar-new drop lf-term-pi drop ;
+T{ m-pi ' ea-closed? heap-sweep csort-pi ' ea-closed? heap-sweep swept? -> 0 0 true }T
 .( binders test.fs: all tests passed) cr
 bye
