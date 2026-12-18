@@ -269,15 +269,14 @@ lf-walk-room context-walk2: lf-minfer-scan
 \ That number is Lean's loose_bvar_range, which Lean reads from the node
 \ (expr.cpp 102-103, computed once when the node is made), as the term
 \ store keeps it in the node's data word (core/terms.fs, ADR 0016 C1;
-\ plan task 6.5.5): it is taken from there, at most n, and no scan runs.
+\ plan task 6.5.5; its reader lf-term-loose): it is taken from there, at
+\ most n, and no scan runs.
 \ A node without data asks the hook (the caches' memo, kernel/caches.fs;
 \ by default never known), and only then is scanned.
 defer lf-minfer-range ( node -- m true | false )
 :noname ( node -- m true | false ) drop false ; is lf-minfer-range
-: lf-minfer-word ( node -- m true | false )
-  lf-term-data@ if lf-data-loose true else false then ;
 : lf-minfer-loose ( node n -- m )
-  over lf-minfer-word if min nip exit then
+  over lf-term-loose if min nip exit then
   over lf-minfer-range if min nip else lf-minfer-scanned then ;
 \ Of n free variables, the innermost that node needs, at least one: the
 \ pass then visits and pays for node as with all n, and gives the same

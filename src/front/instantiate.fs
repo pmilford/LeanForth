@@ -47,8 +47,9 @@
 \ Each walk keeps its pending (node, depth) items on a heap stack and
 \ makes the image of each pair once (a memo table, as the cache of Lean's
 \ replace), so a DAG costs its size and no depth needs the host's stacks
-\ (plan task 6.2.0). A value whose data word is unknown (it holds a
-\ metavariable) has its loose range computed by a walk of dag-walk.fs.
+\ (plan task 6.2.0). A value whose data word is unknown (it holds an
+\ unsupported form or a concrete Sort, core/terms.fs) has its loose range
+\ computed by a walk of dag-walk.fs.
 \ Outcomes: ok; invalid for a term that is not in the store (or a lift's
 \ negative amount); full when a store or the heap has no room. Untrusted.
 \ Words: lf-meta-instantiate1, lf-meta-open ( binder x -- body outcome )
@@ -92,18 +93,22 @@ end-structure
 
 \ Loose ranges (Lean's looseBVarRange): a leaf's from itself, a node's
 \ (an annotation's too: core/annotations.fs) from its data word when
-\ known and it holds no term metavariable (meta-spine.fs's lf-meta-data@).
+\ known (core/terms.fs's lf-term-loose; a metavariable below changes
+\ nothing, as in Lean's instantiate, instantiate.cpp:57-62).
 : in-leaf-range ( leaf -- range )
   dup lf-term-bvar? if lf-term-first@ 1+ else drop 0 then ;
 : in-range ( node -- range true | false )
-  dup lf-term-inner? 0= if in-leaf-range true exit then
-  lf-meta-data@ if lf-data-loose true else false then ;
+  dup lf-term-inner? 0= if in-leaf-range true exit then lf-term-loose ;
 : in-closed? ( node depth -- flag ) swap in-range if < 0= else drop false then ;
-\ For abstract: a node known to hold no free variable or term
-\ metavariable (meta-spine.fs's lf-meta-fvar-free?).
+\ For abstract: a node known to hold no free variable and no term
+\ metavariable (core/terms.fs's lf-term-fvar-mvar-free?). Lean's abstract
+\ keeps a node with neither a free variable nor a metavariable of either
+\ kind (abstract.cpp:42-47); a level metavariable is never one of the
+\ terms abstracted, so a node that holds only those is kept here too,
+\ the same term.
 : in-hole? ( leaf -- flag ) lf-fvar-mvar-tags lf-term-in? ;
 : in-solid? ( node -- flag )
-  dup lf-term-inner? 0= if in-hole? 0= exit then lf-meta-fvar-free? ;
+  dup lf-term-inner? 0= if in-hole? 0= exit then lf-term-fvar-mvar-free? ;
 : in-abstracting? ( -- flag ) in-state in-abstracting @ ;
 : in-kept? ( node depth -- flag ) in-abstracting? if drop in-solid? else in-closed? then ;
 

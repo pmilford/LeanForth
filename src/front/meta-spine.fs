@@ -53,10 +53,10 @@
 \   far as the term store tells: a binary node's data word is known only
 \   then (core/terms.fs), a leaf is no metavariable (Lean's !hasExprMVar;
 \   a node whose word is unknown is taken to hold one).
-\ - lf-meta-fvar-free? ( term -- flag ): the term's data word shows no
-\   free variable (false when the store keeps no word for it);
-\   lf-meta-has-fvar? ( term -- flag ): it certainly holds one (a free
-\   variable leaf, or a data word that shows one).
+\ - lf-meta-has-fvar? ( term -- flag ): its data word shows a free
+\   variable (Lean's hasFVar; false for a term the store keeps no word
+\   for). core/terms.fs's readers answer the other questions of the word
+\   (lf-term-fvar-mvar-free?, lf-term-mvar-free?, lf-term-loose, ...).
 \ - lf-meta-tag? ( term tag -- flag ): the term's tag is tag;
 \   lf-meta-fvar? ( term -- flag ): a free variable;
 \   lf-meta-let-fvar? ( term -- flag ): a let variable (a free variable
@@ -133,22 +133,13 @@ require ../core/let-terms.fs
   loop 2drop outcome-ok ;
 : ms-full ( outcome -- outcome' ) outcome-full = if outcome-full else outcome-ok then ;
 : lf-meta-named ( new old -- new outcome ) over swap lf-pres-binder-copy ms-full ;
-\ The data word of a term that holds no term metavariable, or false
-\ (also for a term without data): the word as the readers below and
-\ instantiate.fs's and level-params.fs's read it while a metavariable
-\ left every node above it without data (before ADR 0022), so that their
-\ answers stay as they were; hasmvar slice A2 gives them Lean's readers.
-: lf-meta-data@ ( term -- data true | false )
-  lf-term-data@ 0= if false exit then
-  dup lf-data-expr-mvar? if drop false else true then ;
 \ Whether a term holds no term metavariable (a binary node by its word).
 : lf-meta-mvar-free? ( term -- flag )
   dup lf-term-binary? if lf-term-expr-mvar-free? exit then
   lf-term-tag@ lf-tag-mvar <> ;
-: lf-meta-fvar-free? ( term -- flag ) lf-meta-data@ if lf-data-fvar? 0= else false then ;
-: lf-meta-has-fvar? ( term -- flag )
-  dup lf-term-binary? if lf-meta-data@ if lf-data-fvar? else false then exit then
-  lf-term-tag@ lf-tag-fvar = ;
+\ Lean's hasFVar, from the word, a metavariable beside the free variable
+\ or not (ADR 0022: every node above a metavariable has its word).
+: lf-meta-has-fvar? ( term -- flag ) lf-data-fvar-bit lf-term-word-has? ;
 : lf-meta-tag? ( term tag -- flag ) swap lf-term-tag@ = ;
 : lf-meta-under ( e tag -- e' true | e false )
   over lf-let? if drop lf-let-body true exit then

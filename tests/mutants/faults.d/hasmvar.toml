@@ -57,8 +57,8 @@ reason = "a constant keeps its universe arguments' parameter bit only: a level m
 [[fault]]
 id = "hasmvar-kernel-expr-mvar-only"
 file = "src/core/terms.fs"
-old = ''': lf-term-has-mvar? ( node -- flag ) lf-term-data@ if lf-data-mvar? else false then ;'''
-new = ''': lf-term-has-mvar? ( node -- flag ) lf-term-data@ if lf-data-expr-mvar? else false then ;'''
+old = ''': lf-term-has-mvar? ( node -- flag ) lf-data-mvar-bits lf-term-word-has? ;'''
+new = ''': lf-term-has-mvar? ( node -- flag ) lf-data-expr-mvar-bit lf-term-word-has? ;'''
 test = "$GFORTH tests/core/check-declaration.fs"
 reason = "M reads Lean's hasExprMVar only: a level metavariable is accepted where Lean's check_no_metavar refuses it"
 

@@ -6,8 +6,8 @@
 [[fault]]
 id = "sb5f-lp-annot-leaf"
 file = "src/front/level-params.fs"
-old = '''  over lp-fixed? if 2drop false else dw-want-inner then ;'''
-new = '''  over lp-fixed? if 2drop false else dw-want-binary then ;'''
+old = '''  over lf-term-no-params? if 2drop false else dw-want-inner then ;'''
+new = '''  over lf-term-no-params? if 2drop false else dw-want-binary then ;'''
 test = "$GFORTH tests/front/meta.fs"
 reason = "an annotation as a leaf: List.length._sunfold's recursive call keeps List.length.{u_1}"
 

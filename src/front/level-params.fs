@@ -114,11 +114,11 @@ end-structure
 
 \ The term walk: a node's children are its parts (an annotation's, its
 \ child: Lean's instantiateLevelParams goes through mdata), unless its
-\ data word shows no parameter.
+\ data word shows no parameter (!e.hasLevelParam, a metavariable below or
+\ not: core/terms.fs's lf-term-no-params?).
 : lp-refuse ( outcome -- ) lp-state lp-dw dw-refuse ;
-: lp-fixed? ( node -- flag ) lf-meta-data@ if lf-data-params? 0= else false then ;
 : lp-pending ( node walk -- child true | false )
-  over lp-fixed? if 2drop false else dw-want-inner then ;
+  over lf-term-no-params? if 2drop false else dw-want-inner then ;
 
 \ Images of a binary node: rebuilt, with its binder's name, when a part
 \ changes.
@@ -147,7 +147,7 @@ end-structure
 : lp-inner-build ( node walk -- image )
   over lf-annot? if lp-annot-build else lp-pair-build then ;
 : lp-build ( node walk -- image )
-  over lp-fixed? if drop exit then
+  over lf-term-no-params? if drop exit then
   over lf-term-inner? if lp-inner-build else drop lp-leaf-build then ;
 ' lp-build ' lp-pending 2constant lp-hooks
 : lp-walk ( -- walk ) lp-hooks lp-state lp-dw dw-on-terms ;

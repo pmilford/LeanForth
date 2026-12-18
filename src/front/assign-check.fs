@@ -110,10 +110,12 @@ end-structure
   dup lf-term-tag@ case lf-tag-fvar of ac-fvar endof  lf-tag-mvar of ac-mvar endof
     >r drop ac-fine r> endcase ;
 
-\ Nodes: one with no free variable and no metavariable is fine without a
-\ visit of its parts; a let's parts in Lean's order (type, value, body).
+\ Nodes: one with no free variable and no term metavariable is fine
+\ without a visit of its parts (CheckAssignment's visit, !e.hasExprMVar
+\ && !e.hasFVar: ExprDefEq.lean); a let's parts in Lean's order (type,
+\ value, body).
 : ac-inner? ( node -- flag )
-  dup lf-term-binary? if lf-meta-fvar-free? 0= else drop false then ;
+  dup lf-term-binary? if lf-term-fvar-mvar-free? 0= else drop false then ;
 : ac-parts-if ( node walk flag -- child true | false )
   if dw-want-parts else 2drop false then ;
 : ac-pending-child ( node walk -- child true | false ) over ac-inner? ac-parts-if ;
@@ -160,7 +162,7 @@ end-structure
 : ac-x-occurs? ( -- flag outcome ) ['] ac-occurs-at ac-each ;
 : ac-locals? ( -- flag ) ac-m ac-sees-x? ;
 : ac-solid? ( v -- flag )
-  dup lf-term-binary? if lf-meta-fvar-free? exit then lf-term-tag@
+  dup lf-term-binary? if lf-term-fvar-mvar-free? exit then lf-term-tag@
   dup lf-tag-fvar <> swap lf-tag-mvar <> and ;
 : ac-verdict ( v image outcome -- v' flag outcome )
   dup ok? 0= if nip false swap exit then drop 0= ac ac-hit @ 0= and outcome-ok ;

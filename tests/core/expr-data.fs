@@ -14,8 +14,9 @@
 \    metavariable, constant with universe arguments, application, lambda,
 \    Pi, let, literal, string, projection, annotation, a concrete Sort,
 \    an unsupported form) and nodes over each; a compact tier of every
-\    expression kind; chains to depth 256 in both; the term store's
-\    readers lf-term-has-mvar? and lf-term-expr-mvar-free?.
+\    expression kind; chains to depth 256 in both; each of the term
+\    store's readers of the word (lf-term-word-free?, -has?, the
+\    metavariable, free-variable and loose-range questions).
 \ Test-only; nothing here checks or accepts a theorem.
 include ../support/tester.fs
 include ../support/checks.fs
@@ -135,6 +136,26 @@ T{ hole lf-term-has-mvar? lhole sort lf-term-has-mvar? prop lf-term-has-mvar? ->
 T{ hole lf-term-expr-mvar-free? lhole sort lf-term-expr-mvar-free? prop lf-term-expr-mvar-free?
    -> false true true }T
 T{ 0 lf-term-sort must dup lf-term-has-mvar? swap lf-term-expr-mvar-free? -> false false }T
+\ Each question one read of the word: !hasMVar, !hasLevelMVar, !hasFVar
+\ && !hasExprMVar, the loose range; a level metavariable is no term one,
+\ a free variable none of the metavariable questions; no data (a
+\ concrete Sort, an invalid node) answers none of them.
+prop lf-lctx-local drop constant fv
+T{ hole lf-term-mvar-free? lhole sort lf-term-mvar-free? fv lf-term-mvar-free? prop lf-term-mvar-free?
+   -> false false true true }T
+T{ hole lf-term-level-mvar-free? lhole sort lf-term-level-mvar-free? fv lf-term-level-mvar-free?
+   -> true false true }T
+T{ hole lf-term-fvar-mvar-free? fv lf-term-fvar-mvar-free? lhole sort lf-term-fvar-mvar-free?
+   prop lf-term-fvar-mvar-free? -> false false true true }T
+T{ fv hole app lf-term-fvar-mvar-free? fv lhole sort app lf-term-fvar-mvar-free? -> false false }T
+T{ fv lf-term-has-mvar? hole fv app lf-term-has-mvar? fv lhole sort app lf-term-has-mvar? -> false true true }T
+T{ fv lf-data-fvar-bit lf-term-word-has? hole lf-data-fvar-bit lf-term-word-has?
+   prop 3 var lam lf-data-param-bit lf-term-word-has? -> true false false }T
+T{ prop 3 var lam lf-term-loose hole 1 var app lf-term-loose -> 3 true 2 true }T
+T{ 0 lf-term-sort must dup lf-term-loose swap dup lf-term-mvar-free? swap lf-term-fvar-mvar-free?
+   -> false false false }T
+T{ 0 lf-term-sort must lf-data-fvar-bit lf-term-word-has? lf-term-count @ lf-term-base + 9 +
+   dup lf-term-has-mvar? swap lf-term-level-mvar-free? -> false false false }T
 \ The depth saturates: 256 applications deep.
 : chain ( n -- t ) prop swap 0 ?do prop swap app loop ;
 T{ 254 chain dw 255 chain dw 256 chain dw -> 254 255 255 }T
