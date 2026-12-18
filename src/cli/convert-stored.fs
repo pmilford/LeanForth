@@ -105,7 +105,7 @@ is cvs-level
 : cvs-count ( name -- n ) -1 swap lfc-decl if nip lfc-all then ; \ binders; -1: unknown
 : cvs-const ( e d f n -- ) \ a constant with every binder given: a1 .. an @ NAME
   over lfc-tier expr-a@ dup >r cvs-count over <> if cvs-cannot then
-  nip ['] noop cvs-args r> cvl-spell s" @" cv-pair ;
+  nip ['] noop cvs-args r> cvl-spell cv-as-read s" @" cv-pair ;
 : cvs-local-app ( e d f n -- ) >r over cvs-local cv-tick r> ['] cvs-$ cvs-args ;
 : cvs-app ( e d -- )
   over lfc-tier expr-app-spine over lfc-tag dup tag-const = if drop cvs-const exit then

@@ -83,8 +83,11 @@ require ./forms.fs
   parse-scope-why dup parse-simp-why = if cv cv-set-why ! exit then
   ?dup if over swap cv-stop then
   parse-simp-count if parse-simp-why cv cv-set-why ! then ;
+: cv-filed-whole ( decl -- decl ) \ every declaration before it kept
+  cv cv-filed-lost @ if dup c" a declaration before it that the converter did not keep"
+  cv-stop then ;
 : cv-convert ( in decl -- ) \ in: the X of an `X in` before it that changes it, or 0
-  swap ?dup if c" a command before in" cv-stop then cv-start cv-scope-plain
+  swap ?dup if c" a command before in" cv-stop then cv-start cv-filed-whole cv-scope-plain
   cv-setup cv-in-namespace cv-line cv-out slab-data cv-sunk 1 cv cv-done +! ;
 : cv-instance ( in decl -- ) \ no LeanForth word declares one
   nip c" an instance declaration" cv-stop ;
@@ -129,11 +132,23 @@ require ./forms.fs
 : cv-declared-xt ( decl -- xt | 0 ) \ what a declaration is converted by
   1 stx-arg dup s" Lean.Parser.Command.theorem" cv-kind? if drop ['] cv-convert exit then
   cv-instance? if ['] cv-instance else 0 then ;
+: cv-decl-run ( in decl -- ) dup cv-declared-xt ?dup if cv-try else 2drop then ;
+\ A declaration's full name kept after it (convert.fs's cv-filed), unless
+\ the library holds it, as Lean's environment holds it from then on; one
+\ longer than the names' room is lost (cv-filed-lost).
+: cv-filed-name ( decl -- )
+  0 cv-names-back cv-decl-ident dup cv-ident? 0= if drop exit then
+  cv-full-name 2dup cv-const? if 2drop else cv-filed-keep then ;
+: cv-filed+ ( decl -- )
+  ['] cv-filed-name catch ?dup if dup cv-throw <> if throw then 2drop cv-filed-lose then ;
 : cv-command ( cmd -- ) \ parse-each's xt
   cv-past-in dup s" Lean.Parser.Command.declaration" cv-kind? 0= if 2drop exit then
-  dup cv-declared-xt ?dup if cv-try else 2drop then ;
+  dup >r cv-decl-run r> cv-filed+ ;
+: cv-file-start ( -- ) \ no theorem counted, no declaration kept
+  0 cv cv-done ! 0 cv cv-refused ! 0 cv cv-found !
+  0 cv-filed slab-cut false cv cv-filed-lost ! ;
 : convert-text ( c-addr u -- outcome )
-  0 cv cv-done ! 0 cv cv-refused ! 0 cv cv-found ! lf-print-settings 2>r ['] cv-put 0
+  cv-file-start lf-print-settings 2>r ['] cv-put 0
   lf-print-setup ['] cv-command cv cv-spaces @ ['] cv-local-simp-name
   ['] parse-each-with catch 2r> lf-print-setup throw ;
 : convert-counts ( -- converted refused found )

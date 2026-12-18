@@ -79,10 +79,11 @@ NOT_YET = NOT_YET_OLD
 # The converter's wrong texts (tests/convert/wrong; review of converter batch 1i): check's error
 # on each conversion, as the hand twins' WRONG: 222 "Application type mismatch", 517 simpa's
 # "Type mismatch: After simplification", 96 "Type mismatch", 89 "unsolved goals", 500 "`simp`
-# made no progress" (a scope's local simp lemma resolved where the attribute stands, review H1).
+# made no progress" (a scope's local simp lemma resolved where the attribute stands, review H1);
+# rooted's 96: _root_.trivial written so that the reader does not take the file's P4.trivial.
 WRONG_DIR = ROOT / "tests/convert/wrong"
 WRONG_ONLY = {"rcases": 222, "simpa": 517, "case": 96, "next": 96, "replace": 96, "let": 96,
-              "exists": 89, "scope_ns": 500, "prefix": 500, "shadow": 500}
+              "exists": 89, "scope_ns": 500, "prefix": 500, "shadow": 500, "rooted": 96}
 
 
 def not_yet(data):

@@ -85,6 +85,7 @@ begin-structure /cv
   2 cells +field cv-full   \ the theorem's full name
   2 cells +field cv-dot-type   field: cv-dot-v   \ dot notation's type head and term
   field: cv-stating         \ true while its statement is written
+  field: cv-filed-lost      \ true: a declaration of the file not kept (cv-filed)
   field: cv-set-why         \ why a step reading the simp set stops (module.fs), or 0
   field: cv-spaces          \ xt ( c-addr u -- flag ): a namespace? 0: opens as written
   field: cv-names-used  cv-names-most +field cv-names   \ names built while written
@@ -96,6 +97,7 @@ begin-structure /cv-local              \ a local: its name, its type as written,
 end-structure
 1 chars context-slab: cv-out      \ the theorem's text until it is whole
 /cv-local context-slab: cv-locals \ each local, the newest last
+1 chars context-slab: cv-filed  \ the file's declarations, counted (cv-filed?)
 1 cells context-slab: cv-argv     \ an application's arguments: trees, or a local inverted
 
 \ ---- Stopping the theorem, at stx, for why (a counted text).
@@ -210,12 +212,35 @@ end-structure
 \ name that reaches one through a namespace or an open stops (review H1).
 \ The answer kept in cv-names.
 :noname ( c-addr u -- kind ) cv-const? if rn-unknown else rn-none then ; is cv-name-kind
+\ The file's own declarations (re-check H1): the full name of each it
+\ declared before, that the library does not hold (any kind, converted or
+\ stopped: Lean's environment holds them, the text's reader the converted
+\ ones), in cv-filed as a table bytes.fs's counted-index reads, a zero
+\ count after the last. A name too long for a count, or no memory, and
+\ every later theorem stops (cv-filed-lost; convert/command.fs).
+: cv-filed? ( c-addr u -- flag )
+  cv-filed slab-count 0= if 2drop false exit then
+  cv-filed slab-base counted-index dup if nip then ;
+: cv-filed-lose ( -- ) true cv cv-filed-lost ! ;
+: cv-filed-claim ( n -- addr true | false )
+  cv-filed slab-claim ok? if cv-filed slab-at true else drop false then ;
+: cv-filed-put ( c-addr u addr -- ) 2dup c! 1+ swap move ;
+: cv-filed-ended ( -- ) \ a zero count after the last name, not counted
+  cv-filed slab-count 1- dup cv-filed slab-at 0 swap c! cv-filed slab-cut ;
+: cv-filed-keep ( c-addr u -- )
+  dup 255 > if 2drop cv-filed-lose exit then
+  dup 1+ aligned 1+ cv-filed-claim
+  if cv-filed-put cv-filed-ended else 2drop cv-filed-lose then ;
+\ What a full name is for Lean here: the library's constant, else the
+\ file's own declaration (its protection unknown), else none.
+: cv-lean-kind ( c-addr u -- kind )
+  2dup cv-name-kind ?dup if nip nip else cv-filed? if rn-unknown else rn-none then then ;
 \ The theorem's own full name is no constant in its statement, as in
 \ Lean, whose environment does not hold it yet (the library read may, as
 \ Init's does); in its proof it is a local, and stops (cv-recursive?).
 : cv-itself? ( c-addr u -- flag ) cv cv-full 2@ compare 0= ;
 : cv-kind-before ( c-addr u -- kind )
-  2dup cv-itself? if 2drop rn-none else cv-name-kind then ;
+  2dup cv-itself? if 2drop rn-none else cv-lean-kind then ;
 ' 2drop is cv-aliases
 \ The opens the parser kept (syntax/module.fs's parse-opens), each given
 \ to the resolver: a pair (kind m), then its m texts.
@@ -232,7 +257,7 @@ end-structure
 \ (no theorem's own name left out), and written _root_.FULL, which no
 \ local and no namespace of a later theorem captures; none: false.
 : cv-local-simp-name ( c-addr u -- c-addr' u' true | false )
-  parse-namespace ['] cv-name-kind cv-env-with rn-resolve
+  parse-namespace ['] cv-lean-kind cv-env-with rn-resolve
   if false else s" _root_." cv-prefixed true then ;
 \ Why the resolver stopped, from rn-ambiguous on (core/resolve-name.fs's
 \ numbers): rn-short is a one-part name that reaches a library constant
@@ -260,6 +285,23 @@ create cv-unresolved-whys
   cv-stop-here then cv cv-ns 2@ cv-resolve-in ;
 : cv-unknown ( -- why ) c" a name that is no local and no constant" ;
 : cv-global ( t-addr t-u -- c-addr u ) cv-resolve 0= if cv-unknown cv-stop-here then ;
+\ The text's reader (author/namespaces.fs's lfa-resolve) reads a name in
+\ the namespace around the theorem (its full name's parent: `namespace`
+\ and the declaration's prefix) with no opens, a library constant's
+\ protection unknown, a declaration of the text plain (re-check H1).
+: cv-read-kind ( c-addr u -- kind )
+  2dup cv-const? if 2drop rn-unknown else cv-filed? if rn-plain else rn-none then then ;
+: cv-reader-env ( -- env )
+  ['] cv-read-kind ['] noop ['] 2drop cv cv-hooks rn-env! cv cv-hooks ;
+: cv-reads-back? ( c-addr u -- flag ) \ the reader takes the full name for itself
+  2dup cv cv-full 2@ dotted-parent cv-reader-env rn-resolve
+  if 2drop false else compare 0= then ;
+\ A full name as the text writes it: _root_.F where the reader would take
+\ F for another constant (P.F of a namespace around, the library's or the
+\ file's: Lean's _root_.trivial beside P4.trivial) or for none (a short
+\ name reaching a library constant through a namespace); else F.
+: cv-as-read ( c-addr u -- c-addr' u' )
+  2dup cv-reads-back? 0= if s" _root_." cv-prefixed then ;
 
 \ ---- Applications: the arguments of the frame from cv-from in cv-argv. A
 \ constant with n explicit arguments and m given: the first n before its
@@ -289,11 +331,11 @@ create cv-unresolved-whys
 : cv-short ( c-addr u -- )
   2dup cv-given cv-default?
     if c" an argument left out that has a default" cv-stop-here then
-  cv-unapplied ;
+  cv-as-read cv-unapplied ;
 : cv-saturated ( c-addr u n -- )
-  cv cv-from @ + cv cv-from @ over cv-args >r cv-word r> cv-rest$ ;
-: cv-apply ( c-addr u n -- )
-  dup 0< if drop cv-unapplied exit then
+  cv cv-from @ + cv cv-from @ over cv-args >r cv-as-read cv-word r> cv-rest$ ;
+: cv-apply ( c-addr u n -- ) \ a constant's application
+  dup 0< if drop cv-as-read cv-unapplied exit then
   dup cv-given > if drop cv-short exit then cv-saturated ;
 : cv-taken ( c-addr u xt -- c-addr u n ) \ a constant's binders xt counts
   >r 2dup r> execute 0= if c" a name that is no constant" cv-stop-here then ;
@@ -302,7 +344,7 @@ create cv-unresolved-whys
 : cv-explicit-call ( c-addr u -- )
   ['] cv-arity-all cv-taken cv-given <>
     if c" @ with another count of arguments than binders" cv-stop-here then
-  cv cv-from @ cv-argv slab-count cv-args s" @" cv-pair ;
+  cv cv-from @ cv-argv slab-count cv-args cv-as-read s" @" cv-pair ;
 \ The constant heading a type as written: a name, an application, a
 \ parenthesis or a notation of cv-heads; a local type variable has none.
 : cv-ident-head ( ident -- c-addr u true | false )
@@ -352,7 +394,7 @@ create cv-unresolved-whys
   cv cv-here @ cv-text cv-global cv-keep cv-call ;
 \ A name as a term; as a tactic's whole term, a name alone is ticked.
 : cv-ident ( ident -- ) ['] cv-ident-call cv-framed ;
-: cv-tick-global ( ident -- ) dup cv cv-here ! cv-text cv-global cv-tick ;
+: cv-tick-global ( ident -- ) dup cv cv-here ! cv-text cv-global cv-as-read cv-tick ;
 : cv-whole-name ( ident -- )
   dup cv-head-local 0= if ['] cv-tick-global cv-framed exit then
   over if 2drop drop cv-write else nip nip nip cv-local-name cv-tick then ;

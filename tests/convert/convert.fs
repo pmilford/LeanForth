@@ -386,6 +386,50 @@ T{ s" Nm.g2 (x := a) (h := h)" nm why
 T{ s" Nm.u (z := a)" nm why
    s" not converted: t: a named argument Lean eta-expands for (identifier Nm.u) at 1:52" t= -> true }T
 \ have: with a type and a term, a term alone, by a block, unnamed.
+\ Re-check H1: a constant is written as the text's reader reads it back
+\ (convert.fs's cv-as-read; the reader has the namespace around and no
+\ opens): _root_.bar beside the file's own Qux.bar (the probe p4.lean) or
+\ the library's Foo.bar, and in a declaration's prefix namespace; bar
+\ where nothing around takes it (no Qux.bar, an open, the root).
+T{ s" theorem Qux.bar : 0 = 0 := by rfl namespace Qux theorem t : 0 = 0 := by exact _root_.bar end Qux" conv
+   s" theorem Qux.bar 0 0 = := by by-rfl end Qux.bar namespace Qux theorem t 0 0 = := by ' _root_.bar by-exact end t end Qux"
+   t= -> true }T
+T{ s" namespace Qux theorem t : 0 = 0 := by exact _root_.bar end Qux" conv
+   s" namespace Qux theorem t 0 0 = := by ' bar by-exact end t end Qux" t= -> true }T
+T{ s" namespace Foo theorem t : 0 = 0 := by exact _root_.bar end Foo" conv
+   s" namespace Foo theorem t 0 0 = := by ' _root_.bar by-exact end t end Foo" t= -> true }T
+T{ s" open Foo theorem t : 0 = 0 := by exact _root_.bar" conv
+   s" theorem t 0 0 = := by ' bar by-exact end t" t= -> true }T
+T{ s" theorem Qux.bar : 0 = 0 := by rfl theorem t : 0 = 0 := by exact bar" conv
+   s" theorem Qux.bar 0 0 = := by by-rfl end Qux.bar theorem t 0 0 = := by ' bar by-exact end t"
+   t= -> true }T
+T{ s" theorem Qux.bar : 0 = 0 := by rfl theorem Qux.t : 0 = 0 := by exact _root_.bar" conv
+   s" theorem Qux.bar 0 0 = := by by-rfl end Qux.bar theorem Qux.t 0 0 = := by ' _root_.bar by-exact end Qux.t"
+   t= -> true }T
+T{ s" theorem Qux.bar : 0 = 0 := by rfl theorem Qux.t : 0 = 0 := by simp [_root_.bar]" conv
+   s" theorem Qux.bar 0 0 = := by by-rfl end Qux.bar theorem Qux.t 0 0 = := by by-simp[ ' _root_.bar ] end Qux.t"
+   t= -> true }T
+\ An application (Eq.symm h, cv-saturated) and a dotted name.
+T{ s" theorem Foo.Eq.symm : 0 = 0 := by rfl namespace Foo theorem t (h : 0 = 0) : 0 = 0 := by exact _root_.Eq.symm h end Foo" conv
+   s" theorem Foo.Eq.symm 0 0 = := by by-rfl end Foo.Eq.symm namespace Foo theorem t 0 0 = explicit: h 0 0 = := by h _root_.Eq.symm by-exact end t end Foo"
+   t= -> true }T
+\ A file's own declaration Lean reaches through a namespace stops, as a
+\ library constant does (its protection is unknown); written in full it
+\ reads back.
+T{ s" theorem Qux.zork : 0 = 0 := by rfl namespace Qux theorem t : 0 = 0 := by exact zork end Qux" why
+   s" not converted: Qux.t: a short name found through a namespace (protection unknown) (identifier zork) at 1:79"
+   t= -> true }T
+T{ s" theorem Qux.zork : 0 = 0 := by rfl namespace Qux theorem t : 0 = 0 := by exact Qux.zork end Qux" conv
+   s" theorem Qux.zork 0 0 = := by by-rfl end Qux.zork namespace Qux theorem t 0 0 = := by ' Qux.zork by-exact end t end Qux"
+   t= -> true }T
+\ A declaration whose name is not kept (too long for a count) stops every
+\ later theorem: the converter no longer knows the file's names.
+create lbuf 320 allot
+: long-decl ( -- c-addr u ) s" theorem " lbuf swap move lbuf 8 + 260 [char] A fill
+  s"  : 0 = 0 := by rfl theorem t : 0 = 0 := by rfl" lbuf 268 + swap move lbuf 314 ;
+T{ long-decl why
+   s" not converted: t: a declaration before it that the converter did not keep (Lean.Parser.Command.declaration) at 1:287"
+   t= -> true }T
 \ A name bound in ( .. ) or all_goals stays a local after it, as in Lean's
 \ goal; after try t, which Lean keeps only when t succeeds, a use of it
 \ stops, a library constant of the name not taken (review of batch 1i);
@@ -431,7 +475,7 @@ T{ s" namespace Foo theorem t : bar = 0 := by rfl end Foo" why
 \ environment does not hold it yet; batch 1i): bar in Foo.bar is
 \ _root_.bar, Foo.bar there none.
 T{ s" namespace Foo theorem bar : bar = bar := by rfl end Foo" conv
-   s" namespace Foo theorem bar bar bar = := by by-rfl end bar end Foo" t= -> true }T
+   s" namespace Foo theorem bar _root_.bar _root_.bar = := by by-rfl end bar end Foo" t= -> true }T
 T{ s" namespace Foo theorem bar : Foo.bar = 0 := by rfl end Foo" why
    s" not converted: Foo.bar: a name that is no local and no constant (identifier Foo.bar) at 1:28" t= -> true }T
 \ In its proof the theorem's name is a local of Lean's (withAuxDecl): the
@@ -451,7 +495,7 @@ T{ s" namespace Foo theorem bar : 0 = 0 := by have h : bar = bar := rfl; exact h
 T{ s" namespace Foo theorem bar (bar : 0 = 0) : 0 = 0 := by exact bar end Foo" conv
    s" namespace Foo theorem bar 0 0 = explicit: bar 0 0 = := by ' bar by-exact end bar end Foo" t= -> true }T
 T{ s" theorem Foo.bar : 0 = 0 := by exact _root_.bar" conv
-   s" theorem Foo.bar 0 0 = := by ' bar by-exact end Foo.bar" t= -> true }T
+   s" theorem Foo.bar 0 0 = := by ' _root_.bar by-exact end Foo.bar" t= -> true }T
 T{ s" theorem Foo.bar : 0 = 0 := by exact ar" why
    s" not converted: Foo.bar: a name that is no local and no constant (identifier ar) at 1:36" t= -> true }T
 
@@ -818,7 +862,7 @@ T{ s" theorem t (p : Nat × Nat) (h : p = p ∧ p = p) : p.1 = p.snd ∧ h.1 = h
    s" theorem t Nat Nat Prod explicit: p p p = p p = ∧ explicit: h p Prod.fst p Prod.snd = h And.left h And.left = ∧ := by by-rfl end t"
    t= -> true }T
 T{ s" namespace Foo theorem t (p : Nat × Nat) : p.swap = p := by rfl end Foo" conv
-   s" namespace Foo theorem t Nat Nat Prod explicit: p p Prod.swap p = := by by-rfl end t end Foo"
+   s" namespace Foo theorem t Nat Nat Prod explicit: p p _root_.Prod.swap p = := by by-rfl end t end Foo"
    t= -> true }T
 \ The term's type: a parenthesis, an ascription, a constant, a saturated
 \ application, dot notation, an application whose function is e.f.

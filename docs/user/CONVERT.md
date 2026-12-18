@@ -173,6 +173,23 @@ stops where Lean's succeeds). On the Init yardstick the library holds the
 file's own later declarations too, so a namespace they make counts before
 its first declaration (`open Nat` inside `namespace Nat` is `Nat.Nat` once
 any `Nat.Nat.x` exists).
+Names are written so that `check`'s reader, which re-reads each in the
+namespace around the theorem with no opens (`lfa-resolve`,
+`src/author/namespaces.fs`), takes the constant Lean took (re-check of batch
+1i, H1): `_root_.F` where it would take another (`_root_.trivial` inside
+`namespace P4` of a file that declared `P4.trivial`, `_root_.and_comm` inside
+`namespace Bool`), else `F` as resolved (`le_succ_of_le` through `open Nat` is
+`Nat.le_succ_of_le`). The converter keeps the full name of each declaration of
+the file before the theorem that the library does not hold, converted or
+stopped, as Lean's environment holds it; a short name that reaches one through
+a namespace stops as a library constant's does ("a short name found through a
+namespace (protection unknown)"), and a name it cannot keep (over 255 bytes, no
+memory) stops every later theorem ("a declaration before it that the converter
+did not keep"). Not kept yet: the names a declaration generates (`S.mk`,
+`f.eq_1`, an instance's own name), and the fixed constants a notation writes
+(`Prod.mk` of `(a, b)`, `List.cons`, `dite`) are not rooted; a file that
+declares `N.Prod.mk` and writes `(a, b)` inside `namespace N` is read with its
+own.
 A theorem's universes are written in Lean's order (`sortDeclLevelParams`):
 the file's `universe` names in scope that it uses, in their order, then its
 own `.{u, v}`, then the rest by name. Dot notation (`h.symm`, `h.1`,
