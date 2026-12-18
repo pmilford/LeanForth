@@ -305,7 +305,8 @@ writer: funext
 : cv-case-arg ( stx -- names ) \ by-case: TAG written, the names left
   1 stx-get cv-one-part 0 stx-get dup 0 stx-get cv-tag-text s" by-case:" cv-pair
   1 stx-get ;
-:noname ( stx -- ) dup cv-case-arg swap 3 stx-get cv-named-block cv-by-end ; writer: case-tag
+:noname ( stx -- ) dup cv-case-arg swap 3 stx-get cv-named-block cv-by-end ;
+writer: case-tag
 :noname ( stx -- )
   s" by-next" cv-word dup 1 stx-get swap 3 stx-get cv-named-block cv-by-end ;
 writer: next
