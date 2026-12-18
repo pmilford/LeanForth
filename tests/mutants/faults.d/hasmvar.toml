@@ -190,8 +190,8 @@ reason = "hasFVar answers false beside a metavariable, as the word did before AD
 [[fault]]
 id = "hasmvar-nat-open-expr-bit"
 file = "src/front/reduce-nat.fs"
-old = '''  dup lf-term-level-mvar-free? if drop false outcome-ok exit then'''
-new = '''  dup lf-term-expr-mvar-free? if drop false outcome-ok exit then'''
+old = '''  dup lf-term-mvar-free? over lf-meta-has-fvar? 0= and if drop false outcome-ok exit then'''
+new = '''  dup lf-term-expr-mvar-free? over lf-meta-has-fvar? 0= and if drop false outcome-ok exit then'''
 test = "$GFORTH tests/front/mvar-bits.fs"
 reason = "hasMVar || hasFVar of a term that is not open reads the term bit: a level metavariable is missed"
 

@@ -65,14 +65,16 @@ require ./term-find.fs
 : lf-meta-open? ( e -- flag ) dup lf-meta-mvar-free? 0= swap lf-meta-has-fvar? or ;
 \ The same exact: an annotation's child, a Sort's level and a constant's
 \ universe arguments included (mvars.fs's lf-leaf-level-mvar?). A term
-\ not open whose word shows no level metavariable holds none (Lean's
-\ hasMVar, one read); only one with one, or without a word, is walked.
+\ whose word shows no metavariable of either kind and no free variable
+\ holds none (Lean's hasMVar and hasFVar, read from it); only one whose
+\ word shows one (a level metavariable, or a hole under an annotation,
+\ which lf-meta-open? takes for a leaf), or without a word, is walked.
 : rn-leaf-open? ( leaf -- flag )
   dup lf-term-tag@ lf-fvar-mvar-tag? if drop true exit then
   lf-leaf-level-mvar? dup ok? if drop else lf-term-find-refuse drop true then ;
 : lf-meta-has-mvar-fvar? ( e -- flag outcome )
   dup lf-meta-open? if drop true outcome-ok exit then
-  dup lf-term-level-mvar-free? if drop false outcome-ok exit then
+  dup lf-term-mvar-free? over lf-meta-has-fvar? 0= and if drop false outcome-ok exit then
   ['] rn-leaf-open? lf-term-holds-through? ;
 : rn-instantiated ( a -- a' flag outcome )
   lf-instantiate-mvars ok-then? 0= if no-result-flag exit then
