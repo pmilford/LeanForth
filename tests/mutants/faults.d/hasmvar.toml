@@ -140,6 +140,14 @@ test = "$GFORTH tests/front/mvar-bits.fs"
 reason = "instantiateMVars' image of a node with level metavariables only is the node: their assignments are lost"
 
 [[fault]]
+id = "hasmvar-spine-cell-unwritten"
+file = "src/front/mvars.fs"
+old = ''': mv-spined? ( node -- flag ) dup lf-term-mvar-free? 0= swap mv-app? and ;'''
+new = ''': mv-spined? ( node -- flag ) mv-app? ;'''
+test = "$GFORTH tests/front/mvar-bits.fs"
+reason = "a first part the walk skipped is read as spined: its head and count come from cells mv-spine-block never wrote (the poisoned block makes ?n's application a beta step of another head)"
+
+[[fault]]
 id = "hasmvar-leaf-level-skip-all"
 file = "src/front/mvars.fs"
 old = '''  dup lf-term-level-mvar-free? if drop false outcome-ok exit then'''

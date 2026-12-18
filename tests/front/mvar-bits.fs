@@ -107,6 +107,20 @@ T{ nx nh app b0 app lf-instantiate-mvars swap lf-term-first@ dup lf-term-first@ 
 hole constant f
 T{ f prop b0 lam lf-mvar-assign -> outcome-ok }T
 T{ f nx app lf-instantiate-mvars swap nx = -> outcome-ok true }T
+\ The skipped first part's cells are never read, whatever the block
+\ holds: the spine block poisoned first, every node's head cell f (whose
+\ value takes one argument, an image the walk makes) and count cell 0,
+\ and handed to mv-spine-block (heap-watch.fs's heap-keep: the next
+\ block of its size is this one); nat x ?f is still nat x applied to
+\ ?f's value, not a beta step of ?f's value over the skipped part's
+\ arguments.
+: poison ( addr u -- ) 2 cells / 0 ?do f over ! 0 over cell+ ! 2 cells + loop drop ;
+: spine-bytes ( -- u ) lf-term-mark 2* cells 1 max ;
+: poisoned ( -- ) spine-bytes dup allocate throw swap 2dup poison over swap heap-keep free throw ;
+nx f app constant nxf
+T{ poisoned nxf lf-instantiate-mvars swap dup lf-term-first@ nx = swap lf-term-second@ f lf-mvar-value drop =
+   -> outcome-ok true true }T
+T{ heap-again @ heap-kept @ -> 0 0 }T
 \ An assigned metavariable keeps its bit (Lean's: "mentions one").
 T{ nh lf-term-has-mvar? nh lf-term-mvar-free? -> true false }T
 
