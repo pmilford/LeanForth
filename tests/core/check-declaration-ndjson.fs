@@ -334,6 +334,12 @@ T{ store-lams lf-term-binder? swap lf-term-binder? -> true true }T
 T{ store-lams 1 and swap 1 and  store-lams min lf-term-base u< -> 0 1 false }T
 T{ store-lams lf-term-input-binder@ swap lf-term-input-binder@
    lf-term-base lf-term-input-binder@ -1 lf-term-input-binder@ -> false false false false }T
+\ The same with a binder record just past the input, so that a read past
+\ it would find one: the view's base lowered to 30 for this test, the
+\ lambda record of 31 lies beyond the input, and 31 is no input binder.
+: base-cell ( -- addr ) lf-context @ lf-tview-base-at + ;
+T{ base-cell @ 30 base-cell ! 31 lf-term-input-binder@ swap base-cell ! -> false }T
+T{ 31 lf-term-input-binder@ nip nip -> true }T
 unstage
 \ The fields the feed gives an input literal (core/literals.fs,
 \ core/string-literals.fs): no node made, the limbs or bytes kept in the
