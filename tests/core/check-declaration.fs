@@ -699,10 +699,11 @@ T{ 400 sweep -> outcome-ok 63 true }T
 \ its depth aside: every node inference visits (its lf-minfer-entry hook,
 \ spied on here; whnf.fs reads the words itself since plan task 6.5.5) is
 \ compared, in the check above run once more.
+require ../support/cache-data.fs
 variable cd-asked  variable cd-known  variable cd-wrong
 : cd-pack ( x true | false -- x | -1 ) 0= if -1 then ;
 : cd-bits ( data true | false -- x | -1 ) if lf-data-depth-max invert and else -1 then ;
-: cd-facts ( node -- data | -1 ) lf-term-facts if nip lf-cd-word cd-pack else -1 then ;
+: cd-facts ( node -- data | -1 ) lf-term-facts if nip cd-word cd-pack else -1 then ;
 : cd-note ( node -- )
   1 cd-asked +!  dup lf-term-data@ cd-bits  dup 0< 0= 1 and cd-known +!
   swap cd-facts <> 1 and cd-wrong +! ;
@@ -731,11 +732,11 @@ create cpairs 2 cells allot
   0 s" cc" lf-name-str must lf-name-generation @ cpairs 1 lf-cref-new must
   lf-cterm-new must drop ;
 T{ cu cconst cbits  cz cconst cbits  cu cconst 2 cb capp cbits -> 2 0 14 }T
-T{ 6 lf-cd-word -> 1 lf-data-param-bit lf-data true }T
-T{ 7 lf-cd-word drop dup lf-data-loose over lf-data-params? rot lf-data-fvar?
+T{ 6 cd-word -> 1 lf-data-param-bit lf-data true }T
+T{ 7 cd-word drop dup lf-data-loose over lf-data-params? rot lf-data-fvar?
    -> 1 true true }T
-T{ lf-data-ranges 1- 2 lshift lf-cd-word -> lf-data-ranges 1- 0 lf-data true }T
-T{ lf-data-ranges 2 lshift lf-cd-word -> false }T
+T{ lf-data-ranges 2 - 2 lshift cd-word -> lf-data-ranges 2 - 0 lf-data true }T
+T{ lf-data-ranges 1- 2 lshift cd-word lf-data-ranges 2 lshift cd-word -> false false }T
 \ Since step S3 every record keeps its data word, caches on or off.
 T{ false lf-caches-enable  cu csort lf-term-data@  true lf-caches-enable
    -> 0 lf-data-param-bit lf-data true }T

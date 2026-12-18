@@ -329,13 +329,6 @@ create lf-cache-values 2 , 2 , 2 , 2 , 2 , 0 , 0 , 1 ,
 \ mixed-compare.fs's lf-expr-equal decides.
 : lf-cs-same? ( t s -- flag ) lf-caches-on? if = else 2drop false then ;
 ' lf-cs-same? is lf-dq-known-same?
-\ The facts' bits as a data word of depth 0 (core/expr-data.fs), when the
-\ range fits its 20 bits (the tests compare it with lf-term-data@).
-: lf-cd-flags ( bits -- flags )
-  dup lf-bits-params lf-data-param-bit * swap lf-bits-fvar lf-data-fvar-bit * or ;
-: lf-cd-word ( bits -- data true | false )
-  dup lf-bits-loose dup lf-data-ranges u< 0= if 2drop false exit then
-  swap lf-cd-flags lf-data true ;
 \ ---------------------------------------------------------------------------
 \ Nodes as keys (by identity) and values (a live node and its identity).
 : lf-node-key ( node -- id 0 true | false ) lf-term-facts if drop 0 true else false then ;
