@@ -479,4 +479,10 @@ and the library's answers on Init slices, the binders Lean adds on
 `tests/convert/stored.lean`'s export); planted faults in
 `tests/mutants/faults.d/fconv-1b.toml` to `fconv-1i.toml` (batch 1i's: the
 new tactic rows, the notation writers, the scope's simp lemmas);
-the name resolver's own tests in `tests/core/resolve-name.fs`.
+the name resolver's own tests in `tests/core/resolve-name.fs`. The
+converter's wrong texts, `tests/convert/wrong/*.lean` (review of batch 1i:
+rcases, simpa, case, next, replace, let, exists and three scope simp
+lemmas, one Lean text each that pinned Lean refuses), run in `make
+reference-convert-hand`: each converts, and `check` refuses the result with
+the error `tests/convert/check_convert_hand.py`'s `WRONG_ONLY` gives (222,
+517, 96, 89 and 500); LeanForth must never accept what Lean refuses.

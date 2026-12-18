@@ -10,12 +10,16 @@ tests/front/check_hand_init.py's compare runs on the converted texts in place of
 ones: each proof accepted by `bin/leanforth check` with pinned Lean's statement and term node
 for node (K), each wrong twin refused by Lean and stopped by LeanForth with the error the hand
 twin gives. A file in NOT_YET must not convert, for the reason given (a form or a fact the
-data lacks; tests/convert/README.md); every other file must convert. Without SNAPSHOT or DATA
-the run says SKIPPED, NOT RUN, as check_hand_init.py's.
+data lacks; tests/convert/README.md); every other file must convert. Then the converter's own
+wrong texts, tests/convert/wrong/NAME.lean (review of converter batch 1i), one tactic or scope
+rule each, with no hand twin: each refused by pinned Lean, converted, and refused by check
+with the error WRONG_ONLY gives. Without SNAPSHOT or DATA the run says SKIPPED, NOT RUN, as
+check_hand_init.py's.
 """
 import json
 import os
 import pathlib
+import re
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -72,6 +76,13 @@ NOT_YET_45 = {"zipidx_eq_append_iff": "dot notation on a local whose type the te
                                       "(identifier l₁'.length)",
               **NOT_YET_ROWS, **NOT_YET_SPLIT, **NOT_YET_EXT, **NOT_YET_EXT_45}
 NOT_YET = NOT_YET_OLD
+# The converter's wrong texts (tests/convert/wrong; review of converter batch 1i): check's error
+# on each conversion, as the hand twins' WRONG: 222 "Application type mismatch", 517 simpa's
+# "Type mismatch: After simplification", 96 "Type mismatch", 89 "unsolved goals", 500 "`simp`
+# made no progress" (a scope's local simp lemma resolved where the attribute stands, review H1).
+WRONG_DIR = ROOT / "tests/convert/wrong"
+WRONG_ONLY = {"rcases": 222, "simpa": 517, "case": 96, "next": 96, "replace": 96, "let": 96,
+              "exists": 89, "scope_ns": 500, "prefix": 500, "shadow": 500}
 
 
 def not_yet(data):
@@ -112,6 +123,52 @@ def converted(syntax, snapshot, data, conv):
     return lines, bugs
 
 
+def refused_by_lean(path):
+    """Whether pinned Lean refuses the text at PATH (on Init alone, as it runs a file)."""
+    done = subprocess.run([hi.s2.lean_binary(), str(path)], cwd=ROOT, capture_output=True,
+                          text=True, timeout=600)
+    return done.returncode != 0 and ": error:" in done.stdout + done.stderr
+
+
+def checked_error(snapshot, data, lf):
+    """check's error number on LF, when it refuses it (exit 4); else its exit status, as text."""
+    argv = ["bin/leanforth", "check", "--snapshot", str(snapshot), "--elab-data", str(data),
+            str(lf)]
+    done = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True, timeout=1800,
+                          env=dict(os.environ, GFORTH=GFORTH))
+    found = re.search(r"error (\d+) at line:col", done.stdout + done.stderr)
+    return int(found.group(1)) if done.returncode == 4 and found else f"exit {done.returncode}"
+
+
+def wrong_texts(syntax, snapshot, data, work):
+    """Each wrong text refused by Lean, converted and refused by check with WRONG_ONLY's error:
+    the report's lines and the failures."""
+    stems = sorted(p.stem for p in WRONG_DIR.glob("*.lean"))
+    if stems != sorted(WRONG_ONLY):
+        raise hi.Failure(f"{WRONG_DIR}: texts {stems}, WRONG_ONLY {sorted(WRONG_ONLY)}")
+    out = work / "wrong-texts"
+    out.mkdir(parents=True, exist_ok=True)
+
+    def one(stem):
+        lean, lf = WRONG_DIR / f"{stem}.lean", out / f"{stem}.lf"
+        code, err = convert(syntax, snapshot, data, lean, lf)
+        got = checked_error(snapshot, data, lf) if code == 0 else None
+        return refused_by_lean(lean), code, err, got
+
+    with ThreadPoolExecutor(max_workers=JOBS) as pool:
+        runs = list(pool.map(one, stems))
+    lines, bugs = [], []
+    for stem, (refused, code, err, got) in zip(stems, runs):
+        if code != 0:
+            lines.append(f"wrong/{stem}: exit {code}, expected converted: {err.strip()}")
+        else:
+            lean = "refuses" if refused else "ACCEPTS"
+            lines.append(f"wrong/{stem}: LeanForth error {got}, Lean {lean}")
+        if code != 0 or not refused or got != WRONG_ONLY[stem]:
+            bugs.append(f"{lines[-1]}; expected error {WRONG_ONLY[stem]}")
+    return lines, bugs
+
+
 def main(argv):
     args = argv[1:]
     given = None
@@ -132,13 +189,15 @@ def main(argv):
     hi.self_test(work)
     lines, bugs = converted(syntax, snapshot, data, conv)
     more, wrong = hi.compare(snapshot, data, work, source=conv, skip=set(NOT_YET))
-    print("\n".join(lines + more))
-    if bugs or wrong:
-        print("check_convert_hand: FAILED: " + "; ".join(bugs + wrong), file=sys.stderr)
+    texts, untrue = wrong_texts(syntax, snapshot, data, work)
+    print("\n".join(lines + more + texts))
+    if bugs or wrong or untrue:
+        print("check_convert_hand: FAILED: " + "; ".join(bugs + wrong + untrue), file=sys.stderr)
         return 1
     print(f"check_convert_hand: {len(more) // 2} of {len(hi.pairs(False))} hand proofs converted, "
           f"each K (pinned Lean's terms node for node), their wrong twins refused by both; "
-          f"{len(NOT_YET)} not converted yet, for the reasons given")
+          f"{len(NOT_YET)} not converted yet, for the reasons given; the {len(texts)} wrong texts "
+          f"refused by both")
     return 0
 
 
