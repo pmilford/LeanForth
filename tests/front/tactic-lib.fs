@@ -1533,7 +1533,9 @@ T{ fe10 false s" FE6.Even.casesOn" elim-name? -> true }T
 
 \ ---- lf-meta-has-mvar? (Expr.hasMVar): a metavariable anywhere in the
 \ term, a level metavariable in a Sort or in a constant's universes; none
-\ in a closed term; full when the walk's heap is refused.
+\ in a closed term. The term's word answers with no walk and no
+\ allocation; a term without one (a concrete Sort inside) is walked, full
+\ when the walk's heap is refused.
 lf-level-mvar-new made constant lmv0
 : lmv-sort ( -- t ) lmv0 lf-term-symbolic-sort 0= abort" tactic-lib: no sort" ;
 : succ-on ( t -- t' ) s" Nat.succ" lf-mk-const0 swap lf-mk-app ;
@@ -1543,6 +1545,8 @@ T{ nat succ-on lf-meta-has-mvar? deep-mv lf-meta-has-mvar? -> false 0 true 0 }T
 T{ lmv-sort lf-meta-has-mvar? lmv-const lf-meta-has-mvar? -> true 0 true 0 }T
 : s-lmv ( -- e xt ) lmv-const ['] lf-meta-has-mvar? ;
 : s-deep ( -- e xt ) deep-mv ['] lf-meta-has-mvar? ;
-T{ s-lmv heap-sweep swept? s-deep heap-sweep swept? -> true true }T
+T{ s-lmv heap-sweep s-deep heap-sweep -> 0 0 0 0 }T
+: s-cdeep ( -- e xt ) 0 lf-term-sort drop deep-mv lf-mk-app ['] lf-meta-has-mvar? ;
+T{ s-cdeep heap-sweep swept? -> true }T
 .( tactic-lib.fs: all tests passed) cr
 bye
