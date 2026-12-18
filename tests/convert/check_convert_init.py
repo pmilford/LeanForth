@@ -253,13 +253,15 @@ def lean_program(work, name):
 def renamed_dump(lines):
     """The dump lines of LINES ("== KEY.. CONSTANT" heads, a constant's lines after its head)
     named by alias: [(head words, line)] where a head's words are (alias, constant) after
-    the caller's mapping; each constant's lines and its helpers' named after the alias."""
+    the caller's mapping; each constant's lines and its helpers' named after the alias, a
+    helper being any constant REAL._X (simp's _simp_N, omega's and abstractNestedProofs'
+    _proof_N_M; converter batch 1h, where omega's were left under Lean's name)."""
     text, alias, real = [], None, None
     for words, line in lines:
         if words is not None:
             alias, real = words
         elif alias and real and line.startswith(real):
-            text.append(alias + line[len(real):].replace(f"{real}._simp_", f"{alias}._simp_"))
+            text.append(alias + line[len(real):].replace(f"{real}._", f"{alias}._"))
     return si.lean_terms("\n".join(text) + "\n")
 
 

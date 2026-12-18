@@ -170,6 +170,15 @@ class LeanRuns(unittest.TestCase):
                                                             "name": "THEOREM._simp_1"}])
         self.assertNotIn("hand_c2", rows)
 
+    def test_proof_helpers_renamed(self):
+        """omega's helper (THM._proof_1_1) is named after the alias, as simp's are."""
+        dump = ("== Nat.foo Init.Data.Nat.Basic Nat.foo\nNat.foo type T\n"
+                "Nat.foo value Nat.foo._proof_1_1 Nat.foo2._x\n"
+                "Nat.foo._proof_1_1 type HT\nNat.foo._proof_1_1 value HV\n")
+        rows = c.init_rows(dump, {("Nat.foo", "Init.Data.Nat.Basic"): "hand_c1"})
+        self.assertEqual(rows["hand_c1"]["term"], "THEOREM._proof_1_1 Nat.foo2._x")
+        self.assertEqual(rows["hand_c1"]["helper_decls"][0]["name"], "THEOREM._proof_1_1")
+
     def test_rerun_rows_terms_and_errors(self):
         out = ("== hand_c1 Nat.foo\nNat.foo type T\nNat.foo value V\n"
                "== hand_c2 error unsolved goals\n== hand_c3 missing\n")

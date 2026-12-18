@@ -43,8 +43,13 @@ def dump (n : Name) : MetaM Unit := do
   IO.println s!"{n} type {univs i.levelParams}{← sx true i.type}"
   IO.println s!"{n} value {← sx false i.value}"
 -- A theorem's helper theorems too, N._simp_1_k (k = 1, 2, ...), as simp-init.lean's
--- helperDecls prints them: the harness compares the ones a text hands to the kernel.
+-- helperDecls prints them: the harness compares the ones a text hands to the kernel; and
+-- N._proof_i_j, where omega's proof is (converter batch 1h).
 def dumpHelpers (n : Name) : MetaM Unit := do
   for k in List.range 64 do
     let h := n ++ Name.mkSimple s!"_simp_1_{k + 1}"
     if (← getEnv).contains h then dump h
+  for i in List.range 8 do
+    for j in List.range 8 do
+      let h := n ++ Name.mkSimple s!"_proof_{i + 1}_{j + 1}"
+      if (← getEnv).contains h then dump h

@@ -266,24 +266,32 @@ def add_cases(work, eqns, merged=False, refl=False):
     return names
 
 
+HELPER = r"_(?:simp|proof)_"   # a theorem's helpers: simp's _simp_N_k, omega's _proof_N_M
+
+
+def helper_names(n, text):
+    """TEXT with theorem N's helpers named after THEOREM (N._simp_1 is THEOREM._simp_1)."""
+    return re.sub(re.escape(n) + r"\.(" + HELPER + ")", r"THEOREM.\1", text)
+
+
 def lean_terms(text=None):
     """Pinned Lean's dump of the accepted cases' twins (twins.lean; TEXT, else lean-terms.txt):
     {name: row}, a row as judged reads one (closed, its type and term, and its helper theorems,
     the lines CASE._simp_1_k, as helper_decls named THEOREM._simp_1_k: review of simp batch 5,
     B1's case_getd_cons_zero_only), each helper's name in a term written THEOREM._simp_1_k too,
-    as helpers_named writes LeanForth's."""
+    as helpers_named writes LeanForth's; so too omega's THEOREM._proof_1_1 (HELPER, converter
+    batch 1h: its proof is all in the helper)."""
     rows, helpers = collections.defaultdict(lambda: {"closed": True}), collections.defaultdict(dict)
     if text is None:
         text = (CASES / "lean-terms.txt").read_text(encoding="utf-8")
     for line in text.splitlines():
         m = re.match(r"^(case_\w+|hand_\w+) (type|value) (.*)$", line)
-        h = re.match(r"^(case_\w+|hand_\w+)\.(_simp_\S+) (type|value) (.*)$", line)
+        h = re.match(r"^(case_\w+|hand_\w+)\.(" + HELPER + r"\S+) (type|value) (.*)$", line)
         if m:
-            term = m.group(3).replace(f"{m.group(1)}._simp_", "THEOREM._simp_")
+            term = helper_names(m.group(1), m.group(3))
             rows[m.group(1)]["type" if m.group(2) == "type" else "term"] = term
         elif h:
-            helpers[h.group(1), h.group(2)][h.group(3)] = h.group(4).replace(
-                f"{h.group(1)}._simp_", "THEOREM._simp_")
+            helpers[h.group(1), h.group(2)][h.group(3)] = helper_names(h.group(1), h.group(4))
     for (case, name), decl in helpers.items():
         rows[case].setdefault("helper_decls", []).append(dict(decl, name=f"THEOREM.{name}"))
     return rows
@@ -543,7 +551,7 @@ def dumped_entries(out, left):
         d = re.match(r"^" + NAME + r" (type|value) (.*)$", line)
         if d:
             dumped[d.group(1)][d.group(2)] = d.group(3)
-        h = re.match(r"^" + NAME + r"\.(_simp_\S+) (type|value) (.*)$", line)
+        h = re.match(r"^" + NAME + r"\.(" + HELPER + r"\S+) (type|value) (.*)$", line)
         if h:
             helpers[h.group(1)][h.group(2)][h.group(3)] = h.group(4)
     return {n: (verdicts.get(n), dumped[n].get("type"), dumped[n].get("value"), helpers[n])
@@ -591,7 +599,7 @@ def helpers_named(n, entry):
     helpers' own declarations too, {THEOREM._simp_1_k: {type, value}}."""
     verdict, typ, value, helpers = entry
     def named(text):
-        return text.replace(f"{n}._simp_", "THEOREM._simp_")
+        return helper_names(n, text)
     return verdict, typ, named(value), {f"THEOREM.{h}": {k: named(t) for k, t in d.items()}
                                         for h, d in helpers.items()}
 
@@ -658,6 +666,14 @@ def self_test(work):
             or case["case_a"]["term"] != "(app THEOREM._simp_1_1.{} x)"
             or lean_helpers(case["case_b"])):
         raise Failure("harness self-test: a fixed case's helper theorems are misread")
+    # omega's helper, THEOREM._proof_1_1, read and named as simp's (converter batch 1h).
+    case = lean_terms("hand_c1 value (app hand_c1._proof_1_1.{} x)\nhand_c1._proof_1_1 type HT\n"
+                      "hand_c1._proof_1_1 value HV\n")
+    named = helpers_named("hand_c1", ("accepted", "T", "(app hand_c1._proof_1_1.{} x)",
+                                      {"_proof_1_1": {"type": "HT", "value": "HV"}}))
+    if (lean_helpers(case["hand_c1"]) != {"THEOREM._proof_1_1": {"type": "HT", "value": "HV"}}
+            or named[2] != case["hand_c1"]["term"] or "THEOREM._proof_1_1" not in named[3]):
+        raise Failure("harness self-test: omega's helper theorem is misread")
     path = work / "self-test.lf"
     path.write_text(SELF_TEST_LF, encoding="utf-8")
     # (the start, options included, kept whole for the second run: review b9 F2, where a fixed
