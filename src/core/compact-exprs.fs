@@ -209,9 +209,10 @@ require ./compact-levels.fs
 \ records when type, value and body are.
 : lam-data ( top exprs -- d valid? )
   2dup child-a 2swap child-body rot and >r true lf-data-pair r> ;
+: let-word ( top exprs -- d valid? )
+  2dup lam-data 2swap child-b rot and >r swap lf-data-let r> ;
 : let-data ( top exprs -- top exprs valid? )
-  2dup lam-data >r >r 2dup child-b r> swap >r lf-data-let data!
-  r> r> and 2 pick record-let? and ;
+  2dup let-word >r data! over record-let? r> and ;
 : body-under? ( top exprs -- flag ) swap body-of swap cons-under? ;
 : let-under? ( top exprs -- flag ) 2dup body-under? >r pair-under? r> and ;
 : check-let ( top exprs -- under? outcome )

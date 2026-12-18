@@ -1,7 +1,7 @@
 \ Unit tests of the front end's reads of the data word (ADR 0022; hasmvar
 \ slice A2) and of the walks that skip on it, by the classes of
-\ docs/development/TEST_COVERAGE_REVIEW.md: core/terms.fs's readers and
-\ meta-spine.fs's lf-meta-has-fvar? on terms that hold a metavariable
+\ docs/development/TEST_COVERAGE_REVIEW.md: core/terms.fs's readers
+\ (lf-term-has-fvar? among them) on terms that hold a metavariable
 \ (each fact of the word, as for any node); term-find.fs's skipping walk
 \ (a node skipped is neither tested nor entered; its heap refused: full);
 \ hasAssignableMVar, Level.hasMVar of a level and of a leaf, reduce-nat's
@@ -44,7 +44,7 @@ hole constant m
 nat x app constant nx
 
 \ ---- 1. The word of a node above a metavariable keeps its other facts.
-T{ x m app lf-meta-has-fvar? m nat app lf-meta-has-fvar? x lf-meta-has-fvar? nat lf-meta-has-fvar?
+T{ x m app lf-term-has-fvar? m nat app lf-term-has-fvar? x lf-term-has-fvar? nat lf-term-has-fvar?
    -> true false true false }T
 T{ m b1 app lf-term-loose m b1 app lf-meta-loose -> 2 true 2 outcome-ok }T
 T{ m nat app lf-term-fvar-mvar-free? ?l sort nat app lf-term-fvar-mvar-free? -> false true }T

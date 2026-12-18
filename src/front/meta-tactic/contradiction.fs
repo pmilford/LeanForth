@@ -152,8 +152,8 @@ end-structure
 
 \ ---- 5. decide p reduces to false.
 : mcd-closed? ( t -- flag )
-  dup lf-meta-has-fvar? if drop false exit then
-  lf-instantiate! dup lf-meta-has-fvar? swap lf-meta-has-mvar? lf-must or 0= ;
+  dup lf-term-has-fvar? if drop false exit then
+  lf-instantiate! dup lf-term-has-fvar? swap lf-meta-has-mvar? lf-must or 0= ;
 : mcd-dec ( t -- d r ) lf-mk-decide dup lf-whnf-d! ;
 : mcd-try-decide ( t -- d r true | false ) ['] mcd-dec 1 2 lf-meta-try ;
 : mcd-hn ( d -- hn )

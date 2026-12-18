@@ -62,7 +62,7 @@ require ./term-find.fs
   2 = if rn-binary else drop false then ;
 
 \ ---- withNatValue: the test before whnf, then the value of the whnf.
-: lf-meta-open? ( e -- flag ) dup lf-meta-mvar-free? 0= swap lf-meta-has-fvar? or ;
+: lf-meta-open? ( e -- flag ) dup lf-meta-mvar-free? 0= swap lf-term-has-fvar? or ;
 \ The same exact: an annotation's child, a Sort's level and a constant's
 \ universe arguments included (mvars.fs's lf-leaf-level-mvar?). A term
 \ whose word shows no metavariable of either kind and no free variable
@@ -74,14 +74,14 @@ require ./term-find.fs
   lf-leaf-level-mvar? dup ok? if drop else lf-term-find-refuse drop true then ;
 : lf-meta-has-mvar-fvar? ( e -- flag outcome )
   dup lf-meta-open? if drop true outcome-ok exit then
-  dup lf-term-mvar-free? over lf-meta-has-fvar? 0= and if drop false outcome-ok exit then
+  dup lf-term-mvar-free? over lf-term-has-fvar? 0= and if drop false outcome-ok exit then
   ['] rn-leaf-open? lf-term-holds-through? ;
 : rn-instantiated ( a -- a' flag outcome )
   lf-instantiate-mvars ok-then? 0= if no-result-flag exit then
   dup lf-meta-open? 0= outcome-ok ;
 : lf-meta-nat-guard ( a -- a' flag outcome )
   dup lf-meta-mvar-free? 0= if rn-instantiated exit then
-  dup lf-meta-has-fvar? 0= outcome-ok ;
+  dup lf-term-has-fvar? 0= outcome-ok ;
 : rn-zero? ( w -- flag )
   dup lf-term-const? if lf-const-name lf-nat-zero-name? else drop false then ;
 : rn-zero ( -- lit flag outcome )

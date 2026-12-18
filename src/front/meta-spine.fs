@@ -53,11 +53,9 @@
 \   term, from its data word (core/terms.fs; Lean's !hasExprMVar), an
 \   annotation's included (its word is its child's); a node whose word is
 \   unknown is taken to hold one, but for a concrete Sort or an
-\   unsupported form.
-\ - lf-meta-has-fvar? ( term -- flag ): its data word shows a free
-\   variable (Lean's hasFVar; false for a term the store keeps no word
-\   for). core/terms.fs's readers answer the other questions of the word
-\   (lf-term-fvar-mvar-free?, lf-term-mvar-free?, lf-term-loose, ...).
+\   unsupported form. core/terms.fs's readers answer the other questions
+\   of the word (lf-term-has-fvar?, Lean's hasFVar;
+\   lf-term-fvar-mvar-free?, lf-term-mvar-free?, lf-term-loose, ...).
 \ - lf-meta-tag? ( term tag -- flag ): the term's tag is tag;
 \   lf-meta-fvar? ( term -- flag ): a free variable;
 \   lf-meta-let-fvar? ( term -- flag ): a let variable (a free variable
@@ -140,12 +138,10 @@ require ../core/let-terms.fs
 \ flag); one without a word is taken to hold one, but for a leaf that
 \ holds no term (a concrete Sort, an unsupported form).
 : ms-wordless-free? ( term -- flag )
-  dup lf-term-binary? over lf-annot? or if drop false else lf-term-tag@ lf-tag-mvar <> then ;
+  dup lf-term-binary? over lf-annot? or
+  if drop false else lf-term-tag@ lf-tag-mvar <> then ;
 : lf-meta-mvar-free? ( term -- flag )
   dup lf-term-data@ if nip lf-data-expr-mvar? 0= else ms-wordless-free? then ;
-\ Lean's hasFVar, from the word, a metavariable beside the free variable
-\ or not (ADR 0022: every node above a metavariable has its word).
-: lf-meta-has-fvar? ( term -- flag ) lf-data-fvar-bit lf-term-word-has? ;
 : lf-meta-tag? ( term tag -- flag ) swap lf-term-tag@ = ;
 : lf-meta-under ( e tag -- e' true | e false )
   over lf-let? if drop lf-let-body true exit then

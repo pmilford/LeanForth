@@ -99,8 +99,8 @@ reason = "review s3a-decide B2: only a let variable answers unsupported; a let o
 id = "s3a-decide-fvar-before-mvar"
 file = "src/front/tactics/decide.fs"
 old = '''  dup lf-meta-has-mvar? lf-must if ['] lf-tac-indented. lfa-e-decide-mvars tdc-fail then
-  dup lf-meta-has-fvar? if ['] tdc-revert. lfa-e-decide-fvars tdc-fail then ;'''
-new = '''  dup lf-meta-has-fvar? if ['] tdc-revert. lfa-e-decide-fvars tdc-fail then
+  dup lf-term-has-fvar? if ['] tdc-revert. lfa-e-decide-fvars tdc-fail then ;'''
+new = '''  dup lf-term-has-fvar? if ['] tdc-revert. lfa-e-decide-fvars tdc-fail then
   dup lf-meta-has-mvar? lf-must if ['] lf-tac-indented. lfa-e-decide-mvars tdc-fail then ;'''
 test = "$GFORTH tests/front/tactics/decide/test.fs"
 reason = "review s3a-decide L2: a P with a metavariable and a free variable gives 251 where Lean reports the metavariable first (252)"

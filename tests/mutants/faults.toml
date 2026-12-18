@@ -8437,8 +8437,8 @@ reason = "6.5.5: abstract keeps a node with free variables unvisited, so they ar
 [[fault]]
 id = "s6a-shift-skip-reaches"
 file = "src/kernel/mixed-rebuild.fs"
-old = '''  swap lf-term-data@ if lf-data-loose swap frame-context @ > 0= else drop false then ;'''
-new = '''  swap lf-term-data@ if lf-data-loose 1- swap frame-context @ > 0= else drop false then ;'''
+old = '''  swap lf-term-loose if swap frame-context @ > 0= else drop false then ;'''
+new = '''  swap lf-term-loose if 1- swap frame-context @ > 0= else drop false then ;'''
 test = "$GFORTH tests/core/mixed-shift.fs"
 reason = "6.5.5: lift_loose_bvars keeps a node whose loose range reaches the cutoff, its variable not lifted"
 
@@ -8461,8 +8461,8 @@ reason = "6.5.5: the shift's memo keyed without the cutoff gives a node under a 
 [[fault]]
 id = "s6a-inst-skip-reaches"
 file = "src/kernel/mixed-rebuild.fs"
-old = '''  swap lf-term-data@ if lf-data-loose swap frame-context @ > 0= else drop false then ;'''
-new = '''  swap lf-term-data@ if lf-data-loose 1- swap frame-context @ > 0= else drop false then ;'''
+old = '''  swap lf-term-loose if swap frame-context @ > 0= else drop false then ;'''
+new = '''  swap lf-term-loose if 1- swap frame-context @ > 0= else drop false then ;'''
 test = "$GFORTH tests/core/mixed-instantiate.fs"
 reason = "6.5.5: instantiate keeps a node whose loose range reaches the binder depth, its target not replaced"
 
@@ -8528,8 +8528,8 @@ reason = "6.5.5 (PF): the argument is closed for a body Lean's instantiate gives
 [[fault]]
 id = "pf-put-dependent-unclosed"
 file = "src/kernel/mixed-infer.fs"
-old = '''  lf-term-data@ if lf-data-loose 0= else false then ;'''
-new = '''  lf-term-data@ if lf-data-loose 2 < else false then ;'''
+old = '''  lf-term-loose if 0= else false then ;'''
+new = '''  lf-term-loose if 2 < else false then ;'''
 test = "$GFORTH tests/core/mixed-infer.fs"
 reason = "6.5.5 (PF): a dependent body gets the argument unclosed, its loose bound variables read under the wrong scope"
 
@@ -12318,8 +12318,8 @@ reason = "a scan that stops at a loose variable answers closed: zeta puts an ope
 [[fault]]
 id = "cov2-mls-no-data-closed"
 file = "src/core/terms.fs"
-old = '''  lf-term-data@ if lf-data-params? 0= else false then ;'''
-new = '''  lf-term-data@ if lf-data-params? 0= else true then ;'''
+old = ''': lf-term-no-params? ( node -- flag ) lf-data-param-bit lf-term-word-free? ;'''
+new = ''': lf-term-no-params? ( node -- flag ) lf-term-data@ if lf-data-params? 0= else true then ;'''
 test = "$GFORTH tests/core/mixed-level-substitute.fs"
 reason = "a term without a data word is taken as having no universe parameter: its levels are never substituted"
 quick = true

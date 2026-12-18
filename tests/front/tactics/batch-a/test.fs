@@ -312,7 +312,7 @@ T{ lam-tf cg-a lf-mk-app hyp false-t rules -> 449 }T
 fresh nat s" a" binder constant cg-a2
 nat prop lf-term-pi lf-made! mvar constant cg-m
 T{ cg-m lam-tf lf-mvar-assign -> outcome-ok }T
-T{ cg-m cg-a2 lf-mk-app dup lf-meta-has-fvar? swap lf-term-has-mvar? -> true true }T
+T{ cg-m cg-a2 lf-mk-app dup lf-term-has-fvar? swap lf-term-has-mvar? -> true true }T
 T{ cg-m cg-a2 lf-mk-app hyp false-t rules -> 449 }T
 fresh prop mvar constant cg-q
 T{ cg-q t-and-f lf-mvar-assign -> outcome-ok }T

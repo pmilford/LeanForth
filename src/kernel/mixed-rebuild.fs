@@ -49,7 +49,7 @@ require ../core/terms.fs
 \ A binary node whose data word says no loose bound variable at or above
 \ the frames' binder depth: the pass leaves it unchanged.
 : lf-rebuild-clean? ( node frames -- flag )
-  swap lf-term-data@ if lf-data-loose swap frame-context @ > 0= else drop false then ;
+  swap lf-term-loose if swap frame-context @ > 0= else drop false then ;
 \ A fresh node is ok; a failed allocation is full: the term store has no
 \ free record or its identity serial is spent (the children are results
 \ of earlier visits, so they are live).

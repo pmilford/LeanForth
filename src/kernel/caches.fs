@@ -373,7 +373,7 @@ create lf-cache-values 2 , 2 , 2 , 2 , 2 , 0 , 0 , 1 ,
 \ terms, whose free variables name their local).
 : lf-cache-save ( node frames -- node frames )
   2dup frame-save lf-whnf-scope-uses over frame-save ;
-: lf-cache-open? ( node -- flag ) lf-term-data@ if lf-data-loose 0<> else true then ;
+: lf-cache-open? ( node -- flag ) lf-term-loose if 0<> else true then ;
 : lf-cache-restore ( frames -- node keep? )
   dup frame-restore lf-whnf-scope-uses = swap frame-restore tuck lf-cache-open? 0= or ;
 \ whnf_core keeps a result that is not the node itself (547-549), never

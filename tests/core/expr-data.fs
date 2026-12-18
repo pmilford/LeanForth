@@ -194,6 +194,9 @@ T{ u-name 0 lam-head s0 1 in-bvar in-make tin expr-data@ u-name 2 pi-head s0 0 i
    -> 1 12 lshift 1+ 1 }T
 T{ u-name false let-head s0 3 in-bvar 1 in-bvar tin expr-let ex tin expr-data@ -> 4 12 lshift 1+ }T
 T{ u-name true let-head s0 lsu in-sort 0 in-bvar tin expr-let ex tin expr-data@ -> lf-data-param-bit 1+ }T
+\ The type's and the body's facts too (the body's range one less).
+T{ u-name false let-head lsu in-sort s0 3 in-bvar tin expr-let ex tin expr-data@
+   -> 3 12 lshift lf-data-param-bit or 1+ }T
 T{ u-name proj-head 4 in-bvar 0 in-make dup tin expr-data@ swap tin expr-mdata ex tin expr-data@
    -> 5 12 lshift 1+ 5 12 lshift 2 + }T
 T{ lf-data-ranges 3 - in-bvar tin expr-data@ lf-data-ranges 2 - in-bvar tin expr-data@

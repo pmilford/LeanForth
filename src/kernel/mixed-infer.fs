@@ -338,7 +338,7 @@ defer lf-minfer-typer ( node frames -- type outcome )
 \ data word (mixed-open.fs) for one unit, or walks it and meets a dead
 \ free variable as before.
 : lf-minfer-closed-body? ( body -- flag )
-  lf-term-data@ if lf-data-loose 0= else false then ;
+  lf-term-loose if 0= else false then ;
 : lf-minfer-put-closed ( body argument -- type status )
   over lf-minfer-closed-body? if lf-minfer-substitute exit then
   lf-minfer-close ['] lf-minfer-substitute ok-apply2 ;
@@ -596,7 +596,7 @@ defer lf-minfer-proj ( leaf e frames -- ... frames next )
 : lf-minfer-spine-room ( n -- base outcome )
   lf-minfer-spine-top @ tuck + lf-minfer-spine-cells slab-hold ;
 \ The innermost of k arguments that a type's loose range can name.
-: lf-minfer-spine-needs ( T k -- m ) swap lf-term-data@ if lf-data-loose min then ;
+: lf-minfer-spine-needs ( T k -- m ) swap lf-term-loose if min then ;
 \ Cells i .. i+n-1 closed in place with the scope's free variables.
 : lf-minfer-close-cell ( i -- status )
   lf-minfer-spine-cell dup @ lf-minfer-close ok-then? if swap ! outcome-ok else nip then ;

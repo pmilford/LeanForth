@@ -22,7 +22,7 @@ reason = "S3a: a statement decide reduces to false is reported as failed to redu
 [[fault]]
 id = "decide-fvar-allowed"
 file = "src/front/tactics/decide.fs"
-old = '''  dup lf-meta-has-fvar? if ['] tdc-revert. lfa-e-decide-fvars tdc-fail then ;'''
+old = '''  dup lf-term-has-fvar? if ['] tdc-revert. lfa-e-decide-fvars tdc-fail then ;'''
 new = '''  ;'''
 test = "$GFORTH tests/front/tactics/decide/test.fs"
 reason = "S3a: a goal with a free variable goes on to mkDecide, where Lean's preprocessPropToDecide refuses it (251)"

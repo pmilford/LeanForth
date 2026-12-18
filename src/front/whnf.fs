@@ -702,7 +702,7 @@ wc-smatch-kind 1+ constant wc-srec-kind
   dup lf-fvar-let? if lf-fvar-value lf-meta-open? else drop false then ;
 : ws-reaches-none? ( term -- flag outcome )
   dup lf-meta-mvar-free? 0= if drop false outcome-ok exit then
-  dup lf-meta-has-fvar? 0= if drop true outcome-ok exit then
+  dup lf-term-has-fvar? 0= if drop true outcome-ok exit then
   ['] ws-let? lf-term-holds? swap 0= swap ;
 : lf-whnf-stuck ( term -- mvar true outcome | false outcome )
   dup lf-term-root? 0= if drop false outcome-invalid exit then

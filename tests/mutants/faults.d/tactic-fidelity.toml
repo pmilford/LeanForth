@@ -249,7 +249,7 @@ reason = "review tactic-fidelity M1 (its r23b): an exhausted or unsupported synt
 id = "tf-nat-value-fvar-only"
 file = "src/front/reduce-nat.fs"
 old = '''  dup lf-meta-open? 0= outcome-ok ;'''
-new = '''  dup lf-meta-has-fvar? 0= outcome-ok ;'''
+new = '''  dup lf-term-has-fvar? 0= outcome-ok ;'''
 test = "$GFORTH tests/front/reduce-nat.fs"
 reason = "review tactic-fidelity L7 (its r3): withNatValue reads an argument assigned Nat.succ ?n (no free variable, an open metavariable) as a value"
 

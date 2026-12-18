@@ -22,7 +22,7 @@
 \ it is refused, error 254 (unsupported).
 \ Lean call list: closeMainGoalUsing -> lf-close-main-goal-using
 \ (tactic-core.fs); instantiateMVars -> lf-instantiate!; hasFVar ->
-\ lf-meta-has-fvar?; hasMVar -> lf-meta-has-mvar? (app-builder.fs);
+\ lf-term-has-fvar?; hasMVar -> lf-meta-has-mvar? (app-builder.fs);
 \ mkDecide -> lf-mk-decide; withAtLeastTransparency .default <| whnf ->
 \ lf-meta-whnf-at-least-d (whnf.fs) under lf-must (meta-must.fs);
 \ mkApp3 of Eq.{1} and reflBoolTrue (the nodes mkEq and mkEqRefl make) ->
@@ -61,9 +61,9 @@ s" native_decide" tac-k-native-decide lf-tactic-lean!
 : tdc-let? ( t -- flag ) dup lf-let? swap lf-meta-let-fvar? or ;
 : tdc-zeta ( p -- p ) ['] tdc-let? lf-unported-holding ;
 : tdc-pre ( type -- p )
-  lf-instantiate! dup lf-meta-has-fvar? if tdc-zeta then
+  lf-instantiate! dup lf-term-has-fvar? if tdc-zeta then
   dup lf-meta-has-mvar? lf-must if ['] lf-tac-indented. lfa-e-decide-mvars tdc-fail then
-  dup lf-meta-has-fvar? if ['] tdc-revert. lfa-e-decide-fvars tdc-fail then ;
+  dup lf-term-has-fvar? if ['] tdc-revert. lfa-e-decide-fvars tdc-fail then ;
 
 \ ---- doElab: Bool.true gives the proof (of_decide_eq_true P I h,
 \ app-builder.fs's lf-mk-decide-proof-of), anything else diagnose's error.

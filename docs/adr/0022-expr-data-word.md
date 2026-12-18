@@ -33,7 +33,7 @@ kernel rule: a declaration whose type or value mentions a metavariable is reject
   2026-12-17): 82.7% of the samples in the front end's DAG walks, of which instantiateMVars
   50.4% and mkLambdaFVars' metavariable test 20.9%: walks that Lean skips with
   `if !e.hasMVar then return e` (MetavarContext.lean 645-647, 1127).
-- Readers made up for the missing data in several ways: `lf-meta-has-fvar?` answered false
+- Readers made up for the missing data in several ways: `lf-meta-has-fvar?` (now core/terms.fs's `lf-term-has-fvar?`) answered false
   for a node without data (wrong when it holds a free variable), abstract and instantiate1
   walked such nodes, and the kernel's caches cached nothing for them (a hidden safety net
   for "kernel terms have no metavariables").
@@ -114,15 +114,18 @@ missing data.
   (Lean/MetavarContext.lean 645, 1127; Closure.lean 139; HasAssignableMVar.lean 27).
   Slice A2 does: core/terms.fs answers each question of the word with one reader
   (`lf-term-word-free?` and `-has?`, `lf-term-mvar-free?`, `-expr-mvar-free?`,
-  `-level-mvar-free?`, `-fvar-mvar-free?`, `lf-term-has-mvar?`, `lf-term-loose`), the
+  `-level-mvar-free?`, `-fvar-mvar-free?`, `lf-term-has-mvar?`, `-has-fvar?`,
+  `-no-params?`, `lf-term-loose`), the
   transitional `lf-meta-data@` is gone, and instantiateMVars, elimMVarDeps' search, the
   closure's scan, hasAssignableMVar, the level-metavariable tests, abstract, instantiate1 and
   instantiateLevelParams skip what the word shows they need not visit, each image the one
-  the full walk gave. One answer becomes Lean's: `lf-meta-has-fvar?` (hasFVar) is true of a
+  the full walk gave. One answer becomes Lean's: `lf-term-has-fvar?` (hasFVar) is true of a
   term with a free variable beside a metavariable (decide's zetaReduce test, contradiction's
   `!localDecl.type.hasFVar`, Contradiction.lean 200). `lf-meta-has-mvar?` (hasMVar) is one
   read too, and so counts a metavariable under a smart-unfolding annotation, as Lean's mdata
-  has its child's flag (the walk it replaces took the annotation for a leaf).
+  has its child's flag (the walk it replaces took the annotation for a leaf); so do
+  `lf-meta-mvar-free?` (!hasExprMVar) and the leaf test of hasMVar's walk over a term without
+  a word, each leaf read by its own word (review of 2026-12-18, Low 1).
 
 ## Rejected alternatives
 

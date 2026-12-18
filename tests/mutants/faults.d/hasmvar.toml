@@ -50,6 +50,14 @@ test = "$GFORTH tests/core/expr-data.fs"
 reason = "a tier's projection takes its child's word unraised: its depth is Lean's less one"
 
 [[fault]]
+id = "hasmvar-tier-let-value-only"
+file = "src/core/compact-exprs.fs"
+old = '''  2dup lam-data 2swap child-b rot and >r swap lf-data-let r> ;'''
+new = '''  2dup lam-data 2swap child-b rot and >r nip lf-data-deeper r> ;'''
+test = "$GFORTH tests/core/expr-data.fs"
+reason = "a tier's letE takes its value's word alone, one deeper: its type's and body's facts are lost"
+
+[[fault]]
 id = "hasmvar-level-bit-lost-max"
 file = "src/core/levels.fs"
 old = '''  lf-level-child-bits swap lf-level-child-bits or ;'''
@@ -245,18 +253,18 @@ reason = "abstract keeps a node with no free variable: a metavariable it abstrac
 
 [[fault]]
 id = "hasmvar-has-fvar-masked"
-file = "src/front/meta-spine.fs"
-old = ''': lf-meta-has-fvar? ( term -- flag ) lf-data-fvar-bit lf-term-word-has? ;'''
-new = ''': lf-meta-has-fvar? ( term -- flag ) dup lf-term-has-mvar? 0= swap lf-data-fvar-bit lf-term-word-has? and ;'''
+file = "src/core/terms.fs"
+old = ''': lf-term-has-fvar? ( node -- flag ) lf-data-fvar-bit lf-term-word-has? ;'''
+new = ''': lf-term-has-fvar? ( node -- flag ) dup lf-term-has-mvar? 0= swap lf-data-fvar-bit lf-term-word-has? and ;'''
 test = "$GFORTH tests/front/mvar-bits.fs"
 reason = "hasFVar answers false beside a metavariable, as the word did before ADR 0022 (decide's zetaReduce test, contradiction's !hasFVar)"
 
 [[fault]]
 id = "hasmvar-contradiction-fvar-gate-gone"
 file = "src/front/meta-tactic/contradiction.fs"
-old = '''  dup lf-meta-has-fvar? if drop false exit then
-  lf-instantiate! dup lf-meta-has-fvar? swap lf-meta-has-mvar? lf-must or 0= ;'''
-new = '''  lf-instantiate! dup lf-meta-has-fvar? swap lf-meta-has-mvar? lf-must or 0= ;'''
+old = '''  dup lf-term-has-fvar? if drop false exit then
+  lf-instantiate! dup lf-term-has-fvar? swap lf-meta-has-mvar? lf-must or 0= ;'''
+new = '''  lf-instantiate! dup lf-term-has-fvar? swap lf-meta-has-mvar? lf-must or 0= ;'''
 test = "$GFORTH tests/front/tactics/batch-a/test.fs"
 reason = "contradiction's decide rule loses Lean's !localDecl.type.hasFVar test before instantiating: h : ?m a with ?m := fun _ => True ∧ False is decided, where Lean never tries decide"
 
@@ -271,16 +279,18 @@ reason = "!hasExprMVar of a leaf by its tag, as before: a hole under an annotati
 [[fault]]
 id = "hasmvar-mvar-free-wordless-annotation"
 file = "src/front/meta-spine.fs"
-old = '''  dup lf-term-binary? over lf-annot? or if drop false else lf-term-tag@ lf-tag-mvar <> then ;'''
-new = '''  dup lf-term-binary? if drop false else lf-term-tag@ lf-tag-mvar <> then ;'''
+old = '''  dup lf-term-binary? over lf-annot? or
+  if drop false else lf-term-tag@ lf-tag-mvar <> then ;'''
+new = '''  dup lf-term-binary?
+  if drop false else lf-term-tag@ lf-tag-mvar <> then ;'''
 test = "$GFORTH tests/front/mvar-bits.fs"
 reason = "an annotation over a child without a word is taken as free of metavariables, though its child is never read"
 
 [[fault]]
 id = "hasmvar-nat-open-expr-bit"
 file = "src/front/reduce-nat.fs"
-old = '''  dup lf-term-mvar-free? over lf-meta-has-fvar? 0= and if drop false outcome-ok exit then'''
-new = '''  dup lf-term-expr-mvar-free? over lf-meta-has-fvar? 0= and if drop false outcome-ok exit then'''
+old = '''  dup lf-term-mvar-free? over lf-term-has-fvar? 0= and if drop false outcome-ok exit then'''
+new = '''  dup lf-term-expr-mvar-free? over lf-term-has-fvar? 0= and if drop false outcome-ok exit then'''
 test = "$GFORTH tests/front/mvar-bits.fs"
 reason = "hasMVar || hasFVar of a term that is not open reads the term bit: a level metavariable is missed"
 

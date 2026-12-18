@@ -555,10 +555,6 @@ create lf-tbind-hooks /htab-hooks allot
 : lf-term-data@ ( node -- data true | false )
   dup lf-term-valid? 0= if drop false exit then
   lf-term-data-word dup lf-data-known? dup 0= if nip then ;
-\ Whether node's cached data says it holds no universe parameter (Lean's
-\ !hasLevelParam); false for a node without data.
-: lf-term-no-params? ( node -- flag )
-  lf-term-data@ if lf-data-params? 0= else false then ;
 \ Lean's questions of a node's cached data, each one read of its word
 \ (an invalid node has no data). lf-term-word-free? ( node bits -- flag
 \ ): the word shows that none of bits (expr-data.fs's) occurs, false
@@ -568,8 +564,9 @@ create lf-tbind-hooks /htab-hooks allot
 \ metavariable, term or level: instantiateMVars, MetavarContext.lean:645;
 \ hasAssignableMVar), !hasExprMVar, !hasLevelMVar, !hasFVar &&
 \ !hasExprMVar (checkAssignment, ExprDefEq.lean; abstract, which also
-\ meets only free variables and term metavariables), hasMVar, and the
-\ loose bound variable range ( node -- range true | false ).
+\ meets only free variables and term metavariables), hasMVar, hasFVar (a
+\ metavariable beside the free variable or not), and the loose bound
+\ variable range ( node -- range true | false ).
 : lf-term-word-free? ( node bits -- flag )
   swap lf-term-data@ if and 0= else drop false then ;
 : lf-term-word-has? ( node bits -- flag )
@@ -580,6 +577,9 @@ create lf-tbind-hooks /htab-hooks allot
 : lf-term-fvar-mvar-free? ( node -- flag )
   [ lf-data-fvar-bit lf-data-expr-mvar-bit or ] literal lf-term-word-free? ;
 : lf-term-has-mvar? ( node -- flag ) lf-data-mvar-bits lf-term-word-has? ;
+: lf-term-has-fvar? ( node -- flag ) lf-data-fvar-bit lf-term-word-has? ;
+\ !hasLevelParam: no universe parameter (false for a node without data).
+: lf-term-no-params? ( node -- flag ) lf-data-param-bit lf-term-word-free? ;
 : lf-term-loose ( node -- range true | false )
   lf-term-data@ if lf-data-loose true else false then ;
 \ Data of a leaf (tag first second -- data): bound variables here; the
