@@ -108,14 +108,20 @@ words too, each only where the word is Lean's step:
 | `funext`, `funext x _` | `by-funext`, `by-funext[ x _ ]` | a pattern (`funext (a, b)`) |
 | `rename_i x _` | `by-rename-i[ x _ ]` | |
 | `case tag x => t`, `next x => t` | `by-case: tag x => t by-end`, `by-next x => t by-end` | `case a \| b` |
-| `all_goals t`, `try t` | `by-all-goals t by-end`, `by-try t by-end` | |
+| `all_goals t`, `try t` | `by-all-goals t by-end`, `by-try t by-end` | after `try t`, a name `t` binds (Lean keeps it only when `t` succeeds) |
 | `infer_instance`, `exists a, b`, `decide`, `show T` | `by-infer-instance`, `by-exists[ a b ]`, `by-decide`, `T by-show` | `decide` with a configuration |
 | `replace h : T := e`, `let x : T := e` | `T ' e by-replace: h`, `T ' e by-let: x` | no type |
 
 A name `rename_i`, `case` or `next` gives is a local from then on (in
 `case` and `next` until the block's end); `exists` reads the simp set (its
 `try trivial` tries `simp`), as do `rcases` and `split`, and `simpa` unless
-`only`.
+`only`. A name a tactic binds stays a local where Lean's goal keeps it: after
+`( .. )` and `all_goals`, as in Lean; it goes with a block whose goal is
+closed (`·`, `case`, `next`, an alternative) and with a `have`'s own `by`,
+a term of its own; after `try t`, which Lean keeps only when `t` succeeds,
+a use of it stops ("a name a try may have bound"). Before the review of
+batch 1i every block dropped its names, so a name `try intro trivial`
+bound was taken after it for the library's `trivial`.
 Where Lean's macro elaborates through `binop%`, `unop%` or
 `binrel_no_prop%` (its coercion analysis) the plain application gives the
 same term when no coercion is needed; `check`'s comparison with Lean tells

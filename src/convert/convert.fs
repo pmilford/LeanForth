@@ -92,6 +92,7 @@ end-structure
 /cv context-record: cv
 begin-structure /cv-local              \ a local: its name, its type as written, a value
   2 cells +field cv-l-name   field: cv-l-type   field: cv-l-value
+  field: cv-l-maybe   \ true: bound in a try (Lean keeps it if its tactic succeeds)
 end-structure
 1 chars context-slab: cv-out      \ the theorem's text until it is whole
 /cv-local context-slab: cv-locals \ each local, the newest last
@@ -153,13 +154,16 @@ end-structure
 : cv-local-name ( i -- c-addr u ) cv-local cv-l-name 2@ ;
 : cv-local-type ( i -- stx ) cv-local cv-l-type @ ;
 : cv-local-value ( i -- stx ) cv-local cv-l-value @ ;
+: cv-sure ( i -- i ) \ a local Lean surely has, else a stop
+  dup cv-local cv-l-maybe @ if c" a name a try may have bound" cv-stop-here then ;
 : cv-find-local ( c-addr u -- i true | false )
   cv-locals slab-count begin dup while 1- >r 2dup r@ cv-local-name compare 0=
-    if 2drop r> true exit then r> repeat drop 2drop false ;
+    if 2drop r> cv-sure true exit then r> repeat drop 2drop false ;
 : cv-mark ( -- n ) cv-locals slab-count ;
 : cv-unmark ( n -- ) cv-locals slab-cut ;
 \ xt ( i*x -- j*x ) run, the locals it binds unbound after it.
 : cv-scoped ( i*x xt -- j*x ) cv-mark >r execute r> cv-unmark ;
+: cv-maybe ( n -- ) cv-mark swap ?do true i cv-local cv-l-maybe ! loop ; \ those from n on
 : cv-binder-id ( stx -- ident ) dup s" Lean.binderIdent" cv-kind? if 0 stx-arg then ;
 : cv-name-why ( c-addr u -- why | 0 ) \ a name LeanForth cannot take, and why
   2dup md-quoted? if 2drop c" a name in guillemets" exit then
@@ -168,8 +172,8 @@ end-structure
   cv-binder-id dup cv-ident? c" a name that is no identifier" cv-must
   dup cv-text cv-name-why ?dup if cv-stop then cv-text ;
 : cv-bind-text ( c-addr u type value -- )
-  1 cv-locals slab-claim cv-room cv-local tuck cv-l-value ! tuck cv-l-type !
-  cv-l-name 2! ;
+  1 cv-locals slab-claim cv-room cv-local false over cv-l-maybe !
+  tuck cv-l-value ! tuck cv-l-type ! cv-l-name 2! ;
 : cv-bind ( stx type -- ) >r cv-name r> 0 cv-bind-text ;
 : cv-newest ( -- c-addr u ) cv-mark 1- cv-local-name ;
 \ Whether a slab of texts (two cells each: address, length) holds c-addr u.

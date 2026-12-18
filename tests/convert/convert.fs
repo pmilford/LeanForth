@@ -386,6 +386,23 @@ T{ s" Nm.g2 (x := a) (h := h)" nm why
 T{ s" Nm.u (z := a)" nm why
    s" not converted: t: a named argument Lean eta-expands for (identifier Nm.u) at 1:52" t= -> true }T
 \ have: with a type and a term, a term alone, by a block, unnamed.
+\ A name bound in ( .. ) or all_goals stays a local after it, as in Lean's
+\ goal; after try t, which Lean keeps only when t succeeds, a use of it
+\ stops, a library constant of the name not taken (review of batch 1i);
+\ a name bound again after the try is a local, and a slot a try's name
+\ held, once freed, holds a sure one.
+T{ s\" theorem t (h : 0 = 0) : 0 = 0 := by\n  (have zork : 0 = 0 := h)\n  exact zork" conv
+   s" theorem t 0 0 = explicit: h 0 0 = := by by-paren 0 0 = ' h by-have: zork by-end ' zork by-exact end t" t= -> true }T
+T{ s\" theorem t (h : 0 = 0) : 0 = 0 := by\n  all_goals have zork : 0 = 0 := h\n  exact zork" conv
+   s" theorem t 0 0 = explicit: h 0 0 = := by by-all-goals 0 0 = ' h by-have: zork by-end ' zork by-exact end t" t= -> true }T
+T{ s\" theorem t (h : 0 = 0) : 0 = 0 := by\n  try have zork : 0 = 0 := h\n  exact zork" why
+   s" not converted: t: a name a try may have bound (Lean.Parser.Tactic.exact) at 3:2" t= -> true }T
+T{ s\" theorem t (h : 0 = 0) : 0 = 0 := by\n  try have bar : 0 = 0 := h\n  exact bar" why
+   s" not converted: t: a name a try may have bound (Lean.Parser.Tactic.exact) at 3:2" t= -> true }T
+T{ s\" theorem t (h : 0 = 0) : 0 = 0 := by\n  try have zork : 0 = 0 := h\n  have zork : 0 = 0 := h\n  exact zork" conv
+   s" theorem t 0 0 = explicit: h 0 0 = := by by-try 0 0 = ' h by-have: zork by-end 0 0 = ' h by-have: zork ' zork by-exact end t" t= -> true }T
+T{ s\" theorem t (h : 0 = 0) : 0 = 0 := by\n  · try have zork : 0 = 0 := h\n    exact h\n  have k : 0 = 0 := h\n  exact k" conv
+   s" theorem t 0 0 = explicit: h 0 0 = := by { by-try 0 0 = ' h by-have: zork by-end ' h by-exact } 0 0 = ' h by-have: k ' k by-exact end t" t= -> true }T
 \ A name bound inside a · block or a have's own by is no local after it
 \ (review L2): zork there is a global, which the stub has not.
 T{ s\" theorem t (h : 0 = 0) : 0 = 0 := by\n  · have zork : 0 = 0 := h\n    exact zork\n  exact h" conv

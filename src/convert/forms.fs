@@ -142,9 +142,20 @@ writer: dite
 \ ---- Tactics: a line each; the locals a block binds end with it.
 : cv-tactic ( stx -- ) dup cv-null? 0= if cv-line then cv-write ;
 : cv-tactics ( stx -- ) 0 stx-get ['] cv-tactic cv-each ;
-:noname ( stx -- ) ['] cv-tactics cv-scoped ; writer: tactics
+\ A tactic block keeps the names it binds, as Lean's goals do after
+\ ( .. ) and all_goals; only a block whose goal is closed (·, case, next,
+\ an alternative: cv-named-block) or that is a term of its own (have's
+\ by) drops them, and a try's may be bound or not (cv-maybe).
+:noname ( stx -- ) cv-tactics ; writer: tactics
 :noname ( stx child c-addr u -- stx ) 2drop cv-block cv-line ; cv-action: >
 : cv-by-end ( -- ) cv-line s" by-end" cv-word ; \ a block's end, on a line of its own
+\ · tactics (Lean's cdot: the main goal, closed at the block's end), its
+\ names dropped with it; try t, whose names Lean keeps only when t
+\ succeeds: a later use of one stops (cv-maybe).
+:noname ( stx -- ) s" {" cv-word 1 stx-get ['] cv-block cv-scoped cv-line s" }" cv-word ;
+writer: cdot
+:noname ( stx -- ) s" by-try" cv-word cv-mark swap 1 stx-get cv-block cv-maybe cv-by-end ;
+writer: try
 \ A name or _ (a hole, or a binderIdent of either): its text, a name
 \ bound as a local from then on (cv-intro-text).
 : cv-tag-text ( stx -- c-addr u )
@@ -178,7 +189,7 @@ writer: pat-name
   dup 4 stx-get over cv-have-type
   c" a have by a tactic block without its type" cv-must drop
   dup cv-have-type cv-write dup cv-have-name s" by-have-by:" cv-pair
-  dup 4 stx-get 1 stx-get cv-block cv-by-end 0 cv-have-bind ;
+  dup 4 stx-get 1 stx-get ['] cv-block cv-scoped cv-by-end 0 cv-have-bind ;
 \ A step of a value: its type when written, the value as a tactic's term,
 \ the word, and the name a local then (its type and value kept).
 : cv-decl-value ( decl -- decl ) dup cv-have-type cv-write? dup 4 stx-get cv-whole ;
@@ -454,7 +465,7 @@ form: Lean.Parser.Command.declModifiers 0- 1- 2- 3- 4? 5? 6?
 \ (split, a term's match) gets its %N too.
 form: Lean.Parser.Tactic.tacticSeq 0
 form: Lean.Parser.Tactic.tacticSeq1Indented @tactics
-form: Lean.cdot 0- { 1> }
+form: Lean.cdot @cdot
 form: Lean.Parser.Tactic.paren by-paren 1> by-end
 form: Lean.Parser.Tactic.exact 1! by-exact
 form: Lean.Parser.Tactic.apply 1! by-apply
@@ -528,7 +539,7 @@ form: Lean.Parser.Tactic.allGoals by-all-goals 1> by-end
 \ try t (Init/Tactics.lean:445, first | t | skip); infer_instance (518,
 \ exact inferInstance); exists e, .. (1293, refine ⟨e, .., ?_⟩; try
 \ trivial, whose macro tries simp).
-form: Lean.Parser.Tactic.tacticTry_ by-try 1> by-end
+form: Lean.Parser.Tactic.tacticTry_ @try
 form: Lean.Parser.Tactic.tacticInfer_instance by-infer-instance
 form: Lean.Parser.Tactic.«tacticExists_,,» %- by-exists[ 1, ]
 form: Lean.Parser.Tactic.replace @replace

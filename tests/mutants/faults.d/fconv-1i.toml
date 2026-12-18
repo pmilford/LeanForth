@@ -256,10 +256,10 @@ reason = "converter 1i review M1: dotted-suffix-of? takes a text longer than the
 [[fault]]
 id = "fconv1i-block-local-outlives"
 file = "src/convert/forms.fs"
-old = ''':noname ( stx -- ) ['] cv-tactics cv-scoped ; writer: tactics'''
-new = ''':noname ( stx -- ) cv-tactics ; writer: tactics'''
+old = ''':noname ( stx -- ) cv-tactics ; writer: tactics'''
+new = ''':noname ( stx -- ) ['] cv-tactics cv-scoped ; writer: tactics'''
 test = "$GFORTH tests/convert/convert.fs"
-reason = "converter 1i review L2: a name bound inside a · block or a have's by stays a local after the block, where Lean has no such local"
+reason = "converter 1i review note: every tactic block drops the names it binds, so a name ( .. ) or all_goals bound, a local in Lean, is taken after it for a library constant"
 
 [[fault]]
 id = "fconv1i-simp-bare-bracketed"
@@ -276,3 +276,43 @@ old = ''': cv-only? ( k -- flag ) cv-simp-form 2 = ;'''
 new = ''': cv-only? ( k -- flag ) cv-simp-form 1 = ;'''
 test = "$GFORTH tests/convert/convert.fs"
 reason = "converter 1i review L3: simp only [..] takes the scope's simp changes, simp [..] does not"
+
+[[fault]]
+id = "fconv1i-cdot-names-kept"
+file = "src/convert/forms.fs"
+old = ''':noname ( stx -- ) s" {" cv-word 1 stx-get ['] cv-block cv-scoped cv-line s" }" cv-word ;'''
+new = ''':noname ( stx -- ) s" {" cv-word 1 stx-get cv-block cv-line s" }" cv-word ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i review L2: a name bound inside a · block stays a local after it, where Lean's goal is closed"
+
+[[fault]]
+id = "fconv1i-have-by-names-kept"
+file = "src/convert/forms.fs"
+old = '''  dup 4 stx-get 1 stx-get ['] cv-block cv-scoped cv-by-end 0 cv-have-bind ;'''
+new = '''  dup 4 stx-get 1 stx-get cv-block cv-by-end 0 cv-have-bind ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i review L2: a name bound inside a have's own by stays a local after the have"
+
+[[fault]]
+id = "fconv1i-try-names-sure"
+file = "src/convert/forms.fs"
+old = ''':noname ( stx -- ) s" by-try" cv-word cv-mark swap 1 stx-get cv-block cv-maybe cv-by-end ;'''
+new = ''':noname ( stx -- ) s" by-try" cv-word cv-mark swap 1 stx-get cv-block drop cv-by-end ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i review note: a name a try bound is a sure local after it, though Lean keeps it only when the try's tactic succeeds"
+
+[[fault]]
+id = "fconv1i-maybe-unchecked"
+file = "src/convert/convert.fs"
+old = '''  dup cv-local cv-l-maybe @ if c" a name a try may have bound" cv-stop-here then ;'''
+new = '''  dup cv-local cv-l-maybe @ drop ;'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i review note: a use of a name a try may have bound is not stopped"
+
+[[fault]]
+id = "fconv1i-maybe-left-set"
+file = "src/convert/convert.fs"
+old = '''  1 cv-locals slab-claim cv-room cv-local false over cv-l-maybe !'''
+new = '''  1 cv-locals slab-claim cv-room cv-local'''
+test = "$GFORTH tests/convert/convert.fs"
+reason = "converter 1i review note: a local bound in a slot a try's name held stays marked, and its use stops"
