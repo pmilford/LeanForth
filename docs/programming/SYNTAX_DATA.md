@@ -33,7 +33,7 @@ by `src/front/data-file.fs`: a header line, then the records, whose bytes
 (each line and its newline) hash to the header's `records_sha256`.
 
 ```json
-{"syntax_data":{"export_sha256":null,"format":"leanforth-syntax-data","format_version":"1","lean_githash":"eb6cafb7...","lean_version":"4.35.0","modules":["Init"],"records":{"category":24,"leading":840,"parser":1196,"token":456,"trailing":123},"records_sha256":"..."}}
+{"syntax_data":{"export_sha256":null,"format":"leanforth-syntax-data","format_version":"2","lean_githash":"eb6cafb7...","lean_version":"4.35.0","modules":["Init"],"records":{"category":24,"leading":840,"parser":1196,"token":456,"trailing":123},"records_sha256":"..."}}
 {"token":{"text":"theorem"}}
 {"token":{"scope":"Mini.Sc","text":"★"}}
 {"category":{"behavior":"default","name":"term"}}
@@ -61,8 +61,12 @@ repetition (`manyNoAntiquot`, `many1NoAntiquot`, `optionalNoAntiquot`,
 literal kinds, `fieldIdx`, `hygieneInfoNoAntiquot`, `rawCh`), position and
 whitespace checks (`checkWsBefore`, `checkColGe`, `checkLineEq` and the
 others), context (`withPosition`, `withForbidden`, `withCache`,
-`withResetCache` and the others), `categoryParser`, and `["ref", NAME]`, the
-parser record NAME. Lean's antiquotation and pretty-printing wrappers are
+`withResetCache` and the others; since format 2, converter batch 1h,
+`withOpen` and `withOpenDecl`, after which `open X in` parses the rest with
+X's scoped syntax active, as Lean's `withOpenDeclFnCore` does), `categoryParser`,
+and `["ref", NAME]`, the parser record NAME. LeanForth reads format 2 only:
+format 1 dropped those two wrappers, so a parse with it could not know where
+X's syntax starts. Lean's antiquotation and pretty-printing wrappers are
 left out by the generator; a Lean definition that is no combinator tree is
 written `["unsupported", NAME]` and stops a parse that reaches it as
 unsupported (none in Init's data). `interpolatedStr` and `parserOfStack`

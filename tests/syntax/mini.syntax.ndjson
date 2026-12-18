@@ -1,4 +1,4 @@
-{"syntax_data":{"export_sha256":null,"format":"leanforth-syntax-data","format_version":"1","lean_githash":"eb6cafb7290e8bd5f2937522d8d804f58f02bafc","lean_version":"4.35.0","modules":["Mini","A","B"],"records":{"category":5,"leading":81,"parser":99,"token":85,"trailing":10},"records_sha256":"65ce863b019666a112389249667fc172cb3fff1e3b5acba602d269ac19436c7c"}}
+{"syntax_data":{"export_sha256":null,"format":"leanforth-syntax-data","format_version":"2","lean_githash":"eb6cafb7290e8bd5f2937522d8d804f58f02bafc","lean_version":"4.35.0","modules":["Mini","A","B"],"records":{"category":5,"leading":81,"parser":99,"token":85,"trailing":10},"records_sha256":"88f0890766bdbaaad352713a4e38f64b96926cd938e3ca01f6c18f1e40bfefc7"}}
 {"token":{"text":"!"}}
 {"token":{"text":"#!"}}
 {"token":{"text":"#!!"}}
@@ -269,9 +269,9 @@
 {"parser":{"name":"Lean.Parser.Command.namespace","tree":["leadingNode","Lean.Parser.Command.namespace",1024,["andthen",["symbolNoAntiquot","namespace "],["identNoAntiquot"]]]}}
 {"parser":{"name":"Lean.Parser.Command.section","tree":["leadingNode","Lean.Parser.Command.section",1024,["andthen",["symbolNoAntiquot","section"],["optionalNoAntiquot",["identNoAntiquot"]]]]}}
 {"parser":{"name":"Lean.Parser.Command.end","tree":["leadingNode","Lean.Parser.Command.end",1024,["andthen",["symbolNoAntiquot","end"],["optionalNoAntiquot",["identNoAntiquot"]]]]}}
-{"parser":{"name":"Lean.Parser.Command.in","tree":["trailingNode","Lean.Parser.Command.in",1024,0,["andthen",["symbolNoAntiquot"," in "],["categoryParser","command",0]]]}}
-{"parser":{"name":"Lean.Parser.Term.open","tree":["leadingNode","Lean.Parser.Term.open",1024,["andthen",["symbolNoAntiquot","open"],["andthen",["orelse",["ref","Lean.Parser.Command.openScoped"],["orelse",["ref","Lean.Parser.Command.openHiding"],["ref","Lean.Parser.Command.openSimple"]]],["andthen",["symbolNoAntiquot"," in "],["categoryParser","term",0]]]]]}}
-{"parser":{"name":"Lean.Parser.Tactic.open","tree":["leadingNode","Lean.Parser.Tactic.open",1024,["andthen",["symbolNoAntiquot","open "],["andthen",["orelse",["ref","Lean.Parser.Command.openScoped"],["orelse",["ref","Lean.Parser.Command.openHiding"],["ref","Lean.Parser.Command.openSimple"]]],["andthen",["symbolNoAntiquot"," in "],["categoryParser","tactic",0]]]]]}}
+{"parser":{"name":"Lean.Parser.Command.in","tree":["trailingNode","Lean.Parser.Command.in",1024,0,["withOpen",["andthen",["symbolNoAntiquot"," in "],["categoryParser","command",0]]]]}}
+{"parser":{"name":"Lean.Parser.Term.open","tree":["leadingNode","Lean.Parser.Term.open",1024,["andthen",["symbolNoAntiquot","open"],["andthen",["orelse",["ref","Lean.Parser.Command.openScoped"],["orelse",["ref","Lean.Parser.Command.openHiding"],["ref","Lean.Parser.Command.openSimple"]]],["withOpenDecl",["andthen",["symbolNoAntiquot"," in "],["categoryParser","term",0]]]]]]}}
+{"parser":{"name":"Lean.Parser.Tactic.open","tree":["leadingNode","Lean.Parser.Tactic.open",1024,["andthen",["symbolNoAntiquot","open "],["andthen",["orelse",["ref","Lean.Parser.Command.openScoped"],["orelse",["ref","Lean.Parser.Command.openHiding"],["ref","Lean.Parser.Command.openSimple"]]],["withOpenDecl",["andthen",["symbolNoAntiquot"," in "],["categoryParser","tactic",0]]]]]]}}
 {"parser":{"name":"Mini.eval","tree":["leadingNode","Mini.eval",1024,["andthen",["symbolNoAntiquot","#eval "],["categoryParser","term",0]]]}}
 {"parser":{"name":"Mini.doc","tree":["leadingNode","Mini.doc",1024,["andthen",["symbolNoAntiquot","/--"],["Command.commentBody"]]]}}
 {"parser":{"name":"Mini.attrs","tree":["leadingNode","Mini.attrs",1024,["andthen",["symbolNoAntiquot","@["],["andthen",["sepBy1NoAntiquot",["categoryParser","attr",0],["symbolNoAntiquot",", "],false],["symbolNoAntiquot","]"]]]]}}

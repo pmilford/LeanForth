@@ -213,3 +213,54 @@ old = '''  dup ck-stage staged-kind@ kind-recursor = if drop true else cvl-tag-a
 new = '''  drop false ;'''
 test = "$GFORTH tests/convert/library.fs"
 reason = "converter 1h item 3: a named argument to a recursor is placed by binder order"
+
+# `open X in` parsed as Lean's withOpen and withOpenDecl (src/syntax/parse.fs,
+# src/syntax/module.fs; they replace fconv-1a's md-open-in faults, whose
+# stop is gone).
+[[fault]]
+id = "fconv1h-with-open-ignored"
+file = "src/syntax/parse.fs"
+old = '''  back dup if dup stx-kind sk-open = if 1 stx-arg open-run exit then then drop 1 p-arg run ;'''
+new = '''  1 p-arg run ;'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "converter 1h item 4: `open X in cmd` parses cmd without X's scoped syntax"
+
+[[fault]]
+id = "fconv1h-with-open-decl-ignored"
+file = "src/syntax/parse.fs"
+old = ''': p-with-open-decl ( ip -- ) back dup if open-run else drop 1 p-arg run then ;'''
+new = ''': p-with-open-decl ( ip -- ) 1 p-arg run ;'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "converter 1h item 4: the term or tactic `open X in` parses the rest without X's scoped syntax"
+
+[[fault]]
+id = "fconv1h-open-in-kept"
+file = "src/syntax/module.fs"
+old = ''':noname ( -- ) md-in-marks slab-2pop md-names slab-cut md md-opened ! md-close-scope ;'''
+new = ''':noname ( -- ) md-in-marks slab-2pop md-names slab-cut md md-opened ! ;'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "converter 1h item 4: X's scoped syntax stays active after `open X in cmd`"
+
+[[fault]]
+id = "fconv1h-open-in-opened-kept"
+file = "src/syntax/module.fs"
+old = ''':noname ( -- ) md-in-marks slab-2pop md-names slab-cut md md-opened ! md-close-scope ;'''
+new = ''':noname ( -- ) md-in-marks slab-2pop md-names slab-cut drop md-close-scope ;'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "converter 1h item 4: an `open X in` counts as an open for the commands after it"
+
+[[fault]]
+id = "fconv1h-open-in-simple-skipped"
+file = "src/syntax/module.fs"
+old = '''  dup stx-kind sk-open-simple = if md-open-simple exit then'''
+new = '''  dup stx-kind sk-open-simple = if drop exit then'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "converter 1h item 4: a simple `open X in` activates nothing"
+
+[[fault]]
+id = "fconv1h-open-in-scoped-skipped"
+file = "src/syntax/module.fs"
+old = '''  dup stx-kind sk-open-scoped = if md-open-scoped exit then drop ;'''
+new = '''  drop ;'''
+test = "$GFORTH tests/syntax/parse.fs"
+reason = "converter 1h item 4: `open scoped X in` activates nothing"

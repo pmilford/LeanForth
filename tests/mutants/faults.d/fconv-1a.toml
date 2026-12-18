@@ -385,31 +385,6 @@ test = "$GFORTH tests/syntax/stx.fs"
 reason = "fconv-1a fix 2 (N1): an argument past a partial node's last is read from the next node's"
 
 [[fault]]
-id = "md-open-in-ignored"
-file = "src/syntax/module.fs"
-old = '''  dup md-open-in? if c" open .. in a namespace with scoped syntax" md-stop exit then
-'''
-new = ''''''
-test = "$GFORTH tests/syntax/parse.fs"
-reason = "fconv-1a fix 2 (N1): `open X in` parses the rest without X's scoped syntax, a tree that differs from Lean's"
-
-[[fault]]
-id = "md-open-in-term-ignored"
-file = "src/syntax/module.fs"
-old = ''': md-opener? ( stx -- flag ) stx-kind dup sk-term-open = swap sk-tactic-open = or ;'''
-new = ''': md-opener? ( stx -- flag ) stx-kind sk-tactic-open = ;'''
-test = "$GFORTH tests/syntax/parse.fs"
-reason = "fconv-1a fix 2 (N1): the term `open X in e` parses e without X's scoped syntax"
-
-[[fault]]
-id = "md-open-in-scoped-ignored"
-file = "src/syntax/module.fs"
-old = '''  dup stx-kind sk-open-scoped = if 1 stx-get md-in-ids? exit then drop false ;'''
-new = '''  drop false ;'''
-test = "$GFORTH tests/syntax/parse.fs"
-reason = "fconv-1a fix 2 (N1): `open scoped X in` parses the rest without X's scoped syntax, as Lean's withOpenDeclFnCore activates it"
-
-[[fault]]
 id = "md-open-quoted-resolved"
 file = "src/syntax/module.fs"
 old = '''  2dup md-quoted? if true exit then md-ns slab-count if 2dup true md-scoped? exit then'''

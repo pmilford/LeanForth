@@ -46,7 +46,7 @@ namespace ExportSyntax
 def dropped : List (Name × Nat) := [
   (``withAntiquot, 1), (``withAntiquotAcceptLhs, 1), (``withoutInfo, 0),
   (``withAntiquotSuffixSplice, 1), (``withAntiquotSpliceAndSuffix, 1), (``tokenWithAntiquot, 0),
-  (``recover, 0), (``recover', 0), (``withOpen, 0), (``withOpenDecl, 0),
+  (``recover, 0), (``recover', 0),
   (``incQuotDepth, 0), (``decQuotDepth, 0), (``suppressInsideQuot, 0), (``withSetOption, 0),
   (``withSetOptionValue, 0), (``Lean.Doc.Parser.ifVerso, 1), (``Lean.Doc.Parser.ifVersoModuleDocs, 1),
   (``Lean.Doc.Parser.withoutVersoSyntax, 0)]
@@ -68,7 +68,8 @@ def prims : List Name := [
   ``withForbiddens, ``withoutForbidden,
   ``atomic, ``lookahead, ``notFollowedBy, ``setExpected, ``errorAtSavedPos, ``error, ``skip,
   ``pushNone, ``eoi, ``checkStackTop, ``categoryParser, ``rawCh,
-  ``Command.commentBody, ``interpolatedStr, ``parserOfStack, ``withCache, ``withResetCache]
+  ``Command.commentBody, ``interpolatedStr, ``parserOfStack, ``withCache, ``withResetCache,
+  ``withOpen, ``withOpenDecl]
 
 def shortName (n : Name) : String :=
   let s := n.toString

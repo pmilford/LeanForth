@@ -151,13 +151,13 @@ L("Lean.Parser.Command.namespace", "command", ["namespace"], lead("Lean.Parser.C
 L("Lean.Parser.Command.section", "command", ["section"], lead("Lean.Parser.Command.section",
     seq(sym("section"), ["optionalNoAntiquot", ident])))
 L("Lean.Parser.Command.end", "command", ["end"], lead("Lean.Parser.Command.end", seq(sym("end"), ["optionalNoAntiquot", ident])))
-T("Lean.Parser.Command.in", "command", ["in"], trail("Lean.Parser.Command.in", seq(sym(" in "), cat("command"))))
+T("Lean.Parser.Command.in", "command", ["in"], trail("Lean.Parser.Command.in", ["withOpen", seq(sym(" in "), cat("command"))]))
 DECL = ["orelse", ["ref", "Lean.Parser.Command.openScoped"], ["orelse", ["ref", "Lean.Parser.Command.openHiding"],
     ["ref", "Lean.Parser.Command.openSimple"]]]  # the open forms a term and a tactic take, as Command.openDecl
 L("Lean.Parser.Term.open", "term", ["open"], lead("Lean.Parser.Term.open",
-    seq(sym("open"), DECL, sym(" in "), cat("term"))))
+    seq(sym("open"), DECL, ["withOpenDecl", seq(sym(" in "), cat("term"))])))
 L("Lean.Parser.Tactic.open", "tactic", ["open"], lead("Lean.Parser.Tactic.open",
-    seq(sym("open "), DECL, sym(" in "), cat("tactic"))))
+    seq(sym("open "), DECL, ["withOpenDecl", seq(sym(" in "), cat("tactic"))])))
 L("Mini.eval", "command", ["#eval"], lead("Mini.eval", seq(sym("#eval "), cat("term"))))
 L("Mini.doc", "command", ["/--"], lead("Mini.doc", seq(sym("/--"), ["Command.commentBody"])))
 L("Mini.attrs", "command", ["@["], lead("Mini.attrs", seq(sym("@["), ["sepBy1NoAntiquot", cat("attr"), sym(", "), False], sym("]"))))
@@ -194,7 +194,7 @@ lines += [{"parser": dict(name=n, tree=t, **({"declares_syntax": True} if n in D
 recs = [json.dumps(r, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode() + b"\n" for r in lines]
 counts = dict.fromkeys(["category", "leading", "parser", "token", "trailing"], 0)
 for r in lines: counts[next(iter(r))] += 1
-head = {"syntax_data": {"export_sha256": None, "format": "leanforth-syntax-data", "format_version": "1",
+head = {"syntax_data": {"export_sha256": None, "format": "leanforth-syntax-data", "format_version": "2",
     "lean_githash": "eb6cafb7290e8bd5f2937522d8d804f58f02bafc", "lean_version": "4.35.0", "modules": ["Mini", "A", "B"],
     "records": counts, "records_sha256": hashlib.sha256(b"".join(recs)).hexdigest()}}
 with open(sys.argv[1], "wb") as f:

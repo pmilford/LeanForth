@@ -85,6 +85,7 @@ end-structure
 2 cells context-slab: md-open-marks  \ per scope: md-open-texts', md-univ-texts' counts
 2 cells context-slab: md-var-texts   \ the names `variable` binds in scope, in their order
 2 cells context-slab: md-var-marks   \ per scope: md-var-texts' count, md-scope-why
+2 cells context-slab: md-in-marks    \ per `open X in` parsed: md-opened, md-names' count
 64 context-walk2: md-walker        \ a tree, each node with its depth
 0 0 jw-size context-record: md-jw  \ atoms and identifiers as Lean's Json strings
 
@@ -356,25 +357,22 @@ create md-scopers  ' sk-open , ' md-open , ' sk-namespace , ' md-namespace ,
   ' sk-section , ' md-section , ' sk-end , ' md-end ,
   ' md-universe-kind , ' md-universe , ' md-variable-kind , ' md-variable ,
   ' md-attribute-kind , ' md-local+ , ' sk-declaration , ' md-declaration , 0 ,
-\ Lean's withOpen and withOpenDecl: after `open X in` (the command
-\ Command.in, the term Term.open, the tactic Tactic.open) the rest is
-\ parsed with the scoped syntax of the namespaces X resolves to active,
-\ a simple or a scoped open's (withOpenDeclFnCore). The data drops that
-\ step, so the parse stops when one of them may be X's: a scoped
-\ namespace is X or ends with .X, or X is written in « ».
-: md-in-id? ( stx k -- stx flag )
-  over swap stx-get md-name 2dup md-quoted? if 2drop true else true md-scoped? then ;
-: md-in-ids? ( stx -- flag ) dup stx-args# ['] md-in-id? any? nip ;
-: md-decl-scoped? ( decl -- flag )
-  dup stx-kind sk-open-simple = if 0 stx-get md-in-ids? exit then
-  dup stx-kind sk-open-scoped = if 1 stx-get md-in-ids? exit then drop false ;
-: md-opener? ( stx -- flag ) stx-kind dup sk-term-open = swap sk-tactic-open = or ;
-: md-decl-of ( stx -- decl ) \ the open decl the rest of a node is parsed with, or missing
-  dup stx-kind sk-in = if 0 stx-get dup stx-kind sk-open = 0= if drop 0 exit then
-  else dup md-opener? 0= if drop 0 exit then then 1 stx-get ;
-: md-open-in ( stx depth -- outcome ) \ a walk's step: unsupported at such an open
-  drop md-decl-of md-decl-scoped? unsupported-if ;
-: md-open-in? ( stx -- flag ) ['] md-open-in md-found? ;
+\ Lean's withOpenDeclFnCore (Parser/Extension.lean:605-629), for the
+\ parser (parse.fs's parse-open-in): after `open X in` the rest of the
+\ node (Command.in, Term.open, Tactic.open) is parsed with the scoped
+\ syntax of each namespace X names active, as an `open` command makes
+\ it, a simple open's also opened for the X after it (withNamespaces);
+\ hiding, only and renaming activate nothing. Then the scopes, the opens
+\ and the names kept are as before (parse-open-out), in md-in-marks.
+: md-in-decl ( decl -- )
+  dup stx-kind sk-open-simple = if md-open-simple exit then
+  dup stx-kind sk-open-scoped = if md-open-scoped exit then drop ;
+:noname ( decl -- )
+  md-open-scope md md-opened @ md-names slab-count md-in-marks slab-2push ?stop
+  md-in-decl ;
+is parse-open-in
+:noname ( -- ) md-in-marks slab-2pop md-names slab-cut md md-opened ! md-close-scope ;
+is parse-open-out
 
 \ ---- Lean's parseCommand: whitespace, then the command category with the
 \ position saved; after an error, the first message kept (where the parse
@@ -419,7 +417,6 @@ create md-scopers  ' sk-open , ' md-open , ' sk-namespace , ' md-namespace ,
 : declares? ( stx -- flag )
   begin dup stx-kind sk-in = while 2 stx-arg repeat stx-kind 0 max gr-syntax? ;
 : md-show ( stx -- )
-  dup md-open-in? if c" open .. in a namespace with scoped syntax" md-stop exit then
   md md-msgs @ if drop md-error-line exit then
   dup declares? if c" the file declares syntax" md-stop exit then
   dup theorem? md md-all @ or if md md-each @ execute else drop then ;
@@ -441,7 +438,8 @@ create md-scopers  ' sk-open , ' md-open , ' sk-namespace , ' md-namespace ,
   0 md-names slab-cut md-names-ready 0 md md-spaces-xt ! ;
 : md-scopes-reset ( -- ) \ no scope, namespace, universe, variable or reason
   0 md-scopes slab-cut 0 md-ns slab-cut 0 md-univ-texts slab-cut
-  0 md-var-texts slab-cut 0 md-var-marks slab-cut 0 md md-scope-why ! ;
+  0 md-var-texts slab-cut 0 md-var-marks slab-cut 0 md md-scope-why !
+  0 md-in-marks slab-cut ;
 : md-reset ( all? -- )
   md md-all ! 0 md md-errors ! false md md-recovering ! 0 md md-why ! false md md-opened !
   md-scopes-reset md-opens-reset 0 gr-scope-cut ?stop ['] md-command md md-each !

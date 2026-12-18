@@ -279,23 +279,31 @@ T{ s\" namespace N\nopen Foo\n#eval a" true text -> outcome-ok 0 }T
 \ A scoped name that ends with X but not with .X is not X's: Mini.Sc and c.
 T{ s\" open Foo\nopen c\n#eval a" true text -> outcome-ok 0 }T
 T{ s\" open «Mini.Sc»\n#eval a" true text -> outcome-unsupported 0 }T
-\ `open X in` (Lean's withOpen, withOpenDecl): a stop when X may have
-\ scoped syntax, in the command (also where the rest has an error), the
-\ term and the tactic; a simple or scoped open only (hiding activates
-\ nothing); one with no scoped syntax parses as before.
-T{ s\" open Mini.Sc in #eval a" true text -> outcome-unsupported 0 }T
-T{ s\" open Mini.Sc in #eval ★" true text -> outcome-unsupported 0 }T
-T{ s\" open scoped Mini.Sc in #eval a" true text -> outcome-unsupported 0 }T
+\ `open X in` (Lean's withOpen, withOpenDecl; converter batch 1h): the
+\ rest of the command, the term or the tactic parsed with X's scoped
+\ syntax active, and after it not; a simple or scoped open only (hiding
+\ activates nothing); nested; an X the data cannot resolve stops, as an
+\ `open X` command's does.
+T{ s\" open Mini.Sc in #eval a" true text -> outcome-ok 0 }T
+T{ s\" open Mini.Sc in #eval ★" true text -> outcome-ok 0 }T
+T{ s\" open Mini.Sc in #eval ★\n#eval ★" true text -> outcome-invalid 1 }T
+T{ s\" open scoped Mini.Sc in #eval ★" true text -> outcome-ok 0 }T
+T{ s\" open Mini.Sc hiding a in #eval ★" true text -> outcome-invalid 1 }T
 T{ s\" open Foo Sc in #eval a" true text -> outcome-unsupported 0 }T
 T{ s\" open «Foo» in #eval a" true text -> outcome-unsupported 0 }T
-T{ s\" #eval open Mini.Sc in a" true text -> outcome-unsupported 0 }T
-T{ s\" #eval (open Mini.Sc in ★)" true text -> outcome-unsupported 0 }T
-T{ s\" #eval by open Mini.Sc in exact a" true text -> outcome-unsupported 0 }T
-T{ s\" #eval a\nopen Foo in open Mini.Sd in #eval a" true text -> outcome-unsupported 0 }T
+T{ s\" #eval open Mini.Sc in ★" true text -> outcome-ok 0 }T
+T{ s\" #eval (open Mini.Sc in ★)\n#eval ★" true text -> outcome-invalid 1 }T
+T{ s\" #eval by open Mini.Sc in exact ★" true text -> outcome-ok 0 }T
+T{ s\" #eval by open Mini.Sc in exact a\n#eval ★" true text -> outcome-invalid 1 }T
+T{ s\" #eval a\nopen Mini.Sc in open Mini.Sd in #eval ★ ☆" true text -> outcome-ok 0 }T
+T{ s\" open Mini.Sc in open Mini.Sd in #eval a\n#eval ☆" true text -> outcome-invalid 1 }T
 T{ s\" open Foo in #eval a" true text -> outcome-ok 0 }T
 T{ s\" open Mini.Sc hiding a in #eval a" true text -> outcome-ok 0 }T
 T{ s\" #eval open Foo in a" true text -> outcome-ok 0 }T
 T{ s\" #eval by open Foo in exact a" true text -> outcome-ok 0 }T
+\ The opens of an `open X in` are gone after it (a later open of Sc as
+\ written: no open before).
+T{ s\" open Foo in #eval a\nopen Sc\n#eval a" true text -> outcome-ok 0 }T
 \ The namespaces an open names, with the caller's word for what is a
 \ namespace (parse-each-in; Lean's resolveNamespace): the scope's
 \ innermost P.X, else X; and O.X for each plain open O kept that does not
@@ -390,8 +398,11 @@ T{ s" import C" false shown
    s\" error 1:7 stopped: unsupported: an import the syntax data does not cover\n" t= -> true }T
 T{ s\" import A\nimport C\nimport D" false shown
    s\" error 2:7 stopped: unsupported: an import the syntax data does not cover\n" t= -> true }T
-T{ s\" #eval a\nopen Mini.Sc in\n#eval a" false shown
-   s\" error 2:0 stopped: unsupported: open .. in a namespace with scoped syntax\n" t= -> true }T
+\ The theorems after `open X in` print as the others (batch 1h); an X
+\ the data cannot resolve stops at it.
+T{ s\" #eval a\nopen Mini.Sc in\n#eval a" false shown s" " t= -> true }T
+T{ s\" #eval a\nopen «Mini.Sc» in\n#eval a" false shown
+   s\" error 2:5 stopped: unsupported: an open the syntax data cannot resolve\n" t= -> true }T
 \ Atoms as JSON strings, as Lean's Json.compress writes them.
 T{ s\" #eval \"a\nb\tc\"" true shown
    s\" command 1:0\nnode Mini.eval\n  atom \"#eval\" @0\n  node str\n    atom \"\\\"a\\nb\\u0009c\\\"\" @6\n"
@@ -415,9 +426,12 @@ create dbuf 80000 chars allot  variable d#
 : read-damaged ( -- outcome line code ) damaged grammar-read grammar-error ;
 : header-only ( c-addr u -- ) 0 d# ! db+ d-write ;
 T{ s\" {\"syntax_data\":{\"format\":\"other\"}}\n" header-only read-damaged -> outcome-invalid 1 6 }T
-T{ s\" {\"syntax_data\":{\"format\":\"leanforth-syntax-data\",\"format_version\":\"2\"}}\n"
+\ Format 1, before withOpen and withOpenDecl (converter batch 1h), and 3.
+T{ s\" {\"syntax_data\":{\"format\":\"leanforth-syntax-data\",\"format_version\":\"1\"}}\n"
    header-only read-damaged -> outcome-unsupported 1 7 }T
-T{ s\" {\"syntax_data\":{\"format\":\"leanforth-syntax-data\",\"format_version\":\"1\",\"lean_version\":\"4.34.0\"}}\n"
+T{ s\" {\"syntax_data\":{\"format\":\"leanforth-syntax-data\",\"format_version\":\"3\"}}\n"
+   header-only read-damaged -> outcome-unsupported 1 7 }T
+T{ s\" {\"syntax_data\":{\"format\":\"leanforth-syntax-data\",\"format_version\":\"2\",\"lean_version\":\"4.34.0\"}}\n"
    header-only read-damaged -> outcome-unsupported 1 8 }T
 T{ s\" {\"leading\":{\"category\":\"nope\",\"first\":null,\"parser\":\"X\",\"prio\":1}}\n"
    with-header read-damaged nip -> outcome-invalid 14 }T
@@ -444,7 +458,7 @@ create ebuf 1024 chars allot
 : tree ( c-addr u -- code ) 0 d# ! s\" {\"parser\":{\"name\":\"A\",\"tree\":" db+ db+ s\" }}\n" db+
   kept bad ;
 : hdr ( c-addr u -- code )
-  0 d# ! s\" {\"syntax_data\":{\"format\":\"leanforth-syntax-data\",\"format_version\":\"1\",\"lean_githash\":\"eb6cafb7290e8bd5f2937522d8d804f58f02bafc\",\"lean_version\":\"4.35.0\"" db+ db+
+  0 d# ! s\" {\"syntax_data\":{\"format\":\"leanforth-syntax-data\",\"format_version\":\"2\",\"lean_githash\":\"eb6cafb7290e8bd5f2937522d8d804f58f02bafc\",\"lean_version\":\"4.35.0\"" db+ db+
   s\" }}\n" db+ d-write read-damaged nip nip ;
 : hex0 ( -- c-addr u ) s\" ,\"records_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"" ;
 T{ s\" [\"symbolNoAntiquot\",5]" tree s\" [\"symbolNoAntiquot\",\"\"]" tree -> 10 20 }T

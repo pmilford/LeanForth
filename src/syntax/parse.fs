@@ -314,8 +314,21 @@ parse-depth-most parse-data-cells * 192 + parse-depth-most parse-return-cells * 
   dup sk-syntax = if drop sk-stx then dup gr-cat dup 0< if 2drop c" unknown parser category" raise exit then
   ['] pratt rot nested ;
 : p-with-cache ( ip -- ) dup 2 p-arg ['] run rot 1 p-arg cached ;
-: p-reset-cache ( ip -- )
-  1 p-arg ps ps-gen @ >r 1 ps ps-gens +! ps ps-gens @ ps ps-gen ! ['] run 0 with-floor r> ps ps-gen ! ;
+: renewed ( i*x xt -- j*x ) \ xt run with a cache generation of its own
+  ps ps-gen @ >r 1 ps ps-gens +! ps ps-gens @ ps ps-gen ! execute r> ps ps-gen ! ;
+: run-unfloored ( ip -- ) ['] run 0 with-floor ;
+: p-reset-cache ( ip -- ) 1 p-arg ['] run-unfloored renewed ;
+\ Lean's withOpen and withOpenDecl (Parser/Extension.lean:605-648): p
+\ parsed with the namespaces of the open decl before it active, and a
+\ cache of its own (adaptUncacheableContextFn), as module.fs's
+\ parse-open-in makes them; then all as before (parse-open-out). The
+\ decl: withOpen's, the second part of an open command on the stack;
+\ withOpenDecl's, whatever is on the stack.
+defer parse-open-in ( decl -- )   defer parse-open-out ( -- )
+: open-run ( ip decl -- ) parse-open-in 1 p-arg ['] run renewed parse-open-out ;
+: p-with-open ( ip -- )
+  back dup if dup stx-kind sk-open = if 1 stx-arg open-run exit then then drop 1 p-arg run ;
+: p-with-open-decl ( ip -- ) back dup if open-run else drop 1 p-arg run then ;
 : p-category ( ip -- ) ps ps-prec @ >r dup 2 p-arg ps ps-prec ! 1 p-arg category r> ps ps-prec ! ;
 
 \ ---- The runners, by the names the data gives them, with their
@@ -349,5 +362,6 @@ parse-depth-most parse-data-cells * 192 + parse-depth-most parse-return-cells * 
 ' p-with-forbiddens prim withForbiddens Sp  ' p-hygiene prim hygieneInfoNoAntiquot -
 ' p-category prim categoryParser sn       ' p-with-cache prim withCache sp
 ' p-reset-cache prim withResetCache p
+' p-with-open prim withOpen p              ' p-with-open-decl prim withOpenDecl p
 
 base !   \ the BASE this file was loaded with

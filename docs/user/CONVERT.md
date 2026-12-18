@@ -218,7 +218,10 @@ The commands are read as Lean elaborates them (`src/convert/command.fs`):
 - `set_option linter.X v in` and `set_option doc.verso v in` before a theorem
   are dropped: they change only linting and documentation, not the term. Any
   other `X in` (`attribute [local simp] .. in`, `open .. in`, `variable .. in`,
-  another option) stops the theorem, at X.
+  another option) stops the theorem, at X. Since batch 1h an `open X in`
+  whose X has scoped syntax no longer stops the rest of its file: the parser
+  reads what follows `in` with that syntax active, as Lean's `withOpen` does
+  (docs/user/PARSE.md).
 - An instance binder with no name, `[DecidableEq α]`, is written
   `α DecidableEq instance: inst✝`: Lean names it `inst✝` (with a macro
   scope), a name no Lean text can write, so no name of the text reaches it.

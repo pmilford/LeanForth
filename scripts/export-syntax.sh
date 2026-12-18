@@ -61,7 +61,7 @@ for line in lines:
     counts[kind] += 1
 head = {'syntax_data': {
     'export_sha256': None if export == '-' else hashlib.sha256(open(export, 'rb').read()).hexdigest(),
-    'format': 'leanforth-syntax-data', 'format_version': '1',
+    'format': 'leanforth-syntax-data', 'format_version': '2',
     'lean_githash': githash, 'lean_version': '4.35.0', 'modules': modules,
     'records': counts, 'records_sha256': hashlib.sha256(b''.join(lines)).hexdigest()}}
 with open(out, 'wb') as f:

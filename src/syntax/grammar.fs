@@ -306,7 +306,7 @@ create gr-head-steps  ' gr-lean , ' gr-hash , ' gr-numbers , ' gr-modules , 0 ,
 : gr-record ( object k -- outcome ) cells gr-handlers + @ execute ;
 : gr-tallies ( -- counts expected n ) grammar gr-counts grammar gr-expected gr-kinds# ;
 here s" syntax_data" counted,
-  here s" leanforth-syntax-data" counted,  here s" 1" counted,
+  here s" leanforth-syntax-data" counted,  here s" 2" counted,
 : gr-header ( object -- outcome ) gr-head-steps outcome-steps ;
 create gr-spec  rot , swap , ,  ' gr-header , ' gr-kind , ' gr-record , ' gr-tallies ,
 

@@ -95,7 +95,7 @@ Each CR LF of the file is read as LF first, as Lean does.
 | --- | --- |
 | 0 | every command parsed |
 | 4 | text it cannot parse: each error is printed as `error LINE:COLUMN MESSAGE` at Lean's position, and parsing goes on after it as Lean's does; also a file that is missing, unreadable or not UTF-8, a missing `--syntax`, or damaged syntax data (`error: ...`) |
-| 2 | a form LeanForth does not parse yet (`error LINE:COLUMN stopped: unsupported`, with the reason when there is one): an antiquotation (`$x`), an interpolated string (`s!"..."`), a parser the data marks unsupported, an `import` the syntax data does not cover, a command that declares syntax (`notation`, `syntax`, `macro` and the others; the commands after it could use it), an `open` whose namespace the data cannot resolve, or an `open X in` (a command, a term or a tactic) where X may have scoped syntax (both below) |
+| 2 | a form LeanForth does not parse yet (`error LINE:COLUMN stopped: unsupported`, with the reason when there is one): an antiquotation (`$x`), an interpolated string (`s!"..."`), a parser the data marks unsupported, an `import` the syntax data does not cover, a command that declares syntax (`notation`, `syntax`, `macro` and the others; the commands after it could use it), or an `open` (also `open X in`) whose namespace the data cannot resolve (below) |
 | 3 | a limit: nesting deeper than the host's stacks (`stopped: exhausted`; 557 nested categories, such as parentheses or arguments, under `bin/leanforth`), or memory refused (`stopped: full`) |
 
 `bin/leanforth-checker parse` exits 4: the export-only launcher has no
@@ -127,11 +127,11 @@ about 11 s, one thread each).
   stops (exit 2) instead of guessing. So does `open «X»`.
 - `open X in` (the command `open X in cmd`, the term `open X in e` and the
   tactic `open X in tac`) parses what follows `in` with the syntax scoped
-  to X active (Lean's `withOpen`). LeanForth does not do that step yet:
-  when a scoped namespace is X or ends with `.X`, or X is written in « »,
-  the parse stops (exit 2, `open .. in a namespace with scoped syntax`) at
-  that command; any other `open X in` parses as Lean's. `open X hiding ..
-  in` activates nothing, as in Lean.
+  to each namespace X names active, and after it not (Lean's `withOpen`
+  and `withOpenDecl`, since converter batch 1h; format 2 of the syntax
+  data marks where). X is resolved as for `open X`, and the parse stops
+  where the data cannot resolve it (above). `open X hiding .. in`, `open X
+  (a) in` and `open X renaming .. in` activate nothing, as in Lean.
 - No antiquotations, interpolated strings or syntax quotations
   (`unsupported`); a file that declares new syntax stops there (exit 2).
 - The header (`module`, `prelude`, `public`, `meta`, `import all`) is read
