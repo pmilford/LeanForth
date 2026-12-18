@@ -230,11 +230,13 @@ T{ -5 lf-elab-whnf-r-mvar? nip ok? -5 et-anon-whnf nip ok? -> false false }T
 lf-elab-error-reset
 : nat ( -- t ) s" Nat" lf-mk-const0 ;
 \ The expected type: none unknown; Nat known, instantiated; the heap
-\ refusing the instantiation: full, neither.
+\ refusing the instantiation (of a type that holds a metavariable: one
+\ whose word shows none is itself, with no allocation): full, neither.
 : type-same? ( t -- flag unknown? outcome ) dup et-type? 2>r = 2r> ;
 T{ -1 et-type? nat type-same? -> -1 true outcome-ok true false outcome-ok }T
-T{ nat 1 heap-refusals ! et-type? 0 heap-refusals ! -> -1 false outcome-full }T
-T{ nat 1 heap-refusals ! et-type-unknown? 0 heap-refusals ! -> false outcome-full }T
+: nat-hole ( -- t ) nat mv-natural lf-mvar-new made ;
+T{ nat-hole 1 heap-refusals ! et-type? 0 heap-refusals ! -> -1 false outcome-full }T
+T{ nat-hole 1 heap-refusals ! et-type-unknown? 0 heap-refusals ! -> false outcome-full }T
 T{ nat mv-natural lf-mvar-new made et-type? rot drop -> true outcome-ok }T
 lf-elab-error-reset
 T{ nat mv-natural lf-mvar-new made et-anon-whnf nip lf-elab-error drop -> outcome-invalid 462 }T

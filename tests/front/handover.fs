@@ -333,9 +333,11 @@ variable all-full
   outcome-full = and all-full @ and all-full ! true ;
 : full-each ( -- k flag )
   true all-full ! 0 begin full-step 0= over 1000 > or until all-full @ ;
-\ 22 allocations, each refused in turn (the instantiation's spine table
-\ and argument slab among them, plan FE1c).
-T{ full-each -> 23 true }T
+\ 8 allocations, each refused in turn (22 before hasmvar slice A2: the
+\ instantiation's walks, its spine table and argument slab among them,
+\ plan FE1c, no longer run on a term or part whose word shows no
+\ metavariable).
+T{ full-each -> 9 true }T
 T{ setup vh @ va0 @ assign d0 tp @ vh @ lf-handover ty ty0 @ = -> outcome-ok false }T
 
 \ Made again in the same process: the same records.
