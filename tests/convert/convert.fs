@@ -644,6 +644,7 @@ T{ s" simp_all" set-stops? s" dsimp" set-stops? s" induction h" set-stops?
    s" exact h" set-stops? -> true true true true true true false }T
 T{ s" simpa" set-stops? s" simpa only" set-stops? s" split" set-stops? s" rcases h with x" set-stops?
    s" exists 1" set-stops? s" decide" set-stops? -> true false true true true false }T
+T{ s" dsimp only" set-stops? s" dsimp only [h]" set-stops? -> false false }T
 T{ s" attribute [simp] Foo.bar theorem t : Foo.bar = bar := by rfl" conv
    s" theorem t Foo.bar bar = := by by-rfl end t" t= -> true }T
 T{ s" section attribute [-simp] Foo.bar end theorem t : Foo.bar = bar := by simp" conv
