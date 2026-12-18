@@ -477,6 +477,12 @@ auto-bound one whose type is no sort, as `m : Type u_1 → Type u_2`),
 `split` (195), `xs[i]` (187), a `by` block as a term (173) and `private`
 (131).
 
+A known gap of batch 1i, not yet measured (re-check of its fix round,
+2026-12-18): a scope's local simp lemma that is an `Iff` gets a helper of
+the proof's own name (`T._simp_1_1`) where Lean's term has the lemma's own
+(`and_left_comm._simp_1`); the types are equal, so such a theorem counts
+as D, the class of helper names the yardstick already has.
+
 ## Tests
 
 `make test-convert` (the rows and writers on Init's grammar with a stub
