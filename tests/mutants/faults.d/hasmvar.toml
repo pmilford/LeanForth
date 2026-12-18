@@ -106,6 +106,22 @@ test = "$GFORTH tests/core/check-block.fs"
 reason = "the block's M runs after U2: a hole beside an unsupported form in a constructor type ends unsupported, where Lean's check_no_metavar rejects it first"
 
 [[fault]]
+id = "hasmvar-cts-root-word-passes"
+file = "src/core/constant-term-scope.fs"
+old = '''  over lf-term-data@ if drop lf-cts-no-mvar true else drop false then ;'''
+new = '''  over lf-term-data@ if drop 2drop outcome-ok true else drop false then ;'''
+test = "$GFORTH tests/core/check-declaration.fs"
+reason = "M passes a root with a data word unread: a declaration whose type's word names a metavariable is not rejected"
+
+[[fault]]
+id = "hasmvar-cts-leaf-wrong-node"
+file = "src/core/constant-term-scope.fs"
+old = ''': lf-cts-leaf-no-mvar ( walk site -- outcome ) swap walk-node @ swap lf-cts-no-mvar ;'''
+new = ''': lf-cts-leaf-no-mvar ( walk site -- outcome ) swap walk-pending @ swap lf-cts-no-mvar ;'''
+test = "$GFORTH tests/core/check-block.fs"
+reason = "M's walk reads another cell of the walk than the leaf: a hole under a node without data is missed"
+
+[[fault]]
 id = "hasmvar-tier-version-1"
 file = "src/import/snapshot-tier.fs"
 old = '''2 constant tier-version'''

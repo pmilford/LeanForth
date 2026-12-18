@@ -144,12 +144,12 @@ lf-walk-room context-walk: lf-check-walker
 \ what the nodes keep, and the fuel a check reports stays U2's and V1's.
 : lf-check-mvar-dispatch ( first second walk tag -- outcome )
   dup lf-term-binary-tag? if drop walk-children exit then
-  drop nip nip walk-node @ lf-check-site lf-cts-no-mvar ;
+  drop nip nip lf-check-site lf-cts-leaf-no-mvar ;
 : lf-check-mvar-once ( first second walk tag -- outcome )
   ['] lf-check-mvar-dispatch lf-walk-once ;
 : lf-check-mvar-visit ( walk -- outcome ) ['] lf-check-mvar-once lf-term-visit ;
 : lf-check-no-mvar ( root -- outcome )
-  dup lf-term-data@ if drop lf-check-site lf-cts-no-mvar exit then
+  lf-check-site lf-cts-root-word if exit then
   ['] lf-check-mvar-visit lf-check-walker lf-walk-uncharged ;
 \ U2: no leaf of an unsupported form reachable from a root, each visit one
 \ unit of the audit's fuel; recorded with the form and the node. Any other

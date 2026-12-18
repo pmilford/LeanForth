@@ -94,3 +94,9 @@ lf-walk-room context-walk2: lf-cts-walker
 : lf-cts-no-mvar ( node site -- outcome )
   over lf-term-has-mvar? 0= if 2drop outcome-ok exit then
   0 swap lf-diag-has-mvars lf-diag-note outcome-rejected ;
+\ The audits' two uses: a walk's leaf (its node), and a root, answered
+\ from its data word when it has one (outcome true), else left for the
+\ caller's walk (root false).
+: lf-cts-leaf-no-mvar ( walk site -- outcome ) swap walk-node @ swap lf-cts-no-mvar ;
+: lf-cts-root-word ( root site -- outcome true | root false )
+  over lf-term-data@ if drop lf-cts-no-mvar true else drop false then ;

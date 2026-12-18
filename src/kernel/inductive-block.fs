@@ -362,9 +362,9 @@ lf-walk-room context-walk2: lf-ind-pair-walker
 \ without one from each leaf's on a walk (core/constant-term-scope.fs's
 \ lf-cts-no-mvar), the walk charged to no fuel, as check-declaration.fs's.
 : lf-ind-mvar-leaf ( first second walk tag -- outcome )
-  drop nip nip walk-node @ lf-ind-site lf-cts-no-mvar ;
+  drop nip nip lf-ind-site lf-cts-leaf-no-mvar ;
 : lf-ind-no-mvar ( root -- outcome )
-  dup lf-term-data@ if drop lf-ind-site lf-cts-no-mvar exit then
+  lf-ind-site lf-cts-root-word if exit then
   ['] lf-ind-mvar-leaf lf-ind-leaf! ['] lf-ind-visit lf-ind-walker lf-walk-uncharged ;
 \ U2: no leaf of an unsupported form (core/unsupported-forms.fs). A root
 \ with a data word holds none (core/terms.fs computes the word from the

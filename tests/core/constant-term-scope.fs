@@ -122,4 +122,32 @@ T{ 0 0 lf-cts-walker lf-tag-app lf-cts-binary pending -> outcome-ok 4 }T
 \ last unit still finds the binder full.
 0 lf-cts-walker walk-pending !  0 lf-cts-walker walk-fuel !
 T{ 0 0 lf-cts-walker lf-tag-pi lf-cts-binary pending lf-cts-fuel @ -> outcome-full 0 0 }T
+\ M (lf-cts-no-mvar, and the audits' two uses of it): a node whose word
+\ names a metavariable, term or level, is rejected (code 102, the node
+\ recorded with the site, the first diagnostic kept); a node without one
+\ passes, with nothing recorded. A root with a data word is answered from
+\ it (outcome true); one without (a variable of index 2^20 - 1 beside a
+\ hole) is left to the caller's walk (root false, nothing recorded). A
+\ walk's leaf is its node's answer.
+require ../../src/core/mvar-leaves.fs
+: got ( x flag -- x ) 0= abort" constant-term-scope: not made" ;
+0 0 lf-mvar-leaf got constant hole
+0 0 lf-level-mvar-leaf got lf-term-symbolic-sort got constant level-hole
+lf-data-ranges 1- lf-term-bvar got constant wide
+wide hole lf-term-app got constant no-word
+: site ( -- site ) lf-cts-site ;
+: noted ( -- n1 n2 site code ) lf-diag@ lf-diag-clear ;
+lf-diag-clear
+T{ hole site lf-cts-no-mvar noted -> outcome-rejected hole 0 site lf-diag-has-mvars }T
+T{ level-hole site lf-cts-no-mvar noted -> outcome-rejected level-hole 0 site lf-diag-has-mvars }T
+T{ 0 const-id @ drop site lf-cts-no-mvar lf-diag-clear? -> outcome-ok true }T
+T{ hole site lf-cts-no-mvar drop 0 site lf-cts-no-mvar drop noted -> hole 0 site lf-diag-has-mvars }T
+T{ hole site lf-cts-root-word noted -> outcome-rejected true hole 0 site lf-diag-has-mvars }T
+T{ 0 site lf-cts-root-word lf-diag-clear? -> outcome-ok true true }T
+T{ no-word site lf-cts-root-word lf-diag-clear? -> no-word false true }T
+hole lf-cts-walker walk-node !
+T{ lf-cts-walker site lf-cts-leaf-no-mvar noted -> outcome-rejected hole 0 site lf-diag-has-mvars }T
+wide lf-cts-walker walk-node !
+T{ lf-cts-walker site lf-cts-leaf-no-mvar lf-diag-clear? -> outcome-ok true }T
+T{ depth -> 0 }T
 bye
