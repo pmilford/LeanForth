@@ -217,7 +217,7 @@ require ./compact-levels.fs
 : check-let ( top exprs -- under? outcome )
   let-data >r 2dup name-checks swap r> and >r >r let-under? r> and r> flag>outcome ;
 : check-proj ( top exprs -- under? outcome )
-  2dup child-a >r lf-data-deeper data! 2dup name-checks swap r> and >r >r
+  2dup child-a >r lf-data-over data! 2dup name-checks swap r> and >r >r
   swap quad-a u32@ swap cons-under? r> and r> flag>outcome ;
 \ A bound variable's index must be below 2^20 - 1, so that its range,
 \ index + 1, is at most Lean's limit (L2); beyond it, full. The index is
@@ -252,9 +252,10 @@ require ./compact-levels.fs
 : check-fvar ( top exprs -- under? outcome )
   cons-under @ 0<> over bare? and lf-data-fvar-bit rot quad-data u32! false swap
   flag>outcome ;
-\ An mdata record: one child, whose data it takes one level deeper.
+\ An mdata record: one child, whose data it takes one level deeper
+\ (lf-data-over: no data over a child without).
 : check-mdata ( top exprs -- under? outcome )
-  2dup child-a >r lf-data-deeper data! over bare? r> and >r
+  2dup child-a >r lf-data-over data! over bare? r> and >r
   swap quad-a u32@ swap cons-under? r> flag>outcome ;
 
 check-table expr-checks

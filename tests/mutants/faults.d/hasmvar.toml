@@ -26,6 +26,30 @@ test = "$GFORTH tests/core/expr-data.fs"
 reason = "the depth is not saturated at 255: past it the depth carries into the flags"
 
 [[fault]]
+id = "hasmvar-data-over-depth-only"
+file = "src/core/expr-data.fs"
+old = ''': lf-data-over ( d -- d' ) 0 swap false lf-data-pair ;'''
+new = ''': lf-data-over ( d -- d' ) lf-data-deeper ;'''
+test = "$GFORTH tests/core/expr-data.fs"
+reason = "a one-child node's word is its child's with the depth raised: over a child without data it is no longer the canonical no-data word"
+
+[[fault]]
+id = "hasmvar-tier-mdata-deeper"
+file = "src/core/compact-exprs.fs"
+old = '''  2dup child-a >r lf-data-over data! over bare? r> and >r'''
+new = '''  2dup child-a >r lf-data-deeper data! over bare? r> and >r'''
+test = "$GFORTH tests/core/expr-data.fs"
+reason = "a tier's mdata record over a child without data stores no data plus a depth, not the word the term store and the sweep give"
+
+[[fault]]
+id = "hasmvar-tier-proj-shallow"
+file = "src/core/compact-exprs.fs"
+old = '''  2dup child-a >r lf-data-over data! 2dup name-checks swap r> and >r >r'''
+new = '''  2dup child-a >r data! 2dup name-checks swap r> and >r >r'''
+test = "$GFORTH tests/core/expr-data.fs"
+reason = "a tier's projection takes its child's word unraised: its depth is Lean's less one"
+
+[[fault]]
 id = "hasmvar-level-bit-lost-max"
 file = "src/core/levels.fs"
 old = '''  lf-level-child-bits swap lf-level-child-bits or ;'''

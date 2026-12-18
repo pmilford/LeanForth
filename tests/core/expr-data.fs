@@ -67,6 +67,9 @@ T{ lf-data-unknown d-right false lf-data-pair d-left lf-data-unknown true lf-dat
 T{ 253 lf-data-deeper 254 lf-data-deeper 255 lf-data-deeper -> 254 255 255 }T
 T{ 254 254 false lf-data-pair 255 0 false lf-data-pair -> 255 255 }T
 T{ 0 lf-data-shallower 9 lf-data-shallower -> 0 8 }T
+\ One child: its facts one level deeper, at most 255; no data from none.
+T{ d-left lf-data-over 255 lf-data-over lf-data-unknown lf-data-over
+   -> 3 lf-data-fvar-bit lf-data 3 + 255 lf-data-unknown }T
 \ A let as Lean's letE of T, v and b: depth max(T, v, b) + 1, range
 \ max(T, v, b - 1), from the value and the lambda fun x : T => b; equal
 \ to it when the lambda's depth saturated.
@@ -195,6 +198,11 @@ T{ u-name proj-head 4 in-bvar 0 in-make dup tin expr-data@ swap tin expr-mdata e
    -> 5 12 lshift 1+ 5 12 lshift 2 + }T
 T{ lf-data-ranges 3 - in-bvar tin expr-data@ lf-data-ranges 2 - in-bvar tin expr-data@
    -> lf-data-ranges 2 - 12 lshift lf-data-unknown }T
+\ A projection and an mdata over a child without data have none: the
+\ word lf-data-unknown itself (lf-data-over), no depth beside it.
+lf-data-ranges 2 - in-bvar constant wide
+T{ u-name proj-head wide 0 in-make dup tin expr-data@ swap tin expr-mdata ex tin expr-data@
+   -> lf-data-unknown lf-data-unknown }T
 \ Chains to 256 deep, every record swept.
 : in-chain ( n -- e ) s0 swap 0 ?do s0 swap in-app loop ;
 T{ 254 in-chain tin expr-data@ 256 in-chain tin expr-data@ -> 254 255 }T

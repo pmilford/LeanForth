@@ -34,8 +34,8 @@
 \ lf-data-expr-mvar? lf-data-level-mvar? lf-data-mvar? ( data -- x );
 \ builders lf-data ( range flags -- data ), lf-data-bvar ( index -- data
 \ ), lf-data-merge ( d1 d2 -- d ), lf-data-deeper lf-data-lower
-\ lf-data-shallower ( d -- d' ), lf-data-pair ( d1 d2 binder? -- d ),
-\ lf-data-let ( value lam -- d ).
+\ lf-data-shallower lf-data-over ( d -- d' ), lf-data-pair ( d1 d2
+\ binder? -- d ), lf-data-let ( value lam -- d ).
 \ Example (the application f #0 of a free variable f to a loose #0):
 \   0 lf-data-fvar-bit lf-data  0 lf-data-bvar  false lf-data-pair
 \   dup lf-data-loose . dup lf-data-fvar? . lf-data-depth .   \ 1 -1 1
@@ -96,3 +96,7 @@ lf-data-ranges 1- lf-data-range-shift lshift constant lf-data-unknown
 \ word and that of the lambda fun x : T => b holding type and body
 \ (lf-data-pair of the two as a binder, one deeper than they are).
 : lf-data-let ( value lam -- data ) lf-data-shallower false lf-data-pair ;
+\ A node over one child (a projection's or an mdata's, as Lean's mkData
+\ of .proj and .mdata): its child's facts, one level deeper; no data
+\ when the child has none.
+: lf-data-over ( d -- d' ) 0 swap false lf-data-pair ;
