@@ -184,10 +184,12 @@ require ./compact-levels.fs
 : child-a ( top exprs -- d valid? ) swap quad-a u32@ swap expr-child ;
 : child-b ( top exprs -- d valid? ) swap quad-b u32@ swap expr-child ;
 : child-body ( top exprs -- d valid? ) swap body-of swap expr-child ;
+\ Two children's data, valid when both are.
+: both-valid ( d1 valid1? d2 valid2? -- d1 d2 valid? ) rot and ;
 \ The data of a node over its two children a and b (an application's;
 \ a binder's, b its body, when binder? is true), valid when both are.
 : child-pair ( top exprs binder? -- d valid? )
-  >r 2dup child-a 2swap child-b rot and r> swap >r lf-data-pair r> ;
+  >r 2dup child-a 2swap child-b both-valid r> swap >r lf-data-pair r> ;
 : pair-under? ( top exprs -- flag )
   cons-first @ >r dup quad-a u32@ r@ u< swap quad-b u32@ r> u< and ;
 \ The payload as a name of the tier: whether it is one, and an input one.
@@ -208,9 +210,9 @@ require ./compact-levels.fs
 \ expressions of the set and the tag is a letE's. Its parts are input
 \ records when type, value and body are.
 : lam-data ( top exprs -- d valid? )
-  2dup child-a 2swap child-body rot and >r true lf-data-pair r> ;
+  2dup child-a 2swap child-body both-valid >r true lf-data-pair r> ;
 : let-word ( top exprs -- d valid? )
-  2dup lam-data 2swap child-b rot and >r swap lf-data-let r> ;
+  2dup child-b 2swap lam-data both-valid >r lf-data-let r> ;
 : let-data ( top exprs -- top exprs valid? )
   2dup let-word >r data! over record-let? r> and ;
 : body-under? ( top exprs -- flag ) swap body-of swap cons-under? ;

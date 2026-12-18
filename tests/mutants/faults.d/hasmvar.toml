@@ -50,10 +50,18 @@ test = "$GFORTH tests/core/expr-data.fs"
 reason = "a tier's projection takes its child's word unraised: its depth is Lean's less one"
 
 [[fault]]
+id = "hasmvar-tier-valid-second-only"
+file = "src/core/compact-exprs.fs"
+old = ''': both-valid ( d1 valid1? d2 valid2? -- d1 d2 valid? ) rot and ;'''
+new = ''': both-valid ( d1 valid1? d2 valid2? -- d1 d2 valid? ) rot drop ;'''
+test = "$GFORTH tests/core/compact.fs"
+reason = "a tier node over two children is valid when its second is: a first child outside the set (or a letE's body record) is taken"
+
+[[fault]]
 id = "hasmvar-tier-let-value-only"
 file = "src/core/compact-exprs.fs"
-old = '''  2dup lam-data 2swap child-b rot and >r swap lf-data-let r> ;'''
-new = '''  2dup lam-data 2swap child-b rot and >r nip lf-data-deeper r> ;'''
+old = '''  2dup child-b 2swap lam-data both-valid >r lf-data-let r> ;'''
+new = '''  2dup child-b 2swap lam-data both-valid >r drop lf-data-deeper r> ;'''
 test = "$GFORTH tests/core/expr-data.fs"
 reason = "a tier's letE takes its value's word alone, one deeper: its type's and body's facts are lost"
 
