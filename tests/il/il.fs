@@ -453,6 +453,10 @@ T{ kg load-keep-going kg load-list-inits kg-seed true kg load-seed kg load-inits
    -> outcome-ok 2 2 }T
 T{ kg load-failed info-name@ s" KG.bad" compare lean' KG.last execute @ -> 0 6 box }T
 T{ rt-last-missing s" il-kg-gone" compare -> 0 }T
+\ in a context where no runtime word not written has run yet: none (0 0)
+lf-il-private order+
+T{ missing-last @ 0 missing-last ! rt-last-missing rot missing-last ! -> 0 0 }T
+lf-il-private order-
 kg load-free
 
 \ ---- closed terms (L records, review tr-p3a M3): never initialised, computed at the first
