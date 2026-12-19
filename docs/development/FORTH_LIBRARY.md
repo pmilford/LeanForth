@@ -216,7 +216,9 @@ runtime (`src/rt/string.fs`: `String.hash`, `Substring`'s hash, `Name.hash` thro
 - **Measured** (2026-12-18, this machine, gforth / gforth-fast): 10 bytes 52 / 14 ns a
   hash; 1 MiB 1.5 / 0.46 ms (about 700 MB/s / 2.3 GB/s); `mix-hash` 5 / 1 ns.
 - **Callers.** `src/rt/string.fs` (`string-hash`, `slice-hash`, `name-mk-str`,
-  `name-mk-num`); measured on 200 strings of 0 to 40 characters and 200 names of 1 to 4
+  `name-mk-num`) and `src/rt/array.fs` (`byte-array-hash`, 40 ByteArrays of 0 to 17 bytes
+  in the fixture); 1e5 strings `key-0` .. `key-99999` hash in 5 / 1-2 ms
+  (`tests/rt/timings.fs`); measured on 200 strings of 0 to 40 characters and 200 names of 1 to 4
   parts (`tests/rt/lean-values.txt`); no Init or Mathlib run yet (the runtime's first real
   caller is part P2 of the translation route).
 

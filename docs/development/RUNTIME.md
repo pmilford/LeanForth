@@ -7,9 +7,14 @@ fault here makes a computation wrong, never a proof accepted. It is on `src/lib/
 (`scripts/check-layers.py`, rule `rt`), loaded by `src/load/rt.fs`; `src/main.fs` and the
 checker do not load it.
 
-Status (2026-12-18, branch `tr-p1`): groups 1 to 6 of the brief written and tested alone;
-strings, `lib/hash64.fs`, thunks, references, tasks and IO (groups 7 and 8) are not written.
-Nothing calls it yet (P2 is the first caller).
+Status (2026-12-19, branch `tr-p1b`): groups 1 to 9 written and tested alone (`make
+test-rt`, 2137 values of pinned Lean). Nothing calls it yet (P2 is the first caller).
+
+The runtime's word lists are never left in the search order: each file of `src/rt/` opens
+with `rt-open` and closes with `rt-close` (`words.fs`), so its names (`floor`, `fabs`,
+`append`, ...) cannot hide Forth's or the library's in files loaded later. Emitted code and
+tests select it themselves: `lf-rt order+`, with `lf-rt-inline order+` after it for the
+inline forms (`tests/rt/order.fs` checks the order after `src/load/rt.fs`).
 
 ## Names
 
@@ -32,7 +37,10 @@ words, `is-exclusive`) are 0 or 1, not Forth flags.
 | `nat.fs` | `Nat` and `Int`: fast paths and big paths (`nat-big-add` ...), shifts, `pow`, `gcd`, `log2`, decimal text, conversions | lean.h 1615-2135, object.cpp 1393-1800 |
 | `fixed.fs` | the ten fixed-width families, `Bool`, `Char`, from one template table | lean.h 2136-3075 |
 | `float.fs` | `Float` and `Float32` as bit patterns: arithmetic, comparisons, saturating conversions | lean.h 3076-3416 |
-| `array.fs` | `Array` and `ByteArray` with the in-place rule | lean.h 1030-1330, object.cpp 2614-2818 |
+| `array.fs` | `Array`, `ByteArray` and `FloatArray` with the in-place rule; `Array.mk` and `toList`, `copySlice`, `ByteArray.hash`, `nat-to-size-t` | lean.h 1030-1400, object.cpp 500-510, 2600-2760 |
+| `string.fs` | `String` (UTF-8, length in code points, byte positions), `Substring`'s slices, decimal text, string literals as persistent objects, `Name`'s hash | lean.h 1398-1510, 3238-3252; object.cpp 2031-2598, 2820-2853 |
+| `io.fs` | thunks, `ST`/`IO` references, panics on a `String`, tasks run at once, IO results and `IO.Error`, handles on files, time, random bytes, the environment, exit; stubs for processes, directories and the network | lean.h 1510-1585, 3160-3235; object.cpp; io.cpp |
+| `math.fs` | `Nat.powMod`, `Float.toString`, `frExp`, `scaleB`, the C math functions (`sin` .. `pow`, `sinf` ..) | lean.h 1807, 3076-3085; object.cpp 1629, 1922-2010 |
 
 ## Objects and memory
 
@@ -70,9 +78,10 @@ are bit patterns moved through memory to Gforth's float stack.
 `macro: NAME ( in -- out ) BODY ;macro` defines `NAME` as `: NAME BODY ;` and, in
 `lf-rt-inline`, an immediate `NAME` that compiles `BODY` in place; code that wants the inline
 forms puts `lf-rt-inline` before `lf-rt` in its search order. All fixed-width and float words
-are entries, with the counts, boxing, `ctor-get`/`ctor-set` and Nat's fast paths (363 in all);
-`tests/rt/inline.fs` runs 351 of them against their references, 64 random trials each, the
-12 on objects by hand, and fails on an entry with no argument rule. Defining `lf-rt-check`
+are entries, with the counts, boxing, `ctor-get`/`ctor-set`, the scalar fields `uint8` and
+`uint64`, `closure-get`/`-set`/`-fun@`, the array reads and sizes and Nat's fast paths (365 in
+all); `tests/rt/inline.fs` runs those on numbers against their references, 64 random trials
+each, the 26 on objects by hand, and fails on an entry with no argument rule. Defining `lf-rt-check`
 before loading gives the checking variant behind the same names: tag, count, index and size checks (THROW codes -4301 ..
 -4305), freed objects poisoned (tag 255) and never reused.
 
@@ -81,28 +90,53 @@ before loading gives the checking variant behind the same names: tag, count, ind
 `make test-rt` (unit, Gforth and gforth-fast): one test file per group, the checking
 variant, the inline forms, and the replay of `tests/rt/lean-values.txt`. `make reference-rt`
 (end to end) makes the fixture again with pinned Lean (`tests/rt/lean_values.py --check`,
-740 calls: Nat and Int small and big, every fixed width at its edges, Float and its
-saturating conversions) and fails on any difference. Planted faults:
-`tests/mutants/faults.d/rt.toml` (13, each caught).
+2137 calls: Nat and Int small and big, every fixed width at its edges, Float and its
+saturating conversions; strings on non-ASCII text, 200 `String.hash` and 200 `Name.hash`;
+Array and ByteArray operations, `copySlice` and `ByteArray.hash`; `Nat.powMod`, 215
+`Float.toString`, `frExp`, `scaleB` and the math functions) and fails on any difference.
+`cbrt` and the 23 Float32 functions are checked to one unit in the last place: `cbrt` is
+made of `pow` and a Newton step, and the Float32 ones are computed in binary64 and rounded
+once, not by C's `sinf` ..; 4 of those 30 rows are one unit off. Every other row is bit
+for bit. Planted faults: `tests/mutants/faults.d/rt.toml` (39, each caught).
 
-Hand-written callers, 2026-12-18, this machine (two runs each, the same to 3 ms):
+Hand-written callers (`tests/rt/timings.fs`, run by hand), 2026-12-19, this machine (two
+runs each, the same to 8 ms):
 
 | Run | gforth | gforth-fast |
 |---|---|---|
-| 1e6 × `apply-2` of an exact closure | 80 ms | 21 ms |
-| 1e6 × `apply-1` making a partial closure, then `apply-1` of it | 280 ms | 80 ms |
-| 1e6 × `array-push` from an empty array | 33 ms | 12 ms |
+| 1e6 × `apply-2` of an exact closure | 64 ms | 16 ms |
+| 1e6 × `apply-1` making a partial closure, then `apply-1` of it | 250 ms | 74-82 ms |
+| 1e6 × `array-push` from an empty array | 32 ms | 13 ms |
 | freeing that array (1e6 elements, worklist) | 6 ms | 2 ms |
-| make and free a chain of 1e6 constructors (group 1) | 48 + 50 ms | 16 + 14 ms |
+| make and free a chain of 1e6 constructors (group 1) | 69-75 + 56 ms | 23 + 16-22 ms |
+| 1e6 × `string-push` of a character onto one string | 51 ms | 19 ms |
+| 1e6 × `string-append` of a two-byte string onto one string | 50 ms | 19 ms |
+| make 1e5 strings `key-0` .. `key-99999` | 58 ms | 20 ms |
+| `string-hash` of those 1e5 strings | 5 ms | 1-2 ms |
 
-Not measured: the string append loop (strings are not written). These are not compared with
-Lean yet: Lean's own times for the same loops come with P2's compiled callers.
+These are not compared with Lean yet: Lean's own times for the same loops come with P2's
+compiled callers.
+
+## Lean's behaviour kept, and where it is approximated
+
+- `Float.toString` is Lean 4.35.0's `std::to_string` (printf's `"%f"`: six decimals, ties to
+  even from the exact binary value, `NaN` for every NaN), not a shortest round trip.
+- `Float.toBits` and `ofBits` give every NaN as the one quiet NaN, as `object.cpp`'s do.
+- `ByteArray.get!` and `set!` out of bounds are quiet (lean.h's give 0 and the array
+  unchanged without a message); `Array`'s print Lean's message.
+- Tasks run at once on the spawning thread; `IO.cancel` does nothing; every task is
+  finished. A thunk forced while it runs is an internal panic (Lean's would wait).
+- IO: `isTty` is false; `lock` does nothing; `metadata` has the size, one link, the type
+  file and time 0; the monotonic clocks are the wall clock (Gforth's `ntime`); `getenv`'s
+  empty value reads as unset; `get-stdout` and the other streams need P2's
+  `IO.FS.Stream.ofHandle` (`stream-of-handle`, a deferred word). Processes, directories,
+  symbolic links and the network give `unsupportedOperation`.
+- `cbrt`, `exp2`, `log2`, `ceil` and `round` are made of Gforth's float words; the Float32
+  functions are computed in binary64 (above).
 
 ## Not here yet
 
-Strings (UTF-8, `string-push`, `utf8-get`, `string-hash`) and `lib/hash64.fs`
-(MurmurHash64A); thunks, `ST`/`IO` references, `panic` on a string object, `Task`, IO
-(stdout, stderr, files, time) and IO results; `Nat.powMod`; `Int`'s bit operations;
-`Float.toString`, `ofScientific`, `frexp`, `scaleb` and the math functions; `FloatArray`;
-Lean's linear marks on arrays; `array-to-list`, `ByteArray.copySlice`, its hash; the
-per-task arenas and heaps of part P6 (the runtime is single-threaded).
+`fma` and `fmaf` (Gforth has no fused multiply-add); Lean's linear marks on arrays; the
+per-task arenas and heaps of part P6 (the runtime is single-threaded). `Int`'s bit
+operations, `Float.ofScientific` and `ByteArray.toList` are Lean code in 4.35.0 (no
+`extern`), translated by part P2 onto these words.
