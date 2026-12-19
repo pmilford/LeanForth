@@ -5,7 +5,7 @@
 \ file, and evaluates `il-run 100 + (bye)`). Untrusted: a run is a program run, never
 \ evidence for a proof.
 \
-\   run [--seed FILE]... [--no-init] [--stats] [--verbose] NAME ARG...
+\   run [--seed FILE]... [--no-init] [--stats] [--missing] [--verbose] NAME ARG...
 \
 \ The seeds are loaded in the order given (docs/development/SEED.md). The
 \ function's Lean signature is its Y record: its argument and result
@@ -39,8 +39,9 @@ lf-il-private module-open
 rt-needs obj-tag ctor-get alloc-ctor ctor-set mk-string-unchecked string-cstr string-size
 rt-needs array-get-size array-fget mk-empty-array-with-capacity array-push dec
 rt-needs box-uint64 unbox-uint64 box-usize unbox-usize box unbox scalar?
--1 1 rshift constant small-max   \ LEAN_MAX_SMALL_NAT
--4340 constant run-throw-base
+rt-needs cstr-to-nat cstr-to-int nat>decimal int>decimal nat-dec-le ptr-tag
+rt-needs tag-mpz tag-string tag-array
+-4440 constant run-throw-base
 \ THROW the exit status n of a run that cannot go on, with a message.
 : run-fail ( c-addr u n -- ) >r ." leanforth run: " type cr run-throw-base r> - throw ;
 : bad-arg ( -- ) s" an argument does not fit its type" 4 run-fail ;
@@ -97,11 +98,12 @@ create lean-types s" Nat" counted, s" Int" counted, s" Bool" counted,
 : ctor2 ( a b tag -- o ) {: a b tag :}
   tag 2 0 [rt] alloc-ctor dup 0 a [rt] ctor-set dup 1 b [rt] ctor-set ;
 : some ( x -- o ) >r 1 1 0 [rt] alloc-ctor dup 0 r> [rt] ctor-set ;
-: p-nat ( c-addr u t tu -- x ) 2drop digits small-max below [rt] box ;
-: minus? ( c-addr u -- c-addr' u' flag )
-  trim over c@ [char] - = dup if >r 1 /string r> then ;
-: p-int ( c-addr u t tu -- x )
-  2drop minus? >r digits 1 31 lshift below r> if negate then [rt] box ;
+\ A Nat or an Int of any size, made by the runtime from its digits.
+: nat-text ( c-addr u -- c-addr u ) trim 2dup decimal-digits? 0= if bad-arg then ;
+: p-nat ( c-addr u t tu -- x ) 2drop nat-text [rt] cstr-to-nat ;
+: int-text ( c-addr u -- c-addr u ) trim dup if over c@ [char] - = if
+  2dup 1 /string nat-text 2drop exit then then nat-text ;
+: p-int ( c-addr u t tu -- x ) 2drop int-text [rt] cstr-to-int ;
 : p-bool ( c-addr u t tu -- x )
   2drop trim 2dup s" true" compare 0= if 2drop 1 [rt] box exit then
   s" false" compare if bad-arg then 0 [rt] box ;
@@ -113,8 +115,11 @@ create lean-types s" Nat" counted, s" Int" counted, s" Bool" counted,
 : p-u8 ( c-addr u t tu -- x ) 2drop digits 255 below [rt] box ;
 : p-u16 ( c-addr u t tu -- x ) 2drop digits 65535 below [rt] box ;
 : p-u32 ( c-addr u t tu -- x ) 2drop digits 1 32 lshift 1- below [rt] box ;
-: p-u64 ( c-addr u t tu -- x ) 2drop digits [rt] box-uint64 ;
-: p-usize ( c-addr u t tu -- x ) 2drop digits [rt] box-usize ;
+\ A UInt64 or USize argument: digits of a value below 2^64 (the runtime's Nat compares).
+: u64-text ( c-addr u -- u ) nat-text 2dup [rt] cstr-to-nat s" 18446744073709551615"
+  [rt] cstr-to-nat [rt] nat-dec-le 0= if bad-arg then decimal>u ;
+: p-u64 ( c-addr u t tu -- x ) 2drop u64-text [rt] box-uint64 ;
+: p-usize ( c-addr u t tu -- x ) 2drop u64-text [rt] box-usize ;
 : p-unit ( c-addr u t tu -- x ) 2drop trim s" ()" compare if bad-arg then 0 [rt] box ;
 : p-items ( c-addr u t tu -- list ) {: a u t tu | x :}
   a u trim nip 0= if 0 [rt] box exit then
@@ -153,9 +158,13 @@ create lean-types s" Nat" counted, s" Int" counted, s" Bool" counted,
 \ Print a boxed value of a type.
 : show ( x t tu prec -- ) >r 2dup ty-kind showers xt-table@ r> swap execute ;
 : .u ( u -- ) 0 <# #s #> type ;
-: s-nat ( x t tu prec -- )
-  2drop drop dup [rt] scalar? 0= if s" a Nat beyond a cell" 2 run-fail then
-  [rt] unbox .u ;
+\ A result that is an object of the kind its type needs, else a malformed
+\ seed's (status 2, never read as that kind).
+: not-its-type ( -- ) s" a value not of its type" 2 run-fail ;
+: object-of ( x tag -- x )
+  over [rt] scalar? if not-its-type then over [rt] ptr-tag <> if not-its-type then ;
+: number-of ( x -- x ) dup [rt] scalar? 0= if [rt] tag-mpz object-of then ;
+: s-nat ( x t tu prec -- ) 2drop drop number-of [rt] nat>decimal type ;
 : .hex2 ( c -- ) pad hex-byte! pad 2 type ;
 : escape? ( c q -- flag ) over = swap dup [char] " = swap [char] \ = or or ;
 : control? ( c -- flag ) dup bl < swap 127 = or ;
@@ -165,9 +174,12 @@ create lean-types s" Nat" counted, s" Int" counted, s" Bool" counted,
   dup control? if ." \x" .hex2 exit then emit ;
 : .quoted ( c-addr u q -- ) {: q :} q emit bounds ?do i c@ q escaped loop q emit ;
 : s-string ( x t tu prec -- )
-  2drop drop dup [rt] string-cstr swap [rt] string-size 1- [char] " .quoted ;
+  2drop drop [rt] tag-string object-of
+  dup [rt] string-cstr swap [rt] string-size 1- [char] " .quoted ;
 : s-char ( x t tu prec -- ) 2drop drop [rt] unbox pad utf8-put pad swap [char] ' .quoted ;
-: s-int ( x t tu prec -- ) >r 2drop 2/ dup 0< r> and if ." (" 0 .r ." )" else 0 .r then ;
+\ A negative Int as an argument in parentheses, as Lean's Repr puts it.
+: s-int ( x t tu prec -- ) >r 2drop number-of [rt] int>decimal over c@ [char] - = r> and
+  if ." (" type ." )" else type then ;
 : s-bool ( x t tu prec -- ) 2drop drop [rt] unbox if ." true" else ." false" then ;
 : s-uint ( x t tu prec -- ) 2drop drop [rt] unbox .u ;
 : s-u64 ( x t tu prec -- ) 2drop drop [rt] unbox-uint64 .u ;
@@ -178,7 +190,8 @@ create lean-types s" Nat" counted, s" Int" counted, s" Bool" counted,
   over comma dup 0 [rt] ctor-get et etu 0 show 1 [rt] ctor-get swap 1+ swap repeat 2drop ;
 : s-list ( x t tu prec -- ) drop ty-arg ." [" s-items ." ]" ;
 : s-element ( arr i et etu -- ) 2>r [rt] box [rt] array-fget dup 2r> 0 show [rt] dec ;
-: s-array ( x t tu prec -- ) drop ty-arg {: x et etu :} ." #["
+: s-array ( x t tu prec -- ) drop ty-arg rot [rt] tag-array object-of -rot
+  {: x et etu :} ." #["
   x [rt] array-get-size [rt] unbox 0 ?do i comma x i et etu s-element loop ." ]" ;
 : s-option ( x t tu prec -- ) {: x t tu prec :} x [rt] obj-tag 0= if ." none" exit then
   prec if ." (" then ." some " x 0 [rt] ctor-get t tu ty-arg true show
@@ -198,11 +211,11 @@ create lean-types s" Nat" counted, s" Int" counted, s" Bool" counted,
 
 \ ---- the command line
 begin-structure /run
-  field: rn-ld  field: rn-init  field: rn-stats  field: rn-seeds
+  field: rn-ld  field: rn-init  field: rn-stats  field: rn-seeds  field: rn-missing
 end-structure
 : usage ( -- )
-  s" usage: run [--seed FILE]... [--no-init] [--stats] [--verbose] NAME ARG..."
-  4 run-fail ;
+  ." usage: run [--seed FILE]... [--no-init] [--stats] [--missing] [--verbose]" cr
+  s"   NAME ARG..." 4 run-fail ;
 : command-arg ( -- c-addr u ) next-arg dup 0= if usage then ;
 : seed-failed ( outcome rn -- )
   swap outcome-full = if s" no room for the seed" 3 run-fail then
@@ -215,10 +228,13 @@ end-structure
   c u s" --seed" compare 0= if command-arg rn load-one true exit then
   c u s" --no-init" compare 0= if false rn rn-init ! true exit then
   c u s" --stats" compare 0= if true rn rn-stats ! true exit then
+  c u s" --missing" compare 0= if true rn rn-missing ! true exit then
   c u s" --verbose" compare 0= if rn rn-ld @ load-verbose true exit then false ;
 : .emit ( bodies statements slots cf -- ) {: b s f c :} ." bodies " b .u
   ."  statements " s .u ."  largest frame " f .u ."  control-flow depth " c .u cr ;
-: .stats ( rn -- ) rn-ld @ dup load-emitter emit-stats .emit
+: .missing ( uses c-addr u -- ) ." missing " type space .u cr ;
+: .stats ( rn -- ) dup rn-missing @ if ['] .missing rt-missing-each then
+  dup rn-stats @ 0= if drop exit then rn-ld @ dup load-emitter emit-stats .emit
   load-inits ." initialised " swap .u ."  failed " .u cr
   rt-missing ." runtime words missing " swap .u ."  uses " .u cr ;
 \ NAME's record, and the types of its signature after their count.
@@ -236,16 +252,20 @@ end-structure
 : arguments ( sig-addr sig-u -- i*x t tu )
   2dup ty-skip dup 0= if 2drop exit then 2>r one-arg 2r> recurse ;
 : call ( info -- x ) dup callable? ?dup if nip execute exit then info-cell @ @ ;
+\ The call, the data stack checked: one result in place of the arguments,
+\ at depth d (a body that leaves another count stops the run, status 5).
+: checked-call ( i*x info d -- x )
+  >r call depth r> <> if s" the function left the data stack unbalanced" 5 run-fail then ;
 : result ( x t tu -- ) {: x t tu :} x t tu ty-kind boxed t tu 0 show cr ;
-: run-name ( c-addr u -- )
-  info-of {: info :} info sig-of arguments 2>r info call 2r> result ;
+\ The compiled program sealed (decls.fs), then NAME run on its arguments.
+: run-name ( c-addr u -- ) lean-code-seal
+  info-of depth {: info d :} info sig-of arguments 2>r info d checked-call 2r> result ;
 : new-run ( -- rn ) /run allocate throw dup /run erase true over rn-init !
   100000000 load-new ok? 0= if s" no room for the loader" 3 run-fail then over rn-ld ! ;
 : run-cli ( -- ) new-run {: rn :}
   begin next-arg dup while 2dup s" --" string-prefix?
-  while rn option 0= if usage then repeat
-    rn rn-stats @ if rn .stats then run-name exit then
-  2drop rn rn-stats @ if rn .stats exit then rn rn-seeds @ 0= if usage then ;
+  while rn option 0= if usage then repeat rn .stats run-name exit then
+  2drop rn .stats rn rn-stats @ rn rn-missing @ or ?exit rn rn-seeds @ 0= if usage then ;
 : status ( code -- n ) dup run-throw-base swap - dup 1 6 within if nip exit then drop
   ." leanforth run: the run stopped with THROW " . cr 5 ;
 lf-il set-current

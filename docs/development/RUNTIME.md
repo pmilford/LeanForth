@@ -41,6 +41,8 @@ words, `is-exclusive`) are 0 or 1, not Forth flags.
 | `string.fs` | `String` (UTF-8, length in code points, byte positions), `Substring`'s slices, decimal text, string literals as persistent objects, `Name`'s hash | lean.h 1398-1510, 3238-3252; object.cpp 2031-2598, 2820-2853 |
 | `io.fs` | thunks, `ST`/`IO` references, panics on a `String`, tasks run at once, IO results and `IO.Error`, handles on files, time, random bytes, the environment, exit; stubs for processes, directories and the network | lean.h 1510-1585, 3160-3235; object.cpp; io.cpp |
 | `math.fs` | `Nat.powMod`, `Float.toString`, `frExp`, `scaleB`, the C math functions (`sin` .. `pow`, `sinf` ..) | lean.h 1807, 3076-3085; object.cpp 1629, 1922-2010 |
+| `ir.fs` | the IR forms' own words beyond the groups: `del-object` (`del`), `internal-panic-unreachable` (`unreachable`) | lean.h `lean_del_object`, EmitC.lean |
+| `externs.fs` | externs that Init, Std and Lean call and the groups lack (slice S1): the borrowed array reads | lean.h `lean_array_get_borrowed` .. |
 
 ## Objects and memory
 

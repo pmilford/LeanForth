@@ -53,7 +53,7 @@ test-present                       unit
 check-doc-examples                 unit    the pages' Forth examples; COMMAND_LINE.md's console blocks also run bin/leanforth
 test-demos                         unit    the page against its golden file, no Lean, no checker run
 test-program-ir                    unit
-test-il                            unit    src/il/ on the stub runtime, and what emit.fs compiles
+test-il                            unit    src/il/ on the runtime of src/rt, and what emit.fs compiles
 test-il-run-e2e                    e2e     bin/leanforth run on tests/il/fixtures/run.seed against pinned Lean's #eval
 test-program-verify                unit
 test-program-ir-run                unit

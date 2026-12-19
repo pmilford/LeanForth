@@ -5,8 +5,8 @@
 
 Runs each case of tests/il/fixtures/run.expected (scripts/il_fixtures.py made it from Run.lean) with
 `bin/leanforth run --seed tests/il/fixtures/run.seed NAME ARG...` and compares the output with what
-pinned Lean printed. A case whose run stops at a runtime word not written yet (the stub runtime of
-tests/il/stub-rt.fs until part P1 lands) is counted as such, not as a failure; any other difference,
+pinned Lean printed. A case whose run stops at a runtime word not written yet (one src/rt lacks)
+is counted as such, not as a failure; any other difference,
 or a run that stops for another reason, fails. Exit 0 when no case fails, 1 otherwise.
 """
 import json

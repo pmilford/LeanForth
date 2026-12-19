@@ -6,19 +6,21 @@ Lean code or the loader calls, with its stack effect. A word takes its arguments
 order of Lean's C function and leaves the C function's result (`lean_ctor_set(o, i, v)`
 is `ctor-set ( o i v -- )`). Names follow the rule of the design: Lean's C name without
 `lean_`, each `_` a `-` (`lean_nat_add` is `nat-add`); where the speed experiment's
-`rt.fs` has a name for the same thing it wins (`scalar?`, `box`, `unbox`, `inc`, `dec`,
-`is-shared`, `obj-tag`). x is any value (a boxed scalar `2n+1` or an object), o an
+`rt.fs` has a name for the same thing it wins (`scalar?` for `lean_is_scalar`, `box`,
+`unbox`, `inc`, `dec`, `obj-tag`). Application puts the function last, as `src/rt`
+does (`a1 a2 f apply-2`). x is any value (a boxed scalar `2n+1` or an object), o an
 object, u8 a flag 0 or 1, u a raw scalar, `b` marks a borrowed argument (not consumed).
 
 An immediate word is executed when a body is compiled instead of being compiled (an
 inline expansion); `decls.fs`'s `rt-callable` and `rt:` give callers outside compiled
 code a word that runs either kind. A word lf-rt lacks is compiled as a counted not-yet
-word that THROWs -4310 naming it (`bin/leanforth run --stats` counts them).
+word that THROWs -4410 naming it (`bin/leanforth run --stats` counts them).
 
 ## The words the emitter compiles
 
-`emit.fs`'s table `rt-used` lists them; `emit-new` makes the not-yet words of those
-lf-rt lacks.
+`emit.fs`'s table `rt-used` lists them, with the typed ones and `apply-1` .. `apply-16`
+that `rt-need-all` names from the same tables; `emit-new` makes the not-yet words of
+those lf-rt lacks (none: `tests/il/il.fs` checks every one is in `src/rt`).
 
 | Word | Stack effect | Lean | Compiled for |
 | --- | --- | --- | --- |
@@ -33,24 +35,32 @@ lf-rt lacks.
 | `obj-tag` | ( b:x -- tag ) | lean_obj_tag | case on an object |
 | `ctor-get-usize` `ctor-set-usize` | ( b:o i -- u ) ( o i u -- ) | lean_ctor_get_usize, _set_ | uproj, uset |
 | `ctor-get-T` `ctor-set-T`, T = `float uint8 uint16 uint32 uint64 float32` | ( b:o off -- u ) ( o off u -- ) | lean_ctor_get_uint8 .. | sproj, sset (off = 8 n + offset) |
-| `alloc-closure` | ( xt arity nfixed -- o ) | lean_alloc_closure | pap (xt the function's word) |
+| `alloc-closure` | ( xt arity nfixed -- o ) | lean_alloc_closure | pap (an xt, the function's word, in place of C's function pointer) |
 | `closure-set` | ( o i x -- ) | lean_closure_set | pap |
-| `apply-1` .. `apply-16` | ( f x1 .. xn -- x ) | lean_apply_1 .. | ap with n arguments |
-| `apply-m` | ( f x1 .. xn n -- x ) | lean_apply_m | ap with more than 16 |
+| `apply-1` .. `apply-16` | ( x1 .. xn f -- x ) | lean_apply_1 .. | ap with n arguments (closureMaxArgs 16) |
+| `apply-m` | ( x1 .. xn f n -- x ) | lean_apply_m | ap with more than 16 |
 | `box` `unbox` | ( u -- x ) ( x -- u ) | lean_box, lean_unbox | box and unbox of other scalars |
-| `box-T` `unbox-T`, T = `usize uint32 uint64 float float32` | ( u -- o ) ( b:o -- u ) | lean_box_uint64 .. | box, unbox |
-| `cstr-to-nat` | ( c-addr u -- x ) | lean_cstr_to_nat | a Nat literal of 2^63 or more |
+| `box-T` `unbox-T`, T = `usize uint32 uint64 float float32` | ( u -- o ) ( b:o -- u ) | lean_box_uint64 .. | box, unbox (a Float is its 64-bit pattern in a cell, a Float32 its 32-bit one, never the float stack) |
+| `cstr-to-nat` | ( c-addr u -- x ) | lean_cstr_to_nat | a Nat literal of 2^63 or more (the digits as c-addr u, not a C string with its 0 byte) |
 | `mk-string-unchecked` | ( c-addr sz len -- o ) | lean_mk_string_unchecked | a string literal |
-| `is-shared` | ( b:o -- u8 ) | !lean_is_exclusive | isShared |
 | `inc` `inc-n` | ( b:x -- ) ( b:x n -- ) | lean_inc, lean_inc_n | inc with check |
 | `inc-ref` `inc-ref-n` | ( b:o -- ) ( b:o n -- ) | lean_inc_ref, _n | inc without check |
 | `dec` | ( x -- ) | lean_dec | dec with check |
-| `free-object` | ( o -- ) | lean_free_object | del |
-| `internal-panic-unreachable` | ( -- ) | lean_internal_panic_unreachable | unreachable, a case without alternatives |
+| `del-object` | ( x -- ) | lean_del_object | del (a scalar left alone; `src/rt/ir.fs`) |
+| `internal-panic-unreachable` | ( -- ) | lean_internal_panic_unreachable | unreachable, a case without alternatives (`src/rt/ir.fs`) |
+
+`isShared x` compiles `is-exclusive` and `1 xor` (EmitC's `!lean_is_exclusive(x)`): a
+persistent object (count 0) is shared. It never compiles `is-shared`, which by the naming
+rule would be `lean_is_shared` (false for a persistent object). `inc` and `dec` of a
+persistent variable compile nothing (EmitC's emitBasicBlock).
 
 An extern's call compiles the word of its C name (the seed's `standard` entry) with the
-arguments of the parameters that are not erased, as EmitC passes them; Init, Std and
-Lean name 973 of them (`bin/leanforth run --stats` lists how many lf-rt lacks).
+arguments of the parameters that are neither erased nor void (the IO world token), as
+EmitC's emitFap passes them; Init, Std and Lean name 973 of them (`bin/leanforth run
+--stats` counts how many lf-rt lacks, `--missing` lists them). A C name longer than 255
+bytes is refused (never cut short). A C name that a Lean function is exported under
+(`@[export]`, the seed's X record) is bound to that function's word when lf-rt lacks it
+(`decls.fs`'s `rt-bind`), with the box 0 of its trailing void parameter added.
 
 ## The words the loader and run call
 
@@ -68,5 +78,5 @@ Lean name 973 of them (`bin/leanforth run --stats` lists how many lf-rt lacks).
 Compiled code also uses Lean's compiled words (lean-code), the frame's primitives
 (`frame.fs`: `@localn !localn lp+! >l` on Gforth 1.0, their 0.7.3 names), `LITERAL`
 and `SLITERAL`, the control words `IF ELSE THEN AHEAD BEGIN AGAIN EXIT`, `DUP DROP = @`
-(case dispatch and a constant's cell) and `failed-call` (a call of a declaration that
+(case dispatch and a constant's cell), `XOR` (isShared) and `failed-call` (a call of a declaration that
 did not compile). `tests/il/emit-words.py` checks that `emit.fs` compiles nothing else.

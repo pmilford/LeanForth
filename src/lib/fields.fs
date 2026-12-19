@@ -18,8 +18,9 @@
 \ place (a field never grows when decoded): ok, or invalid for a % not
 \ followed by two hex digits, a field that is empty, or a % alone that is
 \ not the whole field. field-number ( f-addr f-u -- u true | false ) reads
-\ a field of decimal digits, at most a cell's worth (digits>u of
-\ decimal.fs); false for an empty field, another byte or a larger value.
+\ a field of decimal digits of a value up to max-n, 2^63-1 on a 64-bit
+\ cell (digits>u of decimal.fs); false for an empty field, another byte or
+\ a larger value.
 \ Cost: one pass over the field's bytes; no memory.
 \
 \ Example: two fields, the second an escaped text with a space in it.

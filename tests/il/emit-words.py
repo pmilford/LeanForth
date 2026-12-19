@@ -26,7 +26,7 @@ FRAME = ROOT / "src/il/frame.fs"
 DOC = ROOT / "src/il/RUNTIME_WORDS.md"
 
 GLUE = {"if", "else", "then", "ahead", "begin", "again", "exit", ";", "cs-pick", "cs-roll",
-        "literal", "sliteral", "dup", "drop", "=", "@", "failed-call",
+        "literal", "sliteral", "dup", "drop", "=", "@", "xor", "failed-call",
         # the frame's primitives on Gforth 1.0 and 0.7.3
         ">l", "@localn", "!localn", "lp+!", "@local#", "laddr#", "lp+!#", "!",
         # leaves compiling after a THROW in a body (abandon): no code
@@ -35,6 +35,9 @@ COMPILERS = {"rt,", "call,"}
 TYPE_SUFFIXES = ["float", "uint8", "uint16", "uint32", "uint64", "usize", "float32"]
 # box and unbox take a type's own word only for these (emit.fs's own-boxes)
 OWN_BOXES = ["usize", "uint32", "uint64", "float", "float32"]
+# the scalar fields ctor-get-T and ctor-set-T read and write (emit.fs's field-types)
+FIELD_TYPES = ["float", "uint8", "uint16", "uint32", "uint64", "float32"]
+MASKS = {"field-types": FIELD_TYPES, "own-boxes": OWN_BOXES}
 
 
 def code(text):
@@ -62,6 +65,11 @@ def main():
     used = set(re.findall(r's" (\S+)" counted,', table.group(1))) if table else set()
     if not used:
         findings.append("emit.fs: no table rt-used")
+    # rt-need-all also names each prefix with the types of a mask, and apply-1 .. apply-16
+    for prefix, mask in re.findall(r's" ([a-z-]+-)" (\S+) typed-need', emit):
+        used |= {prefix + suffix for suffix in MASKS.get(mask, [])}
+    if "apply-need" in emit:
+        used |= {f"apply-{n}" for n in range(1, 17)}
     named = set(re.findall(r's" ([a-z0-9?-]+)" rt,', emit))
     for prefix in re.findall(r's" ([a-z-]+-)" (?:\S+ )*typed-rt,', emit):
         suffixes = OWN_BOXES if prefix in ("box-", "unbox-") else TYPE_SUFFIXES

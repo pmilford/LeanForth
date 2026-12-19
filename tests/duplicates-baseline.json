@@ -782,6 +782,16 @@
   "reason": "accepted: two meta-tactics' own frame (`f f-goal cell-pair! f-goal@ ['] f-run lf-goal-within`, the goal and the hypothesis stored, the run in the goal's context); a shared word would take the frame's address and the xt and be as long as each copy, as group fc8626296052's (prover batch A)",
   "tokens": 7
  },
+ "62159c516736": {
+  "copies": 2,
+  "kind": "shape",
+  "members": [
+   "src/il/emit.fs:emit-free",
+   "src/il/il.fs:il-arena-free"
+  ],
+  "reason": "false positive: two FREEs, a record's one buffer and then the record (the emitter's control-flow shadow, the IL arena's block); no shared meaning beyond FREE",
+  "tokens": 7
+ },
  "63b55fabdfc5": {
   "copies": 2,
   "kind": "shape",
@@ -1101,11 +1111,12 @@
   "tokens": 17
  },
  "88f478e20e33": {
-  "copies": 2,
+  "copies": 3,
   "kind": "shape",
   "members": [
    "src/present/print-forth.fs:lf-pf-reserve",
-   "src/program/verify.fs:pv-verify-line"
+   "src/program/verify.fs:pv-verify-line",
+   "src/il/decls.fs:rt-needs"
   ],
   "reason": "false positive: `begin parse-name dup while x repeat 2drop`, each with its own step",
   "tokens": 7
@@ -1474,11 +1485,12 @@
   "tokens": 10
  },
  "b380e2991a4d": {
-  "copies": 2,
+  "copies": 3,
   "kind": "shape",
   "members": [
    "src/front/std-hashmap.fs:lhm-kv",
-   "src/front/tactic-run.fs:lfr-todo@"
+   "src/front/tactic-run.fs:lfr-todo@",
+   "src/il/load.fs:load-inits"
   ],
   "reason": "false positive: two fields of one record read (a hash map entry's key and value, a tactic frame's goals and index); equal shape, unrelated meaning",
   "tokens": 6

@@ -53,16 +53,16 @@ reason = "P2: a runtime word's name is C's without lean_ (lean_nat_add is nat-ad
 [[fault]]
 id = "il-nat-literal-unboxed"
 file = "src/il/emit.fs"
-old = '''e expr-big @ if e expr-lit @ cell-count big-nat, exit then e expr-lit @ 2* 1+ literal, ;'''
-new = '''e expr-big @ if e expr-lit @ cell-count big-nat, exit then e expr-lit @ literal, ;'''
+old = '''  dup expr-big @ if expr-lit @ cell-count big-nat, exit then expr-lit @ 2* 1+ literal, ;'''
+new = '''  dup expr-big @ if expr-lit @ cell-count big-nat, exit then expr-lit @ literal, ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "P2: a Nat literal of an object type is the boxed scalar 2n+1 (lean_unsigned_to_nat)"
 
 [[fault]]
 id = "il-erased-args-passed"
 file = "src/il/emit.fs"
-old = '''  ys items 0 ?do skip i ty-bit and 0= if em ys i item @ arg, then loop ;'''
-new = '''  ys items 0 ?do em ys i item @ arg, loop ;'''
+old = '''  over items 0 ?do dup i kept? if 2 pick 2 pick i item @ arg, then loop drop 2drop ;'''
+new = '''  over items 0 ?do 2 pick 2 pick i item @ arg, loop drop 2drop ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "P2: an extern's erased parameters are not passed, as EmitC leaves them out of the C call"
 
@@ -93,16 +93,16 @@ reason = "P2: an initialiser whose IO result is an error fails (EmitC's emitDecl
 [[fault]]
 id = "il-run-string-unquoted"
 file = "src/il/run.fs"
-old = '''  2drop drop dup [rt] string-cstr swap [rt] string-size 1- [char] " .quoted ;'''
-new = '''  2drop drop dup [rt] string-cstr swap [rt] string-size 1- type ;'''
+old = '''  dup [rt] string-cstr swap [rt] string-size 1- [char] " .quoted ;'''
+new = '''  dup [rt] string-cstr swap [rt] string-size 1- type ;'''
 test = "GFORTH=$GFORTH python3 tests/il/run-fixtures.py"
 reason = "P2: run prints a String as #eval does, quoted and escaped"
 
 [[fault]]
 id = "il-declared-twice-accepted"
 file = "src/il/emit.fs"
-old = '''  dup declared-before? if 2drop outcome-invalid exit then decl-info dup'''
-new = '''  decl-info dup'''
+old = '''  dup declared-before? if 2drop outcome-invalid exit then'''
+new = '''  dup declared-before? drop'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "P2: a name's second F or E record (a module loaded twice) is a malformed seed, never compiled over the first"
 
@@ -113,3 +113,147 @@ old = '''  2dup s" some " string-prefix? 0= if bad-arg then'''
 new = '''  '''
 test = "scripts/with-scratch.sh $GFORTH tests/il/run-cli.fs"
 reason = "P2: an Option argument is none or some X; anything else is refused (status 4)"
+
+[[fault]]
+id = "il-void-passed"
+file = "src/il/emit.fs"
+old = ''': dropped? ( ty -- flag ) dup ty-erased = swap ty-void = or ;'''
+new = ''': dropped? ( ty -- flag ) ty-erased = ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "review tr-p2 H1: an extern's void parameter (the IO world) is left out of its call, as EmitC's emitFap does"
+
+[[fault]]
+id = "il-isshared-is-shared"
+file = "src/il/emit.fs"
+old = '''  drop expr-x @ var, s" is-exclusive" rt, 1 literal, postpone xor ;'''
+new = '''  drop expr-x @ var, s" is-shared" rt, ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "review tr-p2 M1: isShared is !lean_is_exclusive; is-shared names lean_is_shared, false for a persistent object"
+
+[[fault]]
+id = "il-jmp-arity-unchecked"
+file = "src/il/emit.fs"
+old = '''  swap node-ys @ items over items <> if why-other emit-fail then ;'''
+new = '''  nip ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "review tr-p2 M2: a jump with another count of arguments than its join point's parameters is malformed"
+
+[[fault]]
+id = "il-fap-arity-unchecked"
+file = "src/il/emit.fs"
+old = '''  drop dup callee ys-fit dup info-kind @ info-constant ='''
+new = '''  drop dup callee dup info-kind @ info-constant ='''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "review tr-p2 M2: a call with another count of arguments than its callee's parameters is malformed"
+
+[[fault]]
+id = "il-pap-full-accepted"
+file = "src/il/emit.fs"
+old = '''  ys-fewer over expr-ys @ items closure,'''
+new = '''  over expr-ys @ items closure,'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "review tr-p2 M2: a partial application takes fewer arguments than the arity"
+
+[[fault]]
+id = "il-index-unbounded"
+file = "src/il/seed-read.fs"
+old = ''': index ( sr -- sr n ) amount ;'''
+new = ''': index ( sr -- sr n ) num ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "review tr-p2 M3: a variable index of 2^24 or more is malformed (the emitter's maps would wrap)"
+
+[[fault]]
+id = "il-persistent-counted"
+file = "src/il/emit.fs"
+old = '''  over node-persistent @ if drop nip node-next @ exit then execute ;'''
+new = '''  execute ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "review tr-p2 L1: inc and dec of a persistent object compile nothing (EmitC)"
+
+[[fault]]
+id = "il-del-free-object"
+file = "src/il/emit.fs"
+old = ''': del, ( em node -- next ) xv, s" del-object" rt, nip node-next @ ;'''
+new = ''': del, ( em node -- next ) xv, s" free-object" rt, nip node-next @ ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "review tr-p2 L2: del is lean_del_object, which leaves a scalar alone"
+
+[[fault]]
+id = "il-apply-m-at-16"
+file = "src/il/emit.fs"
+old = '''  dup max-apply > if literal, drop s" apply-m" rt, exit then apply-word rt, ;'''
+new = '''  dup max-apply 1- > if literal, drop s" apply-m" rt, exit then apply-word rt, ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "review tr-p2 L4: 16 arguments are apply-16 (closureMaxArgs), only more are apply-m"
+
+[[fault]]
+id = "il-reset-shared-reuses"
+file = "src/il/emit.fs"
+old = '''  postpone else em e expr-x @ var, s" dec-ref" rt, 1 literal, postpone then ;'''
+new = '''  postpone else em e expr-x @ var, postpone then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "review tr-p2 M5: reset of a shared object gives box 0, so the reuse makes a new one and the old is kept (the pinned seeds hold no reset, Lean expands it; il.fs keepOld reaches it, the fixture keepBoth the expanded path)"
+
+[[fault]]
+id = "il-seed-version-unchecked"
+file = "src/il/seed-read.fs"
+old = '''  need pinned-version compare ?bad need pinned-githash compare ?bad drop outcome-ok ;'''
+new = '''  drop outcome-ok ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "review tr-p2 L5: a seed of another Lean version or githash is refused at its first line"
+
+[[fault]]
+id = "il-type-depth-unbounded"
+file = "src/il/seed-read.fs"
+old = '''  >r next-field 2drop deeper amount 0 ?do recurse drop loop shallower r> then ;'''
+new = '''  >r next-field 2drop amount 0 ?do recurse drop loop r> then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "review tr-p2 sec. 2: a struct or union type nested past the depth limit is full, not host recursion"
+
+[[fault]]
+id = "il-rt-name-cut"
+file = "src/il/decls.fs"
+old = '''  >r unprefixed dup 255 u> if r> drop 2drop false exit then'''
+new = '''  >r unprefixed 255 min'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "review tr-p2 sec. 6: a C name longer than 255 bytes is refused, never cut short"
+
+[[fault]]
+id = "il-u64-box-plain"
+file = "src/il/emit.fs"
+old = '''ty-usize ty-bit ty-u32 ty-bit or ty-u64 ty-bit or ty-float ty-bit or ty-float32 ty-bit or'''
+new = '''ty-usize ty-bit ty-u32 ty-bit or ty-float ty-bit or ty-float32 ty-bit or'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "review tr-p2 L7: a UInt64 is boxed by box-uint64 (an object), also at or above 2^63"
+
+[[fault]]
+id = "il-seal-ignored"
+file = "src/il/emit.fs"
+old = '''  lean-code-sealed? if 2drop outcome-invalid exit then'''
+new = '''  lean-code-sealed? drop'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "review tr-p2 M4: nothing compiles into a sealed program"
+
+[[fault]]
+id = "il-run-depth-unchecked"
+file = "src/il/run.fs"
+old = '''  >r call depth r> <> if s" the function left the data stack unbalanced" 5 run-fail then ;'''
+new = '''  drop call ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/run-cli.fs"
+reason = "review tr-p2 L5: a body that leaves another count of values stops the run (status 5)"
+
+[[fault]]
+id = "lib-cell-counted-length-only"
+file = "src/lib/bounds.fs"
+old = ''': cell-counted= ( text1 text2 -- flag ) >r cell-count r> cell-count compare 0= ;'''
+new = ''': cell-counted= ( text1 text2 -- flag ) @ swap @ = ;'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "review tr-p2 R1: two texts are equal when their bytes are, not only their lengths"
+
+[[fault]]
+id = "il-isshared-unnegated"
+file = "src/il/emit.fs"
+old = '''  drop expr-x @ var, s" is-exclusive" rt, 1 literal, postpone xor ;'''
+new = '''  drop expr-x @ var, s" is-exclusive" rt, ;'''
+test = "GFORTH=$GFORTH python3 tests/il/run-fixtures.py"
+reason = "review tr-p2 M5: the expanded reset of a shared tree node (fixture keepBoth) must copy, not overwrite the old tree"

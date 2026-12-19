@@ -29,17 +29,23 @@
 \ which compiles it, or runs an immediate one in place. rt-name ( c-addr u buf -- buf u' )
 \ the runtime word's name for a C function name, by the naming rule of
 \ the design: `lean_` dropped, each `_` a `-` (lean_nat_add: nat-add),
-\ made in the caller's buffer of 255 bytes. rt-missing ( -- names uses ) the
-\ count of distinct missing words and of compiled uses of them;
-\ rt-missing-each ( xt -- ) runs xt ( uses c-addr u -- ) on each.
+\ made in the caller's buffer of 255 bytes (false for a longer one).
+\ rt-bind ( xt c-addr u -- ) makes a Lean function exported under a C name
+\ (the seed's X record) the runtime word of that name when lf-rt lacks it:
+\ its not-yet word runs xt from then on and no longer counts as missing.
+\ rt-missing ( -- names uses ) the count of distinct missing words and of
+\ compiled uses of them; rt-missing-each ( xt -- ) runs xt ( uses c-addr u
+\ -- ) on each. lean-code-seal ( -- ) seals the compiled program
+\ (lean-code-sealed? ( -- flag )): emit.fs compiles nothing more.
 \
 \ Example: a missing runtime word is made once and counted per use.
 \   create buf 255 allot
-\   s" lean_no_such" buf rt-name 2dup rt-need rt-xt 2drop  s" no-such" rt-xt 2drop
+\   s" lean_no_such" buf rt-name drop 2dup rt-need rt-xt 2drop  s" no-such" rt-xt 2drop
 \   rt-missing . .   \ prints: 2 1  (when no other word is missing)
 \
 \ State: the word lists and their records (a not-yet word counts its own
-\ uses), which grow as declarations are compiled; one task loads at a time.
+\ uses), which grow as declarations are compiled; one task loads at a time,
+\ before the seal, and nothing is written after it.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/module.fs
@@ -74,10 +80,10 @@ begin-structure /lean-info
   field: info-name     \ its name (cell-counted text in the dictionary)
   field: info-declared \ its F or E record was read (a second is refused)
 end-structure
--4310 constant rt-missing-throw
--4311 constant decl-failed-throw
+-4410 constant rt-missing-throw
+-4411 constant decl-failed-throw
 \ A runtime word nobody passed to rt-need: an emitter error.
--4312 constant rt-unknown-throw
+-4412 constant rt-unknown-throw
 lf-il-private set-current
 \ Define a word of name c-addr u in wid with xt ( -- ) of a defining word.
 : named-in ( c-addr u wid xt -- )
@@ -92,34 +98,51 @@ lf-il set-current
   here over info-name ! -rot cell-counted, ;
 \ A record's name.
 : info-name@ ( info -- c-addr u ) info-name @ cell-count ;
+\ The compiled program is the process's image, as Lean's native code is
+\ (docs/design/TRANSLATION_ROUTE.md, amendment of 2026-12-19): loaded before
+\ any run, then sealed, read-only afterwards; emit.fs refuses to compile into
+\ a sealed image, so runs on several tasks can rely on it.
+lf-il-private set-current
+variable sealed
+lf-il set-current
+: lean-code-seal ( -- ) true sealed ! ;
+: lean-code-sealed? ( -- flag ) sealed @ ;
 
 \ ---- the runtime word set
 lf-il-private set-current
 : rt-byte ( c -- c' ) dup [char] _ = if drop [char] - then ;
 : lean-prefixed? ( c-addr u -- flag ) 5 min s" lean_" compare 0= ;
+\ A not-yet word's body when it is still missing (no export bound to it).
+: unbound ( nt -- body flag ) name>interpret >body dup cell+ @ 0= ;
 \ A not-yet word's name and uses; for rt-missing-each, given to xt.
-: missing@ ( body -- uses c-addr u ) dup @ swap cell+ count ;
+: missing@ ( body -- uses c-addr u ) dup @ swap 2 cells + count ;
 : each-missing ( xt nt -- xt true )
-  name>interpret >body over >r missing@ r> execute true ;
-\ C's name without lean_, at most 255 bytes; each _ a -, in place.
-: unprefixed ( c-addr u -- c-addr' u' ) 2dup lean-prefixed? if 5 /string then 255 min ;
+  unbound if over >r missing@ r> execute else drop then true ;
+\ C's name without lean_; each _ a -, in place.
+: unprefixed ( c-addr u -- c-addr' u' ) 2dup lean-prefixed? if 5 /string then ;
 : dashes ( c-addr u -- ) bounds ?do i c@ rt-byte i c! loop ;
 lf-il set-current
-\ The runtime word's name of a C function's name, made in buf (255 bytes).
-: rt-name ( c-addr u buf -- buf u' ) >r unprefixed tuck r@ swap move r> swap 2dup dashes ;
+\ The runtime word's name of a C function's name, made in buf (255 bytes);
+\ false for a name longer than that (never cut short: two names would meet).
+: rt-name ( c-addr u buf -- buf u' true | false )
+  >r unprefixed dup 255 u> if r> drop 2drop false exit then
+  tuck r@ swap move r> swap 2dup dashes true ;
 lf-il-private set-current
-\ A not-yet word: its use count, then its name.
-\ On standard error, so that a run's output stays its result.
+\ A not-yet word: its use count, the xt of a Lean function exported under
+\ its C name (0 until rt-bind gives one), then its name. Its message goes to
+\ standard error, so that a run's output stays its result.
 : not-yet ( body -- )
   s" runtime word not yet written: " stderr write-file drop
-  cell+ count stderr write-line drop rt-missing-throw throw ;
+  2 cells + count stderr write-line drop rt-missing-throw throw ;
+: bound-or-not-yet ( body -- ) dup cell+ @ ?dup if nip execute exit then not-yet ;
 : missing-make ( c-addr u -- xt )
-  2dup lf-rt-missing ['] create named-in 0 , counted, align latestxt does> not-yet ;
+  2dup lf-rt-missing ['] create named-in 0 , 0 , counted, align latestxt
+  does> bound-or-not-yet ;
 \ The not-yet word of a name, one more use counted.
 : missing-xt ( c-addr u -- xt )
   lf-rt-missing search-wordlist 0= if rt-unknown-throw throw then 1 over >body +! ;
 : sum-missing ( names uses nt -- names' uses' true )
-  name>interpret >body @ + swap 1+ swap true ;
+  unbound if @ + swap 1+ swap else drop then true ;
 lf-il set-current
 \ Make the not-yet word of a runtime word's name when lf-rt lacks it.
 : rt-need ( c-addr u -- )
@@ -137,6 +160,12 @@ lf-il set-current
 : rt-needs ( "name"... -- ) begin parse-name dup while rt-need repeat 2drop ;
 \ Compile a call of the runtime word NAME, or run it when immediate.
 : [rt] ( "name" -- ) parse-name rt-xt if execute else compile, then ; immediate
+\ A Lean function's xt as the runtime word of a C name it is exported under
+\ ([export], the seed's X record): its not-yet word, made when no body has
+\ named it yet, runs xt from now on (lf-rt's own word, when it has one, stays).
+: rt-bind ( xt c-addr u -- )
+  2dup lf-rt search-wordlist if drop 2drop drop exit then
+  2dup rt-need lf-rt-missing search-wordlist drop >body cell+ ! ;
 \ The missing runtime words: how many, and their compiled uses; each one.
 : rt-missing ( -- names uses ) 0 0 ['] sum-missing lf-rt-missing traverse-wordlist ;
 : rt-missing-each ( xt -- ) ['] each-missing lf-rt-missing traverse-wordlist drop ;

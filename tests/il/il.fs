@@ -1,5 +1,5 @@
-\ Unit tests of src/il/ (the translation route's part P2) on the stub
-\ runtime of tests/il/stub-rt.fs, in the classes of
+\ Unit tests of src/il/ (the translation route's part P2) on the real
+\ runtime (src/rt, part P1, src/load/rt.fs), in the classes of
 \ docs/development/TEST_COVERAGE_REVIEW.md: the arena (il.fs), the frame
 \ primitives (frame.fs), the declaration table and runtime words
 \ (decls.fs), the seed reader (seed-read.fs), the emitter (emit.fs) and
@@ -12,12 +12,13 @@
 include ../support/tester.fs
 include ../support/checks.fs
 include ../support/scratch.fs
-\ A test ALLOCATE for the modules loaded below: it refuses every request
-\ once allocs-left (-1: never) has run down, for the refusal sweep at the end.
+require ../../src/load/rt.fs
+\ A test ALLOCATE for the IL modules loaded below (the runtime keeps the
+\ real one): it refuses every request once allocs-left (-1: never) has run
+\ down, for the refusal sweep at the end.
 variable allocs-left  -1 allocs-left !
 : allocate ( u -- addr ior ) allocs-left @ 0= if drop 0 -59 exit then
   allocs-left @ 0> if -1 allocs-left +! then allocate ;
-require ./stub-rt.fs
 require ../../src/il/load.fs
 lf-rt >order
 
@@ -46,11 +47,13 @@ T{ 9 f-id execute -> 9 }T
 \ ---- decls.fs: names, records and runtime words
 create nb 256 allot
 create long-name 300 allot  long-name 300 char a fill
-T{ s" lean_nat_add" nb rt-name s" nat-add" compare -> 0 }T
-T{ s" my_c_word" nb rt-name s" my-c-word" compare -> 0 }T
-T{ s" lean_" nb rt-name nip -> 0 }T
-T{ s" lea" nb rt-name s" lea" compare -> 0 }T
-T{ long-name 300 nb rt-name nip -> 255 }T
+T{ s" lean_nat_add" nb rt-name drop s" nat-add" compare -> 0 }T
+T{ s" my_c_word" nb rt-name drop s" my-c-word" compare -> 0 }T
+T{ s" lean_" nb rt-name drop nip -> 0 }T
+T{ s" lea" nb rt-name drop s" lea" compare -> 0 }T
+T{ long-name 255 nb rt-name nip nip -> true }T
+T{ long-name 256 nb rt-name -> false }T   \ never cut short (review tr-p2 sec. 6)
+T{ s" lean_" drop long-name 5 move long-name 260 nb rt-name nip nip -> true }T
 T{ s" Il.test.none" info-find -> 0 }T
 T{ s" Il.test.x" info-make s" Il.test.x" info-find = -> true }T
 T{ s" Il.test.x" info-make s" Il.test.x" info-make = -> true }T
@@ -92,11 +95,16 @@ s" il-unit.seed" scratch-file 2constant unit-seed
 create sbuf 200000 allot  variable s#
 : text+ ( c-addr u -- ) tuck sbuf s# @ + swap move s# +! ;
 : l+ ( c-addr u -- ) text+ s\" \n" text+ ;
-: seed{ ( -- ) 0 s# ! s" lfseed 1 4.35.0 abc unit" l+ ;
+\ The header of pinned Lean's seeds (seed-read.fs refuses another).
+: head+ ( -- ) s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc unit" l+ ;
+: seed{ ( -- ) 0 s# ! head+ ;
 : }seed ( -- c-addr u )
   unit-seed w/o create-file throw >r sbuf s# @ r@ write-file throw r> close-file throw
   unit-seed ;
 1000000 load-new drop constant ld
+\ Every runtime word the emitter compiles is in src/rt: making the emitter
+\ made no not-yet word but the test's own three.
+T{ names-before missing-names -> 0 3 }T
 : loaded ( c-addr u -- outcome ) true ld load-seed ;
 : lean' ( "name" -- xt ) parse-name lean-code search-wordlist 0= abort" no such word" ;
 \ The THROW code of a call of xt on one argument (0 when it returns).
@@ -164,16 +172,44 @@ s" F Unit.ap17 tobj 1 1 1 tobj" l+
   s" V 2 tobj ap 1 17 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1" l+  s" R 2" l+
 s" F Unit.twiceAssigned tobj 1 1 1 tobj" l+  s" V 2 tobj num 1" l+  s" V 2 tobj num 2" l+
   s" R 2" l+
+\ review tr-p2: H1 (a void parameter left out), L1 (persistent counts), L2
+\ (del of a scalar), L4 (16 and 17 arguments), L7 (a UInt64 past 2^63
+\ boxed), M5 (reset of a shared object), M1 (isShared of a persistent one)
+s" E Unit.addW tobj 3 1 1 tobj 2 1 tobj 3 0 void 1 standard all lean_nat_add" l+
+s" F Unit.callW tobj 1 1 1 tobj" l+  s" V 2 tobj fap Unit.addW 3 1 1 _" l+  s" R 2" l+
+s" F Unit.incPersistent u8 1 1 1 tobj" l+  s" V 2 obj ctor Unit.P 0 1 0 0 1 1" l+
+  s" I 2 1 1 1" l+  s" V 3 u8 isShared 2" l+  s" R 3" l+
+s" F Unit.decPersistent u8 1 1 1 tobj" l+  s" V 2 obj ctor Unit.P 0 1 0 0 1 1" l+
+  s" I 2 1 1 0" l+  s" D 2 1 1 1" l+  s" V 3 u8 isShared 2" l+  s" R 3" l+
+s" F Unit.delScalar tobj 1 1 1 tobj" l+  s" X 1" l+  s" R 1" l+
+s" F Unit.first16 tobj 16 1 1 tobj 2 1 tobj 3 1 tobj 4 1 tobj 5 1 tobj 6 1 tobj 7 1 tobj 8 1 tobj 9 1 tobj 10 1 tobj 11 1 tobj 12 1 tobj 13 1 tobj 14 1 tobj 15 1 tobj 16 1 tobj" l+  s" R 1" l+
+s" F Unit.ap16 tobj 1 1 1 tobj" l+  s" V 2 obj pap Unit.first16 0" l+
+  s" V 3 tobj ap 2 16 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1" l+  s" R 3" l+
+s" F Unit.apOver tobj 1 1 1 tobj" l+  s" V 2 obj pap Unit.first16 0" l+
+  s" V 3 tobj ap 2 17 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1" l+  s" R 3" l+
+s" F Unit.boxedBig tobj 0" l+  s" V 1 u64 num 18446744073709551615" l+
+  s" V 2 tobj box u64 1" l+  s" R 2" l+
+s" F Unit.keepOld tobj 1 1 1 tobj" l+  s" V 2 obj ctor Unit.P 0 1 0 0 1 1" l+
+  s" I 2 1 1 0" l+  s" V 3 tobj num 5" l+  s" V 4 obj reset 1 2" l+
+  s" V 5 obj reuse 4 Unit.P 0 1 0 0 0 1 3" l+  s" V 6 tobj proj 0 2" l+  s" R 6" l+
+s" F Unit.pobj obj 0" l+  s" V 1 obj ctor Unit.P 0 1 0 0 1 _" l+  s" R 1" l+
+s" F Unit.sharedConst u8 0" l+  s" V 1 obj fap Unit.pobj 0" l+  s" V 2 u8 isShared 1" l+
+  s" R 2" l+
 s" Y Unit.add3 1 Nat Nat" l+
 s" X Unit.add3 Unit.add3" l+
 s" B Unit.add3 Unit.add3" l+
 s" N init Unit.ten Unit.mkTen" l+
 s" N init Unit.bad %" l+
-s" end 1 28 6" l+
+s" end 1 39 7" l+
 }seed 2constant forms-seed
-\ An inline (immediate) runtime word: rt, runs it in place.
+\ Runtime words shadowed for these tests (the later definition in lf-rt is
+\ found): is-shared is lean_is_shared by the naming rule, which isShared
+\ must not compile (review tr-p2 M1); apply-m THROWs, so a call of 16
+\ arguments must compile apply-16 (closureMaxArgs, L4).
+-4499 constant apply-m-throw
 get-current lf-rt set-current
-: free-object ( o -- ) postpone drop ; immediate
+: is-shared ( o -- u8 ) -4498 throw ;
+: apply-m ( f x1 .. xn n -- x ) apply-m-throw throw ;
 set-current
 T{ forms-seed loaded -> outcome-ok }T
 T{ 5 box lean' Unit.add3 execute -> 8 box }T
@@ -185,18 +221,26 @@ T{ 1 box lean' Unit.tagged execute -> 30 box }T
 T{ 77 box lean' Unit.reuse execute -> 77 box }T
 T{ 1 box lean' Unit.shared execute 0<> -> true }T
 T{ 2 box lean' Unit.papply execute -> 5 box }T
-T{ 1 box lean' Unit.never caught1 -> rt-stub-throw }T
-T{ 1 box lean' Unit.nocase caught1 -> rt-stub-throw }T
+T{ 1 box lean' Unit.never caught1 -> rt-internal-panic }T
+T{ 1 box lean' Unit.nocase caught1 -> rt-internal-panic }T
 T{ 3 lean' Unit.boxed execute unbox-uint64 -> 3 }T
 T{ 3 box-uint64 lean' Unit.unboxed execute -> 3 }T
 T{ lean' Unit.seven execute @ lean' Unit.ten execute @ -> 7 box 10 box }T
 T{ lean' Unit.hello execute @ string-size -> 9 }T
-T{ ld load-inits -> 5 2 }T
+T{ ld load-inits -> 9 1 }T   \ Unit.bad fails; Unit.big is made by cstr-to-nat
+T{ lean' Unit.big execute @ s" 99999999999999999999" cstr-to-nat nat-dec-eq -> 1 }T
+T{ 5 box lean' Unit.callW execute -> 10 box }T
+T{ 1 box lean' Unit.incPersistent execute 1 box lean' Unit.decPersistent execute -> 0 1 }T
+T{ 7 box lean' Unit.delScalar execute -> 7 box }T
+T{ 9 box lean' Unit.ap16 execute 9 box lean' Unit.apOver caught1 -> 9 box apply-m-throw }T
+T{ lean' Unit.boxedBig execute @ unbox-uint64 -> -1 }T
+T{ 4 box lean' Unit.keepOld execute lean' Unit.sharedConst execute @ -> 4 box 1 }T
 T{ lean' Unit.callImm execute @ lean' Unit.maxU64 execute @ -> 43 -1 }T
 T{ 5 box lean' Unit.unboxU8 execute 1 box lean' Unit.inc2 execute 0<> -> 5 true }T
 T{ 77 box lean' Unit.reuse2 execute 1 box lean' Unit.twiceAssigned execute -> 77 box 2 box }T
 T{ s" Unit.add3" info-find info-sig @ cell-count s" 1 Nat Nat" compare -> 0 }T
 T{ s" Unit.add2" info-find info-skip @ s" Unit.add2" info-find info-kind @ -> 1 info-extern }T
+T{ s" Unit.addW" info-find info-skip @ -> 4 }T
 
 \ ---- each reason a declaration does not compile
 : fails ( -- c-addr u ) seed{ s" M Unit.B 0" l+ ;
@@ -209,6 +253,10 @@ s" F Unit.outside tobj 1 1 1 tobj" l+  s" R 99" l+
 s" F Unit.unknownForward tobj 1 1 1 tobj" l+  s" V 2 tobj fap Unit.forward 1 1" l+  s" R 2" l+
 s" Q Unit.forward 1" l+
 s" F Unit.forward tobj 1 1 1 tobj" l+  s" R 77" l+
+\ review tr-p2 M2: a jump, a call and a partial application of the wrong arity
+s" F Unit.badJmp tobj 1 1 1 tobj" l+  s" J 1 1 2 0 tobj" l+  s" R 2" l+  s" G 1 2 1 1" l+
+s" F Unit.badFap tobj 1 1 1 tobj" l+  s" V 2 tobj fap Unit.add3 2 1 1" l+  s" R 2" l+
+s" F Unit.papFull tobj 1 1 1 tobj" l+  s" V 2 obj pap Unit.add3 1 1" l+  s" R 2" l+
 s" F Unit.unassigned tobj 1 1 1 tobj" l+  s" V 3 tobj num 1" l+  s" R 2" l+
 s" Y Unit.ghost 1 Nat Nat" l+
 s" F Unit.callsGhost tobj 1 1 1 tobj" l+  s" V 2 tobj fap Unit.ghost 1 1" l+  s" R 2" l+
@@ -224,13 +272,15 @@ s" F Unit.c2 tobj 0" l+  s" V 1 tobj num 0" l+  s" R 1" l+
 s" N init Unit.c2 Unit.callsNothing" l+
 s" E Unit.refuse tobj 0 1 standard all lean_il_test_refuse" l+
 s" F Unit.callsRefuse tobj 0" l+  s" V 1 tobj fap Unit.refuse 0" l+  s" R 1" l+
-s" end 1 17 1" l+
+s" end 1 20 1" l+
 }seed loaded constant fails-outcome
 : whys ( -- callee type other ) ld load-emitter dup why-callee emit-count
   over why-type emit-count rot why-other emit-count ;
 T{ fails-outcome -> outcome-ok }T
-T{ whys -> 4 2 6 }T
-T{ ld load-emitter why-room emit-count ld load-inits -> 1 5 3 }T
+T{ whys -> 4 2 9 }T
+T{ s" Unit.badJmp" info-find info-kind @ s" Unit.papFull" info-find info-kind @
+   -> info-failed info-failed }T
+T{ ld load-emitter why-room emit-count ld load-inits -> 1 9 2 }T
 T{ 1 box lean' Unit.callsForward caught1 -> decl-failed-throw }T
 T{ s" Unit.callsNothing" info-find info-kind @ -> info-failed }T
 T{ 1 box lean' Unit.callsFailed caught1 -> decl-failed-throw }T
@@ -247,7 +297,27 @@ T{ ld load-emitter s" Unit.add3" 1 emit-forward s" Unit.add3" info-find info-kin
 \ ---- malformed seeds: closed, at their line
 : bad-seed ( c-addr u -- outcome line ) l+ }seed loaded ld load-line ;
 : body-of ( -- ) seed{ s" M Unit.C 0" l+ s" F Unit.m tobj 1 1 1 tobj" l+ ;
-T{ 0 s# ! s" lfseed 2 4.35.0 abc unit" bad-seed -> outcome-invalid 1 }T
+T{ 0 s# ! s" lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc u" bad-seed
+   -> outcome-invalid 1 }T
+\ review tr-p2 L5: a seed of another Lean version or githash
+T{ 0 s# ! s" lfseed 1 4.34.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc u" bad-seed
+   -> outcome-invalid 1 }T
+T{ 0 s# ! s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafd u" bad-seed
+   -> outcome-invalid 1 }T
+: versioned ( c-addr u -- outcome line ) 0 s# ! l+ s" M V.A 0" l+ s" end 1 0 0" l+ }seed
+  loaded ld load-line ;
+T{ s" lfseed 1 4.34.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc u" versioned
+   -> outcome-invalid 1 }T
+T{ s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafd u" versioned
+   -> outcome-invalid 1 }T
+\ review tr-p2 M3: variable, join point and argument indexes of 2^24 or more
+T{ body-of s" V 16777216 tobj num 5" bad-seed -> outcome-invalid 4 }T
+T{ body-of s" V 2305843009213693952 tobj num 5" bad-seed -> outcome-invalid 4 }T
+T{ body-of s" R 16777216" bad-seed -> outcome-invalid 4 }T
+T{ body-of s" G 16777216 0" bad-seed -> outcome-invalid 4 }T
+T{ body-of s" V 2 tobj proj 0 16777216" bad-seed -> outcome-invalid 4 }T
+T{ seed{ s" M Unit.E 0" l+ s" F Unit.bigVar tobj 1 1 1 tobj" l+ s" V 16777215 tobj num 5" l+
+   s" R 16777215" l+ s" end 1 1 0" l+ }seed loaded -> outcome-ok }T
 T{ 0 s# ! }seed loaded -> outcome-invalid }T
 T{ body-of s" Q 1" bad-seed -> outcome-invalid 4 }T
 T{ seed{ s" F Unit.m bogus 0" bad-seed -> outcome-invalid 2 }T
@@ -272,12 +342,18 @@ T{ s" /nonexistent/il-unit.seed" loaded ok? -> false }T
 512 load-new drop constant small-ld
 T{ forms-seed false small-ld load-seed -> outcome-full }T
 small-ld load-free
+\ A struct type nested past the depth limit (review tr-p2, section 2).
+: deep-ty ( n -- c-addr u ) seed{ s" M Unit.D 0" l+ s" F Unit.deepTy " text+
+  0 ?do s" struct S 1 " text+ loop s" u8 0" l+ s" V 1 tobj num 1" l+ s" R 1" l+
+  s" end 1 1 0" l+ }seed ;
+T{ 257 deep-ty loaded ld load-line -> outcome-full 3 }T
+T{ 256 deep-ty loaded -> outcome-ok }T
 
 \ ---- seed-read.fs's interface: the header's example on the fixture seed
 create sr /seed allot  1000000 il-arena-new drop constant ar2
 : f-records ( -- n ) 0 begin sr seed-record drop ?dup while [char] F = - repeat ;
 T{ s" tests/il/fixtures/run.seed" ar2 sr seed-open f-records sr seed-totals
-   sr seed-close -> outcome-ok 122 10 122 33 }T
+   sr seed-close -> outcome-ok 123 10 123 33 }T
 T{ s" tests/il/fixtures/run.seed" ar2 sr seed-open drop sr seed-record nip
    sr seed-rest s" Init.Prelude 0" compare sr seed-line# sr seed-close
    -> outcome-ok 0 2 }T
@@ -319,4 +395,14 @@ ld load-free
 : sweep ( n -- bad ) 0 swap 0 do i sweep-load closed? 0= - loop ;
 T{ 16 sweep -> 0 }T
 T{ 0 sweep-load 40 sweep-load -> outcome-full outcome-ok }T   \ past the last allocation
+
+\ ---- the seal (review tr-p2 M4): nothing compiles into a sealed program
+: new-seed ( -- c-addr u ) seed{ s" M Sealed.A 0" l+
+  s" F Sealed.f tobj 1 1 1 tobj" l+ s" R 1" l+ s" end 1 1 0" l+ }seed ;
+: q-seed ( -- c-addr u ) seed{ s" M Sealed.B 0" l+ s" Q Sealed.q 1" l+ s" end 1 0 0" l+ }seed ;
+1000000 load-new drop constant ld2
+T{ lean-code-sealed? lean-code-seal lean-code-sealed? -> false true }T
+T{ new-seed true ld2 load-seed q-seed true ld2 load-seed -> outcome-invalid outcome-invalid }T
+T{ s" Sealed.f" info-find s" Sealed.q" info-find -> 0 0 }T
+ld2 load-free
 bye

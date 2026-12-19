@@ -123,9 +123,15 @@ begin-structure /il-alt  field: alt-cidx  field: alt-info  field: alt-body  end-
 : triple ( array k -- addr ) /il-triple * + cell+ ;
 : items ( array -- n ) @ ;
 \ A text record is cell-counted (bounds.fs's cell-count reads it).
+\ Counts and indexes (variables, join points, parameters, alternatives) are
+\ below il-count-limit: a seed's larger one is malformed, and the emitter's
+\ maps of a body are never sized past it.
+16777216 constant il-count-limit
 
 \ ---- the arena and the outcome carried by a THROW
--4300 constant seed-throw-base
+\ The IL's THROW codes are -4400 .. -4449, apart from the runtime's (src/rt,
+\ -4301 .. -4399), so a failure's reason is known by its code.
+-4400 constant seed-throw-base
 \ THROW an outcome; give back the outcome of such a THROW, any other passed on.
 : seed-fail ( outcome -- ) seed-throw-base swap - throw ;
 : seed-caught ( code -- outcome )

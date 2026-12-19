@@ -238,6 +238,16 @@ T{ 1 cells most-fits? 8 cells most-fits? 3 most-fits? -> true true true true tru
 create counted-cells 3 , 7 , 8 , 9 ,
 T{ counted-cells cell-count swap counted-cells cell+ = -> 3 true }T
 T{ counted-cells cell-count drop 2 cells + @ counted-cells ' cell-count rs-checked nip -> 9 3 }T
+\ cell-counted= (tr-s1, review R1 of tr-p2): equal bytes, a byte or the
+\ length different, two empty texts, the rs check.
+create ct-abc s" abc" cell-counted,  create ct-abd s" abd" cell-counted,
+create ct-ab s" ab" cell-counted,  create ct-abc2 s" abc" cell-counted,
+create ct-e1 s" " cell-counted,  create ct-e2 s" " cell-counted,
+T{ ct-abc ct-abc2 cell-counted= ct-abc ct-abd cell-counted= ct-abc ct-ab cell-counted=
+   -> true false false }T
+T{ ct-ab ct-abc cell-counted= ct-e1 ct-e2 cell-counted= ct-e1 ct-ab cell-counted=
+   -> false true false }T
+T{ ct-abc ct-abc2 ' cell-counted= rs-checked -> true }T
 \ cell-counted! and cell-counted+! (ROUT3): a text put into a buffer of
 \ room bytes after its count cell, refused (nothing changed) when longer;
 \ appended after what it holds.

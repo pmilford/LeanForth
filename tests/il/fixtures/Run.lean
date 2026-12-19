@@ -43,6 +43,12 @@ def buildTree (n : Nat) : Nat := ((List.range n).foldl (fun t i => t.insert ((i 
 -- run: treeSort [5, 3, 8, 1, 4, 7, 9, 2, 6]
 -- run: treeDepth [5, 3, 8, 1, 4, 7, 9, 2, 6]
 -- run: buildTree 1000
+-- The old tree kept alive beside the new one (review M5 of part P2): the reset of a shared
+-- node must not let the reuse overwrite it.
+def keepBoth (xs : List Nat) : List Nat × List Nat :=
+  let t := xs.foldl Tree.insert .leaf
+  ((t.insert 0).toList, t.toList)
+-- run: keepBoth [5, 3, 8, 1]
 
 -- Closures: partial application, apply, higher-order functions.
 def addAll (k : Nat) (xs : List Nat) : List Nat := xs.map (· + k)

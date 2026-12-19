@@ -32,7 +32,7 @@ $ bin/leanforth run --seed tests/il/fixtures/run.seed splitSum '(3, 4)'
 ## Usage
 
 ```
-bin/leanforth run [--seed FILE]... [--no-init] [--stats] [--verbose] [NAME ARG...]
+bin/leanforth run [--seed FILE]... [--no-init] [--stats] [--missing] [--verbose] [NAME ARG...]
 ```
 
 - `--seed FILE` loads a seed file; several are loaded in the order given (the seeds of
@@ -44,10 +44,13 @@ bin/leanforth run [--seed FILE]... [--no-init] [--stats] [--verbose] [NAME ARG..
 - `--stats` prints the bodies compiled, their statements, the largest frame and
   control-flow depth, the initialisations done and failed, and the runtime words not
   written yet with their uses.
+- `--missing` lists those runtime words, one line each: `missing NAME USES` (the word's
+  name in `lf-rt`, Lean's C name without `lean_` and with `-` for `_`, and how many
+  calls of the compiled code name it).
 - `--verbose` prints each declaration that does not compile and each initialisation
   that fails, with the reason.
 - `NAME` is a declaration with a signature the seed records (its `Y` record): its
-  arguments and result are of the types Nat, Int, Bool, String, Char, UInt8, UInt16,
+  arguments and result are of the types Nat and Int (of any size), Bool, String, Char, UInt8, UInt16,
   UInt32, UInt64, USize and Unit, and List, Array, Option and pairs (Prod) of them. A
   type argument (`{α : Type}`) takes no ARG.
 - Each `ARG` is written as Lean writes the value: `42`, `-3`, `true`, `'a'`, `[1, 2]`,
@@ -74,9 +77,11 @@ are in the branch report of part P2.
 
 ## Limits
 
-- Until part P1's runtime (`src/rt/`) lands, `run` uses the stub runtime of the tests
-  (`tests/il/stub-rt.fs`): small Nat and Int only, no Float, about 100 runtime words. A
-  function that needs a word it lacks stops with "runtime word not yet written: NAME".
+- The runtime is part P1's `src/rt/` (`src/load/rt.fs`). A function that needs a
+  runtime word it lacks stops with "runtime word not yet written: NAME" (exit 5);
+  `--missing` lists those words.
+- Once a run starts, the program is sealed: nothing more compiles into it in the same
+  process (`docs/design/TRANSLATION_ROUTE.md`, section 4).
 - Results print on one line; Lean breaks values longer than 120 columns over lines.
 - A String inside a list may not contain a comma or a bracket; escapes in quoted Strings
   are not read.

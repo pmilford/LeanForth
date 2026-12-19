@@ -1,0 +1,35 @@
+# Planted faults of slice S1 of the translation route (branch tr-s1): the runtime words
+# the IR forms and the seeds' externs need beyond the groups 1 to 9 (src/rt/ir.fs,
+# src/rt/externs.fs), read with faults.toml as one list (scripts/mutants.py).
+
+[[fault]]
+id = "s1-del-object-scalar"
+file = "src/rt/ir.fs"
+old = '''del-object ( x -- ) dup scalar? if drop exit then free-object ;'''
+new = '''del-object ( x -- ) free-object ;'''
+test = "$GFORTH tests/rt/externs.fs"
+reason = "S1: lean_del_object leaves a scalar alone"
+
+[[fault]]
+id = "s1-fget-borrowed-counted"
+file = "src/rt/externs.fs"
+old = ''': array-fget-borrowed ( a i -- x ) unbox array-get-core ;'''
+new = ''': array-fget-borrowed ( a i -- x ) unbox array-uget ;'''
+test = "$GFORTH tests/rt/externs.fs"
+reason = "S1: a borrowed read leaves the element's count alone"
+
+[[fault]]
+id = "s1-get-borrowed-last-index"
+file = "src/rt/externs.fs"
+old = '''  dup scalar? if 2dup unbox swap array-size u< else false then ;'''
+new = '''  dup scalar? if 2dup unbox swap array-size 1+ u< else false then ;'''
+test = "$GFORTH tests/rt/externs.fs"
+reason = "S1: the index equal to the size is out of bounds (the default, not past the end)"
+
+[[fault]]
+id = "s1-get-borrowed-big-index"
+file = "src/rt/externs.fs"
+old = '''  dup scalar? if 2dup unbox swap array-size u< else false then ;'''
+new = '''  dup scalar? if 2dup unbox swap array-size u< else true then ;'''
+test = "$GFORTH tests/rt/externs.fs"
+reason = "S1: a big Nat index (an object) is out of bounds, never unboxed"

@@ -102,15 +102,44 @@ room for about 170 (`src/il/frame.fs`).
    holding `bin/lean`, `src/lean`, `include/lean`). Exit 0: nothing changed. Exit 1:
    it prints each change, in three groups: the IR data type (`IR/Basic.lean`), the
    object layout of `lean.h` (header fields, tags, small-object and small-Nat limits)
-   and the names of `lean.h`'s inline functions.
-3. **Dump the seeds** with the new Lean (about 2 minutes, at most 4 GB):
+   and the names of `lean.h`'s inline functions. It does not compare what the
+   compiler does with the IR, so also diff the files whose rules the emitter follows
+   (the folders of step 1's two source archives, `src/lean/Lean/Compiler/`):
+
+   ```
+   diff -u OLD/src/lean/Lean/Compiler/LCNF/EmitC.lean NEW/src/lean/Lean/Compiler/LCNF/EmitC.lean
+   for f in IR/ToIR.lean IR/ExplicitRC.lean IR/Basic.lean; do
+     diff -u OLD/src/lean/Lean/Compiler/$f NEW/src/lean/Lean/Compiler/$f; done
+   diff -u OLD/src/runtime/ir_interpreter.cpp NEW/src/runtime/ir_interpreter.cpp
+   ```
+
+   (`ToIR.lean` decides what the IR keeps, such as a variable's `persistent` flag and
+   the dropped `objs?` of `dec`; `ExplicitRC.lean` where `inc` and `dec` go; the IR
+   interpreter is Lean's own reading of the same forms.) A name that stayed can change
+   what it does (`lean_is_exclusive` against `lean_is_shared` is such a pair): re-read
+   each word of `src/il/RUNTIME_WORDS.md` against the new `lean.h`, not only its name.
+3. **Dump the seeds** with the new Lean (about 2 minutes, at most 4 GB), into a folder
+   of the version, so the old seeds stay for step 4's comparison:
 
    ```
    LEAN=.tools/elan/toolchains/leanprover--lean4---vNEW/bin/lean
+   mkdir -p .claude/work/seed/NEW
    for r in Init Std Lean; do
-     $LEAN --run scripts/dump_ir.lean .claude/work/seed/$(echo $r | tr A-Z a-z).seed $r
+     $LEAN --run scripts/dump_ir.lean .claude/work/seed/NEW/$(echo $r | tr A-Z a-z).seed $r
    done
    ```
+
+   When `scripts/dump_ir.lean` itself no longer compiles, one of the compiler's
+   internal interfaces it reads has changed; each is defined in the new toolchain's
+   `src/lean/Lean/`: `declMapExt` (the IR declarations of a module,
+   `Compiler/IR/CompilerM.lean`), `PersistentEnvExtension.getModuleEntries` and
+   `getModuleIREntries` (`Environment.lean`), `regularInitAttr`, `builtinInitAttr`,
+   `getInitFnNameFor?` and `getBuiltinInitFnNameFor?` (`Compiler/InitAttr.lean`),
+   `getExportNameFor?` (`Compiler/ExportAttr.lean`), `ExternEntry` and the extern
+   attribute's data (`Compiler/ExternAttr.lean`), and the IR types `Decl`, `FnBody`,
+   `Expr`, `IRType` (`Compiler/IR/Basic.lean`). Adapt the writer to the new form and
+   keep its output format; a change of the format is a new `lfseed` version (the
+   reader's first line).
 
    Each prints its counts, its largest body and its name clashes to standard error and
    exits 1 when two declarations print to the same name. Expect sizes near the table
@@ -121,7 +150,10 @@ room for about 170 (`src/il/frame.fs`).
    extern that came needs a runtime word, `src/il/RUNTIME_WORDS.md`); and load all
    three: `bin/leanforth run --seed .claude/work/seed/init.seed --stats` (and the same
    with `--seed` given three times, Init, Std and Lean) must report every body
-   compiled and no reader error.
+   compiled and no reader error. The emitter refuses struct and union types (the
+   function is not compiled); count them in each new seed, `grep -cE ' (struct|union) ' NEW.seed`,
+   which is 0 on 4.35.0's three: any other count needs the emitter to handle them
+   first.
 5. **Adapt LeanForth to what changed** (step 2's output):
    - IR forms: `scripts/dump_ir.lean` (writer), `src/il/il.fs` (record kinds, type
      numbers in Basic.lean's order), `src/il/seed-read.fs` (letters and expression
@@ -131,19 +163,36 @@ room for about 170 (`src/il/frame.fs`).
    - inline function names: `src/il/RUNTIME_WORDS.md` and the runtime words, named by
      the rule there (`lean_` dropped, `_` as `-`);
    - the C emitter's rules, `src/lean/Lean/Compiler/LCNF/EmitC.lean`, which
-     `src/il/emit.fs` follows form by form: read its diff between the versions.
+     `src/il/emit.fs` follows form by form: read its diff (step 2) for each rule of
+     the list below;
+   - the pinned version: `seed-read.fs`'s `pinned-version` and `pinned-githash`, which
+     the reader compares with each seed's first line (a seed of another Lean is
+     refused at line 1, outcome invalid).
+
+   The EmitC rules `emit.fs` depends on (4.35.0, the function of EmitC.lean named):
+   an extern's call drops its erased and void parameters, another call its void ones
+   (`emitFap`, `toCParams`); `inc` and `dec` of a `persistent` variable compile
+   nothing (`emitBlock`); `isShared` is `!lean_is_exclusive` (`emitIsShared`); `del`
+   is `lean_del_object`; an application of up to `closureMaxArgs` = 16 arguments is
+   `lean_apply_n`, more `lean_apply_m` (`emitApp`); a Nat literal below 2^63
+   (`LEAN_MAX_SMALL_NAT`) is a box, a larger one `lean_cstr_to_nat` (`emitNumLit`); a
+   case's last alternative is its default (`ensureHasDefault`); `unreachable` is
+   `lean_internal_panic_unreachable`; boxing of the scalar types
+   (`emitBox`/`emitUnbox`, `src/il/RUNTIME_WORDS.md`).
 6. **Make again what else depends on the version**: the kernel exports and snapshots
    the checker tests use (`docs/development/TESTING_STRATEGY.md`), the front end's
    syntax data, the fixtures of `tests/il/` (`python3 scripts/il_fixtures.py`, which
    dumps the fixture seed and records pinned Lean's `#eval` outputs), and this page's
-   table. Then run `make check` once.
+   table. The fixtures pass when `make test-il test-il-run-e2e` does (every case of
+   `tests/il/fixtures/run.expected` agreeing with the new Lean's `#eval`). Then run
+   `make check` once.
 
 ## What in the Forth code depends on the Lean version
 
 | Dependence | Where | Detected by |
 | --- | --- | --- |
 | The 26 IR forms and their fields | `src/il/il.fs`, `seed-read.fs`, `emit.fs` | `seed_compare.py` (IR types); the reader refuses an unknown letter or name (outcome invalid, with the line) |
-| The seed format version | `seed-read.fs` (`lfseed 1`) | the reader refuses another version |
+| The seed format version, Lean's version and githash | `seed-read.fs` (`lfseed 1`, `pinned-version`, `pinned-githash`) | the reader refuses another version, or a seed of another Lean, at line 1 |
 | The C emitter's rules (boxing, literals, reset/reuse, tail calls) | `emit.fs` | reading `LCNF/EmitC.lean`'s diff (step 5); `tests/il/` against `#eval` |
 | `lean.h`: object header, tags, scalar boxing `2n+1`, IO results (ctor 0 ok, 1 error) | the runtime; `emit.fs` (box of literals), `load.fs` (IO results) | `seed_compare.py` (lean.h layout) |
 | Runtime word names (C names of externs and inline functions) | `src/il/RUNTIME_WORDS.md`, `src/rt/`, `decls.fs`'s `rt-name` | `seed_compare.py` (inline names, with `--seed` the externs); the load reports every runtime word it lacks with its uses |
@@ -158,7 +207,8 @@ line, with the outcome given (`tests/il/il.fs` reaches each).
 | Limit | Value | Outcome | Measured on 4.35.0's seeds |
 | --- | --- | --- | --- |
 | Nesting of bodies (join points, case alternatives) | 256 | full | 100 at most (`Lean.Meta.Sym.Simp.evalGround._redArg`) |
-| A count (parameters, arguments, alternatives, records) | 16,777,215 | invalid | |
+| A count (parameters, arguments, alternatives, records) or a variable's index | 16,777,215 (`il-count-limit` less 1) | invalid | |
+| Nesting of a struct or union type | 256 | full | none on 4.35.0 |
 | A line | 16 MiB | refused (the byte reader's outcome) | |
 | A name's F or E record | once a process | invalid | no name twice over Init, Std and Lean (Lean's environment holds each name once; a module loaded twice is refused) |
 | The control-flow shadow of one body | an eighth of the data stack's cells, at most 65,536 entries (512 at Gforth's default, 65,536 under `run`'s `-d 16M`) | the function is not compiled (no room) | 242 at most |

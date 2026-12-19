@@ -756,8 +756,8 @@ test-program-differential:
 test-program-stack-differential:
 	LEAN=$(LEAN) GFORTH=$(GFORTH) $(RUN) bash tests/program/stack-differential.sh
 
-# The translation route, part P2 (src/il/, docs/development/SEED.md): the reader, emitter and
-# loader on the stub runtime of tests/il/stub-rt.fs, the check of what the emitter compiles,
+# The translation route, parts P2 and S1 (src/il/, docs/development/SEED.md): the reader, emitter
+# and loader on the runtime of src/rt (part P1), the check of what the emitter compiles,
 # and bin/leanforth run on the fixture seed against pinned Lean's #eval
 # (tests/il/fixtures, made by scripts/il_fixtures.py). Gforth and Python 3 only.
 test-il:
@@ -1078,6 +1078,7 @@ test-rt:
 	$(RUN) $(GFORTH) tests/rt/checking.fs
 	$(RUN) $(GFORTH) tests/rt/inline.fs
 	$(RUN) $(GFORTH) tests/rt/lean-values.fs
+	$(RUN) $(GFORTH) tests/rt/externs.fs
 
 # Pinned Lean's values of the runtime's words made again and compared with the committed
 # fixture tests/rt/lean-values.txt (740 calls: Nat, Int, the fixed widths, Float).

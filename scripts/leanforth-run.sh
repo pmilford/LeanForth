@@ -128,18 +128,17 @@ case ${1:-} in
 esac
 export LEANFORTH_COMMIT=$commit LEANFORTH_MODIFIED=$modified
 
-# run (the translation route, part P2; docs/user/RUN.md): a Lean function of a
+# run (the translation route, slice S1; docs/user/RUN.md): a Lean function of a
 # seed compiled to Forth words and run, on the engine chosen above, with its own
-# entry, src/il/run.fs, after the runtime word set (src/rt/rt.fs once part P1 has
-# landed, until then the stub of the tests), and the sizes the compiled code of
+# entry, src/il/run.fs, after the runtime word set (src/load/rt.fs, part P1's
+# src/rt), and the sizes the compiled code of
 # all of Init, Std and Lean needs (docs/development/SEED.md): a 1 GiB dictionary,
 # and data, return and locals stacks for deep recursion (the frames are on the
 # locals stack). Its status is the CLI's: 0, 2 to 5.
 if [ "${1:-}" = run ]; then
   shift
-  lf_rt=$root/src/rt/rt.fs
-  [ -f "$lf_rt" ] || lf_rt=$root/tests/il/stub-rt.fs
-  "$GFORTH" -m 1G -d 16M -r 16M -l 64M "$lf_rt" "$root/src/il/run.fs" -e "il-run 100 + (bye)" "$@" </dev/null
+  "$GFORTH" -m 1G -d 16M -r 16M -l 64M "$root/src/load/rt.fs" "$root/src/il/run.fs" \
+    -e "il-run 100 + (bye)" "$@" </dev/null
   status=$?
   case $status in
     10[0-5]) exit $((status - 100)) ;;

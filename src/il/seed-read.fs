@@ -4,7 +4,8 @@
 \ a fault here makes compiled code wrong, never a proof accepted.
 \
 \ A seed is lines of fields (lib/fields.fs). The first is `lfseed 1 VERSION
-\ GITHASH WHAT`; the last `end MODULES FDECLS EXTERNS`; between them each
+\ GITHASH WHAT`, of pinned Lean's version and githash only; the last `end
+\ MODULES FDECLS EXTERNS`; between them each
 \ module's records: M (the module and its imports), Q (a declaration used
 \ before it is defined), F and E (a declaration), X (export name), Y (a
 \ signature for run), N (an init fact), B (implemented_by). F is followed
@@ -19,10 +20,12 @@
 \ -- decl ) gives it; for the others seed-rest ( seed -- c-addr u ) gives
 \ the record's fields after the letter, valid until the next seed-record.
 \ Outcomes: ok; invalid for a malformed record (seed-line# ( seed -- n ),
-\ the lines read, gives its line, also after seed-close),
-\ an unknown version, a file that ends without its end line; full for a
-\ line longer than 16 MiB, a declaration larger than the arena or nested
-\ deeper than 256; the file's own read errors as bytes.fs gives them.
+\ the lines read, gives its line, also after seed-close), an index or count
+\ of 2^24 or more, an unknown format version, another Lean version or
+\ githash, a file that ends without its end line; full for a line longer
+\ than 16 MiB, a declaration larger than the arena or nested deeper than 256
+\ (bodies and struct or union types alike); the file's own read errors as
+\ bytes.fs gives them.
 \ seed-totals ( seed -- modules fdecls externs ) the end line's counts.
 \
 \ Example (tests/il/il.fs runs it on the fixture): count the F records.
@@ -55,7 +58,7 @@ end-structure
 lf-il-private set-current
 16777216 constant seed-line-limit
 256 constant seed-depth-limit   \ the deepest of 4.35.0's seeds is 100
-16777216 constant seed-count-limit
+il-count-limit constant seed-count-limit
 : bad ( -- ) outcome-invalid seed-fail ;
 : ?bad ( flag -- ) if bad then ;
 \ The next field of the current line; one that must be there.
@@ -66,6 +69,8 @@ lf-il-private set-current
 : num ( sr -- sr n ) need field-number 0= ?bad ;
 : amount ( sr -- sr n ) num dup seed-count-limit u< 0= ?bad ;
 : flag ( sr -- sr f ) num dup 2 u< 0= ?bad 0<> ;
+\ A variable's or join point's index: below the count limit.
+: index ( sr -- sr n ) amount ;
 : arena ( sr n -- sr addr ) over seed-arena @ il-allot ;
 \ A field decoded into a text record in the arena.
 : decoded ( c-addr u -- c-addr u' ) field-decode ok? 0= ?bad ;
@@ -86,10 +91,13 @@ s" isShared" counted, 0 c, align
 : named ( sr table -- sr k ) >r need r> counted-index 0= ?bad ;
 \ A type; a struct's or union's name and members are read and dropped.
 : compound? ( code -- flag ) ty-struct ty-union 1+ within ;
+defer deeper ( sr -- sr )
+: shallower ( sr -- sr ) -1 over seed-depth +! ;
 : ty ( sr -- sr code ) type-names named dup compound? if
-  >r next-field 2drop amount 0 ?do recurse drop loop r> then ;
+  >r next-field 2drop deeper amount 0 ?do recurse drop loop shallower r> then ;
 : arg ( sr -- sr a )
-  need 2dup s" _" compare 0= if 2drop -1 else field-number 0= ?bad then ;
+  need 2dup s" _" compare 0= if 2drop -1 else field-number 0= ?bad
+  dup seed-count-limit u< 0= ?bad then ;
 \ Arrays: a count, then each item (a cell, or a triple).
 : counted-array ( sr n size -- sr array ) over >r * cell+ arena r> over ! ;
 : cells-array ( sr n -- sr array ) cell counted-array ;
@@ -105,7 +113,8 @@ s" isShared" counted, 0 c, align
 : a! ( sr rec field-xt -- sr rec ) ['] arg read-into ;
 : ys! ( sr rec field-xt -- sr rec ) ['] args read-into ;
 : text! ( sr rec field-xt -- sr rec ) ['] text read-into ;
-: param ( sr p -- sr ) ['] param-x n! ['] param-borrow f! ['] param-ty t! drop ;
+: x! ( sr rec field-xt -- sr rec ) ['] index read-into ;
+: param ( sr p -- sr ) ['] param-x x! ['] param-borrow f! ['] param-ty t! drop ;
 : params ( sr -- sr array ) amount triples dup items 0 ?do 2dup i triple param drop loop ;
 : info ( sr -- sr info )
   /ctor-info arena ['] ci-name text! ['] ci-cidx n! ['] ci-size n! ['] ci-usize n!
@@ -113,9 +122,9 @@ s" isShared" counted, 0 c, align
 : info! ( sr rec field-xt -- sr rec ) ['] info read-into ;
 
 \ ---- expressions: one reader per kind, ( sr e -- sr e )
-: xv! ( sr e -- sr e ) ['] expr-x n! ;
+: xv! ( sr e -- sr e ) ['] expr-x x! ;
 : e-ctor ( sr e -- sr e ) ['] expr-info info! ['] expr-ys ys! ;
-: e-reset ( sr e -- sr e ) ['] expr-i n! xv! ;
+: e-reset ( sr e -- sr e ) ['] expr-i x! xv! ;
 : e-reuse ( sr e -- sr e ) xv! ['] expr-info info! ['] expr-updt f! ['] expr-ys ys! ;
 : e-sproj ( sr e -- sr e ) ['] expr-i n! ['] expr-offset n! xv! ;
 : e-call ( sr e -- sr e ) ['] expr-name text! ['] expr-ys ys! ;
@@ -142,27 +151,26 @@ s" isShared" counted, 0 c, align
 : read-line ( sr -- sr ) dup seed-reader reader-line dup ok? 0= if seed-fail then drop
   2 pick seed-line 2! 1 over seed-lines +! ;
 defer body ( sr -- sr node )
-: deeper ( sr -- sr )
+:noname ( sr -- sr )
   1 over seed-depth +! dup seed-depth @ seed-depth-limit >
-  if outcome-full seed-fail then ;
-: shallower ( sr -- sr ) -1 over seed-depth +! ;
+  if outcome-full seed-fail then ; is deeper
 \ A body that starts on the next line, after the end of this one; one nested.
 : line-body ( sr -- sr node ) line-done body ;
 : nested ( sr -- sr node ) line-done deeper body swap shallower swap ;
 : s-vdecl ( sr node -- sr node )
-  il-vdecl kind! ['] node-x n! ['] node-ty t! ['] node-e ['] expr read-into ;
+  il-vdecl kind! ['] node-x x! ['] node-ty t! ['] node-e ['] expr read-into ;
 : s-jdecl ( sr node -- sr node )
-  il-jdecl kind! ['] node-j n! ['] node-xs ['] params read-into
+  il-jdecl kind! ['] node-j x! ['] node-xs ['] params read-into
   ['] node-v ['] nested read-into ;
-: s-set ( sr node -- sr node ) il-set kind! ['] node-x n! ['] node-i n! ['] node-y a! ;
-: s-settag ( sr node -- sr node ) il-settag kind! ['] node-x n! ['] node-i n! ;
-: s-uset ( sr node -- sr node ) il-uset kind! ['] node-x n! ['] node-i n! ['] node-y n! ;
-: s-sset ( sr node -- sr node ) il-sset kind! ['] node-x n! ['] node-i n!
-  ['] node-offset n! ['] node-y n! ['] node-ty t! ;
+: s-set ( sr node -- sr node ) il-set kind! ['] node-x x! ['] node-i n! ['] node-y a! ;
+: s-settag ( sr node -- sr node ) il-settag kind! ['] node-x x! ['] node-i n! ;
+: s-uset ( sr node -- sr node ) il-uset kind! ['] node-x x! ['] node-i n! ['] node-y x! ;
+: s-sset ( sr node -- sr node ) il-sset kind! ['] node-x x! ['] node-i n!
+  ['] node-offset n! ['] node-y x! ['] node-ty t! ;
 : s-count ( sr node -- sr node )
-  il-inc kind! ['] node-x n! ['] node-i n! ['] node-c f! ['] node-persistent f! ;
+  il-inc kind! ['] node-x x! ['] node-i n! ['] node-c f! ['] node-persistent f! ;
 : s-dec ( sr node -- sr node ) s-count il-dec kind! ;
-: s-del ( sr node -- sr node ) il-del kind! ['] node-x n! ;
+: s-del ( sr node -- sr node ) il-del kind! ['] node-x x! ;
 \ An alternative: its line (A with a ctor info, or O) and its body.
 : a-letter ( sr -- sr flag )
   need 2dup s" A" compare 0= if 2drop true exit then s" O" compare ?bad false ;
@@ -174,10 +182,10 @@ defer body ( sr -- sr node )
   amount triples swap line-done deeper swap
   dup items 0 ?do 2dup i triple alt drop loop swap shallower swap ;
 : s-case ( sr node -- sr node )
-  il-case kind! ['] node-tid text! ['] node-x n! ['] node-ty t!
+  il-case kind! ['] node-tid text! ['] node-x x! ['] node-ty t!
   ['] node-cs ['] alts read-into ;
 : s-ret ( sr node -- sr node ) il-ret kind! ['] node-y a! ;
-: s-jmp ( sr node -- sr node ) il-jmp kind! ['] node-j n! ['] node-ys ys! ;
+: s-jmp ( sr node -- sr node ) il-jmp kind! ['] node-j x! ['] node-ys ys! ;
 : s-unreachable ( sr node -- sr node ) il-unreachable kind! ;
 128 ' bad xt-table: stmt-readers
 ' s-vdecl char V stmt-readers xt-table!   ' s-jdecl char J stmt-readers xt-table!
@@ -222,8 +230,13 @@ create entry-fields 1 , 2 , 2 , 0 ,
 : e-decl ( sr -- sr )
   il-extern decl swap amount rot swap 0 ?do entry loop drop line-done
   1 over seed-externs +! ;
+\ The Lean a seed must come from: pinned Lean 4.35.0 and its `lean --githash`,
+\ which emit.fs and src/rt follow (docs/development/SEED.md, a new version).
+: pinned-version ( -- c-addr u ) s" 4.35.0" ;
+: pinned-githash ( -- c-addr u ) s" eb6cafb7290e8bd5f2937522d8d804f58f02bafc" ;
 : header ( sr -- outcome )
-  read-line need s" lfseed" compare ?bad need s" 1" compare ?bad drop outcome-ok ;
+  read-line need s" lfseed" compare ?bad need s" 1" compare ?bad
+  need pinned-version compare ?bad need pinned-githash compare ?bad drop outcome-ok ;
 : end-line ( sr -- )
   amount over seed-modules ! amount over seed-fdecls @ <> ?bad
   amount over seed-externs @ <> ?bad line-done drop ;

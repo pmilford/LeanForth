@@ -203,6 +203,13 @@ or C version; a differential test runs each fast form against its reference on r
 no IL and no translated text. The 32 fast paths of 2c are outside `lf-rt`: they implement Lean functions under Lean's
 extern names.
 
+**One compiled program a process** (decided 2026-12-19, review M4 of part P2). Compiled code is a process image, as
+Lean's own native code is: the word lists `lean-code`, `lean-decls` and `lf-rt-missing`, each function's information
+record, the not-yet words' counters and the constants' cells are written while the seeds load, by one task, before any
+run. `run` then seals the program (`decls.fs`'s `lean-code-seal`): from then on the emitter refuses every declaration
+(outcome invalid), so the program is read-only, and runs on several tasks at once may share it; only a run's own
+objects, in the runtime's heap, change. A second program in the same process is a second process.
+
 ## 5. Reuse, and libraries no longer loaded
 
 | Part (lines, M) | Fate | Notes |

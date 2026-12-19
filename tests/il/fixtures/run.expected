@@ -16,6 +16,8 @@ case treeDepth	[5, 3, 8, 1, 4, 7, 9, 2, 6]
 want "4"
 case buildTree	1000
 want "26"
+case keepBoth	[5, 3, 8, 1]
+want "([0, 1, 3, 5, 8], [1, 3, 5, 8])"
 case addAll	10	[1, 2, 3]
 want "[11, 12, 13]"
 case compose	[0, 1, 2]
