@@ -65,12 +65,13 @@ wordlist constant lf-rt
 wordlist constant lf-rt-private
 wordlist constant lf-rt-inline
 wordlist constant lf-rt-forms
-\ The runtime's stand-ins for Lean functions that the C++ runtime calls by their C name but
-\ Lean's code defines (io.cpp's extern "C" declarations of an [export]): each a DEFER,
+\ The runtime's stand-ins for Lean functions that the C++ runtime calls by their C name
+\ but Lean's code defines (io.cpp's extern "C" declarations of an [export]): each a DEFER,
 \ set to the export when a seed binds it (decls.fs's rt-bind, review tr-p3b M2).
 wordlist constant lf-rt-hooks
 \ A runtime file opens with rt-open and closes with rt-close: lf-rt, lf-rt-hooks and
-\ lf-rt-private are searched while it loads, and nothing of the runtime once it has loaded.
+\ lf-rt-private are searched while it loads, and nothing of the runtime once it has
+\ loaded.
 : rt-open ( -- previous ) lf-rt-hooks order+ lf-rt order+ lf-rt-private module-open ;
 : rt-close ( previous -- ) module-close order- order- ;
 [then]
@@ -78,7 +79,7 @@ wordlist constant lf-rt-hooks
 rt-open
 
 \ Define NAME, a stand-in for an export of that runtime name, as a DEFER in lf-rt-hooks.
-: export-hook ( "name" -- ) get-current >r lf-rt-hooks set-current defer r> set-current ;
+: export-hook ( "name" -- ) get-current lf-rt-hooks set-current defer set-current ;
 lf-rt set-current
 \ Whether the checking variant is loaded (true when lf-rt-check was defined before
 \ loading).

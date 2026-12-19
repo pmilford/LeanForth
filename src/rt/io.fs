@@ -21,12 +21,12 @@
 \ data is a Forth file id, closed when the last count goes; stdin-handle, stdout-handle
 \ and stderr-handle are persistent. get-stdout and the other streams hold a Lean
 \ IO.FS.Stream made from them by the hook stream-of-handle (lf-rt-hooks), which a seed's
-\ export of IO.FS.Stream.ofHandle (lean_stream_of_handle) sets. Approximations: is-tty is always false; lock and
-\ unlock do nothing; metadata gives the size, the type file, one link and time 0 (Gforth
-\ has no stat); the monotonic clocks are the wall clock (Gforth's ntime); getenv's empty
-\ value reads as unset. Processes, directories, symbolic links and the network are stubs
-\ that give unsupportedOperation (tag 4, details "not supported by the LeanForth
-\ runtime").
+\ export of IO.FS.Stream.ofHandle (lean_stream_of_handle) sets. Approximations: is-tty is
+\ always false; lock and unlock do nothing; metadata gives the size, the type file, one
+\ link and time 0 (Gforth has no stat); the monotonic clocks are the wall clock (Gforth's
+\ ntime); getenv's empty value reads as unset. Processes, directories, symbolic links and
+\ the network are stubs that give unsupportedOperation (tag 4, details "not supported by
+\ the LeanForth runtime").
 \
 \ State: the three standard handles (persistent) and the errno table, made while
 \ loading; the panic switches, the streams and a one-byte read buffer are fields of the
@@ -97,9 +97,10 @@ lf-rt set-current
 : io-result-take-value ( r -- a ) dup 0 ctor-get dup inc swap dec ;
 : io-ok-unit ( -- r ) 0 box io-result-mk-ok ;
 
-\ ---- IO.Error (Init/System/IOError.lean; io.cpp decode_uv_error_impl). lean_mk_io_user_error
-\ and lean_mk_io_error_eof are Lean's own exports (IO.userError, IO.Error.mkEofError), bound
-\ from the seed (review tr-p3b M2; docs/development/RUNTIME.md, "Exports and runtime words").
+\ ---- IO.Error (Init/System/IOError.lean; io.cpp decode_uv_error_impl).
+\ lean_mk_io_user_error and lean_mk_io_error_eof are Lean's own exports (IO.userError,
+\ IO.Error.mkEofError), bound from the seed (review tr-p3b M2; RUNTIME.md, "Exports and
+\ runtime words").
 lf-rt-private set-current
 \ Kinds 1-9 hold osCode and details; 10 and 11 a file name too; 0 and 12-16 an Option.
 : code-error ( code details tag -- e ) 1 4 alloc-ctor 0 field! 8 u32-field! ;

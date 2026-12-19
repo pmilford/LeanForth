@@ -42,8 +42,8 @@ quick = true
 [[fault]]
 id = "p3c-shadowed-export-silent"
 file = "src/il/decls.fs"
-old = '''  2dup lf-rt search-wordlist if drop 2drop drop bind-shadowed exit then missing-set bind-bound ;'''
-new = '''  2dup lf-rt search-wordlist if drop 2drop drop bind-sealed exit then missing-set bind-bound ;'''
+old = '''  2dup lf-rt search-wordlist if drop 2drop drop bind-shadowed exit then'''
+new = '''  2dup lf-rt search-wordlist if drop 2drop drop bind-sealed exit then'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "P3c (review tr-p3b M2): a hand-written lf-rt word of an exported C name wins silently, never counted or listed"
 quick = true

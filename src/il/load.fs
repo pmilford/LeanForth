@@ -160,11 +160,13 @@ create why-names s" a call of a name with no usable declaration" counted,
 : lazy-call? ( info -- flag )
   dup info-lazy @ 0<> swap info-kind @ info-function info-extern one-of2? and ;
 \ An L record's declaration come: one fewer open in ld.
-: lazy-closed ( ld info -- ld info ) dup info-lazy @ if -1 2 pick ld-lazy-open +! then ;
+: lazy-closed ( ld info -- ld info ) 2dup info-lazy @ if -1 swap ld-lazy-open +! exit then
+  drop ;
 : note-decl ( ld -- )
-  dup ld-seed seed-decl @ decl-name @ cell-count info-find dup lazy-call? ?bad
-  lazy-closed over ld-pending slab-push ok? 0= if outcome-full seed-fail then drop ;
-\ At a module's end: an L record whose F record never came is malformed (review tr-p3b H1).
+  dup ld-seed seed-decl @ decl-name @ cell-count info-find dup lazy-call? ?bad lazy-closed
+  over ld-pending slab-push ok? 0= if outcome-full seed-fail then drop ;
+\ At a module's end: an L record whose F record never came is malformed (review tr-p3b
+\ H1).
 : lazies-closed ( ld -- ld ) dup ld-lazy-open @ ?bad ;
 \ A name's second F or E record (emit-decl refuses it): kept for the caller's message,
 \ the seed refused.
@@ -205,11 +207,12 @@ create why-names s" a call of a name with no usable declaration" counted,
 \ (review tr-p3b M2: never kept silently).
 : bound+ ( ld n -- ld ) bind-bound = if 1 over ld-bound +! then ;
 : .shadowed ( c-addr u -- ) ." export shadowed by a runtime word of lf-rt: " type cr ;
-: shadowed+ ( ld c-addr u -- ld ) 2 pick ld-verbose @ if .shadowed else 2drop then
+: shadowed+ ( ld c-addr u -- ld ) {: a u :} dup ld-verbose @ if a u .shadowed then
   1 over ld-shadowed +! ;
 \ xt bound as the runtime word of C name c-addr u (its name made in ld's buffer).
 : bind ( xt c-addr u ld -- ld ) {: ld :} ld ld-name rt-name 0= if drop ld exit then
-  {: xt a u :} ld xt a u rt-bind dup bind-shadowed = if drop a u shadowed+ exit then bound+ ;
+  {: xt a u :} ld xt a u rt-bind dup bind-shadowed = if drop a u shadowed+ exit then
+  bound+ ;
 \ Whether an exported function binds: not when it did not compile to a function or has
 \ no C form (a void parameter before another one: emit.fs's export-voids).
 : c-callable? ( info -- flag )

@@ -5,8 +5,8 @@
 \ classes' free lists and bump pointers, the chunk being carved and the heartbeat count
 \ (object.fs), mark-persistent's stack (object.fs), the big-number arena (nat.fs), the
 \ apply frame (closure.fs), getLine's byte and the cached standard streams (io.fs), the
-\ task manager of one thread: its queues, the task it runs, its state, the tasks it ran and
-\ the last task IO.getTaskState looked at (tasks.fs)), but
+\ task manager of one thread: its queues, the task it runs, its state, the tasks it ran
+\ and the last task IO.getTaskState looked at (tasks.fs)), but
 \ four process-wide exceptions, as Lean keeps one of each for the process: the two
 \ panic switches below (object.cpp's g_panic_messages and g_exit_on_panic),
 \ IO.initializing (externs.fs, io.cpp's g_initializing), and the cells of the compiled

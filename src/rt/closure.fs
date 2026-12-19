@@ -67,9 +67,9 @@ macro: closure-set ( c i a -- ) -rot cells swap closure-arg-cptr + ! ;macro
 macro: closure-fun@ ( c -- xt ) closure-fun @ ;macro
 \ A closure of xt (of arity) with its first one or two arguments fixed (consumed): the
 \ C++ runtime's mk_closure_N_1 and mk_closure_N_2 (object.h), which the task manager uses.
-: fixed-1 ( a xt arity -- c ) 1 alloc-closure tuck 0 rot closure-set ;
+: fixed-1 ( a xt arity -- c ) 1 alloc-closure tuck closure-arg-cptr ! ;
 : fixed-2 ( a b xt arity -- c )
-  2 alloc-closure tuck 1 rot closure-set tuck 0 rot closure-set ;
+  2 alloc-closure tuck closure-arg-cptr cell+ ! tuck closure-arg-cptr ! ;
 lf-rt-private set-current
 \ Exactly the arguments missing: the fixed ones below, then the word.
 : exact-n ( a1 .. an c n -- r )

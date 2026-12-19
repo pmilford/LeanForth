@@ -29,14 +29,14 @@
 \   down; finalize-task-manager (lean_finalize_task_manager, after main) runs every
 \   task still queued, then there is no manager again.
 \ A THROW out of a task's closure (a runtime word not written yet, an internal panic) ends
-\ the run in Lean's terms: the task stays running for ever, its closure gone; the task that
-\ was current and the waiter's heartbeat count are restored, so a caller that catches it
-\ goes on in a consistent scheduler.
+\ the run in Lean's terms: the task stays running for ever, its closure gone; the task
+\ that was current and the waiter's heartbeat count are restored, so a caller that
+\ catches it goes on in a consistent scheduler.
 \ A multi-threaded Lean may legitimately differ where a result depends on timing (the
-\ order of two tasks' effects, a state read while a task runs, an order only a Lean with as
-\ many workers as tasks queued would give), and one thread stops
-\ with a deadlock where Lean's would finish: a task run inside a wait that waits for
-\ what only the suspended waiter below it would make.
+\ order of two tasks' effects, a state read while a task runs, an order only a Lean with
+\ as many workers as tasks queued would give), and one thread stops with a deadlock
+\ where Lean's would finish: a task run inside a wait that waits for what only the
+\ suspended waiter below it would make.
 \
 \ State: the queues (lib/fifo.fs, one per priority), the task being run and the
 \ manager's state are fields of the current context's record (heap.fs), so two
@@ -180,10 +180,10 @@ defer run-task ( t -- )
 \ One task run, the one demanded or the queue's next: false when there is none.
 : ran? ( t|0 -- flag ) work dup if run-worker true then ;
 : step ( t -- flag ) demand ran? ;
-\ A look at t (IO.getTaskState): Lean's only reads, and time passes for its workers between
-\ two looks. So a look runs one step only when the last look was at t and no task has run
-\ since: a polling loop's second look (review tr-p3b M1). A freed t whose address comes back
-\ can only cause one step more, which is still a legal order.
+\ A look at t (IO.getTaskState): Lean's only reads, and time passes for its workers
+\ between two looks. So a look runs one step only when the last look was at t and no task
+\ has run since: a polling loop's second look (review tr-p3b M1). A freed t whose address
+\ comes back can only cause one step more, which is still a legal order.
 : looked-again? ( t -- flag ) looked @ = task-runs @ looked-runs @ = and ;
 : look ( t -- ) looked ! task-runs @ looked-runs ! ;
 : poll ( t -- ) dup looked-again? if dup step drop then look ;

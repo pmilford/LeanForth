@@ -264,11 +264,11 @@ end-structure
 : .emit ( bodies statements slots cf -- ) {: b s f c :} ." bodies " b .u
   ."  statements " s .u ."  largest frame " f .u ."  control-flow depth " c .u cr ;
 : .missing ( uses c-addr u -- ) ." missing " type space .u cr ;
+: .binds ( ld -- ) dup load-bound ." exports bound as runtime words " .u cr
+  load-shadowed ." exports shadowed by runtime words " .u cr ;
 : .stats ( rn -- ) dup rn-missing @ if ['] .missing rt-missing-each then
   dup rn-stats @ 0= if drop exit then rn-ld @ dup load-emitter emit-stats .emit
-  dup load-inits ." initialised " swap .u ."  failed " .u cr
-  dup load-bound ." exports bound as runtime words " .u cr
-  load-shadowed ." exports shadowed by runtime words " .u cr
+  dup load-inits ." initialised " swap .u ."  failed " .u cr .binds
   rt-missing ." runtime words missing " swap .u ."  uses " .u cr ;
 \ NAME's record, and the types of its signature after their count.
 : info-of ( c-addr u -- info ) 2dup info-find ?dup if nip nip exit then

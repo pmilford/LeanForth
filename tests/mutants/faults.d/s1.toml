@@ -85,8 +85,8 @@ reason = "S1: only the void parameters at the end count, not one in the middle"
 [[fault]]
 id = "s1-bind-overrides-rt"
 file = "src/il/decls.fs"
-old = '''  2dup lf-rt search-wordlist if drop 2drop drop bind-shadowed exit then missing-set bind-bound ;'''
-new = '''  missing-set bind-bound ;'''
+old = '''  2dup lf-rt search-wordlist if drop 2drop drop bind-shadowed exit then'''
+new = '''  2dup 2drop'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "S1: lf-rt's own word of a C name stays when a Lean function is exported under it"
 
