@@ -254,10 +254,9 @@ defer resolvable? ( e m -- flag )
 : delayed-of ( e m mid -- d true | false )
   swap dassign@ option-val 0= if drop false exit then
   tuck short? if dec false exit then true ;
-: rc-delayed ( e m mid -- flag )
-  2 pick 2 pick rot delayed-of 0= if 2drop false exit then
-  dup d-pending 2 pick resolvable-pending? swap dec 0= if 2drop false exit then
-  args-resolvable? ;
+: rc-delayed ( e m mid -- flag ) {: e m mid :}
+  e m mid delayed-of 0= if false exit then
+  dup d-pending m resolvable-pending? swap dec if e m args-resolvable? else false then ;
 : rc-app ( e m -- flag )
   over head-mvar ?dup if rc-delayed exit then ['] app-fn ['] app-arg both? ;
 : rc-binding ( e m -- flag ) ['] binding-domain ['] binding-body both? ;
