@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""Pinned Lean's values for the runtime's words (src/rt; docs/development/RUNTIME.md).
+
+Writes a Lean program of a few hundred calls -- Nat and Int, small and big, the
+fixed-width families at their edges, Float -- runs it with pinned Lean 4.35.0
+(`lean --run`), and writes its output, tests/rt/lean-values.txt: one line per
+call, itself Forth that tests/rt/lean-values.fs replays (a kind word, the
+runtime word, the arguments and Lean's result, all decimal; fixed-width values
+and Float as their bit patterns). Python and Lean are used only to make the
+fixture; the replay is Forth.
+
+Usage: python3 tests/rt/lean_values.py [--check] LEAN   (--check: make reference-rt)
+"""
+import pathlib
+import random
+import subprocess
+import sys
+import tempfile
+
+ROOT = pathlib.Path(__file__).resolve().parent
+rng = random.Random(20261218)
+
+SMALL = [0, 1, 2, 3, 7, 255, 256, 65535, 2**31 - 1, 2**31, 2**32, 2**62, 2**63 - 1]
+BIG = [2**63, 2**64 - 1, 2**64, 2**64 + 1, 2**100 + 12345, 3**80, 10**30 + 7]
+
+
+def nats(k):
+    pool = SMALL + BIG
+    return [rng.choice(pool) if rng.random() < 0.6 else rng.getrandbits(rng.choice([8, 40, 70, 130]))
+            for _ in range(k)]
+
+
+def ints(k):
+    return [n if rng.random() < 0.5 else -n for n in nats(k)]
+
+
+lines = []   # (Lean expression printing the line)
+
+
+def emit(kind, word, args, lean_args, result):
+    shown = " ".join(str(a) for a in args)
+    lines.append(f'  IO.println s!"{kind} {word} {shown} {{{result}}}"')
+
+
+NAT2 = [("nat-add", "a + b"), ("nat-sub", "a - b"), ("nat-mul", "a * b"), ("nat-div", "a / b"),
+        ("nat-mod", "a % b"), ("nat-gcd", "Nat.gcd a b"), ("nat-land", "a &&& b"),
+        ("nat-lor", "a ||| b"), ("nat-lxor", "a ^^^ b")]
+NATB = [("nat-dec-eq", "decide (a = b)"), ("nat-dec-lt", "decide (a < b)"), ("nat-dec-le", "decide (a <= b)")]
+INT2 = [("int-add", "a + b"), ("int-sub", "a - b"), ("int-mul", "a * b"), ("int-div", "Int.tdiv a b"),
+        ("int-mod", "Int.tmod a b"), ("int-ediv", "a / b"), ("int-emod", "a % b")]
+INTB = [("int-dec-eq", "decide (a = b)"), ("int-dec-lt", "decide (a < b)"), ("int-dec-le", "decide (a <= b)")]
+
+
+def nat(v):
+    return f"({v} : Nat)"
+
+
+def int_(v):
+    return f"({v} : Int)"
+
+
+def bool_(e):
+    return f"(if {e} then 1 else 0)"
+
+
+for word, op in NAT2:
+    for a, b in zip(nats(12), nats(12)):
+        emit("nn-n", word, [a, b], None, f"let a := {nat(a)}; let b := {nat(b)}; {op}")
+for word, op in NATB:
+    for a, b in list(zip(nats(6), nats(6))) + [(5, 5), (2**64, 2**64)]:
+        emit("nn-b", word, [a, b], None, f"let a := {nat(a)}; let b := {nat(b)}; {bool_(op)}")
+for a in nats(10):
+    emit("n-n", "nat-log2", [a], None, f"Nat.log2 {nat(a)}")
+for a, s in [(rng.choice(SMALL + BIG), rng.choice([0, 1, 5, 63, 64, 65, 130])) for _ in range(16)]:
+    emit("nn-n", "nat-shiftl", [a, s], None, f"{nat(a)} <<< {nat(s)}")
+    emit("nn-n", "nat-shiftr", [a, s], None, f"{nat(a)} >>> {nat(s)}")
+for a, e in [(rng.choice([0, 1, 2, 3, 10, 2**40, 2**64 + 1]), rng.choice([0, 1, 2, 7, 64, 100]))
+             for _ in range(12)]:
+    emit("nn-n", "nat-pow", [a, e], None, f"{nat(a)} ^ {nat(e)}")
+for word, op in INT2:
+    for a, b in list(zip(ints(12), ints(12))) + [(7, 0), (-7, 0), (-2**31, -1), (-7, 2), (7, -2)]:
+        emit("ii-i", word, [a, b], None, f"let a := {int_(a)}; let b := {int_(b)}; {op}")
+for word, op in INTB:
+    for a, b in zip(ints(6), ints(6)):
+        emit("ii-b", word, [a, b], None, f"let a := {int_(a)}; let b := {int_(b)}; {bool_(op)}")
+for a in ints(8):
+    emit("i-i", "int-neg", [a], None, f"- {int_(a)}")
+    emit("i-n", "nat-abs", [a], None, f"Int.natAbs {int_(a)}")
+
+# The fixed-width families: arguments and results are bit patterns (toBitVec.toNat).
+FAMILIES = [("uint8", "UInt8", 8, False), ("uint16", "UInt16", 16, False), ("uint32", "UInt32", 32, False),
+            ("uint64", "UInt64", 64, False), ("usize", "USize", 64, False), ("int8", "Int8", 8, True),
+            ("int16", "Int16", 16, True), ("int32", "Int32", 32, True), ("int64", "Int64", 64, True)]
+FIX2 = [("add", "a + b"), ("sub", "a - b"), ("mul", "a * b"), ("div", "a / b"), ("mod", "a % b"),
+        ("land", "a &&& b"), ("lor", "a ||| b"), ("xor", "a ^^^ b"), ("shift-left", "a <<< b"),
+        ("shift-right", "a >>> b")]
+FIXB = [("dec-eq", "decide (a = b)"), ("dec-lt", "decide (a < b)"), ("dec-le", "decide (a <= b)")]
+
+
+def pattern(bits):
+    edges = [0, 1, 2, 2**(bits - 1) - 1, 2**(bits - 1), 2**bits - 1, 2**bits - 2]
+    return rng.choice(edges) if rng.random() < 0.5 else rng.getrandbits(bits)
+
+
+def fixed(lean_type, bits, signed, v):
+    if signed and v >= 2**(bits - 1):
+        v -= 2**bits
+    return f"({v} : {lean_type})"
+
+
+for name, lean_type, bits, signed in FAMILIES:
+    for op, expr in FIX2:
+        for _ in range(3):
+            a, b = pattern(bits), pattern(bits)
+            if op in ("div", "mod") and rng.random() < 0.3:
+                b = 0
+            emit("ww-w", f"{name}-{op}", [a, b], None,
+                 f"let a := {fixed(lean_type, bits, signed, a)}; let b := {fixed(lean_type, bits, signed, b)};"
+                 f" ({expr}).toBitVec.toNat")
+    for op, expr in FIXB:
+        for _ in range(2):
+            a, b = pattern(bits), pattern(bits)
+            emit("ww-b", f"{name}-{op}", [a, b], None,
+                 f"let a := {fixed(lean_type, bits, signed, a)}; let b := {fixed(lean_type, bits, signed, b)};"
+                 f" {bool_(expr)}")
+    for _ in range(2):
+        a = pattern(bits)
+        emit("w-w", f"{name}-neg", [a], None, f"(- {fixed(lean_type, bits, signed, a)}).toBitVec.toNat")
+        emit("w-w", f"{name}-complement", [a], None,
+             f"(~~~ {fixed(lean_type, bits, signed, a)}).toBitVec.toNat")
+    if not signed:
+        a = pattern(bits)
+        emit("w-w", f"{name}-log2", [a], None, f"({lean_type}.log2 {fixed(lean_type, bits, signed, a)}).toNat")
+
+# Float: arguments and results as their bit patterns (Float.toBits).
+FLOATS = ["1.5", "2.25", "-3.0", "0.1", "1e300", "-1e-300", "0.0", "123456.789"]
+for op, expr in [("add", "a + b"), ("sub", "a - b"), ("mul", "a * b"), ("div", "a / b")]:
+    for _ in range(4):
+        a, b = rng.choice(FLOATS), rng.choice(FLOATS)
+        lines.append(f'  IO.println (let a : Float := {a}; let b : Float := {b}; '
+                     f's!"ff-f float-{op} {{a.toBits.toNat}} {{b.toBits.toNat}} {{({expr}).toBits.toNat}}")')
+for target in ["uint8", "uint64", "int8", "int32"]:
+    for a in ["-3.7", "300.5", "1e300", "-1e300", "127.9"]:
+        lean_t = {"uint8": "UInt8", "uint64": "UInt64", "int8": "Int8", "int32": "Int32"}[target]
+        lines.append(f'  IO.println (let a : Float := {a}; '
+                     f's!"f-w float-to-{target} {{a.toBits.toNat}} {{(a.to{lean_t}).toBitVec.toNat}}")')
+
+# Int arguments are shown with their sign, fixed-width ones as unsigned patterns.
+# In parts of 40 lines: one long do block exceeds Lean's recursion depth.
+PARTS = [lines[i:i + 40] for i in range(0, len(lines), 40)]
+program = "".join(f"def part{k} : IO Unit := do\n" + "\n".join(part) + "\n\n"
+                  for k, part in enumerate(PARTS))
+program += "def main : IO Unit := do\n" + "\n".join(f"  part{k}" for k in range(len(PARTS))) + "\n"
+
+
+def main():
+    args = sys.argv[1:]
+    check = args[:1] == ["--check"]
+    args = args[1:] if check else args
+    if not args:
+        sys.exit("usage: lean_values.py [--check] LEAN")
+    lean = args[0]
+    out = ROOT / "lean-values.txt"
+    with tempfile.TemporaryDirectory() as tmp:
+        src = pathlib.Path(tmp) / "RtValues.lean"
+        src.write_text(program)
+        run = subprocess.run([lean, "--run", str(src)], capture_output=True, text=True)
+        if run.returncode != 0:
+            sys.exit(f"lean failed:\n{run.stderr}{run.stdout}")
+    header = ("\\ Pinned Lean 4.35.0's values of the runtime's words, written by tests/rt/lean_values.py\n"
+              "\\ (make reference-rt); replayed by tests/rt/lean-values.fs. Do not edit by hand.\n")
+    count = len(run.stdout.splitlines())
+    if check:
+        if out.read_text() != header + run.stdout:
+            sys.exit(f"{out}: differs from pinned Lean's values made again ({count})")
+        print(f"{out}: the same as pinned Lean's {count} values made again")
+        return
+    out.write_text(header + run.stdout)
+    print(f"{out}: {count} values")
+
+
+if __name__ == "__main__":
+    main()

@@ -1054,8 +1054,17 @@ test-rt:
 	$(RUN) $(GFORTH) tests/rt/fixed.fs
 	$(RUN) $(GFORTH) tests/rt/array.fs
 	$(RUN) $(GFORTH) tests/rt/checking.fs
+	$(RUN) $(GFORTH) tests/rt/inline.fs
+	$(RUN) $(GFORTH) tests/rt/lean-values.fs
 
-.PHONY: test-rt
+# Pinned Lean's values of the runtime's words made again and compared with the committed
+# fixture tests/rt/lean-values.txt (740 calls: Nat, Int, the fixed widths, Float).
+reference-rt:
+	python3 scripts/lean_pin.py check '$(LEAN)'
+	$(RUN) python3 tests/rt/lean_values.py --check $(LEAN)
+
+.PHONY: test-rt reference-rt
+test-differential: reference-rt
 test: test-rt
 
 # SHA-256 (src/lib/sha256.fs, a standalone library; docs/development/FORTH_LIBRARY.md):
