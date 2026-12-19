@@ -22,6 +22,8 @@
 \ blocks they own with context-teardown, so a new context starts with the state the main
 \ one had right after loading. The rest of the runtime is read-only after loading: its
 \ tables, the inline table and the generator's buffers are written only while files load.
+\ The program image is one for the process too: lean-code's words, the loader's info
+\ records and lf-rt-hooks' DEFERs are written before lean-code-seal, read-only after it.
 \
 \ Field words. Each field has a word ( -- addr ) of the same name the runtime used before
 \ the record (classes, page-next, arena, frame, ...): one fetch of

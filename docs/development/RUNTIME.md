@@ -99,8 +99,11 @@ written at its first read, during a run (review tr-p3b M3). Lean takes the once 
 there (`lean_obj_once_cold`, `object.cpp` 2941-2950) and its heap outlives every thread;
 LeanForth takes no lock, and the value is allocated in the heap of the context that reads it
 first, so until part P6 adds the lock and a heap that outlives contexts (or computes every
-closed term before the first `context-new`), one task alone runs compiled code. Nothing else
-is written after loading: the tables,
+closed term before the first `context-new`), one task alone runs compiled code. The program
+image is the process's too, one program for every context: the words of `lean-code`, the
+loader's info records and the hooks of `lf-rt-hooks` are written while seeds load, before
+`lean-code-seal`, and only read after it (`rt-bind` refuses once sealed; review tr-p3c I1).
+Nothing else is written after loading: the tables,
 the inline table and the generator's buffers are load-time only, and Float bit patterns move
 through the data stack's own top cell (`sp@`), not a scratch cell. Each field word (`classes`,
 `frame`, `streams`, ...) is one fetch of `lf-context` and one literal, compiled in place
