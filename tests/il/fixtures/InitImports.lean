@@ -13,5 +13,9 @@ initialize pushA "B1"
 initialize cB : Nat ← do pushA "B2"; return (← logA.get).length + kA
 unsafe def trail (n : Nat) : List String :=
   match unsafeIO logA.get with | .ok v => v ++ [toString (n + cB)] | .error _ => []
+-- A user's constants named as closed terms are (review tr-p3b L2): initialised, never read lazily.
+unsafe def closedNames (n : Nat) : String :=
+  match unsafeIO Foo._closed_1.get with | .ok v => s!"{v + n} {Bar._closed_2}" | .error _ => ""
 -- run: trail 0
 -- run: trail 5
+-- run: closedNames 1

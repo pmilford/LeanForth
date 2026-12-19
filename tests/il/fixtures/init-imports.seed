@@ -1103,6 +1103,8 @@ F IO.stdGenRef tobj 0
 Z
 N init IO.stdGenRef _private.Init.Data.Random.0.initFn._@.Init.Data.Random.2456098205._hygCtx._hyg.2
 M InitOrderA 0
+L Bar._closed_2._closed_0
+L Bar._closed_2._closed_1
 F _private.InitOrderA.0.initFn._@.InitOrderA.85084432._hygCtx._hyg.2 obj 1 1 0 void
 V 2 tagged ctor List.nil 0 0 0 0 0
 V 3 tobj fap ST.Prim.mkRef 4 _ _ 2 _
@@ -1165,15 +1167,53 @@ G 4 2 _ 11
 F kA tobj 0
 Z
 Y kA 0 Nat
+F _private.InitOrderA.0.initFn._@.InitOrderA.3260016752._hygCtx._hyg.2 obj 1 1 0 void
+V 2 tagged num 7
+V 3 tobj fap ST.Prim.mkRef 4 _ _ 2 _
+V 4 obj ctor EST.Out.ok 0 1 0 0 1 3
+R 4
+F Foo._closed_1 tobj 0
+Z
+F Bar._closed_2._closed_0 tobj 0
+V 1 tagged num 10
+V 2 tobj fap List.range 1 1
+R 2
+F List.foldl._at_.Bar._closed_2.spec_0 tobj 2 1 0 tobj 2 1 tobj
+C tobj 2 tobj 2
+A List.nil 0 0 0 0
+R 1
+A List.cons 1 2 0 0
+V 3 tobj proj 0 2
+V 4 tobj proj 1 2
+V 5 tobj fap Nat.add 2 1 3
+D 1 1 1 0
+V 6 tobj fap List.foldl._at_.Bar._closed_2.spec_0 2 5 4
+R 6
+F Bar._closed_2._closed_1 tobj 0
+V 1 tobj fap Bar._closed_2._closed_0 0
+V 2 tagged num 0
+V 3 tobj fap List.foldl._at_.Bar._closed_2.spec_0 2 2 1
+R 3
+F Bar._closed_2 tobj 0
+V 1 tobj fap Bar._closed_2._closed_1 0
+I 1 1 1 1
+R 1
+Y Bar._closed_2 0 Nat
 N init logA _private.InitOrderA.0.initFn._@.InitOrderA.85084432._hygCtx._hyg.2
 N init _private.InitOrderA.0.initFn._@.InitOrderA.2389006791._hygCtx._hyg.2 %
 N init kA _private.InitOrderA.0.initFn._@.InitOrderA.1145563226._hygCtx._hyg.2
+N init Foo._closed_1 _private.InitOrderA.0.initFn._@.InitOrderA.3260016752._hygCtx._hyg.2
 N builtin _private.InitOrderA.0.initFn._@.InitOrderA.3569832262._hygCtx._hyg.2 %
 M Main 0
 L _private.Main.0.initFn._closed_0._@.Main.1672517971._hygCtx._hyg.2
 L _private.Main.0.initFn._closed_0._@.Main.1851582685._hygCtx._hyg.2
 L trail._closed_0
 L trail._closed_1
+L closedNames._closed_0
+L closedNames._closed_1
+L closedNames._closed_2
+L closedNames._closed_3
+L closedNames._closed_4
 F _private.Main.0.initFn._closed_0._@.Main.1672517971._hygCtx._hyg.2 obj 0
 V 1 obj str B1
 R 1
@@ -1263,6 +1303,56 @@ F trail._boxed tobj 1 1 0 tobj
 V 2 tobj fap trail 1 1
 D 1 1 1 0
 R 2
+F closedNames._lam_0 obj 2 1 1 tobj 2 0 void
+V 3 tobj fap ST.Prim.Ref.get 4 _ _ 1 _
+V 4 obj ctor Except.ok 1 1 0 0 1 3
+R 4
+F closedNames._lam_0._boxed obj 2 1 0 tobj 2 0 tagged
+V 3 obj fap closedNames._lam_0 2 1 2
+D 1 1 1 0
+R 3
+F closedNames._closed_0 obj 0
+V 1 tobj fap Foo._closed_1 0
+I 1 1 1 1
+V 2 obj pap closedNames._lam_0._boxed 1 1
+R 2
+F closedNames._closed_1 tobj 0
+V 1 obj fap closedNames._closed_0 0
+I 1 1 0 1
+V 2 tobj fap unsafeBaseIO._redArg 1 1
+R 2
+F closedNames._closed_2 obj 0
+V 1 obj str %
+R 1
+F closedNames._closed_3 obj 0
+V 1 obj str %20
+R 1
+F closedNames._closed_4 obj 0
+V 1 tobj fap Bar._closed_2 0
+I 1 1 1 1
+V 2 obj fap Nat.reprFast 1 1
+R 2
+F closedNames obj 1 1 1 tobj
+V 2 tobj fap closedNames._closed_1 0
+C obj 2 obj 2
+A Except.error 0 1 0 0
+V 3 obj fap closedNames._closed_2 0
+I 3 1 0 1
+R 3
+A Except.ok 1 1 0 0
+V 4 tobj proj 0 2
+V 5 tobj fap Nat.add 2 4 1
+V 6 obj fap Nat.reprFast 1 5
+V 7 obj fap closedNames._closed_3 0
+V 8 obj fap String.append 2 6 7
+V 9 obj fap closedNames._closed_4 0
+V 10 obj fap String.append 2 8 9
+R 10
+Y closedNames 1 Nat String
+F closedNames._boxed obj 1 1 0 tobj
+V 2 obj fap closedNames 1 1
+D 1 1 1 0
+R 2
 N init _private.Main.0.initFn._@.Main.1672517971._hygCtx._hyg.2 %
 N init cB _private.Main.0.initFn._@.Main.1851582685._hygCtx._hyg.2
-end 18 83 34
+end 18 98 34

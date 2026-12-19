@@ -2,3 +2,5 @@ case trail	0
 want "[\"A1\", \"A2\", \"A3\", \"B1\", \"B2\", \"15\"]"
 case trail	5
 want "[\"A1\", \"A2\", \"A3\", \"B1\", \"B2\", \"20\"]"
+case closedNames	1
+want "\"8 45\""

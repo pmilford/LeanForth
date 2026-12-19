@@ -240,11 +240,17 @@ def initFacts (regular builtin : Array (Name × Name)) (keep : Name → Bool) :
 /-- A closed term the compiler extracted (`ExtractClosed`: `base._closed_N`), which EmitC never
 initialises and reads on first use (`lean_obj_once`, EmitC's `emitLeanFunReference` and
 `emitDeclInit`). `isClosedTermName` reads a cache that is not persistent, so it knows the module
-being compiled only (the file mode's own); an imported one is known by its name. -/
+being compiled only (the file mode's own); an imported one is known by its name and by being no
+kernel constant (ExtractClosed's declarations are the compiler's alone, `saveMono`). A declaration
+with an init fact is never one: a user's `initialize Foo._closed_1 : IO.Ref Nat ← ...` or
+`def Bar._closed_2 : Nat := ...` is an ordinary constant (review tr-p3b L2). -/
+def closedName? : Name → Bool
+  | .str _ s => s.startsWith "_closed_" && s.length > 8 && (s.toList.drop 8).all Char.isDigit
+  | _ => false
+
 def closedTerm? (env : Environment) : Decl → Bool
-  | .fdecl f xs .. => xs.isEmpty && (isClosedTermName env f || match f with
-    | .str _ s => s.startsWith "_closed_" && s.length > 8 && (s.toList.drop 8).all Char.isDigit
-    | _ => false)
+  | .fdecl f xs .. => xs.isEmpty && !hasInitAttr env f && !isIOUnitInitFn env f &&
+    (isClosedTermName env f || (closedName? f && !env.contains f))
   | .extern .. => false
 
 /-- The records of one module: header, closed terms, forward uses, declarations with their facts,
