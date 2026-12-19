@@ -58,6 +58,7 @@ require ./array.fs
 require ./io.fs
 require ../lib/fifo.fs
 require ../lib/bounds.fs
+require ../lib/u32.fs
 
 rt-open
 lf-rt-private set-current
@@ -83,7 +84,7 @@ end-structure
 \ (review tr-p3b L1), so 2^32-1 is LEAN_SYNC_PRIO (run at once by the spawner) and 2^32+k
 \ is k; 0 .. 8, else dedicated.
 : prio-level ( prio -- level ) dup scalar? 0= if drop dedicated exit then
-  unbox $ffffffff and dup $ffffffff = if drop sync-prio exit then dedicated min ;
+  unbox u32-mask and dup u32-mask = if drop sync-prio exit then dedicated min ;
 : map-prio ( prio sync -- level ) if drop sync-prio else prio-level then ;
 
 \ ---- The queues: one FIFO per level (lib/fifo.fs), the context's own.
