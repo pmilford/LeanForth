@@ -304,6 +304,14 @@ test = "$GFORTH tests/bridge/report.fs"
 reason = "lift_fn: whole values never cached (one value lifted twice by one amount gives two objects)"
 
 [[fault]]
+id = "bridge-mvars-scoped-merge"
+file = "src/bridge/mvars.fs"
+old = '''  rs m rscope-max ;'''
+new = '''  rs m mv-rscope ! ;'''
+test = "$GFORTH tests/bridge/report.fs"
+reason = "scope_cache: the node's result scope overwritten by the outer one instead of merged by max (the re-check's M1: a delayed mvar nested in its own argument, BridgeTest.nestExprs 22 and 40, gives wrong terms)"
+
+[[fault]]
 id = "bridge-equal-binder-info-only"
 file = "src/bridge/eq.fs"
 old = '''  >r 2dup r> name-fields= if ['] binding-info kind-fields= else 2drop false then ;'''

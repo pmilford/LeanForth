@@ -1,10 +1,11 @@
 \ Unit test of the whole differential report in-process (src/bridge/: every extern, with
 \ scope.fs, names.fs, bvars.fs's apply-beta and level.fs): BridgeTest.caseReport of each of
-\ the 365 term cases (one term parsed at a time: parsing them all at once needs a larger
+\ the 375 term cases (one term parsed at a time: parsing them all at once needs a larger
 \ locals stack than make's runs give), then BridgeTest.mvarLines (600 metavariable cases),
 \ pairLines (expr-eqv, expr-equal, expr-lt and expr-quick-lt on every pair of 66 terms) and
-\ probeLines (the review's probe: instantiateMVars in ctxP with the sharing of each result,
-\ levels, the input itself or a copy, the 32-bit cuts and 53 x 53 pairs) of the seed (its Lean
+\ probeLines (the reviews' probes: instantiateMVars in ctxP with the sharing of each result,
+\ levels, the re-check's nested delayed mvars, the input itself or a copy, the 32-bit cuts
+\ and 53 x 53 pairs) of the seed (its Lean
 \ run by the IL in this process, tests/bridge/fixtures/bridge.seed) must give pinned Lean's
 \ lines, tests/bridge/fixtures/bridge.expected, in order (Lean's C++). run-bridge.py compares
 \ the same report through bin/leanforth run; this file runs it in a test that loads the
@@ -40,10 +41,10 @@ variable deep#
 : cases-differ ( -- n deep ) 0 deep# !
   0  'case-texts execute @ array-size 0 ?do i case-differ loop deep# @ ;
 \ Too deep here: 11 terms on gforth, 13 on gforth-fast (its frames are larger), each in two
-\ cases (as itself and as the next); the other 339 or more cases are checked line by line.
+\ cases (as itself and as the next); the other 349 or more cases are checked line by line.
 T{ cases-differ 26 > -> 0 false }T
 T{ 0 box 'mvar-lines execute dup array-size swap check-lines differ @ -> 600 0 }T
 T{ 0 box 'pair-lines execute dup array-size swap check-lines differ @ -> 66 0 }T   \ eqv, equal, lt, quickLt
-T{ 0 box 'probe-lines execute dup array-size swap check-lines differ @ -> 261 0 }T
+T{ 0 box 'probe-lines execute dup array-size swap check-lines differ @ -> 351 0 }T
 T{ rest-u @ -> 0 }T
 bye

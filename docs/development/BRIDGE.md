@@ -87,19 +87,22 @@ Lean's depth; the others reach Lean's range.
 - **Differential test:** `make test-bridge-e2e`, or by hand
   `GFORTH=... python3 tests/bridge/run-bridge.py`. `bin/leanforth run` of
   `BridgeTest.report` on `tests/bridge/fixtures/bridge.seed` must print pinned Lean's lines,
-  `bridge.expected`. Run on 2026-12-19, it printed `8505 of 8505 lines equal`:
-  - 365 terms (200 constants of Init, hand-made edges and the review's 111 probe cases), each
-    through every function above;
+  `bridge.expected`. Run on 2026-12-19, it printed `8892 of 8892 lines equal`:
+  - 375 terms (200 constants of Init, hand-made edges, the review's 111 probe cases and the
+    re-check's 10), each through every function above;
   - 600 metavariable cases, 33 expressions and 9 levels in 8 contexts, with direct, delayed,
     nested, short and unresolvable assignments and the write-backs;
   - every pair of 66 terms through `eqv`, `equal`, `lt` and `quickLt`;
-  - the review's probe lines (174): 32 expressions with delayed assignments, redirects and
+  - the reviews' probe lines (351): 32 expressions with delayed assignments, redirects and
     origins in `lift_fn`, their sharing signature after `instantiateMVars`, 29 levels for each
     branch of `mk_max` and `mk_imax`, and 53 terms built at run time against a second build
-    of each (binder info, `KVMap` and data-value orders, bvars past 32 bits).
+    of each (binder info, `KVMap` and data-value orders, bvars past 32 bits); the re-check's
+    42 expressions and 6 levels (`nestExprs`, `nestLevels`): delayed chains three deep, a
+    delayed mvar nested in its own argument (the result scopes that `scope_cache` merges),
+    pending values with a let, mdata and a projection, lifts to 1048574.
 
   `python3 scripts/bridge_fixtures.py [LEAN]` remakes the fixtures from
-  `tests/bridge/fixtures/Bridge.lean` and `tests/bridge/make_cases.lean`, in about 50 s.
+  `tests/bridge/fixtures/Bridge.lean` and `tests/bridge/make_cases.lean`, in about 65 s.
 - **Unit tests:** `make test-bridge` runs these files on both engines:
   - `tests/bridge/data.fs`;
   - `terms.fs`: each extern's results, panics, arguments that are not scalars, stack effects

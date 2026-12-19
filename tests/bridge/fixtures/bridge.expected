@@ -7661,8 +7661,218 @@ eqv false false true true
 replace 17602952041747 (fun a:Lean.BinderInfo.default Int.{} (Int.{} #1)) ~
 find 35189505603657 (Nat.{} #1) none
 findExt none
-lt true false true false false true
+lt true false false true false true
 mvars 17605061113666 (fun a:Lean.BinderInfo.default Nat.{} (Nat.{} #1)) =
+case 365
+data 17610620092519 (fun x:Lean.BinderInfo.default T.{} (fun y:Lean.BinderInfo.default #1 ((#0 #1) #2)))
+body 2 52786273836179 ((#0 #1) #2) range 3
+inst 18703337666477 ((!x.0 !x.1) #0) ~
+inst1 36292664941053 ((!z #0) #1)
+instRev 18701709233451 ((!x.1 !x.0) #0)
+instRange 36295355673664 ((!x.1 #0) #1)
+instRevRange 18701709233451 ((!x.1 !x.0) #0)
+abs 35194901595834 ((#1 #0) #0) false
+absRange 18702352122920 ((#0 !x.1) #0)
+lift 87973689591570 ((#2 #3) #4) ~
+lift13 105561727140964 ((#0 #4) #5)
+lower 52786273836179 ((#0 #1) #2) ~ true true
+lower10 52786273836179 ((#0 #1) #2)
+loose [true, true, true, false]
+eqv false false true true
+replace 18712151758217 (fun x:Lean.BinderInfo.default T.{} (fun y:Lean.BinderInfo.default #1 ((!y #1) #2))) ~
+find none none
+findExt none
+lt true false true false false true
+mvars 17610620092519 (fun x:Lean.BinderInfo.default T.{} (fun y:Lean.BinderInfo.default #1 ((#0 #1) #2))) =
+case 366
+data 35197605809375 (let l false #0 #1 (fun x:Lean.BinderInfo.implicit #0 (#3.P.2)))
+body 0 35197605809375 (let l false #0 #1 (fun x:Lean.BinderInfo.implicit #0 (#3.P.2))) range 2
+inst 35197605809375 (let l false #0 #1 (fun x:Lean.BinderInfo.implicit #0 (#3.P.2))) =
+inst1 18706797741430 (let l false !z #0 (fun x:Lean.BinderInfo.implicit #0 (#2.P.2)))
+instRev 35197605809375 (let l false #0 #1 (fun x:Lean.BinderInfo.implicit #0 (#3.P.2)))
+instRange 35197605809375 (let l false #0 #1 (fun x:Lean.BinderInfo.implicit #0 (#3.P.2)))
+instRevRange 35197605809375 (let l false #0 #1 (fun x:Lean.BinderInfo.implicit #0 (#3.P.2)))
+abs 35197605809375 (let l false #0 #1 (fun x:Lean.BinderInfo.implicit #0 (#3.P.2))) true
+absRange 35197605809375 (let l false #0 #1 (fun x:Lean.BinderInfo.implicit #0 (#3.P.2)))
+lift 70383911498937 (let l false #2 #3 (fun x:Lean.BinderInfo.implicit #0 (#5.P.2))) ~
+lift13 87977809615573 (let l false #0 #4 (fun x:Lean.BinderInfo.implicit #0 (#6.P.2)))
+lower 35197605809375 (let l false #0 #1 (fun x:Lean.BinderInfo.implicit #0 (#3.P.2))) ~ true true
+lower10 35197605809375 (let l false #0 #1 (fun x:Lean.BinderInfo.implicit #0 (#3.P.2)))
+loose [true, true]
+eqv false false true true
+replace 36297357468687 (let l false !y #1 (fun x:Lean.BinderInfo.implicit !y (#3.P.2))) ~
+find none none
+findExt none
+lt true false true false false false
+mvars 35197605809375 (let l false #0 #1 (fun x:Lean.BinderInfo.implicit #0 (#3.P.2))) =
+case 367
+data 1231453036954273207 (md 1 (fun x:Lean.BinderInfo.default #0 (#1 #70000)))
+body 0 1231453036954273207 (md 1 (fun x:Lean.BinderInfo.default #0 (#1 #70000))) range 70000
+inst 1231453036954273207 (md 1 (fun x:Lean.BinderInfo.default #0 (#1 #70000))) =
+inst1 1231436545453832532 (md 1 (fun x:Lean.BinderInfo.default !z (!z #69999)))
+instRev 1231453036954273207 (md 1 (fun x:Lean.BinderInfo.default #0 (#1 #70000)))
+instRange 1231453036954273207 (md 1 (fun x:Lean.BinderInfo.default #0 (#1 #70000)))
+instRevRange 1231453036954273207 (md 1 (fun x:Lean.BinderInfo.default #0 (#1 #70000)))
+abs 1231453036954273207 (md 1 (fun x:Lean.BinderInfo.default #0 (#1 #70000))) true
+absRange 1231453036954273207 (md 1 (fun x:Lean.BinderInfo.default #0 (#1 #70000)))
+lift 1231488221784477870 (md 1 (fun x:Lean.BinderInfo.default #2 (#3 #70002))) ~
+lift13 1231505813691576489 (md 1 (fun x:Lean.BinderInfo.default #0 (#1 #70003)))
+lower 1231453036954273207 (md 1 (fun x:Lean.BinderInfo.default #0 (#1 #70000))) ~ true true
+lower10 1231453036954273207 (md 1 (fun x:Lean.BinderInfo.default #0 (#1 #70000)))
+loose [true, false]
+eqv false false true true
+replace 1231454135624381492 (md 1 (fun x:Lean.BinderInfo.default !y (#1 #70000))) ~
+find none none
+findExt none
+lt false true false true false false
+mvars 1231453036954273207 (md 1 (fun x:Lean.BinderInfo.default #0 (#1 #70000))) =
+case 368
+data 30795522359989 (pi x:Lean.BinderInfo.default (S (max ?u p)) (fun y:Lean.BinderInfo.default #0 #2))
+body 2 52779101057650 #2 range 3
+inst 17592537633786 #0 ~
+inst1 35186539576422 #1
+instRev 17592537633786 #0
+instRange 35186539576422 #1
+instRevRange 17592537633786 #0
+abs 17592537633786 #0 false
+absRange 17592537633786 #0
+lift 87963442684191 #4 ~
+lift13 105554053209401 #5
+lower 52779101057650 #2 ~ true true
+lower10 52779101057650 #2
+loose [false, false, true, false]
+eqv false false true true
+replace 31895085434414 (pi x:Lean.BinderInfo.default (S (max ?u p)) (fun y:Lean.BinderInfo.default !y #2)) ~
+find none none
+findExt none
+lt false true false true false true
+mvars 26397161569189 (pi x:Lean.BinderInfo.default (S (max (+ (+ 0)) p)) (fun y:Lean.BinderInfo.default #0 #2)) ~
+case 369
+data 1152956694328471908 (#65537 #65536)
+body 0 1152956694328471908 (#65537 #65536) range 65538
+inst 1152956694328471908 (#65537 #65536) =
+inst1 1152939103074945395 (#65536 #65535)
+instRev 1152956694328471908 (#65537 #65536)
+instRange 1152956694328471908 (#65537 #65536)
+instRevRange 1152956694328471908 (#65537 #65536)
+abs 1152956694328471908 (#65537 #65536) true
+absRange 1152956694328471908 (#65537 #65536)
+lift 1152991878426877386 (#65539 #65538) ~
+lift13 1153009474030155712 (#65540 #65539)
+lower 1152956694328471908 (#65537 #65536) ~ true true
+lower10 1152956694328471908 (#65537 #65536)
+loose [false, false]
+eqv false false true true
+replace 1152956694328471908 (#65537 #65536) =
+find none none
+findExt none
+lt true false true false false false
+mvars 1152956694328471908 (#65537 #65536) =
+case 370
+data 1231470625873779411 (fun x:Lean.BinderInfo.instImplicit #65536 (let l true #0 #70001 #2))
+body 1 1231488212057566970 (let l true #0 #70001 #2) range 70002
+inst 1231471721890866251 (let l true !x.0 #70000 #1) ~
+inst1 1231471723049255798 (let l true !z #70000 #1)
+instRev 1231471721890866251 (let l true !x.0 #70000 #1)
+instRange 1231488212057566970 (let l true #0 #70001 #2)
+instRevRange 1231471721890866251 (let l true !x.0 #70000 #1)
+abs 1231470623285303842 (let l true #0 #70000 #1) false
+absRange 1231471721890866251 (let l true !x.0 #70000 #1)
+lift 1231523397366892205 (let l true #2 #70003 #4) ~
+lift13 1231540990376418572 (let l true #0 #70004 #5)
+lower 1231488212057566970 (let l true #0 #70001 #2) ~ true true
+lower10 1231488212057566970 (let l true #0 #70001 #2)
+loose [true, true, false]
+eqv false false true true
+replace 1231471725945443890 (fun x:Lean.BinderInfo.instImplicit #65536 (let l true !y #70001 #2)) ~
+find none none
+findExt none
+lt true false true false false false
+mvars 1231470625873779411 (fun x:Lean.BinderInfo.instImplicit #65536 (let l true #0 #70001 #2)) =
+case 371
+data 35193492288766 ((#0 #1).Q.4294967296)
+body 0 35193492288766 ((#0 #1).Q.4294967296) range 2
+inst 35193492288766 ((#0 #1).Q.4294967296) =
+inst1 18701965490592 ((!z #0).Q.4294967296)
+instRev 35193492288766 ((#0 #1).Q.4294967296)
+instRange 35193492288766 ((#0 #1).Q.4294967296)
+instRevRange 35193492288766 ((#0 #1).Q.4294967296)
+abs 35193492288766 ((#0 #1).Q.4294967296) true
+absRange 35193492288766 ((#0 #1).Q.4294967296)
+lift 70379528602783 ((#2 #3).Q.4294967296) ~
+lift13 87969790658474 ((#0 #4).Q.4294967296)
+lower 35193492288766 ((#0 #1).Q.4294967296) ~ true true
+lower10 35193492288766 ((#0 #1).Q.4294967296)
+loose [true, true]
+eqv false false true true
+replace 36293446541992 ((!y #1).Q.4294967296) ~
+find none none
+findExt none
+lt false true false true false false
+mvars 35193492288766 ((#0 #1).Q.4294967296) =
+case 372
+data 13198158429934 A.b.{(imax ?w 0),(max (+ 0) q)}
+body 0 13198158429934 A.b.{(imax ?w 0),(max (+ 0) q)} range 0
+inst 13198158429934 A.b.{(imax ?w 0),(max (+ 0) q)} =
+inst1 13198158429934 A.b.{(imax ?w 0),(max (+ 0) q)}
+instRev 13198158429934 A.b.{(imax ?w 0),(max (+ 0) q)}
+instRange 13198158429934 A.b.{(imax ?w 0),(max (+ 0) q)}
+instRevRange 13198158429934 A.b.{(imax ?w 0),(max (+ 0) q)}
+abs 13198158429934 A.b.{(imax ?w 0),(max (+ 0) q)} true
+absRange 13198158429934 A.b.{(imax ?w 0),(max (+ 0) q)}
+lift 13198158429934 A.b.{(imax ?w 0),(max (+ 0) q)} =
+lift13 13198158429934 A.b.{(imax ?w 0),(max (+ 0) q)}
+lower 13198158429934 A.b.{(imax ?w 0),(max (+ 0) q)} = true true
+lower10 13198158429934 A.b.{(imax ?w 0),(max (+ 0) q)}
+loose [false, false]
+eqv false false true true
+replace 13198158429934 A.b.{(imax ?w 0),(max (+ 0) q)} =
+find none none
+findExt 13198158429934 A.b.{(imax ?w 0),(max (+ 0) q)}
+lt true false true false false false
+mvars 8798070711959 A.b.{0,(max (+ 0) q)} ~
+case 373
+data 17604707116108 ((fun x:Lean.BinderInfo.default #0 #0) 3)
+body 0 17604707116108 ((fun x:Lean.BinderInfo.default #0 #0) 3) range 1
+inst 17604707116108 ((fun x:Lean.BinderInfo.default #0 #0) 3) =
+inst1 1108435750152 ((fun x:Lean.BinderInfo.default !z #0) 3)
+instRev 17604707116108 ((fun x:Lean.BinderInfo.default #0 #0) 3)
+instRange 17604707116108 ((fun x:Lean.BinderInfo.default #0 #0) 3)
+instRevRange 17604707116108 ((fun x:Lean.BinderInfo.default #0 #0) 3)
+abs 17604707116108 ((fun x:Lean.BinderInfo.default #0 #0) 3) true
+absRange 17604707116108 ((fun x:Lean.BinderInfo.default #0 #0) 3)
+lift 52785965926220 ((fun x:Lean.BinderInfo.default #2 #0) 3) ~
+lift13 17604707116108 ((fun x:Lean.BinderInfo.default #0 #0) 3)
+lower 17604707116108 ((fun x:Lean.BinderInfo.default #0 #0) 3) ~ true true
+lower10 17604707116108 ((fun x:Lean.BinderInfo.default #0 #0) 3)
+loose [true, false]
+eqv false false true true
+replace 1108199875922 ((fun x:Lean.BinderInfo.default !y !y) 3) ~
+find none none
+findExt none
+lt true false true false false false
+mvars 17604707116108 ((fun x:Lean.BinderInfo.default #0 #0) 3) =
+case 374
+data 17611639665593 (fun x:Lean.BinderInfo.strictImplicit #0 (fun y:Lean.BinderInfo.default #1 (md 2 (#2 #0))))
+body 2 52787831572874 (md 2 (#2 #0)) range 3
+inst 18702510065183 (md 2 (#0 !x.0)) ~
+inst1 36293628366060 (md 2 (#1 !z))
+instRev 18702212761804 (md 2 (#0 !x.1))
+instRange 36296307452507 (md 2 (#1 !x.1))
+instRevRange 18702212761804 (md 2 (#0 !x.1))
+abs 35195927955466 (md 2 (#0 #1)) false
+absRange 17604839929392 (md 2 (#0 #0))
+lift 87973780233259 (md 2 (#4 #2)) ~
+lift13 105563647821025 (md 2 (#5 #0))
+lower 52787831572874 (md 2 (#2 #0)) ~ true true
+lower10 52787831572874 (md 2 (#2 #0))
+loose [true, false, true, false]
+eqv false false true true
+replace 18711585702776 (fun x:Lean.BinderInfo.strictImplicit !y (fun y:Lean.BinderInfo.default #1 (md 2 (#2 !y)))) ~
+find none none
+findExt none
+lt true false true false false false
+mvars 17611639665593 (fun x:Lean.BinderInfo.strictImplicit #0 (fun y:Lean.BinderInfo.default #1 (md 2 (#2 #0)))) =
 mvars 0 0 2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c)) ~
 wrote a=2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c))
 mvars 0 1 2205358094883 (g.{} ?c) ~
@@ -8456,6 +8666,96 @@ pl 25 (imax w (imax u v)) false
 pl 26 (max u (imax u (+ v))) false 
 pl 27 u false 
 pl 28 (imax u (imax v u)) false 
+pr 0 49974055328 <193 chars> ~ 3=1,5=1,7=1,18=16
+pw 0 
+pr 1 58026739411 <235 chars> ~ 3=1,5=1,7=1,9=1
+pw 1 
+pr 2 39702471690 (fun w:Lean.BinderInfo.default T.{} (fun v:Lean.BinderInfo.default T.{} (fun u:Lean.BinderInfo.default T.{} ((K.{} ((G.{} ((F.{} C.{}) #2)) #1)) #0)))) ~ 3=1,5=1
+pw 2 
+pr 3 41642341359 (fun a:Lean.BinderInfo.default T.{} (fun v:Lean.BinderInfo.default T.{} (fun u:Lean.BinderInfo.default T.{} ((K.{} ((G.{} ((F.{} #2) X.{})) #1)) #0)))) ~ 3=1,5=1
+pw 3 
+pr 4 2204762477466 (fun a:Lean.BinderInfo.default T.{} ?qA) = -
+pw 4 
+pr 5 48158725272 <355 chars> ~ 3=1,5=1,7=1,9=1,24=1,26=1,28=1,31=12,34=15,37=18,41=22
+pw 5 
+pr 6 50882116704 <193 chars> ~ 4=1,6=1,8=1
+pw 6 
+pr 7 51408825366 <192 chars> ~ 4=1,6=1,8=1
+pw 7 
+pr 8 38390291556 <172 chars> ~ 3=1,5=1,7=1
+pw 8 
+pr 9 22860395155 (fun a:Lean.BinderInfo.default T.{} ((((D.{} #0) #0) #0) #0)) ~ -
+pw 9 
+pr 10 46858401799 <204 chars> ~ 3=1,5=1,15=7,21=16,24=9
+pw 10 
+pr 11 46858401799 <203 chars> ~ 3=1,5=1,15=7,21=16,24=9
+pw 11 
+pr 12 22006358795 (fun a:Lean.BinderInfo.default T.{} (fun w:Lean.BinderInfo.default T.{} ((T2.{} (F.{} #1)) H0.{}))) ~ 3=1
+pw 12 qf=1116296158509 (fun w:Lean.BinderInfo.default T.{} ((T2.{} !x) H0.{})) qg=13534618070 (fun t:Lean.BinderInfo.default T.{} ((T2.{} #0) H0.{}))
+pr 13 2208781823039 (fun a:Lean.BinderInfo.default T.{} (?qU #0)) = -
+pw 13 
+pr 14 2212580920450 (fun a:Lean.BinderInfo.default T.{} (?qV (F.{} #0))) = -
+pw 14 
+pr 15 56357183406 <359 chars> ~ 6=1,8=1,10=1,21=19,26=5
+pw 15 
+pr 16 13194678984625 (S (max (+ ?qw) p)) ~ -
+pw 16 qu=(max (+ ?qw) p)
+pr 17 3944470172 (S 0) ~ -
+pw 17 
+pr 18 13196197570310 K.{(max (+ ?qw) p),(+ ?qw),(+ ?qw)} ~ -
+pw 18 qu=(max (+ ?qw) p)
+pr 19 13218339810833 (fun a:Lean.BinderInfo.default T.{} (fun w:Lean.BinderInfo.default T.{} (pi t:Lean.BinderInfo.default (S (max (+ ?qw) p)) ((#2 #0) #1)))) ~ 3=1
+pw 19 qs=14311702597658 (fun w:Lean.BinderInfo.default T.{} (pi t:Lean.BinderInfo.default (S (max (+ ?qw) p)) ((!x #0) #1))) qu=(max (+ ?qw) p)
+pr 20 4403450346056 (C.{(+ ?qw)} A.{}) ~ -
+pw 20 qk=4403450346056 (C.{(+ ?qw)} A.{})
+pr 21 64215125708 <272 chars> ~ 3=1,5=1,7=1,9=1,11=1,23=20
+pw 21 
+pr 22 85898862584 <333 chars> ~ 3=1,5=1,7=1,18=1,20=1,22=1,25=10,28=13,31=16,38=35
+pw 22 
+pr 23 51422733734 <193 chars> ~ 3=1,5=1,7=1
+pw 23 
+pr 24 51062777687 <215 chars> ~ 3=1,8=1,10=1,12=1,21=5
+pw 24 
+pr 25 47400565618 <207 chars> ~ 4=1,6=1,8=1
+pw 25 
+pr 26 2208685479584 ((md 1 ?qA) X.{}) = -
+pw 26 
+pr 27 52282592515 <197 chars> ~ 5=1,7=1,9=1
+pw 27 
+pr 28 1231470657551777470 (fun w:Lean.BinderInfo.default T.{} (fun v:Lean.BinderInfo.default T.{} (fun u:Lean.BinderInfo.default T.{} ((K.{} ((G.{} ((F.{} #70003) #2)) #1)) #0)))) ~ 3=1,5=1
+pw 28 
+pr 29 18446656159534041017 <192 chars> ~ 3=1,5=1,7=1
+pw 29 
+pr 30 18446638566164436808 <192 chars> ~ 3=1,5=1,7=1
+pw 30 
+pr 31 15686676144 (fun a:Lean.BinderInfo.default T.{} ((N.{} #0) B.{})) ~ -
+pw 31 
+pr 32 12371869994 (fun a:Lean.BinderInfo.default T.{} (Z.{} #0)) ~ -
+pw 32 
+pr 33 49974055328 <193 chars> ~ 3=1,5=1,7=1,18=16
+pw 33 
+pr 34 25933845109 (fun a:Lean.BinderInfo.default T.{} (fun w:Lean.BinderInfo.default T.{} (fun v:Lean.BinderInfo.default T.{} (((F.{} #2) #1) #0)))) ~ 3=1,5=1
+pw 34 
+pr 35 32632373841 (fun a:Lean.BinderInfo.default T.{} (fun w:Lean.BinderInfo.default T.{} (fun v:Lean.BinderInfo.default T.{} ((((F.{} #2) #1) #0) #1)))) ~ 3=1,5=1
+pw 35 
+pr 36 4400059188679 (S (max ?qw ?qw)) = -
+pw 36 
+pr 37 4398603553477 (S (+ (+ ?qw))) ~ -
+pw 37 
+pr 38 13197273402065 C.{(max (max (+ ?qw) p) (+ 0))} ~ -
+pw 38 qu=(max (+ ?qw) p)
+pr 39 13219635108908 (pi a:Lean.BinderInfo.implicit (S (max (+ ?qw) p)) (fun w:Lean.BinderInfo.default T.{} (pi t:Lean.BinderInfo.default (S (max (+ ?qw) p)) ((#2 #0) #1)))) ~ 5=1
+pw 39 qs=14311702597658 (fun w:Lean.BinderInfo.default T.{} (pi t:Lean.BinderInfo.default (S (max (+ ?qw) p)) ((!x #0) #1))) qu=(max (+ ?qw) p)
+pr 40 97442280491 <382 chars> ~ 3=1,5=1,7=1,9=1,20=1,22=1,24=1,27=12,30=15,33=18,36=18,44=41
+pw 40 
+pr 41 3944470172 (S 0) ~ -
+pw 41 qy=0
+pv 0 0 false 
+pv 1 (+ ?qw) false 
+pv 2 0 false 
+pv 3 (+ (+ 0)) false 
+pv 4 (max p (max p ?qw)) true 
+pv 5 0 false qy=0
 ps 0 1117684837236 ((P.{} ((F.{} !w) Nat.{})) ((F.{} !w) Nat.{})) 8=3
 ps 1 35204192132980 ((P.{} ((F.{} #1) Nat.{})) ((F.{} #1) Nat.{})) 8=3
 ps 2 1117269064564 ((P.{} ((F.{} !y) Int.{})) ((F.{} !y) Int.{})) 8=3

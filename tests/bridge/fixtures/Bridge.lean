@@ -398,17 +398,72 @@ def ctxP : MetavarContext := Id.run do
   m := setL m "l7" (.succ .zero)
   m := setL m "l8" (.succ (.succ .zero))
   m := setL m "l9" (.param `u)
+  -- the re-check's probe (docs/development/forth-reviews/2026-12-19-translation-bridge-recheck.md,
+  -- finding M1; names q...): three deep, qA -> qB -> qC, each lifting an argument with a loose
+  -- bvar under a binder; a delayed mvar applied to an argument that holds itself is the case
+  -- whose inner scope's results hold only in that scope (scope_cache's merge of result scopes)
+  m := delay m "qA" ["x"] "qa"
+  m := setE m "qa" (lam1 "w" (ap (mv "qB") [ap (cn "F") [fv "x", .bvar 0]]))
+  m := delay m "qB" ["y"] "qb"
+  m := setE m "qb" (lam1 "v" (ap (mv "qC") [ap (cn "G") [fv "y", .bvar 0]]))
+  m := delay m "qC" ["z"] "qc"
+  m := setE m "qc" (lam1 "u" (ap (cn "K") [fv "z", .bvar 0]))
+  m := delay m "qD" ["x", "y", "z"] "qd"
+  m := setE m "qd" (lam1 "w" (ap (cn "D") [fv "x", fv "y", fv "z", .bvar 0]))
+  -- let, mdata and proj inside the pending value (both nondep values)
+  m := delay m "qE" ["x"] "qe"
+  m := setE m "qe" (lam1 "w" (.letE `l (fv "x") (ap (cn "G") [fv "x", .bvar 0])
+    (.mdata kvm (.proj `P 1 (ap (.bvar 0) [fv "x", .bvar 1]))) false))
+  m := delay m "qE1" ["x"] "qe1"
+  m := setE m "qe1" (lam1 "w" (.letE `l (fv "x") (ap (cn "G") [fv "x", .bvar 0])
+    (.mdata kvm (.proj `P 1 (ap (.bvar 0) [fv "x", .bvar 1]))) true))
+  -- a pending value with an assigned mvar applied (beta) and an assigned leaf
+  m := delay m "qF" ["x"] "qf"
+  m := setE m "qf" (lam1 "w" (ap (mv "qg") [fv "x"]))
+  m := setE m "qg" (lam1 "t" (ap (cn "T2") [.bvar 0, mv "qh"]))
+  m := setE m "qh" (cn "H0")
+  -- unresolvable: pending unassigned, or its value holds an unassigned mvar
+  m := delay m "qU" ["x"] "qnone"
+  m := delay m "qV" ["x"] "qv"
+  m := setE m "qv" (lam1 "w" (ap (mv "qfree") [fv "x"]))
+  -- sorts with level mvars inside a pending value
+  m := delay m "qS" ["x"] "qs"
+  m := setE m "qs" (lam1 "w" (.forallE `t (.sort (lm "qu")) (ap (fv "x") [.bvar 0, .bvar 1]) .default))
+  m := setE m "qlam" (lam1 "t" (ap (cn "L") [.bvar 0]))
+  m := setE m "qk" (ap (.const `C [lm "qv"]) [cn "A"])
+  -- the pending value is not a lambda (extra arguments by mk_rev_app); no fvars
+  m := delay m "qN" ["x"] "qn"
+  m := setE m "qn" (ap (cn "N") [fv "x"])
+  m := delay m "qZ" [] "qz0"
+  m := setE m "qz0" (lam1 "t" (ap (cn "Z") [.bvar 0]))
+  -- a regular mvar assigned to a delayed one
+  m := setE m "qm" (mv "qA")
+  -- the inner pending value uses the outer fvar; and an inner fvar of the outer's name
+  m := delay m "qA2" ["x"] "qa2"
+  m := setE m "qa2" (lam1 "w" (ap (mv "qB2") [.bvar 0]))
+  m := delay m "qB2" ["y"] "qb2"
+  m := setE m "qb2" (lam1 "v" (ap (fv "x") [fv "y", .bvar 0]))
+  m := delay m "qA3" ["x"] "qa3"
+  m := setE m "qa3" (lam1 "w" (ap (mv "qB3") [ap (fv "x") [.bvar 0]]))
+  m := delay m "qB3" ["x"] "qb3"
+  m := setE m "qb3" (lam1 "v" (ap (fv "x") [.bvar 0, .bvar 1]))
+  m := setL m "qu" (.max (lm "qv") (.param `p))
+  m := setL m "qv" (.succ (lm "qw"))
+  m := setL m "qz" .zero
+  m := setL m "qy" (.imax (lm "qw") (lm "qz"))
   return m
 
 def pnames : List String :=
   ["pA", "pB", "pC", "pD", "pE", "p0", "pd", "pX", "c1", "c2", "c3", "pL", "pN", "pY", "e1", "pF",
-   "pG", "pH", "pM", "pM2", "pM3", "pM4", "pM5", "pM6"]
+   "pG", "pH", "pM", "pM2", "pM3", "pM4", "pM5", "pM6",
+   "qa", "qb", "qc", "qd", "qe", "qe1", "qf", "qg", "qh", "qv", "qs", "qlam", "qk", "qn", "qz0",
+   "qm", "qa2", "qb2", "qa3", "qb3"]
 
 unsafe def wroteP (m0 m1 : MetavarContext) : String :=
   let es := pnames.filterMap fun s =>
     let b := m1.eAssignment.find? (mi s)
     if changed (m0.eAssignment.find? (mi s)) b then some s!"{s}={opt b}" else none
-  let ls := ["l1", "l2", "l3", "l4"].filterMap fun s =>
+  let ls := ["l1", "l2", "l3", "l4", "qu", "qv", "qw", "qz", "qy"].filterMap fun s =>
     let b := m1.lAssignment.find? (li s)
     if changed (m0.lAssignment.find? (li s)) b then some s!"{s}={(b.map lvl).getD "none"}" else none
   " ".intercalate (es ++ ls)
@@ -456,6 +511,46 @@ def liftExprs (n : Nat) : List Expr :=
     lam1 "z" (ap (mv "dF") [a]), lam1 "z" (ap (mv "dG") [a]), ap (mv "dM5") [cn "A"],
     lam1 "z" (ap (mv "dM6") [lam1 "q" (ap (cn "F") [.bvar (n + 1), ap (cn "G") [.bvar (n + 1), .bvar 0]])]),
     lam1 "z" (ap (mv "dM6") [lam1 "q" (ap (cn "F") [.bvar (n + 1), ap (cn "G") [.bvar (n + 1), .bvar 0]]), z]) ]
+
+/-- The re-check's probe in ctxP's q... mvars (finding M1): delayed chains three deep with
+lifted arguments under one to three binders, extra arguments and none, pending values with a
+let, mdata and a projection, delayed applications in a let, mdata and a projection, a beta
+inside a pending value, unresolvable ones, the same argument twice, and a delayed mvar nested
+in its own argument (lines 22 and 40). -/
+def nestExprs (n : Nat) : List Expr :=
+  let z := Expr.bvar n
+  let z1 := Expr.bvar (n + 1)
+  let z2 := Expr.bvar (n + 2)
+  let fz := ap (cn "F") [z]
+  let kv := KVMap.empty.insert `k (.ofNat 1)
+  let sa := ap (mv "qA") [ap (cn "F") [z]]
+  [ lam1 "a" (ap (mv "qA") [fz]), lam1 "a" (lam1 "b" (ap (mv "qA") [ap (cn "P") [z1, z]])),
+    ap (mv "qA") [cn "C"], lam1 "a" (ap (mv "qA") [z, cn "X"]), lam1 "a" (mv "qA"),
+    lam1 "a" (.letE `l (cn "T") (ap (mv "qA") [z]) (ap (mv "qA") [z]) false),
+    lam1 "a" (.mdata kv (ap (mv "qA") [z])), lam1 "a" (.proj `P 0 (ap (mv "qA") [z])),
+    lam1 "a" (lam1 "b" (lam1 "c" (ap (mv "qD") [z2, z1, z]))), lam1 "a" (ap (mv "qD") [z, z, z, z]),
+    lam1 "a" (lam1 "b" (ap (mv "qE") [ap (cn "F") [z1, z]])),
+    lam1 "a" (lam1 "b" (ap (mv "qE1") [ap (cn "F") [z1, z]])),
+    lam1 "a" (ap (mv "qF") [fz]), lam1 "a" (ap (mv "qU") [z]), lam1 "a" (ap (mv "qV") [fz]),
+    lam1 "a" (ap (cn "P") [sa, sa]), .sort (lm "qu"), .sort (.imax (lm "qv") (lm "qz")),
+    .const `K [lm "qu", .succ (lm "qw"), .max (lm "qz") (lm "qv")], lam1 "a" (ap (mv "qS") [z]),
+    mv "qk", lam1 "a" (lam1 "b" (lam1 "c" (ap (mv "qA") [ap (cn "F") [z2, z]]))),
+    lam1 "a" (ap (mv "qA") [ap (mv "qA") [z]]), lam1 "a" (ap (mv "qA") [ap (mv "qlam") [z]]),
+    lam1 "a" (.letE `l (cn "T") (ap (cn "F") [z]) (ap (mv "qA") [z]) false),
+    lam1 "a" (.letE `l (ap (mv "qA") [z]) (cn "C") z true), ap (.mdata kv (mv "qA")) [cn "X"],
+    lam1 "a" (ap (.proj `P 0 (ap (mv "qA") [z])) [z]), ap (mv "qA") [.bvar 70000],
+    lam1 "a" (ap (mv "qA") [.bvar 1048571]), lam1 "a" (ap (mv "qA") [.bvar 1048570]),
+    lam1 "a" (ap (mv "qN") [z, cn "B"]), lam1 "a" (ap (mv "qZ") [z]), lam1 "a" (ap (mv "qm") [fz]),
+    lam1 "a" (ap (mv "qA2") [fz]), lam1 "a" (ap (mv "qA3") [fz]), .sort (.max (lm "qw") (lm "qw")),
+    .sort (.succ (.max (lm "qz") (lm "qv"))), .const `C [.imax (lm "qu") (.succ (lm "qz"))],
+    .forallE `a (.sort (lm "qu")) (ap (mv "qS") [z]) .implicit,
+    lam1 "a" (lam1 "b" (ap (mv "qA") [ap (mv "qA") [ap (cn "F") [z1, z]]])), .sort (lm "qy") ]
+
+/-- The re-check's levels in ctxP's q... level mvars. -/
+def nestLevels (n : Nat) : List Level :=
+  let p := Level.param (if n == 0 then `p else `p2)
+  [ .max (lm "qz") (lm "qz"), .imax (lm "qz") (lm "qv"), .imax p (lm "qz"),
+    .max (.succ (lm "qz")) (.succ (.succ .zero)), .max p (.max p (lm "qw")), lm "qy" ]
 
 def probeLevels : List Level :=
   let u : Level := .param `u
@@ -549,7 +644,8 @@ def pairTerms (n : Nat) : List Expr :=
 @[noinline] def pairTermsB (n : Nat) : List Expr := pairTerms n
 
 /-- The probe's lines: `pm`/`pw` (instantiateMVars in ctxP: result, the input itself, its
-sharing; the assignments written back), `pl` (levels), `ps` (sharing after the other
+sharing; the assignments written back), `pl` (levels), `pr`/`pv` (the re-check's
+expressions and levels, as `pm`/`pl`), `ps` (sharing after the other
 functions), `pc` (the input itself or a copy, the 32-bit cuts), `ph` (hasLooseBVar) and `pp`. -/
 unsafe def probeLines (n : Nat) : Array String := Id.run do
   let mut out : Array String := #[]
@@ -565,6 +661,13 @@ unsafe def probeLines (n : Nat) : Array String := Id.run do
   for l in probeLevels, i in [0:100] do
     let (m', r) := instantiateLevelMVarsImp m l
     out := out.push s!"pl {i} {lvl r} {ptrEq r l} {wroteP m m'}"
+  for e in nestExprs n, i in [0:100] do
+    let (m', r) := instantiateExprMVarsImp m e
+    out := out.push s!"pr {i} {sig r} {same r e} {shareSig r}"
+    out := out.push s!"pw {i} {wroteP m m'}"
+  for l in nestLevels n, i in [0:100] do
+    let (m', r) := instantiateLevelMVarsImp m l
+    out := out.push s!"pv {i} {lvl r} {ptrEq r l} {wroteP m m'}"
   let z := Expr.bvar n
   let sx := ap (cn "F") [z, cn "Nat"]
   let pe := ap (cn "P") [sx, sx]
