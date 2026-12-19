@@ -8,7 +8,7 @@
 \ cells-each pairs-each cell-at@ pair-at record-at first-nonzero ascii-upper?
 \ first-or-second one-of2? one-of3? cell-tally cell-spend? epoch+ d+! d-floor
 \ timed /steady steady steady-raise cell-with finally bytes, cell-counted, cell-count
-\ cell-counted= cell-counted! cell-counted+!
+\ counted{ counted+ }counted cell-counted= cell-counted! cell-counted+!
 \ cell-counted-left cell-counted+?. Requires portability.fs, outcome.fs
 \ (any?, 2dup-under) and module.fs; helpers are private in lf-lib-private
 \ (ADR 0010).
@@ -202,6 +202,14 @@ lf-lib set-current
 : bytes, ( c-addr u -- ) here swap dup allot move ;
 : cell-counted, ( c-addr u -- ) dup , bytes, align ;
 : cell-count ( addr -- addr' n ) dup cell+ swap @ ;
+\ A cell-counted text laid down from pieces, for a text longer than one S" (a message,
+\ a list of flags): counted{ starts an empty one at HERE, counted+ appends a piece and
+\ counts it, }counted aligns HERE after it; the address is the text's, as for
+\ cell-count. Example: counted{ s" ab" counted+ s" cd" counted+ }counted cell-count
+\ gives the text abcd.
+: counted{ ( -- addr ) here 0 , ;
+: counted+ ( addr c-addr u -- addr ) 2dup bytes, nip over +! ;
+: }counted ( addr -- addr ) align ;
 \ Whether two cell-counted texts hold the same bytes (one COMPARE, no
 \ memory; the IL emitter's test of a self call, src/il/emit.fs).
 : cell-counted= ( text1 text2 -- flag ) >r cell-count r> cell-count compare 0= ;

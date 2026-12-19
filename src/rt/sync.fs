@@ -69,11 +69,11 @@ synonym io-condvar-notify-all io-condvar-notify-one ( c -- box0 )
 \ ---- promises
 lf-rt-private set-current
 \ lean_promise_new's internal panic, its message in pieces (object.cpp 1306-1311).
-: no-manager ( -- ) s" INTERNAL PANIC: `IO.Promise.new` called before" err-type
-  s"  the task manager is running; this typically happens when called" err-type
-  s"  (directly or transitively, e.g. via `IO.CancelToken.new`)" err-type
-  s"  from an `initialize` block." err-type
-  s\"  Construct lazily on first use instead.\n" err-type rt-internal-panic throw ;
+counted{ s" `IO.Promise.new` called before the task manager is running; this" counted+
+  s"  typically happens when called (directly or transitively, e.g. via" counted+
+  s"  `IO.CancelToken.new`) from an `initialize` block. Construct lazily on" counted+
+  s"  first use instead." counted+ }counted constant no-manager-text
+: no-manager ( -- ) no-manager-text cell-count internal-panic ;
 \ Lean's panic (printed even with messages off) and its endless sleep, which one thread
 \ never wakes from: an internal panic, unless exit-on-panic ends the run first.
 : dropped ( -- ) s" PANIC: Promise.result!: promise has been dropped" err-type

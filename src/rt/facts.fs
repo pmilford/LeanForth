@@ -51,27 +51,29 @@ synonym internal-get-default-max-memory internal-get-default-max-heartbeat ( uni
 
 \ ---- the toolchain's flags, texts too long for one line, built from pieces
 lf-rt-private set-current
-\ A cell-counted text at HERE, empty; a piece appended to it.
-: text{ ( -- addr ) here 0 , ;
-: +t ( addr c-addr u -- addr ) dup >r bytes, r> over +! ;
-: }text ( addr -- addr ) align ;
-text{ s"  -fstack-clash-protection -ffp-contract=off -fdata-sections" +t
-  s"  -ffunction-sections -fPIC -fvisibility=hidden" +t }text constant leanc-extra
-text{ s" --sysroot ROOT -nostdinc -isystem ROOT/include/clang" +t }text
+\ Each a cell-counted text built from pieces (bounds.fs's counted{ counted+ }counted).
+counted{ s"  -fstack-clash-protection -ffp-contract=off -fdata-sections" counted+
+  s"  -ffunction-sections -fPIC -fvisibility=hidden" counted+ }counted
+  constant leanc-extra
+counted{ s" --sysroot ROOT -nostdinc -isystem ROOT/include/clang" counted+ }counted
   constant leanc-internal
-text{ s" --sysroot ROOT -L ROOT/lib -L ROOT/lib/glibc -lc -lc_nonshared" +t
-  s"  -Wl,--as-needed -l:ld.so -Wl,--no-as-needed -lpthread_nonshared -Wl,--as-needed" +t
-  s"  -Wl,-Bstatic -lgmp -lunwind -luv -lssl -lcrypto -Wl,-Bdynamic -Wl,--no-as-needed" +t
-  s"  -fuse-ld=lld" +t }text constant linker-internal
+counted{ s" --sysroot ROOT -L ROOT/lib -L ROOT/lib/glibc -lc -lc_nonshared" counted+
+  s"  -Wl,--as-needed -l:ld.so -Wl,--no-as-needed" counted+
+  s"  -lpthread_nonshared -Wl,--as-needed" counted+
+  s"  -Wl,-Bstatic -lgmp -lunwind -luv -lssl -lcrypto" counted+
+  s"  -Wl,-Bdynamic -Wl,--no-as-needed" counted+
+  s"  -fuse-ld=lld" counted+ }counted constant linker-internal
 \ The system libraries both links end with.
 : +system ( addr -- addr )
-  s"  -Wl,--as-needed -lgmp -luv -lssl -lcrypto -lpthread -ldl -lrt -Wl,--no-as-needed" +t
-  s"  -Wl,--gc-sections -lm -ldl -pthread" +t ;
-text{ s"   -Wl,--start-group -lleancpp -lLean -Wl,--end-group -lStd -Wl,--start-group" +t
-  s"  -lInit -lleanrt -Wl,--end-group -Wl,-Bstatic -lc++ -lc++abi -Wl,-Bdynamic -lLake" +t
-  s"  -lLeanExport" +t +system }text constant linker-static
-text{ s"   -Wl,-Bstatic -lc++ -lc++abi -Wl,-Bdynamic -Wl,--as-needed -lLake_shared" +t
-  s"  -Wl,--no-as-needed -Wl,-Bsymbolic" +t +system }text constant linker-shared
+  s"  -Wl,--as-needed -lgmp -luv -lssl -lcrypto -lpthread -ldl -lrt" counted+
+  s"  -Wl,--no-as-needed" counted+ s"  -Wl,--gc-sections -lm -ldl -pthread" counted+ ;
+counted{ s"   -Wl,--start-group -lleancpp -lLean -Wl,--end-group -lStd" counted+
+  s"  -Wl,--start-group -lInit -lleanrt -Wl,--end-group" counted+
+  s"  -Wl,-Bstatic -lc++ -lc++abi -Wl,-Bdynamic -lLake" counted+
+  s"  -lLeanExport" counted+ +system }counted constant linker-static
+counted{ s"   -Wl,-Bstatic -lc++ -lc++abi -Wl,-Bdynamic -Wl,--as-needed" counted+
+  s"  -lLake_shared -Wl,--no-as-needed -Wl,-Bsymbolic" counted+ +system }counted
+  constant linker-shared
 : text-string ( addr -- s ) cell-count mk-string ;
 lf-rt set-current
 : get-leanc-extra-flags ( unit -- s ) drop leanc-extra text-string ;

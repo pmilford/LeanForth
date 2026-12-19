@@ -13,9 +13,9 @@ quick = true
 
 [[fault]]
 id = "p3a-text-piece-uncounted"
-file = "src/rt/facts.fs"
-old = ''': +t ( addr c-addr u -- addr ) dup >r bytes, r> over +! ;'''
-new = ''': +t ( addr c-addr u -- addr ) dup >r bytes, r> drop ;'''
+file = "src/lib/bounds.fs"
+old = ''': counted+ ( addr c-addr u -- addr ) 2dup bytes, nip over +! ;'''
+new = ''': counted+ ( addr c-addr u -- addr ) 2dup bytes, 2drop ;'''
 test = "$GFORTH tests/rt/facts.fs"
 reason = "P3a: a text built of pieces keeps the length of none of them: every flag text is empty"
 quick = true

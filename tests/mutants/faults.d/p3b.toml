@@ -210,3 +210,21 @@ new = '''  read-line need s" lfseed" compare ?bad need 2drop'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "P3b: a seed of format 1, whose closed terms are unmarked, loads (every closed term then initialised)"
 quick = true
+
+[[fault]]
+id = "p3b-counted-piece-uncounted"
+file = "src/lib/bounds.fs"
+old = ''': counted+ ( addr c-addr u -- addr ) 2dup bytes, nip over +! ;'''
+new = ''': counted+ ( addr c-addr u -- addr ) 2dup bytes, nip drop ;'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "P3b (review tr-p3a R1): a piece is laid down but not counted, so the text reads shorter"
+quick = true
+
+[[fault]]
+id = "p3b-counted-unaligned"
+file = "src/lib/bounds.fs"
+old = ''': }counted ( addr -- addr ) align ;'''
+new = ''': }counted ( addr -- addr ) ;'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "P3b (review tr-p3a R1): HERE is left unaligned after a built text, so the next , is misaligned"
+quick = true

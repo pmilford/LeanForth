@@ -263,6 +263,13 @@ T{ 1 cells most-fits? 8 cells most-fits? 3 most-fits? -> true true true true tru
 create counted-cells 3 , 7 , 8 , 9 ,
 T{ counted-cells cell-count swap counted-cells cell+ = -> 3 true }T
 T{ counted-cells cell-count drop 2 cells + @ counted-cells ' cell-count rs-checked nip -> 9 3 }T
+\ counted{ counted+ }counted (review R1 of the translation route's part P3a): the
+\ pieces joined and counted at the address counted{ gave, HERE aligned after them; no
+\ piece, an empty one.
+T{ here counted{ s" ab" counted+ s" " counted+ s" cde" counted+ }counted tuck = swap
+   cell-count s" abcde" compare -> true 0 }T
+T{ align counted{ s" abc" counted+ }counted cell-count + aligned here = -> true }T
+T{ counted{ }counted cell-count nip -> 0 }T
 \ cell-counted= (tr-s1, review R1 of tr-p2): equal bytes, a byte or the
 \ length different, two empty texts, the rs check.
 create ct-abc s" abc" cell-counted,  create ct-abd s" abd" cell-counted,

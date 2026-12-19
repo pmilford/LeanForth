@@ -63,6 +63,8 @@ T{ io-condvar-new io-basemutex-new ' io-condvar-wait refused -> rt-internal-pani
 \ ---- promises: refused while there is no task manager, as Lean's (the initialisers
 \ run before init-task-manager)
 T{ ' io-promise-new refused -> rt-internal-panic }T
+\ its message, lean_promise_new's (object.cpp 1306-1311), built of pieces (review tr-p3a R1)
+T{ no-manager-text cell-count s" `IO.Promise.new` called before the task manager is running; this typically happens when called (directly or transitively, e.g. via `IO.CancelToken.new`) from an `initialize` block. Construct lazily on first use instead." compare -> 0 }T
 io-mark-end-initialization
 T{ ' io-promise-new refused -> rt-internal-panic }T
 init-task-manager
