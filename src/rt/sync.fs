@@ -66,7 +66,6 @@ synonym io-condvar-notify-all io-condvar-notify-one ( c -- box0 )
 
 \ ---- promises
 lf-rt-private set-current
-begin-structure /promise field: promise-header field: promise-m-result end-structure
 \ lean_promise_new's internal panic, its message in pieces (object.cpp 1306-1311).
 : no-manager ( -- ) s" INTERNAL PANIC: `IO.Promise.new` called before" err-type
   s"  the task manager is running; this typically happens when called" err-type

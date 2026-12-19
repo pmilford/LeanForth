@@ -136,6 +136,7 @@ begin-structure /ref field: ref-header field: ref-m-value end-structure
 begin-structure /task
   field: task-header field: task-m-value field: task-m-imp
 end-structure
+begin-structure /promise field: promise-header field: promise-m-result end-structure
 begin-structure /external   \ lean_external_object; a class is ( finalize-xt foreach-xt )
   field: external-header field: external-m-class field: external-m-data
 end-structure
@@ -247,10 +248,11 @@ lf-rt-private set-current
 : array-fields ( o -- addr n ) dup array-cptr swap array-m-size @ ;
 : thunk-fields ( o -- addr n ) thunk-m-value 2 ;
 : value-field ( o -- addr n ) cell+ 1 ;
-\ A promise's one field, its task, resolved with none (box 0) when it never was: Lean's
-\ deactivate_promise, as a promise is freed (object.cpp 1348-1352).
-: promise-fields ( o -- addr n )
-  dup cell+ @ task-m-value dup @ if drop else 0 box swap ! then value-field ;
+\ A task never resolved, resolved with none (box 0): Lean's deactivate_promise.
+: resolve-none ( task -- ) task-m-value dup @ if drop else 0 box swap ! then ;
+\ A promise's one field, its task, resolved with none when it never was, as a promise
+\ is freed (object.cpp 1348-1352).
+: promise-fields ( o -- addr n ) dup promise-m-result @ resolve-none value-field ;
 create kind-fields ( tag-promise .. tag-reserved )
   ' promise-fields , ' closure-fields , ' array-fields , ' no-fields ,
   ' no-fields , ' no-fields , ' no-fields , ' thunk-fields ,
