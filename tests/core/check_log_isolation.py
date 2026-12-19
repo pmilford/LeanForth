@@ -8,11 +8,14 @@ reads it (a string ends at its quote before any comment is recognised, so
 no code hides behind a string holding \\ or ( ; comments, string texts and
 the exact load-time assertion `[if] .( ... ) cr abort [then]` removed;
 every other token checked, also inside [if] ... [then] and after ' or
-[']); and, N7 of the third review, in every layer but the two that run
-program text by design (src/author/, src/program/, and the translation
-route's src/rt/, src/il/, src/bridge/), no word that looks a
-name up or runs text (EVALUATE, FIND, INCLUDED and the like), and an
-INCLUDED or REQUIRED counted as a load of the string before it:
+[']); and, N7 of the third review, in every layer but those that run
+program text by design (RUNS_TEXT: src/author/, src/program/ and the
+translation route's runtime, src/rt/), no word that looks a name up or
+runs text (EVALUATE, FIND, INCLUDED and the like), but the lookups
+LAYER_LOOKUPS gives a layer (src/il/: SEARCH-WORDLIST alone, in its own
+word lists), and an INCLUDED or REQUIRED counted as a load of the string
+before it (the S1 fix-round review, L1: the kernel's bridge, src/bridge/,
+gets no exemption before its design review):
 1. In src/kernel/, a file names no log word but the protocol: the hot test
    lf-log?, the open and close words, lf-log-begin and lf-log-publish, the
    reference lf-log-none and the rule codes lf-rule-*; and it loads nothing
@@ -82,13 +85,19 @@ SWITCHES = {
 NAME_LOOKUP = {"evaluate", "find", "sfind", "find-name", "search-wordlist", "included",
                "required", "include-file",
                "execute-parsing", "(find)", "evaluate-in"}
-# The layers that run program text by design (the authoring words and the
-# verified-program runner evaluate what a user wrote; the translation route's
-# runtime, intermediate language and bridge build their word tables from text
-# and compile Lean's programs to Forth words, and scripts/check-layers.py keeps
-# the kernel, core and import layers from loading them); every other layer may
-# not look a name up or run text.
-RUNS_TEXT = {"author", "program", "rt", "il", "bridge"}
+# The layers that run program text by design: the authoring words and the
+# verified-program runner evaluate what a user wrote, and the translation
+# route's runtime builds its word tables from text (src/rt/words.fs); the
+# checker's entries of scripts/check-layers.py never load them. Every other
+# layer may not look a name up or run text. The kernel's bridge (src/bridge/,
+# part P4), which will share a dictionary with the kernel, is not one of them
+# until its design review decides.
+RUNS_TEXT = {"author", "program", "rt"}
+# The lookups a layer may use, and only those: the intermediate language finds
+# Lean's declarations and the runtime's words in its own word lists (lean-decls,
+# lf-rt, lf-rt-missing) and runs no text; scripts/check-layers.py's FOLDER_RULES
+# keeps it from loading the kernel, core and import layers.
+LAYER_LOOKUPS = {"il": {"search-wordlist"}}
 # The one library file that defines a text-running word, evaluate-in, for those
 # layers: the word is itself in NAME_LOOKUP, so no other layer may name it.
 DEFINES_TEXT_WORD = {pathlib.Path("src/lib/module.fs"): {"evaluate", "evaluate-in"}}
@@ -326,7 +335,8 @@ def main():
             continue
         tokens = words(path)
         problems += layer_problems(path, tokens, log_words(tokens))
-        lookups = sorted((NAME_LOOKUP & set(tokens)) - DEFINES_TEXT_WORD.get(path, set()))
+        allowed = DEFINES_TEXT_WORD.get(path, set()) | LAYER_LOOKUPS.get(path.parts[1], set())
+        lookups = sorted((NAME_LOOKUP & set(tokens)) - allowed)
         if lookups and path.parts[1] not in RUNS_TEXT:
             problems.append(f"{path}: looks names up or runs text: {lookups}")
         stores = field_stores(tokens)
