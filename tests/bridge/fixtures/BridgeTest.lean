@@ -280,6 +280,17 @@ unsafe def wrote (m0 m1 : MetavarContext) : String :=
     if changed (m0.lAssignment.find? (li s)) b then some s!"{s}={(b.map lvl).getD "none"}" else none
   " ".intercalate (es ++ ls)
 
+/-- Every pair of the expressions above (and of their instantiations in context 1) compared:
+for each, its row of `eqv equal lt quickLt` against each, as bits. -/
+def pairLines (first : Nat) : Array String := Id.run do
+  let es := mvarExprs ++ mvarExprs.map fun e => (instantiateExprMVarsImp (ctx 1) e).2
+  let bit (b : Bool) : String := if b then "1" else "0"
+  let mut out : Array String := #[]
+  for a in es.drop first, i in [first:es.length] do
+    let row := es.map fun b => bit (a.eqv b) ++ bit (a.equal b) ++ bit (a.lt b) ++ bit (a.quickLt b)
+    out := out.push s!"pairs {i} {String.join row}"
+  return out
+
 /-- Each expression and level of the lists instantiated in each of the eight contexts. -/
 unsafe def mvarLines (first : Nat) : Array String := Id.run do
   let mut out : Array String := #[]
@@ -343,7 +354,7 @@ unsafe def report (first : Nat) : String := Id.run do
     let next := cs[(i + 1) % cs.size]!
     out := out.push s!"case {i}"
     out := out ++ (caseLines cs[i] next).toArray
-  out := out ++ mvarLines first
+  out := out ++ mvarLines first ++ pairLines first
   return "\n".intercalate out.toList
 
 /-- The data lines alone (expr-mk-data and expr-mk-app-data, before the other functions exist). -/
