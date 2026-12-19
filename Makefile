@@ -1129,11 +1129,13 @@ test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/mvars.fs
 	$(RUN) $(GFORTH) tests/bridge/report.fs
 	$(RUN) $(GFORTH) tests/bridge/imports.fs
+	$(RUN) $(GFORTH) tests/bridge/inner.fs
 	$(RUN) $(GFORTH) tests/bridge/deep.fs
 	$(RUN) $(GFORTH) -d 16M tests/bridge/deep.fs
 
 test-bridge-e2e:
 	GFORTH=$(GFORTH) $(RUN) python3 tests/bridge/run-bridge.py
+	GFORTH=$(GFORTH) $(RUN) python3 tests/bridge/run-bridge.py --deep
 
 .PHONY: test-bridge test-bridge-e2e
 test: test-bridge test-bridge-e2e

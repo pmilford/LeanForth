@@ -233,7 +233,7 @@ reason = "instantiateMVars: an assigned mvar's application not beta-reduced with
 [[fault]]
 id = "bridge-mvars-level-write"
 file = "src/bridge/mvars.fs"
-old = '''  l 0 ctor-get m a  a m lvisit  ['] lassign! written ;'''
+old = '''  l level-id m a  a m lvisit  ['] lassign! written ;'''
 new = '''  a ;'''
 test = "$GFORTH tests/bridge/mvars.fs"
 reason = "instantiate_lmvars_all_fn: an assigned level mvar's value not instantiated in turn"
@@ -304,6 +304,87 @@ test = "$GFORTH tests/bridge/report.fs"
 reason = "lift_fn: whole values never cached (one value lifted twice by one amount gives two objects)"
 
 [[fault]]
+id = "bridge-mvars-scoped-merge"
+file = "src/bridge/mvars.fs"
+old = '''  rs m rscope-max ;'''
+new = '''  rs m mv-rscope ! ;'''
+test = "$GFORTH tests/bridge/report.fs"
+reason = "scope_cache: the node's result scope overwritten by the outer one instead of merged by max (the re-check's M1: a delayed mvar nested in its own argument, BridgeTest.nestExprs 22 and 40, gives wrong terms)"
+
+[[fault]]
+id = "bridge-run-stacks-small"
+file = "scripts/leanforth-run.sh"
+old = '''  "$GFORTH" -m 1G -d 64M -r 128M -l 64M "$root/src/load/run.fs"'''
+new = '''  "$GFORTH" -m 1G -d 16M -r 16M -l 64M "$root/src/load/run.fs"'''
+test = "GFORTH=$GFORTH python3 tests/bridge/run-bridge.py --deep"
+reason = "bin/leanforth run with the stacks before the review's M5 (the re-check's L1): a term a million levels deep overflows instantiate1's or eqv's native recursion"
+
+[[fault]]
+id = "bridge-level-hash-order"
+file = "src/bridge/level.fs"
+old = '''  a b lt-depth ?dup if exit then  a b lt-kind ?dup if exit then  a b h lt-hash ;'''
+new = '''  a b lt-depth ?dup if exit then  a b lt-kind ?dup if exit then  b a h lt-hash ;'''
+test = "$GFORTH tests/bridge/inner.fs"
+reason = "is_lt with use_hash: the hash order reversed (the re-check's P1 and L2; expr_lt reaches it only on a hash tie of the expressions)"
+
+[[fault]]
+id = "bridge-import-make-sealed"
+file = "src/bridge/words.fs"
+old = '''  ?unsealed get-current >r lf-bridge-imports set-current >in @ create >in !'''
+new = '''  get-current >r lf-bridge-imports set-current >in @ create >in !'''
+test = "$GFORTH tests/bridge/imports.fs"
+reason = "import: after the seal makes an import and links it to the list head (the re-check's L4: rule 4a for the list head)"
+
+[[fault]]
+id = "bridge-eq-atom-unequal"
+file = "src/bridge/eq.fs"
+old = ''': atom= ( a b -- flag ) 2drop true ;'''
+new = ''': atom= ( a b -- flag ) 2drop false ;'''
+test = "$GFORTH tests/bridge/inner.fs"
+reason = "expr_eq_fn: two nodes of a kind with no field to compare (the C++'s default: equal) found unequal (tests/bridge/inner.fs's direct test)"
+
+[[fault]]
+id = "bridge-eq-spine-short-equal"
+file = "src/bridge/eq.fs"
+old = '''    over app? 0= if 3drop false exit then'''
+new = '''    over app? 0= if 3drop true exit then'''
+test = "$GFORTH tests/bridge/inner.fs"
+reason = "expr_eq_fn: an application against a non-application along a spine found equal (tests/bridge/inner.fs's direct test)"
+
+[[fault]]
+id = "bridge-mvars-lifted-zero-test"
+file = "src/bridge/mvars.fs"
+old = ''': lifted ( e amount m -- r ) over 0= if 2drop dup inc exit then lift ;'''
+new = ''': lifted ( e amount m -- r ) over if 2drop dup inc exit then lift ;'''
+test = "$GFORTH tests/bridge/inner.fs"
+reason = "instantiate_mvars' lift of a substituted value: the test of a zero amount reversed (a value lifted by two left as it is) (tests/bridge/inner.fs's direct test)"
+
+[[fault]]
+id = "bridge-mvars-redirect-sum"
+file = "src/bridge/mvars.fs"
+old = '''  k cutoff s u> if false exit then  o  s k amount + u32-mask and  m lift true ;'''
+new = '''  k cutoff s u> if false exit then  o  k amount u32-mask and  m lift true ;'''
+test = "$GFORTH tests/bridge/inner.fs"
+reason = "lift_fn's redirect: the origin lifted by the lift's amount alone, not its own amount added (tests/bridge/inner.fs's direct test)"
+
+[[fault]]
+id = "bridge-mvars-origin-overwritten"
+file = "src/bridge/mvars.fs"
+old = '''  r 0 m mv-origin memo-at if exit then
+'''
+new = ''''''
+test = "$GFORTH tests/bridge/inner.fs"
+reason = "lift_fn: a result's origin overwritten by a later one (the C++ inserts it only when it is new) (tests/bridge/inner.fs's direct test)"
+
+[[fault]]
+id = "bridge-mvars-pending-unassigned"
+file = "src/bridge/mvars.fs"
+old = '''  swap d-pending swap eassign@ option-val 0= if internal-panic-unreachable then ;'''
+new = '''  swap d-pending swap eassign@ option-val 0= if 0 then ;'''
+test = "$GFORTH tests/bridge/inner.fs"
+reason = "instantiate_mvars' pass 2: a delayed mvar whose pending mvar nothing assigns not a panic (the C++'s lean_unreachable) (tests/bridge/inner.fs's direct test)"
+
+[[fault]]
 id = "bridge-equal-binder-info-only"
 file = "src/bridge/eq.fs"
 old = '''  >r 2dup r> name-fields= if ['] binding-info kind-fields= else 2drop false then ;'''
@@ -363,7 +444,7 @@ reason = "memo-each: the oldest entry skipped (the bridge's caches would keep it
 id = "bridge-imports-unsealed"
 file = "src/bridge/words.fs"
 old = ''': ?unsealed ( -- )
-  bridge-sealed? abort" the kernel bridge is sealed: no import is bound now" ;'''
+  bridge-sealed? abort" the kernel bridge is sealed: no import is made or bound now" ;'''
 new = ''': ?unsealed ( -- ) ;'''
 test = "$GFORTH tests/bridge/imports.fs"
 reason = "the bridge's imports written after the compiled program is sealed (review M3)"
@@ -371,18 +452,26 @@ reason = "the bridge's imports written after the compiled program is sealed (rev
 [[fault]]
 id = "lib-finally-throw-unfreed"
 file = "src/lib/bounds.fs"
-old = ''': finally ( i*x x xt free-xt -- j*x ) {: x xt free :} x xt catch x free execute throw ;'''
-new = ''': finally ( i*x x xt free-xt -- j*x ) {: x xt free :} x xt catch dup 0= if x free execute then throw ;'''
+old = '''  x xt catch ?dup if x free catch if drop then throw then x free execute ;'''
+new = '''  x xt catch ?dup if throw then x free execute ;'''
 test = "$GFORTH tests/lib/lib.fs"
 reason = "finally: the record not freed when the word THROWs"
 
 [[fault]]
 id = "lib-finally-not-freed"
 file = "src/lib/bounds.fs"
-old = ''': finally ( i*x x xt free-xt -- j*x ) {: x xt free :} x xt catch x free execute throw ;'''
-new = ''': finally ( i*x x xt free-xt -- j*x ) {: x xt free :} x xt catch dup if x free execute then throw ;'''
+old = '''  x xt catch ?dup if x free catch if drop then throw then x free execute ;'''
+new = '''  x xt catch ?dup if x free catch if drop then throw then ;'''
 test = "$GFORTH tests/lib/lib.fs"
 reason = "finally: the record not freed after the word returns"
+
+[[fault]]
+id = "lib-finally-first-error-lost"
+file = "src/lib/bounds.fs"
+old = '''  x xt catch ?dup if x free catch if drop then throw then x free execute ;'''
+new = '''  x xt catch ?dup if x free execute throw then x free execute ;'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "finally: when the word and the free both THROW, the free's code passed on in place of the word's, the first (the re-check's L3)"
 
 [[fault]]
 id = "bridge-mvars-overflow-unfreed"

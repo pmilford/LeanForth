@@ -4,13 +4,16 @@
 LEAN defaults to the pinned toolchain's lean (.tools of the main checkout, or LEANFORTH_TOOLS); COUNT
 (default 200) is the number of Init constants make_cases.lean takes. It writes:
 - tests/bridge/fixtures/BridgeTest.lean: tests/bridge/fixtures/Bridge.lean with its CASES line
-  replaced by the cases of `lean --run tests/bridge/make_cases.lean` and the review's probe cases
-  (probe_cases below), as a string literal;
+  replaced by the cases of `lean --run tests/bridge/make_cases.lean`, the review's probe cases
+  (probe_cases below) and the re-check's (recheck_cases), as a string literal;
 - tests/bridge/fixtures/bridge.seed: its seed (scripts/dump_ir.lean --file), the Lean code the
   test runs in Forth;
 - tests/bridge/fixtures/bridge.expected: what `#eval IO.println (BridgeTest.report 0)` prints in
-  pinned Lean, one line a result (Lean's C++ under test).
-tests/bridge/run-bridge.py compares bin/leanforth run of BridgeTest.report with it.
+  pinned Lean, one line a result (Lean's C++ under test);
+- tests/bridge/fixtures/bridge-deep.expected: what `BridgeTest.deepCheck DEEP` prints (a term a
+  million levels deep through instantiate1 and eqv: run's stacks).
+tests/bridge/run-bridge.py compares bin/leanforth run of BridgeTest.report with the first, and
+with --deep of BridgeTest.deepCheck with the second.
 Exit 0 when done, 1 when Lean fails.
 """
 import os
@@ -22,6 +25,10 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FIX = ROOT / "tests/bridge/fixtures"
 TOOLCHAIN = ".tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/lean"
+# The depth of BridgeTest.deepCheck's term: past what bin/leanforth run's stacks held before the
+# re-check's L1 (-d 16M -r 16M: THROW -5 near 500,000 levels for instantiate1, -3 near 600,000
+# for eqv), within what they hold now (2-3 million, docs/development/BRIDGE.md "Recursion").
+DEEP = 1000000
 
 
 def default_lean():
@@ -95,7 +102,23 @@ def probe_cases():
             f"l {nm('a')} 0 {t} l {nm('b')} 0 {t} l {nm('c')} 0 {t} l {nm('d')} 0 {t} a a a b 0 b 1 b 4 b 5",
             f"l {nm('a')} 0 {t} t {nm('y')} b 0 b 1 a b 0 b 2 1",
             f"a c {nm('Nat')} 0 b 0", f"l {nm('a')} 0 c {nm('Nat')} 0 a c {nm('Nat')} 0 b 1"]
-    return out
+    return out + recheck_cases()
+
+
+def recheck_cases():
+    """The re-check's term cases (docs/development/forth-reviews/
+    2026-12-19-translation-bridge-recheck.md): binders over bvars at 2^16 and 70000, a let under a
+    lambda, a projection at 2^32, mdata of two values, a constant with three levels, a beta redex."""
+    return ["l N 1 sx 0 c N 1 sT 0 l N 1 sy 0 b 1 a a b 0 b 1 b 2",
+            "t N 1 sl b 0 b 1 l N 1 sx 1 b 0 j N 1 sP 2 b 3 0",
+            "d 1 N 1 sk vn 5 l N 1 sx 0 b 0 a b 1 b 70000",
+            "p N 1 sx 0 s M v N 1 su u N 1 sp l N 1 sy 0 b 0 b 2",
+            "a b 65537 b 65536",
+            "l N 1 sx 3 b 65536 t N 1 sl b 0 b 70001 b 2 1",
+            "j N 1 sQ 4294967296 a b 0 b 1",
+            "c N 2 sA sb 2 I v N 1 sw 0 M + 0 u N 1 sq",
+            "a l N 1 sx 0 b 0 b 0 n 3",
+            "l N 1 sx 2 b 0 l N 1 sy 0 b 1 d 2 N 1 sa vb 1 N 1 sb vs %E2%80%8Bab a b 2 b 0"]
 
 
 def run(cmd, **kw):
@@ -123,13 +146,16 @@ def main(argv):
             return 1
         probe = pathlib.Path(tmp) / "BridgeEval.lean"
         probe.write_text(source.read_text(encoding="utf-8")
-                         + "\n#eval IO.println (BridgeTest.report 0)\n", encoding="utf-8")
+                         + f"\n#eval IO.println (BridgeTest.deepCheck {DEEP})\n"
+                         + "#eval IO.println (BridgeTest.report 0)\n", encoding="utf-8")
         evaluated = run([lean, str(probe)])
         if evaluated.returncode != 0:
             sys.stderr.write(evaluated.stdout[-2000:])
             return 1
-    (FIX / "bridge.expected").write_text(evaluated.stdout, encoding="utf-8")
-    print(f"bridge_fixtures: {len(evaluated.stdout.splitlines())} lines of {text.count(chr(10))} cases")
+    deep, report = evaluated.stdout.split("\n", 1)
+    (FIX / "bridge-deep.expected").write_text(deep + "\n", encoding="utf-8")
+    (FIX / "bridge.expected").write_text(report, encoding="utf-8")
+    print(f"bridge_fixtures: {len(report.splitlines())} lines of {text.count(chr(10))} cases; {deep}")
     return 0
 
 

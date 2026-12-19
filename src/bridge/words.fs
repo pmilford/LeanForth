@@ -67,7 +67,7 @@ defer bridge-find ( c-addr u -- xt | 0 )
 lf-bridge-private set-current
 variable imports  0 imports !   \ the last import made (0 for none)
 : ?unsealed ( -- )
-  bridge-sealed? abort" the kernel bridge is sealed: no import is bound now" ;
+  bridge-sealed? abort" the kernel bridge is sealed: no import is made or bound now" ;
 \ An import's record: then NAME and LEAN-NAME (counted).
 begin-structure /import
   field: im-link    \ the import made before it (0 for the first)
@@ -88,7 +88,7 @@ end-structure
 : bind-one ( body -- ) dup im-xt @ if drop exit then dup found swap im-xt ! ;
 : import-call ( i*x body -- j*x ) dup im-xt @ ?dup if nip execute exit then unbound ;
 : import-make ( flag "name" "lean-name" -- )
-  get-current >r lf-bridge-imports set-current >in @ create >in !
+  ?unsealed get-current >r lf-bridge-imports set-current >in @ create >in !
   here imports @ , 0 , swap , imports !
   parse-name counted, parse-name counted, align
   r> set-current does> import-call ;

@@ -77,31 +77,38 @@ measurement of the same day):
 | Function | LeanForth | Pinned Lean |
 |---|---|---|
 | `expr-instantiate1`, `expr-abstract` | ok at 3M, THROW -5 at 4M | ok at 4M |
-| `expr-eqv` | ok at 2M, THROW -5 at 3M | ok at 4M |
+| `expr-eqv` | ok at 2M, THROW -2058 at 3M (the locals stack since the re-check's S3; -5 before) | ok at 4M |
 | `instantiate-expr-mvars` | ok at 3M, THROW -5 at 4M | ok at 2M, overflow at 4M |
 
 At `-d 16M` the data stack filled first (THROW -3 near 2M for instantiate, 0.5-0.7M for
 `eqv`), so `run`'s data stack was raised with its return stack. `eqv` reaches about half of
-Lean's depth; the others reach Lean's range.
+Lean's depth; the others reach Lean's range. `run-bridge.py --deep` (in `make test-bridge-e2e`)
+pins these stacks: `BridgeTest.deepCheck 1000000` runs a term a million levels deep through
+`instantiate1` and `eqv` by `bin/leanforth run` and must print pinned Lean's line
+(`tests/bridge/fixtures/bridge-deep.expected`). With `-r 16M` it stops with THROW -5, with
+`-d 16M` with THROW -3 (fault `bridge-run-stacks-small`).
 
 ## Tests
 
 - **Differential test:** `make test-bridge-e2e`, or by hand
   `GFORTH=... python3 tests/bridge/run-bridge.py`. `bin/leanforth run` of
   `BridgeTest.report` on `tests/bridge/fixtures/bridge.seed` must print pinned Lean's lines,
-  `bridge.expected`. Run on 2026-12-19, it printed `8505 of 8505 lines equal`:
-  - 365 terms (200 constants of Init, hand-made edges and the review's 111 probe cases), each
-    through every function above;
+  `bridge.expected`. Run on 2026-12-19, it printed `8892 of 8892 lines equal`:
+  - 375 terms (200 constants of Init, hand-made edges, the review's 111 probe cases and the
+    re-check's 10), each through every function above;
   - 600 metavariable cases, 33 expressions and 9 levels in 8 contexts, with direct, delayed,
     nested, short and unresolvable assignments and the write-backs;
   - every pair of 66 terms through `eqv`, `equal`, `lt` and `quickLt`;
-  - the review's probe lines (174): 32 expressions with delayed assignments, redirects and
+  - the reviews' probe lines (351): 32 expressions with delayed assignments, redirects and
     origins in `lift_fn`, their sharing signature after `instantiateMVars`, 29 levels for each
     branch of `mk_max` and `mk_imax`, and 53 terms built at run time against a second build
-    of each (binder info, `KVMap` and data-value orders, bvars past 32 bits).
+    of each (binder info, `KVMap` and data-value orders, bvars past 32 bits); the re-check's
+    42 expressions and 6 levels (`nestExprs`, `nestLevels`): delayed chains three deep, a
+    delayed mvar nested in its own argument (the result scopes that `scope_cache` merges),
+    pending values with a let, mdata and a projection, lifts to 1048574.
 
   `python3 scripts/bridge_fixtures.py [LEAN]` remakes the fixtures from
-  `tests/bridge/fixtures/Bridge.lean` and `tests/bridge/make_cases.lean`, in about 50 s.
+  `tests/bridge/fixtures/Bridge.lean` and `tests/bridge/make_cases.lean`, in about 65 s.
 - **Unit tests:** `make test-bridge` runs these files on both engines:
   - `tests/bridge/data.fs`;
   - `terms.fs`: each extern's results, panics, arguments that are not scalars, stack effects
@@ -114,12 +121,14 @@ Lean's depth; the others reach Lean's range.
     time; 11 terms on gforth, 13 on gforth-fast, are too deep for a unit test's stacks and
     are checked by the differential test alone), then the metavariable, pair and probe lines;
   - `imports.fs`: binding before the seeds initialise, an unbound import's THROW, `il-find`'s
-    three word lists, the sealed state;
+    three word lists, the sealed state (no import bound or made);
+  - `inner.fs`: the branches the externs cannot reach, called directly (level flags, the
+    hash order of levels, kinds with no node, lifts, origins and redirects, pass 2's words);
   - `deep.fs`: the stack overflow THROW of each walk, its records freed.
-- **Planted faults:** `tests/mutants/faults.d/bridge.toml` plants 50 faults, one or more in
-  each function (47 in the bridge, 3 in `lib/memo.fs`'s `memo-each` and `lib/bounds.fs`'s
-  `finally`), and `il.toml` one in `src/il`'s `il-find`, which binds the imports. All were
-  caught on 2026-12-19.
+- **Planted faults:** `tests/mutants/faults.d/bridge.toml` plants 61 faults, one or more in
+  each function (56 in the bridge, 4 in `lib/memo.fs`'s `memo-each` and `lib/bounds.fs`'s
+  `finally`, 1 in `run`'s stack sizes), and `il.toml` two in `src/il`'s `il-find`, which binds
+  the imports. All were caught on 2026-12-19.
 
 ## Limits and not yet
 

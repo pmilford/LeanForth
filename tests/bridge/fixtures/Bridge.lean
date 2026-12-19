@@ -377,23 +377,93 @@ def ctxP : MetavarContext := Id.run do
   -- one value lifted twice by one amount (a cache hit), and by two amounts
   m := delay m "dH" ["x"] "pH"
   m := setE m "pH" (lam1 "w" (ap (cn "P") [fv "x", fv "x", lam1 "t" (fv "x")]))
+  -- pending values with a let, an mdata and a projection (lifted, resolvable or not)
+  let kvm := KVMap.empty.insert `k (.ofNat 1)
+  m := delay m "dM" ["x"] "pM"
+  m := setE m "pM" (lam1 "w" (.letE `l (ap (cn "G") [fv "x"]) (ap (mv "dB") [ap (cn "F") [fv "x", .bvar 0]])
+    (.mdata kvm (.proj `P 0 (ap (mv "dB") [fv "x"]))) false))
+  m := delay m "dM2" ["x"] "pM2"
+  m := setE m "pM2" (lam1 "w" (.letE `l (cn "T") (mv "free") (fv "x") false))
+  m := delay m "dM3" ["x"] "pM3"
+  m := setE m "pM3" (lam1 "w" (.mdata kvm (ap (cn "F") [fv "x", mv "free"])))
+  m := delay m "dM4" ["x"] "pM4"
+  m := setE m "pM4" (lam1 "w" (.proj `P 0 (ap (mv "free") [fv "x"])))
+  m := delay m "dM5" ["x"] "pM5"
+  m := setE m "pM5" (lam1 "w" (ap (mv "dB") [mv "free"]))
+  m := delay m "dM6" ["x"] "pM6"
+  m := setE m "pM6" (lam1 "w" (ap (fv "x") [lam1 "t" (ap (cn "F") [fv "x", .bvar 0, ap (cn "G") [fv "x"]])]))
   -- levels for mk_max's and mk_imax's branches
   m := setL m "l5" (.max (.param `u) (.param `v))
   m := setL m "l6" .zero
   m := setL m "l7" (.succ .zero)
   m := setL m "l8" (.succ (.succ .zero))
   m := setL m "l9" (.param `u)
+  -- the re-check's probe (docs/development/forth-reviews/2026-12-19-translation-bridge-recheck.md,
+  -- finding M1; names q...): three deep, qA -> qB -> qC, each lifting an argument with a loose
+  -- bvar under a binder; a delayed mvar applied to an argument that holds itself is the case
+  -- whose inner scope's results hold only in that scope (scope_cache's merge of result scopes)
+  m := delay m "qA" ["x"] "qa"
+  m := setE m "qa" (lam1 "w" (ap (mv "qB") [ap (cn "F") [fv "x", .bvar 0]]))
+  m := delay m "qB" ["y"] "qb"
+  m := setE m "qb" (lam1 "v" (ap (mv "qC") [ap (cn "G") [fv "y", .bvar 0]]))
+  m := delay m "qC" ["z"] "qc"
+  m := setE m "qc" (lam1 "u" (ap (cn "K") [fv "z", .bvar 0]))
+  m := delay m "qD" ["x", "y", "z"] "qd"
+  m := setE m "qd" (lam1 "w" (ap (cn "D") [fv "x", fv "y", fv "z", .bvar 0]))
+  -- let, mdata and proj inside the pending value (both nondep values)
+  m := delay m "qE" ["x"] "qe"
+  m := setE m "qe" (lam1 "w" (.letE `l (fv "x") (ap (cn "G") [fv "x", .bvar 0])
+    (.mdata kvm (.proj `P 1 (ap (.bvar 0) [fv "x", .bvar 1]))) false))
+  m := delay m "qE1" ["x"] "qe1"
+  m := setE m "qe1" (lam1 "w" (.letE `l (fv "x") (ap (cn "G") [fv "x", .bvar 0])
+    (.mdata kvm (.proj `P 1 (ap (.bvar 0) [fv "x", .bvar 1]))) true))
+  -- a pending value with an assigned mvar applied (beta) and an assigned leaf
+  m := delay m "qF" ["x"] "qf"
+  m := setE m "qf" (lam1 "w" (ap (mv "qg") [fv "x"]))
+  m := setE m "qg" (lam1 "t" (ap (cn "T2") [.bvar 0, mv "qh"]))
+  m := setE m "qh" (cn "H0")
+  -- unresolvable: pending unassigned, or its value holds an unassigned mvar
+  m := delay m "qU" ["x"] "qnone"
+  m := delay m "qV" ["x"] "qv"
+  m := setE m "qv" (lam1 "w" (ap (mv "qfree") [fv "x"]))
+  -- sorts with level mvars inside a pending value
+  m := delay m "qS" ["x"] "qs"
+  m := setE m "qs" (lam1 "w" (.forallE `t (.sort (lm "qu")) (ap (fv "x") [.bvar 0, .bvar 1]) .default))
+  m := setE m "qlam" (lam1 "t" (ap (cn "L") [.bvar 0]))
+  m := setE m "qk" (ap (.const `C [lm "qv"]) [cn "A"])
+  -- the pending value is not a lambda (extra arguments by mk_rev_app); no fvars
+  m := delay m "qN" ["x"] "qn"
+  m := setE m "qn" (ap (cn "N") [fv "x"])
+  m := delay m "qZ" [] "qz0"
+  m := setE m "qz0" (lam1 "t" (ap (cn "Z") [.bvar 0]))
+  -- a regular mvar assigned to a delayed one
+  m := setE m "qm" (mv "qA")
+  -- the inner pending value uses the outer fvar; and an inner fvar of the outer's name
+  m := delay m "qA2" ["x"] "qa2"
+  m := setE m "qa2" (lam1 "w" (ap (mv "qB2") [.bvar 0]))
+  m := delay m "qB2" ["y"] "qb2"
+  m := setE m "qb2" (lam1 "v" (ap (fv "x") [fv "y", .bvar 0]))
+  m := delay m "qA3" ["x"] "qa3"
+  m := setE m "qa3" (lam1 "w" (ap (mv "qB3") [ap (fv "x") [.bvar 0]]))
+  m := delay m "qB3" ["x"] "qb3"
+  m := setE m "qb3" (lam1 "v" (ap (fv "x") [.bvar 0, .bvar 1]))
+  m := setL m "qu" (.max (lm "qv") (.param `p))
+  m := setL m "qv" (.succ (lm "qw"))
+  m := setL m "qz" .zero
+  m := setL m "qy" (.imax (lm "qw") (lm "qz"))
   return m
 
 def pnames : List String :=
   ["pA", "pB", "pC", "pD", "pE", "p0", "pd", "pX", "c1", "c2", "c3", "pL", "pN", "pY", "e1", "pF",
-   "pG", "pH"]
+   "pG", "pH", "pM", "pM2", "pM3", "pM4", "pM5", "pM6",
+   "qa", "qb", "qc", "qd", "qe", "qe1", "qf", "qg", "qh", "qv", "qs", "qlam", "qk", "qn", "qz0",
+   "qm", "qa2", "qb2", "qa3", "qb3"]
 
 unsafe def wroteP (m0 m1 : MetavarContext) : String :=
   let es := pnames.filterMap fun s =>
     let b := m1.eAssignment.find? (mi s)
     if changed (m0.eAssignment.find? (mi s)) b then some s!"{s}={opt b}" else none
-  let ls := ["l1", "l2", "l3", "l4"].filterMap fun s =>
+  let ls := ["l1", "l2", "l3", "l4", "qu", "qv", "qw", "qz", "qy"].filterMap fun s =>
     let b := m1.lAssignment.find? (li s)
     if changed (m0.lAssignment.find? (li s)) b then some s!"{s}={(b.map lvl).getD "none"}" else none
   " ".intercalate (es ++ ls)
@@ -422,6 +492,66 @@ def probeExprs (n : Nat) : List Expr :=
     lam1 "z" (ap (mv "dF") [fz]), lam1 "z" (ap (mv "dH") [fz]),
     lam1 "z" (lam1 "z2" (ap (mv "dH") [ap (cn "F") [.bvar (n+1), z]])) ]
 
+/-- An argument with a metadata node, a projection and a let that have loose bound variables
+(lifted when substituted under a binder). -/
+def liftArg (n : Nat) : Expr :=
+  let z := Expr.bvar n
+  .mdata (KVMap.empty.insert `k (.ofNat 1))
+    (.proj `P 0 (.letE `l (cn "T") (ap (cn "F") [z]) (ap (cn "H") [.bvar 0, z]) false))
+
+def liftExprs (n : Nat) : List Expr :=
+  let z := Expr.bvar n
+  let a := liftArg n
+  [ lam1 "z" (ap (mv "dA") [a]), lam1 "z" (ap (mv "dM") [a]), lam1 "z" (ap (mv "dH") [a]),
+    lam1 "z" (lam1 "y" (ap (mv "dH") [ap (cn "F") [.bvar (n + 1), a]])),
+    lam1 "z" (ap (mv "dM") [cn "A"]), ap (mv "dM") [cn "A"], ap (mv "dM2") [cn "A"],
+    ap (mv "dM3") [cn "A"], ap (mv "dM4") [cn "A"], lam1 "z" (ap (mv "dM2") [z]),
+    lam1 "z" (ap (cn "F") [ap (mv "dA") [ap (cn "F") [z]], fv "free"]),
+    lam1 "z" (ap (cn "F") [ap (mv "dM") [a], ap (mv "dM") [a]]),
+    lam1 "z" (ap (mv "dF") [a]), lam1 "z" (ap (mv "dG") [a]), ap (mv "dM5") [cn "A"],
+    lam1 "z" (ap (mv "dM6") [lam1 "q" (ap (cn "F") [.bvar (n + 1), ap (cn "G") [.bvar (n + 1), .bvar 0]])]),
+    lam1 "z" (ap (mv "dM6") [lam1 "q" (ap (cn "F") [.bvar (n + 1), ap (cn "G") [.bvar (n + 1), .bvar 0]]), z]) ]
+
+/-- The re-check's probe in ctxP's q... mvars (finding M1): delayed chains three deep with
+lifted arguments under one to three binders, extra arguments and none, pending values with a
+let, mdata and a projection, delayed applications in a let, mdata and a projection, a beta
+inside a pending value, unresolvable ones, the same argument twice, and a delayed mvar nested
+in its own argument (lines 22 and 40). -/
+def nestExprs (n : Nat) : List Expr :=
+  let z := Expr.bvar n
+  let z1 := Expr.bvar (n + 1)
+  let z2 := Expr.bvar (n + 2)
+  let fz := ap (cn "F") [z]
+  let kv := KVMap.empty.insert `k (.ofNat 1)
+  let sa := ap (mv "qA") [ap (cn "F") [z]]
+  [ lam1 "a" (ap (mv "qA") [fz]), lam1 "a" (lam1 "b" (ap (mv "qA") [ap (cn "P") [z1, z]])),
+    ap (mv "qA") [cn "C"], lam1 "a" (ap (mv "qA") [z, cn "X"]), lam1 "a" (mv "qA"),
+    lam1 "a" (.letE `l (cn "T") (ap (mv "qA") [z]) (ap (mv "qA") [z]) false),
+    lam1 "a" (.mdata kv (ap (mv "qA") [z])), lam1 "a" (.proj `P 0 (ap (mv "qA") [z])),
+    lam1 "a" (lam1 "b" (lam1 "c" (ap (mv "qD") [z2, z1, z]))), lam1 "a" (ap (mv "qD") [z, z, z, z]),
+    lam1 "a" (lam1 "b" (ap (mv "qE") [ap (cn "F") [z1, z]])),
+    lam1 "a" (lam1 "b" (ap (mv "qE1") [ap (cn "F") [z1, z]])),
+    lam1 "a" (ap (mv "qF") [fz]), lam1 "a" (ap (mv "qU") [z]), lam1 "a" (ap (mv "qV") [fz]),
+    lam1 "a" (ap (cn "P") [sa, sa]), .sort (lm "qu"), .sort (.imax (lm "qv") (lm "qz")),
+    .const `K [lm "qu", .succ (lm "qw"), .max (lm "qz") (lm "qv")], lam1 "a" (ap (mv "qS") [z]),
+    mv "qk", lam1 "a" (lam1 "b" (lam1 "c" (ap (mv "qA") [ap (cn "F") [z2, z]]))),
+    lam1 "a" (ap (mv "qA") [ap (mv "qA") [z]]), lam1 "a" (ap (mv "qA") [ap (mv "qlam") [z]]),
+    lam1 "a" (.letE `l (cn "T") (ap (cn "F") [z]) (ap (mv "qA") [z]) false),
+    lam1 "a" (.letE `l (ap (mv "qA") [z]) (cn "C") z true), ap (.mdata kv (mv "qA")) [cn "X"],
+    lam1 "a" (ap (.proj `P 0 (ap (mv "qA") [z])) [z]), ap (mv "qA") [.bvar 70000],
+    lam1 "a" (ap (mv "qA") [.bvar 1048571]), lam1 "a" (ap (mv "qA") [.bvar 1048570]),
+    lam1 "a" (ap (mv "qN") [z, cn "B"]), lam1 "a" (ap (mv "qZ") [z]), lam1 "a" (ap (mv "qm") [fz]),
+    lam1 "a" (ap (mv "qA2") [fz]), lam1 "a" (ap (mv "qA3") [fz]), .sort (.max (lm "qw") (lm "qw")),
+    .sort (.succ (.max (lm "qz") (lm "qv"))), .const `C [.imax (lm "qu") (.succ (lm "qz"))],
+    .forallE `a (.sort (lm "qu")) (ap (mv "qS") [z]) .implicit,
+    lam1 "a" (lam1 "b" (ap (mv "qA") [ap (mv "qA") [ap (cn "F") [z1, z]]])), .sort (lm "qy") ]
+
+/-- The re-check's levels in ctxP's q... level mvars. -/
+def nestLevels (n : Nat) : List Level :=
+  let p := Level.param (if n == 0 then `p else `p2)
+  [ .max (lm "qz") (lm "qz"), .imax (lm "qz") (lm "qv"), .imax p (lm "qz"),
+    .max (.succ (lm "qz")) (.succ (.succ .zero)), .max p (.max p (lm "qw")), lm "qy" ]
+
 def probeLevels : List Level :=
   let u : Level := .param `u
   let v : Level := .param `v
@@ -445,6 +575,44 @@ def dvs (n : Nat) : List DataValue :=
   [.ofNat (1 + n), .ofNat (2 + n), .ofInt (-3 - n), .ofInt (5 + n), .ofSyntax Syntax.missing,
    .ofString (if n == 1000000 then "q" else "a"), .ofBool (n == 0), .ofBool (n != 0),
    .ofName (rn n "a")]
+
+/-- Names of one hash that differ (a number of 2^64 or more hashes as 17): `k` picks the number. -/
+def bigName (n k : Nat) : Name := .mkNum (rn n "B") (2 ^ (64 + k) + n)
+
+/-- Terms that differ at one place and have the hash of a twin, so that the comparison goes
+past the hash test and into the child that differs (the two natural numbers 5 and 2^64 + 5 hash
+alike, as do names with numbers of 2^64 and more): in each compound's every position, in a
+level's and a name's, and in an application's spine. -/
+def collidingTerms (n : Nat) : List Expr :=
+  let z := Expr.bvar n
+  let t := Expr.const (rn n "T") []
+  let c := Expr.const (rn n "c") []
+  let la := Expr.lit (.natVal (5 + n))
+  let lb := Expr.lit (.natVal (2 ^ 64 + 5 + n))
+  let b1 := bigName n 0
+  let b2 := bigName n 1
+  let u : Level := .param (rn n "u")
+  let kv (e : Expr) (d : DataValue) : Expr := .mdata (KVMap.empty.insert (rn n "k") d) e
+  [ .lam (rn n "x") la z .default, .lam (rn n "x") lb z .default,
+    .lam (rn n "x") t la .default, .lam (rn n "x") t lb .default,
+    .forallE (rn n "x") la z .default, .forallE (rn n "x") lb z .default,
+    .forallE (rn n "x") t la .default, .forallE (rn n "x") t lb .default,
+    .letE (rn n "y") la c z false, .letE (rn n "y") lb c z false,
+    .letE (rn n "y") t la z false, .letE (rn n "y") t lb z false,
+    .letE (rn n "y") t c la false, .letE (rn n "y") t c lb false,
+    kv la (.ofNat 1), kv lb (.ofNat 1), kv la (.ofNat 2),
+    .proj (rn n "P") n la, .proj (rn n "P") n lb, .proj b1 n z, .proj b2 n z,
+    .const b1 [], .const b2 [], .const (rn n "C") [.param b1], .const (rn n "C") [.param b2],
+    .const (rn n "C") [u, .param b1], .const (rn n "C") [u, .param b2],
+    .fvar ⟨b1⟩, .fvar ⟨b2⟩, .mvar ⟨b1⟩, .mvar ⟨b2⟩,
+    .sort (.param b1), .sort (.param b2), .sort (.mvar ⟨b1⟩), .sort (.mvar ⟨b2⟩),
+    .sort (.succ (.param b1)), .sort (.succ (.param b2)),
+    .sort (.max (.param b1) u), .sort (.max (.param b2) u),
+    .sort (.max u (.param b1)), .sort (.max u (.param b2)),
+    .sort (.imax (.param b1) u), .sort (.imax (.param b2) u),
+    .app c la, .app c lb, .app la c, .app lb c,
+    .app (.app c la) z, .app (.app c lb) z, .app (.app c z) la, .app (.app c z) lb,
+    .app (.app la c) z, .app (.app lb c) z ]
 
 /-- The terms compared pair by pair, all made at run time from n. -/
 def pairTerms (n : Nat) : List Expr :=
@@ -470,13 +638,14 @@ def pairTerms (n : Nat) : List Expr :=
     .const (.mkStr (rn n "Nat") "add") [], .const (.mkNum (.mkStr (rn n "Nat") "add") n) [],
     .const (.mkStr (.mkNum .anonymous (3 + n)) "x") [], .const (.mkNum (.mkNum .anonymous (3 + n)) 4) [],
     .fvar ⟨rn n "x"⟩, .mvar ⟨rn n "x"⟩, .fvar ⟨rnum n "x" 2⟩, .bvar (n + 1),
-    .app (.app c z) z, .app (.app c z) c, .app z (.app c z) ]
+    .app (.app c z) z, .app (.app c z) c, .app z (.app c z) ] ++ collidingTerms n
 
 /-- `pairTerms` again, as a list of other objects. -/
 @[noinline] def pairTermsB (n : Nat) : List Expr := pairTerms n
 
 /-- The probe's lines: `pm`/`pw` (instantiateMVars in ctxP: result, the input itself, its
-sharing; the assignments written back), `pl` (levels), `ps` (sharing after the other
+sharing; the assignments written back), `pl` (levels), `pr`/`pv` (the re-check's
+expressions and levels, as `pm`/`pl`), `ps` (sharing after the other
 functions), `pc` (the input itself or a copy, the 32-bit cuts), `ph` (hasLooseBVar) and `pp`. -/
 unsafe def probeLines (n : Nat) : Array String := Id.run do
   let mut out : Array String := #[]
@@ -485,9 +654,20 @@ unsafe def probeLines (n : Nat) : Array String := Id.run do
     let (m', r) := instantiateExprMVarsImp m e
     out := out.push s!"pm {i} {sig r} {same r e} {shareSig r}"
     out := out.push s!"pw {i} {wroteP m m'}"
+  for e in liftExprs n, i in [0:100] do
+    let (m', r) := instantiateExprMVarsImp m e
+    out := out.push s!"pq {i} {sig r} {same r e} {shareSig r}"
+    out := out.push s!"pw {i} {wroteP m m'}"
   for l in probeLevels, i in [0:100] do
     let (m', r) := instantiateLevelMVarsImp m l
     out := out.push s!"pl {i} {lvl r} {ptrEq r l} {wroteP m m'}"
+  for e in nestExprs n, i in [0:100] do
+    let (m', r) := instantiateExprMVarsImp m e
+    out := out.push s!"pr {i} {sig r} {same r e} {shareSig r}"
+    out := out.push s!"pw {i} {wroteP m m'}"
+  for l in nestLevels n, i in [0:100] do
+    let (m', r) := instantiateLevelMVarsImp m l
+    out := out.push s!"pv {i} {lvl r} {ptrEq r l} {wroteP m m'}"
   let z := Expr.bvar n
   let sx := ap (cn "F") [z, cn "Nat"]
   let pe := ap (cn "P") [sx, sx]
@@ -520,7 +700,7 @@ unsafe def probeLines (n : Nat) : Array String := Id.run do
   out := out.push s!"ph {hb}"
   let bs := pairTermsB n
   let bit (b : Bool) : String := if b then "1" else "0"
-  for a in pairTerms n, i in [0:100] do
+  for a in pairTerms n, i in [0:200] do
     let row := bs.map fun b => bit (a.eqv b) ++ bit (a.equal b) ++ bit (a.lt b) ++ bit (a.quickLt b)
     out := out.push s!"pp {i} {String.join row}"
   return out
@@ -587,6 +767,32 @@ unsafe def report (first : Nat) : String := Id.run do
     out := out ++ (caseLines cs[i] next).toArray
   out := out ++ mvarLines first ++ pairLines first ++ probeLines first
   return "\n".intercalate out.toList
+
+/-! The run's stacks (the re-check's L1, docs/development/BRIDGE.md "Recursion"): a term `n`
+deep, `F (F (... #0))`, built at run time by a loop, through instantiate1 (the replace walk's
+native recursion) and eqv against a second build (the comparison's); only the stacks of
+`bin/leanforth run` hold a million levels. Its depth is counted by a loop. -/
+
+/-- `F` applied k times to e, by a self tail call (a loop in Lean's IR and in the IL). -/
+def deepBuild : Nat → Expr → Expr
+  | 0, e => e
+  | k + 1, e => deepBuild k (.app (cn "F") e)
+
+/-- The number of applications down e's argument spine, by a self tail call. -/
+def spineDepth : Expr → Nat → Nat
+  | .app _ a, k => spineDepth a (k + 1)
+  | _, k => k
+
+/-- `deepBuild` again, as another object (a call the compiler does not share with the first). -/
+@[noinline] def deepBuildB (k : Nat) (e : Expr) : Expr := deepBuild k e
+
+set_option compiler.extract_closed false in
+/-- One line: n, the depth of instantiate1's result, its hash (which its leaf, the fvar,
+decides) and whether it has loose bvars, and eqv of two builds. -/
+def deepCheck (n : Nat) : String :=
+  let a := deepBuild n (.bvar 0)
+  let r := a.instantiate1 (.fvar ⟨`x⟩)
+  s!"deep {n} {spineDepth r 0} {r.hash} {r.hasLooseBVars} {a.eqv (deepBuildB n (.bvar 0))}"
 
 set_option compiler.extract_closed false in
 /-- The data lines alone (expr-mk-data and expr-mk-app-data, before the other functions exist). -/

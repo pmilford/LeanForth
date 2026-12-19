@@ -96,9 +96,9 @@ defer lvisit ( l m -- r )
 ' lsucc 1 lnodes xt-table!   ' lmax 2 lnodes xt-table!   ' lmax 3 lnodes xt-table!
 : lnode ( l m -- r ) over level-kind lnodes xt-table@ execute ;
 : lmvar ( l m -- r ) {: l m :}
-  l 0 ctor-get m lassign@ option-val 0= if l dup inc exit then
+  l level-id m lassign@ option-val 0= if l dup inc exit then
   dup level-has-mvar? 0= if exit then  {: a :}
-  l 0 ctor-get m a  a m lvisit  ['] lassign! written ;
+  l level-id m a  a m lvisit  ['] lassign! written ;
 : (lvisit) ( l m -- r )
   over level-has-mvar? 0= if drop dup inc exit then
   over level-kind 5 = if lmvar exit then  over shared? 0= if lnode exit then
@@ -254,10 +254,9 @@ defer resolvable? ( e m -- flag )
 : delayed-of ( e m mid -- d true | false )
   swap dassign@ option-val 0= if drop false exit then
   tuck short? if dec false exit then true ;
-: rc-delayed ( e m mid -- flag )
-  2 pick 2 pick rot delayed-of 0= if 2drop false exit then
-  dup d-pending 2 pick resolvable-pending? swap dec 0= if 2drop false exit then
-  args-resolvable? ;
+: rc-delayed ( e m mid -- flag ) {: e m mid :}
+  e m mid delayed-of 0= if false exit then
+  dup d-pending m resolvable-pending? swap dec if e m args-resolvable? else false then ;
 : rc-app ( e m -- flag )
   over head-mvar ?dup if rc-delayed exit then ['] app-fn ['] app-arg both? ;
 : rc-binding ( e m -- flag ) ['] binding-domain ['] binding-body both? ;

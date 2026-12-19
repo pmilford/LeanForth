@@ -162,15 +162,19 @@ T{ ' cw-thrower 7 cw ' cell-with catch nip nip nip cw @ -> -79 5 }T
 T{ ' cw-nested 6 cw cell-with cw @ -> 8 6 5 }T
 \ finally (review M4 of the translation bridge): xt run on x, then free-xt on x, also
 \ after a THROW (passed on with its code, after the free); xt's results kept, the
-\ return stack as it was.
+\ return stack as it was. A THROW of free-xt is passed on after a return of xt; when
+\ both throw, xt's code, the first, is passed on (the re-check's L3).
 variable freed
 : fin-free ( x -- ) freed ! ;
 : fin-sum ( a b x -- n ) + + ;
 : fin-thrower ( x -- ) drop -79 throw ;
+: fin-free-thrower ( x -- ) freed ! -77 throw ;
 T{ 0 freed ! 1 2 3 ' fin-sum ' fin-free finally freed @ -> 6 3 }T
 T{ 0 freed ! 4 ' drop ' fin-free ' finally rs-checked freed @ -> 4 }T
 T{ 0 freed ! 9 ' fin-thrower ' fin-free ' finally catch nip nip nip freed @ -> -79 9 }T
 T{ 0 freed ! 5 ' fin-free ' drop finally freed @ -> 5 }T   \ the free word may be any word
+T{ 0 freed ! 9 ' drop ' fin-free-thrower ' finally catch nip nip nip freed @ -> -77 9 }T
+T{ 0 freed ! 9 ' fin-thrower ' fin-free-thrower ' finally catch nip nip nip freed @ -> -79 9 }T
 \ signum (portability.fs): the sign of a cell, the extremes included.
 T{ -7 signum 0 signum 7 signum -> -1 0 1 }T
 T{ max-n signum max-n negate 1- signum -> 1 -1 }T
