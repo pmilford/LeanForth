@@ -378,6 +378,7 @@ status changes when this date is older than them. Stages are those of the
   check is owed.
 
 **Later**
+- **Other Lean libraries (owner, 2026-12-18; not started).** Once Mathlib runs by the translation route, check what other common Lean libraries need, PhysLib included: their Lean and Mathlib versions against the pinned ones, their own dependencies, tactics and syntax extensions, any native code or external programs they call, and the size of their export and seed data.
 - Move the pins (owner, 2026-11-22; long term, not started): bring LeanForth's compatibility up to Lean 4.37 or the
   version then current, with the matching Mathlib, and measure the port effort (kernel and import against the new
   export format, the front end's ported functions, every tactic's twins); a tool that lists the tactic files whose
