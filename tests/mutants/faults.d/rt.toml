@@ -594,7 +594,7 @@ reason = "lean_apply_16 is missing: code applying 16 arguments does not compile"
 [[fault]]
 id = "rt-open-leaves-current"
 file = "src/rt/words.fs"
-old = '''  get-current >r lf-rt-forms set-current nextname constant r> set-current ;'''
+old = '''  lf-rt-forms ['] constant named-in ;'''
 new = '''  lf-rt-forms set-current nextname constant ;'''
 test = "$GFORTH tests/rt/forms.fs"
 reason = "a form switch leaves lf-rt-forms the definitions word list: the caller's next words land there"
@@ -602,7 +602,7 @@ reason = "a form switch leaves lf-rt-forms the definitions word list: the caller
 [[fault]]
 id = "rt-inline-order-left"
 file = "src/rt/words.fs"
-old = '''  lf-rt-inline order+ evaluate order- r> set-current ;'''
-new = '''  lf-rt-inline order+ evaluate r> set-current ;'''
+old = '''  lf-rt-inline order+ lf-rt-inline evaluate-in order- ;'''
+new = '''  lf-rt-inline order+ lf-rt-inline evaluate-in ;'''
 test = "$GFORTH tests/rt/order.fs"
 reason = "each inline entry leaves lf-rt-inline in the search order: the order grows and its names hide Forth's"

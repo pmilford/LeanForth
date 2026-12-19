@@ -47,7 +47,7 @@ rt-needs tag-mpz tag-string tag-array
 -4440 constant run-throw-base
 \ THROW the exit status n of a run that cannot go on; with a message.
 : stop ( n -- ) run-throw-base swap - throw ;
-: run-fail ( c-addr u n -- ) ." leanforth run: " -rot type cr stop ;
+: run-fail ( c-addr u n -- ) >r ." leanforth run: " type cr r> stop ;
 : bad-arg ( -- ) s" an argument does not fit its type" 4 run-fail ;
 
 \ ---- types: the prefix-notation text of a Y record
@@ -195,9 +195,8 @@ create lean-types s" Nat" counted, s" Int" counted, s" Bool" counted,
   over comma dup 0 [rt] ctor-get et etu 0 show 1 [rt] ctor-get swap 1+ swap repeat 2drop ;
 : s-list ( x t tu prec -- ) drop ty-arg ." [" s-items ." ]" ;
 : s-element ( arr i et etu -- ) 2>r [rt] box [rt] array-fget dup 2r> 0 show [rt] dec ;
-: s-array ( x t tu prec -- ) drop ty-arg rot [rt] tag-array object-of -rot
-  {: x et etu :} ." #["
-  x [rt] array-get-size [rt] unbox 0 ?do i comma x i et etu s-element loop ." ]" ;
+: s-array ( x t tu prec -- ) drop ty-arg {: x et etu :} x [rt] tag-array object-of {: a :}
+  ." #[" a [rt] array-get-size [rt] unbox 0 ?do i comma a i et etu s-element loop ." ]" ;
 : s-option ( x t tu prec -- ) {: x t tu prec :} x [rt] obj-tag 0= if ." none" exit then
   prec if ." (" then ." some " x 0 [rt] ctor-get t tu ty-arg true show
   prec if ." )" then ;
@@ -226,12 +225,13 @@ end-structure
 : command-arg ( -- c-addr u ) next-arg over 0= if usage then ;
 \ A name declared twice: a seed of a Lean file (dump_ir --file) holds its own copy of each
 \ declaration it uses, so it is loaded alone (Lean's environment holds a name once).
-: .twice ( info -- ) ." leanforth run: " info-name@ type ."  is declared twice: a seed of"
-  ."  a file holds the declarations it uses itself and loads alone (docs/user/RUN.md)" cr ;
+: .twice ( info -- ) ." leanforth run: " info-name@ type ."  is declared twice: a seed"
+  ."  of a file holds the declarations it uses and loads alone (docs/user/RUN.md)" cr ;
 : seed-failed ( outcome rn -- )
   swap outcome-full = if s" no room for the seed" 3 run-fail then
   rn-ld @ dup load-twice ?dup if .twice then
-  ." leanforth run: a seed file that cannot be read or is malformed, line " load-line .u cr 4 stop ;
+  ." leanforth run: a seed file that cannot be read or is malformed, line "
+  load-line .u cr 4 stop ;
 : load-one ( c-addr u rn -- ) {: rn :}
   false rn rn-ld @ load-seed dup ok? 0= if rn seed-failed then drop
   1 rn rn-seeds +! ;

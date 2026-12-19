@@ -95,10 +95,13 @@ macro: obj-tag ( x -- tag ) dup 1 and if 1 rshift else @ 56 rshift then ;macro
 -4305 constant rt-bad-size      \ an object size of 0
 -4308 constant rt-no-room       \ a write past an object's capacity
 -4310 constant rt-internal-panic
+lf-rt-private set-current
+\ A text on standard error (array.fs's panics use it too).
+: err-type ( addr u -- ) stderr write-file throw ;
+lf-rt set-current
 \ lean_internal_panic: Lean's message on stderr, then a THROW no Lean code catches.
 : internal-panic ( addr u -- )
-  stderr >r s" INTERNAL PANIC: " r@ write-file throw r@ write-file throw
-  s\" \n" r> write-file throw rt-internal-panic throw ;
+  s" INTERNAL PANIC: " err-type err-type s\" \n" err-type rt-internal-panic throw ;
 \ lean_internal_panic_out_of_memory, as Lean meets a failed malloc or a size too large.
 : out-of-memory ( -- ) s" out of memory" internal-panic ;
 \ The bytes of an object of a header and n elements of size bytes each, or out of memory

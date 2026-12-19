@@ -90,9 +90,6 @@ end-structure
 \ A runtime word nobody passed to rt-need: an emitter error.
 -4412 constant rt-unknown-throw
 lf-il-private set-current
-\ Define a word of name c-addr u in wid with xt ( -- ) of a defining word.
-: named-in ( c-addr u wid xt -- )
-  get-current >r swap set-current -rot nextname execute r> set-current ;
 : info-body ( xt -- info ) >body ;
 lf-il set-current
 \ The record of a declaration's name; found or made.

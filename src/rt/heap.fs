@@ -7,7 +7,8 @@
 \ apply frame (closure.fs), getLine's byte and the cached standard streams (io.fs)), but
 \ three flags that Lean keeps one of for the process, which every task reads: the two
 \ panic switches below (object.cpp's g_panic_messages and g_exit_on_panic) and
-\ IO.initializing (externs.fs, io.cpp's g_initializing). The record is one member of lib/context.fs's
+\ IO.initializing (externs.fs, io.cpp's g_initializing). The record is one member of
+\ lib/context.fs's
 \ context, rt-heap, so it is reached through one pointer, the user variable lf-context:
 \ each task that selects a context of its own (part P6's workers, lib/task.fs's jobs) has
 \ a heap of its own, and the main task uses the main context's from the start. Each file

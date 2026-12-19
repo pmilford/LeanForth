@@ -22,7 +22,8 @@
 \ mix-hash),
 \ int64-to-int-sint ( u -- x ), strict-or and strict-and ( b1 b2 -- b ), is-scalar and
 \ is-exclusive-obj ( x -- u8 ), ptr-addr ( o -- usize ), void-mk ( x -- box0 ) (x let
-\ go), runtime-mark-persistent ( o -- o ), runtime-forget ( o -- box0 ) (o kept, never freed),
+\ go), runtime-mark-persistent ( o -- o ), runtime-forget ( o -- box0 ) (o kept, never
+\ freed),
 \ runtime-hold ( o -- box0 ) (o borrowed), expr-data ( e -- u ) (an Expr's cached data,
 \ the UInt64 after its object fields; e borrowed).
 \

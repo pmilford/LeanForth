@@ -198,7 +198,39 @@ reason = "S1 review M1: rt-bind writes nothing into a sealed program"
 [[fault]]
 id = "s1-init-sealed-accepted"
 file = "src/il/load.fs"
-old = '''  lean-code-sealed? if drop outcome-invalid exit then dup inits ld-pending slab-clear outcome-ok ;'''
-new = '''  dup inits ld-pending slab-clear outcome-ok ;'''
+old = ''': load-init ( loader -- outcome ) lean-code-sealed? if drop outcome-invalid exit then'''
+new = ''': load-init ( loader -- outcome )'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "S1 review M1: load-init runs no initialiser in a sealed program"
+
+[[fault]]
+id = "s1-evaluate-in-keeps-list"
+file = "src/lib/module.fs"
+old = ''': evaluate-in ( c-addr u wid -- ) get-current >r set-current evaluate r> set-current ;'''
+new = ''': evaluate-in ( c-addr u wid -- ) set-current evaluate ;'''
+test = "$GFORTH tests/lib/module.fs"
+reason = "S1 re-check: evaluate-in gives back the compilation word list it found"
+
+[[fault]]
+id = "s1-named-in-current-list"
+file = "src/lib/module.fs"
+old = '''  get-current >r swap set-current -rot nextname execute r> set-current ;'''
+new = '''  get-current >r nip -rot nextname execute r> set-current ;'''
+test = "$GFORTH tests/lib/module.fs"
+reason = "S1 re-check: named-in defines the word in the list it is given, not the current one"
+
+[[fault]]
+id = "s1-bytes-append-length"
+file = "src/lib/bytes.fs"
+old = ''': bytes-append ( buf u1 c-addr u -- buf u1+u ) 2over + bytes-put nip over - ;'''
+new = ''': bytes-append ( buf u1 c-addr u -- buf u1+u ) 2over + bytes-put drop ;'''
+test = "$GFORTH tests/lib/bytes.fs"
+reason = "S1 re-check: bytes-append gives the whole text's length, u1 + u"
+
+[[fault]]
+id = "s1-kept-arg-mask-stays"
+file = "src/il/emit.fs"
+old = '''  over 1 and if drop else >r over r> arg, then 1 rshift ;'''
+new = '''  over 1 and if drop else >r over r> arg, then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "S1 re-check: the skip mask moves on with each parameter"

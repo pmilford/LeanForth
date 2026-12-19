@@ -124,16 +124,16 @@ create rt-used
   0 c, align
 
 \ ---- the walk of a body (no control words compiled: data stack free)
-defer walk ( em xt node -- )
-: walk-alts ( em xt cs -- )
-  dup items 0 ?do 2 pick 2 pick 2 pick i triple alt-body @ walk loop drop 2drop ;
-: walk-in ( em xt node -- )
+defer walk ( em xt node -- em xt )
+: walk-alts ( em xt cs -- em xt )
+  dup items 0 ?do dup i triple alt-body @ swap >r walk r> loop drop ;
+: walk-in ( em xt node -- em xt )
   dup node-kind @ il-jdecl = if node-v @ walk exit then
-  dup node-kind @ il-case = if node-cs @ walk-alts exit then drop 2drop ;
-\ Run xt ( em node -- em ) on every node of the body at node.
-:noname ( em xt node -- )
-  begin dup while >r 2dup r@ swap execute drop 2dup r@ walk-in r> node-next @ repeat
-  drop 2drop ; is walk
+  dup node-kind @ il-case = if node-cs @ walk-alts exit then drop ;
+\ Run xt ( em node -- em ) on every node of the body at node; em and xt kept.
+:noname ( em xt node -- em xt )
+  begin dup while >r 2dup r@ swap execute drop r@ walk-in r> node-next @ repeat drop ;
+is walk
 
 \ ---- variables: slots and join points
 \ (Each index is below il-count-limit: the reader refuses a larger one, review M3.)
@@ -175,7 +175,7 @@ defer walk ( em xt node -- )
 : reset ( em decl -- em )
   over em-decl ! 0 over em-size ! 0 over em-nslots ! 0 over em-tail ! 0 over em-cf-depth !
   0 over em-fwd ! ;
-: walk-decl ( em xt -- em ) over swap over em-decl @ decl-body @ walk ;
+: walk-decl ( em xt -- em ) over swap over em-decl @ decl-body @ walk 2drop ;
 : prepare ( em decl -- )
   reset dup em-decl @ decl-xs @ params-bigger ['] note-size walk-decl
   dup map over em-slots ! dup map over em-joins !
@@ -216,11 +216,11 @@ create ty-suffixes s" float" counted, s" uint8" counted, s" uint16" counted,
 : ty-name ( ty -- c-addr u )
   dup ty-float32 = if drop s" float32" exit then
   dup ty-usize u> if drop why-type emit-fail then ty-suffixes swap counted-nth count ;
-\ Text1 followed by text2, joined in em's buffer.
-: joined ( em c-addr1 u1 c-addr2 u2 -- c-addr u )
-  2>r rot em-buf -rot 2 pick bytes-put 2r> rot bytes-put over - ;
+\ A name built in em's buffer (255 bytes; the names here are at most 16), empty first.
+: em-text ( em -- buf 0 ) em-buf 0 ;
 \ The runtime word named by a prefix and a scalar type's suffix (ctor-get-uint8 ..).
-: ty-word ( em c-addr u ty -- c-addr' u' ) ty-name joined ;
+: ty-word ( em c-addr u ty -- c-addr' u' )
+  >r rot em-text 2swap bytes-append r> ty-name bytes-append ;
 : typed-rt, ( em c-addr u ty -- ) ty-word rt, ;
 \ Types as bit masks: objects; box and unbox by a type's own word.
 : ty-bit ( ty -- mask ) 1 swap lshift ;
@@ -271,10 +271,11 @@ constant own-boxes
   dup info-kind @ info-none = if drop why-callee emit-fail then
   dup info-xt @ swap info-imm @ if execute else compile, then ;
 \ The arguments of a call, those an extern does not take (erased or void, the
-\ bits of skip; a parameter past the mask's width is never left out) left out.
-: kept? ( skip i -- flag ) dup cell-bits < if ty-bit and 0= else 2drop true then ;
-: kept-args, ( em ys skip -- )
-  over items 0 ?do dup i kept? if 2 pick 2 pick i item @ arg, then loop drop 2drop ;
+\ bits of skip) left out: y compiled unless bit 0 of skip leaves it out, skip moved
+\ on to the next parameter (past the mask's width it is 0: never left out).
+: kept-arg, ( em skip y -- em skip' )
+  over 1 and if drop else >r over r> arg, then 1 rshift ;
+: kept-args, ( em ys skip -- ) swap item-bounds ?do i @ kept-arg, cell +loop 2drop ;
 \ A call with as many arguments as the callee's parameters, a partial application
 \ with fewer (EmitC's emitFap and emitPap); another count is a malformed body.
 : ys# ( e info -- e info n m ) over expr-ys @ items over info-arity @ ;
@@ -293,7 +294,8 @@ constant own-boxes
 \ apply-1 .. apply-16 (closureMaxArgs), apply-m with the count beyond
 \ ( a1 .. an f n -- r ).
 16 constant max-apply
-: apply-word ( em n -- c-addr u ) u>decimal s" apply-" 2swap joined ;
+: apply-word ( em n -- c-addr u )
+  >r em-text s" apply-" bytes-append r> u>decimal bytes-append ;
 : apply, ( em n -- )
   dup max-apply > if literal, drop s" apply-m" rt, exit then apply-word rt, ;
 \ The arguments, then the closure (src/rt puts the function last: a1 .. an f).
@@ -507,7 +509,7 @@ lf-il set-current
 : emit-decl ( em decl -- outcome )
   lean-code-sealed? if 2drop outcome-invalid exit then
   dup declared-before? if 2drop outcome-invalid exit then
-  0 2 pick em-fwd ! decl-info dup decl-xt decl-try ;
+  over em-fwd 0 swap ! decl-info dup decl-xt decl-try ;
 : emit-why ( em -- why ) em-why @ ;
 : emit-count ( em why -- n ) cells swap em-failed + @ ;
 : emit-stats ( em -- bodies statements slots cf )
