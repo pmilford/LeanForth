@@ -1048,6 +1048,8 @@ test-differential: reference-bigint
 # (tests/rt/lean-values.txt, made by tests/rt/lean_values.py). Gforth only.
 test-rt:
 	$(RUN) $(GFORTH) tests/rt/object.fs
+	$(RUN) $(GFORTH) tests/rt/ctor.fs
+	$(RUN) $(GFORTH) tests/rt/checking.fs
 
 .PHONY: test-rt
 test: test-rt

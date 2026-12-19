@@ -1,0 +1,101 @@
+\ Lean's constructor objects (lean.h of Lean 4.35.0, lines 836-950) and the boxing of
+\ scalars (3095-3155): group 2 of the runtime (docs/development/RUNTIME.md). Untrusted.
+\
+\ A constructor is its header (tag, count of object fields in m_other), its object fields,
+\ then its usize fields and its scalar bytes, as lean.h lays them out: the IR's offsets of
+\ sset and uset (EmitC's sizeof(void*)*n + offset) are byte offsets from the first object
+\ field, and the words here take them unchanged. Arguments come in the order of Lean's C
+\ functions: lean_ctor_set(o, i, v) is ctor-set ( o i v -- ). Object fields are borrowed
+\ by ctor-get and consumed by ctor-set, as in lean.h. Scalar fields are read with the
+\ width they were written with (8, 16, 32 and 64 bits; a Float is its 64-bit pattern, a
+\ Float32 its 32-bit pattern, both kept in a cell), so their byte order never shows. The
+\ words of il-speed-kept/rt.fs (proj, set-field, obj-alloc, obj-nf, free-obj,
+\ persistent-ctor) are kept with their stack effects for the emitter (design, amendment
+\ 2).
+\
+\ The checking variant checks that the object is a live constructor and the field inside
+\ it (rt-bad-tag, rt-bad-index). State: none. Requires object.fs and u32.fs. Example: a
+\ pair (tag 1) of a shared value and a boxed 5, with a byte flag after the fields.
+\   0 0 0 alloc-ctor constant leaf
+\   1 2 1 alloc-ctor constant p  p 0 leaf ctor-set  leaf inc  p 1 5 box ctor-set
+\   p 16 1 ctor-set-uint8  p 1 ctor-get unbox .  p 16 ctor-get-uint8 .  p dec  leaf rc@ .
+\   \ prints: 5 1 1
+
+base @ decimal
+require ./object.fs
+require ../lib/u32.fs
+
+lf-rt-private module-open
+
+\ The scalar area's address at a byte offset from the first object field.
+: scalar-addr ( o offset -- addr ) /ctor + + ;
+\ Zero the last cell of a constructor whose size is not a whole number of cells
+\ (lean_alloc_ctor_memory), so that its padding is never uninitialised.
+: pad-zero ( o bytes -- o ) dup aligned tuck <> if over + cell - 0 swap ! else drop then ;
+: ctor-bytes ( num-objs scalar-sz -- bytes ) swap cells + /ctor + ;
+
+lf-rt set-current
+\ Checks of the checking variant: a live constructor; an object field i; a scalar field of
+\ u bytes at offset inside the object.
+: ck-ctor ( o -- o ) ck-live dup ptr-tag max-ctor-tag > rt-bad-tag and throw ;
+: ck-field ( o i -- o i ) over ck-ctor ctor-num-objs over u> 0= rt-bad-index and throw ;
+: ck-scalar ( o offset u -- o offset )
+  >r over ck-ctor object-byte-size /ctor - over r> + < rt-bad-index and throw ;
+\ lean_alloc_ctor: count 1, one heartbeat; the fields are not set.
+: alloc-ctor ( tag num-objs scalar-sz -- o )
+  2dup ctor-bytes >r drop r@ alloc-small r> pad-zero ;
+\ lean_ctor_get (borrowed) and lean_ctor_set (consumes v).
+macro: ctor-get ( o i -- x ) ?ck ck-field 1+ cells + @ ;macro
+macro: ctor-set ( o i v -- ) -rot ?ck ck-field 1+ cells + ! ;macro
+\ lean_ctor_set_tag and lean_ctor_release (the field's count down, box 0 in its place).
+: ctor-set-tag ( o tag -- )
+  over ?ck ck-ctor @ [ 1 56 lshift 1- ] literal and swap 56 lshift or swap ! ;
+: ctor-release ( o i -- ) ?ck ck-field 1+ cells + dup @ dec 1 swap ! ;
+\ usize fields, by their index i counted from the first object field (lean.h's
+\ ctor_get_usize).
+: ctor-get-usize ( o i -- u ) cells ?ck 8 ?ck ck-scalar scalar-addr @ ;
+: ctor-set-usize ( o i u -- ) >r cells ?ck 8 ?ck ck-scalar scalar-addr r> swap ! ;
+\ Scalar fields at byte offsets: 8, 16, 32 and 64 bits, Float and Float32 as their bits.
+: ctor-get-uint8 ( o offset -- u ) ?ck 1 ?ck ck-scalar scalar-addr c@ ;
+: ctor-set-uint8 ( o offset u -- ) >r ?ck 1 ?ck ck-scalar scalar-addr r> swap c! ;
+: ctor-get-uint16 ( o offset -- u )
+  ?ck 2 ?ck ck-scalar scalar-addr dup c@ swap 1+ c@ 8 lshift or ;
+: ctor-set-uint16 ( o offset u -- )
+  >r ?ck 2 ?ck ck-scalar scalar-addr r@ 255 and over c! r> 8 rshift 255 and swap 1+ c! ;
+: ctor-get-uint32 ( o offset -- u ) ?ck 4 ?ck ck-scalar scalar-addr u32@ ;
+: ctor-set-uint32 ( o offset u -- ) >r ?ck 4 ?ck ck-scalar scalar-addr r> swap u32! ;
+: ctor-get-uint64 ( o offset -- u ) ?ck 8 ?ck ck-scalar scalar-addr @ ;
+: ctor-set-uint64 ( o offset u -- ) >r ?ck 8 ?ck ck-scalar scalar-addr r> swap ! ;
+: ctor-get-float ( o offset -- bits ) ctor-get-uint64 ;
+: ctor-set-float ( o offset bits -- ) ctor-set-uint64 ;
+: ctor-get-float32 ( o offset -- bits ) ctor-get-uint32 ;
+: ctor-set-float32 ( o offset bits -- ) ctor-set-uint32 ;
+\ Boxing (lean.h 3095-3155): UInt8, UInt16 and UInt32 are scalars on 64-bit hosts; UInt64,
+\ USize, Float and Float32 a constructor of tag 0 holding the value (one heartbeat).
+: box-uint32 ( u -- x ) box ;
+: unbox-uint32 ( x -- u ) unbox ;
+: box-uint64 ( u -- o ) 0 0 8 alloc-ctor tuck 0 rot ctor-set-uint64 ;
+: unbox-uint64 ( o -- u ) 0 ctor-get-uint64 ;
+: box-usize ( u -- o ) 0 0 8 alloc-ctor tuck 0 rot ctor-set-usize ;
+: unbox-usize ( o -- u ) 0 ctor-get-usize ;
+: box-float ( bits -- o ) box-uint64 ;
+: unbox-float ( o -- bits ) unbox-uint64 ;
+: box-float32 ( bits -- o ) 0 0 4 alloc-ctor tuck 0 rot ctor-set-uint32 ;
+: unbox-float32 ( o -- bits ) 0 ctor-get-uint32 ;
+
+\ The words of il-speed-kept/rt.fs, with its stack effects.
+: proj ( o i -- x ) ctor-get ;
+: set-field ( x o i -- ) rot ctor-set ;
+: obj-alloc ( tag n -- o ) 0 alloc-ctor ;
+: obj-nf ( o -- n ) ctor-num-objs ;
+: free-obj ( o -- ) free-object ;
+lf-rt-private set-current
+: fields, ( x1 .. xn n -- ) dup cells allot here swap 0 ?do cell - tuck ! loop drop ;
+lf-rt set-current
+\ A persistent constructor (count 0, never freed) of fields x1 .. xn laid down in the
+\ dictionary, for a closed term built while loading; NAME gives its address.
+: persistent-ctor ( x1 .. xn tag n "name" -- )
+  align here >r tuck 0 object-header rc-mask invert and , fields, r> constant ;
+
+module-close
+base !

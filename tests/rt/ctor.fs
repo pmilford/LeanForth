@@ -1,0 +1,53 @@
+\ Unit tests of src/rt/ctor.fs (group 2 of the runtime): constructors, their object, usize and
+\ scalar fields, tags, release, boxing, and the words kept from il-speed-kept/rt.fs.
+include ../support/tester.fs
+include ../support/checks.fs
+require ../../src/rt/ctor.fs
+lf-rt-private order+
+
+\ alloc-ctor: the tag, the field count, one heartbeat, the size with the scalar bytes.
+T{ heartbeats@ 3 2 5 alloc-ctor dup ptr-tag over ctor-num-objs rot cs-sz heartbeats@ 4 roll -
+   -> 3 2 32 1 }T
+\ A size that is not a whole number of cells has its last cell zeroed.
+T{ 0 1 0 alloc-ctor dup 0 -1 ctor-set free-object 0 0 1 alloc-ctor 1 cells + @ -> 0 }T
+T{ 0 0 4 alloc-ctor 0 ctor-get-uint32 -> 0 }T
+\ Object fields: set consumes, get borrows; a constructor's dec frees its fields.
+: leaf ( -- o ) 0 0 0 alloc-ctor ;
+T{ 1 2 0 alloc-ctor dup 0 5 box ctor-set dup 1 7 box ctor-set dup 1 ctor-get unbox swap
+   0 ctor-get unbox -> 7 5 }T
+T{ leaf dup inc dup 1 1 0 alloc-ctor tuck swap 0 swap ctor-set dec rc@ -> 1 }T
+\ ctor-set-tag changes the tag only; ctor-release puts box 0 in the field.
+T{ 4 3 0 alloc-ctor dup 9 ctor-set-tag dup ptr-tag over ctor-num-objs rot rc@ -> 9 3 1 }T
+T{ leaf dup inc 0 1 0 alloc-ctor 2dup 0 rot ctor-set dup 0 ctor-release 0 ctor-get swap rc@
+   -> 0 box 1 }T
+\ Scalar fields of every width at their byte offsets after the object fields, and their
+\ neighbours untouched; widths wrap their value.
+: sc ( -- o ) 0 1 16 alloc-ctor dup 0 1 box ctor-set ;
+T{ sc dup 8 $ab ctor-set-uint8 dup 9 $cd ctor-set-uint8 dup 8 ctor-get-uint8 swap 9
+   ctor-get-uint8 -> $ab $cd }T
+T{ sc dup 10 $1234 ctor-set-uint16 dup 12 -1 ctor-set-uint16 dup 10 ctor-get-uint16 swap 12
+   ctor-get-uint16 -> $1234 $ffff }T
+T{ sc dup 12 -1 ctor-set-uint32 dup 8 7 ctor-set-uint32 dup 12 ctor-get-uint32 swap 8
+   ctor-get-uint32 -> 1 32 lshift 1- 7 }T
+T{ sc dup 8 -2 ctor-set-uint64 dup 16 5 ctor-set-uint64 dup 8 ctor-get-uint64 swap 16
+   ctor-get-uint64 -> -2 5 }T
+T{ sc dup 8 -3 ctor-set-float dup 16 9 ctor-set-float32 dup 8 ctor-get-float swap 16
+   ctor-get-float32 -> -3 9 }T
+T{ sc dup 1 44 ctor-set-usize 1 ctor-get-usize -> 44 }T
+\ Boxing: UInt32 and smaller are scalars; UInt64, USize, Float, Float32 constructors of tag 0.
+T{ 1 32 lshift 1- box-uint32 dup scalar? swap unbox-uint32 -> true 1 32 lshift 1- }T
+T{ heartbeats@ -1 box-uint64 dup ptr-tag swap unbox-uint64 heartbeats@ 3 roll - -> 0 -1 1 }T
+T{ max-n box-usize unbox-usize 12345 box-float unbox-float 77 box-float32 unbox-float32
+   -> max-n 12345 77 }T
+T{ 1 32 lshift box-float32 unbox-float32 -> 0 }T
+\ The words of il-speed-kept/rt.fs.
+T{ 2 3 obj-alloc dup obj-nf over ptr-tag rot 5 box over 1 set-field 1 proj unbox -> 3 2 5 }T
+T{ 2 3 obj-alloc dup free-obj 2 3 obj-alloc = -> true }T
+\ persistent-ctor: count 0, the fields in order, never freed.
+3 box 4 box 2 2 persistent-ctor pc
+T{ pc rc@ pc ptr-tag pc ctor-num-objs pc 0 ctor-get unbox pc 1 ctor-get unbox -> 0 2 2 3 4 }T
+T{ pc dec pc inc pc rc@ -> 0 }T
+\ Interfaces: the return stack stays balanced.
+T{ sc 8 5 ' ctor-set-uint16 rs-checked -> }T
+cr .( src/rt/ctor.fs: all tests passed) cr
+bye
