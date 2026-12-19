@@ -147,11 +147,12 @@ macro: sarray-size ( a -- n ) sarray-m-size @ ;macro
 lf-rt-private set-current
 : byte-slot ( a i -- addr ) swap sarray-cptr + ;
 : float-slot ( a i -- addr ) cells swap sarray-cptr + ;
+\ A scalar array's data and its length in bytes (size times element size).
 : sarray-bytes ( a -- n ) dup sarray-m-size @ swap sarray-elem-size * ;
+: sarray-span ( a -- c-addr u ) dup sarray-cptr swap sarray-bytes ;
 : in-sarray? ( a i -- a i flag ) over sarray-size boxed-below? ;
 : ck-sroom ( a -- a ) dup sarray-size over sarray-capacity ck-below ;
-: copy-bytes ( a r -- a r )
-  2dup >r dup sarray-cptr swap sarray-bytes r> sarray-cptr swap move ;
+: copy-bytes ( a r -- a r ) 2dup >r sarray-span r> sarray-cptr swap move ;
 lf-rt set-current
 \ lean_copy_sarray (consumes a): its elements in a new one of capacity cap.
 : copy-sarray ( a cap -- r )

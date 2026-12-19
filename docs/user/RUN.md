@@ -134,6 +134,13 @@ strings program is near the native one; LeanForth runs every function as compile
   `--missing` lists those words.
 - Once a run starts, the program is sealed: nothing more compiles into it in the same
   process (`docs/design/TRANSLATION_ROUTE.md`, section 4).
+- A seed made of a Lean file (`scripts/dump_ir.lean --file`, as the fixtures are) is
+  self-contained: it holds the file's module and its own copy of each declaration of
+  Init the file reaches, so it is loaded alone. After `init.seed` its first such
+  declaration is a name declared twice: status 4, the name printed. Lean's environment
+  holds each name once (a module imported twice is imported once, and declaring a name it
+  holds is an error); a file seed's copies are a part of Init's modules, not the modules
+  themselves, so the loader cannot tell them from a second declaration and refuses them.
 - Results print on one line; Lean breaks values longer than 120 columns over lines.
 - A String inside a list may not contain a comma or a bracket; escapes in quoted Strings
   are not read.

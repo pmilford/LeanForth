@@ -386,10 +386,10 @@ quick = true
 [[fault]]
 id = "rt-heap-panic-default"
 file = "src/rt/heap.fs"
-old = ''': panic-setup ( -- ) true panic-messages ! false exit-on-panic ! ;'''
-new = ''': panic-setup ( -- ) false panic-messages ! false exit-on-panic ! ;'''
+old = '''create panic-messages true ,'''
+new = '''create panic-messages false ,'''
 test = "$GFORTH tests/rt/heap.fs"
-reason = "a new context starts with panic messages off: Lean prints them by default"
+reason = "panic messages start off: Lean prints them by default (g_panic_messages, a process flag)"
 
 [[fault]]
 id = "rt-heap-classes-not-set-up"

@@ -206,7 +206,7 @@ stderr std-handle constant stderr-handle
   nip handle-class swap alloc-external io-result-mk-ok ;
 \ The handle operations (io.cpp 526-682); each borrows its handle and its argument.
 : io-prim-handle-put-str ( h s -- r ) string-text rot fid write-file ior-result ;
-: io-prim-handle-write ( h a -- r ) sarray-text rot fid write-file ior-result ;
+: io-prim-handle-write ( h a -- r ) sarray-span rot fid write-file ior-result ;
 : io-prim-handle-flush ( h -- r ) fid flush-file ior-result ;
 : io-prim-handle-rewind ( h -- r ) fid 0 0 rot reposition-file ior-result ;
 : io-prim-handle-truncate ( h -- r )
@@ -222,7 +222,7 @@ stderr std-handle constant stderr-handle
 : io-prim-handle-read ( h n -- r ) swap fid swap read-bytes ;
 \ Handle.getLine: the bytes up to and with the next LF, "" at the end of the file.
 : io-prim-handle-get-line ( h -- r )
-  fid 0 box mk-empty-byte-array line dup sarray-text mk-string-from-bytes swap dec
+  fid 0 box mk-empty-byte-array line dup sarray-span mk-string-from-bytes swap dec
   io-result-mk-ok ;
 
 \ ---- Streams: Lean's IO.FS.Stream, made from a handle by Lean code (part P2).

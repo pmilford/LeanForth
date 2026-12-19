@@ -18,11 +18,11 @@
 \ (a profiling aid, lean_copy_expand_array_nonlinear); the runtime's copies do not.
 \
 \ Scalars and objects (lean.h 348, 767, 2293, 2815, 3170, 3236, 3453; io.cpp 1612-1634):
-\ uint64-mix-hash ( h k -- h' ) (MurmurHash2's 64-bit step, Lean's mixHash),
+\ uint64-mix-hash ( h k -- h' ) (MurmurHash2's 64-bit step, Lean's mixHash: hash64.fs's
+\ mix-hash),
 \ int64-to-int-sint ( u -- x ), strict-or and strict-and ( b1 b2 -- b ), is-scalar and
 \ is-exclusive-obj ( x -- u8 ), ptr-addr ( o -- usize ), void-mk ( x -- box0 ) (x let
-\ go), runtime-mark-persistent and runtime-mark-multi-threaded ( o -- o ) (one thread:
-\ the second leaves o as it is), runtime-forget ( o -- box0 ) (o kept, never freed),
+\ go), runtime-mark-persistent ( o -- o ), runtime-forget ( o -- box0 ) (o kept, never freed),
 \ runtime-hold ( o -- box0 ) (o borrowed), expr-data ( e -- u ) (an Expr's cached data,
 \ the UInt64 after its object fields; e borrowed).
 \
@@ -39,8 +39,18 @@
 \ manual-get-root, and lean.h's limits get-max-ctor-fields, get-max-ctor-scalars-size,
 \ get-max-ctor-tag and get-usize-size.
 \
-\ State: the initialisation flag (one cell, the process's). Requires fixed.fs,
-\ array.fs and string.fs. Example:
+\ Not here: runtime-mark-multi-threaded (lean_runtime_mark_multi_threaded), refused as a
+\ runtime word not written yet (the loader's not-yet word names it; no declaration of
+\ Init, Std or Lean calls it but its own _boxed). Lean's lean_mark_mt makes each count of
+\ the object graph negative, so that lean_is_exclusive is false from then on for every
+\ object of it: isExclusiveUnsafe answers false and every in-place update (Array.push,
+\ String.push, ...) copies. A runtime of one thread has no such mark; leaving o as it is
+\ would answer isExclusiveUnsafe true, and an update in place would keep a mark Lean's
+\ copy drops. It comes with part P6's threads, with the counts' sign.
+\
+\ State: the initialisation flag (one cell, the process's: Lean's g_initializing, which
+\ every task reads; heap.fs lists it). Requires fixed.fs, array.fs, string.fs and
+\ hash64.fs. Example:
 \   0 box mk-empty-array-with-capacity 7 box array-push
 \   dup 0 array-uget-borrowed unbox .  0 box over 3 box array-get-borrowed unbox .
 \   \ prints: 7 0 (and Lean's index message on standard error)
@@ -49,22 +59,15 @@ base @ decimal
 require ./fixed.fs
 require ./array.fs
 require ./string.fs
+require ../lib/hash64.fs
 
 rt-open
 lf-rt set-current
 \ ---- array reads, borrowed
 : array-uget-borrowed ( a i -- x ) array-get-core ;
 : array-fget-borrowed ( a i -- x ) unbox array-get-core ;
-lf-rt-private set-current
-: in-bounds? ( a i -- a i flag )
-  dup scalar? if 2dup unbox swap array-size u< else false then ;
-lf-rt set-current
 : array-get-borrowed ( def a i -- x )
-  in-bounds? if rot drop array-fget-borrowed exit then array-get ;
-lf-rt-private set-current
-: sarray-span ( a -- c-addr u )
-  dup sarray-cptr swap dup sarray-size swap sarray-elem-size * ;
-lf-rt set-current
+  in-array? if rot drop array-fget-borrowed exit then array-get ;
 : sarray-dec-eq ( a1 a2 -- u8 ) 2dup = if 2drop 1 exit then
   sarray-span rot sarray-span compare 0= 1 and ;
 
@@ -82,11 +85,7 @@ lf-rt set-current
 : string-propagate-mark ( src dst -- r ) swap linear? if string-mark-linear then ;
 
 \ ---- scalars and objects
-lf-rt-private set-current
-$c6a4a7935bd1e995 constant mix-m
-lf-rt set-current
-: uint64-mix-hash ( h k -- h' )
-  mix-m * dup 47 rshift xor mix-m xor xor mix-m * ;
+: uint64-mix-hash ( h k -- h' ) mix-hash ;
 : int64-to-int-sint ( u -- x ) int64-to-int ;
 : strict-or ( b1 b2 -- b ) or ;
 : strict-and ( b1 b2 -- b ) and ;
@@ -95,7 +94,6 @@ lf-rt set-current
 : ptr-addr ( o -- usize ) ;
 : void-mk ( x -- box0 ) dec 0 box ;
 : runtime-mark-persistent ( o -- o ) dup mark-persistent ;
-: runtime-mark-multi-threaded ( o -- o ) ;
 : runtime-forget ( o -- box0 ) drop 0 box ;
 : runtime-hold ( o -- box0 ) drop 0 box ;
 : expr-data ( e -- u ) dup ctor-num-objs cells ctor-get-uint64 ;

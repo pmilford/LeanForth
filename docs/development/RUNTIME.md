@@ -65,13 +65,17 @@ never recursion, so a list of a million cells frees in constant stack.
 The runtime's state is one record, `rt-heap` (`heap.fs`), a member of `lib/context.fs`'s
 context, reached through one pointer, the user variable `lf-context`: the size classes, the
 chunk being carved, the heartbeat count, mark-persistent's stack, the big-number arena, the
-apply frame, getLine's byte, the cached standard streams and the two panic switches. A task
+apply frame, getLine's byte and the cached standard streams. A task
 that selects a context of its own (part P6's workers) has a heap of its own, set up by each
 file's `context-setup` word as the main one was after loading; `context-free` frees its arena
-and marking stack (not yet its pages). Nothing else is written after loading: the tables,
+and marking stack (not yet its pages). Three flags are the process's, as Lean keeps them,
+so that every task reads what the main task set: the two panic switches `panic-messages` and
+`exit-on-panic` (`heap.fs`; Lean's `g_panic_messages` and `g_exit_on_panic`, `object.cpp`)
+and IO.initializing (`externs.fs`; `g_initializing`, `io.cpp`). Nothing else is written
+after loading: the tables,
 the inline table and the generator's buffers are load-time only, and Float bit patterns move
 through the data stack's own top cell (`sp@`), not a scratch cell. Each field word (`classes`,
-`frame`, `panic-messages`, ...) is one fetch of `lf-context` and one literal, compiled in place
+`frame`, `streams`, ...) is one fetch of `lf-context` and one literal, compiled in place
 on Gforth 1.0 (`opt:`): `tests/rt/timings.fs` changed by -8 % to +5 % against the module
 variables of before (partial application +5 %, allocation +3 %, Float +0 %, gforth-fast).
 
@@ -180,7 +184,11 @@ compiled callers.
 
 ## Not here yet
 
-`fma` and `fmaf` (Gforth has no fused multiply-add); Lean's linear marks on arrays; the
-per-task arenas and heaps of part P6 (the runtime is single-threaded). `Int`'s bit
+`fma` and `fmaf` (Gforth has no fused multiply-add); `runtime-mark-multi-threaded`
+(`Runtime.markMultiThreaded`, Lean's `lean_mark_mt`, which makes every count of an object
+graph negative so that no object of it is exclusive again: refused as a runtime word not
+written yet until P6, `externs.fs`, since leaving the object as it is would answer
+`isExclusiveUnsafe` otherwise than Lean); the per-task arenas and heaps of part P6 (the
+runtime is single-threaded). `Int`'s bit
 operations, `Float.ofScientific` and `ByteArray.toList` are Lean code in 4.35.0 (no
 `extern`), translated by part P2 onto these words.

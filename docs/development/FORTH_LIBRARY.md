@@ -220,7 +220,9 @@ runtime (`src/rt/string.fs`: `String.hash`, `Substring`'s hash, `Name.hash` thro
   `name-mk-num`) and `src/rt/array.fs` (`byte-array-hash`, 40 ByteArrays of 0 to 17 bytes
   in the fixture), and since 2026-12-19 (runtime review H2) `src/front/std-hashmap.fs`'s
   `lean-list-hash` (Lean's `HashMap` order of by-omega's maps: `mix-hash` once per integer
-  of a key, lists of a few to a few dozen; its own copy `lean-mix-hash` gone); 1e5 strings
+  of a key, lists of a few to a few dozen; its own copy `lean-mix-hash` gone) and
+  `src/rt/externs.fs`'s `uint64-mix-hash` (Lean's `mixHash`, the S1 re-check's H2: its own
+  copy gone; one call per `mixHash` of the program run, the seeds' hash tables); 1e5 strings
   `key-0` .. `key-99999` hash in 5 / 1-2 ms
   (`tests/rt/timings.fs`); measured on 200 strings of 0 to 40 characters and 200 names of 1 to 4
   parts (`tests/rt/lean-values.txt`); no Init or Mathlib run yet (the runtime's first real

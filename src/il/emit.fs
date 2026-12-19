@@ -411,11 +411,16 @@ create inc-names s" inc" counted, s" inc-n" counted, s" inc-ref" counted,
 : void-from-end? ( xs k -- flag )
   over items swap - dup 0> if 1- void-param? else 2drop false then ;
 : trailing-voids ( decl -- n ) decl-xs @ 0 begin 2dup void-from-end? while 1+ repeat nip ;
+: void-count ( decl -- n ) decl-xs @ 0 over items 0 ?do over i void-param? - loop nip ;
+\ The trailing voids an export's C call leaves out, or -1 when a void parameter comes
+\ before another one: Lean's C call leaves out every void parameter, export-xt (load.fs)
+\ gives back trailing ones only, so such a function is never bound (review tr-s1 L4).
+: export-voids ( decl -- n ) dup trailing-voids tuck swap void-count <> if drop -1 then ;
 \ Start the word: a constant's nameless one, or a function's of its name.
 : start-word ( em decl -- ) {: em decl :}
   decl decl-xs @ items 0= if :noname exit then
   decl decl-name @ cell-count 2dup info-make dup em swap fwd-note >r
-  decl trailing-voids r@ info-voids !
+  decl export-voids r@ info-voids !
   lean-code ['] : named-in info-function r@ info-kind ! latestxt r> info-xt ! ;
 : body-word, ( em decl -- ) {: em decl :}
   decl decl-xs @ items em em-nslots @ frame-enter,

@@ -41,7 +41,9 @@ T{ leaf dup ptr-addr = -> true }T
 T{ heartbeats@ leaf void-mk heartbeats@ rot - -> 0 box 1 }T
 T{ leaf dup inc dup void-mk swap rc@ -> 0 box 1 }T
 T{ leaf runtime-mark-persistent dup rc@ swap dup dec rc@ -> 0 0 }T
-T{ leaf dup runtime-mark-multi-threaded = -> true }T
+\ Refused until part P6 (externs.fs): no such runtime word, so a seed's call of it is
+\ the loader's not-yet word, which names it (review tr-s1 L3).
+T{ s" runtime-mark-multi-threaded" lf-rt search-wordlist -> 0 }T
 T{ leaf dup inc dup runtime-forget swap rc@ -> 0 box 2 }T
 T{ leaf dup runtime-hold swap rc@ -> 0 box 1 }T
 \ Linear marks: set on an exclusive array in place, on a shared one's copy (the

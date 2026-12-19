@@ -35,7 +35,8 @@
 \ initialisations; load-failed ( loader -- info | 0 ) the first declaration
 \ whose initialisation failed, which a caller must not run past (Lean's
 \ main stops before user code: EmitC's emitDeclInit returns the error);
-\ load-bound ( loader -- n ) the exports bound as runtime words.
+\ load-bound ( loader -- n ) the exports bound as runtime words; load-twice
+\ ( loader -- info | 0 ) the name whose second declaration made a seed invalid.
 \ With load-verbose ( loader -- ) set, each failure is printed with its
 \ reason.
 \
@@ -69,6 +70,7 @@ begin-structure /loader
   field: ld-init-ok  field: ld-init-failed
   field: ld-first-failed     \ the info of the first initialisation that failed, or 0
   field: ld-bound            \ the exports bound as runtime words
+  field: ld-twice            \ the info of a name declared a second time, or 0
   255 +field ld-name         \ a runtime word's name being made (rt-name)
 end-structure
 16777216 constant ld-pending-limit
@@ -121,8 +123,12 @@ create why-names s" a call of a name with no usable declaration" counted,
 : note-decl ( ld -- )
   dup ld-seed seed-decl @ decl-name @ cell-count info-find over ld-pending slab-push
   ok? 0= if outcome-full seed-fail then drop ;
+\ A name's second F or E record (emit-decl refuses it): kept for the caller's message,
+\ the seed refused.
+: twice ( ld -- ) dup ld-seed seed-decl @ decl-name @ cell-count info-find swap ld-twice !
+  outcome-invalid seed-fail ;
 : r-decl ( ld -- ld )
-  dup ld-em @ over ld-seed seed-decl @ emit-decl dup outcome-invalid = if seed-fail then
+  dup ld-em @ over ld-seed seed-decl @ emit-decl dup outcome-invalid = if drop dup twice then
   ok? 0= if dup failed-report then
   dup note-decl ;
 : r-forward ( ld -- ld )
@@ -141,9 +147,10 @@ create why-names s" a call of a name with no usable declaration" counted,
   >r :noname r@ info-voids @ voids, r> info-xt @ compile, postpone ; ;
 : bind ( ld info c-addr u -- ld ) 3 pick ld-name rt-name 0= if drop exit then
   rot export-xt -rot rt-bind if 1 over ld-bound +! then ;
-\ An exported function's info, 0 when it did not compile to a function.
-: exported ( c-addr u -- info | 0 )
-  info-find dup if dup info-kind @ info-function <> if drop 0 then then ;
+\ An exported function's info, 0 when it did not compile to a function or has no C
+\ form (a void parameter before another one: emit.fs's export-voids).
+: c-callable? ( info -- flag ) dup info-kind @ info-function = swap info-voids @ 0< 0= and ;
+: exported ( c-addr u -- info | 0 ) info-find dup if dup c-callable? 0= if drop 0 then then ;
 : r-export ( ld -- ld )
   dup ld-seed seed-rest rest-field exported >r rest-field 2swap 2drop
   r> ?dup if -rot bind exit then 2drop ;
@@ -191,6 +198,7 @@ lf-il set-current
 : load-inits ( loader -- ok failed ) dup ld-init-ok @ swap ld-init-failed @ ;
 : load-failed ( loader -- info | 0 ) ld-first-failed @ ;
 : load-bound ( loader -- n ) ld-bound @ ;
+: load-twice ( loader -- info | 0 ) ld-twice @ ;
 : load-verbose ( loader -- ) true swap ld-verbose ! ;
 module-close
 base !   \ the BASE this file was loaded with

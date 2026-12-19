@@ -381,7 +381,9 @@ T{ rooms wide loaded swap rooms swap - -> outcome-ok 1 }T
 \ ---- a name declared twice: the second load of a module is refused
 : once-seed ( -- c-addr u ) seed{ s" M Once.A 0" l+ s" F Once.f tobj 1 1 1 tobj" l+
   s" R 1" l+ s" end 1 1 0" l+ }seed ;
-T{ once-seed loaded once-seed loaded ld load-line -> outcome-ok outcome-invalid 4 }T
+T{ ld load-twice once-seed loaded once-seed loaded ld load-line
+   -> 0 outcome-ok outcome-invalid 4 }T
+T{ ld load-twice info-name@ s" Once.f" compare -> 0 }T   \ named for run's message (review tr-s1 L5)
 T{ 5 box lean' Once.f execute -> 5 box }T
 
 \ ---- exports (X records): a Lean function as the runtime word of its C name
@@ -404,7 +406,7 @@ T{ 5 box lean' Once.f execute -> 5 box }T
   s" F Exp.konst tobj 0" l+ s" V 1 tobj num 7" l+ s" R 1" l+ s" X Exp.konst lean_exp_konst" l+
   s" X Exp.never lean_exp_never" l+
   s" F Exp.two tobj 3 1 1 tobj 2 0 void 3 0 void" l+ s" R 1" l+
-  s" F Exp.mid tobj 3 1 1 tobj 2 0 void 3 1 tobj" l+ s" R 1" l+
+  s" F Exp.mid tobj 3 1 1 tobj 2 0 void 3 1 tobj" l+ s" R 1" l+ s" X Exp.mid lean_exp_mid" l+
   s" end 2 8 2" l+ }seed ;
 : voids-of ( c-addr u -- n ) info-find info-voids @ ;
 T{ ld load-bound exp-seed loaded ld load-bound rot - -> outcome-ok 2 }T
@@ -412,10 +414,13 @@ T{ 5 box lean' Exp.use execute 4 box lean' Exp.useEarly execute -> 10 box 8 box 
 \ Exp.c, initialised after every module compiled (as Lean's linked code is), calls
 \ the extern that the later module Exp.B implements.
 T{ lean' Exp.c execute @ -> 6 box }T
+\ A void parameter before another one has no C form here (Lean's C call leaves out
+\ every void one, export-xt supplies trailing ones): -1, and its export is not bound
+\ (review tr-s1 L4).
 T{ s" Exp.impl" voids-of s" Exp.two" voids-of s" Exp.mid" voids-of s" Exp.late" voids-of
-   -> 1 2 0 0 }T
+   -> 1 2 -1 0 }T
 T{ s" exp-konst" lf-rt-missing search-wordlist s" exp-never" lf-rt-missing search-wordlist
-   -> 0 0 }T
+   s" exp-mid" lf-rt-missing search-wordlist -> 0 0 0 }T
 T{ s" nat-add" lf-rt search-wordlist nip -> -1 }T
 \ Bound words no longer count as missing, nor are they listed.
 T{ 0 seen ! ' saw rt-missing-each seen @ missing-names = -> true }T
@@ -467,7 +472,7 @@ T{ s" Sealed.f" info-find s" Sealed.q" info-find -> 0 0 }T
 \ initialisation and a binding are refused too; nothing is made.
 : x-seed ( -- c-addr u ) seed{ s" M Sealed.C 0" l+
   s" X Unit.add3 lean_il_test_sealed" l+ s" end 1 0 0" l+ }seed ;
-T{ x-seed true ld2 load-seed ld2 load-init ld2 load-bound ld2 load-failed
+T{ x-seed false ld2 load-seed ld2 load-init ld2 load-bound ld2 load-failed
    -> outcome-invalid outcome-invalid 0 0 }T
 T{ ' noop s" il-test-sealed" rt-bind s" il-test-sealed" lf-rt-missing search-wordlist
    -> false 0 }T

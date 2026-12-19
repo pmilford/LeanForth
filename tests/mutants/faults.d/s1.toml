@@ -21,26 +21,26 @@ reason = "S1: a borrowed read leaves the element's count alone"
 [[fault]]
 id = "s1-get-borrowed-last-index"
 file = "src/rt/externs.fs"
-old = '''  dup scalar? if 2dup unbox swap array-size u< else false then ;'''
-new = '''  dup scalar? if 2dup unbox swap array-size 1+ u< else false then ;'''
+old = '''  in-array? if rot drop array-fget-borrowed exit then array-get ;'''
+new = '''  in-array? drop rot drop array-fget-borrowed ;'''
 test = "$GFORTH tests/rt/externs.fs"
 reason = "S1: the index equal to the size is out of bounds (the default, not past the end)"
 
 [[fault]]
 id = "s1-get-borrowed-big-index"
 file = "src/rt/externs.fs"
-old = '''  dup scalar? if 2dup unbox swap array-size u< else false then ;'''
-new = '''  dup scalar? if 2dup unbox swap array-size u< else true then ;'''
+old = '''  in-array? if rot drop array-fget-borrowed exit then array-get ;'''
+new = '''  in-array? if rot drop array-fget-borrowed exit then nip nip ;'''
 test = "$GFORTH tests/rt/externs.fs"
-reason = "S1: a big Nat index (an object) is out of bounds, never unboxed"
+reason = "S1: an index out of bounds, a big Nat's included, gives the default counted up with Lean's panic"
 
 [[fault]]
 id = "s1-mix-hash-shift"
 file = "src/rt/externs.fs"
-old = '''  mix-m * dup 47 rshift xor mix-m xor xor mix-m * ;'''
-new = '''  mix-m * dup 48 rshift xor mix-m xor xor mix-m * ;'''
+old = ''': uint64-mix-hash ( h k -- h' ) mix-hash ;'''
+new = ''': uint64-mix-hash ( h k -- h' ) swap mix-hash ;'''
 test = "$GFORTH tests/rt/externs.fs"
-reason = "S1: Lean's mixHash shifts by 47 (pinned Lean's values)"
+reason = "S1: Lean's mixHash mixes k into h (pinned Lean's values; hash64.fs's own shift is hash64-shift's)"
 
 [[fault]]
 id = "s1-strict-and-or"

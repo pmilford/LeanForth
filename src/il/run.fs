@@ -224,10 +224,14 @@ end-structure
 \ The next argument; an empty one is an argument (an empty String), only the end
 \ of the command line has no address.
 : command-arg ( -- c-addr u ) next-arg over 0= if usage then ;
+\ A name declared twice: a seed of a Lean file (dump_ir --file) holds its own copy of each
+\ declaration it uses, so it is loaded alone (Lean's environment holds a name once).
+: .twice ( info -- ) ." leanforth run: " info-name@ type ."  is declared twice: a seed of"
+  ."  a file holds the declarations it uses itself and loads alone (docs/user/RUN.md)" cr ;
 : seed-failed ( outcome rn -- )
   swap outcome-full = if s" no room for the seed" 3 run-fail then
-  ." leanforth run: a seed file that cannot be read or is malformed, line "
-  rn-ld @ load-line .u cr 4 stop ;
+  rn-ld @ dup load-twice ?dup if .twice then
+  ." leanforth run: a seed file that cannot be read or is malformed, line " load-line .u cr 4 stop ;
 : load-one ( c-addr u rn -- ) {: rn :}
   false rn rn-ld @ load-seed dup ok? 0= if rn seed-failed then drop
   1 rn rn-seeds +! ;
