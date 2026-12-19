@@ -64,7 +64,8 @@ olean-header 88 <> [if] .( region.fs: the header is not 88 bytes) cr abort [then
 65536 constant region-align
 \ The base address of a module of a Name's hash (lean_compacted_region_save), and of the
 \ part after one of size bytes at base: at the next 64 KiB of the compactor's buffer.
-: region-base ( hash -- base ) 0 $7f0000000000 um/mod drop region-align negate and ;
+: region-base ( hash -- base )
+  0 [ $7f 40 lshift ] literal um/mod drop region-align negate and ;   \ 0x7f0000000000
 : part-base ( base size -- base' ) + region-align 1- + region-align negate and ;
 \ The first object's offset, after the header and the root's saved address.
 olean-header cell+ constant objects-start
@@ -91,7 +92,9 @@ texts-end constant refusals
 10 constant #refusals
 : refuse ( k -- ) region-throw swap - throw ;
 : ?refuse ( flag k -- ) swap if refuse then drop ;
-: refusal ( code -- k|-1 ) region-throw swap - dup #refusals u< 0= if drop -1 then ;
+\ The index of a THROW code among n codes from base down (base - code), else -1.
+: code-index ( code base n -- k|-1 ) >r swap - dup r> u< 0= if drop -1 then ;
+: refusal ( code -- k|-1 ) region-throw #refusals code-index ;
 
 \ ---- Views: a region's memory, its saved base, its size and object map (region_view)
 begin-structure /view
@@ -295,7 +298,7 @@ end-structure
 create io-failures ' open-failed , ' stat-failed , ' read-failed , ' header-invalid ,
   ' header-incompatible , ' read-short ,
 6 constant #io-failures
-: io-failure ( code -- k|-1 ) io-throw swap - dup #io-failures u< 0= if drop -1 then ;
+: io-failure ( code -- k|-1 ) io-throw #io-failures code-index ;
 : refused ( rd k -- s ) >r s" failed to read '" quoted s" : " push-chars
   r> refusals texts-at push-chars ;
 : failure-text ( rd code -- s ) dup refusal dup 0< 0= if nip refused exit then drop

@@ -219,13 +219,13 @@ stderr std-handle constant stderr-handle
 \ ---- Streams: Lean's IO.FS.Stream, made from a handle by Lean code (part P2).
 -4312 constant rt-unlinked   \ a word whose Lean code is not translated yet
 export-hook stream-of-handle ( h -- stream )   \ IO.FS.Stream.ofHandle's export
-: no-stream ( h -- stream ) drop rt-unlinked throw ;
-' no-stream is stream-of-handle
+\ A hook of one argument whose export no seed has bound yet.
+: hook-unlinked ( x -- ) drop rt-unlinked throw ;
+' hook-unlinked is stream-of-handle
 \ IO.userError's export (lean_mk_io_user_error): the runtime's IO errors made of a text
 \ (region.fs) are userErrors, as Lean's C++ io_result_mk_error makes them.
 export-hook mk-io-user-error ( s -- e )
-: no-user-error ( s -- e ) drop rt-unlinked throw ;
-' no-user-error is mk-io-user-error
+' hook-unlinked is mk-io-user-error
 lf-rt-private set-current
 \ streams (heap.fs): stdin, stdout, stderr, made at the first get.
 : stream ( handle i -- stream )

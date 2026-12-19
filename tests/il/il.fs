@@ -509,7 +509,8 @@ T{ seed{ s" M Sym.C 0" l+ s" I" l+ s" end 1 0 0" l+ }seed loaded ld load-line
 \ refusal; then on a stand-in Lean.Name.toString that gives a name's last component.
 : img-name ( c-addr u -- n ) mk-string 0 box swap name-mk-str ;
 .( a "the image has no compiled Lean.Name.toString" line on stderr is expected) cr
-T{ s" Img.k" img-name dup 1 ' name-string catch >r 2drop dec r> -> rt-no-interpreter }T
+: img-refused ( n -- code ) dup 1 ['] name-string catch nip nip swap dec ;
+T{ s" Img.k" img-name img-refused -> rt-no-interpreter }T
 : img-seed ( -- c-addr u ) seed{ s" M Img.A 0" l+
   s" F Lean.Name.toString obj 2 1 1 obj 2 1 u8" l+ s" V 3 obj proj 1 1" l+ s" I 3 1 1 0" l+
   s" R 3" l+ s" F k tobj 0" l+ s" V 1 tobj num 7" l+ s" R 1" l+

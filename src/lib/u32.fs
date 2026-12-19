@@ -110,8 +110,9 @@ synonym u32! l! ( u addr -- )
 \ the names the file formats use.
 : u32-le! ( u c-addr -- ) u32-bytes! ;
 : u32-le@ ( c-addr -- u ) u32-bytes@ ;
-\ The same four bytes read as a signed number, -2^31 .. 2^31-1 (a file's int32 field).
-: s32-le@ ( c-addr -- n ) u32-le@ $80000000 xor $80000000 - ;
+\ The same four bytes read as a signed number, -2^31 .. 2^31-1 (a file's int32 field):
+\ the sign bit flipped, then -2^31 taken away, which is exact in a cell of any width.
+: s32-le@ ( c-addr -- n ) u32-le@ [ 1 31 lshift negate ] literal tuck xor swap - ;
 
 lf-lib-private set-current
 \ Whether packed memory is already little-endian: the field 1 has its one

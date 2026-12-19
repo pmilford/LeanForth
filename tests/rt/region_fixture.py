@@ -52,7 +52,7 @@ def variants(main: bytes):
 
 
 def lean_answers(lean, paths):
-    run = subprocess.run([lean, "--run", str(ROOT / "region_read.lean"), *paths],
+    run = subprocess.run([lean, "-DwarningAsError=true", "--run", str(ROOT / "region_read.lean"), *paths],
                          capture_output=True, text=True)
     if run.returncode != 0:
         sys.exit(f"lean failed:\n{run.stderr}{run.stdout}")
@@ -70,8 +70,8 @@ def compile_fixture(lean):
     with tempfile.TemporaryDirectory() as tmp:
         src = pathlib.Path(tmp) / f"{NAME}.lean"
         src.write_bytes((FIXTURES / f"{NAME}.lean").read_bytes())
-        run = subprocess.run([lean, "-o", PARTS[0], src.name], cwd=tmp, capture_output=True,
-                             text=True)
+        run = subprocess.run([lean, "-DwarningAsError=true", "-o", PARTS[0], src.name], cwd=tmp,
+                             capture_output=True, text=True)
         if run.returncode != 0:
             sys.exit(f"lean -o failed:\n{run.stderr}{run.stdout}")
         return [(pathlib.Path(tmp) / p).read_bytes() for p in PARTS]

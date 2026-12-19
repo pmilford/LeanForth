@@ -59,11 +59,10 @@ lf-rt set-current
 lf-rt-private set-current
 \ Lean's C++ prints a name unescaped (name.cpp's operator<<: display_name, escape false).
 : name+ ( s n -- s' ) 0 image-name tuck string-append swap dec ;
-: text ( addr u -- s ) mk-string ;
 : except-error ( s -- r ) 0 ctor-1 ;
-: sorry-text ( d -- s ) s" cannot evaluate code because '" text swap name+
+: sorry-text ( d -- s ) s" cannot evaluate code because '" mk-string swap name+
   s" ' uses 'sorry' and/or contains errors" push-chars ;
-: unknown-text ( c -- s ) s" (interpreter) unknown declaration '" text swap name+
+: unknown-text ( c -- s ) s" (interpreter) unknown declaration '" mk-string swap name+
   s" '" push-chars ;
 \ The hooks take their arguments owned; env and c stay the caller's.
 : owned2 ( env c -- env c ) over inc dup inc ;
@@ -88,7 +87,7 @@ create type-boxes
 \ A nullary declaration's value, boxed by its type t (an object's count raised, as
 \ call_boxed does): Except.ok, or the error of box_t's struct and union.
 : constant-of ( c t -- r )
-  dup type-box ?dup 0= if 2drop s" not implemented yet" text except-error exit then
+  dup type-box ?dup 0= if 2drop s" not implemented yet" mk-string except-error exit then
   >r type-index object-type? swap value-of r> execute swap if dup inc then 1 ctor-1 ;
 : closure-of ( c arity -- r ) >r dup image-function 0= if no-code then nip
   r> 0 alloc-closure 1 ctor-1 ;
