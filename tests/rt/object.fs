@@ -86,5 +86,8 @@ T{ heartbeats@ 0 0 max-n ' alloc-object catch nip nip nip 0<> heartbeats@ rot - 
 \ Interfaces: every public word above keeps the return stack balanced.
 T{ 0 0 ctor ' dec rs-checked 0 1 ctor dup ' inc rs-checked dup ' dec rs-checked
    ' dec rs-checked -> }T
+\ The free list hands out each freed object once: two frees, two different objects back.
+T{ 0 0 cell alloc-small 0 0 cell alloc-small free-object free-object
+   0 0 cell alloc-small 0 0 cell alloc-small = -> false }T
 cr .( src/rt/object.fs: all tests passed) cr
 bye

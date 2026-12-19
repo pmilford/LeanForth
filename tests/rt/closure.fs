@@ -59,5 +59,10 @@ T{ 20 ones 20 marked 7 apply-n 13 apply-n unbox -> 210 }T
 T{ 300 ones 300 marked 300 ' apply-n catch >r 302 drops r> -> rt-bad-index }T
 \ Interfaces: the return stack stays balanced.
 T{ 1 box 2 box ' ordered 2 closure ' apply-2 rs-checked unbox -> 12 }T
+\ The frame holds 256 arguments: 257 are refused before any is taken.
+: boxes ( n -- x1 .. xn ) 0 ?do 0 box loop ;
+: drops ( i*x n -- ) 0 ?do drop loop ;
+: too-many ( -- code ) 257 boxes ['] sum3 3 closure 257 ['] apply-n catch >r 259 drops r> ;
+T{ too-many -> rt-bad-index }T
 cr .( src/rt/closure.fs: all tests passed) cr
 bye

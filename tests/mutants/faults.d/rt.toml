@@ -1,0 +1,113 @@
+# Planted faults of the Lean runtime (src/rt/, part P1 of docs/design/TRANSLATION_ROUTE.md;
+# docs/development/RUNTIME.md): counts, the worklist free, allocation, application, the
+# number paths and the in-place rule. Read with tests/mutants/faults.toml as one list.
+
+[[fault]]
+id = "rt-exclusive-shared"
+file = "src/rt/object.fs"
+old = '''macro: is-exclusive ( o -- u8 ) @ rc-mask and 1 = 1 and ;macro'''
+new = '''macro: is-exclusive ( o -- u8 ) @ rc-mask and 0<> 1 and ;macro'''
+test = "$GFORTH tests/rt/array.fs"
+reason = "a shared array counts as exclusive: it is changed in place under its other owner"
+quick = true
+
+[[fault]]
+id = "rt-dec-child-never-dies"
+file = "src/rt/object.fs"
+old = '''  dup rc@ dup 1 > if drop -1 swap +! exit then'''
+new = '''  dup rc@ dup 0 > if drop -1 swap +! exit then'''
+test = "$GFORTH tests/rt/checking.fs"
+reason = "a child whose count reaches 0 is never freed: the worklist leaks every child"
+quick = true
+
+[[fault]]
+id = "rt-link-drops-tag"
+file = "src/rt/object.fs"
+old = ''': link! ( next o -- ) dup @ link-mask invert and rot or swap ! ;'''
+new = ''': link! ( next o -- ) swap ! ;'''
+test = "$GFORTH tests/rt/object.fs"
+reason = "the worklist link overwrites the header's tag: the next object is freed as the wrong kind"
+
+[[fault]]
+id = "rt-free-list-lost"
+file = "src/rt/object.fs"
+old = '''  dup class-free @ ?dup if tuck @ swap class-free ! else bump then ;'''
+new = '''  dup class-free @ ?dup if nip else bump then ;'''
+test = "$GFORTH tests/rt/object.fs"
+reason = "a freed object is handed out again and again: two live objects share memory"
+
+[[fault]]
+id = "rt-closure-shared-not-counted"
+file = "src/rt/closure.fs"
+old = '''  dup is-exclusive if free-object else dup closure-fields inc-cells dec-ref then ;'''
+new = '''  dup is-exclusive if free-object else dec-ref then ;'''
+test = "$GFORTH tests/rt/closure.fs"
+reason = "applying a shared closure moves its fixed arguments without counting them up"
+quick = true
+
+[[fault]]
+id = "rt-apply-frame-unbounded"
+file = "src/rt/closure.fs"
+old = '''  dup #apply-args u> rt-bad-index and throw'''
+new = '''  dup #apply-args 1+ u> rt-bad-index and throw'''
+test = "$GFORTH tests/rt/closure.fs"
+reason = "257 arguments are taken into a frame of 256 cells"
+
+[[fault]]
+id = "rt-nat-mul-overflow"
+file = "src/rt/nat.fs"
+old = '''  2dup unbox2 u*? over max-small u> 0= and if box true else drop false then ;'''
+new = '''  2dup unbox2 u*? drop true if box true else drop false then ;'''
+test = "$GFORTH tests/rt/nat.fs"
+reason = "a product of two scalars that overflows the scalar range is boxed wrapped"
+quick = true
+
+[[fault]]
+id = "rt-nat-not-normalised"
+file = "src/rt/nat.fs"
+old = '''  dup big>u if dup max-small u> if drop 1 swap mpz-from else nip box then'''
+new = '''  dup big>u if drop 1 swap mpz-from'''
+test = "$GFORTH tests/rt/nat.fs"
+reason = "a big result that fits a scalar stays an mpz object: Lean's values are normalised"
+
+[[fault]]
+id = "rt-arena-never-grows"
+file = "src/rt/nat.fs"
+old = ''': full? ( outcome -- outcome flag ) dup outcome-full = dup if grow then ;'''
+new = ''': full? ( outcome -- outcome flag ) dup outcome-full = ;'''
+test = "$GFORTH tests/rt/nat.fs"
+reason = "a full arena is retried without growing: a large result never finishes"
+
+[[fault]]
+id = "rt-int-ediv-floor"
+file = "src/rt/nat.fs"
+old = ''': ediv-fix ( rem quot d -- q ) rot 0< if 0> if 1- else 1+ then else drop then ;'''
+new = ''': ediv-fix ( rem quot d -- q ) rot 0< if drop 1- else drop then ;'''
+test = "$GFORTH tests/rt/nat.fs"
+reason = "Int.ediv by a negative divisor rounds the wrong way"
+quick = true
+
+[[fault]]
+id = "rt-int-min-div"
+file = "src/rt/fixed.fs"
+old = '''  dup -1 = if drop negate exit then ?dup if >r s>d r> sm/rem nip else drop 0 then ;'''
+new = '''  ?dup if >r s>d r> sm/rem nip else drop 0 then ;'''
+test = "$GFORTH tests/rt/fixed.fs"
+reason = "MIN / -1 of Int64 overflows the division instead of giving MIN"
+
+[[fault]]
+id = "rt-array-push-shared-in-place"
+file = "src/rt/array.fs"
+old = '''  dup is-exclusive if dup array-capacity over array-size u> if exit then true'''
+new = '''  dup array-capacity over array-size u> if exit then dup is-exclusive if true'''
+test = "$GFORTH tests/rt/array.fs"
+reason = "a push into a shared array with room changes it in place"
+quick = true
+
+[[fault]]
+id = "rt-array-copy-uncounted"
+file = "src/rt/array.fs"
+old = '''  over array-fields inc-cells swap dec ;'''
+new = '''  swap dec ;'''
+test = "$GFORTH tests/rt/array.fs"
+reason = "the copy of a shared array shares its elements without counting them up"

@@ -43,5 +43,8 @@ T{ leaf 1 box ' nat-big-add refused -> rt-bad-tag }T
 T{ 1 box leaf ' int-big-mul refused -> rt-bad-tag }T
 T{ s" 18446744073709551616" cstr-to-nat dup dec 1 box ' nat-big-compare refused -> rt-dead-object }T
 T{ 3 box 1 box nat-big-sub -> 2 box }T
+\ A child owned only by its dying parent dies with it (poisoned here); a shared one lives.
+T{ leaf 0 1 0 alloc-ctor 2dup 0 rot ctor-set dec ptr-tag -> 255 }T
+T{ leaf dup inc 0 1 0 alloc-ctor 2dup 0 rot ctor-set dec rc@ -> 1 }T
 cr .( the checking variant: all tests passed) cr
 bye
