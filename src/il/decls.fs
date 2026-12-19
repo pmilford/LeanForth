@@ -77,8 +77,8 @@ begin-structure /lean-info
   field: info-io       \ an IO Unit init declaration (N fact without a function)
   field: info-sig      \ the signature for run (cell-counted text), or 0
   field: info-obj      \ its result is an object (a constant's value is marked persistent)
-  field: info-skip     \ extern: bit i set when parameter i is erased or void (not passed in C)
-  field: info-voids    \ function: its trailing void parameters (an export's C call leaves them out)
+  field: info-skip     \ extern: bit i set when parameter i is erased or void (not in C)
+  field: info-voids    \ function: its trailing void parameters (not in its C call)
   field: info-name     \ its name (cell-counted text in the dictionary)
   field: info-declared \ its F or E record was read (a second is refused)
 end-structure

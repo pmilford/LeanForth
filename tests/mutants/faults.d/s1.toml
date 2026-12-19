@@ -138,3 +138,27 @@ old = ''': command-arg ( -- c-addr u ) next-arg over 0= if usage then ;'''
 new = ''': command-arg ( -- c-addr u ) next-arg dup 0= if usage then ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/run-cli.fs"
 reason = "S1: an empty argument is an empty String, not the end of the command line"
+
+[[fault]]
+id = "s1-propagate-mark-always"
+file = "src/rt/externs.fs"
+old = ''': array-propagate-mark ( src dst -- r ) swap linear? if array-mark-linear then ;'''
+new = ''': array-propagate-mark ( src dst -- r ) nip array-mark-linear ;'''
+test = "$GFORTH tests/rt/externs.fs"
+reason = "S1: propagateMark marks dst only when src is marked"
+
+[[fault]]
+id = "s1-mark-linear-shared-in-place"
+file = "src/rt/externs.fs"
+old = ''': array-mark-linear ( a -- r ) ensure-exclusive-array linear ;'''
+new = ''': array-mark-linear ( a -- r ) linear ;'''
+test = "$GFORTH tests/rt/externs.fs"
+reason = "S1: markLinear marks a shared array's exclusive copy, never the shared one"
+
+[[fault]]
+id = "s1-sarray-dec-eq-length-only"
+file = "src/rt/externs.fs"
+old = '''  sarray-span rot sarray-span compare 0= 1 and ;'''
+new = '''  sarray-span nip rot sarray-span nip = 1 and ;'''
+test = "$GFORTH tests/rt/externs.fs"
+reason = "S1: ByteArray.beq compares the bytes, not only the sizes"

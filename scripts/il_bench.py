@@ -2,17 +2,17 @@
 """Time the translation route's programs three ways on this machine (docs/user/RUN.md,
 "Sizes and speed").
 
-  python3 scripts/il_bench.py SEED_DIR OUT_DIR [LEAN] [--repeat R] [--only NAME,...]
+  python3 scripts/il_bench.py OUT_DIR [LEAN] [--repeat R] [--only NAME,...]
 
 The programs are tests/il/bench/Bench.lean's, each a function Nat -> Nat run on the size of
 the PROGRAMS table. The three ways are pinned Lean's native code (`lean -c`, then `leanc
--O3`), Lean's interpreter (`lean --run`) and `bin/leanforth run` on SEED_DIR's init.seed
-and std.seed and the program file's own seed (scripts/dump_ir.lean --file), with GFORTH as
-bin/leanforth takes it. OUT_DIR gets the C file, the native program and the seed.
+-O3`), Lean's interpreter (`lean --run`) and `bin/leanforth run` on the program file's seed
+(scripts/dump_ir.lean --file: its declarations and those of Init and Std they reach), with
+GFORTH as bin/leanforth takes it. OUT_DIR gets the C file, the native program and the seed.
 
 Every time is the best of R runs (default 3), in seconds. Lean's two print the
 computation's own time (IO.monoMsNow around it). For LeanForth the computation's time is
-the whole run's less the best time of loading the same seeds with no NAME, and the whole
+the whole run's less the best time of loading the same seed with no NAME, and the whole
 run is shown beside it. All three results must agree, or the line says which differ.
 Prints a Markdown table; exit 0 when every result agrees, 1 otherwise.
 """
@@ -77,7 +77,6 @@ def best(r, measure):
 
 def main(argv):
     parser = argparse.ArgumentParser()
-    parser.add_argument("seed_dir", type=pathlib.Path)
     parser.add_argument("out", type=pathlib.Path)
     parser.add_argument("lean", nargs="?", default=default_lean())
     parser.add_argument("--repeat", type=int, default=3)
@@ -85,10 +84,9 @@ def main(argv):
     a = parser.parse_args(argv)
     a.out.mkdir(parents=True, exist_ok=True)
     seed, exe = build(a.lean, a.out)
-    forth = [str(ROOT / "bin/leanforth"), "run", "--seed", str(a.seed_dir / "init.seed"),
-             "--seed", str(a.seed_dir / "std.seed"), "--seed", str(seed)]
+    forth = [str(ROOT / "bin/leanforth"), "run", "--seed", str(seed)]
     _, load = best(a.repeat, lambda: ("", timed(forth)[1]))
-    print(f"Loading the Init, Std and program seeds: {load:.2f} s (left out of the LeanForth column)\n")
+    print(f"Loading the program's seed: {load:.2f} s (left out of the LeanForth column)\n")
     print("| program | Lean -O3 native | `lean --run` | LeanForth | LeanForth, whole run |")
     print("|---|---:|---:|---:|---:|")
     agree = True

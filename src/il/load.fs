@@ -137,7 +137,8 @@ create why-names s" a call of a name with no usable declaration" counted,
 \ An exported function's info, 0 when it did not compile to a function.
 : exported ( c-addr u -- info | 0 )
   info-find dup if dup info-kind @ info-function <> if drop 0 then then ;
-: r-export ( ld -- ld ) dup ld-seed seed-rest rest-field exported >r rest-field 2swap 2drop
+: r-export ( ld -- ld )
+  dup ld-seed seed-rest rest-field exported >r rest-field 2swap 2drop
   r> ?dup if -rot bind exit then 2drop ;
 : r-skip ( ld -- ld ) ;
 128 ' r-skip xt-table: record-readers
@@ -155,7 +156,8 @@ create why-names s" a call of a name with no usable declaration" counted,
   il-arena-new ok-then? if over ld-arena ! outcome-ok then ;
 : loader-emitter ( ld -- ld outcome )
   dup ld-arena @ emit-new ok-then? if over ld-em ! outcome-ok then ;
-: loader-pending ( ld -- ld outcome ) dup ld-pending >r cell ld-pending-limit r> slab-init ;
+: loader-pending ( ld -- ld outcome )
+  dup ld-pending >r cell ld-pending-limit r> slab-init ;
 \ The emitter is made last, so a failure gives back the arena alone.
 : load-undo ( ld outcome -- 0 outcome )
   over ld-arena @ ?dup if il-arena-free then swap free drop 0 swap ;

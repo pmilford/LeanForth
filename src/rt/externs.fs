@@ -6,7 +6,16 @@
 \ Arrays (lean.h 1076-1118): array-uget-borrowed ( a i -- x ), array-fget-borrowed
 \ ( a i -- x ) and array-get-borrowed ( def a i -- x ), the reads that leave the
 \ element's count alone; an index out of bounds panics as array-get does (def counted
-\ up, Lean's message).
+\ up, Lean's message). sarray-dec-eq ( a1 a2 -- u8 ): two scalar arrays of one element
+\ size with the same bytes (lean.h 1271-1275; both borrowed).
+\
+\ Linear marks (lean.h 775-790, 1130-1139, 1259-1268, 1445-1455): the top bit of the
+\ header's m_other byte of an array, a scalar array or a string (sarray-elem-size masks it
+\ out). array-, sarray- and string-mark-linear ( a -- r ) set it on a's exclusive copy (a
+\ itself when exclusive); array-, sarray- and string-propagate-mark ( src dst -- r ) mark
+\ dst when src is marked (src borrowed), else give dst. A runtime copy makes a new header,
+\ so a copy is unmarked, as Lean's. Lean's copy of a marked object also prints a panic
+\ (a profiling aid, lean_copy_expand_array_nonlinear); the runtime's copies do not.
 \
 \ Scalars and objects (lean.h 348, 767, 2293, 2815, 3170, 3236, 3453; io.cpp 1612-1634):
 \ uint64-mix-hash ( h k -- h' ) (MurmurHash2's 64-bit step, Lean's mixHash),
@@ -52,6 +61,25 @@ lf-rt-private set-current
 lf-rt set-current
 : array-get-borrowed ( def a i -- x )
   in-bounds? if rot drop array-fget-borrowed exit then array-get ;
+lf-rt-private set-current
+: sarray-span ( a -- c-addr u )
+  dup sarray-cptr swap dup sarray-size swap sarray-elem-size * ;
+lf-rt set-current
+: sarray-dec-eq ( a1 a2 -- u8 ) 2dup = if 2drop 1 exit then
+  sarray-span rot sarray-span compare 0= 1 and ;
+
+\ ---- linear marks
+lf-rt-private set-current
+$80 48 lshift constant linear-mark
+: linear? ( o -- flag ) @ linear-mark and 0<> ;
+: linear ( o -- o ) dup @ linear-mark or over ! ;
+lf-rt set-current
+: array-mark-linear ( a -- r ) ensure-exclusive-array linear ;
+: sarray-mark-linear ( a -- r ) sarray-ensure-exclusive linear ;
+: string-mark-linear ( s -- r ) string-ensure-exclusive linear ;
+: array-propagate-mark ( src dst -- r ) swap linear? if array-mark-linear then ;
+: sarray-propagate-mark ( src dst -- r ) swap linear? if sarray-mark-linear then ;
+: string-propagate-mark ( src dst -- r ) swap linear? if string-mark-linear then ;
 
 \ ---- scalars and objects
 lf-rt-private set-current
@@ -94,7 +122,8 @@ lf-rt set-current
 : get-githash ( unit -- s ) drop s" eb6cafb7290e8bd5f2937522d8d804f58f02bafc" mk-string ;
 : internal-is-stage0 ( unit -- u8 ) drop 0 ;
 : internal-has-llvm-backend ( unit -- u8 ) drop 0 ;
-: manual-get-root ( unit -- s ) drop s" https://lean-lang.org/doc/reference/4.35.0/" mk-string ;
+: manual-get-root ( unit -- s )
+  drop s" https://lean-lang.org/doc/reference/4.35.0/" mk-string ;
 : get-max-ctor-fields ( unit -- x ) drop 256 box ;
 : get-max-ctor-scalars-size ( unit -- x ) drop 1024 box ;
 : get-max-ctor-tag ( unit -- x ) drop max-ctor-tag box ;

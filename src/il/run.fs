@@ -232,12 +232,14 @@ end-structure
 \ then the end of initialisation marked, as Lean's main does before running.
 : initialise ( rn -- ) dup rn-init @ if dup rn-ld @ load-init then drop
   [rt] io-mark-end-initialization ;
-: option ( c-addr u rn -- flag ) {: c u rn :}
-  c u s" --seed" compare 0= if command-arg rn load-one true exit then
+\ The options that set a switch of rn.
+: switch ( c-addr u rn -- flag ) {: c u rn :}
   c u s" --no-init" compare 0= if false rn rn-init ! true exit then
   c u s" --stats" compare 0= if true rn rn-stats ! true exit then
-  c u s" --missing" compare 0= if true rn rn-missing ! true exit then
-  c u s" --verbose" compare 0= if rn rn-ld @ load-verbose true exit then false ;
+  c u s" --missing" compare 0= if true rn rn-missing ! true exit then false ;
+: option ( c-addr u rn -- flag ) {: c u rn :}
+  c u s" --seed" compare 0= if command-arg rn load-one true exit then
+  c u s" --verbose" compare 0= if rn rn-ld @ load-verbose true exit then c u rn switch ;
 : .emit ( bodies statements slots cf -- ) {: b s f c :} ." bodies " b .u
   ."  statements " s .u ."  largest frame " f .u ."  control-flow depth " c .u cr ;
 : .missing ( uses c-addr u -- ) ." missing " type space .u cr ;

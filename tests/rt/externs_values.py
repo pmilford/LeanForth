@@ -31,6 +31,18 @@ for a in (0, 1):
         lean = lambda x: "true" if x else "false"
         ROWS.append(("w", f"{a} {b} strict-or", f"(if strictOr {lean(a)} {lean(b)} then 1 else 0)"))
         ROWS.append(("w", f"{a} {b} strict-and", f"(if strictAnd {lean(a)} {lean(b)} then 1 else 0)"))
+# ByteArray.beq (lean_sarray_dec_eq) on byte lists, and Array.propagateMark (the array
+# it is given, whatever the mark).
+def byte_array(xs):
+    return "0 box mk-empty-byte-array" + "".join(f" {x} byte-array-push" for x in xs)
+
+
+for xs, ys in [([], []), ([1, 2], [1, 2]), ([1, 2], [1, 3]), ([1, 2], [1]), ([255], [255]), ([0], [])]:
+    ROWS.append(("w", f"{byte_array(xs)} {byte_array(ys)} sarray-dec-eq",
+                 f"(if ByteArray.beq (ByteArray.mk #{xs}) (ByteArray.mk #{ys}) then 1 else 0)"))
+ROWS.append(("w", "mk-empty-array 3 box array-push array-mark-linear mk-empty-array "
+                  "4 box array-push 5 box array-push array-propagate-mark array-size",
+             "(#[3].propagateMark #[4, 5]).size"))
 FACTS = [("w", "version-get-major", "Lean.version.major"), ("w", "version-get-minor", "Lean.version.minor"),
          ("w", "version-get-patch", "Lean.version.patch"),
          ("w", "version-get-is-release", "(if Lean.version.isRelease then 1 else 0)"),

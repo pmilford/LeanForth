@@ -44,6 +44,26 @@ T{ leaf runtime-mark-persistent dup rc@ swap dup dec rc@ -> 0 0 }T
 T{ leaf dup runtime-mark-multi-threaded = -> true }T
 T{ leaf dup inc dup runtime-forget swap rc@ -> 0 box 2 }T
 T{ leaf dup runtime-hold swap rc@ -> 0 box 1 }T
+\ Linear marks: set on an exclusive array in place, on a shared one's copy (the
+\ original's count down); propagated only from a marked source; a scalar array's
+\ element size and a string's length unchanged by the mark.
+: arr1 ( -- a ) 0 box mk-empty-array-with-capacity 7 box array-push ;
+: marked? ( o -- flag ) @ $80 48 lshift and 0<> ;
+T{ arr1 dup array-mark-linear tuck = swap marked? -> true true }T
+T{ arr1 dup inc dup array-mark-linear 2dup = >r marked? swap dup rc@ swap marked? r> -> true 1 false false }T
+T{ arr1 array-mark-linear arr1 array-propagate-mark marked? -> true }T
+T{ arr1 arr1 array-propagate-mark marked? -> false }T
+: bytes2 ( u1 u2 -- a ) 0 box mk-empty-byte-array rot byte-array-push swap byte-array-push ;
+T{ 1 2 bytes2 sarray-mark-linear dup marked? swap sarray-elem-size -> true 1 }T
+T{ 1 2 bytes2 sarray-mark-linear 3 4 bytes2 sarray-propagate-mark marked? -> true }T
+T{ 1 2 bytes2 3 4 bytes2 sarray-propagate-mark marked? -> false }T
+T{ s" ab" mk-string string-mark-linear dup marked? swap string-length unbox -> true 2 }T
+T{ s" ab" mk-string string-mark-linear s" c" mk-string string-propagate-mark marked? -> true }T
+T{ s" ab" mk-string s" c" mk-string string-propagate-mark marked? -> false }T
+\ sarray-dec-eq: the same object, equal bytes, other bytes, another size.
+T{ 1 2 bytes2 dup sarray-dec-eq -> 1 }T
+T{ 1 2 bytes2 1 2 bytes2 sarray-dec-eq  1 2 bytes2 1 3 bytes2 sarray-dec-eq -> 1 0 }T
+T{ 1 2 bytes2 0 box mk-empty-byte-array 1 byte-array-push sarray-dec-eq -> 0 }T
 \ expr-data: the UInt64 after the object fields (an Expr.app of two fields here).
 : expr2 ( -- e ) 5 2 8 alloc-ctor dup 0 leaf ctor-set dup 1 leaf ctor-set
   dup 16 123456789012345 ctor-set-uint64 ;
@@ -67,6 +87,6 @@ variable compare-xt  variable lean-rows  variable differ
 : }= ( x "result" -- ) compare-xt @ execute 1 lean-rows +!
   0= if 1 differ +! ." differs from Lean: " source type cr then ;
 include externs-values.txt
-T{ lean-rows @ differ @ -> 46 0 }T
+T{ lean-rows @ differ @ -> 53 0 }T
 cr .( src/rt/ir.fs and externs.fs: all tests passed) cr
 bye

@@ -82,13 +82,42 @@ yet, a panic, a fault).
 `run` starts Gforth (gforth-fast) with `-m 1G -d 16M -r 16M -l 64M`: the dictionary
 holds the compiled code of all of Init, Std and Lean (585 MB), and the return and locals
 stacks deep recursion of the compiled code (each body's variables are a frame on the
-locals stack). Loading and compiling all three seeds takes about 14 s.
+locals stack). Measured 2026-12-19 (gforth-fast, the seeds of slice S1, with `--stats`):
 
-Measured 2026-12-18 on one machine (WSL2, one thread each, the same day), with the stub
-runtime of the tests: a tree of 200,000 insertions 1.07 s (Lean compiled with `-O3` 0.11
-s, Lean's interpreter 3.5 s), the same with old versions of the tree kept alive 1.9 s
-(0.26 s, 6.5 s), 300,000 Collatz sequences on UInt64 0.34 s (0.02 s, 8.9 s). The commands
-are in the branch report of part P2.
+| Seeds | Load, compile and initialise | Peak memory | Bodies | Initialised | Failed |
+|---|---:|---:|---:|---:|---:|
+| Init | 0.73 s | 115 MiB | 37,742 | 20,069 | 0 |
+| Init, Std and Lean | 15.0 s | 2.05 GiB | 381,548 | 170,542 | 2,975 |
+
+Of the Lean seed's failed initialisers, 2,283 stop at a runtime word not written yet
+(2,214 at `expr-mk-data` and 47 at `level-mk-data`, the kernel's C++ functions that part
+P4 translates), 358 return an IO error and 334 fault (mostly reading what an earlier
+failed initialiser left unset).
+
+The programs of `tests/il/bench/Bench.lean`, timed by `python3 scripts/il_bench.py
+OUT_DIR` on 2026-12-19 on one machine (10 cores, WSL2, nothing else heavy running, one
+thread each), in seconds, the best of three runs (one for `lean --run` at 1,000,000):
+Lean 4.35.0's native code (`lean -c`, `leanc -O3`), its interpreter (`lean --run`) and
+`bin/leanforth run` on the program's seed, each the computation alone. Lean's two time
+themselves (`IO.monoMsNow`); LeanForth's is the whole run less loading the same seed
+(0.05 s), which the last column includes. The three print the same result for every
+program.
+
+| program | Lean -O3 native | `lean --run` | LeanForth | LeanForth, whole run |
+|---|---:|---:|---:|---:|
+| a search tree, 200,000 insertions | 0.113 | 3.06 | 0.56 | 0.61 |
+| the same, old trees kept alive | 0.245 | 5.55 | 1.00 | 1.05 |
+| 300,000 Collatz sequences on UInt64 | 0.021 | 7.92 | 0.46 | 0.51 |
+| List.range, map and fold, 1,000,000 | 0.009 | 0.14 | 0.08 | 0.13 |
+| Array.push, 1,000,000 | 0.004 | 0.13 | 0.04 | 0.09 |
+| Array.qsort, 100,000 | 0.007 | 0.41 | 0.09 | 0.14 |
+| Nat.repr, intercalate and splitOn, 100,000 | 0.008 | 0.01 | 0.09 | 0.14 |
+| a StateT over ExceptT loop, 1,000,000 | 0.043 | 0.17 | 0.13 | 0.19 |
+| Std.HashMap insert and find, 100,000 | 0.006 | 0.30 | 0.06 | 0.11 |
+
+`lean --run` interprets only the program's own functions and calls Lean's compiled
+library for the rest (String.intercalate, splitOn, Nat.repr), so its time for the
+strings program is near the native one; LeanForth runs every function as compiled Forth.
 
 ## Limits
 
