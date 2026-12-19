@@ -262,18 +262,18 @@ create entry-fields 1 , 2 , 2 , 0 ,
   amount over seed-modules ! amount over seed-fdecls @ <> ?bad
   amount over seed-externs @ <> ?bad line-done drop ;
 \ ---- the records the loader reads (M L Q X Y N B): their fields checked, left unread
-: names ( sr n -- sr ) 0 ?do need 2drop loop ;
 create init-kinds s" init" counted, s" builtin" counted, 0 c, align
-: m-shape ( sr -- sr ) 1 names amount names ;
-: q-shape ( sr -- sr ) 1 names num drop ;
-: one-name ( sr -- sr ) 1 names ;
-: two-names ( sr -- sr ) 2 names ;
-: n-shape ( sr -- sr ) init-kinds named drop 2 names ;
+\ Each a record's fields after its letter, names read by skip (the loader checks them).
+: m-shape ( sr -- sr ) 1 skip amount skip ;
+: q-shape ( sr -- sr ) 1 skip num drop ;
+: one-name ( sr -- sr ) 1 skip ;
+: two-names ( sr -- sr ) 2 skip ;
+: n-shape ( sr -- sr ) init-kinds named drop 2 skip ;
 \ A Y record's signature: a count n, then n argument types and the result in prefix
 \ form, each a type name followed by its arguments; need counts the types still to read.
 : ty-step ( need sr -- need' sr )
   need lean-types counted-index 0= ?bad ty-arity rot + 1- swap ;
-: y-shape ( sr -- sr ) 1 names amount 1+ swap begin over while ty-step repeat nip ;
+: y-shape ( sr -- sr ) 1 skip amount 1+ swap begin over while ty-step repeat nip ;
 128 ' bad xt-table: shapes
 ' m-shape char M shapes xt-table!     ' q-shape char Q shapes xt-table!
 ' two-names char X shapes xt-table!   ' two-names char B shapes xt-table!

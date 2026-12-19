@@ -128,7 +128,7 @@ rt-needs obj-tag ctor-get inc dec string-text
   rt-missing-throw = if ." , runtime word not yet written: " rt-last-missing type then ;
 : .init-failed ( info code -- ) ." initialisation failed: " swap info-name@ type
   ."  (THROW " dup 0 .r .missing-word ." )" cr ;
-: listed? ( ld -- flag ) dup ld-verbose @ swap ld-list @ or ;
+: listed? ( ld -- flag ) ld-verbose cell-pair@ or ;   \ ld-list follows ld-verbose
 : first-failed ( ld info -- ld ) over ld-first-failed dup @ if 2drop else ! then ;
 : init-failed ( ld info code -- ld ) 2>r dup listed? if 2r@ .init-failed then
   2r> drop first-failed 1 over ld-init-failed +! ;
