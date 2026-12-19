@@ -156,16 +156,18 @@ create why-names s" a call of a name with no usable declaration" counted,
 : failed-report ( ld -- ) dup ld-verbose @ 0= if drop exit then
   ." not compiled: " dup ld-seed seed-decl @ decl-name @ cell-count type ."  ("
   why-names swap ld-em @ emit-why 1- counted-nth count type ." )" cr ;
-\ A declaration kept for initialisation; one an L record made a closed term must be a
-\ constant (one that failed to compile is kept as failed), else the seed is
-\ malformed.
-: lazy-call? ( info -- flag )
-  dup info-lazy @ 0<> swap info-kind @ info-function info-extern one-of2? and ;
+\ A declaration that is no constant: an extern, or an F record of parameters.
+: no-constant? ( decl -- flag ) dup decl-kind @ il-extern = swap decl-xs @ items 0<> or ;
+\ The F or E record of a name an L record marked: refused unless a constant, by the record
+\ itself, before it is compiled (a function whose body did not compile was let through when
+\ its compiled kind was asked: the done check of main, 2026-12-19).
+: lazy-decl? ( decl -- flag ) dup decl-name @ cell-count info-find dup if info-lazy @ then 0<>
+  swap no-constant? and ;
 \ An L record's declaration come: one fewer open in ld.
 : lazy-closed ( ld info -- ld info ) 2dup info-lazy @ if -1 swap ld-lazy-open +! exit then
   drop ;
 : note-decl ( ld -- )
-  dup ld-seed seed-decl @ decl-name @ cell-count info-find dup lazy-call? ?bad lazy-closed
+  dup ld-seed seed-decl @ decl-name @ cell-count info-find lazy-closed
   over ld-pending slab-push ok? 0= if outcome-full seed-fail then drop ;
 \ At a module's end: an L record whose F record never came is malformed (review tr-p3b
 \ H1).
@@ -174,7 +176,9 @@ create why-names s" a call of a name with no usable declaration" counted,
 \ the seed refused.
 : twice ( ld -- ) dup ld-seed seed-decl @ decl-name @ cell-count info-find swap ld-twice !
   outcome-invalid seed-fail ;
-: r-decl ( ld -- ld ) dup ld-em @ over ld-seed seed-decl @ emit-decl
+\ A declaration kept for initialisation (one that failed to compile is kept as failed).
+: decl-of ( ld -- ld decl ) dup ld-seed seed-decl @ ;
+: r-decl ( ld -- ld ) decl-of lazy-decl? ?bad dup ld-em @ over decl-of nip emit-decl
   dup outcome-invalid = if drop dup twice then
   ok? 0= if dup failed-report then dup note-decl ;
 : r-forward ( ld -- ld )

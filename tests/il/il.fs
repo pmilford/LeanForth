@@ -490,6 +490,11 @@ T{ seed{ s" M Lz.B 0" l+ s" L Lz.f" l+ s" F Lz.f tobj 1 1 1 tobj" l+ s" R 1" l+
    s" end 1 1 0" l+ }seed loaded ld load-line -> outcome-invalid 5 }T
 T{ seed{ s" M Lz.C 0" l+ s" L Lz.e" l+ s" E Lz.e tobj 0 1 standard all lean_il_lz_e" l+
    s" end 1 0 1" l+ }seed loaded ld load-line -> outcome-invalid 4 }T
+\ The done check of main (2026-12-19): an L before a function whose body does not compile
+\ (a call of a name never declared) is refused too, at its record, before it is compiled.
+T{ seed{ s" M Lz.F 0" l+ s" L Lz.g" l+ s" F Lz.g tobj 1 1 1 tobj" l+
+   s" V 2 tobj fap Lz.nowhere 1 1" l+ s" R 2" l+ s" end 1 1 0" l+ }seed loaded ld load-line
+   s" Lz.g" info-find info-kind @ -> outcome-invalid 6 info-none }T
 \ Review tr-p3b H1: an L record of a name already known (after its F record, or in a later
 \ seed than its F), an N record of a closed term, and an L whose F never comes in its module
 \ (at the next M, or at the end): each refused at its line, never a constant left unwritten.

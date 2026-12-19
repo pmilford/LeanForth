@@ -196,8 +196,8 @@ quick = true
 [[fault]]
 id = "p3b-closed-function-accepted"
 file = "src/il/load.fs"
-old = '''  dup ld-seed seed-decl @ decl-name @ cell-count info-find dup lazy-call? ?bad'''
-new = '''  dup ld-seed seed-decl @ decl-name @ cell-count info-find'''
+old = ''': no-constant? ( decl -- flag ) dup decl-kind @ il-extern = swap decl-xs @ items 0<> or ;'''
+new = ''': no-constant? ( decl -- flag ) drop false ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "P3b: an L record of a function or an extern loads (a malformed seed accepted)"
 quick = true
