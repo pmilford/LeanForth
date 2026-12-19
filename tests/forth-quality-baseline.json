@@ -2397,7 +2397,7 @@
   "long words": 0,
   "rstack": 0,
   "shuffles": 1,
-  "words": 14
+  "words": 16
  },
  "src/rt/io.fs": {
   "globals": 7,
@@ -2406,6 +2406,14 @@
   "rstack": 18,
   "shuffles": 35,
   "words": 114
+ },
+ "src/rt/math.fs": {
+  "globals": 0,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 18,
+  "shuffles": 15,
+  "words": 36
  },
  "src/rt/nat.fs": {
   "globals": 3,

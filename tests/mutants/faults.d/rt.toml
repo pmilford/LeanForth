@@ -264,3 +264,51 @@ old = ''': byte-array-hash ( a -- u ) dup sarray-cptr swap sarray-size 11 murmur
 new = ''': byte-array-hash ( a -- u ) dup sarray-cptr swap sarray-size 7 murmur64a ;'''
 test = "$GFORTH tests/rt/array.fs"
 reason = "ByteArray.hash with the wrong seed: every HashMap keyed by ByteArray hashes differently from Lean"
+
+[[fault]]
+id = "rt-powmod-square-depth"
+file = "src/rt/math.fs"
+old = '''  >r dup dup 4 pick mulmod swap dec r> dup 1 box nat-shiftr swap dec ;'''
+new = '''  >r dup dup 3 pick mulmod swap dec r> dup 1 box nat-shiftr swap dec ;'''
+test = "$GFORTH tests/rt/math.fs"
+reason = "the base is squared modulo r instead of m: Nat.powMod's results are wrong"
+
+[[fault]]
+id = "rt-round-even-up"
+file = "src/rt/math.fs"
+old = ''': round-even ( s b ud -- ud' ) 2swap swap 3 pick 1 and or and if 1 0 d+ then ;'''
+new = ''': round-even ( s b ud -- ud' ) 2swap nip if 1 0 d+ then ;'''
+test = "$GFORTH tests/rt/math.fs"
+reason = "ties round up: Float.toString of 1/128 gives 0.007813 and subnormal scaleB results differ from C's"
+
+[[fault]]
+id = "rt-scaleb-subnormal-truncates"
+file = "src/rt/math.fs"
+old = ''': subnormal ( m be -- bits ) 1 swap - 55 min 0 swap ud-round-shift drop ;'''
+new = ''': subnormal ( m be -- bits ) 1 swap - 55 min rshift ;'''
+test = "$GFORTH tests/rt/math.fs"
+reason = "a subnormal scaleB result is truncated instead of rounded"
+
+[[fault]]
+id = "rt-frexp-bias"
+file = "src/rt/math.fs"
+old = '''  frac-mask and or 1022 52 lshift or r> ;'''
+new = '''  frac-mask and or 1023 52 lshift or r> ;'''
+test = "$GFORTH tests/rt/math.fs"
+reason = "frexp gives a mantissa in [1, 2): Lean's Float.frExp is [0.5, 1)"
+
+[[fault]]
+id = "rt-round-half-even"
+file = "src/rt/math.fs"
+old = '''s" ceil" s" ceil-r" unary  s" round" s" round-r" unary'''
+new = '''s" ceil" s" ceil-r" unary  s" round" s" fround" unary'''
+test = "$GFORTH tests/rt/math.fs"
+reason = "Float.round rounds halves to even (Gforth's fround), not away from zero as C's round"
+
+[[fault]]
+id = "rt-float-nan-not-canonical"
+file = "src/rt/float.fs"
+old = '''  dup 1 63 lshift invert and $7ff 52 lshift u> if drop $7ff8 48 lshift then ;'''
+new = '''  ;'''
+test = "$GFORTH tests/rt/math.fs"
+reason = "Float.toBits shows the NaN's sign and payload, which Lean makes one quiet NaN"

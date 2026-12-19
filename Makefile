@@ -1056,6 +1056,7 @@ test-rt:
 	$(RUN) $(GFORTH) tests/rt/array.fs
 	$(RUN) $(GFORTH) tests/rt/string.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/rt/io.fs
+	$(RUN) $(GFORTH) tests/rt/math.fs
 	$(RUN) sh -c '$(GFORTH) tests/rt/exit.fs; test $$? -eq 3'
 	$(RUN) $(GFORTH) tests/rt/checking.fs
 	$(RUN) $(GFORTH) tests/rt/inline.fs

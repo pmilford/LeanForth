@@ -13,6 +13,7 @@ Usage: python3 tests/rt/lean_values.py [--check] LEAN   (--check: make reference
 """
 import pathlib
 import random
+import struct
 import subprocess
 import sys
 import tempfile
@@ -258,6 +259,70 @@ for _ in range(40):
     so, do, n = rng.randrange(len(s) + 3), rng.randrange(len(d) + 3), rng.randrange(20)
     semit("bnbnnw-b", "byte-array-copy-slice", f"{s.hex() or '-'} {so} {d.hex() or '-'} {do} {n} {exact}",
           f"hba ({lba(s)}.copySlice {so} {lba(d)} {do} {n} {'true' if exact else 'false'})")
+
+# Number gaps (src/rt/math.fs): Nat.powMod; Floats as bit patterns, results through
+# Float.toBits (NaN canonical); Float.toString as the hex of its text. cbrt (made of pow and
+# a Newton step) and the Float32 functions (computed in binary64, rounded once) are checked
+# to within one unit in the last place (fm1-f, fm32-f), and their exact matches counted.
+
+
+def f64(x):
+    return struct.unpack("<Q", struct.pack("<d", x))[0]
+
+
+def f32(x):
+    return struct.unpack("<I", struct.pack("<f", x))[0]
+
+
+FSPECIAL = [0, 2**63, 0x7ff0000000000000, 0xfff0000000000000, 0x7ff8000000000000, 1,
+            0x000fffffffffffff, 0x7fefffffffffffff] + [f64(x) for x in [
+            1.0, 0.1, 2.5, -2.5, 1 / 128, 3 / 128, -5 / 128, 1e-7, 5e-7, 4.9999995e-7, 1e22, 2.0**60,
+            123456.789, 0.0000015, 999999.9999995, -0.0000004]]
+
+
+def fpick():
+    r = rng.random()
+    if r < 0.15:
+        return rng.choice(FSPECIAL)
+    if r < 0.25:
+        return rng.getrandbits(64)
+    return f64(rng.choice([-1, 1]) * rng.uniform(1, 2) * 2.0**rng.randrange(-40, 80))
+
+
+for _ in range(200):
+    u = fpick()
+    semit("f-s", "float-to-string", str(u), f"hx (Float.ofBits {u}).toString")
+for _ in range(15):
+    u = f32(rng.choice([-1, 1]) * rng.uniform(1, 2) * 2.0**rng.randrange(-20, 40))
+    semit("f-s", "float32-to-string", str(u), f"hx (Float32.ofBits {u}).toString")
+for _ in range(30):
+    b, e, m = rng.choice(nats(1) + [2, 3, 10]), rng.choice([0, 1, 5, 64, 200, 2**70 + 1]), \
+        rng.choice([0, 1, 7, 1000, 10**9 + 7, 2**64 + 13, 3**50])
+    e = 5 if m == 0 and e > 200 else e   # b ^ 2^70 is Lean's internal panic
+    semit("nnn-n", "nat-powmod", f"{b} {e} {m}", f"Nat.powMod {b} {e} {m}")
+for _ in range(25):
+    u = fpick()
+    semit("f-fi", "float-frexp", str(u),
+          f"(Float.frExp (Float.ofBits {u})).1.toBits}} {{(Float.frExp (Float.ofBits {u})).2")
+for _ in range(30):
+    u, i = fpick(), rng.choice([0, 1, -1, 5, -60, 1000, -1074, -1100, 2000, 2**40, -2**40])
+    semit("fi-f", "float-scaleb", f"{u} {i}", f"(Float.scaleB (Float.ofBits {u}) ({i} : Int)).toBits")
+MATH1 = [("sin", 10), ("cos", 10), ("tan", 3), ("asin", 1.5), ("acos", 1.5), ("atan", 50),
+         ("sinh", 20), ("cosh", 20), ("tanh", 5), ("asinh", 100), ("acosh", 100), ("atanh", 1.2),
+         ("exp", 30), ("exp2", 40), ("log", 1000), ("log2", 1e6), ("log10", 1e6), ("sqrt", 1e6),
+         ("cbrt", 1e6), ("ceil", 1e3), ("floor", 1e3), ("round", 1e3), ("abs", 1e3)]
+for name, span in MATH1:
+    word = "fabs" if name == "abs" else name
+    vals = [rng.uniform(-span, span) for _ in range(6)] + [rng.choice([0.5, -0.5, 2.5, 8.0, 27.0, -0.0, 1.0])]
+    for x in vals:
+        u = f64(x)
+        semit("fm1-f" if name == "cbrt" else "fm-f", word, str(u), f"(Float.{name} (Float.ofBits {u})).toBits")
+    u = f32(vals[0])
+    semit("fm32-f", word + "f", str(u), f"(Float32.{name} (Float32.ofBits {u})).toBits")
+for name in ["atan2", "pow"]:
+    for _ in range(6):
+        u, v = f64(rng.uniform(-5, 5)), f64(rng.choice([rng.uniform(-5, 5), 2.0, 0.5, 3.0]))
+        semit("ffm-f", name, f"{u} {v}", f"(Float.{name} (Float.ofBits {u}) (Float.ofBits {v})).toBits")
 
 PRELUDE = ("def mk (cs : List Nat) : String := String.ofList (cs.map Char.ofNat)\n"
            "def hb (b : UInt8) : String :=\n"

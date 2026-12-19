@@ -5,6 +5,7 @@
 require ../../src/rt/float.fs
 require ../../src/rt/string.fs
 require ../../src/rt/array.fs
+require ../../src/rt/math.fs
 require ../../src/lib/decimal.fs
 
 variable failures
@@ -76,8 +77,24 @@ false panic-messages !
 : bnbnnw-b ( "word src soff dest doff len exact r" -- )
   ' b# dup >r u# box b# u# box u# box u# 6 roll execute r> dec bytes= check ;
 
+\ Number gaps: Float results compared as Float.toBits makes them (NaN canonical).
+: f-s ( "word a r" -- ) ' u# swap execute text= check ;
+: nnn-n ( "word b e m r" -- ) ' n# n# n# 3 roll execute nat= check ;
+: f-fi ( "word a m e r" -- )
+  ' u# swap execute dup 0 ctor-get unbox-float float-to-bits w= over 1 ctor-get int= and
+  swap dec check ;
+: fi-f ( "word a i r" -- ) ' u# i# rot execute float-to-bits w= check ;
+: fm-f ( "word a r" -- ) ' u# swap execute float-to-bits w= check ;
+\ Within one unit in the last place (patterns of one sign one apart); inexact ones counted.
+variable inexact
+: ulp-near ( u "digits" -- flag ) u# 2dup = if 2drop true exit then 1 inexact +! - abs 1 = ;
+: fm1-f ( "word a r" -- ) ' u# swap execute float-to-bits ulp-near check ;
+: fm32-f ( "word a r" -- ) ' u# swap execute float32-to-bits ulp-near check ;
+: ffm-f ( "word a b r" -- ) ' u# u# rot execute float-to-bits w= check ;
+
 include lean-values.txt
-lines @ . .( values of pinned Lean replayed, ) failures @ . .( differ) cr
+lines @ . .( values of pinned Lean replayed, ) failures @ . .( differ, ) inexact @ .
+.( within one unit in the last place) cr
 failures @ [if] 1 (bye) [then]
 .( src/rt: pinned Lean's values agree) cr
 bye

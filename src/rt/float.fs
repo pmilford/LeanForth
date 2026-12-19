@@ -9,8 +9,9 @@
 \ integer widths saturate as lean.h's do (NaN gives 0; lean_float_to_int8 and the others).
 \ Comparisons give 0 or 1 and are false for NaN, as C's. Names: lean.h's without lean_
 \ (float-add, float-decLt, float32-to-bits, uint64-to-float, float-to-int16, ...).
-\ Not here yet: Float.toString (lean_float_to_string), ofScientific, frexp, scaleb, the
-\ math functions (sin, exp, ...), FloatArray.
+\ float-to-bits and float-of-bits give every NaN as the one quiet NaN (0x7ff8000000000000,
+\ Float32's 0x7fc00000), as object.cpp's do. Float.toString, frexp, scaleB and the math
+\ functions are in math.fs; FloatArray in array.fs.
 \
 \ Each word is an entry of the inline table, from the templates below (words.fs gen-macro:
 \ ^ is float or float32, ~ an integer family of fixed.fs).
@@ -43,6 +44,10 @@ lf-rt set-current
   fdup fdup f= 0= if fdrop drop 0 exit then
   1- dup float-2^ fnegate 1e f- fover f< 0= if fdrop 1 swap lshift negate exit then
   fdup dup float-2^ f< if drop f>d drop else fdrop 1 swap lshift 1- then ;
+\ Every NaN as the one quiet NaN lean_float_to_bits and lean_float_of_bits give.
+: float-canonical ( u -- u' )
+  dup 1 63 lshift invert and $7ff 52 lshift u> if drop $7ff8 48 lshift then ;
+: float32-canonical ( u -- u' ) dup $7fffffff and $7f800000 u> if drop $7fc00000 then ;
 lf-rt-private set-current
 
 texts-begin
@@ -57,8 +62,8 @@ texts-begin
   s" ^-isnan ( a -- u8 ) ^-get fdup f= 0= 1 and" text,
   s" ^-isfinite ( a -- u8 ) ^-get fdup f- 0e f= 1 and" text,
   s" ^-isinf ( a -- u8 ) ^-get fdup fdup f- 0e f= 0= fdup f= and 1 and" text,
-  s" ^-to-bits ( a -- u )" text,
-  s" ^-of-bits ( u -- a )" text,
+  s" ^-to-bits ( a -- u ) ^-canonical" text,
+  s" ^-of-bits ( u -- a ) ^-canonical" text,
 texts-end constant float-ops
 : unsigned-to ( bits family u kind u -- )
   gen-names drop
