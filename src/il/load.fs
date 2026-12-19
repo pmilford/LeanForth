@@ -148,8 +148,11 @@ create why-names s" a call of a name with no usable declaration" counted,
 \ X NAME CNAME: the function NAME as the runtime word of CNAME (an xt that
 \ gives its trailing void parameters box 0 first, when it has any).
 : voids, ( n -- ) 0 ?do 1 postpone literal loop ;
-: export-xt ( info -- xt ) dup info-voids @ 0= if info-xt @ exit then
-  >r :noname r@ info-voids @ voids, r> info-xt @ compile, postpone ; ;
+\ A function's count of trailing void parameters; a THROW for one with no C form
+\ (-1, emit.fs's export-voids), which c-callable? keeps from export-xt: never a loop.
+: c-voids ( info -- n ) info-voids @ dup 0< if decl-failed-throw throw then ;
+: export-xt ( info -- xt ) dup c-voids 0= if info-xt @ exit then
+  >r :noname r@ c-voids voids, r> info-xt @ compile, postpone ; ;
 \ xt bound as the runtime word of C name c-addr u (made in ld's buffer); counted.
 : bound+ ( ld flag -- ld ) if 1 over ld-bound +! then ;
 : bind ( xt c-addr u ld -- ld )

@@ -446,6 +446,12 @@ T{ lean' Exp.c execute @ -> 6 box }T
 \ (review tr-s1 L4).
 T{ s" Exp.impl" voids-of s" Exp.two" voids-of s" Exp.mid" voids-of s" Exp.late" voids-of
    -> 1 2 -1 0 }T
+\ export-xt's count (c-voids) refuses that -1 itself, so a missed c-callable? fails at
+\ once, never a loop of 2^64 steps (the S1 fix-round review, L2).
+lf-il-private order+
+T{ s" Exp.mid" info-find ' c-voids catch nip s" Exp.two" info-find c-voids
+   -> decl-failed-throw 2 }T
+lf-il-private order-
 T{ s" exp-konst" lf-rt-missing search-wordlist s" exp-never" lf-rt-missing search-wordlist
    s" exp-mid" lf-rt-missing search-wordlist -> 0 0 0 }T
 T{ s" nat-add" lf-rt search-wordlist nip -> -1 }T

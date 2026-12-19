@@ -242,3 +242,19 @@ old = '''  ?do i @ init-try 0= if leave then cell +loop drop ;'''
 new = '''  ?do i @ init-try drop cell +loop drop ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "S1 fix-round review M1: the initialisation stops at the first failure, as EmitC's withErrRet returns the first error; no later initialiser runs"
+
+[[fault]]
+id = "s1-c-callable-ignores-voids"
+file = "src/il/load.fs"
+old = '''  dup info-kind @ info-function = swap info-voids @ 0< 0= and ;'''
+new = '''  info-kind @ info-function = ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "S1 fix-round review L2 (its fault F1): an export with no C form is not bound; export-xt refuses the -1 itself, so the miss fails at once and never loops 2^64 times"
+
+[[fault]]
+id = "s1-export-xt-takes-negative-voids"
+file = "src/il/load.fs"
+old = ''': c-voids ( info -- n ) info-voids @ dup 0< if decl-failed-throw throw then ;'''
+new = ''': c-voids ( info -- n ) info-voids @ ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "S1 fix-round review L2: export-xt refuses a void count of -1 (no C form) itself"
