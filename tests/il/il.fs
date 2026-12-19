@@ -264,7 +264,6 @@ s" F Unit.badJmp tobj 1 1 1 tobj" l+  s" J 1 1 2 0 tobj" l+  s" R 2" l+  s" G 1 
 s" F Unit.badFap tobj 1 1 1 tobj" l+  s" V 2 tobj fap Unit.add3 2 1 1" l+  s" R 2" l+
 s" F Unit.papFull tobj 1 1 1 tobj" l+  s" V 2 obj pap Unit.add3 1 1" l+  s" R 2" l+
 s" F Unit.unassigned tobj 1 1 1 tobj" l+  s" V 3 tobj num 1" l+  s" R 2" l+
-s" Y Unit.ghost 1 Nat Nat" l+
 s" F Unit.callsGhost tobj 1 1 1 tobj" l+  s" V 2 tobj fap Unit.ghost 1 1" l+  s" R 2" l+
 s" F Unit.papFailed tobj 1 1 1 tobj" l+  s" V 2 obj pap Unit.callsNothing 0" l+  s" R 2" l+
 s" F Unit.papConst tobj 1 1 1 tobj" l+  s" V 2 obj pap Unit.seven 0" l+  s" R 2" l+
@@ -344,6 +343,41 @@ T{ body-of s" V 2 tobj num 12a" bad-seed -> outcome-invalid 4 }T
 T{ seed{ s" E Unit.e tobj 0 1 bogus" bad-seed -> outcome-invalid 2 }T
 T{ seed{ s" Q Unit%zz 1" bad-seed -> outcome-invalid 2 }T
 T{ seed{ s" Q Unit.q x" bad-seed -> outcome-invalid 2 }T
+\ The records the loader reads (the done check of the bridge, 2026-12-19): a field too
+\ many or too few, a kind or a type that is none, a letter that is no record, and a name
+\ no F, E or Q record declared, each refused at its line.
+\ (Each seed ends well, so that only the record can refuse it.)
+: rec-ends ( c-addr u end-addr end-u -- outcome line ) 2>r seed{ s" M Unit.R 0" l+ l+ 2r>
+  bad-seed ;
+: rec-of ( c-addr u -- outcome line ) s" end 1 0 0" rec-ends ;
+: m-of ( c-addr u -- outcome line ) s" end 2 0 0" rec-ends ;
+T{ s" X Unit.add3 lean_il_x extra" rec-of -> outcome-invalid 3 }T
+T{ s" X Unit.add3" rec-of -> outcome-invalid 3 }T
+T{ s" X No.Such.Decl lean_il_x" rec-of -> outcome-invalid 3 }T
+T{ s" Y Unit.add3 0 Nat Nat" rec-of -> outcome-invalid 3 }T
+T{ s" Y Unit.add3 1 Nat" rec-of -> outcome-invalid 3 }T
+T{ s" Y Unit.add3 1 Nat Tree" rec-of -> outcome-invalid 3 }T
+T{ s" Y Unit.add3 1 Nat List" rec-of -> outcome-invalid 3 }T
+T{ s" Y Unit.add3 x Nat" rec-of -> outcome-invalid 3 }T
+T{ s" Y No.Such.Decl 1 Nat Nat" rec-of -> outcome-invalid 3 }T
+T{ s" N init Unit.ten Unit.mkTen extra" rec-of -> outcome-invalid 3 }T
+T{ s" N boot Unit.ten Unit.mkTen" rec-of -> outcome-invalid 3 }T
+T{ s" N init No.Such.Decl %" rec-of -> outcome-invalid 3 }T
+T{ s" N init Unit.ten No.Such.Decl" rec-of -> outcome-invalid 3 }T
+T{ s" M Unit.S 2 Init" m-of -> outcome-invalid 3 }T
+T{ s" M Unit.S 0 Init" m-of -> outcome-invalid 3 }T
+T{ s" M Unit.S 1 Init" m-of -> outcome-ok 4 }T
+T{ s" Q Unit.q 1 2" rec-of -> outcome-invalid 3 }T
+T{ s" B Unit.add3 Unit.add3 extra" rec-of -> outcome-invalid 3 }T
+T{ s" B Unit.add3" rec-of -> outcome-invalid 3 }T
+T{ s" K Unit.add3" rec-of -> outcome-invalid 3 }T
+T{ s" B Unit.add3 Unit.add3" rec-of -> outcome-ok 4 }T
+T{ s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc u v" versioned
+   -> outcome-invalid 1 }T
+T{ seed{ s" M Unit.R 0" l+ s" F Unit.rr tobj 0" l+ s" V 1 tobj num 0" l+ s" R 1" l+
+   s" Y Unit.rr 2 List Prod Nat Bool Option Nat Nat" l+ s" X Unit.rr lean_il_test_rr" l+
+   s" B Unit.rr Unit.rr" l+ s" M Unit.S 1 Init" l+ s" end 2 1 0" l+ }seed loaded
+   s" Unit.rr" info-find info-sig @ cell-count nip -> outcome-ok 35 }T
 : deep ( -- c-addr u ) body-of 257 0 do s" J 1 0" l+ loop s" R 1" l+ }seed ;
 T{ deep loaded -> outcome-full }T
 T{ s" /nonexistent/il-unit.seed" loaded ok? -> false }T
@@ -434,7 +468,8 @@ ld3 load-free
 \ Exp.early calls lean_exp_late before Exp.late is bound to it (in a later module);
 \ Exp.impl has a trailing
 \ void (the IO world), which its binding passes as box 0; lf-rt's own nat-add stays;
-\ a constant, a name never declared and a C name over 255 bytes bind nothing.
+\ a constant and a C name over 255 bytes bind nothing (an X of a name never declared
+\ makes the seed malformed: below).
 : x-long ( -- ) s" X Exp.impl " text+ 256 0 do s" x" text+ loop s" " l+ ;
 : exp-seed ( -- c-addr u ) seed{ s" M Exp.A 0" l+
   s" E Exp.early tobj 1 1 1 tobj 1 standard all lean_exp_late" l+
@@ -448,7 +483,6 @@ ld3 load-free
   s" F Exp.late tobj 1 1 1 tobj" l+ s" V 2 tobj fap Unit.natAdd 2 1 1" l+ s" R 2" l+
   s" X Exp.late lean_exp_late" l+ s" X Exp.late lean_nat_add" l+
   s" F Exp.konst tobj 0" l+ s" V 1 tobj num 7" l+ s" R 1" l+ s" X Exp.konst lean_exp_konst" l+
-  s" X Exp.never lean_exp_never" l+
   s" F Exp.two tobj 3 1 1 tobj 2 0 void 3 0 void" l+ s" R 1" l+
   s" F Exp.mid tobj 3 1 1 tobj 2 0 void 3 1 tobj" l+ s" R 1" l+ s" X Exp.mid lean_exp_mid" l+
   s" end 2 8 2" l+ }seed ;

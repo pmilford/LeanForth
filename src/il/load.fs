@@ -161,12 +161,15 @@ create why-names s" a call of a name with no usable declaration" counted,
 : r-forward ( ld -- ld )
   dup ld-em @ over ld-seed seed-rest rest-field 2swap rest-number nip nip emit-forward ;
 : r-module ( ld -- ld ) ;
+\ The declaration an X, Y or N record names (seed-read.fs checked the record's fields):
+\ refused, the seed malformed, when no F, E or Q record declared it.
+: declared ( c-addr u -- info ) info-find dup 0= ?bad ;
 : sig-keep ( info c-addr u -- ) here -rot cell-counted, swap info-sig ! ;
-: r-sig ( ld -- ld ) dup ld-seed seed-rest rest-field info-make -rot sig-keep ;
+: r-sig ( ld -- ld ) dup ld-seed seed-rest rest-field declared -rot sig-keep ;
 \ N KIND DECL FN: FN's info as DECL's init function, or DECL an IO Unit initialiser.
 : r-init ( ld -- ld )
-  dup ld-seed seed-rest rest-field 2drop rest-field info-make >r rest-field
-  dup 0= if 2drop 2drop true r> info-io ! exit then info-make r> info-initfn ! 2drop ;
+  dup ld-seed seed-rest rest-field 2drop rest-field declared >r rest-field
+  dup 0= if 2drop 2drop true r> info-io ! exit then declared r> info-initfn ! 2drop ;
 \ X NAME CNAME: the function NAME as the runtime word of CNAME (an xt that
 \ gives its trailing void parameters box 0 first, when it has any).
 : voids, ( n -- ) 0 ?do 1 postpone literal loop ;
@@ -179,12 +182,12 @@ create why-names s" a call of a name with no usable declaration" counted,
 : bound+ ( ld flag -- ld ) if 1 over ld-bound +! then ;
 : bind ( xt c-addr u ld -- ld )
   dup >r ld-name rt-name if rt-bind else drop false then r> swap bound+ ;
-\ An exported function's info, 0 when it did not compile to a function or has no C
-\ form (a void parameter before another one: emit.fs's export-voids).
+\ Whether an exported function binds: not when it did not compile to a function or has
+\ no C form (a void parameter before another one: emit.fs's export-voids).
 : c-callable? ( info -- flag )
   dup info-kind @ info-function = swap info-voids @ 0< 0= and ;
-: exported ( c-addr u -- info | 0 )
-  info-find dup if dup c-callable? 0= if drop 0 then then ;
+\ An exported function's info (declared), 0 when it does not bind (c-callable?).
+: exported ( c-addr u -- info | 0 ) declared dup c-callable? 0= if drop 0 then ;
 \ X NAME CNAME: the rest's next field, the first one dropped.
 : export-cname ( c-addr u -- f-addr f-u ) rest-field 2swap 2drop ;
 : r-export ( ld -- ld ) >r

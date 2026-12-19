@@ -18,7 +18,10 @@
 \ F E X Y N B), or 0 for the end line. For F and E the declaration is
 \ read, body and all, into the arena (emptied first) and seed-decl ( seed
 \ -- decl ) gives it; for the others seed-rest ( seed -- c-addr u ) gives
-\ the record's fields after the letter, valid until the next seed-record.
+\ the record's fields after the letter, valid until the next seed-record,
+\ once their shape is checked (SEED.md's table: M's count of imports, two
+\ names for X and B, Q's name and number, N's kind and two names, a Y's
+\ signature; any other letter is malformed). The loader checks the names.
 \ Outcomes: ok; invalid for a malformed record (seed-line# ( seed -- n ),
 \ the lines read, gives its line, also after seed-close), an index or count
 \ of 2^24 or more, an unknown format version, another Lean version or
@@ -49,6 +52,7 @@ lf-il set-current
 begin-structure /seed
   /reader +field seed-reader
   2 cells +field seed-line    \ the unread fields of the current line
+  2 cells +field seed-fields  \ a record's fields after its letter (seed-rest)
   field: seed-arena
   field: seed-decl
   field: seed-depth           \ nesting of the body being read
@@ -61,9 +65,9 @@ lf-il-private set-current
 il-count-limit constant seed-count-limit
 : bad ( -- ) outcome-invalid seed-fail ;
 : ?bad ( flag -- ) if bad then ;
-\ The next field of the current line; one that must be there.
-: next-field ( sr -- sr c-addr u )
-  dup seed-line 2@ field-next 2>r 2 pick seed-line 2! 2r> ;
+\ The current line's unread fields made c-addr u; its next field; one that must be there.
+: line! ( sr c-addr u -- sr ) 2 pick seed-line 2! ;
+: next-field ( sr -- sr c-addr u ) dup seed-line 2@ field-next 2>r line! 2r> ;
 : need ( sr -- sr c-addr u ) next-field dup 0= ?bad ;
 : line-done ( sr -- sr ) next-field nip ?bad ;
 : num ( sr -- sr n ) need field-number 0= ?bad ;
@@ -89,6 +93,21 @@ s" uproj" counted, s" sproj" counted, s" fap" counted, s" pap" counted, s" ap" c
 s" box" counted, s" unbox" counted, s" num" counted, s" str" counted,
 s" isShared" counted, 0 c, align
 : named ( sr table -- sr k ) >r need r> counted-index 0= ?bad ;
+
+\ ---- the type names of a Y record's signature (SEED.md; run.fs reads them)
+create lean-types s" Nat" counted, s" Int" counted, s" Bool" counted,
+  s" String" counted, s" Char" counted, s" UInt8" counted, s" UInt16" counted,
+  s" UInt32" counted, s" UInt64" counted, s" USize" counted, s" Float" counted,
+  s" Unit" counted, s" List" counted, s" Array" counted, s" Option" counted,
+  s" IO" counted, s" Prod" counted, s" type" counted, 0 c, align
+0 constant t-nat  1 constant t-int  2 constant t-bool  3 constant t-string
+4 constant t-char  5 constant t-u8  6 constant t-u16  7 constant t-u32  8 constant t-u64
+9 constant t-usize  10 constant t-float  11 constant t-unit  12 constant t-list
+13 constant t-array
+14 constant t-option  15 constant t-io  16 constant t-prod  17 constant t-type
+18 constant /types
+: ty-arity ( k -- n ) dup t-prod = if drop 2 exit then t-list t-io 1+ within 1 and ;
+
 \ A type; a struct's or union's name and members are read and dropped.
 : compound? ( code -- flag ) ty-struct ty-union 1+ within ;
 defer deeper ( sr -- sr )
@@ -149,7 +168,7 @@ defer deeper ( sr -- sr )
 
 \ ---- statements: one reader per letter, ( sr node -- sr node )
 : read-line ( sr -- sr ) dup seed-reader reader-line dup ok? 0= if seed-fail then drop
-  2 pick seed-line 2! 1 over seed-lines +! ;
+  line! 1 over seed-lines +! ;
 defer body ( sr -- sr node )
 :noname ( sr -- sr )
   1 over seed-depth +! dup seed-depth @ seed-depth-limit >
@@ -236,14 +255,34 @@ create entry-fields 1 , 2 , 2 , 0 ,
 : pinned-githash ( -- c-addr u ) s" eb6cafb7290e8bd5f2937522d8d804f58f02bafc" ;
 : header ( sr -- outcome )
   read-line need s" lfseed" compare ?bad need s" 1" compare ?bad
-  need pinned-version compare ?bad need pinned-githash compare ?bad drop outcome-ok ;
+  need pinned-version compare ?bad need pinned-githash compare ?bad need 2drop line-done
+  drop outcome-ok ;
 : end-line ( sr -- )
   amount over seed-modules ! amount over seed-fdecls @ <> ?bad
   amount over seed-externs @ <> ?bad line-done drop ;
+\ ---- the records the loader reads (M Q X Y N B): their fields checked, left unread
+: names ( sr n -- sr ) 0 ?do need 2drop loop ;
+create init-kinds s" init" counted, s" builtin" counted, 0 c, align
+: m-shape ( sr -- sr ) 1 names amount names ;
+: q-shape ( sr -- sr ) 1 names num drop ;
+: two-names ( sr -- sr ) 2 names ;
+: n-shape ( sr -- sr ) init-kinds named drop 2 names ;
+\ A Y record's signature: a count n, then n argument types and the result in prefix
+\ form, each a type name followed by its arguments; need counts the types still to read.
+: ty-step ( need sr -- need' sr )
+  need lean-types counted-index 0= ?bad ty-arity rot + 1- swap ;
+: y-shape ( sr -- sr ) 1 names amount 1+ swap begin over while ty-step repeat nip ;
+128 ' bad xt-table: shapes
+' m-shape char M shapes xt-table!     ' q-shape char Q shapes xt-table!
+' two-names char X shapes xt-table!   ' two-names char B shapes xt-table!
+' y-shape char Y shapes xt-table!     ' n-shape char N shapes xt-table!
+\ A record of letter c checked (any other letter refused), its fields kept for seed-rest.
+: keep-fields ( sr -- sr ) dup seed-line over seed-fields 2 cells move ;
+: check-shape ( sr c -- sr ) shapes xt-table@ swap keep-fields swap execute line-done ;
 : end? ( c-addr u -- flag ) s" end" compare 0= ;
 : record ( sr -- tag ) dup seed-reader reader-more? 0= ?bad read-line need 2dup end? if
   2drop end-line 0 exit then letter dup [char] F = if drop f-decl drop [char] F exit then
-  dup [char] E = if drop e-decl drop [char] E exit then nip ;
+  dup [char] E = if drop e-decl drop [char] E exit then tuck check-shape drop ;
 
 lf-il set-current
 : seed-close ( seed -- ) seed-reader dup reader-close drop reader-free ;
@@ -262,7 +301,7 @@ lf-il set-current
 : seed-record ( seed -- tag outcome )
   dup seed-arena @ il-empty 0 over seed-depth ! ['] record catch
   ?dup if seed-caught nip 0 swap else outcome-ok then ;
-: seed-rest ( seed -- c-addr u ) seed-line 2@ ;
+: seed-rest ( seed -- c-addr u ) seed-fields 2@ ;
 : seed-line# ( seed -- n ) seed-lines @ ;
 : seed-totals ( seed -- modules fdecls externs )
   dup seed-modules @ over seed-fdecls @ rot seed-externs @ ;

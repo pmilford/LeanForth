@@ -29,22 +29,22 @@ s" il-run.seed" scratch-file 2constant cli-seed
 create sbuf 4096 allot  variable s#
 : l+ ( c-addr u -- ) tuck sbuf s# @ + swap move s# +! 10 sbuf s# @ + c! 1 s# +! ;
 : cli-seed! ( -- ) 0 s# ! s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+ s" M Cli.A 0" l+
-  s" Y Cli.ty 2 type Nat Nat" l+ s" F Cli.ty tobj 2 1 0 erased 2 1 tobj" l+ s" R 2" l+
-  s" Y Cli.bad 1 Nat Nat" l+ s" F Cli.bad tobj 1 1 1 tobj" l+
-  s" V 2 tobj fap Cli.none 1 1" l+ s" R 2" l+
-  s" Y Cli.tree 1 Nat Tree" l+ s" F Cli.tree tobj 1 1 1 tobj" l+ s" R 1" l+
-  s" Y Cli.big 1 Nat Nat" l+ s" F Cli.big tobj 1 1 1 tobj" l+
-  s" V 2 obj ctor Cli.P 0 1 0 0 1 1" l+ s" R 2" l+
-  s" Y Cli.someInt 1 Int Option Int" l+ s" F Cli.someInt tobj 1 1 1 tobj" l+
-  s" V 2 obj ctor Option.some 1 1 0 0 1 1" l+ s" R 2" l+
-  s" Y Cli.half 1 Float Float" l+ s" F Cli.half tobj 1 1 1 tobj" l+ s" R 1" l+
+  s" F Cli.ty tobj 2 1 0 erased 2 1 tobj" l+ s" R 2" l+ s" Y Cli.ty 2 type Nat Nat" l+
+  s" F Cli.bad tobj 1 1 1 tobj" l+
+  s" V 2 tobj fap Cli.none 1 1" l+ s" R 2" l+ s" Y Cli.bad 1 Nat Nat" l+
+  s" F Cli.tree tobj 1 1 1 tobj" l+ s" R 1" l+ s" Y Cli.tree 1 Nat IO Nat" l+
+  s" F Cli.big tobj 1 1 1 tobj" l+
+  s" V 2 obj ctor Cli.P 0 1 0 0 1 1" l+ s" R 2" l+ s" Y Cli.big 1 Nat Nat" l+
+  s" F Cli.someInt tobj 1 1 1 tobj" l+
+  s" V 2 obj ctor Option.some 1 1 0 0 1 1" l+ s" R 2" l+ s" Y Cli.someInt 1 Int Option Int" l+
+  s" F Cli.half tobj 1 1 1 tobj" l+ s" R 1" l+ s" Y Cli.half 1 Float Float" l+
   s" E Cli.dup2 tobj 0 1 standard all lean_il_test_two" l+
-  s" Y Cli.unbal 1 Nat Nat" l+ s" F Cli.unbal tobj 1 1 1 tobj" l+
-  s" V 2 tobj fap Cli.dup2 0" l+ s" R 2" l+
-  s" Y Cli.str 1 Nat String" l+ s" F Cli.str tobj 1 1 1 tobj" l+ s" R 1" l+
+  s" F Cli.unbal tobj 1 1 1 tobj" l+
+  s" V 2 tobj fap Cli.dup2 0" l+ s" R 2" l+ s" Y Cli.unbal 1 Nat Nat" l+
+  s" F Cli.str tobj 1 1 1 tobj" l+ s" R 1" l+ s" Y Cli.str 1 Nat String" l+
   s" E Cli.gone tobj 0 1 standard all lean_il_test_gone" l+
-  s" Y Cli.callGone 1 Nat Nat" l+ s" F Cli.callGone tobj 1 1 1 tobj" l+
-  s" V 2 tobj fap Cli.gone 0" l+ s" R 2" l+
+  s" F Cli.callGone tobj 1 1 1 tobj" l+
+  s" V 2 tobj fap Cli.gone 0" l+ s" R 2" l+ s" Y Cli.callGone 1 Nat Nat" l+
   s" end 1 9 2" l+ ;
 : written ( c-addr u -- )
   w/o create-file throw >r sbuf s# @ r@ write-file throw r> close-file throw ;
@@ -72,8 +72,9 @@ T{ line{ s" --seed" arg+ cli-seed5 arg+ }line -> 3 }T
 s" il-run4.seed" scratch-file 2constant cli-seed4
 0 s# ! s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+
 s" M Cli.D 0" l+ s" F Cli.k u64 0" l+ s" V 1 u64 fap Cli.gone 0" l+ s" R 1" l+
-s" Y Cli.useK 1 Nat UInt64" l+ s" F Cli.useK u64 1 1 1 tobj" l+
-s" V 2 u64 fap Cli.k 0" l+ s" R 2" l+ s" end 1 2 0" l+ cli-seed4 written
+s" F Cli.useK u64 1 1 1 tobj" l+
+s" V 2 u64 fap Cli.k 0" l+ s" R 2" l+ s" Y Cli.useK 1 Nat UInt64" l+ s" end 1 2 0" l+
+cli-seed4 written
 T{ line{ s" --verbose" arg+ s" --seed" arg+ cli-seed4 arg+ s" Cli.useK" arg+ s" 5" arg+ }line
    -> 5 }T
 \ --keep-going, a development aid: the initialisers after a failed one run too (Cli.k2
@@ -83,10 +84,23 @@ s" il-run6.seed" scratch-file 2constant cli-seed6
 0 s# ! s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+
 s" M Cli.K 0" l+ s" F Cli.k1 u64 0" l+ s" V 1 u64 fap Cli.gone 0" l+ s" R 1" l+
 s" F Cli.k2 tobj 0" l+ s" V 1 tobj num 2" l+ s" R 1" l+
-s" Y Cli.useK2 1 Nat Nat" l+ s" F Cli.useK2 tobj 1 1 1 tobj" l+
-s" V 2 tobj fap Cli.k2 0" l+ s" R 2" l+ s" end 1 3 0" l+ cli-seed6 written
+s" F Cli.useK2 tobj 1 1 1 tobj" l+
+s" V 2 tobj fap Cli.k2 0" l+ s" R 2" l+ s" Y Cli.useK2 1 Nat Nat" l+ s" end 1 3 0" l+
+cli-seed6 written
 T{ line{ s" --keep-going" arg+ s" --stats" arg+ s" --seed" arg+ cli-seed6 arg+
    s" Cli.useK2" arg+ s" 5" arg+ }line s" Cli.k2" info-find info-cell @ @ -> 5 5 }T   \ 2, boxed
+\ A malformed record the loader reads (the done check of the bridge, 2026-12-19): an X of a
+\ name never declared, and one with a field too many, refused at their line (status 4).
+s" il-run8.seed" scratch-file 2constant cli-seed8
+: x-head ( -- ) 0 s# ! s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+ ;
+: x-seed ( c-addr u -- ) l+ s" end 1 1 0" l+ cli-seed8 written ;
+x-head s" M Cli.X 0" l+ s" F Cli.x tobj 0" l+ s" V 1 tobj num 1" l+ s" R 1" l+
+s" X No.Such.Decl lean_il_no_such" x-seed
+T{ line{ s" --seed" arg+ cli-seed8 arg+ }line -> 4 }T
+x-head s" M Cli.X2 0" l+ s" X Cli.x lean_il_cli_x extra" x-seed
+T{ line{ s" --seed" arg+ cli-seed8 arg+ }line -> 4 }T
+x-head s" M Cli.X3 0" l+ s" X Cli.x lean_il_cli_x" l+ s" end 1 0 0" l+ cli-seed8 written
+T{ line{ s" --seed" arg+ cli-seed8 arg+ }line -> 0 }T   \ well formed: loaded
 s" il-run7.seed" scratch-file 2constant cli-seed7
 0 s# ! s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+
 s" M Cli.L 0" l+ s" F Cli.l1 u64 0" l+ s" V 1 u64 fap Cli.gone 0" l+ s" R 1" l+

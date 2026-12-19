@@ -271,6 +271,8 @@ line, with the outcome given (`tests/il/il.fs` reaches each).
 | Nesting of a struct or union type | 256 | full | none on 4.35.0 |
 | A line | 16 MiB | refused (the byte reader's outcome) | |
 | A name's F or E record | once a process | invalid | no name twice over Init, Std and Lean (Lean's environment holds each name once; a module loaded twice is refused) |
+| The fields of a record | exactly the table's above: `M` its count of imports, `Q` a name and a number, `X` and `B` two names, `Y` a signature whose types are the names `run` knows with their arguments (`List`, `Array`, `Option`, `IO` one, `Prod` two), `N` `init` or `builtin` and two names; the first line `lfseed 1 VERSION GITHASH WHAT`; any other letter is no record | invalid | every record of Init, Std and Lean (2026-12-19; the done check of the bridge found a field too many loaded) |
+| The name of an `X`, `Y` or `N` record (and `N`'s init function) | an `F`, `E` or `Q` record before it, in this seed or one loaded earlier | invalid | the dumper writes each after its declaration; `B` names a constant that need not be compiled (327 of 329 are constructors or the like) and is not checked |
 | The control-flow shadow of one body | an eighth of the data stack's cells, at most 65,536 entries (512 at Gforth's default, 65,536 under `run`'s `-d 16M`) | the function is not compiled (no room) | 242 at most |
 
 The reader keeps its line count after it closes the file

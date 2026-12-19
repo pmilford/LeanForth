@@ -55,22 +55,11 @@ rt-needs tag-mpz tag-string tag-array
 : bad-arg ( -- ) s" an argument does not fit its type" 4 run-fail ;
 
 \ ---- types: the prefix-notation text of a Y record
-create lean-types s" Nat" counted, s" Int" counted, s" Bool" counted,
-  s" String" counted, s" Char" counted, s" UInt8" counted, s" UInt16" counted,
-  s" UInt32" counted, s" UInt64" counted, s" USize" counted, s" Float" counted,
-  s" Unit" counted, s" List" counted, s" Array" counted, s" Option" counted,
-  s" IO" counted, s" Prod" counted, s" type" counted, 0 c, align
-0 constant t-nat  1 constant t-int  2 constant t-bool  3 constant t-string
-4 constant t-char  5 constant t-u8  6 constant t-u16  7 constant t-u32  8 constant t-u64
-9 constant t-usize  10 constant t-float  11 constant t-unit  12 constant t-list
-13 constant t-array
-14 constant t-option  15 constant t-io  16 constant t-prod  17 constant t-type
-18 constant /types
+\ (seed-read.fs has the table of type names, the kinds and their arities)
 \ A type's kind and the text of its first argument type.
 : first-field ( c-addr u -- f-addr f-u ) field-next 2>r 2drop 2r> ;
 : ty-kind ( t u -- k ) first-field lean-types counted-index 0= if t-float then ;
 : ty-arg ( t u -- t' u' ) field-next 2drop ;
-: ty-arity ( k -- n ) dup t-prod = if drop 2 exit then t-list t-io 1+ within 1 and ;
 \ The text after one whole type.
 : ty-skip ( t u -- t' u' ) 2dup ty-kind ty-arity >r ty-arg r> 0 ?do recurse loop ;
 \ The types passed raw (not boxed) as a function's own argument or result.

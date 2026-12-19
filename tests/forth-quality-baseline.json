@@ -1496,7 +1496,7 @@
   "words": 35
  },
  "src/il/run.fs": {
-  "globals": 9,
+  "globals": 8,
   "long lines": 0,
   "long words": 0,
   "rstack": 33,
@@ -1504,7 +1504,7 @@
   "words": 88
  },
  "src/il/seed-read.fs": {
-  "globals": 6,
+  "globals": 9,
   "long lines": 0,
   "long words": 0,
   "rstack": 36,

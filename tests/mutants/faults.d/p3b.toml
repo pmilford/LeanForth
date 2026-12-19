@@ -28,3 +28,30 @@ new = ''': io-get-task-state ( t -- u8 ) drop 2 ;'''
 test = "$GFORTH tests/rt/sync.fs"
 reason = "P3b (review tr-p3a H1): an unresolved promise's task reads as finished (IO.hasFinished true)"
 quick = true
+
+[[fault]]
+id = "p3b-seed-record-extra-field"
+file = "src/il/seed-read.fs"
+old = ''': check-shape ( sr c -- sr ) shapes xt-table@ swap keep-fields swap execute line-done ;'''
+new = ''': check-shape ( sr c -- sr ) shapes xt-table@ swap keep-fields swap execute ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "P3b (the done check of the bridge): an M, Q, X, Y, N or B record with a field too many loads as if it had none"
+quick = true
+
+[[fault]]
+id = "p3b-seed-record-undeclared-name"
+file = "src/il/load.fs"
+old = ''': r-sig ( ld -- ld ) dup ld-seed seed-rest rest-field declared -rot sig-keep ;'''
+new = ''': r-sig ( ld -- ld ) dup ld-seed seed-rest rest-field info-make -rot sig-keep ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "P3b (the done check of the bridge): a Y record of a name no F, E or Q record declared loads, as before the fix"
+quick = true
+
+[[fault]]
+id = "p3b-seed-export-undeclared"
+file = "src/il/load.fs"
+old = ''': exported ( c-addr u -- info | 0 ) declared dup c-callable? 0= if drop 0 then ;'''
+new = ''': exported ( c-addr u -- info | 0 ) info-find dup if dup c-callable? 0= if drop 0 then then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/run-cli.fs"
+reason = "P3b (the done check of the bridge): X No.Such.Decl CNAME binds nothing and loads (exit 0), as before the fix"
+quick = true
