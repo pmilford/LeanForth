@@ -32,7 +32,9 @@
 \ Example (docs/user/RUN.md):
 \   bin/leanforth run --seed tests/il/fixtures/run.seed sumTo 10   \ prints 55
 \
-\ State: a run record for the one run of a process.
+\ State: a run record for the one run of a process. --trace-stop also sets Gforth's
+\ store-backtrace, a DEFER that every thread shares, while NAME runs, and gives it back
+\ after, a THROW too (review tr-p3c L3): a thread that THROWs meanwhile keeps its first.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/module.fs
@@ -306,9 +308,11 @@ end-structure
 \ store-backtrace keeps the first THROW's (the deepest), which a CATCH that throws again
 \ (lib/bounds.fs's finally, around each task's run) would otherwise replace.
 [defined] stored-backtrace [defined] >bt-entry and [if]
-action-of store-backtrace constant bt-store
-: first-bt ( -- ) stored-backtrace $@len 0= if bt-store execute then ;
-: bt-first ( -- ) stored-backtrace $free ['] first-bt is store-backtrace nothrow ;
+action-of store-backtrace constant gforth-store-backtrace
+\ store-backtrace while NAME runs: only the first THROW's is stored.
+: store-first ( -- ) stored-backtrace $@len 0= if gforth-store-backtrace execute then ;
+: keep-first-backtrace ( -- )
+  stored-backtrace $free ['] store-first is store-backtrace nothrow ;
 : lean-word? ( nt -- flag ) dup name>string lean-code search-wordlist
   if swap name>interpret = exit then drop false ;
 : .lean-entry ( ret -- ) >bt-entry ?dup if dup lean-word? if id. cr exit then drop then ;
@@ -316,10 +320,10 @@ action-of store-backtrace constant bt-store
   stored-backtrace $@ bounds ?do i @ .lean-entry cell +loop ;
 [else]
 : .lean-path ( -- ) ." leanforth run: --trace-stop needs Gforth 1.0's backtrace" cr ;
-: bt-first ( -- ) ;   : bt-store ( -- xt ) ['] noop ;
+: keep-first-backtrace ( -- ) ;   : gforth-store-backtrace ( -- xt ) ['] noop ;
 [then]
-: traced ( c-addr u -- ) bt-first ['] run-name catch bt-store is store-backtrace
-  ?dup if nip nip .lean-path throw then ;
+: traced ( c-addr u -- ) keep-first-backtrace ['] run-name catch
+  gforth-store-backtrace is store-backtrace ?dup if nip nip .lean-path throw then ;
 : name-run ( c-addr u rn -- ) rn-trace @ if traced exit then run-name ;
 : new-run ( -- rn ) /run allocate throw dup /run erase true over rn-init !
   100000000 load-new ok? 0= if s" no room for the loader" 3 run-fail then over rn-ld ! ;

@@ -96,10 +96,10 @@ quick = true
 [[fault]]
 id = "p3c-trace-not-printed"
 file = "src/il/run.fs"
-old = ''': traced ( c-addr u -- ) bt-first ['] run-name catch bt-store is store-backtrace
-  ?dup if nip nip .lean-path throw then ;'''
-new = ''': traced ( c-addr u -- ) bt-first ['] run-name catch bt-store is store-backtrace
-  ?dup if nip nip throw then ;'''
+old = ''': traced ( c-addr u -- ) keep-first-backtrace ['] run-name catch
+  gforth-store-backtrace is store-backtrace ?dup if nip nip .lean-path throw then ;'''
+new = ''': traced ( c-addr u -- ) keep-first-backtrace ['] run-name catch
+  gforth-store-backtrace is store-backtrace ?dup if nip nip throw then ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/run-cli.fs"
 reason = "P3c: --trace-stop prints nothing when the run stops"
 quick = true
