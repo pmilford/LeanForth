@@ -21,6 +21,7 @@ get-current lean-code set-current
 : Lean.Kernel.Environment.find? ( env n -- opt ) find-double ;
 : _private.Lean.Environment.0.Lean.Kernel.Environment.add ( env c -- env' ) swap list-cons ;
 : Lean.Environment.toKernelEnv ( env -- kenv ) ;
+\ (A token here is a boxed Bool; the IO world is the compiled word's last argument.)
 : IO.CancelToken.isSet ( tk w -- u8 ) drop unbox ;
 : _private.Lean.Environment.0.Lean.Environment.updateBaseAfterKernelAdd ( env k d -- env' )
   dec swap dec ;

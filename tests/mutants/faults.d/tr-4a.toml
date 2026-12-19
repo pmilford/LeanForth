@@ -218,7 +218,7 @@ reason = "Lean's heartbeat limit not passed to the kernel as fuel"
 [[fault]]
 id = "tr4a-add-cancel-ignored"
 file = "src/bridge/add-decl.fs"
-old = '''  dup scalar? if drop false exit then 0 ctor-get 0 box io-cancel-token-is-set 0<> ;'''
+old = '''  dup scalar? if drop false exit then 0 ctor-get 0 box token-set? 0<> ;'''
 new = '''  drop false ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a cancelled elaboration's declaration checked and added"

@@ -56,7 +56,9 @@ require ./session.fs
 bridge-open
 import: to-kernel-env Lean.Environment.toKernelEnv
 import: update-base _private.Lean.Environment.0.Lean.Environment.updateBaseAfterKernelAdd
-import: io-cancel-token-is-set IO.CancelToken.isSet
+\ Not by its C name, lean_io_cancel_token_is_set: that is isSetExport, which takes the
+\ token owned. The Lean function takes ( tk world -- u8 ), the token borrowed.
+import: token-set? IO.CancelToken.isSet
 lf-bridge-private set-current
 begin-structure /kd
   field: kd-kenv            \ the call's Kernel.Environment (owned while it runs)
@@ -213,7 +215,7 @@ end-structure
 
 \ ---- The add, on the call's Kernel.Environment: (kenv' true) or (exc false).
 : cancelled? ( opt -- flag )
-  dup scalar? if drop false exit then 0 ctor-get 0 box io-cancel-token-is-set 0<> ;
+  dup scalar? if drop false exit then 0 ctor-get 0 box token-set? 0<> ;
 : release ( -- ) kd kd-visible @ ?dup if dec then 0 kd kd-visible ! ;
 : give-back ( -- ) release kd kd-kenv @ dec ;
 : checked ( val kind decl fuel -- r flag ) {: v k decl fuel :}
