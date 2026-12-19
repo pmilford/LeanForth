@@ -15,3 +15,4 @@ require ../rt/math.fs
 require ../rt/ir.fs
 require ../rt/externs.fs
 require ../rt/facts.fs
+require ../rt/sync.fs

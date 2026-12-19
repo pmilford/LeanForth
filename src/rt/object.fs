@@ -247,8 +247,12 @@ lf-rt-private set-current
 : array-fields ( o -- addr n ) dup array-cptr swap array-m-size @ ;
 : thunk-fields ( o -- addr n ) thunk-m-value 2 ;
 : value-field ( o -- addr n ) cell+ 1 ;
+\ A promise's one field, its task, resolved with none (box 0) when it never was: Lean's
+\ deactivate_promise, as a promise is freed (object.cpp 1348-1352).
+: promise-fields ( o -- addr n )
+  dup cell+ @ task-m-value dup @ if drop else 0 box swap ! then value-field ;
 create kind-fields ( tag-promise .. tag-reserved )
-  ' no-fields , ' closure-fields , ' array-fields , ' no-fields ,
+  ' promise-fields , ' closure-fields , ' array-fields , ' no-fields ,
   ' no-fields , ' no-fields , ' no-fields , ' thunk-fields ,
   ' value-field , ' value-field , ' no-fields , ' no-fields ,
 : other-fields ( o -- addr n ) kind-fields by-kind ;

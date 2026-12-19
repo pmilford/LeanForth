@@ -77,7 +77,12 @@ no later initialiser runs; a constant that failed holds no value, so nothing may
   `InitFail.lean`, constants whose initialisers call `dbgSleep`, which the runtime lacks:
   each must stop with status 5 and print no value, and `run --stats` on its seed must
   print `initialised 29 failed 1` (the first failure ends the initialisation; the 28 before
-  are Init's constants that `IO.Error.toString` reads, which every file seed holds).
+  are Init's constants that `IO.Error.toString` reads, which every file seed holds); and
+  `InitError.lean`, whose second `initialize` throws `IO.userError "boom"`: the run prints
+  `uncaught exception: boom` on standard error, as Lean's main does, and stops with
+  status 5. `Sync.lean` (8 calls of mutexes, condition variables and promises) and
+  `Options.lean` (the option overrides) are compared with pinned Lean's `#eval` as
+  `Run.lean` is.
 - `make test-il-init SEED=DIR` runs 458 calls of 257 functions of Init and Std (the
   functions whose arguments and result `run` can read and print, one or two calls each,
   picked by `scripts/il_init_cases.py`), each on DIR's `init.seed` (and `std.seed`),
@@ -94,21 +99,23 @@ stacks deep recursion of the compiled code (each body's variables are a frame on
 locals stack), and the data and return stacks the kernel bridge's walks, which recurse
 over a term's depth as Lean's C++ does: about 2 to 3 million levels, near pinned Lean's
 own limits ([BRIDGE.md](../development/BRIDGE.md#recursion)). The stacks are virtual
-memory: a run uses only what its recursion reaches. Measured 2026-12-19 (gforth-fast, the seeds of slice S1, with `--stats`):
+memory: a run uses only what its recursion reaches. Measured 2026-12-19 (gforth-fast, with `--stats`; the Init row on the seeds of slice
+S1):
 
 | Seeds | Load, compile and initialise | Peak memory | Bodies | Initialised | Failed |
 |---|---:|---:|---:|---:|---:|
 | Init | 0.73 s (0.83-0.86 s on a busy machine, the done check) | 115 MiB | 37,742 | 20,069 | 0 |
-| Init, Std and Lean | 23.4 s (measured again after the fix round, a busy machine: Init alone 1.39 s) | 2.11 GiB | 381,548 | 37,703 | 1 |
+| Init, Std and Lean | 19.4 s (part P3a's seeds, init declarations in Lean's order) | 2.05 GiB | 381,548 | 173,517 | 0 |
 
-Init and Std together: 35,509 initialised, 0 failed. With the Lean seed, the
-initialisation stops at its first failure, as Lean's does: after 2,194 of Lean's
-initialisations, `Lean.Level.data._override._closed_0` needs the runtime word
-`level-mk-data`, one of the kernel's C++ functions that part P4 translates, so no later
-initialiser runs and a run on it stops with status 5 before NAME. (Until the fix round of
-2026-12-19, review M1, the loader ran every initialiser after a failure, unlike Lean:
-170,542 initialised and 2,975 failed, most at `expr-mk-data` and `level-mk-data`, the
-rest reading what an earlier failed initialiser left unset.)
+With the seeds of part P3a (2026-12-19; `docs/development/SEED.md`) every initialiser of
+Init, Std and Lean runs, as Lean's executable runs them at its start, and none fails:
+the ordering of init declarations as Lean declared them (the builtin simprocs' attributes
+had run before their registration), the build's facts (`src/rt/facts.fs`), the locks and
+promises of one thread (`src/rt/sync.fs`) and the option overrides
+(`src/bridge/options.fs`) were what the earlier stops needed. 205 runtime words are still
+not written (`--missing`); no initialiser calls them: LLVM's and libuv's functions, the
+kernel's and the elaborator's C++, the compacted regions and the like
+([RUNTIME.md](../development/RUNTIME.md#not-here-yet)).
 
 The programs of `tests/il/bench/Bench.lean`, timed by `python3 scripts/il_bench.py
 OUT_DIR` on 2026-12-19 on one machine (10 cores, WSL2, nothing else heavy running, one
@@ -143,9 +150,13 @@ strings program is near the native one; LeanForth runs every function as compile
 - A declaration Lean implements in C (an `extern`, such as `UInt64.add` or
   `String.toList`) cannot be NAME: `run` stops with "the declaration did not compile"
   (exit 5). It works when a compiled function calls it (`UInt64.pow` does).
-- A seed of Lean's own modules (`lean.seed`) cannot be run yet: its initialisation
-  stops at its first failure, an initialiser that needs a function Lean keeps in C++
-  (`level-mk-data`), so every such run stops with exit 5.
+- With `lean.seed`, a function that reaches Lean's kernel or elaborator in C++
+  (`kernel-check`, `add-decl`, `eval-const`, ...), the compacted regions of `.olean`
+  files or LLVM stops with "runtime word not yet written" (exit 5); its initialisation
+  itself completes.
+- The runtime has one thread: a lock it holds, a condition variable's wait, a promise
+  never resolved and `IO.Promise.new` in an initialiser are internal panics (exit 5),
+  where Lean's threads would wait or Lean refuses ([RUNTIME.md](../development/RUNTIME.md)).
 - Once a run starts, the program is sealed: nothing more compiles into it in the same
   process (`docs/design/TRANSLATION_ROUTE.md`, section 4).
 - A seed made of a Lean file (`scripts/dump_ir.lean --file`, as the fixtures are) is

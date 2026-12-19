@@ -36,3 +36,74 @@ old = ''': io-value ( r -- v ) dup [rt] obj-tag if show-error decl-failed-throw 
 new = ''': io-value ( r -- v ) dup [rt] obj-tag if decl-failed-throw throw then'''
 test = "GFORTH=$GFORTH python3 tests/il/run-fixtures.py"
 reason = "P3a: an initialiser's IO error stops the run without the line Lean's main prints"
+
+[[fault]]
+id = "p3a-try-lock-held"
+file = "src/rt/sync.fs"
+old = ''': io-basemutex-try-lock ( m -- u8 ) state 1 take 1 and ;'''
+new = ''': io-basemutex-try-lock ( m -- u8 ) state 1 swap ! 1 ;'''
+test = "$GFORTH tests/rt/sync.fs"
+reason = "P3a: tryLock of a held mutex answers true (Lean's std::mutex::try_lock answers false)"
+quick = true
+
+[[fault]]
+id = "p3a-read-while-written"
+file = "src/rt/sync.fs"
+old = ''': reader ( addr -- flag ) dup @ 0< if drop false exit then 1 swap +! true ;'''
+new = ''': reader ( addr -- flag ) 1 swap +! true ;'''
+test = "$GFORTH tests/rt/sync.fs"
+reason = "P3a: a shared mutex read while it is written, which one thread would wait for forever"
+quick = true
+
+[[fault]]
+id = "p3a-recursive-unlock-negative"
+file = "src/rt/sync.fs"
+old = ''': io-baserecmutex-unlock ( m -- box0 ) state dup @ 1- 0 max swap ! 0 box ;'''
+new = ''': io-baserecmutex-unlock ( m -- box0 ) state dup @ 1- swap ! 0 box ;'''
+test = "$GFORTH tests/rt/sync.fs"
+reason = "P3a: an unlock too many leaves a recursive mutex's count below 0"
+quick = true
+
+[[fault]]
+id = "p3a-promise-new-while-initialising"
+file = "src/rt/sync.fs"
+old = ''': io-promise-new ( -- p ) io-initializing if no-manager then'''
+new = ''': io-promise-new ( -- p )'''
+test = "$GFORTH tests/rt/sync.fs"
+reason = "P3a: IO.Promise.new in an initialiser, which Lean refuses before its task manager runs"
+quick = true
+
+[[fault]]
+id = "p3a-promise-resolved-twice"
+file = "src/rt/sync.fs"
+old = '''  promised dup @ if drop dec 0 box exit then swap 1 ctor-1 swap ! 0 box ;'''
+new = '''  promised swap 1 ctor-1 swap ! 0 box ;'''
+test = "$GFORTH tests/rt/sync.fs"
+reason = "P3a: a second resolve replaces the first value (Lean's task_manager::resolve keeps it)"
+quick = true
+
+[[fault]]
+id = "p3a-get-or-block-none"
+file = "src/rt/sync.fs"
+old = '''  dup scalar? if drop dropped then dup 0 ctor-get dup inc swap dec ;'''
+new = '''  dup scalar? if exit then dup 0 ctor-get dup inc swap dec ;'''
+test = "$GFORTH tests/rt/sync.fs"
+reason = "P3a: Promise.result! of a dropped promise gives a value instead of Lean's panic"
+quick = true
+
+[[fault]]
+id = "p3a-freed-promise-unresolved"
+file = "src/rt/object.fs"
+old = '''  dup cell+ @ task-m-value dup @ if drop else 0 box swap ! then value-field ;'''
+new = '''  value-field ;'''
+test = "$GFORTH tests/rt/sync.fs"
+reason = "P3a: a promise freed unresolved leaves its task unresolved (Lean's deactivate_promise: none)"
+quick = true
+
+[[fault]]
+id = "p3a-option-overrides-not-options"
+file = "src/bridge/options.fs"
+old = ''': internal-get-option-overrides ( unit -- opts ) options-get-empty ;'''
+new = ''': internal-get-option-overrides ( unit -- opts ) ;'''
+test = "GFORTH=$GFORTH python3 tests/il/run-fixtures.py"
+reason = "P3a: the option overrides given as the Unit argument instead of Lean's empty Options"

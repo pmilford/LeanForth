@@ -1092,6 +1092,7 @@ test-rt:
 	$(RUN) $(GFORTH) tests/rt/lean-values.fs
 	$(RUN) $(GFORTH) tests/rt/externs.fs
 	$(RUN) $(GFORTH) tests/rt/facts.fs
+	$(RUN) $(GFORTH) tests/rt/sync.fs
 
 # io-exit's process exit status (lean_io_exit): Gforth ends with 3. End to end, as the run of a
 # whole process, so that make cover does not count its status 3 as a failed unit test.

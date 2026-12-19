@@ -44,6 +44,8 @@ words, `is-exclusive`) are 0 or 1, not Forth flags.
 | `math.fs` | `Nat.powMod`, `Float.toString`, `frExp`, `scaleB`, the C math functions (`sin` .. `pow`, `sinf` ..) | lean.h 1807, 3076-3085; object.cpp 1629, 1922-2010 |
 | `ir.fs` | the IR forms' own words beyond the groups: `del-object` (`del`), `internal-panic-unreachable` (`unreachable`) | lean.h `lean_del_object`, EmitC.lean |
 | `externs.fs` | externs that Init, Std and Lean call and the groups lack (slice S1): the borrowed array reads, `ByteArray.beq`, the linear marks of arrays, scalar arrays and strings (`markLinear`, `propagateMark`; copies do not panic on a marked object, as Lean's profiling aid does), `mixHash`, `Int64.toInt`, strict `or`/`and`, pointer and object tests, `Expr.data`, `IO.initializing` and its end, the build's facts (version, platform, githash, the manual's root, lean.h's object limits); values against pinned Lean in `tests/rt/externs-values.txt` (`tests/rt/externs_values.py`) | lean.h 348-3497, io.cpp 76-84 and 1612-1634, platform.cpp, version.h |
+| `facts.fs` | the build's facts that Lean's initialisers read (part P3a): `closureMaxArgs`, `maxSmallNat`, the libuv and OpenSSL versions, the machine's core count (`lib/task.fs`), the debug, thread and sanitizer flags, the default verbosity, heartbeat and memory limits, trust level and build type, leanc's and the linker's flags; values against pinned Lean in `tests/rt/facts-values.txt` (`tests/rt/facts_values.py`) | lean.h, platform.cpp, options.cpp, Lean/Compiler/FFI.lean, Lean/Shell.lean |
+| `sync.fs` | mutexes (base, recursive, shared), condition variables and promises for one thread (part P3a): a lock's state in its external object; a lock the one thread would wait for forever, a condition variable's wait, `IO.Promise.new` while the initialisers run and a dropped promise's `result!` are internal panics; a promise resolved once, with `none` when freed unresolved (`object.fs`'s `promise-fields`); against pinned Lean by `tests/il/fixtures/Sync.lean` | mutex.cpp, object.cpp 1305-1352, io.cpp 1637-1649 |
 
 ## Objects and memory
 
@@ -189,6 +191,12 @@ compiled callers.
 graph negative so that no object of it is exclusive again: refused as a runtime word not
 written yet until P6, `externs.fs`, since leaving the object as it is would answer
 `isExclusiveUnsafe` otherwise than Lean); the per-task arenas and heaps of part P6 (the
-runtime is single-threaded). `Int`'s bit
+runtime is single-threaded, so `sync.fs`'s locks never wait and a promise's task is
+resolved by the one thread or never). The words no initialiser of Init, Std or Lean calls
+(part P3a, 2026-12-19: 205, listed by `bin/leanforth run --seed ... --missing`): LLVM's
+82, libuv's 77, the kernel's and the elaborator's C++ (`kernel-check`, `kernel-whnf`,
+`kernel-is-def-eq`, `add-decl`, `eval-const`, `mk-cases-on`, ...), the compacted
+regions, `dynlib`, the profiler, `ShareCommon`, `dbg-trace` and the setters of
+`internalSetMaxHeartbeat` and the like. `Int`'s bit
 operations, `Float.ofScientific` and `ByteArray.toList` are Lean code in 4.35.0 (no
 `extern`), translated by part P2 onto these words.

@@ -90,7 +90,7 @@ rt-needs obj-tag ctor-get inc dec mark-persistent string-text
 \ exports as lean_io_error_to_string (its X record binds the runtime word's name, found
 \ when an error comes): nothing printed without it, or when it THROWs.
 : to-string-xt ( -- xt | 0 ) s" io-error-to-string" il-find ;
-: error-text ( r xt -- ) >r 0 [rt] ctor-get dup [rt] inc r> execute
+: error-text ( r xt -- ) swap 0 [rt] ctor-get dup [rt] inc swap execute
   s" uncaught exception: " stderr write-file drop
   dup [rt] string-text stderr write-line drop [rt] dec ;
 : show-error ( r -- )

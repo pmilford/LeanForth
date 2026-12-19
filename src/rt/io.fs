@@ -9,8 +9,10 @@
 \ comes with part P6). Panics print a String's text and a newline on stderr unless
 \ messages are off (set-panic-messages), exit 1 when asked (set-exit-on-panic), and give
 \ the default; no backtrace is printed. Tasks (tag 252) run at once, on the spawning
-\ thread: spawn, map and bind give a finished task (m_imp 0), get never waits, cancel
-\ does nothing, the state is always finished (2); prio and sync are ignored.
+\ thread: spawn, map and bind give a finished task (m_imp 0), get never waits (a
+\ promise's task not resolved yet, sync.fs, is an internal panic, where Lean's would
+\ block), cancel does nothing, the state is always finished (2); prio and sync are
+\ ignored.
 \
 \ IO, as Lean 4.35.0 compiles it: an IO function takes no world argument and gives an
 \ IO result, a constructor of one field, ok (tag 0, the value) or error (tag 1, an
@@ -105,7 +107,12 @@ lf-rt set-current
 : task-pure ( a -- t )
   tag-task 0 /task alloc-small tuck task-m-value ! 0 over task-m-imp ! ;
 : task-spawn ( c prio -- t ) drop 0 box swap apply-1 task-pure ;
-: task-get ( t -- v ) task-m-value @ ;
+\ A task never resolved (a promise's) cannot be waited for by one thread: Lean's would
+\ block, so it is an internal panic.
+lf-rt-private set-current
+: unresolved ( -- ) s" a task waited for before its promise is resolved" internal-panic ;
+lf-rt set-current
+: task-get ( t -- v ) task-m-value @ dup 0= if unresolved then ;
 : task-get-own ( t -- v ) dup task-get dup inc swap dec ;
 : task-map ( f t prio sync -- t' ) 2drop task-get-own swap apply-1 task-pure ;
 : task-bind ( x f prio sync -- t ) 2drop swap task-get-own swap apply-1 ;

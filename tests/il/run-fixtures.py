@@ -39,7 +39,8 @@ FIX = ROOT / "tests/il/fixtures"
 
 # The fixtures run without --seed-dir: each expected file and its seed.
 FIXTURES = (("run.expected", "run.seed"), ("init-fail.expected", "init-fail.seed"),
-            ("init-error.expected", "init-error.seed"))
+            ("init-error.expected", "init-error.seed"), ("sync.expected", "sync.seed"),
+            ("options.expected", "options.seed"))
 # A seed run with --stats and no NAME, and a line its statistics must hold: init-fail.seed makes
 # the 28 constants of Init that IO.Error.toString reads (the dumper adds it to a file's seed) and
 # k._closed_0, then k._closed_1's initialiser fails and no later one runs (withErrRet).

@@ -13,7 +13,9 @@ LEAN defaults to the pinned toolchain's lean (.tools of the main checkout, or LE
 - the same, init-fail.seed and init-fail.expected, of InitFail.lean, whose run lines end in
   `-- status N`: the case gets a line `status N` after its want, the exit status bin/leanforth run
   must stop with, printing no result (a constant's initialiser fails; review tr-s1 H1);
-- the same, init-error.seed and init-error.expected, of InitError.lean (an initialiser's IO error).
+- the same, init-error.seed and init-error.expected, of InitError.lean (an initialiser's IO error);
+- the same, sync.seed and sync.expected, of Sync.lean (mutexes, condition variables, promises);
+- the same, options.seed and options.expected, of Options.lean (the option overrides).
 
 tests/il/run-fixtures.py compares bin/leanforth run with these (docs/development/SEED.md, step 6).
 Exit 0 when done, 1 when Lean fails, 4 for a malformed run line.
@@ -76,7 +78,8 @@ def lean_arg(arg, kind):
 
 
 # Each fixture: its Lean source and the stem of its seed and expected file.
-FIXTURES = (("Run.lean", "run"), ("InitFail.lean", "init-fail"), ("InitError.lean", "init-error"))
+FIXTURES = (("Run.lean", "run"), ("InitFail.lean", "init-fail"), ("InitError.lean", "init-error"),
+            ("Sync.lean", "sync"), ("Options.lean", "options"))
 RUN_LINE = re.compile(r"-- run: (\S+)(.*?)(?:\s+-- status (\d+))?$")
 
 

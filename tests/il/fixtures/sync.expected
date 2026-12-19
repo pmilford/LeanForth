@@ -1,0 +1,16 @@
+case mutexCount	5
+want "5"
+case tryLocks	1
+want "[true, false, true, false]"
+case recLocks	4
+want "8"
+case sharedRW	3
+want "9"
+case condvarNotify	6
+want "7"
+case promiseValue	7
+want "7"
+case promiseDropped	2
+want "none"
+case promiseOpt	8
+want "some 8"

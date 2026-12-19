@@ -345,9 +345,10 @@ def dumpRoots (out : String) (roots : List String) : IO UInt32 := do
 
 /-- The exported Lean functions that the runtime itself calls, as Lean's C++ does: a file's seed
 holds those its imports declare (closure passes over a name no imported module holds). IO.Error.toString prints an initialiser's error
-(lean_io_result_show_error). -/
+(lean_io_result_show_error); Options.getEmpty (lean_options_get_empty) is the value of
+lean_internal_get_option_overrides. -/
 def runtimeCalls : Array Name :=
-  #[``IO.Error.toString]
+  #[``IO.Error.toString, Name.mkNum `_private.Lean.Data.Options 0 ++ `Lean.Options.getEmpty]
 
 def dumpFile (out file : String) : IO UInt32 := do
   let t0 ← IO.monoMsNow
