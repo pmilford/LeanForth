@@ -56,9 +56,11 @@ wordlist constant lf-lib-private
 : module-open ( private -- previous ) dup order+ get-current swap set-current ;
 : module-close ( previous -- ) set-current order- ;
 [defined] nextname [if]
+\ Define a word of name c-addr u in wid by the defining word xt; the current list kept.
 : named-in ( c-addr u wid xt -- )
   get-current >r >r set-current nextname r> execute r> set-current ;
 [then]
+\ Evaluate a text with wid the compilation word list; the current list kept.
 : evaluate-in ( c-addr u wid -- ) get-current >r set-current evaluate r> set-current ;
 lf-lib order+
 [then]
