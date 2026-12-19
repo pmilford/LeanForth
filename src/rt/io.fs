@@ -254,8 +254,9 @@ lf-rt set-current
 \ lean_io_process_get_pid (IO.Process.getPID, a BaseIO: it cannot fail): the process id.
 : io-process-get-pid ( -- u32 ) process-id ;
 \ lean_io_get_tid: the calling thread's id (process.cpp: syscall(SYS_gettid)). Main's is
-\ the process id, as Linux gives the main thread; a task's is the process id plus 1, one id
-\ for every task and not main's, as a Lean with one pool worker gives (review tr-p3c L1).
+\ the process id, as Linux gives the main thread; a task's is the process id plus 1, one
+\ id for every task and not main's, as a Lean with one pool worker gives (review tr-p3c
+\ L1).
 : io-get-tid ( -- u64 ) process-id current-task @ if 1+ then ;
 : io-set-heartbeats ( x -- x' ) dup nat-low-bits heartbeats! dec 0 box ;
 \ lean_io_get_random_bytes (n unboxed): n bytes of /dev/urandom.
