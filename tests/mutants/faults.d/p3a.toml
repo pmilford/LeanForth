@@ -133,3 +133,21 @@ new = ''': error-text ( r xt -- ) swap 0 [rt] ctor-get swap execute'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/bridge-calls.fs"
 reason = "review tr-p3a L3: printing an IO error lets go of the error the result still holds"
 quick = true
+
+[[fault]]
+id = "p3a-show-error-without-export"
+file = "src/il/load.fs"
+old = ''': show-error-by ( r xt|0 -- ) ?dup if ['] error-text catch if 2drop then exit then drop ;'''
+new = ''': show-error-by ( r xt|0 -- ) ['] error-text catch if 2drop then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/bridge-calls.fs"
+reason = "review tr-p3a L4: with no IO.Error.toString in the seed the printer runs xt 0"
+quick = true
+
+[[fault]]
+id = "p3a-show-error-throw-passed-on"
+file = "src/il/load.fs"
+old = ''': show-error-by ( r xt|0 -- ) ?dup if ['] error-text catch if 2drop then exit then drop ;'''
+new = ''': show-error-by ( r xt|0 -- ) ?dup if error-text exit then drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/bridge-calls.fs"
+reason = "review tr-p3a L4: a THROW of IO.Error.toString ends the error report instead of printing nothing"
+quick = true

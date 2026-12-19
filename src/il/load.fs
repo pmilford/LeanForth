@@ -103,8 +103,9 @@ rt-needs obj-tag ctor-get inc dec string-text
 : error-text ( r xt -- ) swap 0 [rt] ctor-get dup [rt] inc swap execute
   s" uncaught exception: " stderr write-file drop
   dup [rt] string-text stderr write-line drop [rt] dec ;
-: show-error ( r -- )
-  to-string-xt ?dup if ['] error-text catch if 2drop then exit then drop ;
+\ By IO.Error.toString's xt, or nothing printed by 0; a THROW of it leaves r as it was.
+: show-error-by ( r xt|0 -- ) ?dup if ['] error-text catch if 2drop then exit then drop ;
+: show-error ( r -- ) to-string-xt show-error-by ;
 \ The value of an ok result (taken: counted once more, the result let go).
 : io-value ( r -- v ) dup [rt] obj-tag if show-error decl-failed-throw throw then
   dup 0 [rt] ctor-get dup [rt] inc swap [rt] dec ;

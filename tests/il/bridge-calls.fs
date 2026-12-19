@@ -50,10 +50,17 @@ T{ boom dup ' show-error rs-checked rc@ -> 1 }T
 \ review tr-p3a L3: the error r holds still counted once after IO.Error.toString took it.
 T{ boom dup ' show-error rs-checked 0 ctor-get rc@ -> 1 }T
 T{ boom ' io-value catch nip -> decl-failed-throw }T
+\ review tr-p3a L4: with no IO.Error.toString in the seed (0) nothing is printed, and one that
+\ THROWs (a runtime word it reaches not written) prints nothing either; r as it was.
+: unshown ( -- r ) s" unshown" mk-string mk-io-user-error io-result-mk-error ;
+: thrown ( e -- ) drop -4410 throw ;
+T{ unshown dup 0 show-error-by dup rc@ swap 0 ctor-get rc@ -> 1 1 }T
+T{ unshown dup ' thrown show-error-by rc@ -> 1 }T
 \ What they printed on standard error, as Lean's runtime prints it.
 err-fid close-file throw
 : printed ( c-addr u -- flag ) err-name slurp-file 2swap search nip nip ;
 T{ s\" uncaught exception: boom\nuncaught exception: boom\n" printed -> true }T
 T{ s\" INTERNAL PANIC: profileit: the profiler's report is not written yet\n" printed -> true }T
+T{ s" unshown" printed -> false }T
 cr .( tests/il/bridge-calls.fs: all tests passed) cr
 bye
