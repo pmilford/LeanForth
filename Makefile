@@ -778,9 +778,16 @@ test-il-init:
 	@if [ -z "$(SEED)" ]; then echo "test-il-init: skipped: no SEED=DIR, the folder of init.seed and std.seed (docs/development/SEED.md, step 3)"; \
 	else GFORTH=$(GFORTH) $(RUN) python3 tests/il/run-fixtures.py --expected tests/il/fixtures/init-eval.expected --seed-dir $(SEED) --jobs 3; fi
 
-.PHONY: test-il test-il-run-e2e test-il-init
+# Lean's own functions (tests/il/LeanCalls.lean, 364 calls in 13 groups) on the seeds of Init, Std
+# and Lean in SEED=DIR, the program's own seed on top (part P3a): each group one run of about 20 s
+# and 2.1 GiB, two at a time.
+test-il-lean:
+	@if [ -z "$(SEED)" ]; then echo "test-il-lean: skipped: no SEED=DIR, the folder of init.seed, std.seed and lean.seed (docs/development/SEED.md)"; \
+	else GFORTH=$(GFORTH) $(RUN) python3 tests/il/lean-calls.py --seed-dir $(SEED) --jobs 2; fi
+
+.PHONY: test-il test-il-run-e2e test-il-init test-il-lean
 test: test-il test-il-run-e2e
-test-differential: test-il-init
+test-differential: test-il-init test-il-lean
 
 # Program track, phase 2 (docs/programming/PROGRAM_IR.md and PROGRAM_RECEIPTS.md):
 # the receipt schema and its examples, the IR reader, and the copies of the

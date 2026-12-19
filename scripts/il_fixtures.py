@@ -15,9 +15,15 @@ LEAN defaults to the pinned toolchain's lean (.tools of the main checkout, or LE
   must stop with, printing no result (a constant's initialiser fails; review tr-s1 H1);
 - the same, init-error.seed and init-error.expected, of InitError.lean (an initialiser's IO error);
 - the same, sync.seed and sync.expected, of Sync.lean (mutexes, condition variables, promises);
-- the same, options.seed and options.expected, of Options.lean (the option overrides).
+- the same, options.seed and options.expected, of Options.lean (the option overrides);
+- tests/il/fixtures/lean-calls.seed, the seed of tests/il/LeanCalls.lean's own module alone
+  (scripts/dump_ir.lean --file ... --own), to load on top of the seeds of Init, Std and Lean, and
+  lean-calls.expected: for each group `def GROUP (k lo hi : Nat) : String` of the file, a line
+  `group GROUP N` and then N lines `want LINE` (LINE a JSON string), the lines of pinned Lean's
+  `GROUP 0 0 N`, one call each.
 
-tests/il/run-fixtures.py compares bin/leanforth run with these (docs/development/SEED.md, step 6).
+tests/il/run-fixtures.py compares bin/leanforth run with these (docs/development/SEED.md, step 6),
+tests/il/lean-calls.py with the last.
 Exit 0 when done, 1 when Lean fails, 4 for a malformed run line.
 """
 import json
@@ -83,23 +89,59 @@ FIXTURES = (("Run.lean", "run"), ("InitFail.lean", "init-fail"), ("InitError.lea
 RUN_LINE = re.compile(r"-- run: (\S+)(.*?)(?:\s+-- status (\d+))?$")
 
 
+CALLS = ROOT / "tests/il/LeanCalls.lean"
+GROUP_LINE = re.compile(r"^def (\w+) \(k lo hi : Nat\) : String", re.M)
+
+
 def main(argv):
     lean = argv[1] if len(argv) > 1 else default_lean()
     for source, stem in FIXTURES:
         code = make(lean, FIX / source, stem)
         if code:
             return code
+    return make_calls(lean)
+
+
+def dump(lean, seed, source, *flags):
+    """Run scripts/dump_ir.lean --file on source into seed; its exit status."""
+    # Paths relative to the checkout, so that the seed's first line names no machine's folders.
+    run = subprocess.run([lean, "--run", "scripts/dump_ir.lean", str(seed.relative_to(ROOT)), "--file",
+                          str(source.relative_to(ROOT)), *flags], capture_output=True, text=True, cwd=ROOT)
+    sys.stderr.write(run.stderr)
+    return run.returncode
+
+
+def make_calls(lean):
+    """lean-calls.seed and lean-calls.expected of tests/il/LeanCalls.lean; the exit status."""
+    seed = FIX / "lean-calls.seed"
+    if dump(lean, seed, CALLS, "--own"):
+        return 1
+    source = CALLS.read_text(encoding="utf-8")
+    groups = GROUP_LINE.findall(source)
+    evals = "".join(f'#eval IO.println "--8<-- {g}"\n#eval IO.println ({g} 0 0 100000)\n' for g in groups)
+    with tempfile.TemporaryDirectory() as tmp:
+        path = pathlib.Path(tmp) / "CallsEval.lean"
+        path.write_text(source + "\n" + evals, encoding="utf-8")
+        run = subprocess.run([lean, str(path)], capture_output=True, text=True)
+    outputs = re.split(r"^--8<-- \w+\n", run.stdout, flags=re.M)[1:]
+    if run.returncode != 0 or len(outputs) != len(groups):
+        sys.stderr.write(run.stdout + run.stderr)
+        return 1
+    lines, total = [], 0
+    for group, out in zip(groups, outputs):
+        wants = out.rstrip("\n").split("\n")
+        lines.append(f"group {group} {len(wants)}")
+        lines += ["want " + json.dumps(w, ensure_ascii=False) for w in wants]
+        total += len(wants)
+    (FIX / "lean-calls.expected").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"il_fixtures: LeanCalls.lean: {len(groups)} groups, {total} calls, seed {seed.stat().st_size} bytes")
     return 0
 
 
 def make(lean, source, stem):
     """The seed and expected file of one fixture source; the exit status."""
     seed = FIX / f"{stem}.seed"
-    # Paths relative to the checkout, so that the seed's first line names no machine's folders.
-    dump = subprocess.run([lean, "--run", "scripts/dump_ir.lean", str(seed.relative_to(ROOT)), "--file",
-                           str(source.relative_to(ROOT))], capture_output=True, text=True, cwd=ROOT)
-    sys.stderr.write(dump.stderr)
-    if dump.returncode != 0:
+    if dump(lean, seed, source):
         return 1
     sigs = signatures(seed)
     cases = []

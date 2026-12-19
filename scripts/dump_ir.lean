@@ -4,14 +4,16 @@ file (development only; docs/development/SEED.md is the manual, docs/design/TRAN
 the reason). Untrusted: the seed is compiled code, never evidence for a proof.
 
   lean --run scripts/dump_ir.lean OUT ROOT...
-  lean --run scripts/dump_ir.lean OUT --file FILE.lean
+  lean --run scripts/dump_ir.lean OUT --file FILE.lean [--own]
 
 The first form imports the modules ROOT... (for example Init, or Std, or Lean) and writes, for every
 imported module whose name has one of the ROOTs as a prefix, in import order, all its IR declarations.
 The second elaborates FILE.lean (its own imports, Init by default) and writes the file's declarations
 as module `Main`, after the declarations of the imported modules that they reach (calls, closures,
 init functions, and the exported functions the runtime calls that its imports declare: runtimeCalls),
-each in its own module record: a small self-contained seed for tests.
+each in its own module record: a small self-contained seed for tests. With --own it writes the
+file's module alone, to load after the seeds of the modules it imports (bin/leanforth run --seed
+init.seed --seed std.seed --seed lean.seed --seed OUT), as Lean loads a module on top of its imports.
 For each module it writes its IR declarations
 (Lean.IR.Decl, the 26 forms of Lean/Compiler/IR/Basic.lean), its [init] and [builtin_init] facts,
 its [export] names and its implemented_by facts. The form is one record per line, its fields
@@ -350,14 +352,17 @@ lean_internal_get_option_overrides. -/
 def runtimeCalls : Array Name :=
   #[``IO.Error.toString, Name.mkNum `_private.Lean.Data.Options 0 ++ `Lean.Options.getEmpty]
 
-def dumpFile (out file : String) : IO UInt32 := do
+/-- The seed of FILE.lean: its imports' declarations that it reaches, then its own as module
+`Main`; with `own`, its own alone, to load on top of the seeds of the modules it imports. -/
+def dumpFile (out file : String) (own : Bool := false) : IO UInt32 := do
   let t0 ← IO.monoMsNow
   let input ← IO.FS.readFile file
   let some env ← Elab.runFrontend input {} file `Main
     | IO.eprintln s!"dump_ir: {file} did not elaborate"; return 1
   let t1 ← IO.monoMsNow
+  let onlyOwn := own
   let own := (declMapExt.getEntries env).toArray.reverse
-  let deps := closure env (own.foldl (fun acc d => match d with
+  let deps := if onlyOwn then {} else closure env (own.foldl (fun acc d => match d with
     | .fdecl _ _ _ b _ => refs acc b | _ => acc) runtimeCalls)
   let h ← IO.FS.Handle.mk out .write
   header h file
@@ -387,5 +392,7 @@ unsafe def main (argv : List String) : IO UInt32 := do
   initSearchPath (← findSysroot (← IO.appPath).toString)
   match argv with
   | [out, "--file", file] => enableInitializersExecution; dumpFile out file
+  | [out, "--file", file, "--own"] => enableInitializersExecution; dumpFile out file true
   | out :: roots@(_ :: _) => dumpRoots out roots
-  | _ => IO.eprintln "usage: lean --run scripts/dump_ir.lean OUT ROOT... | OUT --file FILE.lean"; return 4
+  | _ => IO.eprintln "usage: lean --run scripts/dump_ir.lean OUT ROOT... | OUT --file FILE.lean [--own]"
+         return 4

@@ -85,7 +85,7 @@ that order. The dumper rebuilds one (its header says how) from what Lean does st
   (`emitLegacyInitFn`); 2,372 declarations of the Lean seed are `meta`, 6 of them with
   init facts.
 
-`tests/il/run-fixtures.py --seed-dir DIR` (`make test-il-init SEED=DIR`) checks the first
+`tests/il/run-fixtures.py --seed-dir DIR` (`make test-il-init SEED=DIR`) checks the second
 two edges' facts on each seed: no constant before its init function, no init declaration
 before one of its module declared earlier.
 
@@ -189,7 +189,14 @@ room for about 170 (`src/il/frame.fs`).
    extern that came needs a runtime word, `src/il/RUNTIME_WORDS.md`); and load all
    three: `bin/leanforth run --seed .claude/work/seed/init.seed --stats` (and the same
    with `--seed` given three times, Init, Std and Lean) must report every body
-   compiled and no reader error. The emitter refuses struct and union types (the
+   compiled and no reader error, and, with the three, `failed 0` (part P3a: every
+   initialiser of Lean's start-up runs; a failure names its declaration, and `--verbose`
+   the runtime word or the error it stopped at: a fact of the build or a runtime word
+   that the new Lean's initialisers reach, `src/rt/facts.fs`, `src/rt/sync.fs`, or an
+   order the dumper must keep). `python3 tests/il/run-fixtures.py --expected
+   tests/il/fixtures/init-eval.expected --seed-dir DIR` also checks each seed's order of
+   initialisation (no constant before its init function, no init declaration before one
+   declared earlier in its module). The emitter refuses struct and union types (the
    function is not compiled); count them in each new seed, `grep -cE ' (struct|union) ' NEW.seed`,
    which is 0 on 4.35.0's three: any other count needs the emitter to handle them
    first.
@@ -223,8 +230,17 @@ room for about 170 (`src/il/frame.fs`).
    syntax data, the fixtures of `tests/il/` (`python3 scripts/il_fixtures.py`, which
    dumps the fixture seed and records pinned Lean's `#eval` outputs), and this page's
    table. The fixtures pass when `make test-il test-il-run-e2e` does (every case of
-   `tests/il/fixtures/run.expected` agreeing with the new Lean's `#eval`). Then run
-   `make check` once.
+   `tests/il/fixtures/run.expected` agreeing with the new Lean's `#eval`), and the
+   library's functions when `make test-il-init SEED=DIR` (458 calls of Init and Std) and
+   `make test-il-lean SEED=DIR` (364 of Lean, `tests/il/LeanCalls.lean`'s own seed, dumped
+   with `--own`, on top of the three) do. Then run `make check` once.
+
+A file's own module alone. `scripts/dump_ir.lean OUT --file FILE.lean --own` writes only
+the file's module `Main` (its declarations and `N` records, none of its imports'), to load
+after the seeds of the modules it imports: `bin/leanforth run --seed init.seed --seed
+std.seed --seed lean.seed --seed OUT NAME ARG...`, as Lean loads a module on top of its
+imports (part P3a). Without `--own` the file's seed holds copies of the declarations it
+reaches and is loaded alone.
 
 ## What in the Forth code depends on the Lean version
 

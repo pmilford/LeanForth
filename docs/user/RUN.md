@@ -166,6 +166,20 @@ strings program is near the native one; LeanForth runs every function as compile
   holds each name once (a module imported twice is imported once, and declaring a name it
   holds is an error); a file seed's copies are a part of Init's modules, not the modules
   themselves, so the loader cannot tell them from a second declaration and refuses them.
+  To run a file on top of the seeds of the modules it imports, as Lean loads a module on
+  top of its imports, dump the file's own module alone (`--own`, part P3a):
+
+  ```sh
+  lean --run scripts/dump_ir.lean prog.seed --file Prog.lean --own
+  bin/leanforth run --seed init.seed --seed std.seed --seed lean.seed --seed prog.seed NAME ARG...
+  ```
+
+  `make test-il-lean SEED=DIR` runs `tests/il/LeanCalls.lean` so: 364 calls of Lean's own
+  functions in 13 groups (names, levels, expressions through the kernel bridge, JSON,
+  `Format` at several widths, `RBMap`, `PersistentHashMap`, `PersistentArray`,
+  `Std.HashMap`, `Syntax`, strings and `Substring`, the token table, `FileMap` and
+  positions), each group one run, compared call by call with pinned Lean's `#eval`
+  (`tests/il/lean-calls.py`).
 - Results print on one line; Lean breaks values longer than 120 columns over lines.
 - A String inside a list may not contain a comma or a bracket; escapes in quoted Strings
   are not read.
