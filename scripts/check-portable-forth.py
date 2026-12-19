@@ -60,6 +60,14 @@ BYTE_WORDS = {
 # Files allowed to use byte access, with the reason: text modules, and the one
 # module of packed 32-bit fields, whose layout is defined by arithmetic.
 BYTE_MODULES = {
+    "src/lib/fields.fs": "a field's %XX escapes are decoded in place, a byte at a time",
+    "src/il/seed-read.fs": "a statement's one-letter tag; the counted tables of type and form names",
+    "src/il/decls.fs": "a runtime word's name is made from C's a byte at a time (_ to -); the "
+        "not-yet words' counted names",
+    "src/il/emit.fs": "the counted table of the runtime words compiled code calls",
+    "src/il/load.fs": "the counted table of the reasons a declaration does not compile",
+    "src/il/run.fs": "arguments are read, and Strings and Chars printed, a byte at a time; the "
+        "counted table of type names",
     "src/lib/texts.fs": "a table of counted texts: count bytes laid down and read",
     "src/lib/slab.fs": "counted-slab+ lays down a counted text's count byte and the zero count after it",
     "src/syntax/parse.fs":
@@ -226,15 +234,20 @@ def number(token):
 
 
 def interpreted(text):
-    """(line, word) for compile-only words outside colon definitions."""
-    found, compiling = [], False
+    """(line, word) for compile-only words outside colon definitions. The word
+    after a parsing word (POSTPONE ;, [CHAR] [) is its argument: it neither
+    starts nor ends compiling."""
+    found, compiling, parsed = [], False, False
     for lineno, line in enumerate(text.splitlines(), 1):
         for tok in line.split():
             low = tok.lower()
-            if low in COMPILING:
+            if parsed:
+                parsed = False
+            elif low in COMPILING:
                 compiling = COMPILING[low]
             elif not compiling and low in COMPILE_ONLY:
                 found.append((lineno, tok))
+            parsed = parsed or low in PARSING
     return found
 
 
@@ -386,6 +399,21 @@ STRIP_CASES = {
 }
 
 
+# Lines for interpreted(), and the compile-only words it must find in them.
+INTERPRETED_CASES = {
+    ": a ( -- ) postpone ; then ;": [],
+    ": b ( -- ) [char] [ emit if then ;": [],
+    ": c ( -- ) postpone [ ; if": ["if"],
+    "[char] ; if": ["[char]", "if"],
+}
+
+
+def interpreted_misjudged():
+    """The lines of INTERPRETED_CASES that interpreted() reads wrongly."""
+    return [line for line, words in INTERPRETED_CASES.items()
+            if [tok for _, tok in interpreted(line)] != words]
+
+
 def strip_misjudged():
     """The lines of STRIP_CASES that strip() reads wrongly."""
     return [line for line, words in STRIP_CASES.items() if strip(line).split() != words]
@@ -409,6 +437,8 @@ def main():
     problems = [f"load check misjudges its test module src/m/{name}"
                 for name in load_check_misjudged()]
     problems += [f"strip() misreads its test line {line!r}" for line in strip_misjudged()]
+    problems += [f"interpreted() misreads its test line {line!r}"
+                 for line in interpreted_misjudged()]
     for path in sorted(list((ROOT / "src").rglob("*.fs")) + list((ROOT / "tests").rglob("*.fs"))):
         rel = path.relative_to(ROOT).as_posix()
         for lineno, line in enumerate(path.read_text(errors="replace").splitlines(), 1):

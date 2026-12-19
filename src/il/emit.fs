@@ -75,7 +75,7 @@ require ./decls.fs
 lf-il-private module-open
 lf-il set-current
 1 constant why-callee     \ a call of a name with no usable declaration
-2 constant why-type       \ a form the emitter refuses (a type without words, dec of n > 1)
+2 constant why-type       \ a form refused: a type without words, a dec of n > 1
 3 constant why-room       \ the arena or the control-flow shadow is full
 4 constant why-other      \ another THROW (a malformed body)
 lf-il-private set-current
@@ -116,20 +116,21 @@ create rt-used
   s" apply-5" counted,  s" apply-6" counted,  s" apply-7" counted,  s" apply-8" counted,
   s" apply-9" counted,  s" apply-10" counted, s" apply-11" counted, s" apply-12" counted,
   s" apply-13" counted, s" apply-14" counted, s" apply-15" counted, s" apply-16" counted,
-  s" box" counted,      s" box-usize" counted, s" box-uint32" counted, s" box-uint64" counted,
-  s" box-float" counted, s" box-float32" counted,
+  s" box" counted,      s" box-usize" counted, s" box-uint32" counted,
+  s" box-uint64" counted, s" box-float" counted, s" box-float32" counted,
   s" unbox" counted,    s" unbox-usize" counted, s" unbox-uint32" counted,
   s" unbox-uint64" counted, s" unbox-float" counted, s" unbox-float32" counted,
   s" cstr-to-nat" counted, s" mk-string-unchecked" counted, s" is-shared" counted,
   s" inc" counted,  s" inc-n" counted,  s" inc-ref" counted,  s" inc-ref-n" counted,
   s" dec" counted,  s" free-object" counted,  s" internal-panic-unreachable" counted,
   0 c, align
-: rt-need-all ( -- ) rt-used begin dup c@ while dup count rt-need counted-next repeat drop ;
+: rt-need-all ( -- )
+  rt-used begin dup c@ while dup count rt-need counted-next repeat drop ;
 
 \ ---- the walk of a body (no control words compiled: data stack free)
 defer walk ( em xt node -- )
-: walk-alts ( em xt cs -- )
-  dup items 0 ?do 2 pick 2 pick 2 pick i triple alt-body @ walk loop drop 2drop ;
+: walk-alts ( em xt cs -- ) {: em xt cs :}
+  cs items 0 ?do em xt cs i triple alt-body @ walk loop ;
 : walk-in ( em xt node -- )
   dup node-kind @ il-jdecl = if node-v @ walk exit then
   dup node-kind @ il-case = if node-cs @ walk-alts exit then drop 2drop ;
@@ -141,32 +142,38 @@ defer walk ( em xt node -- )
 \ ---- variables: slots and join points
 : bigger ( em n -- em ) 1+ over em-size @ max over em-size ! ;
 : params-bigger ( em xs -- em )
-  dup items 0 ?do dup i triple param-x @ rot swap bigger swap loop drop ;
+  dup items 0 ?do dup i triple param-x @ swap >r bigger r> loop drop ;
 : note-size ( em node -- em )
   dup node-kind @ il-vdecl = if node-x @ bigger exit then
-  dup node-kind @ il-jdecl = if dup node-j @ rot swap bigger swap node-xs @ params-bigger exit then
+  dup node-kind @ il-jdecl = if
+    dup node-j @ swap >r bigger r> node-xs @ params-bigger exit then
   drop ;
 : in-range ( em var -- em var ) 2dup swap em-size @ u< 0= if why-other emit-fail then ;
 : slot-cell ( em var -- addr ) in-range cells swap em-slots @ + ;
 : slot ( em var -- k ) slot-cell @ 1- dup 0< if why-other emit-fail then ;
 : assign ( em var -- )
-  2dup slot-cell dup @ if drop 2drop exit then >r drop dup em-nslots @ 1+ dup r> ! swap em-nslots ! ;
+  2dup slot-cell dup @ if drop 2drop exit then
+  >r drop dup em-nslots @ 1+ dup r> ! swap em-nslots ! ;
 : assign-params ( em xs -- ) dup items 0 ?do 2dup i triple param-x @ assign loop 2drop ;
 : same-text? ( text1 text2 -- flag ) >r cell-count r> cell-count compare 0= ;
-: ret-of? ( node x -- flag ) over node-kind @ il-ret = -rot swap node-y @ = and ;
+: ret-of? ( node x -- flag ) swap dup node-kind @ il-ret = >r node-y @ = r> and ;
 \ `let x := f ys; ret x` with f the declaration compiled, ys of its arity.
+: fap-vdecl? ( node -- flag )
+  dup node-kind @ il-vdecl <> if drop false exit then node-e @ expr-kind @ il-fap = ;
+\ The call of e is of the declaration compiled, with its arity.
+: self-call? ( em e -- flag ) swap em-decl @ {: e d :}
+  d decl-name @ e expr-name @ same-text? d decl-xs @ items e expr-ys @ items = and ;
 : tail-call? ( em node -- flag )
-  dup node-kind @ il-vdecl <> if 2drop false exit then
-  dup node-e @ expr-kind @ il-fap <> if 2drop false exit then
-  dup node-next @ over node-x @ ret-of? 0= if 2drop false exit then
-  node-e @ swap em-decl @ 2dup decl-name @ swap expr-name @ same-text?
-  -rot decl-xs @ items swap expr-ys @ items = and ;
+  dup fap-vdecl? 0= if 2drop false exit then
+  dup node-next @ over node-x @ ret-of? 0= if 2drop false exit then node-e @ self-call? ;
 : note-join ( em node -- ) 2dup node-j @ in-range cells swap em-joins @ + ! drop ;
+: count-stmt ( em node -- em node ) over 1 swap em-stmts +! ;
+: note-vdecl ( em node -- em )
+  2dup tail-call? if over true swap em-tail ! then node-x @ over swap assign ;
+: note-jdecl ( em node -- em ) 2dup note-join node-xs @ over swap assign-params ;
 : note-node ( em node -- em )
-  1 2 pick em-stmts +!
-  dup node-kind @ il-vdecl = if 2dup tail-call? if true 2 pick em-tail ! then
-    node-x @ over swap assign exit then
-  dup node-kind @ il-jdecl = if 2dup note-join node-xs @ over swap assign-params exit then drop ;
+  count-stmt dup node-kind @ il-vdecl = if note-vdecl exit then
+  dup node-kind @ il-jdecl = if note-jdecl exit then drop ;
 : map ( em -- addr ) dup em-size @ cells swap em-arena @ il-allot ;
 : reset ( em decl -- em )
   over em-decl ! 0 over em-size ! 0 over em-nslots ! 0 over em-tail ! 0 over em-cf-depth !
@@ -180,24 +187,24 @@ defer walk ( em xt node -- )
 
 \ ---- the shadow of the control-flow stack
 : cf-entry ( em i -- addr ) 2* cells swap em-cf @ + ;
-: cf-push {: em kind id -- :}
+: cf-push ( em kind id -- ) {: em kind id :}
   em em-cf-depth @ dup cf-room < 0= if why-room emit-fail then
-  kind id rot em swap cf-entry 2! 1 em em-cf-depth +!
+  >r kind id em r> cf-entry 2! 1 em em-cf-depth +!
   em em-cf-depth @ em em-maxcf @ max em em-maxcf ! ;
 \ CS-ROLL the k-th item to the top, and its shadow entry with it.
-: cf-roll {: em k -- :}
+: cf-roll ( em k -- ) {: em k :}
   k cs-roll em em-cf-depth @ 1- k - {: i :}
   em i cf-entry 2@ em i 1+ cf-entry em i cf-entry k 2* cells move
   em em-cf-depth @ 1- em swap cf-entry 2! ;
-: cf-then {: em -- :} postpone then -1 em em-cf-depth +! ;
+: cf-then ( em -- ) {: em :} postpone then -1 em em-cf-depth +! ;
 \ The index of the topmost entry (kind, id), or -1.
-: cf-find {: em kind id -- i :}
+: cf-find ( em kind id -- i ) {: em kind id :}
   -1 em em-cf-depth @ 0 ?do em i cf-entry 2@ id = swap kind = and if drop i then loop ;
 : cf-top-k ( em i -- k ) swap em-cf-depth @ 1- swap - ;
 \ Resolve every jump to join point j: THEN for each, brought to the top.
-: resolve-join {: em j -- :}
-  begin em cf-jump j cf-find dup 0< 0= while em swap cf-top-k em swap cf-roll em cf-then repeat
-  drop ;
+: resolve-join ( em j -- ) {: em j :}
+  begin em cf-jump j cf-find dup 0< 0= while
+    em swap cf-top-k em swap cf-roll em cf-then repeat drop ;
 
 \ ---- compiling small things
 : literal, ( x -- ) postpone literal ;
@@ -212,42 +219,50 @@ create ty-suffixes s" float" counted, s" uint8" counted, s" uint16" counted,
 : ty-name ( ty -- c-addr u )
   dup ty-float32 = if drop s" float32" exit then
   dup ty-usize u> if drop why-type emit-fail then ty-suffixes swap counted-nth count ;
-: typed-rt, ( em c-addr u ty -- )
-  >r rot em-buf dup >r bytes-put r> swap r> ty-name rot bytes-put over - rt, ;
-: obj-type? ( ty -- flag ) dup ty-obj = over ty-tobj = or over ty-tagged = or swap ty-void = or ;
-\ box and unbox: a type's own word for usize, uint32, uint64, float, float32.
-: boxed-own? ( ty -- flag )
-  dup ty-usize = over ty-u32 = or over ty-u64 = or over ty-float = or swap ty-float32 = or ;
+\ The runtime word named by text2 followed by text1, joined in em's buffer.
+: joined-rt, ( c-addr1 u1 c-addr2 u2 em -- )
+  em-buf dup >r bytes-put bytes-put r> tuck - rt, ;
+: typed-rt, ( em c-addr u ty -- ) {: em a u ty :} ty ty-name a u em joined-rt, ;
+\ Types as bit masks: objects; box and unbox by a type's own word.
+: ty-bit ( ty -- mask ) 1 swap lshift ;
+ty-obj ty-bit ty-tobj ty-bit or ty-tagged ty-bit or ty-void ty-bit or constant obj-types
+ty-usize ty-bit ty-u32 ty-bit or ty-u64 ty-bit or ty-float ty-bit or ty-float32 ty-bit or
+constant own-boxes
+: obj-type? ( ty -- flag ) ty-bit obj-types and 0<> ;
+: boxed-own? ( ty -- flag ) ty-bit own-boxes and 0<> ;
 \ ( o -- o ) each argument stored in a new object by a runtime word ( o i a -- ).
-: sets, ( em ys c-addr u -- )
-  2swap dup items 0 ?do postpone dup i literal, 2dup i item @ arg, 2over rt, loop 2drop 2drop ;
+: sets, ( em ys c-addr u -- ) {: em ys a u :}
+  ys items 0 ?do postpone dup i literal, em ys i item @ arg, a u rt, loop ;
 
 \ ---- expressions ( em e ty -- ): the value on the stack
 : ci-scalar? ( info -- flag ) dup ci-size @ over ci-usize @ or swap ci-ssize @ or 0= ;
-: ctor-alloc, ( info -- )
-  dup ci-cidx @ literal, dup ci-size @ literal, dup ci-usize @ cells swap ci-ssize @ + literal,
-  s" alloc-ctor" rt, ;
+: ctor-alloc, ( info -- ) dup ci-cidx @ literal, dup ci-size @ literal,
+  dup ci-usize @ cells swap ci-ssize @ + literal, s" alloc-ctor" rt, ;
 : fields, ( em ys -- ) s" ctor-set" sets, ;
 : ctor, ( em e ty -- )
   drop dup expr-info @ dup ci-scalar? if ci-cidx @ 2* 1+ literal, 2drop exit then
   ctor-alloc, expr-ys @ fields, ;
 : releases, ( em x n -- ) 0 ?do 2dup var, i literal, s" ctor-release" rt, loop 2drop ;
-: reset, {: em e ty -- :}
-  em e expr-x @ var, s" is-exclusive" rt, postpone if em e expr-x @ e expr-i @ releases,
-  em e expr-x @ var, postpone else em e expr-x @ var, s" dec-ref" rt, 1 literal, postpone then ;
+: reset, ( em e ty -- ) {: em e ty :}
+  em e expr-x @ var, s" is-exclusive" rt, postpone if
+  em e expr-x @ e expr-i @ releases, em e expr-x @ var,
+  postpone else em e expr-x @ var, s" dec-ref" rt, 1 literal, postpone then ;
 : retag, ( e -- ) dup expr-updt @ 0= if drop exit then
   postpone dup expr-info @ ci-cidx @ literal, s" ctor-set-tag" rt, ;
-: reuse, {: em e ty -- :}
+: reuse, ( em e ty -- ) {: em e ty :}
   em e expr-x @ var, s" scalar?" rt, postpone if e expr-info @ ctor-alloc, postpone else
   em e expr-x @ var, e retag, postpone then em e expr-ys @ fields, ;
 : x-i, ( em e -- ) tuck expr-x @ var, expr-i @ literal, ;
 : proj, ( em e ty -- ) drop x-i, s" ctor-get" rt, ;
 : uproj, ( em e ty -- ) drop x-i, s" ctor-get-usize" rt, ;
 : sproj, ( em e ty -- )
-  >r 2dup expr-x @ var, dup expr-i @ cells swap expr-offset @ + literal, s" ctor-get-" r> typed-rt, ;
-: callee ( e -- info ) expr-name @ cell-count info-find dup 0= if why-callee emit-fail then ;
+  >r 2dup expr-x @ var, dup expr-i @ cells swap expr-offset @ + literal,
+  s" ctor-get-" r> typed-rt, ;
+: callee ( e -- info )
+  expr-name @ cell-count info-find dup 0= if why-callee emit-fail then ;
 \ What compiled code calls in place of a declaration that did not compile.
-: failed-call ( info -- ) ." call of a declaration that did not compile: " info-name@ type cr
+: failed-call ( info -- )
+  ." call of a declaration that did not compile: " info-name@ type cr
   decl-failed-throw throw ;
 : failed, ( info -- ) literal, postpone failed-call ;
 : call, ( info -- )
@@ -255,10 +270,11 @@ create ty-suffixes s" float" counted, s" uint8" counted, s" uint16" counted,
   dup info-kind @ info-none = if drop why-callee emit-fail then
   dup info-xt @ swap info-imm @ if execute else compile, then ;
 \ The arguments of a call, those an extern does not take (erased) left out.
-: kept-args, ( em ys skip -- )
-  swap dup items 0 ?do over 1 i lshift and 0= if 2 pick over i item @ arg, then loop 2drop drop ;
+: kept-args, ( em ys skip -- ) {: em ys skip :}
+  ys items 0 ?do skip i ty-bit and 0= if em ys i item @ arg, then loop ;
 : fap, ( em e ty -- )
-  drop dup callee dup info-kind @ info-constant = if info-cell @ literal, postpone @ 2drop exit then
+  drop dup callee dup info-kind @ info-constant =
+  if info-cell @ literal, postpone @ 2drop exit then
   dup >r info-skip @ swap expr-ys @ swap kept-args, r> call, ;
 : closure, ( info n -- ) over info-xt @ literal, swap info-arity @ literal, literal,
   s" alloc-closure" rt, ;
@@ -268,15 +284,16 @@ create ty-suffixes s" float" counted, s" uint8" counted, s" uint16" counted,
   over expr-ys @ items closure, expr-ys @ s" closure-set" sets, ;
 : apply, ( em n -- )
   dup 16 > if literal, drop s" apply-m" rt, exit then
-  swap em-buf dup >r s" apply-" rot bytes-put swap u>decimal rot bytes-put r> tuck - rt, ;
-: ap, {: em e ty -- :} em e expr-x @ var, em e expr-ys @ args, em e expr-ys @ items apply, ;
-: box, {: em e ty -- :}
+  swap >r u>decimal s" apply-" r> joined-rt, ;
+: ap, ( em e ty -- ) {: em e ty :}
+  em e expr-x @ var, em e expr-ys @ args, em e expr-ys @ items apply, ;
+: box, ( em e ty -- ) {: em e ty :}
   em e expr-x @ var, e expr-ty @ dup boxed-own? if >r em s" box-" r> typed-rt, exit then
   drop s" box" rt, ;
-: unbox, {: em e ty -- :}
+: unbox, ( em e ty -- ) {: em e ty :}
   em e expr-x @ var, ty boxed-own? if em s" unbox-" ty typed-rt, exit then s" unbox" rt, ;
 : big-nat, ( c-addr u -- ) postpone sliteral s" cstr-to-nat" rt, ;
-: num, {: em e ty -- :}
+: num, ( em e ty -- ) {: em e ty :}
   e expr-big @ if e expr-lit @ cell-count big-nat, exit then
   ty obj-type? 0= if e expr-lit @ literal, exit then
   e expr-lit @ dup 0< if u>decimal big-nat, exit then 2* 1+ literal, ;
@@ -297,52 +314,55 @@ create ty-suffixes s" float" counted, s" uint8" counted, s" uint16" counted,
 
 \ ---- statements ( em node -- next )
 defer body, ( em node -- )
-: params! ( em xs -- ) dup items 0 ?do 2dup dup items i - 1- triple param-x @ var! loop 2drop ;
-: tail, {: em node -- :}
+: params! ( em xs -- )
+  dup items 0 ?do 2dup dup items i - 1- triple param-x @ var! loop 2drop ;
+: tail, ( em node -- ) {: em node :}
   em node node-e @ expr-ys @ args, em em em-decl @ decl-xs @ params!
   em 0 cf-top-k cs-pick postpone again ;
-: vdecl, {: em node -- next :}
+: vdecl, ( em node -- next ) {: em node :}
   em node tail-call? if em node tail, 0 exit then
   em node node-e @ node node-ty @ expr, em node node-x @ var! node node-next @ ;
-: jdecl, {: em node -- next :}
+: jdecl, ( em node -- next ) {: em node :}
   em node node-next @ body, em node node-j @ resolve-join em node node-v @ body, 0 ;
-: x, ( em node -- em node ) 2dup node-x @ var, ;
+: xv, ( em node -- em node ) 2dup node-x @ var, ;
 : i, ( node -- node ) dup node-i @ literal, ;
 : y, ( em node -- em node ) 2dup node-y @ arg, ;
-: set, ( em node -- next ) x, i, y, s" ctor-set" rt, nip node-next @ ;
-: settag, ( em node -- next ) x, i, s" ctor-set-tag" rt, nip node-next @ ;
-: uset, ( em node -- next ) x, i, y, s" ctor-set-usize" rt, nip node-next @ ;
+: set, ( em node -- next ) xv, i, y, s" ctor-set" rt, nip node-next @ ;
+: settag, ( em node -- next ) xv, i, s" ctor-set-tag" rt, nip node-next @ ;
+: uset, ( em node -- next ) xv, i, y, s" ctor-set-usize" rt, nip node-next @ ;
 : sset, ( em node -- next )
-  x, dup node-i @ cells over node-offset @ + literal, y,
+  xv, dup node-i @ cells over node-offset @ + literal, y,
   2dup s" ctor-set-" rot node-ty @ typed-rt, nip node-next @ ;
 create inc-names s" inc" counted, s" inc-n" counted, s" inc-ref" counted,
   s" inc-ref-n" counted, 0 c, align
 \ inc of n > 1 takes n; inc-ref and inc-ref-n skip the scalar check (c false).
 : inc, ( em node -- next )
-  x, dup node-i @ 1 <> dup if over node-i @ literal, then 1 and
+  xv, dup node-i @ 1 <> dup if over node-i @ literal, then 1 and
   over node-c @ 0= 2 and or inc-names swap counted-nth count rt, nip node-next @ ;
 : dec, ( em node -- next )
   dup node-i @ 1 <> if why-type emit-fail then
-  x, dup node-c @ if s" dec" else s" dec-ref" then rt, nip node-next @ ;
-: del, ( em node -- next ) x, s" free-object" rt, nip node-next @ ;
-: guard, {: em cidx -- p :}
-  postpone dup cidx literal, postpone = postpone if em cf-if 0 cf-push em em-cf-depth @ 1- ;
-: arm-close {: em p -- :} em p cf-top-k {: k :} em k cf-roll em cf-then ;
-: arm-guarded, {: em alt p -- :} postpone drop em alt alt-body @ body, em p arm-close ;
-: arm, {: em alt last? -- :}
+  xv, dup node-c @ if s" dec" else s" dec-ref" then rt, nip node-next @ ;
+: del, ( em node -- next ) xv, s" free-object" rt, nip node-next @ ;
+: guard, ( em cidx -- p ) {: em cidx :}
+  postpone dup cidx literal, postpone = postpone if em cf-if 0 cf-push
+  em em-cf-depth @ 1- ;
+: arm-close ( em p -- ) {: em p :} em p cf-top-k {: k :} em k cf-roll em cf-then ;
+: arm-guarded, ( em alt p -- ) {: em alt p :}
+  postpone drop em alt alt-body @ body, em p arm-close ;
+: arm, ( em alt last? -- ) {: em alt last? :}
   last? alt alt-cidx @ 0< or if postpone drop em alt alt-body @ body, exit then
   em alt alt-cidx @ guard, >r em alt r> arm-guarded, ;
-: arms, {: em cs -- :}
+: arms, ( em cs -- ) {: em cs :}
   cs items 0 ?do em cs i triple i 1+ cs items = arm,
   cs i triple alt-cidx @ 0< if leave then loop ;
-: case, {: em node -- next :}
+: case, ( em node -- next ) {: em node :}
   em node node-x @ var, node node-ty @ obj-type? if s" obj-tag" rt, then
   node node-cs @ items 0= if postpone drop s" internal-panic-unreachable" rt, 0 exit then
   em node node-cs @ arms, 0 ;
 : ret, ( em node -- next ) y, drop em-nslots @ frame-leave, postpone exit 0 ;
 : join-params ( em j -- xs )
   in-range cells over em-joins @ + @ dup 0= if why-other emit-fail then node-xs @ nip ;
-: jmp, {: em node -- next :}
+: jmp, ( em node -- next ) {: em node :}
   em node node-ys @ args, em em node node-j @ join-params params! postpone ahead
   em cf-jump node node-j @ cf-push 0 ;
 : unreachable, ( em node -- next ) 2drop s" internal-panic-unreachable" rt, 0 ;
@@ -355,22 +375,23 @@ create inc-names s" inc" counted, s" inc-n" counted, s" inc-ref" counted,
 ' ret, il-ret stmt-emitters xt-table!      ' jmp, il-jmp stmt-emitters xt-table!
 ' unreachable, il-unreachable stmt-emitters xt-table!
 : stmt, ( em node -- next ) dup node-kind @ stmt-emitters xt-table@ execute ;
-:noname {: em node -- :} node begin ?dup while em swap stmt, repeat ; is body,
+:noname ( em node -- ) {: em node :} node begin ?dup while em swap stmt, repeat ; is body,
 
 \ ---- a declaration
 \ The deferred word made for a function used before its declaration.
 : fwd-note ( em info -- )
   dup info-kind @ info-function = if info-xt @ swap em-fwd ! else 2drop then ;
 \ Start the word: a constant's nameless one, or a function's of its name.
-: start-word {: em decl -- :}
+: start-word ( em decl -- ) {: em decl :}
   decl decl-xs @ items 0= if :noname exit then
-  decl decl-name @ cell-count 2dup info-make dup em swap fwd-note >r lean-code ['] : named-in
-  info-function r@ info-kind ! latestxt r> info-xt ! ;
-: body-word, {: em decl -- :}
+  decl decl-name @ cell-count 2dup info-make dup em swap fwd-note >r
+  lean-code ['] : named-in info-function r@ info-kind ! latestxt r> info-xt ! ;
+: body-word, ( em decl -- ) {: em decl :}
   decl decl-xs @ items em em-nslots @ frame-enter,
   em em-tail @ if postpone begin em cf-dest 0 cf-push then em decl decl-body @ body,
   em em-tail @ if postpone again then postpone ; ;
-: cell-make ( info -- ) dup info-name@ lean-code ['] create named-in here 0 , swap info-cell ! ;
+: cell-make ( info -- )
+  dup info-name@ lean-code ['] create named-in here 0 , swap info-cell ! ;
 \ A constant's record: its cell (made once) and the word that computes it.
 : constant-done ( xt decl -- )
   decl-name @ cell-count info-make dup info-cell @ 0= if dup cell-make then
@@ -378,24 +399,27 @@ create inc-names s" inc" counted, s" inc-n" counted, s" inc-ref" counted,
 \ A finished function: the deferred word used before it is set to it.
 : word-done ( em decl -- )
   decl-name @ cell-count info-find info-xt @ swap em-fwd @ ?dup if defer! else drop then ;
-: compile-decl {: em decl -- :}
+: compile-decl ( em decl -- ) {: em decl :}
   em decl prepare em decl start-word em decl body-word,
-  decl decl-xs @ items 0= if decl constant-done else em decl word-done then 1 em em-bodies +! ;
+  decl decl-xs @ items 0= if decl constant-done else em decl word-done then
+  1 em em-bodies +! ;
 \ An extern: the runtime word of its C name (of its own name when it has none).
 \ The erased parameters of a declaration as a mask (a parameter past 63 is passed).
 : erased-mask ( decl -- mask )
   0 swap decl-xs @ dup items 64 min 0 ?do dup i triple param-ty @ ty-erased = if
     swap 1 i lshift or swap then loop drop ;
-: extern-done ( em decl -- )
-  dup erased-mask over decl-name @ cell-count info-make info-skip !
-  dup decl-name @ cell-count info-make >r dup decl-cname @ ?dup 0= if dup decl-name @ then nip cell-count
-  rot em-buf rt-name 2dup rt-need rt-xt r@ info-imm ! r@ info-xt ! info-extern r> info-kind ! ;
+: c-name ( decl -- c-addr u )
+  dup decl-cname @ ?dup if nip else decl-name @ then cell-count ;
+: extern-done ( em decl -- ) {: em decl | info :}
+  decl decl-name @ cell-count info-make to info  decl erased-mask info info-skip !
+  decl c-name em em-buf rt-name 2dup rt-need rt-xt info info-imm ! info info-xt !
+  info-extern info info-kind ! ;
 : why-of ( code -- why )
   emit-throw-base over - dup 1 /whys within if nip exit then drop
   seed-throw-base swap - outcome-full = if why-room else why-other then ;
 : forward-failed ( -- ) decl-failed-throw throw ;
 \ After a THROW in the middle of a word: back to interpreting, the reason kept.
-: abandon {: em decl code -- :}
+: abandon ( em decl code -- ) {: em decl code :}
   postpone [ [defined] clear-litstack [if] clear-litstack [then]
   code why-of dup em em-why ! cells em em-failed + 1 swap +!
   em em-fwd @ ?dup if ['] forward-failed swap defer! then
@@ -410,10 +434,13 @@ lf-il set-current
   >r info-make r@ over info-arity ! nip dup info-kind @ info-none <> if r> 2drop exit then
   r> if noname defer latestxt over info-xt ! info-function swap info-kind ! exit then
   dup cell-make info-constant swap info-kind ! ;
+lf-il-private set-current
+\ A declaration's arity and whether it gives an object, in its record.
+: decl-info ( decl -- decl ) dup decl-name @ cell-count info-make
+  over decl-xs @ items over info-arity ! over decl-ty @ obj-type? swap info-obj ! ;
+lf-il set-current
 : emit-decl ( em decl -- outcome )
-  dup decl-name @ cell-count info-make over decl-xs @ items over info-arity !
-  over decl-ty @ obj-type? swap info-obj !
-  dup decl-kind @ il-extern = if extern-done outcome-ok exit then
+  decl-info dup decl-kind @ il-extern = if extern-done outcome-ok exit then
   2dup ['] compile-decl catch ?dup if nip nip abandon outcome-unsupported exit then
   2drop outcome-ok ;
 : emit-why ( em -- why ) em-why @ ;

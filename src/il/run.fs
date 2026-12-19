@@ -53,7 +53,8 @@ create lean-types s" Nat" counted, s" Int" counted, s" Bool" counted,
   s" IO" counted, s" Prod" counted, s" type" counted, 0 c, align
 0 constant t-nat  1 constant t-int  2 constant t-bool  3 constant t-string
 4 constant t-char  5 constant t-u8  6 constant t-u16  7 constant t-u32  8 constant t-u64
-9 constant t-usize  10 constant t-float  11 constant t-unit  12 constant t-list  13 constant t-array
+9 constant t-usize  10 constant t-float  11 constant t-unit  12 constant t-list
+13 constant t-array
 14 constant t-option  15 constant t-io  16 constant t-prod  17 constant t-type
 18 constant /types
 \ A type's kind and the text of its first argument type.

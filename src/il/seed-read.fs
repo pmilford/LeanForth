@@ -111,14 +111,14 @@ s" isShared" counted, 0 c, align
 : info! ( sr rec field-xt -- sr rec ) ['] info read-into ;
 
 \ ---- expressions: one reader per kind, ( sr e -- sr e )
-: x! ( sr e -- sr e ) ['] expr-x n! ;
+: xv! ( sr e -- sr e ) ['] expr-x n! ;
 : e-ctor ( sr e -- sr e ) ['] expr-info info! ['] expr-ys ys! ;
-: e-reset ( sr e -- sr e ) ['] expr-i n! x! ;
-: e-reuse ( sr e -- sr e ) x! ['] expr-info info! ['] expr-updt f! ['] expr-ys ys! ;
-: e-sproj ( sr e -- sr e ) ['] expr-i n! ['] expr-offset n! x! ;
+: e-reset ( sr e -- sr e ) ['] expr-i n! xv! ;
+: e-reuse ( sr e -- sr e ) xv! ['] expr-info info! ['] expr-updt f! ['] expr-ys ys! ;
+: e-sproj ( sr e -- sr e ) ['] expr-i n! ['] expr-offset n! xv! ;
 : e-call ( sr e -- sr e ) ['] expr-name text! ['] expr-ys ys! ;
-: e-ap ( sr e -- sr e ) x! ['] expr-ys ys! ;
-: e-box ( sr e -- sr e ) ['] expr-ty t! x! ;
+: e-ap ( sr e -- sr e ) xv! ['] expr-ys ys! ;
+: e-box ( sr e -- sr e ) ['] expr-ty t! xv! ;
 \ A Nat literal: its value when it fits in a cell, else its digits (a text).
 : lit ( sr -- sr x big? ) need 2dup field-number if nip nip false exit then
   2dup decimal-digits? 0= ?bad >text true ;
@@ -130,8 +130,8 @@ s" isShared" counted, 0 c, align
 ' e-reset il-uproj expr-readers xt-table!  ' e-sproj il-sproj expr-readers xt-table!
 ' e-call il-fap expr-readers xt-table!     ' e-call il-pap expr-readers xt-table!
 ' e-ap il-ap expr-readers xt-table!        ' e-box il-box expr-readers xt-table!
-' x! il-unbox expr-readers xt-table!       ' e-num il-num expr-readers xt-table!
-' e-str il-str expr-readers xt-table!      ' x! il-isshared expr-readers xt-table!
+' xv! il-unbox expr-readers xt-table!       ' e-num il-num expr-readers xt-table!
+' e-str il-str expr-readers xt-table!      ' xv! il-isshared expr-readers xt-table!
 : kind! ( rec k -- rec ) over ! ;
 : expr ( sr -- sr e ) expr-names named >r /il-expr arena r> kind!
   dup expr-kind @ expr-readers xt-table@ execute ;

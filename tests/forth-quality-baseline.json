@@ -1375,6 +1375,62 @@
   "shuffles": 2,
   "words": 159
  },
+ "src/il/decls.fs": {
+  "globals": 0,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 9,
+  "shuffles": 3,
+  "words": 23
+ },
+ "src/il/emit.fs": {
+  "globals": 5,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 42,
+  "shuffles": 1,
+  "words": 124
+ },
+ "src/il/frame.fs": {
+  "globals": 0,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 0,
+  "shuffles": 0,
+  "words": 8
+ },
+ "src/il/il.fs": {
+  "globals": 0,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 3,
+  "shuffles": 1,
+  "words": 11
+ },
+ "src/il/load.fs": {
+  "globals": 3,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 11,
+  "shuffles": 4,
+  "words": 35
+ },
+ "src/il/run.fs": {
+  "globals": 6,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 33,
+  "shuffles": 0,
+  "words": 88
+ },
+ "src/il/seed-read.fs": {
+  "globals": 6,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 36,
+  "shuffles": 9,
+  "words": 93
+ },
  "src/import/checker-input.fs": {
   "globals": 5,
   "long lines": 0,
@@ -1886,6 +1942,14 @@
   "rstack": 6,
   "shuffles": 2,
   "words": 23
+ },
+ "src/lib/fields.fs": {
+  "globals": 0,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 3,
+  "shuffles": 0,
+  "words": 7
  },
  "src/lib/frame.fs": {
   "globals": 0,

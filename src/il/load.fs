@@ -122,13 +122,20 @@ create why-names s" a call of a name with no usable declaration" counted,
     ?dup 0= if module-end outcome-ok exit then record-readers xt-table@ execute
   repeat nip ;
 
+\ The loader's parts, each kept in it when made; all given back on a failure.
+: loader-arena ( ld size -- ld outcome )
+  il-arena-new ok-then? if over ld-arena ! outcome-ok then ;
+: loader-emitter ( ld -- ld outcome )
+  dup ld-arena @ emit-new ok-then? if over ld-em ! outcome-ok then ;
+: loader-module ( ld -- ld outcome ) dup ld-module >r cell ld-module-limit r> slab-init ;
+: load-undo ( ld outcome -- 0 outcome )
+  over ld-em @ ?dup if emit-free then over ld-arena @ ?dup if il-arena-free then
+  swap free drop 0 swap ;
 lf-il set-current
 : load-new ( arena-size -- loader outcome )
-  /loader allocate if 2drop 0 outcome-full exit then dup /loader erase
-  swap il-arena-new ok-then? 0= if swap free drop 0 swap exit then over ld-arena !
-  dup ld-arena @ emit-new ok-then? 0=
-  if >r dup ld-arena @ il-arena-free free drop 0 r> exit then
-  over ld-em ! cell ld-module-limit 2 pick ld-module slab-init ;
+  /loader allocate if 2drop 0 outcome-full exit then dup /loader erase swap loader-arena
+  dup ok? if drop loader-emitter then dup ok? if drop loader-module then
+  dup ok? 0= if load-undo then ;
 : load-free ( loader -- )
   dup ld-em @ emit-free dup ld-arena @ il-arena-free dup ld-module slab-free free drop ;
 : load-seed ( c-addr u init? loader -- outcome )

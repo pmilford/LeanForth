@@ -14,25 +14,27 @@ T{ base-after-load -> 16 }T
 
 \ ---- the interface: the public words are found, the helpers are not
 T{ [defined] field-next [defined] field-decode [defined] field-number -> true true true }T
-T{ [defined] hex-value [defined] decode-all -> false false }T
+T{ [defined] hex-value [defined] decode-all [defined] byte-at -> false false false }T
 
-\ ---- field-next
-T{ s" ab cd" field-next s" ab" compare >r s" cd" compare r> -> 0 0 }T
-T{ s" ab" field-next s" ab" compare >r nip r> -> 0 0 }T
-T{ s" " field-next nip >r nip r> -> 0 0 }T
+\ ---- field-next (the stack words are in definitions: >r is compile-only)
+: field= ( c-addr u c-addr2 u2 -- rest-addr rest-u flag ) 2>r field-next 2r> compare 0= ;
+T{ s" ab cd" s" ab" field= -rot s" cd" compare -> true 0 }T
+T{ s" ab" s" ab" field= rot drop -> 0 true }T
+T{ s" " field-next nip rot drop -> 0 0 }T
 \ two spaces give an empty field between them
-T{ s" a  b" field-next 2drop field-next nip >r s" b" compare r> -> 0 0 }T
-T{ s" a " field-next s" a" compare >r nip r> -> 0 0 }T
+T{ s" a  b" field-next 2drop field-next nip -rot s" b" compare -> 0 0 }T
+T{ s" a " s" a" field= rot drop -> 0 true }T
 
 \ ---- field-decode: every outcome
 create buf 64 allot
 : decoded ( c-addr u -- c-addr' u' outcome ) tuck buf swap move buf swap field-decode ;
-T{ s" c%20d%25" decoded >r s" c d%" compare r> -> 0 outcome-ok }T
-T{ s" %" decoded >r nip r> -> 0 outcome-ok }T
-T{ s" plain" decoded >r s" plain" compare r> -> 0 outcome-ok }T
-T{ s" %41%62%7f" decoded >r s\" Ab\x7f" compare r> -> 0 outcome-ok }T
-T{ s" %0a%00" decoded >r s\" \n\x00" compare r> -> 0 outcome-ok }T
-T{ s" %4A%4a" decoded >r s" JJ" compare r> -> 0 outcome-ok }T
+: decoded= ( c-addr u c-addr2 u2 -- outcome flag ) 2>r decoded -rot 2r> compare 0= ;
+T{ s" c%20d%25" s" c d%" decoded= -> outcome-ok true }T
+T{ s" %" decoded rot drop -> 0 outcome-ok }T
+T{ s" plain" s" plain" decoded= -> outcome-ok true }T
+T{ s" %41%62%7f" s\" Ab\x7f" decoded= -> outcome-ok true }T
+T{ s" %0a%00" s\" \n\x00" decoded= -> outcome-ok true }T
+T{ s" %4A%4a" s" JJ" decoded= -> outcome-ok true }T
 T{ buf 0 field-decode nip nip -> outcome-invalid }T
 T{ s" a%4" decoded nip nip -> outcome-invalid }T
 T{ s" a%" decoded nip nip -> outcome-invalid }T
@@ -53,6 +55,7 @@ T{ s" -1" field-number -> false }T
 T{ s" %" field-number -> false }T
 
 \ ---- the header's example, its parts: ab, then c d% decoded, then nothing left
-T{ s" ab c%20d%25" field-next s" ab" compare >r field-next field-decode >r s" c d%" compare
-   rot drop r> r> -> 0 0 outcome-ok 0 }T
+: example ( -- rest-u f1 outcome f2 ) s" ab c%20d%25" field-next s" ab" compare 0= >r
+  field-next field-decode >r s" c d%" compare 0= rot drop r> swap r> -rot ;
+T{ example -> 0 true outcome-ok true }T
 bye
