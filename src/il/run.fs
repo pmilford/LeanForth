@@ -46,6 +46,7 @@ require ../lib/xt-table.fs
 require ./il.fs
 require ./decls.fs
 require ./load.fs
+require ./image.fs
 
 lf-il-private module-open
 rt-needs obj-tag ctor-get alloc-ctor ctor-set mk-string-unchecked string-cstr string-size

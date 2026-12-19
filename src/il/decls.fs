@@ -49,6 +49,10 @@
 \ that ran last in this task, for a caller's message on rt-missing-throw ("" when
 \ none ran). lean-code-seal ( -- ) seals the compiled program
 \ (lean-code-sealed? ( -- flag )): emit.fs compiles nothing more.
+\ init-symbol-add ( c-addr u -- flag ) keeps c-addr u as the C symbol of a module
+\ initialiser the image holds (the seed's I record): false, nothing kept, when the
+\ image holds it already or is sealed; init-symbol? ( c-addr u -- flag ) whether it
+\ holds it (lean_run_mod_init_core's lookup, src/rt/interp.fs's image-init?).
 \
 \ Example: a missing runtime word is made once and counted per use.
 \   create buf 255 allot
@@ -75,6 +79,7 @@ lf-il set-current
 table constant lean-code
 table constant lean-decls
 table constant lf-rt-missing
+table constant lean-inits   \ the C symbols of the image's module initialisers
 \ Kinds of a declaration.
 0 constant info-none      \ named, not compiled yet (a forward use or an init fact)
 1 constant info-function
@@ -131,6 +136,9 @@ variable sealed
 lf-il set-current
 : lean-code-seal ( -- ) true sealed ! ;
 : lean-code-sealed? ( -- flag ) sealed @ ;
+: init-symbol? ( c-addr u -- flag ) lean-inits search-wordlist dup if nip 0<> then ;
+: init-symbol-add ( c-addr u -- flag ) 2dup init-symbol? lean-code-sealed? or
+  if 2drop false exit then lean-inits ['] create named-in true ;
 
 \ ---- the runtime word set
 lf-il-private set-current

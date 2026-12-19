@@ -35,6 +35,19 @@ unsafe def importCounts (k : Nat) (exts : Bool) : String :=
   | .ok s => s
   | .error e => "error: " ++ toString e
 
+/-- The milliseconds `importModules` takes for root k (as `importCounts`), for measurements only:
+docs/development/MODULE_FILES.md compares them with native Lean's on the same machine. -/
+unsafe def importMs (k : Nat) (exts : Bool) : String :=
+  match unsafeIO (do
+    if exts then enableInitializersExecution
+    searchPathRef.set (← addSearchPathFromEnv {})
+    let t0 ← IO.monoMsNow
+    let env ← importModules #[{ module := roots[k]! }] {} (loadExts := exts)
+    let t1 ← IO.monoMsNow
+    return s!"modules {env.header.moduleNames.size} ms {t1 - t0}") with
+  | .ok s => s
+  | .error e => "error: " ++ toString e
+
 -- run: importCounts 0 false
 -- run: importCounts 0 true
 -- run: importCounts 1 false

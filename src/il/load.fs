@@ -24,7 +24,9 @@
 \ lacks (decls.fs's rt-bind; an extern implemented in Lean, such as
 \ lean_string_intercalate, is called through it), its trailing void
 \ parameters given box 0 as Lean's C code gives them; B (implemented_by,
-\ already applied by Lean's compiler in the IR) is read and not needed.
+\ already applied by Lean's compiler in the IR) is read and not needed; I keeps the C
+\ symbol of one of the module's initialisers as the image's (decls.fs's init-symbol-add,
+\ for lean_run_mod_init_core); a symbol twice is malformed.
 \
 \ load-new ( arena-size -- loader outcome ) a loader, its arena and its
 \ emitter; load-free ( loader -- ). load-seed ( c-addr u init? loader --
@@ -224,12 +226,17 @@ create why-names s" a call of a name with no usable declaration" counted,
 : r-export ( ld -- ld ) >r
   r@ ld-seed seed-rest rest-field exported ?dup
   if export-xt -rot export-cname r> bind exit then 2drop r> ;
+\ I SYMBOL: the C symbol of one of the module's initialisers (runtime_, meta_ or plain
+\ initialize_, EmitC's names), which the image holds from now on; a symbol twice is
+\ malformed (a module's initialiser is defined once).
+: r-symbol ( ld -- ld ) dup ld-seed seed-rest rest-field init-symbol-add 0= ?bad 2drop ;
 : r-skip ( ld -- ld ) ;
 128 ' r-skip xt-table: record-readers
 ' r-decl char F record-readers xt-table!   ' r-decl char E record-readers xt-table!
 ' r-forward char Q record-readers xt-table! ' r-module char M record-readers xt-table!
 ' r-sig char Y record-readers xt-table!    ' r-init char N record-readers xt-table!
 ' r-export char X record-readers xt-table!  ' r-lazy char L record-readers xt-table!
+' r-symbol char I record-readers xt-table!
 : records ( ld -- outcome )
   begin dup ld-seed seed-record ok-then? while
     ?dup 0= if lazies-closed drop outcome-ok exit then record-readers xt-table@ execute
