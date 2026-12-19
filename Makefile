@@ -390,6 +390,7 @@ test-lib:
 	$(RUN) $(GFORTH) tests/lib/sort.fs
 	$(RUN) $(GFORTH) tests/lib/ucell.fs
 	$(RUN) $(GFORTH) tests/lib/memo.fs
+	$(RUN) $(GFORTH) tests/lib/fifo.fs
 	$(RUN) $(GFORTH) tests/lib/pqueue.fs
 	$(RUN) $(GFORTH) tests/lib/decimal.fs
 	$(RUN) $(GFORTH) tests/lib/fields.fs

@@ -49,6 +49,7 @@ re-measures the speeds).
 | Checked cell arithmetic | `src/lib/ucell.fs` | `u+? u-? u*? u/? umod? u^? ( a b -- v flag )`: natural-number arithmetic on unsigned cells, flag true when the exact result fits; Lean's `Nat` edge cases (truncated subtraction, a / 0 = 0, a mod 0 = a, 0^0 = 1) ([below](#checked-cell-arithmetic)). Requires `module.fs`; no state | New 2026-12-09 (review of simp batch 2, B2) in place of 6 copies (evalNat's operations, `sections.fs`, `bignum.fs`, `nat-ops.fs`, `discr-keys.fs`); `tests/lib/ucell.fs`, 8 planted faults each caught |
 | Bits and binary search | `src/lib/bits.fs` | `cell-bits` (a constant, counted, never `1 cells 8 *`), `log2-ceiling` (public, from `htab.fs`), `bits>cells`, `bit@`, `bit-on ( i a-addr -- … )` (no caller clears a bit: `bit-off` was dropped after review reuse-out), `lower-bound ( i*x lo hi xt -- i*x k )` (the first index whose element is not below, by the caller's test, over any signed range) ([below](#decimal-numbers-bits-and-heap-blocks)) | New 2026-11-13 (batch `reuse-out`, plan 9.4.8d) in place of 7 cell-width counts (`bignum.fs`'s `limb-bits` since review reuse-out B2), 3 log2 loops, 3 bit sets and 2 binary searches; `tests/lib/bits.fs`, 5 planted faults each caught |
 | Heap blocks in a cell | `src/lib/blocks.fs` | `allocate0 ( u -- addr ior )` (ALLOCATE of zeroed memory, from `store.fs` in ROUT3; `store.fs`, `htab.fs`, `context.fs`, `task.fs` and three modules call it), `block-zeroed ( u a-addr -- outcome )` (on `allocate0`), `block-resize ( u a-addr -- outcome )` (full leaves the cell as it was), `heap-claim`, `heap-release` (moved from `bytes.fs`) ([below](#decimal-numbers-bits-and-heap-blocks)); `block-reused ( u a-addr -- flag )` and `block-free ( a-addr -- ior )`, a module's block kept for reuse and given back (reuse-out-2: log-view.fs and proof-outline.fs) | New 2026-11-13 (batch `reuse-out`, plan 9.4.8b) in place of 13 hand-written allocate-erase-store and resize-or-allocate copies, kernel included (`env-layers.fs`'s `starts-grow` since review reuse-out B2); `tests/lib/blocks.fs`, 3 planted faults each caught |
+| FIFO queues | `src/lib/fifo.fs` | `fifo-init ( limit fifo -- outcome )`, `fifo-push`, `fifo-pop`, `fifo-count`, `fifo-remove ( x fifo -- flag )`, `fifo-clear`, `fifo-free`: cells out in the order they went in, on a slab, one taken out of turn by value ([below](#fifo-queues)) | New 2026-12-19 (translation route, part P3b); the runtime's task queues of one thread, one per priority (`src/rt/tasks.fs`); `tests/lib/fifo.fs`, 4 planted faults each caught |
 | Priority queues | `src/lib/pqueue.fs` | `pq-init ( order pq -- outcome )`, `pq-push`, `pq-pop`, `pq-min`, `pq-count`, `pq-clear`, `pq-free`: a binary min-heap of cells on a slab by the caller's order ([below](#priority-queues)) | New 2026-11-13 (branch `reuse-k1`); the parallel scheduler's two ready queues (`env-schedule.fs`); `tests/lib/pqueue.fs`, 6 planted faults each caught |
 | Hash tables | `src/lib/htab.fs` | Open addressing over 32-bit slots, hooks for rehashing and comparing, growth at 3/4, removal by Algorithm R, `htab-base ( htab -- addr )` (the slots' block, new after any growth, `htab-spread` or `htab-renew`: `cli/check-run.fs` watches it in a `--jobs` run, 2026-11-18), `htab-spread` and `htab-presize` ([below](#the-compact-store)); `htab-renew ( htab xt -- )`, a reset that clears a table of at most `htab-small-slots` (1,024) slots and makes a larger one again by xt, with its test `htab-small? ( htab -- flag )` ([below](#resetting-a-hash-table); reuse-out-2 and ROUT3: the term, level and reference tables, the audit's pair set, the comparison's pair set; `memo.fs`'s `memo-small` is the same constant) | New 2026-11-03; `tests/lib/htab.fs` |
 | Hash-consed sets in two tiers | `src/lib/cons.fs`, `src/lib/pools.fs` | Each distinct record once, named by a number; a sealed input set shared read-only and scratch sets over it whose numbers continue; marks, resets, sealing; interned lists of 32-bit numbers (tuples, no fixed length) and texts ([below](#the-compact-store)) | New 2026-11-03; `tests/lib/cons.fs` |
@@ -100,6 +101,7 @@ LeanForth, unless coupling gains a lot. Audit of `src/lib/` on 2026-11-03:
 | `runs.fs` (sequences of cells that never change) | yes, written to this rule (2026-11-13) | requires `bounds.fs`, `outcome.fs`, `slab.fs`, `context.fs` and `module.fs` (its state is two context members, so one copy per checker context); helpers in `lf-lib-private`, 15 public words, all named `run…` or `runs…`; an example in its header, run by `tests/lib/runs.fs` without the checker |
 | `sort.fs` (stable sorting) | yes, written to this rule (2026-11-12) | requires `portability.fs`, `bounds.fs`, `outcome.fs`, `u32.fs` and `module.fs`; helpers in `lf-lib-private`, 11 public words, all named `sort…` or `sorter…`; an example in its header, run by `tests/lib/sort.fs` without the checker |
 | `memo.fs` (keyed memo tables) | yes, written to this rule (2026-11-13) | requires `portability.fs`, `bounds.fs`, `outcome.fs`, `u32.fs`, `hash32.fs`, `slab.fs`, `htab.fs` and `module.fs`; helpers in `lf-lib-private`, 17 public words, all named `memo…`; an example in its header, run by `tests/lib/memo.fs` without the checker |
+| `fifo.fs` (FIFO queues) | yes, written to this rule (2026-12-19) | requires `slab.fs` and `module.fs`; helpers in `lf-lib-private`, 8 public words, all named `fifo…` or `/fifo`; an example in its header, run by `tests/lib/fifo.fs` without the checker |
 | `pqueue.fs` (priority queues) | yes, written to this rule (2026-11-13) | requires `portability.fs`, `outcome.fs`, `slab.fs` and `module.fs`; helpers in `lf-lib-private`, 8 public words, all named `pq…` or `/pqueue`; an example in its header, run by `tests/lib/pqueue.fs` without the checker |
 | `text-rule.fs` (visible text) | yes, written to this rule (2026-11-03): a UTF-8 hygiene rule with nothing of Lean | requires `bounds.fs`, `bytes.fs` and `module.fs`; helpers in `lf-lib-private`, three public words (`tr-banned?` since 2026-11-04, for callers that decode text themselves); an example in its header; `tests/lib/text-rule.fs` runs without the checker |
 | coming: the compact store (ADR 0016) | written to this rule from the start | — |
@@ -468,6 +470,7 @@ on a scratch copy; "most" gives the power of two that holds most calls.
 | `memo.fs` | entries in a slab, found by `htab.fs` ([below](#keyed-memo-tables)) | key and value cells; check and admit hooks | as `htab.fs`, plus the key compare | 380 million finds and 215 million puts on 14 memos, most holding 2^8 to 2^12 entries, the largest 469,297 |
 | `slab.fs` | one heap block doubled by RESIZE, with seals and a stack of marks | any unit size and limit | push amortized constant; up to twice the memory while doubling; a growth may move the block | 17,665 slabs; 143,787 growths, most below 1,024 units, the largest from 4,194,304; 3.6 million pushes |
 | `sort.fs` | insertion up to 32 records, bottom-up merge above ([below](#sorting)) | record size, the caller's order or key | n^2/4 below 32, n log n above, n records of scratch | 16.3 million sorts, 61% of 0 or 1 record, 92% below 32 (insertion), the largest 2,259 |
+| `fifo.fs` | the slab's units from a head on, the dead ones moved out when they are half ([below](#fifo-queues)) | cells | push and pop constant, amortised; a removal linear | the task queues of a run (`bin/leanforth run`): up to 1,000 cells on the Tasks fixture ([below](#fifo-queues)) |
 | `pqueue.fs` | binary min-heap on a slab ([below](#priority-queues)) | the caller's order of cells | log n a step | only with `--jobs` above 1: one push a declaration (59,349 on `Init`) |
 | `bytes.fs` | the reader keeps whole lines in one buffer grown to a limit and finds line ends with Gforth's `scan`; UTF-8 decoded by hand, no tables | any file; framing rules; UTF-8 per RFC 3629 | linear; the buffer the longest line; a refill moves the tail | 6.45 million lines; 476,742 UTF-8 checks, most 4 to 15 bytes, the largest 230 |
 | `decimal.fs` | pictured numeric output and digit loops inside `in-base`, which restores `BASE` even after a THROW | any `BASE` at the caller | linear in digits | 20.3 million `digits>u` (export indices, most 4 to 7 digits); 13,011 numbers written |
@@ -763,6 +766,68 @@ memory; 4,000 random operations against a model. 12 planted faults
 (`lib-memo-…`) each caught; the callers' faults `cache-identity-unchecked`,
 `cache-admit-skipped`, `s6a-memo-identity-unchecked` and
 `ndjson-index-repeat-ignored` caught by the checker's and the reader's tests.
+
+## FIFO queues
+
+`src/lib/fifo.fs` (2026-12-19, part P3b of the translation route): cells that come out in
+the order they went in, and one taken out of turn by its value. Standalone: it requires
+`slab.fs` and `module.fs`, knows nothing of Lean, and keeps its helpers in
+`lf-lib-private`.
+
+```forth
+require src/lib/fifo.fs
+create q /fifo allot   1000 q fifo-init drop
+7 q fifo-push drop  3 q fifo-push drop  5 q fifo-push drop
+3 q fifo-remove .  q fifo-pop .  q fifo-pop .  q fifo-count .   \ -1 7 5 0
+q fifo-free
+```
+
+| Word | Stack | Meaning |
+| --- | --- | --- |
+| `/fifo` | `( -- u )` | a queue record's size; the record is the caller's |
+| `fifo-init` | `( limit fifo -- outcome )` | an empty queue of at most limit cells; `slab-init`'s outcomes |
+| `fifo-push` | `( x fifo -- outcome )` | x after every cell; ok, or full (the limit, the dead units counted, or the heap), nothing changed |
+| `fifo-pop` | `( fifo -- x )` | the oldest cell, taken out; throws `slab-underflow` (-4132) when empty |
+| `fifo-count` | `( fifo -- n )` | cells queued |
+| `fifo-remove` | `( x fifo -- flag )` | the oldest cell equal to x taken out, the others' order kept; false when none is x |
+| `fifo-clear`, `fifo-free` | `( fifo -- )` | every cell out; the block given back |
+
+**Algorithm and why.** The cells are a slab's units from a head on: a push appends one
+(`slab-push`), a pop takes the head's and moves the head on. The units before the head are
+dead; when they are at least as many as the live ones, the pop moves the live ones down to
+unit 0 (one `MOVE`) and cuts the slab. A removal is `slab-remove` of the first unit that
+holds the value. Why so: Lean keeps a `std::deque` of tasks per priority
+(`task_manager::m_queues`, `src/runtime/object.cpp`), pushed at the back and popped at the
+front, and erases a task from the middle when it is deleted while still queued; a ring
+buffer would need its own growth, where the slab already grows by `RESIZE` up to a limit
+and refuses past it.
+
+**Genericity.** Cells (values, or addresses of the caller's records); equality for the
+removal.
+
+**Scaling.** A push and a pop in constant time, amortised: each cell moves at most once
+each time the queue halves. Memory at most twice the cells queued, the slab doubling from
+16 units. A removal is linear in the queue's length. No recursion, no scratch memory.
+
+**Speed** (2026-12-19, Gforth 1.0.0, WSL2, load about 4, a bench of the scratchpad, the
+loop taken off): a push and a pop about 21-25 ns on `gforth-fast` from 16 to 100,000
+cells, 57-63 ns on `gforth` (106 at 16); a push and the removal of the last of 16 cells
+0.14 µs (0.49 on `gforth`), of 1,000 cells 3.2 µs (11.2).
+
+**Callers**: `src/rt/tasks.fs`, the ten queues of a context's task manager (priorities 0
+to 8 and the dedicated level), pushed when a task is spawned or a task it waited for
+finishes, popped by the worker step, a removal when a queued task is deleted. Measured on
+the Tasks fixture (`tests/il/fixtures/Tasks.lean`, a temporary counter on a scratch copy):
+`spawnThousand` 1,000 pushes, at most 1,000 queued (1 at 0-1, 7 at 2-8, 24 at 9-32, 224 at
+33-256, 744 above); `bindChainLong` 601 pushes, never more than 1; `spawnMany` 10, at most
+10. The initialisers of Init, Std and Lean queue nothing: they run before the manager
+starts, each task at once, as Lean's do.
+
+**Tests** (`tests/lib/fifo.fs`, in `make test-lib`): the interface and the header's
+example; a pop of an empty queue; order; the return stack checked; the limit with dead
+units counted; a heap refusal at the 17th cell (full, nothing changed); memory under churn
+(the slab never past twice the cells queued); a 5,000-step random model. 4 planted faults
+(`p3b-fifo-…`) each caught.
 
 ## Priority queues
 

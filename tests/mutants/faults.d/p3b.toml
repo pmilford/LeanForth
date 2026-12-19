@@ -55,3 +55,39 @@ new = ''': exported ( c-addr u -- info | 0 ) info-find dup if dup c-callable? 0=
 test = "scripts/with-scratch.sh $GFORTH tests/il/run-cli.fs"
 reason = "P3b (the done check of the bridge): X No.Such.Decl CNAME binds nothing and loads (exit 0), as before the fix"
 quick = true
+
+[[fault]]
+id = "p3b-fifo-newest-first"
+file = "src/lib/fifo.fs"
+old = ''': fifo-take ( fifo -- x ) dup fifo-live drop @ swap 1 over fifo-head +!'''
+new = ''': fifo-take ( fifo -- x ) dup fifo-live 1- cells + @ swap 1 over fifo-head +!'''
+test = "$GFORTH tests/lib/fifo.fs"
+reason = "P3b: fifo-pop gives the newest cell, not the oldest (Lean's task queues are FIFO)"
+quick = true
+
+[[fault]]
+id = "p3b-fifo-never-compacts"
+file = "src/lib/fifo.fs"
+old = ''': fifo-dead-half? ( fifo -- flag ) dup fifo-head @ 2* swap fifo-cells slab-count < 0= ;'''
+new = ''': fifo-dead-half? ( fifo -- flag ) drop false ;'''
+test = "$GFORTH tests/lib/fifo.fs"
+reason = "P3b: the dead units before the head are never given back, so a queue under churn grows without bound and meets its limit"
+quick = true
+
+[[fault]]
+id = "p3b-fifo-remove-kept"
+file = "src/lib/fifo.fs"
+old = '''  swap fifo-cells slab-remove true ;'''
+new = '''  2drop true ;'''
+test = "$GFORTH tests/lib/fifo.fs"
+reason = "P3b: fifo-remove reports the cell taken out but leaves it queued (a deleted task would still run)"
+quick = true
+
+[[fault]]
+id = "p3b-fifo-remove-dead"
+file = "src/lib/fifo.fs"
+old = ''': fifo-find ( x fifo -- i | -1 ) dup fifo-cells slab-count over fifo-head @ ?do'''
+new = ''': fifo-find ( x fifo -- i | -1 ) dup fifo-cells slab-count 0 ?do'''
+test = "$GFORTH tests/lib/fifo.fs"
+reason = "P3b: fifo-remove finds a dead unit before the head (a cell already popped) and takes out a live one in its place"
+quick = true
