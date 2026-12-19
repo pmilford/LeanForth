@@ -122,7 +122,7 @@ create case-line 1024 allot
   begin case-line 1024 fid read-line throw while case-line swap 2dup case? if
     case-run if 1+ then swap 1+ swap else 2drop then repeat drop ;
 s" tests/il/fixtures/run.expected" r/o open-file throw constant expected
-T{ expected cases -> 44 0 }T
+T{ expected cases -> 58 0 }T
 expected close-file throw
 \ An empty argument is an empty String, not the end of the command line; an
 \ `initialize` constant holds the value its init function made (slice S1):

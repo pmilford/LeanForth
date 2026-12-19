@@ -395,7 +395,7 @@ T{ 256 deep-ty loaded -> outcome-ok }T
 create sr /seed allot  1000000 il-arena-new drop constant ar2
 : f-records ( -- n ) 0 begin sr seed-record drop ?dup while [char] F = - repeat ;
 T{ s" tests/il/fixtures/run.seed" ar2 sr seed-open f-records sr seed-totals
-   sr seed-close -> outcome-ok 190 15 190 44 }T
+   sr seed-close -> outcome-ok 375 25 375 68 }T
 T{ s" tests/il/fixtures/run.seed" ar2 sr seed-open drop sr seed-record nip
    sr seed-rest s" Init.Prelude 0" compare sr seed-line# sr seed-close
    -> outcome-ok 0 2 }T
