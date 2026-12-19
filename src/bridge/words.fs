@@ -62,9 +62,8 @@ bridge-open
 lf-bridge set-current
 -4420 constant bridge-unbound
 defer bridge-sealed? ( -- flag )  ' false is bridge-sealed?
-\ The word of a name, else 0: src/il's il-find once the layer entry sets it; none before.
+\ The word of a name, else 0: src/il's il-find, set by the layer entry (load/run.fs).
 defer bridge-find ( c-addr u -- xt | 0 )
-:noname ( c-addr u -- 0 ) 2drop 0 ; is bridge-find
 lf-bridge-private set-current
 variable imports  0 imports !   \ the last import made (0 for none)
 : ?unsealed ( -- )
