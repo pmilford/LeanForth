@@ -92,9 +92,10 @@ Compiling them (the capacity test of the design's amendment 1, gforth-fast of Gf
 dictionary (Init 31.6 MB, Std 43.8 MB, Lean 509.8 MB), peak memory 2.35 GB. The largest
 frame has 3,728 slots and the deepest control-flow stack 242 items; Gforth's default
 stacks hold that, and its dictionary must be given: `-m 700M` is enough for all three,
-and the run command starts Gforth with `-m 1G -d 16M -r 16M -l 64M` (the return and
+and the run command starts Gforth with `-m 1G -d 64M -r 128M -l 64M` (the return and
 locals stacks for deep recursion of the compiled code, the frames being on the locals
-stack). Gforth's own named locals would not do: their names live in a 16 KiB section,
+stack; the data and return stacks also for the kernel bridge's native recursion, as deep
+as Lean's C++ recurses: [BRIDGE.md](BRIDGE.md#recursion)). Gforth's own named locals would not do: their names live in a 16 KiB section,
 room for about 170 (`src/il/frame.fs`).
 
 ## A new Lean version, step by step

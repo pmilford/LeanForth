@@ -1108,6 +1108,27 @@ reference-rt:
 test-differential: reference-rt
 test: test-rt test-rt-exit
 
+# The kernel bridge (src/bridge/, part P4 of docs/design/TRANSLATION_ROUTE.md; docs/development/
+# BRIDGE.md): unit tests of each file on the runtime, and bin/leanforth run of the bridge's Lean
+# test (tests/bridge/fixtures, made by scripts/bridge_fixtures.py) against pinned Lean's output.
+test-bridge:
+	$(RUN) $(GFORTH) tests/bridge/data.fs
+	$(RUN) $(GFORTH) tests/bridge/terms.fs
+	$(RUN) $(GFORTH) tests/bridge/maps.fs
+	$(RUN) $(GFORTH) tests/bridge/mvars.fs
+	$(RUN) $(GFORTH) tests/bridge/report.fs
+	$(RUN) $(GFORTH) tests/bridge/imports.fs
+	$(RUN) $(GFORTH) tests/bridge/inner.fs
+	$(RUN) $(GFORTH) tests/bridge/deep.fs
+	$(RUN) $(GFORTH) -d 16M tests/bridge/deep.fs
+
+test-bridge-e2e:
+	GFORTH=$(GFORTH) $(RUN) python3 tests/bridge/run-bridge.py
+	GFORTH=$(GFORTH) $(RUN) python3 tests/bridge/run-bridge.py --deep
+
+.PHONY: test-bridge test-bridge-e2e
+test: test-bridge test-bridge-e2e
+
 # SHA-256 (src/lib/sha256.fs, a standalone library; docs/development/FORTH_LIBRARY.md):
 # FIPS 180-4's vectors, every split of messages up to 200 bytes, the named
 # functions against independent models and the fast round against the plain

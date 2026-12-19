@@ -78,6 +78,14 @@ T{ z dead? 1 2 z memo-at 1 2 z memo@ key3 z memo-find -> false 0 0 0 false 0 }T
 T{ 5 1 2 z memo! 1 2 z memo-claim key3 z memo-put
    -> outcome-invalid 0 outcome-invalid 0 outcome-invalid }T
 z memo-clear  z memo-empty  0 z memo-cut  5 z memo-cut
+\ memo-each: each entry's value cells, oldest first; none of a memo not live.
+variable each-sum
+: add-value ( a-addr -- ) @ each-sum @ 10 * + each-sum ! ;
+T{ 0 each-sum ! ' add-value z memo-each each-sum @ -> 0 }T
+create e2 /memo allot  1 1 e2 memo-init drop
+T{ 3 1 0 e2 memo! 5 2 0 e2 memo! 7 9 0 e2 memo! -> outcome-ok outcome-ok outcome-ok }T
+T{ 0 each-sum ! ' add-value e2 memo-each each-sum @ -> 357 }T
+e2 memo-free
 T{ z dead? -> false 0 0 }T
 \ The heap refuses the table: full, nothing held, the same as never made.
 T{ 1 heap-refusals !  2 1 z memo-init z dead? blocks -> outcome-full false 0 0 0 }T

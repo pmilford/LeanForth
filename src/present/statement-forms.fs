@@ -164,10 +164,9 @@ create lf-sf-tex-mode ' lf-lv-out , ' lf-sf-tex-byte , ' lf-sf-backslash ,
   s"  in LeanForth (as an axiom declaration; the checker did not assume it, running it would):"
   lf-sf-label
   lf-lv-tex? if s" \\" lf-lv-out lf-lv-cr else lf-lv-cr then lf-sf-forth lf-lv-printer ;
-: lf-sf-copy ( d k u -- d k u d k u ) 2 pick 2 pick 2 pick ;
 : lf-print-forms ( decl kind-c-addr u -- )
-  lf-form-lean lf-forms-has? if lf-sf-copy lf-sf-lean-line then
-  lf-form-text lf-forms-has? lf-lv-tex? 0= and if lf-sf-copy lf-sf-text-line then
-  lf-form-mathematics lf-forms-has? if lf-sf-copy lf-sf-math-line then
-  lf-form-leanforth lf-forms-has? if lf-sf-copy lf-sf-forth-line then
+  lf-form-lean lf-forms-has? if 3dup lf-sf-lean-line then
+  lf-form-text lf-forms-has? lf-lv-tex? 0= and if 3dup lf-sf-text-line then
+  lf-form-mathematics lf-forms-has? if 3dup lf-sf-math-line then
+  lf-form-leanforth lf-forms-has? if 3dup lf-sf-forth-line then
   2drop drop ;

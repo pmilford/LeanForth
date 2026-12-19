@@ -196,8 +196,12 @@ lf-il set-current
   dup ok? 0= if load-undo then ;
 : load-free ( loader -- )
   dup ld-em @ emit-free dup ld-arena @ il-arena-free dup ld-pending slab-free free drop ;
+\ Run before the seeds compiled so far are initialised: another layer binds its
+\ imports of them there (src/load/run.fs, the kernel bridge's bridge-bind); set
+\ at load time only.
+defer load-bind ( -- )  ' noop is load-bind
 : load-init ( loader -- outcome ) lean-code-sealed? if drop outcome-invalid exit then
-  dup inits ld-pending slab-clear outcome-ok ;
+  load-bind dup inits ld-pending slab-clear outcome-ok ;
 lf-il-private set-current
 \ The records of the seed open in ld read, a THROW of the reader caught; the seed closed.
 : read-records ( ld -- outcome )

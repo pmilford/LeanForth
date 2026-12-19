@@ -5289,7 +5289,7 @@ reason = "the default hides every form of the statement instead of showing all t
 [[fault]]
 id = "forms-math-line-dropped"
 file = "src/present/statement-forms.fs"
-old = '''  lf-form-mathematics lf-forms-has? if lf-sf-copy lf-sf-math-line then'''
+old = '''  lf-form-mathematics lf-forms-has? if 3dup lf-sf-math-line then'''
 new = ''''''
 test = "GFORTH=$GFORTH python3 tests/present/check_outline.py"
 reason = "the header never prints the statement in mathematics"

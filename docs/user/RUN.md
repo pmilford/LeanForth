@@ -87,10 +87,13 @@ no later initialiser runs; a constant that failed holds no value, so nothing may
 
 ## Sizes and speed
 
-`run` starts Gforth (gforth-fast) with `-m 1G -d 16M -r 16M -l 64M`: the dictionary
-holds the compiled code of all of Init, Std and Lean (585 MB), and the return and locals
+`run` starts Gforth (gforth-fast) with `-m 1G -d 64M -r 128M -l 64M`: the dictionary
+holds the compiled code of all of Init, Std and Lean (585 MB), the return and locals
 stacks deep recursion of the compiled code (each body's variables are a frame on the
-locals stack). Measured 2026-12-19 (gforth-fast, the seeds of slice S1, with `--stats`):
+locals stack), and the data and return stacks the kernel bridge's walks, which recurse
+over a term's depth as Lean's C++ does: about 2 to 3 million levels, near pinned Lean's
+own limits ([BRIDGE.md](../development/BRIDGE.md#recursion)). The stacks are virtual
+memory: a run uses only what its recursion reaches. Measured 2026-12-19 (gforth-fast, the seeds of slice S1, with `--stats`):
 
 | Seeds | Load, compile and initialise | Peak memory | Bodies | Initialised | Failed |
 |---|---:|---:|---:|---:|---:|

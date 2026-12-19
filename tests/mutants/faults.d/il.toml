@@ -257,3 +257,19 @@ old = '''  drop expr-x @ var, s" is-exclusive" rt, 1 literal, postpone xor ;'''
 new = '''  drop expr-x @ var, s" is-exclusive" rt, ;'''
 test = "GFORTH=$GFORTH python3 tests/il/run-fixtures.py"
 reason = "review tr-p2 M5: the expanded reset of a shared tree node (fixture keepBoth) must copy, not overwrite the old tree"
+
+[[fault]]
+id = "il-find-no-lean-code"
+file = "src/il/decls.fs"
+old = '''  lean-code search-wordlist 0= if 0 then ;'''
+new = '''  2drop drop 0 ;'''
+test = "$GFORTH tests/bridge/imports.fs"
+reason = "il-find: the compiled Lean code not searched, so the bridge's imports of Lean functions stay unbound"
+
+[[fault]]
+id = "il-find-no-stand-in"
+file = "src/il/decls.fs"
+old = '''  2dup lf-rt-missing search-wordlist if nip nip exit then'''
+new = ''''''
+test = "$GFORTH tests/bridge/imports.fs"
+reason = "il-find: the missing words' stand-ins not searched, so a C name the seed binds by an X record is not found (the bridge re-check's L5)"

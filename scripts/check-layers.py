@@ -38,6 +38,8 @@ ENTRIES = {
     "src/load/checker.fs": {"lib", "core", "kernel", "import", "present"},
     "src/load/program.fs": {"lib", "program"},
     "src/load/rt.fs": {"lib", "rt"},
+    "src/load/bridge.fs": {"lib", "rt", "bridge"},
+    "src/load/run.fs": {"lib", "rt", "bridge", "il"},
     "src/load/present.fs": {"lib", "core", "present"},
     "src/load/front.fs": {"lib", "core", "present", "author", "import", "front"},
     "src/load/cli-checker.fs": {"lib", "core", "kernel", "import", "present", "cli"},
@@ -51,9 +53,10 @@ ENTRIES = {
 CHECKER_PRESENT = {"src/present/binder-table.fs", "src/present/name-text.fs", "src/present/print-job.fs",
                    "src/present/print-names.fs"}
 # What a folder's files may load: the translation route's intermediate language uses the
-# libraries and the runtime, never the checker's layers (the S1 fix-round review, L1).
+# libraries and the runtime, never the checker's layers (the S1 fix-round review, L1); the
+# kernel bridge (part P4a) uses them and the intermediate language, no kernel, core or import yet.
 FOLDER_RULES = {"lib": {"lib"}, "core": {"lib", "core"}, "rt": {"lib", "rt"},
-                "il": {"lib", "rt", "il"}}
+                "il": {"lib", "rt", "il"}, "bridge": {"lib", "rt", "il", "bridge"}}
 # Tests that require src/main.fs because the whole load is what they test; every other test
 # requires the entries it needs (the command line's: src/load/cli-checker.fs for exports,
 # src/load/cli.fs with a LeanForth text).

@@ -86,7 +86,7 @@ T{ line{ s" --verbose" arg+ s" --seed" arg+ cli-seed4 arg+ s" Cli.useK" arg+ s" 
 
 \ ---- every fixture case: NAME and its arguments, separated by tabs; but
 \ buildTree 1000, which recurses deeper than Gforth's default return stack
-\ (run starts Gforth with -r 16M; run-fixtures.py runs the case so)
+\ (run starts Gforth with -r 128M; run-fixtures.py runs the case so)
 : tab-split ( c-addr u -- rest-addr rest-u c-addr' u' )
   2dup 9 byte-scan 2swap 2 pick - 2>r dup if 1 /string then 2r> ;
 : tabs+ ( c-addr u -- ) begin dup while tab-split arg+ repeat 2drop ;

@@ -2085,13 +2085,14 @@
   "tokens": 8
  },
  "fe132db8322b": {
-  "copies": 2,
+  "copies": 3,
   "kind": "shape",
   "members": [
+   "src/bridge/expr.fs:get-app-fn",
    "src/core/annotations.fs:lf-annot-strip",
    "src/present/proof-outline.fs:lf-ol-head"
   ],
-  "reason": "false positive: a loop down one child, over different node kinds (smart-unfolding annotations, an outline's application heads, a type's leading Pis)",
+  "reason": "false positive: a loop down one child, over different node kinds (smart-unfolding annotations, an outline's application heads, a type's leading Pis, a Lean application's function, Expr.getAppFn)",
   "tokens": 6
  },
  "ffe486f9eeae": {

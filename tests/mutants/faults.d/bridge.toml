@@ -1,0 +1,498 @@
+# Planted faults of the kernel bridge (src/bridge/, part P4a of the translation route; docs/
+# development/BRIDGE.md): one in each function Lean implements in C++ that the bridge ports,
+# read with faults.toml as one list (scripts/mutants.py). The differential test
+# (tests/bridge/run-bridge.py, pinned Lean's output) or the unit tests catch each.
+
+[[fault]]
+id = "bridge-data-flags-shift"
+file = "src/bridge/data.fs"
+old = '''43 lshift swap 42 lshift + swap 41 lshift + swap 40 lshift + ;'''
+new = '''43 lshift swap 41 lshift + swap 42 lshift + swap 40 lshift + ;'''
+test = "$GFORTH tests/bridge/data.fs"
+reason = "Expr.mkData: the expr-mvar and level-mvar flags swapped (bits 41 and 42)"
+
+[[fault]]
+id = "bridge-app-data-depth"
+file = "src/bridge/data.fs"
+old = '''approx-depth swap approx-depth max 1+ 255 min ;'''
+new = '''approx-depth swap approx-depth max 255 min ;'''
+test = "$GFORTH tests/bridge/data.fs"
+reason = "Expr.mkAppData: the application's depth not one more than its children's"
+
+[[fault]]
+id = "bridge-level-data-depth"
+file = "src/bridge/data.fs"
+old = ''': level-mk-data ( h depth mv p -- u )'''
+new = ''': level-mk-data ( h depth mv p -- u ) swap'''
+test = "$GFORTH tests/bridge/data.fs"
+reason = "Level.mkData: the mvar and param flags swapped"
+
+[[fault]]
+id = "bridge-instantiate-index"
+file = "src/bridge/bvars.fs"
+old = '''  k w walk-n @ u< if k w substituted else m w shifted then true ;'''
+new = '''  k w walk-n @ 1- u< if k w substituted else m w shifted then true ;'''
+test = "$GFORTH tests/bridge/terms.fs"
+reason = "instantiate: the last substitution taken as above the range (bvar n-1 lowered)"
+
+[[fault]]
+id = "bridge-instantiate-rev"
+file = "src/bridge/bvars.fs"
+old = ''': expr-instantiate-rev ( a subst -- r ) all-cells 1 instantiate-core ;'''
+new = ''': expr-instantiate-rev ( a subst -- r ) all-cells 0 instantiate-core ;'''
+test = "$GFORTH tests/bridge/terms.fs"
+reason = "instantiateRev: the substitution not reversed"
+
+[[fault]]
+id = "bridge-instantiate-range-check"
+file = "src/bridge/bvars.fs"
+old = '''  unbox swap unbox over u> 0= swap r> array-size u> 0= and ;'''
+new = '''  unbox swap unbox over u> 0= swap r> array-size 1+ u> 0= and ;'''
+test = "$GFORTH tests/bridge/terms.fs"
+reason = "instantiateRange: an end one past the array's size accepted (Lean panics)"
+
+[[fault]]
+id = "bridge-instantiate-rev-range"
+file = "src/bridge/bvars.fs"
+old = '''  range-cells 1 instantiate-core ;'''
+new = '''  range-cells 0 instantiate-core ;'''
+test = "$GFORTH tests/bridge/terms.fs"
+reason = "instantiateRevRange: the range not reversed"
+
+[[fault]]
+id = "bridge-instantiate1-offset"
+file = "src/bridge/bvars.fs"
+old = '''  0 1 rot ['] inst-step replacer tuck walk-subst !'''
+new = '''  0 2 rot ['] inst-step replacer tuck walk-subst !'''
+test = "$GFORTH tests/bridge/terms.fs"
+reason = "instantiate1: two substitutions counted, so bvar 1 is not lowered"
+
+[[fault]]
+id = "bridge-lift-sign"
+file = "src/bridge/bvars.fs"
+old = ''': plus ( x y -- z ) nat-add ;'''
+new = ''': plus ( x y -- z ) nat-sub ;'''
+test = "$GFORTH tests/bridge/terms.fs"
+reason = "liftLooseBVars lowers instead of lifting"
+
+[[fault]]
+id = "bridge-lower-guard"
+file = "src/bridge/bvars.fs"
+old = '''  2dup swap unbox swap unbox u< if 2drop dup inc exit then u32s lower ;'''
+new = '''  u32s lower ;'''
+test = "$GFORTH tests/bridge/terms.fs"
+reason = "lowerLooseBVars: s < d not given back unchanged"
+
+[[fault]]
+id = "bridge-has-loose-bvar-start"
+file = "src/bridge/bvars.fs"
+old = '''  over expr-kind k-bvar = if 2dup at-start? if dup walk-n on then then 2drop true ;'''
+new = '''  over expr-kind k-bvar = if 2dup from-start? if dup walk-n on then then 2drop true ;'''
+test = "$GFORTH tests/bridge/terms.fs"
+reason = "hasLooseBVar: any bvar at or past i counted, not i itself"
+
+[[fault]]
+id = "bridge-abstract-index"
+file = "src/bridge/bvars.fs"
+old = '''  negate over walk-n @ + swap walk-off @ + box expr-mk-bvar true ;'''
+new = '''  1- over walk-off @ + nip box expr-mk-bvar true ;'''
+test = "$GFORTH tests/bridge/terms.fs"
+reason = "abstract: xs[i] made bvar i, not n-1-i"
+
+[[fault]]
+id = "bridge-abstract-range-all"
+file = "src/bridge/bvars.fs"
+old = '''  over scalar? if swap unbox over array-size min else nip dup array-size then
+  swap abstract-core ;'''
+new = '''  nip dup array-size
+  swap abstract-core ;'''
+test = "$GFORTH tests/bridge/terms.fs"
+reason = "abstractRange: all of xs abstracted, not the first n"
+
+[[fault]]
+id = "bridge-apply-beta-zeta"
+file = "src/bridge/bvars.fs"
+old = '''  dup k-let = if drop beta-let exit then k-mdata = if beta-mdata exit then beta-rest ;'''
+new = '''  drop beta-rest ;'''
+test = "$GFORTH tests/bridge/terms.fs"
+reason = "apply_beta: let and mdata heads not reduced (zeta true, preserve_data false)"
+
+[[fault]]
+id = "bridge-eqv-binder-domain"
+file = "src/bridge/eq.fs"
+old = '''  ['] binding-domain sub= 0= if 3drop false exit then'''
+new = '''  ['] binding-body sub= 0= if 3drop false exit then'''
+test = "$GFORTH tests/bridge/terms.fs"
+reason = "expr_eq_fn: a binder's domain not compared"
+
+[[fault]]
+id = "bridge-equal-binder-info"
+file = "src/bridge/eq.fs"
+old = ''': expr-equal ( a b -- u8 ) true eq ;'''
+new = ''': expr-equal ( a b -- u8 ) false eq ;'''
+test = "$GFORTH tests/bridge/terms.fs"
+reason = "Expr.equal: binder info not compared (it is eqv)"
+
+[[fault]]
+id = "bridge-literal-kind"
+file = "src/bridge/eq.fs"
+old = '''  over ptr-tag >r ['] hd 2each r> if string-eq else nat-eq then ;'''
+new = '''  over ptr-tag >r ['] hd 2each r> if 2drop true else nat-eq then ;'''
+test = "$GFORTH tests/bridge/terms.fs"
+reason = "literals: any two strings equal (their texts not compared)"
+
+[[fault]]
+id = "bridge-level-eq-hash"
+file = "src/bridge/level.fs"
+old = '''  2dup level-hash swap level-hash <> if 2drop false exit then'''
+new = '''  2dup level-hash swap level-hash <> if 2drop true exit then'''
+test = "$GFORTH tests/bridge/terms.fs"
+reason = "level equality: levels of different hashes equal"
+
+[[fault]]
+id = "bridge-mk-max-explicit"
+file = "src/bridge/level.fs"
+old = '''  if over level-depth over level-depth < if second else first then exit then'''
+new = '''  if over level-depth over level-depth < if first else second then exit then'''
+test = "$GFORTH tests/bridge/terms.fs"
+reason = "mk_max of explicit levels: the shallower kept"
+
+[[fault]]
+id = "bridge-lt-kind"
+file = "src/bridge/lt.fs"
+old = ''': key-lt ( a b xt -- flag true | false ) 2each 2dup <> if < true exit then 2drop false ;'''
+new = ''': key-lt ( a b xt -- flag true | false ) 2each 2dup <> if > true exit then 2drop false ;'''
+test = "$GFORTH tests/bridge/terms.fs"
+reason = "expr_lt: keys compared the wrong way round"
+
+[[fault]]
+id = "bridge-quick-lt"
+file = "src/bridge/lt.fs"
+old = ''': expr-quick-lt ( a b -- u8 ) true lt 1 and ;'''
+new = ''': expr-quick-lt ( a b -- u8 ) false lt 1 and ;'''
+test = "GFORTH=$GFORTH python3 tests/bridge/run-bridge.py"
+reason = "Expr.quickLt: hashes not compared first (it is lt)"
+
+[[fault]]
+id = "bridge-replace-step"
+file = "src/bridge/replace.fs"
+old = ''': replace-step ( e w -- r true | false ) ask option-val ;'''
+new = ''': replace-step ( e w -- r true | false ) ask dec false ;'''
+test = "$GFORTH tests/bridge/terms.fs"
+reason = "replace: the closure's some ignored"
+
+[[fault]]
+id = "bridge-find-first"
+file = "src/bridge/replace.fs"
+old = '''  dup found? if 2drop false exit then
+  2dup ask unbox if walk-n ! false else 2drop true then ;'''
+new = '''  2dup ask unbox if walk-n ! false else 2drop true then ;'''
+test = "GFORTH=$GFORTH python3 tests/bridge/run-bridge.py"
+reason = "find?: the walk goes on past the first node found (the last one kept)"
+
+[[fault]]
+id = "bridge-find-ext-done"
+file = "src/bridge/replace.fs"
+old = '''  nip nip dup 1 = if drop true exit then 2 <> if internal-panic-unreachable then false ;'''
+new = '''  nip nip drop true ;'''
+test = "$GFORTH tests/bridge/terms.fs"
+reason = "findExt?: done treated as visit (the node's children searched)"
+
+[[fault]]
+id = "bridge-mvars-lift-amount"
+file = "src/bridge/mvars.fs"
+old = ''': lift-bvar ( e k -- r ) amount box swap bvar-idx swap nat-add expr-mk-bvar ;'''
+new = ''': lift-bvar ( e k -- r ) amount 1+ box swap bvar-idx swap nat-add expr-mk-bvar ;'''
+test = "GFORTH=$GFORTH python3 tests/bridge/run-bridge.py"
+reason = "lift_fn: a substituted value's bvar lifted one too far"
+
+[[fault]]
+id = "bridge-mvars-written-back"
+file = "src/bridge/mvars.fs"
+old = '''  a a' <> if a m save  a' mid m xt execute then  a dec a' ;'''
+new = '''  a dec a' ;'''
+test = "$GFORTH tests/bridge/mvars.fs"
+reason = "instantiateMVars: the normalised assignment not written back"
+
+[[fault]]
+id = "bridge-mvars-delayed-short"
+file = "src/bridge/mvars.fs"
+old = ''': short? ( e d -- flag ) d-fvars array-size swap app-args# > ;'''
+new = ''': short? ( e d -- flag ) d-fvars array-size swap app-args# >= ;'''
+test = "$GFORTH tests/bridge/mvars.fs"
+reason = "a delayed mvar applied to exactly its fvars' count taken as short of arguments"
+
+[[fault]]
+id = "bridge-mvars-beta"
+file = "src/bridge/mvars.fs"
+old = '''  dup m assignment1 if nip e m args beta-args exit then  m note-delayed e m nonmvar ;'''
+new = '''  m note-delayed e m nonmvar ;'''
+test = "GFORTH=$GFORTH python3 tests/bridge/run-bridge.py"
+reason = "instantiateMVars: an assigned mvar's application not beta-reduced with its value"
+
+[[fault]]
+id = "bridge-mvars-level-write"
+file = "src/bridge/mvars.fs"
+old = '''  l level-id m a  a m lvisit  ['] lassign! written ;'''
+new = '''  a ;'''
+test = "$GFORTH tests/bridge/mvars.fs"
+reason = "instantiate_lmvars_all_fn: an assigned level mvar's value not instantiated in turn"
+
+[[fault]]
+id = "bridge-mvars-outer-mode"
+file = "src/bridge/mvars.fs"
+old = ''': outer? ( m -- flag ) mv-live @ 0= ;'''
+new = ''': outer? ( m -- flag ) drop true ;'''
+test = "GFORTH=$GFORTH python3 tests/bridge/run-bridge.py"
+reason = "pass 2: inner mode never entered (fvars of delayed assignments not substituted)"
+
+[[fault]]
+id = "bridge-scope-generation"
+file = "src/bridge/scope.fs"
+old = '''  e sc degrade  e sc current {: cur :}  e e-gens cur same-gen? if true exit then
+  e cur re-find ;'''
+new = '''  e sc degrade  true ;'''
+test = "$GFORTH tests/bridge/maps.fs"
+reason = "scope_cache: a scope entered again not told from the one left (no generation check)"
+
+[[fault]]
+id = "bridge-scope-reuse"
+file = "src/bridge/scope.fs"
+old = '''  over scalar? if drop exit then over hd e-rs <> if exit then'''
+new = '''  drop exit'''
+test = "$GFORTH tests/bridge/maps.fs"
+reason = "scope_cache insert: a stored result of the same result scope not reused"
+
+[[fault]]
+id = "bridge-name-map-replaced"
+file = "src/bridge/names.fs"
+old = '''  name map nmap-entry ?dup if dup tl dec 1 x ctor-set exit then'''
+new = '''  name map nmap-entry ?dup if 1 x ctor-set exit then'''
+test = "$GFORTH tests/bridge/maps.fs"
+reason = "name maps: a replaced value not let go"
+
+[[fault]]
+id = "bridge-mvars-lift-cache-swap"
+file = "src/bridge/mvars.fs"
+old = '''  e m save  r e k m mv-lift cache-put  e k m r ;'''
+new = '''  e m save  e r k m mv-lift cache-put  e k m r ;'''
+test = "$GFORTH tests/bridge/mvars.fs"
+reason = "lift_fn's cache: the input stored under the result's key (the review's H1: a lifted value lifted again unlifted)"
+
+[[fault]]
+id = "bridge-mvars-redirect-guard"
+file = "src/bridge/mvars.fs"
+old = '''  k cutoff s u> if false exit then  o  s k amount + u32-mask and  m lift true ;'''
+new = '''  k cutoff s u< if false exit then  o  s k amount + u32-mask and  m lift true ;'''
+test = "$GFORTH tests/bridge/report.fs"
+reason = "lift_fn's origin redirect: the cutoff test reversed (a lift below the origin's amount not redirected, its result not the cached one)"
+
+[[fault]]
+id = "bridge-mvars-origin-none"
+file = "src/bridge/mvars.fs"
+old = '''  k cutoff 0= if r e k amount m origin! then r ;'''
+new = '''  r ;'''
+test = "$GFORTH tests/bridge/report.fs"
+reason = "lift_fn: no origin recorded for a result at cutoff 0 (no redirect, a lift of a lift not shared)"
+
+[[fault]]
+id = "bridge-mvars-lift-uncached"
+file = "src/bridge/mvars.fs"
+old = ''': lift-cached? ( e k -- flag ) cutoff 0= swap likely-shared? or ;'''
+new = ''': lift-cached? ( e k -- flag ) 2drop false ;'''
+test = "$GFORTH tests/bridge/report.fs"
+reason = "lift_fn: whole values never cached (one value lifted twice by one amount gives two objects)"
+
+[[fault]]
+id = "bridge-mvars-scoped-merge"
+file = "src/bridge/mvars.fs"
+old = '''  rs m rscope-max ;'''
+new = '''  rs m mv-rscope ! ;'''
+test = "$GFORTH tests/bridge/report.fs"
+reason = "scope_cache: the node's result scope overwritten by the outer one instead of merged by max (the re-check's M1: a delayed mvar nested in its own argument, BridgeTest.nestExprs 22 and 40, gives wrong terms)"
+
+[[fault]]
+id = "bridge-run-stacks-small"
+file = "scripts/leanforth-run.sh"
+old = '''  "$GFORTH" -m 1G -d 64M -r 128M -l 64M "$root/src/load/run.fs"'''
+new = '''  "$GFORTH" -m 1G -d 16M -r 16M -l 64M "$root/src/load/run.fs"'''
+test = "GFORTH=$GFORTH python3 tests/bridge/run-bridge.py --deep"
+reason = "bin/leanforth run with the stacks before the review's M5 (the re-check's L1): a term a million levels deep overflows instantiate1's or eqv's native recursion"
+
+[[fault]]
+id = "bridge-level-hash-order"
+file = "src/bridge/level.fs"
+old = '''  a b lt-depth ?dup if exit then  a b lt-kind ?dup if exit then  a b h lt-hash ;'''
+new = '''  a b lt-depth ?dup if exit then  a b lt-kind ?dup if exit then  b a h lt-hash ;'''
+test = "$GFORTH tests/bridge/inner.fs"
+reason = "is_lt with use_hash: the hash order reversed (the re-check's P1 and L2; expr_lt reaches it only on a hash tie of the expressions)"
+
+[[fault]]
+id = "bridge-import-make-sealed"
+file = "src/bridge/words.fs"
+old = '''  ?unsealed get-current >r lf-bridge-imports set-current >in @ create >in !'''
+new = '''  get-current >r lf-bridge-imports set-current >in @ create >in !'''
+test = "$GFORTH tests/bridge/imports.fs"
+reason = "import: after the seal makes an import and links it to the list head (the re-check's L4: rule 4a for the list head)"
+
+[[fault]]
+id = "bridge-eq-atom-unequal"
+file = "src/bridge/eq.fs"
+old = ''': atom= ( a b -- flag ) 2drop true ;'''
+new = ''': atom= ( a b -- flag ) 2drop false ;'''
+test = "$GFORTH tests/bridge/inner.fs"
+reason = "expr_eq_fn: two nodes of a kind with no field to compare (the C++'s default: equal) found unequal (tests/bridge/inner.fs's direct test)"
+
+[[fault]]
+id = "bridge-eq-spine-short-equal"
+file = "src/bridge/eq.fs"
+old = '''    over app? 0= if 3drop false exit then'''
+new = '''    over app? 0= if 3drop true exit then'''
+test = "$GFORTH tests/bridge/inner.fs"
+reason = "expr_eq_fn: an application against a non-application along a spine found equal (tests/bridge/inner.fs's direct test)"
+
+[[fault]]
+id = "bridge-mvars-lifted-zero-test"
+file = "src/bridge/mvars.fs"
+old = ''': lifted ( e amount m -- r ) over 0= if 2drop dup inc exit then lift ;'''
+new = ''': lifted ( e amount m -- r ) over if 2drop dup inc exit then lift ;'''
+test = "$GFORTH tests/bridge/inner.fs"
+reason = "instantiate_mvars' lift of a substituted value: the test of a zero amount reversed (a value lifted by two left as it is) (tests/bridge/inner.fs's direct test)"
+
+[[fault]]
+id = "bridge-mvars-redirect-sum"
+file = "src/bridge/mvars.fs"
+old = '''  k cutoff s u> if false exit then  o  s k amount + u32-mask and  m lift true ;'''
+new = '''  k cutoff s u> if false exit then  o  k amount u32-mask and  m lift true ;'''
+test = "$GFORTH tests/bridge/inner.fs"
+reason = "lift_fn's redirect: the origin lifted by the lift's amount alone, not its own amount added (tests/bridge/inner.fs's direct test)"
+
+[[fault]]
+id = "bridge-mvars-origin-overwritten"
+file = "src/bridge/mvars.fs"
+old = '''  r 0 m mv-origin memo-at if exit then
+'''
+new = ''''''
+test = "$GFORTH tests/bridge/inner.fs"
+reason = "lift_fn: a result's origin overwritten by a later one (the C++ inserts it only when it is new) (tests/bridge/inner.fs's direct test)"
+
+[[fault]]
+id = "bridge-mvars-pending-unassigned"
+file = "src/bridge/mvars.fs"
+old = '''  swap d-pending swap eassign@ option-val 0= if internal-panic-unreachable then ;'''
+new = '''  swap d-pending swap eassign@ option-val 0= if 0 then ;'''
+test = "$GFORTH tests/bridge/inner.fs"
+reason = "instantiate_mvars' pass 2: a delayed mvar whose pending mvar nothing assigns not a panic (the C++'s lean_unreachable) (tests/bridge/inner.fs's direct test)"
+
+[[fault]]
+id = "bridge-equal-binder-info-only"
+file = "src/bridge/eq.fs"
+old = '''  >r 2dup r> name-fields= if ['] binding-info kind-fields= else 2drop false then ;'''
+new = '''  >r 2dup r> name-fields= if 2drop true else 2drop false then ;'''
+test = "$GFORTH tests/bridge/report.fs"
+reason = "expr_eq_fn: binder names compared but not binder infos (the review's F2)"
+
+[[fault]]
+id = "bridge-kvmap-lt-end"
+file = "src/bridge/lt.fs"
+old = '''  repeat scalar? 0= swap scalar? and ;'''
+new = '''  repeat scalar? swap scalar? 0= and ;'''
+test = "$GFORTH tests/bridge/report.fs"
+reason = "kvmap <: the longer list below the shorter (the review's F3)"
+
+[[fault]]
+id = "bridge-data-value-bool-lt"
+file = "src/bridge/lt.fs"
+old = ''': bool-v< ( v1 v2 -- flag ) 0 ctor-get-uint8 swap 0 ctor-get-uint8 0= and 0<> ;'''
+new = ''': bool-v< ( v1 v2 -- flag ) 0 ctor-get-uint8 0= swap 0 ctor-get-uint8 and 0<> ;'''
+test = "$GFORTH tests/bridge/report.fs"
+reason = "data value <: true below false"
+
+[[fault]]
+id = "bridge-has-loose-bvar-cut"
+file = "src/bridge/bvars.fs"
+old = '''  unbox u32-mask and ['] probe-step walk-new walk-offsets walk-partial'''
+new = '''  unbox ['] probe-step walk-new walk-offsets walk-partial'''
+test = "$GFORTH tests/bridge/report.fs"
+reason = "has_loose_bvar: the index not cut to the C++'s 32 bits (the review's F4)"
+
+[[fault]]
+id = "bridge-mk-max-holds"
+file = "src/bridge/level.fs"
+old = '''  2dup holds? if second exit then  2dup swap holds? if first exit then'''
+new = '''  2dup holds? if second exit then  2dup swap holds? if second exit then'''
+test = "$GFORTH tests/bridge/report.fs"
+reason = "mk_max: max (max l2 l) l2 gives l2, not the max (the review's F5)"
+
+[[fault]]
+id = "bridge-room-ignored"
+file = "src/bridge/words.fs"
+old = ''': ?room ( outcome -- ) ok? 0= if out-of-memory then ;'''
+new = ''': ?room ( outcome -- ) drop ;'''
+test = "$GFORTH tests/bridge/maps.fs"
+reason = "a memo the heap refused ignored (no out-of-memory panic: C++'s bad_alloc): the refusal sweeps' counts change"
+
+[[fault]]
+id = "lib-memo-each-oldest"
+file = "src/lib/memo.fs"
+old = '''  dup memo-count 0 ?do 2dup i swap memo-value-at swap execute loop 2drop ;'''
+new = '''  dup memo-count 1 ?do 2dup i swap memo-value-at swap execute loop 2drop ;'''
+test = "$GFORTH tests/lib/memo.fs"
+reason = "memo-each: the oldest entry skipped (the bridge's caches would keep its Lean object counted)"
+
+[[fault]]
+id = "bridge-imports-unsealed"
+file = "src/bridge/words.fs"
+old = ''': ?unsealed ( -- )
+  bridge-sealed? abort" the kernel bridge is sealed: no import is made or bound now" ;'''
+new = ''': ?unsealed ( -- ) ;'''
+test = "$GFORTH tests/bridge/imports.fs"
+reason = "the bridge's imports written after the compiled program is sealed (review M3)"
+
+[[fault]]
+id = "lib-finally-throw-unfreed"
+file = "src/lib/bounds.fs"
+old = '''  x xt catch ?dup if x free catch if drop then throw then x free execute ;'''
+new = '''  x xt catch ?dup if throw then x free execute ;'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "finally: the record not freed when the word THROWs"
+
+[[fault]]
+id = "lib-finally-not-freed"
+file = "src/lib/bounds.fs"
+old = '''  x xt catch ?dup if x free catch if drop then throw then x free execute ;'''
+new = '''  x xt catch ?dup if x free catch if drop then throw then ;'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "finally: the record not freed after the word returns"
+
+[[fault]]
+id = "lib-finally-first-error-lost"
+file = "src/lib/bounds.fs"
+old = '''  x xt catch ?dup if x free catch if drop then throw then x free execute ;'''
+new = '''  x xt catch ?dup if x free execute throw then x free execute ;'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "finally: when the word and the free both THROW, the free's code passed on in place of the word's, the first (the re-check's L3)"
+
+[[fault]]
+id = "bridge-mvars-overflow-unfreed"
+file = "src/bridge/mvars.fs"
+old = ''': mv-run ( mctx x xt -- pair ) {: x xt :} mv-new x swap xt ['] mv-free finally x dec ;'''
+new = ''': mv-run ( mctx x xt -- pair ) {: x xt :} mv-new x over xt execute swap mv-free x dec ;'''
+test = "$GFORTH -d 16M tests/bridge/deep.fs"
+reason = "instantiateMVars' record (caches, scope, mctx) kept when the recursion overflows"
+
+[[fault]]
+id = "bridge-eq-overflow-unfreed"
+file = "src/bridge/eq.fs"
+old = '''  ['] eq-root ['] eq-free finally 1 and ;'''
+new = '''  dup >r eq-root r> eq-free 1 and ;'''
+test = "$GFORTH tests/bridge/deep.fs"
+reason = "the comparison's record (pair cache, binders) kept when the recursion overflows"
+
+[[fault]]
+id = "bridge-find-lean-name-skipped"
+file = "src/bridge/words.fs"
+old = '''  dup import-lean bridge-find dup 0= if nip exit then'''
+new = '''  0 dup 0= if nip exit then'''
+test = "$GFORTH tests/bridge/imports.fs"
+reason = "an import not found by NAME is never looked for by its LEAN-NAME (a file's seed holds only the constructor)"

@@ -7,7 +7,7 @@
 \ range-at in-ranges? cells-zero? cells= index? cells-index cells-has?
 \ cells-each pairs-each cell-at@ pair-at record-at first-nonzero ascii-upper?
 \ first-or-second one-of2? one-of3? cell-tally cell-spend? epoch+ d+! d-floor
-\ timed /steady steady steady-raise cell-with bytes, cell-counted, cell-count
+\ timed /steady steady steady-raise cell-with finally bytes, cell-counted, cell-count
 \ cell-counted= cell-counted! cell-counted+!
 \ cell-counted-left cell-counted+?. Requires portability.fs, outcome.fs
 \ (any?, 2dup-under) and module.fs; helpers are private in lf-lib-private
@@ -183,6 +183,14 @@ lf-lib set-current
 \ on the return stack, so xt finds the stack as cell-with's caller left it
 \ below xt. Moved here from decimal.fs (re-check R6 of simp family slice 2).
 : cell-with ( i*x xt x addr -- j*x ) dup @ over 2>r ! catch 2r> ! throw ;
+\ Run xt ( i*x x -- j*x ) on x, then free-xt ( x -- ) on x, also when xt
+\ throws: a record a call makes, given back on every path (the kernel
+\ bridge's walk, comparison and instantiateMVars records). x, xt and
+\ free-xt are locals. A THROW of xt is passed on after the free. One of
+\ free-xt is passed on when xt returned, and dropped when xt threw: the
+\ caller sees the first error, the one that ended its call.
+: finally ( i*x x xt free-xt -- j*x ) {: x xt free :}
+  x xt catch ?dup if x free catch if drop then throw then x free execute ;
 \ A cell-counted array or text: its count in the first cell, its cells
 \ or bytes after it. cell-counted, compiles text of any length as one
 \ (its length in a cell, then its bytes), then aligns: for tables of

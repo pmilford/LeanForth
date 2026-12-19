@@ -14,6 +14,10 @@
 \   runtime word the emitter asked for and lf-rt lacks, which THROWs
 \   rt-missing-throw naming the word when it runs.
 \
+\ il-find ( c-addr u -- xt | 0 ) the word of a name: a runtime word (lf-rt), a
+\ not-yet word (lf-rt-missing) or a compiled Lean function (lean-code), in that
+\ order, else 0; another layer binds its imports by it and looks up nothing itself
+\ (the kernel bridge, src/load/run.fs).
 \ info-find ( c-addr u -- info | 0 ) the record of a name; info-make
 \ ( c-addr u -- info ) finds it or makes an empty one (kind info-none).
 \ rt-need ( c-addr u -- ) makes the not-yet word of a name lf-rt lacks;
@@ -92,6 +96,11 @@ end-structure
 lf-il-private set-current
 : info-body ( xt -- info ) >body ;
 lf-il set-current
+\ The word of a name: a runtime word, a not-yet word or compiled Lean code.
+: il-find ( c-addr u -- xt | 0 )
+  2dup lf-rt search-wordlist if nip nip exit then
+  2dup lf-rt-missing search-wordlist if nip nip exit then
+  lean-code search-wordlist 0= if 0 then ;
 \ The record of a declaration's name; found or made.
 : info-find ( c-addr u -- info | 0 ) lean-decls search-wordlist if info-body else 0 then ;
 : info-make ( c-addr u -- info )
