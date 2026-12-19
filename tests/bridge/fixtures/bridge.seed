@@ -14769,6 +14769,235 @@ G 34 1 44
 A Bool.true 1 0 0 0
 V 45 obj fap BridgeTest.ctx._closed_102 0
 G 34 1 45
+F BridgeTest.bigName tobj 2 1 1 tobj 2 1 tobj
+V 3 obj fap BridgeTest.mvarExprs._closed_37 0
+I 3 1 0 1
+V 4 tobj fap BridgeTest.rn 2 1 3
+V 5 tagged num 2
+V 6 tagged num 64
+V 7 tobj fap Nat.add 2 6 2
+V 8 tobj fap Nat.pow 2 5 7
+D 7 1 1 0
+V 9 tobj fap Nat.add 2 8 1
+D 8 1 1 0
+V 10 tobj fap Lean.Name.num._override 2 4 9
+R 10
+F BridgeTest.bigName._boxed tobj 2 1 0 tobj 2 0 tobj
+V 3 tobj fap BridgeTest.bigName 2 1 2
+D 2 1 1 0
+D 1 1 1 0
+R 3
+F BridgeTest.collidingTerms._lam_0 obj 3 1 1 tobj 2 0 obj 3 0 obj
+V 4 tagged ctor List.nil 0 0 0 0 0
+V 5 obj fap BridgeTest.ctx._closed_29 0
+I 5 1 0 1
+V 6 tobj fap BridgeTest.rn 2 1 5
+V 7 tobj fap Lean.KVMap.insertCore 3 4 6 3
+V 8 obj fap Lean.Expr.mdata._override 2 7 2
+R 8
+F BridgeTest.collidingTerms._lam_0._boxed obj 3 1 0 tobj 2 0 obj 3 0 obj
+V 4 obj fap BridgeTest.collidingTerms._lam_0 3 1 2 3
+D 1 1 1 0
+R 4
+F BridgeTest.collidingTerms._closed_0 tobj 0
+V 1 tobj num 18446744073709551621
+R 1
+F BridgeTest.collidingTerms._closed_1 obj 0
+V 1 tagged num 2
+V 2 obj ctor Lean.DataValue.ofNat 3 1 0 0 1 1
+R 2
+F BridgeTest.collidingTerms tobj 1 1 0 tobj
+I 1 5 1 0
+V 2 obj fap Lean.Expr.bvar._override 1 1
+V 3 obj fap BridgeTest.lam1._closed_0 0
+I 3 1 0 1
+V 4 tobj fap BridgeTest.rn 2 1 3
+V 5 tagged ctor List.nil 0 0 0 0 0
+V 6 obj fap Lean.Expr.const._override 2 4 5
+V 7 obj fap BridgeTest.expr._closed_4 0
+I 7 1 0 1
+V 8 tobj fap BridgeTest.rn 2 1 7
+V 9 obj fap Lean.Expr.const._override 2 8 5
+V 10 tagged num 5
+V 11 tobj fap Nat.add 2 10 1
+V 12 obj ctor Lean.Literal.natVal 0 1 0 0 1 11
+V 13 obj fap Lean.Expr.lit._override 1 12
+V 14 tobj fap BridgeTest.collidingTerms._closed_0 0
+V 15 tobj fap Nat.add 2 14 1
+V 16 obj ctor Lean.Literal.natVal 0 1 0 0 1 15
+V 17 obj fap Lean.Expr.lit._override 1 16
+V 18 tagged num 0
+V 19 tobj fap BridgeTest.bigName 2 1 18
+V 20 tagged num 1
+V 21 tobj fap BridgeTest.bigName 2 1 20
+V 22 obj fap BridgeTest.level._closed_4 0
+I 22 1 0 1
+V 23 tobj fap BridgeTest.rn 2 1 22
+V 24 tobj fap Lean.Level.param._override 1 23
+I 9 8 0 0
+I 17 11 0 0
+V 25 obj fap Lean.Expr.app._override 2 17 9
+I 13 12 0 0
+V 26 obj fap Lean.Expr.app._override 2 9 13
+I 2 14 0 0
+I 26 1 0 0
+V 27 obj fap Lean.Expr.app._override 2 26 2
+V 28 obj fap Lean.Expr.app._override 2 9 17
+I 28 1 0 0
+V 29 obj fap Lean.Expr.app._override 2 28 2
+V 30 obj fap Lean.Expr.app._override 2 9 2
+I 30 1 0 0
+V 31 obj fap Lean.Expr.app._override 2 30 13
+V 32 obj fap Lean.Expr.app._override 2 30 17
+V 33 obj fap Lean.Expr.app._override 2 13 9
+I 33 1 0 0
+V 34 obj fap Lean.Expr.app._override 2 33 2
+I 25 1 0 0
+V 35 obj fap Lean.Expr.app._override 2 25 2
+V 36 obj ctor List.cons 1 2 0 0 2 35 5
+V 37 obj ctor List.cons 1 2 0 0 2 34 36
+V 38 obj ctor List.cons 1 2 0 0 2 32 37
+V 39 obj ctor List.cons 1 2 0 0 2 31 38
+V 40 obj ctor List.cons 1 2 0 0 2 29 39
+V 41 obj ctor List.cons 1 2 0 0 2 27 40
+V 42 obj ctor List.cons 1 2 0 0 2 25 41
+I 19 5 1 0
+V 43 tobj fap Lean.Level.param._override 1 19
+I 43 5 1 0
+I 24 7 1 0
+V 44 tobj fap Lean.Level.max._override 2 24 43
+V 45 obj fap Lean.Expr.sort._override 1 44
+I 21 5 1 0
+V 46 tobj fap Lean.Level.param._override 1 21
+I 46 5 1 0
+V 47 tobj fap Lean.Level.max._override 2 24 46
+V 48 obj fap Lean.Expr.sort._override 1 47
+V 49 tobj fap Lean.Level.imax._override 2 43 24
+V 50 obj fap Lean.Expr.sort._override 1 49
+V 51 tobj fap Lean.Level.imax._override 2 46 24
+V 52 obj fap Lean.Expr.sort._override 1 51
+V 53 obj ctor List.cons 1 2 0 0 2 33 42
+V 54 obj ctor List.cons 1 2 0 0 2 28 53
+V 55 obj ctor List.cons 1 2 0 0 2 26 54
+V 56 obj ctor List.cons 1 2 0 0 2 52 55
+V 57 obj ctor List.cons 1 2 0 0 2 50 56
+V 58 obj ctor List.cons 1 2 0 0 2 48 57
+V 59 obj ctor List.cons 1 2 0 0 2 45 58
+V 60 obj fap Lean.Expr.sort._override 1 46
+V 61 tobj fap Lean.Level.mvar._override 1 19
+V 62 obj fap Lean.Expr.sort._override 1 61
+V 63 tobj fap Lean.Level.mvar._override 1 21
+V 64 obj fap Lean.Expr.sort._override 1 63
+V 65 tobj fap Lean.Level.succ._override 1 43
+V 66 obj fap Lean.Expr.sort._override 1 65
+V 67 tobj fap Lean.Level.succ._override 1 46
+V 68 obj fap Lean.Expr.sort._override 1 67
+V 69 tobj fap Lean.Level.max._override 2 43 24
+V 70 obj fap Lean.Expr.sort._override 1 69
+V 71 tobj fap Lean.Level.max._override 2 46 24
+V 72 obj fap Lean.Expr.sort._override 1 71
+V 73 obj ctor List.cons 1 2 0 0 2 72 59
+V 74 obj ctor List.cons 1 2 0 0 2 70 73
+V 75 obj ctor List.cons 1 2 0 0 2 68 74
+V 76 obj ctor List.cons 1 2 0 0 2 66 75
+V 77 obj ctor List.cons 1 2 0 0 2 64 76
+V 78 obj ctor List.cons 1 2 0 0 2 62 77
+V 79 obj ctor List.cons 1 2 0 0 2 60 78
+V 80 obj fap BridgeTest.mvarExprs._closed_39 0
+I 80 1 0 1
+V 81 tobj fap BridgeTest.rn 2 1 80
+V 82 obj ctor List.cons 1 2 0 0 2 46 5
+I 82 1 0 0
+V 83 obj ctor List.cons 1 2 0 0 2 24 82
+I 81 3 1 0
+V 84 obj fap Lean.Expr.const._override 2 81 83
+V 85 obj fap Lean.Expr.fvar._override 1 19
+V 86 obj fap Lean.Expr.fvar._override 1 21
+V 87 obj fap Lean.Expr.mvar._override 1 19
+V 88 obj fap Lean.Expr.mvar._override 1 21
+V 89 obj fap Lean.Expr.sort._override 1 43
+V 90 obj ctor List.cons 1 2 0 0 2 89 79
+V 91 obj ctor List.cons 1 2 0 0 2 88 90
+V 92 obj ctor List.cons 1 2 0 0 2 87 91
+V 93 obj ctor List.cons 1 2 0 0 2 86 92
+V 94 obj ctor List.cons 1 2 0 0 2 85 93
+V 95 obj ctor List.cons 1 2 0 0 2 84 94
+V 96 obj fap Lean.Expr.proj._override 3 19 1 2
+V 97 obj fap Lean.Expr.proj._override 3 21 1 2
+V 98 obj fap Lean.Expr.const._override 2 19 5
+V 99 obj fap Lean.Expr.const._override 2 21 5
+V 100 obj ctor List.cons 1 2 0 0 2 43 5
+I 100 1 0 0
+V 101 obj fap Lean.Expr.const._override 2 81 100
+V 102 obj fap Lean.Expr.const._override 2 81 82
+V 103 obj ctor List.cons 1 2 0 0 2 24 100
+V 104 obj fap Lean.Expr.const._override 2 81 103
+V 105 obj ctor List.cons 1 2 0 0 2 104 95
+V 106 obj ctor List.cons 1 2 0 0 2 102 105
+V 107 obj ctor List.cons 1 2 0 0 2 101 106
+V 108 obj ctor List.cons 1 2 0 0 2 99 107
+V 109 obj ctor List.cons 1 2 0 0 2 98 108
+V 110 obj ctor List.cons 1 2 0 0 2 97 109
+V 111 obj ctor List.cons 1 2 0 0 2 96 110
+V 112 obj fap BridgeTest.swapNat._closed_3 0
+I 112 1 0 1
+V 113 tobj fap BridgeTest.rn 2 1 112
+V 114 u8 num 0
+I 6 7 0 0
+I 113 5 1 0
+V 115 obj fap Lean.Expr.letE._override 5 113 6 9 17 114
+V 116 obj fap BridgeTest.mvarExprs._closed_50 0
+I 116 2 0 1
+V 117 obj fap BridgeTest.collidingTerms._lam_0 3 1 13 116
+V 118 obj fap BridgeTest.collidingTerms._lam_0 3 1 17 116
+V 119 obj fap BridgeTest.collidingTerms._closed_1 0
+I 119 1 0 1
+V 120 obj fap BridgeTest.collidingTerms._lam_0 3 1 13 119
+V 121 obj fap BridgeTest.ctx._closed_54 0
+I 121 1 0 1
+V 122 tobj fap BridgeTest.rn 2 1 121
+I 122 1 1 0
+V 123 obj fap Lean.Expr.proj._override 3 122 1 13
+V 124 obj fap Lean.Expr.proj._override 3 122 1 17
+V 125 obj ctor List.cons 1 2 0 0 2 124 111
+V 126 obj ctor List.cons 1 2 0 0 2 123 125
+V 127 obj ctor List.cons 1 2 0 0 2 120 126
+V 128 obj ctor List.cons 1 2 0 0 2 118 127
+V 129 obj ctor List.cons 1 2 0 0 2 117 128
+V 130 obj ctor List.cons 1 2 0 0 2 115 129
+V 131 obj fap _private.Init.Data.Array.Basic.0.Array.mapMUnsafe.map._at_.BridgeTest.fvars.spec_0._closed_0 0
+I 131 1 0 1
+V 132 tobj fap BridgeTest.rn 2 1 131
+D 1 1 1 0
+V 133 u8 num 0
+I 132 7 1 0
+V 134 obj fap Lean.Expr.forallE._override 4 132 6 13 133
+V 135 obj fap Lean.Expr.forallE._override 4 132 6 17 133
+V 136 obj fap Lean.Expr.letE._override 5 113 13 9 2 114
+V 137 obj fap Lean.Expr.letE._override 5 113 17 9 2 114
+V 138 obj fap Lean.Expr.letE._override 5 113 6 13 2 114
+V 139 obj fap Lean.Expr.letE._override 5 113 6 17 2 114
+V 140 obj fap Lean.Expr.letE._override 5 113 6 9 13 114
+V 141 obj ctor List.cons 1 2 0 0 2 140 130
+V 142 obj ctor List.cons 1 2 0 0 2 139 141
+V 143 obj ctor List.cons 1 2 0 0 2 138 142
+V 144 obj ctor List.cons 1 2 0 0 2 137 143
+V 145 obj ctor List.cons 1 2 0 0 2 136 144
+V 146 obj ctor List.cons 1 2 0 0 2 135 145
+V 147 obj ctor List.cons 1 2 0 0 2 134 146
+V 148 obj fap Lean.Expr.lam._override 4 132 13 2 133
+V 149 obj fap Lean.Expr.lam._override 4 132 17 2 133
+V 150 obj fap Lean.Expr.lam._override 4 132 6 13 133
+V 151 obj fap Lean.Expr.lam._override 4 132 6 17 133
+V 152 obj fap Lean.Expr.forallE._override 4 132 13 2 133
+V 153 obj fap Lean.Expr.forallE._override 4 132 17 2 133
+V 154 obj ctor List.cons 1 2 0 0 2 153 147
+V 155 obj ctor List.cons 1 2 0 0 2 152 154
+V 156 obj ctor List.cons 1 2 0 0 2 151 155
+V 157 obj ctor List.cons 1 2 0 0 2 150 156
+V 158 obj ctor List.cons 1 2 0 0 2 149 157
+V 159 obj ctor List.cons 1 2 0 0 2 148 158
+R 159
 F BridgeTest.pairTerms._lam_0 tobj 3 1 1 tobj 2 0 obj 3 0 obj
 V 4 tagged ctor List.nil 0 0 0 0 0
 V 5 tobj fap BridgeTest.rn 2 1 2
@@ -15080,22 +15309,25 @@ V 169 tobj fap Nat.add 2 43 1
 V 170 obj ctor Lean.DataValue.ofNat 3 1 0 0 1 169
 V 171 tobj fap Lean.KVMap.insertCore 3 167 168 170
 V 172 obj fap Lean.Expr.mdata._override 2 171 2
+I 1 1 1 0
 V 173 obj fap Lean.Expr.proj._override 3 138 1 2
 V 174 obj ctor List.cons 1 2 0 0 2 173 160
 V 175 obj ctor List.cons 1 2 0 0 2 172 174
 V 176 obj ctor List.cons 1 2 0 0 2 165 175
 V 177 obj ctor List.cons 1 2 0 0 2 164 176
 V 178 tobj fap List.appendTR._redArg 2 42 177
-R 178
-V 179 tagged num 1000000
-V 180 u8 fap Nat.decEq 2 1 179
-C UInt8 180 u8 2
+V 179 tobj fap BridgeTest.collidingTerms 1 1
+V 180 tobj fap List.appendTR._redArg 2 178 179
+R 180
+V 181 tagged num 1000000
+V 182 u8 fap Nat.decEq 2 1 181
+C UInt8 182 u8 2
 A Bool.false 0 0 0 0
-V 181 obj fap BridgeTest.pairTerms._closed_3 0
-G 148 1 181
+V 183 obj fap BridgeTest.pairTerms._closed_3 0
+G 148 1 183
 A Bool.true 1 0 0 0
-V 182 obj fap BridgeTest.ctx._closed_102 0
-G 148 1 182
+V 184 obj fap BridgeTest.ctx._closed_102 0
+G 148 1 184
 F BridgeTest.pairTermsB tobj 1 1 0 tobj
 V 2 tobj fap BridgeTest.pairTerms 1 1
 R 2
@@ -15851,6 +16083,12 @@ R 6
 F BridgeTest.probeLines._closed_38 obj 0
 V 1 obj str ph%20
 R 1
+F BridgeTest.probeLines._closed_39 obj 0
+V 1 tagged num 1
+V 2 tagged num 200
+V 3 tagged num 0
+V 4 obj ctor Std.Legacy.Range.mk 0 3 0 0 3 3 2 1
+R 4
 F BridgeTest.probeLines obj 1 1 0 tobj
 V 2 tagged num 0
 V 3 obj fap BridgeTest.wrote._closed_0 0
@@ -16065,67 +16303,68 @@ D 174 1 0 0
 V 176 obj fap Array.push 3 _ 149 175
 I 1 1 1 0
 V 177 tobj fap BridgeTest.pairTermsB 1 1
-V 178 tobj fap BridgeTest.pairTerms 1 1
-I 5 1 0 1
-V 179 obj ctor Prod.mk 0 2 0 0 2 176 5
-V 180 obj fap List.forIn'.loop._at_.BridgeTest.probeLines.spec_5._redArg 3 177 178 179
-D 178 1 1 0
-V 181 tobj proj 0 180
-I 181 1 1 0
-D 180 1 0 0
-R 181
+V 178 obj fap BridgeTest.probeLines._closed_39 0
+V 179 tobj fap BridgeTest.pairTerms 1 1
+I 178 1 0 1
+V 180 obj ctor Prod.mk 0 2 0 0 2 176 178
+V 181 obj fap List.forIn'.loop._at_.BridgeTest.probeLines.spec_5._redArg 3 177 179 180
+D 179 1 1 0
+V 182 tobj proj 0 181
+I 182 1 1 0
+D 181 1 0 0
+R 182
 C UInt8 64 u8 2
 A Bool.false 0 0 0 0
 S 63 1 74
 S 63 0 73
 G 75 1 63
 A Bool.true 1 0 0 0
-V 182 obj ctor Prod.mk 0 2 0 0 2 73 74
-G 75 1 182
-V 183 u8 isShared 60
-C UInt8 183 u8 2
+V 183 obj ctor Prod.mk 0 2 0 0 2 73 74
+G 75 1 183
+V 184 u8 isShared 60
+C UInt8 184 u8 2
 A Bool.false 0 0 0 0
-V 184 tobj proj 1 60
-D 184 1 1 0
-G 62 2 60 183
+V 185 tobj proj 1 60
+D 185 1 1 0
+G 62 2 60 184
 A Bool.true 1 0 0 0
 I 61 1 1 0
 D 60 1 1 0
-G 62 2 _ 183
+G 62 2 _ 184
 C UInt8 20 u8 2
 A Bool.false 0 0 0 0
 S 19 1 5
 G 58 1 19
 A Bool.true 1 0 0 0
-V 185 obj ctor Prod.mk 0 2 0 0 2 17 5
-G 58 1 185
-V 186 u8 isShared 16
-C UInt8 186 u8 2
+V 186 obj ctor Prod.mk 0 2 0 0 2 17 5
+G 58 1 186
+V 187 u8 isShared 16
+C UInt8 187 u8 2
 A Bool.false 0 0 0 0
-V 187 tobj proj 1 16
-D 187 1 1 0
-G 18 2 16 186
+V 188 tobj proj 1 16
+D 188 1 1 0
+G 18 2 16 187
 A Bool.true 1 0 0 0
 I 17 1 1 0
 D 16 1 1 0
-G 18 2 _ 186
+G 18 2 _ 187
 C UInt8 12 u8 2
 A Bool.false 0 0 0 0
 S 11 1 5
 G 14 1 11
 A Bool.true 1 0 0 0
-V 188 obj ctor Prod.mk 0 2 0 0 2 9 5
-G 14 1 188
-V 189 u8 isShared 8
-C UInt8 189 u8 2
+V 189 obj ctor Prod.mk 0 2 0 0 2 9 5
+G 14 1 189
+V 190 u8 isShared 8
+C UInt8 190 u8 2
 A Bool.false 0 0 0 0
-V 190 tobj proj 1 8
-D 190 1 1 0
-G 10 2 8 189
+V 191 tobj proj 1 8
+D 191 1 1 0
+G 10 2 8 190
 A Bool.true 1 0 0 0
 I 9 1 1 0
 D 8 1 1 0
-G 10 2 _ 189
+G 10 2 _ 190
 Y BridgeTest.probeLines 1 Nat Array String
 F List.forIn'.loop._at_.BridgeTest.probeLines.spec_0 obj 4 1 1 tobj 2 1 tobj 3 0 obj 4 0 erased
 V 5 obj fap List.forIn'.loop._at_.BridgeTest.probeLines.spec_0._redArg 2 2 3
@@ -16356,7 +16595,7 @@ I 50 1 0 1
 V 53 obj fap String.append 2 50 52
 D 52 1 0 0
 J 54 15 55 0 obj 56 0 obj 57 0 obj 58 0 obj 59 0 obj 60 0 obj 61 0 obj 62 0 obj 63 0 obj 64 0 obj 65 0 obj 66 0 obj 67 0 obj 68 0 obj 69 1 obj
-V 70 obj fap String.append 2 60 69
+V 70 obj fap String.append 2 55 69
 V 71 obj fap List.forIn'.loop._at_.BridgeTest.mvarLines.spec_0._redArg._closed_0 0
 I 14 1 1 0
 V 72 obj fap BridgeTest.sig 1 14
@@ -16372,19 +16611,19 @@ D 75 1 0 0
 V 77 tagged ctor List.nil 0 0 0 0 0
 J 78 1 79 0 obj
 J 80 1 81 0 obj
-V 82 obj ctor List.cons 1 2 0 0 2 61 81
-V 83 obj ctor List.cons 1 2 0 0 2 67 82
-V 84 obj ctor List.cons 1 2 0 0 2 63 83
-V 85 obj ctor List.cons 1 2 0 0 2 64 84
-V 86 obj ctor List.cons 1 2 0 0 2 62 85
-V 87 obj ctor List.cons 1 2 0 0 2 59 86
-V 88 obj ctor List.cons 1 2 0 0 2 68 87
-V 89 obj ctor List.cons 1 2 0 0 2 65 88
-V 90 obj ctor List.cons 1 2 0 0 2 56 89
-V 91 obj ctor List.cons 1 2 0 0 2 58 90
-V 92 obj ctor List.cons 1 2 0 0 2 57 91
-V 93 obj ctor List.cons 1 2 0 0 2 66 92
-V 94 obj ctor List.cons 1 2 0 0 2 55 93
+V 82 obj ctor List.cons 1 2 0 0 2 66 81
+V 83 obj ctor List.cons 1 2 0 0 2 60 82
+V 84 obj ctor List.cons 1 2 0 0 2 67 83
+V 85 obj ctor List.cons 1 2 0 0 2 65 84
+V 86 obj ctor List.cons 1 2 0 0 2 56 85
+V 87 obj ctor List.cons 1 2 0 0 2 64 86
+V 88 obj ctor List.cons 1 2 0 0 2 63 87
+V 89 obj ctor List.cons 1 2 0 0 2 68 88
+V 90 obj ctor List.cons 1 2 0 0 2 58 89
+V 91 obj ctor List.cons 1 2 0 0 2 57 90
+V 92 obj ctor List.cons 1 2 0 0 2 61 91
+V 93 obj ctor List.cons 1 2 0 0 2 62 92
+V 94 obj ctor List.cons 1 2 0 0 2 59 93
 V 95 obj ctor List.cons 1 2 0 0 2 53 94
 V 96 obj ctor List.cons 1 2 0 0 2 49 95
 V 97 obj ctor List.cons 1 2 0 0 2 45 96
@@ -16410,64 +16649,64 @@ A Bool.true 1 0 0 0
 V 101 obj ctor List.cons 1 2 0 0 2 76 77
 G 78 1 101
 J 102 15 103 0 obj 104 0 obj 105 0 obj 106 0 obj 107 0 obj 108 0 obj 109 0 obj 110 0 obj 111 0 obj 112 0 obj 113 0 obj 114 0 obj 115 0 obj 116 0 obj 117 1 obj
-V 118 obj fap String.append 2 111 117
+V 118 obj fap String.append 2 106 117
 V 119 obj fap String.append 2 118 31
 V 120 u8 fap Lean.Expr.lt 2 6 1
 D 6 1 1 0
 C UInt8 120 u8 2
 A Bool.false 0 0 0 0
 V 121 obj fap BridgeTest.dump._closed_11 0
-G 54 15 103 104 105 106 107 119 108 109 110 112 113 114 115 116 121
+G 54 15 119 103 104 105 107 108 109 110 111 112 113 114 115 116 121
 A Bool.true 1 0 0 0
 V 122 obj fap BridgeTest.dump._closed_12 0
-G 54 15 103 104 105 106 107 119 108 109 110 112 113 114 115 116 122
+G 54 15 119 103 104 105 107 108 109 110 111 112 113 114 115 116 122
 J 123 15 124 0 obj 125 0 obj 126 0 obj 127 0 obj 128 0 obj 129 0 obj 130 0 obj 131 0 obj 132 0 obj 133 0 obj 134 0 obj 135 0 obj 136 0 obj 137 0 obj 138 1 obj
-V 139 obj fap String.append 2 136 138
+V 139 obj fap String.append 2 131 138
 V 140 obj fap String.append 2 139 31
 V 141 u8 fap Lean.Expr.lt 2 1 1
 C UInt8 141 u8 2
 A Bool.false 0 0 0 0
 V 142 obj fap BridgeTest.dump._closed_11 0
-G 102 15 124 125 126 127 128 129 130 131 140 132 133 134 135 137 142
+G 102 15 124 125 126 140 127 128 129 130 132 133 134 135 136 137 142
 A Bool.true 1 0 0 0
 V 143 obj fap BridgeTest.dump._closed_12 0
-G 102 15 124 125 126 127 128 129 130 131 140 132 133 134 135 137 143
+G 102 15 124 125 126 140 127 128 129 130 132 133 134 135 136 137 143
 J 144 15 145 0 obj 146 0 obj 147 0 obj 148 0 obj 149 0 obj 150 0 obj 151 0 obj 152 0 obj 153 0 obj 154 0 obj 155 0 obj 156 0 obj 157 0 obj 158 0 obj 159 1 obj
-V 160 obj fap String.append 2 153 159
+V 160 obj fap String.append 2 154 159
 V 161 obj fap String.append 2 160 31
 V 162 u8 fap Lean.Expr.quickLt 2 2 1
 C UInt8 162 u8 2
 A Bool.false 0 0 0 0
 V 163 obj fap BridgeTest.dump._closed_11 0
-G 123 15 145 146 147 148 149 150 151 152 154 155 156 157 161 158 163
+G 123 15 145 146 147 148 149 150 151 161 152 153 155 156 157 158 163
 A Bool.true 1 0 0 0
 V 164 obj fap BridgeTest.dump._closed_12 0
-G 123 15 145 146 147 148 149 150 151 152 154 155 156 157 161 158 164
+G 123 15 145 146 147 148 149 150 151 161 152 153 155 156 157 158 164
 J 165 15 166 0 obj 167 0 obj 168 0 obj 169 0 obj 170 0 obj 171 0 obj 172 0 obj 173 0 obj 174 0 obj 175 0 obj 176 0 obj 177 0 obj 178 0 obj 179 0 obj 180 1 obj
-V 181 obj fap String.append 2 166 180
+V 181 obj fap String.append 2 172 180
 V 182 obj fap String.append 2 181 31
 V 183 u8 fap Lean.Expr.quickLt 2 1 2
 C UInt8 183 u8 2
 A Bool.false 0 0 0 0
 V 184 obj fap BridgeTest.dump._closed_11 0
-G 144 15 167 168 169 170 171 172 173 174 182 175 176 177 178 179 184
+G 144 15 166 167 168 169 170 171 173 174 175 182 176 177 178 179 184
 A Bool.true 1 0 0 0
 V 185 obj fap BridgeTest.dump._closed_12 0
-G 144 15 167 168 169 170 171 172 173 174 182 175 176 177 178 179 185
-J 186 15 187 0 obj 188 0 obj 189 0 obj 190 0 obj 191 0 obj 192 0 obj 193 0 obj 194 0 obj 195 0 obj 196 0 obj 197 0 obj 198 0 obj 199 1 obj 200 0 obj 201 1 obj
-I 199 1 0 0
-V 202 obj fap String.append 2 199 201
+G 144 15 166 167 168 169 170 171 173 174 175 182 176 177 178 179 185
+J 186 15 187 0 obj 188 0 obj 189 0 obj 190 1 obj 191 0 obj 192 0 obj 193 0 obj 194 0 obj 195 0 obj 196 0 obj 197 0 obj 198 0 obj 199 0 obj 200 0 obj 201 1 obj
+I 190 1 0 0
+V 202 obj fap String.append 2 190 201
 V 203 obj fap String.append 2 202 31
 V 204 u8 fap Lean.Expr.lt 2 2 1
 C UInt8 204 u8 2
 A Bool.false 0 0 0 0
 V 205 obj fap BridgeTest.dump._closed_11 0
-G 165 15 203 187 188 189 190 191 192 193 194 195 196 197 198 200 205
+G 165 15 187 188 189 191 192 193 203 194 195 196 197 198 199 200 205
 A Bool.true 1 0 0 0
 V 206 obj fap BridgeTest.dump._closed_12 0
-G 165 15 203 187 188 189 190 191 192 193 194 195 196 197 198 200 206
+G 165 15 187 188 189 191 192 193 203 194 195 196 197 198 199 200 206
 J 207 11 208 0 obj 209 0 obj 210 0 obj 211 0 obj 212 0 obj 213 0 obj 214 0 obj 215 0 obj 216 0 obj 217 0 obj 218 1 obj
-V 219 obj fap String.append 2 216 218
+V 219 obj fap String.append 2 213 218
 V 220 obj fap BridgeTest.caseLines._closed_9 0
 I 11 1 0 0
 V 221 obj fap BridgeTest.sig 1 11
@@ -16504,49 +16743,49 @@ V 242 u8 fap Lean.Expr.lt 2 1 2
 C UInt8 242 u8 2
 A Bool.false 0 0 0 0
 V 243 obj fap BridgeTest.dump._closed_11 0
-G 186 15 208 209 211 212 215 240 210 225 219 214 213 235 241 217 243
+G 186 15 211 210 212 241 215 235 217 208 209 214 219 240 225 216 243
 A Bool.true 1 0 0 0
 V 244 obj fap BridgeTest.dump._closed_12 0
-G 186 15 208 209 211 212 215 240 210 225 219 214 213 235 241 217 244
+G 186 15 211 210 212 241 215 235 217 208 209 214 219 240 225 216 244
 J 245 11 246 0 obj 247 0 obj 248 0 obj 249 0 obj 250 0 obj 251 0 obj 252 0 obj 253 0 obj 254 0 obj 255 0 obj 256 1 obj
-V 257 obj fap String.append 2 247 256
+V 257 obj fap String.append 2 251 256
 V 258 obj fap String.append 2 257 31
 V 259 u8 fap Lean.Expr.eqv 2 6 24
 D 24 1 0 0
 C UInt8 259 u8 2
 A Bool.false 0 0 0 0
 V 260 obj fap BridgeTest.dump._closed_11 0
-G 207 11 246 248 249 250 251 254 253 252 258 255 260
+G 207 11 246 249 248 247 250 258 253 252 255 254 260
 A Bool.true 1 0 0 0
 V 261 obj fap BridgeTest.dump._closed_12 0
-G 207 11 246 248 249 250 251 254 253 252 258 255 261
+G 207 11 246 249 248 247 250 258 253 252 255 254 261
 J 262 11 263 0 obj 264 0 obj 265 0 obj 266 0 obj 267 0 obj 268 0 obj 269 0 obj 270 0 obj 271 0 obj 272 0 obj 273 1 obj
-V 274 obj fap String.append 2 264 273
+V 274 obj fap String.append 2 270 273
 V 275 obj fap String.append 2 274 31
 V 276 u8 fap Lean.Expr.eqv 2 1 1
 C UInt8 276 u8 2
 A Bool.false 0 0 0 0
 V 277 obj fap BridgeTest.dump._closed_11 0
-G 245 11 263 275 265 266 267 268 271 270 269 272 277
+G 245 11 263 266 265 264 267 275 269 268 272 271 277
 A Bool.true 1 0 0 0
 V 278 obj fap BridgeTest.dump._closed_12 0
-G 245 11 263 275 265 266 267 268 271 270 269 272 278
-J 279 11 280 0 obj 281 0 obj 282 1 obj 283 0 obj 284 0 obj 285 0 obj 286 0 obj 287 0 obj 288 0 obj 289 0 obj 290 1 obj
-I 282 1 0 0
-V 291 obj fap String.append 2 282 290
+G 245 11 263 266 265 264 267 275 269 268 272 271 278
+J 279 11 280 1 obj 281 0 obj 282 0 obj 283 0 obj 284 0 obj 285 0 obj 286 0 obj 287 0 obj 288 0 obj 289 0 obj 290 1 obj
+I 280 1 0 0
+V 291 obj fap String.append 2 280 290
 V 292 obj fap String.append 2 291 31
 V 293 u8 fap Lean.Expr.equal 2 1 2
 C UInt8 293 u8 2
 A Bool.false 0 0 0 0
 V 294 obj fap BridgeTest.dump._closed_11 0
-G 262 11 280 292 281 283 284 285 288 287 286 289 294
+G 262 11 281 284 283 282 285 287 286 292 289 288 294
 A Bool.true 1 0 0 0
 V 295 obj fap BridgeTest.dump._closed_12 0
-G 262 11 280 292 281 283 284 285 288 287 286 289 295
+G 262 11 281 284 283 282 285 287 286 292 289 288 295
 V 296 obj fap BridgeTest.caseLines._closed_16 0
 V 297 tagged num 1
 J 298 8 299 0 obj 300 0 obj 301 0 obj 302 0 obj 303 0 obj 304 0 obj 305 0 obj 306 1 obj
-V 307 obj fap String.append 2 301 306
+V 307 obj fap String.append 2 299 306
 V 308 obj fap BridgeTest.caseLines._closed_17 0
 V 309 obj fap Lean.Expr.lowerLooseBVars 3 6 297 21
 V 310 obj fap BridgeTest.sig 1 309
@@ -16569,10 +16808,10 @@ V 320 u8 fap Lean.Expr.eqv 2 1 2
 C UInt8 320 u8 2
 A Bool.false 0 0 0 0
 V 321 obj fap BridgeTest.dump._closed_11 0
-G 279 11 299 300 319 318 302 303 311 305 304 307 321
+G 279 11 319 300 318 301 307 302 303 311 305 304 321
 A Bool.true 1 0 0 0
 V 322 obj fap BridgeTest.dump._closed_12 0
-G 279 11 299 300 319 318 302 303 311 305 304 307 322
+G 279 11 319 300 318 301 307 302 303 311 305 304 322
 J 323 8 324 0 obj 325 0 obj 326 0 obj 327 0 obj 328 0 obj 329 0 obj 330 0 obj 331 1 obj
 V 332 obj fap String.append 2 327 331
 V 333 obj fap String.append 2 332 31
@@ -16580,12 +16819,12 @@ V 334 u8 fap Lean.Expr.equal 2 24 6
 C UInt8 334 u8 2
 A Bool.false 0 0 0 0
 V 335 obj fap BridgeTest.dump._closed_11 0
-G 298 8 324 325 333 326 328 330 329 335
+G 298 8 333 324 325 326 328 330 329 335
 A Bool.true 1 0 0 0
 V 336 obj fap BridgeTest.dump._closed_12 0
-G 298 8 324 325 333 326 328 330 329 336
+G 298 8 333 324 325 326 328 330 329 336
 J 337 4 338 0 obj 339 0 obj 340 0 obj 341 1 obj
-V 342 obj fap String.append 2 339 341
+V 342 obj fap String.append 2 340 341
 V 343 obj fap BridgeTest.caseLines._closed_20 0
 V 344 tobj fap Nat.shiftRight 2 5 297
 V 345 obj fap Lean.Expr.abstractRange 3 20 344 18
@@ -16629,10 +16868,10 @@ V 366 u8 fap Lean.Expr.eqv 2 24 6
 C UInt8 366 u8 2
 A Bool.false 0 0 0 0
 V 367 obj fap BridgeTest.dump._closed_11 0
-G 323 8 338 353 342 365 347 358 340 367
+G 323 8 338 347 353 365 339 342 358 367
 A Bool.true 1 0 0 0
 V 368 obj fap BridgeTest.dump._closed_12 0
-G 323 8 338 353 342 365 347 358 340 368
+G 323 8 338 347 353 365 339 342 358 368
 J 369 1 370 0 tobj
 I 19 1 0 1
 I 18 1 0 0
@@ -16663,10 +16902,10 @@ D 380 1 0 0
 C UInt8 384 u8 2
 A Bool.false 0 0 0 0
 V 385 obj fap BridgeTest.dump._closed_11 0
-G 337 4 374 383 378 385
+G 337 4 378 374 383 385
 A Bool.true 1 0 0 0
 V 386 obj fap BridgeTest.dump._closed_12 0
-G 337 4 374 383 378 386
+G 337 4 378 374 383 386
 V 387 u8 fap Nat.decLe 2 297 5
 C UInt8 387 u8 2
 A Bool.false 0 0 0 0
@@ -16984,4 +17223,4 @@ F _private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_.BridgeTest.
 V 6 obj fap _private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_.BridgeTest.dataReport.spec_0 5 1 2 3 4 5
 D 1 1 0 0
 R 6
-end 41 1404 122
+end 41 1412 122

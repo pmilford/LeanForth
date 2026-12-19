@@ -44,6 +44,6 @@ variable deep#
 T{ cases-differ 26 > -> 0 false }T
 T{ 0 box 'mvar-lines execute dup array-size swap check-lines differ @ -> 600 0 }T
 T{ 0 box 'pair-lines execute dup array-size swap check-lines differ @ -> 66 0 }T   \ eqv, equal, lt, quickLt
-T{ 0 box 'probe-lines execute dup array-size swap check-lines differ @ -> 174 0 }T
+T{ 0 box 'probe-lines execute dup array-size swap check-lines differ @ -> 227 0 }T
 T{ rest-u @ -> 0 }T
 bye

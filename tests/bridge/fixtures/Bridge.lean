@@ -446,6 +446,44 @@ def dvs (n : Nat) : List DataValue :=
    .ofString (if n == 1000000 then "q" else "a"), .ofBool (n == 0), .ofBool (n != 0),
    .ofName (rn n "a")]
 
+/-- Names of one hash that differ (a number of 2^64 or more hashes as 17): `k` picks the number. -/
+def bigName (n k : Nat) : Name := .mkNum (rn n "B") (2 ^ (64 + k) + n)
+
+/-- Terms that differ at one place and have the hash of a twin, so that the comparison goes
+past the hash test and into the child that differs (the two natural numbers 5 and 2^64 + 5 hash
+alike, as do names with numbers of 2^64 and more): in each compound's every position, in a
+level's and a name's, and in an application's spine. -/
+def collidingTerms (n : Nat) : List Expr :=
+  let z := Expr.bvar n
+  let t := Expr.const (rn n "T") []
+  let c := Expr.const (rn n "c") []
+  let la := Expr.lit (.natVal (5 + n))
+  let lb := Expr.lit (.natVal (2 ^ 64 + 5 + n))
+  let b1 := bigName n 0
+  let b2 := bigName n 1
+  let u : Level := .param (rn n "u")
+  let kv (e : Expr) (d : DataValue) : Expr := .mdata (KVMap.empty.insert (rn n "k") d) e
+  [ .lam (rn n "x") la z .default, .lam (rn n "x") lb z .default,
+    .lam (rn n "x") t la .default, .lam (rn n "x") t lb .default,
+    .forallE (rn n "x") la z .default, .forallE (rn n "x") lb z .default,
+    .forallE (rn n "x") t la .default, .forallE (rn n "x") t lb .default,
+    .letE (rn n "y") la c z false, .letE (rn n "y") lb c z false,
+    .letE (rn n "y") t la z false, .letE (rn n "y") t lb z false,
+    .letE (rn n "y") t c la false, .letE (rn n "y") t c lb false,
+    kv la (.ofNat 1), kv lb (.ofNat 1), kv la (.ofNat 2),
+    .proj (rn n "P") n la, .proj (rn n "P") n lb, .proj b1 n z, .proj b2 n z,
+    .const b1 [], .const b2 [], .const (rn n "C") [.param b1], .const (rn n "C") [.param b2],
+    .const (rn n "C") [u, .param b1], .const (rn n "C") [u, .param b2],
+    .fvar ⟨b1⟩, .fvar ⟨b2⟩, .mvar ⟨b1⟩, .mvar ⟨b2⟩,
+    .sort (.param b1), .sort (.param b2), .sort (.mvar ⟨b1⟩), .sort (.mvar ⟨b2⟩),
+    .sort (.succ (.param b1)), .sort (.succ (.param b2)),
+    .sort (.max (.param b1) u), .sort (.max (.param b2) u),
+    .sort (.max u (.param b1)), .sort (.max u (.param b2)),
+    .sort (.imax (.param b1) u), .sort (.imax (.param b2) u),
+    .app c la, .app c lb, .app la c, .app lb c,
+    .app (.app c la) z, .app (.app c lb) z, .app (.app c z) la, .app (.app c z) lb,
+    .app (.app la c) z, .app (.app lb c) z ]
+
 /-- The terms compared pair by pair, all made at run time from n. -/
 def pairTerms (n : Nat) : List Expr :=
   let z := Expr.bvar n
@@ -470,7 +508,7 @@ def pairTerms (n : Nat) : List Expr :=
     .const (.mkStr (rn n "Nat") "add") [], .const (.mkNum (.mkStr (rn n "Nat") "add") n) [],
     .const (.mkStr (.mkNum .anonymous (3 + n)) "x") [], .const (.mkNum (.mkNum .anonymous (3 + n)) 4) [],
     .fvar ⟨rn n "x"⟩, .mvar ⟨rn n "x"⟩, .fvar ⟨rnum n "x" 2⟩, .bvar (n + 1),
-    .app (.app c z) z, .app (.app c z) c, .app z (.app c z) ]
+    .app (.app c z) z, .app (.app c z) c, .app z (.app c z) ] ++ collidingTerms n
 
 /-- `pairTerms` again, as a list of other objects. -/
 @[noinline] def pairTermsB (n : Nat) : List Expr := pairTerms n
@@ -520,7 +558,7 @@ unsafe def probeLines (n : Nat) : Array String := Id.run do
   out := out.push s!"ph {hb}"
   let bs := pairTermsB n
   let bit (b : Bool) : String := if b then "1" else "0"
-  for a in pairTerms n, i in [0:100] do
+  for a in pairTerms n, i in [0:200] do
     let row := bs.map fun b => bit (a.eqv b) ++ bit (a.equal b) ++ bit (a.lt b) ++ bit (a.quickLt b)
     out := out.push s!"pp {i} {String.join row}"
   return out
