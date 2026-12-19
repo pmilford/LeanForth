@@ -115,3 +115,21 @@ old = '''  dec swap profiler? if unsupported then nip 0 box swap apply-1 ;'''
 new = '''  dec nip nip 0 box swap apply-1 ;'''
 test = "GFORTH=$GFORTH python3 tests/il/run-fixtures.py"
 reason = "P3a: profileit with the profiler on runs without Lean's report of the time instead of stopping"
+
+[[fault]]
+id = "p3a-profileit-opts-taken"
+file = "src/bridge/profile.fs"
+old = ''': profiler? ( opts -- flag ) dup inc get-profiler ;'''
+new = ''': profiler? ( opts -- flag ) get-profiler ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/bridge-calls.fs"
+reason = "review tr-p3a L3: profileit lets its borrowed options go (the export owns its argument): a caller's Options freed"
+quick = true
+
+[[fault]]
+id = "p3a-error-text-error-taken"
+file = "src/il/load.fs"
+old = ''': error-text ( r xt -- ) swap 0 [rt] ctor-get dup [rt] inc swap execute'''
+new = ''': error-text ( r xt -- ) swap 0 [rt] ctor-get swap execute'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/bridge-calls.fs"
+reason = "review tr-p3a L3: printing an IO error lets go of the error the result still holds"
+quick = true

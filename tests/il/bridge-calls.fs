@@ -34,6 +34,11 @@ T{ category overrides fn 0 box profileit -> 41 box }T
 T{ category overrides fn 0 box ' profileit rs-checked -> 41 box }T
 \ category and options borrowed: their counts as before.
 T{ category dup overrides fn 0 box profileit drop rc@ -> 1 }T
+\ review tr-p3a L3: a fresh Options of count 1 (Options.empty is persistent, so its count
+\ never shows): constructor 0, the empty tree, hasTrace false; still 1 after profileit.
+: fresh-opts ( -- o ) 0 1 1 alloc-ctor dup 0 1 box ctor-set dup 8 0 ctor-set-uint8 ;
+: opts-after ( -- rc ) category fresh-opts tuck fn 0 box profileit drop rc@ ;
+T{ opts-after -> 1 }T
 \ with the profiler on (the fixture's profiledOn): an internal panic, no value.
 T{ 4 box s" profiledOn" il-find ' execute catch nip nip -> rt-internal-panic }T
 T{ 4 box s" profiled" il-find execute -> 5 box }T
@@ -42,6 +47,8 @@ T{ 4 box s" profiled" il-find execute -> 5 box }T
 lf-il-private order+
 : boom ( -- r ) s" boom" mk-string mk-io-user-error io-result-mk-error ;
 T{ boom dup ' show-error rs-checked rc@ -> 1 }T
+\ review tr-p3a L3: the error r holds still counted once after IO.Error.toString took it.
+T{ boom dup ' show-error rs-checked 0 ctor-get rc@ -> 1 }T
 T{ boom ' io-value catch nip -> decl-failed-throw }T
 \ What they printed on standard error, as Lean's runtime prints it.
 err-fid close-file throw
