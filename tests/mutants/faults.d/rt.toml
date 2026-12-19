@@ -406,3 +406,37 @@ old = '''rt-heap heap-arena heap-field arena'''
 new = '''create arena /big-arena allot'''
 test = "$GFORTH tests/rt/heap.fs"
 reason = "the big-number arena is one module cell again, outside the context: a second context's arena has no memory"
+
+# The shared words of the review's H1 (duplicates removed).
+[[fault]]
+id = "rt-boxed-below-at-size"
+file = "src/rt/array.fs"
+old = '''  over scalar? if over unbox u> else drop false then ;'''
+new = '''  over scalar? if over unbox 1- u> else drop false then ;'''
+test = "$GFORTH tests/rt/lean-values.fs"
+reason = "an index equal to the size counts as inside: Array.get! reads past the last element"
+
+[[fault]]
+id = "rt-ensure-exclusive-never-copies"
+file = "src/rt/object.fs"
+old = ''': ensure-exclusive ( o copy-xt -- r ) over is-exclusive if drop exit then execute ;'''
+new = ''': ensure-exclusive ( o copy-xt -- r ) drop ;'''
+test = "$GFORTH tests/rt/string.fs"
+reason = "a shared String or ByteArray is changed in place: its other owners see the change"
+quick = true
+
+[[fault]]
+id = "rt-arena-kind-result"
+file = "src/rt/nat.fs"
+old = '''  2>r nip nip nip cell+ @ 2r> rot execute ;'''
+new = '''  2>r nip nip nip @ 2r> rot execute ;'''
+test = "$GFORTH tests/rt/nat.fs"
+reason = "the big paths' result is read by the operand converter: every big result is wrong"
+
+[[fault]]
+id = "lib-cell-exchange-one-way"
+file = "src/lib/bounds.fs"
+old = ''': cell-exchange ( addr1 addr2 -- ) 2dup @ swap @ rot ! swap ! ;'''
+new = ''': cell-exchange ( addr1 addr2 -- ) 2dup @ swap @ rot ! 2drop ;'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "cell-exchange copies one cell over the other: Array.swap and big-gcd's Euclid step lose a value"

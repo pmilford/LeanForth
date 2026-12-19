@@ -54,6 +54,7 @@ require ./words.fs
 require ./heap.fs
 require ../lib/slab.fs
 require ../lib/outcome.fs
+require ../lib/bounds.fs
 
 1 cells 8 <> [if] .( src/rt needs 64-bit cells) cr abort [then]
 
@@ -91,7 +92,6 @@ macro: obj-tag ( x -- tag ) dup 1 and if 1 rshift else @ 56 rshift then ;macro
 : ck-live ( o -- o )
   dup ptr-tag tag-reserved = rt-dead-object and throw
   dup rc@ 1 31 lshift u< 0= rt-bad-count and throw ;
-: ck-value ( x -- x ) dup scalar? 0= if ck-live then ;
 : ck-size ( bytes -- bytes ) dup 0= rt-bad-size and throw ;
 
 \ ---- Object layouts (lean.h 190-330); every kind starts with its header cell
@@ -198,7 +198,9 @@ create kind-sizes ( tag-promise .. tag-reserved )
   ' page-size , ' closure-byte-size , ' array-byte-size , ' page-size ,
   ' sarray-byte-size , ' string-byte-size , ' mpz-byte-size , ' page-size ,
   ' page-size , ' page-size , ' page-size , ' page-size ,
-: kind-byte-size ( o -- n ) dup ptr-tag tag-promise - cells kind-sizes + @ execute ;
+\ The word of a kind table (one per tag from tag-promise) run on o.
+: by-kind ( o table -- i*x ) over ptr-tag tag-promise - cells + @ execute ;
+: kind-byte-size ( o -- n ) kind-sizes by-kind ;
 : object-byte-size ( o -- n ) dup cs-sz ?dup if nip else kind-byte-size then ;
 \ lean_free_object: give back an object's memory, its children untouched.
 : free-object ( o -- )
@@ -216,8 +218,8 @@ lf-rt-private set-current
   dup rc@ dup 1 > if drop -1 swap +! exit then
   if tuck link! else drop then ;
 : dec-child? ( todo x -- todo' ) ?dup if dec-child then ;
-: dec-fields ( todo addr n -- todo' ) cells bounds ?do i @ dec-child cell +loop ;
-: dec-fields? ( todo addr n -- todo' ) cells bounds ?do i @ dec-child? cell +loop ;
+: dec-fields ( todo addr n -- todo' ) ['] dec-child cells-each ;
+: dec-fields? ( todo addr n -- todo' ) ['] dec-child? cells-each ;
 \ The pointer fields of an object other than a constructor; thunk and ref fields may be 0.
 : no-fields ( o -- addr 0 ) 0 ;
 : closure-fields ( o -- addr n ) dup closure-arg-cptr swap closure-num-fixed ;
@@ -228,7 +230,7 @@ create kind-fields ( tag-promise .. tag-reserved )
   ' no-fields , ' closure-fields , ' array-fields , ' no-fields ,
   ' no-fields , ' no-fields , ' no-fields , ' thunk-fields ,
   ' value-field , ' value-field , ' no-fields , ' no-fields ,
-: other-fields ( o -- addr n ) dup ptr-tag tag-promise - cells kind-fields + @ execute ;
+: other-fields ( o -- addr n ) kind-fields by-kind ;
 : ctor-fields ( o -- addr n ) dup ctor-obj-cptr swap ctor-num-objs ;
 \ lean_del_core: the children's counts down, then the object's memory back.
 : del-ctor ( todo o -- todo' ) dup >r ctor-fields dec-fields r> free-small ;
@@ -251,7 +253,7 @@ lf-rt set-current
 macro: inc ( x -- ) dup 1 and if drop else inc-ref then ;macro
 lf-rt-private set-current
 \ Count up each of n objects (a closure's fixed arguments, an array's elements).
-: inc-cells ( addr n -- ) cells bounds ?do i @ inc cell +loop ;
+: inc-cells ( addr n -- ) ['] inc cells-each ;
 lf-rt set-current
 macro: inc-n ( x n -- ) over 1 and if 2drop else inc-ref-n then ;macro
 macro: dec ( x -- ) dup 1 and if drop else dec-ref then ;macro
@@ -259,8 +261,11 @@ macro: dec ( x -- ) dup 1 and if drop else dec-ref then ;macro
 macro: is-exclusive ( o -- u8 ) @ rc-mask and 1 = 1 and ;macro
 macro: is-shared ( o -- u8 ) @ rc-mask and 1 <> 1 and ;macro
 : is-persistent ( o -- flag ) rc@ 0= ;
-
 lf-rt-private set-current
+\ An object made exclusive (lean_ensure_exclusive_*): o itself when it is, else the copy
+\ copy-xt ( o -- r ) makes of it.
+: ensure-exclusive ( o copy-xt -- r ) over is-exclusive if drop exit then execute ;
+
 \ ---- Persistent objects (object.cpp 567-640), on a stack of cells that grows as needed
 \ (marking, heap.fs): empty in each context, its block freed with it.
 : marking-init ( -- ) 1 cells dup slab-limit-max marking slab-init drop ;
@@ -268,7 +273,8 @@ lf-rt-private set-current
 : marking-free ( -- ) marking slab-free ;
 ' marking-free context-teardown
 : mark-push ( x -- ) marking slab-push ok? 0= abort" mark-persistent: no room" ;
-: push-fields ( addr n -- ) cells bounds ?do i @ ?dup if mark-push then cell +loop ;
+: mark-push? ( x|0 -- ) ?dup if mark-push then ;
+: push-fields ( addr n -- ) ['] mark-push? cells-each ;
 : persist ( o -- ) dup @ rc-mask invert and swap ! ;
 : mark-one ( x -- )
   dup scalar? if drop exit then dup rc@ 0= if drop exit then

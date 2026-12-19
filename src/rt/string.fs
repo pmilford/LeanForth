@@ -84,8 +84,10 @@ lf-rt set-current
 : copy-string ( s cap -- r )
   over string-size swap 2 pick string-len alloc-string
   over string-cptr over string-cptr 3 pick string-size move swap dec ;
-: string-ensure-exclusive ( s -- r )
-  dup is-exclusive if exit then dup string-capacity copy-string ;
+lf-rt-private set-current
+: copy-same-string ( s -- r ) dup string-capacity copy-string ;
+lf-rt set-current
+: string-ensure-exclusive ( s -- r ) ['] copy-same-string ensure-exclusive ;
 lf-rt-private set-current
 \ Room for extra more bytes: an exclusive s grown to capacity + size + extra when full
 \ (string_ensure_capacity), a shared one copied to twice size + extra (mk_capacity).

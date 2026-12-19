@@ -84,11 +84,16 @@ lf-rt-private set-current
   dup big>u if dup max-small u> if drop 1 swap mpz-from else nip box then
   else 1 swap mpz-from then ;
 : nat-result ( big outcome -- x ) ok! >nat ;
-\ Run op ( a b arena -- c outcome ) of bignum.fs on the Nats x and y, once.
-: nat-try ( x y op -- x y op c outcome ) >r 2dup >bigs arena r@ execute r> -rot ;
-\ ... as often as the arena is full.
-: big-binary ( x y op -- z )
-  begin arena-reset nat-try full? while 2drop repeat 2>r 2drop drop 2r> nat-result ;
+\ The big paths' one loop. A kind is two words: its operands' converter ( x y -- a b ) and
+\ its result's ( c outcome -- z ). Run op ( a b arena -- c outcome ) of bignum.fs or
+\ bigint.fs on x and y once, then as often as the arena is full, each time grown.
+: arena-try ( x y op kind -- x y op kind c outcome )
+  2over 2over @ swap >r execute arena r> execute ;
+: arena-binary ( x y op kind -- z )
+  begin arena-reset arena-try full? while 2drop repeat
+  2>r nip nip nip cell+ @ 2r> rot execute ;
+create nat-kind ' >bigs , ' nat-result ,
+: big-binary ( x y op -- z ) nat-kind arena-binary ;
 \ The product of two scalars when it is one too.
 : small-mul ( x y -- x y z true | x y false )
   2dup unbox2 u*? over max-small u> 0= and if box true else drop false then ;
@@ -186,9 +191,8 @@ lf-rt-private set-current
   dup bigint>n if dup small-int? if nip int-box exit then drop then
   dup bigint-sign swap bigint-magnitude mpz-from ;
 : int-result ( i outcome -- x ) ok! >int ;
-: int-try ( x y op -- x y op c outcome ) >r 2dup >bigints arena r@ execute r> -rot ;
-: int-binary ( x y op -- z )
-  begin arena-reset int-try full? while 2drop repeat 2>r 2drop drop 2r> int-result ;
+create int-kind ' >bigints , ' int-result ,
+: int-binary ( x y op -- z ) int-kind arena-binary ;
 : int-unbox2 ( x y -- a b ) int-unbox swap int-unbox swap ;
 : trunc ( a b -- rem quot ) >r s>d r> sm/rem ;
 \ Euclidean quotient and remainder from the truncated ones (lean_int_ediv, lean_int_emod).

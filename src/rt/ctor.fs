@@ -76,8 +76,9 @@ macro: ctor-set-uint64 ( o offset u -- ) -rot ?ck 8 ?ck ck-scalar /ctor + + ! ;m
 : unbox-uint32 ( x -- u ) unbox ;
 : box-uint64 ( u -- o ) 0 0 8 alloc-ctor tuck 0 rot ctor-set-uint64 ;
 : unbox-uint64 ( o -- u ) 0 ctor-get-uint64 ;
-: box-usize ( u -- o ) 0 0 8 alloc-ctor tuck 0 rot ctor-set-usize ;
-: unbox-usize ( o -- u ) 0 ctor-get-usize ;
+\ A USize's box is a UInt64's (its usize field 0 is the scalar area's first cell).
+: box-usize ( u -- o ) box-uint64 ;
+: unbox-usize ( o -- u ) unbox-uint64 ;
 : box-float ( bits -- o ) box-uint64 ;
 : unbox-float ( o -- bits ) unbox-uint64 ;
 : box-float32 ( bits -- o ) 0 0 4 alloc-ctor tuck 0 rot ctor-set-uint32 ;

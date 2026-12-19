@@ -823,10 +823,9 @@ limb-bits 3 - constant lead-bits
 : cofactor-combine ( dst pair job -- )
   rot over euclid-u @ @ 1+ over ! -rot cofactor-terms
   2>r rot dup >r term! r> 2r> rot term-! ;
-\ Exchange the cells at two addresses; u, v, t, w := t, w, u, v.
-: exchange ( addr1 addr2 -- ) 2dup @ swap @ rot ! swap ! ;
+\ u, v, t, w := t, w, u, v.
 : swap-pairs ( job -- )
-  dup euclid-u over euclid-t exchange dup euclid-v swap euclid-w exchange ;
+  dup euclid-u over euclid-t cell-exchange dup euclid-v swap euclid-w cell-exchange ;
 : combine-into ( dst pair job -- )
   rot dup >r -rot cofactor-combine r> big-normalize drop ;
 \ u, v := a u + b v, c u + d v (made in t and w).

@@ -31,6 +31,7 @@ require ./object.fs
 require ./ctor.fs
 require ./nat.fs
 require ../lib/hash64.fs
+require ../lib/bounds.fs
 
 rt-open
 lf-rt set-current
@@ -58,7 +59,6 @@ macro: array-get-size ( a -- x ) array-m-size @ box ;macro
 : mk-empty-array-with-capacity ( x -- a ) unbox 0 swap alloc-array ;
 lf-rt-private set-current
 : slot ( a i -- addr ) cells swap array-cptr + ;
-: exchange ( addr1 addr2 -- ) 2dup @ swap @ rot ! swap ! ;
 : move-fields ( a r -- ) >r array-fields cells r> array-cptr swap move ;
 \ The elements into the new array r; a freed (exclusive: moved) or counted down (shared).
 : give-fields ( a r -- r )
@@ -66,26 +66,28 @@ lf-rt-private set-current
   over array-fields inc-cells swap dec ;
 : new-capacity ( a expand? -- size cap )
   over array-size rot array-capacity rot if 1+ 2* then ;
-: index? ( a i -- a i flag )
-  dup scalar? if 2dup unbox swap array-size u< else false then ;
+\ Whether i is a boxed Nat below size (an mpz index is past every array).
+: boxed-below? ( a i size -- a i flag )
+  over scalar? if over unbox u> else drop false then ;
+: in-array? ( a i -- a i flag ) over array-size boxed-below? ;
 lf-rt set-current
 \ lean_copy_expand_array (consumes a).
 : copy-expand-array ( a expand? -- r ) over swap new-capacity alloc-array give-fields ;
-: ensure-exclusive-array ( a -- r )
-  dup is-exclusive if exit then false copy-expand-array ;
 \ lean_copy_array (Array copy): a fresh array of the same size and capacity.
 : copy-array ( a -- r ) false copy-expand-array ;
+: ensure-exclusive-array ( a -- r ) ['] copy-array ensure-exclusive ;
 \ Reads: borrowed (get-core) and counted up (uget, fget, get).
 macro: array-get-core ( a i -- x ) cells swap array-cptr + @ ;macro
 macro: array-uget ( a i -- x ) cells swap array-cptr + @ dup inc ;macro
 macro: array-fget ( a i -- x ) unbox cells swap array-cptr + @ dup inc ;macro
 : array-get ( def a i -- x )
-  index? if array-fget nip exit then 2drop dup inc index-panic ;
+  in-array? if array-fget nip exit then 2drop dup inc index-panic ;
 \ Writes (consume a and v): in place when a is exclusive, the old element counted down.
 : array-uset ( a i v -- r )
   >r swap ensure-exclusive-array tuck swap slot dup @ dec r> swap ! ;
 : array-fset ( a i v -- r ) swap unbox swap array-uset ;
-: array-set ( a i v -- r ) >r index? if r> array-fset exit then drop r> dec index-panic ;
+: array-set ( a i v -- r )
+  >r in-array? if r> array-fset exit then drop r> dec index-panic ;
 lf-rt-private set-current
 \ Room for one more: in place, or a copy as lean_array_push makes it.
 : shared-grow? ( a -- a flag ) dup array-capacity over array-size 2* 1+ u< ;
@@ -100,11 +102,11 @@ lf-rt set-current
   ensure-exclusive-array dup array-size if -1 over array-m-size +!
   dup dup array-size array-get-core dec then ;
 : array-uswap ( a i j -- r )
-  rot ensure-exclusive-array tuck swap slot >r tuck swap slot r> exchange ;
+  rot ensure-exclusive-array tuck swap slot >r tuck swap slot r> cell-exchange ;
 : array-fswap ( a i j -- r ) unbox swap unbox swap array-uswap ;
 \ Both indices boxed and in bounds, else a unchanged.
 : array-swap ( a i j -- r )
-  >r index? r> swap if swap >r index? r> swap if array-fswap exit then then 2drop ;
+  >r in-array? r> swap if swap >r in-array? r> swap if array-fswap exit then then 2drop ;
 \ lean_mk_array (consumes n and v): n copies of v.
 lf-rt-private set-current
 : fill ( v a n -- v a ) 0 ?do 2dup i slot ! loop ;
@@ -136,16 +138,15 @@ lf-rt-private set-current
 : byte-slot ( a i -- addr ) swap sarray-cptr + ;
 : float-slot ( a i -- addr ) cells swap sarray-cptr + ;
 : sarray-bytes ( a -- n ) dup sarray-m-size @ swap sarray-elem-size * ;
-: sarray-index? ( a i -- a i flag )
-  dup scalar? if 2dup unbox swap sarray-size u< else false then ;
+: in-sarray? ( a i -- a i flag ) over sarray-size boxed-below? ;
 : copy-bytes ( a r -- a r )
   over sarray-cptr over sarray-cptr 3 pick sarray-bytes move ;
 lf-rt set-current
 \ lean_copy_sarray (consumes a): its elements in a new one of capacity cap.
 : copy-sarray ( a cap -- r )
   over sarray-elem-size 2 pick sarray-size rot alloc-sarray copy-bytes swap dec ;
-: sarray-ensure-exclusive ( a -- r )
-  dup is-exclusive if exit then dup sarray-capacity copy-sarray ;
+: copy-byte-array ( a -- r ) dup sarray-capacity copy-sarray ;
+: sarray-ensure-exclusive ( a -- r ) ['] copy-byte-array ensure-exclusive ;
 \ lean_sarray_ensure_capacity: below min, a copy of capacity min (exact) or twice min.
 : sarray-ensure-capacity-exact ( a min exact? -- r )
   >r 2dup swap sarray-capacity u> if r> 0= negate 1+ * copy-sarray else r> 2drop then ;
@@ -157,9 +158,9 @@ lf-rt-private set-current
   dup sarray-size 1+ sarray-ensure-capacity sarray-ensure-exclusive
   dup sarray-size 1 2 pick sarray-m-size +! ;
 \ get! and set!: out of bounds, 0 and the array unchanged (no message, as Lean's).
-: ?sarray-get ( a i xt -- u ) >r sarray-index? if r> execute exit then r> drop 2drop 0 ;
+: ?sarray-get ( a i xt -- u ) >r in-sarray? if r> execute exit then r> drop 2drop 0 ;
 : ?sarray-set ( a i v xt -- r )
-  2>r sarray-index? if 2r> execute exit then drop 2r> 2drop ;
+  2>r in-sarray? if 2r> execute exit then drop 2r> 2drop ;
 \ Each index below n through xt ( a r i -- a r ), which writes r's element i from a's.
 : map-into ( a r n xt -- a r ) swap 0 ?do i swap dup >r execute r> loop drop ;
 : sarray-mk ( a elem-size xt -- r )
@@ -171,7 +172,6 @@ lf-rt set-current
 \ ---- ByteArray (lean_*byte_array*)
 : mk-empty-byte-array ( x -- a ) 1 0 rot unbox alloc-sarray ;
 : byte-array-size ( a -- x ) sarray-size box ;
-: copy-byte-array ( a -- r ) dup sarray-capacity copy-sarray ;
 macro: byte-array-uget ( a i -- u ) swap sarray-cptr + c@ ;macro
 : byte-array-fget ( a i -- u ) unbox byte-array-uget ;
 : byte-array-get ( a i -- u ) ['] byte-array-fget ?sarray-get ;

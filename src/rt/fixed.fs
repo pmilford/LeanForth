@@ -98,23 +98,23 @@ texts-end constant signed-ops
   64 s" int64" r@ execute 64 s" isize" r> execute ;
 : unsigned-family ( bits addr u -- ) false -rot family ;
 : signed-family ( bits addr u -- ) true -rot family ;
-\ Conversions between the widths of one sign: from each family (gen-a) to each other.
+\ Conversions between the widths of one sign: from each family of families-xt to each
+\ other, by one template (~ the family from, ^ the family to); load-time state.
 2variable from
-: to-unsigned ( bits addr u -- )
-  rot drop 2dup from 2@ compare if from 2@ 2swap gen-names s" ~-to-^ ( a -- b ) ^-wrap"
-  gen-macro else 2drop then ;
-: to-signed ( bits addr u -- )
-  rot drop 2dup from 2@ compare if from 2@ 2swap gen-names
-  s" ~-to-^ ( a -- b ) ~-sext ^-wrap" gen-macro else 2drop then ;
-: from-unsigned ( bits addr u -- ) from 2! drop ['] to-unsigned unsigned-families ;
-: from-signed ( bits addr u -- ) from 2! drop ['] to-signed signed-families ;
+2variable conversion
+: to-family ( bits addr u -- )
+  rot drop 2dup from 2@ compare 0= if 2drop exit then
+  from 2@ 2swap gen-names conversion 2@ gen-macro ;
+: from-family ( families-xt bits addr u -- families-xt )
+  from 2! drop ['] to-family over execute ;
+: conversions ( families-xt addr u -- ) conversion 2! ['] from-family over execute drop ;
 
 \ Generate every word, in lf-rt.
 lf-rt set-current
 ' unsigned-family unsigned-families
 ' signed-family signed-families
-' from-unsigned unsigned-families
-' from-signed signed-families
+' unsigned-families s" ~-to-^ ( a -- b ) ^-wrap" conversions
+' signed-families s" ~-to-^ ( a -- b ) ~-sext ^-wrap" conversions
 
 \ ---- Char (Init/Prelude.lean, Char.ofNat, Nat.isValidChar): a UInt32 scalar value.
 : char-is-valid ( u -- u8 ) dup $d800 u< swap $e000 $110000 within or 1 and ;

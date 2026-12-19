@@ -18,11 +18,12 @@
 \   each old bucket in order, its entries head first, put at the head of
 \   their new bucket (expand's reinsertAux);
 \ - fold visits the buckets in order, each bucket's entries head first.
-\ Hashes: lean-mix-hash ( h k -- h' ) mixHash; lean-int-hash ( i -- h ),
+\ Hashes: mixHash is lib/hash64.fs's mix-hash; lean-int-hash ( i -- h ),
 \ an integer of lib/bigint.fs: 2n for n >= 0, 2(-n-1)+1 for n < 0, mod
 \ 2^64; lean-list-hash ( l -- h ), a list of lib/intlist.fs: foldl mixHash
 \ from 7. All on 64-bit cells (lhm-64? false: a host whose cells are
-\ narrower cannot give Lean's hashes; by-omega refuses to run there).
+\ narrower cannot give Lean's hashes, and its mix-hash refuses: by-omega
+\ refuses to run there).
 \ Words (m a map; key and value cells; the map's hooks hash ( key -- h )
 \ and same ( key key' -- flag ), and its bignum arena, fixed when it is
 \ made):
@@ -55,11 +56,11 @@ require ../lib/outcome.fs
 
 \ ---- Lean's hashes, on 64-bit cells.
 cell 8 = constant lhm-64?
-$c6a4 16 lshift $a793 or 32 lshift $5bd1e995 or constant lhm-m   \ 0xc6a4a7935bd1e995
-: lean-mix-hash ( h k -- h' ) lhm-m * dup 47 rshift xor lhm-m xor xor lhm-m * ;
+lhm-64? [if] require ../lib/hash64.fs
+[else] : mix-hash ( h k -- h' ) true abort" mixHash needs 64-bit cells" ; [then]
 : lhm-low ( big -- u ) big-vector if @ else drop 0 then ;   \ UInt64.ofNat: the low limb
 : lean-int-hash ( i -- h ) dup bigint-magnitude lhm-low 2* swap bigint-sign 0< + ;
-: lhm-mix-int ( i h -- h' ) swap lean-int-hash lean-mix-hash ;
+: lhm-mix-int ( i h -- h' ) swap lean-int-hash mix-hash ;
 : lean-list-hash ( l -- h ) 7 swap ['] lhm-mix-int il-fold ;
 : lhm-index ( h n -- i ) swap dup 32 rshift xor dup 16 rshift xor swap 1- and ;
 

@@ -135,6 +135,10 @@ T{ two-cells cell-pair@ two-cells 2@ -> 5 7 7 5 }T
 T{ 1 some-cells pair-at cell-pair@ 0 some-cells pair-at cell-pair@ -> 9 -1 4 -1 }T
 T{ -1 0 two-cells ' cell-pair! rs-checked two-cells ' cell-pair@ rs-checked -> -1 0 }T
 T{ two-cells @ two-cells cell+ @ -> -1 0 }T
+\ cell-exchange (the runtime review H1): two cells exchanged; one cell with itself unchanged.
+T{ two-cells dup cell+ cell-exchange two-cells cell-pair@ -> 0 -1 }T
+T{ two-cells dup cell-exchange two-cells cell-pair@ -> 0 -1 }T
+T{ two-cells dup cell+ ' cell-exchange rs-checked two-cells cell-pair@ -> -1 0 }T
 \ cell-triple@, cell-triple! (cleanup-families-2): three adjacent cells in
 \ memory order, x1 at addr.
 create three-cells 0 , 0 , 0 , 0 ,

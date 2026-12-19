@@ -106,7 +106,7 @@ lf-rt-private set-current
   get-current lf-rt-inline set-current swap dup macro-body rot macro-name inline-text
   lf-rt-private order+ evaluate order- set-current ;
 lf-rt set-current
-: macro-arity ( entry -- ins outs ) dup macro-ins @ swap macro-outs @ ;
+: macro-arity ( entry -- ins outs ) macro-outs cell-pair@ swap ;
 \ Define NAME and its inline form from one text (header).
 : macro: ( "name" "comment" "body" -- )
   align here parse-name tuck name, stack-counts body, s"  ;" bytes, macro-record
