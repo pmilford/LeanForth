@@ -821,7 +821,9 @@ the Tasks fixture (`tests/il/fixtures/Tasks.lean`, a temporary counter on a scra
 `spawnThousand` 1,000 pushes, at most 1,000 queued (1 at 0-1, 7 at 2-8, 24 at 9-32, 224 at
 33-256, 744 above); `bindChainLong` 601 pushes, never more than 1; `spawnMany` 10, at most
 10. The initialisers of Init, Std and Lean queue nothing: they run before the manager
-starts, each task at once, as Lean's do.
+starts, each task at once, as Lean's do. `Lean.Elab.runFrontend` on the three seeds (a
+scratch probe, 2026-12-19) queued 2 tasks, at most 1 at a time, before it stopped at a
+runtime word not yet bound (`lean_stream_of_handle`).
 
 **Tests** (`tests/lib/fifo.fs`, in `make test-lib`): the interface and the header's
 example; a pop of an empty queue; order; the return stack checked; the limit with dead
