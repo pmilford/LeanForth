@@ -58,6 +58,7 @@ REQUIRED = ["bigint.fs", "bignum.fs", "bits.fs", "bounds.fs", "decimal.fs", "out
             "portability.fs", "module.fs", "ucell.fs"]
 PUBLIC = {"bigint-valid?", "bigint-sign", "bigint-magnitude", "bigint-compare", "bigint+",
           "bigint-", "bigint*", "bigint-negate", "bigint-ediv", "bigint-emod", "bigint-bmod",
+          "bigint-tdiv", "bigint-tmod",
           "bigint-gcd", "bigint-pow", "bigint-natabs", "bigint-tonat", "nat>bigint",
           "n>bigint", "bigint>n", "decimal>bigint", "bigint>decimal"}
 DEFINERS = {":", "constant", "create", "begin-structure", "field:", "+field", "variable",

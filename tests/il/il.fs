@@ -360,10 +360,11 @@ T{ s" tests/il/fixtures/run.seed" ar2 sr seed-open drop sr seed-record nip
    sr seed-rest s" Init.Prelude 0" compare sr seed-line# sr seed-close
    -> outcome-ok 0 2 }T
 
-\ A declaration record kept (its arena stays), for the sealed emitter's test at the end.
+\ A declaration record kept (its arena stays), for the sealed emitter's test at the end:
+\ of a seed this file never loads, so that only the seal can refuse it.
 create sr3 /seed allot
 : f-decl ( -- decl ) begin sr3 seed-record drop [char] F = until sr3 seed-decl @ ;
-s" tests/il/fixtures/run.seed" ar2 sr3 seed-open drop f-decl constant a-decl
+s" tests/il/fixtures/init-fail.seed" ar2 sr3 seed-open drop f-decl constant a-decl
 \ ---- load.fs: the fixture seed, its functions called as Forth words
 T{ s" tests/il/fixtures/run.seed" loaded -> outcome-ok }T
 T{ 21 box lean' double execute -> 42 box }T
