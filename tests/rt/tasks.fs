@@ -180,6 +180,12 @@ T{ count-again promised-task to tb ' wait-promise c1 0 box task-spawn to ta
    ta io-get-task-state ta io-get-task-state 4 box tb task-resolve ta task-get-own tb dec
    -> 0 0 5 box }T
 
+\ IO.getTID in a task: one id for every task, not main's (review tr-p3c L1; Lean's pool
+\ worker is another thread than main).
+: tid-of ( w -- v ) drop io-get-tid box ;
+T{ ' tid-of c1 0 box task-spawn task-get-own unbox io-get-tid - -> 1 }T
+T{ ' tid-of c1 0 box task-spawn task-get-own ' tid-of c1 0 box task-spawn task-get-own = -> true }T
+
 \ ---- IO.cancel and IO.checkCanceled: the running task's flag, inherited by its dependents.
 : canceled-of ( w -- v ) drop io-check-canceled box ;
 : canceled-io ( v w -- v' ) 2drop io-check-canceled box ;

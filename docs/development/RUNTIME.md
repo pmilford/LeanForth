@@ -206,9 +206,10 @@ compiled callers.
   file and time 0; the monotonic clocks are the wall clock (Gforth's `ntime`); `getenv`'s
   empty value reads as unset; `get-stdout` and the other streams need Lean's
   `IO.FS.Stream.ofHandle` (`stream-of-handle`, a hook that the seed's export sets). `IO.getTID`
-  (`io-get-tid`) is the process id for every task, the one thread's id on Linux (Lean's is the
-  calling thread's, an OS number: under `lean --run` not the process's either; the elaborator
-  keeps it only for its trace). Processes, directories, symbolic links and the network give
+  (`io-get-tid`) is the process id in `main`, as Linux gives the main thread, and the
+  process id plus 1 in every task: one id for all tasks and not main's, as a Lean with one
+  pool worker gives (Lean's is the calling thread's, an OS number; under `lean --run` main
+  is not the process's thread either; the elaborator keeps it only for its trace). Processes, directories, symbolic links and the network give
   `unsupportedOperation`.
 - `ShareCommon.shareCommon'` (`sharecommon-quick`) gives its argument itself, as its Lean
   definition (`a := a`) says; Lean's C++ also makes equal sub-objects one object, which
