@@ -233,7 +233,7 @@ reason = "instantiateMVars: an assigned mvar's application not beta-reduced with
 [[fault]]
 id = "bridge-mvars-level-write"
 file = "src/bridge/mvars.fs"
-old = '''  l 0 ctor-get m a  a m lvisit  ['] lassign! written ;'''
+old = '''  l level-id m a  a m lvisit  ['] lassign! written ;'''
 new = '''  a ;'''
 test = "$GFORTH tests/bridge/mvars.fs"
 reason = "instantiate_lmvars_all_fn: an assigned level mvar's value not instantiated in turn"

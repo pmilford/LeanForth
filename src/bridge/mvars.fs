@@ -96,9 +96,9 @@ defer lvisit ( l m -- r )
 ' lsucc 1 lnodes xt-table!   ' lmax 2 lnodes xt-table!   ' lmax 3 lnodes xt-table!
 : lnode ( l m -- r ) over level-kind lnodes xt-table@ execute ;
 : lmvar ( l m -- r ) {: l m :}
-  l 0 ctor-get m lassign@ option-val 0= if l dup inc exit then
+  l level-id m lassign@ option-val 0= if l dup inc exit then
   dup level-has-mvar? 0= if exit then  {: a :}
-  l 0 ctor-get m a  a m lvisit  ['] lassign! written ;
+  l level-id m a  a m lvisit  ['] lassign! written ;
 : (lvisit) ( l m -- r )
   over level-has-mvar? 0= if drop dup inc exit then
   over level-kind 5 = if lmvar exit then  over shared? 0= if lnode exit then
