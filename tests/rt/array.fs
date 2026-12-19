@@ -25,6 +25,11 @@ T{ 4 2 alloc-array 0 over array-m-size ! dup 5 box array-push = -> true }T
 T{ leaf dup 1 arr dup inc dup 7 box array-push tuck = 0= swap array-size rot rc@ -> true 2 2 }T
 T{ 9 box 8 box 2 arr dup inc dup 0 5 box array-uset 0 array-get-core swap 0 array-get-core
    -> 5 box 8 box }T
+\ A shared array is copied to (cap + 1) * 2 when cap < 2 * size + 1 (review H4, F2): empty
+\ (cap 0 = 2 * size), and at cap = 2 * size for a non-empty one; the original unchanged.
+: push-shared ( a -- a cap size ) dup inc dup 1 box array-push dup array-capacity swap array-size ;
+T{ mk-empty-array push-shared rot dup array-size swap array-capacity -> 2 1 0 0 }T
+T{ mk-empty-array 1 box array-push push-shared rot dup array-size swap array-capacity -> 6 2 1 2 }T
 \ The copy of an exclusive full array moves the elements (no count changes).
 T{ leaf dup 1 arr 1 box array-push drop rc@ -> 1 }T
 \ ---- Reads: get-core borrows, uget and fget count up, get checks the bounds.

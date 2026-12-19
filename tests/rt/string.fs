@@ -41,6 +41,9 @@ T{ 1000 appends dup string-len over string-size rot dup 1998 box string-utf8-get
 \ A persistent literal is copied by push, never changed or freed.
 T{ s" lit" persistent-string dup rc@ swap dup $21 string-push s" lit!" text= swap s" lit" text=
    -> 0 true true }T
+\ A literal held by a freed constructor is left alone (review H4, F1).
+s" lit" persistent-string constant held-lit
+T{ 0 1 0 alloc-ctor dup 0 held-lit ctor-set dec held-lit rc@ held-lit ptr-tag -> 0 249 }T
 
 \ ---- Positions: get, next, prev, at-end, valid-pos at every edge.
 : gets ( s -- c0 c1 c2 c3 c10 ) >r r@ 0 box string-utf8-get r@ 1 box string-utf8-get

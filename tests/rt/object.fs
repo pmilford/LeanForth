@@ -81,6 +81,11 @@ T{ tag-ref 0 /ref alloc-small 0 over ref-m-value ! dec -> }T
 T{ rs-case9 -> 0 }T
 T{ shared-leaf array-of dup mark-persistent array-cptr @ rc@ -> 0 }T
 T{ 5 box mark-persistent -> }T
+\ A persistent child of a freed parent stays as it was: count 0, its tag (review H4, F1: put
+\ on the worklist, it would be freed and its header overwritten by the free list's link).
+: persistent-leaf ( -- o ) 7 0 ctor dup mark-persistent ;
+T{ persistent-leaf dup 0 1 ctor tuck 0 fld ! dec dup rc@ swap ptr-tag -> 0 7 }T
+T{ persistent-leaf dup 0 1 ctor tuck 0 fld ! dup inc dup dec dec dup rc@ swap ptr-tag -> 0 7 }T
 \ The worklist link keeps the tag and the fld count (lean.h's m_other, m_tag).
 T{ 7 3 4 cells alloc-small 12345 over link! dup link@ over ptr-tag rot ptr-other -> 12345 7 3 }T
 \ Malformed sizes: ALLOCATE refuses a size no host has, by THROW, and nothing is counted.

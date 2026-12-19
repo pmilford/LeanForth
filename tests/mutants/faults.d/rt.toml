@@ -320,3 +320,55 @@ old = ''': rt-close ( previous -- ) module-close order- ;'''
 new = ''': rt-close ( previous -- ) module-close ;'''
 test = "$GFORTH tests/rt/order.fs"
 reason = "every runtime file leaves lf-rt in the search order: its floor, fabs and append hide Forth's and the library's"
+
+# The Forth review of 2026-12-19 (tr-p1 review, H4): its six planted faults, F1 and F2 not
+# caught then.
+[[fault]]
+id = "rt-persistent-child-freed"
+file = "src/rt/object.fs"
+old = '''  if tuck link! else drop then ;'''
+new = '''  drop tuck link! ;'''
+test = "$GFORTH tests/rt/object.fs"
+reason = "a persistent child (count 0) of a dying object joins the worklist: a literal is freed and its header overwritten"
+quick = true
+
+[[fault]]
+id = "rt-shared-push-at-twice-size"
+file = "src/rt/array.fs"
+old = '''array-size 2* 1+ u< ;'''
+new = '''array-size 2* u< ;'''
+test = "$GFORTH tests/rt/array.fs"
+reason = "a shared array with capacity 2 * size is copied without growing: a push to an empty one writes past the object"
+quick = true
+
+[[fault]]
+id = "rt-prev-past-end"
+file = "src/rt/string.fs"
+old = '''text-size u> if nip 1- box exit then'''
+new = '''text-size u> if nip box exit then'''
+test = "$GFORTH tests/rt/string.fs"
+reason = "String.prev of a position past the end gives the position itself, not one before it"
+
+[[fault]]
+id = "rt-apply-scalar-leaks"
+file = "src/rt/closure.fs"
+old = '''  dup scalar? if swap dec exit then'''
+new = '''  dup scalar? if nip exit then'''
+test = "$GFORTH tests/rt/closure.fs"
+reason = "apply-1 of an erased function (a scalar) keeps its argument's count: the argument leaks"
+
+[[fault]]
+id = "rt-int-low-bits-unsigned"
+file = "src/rt/fixed.fs"
+old = '''  dup mpz-count cell+ @ swap mpz-sign @ 0< if negate then ;'''
+new = '''  dup mpz-count cell+ @ nip ;'''
+test = "$GFORTH tests/rt/fixed.fs"
+reason = "a negative big Int's low bits lose their sign: Int64.ofInt of -(2^64)-3 is wrong"
+
+[[fault]]
+id = "rt-set-ascii-any-char"
+file = "src/rt/string.fs"
+old = '''dup 128 u< 3 pick 128 u< and'''
+new = '''dup 128 u< 3 pick 1114112 u< and'''
+test = "$GFORTH tests/rt/string.fs"
+reason = "String.set of an ASCII byte to a non-ASCII character takes the one-byte path: the string is no longer UTF-8"
