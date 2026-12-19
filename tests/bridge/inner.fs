@@ -66,7 +66,8 @@ T{ sc scope-push sc scope-push sc scope-push 33 box 7 0 store drop
 T{ sc scope-free -> }T
 
 \ ---- replace.fs: a walk without a cache, a step of no kind
-T{ 0 c-A ' noop closure-walk 2dup cached? >r nip walk-free r> -> false }T
+: no-cache? ( -- flag ) 0 c-A ['] noop closure-walk 2dup cached? >r nip walk-free r> ;
+T{ no-cache? -> false }T
 : closure ( xt -- c ) 1 0 alloc-closure ;
 : bad-step ( e -- r ) dec 3 box ;
 T{ ' bad-step closure c-A ' find-ext-expr catch nip nip -> rt-internal-panic }T
@@ -90,7 +91,8 @@ T{ ' pv-run catch -> rt-internal-panic }T                  \ a pending mvar noth
 T{ s" nope" nm new-m assignment2 -> false }T               \ no assignment
 T{ s" nope" nm new-m resolvable-pending? -> false }T
 \ A node of a value in the scope of a substitution: its assignment visited, not normalised.
-T{ 1 new-m dup >r mv-live ! s" e1" nm r> assignment2 nip -> true }T
+: inside? ( -- flag ) 1 new-m dup >r mv-live ! s" e1" nm r> assignment2 nip ;
+T{ inside? -> true }T
 \ A lift under a binder of a node nothing else holds: not cached, lifted by one.
 : lift-1 ( e -- r ) 1 32 lshift 1 or new-m lift ;
 T{ 5 bv c-A app lift-1 6 bv c-A app ex= -> true }T
