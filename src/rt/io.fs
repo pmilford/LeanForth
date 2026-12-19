@@ -189,7 +189,7 @@ create open-modes ' open-read , ' open-write , ' open-new , ' open-rw , ' open-a
 create line-byte 1 cells allot
 \ Up to n bytes of fid in a new ByteArray, as an IO result.
 : read-bytes ( fid n -- r )
-  1 0 rot alloc-sarray tuck dup sarray-cptr swap byte-array-capacity rot read-file
+  1 0 rot alloc-sarray tuck dup sarray-cptr swap sarray-capacity rot read-file
   ?dup if nip swap dec 0 io-error exit then over sarray-m-size ! io-result-mk-ok ;
 \ The next byte of fid; a read error ends the line, as the end of the file does.
 : next-byte ( fid -- c true | false )

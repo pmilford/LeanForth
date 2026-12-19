@@ -104,7 +104,7 @@ T{ s" zab" str 1 3 slice s" abc" str 0 3 slice 2dup slice-dec-lt -rot swap slice
 T{ mixed string-data dup 0 ctor-get unbox over 1 ctor-get 1 ctor-get 1 ctor-get 0 ctor-get
    unbox rot string-mk s" aé∀𝔸" text= -> $61 $1d538 true }T
 T{ s" " str string-data 0 box string-mk s" " text= -> 0 box true }T
-T{ mixed string-to-utf8 dup byte-array-size over 1 byte-array-uget 2 pick string-validate-utf8
+T{ mixed string-to-utf8 dup sarray-size over 1 byte-array-uget 2 pick string-validate-utf8
    3 roll string-from-utf8-unchecked s" aé∀𝔸" text= -> 10 $c3 1 true }T
 T{ 0 box mk-empty-byte-array $ff byte-array-push $41 byte-array-push dup string-validate-utf8
    swap decode-lossy-utf8 s\" \xef\xbf\xbdA" text= -> 0 true }T

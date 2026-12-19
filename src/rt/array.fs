@@ -1,5 +1,5 @@
-\ Lean's Array and ByteArray (lean.h of Lean 4.35.0, lines 1030-1330;
-\ src/runtime/object.cpp 505-520, 2614-2818): group 6 of the runtime
+\ Lean's Array, ByteArray and FloatArray (lean.h of Lean 4.35.0, lines 1030-1400;
+\ src/runtime/object.cpp 500-510, 2600-2760): group 6 of the runtime
 \ (docs/development/RUNTIME.md). Untrusted.
 \
 \ An array object (tag 246) is its header, size, capacity and capacity cells of elements;
@@ -14,19 +14,30 @@
 \ plain ones a boxed Nat with Lean's bounds rule: out of bounds, array-get gives its
 \ default and array-set its array unchanged, after Lean's message "Error: index out of
 \ bounds" on stderr (lean_panic_fn; execution goes on, as Lean's does by default);
-\ array-swap with an index out of bounds gives the array unchanged. Not here yet: Lean's
-\ linear marks (lean_array_mark_linear), array-to-list and list-to-array, FloatArray,
-\ ByteArray's copySlice, hash and toList.
+\ array-swap with an index out of bounds gives the array unchanged. ByteArray and
+\ FloatArray (tag 248, element size 1 and 8) keep their elements unboxed, a FloatArray's
+\ as Float bit patterns; their get! and set! out of bounds give 0 and the array unchanged
+\ without a message, as lean.h's do. The reads and sizes are inline forms (words.fs). Not
+\ here: Lean's linear marks (lean_array_mark_linear, lean_sarray_mark_linear); ByteArray's
+\ toList and the like are Lean code, translated in part P2.
 \
-\ State: none. Requires object.fs. Example: three pushes in place, then a shared copy.
+\ State: the panic switch. Requires object.fs, ctor.fs, nat.fs and hash64.fs. Example:
+\ three pushes in place, then a shared copy.
 \   mk-empty-array 1 box array-push 2 box array-push 3 box array-push
 \   dup inc dup 0 9 box array-uset  array-size swap array-size . .   \ prints: 3 3
 
 base @ decimal
 require ./object.fs
+require ./ctor.fs
+require ./nat.fs
+require ../lib/hash64.fs
 
 lf-rt-private module-open
 lf-rt set-current
+\ lean_nat_to_size_t: a Nat below 2^64 as a cell; a larger one is out of memory.
+: nat-to-size-t ( x -- u )
+  dup scalar? if unbox exit then
+  dup mpz-count @ 1 > if s" out of memory" internal-panic then nat-low-bits ;
 \ Whether panics print their message (lean_set_panic_messages; on at start, as Lean's).
 variable panic-messages  true panic-messages !
 lf-rt-private set-current
@@ -40,10 +51,10 @@ lf-rt set-current
 : alloc-array ( size capacity -- a )
   dup cells /array + tag-array 0 rot alloc-object tuck array-m-capacity !
   tuck array-m-size ! ;
-: array-size ( a -- n ) array-m-size @ ;
+macro: array-size ( a -- n ) array-m-size @ ;macro
 : array-capacity ( a -- n ) array-m-capacity @ ;
 \ lean_array_get_size: the size as a Nat.
-: array-get-size ( a -- x ) array-size box ;
+macro: array-get-size ( a -- x ) array-m-size @ box ;macro
 : mk-empty-array ( -- a ) 0 0 alloc-array ;
 : mk-empty-array-with-capacity ( x -- a ) unbox 0 swap alloc-array ;
 lf-rt-private set-current
@@ -66,9 +77,9 @@ lf-rt set-current
 \ lean_copy_array (Array copy): a fresh array of the same size and capacity.
 : copy-array ( a -- r ) false copy-expand-array ;
 \ Reads: borrowed (get-core) and counted up (uget, fget, get).
-: array-get-core ( a i -- x ) slot @ ;
-: array-uget ( a i -- x ) array-get-core dup inc ;
-: array-fget ( a i -- x ) unbox array-uget ;
+macro: array-get-core ( a i -- x ) cells swap array-cptr + @ ;macro
+macro: array-uget ( a i -- x ) cells swap array-cptr + @ dup inc ;macro
+macro: array-fget ( a i -- x ) unbox cells swap array-cptr + @ dup inc ;macro
 : array-get ( def a i -- x )
   index? if array-fget nip exit then 2drop dup inc index-panic ;
 \ Writes (consume a and v): in place when a is exclusive, the old element counted down.
@@ -102,45 +113,119 @@ lf-rt set-current
 : mk-array ( n v -- a )
   swap unbox dup dup alloc-array swap dup >r fill swap r> ?dup if 1- inc-n else dec then ;
 
-\ ---- ByteArray (lean_alloc_sarray with element size 1, lean_byte_array_*)
+\ ---- Lists (lean_array_mk, lean_array_to_list: Lean's List.toArrayImpl and
+\ Array.toListImpl), both consuming their argument; the elements counted up.
+lf-rt-private set-current
+: list-length ( l -- n )
+  0 swap begin dup scalar? 0= while 1 ctor-get swap 1+ swap repeat drop ;
+: list-into ( l a -- a ) swap begin dup scalar? 0= while
+  dup 0 ctor-get dup inc rot append swap 1 ctor-get repeat drop ;
+: cons-at ( a l i -- a l' ) >r over r> array-uget swap list-cons ;
+lf-rt set-current
+\ Array.mk: capacity the list's length.
+: array-mk ( l -- a ) dup list-length 0 swap alloc-array over swap list-into swap dec ;
+: array-to-list ( a -- l )
+  0 box over array-size begin ?dup while 1- dup >r cons-at r> repeat swap dec ;
+
+\ ---- Scalar arrays (lean_alloc_sarray): ByteArray (element size 1), FloatArray (8).
 : alloc-sarray ( elem-size size capacity -- a )
   rot 2dup * /sarray + tag-sarray -rot alloc-object tuck sarray-m-capacity !
   tuck sarray-m-size ! ;
-: mk-empty-byte-array ( x -- a ) 1 0 rot unbox alloc-sarray ;
-: byte-array-size ( a -- n ) sarray-m-size @ ;
-: byte-array-get-size ( a -- x ) byte-array-size box ;
-: byte-array-capacity ( a -- n ) sarray-m-capacity @ ;
+macro: sarray-size ( a -- n ) sarray-m-size @ ;macro
+: sarray-capacity ( a -- n ) sarray-m-capacity @ ;
 lf-rt-private set-current
 : byte-slot ( a i -- addr ) swap sarray-cptr + ;
+: float-slot ( a i -- addr ) cells swap sarray-cptr + ;
 : sarray-bytes ( a -- n ) dup sarray-m-size @ swap sarray-elem-size * ;
-: byte-index? ( a i -- a i flag )
-  dup scalar? if 2dup unbox swap byte-array-size u< else false then ;
+: sarray-index? ( a i -- a i flag )
+  dup scalar? if 2dup unbox swap sarray-size u< else false then ;
 : copy-bytes ( a r -- a r )
   over sarray-cptr over sarray-cptr 3 pick sarray-bytes move ;
 lf-rt set-current
 \ lean_copy_sarray (consumes a): its elements in a new one of capacity cap.
 : copy-sarray ( a cap -- r )
-  over sarray-elem-size 2 pick byte-array-size rot alloc-sarray copy-bytes swap dec ;
+  over sarray-elem-size 2 pick sarray-size rot alloc-sarray copy-bytes swap dec ;
 : sarray-ensure-exclusive ( a -- r )
-  dup is-exclusive if exit then dup byte-array-capacity copy-sarray ;
-\ lean_sarray_ensure_capacity, not exact: a copy of twice min when the capacity is below.
-: sarray-ensure-capacity ( a min -- r )
-  2dup swap byte-array-capacity u> if 2* copy-sarray else drop then ;
-: copy-byte-array ( a -- r ) dup byte-array-capacity copy-sarray ;
-: byte-array-uget ( a i -- u ) byte-slot c@ ;
+  dup is-exclusive if exit then dup sarray-capacity copy-sarray ;
+\ lean_sarray_ensure_capacity: below min, a copy of capacity min (exact) or twice min.
+: sarray-ensure-capacity-exact ( a min exact? -- r )
+  >r 2dup swap sarray-capacity u> if r> 0= negate 1+ * copy-sarray else r> 2drop then ;
+: sarray-ensure-capacity ( a min -- r ) false sarray-ensure-capacity-exact ;
+lf-rt-private set-current
+\ The shared shapes of the ByteArray and FloatArray words.
+: own-at ( a i -- r r i ) swap sarray-ensure-exclusive tuck swap ;
+: push-slot ( a -- r i )
+  dup sarray-size 1+ sarray-ensure-capacity sarray-ensure-exclusive
+  dup sarray-size 1 2 pick sarray-m-size +! ;
+\ get! and set!: out of bounds, 0 and the array unchanged (no message, as Lean's).
+: ?sarray-get ( a i xt -- u ) >r sarray-index? if r> execute exit then r> drop 2drop 0 ;
+: ?sarray-set ( a i v xt -- r )
+  2>r sarray-index? if 2r> execute exit then drop 2r> 2drop ;
+\ Each index below n through xt ( a r i -- a r ), which writes r's element i from a's.
+: map-into ( a r n xt -- a r ) swap 0 ?do i swap dup >r execute r> loop drop ;
+: sarray-mk ( a elem-size xt -- r )
+  >r over array-size dup alloc-sarray over array-size r> map-into swap dec ;
+: sarray-data ( b xt -- a )
+  >r dup sarray-size dup alloc-array over sarray-size r> map-into swap dec ;
+lf-rt set-current
+
+\ ---- ByteArray (lean_*byte_array*)
+: mk-empty-byte-array ( x -- a ) 1 0 rot unbox alloc-sarray ;
+: byte-array-size ( a -- x ) sarray-size box ;
+: copy-byte-array ( a -- r ) dup sarray-capacity copy-sarray ;
+macro: byte-array-uget ( a i -- u ) swap sarray-cptr + c@ ;macro
 : byte-array-fget ( a i -- u ) unbox byte-array-uget ;
-\ ByteArray.get!: out of bounds, 0 after Lean's message.
-: byte-array-get ( a i -- u )
-  byte-index? if byte-array-fget exit then 2drop 0 index-panic ;
-: byte-array-uset ( a i u -- r )
-  >r swap sarray-ensure-exclusive tuck swap byte-slot r> swap c! ;
+: byte-array-get ( a i -- u ) ['] byte-array-fget ?sarray-get ;
+: byte-array-uset ( a i u -- r ) >r own-at byte-slot r> swap c! ;
 : byte-array-fset ( a i u -- r ) swap unbox swap byte-array-uset ;
-: byte-array-set ( a i u -- r )
-  >r byte-index? if r> byte-array-fset exit then drop r> drop index-panic ;
+: byte-array-set ( a i u -- r ) ['] byte-array-fset ?sarray-set ;
 \ lean_byte_array_push: room for one more (doubled), then exclusive.
-: byte-array-push ( a u -- r )
-  swap dup byte-array-size 1+ sarray-ensure-capacity sarray-ensure-exclusive
-  tuck dup byte-array-size byte-slot c! 1 over sarray-m-size +! ;
+: byte-array-push ( a u -- r ) swap push-slot over swap byte-slot rot swap c! ;
+\ ByteArray.hash: MurmurHash64A of the bytes, seed 11 (borrows a).
+: byte-array-hash ( a -- u ) dup sarray-cptr swap sarray-size 11 murmur64a ;
+lf-rt-private set-current
+: byte-from ( a r i -- a r ) >r over r@ array-get-core unbox over r> byte-slot c! ;
+: box-from-byte ( b r i -- b r ) >r over r@ byte-array-uget box over r> slot ! ;
+\ ByteArray.copySlice's steps: whether soff is past src's end; the length src has; the
+\ offset in dest; dest grown to size and exclusive; the bytes moved.
+: past-src? ( src soff -- flag ) swap sarray-size u> ;
+: size-pair ( x y -- u v ) nat-to-size-t swap nat-to-size-t swap ;
+: clamp-length ( src soff doff len -- src soff doff n )
+  2over swap sarray-size swap - umin ;
+: clamp-dest ( doff n dest -- dest doff' n ) rot over sarray-size umin rot ;
+: new-size ( dest doff n -- dest doff n size ) 2dup + 3 pick sarray-size max ;
+: grown ( dest size exact -- r )
+  >r tuck r> sarray-ensure-capacity-exact sarray-ensure-exclusive tuck sarray-m-size ! ;
+: slice-move ( from doff n r -- r ) >r swap r@ swap byte-slot swap move r> ;
+lf-rt set-current
+\ lean_byte_array_mk (consumes an Array of boxed UInt8) and lean_byte_array_data.
+: byte-array-mk ( a -- b ) 1 ['] byte-from sarray-mk ;
+: byte-array-data ( b -- a ) ['] box-from-byte sarray-data ;
+\ lean_byte_array_copy_slice (borrows src, consumes dest): bytes [soff, soff + len) of src
+\ at doff in dest, which grows (capacity exact or doubled); dest unchanged when soff is
+\ past src's end; doff past dest's end is its end.
+: byte-array-copy-slice ( src soff dest doff len exact -- r )
+  >r rot >r 2swap nat-to-size-t 2dup past-src? if 2drop 2drop r> r> drop exit then
+  2swap size-pair clamp-length 2swap byte-slot -rot r> clamp-dest new-size
+  >r rot r> r> grown slice-move ;
+
+\ ---- FloatArray (lean_*float_array*): elements are Float bit patterns, as Float is here.
+: mk-empty-float-array ( x -- a ) 8 0 rot unbox alloc-sarray ;
+: float-array-size ( a -- x ) sarray-size box ;
+: float-array-cptr ( a -- addr ) sarray-cptr ;
+: float-array-uget ( a i -- bits ) float-slot @ ;
+: float-array-fget ( a i -- bits ) unbox float-array-uget ;
+: float-array-get ( a i -- bits ) ['] float-array-fget ?sarray-get ;
+: float-array-uset ( a i bits -- r ) >r own-at float-slot r> swap ! ;
+: float-array-fset ( a i bits -- r ) swap unbox swap float-array-uset ;
+: float-array-set ( a i bits -- r ) ['] float-array-fset ?sarray-set ;
+: float-array-push ( a bits -- r ) swap push-slot over swap float-slot rot swap ! ;
+lf-rt-private set-current
+: float-from ( a r i -- a r ) >r over r@ array-get-core unbox-float over r> float-slot ! ;
+: box-from-float ( f r i -- f r ) >r over r@ float-array-uget box-float over r> slot ! ;
+lf-rt set-current
+: float-array-mk ( a -- f ) 8 ['] float-from sarray-mk ;
+: float-array-data ( f -- a ) ['] box-from-float sarray-data ;
 
 module-close
 base !

@@ -1465,3 +1465,179 @@ nm-w name-hash 1 s 20cc81c2807af09d94b8e0a0807f41e2888020f09f9880f48fbfbfc3a9c28
 nm-w name-hash 4 s efbfbdf48fbfbf n 18446744073709551616 s efbfbdefbfbde4b8adcc8162 s - 17560702741537363581
 nm-w name-hash 4 s e4b8ade4b8adefbfbff09f988020e0a080f09080807f s - n 1180591620717411303427 s ceb1dfbff09080807fe0a08062f0908080efbfbd3062f48fbfbf4120 5606343723455410399
 nm-w name-hash 3 n 18446744073709551616 n 18446744073709551615 n 9223372036854775807 7935073223049167377
+av-a array-push 5 18 8 9 2 4 16 6 18 8 9 2 4 16
+anv-a array-set 5 18 8 9 2 4 3 16 5 18 8 9 16 4
+ann-a array-swap 5 18 8 9 2 4 3 2 5 18 8 2 9 4
+an-n array-get 5 18 8 9 2 4 3 2
+av-a array-push 3 6 13 11 7 4 6 13 11 7
+anv-a array-set 3 6 13 11 7 7 3 6 13 11
+ann-a array-swap 3 6 13 11 7 3 3 6 13 11
+an-n array-get 3 6 13 11 7 0
+av-a array-push 8 8 12 1 14 18 10 15 11 2 9 8 12 1 14 18 10 15 11 2
+anv-a array-set 8 8 12 1 14 18 10 15 11 8 2 8 8 12 1 14 18 10 15 11
+ann-a array-swap 8 8 12 1 14 18 10 15 11 8 0 8 8 12 1 14 18 10 15 11
+an-n array-get 8 8 12 1 14 18 10 15 11 8 0
+av-a array-push 1 15 16 2 15 16
+anv-a array-set 1 15 3 16 1 15
+ann-a array-swap 1 15 3 4 1 15
+an-n array-get 1 15 3 0
+av-a array-push 8 9 13 7 16 8 19 3 19 19 9 9 13 7 16 8 19 3 19 19
+anv-a array-set 8 9 13 7 16 8 19 3 19 6 19 8 9 13 7 16 8 19 19 19
+ann-a array-swap 8 9 13 7 16 8 19 3 19 6 2 8 9 13 3 16 8 19 7 19
+an-n array-get 8 9 13 7 16 8 19 3 19 6 3
+av-a array-push 8 13 15 6 9 12 1 1 11 14 9 13 15 6 9 12 1 1 11 14
+anv-a array-set 8 13 15 6 9 12 1 1 11 4 14 8 13 15 6 9 14 1 1 11
+ann-a array-swap 8 13 15 6 9 12 1 1 11 4 5 8 13 15 6 9 1 12 1 11
+an-n array-get 8 13 15 6 9 12 1 1 11 4 12
+av-a array-push 0 6 1 6
+anv-a array-set 0 5 6 0
+ann-a array-swap 0 5 9 0
+an-n array-get 0 5 0
+av-a array-push 5 2 14 2 3 17 9 6 2 14 2 3 17 9
+anv-a array-set 5 2 14 2 3 17 7 9 5 2 14 2 3 17
+ann-a array-swap 5 2 14 2 3 17 7 3 5 2 14 2 3 17
+an-n array-get 5 2 14 2 3 17 7 0
+av-a array-push 0 12 1 12
+anv-a array-set 0 6 12 0
+ann-a array-swap 0 6 7 0
+an-n array-get 0 6 0
+av-a array-push 2 17 11 16 3 17 11 16
+anv-a array-set 2 17 11 6 16 2 17 11
+ann-a array-swap 2 17 11 6 6 2 17 11
+an-n array-get 2 17 11 6 0
+av-a array-push 8 18 0 18 14 3 11 13 3 1 9 18 0 18 14 3 11 13 3 1
+anv-a array-set 8 18 0 18 14 3 11 13 3 7 1 8 18 0 18 14 3 11 13 1
+ann-a array-swap 8 18 0 18 14 3 11 13 3 7 5 8 18 0 18 14 3 3 13 11
+an-n array-get 8 18 0 18 14 3 11 13 3 7 3
+av-a array-push 0 13 1 13
+anv-a array-set 0 9 13 0
+ann-a array-swap 0 9 8 0
+an-n array-get 0 9 0
+av-a array-push 8 14 8 9 5 8 0 7 1 5 9 14 8 9 5 8 0 7 1 5
+anv-a array-set 8 14 8 9 5 8 0 7 1 4 5 8 14 8 9 5 5 0 7 1
+ann-a array-swap 8 14 8 9 5 8 0 7 1 4 6 8 14 8 9 5 7 0 8 1
+an-n array-get 8 14 8 9 5 8 0 7 1 4 8
+av-a array-push 1 10 0 2 10 0
+anv-a array-set 1 10 1 0 1 10
+ann-a array-swap 1 10 1 6 1 10
+an-n array-get 1 10 1 0
+av-a array-push 1 5 10 2 5 10
+anv-a array-set 1 5 3 10 1 5
+ann-a array-swap 1 5 3 5 1 5
+an-n array-get 1 5 3 0
+av-a array-push 8 0 2 13 19 5 4 12 14 19 9 0 2 13 19 5 4 12 14 19
+anv-a array-set 8 0 2 13 19 5 4 12 14 2 19 8 0 2 19 19 5 4 12 14
+ann-a array-swap 8 0 2 13 19 5 4 12 14 2 3 8 0 2 19 13 5 4 12 14
+an-n array-get 8 0 2 13 19 5 4 12 14 2 13
+av-a array-push 3 18 10 2 10 4 18 10 2 10
+anv-a array-set 3 18 10 2 8 10 3 18 10 2
+ann-a array-swap 3 18 10 2 8 1 3 18 10 2
+an-n array-get 3 18 10 2 8 0
+av-a array-push 1 7 1 2 7 1
+anv-a array-set 1 7 0 1 1 1
+ann-a array-swap 1 7 0 9 1 7
+an-n array-get 1 7 0 7
+av-a array-push 1 7 7 2 7 7
+anv-a array-set 1 7 4 7 1 7
+ann-a array-swap 1 7 4 4 1 7
+an-n array-get 1 7 4 0
+av-a array-push 5 1 1 6 2 13 7 6 1 1 6 2 13 7
+anv-a array-set 5 1 1 6 2 13 8 7 5 1 1 6 2 13
+ann-a array-swap 5 1 1 6 2 13 8 5 5 1 1 6 2 13
+an-n array-get 5 1 1 6 2 13 8 0
+a-a array-pop 1 10 0
+nv-a mk-array 5 7 5 7 7 7 7 7
+a-a array-pop 3 15 13 19 2 15 13
+nv-a mk-array 4 13 4 13 13 13 13
+a-a array-pop 5 18 10 17 2 8 4 18 10 17 2
+nv-a mk-array 3 13 3 13 13 13
+a-a array-pop 1 8 0
+nv-a mk-array 3 12 3 12 12 12
+a-a array-pop 3 6 8 5 2 6 8
+nv-a mk-array 0 1 0
+a-a array-pop 3 18 19 7 2 18 19
+nv-a mk-array 5 2 5 2 2 2 2 2
+a-a array-pop 2 7 15 1 7
+nv-a mk-array 4 13 4 13 13 13 13
+a-a array-pop 8 17 6 17 6 5 9 3 0 7 17 6 17 6 5 9 3
+nv-a mk-array 4 7 4 7 7 7 7
+b-w byte-array-hash 596c89 13149085673932491155
+b-w byte-array-hash 0a 12725806677685968135
+b-w byte-array-hash 67 646772771845179972
+b-w byte-array-hash f9 7035712151849869502
+b-w byte-array-hash 160f08432776e432c7e887acddda37f5 1004044475106823077
+b-w byte-array-hash 294e39 3300695421771272830
+b-w byte-array-hash 040a65 11624348146889271311
+b-w byte-array-hash 942e2087bbf5c626dc8d2959 9266952774663933829
+b-w byte-array-hash 0bd7 16101033169809881031
+b-w byte-array-hash 802bf226b9f2d7 1609278378588834198
+b-w byte-array-hash 121002fb003866 16795020155703785732
+b-w byte-array-hash - 9877294847684254529
+b-w byte-array-hash 9a2521e9972fd09a 13793059439383682266
+b-w byte-array-hash f552157bd0477d3180aa480bf029dbe4 9218131538004511152
+b-w byte-array-hash ff5ee5b88ab7d81466013b04 18141314647282667712
+b-w byte-array-hash 4ee9ee359c2cfc5f9d0783c450dc8f11 15670368698127903365
+b-w byte-array-hash deeba284c6d916 15126589226541632322
+b-w byte-array-hash 80f5de4e2ca511b517631e008174ab481b 11854431600859712268
+b-w byte-array-hash fe969b8d0e62cdf64b7cc1eb30075331a3 15348314098531097646
+b-w byte-array-hash 97 6605170055952517674
+b-w byte-array-hash d98154 7793514234385921620
+b-w byte-array-hash 6fda37a5aa3c0a7562a3a9caa8707d7f32 13150296920250843534
+b-w byte-array-hash c8f00b6b56618d3671 8251251534514027265
+b-w byte-array-hash 66b0e156687bb3f3bc1e6bc28bf2511e 10323986489272164689
+b-w byte-array-hash 86a511b8f7db681cc3 17898934933479009240
+b-w byte-array-hash 6e 8148669997605808657
+b-w byte-array-hash 84bf805787e857390ed556f034834d59 4736056004776386397
+b-w byte-array-hash 13 12472614627876446882
+b-w byte-array-hash d57147445e5b00 11687071771585313661
+b-w byte-array-hash 8a8ea3472edaf6 17943662396523430004
+b-w byte-array-hash a7 8582980673989995802
+b-w byte-array-hash 080615413eb8916467 14230077352826502011
+b-w byte-array-hash b7b5f9 4183868302471564962
+b-w byte-array-hash d0d957 6935829310461858536
+b-w byte-array-hash 37fff7 14489253078270112219
+b-w byte-array-hash 5ea9738f95342f75 8896616103235229449
+b-w byte-array-hash b1 4509237989802988694
+b-w byte-array-hash b5ff8c3226ca3e22 2583424054810104626
+b-w byte-array-hash e173e1842519bf7d70e867db 16981790876282217867
+b-w byte-array-hash d0 1359814599330052806
+bnbnnw-b byte-array-copy-slice 32ef1d9aa6ea68ce145f2af0794d28c8 18 - 0 2 1 -
+bnbnnw-b byte-array-copy-slice bb5d3582ab6e49925a 2 07130d43e5212967 10 7 0 07130d43e52129673582ab6e49925a
+bnbnnw-b byte-array-copy-slice 9165bd6552ae9078b0 8 - 2 0 0 -
+bnbnnw-b byte-array-copy-slice 0f301b48c3bed213 9 29f5f1 4 10 0 29f5f1
+bnbnnw-b byte-array-copy-slice - 2 349d5105b66f8af98a1d803a17dc537f 8 16 0 349d5105b66f8af98a1d803a17dc537f
+bnbnnw-b byte-array-copy-slice 5bf29536f4a2758e4396b77451b47b7a46 9 d910 3 12 0 d91096b77451b47b7a46
+bnbnnw-b byte-array-copy-slice 717f7901cd9288ce81 9 f78a0acc1665140854dbed2d38e11cb4fb 11 8 1 f78a0acc1665140854dbed2d38e11cb4fb
+bnbnnw-b byte-array-copy-slice 9ac61bef4f15acc4951f642d1f9ac0e373 15 db00325008a9209b26 4 10 1 db003250e373209b26
+bnbnnw-b byte-array-copy-slice 4a10bad5442e9173 7 99 2 9 0 9973
+bnbnnw-b byte-array-copy-slice 7145b0 5 - 2 3 1 -
+bnbnnw-b byte-array-copy-slice 774e4f0adb492d714258ee2c 13 0dc6548bea11b3ccd8c65bf0 5 8 1 0dc6548bea11b3ccd8c65bf0
+bnbnnw-b byte-array-copy-slice - 1 b378257c1c9827df7b 5 4 1 b378257c1c9827df7b
+bnbnnw-b byte-array-copy-slice b10251fb45b16711a02214c49da7bf8d06 13 90bb8dc6c2e9893c1ed9ca52b9bbe03cd9 2 9 0 90bba7bf8d06893c1ed9ca52b9bbe03cd9
+bnbnnw-b byte-array-copy-slice 6622 3 490773bb65e69149 2 12 1 490773bb65e69149
+bnbnnw-b byte-array-copy-slice 0bd00db4119ed1ac0c3df11af95952094d 4 96b9 3 10 1 96b9119ed1ac0c3df11af959
+bnbnnw-b byte-array-copy-slice 60151795188e05 3 cc2c 1 0 1 cc2c
+bnbnnw-b byte-array-copy-slice 567c66e340653b79b9 4 - 2 4 0 40653b79
+bnbnnw-b byte-array-copy-slice f94aae999735ec88 10 9c9cf1 4 17 0 9c9cf1
+bnbnnw-b byte-array-copy-slice 2776328701d5c0ea00ddb40d9c48c22731 12 76026ebd8c4cce 3 6 1 76026e9c48c22731
+bnbnnw-b byte-array-copy-slice 1e04ebb3423db358 5 de17 0 12 1 3db358
+bnbnnw-b byte-array-copy-slice - 2 ea7fda1c9a0a212f7c 10 19 1 ea7fda1c9a0a212f7c
+bnbnnw-b byte-array-copy-slice - 0 b1e659ba68610ad0cbc346d4 12 1 0 b1e659ba68610ad0cbc346d4
+bnbnnw-b byte-array-copy-slice 12b5 1 80cec9509c7a6e1f03494b2d 5 2 1 80cec9509cb56e1f03494b2d
+bnbnnw-b byte-array-copy-slice fb2de244d7182e8055b20115 5 a5675b9c70ab82 9 14 1 a5675b9c70ab82182e8055b20115
+bnbnnw-b byte-array-copy-slice 15 3 3d4c5869edb483c7 5 6 1 3d4c5869edb483c7
+bnbnnw-b byte-array-copy-slice - 0 101a7a90506e775e8b8490057d6e5639 9 18 1 101a7a90506e775e8b8490057d6e5639
+bnbnnw-b byte-array-copy-slice 0b6b 1 9b43bce226c0d8a3 0 8 0 6b43bce226c0d8a3
+bnbnnw-b byte-array-copy-slice ca0237e9ec62d1ef6e29947a70750f4f7d 19 2a208fea983e85b2 3 16 1 2a208fea983e85b2
+bnbnnw-b byte-array-copy-slice 7c3abba8639848bf7a6176f0 8 a07f9976dcf24d9c5bd861d531703dae 2 7 1 a07f7a6176f04d9c5bd861d531703dae
+bnbnnw-b byte-array-copy-slice 8bd6c8 4 886f65f0c8d0200e9d74ca8e8ddf5454 17 5 1 886f65f0c8d0200e9d74ca8e8ddf5454
+bnbnnw-b byte-array-copy-slice - 1 e9e7 1 12 0 e9e7
+bnbnnw-b byte-array-copy-slice d885 0 4fb21be4eace67c9ec97f40721a4541ddd 6 14 0 4fb21be4eaced885ec97f40721a4541ddd
+bnbnnw-b byte-array-copy-slice 12c989bcaae5653c34e0af57ba1dda5b 18 26ea 2 4 1 26ea
+bnbnnw-b byte-array-copy-slice 9ae5 3 7ad17d19ea5a1ce3dc9a60b4531c1bdb 5 19 0 7ad17d19ea5a1ce3dc9a60b4531c1bdb
+bnbnnw-b byte-array-copy-slice 87e2f5f7745e931a3a40a6c1 0 9ff75aebf2b1c5ac0e167c03243c9f89c8 8 8 1 9ff75aebf2b1c5ac87e2f5f7745e931ac8
+bnbnnw-b byte-array-copy-slice 29fea020de4315112a3114267b739bee 17 ee 2 10 0 ee
+bnbnnw-b byte-array-copy-slice 9ebba60824cdca9223 8 5f7e 2 4 1 5f7e23
+bnbnnw-b byte-array-copy-slice 050cd07a09dac9ea4b60b6a664a75449 6 7073783229b4568f379ce6f7c3ac5c45d0 10 16 0 7073783229b4568f379cc9ea4b60b6a664a75449
+bnbnnw-b byte-array-copy-slice - 2 19c889 1 15 0 19c889
+bnbnnw-b byte-array-copy-slice 9b 3 0094febd25bc966f6fc159bd6b6a5129 14 9 1 0094febd25bc966f6fc159bd6b6a5129

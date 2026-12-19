@@ -2363,9 +2363,9 @@
   "globals": 1,
   "long lines": 0,
   "long words": 0,
-  "rstack": 23,
-  "shuffles": 12,
-  "words": 54
+  "rstack": 66,
+  "shuffles": 27,
+  "words": 90
  },
  "src/rt/closure.fs": {
   "globals": 1,

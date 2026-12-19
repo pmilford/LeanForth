@@ -91,10 +91,10 @@ s" rt-io-b.txt" scratch-file 2constant file-b
 T{ s\" one\ntwó\nlast" write-a 0 open-a dup io-prim-handle-get-line ok-value s\" one\n" text=
    over io-prim-handle-get-line ok-value s\" twó\n" text= 2 pick io-prim-handle-get-line ok-value
    s" last" text= 3 roll dup io-prim-handle-get-line ok-value s" " text= swap dec -> true true true true }T
-T{ 0 open-a dup 100 io-prim-handle-read ok-value dup byte-array-size swap dec over
+T{ 0 open-a dup 100 io-prim-handle-read ok-value dup sarray-size swap dec over
    io-prim-handle-is-eof rot dec -> 13 1 }T
-T{ 0 open-a dup 3 io-prim-handle-read ok-value byte-array-size over io-prim-handle-rewind ok-value
-   2 pick 0 io-prim-handle-read ok-value byte-array-size 3 roll dec -> 3 0 box 0 }T
+T{ 0 open-a dup 3 io-prim-handle-read ok-value sarray-size over io-prim-handle-rewind ok-value
+   2 pick 0 io-prim-handle-read ok-value sarray-size 3 roll dec -> 3 0 box 0 }T
 T{ 4 open-a dup s" +more" put dec name-a dup io-metadata ok-value dup 16 ctor-get-uint64 swap
    32 ctor-get-uint8 rot dec -> 18 1 }T                      \ append mode
 T{ name-a dup 2 io-prim-handle-mk dup io-result-is-error swap io-result-get-error ptr-tag rot dec
@@ -118,7 +118,7 @@ T{ stdout-handle 1 io-prim-handle-try-lock ok-value stdout-handle io-prim-handle
 \ ---- Time, randomness, environment, heartbeats.
 T{ io-mono-ms-now io-mono-ms-now swap nat-le io-mono-nanos-now scalar? -> true true }T
 T{ get-current-time ok-value dup 0 ctor-get int-dec-nonneg swap 1 ctor-get int-dec-nonneg -> 1 1 }T
-T{ 16 io-get-random-bytes ok-value byte-array-size 0 io-get-random-bytes ok-value byte-array-size
+T{ 16 io-get-random-bytes ok-value sarray-size 0 io-get-random-bytes ok-value sarray-size
    -> 16 0 }T
 T{ s" HOME" str io-getenv ptr-tag s" LF_SURELY_UNSET_VAR" str io-getenv -> 1 0 box }T
 T{ heartbeats@ io-get-num-heartbeats unbox - 77 box io-set-heartbeats heartbeats@ -> 0 0 box 77 }T

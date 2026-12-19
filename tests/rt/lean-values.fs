@@ -4,6 +4,7 @@
 \ shown, and the run fails at the end.
 require ../../src/rt/float.fs
 require ../../src/rt/string.fs
+require ../../src/rt/array.fs
 require ../../src/lib/decimal.fs
 
 variable failures
@@ -53,6 +54,27 @@ create hex-bytes 4096 allot
 : part ( n "kind value" -- n' )
   parse-name s" s" compare if n# name-mk-num else s# name-mk-str then ;
 : nm-w ( "word k parts r" -- ) ' 0 box u# 0 ?do part loop dup rot execute swap dec w= check ;
+
+\ Arrays of small Nats as "n e1 .. en"; ByteArrays as hex. Out-of-bounds panics are quiet.
+false panic-messages !
+: a# ( "n e1 .. en" -- a ) mk-empty-array u# 0 ?do u# box array-push loop ;
+: same-elems? ( a b -- flag )
+  true over array-size 0 ?do 2 pick i array-get-core 2 pick i array-get-core = and loop nip nip ;
+: same-array? ( a b -- flag )
+  2dup array-size swap array-size = if same-elems? else 2drop false then ;
+: array= ( a "n e1 .. en" -- flag ) a# 2dup same-array? -rot dec dec ;
+: b# ( "hex" -- b ) parse-name hex>bytes 1 over dup alloc-sarray dup >r sarray-cptr swap move r> ;
+: bytes= ( b "hex" -- flag )
+  dup sarray-cptr over sarray-size parse-name hex>bytes compare 0= swap dec ;
+: av-a ( "word a v r" -- ) ' a# u# box rot execute array= check ;
+: a-a ( "word a r" -- ) ' a# swap execute array= check ;
+: anv-a ( "word a i v r" -- ) ' a# u# box u# box 3 roll execute array= check ;
+: ann-a ( "word a i j r" -- ) ' a# u# box u# box 3 roll execute array= check ;
+: nv-a ( "word n v r" -- ) ' u# box u# box rot execute array= check ;
+: an-n ( "word a i r" -- ) ' 0 box a# dup >r u# box 3 roll execute r> dec unbox w= check ;
+: b-w ( "word b r" -- ) ' b# dup rot execute swap dec w= check ;
+: bnbnnw-b ( "word src soff dest doff len exact r" -- )
+  ' b# dup >r u# box b# u# box u# box u# 6 roll execute r> dec bytes= check ;
 
 include lean-values.txt
 lines @ . .( values of pinned Lean replayed, ) failures @ . .( differ) cr

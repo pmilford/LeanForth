@@ -216,3 +216,51 @@ old = '''  dup external-m-data @ over external-m-class @ @ execute then ;'''
 new = '''  then ;'''
 test = "$GFORTH tests/rt/io.fs"
 reason = "a freed handle is never closed: its buffered output is lost and file ids leak"
+
+[[fault]]
+id = "rt-copy-slice-dest-unclamped"
+file = "src/rt/array.fs"
+old = ''': clamp-dest ( doff n dest -- dest doff' n ) rot over sarray-size umin rot ;'''
+new = ''': clamp-dest ( doff n dest -- dest doff' n ) rot rot ;'''
+test = "$GFORTH tests/rt/array.fs"
+reason = "ByteArray.copySlice past the destination's end leaves a gap of old bytes instead of appending"
+
+[[fault]]
+id = "rt-copy-slice-length-unclamped"
+file = "src/rt/array.fs"
+old = '''  2over swap sarray-size swap - umin ;'''
+new = '''  ;'''
+test = "$GFORTH tests/rt/array.fs"
+reason = "copySlice copies len bytes even past the source's end: bytes of other memory"
+
+[[fault]]
+id = "rt-sarray-capacity-not-doubled"
+file = "src/rt/array.fs"
+old = '''  >r 2dup swap sarray-capacity u> if r> 0= negate 1+ * copy-sarray else r> 2drop then ;'''
+new = '''  >r 2dup swap sarray-capacity u> if r> drop copy-sarray else r> 2drop then ;'''
+test = "$GFORTH tests/rt/array.fs"
+reason = "a ByteArray grows by one byte at each push: quadratic copying, and Lean's capacities differ"
+
+[[fault]]
+id = "rt-nat-to-size-t-big"
+file = "src/rt/array.fs"
+old = '''  dup mpz-count @ 1 > if s" out of memory" internal-panic then nat-low-bits ;'''
+new = '''  nat-low-bits ;'''
+test = "$GFORTH tests/rt/array.fs"
+reason = "a Nat of 2^64 or more is taken modulo 2^64 instead of Lean's out-of-memory panic"
+
+[[fault]]
+id = "rt-array-to-list-reversed"
+file = "src/rt/array.fs"
+old = ''': cons-at ( a l i -- a l' ) >r over r> array-uget swap list-cons ;'''
+new = ''': cons-at ( a l i -- a l' ) >r over dup array-size 1- r> - array-uget swap list-cons ;'''
+test = "$GFORTH tests/rt/array.fs"
+reason = "Array.toList gives the elements in reverse order"
+
+[[fault]]
+id = "rt-byte-array-hash-seed"
+file = "src/rt/array.fs"
+old = ''': byte-array-hash ( a -- u ) dup sarray-cptr swap sarray-size 11 murmur64a ;'''
+new = ''': byte-array-hash ( a -- u ) dup sarray-cptr swap sarray-size 7 murmur64a ;'''
+test = "$GFORTH tests/rt/array.fs"
+reason = "ByteArray.hash with the wrong seed: every HashMap keyed by ByteArray hashes differently from Lean"

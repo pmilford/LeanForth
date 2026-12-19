@@ -237,7 +237,7 @@ lf-rt set-current
 : string-to-utf8 ( s -- a )
   string-text 1 over dup alloc-sarray dup >r sarray-cptr swap move r> ;
 lf-rt-private set-current
-: sarray-text ( a -- addr u ) dup sarray-cptr swap byte-array-size ;
+: sarray-text ( a -- addr u ) dup sarray-cptr swap sarray-size ;
 lf-rt set-current
 : string-from-utf8-unchecked ( a -- s )
   dup sarray-text mk-string-from-bytes-unchecked swap dec ;

@@ -22,12 +22,14 @@ create ints 0 box , -5 cell-to-int , int-bias negate cell-to-int , s" -184467440
 : name-is? ( entry addr u -- flag ) rot macro-name compare 0= ;
 : starts? ( entry addr u -- flag ) rot macro-name 2over nip min 2swap compare 0= ;
 : ends? ( entry addr u -- flag ) rot macro-name dup 3 pick - 0 max /string compare 0= ;
-: object-entry? ( entry -- flag )
-  dup s" inc" name-is? over s" dec" name-is? or over s" inc-n" name-is? or
-  over s" is-exclusive" name-is? or over s" is-shared" name-is? or
-  over s" ctor-get" name-is? or over s" ctor-set" name-is? or over s" ptr-tag" name-is? or
-  over s" ptr-other" name-is? or over s" rc@" name-is? or over s" obj-tag" name-is? or
-  swap s" ctor-num-objs" name-is? or ;
+\ The entries checked by hand below: they take objects.
+texts-begin
+texts+ inc dec inc-n is-exclusive is-shared ctor-get ctor-set ptr-tag ptr-other rc@ obj-tag
+texts+ ctor-num-objs ctor-get-uint8 ctor-set-uint8 ctor-get-uint64 ctor-set-uint64
+texts+ array-size array-get-size array-get-core array-uget array-fget sarray-size
+texts+ byte-array-uget closure-get closure-set closure-fun@
+texts-end constant by-hand-names
+: object-entry? ( entry -- flag ) ['] name-is? by-hand-names texts-find 0<> ;
 : cell-entry? ( entry -- flag )
   dup s" uint" starts? over s" int8" starts? or over s" int16" starts? or
   over s" int32" starts? or over s" int64" starts? or over s" usize" starts? or
@@ -88,10 +90,36 @@ variable maker   variable equal   variable ins   variable outs   variable bad
   obj dup obj-tag swap [ lf-rt-inline order+ ] obj-tag [ order- ] = and
   obj dup ctor-num-objs swap [ lf-rt-inline order+ ] ctor-num-objs [ order- ] = and ;
 
+: arr ( -- a ) mk-empty-array obj array-push 5 box array-push ;
+: bytes2 ( -- b ) 0 box mk-empty-byte-array 7 byte-array-push 9 byte-array-push ;
+: clo ( -- c ) ['] dup 3 2 alloc-closure dup 0 obj closure-set dup 1 4 box closure-set ;
+: scal ( -- o ) 0 0 16 alloc-ctor dup 0 200 ctor-set-uint8 dup 8 -7 ctor-set-uint64 ;
+: by-hand-arrays ( -- flag )
+  arr dup array-size swap [ lf-rt-inline order+ ] array-size [ order- ] =
+  arr dup array-get-size swap [ lf-rt-inline order+ ] array-get-size [ order- ] = and
+  arr dup 1 array-get-core swap 1 [ lf-rt-inline order+ ] array-get-core [ order- ] = and
+  arr dup 0 array-uget rc@ swap drop arr 0 [ lf-rt-inline order+ ] array-uget [ order- ] rc@
+  = and arr 0 box array-fget rc@ arr 0 box [ lf-rt-inline order+ ] array-fget [ order- ] rc@
+  = and bytes2 dup sarray-size swap [ lf-rt-inline order+ ] sarray-size [ order- ] = and
+  bytes2 dup 1 byte-array-uget swap 1 [ lf-rt-inline order+ ] byte-array-uget [ order- ] = and ;
+: by-hand-fields ( -- flag )
+  clo dup 1 closure-get swap 1 [ lf-rt-inline order+ ] closure-get [ order- ] =
+  clo dup closure-fun@ swap [ lf-rt-inline order+ ] closure-fun@ [ order- ] = and
+  clo dup 1 6 box closure-set 1 closure-get clo dup 1 6 box
+  [ lf-rt-inline order+ ] closure-set [ order- ] 1 closure-get = and
+  scal dup 0 ctor-get-uint8 swap 0 [ lf-rt-inline order+ ] ctor-get-uint8 [ order- ] = and
+  scal dup 8 ctor-get-uint64 swap 8 [ lf-rt-inline order+ ] ctor-get-uint64 [ order- ] = and ;
+: by-hand-sets ( -- flag )
+  scal dup 1 5 ctor-set-uint8 1 ctor-get-uint8 scal dup 1 5
+  [ lf-rt-inline order+ ] ctor-set-uint8 [ order- ] 1 ctor-get-uint8 =
+  scal dup 8 99 ctor-set-uint64 8 ctor-get-uint64 scal dup 8 99
+  [ lf-rt-inline order+ ] ctor-set-uint64 [ order- ] 8 ctor-get-uint64 = and ;
+
 : all-entries ( -- n )
   0 rt-macros begin ?dup while dup object-entry? 0= if dup entry-check then swap 1+ swap
   macro-next repeat ;
 T{ all-entries 0> bad @ -> true 0 }T
 T{ by-hand by-hand-reads -> true true }T
+T{ by-hand-arrays by-hand-fields by-hand-sets -> true true true }T
 cr .( src/rt: every inline form agrees with its reference) cr
 bye

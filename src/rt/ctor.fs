@@ -56,16 +56,16 @@ macro: ctor-set ( o i v -- ) -rot ?ck ck-field 1+ cells + ! ;macro
 : ctor-get-usize ( o i -- u ) cells ?ck 8 ?ck ck-scalar scalar-addr @ ;
 : ctor-set-usize ( o i u -- ) >r cells ?ck 8 ?ck ck-scalar scalar-addr r> swap ! ;
 \ Scalar fields at byte offsets: 8, 16, 32 and 64 bits, Float and Float32 as their bits.
-: ctor-get-uint8 ( o offset -- u ) ?ck 1 ?ck ck-scalar scalar-addr c@ ;
-: ctor-set-uint8 ( o offset u -- ) >r ?ck 1 ?ck ck-scalar scalar-addr r> swap c! ;
+macro: ctor-get-uint8 ( o offset -- u ) ?ck 1 ?ck ck-scalar /ctor + + c@ ;macro
+macro: ctor-set-uint8 ( o offset u -- ) -rot ?ck 1 ?ck ck-scalar /ctor + + c! ;macro
 : ctor-get-uint16 ( o offset -- u )
   ?ck 2 ?ck ck-scalar scalar-addr dup c@ swap 1+ c@ 8 lshift or ;
 : ctor-set-uint16 ( o offset u -- )
   >r ?ck 2 ?ck ck-scalar scalar-addr r@ 255 and over c! r> 8 rshift 255 and swap 1+ c! ;
 : ctor-get-uint32 ( o offset -- u ) ?ck 4 ?ck ck-scalar scalar-addr u32@ ;
 : ctor-set-uint32 ( o offset u -- ) >r ?ck 4 ?ck ck-scalar scalar-addr r> swap u32! ;
-: ctor-get-uint64 ( o offset -- u ) ?ck 8 ?ck ck-scalar scalar-addr @ ;
-: ctor-set-uint64 ( o offset u -- ) >r ?ck 8 ?ck ck-scalar scalar-addr r> swap ! ;
+macro: ctor-get-uint64 ( o offset -- u ) ?ck 8 ?ck ck-scalar /ctor + + @ ;macro
+macro: ctor-set-uint64 ( o offset u -- ) -rot ?ck 8 ?ck ck-scalar /ctor + + ! ;macro
 : ctor-get-float ( o offset -- bits ) ctor-get-uint64 ;
 : ctor-set-float ( o offset bits -- ) ctor-set-uint64 ;
 : ctor-get-float32 ( o offset -- bits ) ctor-get-uint32 ;

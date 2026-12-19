@@ -66,9 +66,9 @@ lf-rt set-current
   dup cells /closure + >r shape tag-closure 0 r> alloc-object
   tuck closure-shape ! tuck closure-fun ! ;
 \ lean_closure_get (borrowed), lean_closure_set (consumes a), lean_closure_fun.
-: closure-get ( c i -- a ) cells swap closure-arg-cptr + @ ;
-: closure-set ( c i a -- ) -rot cells swap closure-arg-cptr + ! ;
-: closure-fun@ ( c -- xt ) closure-fun @ ;
+macro: closure-get ( c i -- a ) cells swap closure-arg-cptr + @ ;macro
+macro: closure-set ( c i a -- ) -rot cells swap closure-arg-cptr + ! ;macro
+macro: closure-fun@ ( c -- xt ) closure-fun @ ;macro
 lf-rt-private set-current
 \ Exactly the arguments missing: the fixed ones below, then the word.
 : exact-n ( a1 .. an c n -- r )

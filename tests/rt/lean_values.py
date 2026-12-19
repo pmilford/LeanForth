@@ -216,12 +216,58 @@ for _ in range(200):
         expr = f"(Lean.Name.mkStr {expr} {lstr(v)})" if k == "s" else f"(Lean.Name.mkNum {expr} {v})"
     semit("nm-w", "name-hash", f"{len(parts)} {shown}", f"{expr}.hash")
 
+# Arrays (src/rt/array.fs): an Array Nat as its size and elements in decimal; a ByteArray
+# as the hex of its bytes ("-" for none).
+
+
+def arr():
+    return [rng.randrange(20) for _ in range(rng.choice([0, 1, 2, 3, 5, 8]))]
+
+
+def sa(a):
+    return str(len(a)) + "".join(f" {x}" for x in a)
+
+
+def la(a):
+    return "(#[" + ",".join(map(str, a)) + "] : Array Nat)"
+
+
+def bts():
+    return bytes(rng.randrange(256) for _ in range(rng.choice([0, 1, 2, 3, 7, 8, 9, 12, 16, 17])))
+
+
+def lba(b):
+    return "(ByteArray.mk #[" + ",".join(map(str, b)) + "])"
+
+
+for _ in range(20):
+    a, v, i, j = arr(), rng.randrange(20), rng.randrange(10), rng.randrange(10)
+    semit("av-a", "array-push", f"{sa(a)} {v}", f"ha ({la(a)}.push {v})")
+    semit("anv-a", "array-set", f"{sa(a)} {i} {v}", f"ha ({la(a)}.set! {i} {v})")
+    semit("ann-a", "array-swap", f"{sa(a)} {i} {j}", f"ha ({la(a)}.swapIfInBounds {i} {j})")
+    semit("an-n", "array-get", f"{sa(a)} {i}", f"{la(a)}[{i}]!")
+for _ in range(8):
+    a, n, v = arr(), rng.randrange(6), rng.randrange(20)
+    semit("a-a", "array-pop", sa(a), f"ha {la(a)}.pop")
+    semit("nv-a", "mk-array", f"{n} {v}", f"ha (Array.replicate {n} {v})")
+for _ in range(40):
+    b = bts()
+    semit("b-w", "byte-array-hash", b.hex() or "-", f"{lba(b)}.hash")
+for _ in range(40):
+    s, d, exact = bts(), bts(), rng.randrange(2)
+    so, do, n = rng.randrange(len(s) + 3), rng.randrange(len(d) + 3), rng.randrange(20)
+    semit("bnbnnw-b", "byte-array-copy-slice", f"{s.hex() or '-'} {so} {d.hex() or '-'} {do} {n} {exact}",
+          f"hba ({lba(s)}.copySlice {so} {lba(d)} {do} {n} {'true' if exact else 'false'})")
+
 PRELUDE = ("def mk (cs : List Nat) : String := String.ofList (cs.map Char.ofNat)\n"
            "def hb (b : UInt8) : String :=\n"
            "  let d := Nat.toDigits 16 b.toNat\n"
            "  String.ofList (if d.length == 1 then '0' :: d else d)\n"
            "def hx (s : String) : String :=\n"
-           "  if s.isEmpty then \"-\" else s.toUTF8.toList.foldl (fun acc b => acc ++ hb b) \"\"\n\n")
+           "  if s.isEmpty then \"-\" else s.toUTF8.toList.foldl (fun acc b => acc ++ hb b) \"\"\n"
+           "def hba (b : ByteArray) : String :=\n"
+           "  if b.size == 0 then \"-\" else b.toList.foldl (fun acc x => acc ++ hb x) \"\"\n"
+           "def ha (a : Array Nat) : String := a.foldl (fun s x => s ++ \" \" ++ toString x) (toString a.size)\n\n")
 
 # Int arguments are shown with their sign, fixed-width ones as unsigned patterns.
 # In parts of 40 lines: one long do block exceeds Lean's recursion depth.

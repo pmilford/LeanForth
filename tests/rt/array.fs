@@ -4,6 +4,7 @@ include ../support/tester.fs
 include ../support/checks.fs
 require ../../src/rt/array.fs
 require ../../src/rt/ctor.fs
+require ../../src/rt/float.fs
 lf-rt-private order+
 
 : leaf ( -- o ) 0 0 0 alloc-ctor ;
@@ -49,20 +50,76 @@ T{ leaf dup inc 0 box over mk-array array-size swap rc@ -> 0 1 }T
 T{ leaf dup inc dup 1 arr dec rc@ -> 1 }T
 
 \ ---- ByteArray: bytes, the same rule; push doubles size + 1.
-T{ 0 box mk-empty-byte-array 7 byte-array-push 300 byte-array-push dup byte-array-size
+T{ 0 box mk-empty-byte-array 7 byte-array-push 300 byte-array-push dup sarray-size
    over 1 byte-array-uget rot 0 box byte-array-fget -> 2 44 7 }T
-T{ 0 box mk-empty-byte-array 1 byte-array-push dup byte-array-capacity swap 2 byte-array-push
-   byte-array-capacity -> 2 2 }T
+T{ 0 box mk-empty-byte-array 1 byte-array-push dup sarray-capacity swap 2 byte-array-push
+   sarray-capacity -> 2 2 }T
 T{ 0 box mk-empty-byte-array 1 byte-array-push 2 byte-array-push 3 byte-array-push
-   byte-array-capacity -> 6 }T
+   sarray-capacity -> 6 }T
 T{ 0 box mk-empty-byte-array 5 byte-array-push dup inc dup 0 9 byte-array-uset 0 byte-array-uget
    swap 0 byte-array-uget -> 9 5 }T
 T{ 0 box mk-empty-byte-array 5 byte-array-push dup 3 box byte-array-get swap 0 box byte-array-get
    -> 0 5 }T
 T{ 0 box mk-empty-byte-array 5 byte-array-push 0 box 6 byte-array-set 1 box 7 byte-array-set
-   dup byte-array-size swap 0 byte-array-uget -> 1 6 }T
-T{ 0 box mk-empty-byte-array 5 byte-array-push dup inc copy-byte-array dup byte-array-size
+   dup sarray-size swap 0 byte-array-uget -> 1 6 }T
+T{ 0 box mk-empty-byte-array 5 byte-array-push dup inc copy-byte-array dup sarray-size
    swap ptr-tag -> 1 tag-sarray }T
+\ ---- Lists: Array.mk and Array.toList, the elements counted up, the argument consumed.
+: list3 ( -- l ) 3 box 0 box list-cons 2 box swap list-cons 1 box swap list-cons ;
+T{ list3 array-mk dup array-size over array-capacity rot dup 0 array-get-core swap 2 array-get-core
+   -> 3 3 1 box 3 box }T
+T{ 0 box array-mk dup array-size swap array-capacity -> 0 0 }T
+T{ leaf dup 0 box list-cons array-mk drop rc@ -> 1 }T   \ the list freed
+T{ 7 box 8 box 9 box 3 arr array-to-list dup 0 ctor-get over 1 ctor-get 1 ctor-get 1 ctor-get
+   rot 1 ctor-get 0 ctor-get -> 9 box 0 box 8 box }T
+T{ mk-empty-array array-to-list -> 0 box }T
+T{ leaf dup 1 arr dup inc array-to-list drop rc@ -> 2 }T   \ the array shared: its element counted
+T{ leaf dup 1 arr array-to-list drop rc@ -> 1 }T   \ the array freed
+
+\ ---- nat-to-size-t: below 2^64 a cell; above, Lean's out-of-memory panic.
+T{ 5 box nat-to-size-t -1 cell-to-nat nat-to-size-t -> 5 -1 }T
+T{ 2 box 64 box nat-pow ' nat-to-size-t catch nip -> rt-internal-panic }T
+
+\ ---- ByteArray: mk and data, hash, copySlice.
+: bytes ( u1 .. un n -- b ) 0 box mk-empty-byte-array swap 0 ?do swap byte-array-push loop ;
+: byte-list ( b -- u1 .. un ) dup sarray-size 0 ?do dup i byte-array-uget swap loop dec ;
+T{ 1 box 2 box 255 box 3 arr byte-array-mk dup sarray-size over sarray-capacity rot byte-list
+   -> 3 3 255 2 1 }T
+T{ 9 8 2 bytes byte-array-data dup array-size over 0 array-get-core rot 1 array-get-core
+   -> 2 8 box 9 box }T
+T{ 0 box mk-empty-byte-array dup byte-array-hash swap dec 0 box mk-empty-byte-array
+   s" " 11 murmur64a swap dec -> 9877294847684254529 9877294847684254529 }T
+: abc8 ( -- b ) 104 103 102 101 100 99 98 97 8 bytes ;
+T{ abc8 dup byte-array-hash swap dec -> 4343876127666658534 }T
+\ copySlice src soff dest doff len exact: Lean's model
+\ dest[0, doff) ++ src[soff, soff + len) ++ dest[doff + n, size).
+: slice ( src soff dest doff len exact -- r ) 5 pick >r byte-array-copy-slice r> dec ;
+T{ abc8 2 box 1 2 3 3 bytes 1 box 3 box 1 slice byte-list -> 3 99 100 101 }T
+T{ abc8 6 box 1 2 2 bytes 0 box 9 box 1 slice byte-list -> 103 104 }T    \ len clamped
+T{ abc8 9 box 1 2 2 bytes 0 box 1 box 1 slice byte-list -> 2 1 }T        \ soff past
+T{ abc8 8 box 1 2 2 bytes 0 box 1 box 1 slice byte-list -> 2 1 }T        \ soff at end
+T{ abc8 0 box 1 1 bytes 5 box 2 box 1 slice byte-list -> 1 97 98 }T     \ doff past end
+T{ abc8 0 box 0 box mk-empty-byte-array 0 box 3 box 1 slice sarray-capacity -> 3 }T
+T{ abc8 0 box 0 box mk-empty-byte-array 0 box 3 box 0 slice sarray-capacity -> 6 }T
+: shared-slice ( -- u1 .. u4 ) abc8 0 box 1 2 2 bytes dup inc dup >r 0 box 1 box 1 slice
+  byte-list r> byte-list ;
+T{ shared-slice -> 97 1 2 1 }T                        \ a shared dest is copied
+T{ abc8 2 box 64 box nat-pow 1 1 bytes 0 box 1 box 1 ' slice catch nip nip nip nip nip nip
+   -> rt-internal-panic }T
+
+\ ---- FloatArray: Float bit patterns; out of bounds 0 and unchanged, no message.
+1.5e float-put constant f1.5   -2.25e float-put constant f-2.25
+T{ 0 box mk-empty-float-array f1.5 float-array-push f-2.25 float-array-push dup float-array-size
+   over 1 box float-array-get 2 pick 5 box float-array-get 3 roll 0 float-array-uget
+   -> 2 box f-2.25 0 f1.5 }T
+T{ 0 box mk-empty-float-array f1.5 float-array-push dup ptr-other over sarray-capacity rot dec
+   -> 8 2 }T
+T{ 0 box mk-empty-float-array f1.5 float-array-push 3 box 7 float-array-set 0 box f-2.25
+   float-array-set dup float-array-size swap 0 float-array-uget -> 1 box f-2.25 }T
+T{ 0 box mk-empty-float-array f1.5 float-array-push dup inc dup 0 box f-2.25 float-array-fset
+   0 float-array-uget swap 0 float-array-uget -> f-2.25 f1.5 }T          \ shared: copied
+T{ f1.5 box-float f-2.25 box-float 2 arr float-array-mk dup 0 float-array-uget swap
+   float-array-data dup array-size swap 1 array-get-core unbox-float -> f-2.25 2 f1.5 }T
 \ Interfaces: the return stack stays balanced.
 T{ mk-empty-array 1 box ' array-push rs-checked array-size -> 1 }T
 cr .( src/rt/array.fs: all tests passed) cr
