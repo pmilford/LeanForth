@@ -1,11 +1,14 @@
 \ The Lean runtime's state: one record, the heap, per context (the runtime review of
 \ 2026-12-19, H3; docs/development/RUNTIME.md, "Objects and memory"). Untrusted.
 \
-\ Every cell the runtime writes after it has loaded is a field of this record: the size
+\ Every cell the runtime writes after it has loaded is a field of this record (the size
 \ classes' free lists and bump pointers, the chunk being carved and the heartbeat count
 \ (object.fs), mark-persistent's stack (object.fs), the big-number arena (nat.fs), the
-\ apply frame (closure.fs), getLine's byte and the cached standard streams (io.fs) and the
-\ two panic switches (array.fs, io.fs). The record is one member of lib/context.fs's
+\ apply frame (closure.fs), getLine's byte and the cached standard streams (io.fs)), but
+\ three flags that Lean keeps one of for the process, which every task reads: the two
+\ panic switches below (object.cpp's g_panic_messages and g_exit_on_panic) and
+\ IO.initializing (externs.fs, io.cpp's g_initializing). The record is one member of
+\ lib/context.fs's
 \ context, rt-heap, so it is reached through one pointer, the user variable lf-context:
 \ each task that selects a context of its own (part P6's workers, lib/task.fs's jobs) has
 \ a heap of its own, and the main task uses the main context's from the start. Each file
@@ -15,7 +18,7 @@
 \ tables, the inline table and the generator's buffers are written only while files load.
 \
 \ Field words. Each field has a word ( -- addr ) of the same name the runtime used before
-\ the record (classes, page-next, arena, frame, panic-messages, ...): one fetch of
+\ the record (classes, page-next, arena, frame, ...): one fetch of
 \ lf-context and one literal added, so the words that use it are unchanged. Never keep
 \ such an address across a context switch or while files load (context.fs: a declaration
 \ may move the main context).
@@ -63,8 +66,6 @@ begin-structure /rt-heap
   /frame #apply-args cells + +field heap-frame
   field: heap-line-byte                 \ getLine's one-byte buffer
   3 cells +field heap-streams           \ the standard streams, 0 until the first get
-  field: heap-panic-messages            \ lean_set_panic_messages
-  field: heap-exit-on-panic             \ lean_set_exit_on_panic
 end-structure
 
 lf-rt set-current
@@ -93,12 +94,11 @@ rt-heap heap-line-byte heap-field line-byte
 rt-heap heap-streams heap-field streams
 lf-rt set-current
 \ Whether panics print their message (on at the start, as Lean's) and whether a panic
-\ ends the process (off); variables of the current task's record.
-rt-heap heap-panic-messages heap-field panic-messages
-rt-heap heap-exit-on-panic heap-field exit-on-panic
+\ ends the process (off): one of each for the process, as Lean's (lean_set_panic_messages
+\ and lean_set_exit_on_panic set them for every task; the re-check of S1, L2).
+create panic-messages true ,
+create exit-on-panic false ,
 lf-rt-private set-current
-: panic-setup ( -- ) true panic-messages ! false exit-on-panic ! ;
-' panic-setup context-setup
 
 rt-close
 base !

@@ -4,6 +4,12 @@
 \ the stubs. Run through scripts/with-scratch.sh (tests/support/scratch.fs).
 include ../support/tester.fs
 include ../support/checks.fs
+\ A test (BYE): it keeps its code and THROWs -9999, so that the words that end the process can be run.
+variable bye-code
+: (bye) ( n -- ) bye-code ! -9999 throw ;
+\ A test OPEN-FILE: it refuses (ENOENT's ior) while open-refused is true, for the open that cannot fail here.
+variable open-refused
+: open-file ( c-addr u fam -- fid ior ) open-refused @ if drop 2drop 0 -514 exit then open-file ;
 require ../../src/rt/io.fs
 include ../support/scratch.fs
 lf-rt order+ lf-rt-private order+
@@ -135,5 +141,46 @@ T{ s" ls" str io-process-spawn io-result-get-error ptr-tag io-current-dir io-res
    -> 4 true }T
 \ Interfaces: the return stack stays balanced.
 T{ 5 box ' st-mk-ref rs-checked st-ref-get -> 5 box }T
+
+\ ---- Branch coverage round (S1c): the panic switch, the refusals of the file words, the streams, exit.
+: refused ( i*x xt -- code ) catch >r depth 0 ?do drop loop r> ;
+\ exit-on-panic: after its message a panic ends the process with status 1 (lean_set_exit_on_panic).
+false set-panic-messages
+T{ true set-exit-on-panic leaf s" fatal" str ' panic-fn refused bye-code @ false set-exit-on-panic
+   -> -9999 1 }T
+T{ leaf s" kept" str ' panic-fn refused -> 0 }T
+true set-panic-messages
+\ lean_io_exit and lean_io_force_exit end the process with the code they are given.
+T{ 3 ' io-exit refused bye-code @ -> -9999 3 }T
+T{ 4 ' io-force-exit refused bye-code @ -> -9999 4 }T
+\ A file error without a file name has the empty one (errno 2 is "no such file", a kind with a name).
+T{ 2 0 decode-io-error dup 0 ctor-get string-text nip swap dec -> 0 }T
+\ Files made by their mode: writeNew on a new file, append to a file that is not there.
+s" rt-io-c.txt" scratch-file 2constant file-c
+: name-c ( -- s ) file-c str ;
+: open-c ( mode -- r ) name-c tuck swap io-prim-handle-mk swap dec ;
+: remove-c ( -- ) name-c dup io-remove-file drop dec ;
+remove-c
+T{ 2 open-c dup io-result-is-ok swap io-result-take-value dec remove-c 4 open-c dup io-result-is-ok
+   swap io-result-take-value dec -> true true }T
+remove-c
+\ A handle that cannot do what is asked answers with the error of the system, never a THROW: writing to
+\ a read handle, reading from a write handle, truncating a handle whose file was closed under it.
+s" some text" write-a
+: put-fails? ( h -- flag ) s" x" str tuck io-prim-handle-put-str io-result-is-error swap dec ;
+T{ 0 open-a dup put-fails? swap dec -> true }T
+T{ 1 open-a dup 5 io-prim-handle-read io-result-is-error swap dec -> true }T
+T{ 3 open-a dup dup fid close-fid io-prim-handle-truncate io-result-is-error nip -> true }T   \ the handle is not freed: its file is closed already
+T{ 3 open-a dup 1 io-prim-handle-lock ok-value swap dec -> 0 box }T
+\ metadata of a file that is not there.
+T{ s" /nonexistent/m" str dup io-metadata io-result-is-error swap dec -> true }T
+\ The standard streams, made by the stream-of-handle set above; each get-set gives the old one.
+T{ get-stdin dup 0 ctor-get stdin-handle = swap dec -> true }T
+T{ 7 box get-set-stdin 0 ctor-get get-stdin -> stdin-handle 7 box }T
+T{ 8 box get-set-stdout 0 ctor-get get-stdout -> stdout-handle 8 box }T
+\ /dev/urandom that cannot be opened: the error of the system, not a THROW.
+T{ true open-refused ! 4 io-get-random-bytes io-result-is-error false open-refused ! -> true }T
+\ A stub of two arguments.
+T{ 1 box 2 box io-process-child-wait io-result-is-error -> true }T
 cr .( src/rt/io.fs: all tests passed) cr
 bye

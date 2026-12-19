@@ -96,5 +96,8 @@ T{ 0e 0e f/ s# float32-isnan -1 uint32-mask and int32-to-float32 -> 1 -1e s# }T
 \ Interfaces: the return stack stays balanced through a template's inline form.
 : add8 ( a b -- c ) [ lf-rt-inline order+ ] uint8-add [ order- ] ;
 T{ 200 100 add8 200 100 ' uint8-add rs-checked -> 44 44 }T
+\ .u64 prints an unsigned 64-bit pattern in decimal and a space (-1 is 2^64-1).
+: printed ( u -- addr u ) ['] .u64 >string-execute ;
+T{ -1 printed s" 18446744073709551615 " compare 0 printed s" 0 " compare -> 0 0 }T
 cr .( src/rt/fixed.fs and src/rt/float.fs: all tests passed) cr
 bye

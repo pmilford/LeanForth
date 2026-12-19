@@ -5,7 +5,9 @@
 
 Runs each case of tests/il/fixtures/run.expected (scripts/il_fixtures.py made it from Run.lean) with
 `bin/leanforth run --seed tests/il/fixtures/run.seed NAME ARG...` and compares the output with what
-pinned Lean printed. With --expected FILE --seed-dir DIR, the cases of FILE instead
+pinned Lean printed, and each case of init-fail.expected (from InitFail.lean) on init-fail.seed: a
+case with a `status N` line after its want must stop with exit status N and print no result, only
+run's messages (a constant's initialiser fails, so the run stops before NAME; review tr-s1 H1). With --expected FILE --seed-dir DIR, the cases of FILE instead
 (tests/il/fixtures/init-eval.expected, made by scripts/il_init_cases.py), each run on the seeds
 of DIR its `seeds` line names (`init`, `init std`: DIR/init.seed, DIR/std.seed). A case whose run
 stops at a runtime word not written yet (one src/rt lacks) is counted as such, not as a failure;
@@ -28,17 +30,24 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 FIX = ROOT / "tests/il/fixtures"
 
 
-def cases(path):
-    """(args, seed names or None, want) for each case of an expected file."""
+# The fixtures run without --seed-dir: each expected file and its seed.
+FIXTURES = (("run.expected", "run.seed"), ("init-fail.expected", "init-fail.seed"))
+
+
+def cases(path, seed=None):
+    """(args, seed names or None, want, status or None, seed file or None) for each case of an
+    expected file."""
     lines = path.read_text(encoding="utf-8").splitlines()
     i = 0
     while i < len(lines):
-        case, seeds = lines[i], None
+        case, seeds, status = lines[i], None, None
         if lines[i + 1].startswith("seeds "):
             seeds, i = lines[i + 1][6:].split(), i + 1
         want = lines[i + 1]
         assert case.startswith("case ") and want.startswith("want "), (case, want)
-        yield case[5:].split("\t"), seeds, json.loads(want[5:])
+        if i + 2 < len(lines) and lines[i + 2].startswith("status "):
+            status, i = int(lines[i + 2][7:]), i + 1
+        yield case[5:].split("\t"), seeds, json.loads(want[5:]), status, seed
         i += 2
 
 
@@ -67,12 +76,23 @@ def reason(code, out):
     return f"exit {code}"
 
 
+def stopped(run, status):
+    """Whether a run ended with the exit status a case pins and printed no result."""
+    lines = run.stdout.splitlines()
+    return run.returncode == status and all(line.startswith("leanforth run: ") for line in lines)
+
+
 def run_case(case, seed_dir):
-    args, seeds, want = case
-    files = [str(FIX / "run.seed")] if seeds is None else [str(seed_dir / f"{s}.seed") for s in seeds]
+    args, seeds, want, status, seed = case
+    files = [str(seed)] if seeds is None else [str(seed_dir / f"{s}.seed") for s in seeds]
     command = [str(ROOT / "bin/leanforth"), "run"] + [x for f in files for x in ("--seed", f)] + args
     run = subprocess.run(command, capture_output=True, text=True, timeout=300)
     got = run.stdout.rstrip("\n")
+    if status is not None:
+        if stopped(run, status):
+            return "agree", None
+        return f"not stopped with status {status}", \
+            f"{' '.join(args)}: Lean prints {want!r}; got {got!r} (exit {run.returncode})"
     if run.returncode == 0 and got == want:
         return "agree", None
     word = re.search(r"runtime word not yet written: (\S+)", run.stdout + run.stderr)
@@ -90,7 +110,6 @@ def main(argv):
     opts = parser.parse_args(argv)
     if (opts.expected is None) != (opts.seed_dir is None):
         parser.error("--expected and --seed-dir go together")
-    path = opts.expected or FIX / "run.expected"
     early = 0
     for seed in sorted(opts.seed_dir.glob("*.seed")) if opts.seed_dir else []:
         consts = early_inits(seed)
@@ -98,7 +117,10 @@ def main(argv):
         if consts:
             print(f"run-fixtures: {seed.name}: {len(consts)} constants before their init function, "
                   f"first {consts[0]}")
-    todo = list(cases(path))
+    if opts.expected:
+        todo = list(cases(opts.expected))
+    else:
+        todo = [c for expected, seed in FIXTURES for c in cases(FIX / expected, FIX / seed)]
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, opts.jobs)) as pool:
         results = list(pool.map(lambda c: run_case(c, opts.seed_dir), todo))
     tally = collections.Counter(kind for kind, _ in results)

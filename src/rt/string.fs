@@ -250,13 +250,10 @@ lf-rt set-current
 \ lean_string_validate_utf8 and lean_decode_lossy_utf8 (borrow a).
 : string-to-utf8 ( s -- a )
   string-text 1 over dup alloc-sarray dup >r sarray-cptr swap move r> ;
-lf-rt-private set-current
-: sarray-text ( a -- addr u ) dup sarray-cptr swap sarray-size ;
-lf-rt set-current
 : string-from-utf8-unchecked ( a -- s )
-  dup sarray-text mk-string-from-bytes-unchecked swap dec ;
-: string-validate-utf8 ( a -- u8 ) sarray-text utf8-valid? 1 and ;
-: decode-lossy-utf8 ( a -- s ) sarray-text mk-string-from-bytes ;
+  dup sarray-span mk-string-from-bytes-unchecked swap dec ;
+: string-validate-utf8 ( a -- u8 ) sarray-span utf8-valid? 1 and ;
+: decode-lossy-utf8 ( a -- s ) sarray-span mk-string-from-bytes ;
 \ lean_string_of_usize, Nat.repr's text and a decimal String's Nat (digits only).
 : string-of-usize ( u -- s ) u>decimal mk-ascii-string-unchecked ;
 : nat-repr ( x -- s ) nat>decimal mk-ascii-string-unchecked ;

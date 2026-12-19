@@ -98,5 +98,13 @@ T{ 0 0 cell alloc-small 0 0 cell alloc-small free-object free-object
    0 0 cell alloc-small 0 0 cell alloc-small = -> false }T
 \ The host is little-endian, as the loader checks (review L4).
 T{ little-endian? -> true }T
+\ ---- Branch coverage round (S1c).
+\ inc-n on a persistent object (count 0) changes nothing; on a live one adds n.
+T{ 0 0 ctor dup mark-persistent dup 5 inc-ref-n rc@ 0 0 ctor dup 4 inc-ref-n dup rc@ swap dup dec dec
+   -> 0 5 }T
+\ mark-persistent when its stack of pending objects has no room: the abort, and the stack made again.
+: no-room-marking ( -- ) marking slab-free 1 cells 0 marking slab-init drop ;
+T{ no-room-marking 0 0 ctor dup ' mark-persistent catch nip swap rc@ marking-free marking-init -> -2 1 }T
+T{ 0 0 ctor dup mark-persistent rc@ -> 0 }T
 cr .( src/rt/object.fs: all tests passed) cr
 bye

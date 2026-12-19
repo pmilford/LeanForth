@@ -41,7 +41,7 @@ lf-rt set-current
   dup mpz-count @ 1 > if out-of-memory then nat-low-bits ;
 \ Whether panics print their message: panic-messages (heap.fs; lean_set_panic_messages).
 lf-rt-private set-current
-: panic-line ( addr u -- ) stderr >r r@ write-file throw s\" \n" r> write-file throw ;
+: panic-line ( addr u -- ) err-type s\" \n" err-type ;
 lf-rt set-current
 \ lean_panic_fn with a message text: the message on stderr, the default returned.
 : panic-text ( x addr u -- x ) panic-messages @ if panic-line else 2drop then ;
@@ -147,11 +147,12 @@ macro: sarray-size ( a -- n ) sarray-m-size @ ;macro
 lf-rt-private set-current
 : byte-slot ( a i -- addr ) swap sarray-cptr + ;
 : float-slot ( a i -- addr ) cells swap sarray-cptr + ;
+\ A scalar array's data and its length in bytes (size times element size).
 : sarray-bytes ( a -- n ) dup sarray-m-size @ swap sarray-elem-size * ;
+: sarray-span ( a -- c-addr u ) dup sarray-cptr swap sarray-bytes ;
 : in-sarray? ( a i -- a i flag ) over sarray-size boxed-below? ;
 : ck-sroom ( a -- a ) dup sarray-size over sarray-capacity ck-below ;
-: copy-bytes ( a r -- a r )
-  2dup >r dup sarray-cptr swap sarray-bytes r> sarray-cptr swap move ;
+: copy-bytes ( a r -- a r ) 2dup >r sarray-span r> sarray-cptr swap move ;
 lf-rt set-current
 \ lean_copy_sarray (consumes a): its elements in a new one of capacity cap.
 : copy-sarray ( a cap -- r )
@@ -207,8 +208,9 @@ lf-rt-private set-current
 : grown ( dest size exact -- r )
   >r tuck r> sarray-ensure-capacity-exact sarray-ensure-exclusive tuck sarray-m-size ! ;
 : slice-move ( addr u r doff -- r ) over >r byte-slot swap move r> ;
-: slice-into ( addr u dest doff exact -- r )
-  >r dest-off 2 pick over + 2 pick sarray-size max rot swap r> grown swap slice-move ;
+: slice-into ( addr u dest doff exact -- r ) {: addr u dest doff exact :}
+  dest doff dest-off {: off :} off u + over sarray-size max exact grown
+  addr u rot off slice-move ;
 lf-rt set-current
 \ lean_byte_array_mk (consumes an Array of boxed UInt8) and lean_byte_array_data.
 : byte-array-mk ( a -- b ) 1 ['] byte-from sarray-mk ;

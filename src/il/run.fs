@@ -17,7 +17,9 @@
 \ result printed (or, with no NAME, the seeds loaded), 2 a type or value
 \ run cannot read or print, 3 a resource limit (the heap, the
 \ dictionary), 4 a malformed command line, seed or ARG, or a NAME with no
-\ signature, 5 the run THROWs (a runtime word not written yet, a panic).
+\ signature, 5 the run THROWs (a runtime word not written yet, a panic) or
+\ a constant's initialiser failed (the run stops before NAME, as Lean's
+\ main does; --verbose names every failed one).
 \
 \ Example (docs/user/RUN.md):
 \   bin/leanforth run --seed tests/il/fixtures/run.seed sumTo 10   \ prints 55
@@ -43,8 +45,9 @@ rt-needs cstr-to-nat cstr-to-int nat>decimal int>decimal nat-dec-le ptr-tag
 rt-needs io-mark-end-initialization
 rt-needs tag-mpz tag-string tag-array
 -4440 constant run-throw-base
-\ THROW the exit status n of a run that cannot go on, with a message.
-: run-fail ( c-addr u n -- ) >r ." leanforth run: " type cr run-throw-base r> - throw ;
+\ THROW the exit status n of a run that cannot go on; with a message.
+: stop ( n -- ) run-throw-base swap - throw ;
+: run-fail ( c-addr u n -- ) >r ." leanforth run: " type cr r> stop ;
 : bad-arg ( -- ) s" an argument does not fit its type" 4 run-fail ;
 
 \ ---- types: the prefix-notation text of a Y record
@@ -192,9 +195,8 @@ create lean-types s" Nat" counted, s" Int" counted, s" Bool" counted,
   over comma dup 0 [rt] ctor-get et etu 0 show 1 [rt] ctor-get swap 1+ swap repeat 2drop ;
 : s-list ( x t tu prec -- ) drop ty-arg ." [" s-items ." ]" ;
 : s-element ( arr i et etu -- ) 2>r [rt] box [rt] array-fget dup 2r> 0 show [rt] dec ;
-: s-array ( x t tu prec -- ) drop ty-arg rot [rt] tag-array object-of -rot
-  {: x et etu :} ." #["
-  x [rt] array-get-size [rt] unbox 0 ?do i comma x i et etu s-element loop ." ]" ;
+: s-array ( x t tu prec -- ) drop ty-arg {: x et etu :} x [rt] tag-array object-of {: a :}
+  ." #[" a [rt] array-get-size [rt] unbox 0 ?do i comma a i et etu s-element loop ." ]" ;
 : s-option ( x t tu prec -- ) {: x t tu prec :} x [rt] obj-tag 0= if ." none" exit then
   prec if ." (" then ." some " x 0 [rt] ctor-get t tu ty-arg true show
   prec if ." )" then ;
@@ -221,17 +223,29 @@ end-structure
 \ The next argument; an empty one is an argument (an empty String), only the end
 \ of the command line has no address.
 : command-arg ( -- c-addr u ) next-arg over 0= if usage then ;
+\ A name declared twice: a seed of a Lean file (dump_ir --file) holds its own copy of each
+\ declaration it uses, so it is loaded alone (Lean's environment holds a name once).
+: .twice ( info -- ) ." leanforth run: " info-name@ type ."  is declared twice: a seed"
+  ."  of a file holds the declarations it uses and loads alone (docs/user/RUN.md)" cr ;
 : seed-failed ( outcome rn -- )
   swap outcome-full = if s" no room for the seed" 3 run-fail then
+  rn-ld @ dup load-twice ?dup if .twice then
   ." leanforth run: a seed file that cannot be read or is malformed, line "
-  rn-ld @ load-line .u cr run-throw-base 4 - throw ;
+  load-line .u cr 4 stop ;
 : load-one ( c-addr u rn -- ) {: rn :}
   false rn rn-ld @ load-seed dup ok? 0= if rn seed-failed then drop
   1 rn rn-seeds +! ;
 \ Every seed compiled: the modules initialised in their order (unless --no-init),
-\ then the end of initialisation marked, as Lean's main does before running.
-: initialise ( rn -- ) dup rn-init @ if dup rn-ld @ load-init then drop
+\ then the end of initialisation marked, as Lean's main does before running (load-init
+\ refuses only a sealed program, which loads no seed: nothing is pending then).
+: initialise ( rn -- ) dup rn-init @ if dup rn-ld @ load-init drop then drop
   [rt] io-mark-end-initialization ;
+\ A failed initialiser stops the run before NAME (status 5), as Lean's main stops
+\ before user code when a module's initialiser returns an error (EmitC's
+\ emitDeclInit, emitMainFn): a constant whose initialiser failed holds no value.
+: init-stop ( info -- ) ." leanforth run: the initialisation of " info-name@ type
+  ."  failed" cr 5 stop ;
+: init-check ( rn -- ) rn-ld @ load-failed ?dup if init-stop then ;
 \ The options that set a switch of rn.
 : switch ( c-addr u rn -- flag ) {: c u rn :}
   c u s" --no-init" compare 0= if false rn rn-init ! true exit then
@@ -250,7 +264,7 @@ end-structure
   rt-missing ." runtime words missing " swap .u ."  uses " .u cr ;
 \ NAME's record, and the types of its signature after their count.
 : info-of ( c-addr u -- info ) 2dup info-find ?dup if nip nip exit then
-  ." leanforth run: no declaration " type cr run-throw-base 4 - throw ;
+  ." leanforth run: no declaration " type cr 4 stop ;
 : sig-of ( info -- sig-addr sig-u ) info-sig @ dup 0= if
   drop s" the declaration has no signature run reads" 2 run-fail then cell-count ty-arg ;
 : callable? ( info -- xt ) dup info-kind @ info-function = if info-xt @ exit then
@@ -273,10 +287,11 @@ end-structure
   info-of depth {: info d :} info sig-of arguments 2>r info d checked-call 2r> result ;
 : new-run ( -- rn ) /run allocate throw dup /run erase true over rn-init !
   100000000 load-new ok? 0= if s" no room for the loader" 3 run-fail then over rn-ld ! ;
+: ready ( rn -- ) dup initialise dup .stats init-check ;
 : run-cli ( -- ) new-run {: rn :}
   begin next-arg over while 2dup s" --" string-prefix?
-  while rn option 0= if usage then repeat rn initialise rn .stats run-name exit then
-  2drop rn initialise rn .stats rn rn-stats @ rn rn-missing @ or ?exit
+  while rn option 0= if usage then repeat rn ready run-name exit then
+  2drop rn ready rn rn-stats @ rn rn-missing @ or ?exit
   rn rn-seeds @ 0= if usage then ;
 : status ( code -- n ) dup run-throw-base swap - dup 1 6 within if nip exit then drop
   ." leanforth run: the run stopped with THROW " . cr 5 ;

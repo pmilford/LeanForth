@@ -1376,7 +1376,7 @@
   "words": 159
  },
  "src/il/decls.fs": {
-  "globals": 0,
+  "globals": 1,
   "long lines": 0,
   "long words": 0,
   "rstack": 9,
@@ -1387,8 +1387,8 @@
   "globals": 5,
   "long lines": 0,
   "long words": 0,
-  "rstack": 42,
-  "shuffles": 1,
+  "rstack": 58,
+  "shuffles": 7,
   "words": 124
  },
  "src/il/frame.fs": {
@@ -1411,12 +1411,12 @@
   "globals": 3,
   "long lines": 0,
   "long words": 0,
-  "rstack": 11,
-  "shuffles": 4,
+  "rstack": 24,
+  "shuffles": 5,
   "words": 35
  },
  "src/il/run.fs": {
-  "globals": 6,
+  "globals": 9,
   "long lines": 0,
   "long words": 0,
   "rstack": 33,
@@ -1907,8 +1907,8 @@
   "globals": 0,
   "long lines": 0,
   "long words": 0,
-  "rstack": 22,
-  "shuffles": 5,
+  "rstack": 24,
+  "shuffles": 6,
   "words": 14
  },
  "src/lib/bytes.fs": {
@@ -1916,7 +1916,7 @@
   "long lines": 1,
   "long words": 0,
   "rstack": 36,
-  "shuffles": 15,
+  "shuffles": 16,
   "words": 74
  },
  "src/lib/cons.fs": {
@@ -2019,7 +2019,7 @@
   "globals": 0,
   "long lines": 0,
   "long words": 0,
-  "rstack": 2,
+  "rstack": 8,
   "shuffles": 0,
   "words": 4
  },
@@ -2443,12 +2443,20 @@
   "globals": 0,
   "long lines": 0,
   "long words": 0,
-  "rstack": 18,
+  "rstack": 20,
   "shuffles": 7,
   "words": 42
  },
- "src/rt/fixed.fs": {
+ "src/rt/externs.fs": {
   "globals": 1,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 22,
+  "shuffles": 6,
+  "words": 45
+ },
+ "src/rt/fixed.fs": {
+  "globals": 2,
   "long lines": 0,
   "long words": 0,
   "rstack": 16,
@@ -2463,6 +2471,14 @@
   "shuffles": 1,
   "words": 16
  },
+ "src/rt/heap.fs": {
+  "globals": 2,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 1,
+  "shuffles": 1,
+  "words": 2
+ },
  "src/rt/io.fs": {
   "globals": 7,
   "long lines": 0,
@@ -2475,7 +2491,7 @@
   "globals": 0,
   "long lines": 0,
   "long words": 0,
-  "rstack": 18,
+  "rstack": 25,
   "shuffles": 15,
   "words": 36
  },
@@ -2484,14 +2500,14 @@
   "long lines": 0,
   "long words": 0,
   "rstack": 16,
-  "shuffles": 10,
+  "shuffles": 11,
   "words": 105
  },
  "src/rt/object.fs": {
   "globals": 7,
   "long lines": 0,
   "long words": 0,
-  "rstack": 10,
+  "rstack": 13,
   "shuffles": 2,
   "words": 68
  },
@@ -2499,7 +2515,7 @@
   "globals": 1,
   "long lines": 0,
   "long words": 0,
-  "rstack": 45,
+  "rstack": 49,
   "shuffles": 26,
   "words": 93
  },
@@ -2508,7 +2524,7 @@
   "long lines": 0,
   "long words": 0,
   "rstack": 4,
-  "shuffles": 6,
+  "shuffles": 7,
   "words": 27
  },
  "src/syntax/grammar.fs": {

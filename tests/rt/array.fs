@@ -137,5 +137,9 @@ T{ f1.5 box-float f-2.25 box-float 2 arr float-array-mk dup 0 float-array-uget s
    float-array-data dup array-size swap 1 array-get-core unbox-float -> f-2.25 2 f1.5 }T
 \ Interfaces: the return stack stays balanced.
 T{ mk-empty-array 1 box ' array-push rs-checked array-size -> 1 }T
+\ ---- Branch coverage round (S1c): the size of a ByteArray and the data address of a FloatArray.
+T{ 0 box mk-empty-byte-array 7 byte-array-push 8 byte-array-push dup byte-array-size swap dec -> 2 box }T
+T{ 0 box mk-empty-float-array f1.5 float-array-push dup float-array-cptr @ over sarray-cptr
+   rot float-array-cptr = swap -> true f1.5 }T
 cr .( src/rt/array.fs: all tests passed) cr
 bye

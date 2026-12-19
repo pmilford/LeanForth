@@ -96,7 +96,8 @@ lf-rt set-current
 : io-result-is-ok ( r -- flag ) ptr-tag 0= ;
 : io-result-is-error ( r -- flag ) ptr-tag 1 = ;
 : io-result-get-value ( r -- a ) 0 ctor-get ;
-: io-result-get-error ( r -- e ) 0 ctor-get ;
+\ An error's field is an ok result's value field (lean.h: both lean_ctor_get(r, 0)).
+: io-result-get-error ( r -- e ) io-result-get-value ;
 : io-result-take-value ( r -- a ) dup 0 ctor-get dup inc swap dec ;
 : io-ok-unit ( -- r ) 0 box io-result-mk-ok ;
 
@@ -206,7 +207,7 @@ stderr std-handle constant stderr-handle
   nip handle-class swap alloc-external io-result-mk-ok ;
 \ The handle operations (io.cpp 526-682); each borrows its handle and its argument.
 : io-prim-handle-put-str ( h s -- r ) string-text rot fid write-file ior-result ;
-: io-prim-handle-write ( h a -- r ) sarray-text rot fid write-file ior-result ;
+: io-prim-handle-write ( h a -- r ) sarray-span rot fid write-file ior-result ;
 : io-prim-handle-flush ( h -- r ) fid flush-file ior-result ;
 : io-prim-handle-rewind ( h -- r ) fid 0 0 rot reposition-file ior-result ;
 : io-prim-handle-truncate ( h -- r )
@@ -222,7 +223,7 @@ stderr std-handle constant stderr-handle
 : io-prim-handle-read ( h n -- r ) swap fid swap read-bytes ;
 \ Handle.getLine: the bytes up to and with the next LF, "" at the end of the file.
 : io-prim-handle-get-line ( h -- r )
-  fid 0 box mk-empty-byte-array line dup sarray-text mk-string-from-bytes swap dec
+  fid 0 box mk-empty-byte-array line dup sarray-span mk-string-from-bytes swap dec
   io-result-mk-ok ;
 
 \ ---- Streams: Lean's IO.FS.Stream, made from a handle by Lean code (part P2).

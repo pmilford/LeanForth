@@ -462,6 +462,17 @@ class HistoryTest(unittest.TestCase):
         self.commit(CAUGHT.replace("gamma", "epsilon"), "rewrite quietly")
         self.assertEqual(self.check("--history")[0], 1)
 
+    def test_a_later_commit_names_an_earlier_change(self):
+        # Slice S1's fix round: a later commit that cites the earlier one and names the fault.
+        self.commit(CAUGHT.replace("gamma", "epsilon"), "rewrite a fault quietly")
+        earlier = mutants.git_text(self.root, "rev-parse", "HEAD").strip()
+        for k, (message, status) in enumerate(((f"Name {earlier[:12]}'s drops-alpha-two", 1),
+                                               (f"Name drops-alpha of {earlier[:11]}", 1),
+                                               (f"Name {earlier[:12]}'s drops-alpha", 0))):
+            (self.root / "src/word.txt").write_text(f"alpha\nbeta\n{k}\n")
+            self.commit(CAUGHT.replace("gamma", "epsilon"), message)
+            self.assertEqual(self.check("--history")[0], status, message)
+
     def test_a_named_retarget_passes(self):
         self.commit(CAUGHT.replace("old = '''alpha'''", "old = '''beta'''"), "Re-target drops-alpha")
         self.assertEqual(self.check("--history")[0], 0)

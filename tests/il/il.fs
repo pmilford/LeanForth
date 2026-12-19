@@ -281,6 +281,8 @@ T{ whys -> 4 2 9 }T
 T{ s" Unit.badJmp" info-find info-kind @ s" Unit.papFull" info-find info-kind @
    -> info-failed info-failed }T
 T{ ld load-emitter why-room emit-count ld load-inits -> 1 9 2 }T
+\ The first failed initialisation is kept for run's stop (review tr-s1 H1).
+T{ ld load-failed info-name@ s" Unit.bad" compare -> 0 }T
 T{ 1 box lean' Unit.callsForward caught1 -> decl-failed-throw }T
 T{ s" Unit.callsNothing" info-find info-kind @ -> info-failed }T
 T{ 1 box lean' Unit.callsFailed caught1 -> decl-failed-throw }T
@@ -358,6 +360,11 @@ T{ s" tests/il/fixtures/run.seed" ar2 sr seed-open drop sr seed-record nip
    sr seed-rest s" Init.Prelude 0" compare sr seed-line# sr seed-close
    -> outcome-ok 0 2 }T
 
+\ A declaration record kept (its arena stays), for the sealed emitter's test at the end:
+\ of a seed this file never loads, so that only the seal can refuse it.
+create sr3 /seed allot
+: f-decl ( -- decl ) begin sr3 seed-record drop [char] F = until sr3 seed-decl @ ;
+s" tests/il/fixtures/init-fail.seed" ar2 sr3 seed-open drop f-decl constant a-decl
 \ ---- load.fs: the fixture seed, its functions called as Forth words
 T{ s" tests/il/fixtures/run.seed" loaded -> outcome-ok }T
 T{ 21 box lean' double execute -> 42 box }T
@@ -379,9 +386,27 @@ T{ rooms wide loaded swap rooms swap - -> outcome-ok 1 }T
 \ ---- a name declared twice: the second load of a module is refused
 : once-seed ( -- c-addr u ) seed{ s" M Once.A 0" l+ s" F Once.f tobj 1 1 1 tobj" l+
   s" R 1" l+ s" end 1 1 0" l+ }seed ;
-T{ once-seed loaded once-seed loaded ld load-line -> outcome-ok outcome-invalid 4 }T
+T{ ld load-twice once-seed loaded once-seed loaded ld load-line
+   -> 0 outcome-ok outcome-invalid 4 }T
+T{ ld load-twice info-name@ s" Once.f" compare -> 0 }T   \ named for run's message (review tr-s1 L5)
 T{ 5 box lean' Once.f execute -> 5 box }T
 
+\ ---- Branch coverage round (S1c)
+\ rt, runs an immediate runtime word (a test's own unbox) instead of compiling a call of it.
+get-current lf-rt set-current
+: unbox ( -- ) postpone 1 postpone rshift ; immediate
+set-current
+T{ seed{ s" M Imm.A 0" l+ s" F Imm.unbox u8 1 1 1 tobj" l+ s" V 2 u8 unbox 1" l+ s" R 2" l+
+   s" end 1 1 0" l+ }seed loaded 9 box lean' Imm.unbox execute -> outcome-ok 9 }T
+\ A pending list with no room: the declaration's note refuses (full), never a THROW.
+1000000 load-new drop constant ld3
+lf-il-private order+
+: limit-pending ( ld -- ) ld-pending dup slab-unit swap dup slab-free 0 swap slab-init drop ;
+lf-il-private order-
+ld3 limit-pending
+T{ seed{ s" M Pend.A 0" l+ s" F Pend.f tobj 1 1 1 tobj" l+ s" R 1" l+ s" end 1 1 0" l+ }seed
+   true ld3 load-seed -> outcome-full }T
+ld3 load-free
 \ ---- exports (X records): a Lean function as the runtime word of its C name
 \ Exp.early calls lean_exp_late before Exp.late is bound to it (in a later module);
 \ Exp.impl has a trailing
@@ -402,7 +427,7 @@ T{ 5 box lean' Once.f execute -> 5 box }T
   s" F Exp.konst tobj 0" l+ s" V 1 tobj num 7" l+ s" R 1" l+ s" X Exp.konst lean_exp_konst" l+
   s" X Exp.never lean_exp_never" l+
   s" F Exp.two tobj 3 1 1 tobj 2 0 void 3 0 void" l+ s" R 1" l+
-  s" F Exp.mid tobj 3 1 1 tobj 2 0 void 3 1 tobj" l+ s" R 1" l+
+  s" F Exp.mid tobj 3 1 1 tobj 2 0 void 3 1 tobj" l+ s" R 1" l+ s" X Exp.mid lean_exp_mid" l+
   s" end 2 8 2" l+ }seed ;
 : voids-of ( c-addr u -- n ) info-find info-voids @ ;
 T{ ld load-bound exp-seed loaded ld load-bound rot - -> outcome-ok 2 }T
@@ -410,10 +435,13 @@ T{ 5 box lean' Exp.use execute 4 box lean' Exp.useEarly execute -> 10 box 8 box 
 \ Exp.c, initialised after every module compiled (as Lean's linked code is), calls
 \ the extern that the later module Exp.B implements.
 T{ lean' Exp.c execute @ -> 6 box }T
+\ A void parameter before another one has no C form here (Lean's C call leaves out
+\ every void one, export-xt supplies trailing ones): -1, and its export is not bound
+\ (review tr-s1 L4).
 T{ s" Exp.impl" voids-of s" Exp.two" voids-of s" Exp.mid" voids-of s" Exp.late" voids-of
-   -> 1 2 0 0 }T
+   -> 1 2 -1 0 }T
 T{ s" exp-konst" lf-rt-missing search-wordlist s" exp-never" lf-rt-missing search-wordlist
-   -> 0 0 }T
+   s" exp-mid" lf-rt-missing search-wordlist -> 0 0 0 }T
 T{ s" nat-add" lf-rt search-wordlist nip -> -1 }T
 \ Bound words no longer count as missing, nor are they listed.
 T{ 0 seen ! ' saw rt-missing-each seen @ missing-names = -> true }T
@@ -461,5 +489,16 @@ T{ 0 sweep-load 40 sweep-load -> outcome-full outcome-ok }T   \ past the last al
 T{ lean-code-sealed? lean-code-seal lean-code-sealed? -> false true }T
 T{ new-seed true ld2 load-seed q-seed true ld2 load-seed -> outcome-invalid outcome-invalid }T
 T{ s" Sealed.f" info-find s" Sealed.q" info-find -> 0 0 }T
+\ The whole seal (review tr-s1 M1): a seed of export records alone, an
+\ initialisation and a binding are refused too; nothing is made.
+: x-seed ( -- c-addr u ) seed{ s" M Sealed.C 0" l+
+  s" X Unit.add3 lean_il_test_sealed" l+ s" end 1 0 0" l+ }seed ;
+T{ x-seed false ld2 load-seed ld2 load-init ld2 load-bound ld2 load-failed
+   -> outcome-invalid outcome-invalid 0 0 }T
+T{ ' noop s" il-test-sealed" rt-bind s" il-test-sealed" lf-rt-missing search-wordlist
+   -> false 0 }T
+\ The emitter refuses a forward declaration and a declaration once the program is sealed.
+T{ ld2 load-emitter s" Sealed.fwd" 0 ' emit-forward catch nip nip nip nip seed-caught -> outcome-invalid }T
+T{ ld2 load-emitter a-decl emit-decl -> outcome-invalid }T
 ld2 load-free
 bye

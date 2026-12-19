@@ -21,26 +21,26 @@ reason = "S1: a borrowed read leaves the element's count alone"
 [[fault]]
 id = "s1-get-borrowed-last-index"
 file = "src/rt/externs.fs"
-old = '''  dup scalar? if 2dup unbox swap array-size u< else false then ;'''
-new = '''  dup scalar? if 2dup unbox swap array-size 1+ u< else false then ;'''
+old = '''  in-array? if rot drop array-fget-borrowed exit then array-get ;'''
+new = '''  in-array? drop rot drop array-fget-borrowed ;'''
 test = "$GFORTH tests/rt/externs.fs"
 reason = "S1: the index equal to the size is out of bounds (the default, not past the end)"
 
 [[fault]]
 id = "s1-get-borrowed-big-index"
 file = "src/rt/externs.fs"
-old = '''  dup scalar? if 2dup unbox swap array-size u< else false then ;'''
-new = '''  dup scalar? if 2dup unbox swap array-size u< else true then ;'''
+old = '''  in-array? if rot drop array-fget-borrowed exit then array-get ;'''
+new = '''  in-array? if rot drop array-fget-borrowed exit then nip nip ;'''
 test = "$GFORTH tests/rt/externs.fs"
-reason = "S1: a big Nat index (an object) is out of bounds, never unboxed"
+reason = "S1: an index out of bounds, a big Nat's included, gives the default counted up with Lean's panic"
 
 [[fault]]
 id = "s1-mix-hash-shift"
 file = "src/rt/externs.fs"
-old = '''  mix-m * dup 47 rshift xor mix-m xor xor mix-m * ;'''
-new = '''  mix-m * dup 48 rshift xor mix-m xor xor mix-m * ;'''
+old = ''': uint64-mix-hash ( h k -- h' ) mix-hash ;'''
+new = ''': uint64-mix-hash ( h k -- h' ) swap mix-hash ;'''
 test = "$GFORTH tests/rt/externs.fs"
-reason = "S1: Lean's mixHash shifts by 47 (pinned Lean's values)"
+reason = "S1: Lean's mixHash mixes k into h (pinned Lean's values; hash64.fs's own shift is hash64-shift's)"
 
 [[fault]]
 id = "s1-strict-and-or"
@@ -162,3 +162,75 @@ old = '''  sarray-span rot sarray-span compare 0= 1 and ;'''
 new = '''  sarray-span nip rot sarray-span nip = 1 and ;'''
 test = "$GFORTH tests/rt/externs.fs"
 reason = "S1: ByteArray.beq compares the bytes, not only the sizes"
+
+[[fault]]
+id = "s1-init-failure-ignored"
+file = "src/il/run.fs"
+old = ''': init-check ( rn -- ) rn-ld @ load-failed ?dup if init-stop then ;'''
+new = ''': init-check ( rn -- ) rn-ld @ load-failed drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/run-cli.fs"
+reason = "S1 review H1: a failed initialiser stops the run before NAME (status 5), as Lean's main does, never a value read from the empty cell"
+
+[[fault]]
+id = "s1-first-failed-overwritten"
+file = "src/il/load.fs"
+old = ''': first-failed ( ld info -- ld ) over ld-first-failed dup @ if 2drop else ! then ;'''
+new = ''': first-failed ( ld info -- ld ) over ld-first-failed ! ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "S1 review H1: the first failed initialisation is the one run names"
+
+[[fault]]
+id = "s1-load-sealed-accepted"
+file = "src/il/load.fs"
+old = '''  lean-code-sealed? if 2drop 2drop outcome-invalid exit then'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "S1 review M1: a seed of export records alone is refused once the program is sealed"
+
+[[fault]]
+id = "s1-bind-sealed-accepted"
+file = "src/il/decls.fs"
+old = '''  lean-code-sealed? if 2drop drop false exit then'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "S1 review M1: rt-bind writes nothing into a sealed program"
+
+[[fault]]
+id = "s1-init-sealed-accepted"
+file = "src/il/load.fs"
+old = ''': load-init ( loader -- outcome ) lean-code-sealed? if drop outcome-invalid exit then'''
+new = ''': load-init ( loader -- outcome )'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "S1 review M1: load-init runs no initialiser in a sealed program"
+
+[[fault]]
+id = "s1-evaluate-in-keeps-list"
+file = "src/lib/module.fs"
+old = ''': evaluate-in ( c-addr u wid -- ) get-current >r set-current evaluate r> set-current ;'''
+new = ''': evaluate-in ( c-addr u wid -- ) set-current evaluate ;'''
+test = "$GFORTH tests/lib/module.fs"
+reason = "S1 re-check: evaluate-in gives back the compilation word list it found"
+
+[[fault]]
+id = "s1-named-in-current-list"
+file = "src/lib/module.fs"
+old = '''  get-current >r >r set-current nextname r> execute r> set-current ;'''
+new = '''  get-current >r >r drop nextname r> execute r> set-current ;'''
+test = "$GFORTH tests/lib/module.fs"
+reason = "S1 re-check: named-in defines the word in the list it is given, not the current one"
+
+[[fault]]
+id = "s1-bytes-append-length"
+file = "src/lib/bytes.fs"
+old = ''': bytes-append ( buf u1 c-addr u -- buf u1+u ) 2over + bytes-put nip over - ;'''
+new = ''': bytes-append ( buf u1 c-addr u -- buf u1+u ) 2over + bytes-put drop ;'''
+test = "$GFORTH tests/lib/bytes.fs"
+reason = "S1 re-check: bytes-append gives the whole text's length, u1 + u"
+
+[[fault]]
+id = "s1-kept-arg-mask-stays"
+file = "src/il/emit.fs"
+old = '''  over 1 and if drop else >r over r> arg, then 1 rshift ;'''
+new = '''  over 1 and if drop else >r over r> arg, then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "S1 re-check: the skip mask moves on with each parameter"

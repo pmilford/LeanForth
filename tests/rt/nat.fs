@@ -128,5 +128,32 @@ T{ max-small box 1 box add-inline nat? 9223372036854775808 3 box 4 box add-inlin
 T{ rt-checking -> false }T
 \ Interfaces: the return stack stays balanced.
 T{ two64 two64 ' nat-add rs-checked nat? 36893488147419103232 -> true }T
+
+\ ---- Branch coverage round (S1c): limbs, exact division, huge right shifts, decimal text and a small arena.
+\ nat-limbs: a scalar is one limb; 2^64 and 2^128 are two and three.
+T{ 5 box nat-limbs two64 nat-limbs two64 two64 nat-mul nat-limbs -> 1 2 3 }T
+\ lean_nat_div_exact and lean_int_div_exact: the quotient of a multiple (scalars and mpz objects).
+T{ 12 box 4 box nat-div-exact two64 two64 nat-mul two64 nat-div-exact two64 nat-dec-eq -> 3 box 1 }T
+T{ -12 4 ii int-div-exact int-unbox i# -340282366920938463463374607431768211456 i# 18446744073709551616
+   int-div-exact int? -18446744073709551616 -> -3 true }T
+\ A big Nat shifted right by a scalar above 2^32-1 (2^33 here) is 0; shifting 0 left is 0 whatever the shift.
+T{ two64 1 33 lshift box nat-shiftr 0 box two64 nat-shiftl -> 0 box 0 box }T
+\ Shifting a scalar left by 1 and a big one by 3: the fall-through of the huge test.
+T{ 5 box 1 box nat-shiftl two64 3 box nat-shiftl nat? 147573952589676412928 -> 10 box true }T
+\ Decimal text through an arena too small for it: every conversion asks for room and runs again.
+: tiny-arena ( -- ) arena-free 16 arena-new ;
+tiny-arena
+T{ n# 123456789012345678901234567890123456789012345678901234567890 dup nat>decimal nip swap dec -> 60 }T
+tiny-arena
+T{ i# -123456789012345678901234567890123456789012345678901234567890 dup int>decimal nip swap dec -> 61 }T
+tiny-arena
+T{ n# 123456789012345678901234567890123456789012345678901234567890 nat? 123456789012345678901234567890123456789012345678901234567890 -> true }T
+tiny-arena
+T{ i# -123456789012345678901234567890123456789012345678901234567890 int? -123456789012345678901234567890123456789012345678901234567890 -> true }T
+tiny-arena
+T{ two64 two64 nat-mul nat-limbs -> 3 }T
+\ .nat prints the decimal text and a space.
+: printed ( x -- addr u ) ['] .nat >string-execute ;
+T{ two64 printed s" 18446744073709551616 " compare 7 box printed s" 7 " compare -> 0 0 }T
 cr .( src/rt/nat.fs: all tests passed) cr
 bye

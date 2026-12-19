@@ -61,8 +61,8 @@ reason = "P2: a Nat literal of an object type is the boxed scalar 2n+1 (lean_uns
 [[fault]]
 id = "il-erased-args-passed"
 file = "src/il/emit.fs"
-old = '''  over items 0 ?do dup i kept? if 2 pick 2 pick i item @ arg, then loop drop 2drop ;'''
-new = '''  over items 0 ?do 2 pick 2 pick i item @ arg, loop drop 2drop ;'''
+old = '''  over 1 and if drop else >r over r> arg, then 1 rshift ;'''
+new = '''  >r over r> arg, 1 rshift ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "P2: an extern's erased parameters are not passed, as EmitC leaves them out of the C call"
 

@@ -408,7 +408,8 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         src = pathlib.Path(tmp) / "RtValues.lean"
         src.write_text(program)
-        run = subprocess.run([lean, "--run", str(src)], capture_output=True, text=True)
+        run = subprocess.run([lean, "-DwarningAsError=true", "--run", str(src)], capture_output=True,
+                             text=True)
         if run.returncode != 0:
             sys.exit(f"lean failed:\n{run.stderr}{run.stdout}")
     header = ("\\ Pinned Lean 4.35.0's values of the runtime's words, written by tests/rt/lean_values.py\n"

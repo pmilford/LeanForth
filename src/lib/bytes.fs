@@ -50,8 +50,8 @@
 \ reader-position reader-line# byte-scan byte-index dotted-parent dotted-last
 \ dotted-first dotted-rest dotted-gap? dotted-suffix-of? text-among? text-framed
 \ utf8-length utf8-valid?
-\ utf8-count utf8-decode utf8-size utf8-put counted, bytes-put counted-next counted-nth
-\ counted-index counted-has?
+\ utf8-count utf8-decode utf8-size utf8-put counted, bytes-put bytes-append
+\ counted-next counted-nth counted-index counted-has?
 \ counted-or-empty fnv-step bytes-mix. Requires portability.fs, bounds.fs
 \ (between?, bytes,),
 \ outcome.fs, store.fs (store-zeroed,), blocks.fs (heap-claim and
@@ -290,6 +290,9 @@ lf-lib set-current
 \ Put the bytes c-addr u at addr: the address after them, for texts
 \ joined in a buffer (overlap allowed, as MOVE's).
 : bytes-put ( c-addr u addr -- addr' ) 2dup + >r swap move r> ;
+\ The bytes c-addr u put after the u1 bytes at buf: the text buf u1+u (the
+\ caller's buffer has room), for a name built from parts.
+: bytes-append ( buf u1 c-addr u -- buf u1+u ) 2over + bytes-put nip over - ;
 \ The address after a counted string counted, laid down: the next one of a
 \ table of them.
 : counted-next ( c-addr -- c-addr' ) count + aligned ;

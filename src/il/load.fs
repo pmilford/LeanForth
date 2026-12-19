@@ -25,13 +25,18 @@
 \ emitter; load-free ( loader -- ). load-seed ( c-addr u init? loader --
 \ outcome ) reads and compiles the seed file c-addr u, then, when init? is
 \ true, initialises every module read and not initialised yet (load-init
-\ ( loader -- ) does that alone, after several seeds compiled with init?
-\ false): ok, or the reader's outcome (invalid with
+\ ( loader -- outcome ) does that alone, after several seeds compiled with
+\ init? false): ok, or the reader's outcome (invalid with
 \ load-line ( loader -- n ) the line, full, a file error); a declaration
 \ that does not compile, or a constant whose initialisation THROWs, is
-\ counted, not an error. load-emitter ( loader -- em ) for emit-stats and
-\ emit-count; load-inits ( loader -- ok failed ) the initialisations;
-\ load-bound ( loader -- n ) the exports bound as runtime words.
+\ counted, not an error. Both refuse a sealed program (decls.fs's
+\ lean-code-seal): invalid, nothing read or run. load-emitter ( loader -- em
+\ ) for emit-stats and emit-count; load-inits ( loader -- ok failed ) the
+\ initialisations; load-failed ( loader -- info | 0 ) the first declaration
+\ whose initialisation failed, which a caller must not run past (Lean's
+\ main stops before user code: EmitC's emitDeclInit returns the error);
+\ load-bound ( loader -- n ) the exports bound as runtime words; load-twice
+\ ( loader -- info | 0 ) the name whose second declaration made a seed invalid.
 \ With load-verbose ( loader -- ) set, each failure is printed with its
 \ reason.
 \
@@ -63,7 +68,9 @@ begin-structure /loader
   field: ld-init?
   field: ld-verbose
   field: ld-init-ok  field: ld-init-failed
+  field: ld-first-failed     \ the info of the first initialisation that failed, or 0
   field: ld-bound            \ the exports bound as runtime words
+  field: ld-twice            \ the info of a name declared a second time, or 0
   255 +field ld-name         \ a runtime word's name being made (rt-name)
 end-structure
 16777216 constant ld-pending-limit
@@ -94,15 +101,17 @@ rt-needs obj-tag ctor-get inc dec mark-persistent
 : init-one ( info -- flag )
   dup info-kind @ info-constant = if init-constant true exit then
   dup info-io @ if init-io true exit then drop false ;
-\ A failed initialisation counted; with load-verbose, its name and THROW code printed.
-: init-failed ( ld info code -- ld ) 2 pick ld-verbose @ if
-    ." initialisation failed: " over info-name@ type ."  (THROW " dup 0 .r ." )" cr then
-  2drop 1 over ld-init-failed +! ;
+\ A failed initialisation counted and the first one kept; with load-verbose, its name
+\ and THROW code printed.
+: .init-failed ( info code -- )
+  ." initialisation failed: " swap info-name@ type ."  (THROW " 0 .r ." )" cr ;
+: first-failed ( ld info -- ld ) over ld-first-failed dup @ if 2drop else ! then ;
+: init-failed ( ld info code -- ld ) 2>r dup ld-verbose @ if 2r@ .init-failed then
+  2r> drop first-failed 1 over ld-init-failed +! ;
 : init-try ( ld info -- ld )
   dup ['] init-one catch ?dup if nip init-failed exit then
   nip if 1 over ld-init-ok +! then ;
-: inits ( ld -- )
-  dup ld-pending slab-data 0 ?do dup i cells + @ rot swap init-try swap loop 2drop ;
+: inits ( ld -- ) dup ld-pending slab-data cells bounds ?do i @ init-try cell +loop drop ;
 
 \ ---- the records
 create why-names s" a call of a name with no usable declaration" counted,
@@ -114,10 +123,13 @@ create why-names s" a call of a name with no usable declaration" counted,
 : note-decl ( ld -- )
   dup ld-seed seed-decl @ decl-name @ cell-count info-find over ld-pending slab-push
   ok? 0= if outcome-full seed-fail then drop ;
-: r-decl ( ld -- ld )
-  dup ld-em @ over ld-seed seed-decl @ emit-decl dup outcome-invalid = if seed-fail then
-  ok? 0= if dup failed-report then
-  dup note-decl ;
+\ A name's second F or E record (emit-decl refuses it): kept for the caller's message,
+\ the seed refused.
+: twice ( ld -- ) dup ld-seed seed-decl @ decl-name @ cell-count info-find swap ld-twice !
+  outcome-invalid seed-fail ;
+: r-decl ( ld -- ld ) dup ld-em @ over ld-seed seed-decl @ emit-decl
+  dup outcome-invalid = if drop dup twice then
+  ok? 0= if dup failed-report then dup note-decl ;
 : r-forward ( ld -- ld )
   dup ld-em @ over ld-seed seed-rest rest-field 2swap rest-number nip nip emit-forward ;
 : r-module ( ld -- ld ) ;
@@ -132,14 +144,21 @@ create why-names s" a call of a name with no usable declaration" counted,
 : voids, ( n -- ) 0 ?do 1 postpone literal loop ;
 : export-xt ( info -- xt ) dup info-voids @ 0= if info-xt @ exit then
   >r :noname r@ info-voids @ voids, r> info-xt @ compile, postpone ; ;
-: bind ( ld info c-addr u -- ld ) 3 pick ld-name rt-name 0= if drop exit then
-  rot export-xt -rot rt-bind if 1 over ld-bound +! then ;
-\ An exported function's info, 0 when it did not compile to a function.
+\ xt bound as the runtime word of C name c-addr u (made in ld's buffer); counted.
+: bound+ ( ld flag -- ld ) if 1 over ld-bound +! then ;
+: bind ( xt c-addr u ld -- ld )
+  dup >r ld-name rt-name if rt-bind else drop false then r> swap bound+ ;
+\ An exported function's info, 0 when it did not compile to a function or has no C
+\ form (a void parameter before another one: emit.fs's export-voids).
+: c-callable? ( info -- flag )
+  dup info-kind @ info-function = swap info-voids @ 0< 0= and ;
 : exported ( c-addr u -- info | 0 )
-  info-find dup if dup info-kind @ info-function <> if drop 0 then then ;
-: r-export ( ld -- ld )
-  dup ld-seed seed-rest rest-field exported >r rest-field 2swap 2drop
-  r> ?dup if -rot bind exit then 2drop ;
+  info-find dup if dup c-callable? 0= if drop 0 then then ;
+\ X NAME CNAME: the rest's next field, the first one dropped.
+: export-cname ( c-addr u -- f-addr f-u ) rest-field 2swap 2drop ;
+: r-export ( ld -- ld ) >r
+  r@ ld-seed seed-rest rest-field exported ?dup
+  if export-xt -rot export-cname r> bind exit then 2drop r> ;
 : r-skip ( ld -- ld ) ;
 128 ' r-skip xt-table: record-readers
 ' r-decl char F record-readers xt-table!   ' r-decl char E record-readers xt-table!
@@ -168,16 +187,24 @@ lf-il set-current
   dup ok? 0= if load-undo then ;
 : load-free ( loader -- )
   dup ld-em @ emit-free dup ld-arena @ il-arena-free dup ld-pending slab-free free drop ;
-: load-init ( loader -- ) dup inits ld-pending slab-clear ;
+: load-init ( loader -- outcome ) lean-code-sealed? if drop outcome-invalid exit then
+  dup inits ld-pending slab-clear outcome-ok ;
+lf-il-private set-current
+\ The records of the seed open in ld read, a THROW of the reader caught; the seed closed.
+: read-records ( ld -- outcome )
+  dup ['] records catch ?dup if nip seed-caught then swap ld-seed seed-close ;
+lf-il set-current
 : load-seed ( c-addr u init? loader -- outcome )
-  tuck ld-init? ! >r r@ ld-arena @ r@ ld-seed seed-open dup ok? if
-    drop r@ ['] records catch ?dup if nip seed-caught then
-    r@ ld-seed seed-close then
-  dup ok? r@ ld-init? @ and if r@ load-init then r> drop ;
+  lean-code-sealed? if 2drop 2drop outcome-invalid exit then
+  tuck ld-init? ! >r r@ ld-arena @ r@ ld-seed seed-open
+  dup ok? if drop r@ read-records then
+  dup ok? r@ ld-init? @ and if drop r@ load-init then r> drop ;
 : load-line ( loader -- n ) ld-seed seed-line# ;
 : load-emitter ( loader -- em ) ld-em @ ;
 : load-inits ( loader -- ok failed ) dup ld-init-ok @ swap ld-init-failed @ ;
+: load-failed ( loader -- info | 0 ) ld-first-failed @ ;
 : load-bound ( loader -- n ) ld-bound @ ;
+: load-twice ( loader -- info | 0 ) ld-twice @ ;
 : load-verbose ( loader -- ) true swap ld-verbose ! ;
 module-close
 base !   \ the BASE this file was loaded with

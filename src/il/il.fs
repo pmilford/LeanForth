@@ -122,6 +122,8 @@ begin-structure /il-alt  field: alt-cidx  field: alt-info  field: alt-body  end-
 : item ( array k -- addr ) cells + cell+ ;
 : triple ( array k -- addr ) /il-triple * + cell+ ;
 : items ( array -- n ) @ ;
+\ The bounds of an array's items, for ?DO ... CELL +LOOP over their cells.
+: item-bounds ( array -- end start ) dup cell+ swap items cells bounds ;
 \ A text record is cell-counted (bounds.fs's cell-count reads it).
 \ Counts and indexes (variables, join points, parameters, alternatives) are
 \ below il-count-limit: a seed's larger one is malformed, and the emitter's

@@ -135,14 +135,13 @@ lf-rt-private set-current
   dup entry-form @ form-code = if macro-name alias-text evaluate exit then
   nip dup macro-text @ swap macro-length evaluate ;
 \ NAME's inline form in lf-rt-inline, defined now: its body, or a call of its reference.
-: inline-text ( body-addr body-u name-addr name-u -- addr u )
-  here >r s" : " bytes, bytes, s"  ]] " bytes, bytes, s"  [[ ; immediate" bytes,
-  r> here over - ;
+: inline-text ( body-addr body-u name-addr name-u -- addr u ) here {: start :}
+  s" : " bytes, bytes, s"  ]] " bytes, bytes, s"  [[ ; immediate" bytes,
+  start here over - ;
 : inline-body ( entry -- addr u )
   dup entry-form @ form-inline = if macro-body exit then macro-name ;
-: inline-entry ( entry -- )
-  get-current >r lf-rt-inline set-current dup inline-body rot macro-name inline-text
-  lf-rt-inline order+ evaluate order- r> set-current ;
+: inline-entry ( entry -- ) dup inline-body rot macro-name inline-text
+  lf-rt-inline order+ lf-rt-inline evaluate-in order- ;
 lf-rt set-current
 : macro-arity ( entry -- ins outs ) macro-outs cell-pair@ swap ;
 : macro-form ( entry -- form ) entry-form @ ;
@@ -153,7 +152,7 @@ lf-rt set-current
 \ Switch NAME's form before the runtime loads (header): to its reference, or to xt.
 : rt-form ( x "name" -- )
   parse-name 2dup lf-rt search-wordlist if drop rt-form-late throw then
-  get-current >r lf-rt-forms set-current nextname constant r> set-current ;
+  lf-rt-forms ['] constant named-in ;
 : rt-form-reference ( "name" -- ) 0 rt-form ;
 : rt-form-code ( xt "name" -- ) rt-form ;
 lf-rt-private set-current

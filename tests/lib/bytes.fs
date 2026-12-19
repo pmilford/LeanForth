@@ -184,6 +184,9 @@ create joined 16 allot
 T{ s" ab" joined bytes-put s" .c" rot bytes-put joined - joined 4 s" ab.c" compare -> 4 0 }T
 T{ s" xyz" drop 0 joined bytes-put joined = -> true }T
 T{ joined 3 joined 1+ bytes-put joined 4 + = joined 4 s" aab." compare -> true 0 }T
+\ bytes-append puts a text after the first u1 bytes of a buffer; none leaves it.
+T{ joined 0 s" apply-" bytes-append s" 16" bytes-append s" apply-16" compare -> 0 }T
+T{ joined 2 s" " bytes-append swap joined = -> 2 true }T
 \ counted-next steps from one counted string of a table to the next.
 create two-names s" ab" counted, s" " counted, s" xyz" counted,  here constant names-end
 T{ two-names counted-next count s" " compare -> 0 }T

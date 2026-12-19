@@ -1,0 +1,75 @@
+lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc tests/il/fixtures/InitFail.lean
+M Init.Prelude 0
+E Nat.add tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_add
+M Init.Data.UInt.BasicAux 0
+E UInt64.ofNat u64 1 1 1 tobj 1 standard all lean_uint64_of_nat
+M Init.Util 0
+E dbgSleep tobj 3 1 0 erased 2 0 u32 3 0 tobj 1 standard all lean_dbg_sleep
+M Init.Data.UInt.Basic 0
+E UInt64.add u64 2 1 0 u64 2 0 u64 1 standard all lean_uint64_add
+Y UInt64.add 2 UInt64 UInt64 UInt64
+M Main 0
+F k._lam_0 u64 1 1 0 tagged
+V 2 u64 num 42
+R 2
+F k._lam_0._boxed obj 1 1 0 tagged
+V 2 u64 fap k._lam_0 1 1
+V 3 obj box u64 2
+R 3
+F k._closed_0 obj 0
+V 1 obj pap k._lam_0._boxed 0
+R 1
+F k._closed_1 u64 0
+V 1 obj fap k._closed_0 0
+V 2 u32 num 1
+I 1 1 0 1
+V 3 tobj fap dbgSleep 3 _ 2 1
+V 4 u64 unbox 3
+D 3 1 1 0
+R 4
+F k u64 0
+V 1 u64 fap k._closed_1 0
+R 1
+Y k 0 UInt64
+F kn._lam_0._closed_0 tobj 0
+V 1 tobj num 1180591620717411303424
+R 1
+F kn._lam_0 tobj 1 1 0 tagged
+V 2 tobj fap kn._lam_0._closed_0 0
+I 2 1 1 1
+R 2
+F kn._closed_0 obj 0
+V 1 obj pap kn._lam_0 0
+R 1
+F kn._closed_1 tobj 0
+V 1 obj fap kn._closed_0 0
+V 2 u32 num 1
+I 1 1 0 1
+V 3 tobj fap dbgSleep 3 _ 2 1
+R 3
+F kn tobj 0
+V 1 tobj fap kn._closed_1 0
+I 1 1 1 1
+R 1
+Y kn 0 Nat
+F useK u64 1 1 1 tobj
+V 2 u64 fap k 0
+V 3 u64 fap UInt64.ofNat 1 1
+V 4 u64 fap UInt64.add 2 2 3
+R 4
+Y useK 1 Nat UInt64
+F useK._boxed obj 1 1 0 tobj
+V 2 u64 fap useK 1 1
+D 1 1 1 0
+V 3 obj box u64 2
+R 3
+F useKn tobj 1 1 1 tobj
+V 2 tobj fap kn 0
+V 3 tobj fap Nat.add 2 2 1
+R 3
+Y useKn 1 Nat Nat
+F useKn._boxed tobj 1 1 0 tobj
+V 2 tobj fap useKn 1 1
+D 1 1 1 0
+R 2
+end 5 14 4

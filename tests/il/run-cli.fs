@@ -32,7 +32,7 @@ T{ s" --seed tests/il/fixtures/run.seed" run$ -> 4 }T   \ loaded again: refused
 \ ---- a scratch seed: a type argument, a function that did not compile, a
 \ result of a type run cannot print and a Nat result that is an object
 s" il-run.seed" scratch-file 2constant cli-seed
-create sbuf 1024 allot  variable s#
+create sbuf 4096 allot  variable s#
 : l+ ( c-addr u -- ) tuck sbuf s# @ + swap move s# +! 10 sbuf s# @ + c! 1 s# +! ;
 : cli-seed! ( -- ) 0 s# ! s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+ s" M Cli.A 0" l+
   s" Y Cli.ty 2 type Nat Nat" l+ s" F Cli.ty tobj 2 1 0 erased 2 1 tobj" l+ s" R 2" l+
@@ -64,6 +64,24 @@ s" il-run2.seed" scratch-file 2constant cli-seed2
 s" M Cli.B 0" l+ s" F Cli.two tobj 0" l+
 s" V 1 tobj num 2" l+ s" R 1" l+ s" end 1 1 0" l+ cli-seed2 written
 T{ line{ s" --seed" arg+ cli-seed2 arg+ }line -> 0 }T
+\ A seed whose function nests jumps past the reader's depth limit (257 levels): full, status 3
+\ ("no room for the seed"), before any name runs.
+s" il-run5.seed" scratch-file 2constant cli-seed5
+0 s# ! s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+
+s" M Cli.E 0" l+ s" F Cli.deep tobj 1 1 1 tobj" l+
+: nest ( -- ) 257 0 do s" J 1 0" l+ loop ; nest s" R 1" l+ s" end 1 1 0" l+ cli-seed5 written
+T{ line{ s" --seed" arg+ cli-seed5 arg+ }line -> 3 }T
+\ A UInt64 constant whose initialiser THROWs (it calls a runtime word not written
+\ yet): the run stops with status 5 before NAME, as Lean's main does, never a
+\ result made from the constant's empty cell with status 0 (review tr-s1 H1);
+\ --verbose names it.
+s" il-run4.seed" scratch-file 2constant cli-seed4
+0 s# ! s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+
+s" M Cli.D 0" l+ s" F Cli.k u64 0" l+ s" V 1 u64 fap Cli.gone 0" l+ s" R 1" l+
+s" Y Cli.useK 1 Nat UInt64" l+ s" F Cli.useK u64 1 1 1 tobj" l+
+s" V 2 u64 fap Cli.k 0" l+ s" R 2" l+ s" end 1 2 0" l+ cli-seed4 written
+T{ line{ s" --verbose" arg+ s" --seed" arg+ cli-seed4 arg+ s" Cli.useK" arg+ s" 5" arg+ }line
+   -> 5 }T
 
 
 \ ---- every fixture case: NAME and its arguments, separated by tabs; but
