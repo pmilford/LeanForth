@@ -39,7 +39,8 @@ $ffffffff constant low32
   2>r over scalar? 0= if 2r> internal-panic then
   swap unbox tuck u< if 2r> internal-panic then 2r> 2drop ;
 \ The flags hasFVar .. hasLevelParam at bits 40 .. 43, added as C adds them.
-: expr-flags ( fv em lm lp -- u ) 43 lshift swap 42 lshift + swap 41 lshift + swap 40 lshift + ;
+: expr-flags ( fv em lm lp -- u )
+  43 lshift swap 42 lshift + swap 41 lshift + swap 40 lshift + ;
 : expr-range ( x -- n ) 1048575 s" too many bound variables" small-nat ;
 : approx-depth ( u -- n ) 32 rshift 255 and ;
 : bvar-range ( u -- n ) 44 rshift ;

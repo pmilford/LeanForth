@@ -41,7 +41,8 @@ lf-bridge set-current
   2dup ['] ptr-tag 2each <> if 2drop false exit then
   over ptr-tag >r ['] hd 2each r> if string-eq else nat-eq then ;
 \ Data values: the same object, or Lean's beq (both counted once more).
-: data-value= ( v1 v2 -- flag ) 2dup = if 2drop true exit then over inc dup inc data-value-beq 0<> ;
+: data-value= ( v1 v2 -- flag )
+  2dup = if 2drop true exit then over inc dup inc data-value-beq 0<> ;
 lf-bridge-private set-current
 : entry= ( p1 p2 -- flag )
   2dup ['] hd 2each name= if ['] tl 2each data-value= else 2drop false then ;
@@ -74,7 +75,8 @@ defer eq-node ( a b eq root -- flag )
 : var= ( a b -- flag ) ['] fvar-name name-fields= ;
 : sort= ( a b -- flag ) ['] sort-level ['] level= fields= ;
 12 ' atom= xt-table: atoms
-' bvar= k-bvar atoms xt-table!   ' var= k-fvar atoms xt-table!   ' var= k-mvar atoms xt-table!
+' bvar= k-bvar atoms xt-table!
+  ' var= k-fvar atoms xt-table!   ' var= k-mvar atoms xt-table!
 ' sort= k-sort atoms xt-table!   ' lit= k-lit atoms xt-table!
 : atom-kind? ( k -- flag ) dup k-sort 1+ < swap k-lit = or ;
 : mdata= ( a b eq -- flag )
@@ -83,7 +85,8 @@ defer eq-node ( a b eq root -- flag )
   ['] proj-expr sub= 0= if 3drop false exit then drop
   2dup ['] proj-sname name-fields= if ['] proj-idx nat-fields= else 2drop false then ;
 : const= ( a b eq -- flag )
-  drop 2dup ['] const-name name-fields= if ['] const-levels ['] levels= fields= else 2drop false then ;
+  drop 2dup ['] const-name name-fields= if ['] const-levels
+  ['] levels= fields= else 2drop false then ;
 \ With expr-equal, binder names, then infos.
 : names= ( a b eq xt -- flag )
   swap eq-binders @ 0= if drop 2drop true exit then
@@ -94,7 +97,8 @@ defer eq-node ( a b eq root -- flag )
 : let-name= ( a b eq -- flag )
   eq-binders @ if ['] let-name name-fields= else 2drop true then ;
 : let= ( a b eq -- flag )
-  ['] let-type sub= 0= if 3drop false exit then  ['] let-value sub= 0= if 3drop false exit then
+  ['] let-type sub= 0= if 3drop false exit then
+  ['] let-value sub= 0= if 3drop false exit then
   ['] let-body sub= 0= if 3drop false exit then
   >r 2dup ['] let-nondep kind-fields= r> swap if let-name= else 3drop false then ;
 \ The arguments along the spines, from the last; then the heads.
@@ -103,7 +107,8 @@ defer eq-node ( a b eq root -- flag )
     over app? 0= if 3drop false exit then
     ['] app-arg sub= 0= if 3drop false exit then  >r ['] app-fn 2each r>
   repeat false eq-node ;
-: app= ( a b eq -- flag ) ['] app-arg sub= 0= if 3drop false exit then >r ['] app-fn 2each r> spine= ;
+: app= ( a b eq -- flag )
+  ['] app-arg sub= 0= if 3drop false exit then >r ['] app-fn 2each r> spine= ;
 : bad= ( a b eq -- flag ) 3drop internal-panic-unreachable false ;
 12 ' bad= xt-table: compounds
 ' const= k-const compounds xt-table!   ' app= k-app compounds xt-table!
@@ -119,15 +124,17 @@ defer eq-node ( a b eq root -- flag )
   ['] expr-kind 2each <> if false true exit then false ;
 : shared-pair? ( a b -- flag ) is-exclusive swap is-exclusive or 0= ;
 \ The pair met before; else remembered (both shared).
-: met? ( a b eq -- flag )
-  >r 2dup shared-pair? 0= if 2drop r> drop false exit then
-  r> eq-memo >r 2 0 r@ memo-once ?room
-  2dup r@ memo-at if 2drop r> drop true exit then r> memo-claim nip ?room false ;
-: compound= ( a b eq -- flag ) 1 over eq-count +! 2 pick expr-kind compounds xt-table@ execute ;
+: met? ( a b eq -- flag ) {: a b eq :}
+  a b shared-pair? 0= if false exit then  eq eq-memo {: memo :}  2 0 memo memo-once ?room
+  a b memo memo-at if true exit then  a b memo memo-claim nip ?room false ;
+: compound= ( a b eq -- flag )
+  1 over eq-count +! 2 pick expr-kind compounds xt-table@ execute ;
+: atom-node= ( a b -- flag ) over expr-kind atoms xt-table@ execute ;
+: below-root= ( a b eq -- flag ) 3dup met? if 3drop true exit then compound= ;
 : (eq-node) ( a b eq root -- flag )
-  >r >r 2dup decided if nip nip r> r> 2drop exit then
-  over expr-kind atom-kind? if r> r> 2drop over expr-kind atoms xt-table@ execute exit then
-  r> r> 0= if 3dup met? if 3drop true exit then then compound= ;
+  2over decided if nip nip nip nip exit then
+  3 pick expr-kind atom-kind? if 2drop atom-node= exit then
+  if compound= else below-root= then ;
 ' (eq-node) is eq-node
 : eq-free ( eq -- )
   dup eq-count @ ?dup if add-heartbeats then

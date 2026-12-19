@@ -67,7 +67,8 @@ end-structure
 : likely-shared? ( e -- flag ) rc@ 1 <> ;
 : shared? ( e -- flag ) is-exclusive 0= ;
 \ A zeroed walk record with step xt.
-: walk-new ( xt -- w ) /walk allocate if out-of-memory then dup /walk erase tuck walk-step ! ;
+: walk-new ( xt -- w )
+  /walk allocate if out-of-memory then dup /walk erase tuck walk-step ! ;
 \ The caches: replace_rec_fn's and for_each_offset_fn's, by node and
 \ offset; for_each_fn's, by node; lean_replace_expr's, by node, of a node
 \ that is not exclusive. (A new record has no cache.)
@@ -82,7 +83,8 @@ lf-bridge set-current
 \ its first put, kcells 2 vcells 1); cache-free lets every value go and
 \ frees the memo (nothing for one never made).
 : cache-get ( k1 k2 memo -- x true | false ) memo@ dup if over inc then ;
-: cache-put ( x k1 k2 memo -- ) >r 2 1 r@ memo-once ?room rot dup inc -rot r> memo! ?room ;
+: cache-put ( x k1 k2 memo -- )
+  >r 2 1 r@ memo-once ?room rot dup inc -rot r> memo! ?room ;
 : cache-free ( memo -- )
   dup memo-live? 0= if drop exit then ['] let-go over memo-each memo-free ;
 lf-bridge-private set-current
@@ -100,7 +102,7 @@ lf-bridge-private set-current
 \ ---- replace
 defer replace-node ( e w -- r )
 : hit ( e w -- r true | false ) key cache-get ;
-: remember ( e w r -- r ) dup >r -rot key cache-put r> ;
+: remember ( e w r -- r ) {: e w r :} r e w key cache-put r ;
 : sub ( e w xt -- e w x' ) >r over r> execute over replace-node ;
 : sub-last ( e w xt -- e x' ) >r over r> execute swap replace-node ;
 : sub-under ( e w xt -- e x' ) over >r swap in swap sub-last r> out ;
@@ -111,16 +113,19 @@ defer replace-node ( e w -- r )
 : in-binding ( e w -- r )
   ['] binding-domain sub >r ['] binding-body sub-under r> swap update-binding ;
 : in-let ( e w -- r )
-  ['] let-type sub >r ['] let-value sub >r ['] let-body sub-under r> r> swap rot update-let ;
+  ['] let-type sub >r ['] let-value sub >r
+  ['] let-body sub-under r> r> swap rot update-let ;
 12 ' leaf xt-table: rebuilds
 ' in-app k-app rebuilds xt-table!       ' in-binding k-lam rebuilds xt-table!
 ' in-binding k-pi rebuilds xt-table!    ' in-let k-let rebuilds xt-table!
 ' in-mdata k-mdata rebuilds xt-table!   ' in-proj k-proj rebuilds xt-table!
 \ The step's result, else e rebuilt from its children's.
 : rebuild ( e w -- r )
-  2dup dup walk-step @ execute if nip nip exit then over expr-kind rebuilds xt-table@ execute ;
+  2dup dup walk-step @ execute if nip nip exit then
+  over expr-kind rebuilds xt-table@ execute ;
 : (replace-node) ( e w -- r )
-  2dup cached? 0= if rebuild exit then 2dup hit if nip nip exit then 2dup rebuild remember ;
+  2dup cached? 0= if rebuild exit then
+  2dup hit if nip nip exit then 2dup rebuild remember ;
 ' (replace-node) is replace-node
 lf-bridge set-current
 : walk-replace ( e w -- r ) ['] replace-node ['] results-free finally ;
@@ -131,7 +136,8 @@ defer each-node ( e w -- )
 \ A node met before; else remembered (when shared).
 : seen? ( e w -- flag )
   2dup cached? 0= if 2drop false exit then
-  2dup key memo-at if 2drop true exit then 0 over memo-ready drop key memo-claim ?room drop false ;
+  2dup key memo-at if 2drop true exit then
+  0 over memo-ready drop key memo-claim ?room drop false ;
 : visit ( e w xt -- ) >r swap r> execute swap each-node ;
 : visit-head ( e w -- ) >r app-fn r@ r> walk-head @ execute ;
 : visit-under ( e w xt -- ) over >r swap in swap visit r> out ;
@@ -140,7 +146,8 @@ defer each-node ( e w -- )
 : of-proj ( e w -- ) ['] proj-expr visit ;
 : of-app ( e w -- ) 2dup visit-head ['] app-arg visit ;
 : of-binding ( e w -- ) 2dup ['] binding-domain visit ['] binding-body visit-under ;
-: of-let ( e w -- ) 2dup ['] let-type visit 2dup ['] let-value visit ['] let-body visit-under ;
+: of-let ( e w -- )
+  2dup ['] let-type visit 2dup ['] let-value visit ['] let-body visit-under ;
 12 ' no-children xt-table: children
 ' of-app k-app children xt-table!       ' of-binding k-lam children xt-table!
 ' of-binding k-pi children xt-table!    ' of-let k-let children xt-table!
@@ -178,7 +185,8 @@ lf-bridge-private set-current
 : replace-step ( e w -- r true | false ) ask option-val ;
 : found? ( w -- flag ) walk-n @ 0<> ;
 : find-step ( e w -- flag )
-  dup found? if 2drop false exit then 2dup ask unbox if walk-n ! false else 2drop true then ;
+  dup found? if 2drop false exit then
+  2dup ask unbox if walk-n ! false else 2drop true then ;
 \ FindStep: 0 found, 1 visit, 2 done.
 : find-ext-step ( e w -- flag )
   dup found? if 2drop false exit then 2dup ask unbox ?dup 0= if walk-n ! false exit then
@@ -188,7 +196,8 @@ lf-bridge-private set-current
 lf-rt set-current
 \ lean_replace_expr, lean_find_expr, lean_find_ext_expr (f and e borrowed).
 : replace-expr ( f e -- r ) ['] replace-step closure-walk walk-shared-nodes walk-replace ;
-: find-expr ( p e -- opt ) ['] find-step closure-walk walk-nodes walk-partial walk-each as-option ;
+: find-expr ( p e -- opt )
+  ['] find-step closure-walk walk-nodes walk-partial walk-each as-option ;
 : find-ext-expr ( p e -- opt )
   ['] find-ext-step closure-walk walk-nodes walk-spines walk-each as-option ;
 bridge-close

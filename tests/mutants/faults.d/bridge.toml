@@ -30,8 +30,8 @@ reason = "Level.mkData: the mvar and param flags swapped"
 [[fault]]
 id = "bridge-instantiate-index"
 file = "src/bridge/bvars.fs"
-old = '''  dup 2 pick walk-n @ u< if rot drop swap substituted else drop shifted then true ;'''
-new = '''  dup 2 pick walk-n @ 1- u< if rot drop swap substituted else drop shifted then true ;'''
+old = '''  k w walk-n @ u< if k w substituted else m w shifted then true ;'''
+new = '''  k w walk-n @ 1- u< if k w substituted else m w shifted then true ;'''
 test = "$GFORTH tests/bridge/terms.fs"
 reason = "instantiate: the last substitution taken as above the range (bvar n-1 lowered)"
 
@@ -62,8 +62,8 @@ reason = "instantiateRevRange: the range not reversed"
 [[fault]]
 id = "bridge-instantiate1-offset"
 file = "src/bridge/bvars.fs"
-old = '''  ['] inst-step replacer tuck walk-f ! dup walk-f over walk-subst ! 1 over walk-n ! walk-replace ;'''
-new = '''  ['] inst-step replacer tuck walk-f ! dup walk-f over walk-subst ! 2 over walk-n ! walk-replace ;'''
+old = '''  0 1 rot ['] inst-step replacer tuck walk-subst !'''
+new = '''  0 2 rot ['] inst-step replacer tuck walk-subst !'''
 test = "$GFORTH tests/bridge/terms.fs"
 reason = "instantiate1: two substitutions counted, so bvar 1 is not lowered"
 
@@ -102,8 +102,10 @@ reason = "abstract: xs[i] made bvar i, not n-1-i"
 [[fault]]
 id = "bridge-abstract-range-all"
 file = "src/bridge/bvars.fs"
-old = '''  over scalar? if swap unbox over array-size min else nip dup array-size then swap abstract-core ;'''
-new = '''  nip dup array-size swap abstract-core ;'''
+old = '''  over scalar? if swap unbox over array-size min else nip dup array-size then
+  swap abstract-core ;'''
+new = '''  nip dup array-size
+  swap abstract-core ;'''
 test = "$GFORTH tests/bridge/terms.fs"
 reason = "abstractRange: all of xs abstracted, not the first n"
 
@@ -182,7 +184,8 @@ reason = "replace: the closure's some ignored"
 [[fault]]
 id = "bridge-find-first"
 file = "src/bridge/replace.fs"
-old = '''  dup found? if 2drop false exit then 2dup ask unbox if walk-n ! false else 2drop true then ;'''
+old = '''  dup found? if 2drop false exit then
+  2dup ask unbox if walk-n ! false else 2drop true then ;'''
 new = '''  2dup ask unbox if walk-n ! false else 2drop true then ;'''
 test = "GFORTH=$GFORTH python3 tests/bridge/run-bridge.py"
 reason = "find?: the walk goes on past the first node found (the last one kept)"
@@ -206,8 +209,8 @@ reason = "lift_fn: a substituted value's bvar lifted one too far"
 [[fault]]
 id = "bridge-mvars-written-back"
 file = "src/bridge/mvars.fs"
-old = '''  >r 2dup <> if over 3 pick save dup 4 pick 4 pick r@ execute then r> drop swap dec nip nip ;'''
-new = '''  >r r> drop swap dec nip nip ;'''
+old = '''  a a' <> if a m save  a' mid m xt execute then  a dec a' ;'''
+new = '''  a dec a' ;'''
 test = "$GFORTH tests/bridge/mvars.fs"
 reason = "instantiateMVars: the normalised assignment not written back"
 
@@ -222,16 +225,16 @@ reason = "a delayed mvar applied to exactly its fvars' count taken as short of a
 [[fault]]
 id = "bridge-mvars-beta"
 file = "src/bridge/mvars.fs"
-old = '''  dup 2 pick assignment1 if nip -rot args beta-args exit then over note-delayed nonmvar ;'''
-new = '''  over note-delayed nonmvar ;'''
+old = '''  dup m assignment1 if nip e m args beta-args exit then  m note-delayed e m nonmvar ;'''
+new = '''  m note-delayed e m nonmvar ;'''
 test = "GFORTH=$GFORTH python3 tests/bridge/run-bridge.py"
 reason = "instantiateMVars: an assigned mvar's application not beta-reduced with its value"
 
 [[fault]]
 id = "bridge-mvars-level-write"
 file = "src/bridge/mvars.fs"
-old = '''  rot 0 ctor-get -rot 2dup swap lvisit ['] lassign! written ;'''
-new = '''  nip nip ;'''
+old = '''  l 0 ctor-get m a  a m lvisit  ['] lassign! written ;'''
+new = '''  a ;'''
 test = "$GFORTH tests/bridge/mvars.fs"
 reason = "instantiate_lmvars_all_fn: an assigned level mvar's value not instantiated in turn"
 
@@ -246,8 +249,9 @@ reason = "pass 2: inner mode never entered (fvars of delayed assignments not sub
 [[fault]]
 id = "bridge-scope-generation"
 file = "src/bridge/scope.fs"
-old = '''  over e-gens over same-gen? if 2drop true exit then re-find ;'''
-new = '''  2drop true ;'''
+old = '''  e sc degrade  e sc current {: cur :}  e e-gens cur same-gen? if true exit then
+  e cur re-find ;'''
+new = '''  e sc degrade  true ;'''
 test = "$GFORTH tests/bridge/maps.fs"
 reason = "scope_cache: a scope entered again not told from the one left (no generation check)"
 
@@ -262,32 +266,32 @@ reason = "scope_cache insert: a stored result of the same result scope not reuse
 [[fault]]
 id = "bridge-name-map-replaced"
 file = "src/bridge/names.fs"
-old = '''  2dup nmap-entry ?dup if nip nip dup tl dec 1 rot ctor-set exit then'''
-new = '''  2dup nmap-entry ?dup if nip nip 1 rot ctor-set exit then'''
+old = '''  name map nmap-entry ?dup if dup tl dec 1 x ctor-set exit then'''
+new = '''  name map nmap-entry ?dup if 1 x ctor-set exit then'''
 test = "$GFORTH tests/bridge/maps.fs"
 reason = "name maps: a replaced value not let go"
 
 [[fault]]
 id = "bridge-mvars-lift-cache-swap"
 file = "src/bridge/mvars.fs"
-old = ''': lift-remember ( e k m r -- e k m r ) {: e k m r :} e m save  r e k m mv-lift cache-put  e k m r ;'''
-new = ''': lift-remember ( e k m r -- e k m r ) {: e k m r :} e m save  e r k m mv-lift cache-put  e k m r ;'''
+old = '''  e m save  r e k m mv-lift cache-put  e k m r ;'''
+new = '''  e m save  e r k m mv-lift cache-put  e k m r ;'''
 test = "$GFORTH tests/bridge/mvars.fs"
 reason = "lift_fn's cache: the input stored under the result's key (the review's H1: a lifted value lifted again unlifted)"
 
 [[fault]]
 id = "bridge-mvars-redirect-guard"
 file = "src/bridge/mvars.fs"
-old = '''  3 pick cutoff over u> if 2drop 3drop false exit then'''
-new = '''  3 pick cutoff over u< if 2drop 3drop false exit then'''
+old = '''  k cutoff s u> if false exit then  o  s k amount + $ffffffff and  m lift true ;'''
+new = '''  k cutoff s u< if false exit then  o  s k amount + $ffffffff and  m lift true ;'''
 test = "$GFORTH tests/bridge/report.fs"
 reason = "lift_fn's origin redirect: the cutoff test reversed (a lift below the origin's amount not redirected, its result not the cached one)"
 
 [[fault]]
 id = "bridge-mvars-origin-none"
 file = "src/bridge/mvars.fs"
-old = '''  2 pick cutoff if nip nip nip exit then dup >r swap >r -rot amount r> origin! r> ;'''
-new = '''  nip nip nip ;'''
+old = '''  k cutoff 0= if r e k amount m origin! then r ;'''
+new = '''  r ;'''
 test = "$GFORTH tests/bridge/report.fs"
 reason = "lift_fn: no origin recorded for a result at cutoff 0 (no redirect, a lift of a lift not shared)"
 
@@ -326,8 +330,8 @@ reason = "data value <: true below false"
 [[fault]]
 id = "bridge-has-loose-bvar-cut"
 file = "src/bridge/bvars.fs"
-old = '''  unbox u32 ['] probe-step walk-new walk-offsets walk-partial tuck walk-s ! walk-each 0<> 1 and ;'''
-new = '''  unbox ['] probe-step walk-new walk-offsets walk-partial tuck walk-s ! walk-each 0<> 1 and ;'''
+old = '''  unbox u32 ['] probe-step walk-new walk-offsets walk-partial'''
+new = '''  unbox ['] probe-step walk-new walk-offsets walk-partial'''
 test = "$GFORTH tests/bridge/report.fs"
 reason = "has_loose_bvar: the index not cut to the C++'s 32 bits (the review's F4)"
 
@@ -358,7 +362,8 @@ reason = "memo-each: the oldest entry skipped (the bridge's caches would keep it
 [[fault]]
 id = "bridge-imports-unsealed"
 file = "src/bridge/words.fs"
-old = ''': ?unsealed ( -- ) bridge-sealed? abort" the kernel bridge is sealed: no import is bound now" ;'''
+old = ''': ?unsealed ( -- )
+  bridge-sealed? abort" the kernel bridge is sealed: no import is bound now" ;'''
 new = ''': ?unsealed ( -- ) ;'''
 test = "$GFORTH tests/bridge/imports.fs"
 reason = "the bridge's imports written after the compiled program is sealed (review M3)"
@@ -366,16 +371,16 @@ reason = "the bridge's imports written after the compiled program is sealed (rev
 [[fault]]
 id = "lib-finally-throw-unfreed"
 file = "src/lib/bounds.fs"
-old = '''  >r over >r catch 2r> rot ?dup if >r swap execute r> throw then swap execute ;'''
-new = '''  >r over >r catch 2r> rot ?dup if >r 2drop r> throw then swap execute ;'''
+old = ''': finally ( i*x x xt free-xt -- j*x ) {: x xt free :} x xt catch x free execute throw ;'''
+new = ''': finally ( i*x x xt free-xt -- j*x ) {: x xt free :} x xt catch dup 0= if x free execute then throw ;'''
 test = "$GFORTH tests/lib/lib.fs"
 reason = "finally: the record not freed when the word THROWs"
 
 [[fault]]
 id = "lib-finally-not-freed"
 file = "src/lib/bounds.fs"
-old = '''  >r over >r catch 2r> rot ?dup if >r swap execute r> throw then swap execute ;'''
-new = '''  >r over >r catch 2r> rot ?dup if >r swap execute r> throw then 2drop ;'''
+old = ''': finally ( i*x x xt free-xt -- j*x ) {: x xt free :} x xt catch x free execute throw ;'''
+new = ''': finally ( i*x x xt free-xt -- j*x ) {: x xt free :} x xt catch dup if x free execute then throw ;'''
 test = "$GFORTH tests/lib/lib.fs"
 reason = "finally: the record not freed after the word returns"
 

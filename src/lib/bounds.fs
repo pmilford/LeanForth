@@ -187,8 +187,7 @@ lf-lib set-current
 \ throws (the THROW is then passed on, after free-xt): a record a call
 \ makes, given back on every path (the kernel bridge's walk, comparison
 \ and instantiateMVars records). x and free-xt wait on the return stack.
-: finally ( i*x x xt free-xt -- j*x )
-  >r over >r catch 2r> rot ?dup if >r swap execute r> throw then swap execute ;
+: finally ( i*x x xt free-xt -- j*x ) {: x xt free :} x xt catch x free execute throw ;
 \ A cell-counted array or text: its count in the first cell, its cells
 \ or bytes after it. cell-counted, compiles text of any length as one
 \ (its length in a cell, then its bytes), then aligns: for tables of

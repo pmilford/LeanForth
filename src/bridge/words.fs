@@ -59,17 +59,22 @@ wordlist constant lf-bridge-imports
 [then]
 
 bridge-open
-create import-wids 4 cells allot
-variable import-count
-variable imports   \ the newest import record (0: none yet)
+\ The registry: the word lists searched, and the newest import record (0: none yet).
+begin-structure /registry
+  field: reg-count
+  field: reg-imports
+  4 cells +field reg-wids
+end-structure
+create registry /registry allot  registry /registry erase
 lf-bridge set-current
 -4420 constant bridge-unbound
 defer bridge-sealed? ( -- flag )  ' false is bridge-sealed?
 lf-bridge-private set-current
-: ?unsealed ( -- ) bridge-sealed? abort" the kernel bridge is sealed: no import is bound now" ;
+: ?unsealed ( -- )
+  bridge-sealed? abort" the kernel bridge is sealed: no import is bound now" ;
 \ The xt of the name c-addr u in the import word lists, 0 when none holds it.
 : import-find ( c-addr u -- xt | 0 )
-  import-count @ 0 ?do 2dup i cells import-wids + @ search-wordlist
+  registry reg-count @ 0 ?do 2dup i cells registry reg-wids + @ search-wordlist
     if nip nip unloop exit then loop 2drop 0 ;
 \ An import's record: then NAME and LEAN-NAME (counted).
 begin-structure /import
@@ -92,17 +97,20 @@ end-structure
 : import-call ( i*x body -- j*x ) dup im-xt @ ?dup if nip execute exit then unbound ;
 : import-make ( flag "name" "lean-name" -- )
   get-current >r lf-bridge-imports set-current >in @ create >in !
-  here imports @ , 0 , swap , imports ! parse-name counted, parse-name counted, align
+  here registry reg-imports @ , 0 , swap , registry reg-imports !
+  parse-name counted, parse-name counted, align
   r> set-current does> import-call ;
 lf-bridge set-current
 \ A table or memo that the heap refused: Lean's out of memory (C++'s bad_alloc).
 : ?room ( outcome -- ) ok? 0= if out-of-memory then ;
 \ Search wid for the bridge's imports, after the word lists named before.
 : bridge-import-from ( wid -- )
-  ?unsealed import-count @ 4 < 0= abort" bridge-import-from: four word lists already"
-  import-count @ cells import-wids + ! 1 import-count +! ;
+  ?unsealed registry reg-count @ 4 < 0=
+  abort" bridge-import-from: four word lists already"
+  registry reg-count @ cells registry reg-wids + !  1 registry reg-count +! ;
 \ Every import not bound yet found in the word lists named (load time only).
-: bridge-bind ( -- ) ?unsealed imports @ begin ?dup while dup bind-one im-link @ repeat ;
+: bridge-bind ( -- )
+  ?unsealed registry reg-imports @ begin ?dup while dup bind-one im-link @ repeat ;
 \ import: NAME LEAN-NAME ( -- ) an import word NAME ( i*x -- j*x ) in lf-bridge-imports.
 : import: ( "name" "lean-name" -- ) false import-make ;
 \ import-boxed: NAME LEAN-NAME ( -- ) the same, LEAN-NAME's boxed Bool unboxed.

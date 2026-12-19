@@ -45,27 +45,28 @@ lf-bridge-private set-current
 ' name-v< 2 value-orders xt-table!    ' nat-v< 3 value-orders xt-table!
 lf-bridge set-current
 : data-value< ( v1 v2 -- flag )
-  2dup ['] ptr-tag key-lt if nip nip exit then over ptr-tag value-orders xt-table@ execute ;
+  2dup ['] ptr-tag key-lt if nip nip exit then
+  over ptr-tag value-orders xt-table@ execute ;
 lf-bridge-private set-current
 : entry< ( p1 p2 -- flag )
   2dup ['] hd 2each 2dup name= if 2drop ['] tl 2each data-value< else name< nip nip then ;
 lf-bridge set-current
+lf-bridge-private set-current
+: entry<=> ( p1 p2 -- n ) ['] entry< by-lt ;
+lf-bridge set-current
 \ Lexicographic, pair by pair; a list's shared tail is not below.
 : kvmap< ( m1 m2 -- flag )
-  begin both-cons? while
-    2dup = if 2drop false exit then
-    2dup ['] hd 2each 2dup entry< if 2drop 2drop true exit then
-    swap entry< if 2drop false exit then ['] tl 2each
+  begin both-cons? while 2dup = if 2drop false exit then
+    2dup ['] hd 2each entry<=> ?dup if nip nip 0< exit then ['] tl 2each
   repeat scalar? 0= swap scalar? and ;
 lf-bridge-private set-current
 
 \ ---- expressions ( a b quick -- flag )
 defer lt ( a b quick -- flag )
-: lt-decided ( a b quick -- flag true | false )
-  >r 2dup = if 2drop r> drop false true exit then
-  2dup ['] expr-kind key-lt if nip nip r> drop true exit then
-  r> if 2dup ['] expr-hash key-lt if nip nip true exit then then
-  expr= if false true exit then false ;
+: lt-decided ( a b quick -- flag true | false ) {: a b q :}
+  a b = if false true exit then  a b ['] expr-kind key-lt if true exit then
+  q if a b ['] expr-hash key-lt if true exit then then
+  a b expr= if false true exit then false ;
 : done ( a b quick flag -- flag ) >r 3drop r> ;
 \ The fields xt of a and b, when not equal: their order (flag true).
 : sub-lt ( a b q xt -- a b q flag true | a b q false )
@@ -79,10 +80,11 @@ defer lt ( a b quick -- flag )
   ['] mdata-expr sub-lt if done exit then drop ['] mdata-data 2each kvmap< ;
 : proj< ( a b q -- flag )
   ['] proj-expr sub-lt if done exit then drop
-  2dup ['] proj-sname 2each 2dup name= if 2drop ['] proj-idx 2each nat-lt else name< nip nip then ;
-: const< ( a b q -- flag )
-  >r 2dup ['] const-name 2each 2dup name=
-  if 2drop ['] const-levels 2each r> levels-lt? else name< nip nip r> drop then ;
+  2dup ['] proj-sname 2each 2dup name=
+  if 2drop ['] proj-idx 2each nat-lt else name< nip nip then ;
+: const< ( a b q -- flag ) {: a b q :}
+  a b ['] const-name 2each 2dup name=
+  if 2drop a b ['] const-levels 2each q levels-lt? else name< then ;
 : app< ( a b q -- flag ) ['] app-fn sub-lt if done exit then ['] app-arg last-lt ;
 : binding< ( a b q -- flag )
   ['] binding-domain sub-lt if done exit then ['] binding-body last-lt ;

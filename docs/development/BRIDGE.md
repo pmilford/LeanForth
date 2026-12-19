@@ -60,22 +60,23 @@ The walks recurse natively, as the C++ does, instead of on `lib/frame.fs` (the r
 accepted by the lead architect on 2026-12-19). The C++ order of visits is observable in caches
 and sharing, and the native form keeps it with no extra state. The cost is depth, so `run`
 gives Gforth `-d 64M -r 128M -l 64M` (virtual memory: a run uses only what it reaches). An
-overflow is Gforth's THROW (-3 the data stack, -5 the return stack), never a wrong result; the
-walk's records are freed on that path (`tests/bridge/deep.fs`), and the partial results on
-the data stack are left, which is accepted because the run then ends.
+overflow is Gforth's THROW (-3 the data stack, -5 the return stack, -2058 the locals stack),
+never a wrong result; the walk's records are freed on that path (`tests/bridge/deep.fs`), and
+the partial results on the data stack are left, which is accepted because the run then ends.
 
 Depth of `F (F (... leaf))` that each function survives, measured 2026-12-19 on gforth-fast
-1.0.0 with `-m 1G -l 64M` (pinned Lean: the review's measurement of the same day, 4.35.0):
+1.0.0 with `run`'s stacks (`-m 1G -d 64M -r 128M -l 64M`; pinned Lean 4.35.0: the review's
+measurement of the same day):
 
-| Function | `-d 64M -r 128M` (`run`) | `-d 16M -r 128M` | Pinned Lean |
-|---|---|---|---|
-| `expr-instantiate1`, `expr-abstract` | ok at 3M, THROW -5 at 4M | ok at 2M, THROW -3 at 2.2M | ok at 4M |
-| `expr-eqv` | ok at 2M, THROW -3 at 3M | ok at 500k, THROW -3 at 700k | ok at 4M |
-| `instantiate-expr-mvars` | ok at 3M, THROW -5 at 4M | ok at 1M, THROW -3 at 1.2M | ok at 2M, overflow at 4M |
+| Function | LeanForth | Pinned Lean |
+|---|---|---|
+| `expr-instantiate1`, `expr-abstract` | ok at 3M, THROW -5 at 4M | ok at 4M |
+| `expr-eqv` | ok at 2M, THROW -5 at 3M | ok at 4M |
+| `instantiate-expr-mvars` | ok at 3M, THROW -5 at 4M | ok at 2M, overflow at 4M |
 
-With a 16 MiB data stack the data stack filled first, so `run`'s was raised with its return
-stack. `eqv` keeps about four data cells a level (both nodes and the record along the
-spine), half of Lean's depth; the others reach Lean's range.
+At `-d 16M` the data stack filled first (THROW -3 near 2M for instantiate, 0.5-0.7M for
+`eqv`), so `run`'s data stack was raised with its return stack. `eqv` reaches about half of
+Lean's depth; the others reach Lean's range.
 
 ## Tests
 

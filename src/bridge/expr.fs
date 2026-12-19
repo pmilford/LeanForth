@@ -9,9 +9,9 @@
 \ 9 lit 10 mdata 11 proj (expr_kind), its object fields in Lean's order, then
 \ its data (a UInt64), then lam's and forallE's binder info or letE's nondep
 \ (a byte). A Level: tag 0 zero 1 succ 2 max 3 imax 4 param 5 mvar, objects,
-\ data; zero is box 0, its data Lean's constant
-\ mkData 2221 (Level.data). A Name: box 0 (anonymous), or tag 1 str and 2 num of a prefix and a
-\ part, with its hash. FVarId, MVarId and LMVarId are their Name; MData is
+\ data; zero is box 0, its data Lean's constant mkData 2221 (Level.data). A
+\ Name: box 0 (anonymous), or tag 1 str and 2 num of a prefix and a part,
+\ with its hash. FVarId, MVarId and LMVarId are their Name; MData is
 \ its list of pairs; a Literal is tag 0 natVal or 1 strVal of one field.
 \
 \ Counts, as C++'s expr values hold them: a field read (app-fn ...) borrows;
@@ -29,9 +29,8 @@
 \ has-mvar?), level-kind level-data level-hash level-depth level-has-mvar?
 \ level-has-param?, the List and Prod fields hd tl and both-cons?, the update
 \ words update-app update-binding update-let update-mdata update-proj
-\ update-sort update-const update-succ, update-binding-info; mk-binding, same2?,
-\ keep and field+; the imports of Lean's constructors and of the metavariable
-\ context (lf-bridge-imports).
+\ update-sort update-const update-succ, update-binding-info, and field+; the
+\ imports of Lean's constructors and of the metavariable context.
 \
 \ Example (with a seed's Lean loaded and bound, as tests/bridge do):
 \   0 box expr-mk-bvar dup loose-bvar-range .  dec   \ prints 1
@@ -72,14 +71,15 @@ lf-bridge set-current
 : expr-kind ( e -- k ) ptr-tag ;
 : level-kind ( l -- k ) obj-tag ;   \ zero is box 0
 
-\ ---- fields (borrowed)
+\ ---- fields (borrowed); a scalar field past n object fields and the data
+: past-data ( nobjs -- off ) cells 8 + ;
 : app-fn ( e -- f ) 0 ctor-get ;              : app-arg ( e -- a ) 1 ctor-get ;
 : binding-name ( e -- n ) 0 ctor-get ;        : binding-domain ( e -- d ) 1 ctor-get ;
 : binding-body ( e -- b ) 2 ctor-get ;
-: binding-info ( e -- u8 ) 3 cells 8 + ctor-get-uint8 ;
+: binding-info ( e -- u8 ) 3 past-data ctor-get-uint8 ;
 : let-name ( e -- n ) 0 ctor-get ;            : let-type ( e -- t ) 1 ctor-get ;
 : let-value ( e -- v ) 2 ctor-get ;           : let-body ( e -- b ) 3 ctor-get ;
-: let-nondep ( e -- u8 ) 4 cells 8 + ctor-get-uint8 ;
+: let-nondep ( e -- u8 ) 4 past-data ctor-get-uint8 ;
 : mdata-data ( e -- m ) 0 ctor-get ;          : mdata-expr ( e -- x ) 1 ctor-get ;
 : proj-sname ( e -- n ) 0 ctor-get ;          : proj-idx ( e -- i ) 1 ctor-get ;
 : proj-expr ( e -- x ) 2 ctor-get ;
@@ -107,7 +107,8 @@ lf-bridge set-current
 : has-level-mvar? ( e -- flag ) 42 data-bit? ;
 : has-level-param? ( e -- flag ) 43 data-bit? ;
 : has-mvar? ( e -- flag ) obj-data 3 41 lshift and 0<> ;
-: level-data ( l -- u ) dup scalar? if drop 2221 else obj-data then ;   \ zero's: mkData 2221
+\ zero's data is Lean's mkData 2221.
+: level-data ( l -- u ) dup scalar? if drop 2221 else obj-data then ;
 : level-hash ( l -- u ) level-data $ffffffff and ;
 : level-depth ( l -- n ) level-data 40 rshift $ffffffff and ;
 : level-has-mvar? ( l -- flag ) level-data 32 rshift 1 and 0<> ;
@@ -117,36 +118,25 @@ lf-bridge set-current
 : hd ( list -- x ) 0 ctor-get ;               : tl ( list -- list' ) 1 ctor-get ;
 : both-cons? ( l1 l2 -- l1 l2 flag ) over scalar? over scalar? or 0= ;
 
-\ ---- updates
-lf-bridge-private set-current
-: field= ( e x i -- flag ) rot swap ctor-get = ;
+\ ---- updates: e itself (counted once more, the new children let go) when every new
+\ child is e's own, else a new node
 lf-bridge set-current
-\ Two children the same as e's fields i and j (borrowed reads).
-: same2? ( e x y i j -- flag ) >r swap >r 2 pick -rot field= swap r> r> field= and ;
-\ e itself, counted once more, its new children let go (n of them, below e).
-: keep ( x1 .. xn e n -- e ) 0 ?do swap dec loop dup inc ;
 : field+ ( e i -- x ) ctor-get dup inc ;
-lf-bridge set-current
-\ mk_binding: a lam or forallE of kind k (expr.h 220).
-: mk-binding ( k n t b bi -- e )
-  4 roll k-pi = if expr-mk-forall else expr-mk-lambda then ;
-: update-app ( e f' a' -- r )
-  2 pick 2 pick 2 pick 0 1 same2? if rot 2 keep exit then
-  rot drop expr-mk-app ;
+: update-app ( e f' a' -- r ) {: e f a :}
+  f e app-fn = a e app-arg = and if f dec a dec e dup inc exit then  f a expr-mk-app ;
 \ update_binding with e's own binder info, and with bi given (expr.cpp 328-340).
-: update-binding-info ( e d' b' bi -- r )
-  >r 2 pick 2 pick 2 pick 1 2 same2? 3 pick binding-info r@ = and
-  if r> drop rot 2 keep exit then
-  rot dup expr-kind swap 0 field+ 2swap r> mk-binding ;
+: update-binding-info ( e d' b' bi -- r ) {: e d b bi :}
+  d e binding-domain = b e binding-body = and bi e binding-info = and
+  if d dec b dec e dup inc exit then
+  e 0 field+ d b bi  e expr-kind k-pi = if expr-mk-forall else expr-mk-lambda then ;
 : update-binding ( e d' b' -- r ) 2 pick binding-info update-binding-info ;
-: update-let ( e t' v' b' -- r )
-  3 pick 3 pick 3 pick 1 2 same2? over 5 pick 3 ctor-get = and
-  if 3 roll 3 keep exit then
-  2>r over 0 field+ swap rot let-nondep 2r> rot expr-mk-let ;
+: update-let ( e t' v' b' -- r ) {: e t v b :}
+  t e let-type = v e let-value = and b e let-body = and
+  if t dec v dec b dec e dup inc exit then  e 0 field+ t v b e let-nondep expr-mk-let ;
 lf-bridge-private set-current
-\ e when its one field i is x' (x' let go), else make by xt ( ... e x' -- r ).
-: update1 ( e x' i xt -- r )
-  >r 2 pick swap ctor-get over = if r> drop swap 1 keep exit then r> execute ;
+\ e when its one field i is x' (x' let go), else made by xt ( e x' -- r ).
+: update1 ( e x' i xt -- r ) {: e x i xt :}
+  e i ctor-get x = if x dec e dup inc exit then  e x xt execute ;
 : new-mdata ( e x' -- r ) swap 0 field+ swap expr-mk-mdata ;
 : new-proj ( e x' -- r ) >r dup 0 field+ swap 1 field+ r> expr-mk-proj ;
 : new-sort ( e l' -- r ) nip expr-mk-sort ;

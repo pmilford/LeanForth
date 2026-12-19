@@ -36,73 +36,75 @@ begin-structure /scope
   /memo +field sc-memo  \ key -> stack of entries (a counted List)
 end-structure
 lf-bridge-private set-current
-\ ---- generation nodes
-: node ( gen tail -- n ) 0 1 8 alloc-ctor tuck 0 rot ctor-set tuck 8 rot ctor-set-uint64 ;
-: gen@ ( n -- gen ) 8 ctor-get-uint64 ;
+\ ---- generation nodes: the parent node (or box 0), then the generation as a scalar
+1 cells constant gen-at
+: node ( gen tail -- n ) {: gen tail :}
+  0 1 8 alloc-ctor  dup 0 tail ctor-set  dup gen-at gen ctor-set-uint64 ;
+: gen@ ( n -- gen ) gen-at ctor-get-uint64 ;
 : up ( n -- n' ) 0 ctor-get ;
 : ups ( n k -- n' ) 0 ?do up loop ;
-\ ---- entries: result, node; level and result scope
-: entry ( r n level rs -- e )
-  >r >r 0 2 16 alloc-ctor >r r@ 1 rot ctor-set r@ 0 rot ctor-set r>
-  dup 16 r> ctor-set-uint64 dup 24 r> ctor-set-uint64 ;
+\ ---- entries: result, node; then the scalars level and result scope
+2 cells constant level-at
+level-at 8 + constant rs-at
+: entry ( r n level rs -- e ) {: r n level rs :}
+  0 2 16 alloc-ctor  dup 1 n ctor-set  dup 0 r ctor-set
+  dup level-at level ctor-set-uint64  dup rs-at rs ctor-set-uint64 ;
 : e-result ( e -- r ) 0 ctor-get ;
 : e-gens ( e -- n ) 1 ctor-get ;
-: e-level ( e -- n ) 16 ctor-get-uint64 ;
-: e-rs ( e -- n ) 24 ctor-get-uint64 ;
-: e-level! ( n e -- ) 16 rot ctor-set-uint64 ;
+: e-level ( e -- n ) level-at ctor-get-uint64 ;
+: e-rs ( e -- n ) rs-at ctor-get-uint64 ;
+: e-level! ( n e -- ) level-at rot ctor-set-uint64 ;
 : e-gens! ( n e -- ) dup e-gens dec 1 rot ctor-set ;   \ n counted
 : pop-entry ( list -- list' ) dup tl dup inc swap dec ;
 : same-gen? ( n1 n2 -- flag ) gen@ swap gen@ = ;
 \ ---- rewind
 : stale? ( e sc -- flag ) sc-level @ swap e-rs < ;
 \ Follow the entry's nodes up for the scopes that were left.
-: degrade ( e sc -- )
-  begin over e-level over sc-level @ > while
-    over dup e-gens up dup inc swap e-gens!  over dup e-level 1- swap e-level!
-  repeat 2drop ;
+: degrade ( e sc -- ) {: e sc :}
+  begin e e-level sc sc-level @ > while
+    e e-gens up dup inc e e-gens!  e e-level 1- e e-level!  repeat ;
 \ The current scopes' node at the entry's level.
-: current ( e sc -- node ) dup sc-gens @ swap sc-level @ rot e-level - ups ;
+: current ( e sc -- node ) {: e sc :} sc sc-gens @  sc sc-level @ e e-level -  ups ;
 \ A scope entered again: both lists down to the entry's result scope, the
 \ entry moved to the first level whose generations agree (true), or none.
-: re-find ( e cur -- flag )
-  >r dup e-gens over e-level r> swap
-  begin 3 pick e-rs over < while
-    1- >r up swap up swap r>
-    2 pick 2 pick same-gen? if nip rot tuck e-level! >r dup inc r> e-gens! true exit then
-  repeat 2drop 2drop false ;
+: re-find ( e cur -- flag ) {: e cur :}  e e-gens e e-level {: gens lvl :}
+  begin e e-rs lvl < while  lvl 1- to lvl  gens up to gens  cur up to cur
+    gens cur same-gen? if  lvl e e-level!  gens dup inc e e-gens!  true exit then
+  repeat false ;
 \ The top entry valid (perhaps moved to a lower level); false to drop it.
-: settled? ( list sc -- flag )
-  >r hd dup r@ stale? if drop r> drop false exit then
-  dup r@ degrade dup r@ current r> drop
-  over e-gens over same-gen? if 2drop true exit then re-find ;
-: rewind ( list sc -- list' )
-  begin over scalar? 0= while 2dup settled? if drop exit then swap pop-entry swap repeat drop ;
+: settled? ( list sc -- flag ) {: sc :}  hd {: e :}  e sc stale? if false exit then
+  e sc degrade  e sc current {: cur :}  e e-gens cur same-gen? if true exit then
+  e cur re-find ;
+: rewind ( list sc -- list' ) {: sc :}
+  begin dup scalar? 0= while dup sc settled? if exit then pop-entry repeat ;
 : list@ ( a-addr -- list ) @ dup 0= if drop 0 box then ;
 \ The stack at a-addr rewound and stored back.
 : fresh ( a-addr sc -- list ) over list@ swap rewind dup rot ! ;
 : stack-at ( k1 k2 sc -- a-addr | 0 ) sc-memo memo-at ;
-: claim ( k1 k2 sc -- a-addr ) sc-memo >r 2 1 r@ memo-once ?room r> memo-claim ?room ;
+: claim ( k1 k2 sc -- a-addr )
+  sc-memo {: memo :} 2 1 memo memo-once ?room memo memo-claim ?room ;
 \ The top's result in place of r when its result scope is rs.
 : reuse ( r list rs -- r' list )
   over scalar? if drop exit then over hd e-rs <> if exit then
   swap dec dup hd e-result dup inc swap ;
 \ The entries valid from rs on dropped.
-: cut ( list rs -- list' )
-  >r begin dup scalar? 0= while dup hd e-level r@ < 0= while pop-entry repeat then r> drop ;
+: cut ( list rs -- list' ) {: rs :}
+  begin dup scalar? 0= while dup hd e-level rs < 0= while pop-entry repeat then ;
 lf-bridge set-current
 : scope-level ( sc -- n ) sc-level @ ;
 : scope-init ( sc -- ) dup /scope erase 0 0 box node swap sc-gens ! ;
 : scope-free ( sc -- ) dup sc-gens @ dec sc-memo cache-free ;
 : scope-push ( sc -- )
   1 over sc-level +! 1 over sc-gen +! dup sc-gen @ over sc-gens @ node swap sc-gens ! ;
-: scope-pop ( sc -- ) -1 over sc-level +! dup sc-gens @ dup up dup inc swap dec swap sc-gens ! ;
-: scope-lookup ( k1 k2 rs sc -- rs' r true | rs false )
-  >r -rot r@ stack-at ?dup 0= if r> drop false exit then
-  r@ fresh dup scalar? if drop r> drop false exit then
-  hd dup e-level r@ sc-level @ <> if drop r> drop false exit then
-  r> drop tuck e-rs max swap e-result dup inc true ;
-: scope-insert ( r k1 k2 rs sc -- r' )
-  2>r 2r@ nip claim dup r@ fresh rot swap 2r@ drop reuse 2r@ drop cut 2 pick !
-  dup dup inc r@ sc-gens @ dup inc r@ sc-level @ 2r> drop entry 2 pick @ 1 ctor-2 rot ! ;
+: scope-pop ( sc -- )
+  -1 over sc-level +! dup sc-gens @ dup up dup inc swap dec swap sc-gens ! ;
+: scope-lookup ( k1 k2 rs sc -- rs' r true | rs false ) {: rs sc :}
+  sc stack-at ?dup 0= if rs false exit then
+  sc fresh dup scalar? if drop rs false exit then
+  hd dup e-level sc sc-level @ <> if drop rs false exit then
+  dup e-rs rs max swap e-result dup inc true ;
+: scope-insert ( r k1 k2 rs sc -- r' ) {: rs sc :}  sc claim {: slot :}
+  slot sc fresh rs reuse rs cut slot !
+  dup dup inc sc sc-gens @ dup inc sc sc-level @ rs entry  slot @ 1 ctor-2 slot ! ;
 bridge-close
 base !

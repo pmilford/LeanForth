@@ -53,8 +53,6 @@ begin-structure /mv
   field: mv-depth       \ pass 2: binders crossed
   field: mv-rscope      \ pass 2: m_result_scope
   field: mv-live        \ pass 2: entries of the fvar substitution
-  field: mv-args        \ pass 2: the arguments and fvars being bound
-  field: mv-fvars
   /memo +field mv-lcache    \ levels: node -> level
   /memo +field mv-cache1    \ pass 1: node -> expr
   /memo +field mv-norm1     \ pass 1: mvars normalised (a name map)
@@ -66,86 +64,94 @@ begin-structure /mv
   /memo +field mv-origin    \ pass 2: lifted -> (origin, box amount)
   /scope +field mv-scope    \ pass 2: the scope cache
 end-structure
-: save ( x m -- ) >r dup inc r@ mv-saved @ swap array-push r> mv-saved ! ;
+: save ( x m -- ) {: x m :} x inc  m mv-saved @ x array-push m mv-saved ! ;
 : pass-visit ( e m -- r ) dup mv-visit @ execute ;
+\ r stored for e in m's memo at xt ( m -- memo ), r kept.
+: memo-result ( e m r xt -- r ) {: e m r xt :} r e 0 m xt execute cache-put r ;
 \ ---- the MetavarContext, through Lean's functions (arguments counted for them)
 : ctx+ ( mid m -- mctx mid ) mv-mctx @ dup inc swap dup inc ;
 : lassign@ ( mid m -- opt ) ctx+ get-lmvar-assignment ;
 : eassign@ ( mid m -- opt ) ctx+ get-mvar-assignment ;
 : dassign@ ( mid m -- opt ) ctx+ get-delayed-mvar-assignment ;
-: assigned ( x mid m xt -- ) >r >r dup inc swap dup inc r@ mv-mctx @ -rot r> r> swap >r execute r> mv-mctx ! ;
+: assigned ( x mid m xt -- ) {: x mid m xt :}
+  m mv-mctx @  mid dup inc  x dup inc  xt execute  m mv-mctx ! ;
 : lassign! ( l mid m -- ) ['] assign-lmvar assigned ;
 : eassign! ( e mid m -- ) ['] assign-mvar assigned ;
 : d-fvars ( d -- a ) 0 ctor-get ;
 : d-pending ( d -- mid ) 1 ctor-get ;
 \ a visited to a': a kept and mid assigned a' (by xt) when they differ; a let go.
-: written ( mid m a a' xt -- a' )
-  >r 2dup <> if over 3 pick save dup 4 pick 4 pick r@ execute then r> drop swap dec nip nip ;
+: written ( mid m a a' xt -- a' ) {: mid m a a' xt :}
+  a a' <> if a m save  a' mid m xt execute then  a dec a' ;
 : shared-key ( e memo -- e 0 memo ) 0 swap ;
 
 \ ---- levels
 defer lvisit ( l m -- r )
 : lsucc ( l m -- r ) over level-arg swap lvisit update-succ ;
-: lmax ( l m -- r ) over level-arg over lvisit >r over level-rhs swap lvisit r> swap update-max ;
-: lnone ( l m -- r ) 2drop internal-panic-unreachable 0 ;   \ zero or param (or not a level)
+: lmax ( l m -- r )
+  over level-arg over lvisit >r over level-rhs swap lvisit r> swap update-max ;
+\ zero or param (or not a level)
+: lnone ( l m -- r ) 2drop internal-panic-unreachable 0 ;
 6 ' lnone xt-table: lnodes
 ' lsucc 1 lnodes xt-table!   ' lmax 2 lnodes xt-table!   ' lmax 3 lnodes xt-table!
 : lnode ( l m -- r ) over level-kind lnodes xt-table@ execute ;
-: lmvar ( l m -- r )
-  over 0 ctor-get over lassign@ option-val 0= if drop dup inc exit then
-  dup level-has-mvar? 0= if nip nip exit then
-  rot 0 ctor-get -rot 2dup swap lvisit ['] lassign! written ;
+: lmvar ( l m -- r ) {: l m :}
+  l 0 ctor-get m lassign@ option-val 0= if l dup inc exit then
+  dup level-has-mvar? 0= if exit then  {: a :}
+  l 0 ctor-get m a  a m lvisit  ['] lassign! written ;
 : (lvisit) ( l m -- r )
-  over level-has-mvar? 0= if drop dup inc exit then over level-kind 5 = if lmvar exit then
-  over shared? 0= if lnode exit then
+  over level-has-mvar? 0= if drop dup inc exit then
+  over level-kind 5 = if lmvar exit then  over shared? 0= if lnode exit then
   2dup mv-lcache shared-key cache-get if nip nip exit then
-  2dup lnode dup 2swap mv-lcache shared-key cache-put ;
+  2dup lnode ['] mv-lcache memo-result ;
 ' (lvisit) is lvisit
 \ map_reuse of lvisit: the last level first; the list itself when none changed.
-: lmap ( ls m -- ls' flag )
-  over scalar? if drop dup inc false exit then
-  over tl over recurse >r >r over hd swap lvisit
-  2dup swap hd <> r> swap r> or if rot drop 1 ctor-2 true exit then
-  dec dec dup inc false ;
+: lmap ( ls m -- ls' changed? ) over scalar? if drop dup inc false exit then {: ls m :}
+  ls tl m recurse {: t' t? :}  ls hd m lvisit {: h' :}
+  h' ls hd <> t? or if h' t' 1 ctor-2 true exit then  h' dec t' dec ls dup inc false ;
 
 \ ---- applications, shared by the passes
 \ A non-mvar application: its argument, then its function (an application
 \ again down the spine, not cached), rebuilt.
 : nonmvar ( e m -- r )
-  over app-arg over pass-visit >r over app-fn dup app? if swap recurse else swap pass-visit then r> update-app ;
+  over app-arg over pass-visit >r
+  over app-fn dup app? if swap recurse else swap pass-visit then r> update-app ;
 \ The visited arguments of the spine, the last first (an Array).
-: args ( e m -- a )
-  0 box mk-empty-array-with-capacity -rot
-  begin over app? while over app-arg over pass-visit >r rot r> array-push -rot swap app-fn swap repeat 2drop ;
+: args ( e m -- a ) {: m :} 0 box mk-empty-array-with-capacity swap
+  begin dup app? while
+    dup app-arg m pass-visit rot swap array-push swap app-fn repeat drop ;
 \ f' (consumed) applied to the arguments (consumed), beta-reduced.
-: beta-args ( f' a -- r ) 2dup dup array-size swap array-cptr apply-beta >r dec dec r> ;
-: head-mvar ( e -- mid | 0 ) get-app-fn dup expr-kind k-mvar = if mvar-name else drop 0 then ;
+: beta-args ( f' a -- r ) {: f a :} f a array-size a array-cptr apply-beta f dec a dec ;
+: head-mvar ( e -- mid | 0 )
+  get-app-fn dup expr-kind k-mvar = if mvar-name else drop 0 then ;
+\ mid's assignment a (a has an mvar): visited by m's pass and written back once, mid
+\ marked in the map at xt ( m -- map ); a itself when mid was marked before.
+: normalised ( mid m a xt -- a' ) {: mid m a xt :}
+  mid m xt execute nmap@ if drop a exit then
+  1 box mid m xt execute nmap!  mid m a  a m pass-visit  ['] eassign! written ;
 
 \ ---- pass 1
 defer visit1 ( e m -- r )
 : assignment1 ( mid m -- a true | false )
   2dup eassign@ option-val 0= if 2drop false exit then
-  dup has-mvar? 0= if nip nip true exit then
-  2 pick 2 pick mv-norm1 nmap@ if drop nip nip true exit then
-  1 box 3 pick 3 pick mv-norm1 nmap! 2dup swap visit1 ['] eassign! written true ;
+  dup has-mvar? 0= if nip nip true exit then  ['] mv-norm1 normalised true ;
 \ A delayed-assigned mvar's pending mvar assigned (and normalised): pass 2 needed.
-: note-delayed ( mid m -- )
-  tuck dassign@ option-val 0= if drop exit then dup d-pending dup inc swap dec
-  dup >r over assignment1 r> dec if dec true swap mv-delayed ! else drop then ;
-: app1 ( e m -- r )
-  over head-mvar ?dup 0= if nonmvar exit then
-  dup 2 pick assignment1 if nip -rot args beta-args exit then over note-delayed nonmvar ;
+: note-delayed ( mid m -- ) {: m :}
+  m dassign@ option-val 0= if exit then  dup d-pending dup inc swap dec {: p :}
+  p m assignment1 p dec if dec true m mv-delayed ! then ;
+: app1 ( e m -- r ) {: e m :}
+  e head-mvar ?dup 0= if e m nonmvar exit then
+  dup m assignment1 if nip e m args beta-args exit then  m note-delayed e m nonmvar ;
 : mvar1 ( e m -- r )
-  over mvar-name over assignment1 if nip nip exit then over mvar-name swap note-delayed dup inc ;
+  over mvar-name over assignment1 if nip nip exit then
+  over mvar-name swap note-delayed dup inc ;
 : sort1 ( e m -- r ) over sort-level swap lvisit update-sort ;
 : const1 ( e m -- r ) over const-levels swap lmap drop update-const ;
 : mdata1 ( e m -- r ) over mdata-expr swap visit1 update-mdata ;
 : proj1 ( e m -- r ) over proj-expr swap visit1 update-proj ;
-: binding1 ( e m -- r )
-  over binding-domain over visit1 >r over binding-body swap visit1 r> swap update-binding ;
-: let1 ( e m -- r )
-  over let-type over visit1 >r over let-value over visit1 >r over let-body swap visit1
-  r> r> swap rot update-let ;
+: binding1 ( e m -- r ) {: e m :}
+  e  e binding-domain m visit1  e binding-body m visit1  update-binding ;
+: let1 ( e m -- r ) {: e m :}
+  e  e let-type m visit1  e let-value m visit1  e let-body m visit1  update-let ;
 : none1 ( e m -- r ) 2drop internal-panic-unreachable 0 ;
 12 ' none1 xt-table: nodes1
 ' sort1 k-sort nodes1 xt-table!     ' const1 k-const nodes1 xt-table!
@@ -156,8 +162,8 @@ defer visit1 ( e m -- r )
 : (visit1) ( e m -- r )
   over has-mvar? 0= if drop dup inc exit then over expr-kind k-mvar = if mvar1 exit then
   over shared? 0= if node1 exit then
-  2dup mv-cache1 shared-key cache-get if nip nip exit then
-  2dup node1 dup 2swap mv-cache1 shared-key cache-put ;
+  2dup mv-cache1 shared-key cache-get if nip nip exit then  2dup node1 ['] mv-cache1
+  memo-result ;
 ' (visit1) is visit1
 
 \ ---- lift_fn: k is cutoff * 2^32 + amount
@@ -166,89 +172,98 @@ defer lift ( e k m -- r )
 : amount ( k -- a ) $ffffffff and ;
 : under ( k -- k' ) 1 32 lshift + ;
 : lift-bvar ( e k -- r ) amount box swap bvar-idx swap nat-add expr-mk-bvar ;
-: origin@ ( e m -- o a true | false ) mv-origin shared-key memo@ dup if drop dup hd swap tl unbox true then ;
-: origin! ( r e a m -- )
-  >r 2 pick 0 r@ mv-origin memo-at if r> drop 2drop drop exit then
-  box swap dup inc swap 0 ctor-2 tuck swap 0 r> mv-origin cache-put dec ;
+: origin@ ( e m -- o a true | false )
+  mv-origin shared-key memo@ dup if drop dup hd swap tl unbox true then ;
+: origin! ( r e a m -- ) {: r e a m :}
+  r 0 m mv-origin memo-at if exit then
+  e dup inc a box 0 ctor-2 {: p :}  p r 0 m mv-origin cache-put  p dec ;
 \ A lift of a lift: the origin lifted by the sum (when the cutoff allows).
-: redirect ( e k m -- r true | false )
-  2 pick likely-shared? 0= if 3drop false exit then
-  2 pick over origin@ 0= if 3drop false exit then
-  3 pick cutoff over u> if 2drop 3drop false exit then
-  3 pick amount + $ffffffff and rot lift nip nip true ;
-: l-mdata ( e k m -- r ) >r over mdata-expr swap r> lift update-mdata ;
-: l-proj ( e k m -- r ) >r over proj-expr swap r> lift update-proj ;
-: l-app ( e k m -- r ) 2>r dup app-fn 2r@ lift over app-arg 2r> lift update-app ;
-: l-binding ( e k m -- r )
-  2>r dup binding-domain 2r@ lift over binding-body 2r> >r under r> lift update-binding ;
-: l-let ( e k m -- r )
-  2>r dup let-type 2r@ lift over let-value 2r@ lift 2 pick let-body 2r> >r under r> lift update-let ;
+: redirect ( e k m -- r true | false ) {: e k m :}
+  e likely-shared? 0= if false exit then  e m origin@ 0= if false exit then {: o s :}
+  k cutoff s u> if false exit then  o  s k amount + $ffffffff and  m lift true ;
+: l-mdata ( e k m -- r ) {: e k m :} e  e mdata-expr k m lift  update-mdata ;
+: l-proj ( e k m -- r ) {: e k m :} e  e proj-expr k m lift  update-proj ;
+: l-app ( e k m -- r ) {: e k m :} e  e app-fn k m lift  e app-arg k m lift  update-app ;
+: l-binding ( e k m -- r ) {: e k m :}
+  e  e binding-domain k m lift  e binding-body k under m lift  update-binding ;
+: l-let ( e k m -- r ) {: e k m :}
+  e  e let-type k m lift  e let-value k m lift  e let-body k under m lift  update-let ;
 : l-none ( e k m -- r ) 3drop internal-panic-unreachable 0 ;
 12 ' l-none xt-table: lifts
-' l-mdata k-mdata lifts xt-table!   ' l-proj k-proj lifts xt-table!   ' l-app k-app lifts xt-table!
-' l-binding k-lam lifts xt-table!   ' l-binding k-pi lifts xt-table!  ' l-let k-let lifts xt-table!
+' l-mdata k-mdata lifts xt-table!   ' l-proj k-proj lifts xt-table!
+' l-app k-app lifts xt-table!       ' l-binding k-lam lifts xt-table!
+' l-binding k-pi lifts xt-table!    ' l-let k-let lifts xt-table!
 : lift-node ( e k m -- r ) 2 pick expr-kind lifts xt-table@ execute ;
 : lift-cached? ( e k -- flag ) cutoff 0= swap likely-shared? or ;
-: lift-origin ( e k m r -- r )
-  2 pick cutoff if nip nip nip exit then dup >r swap >r -rot amount r> origin! r> ;
+: lift-origin ( e k m r -- r ) {: e k m r :}
+  k cutoff 0= if r e k amount m origin! then r ;
 \ r cached under (e, k), e kept to the end: lift_fn's m_cache and m_saved.
-: lift-remember ( e k m r -- e k m r ) {: e k m r :} e m save  r e k m mv-lift cache-put  e k m r ;
+: lift-remember ( e k m r -- e k m r ) {: e k m r :}
+  e m save  r e k m mv-lift cache-put  e k m r ;
 : lift-cache ( e k m -- r )
-  3dup mv-lift cache-get if >r 3drop r> exit then  3dup lift-node lift-remember lift-origin ;
-: (lift) ( e k m -- r )
-  over cutoff 3 pick loose-bvar-range u< 0= if 2drop dup inc exit then
-  2 pick expr-kind k-bvar = if drop lift-bvar exit then
-  3dup redirect if >r 3drop r> exit then
-  2 pick 2 pick lift-cached? if lift-cache else lift-node then ;
+  3dup mv-lift cache-get if >r 3drop r> exit then  3dup lift-node lift-remember
+  lift-origin ;
+: (lift) ( e k m -- r ) {: e k m :}
+  k cutoff e loose-bvar-range u< 0= if e dup inc exit then
+  e expr-kind k-bvar = if e k lift-bvar exit then  e k m redirect if exit then
+  e k m  e k lift-cached? if lift-cache else lift-node then ;
 ' (lift) is lift
 : lifted ( e amount m -- r ) over 0= if 2drop dup inc exit then lift ;
 
-\ ---- pass 2: the fvar substitution
-: s-entry ( v depth scope -- o )
-  2>r 0 1 16 alloc-ctor tuck 0 rot ctor-set dup 8 2r@ drop ctor-set-uint64 dup 16 2r> nip ctor-set-uint64 ;
+\ ---- pass 2: the fvar substitution, entries of the value, then the scalars depth
+\ and scope
+1 cells constant depth-at
+depth-at 8 + constant scope-at
+: s-entry ( v depth scope -- o ) {: v depth scope :}
+  0 1 16 alloc-ctor  dup 0 v ctor-set
+  dup depth-at depth ctor-set-uint64  dup scope-at scope ctor-set-uint64 ;
 : s-value ( o -- v ) 0 ctor-get ;
-: s-depth ( o -- n ) 8 ctor-get-uint64 ;
-: s-scope ( o -- n ) 16 ctor-get-uint64 ;
+: s-depth ( o -- n ) depth-at ctor-get-uint64 ;
+: s-scope ( o -- n ) scope-at ctor-get-uint64 ;
 : outer? ( m -- flag ) mv-live @ 0= ;
 : present-in? ( fid m -- flag ) mv-subst nmap@ dup if nip then ;
 \ x (box 0: none) for fid, the count of entries kept.
-: subst! ( x fid m -- )
-  2dup present-in? >r 2dup 2>r mv-subst nmap! 2r> tuck present-in? r> swap - swap mv-live +! ;
-: rscope-max ( n m -- ) mv-rscope dup @ rot max swap ! ;
-: lookup-fvar ( fid m -- v true | false )
-  tuck mv-subst nmap@ 0= if drop false exit then dup s-scope 2 pick rscope-max
-  over mv-depth @ over s-depth - ?dup 0= if nip s-value dup inc true exit then
-  swap s-value swap rot lifted true ;
+: subst! ( x fid m -- ) {: x fid m :}
+  fid m present-in?  x fid m mv-subst nmap!  fid m present-in? -  m mv-live +! ;
+: rscope-max ( n m -- ) {: n m :} m mv-rscope @ n max m mv-rscope ! ;
+: lookup-fvar ( fid m -- v true | false ) {: m :}
+  m mv-subst nmap@ 0= if false exit then {: o :}  o s-scope m rscope-max
+  m mv-depth @ o s-depth - ?dup 0= if o s-value dup inc true exit then
+  o s-value swap m lifted true ;
 defer visit2 ( e m -- r )
 : assignment2 ( mid m -- a true | false )
   2dup eassign@ option-val 0= if 2drop false exit then
-  over outer? 0= if tuck swap visit2 swap dec nip true exit then
-  2 pick 2 pick mv-norm2 nmap@ if drop nip nip true exit then
-  1 box 3 pick 3 pick mv-norm2 nmap! 2dup swap visit2 ['] eassign! written true ;
+  over outer? 0= if tuck swap visit2 swap dec nip true exit then  ['] mv-norm2 normalised
+  true ;
 
 \ ---- pass 2: resolvability
 defer resolvable? ( e m -- flag )
-: pend! ( state pend m -- ) >r swap 1+ box swap r> mv-rpend nmap! ;
-: resolvable-pending? ( pend m -- flag )
-  2dup mv-rpend nmap@ if nip nip unbox 2 = exit then
-  0 2 pick 2 pick pend!
-  2dup eassign@ option-val 0= if 2 -rot pend! false exit then
-  dup 2 pick resolvable? swap dec dup >r if 1 else 2 then -rot pend! r> ;
-: both? ( e m xt1 xt2 -- flag )
-  >r >r 2dup swap r> execute swap resolvable? if swap r> execute swap resolvable? else r> drop 2drop false then ;
+: pend! ( state pend m -- ) {: state pend m :} state 1+ box pend m mv-rpend nmap! ;
+: resolvable-pending? ( pend m -- flag ) {: p m :}
+  p m mv-rpend nmap@ if unbox 2 = exit then  0 p m pend!
+  p m eassign@ option-val 0= if 2 p m pend! false exit then
+  dup m resolvable? swap dec  dup if 1 else 2 then p m pend! ;
+: both? ( e m xt1 xt2 -- flag ) {: e m xt1 xt2 :}
+  e xt1 execute m resolvable? if e xt2 execute m resolvable? else false then ;
 : args-resolvable? ( e m -- flag )
-  begin over app? while over app-arg over resolvable? 0= if 2drop false exit then swap app-fn swap repeat
-  2drop true ;
+  begin over app? while
+    over app-arg over resolvable? 0= if 2drop false exit then swap app-fn swap
+  repeat 2drop true ;
 : short? ( e d -- flag ) d-fvars array-size swap app-args# > ;
+\ mid's delayed assignment d, when e applies mid to enough arguments.
+: delayed-of ( e m mid -- d true | false )
+  swap dassign@ option-val 0= if drop false exit then
+  tuck short? if dec false exit then true ;
 : rc-delayed ( e m mid -- flag )
-  over dassign@ option-val 0= if 2drop false exit then
-  2 pick over short? if dec 2drop false exit then
-  dup d-pending 2 pick resolvable-pending? swap dec 0= if 2drop false exit then args-resolvable? ;
+  2 pick 2 pick rot delayed-of 0= if 2drop false exit then
+  dup d-pending 2 pick resolvable-pending? swap dec 0= if 2drop false exit then
+  args-resolvable? ;
 : rc-app ( e m -- flag )
   over head-mvar ?dup if rc-delayed exit then ['] app-fn ['] app-arg both? ;
 : rc-binding ( e m -- flag ) ['] binding-domain ['] binding-body both? ;
 : rc-let ( e m -- flag )
-  2dup ['] let-type ['] let-value both? if swap let-body swap resolvable? else 2drop false then ;
+  2dup ['] let-type ['] let-value both?
+  if swap let-body swap resolvable? else 2drop false then ;
 : rc-mdata ( e m -- flag ) swap mdata-expr swap resolvable? ;
 : rc-proj ( e m -- flag ) swap proj-expr swap resolvable? ;
 : rc-yes ( e m -- flag ) 2drop true ;
@@ -260,37 +275,38 @@ defer resolvable? ( e m -- flag )
 ' rc-proj k-proj resolvables xt-table!
 : resolvable-core ( e m -- flag ) over expr-kind resolvables xt-table@ execute ;
 : (resolvable?) ( e m -- flag )
-  over has-expr-mvar? 0= if 2drop true exit then over shared? 0= if resolvable-core exit then
+  over has-expr-mvar? 0= if 2drop true exit then
+  over shared? 0= if resolvable-core exit then
   2dup mv-rexpr shared-key cache-get if nip nip unbox 0<> exit then
-  2dup resolvable-core dup >r 1 and box -rot mv-rexpr shared-key cache-put r> ;
+  2dup resolvable-core 1 and box ['] mv-rexpr memo-result unbox 0<> ;
 ' (resolvable?) is resolvable?
 
-\ ---- pass 2: delayed mvars
-: fid@ ( i m -- fid ) mv-fvars @ swap array-get-core fvar-name ;
-: arg@ ( i m -- v ) mv-args @ dup array-size rot - 1- array-get-core ;
+\ ---- pass 2: delayed mvars; fvar i of d bound to the argument n - i - 1 of a
+: fid@ ( i fvars -- fid ) swap array-get-core fvar-name ;
+: arg@ ( i a -- v ) dup array-size rot - 1- array-get-core ;
 : old-of ( fid m -- old ) mv-subst nmap@ if dup inc else 0 box then ;
-: old-pair ( i m -- pair ) tuck fid@ dup inc tuck swap old-of 0 ctor-2 ;
-: new-entry ( i m -- o ) tuck arg@ dup inc over mv-depth @ rot mv-scope scope-level s-entry ;
-: bind1 ( saved i m -- saved' ) 2dup old-pair >r 2dup new-entry -rot tuck fid@ swap subst! r> array-push ;
-: bind-fvars ( m -- saved )
-  0 box mk-empty-array-with-capacity over mv-fvars @ array-size 0 ?do i 2 pick bind1 loop nip ;
-: unbind ( saved m -- )
-  over array-size 0 ?do over i array-get-core dup tl dup inc swap hd 2 pick subst! loop drop dec ;
-: leave-scope ( m -- ) dup mv-scope dup scope-pop scope-level over mv-rscope @ min swap mv-rscope ! ;
-: pending-value ( d m -- e ) swap d-pending swap eassign@ option-val 0= if internal-panic-unreachable then ;
-: delayed ( e m d -- r )
-  >r tuck args 2dup swap mv-args ! r@ d-fvars 2 pick mv-fvars !
-  over mv-scope scope-push over bind-fvars
-  r@ 3 pick pending-value dup 4 pick visit2 swap dec
-  3 pick leave-scope swap 3 pick unbind
-  over array-size r@ d-fvars array-size - 2 pick array-cptr >r >r dup r> r> apply-beta
-  swap dec swap dec nip r> dec ;
-: app2 ( e m -- r )
-  over head-mvar ?dup 0= if nonmvar exit then
-  over dassign@ option-val 0= if nonmvar exit then
-  2 pick over short? if dec nonmvar exit then
-  dup d-pending 2 pick resolvable-pending? if delayed exit then
-  dup d-pending 2 pick assignment2 if dec then dec nonmvar ;
+: old-pair ( fid m -- pair ) over dup inc swap old-of 0 ctor-2 ;
+: new-entry ( v m -- o ) over inc dup mv-depth @ swap mv-scope scope-level s-entry ;
+: bind1 ( saved i a fvars m -- saved' ) {: i a fvars m :}
+  i fvars fid@ m old-pair  i a arg@ m new-entry  i fvars fid@ m subst!  array-push ;
+: bind-fvars ( a fvars m -- saved ) {: a fvars m :}
+  0 box mk-empty-array-with-capacity  fvars array-size 0 ?do i a fvars m bind1 loop ;
+: unbind ( saved m -- ) {: saved m :}
+  saved array-size 0 ?do saved i array-get-core dup tl dup inc swap hd m subst! loop
+  saved dec ;
+: leave-scope ( m -- ) {: m :}
+  m mv-scope dup scope-pop scope-level m mv-rscope @ min m mv-rscope ! ;
+: pending-value ( d m -- e )
+  swap d-pending swap eassign@ option-val 0= if internal-panic-unreachable then ;
+: delayed ( e m d -- r ) {: e m d :}
+  e m args {: a :}  m mv-scope scope-push  a d d-fvars m bind-fvars {: saved :}
+  d m pending-value dup m visit2 swap dec {: v :}  m leave-scope  saved m unbind
+  v  a array-size d d-fvars array-size -  a array-cptr apply-beta  v dec a dec d dec ;
+: app2 ( e m -- r ) {: e m :}
+  e head-mvar ?dup 0= if e m nonmvar exit then
+  e m rot delayed-of 0= if e m nonmvar exit then
+  {: d :}  d d-pending m resolvable-pending? if e m d delayed exit then
+  d d-pending m assignment2 if dec then  d dec e m nonmvar ;
 
 \ ---- pass 2: the visit
 : fvar2 ( e m -- r ) over fvar-name swap lookup-fvar if nip exit then dup inc ;
@@ -298,28 +314,28 @@ defer resolvable? ( e m -- flag )
 : mdata2 ( e m -- r ) over mdata-expr swap visit2 update-mdata ;
 : proj2 ( e m -- r ) over proj-expr swap visit2 update-proj ;
 : deeper ( m n -- ) swap mv-depth +! ;
-: binding2 ( e m -- r )
-  over binding-domain over visit2 >r dup 1 deeper over binding-body over visit2 swap -1 deeper
-  r> swap update-binding ;
-: let2 ( e m -- r )
-  over let-type over visit2 >r over let-value over visit2 >r
-  dup 1 deeper over let-body over visit2 swap -1 deeper r> r> swap rot update-let ;
+: binding2 ( e m -- r ) {: e m :}
+  e  e binding-domain m visit2  m 1 deeper  e binding-body m visit2  m -1 deeper
+  update-binding ;
+: let2 ( e m -- r ) {: e m :}
+  e  e let-type m visit2  e let-value m visit2
+  m 1 deeper  e let-body m visit2  m -1 deeper  update-let ;
 12 ' none1 xt-table: nodes2
 ' app2 k-app nodes2 xt-table!       ' binding2 k-lam nodes2 xt-table!
 ' binding2 k-pi nodes2 xt-table!    ' let2 k-let nodes2 xt-table!
 ' mdata2 k-mdata nodes2 xt-table!   ' proj2 k-proj nodes2 xt-table!
 : node2 ( e m -- r ) over expr-kind nodes2 xt-table@ execute ;
 : trivial2? ( e m -- flag ) over has-fvar? 0= swap outer? or swap has-expr-mvar? 0= and ;
-: hit2 ( e m -- r true | false )
-  >r r@ mv-depth @ r@ mv-rscope @ r@ mv-scope scope-lookup
-  if swap r> mv-rscope ! true else r> mv-rscope ! false then ;
-: put2 ( e m r -- r' ) -rot >r r@ mv-depth @ r@ mv-rscope @ r> mv-scope scope-insert ;
+: hit2 ( e m -- r true | false ) {: m :}
+  m mv-depth @ m mv-rscope @ m mv-scope scope-lookup
+  if swap m mv-rscope ! true exit then  m mv-rscope ! false ;
+: put2 ( e m r -- r' ) {: e m r :}
+  r e m mv-depth @ m mv-rscope @ m mv-scope scope-insert ;
 \ The node's result with the result scope reset around it (and merged back),
 \ stored in the scope cache when shared (not for a variable).
-: scoped ( e m shared -- r )
-  over >r over mv-rscope @ >r 0 2 pick mv-rscope !
-  >r over local-var? if leaf2 r> drop else 2dup node2 r> if put2 else nip nip then then
-  r> r> rscope-max ;
+: scoped ( e m shared -- r ) {: e m sh :}  m mv-rscope @ {: rs :}  0 m mv-rscope !
+  e local-var? if e m leaf2 else e m 2dup node2 sh if put2 else nip nip then then
+  rs m rscope-max ;
 : (visit2) ( e m -- r )
   2dup trivial2? if drop dup inc exit then
   over shared? dup if drop 2dup hit2 if nip nip exit then true then scoped ;
@@ -333,7 +349,8 @@ defer resolvable? ( e m -- flag )
   dup mv-lcache cache-free  dup mv-cache1 cache-free  dup mv-rexpr cache-free
   dup mv-lift cache-free  mv-origin cache-free ;
 : mv-maps-free ( m -- )
-  dup mv-norm1 nmap-free  dup mv-norm2 nmap-free  dup mv-subst nmap-free  mv-rpend nmap-free ;
+  dup mv-norm1 nmap-free  dup mv-norm2 nmap-free  dup mv-subst nmap-free  mv-rpend
+  nmap-free ;
 \ The record given back: its mctx (when still there), caches, maps, scope cache and the
 \ inputs it kept.
 : mv-free ( m -- )
@@ -342,9 +359,9 @@ defer resolvable? ( e m -- flag )
 \ The pair (mctx', r), the mctx moved out of the record (its field cleared).
 : mv-pair ( r m -- pair ) mv-mctx dup @ swap off swap 0 ctor-2 ;
 : level-run ( l m -- pair ) tuck lvisit swap mv-pair ;
-: both-passes ( e m -- r )
-  ['] visit1 over mv-visit ! tuck visit1 over mv-delayed @ 0= if nip exit then
-  ['] visit2 2 pick mv-visit ! tuck swap visit2 swap dec ;
+: both-passes ( e m -- r ) {: e m :}
+  ['] visit1 m mv-visit !  e m visit1  m mv-delayed @ 0= if exit then
+  ['] visit2 m mv-visit !  dup m visit2 swap dec ;
 : passes ( e m -- pair ) tuck both-passes swap mv-pair ;
 \ x's instantiation by xt ( x m -- pair ) in a record of its own, freed (with its mctx
 \ when it is still there) also on a THROW (lib/bounds.fs's finally); x let go after.
