@@ -45,6 +45,7 @@ require ../lib/memo.fs
 require ../lib/xt-table.fs
 require ./expr.fs
 require ../rt/closure.fs
+require ../rt/ir.fs
 
 bridge-open
 lf-bridge set-current

@@ -25,6 +25,7 @@ base @ decimal
 require ../lib/memo.fs
 require ../lib/xt-table.fs
 require ./level.fs
+require ../rt/ir.fs
 
 bridge-open
 lf-bridge-private set-current

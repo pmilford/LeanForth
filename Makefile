@@ -1107,6 +1107,9 @@ test: test-rt
 # test (tests/bridge/fixtures, made by scripts/bridge_fixtures.py) against pinned Lean's output.
 test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/data.fs
+	$(RUN) $(GFORTH) tests/bridge/terms.fs
+	$(RUN) $(GFORTH) tests/bridge/maps.fs
+	$(RUN) $(GFORTH) tests/bridge/mvars.fs
 
 test-bridge-e2e:
 	GFORTH=$(GFORTH) $(RUN) python3 tests/bridge/run-bridge.py

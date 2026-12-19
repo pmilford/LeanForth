@@ -86,7 +86,10 @@ end-structure
 defer lvisit ( l m -- r )
 : lsucc ( l m -- r ) over level-arg swap lvisit update-succ ;
 : lmax ( l m -- r ) over level-arg over lvisit >r over level-rhs swap lvisit r> swap update-max ;
-: lnode ( l m -- r ) over level-kind 1 = if lsucc else lmax then ;
+: lnone ( l m -- r ) 2drop internal-panic-unreachable 0 ;   \ zero or param (or not a level)
+6 ' lnone xt-table: lnodes
+' lsucc 1 lnodes xt-table!   ' lmax 2 lnodes xt-table!   ' lmax 3 lnodes xt-table!
+: lnode ( l m -- r ) over level-kind lnodes xt-table@ execute ;
 : lmvar ( l m -- r )
   over 0 ctor-get over lassign@ option-val 0= if drop dup inc exit then
   dup level-has-mvar? 0= if nip nip exit then

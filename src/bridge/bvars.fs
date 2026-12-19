@@ -25,6 +25,7 @@
 
 base @ decimal
 require ./replace.fs
+require ./level.fs
 require ../rt/nat.fs
 
 bridge-open
