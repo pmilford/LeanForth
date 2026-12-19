@@ -7,9 +7,13 @@
 \ apply frame (closure.fs), getLine's byte and the cached standard streams (io.fs), the
 \ task manager of one thread: its queues, the task it runs, its state, the tasks it ran and
 \ the last task IO.getTaskState looked at (tasks.fs)), but
-\ three flags that Lean keeps one of for the process, which every task reads: the two
-\ panic switches below (object.cpp's g_panic_messages and g_exit_on_panic) and
-\ IO.initializing (externs.fs, io.cpp's g_initializing). The record is one member of
+\ four process-wide exceptions, as Lean keeps one of each for the process: the two
+\ panic switches below (object.cpp's g_panic_messages and g_exit_on_panic),
+\ IO.initializing (externs.fs, io.cpp's g_initializing), and the cells of the compiled
+\ program's closed terms, written at their first read (src/il/emit.fs's once, Lean's
+\ lean_obj_once; review tr-p3b M3: no lock yet, and the value lives in the heap of the
+\ context that read it first, so until part P6 adds Lean's lock and a heap that outlives
+\ contexts, one task alone runs compiled code). The record is one member of
 \ lib/context.fs's
 \ context, rt-heap, so it is reached through one pointer, the user variable lf-context:
 \ each task that selects a context of its own (part P6's workers, lib/task.fs's jobs) has

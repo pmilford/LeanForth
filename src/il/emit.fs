@@ -12,7 +12,7 @@
 \ (load.fs runs it when the module loads, as Lean's module initialiser
 \ does), except a closed term (an L record: lazy-mark), computed at its first
 \ read and kept, as Lean's lean_obj_once (the image's one write after it is
-\ sealed; one thread, so no lock). Every variable is a slot of the word's
+\ sealed, see State). Every variable is a slot of the word's
 \ frame (frame.fs); a statement leaves the data stack as it found it. A
 \ runtime word takes its arguments in the order of Lean's C function
 \ (lean_ctor_set(o, i, v): ( o i v -- )). Forms:
@@ -64,7 +64,15 @@
 \ 42 (a Nat n is the cell 2n+1).
 \
 \ State: an emitter record per caller; the word lists of decls.fs, which
-\ the declarations compiled add to.
+\ the declarations compiled add to. One exception to the sealed image being
+\ read-only (review tr-p3b M3, step 4a): a closed term's cell and its info-lazy
+\ are written at its first read, during a run, without a lock, and its value
+\ is allocated in the heap of the context that reads it first. That is
+\ Lean's process global of lean_obj_once, but Lean takes the once token's
+\ lock (lean_obj_once_cold) and its heap outlives every thread; until part
+\ P6 gives it a lock and a heap that outlives contexts (or computes every
+\ closed term before the first context-new), only one task may run compiled
+\ code (heap.fs, docs/development/RUNTIME.md "Objects and memory").
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/module.fs

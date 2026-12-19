@@ -93,8 +93,14 @@ file's `context-setup` word as the main one was after loading; `context-free` fr
 and marking stack (not yet its pages). Three flags are the process's, as Lean keeps them,
 so that every task reads what the main task set: the two panic switches `panic-messages` and
 `exit-on-panic` (`heap.fs`; Lean's `g_panic_messages` and `g_exit_on_panic`, `object.cpp`)
-and IO.initializing (`externs.fs`; `g_initializing`, `io.cpp`). Nothing else is written
-after loading: the tables,
+and IO.initializing (`externs.fs`; `g_initializing`, `io.cpp`). A fourth is the compiled
+program's closed terms (`src/il/emit.fs`'s `once`, Lean's `lean_obj_once`): each cell is
+written at its first read, during a run (review tr-p3b M3). Lean takes the once token's lock
+there (`lean_obj_once_cold`, `object.cpp` 2941-2950) and its heap outlives every thread;
+LeanForth takes no lock, and the value is allocated in the heap of the context that reads it
+first, so until part P6 adds the lock and a heap that outlives contexts (or computes every
+closed term before the first `context-new`), one task alone runs compiled code. Nothing else
+is written after loading: the tables,
 the inline table and the generator's buffers are load-time only, and Float bit patterns move
 through the data stack's own top cell (`sp@`), not a scratch cell. Each field word (`classes`,
 `frame`, `streams`, ...) is one fetch of `lf-context` and one literal, compiled in place
@@ -247,7 +253,8 @@ current context's `rt-heap` record (`heap.fs`), so two contexts (part P6's worke
 schedule independently; a queue's block is made by `context-setup` and freed by
 `context-teardown`. A task not finished holds an imp record (`lean_task_imp`), a small
 object of its own that is never counted. The process-wide state stays the three flags
-above (the panic switches and `IO.initializing`), as Lean keeps them.
+above (the panic switches and `IO.initializing`) and the closed terms' cells, as Lean keeps
+them.
 
 **Where a multi-threaded Lean may differ.** A result that depends on timing: the order
 in which two tasks' effects happen (two tasks printing), a state read while a task runs
