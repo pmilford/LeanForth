@@ -118,7 +118,11 @@ lf-rt set-current
 : system-platform-linux ( unit -- u8 ) drop 1 ;
 : system-platform-emscripten ( unit -- u8 ) drop 0 ;
 : system-platform-target ( unit -- s ) drop s" x86_64-unknown-linux-gnu" mk-string ;
-: get-githash ( unit -- s ) drop s" eb6cafb7290e8bd5f2937522d8d804f58f02bafc" mk-string ;
+lf-rt-private set-current
+\ The build's githash (LEAN_GITHASH), which a module file's header must carry too.
+: lean-githash ( -- c-addr u ) s" eb6cafb7290e8bd5f2937522d8d804f58f02bafc" ;
+lf-rt set-current
+: get-githash ( unit -- s ) drop lean-githash mk-string ;
 : internal-is-stage0 ( unit -- u8 ) drop 0 ;
 : internal-has-llvm-backend ( unit -- u8 ) drop 0 ;
 : manual-get-root ( unit -- s )

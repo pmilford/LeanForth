@@ -210,6 +210,11 @@ stderr std-handle constant stderr-handle
 export-hook stream-of-handle ( h -- stream )   \ IO.FS.Stream.ofHandle's export
 : no-stream ( h -- stream ) drop rt-unlinked throw ;
 ' no-stream is stream-of-handle
+\ IO.userError's export (lean_mk_io_user_error): the runtime's IO errors made of a text
+\ (region.fs) are userErrors, as Lean's C++ io_result_mk_error makes them.
+export-hook mk-io-user-error ( s -- e )
+: no-user-error ( s -- e ) drop rt-unlinked throw ;
+' no-user-error is mk-io-user-error
 lf-rt-private set-current
 \ streams (heap.fs): stdin, stdout, stderr, made at the first get.
 : stream ( handle i -- stream )
