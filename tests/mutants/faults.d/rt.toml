@@ -564,3 +564,20 @@ old = '''  >r r@ nat-low-bits 1 and if times-base then square-base r> halve ;'''
 new = '''  >r r@ nat-low-bits 2 and if times-base then square-base r> halve ;'''
 test = "$GFORTH tests/rt/math.fs"
 reason = "Nat.powMod multiplies at e's next bit instead of its lowest"
+
+# The fixture's conversion rows (review M4).
+[[fault]]
+id = "rt-to-int-unsigned"
+file = "src/rt/fixed.fs"
+old = '''  s" ~-to-int ( u -- i ) ~-sext cell-to-int" text,'''
+new = '''  s" ~-to-int ( u -- i ) cell-to-int" text,'''
+test = "$GFORTH tests/rt/lean-values.fs"
+reason = "Int8.toInt and the other signed widths give the pattern, not the signed value"
+
+[[fault]]
+id = "rt-of-nat-unwrapped"
+file = "src/rt/fixed.fs"
+old = '''  s" ~-of-nat ( x -- u ) nat-low-bits ~-wrap" text,'''
+new = '''  s" ~-of-nat ( x -- u ) nat-low-bits" text,'''
+test = "$GFORTH tests/rt/lean-values.fs"
+reason = "UInt8.ofNat and the other narrow widths keep bits above their width"

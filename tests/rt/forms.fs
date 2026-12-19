@@ -56,5 +56,5 @@ create long-name 300 allot  long-name 300 char x fill
 T{ long-name 300 s" y" gen-names s" ~ ~" ' gen refused -> rt-gen-long }T
 T{ s" ab" s" cd" gen-names s" 1 constant ~^" gen abcd -> 1 }T
 cr .( src/rt/words.fs: the forms switch every caller) cr
-\ The replay of pinned Lean's values with the two replacements in place (it ends the run).
+\ The replay of pinned Lean's 2767 values with the two replacements in place (it ends the run).
 include lean-values.fs

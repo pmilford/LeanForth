@@ -8,7 +8,7 @@ fault here makes a computation wrong, never a proof accepted. It is on `src/lib/
 checker do not load it.
 
 Status (2026-12-19, branch `tr-p1b`): groups 1 to 9 written and tested alone (`make
-test-rt`, 2137 values of pinned Lean). Nothing calls it yet (P2 is the first caller).
+test-rt`, 2767 values of pinned Lean). Nothing calls it yet (P2 is the first caller).
 
 The runtime's word lists are never left in the search order: each file of `src/rt/` opens
 with `rt-open` and closes with `rt-close` (`words.fs`), so its names (`floor`, `fabs`,
@@ -126,8 +126,10 @@ before loading gives the checking variant behind the same names: tag, count, ind
 the checking variant, the inline forms, their forms, and the replay of
 `tests/rt/lean-values.txt`. `make reference-rt`
 (end to end) makes the fixture again with pinned Lean (`tests/rt/lean_values.py --check`,
-2137 calls: Nat and Int small and big, every fixed width at its edges, Float and its
-saturating conversions; strings on non-ASCII text, 200 `String.hash` and 200 `Name.hash`;
+2767 calls: Nat and Int small and big, every fixed width at its edges, the conversions at
+their edges (Nat and Int to and from every width, across widths, and the signed and unsigned
+division, shifts and products at their edges: 630 rows), Float and its saturating
+conversions; strings on non-ASCII text, 200 `String.hash` and 200 `Name.hash`;
 Array and ByteArray operations, `copySlice` and `ByteArray.hash`; `Nat.powMod`, 215
 `Float.toString`, `frExp`, `scaleB` and the math functions) and fails on any difference.
 `cbrt` and the 23 Float32 functions are checked to one unit in the last place: `cbrt` is

@@ -324,6 +324,61 @@ for name in ["atan2", "pow"]:
         u, v = f64(rng.uniform(-5, 5)), f64(rng.choice([rng.uniform(-5, 5), 2.0, 0.5, 3.0]))
         semit("ffm-f", name, f"{u} {v}", f"(Float.{name} (Float.ofBits {u}) (Float.ofBits {v})).toBits")
 
+# Conversions at their edges (review M4; no random choice, so the rows above stay as they
+# were): Int and Nat, Nat and Int to each fixed width, each width to Nat or Int, across
+# widths, and the signed and unsigned operations at their edges.
+INT_EDGES = [0, 1, -1, 2**31 - 1, 2**31, -2**31, -2**31 - 1, 2**63 - 1, -2**63, 2**63, -2**63 - 1,
+             2**64, -(2**64) - 3]
+for a in INT_EDGES:
+    emit("i-i", "int-neg", [a], None, f"- {int_(a)}")
+    emit("i-n", "nat-abs", [a], None, f"Int.natAbs {int_(a)}")
+    emit("i-n", "int-to-nat", [a], None, f"Int.toNat {int_(a)}")
+for a in [0, 1, 2**31 - 1, 2**31, 2**32, 2**63 - 1, 2**63, 2**64]:
+    emit("n-i", "nat-to-int", [a], None, f"Int.ofNat {nat(a)}")
+for a in [0, 1, 2**31 - 1, 2**31, 2**63 - 1, 2**63]:
+    emit("n-i", "int-neg-succ-of-nat", [a], None, f"Int.negSucc {nat(a)}")
+UNSIGNED = [f for f in FAMILIES if not f[3]]
+SIGNED = [f for f in FAMILIES if f[3]] + [("isize", "ISize", 64, True)]
+NAT_EDGES = [0, 255, 256, 65535, 65536, 2**32 - 1, 2**32, 2**63, 2**64 - 1, 2**64, 2**64 + 5,
+             2**100 + 7]
+SIGNED_INTS = [-1, -128, -129, 127, 128, -32768, -32769, 2**31, -2**31 - 1, -2**63, -2**63 - 1,
+               2**63, 2**64 - 1, -(2**64) - 1, 2**100 + 3, -(2**100) - 3]
+for name, lean_type, bits, _ in UNSIGNED:
+    for v in NAT_EDGES:
+        emit("n-w", f"{name}-of-nat", [v], None, f"({lean_type}.ofNat {nat(v)}).toNat")
+    for v in [0, 1, 2**(bits - 1), 2**bits - 1]:
+        emit("w-n", f"{name}-to-nat", [v], None, f"(({v} : {lean_type})).toNat")
+for name, lean_type, bits, _ in SIGNED:
+    for v in NAT_EDGES:
+        emit("n-w", f"{name}-of-nat", [v], None, f"({lean_type}.ofNat {nat(v)}).toBitVec.toNat")
+    for v in SIGNED_INTS:
+        emit("i-w", f"{name}-of-int", [v], None, f"({lean_type}.ofInt {int_(v)}).toBitVec.toNat")
+    for v in [0, 2**bits - 1, 2**(bits - 1), 2**(bits - 1) - 1]:
+        emit("w-i", f"{name}-to-int", [v], None, f"({fixed(lean_type, bits, True, v)}).toInt")
+FAMILY = {f[0]: f for f in FAMILIES + [("isize", "ISize", 64, True)]}
+for src, dst in [("uint64", "uint8"), ("uint8", "uint64"), ("uint32", "uint16"), ("uint16", "uint32"),
+                 ("int8", "int64"), ("int64", "int8"), ("int16", "int32"), ("int32", "int16"),
+                 ("int64", "isize")]:
+    _, lean_type, bits, signed = FAMILY[src]
+    to_type = FAMILY[dst][1]
+    for v in [0, 2**bits - 1, 2**(bits - 1), 2**(bits - 1) - 1, 0x17F & (2**bits - 1)]:
+        emit("w-w", f"{src}-to-{dst}", [v], None,
+             f"({fixed(lean_type, bits, signed, v)}.to{to_type}).toBitVec.toNat")
+EDGE_OPS = [("div", "a / b"), ("mod", "a % b"), ("shift-right", "a >>> b"), ("shift-left", "a <<< b"),
+            ("mul", "a * b")]
+for name, lean_type, bits, signed in FAMILIES:
+    top = 2**(bits - 1)
+    pairs = ([(top, 2**bits - 1), (2**bits - 7, 2), (7, 2**bits - 2), (top, bits - 1), (top, bits),
+              (1, bits + 1), (1, 2**bits - 1), (top - 1, 2**bits - 1)] if signed else
+             [(1, bits + 1), (2**bits - 1, 2 * bits - 1), (2**bits - 1, 0), (top, bits - 1)])
+    for op, expr in EDGE_OPS + ([("dec-lt", "decide (a < b)")] if signed else []):
+        for a, b in pairs:
+            args = f"let a := {fixed(lean_type, bits, signed, a)}; let b := {fixed(lean_type, bits, signed, b)};"
+            if op == "dec-lt":
+                emit("ww-b", f"{name}-{op}", [a, b], None, f"{args} {bool_(expr)}")
+            else:
+                emit("ww-w", f"{name}-{op}", [a, b], None, f"{args} ({expr}).toBitVec.toNat")
+
 PRELUDE = ("def mk (cs : List Nat) : String := String.ofList (cs.map Char.ofNat)\n"
            "def hb (b : UInt8) : String :=\n"
            "  let d := Nat.toDigits 16 b.toNat\n"
