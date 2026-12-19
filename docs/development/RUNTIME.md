@@ -208,8 +208,14 @@ modules, then calls `lean_init_task_manager`, runs `main`, then
   count from 0 and the waiter's kept, `IO.checkCanceled` reading its flag. With nothing
   left to run and the task not finished, the program is deadlocked: an internal panic.
   `IO.waitAny` gives the first task of the list that has finished, as `wait_any_check`.
-- **`IO.getTaskState`** of a task not finished first runs one step of the queues: time
-  passes for Lean's workers between two looks, so a loop polling a task ends.
+- **`IO.getTaskState`** (and `IO.hasFinished`, `IO.Promise.isResolved`) only reads the
+  state, as Lean's `lean_io_get_task_state` does. A second look at the same task with no
+  task run since first runs one step of the queues: time passes for Lean's workers between
+  two looks, so a loop polling a task ends. A first look never runs a task (review tr-p3b
+  M1: a task looked at may wait for what the looker makes after the look, and running it
+  there would wait for ever). Lean's front end looks once and then waits or goes another
+  way (`traceBlock`, `SnapshotTask.get?`, `AddConstAsyncResult.commitCheckEnv`); only the
+  server's loops poll.
 - **Deletion and cancellation**: a task whose last count goes before it finished is
   canceled and its closure let go unrun (unless it keeps itself alive: `IO.asTask`,
   `mapTask`, `bindTask`); its record is freed when its queue, its dependency or its run
@@ -231,7 +237,7 @@ worker has started), and how far a canceled task got before it checked. And one 
 stops where Lean's finishes: a task run inside a wait that itself waits for what only the
 suspended waiter below it would make (Lean's waiter is another thread and goes on). The
 fixture `tests/il/fixtures/Tasks.lean` holds only programs whose output pinned Lean's
-compiled program prints the same in five runs (`scripts/il_fixtures.py`); its 49 cases
+compiled program prints the same in five runs (`scripts/il_fixtures.py`); its 51 cases
 (one a closed term that makes a promise, computed at its first read) agree
 (`tests/il/run-fixtures.py`).
 

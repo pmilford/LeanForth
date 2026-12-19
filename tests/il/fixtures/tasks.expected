@@ -96,3 +96,7 @@ case stateWaiting	46
 want "\"waiting 46\""
 case pollFinished	47
 want "\"48\""
+case stateThenResolve	4
+want "\"false 5\""
+case isResolvedPoll	4
+want "\"false 8\""

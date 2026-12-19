@@ -148,12 +148,27 @@ T{ log-clear ta dup inc 3 0 spawned list2 dup io-wait-any swap dec log@ -> 3 box
 T{ ta dup inc 0 box list-cons ' io-wait-any refused -> rt-internal-panic }T  \ no work: deadlock
 T{ 9 box ta task-resolve 8 box ta task-resolve ta task-get-own -> 9 box }T  \ the first kept
 
-\ ---- IO.getTaskState: 0 waiting, 1 running or a promise's, 2 finished (one step first).
+\ ---- IO.getTaskState: 0 waiting, 1 running or a promise's, 2 finished (a step only on a
+\ second look at one task with no task run since).
 T{ promised-task to ta ta io-get-task-state ' add1 c1 ta dup inc 0 box 0 task-map
    dup io-get-task-state swap dec -> 1 0 }T
 T{ 2 box ta task-resolve ta io-get-task-state ta dec -> 2 }T
 : own-state ( w -- v ) drop ta io-get-task-state box ;
-T{ ' own-state c1 0 box task-spawn to ta ta io-get-task-state ta task-get-own -> 2 1 box }T
+T{ ' own-state c1 0 box task-spawn to ta ta io-get-task-state ta task-get-own -> 0 1 box }T
+\ Review tr-p3b M1: a first look only reads, as Lean's; a second look at the same task, no
+\ task run since, runs one step; a run between two looks makes the next one a first again.
+T{ log-clear 1 0 spawned to ta ta io-get-task-state log# @ ta io-get-task-state log@
+   -> 0 0 2 1 }T
+T{ ta dec log-clear 2 0 spawned to ta 3 0 spawned to tb ta io-get-task-state tb task-get-own
+   ta io-get-task-state ta io-get-task-state log@ -> 0 3 box 0 2 3 2 }T
+T{ ta dec 1 0 spawned to ta ta io-get-task-state 2 0 spawned to tb tb io-get-task-state
+   ta io-get-task-state -> 0 0 0 }T   \ another task looked at between: no step
+T{ ta task-get-own tb task-get-own -> 1 box 2 box }T
+\ The task looked at waits for a promise the looker resolves after the look (the review's
+\ stateThenResolve): the look must not run it, which would wait for ever.
+: wait-promise ( w -- v ) drop tb task-get add1 ;
+T{ promised-task to tb ' wait-promise c1 0 box task-spawn to ta ta io-get-task-state
+   4 box tb task-resolve ta task-get-own tb dec -> 0 5 box }T
 
 \ ---- IO.cancel and IO.checkCanceled: the running task's flag, inherited by its dependents.
 : canceled-of ( w -- v ) drop io-check-canceled box ;
@@ -211,6 +226,6 @@ T{ ' add1 c1 0 box task-spawn dup imp swap task-get-own -> 0 1 box }T   \ at onc
 
 \ ---- The header's example.
 T{ init-task-manager ' add1 1 0 alloc-closure 0 box task-spawn dup io-get-task-state
-   swap task-get-own unbox finalize-task-manager -> 2 1 }T
+   over io-get-task-state rot task-get-own unbox finalize-task-manager -> 0 2 1 }T
 cr .( src/rt/tasks.fs: all tests passed) cr
 bye

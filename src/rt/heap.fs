@@ -5,7 +5,8 @@
 \ classes' free lists and bump pointers, the chunk being carved and the heartbeat count
 \ (object.fs), mark-persistent's stack (object.fs), the big-number arena (nat.fs), the
 \ apply frame (closure.fs), getLine's byte and the cached standard streams (io.fs), the
-\ task manager of one thread: its queues, the task it runs and its state (tasks.fs)), but
+\ task manager of one thread: its queues, the task it runs, its state, the tasks it ran and
+\ the last task IO.getTaskState looked at (tasks.fs)), but
 \ three flags that Lean keeps one of for the process, which every task reads: the two
 \ panic switches below (object.cpp's g_panic_messages and g_exit_on_panic) and
 \ IO.initializing (externs.fs, io.cpp's g_initializing). The record is one member of
@@ -73,6 +74,9 @@ begin-structure /rt-heap
   #task-levels /fifo * +field heap-task-queues   \ the tasks queued at each priority
   field: heap-current-task              \ the task this context runs, or 0
   field: heap-task-manager              \ 0 none (tasks run at once), 1 on, 2 stopping
+  field: heap-task-runs                 \ the tasks run so far
+  field: heap-looked                    \ the task IO.getTaskState looked at last, or 0
+  field: heap-looked-runs               \ heap-task-runs at that look
 end-structure
 
 lf-rt set-current
@@ -102,6 +106,9 @@ rt-heap heap-streams heap-field streams
 rt-heap heap-task-queues heap-field task-queues
 rt-heap heap-current-task heap-field current-task
 rt-heap heap-task-manager heap-field task-manager
+rt-heap heap-task-runs heap-field task-runs
+rt-heap heap-looked heap-field looked
+rt-heap heap-looked-runs heap-field looked-runs
 lf-rt set-current
 \ Whether panics print their message (on at the start, as Lean's) and whether a panic
 \ ends the process (off): one of each for the process, as Lean's (lean_set_panic_messages

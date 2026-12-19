@@ -29,3 +29,12 @@ new = ''': initialised ( c-addr u -- info ) declared ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "P3c (review tr-p3b H1): an N record of a closed term is accepted; its init function never runs and its opaque body panics at the first read"
 quick = true
+
+[[fault]]
+id = "p3c-first-look-steps"
+file = "src/rt/tasks.fs"
+old = ''': poll ( t -- ) dup looked-again? if dup step drop then look ;'''
+new = ''': poll ( t -- ) dup step drop look ;'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "P3c (review tr-p3b M1): IO.getTaskState runs a task at the first look, which deadlocks when that task waits for what the looker makes after the look (Lean only reads)"
+quick = true

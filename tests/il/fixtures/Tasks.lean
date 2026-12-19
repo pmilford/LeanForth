@@ -221,6 +221,21 @@ unsafe def pollFinished (n : Nat) : String := pureIO (do
   repeat
     if ← IO.hasFinished t then break
   return s!"{t.get}") ""
+-- A single look only reads, as Lean's (review tr-p3b M1): the task looked at waits for what the
+-- looker makes after the look.
+unsafe def stateThenResolve (n : Nat) : String := pureIO (do
+  let p ← IO.Promise.new
+  let t ← BaseIO.asTask (do return (← IO.wait p.result!) + 1)
+  let f ← IO.hasFinished t
+  p.resolve n
+  return s!"{f} {← IO.wait t}") ""
+unsafe def isResolvedPoll (n : Nat) : String := pureIO (do
+  let p ← IO.Promise.new
+  let q ← IO.Promise.new
+  let _ ← BaseIO.asTask (do p.resolve ((← IO.wait q.result!) * 2))
+  let r ← p.isResolved
+  q.resolve n
+  return s!"{r} {p.result!.get}") ""
 
 -- run: spawnGet 21
 -- run: spawnMany 3
@@ -271,3 +286,5 @@ unsafe def pollFinished (n : Nat) : String := pureIO (do
 -- run: statePromise 45
 -- run: stateWaiting 46
 -- run: pollFinished 47
+-- run: stateThenResolve 4
+-- run: isResolvedPoll 4
