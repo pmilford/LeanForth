@@ -46,6 +46,10 @@ words, `is-exclusive`) are 0 or 1, not Forth flags.
 ## Objects and memory
 
 The header cell is Lean's: count in bits 0-31, `m_cs_sz` 32-47, `m_other` 48-55, tag 56-63.
+The runtime needs 64-bit cells and a little-endian host, as Lean's own on x86-64 and
+AArch64 (the scalar fields and Float32's bits are read by byte offset); `src/rt/object.fs`
+refuses to load on any other. A size memory cannot hold (`mk-array` of 2^62, a capacity that
+is not a scalar) and a failed `ALLOCATE` are Lean's out-of-memory panic (`out-of-memory`).
 A count of 0 marks a persistent object (`mark-persistent`, which walks its children with a
 stack, not recursion); `inc` and `dec` leave it alone. Small objects (up to 4096 bytes) come
 from 512 size classes of 8 bytes, each with a free list and a bump pointer in 64 KiB pages

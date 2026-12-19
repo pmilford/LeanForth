@@ -99,22 +99,13 @@ lf-rt set-current
 : apply-1 ( a1 f -- r )
   dup scalar? if swap dec exit then
   dup ?ck ck-closure closure-missing 1 = if exact-1 exit then 1 apply-n ;
-\ lean_apply_2 .. lean_apply_16: apply-n with the count fixed.
-: apply-2 ( a1 a2 f -- r ) 2 apply-n ;
-: apply-3 ( a1 .. a3 f -- r ) 3 apply-n ;
-: apply-4 ( a1 .. a4 f -- r ) 4 apply-n ;
-: apply-5 ( a1 .. a5 f -- r ) 5 apply-n ;
-: apply-6 ( a1 .. a6 f -- r ) 6 apply-n ;
-: apply-7 ( a1 .. a7 f -- r ) 7 apply-n ;
-: apply-8 ( a1 .. a8 f -- r ) 8 apply-n ;
-: apply-9 ( a1 .. a9 f -- r ) 9 apply-n ;
-: apply-10 ( a1 .. a10 f -- r ) 10 apply-n ;
-: apply-11 ( a1 .. a11 f -- r ) 11 apply-n ;
-: apply-12 ( a1 .. a12 f -- r ) 12 apply-n ;
-: apply-13 ( a1 .. a13 f -- r ) 13 apply-n ;
-: apply-14 ( a1 .. a14 f -- r ) 14 apply-n ;
-: apply-15 ( a1 .. a15 f -- r ) 15 apply-n ;
-: apply-16 ( a1 .. a16 f -- r ) 16 apply-n ;
+lf-rt-private set-current
+\ lean_apply_2 .. lean_apply_16: apply-n with the count fixed, from one template.
+: apply-word ( n -- )
+  0 <# #s #> 2dup gen-names s" : apply-~ ( a1 .. a^ f -- r ) ^ apply-n ;" gen ;
+: apply-words ( -- ) 17 2 do i apply-word loop ;
+lf-rt set-current
+apply-words
 \ lean_apply_m: the same as apply-n here, every arity taking its arguments on the stack.
 : apply-m ( a1 .. an f n -- r ) apply-n ;
 

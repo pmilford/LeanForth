@@ -581,3 +581,28 @@ old = '''  s" ~-of-nat ( x -- u ) nat-low-bits ~-wrap" text,'''
 new = '''  s" ~-of-nat ( x -- u ) nat-low-bits" text,'''
 test = "$GFORTH tests/rt/lean-values.fs"
 reason = "UInt8.ofNat and the other narrow widths keep bits above their width"
+
+# The apply template and the forms' definitions word list (review L2, L6).
+[[fault]]
+id = "rt-apply-template-short"
+file = "src/rt/closure.fs"
+old = ''': apply-words ( -- ) 17 2 do i apply-word loop ;'''
+new = ''': apply-words ( -- ) 16 2 do i apply-word loop ;'''
+test = "$GFORTH tests/rt/closure.fs"
+reason = "lean_apply_16 is missing: code applying 16 arguments does not compile"
+
+[[fault]]
+id = "rt-open-leaves-current"
+file = "src/rt/words.fs"
+old = '''  get-current >r lf-rt-forms set-current nextname constant r> set-current ;'''
+new = '''  lf-rt-forms set-current nextname constant ;'''
+test = "$GFORTH tests/rt/forms.fs"
+reason = "a form switch leaves lf-rt-forms the definitions word list: the caller's next words land there"
+
+[[fault]]
+id = "rt-inline-order-left"
+file = "src/rt/words.fs"
+old = '''  lf-rt-inline order+ evaluate order- r> set-current ;'''
+new = '''  lf-rt-inline order+ evaluate r> set-current ;'''
+test = "$GFORTH tests/rt/order.fs"
+reason = "each inline entry leaves lf-rt-inline in the search order: the order grows and its names hide Forth's"

@@ -57,6 +57,10 @@ require ../lib/outcome.fs
 require ../lib/bounds.fs
 
 1 cells 8 <> [if] .( src/rt needs 64-bit cells) cr abort [then]
+\ and a little-endian host: the header's bytes, the scalar fields and Float32's bits are
+\ read and written by byte offset as lean.h does on x86-64 and AArch64 (review L4).
+: little-endian? ( -- flag ) 1 sp@ c@ nip 0<> ;
+little-endian? 0= [if] .( src/rt needs a little-endian host) cr abort [then]
 
 rt-open
 
