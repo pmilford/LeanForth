@@ -69,7 +69,7 @@ reason = "S1: lean_void_mk lets its argument go"
 [[fault]]
 id = "s1-export-voids-dropped"
 file = "src/il/load.fs"
-old = '''  >r :noname r@ info-voids @ voids, r> info-xt @ compile, postpone ; ;'''
+old = '''  >r :noname r@ c-voids voids, r> info-xt @ compile, postpone ; ;'''
 new = '''  >r :noname r> info-xt @ compile, postpone ; ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "S1: an export's trailing void parameters get box 0, as Lean's C call of it passes them"
