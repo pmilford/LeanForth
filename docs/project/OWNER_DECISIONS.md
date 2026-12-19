@@ -2210,3 +2210,23 @@ project?" So:
    or level metavariable (diagnostic 102), as Lean's `check_no_metavar` does; before, such a declaration was
    refused as invalid, and no export can hold one, so no verdict of an export changes.
 
+## Change of route: Lean's source translated, no hand ports (2026-12-18)
+
+The owner stopped the hand-porting of Lean's tactics and elaborator to Forth: "I think you have been porting
+lean language functions into forth and calling that leanforth. we need to stop this approach it is killing us
+and will never complete." and "Our goal is an independent 100% compatible lean port. It must run init and
+mathlib - but in a leanforth translation." This reverses two decisions of 2026-11-12: item 6 (LeanForth does
+not read `.lean` files) and item 10 (Mathlib's code extensions re-implemented as Forth words, no interpreter
+for Lean programs in Forth). So:
+
+1. Lean source (Init, Std, Lean's own elaborator, tactics and compiler, Mathlib) is translated line by line to
+   LeanForth text by a translator written in Forth; LeanForth executes each line, compiling to a small
+   intermediate language that Forth runs ([TRANSLATION_ROUTE.md](../design/TRANSLATION_ROUTE.md)).
+2. Lean's own parser reading the source, and code from Lean's compiler in the product, are not wanted. A
+   one-time seed from pinned Lean for the first start is accepted ("I don't like B, but I think it is probably
+   ok to do"); which seed is open.
+3. The owner asked the coordinating architect to review and approve the architecture ("You review the new
+   architecture and approve it"), and to continue only with the new design.
+4. The tree before the change is tagged `pre-complete-rewrite` without a `make daily` run, at the owner's
+   request ([STATE_BEFORE_REWRITE.md](STATE_BEFORE_REWRITE.md)).
+5. General-purpose libraries stay with the project; those the new code does not load move to a tracked folder.
