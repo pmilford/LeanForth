@@ -19,3 +19,12 @@ new = ''': go-on? ( ld go? -- ld flag ) ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "P3b: load-keep-going stops at the first failed initialiser, as the default does"
 quick = true
+
+[[fault]]
+id = "p3b-promise-state-finished"
+file = "src/rt/io.fs"
+old = ''': io-get-task-state ( t -- u8 ) task-m-value @ 0<> 1 and 1+ ;'''
+new = ''': io-get-task-state ( t -- u8 ) drop 2 ;'''
+test = "$GFORTH tests/rt/sync.fs"
+reason = "P3b (review tr-p3a H1): an unresolved promise's task reads as finished (IO.hasFinished true)"
+quick = true

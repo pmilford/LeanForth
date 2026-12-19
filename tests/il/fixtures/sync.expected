@@ -14,3 +14,5 @@ case promiseDropped	2
 want "none"
 case promiseOpt	8
 want "some 8"
+case promiseState	1
+want "[false, true]"

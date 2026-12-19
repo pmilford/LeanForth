@@ -875,6 +875,7 @@ F unsafeBaseIO._redArg tobj 1 1 0 obj
 V 2 tagged ctor PUnit.unit 0 0 0 0 0
 V 3 tobj ap 1 1 2
 R 3
+E IO.getTaskState u8 3 1 0 erased 2 1 obj 3 0 void 1 standard all lean_io_get_task_state
 E IO.wait tobj 3 1 0 erased 2 0 obj 3 0 void 1 standard all lean_io_wait
 M Init.System.Promise 0
 E IO.Promise.new tobj 3 1 0 erased 2 0 erased 3 0 void 1 standard all lean_io_promise_new
@@ -1885,4 +1886,44 @@ V 3 tagged ctor Option.none 0 0 0 0 0
 V 4 tobj fap pureIO._redArg 2 2 3
 R 4
 Y promiseOpt 1 Nat Option Nat
-end 17 125 48
+F promiseState._lam_0 obj 2 1 0 tobj 2 0 void
+J 3 2 4 0 u8 5 0 u8
+V 6 tagged ctor List.nil 0 0 0 0 0
+V 7 tobj box u8 5
+V 8 obj ctor List.cons 1 2 0 0 2 7 6
+V 9 tobj box u8 4
+V 10 obj ctor List.cons 1 2 0 0 2 9 8
+V 11 obj ctor EST.Out.ok 0 1 0 0 1 10
+R 11
+V 12 tobj fap IO.Promise.new 3 _ _ _
+V 13 obj fap IO.Promise.result? 2 _ 12
+J 14 1 15 0 u8
+V 16 tagged fap IO.Promise.resolve 4 _ 1 12 _
+D 12 1 1 0
+V 17 u8 fap IO.getTaskState 3 _ 13 _
+D 13 1 0 0
+C UInt8 17 u8 2
+A IO.TaskState.finished 2 0 0 0
+V 18 u8 num 1
+G 3 2 15 18
+O
+V 19 u8 num 0
+G 3 2 15 19
+V 20 u8 fap IO.getTaskState 3 _ 13 _
+C UInt8 20 u8 2
+A IO.TaskState.finished 2 0 0 0
+V 21 u8 num 1
+G 14 1 21
+O
+V 22 u8 num 0
+G 14 1 22
+F promiseState._lam_0._boxed obj 2 1 0 tobj 2 0 tagged
+V 3 obj fap promiseState._lam_0 2 1 2
+R 3
+F promiseState tobj 1 1 0 tobj
+V 2 obj pap promiseState._lam_0._boxed 1 1
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap pureIO._redArg 2 2 3
+R 4
+Y promiseState 1 Nat List Bool
+end 17 128 49

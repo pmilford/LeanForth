@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Make the fixtures of tests/il/ from tests/il/fixtures/*.lean with pinned Lean (development only).
 
-  python3 scripts/il_fixtures.py [LEAN]
+  python3 scripts/il_fixtures.py [--only STEM] [LEAN]
 
-LEAN defaults to the pinned toolchain's lean (.tools of the main checkout, or LEANFORTH_TOOLS). It writes:
+LEAN defaults to the pinned toolchain's lean (.tools of the main checkout, or LEANFORTH_TOOLS). With
+--only STEM it makes that fixture alone (`sync`: sync.seed and sync.expected; `lean-calls`). It writes:
 
 - tests/il/fixtures/run.seed: the seed of Run.lean (scripts/dump_ir.lean --file), its declarations and
   the Init declarations they reach;
@@ -94,12 +95,15 @@ GROUP_LINE = re.compile(r"^def (\w+) \(k lo hi : Nat\) : String", re.M)
 
 
 def main(argv):
+    only = None
+    if len(argv) > 2 and argv[1] == "--only":
+        only, argv = argv[2], argv[:1] + argv[3:]
     lean = argv[1] if len(argv) > 1 else default_lean()
     for source, stem in FIXTURES:
-        code = make(lean, FIX / source, stem)
+        code = make(lean, FIX / source, stem) if only in (None, stem) else 0
         if code:
             return code
-    return make_calls(lean)
+    return make_calls(lean) if only in (None, "lean-calls") else 0
 
 
 def dump(lean, seed, source, *flags):

@@ -5,7 +5,8 @@ translation route; src/rt/sync.fs): each `-- run: NAME ARG...` line is a run of
 pinned Lean's `#eval NAME ARG...` (tests/il/run-fixtures.py). The run command calls no IO
 function yet, so each test is a pure function running its IO action with unsafeIO. Locks are
 taken and let go by the one thread; Lean's promise resolved twice keeps the first value, and
-one freed unresolved gives its task none. Made into sync.seed and sync.expected by
+one freed unresolved gives its task none; a promise's task is not finished until it is
+resolved (review tr-p3a H1). Made into sync.seed and sync.expected by
 scripts/il_fixtures.py.
 -/
 import Std.Sync
@@ -55,6 +56,12 @@ unsafe def promiseOpt (n : Nat) : Option Nat := pureIO (do
   let p : IO.Promise Nat ← IO.Promise.new
   p.resolve n
   IO.wait p.result?) none
+unsafe def promiseState (n : Nat) : List Bool := pureIO (do
+  let p : IO.Promise Nat ← IO.Promise.new
+  let a ← IO.hasFinished p.result?
+  p.resolve n
+  let b ← IO.hasFinished p.result?
+  return [a, b]) []
 -- run: mutexCount 5
 -- run: tryLocks 1
 -- run: recLocks 4
@@ -63,3 +70,4 @@ unsafe def promiseOpt (n : Nat) : Option Nat := pureIO (do
 -- run: promiseValue 7
 -- run: promiseDropped 2
 -- run: promiseOpt 8
+-- run: promiseState 1

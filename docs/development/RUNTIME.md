@@ -175,7 +175,9 @@ compiled callers.
 - `ByteArray.get!` and `set!` out of bounds are quiet (lean.h's give 0 and the array
   unchanged without a message); `Array`'s print Lean's message.
 - Tasks run at once on the spawning thread; `IO.cancel` does nothing; every task is
-  finished. A thunk forced while it runs is an internal panic (Lean's would wait).
+  finished but a promise's task not resolved yet, whose state is promised (1, as
+  `lean_io_get_task_state`; review tr-p3a H1). A thunk forced while it runs is an
+  internal panic (Lean's would wait).
 - IO: `isTty` is false; `lock` does nothing; `metadata` has the size, one link, the type
   file and time 0; the monotonic clocks are the wall clock (Gforth's `ntime`); `getenv`'s
   empty value reads as unset; `get-stdout` and the other streams need P2's

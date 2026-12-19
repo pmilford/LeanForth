@@ -11,8 +11,8 @@
 \ the default; no backtrace is printed. Tasks (tag 252) run at once, on the spawning
 \ thread: spawn, map and bind give a finished task (m_imp 0), get never waits (a
 \ promise's task not resolved yet, sync.fs, is an internal panic, where Lean's would
-\ block), cancel does nothing, the state is always finished (2); prio and sync are
-\ ignored.
+\ block), cancel does nothing, the state is finished (2) but for a promise's task
+\ not resolved yet, promised (1, Lean's running/promised); prio and sync are ignored.
 \
 \ IO, as Lean 4.35.0 compiles it: an IO function takes no world argument and gives an
 \ IO result, a constructor of one field, ok (tag 0, the value) or error (tag 1, an
@@ -124,7 +124,8 @@ lf-rt set-current
 : io-wait-any ( tasks -- v ) 0 ctor-get task-get dup inc ;
 : io-cancel ( t -- x ) drop 0 box ;
 : io-check-canceled ( -- u8 ) 0 ;
-: io-get-task-state ( t -- u8 ) drop 2 ;
+\ lean_io_get_task_state: 2 finished, 1 a promise's task not resolved yet (promised).
+: io-get-task-state ( t -- u8 ) task-m-value @ 0<> 1 and 1+ ;
 
 \ ---- IO.Error (Init/System/IOError.lean; io.cpp decode_uv_error_impl)
 : mk-io-user-error ( s -- e ) 18 ctor-1 ;

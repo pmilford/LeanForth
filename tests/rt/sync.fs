@@ -67,6 +67,10 @@ io-mark-end-initialization
 : resolved ( t -- v ) task-m-value @ ;
 T{ io-promise-new dup ptr-tag swap task-of dup rc@ swap resolved -> tag-promise 2 0 }T
 T{ io-promise-new task-of ' task-get refused -> rt-internal-panic }T  \ never resolved
+\ A promise's task is promised (1) until it is resolved, then finished (2), as
+\ lean_io_get_task_state answers (review tr-p3a H1).
+T{ io-promise-new dup task-of io-get-task-state 5 box rot tuck io-promise-resolve drop
+   task-of io-get-task-state -> 1 2 }T
 T{ io-promise-new 5 box over io-promise-resolve swap task-of task-get dup obj-tag swap
    0 ctor-get -> 0 box 1 5 box }T
 \ resolved twice: the first value kept, the second let go
