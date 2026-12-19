@@ -40,7 +40,7 @@ lf-rt set-current
 : libuv-version ( unit -- n ) drop 77824 box ;
 : openssl-version ( unit -- n ) drop 811597824 box ;
 : internal-get-default-max-heartbeat ( unit -- n ) drop 0 box ;
-: internal-get-default-max-memory ( unit -- n ) drop 0 box ;
+synonym internal-get-default-max-memory internal-get-default-max-heartbeat ( unit -- n )
 : internal-get-hardware-concurrency ( unit -- u32 ) drop task-cores ;
 : internal-get-believer-trust-level ( unit -- u32 ) drop 1024 ;
 : internal-is-debug ( unit -- u8 ) drop 0 ;
