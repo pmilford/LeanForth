@@ -9,7 +9,8 @@ pinned Lean printed, and each case of init-fail.expected (from InitFail.lean) on
 case with a `status N` line after its want must stop with exit status N and print no result, only
 run's messages (a constant's initialiser fails, so the run stops before NAME; review tr-s1 H1). With --expected FILE --seed-dir DIR, the cases of FILE instead
 (tests/il/fixtures/init-eval.expected, made by scripts/il_init_cases.py), each run on the seeds
-of DIR its `seeds` line names (`init`, `init std`: DIR/init.seed, DIR/std.seed). A case whose run
+of DIR its `seeds` line names (`init`, `init std`: DIR/init.seed, DIR/std.seed; a name with a `/`
+is a seed of the checkout, tests/il/fixtures/frontend.seed after the library's). A case whose run
 stops at a runtime word not written yet (one src/rt lacks) is counted as such, not as a failure;
 any other difference, or a run that stops for another reason, fails, and the failures are counted
 by reason. With --seed-dir, every DIR/*.seed is first checked for the dumper's order of
@@ -139,7 +140,8 @@ def stopped(run, status):
 
 def run_case(case, seed_dir):
     args, seeds, want, status, seed = case
-    files = [str(seed)] if seeds is None else [str(seed_dir / f"{s}.seed") for s in seeds]
+    files = [str(seed)] if seeds is None else [str(ROOT / s if "/" in s else seed_dir / f"{s}.seed")
+                                                for s in seeds]
     command = [str(ROOT / "bin/leanforth"), "run"] + [x for f in files for x in ("--seed", f)] + args
     run = subprocess.run(command, capture_output=True, text=True, timeout=300)
     got = run.stdout.rstrip("\n")

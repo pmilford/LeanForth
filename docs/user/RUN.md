@@ -237,6 +237,27 @@ Forth, 7 to 14 times the native time.
   `Std.HashMap`, `Syntax`, strings and `Substring`, the token table, `FileMap` and
   positions), each group one run, compared call by call with pinned Lean's `#eval`
   (`tests/il/lean-calls.py`).
+- Lean's front end runs a file of `prelude` and `#check` (part P3c):
+  `tests/il/fixtures/Frontend.lean`'s `frontend k` calls `Lean.Elab.runFrontend`, with
+  `enableInitializersExecution` first as Lean's `main` does, and prints its messages:
+
+  ```sh
+  bin/leanforth run --seed init.seed --seed std.seed --seed lean.seed \
+    --seed tests/il/fixtures/frontend.seed frontend 0
+  Type : Type 1
+  "ok"
+  ```
+
+  as `lean --run` of the same file prints (`prelude` then `#check Type`; `frontend 1`
+  is `#check Prop`, `Prop : Type`): `make test-il-frontend SEED=DIR`, about 20 s and 2.1
+  GiB a run with gforth-fast. The elaboration runs on Lean's own `Meta` code, its tasks
+  (Lean's `Elab.async`) on the one-thread task manager; no kernel call is made. A file
+  that imports (`#check Nat`, which needs `import Init`) stops: reading an `.olean`
+  needs `compacted-region-read` (Lean's compacted regions, not written yet), reached from
+  `Lean.Elab.runFrontend` through `Lean.Language.Lean.process`'s header task,
+  `Lean.Elab.processHeaderCore`, `Lean.importModules` and `importModulesCore` to
+  `readModuleDataPartsOfMod` (`frontendImports 2`, with `LEAN_PATH` the toolchain's
+  `lib/lean`, and `--trace-stop`).
 - Results print on one line; Lean breaks values longer than 120 columns over lines.
 - A String inside a list may not contain a comma or a bracket; escapes in quoted Strings
   are not read.

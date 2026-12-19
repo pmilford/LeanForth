@@ -790,11 +790,19 @@ test-il-lean:
 # The fixture seeds as the dumper makes them today (part P3b, review tr-p3a M4): each committed
 # seed of tests/il/fixtures dumped again by pinned Lean into a scratch folder, compared byte for byte.
 test-il-seed-fresh:
-	$(RUN) python3 tests/il/seed-fresh.py $(LEAN) run init-fail init-error sync options tasks init-imports
+	$(RUN) python3 tests/il/seed-fresh.py $(LEAN) run init-fail init-error sync options tasks init-imports \
+	  frontend
 
-.PHONY: test-il test-il-run-e2e test-il-init test-il-lean test-il-seed-fresh
+# Lean's front end (tests/il/fixtures/Frontend.lean: Lean.Elab.runFrontend on `prelude` and
+# `#check Type`, part P3c) on the seeds of Init, Std and Lean in SEED=DIR, its own seed on top,
+# against `lean --run` of the file: each case one run of about 20 s and 2.1 GiB, two at a time.
+test-il-frontend:
+	@if [ -z "$(SEED)" ]; then echo "test-il-frontend: skipped: no SEED=DIR, the folder of init.seed, std.seed and lean.seed (docs/development/SEED.md)"; \
+	else GFORTH=$(GFORTH) $(RUN) python3 tests/il/run-fixtures.py --expected tests/il/fixtures/frontend.expected --seed-dir $(SEED) --jobs 2; fi
+
+.PHONY: test-il test-il-run-e2e test-il-init test-il-lean test-il-frontend test-il-seed-fresh
 test: test-il test-il-run-e2e
-test-differential: test-il-init test-il-lean test-il-seed-fresh
+test-differential: test-il-init test-il-lean test-il-frontend test-il-seed-fresh
 
 # Program track, phase 2 (docs/programming/PROGRAM_IR.md and PROGRAM_RECEIPTS.md):
 # the receipt schema and its examples, the IR reader, and the copies of the

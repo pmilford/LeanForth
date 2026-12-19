@@ -1,0 +1,6 @@
+case frontend	0
+seeds init std lean tests/il/fixtures/frontend.seed
+want "Type : Type 1\n\"ok\""
+case frontend	1
+seeds init std lean tests/il/fixtures/frontend.seed
+want "Prop : Type\n\"ok\""

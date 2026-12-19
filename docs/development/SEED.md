@@ -253,7 +253,8 @@ room for about 170 (`src/il/frame.fs`).
    `tests/il/fixtures/run.expected` agreeing with the new Lean's `#eval`), and the
    library's functions when `make test-il-init SEED=DIR` (458 calls of Init and Std) and
    `make test-il-lean SEED=DIR` (364 of Lean, `tests/il/LeanCalls.lean`'s own seed, dumped
-   with `--own`, on top of the three) do. Then run `make check` once.
+   with `--own`, on top of the three) and `make test-il-frontend SEED=DIR` (Lean's front
+   end on `prelude` and `#check`, `tests/il/fixtures/Frontend.lean`) do. Then run `make check` once.
 
 A file's own module alone. `scripts/dump_ir.lean OUT --file FILE.lean --own` writes only
 the file's module `Main` (its declarations and `N` records, none of its imports'), to load
