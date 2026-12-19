@@ -42,8 +42,8 @@ def refuses_export_twice(lean):
     with tempfile.TemporaryDirectory() as lib:
         env = fixtures.compiled(lean, lib, ("ExportTwiceA.lean",))
         out = pathlib.Path(lib) / "twice.seed"
-        run = subprocess.run([lean, "--run", "scripts/dump_ir.lean", str(out), "--file",
-                              "tests/il/fixtures/ExportTwiceB.lean"],
+        run = subprocess.run([lean, "-DwarningAsError=true", "--run", "scripts/dump_ir.lean", str(out),
+                              "--file", "tests/il/fixtures/ExportTwiceB.lean"],
                              capture_output=True, text=True, cwd=ROOT, env=env)
     refused = env is not None and run.returncode == 1 and "lean_il_export_twice" in run.stderr
     if not refused:
