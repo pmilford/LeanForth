@@ -19,7 +19,8 @@
 \ followed by two hex digits, a field that is empty, or a % alone that is
 \ not the whole field. field-number ( f-addr f-u -- u true | false ) reads
 \ a field of decimal digits, at most a cell's worth (digits>u of
-\ decimal.fs). Cost: one pass over the field's bytes; no memory.
+\ decimal.fs); false for an empty field, another byte or a larger value.
+\ Cost: one pass over the field's bytes; no memory.
 \
 \ Example: two fields, the second an escaped text with a space in it.
 \   : show ( c-addr u -- ) field-next type ."  / " field-next field-decode
@@ -64,6 +65,7 @@ lf-lib set-current
   2dup s" %" compare 0= if drop 0 outcome-ok exit then
   over swap over decode-all >r over - r> flag>outcome ;
 \ A field of decimal digits as a number, if it fits in a cell.
-: field-number ( f-addr f-u -- u true | false ) digits>u ;
+: field-number ( f-addr f-u -- u true | false )
+  2dup decimal-digits? if digits>u exit then 2drop false ;
 module-close
 base !   \ the BASE this file was loaded with

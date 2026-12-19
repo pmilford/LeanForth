@@ -88,6 +88,14 @@ defer dec ( x -- )
 : uint64-add ( a b -- c ) + ;
 : uint64-mul ( a b -- c ) * ;
 : uint64-dec-eq ( a b -- u8 ) = 1 and ;
+: uint64-dec-le ( a b -- u8 ) u<= 1 and ;
+: uint64-shift-right ( a b -- c ) 63 and rshift ;
+: uint64-shift-left ( a b -- c ) 63 and lshift ;
+: system-platform-nbits ( unit -- x ) drop 64 box ;
+: uint64-dec-lt ( a b -- u8 ) u< 1 and ;
+: uint64-mod ( a b -- c ) ?dup if umod then ;
+: uint64-div ( a b -- c ) ?dup if u/ else drop 0 then ;
+: nat-pow ( a b -- c ) n2 1 swap 0 ?do over um* if stub-fail then loop nip nat ;
 
 \ ---- closures (tag 245): xt, arity, fixed count, fixed arguments
 : alloc-closure ( xt arity n -- o )
@@ -140,6 +148,7 @@ defer apply-m ( f a1 .. an n -- r )
 : array-uget-borrowed ( a i -- x ) item @ ;
 : array-uget ( a i -- x ) item @ dup inc ;
 : array-fget ( a x -- v ) unbox array-uget ;
+: array-fget-borrowed ( a x -- v ) unbox array-uget-borrowed ;
 \ A copy with room for one more, the items counted again, the old one let go.
 : grown ( a -- a' ) dup 2 cl@ dup 2* 4 max new-array tuck 2 cells + !
   over 4 cells + over 4 cells + 2 pick 2 cl@ cells move

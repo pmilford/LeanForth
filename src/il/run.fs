@@ -89,7 +89,7 @@ create lean-types s" Nat" counted, s" Int" counted, s" Bool" counted, s" String"
   trim dup if over c@ [char] ( = if s" (" [char] ) enclosed then then ;
 
 defer parse ( c-addr u t tu -- x )   \ the value, boxed
-: digits ( c-addr u -- u ) trim digits>u 0= if bad-arg then ;
+: digits ( c-addr u -- u ) trim field-number 0= if bad-arg then ;
 : below ( u max -- u ) over u< if bad-arg then ;
 : ctor2 ( a b tag -- o ) 2 0 r-alloc dup >r 1 rot r-set r@ 0 rot r-set r> ;
 : some ( x -- o ) 1 1 0 r-alloc tuck 0 rot r-set ;
