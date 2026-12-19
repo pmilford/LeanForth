@@ -6,6 +6,7 @@ E System.Platform.getNumBits tobj 1 1 0 tagged 1 standard all lean_system_platfo
 E mixHash u64 2 1 0 u64 2 0 u64 1 standard all lean_uint64_mix_hash
 Y mixHash 2 UInt64 UInt64 UInt64
 E Nat.ble u8 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_dec_le
+E USize.decEq u8 2 1 0 usize 2 0 usize 1 standard all lean_usize_dec_eq
 E Array.getInternalBorrowed tobj 4 1 0 erased 2 1 obj 3 1 tobj 4 0 erased 1 standard all lean_array_fget_borrowed
 E String.hash u64 1 1 1 obj 1 standard all lean_string_hash
 E String.decEq u8 2 1 1 obj 2 1 obj 1 standard all lean_string_dec_eq
@@ -103,7 +104,9 @@ V 5 tobj fap Lean.Name.str._override 2 4 2
 R 5
 E panicCore tobj 3 1 0 erased 2 1 tobj 3 0 obj 1 standard all lean_panic_fn_borrowed
 E Nat.sub tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_sub
+E Nat.mul tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_mul
 E UInt8.decLe u8 2 1 0 u8 2 0 u8 1 standard all lean_uint8_dec_le
+E UInt64.decEq u8 2 1 0 u64 2 0 u64 1 standard all lean_uint64_dec_eq
 E Array.mk obj 2 1 0 erased 2 0 tobj 1 standard all lean_array_mk
 F Lean.Name.mkStr1 tobj 1 1 0 obj
 V 2 tagged ctor Lean.Name.anonymous._impl 0 0 0 0 0
@@ -2197,6 +2200,7 @@ M Init.Util 0
 F mkPanicMessageWithDecl._closed_0 obj 0
 V 1 obj str %20
 R 1
+E ptrAddrUnsafe usize 2 1 0 erased 2 1 tobj 1 standard all lean_ptr_addr
 F mkPanicMessage._closed_2 obj 0
 V 1 obj str :%20
 R 1
@@ -2520,6 +2524,12 @@ O
 D 1 1 1 0
 V 9 u8 num 0
 R 9
+M Init.System.ST 0
+E ST.Prim.Ref.swap tobj 5 1 0 erased 2 0 erased 3 1 tobj 4 0 tobj 5 0 void 1 standard all lean_st_ref_swap
+E ST.Prim.Ref.get tobj 4 1 0 erased 2 0 erased 3 1 tobj 4 0 void 1 standard all lean_st_ref_get
+E ST.Prim.mkRef tobj 4 1 0 erased 2 0 erased 3 0 tobj 4 0 void 1 standard all lean_st_mk_ref
+M Init.Data.UInt.Basic 0
+E UInt64.decLt u8 2 1 0 u64 2 0 u64 1 standard all lean_uint64_dec_lt
 M Init.Data.String.PosRaw 0
 E String.getUTF8Byte u8 3 1 1 obj 2 0 tobj 3 0 erased 1 standard all lean_string_get_byte_fast
 M Init.Data.String.Defs 0
@@ -2626,6 +2636,8 @@ V 12 obj fap String.append 2 9 11
 D 11 1 0 0
 R 12
 Y Int.repr 1 Int String
+M Init.Data.Ord.String 0
+E String.compare u8 2 1 1 obj 2 1 obj 1 standard all lean_string_compare
 M Init.System.IOError 0
 F IO.Error.toString._closed_14 obj 0
 V 1 obj str no%20such%20thing
@@ -2714,6 +2726,10 @@ R 1
 F IO.Error.toString._closed_9 obj 0
 V 1 obj str interrupted%20system%20call
 R 1
+F IO.userError tobj 1 1 0 obj
+V 2 obj ctor IO.Error.userError 18 1 0 0 1 1
+R 2
+X IO.userError lean_mk_io_user_error
 F IO.Error.toString._closed_11 obj 0
 V 1 obj str invalid%20argument
 R 1
@@ -3130,6 +3146,8 @@ I 157 1 0 0
 D 1 1 0 0
 R 157
 X IO.Error.toString lean_io_error_to_string
+M Init.System.IO 0
+E IO.initializing u8 1 1 0 void 1 standard all lean_io_initializing
 M Init.Data.ToString.Name 0
 F _private.Init.Data.ToString.Name.0.Lean.Name.escape._closed_0 obj 0
 V 1 obj str %
@@ -4254,6 +4272,27 @@ F Lean.Syntax.formatStx tobj 3 1 0 tobj 2 0 tobj 3 0 u8
 V 4 tagged num 0
 V 5 tobj fap Lean.Syntax.formatStxAux 4 2 3 4 1
 R 5
+M Lean.ImportingFlag 0
+F _private.Lean.ImportingFlag.0.Lean.initFn._@.Lean.ImportingFlag.1124607303._hygCtx._hyg.2 obj 1 1 0 void
+V 2 u8 num 0
+V 3 tobj box u8 2
+V 4 tobj fap ST.Prim.mkRef 4 _ _ 3 _
+V 5 obj ctor EST.Out.ok 0 1 0 0 1 4
+R 5
+F _private.Lean.ImportingFlag.0.Lean.importingRef tobj 0
+Z
+F Lean.initializing u8 1 1 0 void
+V 2 u8 fap IO.initializing 1 _
+C UInt8 2 u8 2
+A Bool.false 0 0 0 0
+V 3 tobj fap _private.Lean.ImportingFlag.0.Lean.importingRef 0
+V 4 tobj fap ST.Prim.Ref.get 4 _ _ 3 _
+V 5 u8 unbox 4
+D 4 1 1 0
+R 5
+A Bool.true 1 0 0 0
+R 2
+N builtin _private.Lean.ImportingFlag.0.Lean.importingRef _private.Lean.ImportingFlag.0.Lean.initFn._@.Lean.ImportingFlag.1124607303._hygCtx._hyg.2
 M Lean.Data.KVMap 0
 F Lean.DataValue.str._closed_0 obj 0
 V 1 obj str false
@@ -4312,7 +4351,906 @@ V 18 tagged num 0
 V 19 obj fap Std.Format.pretty 4 16 17 18 18
 R 19
 X Lean.DataValue.str lean_data_value_to_string
+M Lean.Data.Name 0
+F Lean.Name.quickCmpAux u8 2 1 1 tobj 2 1 tobj
+C tobj 1 tobj 3
+A Lean.Name.anonymous._impl 0 0 0 0
+C tobj 2 tobj 2
+A Lean.Name.anonymous._impl 0 0 0 0
+V 3 u8 num 1
+R 3
+O
+V 4 u8 num 0
+R 4
+A Lean.Name.str._impl 1 2 0 8
+C tobj 2 tobj 2
+A Lean.Name.str._impl 1 2 0 8
+V 5 tobj proj 0 1
+V 6 obj proj 1 1
+V 7 tobj proj 0 2
+V 8 obj proj 1 2
+V 9 u8 fap String.compare 2 6 8
+C UInt8 9 u8 2
+A Ordering.eq 1 0 0 0
+V 10 u8 fap Lean.Name.quickCmpAux 2 5 7
+R 10
+O
+R 9
+O
+V 11 u8 num 2
+R 11
+A Lean.Name.num._impl 2 2 0 8
+C tobj 2 tobj 3
+A Lean.Name.anonymous._impl 0 0 0 0
+V 12 u8 num 2
+R 12
+A Lean.Name.str._impl 1 2 0 8
+V 13 u8 num 0
+R 13
+A Lean.Name.num._impl 2 2 0 8
+V 14 tobj proj 0 1
+V 15 tobj proj 1 1
+V 16 tobj proj 0 2
+V 17 tobj proj 1 2
+V 18 u8 fap Nat.decLt 2 15 17
+C UInt8 18 u8 2
+A Bool.false 0 0 0 0
+V 19 u8 fap Nat.decEq 2 15 17
+C UInt8 19 u8 2
+A Bool.false 0 0 0 0
+V 20 u8 num 2
+R 20
+A Bool.true 1 0 0 0
+V 21 u8 fap Lean.Name.quickCmpAux 2 14 16
+R 21
+A Bool.true 1 0 0 0
+V 22 u8 num 0
+R 22
+F Lean.Name.isPrefixOf u8 2 1 1 tobj 2 1 tobj
+C tobj 2 tobj 2
+A Lean.Name.anonymous._impl 0 0 0 0
+V 3 u8 fap Lean.Name.beq 2 1 2
+R 3
+O
+V 4 tobj proj 0 2
+V 5 u8 fap Lean.Name.beq 2 1 2
+C UInt8 5 u8 2
+A Bool.false 0 0 0 0
+V 6 u8 fap Lean.Name.isPrefixOf 2 1 4
+R 6
+A Bool.true 1 0 0 0
+R 5
+F _private.Lean.Data.Name.0.Lean.Name.quickCmpImpl u8 2 1 1 tobj 2 1 tobj
+J 3 2 4 0 u64 5 0 u64
+V 6 u8 fap UInt64.decLt 2 4 5
+C UInt8 6 u8 2
+A Bool.false 0 0 0 0
+V 7 u8 fap UInt64.decEq 2 4 5
+C UInt8 7 u8 2
+A Bool.false 0 0 0 0
+V 8 u8 num 2
+R 8
+A Bool.true 1 0 0 0
+V 9 u8 fap Lean.Name.quickCmpAux 2 1 2
+R 9
+A Bool.true 1 0 0 0
+V 10 u8 num 0
+R 10
+J 11 1 12 0 u64
+C tobj 2 tobj 2
+A Lean.Name.anonymous._impl 0 0 0 0
+V 13 u64 num 1723
+G 3 2 12 13
+O
+V 14 u64 sproj 2 0 2
+G 3 2 12 14
+V 15 usize fap ptrAddrUnsafe 2 _ 1
+V 16 usize fap ptrAddrUnsafe 2 _ 2
+V 17 u8 fap USize.decEq 2 15 16
+C UInt8 17 u8 2
+A Bool.false 0 0 0 0
+C tobj 1 tobj 2
+A Lean.Name.anonymous._impl 0 0 0 0
+V 18 u64 num 1723
+G 11 1 18
+O
+V 19 u64 sproj 2 0 1
+G 11 1 19
+A Bool.true 1 0 0 0
+V 20 u8 num 1
+R 20
+M Lean.Data.NameMap.Basic 0
+F Std.DTreeMap.Internal.Impl.insert._at_.Lean.NameMap.insert.spec_0._redArg tobj 3 1 0 tobj 2 0 tobj 3 0 tobj
+C tobj 3 tobj 2
+A Std.DTreeMap.Internal.Impl.inner 0 5 0 0
+V 4 tobj proj 0 3
+V 5 tobj proj 1 3
+V 6 tobj proj 2 3
+V 7 tobj proj 3 3
+V 8 tobj proj 4 3
+J 9 2 10 0 tobj 11 0 u8
+V 12 u8 fap _private.Lean.Data.Name.0.Lean.Name.quickCmpImpl 2 1 5
+C UInt8 12 u8 3
+A Ordering.lt 0 0 0 0
+D 4 1 1 0
+V 13 tobj fap Std.DTreeMap.Internal.Impl.insert._at_.Lean.NameMap.insert.spec_0._redArg 3 1 2 7
+V 14 tagged num 1
+C tobj 8 tobj 2
+A Std.DTreeMap.Internal.Impl.inner 0 5 0 0
+V 15 tobj proj 0 8
+V 16 tobj proj 0 13
+I 16 1 1 0
+V 17 tobj proj 1 13
+I 17 1 1 0
+V 18 tobj proj 2 13
+I 18 1 1 0
+V 19 tobj proj 3 13
+I 19 1 1 0
+V 20 tobj proj 4 13
+I 20 1 1 0
+V 21 tagged num 3
+V 22 tobj fap Nat.mul 2 21 15
+V 23 u8 fap Nat.decLt 2 22 16
+D 22 1 1 0
+C UInt8 23 u8 2
+A Bool.false 0 0 0 0
+D 20 1 1 0
+D 19 1 1 0
+D 18 1 1 0
+D 17 1 1 0
+V 24 tobj fap Nat.add 2 14 16
+D 16 1 1 0
+V 25 tobj fap Nat.add 2 24 15
+D 24 1 1 0
+J 26 1 27 0 obj
+R 27
+C UInt8 11 u8 2
+A Bool.false 0 0 0 0
+S 10 3 13
+S 10 0 25
+G 26 1 10
+A Bool.true 1 0 0 0
+V 28 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 25 5 6 13 8
+G 26 1 28
+A Bool.true 1 0 0 0
+J 29 2 30 0 tobj 31 0 u8
+V 32 tobj proj 0 19
+V 33 tobj proj 0 20
+V 34 tobj proj 1 20
+V 35 tobj proj 2 20
+V 36 tobj proj 3 20
+V 37 tobj proj 4 20
+V 38 tagged num 2
+V 39 tobj fap Nat.mul 2 38 32
+V 40 u8 fap Nat.decLt 2 33 39
+D 39 1 1 0
+C UInt8 40 u8 2
+A Bool.false 0 0 0 0
+I 37 1 1 0
+I 36 1 1 0
+I 35 1 1 0
+I 34 1 1 0
+J 41 2 42 0 tobj 43 0 u8
+V 44 tobj fap Nat.add 2 14 16
+D 16 1 1 0
+V 45 tobj fap Nat.add 2 44 15
+D 44 1 1 0
+J 46 3 47 0 tobj 48 0 tobj 49 0 tobj
+V 50 tobj fap Nat.add 2 47 49
+D 49 1 1 0
+D 47 1 1 0
+J 51 1 52 0 obj
+J 53 1 54 0 obj
+R 54
+C UInt8 31 u8 2
+A Bool.false 0 0 0 0
+S 30 4 52
+S 30 3 48
+S 30 2 35
+S 30 1 34
+S 30 0 45
+G 53 1 30
+A Bool.true 1 0 0 0
+V 55 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 45 34 35 48 52
+G 53 1 55
+C UInt8 43 u8 2
+A Bool.false 0 0 0 0
+S 42 4 8
+S 42 3 37
+S 42 2 6
+S 42 1 5
+S 42 0 50
+G 51 1 42
+A Bool.true 1 0 0 0
+V 56 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 50 5 6 37 8
+G 51 1 56
+V 57 tobj fap Nat.add 2 14 32
+J 58 1 59 0 tobj
+V 60 tobj fap Nat.add 2 57 59
+D 59 1 1 0
+D 57 1 1 0
+J 61 1 62 0 obj
+V 63 tobj fap Nat.add 2 14 15
+C tobj 37 tobj 2
+A Std.DTreeMap.Internal.Impl.inner 0 5 0 0
+V 64 tobj proj 0 37
+I 64 1 1 0
+G 46 3 63 62 64
+A Std.DTreeMap.Internal.Impl.leaf 1 0 0 0
+V 65 tagged num 0
+G 46 3 63 62 65
+C UInt8 11 u8 2
+A Bool.false 0 0 0 0
+S 10 4 36
+S 10 3 19
+S 10 2 18
+S 10 1 17
+S 10 0 60
+G 61 1 10
+A Bool.true 1 0 0 0
+V 66 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 60 17 18 19 36
+G 61 1 66
+C tobj 36 tobj 2
+A Std.DTreeMap.Internal.Impl.inner 0 5 0 0
+V 67 tobj proj 0 36
+I 67 1 1 0
+G 58 1 67
+A Std.DTreeMap.Internal.Impl.leaf 1 0 0 0
+V 68 tagged num 0
+G 58 1 68
+V 69 u8 isShared 20
+C UInt8 69 u8 2
+A Bool.false 0 0 0 0
+V 70 tobj proj 4 20
+D 70 1 1 0
+V 71 tobj proj 3 20
+D 71 1 1 0
+V 72 tobj proj 2 20
+D 72 1 1 0
+V 73 tobj proj 1 20
+D 73 1 1 0
+V 74 tobj proj 0 20
+D 74 1 1 0
+G 41 2 20 69
+A Bool.true 1 0 0 0
+D 20 1 1 0
+G 41 2 _ 69
+A Bool.true 1 0 0 0
+X 10
+V 75 tobj fap Nat.add 2 14 16
+D 16 1 1 0
+V 76 tobj fap Nat.add 2 75 15
+D 75 1 1 0
+V 77 tobj fap Nat.add 2 14 15
+V 78 tobj fap Nat.add 2 77 33
+D 77 1 1 0
+I 8 1 0 0
+J 79 1 80 0 obj
+J 81 2 82 0 tobj 83 0 u8
+J 84 1 85 0 obj
+R 85
+C UInt8 83 u8 2
+A Bool.false 0 0 0 0
+S 82 4 80
+S 82 3 19
+S 82 2 18
+S 82 1 17
+S 82 0 76
+G 84 1 82
+A Bool.true 1 0 0 0
+V 86 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 76 17 18 19 80
+G 84 1 86
+V 87 u8 isShared 8
+C UInt8 87 u8 2
+A Bool.false 0 0 0 0
+V 88 tobj proj 4 8
+D 88 1 1 0
+V 89 tobj proj 3 8
+D 89 1 1 0
+V 90 tobj proj 2 8
+D 90 1 1 0
+V 91 tobj proj 1 8
+D 91 1 1 0
+V 92 tobj proj 0 8
+D 92 1 1 0
+G 81 2 8 87
+A Bool.true 1 0 0 0
+D 8 1 1 0
+G 81 2 _ 87
+C UInt8 31 u8 2
+A Bool.false 0 0 0 0
+S 30 4 8
+S 30 3 20
+S 30 2 6
+S 30 1 5
+S 30 0 78
+G 79 1 30
+A Bool.true 1 0 0 0
+V 93 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 78 5 6 20 8
+G 79 1 93
+V 94 u8 isShared 13
+C UInt8 94 u8 2
+A Bool.false 0 0 0 0
+V 95 tobj proj 4 13
+D 95 1 1 0
+V 96 tobj proj 3 13
+D 96 1 1 0
+V 97 tobj proj 2 13
+D 97 1 1 0
+V 98 tobj proj 1 13
+D 98 1 1 0
+V 99 tobj proj 0 13
+D 99 1 1 0
+G 29 2 13 94
+A Bool.true 1 0 0 0
+D 13 1 1 0
+G 29 2 _ 94
+A Std.DTreeMap.Internal.Impl.leaf 1 0 0 0
+V 100 tobj proj 3 13
+I 100 1 1 0
+C tobj 100 tobj 2
+A Std.DTreeMap.Internal.Impl.inner 0 5 0 0
+V 101 tobj proj 4 13
+V 102 tobj proj 1 13
+V 103 tobj proj 2 13
+J 104 2 105 0 tobj 106 0 u8
+V 107 tagged num 3
+I 101 1 1 0
+J 108 1 109 0 obj
+J 110 1 111 0 obj
+R 111
+C UInt8 11 u8 2
+A Bool.false 0 0 0 0
+S 10 4 109
+S 10 3 100
+S 10 2 103
+S 10 1 102
+S 10 0 107
+G 110 1 10
+A Bool.true 1 0 0 0
+V 112 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 107 102 103 100 109
+G 110 1 112
+C UInt8 106 u8 2
+A Bool.false 0 0 0 0
+S 105 3 101
+S 105 2 6
+S 105 1 5
+S 105 0 14
+G 108 1 105
+A Bool.true 1 0 0 0
+V 113 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 14 5 6 101 101
+G 108 1 113
+V 114 u8 isShared 13
+C UInt8 114 u8 2
+A Bool.false 0 0 0 0
+V 115 tobj proj 3 13
+D 115 1 1 0
+V 116 tobj proj 0 13
+D 116 1 1 0
+G 104 2 13 114
+A Bool.true 1 0 0 0
+I 101 1 1 0
+I 103 1 1 0
+I 102 1 1 0
+D 13 1 1 0
+G 104 2 _ 114
+A Std.DTreeMap.Internal.Impl.leaf 1 0 0 0
+V 117 tobj proj 4 13
+I 117 1 1 0
+C tobj 117 tobj 2
+A Std.DTreeMap.Internal.Impl.inner 0 5 0 0
+V 118 tobj proj 1 13
+V 119 tobj proj 2 13
+J 120 2 121 0 tobj 122 0 u8
+V 123 tobj proj 1 117
+V 124 tobj proj 2 117
+J 125 2 126 0 tobj 127 0 u8
+V 128 tagged num 3
+J 129 1 130 0 obj
+J 131 1 132 0 obj
+J 133 1 134 0 obj
+R 134
+C UInt8 11 u8 2
+A Bool.false 0 0 0 0
+S 10 4 132
+S 10 3 130
+S 10 2 124
+S 10 1 123
+S 10 0 128
+G 133 1 10
+A Bool.true 1 0 0 0
+V 135 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 128 123 124 130 132
+G 133 1 135
+C UInt8 122 u8 2
+A Bool.false 0 0 0 0
+S 121 4 100
+S 121 2 6
+S 121 1 5
+S 121 0 14
+G 131 1 121
+A Bool.true 1 0 0 0
+V 136 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 14 5 6 100 100
+G 131 1 136
+C UInt8 127 u8 2
+A Bool.false 0 0 0 0
+S 126 4 100
+S 126 3 100
+S 126 2 119
+S 126 1 118
+S 126 0 14
+G 129 1 126
+A Bool.true 1 0 0 0
+V 137 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 14 118 119 100 100
+G 129 1 137
+V 138 u8 isShared 117
+C UInt8 138 u8 2
+A Bool.false 0 0 0 0
+V 139 tobj proj 4 117
+D 139 1 1 0
+V 140 tobj proj 3 117
+D 140 1 1 0
+V 141 tobj proj 0 117
+D 141 1 1 0
+G 125 2 117 138
+A Bool.true 1 0 0 0
+I 124 1 1 0
+I 123 1 1 0
+D 117 1 1 0
+G 125 2 _ 138
+V 142 u8 isShared 13
+C UInt8 142 u8 2
+A Bool.false 0 0 0 0
+V 143 tobj proj 4 13
+D 143 1 1 0
+V 144 tobj proj 3 13
+D 144 1 1 0
+V 145 tobj proj 0 13
+D 145 1 1 0
+G 120 2 13 142
+A Bool.true 1 0 0 0
+I 119 1 1 0
+I 118 1 1 0
+D 13 1 1 0
+G 120 2 _ 142
+A Std.DTreeMap.Internal.Impl.leaf 1 0 0 0
+V 146 tagged num 2
+J 147 1 148 0 obj
+R 148
+C UInt8 11 u8 2
+A Bool.false 0 0 0 0
+S 10 4 117
+S 10 3 13
+S 10 0 146
+G 147 1 10
+A Bool.true 1 0 0 0
+V 149 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 146 5 6 13 117
+G 147 1 149
+A Ordering.eq 1 0 0 0
+D 6 1 1 0
+D 5 1 1 0
+J 150 1 151 0 obj
+R 151
+C UInt8 11 u8 2
+A Bool.false 0 0 0 0
+S 10 2 2
+S 10 1 1
+G 150 1 10
+A Bool.true 1 0 0 0
+V 152 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 4 1 2 7 8
+G 150 1 152
+A Ordering.gt 2 0 0 0
+D 4 1 1 0
+V 153 tobj fap Std.DTreeMap.Internal.Impl.insert._at_.Lean.NameMap.insert.spec_0._redArg 3 1 2 8
+V 154 tagged num 1
+C tobj 7 tobj 2
+A Std.DTreeMap.Internal.Impl.inner 0 5 0 0
+V 155 tobj proj 0 7
+V 156 tobj proj 0 153
+I 156 1 1 0
+V 157 tobj proj 1 153
+I 157 1 1 0
+V 158 tobj proj 2 153
+I 158 1 1 0
+V 159 tobj proj 3 153
+I 159 1 1 0
+V 160 tobj proj 4 153
+I 160 1 1 0
+V 161 tagged num 3
+V 162 tobj fap Nat.mul 2 161 155
+V 163 u8 fap Nat.decLt 2 162 156
+D 162 1 1 0
+C UInt8 163 u8 2
+A Bool.false 0 0 0 0
+D 160 1 1 0
+D 159 1 1 0
+D 158 1 1 0
+D 157 1 1 0
+V 164 tobj fap Nat.add 2 154 155
+V 165 tobj fap Nat.add 2 164 156
+D 156 1 1 0
+D 164 1 1 0
+J 166 1 167 0 obj
+R 167
+C UInt8 11 u8 2
+A Bool.false 0 0 0 0
+S 10 4 153
+S 10 0 165
+G 166 1 10
+A Bool.true 1 0 0 0
+V 168 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 165 5 6 7 153
+G 166 1 168
+A Bool.true 1 0 0 0
+J 169 2 170 0 tobj 171 0 u8
+V 172 tobj proj 0 159
+V 173 tobj proj 1 159
+V 174 tobj proj 2 159
+V 175 tobj proj 3 159
+V 176 tobj proj 4 159
+V 177 tobj proj 0 160
+V 178 tagged num 2
+V 179 tobj fap Nat.mul 2 178 177
+V 180 u8 fap Nat.decLt 2 172 179
+D 179 1 1 0
+C UInt8 180 u8 2
+A Bool.false 0 0 0 0
+I 176 1 1 0
+I 175 1 1 0
+I 174 1 1 0
+I 173 1 1 0
+J 181 2 182 0 tobj 183 0 u8
+V 184 tobj fap Nat.add 2 154 155
+V 185 tobj fap Nat.add 2 184 156
+D 156 1 1 0
+J 186 3 187 0 tobj 188 0 tobj 189 0 tobj
+V 190 tobj fap Nat.add 2 187 189
+D 189 1 1 0
+D 187 1 1 0
+J 191 1 192 0 obj
+J 193 1 194 0 obj
+R 194
+C UInt8 171 u8 2
+A Bool.false 0 0 0 0
+S 170 4 192
+S 170 3 188
+S 170 2 174
+S 170 1 173
+S 170 0 185
+G 193 1 170
+A Bool.true 1 0 0 0
+V 195 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 185 173 174 188 192
+G 193 1 195
+C UInt8 183 u8 2
+A Bool.false 0 0 0 0
+S 182 4 160
+S 182 3 176
+S 182 2 158
+S 182 1 157
+S 182 0 190
+G 191 1 182
+A Bool.true 1 0 0 0
+V 196 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 190 157 158 176 160
+G 191 1 196
+J 197 1 198 0 tobj
+V 199 tobj fap Nat.add 2 184 198
+D 198 1 1 0
+D 184 1 1 0
+J 200 1 201 0 obj
+V 202 tobj fap Nat.add 2 154 177
+C tobj 176 tobj 2
+A Std.DTreeMap.Internal.Impl.inner 0 5 0 0
+V 203 tobj proj 0 176
+I 203 1 1 0
+G 186 3 202 201 203
+A Std.DTreeMap.Internal.Impl.leaf 1 0 0 0
+V 204 tagged num 0
+G 186 3 202 201 204
+C UInt8 11 u8 2
+A Bool.false 0 0 0 0
+S 10 4 175
+S 10 0 199
+G 200 1 10
+A Bool.true 1 0 0 0
+V 205 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 199 5 6 7 175
+G 200 1 205
+C tobj 175 tobj 2
+A Std.DTreeMap.Internal.Impl.inner 0 5 0 0
+V 206 tobj proj 0 175
+I 206 1 1 0
+G 197 1 206
+A Std.DTreeMap.Internal.Impl.leaf 1 0 0 0
+V 207 tagged num 0
+G 197 1 207
+V 208 u8 isShared 159
+C UInt8 208 u8 2
+A Bool.false 0 0 0 0
+V 209 tobj proj 4 159
+D 209 1 1 0
+V 210 tobj proj 3 159
+D 210 1 1 0
+V 211 tobj proj 2 159
+D 211 1 1 0
+V 212 tobj proj 1 159
+D 212 1 1 0
+V 213 tobj proj 0 159
+D 213 1 1 0
+G 181 2 159 208
+A Bool.true 1 0 0 0
+D 159 1 1 0
+G 181 2 _ 208
+A Bool.true 1 0 0 0
+X 10
+V 214 tobj fap Nat.add 2 154 155
+V 215 tobj fap Nat.add 2 214 156
+D 156 1 1 0
+V 216 tobj fap Nat.add 2 214 172
+D 214 1 1 0
+I 7 1 0 0
+J 217 1 218 0 obj
+J 219 2 220 0 tobj 221 0 u8
+J 222 1 223 0 obj
+R 223
+C UInt8 221 u8 2
+A Bool.false 0 0 0 0
+S 220 4 160
+S 220 3 218
+S 220 2 158
+S 220 1 157
+S 220 0 215
+G 222 1 220
+A Bool.true 1 0 0 0
+V 224 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 215 157 158 218 160
+G 222 1 224
+V 225 u8 isShared 7
+C UInt8 225 u8 2
+A Bool.false 0 0 0 0
+V 226 tobj proj 4 7
+D 226 1 1 0
+V 227 tobj proj 3 7
+D 227 1 1 0
+V 228 tobj proj 2 7
+D 228 1 1 0
+V 229 tobj proj 1 7
+D 229 1 1 0
+V 230 tobj proj 0 7
+D 230 1 1 0
+G 219 2 7 225
+A Bool.true 1 0 0 0
+D 7 1 1 0
+G 219 2 _ 225
+C UInt8 171 u8 2
+A Bool.false 0 0 0 0
+S 170 4 159
+S 170 3 7
+S 170 2 6
+S 170 1 5
+S 170 0 216
+G 217 1 170
+A Bool.true 1 0 0 0
+V 231 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 216 5 6 7 159
+G 217 1 231
+V 232 u8 isShared 153
+C UInt8 232 u8 2
+A Bool.false 0 0 0 0
+V 233 tobj proj 4 153
+D 233 1 1 0
+V 234 tobj proj 3 153
+D 234 1 1 0
+V 235 tobj proj 2 153
+D 235 1 1 0
+V 236 tobj proj 1 153
+D 236 1 1 0
+V 237 tobj proj 0 153
+D 237 1 1 0
+G 169 2 153 232
+A Bool.true 1 0 0 0
+D 153 1 1 0
+G 169 2 _ 232
+A Std.DTreeMap.Internal.Impl.leaf 1 0 0 0
+V 238 tobj proj 3 153
+I 238 1 1 0
+C tobj 238 tobj 2
+A Std.DTreeMap.Internal.Impl.inner 0 5 0 0
+V 239 tobj proj 4 153
+V 240 tobj proj 1 153
+V 241 tobj proj 2 153
+J 242 2 243 0 tobj 244 0 u8
+V 245 tobj proj 1 238
+V 246 tobj proj 2 238
+J 247 2 248 0 tobj 249 0 u8
+V 250 tagged num 3
+I 239 2 1 0
+J 251 1 252 0 obj
+I 239 1 1 0
+J 253 1 254 0 obj
+J 255 1 256 0 obj
+R 256
+C UInt8 11 u8 2
+A Bool.false 0 0 0 0
+S 10 4 254
+S 10 3 252
+S 10 2 246
+S 10 1 245
+S 10 0 250
+G 255 1 10
+A Bool.true 1 0 0 0
+V 257 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 250 245 246 252 254
+G 255 1 257
+C UInt8 244 u8 2
+A Bool.false 0 0 0 0
+S 243 3 239
+S 243 0 154
+G 253 1 243
+A Bool.true 1 0 0 0
+V 258 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 154 240 241 239 239
+G 253 1 258
+C UInt8 249 u8 2
+A Bool.false 0 0 0 0
+S 248 4 239
+S 248 3 239
+S 248 2 6
+S 248 1 5
+S 248 0 154
+G 251 1 248
+A Bool.true 1 0 0 0
+V 259 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 154 5 6 239 239
+G 251 1 259
+V 260 u8 isShared 238
+C UInt8 260 u8 2
+A Bool.false 0 0 0 0
+V 261 tobj proj 4 238
+D 261 1 1 0
+V 262 tobj proj 3 238
+D 262 1 1 0
+V 263 tobj proj 0 238
+D 263 1 1 0
+G 247 2 238 260
+A Bool.true 1 0 0 0
+I 246 1 1 0
+I 245 1 1 0
+D 238 1 1 0
+G 247 2 _ 260
+V 264 u8 isShared 153
+C UInt8 264 u8 2
+A Bool.false 0 0 0 0
+V 265 tobj proj 3 153
+D 265 1 1 0
+V 266 tobj proj 0 153
+D 266 1 1 0
+G 242 2 153 264
+A Bool.true 1 0 0 0
+I 239 1 1 0
+I 241 1 1 0
+I 240 1 1 0
+D 153 1 1 0
+G 242 2 _ 264
+A Std.DTreeMap.Internal.Impl.leaf 1 0 0 0
+V 267 tobj proj 4 153
+I 267 1 1 0
+C tobj 267 tobj 2
+A Std.DTreeMap.Internal.Impl.inner 0 5 0 0
+V 268 tobj proj 1 153
+V 269 tobj proj 2 153
+J 270 2 271 0 tobj 272 0 u8
+V 273 tagged num 3
+J 274 1 275 0 obj
+J 276 1 277 0 obj
+R 277
+C UInt8 11 u8 2
+A Bool.false 0 0 0 0
+S 10 4 267
+S 10 3 275
+S 10 2 269
+S 10 1 268
+S 10 0 273
+G 276 1 10
+A Bool.true 1 0 0 0
+V 278 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 273 268 269 275 267
+G 276 1 278
+C UInt8 272 u8 2
+A Bool.false 0 0 0 0
+S 271 4 238
+S 271 2 6
+S 271 1 5
+S 271 0 154
+G 274 1 271
+A Bool.true 1 0 0 0
+V 279 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 154 5 6 238 238
+G 274 1 279
+V 280 u8 isShared 153
+C UInt8 280 u8 2
+A Bool.false 0 0 0 0
+V 281 tobj proj 4 153
+D 281 1 1 0
+V 282 tobj proj 3 153
+D 282 1 1 0
+V 283 tobj proj 0 153
+D 283 1 1 0
+G 270 2 153 280
+A Bool.true 1 0 0 0
+I 269 1 1 0
+I 268 1 1 0
+D 153 1 1 0
+G 270 2 _ 280
+A Std.DTreeMap.Internal.Impl.leaf 1 0 0 0
+V 284 tagged num 2
+J 285 1 286 0 obj
+R 286
+C UInt8 11 u8 2
+A Bool.false 0 0 0 0
+S 10 4 153
+S 10 3 267
+S 10 0 284
+G 285 1 10
+A Bool.true 1 0 0 0
+V 287 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 284 5 6 267 153
+G 285 1 287
+V 288 u8 isShared 3
+C UInt8 288 u8 2
+A Bool.false 0 0 0 0
+G 9 2 3 288
+A Bool.true 1 0 0 0
+I 8 1 1 0
+I 7 1 1 0
+I 6 1 1 0
+I 5 1 1 0
+I 4 1 1 0
+D 3 1 1 0
+G 9 2 _ 288
+A Std.DTreeMap.Internal.Impl.leaf 1 0 0 0
+V 289 tagged num 1
+V 290 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 289 1 2 3 3
+R 290
+F Std.DTreeMap.Internal.Impl.Const.get?._at_.Lean.NameMap.find?.spec_0._redArg tobj 2 1 1 tobj 2 1 tobj
+C tobj 1 tobj 2
+A Std.DTreeMap.Internal.Impl.inner 0 5 0 0
+V 3 tobj proj 1 1
+V 4 tobj proj 2 1
+V 5 tobj proj 3 1
+V 6 tobj proj 4 1
+V 7 u8 fap _private.Lean.Data.Name.0.Lean.Name.quickCmpImpl 2 2 3
+C UInt8 7 u8 3
+A Ordering.lt 0 0 0 0
+V 8 tobj fap Std.DTreeMap.Internal.Impl.Const.get?._at_.Lean.NameMap.find?.spec_0._redArg 2 5 2
+R 8
+A Ordering.eq 1 0 0 0
+I 4 1 1 0
+V 9 obj ctor Option.some 1 1 0 0 1 4
+R 9
+A Ordering.gt 2 0 0 0
+V 10 tobj fap Std.DTreeMap.Internal.Impl.Const.get?._at_.Lean.NameMap.find?.spec_0._redArg 2 6 2
+R 10
+A Std.DTreeMap.Internal.Impl.leaf 1 0 0 0
+V 11 tagged ctor Option.none 0 0 0 0 0
+R 11
+F Std.DTreeMap.Internal.Impl.contains._at_.Lean.NameMap.contains.spec_0._redArg u8 2 1 1 tobj 2 1 tobj
+C tobj 2 tobj 2
+A Std.DTreeMap.Internal.Impl.inner 0 5 0 0
+V 3 tobj proj 1 2
+V 4 tobj proj 3 2
+V 5 tobj proj 4 2
+V 6 u8 fap _private.Lean.Data.Name.0.Lean.Name.quickCmpImpl 2 1 3
+C UInt8 6 u8 3
+A Ordering.lt 0 0 0 0
+V 7 u8 fap Std.DTreeMap.Internal.Impl.contains._at_.Lean.NameMap.contains.spec_0._redArg 2 1 4
+R 7
+A Ordering.eq 1 0 0 0
+V 8 u8 num 1
+R 8
+A Ordering.gt 2 0 0 0
+V 9 u8 fap Std.DTreeMap.Internal.Impl.contains._at_.Lean.NameMap.contains.spec_0._redArg 2 1 5
+R 9
+A Std.DTreeMap.Internal.Impl.leaf 1 0 0 0
+V 10 u8 num 0
+R 10
 M Lean.Data.Options 0
+F Lean.registerOption._closed_0 obj 0
+V 1 obj str Failed%20to%20register%20option:%20Options%20can%20only%20be%20registered%20during%20initialization
+R 1
+F Lean.registerOption._closed_1 tobj 0
+V 1 obj fap Lean.registerOption._closed_0 0
+I 1 1 0 1
+V 2 tobj fap IO.userError 1 1
+R 2
 F Lean.Options.empty._closed_0 obj 0
 V 1 u8 num 0
 V 2 tagged ctor Std.DTreeMap.Internal.Impl.leaf 1 0 0 0 0
@@ -4328,8 +5266,234 @@ V 2 obj fap Lean.Options.empty 0
 I 2 1 0 1
 R 2
 X _private.Lean.Data.Options.0.Lean.Options.getEmpty lean_options_get_empty
+F Lean.registerOption._closed_2 obj 0
+V 1 obj str Invalid%20option%20declaration%20`
+R 1
+F _private.Lean.Data.Options.0.Lean.initFn._@.Lean.Data.Options.2861175937._hygCtx._hyg.2 obj 1 1 0 void
+V 2 tagged ctor Std.DTreeMap.Internal.Impl.leaf 1 0 0 0 0
+V 3 tobj fap ST.Prim.mkRef 4 _ _ 2 _
+V 4 obj ctor EST.Out.ok 0 1 0 0 1 3
+R 4
+F _private.Lean.Data.Options.0.Lean.optionDeclsRef tobj 0
+Z
+F Lean.registerOption._closed_3 obj 0
+V 1 obj str `:%20Option%20already%20exists
+R 1
+F Lean.registerOption obj 3 1 0 tobj 2 0 obj 3 0 void
+V 4 u8 fap Lean.initializing 1 _
+C UInt8 4 u8 2
+A Bool.false 0 0 0 0
+D 2 1 0 0
+D 1 1 1 0
+V 5 tobj fap Lean.registerOption._closed_1 0
+I 5 1 1 1
+V 6 obj ctor EST.Out.error 1 1 0 0 1 5
+R 6
+A Bool.true 1 0 0 0
+V 7 tobj fap _private.Lean.Data.Options.0.Lean.optionDeclsRef 0
+V 8 tobj fap ST.Prim.Ref.get 4 _ _ 7 _
+V 9 u8 fap Std.DTreeMap.Internal.Impl.contains._at_.Lean.NameMap.contains.spec_0._redArg 2 1 8
+C UInt8 9 u8 2
+A Bool.false 0 0 0 0
+V 10 tobj fap Std.DTreeMap.Internal.Impl.insert._at_.Lean.NameMap.insert.spec_0._redArg 3 1 2 8
+V 11 tagged ctor PUnit.unit 0 0 0 0 0
+V 12 tobj fap ST.Prim.Ref.swap 5 _ _ 7 10 _
+D 12 1 1 0
+V 13 obj ctor EST.Out.ok 0 1 0 0 1 11
+R 13
+A Bool.true 1 0 0 0
+D 8 1 1 0
+D 2 1 0 0
+V 14 obj fap Lean.registerOption._closed_2 0
+V 15 obj fap Lean.Name.toStringWithToken._at_.Lean.Name.toString.spec_0 2 1 9
+I 14 1 0 1
+V 16 obj fap String.append 2 14 15
+D 15 1 0 0
+V 17 obj fap Lean.registerOption._closed_3 0
+V 18 obj fap String.append 2 16 17
+V 19 tobj fap IO.userError 1 18
+V 20 obj ctor EST.Out.error 1 1 0 0 1 19
+R 20
+X Lean.registerOption lean_register_option
+N builtin _private.Lean.Data.Options.0.Lean.optionDeclsRef _private.Lean.Data.Options.0.Lean.initFn._@.Lean.Data.Options.2861175937._hygCtx._hyg.2
+M Lean.Util.Profile 0
+E Lean.profileit tobj 5 1 0 erased 2 1 obj 3 1 obj 4 0 tobj 5 0 tobj 1 standard all lean_profileit
+F _private.Lean.Util.Profile.0.Lean.initFn._closed_0._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4 obj 0
+V 1 obj str profiler
+R 1
+F _private.Lean.Util.Profile.0.Lean.initFn._closed_1._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4 tobj 0
+V 1 obj fap _private.Lean.Util.Profile.0.Lean.initFn._closed_0._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4 0
+I 1 1 0 1
+V 2 tobj fap Lean.Name.mkStr1 1 1
+R 2
+F _private.Lean.Util.Profile.0.Lean.initFn._closed_2._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4 obj 0
+V 1 obj str show%20exclusive%20execution%20times%20of%20various%20Lean%20components%0A%0ASee%20also%20`trace.profiler`%20for%20an%20alternative%20profiling%20system%20with%20structured%20output.
+R 1
+F _private.Lean.Util.Profile.0.Lean.initFn._closed_3._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4 obj 0
+V 1 tagged ctor Option.none 0 0 0 0 0
+V 2 obj fap _private.Lean.Util.Profile.0.Lean.initFn._closed_2._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4 0
+V 3 u8 num 0
+V 4 tobj box u8 3
+I 2 1 0 1
+V 5 obj ctor Lean.Option.Decl.mk 0 3 0 0 3 4 2 1
+R 5
+F _private.Lean.Util.Profile.0.Lean.initFn._closed_4._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4 obj 0
+V 1 obj str Lean
+R 1
+F _private.Lean.Util.Profile.0.Lean.initFn._closed_5._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4 tobj 0
+V 1 obj fap _private.Lean.Util.Profile.0.Lean.initFn._closed_0._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4 0
+V 2 obj fap _private.Lean.Util.Profile.0.Lean.initFn._closed_4._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 tobj fap Lean.Name.mkStr2 2 2 1
+R 3
+F Lean.Option.register._at_._private.Lean.Util.Profile.0.Lean.initFn.«_@».Lean.Util.Profile.2256275618._hygCtx._hyg.4.spec_0 obj 4 1 0 tobj 2 1 obj 3 0 tobj 4 0 void
+V 5 tobj proj 0 2
+V 6 obj proj 1 2
+V 7 tobj proj 2 2
+V 8 obj ctor Lean.DataValue.ofBool 1 0 0 1 0
+V 9 u8 unbox 5
+W 8 0 0 9 u8
+I 7 1 1 0
+I 6 1 0 0
+I 1 2 1 0
+V 10 obj ctor Lean.OptionDecl.mk 0 5 0 0 5 1 3 8 6 7
+V 11 obj fap Lean.registerOption 3 1 10 _
+C obj 11 obj 2
+A EST.Out.ok 0 1 0 0
+J 12 2 13 0 tobj 14 0 u8
+I 5 1 1 0
+V 15 obj ctor Lean.Option.mk 0 2 0 0 2 1 5
+J 16 1 17 0 obj
+R 17
+C UInt8 14 u8 2
+A Bool.false 0 0 0 0
+S 13 0 15
+G 16 1 13
+A Bool.true 1 0 0 0
+V 18 obj ctor EST.Out.ok 0 1 0 0 1 15
+G 16 1 18
+V 19 u8 isShared 11
+C UInt8 19 u8 2
+A Bool.false 0 0 0 0
+V 20 tobj proj 0 11
+D 20 1 1 0
+G 12 2 11 19
+A Bool.true 1 0 0 0
+D 11 1 1 0
+G 12 2 _ 19
+A EST.Out.error 1 1 0 0
+D 1 1 1 0
+V 21 tobj proj 0 11
+J 22 2 23 0 tobj 24 0 u8
+J 25 1 26 0 obj
+R 26
+C UInt8 24 u8 2
+A Bool.false 0 0 0 0
+G 25 1 23
+A Bool.true 1 0 0 0
+V 27 obj ctor EST.Out.error 1 1 0 0 1 21
+G 25 1 27
+V 28 u8 isShared 11
+C UInt8 28 u8 2
+A Bool.false 0 0 0 0
+G 22 2 11 28
+A Bool.true 1 0 0 0
+I 21 1 1 0
+D 11 1 1 0
+G 22 2 _ 28
+F _private.Lean.Util.Profile.0.Lean.initFn._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4 obj 1 1 0 void
+V 2 tobj fap _private.Lean.Util.Profile.0.Lean.initFn._closed_1._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4 0
+V 3 obj fap _private.Lean.Util.Profile.0.Lean.initFn._closed_3._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4 0
+V 4 tobj fap _private.Lean.Util.Profile.0.Lean.initFn._closed_5._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4 0
+I 4 1 1 1
+I 2 1 1 1
+V 5 obj fap Lean.Option.register._at_._private.Lean.Util.Profile.0.Lean.initFn.«_@».Lean.Util.Profile.2256275618._hygCtx._hyg.4.spec_0 4 2 3 4 _
+R 5
+F Lean.profiler obj 0
+Z
+F Lean.Option.get._at_._private.Lean.Util.Profile.0.Lean.get_profiler.spec_0 u8 2 1 1 obj 2 1 obj
+V 3 tobj proj 0 2
+V 4 tobj proj 1 2
+V 5 tobj proj 0 1
+V 6 tobj fap Std.DTreeMap.Internal.Impl.Const.get?._at_.Lean.NameMap.find?.spec_0._redArg 2 5 3
+C tobj 6 tobj 2
+A Option.none 0 0 0 0
+V 7 u8 unbox 4
+R 7
+A Option.some 1 1 0 0
+V 8 tobj proj 0 6
+I 8 1 1 0
+D 6 1 0 0
+C obj 8 obj 2
+A Lean.DataValue.ofBool 1 0 0 1
+V 9 u8 sproj 0 0 8
+D 8 1 0 0
+R 9
+O
+D 8 1 1 0
+V 10 u8 unbox 4
+R 10
+F _private.Lean.Util.Profile.0.Lean.get_profiler u8 1 1 0 obj
+V 2 obj fap Lean.profiler 0
+V 3 u8 fap Lean.Option.get._at_._private.Lean.Util.Profile.0.Lean.get_profiler.spec_0 2 1 2
+D 1 1 0 0
+R 3
+X _private.Lean.Util.Profile.0.Lean.get_profiler lean_get_profiler
+N builtin Lean.profiler _private.Lean.Util.Profile.0.Lean.initFn._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4
 M Lean.Shell 0
 E _private.Lean.Shell.0.Lean.Internal.getOptionOverrides obj 1 1 0 tagged 1 standard all lean_internal_get_option_overrides
+F Lean.Options.set._at_._private.Lean.Shell.0.Lean.setConfigOption.spec_0._closed_0 obj 0
+V 1 obj str trace
+R 1
+F Lean.Options.set._at_._private.Lean.Shell.0.Lean.setConfigOption.spec_0._closed_1 tobj 0
+V 1 obj fap Lean.Options.set._at_._private.Lean.Shell.0.Lean.setConfigOption.spec_0._closed_0 0
+I 1 1 0 1
+V 2 tobj fap Lean.Name.mkStr1 1 1
+R 2
+F Lean.Options.set._at_.Lean.Option.set._at_._private.Lean.Shell.0.Lean.ShellOptions.process.spec_1.spec_1 obj 3 1 0 obj 2 0 tobj 3 0 u8
+V 4 tobj proj 0 1
+V 5 u8 sproj 1 0 1
+J 6 2 7 0 tobj 8 0 u8
+V 9 obj ctor Lean.DataValue.ofBool 1 0 0 1 0
+W 9 0 0 3 u8
+I 2 1 1 0
+V 10 tobj fap Std.DTreeMap.Internal.Impl.insert._at_.Lean.NameMap.insert.spec_0._redArg 3 2 9 4
+C UInt8 5 u8 2
+A Bool.false 0 0 0 0
+V 11 tobj fap Lean.Options.set._at_._private.Lean.Shell.0.Lean.setConfigOption.spec_0._closed_1 0
+V 12 u8 fap Lean.Name.isPrefixOf 2 11 2
+D 2 1 1 0
+J 13 1 14 0 obj
+W 14 1 0 12 u8
+R 14
+C UInt8 8 u8 2
+A Bool.false 0 0 0 0
+S 7 0 10
+G 13 1 7
+A Bool.true 1 0 0 0
+V 15 obj ctor _private.Lean.Data.Options.0.Lean.Options.mk 0 1 0 1 1 10
+G 13 1 15
+A Bool.true 1 0 0 0
+D 2 1 1 0
+J 16 1 17 0 obj
+R 17
+C UInt8 8 u8 2
+A Bool.false 0 0 0 0
+S 7 0 10
+G 16 1 7
+A Bool.true 1 0 0 0
+V 18 obj ctor _private.Lean.Data.Options.0.Lean.Options.mk 0 1 0 1 1 10
+W 18 1 0 5 u8
+G 16 1 18
+V 19 u8 isShared 1
+C UInt8 19 u8 2
+A Bool.false 0 0 0 0
+G 6 2 1 19
+A Bool.true 1 0 0 0
+I 4 1 1 0
+D 1 1 1 0
+G 6 2 _ 19
 M Main 0
 F List.foldl._at_.List.toString._at_.overridesText.spec_1.spec_1._closed_0 obj 0
 V 1 obj str ,%20
@@ -4486,4 +5650,47 @@ V 8 obj fap String.append 2 6 7
 D 7 1 0 0
 R 8
 Y overridesText 1 Nat String
-end 26 237 60
+F profiled._lam_0 tobj 2 1 1 tobj 2 0 tagged
+V 3 tagged num 1
+V 4 tobj fap Nat.add 2 1 3
+R 4
+F profiled._lam_0._boxed tobj 2 1 0 tobj 2 0 tagged
+V 3 tobj fap profiled._lam_0 2 1 2
+D 1 1 1 0
+R 3
+F profiled._closed_0 obj 0
+V 1 obj str probe
+R 1
+F profiled tobj 1 1 0 tobj
+V 2 obj pap profiled._lam_0._boxed 1 1
+V 3 obj fap profiled._closed_0 0
+V 4 obj fap Lean.Options.empty 0
+V 5 tagged ctor Lean.Name.anonymous._impl 0 0 0 0 0
+V 6 tobj fap Lean.profileit 5 _ 3 4 2 5
+R 6
+Y profiled 1 Nat Nat
+F profiledOn._closed_0 obj 0
+V 1 obj str profiler
+R 1
+F profiledOn._closed_1 tobj 0
+V 1 obj fap profiledOn._closed_0 0
+I 1 1 0 1
+V 2 tobj fap Lean.Name.mkStr1 1 1
+R 2
+F profiledOn._closed_2 obj 0
+V 1 u8 num 1
+V 2 tobj fap profiledOn._closed_1 0
+V 3 obj fap Lean.Options.empty 0
+I 2 1 1 1
+I 3 1 0 1
+V 4 obj fap Lean.Options.set._at_.Lean.Option.set._at_._private.Lean.Shell.0.Lean.ShellOptions.process.spec_1.spec_1 3 3 2 1
+R 4
+F profiledOn tobj 1 1 0 tobj
+V 2 obj pap profiled._lam_0._boxed 1 1
+V 3 obj fap profiled._closed_0 0
+V 4 obj fap profiledOn._closed_2 0
+V 5 tagged ctor Lean.Name.anonymous._impl 0 0 0 0 0
+V 6 tobj fap Lean.profileit 5 _ 3 4 2 5
+R 6
+Y profiledOn 1 Nat Nat
+end 34 276 71

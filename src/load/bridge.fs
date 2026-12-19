@@ -15,3 +15,4 @@ require ../bridge/names.fs
 require ../bridge/scope.fs
 require ../bridge/mvars.fs
 require ../bridge/options.fs
+require ../bridge/profile.fs

@@ -112,7 +112,7 @@ Init, Std and Lean runs, as Lean's executable runs them at its start, and none f
 the ordering of init declarations as Lean declared them (the builtin simprocs' attributes
 had run before their registration), the build's facts (`src/rt/facts.fs`), the locks and
 promises of one thread (`src/rt/sync.fs`) and the option overrides
-(`src/bridge/options.fs`) were what the earlier stops needed. 205 runtime words are still
+(`src/bridge/options.fs`) were what the earlier stops needed. 204 runtime words are still
 not written (`--missing`); no initialiser calls them: LLVM's and libuv's functions, the
 kernel's and the elaborator's C++, the compacted regions and the like
 ([RUNTIME.md](../development/RUNTIME.md#not-here-yet)).

@@ -193,10 +193,10 @@ written yet until P6, `externs.fs`, since leaving the object as it is would answ
 `isExclusiveUnsafe` otherwise than Lean); the per-task arenas and heaps of part P6 (the
 runtime is single-threaded, so `sync.fs`'s locks never wait and a promise's task is
 resolved by the one thread or never). The words no initialiser of Init, Std or Lean calls
-(part P3a, 2026-12-19: 205, listed by `bin/leanforth run --seed ... --missing`): LLVM's
+(part P3a, 2026-12-19: 204, listed by `bin/leanforth run --seed ... --missing`): LLVM's
 82, libuv's 77, the kernel's and the elaborator's C++ (`kernel-check`, `kernel-whnf`,
 `kernel-is-def-eq`, `add-decl`, `eval-const`, `mk-cases-on`, ...), the compacted
-regions, `dynlib`, the profiler, `ShareCommon`, `dbg-trace` and the setters of
+regions, `dynlib`, the profiler's totals, `ShareCommon`, `dbg-trace` and the setters of
 `internalSetMaxHeartbeat` and the like. `Int`'s bit
 operations, `Float.ofScientific` and `ByteArray.toList` are Lean code in 4.35.0 (no
 `extern`), translated by part P2 onto these words.
