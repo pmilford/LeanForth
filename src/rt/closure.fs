@@ -33,14 +33,21 @@ require ./object.fs
 lf-rt-private module-open
 
 256 constant #apply-args
-create apply-args #apply-args 1+ cells allot   \ the arguments, then the word's token
-: arg ( i -- addr ) cells apply-args + ;
-\ The n arguments on the stack into the buffer, a1 first; n stays.
-: args> ( a1 .. an n -- n )
+begin-structure /frame
+  field: frame-count     \ the arguments held
+  field: frame-xt        \ the word that runs once they are back on the stack
+  0 +field frame-args    \ the arguments, a1 first
+end-structure
+create frame /frame #apply-args cells + allot
+: arg ( i -- addr ) cells frame frame-args + ;
+: held ( -- n ) frame frame-count @ ;
+\ The n arguments below the closure c into the frame, a1 first.
+: args> ( a1 .. an c n -- c )
   dup #apply-args u> rt-bad-index and throw
-  dup begin dup while 1- rot over arg ! repeat drop ;
-\ The buffer's arguments from .. to-1 pushed, the first deepest.
+  dup frame frame-count ! begin dup while 1- rot over arg ! repeat drop ;
+\ The frame's arguments from .. to-1 pushed, the first deepest; all of them.
 : args-range ( from to -- a.. ) arg swap arg ?do i @ cell +loop ;
+: args< ( -- a1 .. an ) 0 held args-range ;
 : push-cells ( addr n -- x1 .. xn ) cells bounds ?do i @ cell +loop ;
 : inc-cells ( addr n -- ) cells bounds ?do i @ inc cell +loop ;
 \ The closure given up by its fixed arguments' new owner: an exclusive closure's memory is
@@ -52,39 +59,38 @@ create apply-args #apply-args 1+ cells allot   \ the arguments, then the word's 
 : take-fixed ( c -- x1 .. xm ) dup >r closure-fields push-cells r> release-closure ;
 : closure-missing ( c -- n ) dup closure-arity swap closure-num-fixed - ;
 : ck-closure ( x -- x ) ck-live dup ptr-tag tag-closure <> rt-bad-tag and throw ;
+: shape ( arity fixed -- u ) 16 lshift or ;
 
 lf-rt set-current
 \ lean_alloc_closure: count 1, no heartbeat; its fixed arguments not set.
 : alloc-closure ( xt arity num-fixed -- c )
-  tag-closure 0 2 pick cells /closure + alloc-object >r 16 lshift or r@ closure-shape !
-  r@ closure-fun ! r> ;
+  dup cells /closure + >r shape tag-closure 0 r> alloc-object
+  tuck closure-shape ! tuck closure-fun ! ;
 \ lean_closure_get (borrowed), lean_closure_set (consumes a), lean_closure_fun.
 : closure-get ( c i -- a ) cells swap closure-arg-cptr + @ ;
 : closure-set ( c i a -- ) -rot cells swap closure-arg-cptr + ! ;
 : closure-fun@ ( c -- xt ) closure-fun @ ;
 lf-rt-private set-current
-\ Exactly the arguments missing: fixed ones below, then the word.
+\ Exactly the arguments missing: the fixed ones below, then the word.
 : exact-n ( a1 .. an c n -- r )
-  swap >r args> r> swap >r dup closure-fun @ r@ arg ! take-fixed 0 r@ args-range
-  r> arg @ execute ;
+  args> dup closure-fun @ frame frame-xt ! take-fixed args< frame frame-xt @ execute ;
 : exact ( a1 .. an c n -- r )
-  over closure-num-fixed if exact-n exit then drop dup closure-fun @ swap release-closure
-  execute ;
-\ Fewer than missing: a new closure of the old fixed arguments and the n new ones.
-: fix-shape ( c n -- xt arity fixed' )
-  >r dup closure-fun @ over closure-arity rot closure-num-fixed r> + ;
-: copy-fixed ( c new -- new )
-  over closure-fields cells 2 pick closure-arg-cptr swap move swap release-closure ;
-: args-into ( new n m -- new )
-  cells 2 pick closure-arg-cptr + apply-args swap rot cells move ;
-: under-n ( a1 .. an c n -- new )
-  swap >r args> r> swap >r dup r@ fix-shape alloc-closure over closure-num-fixed >r
-  copy-fixed r> r> swap args-into ;
+  over closure-num-fixed if exact-n exit then
+  drop dup closure-fun @ swap release-closure execute ;
+\ Fewer than missing: a new closure of the old fixed arguments and the new ones
+\ (fix_args).
+: fix-shape ( c -- xt arity fixed' )
+  dup closure-fun @ over closure-arity rot closure-num-fixed held + ;
+: fixed-to ( c new -- ) closure-arg-cptr swap closure-fields cells rot swap move ;
+: copy-fixed ( c new -- new ) 2dup fixed-to swap release-closure ;
+: tail-slots ( new -- addr ) dup closure-arg-cptr swap closure-num-fixed held - cells + ;
+: args-into ( new -- new ) 0 arg over tail-slots held cells move ;
+: under-n ( a1 .. an c n -- new ) args> dup fix-shape alloc-closure copy-fixed args-into ;
 defer apply-rest ( a1 .. an f n -- r )
 \ More than missing (m): the closure on the first m, its result on the rest.
 : over-n ( a1 .. an c n m -- r )
-  rot >r 2dup 2>r drop args> drop 2r@ swap args-range 2r@ nip 0 swap args-range
-  2r> r> -rot tuck - >r exact r> apply-rest ;
+  >r args> r> 2>r 2r@ nip held args-range 0 2r@ nip args-range 2r> held over - >r exact
+  r> apply-rest ;
 : drop-args ( a1 .. an f n -- f ) swap >r 0 ?do dec loop r> ;
 lf-rt set-current
 \ lean_apply_n: f applied to n arguments (above).
@@ -100,11 +106,21 @@ lf-rt set-current
   dup scalar? if swap dec exit then
   dup ?ck ck-closure closure-missing 1 = if exact-1 exit then 1 apply-n ;
 \ lean_apply_2 .. lean_apply_16: apply-n with the count fixed.
-: apply: ( k "name" -- ) create , does> @ apply-n ;
-2 apply: apply-2    3 apply: apply-3    4 apply: apply-4    5 apply: apply-5
-6 apply: apply-6    7 apply: apply-7    8 apply: apply-8    9 apply: apply-9
-10 apply: apply-10  11 apply: apply-11  12 apply: apply-12  13 apply: apply-13
-14 apply: apply-14  15 apply: apply-15  16 apply: apply-16
+: apply-2 ( a1 a2 f -- r ) 2 apply-n ;
+: apply-3 ( a1 .. a3 f -- r ) 3 apply-n ;
+: apply-4 ( a1 .. a4 f -- r ) 4 apply-n ;
+: apply-5 ( a1 .. a5 f -- r ) 5 apply-n ;
+: apply-6 ( a1 .. a6 f -- r ) 6 apply-n ;
+: apply-7 ( a1 .. a7 f -- r ) 7 apply-n ;
+: apply-8 ( a1 .. a8 f -- r ) 8 apply-n ;
+: apply-9 ( a1 .. a9 f -- r ) 9 apply-n ;
+: apply-10 ( a1 .. a10 f -- r ) 10 apply-n ;
+: apply-11 ( a1 .. a11 f -- r ) 11 apply-n ;
+: apply-12 ( a1 .. a12 f -- r ) 12 apply-n ;
+: apply-13 ( a1 .. a13 f -- r ) 13 apply-n ;
+: apply-14 ( a1 .. a14 f -- r ) 14 apply-n ;
+: apply-15 ( a1 .. a15 f -- r ) 15 apply-n ;
+: apply-16 ( a1 .. a16 f -- r ) 16 apply-n ;
 \ lean_apply_m: the same as apply-n here, every arity taking its arguments on the stack.
 : apply-m ( a1 .. an f n -- r ) apply-n ;
 
