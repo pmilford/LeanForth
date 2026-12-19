@@ -186,9 +186,6 @@ defer run-task ( t -- )
 : ?sync-get ( -- ) in-sync? if sync-get then ;
 : wait-for ( t -- ) dup finished? 0= if ?sync-get then
   begin dup finished? 0= while dup step 0= if task-deadlock then repeat drop ;
-\ The first nonzero answer of xt ( t -- x | 0 ) for a task of a List, or 0.
-: list-first ( list xt -- x | 0 ) >r begin dup scalar? 0= while
-  dup 0 ctor-get r@ execute ?dup if nip r> drop exit then 1 ctor-get repeat r> 2drop 0 ;
 : done ( t -- t | 0 ) dup finished? 0= if drop 0 then ;
 : any-step ( list -- flag ) ['] demand list-first ran? ;
 \ Every task still queued run, the last that runs queueing more included (a pool's drain).
