@@ -25,10 +25,12 @@ def fresh(lean, stem, sources):
     with tempfile.TemporaryDirectory() as lib:
         env = fixtures.compiled(lean, lib, fixtures.IMPORTS.get(stem, ()))
         out = pathlib.Path(lib) / "fresh.seed"
-        run = subprocess.run([lean, "--run", "scripts/dump_ir.lean", str(out), "--file",
-                              f"tests/il/fixtures/{sources[stem]}", *fixtures.FLAGS.get(stem, ())],
+        source = f"tests/il/fixtures/{sources[stem]}"
+        run = subprocess.run([lean, "-DwarningAsError=true", "--run", "scripts/dump_ir.lean", str(out),
+                              "--file", source, *fixtures.FLAGS.get(stem, ())],
                              capture_output=True, text=True, cwd=ROOT, env=env)
-        same = run.returncode == 0 and out.read_bytes() == (fixtures.FIX / f"{stem}.seed").read_bytes()
+        committed = (fixtures.FIX / f"{stem}.seed").read_bytes()
+        same = run.returncode == 0 and out.read_bytes() == committed
     if not same:
         print(f"seed-fresh: {stem}.seed differs from the dumper's (exit {run.returncode})")
     return same
