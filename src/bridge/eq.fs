@@ -95,7 +95,6 @@ defer eq-node ( a b eq root -- flag )
   ['] let-type sub= 0= if 3drop false exit then  ['] let-value sub= 0= if 3drop false exit then
   ['] let-body sub= 0= if 3drop false exit then
   >r 2dup ['] let-nondep kind-fields= r> swap if let-name= else 3drop false then ;
-: app? ( e -- flag ) expr-kind k-app = ;
 \ The arguments along the spines, from the last; then the heads.
 : spine= ( a b eq -- flag )
   begin 2 pick app? while
@@ -120,9 +119,8 @@ defer eq-node ( a b eq root -- flag )
 \ The pair met before; else remembered (both shared).
 : met? ( a b eq -- flag )
   >r 2dup shared-pair? 0= if 2drop r> drop false exit then
-  r> eq-memo >r 2 0 r@ memo-once ok? 0= if out-of-memory then
-  2dup r@ memo-at if 2drop r> drop true exit then
-  r> memo-claim nip ok? 0= if out-of-memory then false ;
+  r> eq-memo >r 2 0 r@ memo-once ?room
+  2dup r@ memo-at if 2drop r> drop true exit then r> memo-claim nip ?room false ;
 : compound= ( a b eq -- flag ) 1 over eq-count +! 2 pick expr-kind compounds xt-table@ execute ;
 : (eq-node) ( a b eq root -- flag )
   >r >r 2dup decided if nip nip r> r> 2drop exit then

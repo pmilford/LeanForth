@@ -88,6 +88,8 @@ lf-bridge set-current
 \ Three cells copied, and dropped (the walks keep two nodes and a record).
 : 3dup ( x1 x2 x3 -- x1 x2 x3 x1 x2 x3 ) 2 pick 2 pick 2 pick ;
 : 3drop ( x1 x2 x3 -- ) 2drop drop ;
+\ A table or memo that the heap refused: Lean's out of memory (C++'s bad_alloc).
+: ?room ( outcome -- ) ok? 0= if out-of-memory then ;
 \ Search wid for the bridge's imports, after the word lists named before.
 : bridge-import-from ( wid -- )
   import-count @ 4 < 0= abort" bridge-import-from: four word lists already"

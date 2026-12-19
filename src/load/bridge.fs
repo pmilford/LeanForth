@@ -10,3 +10,6 @@ require ../bridge/replace.fs
 require ../bridge/bvars.fs
 require ../bridge/eq.fs
 require ../bridge/lt.fs
+require ../bridge/names.fs
+require ../bridge/scope.fs
+require ../bridge/mvars.fs

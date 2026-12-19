@@ -85,6 +85,10 @@ lf-bridge set-current
 : mvar-name ( e -- n ) 0 ctor-get ;           : sort-level ( e -- l ) 0 ctor-get ;
 : const-name ( e -- n ) 0 ctor-get ;          : const-levels ( e -- ls ) 1 ctor-get ;
 : lit-value ( e -- l ) 0 ctor-get ;
+: app? ( e -- flag ) expr-kind k-app = ;
+\ An application's head, and its number of arguments.
+: get-app-fn ( e -- f ) begin dup app? while app-fn repeat ;
+: app-args# ( e -- n ) 0 swap begin dup app? while app-fn swap 1+ swap repeat drop ;
 
 \ ---- the cached data
 : obj-data ( o -- u ) dup ctor-num-objs cells ctor-get-uint64 ;

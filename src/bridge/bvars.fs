@@ -106,6 +106,29 @@ lf-rt set-current
   over has-loose-bvars? 0= if drop dup inc exit then
   ['] inst-step replacer tuck walk-f ! dup walk-f over walk-subst ! 1 over walk-n ! walk-replace ;
 
+\ ---- apply_beta (instantiate.cpp 167-196) of n arguments at addr, the
+\ last first, preserve_data false and zeta true (instantiate_mvars.cpp's
+\ only use): f borrowed, the result counted.
+lf-bridge-private set-current
+\ f applied to addr[m-1] .. addr[0] (mk_rev_app; f consumed).
+: rev-app ( f m addr -- r )
+  swap begin dup while 1- 2dup cells + @ dup inc 3 roll swap expr-mk-app -rot repeat 2drop ;
+\ e's bvars below i replaced by the arguments from addr + (n - i) cells, applied to the rest.
+: beta-rest ( e i n addr -- r ) >r over - >r r@ cells 2r@ drop + 0 instantiate-core r> r> rev-app ;
+defer beta ( e i n addr -- r )
+: beta-lam ( e i n addr -- r )
+  2 pick 1+ 2 pick < if >r >r 1+ swap binding-body swap r> r> beta exit then
+  rot drop >r >r binding-body r> r> 0 instantiate-core ;
+: beta-let ( e i n addr -- r )
+  2>r >r dup let-body swap let-value expr-instantiate1 dup r> 2r> beta swap dec ;
+: beta-mdata ( e i n addr -- r ) >r >r >r mdata-expr r> r> r> beta ;
+: (beta) ( e i n addr -- r )
+  3 pick expr-kind dup k-lam = if drop beta-lam exit then
+  dup k-let = if drop beta-let exit then k-mdata = if beta-mdata exit then beta-rest ;
+' (beta) is beta
+lf-bridge set-current
+: apply-beta ( f n addr -- r ) over 0= if 2drop dup inc exit then 0 -rot beta ;
+
 \ ---- abstract: an fvar or mvar of the substitution, the last first,
 \ becomes bvar offset + n - i - 1.
 lf-bridge-private set-current

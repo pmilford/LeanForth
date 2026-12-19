@@ -18,6 +18,7 @@ replace 1136788660929 <273 chars> ~
 find 17623746522505 <235 chars> none
 findExt 421340980 Nat.{}
 lt false true true false false true
+mvars 34572878558 <273 chars> =
 case 1
 data 8849242042345 <662 chars>
 body 4 79202691903830 <177 chars> range 4
@@ -38,6 +39,7 @@ replace 9949511867109 <662 chars> ~
 find 26395086094248 (LT.{u} #0) none
 findExt 8797433642585 LT.{u}
 lt true false true false false true
+mvars 8849242042345 <662 chars> =
 case 2
 data 23742613565 <174 chars>
 body 1 17613053781770 (((Eq.{(+ 0)} UInt16.{}) (UInt32.toUInt16.{} (UInt32.ofFin.{} #0))) (UInt16.ofNat.{} ((Fin.val.{} UInt32.size.{}) #0))) range 1
@@ -58,6 +60,7 @@ replace 1123551883174 <174 chars> ~
 find 7543858976 (Fin.{} UInt32.size.{}) none
 findExt 3399337823 Fin.{}
 lt false true false true false true
+mvars 23742613565 <174 chars> =
 case 3
 data 35281085789 <234 chars>
 body 2 35212006250756 (((Eq.{(+ 0)} (S 0)) ((((LE.le.{0} Int16.{}) instLEInt16.{}) #1) #0)) ((((LE.le.{0} Int.{}) Int.instLEInt.{}) (Int16.toInt.{} #1)) (Int16.toInt.{} #0))) range 2
@@ -78,6 +81,7 @@ replace 1134275582703 <234 chars> ~
 find 35212006250756 (((Eq.{(+ 0)} (S 0)) ((((LE.le.{0} Int16.{}) instLEInt16.{}) #1) #0)) ((((LE.le.{0} Int.{}) Int.instLEInt.{}) (Int16.toInt.{} #1)) (Int16.toInt.{} #0))) none
 findExt 3376686114 Int16.{}
 lt true false true false false true
+mvars 35281085789 <234 chars> =
 case 4
 data 61105085441 <499 chars>
 body 4 35230407672320 <327 chars> range 2
@@ -98,6 +102,7 @@ replace 1160544147080 <499 chars> ~
 find 35223525719091 <222 chars> none
 findExt 421340980 Nat.{}
 lt true false true false false false
+mvars 61105085441 <499 chars> =
 case 5
 data 8868132175035 <761 chars>
 body 4 79218825431195 <467 chars> range 4
@@ -118,6 +123,7 @@ replace 9968168093844 <761 chars> ~
 find 26393892118982 (Monad.{u,v} #0) none
 findExt 8799386639487 Monad.{u,v}
 lt false true true false false true
+mvars 8868132175035 <761 chars> =
 case 6
 data 8842817231472 <386 chars>
 body 4 79193653857648 (((Eq.{(+ u)} #3) ((((String.foldl.{u} #3) #2) #1) #0)) ((((String.Slice.foldl.{u} #3) #2) #1) (String.toSlice.{} #0))) range 4
@@ -138,6 +144,7 @@ replace 9939832028362 <386 chars> ~
 find 79193653857648 (((Eq.{(+ u)} #3) ((((String.foldl.{u} #3) #2) #1) #0)) ((((String.Slice.foldl.{u} #3) #2) #1) (String.toSlice.{} #0))) none
 findExt 2549061271 Char.{}
 lt true false false true false true
+mvars 8842817231472 <386 chars> =
 case 7
 data 8852049460180 <714 chars>
 body 4 79204081353591 <384 chars> range 4
@@ -158,6 +165,7 @@ replace 9951696105612 <714 chars> ~
 find 26395913516405 (List.{u} #0) none
 findExt 8797667212592 List.{u}
 lt false true true false false false
+mvars 8852049460180 <714 chars> =
 case 8
 data 35472327545 <347 chars>
 body 4 70389567458235 ((((StateRefT'.{} #3) #2) #1) #2) range 4
@@ -178,6 +186,7 @@ replace 1138009371372 <347 chars> ~
 find 52790045646949 ((MonadLiftT.{0,0,0} (ST.{} #2)) #0) none
 findExt 2914343447 MonadLiftT.{0,0,0}
 lt false true false true false true
+mvars 35472327545 <347 chars> =
 case 9
 data 45472479126 <410 chars>
 body 4 70396641376413 (fun ref:Lean.BinderInfo.default ((ST.Ref.{} #3) #2) (((((ST.Ref.get.{} #4) #2) #1) #3) #0)) range 4
@@ -198,6 +207,7 @@ replace 1143720883081 <410 chars> ~
 find 52790045646949 ((MonadLiftT.{0,0,0} (ST.{} #2)) #0) none
 findExt none
 lt true false true false false false
+mvars 45472479126 <410 chars> =
 case 10
 data 5969283468 (pi a._@._internal._hyg.0:Lean.BinderInfo.default Lean.Grind.CommRing.Poly.{} (S 0))
 body 1 3944470172 (S 0) range 0
@@ -218,6 +228,7 @@ replace 5969283468 (pi a._@._internal._hyg.0:Lean.BinderInfo.default Lean.Grind.
 find none none
 findExt 3549829479 Lean.Grind.CommRing.Poly.{}
 lt false true true false false true
+mvars 5969283468 (pi a._@._internal._hyg.0:Lean.BinderInfo.default Lean.Grind.CommRing.Poly.{} (S 0)) =
 case 11
 data 8832560155264 <356 chars>
 body 2 44010406252235 <209 chars> range 2
@@ -238,6 +249,7 @@ replace 9930489624213 <356 chars> ~
 find 26394337951155 (Array.{u_1} #0) none
 findExt 8796717584758 Array.{u_1}
 lt true false false true false true
+mvars 8832560155264 <356 chars> =
 case 12
 data 31925968773 <238 chars>
 body 2 35205944196620 (((Eq.{(+ 0)} (S 0)) (((Eq.{(+ 0)} USize.{}) #1) #0)) (((Eq.{(+ 0)} (BitVec.{} System.Platform.numBits.{})) (USize.toBitVec.{} #1)) (USize.toBitVec.{} #0))) range 2
@@ -258,6 +270,7 @@ replace 1132003031079 <238 chars> ~
 find 35205944196620 (((Eq.{(+ 0)} (S 0)) (((Eq.{(+ 0)} USize.{}) #1) #0)) (((Eq.{(+ 0)} (BitVec.{} System.Platform.numBits.{})) (USize.toBitVec.{} #1)) (USize.toBitVec.{} #0))) none
 findExt 3924180840 USize.{}
 lt false true true false false true
+mvars 31925968773 <238 chars> =
 case 13
 data 8850292233221 <494 chars>
 body 4 79200678393655 <311 chars> range 4
@@ -278,6 +291,7 @@ replace 9949912444808 <494 chars> ~
 find 26394093871739 (Lean.Grind.IntModule.{u} #0) none
 findExt 8797899337374 Lean.Grind.IntModule.{u}
 lt true false false true false true
+mvars 8850292233221 <494 chars> =
 case 14
 data 49067570462 <247 chars>
 body 2 35223360800789 <171 chars> range 2
@@ -298,6 +312,7 @@ replace 1148288063693 <247 chars> ~
 find 35223360800789 <171 chars> none
 findExt 630578061 Int.{}
 lt false true false true false true
+mvars 49067570462 <247 chars> =
 case 15
 data 183048209 Bool.{}
 body 0 183048209 Bool.{} range 0
@@ -318,6 +333,7 @@ replace 183048209 Bool.{} =
 find none none
 findExt 183048209 Bool.{}
 lt true false true false false false
+mvars 183048209 Bool.{} =
 case 16
 data 12114063710 ((id.{(+ 0)} Bool.{}) Bool.false.{})
 body 0 12114063710 ((id.{(+ 0)} Bool.{}) Bool.false.{}) range 0
@@ -338,6 +354,7 @@ replace 12114063710 ((id.{(+ 0)} Bool.{}) Bool.false.{}) =
 find 12114063710 ((id.{(+ 0)} Bool.{}) Bool.false.{}) none
 findExt 1812194161 id.{(+ 0)}
 lt true false true false false false
+mvars 12114063710 ((id.{(+ 0)} Bool.{}) Bool.false.{}) =
 case 17
 data 56655706592 <590 chars>
 body 4 70408690325859 <304 chars> range 4
@@ -358,6 +375,7 @@ replace 1155727105175 <590 chars> ~
 find 35195038294249 ((String.Slice.Pattern.Model.PatternModel.{} #1) #0) none
 findExt 1329201109 String.Slice.Pattern.Model.PatternModel.{}
 lt true false true false false false
+mvars 56655706592 <590 chars> =
 case 18
 data 8851768471905 <451 chars>
 body 4 79201818382905 (pi b:Lean.BinderInfo.implicit #3 (((Eq.{(+ 0)} Ordering.{}) (Ordering.swap.{} ((((Ord.compare.{u} #4) #3) #0) #1))) ((((Ord.compare.{u} #4) #3) #1) #0))) range 4
@@ -378,6 +396,7 @@ replace 9947164173959 <451 chars> ~
 find 26396436811587 (Ord.{u} #0) none
 findExt 8797364164134 Ord.{u}
 lt true false false true false true
+mvars 8851768471905 <451 chars> =
 case 19
 data 8856641312549 <683 chars>
 body 4 79210777321245 <203 chars> range 4
@@ -398,6 +417,7 @@ replace 9955801325477 <683 chars> ~
 find 114386897196475 ((Iff.{} ((((((Sum.Lex.{u_1,u_2} #5) #3) #4) #2) (((Sum.inl.{u_1,u_2} #5) #3) #1)) (((Sum.inl.{u_1,u_2} #5) #3) #0))) ((#4 #1) #0)) none
 findExt 3066093990 Iff.{}
 lt true false false true false true
+mvars 8856641312549 <683 chars> =
 case 20
 data 8843519748438 <606 chars>
 body 4 79198142371777 (((Eq.{u_2} (#2 (List.nil.{u_1} #3))) (((((List.getLast?.match_1.{u_1,u_2} #3) #2) (List.nil.{u_1} #3)) #1) #0)) (#1 Unit.unit.{})) range 4
@@ -418,6 +438,7 @@ replace 9946547528162 <606 chars> ~
 find 26395253782264 (List.{u_1} #0) none
 findExt 8796100645961 List.{u_1}
 lt false true true false false true
+mvars 8843519748438 <606 chars> =
 case 21
 data 8845494471458 <423 chars>
 body 4 79195476759851 <257 chars> range 4
@@ -438,6 +459,7 @@ replace 9944917841691 <423 chars> ~
 find 61580665049853 (List.{u_1} #2) none
 findExt 421340980 Nat.{}
 lt true false true false false true
+mvars 8845494471458 <423 chars> =
 case 22
 data 8842971950414 <359 chars>
 body 2 44015695311774 <250 chars> range 2
@@ -458,6 +480,7 @@ replace 9940943568640 <359 chars> ~
 find 26399165337203 (Array.{u_1} (Array.{u_1} #0)) none
 findExt 8796717584758 Array.{u_1}
 lt true false false true false true
+mvars 8842971950414 <359 chars> =
 case 23
 data 56939043212 <550 chars>
 body 1 17643953543622 <511 chars> range 1
@@ -478,6 +501,7 @@ replace 1158959528304 <550 chars> ~
 find 17643953543622 <511 chars> none
 findExt 421340980 Nat.{}
 lt true false false true false true
+mvars 56939043212 <550 chars> =
 case 24
 data 48200761540 <527 chars>
 body 2 35224313186784 <422 chars> range 2
@@ -498,6 +522,7 @@ replace 1148324080876 <527 chars> ~
 find 5002284092 (List.{0} UInt8.{}) none
 findExt 569444224 List.{0}
 lt false true false true false true
+mvars 48200761540 <527 chars> =
 case 25
 data 73207784065 <771 chars>
 body 4 70427621188505 <616 chars> range 4
@@ -518,6 +543,7 @@ replace 1173012692785 <771 chars> ~
 find 70423325571385 <425 chars> none
 findExt 421340980 Nat.{}
 lt false true true false false false
+mvars 73207784065 <771 chars> =
 case 26
 data 8859145318135 <752 chars>
 body 4 79209872804830 <578 chars> range 4
@@ -538,6 +564,7 @@ replace 9957569772781 <752 chars> ~
 find 26394337951155 (Array.{u_1} #0) none
 findExt 8796717584758 Array.{u_1}
 lt false true false true false true
+mvars 8859145318135 <752 chars> =
 case 27
 data 3072947201 Lean.TrailingParserDescr.{}
 body 0 3072947201 Lean.TrailingParserDescr.{} range 0
@@ -558,6 +585,7 @@ replace 3072947201 Lean.TrailingParserDescr.{} =
 find none none
 findExt 3072947201 Lean.TrailingParserDescr.{}
 lt true false true false false false
+mvars 3072947201 Lean.TrailingParserDescr.{} =
 case 28
 data 41855113896 <657 chars>
 body 0 41855113896 <657 chars> range 0
@@ -578,6 +606,7 @@ replace 40070360642 <657 chars> ~
 find 41855113896 <657 chars> none
 findExt 3940572216 Lean.ParserDescr.trailingNode.{}
 lt true false true false false false
+mvars 41855113896 <657 chars> =
 case 29
 data 53928316835 <791 chars>
 body 4 70400402714980 <304 chars> range 4
@@ -598,6 +627,7 @@ replace 1155328632210 <791 chars> ~
 find 17599643500867 (String.Slice.Pos.{} #0) none
 findExt 993023534 String.Slice.{}
 lt false true false true false false
+mvars 53928316835 <791 chars> =
 case 30
 data 8848788490147 <433 chars>
 body 4 70404448512805 <204 chars> range 4
@@ -618,6 +648,7 @@ replace 9950003516095 <433 chars> ~
 find 35195343707788 ((ST.Ref.{} #1) #0) none
 findExt 2094720840 ST.Ref.{}
 lt false true false true false false
+mvars 8848788490147 <433 chars> =
 case 31
 data 8849547368391 <609 chars>
 body 4 79199715635701 <376 chars> range 4
@@ -638,6 +669,7 @@ replace 9950196249010 <609 chars> ~
 find 35195343707788 ((ST.Ref.{} #1) #0) none
 findExt none
 lt true false true false false false
+mvars 8849547368391 <609 chars> =
 case 32
 data 8832310475646 <315 chars>
 body 2 44008424751416 <171 chars> range 2
@@ -658,6 +690,7 @@ replace 9933990497115 <315 chars> ~
 find 26395253782264 (List.{u_1} #0) none
 findExt 8796100645961 List.{u_1}
 lt true false false true false true
+mvars 8832310475646 <315 chars> =
 case 33
 data 25900943033 <184 chars>
 body 1 17613813823327 ((((LE.le.{0} Int.{}) Int.instLEInt.{}) (((OfNat.ofNat.{0} Int.{}) 0) (instOfNat.{} 0))) (md 1 (((OfNat.ofNat.{0} Int.{}) #0) (instOfNat.{} #0)))) range 1
@@ -678,6 +711,7 @@ replace 1125514117999 <184 chars> ~
 find 17613813823327 ((((LE.le.{0} Int.{}) Int.instLEInt.{}) (((OfNat.ofNat.{0} Int.{}) 0) (instOfNat.{} 0))) (md 1 (((OfNat.ofNat.{0} Int.{}) #0) (instOfNat.{} #0)))) none
 findExt 421340980 Nat.{}
 lt true false true false false true
+mvars 25900943033 <184 chars> =
 case 34
 data 31268940503 <317 chars>
 body 3 52796564648703 ((((LT.lt.{0} String.Pos.Raw.{}) String.instLTRaw.{}) #1) (String.Slice.rawEndPos.{} (String.toSlice.{} #2))) range 3
@@ -698,6 +732,7 @@ replace 1133542047611 <317 chars> ~
 find 35203308406702 ((((LT.lt.{0} String.Pos.Raw.{}) String.instLTRaw.{}) #0) (String.rawEndPos.{} #1)) none
 findExt 3265150928 String.{}
 lt false true true false false true
+mvars 31268940503 <317 chars> =
 case 35
 data 8862799284673 <581 chars>
 body 4 79215090109564 <420 chars> range 4
@@ -718,6 +753,7 @@ replace 9962378425633 <581 chars> ~
 find 131967325100990 (((Eq.{(+ u)} ((MProd.{u} #6) #5)) ((((MProd.mk.{u} #6) #5) #3) #2)) ((((MProd.mk.{u} #6) #5) #1) #0)) none
 findExt 8799551719198 Eq.{(+ u)}
 lt false true false true false true
+mvars 8862799284673 <581 chars> =
 case 36
 data 8890877059910 <924 chars>
 body 4 79244539273703 <759 chars> range 4
@@ -738,6 +774,7 @@ replace 9991581150019 <924 chars> ~
 find 131967325100990 (((Eq.{(+ u)} ((MProd.{u} #6) #5)) ((((MProd.mk.{u} #6) #5) #3) #2)) ((((MProd.mk.{u} #6) #5) #1) #0)) none
 findExt none
 lt true false true false false true
+mvars 8890877059910 <924 chars> =
 case 37
 data 8821200981209 <265 chars>
 body 2 43985237208792 (AndThen.{u} #1) range 2
@@ -758,6 +795,7 @@ replace 9918471765693 <265 chars> ~
 find 43985237208792 (AndThen.{u} #1) none
 findExt 2713446833 Unit.{}
 lt true false false true false true
+mvars 8821200981209 <265 chars> =
 case 38
 data 36927234424 <322 chars>
 body 3 52801375036820 (Lean.Grind.Linarith.Poly.NonnegCoeffs.{} ((Lean.Grind.Linarith.Poly.mul.{} #2) (((Nat.cast.{0} Int.{}) instNatCastInt.{}) #1))) range 3
@@ -778,6 +816,7 @@ replace 35149411426 <322 chars> ~
 find 35191337338240 (Lean.Grind.Linarith.Poly.NonnegCoeffs.{} #1) none
 findExt 1990991515 Lean.Grind.Linarith.Poly.{}
 lt false true true false false true
+mvars 36927234424 <322 chars> =
 case 39
 data 8834139294393 <323 chars>
 body 3 61597506039693 (((Eq.{(+ u_1)} (Option.{u_1} #2)) (((List.max?.{u_1} #2) #1) ((Array.toList.{u_1} #2) #0))) (((Array.max?.{u_1} #2) #1) #0)) range 3
@@ -798,6 +837,7 @@ replace 9931557119223 <323 chars> ~
 find 26394101413682 (Max.{u_1} #0) none
 findExt 8797092542651 Max.{u_1}
 lt true false false true false true
+mvars 8834139294393 <323 chars> =
 case 40
 data 32644027002 <206 chars>
 body 1 17621630610843 <164 chars> range 1
@@ -818,6 +858,7 @@ replace 1131993239095 <206 chars> ~
 find 17621630610843 <164 chars> none
 findExt 1778362825 UInt32.{}
 lt false true false true false true
+mvars 32644027002 <206 chars> =
 case 41
 data 8873434240454 <794 chars>
 body 4 79226918587975 <620 chars> range 4
@@ -838,6 +879,7 @@ replace 9973312703852 <794 chars> ~
 find 43992403917445 ((Vector.{u_1} #1) #0) none
 findExt 421340980 Nat.{}
 lt false true true false false true
+mvars 8873434240454 <794 chars> =
 case 42
 data 8816706708514 <198 chars>
 body 2 43988913497140 (Add.{u} #1) range 2
@@ -858,6 +900,7 @@ replace 9913541545556 <198 chars> ~
 find 43988913497140 (Add.{u} #1) none
 findExt 8798263068597 Add.{u}
 lt true false false true false true
+mvars 8816706708514 <198 chars> =
 case 43
 data 8874556052829 <1204 chars>
 body 4 79225464045043 <857 chars> range 4
@@ -878,6 +921,7 @@ replace 9974388478572 <1204 chars> ~
 find 26399614688339 (List.{u_1} (List.{u_1} #0)) none
 findExt 8796100645961 List.{u_1}
 lt true false false true false false
+mvars 8874556052829 <1204 chars> =
 case 44
 data 39385526104 <280 chars>
 body 2 35216743229071 <202 chars> range 2
@@ -898,6 +942,7 @@ replace 1139164184583 <280 chars> ~
 find 35216743229071 <202 chars> none
 findExt 421340980 Nat.{}
 lt true false true false false true
+mvars 39385526104 <280 chars> =
 case 45
 data 47105054184 <1046 chars>
 body 3 52810178248774 <759 chars> range 3
@@ -918,6 +963,7 @@ replace 1143708486361 <1046 chars> ~
 find 17602490964860 ((DecidablePred.{(+ 0)} Char.{}) #0) none
 findExt 2549061271 Char.{}
 lt false true false true false true
+mvars 47105054184 <1046 chars> =
 case 46
 data 49958759115 <394 chars>
 body 2 35226188118284 <314 chars> range 2
@@ -938,6 +984,7 @@ replace 1150786629792 <394 chars> ~
 find 35226188118284 <314 chars> none
 findExt 2112684157 Int8.{}
 lt false true true false false true
+mvars 49958759115 <394 chars> =
 case 47
 data 8911349687372 <1103 chars>
 body 4 79260637639612 <872 chars> range 4
@@ -958,6 +1005,7 @@ replace 10007422946838 <1103 chars> ~
 find 43988001282099 (Array.{u_1} #1) none
 findExt 183048209 Bool.{}
 lt false true false true false false
+mvars 8911349687372 <1103 chars> =
 case 48
 data 8824695238538 <249 chars>
 body 2 44001709517176 (((Eq.{(+ 0)} Bool.{}) ((Option.isSome.{u_1} #1) (Option.choice.{u_1} #1))) Bool.true.{}) range 2
@@ -978,6 +1026,7 @@ replace 9924352794404 <249 chars> ~
 find 26393741019173 (Nonempty.{(+ u_1)} #0) none
 findExt 8797100341504 Nonempty.{(+ u_1)}
 lt false true true false false true
+mvars 8824695238538 <249 chars> =
 case 49
 data 8859418703782 <740 chars>
 body 4 79210319639308 <287 chars> range 4
@@ -998,6 +1047,7 @@ replace 9957398307227 <740 chars> ~
 find 43984918740138 (LT.{u_1} #1) none
 findExt 421340980 Nat.{}
 lt true false false true false false
+mvars 8859418703782 <740 chars> =
 case 50
 data 45869623920 <406 chars>
 body 2 35222090152287 <308 chars> range 2
@@ -1018,6 +1068,7 @@ replace 1146424127634 <406 chars> ~
 find 35222090152287 <308 chars> none
 findExt 993023534 String.Slice.{}
 lt false true false true false true
+mvars 45869623920 <406 chars> =
 case 51
 data 8844780725282 <382 chars>
 body 4 79196608683878 (pi a:Lean.BinderInfo.implicit #3 (pi b:Lean.BinderInfo.implicit #4 ((Iff.{} (((Eq.{u_2} #4) (#3 #1)) (#3 #0))) (((Eq.{u_1} #5) #1) #0)))) range 4
@@ -1038,6 +1089,7 @@ replace 9945472743887 <382 chars> ~
 find 61585679507141 (((Function.Injective.{u_1,u_2} #2) #1) #0) none
 findExt 8798402911469 Function.Injective.{u_1,u_2}
 lt true false false true false true
+mvars 8844780725282 <382 chars> =
 case 52
 data 86952006093 <1095 chars>
 body 4 70437969022711 <795 chars> range 4
@@ -1058,6 +1110,7 @@ replace 1187550216791 <1095 chars> ~
 find 17622448602981 (((Ne.{(+ 0)} ((optParam.{(+ 0)} Nat.{}) (((OfNat.ofNat.{0} Nat.{}) 1) (instOfNatNat.{} 1)))) #0) (((OfNat.ofNat.{0} Nat.{}) 0) (instOfNatNat.{} 0))) none
 findExt 630578061 Int.{}
 lt true false true false false false
+mvars 86952006093 <1095 chars> =
 case 53
 data 31960962700 <319 chars>
 body 1 17618088982201 <271 chars> range 1
@@ -1078,6 +1131,7 @@ replace 1132672148667 <319 chars> ~
 find 17618088982201 <271 chars> none
 findExt 993023534 String.Slice.{}
 lt false true false true false true
+mvars 31960962700 <319 chars> =
 case 54
 data 57190318582 <411 chars>
 body 3 52820451062165 <294 chars> range 3
@@ -1098,6 +1152,7 @@ replace 1158888131308 <411 chars> ~
 find 52820451062165 <294 chars> none
 findExt 421340980 Nat.{}
 lt true false true false false true
+mvars 57190318582 <411 chars> =
 case 55
 data 31803400924 <208 chars>
 body 1 17622231408361 <164 chars> range 1
@@ -1118,6 +1173,7 @@ replace 1131070103766 <208 chars> ~
 find 17622231408361 <164 chars> none
 findExt 3912483242 Ordering.{}
 lt false true true false false true
+mvars 31803400924 <208 chars> =
 case 56
 data 50281864150 <398 chars>
 body 3 52814177635992 <218 chars> range 3
@@ -1138,6 +1194,7 @@ replace 1148684422628 <398 chars> ~
 find 17600450370416 (BitVec.{} #0) none
 findExt 421340980 Nat.{}
 lt false true true false false true
+mvars 50281864150 <398 chars> =
 case 57
 data 55608987103 <823 chars>
 body 4 128226459 False.{} range 0
@@ -1158,6 +1215,7 @@ replace 1155216421773 <823 chars> ~
 find 35227210259572 <332 chars> none
 findExt 421340980 Nat.{}
 lt false true false true false true
+mvars 55608987103 <823 chars> =
 case 58
 data 8815446837036 (pi α:Lean.BinderInfo.implicit (S (+ u_1)) (pi n:Lean.BinderInfo.default Nat.{} (pi l:Lean.BinderInfo.default (List.{u_1} #1) (List.{u_1} #2))))
 body 3 61580665049853 (List.{u_1} #2) range 3
@@ -1178,6 +1236,7 @@ replace 8813990038706 (pi α:Lean.BinderInfo.implicit (S (+ u_1)) (pi n:Lean.Bin
 find 43988422185336 (List.{u_1} #1) none
 findExt 421340980 Nat.{}
 lt false true false true false true
+mvars 8815446837036 (pi α:Lean.BinderInfo.implicit (S (+ u_1)) (pi n:Lean.BinderInfo.default Nat.{} (pi l:Lean.BinderInfo.default (List.{u_1} #1) (List.{u_1} #2)))) =
 case 59
 data 8833051547655 <251 chars>
 body 3 61598420080283 (((((_private.Init.Data.List.Impl.0.List.takeTR.go.{u_1} #2) #0) #0) #1) ((List.toArray.{u_1} #2) (List.nil.{u_1} #2))) range 3
@@ -1198,6 +1257,7 @@ replace 9931291279222 <251 chars> ~
 find 43988422185336 (List.{u_1} #1) none
 findExt none
 lt true false true false false true
+mvars 8833051547655 <251 chars> =
 case 60
 data 66689057917 <571 chars>
 body 4 70416951634334 <373 chars> range 4
@@ -1218,6 +1278,7 @@ replace 1163951728014 <571 chars> ~
 find 52793377621127 (((Eq.{(+ 0)} Int.{}) #2) #0) none
 findExt 630578061 Int.{}
 lt false true true false false false
+mvars 66689057917 <571 chars> =
 case 61
 data 8845916691319 <421 chars>
 body 4 79195719295554 <188 chars> range 4
@@ -1238,6 +1299,7 @@ replace 9945469429141 <421 chars> ~
 find 26394337951155 (Array.{u_1} #0) none
 findExt 8796717584758 Array.{u_1}
 lt true false true false false false
+mvars 8845916691319 <421 chars> =
 case 62
 data 12785817545 (pi a._@._internal._hyg.0:Lean.BinderInfo.default Float.{} (pi a._@._internal._hyg.0:Lean.BinderInfo.default Float.{} Bool.{}))
 body 2 183048209 Bool.{} range 0
@@ -1258,6 +1320,7 @@ replace 12785817545 (pi a._@._internal._hyg.0:Lean.BinderInfo.default Float.{} (
 find none none
 findExt 3291748855 Float.{}
 lt false true false true false true
+mvars 12785817545 (pi a._@._internal._hyg.0:Lean.BinderInfo.default Float.{} (pi a._@._internal._hyg.0:Lean.BinderInfo.default Float.{} Bool.{})) =
 case 63
 data 35796983238 <283 chars>
 body 2 35212052707735 <201 chars> range 2
@@ -1278,6 +1341,7 @@ replace 1135877748630 <283 chars> ~
 find 35212052707735 <201 chars> none
 findExt none
 lt true false true false false true
+mvars 35796983238 <283 chars> =
 case 64
 data 8827650690410 <413 chars>
 body 3 35192187041795 (#1 #0) range 2
@@ -1298,6 +1362,7 @@ replace 9927785462989 <413 chars> ~
 find 26406711728214 (((Ne.{(+ u_1)} (List.{u_1} #0)) (List.nil.{u_1} #0)) (List.nil.{u_1} #0)) none
 findExt 8797486984916 Ne.{(+ u_1)}
 lt false true false true false true
+mvars 8827650690410 <413 chars> =
 case 65
 data 8855654239139 <627 chars>
 body 3 61618964268273 <218 chars> range 3
@@ -1318,6 +1383,7 @@ replace 9953812103286 <627 chars> ~
 find 26406711728214 (((Ne.{(+ u_1)} (List.{u_1} #0)) (List.nil.{u_1} #0)) (List.nil.{u_1} #0)) none
 findExt none
 lt true false true false false true
+mvars 8855654239139 <627 chars> =
 case 66
 data 54117780355 <574 chars>
 body 2 35227778457239 <492 chars> range 2
@@ -1338,6 +1404,7 @@ replace 1154576053748 <574 chars> ~
 find 35227778457239 <492 chars> none
 findExt 3026926315 Int64.{}
 lt false true false true false true
+mvars 54117780355 <574 chars> =
 case 67
 data 1560175301 Lean.ParserDescr.{}
 body 0 1560175301 Lean.ParserDescr.{} range 0
@@ -1358,6 +1425,7 @@ replace 1560175301 Lean.ParserDescr.{} =
 find none none
 findExt 1560175301 Lean.ParserDescr.{}
 lt true false true false false false
+mvars 1560175301 Lean.ParserDescr.{} =
 case 68
 data 35251618361 <228 chars>
 body 0 35251618361 <228 chars> range 0
@@ -1378,6 +1446,7 @@ replace 36174216030 <228 chars> ~
 find 35251618361 <228 chars> none
 findExt 1468922749 Lean.ParserDescr.node.{}
 lt true false true false false false
+mvars 35251618361 <228 chars> =
 case 69
 data 50143643484 <434 chars>
 body 2 35225438254996 <358 chars> range 2
@@ -1398,6 +1467,7 @@ replace 1149829884617 <434 chars> ~
 find 35225438254996 <358 chars> none
 findExt 421340980 Nat.{}
 lt false true true false false true
+mvars 50143643484 <434 chars> =
 case 70
 data 37718708798 <238 chars>
 body 2 35210463494678 (((Eq.{(+ 0)} (S 0)) ((((LE.le.{0} Rat.{}) Rat.instLE.{}) (Dyadic.toRat.{} #1)) (Dyadic.toRat.{} #0))) ((((LE.le.{0} Dyadic.{}) Dyadic.instLE.{}) #1) #0)) range 2
@@ -1418,6 +1488,7 @@ replace 1134410316632 <238 chars> ~
 find 35210463494678 (((Eq.{(+ 0)} (S 0)) ((((LE.le.{0} Rat.{}) Rat.instLE.{}) (Dyadic.toRat.{} #1)) (Dyadic.toRat.{} #0))) ((((LE.le.{0} Dyadic.{}) Dyadic.instLE.{}) #1) #0)) none
 findExt 5815323 Dyadic.{}
 lt false true true false false true
+mvars 37718708798 <238 chars> =
 case 71
 data 8872705067777 <776 chars>
 body 4 79224958096529 <599 chars> range 4
@@ -1438,6 +1509,7 @@ replace 9972013520481 <776 chars> ~
 find 79171487332199 (List.{u_1} #3) none
 findExt 8796100645961 List.{u_1}
 lt true false false true false false
+mvars 8872705067777 <776 chars> =
 case 72
 data 8843970665515 <541 chars>
 body 4 79196070014393 (pi h_2:Lean.BinderInfo.default (pi a:Lean.BinderInfo.default #3 (pi as:Lean.BinderInfo.default (List.{u_1} #4) (#4 (((List.cons.{u_1} #5) #1) #0)))) (#3 #2)) range 4
@@ -1458,6 +1530,7 @@ replace 9945589267070 <541 chars> ~
 find 26395253782264 (List.{u_1} #0) none
 findExt 8796100645961 List.{u_1}
 lt false true false true false false
+mvars 8843970665515 <541 chars> =
 case 73
 data 8844638842917 <855 chars>
 body 4 79199124900679 <468 chars> range 4
@@ -1478,6 +1551,7 @@ replace 9943491006566 <855 chars> ~
 find 26395253782264 (List.{u_1} #0) none
 findExt none
 lt true false true false false false
+mvars 8844638842917 <855 chars> =
 case 74
 data 8847473419523 <396 chars>
 body 4 79197039240248 <169 chars> range 4
@@ -1498,6 +1572,7 @@ replace 9944074757581 <396 chars> ~
 find 61580938961198 (Array.{u_1} #2) none
 findExt 8796717584758 Array.{u_1}
 lt true false false true false true
+mvars 8847473419523 <396 chars> =
 case 75
 data 42156765852 <227 chars>
 body 1 17629760607487 <186 chars> range 1
@@ -1518,6 +1593,7 @@ replace 1142419169747 <227 chars> ~
 find 17629760607487 <186 chars> none
 findExt 3026926315 Int64.{}
 lt false true false true false true
+mvars 42156765852 <227 chars> =
 case 76
 data 7790409268 (pi x._@.Init.Data.Int.Linear.3091913453._hygCtx._hyg.14:Lean.BinderInfo.default Int.Internal.Linear.Expr.{} Nat.{})
 body 1 421340980 Nat.{} range 0
@@ -1538,6 +1614,7 @@ replace 7633521146 (pi x._@.Init.Data.Int.Linear.3091913453._hygCtx._hyg.14:Lean
 find none none
 findExt 344112776 Int.Internal.Linear.Expr.{}
 lt false true false true false true
+mvars 7790409268 (pi x._@.Init.Data.Int.Linear.3091913453._hygCtx._hyg.14:Lean.BinderInfo.default Int.Internal.Linear.Expr.{} Nat.{}) =
 case 77
 data 48255471812 <798 chars>
 body 1 17635516369724 <738 chars> range 1
@@ -1558,6 +1635,7 @@ replace 1150070771708 <798 chars> ~
 find 17635516369724 <738 chars> none
 findExt none
 lt true false true false false true
+mvars 48255471812 <798 chars> =
 case 78
 data 8832805856735 <358 chars>
 body 4 79185938086217 ((((Std.LawfulRightIdentity.{u,u} #3) #3) #2) #1) range 4
@@ -1578,6 +1656,7 @@ replace 9930999689994 <358 chars> ~
 find 43986807448248 (outParam.{u} #1) none
 findExt 8798476128265 outParam.{u}
 lt false true false true false true
+mvars 8832805856735 <358 chars> =
 case 79
 data 6254483313 (Mod.{0} Nat.{})
 body 0 6254483313 (Mod.{0} Nat.{}) range 0
@@ -1598,6 +1677,7 @@ replace 7019214606 (Mod.{0} Int.{}) ~
 find 6254483313 (Mod.{0} Nat.{}) none
 findExt 1463371512 Mod.{0}
 lt true false false true false false
+mvars 6254483313 (Mod.{0} Nat.{}) =
 case 80
 data 8961015919 ((Mod.mk.{0} Nat.{}) Nat.mod.{})
 body 0 8961015919 ((Mod.mk.{0} Nat.{}) Nat.mod.{}) range 0
@@ -1618,6 +1698,7 @@ replace 11349653756 ((Mod.mk.{0} Int.{}) Nat.mod.{}) ~
 find 8961015919 ((Mod.mk.{0} Nat.{}) Nat.mod.{}) none
 findExt 3112866321 Mod.mk.{0}
 lt false true false true false false
+mvars 8961015919 ((Mod.mk.{0} Nat.{}) Nat.mod.{}) =
 case 81
 data 1560175301 Lean.ParserDescr.{}
 body 0 1560175301 Lean.ParserDescr.{} range 0
@@ -1638,6 +1719,7 @@ replace 1560175301 Lean.ParserDescr.{} =
 find none none
 findExt 1560175301 Lean.ParserDescr.{}
 lt true false true false false false
+mvars 1560175301 Lean.ParserDescr.{} =
 case 82
 data 42864400745 <842 chars>
 body 0 42864400745 <842 chars> range 0
@@ -1658,6 +1740,7 @@ replace 39583189025 <842 chars> ~
 find 42864400745 <842 chars> none
 findExt 1468922749 Lean.ParserDescr.node.{}
 lt true false true false false false
+mvars 42864400745 <842 chars> =
 case 83
 data 36999808330 <293 chars>
 body 1 17626253869729 <254 chars> range 1
@@ -1678,6 +1761,7 @@ replace 1136821527084 <293 chars> ~
 find 17626253869729 <254 chars> none
 findExt 630578061 Int.{}
 lt true false false true false true
+mvars 36999808330 <293 chars> =
 case 84
 data 55890217180 <659 chars>
 body 3 52820579931874 <506 chars> range 3
@@ -1698,6 +1782,7 @@ replace 1158214793202 <659 chars> ~
 find 35205800195508 ((((LE.le.{0} Nat.{}) instLENat.{}) #1) #0) none
 findExt 421340980 Nat.{}
 lt true false true false false true
+mvars 55890217180 <659 chars> =
 case 85
 data 41048943506 <311 chars>
 body 1 17630578311068 <269 chars> range 1
@@ -1718,6 +1803,7 @@ replace 1138266825123 <311 chars> ~
 find 17630578311068 <269 chars> none
 findExt 2945549861 UInt64.{}
 lt true false true false false true
+mvars 41048943506 <311 chars> =
 case 86
 data 8833059041895 <498 chars>
 body 4 70387181688626 <200 chars> range 4
@@ -1738,6 +1824,7 @@ replace 8833945787594 <498 chars> ~
 find 43987359728428 (Monad.{u_1,u_2} #1) none
 findExt 8797100485293 Monad.{u_1,u_2}
 lt false true false true false true
+mvars 8833059041895 <498 chars> =
 case 87
 data 8852173925732 <635 chars>
 body 4 79204020884566 <333 chars> range 4
@@ -1758,6 +1845,7 @@ replace 9952942914423 <635 chars> ~
 find 43987359728428 (Monad.{u_1,u_2} #1) none
 findExt none
 lt true false true false false true
+mvars 8852173925732 <635 chars> =
 case 88
 data 8844334870032 <484 chars>
 body 4 79197897477498 <270 chars> range 4
@@ -1778,6 +1866,7 @@ replace 9945093312905 <484 chars> ~
 find 43988422185336 (List.{u_1} #1) none
 findExt 8796100645961 List.{u_1}
 lt false true true false false true
+mvars 8844334870032 <484 chars> =
 case 89
 data 8888933398351 <1540 chars>
 body 4 79238900435205 <1053 chars> range 4
@@ -1798,6 +1887,7 @@ replace 9988416235136 <1540 chars> ~
 find 43987156733941 (List.{u} #1) none
 findExt 8797667212592 List.{u}
 lt true false false true false false
+mvars 8888933398351 <1540 chars> =
 case 90
 data 39223007253 <320 chars>
 body 1 17629001772760 <281 chars> range 1
@@ -1818,6 +1908,7 @@ replace 1138653459543 <320 chars> ~
 find 17629001772760 <281 chars> none
 findExt 421340980 Nat.{}
 lt true false true false false true
+mvars 39223007253 <320 chars> =
 case 91
 data 8827782451831 <399 chars>
 body 4 70374906350918 (#3 #2) range 4
@@ -1838,6 +1929,7 @@ replace 9927408316355 <399 chars> ~
 find 17606380341955 (((Eq.{(+ 0)} Nat.{}) (Lean.Grind.CommRing.Expr.ctorIdx.{} #0)) 3) none
 findExt 2748621679 Lean.Grind.CommRing.Expr.{}
 lt false true false true false true
+mvars 8827782451831 <399 chars> =
 case 92
 data 8840723807649 <651 chars>
 body 4 79193424605959 <255 chars> range 4
@@ -1858,6 +1950,7 @@ replace 9942172289737 <651 chars> ~
 find 17606380341955 (((Eq.{(+ 0)} Nat.{}) (Lean.Grind.CommRing.Expr.ctorIdx.{} #0)) 3) none
 findExt none
 lt true false true false false true
+mvars 8840723807649 <651 chars> =
 case 93
 data 48010169101 <390 chars>
 body 2 35226480015709 <310 chars> range 2
@@ -1878,6 +1971,7 @@ replace 1149517766909 <390 chars> ~
 find 35226480015709 <310 chars> none
 findExt 3376686114 Int16.{}
 lt false true true false false true
+mvars 48010169101 <390 chars> =
 case 94
 data 8836400072335 <270 chars>
 body 3 61599340875948 ((((LT.lt.{0} Nat.{}) instLTNat.{}) ((Fin.val.{} ((Array.size.{u_1} #2) #1)) #0)) ((Array.size.{u_1} #2) #1)) range 3
@@ -1898,6 +1992,7 @@ replace 9937833671968 <270 chars> ~
 find 26394337951155 (Array.{u_1} #0) none
 findExt 8796717584758 Array.{u_1}
 lt true false false true false true
+mvars 8836400072335 <270 chars> =
 case 95
 data 8860742669936 <682 chars>
 body 3 61624875167348 <444 chars> range 3
@@ -1918,6 +2013,7 @@ replace 9962817547773 <682 chars> ~
 find 43988422185336 (List.{u_1} #1) none
 findExt 8796100645961 List.{u_1}
 lt true false true false false true
+mvars 8860742669936 <682 chars> =
 case 96
 data 62999761717 <372 chars>
 body 4 70412888280779 (((Eq.{(+ 0)} Nat.{}) ((Nat.gcd.{} ((((((HAdd.hAdd.{0,0,0} Nat.{}) Nat.{}) Nat.{}) ((instHAdd.{0} Nat.{}) instAddNat.{})) #2) #1)) #3)) ((Nat.gcd.{} #1) #3)) range 4
@@ -1938,6 +2034,7 @@ replace 61020670341 <372 chars> ~
 find 52797736517974 ((((Dvd.dvd.{0} Nat.{}) Nat.instDvd.{}) #2) #1) none
 findExt 421340980 Nat.{}
 lt false true false true false true
+mvars 62999761717 <372 chars> =
 case 97
 data 33065574508 <284 chars>
 body 0 33065574508 <284 chars> range 0
@@ -1958,6 +2055,7 @@ replace 33440522824 <284 chars> ~
 find 33065574508 <284 chars> none
 findExt 2480181988 Eq.{(+ 0)}
 lt true false true false false false
+mvars 33065574508 <284 chars> =
 case 98
 data 66828626628 <745 chars>
 body 2 35240242794392 <557 chars> range 2
@@ -1978,6 +2076,7 @@ replace 1168229264085 <745 chars> ~
 find 18647817040 (BitVec.{} (((OfNat.ofNat.{0} Nat.{}) 8) (instOfNatNat.{} 8))) none
 findExt 1774037217 BitVec.{}
 lt false true true false false true
+mvars 66828626628 <745 chars> =
 case 99
 data 37333353142 <236 chars>
 body 2 35214088583554 (((Eq.{(+ 0)} (S 0)) ((((LT.lt.{0} UInt16.{}) instLTUInt16.{}) #1) #0)) ((((LT.lt.{0} Nat.{}) instLTNat.{}) (UInt16.toNat.{} #1)) (UInt16.toNat.{} #0))) range 2
@@ -1998,6 +2097,7 @@ replace 1137095368198 <236 chars> ~
 find 35214088583554 (((Eq.{(+ 0)} (S 0)) ((((LT.lt.{0} UInt16.{}) instLTUInt16.{}) #1) #0)) ((((LT.lt.{0} Nat.{}) instLTNat.{}) (UInt16.toNat.{} #1)) (UInt16.toNat.{} #0))) none
 findExt 980969039 UInt16.{}
 lt false true true false false true
+mvars 37333353142 <236 chars> =
 case 100
 data 8825305205603 <316 chars>
 body 1 26413940706199 <272 chars> range 1
@@ -2018,6 +2118,7 @@ replace 9921755355995 <316 chars> ~
 find 26413940706199 <272 chars> none
 findExt 8800117855274 Std.Iterators.Finite.{u_1,u_1}
 lt true false false true false true
+mvars 8825305205603 <316 chars> =
 case 101
 data 79617033542 <944 chars>
 body 4 70430943523398 <781 chars> range 4
@@ -2038,6 +2139,7 @@ replace 1180187304445 <944 chars> ~
 find 52782689053301 (BitVec.{} #2) none
 findExt 421340980 Nat.{}
 lt true false true false false true
+mvars 79617033542 <944 chars> =
 case 102
 data 37505582055 <416 chars>
 body 3 52801907340213 (((Eq.{(+ 0)} (String.Pos.{} #2)) (((String.Pos.mk.{} #2) #1) #0)) (((String.Pos.mk.{} #2) #1) #0)) range 3
@@ -2058,6 +2160,7 @@ replace 1137991540635 <416 chars> ~
 find 35197074231293 ((String.Pos.Raw.IsValid.{} #1) #0) none
 findExt 3265150928 String.{}
 lt false true false true false true
+mvars 37505582055 <416 chars> =
 case 103
 data 8805421065855 (pi α:Lean.BinderInfo.default (S u) (pi tactic:Lean.BinderInfo.default Lean.Syntax.{} (S u)))
 body 2 8799627604140 (S u) range 0
@@ -2078,6 +2181,7 @@ replace 8805421065855 (pi α:Lean.BinderInfo.default (S u) (pi tactic:Lean.Binde
 find none none
 findExt 3481363729 Lean.Syntax.{}
 lt false true false true false true
+mvars 8805421065855 (pi α:Lean.BinderInfo.default (S u) (pi tactic:Lean.BinderInfo.default Lean.Syntax.{} (S u))) =
 case 104
 data 8807320259005 (fun α:Lean.BinderInfo.default (S u) (fun tactic:Lean.BinderInfo.default Lean.Syntax.{} #1))
 body 2 35186539576422 #1 range 2
@@ -2098,6 +2202,7 @@ replace 8807320259005 (fun α:Lean.BinderInfo.default (S u) (fun tactic:Lean.Bin
 find none none
 findExt none
 lt true false true false false true
+mvars 8807320259005 (fun α:Lean.BinderInfo.default (S u) (fun tactic:Lean.BinderInfo.default Lean.Syntax.{} #1)) =
 case 105
 data 57433315893 <411 chars>
 body 3 52819894717368 <294 chars> range 3
@@ -2118,6 +2223,7 @@ replace 1157736576877 <411 chars> ~
 find 52819894717368 <294 chars> none
 findExt 421340980 Nat.{}
 lt false true false true false true
+mvars 57433315893 <411 chars> =
 case 106
 data 69415019165 <820 chars>
 body 2 35246884601137 <742 chars> range 2
@@ -2138,6 +2244,7 @@ replace 1171831948177 <820 chars> ~
 find 35246884601137 <742 chars> none
 findExt 630578061 Int.{}
 lt true false true false false true
+mvars 69415019165 <820 chars> =
 case 107
 data 32206526395 <249 chars>
 body 2 35209678081233 (((Eq.{(+ 0)} (S 0)) (((Eq.{(+ 0)} String.Pos.Raw.{}) #1) #0)) (((Eq.{(+ 0)} Nat.{}) (String.Pos.Raw.byteIdx.{} #1)) (String.Pos.Raw.byteIdx.{} #0))) range 2
@@ -2158,6 +2265,7 @@ replace 1131063698719 <249 chars> ~
 find 35209678081233 (((Eq.{(+ 0)} (S 0)) (((Eq.{(+ 0)} String.Pos.Raw.{}) #1) #0)) (((Eq.{(+ 0)} Nat.{}) (String.Pos.Raw.byteIdx.{} #1)) (String.Pos.Raw.byteIdx.{} #0))) none
 findExt 774423420 String.Pos.Raw.{}
 lt false true false true false true
+mvars 32206526395 <249 chars> =
 case 108
 data 35149480633 <258 chars>
 body 4 70389010208647 (((Eq.{(+ 0)} Nat.{}) ((Fin.val.{} #3) #2)) ((Fin.val.{} #3) #1)) range 4
@@ -2178,6 +2286,7 @@ replace 1134758969067 <258 chars> ~
 find 17596752657446 (Fin.{} #0) none
 findExt 421340980 Nat.{}
 lt true false true false false true
+mvars 35149480633 <258 chars> =
 case 109
 data 27531324650 <260 chars>
 body 1 17617624853696 <212 chars> range 1
@@ -2198,6 +2307,7 @@ replace 1129183288120 <260 chars> ~
 find 17617624853696 <212 chars> none
 findExt 993023534 String.Slice.{}
 lt false true false true false true
+mvars 27531324650 <260 chars> =
 case 110
 data 69148196018 <868 chars>
 body 2 35247224944212 <790 chars> range 2
@@ -2218,6 +2328,7 @@ replace 1172500213822 <868 chars> ~
 find 35247224944212 <790 chars> none
 findExt 421340980 Nat.{}
 lt false true true false false true
+mvars 69148196018 <868 chars> =
 case 111
 data 8826593241074 <359 chars>
 body 4 79178852713267 (Subsingleton.{(+ u_1)} ((StateM.{u_1} #3) #2)) range 4
@@ -2238,6 +2349,7 @@ replace 8826593241074 <359 chars> =
 find 43989027001777 (Subsingleton.{(+ u_1)} #1) none
 findExt 8799187027324 Subsingleton.{(+ u_1)}
 lt true false true false false true
+mvars 8826593241074 <359 chars> =
 case 112
 data 48225291436 <564 chars>
 body 2 35224243646585 <480 chars> range 2
@@ -2258,6 +2370,7 @@ replace 1146969514079 <564 chars> ~
 find 35224243646585 <480 chars> none
 findExt 1778362825 UInt32.{}
 lt false true true false false true
+mvars 48225291436 <564 chars> =
 case 113
 data 50505508128 <505 chars>
 body 4 70401159906302 <228 chars> range 4
@@ -2278,6 +2391,7 @@ replace 1150289729171 <505 chars> ~
 find 35203665632246 ((((LE.le.{0} String.Pos.Raw.{}) String.instLERaw.{}) #0) (String.Slice.rawEndPos.{} #1)) none
 findExt 993023534 String.Slice.{}
 lt false true false true false true
+mvars 50505508128 <505 chars> =
 case 114
 data 39186155761 <229 chars>
 body 2 35215215050639 (((Eq.{(+ 0)} (S 0)) (((Eq.{(+ 0)} Nat.{}) #1) #0)) ((And.{} ((((LE.le.{0} Nat.{}) instLENat.{}) #1) #0)) ((((LE.le.{0} Nat.{}) instLENat.{}) #0) #1))) range 2
@@ -2298,6 +2412,7 @@ replace 1141965348779 <229 chars> ~
 find 35215215050639 (((Eq.{(+ 0)} (S 0)) (((Eq.{(+ 0)} Nat.{}) #1) #0)) ((And.{} ((((LE.le.{0} Nat.{}) instLENat.{}) #1) #0)) ((((LE.le.{0} Nat.{}) instLENat.{}) #0) #1))) none
 findExt 421340980 Nat.{}
 lt false true false true false true
+mvars 39186155761 <229 chars> =
 case 115
 data 22336538795 <204 chars>
 body 0 22336538795 <204 chars> range 0
@@ -2318,6 +2433,7 @@ replace 23409038459 <204 chars> ~
 find 22336538795 <204 chars> none
 findExt 2480181988 Eq.{(+ 0)}
 lt true false true false false false
+mvars 22336538795 <204 chars> =
 case 116
 data 8822163806578 (pi α:Lean.BinderInfo.implicit (S (+ u_1)) (pi capacity:Lean.BinderInfo.default Nat.{} ((Vector.{u_1} #1) (((OfNat.ofNat.{0} Nat.{}) 0) (instOfNatNat.{} 0)))))
 body 2 43998367167937 ((Vector.{u_1} #1) (((OfNat.ofNat.{0} Nat.{}) 0) (instOfNatNat.{} 0))) range 2
@@ -2338,6 +2454,7 @@ replace 8824552390012 (pi α:Lean.BinderInfo.implicit (S (+ u_1)) (pi capacity:L
 find 43998367167937 ((Vector.{u_1} #1) (((OfNat.ofNat.{0} Nat.{}) 0) (instOfNatNat.{} 0))) none
 findExt 421340980 Nat.{}
 lt false true false true false true
+mvars 8822163806578 (pi α:Lean.BinderInfo.implicit (S (+ u_1)) (pi capacity:Lean.BinderInfo.default Nat.{} ((Vector.{u_1} #1) (((OfNat.ofNat.{0} Nat.{}) 0) (instOfNatNat.{} 0))))) =
 case 117
 data 8834370052267 <258 chars>
 body 2 44007740948470 <167 chars> range 2
@@ -2358,6 +2475,7 @@ replace 9932158249424 <258 chars> ~
 find 44007740948470 <167 chars> none
 findExt none
 lt true false true false false true
+mvars 8834370052267 <258 chars> =
 case 118
 data 9884834041 (pi n:Lean.BinderInfo.default Nat.{} (List.{0} Char.{}))
 body 1 4356688671 (List.{0} Char.{}) range 0
@@ -2378,6 +2496,7 @@ replace 10000987413 (pi n:Lean.BinderInfo.default Int.{} (List.{0} Char.{})) ~
 find 4356688671 (List.{0} Char.{}) none
 findExt 421340980 Nat.{}
 lt false true false true false true
+mvars 9884834041 (pi n:Lean.BinderInfo.default Nat.{} (List.{0} Char.{})) =
 case 119
 data 13424251713 (fun n:Lean.BinderInfo.default Nat.{} ((Nat.toSubDigitsAux.{} #0) (List.nil.{0} Char.{})))
 body 1 17603355315766 ((Nat.toSubDigitsAux.{} #0) (List.nil.{0} Char.{})) range 1
@@ -2398,6 +2517,7 @@ replace 1113615834018 (fun n:Lean.BinderInfo.default Int.{} ((Nat.toSubDigitsAux
 find 17603355315766 ((Nat.toSubDigitsAux.{} #0) (List.nil.{0} Char.{})) none
 findExt none
 lt true false true false false true
+mvars 13424251713 (fun n:Lean.BinderInfo.default Nat.{} ((Nat.toSubDigitsAux.{} #0) (List.nil.{0} Char.{}))) =
 case 120
 data 8851796090247 <578 chars>
 body 4 79199648400099 <175 chars> range 4
@@ -2418,6 +2538,7 @@ replace 9951171279742 <578 chars> ~
 find 26393860803202 (Std.PRange.UpwardEnumerable.{u} #0) none
 findExt 8798665894571 Std.PRange.UpwardEnumerable.{u}
 lt true false false true false true
+mvars 8851796090247 <578 chars> =
 case 121
 data 8863511291008 <715 chars>
 body 4 79215027131104 <386 chars> range 4
@@ -2438,6 +2559,7 @@ replace 9962349383444 <715 chars> ~
 find 61580665049853 (List.{u_1} #2) none
 findExt 8796100645961 List.{u_1}
 lt true false false true false true
+mvars 8863511291008 <715 chars> =
 case 122
 data 49682531992 <408 chars>
 body 3 52811518742646 <264 chars> range 3
@@ -2458,6 +2580,7 @@ replace 1150605557081 <408 chars> ~
 find 17598206426649 (String.Pos.{} #0) none
 findExt 3265150928 String.{}
 lt false true false true false true
+mvars 49682531992 <408 chars> =
 case 123
 data 8853486445628 <432 chars>
 body 3 61618412780037 <305 chars> range 3
@@ -2478,6 +2601,7 @@ replace 9953473437645 <432 chars> ~
 find 26395253782264 (List.{u_1} #0) none
 findExt 8796100645961 List.{u_1}
 lt true false false true false true
+mvars 8853486445628 <432 chars> =
 case 124
 data 30582995854 <163 chars>
 body 1 17619798756203 ((((LE.le.{0} String.Pos.Raw.{}) ((inferInstance.{(+ 0)} (LE.{0} String.Pos.Raw.{})) String.instLERaw.{})) #0) #0) range 1
@@ -2498,6 +2622,7 @@ replace 1130887667132 <163 chars> ~
 find 17619798756203 ((((LE.le.{0} String.Pos.Raw.{}) ((inferInstance.{(+ 0)} (LE.{0} String.Pos.Raw.{})) String.instLERaw.{})) #0) #0) none
 findExt 774423420 String.Pos.Raw.{}
 lt false true true false false true
+mvars 30582995854 <163 chars> =
 case 125
 data 8860168972846 <1022 chars>
 body 4 79208511786147 <663 chars> range 4
@@ -2518,6 +2643,7 @@ replace 9958023624413 <1022 chars> ~
 find 26393144057938 (Std.Rii.{u} #0) none
 findExt 8796216657883 Std.Rii.{u}
 lt true false false true false false
+mvars 8860168972846 <1022 chars> =
 case 126
 data 50609428083 <427 chars>
 body 4 70402761201598 (((Eq.{(+ 0)} Bool.{}) (((Lean.Omega.Constraint.sat'.{} ((Lean.Omega.tidyConstraint.{} #3) #2)) ((Lean.Omega.tidyCoeffs.{} #3) #2)) #1)) Bool.true.{}) range 4
@@ -2538,6 +2664,7 @@ replace 1148188378635 <427 chars> ~
 find 52801517460661 (((Eq.{(+ 0)} Bool.{}) (((Lean.Omega.Constraint.sat'.{} #2) #1) #0)) Bool.true.{}) none
 findExt 1536097882 Lean.Omega.Constraint.{}
 lt true false false true false true
+mvars 50609428083 <427 chars> =
 case 127
 data 8820464896312 <352 chars>
 body 4 70374906350918 (#3 #2) range 4
@@ -2558,6 +2685,7 @@ replace 8820464896312 <352 chars> =
 find none none
 findExt 4060751508 Float.Model.UnpackedFloat.Sign.{}
 lt false true false true false true
+mvars 8820464896312 <352 chars> =
 case 128
 data 8834401597534 <407 chars>
 body 4 79184267281896 ((((Float.Model.UnpackedFloat.Sign.rec.{u} #3) #1) #0) #2) range 4
@@ -2578,6 +2706,7 @@ replace 9932184664987 <407 chars> ~
 find 79184267281896 ((((Float.Model.UnpackedFloat.Sign.rec.{u} #3) #1) #0) #2) none
 findExt none
 lt true false true false false true
+mvars 8834401597534 <407 chars> =
 case 129
 data 8850852577365 <503 chars>
 body 4 79203094389538 <324 chars> range 4
@@ -2598,6 +2727,7 @@ replace 9948391980424 <503 chars> ~
 find 96781166162745 (((Eq.{(max (+ u) (+ v))} ((Except.{u,v} #4) #3)) (((Except.ok.{u,v} #4) #3) #1)) (((Except.ok.{u,v} #4) #3) #0)) none
 findExt 8796965077758 Eq.{(max (+ u) (+ v))}
 lt false true false true false true
+mvars 8850852577365 <503 chars> =
 case 130
 data 8881107153606 <854 chars>
 body 4 79230524269154 <671 chars> range 4
@@ -2618,6 +2748,7 @@ replace 9979717864278 <854 chars> ~
 find 96781166162745 (((Eq.{(max (+ u) (+ v))} ((Except.{u,v} #4) #3)) (((Except.ok.{u,v} #4) #3) #1)) (((Except.ok.{u,v} #4) #3) #0)) none
 findExt none
 lt true false true false false true
+mvars 8881107153606 <854 chars> =
 case 131
 data 58408704345 <724 chars>
 body 2 35234069403665 <640 chars> range 2
@@ -2638,6 +2769,7 @@ replace 1157653563923 <724 chars> ~
 find 35234069403665 <640 chars> none
 findExt 980969039 UInt16.{}
 lt false true true false false true
+mvars 58408704345 <724 chars> =
 case 132
 data 51267354103 <524 chars>
 body 4 70402741374866 <201 chars> range 4
@@ -2658,6 +2790,7 @@ replace 1147462651701 <524 chars> ~
 find 35196797656053 (BitVec.{} (Float.Model.Format.exponentBits.{} #1)) none
 findExt 1489240906 Float.Model.Format.{}
 lt true false false true false true
+mvars 51267354103 <524 chars> =
 case 133
 data 35078175698 <285 chars>
 body 1 17624682828433 <243 chars> range 1
@@ -2678,6 +2811,7 @@ replace 1135695754222 <285 chars> ~
 find 17624682828433 <243 chars> none
 findExt 980969039 UInt16.{}
 lt false true true false false true
+mvars 35078175698 <285 chars> =
 case 134
 data 41594974170 <203 chars>
 body 2 35218546617900 (((Eq.{(+ 0)} Nat.{}) ((Int.lcm.{} (((Nat.cast.{0} Int.{}) instNatCastInt.{}) ((Int.lcm.{} #0) #1))) #1)) ((Int.lcm.{} #0) #1)) range 2
@@ -2698,6 +2832,7 @@ replace 1138492718192 <203 chars> ~
 find 35218546617900 (((Eq.{(+ 0)} Nat.{}) ((Int.lcm.{} (((Nat.cast.{0} Int.{}) instNatCastInt.{}) ((Int.lcm.{} #0) #1))) #1)) ((Int.lcm.{} #0) #1)) none
 findExt 630578061 Int.{}
 lt false true false true false true
+mvars 41594974170 <203 chars> =
 case 135
 data 8829075245718 <476 chars>
 body 4 79178222977939 (pi h₂:Lean.BinderInfo.default ((WellFounded.{u} #3) #2) ((WellFounded.{u} #4) #2)) range 4
@@ -2718,6 +2853,7 @@ replace 9928392493739 <476 chars> ~
 find 61589566215288 (((Subrelation.{u} #2) #0) #1) none
 findExt 8797741878116 Subrelation.{u}
 lt true false false true false false
+mvars 8829075245718 <476 chars> =
 case 136
 data 8817969848810 <265 chars>
 body 4 61580282481489 (Option.{v} #2) range 3
@@ -2738,6 +2874,7 @@ replace 8817969848810 <265 chars> =
 find 43985085073868 (Option.{v} #1) none
 findExt 8797008735821 Option.{v}
 lt false true false true false true
+mvars 8817969848810 <265 chars> =
 case 137
 data 8862690569939 <963 chars>
 body 4 79214991745485 <678 chars> range 4
@@ -2758,6 +2895,7 @@ replace 9963683396960 <963 chars> ~
 find 43985085073868 (Option.{v} #1) none
 findExt none
 lt true false true false false false
+mvars 8862690569939 <963 chars> =
 case 138
 data 58968992860 <1217 chars>
 body 4 70411536676308 <812 chars> range 4
@@ -2778,6 +2916,7 @@ replace 1155925632984 <1217 chars> ~
 find 17599643500867 (String.Slice.Pos.{} #0) none
 findExt 993023534 String.Slice.{}
 lt false true false true false false
+mvars 58968992860 <1217 chars> =
 case 139
 data 41734888147 <386 chars>
 body 3 52803576725789 <209 chars> range 3
@@ -2798,6 +2937,7 @@ replace 1141172610200 <386 chars> ~
 find 52803576725789 <209 chars> none
 findExt 658418538 Lean.Grind.CommRing.Mon.{}
 lt false true false true false true
+mvars 41734888147 <386 chars> =
 case 140
 data 5982230155 (DecidableEq.{(+ 0)} Lean.Omega.Constraint.{})
 body 0 5982230155 (DecidableEq.{(+ 0)} Lean.Omega.Constraint.{}) range 0
@@ -2818,6 +2958,7 @@ replace 5982230155 (DecidableEq.{(+ 0)} Lean.Omega.Constraint.{}) =
 find 5982230155 (DecidableEq.{(+ 0)} Lean.Omega.Constraint.{}) none
 findExt 3132864871 DecidableEq.{(+ 0)}
 lt false true false true false false
+mvars 5982230155 (DecidableEq.{(+ 0)} Lean.Omega.Constraint.{}) =
 case 141
 data 561530584 Lean.Omega.instDecidableEqConstraint.decEq.{}
 body 0 561530584 Lean.Omega.instDecidableEqConstraint.decEq.{} range 0
@@ -2838,6 +2979,7 @@ replace 561530584 Lean.Omega.instDecidableEqConstraint.decEq.{} =
 find none none
 findExt 561530584 Lean.Omega.instDecidableEqConstraint.decEq.{}
 lt true false true false false false
+mvars 561530584 Lean.Omega.instDecidableEqConstraint.decEq.{} =
 case 142
 data 75221177053 <1092 chars>
 body 4 70426112594504 <934 chars> range 4
@@ -2858,6 +3000,7 @@ replace 1176465473019 <1092 chars> ~
 find 17596752657446 (Fin.{} #0) none
 findExt 421340980 Nat.{}
 lt true false false true false true
+mvars 75221177053 <1092 chars> =
 case 143
 data 10134692191 (pi h:Lean.BinderInfo.default (md 1 IO.FS.Handle.{}) (IO.{} String.{}))
 body 1 7368118039 (IO.{} String.{}) range 0
@@ -2878,6 +3021,7 @@ replace 10134692191 (pi h:Lean.BinderInfo.default (md 1 IO.FS.Handle.{}) (IO.{} 
 find 7368118039 (IO.{} String.{}) none
 findExt 2133470094 IO.FS.Handle.{}
 lt false true false true false true
+mvars 10134692191 (pi h:Lean.BinderInfo.default (md 1 IO.FS.Handle.{}) (IO.{} String.{})) =
 case 144
 data 8830995245892 <350 chars>
 body 4 52782975439071 (#2 #1) range 3
@@ -2898,6 +3042,7 @@ replace 9931825312857 <350 chars> ~
 find 26395036262300 (NatCast.{u} #0) none
 findExt 8796729248637 NatCast.{u}
 lt false true false true false true
+mvars 8830995245892 <350 chars> =
 case 145
 data 8833696078969 <386 chars>
 body 4 79184080356703 ((((NatCast.rec.{u_1,u} #3) #2) #0) #1) range 4
@@ -2918,6 +3063,7 @@ replace 9932567159024 <386 chars> ~
 find 26395036262300 (NatCast.{u} #0) none
 findExt none
 lt true false true false false true
+mvars 8833696078969 <386 chars> =
 case 146
 data 37641853659 <234 chars>
 body 2 35214029740359 (((Eq.{(+ 0)} (S 0)) ((((LE.le.{0} Int64.{}) instLEInt64.{}) #1) #0)) ((((LE.le.{0} Int.{}) Int.instLEInt.{}) (Int64.toInt.{} #1)) (Int64.toInt.{} #0))) range 2
@@ -2938,6 +3084,7 @@ replace 1134116924386 <234 chars> ~
 find 35214029740359 (((Eq.{(+ 0)} (S 0)) ((((LE.le.{0} Int64.{}) instLEInt64.{}) #1) #0)) ((((LE.le.{0} Int.{}) Int.instLEInt.{}) (Int64.toInt.{} #1)) (Int64.toInt.{} #0))) none
 findExt 3026926315 Int64.{}
 lt true false false true false true
+mvars 37641853659 <234 chars> =
 case 147
 data 52682090389 <501 chars>
 body 2 35227445727868 <425 chars> range 2
@@ -2958,6 +3105,7 @@ replace 1153359166703 <501 chars> ~
 find 35227445727868 <425 chars> none
 findExt 1901972866 Rat.{}
 lt false true true false false true
+mvars 52682090389 <501 chars> =
 case 148
 data 8828413552889 <190 chars>
 body 2 44002177458535 ((((HasSubset.Subset.{u_1} (List.{u_1} #1)) (List.instHasSubset.{u_1} #1)) (List.nil.{u_1} #1)) #0) range 2
@@ -2978,6 +3126,7 @@ replace 9926412580161 <190 chars> ~
 find 26395253782264 (List.{u_1} #0) none
 findExt 8796100645961 List.{u_1}
 lt true false false true false true
+mvars 8828413552889 <190 chars> =
 case 149
 data 30810381813 <374 chars>
 body 3 52792554350877 (((Int.noConfusionType.{0} False.{}) (Int.negSucc.{} #2)) (Int.ofNat.{} #1)) range 3
@@ -2998,6 +3147,7 @@ replace 1133162179125 <374 chars> ~
 find 35204149377405 (((Eq.{(+ 0)} (md 1 Int.{})) (Int.negSucc.{} #1)) (Int.ofNat.{} #0)) none
 findExt 421340980 Nat.{}
 lt true false false true false true
+mvars 30810381813 <374 chars> =
 case 150
 data 39365940771 <245 chars>
 body 1 17627669582369 (((Eq.{(+ 0)} UInt16.{}) (UInt16.ofNatClamp.{} ((BitVec.toNat.{} (((OfNat.ofNat.{0} Nat.{}) 16) (instOfNatNat.{} 16))) #0))) (UInt16.ofBitVec.{} #0)) range 1
@@ -3018,6 +3168,7 @@ replace 1138683601200 <245 chars> ~
 find 20591838135 (BitVec.{} (((OfNat.ofNat.{0} Nat.{}) 16) (instOfNatNat.{} 16))) none
 findExt 1774037217 BitVec.{}
 lt false true true false false true
+mvars 39365940771 <245 chars> =
 case 151
 data 84832674128 <1279 chars>
 body 4 70434353822575 <1081 chars> range 4
@@ -3038,6 +3189,7 @@ replace 1184694261360 <1279 chars> ~
 find 17600450370416 (BitVec.{} #0) none
 findExt 421340980 Nat.{}
 lt false true true false false true
+mvars 84832674128 <1279 chars> =
 case 152
 data 8847014164615 <535 chars>
 body 4 79195415600275 <355 chars> range 4
@@ -3058,6 +3210,7 @@ replace 9947048570333 <535 chars> ~
 find 26394337951155 (Array.{u_1} #0) none
 findExt 8796717584758 Array.{u_1}
 lt true false false true false false
+mvars 8847014164615 <535 chars> =
 case 153
 data 52264054116 <320 chars>
 body 2 35231244135727 <238 chars> range 2
@@ -3078,6 +3231,7 @@ replace 1155234624643 <320 chars> ~
 find 35231244135727 <238 chars> none
 findExt 3924180840 USize.{}
 lt false true false true false true
+mvars 52264054116 <320 chars> =
 case 154
 data 30273889320 <407 chars>
 body 3 52795495486020 (Inhabited.{(+ 0)} (((String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher.{} #2) #1) #0)) range 3
@@ -3098,6 +3252,7 @@ replace 1131470618935 <407 chars> ~
 find 52795495486020 (Inhabited.{(+ 0)} (((String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher.{} #2) #1) #0)) none
 findExt 993023534 String.Slice.{}
 lt false true false true false true
+mvars 30273889320 <407 chars> =
 case 155
 data 37898245998 <516 chars>
 body 3 52801302631243 <205 chars> range 3
@@ -3118,6 +3273,7 @@ replace 1136990913106 <516 chars> ~
 find 52801302631243 <205 chars> none
 findExt none
 lt true false true false false true
+mvars 37898245998 <516 chars> =
 case 156
 data 8863651843114 <813 chars>
 body 4 70419282901918 <601 chars> range 4
@@ -3138,6 +3294,7 @@ replace 9961697465341 <813 chars> ~
 find 35191160224707 (String.Slice.Pos.{} #1) none
 findExt 993023534 String.Slice.{}
 lt false true false true false false
+mvars 8863651843114 <813 chars> =
 case 157
 data 8876911278550 <1248 chars>
 body 4 79229228539723 <1032 chars> range 4
@@ -3158,6 +3315,7 @@ replace 9973667048569 <1248 chars> ~
 find 35191160224707 (String.Slice.Pos.{} #1) none
 findExt none
 lt true false true false false false
+mvars 8876911278550 <1248 chars> =
 case 158
 data 29363944020 (pi o:Lean.BinderInfo.default Ordering.{} (Not.{} (((Eq.{(+ 0)} Ordering.{}) ((Ordering.then.{} #0) Ordering.lt.{})) Ordering.eq.{})))
 body 1 17617188511175 (Not.{} (((Eq.{(+ 0)} Ordering.{}) ((Ordering.then.{} #0) Ordering.lt.{})) Ordering.eq.{})) range 1
@@ -3178,6 +3336,7 @@ replace 1125314638170 (pi o:Lean.BinderInfo.default Ordering.{} (Not.{} (((Eq.{(
 find 17617188511175 (Not.{} (((Eq.{(+ 0)} Ordering.{}) ((Ordering.then.{} #0) Ordering.lt.{})) Ordering.eq.{})) none
 findExt 3912483242 Ordering.{}
 lt false true false true false true
+mvars 29363944020 (pi o:Lean.BinderInfo.default Ordering.{} (Not.{} (((Eq.{(+ 0)} Ordering.{}) ((Ordering.then.{} #0) Ordering.lt.{})) Ordering.eq.{}))) =
 case 159
 data 8848389950891 <504 chars>
 body 4 79200743369543 <327 chars> range 4
@@ -3198,6 +3357,7 @@ replace 9947706017783 <504 chars> ~
 find 43988422185336 (List.{u_1} #1) none
 findExt 8796100645961 List.{u_1}
 lt true false true false false true
+mvars 8848389950891 <504 chars> =
 case 160
 data 8868192316474 <695 chars>
 body 4 79217888659651 <462 chars> range 4
@@ -3218,6 +3378,7 @@ replace 9965293409429 <695 chars> ~
 find 26394456120742 (BEq.{u_1} #0) none
 findExt 8796725592287 BEq.{u_1}
 lt false true false true false false
+mvars 8868192316474 <695 chars> =
 case 161
 data 8814788912671 <194 chars>
 body 3 61578313229936 (List.{u} #2) range 3
@@ -3238,6 +3399,7 @@ replace 9914588216823 <194 chars> ~
 find 43987156733941 (List.{u} #1) none
 findExt 183048209 Bool.{}
 lt false true false true false true
+mvars 8814788912671 <194 chars> =
 case 162
 data 8827055764336 <241 chars>
 body 3 61593812062333 ((((List.filterTR.loop.{u} #2) #1) #0) (List.nil.{u} #2)) range 3
@@ -3258,6 +3420,7 @@ replace 9925983146042 <241 chars> ~
 find 43987156733941 (List.{u} #1) none
 findExt none
 lt true false true false false true
+mvars 8827055764336 <241 chars> =
 case 163
 data 8850753198339 <474 chars>
 body 4 79201392466887 <258 chars> range 4
@@ -3278,6 +3441,7 @@ replace 9949622844492 <474 chars> ~
 find 96788733084540 <223 chars> none
 findExt 8798073762792 Eq.{(max (+ u') (+ w))}
 lt true false false true false true
+mvars 8850753198339 <474 chars> =
 case 164
 data 23646383554 <179 chars>
 body 4 35190022471920 (BitVec.{} #1) range 2
@@ -3298,6 +3462,7 @@ replace 23990473367 <179 chars> ~
 find 52782689053301 (BitVec.{} #2) none
 findExt 421340980 Nat.{}
 lt false true false true false true
+mvars 23646383554 <179 chars> =
 case 165
 data 45649261619 <339 chars>
 body 4 70397267547574 <170 chars> range 4
@@ -3318,6 +3483,7 @@ replace 1144075617322 <339 chars> ~
 find 52782689053301 (BitVec.{} #2) none
 findExt none
 lt true false true false false true
+mvars 45649261619 <339 chars> =
 case 166
 data 47463867273 <943 chars>
 body 1 17638360225212 <891 chars> range 1
@@ -3338,6 +3504,7 @@ replace 1149563967744 <943 chars> ~
 find 17638360225212 <891 chars> none
 findExt 124134407 Lean.Grind.AC.Seq.{}
 lt false true true false false true
+mvars 47463867273 <943 chars> =
 case 167
 data 8866235058377 <716 chars>
 body 4 79219414354209 <399 chars> range 4
@@ -3358,6 +3525,7 @@ replace 9965422561153 <716 chars> ~
 find 26394456120742 (BEq.{u_1} #0) none
 findExt 8796725592287 BEq.{u_1}
 lt false true true false false false
+mvars 8866235058377 <716 chars> =
 case 168
 data 8874905783639 <1073 chars>
 body 4 79225207096941 <739 chars> range 4
@@ -3378,6 +3546,7 @@ replace 9975169355952 <1073 chars> ~
 find 26395397353334 (Std.Ric.{u} #0) none
 findExt 8800213453135 Std.Ric.{u}
 lt true false false true false false
+mvars 8874905783639 <1073 chars> =
 case 169
 data 35281085789 <234 chars>
 body 2 35212006250756 (((Eq.{(+ 0)} (S 0)) ((((LE.le.{0} Int16.{}) instLEInt16.{}) #1) #0)) ((((LE.le.{0} Int.{}) Int.instLEInt.{}) (Int16.toInt.{} #1)) (Int16.toInt.{} #0))) range 2
@@ -3398,6 +3567,7 @@ replace 1134275582703 <234 chars> ~
 find 35212006250756 (((Eq.{(+ 0)} (S 0)) ((((LE.le.{0} Int16.{}) instLEInt16.{}) #1) #0)) ((((LE.le.{0} Int.{}) Int.instLEInt.{}) (Int16.toInt.{} #1)) (Int16.toInt.{} #0))) none
 findExt 3376686114 Int16.{}
 lt true false true false false true
+mvars 35281085789 <234 chars> =
 case 170
 data 45648275235 <390 chars>
 body 3 52807633327052 <228 chars> range 3
@@ -3418,6 +3588,7 @@ replace 1142766100950 <390 chars> ~
 find 17599643500867 (String.Slice.Pos.{} #0) none
 findExt 993023534 String.Slice.{}
 lt false true false true false true
+mvars 45648275235 <390 chars> =
 case 171
 data 1560175301 Lean.ParserDescr.{}
 body 0 1560175301 Lean.ParserDescr.{} range 0
@@ -3438,6 +3609,7 @@ replace 1560175301 Lean.ParserDescr.{} =
 find none none
 findExt 1560175301 Lean.ParserDescr.{}
 lt true false true false false false
+mvars 1560175301 Lean.ParserDescr.{} =
 case 172
 data 31236858386 <381 chars>
 body 0 31236858386 <381 chars> range 0
@@ -3458,6 +3630,7 @@ replace 34008708138 <381 chars> ~
 find 31236858386 <381 chars> none
 findExt 1468922749 Lean.ParserDescr.node.{}
 lt false true false true false false
+mvars 31236858386 <381 chars> =
 case 173
 data 3931117990 (S (+ 0))
 body 0 3931117990 (S (+ 0)) range 0
@@ -3478,6 +3651,7 @@ replace 3931117990 (S (+ 0)) =
 find none none
 findExt none
 lt true false true false false false
+mvars 3931117990 (S (+ 0)) =
 case 174
 data 421340980 Nat.{}
 body 0 421340980 Nat.{} range 0
@@ -3498,6 +3672,7 @@ replace 630578061 Int.{} ~
 find none none
 findExt 421340980 Nat.{}
 lt true false true false false false
+mvars 421340980 Nat.{} =
 case 175
 data 7524223945 (pi a._@._internal._hyg.0:Lean.BinderInfo.default Lean.Grind.CommRing.Poly.{} Bool.{})
 body 1 183048209 Bool.{} range 0
@@ -3518,6 +3693,7 @@ replace 7524223945 (pi a._@._internal._hyg.0:Lean.BinderInfo.default Lean.Grind.
 find none none
 findExt 3549829479 Lean.Grind.CommRing.Poly.{}
 lt false true false true false true
+mvars 7524223945 (pi a._@._internal._hyg.0:Lean.BinderInfo.default Lean.Grind.CommRing.Poly.{} Bool.{}) =
 case 176
 data 61859132084 <1362 chars>
 body 1 17649272353095 <1247 chars> range 1
@@ -3538,6 +3714,7 @@ replace 1163513930689 <1362 chars> ~
 find 17649272353095 <1247 chars> none
 findExt none
 lt true false true false false true
+mvars 61859132084 <1362 chars> =
 case 177
 data 8847668964110 <446 chars>
 body 4 61610955977848 <281 chars> range 3
@@ -3558,6 +3735,7 @@ replace 9950262733570 <446 chars> ~
 find 61589427201060 (((Std.Rco.Sliceable.{u,v,w} #2) #1) #0) none
 findExt 8798421624736 Std.Rco.Sliceable.{u,v,w}
 lt false true false true false false
+mvars 8847668964110 <446 chars> =
 case 178
 data 8891700940980 <1380 chars>
 body 4 79244440670204 <1211 chars> range 4
@@ -3578,6 +3756,7 @@ replace 9993474594841 <1380 chars> ~
 find 61589427201060 (((Std.Rco.Sliceable.{u,v,w} #2) #1) #0) none
 findExt none
 lt true false true false false false
+mvars 8891700940980 <1380 chars> =
 case 179
 data 8836849418350 <579 chars>
 body 4 8821423380552 <275 chars> range 0
@@ -3598,6 +3777,7 @@ replace 9936101125856 <579 chars> ~
 find 43989146182940 ((MonadLift.{u,v,w} #1) #0) none
 findExt 8799985258008 MonadLift.{u,v,w}
 lt false true false true false false
+mvars 8836849418350 <579 chars> =
 case 180
 data 8883810407448 <1512 chars>
 body 4 79237554152764 <1204 chars> range 4
@@ -3618,6 +3798,7 @@ replace 9982526635812 <1512 chars> ~
 find 43989146182940 ((MonadLift.{u,v,w} #1) #0) none
 findExt none
 lt true false true false false false
+mvars 8883810407448 <1512 chars> =
 case 181
 data 37270922393 <216 chars>
 body 2 35213662916556 (((Eq.{(+ 0)} (S 0)) ((((LE.le.{0} Nat.{}) instLENat.{}) (Nat.succ.{} #1)) (Nat.succ.{} #0))) ((((LE.le.{0} Nat.{}) instLENat.{}) #1) #0)) range 2
@@ -3638,6 +3819,7 @@ replace 1137006647435 <216 chars> ~
 find 35213662916556 (((Eq.{(+ 0)} (S 0)) ((((LE.le.{0} Nat.{}) instLENat.{}) (Nat.succ.{} #1)) (Nat.succ.{} #0))) ((((LE.le.{0} Nat.{}) instLENat.{}) #1) #0)) none
 findExt 421340980 Nat.{}
 lt true false false true false true
+mvars 37270922393 <216 chars> =
 case 182
 data 8682595805 (pi a:Lean.BinderInfo.default (md 1 String.{}) ByteArray.{})
 body 1 3560529567 ByteArray.{} range 0
@@ -3658,6 +3840,7 @@ replace 8682595805 (pi a:Lean.BinderInfo.default (md 1 String.{}) ByteArray.{}) 
 find none none
 findExt 3265150928 String.{}
 lt false true false true false true
+mvars 8682595805 (pi a:Lean.BinderInfo.default (md 1 String.{}) ByteArray.{}) =
 case 183
 data 10462343042 (fun a:Lean.BinderInfo.default String.{} (String.toByteArray.{} #0))
 body 1 17599376523225 (String.toByteArray.{} #0) range 1
@@ -3678,6 +3861,7 @@ replace 1109097100670 (fun a:Lean.BinderInfo.default String.{} (String.toByteArr
 find 17599376523225 (String.toByteArray.{} #0) none
 findExt none
 lt true false true false false true
+mvars 10462343042 (fun a:Lean.BinderInfo.default String.{} (String.toByteArray.{} #0)) =
 case 184
 data 33586160415 <196 chars>
 body 1 17618415492190 (((Eq.{(+ 0)} USize.{}) (ISize.toUSize.{} (((Neg.neg.{0} ISize.{}) ISize.instNeg.{}) #0))) (((Neg.neg.{0} USize.{}) instNegUSize.{}) (ISize.toUSize.{} #0))) range 1
@@ -3698,6 +3882,7 @@ replace 1132762853291 <196 chars> ~
 find 17618415492190 (((Eq.{(+ 0)} USize.{}) (ISize.toUSize.{} (((Neg.neg.{0} ISize.{}) ISize.instNeg.{}) #0))) (((Neg.neg.{0} USize.{}) instNegUSize.{}) (ISize.toUSize.{} #0))) none
 findExt 945738698 ISize.{}
 lt false true false true false true
+mvars 33586160415 <196 chars> =
 case 185
 data 14589254795 (((Std.PRange.LawfulUpwardEnumerableLT.{0} UInt16.{}) UInt16.instUpwardEnumerable.{}) instLTUInt16.{})
 body 0 14589254795 (((Std.PRange.LawfulUpwardEnumerableLT.{0} UInt16.{}) UInt16.instUpwardEnumerable.{}) instLTUInt16.{}) range 0
@@ -3718,6 +3903,7 @@ replace 14589254795 (((Std.PRange.LawfulUpwardEnumerableLT.{0} UInt16.{}) UInt16
 find 14589254795 (((Std.PRange.LawfulUpwardEnumerableLT.{0} UInt16.{}) UInt16.instUpwardEnumerable.{}) instLTUInt16.{}) none
 findExt 2892048100 Std.PRange.LawfulUpwardEnumerableLT.{0}
 lt true false true false false false
+mvars 14589254795 (((Std.PRange.LawfulUpwardEnumerableLT.{0} UInt16.{}) UInt16.instUpwardEnumerable.{}) instLTUInt16.{}) =
 case 186
 data 59476552608 <400 chars>
 body 3 52820448913204 <286 chars> range 3
@@ -3738,6 +3924,7 @@ replace 1158851378657 <400 chars> ~
 find 52820448913204 <286 chars> none
 findExt 630578061 Int.{}
 lt false true false true false true
+mvars 59476552608 <400 chars> =
 case 187
 data 8830465550576 <499 chars>
 body 4 79185140212000 (pi h_2:Lean.BinderInfo.default (pi _:Lean.BinderInfo.default Unit.{} (#3 (Option.none.{u_1} #4))) (#3 #2)) range 4
@@ -3758,6 +3945,7 @@ replace 9932382279051 <499 chars> ~
 find 26392869264789 (Option.{u_1} #0) none
 findExt 8800167804240 Option.{u_1}
 lt false true false true false false
+mvars 8830465550576 <499 chars> =
 case 188
 data 8798523951869 List.foldlM_filterMap.match_1.{u_1,u_2}
 body 0 8798523951869 List.foldlM_filterMap.match_1.{u_1,u_2} range 0
@@ -3778,6 +3966,7 @@ replace 8798523951869 List.foldlM_filterMap.match_1.{u_1,u_2} =
 find none none
 findExt 8798523951869 List.foldlM_filterMap.match_1.{u_1,u_2}
 lt false true false true false false
+mvars 8798523951869 List.foldlM_filterMap.match_1.{u_1,u_2} =
 case 189
 data 1560175301 Lean.ParserDescr.{}
 body 0 1560175301 Lean.ParserDescr.{} range 0
@@ -3798,6 +3987,7 @@ replace 1560175301 Lean.ParserDescr.{} =
 find none none
 findExt 1560175301 Lean.ParserDescr.{}
 lt true false true false false false
+mvars 1560175301 Lean.ParserDescr.{} =
 case 190
 data 35611846727 <453 chars>
 body 0 35611846727 <453 chars> range 0
@@ -3818,6 +4008,7 @@ replace 36220077816 <453 chars> ~
 find 35611846727 <453 chars> none
 findExt 1468922749 Lean.ParserDescr.node.{}
 lt true false true false false false
+mvars 35611846727 <453 chars> =
 case 191
 data 33563100207 <242 chars>
 body 1 17618525703375 ((((LE.le.{0} Int.{}) Int.instLEInt.{}) (Int8.toInt.{} Int8.minValue.{})) ((BitVec.toInt.{} (((OfNat.ofNat.{0} Nat.{}) 8) (instOfNatNat.{} 8))) #0)) range 1
@@ -3838,6 +4029,7 @@ replace 1133758438019 <242 chars> ~
 find 18647817040 (BitVec.{} (((OfNat.ofNat.{0} Nat.{}) 8) (instOfNatNat.{} 8))) none
 findExt 1774037217 BitVec.{}
 lt false true false true false true
+mvars 33563100207 <242 chars> =
 case 192
 data 39248885524 <255 chars>
 body 1 17628797322316 <217 chars> range 1
@@ -3858,6 +4050,7 @@ replace 1141701810816 <255 chars> ~
 find 17628797322316 <217 chars> none
 findExt 421340980 Nat.{}
 lt false true true false false true
+mvars 39248885524 <255 chars> =
 case 193
 data 8823974468126 <282 chars>
 body 2 44001299527464 (Lean.Grind.CommRing.{u} ((Lean.Grind.Ring.OfSemiring.Q.{u} #1) ((Lean.Grind.CommSemiring.toSemiring.{u} #1) #0))) range 2
@@ -3878,6 +4071,7 @@ replace 9925616189049 <282 chars> ~
 find 26394335238934 (Lean.Grind.CommSemiring.{u} #0) none
 findExt 8798584175727 Lean.Grind.CommSemiring.{u}
 lt false true false true false true
+mvars 8823974468126 <282 chars> =
 case 194
 data 8837776558130 <634 chars>
 body 2 44011960095412 <464 chars> range 2
@@ -3898,6 +4092,7 @@ replace 9937215223849 <634 chars> ~
 find 26394335238934 (Lean.Grind.CommSemiring.{u} #0) none
 findExt none
 lt true false true false false false
+mvars 8837776558130 <634 chars> =
 case 195
 data 8845874243146 <540 chars>
 body 4 79196378335486 <297 chars> range 4
@@ -3918,6 +4113,7 @@ replace 9944824229086 <540 chars> ~
 find 61588361024916 (((Std.Rci.Sliceable.{u,v,w} #2) #1) #0) none
 findExt 8797258664080 Std.Rci.Sliceable.{u,v,w}
 lt true false false true false false
+mvars 8845874243146 <540 chars> =
 case 196
 data 39888060195 <289 chars>
 body 3 52797681127691 ((((LE.le.{0} Nat.{}) instLENat.{}) ((Nat.gcd.{} #1) #2)) #2) range 3
@@ -3938,6 +4134,7 @@ replace 39260124965 <289 chars> ~
 find 35211047583312 ((((LT.lt.{0} (md 1 Nat.{})) instLTNat.{}) (((OfNat.ofNat.{0} (md 1 Nat.{})) 0) (instOfNatNat.{} 0))) #1) none
 findExt 421340980 Nat.{}
 lt false true true false false true
+mvars 39888060195 <289 chars> =
 case 197
 data 59297565575 <383 chars>
 body 3 52823323290326 <266 chars> range 3
@@ -3958,6 +4155,7 @@ replace 1156237075620 <383 chars> ~
 find 52823323290326 <266 chars> none
 findExt 421340980 Nat.{}
 lt true false true false false true
+mvars 59297565575 <383 chars> =
 case 198
 data 8842558395871 <862 chars>
 body 4 70398073896111 <190 chars> range 4
@@ -3978,6 +4176,7 @@ replace 9939990768083 <862 chars> ~
 find 15242108174 (((OfNat.ofNat.{0} Nat.{}) 0) (instOfNatNat.{} 0)) none
 findExt 421340980 Nat.{}
 lt false true false true false false
+mvars 8842558395871 <862 chars> =
 case 199
 data 8849004873628 <1006 chars>
 body 4 79200333886606 <330 chars> range 4
@@ -3998,6 +4197,7 @@ replace 9947374452849 <1006 chars> ~
 find 15242108174 (((OfNat.ofNat.{0} Nat.{}) 0) (instOfNatNat.{} 0)) none
 findExt none
 lt true false true false false false
+mvars 8849004873628 <1006 chars> =
 case 200
 data 8853476803731 <530 chars>
 body 4 79206245862759 <228 chars> range 4
@@ -4018,6 +4218,7 @@ replace 9954907664261 <530 chars> ~
 find 26394456120742 (BEq.{u_1} #0) none
 findExt 8796725592287 BEq.{u_1}
 lt true false true false false false
+mvars 8853476803731 <530 chars> =
 case 201
 data 41623270203 <244 chars>
 body 2 35218591812261 ((((LE.le.{0} UInt64.{}) instLEUInt64.{}) #1) ((((((HOr.hOr.{0,0,0} UInt64.{}) UInt64.{}) UInt64.{}) ((instHOrOfOrOp.{0} UInt64.{}) instOrOpUInt64.{})) #1) #0)) range 2
@@ -4038,6 +4239,7 @@ replace 1139821028075 <244 chars> ~
 find 35218591812261 ((((LE.le.{0} UInt64.{}) instLEUInt64.{}) #1) ((((((HOr.hOr.{0,0,0} UInt64.{}) UInt64.{}) UInt64.{}) ((instHOrOfOrOp.{0} UInt64.{}) instOrOpUInt64.{})) #1) #0)) none
 findExt 2945549861 UInt64.{}
 lt false true false true false true
+mvars 41623270203 <244 chars> =
 case 202
 data 41615524865 <390 chars>
 body 4 70393226138775 <238 chars> range 4
@@ -4058,6 +4260,7 @@ replace 41615524865 <390 chars> =
 find 105563918001760 ((Or.{} #5) #3) none
 findExt 3375823118 Or.{}
 lt true false false true false false
+mvars 41615524865 <390 chars> =
 case 203
 data 40282520943 <348 chars>
 body 1 17627499216480 <309 chars> range 1
@@ -4078,6 +4281,7 @@ replace 1140954283089 <348 chars> ~
 find 17627499216480 <309 chars> none
 findExt 421340980 Nat.{}
 lt true false true false false true
+mvars 40282520943 <348 chars> =
 case 204
 data 46635762283 <539 chars>
 body 4 52782975439071 (#2 #1) range 3
@@ -4098,6 +4302,7 @@ replace 1145272718621 <539 chars> ~
 find 17596752657446 (Fin.{} #0) none
 findExt 421340980 Nat.{}
 lt false true false true false true
+mvars 46635762283 <539 chars> =
 case 205
 data 47850057645 <852 chars>
 body 4 70401112341021 <316 chars> range 4
@@ -4118,6 +4323,7 @@ replace 1149959383983 <852 chars> ~
 find 17596752657446 (Fin.{} #0) none
 findExt none
 lt true false true false false true
+mvars 47850057645 <852 chars> =
 case 206
 data 8867932294601 <1266 chars>
 body 4 79220629189526 <791 chars> range 4
@@ -4138,6 +4344,7 @@ replace 9968501026056 <1266 chars> ~
 find 26395078010190 (Std.PRange.UpwardEnumerable.{u_1} #0) none
 findExt 8800053342663 Std.PRange.UpwardEnumerable.{u_1}
 lt true false false true false false
+mvars 8867932294601 <1266 chars> =
 case 207
 data 24046361914 (pi n:Lean.BinderInfo.default USize.{} (((Eq.{(+ 0)} UInt16.{}) (UInt64.toUInt16.{} (USize.toUInt64.{} #0))) (USize.toUInt16.{} #0)))
 body 1 17613308604652 (((Eq.{(+ 0)} UInt16.{}) (UInt64.toUInt16.{} (USize.toUInt64.{} #0))) (USize.toUInt16.{} #0)) range 1
@@ -4158,6 +4365,7 @@ replace 1121126154783 (pi n:Lean.BinderInfo.default USize.{} (((Eq.{(+ 0)} UInt1
 find 17613308604652 (((Eq.{(+ 0)} UInt16.{}) (UInt64.toUInt16.{} (USize.toUInt64.{} #0))) (USize.toUInt16.{} #0)) none
 findExt 3924180840 USize.{}
 lt false true true false false true
+mvars 24046361914 (pi n:Lean.BinderInfo.default USize.{} (((Eq.{(+ 0)} UInt16.{}) (UInt64.toUInt16.{} (USize.toUInt64.{} #0))) (USize.toUInt16.{} #0))) =
 case 208
 data 54795005584 <457 chars>
 body 3 52815244387744 <304 chars> range 3
@@ -4178,6 +4386,7 @@ replace 1151698694882 <457 chars> ~
 find 35203629360055 ((((LT.lt.{0} Nat.{}) instLTNat.{}) #0) #1) none
 findExt 421340980 Nat.{}
 lt false true false true false true
+mvars 54795005584 <457 chars> =
 case 209
 data 8870558066164 <1279 chars>
 body 4 79222149335081 <854 chars> range 4
@@ -4198,6 +4407,7 @@ replace 9970655488515 <1279 chars> ~
 find 26395086094248 (LT.{u} #0) none
 findExt 8797433642585 LT.{u}
 lt true false true false false false
+mvars 8870558066164 <1279 chars> =
 case 210
 data 8838432028503 <555 chars>
 body 4 70374906350918 (#3 #2) range 4
@@ -4218,6 +4428,7 @@ replace 9936077550970 <555 chars> ~
 find 4698093369 (List.{0} Nat.{}) none
 findExt 569444224 List.{0}
 lt false true false true false true
+mvars 8838432028503 <555 chars> =
 case 211
 data 8796634731518 Lean.Data.AC.removeNeutrals.loop.match_3.{u_1}
 body 0 8796634731518 Lean.Data.AC.removeNeutrals.loop.match_3.{u_1} range 0
@@ -4238,6 +4449,7 @@ replace 8796634731518 Lean.Data.AC.removeNeutrals.loop.match_3.{u_1} =
 find none none
 findExt 8796634731518 Lean.Data.AC.removeNeutrals.loop.match_3.{u_1}
 lt true false true false false false
+mvars 8796634731518 Lean.Data.AC.removeNeutrals.loop.match_3.{u_1} =
 case 212
 data 29655767979 <215 chars>
 body 1 17616467028720 <175 chars> range 1
@@ -4258,6 +4470,7 @@ replace 1128491501846 <215 chars> ~
 find 17616467028720 <175 chars> none
 findExt 1316164252 UInt8.{}
 lt false true false true false true
+mvars 29655767979 <215 chars> =
 case 213
 data 38066082568 <264 chars>
 body 1 17624444773589 <223 chars> range 1
@@ -4278,6 +4491,7 @@ replace 1136115664135 <264 chars> ~
 find 17624444773589 <223 chars> none
 findExt 1316164252 UInt8.{}
 lt false true false true false true
+mvars 38066082568 <264 chars> =
 case 214
 data 8839984117603 <512 chars>
 body 3 61604833836081 <317 chars> range 3
@@ -4298,6 +4512,7 @@ replace 9939802641416 <512 chars> ~
 find 26393574779002 (SizeOf.{(+ u)} #0) none
 findExt 8797303854403 SizeOf.{(+ u)}
 lt false true false true false true
+mvars 8839984117603 <512 chars> =
 case 215
 data 8839875514142 <490 chars>
 body 3 61605257543178 <321 chars> range 3
@@ -4318,6 +4533,7 @@ replace 9942722838551 <490 chars> ~
 find 61605257543178 <321 chars> none
 findExt 8797828378714 Eq.{(max (+ 0) u_1)}
 lt true false true false false true
+mvars 8839875514142 <490 chars> =
 case 216
 data 8859857092308 <1212 chars>
 body 4 79208672810965 <578 chars> range 4
@@ -4338,6 +4554,7 @@ replace 9957437759298 <1212 chars> ~
 find 43988422185336 (List.{u_1} #1) none
 findExt 421340980 Nat.{}
 lt false true false true false false
+mvars 8859857092308 <1212 chars> =
 case 217
 data 8797371272801 List.take.match_1.{u_1,u_2}
 body 0 8797371272801 List.take.match_1.{u_1,u_2} range 0
@@ -4358,6 +4575,7 @@ replace 8797371272801 List.take.match_1.{u_1,u_2} =
 find none none
 findExt 8797371272801 List.take.match_1.{u_1,u_2}
 lt true false true false false false
+mvars 8797371272801 List.take.match_1.{u_1,u_2} =
 case 218
 data 29490115445 <308 chars>
 body 1 17617240678674 <236 chars> range 1
@@ -4378,6 +4596,7 @@ replace 1126296207068 <308 chars> ~
 find 4504138073 (BitVec.{} System.Platform.numBits.{}) none
 findExt 1774037217 BitVec.{}
 lt false true false true false true
+mvars 29490115445 <308 chars> =
 case 219
 data 62639400265 <474 chars>
 body 4 70414896719574 <299 chars> range 4
@@ -4398,6 +4617,7 @@ replace 63465763725 <474 chars> ~
 find 52787051877167 ((Nat.Coprime.{} #2) #1) none
 findExt 421340980 Nat.{}
 lt true false true false false false
+mvars 62639400265 <474 chars> =
 case 220
 data 62710098876 <483 chars>
 body 2 35236697759425 <401 chars> range 2
@@ -4418,6 +4638,7 @@ replace 1163380207027 <483 chars> ~
 find 35236697759425 <401 chars> none
 findExt 2945549861 UInt64.{}
 lt true false true false false true
+mvars 62710098876 <483 chars> =
 case 221
 data 24650153885 (pi x:Lean.BinderInfo.default UInt8.{} (((Eq.{(+ 0)} UInt8.{}) (Int8.toUInt8.{} (UInt8.toInt8.{} #0))) #0))
 body 1 17612724633753 (((Eq.{(+ 0)} UInt8.{}) (Int8.toUInt8.{} (UInt8.toInt8.{} #0))) #0) range 1
@@ -4438,6 +4659,7 @@ replace 1122867357222 (pi x:Lean.BinderInfo.default UInt8.{} (((Eq.{(+ 0)} UInt8
 find 17612724633753 (((Eq.{(+ 0)} UInt8.{}) (Int8.toUInt8.{} (UInt8.toInt8.{} #0))) #0) none
 findExt 1316164252 UInt8.{}
 lt false true false true false true
+mvars 24650153885 (pi x:Lean.BinderInfo.default UInt8.{} (((Eq.{(+ 0)} UInt8.{}) (Int8.toUInt8.{} (UInt8.toInt8.{} #0))) #0)) =
 case 222
 data 8844512272961 <567 chars>
 body 4 79195070197030 <212 chars> range 4
@@ -4458,6 +4680,7 @@ replace 9943860547745 <567 chars> ~
 find 43993295692525 ((Std.ReflCmp.{u} #1) #0) none
 findExt 3912483242 Ordering.{}
 lt false true false true false false
+mvars 8844512272961 <567 chars> =
 case 223
 data 8796374950698 Std.ReflCmp.casesOn.{u_1,u}
 body 0 8796374950698 Std.ReflCmp.casesOn.{u_1,u} range 0
@@ -4478,6 +4701,7 @@ replace 8796374950698 Std.ReflCmp.casesOn.{u_1,u} =
 find none none
 findExt 8796374950698 Std.ReflCmp.casesOn.{u_1,u}
 lt true false true false false false
+mvars 8796374950698 Std.ReflCmp.casesOn.{u_1,u} =
 case 224
 data 8846323684172 <353 chars>
 body 4 79196203095204 <189 chars> range 4
@@ -4498,6 +4722,7 @@ replace 9944530033516 <353 chars> ~
 find 61580938961198 (Array.{u_1} #2) none
 findExt 8796717584758 Array.{u_1}
 lt true false true false false false
+mvars 8846323684172 <353 chars> =
 case 225
 data 25529042534 (pi a:Lean.BinderInfo.default Int64.{} (((Eq.{(+ 0)} Int64.{}) (Int64.ofBitVec.{} (Int64.toBitVec.{} #0))) #0))
 body 1 17611566145278 (((Eq.{(+ 0)} Int64.{}) (Int64.ofBitVec.{} (Int64.toBitVec.{} #0))) #0) range 1
@@ -4518,6 +4743,7 @@ replace 1122978377006 (pi a:Lean.BinderInfo.default Int64.{} (((Eq.{(+ 0)} Int64
 find 17611566145278 (((Eq.{(+ 0)} Int64.{}) (Int64.ofBitVec.{} (Int64.toBitVec.{} #0))) #0) none
 findExt 3026926315 Int64.{}
 lt true false false true false true
+mvars 25529042534 (pi a:Lean.BinderInfo.default Int64.{} (((Eq.{(+ 0)} Int64.{}) (Int64.ofBitVec.{} (Int64.toBitVec.{} #0))) #0)) =
 case 226
 data 49066972905 <330 chars>
 body 2 35223882241552 <254 chars> range 2
@@ -4538,6 +4764,7 @@ replace 1149151816052 <330 chars> ~
 find 35223882241552 <254 chars> none
 findExt 1901972866 Rat.{}
 lt false true false true false true
+mvars 49066972905 <330 chars> =
 case 227
 data 8809503037840 (pi α:Lean.BinderInfo.implicit (S (+ u)) (pi I:Lean.BinderInfo.instImplicit (Lean.Grind.Semiring.{u} #0) (Lean.Grind.NatModule.{u} #1)))
 body 2 43985132164734 (Lean.Grind.NatModule.{u} #1) range 2
@@ -4558,6 +4785,7 @@ replace 9912252238147 (pi α:Lean.BinderInfo.implicit (S (+ u)) (pi I:Lean.Binde
 find 26394440093609 (Lean.Grind.Semiring.{u} #0) none
 findExt 8796162148756 Lean.Grind.Semiring.{u}
 lt false true false true false true
+mvars 8809503037840 (pi α:Lean.BinderInfo.implicit (S (+ u)) (pi I:Lean.BinderInfo.instImplicit (Lean.Grind.Semiring.{u} #0) (Lean.Grind.NatModule.{u} #1))) =
 case 228
 data 8863476661669 <709 chars>
 body 2 44039140532764 <600 chars> range 2
@@ -4578,6 +4806,7 @@ replace 9962396169882 <709 chars> ~
 find 26394440093609 (Lean.Grind.Semiring.{u} #0) none
 findExt none
 lt true false true false false true
+mvars 8863476661669 <709 chars> =
 case 229
 data 8861822922188 <643 chars>
 body 4 79212769229423 <470 chars> range 4
@@ -4598,6 +4827,7 @@ replace 9961688722889 <643 chars> ~
 find 26395253782264 (List.{u_1} #0) none
 findExt 8796100645961 List.{u_1}
 lt false true true false false true
+mvars 8861822922188 <643 chars> =
 case 230
 data 8849242042345 <662 chars>
 body 4 79202691903830 <177 chars> range 4
@@ -4618,6 +4848,7 @@ replace 9949511867109 <662 chars> ~
 find 26395086094248 (LT.{u} #0) none
 findExt 8797433642585 LT.{u}
 lt true false false true false true
+mvars 8849242042345 <662 chars> =
 case 231
 data 48145053922 <336 chars>
 body 2 35226124996920 <258 chars> range 2
@@ -4638,6 +4869,7 @@ replace 1148897375251 <336 chars> ~
 find 35226124996920 <258 chars> none
 findExt 421340980 Nat.{}
 lt false true true false false true
+mvars 48145053922 <336 chars> =
 case 232
 data 54657157861 <329 chars>
 body 2 35231256194179 <253 chars> range 2
@@ -4658,6 +4890,7 @@ replace 1152371589379 <329 chars> ~
 find 35231256194179 <253 chars> none
 findExt 630578061 Int.{}
 lt false true false true false true
+mvars 54657157861 <329 chars> =
 case 233
 data 23927510315 <228 chars>
 body 0 23927510315 <228 chars> range 0
@@ -4678,6 +4911,7 @@ replace 24811236323 <228 chars> ~
 find 23927510315 <228 chars> none
 findExt 2480181988 Eq.{(+ 0)}
 lt true false true false false false
+mvars 23927510315 <228 chars> =
 case 234
 data 66930285154 <513 chars>
 body 2 35242053782847 <421 chars> range 2
@@ -4698,6 +4932,7 @@ replace 1167236433039 <513 chars> ~
 find 35242053782847 <421 chars> none
 findExt 3991494481 Lean.Omega.IntList.{}
 lt false true true false false true
+mvars 66930285154 <513 chars> =
 case 235
 data 59287492191 <802 chars>
 body 3 52823653215459 <679 chars> range 3
@@ -4718,6 +4953,7 @@ replace 1159293558221 <802 chars> ~
 find 52823653215459 <679 chars> none
 findExt 945738698 ISize.{}
 lt false true false true false true
+mvars 59287492191 <802 chars> =
 case 236
 data 13992243976 ((LawfulBEq.{0} String.{}) ((instBEqOfDecidableEq.{0} String.{}) instDecidableEqString.{}))
 body 0 13992243976 ((LawfulBEq.{0} String.{}) ((instBEqOfDecidableEq.{0} String.{}) instDecidableEqString.{})) range 0
@@ -4738,6 +4974,7 @@ replace 13992243976 ((LawfulBEq.{0} String.{}) ((instBEqOfDecidableEq.{0} String
 find 13992243976 ((LawfulBEq.{0} String.{}) ((instBEqOfDecidableEq.{0} String.{}) instDecidableEqString.{})) none
 findExt 1103611426 LawfulBEq.{0}
 lt true false true false false false
+mvars 13992243976 ((LawfulBEq.{0} String.{}) ((instBEqOfDecidableEq.{0} String.{}) instDecidableEqString.{})) =
 case 237
 data 8829499158317 <237 chars>
 body 2 44006208986253 ((((LE.le.{0} Nat.{}) instLENat.{}) ((Array.size.{u_1} #1) ((Option.toArray.{u_1} #1) #0))) (((OfNat.ofNat.{0} Nat.{}) 1) (instOfNatNat.{} 1))) range 2
@@ -4758,6 +4995,7 @@ replace 9927845961676 <237 chars> ~
 find 26392869264789 (Option.{u_1} #0) none
 findExt 8800167804240 Option.{u_1}
 lt false true true false false true
+mvars 8829499158317 <237 chars> =
 case 238
 data 8894180856656 <1584 chars>
 body 4 79246346888454 <1308 chars> range 4
@@ -4778,6 +5016,7 @@ replace 9992926158141 <1584 chars> ~
 find 43991770452394 ((PSigma.{u,v} #1) #0) none
 findExt 8797337941526 PSigma.{u,v}
 lt true false false true false false
+mvars 8894180856656 <1584 chars> =
 case 239
 data 56881360633 <806 chars>
 body 3 52819753914995 <680 chars> range 3
@@ -4798,6 +5037,7 @@ replace 1157391889778 <806 chars> ~
 find 52819753914995 <680 chars> none
 findExt 2945549861 UInt64.{}
 lt false true true false false true
+mvars 56881360633 <806 chars> =
 case 240
 data 8864327346686 <707 chars>
 body 3 61626818679937 <578 chars> range 3
@@ -4818,6 +5058,7 @@ replace 9964023492615 <707 chars> ~
 find 26393993213419 (Array.{u} #0) none
 findExt 8799894542382 Array.{u}
 lt true false false true false true
+mvars 8864327346686 <707 chars> =
 case 241
 data 8826635788176 <324 chars>
 body 4 52782630549087 (#2 #0) range 3
@@ -4838,6 +5079,7 @@ replace 9929055024743 <324 chars> ~
 find 26394718106480 (EmptyCollection.{u} #0) none
 findExt 8798081036513 EmptyCollection.{u}
 lt false true false true false true
+mvars 8826635788176 <324 chars> =
 case 242
 data 1095311180018 <12513 chars>
 body 4 71464654282500 <12345 chars> range 4
@@ -4858,6 +5100,7 @@ replace 2197895639005 <12513 chars> ~
 find none none
 findExt none
 lt false true false true false true
+mvars 1095311180018 <12513 chars> =
 case 243
 data 18446656118932064353 (#1048570 #3)
 body 0 18446656118932064353 (#1048570 #3) range 1048571
@@ -4878,6 +5121,7 @@ replace 18446656118932064353 (#1048570 #3) =
 find none none
 findExt none
 lt true false true false false false
+mvars 18446656118932064353 (#1048570 #3) =
 case 244
 data 105578569162196 (((((#3 #0) #1) #2) #4) #5)
 body 0 105578569162196 (((((#3 #0) #1) #2) #4) #5) range 6
@@ -4898,6 +5142,7 @@ replace 106674729623747 (((((#3 !y) #1) #2) #4) #5) ~
 find none none
 findExt none
 lt true false true false false false
+mvars 105578569162196 (((((#3 #0) #1) #2) #4) #5) =
 case 245
 data 158347242601767 (fun x:Lean.BinderInfo.implicit #7 (((#1 #0) #8) #9))
 body 1 175935440045590 (((#1 #0) #8) #9) range 10
@@ -4918,6 +5163,7 @@ replace 159449753286964 (fun x:Lean.BinderInfo.implicit #7 (((#1 !y) #8) #9)) ~
 find none none
 findExt none
 lt true false true false false true
+mvars 158347242601767 (fun x:Lean.BinderInfo.implicit #7 (((#1 #0) #8) #9)) =
 case 246
 data 26397316259351 (pi y:Lean.BinderInfo.strictImplicit (S (+ u)) (pi z:Lean.BinderInfo.instImplicit #0 #2))
 body 2 52779101057650 #2 range 3
@@ -4938,6 +5184,7 @@ replace 27497339650185 (pi y:Lean.BinderInfo.strictImplicit (S (+ u)) (pi z:Lean
 find none none
 findExt none
 lt false true false true false true
+mvars 26397316259351 (pi y:Lean.BinderInfo.strictImplicit (S (+ u)) (pi z:Lean.BinderInfo.instImplicit #0 #2)) =
 case 247
 data 13207138608304 (((C.{u,(+ v),(max u ?m),(imax (+ 0) v)} 1267650600228229401496703205376) 9223372036854775808) "a \"big\"\n∀ text")
 body 0 13207138608304 (((C.{u,(+ v),(max u ?m),(imax (+ 0) v)} 1267650600228229401496703205376) 9223372036854775808) "a \"big\"\n∀ text") range 0
@@ -4958,6 +5205,7 @@ replace 13207138608304 (((C.{u,(+ v),(max u ?m),(imax (+ 0) v)} 1267650600228229
 find 13207138608304 (((C.{u,(+ v),(max u ?m),(imax (+ 0) v)} 1267650600228229401496703205376) 9223372036854775808) "a \"big\"\n∀ text") none
 findExt 13195950131026 C.{u,(+ v),(max u ?m),(imax (+ 0) v)}
 lt true false true false false false
+mvars 8811891613413 (((C.{u,(+ v),(max u (+ (+ 0))),(imax (+ 0) v)} 1267650600228229401496703205376) 9223372036854775808) "a \"big\"\n∀ text") ~
 case 248
 data 17601961760340 (let h true Nat.{} 3 (#0 #1))
 body 0 17601961760340 (let h true Nat.{} 3 (#0 #1)) range 1
@@ -4978,6 +5226,7 @@ replace 18703321649503 (let h true Int.{} 3 (!y #1)) ~
 find none none
 findExt 421340980 Nat.{}
 lt false true false true false false
+mvars 17601961760340 (let h true Nat.{} 3 (#0 #1)) =
 case 249
 data 17601961760340 (let h false Nat.{} 3 (#0 #1))
 body 0 17601961760340 (let h false Nat.{} 3 (#0 #1)) range 1
@@ -4998,6 +5247,7 @@ replace 18703321649503 (let h false Int.{} 3 (!y #1)) ~
 find none none
 findExt 421340980 Nat.{}
 lt true false true false false false
+mvars 17601961760340 (let h false Nat.{} 3 (#0 #1)) =
 case 250
 data 19800574776955 (md 2 (#0 ?q))
 body 0 19800574776955 (md 2 (#0 ?q)) range 1
@@ -5018,6 +5268,7 @@ replace 3307879058098 (md 2 (!y ?q)) ~
 find none 2200512161000 ?q
 findExt none
 lt true false true false false false
+mvars 17615189686586 (md 2 (#0 (fun y:Lean.BinderInfo.default T.{} ((h.{} q0.{}) #0)))) ~
 case 251
 data 23106199235801 (((!p #0) (S ?m)).Prod.1)
 body 0 23106199235801 (((!p #0) (S ?m)).Prod.1) range 1
@@ -5038,6 +5289,7 @@ replace 5512948789955 (((!p !y) (S ?m)).Prod.1) ~
 find none none
 findExt none
 lt false true false true false false
+mvars 18708792253948 (((!p #0) (S (+ (+ 0)))).Prod.1) ~
 case 252
 data 20903837045609 (((?f #0) Nat.zero.{}) !x.0)
 body 0 20903837045609 (((?f #0) Nat.zero.{}) !x.0) range 1
@@ -5058,6 +5310,7 @@ replace 3313350558942 (((?f !y) Nat.zero.{}) !x.0) ~
 find none 2202222345309 ?f
 findExt 3727131470 Nat.zero.{}
 lt false true false true false false
+mvars 18712811894472 ((#0 !x.0) ((f.{} (g.{} c0.{})) (g.{} c0.{}))) ~
 case 253
 data 13197242760592 (S (max (imax u (+ (+ 0))) (max ?m w)))
 body 0 13197242760592 (S (max (imax u (+ (+ 0))) (max ?m w))) range 0
@@ -5078,3 +5331,604 @@ replace 13197242760592 (S (max (imax u (+ (+ 0))) (max ?m w))) =
 find none none
 findExt none
 lt true false true false false false
+mvars 8799124822282 (S (max (imax u (+ (+ 0))) (max (+ (+ 0)) w))) ~
+mvars 0 0 2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c)) ~
+wrote a=2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c))
+mvars 0 1 2205358094883 (g.{} ?c) ~
+wrote 
+mvars 0 2 2202326072205 ?z =
+wrote 
+mvars 0 3 2223782219169 (((F.{} (G.{} (g.{} ?c))) (G.{} (g.{} ?c))) (G.{} (g.{} ?c))) ~
+wrote 
+mvars 0 4 11834230881 ((h.{} x1.{}) x2.{}) ~
+wrote 
+mvars 0 5 13464994275 (fun y:Lean.BinderInfo.default T.{} ((h.{} x1.{}) #0)) ~
+wrote 
+mvars 0 6 13578541573 (((h.{} x1.{}) x2.{}) x3.{}) ~
+wrote 
+mvars 0 7 9161432260 ((x1.{} x1.{}) x2.{}) ~
+wrote 
+mvars 0 8 12722776354 ((m.{} x1.{}) x2.{}) ~
+wrote 
+mvars 0 9 4400189512556 (S (+ (max ?w (+ 0)))) ~
+wrote u=(+ (max ?w (+ 0)))
+mvars 0 10 4401367778435 C.{(+ (max ?w (+ 0))),?w,(+ (max ?w (+ 0))),(max ?w (+ 0))} ~
+wrote u=(+ (max ?w (+ 0)))
+mvars 0 11 6614497981673 ((S (+ (max ?w (+ 0)))) ((f.{} (g.{} ?c)) (g.{} ?c))) ~
+wrote a=2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c)) s=4400189512556 (S (+ (max ?w (+ 0)))) u=(+ (max ?w (+ 0)))
+mvars 0 12 2204617849428 (?q ?q) =
+wrote 
+mvars 0 13 2208316204061 ((?d1 A.{}) B.{}) =
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 0 14 2205854809907 (?d1 A.{}) =
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 0 15 2213263269487 (((?d1 A.{}) B.{}) C.{}) =
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 0 16 2203155157281 ?d1 =
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 0 17 16423597417 (fun z:Lean.BinderInfo.default T.{} (fun w:Lean.BinderInfo.default T.{} (#1 #0))) ~
+wrote 
+mvars 0 18 2219431958485 (fun z:Lean.BinderInfo.default T.{} (fun z2:Lean.BinderInfo.default T.{} (?d3 (#1 #0)))) =
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 0 19 2218634253080 (fun z:Lean.BinderInfo.default T.{} (?d3 (fun q:Lean.BinderInfo.default T.{} (#1 #0)))) =
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 0 20 2204137618637 (?d4 A.{}) =
+wrote 
+mvars 0 21 2204311724452 (?d5 A.{}) =
+wrote 
+mvars 0 22 2207515173305 (?d7 A.{}) =
+wrote 
+mvars 0 23 2206293960286 (?d8 A.{}) =
+wrote a=2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c)) p8=2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c))
+mvars 0 24 9978271836 ((B.{} A.{}) C.{}) ~
+wrote 
+mvars 0 25 3315530118597 (let l false T.{} ((?d1 !x) !y) (fun w:Lean.BinderInfo.default T.{} (#1 #0))) ~
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 0 26 3326292386211 (md 1 ((?d1 ((f.{} (g.{} ?c)) (g.{} ?c))) !x)) ~
+wrote a=2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c)) p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 0 27 3316689322555 (((!y (g.{} ?c)) C.{}).P.0) ~
+wrote 
+mvars 0 28 4411065898714 (pi a:Lean.BinderInfo.implicit (S (+ (max ?w (+ 0)))) (fun w:Lean.BinderInfo.default T.{} (#1 #0))) ~
+wrote s=4400189512556 (S (+ (max ?w (+ 0)))) u=(+ (max ?w (+ 0)))
+mvars 0 29 2224363521491 (fun z:Lean.BinderInfo.default T.{} ((F.{} ((?d1 A.{}) #0)) ((?d1 A.{}) #0))) =
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 0 30 3323635460909 ((!x ((f.{} (g.{} ?c)) (g.{} ?c))) !y) ~
+wrote a=2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c))
+mvars 0 31 3319989954913 ((?d1 (fun w:Lean.BinderInfo.default T.{} (!y #0))) (fun w:Lean.BinderInfo.default T.{} (!y #0))) ~
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 0 32 2224461148268 (fun z:Lean.BinderInfo.default T.{} ((?d1 (fun w:Lean.BinderInfo.default T.{} (#1 #0))) (?d7 #0))) ~
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+lmvars 0 0 (+ (max ?w (+ 0))) false u=(+ (max ?w (+ 0)))
+lmvars 0 1 (+ (max ?w (+ 0))) false 
+lmvars 0 2 (+ (max ?w (+ 0))) false u=(+ (max ?w (+ 0)))
+lmvars 0 3 (max ?w (+ (max ?w (+ 0)))) false u=(+ (max ?w (+ 0)))
+lmvars 0 4 ?w true 
+lmvars 0 5 (+ (max ?w (+ 0))) false u=(+ (max ?w (+ 0))) m=(+ (max ?w (+ 0)))
+lmvars 0 6 p true 
+lmvars 0 7 (max p (max ?w (+ 0))) false 
+lmvars 0 8 (+ (+ (max ?w (+ 0)))) false u=(+ (max ?w (+ 0))) m=(+ (max ?w (+ 0)))
+mvars 1 0 13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) ~
+wrote a=13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) b=4708890866 (g.{} c0.{})
+mvars 1 1 4708890866 (g.{} c0.{}) ~
+wrote b=4708890866 (g.{} c0.{})
+mvars 1 2 2202326072205 ?z =
+wrote 
+mvars 1 3 23980895132 (((F.{} (G.{} (g.{} c0.{}))) (G.{} (g.{} c0.{}))) (G.{} (g.{} c0.{}))) ~
+wrote b=4708890866 (g.{} c0.{})
+mvars 1 4 11834230881 ((h.{} x1.{}) x2.{}) ~
+wrote 
+mvars 1 5 13464994275 (fun y:Lean.BinderInfo.default T.{} ((h.{} x1.{}) #0)) ~
+wrote 
+mvars 1 6 13578541573 (((h.{} x1.{}) x2.{}) x3.{}) ~
+wrote 
+mvars 1 7 9161432260 ((x1.{} x1.{}) x2.{}) ~
+wrote 
+mvars 1 8 12722776354 ((m.{} x1.{}) x2.{}) ~
+wrote 
+mvars 1 9 4400189512556 (S (+ (max ?w (+ 0)))) ~
+wrote u=(+ (max ?w (+ 0)))
+mvars 1 10 4401367778435 C.{(+ (max ?w (+ 0))),?w,(+ (max ?w (+ 0))),(max ?w (+ 0))} ~
+wrote u=(+ (max ?w (+ 0)))
+mvars 1 11 4417420459044 ((S (+ (max ?w (+ 0)))) ((f.{} (g.{} c0.{})) (g.{} c0.{}))) ~
+wrote a=13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) b=4708890866 (g.{} c0.{}) s=4400189512556 (S (+ (max ?w (+ 0)))) u=(+ (max ?w (+ 0)))
+mvars 1 12 2204617849428 (?q ?q) =
+wrote 
+mvars 1 13 25516480591 ((((P.{} (S.{} A.{})) B.{}) (S.{} A.{})) (g.{} c0.{})) ~
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 1 14 2205854809907 (?d1 A.{}) =
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 1 15 26544439477 (((((P.{} (S.{} A.{})) B.{}) (S.{} A.{})) (g.{} c0.{})) C.{}) ~
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 1 16 2203155157281 ?d1 =
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 1 17 16423597417 (fun z:Lean.BinderInfo.default T.{} (fun w:Lean.BinderInfo.default T.{} (#1 #0))) ~
+wrote 
+mvars 1 18 40254870130 <180 chars> ~
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 1 19 42797574483 <253 chars> ~
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 1 20 2204137618637 (?d4 A.{}) =
+wrote 
+mvars 1 21 2204311724452 (?d5 A.{}) =
+wrote 
+mvars 1 22 2207515173305 (?d7 A.{}) =
+wrote 
+mvars 1 23 13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) ~
+wrote a=13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) b=4708890866 (g.{} c0.{}) p8=13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{}))
+mvars 1 24 9978271836 ((B.{} A.{}) C.{}) ~
+wrote 
+mvars 1 25 1128819706027 (let l false T.{} ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{})) (fun w:Lean.BinderInfo.default T.{} (#1 #0))) ~
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 1 26 1138268618681 (md 1 ((((P.{} (S.{} ((f.{} (g.{} c0.{})) (g.{} c0.{})))) !x) (S.{} ((f.{} (g.{} c0.{})) (g.{} c0.{})))) (g.{} c0.{}))) ~
+wrote a=13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 1 27 1120750852449 (((!y (g.{} c0.{})) C.{}).P.0) ~
+wrote b=4708890866 (g.{} c0.{})
+mvars 1 28 4411065898714 (pi a:Lean.BinderInfo.implicit (S (+ (max ?w (+ 0)))) (fun w:Lean.BinderInfo.default T.{} (#1 #0))) ~
+wrote s=4400189512556 (S (+ (max ?w (+ 0)))) u=(+ (max ?w (+ 0)))
+mvars 1 29 35609982863 (fun z:Lean.BinderInfo.default T.{} ((F.{} ((((P.{} (S.{} A.{})) #0) (S.{} A.{})) (g.{} c0.{}))) ((((P.{} (S.{} A.{})) #0) (S.{} A.{})) (g.{} c0.{})))) ~
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 1 30 1123169191796 ((!x ((f.{} (g.{} c0.{})) (g.{} c0.{}))) !y) ~
+wrote a=13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) b=4708890866 (g.{} c0.{})
+mvars 1 31 1131325005431 <174 chars> ~
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 1 32 2236992439708 <175 chars> ~
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+lmvars 1 0 (+ (max ?w (+ 0))) false u=(+ (max ?w (+ 0)))
+lmvars 1 1 (+ (max ?w (+ 0))) false 
+lmvars 1 2 (+ (max ?w (+ 0))) false u=(+ (max ?w (+ 0)))
+lmvars 1 3 (max ?w (+ (max ?w (+ 0)))) false u=(+ (max ?w (+ 0)))
+lmvars 1 4 ?w true 
+lmvars 1 5 (+ (max ?w (+ 0))) false u=(+ (max ?w (+ 0))) m=(+ (max ?w (+ 0)))
+lmvars 1 6 p true 
+lmvars 1 7 (max p (max ?w (+ 0))) false 
+lmvars 1 8 (+ (+ (max ?w (+ 0)))) false u=(+ (max ?w (+ 0))) m=(+ (max ?w (+ 0)))
+mvars 2 0 2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c)) ~
+wrote a=2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c))
+mvars 2 1 2205358094883 (g.{} ?c) ~
+wrote 
+mvars 2 2 2202326072205 ?z =
+wrote 
+mvars 2 3 2223782219169 (((F.{} (G.{} (g.{} ?c))) (G.{} (g.{} ?c))) (G.{} (g.{} ?c))) ~
+wrote 
+mvars 2 4 11834230881 ((h.{} x1.{}) x2.{}) ~
+wrote 
+mvars 2 5 13464994275 (fun y:Lean.BinderInfo.default T.{} ((h.{} x1.{}) #0)) ~
+wrote 
+mvars 2 6 13578541573 (((h.{} x1.{}) x2.{}) x3.{}) ~
+wrote 
+mvars 2 7 9161432260 ((x1.{} x1.{}) x2.{}) ~
+wrote 
+mvars 2 8 12722776354 ((m.{} x1.{}) x2.{}) ~
+wrote 
+mvars 2 9 4400189512556 (S (+ (max ?w (+ 0)))) ~
+wrote u=(+ (max ?w (+ 0)))
+mvars 2 10 4401367778435 C.{(+ (max ?w (+ 0))),?w,(+ (max ?w (+ 0))),(max ?w (+ 0))} ~
+wrote u=(+ (max ?w (+ 0)))
+mvars 2 11 6614497981673 ((S (+ (max ?w (+ 0)))) ((f.{} (g.{} ?c)) (g.{} ?c))) ~
+wrote a=2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c)) s=4400189512556 (S (+ (max ?w (+ 0)))) u=(+ (max ?w (+ 0)))
+mvars 2 12 2204617849428 (?q ?q) =
+wrote 
+mvars 2 13 2208316204061 ((?d1 A.{}) B.{}) =
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 2 14 2205854809907 (?d1 A.{}) =
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 2 15 2213263269487 (((?d1 A.{}) B.{}) C.{}) =
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 2 16 2203155157281 ?d1 =
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 2 17 16423597417 (fun z:Lean.BinderInfo.default T.{} (fun w:Lean.BinderInfo.default T.{} (#1 #0))) ~
+wrote 
+mvars 2 18 2219431958485 (fun z:Lean.BinderInfo.default T.{} (fun z2:Lean.BinderInfo.default T.{} (?d3 (#1 #0)))) =
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 2 19 2218634253080 (fun z:Lean.BinderInfo.default T.{} (?d3 (fun q:Lean.BinderInfo.default T.{} (#1 #0)))) =
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 2 20 2204137618637 (?d4 A.{}) =
+wrote 
+mvars 2 21 2204311724452 (?d5 A.{}) =
+wrote a=2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c)) r=2217322859431 (R.{} ((f.{} (g.{} ?c)) (g.{} ?c))) p5=3321386744624 ((Q.{} !x) (R.{} ((f.{} (g.{} ?c)) (g.{} ?c))))
+mvars 2 22 2207515173305 (?d7 A.{}) =
+wrote a=2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c)) r=2217322859431 (R.{} ((f.{} (g.{} ?c)) (g.{} ?c))) p5=3321386744624 ((Q.{} !x) (R.{} ((f.{} (g.{} ?c)) (g.{} ?c))))
+mvars 2 23 2206293960286 (?d8 A.{}) =
+wrote a=2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c)) p8=2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c))
+mvars 2 24 9978271836 ((B.{} A.{}) C.{}) ~
+wrote 
+mvars 2 25 3315530118597 (let l false T.{} ((?d1 !x) !y) (fun w:Lean.BinderInfo.default T.{} (#1 #0))) ~
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 2 26 3326292386211 (md 1 ((?d1 ((f.{} (g.{} ?c)) (g.{} ?c))) !x)) ~
+wrote a=2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c)) p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 2 27 3316689322555 (((!y (g.{} ?c)) C.{}).P.0) ~
+wrote 
+mvars 2 28 4411065898714 (pi a:Lean.BinderInfo.implicit (S (+ (max ?w (+ 0)))) (fun w:Lean.BinderInfo.default T.{} (#1 #0))) ~
+wrote s=4400189512556 (S (+ (max ?w (+ 0)))) u=(+ (max ?w (+ 0)))
+mvars 2 29 2224363521491 (fun z:Lean.BinderInfo.default T.{} ((F.{} ((?d1 A.{}) #0)) ((?d1 A.{}) #0))) =
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 2 30 3323635460909 ((!x ((f.{} (g.{} ?c)) (g.{} ?c))) !y) ~
+wrote a=2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c))
+mvars 2 31 3319989954913 ((?d1 (fun w:Lean.BinderInfo.default T.{} (!y #0))) (fun w:Lean.BinderInfo.default T.{} (!y #0))) ~
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 2 32 2224461148268 (fun z:Lean.BinderInfo.default T.{} ((?d1 (fun w:Lean.BinderInfo.default T.{} (#1 #0))) (?d7 #0))) ~
+wrote a=2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c)) r=2217322859431 (R.{} ((f.{} (g.{} ?c)) (g.{} ?c))) p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c)) p5=3321386744624 ((Q.{} !x) (R.{} ((f.{} (g.{} ?c)) (g.{} ?c))))
+lmvars 2 0 (+ (max ?w (+ 0))) false u=(+ (max ?w (+ 0)))
+lmvars 2 1 (+ (max ?w (+ 0))) false 
+lmvars 2 2 (+ (max ?w (+ 0))) false u=(+ (max ?w (+ 0)))
+lmvars 2 3 (max ?w (+ (max ?w (+ 0)))) false u=(+ (max ?w (+ 0)))
+lmvars 2 4 ?w true 
+lmvars 2 5 (+ (max ?w (+ 0))) false u=(+ (max ?w (+ 0))) m=(+ (max ?w (+ 0)))
+lmvars 2 6 p true 
+lmvars 2 7 (max p (max ?w (+ 0))) false 
+lmvars 2 8 (+ (+ (max ?w (+ 0)))) false u=(+ (max ?w (+ 0))) m=(+ (max ?w (+ 0)))
+mvars 3 0 13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) ~
+wrote a=13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) b=4708890866 (g.{} c0.{})
+mvars 3 1 4708890866 (g.{} c0.{}) ~
+wrote b=4708890866 (g.{} c0.{})
+mvars 3 2 2202326072205 ?z =
+wrote 
+mvars 3 3 23980895132 (((F.{} (G.{} (g.{} c0.{}))) (G.{} (g.{} c0.{}))) (G.{} (g.{} c0.{}))) ~
+wrote b=4708890866 (g.{} c0.{})
+mvars 3 4 11834230881 ((h.{} x1.{}) x2.{}) ~
+wrote 
+mvars 3 5 13464994275 (fun y:Lean.BinderInfo.default T.{} ((h.{} x1.{}) #0)) ~
+wrote 
+mvars 3 6 13578541573 (((h.{} x1.{}) x2.{}) x3.{}) ~
+wrote 
+mvars 3 7 9161432260 ((x1.{} x1.{}) x2.{}) ~
+wrote 
+mvars 3 8 12722776354 ((m.{} x1.{}) x2.{}) ~
+wrote 
+mvars 3 9 4400189512556 (S (+ (max ?w (+ 0)))) ~
+wrote u=(+ (max ?w (+ 0)))
+mvars 3 10 4401367778435 C.{(+ (max ?w (+ 0))),?w,(+ (max ?w (+ 0))),(max ?w (+ 0))} ~
+wrote u=(+ (max ?w (+ 0)))
+mvars 3 11 4417420459044 ((S (+ (max ?w (+ 0)))) ((f.{} (g.{} c0.{})) (g.{} c0.{}))) ~
+wrote a=13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) b=4708890866 (g.{} c0.{}) s=4400189512556 (S (+ (max ?w (+ 0)))) u=(+ (max ?w (+ 0)))
+mvars 3 12 2204617849428 (?q ?q) =
+wrote 
+mvars 3 13 25516480591 ((((P.{} (S.{} A.{})) B.{}) (S.{} A.{})) (g.{} c0.{})) ~
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 3 14 2205854809907 (?d1 A.{}) =
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 3 15 26544439477 (((((P.{} (S.{} A.{})) B.{}) (S.{} A.{})) (g.{} c0.{})) C.{}) ~
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 3 16 2203155157281 ?d1 =
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 3 17 16423597417 (fun z:Lean.BinderInfo.default T.{} (fun w:Lean.BinderInfo.default T.{} (#1 #0))) ~
+wrote 
+mvars 3 18 40254870130 <180 chars> ~
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 3 19 42797574483 <253 chars> ~
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 3 20 2204137618637 (?d4 A.{}) =
+wrote 
+mvars 3 21 23840791911 ((Q.{} A.{}) (R.{} ((f.{} (g.{} c0.{})) (g.{} c0.{})))) ~
+wrote a=13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) b=4708890866 (g.{} c0.{}) r=21032493794 (R.{} ((f.{} (g.{} c0.{})) (g.{} c0.{}))) p5=1121668346333 ((Q.{} !x) (R.{} ((f.{} (g.{} c0.{})) (g.{} c0.{}))))
+mvars 3 22 23840791911 ((Q.{} A.{}) (R.{} ((f.{} (g.{} c0.{})) (g.{} c0.{})))) ~
+wrote a=13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) b=4708890866 (g.{} c0.{}) r=21032493794 (R.{} ((f.{} (g.{} c0.{})) (g.{} c0.{}))) p5=1121668346333 ((Q.{} !x) (R.{} ((f.{} (g.{} c0.{})) (g.{} c0.{}))))
+mvars 3 23 13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) ~
+wrote a=13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) b=4708890866 (g.{} c0.{}) p8=13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{}))
+mvars 3 24 9978271836 ((B.{} A.{}) C.{}) ~
+wrote 
+mvars 3 25 1128819706027 (let l false T.{} ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{})) (fun w:Lean.BinderInfo.default T.{} (#1 #0))) ~
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 3 26 1138268618681 (md 1 ((((P.{} (S.{} ((f.{} (g.{} c0.{})) (g.{} c0.{})))) !x) (S.{} ((f.{} (g.{} c0.{})) (g.{} c0.{})))) (g.{} c0.{}))) ~
+wrote a=13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 3 27 1120750852449 (((!y (g.{} c0.{})) C.{}).P.0) ~
+wrote b=4708890866 (g.{} c0.{})
+mvars 3 28 4411065898714 (pi a:Lean.BinderInfo.implicit (S (+ (max ?w (+ 0)))) (fun w:Lean.BinderInfo.default T.{} (#1 #0))) ~
+wrote s=4400189512556 (S (+ (max ?w (+ 0)))) u=(+ (max ?w (+ 0)))
+mvars 3 29 35609982863 (fun z:Lean.BinderInfo.default T.{} ((F.{} ((((P.{} (S.{} A.{})) #0) (S.{} A.{})) (g.{} c0.{}))) ((((P.{} (S.{} A.{})) #0) (S.{} A.{})) (g.{} c0.{})))) ~
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 3 30 1123169191796 ((!x ((f.{} (g.{} c0.{})) (g.{} c0.{}))) !y) ~
+wrote a=13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) b=4708890866 (g.{} c0.{})
+mvars 3 31 1131325005431 <174 chars> ~
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 3 32 42516131297 <220 chars> ~
+wrote a=13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) b=4708890866 (g.{} c0.{}) r=21032493794 (R.{} ((f.{} (g.{} c0.{})) (g.{} c0.{}))) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{})) p5=1121668346333 ((Q.{} !x) (R.{} ((f.{} (g.{} c0.{})) (g.{} c0.{}))))
+lmvars 3 0 (+ (max ?w (+ 0))) false u=(+ (max ?w (+ 0)))
+lmvars 3 1 (+ (max ?w (+ 0))) false 
+lmvars 3 2 (+ (max ?w (+ 0))) false u=(+ (max ?w (+ 0)))
+lmvars 3 3 (max ?w (+ (max ?w (+ 0)))) false u=(+ (max ?w (+ 0)))
+lmvars 3 4 ?w true 
+lmvars 3 5 (+ (max ?w (+ 0))) false u=(+ (max ?w (+ 0))) m=(+ (max ?w (+ 0)))
+lmvars 3 6 p true 
+lmvars 3 7 (max p (max ?w (+ 0))) false 
+lmvars 3 8 (+ (+ (max ?w (+ 0)))) false u=(+ (max ?w (+ 0))) m=(+ (max ?w (+ 0)))
+mvars 4 0 2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c)) ~
+wrote a=2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c))
+mvars 4 1 2205358094883 (g.{} ?c) ~
+wrote 
+mvars 4 2 2202326072205 ?z =
+wrote 
+mvars 4 3 2223782219169 (((F.{} (G.{} (g.{} ?c))) (G.{} (g.{} ?c))) (G.{} (g.{} ?c))) ~
+wrote 
+mvars 4 4 11834230881 ((h.{} x1.{}) x2.{}) ~
+wrote 
+mvars 4 5 13464994275 (fun y:Lean.BinderInfo.default T.{} ((h.{} x1.{}) #0)) ~
+wrote 
+mvars 4 6 13578541573 (((h.{} x1.{}) x2.{}) x3.{}) ~
+wrote 
+mvars 4 7 9161432260 ((x1.{} x1.{}) x2.{}) ~
+wrote 
+mvars 4 8 12722776354 ((m.{} x1.{}) x2.{}) ~
+wrote 
+mvars 4 9 1772266319 (S (+ (+ 0))) ~
+wrote u=(+ (+ 0)) v=(+ 0)
+mvars 4 10 3583083951 C.{(+ (+ 0)),0,(+ (+ 0)),(+ 0)} ~
+wrote u=(+ (+ 0)) v=(+ 0)
+mvars 4 11 2218280716574 ((S (+ (+ 0))) ((f.{} (g.{} ?c)) (g.{} ?c))) ~
+wrote a=2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c)) s=1772266319 (S (+ (+ 0))) u=(+ (+ 0)) v=(+ 0)
+mvars 4 12 21315193111 ((h.{} q0.{}) (fun y:Lean.BinderInfo.default T.{} ((h.{} q0.{}) #0))) ~
+wrote q=14517472690 (fun y:Lean.BinderInfo.default T.{} ((h.{} q0.{}) #0))
+mvars 4 13 2208316204061 ((?d1 A.{}) B.{}) =
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 4 14 2205854809907 (?d1 A.{}) =
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 4 15 2213263269487 (((?d1 A.{}) B.{}) C.{}) =
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 4 16 2203155157281 ?d1 =
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 4 17 16423597417 (fun z:Lean.BinderInfo.default T.{} (fun w:Lean.BinderInfo.default T.{} (#1 #0))) ~
+wrote 
+mvars 4 18 2219431958485 (fun z:Lean.BinderInfo.default T.{} (fun z2:Lean.BinderInfo.default T.{} (?d3 (#1 #0)))) =
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 4 19 2218634253080 (fun z:Lean.BinderInfo.default T.{} (?d3 (fun q:Lean.BinderInfo.default T.{} (#1 #0)))) =
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 4 20 2204137618637 (?d4 A.{}) =
+wrote 
+mvars 4 21 2204311724452 (?d5 A.{}) =
+wrote 
+mvars 4 22 2207515173305 (?d7 A.{}) =
+wrote 
+mvars 4 23 2206293960286 (?d8 A.{}) =
+wrote a=2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c)) p8=2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c))
+mvars 4 24 9978271836 ((B.{} A.{}) C.{}) ~
+wrote 
+mvars 4 25 3315530118597 (let l false T.{} ((?d1 !x) !y) (fun w:Lean.BinderInfo.default T.{} (#1 #0))) ~
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 4 26 3326292386211 (md 1 ((?d1 ((f.{} (g.{} ?c)) (g.{} ?c))) !x)) ~
+wrote a=2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c)) p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 4 27 3316689322555 (((!y (g.{} ?c)) C.{}).P.0) ~
+wrote 
+mvars 4 28 15555226817 (pi a:Lean.BinderInfo.implicit (S (+ (+ 0))) (fun w:Lean.BinderInfo.default T.{} (#1 #0))) ~
+wrote s=1772266319 (S (+ (+ 0))) u=(+ (+ 0)) v=(+ 0)
+mvars 4 29 2224363521491 (fun z:Lean.BinderInfo.default T.{} ((F.{} ((?d1 A.{}) #0)) ((?d1 A.{}) #0))) =
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 4 30 3323635460909 ((!x ((f.{} (g.{} ?c)) (g.{} ?c))) !y) ~
+wrote a=2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c))
+mvars 4 31 3319989954913 ((?d1 (fun w:Lean.BinderInfo.default T.{} (!y #0))) (fun w:Lean.BinderInfo.default T.{} (!y #0))) ~
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 4 32 2224461148268 (fun z:Lean.BinderInfo.default T.{} ((?d1 (fun w:Lean.BinderInfo.default T.{} (#1 #0))) (?d7 #0))) ~
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+lmvars 4 0 (+ (+ 0)) false u=(+ (+ 0)) v=(+ 0)
+lmvars 4 1 (+ (+ 0)) false v=(+ 0)
+lmvars 4 2 (+ (+ 0)) false u=(+ (+ 0)) v=(+ 0)
+lmvars 4 3 (+ (+ 0)) false u=(+ (+ 0)) v=(+ 0)
+lmvars 4 4 0 false 
+lmvars 4 5 (+ (+ 0)) false u=(+ (+ 0)) v=(+ 0) m=(+ (+ 0))
+lmvars 4 6 p true 
+lmvars 4 7 (max p (+ 0)) false v=(+ 0)
+lmvars 4 8 (+ (+ (+ 0))) false u=(+ (+ 0)) v=(+ 0) m=(+ (+ 0))
+mvars 5 0 13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) ~
+wrote a=13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) b=4708890866 (g.{} c0.{})
+mvars 5 1 4708890866 (g.{} c0.{}) ~
+wrote b=4708890866 (g.{} c0.{})
+mvars 5 2 2202326072205 ?z =
+wrote 
+mvars 5 3 23980895132 (((F.{} (G.{} (g.{} c0.{}))) (G.{} (g.{} c0.{}))) (G.{} (g.{} c0.{}))) ~
+wrote b=4708890866 (g.{} c0.{})
+mvars 5 4 11834230881 ((h.{} x1.{}) x2.{}) ~
+wrote 
+mvars 5 5 13464994275 (fun y:Lean.BinderInfo.default T.{} ((h.{} x1.{}) #0)) ~
+wrote 
+mvars 5 6 13578541573 (((h.{} x1.{}) x2.{}) x3.{}) ~
+wrote 
+mvars 5 7 9161432260 ((x1.{} x1.{}) x2.{}) ~
+wrote 
+mvars 5 8 12722776354 ((m.{} x1.{}) x2.{}) ~
+wrote 
+mvars 5 9 1772266319 (S (+ (+ 0))) ~
+wrote u=(+ (+ 0)) v=(+ 0)
+mvars 5 10 3583083951 C.{(+ (+ 0)),0,(+ (+ 0)),(+ 0)} ~
+wrote u=(+ (+ 0)) v=(+ 0)
+mvars 5 11 18695517059 ((S (+ (+ 0))) ((f.{} (g.{} c0.{})) (g.{} c0.{}))) ~
+wrote a=13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) b=4708890866 (g.{} c0.{}) s=1772266319 (S (+ (+ 0))) u=(+ (+ 0)) v=(+ 0)
+mvars 5 12 21315193111 ((h.{} q0.{}) (fun y:Lean.BinderInfo.default T.{} ((h.{} q0.{}) #0))) ~
+wrote q=14517472690 (fun y:Lean.BinderInfo.default T.{} ((h.{} q0.{}) #0))
+mvars 5 13 25516480591 ((((P.{} (S.{} A.{})) B.{}) (S.{} A.{})) (g.{} c0.{})) ~
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 5 14 2205854809907 (?d1 A.{}) =
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 5 15 26544439477 (((((P.{} (S.{} A.{})) B.{}) (S.{} A.{})) (g.{} c0.{})) C.{}) ~
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 5 16 2203155157281 ?d1 =
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 5 17 16423597417 (fun z:Lean.BinderInfo.default T.{} (fun w:Lean.BinderInfo.default T.{} (#1 #0))) ~
+wrote 
+mvars 5 18 40254870130 <180 chars> ~
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 5 19 42797574483 <253 chars> ~
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 5 20 2204137618637 (?d4 A.{}) =
+wrote 
+mvars 5 21 2204311724452 (?d5 A.{}) =
+wrote 
+mvars 5 22 2207515173305 (?d7 A.{}) =
+wrote 
+mvars 5 23 13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) ~
+wrote a=13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) b=4708890866 (g.{} c0.{}) p8=13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{}))
+mvars 5 24 9978271836 ((B.{} A.{}) C.{}) ~
+wrote 
+mvars 5 25 1128819706027 (let l false T.{} ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{})) (fun w:Lean.BinderInfo.default T.{} (#1 #0))) ~
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 5 26 1138268618681 (md 1 ((((P.{} (S.{} ((f.{} (g.{} c0.{})) (g.{} c0.{})))) !x) (S.{} ((f.{} (g.{} c0.{})) (g.{} c0.{})))) (g.{} c0.{}))) ~
+wrote a=13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 5 27 1120750852449 (((!y (g.{} c0.{})) C.{}).P.0) ~
+wrote b=4708890866 (g.{} c0.{})
+mvars 5 28 15555226817 (pi a:Lean.BinderInfo.implicit (S (+ (+ 0))) (fun w:Lean.BinderInfo.default T.{} (#1 #0))) ~
+wrote s=1772266319 (S (+ (+ 0))) u=(+ (+ 0)) v=(+ 0)
+mvars 5 29 35609982863 (fun z:Lean.BinderInfo.default T.{} ((F.{} ((((P.{} (S.{} A.{})) #0) (S.{} A.{})) (g.{} c0.{}))) ((((P.{} (S.{} A.{})) #0) (S.{} A.{})) (g.{} c0.{})))) ~
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 5 30 1123169191796 ((!x ((f.{} (g.{} c0.{})) (g.{} c0.{}))) !y) ~
+wrote a=13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) b=4708890866 (g.{} c0.{})
+mvars 5 31 1131325005431 <174 chars> ~
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 5 32 2236992439708 <175 chars> ~
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+lmvars 5 0 (+ (+ 0)) false u=(+ (+ 0)) v=(+ 0)
+lmvars 5 1 (+ (+ 0)) false v=(+ 0)
+lmvars 5 2 (+ (+ 0)) false u=(+ (+ 0)) v=(+ 0)
+lmvars 5 3 (+ (+ 0)) false u=(+ (+ 0)) v=(+ 0)
+lmvars 5 4 0 false 
+lmvars 5 5 (+ (+ 0)) false u=(+ (+ 0)) v=(+ 0) m=(+ (+ 0))
+lmvars 5 6 p true 
+lmvars 5 7 (max p (+ 0)) false v=(+ 0)
+lmvars 5 8 (+ (+ (+ 0))) false u=(+ (+ 0)) v=(+ 0) m=(+ (+ 0))
+mvars 6 0 2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c)) ~
+wrote a=2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c))
+mvars 6 1 2205358094883 (g.{} ?c) ~
+wrote 
+mvars 6 2 2202326072205 ?z =
+wrote 
+mvars 6 3 2223782219169 (((F.{} (G.{} (g.{} ?c))) (G.{} (g.{} ?c))) (G.{} (g.{} ?c))) ~
+wrote 
+mvars 6 4 11834230881 ((h.{} x1.{}) x2.{}) ~
+wrote 
+mvars 6 5 13464994275 (fun y:Lean.BinderInfo.default T.{} ((h.{} x1.{}) #0)) ~
+wrote 
+mvars 6 6 13578541573 (((h.{} x1.{}) x2.{}) x3.{}) ~
+wrote 
+mvars 6 7 9161432260 ((x1.{} x1.{}) x2.{}) ~
+wrote 
+mvars 6 8 12722776354 ((m.{} x1.{}) x2.{}) ~
+wrote 
+mvars 6 9 1772266319 (S (+ (+ 0))) ~
+wrote u=(+ (+ 0)) v=(+ 0)
+mvars 6 10 3583083951 C.{(+ (+ 0)),0,(+ (+ 0)),(+ 0)} ~
+wrote u=(+ (+ 0)) v=(+ 0)
+mvars 6 11 2218280716574 ((S (+ (+ 0))) ((f.{} (g.{} ?c)) (g.{} ?c))) ~
+wrote a=2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c)) s=1772266319 (S (+ (+ 0))) u=(+ (+ 0)) v=(+ 0)
+mvars 6 12 21315193111 ((h.{} q0.{}) (fun y:Lean.BinderInfo.default T.{} ((h.{} q0.{}) #0))) ~
+wrote q=14517472690 (fun y:Lean.BinderInfo.default T.{} ((h.{} q0.{}) #0))
+mvars 6 13 2208316204061 ((?d1 A.{}) B.{}) =
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 6 14 2205854809907 (?d1 A.{}) =
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 6 15 2213263269487 (((?d1 A.{}) B.{}) C.{}) =
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 6 16 2203155157281 ?d1 =
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 6 17 16423597417 (fun z:Lean.BinderInfo.default T.{} (fun w:Lean.BinderInfo.default T.{} (#1 #0))) ~
+wrote 
+mvars 6 18 2219431958485 (fun z:Lean.BinderInfo.default T.{} (fun z2:Lean.BinderInfo.default T.{} (?d3 (#1 #0)))) =
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 6 19 2218634253080 (fun z:Lean.BinderInfo.default T.{} (?d3 (fun q:Lean.BinderInfo.default T.{} (#1 #0)))) =
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 6 20 2204137618637 (?d4 A.{}) =
+wrote 
+mvars 6 21 2204311724452 (?d5 A.{}) =
+wrote a=2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c)) r=2217322859431 (R.{} ((f.{} (g.{} ?c)) (g.{} ?c))) p5=3321386744624 ((Q.{} !x) (R.{} ((f.{} (g.{} ?c)) (g.{} ?c))))
+mvars 6 22 2207515173305 (?d7 A.{}) =
+wrote a=2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c)) r=2217322859431 (R.{} ((f.{} (g.{} ?c)) (g.{} ?c))) p5=3321386744624 ((Q.{} !x) (R.{} ((f.{} (g.{} ?c)) (g.{} ?c))))
+mvars 6 23 2206293960286 (?d8 A.{}) =
+wrote a=2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c)) p8=2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c))
+mvars 6 24 9978271836 ((B.{} A.{}) C.{}) ~
+wrote 
+mvars 6 25 3315530118597 (let l false T.{} ((?d1 !x) !y) (fun w:Lean.BinderInfo.default T.{} (#1 #0))) ~
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 6 26 3326292386211 (md 1 ((?d1 ((f.{} (g.{} ?c)) (g.{} ?c))) !x)) ~
+wrote a=2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c)) p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 6 27 3316689322555 (((!y (g.{} ?c)) C.{}).P.0) ~
+wrote 
+mvars 6 28 15555226817 (pi a:Lean.BinderInfo.implicit (S (+ (+ 0))) (fun w:Lean.BinderInfo.default T.{} (#1 #0))) ~
+wrote s=1772266319 (S (+ (+ 0))) u=(+ (+ 0)) v=(+ 0)
+mvars 6 29 2224363521491 (fun z:Lean.BinderInfo.default T.{} ((F.{} ((?d1 A.{}) #0)) ((?d1 A.{}) #0))) =
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 6 30 3323635460909 ((!x ((f.{} (g.{} ?c)) (g.{} ?c))) !y) ~
+wrote a=2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c))
+mvars 6 31 3319989954913 ((?d1 (fun w:Lean.BinderInfo.default T.{} (!y #0))) (fun w:Lean.BinderInfo.default T.{} (!y #0))) ~
+wrote p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c))
+mvars 6 32 2224461148268 (fun z:Lean.BinderInfo.default T.{} ((?d1 (fun w:Lean.BinderInfo.default T.{} (#1 #0))) (?d7 #0))) ~
+wrote a=2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c)) r=2217322859431 (R.{} ((f.{} (g.{} ?c)) (g.{} ?c))) p1=3321031459041 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} ?c)) p5=3321386744624 ((Q.{} !x) (R.{} ((f.{} (g.{} ?c)) (g.{} ?c))))
+lmvars 6 0 (+ (+ 0)) false u=(+ (+ 0)) v=(+ 0)
+lmvars 6 1 (+ (+ 0)) false v=(+ 0)
+lmvars 6 2 (+ (+ 0)) false u=(+ (+ 0)) v=(+ 0)
+lmvars 6 3 (+ (+ 0)) false u=(+ (+ 0)) v=(+ 0)
+lmvars 6 4 0 false 
+lmvars 6 5 (+ (+ 0)) false u=(+ (+ 0)) v=(+ 0) m=(+ (+ 0))
+lmvars 6 6 p true 
+lmvars 6 7 (max p (+ 0)) false v=(+ 0)
+lmvars 6 8 (+ (+ (+ 0))) false u=(+ (+ 0)) v=(+ 0) m=(+ (+ 0))
+mvars 7 0 13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) ~
+wrote a=13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) b=4708890866 (g.{} c0.{})
+mvars 7 1 4708890866 (g.{} c0.{}) ~
+wrote b=4708890866 (g.{} c0.{})
+mvars 7 2 2202326072205 ?z =
+wrote 
+mvars 7 3 23980895132 (((F.{} (G.{} (g.{} c0.{}))) (G.{} (g.{} c0.{}))) (G.{} (g.{} c0.{}))) ~
+wrote b=4708890866 (g.{} c0.{})
+mvars 7 4 11834230881 ((h.{} x1.{}) x2.{}) ~
+wrote 
+mvars 7 5 13464994275 (fun y:Lean.BinderInfo.default T.{} ((h.{} x1.{}) #0)) ~
+wrote 
+mvars 7 6 13578541573 (((h.{} x1.{}) x2.{}) x3.{}) ~
+wrote 
+mvars 7 7 9161432260 ((x1.{} x1.{}) x2.{}) ~
+wrote 
+mvars 7 8 12722776354 ((m.{} x1.{}) x2.{}) ~
+wrote 
+mvars 7 9 1772266319 (S (+ (+ 0))) ~
+wrote u=(+ (+ 0)) v=(+ 0)
+mvars 7 10 3583083951 C.{(+ (+ 0)),0,(+ (+ 0)),(+ 0)} ~
+wrote u=(+ (+ 0)) v=(+ 0)
+mvars 7 11 18695517059 ((S (+ (+ 0))) ((f.{} (g.{} c0.{})) (g.{} c0.{}))) ~
+wrote a=13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) b=4708890866 (g.{} c0.{}) s=1772266319 (S (+ (+ 0))) u=(+ (+ 0)) v=(+ 0)
+mvars 7 12 21315193111 ((h.{} q0.{}) (fun y:Lean.BinderInfo.default T.{} ((h.{} q0.{}) #0))) ~
+wrote q=14517472690 (fun y:Lean.BinderInfo.default T.{} ((h.{} q0.{}) #0))
+mvars 7 13 25516480591 ((((P.{} (S.{} A.{})) B.{}) (S.{} A.{})) (g.{} c0.{})) ~
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 7 14 2205854809907 (?d1 A.{}) =
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 7 15 26544439477 (((((P.{} (S.{} A.{})) B.{}) (S.{} A.{})) (g.{} c0.{})) C.{}) ~
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 7 16 2203155157281 ?d1 =
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 7 17 16423597417 (fun z:Lean.BinderInfo.default T.{} (fun w:Lean.BinderInfo.default T.{} (#1 #0))) ~
+wrote 
+mvars 7 18 40254870130 <180 chars> ~
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 7 19 42797574483 <253 chars> ~
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 7 20 2204137618637 (?d4 A.{}) =
+wrote 
+mvars 7 21 23840791911 ((Q.{} A.{}) (R.{} ((f.{} (g.{} c0.{})) (g.{} c0.{})))) ~
+wrote a=13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) b=4708890866 (g.{} c0.{}) r=21032493794 (R.{} ((f.{} (g.{} c0.{})) (g.{} c0.{}))) p5=1121668346333 ((Q.{} !x) (R.{} ((f.{} (g.{} c0.{})) (g.{} c0.{}))))
+mvars 7 22 23840791911 ((Q.{} A.{}) (R.{} ((f.{} (g.{} c0.{})) (g.{} c0.{})))) ~
+wrote a=13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) b=4708890866 (g.{} c0.{}) r=21032493794 (R.{} ((f.{} (g.{} c0.{})) (g.{} c0.{}))) p5=1121668346333 ((Q.{} !x) (R.{} ((f.{} (g.{} c0.{})) (g.{} c0.{}))))
+mvars 7 23 13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) ~
+wrote a=13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) b=4708890866 (g.{} c0.{}) p8=13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{}))
+mvars 7 24 9978271836 ((B.{} A.{}) C.{}) ~
+wrote 
+mvars 7 25 1128819706027 (let l false T.{} ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{})) (fun w:Lean.BinderInfo.default T.{} (#1 #0))) ~
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 7 26 1138268618681 (md 1 ((((P.{} (S.{} ((f.{} (g.{} c0.{})) (g.{} c0.{})))) !x) (S.{} ((f.{} (g.{} c0.{})) (g.{} c0.{})))) (g.{} c0.{}))) ~
+wrote a=13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 7 27 1120750852449 (((!y (g.{} c0.{})) C.{}).P.0) ~
+wrote b=4708890866 (g.{} c0.{})
+mvars 7 28 15555226817 (pi a:Lean.BinderInfo.implicit (S (+ (+ 0))) (fun w:Lean.BinderInfo.default T.{} (#1 #0))) ~
+wrote s=1772266319 (S (+ (+ 0))) u=(+ (+ 0)) v=(+ 0)
+mvars 7 29 35609982863 (fun z:Lean.BinderInfo.default T.{} ((F.{} ((((P.{} (S.{} A.{})) #0) (S.{} A.{})) (g.{} c0.{}))) ((((P.{} (S.{} A.{})) #0) (S.{} A.{})) (g.{} c0.{})))) ~
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 7 30 1123169191796 ((!x ((f.{} (g.{} c0.{})) (g.{} c0.{}))) !y) ~
+wrote a=13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) b=4708890866 (g.{} c0.{})
+mvars 7 31 1131325005431 <174 chars> ~
+wrote b=4708890866 (g.{} c0.{}) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{}))
+mvars 7 32 42516131297 <220 chars> ~
+wrote a=13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) b=4708890866 (g.{} c0.{}) r=21032493794 (R.{} ((f.{} (g.{} c0.{})) (g.{} c0.{}))) p1=1123864744055 ((((P.{} (S.{} !x)) !y) (S.{} !x)) (g.{} c0.{})) p5=1121668346333 ((Q.{} !x) (R.{} ((f.{} (g.{} c0.{})) (g.{} c0.{}))))
+lmvars 7 0 (+ (+ 0)) false u=(+ (+ 0)) v=(+ 0)
+lmvars 7 1 (+ (+ 0)) false v=(+ 0)
+lmvars 7 2 (+ (+ 0)) false u=(+ (+ 0)) v=(+ 0)
+lmvars 7 3 (+ (+ 0)) false u=(+ (+ 0)) v=(+ 0)
+lmvars 7 4 0 false 
+lmvars 7 5 (+ (+ 0)) false u=(+ (+ 0)) v=(+ 0) m=(+ (+ 0))
+lmvars 7 6 p true 
+lmvars 7 7 (max p (+ 0)) false v=(+ 0)
+lmvars 7 8 (+ (+ (+ 0))) false u=(+ (+ 0)) v=(+ 0) m=(+ (+ 0))

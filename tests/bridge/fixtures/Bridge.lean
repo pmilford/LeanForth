@@ -2,7 +2,7 @@
 The bridge's differential test (tests/bridge/, docs/development/BRIDGE.md): Lean code that
 decodes expressions from text with Lean's own constructors, runs on each the functions Lean
 4.35.0 implements in C++ (kernel/instantiate.cpp, abstract.cpp, expr.cpp, replace_fn.cpp,
-for_each_fn.cpp, expr_eq_fn.cpp, library/expr_lt.cpp, instantiate_mvars.cpp, level.cpp) and
+for_each_fn.cpp, expr_eq_fn.cpp, library/expr_lt.cpp, instantiate_mvars.cpp, scope_cache.h, level.cpp) and
 prints what each gives. `report ()` is run twice: by pinned Lean (`#eval`, its C++) and by
 `bin/leanforth run` on the seed of this file (the bridge's Forth); the lines must agree.
 scripts/bridge_fixtures.py writes tests/bridge/fixtures/BridgeTest.lean from this template, its
@@ -180,6 +180,120 @@ def swapNat (e : Expr) : Option Expr :=
 def opt : Option Expr → String
   | none => "none" | some e => sig e
 
+/-! instantiateMVars (library/instantiate_mvars.cpp): metavariable contexts made here (`ctx k`, its
+bits choosing assignments), expressions and levels instantiated in each; printed: the result,
+whether it is the input itself, and each assignment the call wrote back. -/
+
+def mi (s : String) : MVarId := ⟨.mkSimple s⟩
+def li (s : String) : LMVarId := ⟨.mkSimple s⟩
+def mv (s : String) : Expr := .mvar (mi s)
+def fv (s : String) : Expr := .fvar ⟨.mkSimple s⟩
+def cn (s : String) : Expr := .const (.mkSimple s) []
+def lm (s : String) : Level := .mvar (li s)
+def lam1 (n : String) (b : Expr) : Expr := .lam (.mkSimple n) (cn "T") b .default
+def ap (f : Expr) (xs : List Expr) : Expr := xs.foldl .app f
+
+def setE (m : MetavarContext) (s : String) (e : Expr) : MetavarContext :=
+  { m with eAssignment := m.eAssignment.insert (mi s) e }
+def setL (m : MetavarContext) (s : String) (l : Level) : MetavarContext :=
+  { m with lAssignment := m.lAssignment.insert (li s) l }
+def delay (m : MetavarContext) (d : String) (xs : List String) (p : String) : MetavarContext :=
+  { m with dAssignment := m.dAssignment.insert (mi d) { fvars := (xs.map fv).toArray, mvarIdPending := mi p } }
+
+/-- Context k: bit 0 assigns ?c, bit 1 ?r, bit 2 the level ?w and ?q. -/
+def ctx (k : Nat) : MetavarContext := Id.run do
+  let sx := ap (cn "S") [fv "x"]
+  let mut m : MetavarContext := {}
+  m := setE m "a" (ap (cn "f") [mv "b", mv "b"])
+  m := setE m "b" (ap (cn "g") [mv "c"])
+  m := setE m "h" (lam1 "x" (lam1 "y" (ap (cn "h") [.bvar 1, .bvar 0])))
+  m := setE m "k" (lam1 "x" (.letE `y (cn "T") (.bvar 0) (ap (.bvar 0) [.bvar 1]) false))
+  m := setE m "md" (.mdata KVMap.empty (lam1 "x" (ap (cn "m") [.bvar 0])))
+  m := setE m "s" (.sort (lm "u"))
+  m := setE m "f" (lam1 "a" (lam1 "b" (lam1 "c" (ap (.bvar 2) [.bvar 0, mv "a"]))))
+  m := setE m "p1" (ap (cn "P") [sx, fv "y", sx, mv "b"])
+  m := setE m "p2" (lam1 "w" (ap (fv "x") [.bvar 0]))
+  m := setE m "p3" (lam1 "v" (ap (mv "d1") [fv "x", ap (fv "x") [.bvar 0]]))
+  m := setE m "p5" (ap (cn "Q") [fv "x", mv "r"])
+  m := setE m "p6" (lam1 "z" (ap (fv "y") [fv "x", .bvar 0]))
+  m := setE m "p7" (ap (mv "d5") [fv "x"])
+  m := setE m "p8" (mv "a")
+  m := setL m "u" (.succ (lm "v"))
+  m := setL m "v" (.max (lm "w") (.succ .zero))
+  m := setL m "m" (lm "u")
+  m := delay m "d1" ["x", "y"] "p1"
+  m := delay m "d2" ["x"] "p2"
+  m := delay m "d3" ["x"] "p3"
+  m := delay m "d4" ["x"] "p4"
+  m := delay m "d5" ["x"] "p5"
+  m := delay m "d6" ["x", "y"] "p6"
+  m := delay m "d7" ["x"] "p7"
+  m := delay m "d8" ["x"] "p8"
+  if k % 2 == 1 then m := setE m "c" (cn "c0")
+  if k / 2 % 2 == 1 then m := setE m "r" (ap (cn "R") [mv "a"])
+  if k / 4 % 2 == 1 then
+    m := setL m "w" .zero
+    m := setE m "q" (ap (mv "h") [cn "q0"])
+  return m
+
+def mvarExprs : List Expr :=
+  let sb := ap (cn "G") [mv "b"]
+  let sd := ap (mv "d1") [cn "A", .bvar 0]
+  let s2 := ap (mv "d2") [fv "y"]
+  [ mv "a", mv "b", mv "z", ap (cn "F") [sb, sb, sb],
+    ap (mv "h") [cn "x1", cn "x2"], ap (mv "h") [cn "x1"], ap (mv "h") [cn "x1", cn "x2", cn "x3"],
+    ap (mv "k") [cn "x1", cn "x2"], ap (mv "md") [cn "x1", cn "x2"],
+    .sort (lm "u"), .const `C [lm "u", lm "w", .max (lm "v") (lm "u"), .imax (lm "w") (lm "v")],
+    ap (mv "s") [mv "a"], ap (mv "q") [mv "q"],
+    ap (mv "d1") [cn "A", cn "B"], ap (mv "d1") [cn "A"], ap (mv "d1") [cn "A", cn "B", cn "C"],
+    mv "d1", lam1 "z" (ap (mv "d2") [.bvar 0]),
+    lam1 "z" (lam1 "z2" (ap (mv "d3") [ap (.bvar 1) [.bvar 0]])),
+    lam1 "z" (ap (mv "d3") [lam1 "q" (ap (.bvar 1) [.bvar 0])]),
+    ap (mv "d4") [cn "A"], ap (mv "d5") [cn "A"], ap (mv "d7") [cn "A"], ap (mv "d8") [cn "A"],
+    ap (mv "d6") [cn "A", cn "B", cn "C"],
+    .letE `l (cn "T") (ap (mv "d1") [fv "x", fv "y"]) (ap (mv "d2") [.bvar 0]) false,
+    .mdata (KVMap.empty.insert `k (.ofNat 1)) (ap (mv "d1") [mv "a", fv "x"]),
+    .proj `P 0 (ap (mv "d6") [mv "b", fv "y", cn "C"]),
+    .forallE `a (mv "s") (ap (mv "d2") [.bvar 0]) .implicit,
+    lam1 "z" (ap (cn "F") [sd, sd]), ap (fv "x") [mv "a", fv "y"], ap (mv "d1") [s2, s2],
+    lam1 "z" (ap (mv "d1") [ap (mv "d2") [.bvar 0], ap (mv "d7") [.bvar 0]]) ]
+
+def mvarLevels : List Level :=
+  [ lm "u", .succ (lm "v"), .max (lm "u") (lm "u"), .imax (lm "w") (lm "u"), lm "w", lm "m",
+    .param `p, .max (.param `p) (lm "v"), .imax (lm "v") (.succ (lm "m")) ]
+
+def enames : List String := ["a", "b", "c", "h", "k", "md", "s", "f", "q", "r", "p1", "p2", "p3", "p5", "p6", "p7", "p8"]
+def lnames : List String := ["u", "v", "w", "m"]
+
+unsafe def changed (a b : Option α) : Bool :=
+  match a, b with
+  | some x, some y => !ptrEq x y
+  | none, none => false
+  | _, _ => true
+
+unsafe def wrote (m0 m1 : MetavarContext) : String :=
+  let es := enames.filterMap fun s =>
+    let b := m1.eAssignment.find? (mi s)
+    if changed (m0.eAssignment.find? (mi s)) b then some s!"{s}={opt b}" else none
+  let ls := lnames.filterMap fun s =>
+    let b := m1.lAssignment.find? (li s)
+    if changed (m0.lAssignment.find? (li s)) b then some s!"{s}={(b.map lvl).getD "none"}" else none
+  " ".intercalate (es ++ ls)
+
+/-- Each expression and level of the lists instantiated in each of the eight contexts. -/
+unsafe def mvarLines (first : Nat) : Array String := Id.run do
+  let mut out : Array String := #[]
+  for k in [first:8] do
+    let m := ctx k
+    for e in mvarExprs, i in [0:mvarExprs.length] do
+      let (m', r) := instantiateExprMVarsImp m e
+      out := out.push s!"mvars {k} {i} {sig r} {same r e}"
+      out := out.push s!"wrote {wrote m m'}"
+    for l in mvarLevels, i in [0:mvarLevels.length] do
+      let (m', r) := instantiateLevelMVarsImp m l
+      out := out.push s!"lmvars {k} {i} {lvl r} {ptrEq r l} {wrote m m'}"
+  return out
+
 unsafe def caseLines (e next : Expr) : List String :=
   let (k, b) := strip e 4
   let xs := fvars k
@@ -188,6 +302,7 @@ unsafe def caseLines (e next : Expr) : List String :=
   let lifted := b.liftLooseBVars 0 2
   let lowered := lifted.lowerLooseBVars 2 2
   let rn := e.replace swapNat
+  let im := (instantiateExprMVarsImp (ctx 7) e).2
   [ s!"data {sig e}",
     s!"body {k} {sig b} range {b.looseBVarRange}",
     s!"inst {sig i1} {same i1 b}",
@@ -206,7 +321,8 @@ unsafe def caseLines (e next : Expr) : List String :=
     s!"replace {sig rn} {same rn e}",
     s!"find {opt (e.find? isConstApp)} {opt (e.find? Expr.isMVar)}",
     s!"findExt {opt (e.findExt? step)}",
-    s!"lt {e.lt next} {next.lt e} {e.quickLt next} {next.quickLt e} {e.lt e} {b.lt e}" ]
+    s!"lt {e.lt next} {next.lt e} {e.quickLt next} {next.quickLt e} {e.lt e} {b.lt e}",
+    s!"mvars {sig im} {same im e}" ]
 
 def casesText : String :=
 CASES
@@ -227,6 +343,7 @@ unsafe def report (first : Nat) : String := Id.run do
     let next := cs[(i + 1) % cs.size]!
     out := out.push s!"case {i}"
     out := out ++ (caseLines cs[i] next).toArray
+  out := out ++ mvarLines first
   return "\n".intercalate out.toList
 
 /-- The data lines alone (expr-mk-data and expr-mk-app-data, before the other functions exist). -/

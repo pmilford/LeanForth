@@ -73,12 +73,20 @@ end-structure
 : walk-nodes ( w -- w ) ['] likely-shared? over walk-shared ! ;
 : walk-shared-nodes ( w -- w ) ['] shared? over walk-shared ! ;
 lf-bridge-private set-current
-: ?room ( outcome -- ) ok? 0= if out-of-memory then ;
 : let-go ( a-addr -- ) @ dec ;
-: memo-free? ( memo -- ) dup memo-live? if memo-free else drop then ;
+lf-bridge set-current
+\ Caches of counted objects by two key cells (C++'s maps of expr values):
+\ a found value counted once more; a put counts x for the cache (made at
+\ its first put, kcells 2 vcells 1); cache-free lets every value go and
+\ frees the memo (nothing for one never made).
+: cache-get ( k1 k2 memo -- x true | false ) memo@ dup if over inc then ;
+: cache-put ( x k1 k2 memo -- ) >r 2 1 r@ memo-once ?room rot dup inc -rot r> memo! ?room ;
+: cache-free ( memo -- )
+  dup memo-live? 0= if drop exit then ['] let-go over memo-each memo-free ;
+lf-bridge-private set-current
 \ The record given back, and first its memo's results let go (replace).
-: walk-free ( w -- ) dup walk-memo memo-free? free drop ;
-: results-free ( w -- ) dup walk-memo memo-live? if ['] let-go over walk-memo memo-each then walk-free ;
+: walk-free ( w -- ) dup walk-memo dup memo-live? if memo-free else drop then free drop ;
+: results-free ( w -- ) dup walk-memo cache-free walk-free ;
 \ xt ( e w -- i*x ) run, then w freed by free-xt ( w -- ), also on a THROW.
 : guarded ( e w xt free-xt -- i*x )
   >r over >r catch r> swap ?dup if swap r> execute throw then r> execute ;
@@ -92,8 +100,8 @@ lf-bridge-private set-current
 
 \ ---- replace
 defer replace-node ( e w -- r )
-: hit ( e w -- r true | false ) key memo@ dup if over inc then ;
-: remember ( e w r -- r ) dup >r dup inc -rot 1 over memo-ready drop key memo! ?room r> ;
+: hit ( e w -- r true | false ) key cache-get ;
+: remember ( e w r -- r ) dup >r -rot key cache-put r> ;
 : sub ( e w xt -- e w x' ) >r over r> execute over replace-node ;
 : sub-last ( e w xt -- e x' ) >r over r> execute swap replace-node ;
 : sub-under ( e w xt -- e x' ) over >r swap in swap sub-last r> out ;
@@ -165,6 +173,10 @@ lf-bridge-private set-current
 : some ( x -- opt ) >r 1 1 0 alloc-ctor dup 0 r> ctor-set ;
 : some? ( opt -- x true | false )
   dup scalar? if drop false exit then dup 0 ctor-get dup inc swap dec true ;
+lf-bridge set-current
+\ An Option's value, counted, the Option let go.
+: option-val ( opt -- x true | false ) some? ;
+lf-bridge-private set-current
 \ The closure's answer for e (lean_apply_1 of both, counted once more).
 : ask ( e w -- r ) walk-f @ dup inc swap dup inc swap apply-1 ;
 : replace-step ( e w -- r true | false ) ask some? ;
