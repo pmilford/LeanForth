@@ -26,8 +26,12 @@ as the C signatures do. The two exceptions are `instantiate-expr-mvars` and
 | `replace-expr`, `find-expr`, `find-ext-expr` | `kernel/replace_fn.cpp`, `for_each_fn.cpp` | `replace.fs` |
 | `instantiate-expr-mvars`, `instantiate-level-mvars` | `library/instantiate_mvars.cpp`, `scope_cache.h` | `mvars.fs`, `scope.fs`, `names.fs` |
 
-`words.fs` holds the import mechanism. `import:` binds a Lean function the C++ calls back,
+`words.fs` holds the import mechanism. `import:` names a Lean function the C++ calls back,
 such as `Lean.Expr.app._override` or `lean_assign_mvar`, by its C name or its Lean name.
+`bridge-bind` finds every import once the seeds are compiled, before they are initialised
+(`src/load/run.fs` sets IL's `load-bind` to it); once the compiled program is sealed,
+nothing is bound or added (`bridge-sealed?`), and an import not found THROWs
+`bridge-unbound` when called.
 `expr.fs` holds the field, data and update words. The update words give back the node itself
 when no child changed, as `update_app` and the other C++ update functions do.
 
@@ -50,31 +54,59 @@ Pointer-keyed caches live on `lib/memo.fs`. Their keys are kept alive until the 
 call, as the C++'s `m_saved` keeps them. No result depends on address order: the memo goes
 through its entries in insertion order.
 
-**Recursion.** The walks recurse natively, as the C++ does, instead of on `lib/frame.fs`.
-The C++ order of visits is observable in caches and sharing, and the native form keeps it with
-no extra state. The cost is depth: `run` gives Gforth a 16 MiB return stack and a 64 MiB locals
-stack, and an overflow is Gforth's THROW, never a wrong result.
+## Recursion
+
+The walks recurse natively, as the C++ does, instead of on `lib/frame.fs` (the review's M5,
+accepted by the lead architect on 2026-12-19). The C++ order of visits is observable in caches
+and sharing, and the native form keeps it with no extra state. The cost is depth, so `run`
+gives Gforth `-d 64M -r 128M -l 64M` (virtual memory: a run uses only what it reaches). An
+overflow is Gforth's THROW (-3 the data stack, -5 the return stack), never a wrong result; the
+walk's records are freed on that path (`tests/bridge/deep.fs`), and the partial results on
+the data stack are left, which is accepted because the run then ends.
+
+Depth of `F (F (... leaf))` that each function survives, measured 2026-12-19 on gforth-fast
+1.0.0 with `-m 1G -l 64M` (pinned Lean: the review's measurement of the same day, 4.35.0):
+
+| Function | `-d 64M -r 128M` (`run`) | `-d 16M -r 128M` | Pinned Lean |
+|---|---|---|---|
+| `expr-instantiate1`, `expr-abstract` | ok at 3M, THROW -5 at 4M | ok at 2M, THROW -3 at 2.2M | ok at 4M |
+| `expr-eqv` | ok at 2M, THROW -3 at 3M | ok at 500k, THROW -3 at 700k | ok at 4M |
+| `instantiate-expr-mvars` | ok at 3M, THROW -5 at 4M | ok at 1M, THROW -3 at 1.2M | ok at 2M, overflow at 4M |
+
+With a 16 MiB data stack the data stack filled first, so `run`'s was raised with its return
+stack. `eqv` keeps about four data cells a level (both nodes and the record along the
+spine), half of Lean's depth; the others reach Lean's range.
 
 ## Tests
 
 - **Differential test:** `make test-bridge-e2e`, or by hand
   `GFORTH=... python3 tests/bridge/run-bridge.py`. `bin/leanforth run` of
   `BridgeTest.report` on `tests/bridge/fixtures/bridge.seed` must print pinned Lean's lines,
-  `bridge.expected`. Run on 2026-12-19, it printed `6000 of 6000 lines equal`:
-  - 254 terms (200 constants of Init and hand-made edges), each through every function above;
+  `bridge.expected`. Run on 2026-12-19, it printed `8505 of 8505 lines equal`:
+  - 365 terms (200 constants of Init, hand-made edges and the review's 111 probe cases), each
+    through every function above;
   - 600 metavariable cases, 33 expressions and 9 levels in 8 contexts, with direct, delayed,
     nested, short and unresolvable assignments and the write-backs;
-  - every pair of 66 terms through `eqv`, `equal`, `lt` and `quickLt`.
+  - every pair of 66 terms through `eqv`, `equal`, `lt` and `quickLt`;
+  - the review's probe lines (174): 32 expressions with delayed assignments, redirects and
+    origins in `lift_fn`, their sharing signature after `instantiateMVars`, 29 levels for each
+    branch of `mk_max` and `mk_imax`, and 53 terms built at run time against a second build
+    of each (binder info, `KVMap` and data-value orders, bvars past 32 bits).
 
   `python3 scripts/bridge_fixtures.py [LEAN]` remakes the fixtures from
-  `tests/bridge/fixtures/Bridge.lean` and `tests/bridge/make_cases.lean`, in about 30 s.
+  `tests/bridge/fixtures/Bridge.lean` and `tests/bridge/make_cases.lean`, in about 50 s.
 - **Unit tests:** `make test-bridge` runs these files on both engines:
   - `tests/bridge/data.fs`;
   - `terms.fs`: each extern's results, panics, arguments that are not scalars, stack effects
     and counts;
   - `maps.fs`: the name maps and the scope cache;
-  - `mvars.fs`: write-backs, malformed nodes, and every allocation refused in turn;
-  - `report.fs`: the metavariable and pair lines in-process.
+  - `mvars.fs`: write-backs, malformed nodes, the lift cache keyed by its input, and every
+    allocation refused in turn (`heap-throw-sweep` of `tests/support/heap-watch.fs`, also in
+    `terms.fs` and `maps.fs` for each walk's memo);
+  - `report.fs`: the metavariable, pair and probe lines in-process;
+  - `imports.fs`: binding before the seeds initialise, an unbound import's THROW, the
+    sealed state;
+  - `deep.fs`: the stack overflow THROW of each walk, its records freed.
 - **Planted faults:** `tests/mutants/faults.d/bridge.toml` plants 33 faults, one or more in
   each function. All 33 were caught on 2026-12-19.
 
@@ -84,6 +116,3 @@ stack, and an overflow is Gforth's THROW, never a wrong result.
   compacted regions and the LLVM bindings are outside P4a. They stay counted as missing
   runtime words (`bin/leanforth run --missing`).
 - `expr-dbg-to-string` is not ported. Init, Std and Lean use it once.
-- Coverage debt remains. The unit tests leave blocks never run on the branch's lines, mostly
-  in `eq.fs`, `lt.fs` and `level.fs`. The differential test runs those blocks, but as an
-  end-to-end test it does not count for coverage. `make cover-changed BASE=tr-s1` lists them.

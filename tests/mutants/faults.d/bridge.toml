@@ -378,3 +378,19 @@ old = '''  >r over >r catch 2r> rot ?dup if >r swap execute r> throw then swap e
 new = '''  >r over >r catch 2r> rot ?dup if >r swap execute r> throw then 2drop ;'''
 test = "$GFORTH tests/lib/lib.fs"
 reason = "finally: the record not freed after the word returns"
+
+[[fault]]
+id = "bridge-mvars-overflow-unfreed"
+file = "src/bridge/mvars.fs"
+old = ''': mv-run ( mctx x xt -- pair ) {: x xt :} mv-new x swap xt ['] mv-free finally x dec ;'''
+new = ''': mv-run ( mctx x xt -- pair ) {: x xt :} mv-new x over xt execute swap mv-free x dec ;'''
+test = "$GFORTH -d 16M tests/bridge/deep.fs"
+reason = "instantiateMVars' record (caches, scope, mctx) kept when the recursion overflows"
+
+[[fault]]
+id = "bridge-eq-overflow-unfreed"
+file = "src/bridge/eq.fs"
+old = '''  ['] eq-root ['] eq-free finally 1 and ;'''
+new = '''  dup >r eq-root r> eq-free 1 and ;'''
+test = "$GFORTH tests/bridge/deep.fs"
+reason = "the comparison's record (pair cache, binders) kept when the recursion overflows"

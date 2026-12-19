@@ -134,10 +134,12 @@ export LEANFORTH_COMMIT=$commit LEANFORTH_MODIFIED=$modified
 # (src/load/run.fs: part P1's src/rt, part P4's src/bridge), and the sizes the compiled code of
 # all of Init, Std and Lean needs (docs/development/SEED.md): a 1 GiB dictionary,
 # and data, return and locals stacks for deep recursion (the frames are on the
-# locals stack). Its status is the CLI's: 0, 2 to 5.
+# locals stack; the bridge's walks recurse natively, as Lean's C++ does, to about
+# 2-3 million levels with these, docs/development/BRIDGE.md "Recursion").
+# Its status is the CLI's: 0, 2 to 5.
 if [ "${1:-}" = run ]; then
   shift
-  "$GFORTH" -m 1G -d 16M -r 16M -l 64M "$root/src/load/run.fs" \
+  "$GFORTH" -m 1G -d 64M -r 128M -l 64M "$root/src/load/run.fs" \
     -e "il-run 100 + (bye)" "$@" </dev/null
   status=$?
   case $status in
