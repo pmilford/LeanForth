@@ -31,7 +31,6 @@ require ../lib/u32.fs
 
 bridge-open
 lf-bridge-private set-current
-: u32 ( u -- u' ) u32-mask and ;
 : has-var? ( e -- flag ) dup has-fvar? swap has-mvar? or ;
 \ The walk's start below the node, s + offset (walk-s, walk-off).
 : start ( w -- s1 ) dup walk-s @ swap walk-off @ + ;
@@ -62,7 +61,7 @@ lf-bridge set-current
 : lower ( e s d -- r ) ['] minus shift ;
 lf-bridge-private set-current
 : scalars? ( x y -- flag ) scalar? swap scalar? and ;
-: u32s ( x y -- u u' ) unbox u32 swap unbox u32 swap ;
+: u32s ( x y -- u u' ) unbox u32-mask and swap unbox u32-mask and swap ;
 lf-rt set-current
 \ lean_expr_lift_loose_bvars, lean_expr_lower_loose_bvars: e itself when s
 \ or d is not a scalar (or, lowering, s < d).
@@ -170,7 +169,7 @@ lf-bridge-private set-current
 lf-rt set-current
 : expr-has-loose-bvar ( e i -- u8 )
   dup scalar? 0= if 2drop 0 exit then over has-loose-bvars? 0= if 2drop 0 exit then
-  unbox u32 ['] probe-step walk-new walk-offsets walk-partial
+  unbox u32-mask and ['] probe-step walk-new walk-offsets walk-partial
   tuck walk-s ! walk-each 0<> 1 and ;
 bridge-close
 base !

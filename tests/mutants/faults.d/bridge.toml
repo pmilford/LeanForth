@@ -330,7 +330,7 @@ reason = "data value <: true below false"
 [[fault]]
 id = "bridge-has-loose-bvar-cut"
 file = "src/bridge/bvars.fs"
-old = '''  unbox u32 ['] probe-step walk-new walk-offsets walk-partial'''
+old = '''  unbox u32-mask and ['] probe-step walk-new walk-offsets walk-partial'''
 new = '''  unbox ['] probe-step walk-new walk-offsets walk-partial'''
 test = "$GFORTH tests/bridge/report.fs"
 reason = "has_loose_bvar: the index not cut to the C++'s 32 bits (the review's F4)"
