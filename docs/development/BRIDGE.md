@@ -75,7 +75,7 @@ measurement of the same day):
 | Function | LeanForth | Pinned Lean |
 |---|---|---|
 | `expr-instantiate1`, `expr-abstract` | ok at 3M, THROW -5 at 4M | ok at 4M |
-| `expr-eqv` | ok at 2M, THROW -5 at 3M | ok at 4M |
+| `expr-eqv` | ok at 2M, THROW -2058 at 3M (the locals stack since the re-check's S3; -5 before) | ok at 4M |
 | `instantiate-expr-mvars` | ok at 3M, THROW -5 at 4M | ok at 2M, overflow at 4M |
 
 At `-d 16M` the data stack filled first (THROW -3 near 2M for instantiate, 0.5-0.7M for

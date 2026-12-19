@@ -131,10 +131,9 @@ defer eq-node ( a b eq root -- flag )
   1 over eq-count +! 2 pick expr-kind compounds xt-table@ execute ;
 : atom-node= ( a b -- flag ) over expr-kind atoms xt-table@ execute ;
 : below-root= ( a b eq -- flag ) 3dup met? if 3drop true exit then compound= ;
-: (eq-node) ( a b eq root -- flag )
-  2over decided if nip nip nip nip exit then
-  3 pick expr-kind atom-kind? if 2drop atom-node= exit then
-  if compound= else below-root= then ;
+: (eq-node) ( a b eq root -- flag ) {: a b eq root :}
+  a b decided if exit then  a expr-kind atom-kind? if a b atom-node= exit then
+  root if a b eq compound= else a b eq below-root= then ;
 ' (eq-node) is eq-node
 : eq-free ( eq -- )
   dup eq-count @ ?dup if add-heartbeats then
