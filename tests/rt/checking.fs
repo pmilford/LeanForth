@@ -5,6 +5,7 @@ include ../support/tester.fs
 include ../support/checks.fs
 : lf-rt-check ( -- ) ;
 require ../../src/rt/ctor.fs
+require ../../src/rt/closure.fs
 lf-rt-private order+
 
 : refused ( i*x xt -- code ) catch >r depth 0 ?do drop loop r> ;
@@ -28,6 +29,10 @@ T{ 0 1 4 alloc-ctor 13 7 ' ctor-set-uint32 refused -> rt-bad-index }T
 T{ 0 1 4 alloc-ctor dup 8 7 ctor-set-uint32 8 ctor-get-uint32 -> 7 }T
 T{ leaf dup 3 ' ctor-set-tag catch swap ptr-tag -> 0 3 }T
 T{ tag-closure 0 /closure alloc-object 3 ' ctor-set-tag refused -> rt-bad-tag }T
+\ Group 3: only a scalar or a closure is applied.
+T{ 1 box leaf ' apply-1 refused -> rt-bad-tag }T
+T{ 1 box 2 box leaf ' apply-2 refused -> rt-bad-tag }T
+T{ 1 box ' 1+ 1 0 alloc-closure dup dec ' apply-1 refused -> rt-dead-object }T
 \ The inline forms check as their references do.
 : inline-get ( o i -- x ) [ lf-rt-inline order+ ] ctor-get [ order- ] ;
 T{ 0 1 0 alloc-ctor dup 0 5 box ctor-set 0 inline-get -> 5 box }T
