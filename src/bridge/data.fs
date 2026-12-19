@@ -22,9 +22,9 @@
 \ range is, above 2^24-1 or not a scalar the panic "universe level depth is
 \ too big".
 \
-\ Example (the data of Lean's `.bvar 0`, Lean/Expr.lean: mixHash 7 (hash 0) =
-\ 1006090001 after mkData with range 1):
-\   1006090001 1 box 0 0 0 0 0 expr-mk-data 44 rshift .   \ prints 1
+\ Example (Lean's `.bvar 0`: `#eval (Expr.bvar 0).data.toNat` is 17592537633786 in
+\ pinned Lean, its hash 351589370 and its range 1):
+\   351589370 1 box 0 0 0 0 0 expr-mk-data .   \ prints 17592537633786
 \
 \ State: none. Requires src/rt (object.fs, externs.fs).
 

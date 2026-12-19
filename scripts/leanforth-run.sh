@@ -130,8 +130,8 @@ export LEANFORTH_COMMIT=$commit LEANFORTH_MODIFIED=$modified
 
 # run (the translation route, slice S1; docs/user/RUN.md): a Lean function of a
 # seed compiled to Forth words and run, on the engine chosen above, with its own
-# entry, src/il/run.fs, after the runtime word set (src/load/rt.fs, part P1's
-# src/rt), and the sizes the compiled code of
+# entry, src/il/run.fs, after the runtime word set and the kernel bridge
+# (src/load/run.fs: part P1's src/rt, part P4's src/bridge), and the sizes the compiled code of
 # all of Init, Std and Lean needs (docs/development/SEED.md): a 1 GiB dictionary,
 # and data, return and locals stacks for deep recursion (the frames are on the
 # locals stack). Its status is the CLI's: 0, 2 to 5.

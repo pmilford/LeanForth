@@ -23,13 +23,15 @@
 \ (app-fn app-arg binding-name binding-domain binding-body binding-info
 \ let-name let-type let-value let-body let-nondep mdata-data mdata-expr
 \ proj-sname proj-idx proj-expr bvar-idx fvar-name mvar-name sort-level
-\ const-name const-levels lit-value), the data words (obj-data expr-hash
-\ loose-bvar-range has-loose-bvars? has-fvar? has-expr-mvar? has-level-mvar?
-\ has-level-param? has-mvar?), level-kind level-hash level-depth
-\ level-has-mvar? level-has-param? and the update words update-app
-\ update-binding update-let update-mdata update-proj update-sort update-const
-\ update-succ, update-binding-info; mk-binding, same2? and keep; the imports of
-\ Lean's constructors and of the metavariable context (lf-bridge-imports).
+\ const-name const-levels lit-value level-arg level-rhs), app? get-app-fn
+\ app-args#, the data words (obj-data expr-hash loose-bvar-range
+\ has-loose-bvars? has-fvar? has-expr-mvar? has-level-mvar? has-level-param?
+\ has-mvar?), level-kind level-data level-hash level-depth level-has-mvar?
+\ level-has-param?, the List and Prod fields hd tl and both-cons?, the update
+\ words update-app update-binding update-let update-mdata update-proj
+\ update-sort update-const update-succ, update-binding-info; mk-binding, same2?,
+\ keep and field+; the imports of Lean's constructors and of the metavariable
+\ context (lf-bridge-imports).
 \
 \ Example (with a seed's Lean loaded and bound, as tests/bridge do):
 \   0 box expr-mk-bvar dup loose-bvar-range .  dec   \ prints 1
