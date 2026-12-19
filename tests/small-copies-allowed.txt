@@ -89,3 +89,4 @@ src/bridge/bvars.fs:from-start?  instantiate's test of a bvar at or past the wal
 src/bridge/bvars.fs:at-start?  the test of a bvar at the walk's start (instantiate.cpp's vidx == offset), beside from-start?'s order test: two tests, not one
 src/bridge/mvars.fs:lsucc  Level.succ's case of the level table (visit_level), beside sort1, Expr.sort's case of pass 1's table: two node kinds, each with its accessor and update
 src/bridge/mvars.fs:sort1  Expr.sort's case of pass 1's table (visit_sort), beside lsucc, Level.succ's case of the level table: two node kinds, each with its accessor and update
+src/bridge/mvars.fs:amount  lift_fn's amount, the low half of its packed key k (cutoff * 2^32 + amount) beside cutoff the high half, named for the field it reads; bvars.fs's u32 is a Nat argument's 32-bit cut
