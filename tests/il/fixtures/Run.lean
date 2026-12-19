@@ -125,6 +125,38 @@ def answer : Nat := 42
 def strsLen (xs : List String) : Nat := xs.foldl (· + ·.length) 0
 -- run: strsLen [" a ", "b", ""]
 
+-- Externs whose C function is a Lean function of Init (`@[export lean_string_pushn]
+-- String.Internal.pushnImpl`): the seed holds the exporter, which load binds as the runtime
+-- word (toString of an Option meets them; the done check of the bridge, 2026-12-19).
+def optStr (n : Nat) : String := toString (some n) ++ toString (none : Option Nat)
+-- run: optStr 5
+def pushed (n : Nat) : String := "ab".pushn 'x' n
+-- run: pushed 3
+-- run: pushed 0
+def prefixes (s : String) : List Bool := ["", "a", "ab", "abc", "b"].map (String.isPrefixOf · s)
+-- run: prefixes ab
+-- run: prefixes b
+def anyDigit (s : String) : Bool := s.any Char.isDigit
+-- run: anyDigit a1b
+-- run: anyDigit abc
+def subEq (s : String) : List Bool :=
+  [s.toRawSubstring == "abc".toRawSubstring, (s.toRawSubstring.drop 1) == "bc".toRawSubstring,
+   s.toRawSubstring == s.toRawSubstring.extract ⟨0⟩ ⟨1⟩]
+-- run: subEq abc
+-- run: subEq x
+def strMisc (s : String) : List Nat :=
+  [s.foldl (fun n c => n + c.toNat) 0, if s.isEmpty then 1 else 0, (s.find (· == 'b')).offset.byteIdx,
+   (s.toRawSubstring.takeWhile Char.isAlpha).bsize, s.front.toNat]
+-- run: strMisc ab1
+-- run: strMisc xyz
+-- Format's layout (posOf, offsetOfPos, pushn for the indentation) and String.quote (isEmpty,
+-- foldl).
+def pretty (n : Nat) : String := Std.Format.pretty (repr (List.range n, "a\"b")) 12
+-- run: pretty 2
+-- run: pretty 9
+def quoted (s : String) : String := s.quote ++ "".quote ++ (s ++ "\"\n").quote
+-- run: quoted ab
+
 -- Run by tests/il/run-cli.fs only: an empty top-level String argument (a run line
 -- cannot write one), and a constant with an init function (`initialize`), whose
 -- value the function makes from its closed constants when run initialises the

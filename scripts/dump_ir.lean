@@ -10,7 +10,8 @@ The first form imports the modules ROOT... (for example Init, or Std, or Lean) a
 imported module whose name has one of the ROOTs as a prefix, in import order, all its IR declarations.
 The second elaborates FILE.lean (its own imports, Init by default) and writes the file's declarations
 as module `Main`, after the declarations of the imported modules that they reach (calls, closures,
-init functions, and the exported functions the runtime calls that its imports declare: runtimeCalls),
+init functions, the Lean function that exports an extern's C name, and the exported functions the
+runtime calls that its imports declare: runtimeCalls),
 each in its own module record: a small self-contained seed for tests. With --own it writes the
 file's module alone, to load after the seeds of the modules it imports (bin/leanforth run --seed
 init.seed --seed std.seed --seed lean.seed --seed OUT), as Lean loads a module on top of its imports.
@@ -282,8 +283,25 @@ def Totals.add (t : Totals) (ds : Array Decl) (lines : Nat) : Totals := Id.run d
     | .extern .. => t := { t with externs := t.externs + 1 }
   return t
 
-/-- The imported declarations `start` reaches, by module index. -/
+/-- The imported declarations that export each C name (`[export]`), by the name: the Lean function
+an extern's C function is, as Lean's linker resolves it (`lean_string_pushn` is
+`String.Internal.pushnImpl`, compiled in Init). -/
+def exporters (env : Environment) : Std.HashMap String Name := Id.run do
+  let mut m : Std.HashMap String Name := {}
+  for h : i in [:env.header.moduleNames.size] do
+    for (n, c) in exportAttr.ext.getModuleEntries env i do m := m.insert (toString c) n
+  return m
+
+/-- The Lean functions an extern's standard entries name by their C name. -/
+def exportedImpls (ex : Std.HashMap String Name) (e : ExternAttrData) : Array Name :=
+  e.entries.foldl (fun acc en => match en with
+    | .standard _ f => match ex[f]? with | some n => acc.push n | none => acc
+    | _ => acc) #[]
+
+/-- The imported declarations `start` reaches, by module index: through calls, closures and init
+functions, and from an extern to the Lean function that exports its C name. -/
 def closure (env : Environment) (start : Array Name) : Std.HashMap Nat (Array Decl) := Id.run do
+  let ex := exporters env
   let mut seen : NameSet := {}
   let mut todo := start
   let mut out : Std.HashMap Nat (Array Decl) := {}
@@ -295,7 +313,9 @@ def closure (env : Environment) (start : Array Name) : Std.HashMap Nat (Array De
     if let some i := env.getModuleIdxFor? n then
       if let some d := findEnvDecl env n then
         out := out.insert i ((out.getD i #[]).push d)
-        if let .fdecl _ _ _ b _ := d then todo := todo ++ refs #[] b
+        match d with
+        | .fdecl _ _ _ b _ => todo := todo ++ refs #[] b
+        | .extern _ _ _ e => todo := todo ++ exportedImpls ex e
       if let some f := initFn? env n then todo := todo.push f
   return out
 

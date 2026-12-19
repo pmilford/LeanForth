@@ -48,10 +48,16 @@ FIXTURES = (("run.expected", "run.seed"), ("init-fail.expected", "init-fail.seed
 # k._closed_0, then k._closed_1's initialiser fails and no later one runs (withErrRet); with
 # --keep-going (a development aid that departs from Lean on purpose) every later one runs too and
 # each failure is listed, and the run still exits 5.
-STATS = ((["--stats"], "init-fail.seed", ["initialised 29 failed 1"]),
+# run.seed holds the Lean functions of Init that export an extern's C name (lean_string_pushn is
+# String.Internal.pushnImpl; the dumper follows an extern to them), so load binds them and no
+# runtime word is missing (the done check of the bridge, 2026-12-19: toString of an Option met
+# four missing). The exit status each run must end with is last.
+STATS = ((["--stats"], "init-fail.seed", ["initialised 29 failed 1"], 5),
          (["--keep-going", "--stats"], "init-fail.seed",
           ["initialised 32 failed 3",
-           "initialisation failed: kn._closed_1 (THROW -4410, runtime word not yet written: dbg-sleep)"]))
+           "initialisation failed: kn._closed_1 (THROW -4410, runtime word not yet written: dbg-sleep)"], 5),
+         (["--stats"], "run.seed", ["exports bound as runtime words 8", "runtime words missing 0 uses 0"],
+          0))
 # A seed run with --keep-going and a NAME: it stops with status 5 before NAME, never a result.
 KEEP_GOING = (("init-fail.seed", ["useK", "5"]),)
 # A seed run with no NAME, and the line its standard error must hold: init-error.seed's second
@@ -148,16 +154,16 @@ def run_case(case, seed_dir):
 
 
 def stats_differ():
-    """A message for each seed of STATS whose `run --stats` lacks its line or does not exit 5, and of
-    STDERR whose run lacks its line on standard error or does not exit 5."""
+    """A message for each seed of STATS whose `run --stats` lacks its line or does not exit with its
+    status, and of STDERR whose run lacks its line on standard error or does not exit 5."""
     bad = []
-    for flags, seed, want in STATS:
+    for flags, seed, want, status in STATS:
         command = [str(ROOT / "bin/leanforth"), "run"] + flags + ["--seed", str(FIX / seed)]
         run = subprocess.run(command, capture_output=True, text=True, timeout=300)
         lines = run.stdout.splitlines()
-        if run.returncode != 5 or any(line not in lines for line in want):
-            bad.append(f"{' '.join(flags)} {seed}: want {want!r} and exit 5, got exit {run.returncode}: "
-                       f"{run.stdout!r}")
+        if run.returncode != status or any(line not in lines for line in want):
+            bad.append(f"{' '.join(flags)} {seed}: want {want!r} and exit {status}, got exit "
+                       f"{run.returncode}: {run.stdout!r}")
     for seed, args in KEEP_GOING:
         command = [str(ROOT / "bin/leanforth"), "run", "--keep-going", "--seed", str(FIX / seed)] + args
         run = subprocess.run(command, capture_output=True, text=True, timeout=300)

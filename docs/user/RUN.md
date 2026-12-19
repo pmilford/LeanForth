@@ -81,8 +81,11 @@ no later initialiser runs; a constant that failed holds no value, so nothing may
 
 ## Checked against pinned Lean
 
-- `tests/il/run-fixtures.py` runs the 45 cases of `tests/il/fixtures/Run.lean` and
-  compares each output with pinned Lean's `#eval` (part of `make test`), and the 2 of
+- `tests/il/run-fixtures.py` runs the 59 cases of `tests/il/fixtures/Run.lean` and
+  compares each output with pinned Lean's `#eval` (part of `make test`); `run --stats` on
+  its seed must print `exports bound as runtime words 8` and `runtime words missing 0`
+  (the Lean functions of Init that export an extern's C name, such as `lean_string_pushn`,
+  which `toString` of an `Option` and `Format`'s layout reach); and the 2 of
   `InitFail.lean`, constants whose initialisers call `dbgSleep`, which the runtime lacks:
   each must stop with status 5 and print no value, and `run --stats` on its seed must
   print `initialised 29 failed 1` (the first failure ends the initialisation; the 28 before

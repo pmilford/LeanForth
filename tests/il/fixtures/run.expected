@@ -88,3 +88,31 @@ case answer
 want "42"
 case strsLen	[" a ", "b", ""]
 want "4"
+case optStr	5
+want "\"(some 5)none\""
+case pushed	3
+want "\"abxxx\""
+case pushed	0
+want "\"ab\""
+case prefixes	ab
+want "[true, true, true, false, false]"
+case prefixes	b
+want "[true, false, false, false, true]"
+case anyDigit	a1b
+want "true"
+case anyDigit	abc
+want "false"
+case subEq	abc
+want "[true, true, false]"
+case subEq	x
+want "[false, false, true]"
+case strMisc	ab1
+want "[244, 0, 1, 2, 97]"
+case strMisc	xyz
+want "[363, 0, 3, 3, 120]"
+case pretty	2
+want "\"([0, 1],\\n \\\"a\\\\\\\"b\\\")\""
+case pretty	9
+want "\"([0, 1, 2,\\n  3, 4, 5,\\n  6, 7, 8],\\n \\\"a\\\\\\\"b\\\")\""
+case quoted	ab
+want "\"\\\"ab\\\"\\\"\\\"\\\"ab\\\\\\\"\\\\n\\\"\""

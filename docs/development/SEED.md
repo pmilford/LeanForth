@@ -245,7 +245,10 @@ the file's module `Main` (its declarations and `N` records, none of its imports'
 after the seeds of the modules it imports: `bin/leanforth run --seed init.seed --seed
 std.seed --seed lean.seed --seed OUT NAME ARG...`, as Lean loads a module on top of its
 imports (part P3a). Without `--own` the file's seed holds copies of the declarations it
-reaches and is loaded alone.
+reaches and is loaded alone; an extern it reaches brings the Lean function that exports the
+extern's C name (`lean_string_pushn` is `String.Internal.pushnImpl`, as Lean's linker
+resolves it), with its `X` record, so that load binds it (part P3b: `toString` of an
+`Option` met four runtime words missing before).
 
 ## What in the Forth code depends on the Lean version
 
