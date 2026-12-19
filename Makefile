@@ -1050,6 +1050,7 @@ test-rt:
 	$(RUN) $(GFORTH) tests/rt/object.fs
 	$(RUN) $(GFORTH) tests/rt/ctor.fs
 	$(RUN) $(GFORTH) tests/rt/closure.fs
+	$(RUN) $(GFORTH) tests/rt/nat.fs
 	$(RUN) $(GFORTH) tests/rt/checking.fs
 
 .PHONY: test-rt

@@ -150,6 +150,16 @@ T{ s" -5 -3 -2" ' bigint- row? s" -3 -5 2" ' bigint- row? s" 0 -7 7" ' bigint- r
 T{ s" -3 7 -1" ' bigint-ediv row? s" -3 7 4" ' bigint-emod row? s" 3 -7 0" ' bigint-ediv row? -> true true true }T
 T{ s" 0 0 0" ' bigint-ediv row? s" 0 0 0" ' bigint-emod row? s" -9 0 -9" ' bigint-emod row? -> true true true }T
 
+\ Int.tdiv and Int.tmod (lean_int_div, lean_int_mod): toward zero, the remainder with a's sign;
+\ a tdiv 0 = 0 and a tmod 0 = a; a zero result has sign 0.
+T{ s" 7 2 3" ' bigint-tdiv row? s" -7 2 -3" ' bigint-tdiv row? s" 7 -2 -3" ' bigint-tdiv row? -> true true true }T
+T{ s" -7 -2 3" ' bigint-tdiv row? s" -7 0 0" ' bigint-tdiv row? s" 1 5 0" ' bigint-tdiv row? -> true true true }T
+T{ s" -1 5 0" ' bigint-tdiv row? s" 7 2 1" ' bigint-tmod row? s" -7 2 -1" ' bigint-tmod row? -> true true true }T
+T{ s" 7 -2 1" ' bigint-tmod row? s" -7 -2 -1" ' bigint-tmod row? s" -7 0 -7" ' bigint-tmod row? -> true true true }T
+T{ s" -6 3 0" ' bigint-tmod row? s" -6 3 -2" ' bigint-tdiv row? s" 0 -4 0" ' bigint-tmod row? -> true true true }T
+T{ s" -18446744073709551617 18446744073709551616 -1" ' bigint-tdiv row? -> true }T
+T{ s" -18446744073709551617 18446744073709551616 -1" ' bigint-tmod row? -> true }T
+
 \ ---- Lean's documented examples (DivMod/Basic.lean) ----
 
 \ Int.ediv, lines 61-70.

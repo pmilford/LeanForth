@@ -358,5 +358,8 @@ T{ s" 1" 40 print-swept? s" 123456789" 40 print-swept? s" 0" 10 print-swept?
    -> true true true }T
 T{ s" 18446744073709551615" 40 print-swept? max-2^128 60 print-swept? -> true true }T
 T{ s" 10000000000000000000000000000000000000000" 60 print-swept? -> true }T
+\ cell-gcd: the gcd of two cells, gcd(a, 0) = a and gcd(0, 0) = 0, the top bit set.
+T{ 12 18 cell-gcd 0 0 cell-gcd 7 0 cell-gcd 0 7 cell-gcd -1 -1 cell-gcd -1 3 cell-gcd
+   -> 6 0 7 7 -1 3 }T
 cases-done
 bye

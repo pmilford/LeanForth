@@ -103,7 +103,7 @@ end-structure
 begin-structure /sarray
   field: sarray-header field: sarray-m-size field: sarray-m-capacity
 end-structure
-begin-structure /string
+begin-structure /string-object  \ not /string, the standard word
   field: string-header field: string-m-size field: string-m-capacity
   field: string-m-length
 end-structure
@@ -124,13 +124,13 @@ macro: ctor-num-objs ( o -- n ) @ 48 rshift 255 and ;macro
 : closure-arg-cptr ( o -- addr ) /closure + ;
 : array-cptr ( o -- addr ) /array + ;
 : sarray-cptr ( o -- addr ) /sarray + ;
-: string-cptr ( o -- addr ) /string + ;
+: string-cptr ( o -- addr ) /string-object + ;
 : sarray-elem-size ( o -- n ) ptr-other 127 and ;
 \ Byte sizes (lean_array_byte_size and the others): the fixed part and the data.
 : closure-byte-size ( o -- n ) closure-num-fixed cells /closure + ;
 : array-byte-size ( o -- n ) array-m-capacity @ cells /array + ;
 : sarray-byte-size ( o -- n ) dup sarray-elem-size swap sarray-m-capacity @ * /sarray + ;
-: string-byte-size ( o -- n ) string-m-capacity @ /string + ;
+: string-byte-size ( o -- n ) string-m-capacity @ /string-object + ;
 : mpz-byte-size ( o -- n ) mpz-count @ cells /mpz + ;
 
 lf-rt-private set-current

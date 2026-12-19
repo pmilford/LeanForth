@@ -107,9 +107,9 @@
 \ big-vector big-valid? big-live? limbs-bits big-bits limb-bits bit-length; u>big
 \ big>u decimal>big big>decimal; limbs-compare big-compare big= big<=; big+ big- big*
 \ big/ big-mod big-gcd big-and big-or big-xor big-lshift big-rshift
-\ big-pow. Requires bits.fs, bounds.fs, decimal.fs, outcome.fs,
-\ portability.fs, ucell.fs and module.fs; helpers are private in lf-lib-private
-\ (ADR 0010).
+\ big-pow; cell-gcd, the gcd of two cells. Requires bits.fs, bounds.fs, decimal.fs,
+\ outcome.fs, portability.fs, ucell.fs and module.fs; helpers are private in
+\ lf-lib-private (ADR 0010).
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./bits.fs
@@ -850,7 +850,9 @@ limb-bits 3 - constant lead-bits
   begin over euclid-v @ @ 1 > while
     2dup lehmer-round ok-then2? 0= if exit then repeat 2drop outcome-ok ;
 \ Euclid on cells, and the end: v has at most one limb, u mod v in place.
+lf-lib set-current
 : cell-gcd ( u1 u2 -- u ) begin dup while tuck limb-mod repeat drop ;
+lf-lib-private set-current
 : u-mod-v ( job -- v u-mod-v )
   dup euclid-v @ big-limbs @ tuck swap euclid-u @ big-vector limbs/1! ;
 : gcd-tail ( job -- )

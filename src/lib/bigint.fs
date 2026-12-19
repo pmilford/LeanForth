@@ -8,7 +8,7 @@
 \ toolchain say (Basic.lean, DivMod/Basic.lean, Gcd.lean, Pow.lean). Lean's
 \ / and % on Int are Int.ediv and Int.emod (the Div and Mod instances,
 \ DivMod/Basic.lean 111-118); there is no Int.div any more (removed in
-\ December 2024, lines 36-40). Int.tdiv, Int.fdiv and Int.bdiv are not here.
+\ December 2024, lines 36-40). Int.fdiv and Int.bdiv are not here.
 \
 \   Lean            here             result
 \   a + b, a - b    bigint+ bigint-  sum, difference
@@ -18,6 +18,8 @@
 \                                    a / 0 = 0 (ediv, lines 73-78)
 \   a % b           bigint-emod      a - b * (a / b), so 0 <= a % b < |b| for b <> 0;
 \                                    a % 0 = a (emod, lines 103-105)
+\   Int.tdiv a b    bigint-tdiv      a / b rounded toward zero; a tdiv 0 = 0 (int_div)
+\   Int.tmod a b    bigint-tmod      a - b * (a tdiv b), the sign of a; a tmod 0 = a
 \   Int.bmod x m    bigint-bmod      r = x % m, then r if r < (m + 1) / 2, else r - m;
 \                                    m is a natural number; x bmod 0 = x (318-323)
 \   Int.gcd a b     bigint-gcd       gcd(|a|, |b|), a natural number (Gcd.lean 43)
@@ -69,7 +71,8 @@
 \   start ar big-release drop                  \ prints: -2 2
 \
 \ Interface: bigint-valid? bigint-sign bigint-magnitude bigint-compare
-\ bigint+ bigint- bigint* bigint-negate bigint-ediv bigint-emod bigint-bmod
+\ bigint+ bigint- bigint* bigint-negate bigint-ediv bigint-emod bigint-tdiv bigint-tmod
+\ bigint-bmod
 \ bigint-gcd bigint-pow bigint-natAbs bigint-toNat nat>bigint n>bigint
 \ bigint>n decimal>bigint bigint>decimal, in lf-lib; bignum.fs's words for
 \ arenas and natural numbers. No host recursion (bignum.fs's own products
@@ -241,6 +244,8 @@ end-structure
 : sub-step ( build -- xt ) build-signs * 0> if ['] diff-mag else ['] big+ then ;
 : mul-step ( build -- xt ) drop ['] big* ;
 : ediv-step ( build -- xt ) away? if ['] ceil-div else ['] big/ then ;
+: tdiv-step ( build -- xt ) drop ['] big/ ;
+: tmod-step ( build -- xt ) drop ['] big-mod ;
 : emod-step ( build -- xt ) away? if ['] neg-mod else ['] big-mod then ;
 : copy-step ( build -- xt ) drop ['] copy-first ;
 : tonat-step ( build -- xt ) a-sign 0< if ['] zero-mag else ['] copy-first then ;
@@ -259,6 +264,9 @@ end-structure
 : ediv-of ( build -- c outcome ) ['] ediv-sign ['] ediv-step signed-op ;
 : emod-of ( build -- c outcome ) ['] emod-sign ['] emod-step signed-op ;
 : negate-of ( build -- c outcome ) ['] negate-sign ['] copy-step signed-op ;
+\ T-division: |a| / |b| with the product of the signs, |a| % |b| with a's.
+: tdiv-of ( build -- c outcome ) ['] mul-sign ['] tdiv-step signed-op ;
+: tmod-of ( build -- c outcome ) ['] keep-sign ['] tmod-step signed-op ;
 
 \ x bmod m for m > 0: with r = x % m and d = m - r, r < (m + 1) / 2 holds
 \ exactly when r < d (both say 2r < m); then r, else r - m = -d.
@@ -336,6 +344,8 @@ lf-lib set-current
 : bigint* ( a b arena -- c outcome ) ['] mul-of int-binary ;
 : bigint-ediv ( a b arena -- c outcome ) ['] ediv-of int-binary ;
 : bigint-emod ( a b arena -- c outcome ) ['] emod-of int-binary ;
+: bigint-tdiv ( a b arena -- c outcome ) ['] tdiv-of int-binary ;
+: bigint-tmod ( a b arena -- c outcome ) ['] tmod-of int-binary ;
 \ x bmod m and a^e take a natural number m or e (a bignum).
 : bigint-bmod ( x m arena -- c outcome ) ['] bmod-of int-nat-binary ;
 : bigint-pow ( a e arena -- c outcome ) ['] pow-of int-nat-binary ;

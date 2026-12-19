@@ -6,6 +6,7 @@ include ../support/checks.fs
 : lf-rt-check ( -- ) ;
 require ../../src/rt/ctor.fs
 require ../../src/rt/closure.fs
+require ../../src/rt/nat.fs
 lf-rt-private order+
 
 : refused ( i*x xt -- code ) catch >r depth 0 ?do drop loop r> ;
@@ -37,5 +38,10 @@ T{ 1 box ' 1+ 1 0 alloc-closure dup dec ' apply-1 refused -> rt-dead-object }T
 : inline-get ( o i -- x ) [ lf-rt-inline order+ ] ctor-get [ order- ] ;
 T{ 0 1 0 alloc-ctor dup 0 5 box ctor-set 0 inline-get -> 5 box }T
 T{ leaf 0 ' inline-get refused -> rt-bad-index }T
+\ Numbers (nat.fs): a big path refuses an object that is not an mpz, and a freed mpz.
+T{ leaf 1 box ' nat-big-add refused -> rt-bad-tag }T
+T{ 1 box leaf ' int-big-mul refused -> rt-bad-tag }T
+T{ s" 18446744073709551616" cstr-to-nat dup dec 1 box ' nat-big-compare refused -> rt-dead-object }T
+T{ 3 box 1 box nat-big-sub -> 2 box }T
 cr .( the checking variant: all tests passed) cr
 bye

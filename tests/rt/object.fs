@@ -35,8 +35,8 @@ T{ tag-array 0 /array 5 cells + alloc-object 5 over array-m-capacity ! object-by
    -> /array 5 cells + }T
 T{ tag-sarray 4 /sarray 12 + alloc-object 3 over sarray-m-capacity ! object-byte-size
    -> /sarray 12 + }T
-T{ tag-string 0 /string 9 + alloc-object 9 over string-m-capacity ! object-byte-size
-   -> /string 9 + }T
+T{ tag-string 0 /string-object 9 + alloc-object 9 over string-m-capacity ! object-byte-size
+   -> /string-object 9 + }T
 T{ tag-thunk 0 /thunk alloc-small object-byte-size -> /thunk }T
 \ inc and dec: scalars are left alone, persistent objects are never counted.
 T{ 5 box inc 5 box dec 5 box 3 inc-n -> }T
