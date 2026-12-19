@@ -32,7 +32,8 @@ $ bin/leanforth run --seed tests/il/fixtures/run.seed splitSum '(3, 4)'
 ## Usage
 
 ```
-bin/leanforth run [--seed FILE]... [--no-init] [--stats] [--missing] [--verbose] [NAME ARG...]
+bin/leanforth run [--seed FILE]... [--no-init] [--stats] [--missing] [--verbose] [--keep-going]
+    [NAME ARG...]
 ```
 
 - `--seed FILE` loads a seed file; several are loaded in the order given (the seeds of
@@ -44,13 +45,21 @@ bin/leanforth run [--seed FILE]... [--no-init] [--stats] [--missing] [--verbose]
 - `--no-init` skips that initialisation (constants then read as 0: for measuring the
   compilation only).
 - `--stats` prints the bodies compiled, their statements, the largest frame and
-  control-flow depth, the initialisations done and failed (0 or 1: the first failure
-  ends the initialisation), and the runtime words not written yet with their uses.
+  control-flow depth, each initialisation that failed (`initialisation failed: NAME
+  (THROW n, runtime word not yet written: WORD)`, the last part when that was the cause),
+  the initialisations done and failed (0 or 1: the first failure ends the
+  initialisation), and the runtime words not written yet with their uses.
 - `--missing` lists those runtime words, one line each: `missing NAME USES` (the word's
   name in `lf-rt`, Lean's C name without `lean_` and with `-` for `_`, and how many
   calls of the compiled code name it).
 - `--verbose` prints each declaration that does not compile and the initialisation
   that fails, with the reason.
+- `--keep-going` is a development aid that departs from Lean on purpose: after a failed
+  initialiser every later one still runs, so that one run lists every failure (with
+  `--stats` or `--verbose`), for walking the stops of a new seed. An initialiser that
+  reads a constant that failed may then fail for that reason alone. The run still exits
+  with status 5 and never runs NAME when any initialiser failed: a keep-going run never
+  reports a result. When none fails it is an ordinary run.
 - `NAME` is a declaration with a signature the seed records (its `Y` record): its
   arguments and result are of the types Nat and Int (of any size), Bool, String, Char, UInt8, UInt16,
   UInt32, UInt64, USize and Unit, and List, Array, Option and pairs (Prod) of them. A
@@ -77,7 +86,9 @@ no later initialiser runs; a constant that failed holds no value, so nothing may
   `InitFail.lean`, constants whose initialisers call `dbgSleep`, which the runtime lacks:
   each must stop with status 5 and print no value, and `run --stats` on its seed must
   print `initialised 29 failed 1` (the first failure ends the initialisation; the 28 before
-  are Init's constants that `IO.Error.toString` reads, which every file seed holds); and
+  are Init's constants that `IO.Error.toString` reads, which every file seed holds);
+  `run --keep-going --stats` must print `initialised 32 failed 3` and each failure, and
+  `run --keep-going` of `useK 5` must still stop with status 5 and print nothing; and
   `InitError.lean`, whose second `initialize` throws `IO.userError "boom"`: the run prints
   `uncaught exception: boom` on standard error, as Lean's main does, and stops with
   status 5. `Sync.lean` (8 calls of mutexes, condition variables and promises) and

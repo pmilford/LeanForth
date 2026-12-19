@@ -41,7 +41,12 @@
 \ load-bound ( loader -- n ) the exports bound as runtime words; load-twice
 \ ( loader -- info | 0 ) the name whose second declaration made a seed invalid.
 \ With load-verbose ( loader -- ) set, each failure is printed with its
-\ reason.
+\ reason; with load-list-inits ( loader -- ), each failed initialisation alone
+\ (its declaration, THROW code and, for rt-missing-throw, the runtime word not
+\ written yet). load-keep-going ( loader -- ) is a development aid that departs
+\ from Lean on purpose: every initialiser after a failed one still runs, so that
+\ one run lists every failure; load-failed still gives the first, and a caller
+\ must still not run past it (bin/leanforth run --keep-going exits 5).
 \
 \ Example (tests/il/il.fs): load the fixture seed without initialising.
 \   1000000 load-new drop constant ld
@@ -70,6 +75,8 @@ begin-structure /loader
   field: ld-em
   field: ld-init?
   field: ld-verbose
+  field: ld-list             \ each failed initialisation printed (load-list-inits)
+  field: ld-keep-going       \ initialisers run on after a failure (load-keep-going)
   field: ld-init-ok  field: ld-init-failed
   field: ld-first-failed     \ the info of the first initialisation that failed, or 0
   field: ld-bound            \ the exports bound as runtime words
@@ -114,20 +121,25 @@ rt-needs obj-tag ctor-get inc dec mark-persistent string-text
 : init-one ( info -- flag )
   dup info-kind @ info-constant = if init-constant true exit then
   dup info-io @ if init-io true exit then drop false ;
-\ A failed initialisation counted and the first one kept; with load-verbose, its name
-\ and THROW code printed.
-: .init-failed ( info code -- )
-  ." initialisation failed: " swap info-name@ type ."  (THROW " 0 .r ." )" cr ;
+\ A failed initialisation counted and the first one kept; with load-verbose or
+\ load-list-inits, its name, THROW code and missing runtime word printed.
+: .missing-word ( code -- )
+  rt-missing-throw = if ." , runtime word not yet written: " rt-last-missing type then ;
+: .init-failed ( info code -- ) ." initialisation failed: " swap info-name@ type
+  ."  (THROW " dup 0 .r .missing-word ." )" cr ;
+: listed? ( ld -- flag ) dup ld-verbose @ swap ld-list @ or ;
 : first-failed ( ld info -- ld ) over ld-first-failed dup @ if 2drop else ! then ;
-: init-failed ( ld info code -- ld ) 2>r dup ld-verbose @ if 2r@ .init-failed then
+: init-failed ( ld info code -- ld ) 2>r dup listed? if 2r@ .init-failed then
   2r> drop first-failed 1 over ld-init-failed +! ;
 \ Initialise one declaration; go? false when it failed: the rest are not run, as
-\ EmitC's emitDeclInit returns at the first error (withErrRet) and Lean's main stops.
+\ EmitC's emitDeclInit returns at the first error (withErrRet) and Lean's main stops,
+\ unless ld keeps going (load-keep-going).
 : init-try ( ld info -- ld go? )
   dup ['] init-one catch ?dup if nip init-failed false exit then
   nip if 1 over ld-init-ok +! then true ;
+: go-on? ( ld go? -- ld flag ) over ld-keep-going @ or ;
 : inits ( ld -- ) dup ld-pending slab-data cells bounds
-  ?do i @ init-try 0= if leave then cell +loop drop ;
+  ?do i @ init-try go-on? 0= if leave then cell +loop drop ;
 
 \ ---- the records
 create why-names s" a call of a name with no usable declaration" counted,
@@ -229,5 +241,8 @@ lf-il set-current
 : load-bound ( loader -- n ) ld-bound @ ;
 : load-twice ( loader -- info | 0 ) ld-twice @ ;
 : load-verbose ( loader -- ) true swap ld-verbose ! ;
+: load-list-inits ( loader -- ) true swap ld-list ! ;
+\ A development aid, not Lean's behaviour: the initialisers after a failed one run too.
+: load-keep-going ( loader -- ) true swap ld-keep-going ! ;
 module-close
 base !   \ the BASE this file was loaded with

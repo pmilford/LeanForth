@@ -76,6 +76,22 @@ s" Y Cli.useK 1 Nat UInt64" l+ s" F Cli.useK u64 1 1 1 tobj" l+
 s" V 2 u64 fap Cli.k 0" l+ s" R 2" l+ s" end 1 2 0" l+ cli-seed4 written
 T{ line{ s" --verbose" arg+ s" --seed" arg+ cli-seed4 arg+ s" Cli.useK" arg+ s" 5" arg+ }line
    -> 5 }T
+\ --keep-going, a development aid: the initialisers after a failed one run too (Cli.k2
+\ is made), and --stats lists each failure; the run still stops with status 5 before
+\ NAME, with and without a NAME, never a result.
+s" il-run6.seed" scratch-file 2constant cli-seed6
+0 s# ! s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+
+s" M Cli.K 0" l+ s" F Cli.k1 u64 0" l+ s" V 1 u64 fap Cli.gone 0" l+ s" R 1" l+
+s" F Cli.k2 tobj 0" l+ s" V 1 tobj num 2" l+ s" R 1" l+
+s" Y Cli.useK2 1 Nat Nat" l+ s" F Cli.useK2 tobj 1 1 1 tobj" l+
+s" V 2 tobj fap Cli.k2 0" l+ s" R 2" l+ s" end 1 3 0" l+ cli-seed6 written
+T{ line{ s" --keep-going" arg+ s" --stats" arg+ s" --seed" arg+ cli-seed6 arg+
+   s" Cli.useK2" arg+ s" 5" arg+ }line s" Cli.k2" info-find info-cell @ @ -> 5 5 }T   \ 2, boxed
+s" il-run7.seed" scratch-file 2constant cli-seed7
+0 s# ! s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+
+s" M Cli.L 0" l+ s" F Cli.l1 u64 0" l+ s" V 1 u64 fap Cli.gone 0" l+ s" R 1" l+
+s" end 1 1 0" l+ cli-seed7 written
+T{ line{ s" --keep-going" arg+ s" --seed" arg+ cli-seed7 arg+ }line -> 5 }T
 
 
 \ ---- every fixture case: NAME and its arguments, separated by tabs; but

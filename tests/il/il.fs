@@ -397,6 +397,23 @@ T{ ld load-twice once-seed loaded once-seed loaded ld load-line
 T{ ld load-twice info-name@ s" Once.f" compare -> 0 }T   \ named for run's message (review tr-s1 L5)
 T{ 5 box lean' Once.f execute -> 5 box }T
 
+\ ---- load-keep-going (a development aid, not Lean's behaviour): every initialiser after a
+\ failed one runs, each failure listed (KG.miss's names the runtime word it lacks); the
+\ first failure is still the one load-failed gives.
+: kg-seed ( -- c-addr u ) seed{ s" M KG.A 0" l+
+  s" E KG.gone tobj 0 1 standard all lean_il_kg_gone" l+
+  s" F KG.bad obj 1 1 1 obj" l+ s" V 2 obj ctor EStateM.Result.error 1 1 0 0 1 1" l+
+  s" R 2" l+ s" F KG.after tobj 0" l+ s" V 1 tobj num 5" l+ s" R 1" l+
+  s" F KG.miss tobj 0" l+ s" V 1 tobj fap KG.gone 0" l+ s" R 1" l+
+  s" F KG.last tobj 0" l+ s" V 1 tobj num 6" l+ s" R 1" l+
+  s" N init KG.bad %" l+ s" end 1 4 1" l+ }seed ;
+1000000 load-new drop constant kg
+T{ kg load-keep-going kg load-list-inits kg-seed true kg load-seed kg load-inits
+   -> outcome-ok 2 2 }T
+T{ kg load-failed info-name@ s" KG.bad" compare lean' KG.last execute @ -> 0 6 box }T
+T{ rt-last-missing s" il-kg-gone" compare -> 0 }T
+kg load-free
+
 \ ---- Branch coverage round (S1c)
 \ rt, runs an immediate runtime word (a test's own unbox) instead of compiling a call of it.
 get-current lf-rt set-current

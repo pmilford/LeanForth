@@ -5,7 +5,8 @@
 \ file, and evaluates `il-run 100 + (bye)`). Untrusted: a run is a program run, never
 \ evidence for a proof.
 \
-\   run [--seed FILE]... [--no-init] [--stats] [--missing] [--verbose] NAME ARG...
+\   run [--seed FILE]... [--no-init] [--stats] [--missing] [--verbose] [--keep-going]
+\       NAME ARG...
 \
 \ The seeds are loaded in the order given (docs/development/SEED.md). The
 \ function's Lean signature is its Y record: its argument and result
@@ -19,8 +20,10 @@
 \ dictionary), 4 a malformed command line, seed or ARG, or a NAME with no
 \ signature, 5 the run THROWs (a runtime word not written yet, a panic) or
 \ a constant's initialiser failed (the initialisation stops at the first
-\ failure and the run before NAME, as Lean's main does; --verbose names the
-\ one that failed).
+\ failure and the run before NAME, as Lean's main does; --verbose and --stats
+\ name the one that failed). --keep-going, a development aid that departs from
+\ Lean on purpose, runs every initialiser after a failed one too and lists each
+\ failure (with --verbose or --stats); the run still exits 5 and never runs NAME.
 \
 \ Example (docs/user/RUN.md):
 \   bin/leanforth run --seed tests/il/fixtures/run.seed sumTo 10   \ prints 55
@@ -219,7 +222,8 @@ begin-structure /run
   field: rn-ld  field: rn-init  field: rn-stats  field: rn-seeds  field: rn-missing
 end-structure
 : usage ( -- )
-  ." usage: run [--seed FILE]... [--no-init] [--stats] [--missing] [--verbose]" cr
+  ." usage: run [--seed FILE]... [--no-init] [--stats] [--missing] [--verbose]"
+  ."  [--keep-going]" cr
   s"   NAME ARG..." 4 run-fail ;
 \ The next argument; an empty one is an argument (an empty String), only the end
 \ of the command line has no address.
@@ -252,11 +256,16 @@ end-structure
 \ The options that set a switch of rn.
 : switch ( c-addr u rn -- flag ) {: c u rn :}
   c u s" --no-init" compare 0= if false rn rn-init ! true exit then
-  c u s" --stats" compare 0= if true rn rn-stats ! true exit then
   c u s" --missing" compare 0= if true rn rn-missing ! true exit then false ;
+\ The options that set a switch of rn's loader (--stats one of rn's too).
+: loader-switch ( c-addr u rn -- flag ) {: c u rn :} rn rn-ld @ {: ld :}
+  c u s" --verbose" compare 0= if ld load-verbose true exit then
+  c u s" --keep-going" compare 0= if ld load-keep-going true exit then
+  c u s" --stats" compare 0= if true rn rn-stats ! ld load-list-inits true exit then
+  c u rn switch ;
 : option ( c-addr u rn -- flag ) {: c u rn :}
   c u s" --seed" compare 0= if command-arg rn load-one true exit then
-  c u s" --verbose" compare 0= if rn rn-ld @ load-verbose true exit then c u rn switch ;
+  c u rn loader-switch ;
 : .emit ( bodies statements slots cf -- ) {: b s f c :} ." bodies " b .u
   ."  statements " s .u ."  largest frame " f .u ."  control-flow depth " c .u cr ;
 : .missing ( uses c-addr u -- ) ." missing " type space .u cr ;

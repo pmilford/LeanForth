@@ -19,7 +19,9 @@ constants not yet made), and a module's init declarations must come in the order
 declared, the order of its N records of one kind (part P3a: 3,397 did not in the Lean seed, and
 the attribute of the builtin simproc reduceIte ran before its registration). Without --expected, `run --stats` of each seed of STATS (no NAME) must
 also print its pinned line and exit 5: init-fail.seed's initialisation stops at its first failure,
-as Lean's EmitC returns at the first error (the review of the S1 fix round, M1), and the run of
+as Lean's EmitC returns at the first error (the review of the S1 fix round, M1); `run --keep-going
+--stats` must list every failure and still exit 5, and a --keep-going run of a NAME must stop with
+status 5 before it (a development aid that departs from Lean on purpose); and the run of
 each seed of STDERR must print its line on standard error and exit 5 (an initialiser's IO error
 printed as Lean's main prints it). Exit 0 when no
 case fails, the order holds and the pinned lines are printed, 1 otherwise.
@@ -41,10 +43,17 @@ FIX = ROOT / "tests/il/fixtures"
 FIXTURES = (("run.expected", "run.seed"), ("init-fail.expected", "init-fail.seed"),
             ("init-error.expected", "init-error.seed"), ("sync.expected", "sync.seed"),
             ("options.expected", "options.seed"))
-# A seed run with --stats and no NAME, and a line its statistics must hold: init-fail.seed makes
+# A seed run with options and no NAME, and the lines its output must hold: init-fail.seed makes
 # the 28 constants of Init that IO.Error.toString reads (the dumper adds it to a file's seed) and
-# k._closed_0, then k._closed_1's initialiser fails and no later one runs (withErrRet).
-STATS = (("init-fail.seed", "initialised 29 failed 1"),)
+# k._closed_0, then k._closed_1's initialiser fails and no later one runs (withErrRet); with
+# --keep-going (a development aid that departs from Lean on purpose) every later one runs too and
+# each failure is listed, and the run still exits 5.
+STATS = ((["--stats"], "init-fail.seed", ["initialised 29 failed 1"]),
+         (["--keep-going", "--stats"], "init-fail.seed",
+          ["initialised 32 failed 3",
+           "initialisation failed: kn._closed_1 (THROW -4410, runtime word not yet written: dbg-sleep)"]))
+# A seed run with --keep-going and a NAME: it stops with status 5 before NAME, never a result.
+KEEP_GOING = (("init-fail.seed", ["useK", "5"]),)
 # A seed run with no NAME, and the line its standard error must hold: init-error.seed's second
 # initialiser fails with an IO error, which Lean's main prints so (lean_io_result_show_error).
 STDERR = (("init-error.seed", "uncaught exception: boom"),)
@@ -142,11 +151,19 @@ def stats_differ():
     """A message for each seed of STATS whose `run --stats` lacks its line or does not exit 5, and of
     STDERR whose run lacks its line on standard error or does not exit 5."""
     bad = []
-    for seed, line in STATS:
-        command = [str(ROOT / "bin/leanforth"), "run", "--stats", "--seed", str(FIX / seed)]
+    for flags, seed, want in STATS:
+        command = [str(ROOT / "bin/leanforth"), "run"] + flags + ["--seed", str(FIX / seed)]
         run = subprocess.run(command, capture_output=True, text=True, timeout=300)
-        if run.returncode != 5 or line not in run.stdout.splitlines():
-            bad.append(f"{seed}: want {line!r} and exit 5, got exit {run.returncode}: {run.stdout!r}")
+        lines = run.stdout.splitlines()
+        if run.returncode != 5 or any(line not in lines for line in want):
+            bad.append(f"{' '.join(flags)} {seed}: want {want!r} and exit 5, got exit {run.returncode}: "
+                       f"{run.stdout!r}")
+    for seed, args in KEEP_GOING:
+        command = [str(ROOT / "bin/leanforth"), "run", "--keep-going", "--seed", str(FIX / seed)] + args
+        run = subprocess.run(command, capture_output=True, text=True, timeout=300)
+        if not stopped(run, 5):
+            bad.append(f"--keep-going {seed} {' '.join(args)}: want exit 5 and no result, got exit "
+                       f"{run.returncode}: {run.stdout!r}")
     for seed, line in STDERR:
         command = [str(ROOT / "bin/leanforth"), "run", "--seed", str(FIX / seed)]
         run = subprocess.run(command, capture_output=True, text=True, timeout=300)
@@ -194,7 +211,7 @@ def main(argv):
             print("  missing runtime word, " + text)
     stats = [] if opts.expected else stats_differ()
     for text in stats:
-        print("run-fixtures: --stats " + text)
+        print("run-fixtures: " + text)
     return 1 if failed or early or stats else 0
 
 

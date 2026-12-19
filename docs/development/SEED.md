@@ -191,9 +191,14 @@ room for about 170 (`src/il/frame.fs`).
    with `--seed` given three times, Init, Std and Lean) must report every body
    compiled and no reader error, and, with the three, `failed 0` (part P3a: every
    initialiser of Lean's start-up runs; a failure names its declaration, and `--verbose`
-   the runtime word or the error it stopped at: a fact of the build or a runtime word
-   that the new Lean's initialisers reach, `src/rt/facts.fs`, `src/rt/sync.fs`, or an
-   order the dumper must keep). `python3 tests/il/run-fixtures.py --expected
+   or `--stats` the runtime word or the error it stopped at: a fact of the build or a
+   runtime word that the new Lean's initialisers reach, `src/rt/facts.fs`,
+   `src/rt/sync.fs`, or an order the dumper must keep). The initialisation stops at the
+   first failure, as Lean's does; to see every failure of a new seed in one run, add
+   `--keep-going`, a development aid that departs from Lean on purpose: every later
+   initialiser runs too (one that reads a constant that failed may then fail for that
+   reason alone), `--stats` lists each failure with its THROW code and the runtime word
+   it lacks, and the run still exits 5 and runs no NAME. `python3 tests/il/run-fixtures.py --expected
    tests/il/fixtures/init-eval.expected --seed-dir DIR` also checks each seed's order of
    initialisation (no constant before its init function, no init declaration before one
    declared earlier in its module). The emitter refuses struct and union types (the

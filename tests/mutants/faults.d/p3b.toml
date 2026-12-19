@@ -1,0 +1,21 @@
+# Planted faults of the translation route's part P3b: the review fixes of part P3a and the
+# tasks of one thread (src/rt/io.fs, src/rt/sync.fs, src/rt/object.fs, src/il/load.fs,
+# src/il/run.fs, scripts/dump_ir.lean); read with faults.toml as one list (scripts/mutants.py).
+
+[[fault]]
+id = "p3b-keep-going-runs-name"
+file = "src/il/load.fs"
+old = ''': first-failed ( ld info -- ld ) over ld-first-failed dup @ if 2drop else ! then ;'''
+new = ''': first-failed ( ld info -- ld ) over ld-keep-going @ if drop exit then over ld-first-failed dup @ if 2drop else ! then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/run-cli.fs"
+reason = "P3b: a --keep-going run whose initialiser failed keeps no first failure, so it runs NAME and reports a result (exit 0)"
+quick = true
+
+[[fault]]
+id = "p3b-keep-going-stops"
+file = "src/il/load.fs"
+old = ''': go-on? ( ld go? -- ld flag ) over ld-keep-going @ or ;'''
+new = ''': go-on? ( ld go? -- ld flag ) ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "P3b: load-keep-going stops at the first failed initialiser, as the default does"
+quick = true

@@ -41,7 +41,9 @@
 \ sealed.
 \ rt-missing ( -- names uses ) the count of distinct missing words and of
 \ compiled uses of them; rt-missing-each ( xt -- ) runs xt ( uses c-addr u
-\ -- ) on each. lean-code-seal ( -- ) seals the compiled program
+\ -- ) on each; rt-last-missing ( -- c-addr u ) the name of the not-yet word
+\ that ran last in this task, for a caller's message on rt-missing-throw ("" when
+\ none ran). lean-code-seal ( -- ) seals the compiled program
 \ (lean-code-sealed? ( -- flag )): emit.fs compiles nothing more.
 \
 \ Example: a missing runtime word is made once and counted per use.
@@ -52,12 +54,14 @@
 \ State: the word lists and their records (a not-yet word counts its own
 \ uses), which grow as declarations are compiled; one task loads at a time,
 \ before the seal, and nothing is written after it: emit.fs's emit-decl and
-\ emit-forward, load.fs's load-seed and load-init and rt-bind refuse then.
+\ emit-forward, load.fs's load-seed and load-init and rt-bind refuse then. The
+\ not-yet word that ran last is a member of the task's context (lib/context.fs).
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/module.fs
 require ../lib/bounds.fs
 require ../lib/bytes.fs
+require ../lib/context.fs
 require ./il.fs
 
 [undefined] lf-rt [if] table constant lf-rt [then]
@@ -139,10 +143,12 @@ lf-il set-current
   >r unprefixed dup 255 u> if r> drop 2drop false exit then
   tuck r@ swap move r> swap 2dup dashes true ;
 lf-il-private set-current
+\ The body of the not-yet word that ran last in this task, or 0.
+1 cells context-record: missing-last
 \ A not-yet word: its use count, the xt of a Lean function exported under
 \ its C name (0 until rt-bind gives one), then its name. Its message goes to
 \ standard error, so that a run's output stays its result.
-: not-yet ( body -- )
+: not-yet ( body -- ) dup missing-last !
   s" runtime word not yet written: " stderr write-file drop
   2 cells + count stderr write-line drop rt-missing-throw throw ;
 : bound-or-not-yet ( body -- ) dup cell+ @ ?dup if nip execute exit then not-yet ;
@@ -182,5 +188,6 @@ lf-il set-current
 \ The missing runtime words: how many, and their compiled uses; each one.
 : rt-missing ( -- names uses ) 0 0 ['] sum-missing lf-rt-missing traverse-wordlist ;
 : rt-missing-each ( xt -- ) ['] each-missing lf-rt-missing traverse-wordlist drop ;
+: rt-last-missing ( -- c-addr u ) missing-last @ ?dup if 2 cells + count else 0 0 then ;
 module-close
 base !   \ the BASE this file was loaded with

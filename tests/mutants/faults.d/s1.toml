@@ -238,7 +238,7 @@ reason = "S1 re-check: the skip mask moves on with each parameter"
 [[fault]]
 id = "s1-inits-past-first-failure"
 file = "src/il/load.fs"
-old = '''  ?do i @ init-try 0= if leave then cell +loop drop ;'''
+old = '''  ?do i @ init-try go-on? 0= if leave then cell +loop drop ;'''
 new = '''  ?do i @ init-try drop cell +loop drop ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "S1 fix-round review M1: the initialisation stops at the first failure, as EmitC's withErrRet returns the first error; no later initialiser runs"
