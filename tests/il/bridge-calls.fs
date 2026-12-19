@@ -3,10 +3,17 @@
 \ bound by bin/leanforth run's own words (src/load/run.fs), the option overrides are Lean's
 \ empty Options (the same object each time), and profileit runs its function on Unit with
 \ the profiler off, borrowing category and options, and stops with an internal panic with
-\ it on. tests/il/run-fixtures.py compares the same seed's runs with pinned Lean.
+\ it on; and src/il/load.fs prints an IO error as Lean's main does. tests/il/run-fixtures.py
+\ compares the same seed's runs with pinned Lean.
 \ Run from the repository root:  gforth tests/il/bridge-calls.fs
 include ../support/tester.fs
 include ../support/checks.fs
+include ../support/scratch.fs
+\ Standard error of the code under test goes to a scratch file, so that the texts Lean's
+\ runtime prints (an uncaught exception, an internal panic) are read back at the end.
+s" bridge-calls.err" scratch-file 2constant err-name
+err-name w/o create-file throw constant err-fid
+: stderr ( -- fid ) err-fid ;
 require ../../src/load/run.fs
 include ../support/run-args.fs
 lf-rt order+
@@ -30,5 +37,16 @@ T{ category dup overrides fn 0 box profileit drop rc@ -> 1 }T
 \ with the profiler on (the fixture's profiledOn): an internal panic, no value.
 T{ 4 box s" profiledOn" il-find ' execute catch nip nip -> rt-internal-panic }T
 T{ 4 box s" profiled" il-find execute -> 5 box }T
+\ src/il/load.fs's report of an initialiser's IO error, by the seed's IO.Error.toString:
+\ the result borrowed, and io-value's failure after it.
+lf-il-private order+
+: boom ( -- r ) s" boom" mk-string mk-io-user-error io-result-mk-error ;
+T{ boom dup ' show-error rs-checked rc@ -> 1 }T
+T{ boom ' io-value catch nip -> decl-failed-throw }T
+\ What they printed on standard error, as Lean's runtime prints it.
+err-fid close-file throw
+: printed ( c-addr u -- flag ) err-name slurp-file 2swap search nip nip ;
+T{ s\" uncaught exception: boom\nuncaught exception: boom\n" printed -> true }T
+T{ s\" INTERNAL PANIC: profileit: the profiler's report is not written yet\n" printed -> true }T
 cr .( tests/il/bridge-calls.fs: all tests passed) cr
 bye
