@@ -45,6 +45,12 @@ T{ 1 box st-mk-ref dup st-ref-take drop 2 box ' st-ref-swap catch nip nip -> rt-
 T{ 9 box s" PANIC test (expected on stderr)" str panic-fn -> 9 box }T
 T{ false set-panic-messages leaf dup dup s" silent" str panic-fn-borrowed = swap rc@ true
    set-panic-messages -> true 2 }T
+\ The switches are the process's, as Lean's g_panic_messages and g_exit_on_panic
+\ (object.cpp): a context made after they are set reads them. heap.fs's two cells are
+\ the step-4a exception for them (the S1 fix-round review, L3).
+T{ false set-panic-messages true set-exit-on-panic context-new throw dup context-use
+   panic-messages @ exit-on-panic @ context-main context-use rot context-free
+   true set-panic-messages false set-exit-on-panic -> false true 0 }T
 T{ 0 ' sorry catch nip -> rt-internal-panic }T
 
 \ ---- IO results.
