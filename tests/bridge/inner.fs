@@ -87,6 +87,8 @@ T{ ' shift-step replacer dup 4294967296 swap walk-s !  3 bv swap below? -> true 
 \ ---- mvars.fs: pass 2's words on a record of their own
 : new-m ( -- m ) 'ctx-p execute @ dup inc mv-new ;
 T{ c-A 0 new-m lifted c-A ex= -> true }T                       \ lifted by nothing
+T{ 5 bv dup 0 new-m lifted = -> true }T                        \ the input itself
+T{ 5 bv 2 new-m lifted 7 bv ex= -> true }T                     \ lifted by two
 T{ 0 0 0 ' l-none catch nip nip nip -> rt-internal-panic }T
 T{ c-A new-m rc-yes -> true }T
 : d-of ( c-addr u m -- d ) >r nm r> dassign@ option-val drop ;
@@ -100,9 +102,11 @@ T{ inside? -> true }T
 \ A lift under a binder of a node nothing else holds: not cached, lifted by one.
 : lift-1 ( e -- r ) 1 32 lshift 1 or new-m lift ;
 T{ 5 bv c-A app lift-1 6 bv c-A app ex= -> true }T
-\ A lift's origin kept once, and a redirect not allowed when the cutoff is past it.
-: origin-run ( -- flag ) new-m {: m :}  c-A dup inc {: r :}
-  r c-B 2 m origin!  r c-B 3 m origin!                   \ the second kept out: the first stays
-  r 5 32 lshift 1 or m redirect ;
-T{ origin-run -> false }T
+\ A lift's origin kept once (the second kept out), and a lift of r by k redirected to it: the
+\ origin lifted by its amount and k's, when k's cutoff is within its amount; refused past it.
+: origin-run ( k -- r true | false ) new-m {: k m :}  c-A dup inc {: r :}
+  r 5 bv 2 m origin!  r 9 bv 1 m origin!  r k m redirect ;
+T{ 1 32 lshift 1 or origin-run swap 8 bv ex= -> true true }T   \ #5 lifted by 2 + 1
+T{ 2 32 lshift 1 or origin-run swap 8 bv ex= -> true true }T   \ the cutoff at the amount
+T{ 3 32 lshift 1 or origin-run -> false }T                     \ the cutoff past it
 bye

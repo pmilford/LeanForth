@@ -119,12 +119,14 @@ pins these stacks: `BridgeTest.deepCheck 1000000` runs a term a million levels d
     time; 11 terms on gforth, 13 on gforth-fast, are too deep for a unit test's stacks and
     are checked by the differential test alone), then the metavariable, pair and probe lines;
   - `imports.fs`: binding before the seeds initialise, an unbound import's THROW, `il-find`'s
-    three word lists, the sealed state;
+    three word lists, the sealed state (no import bound or made);
+  - `inner.fs`: the branches the externs cannot reach, called directly (level flags, the
+    hash order of levels, kinds with no node, lifts, origins and redirects, pass 2's words);
   - `deep.fs`: the stack overflow THROW of each walk, its records freed.
-- **Planted faults:** `tests/mutants/faults.d/bridge.toml` plants 50 faults, one or more in
-  each function (47 in the bridge, 3 in `lib/memo.fs`'s `memo-each` and `lib/bounds.fs`'s
-  `finally`), and `il.toml` one in `src/il`'s `il-find`, which binds the imports. All were
-  caught on 2026-12-19.
+- **Planted faults:** `tests/mutants/faults.d/bridge.toml` plants 61 faults, one or more in
+  each function (56 in the bridge, 4 in `lib/memo.fs`'s `memo-each` and `lib/bounds.fs`'s
+  `finally`, 1 in `run`'s stack sizes), and `il.toml` two in `src/il`'s `il-find`, which binds
+  the imports. All were caught on 2026-12-19.
 
 ## Limits and not yet
 

@@ -336,6 +336,55 @@ test = "$GFORTH tests/bridge/imports.fs"
 reason = "import: after the seal makes an import and links it to the list head (the re-check's L4: rule 4a for the list head)"
 
 [[fault]]
+id = "bridge-eq-atom-unequal"
+file = "src/bridge/eq.fs"
+old = ''': atom= ( a b -- flag ) 2drop true ;'''
+new = ''': atom= ( a b -- flag ) 2drop false ;'''
+test = "$GFORTH tests/bridge/inner.fs"
+reason = "expr_eq_fn: two nodes of a kind with no field to compare (the C++'s default: equal) found unequal (tests/bridge/inner.fs's direct test)"
+
+[[fault]]
+id = "bridge-eq-spine-short-equal"
+file = "src/bridge/eq.fs"
+old = '''    over app? 0= if 3drop false exit then'''
+new = '''    over app? 0= if 3drop true exit then'''
+test = "$GFORTH tests/bridge/inner.fs"
+reason = "expr_eq_fn: an application against a non-application along a spine found equal (tests/bridge/inner.fs's direct test)"
+
+[[fault]]
+id = "bridge-mvars-lifted-zero-test"
+file = "src/bridge/mvars.fs"
+old = ''': lifted ( e amount m -- r ) over 0= if 2drop dup inc exit then lift ;'''
+new = ''': lifted ( e amount m -- r ) over if 2drop dup inc exit then lift ;'''
+test = "$GFORTH tests/bridge/inner.fs"
+reason = "instantiate_mvars' lift of a substituted value: the test of a zero amount reversed (a value lifted by two left as it is) (tests/bridge/inner.fs's direct test)"
+
+[[fault]]
+id = "bridge-mvars-redirect-sum"
+file = "src/bridge/mvars.fs"
+old = '''  k cutoff s u> if false exit then  o  s k amount + u32-mask and  m lift true ;'''
+new = '''  k cutoff s u> if false exit then  o  k amount u32-mask and  m lift true ;'''
+test = "$GFORTH tests/bridge/inner.fs"
+reason = "lift_fn's redirect: the origin lifted by the lift's amount alone, not its own amount added (tests/bridge/inner.fs's direct test)"
+
+[[fault]]
+id = "bridge-mvars-origin-overwritten"
+file = "src/bridge/mvars.fs"
+old = '''  r 0 m mv-origin memo-at if exit then
+'''
+new = ''''''
+test = "$GFORTH tests/bridge/inner.fs"
+reason = "lift_fn: a result's origin overwritten by a later one (the C++ inserts it only when it is new) (tests/bridge/inner.fs's direct test)"
+
+[[fault]]
+id = "bridge-mvars-pending-unassigned"
+file = "src/bridge/mvars.fs"
+old = '''  swap d-pending swap eassign@ option-val 0= if internal-panic-unreachable then ;'''
+new = '''  swap d-pending swap eassign@ option-val 0= if 0 then ;'''
+test = "$GFORTH tests/bridge/inner.fs"
+reason = "instantiate_mvars' pass 2: a delayed mvar whose pending mvar nothing assigns not a panic (the C++'s lean_unreachable) (tests/bridge/inner.fs's direct test)"
+
+[[fault]]
 id = "bridge-equal-binder-info-only"
 file = "src/bridge/eq.fs"
 old = '''  >r 2dup r> name-fields= if ['] binding-info kind-fields= else 2drop false then ;'''
