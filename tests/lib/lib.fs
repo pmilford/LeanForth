@@ -1450,6 +1450,10 @@ T{ $04030201 le-a u32-le! le-a c@ le-a 1 chars + c@ le-a 2 chars + c@ le-a 3 cha
    -> 1 2 3 4 }T
 T{ le-a u32-le@ -> $04030201 }T
 T{ $FFFFFFFF le-a u32-le! le-a u32-le@ -> u32-mask }T
+\ s32-le@: the sign bit read as the sign (a module file's int32), at both ends and 0
+T{ le-a s32-le@ -> -1 }T
+T{ $80000000 le-a u32-le! le-a s32-le@ $7FFFFFFF le-a u32-le! le-a s32-le@ -> -2147483648 2147483647 }T
+T{ 0 le-a u32-le! le-a s32-le@ 1 le-a u32-le! le-a s32-le@ -> 0 1 }T
 T{ le-src le-a 8 u32s>le  le-src le-b 8 u32s>le-fields  le-a 32 le-b 32 compare -> 0 }T
 T{ le-a le-back 8 le>u32s  le-back 8 u32s le-src 8 u32s compare -> 0 }T
 T{ le-b le-back 8 le>u32s-fields  le-back 8 u32s le-src 8 u32s compare -> 0 }T

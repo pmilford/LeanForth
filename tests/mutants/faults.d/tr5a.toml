@@ -149,3 +149,12 @@ new = '''  info-xt @ true ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "5a: a constant's or extern's entry is taken as a function's code"
 quick = true
+
+[[fault]]
+id = "tr5a-s32-unsigned"
+file = "src/lib/u32.fs"
+old = ''': s32-le@ ( c-addr -- n ) u32-le@ $80000000 xor $80000000 - ;'''
+new = ''': s32-le@ ( c-addr -- n ) u32-le@ ;'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "5a: a negative int32 field of a module file (a big number's GMP size) is read as a large positive one"
+quick = true
