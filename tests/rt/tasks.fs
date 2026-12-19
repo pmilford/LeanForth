@@ -207,6 +207,8 @@ T{ 3 box task-pure 0 box list-cons dup ' io-wait-any rs-checked swap dec -> 3 bo
 T{ log-clear 1 0 spawned to ta context-new throw to other other context-use
    0 queued# task-manager @ -> 0 tm-none }T
 T{ init-task-manager 2 0 spawned to tb 0 queued# -> 1 }T
+\ The kinds' del table is the process's: refused once a context exists (review tr-p3b L4).
+T{ ' del-task tag-task ' kind-del! refused -> -2 }T
 T{ context-main context-use 0 queued# ta task-get-own log@ -> 1 1 box 1 }T
 T{ other context-use 0 queued# tb task-get-own log@ 0 queued# -> 1 2 box 1 2 0 }T
 T{ finalize-task-manager context-main context-use other context-free task-manager @

@@ -267,7 +267,8 @@ create kind-fields ( tag-promise .. tag-reserved )
 \ its own while it loads (kind-del!): tasks.fs a task's (lean's deactivate_task), sync.fs
 \ a promise's (deactivate_promise).
 tag-reserved tag-promise - 1+ ' del-other xt-table: kind-dels
-: kind-del! ( xt tag -- ) tag-promise - kind-dels xt-table! ;
+: kind-del! ( xt tag -- ) context-sealed? abort" object.fs: a kind's del set after context-new"
+  tag-promise - kind-dels xt-table! ;
 : del-kind ( todo o -- todo' ) dup ptr-tag tag-promise - kind-dels xt-table@ execute ;
 : del-core ( todo o -- todo' )
   dup ptr-tag max-ctor-tag > if del-kind else del-ctor then ;
