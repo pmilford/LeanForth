@@ -18,9 +18,10 @@
 \   the task waited for itself (or the one it waits for, followed), else the queue's
 \   next, each as a pool worker runs it (its heartbeat count from 0, the waiter's kept);
 \   with nothing left to run and the task not finished, a deadlock: an internal panic;
-\ - IO.getTaskState (IO.hasFinished, Promise.isResolved) only reads, as Lean's does, but a
-\   second look at the same task with no task run since first runs one such step (time
-\   passes for Lean's workers between two looks, so a loop polling a task ends);
+\ - IO.getTaskState (IO.hasFinished, Promise.isResolved) only reads, as Lean's does, but
+\   after look-patience looks at unfinished tasks, of any task, with no task run since, a
+\   look runs one such step: Lean's workers run between looks, so a loop polling tasks
+\   ends (an approximation forced by one thread without suspendable tasks: RUNTIME.md);
 \ - a task whose last count goes before it finished is deleted and canceled (its
 \   closure let go, never run, unless it keeps itself alive: IO.asTask, mapTask and
 \   bindTask do), and freed when its queue, its dependency or its run reaches it;
@@ -43,11 +44,12 @@
 \ contexts schedule independently; each queue's block is made by context-setup and
 \ freed by context-teardown. A task not finished holds an imp record (lean_task_imp),
 \ a small object of its own, never counted. Requires object.fs, closure.fs, ctor.fs,
-\ array.fs, io.fs and fifo.fs. Example: a task queued, run when looked at twice.
+\ array.fs, io.fs and fifo.fs. Example: a task queued, run at the 16th look at it.
 \   : add1 ( x -- y ) unbox 1+ box ;   init-task-manager
 \   ' add1 1 0 alloc-closure 0 box task-spawn dup io-get-task-state .
-\   dup io-get-task-state .  task-get-own unbox .  finalize-task-manager   \ prints: 0 2 1
-\ (the first look reads it queued; the second's step ran it: finished; Unit's box 0 plus 1
+\   15 0 do dup io-get-task-state drop loop  dup io-get-task-state .
+\   task-get-own unbox .  finalize-task-manager   \ prints: 0 2 1
+\ (the first look reads it queued; the 16th's step ran it: finished; Unit's box 0 plus 1
 \ is 1).
 
 base @ decimal
@@ -181,13 +183,16 @@ defer run-task ( t -- )
 \ One task run, the one demanded or the queue's next: false when there is none.
 : ran? ( t|0 -- flag ) work dup if run-worker true then ;
 : step ( t -- flag ) demand ran? ;
-\ A look at t (IO.getTaskState): Lean's only reads, and time passes for its workers
-\ between two looks. So a look runs one step only when the last look was at t and no task
-\ has run since: a polling loop's second look (review tr-p3b M1). A freed t whose address
-\ comes back can only cause one step more, which is still a legal order.
-: looked-again? ( t -- flag ) looked @ = task-runs @ looked-runs @ = and ;
-: look ( t -- ) looked ! task-runs @ looked-runs ! ;
-: poll ( t -- ) dup looked-again? if dup step drop then look ;
+\ A look at t (IO.getTaskState): Lean's only reads, and its workers run between looks.
+\ Here a look runs one step only after look-patience looks at unfinished tasks, over all
+\ tasks, with no task run since (review tr-p3c M1): a loop polling one task or several
+\ ends, and a program that looks a few times before making what the task waits for is
+\ read as Lean reads it. Any patience is a legal schedule; 16 is a judgment.
+16 constant look-patience
+: looks-restart ( -- ) 0 idle-looks ! task-runs @ looked-runs ! ;
+: idle-looks+ ( -- n ) task-runs @ looked-runs @ <> if looks-restart then
+  1 idle-looks +! idle-looks @ ;
+: poll ( t -- ) idle-looks+ look-patience < if drop exit then step drop ;
 : task-deadlock ( -- ) s" deadlock: no task left to run can finish the task waited for"
   internal-panic ;
 \ Lean's panic for a wait inside a sync task (task_manager::wait_for), which then waits.
@@ -266,7 +271,7 @@ lf-rt set-current
 : io-check-canceled ( -- u8 ) current-task @ dup if
   imp imp-canceled @ task-manager @ tm-shutting-down = or then 1 and ;
 \ lean_io_get_task_state: 0 waiting (queued, or waiting for another), 1 running or a
-\ promise's, 2 finished; a task not finished polled first (one step on a second look).
+\ promise's, 2 finished; a task not finished polled first (a step after look-patience).
 : io-get-task-state ( t -- u8 ) dup finished? 0= if dup poll then
   imp dup if imp-closure @ 0= 1 and exit then drop 2 ;
 rt-close

@@ -241,12 +241,19 @@ modules, then calls `lean_init_task_manager`, runs `main`, then
   left to run and the task not finished, the program is deadlocked: an internal panic.
   `IO.waitAny` gives the first task of the list that has finished, as `wait_any_check`.
 - **`IO.getTaskState`** (and `IO.hasFinished`, `IO.Promise.isResolved`) only reads the
-  state, as Lean's `lean_io_get_task_state` does. A second look at the same task with no
-  task run since first runs one step of the queues: time passes for Lean's workers between
-  two looks, so a loop polling a task ends. A first look never runs a task (review tr-p3b
-  M1: a task looked at may wait for what the looker makes after the look, and running it
-  there would wait for ever). Lean's front end looks once and then waits or goes another
-  way (`traceBlock`, `SnapshotTask.get?`, `AddConstAsyncResult.commitCheckEnv`); only the
+  state, as Lean's `lean_io_get_task_state` does. In Lean the tasks progress because its
+  worker threads run between two looks; here nothing runs unless the one thread runs it.
+  So after `look-patience` (16) looks at unfinished tasks, of any task, with no task run
+  since, a look runs one step of the queues (review tr-p3c M1): a loop polling one task
+  or several in turn ends, and a program that looks fewer times before it makes what the
+  task waits for reads what Lean reads. This is an **approximation** of Lean's workers,
+  forced by one thread without suspendable tasks, and it can still differ: a task stepped
+  at the 16th look that then waits for what only the poller would make after it is a
+  deadlock, an internal panic (status 5), where Lean finishes; and a task that runs until
+  it is canceled, stepped by a look, runs for ever where Lean's poller goes on. The real
+  cure is suspendable tasks (a stack of their own for each task, so that a task waiting
+  gives the thread back). Lean's front end looks once and then waits or goes another way
+  (`traceBlock`, `SnapshotTask.get?`, `AddConstAsyncResult.commitCheckEnv`); only the
   server's loops poll.
 - **Deletion and cancellation**: a task whose last count goes before it finished is
   canceled and its closure let go unrun (unless it keeps itself alive: `IO.asTask`,
@@ -275,7 +282,7 @@ default is the hardware's concurrency, so a program may print what its usual run
 (review tr-p3b L7: two dropped tasks that add to a ref, then main waits a third: Lean prints
 `8` in five of five runs, LeanForth `0`, the dropped tasks not yet run). The
 fixture `tests/il/fixtures/Tasks.lean` holds only programs whose output pinned Lean's
-compiled program prints the same in five runs (`scripts/il_fixtures.py`); its 52 cases
+compiled program prints the same in five runs (`scripts/il_fixtures.py`); its 54 cases
 (one a closed term that makes a promise, computed at its first read) agree
 (`tests/il/run-fixtures.py`).
 

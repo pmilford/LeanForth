@@ -150,27 +150,35 @@ T{ log-clear ta dup inc 3 0 spawned list2 dup io-wait-any swap dec log@ -> 3 box
 T{ ta dup inc 0 box list-cons ' io-wait-any refused -> rt-internal-panic }T  \ no work: deadlock
 T{ 9 box ta task-resolve 8 box ta task-resolve ta task-get-own -> 9 box }T  \ the first kept
 
-\ ---- IO.getTaskState: 0 waiting, 1 running or a promise's, 2 finished (a step only on a
-\ second look at one task with no task run since).
+\ ---- IO.getTaskState: 0 waiting, 1 running or a promise's, 2 finished (a step only after
+\ look-patience looks at unfinished tasks with no task run since).
 T{ promised-task to ta ta io-get-task-state ' add1 c1 ta dup inc 0 box 0 task-map
    dup io-get-task-state swap dec -> 1 0 }T
 T{ 2 box ta task-resolve ta io-get-task-state ta dec -> 2 }T
 : own-state ( w -- v ) drop ta io-get-task-state box ;
 T{ ' own-state c1 0 box task-spawn to ta ta io-get-task-state ta task-get-own -> 0 1 box }T
-\ Review tr-p3b M1: a first look only reads, as Lean's; a second look at the same task, no
-\ task run since, runs one step; a run between two looks makes the next one a first again.
-T{ log-clear 1 0 spawned to ta ta io-get-task-state log# @ ta io-get-task-state log@
-   -> 0 0 2 1 }T
-T{ ta dec log-clear 2 0 spawned to ta 3 0 spawned to tb ta io-get-task-state tb task-get-own
-   ta io-get-task-state ta io-get-task-state log@ -> 0 3 box 0 2 3 2 }T
-T{ ta dec 1 0 spawned to ta ta io-get-task-state 2 0 spawned to tb tb io-get-task-state
-   ta io-get-task-state -> 0 0 0 }T   \ another task looked at between: no step
-T{ ta task-get-own tb task-get-own -> 1 box 2 box }T
-\ The task looked at waits for a promise the looker resolves after the look (the review's
-\ stateThenResolve): the look must not run it, which would wait for ever.
+\ Review tr-p3c M1: a look only reads until look-patience (16) looks at unfinished tasks, of
+\ any task, with no task run since; the 16th runs one step; a task run starts the count.
+: looks ( t n -- ) 0 ?do dup io-get-task-state drop loop drop ;
+: count-again ( -- ) 9 0 spawned task-get-own drop log-clear ;   \ a task run: from 0
+T{ count-again 1 0 spawned to ta ta 15 looks log# @ ta io-get-task-state log@ -> 0 2 1 }T
+T{ ta dec count-again 1 0 spawned to ta 2 0 spawned to tb ta 8 looks tb 7 looks log# @
+   tb io-get-task-state log@ -> 0 2 2 }T   \ looks at two tasks count together
+T{ count-again ta 15 looks count-again ta io-get-task-state log# @ -> 0 0 }T   \ count again
+T{ ta task-get-own tb dec -> 1 box }T
+\ The review's alternating poll: a loop that looks at two tasks in turn until both have
+\ finished ends (tr-p3b's second-look rule never stepped it).
+: both-done? ( -- flag ) ta io-get-task-state 2 = tb io-get-task-state 2 = and ;
+: poll-both ( -- rounds ) 0 begin dup 100 < while both-done? if exit then 1+ repeat ;
+T{ count-again 1 0 spawned to ta 2 0 spawned to tb poll-both 100 < ta task-get-own
+   tb task-get-own -> true 1 box 2 box }T
+\ The task looked at waits for a promise the looker resolves after two looks (the review's
+\ probe; tr-p3b's stateThenResolve with one): the looks must not run it, which would wait
+\ for ever.
 : wait-promise ( w -- v ) drop tb task-get add1 ;
-T{ promised-task to tb ' wait-promise c1 0 box task-spawn to ta ta io-get-task-state
-   4 box tb task-resolve ta task-get-own tb dec -> 0 5 box }T
+T{ count-again promised-task to tb ' wait-promise c1 0 box task-spawn to ta
+   ta io-get-task-state ta io-get-task-state 4 box tb task-resolve ta task-get-own tb dec
+   -> 0 0 5 box }T
 
 \ ---- IO.cancel and IO.checkCanceled: the running task's flag, inherited by its dependents.
 : canceled-of ( w -- v ) drop io-check-canceled box ;
@@ -237,7 +245,7 @@ T{ log-clear ' spawn-more c1 0 box io-as-task dec ' canceled-of c1 0 box task-sp
 T{ ' add1 c1 0 box task-spawn dup imp swap task-get-own -> 0 1 box }T   \ at once again
 
 \ ---- The header's example.
-T{ init-task-manager ' add1 1 0 alloc-closure 0 box task-spawn dup io-get-task-state
-   over io-get-task-state rot task-get-own unbox finalize-task-manager -> 0 2 1 }T
+T{ init-task-manager count-again ' add1 1 0 alloc-closure 0 box task-spawn dup io-get-task-state
+   over 15 looks over io-get-task-state rot task-get-own unbox finalize-task-manager -> 0 2 1 }T
 cr .( src/rt/tasks.fs: all tests passed) cr
 bye

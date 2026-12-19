@@ -229,6 +229,25 @@ unsafe def stateThenResolve (n : Nat) : String := pureIO (do
   let f ← IO.hasFinished t
   p.resolve n
   return s!"{f} {← IO.wait t}") ""
+/-- Two tasks looked at in turn until both have finished (review tr-p3c M1: a loop of looks
+at alternating tasks must end). -/
+partial def pollBoth (a b : Task Nat) : BaseIO Unit := do
+  let fa ← IO.hasFinished a
+  let fb ← IO.hasFinished b
+  unless fa && fb do pollBoth a b
+unsafe def alternatingPoll (n : Nat) : String := pureIO (do
+  let a ← BaseIO.asTask (pure (n + 1))
+  let b ← BaseIO.asTask (pure (n + 2))
+  pollBoth a b
+  return s!"{a.get + b.get}") ""
+/-- Two looks at a task before the looker makes what it waits for (review tr-p3c M1). -/
+unsafe def twoLooksThenResolve (n : Nat) : String := pureIO (do
+  let p ← IO.Promise.new
+  let t ← BaseIO.asTask (do return (← IO.wait p.result!) + 1)
+  let f ← IO.hasFinished t
+  let g ← IO.hasFinished t
+  p.resolve n
+  return s!"{f} {g} {← IO.wait t}") ""
 unsafe def isResolvedPoll (n : Nat) : String := pureIO (do
   let p ← IO.Promise.new
   let q ← IO.Promise.new
@@ -296,4 +315,6 @@ unsafe def prioSyncValue (n : Nat) : String := pureIO (do
 -- run: pollFinished 47
 -- run: stateThenResolve 4
 -- run: isResolvedPoll 4
+-- run: alternatingPoll 4
+-- run: twoLooksThenResolve 4
 -- run: prioSyncValue 0

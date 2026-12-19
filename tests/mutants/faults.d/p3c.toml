@@ -31,15 +31,6 @@ reason = "P3c (review tr-p3b H1): an N record of a closed term is accepted; its 
 quick = true
 
 [[fault]]
-id = "p3c-first-look-steps"
-file = "src/rt/tasks.fs"
-old = ''': poll ( t -- ) dup looked-again? if dup step drop then look ;'''
-new = ''': poll ( t -- ) dup step drop look ;'''
-test = "$GFORTH tests/rt/tasks.fs"
-reason = "P3c (review tr-p3b M1): IO.getTaskState runs a task at the first look, which deadlocks when that task waits for what the looker makes after the look (Lean only reads)"
-quick = true
-
-[[fault]]
 id = "p3c-shadowed-export-silent"
 file = "src/il/decls.fs"
 old = '''  2dup lf-rt search-wordlist if drop 2drop drop bind-shadowed exit then'''
@@ -111,4 +102,22 @@ new = ''': traced ( c-addr u -- ) bt-first ['] run-name catch bt-store is store-
   ?dup if nip nip throw then ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/run-cli.fs"
 reason = "P3c: --trace-stop prints nothing when the run stops"
+quick = true
+
+[[fault]]
+id = "p3c-look-patience-one"
+file = "src/rt/tasks.fs"
+old = '''16 constant look-patience'''
+new = '''1 constant look-patience'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "P3c review M1: every look at an unfinished task runs a step, so a task that waits for what the looker makes after its look waits for ever"
+quick = true
+
+[[fault]]
+id = "p3c-looks-never-reset"
+file = "src/rt/tasks.fs"
+old = ''': looks-restart ( -- ) 0 idle-looks ! task-runs @ looked-runs ! ;'''
+new = ''': looks-restart ( -- ) task-runs @ looked-runs ! ;'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "P3c review M1: the looks are counted from the first ever, not from the last task run, so a look steps too soon"
 quick = true
