@@ -1,10 +1,18 @@
-\ Layer entry of bin/leanforth run (docs/user/RUN.md): the runtime, the kernel bridge
-\ and the loader of compiled Lean code (src/il/run.fs); the bridge's imports are then
+\ Layer entry of bin/leanforth run (docs/user/RUN.md): the checker (src/load/checker.fs
+\ and cli/check-run.fs's run, for the bridge's add path: bridge/add-decl.fs), the
+\ runtime, the kernel bridge and the loader of compiled Lean code (src/il/run.fs),
+\ in that order: src/il leaves its word list first in the search order, whose names
+\ (decl-name, item, expr-kind ...) the code compiled after it would find before the
+\ checker's own. The bridge's imports are then
 \ bound to the Lean functions the seeds export under C names (src/bridge/words.fs,
 \ found by src/il's il-find: the bridge looks up no name) when the seeds are
 \ compiled, before they are initialised (load-bind), and sealed with the compiled
 \ program (lean-code-sealed?).
+require ./checker.fs
+require ../cli/check-run.fs
 require ./bridge.fs
+require ../bridge/add-decl.fs
+require ../bridge/kernel-debug.fs
 require ../il/run.fs
 lf-bridge order+  ' il-find is bridge-find  ' bridge-bind is load-bind
 ' lean-code-sealed? is bridge-sealed?

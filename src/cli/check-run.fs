@@ -39,6 +39,10 @@
 \   (ck-read-outcome, ck-loaded?), and ck-phase-failed tells which phase
 \   failed (ck-staging, ck-feeding), -1 for none; or, for an export that
 \   does not open, ck-unopened instead (ck-opening);
+\ - ck-produce ( xt -- outcome ), instead of ck-load: the records a
+\   producer xt ( -- outcome ) gives the stage line by line (ck-stage
+\   stage-line), of any exporter, staged, sealed and fed as ck-load's
+\   export is (the kernel bridge's add path, bridge/session.fs);
 \ - ck-check ( -- ) checks every declaration in a new environment, kept
 \   current, its dependency pool starting with room for lf-env-pool-start
 \   (it grows); ck-outcome is then ok when every slot ended final and the run
@@ -642,6 +646,20 @@ create ck-line ck-line-room 2 + allot
   dup ck-state ck-checked-read ! >r 2dup ck-state ck-export 2! r> ;
 : ck-load ( c-addr u checked? -- outcome ) ck-export! ck-loading dup ck-state ck-loaded !
   ;
+\ Records a producer makes in this process instead of an export file (the
+\ kernel bridge's add path, bridge/session.fs; import/stage.fs's
+\ stage-produce): xt ( -- outcome ) gives each line to the stage
+\ (ck-stage stage-line), the stage taking records of any exporter
+\ (LeanForth's own), then sealed, its facts kept and fed as ck-load's.
+: ck-producing ( xt -- outcome )
+  ck-log2-least ck-stage stage-init dup ok? 0= if nip exit then drop
+  true ck-stage stage-any-version! ck-stage stage-produce
+  dup ok? if drop ck-stage stage-seal then ;
+: ck-produce-phase ( xt -- outcome )
+  ck-phase-begin ck-producing ck-staging ck-phase-end ck-staging ck-fail ;
+: ck-produce ( xt -- outcome )
+  ck-produce-phase dup ok? if drop ck-stage-facts ck-feed-phase then
+  dup ok? if ck-input-facts then dup ck-state ck-loaded ! ;
 
 \ ---- Fuel used (see the header). Step 4 of check-declaration, the
 \ declared type's type, is the first that runs inference.

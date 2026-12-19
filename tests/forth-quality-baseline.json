@@ -111,6 +111,14 @@
   "shuffles": 2,
   "words": 52
  },
+ "src/bridge/add-decl.fs": {
+  "globals": 3,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 2,
+  "shuffles": 6,
+  "words": 68
+ },
  "src/bridge/data.fs": {
   "globals": 0,
   "long lines": 0,
@@ -182,6 +190,14 @@
   "rstack": 29,
   "shuffles": 4,
   "words": 60
+ },
+ "src/bridge/session.fs": {
+  "globals": 2,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 2,
+  "shuffles": 1,
+  "words": 25
  },
  "src/bridge/words.fs": {
   "globals": 1,

@@ -12,8 +12,8 @@ reason = "an entry that loads a higher layer passes: the kernel's tests would re
 [[fault]]
 id = "ll-checker-present-open"
 file = "scripts/check-layers.py"
-old = '''            elif entry == "src/load/checker.fs" and where == "present" and path not in CHECKER_PRESENT:'''
-new = '''            elif entry == "src/load/checker.fs" and where == "present" and path in CHECKER_PRESENT:'''
+old = '''                    and path not in CHECKER_PRESENT:'''
+new = '''                    and path in CHECKER_PRESENT:'''
 test = "python3 tests/scripts/test_check_layers.py CheckLayers"
 reason = "the checker entry may load all of present/ (the term printer, the proof outline)"
 
