@@ -14,9 +14,14 @@ bridge-bind
 T{ ' no-such-import catch -> bridge-unbound }T
 T{ c-A const-app? s" F" cst c-A app const-app? -> 0 1 }T   \ by LEAN-NAME, its Bool unboxed
 T{ 3 box 4 box nat-add unbox -> 7 }T
-\ il-find: lf-rt's word, a missing word's stand-in, a compiled Lean function, else 0.
-T{ ' bridge-find >body @ ' il-find = -> true }T
+\ il-find: lf-rt's word, a missing word's stand-in, a compiled Lean function, else 0. The
+\ stand-in: get-mvar-assignment, which no lf-rt word is and the seed binds by an X record
+\ (Lean.MetavarContext.getExprAssignmentExp's export).
+T{ action-of bridge-find ' il-find = -> true }T
 T{ s" nat-add" il-find s" nat-add" lf-rt search-wordlist drop = -> true }T
+T{ s" get-mvar-assignment" lf-rt search-wordlist -> 0 }T
+T{ s" get-mvar-assignment" il-find
+   s" get-mvar-assignment" lf-rt-missing search-wordlist drop = -> true }T
 T{ s" BridgeTest.isConstApp._boxed" il-find 0<> -> true }T
 T{ s" No.Such.function" il-find -> 0 }T
 \ Sealed: nothing written.
