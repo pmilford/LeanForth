@@ -199,12 +199,12 @@ lf-rt set-current
   rt-checking if poison exit then
   aligned small-max u> if free throw else free-small then ;
 \ lean_object_byte_size for an object whose m_cs_sz is 0, by its kind.
-: kind-byte-size ( o -- n )
-  dup ptr-tag case
-    tag-array of array-byte-size endof    tag-sarray of sarray-byte-size endof
-    tag-string of string-byte-size endof  tag-closure of closure-byte-size endof
-    tag-mpz of mpz-byte-size endof        swap page-of @ swap
-  endcase ;
+: page-size ( o -- n ) page-of @ ;   \ a small object's size class, from its page
+create kind-sizes ( tag-promise .. tag-reserved )
+  ' page-size , ' closure-byte-size , ' array-byte-size , ' page-size ,
+  ' sarray-byte-size , ' string-byte-size , ' mpz-byte-size , ' page-size ,
+  ' page-size , ' page-size , ' page-size , ' page-size ,
+: kind-byte-size ( o -- n ) dup ptr-tag tag-promise - cells kind-sizes + @ execute ;
 : object-byte-size ( o -- n ) dup cs-sz ?dup if nip else kind-byte-size then ;
 \ lean_free_object: give back an object's memory, its children untouched.
 : free-object ( o -- )

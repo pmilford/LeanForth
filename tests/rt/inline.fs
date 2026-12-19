@@ -5,10 +5,7 @@
 \ for Nat's words and the conversions from them; fresh objects for the counts and fields,
 \ checked by hand below. An entry no rule covers fails the run.
 include ../support/tester.fs
-require ../../src/rt/float.fs
-require ../../src/rt/array.fs
-require ../../src/rt/ctor.fs
-require ../../src/rt/closure.fs
+require ../../src/load/rt.fs
 lf-rt-private order+
 
 variable trial-seed  88172645463325252 trial-seed !

@@ -59,7 +59,8 @@ T{ 0 2 3 cells alloc-small freed-slot @ = -> true }T
 T{ 1000000 chain dec -> }T
 \ A tree whose leaves are shared by two parents: the worklist frees each leaf once.
 : leaves ( -- a b ) 0 0 ctor 0 0 ctor ;
-T{ leaves 2dup inc inc 2dup pair >r pair r> dec dec -> }T
+: rs-case6 ( -- i*x ) leaves 2dup inc inc 2dup pair >r pair r> dec dec ;
+T{ rs-case6 -> }T
 \ The kinds the worklist reaches: closures' fixed arguments, arrays' elements, thunks' and
 \ refs' values (0 skipped), tasks' values; scalar arrays and strings have no children.
 : shared-leaf ( -- o ) 0 0 ctor dup inc ;
@@ -75,8 +76,9 @@ T{ shared-leaf tag-task 0 /task alloc-small 2dup task-m-value ! 0 over task-m-im
    dup rc@ swap dec -> 1 }T
 T{ tag-ref 0 /ref alloc-small 0 over ref-m-value ! dec -> }T
 \ mark-persistent reaches every kind's children, and a DAG's shared node once.
-T{ leaves 2dup inc inc 2dup pair >r pair r> pair dup mark-persistent 0 fld @ 1 fld @ rc@
-   -> 0 }T
+: rs-case9 ( -- n )
+  leaves 2dup inc inc 2dup pair >r pair r> pair dup mark-persistent 0 fld @ 1 fld @ rc@ ;
+T{ rs-case9 -> 0 }T
 T{ shared-leaf array-of dup mark-persistent array-cptr @ rc@ -> 0 }T
 T{ 5 box mark-persistent -> }T
 \ The worklist link keeps the tag and the fld count (lean.h's m_other, m_tag).

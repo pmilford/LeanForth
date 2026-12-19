@@ -19,7 +19,8 @@ T{ leaf dup dec ptr-tag -> tag-reserved }T
 T{ leaf dup dec leaf = -> false }T
 T{ leaf dup dec ' inc refused -> rt-dead-object }T
 T{ leaf dup @ 1 31 lshift or over ! ' inc refused -> rt-bad-count }T
-T{ 0 1 0 alloc-ctor dup 0 leaf dup >r ctor-set dec r> ' dec refused -> rt-dead-object }T
+: rs-case1 ( -- i*x ) 0 1 0 alloc-ctor dup 0 leaf dup >r ctor-set dec r> ['] dec refused ;
+T{ rs-case1 -> rt-dead-object }T
 \ Group 2: kinds and fields.
 T{ leaf 0 ' ctor-get refused -> rt-bad-index }T
 T{ 0 2 0 alloc-ctor 2 ' ctor-get refused -> rt-bad-index }T

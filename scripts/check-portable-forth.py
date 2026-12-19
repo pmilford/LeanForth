@@ -126,6 +126,10 @@ BYTE_MODULES = {
         "ends",
     "src/program/ir-run.fs":
         "IR interpreter prints the byte EMIT writes, the low eight bits of a cell",
+    "src/rt/ctor.fs":
+        "Lean's constructors hold scalar fields of 1 and 2 bytes (lean_ctor_set_uint8, _uint16)",
+    "src/rt/array.fs": "a ByteArray's elements are bytes (lean_byte_array_uget, _uset, _push)",
+    "src/rt/words.fs": "the inline table's generator copies template characters, replacing ~ and ^",
 }
 # Program files that the program words read in correctness mode (ADR 0019),
 # which refuses REQUIRE, so they cannot load portability.fs themselves; each
@@ -151,8 +155,10 @@ PARSING = NAMING | {"char", "[char]", "'", "[']", "postpone", "[compile]"}
 # Those of them that take it only outside a definition: inside one, CHAR
 # and ' are compiled, so a \ or ( after them starts a comment.
 INTERPRETED_PARSING = {"char", "'"}
-# Words that start (True) or end (False) compiling.
-COMPILING = {":": True, ":noname": True, "]": True, ";": False, "[": False}
+# Words that start (True) or end (False) compiling; src/rt/words.fs's macro: NAME ( .. ) BODY
+# ;macro compiles BODY as a colon definition.
+COMPILING = {":": True, ":noname": True, "]": True, ";": False, "[": False,
+             "macro:": True, ";macro": False}
 STRINGS = {'s"', 'c"', '."', 'abort"'}
 # A comment or string opener, as a whole word.
 OPENER = re.compile(r'\\|\.?\(|s\\?"|c"|\."|abort"', re.I)

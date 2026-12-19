@@ -25,8 +25,10 @@ T{ ' ordered 2 1 alloc-closure dup 0 1 box closure-set 2 box swap apply-1 unbox 
 T{ 1 box ' ordered 2 closure apply-1 2 box swap apply-1 unbox -> 12 }T
 T{ 1 box 2 box ' sum3 3 closure apply-2 dup closure-num-fixed swap 3 box swap apply-1 unbox
    -> 2 6 }T
-T{ ' sum3 3 1 alloc-closure dup 0 1 box closure-set dup >r 2 box swap apply-1 r> = -> false }T
-T{ ' sum3 3 closure dup >r 1 box swap apply-1 drop ' sum3 3 closure r> = -> true }T
+: rs-case5 ( -- i*x ) ['] sum3 3 1 alloc-closure dup 0 1 box closure-set dup >r 2 box swap apply-1 r> = ;
+T{ rs-case5 -> false }T
+: rs-case4 ( -- i*x ) ['] sum3 3 closure dup >r 1 box swap apply-1 drop ['] sum3 3 closure r> = ;
+T{ rs-case4 -> true }T
 \ Over-application: a function of one argument returning a closure of two more.
 : adder ( x -- c ) >r ['] sum3 3 1 alloc-closure dup 0 r> closure-set ;
 T{ 1 box 2 box 3 box ' adder 1 closure apply-3 unbox -> 6 }T
@@ -39,7 +41,8 @@ T{ leaf dup inc dup 2 box 3 box 9 box 3 apply-n swap rc@ -> 9 box 1 }T
 \ closure's argument moves.
 : second ( a x -- x ) nip ;
 : holder ( a -- c ) >r ['] second 2 1 alloc-closure dup 0 r> closure-set ;
-T{ leaf dup inc dup holder dup inc dup >r 5 box swap apply-1 unbox r> rc@ rot rc@ -> 5 1 3 }T
+: rs-case3 ( -- i*x ) leaf dup inc dup holder dup inc dup >r 5 box swap apply-1 unbox r> rc@ rot rc@ ;
+T{ rs-case3 -> 5 1 3 }T
 T{ leaf dup inc dup holder 5 box swap apply-1 unbox swap rc@ -> 5 2 }T
 \ apply-2 .. apply-16 and apply-n of 20: the sum of 1 .. k after a fixed mark.
 -1 box constant mark
@@ -56,7 +59,8 @@ T{ 20 ones 20 marked 20 apply-n unbox 20 ones 20 marked 20 apply-m unbox -> 210 
 T{ 20 ones 20 marked 7 apply-n 13 apply-n unbox -> 210 }T
 \ Malformed: more than 256 arguments are refused.
 : drops ( x1 .. xn n -- ) 0 ?do drop loop ;
-T{ 300 ones 300 marked 300 ' apply-n catch >r 302 drops r> -> rt-bad-index }T
+: rs-case2 ( -- i*x ) 300 ones 300 marked 300 ['] apply-n catch >r 302 drops r> ;
+T{ rs-case2 -> rt-bad-index }T
 \ Interfaces: the return stack stays balanced.
 T{ 1 box 2 box ' ordered 2 closure ' apply-2 rs-checked unbox -> 12 }T
 \ The frame holds 256 arguments: 257 are refused before any is taken.
