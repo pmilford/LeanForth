@@ -9,7 +9,8 @@
 \ 9 lit 10 mdata 11 proj (expr_kind), its object fields in Lean's order, then
 \ its data (a UInt64), then lam's and forallE's binder info or letE's nondep
 \ (a byte). A Level: tag 0 zero 1 succ 2 max 3 imax 4 param 5 mvar, objects,
-\ data. A Name: box 0 (anonymous), or tag 1 str and 2 num of a prefix and a
+\ data; zero is box 0, its data Lean's constant
+\ mkData 2221 (Level.data). A Name: box 0 (anonymous), or tag 1 str and 2 num of a prefix and a
 \ part, with its hash. FVarId, MVarId and LMVarId are their Name; MData is
 \ its list of pairs; a Literal is tag 0 natVal or 1 strVal of one field.
 \
@@ -67,7 +68,7 @@ lf-bridge set-current
 4 constant k-const  5 constant k-app    6 constant k-lam    7 constant k-pi
 8 constant k-let    9 constant k-lit    10 constant k-mdata 11 constant k-proj
 : expr-kind ( e -- k ) ptr-tag ;
-: level-kind ( l -- k ) ptr-tag ;
+: level-kind ( l -- k ) obj-tag ;   \ zero is box 0
 
 \ ---- fields (borrowed)
 : app-fn ( e -- f ) 0 ctor-get ;              : app-arg ( e -- a ) 1 ctor-get ;
@@ -98,11 +99,15 @@ lf-bridge set-current
 : has-level-mvar? ( e -- flag ) 42 data-bit? ;
 : has-level-param? ( e -- flag ) 43 data-bit? ;
 : has-mvar? ( e -- flag ) obj-data 3 41 lshift and 0<> ;
-: level-hash ( l -- u ) obj-data $ffffffff and ;
-: level-depth ( l -- n ) obj-data 40 rshift $ffffffff and ;
-: level-has-mvar? ( l -- flag ) 32 data-bit? ;
-: level-has-param? ( l -- flag ) 33 data-bit? ;
+: level-data ( l -- u ) dup scalar? if drop 2221 else obj-data then ;   \ zero's: mkData 2221
+: level-hash ( l -- u ) level-data $ffffffff and ;
+: level-depth ( l -- n ) level-data 40 rshift $ffffffff and ;
+: level-has-mvar? ( l -- flag ) level-data 32 rshift 1 and 0<> ;
+: level-has-param? ( l -- flag ) level-data 33 rshift 1 and 0<> ;
 : level-arg ( l -- l' ) 0 ctor-get ;          : level-rhs ( l -- l' ) 1 ctor-get ;
+\ Lists and pairs (List's cons and Prod's mk): head or first, tail or second.
+: hd ( list -- x ) 0 ctor-get ;               : tl ( list -- list' ) 1 ctor-get ;
+: both-cons? ( l1 l2 -- l1 l2 flag ) over scalar? over scalar? or 0= ;
 
 \ ---- updates
 lf-bridge-private set-current

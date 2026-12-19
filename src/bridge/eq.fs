@@ -1,0 +1,145 @@
+\ Expression equality as Lean 4.35.0's C++ decides it (kernel/expr_eq_fn.cpp;
+\ literal, kvmap and data value equality of expr.cpp 42-49, util/kvmap.cpp
+\ 23-26, runtime/list_ref.h 52-66): expr-eqv (lean_expr_eqv, binder names
+\ and infos ignored) and expr-equal (lean_expr_equal, compared). Untrusted.
+\
+\ The order of the C++'s tests: the same object; the hashes; the kinds; a
+\ bvar, literal, mvar, fvar or sort by its field; then, below the root, a
+\ pair of shared nodes met before is equal (the pair is remembered on the
+\ way down: a pair found unequal ends the whole comparison, so the memo is
+\ sound); then the children, an application's arguments from the last
+\ along its spine, binder domain then body, let type, value, body. Each
+\ node compared past the cache counts a heartbeat, added when the
+\ comparison ends (add_heartbeats in the destructor). A data value's
+\ equality is the same object or Lean's own (lean_data_value_beq).
+\
+\ Both arguments borrowed; the result 0 or 1. Recursion as the C++'s.
+\
+\ Example (with a seed's Lean loaded and bound):
+\   e1 e2 expr-eqv .      \ 1 when e1 and e2 are the same up to binder names
+\
+\ State: none (a record per comparison that goes past the root's tests).
+\ Requires level.fs.
+
+base @ decimal
+require ../lib/memo.fs
+require ../lib/xt-table.fs
+require ./level.fs
+
+bridge-open
+lf-bridge-private set-current
+begin-structure /eq
+  field: eq-binders     \ true: binder names and infos compared (expr-equal)
+  field: eq-count       \ nodes compared past the cache: heartbeats
+  /memo +field eq-memo  \ the pairs of shared nodes met (kcells 2, vcells 0)
+end-structure
+lf-bridge set-current
+\ Literals: the kind, then the Nat or the String.
+: literal= ( l1 l2 -- flag )
+  2dup ['] ptr-tag 2each <> if 2drop false exit then
+  over ptr-tag >r ['] hd 2each r> if string-eq else nat-eq then ;
+\ Data values: the same object, or Lean's beq (both counted once more).
+: data-value= ( v1 v2 -- flag ) 2dup = if 2drop true exit then over inc dup inc data-value-beq 0<> ;
+lf-bridge-private set-current
+: entry= ( p1 p2 -- flag )
+  2dup ['] hd 2each name= if ['] tl 2each data-value= else 2drop false then ;
+lf-bridge set-current
+\ An MData's lists of (Name, DataValue): pair by pair; one list's own tail
+\ shared with the other's is equal; both must end together.
+: kvmap= ( m1 m2 -- flag )
+  begin both-cons? while
+    2dup = if 2drop true exit then 2dup ['] hd 2each entry= 0= if 2drop false exit then
+    ['] tl 2each
+  repeat scalar? swap scalar? and ;
+\ Lists of levels: of one length, level= pair by pair.
+: levels= ( ls1 ls2 -- flag )
+  begin both-cons? while
+    2dup ['] hd 2each level= 0= if 2drop false exit then ['] tl 2each
+  repeat scalar? swap scalar? and ;
+lf-bridge-private set-current
+
+\ ---- the nodes
+defer eq-node ( a b eq root -- flag )
+: child= ( a b eq xt -- flag ) swap >r 2each r> false eq-node ;
+: sub= ( a b eq xt -- a b eq flag ) >r 3dup r> child= ;
+: fields= ( a b xt xt2 -- flag ) >r 2each r> execute ;
+: name-fields= ( a b xt -- flag ) ['] name= fields= ;
+: nat-fields= ( a b xt -- flag ) ['] nat-eq fields= ;
+: kind-fields= ( a b xt -- flag ) ['] = fields= ;
+: atom= ( a b -- flag ) 2drop true ;
+: bvar= ( a b -- flag ) ['] bvar-idx nat-fields= ;
+: lit= ( a b -- flag ) ['] lit-value ['] literal= fields= ;
+: var= ( a b -- flag ) ['] fvar-name name-fields= ;
+: sort= ( a b -- flag ) ['] sort-level ['] level= fields= ;
+12 ' atom= xt-table: atoms
+' bvar= k-bvar atoms xt-table!   ' var= k-fvar atoms xt-table!   ' var= k-mvar atoms xt-table!
+' sort= k-sort atoms xt-table!   ' lit= k-lit atoms xt-table!
+: atom-kind? ( k -- flag ) dup k-sort 1+ < swap k-lit = or ;
+: mdata= ( a b eq -- flag )
+  ['] mdata-expr sub= 0= if 3drop false exit then drop ['] mdata-data ['] kvmap= fields= ;
+: proj= ( a b eq -- flag )
+  ['] proj-expr sub= 0= if 3drop false exit then drop
+  2dup ['] proj-sname name-fields= if ['] proj-idx nat-fields= else 2drop false then ;
+: const= ( a b eq -- flag )
+  drop 2dup ['] const-name name-fields= if ['] const-levels ['] levels= fields= else 2drop false then ;
+\ With expr-equal, binder names, then infos.
+: names= ( a b eq xt -- flag )
+  swap eq-binders @ 0= if drop 2drop true exit then
+  >r 2dup r> name-fields= if ['] binding-info kind-fields= else 2drop false then ;
+: binding= ( a b eq -- flag )
+  ['] binding-domain sub= 0= if 3drop false exit then
+  ['] binding-body sub= 0= if 3drop false exit then ['] binding-name names= ;
+: let-name= ( a b eq -- flag )
+  eq-binders @ if ['] let-name name-fields= else 2drop true then ;
+: let= ( a b eq -- flag )
+  ['] let-type sub= 0= if 3drop false exit then  ['] let-value sub= 0= if 3drop false exit then
+  ['] let-body sub= 0= if 3drop false exit then
+  >r 2dup ['] let-nondep kind-fields= r> swap if let-name= else 3drop false then ;
+: app? ( e -- flag ) expr-kind k-app = ;
+\ The arguments along the spines, from the last; then the heads.
+: spine= ( a b eq -- flag )
+  begin 2 pick app? while
+    over app? 0= if 3drop false exit then
+    ['] app-arg sub= 0= if 3drop false exit then  >r ['] app-fn 2each r>
+  repeat false eq-node ;
+: app= ( a b eq -- flag ) ['] app-arg sub= 0= if 3drop false exit then >r ['] app-fn 2each r> spine= ;
+: bad= ( a b eq -- flag ) 3drop internal-panic-unreachable false ;
+12 ' bad= xt-table: compounds
+' const= k-const compounds xt-table!   ' app= k-app compounds xt-table!
+' binding= k-lam compounds xt-table!   ' binding= k-pi compounds xt-table!
+' let= k-let compounds xt-table!       ' mdata= k-mdata compounds xt-table!
+' proj= k-proj compounds xt-table!
+
+\ The root's tests: the same object, the hashes, the kinds (flag true
+\ when they decide).
+: decided ( a b -- flag true | false )
+  2dup = if 2drop true true exit then
+  2dup ['] expr-hash 2each <> if 2drop false true exit then
+  ['] expr-kind 2each <> if false true exit then false ;
+: shared-pair? ( a b -- flag ) is-exclusive swap is-exclusive or 0= ;
+\ The pair met before; else remembered (both shared).
+: met? ( a b eq -- flag )
+  >r 2dup shared-pair? 0= if 2drop r> drop false exit then
+  r> eq-memo >r 2 0 r@ memo-once ok? 0= if out-of-memory then
+  2dup r@ memo-at if 2drop r> drop true exit then
+  r> memo-claim nip ok? 0= if out-of-memory then false ;
+: compound= ( a b eq -- flag ) 1 over eq-count +! 2 pick expr-kind compounds xt-table@ execute ;
+: (eq-node) ( a b eq root -- flag )
+  >r >r 2dup decided if nip nip r> r> 2drop exit then
+  over expr-kind atom-kind? if r> r> 2drop over expr-kind atoms xt-table@ execute exit then
+  r> r> 0= if 3dup met? if 3drop true exit then then compound= ;
+' (eq-node) is eq-node
+: eq-free ( eq -- )
+  dup eq-count @ ?dup if add-heartbeats then
+  dup eq-memo dup memo-live? if memo-free else drop then free drop ;
+: eq-root ( a b eq -- flag ) true eq-node ;
+\ The comparison with a record of its own, freed also on a THROW.
+: eq-run ( a b binders -- u8 )
+  /eq allocate if out-of-memory then dup /eq erase tuck eq-binders !
+  dup >r ['] eq-root catch r> swap ?dup if swap eq-free throw then eq-free 1 and ;
+: eq ( a b binders -- u8 ) >r 2dup decided if nip nip r> drop 1 and exit then r> eq-run ;
+lf-rt set-current
+: expr-eqv ( a b -- u8 ) false eq ;
+: expr-equal ( a b -- u8 ) true eq ;
+bridge-close
+base !

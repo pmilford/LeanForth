@@ -51,7 +51,7 @@ def main():
     ap.add_argument("--only", nargs="*")
     args = ap.parse_args()
     run = subprocess.run([str(ROOT / "bin/leanforth"), "run", "--seed", str(FIX / "bridge.seed"),
-                          args.name, "()"], capture_output=True, text=True)
+                          args.name, "0"], capture_output=True, text=True)
     got = unquote(run.stdout) if run.returncode == 0 else None
     if got is None:
         print(f"run-bridge: bin/leanforth run exited {run.returncode}: {(run.stderr or run.stdout)[-800:]}")

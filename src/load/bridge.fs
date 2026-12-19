@@ -5,3 +5,8 @@ require ./rt.fs
 require ../bridge/words.fs
 require ../bridge/data.fs
 require ../bridge/expr.fs
+require ../bridge/level.fs
+require ../bridge/replace.fs
+require ../bridge/bvars.fs
+require ../bridge/eq.fs
+require ../bridge/lt.fs

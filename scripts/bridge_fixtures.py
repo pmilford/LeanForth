@@ -7,7 +7,7 @@ LEAN defaults to the pinned toolchain's lean (.tools of the main checkout, or LE
   replaced by the cases of `lean --run tests/bridge/make_cases.lean` (a string literal);
 - tests/bridge/fixtures/bridge.seed: its seed (scripts/dump_ir.lean --file), the Lean code the
   test runs in Forth;
-- tests/bridge/fixtures/bridge.expected: what `#eval IO.println (BridgeTest.report ())` prints in
+- tests/bridge/fixtures/bridge.expected: what `#eval IO.println (BridgeTest.report 0)` prints in
   pinned Lean, one line a result (Lean's C++ under test).
 tests/bridge/run-bridge.py compares bin/leanforth run of BridgeTest.report with it.
 Exit 0 when done, 1 when Lean fails.
@@ -57,7 +57,7 @@ def main(argv):
             return 1
         probe = pathlib.Path(tmp) / "BridgeEval.lean"
         probe.write_text(source.read_text(encoding="utf-8")
-                         + "\n#eval IO.println (BridgeTest.report ())\n", encoding="utf-8")
+                         + "\n#eval IO.println (BridgeTest.report 0)\n", encoding="utf-8")
         evaluated = run([lean, str(probe)])
         if evaluated.returncode != 0:
             sys.stderr.write(evaluated.stdout[-2000:])

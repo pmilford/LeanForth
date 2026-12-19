@@ -67,7 +67,7 @@ variable import-count
 \ An import's record: the found xt (0 until found), the unboxing flag, NAME
 \ and LEAN-NAME (counted).
 : import-name ( body -- c-addr u ) 2 cells + count ;
-: import-lean ( body -- c-addr u ) import-name + count ;
+: import-lean ( body -- c-addr u ) import-name + aligned count ;
 : unbound ( body -- )
   s" Lean function not bound: " stderr write-file drop
   import-name stderr write-line drop bridge-unbound throw ;
@@ -85,6 +85,9 @@ variable import-count
   >in @ create >in ! 0 , , parse-name counted, parse-name counted, align r> set-current
   does> import-xt execute ;
 lf-bridge set-current
+\ Three cells copied, and dropped (the walks keep two nodes and a record).
+: 3dup ( x1 x2 x3 -- x1 x2 x3 x1 x2 x3 ) 2 pick 2 pick 2 pick ;
+: 3drop ( x1 x2 x3 -- ) 2drop drop ;
 \ Search wid for the bridge's imports, after the word lists named before.
 : bridge-import-from ( wid -- )
   import-count @ 4 < 0= abort" bridge-import-from: four word lists already"

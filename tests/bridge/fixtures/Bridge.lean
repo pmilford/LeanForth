@@ -218,20 +218,22 @@ def cases : Array Expr := Id.run do
     out := out.push (expr (line.splitOn " ").toArray 0).1
   return out
 
-unsafe def report (_ : Unit) : String := Id.run do
+/-- The report of the cases from `first` on (an argument, so that Lean's compiler does not make
+the report a constant computed when the module is initialised). -/
+unsafe def report (first : Nat) : String := Id.run do
   let cs := cases
   let mut out : Array String := #[]
-  for h : i in [:cs.size] do
+  for h : i in [first:cs.size] do
     let next := cs[(i + 1) % cs.size]!
     out := out.push s!"case {i}"
     out := out ++ (caseLines cs[i] next).toArray
   return "\n".intercalate out.toList
 
 /-- The data lines alone (expr-mk-data and expr-mk-app-data, before the other functions exist). -/
-def dataReport (_ : Unit) : String := Id.run do
+def dataReport (first : Nat) : String := Id.run do
   let cs := cases
   let mut out : Array String := #[]
-  for h : i in [:cs.size] do
+  for h : i in [first:cs.size] do
     out := out.push s!"case {i}"
     out := out.push s!"data {sig cs[i]}"
   return "\n".intercalate out.toList

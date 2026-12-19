@@ -1,0 +1,156 @@
+\ Levels and names as Lean 4.35.0's C++ compares and simplifies them
+\ (kernel/level.cpp 54-150, 189-226; util/name.cpp 191-219). Untrusted.
+\
+\ level= ( a b -- flag ) operator== on levels: kinds, hashes, then the same
+\ object, then by kind (names of param and mvar, depths and children of the
+\ others); level-eq ( a b -- u8 ) is lean_level_eq (both borrowed). name<=>
+\ ( n1 n2 -- -1|0|1 ) name::cmp: the parts from the root, a string part above a
+\ number part, strings by bytes, numbers as Nat, then the shorter first.
+\ name= ( n1 n2 -- flag ) Lean's name equality (rt's name-eq). level-lt?
+\ ( a b hash? -- flag ) is_lt of two levels (by depth, kind, the hash when
+\ hash? is true, then structure); levels-lt? ( as bs hash? -- flag ) of two
+\ lists, element by element.
+\
+\ mk-max ( a b -- l ) and mk-imax ( a b -- l ) Lean's simplifying mk_max and
+\ mk_imax (level.cpp 81-123): consume both, give one of them back (the other
+\ let go) or a new max or imax; update-max ( l a' b' -- r ) update_max (l
+\ itself when both children are its own, else mk-max or mk-imax by l's kind).
+\ level-explicit? ( l -- flag ) a succ chain over zero.
+\
+\ Recursion: each word recurses over the children it compares, as level.cpp
+\ does; a level's depth is below 2^24 (level-mk-data).
+\
+\ Example (with a seed's Lean loaded and bound):
+\   0 box expr-mk-bvar ...   \ see tests/bridge/level.fs
+\
+\ State: none. Requires expr.fs and src/rt.
+
+base @ decimal
+require ../lib/xt-table.fs
+require ./expr.fs
+require ../rt/string.fs
+require ../rt/nat.fs
+
+bridge-open
+lf-bridge set-current
+: name= ( n1 n2 -- flag ) name-eq 0<> ;
+lf-bridge-private set-current
+\ ---- names
+: name-len ( n -- k ) 0 swap begin dup scalar? 0= while 0 ctor-get swap 1+ swap repeat drop ;
+: prefixes ( n k -- n' ) 0 ?do 0 ctor-get loop ;
+: sign ( n -- -1|0|1 ) dup 0< swap 0> - ;
+: by-lt ( x y xt -- -1|0|1 ) >r 2dup r@ execute if 2drop r> drop -1 exit then
+  swap r> execute if 1 else 0 then ;
+: str-lt ( s1 s2 -- flag ) string-lt ;
+: num-lt ( x y -- flag ) nat-lt ;
+\ Two last parts of one kind: strings by bytes, numbers as Nat.
+: part<=> ( n1 n2 -- r )
+  over ptr-tag >r 1 ctor-get swap 1 ctor-get swap
+  r> 1 = if ['] str-lt else ['] num-lt then by-lt ;
+\ The last parts: of two kinds, the string part is the larger.
+: last<=> ( n1 n2 -- r )
+  over ptr-tag over ptr-tag 2dup = if 2drop part<=> exit then
+  drop 1 = nip nip if 1 else -1 then ;
+\ Two names of one length, from the root.
+: same-len<=> ( n1 n2 -- r )
+  dup scalar? if 2drop 0 exit then
+  2dup 0 ctor-get swap 0 ctor-get swap recurse ?dup if nip nip exit then last<=> ;
+lf-bridge set-current
+: name<=> ( n1 n2 -- -1|0|1 )
+  over name-len over name-len 2dup - >r
+  2dup min tuck - >r - >r swap r> prefixes swap r> prefixes
+  same-len<=> ?dup if r> drop exit then r> sign ;
+: name< ( n1 n2 -- flag ) name<=> 0< ;
+
+\ ---- equality
+lf-bridge-private set-current
+: depths= ( a b -- flag ) level-depth swap level-depth = ;
+: zero= ( a b -- flag ) 2drop true ;
+: id= ( a b -- flag ) 0 ctor-get swap 0 ctor-get name= ;
+6 ' zero= xt-table: eq-by-kind
+lf-bridge set-current
+: level= ( a b -- flag )
+  2dup level-kind swap level-kind <> if 2drop false exit then
+  2dup level-hash swap level-hash <> if 2drop false exit then
+  2dup = if 2drop true exit then
+  over level-kind eq-by-kind xt-table@ execute ;
+lf-rt set-current
+: level-eq ( a b -- u8 ) level= 1 and ;
+lf-bridge set-current
+lf-bridge-private set-current
+: succ= ( a b -- flag ) 2dup depths= 0= if 2drop false exit then
+  level-arg swap level-arg level= ;
+: max= ( a b -- flag ) 2dup depths= 0= if 2drop false exit then
+  2dup level-arg swap level-arg level= 0= if 2drop false exit then
+  level-rhs swap level-rhs level= ;
+' succ= 1 eq-by-kind xt-table!  ' max= 2 eq-by-kind xt-table!  ' max= 3 eq-by-kind xt-table!
+' id= 4 eq-by-kind xt-table!    ' id= 5 eq-by-kind xt-table!
+
+\ ---- simplification
+: zero? ( l -- flag ) level-kind 0= ;
+: succ? ( l -- flag ) level-kind 1 = ;
+: max? ( l -- flag ) level-kind 2 = ;
+: one? ( l -- flag ) dup succ? if level-arg zero? else drop false then ;
+\ The level under its succs, and their count.
+: offset ( l -- l' k ) 0 begin over succ? while swap level-arg swap 1+ repeat ;
+: not-zero? ( l -- flag )
+  dup level-kind dup 1 = if 2drop true exit then
+  dup 3 = if drop level-rhs recurse exit then
+  2 = if dup level-arg recurse if drop true else level-rhs recurse then exit then
+  drop false ;
+: first ( a b -- a ) dec ;
+: second ( a b -- b ) swap dec ;
+\ b is max x y with a one of x and y.
+: holds? ( a b -- flag ) dup max? 0= if 2drop false exit then
+  2dup level-arg level= if 2drop true exit then level-rhs level= ;
+: offsets-max ( a b -- l )
+  over offset >r over offset >r level= r> r> rot
+  if < if first else second then exit then 2drop level-mk-max ;
+lf-bridge set-current
+: level-explicit? ( l -- flag ) offset drop zero? ;
+: mk-max ( a b -- l )
+  over level-explicit? over level-explicit? and
+  if over level-depth over level-depth < if second else first then exit then
+  2dup level= if first exit then
+  over zero? if second exit then  dup zero? if first exit then
+  2dup holds? if second exit then  2dup swap holds? if first exit then
+  offsets-max ;
+: mk-imax ( a b -- l )
+  dup not-zero? if mk-max exit then  dup zero? if second exit then
+  over dup zero? swap one? or if second exit then
+  2dup level= if first exit then level-mk-imax ;
+: update-max ( l a' b' -- r )
+  2 pick 2 pick 2 pick 0 1 same2? if rot 2 keep exit then
+  rot max? if mk-max else mk-imax then ;
+
+\ ---- order
+lf-bridge-private set-current
+defer lt-rec ( a b hash? -- flag )
+: lt-children ( a b hash? -- flag )
+  >r over succ? if level-arg swap level-arg swap r> lt-rec exit then
+  2dup level-arg swap level-arg swap level= 0= if
+    level-arg swap level-arg swap r> lt-rec exit then
+  level-rhs swap level-rhs swap r> lt-rec ;
+\ is_lt's tests before the structure: -1 a below, 1 above, 0 undecided.
+: lt-depth ( a b -- r ) level-depth swap level-depth swap - sign ;
+: lt-kind ( a b -- r ) level-kind swap level-kind swap - sign ;
+: lt-hash ( a b hash? -- r ) if level-hash swap level-hash swap - sign else 2drop 0 then ;
+lf-bridge set-current
+: level-lt? ( a b hash? -- flag )
+  >r 2dup = if 2drop r> drop false exit then
+  2dup lt-depth ?dup if nip nip r> drop 0< exit then
+  2dup lt-kind ?dup if nip nip r> drop 0< exit then
+  2dup r@ lt-hash ?dup if nip nip r> drop 0< exit then
+  2dup level= if 2drop r> drop false exit then
+  over level-kind 4 < if r> lt-children exit then
+  r> drop 0 ctor-get swap 0 ctor-get swap name< ;
+: levels-lt? ( as bs hash? -- flag )
+  >r begin
+    over scalar? if nip scalar? 0= r> drop exit then
+    dup scalar? if 2drop r> drop false exit then
+    over 0 ctor-get over 0 ctor-get level= while
+    1 ctor-get swap 1 ctor-get swap
+  repeat 0 ctor-get swap 0 ctor-get swap r> level-lt? ;
+' level-lt? is lt-rec
+bridge-close
+base !
