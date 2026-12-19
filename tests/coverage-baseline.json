@@ -67,6 +67,11 @@
    "never_run": 2,
    "reason": "measured 2026-11-12 at 3ac0558, not yet reviewed"
   },
+  "src/bridge/bvars.fs": {
+   "blocks": 179,
+   "never_run": 2,
+   "reason": "unreachable: bvars.fs:51 shift-step's last 2drop false, and bvars.fs:83 inst-bvar's k 0< exit: a bvar passes below? or inst-step's range test exactly when its index is below the start or offset (range = index + 1, saturated at 2^20 - 1 past it), so a bvar that gets here has index at or past the start (from-start? true) and offset (k not negative)"
+  },
   "src/cli/check-json.fs": {
    "blocks": 301,
    "never_run": 11,

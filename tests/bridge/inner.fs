@@ -95,5 +95,8 @@ T{ 1 new-m dup >r mv-live ! s" e1" nm r> assignment2 nip -> true }T
 : lift-1 ( e -- r ) 1 32 lshift 1 or new-m lift ;
 T{ 5 bv c-A app lift-1 6 bv c-A app ex= -> true }T
 \ A lift's origin kept once, and a redirect not allowed when the cutoff is past it.
-T{ new-m dup >r c-A dup inc c-B 2 r@ origin!  c-A 0 r@ origin! -> }T
+: origin-run ( -- flag ) new-m {: m :}  c-A dup inc {: r :}
+  r c-B 2 m origin!  r c-B 3 m origin!                   \ the second kept out: the first stays
+  r 5 32 lshift 1 or m redirect ;
+T{ origin-run -> false }T
 bye
