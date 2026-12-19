@@ -558,13 +558,6 @@ unsafe def caseLines (e next : Expr) : List String :=
 def casesText : String :=
 CASES
 
-def cases : Array Expr := Id.run do
-  let mut out := #[]
-  for line in casesText.splitOn "\n" do
-    if line.isEmpty then continue
-    out := out.push (expr (line.splitOn " ").toArray 0).1
-  return out
-
 /-- The cases' lines, split once and not parsed, and the report lines of case `i` alone, as
 `report` prints them: tests/bridge/report.fs replays them one case at a time, so that a unit test
 (whose stacks are smaller than `run`'s) parses one term, not all of them at once. -/
@@ -572,14 +565,21 @@ def caseTexts : Array String := ((casesText.splitOn "\n").filter (!·.isEmpty)).
 
 def parseCase (s : String) : Expr := (expr (s.splitOn " ").toArray 0).1
 
+set_option compiler.extract_closed false in
+/-- The cases parsed when called, never as a constant of the module's initialisation (closed
+terms not extracted): a deep term needs larger stacks than a unit test's, and the first
+initialiser that fails ends the initialisation, as in Lean's own emitted code. -/
+@[noinline] def cases (_ : Unit) : Array Expr := caseTexts.map parseCase
+
 unsafe def caseReport (i : Nat) : Array String :=
   let cs := caseTexts
   #[s!"case {i}"] ++ (caseLines (parseCase cs[i]!) (parseCase cs[(i + 1) % cs.size]!)).toArray
 
+set_option compiler.extract_closed false in
 /-- The report of the cases from `first` on (an argument, so that Lean's compiler does not make
 the report a constant computed when the module is initialised). -/
 unsafe def report (first : Nat) : String := Id.run do
-  let cs := cases
+  let cs := cases ()
   let mut out : Array String := #[]
   for h : i in [first:cs.size] do
     let next := cs[(i + 1) % cs.size]!
@@ -588,9 +588,10 @@ unsafe def report (first : Nat) : String := Id.run do
   out := out ++ mvarLines first ++ pairLines first ++ probeLines first
   return "\n".intercalate out.toList
 
+set_option compiler.extract_closed false in
 /-- The data lines alone (expr-mk-data and expr-mk-app-data, before the other functions exist). -/
 def dataReport (first : Nat) : String := Id.run do
-  let cs := cases
+  let cs := cases ()
   let mut out : Array String := #[]
   for h : i in [first:cs.size] do
     out := out.push s!"case {i}"

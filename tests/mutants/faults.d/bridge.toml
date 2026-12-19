@@ -399,3 +399,11 @@ old = '''  ['] eq-root ['] eq-free finally 1 and ;'''
 new = '''  dup >r eq-root r> eq-free 1 and ;'''
 test = "$GFORTH tests/bridge/deep.fs"
 reason = "the comparison's record (pair cache, binders) kept when the recursion overflows"
+
+[[fault]]
+id = "bridge-find-lean-name-skipped"
+file = "src/bridge/words.fs"
+old = '''  dup import-lean bridge-find dup 0= if nip exit then'''
+new = '''  0 dup 0= if nip exit then'''
+test = "$GFORTH tests/bridge/imports.fs"
+reason = "an import not found by NAME is never looked for by its LEAN-NAME (a file's seed holds only the constructor)"

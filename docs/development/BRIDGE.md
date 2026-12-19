@@ -29,7 +29,11 @@ as the C signatures do. The two exceptions are `instantiate-expr-mvars` and
 `words.fs` holds the import mechanism. `import:` names a Lean function the C++ calls back,
 such as `Lean.Expr.app._override` or `lean_assign_mvar`, by its C name or its Lean name.
 `bridge-bind` finds every import once the seeds are compiled, before they are initialised
-(`src/load/run.fs` sets IL's `load-bind` to it); once the compiled program is sealed,
+(`src/load/run.fs` sets IL's `load-bind` to it), by `bridge-find`, which the same file sets to
+IL's `il-find` (the runtime's words, the not-yet words, the compiled Lean code): the bridge
+looks up no name itself, as `tests/core/check_log_isolation.py` requires of every layer but
+the runtime and IL, since the bridge will share a dictionary with the kernel; once the
+compiled program is sealed,
 nothing is bound or added (`bridge-sealed?`), and an import not found THROWs
 `bridge-unbound` when called.
 `expr.fs` holds the field, data and update words. The update words give back the node itself
@@ -107,12 +111,13 @@ Lean's depth; the others reach Lean's range.
   - `report.fs`: the whole report in-process, each term case's lines (one term parsed at a
     time; 11 terms on gforth, 13 on gforth-fast, are too deep for a unit test's stacks and
     are checked by the differential test alone), then the metavariable, pair and probe lines;
-  - `imports.fs`: binding before the seeds initialise, an unbound import's THROW, the
-    sealed state;
+  - `imports.fs`: binding before the seeds initialise, an unbound import's THROW, `il-find`'s
+    three word lists, the sealed state;
   - `deep.fs`: the stack overflow THROW of each walk, its records freed.
-- **Planted faults:** `tests/mutants/faults.d/bridge.toml` plants 49 faults, one or more in
-  each function (46 in the bridge, 3 in `lib/memo.fs`'s `memo-each` and `lib/bounds.fs`'s
-  `finally`). All 49 were caught on 2026-12-19.
+- **Planted faults:** `tests/mutants/faults.d/bridge.toml` plants 50 faults, one or more in
+  each function (47 in the bridge, 3 in `lib/memo.fs`'s `memo-each` and `lib/bounds.fs`'s
+  `finally`), and `il.toml` one in `src/il`'s `il-find`, which binds the imports. All were
+  caught on 2026-12-19.
 
 ## Limits and not yet
 

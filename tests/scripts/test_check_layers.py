@@ -49,6 +49,8 @@ TREE = {
     "src/front/f.fs": "require ../author/a.fs\nrequire ../import/i.fs\n",
     "src/program/g.fs": "require ../lib/l.fs\n",
     "src/rt/r.fs": "require ../lib/l.fs\n",
+    "src/il/n.fs": "require ../rt/r.fs\n",
+    "src/bridge/b.fs": "require ../rt/r.fs\n",
     "src/cli/x.fs": "require ../load/checker.fs\n",
     "src/cli/t.fs": "require ./x.fs\nrequire ../front/f.fs\n",
     "src/load/cli-checker.fs": "require ./checker.fs\nrequire ../cli/x.fs\n",
@@ -58,6 +60,8 @@ TREE = {
     "src/load/checker.fs": "require ./kernel.fs\nrequire ./import.fs\nrequire ../present/name-text.fs\n",
     "src/load/program.fs": "require ../program/g.fs\n",
     "src/load/rt.fs": "require ../rt/r.fs\n",
+    "src/load/bridge.fs": "require ../bridge/b.fs\n",
+    "src/load/run.fs": "require ./bridge.fs\nrequire ../il/n.fs\n",
     "src/load/present.fs": "require ../present/p.fs\n",
     "src/load/front.fs": "require ../front/f.fs\n",
     "src/syntax/s.fs": "require ../lib/l.fs\n",
@@ -101,7 +105,7 @@ class CheckLayers(unittest.TestCase):
     def test_clean_tree_passes(self):
         run = self.run_check()
         self.assertEqual(run.returncode, 0, run.stderr)
-        self.assertIn("11 layer entries keep to their layers", run.stdout)
+        self.assertIn("13 layer entries keep to their layers", run.stdout)
 
     def test_kernel_loading_the_front_end_fails(self):
         self.write("src/kernel/k.fs", "require ../core/c.fs\nrequire ../front/f.fs\n")
@@ -141,6 +145,12 @@ class CheckLayers(unittest.TestCase):
         self.write("src/il/d.fs", "require ../kernel/k.fs\n")
         err = self.fails("src/il/d.fs loads src/kernel/k.fs: src/il uses only il, lib, rt")
         self.assertNotIn("src/il/e.fs", err)
+
+    def test_the_kernel_bridge_keeps_to_lib_rt_il_and_bridge(self):
+        self.write("src/bridge/e.fs", "require ../lib/l.fs\nrequire ../rt/r.fs\nrequire ./d.fs\n")
+        self.write("src/bridge/d.fs", "require ../core/c.fs\n")
+        err = self.fails("src/bridge/d.fs loads src/core/c.fs: src/bridge uses only bridge, il, lib, rt")
+        self.assertNotIn("src/bridge/e.fs", err)
 
     def test_main_loading_a_module_through_no_entry_fails(self):
         self.write("src/program/h.fs", ": h ;\n")

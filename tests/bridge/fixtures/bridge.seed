@@ -113,6 +113,7 @@ E Array.size tagged 2 1 0 erased 2 1 obj 1 standard all lean_array_get_size
 E Array.getInternalBorrowed tobj 4 1 0 erased 2 1 obj 3 1 tobj 4 0 erased 1 standard all lean_array_fget_borrowed
 E Array.getInternal tobj 4 1 0 erased 2 1 obj 3 1 tobj 4 0 erased 1 standard all lean_array_fget
 E Array.get!InternalBorrowed tobj 4 1 0 erased 2 1 tobj 3 1 obj 4 1 tobj 1 standard all lean_array_get_borrowed
+E Array.get!Internal tobj 4 1 0 erased 2 1 tobj 3 1 obj 4 1 tobj 1 standard all lean_array_get
 E Array.push obj 3 1 0 erased 2 0 obj 3 0 tobj 1 standard all lean_array_push
 E String.ofList obj 1 1 0 tobj 1 standard all lean_string_mk
 Y String.ofList 1 List Char String
@@ -16704,65 +16705,6 @@ V 1 obj fap BridgeTest.casesText._closed_0 0
 I 1 1 0 1
 R 1
 Y BridgeTest.casesText 0 String
-F List.forIn'.loop._at_.BridgeTest.cases.spec_0._redArg obj 2 1 1 tobj 2 0 obj
-C tobj 1 tobj 2
-A List.nil 0 0 0 0
-R 2
-A List.cons 1 2 0 0
-V 3 tobj proj 0 1
-V 4 tobj proj 1 1
-V 5 tagged fap String.utf8ByteSize 1 3
-V 6 tagged num 0
-V 7 u8 fap Nat.decEq 2 5 6
-C UInt8 7 u8 2
-A Bool.false 0 0 0 0
-V 8 obj fap BridgeTest.lvl._closed_3 0
-V 9 tagged ctor List.nil 0 0 0 0 0
-V 10 tobj fap String.splitOnAux 6 3 8 6 6 6 9
-V 11 obj fap Array.mk 2 _ 10
-V 12 obj fap BridgeTest.expr 2 11 6
-D 11 1 0 0
-V 13 tobj proj 0 12
-I 13 1 1 0
-D 12 1 0 0
-V 14 obj fap Array.push 3 _ 2 13
-V 15 obj fap List.forIn'.loop._at_.BridgeTest.cases.spec_0._redArg 2 4 14
-R 15
-A Bool.true 1 0 0 0
-V 16 obj fap List.forIn'.loop._at_.BridgeTest.cases.spec_0._redArg 2 4 2
-R 16
-F List.forIn'.loop._at_.BridgeTest.cases.spec_0._redArg._boxed obj 2 1 0 tobj 2 0 obj
-V 3 obj fap List.forIn'.loop._at_.BridgeTest.cases.spec_0._redArg 2 1 2
-D 1 1 1 0
-R 3
-F BridgeTest.cases._closed_0 obj 0
-V 1 obj str %0A
-R 1
-F BridgeTest.cases._closed_1 tobj 0
-V 1 tagged ctor List.nil 0 0 0 0 0
-V 2 tagged num 0
-V 3 obj fap BridgeTest.cases._closed_0 0
-V 4 obj fap BridgeTest.casesText._closed_0 0
-V 5 tobj fap String.splitOnAux 6 4 3 2 2 2 1
-R 5
-F BridgeTest.cases._closed_2 obj 0
-V 1 obj fap BridgeTest.shareSig._closed_1 0
-V 2 tobj fap BridgeTest.cases._closed_1 0
-I 1 1 0 1
-V 3 obj fap List.forIn'.loop._at_.BridgeTest.cases.spec_0._redArg 2 2 1
-R 3
-F BridgeTest.cases obj 0
-V 1 obj fap BridgeTest.cases._closed_2 0
-I 1 1 0 1
-R 1
-F List.forIn'.loop._at_.BridgeTest.cases.spec_0 obj 4 1 1 tobj 2 1 tobj 3 0 obj 4 0 erased
-V 5 obj fap List.forIn'.loop._at_.BridgeTest.cases.spec_0._redArg 2 2 3
-R 5
-F List.forIn'.loop._at_.BridgeTest.cases.spec_0._boxed obj 4 1 0 tobj 2 0 tobj 3 0 obj 4 0 tobj
-V 5 obj fap List.forIn'.loop._at_.BridgeTest.cases.spec_0 4 1 2 3 4
-D 2 1 1 0
-D 1 1 1 0
-R 5
 F List.filterTR.loop._at_.BridgeTest.caseTexts.spec_0 tobj 2 1 0 tobj 2 0 tobj
 C tobj 1 tobj 2
 A List.nil 0 0 0 0
@@ -16801,19 +16743,29 @@ I 5 1 1 0
 I 4 1 1 0
 D 1 1 1 0
 G 6 2 _ 17
-F BridgeTest.caseTexts._closed_0 tobj 0
+F BridgeTest.caseTexts._closed_0 obj 0
+V 1 obj str %0A
+R 1
+F BridgeTest.caseTexts._closed_1 tobj 0
 V 1 tagged ctor List.nil 0 0 0 0 0
-V 2 tobj fap BridgeTest.cases._closed_1 0
+V 2 tagged num 0
+V 3 obj fap BridgeTest.caseTexts._closed_0 0
+V 4 obj fap BridgeTest.casesText._closed_0 0
+V 5 tobj fap String.splitOnAux 6 4 3 2 2 2 1
+R 5
+F BridgeTest.caseTexts._closed_2 tobj 0
+V 1 tagged ctor List.nil 0 0 0 0 0
+V 2 tobj fap BridgeTest.caseTexts._closed_1 0
 I 2 1 1 1
 V 3 tobj fap List.filterTR.loop._at_.BridgeTest.caseTexts.spec_0 2 2 1
 R 3
-F BridgeTest.caseTexts._closed_1 obj 0
-V 1 tobj fap BridgeTest.caseTexts._closed_0 0
+F BridgeTest.caseTexts._closed_3 obj 0
+V 1 tobj fap BridgeTest.caseTexts._closed_2 0
 I 1 1 1 1
 V 2 obj fap Array.mk 2 _ 1
 R 2
 F BridgeTest.caseTexts obj 0
-V 1 obj fap BridgeTest.caseTexts._closed_1 0
+V 1 obj fap BridgeTest.caseTexts._closed_3 0
 I 1 1 0 1
 R 1
 Y BridgeTest.caseTexts 0 Array String
@@ -16832,6 +16784,42 @@ R 8
 F BridgeTest.parseCase._boxed obj 1 1 0 obj
 V 2 obj fap BridgeTest.parseCase 1 1
 D 1 1 0 0
+R 2
+F _private.Init.Data.Array.Basic.0.Array.mapMUnsafe.map._at_.BridgeTest.cases.spec_0 obj 3 1 0 usize 2 0 usize 3 0 obj
+V 4 u8 fap USize.decLt 2 2 1
+C UInt8 4 u8 2
+A Bool.false 0 0 0 0
+R 3
+A Bool.true 1 0 0 0
+V 5 tobj fap Array.uget 4 _ 3 2 _
+V 6 tagged num 0
+V 7 obj fap Array.uset 5 _ 3 2 6 _
+V 8 obj fap BridgeTest.parseCase 1 5
+D 5 1 1 0
+V 9 usize num 1
+V 10 usize fap USize.add 2 2 9
+V 11 obj fap Array.uset 5 _ 7 2 8 _
+V 12 obj fap _private.Init.Data.Array.Basic.0.Array.mapMUnsafe.map._at_.BridgeTest.cases.spec_0 3 1 10 11
+R 12
+F _private.Init.Data.Array.Basic.0.Array.mapMUnsafe.map._at_.BridgeTest.cases.spec_0._boxed obj 3 1 0 tobj 2 0 tobj 3 0 obj
+V 4 usize unbox 1
+D 1 1 1 0
+V 5 usize unbox 2
+D 2 1 1 0
+V 6 obj fap _private.Init.Data.Array.Basic.0.Array.mapMUnsafe.map._at_.BridgeTest.cases.spec_0 3 4 5 3
+R 6
+F BridgeTest.cases._redArg obj 1 1 0 void
+V 2 obj fap BridgeTest.caseTexts 0
+V 3 usize fap Array.usize 2 _ 2
+V 4 usize num 0
+I 2 1 0 1
+V 5 obj fap _private.Init.Data.Array.Basic.0.Array.mapMUnsafe.map._at_.BridgeTest.cases.spec_0 3 3 4 2
+R 5
+F BridgeTest.cases._redArg._boxed obj 1 1 0 tagged
+V 2 obj fap BridgeTest.cases._redArg 1 1
+R 2
+F BridgeTest.cases obj 1 1 0 tagged
+V 2 obj fap BridgeTest.cases._redArg 1 _
 R 2
 F BridgeTest.caseReport._closed_0 obj 0
 V 1 obj str case%20
@@ -16869,10 +16857,6 @@ V 19 obj fap Array.append._redArg 2 9 18
 D 18 1 0 0
 R 19
 Y BridgeTest.caseReport 1 Nat Array String
-F _private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_.BridgeTest.report.spec_0._redArg._closed_0 tobj 0
-V 1 obj fap BridgeTest.cases 0
-V 2 tagged fap Array.size 2 _ 1
-R 2
 F _private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_.BridgeTest.report.spec_0._redArg obj 3 1 1 obj 2 0 obj 3 0 tobj
 V 4 tobj proj 1 1
 V 5 tobj proj 2 1
@@ -16883,24 +16867,24 @@ D 3 1 1 0
 R 2
 A Bool.true 1 0 0 0
 V 7 tagged num 1
-V 8 obj fap BridgeTest.cases 0
-V 9 tobj fap _private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_.BridgeTest.report.spec_0._redArg._closed_0 0
+V 8 obj fap BridgeTest.cases._redArg 1 _
+V 9 tagged fap Array.size 2 _ 8
 V 10 obj fap Lean.instInhabitedExpr 0
 V 11 tobj fap Nat.add 2 3 7
 V 12 tobj fap Nat.mod 2 11 9
 D 11 1 1 0
-V 13 tobj fap Array.get!InternalBorrowed 4 _ 10 8 12
+V 13 tobj fap Array.get!Internal 4 _ 10 8 12
 D 12 1 1 0
-V 14 obj fap BridgeTest.caseReport._closed_0 0
+V 14 obj str case%20
 I 3 1 1 0
 V 15 obj fap Nat.reprFast 1 3
-I 14 1 0 1
 V 16 obj fap String.append 2 14 15
 D 15 1 0 0
 V 17 obj fap Array.push 3 _ 2 16
-V 18 tobj fap Array.getInternalBorrowed 4 _ 8 3 _
-I 18 1 1 0
+V 18 tobj fap Array.getInternal 4 _ 8 3 _
+D 8 1 0 0
 V 19 tobj fap BridgeTest.caseLines 2 18 13
+D 13 1 1 0
 V 20 obj fap Array.mk 2 _ 19
 V 21 obj fap Array.append._redArg 2 17 20
 D 20 1 0 0
@@ -16913,28 +16897,30 @@ V 4 obj fap _private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_.B
 D 1 1 0 0
 R 4
 F BridgeTest.report obj 1 1 0 tobj
-V 2 obj fap BridgeTest.wrote._closed_0 0
-V 3 tobj fap _private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_.BridgeTest.report.spec_0._redArg._closed_0 0
-V 4 tagged num 1
-I 3 1 1 1
+V 2 obj fap BridgeTest.cases._redArg 1 _
+V 3 tagged num 0
+V 4 obj fap Array.mkEmpty 2 _ 3
+V 5 tagged fap Array.size 2 _ 2
+D 2 1 0 0
+V 6 tagged num 1
 I 1 4 1 0
-V 5 obj ctor Std.Legacy.Range.mk 0 3 0 0 3 1 3 4
-I 2 1 0 1
-V 6 obj fap _private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_.BridgeTest.report.spec_0._redArg 3 5 2 1
-D 5 1 0 0
-V 7 obj fap BridgeTest.mvarLines 1 1
-V 8 obj fap Array.append._redArg 2 6 7
+V 7 obj ctor Std.Legacy.Range.mk 0 3 0 0 3 1 5 6
+V 8 obj fap _private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_.BridgeTest.report.spec_0._redArg 3 7 4 1
 D 7 1 0 0
-V 9 obj fap BridgeTest.pairLines 1 1
+V 9 obj fap BridgeTest.mvarLines 1 1
 V 10 obj fap Array.append._redArg 2 8 9
 D 9 1 0 0
-V 11 obj fap BridgeTest.probeLines 1 1
+V 11 obj fap BridgeTest.pairLines 1 1
 V 12 obj fap Array.append._redArg 2 10 11
 D 11 1 0 0
-V 13 obj fap BridgeTest.cases._closed_0 0
-V 14 tobj fap Array.toList 2 _ 12
-V 15 obj fap String.intercalate 2 13 14
-R 15
+V 13 obj fap BridgeTest.probeLines 1 1
+V 14 obj fap Array.append._redArg 2 12 13
+D 13 1 0 0
+V 15 obj str %0A
+V 16 tobj fap Array.toList 2 _ 14
+V 17 obj fap String.intercalate 2 15 16
+D 15 1 0 0
+R 17
 Y BridgeTest.report 1 Nat String
 F _private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_.BridgeTest.report.spec_0 obj 5 1 1 obj 2 0 obj 3 0 tobj 4 0 erased 5 0 erased
 V 6 obj fap _private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_.BridgeTest.report.spec_0._redArg 3 1 2 3
@@ -16952,19 +16938,17 @@ A Bool.false 0 0 0 0
 D 3 1 1 0
 R 2
 A Bool.true 1 0 0 0
-V 7 obj fap BridgeTest.cases 0
-V 8 obj fap BridgeTest.caseReport._closed_0 0
+V 7 obj fap BridgeTest.cases._redArg 1 _
+V 8 obj str case%20
 I 3 1 1 0
 V 9 obj fap Nat.reprFast 1 3
-I 8 1 0 1
 V 10 obj fap String.append 2 8 9
 D 9 1 0 0
 V 11 obj fap Array.push 3 _ 2 10
-V 12 obj fap BridgeTest.caseLines._closed_3 0
-V 13 tobj fap Array.getInternalBorrowed 4 _ 7 3 _
-I 13 1 1 0
+V 12 obj str data%20
+V 13 tobj fap Array.getInternal 4 _ 7 3 _
+D 7 1 0 0
 V 14 obj fap BridgeTest.sig 1 13
-I 12 1 0 1
 V 15 obj fap String.append 2 12 14
 D 14 1 0 0
 V 16 obj fap Array.push 3 _ 11 15
@@ -16977,19 +16961,21 @@ V 4 obj fap _private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_.B
 D 1 1 0 0
 R 4
 F BridgeTest.dataReport obj 1 1 0 tobj
-V 2 obj fap BridgeTest.wrote._closed_0 0
-V 3 tobj fap _private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_.BridgeTest.report.spec_0._redArg._closed_0 0
-V 4 tagged num 1
-I 3 1 1 1
+V 2 obj fap BridgeTest.cases._redArg 1 _
+V 3 tagged num 0
+V 4 obj fap Array.mkEmpty 2 _ 3
+V 5 tagged fap Array.size 2 _ 2
+D 2 1 0 0
+V 6 tagged num 1
 I 1 1 1 0
-V 5 obj ctor Std.Legacy.Range.mk 0 3 0 0 3 1 3 4
-I 2 1 0 1
-V 6 obj fap _private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_.BridgeTest.dataReport.spec_0._redArg 3 5 2 1
-D 5 1 0 0
-V 7 obj fap BridgeTest.cases._closed_0 0
-V 8 tobj fap Array.toList 2 _ 6
-V 9 obj fap String.intercalate 2 7 8
-R 9
+V 7 obj ctor Std.Legacy.Range.mk 0 3 0 0 3 1 5 6
+V 8 obj fap _private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_.BridgeTest.dataReport.spec_0._redArg 3 7 4 1
+D 7 1 0 0
+V 9 obj str %0A
+V 10 tobj fap Array.toList 2 _ 8
+V 11 obj fap String.intercalate 2 9 10
+D 9 1 0 0
+R 11
 Y BridgeTest.dataReport 1 Nat String
 F _private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_.BridgeTest.dataReport.spec_0 obj 5 1 1 obj 2 0 obj 3 0 tobj 4 0 erased 5 0 erased
 V 6 obj fap _private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_.BridgeTest.dataReport.spec_0._redArg 3 1 2 3
@@ -16998,4 +16984,4 @@ F _private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_.BridgeTest.
 V 6 obj fap _private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_.BridgeTest.dataReport.spec_0 5 1 2 3 4 5
 D 1 1 0 0
 R 6
-end 41 1406 121
+end 41 1404 122
