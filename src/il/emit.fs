@@ -55,7 +55,7 @@
 \ cf ) the bodies compiled, their statements, the largest frame and the
 \ deepest control-flow stack.
 \
-\ Example (tests/il/emit.fs runs it on tests/il/fixtures/ex.seed): after
+\ Example (tests/il/il.fs runs it on its own seeds): after
 \ the declarations of `double` are emitted, `21 2* 1+ double 2/ .` prints
 \ 42 (a Nat n is the cell 2n+1).
 \
@@ -80,7 +80,12 @@ lf-il set-current
 4 constant why-other      \ another THROW (a malformed body)
 lf-il-private set-current
 5 constant /whys
-65536 constant cf-room
+lf-il set-current
+\ Entries of the control-flow shadow: what the data stack, Gforth's control-flow
+\ stack, holds at four cells an entry with half to spare, at most 65536: 512 at
+\ Gforth's default 4096 cells, 65536 at run's -d 16M (Lean's deepest body needs 242).
+s" stack-cells" environment? 0= [if] 4096 [then] 8 / 65536 min constant cf-room
+lf-il-private set-current
 -4320 constant emit-throw-base
 : emit-fail ( why -- ) emit-throw-base swap - throw ;
 begin-structure /emit
@@ -158,13 +163,13 @@ defer walk ( em xt node -- )
 : same-text? ( text1 text2 -- flag ) >r cell-count r> cell-count compare 0= ;
 : ret-of? ( node x -- flag ) swap dup node-kind @ il-ret = >r node-y @ = r> and ;
 \ `let x := f ys; ret x` with f the declaration compiled, ys of its arity.
-: fap-vdecl? ( node -- flag )
-  dup node-kind @ il-vdecl <> if drop false exit then node-e @ expr-kind @ il-fap = ;
+: fap? ( vdecl -- flag ) node-e @ expr-kind @ il-fap = ;
 \ The call of e is of the declaration compiled, with its arity.
 : self-call? ( em e -- flag ) swap em-decl @ {: e d :}
   d decl-name @ e expr-name @ same-text? d decl-xs @ items e expr-ys @ items = and ;
-: tail-call? ( em node -- flag )
-  dup fap-vdecl? 0= if 2drop false exit then
+\ Asked of vdecl nodes only (note-node, vdecl,).
+: tail-call? ( em vdecl -- flag )
+  dup fap? 0= if 2drop false exit then
   dup node-next @ over node-x @ ret-of? 0= if 2drop false exit then node-e @ self-call? ;
 : note-join ( em node -- ) 2dup node-j @ in-range cells swap em-joins @ + ! drop ;
 : count-stmt ( em node -- em node ) over 1 swap em-stmts +! ;
@@ -293,10 +298,13 @@ constant own-boxes
 : unbox, ( em e ty -- ) {: em e ty :}
   em e expr-x @ var, ty boxed-own? if em s" unbox-" ty typed-rt, exit then s" unbox" rt, ;
 : big-nat, ( c-addr u -- ) postpone sliteral s" cstr-to-nat" rt, ;
+\ A Nat literal (EmitC's emitNumLit): an object type's boxed when it fits
+\ (the reader keeps one past max-n as digits), else made at run time; a
+\ scalar type's the number itself, a UInt64 or USize past max-n included.
 : num, ( em e ty -- ) {: em e ty :}
-  e expr-big @ if e expr-lit @ cell-count big-nat, exit then
-  ty obj-type? 0= if e expr-lit @ literal, exit then
-  e expr-lit @ dup 0< if u>decimal big-nat, exit then 2* 1+ literal, ;
+  ty obj-type? 0= if
+    e expr-lit @ e expr-big @ if cell-count decimal>u then literal, exit then
+  e expr-big @ if e expr-lit @ cell-count big-nat, exit then e expr-lit @ 2* 1+ literal, ;
 : str, ( em e ty -- )
   drop nip expr-lit @ cell-count 2dup utf8-count >r postpone sliteral r> literal,
   s" mk-string-unchecked" rt, ;
@@ -438,8 +446,13 @@ lf-il-private set-current
 \ A declaration's arity and whether it gives an object, in its record.
 : decl-info ( decl -- decl ) dup decl-name @ cell-count info-make
   over decl-xs @ items over info-arity ! over decl-ty @ obj-type? swap info-obj ! ;
+\ The name declared before (Lean's environment holds each name once: a second
+\ F or E record of it, as when a module is loaded twice, is a malformed seed).
+: declared-before? ( decl -- flag )
+  decl-name @ cell-count info-make info-declared dup @ swap true swap ! ;
 lf-il set-current
 : emit-decl ( em decl -- outcome )
+  dup declared-before? if 2drop outcome-invalid exit then
   decl-info dup decl-kind @ il-extern = if extern-done outcome-ok exit then
   2dup ['] compile-decl catch ?dup if nip nip abandon outcome-unsupported exit then
   2drop outcome-ok ;

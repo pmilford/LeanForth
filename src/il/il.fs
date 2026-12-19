@@ -135,7 +135,7 @@ begin-structure /il-arena
 end-structure
 \ A new arena of size bytes (outcome full, and 0, when the heap has no room).
 : il-arena-new ( size -- arena outcome )
-  /il-arena allocate if drop 0 outcome-full exit then
+  /il-arena allocate if 2drop 0 outcome-full exit then
   over allocate if drop free drop drop 0 outcome-full exit then
   over arena-base ! tuck arena-size ! 0 over arena-used ! outcome-ok ;
 \ Give an arena's memory back; empty it for the next declaration.

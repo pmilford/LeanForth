@@ -31,7 +31,7 @@ id = "il-seed-end-count"
 file = "src/il/seed-read.fs"
 old = '''  amount over seed-modules ! amount over seed-fdecls @ <> ?bad'''
 new = '''  amount over seed-modules ! amount drop'''
-test = "$GFORTH tests/il/il.fs"
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "P2: the end line's count of F records must equal the records read (a cut seed is refused)"
 
 [[fault]]
@@ -39,7 +39,7 @@ id = "il-seed-depth-unbounded"
 file = "src/il/seed-read.fs"
 old = '''  1 over seed-depth +! dup seed-depth @ seed-depth-limit >'''
 new = '''  1 over seed-depth +! dup seed-depth @ seed-depth-limit 2* >'''
-test = "$GFORTH tests/il/il.fs"
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "P2: a body nested deeper than the limit is refused as full, before the return stack overflows"
 
 [[fault]]
@@ -47,15 +47,15 @@ id = "il-rt-name-prefix"
 file = "src/il/decls.fs"
 old = '''5 min s" lean_" compare 0= ;'''
 new = '''5 min s" leaf_" compare 0= ;'''
-test = "$GFORTH tests/il/il.fs"
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "P2: a runtime word's name is C's without lean_ (lean_nat_add is nat-add)"
 
 [[fault]]
 id = "il-nat-literal-unboxed"
 file = "src/il/emit.fs"
-old = '''  e expr-lit @ dup 0< if u>decimal big-nat, exit then 2* 1+ literal, ;'''
-new = '''  e expr-lit @ dup 0< if u>decimal big-nat, exit then literal, ;'''
-test = "$GFORTH tests/il/il.fs"
+old = '''e expr-big @ if e expr-lit @ cell-count big-nat, exit then e expr-lit @ 2* 1+ literal, ;'''
+new = '''e expr-big @ if e expr-lit @ cell-count big-nat, exit then e expr-lit @ literal, ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "P2: a Nat literal of an object type is the boxed scalar 2n+1 (lean_unsigned_to_nat)"
 
 [[fault]]
@@ -63,7 +63,7 @@ id = "il-erased-args-passed"
 file = "src/il/emit.fs"
 old = '''  ys items 0 ?do skip i ty-bit and 0= if em ys i item @ arg, then loop ;'''
 new = '''  ys items 0 ?do em ys i item @ arg, loop ;'''
-test = "$GFORTH tests/il/il.fs"
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "P2: an extern's erased parameters are not passed, as EmitC leaves them out of the C call"
 
 [[fault]]
@@ -71,7 +71,7 @@ id = "il-params-reversed"
 file = "src/il/emit.fs"
 old = '''  dup items 0 ?do 2dup dup items i - 1- triple param-x @ var! loop 2drop ;'''
 new = '''  dup items 0 ?do 2dup i triple param-x @ var! loop 2drop ;'''
-test = "$GFORTH tests/il/il.fs"
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "P2: a tail call or a jump stores its arguments into the parameters last first (the top of the stack is the last)"
 
 [[fault]]
@@ -79,7 +79,7 @@ id = "il-case-guard-off-by-one"
 file = "src/il/emit.fs"
 old = '''  postpone dup cidx literal, postpone = postpone if em cf-if 0 cf-push'''
 new = '''  postpone dup cidx 1+ literal, postpone = postpone if em cf-if 0 cf-push'''
-test = "$GFORTH tests/il/il.fs"
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "P2: a case alternative is taken for its own constructor index"
 
 [[fault]]
@@ -87,7 +87,7 @@ id = "il-io-error-accepted"
 file = "src/il/load.fs"
 old = '''dup [rt] obj-tag if decl-failed-throw throw then'''
 new = '''dup [rt] obj-tag drop'''
-test = "$GFORTH tests/il/il.fs"
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "P2: an initialiser whose IO result is an error fails (EmitC's emitDeclInit returns it)"
 
 [[fault]]
@@ -97,3 +97,19 @@ old = '''  2drop drop dup [rt] string-cstr swap [rt] string-size 1- [char] " .qu
 new = '''  2drop drop dup [rt] string-cstr swap [rt] string-size 1- type ;'''
 test = "GFORTH=$GFORTH python3 tests/il/run-fixtures.py"
 reason = "P2: run prints a String as #eval does, quoted and escaped"
+
+[[fault]]
+id = "il-declared-twice-accepted"
+file = "src/il/emit.fs"
+old = '''  dup declared-before? if 2drop outcome-invalid exit then decl-info dup'''
+new = '''  decl-info dup'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "P2: a name's second F or E record (a module loaded twice) is a malformed seed, never compiled over the first"
+
+[[fault]]
+id = "il-run-option-unchecked"
+file = "src/il/run.fs"
+old = '''  2dup s" some " string-prefix? 0= if bad-arg then'''
+new = '''  '''
+test = "scripts/with-scratch.sh $GFORTH tests/il/run-cli.fs"
+reason = "P2: an Option argument is none or some X; anything else is refused (status 4)"

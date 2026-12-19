@@ -2,7 +2,7 @@
 \ run on arguments from the command line, its result printed as Lean's
 \ #eval prints it (docs/user/RUN.md). The entry of the command
 \ (scripts/leanforth-run.sh loads the runtime word set first, then this
-\ file, and calls il-run-main). Untrusted: a run is a program run, never
+\ file, and evaluates `il-run 100 + (bye)`). Untrusted: a run is a program run, never
 \ evidence for a proof.
 \
 \   run [--seed FILE]... [--no-init] [--stats] [--verbose] NAME ARG...
@@ -249,7 +249,8 @@ end-structure
 : status ( code -- n ) dup run-throw-base swap - dup 1 6 within if nip exit then drop
   ." leanforth run: the run stopped with THROW " . cr 5 ;
 lf-il set-current
-\ The command's entry: run the command line, leave with 100 + the status.
-: il-run-main ( -- ) ['] run-cli catch ?dup if status else 0 then 100 + (bye) ;
+\ The command: run the command line (next-arg's arguments); the exit status
+\ (0 to 5), which the launcher leaves Gforth with, plus 100.
+: il-run ( -- n ) ['] run-cli catch ?dup if status else 0 then ;
 module-close
 base !   \ the BASE this file was loaded with

@@ -139,7 +139,7 @@ if [ "${1:-}" = run ]; then
   shift
   lf_rt=$root/src/rt/rt.fs
   [ -f "$lf_rt" ] || lf_rt=$root/tests/il/stub-rt.fs
-  "$GFORTH" -m 1G -d 16M -r 16M -l 64M "$lf_rt" "$root/src/il/run.fs" -e il-run-main "$@" </dev/null
+  "$GFORTH" -m 1G -d 16M -r 16M -l 64M "$lf_rt" "$root/src/il/run.fs" -e "il-run 100 + (bye)" "$@" </dev/null
   status=$?
   case $status in
     10[0-5]) exit $((status - 100)) ;;

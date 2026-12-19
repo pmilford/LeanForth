@@ -8,12 +8,13 @@ LEAN defaults to the pinned toolchain's lean (.tools of the main checkout, or LE
 - tests/il/fixtures/run.seed: the seed of Run.lean (scripts/dump_ir.lean --file), its declarations and
   the Init declarations they reach;
 - tests/il/fixtures/run.expected: for each `-- run: NAME ARG...` line of Run.lean, a line `case NAME`
-  with the arguments after it separated by tabs, then a line `want OUTPUT`: what `#eval NAME ARG...`
+  with the arguments after it separated by tabs, then a line `want OUTPUT` (OUTPUT a JSON string): what `#eval NAME ARG...`
   prints in pinned Lean (a top-level String argument quoted for Lean, as run takes it unquoted).
 
 tests/il/run-fixtures.py compares bin/leanforth run with these (docs/development/SEED.md, step 6).
 Exit 0 when done, 1 when Lean fails, 4 for a malformed run line.
 """
+import json
 import os
 import pathlib
 import re
@@ -108,7 +109,7 @@ def main(argv):
     lines = []
     for (name, args, _), out in zip(cases, outputs):
         lines.append("case " + "\t".join([name, *args]))
-        lines.append("want " + out.rstrip("\n").replace("\n", "\\n"))
+        lines.append("want " + json.dumps(out.rstrip("\n"), ensure_ascii=False))
     (FIX / "run.expected").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"il_fixtures: {len(cases)} cases, seed {seed.stat().st_size} bytes")
     return 0

@@ -96,6 +96,18 @@ defer dec ( x -- )
 : uint64-mod ( a b -- c ) ?dup if umod then ;
 : uint64-div ( a b -- c ) ?dup if u/ else drop 0 then ;
 : nat-pow ( a b -- c ) n2 1 swap 0 ?do over um* if stub-fail then loop nip nat ;
+: uint8-add ( a b -- c ) + 255 and ;
+: uint16-shift-left ( a b -- c ) 15 and lshift $ffff and ;
+: uint32-add ( a b -- c ) + $ffffffff and ;
+: usize-add ( a b -- c ) + ;
+: usize-mul ( a b -- c ) * ;
+: usize-dec-lt ( a b -- u8 ) u< 1 and ;
+
+\ ---- Int, small only: a boxed signed scalar
+: nat-to-int ( x -- x ) small ;
+: int ( n -- x ) dup 2* 2/ over <> if stub-fail then 2* 1+ ;
+: int-neg ( a -- c ) small 2/ negate int ;
+: int-sub ( a b -- c ) small 2/ swap small 2/ swap - int ;
 
 \ ---- closures (tag 245): xt, arity, fixed count, fixed arguments
 : alloc-closure ( xt arity n -- o )
@@ -138,6 +150,9 @@ defer apply-m ( f a1 .. an n -- r )
 : string-utf8-byte-size ( s -- x ) 2 cl@ box ;
 : string-dec-eq ( s1 s2 -- u8 ) str-bytes rot str-bytes compare 0= 1 and ;
 : string-of-usize ( u -- s ) 0 <# #s #> dup mk-string-unchecked ;
+\ A character pushed: ASCII only.
+: string-push ( s c -- s' ) dup 127 u> if stub-fail then
+  pad c! pad 1 1 mk-string-unchecked {: t :} t string-append t dec ;
 
 \ ---- arrays (tag 246): size, capacity, items
 : new-array ( cap -- a ) dup 4 + cells 0 246 new-obj 0 over 2 cells + ! tuck 3 cells + ! ;
@@ -156,6 +171,9 @@ defer apply-m ( f a1 .. an n -- r )
 : full? ( a -- f ) dup 2 cl@ swap 3 cl@ = ;
 : array-push ( a v -- a' ) swap dup is-exclusive 0= over full? or if grown then
   tuck dup 2 cl@ item ! 1 over 2 cells + +! ;
+\ An item replaced, in a copy when the array is shared.
+: array-uset ( a i v -- a' ) {: a i v :} a is-exclusive 0= if a grown to a then
+  a i item dup @ dec v swap ! a ;
 : array-mk ( list -- a ) 0 new-array over begin dup obj-tag while
   dup 0 ctor-get dup inc rot swap array-push swap 1 ctor-get repeat drop swap dec ;
 : string-cstr ( s -- c-addr ) 4 cells + ;

@@ -24,9 +24,9 @@
 \ With load-verbose ( loader -- ) set, each failure is printed with its
 \ reason.
 \
-\ Example (tests/il/load.fs): load a fixture seed without initialising.
+\ Example (tests/il/il.fs): load the fixture seed without initialising.
 \   1000000 load-new drop constant ld
-\   s" tests/il/fixtures/ex.seed" false ld load-seed .   \ prints the ok outcome
+\   s" tests/il/fixtures/run.seed" false ld load-seed .   \ prints the ok outcome
 \
 \ State: a loader record per caller; what the declarations compile into
 \ (decls.fs's word lists), which stays.
@@ -103,7 +103,8 @@ create why-names s" a call of a name with no usable declaration" counted,
   dup ld-seed seed-decl @ decl-name @ cell-count info-find over ld-module slab-push
   ok? 0= if outcome-full seed-fail then drop ;
 : r-decl ( ld -- ld )
-  dup ld-em @ over ld-seed seed-decl @ emit-decl ok? 0= if dup failed-report then
+  dup ld-em @ over ld-seed seed-decl @ emit-decl dup outcome-invalid = if seed-fail then
+  ok? 0= if dup failed-report then
   dup note-decl ;
 : r-forward ( ld -- ld )
   dup ld-em @ over ld-seed seed-rest rest-field 2swap rest-number nip nip emit-forward ;
@@ -130,13 +131,13 @@ create why-names s" a call of a name with no usable declaration" counted,
 : loader-emitter ( ld -- ld outcome )
   dup ld-arena @ emit-new ok-then? if over ld-em ! outcome-ok then ;
 : loader-module ( ld -- ld outcome ) dup ld-module >r cell ld-module-limit r> slab-init ;
+\ The emitter is made last, so a failure gives back the arena alone.
 : load-undo ( ld outcome -- 0 outcome )
-  over ld-em @ ?dup if emit-free then over ld-arena @ ?dup if il-arena-free then
-  swap free drop 0 swap ;
+  over ld-arena @ ?dup if il-arena-free then swap free drop 0 swap ;
 lf-il set-current
 : load-new ( arena-size -- loader outcome )
   /loader allocate if 2drop 0 outcome-full exit then dup /loader erase swap loader-arena
-  dup ok? if drop loader-emitter then dup ok? if drop loader-module then
+  dup ok? if drop loader-module then dup ok? if drop loader-emitter then
   dup ok? 0= if load-undo then ;
 : load-free ( loader -- )
   dup ld-em @ emit-free dup ld-arena @ il-arena-free dup ld-module slab-free free drop ;

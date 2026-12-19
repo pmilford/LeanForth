@@ -72,6 +72,7 @@ begin-structure /lean-info
   field: info-obj      \ its result is an object (a constant's value is marked persistent)
   field: info-skip     \ extern: bit i set when parameter i is erased (not passed in C)
   field: info-name     \ its name (cell-counted text in the dictionary)
+  field: info-declared \ its F or E record was read (a second is refused)
 end-structure
 -4310 constant rt-missing-throw
 -4311 constant decl-failed-throw

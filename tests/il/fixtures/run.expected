@@ -1,56 +1,86 @@
 case double	21
-want 42
+want "42"
 case sumTo	10
-want 55
+want "55"
 case collatzSteps	27	1000
-want 111
+want "111"
 case countdown	100000	0
-want 5000050000
+want "5000050000"
 case isEven	7
-want false
+want "false"
 case isOdd	7
-want true
+want "true"
 case treeSort	[5, 3, 8, 1, 4, 7, 9, 2, 6]
-want [1, 2, 3, 4, 5, 6, 7, 8, 9]
+want "[1, 2, 3, 4, 5, 6, 7, 8, 9]"
 case treeDepth	[5, 3, 8, 1, 4, 7, 9, 2, 6]
-want 4
+want "4"
 case buildTree	1000
-want 26
+want "26"
 case addAll	10	[1, 2, 3]
-want [11, 12, 13]
+want "[11, 12, 13]"
 case compose	[0, 1, 2]
-want [2, 4, 6]
+want "[2, 4, 6]"
 case evens	[1, 2, 3, 4, 5, 6]
-want [2, 4, 6]
+want "[2, 4, 6]"
 case total	[10, 20, 30]
-want 60
+want "60"
 case useTwice	1
-want 13
+want "13"
 case firstBig	[1, 5, 12, 30]
-want some 12
+want "some 12"
 case firstBig	[1, 2]
-want none
+want "none"
 case splitSum	(3, 4)
-want (7, true)
+want "(7, true)"
 case triple	5
-want (5, 6, 7)
+want "(5, 6, 7)"
 case nested	0
-want none
+want "none"
 case nested	1
-want some none
+want "some none"
 case nested	2
-want some (some 2)
+want "some (some 2)"
 case pairs	[1, 2, 3]
-want [(1, false), (2, true), (3, false)]
+want "[(1, false), (2, true), (3, false)]"
 case nextChar	'a'
-want 'b'
+want "'b'"
 case mix	7	9
-want 226
+want "226"
 case unit	3
-want ()
+want "()"
 case greet	world
-want "hello world"
+want "\"hello world\""
 case shout	hi
-want "hi!"
+want "\"hi!\""
 case names	["a", "b"]
-want ["a?", "b?"]
+want "[\"a?\", \"b?\"]"
+case negate	5
+want "-5"
+case negate	-7
+want "7"
+case offsets	[1, 20]
+want "[-9, 10]"
+case notB	true
+want "false"
+case notB	false
+want "true"
+case bump8	255
+want "0"
+case bump16	40000
+want "14464"
+case bump32	4294967295
+want "6"
+case bumpSize	5
+want "15"
+case unitArg	()
+want "3"
+case arrSum	#[1, 2, 3]
+want "6"
+case arrDouble	#[1, 2]
+want "#[2, 4]"
+case lengths	[[1, 2], [3]]
+want "3"
+case escapes	0
+want "\"a\\nb\\tc\\\"\\x01\""
+case answer
+want "42"

@@ -85,3 +85,38 @@ def names (xs : List String) : List String := xs.map (· ++ "?")
 -- run: greet world
 -- run: shout hi
 -- run: names ["a", "b"]
+
+-- Int, Bool, the fixed-width unsigned types, Unit, Array, nested lists, a
+-- String's escapes and a constant.
+def negate (i : Int) : Int := -i
+def offsets (xs : List Int) : List Int := xs.map (· - 10)
+def notB (b : Bool) : Bool := !b
+def bump8 (x : UInt8) : UInt8 := x + 1
+def bump16 (x : UInt16) : UInt16 := x * 2
+def bump32 (x : UInt32) : UInt32 := x + 7
+def bumpSize (x : USize) : USize := x * 3
+def unitArg (_ : Unit) : Nat := 3
+def arrSum (xs : Array Nat) : Nat := xs.foldl (· + ·) 0
+def arrDouble (xs : Array Nat) : Array Nat := xs.map (· * 2)
+def lengths (xs : List (List Nat)) : Nat := xs.foldl (fun a l => a + l.length) 0
+def escapes (n : Nat) : String := "a\nb\tc\"" ++ String.singleton (Char.ofNat (n + 1))
+def answer : Nat := 42
+-- run: negate 5
+-- run: negate -7
+-- run: offsets [1, 20]
+-- run: notB true
+-- run: notB false
+-- run: bump8 255
+-- run: bump16 40000
+-- run: bump32 4294967295
+-- run: bumpSize 5
+-- run: unitArg ()
+-- run: arrSum #[1, 2, 3]
+-- run: arrDouble #[1, 2]
+-- run: lengths [[1, 2], [3]]
+-- run: escapes 0
+-- run: answer
+
+-- Run by tests/il/run-cli.fs only: an Option argument (one ARG `some 4`,
+-- which these lines cannot write).
+def optOr (o : Option Nat) : Nat := o.getD 9

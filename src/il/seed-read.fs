@@ -25,9 +25,9 @@
 \ deeper than 256; the file's own read errors as bytes.fs gives them.
 \ seed-totals ( seed -- modules fdecls externs ) the end line's counts.
 \
-\ Example (tests/il/seed-read.fs runs it on a fixture): count the F records.
+\ Example (tests/il/il.fs runs it on the fixture): count the F records.
 \   create sr /seed allot  1000000 il-arena-new drop constant ar
-\   s" tests/il/fixtures/ex.seed" ar sr seed-open drop
+\   s" tests/il/fixtures/run.seed" ar sr seed-open drop
 \   0 begin sr seed-record drop ?dup while [char] F = - repeat . sr seed-close
 \
 \ State: none of its own; a /seed record per reader, one task at a time.

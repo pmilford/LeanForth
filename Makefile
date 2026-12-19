@@ -761,6 +761,7 @@ test-program-stack-differential:
 # (tests/il/fixtures, made by scripts/il_fixtures.py). Gforth and Python 3 only.
 test-il:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/il/il.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/il/run-cli.fs
 	$(RUN) python3 tests/il/emit-words.py
 
 test-il-run-e2e:

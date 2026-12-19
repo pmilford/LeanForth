@@ -9,6 +9,7 @@ pinned Lean printed. A case whose run stops at a runtime word not written yet (t
 tests/il/stub-rt.fs until part P1 lands) is counted as such, not as a failure; any other difference,
 or a run that stops for another reason, fails. Exit 0 when no case fails, 1 otherwise.
 """
+import json
 import pathlib
 import subprocess
 import sys
@@ -21,7 +22,7 @@ def cases():
     lines = (FIX / "run.expected").read_text(encoding="utf-8").splitlines()
     for case, want in zip(lines[0::2], lines[1::2]):
         assert case.startswith("case ") and want.startswith("want "), (case, want)
-        yield case[5:].split("\t"), want[5:].replace("\\n", "\n")
+        yield case[5:].split("\t"), json.loads(want[5:])
 
 
 def main():

@@ -149,3 +149,19 @@ room for about 170 (`src/il/frame.fs`).
 | Runtime word names (C names of externs and inline functions) | `src/il/RUNTIME_WORDS.md`, `src/rt/`, `decls.fs`'s `rt-name` | `seed_compare.py` (inline names, with `--seed` the externs); the load reports every runtime word it lacks with its uses |
 | The module order and init facts | `dump_ir.lean`, `load.fs` | `seed_compare.py --seed` (N records) |
 | Signatures `run` prints | `dump_ir.lean` (`Y`), `src/il/run.fs` | the fixtures of `tests/il/` |
+
+## The reader's and the loader's limits
+
+A seed is untrusted input: the reader refuses what breaks these, at the
+line, with the outcome given (`tests/il/il.fs` reaches each).
+
+| Limit | Value | Outcome | Measured on 4.35.0's seeds |
+| --- | --- | --- | --- |
+| Nesting of bodies (join points, case alternatives) | 256 | full | 100 at most (`Lean.Meta.Sym.Simp.evalGround._redArg`) |
+| A count (parameters, arguments, alternatives, records) | 16,777,215 | invalid | |
+| A line | 16 MiB | refused (the byte reader's outcome) | |
+| A name's F or E record | once a process | invalid | no name twice over Init, Std and Lean (Lean's environment holds each name once; a module loaded twice is refused) |
+| The control-flow shadow of one body | an eighth of the data stack's cells, at most 65,536 entries (512 at Gforth's default, 65,536 under `run`'s `-d 16M`) | the function is not compiled (no room) | 242 at most |
+
+The reader keeps its line count after it closes the file
+(`load-line`), so a refusal names the line it was read at.

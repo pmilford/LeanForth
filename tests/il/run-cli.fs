@@ -1,0 +1,104 @@
+\ Unit tests of src/il/run.fs, the command bin/leanforth run (docs/user/RUN.md),
+\ on the stub runtime: every case of tests/il/fixtures/run.expected runs to
+\ status 0 (tests/il/run-fixtures.py compares its output with pinned Lean's),
+\ and each malformed command line, argument or name stops with its status.
+\ The command reads next-arg's arguments; the tests give it their own vector.
+\ Run from the repository root:  gforth tests/il/run-cli.fs
+include ../support/tester.fs
+include ../support/scratch.fs
+\ A test ALLOCATE for run.fs: it refuses every request once allocs-left (-1:
+\ never) has run down.
+variable allocs-left  -1 allocs-left !
+: allocate ( u -- addr ior ) allocs-left @ 0= if drop 0 -59 exit then
+  allocs-left @ 0> if -1 allocs-left +! then allocate ;
+require ./stub-rt.fs
+require ../../src/il/run.fs
+
+\ ---- a command line of the test's own: argv's vector of C strings
+create av 64 cells allot   create cbuf 16384 allot   variable c#   variable n#
+: c-keep ( c-addr u -- p ) cbuf c# @ + {: c u p :} c p u move 0 p u + c! u 1+ c# +! p ;
+: arg+ ( c-addr u -- ) c-keep av n# @ cells + ! 1 n# +! ;
+: line{ ( -- ) 0 c# ! 0 n# ! s" run" arg+ ;
+: }line ( -- n ) av argv ! n# @ argc ! il-run ;
+: words+ ( c-addr u -- ) begin dup while field-next arg+ repeat 2drop ;
+: run$ ( c-addr u -- n ) line{ words+ }line ;
+
+\ ---- the fixture seed loaded once (a name is declared once a process)
+T{ s" --stats --seed tests/il/fixtures/run.seed" run$ -> 0 }T
+T{ s" --seed tests/il/fixtures/run.seed" run$ -> 4 }T   \ loaded again: refused
+
+\ ---- every fixture case: NAME and its arguments, separated by tabs; but
+\ buildTree 1000, which recurses deeper than Gforth's default return stack
+\ (run starts Gforth with -r 16M; run-fixtures.py runs the case so)
+: tab-split ( c-addr u -- rest-addr rest-u c-addr' u' )
+  2dup 9 byte-scan 2swap 2 pick - 2>r dup if 1 /string then 2r> ;
+: tabs+ ( c-addr u -- ) begin dup while tab-split arg+ repeat 2drop ;
+create case-line 1024 allot
+: case? ( c-addr u -- flag ) 2dup 5 min s" case " compare 0=
+  -rot 14 min s" case buildTree" compare 0<> and ;
+: case-run ( c-addr u -- n ) line{ 5 /string tabs+ }line ;
+: cases ( fid -- ran failed ) 0 0 rot {: fid :}
+  begin case-line 1024 fid read-line throw while case-line swap 2dup case? if
+    case-run if 1+ then swap 1+ swap else 2drop then repeat drop ;
+s" tests/il/fixtures/run.expected" r/o open-file throw constant expected
+T{ expected cases -> 42 0 }T
+expected close-file throw
+
+\ ---- the options, and each way a command line is refused
+T{ s" --no-init --verbose sumTo 3" run$ -> 0 }T
+T{ s" buildTree 50" run$ -> 0 }T
+T{ s" " run$ -> 4 }T                   \ no seed and no name
+T{ s" --seed" run$ -> 4 }T             \ --seed without its file
+T{ s" --frob" run$ -> 4 }T
+T{ s" --seed tests/il/fixtures/none.seed" run$ -> 4 }T
+T{ s" noSuchName" run$ -> 4 }T
+T{ s" sumTo" run$ -> 4 }T              \ an argument missing
+T{ s" sumTo x" run$ -> 4 }T            \ not a Nat
+T{ s" sumTo -1" run$ -> 4 }T
+T{ s" Nat.add 1 2" run$ -> 2 }T        \ an extern: no signature run reads
+T{ s" --stats sumTo 3" run$ -> 0 }T
+: tabbed ( c-addr u -- n ) line{ tabs+ }line ;
+T{ s\" sumTo\t 5  " tabbed -> 0 }T     \ spaces around an argument
+T{ s\" optOr\tsome 4" tabbed s\" optOr\tnone" tabbed s\" optOr\tsomex 4" tabbed -> 0 0 4 }T
+T{ s" negate 99999999999" run$ s" negate -x" run$ -> 4 4 }T
+T{ s" notB maybe" run$ s" nextChar 'ab'" run$ s" unitArg (x)" run$ -> 4 4 4 }T
+T{ s" bump8 300" run$ s" bump16 70000" run$ s" bump32 4294967296" run$ -> 4 4 4 }T
+T{ s" arrSum [1]" run$ s" arrSum #[1" run$ s" treeSort 1]" run$ -> 4 4 4 }T
+T{ s" treeSort [1" run$ s" arrSum #" run$ s" arrSum #[" run$ -> 4 4 4 }T
+T{ s" buildTree 100000" run$ -> 5 }T  \ the return stack overflows: a THROW
+
+\ ---- a scratch seed: a type argument, a function that did not compile, a
+\ result of a type run cannot print and a Nat result that is an object
+s" il-run.seed" scratch-file 2constant cli-seed
+create sbuf 1024 allot  variable s#
+: l+ ( c-addr u -- ) tuck sbuf s# @ + swap move s# +! 10 sbuf s# @ + c! 1 s# +! ;
+: cli-seed! ( -- ) 0 s# ! s" lfseed 1 4.35.0 abc cli" l+ s" M Cli.A 0" l+
+  s" Y Cli.ty 2 type Nat Nat" l+ s" F Cli.ty tobj 2 1 0 erased 2 1 tobj" l+ s" R 2" l+
+  s" Y Cli.bad 1 Nat Nat" l+ s" F Cli.bad tobj 1 1 1 tobj" l+
+  s" V 2 tobj fap Cli.none 1 1" l+ s" R 2" l+
+  s" Y Cli.tree 1 Nat Tree" l+ s" F Cli.tree tobj 1 1 1 tobj" l+ s" R 1" l+
+  s" Y Cli.big 1 Nat Nat" l+ s" F Cli.big tobj 1 1 1 tobj" l+
+  s" V 2 obj ctor Cli.P 0 1 0 0 1 1" l+ s" R 2" l+
+  s" Y Cli.someInt 1 Int Option Int" l+ s" F Cli.someInt tobj 1 1 1 tobj" l+
+  s" V 2 obj ctor Option.some 1 1 0 0 1 1" l+ s" R 2" l+
+  s" Y Cli.half 1 Float Float" l+ s" F Cli.half tobj 1 1 1 tobj" l+ s" R 1" l+
+  s" end 1 6 0" l+ ;
+: written ( c-addr u -- )
+  w/o create-file throw >r sbuf s# @ r@ write-file throw r> close-file throw ;
+cli-seed! cli-seed written
+: cli ( c-addr u -- n ) line{ s" --seed" arg+ cli-seed arg+ words+ }line ;
+T{ s" Cli.ty 7" cli s" Cli.bad 1" run$ s" Cli.tree 1" run$ s" Cli.big 1" run$ -> 0 5 2 2 }T
+T{ s" Cli.someInt -3" run$ s" Cli.half 1" run$ -> 0 2 }T   \ some (-3); a Float argument
+
+\ ---- a second seed, without a name: loaded, nothing run
+s" il-run2.seed" scratch-file 2constant cli-seed2
+0 s# ! s" lfseed 1 4.35.0 abc cli" l+ s" M Cli.B 0" l+ s" F Cli.two tobj 0" l+
+s" V 1 tobj num 2" l+ s" R 1" l+ s" end 1 1 0" l+ cli-seed2 written
+T{ line{ s" --seed" arg+ cli-seed2 arg+ }line -> 0 }T
+
+\ ---- the heap refusing: no room for the loader or the seed (status 3)
+: refused ( k c-addr u -- n ) rot allocs-left ! run$ -1 allocs-left ! ;
+T{ 1 s" sumTo 1" refused -> 3 }T
+: seed-refusals ( -- n ) 0 8 2 do i s" --seed tests/il/fixtures/run.seed" refused 3 = - loop ;
+T{ seed-refusals 0> -> true }T
+bye
