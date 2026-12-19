@@ -273,12 +273,11 @@ end-structure
 : discard ( rd -- ) close-it dup rd-buffer @ ?dup if free throw then forget ;
 : succeeded ( rd -- r ) dup rd-root @ over region-object 0 ctor-2 io-result-mk-ok
   swap forget ;
-\ Lean's texts: "failed to read file 'F'" and the like, the errno's text with a capital.
+\ Lean's texts: "failed to read file 'F'" and the like, C's strerror of the errno (io.fs).
 : quoted ( rd addr u -- s ) mk-string swap rd-name @ string-append s" '" push-chars ;
 : push-capital ( s addr u -- s' )
   dup if over c@ toupper >r 1 /string rot r> string-push -rot then push-chars ;
-: errno+ ( s rd -- s' ) swap s" : " push-chars swap rd-ior @ ior-errno errno-kind drop
-  push-capital ;
+: errno+ ( s rd -- s' ) swap s" : " push-chars swap rd-ior @ ior-errno strerror push-capital ;
 : open-failed ( rd -- s ) dup s" failed to open file '" quoted swap errno+ ;
 : stat-failed ( rd -- s ) dup s" failed to stat file '" quoted swap errno+ ;
 : read-failed ( rd -- s ) dup s" failed to read file '" quoted swap errno+ ;

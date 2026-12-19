@@ -1116,6 +1116,8 @@ test-rt:
 	$(RUN) $(GFORTH) tests/rt/facts.fs
 	$(RUN) $(GFORTH) tests/rt/sync.fs
 	$(RUN) $(GFORTH) tests/rt/tasks.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/rt/region.fs
+	$(RUN) $(GFORTH) tests/rt/interp.fs
 
 # io-exit's process exit status (lean_io_exit): Gforth ends with 3. End to end, as the run of a
 # whole process, so that make cover does not count its status 3 as a failed unit test.
@@ -1129,6 +1131,7 @@ reference-rt:
 	$(RUN) python3 tests/rt/lean_values.py --check $(LEAN)
 	$(RUN) python3 tests/rt/externs_values.py --check $(LEAN)
 	$(RUN) python3 tests/rt/facts_values.py --check $(LEAN)
+	$(RUN) python3 tests/rt/region_fixture.py --check $(LEAN)
 
 .PHONY: test-rt test-rt-exit reference-rt
 test-differential: reference-rt
