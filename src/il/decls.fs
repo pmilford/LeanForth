@@ -23,7 +23,8 @@
 \ rt-unknown-throw when rt-need never named it: imm? is true for an
 \ immediate (inline) word, which a caller executes instead of
 \ compiling. rt-callable ( c-addr u -- xt ) an xt that runs it, for
-\ callers outside compiled code (load.fs). rt-name ( c-addr u buf -- buf u' )
+\ callers outside compiled code; `rt: NAME RUNTIME` defines NAME as a
+\ word that runs it (load.fs, run.fs). rt-name ( c-addr u buf -- buf u' )
 \ the runtime word's name for a C function name, by the naming rule of
 \ the design: `lean_` dropped, each `_` a `-` (lean_nat_add: nat-add),
 \ made in the caller's buffer of 255 bytes. rt-missing ( -- names uses ) the
@@ -65,6 +66,7 @@ begin-structure /lean-info
   field: info-io       \ an IO Unit init declaration (N fact without a function)
   field: info-sig      \ the signature for run (counted text), or 0
   field: info-obj      \ its result is an object (a constant's value is marked persistent)
+  field: info-skip     \ extern: bit i set when parameter i is erased (not passed, as in C)
   field: info-name     \ its name (counted text in the dictionary)
 end-structure
 -4310 constant rt-missing-throw
@@ -118,6 +120,11 @@ lf-il set-current
 \ immediate (inline) one a nameless word that it compiled. It may make
 \ words, so it runs only between definitions.
 : rt-callable ( c-addr u -- xt ) 2dup rt-need rt-xt if >r :noname r> execute postpone ; then ;
+\ Define NAME as a word that runs the runtime word RUNTIME (inlined when it
+\ is immediate), for Forth code that calls the runtime (load.fs, run.fs).
+: rt: ( "name" "runtime" -- )
+  >in @ parse-name 2drop parse-name rt-need >in ! : parse-name rt-xt if execute else compile, then
+  postpone ; ;
 \ The missing runtime words: how many, and their compiled uses; each one.
 : rt-missing ( -- names uses ) 0 0 ['] sum-missing lf-rt-missing traverse-wordlist ;
 : rt-missing-each ( xt -- ) ['] each-missing lf-rt-missing traverse-wordlist drop ;

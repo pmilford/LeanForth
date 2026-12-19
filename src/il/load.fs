@@ -51,7 +51,6 @@ begin-structure /loader
   field: ld-init?
   field: ld-verbose
   field: ld-init-ok  field: ld-init-failed
-  field: ld-tag  field: ld-get  field: ld-inc  field: ld-dec  field: ld-persist   \ runtime xts
 end-structure
 16777216 constant ld-module-limit
 \ The next field of a record's rest, decoded; a number.
@@ -61,33 +60,27 @@ end-structure
   rest-field field-number 0= if outcome-invalid seed-fail then ;
 
 \ ---- initialising a module (IO results as lean.h's: ctor 0 ok, 1 error, field 0)
-: rt! ( ld c-addr u field-xt -- ld ) >r rt-callable over r> execute ! ;
-: rt-xts ( ld -- ld )
-  s" obj-tag" ['] ld-tag rt!  s" ctor-get" ['] ld-get rt!  s" inc" ['] ld-inc rt!
-  s" dec" ['] ld-dec rt!  s" mark-persistent" ['] ld-persist rt! ;
+rt: io-tag obj-tag   rt: io-get ctor-get   rt: rt-inc inc   rt: rt-dec dec
+rt: rt-persistent mark-persistent
 \ The value of an ok result (taken: counted once more, the result let go).
-: io-value ( ld r -- ld v )
-  dup 2 pick ld-tag @ execute if decl-failed-throw throw then
-  dup 0 3 pick ld-get @ execute dup 3 pick ld-inc @ execute swap 2 pick ld-dec @ execute ;
+: io-value ( r -- v ) dup io-tag if decl-failed-throw throw then dup 0 io-get dup rt-inc swap rt-dec ;
 \ The function of a record, or a THROW when it did not compile.
 : callable ( info -- xt ) dup info-kind @ info-function <> if decl-failed-throw throw then info-xt @ ;
 \ An IO action run on the world (box 0): its value.
-: io-run ( ld info -- ld v ) callable 1 swap execute io-value ;
-: init-value ( ld info -- ld v )
-  dup info-initfn @ ?dup if nip io-run exit then info-thunk @ execute ;
+: io-run ( info -- v ) callable 1 swap execute io-value ;
+: init-value ( info -- v ) dup info-initfn @ ?dup if nip io-run exit then info-thunk @ execute ;
 \ A constant's object value marked persistent (a scalar or unboxed one left).
-: persistent ( ld info v -- ld v )
-  swap info-obj @ if dup 1 and 0= if dup 2 pick ld-persist @ execute then then ;
-: init-constant ( ld info -- ld ) tuck init-value rot tuck >r persistent r> info-cell @ ! ;
-: init-io ( ld info -- ld ) io-run over ld-dec @ execute ;
-: init-one ( ld info -- ld )
+: persistent ( info v -- v ) swap info-obj @ if dup 1 and 0= if dup rt-persistent then then ;
+: init-constant ( info -- ) dup init-value over swap persistent swap info-cell @ ! ;
+: init-io ( info -- ) io-run rt-dec ;
+: init-one ( info -- )
   dup info-kind @ info-constant = if init-constant exit then
   dup info-io @ if init-io exit then drop ;
 : init-failed ( ld info code -- ld )
   drop over ld-verbose @ if ." initialisation failed: " dup info-name@ type cr then drop
   1 over ld-init-failed +! ;
 : init-try ( ld info -- ld )
-  2dup ['] init-one catch ?dup if nip nip init-failed exit then 2drop 1 over ld-init-ok +! ;
+  dup ['] init-one catch ?dup if nip init-failed exit then drop 1 over ld-init-ok +! ;
 : module-init ( ld -- )
   dup ld-init? @ 0= if drop exit then
   dup ld-module slab-data 0 ?do dup i cells + @ rot swap init-try swap loop 2drop ;
@@ -129,7 +122,7 @@ lf-il set-current
   /loader allocate if 2drop 0 outcome-full exit then dup /loader erase
   swap il-arena-new ok-then? 0= if swap free drop 0 swap exit then over ld-arena !
   dup ld-arena @ emit-new ok-then? 0= if >r dup ld-arena @ il-arena-free free drop 0 r> exit then
-  over ld-em ! rt-xts cell ld-module-limit 2 pick ld-module slab-init ;
+  over ld-em ! cell ld-module-limit 2 pick ld-module slab-init ;
 : load-free ( loader -- )
   dup ld-em @ emit-free dup ld-arena @ il-arena-free dup ld-module slab-free free drop ;
 : load-seed ( c-addr u init? loader -- outcome )

@@ -254,9 +254,12 @@ create ty-suffixes s" float" counted, s" uint8" counted, s" uint16" counted,
   dup info-kind @ info-failed = if failed, exit then
   dup info-kind @ info-none = if drop why-callee emit-fail then
   dup info-xt @ swap info-imm @ if execute else compile, then ;
+\ The arguments of a call, those an extern does not take (erased) left out.
+: kept-args, ( em ys skip -- )
+  swap dup items 0 ?do over 1 i lshift and 0= if 2 pick over i item @ arg, then loop 2drop drop ;
 : fap, ( em e ty -- )
   drop dup callee dup info-kind @ info-constant = if info-cell @ literal, postpone @ 2drop exit then
-  >r expr-ys @ args, r> call, ;
+  dup >r info-skip @ swap expr-ys @ swap kept-args, r> call, ;
 : closure, ( info n -- ) over info-xt @ literal, swap info-arity @ literal, literal,
   s" alloc-closure" rt, ;
 : pap, ( em e ty -- )
@@ -379,7 +382,12 @@ create inc-names s" inc" counted, s" inc-n" counted, s" inc-ref" counted,
   em decl prepare em decl start-word em decl body-word,
   decl decl-xs @ items 0= if decl constant-done else em decl word-done then 1 em em-bodies +! ;
 \ An extern: the runtime word of its C name (of its own name when it has none).
+\ The erased parameters of a declaration as a mask (a parameter past 63 is passed).
+: erased-mask ( decl -- mask )
+  0 swap decl-xs @ dup items 64 min 0 ?do dup i triple param-ty @ ty-erased = if
+    swap 1 i lshift or swap then loop drop ;
 : extern-done ( em decl -- )
+  dup erased-mask over decl-name @ text@ info-make info-skip !
   dup decl-name @ text@ info-make >r dup decl-cname @ ?dup 0= if dup decl-name @ then nip text@
   rot em-buf rt-name 2dup rt-need rt-xt r@ info-imm ! r@ info-xt ! info-extern r> info-kind ! ;
 : why-of ( code -- why )
