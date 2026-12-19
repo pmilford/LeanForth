@@ -45,7 +45,8 @@ defer dec ( x -- )
 : free-object ( o -- ) free throw ;
 : cl@ ( o k -- x ) cells + @ ;
 : children ( o -- addr n )
-  dup ptr-tag 245 = if dup 5 cells + swap 4 cl@ exit then dup fields swap obj-nf ;
+  dup ptr-tag 245 = if dup 5 cells + swap 4 cl@ exit then
+  dup ptr-tag 246 = if dup 4 cells + swap 2 cl@ exit then dup fields swap obj-nf ;
 : dec-children ( o -- ) children cells bounds ?do i @ dec cell +loop ;
 : inc-ref-n ( o n -- ) over @ if swap +! else 2drop then ;
 : inc-ref ( o -- ) 1 inc-ref-n ;
@@ -77,6 +78,16 @@ defer dec ( x -- )
 : uint64-of-nat ( x -- u ) small unbox ;
 : uint64-to-nat ( u -- x ) nat ;
 : cstr-to-nat ( c-addr u -- x ) 2drop stub-fail ;
+: nat-shiftr ( a b -- c ) n2 dup 63 u> if 2drop 0 else rshift then box ;
+: uint32-of-nat ( x -- u ) small unbox $ffffffff and ;
+: uint32-of-nat-mk ( x -- u ) uint32-of-nat ;
+: uint32-to-nat ( u -- x ) box ;
+: usize-of-nat ( x -- u ) small unbox ;
+: usize-dec-eq ( a b -- u8 ) = 1 and ;
+: usize-sub ( a b -- c ) - ;
+: uint64-add ( a b -- c ) + ;
+: uint64-mul ( a b -- c ) * ;
+: uint64-dec-eq ( a b -- u8 ) = 1 and ;
 
 \ ---- closures (tag 245): xt, arity, fixed count, fixed arguments
 : alloc-closure ( xt arity n -- o )
@@ -119,6 +130,25 @@ defer apply-m ( f a1 .. an n -- r )
 : string-utf8-byte-size ( s -- x ) 2 cl@ box ;
 : string-dec-eq ( s1 s2 -- u8 ) str-bytes rot str-bytes compare 0= 1 and ;
 : string-of-usize ( u -- s ) 0 <# #s #> dup mk-string-unchecked ;
+
+\ ---- arrays (tag 246): size, capacity, items
+: new-array ( cap -- a ) dup 4 + cells 0 246 new-obj 0 over 2 cells + ! tuck 3 cells + ! ;
+: mk-empty-array-with-capacity ( x -- a ) small unbox new-array ;
+: array-get-size ( a -- x ) 2 cl@ box ;
+: array-size ( a -- u ) 2 cl@ ;
+: item ( a i -- addr ) 4 + cells + ;
+: array-uget-borrowed ( a i -- x ) item @ ;
+: array-uget ( a i -- x ) item @ dup inc ;
+: array-fget ( a x -- v ) unbox array-uget ;
+\ A copy with room for one more, the items counted again, the old one let go.
+: grown ( a -- a' ) dup 2 cl@ dup 2* 4 max new-array tuck 2 cells + !
+  over 4 cells + over 4 cells + 2 pick 2 cl@ cells move
+  dup 4 cells + over 2 cl@ cells bounds ?do i @ inc cell +loop swap dec ;
+: full? ( a -- f ) dup 2 cl@ swap 3 cl@ = ;
+: array-push ( a v -- a' ) swap dup is-exclusive 0= over full? or if grown then
+  tuck dup 2 cl@ item ! 1 over 2 cells + +! ;
+: array-mk ( list -- a ) 0 new-array over begin dup obj-tag while
+  dup 0 ctor-get dup inc rot swap array-push swap 1 ctor-get repeat drop swap dec ;
 : string-cstr ( s -- c-addr ) 4 cells + ;
 : string-size ( s -- n ) 2 cl@ 1+ ;
 set-current previous

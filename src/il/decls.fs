@@ -100,7 +100,10 @@ lf-il set-current
   2dup bounds ?do i c@ rt-byte i c! loop ;
 lf-il-private set-current
 \ A not-yet word: its use count, then its name.
-: not-yet ( body -- ) cell+ count ." runtime word not yet written: " type cr rt-missing-throw throw ;
+\ On standard error, so that a run's output stays its result.
+: not-yet ( body -- )
+  s" runtime word not yet written: " stderr write-file drop cell+ count stderr write-line drop
+  rt-missing-throw throw ;
 : missing-make ( c-addr u -- xt )
   2dup lf-rt-missing ['] create named-in 0 , dup c, here swap dup allot move align
   latestxt does> not-yet ;

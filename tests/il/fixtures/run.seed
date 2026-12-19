@@ -1,0 +1,909 @@
+lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc tests/il/fixtures/Run.lean
+M Init.Prelude 0
+E Nat.add tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_add
+E Nat.mul tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_mul
+E Nat.decEq u8 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_dec_eq
+E Nat.decLe u8 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_dec_le
+E Nat.decLt u8 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_dec_lt
+E Nat.sub tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_sub
+E Nat.mod tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_mod
+E UInt32.ofBitVec u32 1 1 0 tobj 1 standard all lean_uint32_of_nat_mk
+E UInt32.toNat tobj 1 1 0 u32 1 standard all lean_uint32_to_nat
+Y UInt32.toNat 1 UInt32 Nat
+E USize.decEq u8 2 1 0 usize 2 0 usize 1 standard all lean_usize_dec_eq
+E Char.ofNatAux u32 2 1 1 tobj 2 0 erased 1 standard all lean_uint32_of_nat
+F Char.ofNat._closed_0 u32 0
+V 1 tagged num 0
+V 2 u32 fap UInt32.ofBitVec 1 1
+R 2
+F Char.ofNat u32 1 1 1 tobj
+J 2 0
+V 3 u32 fap Char.ofNat._closed_0 0
+R 3
+V 4 tagged num 55296
+V 5 u8 fap Nat.decLt 2 1 4
+C UInt8 5 u8 2
+A Bool.false 0 0 0 0
+V 6 tagged num 57343
+V 7 u8 fap Nat.decLt 2 6 1
+C UInt8 7 u8 2
+A Bool.false 0 0 0 0
+G 2 0
+A Bool.true 1 0 0 0
+V 8 tagged num 1114112
+V 9 u8 fap Nat.decLt 2 1 8
+C UInt8 9 u8 2
+A Bool.false 0 0 0 0
+G 2 0
+A Bool.true 1 0 0 0
+V 10 u32 fap Char.ofNatAux 2 1 _
+R 10
+A Bool.true 1 0 0 0
+V 11 u32 fap Char.ofNatAux 2 1 _
+R 11
+Y Char.ofNat 1 Nat Char
+E Array.mk obj 2 1 0 erased 2 0 tobj 1 standard all lean_array_mk
+E Array.size tagged 2 1 0 erased 2 1 obj 1 standard all lean_array_get_size
+M Init.Data.List.Basic 0
+F List.reverseAux._redArg tobj 2 1 0 tobj 2 0 tobj
+C tobj 1 tobj 2
+A List.nil 0 0 0 0
+R 2
+A List.cons 1 2 0 0
+V 3 tobj proj 0 1
+V 4 tobj proj 1 1
+J 5 2 6 0 tobj 7 0 u8
+J 8 1 9 0 obj
+V 10 tobj fap List.reverseAux._redArg 2 4 9
+R 10
+C UInt8 7 u8 2
+A Bool.false 0 0 0 0
+S 6 1 2
+G 8 1 6
+A Bool.true 1 0 0 0
+V 11 obj ctor List.cons 1 2 0 0 2 3 2
+G 8 1 11
+V 12 u8 isShared 1
+C UInt8 12 u8 2
+A Bool.false 0 0 0 0
+G 5 2 1 12
+A Bool.true 1 0 0 0
+I 4 1 1 0
+I 3 1 1 0
+D 1 1 1 0
+G 5 2 _ 12
+F List.reverse._redArg tobj 1 1 0 tobj
+V 2 tagged ctor List.nil 0 0 0 0 0
+V 3 tobj fap List.reverseAux._redArg 2 1 2
+R 3
+F List.appendTR._redArg tobj 2 1 0 tobj 2 0 tobj
+V 3 tobj fap List.reverse._redArg 1 1
+V 4 tobj fap List.reverseAux._redArg 2 3 2
+R 4
+F List.range.loop tobj 2 1 0 tobj 2 0 tobj
+V 3 tagged num 0
+V 4 u8 fap Nat.decEq 2 1 3
+C UInt8 4 u8 2
+A Bool.true 1 0 0 0
+D 1 1 1 0
+R 2
+A Bool.false 0 0 0 0
+V 5 tagged num 1
+V 6 tobj fap Nat.sub 2 1 5
+D 1 1 1 0
+I 6 1 1 0
+V 7 obj ctor List.cons 1 2 0 0 2 6 2
+V 8 tobj fap List.range.loop 2 6 7
+R 8
+Y List.range.loop 2 Nat List Nat List Nat
+F List.range tobj 1 1 0 tobj
+V 2 tagged ctor List.nil 0 0 0 0 0
+V 3 tobj fap List.range.loop 2 1 2
+R 3
+Y List.range 1 Nat List Nat
+M Init.Data.Nat.Bitwise.Basic 0
+E Nat.shiftRight tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_shiftr
+M Init.Data.UInt.BasicAux 0
+E USize.ofNat usize 1 1 1 tobj 1 standard all lean_usize_of_nat
+E USize.sub usize 2 1 0 usize 2 0 usize 1 standard all lean_usize_sub
+Y USize.sub 2 USize USize USize
+M Init.Data.Array.Basic 0
+E Array.ugetBorrowed tobj 4 1 0 erased 2 1 obj 3 0 usize 4 0 erased 1 standard all lean_array_uget_borrowed
+M Init.Data.UInt.Basic 0
+E UInt64.add u64 2 1 0 u64 2 0 u64 1 standard all lean_uint64_add
+Y UInt64.add 2 UInt64 UInt64 UInt64
+E UInt64.mul u64 2 1 0 u64 2 0 u64 1 standard all lean_uint64_mul
+Y UInt64.mul 2 UInt64 UInt64 UInt64
+M Init.Data.String.Defs 0
+E String.append obj 2 1 0 obj 2 1 obj 1 standard all lean_string_append
+M Main 0
+Q isEven 1
+F double tobj 1 1 1 tobj
+V 2 tobj fap Nat.add 2 1 1
+R 2
+Y double 1 Nat Nat
+F double._boxed tobj 1 1 0 tobj
+V 2 tobj fap double 1 1
+D 1 1 1 0
+R 2
+F List.foldl._at_.sumTo.spec_0 tobj 2 1 0 tobj 2 1 tobj
+C tobj 2 tobj 2
+A List.nil 0 0 0 0
+R 1
+A List.cons 1 2 0 0
+V 3 tobj proj 0 2
+V 4 tobj proj 1 2
+V 5 tobj fap Nat.add 2 1 3
+D 1 1 1 0
+V 6 tobj fap List.foldl._at_.sumTo.spec_0 2 5 4
+R 6
+F List.foldl._at_.sumTo.spec_0._boxed tobj 2 1 0 tobj 2 0 tobj
+V 3 tobj fap List.foldl._at_.sumTo.spec_0 2 1 2
+D 2 1 1 0
+R 3
+F sumTo tobj 1 1 1 tobj
+V 2 tagged num 0
+V 3 tagged num 1
+V 4 tobj fap Nat.add 2 1 3
+V 5 tobj fap List.range 1 4
+V 6 tobj fap List.foldl._at_.sumTo.spec_0 2 2 5
+D 5 1 1 0
+R 6
+Y sumTo 1 Nat Nat
+F sumTo._boxed tobj 1 1 0 tobj
+V 2 tobj fap sumTo 1 1
+D 1 1 1 0
+R 2
+F collatzSteps tobj 2 1 1 tobj 2 1 tobj
+V 3 tagged num 0
+V 4 u8 fap Nat.decEq 2 2 3
+C UInt8 4 u8 2
+A Bool.true 1 0 0 0
+R 3
+A Bool.false 0 0 0 0
+V 5 tagged num 1
+V 6 u8 fap Nat.decLe 2 1 5
+C UInt8 6 u8 2
+A Bool.false 0 0 0 0
+V 7 tobj fap Nat.sub 2 2 5
+J 8 1 9 0 tobj
+V 10 tobj fap collatzSteps 2 9 7
+D 7 1 1 0
+D 9 1 1 0
+V 11 tobj fap Nat.add 2 5 10
+D 10 1 1 0
+R 11
+V 12 tagged num 2
+V 13 tobj fap Nat.mod 2 1 12
+V 14 u8 fap Nat.decEq 2 13 3
+D 13 1 1 0
+C UInt8 14 u8 2
+A Bool.false 0 0 0 0
+V 15 tagged num 3
+V 16 tobj fap Nat.mul 2 15 1
+V 17 tobj fap Nat.add 2 16 5
+D 16 1 1 0
+G 8 1 17
+A Bool.true 1 0 0 0
+V 18 tobj fap Nat.shiftRight 2 1 5
+G 8 1 18
+A Bool.true 1 0 0 0
+R 3
+Y collatzSteps 2 Nat Nat Nat
+F collatzSteps._boxed tobj 2 1 0 tobj 2 0 tobj
+V 3 tobj fap collatzSteps 2 1 2
+D 2 1 1 0
+D 1 1 1 0
+R 3
+F countdown tobj 2 1 0 tobj 2 0 tobj
+V 3 tagged num 0
+V 4 u8 fap Nat.decEq 2 1 3
+C UInt8 4 u8 2
+A Bool.false 0 0 0 0
+V 5 tagged num 1
+V 6 tobj fap Nat.sub 2 1 5
+V 7 tobj fap Nat.add 2 2 1
+D 1 1 1 0
+D 2 1 1 0
+V 8 tobj fap countdown 2 6 7
+R 8
+A Bool.true 1 0 0 0
+D 1 1 1 0
+R 2
+Y countdown 2 Nat Nat Nat
+F isOdd u8 1 1 1 tobj
+V 2 tagged num 0
+V 3 u8 fap Nat.decEq 2 1 2
+C UInt8 3 u8 2
+A Bool.true 1 0 0 0
+V 4 u8 num 0
+R 4
+A Bool.false 0 0 0 0
+V 5 tagged num 1
+V 6 tobj fap Nat.sub 2 1 5
+V 7 u8 fap isEven 1 6
+D 6 1 1 0
+R 7
+Y isOdd 1 Nat Bool
+F isEven u8 1 1 1 tobj
+V 2 tagged num 0
+V 3 u8 fap Nat.decEq 2 1 2
+C UInt8 3 u8 2
+A Bool.true 1 0 0 0
+R 3
+A Bool.false 0 0 0 0
+V 4 tagged num 1
+V 5 tobj fap Nat.sub 2 1 4
+V 6 u8 fap isOdd 1 5
+D 5 1 1 0
+R 6
+Y isEven 1 Nat Bool
+F isEven._boxed tagged 1 1 0 tobj
+V 2 u8 fap isEven 1 1
+D 1 1 1 0
+V 3 tagged box u8 2
+R 3
+F isOdd._boxed tagged 1 1 0 tobj
+V 2 u8 fap isOdd 1 1
+D 1 1 1 0
+V 3 tagged box u8 2
+R 3
+F Tree.ctorIdx tobj 1 1 1 tobj
+C tobj 1 tobj 2
+A Tree.leaf 0 0 0 0
+V 2 tagged num 0
+R 2
+A Tree.node 1 3 0 0
+V 3 tagged num 1
+R 3
+F Tree.ctorIdx._boxed tobj 1 1 0 tobj
+V 2 tobj fap Tree.ctorIdx 1 1
+D 1 1 1 0
+R 2
+F Tree.ctorElim._redArg tobj 2 1 0 tobj 2 0 tobj
+C tobj 1 tobj 2
+A Tree.leaf 0 0 0 0
+R 2
+A Tree.node 1 3 0 0
+V 3 tobj proj 0 1
+I 3 1 1 0
+V 4 tobj proj 1 1
+I 4 1 1 0
+V 5 tobj proj 2 1
+I 5 1 1 0
+D 1 1 0 0
+V 6 tobj ap 2 3 3 4 5
+R 6
+F Tree.ctorElim tobj 5 1 0 erased 2 1 tobj 3 0 tobj 4 0 erased 5 0 tobj
+V 6 tobj fap Tree.ctorElim._redArg 2 3 5
+R 6
+F Tree.ctorElim._boxed tobj 5 1 0 tobj 2 0 tobj 3 0 tobj 4 0 tobj 5 0 tobj
+V 6 tobj fap Tree.ctorElim 5 1 2 3 4 5
+D 2 1 1 0
+R 6
+F Tree.leaf.elim._redArg tobj 2 1 0 tobj 2 0 tobj
+V 3 tobj fap Tree.ctorElim._redArg 2 1 2
+R 3
+F Tree.leaf.elim tobj 4 1 0 erased 2 0 tobj 3 0 erased 4 0 tobj
+V 5 tobj fap Tree.ctorElim._redArg 2 2 4
+R 5
+F Tree.node.elim._redArg tobj 2 1 0 tobj 2 0 tobj
+V 3 tobj fap Tree.ctorElim._redArg 2 1 2
+R 3
+F Tree.node.elim tobj 4 1 0 erased 2 0 tobj 3 0 erased 4 0 tobj
+V 5 tobj fap Tree.ctorElim._redArg 2 2 4
+R 5
+F Tree.insert tobj 2 1 0 tobj 2 0 tobj
+C tobj 1 tobj 2
+A Tree.leaf 0 0 0 0
+V 3 obj ctor Tree.node 1 3 0 0 3 1 2 1
+R 3
+A Tree.node 1 3 0 0
+V 4 tobj proj 0 1
+V 5 tobj proj 1 1
+V 6 tobj proj 2 1
+V 7 u8 fap Nat.decLt 2 2 5
+C UInt8 7 u8 2
+A Bool.false 0 0 0 0
+V 8 u8 fap Nat.decLt 2 5 2
+C UInt8 8 u8 2
+A Bool.false 0 0 0 0
+D 2 1 1 0
+R 1
+A Bool.true 1 0 0 0
+I 6 1 1 0
+I 5 1 1 0
+I 4 1 1 0
+J 9 2 10 0 tobj 11 0 u8
+V 12 tobj fap Tree.insert 2 6 2
+J 13 1 14 0 obj
+R 14
+C UInt8 11 u8 2
+A Bool.false 0 0 0 0
+S 10 2 12
+G 13 1 10
+A Bool.true 1 0 0 0
+V 15 obj ctor Tree.node 1 3 0 0 3 4 5 12
+G 13 1 15
+V 16 u8 isShared 1
+C UInt8 16 u8 2
+A Bool.false 0 0 0 0
+V 17 tobj proj 2 1
+D 17 1 1 0
+V 18 tobj proj 1 1
+D 18 1 1 0
+V 19 tobj proj 0 1
+D 19 1 1 0
+G 9 2 1 16
+A Bool.true 1 0 0 0
+D 1 1 1 0
+G 9 2 _ 16
+A Bool.true 1 0 0 0
+I 6 1 1 0
+I 5 1 1 0
+I 4 1 1 0
+J 20 2 21 0 tobj 22 0 u8
+V 23 tobj fap Tree.insert 2 4 2
+J 24 1 25 0 obj
+R 25
+C UInt8 22 u8 2
+A Bool.false 0 0 0 0
+S 21 0 23
+G 24 1 21
+A Bool.true 1 0 0 0
+V 26 obj ctor Tree.node 1 3 0 0 3 23 5 6
+G 24 1 26
+V 27 u8 isShared 1
+C UInt8 27 u8 2
+A Bool.false 0 0 0 0
+V 28 tobj proj 2 1
+D 28 1 1 0
+V 29 tobj proj 1 1
+D 29 1 1 0
+V 30 tobj proj 0 1
+D 30 1 1 0
+G 20 2 1 27
+A Bool.true 1 0 0 0
+D 1 1 1 0
+G 20 2 _ 27
+F Tree.toList tobj 1 1 1 tobj
+C tobj 1 tobj 2
+A Tree.leaf 0 0 0 0
+V 2 tagged ctor List.nil 0 0 0 0 0
+R 2
+A Tree.node 1 3 0 0
+V 3 tobj proj 0 1
+V 4 tobj proj 1 1
+V 5 tobj proj 2 1
+V 6 tobj fap Tree.toList 1 3
+V 7 tagged ctor List.nil 0 0 0 0 0
+I 4 1 1 0
+V 8 obj ctor List.cons 1 2 0 0 2 4 7
+V 9 tobj fap List.appendTR._redArg 2 6 8
+V 10 tobj fap Tree.toList 1 5
+V 11 tobj fap List.appendTR._redArg 2 9 10
+R 11
+F Tree.toList._boxed tobj 1 1 0 tobj
+V 2 tobj fap Tree.toList 1 1
+D 1 1 1 0
+R 2
+F Tree.depth tobj 1 1 1 tobj
+C tobj 1 tobj 2
+A Tree.leaf 0 0 0 0
+V 2 tagged num 0
+R 2
+A Tree.node 1 3 0 0
+V 3 tobj proj 0 1
+V 4 tobj proj 2 1
+V 5 tagged num 1
+V 6 tobj fap Tree.depth 1 3
+V 7 tobj fap Tree.depth 1 4
+V 8 u8 fap Nat.decLe 2 6 7
+C UInt8 8 u8 2
+A Bool.false 0 0 0 0
+D 7 1 1 0
+V 9 tobj fap Nat.add 2 5 6
+D 6 1 1 0
+R 9
+A Bool.true 1 0 0 0
+D 6 1 1 0
+V 10 tobj fap Nat.add 2 5 7
+D 7 1 1 0
+R 10
+F Tree.depth._boxed tobj 1 1 0 tobj
+V 2 tobj fap Tree.depth 1 1
+D 1 1 1 0
+R 2
+F List.foldl._at_.treeSort.spec_0 tobj 2 1 0 tobj 2 0 tobj
+C tobj 2 tobj 2
+A List.nil 0 0 0 0
+R 1
+A List.cons 1 2 0 0
+V 3 tobj proj 0 2
+I 3 1 1 0
+V 4 tobj proj 1 2
+I 4 1 1 0
+D 2 1 0 0
+V 5 tobj fap Tree.insert 2 1 3
+V 6 tobj fap List.foldl._at_.treeSort.spec_0 2 5 4
+R 6
+F treeSort tobj 1 1 0 tobj
+V 2 tagged ctor Tree.leaf 0 0 0 0 0
+V 3 tobj fap List.foldl._at_.treeSort.spec_0 2 2 1
+V 4 tobj fap Tree.toList 1 3
+D 3 1 1 0
+R 4
+Y treeSort 1 List Nat List Nat
+F treeDepth tobj 1 1 0 tobj
+V 2 tagged ctor Tree.leaf 0 0 0 0 0
+V 3 tobj fap List.foldl._at_.treeSort.spec_0 2 2 1
+V 4 tobj fap Tree.depth 1 3
+D 3 1 1 0
+R 4
+Y treeDepth 1 List Nat Nat
+F List.foldl._at_.buildTree.spec_0 tobj 3 1 1 tobj 2 0 tobj 3 1 tobj
+C tobj 3 tobj 2
+A List.nil 0 0 0 0
+R 2
+A List.cons 1 2 0 0
+V 4 tobj proj 0 3
+V 5 tobj proj 1 3
+V 6 tagged num 7919
+V 7 tobj fap Nat.mul 2 4 6
+V 8 tobj fap Nat.mod 2 7 1
+D 7 1 1 0
+V 9 tobj fap Tree.insert 2 2 8
+V 10 tobj fap List.foldl._at_.buildTree.spec_0 3 1 9 5
+R 10
+F List.foldl._at_.buildTree.spec_0._boxed tobj 3 1 0 tobj 2 0 tobj 3 0 tobj
+V 4 tobj fap List.foldl._at_.buildTree.spec_0 3 1 2 3
+D 3 1 1 0
+D 1 1 1 0
+R 4
+F buildTree tobj 1 1 0 tobj
+V 2 tagged ctor Tree.leaf 0 0 0 0 0
+I 1 1 1 0
+V 3 tobj fap List.range 1 1
+V 4 tobj fap List.foldl._at_.buildTree.spec_0 3 1 2 3
+D 3 1 1 0
+D 1 1 1 0
+V 5 tobj fap Tree.depth 1 4
+D 4 1 1 0
+R 5
+Y buildTree 1 Nat Nat
+F List.mapTR.loop._at_.addAll.spec_0 tobj 3 1 1 tobj 2 0 tobj 3 0 tobj
+C tobj 2 tobj 2
+A List.nil 0 0 0 0
+V 4 tobj fap List.reverse._redArg 1 3
+R 4
+A List.cons 1 2 0 0
+V 5 tobj proj 0 2
+V 6 tobj proj 1 2
+J 7 2 8 0 tobj 9 0 u8
+V 10 tobj fap Nat.add 2 5 1
+D 5 1 1 0
+J 11 1 12 0 obj
+V 13 tobj fap List.mapTR.loop._at_.addAll.spec_0 3 1 6 12
+R 13
+C UInt8 9 u8 2
+A Bool.false 0 0 0 0
+S 8 1 3
+S 8 0 10
+G 11 1 8
+A Bool.true 1 0 0 0
+V 14 obj ctor List.cons 1 2 0 0 2 10 3
+G 11 1 14
+V 15 u8 isShared 2
+C UInt8 15 u8 2
+A Bool.false 0 0 0 0
+G 7 2 2 15
+A Bool.true 1 0 0 0
+I 6 1 1 0
+I 5 1 1 0
+D 2 1 1 0
+G 7 2 _ 15
+F List.mapTR.loop._at_.addAll.spec_0._boxed tobj 3 1 0 tobj 2 0 tobj 3 0 tobj
+V 4 tobj fap List.mapTR.loop._at_.addAll.spec_0 3 1 2 3
+D 1 1 1 0
+R 4
+F addAll tobj 2 1 1 tobj 2 0 tobj
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap List.mapTR.loop._at_.addAll.spec_0 3 1 2 3
+R 4
+Y addAll 2 Nat List Nat List Nat
+F addAll._boxed tobj 2 1 0 tobj 2 0 tobj
+V 3 tobj fap addAll 2 1 2
+D 1 1 1 0
+R 3
+F List.mapTR.loop._at_.compose.spec_0 tobj 2 1 0 tobj 2 0 tobj
+C tobj 1 tobj 2
+A List.nil 0 0 0 0
+V 3 tobj fap List.reverse._redArg 1 2
+R 3
+A List.cons 1 2 0 0
+V 4 tobj proj 0 1
+V 5 tobj proj 1 1
+J 6 2 7 0 tobj 8 0 u8
+V 9 tagged num 1
+V 10 tobj fap Nat.add 2 4 9
+D 4 1 1 0
+V 11 tagged num 2
+V 12 tobj fap Nat.mul 2 10 11
+D 10 1 1 0
+J 13 1 14 0 obj
+V 15 tobj fap List.mapTR.loop._at_.compose.spec_0 2 5 14
+R 15
+C UInt8 8 u8 2
+A Bool.false 0 0 0 0
+S 7 1 2
+S 7 0 12
+G 13 1 7
+A Bool.true 1 0 0 0
+V 16 obj ctor List.cons 1 2 0 0 2 12 2
+G 13 1 16
+V 17 u8 isShared 1
+C UInt8 17 u8 2
+A Bool.false 0 0 0 0
+G 6 2 1 17
+A Bool.true 1 0 0 0
+I 5 1 1 0
+I 4 1 1 0
+D 1 1 1 0
+G 6 2 _ 17
+F compose tobj 1 1 0 tobj
+V 2 tagged ctor List.nil 0 0 0 0 0
+V 3 tobj fap List.mapTR.loop._at_.compose.spec_0 2 1 2
+R 3
+Y compose 1 List Nat List Nat
+F List.filterTR.loop._at_.evens.spec_0 tobj 2 1 0 tobj 2 0 tobj
+C tobj 1 tobj 2
+A List.nil 0 0 0 0
+V 3 tobj fap List.reverse._redArg 1 2
+R 3
+A List.cons 1 2 0 0
+V 4 tobj proj 0 1
+V 5 tobj proj 1 1
+J 6 2 7 0 tobj 8 0 u8
+V 9 tagged num 2
+V 10 tobj fap Nat.mod 2 4 9
+V 11 tagged num 0
+V 12 u8 fap Nat.decEq 2 10 11
+D 10 1 1 0
+C UInt8 12 u8 2
+A Bool.false 0 0 0 0
+X 7
+D 4 1 1 0
+V 13 tobj fap List.filterTR.loop._at_.evens.spec_0 2 5 2
+R 13
+A Bool.true 1 0 0 0
+J 14 1 15 0 obj
+V 16 tobj fap List.filterTR.loop._at_.evens.spec_0 2 5 15
+R 16
+C UInt8 8 u8 2
+A Bool.false 0 0 0 0
+S 7 1 2
+G 14 1 7
+A Bool.true 1 0 0 0
+V 17 obj ctor List.cons 1 2 0 0 2 4 2
+G 14 1 17
+V 18 u8 isShared 1
+C UInt8 18 u8 2
+A Bool.false 0 0 0 0
+G 6 2 1 18
+A Bool.true 1 0 0 0
+I 5 1 1 0
+I 4 1 1 0
+D 1 1 1 0
+G 6 2 _ 18
+F evens tobj 1 1 0 tobj
+V 2 tagged ctor List.nil 0 0 0 0 0
+V 3 tobj fap List.filterTR.loop._at_.evens.spec_0 2 1 2
+R 3
+Y evens 1 List Nat List Nat
+F _private.Init.Data.Array.Basic.0.Array.foldrMUnsafe.fold._at_.List.foldrTR._at_.total.spec_0.spec_0 tobj 4 1 1 obj 2 0 usize 3 0 usize 4 0 tobj
+V 5 u8 fap USize.decEq 2 2 3
+C UInt8 5 u8 2
+A Bool.false 0 0 0 0
+V 6 usize num 1
+V 7 usize fap USize.sub 2 2 6
+V 8 tobj fap Array.ugetBorrowed 4 _ 1 7 _
+V 9 tobj fap Nat.add 2 8 4
+D 4 1 1 0
+V 10 tobj fap _private.Init.Data.Array.Basic.0.Array.foldrMUnsafe.fold._at_.List.foldrTR._at_.total.spec_0.spec_0 4 1 7 3 9
+R 10
+A Bool.true 1 0 0 0
+R 4
+F _private.Init.Data.Array.Basic.0.Array.foldrMUnsafe.fold._at_.List.foldrTR._at_.total.spec_0.spec_0._boxed tobj 4 1 0 obj 2 0 tobj 3 0 tobj 4 0 tobj
+V 5 usize unbox 2
+D 2 1 1 0
+V 6 usize unbox 3
+D 3 1 1 0
+V 7 tobj fap _private.Init.Data.Array.Basic.0.Array.foldrMUnsafe.fold._at_.List.foldrTR._at_.total.spec_0.spec_0 4 1 5 6 4
+D 1 1 0 0
+R 7
+F List.foldrTR._at_.total.spec_0 tobj 2 1 0 tobj 2 0 tobj
+V 3 obj fap Array.mk 2 _ 2
+V 4 tagged fap Array.size 2 _ 3
+V 5 tagged num 0
+V 6 u8 fap Nat.decLt 2 5 4
+C UInt8 6 u8 2
+A Bool.false 0 0 0 0
+D 3 1 0 0
+R 1
+A Bool.true 1 0 0 0
+V 7 usize fap USize.ofNat 1 4
+V 8 usize num 0
+V 9 tobj fap _private.Init.Data.Array.Basic.0.Array.foldrMUnsafe.fold._at_.List.foldrTR._at_.total.spec_0.spec_0 4 3 7 8 1
+D 3 1 0 0
+R 9
+F total tobj 1 1 0 tobj
+V 2 tagged num 0
+V 3 tobj fap List.foldrTR._at_.total.spec_0 2 2 1
+R 3
+Y total 1 List Nat Nat
+F twice tobj 2 1 0 obj 2 0 tobj
+I 1 1 0 0
+V 3 tobj ap 1 1 2
+V 4 tobj ap 1 1 3
+R 4
+F useTwice._lam_0 tobj 1 1 1 tobj
+V 2 tagged num 3
+V 3 tobj fap Nat.add 2 1 2
+R 3
+F useTwice._lam_0._boxed tobj 1 1 0 tobj
+V 2 tobj fap useTwice._lam_0 1 1
+D 1 1 1 0
+R 2
+F useTwice._closed_0 obj 0
+V 1 obj pap useTwice._lam_0._boxed 0
+R 1
+F useTwice._closed_1 obj 0
+V 1 obj fap useTwice._closed_0 0
+I 1 1 0 1
+V 2 obj pap twice 1 1
+R 2
+F useTwice tobj 1 1 0 tobj
+V 2 obj fap useTwice._closed_1 0
+I 2 1 0 1
+V 3 tobj fap twice 2 2 1
+R 3
+Y useTwice 1 Nat Nat
+F List.find?._at_.firstBig.spec_0 tobj 1 1 1 tobj
+C tobj 1 tobj 2
+A List.nil 0 0 0 0
+V 2 tagged ctor Option.none 0 0 0 0 0
+R 2
+A List.cons 1 2 0 0
+V 3 tobj proj 0 1
+V 4 tobj proj 1 1
+V 5 tagged num 10
+V 6 u8 fap Nat.decLt 2 5 3
+C UInt8 6 u8 2
+A Bool.false 0 0 0 0
+V 7 tobj fap List.find?._at_.firstBig.spec_0 1 4
+R 7
+A Bool.true 1 0 0 0
+I 3 1 1 0
+V 8 obj ctor Option.some 1 1 0 0 1 3
+R 8
+F List.find?._at_.firstBig.spec_0._boxed tobj 1 1 0 tobj
+V 2 tobj fap List.find?._at_.firstBig.spec_0 1 1
+D 1 1 1 0
+R 2
+F firstBig tobj 1 1 1 tobj
+V 2 tobj fap List.find?._at_.firstBig.spec_0 1 1
+R 2
+Y firstBig 1 List Nat Option Nat
+F firstBig._boxed tobj 1 1 0 tobj
+V 2 tobj fap firstBig 1 1
+D 1 1 1 0
+R 2
+F splitSum obj 1 1 0 obj
+V 2 tobj proj 0 1
+V 3 tobj proj 1 1
+J 4 2 5 0 tobj 6 0 u8
+V 7 tobj fap Nat.add 2 2 3
+V 8 u8 fap Nat.decLt 2 2 3
+D 3 1 1 0
+D 2 1 1 0
+V 9 tobj box u8 8
+J 10 1 11 0 obj
+R 11
+C UInt8 6 u8 2
+A Bool.false 0 0 0 0
+S 5 1 9
+S 5 0 7
+G 10 1 5
+A Bool.true 1 0 0 0
+V 12 obj ctor Prod.mk 0 2 0 0 2 7 9
+G 10 1 12
+V 13 u8 isShared 1
+C UInt8 13 u8 2
+A Bool.false 0 0 0 0
+G 4 2 1 13
+A Bool.true 1 0 0 0
+I 3 1 1 0
+I 2 1 1 0
+D 1 1 1 0
+G 4 2 _ 13
+Y splitSum 1 Prod Nat Nat Prod Nat Bool
+F triple obj 1 1 0 tobj
+V 2 tagged num 1
+V 3 tobj fap Nat.add 2 1 2
+V 4 tagged num 2
+V 5 tobj fap Nat.add 2 1 4
+V 6 obj ctor Prod.mk 0 2 0 0 2 3 5
+V 7 obj ctor Prod.mk 0 2 0 0 2 1 6
+R 7
+Y triple 1 Nat Prod Nat Prod Nat Nat
+F nested._closed_0 tobj 0
+V 1 tagged ctor Option.none 0 0 0 0 0
+V 2 obj ctor Option.some 1 1 0 0 1 1
+R 2
+F nested tobj 1 1 0 tobj
+V 2 tagged num 0
+V 3 u8 fap Nat.decEq 2 1 2
+C UInt8 3 u8 2
+A Bool.false 0 0 0 0
+V 4 tagged num 1
+V 5 u8 fap Nat.decEq 2 1 4
+C UInt8 5 u8 2
+A Bool.false 0 0 0 0
+V 6 obj ctor Option.some 1 1 0 0 1 1
+V 7 obj ctor Option.some 1 1 0 0 1 6
+R 7
+A Bool.true 1 0 0 0
+D 1 1 1 0
+V 8 tobj fap nested._closed_0 0
+I 8 1 1 1
+R 8
+A Bool.true 1 0 0 0
+D 1 1 1 0
+V 9 tagged ctor Option.none 0 0 0 0 0
+R 9
+Y nested 1 Nat Option Option Nat
+F List.mapTR.loop._at_.pairs.spec_0 tobj 2 1 0 tobj 2 0 tobj
+C tobj 1 tobj 2
+A List.nil 0 0 0 0
+V 3 tobj fap List.reverse._redArg 1 2
+R 3
+A List.cons 1 2 0 0
+V 4 tobj proj 0 1
+V 5 tobj proj 1 1
+J 6 2 7 0 tobj 8 0 u8
+V 9 tagged num 2
+V 10 tobj fap Nat.mod 2 4 9
+V 11 tagged num 0
+V 12 u8 fap Nat.decEq 2 10 11
+D 10 1 1 0
+V 13 tobj box u8 12
+V 14 obj ctor Prod.mk 0 2 0 0 2 4 13
+J 15 1 16 0 obj
+V 17 tobj fap List.mapTR.loop._at_.pairs.spec_0 2 5 16
+R 17
+C UInt8 8 u8 2
+A Bool.false 0 0 0 0
+S 7 1 2
+S 7 0 14
+G 15 1 7
+A Bool.true 1 0 0 0
+V 18 obj ctor List.cons 1 2 0 0 2 14 2
+G 15 1 18
+V 19 u8 isShared 1
+C UInt8 19 u8 2
+A Bool.false 0 0 0 0
+G 6 2 1 19
+A Bool.true 1 0 0 0
+I 5 1 1 0
+I 4 1 1 0
+D 1 1 1 0
+G 6 2 _ 19
+F pairs tobj 1 1 0 tobj
+V 2 tagged ctor List.nil 0 0 0 0 0
+V 3 tobj fap List.mapTR.loop._at_.pairs.spec_0 2 1 2
+R 3
+Y pairs 1 List Nat List Prod Nat Bool
+F nextChar u32 1 1 0 u32
+V 2 tobj fap UInt32.toNat 1 1
+V 3 tagged num 1
+V 4 tobj fap Nat.add 2 2 3
+D 2 1 1 0
+V 5 u32 fap Char.ofNat 1 4
+D 4 1 1 0
+R 5
+Y nextChar 1 Char Char
+F nextChar._boxed tobj 1 1 0 tobj
+V 2 u32 unbox 1
+D 1 1 1 0
+V 3 u32 fap nextChar 1 2
+V 4 tobj box u32 3
+R 4
+F mix u64 2 1 0 u64 2 0 u64
+V 3 u64 num 31
+V 4 u64 fap UInt64.mul 2 1 3
+V 5 u64 fap UInt64.add 2 4 2
+R 5
+Y mix 2 UInt64 UInt64 UInt64
+F mix._boxed obj 2 1 0 obj 2 0 obj
+V 3 u64 unbox 1
+D 1 1 0 0
+V 4 u64 unbox 2
+D 2 1 0 0
+V 5 u64 fap mix 2 3 4
+V 6 obj box u64 5
+R 6
+F unit._redArg tagged 1 1 0 void
+V 2 tagged ctor PUnit.unit 0 0 0 0 0
+R 2
+F unit._redArg._boxed tagged 1 1 0 tagged
+V 2 tagged fap unit._redArg 1 1
+R 2
+F unit tagged 1 1 1 tobj
+V 2 tagged ctor PUnit.unit 0 0 0 0 0
+R 2
+Y unit 1 Nat Unit
+F unit._boxed tagged 1 1 0 tobj
+V 2 tagged fap unit 1 1
+D 1 1 1 0
+R 2
+F greet._closed_0 obj 0
+V 1 obj str hello%20
+R 1
+F greet obj 1 1 1 obj
+V 2 obj fap greet._closed_0 0
+I 2 1 0 1
+V 3 obj fap String.append 2 2 1
+R 3
+Y greet 1 String String
+F greet._boxed obj 1 1 0 obj
+V 2 obj fap greet 1 1
+D 1 1 0 0
+R 2
+F shout._closed_0 obj 0
+V 1 obj str !
+R 1
+F shout obj 1 1 0 obj
+V 2 obj fap shout._closed_0 0
+V 3 obj fap String.append 2 1 2
+R 3
+Y shout 1 String String
+F List.mapTR.loop._at_.names.spec_0._closed_0 obj 0
+V 1 obj str ?
+R 1
+F List.mapTR.loop._at_.names.spec_0 tobj 2 1 0 tobj 2 0 tobj
+C tobj 1 tobj 2
+A List.nil 0 0 0 0
+V 3 tobj fap List.reverse._redArg 1 2
+R 3
+A List.cons 1 2 0 0
+V 4 tobj proj 0 1
+V 5 tobj proj 1 1
+J 6 2 7 0 tobj 8 0 u8
+V 9 obj fap List.mapTR.loop._at_.names.spec_0._closed_0 0
+V 10 obj fap String.append 2 4 9
+J 11 1 12 0 obj
+V 13 tobj fap List.mapTR.loop._at_.names.spec_0 2 5 12
+R 13
+C UInt8 8 u8 2
+A Bool.false 0 0 0 0
+S 7 1 2
+S 7 0 10
+G 11 1 7
+A Bool.true 1 0 0 0
+V 14 obj ctor List.cons 1 2 0 0 2 10 2
+G 11 1 14
+V 15 u8 isShared 1
+C UInt8 15 u8 2
+A Bool.false 0 0 0 0
+G 6 2 1 15
+A Bool.true 1 0 0 0
+I 5 1 1 0
+I 4 1 1 0
+D 1 1 1 0
+G 6 2 _ 15
+F names tobj 1 1 0 tobj
+V 2 tagged ctor List.nil 0 0 0 0 0
+V 3 tobj fap List.mapTR.loop._at_.names.spec_0 2 1 2
+R 3
+Y names 1 List String List String
+end 8 84 20

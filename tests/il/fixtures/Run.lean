@@ -1,0 +1,87 @@
+/-
+The functions of tests/il/run-fixtures.sh: each `-- run: NAME ARG...` line is a run of
+`bin/leanforth run --seed tests/il/fixtures/run.seed NAME ARG...`, whose output must be what
+pinned Lean's `#eval NAME ARG...` prints (scripts/il_fixtures.py records it in run.expected and
+dumps this file's seed). A String argument at the top is written unquoted, as run takes it.
+-/
+
+-- Nat arithmetic, a self tail call (a loop), mutual recursion through a forward word.
+def double (n : Nat) : Nat := n + n
+def sumTo (n : Nat) : Nat := (List.range (n+1)).foldl (· + ·) 0
+def collatzSteps (n : Nat) (fuel : Nat) : Nat :=
+  match fuel with
+  | 0 => 0
+  | f+1 => if n ≤ 1 then 0 else 1 + collatzSteps (if n % 2 == 0 then n / 2 else 3 * n + 1) f
+def countdown (n acc : Nat) : Nat := if n = 0 then acc else countdown (n - 1) (acc + n)
+mutual
+def isEven : Nat → Bool | 0 => true | n+1 => isOdd n
+def isOdd : Nat → Bool | 0 => false | n+1 => isEven n
+end
+-- run: double 21
+-- run: sumTo 10
+-- run: collatzSteps 27 1000
+-- run: countdown 100000 0
+-- run: isEven 7
+-- run: isOdd 7
+
+-- Constructors, cases, reset and reuse: a binary search tree.
+inductive Tree where
+  | leaf
+  | node (l : Tree) (k : Nat) (r : Tree)
+def Tree.insert : Tree → Nat → Tree
+  | .leaf, k => .node .leaf k .leaf
+  | .node l x r, k => if k < x then .node (l.insert k) x r else if x < k then .node l x (r.insert k) else .node l x r
+def Tree.toList : Tree → List Nat
+  | .leaf => []
+  | .node l k r => l.toList ++ [k] ++ r.toList
+def Tree.depth : Tree → Nat
+  | .leaf => 0
+  | .node l _ r => 1 + max l.depth r.depth
+def treeSort (xs : List Nat) : List Nat := (xs.foldl Tree.insert .leaf).toList
+def treeDepth (xs : List Nat) : Nat := (xs.foldl Tree.insert .leaf).depth
+def buildTree (n : Nat) : Nat := ((List.range n).foldl (fun t i => t.insert ((i * 7919) % n)) Tree.leaf).depth
+-- run: treeSort [5, 3, 8, 1, 4, 7, 9, 2, 6]
+-- run: treeDepth [5, 3, 8, 1, 4, 7, 9, 2, 6]
+-- run: buildTree 1000
+
+-- Closures: partial application, apply, higher-order functions.
+def addAll (k : Nat) (xs : List Nat) : List Nat := xs.map (· + k)
+def compose (xs : List Nat) : List Nat := xs.map ((· * 2) ∘ (· + 1))
+def evens (xs : List Nat) : List Nat := xs.filter (· % 2 == 0)
+def total (xs : List Nat) : Nat := xs.foldr (· + ·) 0
+def twice (f : Nat → Nat) (x : Nat) : Nat := f (f x)
+def useTwice (n : Nat) : Nat := twice (twice (· + 3)) n
+-- run: addAll 10 [1, 2, 3]
+-- run: compose [0, 1, 2]
+-- run: evens [1, 2, 3, 4, 5, 6]
+-- run: total [10, 20, 30]
+-- run: useTwice 1
+
+-- Option, Prod, Bool, Char, UInt64, Unit.
+def firstBig (xs : List Nat) : Option Nat := xs.find? (· > 10)
+def splitSum (p : Nat × Nat) : Nat × Bool := (p.1 + p.2, p.1 < p.2)
+def triple (n : Nat) : Nat × Nat × Nat := (n, n + 1, n + 2)
+def nested (n : Nat) : Option (Option Nat) := if n = 0 then none else some (if n = 1 then none else some n)
+def pairs (xs : List Nat) : List (Nat × Bool) := xs.map fun x => (x, x % 2 == 0)
+def nextChar (c : Char) : Char := Char.ofNat (c.toNat + 1)
+def mix (a b : UInt64) : UInt64 := a * 31 + b
+def unit (n : Nat) : Unit := ()
+-- run: firstBig [1, 5, 12, 30]
+-- run: firstBig [1, 2]
+-- run: splitSum (3, 4)
+-- run: triple 5
+-- run: nested 0
+-- run: nested 1
+-- run: nested 2
+-- run: pairs [1, 2, 3]
+-- run: nextChar 'a'
+-- run: mix 7 9
+-- run: unit 3
+
+-- Strings.
+def greet (s : String) : String := "hello " ++ s
+def shout (s : String) : String := s ++ "!"
+def names (xs : List String) : List String := xs.map (· ++ "?")
+-- run: greet world
+-- run: shout hi
+-- run: names ["a", "b"]

@@ -1,0 +1,56 @@
+case double	21
+want 42
+case sumTo	10
+want 55
+case collatzSteps	27	1000
+want 111
+case countdown	100000	0
+want 5000050000
+case isEven	7
+want false
+case isOdd	7
+want true
+case treeSort	[5, 3, 8, 1, 4, 7, 9, 2, 6]
+want [1, 2, 3, 4, 5, 6, 7, 8, 9]
+case treeDepth	[5, 3, 8, 1, 4, 7, 9, 2, 6]
+want 4
+case buildTree	1000
+want 26
+case addAll	10	[1, 2, 3]
+want [11, 12, 13]
+case compose	[0, 1, 2]
+want [2, 4, 6]
+case evens	[1, 2, 3, 4, 5, 6]
+want [2, 4, 6]
+case total	[10, 20, 30]
+want 60
+case useTwice	1
+want 13
+case firstBig	[1, 5, 12, 30]
+want some 12
+case firstBig	[1, 2]
+want none
+case splitSum	(3, 4)
+want (7, true)
+case triple	5
+want (5, 6, 7)
+case nested	0
+want none
+case nested	1
+want some none
+case nested	2
+want some (some 2)
+case pairs	[1, 2, 3]
+want [(1, false), (2, true), (3, false)]
+case nextChar	'a'
+want 'b'
+case mix	7	9
+want 226
+case unit	3
+want ()
+case greet	world
+want "hello world"
+case shout	hi
+want "hi!"
+case names	["a", "b"]
+want ["a?", "b?"]
