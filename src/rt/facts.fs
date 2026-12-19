@@ -8,7 +8,7 @@
 \ Every word takes Lean's Unit argument (box 0, dropped) and answers:
 \ - a Nat (a box): closure-max-args 16 (lean.h LEAN_CLOSURE_MAX_ARGS), max-small-nat
 \   2^63-1 (LEAN_MAX_SMALL_NAT), libuv-version and openssl-version (the numbers of the
-\   libraries pinned Lean is linked with, 1.48.0 and 3.5.0; LeanForth links neither, the
+\   libraries pinned Lean is linked with, 1.48.0 and 3.6.0; LeanForth links neither, the
 \   values say which build the seeds come from), internal-get-default-max-heartbeat and
 \   internal-get-default-max-memory 0 (the build sets no default);
 \ - a UInt32 or a Bool (a raw value): internal-get-hardware-concurrency (the machine's
