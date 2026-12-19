@@ -121,3 +121,12 @@ new = ''': looks-restart ( -- ) task-runs @ looked-runs ! ;'''
 test = "$GFORTH tests/rt/tasks.fs"
 reason = "P3c review M1: the looks are counted from the first ever, not from the last task run, so a look steps too soon"
 quick = true
+
+[[fault]]
+id = "p3c-trace-store-always"
+file = "src/il/run.fs"
+old = ''': store-first ( -- ) stored-backtrace $@len 0= if gforth-store-backtrace execute then ;'''
+new = ''': store-first ( -- ) gforth-store-backtrace execute ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/run-cli.fs"
+reason = "P3c review L4: --trace-stop keeps the last THROW's backtrace, so a stop inside a task shows only the frames above the rethrow of its run"
+quick = true
