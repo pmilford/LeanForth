@@ -130,3 +130,12 @@ new = ''': store-first ( -- ) gforth-store-backtrace execute ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/run-cli.fs"
 reason = "P3c review L4: --trace-stop keeps the last THROW's backtrace, so a stop inside a task shows only the frames above the rethrow of its run"
 quick = true
+
+[[fault]]
+id = "p3c-task-tid-is-main"
+file = "src/rt/io.fs"
+old = ''': io-get-tid ( -- u64 ) process-id current-task @ if 1+ then ;'''
+new = ''': io-get-tid ( -- u64 ) process-id ;'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "P3c review L1: IO.getTID in a task equals main's, where Lean's pool worker is another thread"
+quick = true
