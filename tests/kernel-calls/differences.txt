@@ -1,0 +1,18 @@
+# Known differences of LeanForth from pinned Lean on tests/kernel-calls/KernelCalls.lean
+# (scripts/kernel_calls.py): CASE<TAB>LeanForth's line after "CASE: "<TAB>why.
+bad-value-type	refused other: declaration type mismatch in declaration 'W4'	Lean's exception carries terms LeanForth's kernel does not give back (the inferred type, the term): an `other` with Lean's heading and the declaration's name (Q4)
+bad-proof-of-other	refused other: declaration type mismatch in declaration 'W5'	Lean's exception carries terms LeanForth's kernel does not give back (the inferred type, the term): an `other` with Lean's heading and the declaration's name (Q4)
+bad-function-expected	refused other: function expected in declaration 'W14'	Lean's exception carries terms LeanForth's kernel does not give back (the inferred type, the term): an `other` with Lean's heading and the declaration's name (Q4)
+bad-app-type	refused other: application type mismatch in declaration 'W15'	Lean's exception carries terms LeanForth's kernel does not give back (the inferred type, the term): an `other` with Lean's heading and the declaration's name (Q4)
+bad-type-expected	refused other: type expected in declaration 'W16'	Lean's exception carries terms LeanForth's kernel does not give back (the inferred type, the term): an `other` with Lean's heading and the declaration's name (Q4)
+bad-domain-type	refused other: type expected in declaration 'W17'	Lean's exception carries terms LeanForth's kernel does not give back (the inferred type, the term): an `other` with Lean's heading and the declaration's name (Q4)
+bad-body-type	refused other: type expected in declaration 'W18'	Lean's exception carries terms LeanForth's kernel does not give back (the inferred type, the term): an `other` with Lean's heading and the declaration's name (Q4)
+bad-let-value	refused other: declaration type mismatch in declaration 'W19'	Lean's exception carries terms LeanForth's kernel does not give back (the inferred type, the term): an `other` with Lean's heading and the declaration's name (Q4)
+bad-opaque-value	refused other: declaration type mismatch in declaration 'W35'	Lean's exception carries terms LeanForth's kernel does not give back (the inferred type, the term): an `other` with Lean's heading and the declaration's name (Q4)
+bad-def-type	refused other: function expected in declaration 'W30'	Lean's exception carries terms LeanForth's kernel does not give back (the inferred type, the term): an `other` with Lean's heading and the declaration's name (Q4)
+unsupported-unsafe-axiom	refused other: LeanForth: unsafe declarations are not supported yet: 'U1'	accepted by Lean: unsafe and partial declarations are not supported by LeanForth's kernel yet (Q2)
+unsupported-unsafe-def	refused other: LeanForth: unsafe declarations are not supported yet: 'U2'	accepted by Lean: unsafe and partial declarations are not supported by LeanForth's kernel yet (Q2)
+unsupported-partial-def	refused other: LeanForth: partial declarations are not supported yet: 'U3'	accepted by Lean: unsafe and partial declarations are not supported by LeanForth's kernel yet (Q2)
+unsupported-unsafe-opaque	refused other: LeanForth: unsafe declarations are not supported yet: 'U4'	accepted by Lean: unsafe and partial declarations are not supported by LeanForth's kernel yet (Q2)
+unsupported-mutual-unsafe	refused other: LeanForth: unsafe and partial mutual definitions are not supported yet	accepted by Lean: unsafe and partial declarations are not supported by LeanForth's kernel yet (Q2)
+unsupported-quot	refused other: LeanForth: quotient and inductive declarations are not supported yet	refused by both: Lean for want of Eq (unknownConstant), LeanForth because quotients are not supported by the add path yet

@@ -88,8 +88,92 @@ pins these stacks: `BridgeTest.deepCheck 1000000` runs a term a million levels d
 (`tests/bridge/fixtures/bridge-deep.expected`). With `-r 16M` it stops with THROW -5, with
 `-d 16M` with THROW -3 (fault `bridge-run-stacks-small`).
 
+## Adding declarations
+
+Slice 4a of the translation route. Lean's elaborator hands each `axiom`, `def`, `theorem`,
+`opaque` and `example` to the kernel through `lean_elab_add_decl` (`Lean.Environment.addDeclCore`)
+or `lean_add_decl` (`Lean.Kernel.Environment.addDeclCore`). Both are `lf-rt` words of
+`add-decl.fs`, `elab-add-decl` and `add-decl`; LeanForth's kernel (`src/kernel`, unchanged)
+decides, and the word gives back Lean's `Except Kernel.Exception Environment`.
+
+The add path, for a declaration `d` on the environment `env`:
+
+1. **Lean's audits, in the C++ order** (`environment.cpp` `add`, `check_name`,
+   `check_duplicated_univ_params`, `check_no_metavar_no_fvar`, `type_checker::check` of
+   the constants and levels): `d`'s names not declared yet (`alreadyDeclared`), no repeated
+   universe parameter, no metavariable (`declHasMVars`) and no free variable (`declHasFVars`)
+   in the type, then in the value, each constant known (`unknownConstant`) with the number
+   of universe levels it declares, each universe parameter declared.
+2. **The visible set** (`session.fs`): the constants of `env` that LeanForth's kernel has
+   checked in this context. A constant is visible when `env`'s kernel map finds the very
+   ConstantInfo object the session inserted (`Lean.Kernel.Environment.find?` gives that
+   pointer). A constant `d` names that is in `env` but was not inserted by the session (one
+   imported from an `.olean` file, or added without a check) refuses `d` with
+   `other "LeanForth: the constant 'c' was not checked by LeanForth's kernel"`. A constant
+   the elaborator backtracked away is not in `env` and so not visible; one replaced under
+   the same name is found as a different object and so is not visible either.
+3. **The records** (`export.fs`): the visible ConstantInfos and `d` are written as lean4export
+   3.1.0 lines (`src/import/lean-records.fs`, the layer `src/author/export.fs` shares) into
+   the importer, which checks them with the command line's own run (`src/cli/check-run.fs`,
+   `ck-produce`). Only the checked declarations' own verdicts count: every visible constant
+   must be accepted again, and `d` must be accepted.
+4. **The insert:** on acceptance the very objects written are inserted
+   (`Lean.Kernel.Environment.add` of the ConstantInfo made from `d`'s Val), and the session
+   remembers each pointer. `elab-add-decl` then calls `updateBaseAfterKernelAdd`, as
+   `addDeclCore` does.
+
+Each add re-checks its visible set (Q1, measured on 2026-12-19 with gforth-fast on this
+machine: about 0.3-2.6 ms per add with 1 visible declaration, 0.8-1.5 ms with 10, 5-8 ms
+with 100, 69-75 ms with 1000; the kernel, importer and runtime take about 26 MiB, with the
+seeds of Init, Std and Lean about 2 GiB).
+
+**Refused, not supported yet**, with `other`: unsafe and partial declarations
+(`"LeanForth: unsafe declarations are not supported yet: 'n'"`, partial likewise; Init.Prelude
+has 15 `unsafe` and 3 `partial` declarations, Init 61 and 48, by a grep of the sources);
+unsafe and partial mutual blocks; quotient and inductive declarations. A mutual block of safe
+definitions, an empty one and a mixed one get Lean's own messages. Every limit of LeanForth's
+kernel is an exception, never an acceptance: fuel run out (from `maxHeartbeats`, 0 meaning
+100000000) gives `deterministicTimeout`, a full store `excessiveMemory`, a stack overflow
+(THROW -3 or -5) `deepRecursion`, a set cancel token `interrupted`.
+
+`add-decl-without-checking` and `elab-add-decl-without-checking` (`debug.skipKernelTC`, Q5)
+refuse with `other "LeanForth: declarations are not added without LeanForth's kernel check"`.
+`kernel-whnf`, `kernel-is-def-eq` and `kernel-check` (`kernel-debug.fs`) give
+`other "LeanForth: Lean.Kernel.X is not available: LeanForth's kernel checks declarations,
+it gives no terms"`, never a term or a yes.
+
+**Differences from Lean** (each pinned by `tests/kernel-calls/differences.txt` or a unit test):
+
+- Lean's exceptions that carry terms (`declTypeMismatch`, `funExpected`, `typeExpected`,
+  `letTypeMismatch`, `exprTypeMismatch`, `appTypeMismatch`, `invalidProj`) are `other` with
+  Lean's heading and the declaration's name, such as `"declaration type mismatch in
+  declaration 'W4'"`: LeanForth's kernel gives a diagnostic code, not the terms (Q4). The
+  front end prints Lean's own error for the same input where the elaborator finds it first;
+  a kernel-only refusal prints this text instead of Lean's.
+- `thmTypeIsNotProp` is given with Lean's constructor; the loose bound variable refusal with
+  Lean's exact text.
+- Where the type has a kernel error and the value an audit error (or a type error comes
+  before an unknown constant in the same term), Lean may report the other one first.
+- Names are printed without Lean's `«»` escaping.
+- A name part or a number too large for a cell ends the run without a verdict
+  (`other "LeanForth: the kernel's run of 'n' ended without a verdict: unsupported"`).
+- Unsafe, partial and quotient declarations are refused (above), where Lean accepts them.
+
 ## Tests
 
+- **Kernel calls:** `make test-kernel-calls SEED=DIR` runs 81 hand-built declarations
+  (`tests/kernel-calls/KernelCalls.lean`: 45 accepted, 30 wrong, 6 not supported) through
+  `addDeclCore` in pinned Lean and in `bin/leanforth run`; `scripts/kernel_calls.py` compares
+  each verdict and exception constructor. On 2026-12-19: 65 equal, 16 known differences
+  (`differences.txt`, the list above), 0 failing. `python3 scripts/kernel_calls.py --make
+  [LEAN]` remakes the seed and `lean.expected`.
+- **Front end:** `make test-il-frontend SEED=DIR` runs `Lean.Elab.runFrontend` on the 28
+  inputs of `tests/il/fixtures/Frontend.lean`, 24 of them `prelude` inputs of axioms,
+  definitions, theorems, opaque constants and examples (several in one input, 10 with errors:
+  type mismatches, a redeclaration, too many universe levels, the code generator's), and
+  compares the messages and results with pinned Lean's. On 2026-12-19: 28 of 28 agree, in
+  6 min 13 s at `--jobs 2`. Every accepted declaration went through LeanForth's kernel; none
+  of these inputs is refused by the kernel alone (the elaborator finds each error first).
 - **Differential test:** `make test-bridge-e2e`, or by hand
   `GFORTH=... python3 tests/bridge/run-bridge.py`. `bin/leanforth run` of
   `BridgeTest.report` on `tests/bridge/fixtures/bridge.seed` must print pinned Lean's lines,
@@ -124,15 +208,30 @@ pins these stacks: `BridgeTest.deepCheck 1000000` runs a term a million levels d
     three word lists, the sealed state (no import bound or made);
   - `inner.fs`: the branches the externs cannot reach, called directly (level flags, the
     hash order of levels, kinds with no node, lifts, origins and redirects, pass 2's words);
-  - `deep.fs`: the stack overflow THROW of each walk, its records freed.
+  - `deep.fs`: the stack overflow THROW of each walk, its records freed;
+  - `add-decl.fs`: the add path on an environment double (`find?`, `add`, `toKernelEnv`,
+    `updateBaseAfterKernelAdd` and `IO.CancelToken.isSet` as Lean code): each record line the
+    writer gives, each refusal and its exception, the visible set (backtracking, a replaced
+    name, a second context), every verdict code's heading, fuel, cancel and stack limits, and
+    every allocation refused in turn in the add, the refusal and the writer.
 - **Planted faults:** `tests/mutants/faults.d/bridge.toml` plants 61 faults, one or more in
   each function (56 in the bridge, 4 in `lib/memo.fs`'s `memo-each` and `lib/bounds.fs`'s
   `finally`, 1 in `run`'s stack sizes), and `il.toml` two in `src/il`'s `il-find`, which binds
-  the imports. All were caught on 2026-12-19.
+  the imports. All were caught on 2026-12-19. `tr-4a.toml` plants 34 in the add path's
+  trust boundary (the object writer, the verdict reading, the visible-set rule, the insert
+  of the very objects written, the audits and the record layer), all caught on 2026-12-19.
 
 ## Limits and not yet
 
-- `kernel-whnf`, `kernel-is-def-eq`, `kernel-check`, `add-decl`, `eval-const`, `mk-cases-on`,
-  compacted regions and the LLVM bindings are outside P4a. They stay counted as missing
-  runtime words (`bin/leanforth run --missing`).
+- `eval-const`, `mk-cases-on`, compacted regions and the LLVM bindings are outside P4a and
+  slice 4a. They stay counted as missing runtime words (`bin/leanforth run --missing`).
+  `add-decl`, `elab-add-decl`, their without-checking twins and the three kernel-debug words
+  are written (slice 4a, above).
+- Inductive types, structures and `import Init` do not reach the kernel yet (2026-12-19,
+  `bin/leanforth run --seed ... --seed tests/il/fixtures/frontend.seed --trace-stop` with
+  `frontend 29`, `frontend 30` and `frontendImports 2`, about 24 s each): the inductive type and
+  the structure are refused, failing closed, with `(kernel) LeanForth: quotient and inductive
+  declarations are not supported yet`, and the later `#check` finds no constant; `import Init`
+  (with `LEAN_PATH` on the toolchain's `lib/lean`) stops with THROW -4410 at
+  `compacted-region-read`, in `readModuleDataPartsOfMod` of `importModulesCore`.
 - `expr-dbg-to-string` is not ported. Init, Std and Lean use it once.

@@ -804,6 +804,20 @@ test-il-frontend:
 test: test-il test-il-run-e2e
 test-differential: test-il-init test-il-lean test-il-frontend test-il-seed-fresh
 
+# Translation route slice 4a (docs/development/BRIDGE.md, "Adding declarations"): 81
+# hand-built declarations through lean_elab_add_decl, pinned Lean's verdicts and exceptions
+# (tests/kernel-calls/lean.expected, made by scripts/kernel_calls.py --make) against bin/leanforth
+# run on the seeds of Init, Std and Lean (SEED=DIR), the known differences listed with their
+# reasons (tests/kernel-calls/differences.txt); and the comparison's own unit tests.
+test-kernel-calls:
+	@if [ -z "$(SEED)" ]; then echo "test-kernel-calls: skipped: no SEED=DIR, the folder of init.seed, std.seed and lean.seed (docs/development/SEED.md)"; \
+	else GFORTH=$(GFORTH) $(RUN) python3 scripts/kernel_calls.py --seed-dir $(SEED); fi
+test-kernel-calls-unit:
+	$(RUN) python3 tests/scripts/test_kernel_calls.py
+.PHONY: test-kernel-calls test-kernel-calls-unit
+test: test-kernel-calls-unit
+test-differential: test-kernel-calls
+
 # Program track, phase 2 (docs/programming/PROGRAM_IR.md and PROGRAM_RECEIPTS.md):
 # the receipt schema and its examples, the IR reader, and the copies of the
 # reference models in the IR's Lean model. Gforth and Python 3 only.
