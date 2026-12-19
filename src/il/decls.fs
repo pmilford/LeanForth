@@ -33,7 +33,8 @@
 \ rt-bind ( xt c-addr u -- flag ) makes a Lean function exported under a C
 \ name (the seed's X record) the runtime word of that name when lf-rt lacks
 \ it (true): its not-yet word runs xt from then on and no longer counts as
-\ missing; false, nothing done, when lf-rt has the word.
+\ missing; false, nothing done, when lf-rt has the word or the program is
+\ sealed.
 \ rt-missing ( -- names uses ) the count of distinct missing words and of
 \ compiled uses of them; rt-missing-each ( xt -- ) runs xt ( uses c-addr u
 \ -- ) on each. lean-code-seal ( -- ) seals the compiled program
@@ -46,7 +47,8 @@
 \
 \ State: the word lists and their records (a not-yet word counts its own
 \ uses), which grow as declarations are compiled; one task loads at a time,
-\ before the seal, and nothing is written after it.
+\ before the seal, and nothing is written after it: emit.fs's emit-decl and
+\ emit-forward, load.fs's load-seed and load-init and rt-bind refuse then.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/module.fs
@@ -165,8 +167,9 @@ lf-il set-current
 \ A Lean function's xt as the runtime word of a C name it is exported under
 \ ([export], the seed's X record): its not-yet word, made when no body has
 \ named it yet, runs xt from now on; true. lf-rt's own word, when it has one,
-\ stays: false.
+\ stays: false; a sealed program binds nothing: false.
 : rt-bind ( xt c-addr u -- flag )
+  lean-code-sealed? if 2drop drop false exit then
   2dup lf-rt search-wordlist if drop 2drop drop false exit then
   2dup rt-need lf-rt-missing search-wordlist drop >body cell+ ! true ;
 \ The missing runtime words: how many, and their compiled uses; each one.

@@ -1,0 +1,6 @@
+case useK	5
+want "47"
+status 5
+case useKn	5
+want "1180591620717411303429"
+status 5

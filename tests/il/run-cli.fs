@@ -64,6 +64,17 @@ s" il-run2.seed" scratch-file 2constant cli-seed2
 s" M Cli.B 0" l+ s" F Cli.two tobj 0" l+
 s" V 1 tobj num 2" l+ s" R 1" l+ s" end 1 1 0" l+ cli-seed2 written
 T{ line{ s" --seed" arg+ cli-seed2 arg+ }line -> 0 }T
+\ A UInt64 constant whose initialiser THROWs (it calls a runtime word not written
+\ yet): the run stops with status 5 before NAME, as Lean's main does, never a
+\ result made from the constant's empty cell with status 0 (review tr-s1 H1);
+\ --verbose names it.
+s" il-run4.seed" scratch-file 2constant cli-seed4
+0 s# ! s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+
+s" M Cli.D 0" l+ s" F Cli.k u64 0" l+ s" V 1 u64 fap Cli.gone 0" l+ s" R 1" l+
+s" Y Cli.useK 1 Nat UInt64" l+ s" F Cli.useK u64 1 1 1 tobj" l+
+s" V 2 u64 fap Cli.k 0" l+ s" R 2" l+ s" end 1 2 0" l+ cli-seed4 written
+T{ line{ s" --verbose" arg+ s" --seed" arg+ cli-seed4 arg+ s" Cli.useK" arg+ s" 5" arg+ }line
+   -> 5 }T
 
 
 \ ---- every fixture case: NAME and its arguments, separated by tabs; but

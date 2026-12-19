@@ -63,12 +63,18 @@ bin/leanforth run [--seed FILE]... [--no-init] [--stats] [--missing] [--verbose]
 Exit status: 0 the result printed (or, with no NAME, the seeds loaded), 2 a type or value
 run cannot read or print, 3 a resource limit, 4 a malformed command line, seed or
 argument, or a NAME without a signature, 5 the run stopped (a runtime word not written
-yet, a panic, a fault).
+yet, a panic, a fault) or an initialiser failed. As Lean's `main` stops before any user
+code when a module's initialiser fails, `run` stops before NAME (and with no NAME, after
+loading) when a constant's or an `initialize` declaration's initialisation failed,
+printing the first one's name (`--verbose` lists each); a constant that failed holds no
+value, so nothing may read it.
 
 ## Checked against pinned Lean
 
 - `tests/il/run-fixtures.py` runs the 45 cases of `tests/il/fixtures/Run.lean` and
-  compares each output with pinned Lean's `#eval` (part of `make test`).
+  compares each output with pinned Lean's `#eval` (part of `make test`), and the 2 of
+  `InitFail.lean`, constants whose initialisers call `dbgSleep`, which the runtime lacks:
+  each must stop with status 5 and print no value.
 - `make test-il-init SEED=DIR` runs 458 calls of 257 functions of Init and Std (the
   functions whose arguments and result `run` can read and print, one or two calls each,
   picked by `scripts/il_init_cases.py`), each on DIR's `init.seed` (and `std.seed`),
@@ -89,7 +95,9 @@ locals stack). Measured 2026-12-19 (gforth-fast, the seeds of slice S1, with `--
 | Init | 0.73 s | 115 MiB | 37,742 | 20,069 | 0 |
 | Init, Std and Lean | 15.0 s | 2.05 GiB | 381,548 | 170,542 | 2,975 |
 
-Of the Lean seed's failed initialisers, 2,283 stop at a runtime word not written yet
+Init and Std together: 35,509 initialised, 0 failed. Because the Lean seed's
+initialisers do not all succeed yet, a run on it stops with status 5 before NAME. Of
+them, 2,283 stop at a runtime word not written yet
 (2,214 at `expr-mk-data` and 47 at `level-mk-data`, the kernel's C++ functions that part
 P4 translates), 358 return an IO error and 334 fault (mostly reading what an earlier
 failed initialiser left unset).

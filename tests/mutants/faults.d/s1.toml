@@ -162,3 +162,43 @@ old = '''  sarray-span rot sarray-span compare 0= 1 and ;'''
 new = '''  sarray-span nip rot sarray-span nip = 1 and ;'''
 test = "$GFORTH tests/rt/externs.fs"
 reason = "S1: ByteArray.beq compares the bytes, not only the sizes"
+
+[[fault]]
+id = "s1-init-failure-ignored"
+file = "src/il/run.fs"
+old = ''': init-check ( rn -- ) rn-ld @ load-failed ?dup if init-stop then ;'''
+new = ''': init-check ( rn -- ) rn-ld @ load-failed drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/run-cli.fs"
+reason = "S1 review H1: a failed initialiser stops the run before NAME (status 5), as Lean's main does, never a value read from the empty cell"
+
+[[fault]]
+id = "s1-first-failed-overwritten"
+file = "src/il/load.fs"
+old = ''': first-failed ( ld info -- ld ) over ld-first-failed dup @ if 2drop else ! then ;'''
+new = ''': first-failed ( ld info -- ld ) over ld-first-failed ! ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "S1 review H1: the first failed initialisation is the one run names"
+
+[[fault]]
+id = "s1-load-sealed-accepted"
+file = "src/il/load.fs"
+old = '''  lean-code-sealed? if 2drop 2drop outcome-invalid exit then'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "S1 review M1: a seed of export records alone is refused once the program is sealed"
+
+[[fault]]
+id = "s1-bind-sealed-accepted"
+file = "src/il/decls.fs"
+old = '''  lean-code-sealed? if 2drop drop false exit then'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "S1 review M1: rt-bind writes nothing into a sealed program"
+
+[[fault]]
+id = "s1-init-sealed-accepted"
+file = "src/il/load.fs"
+old = '''  lean-code-sealed? if drop outcome-invalid exit then dup inits ld-pending slab-clear outcome-ok ;'''
+new = '''  dup inits ld-pending slab-clear outcome-ok ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "S1 review M1: load-init runs no initialiser in a sealed program"

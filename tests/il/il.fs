@@ -281,6 +281,8 @@ T{ whys -> 4 2 9 }T
 T{ s" Unit.badJmp" info-find info-kind @ s" Unit.papFull" info-find info-kind @
    -> info-failed info-failed }T
 T{ ld load-emitter why-room emit-count ld load-inits -> 1 9 2 }T
+\ The first failed initialisation is kept for run's stop (review tr-s1 H1).
+T{ ld load-failed info-name@ s" Unit.bad" compare -> 0 }T
 T{ 1 box lean' Unit.callsForward caught1 -> decl-failed-throw }T
 T{ s" Unit.callsNothing" info-find info-kind @ -> info-failed }T
 T{ 1 box lean' Unit.callsFailed caught1 -> decl-failed-throw }T
@@ -461,5 +463,13 @@ T{ 0 sweep-load 40 sweep-load -> outcome-full outcome-ok }T   \ past the last al
 T{ lean-code-sealed? lean-code-seal lean-code-sealed? -> false true }T
 T{ new-seed true ld2 load-seed q-seed true ld2 load-seed -> outcome-invalid outcome-invalid }T
 T{ s" Sealed.f" info-find s" Sealed.q" info-find -> 0 0 }T
+\ The whole seal (review tr-s1 M1): a seed of export records alone, an
+\ initialisation and a binding are refused too; nothing is made.
+: x-seed ( -- c-addr u ) seed{ s" M Sealed.C 0" l+
+  s" X Unit.add3 lean_il_test_sealed" l+ s" end 1 0 0" l+ }seed ;
+T{ x-seed true ld2 load-seed ld2 load-init ld2 load-bound ld2 load-failed
+   -> outcome-invalid outcome-invalid 0 0 }T
+T{ ' noop s" il-test-sealed" rt-bind s" il-test-sealed" lf-rt-missing search-wordlist
+   -> false 0 }T
 ld2 load-free
 bye
