@@ -377,6 +377,21 @@ def ctxP : MetavarContext := Id.run do
   -- one value lifted twice by one amount (a cache hit), and by two amounts
   m := delay m "dH" ["x"] "pH"
   m := setE m "pH" (lam1 "w" (ap (cn "P") [fv "x", fv "x", lam1 "t" (fv "x")]))
+  -- pending values with a let, an mdata and a projection (lifted, resolvable or not)
+  let kvm := KVMap.empty.insert `k (.ofNat 1)
+  m := delay m "dM" ["x"] "pM"
+  m := setE m "pM" (lam1 "w" (.letE `l (ap (cn "G") [fv "x"]) (ap (mv "dB") [ap (cn "F") [fv "x", .bvar 0]])
+    (.mdata kvm (.proj `P 0 (ap (mv "dB") [fv "x"]))) false))
+  m := delay m "dM2" ["x"] "pM2"
+  m := setE m "pM2" (lam1 "w" (.letE `l (cn "T") (mv "free") (fv "x") false))
+  m := delay m "dM3" ["x"] "pM3"
+  m := setE m "pM3" (lam1 "w" (.mdata kvm (ap (cn "F") [fv "x", mv "free"])))
+  m := delay m "dM4" ["x"] "pM4"
+  m := setE m "pM4" (lam1 "w" (.proj `P 0 (ap (mv "free") [fv "x"])))
+  m := delay m "dM5" ["x"] "pM5"
+  m := setE m "pM5" (lam1 "w" (ap (mv "dB") [mv "free"]))
+  m := delay m "dM6" ["x"] "pM6"
+  m := setE m "pM6" (lam1 "w" (ap (fv "x") [lam1 "t" (ap (cn "F") [fv "x", .bvar 0, ap (cn "G") [fv "x"]])]))
   -- levels for mk_max's and mk_imax's branches
   m := setL m "l5" (.max (.param `u) (.param `v))
   m := setL m "l6" .zero
@@ -387,7 +402,7 @@ def ctxP : MetavarContext := Id.run do
 
 def pnames : List String :=
   ["pA", "pB", "pC", "pD", "pE", "p0", "pd", "pX", "c1", "c2", "c3", "pL", "pN", "pY", "e1", "pF",
-   "pG", "pH"]
+   "pG", "pH", "pM", "pM2", "pM3", "pM4", "pM5", "pM6"]
 
 unsafe def wroteP (m0 m1 : MetavarContext) : String :=
   let es := pnames.filterMap fun s =>
@@ -421,6 +436,26 @@ def probeExprs (n : Nat) : List Expr :=
     lam1 "z" (let t := ap (mv "dA") [fz]; ap (cn "P") [t, t]),
     lam1 "z" (ap (mv "dF") [fz]), lam1 "z" (ap (mv "dH") [fz]),
     lam1 "z" (lam1 "z2" (ap (mv "dH") [ap (cn "F") [.bvar (n+1), z]])) ]
+
+/-- An argument with a metadata node, a projection and a let that have loose bound variables
+(lifted when substituted under a binder). -/
+def liftArg (n : Nat) : Expr :=
+  let z := Expr.bvar n
+  .mdata (KVMap.empty.insert `k (.ofNat 1))
+    (.proj `P 0 (.letE `l (cn "T") (ap (cn "F") [z]) (ap (cn "H") [.bvar 0, z]) false))
+
+def liftExprs (n : Nat) : List Expr :=
+  let z := Expr.bvar n
+  let a := liftArg n
+  [ lam1 "z" (ap (mv "dA") [a]), lam1 "z" (ap (mv "dM") [a]), lam1 "z" (ap (mv "dH") [a]),
+    lam1 "z" (lam1 "y" (ap (mv "dH") [ap (cn "F") [.bvar (n + 1), a]])),
+    lam1 "z" (ap (mv "dM") [cn "A"]), ap (mv "dM") [cn "A"], ap (mv "dM2") [cn "A"],
+    ap (mv "dM3") [cn "A"], ap (mv "dM4") [cn "A"], lam1 "z" (ap (mv "dM2") [z]),
+    lam1 "z" (ap (cn "F") [ap (mv "dA") [ap (cn "F") [z]], fv "free"]),
+    lam1 "z" (ap (cn "F") [ap (mv "dM") [a], ap (mv "dM") [a]]),
+    lam1 "z" (ap (mv "dF") [a]), lam1 "z" (ap (mv "dG") [a]), ap (mv "dM5") [cn "A"],
+    lam1 "z" (ap (mv "dM6") [lam1 "q" (ap (cn "F") [.bvar (n + 1), ap (cn "G") [.bvar (n + 1), .bvar 0]])]),
+    lam1 "z" (ap (mv "dM6") [lam1 "q" (ap (cn "F") [.bvar (n + 1), ap (cn "G") [.bvar (n + 1), .bvar 0]]), z]) ]
 
 def probeLevels : List Level :=
   let u : Level := .param `u
@@ -522,6 +557,10 @@ unsafe def probeLines (n : Nat) : Array String := Id.run do
   for e in probeExprs n, i in [0:100] do
     let (m', r) := instantiateExprMVarsImp m e
     out := out.push s!"pm {i} {sig r} {same r e} {shareSig r}"
+    out := out.push s!"pw {i} {wroteP m m'}"
+  for e in liftExprs n, i in [0:100] do
+    let (m', r) := instantiateExprMVarsImp m e
+    out := out.push s!"pq {i} {sig r} {same r e} {shareSig r}"
     out := out.push s!"pw {i} {wroteP m m'}"
   for l in probeLevels, i in [0:100] do
     let (m', r) := instantiateLevelMVarsImp m l
