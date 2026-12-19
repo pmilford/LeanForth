@@ -1,0 +1,278 @@
+\ Lean's objects (lean.h of Lean 4.35.0, lines 130-330 and 440-800; src/runtime/object.cpp
+\ 214-470 and 567-640): values, the header, allocation by size class with Lean's
+\ heartbeat, reference counts, freeing by a worklist, persistent objects. Group 1 of part
+\ P1 of docs/design/TRANSLATION_ROUTE.md; docs/development/RUNTIME.md describes the word
+\ set. Untrusted.
+\
+\ Values. A value is one cell: a boxed scalar n*2+1 (lean_box) or the address of an object
+\ (always cell aligned, so even). The runtime assumes 64-bit cells, as Lean's object
+\ layout and UInt64 do; it refuses to load on another host.
+\
+\ The header, one cell with lean.h's bits (lean_object, as a little-endian 64-bit word
+\ reads it): the count m_rc in bits 0-31, m_cs_sz 32-47, m_other 48-55, m_tag 56-63. A
+\ count above 0 is the number of owners; 0 marks a persistent object, never counted or
+\ freed (lean_is_persistent); the negative counts of objects shared between threads come
+\ with the job pool (part P6), and until then a count never reaches 2^31, so the sticky
+\ range of lean.h 455-510 is not needed. Tags as lean.h 101-113: constructors 0-243, then
+\ promise 244, closure 245, array 246, struct array 247, scalar array 248, string 249, mpz
+\ 250, thunk 251, task 252, ref 253, external 254, reserved 255. m_other is a
+\ constructor's count of object fields or a scalar array's element size; m_cs_sz the byte
+\ size of a small object, 0 for one made by alloc-object.
+\
+\ Allocation (lean.h 486-560, mimalloc.cpp 39-52, object.cpp 348-360). Small objects, up
+\ to 4,096 bytes, come from a free list per size class of 8 bytes, refilled from 64 KiB
+\ pages carved from 4 MiB chunks of ALLOCATE; a page's first cell holds its slot size, so
+\ a freed object's size is found from its address, as mimalloc finds it, and the header's
+\ low 48 bits are free to link the worklist. Larger objects (arrays, strings) come from
+\ ALLOCATE. Lean's heartbeat (maxHeartbeats) counts one per small-object allocation
+\ (lean_alloc_small_object: constructors, thunks, refs, tasks, big numbers), none for
+\ alloc-object (closures, arrays, strings), as Lean counts.
+\
+\ Counts (lean.h 720-790, object.cpp 334-470): inc and dec, with Lean's fast paths; a
+\ count reaching 0 frees the object and, through a worklist linked in the headers, every
+\ child that reaches 0 with it, never by recursion (lean_del_core). is-exclusive is
+\ lean_is_exclusive; is-shared is IR's isShared, its negation (0 or 1, as IR's u8).
+\ mark-persistent sets the count 0 on everything an object reaches (lean_mark_persistent),
+\ on a slab stack.
+\
+\ The checking variant (src/rt/words.fs): every counted word first checks that the object
+\ is live, its tag not 255 and its count below 2^31 (rt-dead-object, rt-bad-count); a
+\ freed object is poisoned (every byte $FF, so tag 255) and never reused.
+\
+\ State: the size classes' free lists and bump pointers, the chunk being carved, the
+\ heartbeat count and the persistent marker's stack; one set, single-threaded, until part
+\ P6 gives each task its own. Requires words.fs, slab.fs and outcome.fs. Example: a
+\ constructor of two fields, one of them shared, freed through the worklist.
+\   0 1 3 cells alloc-small constant inner   7 box inner 1 cells + !
+\   1 2 4 cells alloc-small constant outer
+\   inner outer 1 cells + !  inner outer 2 cells + !
+\   inner inc  outer rc@ . inner rc@ .  outer dec  heartbeats@ .   \ prints: 1 2 2
+
+base @ decimal
+require ./words.fs
+require ../lib/slab.fs
+require ../lib/outcome.fs
+
+1 cells 8 <> [if] .( src/rt needs 64-bit cells) cr abort [then]
+
+lf-rt-private module-open
+
+lf-rt set-current
+\ ---- Values (lean.h lean_is_scalar, lean_box, lean_unbox)
+macro: scalar? ( x -- flag ) 1 and 0<> ;macro
+macro: box ( n -- x ) 2* 1+ ;macro
+macro: unbox ( x -- n ) 1 rshift ;macro
+
+\ ---- The header
+243 constant max-ctor-tag
+244 constant tag-promise     245 constant tag-closure   246 constant tag-array
+247 constant tag-struct-array  248 constant tag-sarray  249 constant tag-string
+250 constant tag-mpz         251 constant tag-thunk     252 constant tag-task
+253 constant tag-ref         254 constant tag-external  255 constant tag-reserved
+1 32 lshift 1- constant rc-mask
+\ The header of a new object, count 1.
+: object-header ( tag other size -- header )
+  32 lshift 1 or swap 48 lshift or swap 56 lshift or ;
+macro: ptr-tag ( o -- tag ) @ 56 rshift ;macro
+macro: ptr-other ( o -- u ) @ 48 rshift 255 and ;macro
+macro: rc@ ( o -- rc ) @ rc-mask and ;macro
+\ lean_obj_tag: a scalar's value, else the object's tag.
+macro: obj-tag ( x -- tag ) dup 1 and if 1 rshift else @ 56 rshift then ;macro
+: cs-sz ( o -- u ) @ 32 rshift 65535 and ;
+
+\ ---- Checks of the checking variant (THROW codes)
+-4301 constant rt-dead-object   \ a freed (poisoned) object, or a tag 255
+-4302 constant rt-bad-count     \ a count of 2^31 or more
+-4303 constant rt-bad-tag       \ an object of another kind than the word needs
+-4304 constant rt-bad-index     \ an index outside the object's fields or elements
+-4305 constant rt-bad-size      \ an object size of 0
+: ck-live ( o -- o )
+  dup ptr-tag tag-reserved = rt-dead-object and throw
+  dup rc@ 1 31 lshift u< 0= rt-bad-count and throw ;
+: ck-value ( x -- x ) dup scalar? 0= if ck-live then ;
+: ck-size ( bytes -- bytes ) dup 0= rt-bad-size and throw ;
+
+\ ---- Object layouts (lean.h 190-330); every kind starts with its header cell
+begin-structure /ctor field: ctor-header end-structure
+begin-structure /closure
+  field: closure-header field: closure-fun field: closure-shape   \ arity | fixed << 16
+end-structure
+begin-structure /array
+  field: array-header field: array-m-size field: array-m-capacity
+end-structure
+begin-structure /sarray
+  field: sarray-header field: sarray-m-size field: sarray-m-capacity
+end-structure
+begin-structure /string
+  field: string-header field: string-m-size field: string-m-capacity
+  field: string-m-length
+end-structure
+begin-structure /mpz field: mpz-header field: mpz-sign field: mpz-count end-structure
+begin-structure /thunk
+  field: thunk-header field: thunk-m-value field: thunk-m-closure
+end-structure
+begin-structure /ref field: ref-header field: ref-m-value end-structure
+begin-structure /task
+  field: task-header field: task-m-value field: task-m-imp
+end-structure
+
+\ Fields of the kinds the allocator and the worklist need.
+macro: ctor-num-objs ( o -- n ) @ 48 rshift 255 and ;macro
+: ctor-obj-cptr ( o -- addr ) /ctor + ;
+: closure-arity ( o -- n ) closure-shape @ 65535 and ;
+: closure-num-fixed ( o -- n ) closure-shape @ 16 rshift 65535 and ;
+: closure-arg-cptr ( o -- addr ) /closure + ;
+: array-cptr ( o -- addr ) /array + ;
+: sarray-cptr ( o -- addr ) /sarray + ;
+: string-cptr ( o -- addr ) /string + ;
+: sarray-elem-size ( o -- n ) ptr-other 127 and ;
+\ Byte sizes (lean_array_byte_size and the others): the fixed part and the data.
+: closure-byte-size ( o -- n ) closure-num-fixed cells /closure + ;
+: array-byte-size ( o -- n ) array-m-capacity @ cells /array + ;
+: sarray-byte-size ( o -- n ) dup sarray-elem-size swap sarray-m-capacity @ * /sarray + ;
+: string-byte-size ( o -- n ) string-m-capacity @ /string + ;
+: mpz-byte-size ( o -- n ) mpz-count @ cells /mpz + ;
+
+lf-rt-private set-current
+\ ---- Allocation by size class
+4096 constant small-max                 \ LEAN_MAX_SMALL_OBJECT_SIZE
+small-max cell / constant #classes
+65536 constant page-bytes
+page-bytes negate constant page-mask
+64 constant chunk-pages
+begin-structure /class
+  field: class-free     \ the newest freed slot, linked through its first cell; 0 for none
+  field: class-bump     \ the next slot never used, in the class's newest page
+  field: class-end      \ that page's end
+  field: class-size     \ the slot size in bytes
+end-structure
+create classes #classes /class * allot
+: class-at ( i -- class ) /class * classes + ;
+: classes-init ( -- ) #classes 0 do 0 i class-at 2dup class-free ! 2dup class-bump !
+  2dup class-end ! i 1+ cells swap class-size ! drop loop ;
+classes-init
+variable page-next  0 page-next !     \ the next page of the chunk being carved
+variable page-limit 0 page-limit !    \ that chunk's end
+variable heartbeat  0 heartbeat !     \ small objects allocated (Lean's heartbeat)
+: new-chunk ( -- )
+  chunk-pages 1+ page-bytes * allocate throw page-bytes + page-mask and
+  dup page-next ! chunk-pages page-bytes * + page-limit ! ;
+: take-page ( -- page )
+  page-next @ page-limit @ u< 0= if new-chunk then page-next @ page-bytes page-next +! ;
+: new-page ( class -- )
+  take-page 2dup swap class-size @ swap ! dup cell+ 2 pick class-bump !
+  page-bytes + swap class-end ! ;
+: room? ( class -- flag ) dup class-bump @ over class-size @ + swap class-end @ u> 0= ;
+: bump ( class -- o )
+  dup room? 0= if dup new-page then
+  dup class-bump @ swap dup class-size @ swap class-bump +! ;
+: size-class ( bytes -- class ) cell / 1- class-at ;
+: class-alloc ( class -- o )
+  dup class-free @ ?dup if tuck @ swap class-free ! else bump then ;
+: page-of ( o -- page ) page-mask and ;
+\ Memory for an object of bytes (cell aligned): a slot of its class, or ALLOCATE above
+\ 4,096.
+: obtain ( bytes -- o )
+  dup small-max u> if allocate throw else size-class class-alloc then ;
+: poison ( o bytes -- ) 255 fill ;
+
+lf-rt set-current
+\ Lean's heartbeat count (IO.getNumHeartbeats), and set and add (lean_set_heartbeats ...).
+: heartbeats@ ( -- u ) heartbeat @ ;
+: heartbeats! ( u -- ) heartbeat ! ;
+: add-heartbeats ( u -- ) heartbeat +! ;
+\ lean_alloc_small_object with the header set (lean_set_st_header): count 1, m_cs_sz the
+\ size rounded up to cells; one heartbeat. A size above 4,096 comes from ALLOCATE (still
+\ counted).
+: alloc-small ( tag other bytes -- o )
+  ?ck ck-size 1 heartbeat +! aligned dup obtain >r
+  dup small-max u> if drop 0 then object-header r@ ! r> ;
+\ lean_alloc_object with the header set: m_cs_sz 0, no heartbeat.
+: alloc-object ( tag other bytes -- o )
+  ?ck ck-size aligned obtain >r 0 object-header r@ ! r> ;
+\ lean_free_small_object, and lean_dealloc (by size). The checking variant poisons
+\ instead.
+: free-small ( o -- )
+  rt-checking if dup page-of @ poison exit then
+  dup page-of @ size-class 2dup class-free @ swap ! class-free ! ;
+: dealloc ( o bytes -- )
+  rt-checking if poison exit then
+  aligned small-max u> if free throw else free-small then ;
+\ lean_object_byte_size for an object whose m_cs_sz is 0, by its kind.
+: kind-byte-size ( o -- n )
+  dup ptr-tag case
+    tag-array of array-byte-size endof    tag-sarray of sarray-byte-size endof
+    tag-string of string-byte-size endof  tag-closure of closure-byte-size endof
+    tag-mpz of mpz-byte-size endof        swap page-of @ swap
+  endcase ;
+: object-byte-size ( o -- n ) dup cs-sz ?dup if nip else kind-byte-size then ;
+\ lean_free_object: give back an object's memory, its children untouched.
+: free-object ( o -- )
+  dup ptr-tag max-ctor-tag > if dup kind-byte-size dealloc else free-small then ;
+
+lf-rt-private set-current
+\ ---- The worklist of objects to free (object.cpp 281-335): linked through the header's
+\ low 48 bits, keeping m_other and m_tag.
+1 48 lshift 1- constant link-mask
+: link! ( next o -- ) dup @ link-mask invert and rot or swap ! ;
+: link@ ( o -- next ) @ link-mask and ;
+\ dec of a child of a dying object: the child joins the worklist when its count reaches 0.
+: dec-child ( todo x -- todo' )
+  dup scalar? if drop exit then ?ck ck-live
+  dup rc@ dup 1 > if drop -1 swap +! exit then
+  if tuck link! else drop then ;
+: dec-child? ( todo x -- todo' ) ?dup if dec-child then ;
+: dec-fields ( todo addr n -- todo' ) cells bounds ?do i @ dec-child cell +loop ;
+: dec-fields? ( todo addr n -- todo' ) cells bounds ?do i @ dec-child? cell +loop ;
+\ The pointer fields of an object other than a constructor; thunk and ref fields may be 0.
+: no-fields ( o -- addr 0 ) 0 ;
+: closure-fields ( o -- addr n ) dup closure-arg-cptr swap closure-num-fixed ;
+: array-fields ( o -- addr n ) dup array-cptr swap array-m-size @ ;
+: thunk-fields ( o -- addr n ) thunk-m-value 2 ;
+: value-field ( o -- addr n ) cell+ 1 ;
+create kind-fields ( tag-promise .. tag-reserved )
+  ' no-fields , ' closure-fields , ' array-fields , ' no-fields ,
+  ' no-fields , ' no-fields , ' no-fields , ' thunk-fields ,
+  ' value-field , ' value-field , ' no-fields , ' no-fields ,
+: other-fields ( o -- addr n ) dup ptr-tag tag-promise - cells kind-fields + @ execute ;
+: ctor-fields ( o -- addr n ) dup ctor-obj-cptr swap ctor-num-objs ;
+\ lean_del_core: the children's counts down, then the object's memory back.
+: del-ctor ( todo o -- todo' ) dup >r ctor-fields dec-fields r> free-small ;
+: del-other ( todo o -- todo' ) dup >r other-fields dec-fields? r> free-object ;
+: del-core ( todo o -- todo' )
+  dup ptr-tag max-ctor-tag > if del-other else del-ctor then ;
+
+lf-rt set-current
+\ Free an object whose count reached 0 and every child that reaches 0 with it.
+: obj-del ( o -- ) 0 swap begin del-core dup while dup link@ swap repeat drop ;
+\ ---- Counts (lean.h 700-760)
+: inc-ref ( o -- ) ?ck ck-live dup rc@ if 1 swap +! else drop then ;
+: inc-ref-n ( o n -- ) over ?ck ck-live rc@ if swap +! else 2drop then ;
+: dec-ref ( o -- )
+  ?ck ck-live dup rc@ dup 1 > if drop -1 swap +! else if obj-del else drop then then ;
+macro: inc ( x -- ) dup 1 and if drop else inc-ref then ;macro
+macro: inc-n ( x n -- ) over 1 and if 2drop else inc-ref-n then ;macro
+macro: dec ( x -- ) dup 1 and if drop else dec-ref then ;macro
+\ lean_is_exclusive (count 1), and IR's isShared, its negation; 1 or 0.
+macro: is-exclusive ( o -- u8 ) @ rc-mask and 1 = 1 and ;macro
+macro: is-shared ( o -- u8 ) @ rc-mask and 1 <> 1 and ;macro
+: is-persistent ( o -- flag ) rc@ 0= ;
+
+lf-rt-private set-current
+\ ---- Persistent objects (object.cpp 567-640), on a stack of cells that grows as needed.
+create marking /slab allot
+1 cells dup slab-limit-max marking slab-init drop
+: mark-push ( x -- ) marking slab-push ok? 0= abort" mark-persistent: no room" ;
+: push-fields ( addr n -- ) cells bounds ?do i @ ?dup if mark-push then cell +loop ;
+: persist ( o -- ) dup @ rc-mask invert and swap ! ;
+: mark-one ( x -- )
+  dup scalar? if drop exit then dup rc@ 0= if drop exit then
+  dup persist dup ptr-tag max-ctor-tag > if other-fields else ctor-fields then
+  push-fields ;
+lf-rt set-current
+\ lean_mark_persistent: count 0 on x and on every object it reaches.
+: mark-persistent ( x -- )
+  mark-push begin marking slab-count while marking slab-pop mark-one repeat ;
+
+module-close
+base !

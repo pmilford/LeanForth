@@ -1042,6 +1042,16 @@ reference-bigint:
 test: test-bigint
 test-differential: reference-bigint
 
+# The Lean runtime (src/rt/, part P1 of docs/design/TRANSLATION_ROUTE.md; docs/development/
+# RUNTIME.md): unit tests of each group of the word set lf-rt, the checking variant, the inline
+# forms against their references on random values, and the replay of pinned Lean's values
+# (tests/rt/lean-values.txt, made by tests/rt/lean_values.py). Gforth only.
+test-rt:
+	$(RUN) $(GFORTH) tests/rt/object.fs
+
+.PHONY: test-rt
+test: test-rt
+
 # SHA-256 (src/lib/sha256.fs, a standalone library; docs/development/FORTH_LIBRARY.md):
 # FIPS 180-4's vectors, every split of messages up to 200 bytes, the named
 # functions against independent models and the fast round against the plain

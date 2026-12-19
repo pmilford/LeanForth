@@ -66,6 +66,7 @@ test-kernel-passes                 unit
 test-run-records                   unit    one premise check runs bin/leanforth check --record
 test-bignum                        unit
 test-bigint                        unit
+test-rt                            unit    tests/rt/*.fs: the Lean runtime's word groups, checking variant, inline forms
 test-sha256                        unit
 test-sections                      unit
 test-lib-standalone                unit
