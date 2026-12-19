@@ -132,6 +132,28 @@ T{ 'const-app? closure c-A ' find-expr on2 found -> false }T
 T{ 'step closure c-T s" C" cst lam ' find-ext-expr on2 found -> false }T    \ a lambda: done
 T{ 'step closure s" F" cst c-T c-A lam app ' find-ext-expr on2 found >r s" F" cst ex= r> -> true true }T
 
+\ ---- each allocation refused in turn (heap-throw-sweep): the walks' records and memos give
+\ the answer or the out-of-memory panic, never another; the counts are the calls'
+\ allocations (2026-12-19). Inputs are made before the sweeps.
+: fz-fz ( -- e ) 0 bv s" F" cst swap app dup dup inc app ;   \ (F #0) (F #0), the argument shared
+fz-fz constant in-1   fz-fz constant in-2   c-A constant in-a
+s" F" cst c-A app dup dup inc app constant fa-fa
+: fa-fa? ( r -- flag ) dup fa-fa expr-equal swap dec 0<> ;
+: one? ( u8 -- flag ) 1 = ;   : zero? ( u8 -- flag ) 0= ;
+: inst-run ( -- r ) in-1 in-a expr-instantiate1 ;
+: loose-run ( -- u8 ) in-1 0 box expr-has-loose-bvar ;
+: eqv-run ( -- u8 ) in-1 in-2 expr-eqv ;
+: lt-run ( -- u8 ) in-1 in-2 expr-lt ;
+'swap-nat closure constant swap-c
+s" Nat" cst 0 bv app dup dup inc app constant in-nat
+: replace-run ( -- r ) swap-c in-nat replace-expr ;
+: int-y? ( r -- flag ) s" Int" cst s" y" fv app dup dup inc app ex= ;
+T{ ' inst-run ' fa-fa? rt-internal-panic heap-throw-sweep -> 3 0 }T
+T{ ' loose-run ' one? rt-internal-panic heap-throw-sweep -> 3 0 }T
+T{ ' eqv-run ' one? rt-internal-panic heap-throw-sweep -> 3 0 }T
+T{ ' lt-run ' zero? rt-internal-panic heap-throw-sweep -> 3 0 }T
+T{ ' replace-run ' int-y? rt-internal-panic heap-throw-sweep -> 3 0 }T
+
 \ ---- every block given back
 : blocks-after ( xt -- n ) live-blocks @ >r execute live-blocks @ r> - ;
 : run-inst ( -- ) c-T 1 bv lam 0 bv app ab ['] expr-instantiate on2 dec ;

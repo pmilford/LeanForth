@@ -338,3 +338,19 @@ old = '''  2dup holds? if second exit then  2dup swap holds? if first exit then'
 new = '''  2dup holds? if second exit then  2dup swap holds? if second exit then'''
 test = "$GFORTH tests/bridge/report.fs"
 reason = "mk_max: max (max l2 l) l2 gives l2, not the max (the review's F5)"
+
+[[fault]]
+id = "bridge-room-ignored"
+file = "src/bridge/words.fs"
+old = ''': ?room ( outcome -- ) ok? 0= if out-of-memory then ;'''
+new = ''': ?room ( outcome -- ) drop ;'''
+test = "$GFORTH tests/bridge/maps.fs"
+reason = "a memo the heap refused ignored (no out-of-memory panic: C++'s bad_alloc): the refusal sweeps' counts change"
+
+[[fault]]
+id = "lib-memo-each-oldest"
+file = "src/lib/memo.fs"
+old = '''  dup memo-count 0 ?do 2dup i swap memo-value-at swap execute loop 2drop ;'''
+new = '''  dup memo-count 1 ?do 2dup i swap memo-value-at swap execute loop 2drop ;'''
+test = "$GFORTH tests/lib/memo.fs"
+reason = "memo-each: the oldest entry skipped (the bridge's caches would keep its Lean object counted)"

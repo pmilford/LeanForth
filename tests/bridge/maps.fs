@@ -73,16 +73,15 @@ T{ 7 at-key >r nip dec r> -> true }T
 T{ sc scope-free v rc@ -> 1 }T
 T{ live-blocks @ sc scope-init 40 box 8 0 store drop sc scope-free live-blocks @ - -> 0 }T
 
-\ ---- each allocation refused in turn
-variable fulls  variable bads
-: busy ( -- )
-  sc /scope erase sc scope-init 50 0 do i box i 0 store drop sc scope-push loop
-  50 0 do sc scope-pop loop sc scope-free ;
-: refused ( k -- more? )
-  heap-refusals ! ['] busy catch heap-refusals @ 0 heap-refusals ! >r
-  ?dup if rt-internal-panic <> if 1 bads +! then 1 fulls +! sc sc-gens @ if sc scope-free then then r> 0= ;
-: sweep ( -- ) 0 fulls ! 0 bads ! 1 begin dup refused while 1+ repeat drop ;
-sweep
-T{ bads @ -> 0 }T
-T{ fulls @ 0> -> true }T
+\ ---- each allocation refused in turn (heap-throw-sweep): the answer or the out-of-memory
+\ panic, never another; the counts are the runs' allocations (2026-12-19)
+: busy ( -- r )
+  sc scope-init 50 0 do i box i 0 store drop sc scope-push loop
+  50 0 do sc scope-pop loop 0 at-key if nip else drop 0 then ;
+: busy-run ( -- r ) sc /scope erase ['] busy catch sc sc-gens @ if sc scope-free then throw ;
+: box0? ( x -- flag ) 0 box = ;
+T{ ' busy-run ' box0? rt-internal-panic heap-throw-sweep -> 7 0 }T
+: fill-run ( -- x ) m /memo erase ['] fill-k catch ?dup if m nmap-free throw then 99 probe m nmap-free ;
+: box100? ( x -- flag ) 100 box = ;
+T{ ' fill-run ' box100? rt-internal-panic heap-throw-sweep -> 9 0 }T
 bye

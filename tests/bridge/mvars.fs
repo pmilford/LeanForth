@@ -81,16 +81,17 @@ T{ 0 ctx forged-zero ' instantiate-level-mvars catch nip nip -> rt-internal-pani
 bad-run
 T{ ' bad-run blocks-after -> 0 }T
 
-\ ---- each allocation refused in turn
-variable fulls  variable bads
-: tally ( x 0 | ... code -- )
-  ?dup if rt-internal-panic <> if 1 bads +! then 2drop 1 fulls +! exit then
-  split swap dec d1-value ex= 0= if 1 bads +! then ;
-: refused-d1 ( k -- more? )
-  1 ctx d1-AB rot heap-refusals ! ['] instantiate-expr-mvars catch heap-refusals @ >r
-  0 heap-refusals ! tally r> 0= ;
-: sweep ( -- ) 0 fulls ! 0 bads ! 1 begin dup refused-d1 while 1+ repeat drop ;
-sweep
-T{ bads @ -> 0 }T
-T{ fulls @ -> 11 }T   \ the call's allocations (2026-12-19)
+\ ---- each allocation refused in turn (heap-throw-sweep): the answer or the out-of-memory
+\ panic, never another; the counts are the calls' allocations (2026-12-19). Inputs and
+\ answers are made before the sweeps.
+variable in-ctx  variable in-e  variable in-want
+: inst-run ( -- e ) in-ctx @ dup inc in-e @ dup inc instantiate-expr-mvars split swap dec ;
+: inst-ok? ( e -- flag ) dup in-want @ expr-equal swap dec 0<> ;
+: swept ( mctx e want -- fulls bad )
+  in-want ! in-e ! in-ctx ! ['] inst-run ['] inst-ok? rt-internal-panic heap-throw-sweep ;
+T{ 1 ctx d1-AB d1-value swept -> 11 0 }T
+\ ?dF: lift_fn's cache, its origins and its redirect (BridgeTest.ctxP; bridge.expected's pm 29).
+c-T s" dF" mv 0 f-z app lam constant df-in
+ctx-p df-in dup inc instantiate-expr-mvars split swap dec constant df-want
+T{ ctx-p df-in df-want swept -> 17 0 }T
 bye

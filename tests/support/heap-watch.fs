@@ -20,6 +20,14 @@
 \ record where a freed one was cannot rely on the host's allocator, whose
 \ reuse depends on the heap's layout (it did not reuse it under coverage
 \ at some checkout paths, 2026-12-02).
+\ A refusal sweep for code that THROWs when the heap refuses:
+\ heap-throw-sweep ( xt check code -- fulls bad ) runs xt ( -- x ) with the
+\ k-th allocation refused, for k = 1, 2, ... until a run makes fewer than
+\ k, and check ( x -- flag ) on each answer, with nothing refused: fulls
+\ counts the runs that THROW code, bad those whose answer check calls
+\ wrong or that THROW another code (a refusal must never become another
+\ answer). Make the inputs before the sweep, so that only the code under
+\ test allocates in a run.
 
 variable live-blocks               \ blocks allocated and not yet freed
 variable last-freed                \ the address most recently freed
@@ -60,3 +68,14 @@ get-current heap-watch set-current
 : resize ( addr u -- addr' ior ) heap-refused? if drop -59 exit then resize ;
 set-current
 get-order heap-watch swap 1+ set-order
+variable sweep-full#  variable sweep-bad#  variable sweep-check
+\ One run's CATCH results counted: a THROW of code full; a wrong answer or another THROW bad.
+: sweep-counted ( x 0 code | thrown code -- )
+  over if = if 1 sweep-full# +! else 1 sweep-bad# +! then exit then
+  2drop sweep-check @ execute 0= if 1 sweep-bad# +! then ;
+\ One run with the k-th allocation refused; true while the refusal was reached.
+: sweep-refused ( xt code k -- more? )
+  heap-refusals ! >r catch heap-refusals @ 0 heap-refusals ! r> swap >r sweep-counted r> 0= ;
+: heap-throw-sweep ( xt check code -- fulls bad )
+  swap sweep-check ! 0 sweep-full# ! 0 sweep-bad# !
+  1 begin >r 2dup r@ sweep-refused r> swap while 1+ repeat drop 2drop sweep-full# @ sweep-bad# @ ;
