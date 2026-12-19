@@ -251,6 +251,8 @@ lf-rt-private set-current
 \ The process id: Gforth's getpid, 0 on an engine without it (as Lean's Emscripten build).
 : process-id ( -- u ) [defined] getpid [if] getpid [else] 0 [then] ;
 lf-rt set-current
+\ lean_io_process_get_pid (IO.Process.getPID, a BaseIO: it cannot fail): the process id.
+: io-process-get-pid ( -- u32 ) process-id ;
 \ lean_io_get_tid: the calling thread's id (process.cpp: syscall(SYS_gettid)). Main's is
 \ the process id, as Linux gives the main thread; a task's is the process id plus 1, one id
 \ for every task and not main's, as a Lean with one pool worker gives (review tr-p3c L1).
@@ -279,7 +281,7 @@ texts-begin
   s" io-process-spawn 1" text,  s" io-process-child-wait 2" text,
   s" io-process-child-try-wait 2" text,  s" io-process-child-kill 2" text,
   s" io-process-child-take-stdin 2" text,  s" io-process-child-pid 1" text,
-  s" io-process-get-pid 0" text,  s" io-process-get-current-dir 0" text,
+  s" io-process-get-current-dir 0" text,
   s" io-process-set-current-dir 1" text,  s" io-read-dir 1" text,
   s" io-create-dir 1" text,
   s" io-remove-dir 1" text,  s" io-hard-link 2" text,  s" io-symlink-metadata 1" text,

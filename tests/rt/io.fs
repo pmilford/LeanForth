@@ -119,6 +119,9 @@ T{ heartbeats@ io-get-num-heartbeats unbox - 77 box io-set-heartbeats heartbeats
 \ IO.getTID: one thread, so one id, the process's (part P3c: the elaborator's async tasks).
 T{ io-get-tid io-get-tid = -> true }T
 [defined] getpid [if] T{ io-get-tid -> getpid }T [then]
+\ IO.Process.getPID: the process id, never an error (a BaseIO); main's thread id is it.
+T{ io-process-get-pid io-get-tid = -> true }T
+[defined] getpid [if] T{ io-process-get-pid -> getpid }T [then]
 
 \ ---- Streams: made by the hook stream-of-handle (IO.FS.Stream.ofHandle's export sets it), a
 \ DEFER of lf-rt-hooks, not a word of lf-rt (review tr-p3b M2).

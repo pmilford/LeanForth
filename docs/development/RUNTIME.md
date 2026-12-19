@@ -209,7 +209,8 @@ compiled callers.
   (`io-get-tid`) is the process id in `main`, as Linux gives the main thread, and the
   process id plus 1 in every task: one id for all tasks and not main's, as a Lean with one
   pool worker gives (Lean's is the calling thread's, an OS number; under `lean --run` main
-  is not the process's thread either; the elaborator keeps it only for its trace). Processes, directories, symbolic links and the network give
+  is not the process's thread either; the elaborator keeps it only for its trace).
+  `IO.Process.getPID` (`io-process-get-pid`) is the process id. Processes, directories, symbolic links and the network give
   `unsupportedOperation`.
 - `ShareCommon.shareCommon'` (`sharecommon-quick`) gives its argument itself, as its Lean
   definition (`a := a`) says; Lean's C++ also makes equal sub-objects one object, which
