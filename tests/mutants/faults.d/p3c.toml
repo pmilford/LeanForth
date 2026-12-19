@@ -83,3 +83,12 @@ new = ''': run-worker ( t -- ) heartbeats@ >r run-task r> heartbeats! ;'''
 test = "$GFORTH tests/rt/tasks.fs"
 reason = "P3c (review tr-p3b L5): a THROW out of a task run by a waiter leaves the task's heartbeat count in place of the waiter's"
 quick = true
+
+[[fault]]
+id = "p3c-closed-term-not-persistent"
+file = "src/il/emit.fs"
+old = ''': once ( info -- ) dup info-thunk @ execute over swap persistent over info-cell @ !'''
+new = ''': once ( info -- ) dup info-thunk @ execute over info-cell @ !'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "P3c (review tr-p3b L6): a closed term's value is kept without being marked persistent, so a later dec frees what the cell still holds"
+quick = true

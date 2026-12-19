@@ -479,6 +479,8 @@ T{ 5 box lean' Lz.use execute s" Lz.k" lazy-of -> 7 box 2 }T
 T{ s" Lz.k" info-find info-cell @ @ 6 box lean' Lz.use execute -> 7 box 7 box }T
 \ computed once: the same object at every read (a second computation would make another)
 T{ 0 box lean' Lz.useS execute 1 box lean' Lz.useS execute = s" Lz.s" lazy-of -> true 2 }T
+\ and marked persistent, as lean_obj_once_cold marks it (review tr-p3b L6: count 0, never freed)
+T{ s" Lz.s" info-find info-cell @ @ rc@ -> 0 }T
 T{ s" Lz.bad" info-find ' constant-value catch nip s" Lz.bad" lazy-of
    -> rt-missing-throw 1 }T
 T{ s" Lz.bad" info-find ' constant-value catch nip -> rt-missing-throw }T
