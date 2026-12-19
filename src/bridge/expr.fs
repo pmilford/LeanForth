@@ -1,0 +1,149 @@
+\ Lean 4.35.0's Expr, Level and Name objects as kernel/expr.h, level.h and
+\ util/name.h read them: kinds, fields, the cached data's parts, the Lean
+\ constructors C++ calls (imports, words.fs) and the update words that give
+\ back the node itself when no child changed (expr.cpp 307-361, level.cpp
+\ 301-316). Untrusted.
+\
+\ Layout (the runtime's, Lean's own): an Expr is a constructor whose tag is
+\ its kind, 0 bvar 1 fvar 2 mvar 3 sort 4 const 5 app 6 lam 7 forallE 8 letE
+\ 9 lit 10 mdata 11 proj (expr_kind), its object fields in Lean's order, then
+\ its data (a UInt64), then lam's and forallE's binder info or letE's nondep
+\ (a byte). A Level: tag 0 zero 1 succ 2 max 3 imax 4 param 5 mvar, objects,
+\ data. A Name: box 0 (anonymous), or tag 1 str and 2 num of a prefix and a
+\ part, with its hash. FVarId, MVarId and LMVarId are their Name; MData is
+\ its list of pairs; a Literal is tag 0 natVal or 1 strVal of one field.
+\
+\ Counts, as C++'s expr values hold them: a field read (app-fn ...) borrows;
+\ an update word ( e x'... -- r ) consumes the new children and gives a
+\ counted result: e itself (counted once more, the children let go) when
+\ every new child is the old one, else a new node by Lean's constructor.
+\
+\ Public (lf-bridge): the kinds k-bvar .. k-proj, expr-kind, the field words
+\ (app-fn app-arg binding-name binding-domain binding-body binding-info
+\ let-name let-type let-value let-body let-nondep mdata-data mdata-expr
+\ proj-sname proj-idx proj-expr bvar-idx fvar-name mvar-name sort-level
+\ const-name const-levels lit-value), the data words (obj-data expr-hash
+\ loose-bvar-range has-loose-bvars? has-fvar? has-expr-mvar? has-level-mvar?
+\ has-level-param? has-mvar?), level-kind level-hash level-depth
+\ level-has-mvar? level-has-param? and the update words update-app
+\ update-binding update-let update-mdata update-proj update-sort update-const
+\ update-succ, update-binding-info; mk-binding, same2? and keep; the imports of
+\ Lean's constructors and of the metavariable context (lf-bridge-imports).
+\
+\ Example (with a seed's Lean loaded and bound, as tests/bridge do):
+\   0 box expr-mk-bvar dup loose-bvar-range .  dec   \ prints 1
+\
+\ State: none. Requires words.fs, data.fs and src/rt.
+
+base @ decimal
+require ./words.fs
+require ./data.fs
+require ../rt/ctor.fs
+
+bridge-open
+\ ---- Lean functions C++ calls (each consumes its arguments, as C's obj_arg)
+import: expr-mk-bvar     Lean.Expr.bvar._override      ( n -- e )
+import: expr-mk-sort     Lean.Expr.sort._override      ( l -- e )
+import: expr-mk-const    Lean.Expr.const._override     ( n ls -- e )
+import: expr-mk-app      Lean.Expr.app._override       ( f a -- e )
+import: expr-mk-lambda   Lean.Expr.lam._override       ( n t b bi -- e )
+import: expr-mk-forall   Lean.Expr.forallE._override   ( n t b bi -- e )
+import: expr-mk-let      Lean.Expr.letE._override      ( n t v b nondep -- e )
+import: expr-mk-mdata    Lean.Expr.mdata._override     ( m e -- e )
+import: expr-mk-proj     Lean.Expr.proj._override      ( s i e -- e )
+import: level-mk-succ    Lean.Level.succ._override     ( l -- l' )
+import: level-mk-max     Lean.Level.max._override      ( l1 l2 -- l )
+import: level-mk-imax    Lean.Level.imax._override     ( l1 l2 -- l )
+import-boxed: data-value-beq Lean.instBEqDataValue.beq._boxed ( v1 v2 -- u8 )
+import: get-lmvar-assignment - ( mctx mid -- option )
+import: assign-lmvar     -                             ( mctx mid l -- mctx' )
+import: get-mvar-assignment -                          ( mctx mid -- option )
+import: get-delayed-mvar-assignment -                  ( mctx mid -- option )
+import: assign-mvar      -                             ( mctx mid e -- mctx' )
+
+lf-bridge set-current
+\ ---- kinds
+0 constant k-bvar   1 constant k-fvar   2 constant k-mvar   3 constant k-sort
+4 constant k-const  5 constant k-app    6 constant k-lam    7 constant k-pi
+8 constant k-let    9 constant k-lit    10 constant k-mdata 11 constant k-proj
+: expr-kind ( e -- k ) ptr-tag ;
+: level-kind ( l -- k ) ptr-tag ;
+
+\ ---- fields (borrowed)
+: app-fn ( e -- f ) 0 ctor-get ;              : app-arg ( e -- a ) 1 ctor-get ;
+: binding-name ( e -- n ) 0 ctor-get ;        : binding-domain ( e -- d ) 1 ctor-get ;
+: binding-body ( e -- b ) 2 ctor-get ;
+: binding-info ( e -- u8 ) 3 cells 8 + ctor-get-uint8 ;
+: let-name ( e -- n ) 0 ctor-get ;            : let-type ( e -- t ) 1 ctor-get ;
+: let-value ( e -- v ) 2 ctor-get ;           : let-body ( e -- b ) 3 ctor-get ;
+: let-nondep ( e -- u8 ) 4 cells 8 + ctor-get-uint8 ;
+: mdata-data ( e -- m ) 0 ctor-get ;          : mdata-expr ( e -- x ) 1 ctor-get ;
+: proj-sname ( e -- n ) 0 ctor-get ;          : proj-idx ( e -- i ) 1 ctor-get ;
+: proj-expr ( e -- x ) 2 ctor-get ;
+: bvar-idx ( e -- i ) 0 ctor-get ;            : fvar-name ( e -- n ) 0 ctor-get ;
+: mvar-name ( e -- n ) 0 ctor-get ;           : sort-level ( e -- l ) 0 ctor-get ;
+: const-name ( e -- n ) 0 ctor-get ;          : const-levels ( e -- ls ) 1 ctor-get ;
+: lit-value ( e -- l ) 0 ctor-get ;
+
+\ ---- the cached data
+: obj-data ( o -- u ) dup ctor-num-objs cells ctor-get-uint64 ;
+: expr-hash ( e -- u ) obj-data $ffffffff and ;
+: loose-bvar-range ( e -- n ) obj-data 44 rshift ;
+: has-loose-bvars? ( e -- flag ) loose-bvar-range 0<> ;
+lf-bridge-private set-current
+: data-bit? ( o n -- flag ) swap obj-data swap rshift 1 and 0<> ;
+lf-bridge set-current
+: has-fvar? ( e -- flag ) 40 data-bit? ;
+: has-expr-mvar? ( e -- flag ) 41 data-bit? ;
+: has-level-mvar? ( e -- flag ) 42 data-bit? ;
+: has-level-param? ( e -- flag ) 43 data-bit? ;
+: has-mvar? ( e -- flag ) obj-data 3 41 lshift and 0<> ;
+: level-hash ( l -- u ) obj-data $ffffffff and ;
+: level-depth ( l -- n ) obj-data 40 rshift $ffffffff and ;
+: level-has-mvar? ( l -- flag ) 32 data-bit? ;
+: level-has-param? ( l -- flag ) 33 data-bit? ;
+: level-arg ( l -- l' ) 0 ctor-get ;          : level-rhs ( l -- l' ) 1 ctor-get ;
+
+\ ---- updates
+lf-bridge-private set-current
+: field= ( e x i -- flag ) rot swap ctor-get = ;
+lf-bridge set-current
+\ Two children the same as e's fields i and j (borrowed reads).
+: same2? ( e x y i j -- flag ) >r swap >r 2 pick -rot field= swap r> r> field= and ;
+\ e itself, counted once more, its new children let go (n of them, below e).
+: keep ( x1 .. xn e n -- e ) 0 ?do swap dec loop dup inc ;
+: field+ ( e i -- x ) ctor-get dup inc ;
+lf-bridge set-current
+\ mk_binding: a lam or forallE of kind k (expr.h 220).
+: mk-binding ( k n t b bi -- e )
+  4 roll k-pi = if expr-mk-forall else expr-mk-lambda then ;
+: update-app ( e f' a' -- r )
+  2 pick 2 pick 2 pick 0 1 same2? if rot 2 keep exit then
+  rot drop expr-mk-app ;
+\ update_binding with e's own binder info, and with bi given (expr.cpp 328-340).
+: update-binding-info ( e d' b' bi -- r )
+  >r 2 pick 2 pick 2 pick 1 2 same2? 3 pick binding-info r@ = and
+  if r> drop rot 2 keep exit then
+  rot dup expr-kind swap 0 field+ 2swap r> mk-binding ;
+: update-binding ( e d' b' -- r ) 2 pick binding-info update-binding-info ;
+: update-let ( e t' v' b' -- r )
+  3 pick 3 pick 3 pick 1 2 same2? over 5 pick 3 ctor-get = and
+  if 3 roll 3 keep exit then
+  2>r over 0 field+ swap rot let-nondep 2r> rot expr-mk-let ;
+lf-bridge-private set-current
+\ e when its one field i is x' (x' let go), else make by xt ( ... e x' -- r ).
+: update1 ( e x' i xt -- r )
+  >r 2 pick swap ctor-get over = if r> drop swap 1 keep exit then r> execute ;
+: new-mdata ( e x' -- r ) swap 0 field+ swap expr-mk-mdata ;
+: new-proj ( e x' -- r ) >r dup 0 field+ swap 1 field+ r> expr-mk-proj ;
+: new-sort ( e l' -- r ) nip expr-mk-sort ;
+: new-const ( e ls' -- r ) swap 0 field+ swap expr-mk-const ;
+: new-succ ( l l' -- r ) nip level-mk-succ ;
+lf-bridge set-current
+: update-mdata ( e x' -- r ) 1 ['] new-mdata update1 ;
+: update-proj ( e x' -- r ) 2 ['] new-proj update1 ;
+: update-sort ( e l' -- r ) 0 ['] new-sort update1 ;
+: update-const ( e ls' -- r ) 1 ['] new-const update1 ;
+: update-succ ( l l' -- r ) 0 ['] new-succ update1 ;
+bridge-close
+base !

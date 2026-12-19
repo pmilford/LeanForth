@@ -137,7 +137,7 @@ export LEANFORTH_COMMIT=$commit LEANFORTH_MODIFIED=$modified
 # locals stack). Its status is the CLI's: 0, 2 to 5.
 if [ "${1:-}" = run ]; then
   shift
-  "$GFORTH" -m 1G -d 16M -r 16M -l 64M "$root/src/load/rt.fs" "$root/src/il/run.fs" \
+  "$GFORTH" -m 1G -d 16M -r 16M -l 64M "$root/src/load/run.fs" \
     -e "il-run 100 + (bye)" "$@" </dev/null
   status=$?
   case $status in
