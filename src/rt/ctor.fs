@@ -25,7 +25,7 @@ base @ decimal
 require ./object.fs
 require ../lib/u32.fs
 
-lf-rt-private module-open
+rt-open
 
 \ The scalar area's address at a byte offset from the first object field.
 : scalar-addr ( o offset -- addr ) /ctor + + ;
@@ -101,5 +101,5 @@ lf-rt set-current
 : persistent-ctor ( x1 .. xn tag n "name" -- )
   align here >r tuck 0 object-header rc-mask invert and , fields, r> constant ;
 
-module-close
+rt-close
 base !

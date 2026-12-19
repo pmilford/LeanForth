@@ -5,7 +5,7 @@ include ../support/tester.fs
 include ../support/checks.fs
 require ../../src/rt/closure.fs
 require ../../src/rt/ctor.fs
-lf-rt-private order+
+lf-rt order+ lf-rt-private order+
 
 \ Words on boxed numbers: sums, and 10 times the first plus the second, which shows the order.
 : +b ( x y -- z ) unbox swap unbox + box ;

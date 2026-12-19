@@ -4,7 +4,7 @@
 include ../support/tester.fs
 include ../support/checks.fs
 require ../../src/rt/math.fs
-lf-rt-private order+
+lf-rt order+ lf-rt-private order+
 
 : f# ( F: r -- ) ( -- u ) float-put ;
 : text= ( s addr u -- flag ) rot dup >r string-text compare 0= r> dec ;

@@ -38,7 +38,7 @@ require ../lib/bytes.fs
 require ../lib/decimal.fs
 require ../lib/hash64.fs
 
-lf-rt-private module-open
+rt-open
 lf-rt set-current
 \ ---- The object (lean.h 1398-1440): lean_alloc_string, count 1, no heartbeat.
 : alloc-string ( size capacity len -- s )
@@ -280,5 +280,5 @@ lf-rt set-current
   2dup name-hash-ptr swap name-hash-ptr <> if 2drop 0 exit then
   begin name-part dup 0< while drop repeat nip nip ;
 
-module-close
+rt-close
 base !

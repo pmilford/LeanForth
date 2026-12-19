@@ -7,6 +7,7 @@ require ../../src/rt/string.fs
 require ../../src/rt/array.fs
 require ../../src/rt/math.fs
 require ../../src/lib/decimal.fs
+lf-rt order+
 
 variable failures
 variable lines

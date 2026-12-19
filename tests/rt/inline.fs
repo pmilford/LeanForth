@@ -6,7 +6,7 @@
 \ checked by hand below. An entry no rule covers fails the run.
 include ../support/tester.fs
 require ../../src/load/rt.fs
-lf-rt-private order+
+lf-rt order+ lf-rt-private order+
 
 variable trial-seed  88172645463325252 trial-seed !
 : trial-rnd ( -- u )

@@ -30,7 +30,7 @@
 base @ decimal
 require ./object.fs
 
-lf-rt-private module-open
+rt-open
 
 256 constant #apply-args
 begin-structure /frame
@@ -123,5 +123,5 @@ lf-rt set-current
 \ lean_apply_m: the same as apply-n here, every arity taking its arguments on the stack.
 : apply-m ( a1 .. an f n -- r ) apply-n ;
 
-module-close
+rt-close
 base !

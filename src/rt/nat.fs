@@ -35,7 +35,7 @@ require ../lib/bits.fs
 require ../lib/outcome.fs
 require ../lib/ucell.fs
 
-lf-rt-private module-open
+rt-open
 
 \ ---- The scratch arena
 create arena /big-arena allot
@@ -259,5 +259,5 @@ lf-rt set-current
 : nat-deceq ( x y -- u8 ) nat-dec-eq ;
 : .nat ( x -- ) nat>decimal type space ;
 
-module-close
+rt-close
 base !

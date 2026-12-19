@@ -6,10 +6,12 @@
 \ Word lists. lf-rt holds the runtime word set, the boundary that emitted code calls
 \ (Lean's C name without lean_, with - for _: lean_nat_add is nat-add); lf-rt-private its
 \ helpers; lf-rt-inline, for each word of the inline table, an immediate word of the same
-\ name that compiles the word's body in place. Emitted code that wants the inline forms
-\ puts lf-rt-inline before lf-rt in the search order; the same text is then compiled, so
-\ the two forms agree by construction, and tests/rt/inline.fs runs each against its
-\ reference on random values.
+\ name that compiles the word's body in place. No runtime word list is left in the search
+\ order (the runtime's names, floor, fabs, append, ..., would hide Forth's and the
+\ library's in files loaded later): src/rt's files open with rt-open, and emitted code and
+\ tests put lf-rt in the search order themselves (lf-rt order+), with lf-rt-inline before
+\ it for the inline forms; the same text is then compiled, so the two forms agree by
+\ construction, and tests/rt/inline.fs runs each against its reference on random values.
 \
 \ The checking variant. Defining lf-rt-check (any word) before the runtime loads makes
 \ rt-checking true: then the words marked ?ck NAME compile the check NAME (tags, counts,
@@ -41,10 +43,13 @@ require ../lib/bounds.fs
 wordlist constant lf-rt
 wordlist constant lf-rt-private
 wordlist constant lf-rt-inline
-lf-rt order+
+\ A runtime file opens with rt-open and closes with rt-close: lf-rt and lf-rt-private are
+\ searched while it loads, and nothing of the runtime once it has loaded.
+: rt-open ( -- previous ) lf-rt order+ lf-rt-private module-open ;
+: rt-close ( previous -- ) module-close order- ;
 [then]
 
-lf-rt-private module-open
+rt-open
 
 begin-structure /macro   \ laid down from the first field to the last, by macro-record
   field: macro-end       \ the end of its text
@@ -140,5 +145,5 @@ lf-rt set-current
 : gen-table ( table -- ) 0 ['] gen-one rot texts-find drop ;
 lf-rt-private set-current
 
-module-close
+rt-close
 base !

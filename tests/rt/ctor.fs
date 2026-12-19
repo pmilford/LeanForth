@@ -3,7 +3,7 @@
 include ../support/tester.fs
 include ../support/checks.fs
 require ../../src/rt/ctor.fs
-lf-rt-private order+
+lf-rt order+ lf-rt-private order+
 
 \ alloc-ctor: the tag, the field count, one heartbeat, the size with the scalar bytes.
 T{ heartbeats@ 3 2 5 alloc-ctor dup ptr-tag over ctor-num-objs rot cs-sz heartbeats@ 4 roll -

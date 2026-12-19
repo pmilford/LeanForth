@@ -28,7 +28,7 @@ require ./nat.fs
 require ../lib/ucell.fs
 require ../lib/texts.fs
 
-lf-rt-private module-open
+rt-open
 lf-rt set-current
 
 \ ---- Helpers the templates use (public: inline forms compile them where they are used)
@@ -130,5 +130,5 @@ lf-rt set-current
 : u64-deceq ( a b -- u8 ) uint64-dec-eq ;
 : .u64 ( u -- ) 0 ud. ;
 
-module-close
+rt-close
 base !

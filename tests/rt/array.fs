@@ -5,7 +5,7 @@ include ../support/checks.fs
 require ../../src/rt/array.fs
 require ../../src/rt/ctor.fs
 require ../../src/rt/float.fs
-lf-rt-private order+
+lf-rt order+ lf-rt-private order+
 
 : leaf ( -- o ) 0 0 0 alloc-ctor ;
 : arr ( x1 .. xn n -- a ) mk-empty-array swap 0 ?do swap array-push loop ;

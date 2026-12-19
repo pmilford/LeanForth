@@ -47,7 +47,7 @@ require ./array.fs
 require ./string.fs
 require ../lib/texts.fs
 
-lf-rt-private module-open
+rt-open
 lf-rt set-current
 \ ---- Thunks (lean.h 1510-1545, object.cpp 524-545): small objects, one heartbeat.
 : mk-thunk ( c -- t )
@@ -303,5 +303,5 @@ texts-end constant stubs
 lf-rt set-current
 0 ' stub-one stubs texts-find drop
 
-module-close
+rt-close
 base !

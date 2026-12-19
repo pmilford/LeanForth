@@ -27,7 +27,7 @@ require ./ctor.fs
 require ./float.fs
 require ./string.fs
 
-lf-rt-private module-open
+rt-open
 \ ---- Nat.powMod: square and multiply over e's bits, every step's old values freed.
 : mulmod ( x y m -- z ) >r nat-mul dup r> nat-mod swap dec ;
 : odd-step ( m r base e -- m r' base e )
@@ -148,5 +148,5 @@ s" atan2" s" fatan2" binary  s" pow" s" f**" binary
 \ Last: these two names are Gforth's float words too, which the definitions above use.
 s" floor" s" floor" unary  s" fabs" s" fabs" unary
 
-module-close
+rt-close
 base !

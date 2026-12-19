@@ -6,7 +6,7 @@ include ../support/tester.fs
 include ../support/checks.fs
 require ../../src/rt/io.fs
 include ../support/scratch.fs
-lf-rt-private order+
+lf-rt order+ lf-rt-private order+
 
 : str ( addr u -- s ) mk-string ;
 : text= ( s addr u -- flag ) rot dup >r string-text compare 0= r> dec ;

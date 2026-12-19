@@ -4,7 +4,7 @@
 include ../support/tester.fs
 include ../support/checks.fs
 require ../../src/rt/object.fs
-lf-rt-private order+
+lf-rt order+ lf-rt-private order+
 
 \ A constructor of tag t with n object fields, each set to box 0, and its fields.
 : fld ( o i -- addr ) 1+ cells + ;

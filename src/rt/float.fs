@@ -26,7 +26,7 @@ base @ decimal
 require ./words.fs
 require ./fixed.fs
 
-lf-rt-private module-open
+rt-open
 create float-cell 2 cells allot
 lf-rt set-current
 \ A pattern onto the float stack and back.
@@ -87,5 +87,5 @@ s" float32" float-kind
 : float-to-float32 ( a -- b ) float-get float32-put ;
 : float32-to-float ( a -- b ) float32-get float-put ;
 
-module-close
+rt-close
 base !

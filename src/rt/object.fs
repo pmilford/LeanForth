@@ -55,7 +55,7 @@ require ../lib/outcome.fs
 
 1 cells 8 <> [if] .( src/rt needs 64-bit cells) cr abort [then]
 
-lf-rt-private module-open
+rt-open
 
 lf-rt set-current
 \ ---- Values (lean.h lean_is_scalar, lean_box, lean_unbox)
@@ -285,5 +285,5 @@ lf-rt set-current
 : mark-persistent ( x -- )
   mark-push begin marking slab-count while marking slab-pop mark-one repeat ;
 
-module-close
+rt-close
 base !

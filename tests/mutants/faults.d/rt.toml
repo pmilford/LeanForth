@@ -312,3 +312,11 @@ old = '''  dup 1 63 lshift invert and $7ff 52 lshift u> if drop $7ff8 48 lshift 
 new = '''  ;'''
 test = "$GFORTH tests/rt/math.fs"
 reason = "Float.toBits shows the NaN's sign and payload, which Lean makes one quiet NaN"
+
+[[fault]]
+id = "rt-order-left-open"
+file = "src/rt/words.fs"
+old = ''': rt-close ( previous -- ) module-close order- ;'''
+new = ''': rt-close ( previous -- ) module-close ;'''
+test = "$GFORTH tests/rt/order.fs"
+reason = "every runtime file leaves lf-rt in the search order: its floor, fabs and append hide Forth's and the library's"

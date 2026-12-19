@@ -7,7 +7,7 @@ include ../support/checks.fs
 require ../../src/rt/ctor.fs
 require ../../src/rt/closure.fs
 require ../../src/rt/nat.fs
-lf-rt-private order+
+lf-rt order+ lf-rt-private order+
 
 : refused ( i*x xt -- code ) catch >r depth 0 ?do drop loop r> ;
 : leaf ( -- o ) 0 0 0 alloc-ctor ;

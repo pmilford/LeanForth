@@ -32,7 +32,7 @@ require ./ctor.fs
 require ./nat.fs
 require ../lib/hash64.fs
 
-lf-rt-private module-open
+rt-open
 lf-rt set-current
 \ lean_nat_to_size_t: a Nat below 2^64 as a cell; a larger one is out of memory.
 : nat-to-size-t ( x -- u )
@@ -227,5 +227,5 @@ lf-rt set-current
 : float-array-mk ( a -- f ) 8 ['] float-from sarray-mk ;
 : float-array-data ( f -- a ) ['] box-from-float sarray-data ;
 
-module-close
+rt-close
 base !

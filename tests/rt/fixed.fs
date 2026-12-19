@@ -5,7 +5,7 @@
 include ../support/tester.fs
 include ../support/checks.fs
 require ../../src/rt/float.fs
-lf-rt-private order+
+lf-rt order+ lf-rt-private order+
 
 \ ---- Every family: constants, wrapping at its width.
 T{ uint8-bits uint16-bits uint32-bits uint64-bits usize-bits -> 8 16 32 64 64 }T

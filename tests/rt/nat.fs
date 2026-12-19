@@ -5,7 +5,7 @@
 include ../support/tester.fs
 include ../support/checks.fs
 require ../../src/rt/nat.fs
-lf-rt-private order+
+lf-rt order+ lf-rt-private order+
 
 \ A Nat or Int from decimal text, and whether x's decimal text is the given one.
 : n# ( "digits" -- x ) parse-name cstr-to-nat ;
