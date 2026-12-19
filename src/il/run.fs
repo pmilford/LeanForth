@@ -6,7 +6,7 @@
 \ evidence for a proof.
 \
 \   run [--seed FILE]... [--no-init] [--stats] [--missing] [--verbose] [--keep-going]
-\       NAME ARG...
+\       [--trace-stop] NAME ARG...
 \
 \ The seeds are loaded in the order given (docs/development/SEED.md). The
 \ function's Lean signature is its Y record: its argument and result
@@ -25,7 +25,9 @@
 \ Lean on purpose, runs every initialiser after a failed one too and lists each
 \ failure (with --verbose or --stats); the run still exits 5 and never runs NAME.
 \ --no-init (for measuring the compilation) skips the initialisation and, with a
-\ NAME, exits 5 without running it.
+\ NAME, exits 5 without running it. --trace-stop (a development aid, part P3c) prints,
+\ when NAME's run THROWs, the Lean declarations on the return path at the THROW,
+\ innermost first: the call chain to a runtime word not written yet.
 \
 \ Example (docs/user/RUN.md):
 \   bin/leanforth run --seed tests/il/fixtures/run.seed sumTo 10   \ prints 55
@@ -211,10 +213,11 @@ rt-needs tag-mpz tag-string tag-array
 \ ---- the command line
 begin-structure /run
   field: rn-ld  field: rn-init  field: rn-stats  field: rn-seeds  field: rn-missing
+  field: rn-trace
 end-structure
 : usage ( -- )
   ." usage: run [--seed FILE]... [--no-init] [--stats] [--missing] [--verbose]"
-  ."  [--keep-going]" cr
+  ."  [--keep-going] [--trace-stop]" cr
   s"   NAME ARG..." 4 run-fail ;
 \ The next argument; an empty one is an argument (an empty String), only the end
 \ of the command line has no address.
@@ -251,6 +254,7 @@ end-structure
 \ The options that set a switch of rn.
 : switch ( c-addr u rn -- flag ) {: c u rn :}
   c u s" --no-init" compare 0= if false rn rn-init ! true exit then
+  c u s" --trace-stop" compare 0= if true rn rn-trace ! true exit then
   c u s" --missing" compare 0= if true rn rn-missing ! true exit then false ;
 \ The options that set a switch of rn's loader (--stats one of rn's too).
 : loader-switch ( c-addr u rn -- flag ) {: c u rn :} rn rn-ld @ {: ld :}
@@ -295,6 +299,28 @@ end-structure
 \ result), and the result printed.
 : run-name ( c-addr u -- ) lean-code-seal info-of depth {: info d :} info sig-of arguments
   2>r info d checked-call [rt] finalize-task-manager 2r> result ;
+\ --trace-stop: the compiled Lean functions (words of lean-code) that Gforth's stored
+\ backtrace names at the run's first THROW: each return address names the word called
+\ there, so a function called directly is named, one entered by EXECUTE (NAME itself, a
+\ closure's or a task's function) is not, its own callees are. While NAME runs, Gforth's
+\ store-backtrace keeps the first THROW's (the deepest), which a CATCH that throws again
+\ (lib/bounds.fs's finally, around each task's run) would otherwise replace.
+[defined] stored-backtrace [defined] >bt-entry and [if]
+action-of store-backtrace constant bt-store
+: first-bt ( -- ) stored-backtrace $@len 0= if bt-store execute then ;
+: bt-first ( -- ) stored-backtrace $free ['] first-bt is store-backtrace nothrow ;
+: lean-word? ( nt -- flag ) dup name>string lean-code search-wordlist
+  if swap name>interpret = exit then drop false ;
+: .lean-entry ( ret -- ) >bt-entry ?dup if dup lean-word? if id. cr exit then drop then ;
+: .lean-path ( -- ) ." leanforth run: the Lean declarations on the return path:" cr
+  stored-backtrace $@ bounds ?do i @ .lean-entry cell +loop ;
+[else]
+: .lean-path ( -- ) ." leanforth run: --trace-stop needs Gforth 1.0's backtrace" cr ;
+: bt-first ( -- ) ;   : bt-store ( -- xt ) ['] noop ;
+[then]
+: traced ( c-addr u -- ) bt-first ['] run-name catch bt-store is store-backtrace
+  ?dup if nip nip .lean-path throw then ;
+: name-run ( c-addr u rn -- ) rn-trace @ if traced exit then run-name ;
 : new-run ( -- rn ) /run allocate throw dup /run erase true over rn-init !
   100000000 load-new ok? 0= if s" no room for the loader" 3 run-fail then over rn-ld ! ;
 \ The run made ready: initialised, then the task manager started (tasks.fs), as Lean's
@@ -302,7 +328,7 @@ end-structure
 : ready ( rn -- ) dup initialise dup .stats init-check [rt] init-task-manager ;
 : run-cli ( -- ) new-run {: rn :}
   begin next-arg over while 2dup s" --" string-prefix?
-  while rn option 0= if usage then repeat rn ready rn no-init-stop run-name exit then
+  while rn option 0= if usage then repeat rn ready rn no-init-stop rn name-run exit then
   2drop rn ready rn rn-stats @ rn rn-missing @ or ?exit
   rn rn-seeds @ 0= if usage then ;
 : status ( code -- n ) dup run-throw-base swap - dup 1 6 within if nip exit then drop

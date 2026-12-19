@@ -32,7 +32,7 @@ $ bin/leanforth run --seed tests/il/fixtures/run.seed splitSum '(3, 4)'
 ## Usage
 
 ```
-bin/leanforth run [--seed FILE]... [--no-init] [--stats] [--missing] [--verbose] [--keep-going]
+bin/leanforth run [--seed FILE]... [--no-init] [--stats] [--missing] [--verbose] [--keep-going] [--trace-stop]
     [NAME ARG...]
 ```
 
@@ -65,6 +65,12 @@ bin/leanforth run [--seed FILE]... [--no-init] [--stats] [--missing] [--verbose]
   reads a constant that failed may then fail for that reason alone. The run still exits
   with status 5 and never runs NAME when any initialiser failed: a keep-going run never
   reports a result. When none fails it is an ordinary run.
+- `--trace-stop` is a development aid: when NAME's run stops (a runtime word not written
+  yet, a panic), the run prints `leanforth run: the Lean declarations on the return path:`
+  and then, innermost first, each compiled Lean function called directly on the way to
+  the stop (Gforth's backtrace of the run's first THROW; a function entered through a
+  closure or a task, and NAME itself, is not named, its callees are). It needs Gforth
+  1.0's backtrace; on an engine without it the run says so.
 - `NAME` is a declaration with a signature the seed records (its `Y` record): its
   arguments and result are of the types Nat and Int (of any size), Bool, String, Char, UInt8, UInt16,
   UInt32, UInt64, USize and Unit, and List, Array, Option and pairs (Prod) of them. A
