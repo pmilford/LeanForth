@@ -86,3 +86,5 @@ case escapes	0
 want "\"a\\nb\\tc\\\"\\x01\""
 case answer
 want "42"
+case strsLen	[" a ", "b", ""]
+want "4"

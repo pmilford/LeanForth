@@ -122,6 +122,17 @@ def answer : Nat := 42
 -- run: lengths [[1, 2], [3]]
 -- run: escapes 0
 -- run: answer
+def strsLen (xs : List String) : Nat := xs.foldl (· + ·.length) 0
+-- run: strsLen [" a ", "b", ""]
+
+-- Run by tests/il/run-cli.fs only: an empty top-level String argument (a run line
+-- cannot write one), and a constant with an init function (`initialize`), whose
+-- value the function makes from its closed constants when run initialises the
+-- seed (Lean's #eval cannot run code of an [init] declaration of the same module;
+-- the order of the seeds of whole modules is checked by run-fixtures.py --seed-dir).
+def strLen (s : String) : Nat := s.length
+initialize aInit : String ← pure (String.intercalate "," ["ab", "cd", toString (List.range 3)])
+def aInitLength (n : Nat) : Nat := aInit.length + n
 
 -- Run by tests/il/run-cli.fs only: an Option argument (one ARG `some 4`,
 -- which these lines cannot write).

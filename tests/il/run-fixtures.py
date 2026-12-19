@@ -10,7 +10,10 @@ pinned Lean printed. With --expected FILE --seed-dir DIR, the cases of FILE inst
 of DIR its `seeds` line names (`init`, `init std`: DIR/init.seed, DIR/std.seed). A case whose run
 stops at a runtime word not written yet (one src/rt lacks) is counted as such, not as a failure;
 any other difference, or a run that stops for another reason, fails, and the failures are counted
-by reason. Exit 0 when no case fails, 1 otherwise.
+by reason. With --seed-dir, every DIR/*.seed is first checked for the dumper's order of
+initialisation: each constant with an init function (an `N` record) must come after that function
+(slice S1: the Lean seed once had 206 constants before it, and their initialisers read closed
+constants not yet made). Exit 0 when no case fails and the order holds, 1 otherwise.
 """
 import argparse
 import collections
@@ -37,6 +40,20 @@ def cases(path):
         assert case.startswith("case ") and want.startswith("want "), (case, want)
         yield case[5:].split("\t"), seeds, json.loads(want[5:])
         i += 2
+
+
+def early_inits(path):
+    """The constants of a seed that come before their init function (N records)."""
+    first, early = {}, []
+    with open(path, encoding="utf-8") as f:
+        for k, line in enumerate(f):
+            if line.startswith(("F ", "E ")):
+                first.setdefault(line.split(" ", 2)[1], k)
+            elif line.startswith("N "):
+                _, _, const, fn = line.split()
+                if first.get(const, -1) < first.get(fn, -1):
+                    early.append(const)
+    return early
 
 
 def reason(code, out):
@@ -74,6 +91,13 @@ def main(argv):
     if (opts.expected is None) != (opts.seed_dir is None):
         parser.error("--expected and --seed-dir go together")
     path = opts.expected or FIX / "run.expected"
+    early = 0
+    for seed in sorted(opts.seed_dir.glob("*.seed")) if opts.seed_dir else []:
+        consts = early_inits(seed)
+        early += len(consts)
+        if consts:
+            print(f"run-fixtures: {seed.name}: {len(consts)} constants before their init function, "
+                  f"first {consts[0]}")
     todo = list(cases(path))
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, opts.jobs)) as pool:
         results = list(pool.map(lambda c: run_case(c, opts.seed_dir), todo))
@@ -88,7 +112,7 @@ def main(argv):
     for kind, text in results:
         if kind == "missing":
             print("  missing runtime word, " + text)
-    return 1 if failed else 0
+    return 1 if failed or early else 0
 
 
 if __name__ == "__main__":

@@ -13,7 +13,9 @@
 \ int64-to-int-sint ( u -- x ), strict-or and strict-and ( b1 b2 -- b ), is-scalar and
 \ is-exclusive-obj ( x -- u8 ), ptr-addr ( o -- usize ), void-mk ( x -- box0 ) (x let
 \ go), runtime-mark-persistent and runtime-mark-multi-threaded ( o -- o ) (one thread:
-\ the second leaves o as it is), runtime-forget ( o -- box0 ) (o kept, never freed).
+\ the second leaves o as it is), runtime-forget ( o -- box0 ) (o kept, never freed),
+\ runtime-hold ( o -- box0 ) (o borrowed), expr-data ( e -- u ) (an Expr's cached data,
+\ the UInt64 after its object fields; e borrowed).
 \
 \ Initialisation (io.cpp 76-84): io-initializing ( -- u8 ), 1 while the modules'
 \ initialisers run, as IO.initializing, until io-mark-end-initialization ( -- ), which
@@ -24,7 +26,9 @@
 \ the value of the pinned Lean 4.35.0 build the seeds come from (x86_64 Linux, release,
 \ no LLVM back end, not stage 0), the word size the host's cell: version-get-major
 \ -minor -patch -is-release -special-desc, system-platform-nbits -windows -osx -linux
-\ -emscripten -target, get-githash, internal-is-stage0, internal-has-llvm-backend.
+\ -emscripten -target, get-githash, internal-is-stage0, internal-has-llvm-backend,
+\ manual-get-root, and lean.h's limits get-max-ctor-fields, get-max-ctor-scalars-size,
+\ get-max-ctor-tag and get-usize-size.
 \
 \ State: the initialisation flag (one cell, the process's). Requires fixed.fs,
 \ array.fs and string.fs. Example:
@@ -65,6 +69,8 @@ lf-rt set-current
 : runtime-mark-persistent ( o -- o ) dup mark-persistent ;
 : runtime-mark-multi-threaded ( o -- o ) ;
 : runtime-forget ( o -- box0 ) drop 0 box ;
+: runtime-hold ( o -- box0 ) drop 0 box ;
+: expr-data ( e -- u ) dup ctor-num-objs cells ctor-get-uint64 ;
 
 \ ---- initialisation
 lf-rt-private set-current
@@ -88,6 +94,11 @@ lf-rt set-current
 : get-githash ( unit -- s ) drop s" eb6cafb7290e8bd5f2937522d8d804f58f02bafc" mk-string ;
 : internal-is-stage0 ( unit -- u8 ) drop 0 ;
 : internal-has-llvm-backend ( unit -- u8 ) drop 0 ;
+: manual-get-root ( unit -- s ) drop s" https://lean-lang.org/doc/reference/4.35.0/" mk-string ;
+: get-max-ctor-fields ( unit -- x ) drop 256 box ;
+: get-max-ctor-scalars-size ( unit -- x ) drop 1024 box ;
+: get-max-ctor-tag ( unit -- x ) drop max-ctor-tag box ;
+: get-usize-size ( unit -- x ) drop 1 cells box ;
 lf-rt-private set-current
 rt-close
 base !

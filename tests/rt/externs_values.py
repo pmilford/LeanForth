@@ -43,11 +43,16 @@ FACTS = [("w", "version-get-major", "Lean.version.major"), ("w", "version-get-mi
          ("s", "system-platform-target", "System.Platform.target"),
          ("s", "get-githash", "Lean.githash"),
          ("w", "internal-is-stage0", "(if Lean.Internal.isStage0 () then 1 else 0)"),
-         ("w", "internal-has-llvm-backend", "(if Lean.Internal.hasLLVMBackend () then 1 else 0)")]
+         ("w", "internal-has-llvm-backend", "(if Lean.Internal.hasLLVMBackend () then 1 else 0)"),
+         ("w", "get-max-ctor-fields", "Lean.getMaxCtorFields ()"),
+         ("w", "get-max-ctor-scalars-size", "Lean.getMaxCtorScalarsSize ()"),
+         ("w", "get-max-ctor-tag", "Lean.getMaxCtorTag ()"),
+         ("w", "get-usize-size", "Lean.getUSizeSize ()")]
+NAT_RESULTS = ("version-get-major", "version-get-minor", "version-get-patch", "system-platform-nbits",
+               "get-max-ctor-fields", "get-max-ctor-scalars-size", "get-max-ctor-tag", "get-usize-size")
 for kind, word, lean in FACTS:
     # a Nat result is a box (unboxed for the w kind); a String's text is read back
-    forth = f"0 box {word}" + (" unbox" if word in ("version-get-major", "version-get-minor",
-                                                  "version-get-patch", "system-platform-nbits") else "")
+    forth = f"0 box {word}" + (" unbox" if word in NAT_RESULTS else "")
     ROWS.append((kind, forth, lean))
 
 

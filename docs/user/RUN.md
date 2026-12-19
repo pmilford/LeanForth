@@ -57,12 +57,25 @@ bin/leanforth run [--seed FILE]... [--no-init] [--stats] [--missing] [--verbose]
   type argument (`{α : Type}`) takes no ARG.
 - Each `ARG` is written as Lean writes the value: `42`, `-3`, `true`, `'a'`, `[1, 2]`,
   `#[1, 2]`, `none`, `some 3`, `(1, true)`, `()`; a String inside a list or pair is
-  quoted, `["a", "b"]`, but a String argument at the top is its own text, unquoted.
+  quoted, `["a", "b"]`, but a String argument at the top is its own text, unquoted
+  (`''` is the empty String). Spaces inside quotes are the String's own.
 
 Exit status: 0 the result printed (or, with no NAME, the seeds loaded), 2 a type or value
 run cannot read or print, 3 a resource limit, 4 a malformed command line, seed or
 argument, or a NAME without a signature, 5 the run stopped (a runtime word not written
 yet, a panic, a fault).
+
+## Checked against pinned Lean
+
+- `tests/il/run-fixtures.py` runs the 45 cases of `tests/il/fixtures/Run.lean` and
+  compares each output with pinned Lean's `#eval` (part of `make test`).
+- `make test-il-init SEED=DIR` runs 458 calls of 257 functions of Init and Std (the
+  functions whose arguments and result `run` can read and print, one or two calls each,
+  picked by `scripts/il_init_cases.py`), each on DIR's `init.seed` (and `std.seed`),
+  against pinned Lean's `#eval`, and first checks each DIR/*.seed's order of
+  initialisation. Without SEED it says it skipped: the seeds are made, not committed
+  (`docs/development/SEED.md`). On 2026-12-19: 458 of 458 agree, in 158 s at three runs
+  at a time.
 
 ## Sizes and speed
 

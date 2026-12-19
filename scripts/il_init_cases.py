@@ -125,7 +125,7 @@ def main(argv):
         if re.search(r"\.lean:\d+:\d+: warning", out):   # a deprecation note: not #eval's value
             warned += 1
             continue
-        if "PANIC" in out:   # Lean's panic message carries this machine's backtrace
+        if "PANIC" in out or "backtrace:" in out:   # a panic: its message carries this machine's backtrace
             panicked += 1
             continue
         lines += ["case " + "\t".join([name, *args]), "seeds " + part,

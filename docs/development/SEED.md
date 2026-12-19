@@ -62,7 +62,11 @@ seed in 0.1 s and Lean's in 1.7 s (gforth-fast, 2026-12-18).
 Order. Lean keeps a module's IR sorted by name and does not store the order it compiled
 declarations in, which a module's initialisation needs. The dumper rebuilds one (its
 header says how): a body comes after every body of the module it uses, except around a
-cycle, where `Q` records announce the declarations used early.
+cycle, where `Q` records announce the declarations used early, and a constant with an
+init function comes after that function (slice S1, 2026-12-19: a `builtin_initialize`
+constant's own body is unreachable, so without this edge it came before the closed
+constants its init function reads, and 245 initialisers of the Lean seed failed reading
+an uninitialised constant).
 
 ## The seed of Lean 4.35.0 (made 2026-12-18)
 

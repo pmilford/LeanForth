@@ -43,6 +43,13 @@ T{ leaf dup inc dup void-mk swap rc@ -> 0 box 1 }T
 T{ leaf runtime-mark-persistent dup rc@ swap dup dec rc@ -> 0 0 }T
 T{ leaf dup runtime-mark-multi-threaded = -> true }T
 T{ leaf dup inc dup runtime-forget swap rc@ -> 0 box 2 }T
+T{ leaf dup runtime-hold swap rc@ -> 0 box 1 }T
+\ expr-data: the UInt64 after the object fields (an Expr.app of two fields here).
+: expr2 ( -- e ) 5 2 8 alloc-ctor dup 0 leaf ctor-set dup 1 leaf ctor-set
+  dup 16 123456789012345 ctor-set-uint64 ;
+T{ expr2 expr-data 0 0 8 alloc-ctor dup 0 77 ctor-set-uint64 expr-data -> 123456789012345 77 }T
+T{ 0 box manual-get-root dup string-cstr swap string-size 1-
+   s" https://lean-lang.org/doc/reference/4.35.0/" compare -> 0 }T
 \ IO.initializing: true while the initialisers run, false once they are marked done.
 T{ io-initializing io-mark-end-initialization io-initializing -> 1 0 }T
 T{ 1 2 ' uint64-mix-hash rs-checked 0 box ' get-githash rs-checked drop -> 16582581243253999004 }T
@@ -60,6 +67,6 @@ variable compare-xt  variable lean-rows  variable differ
 : }= ( x "result" -- ) compare-xt @ execute 1 lean-rows +!
   0= if 1 differ +! ." differs from Lean: " source type cr then ;
 include externs-values.txt
-T{ lean-rows @ differ @ -> 42 0 }T
+T{ lean-rows @ differ @ -> 46 0 }T
 cr .( src/rt/ir.fs and externs.fs: all tests passed) cr
 bye

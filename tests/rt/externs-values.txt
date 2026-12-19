@@ -40,3 +40,7 @@ s{ 0 box system-platform-target }= x86_64-unknown-linux-gnu
 s{ 0 box get-githash }= eb6cafb7290e8bd5f2937522d8d804f58f02bafc
 w{ 0 box internal-is-stage0 }= 0
 w{ 0 box internal-has-llvm-backend }= 0
+w{ 0 box get-max-ctor-fields unbox }= 256
+w{ 0 box get-max-ctor-scalars-size unbox }= 1024
+w{ 0 box get-max-ctor-tag unbox }= 243
+w{ 0 box get-usize-size unbox }= 8

@@ -114,3 +114,27 @@ old = ''': io-mark-end-initialization ( -- ) 0 initializing ! ;'''
 new = ''': io-mark-end-initialization ( -- ) ;'''
 test = "$GFORTH tests/rt/externs.fs"
 reason = "S1: IO.initializing is false once the initialisers are done"
+
+[[fault]]
+id = "s1-expr-data-first-field"
+file = "src/rt/externs.fs"
+old = ''': expr-data ( e -- u ) dup ctor-num-objs cells ctor-get-uint64 ;'''
+new = ''': expr-data ( e -- u ) 0 ctor-get-uint64 ;'''
+test = "$GFORTH tests/rt/externs.fs"
+reason = "S1: lean_expr_data reads the UInt64 after the object fields"
+
+[[fault]]
+id = "s1-quoted-string-trimmed"
+file = "src/il/run.fs"
+old = '''  u ou = if bad-arg then a u + 1- c@ close <> if bad-arg then a ou + u ou - 1- ;'''
+new = '''  u ou = if bad-arg then a u + 1- c@ close <> if bad-arg then a ou + u ou - 1- trim ;'''
+test = "GFORTH=$GFORTH python3 tests/il/run-fixtures.py"
+reason = "S1: a quoted String's spaces are its own (strsLen [\" a \", ...])"
+
+[[fault]]
+id = "s1-empty-arg-ends-line"
+file = "src/il/run.fs"
+old = ''': command-arg ( -- c-addr u ) next-arg over 0= if usage then ;'''
+new = ''': command-arg ( -- c-addr u ) next-arg dup 0= if usage then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/run-cli.fs"
+reason = "S1: an empty argument is an empty String, not the end of the command line"
