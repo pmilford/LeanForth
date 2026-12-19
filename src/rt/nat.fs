@@ -104,14 +104,13 @@ lf-rt set-current
 : nat-big-xor ( x y -- z ) ['] big-xor big-binary ;
 \ Comparisons: a scalar is below every mpz (normalised values).
 : nat-big-compare ( x y -- n ) arena-reset >bigs big-compare ;
-\ lean_usize_to_nat, lean_uint64_to_nat.
-: usize-to-nat ( u -- x )
+\ An unsigned cell as a Nat (fixed.fs's usize-to-nat, uint64-to-nat ... are made from it).
+: cell-to-nat ( u -- x )
   dup max-small u> if arena-reset arena u>big ok! >nat else box then ;
-: uint64-to-nat ( u -- x ) usize-to-nat ;
 
 \ ---- Nat (lean.h 1615-1825): the fast paths inline.
 macro: nat-add ( x y -- z )
-  both-small? if unbox swap unbox + usize-to-nat else nat-big-add then ;macro
+  both-small? if unbox swap unbox + cell-to-nat else nat-big-add then ;macro
 macro: nat-sub ( x y -- z )
   both-small? if unbox swap unbox swap u-? drop box else nat-big-sub then ;macro
 macro: nat-dec-eq ( x y -- u8 )
@@ -162,9 +161,8 @@ lf-rt set-current
 : nat-pow ( x e -- z ) dup huge? if huge-pow exit then ['] big-pow big-binary ;
 : nat-gcd ( x y -- z )
   both-small? if unbox2 cell-gcd box exit then ['] big-gcd big-binary ;
-\ lean_usize_of_nat and lean_uint64_of_nat: the low 64 bits.
-: usize-of-nat ( x -- u ) dup scalar? if unbox else mpz-count cell+ @ then ;
-: uint64-of-nat ( x -- u ) usize-of-nat ;
+\ A Nat's low 64 bits (fixed.fs's usize-of-nat, uint8-of-nat ... are made from it).
+: nat-low-bits ( x -- u ) dup scalar? if unbox else mpz-count cell+ @ then ;
 \ lean_cstr_to_nat (digits only; THROW rt-arena-fault on other text).
 : cstr-to-nat ( addr u -- x )
   begin arena-reset 2dup arena decimal>big full? while 2drop repeat 2swap 2drop
@@ -197,7 +195,8 @@ lf-rt-private set-current
 : emod-fix ( rem d -- r ) over 0< if abs + else drop then ;
 lf-rt set-current
 \ ---- Int (lean.h 1826-2135, object.cpp 1692-1800)
-: int64-to-int ( n -- x )
+\ A signed cell as an Int (fixed.fs's cell-to-int ... are made from it).
+: cell-to-int ( n -- x )
   dup small-int? if int-box exit then arena-reset arena n>bigint int-result ;
 : int-to-int ( n -- x ) int-box ;
 \ The big paths, any arguments.
@@ -210,23 +209,23 @@ lf-rt set-current
 : int-big-emod ( x y -- z ) ['] bigint-emod int-binary ;
 : int-big-compare ( x y -- n ) arena-reset >bigints bigint-compare ;
 : int-neg ( x -- y )
-  dup scalar? if int-unbox negate int64-to-int exit then 0 int-box swap int-big-sub ;
-: int-add ( x y -- z ) both-small? if int-unbox2 + int64-to-int exit then int-big-add ;
-: int-sub ( x y -- z ) both-small? if int-unbox2 - int64-to-int exit then int-big-sub ;
-: int-mul ( x y -- z ) both-small? if int-unbox2 * int64-to-int exit then int-big-mul ;
+  dup scalar? if int-unbox negate cell-to-int exit then 0 int-box swap int-big-sub ;
+: int-add ( x y -- z ) both-small? if int-unbox2 + cell-to-int exit then int-big-add ;
+: int-sub ( x y -- z ) both-small? if int-unbox2 - cell-to-int exit then int-big-sub ;
+: int-mul ( x y -- z ) both-small? if int-unbox2 * cell-to-int exit then int-big-mul ;
 \ Int.div and Int.mod (lean_int_div, lean_int_mod): T-division; x / 0 = 0, x % 0 = x.
 : int-div ( x y -- z )
-  both-small? if int-unbox2 ?dup if trunc nip else drop 0 then int64-to-int exit then
+  both-small? if int-unbox2 ?dup if trunc nip else drop 0 then cell-to-int exit then
   int-big-div ;
 : int-mod ( x y -- z )
-  both-small? if int-unbox2 ?dup if trunc drop then int64-to-int exit then int-big-mod ;
+  both-small? if int-unbox2 ?dup if trunc drop then cell-to-int exit then int-big-mod ;
 : int-div-exact ( x y -- z ) int-div ;
 \ Int.ediv and Int.emod (/ and %): Euclidean; x / 0 = 0, x % 0 = x.
 : int-ediv ( x y -- z )
-  both-small? if int-unbox2 ?dup if tuck trunc rot ediv-fix else drop 0 then int64-to-int
+  both-small? if int-unbox2 ?dup if tuck trunc rot ediv-fix else drop 0 then cell-to-int
   exit then int-big-ediv ;
 : int-emod ( x y -- z )
-  both-small? if int-unbox2 ?dup if tuck trunc drop swap emod-fix then int64-to-int exit
+  both-small? if int-unbox2 ?dup if tuck trunc drop swap emod-fix then cell-to-int exit
   then int-big-emod ;
 : int-eq ( x y -- flag ) both-small? if = exit then int-big-compare 0= ;
 : int-lt ( x y -- flag ) both-small? if int-unbox2 < exit then int-big-compare 0< ;
@@ -237,10 +236,10 @@ lf-rt set-current
 : int-dec-le ( x y -- u8 ) int-le 1 and ;
 : int-dec-nonneg ( x -- u8 )
   dup scalar? if int-unbox 0< 0= else mpz-sign @ 0> then 1 and ;
-\ lean_usize_to_int; lean_nat_to_int (consumes x): an mpz Nat is already an mpz Int.
-: usize-to-int ( u -- x )
+\ An unsigned cell as an Int; lean_nat_to_int (consumes x): an mpz Nat is already an Int.
+: cell-to-int-u ( u -- x )
   dup int-bias u< if int-box exit then arena-reset arena u>big ok! 1 swap mpz-from ;
-: nat-to-int ( x -- i ) dup scalar? if unbox usize-to-int then ;
+: nat-to-int ( x -- i ) dup scalar? if unbox cell-to-int-u then ;
 \ lean_int_to_nat (consumes i): 0 for a negative i.
 : int-to-nat ( i -- x )
   dup int-dec-nonneg 0= if dec 0 box exit then dup scalar? if int-unbox box exit then

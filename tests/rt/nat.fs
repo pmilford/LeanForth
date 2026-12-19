@@ -29,7 +29,7 @@ T{ 17 box 5 box nat-div 17 box 5 box nat-mod 17 box 0 box nat-div 17 box 0 box n
 T{ 5 box nat-succ 5 box nat-pred 0 box nat-pred -> 6 box 4 box 0 box }T
 \ The big paths: results that fit again are scalars (normalised).
 n# 18446744073709551616 constant two64
-T{ two64 two64 nat-sub two64 1 box nat-sub dup big? swap usize-of-nat -> 0 box true -1 }T
+T{ two64 two64 nat-sub two64 1 box nat-sub dup big? swap nat-low-bits -> 0 box true -1 }T
 T{ two64 two64 nat-mul nat? 340282366920938463463374607431768211456 -> true }T
 T{ two64 two64 nat-mul two64 nat-div two64 nat-dec-eq -> 1 }T
 T{ two64 3 box nat-mod two64 0 box nat-mod two64 nat-dec-eq two64 0 box nat-div -> 1 box 1 0 box }T
@@ -70,18 +70,18 @@ T{ 12 box 18 box nat-gcd 0 box 0 box nat-gcd 7 box 0 box nat-gcd two64 6 box nat
 T{ s" 000123" cstr-to-nat s" 0" cstr-to-nat 0 box nat? 0 -> 123 box 0 box true }T
 T{ s" 12a" ' cstr-to-nat refused s" -3" ' cstr-to-nat refused -> rt-arena-fault rt-arena-fault }T
 T{ max-small box nat? 9223372036854775807 n# 9223372036854775808 big? -> true true }T
-T{ -1 usize-to-nat nat? 18446744073709551615 -1 uint64-to-nat uint64-of-nat -> true -1 }T
+T{ -1 cell-to-nat nat? 18446744073709551615 -1 cell-to-nat nat-low-bits -> true -1 }T
 
 \ ---- Int: the scalar range, its edges, T-division and Euclidean division.
-T{ 5 int64-to-int -5 int64-to-int int-add 2147483647 int64-to-int dup scalar? swap int? 2147483647
-   -> 0 int64-to-int true true }T
-T{ 2147483647 int64-to-int 1 int64-to-int int-add dup big? swap int? 2147483648 -> true true }T
-T{ -2147483648 int64-to-int dup scalar? swap int-neg dup big? swap int? 2147483648
+T{ 5 cell-to-int -5 cell-to-int int-add 2147483647 cell-to-int dup scalar? swap int? 2147483647
+   -> 0 cell-to-int true true }T
+T{ 2147483647 cell-to-int 1 cell-to-int int-add dup big? swap int? 2147483648 -> true true }T
+T{ -2147483648 cell-to-int dup scalar? swap int-neg dup big? swap int? 2147483648
    -> true true true }T
-T{ -2147483648 int64-to-int -1 int64-to-int int-sub int? -2147483647 -> true }T
-T{ 65536 int64-to-int dup int-mul int? 4294967296 -> true }T
+T{ -2147483648 cell-to-int -1 cell-to-int int-sub int? -2147483647 -> true }T
+T{ 65536 cell-to-int dup int-mul int? 4294967296 -> true }T
 \ Int.div, Int.mod: toward zero; by 0, 0 and the dividend.
-: ii ( a b -- x y ) int64-to-int swap int64-to-int swap ;
+: ii ( a b -- x y ) cell-to-int swap cell-to-int swap ;
 : dm ( a b -- q r ) ii 2dup int-div int-unbox >r int-mod int-unbox r> swap ;
 T{ 7 2 dm -7 2 dm 7 -2 dm -7 -2 dm -> 3 1 -3 -1 -3 1 3 -1 }T
 T{ 7 0 dm -2147483648 -1 ii int-div int? 2147483648 -> 0 7 true }T
@@ -90,28 +90,28 @@ T{ 7 0 dm -2147483648 -1 ii int-div int? 2147483648 -> 0 7 true }T
 T{ 7 2 em -7 2 em 7 -2 em -7 -2 em -> 3 1 -4 1 -3 1 4 1 }T
 T{ -7 0 em -6 3 em -6 -3 em -> 0 -7 -2 0 2 0 }T
 \ The same on mpz objects (bigint.fs).
-T{ i# -123456789012345678901234567890 dup 7 int64-to-int int-emod swap 7 int64-to-int int-mod
+T{ i# -123456789012345678901234567890 dup 7 cell-to-int int-emod swap 7 cell-to-int int-mod
    int-unbox swap int-unbox -> 0 0 }T
 T{ i# -18446744073709551617 i# 18446744073709551616 2dup int-div int-unbox -rot int-mod int-unbox
    -> -1 -1 }T
 T{ i# -18446744073709551617 i# 18446744073709551616 2dup int-ediv int-unbox -rot int-emod
    int? 18446744073709551615 -> -2 true }T
-T{ i# -18446744073709551617 0 int64-to-int 2dup int-div -rot int-mod
-   int? -18446744073709551617 -> 0 int64-to-int true }T
+T{ i# -18446744073709551617 0 cell-to-int 2dup int-div -rot int-mod
+   int? -18446744073709551617 -> 0 cell-to-int true }T
 \ Comparisons across scalars and mpz objects, signs included.
 T{ -3 4 ii int-lt -3 4 ii int-le 4 -3 ii int-lt -3 -3 ii int-eq -> true true false true }T
-T{ i# -99999999999999999999 -5 int64-to-int int-dec-lt i# 99999999999999999999 dup int-dec-le
+T{ i# -99999999999999999999 -5 cell-to-int int-dec-lt i# 99999999999999999999 dup int-dec-le
    -> 1 1 }T
-T{ -1 int64-to-int int-dec-nonneg 0 int64-to-int int-dec-nonneg i# -99999999999999999999
+T{ -1 cell-to-int int-dec-nonneg 0 cell-to-int int-dec-nonneg i# -99999999999999999999
    int-dec-nonneg i# 99999999999999999999 int-dec-nonneg -> 0 1 0 1 }T
 T{ 3 4 ii int-ne 3 3 ii int-dec-eq -> true 1 }T
 \ Conversions: Nat to Int and back, |i|, -(n+1); 0 for a negative Int.
 T{ 5 box nat-to-int int-unbox 2147483648 box nat-to-int dup big? swap int? 2147483648 -> 5 true true }T
-T{ two64 dup inc nat-to-int int-to-nat nat? 18446744073709551616 -5 int64-to-int int-to-nat -> true 0 box }T
+T{ two64 dup inc nat-to-int int-to-nat nat? 18446744073709551616 -5 cell-to-int int-to-nat -> true 0 box }T
 T{ i# 9223372036854775807 int-to-nat max-small box = -> true }T
-T{ -7 int64-to-int nat-abs i# -18446744073709551616 nat-abs nat? 18446744073709551616 -> 7 box true }T
+T{ -7 cell-to-int nat-abs i# -18446744073709551616 nat-abs nat? 18446744073709551616 -> 7 box true }T
 T{ 4 box int-neg-succ-of-nat int-unbox 2147483647 box int-neg-succ-of-nat int? -2147483648 -> -5 true }T
-T{ s" -0" cstr-to-int s" 1x" ' cstr-to-int refused int-to-int int-unbox -> 0 int64-to-int rt-arena-fault }T
+T{ s" -0" cstr-to-int s" 1x" ' cstr-to-int refused int-to-int int-unbox -> 0 cell-to-int rt-arena-fault }T
 
 \ ---- Objects: each mpz result is a new small object, one heartbeat, freed by dec.
 T{ heartbeats@ two64 two64 nat-add heartbeats@ rot - swap dup rc@ swap dec -> 1 1 }T

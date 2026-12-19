@@ -108,5 +108,37 @@ lf-rt set-current
   dup macro-text @ over macro-length evaluate inline-entry ;
 lf-rt-private set-current
 
+\ ---- Generated entries: one template text, many words (fixed widths, floats, arities).
+lf-rt set-current
+-4306 constant rt-gen-long   \ an expanded template longer than its buffer
+lf-rt-private set-current
+512 constant #gen
+create gen-text #gen chars allot   \ the expanded text, made and evaluated while loading
+2variable gen-a                   \ what ~ stands for
+2variable gen-b                   \ what ^ stands for
+\ Where u characters go after the first n, refused when they do not fit.
+: gen-at ( n u -- addr ) over + #gen u> rt-gen-long and throw gen-text + ;
+: gen+ ( n addr u -- n' ) rot 2dup + >r over gen-at swap move r> ;
+: gen-char+ ( n c -- n' ) over 1 gen-at c! 1+ ;
+: subst ( n c -- n' )
+  dup [char] ~ = if drop gen-a 2@ gen+ exit then
+  dup [char] ^ = if drop gen-b 2@ gen+ exit then gen-char+ ;
+: expand ( n addr u -- n' ) bounds ?do i c@ subst loop ;
+lf-rt set-current
+\ Set what ~ and ^ stand for in the next templates (the texts must stay while loading).
+: gen-names ( a u b u -- ) gen-b 2! gen-a 2! ;
+\ The template's text, ~ and ^ replaced, evaluated.
+: gen ( addr u -- ) 0 -rot expand gen-text swap evaluate ;
+\ The template "NAME ( in -- out ) BODY", ~ and ^ replaced, as an entry of the inline
+\ table.
+: gen-macro ( addr u -- )
+  0 s" macro: " gen+ -rot expand s"  ;macro" gen+ gen-text swap evaluate ;
+lf-rt-private set-current
+: gen-one ( x addr u -- false ) gen-macro drop false ;
+lf-rt set-current
+\ Every template of a table of texts.fs (texts-begin ... texts-end) as gen-macro's entry.
+: gen-table ( table -- ) 0 ['] gen-one rot texts-find drop ;
+lf-rt-private set-current
+
 module-close
 base !
