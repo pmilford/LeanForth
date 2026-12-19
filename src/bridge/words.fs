@@ -44,6 +44,7 @@
 
 base @ decimal
 require ../lib/module.fs
+require ../lib/bounds.fs
 require ../lib/bytes.fs
 require ../rt/object.fs
 
@@ -77,8 +78,7 @@ end-structure
 : import-name ( body -- c-addr u ) /import + count ;
 : import-lean ( body -- c-addr u ) import-name + aligned count ;
 : unbound ( body -- )
-  s" Lean function not bound: " stderr write-file drop
-  import-name stderr write-line drop bridge-unbound throw ;
+  import-name s" Lean function not bound: " err-labelled bridge-unbound throw ;
 : unboxing ( xt -- xt' ) >r :noname r> compile, postpone 1 postpone rshift postpone ; ;
 \ The function by LEAN-NAME, unboxed when the record says so.
 : by-lean ( body -- xt | 0 )

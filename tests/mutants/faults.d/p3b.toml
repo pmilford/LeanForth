@@ -228,3 +228,12 @@ new = ''': }counted ( addr -- addr ) ;'''
 test = "$GFORTH tests/lib/lib.fs"
 reason = "P3b (review tr-p3a R1): HERE is left unaligned after a built text, so the next , is misaligned"
 quick = true
+
+[[fault]]
+id = "p3b-err-labelled-label-last"
+file = "src/lib/bounds.fs"
+old = '''  stderr write-file drop stderr write-line drop ;'''
+new = '''  2swap stderr write-file drop stderr write-line drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/bridge-calls.fs"
+reason = "P3b (review tr-p3a R2): the label is printed after the text (\"boomuncaught exception: \")"
+quick = true

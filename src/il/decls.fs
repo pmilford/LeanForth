@@ -150,8 +150,7 @@ lf-il-private set-current
 \ its C name (0 until rt-bind gives one), then its name. Its message goes to
 \ standard error, so that a run's output stays its result.
 : not-yet ( body -- ) dup missing-last !
-  s" runtime word not yet written: " stderr write-file drop
-  2 cells + count stderr write-line drop rt-missing-throw throw ;
+  2 cells + count s" runtime word not yet written: " err-labelled rt-missing-throw throw ;
 : bound-or-not-yet ( body -- ) dup cell+ @ ?dup if nip execute exit then not-yet ;
 : missing-make ( c-addr u -- xt )
   2dup lf-rt-missing ['] create named-in 0 , 0 , counted, align latestxt

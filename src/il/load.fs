@@ -101,8 +101,7 @@ rt-needs obj-tag ctor-get inc dec string-text
 \ when an error comes): nothing printed without it, or when it THROWs.
 : to-string-xt ( -- xt | 0 ) s" io-error-to-string" il-find ;
 : error-text ( r xt -- ) swap 0 [rt] ctor-get dup [rt] inc swap execute
-  s" uncaught exception: " stderr write-file drop
-  dup [rt] string-text stderr write-line drop [rt] dec ;
+  dup [rt] string-text s" uncaught exception: " err-labelled [rt] dec ;
 \ By IO.Error.toString's xt, or nothing printed by 0; a THROW of it leaves r as it was.
 : show-error-by ( r xt|0 -- ) ?dup if ['] error-text catch if 2drop then exit then drop ;
 : show-error ( r -- ) to-string-xt show-error-by ;

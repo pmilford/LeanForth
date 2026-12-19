@@ -8,7 +8,7 @@
 \ cells-each pairs-each cell-at@ pair-at record-at first-nonzero ascii-upper?
 \ first-or-second one-of2? one-of3? cell-tally cell-spend? epoch+ d+! d-floor
 \ timed /steady steady steady-raise cell-with finally bytes, cell-counted, cell-count
-\ counted{ counted+ }counted cell-counted= cell-counted! cell-counted+!
+\ counted{ counted+ }counted err-labelled cell-counted= cell-counted! cell-counted+!
 \ cell-counted-left cell-counted+?. Requires portability.fs, outcome.fs
 \ (any?, 2dup-under) and module.fs; helpers are private in lf-lib-private
 \ (ADR 0010).
@@ -210,6 +210,10 @@ lf-lib set-current
 : counted{ ( -- addr ) here 0 , ;
 : counted+ ( addr c-addr u -- addr ) 2dup bytes, nip over +! ;
 : }counted ( addr -- addr ) align ;
+\ A line on standard error: the label c-addr2 u2, then the text c-addr1 u1 (a name, a
+\ message); a failed write is ignored, as a report on the way to a THROW must not fail.
+: err-labelled ( c-addr1 u1 c-addr2 u2 -- )
+  stderr write-file drop stderr write-line drop ;
 \ Whether two cell-counted texts hold the same bytes (one COMPARE, no
 \ memory; the IL emitter's test of a self call, src/il/emit.fs).
 : cell-counted= ( text1 text2 -- flag ) >r cell-count r> cell-count compare 0= ;

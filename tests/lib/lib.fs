@@ -270,6 +270,9 @@ T{ here counted{ s" ab" counted+ s" " counted+ s" cde" counted+ }counted tuck = 
    cell-count s" abcde" compare -> true 0 }T
 T{ align counted{ s" abc" counted+ }counted cell-count + aligned here = -> true }T
 T{ counted{ }counted cell-count nip -> 0 }T
+\ err-labelled (review R2 of the translation route's part P3a): a line on standard
+\ error, label first (tests/il/bridge-calls.fs reads one back); nothing left on the stack.
+T{ s" printed on purpose" s" tests/lib/lib.fs err-labelled: " err-labelled -> }T
 \ cell-counted= (tr-s1, review R1 of tr-p2): equal bytes, a byte or the
 \ length different, two empty texts, the rs check.
 create ct-abc s" abc" cell-counted,  create ct-abd s" abd" cell-counted,
