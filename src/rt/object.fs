@@ -251,6 +251,10 @@ lf-rt set-current
 : dec-ref ( o -- )
   ?ck ck-live dup rc@ dup 1 > if drop -1 swap +! else if obj-del else drop then then ;
 macro: inc ( x -- ) dup 1 and if drop else inc-ref then ;macro
+lf-rt-private set-current
+\ Count up each of n objects (a closure's fixed arguments, an array's elements).
+: inc-cells ( addr n -- ) cells bounds ?do i @ inc cell +loop ;
+lf-rt set-current
 macro: inc-n ( x n -- ) over 1 and if 2drop else inc-ref-n then ;macro
 macro: dec ( x -- ) dup 1 and if drop else dec-ref then ;macro
 \ lean_is_exclusive (count 1), and IR's isShared, its negation; 1 or 0.

@@ -49,7 +49,6 @@ create frame /frame #apply-args cells + allot
 : args-range ( from to -- a.. ) arg swap arg ?do i @ cell +loop ;
 : args< ( -- a1 .. an ) 0 held args-range ;
 : push-cells ( addr n -- x1 .. xn ) cells bounds ?do i @ cell +loop ;
-: inc-cells ( addr n -- ) cells bounds ?do i @ inc cell +loop ;
 \ The closure given up by its fixed arguments' new owner: an exclusive closure's memory is
 \ freed (the arguments moved); a shared one's arguments are counted up, then its own count
 \ down.
