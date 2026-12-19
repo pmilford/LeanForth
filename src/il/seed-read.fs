@@ -18,10 +18,11 @@
 \ read, body and all, into the arena (emptied first) and seed-decl ( seed
 \ -- decl ) gives it; for the others seed-rest ( seed -- c-addr u ) gives
 \ the record's fields after the letter, valid until the next seed-record.
-\ Outcomes: ok; invalid for a malformed record (seed-line# gives its line),
+\ Outcomes: ok; invalid for a malformed record (seed-line# ( seed -- n ),
+\ the lines read, gives its line, also after seed-close),
 \ an unknown version, a file that ends without its end line; full for a
 \ line longer than 16 MiB, a declaration larger than the arena or nested
-\ deeper than 10,000; the file's own read errors as bytes.fs gives them.
+\ deeper than 256; the file's own read errors as bytes.fs gives them.
 \ seed-totals ( seed -- modules fdecls externs ) the end line's counts.
 \
 \ Example (tests/il/seed-read.fs runs it on a fixture): count the F records.
@@ -48,11 +49,12 @@ begin-structure /seed
   field: seed-arena
   field: seed-decl
   field: seed-depth           \ nesting of the body being read
+  field: seed-lines           \ the lines read, kept after the file is closed
   field: seed-modules  field: seed-fdecls  field: seed-externs
 end-structure
 lf-il-private set-current
 16777216 constant seed-line-limit
-10000 constant seed-depth-limit
+256 constant seed-depth-limit   \ the deepest of 4.35.0's seeds is 100
 16777216 constant seed-count-limit
 : bad ( -- ) outcome-invalid seed-fail ;
 : ?bad ( flag -- ) if bad then ;
@@ -137,8 +139,8 @@ s" isShared" counted, 0 c, align
   dup expr-kind @ expr-readers xt-table@ execute ;
 
 \ ---- statements: one reader per letter, ( sr node -- sr node )
-: read-line ( sr -- sr )
-  dup seed-reader reader-line dup ok? 0= if seed-fail then drop 2 pick seed-line 2! ;
+: read-line ( sr -- sr ) dup seed-reader reader-line dup ok? 0= if seed-fail then drop
+  2 pick seed-line 2! 1 over seed-lines +! ;
 defer body ( sr -- sr node )
 : deeper ( sr -- sr )
   1 over seed-depth +! dup seed-depth @ seed-depth-limit >
@@ -231,22 +233,24 @@ create entry-fields 1 , 2 , 2 , 0 ,
   dup [char] E = if drop e-decl drop [char] E exit then nip ;
 
 lf-il set-current
+: seed-close ( seed -- ) seed-reader dup reader-close drop reader-free ;
 \ Open a seed file, read with arena.
 : seed-init ( arena seed -- outcome )
   dup /seed erase tuck seed-arena ! 65536 seed-line-limit rot seed-reader reader-init ;
+\ The first line read; the file closed again when it is not a seed's.
+: header-read ( seed -- outcome )
+  dup ['] header catch dup if nip seed-caught swap seed-close exit then drop nip ;
 : seed-start ( c-addr u seed -- outcome )
   reader-strict over seed-reader reader-rules! dup >r seed-reader reader-open
-  dup ok? 0= if r> drop exit then drop
-  r> ['] header catch dup if nip seed-caught else drop then ;
+  dup ok? 0= if r> seed-reader reader-free exit then drop r> header-read ;
 : seed-open ( c-addr u arena seed -- outcome )
   tuck seed-init dup ok? 0= if nip nip nip exit then drop seed-start ;
-: seed-close ( seed -- ) seed-reader dup reader-close drop reader-free ;
 \ The next record's letter, 0 at the end line.
 : seed-record ( seed -- tag outcome )
   dup seed-arena @ il-empty 0 over seed-depth ! ['] record catch
   ?dup if seed-caught nip 0 swap else outcome-ok then ;
 : seed-rest ( seed -- c-addr u ) seed-line 2@ ;
-: seed-line# ( seed -- n ) seed-reader reader-line# ;
+: seed-line# ( seed -- n ) seed-lines @ ;
 : seed-totals ( seed -- modules fdecls externs )
   dup seed-modules @ over seed-fdecls @ rot seed-externs @ ;
 module-close

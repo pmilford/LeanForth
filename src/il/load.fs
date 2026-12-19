@@ -77,14 +77,16 @@ rt-needs obj-tag ctor-get inc dec mark-persistent
   swap info-obj @ if dup 1 and 0= if dup [rt] mark-persistent then then ;
 : init-constant ( info -- ) dup init-value over swap persistent swap info-cell @ ! ;
 : init-io ( info -- ) io-run [rt] dec ;
-: init-one ( info -- )
-  dup info-kind @ info-constant = if init-constant exit then
-  dup info-io @ if init-io exit then drop ;
+\ Initialise one declaration: true when it had something to initialise.
+: init-one ( info -- flag )
+  dup info-kind @ info-constant = if init-constant true exit then
+  dup info-io @ if init-io true exit then drop false ;
 : init-failed ( ld info code -- ld )
   drop over ld-verbose @ if ." initialisation failed: " dup info-name@ type cr then drop
   1 over ld-init-failed +! ;
 : init-try ( ld info -- ld )
-  dup ['] init-one catch ?dup if nip init-failed exit then drop 1 over ld-init-ok +! ;
+  dup ['] init-one catch ?dup if nip init-failed exit then
+  nip if 1 over ld-init-ok +! then ;
 : module-init ( ld -- )
   dup ld-init? @ 0= if drop exit then
   dup ld-module slab-data 0 ?do dup i cells + @ rot swap init-try swap loop 2drop ;

@@ -204,11 +204,13 @@ end-structure
   s" usage: run [--seed FILE]... [--no-init] [--stats] [--verbose] NAME ARG..."
   4 run-fail ;
 : command-arg ( -- c-addr u ) next-arg dup 0= if usage then ;
-: seed-failed ( outcome -- )
-  outcome-full = if s" no room for the seed" 3 run-fail then
-  s" a seed file that cannot be read or is malformed" 4 run-fail ;
+: seed-failed ( outcome rn -- )
+  swap outcome-full = if s" no room for the seed" 3 run-fail then
+  ." leanforth run: a seed file that cannot be read or is malformed, line "
+  rn-ld @ load-line .u cr run-throw-base 4 - throw ;
 : load-one ( c-addr u rn -- ) {: rn :}
-  rn rn-init @ rn rn-ld @ load-seed dup ok? 0= if seed-failed then drop 1 rn rn-seeds +! ;
+  rn rn-init @ rn rn-ld @ load-seed dup ok? 0= if rn seed-failed then drop
+  1 rn rn-seeds +! ;
 : option ( c-addr u rn -- flag ) {: c u rn :}
   c u s" --seed" compare 0= if command-arg rn load-one true exit then
   c u s" --no-init" compare 0= if false rn rn-init ! true exit then

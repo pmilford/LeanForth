@@ -1,0 +1,99 @@
+# Planted faults of the translation route's part P2: the fields library
+# (src/lib/fields.fs), the seed reader, the emitter and the loader
+# (src/il/), read with faults.toml as one list (scripts/mutants.py).
+
+[[fault]]
+id = "fields-escape-width"
+file = "src/lib/fields.fs"
+old = '''char+ hex-pair dup 0< if drop 0 0 else 3 then ;'''
+new = '''char+ hex-pair dup 0< if drop 0 0 else 2 then ;'''
+test = "$GFORTH tests/lib/fields.fs"
+reason = "P2: an escape %XX takes three bytes; two leaves its second digit in the text"
+
+[[fault]]
+id = "fields-rest-keeps-space"
+file = "src/lib/fields.fs"
+old = '''r@ /string dup if 1 /string then 2r> ;'''
+new = '''r@ /string 2r> ;'''
+test = "$GFORTH tests/lib/fields.fs"
+reason = "P2: the rest of a line starts after the field's one separating space"
+
+[[fault]]
+id = "fields-number-any-text"
+file = "src/lib/fields.fs"
+old = '''  2dup decimal-digits? if digits>u exit then 2drop false ;'''
+new = '''  digits>u ;'''
+test = "$GFORTH tests/lib/fields.fs"
+reason = "P2: a number field must be all digits (12a, -1 and an empty field are refused)"
+
+[[fault]]
+id = "il-seed-end-count"
+file = "src/il/seed-read.fs"
+old = '''  amount over seed-modules ! amount over seed-fdecls @ <> ?bad'''
+new = '''  amount over seed-modules ! amount drop'''
+test = "$GFORTH tests/il/il.fs"
+reason = "P2: the end line's count of F records must equal the records read (a cut seed is refused)"
+
+[[fault]]
+id = "il-seed-depth-unbounded"
+file = "src/il/seed-read.fs"
+old = '''  1 over seed-depth +! dup seed-depth @ seed-depth-limit >'''
+new = '''  1 over seed-depth +! dup seed-depth @ seed-depth-limit 2* >'''
+test = "$GFORTH tests/il/il.fs"
+reason = "P2: a body nested deeper than the limit is refused as full, before the return stack overflows"
+
+[[fault]]
+id = "il-rt-name-prefix"
+file = "src/il/decls.fs"
+old = '''5 min s" lean_" compare 0= ;'''
+new = '''5 min s" leaf_" compare 0= ;'''
+test = "$GFORTH tests/il/il.fs"
+reason = "P2: a runtime word's name is C's without lean_ (lean_nat_add is nat-add)"
+
+[[fault]]
+id = "il-nat-literal-unboxed"
+file = "src/il/emit.fs"
+old = '''  e expr-lit @ dup 0< if u>decimal big-nat, exit then 2* 1+ literal, ;'''
+new = '''  e expr-lit @ dup 0< if u>decimal big-nat, exit then literal, ;'''
+test = "$GFORTH tests/il/il.fs"
+reason = "P2: a Nat literal of an object type is the boxed scalar 2n+1 (lean_unsigned_to_nat)"
+
+[[fault]]
+id = "il-erased-args-passed"
+file = "src/il/emit.fs"
+old = '''  ys items 0 ?do skip i ty-bit and 0= if em ys i item @ arg, then loop ;'''
+new = '''  ys items 0 ?do em ys i item @ arg, loop ;'''
+test = "$GFORTH tests/il/il.fs"
+reason = "P2: an extern's erased parameters are not passed, as EmitC leaves them out of the C call"
+
+[[fault]]
+id = "il-params-reversed"
+file = "src/il/emit.fs"
+old = '''  dup items 0 ?do 2dup dup items i - 1- triple param-x @ var! loop 2drop ;'''
+new = '''  dup items 0 ?do 2dup i triple param-x @ var! loop 2drop ;'''
+test = "$GFORTH tests/il/il.fs"
+reason = "P2: a tail call or a jump stores its arguments into the parameters last first (the top of the stack is the last)"
+
+[[fault]]
+id = "il-case-guard-off-by-one"
+file = "src/il/emit.fs"
+old = '''  postpone dup cidx literal, postpone = postpone if em cf-if 0 cf-push'''
+new = '''  postpone dup cidx 1+ literal, postpone = postpone if em cf-if 0 cf-push'''
+test = "$GFORTH tests/il/il.fs"
+reason = "P2: a case alternative is taken for its own constructor index"
+
+[[fault]]
+id = "il-io-error-accepted"
+file = "src/il/load.fs"
+old = '''dup [rt] obj-tag if decl-failed-throw throw then'''
+new = '''dup [rt] obj-tag drop'''
+test = "$GFORTH tests/il/il.fs"
+reason = "P2: an initialiser whose IO result is an error fails (EmitC's emitDeclInit returns it)"
+
+[[fault]]
+id = "il-run-string-unquoted"
+file = "src/il/run.fs"
+old = '''  2drop drop dup [rt] string-cstr swap [rt] string-size 1- [char] " .quoted ;'''
+new = '''  2drop drop dup [rt] string-cstr swap [rt] string-size 1- type ;'''
+test = "GFORTH=$GFORTH python3 tests/il/run-fixtures.py"
+reason = "P2: run prints a String as #eval does, quoted and escaped"

@@ -408,11 +408,11 @@ create inc-names s" inc" counted, s" inc-n" counted, s" inc-ref" counted,
 : erased-mask ( decl -- mask )
   0 swap decl-xs @ dup items 64 min 0 ?do dup i triple param-ty @ ty-erased = if
     swap 1 i lshift or swap then loop drop ;
-: c-name ( decl -- c-addr u )
+: extern-name ( decl -- c-addr u )
   dup decl-cname @ ?dup if nip else decl-name @ then cell-count ;
 : extern-done ( em decl -- ) {: em decl | info :}
   decl decl-name @ cell-count info-make to info  decl erased-mask info info-skip !
-  decl c-name em em-buf rt-name 2dup rt-need rt-xt info info-imm ! info info-xt !
+  decl extern-name em em-buf rt-name 2dup rt-need rt-xt info info-imm ! info info-xt !
   info-extern info info-kind ! ;
 : why-of ( code -- why )
   emit-throw-base over - dup 1 /whys within if nip exit then drop
