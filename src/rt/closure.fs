@@ -19,9 +19,10 @@
 \ the word runs, which Lean does after the call; no count differs at any point a Lean
 \ program can see.
 \
-\ State: one buffer of 256 cells holds the arguments while they move below the fixed ones;
-\ it is free again before any word runs, so nested applications share it (one task; part
-\ P6 gives each task its own). More than 256 arguments are refused (THROW rt-bad-index).
+\ State: one buffer of 256 cells, frame, a field of the current task's record (heap.fs),
+\ holds the arguments while they move below the fixed ones; it is free again before any
+\ word runs, so nested applications share it. More than 256 arguments are refused (THROW
+\ rt-bad-index).
 \ The checking variant refuses an f that is neither a scalar nor a closure (rt-bad-tag).
 \ Requires object.fs. Example: + as a closure of arity 2; fixing 3 gives a closure that
 \ adds 3.
@@ -32,13 +33,7 @@ require ./object.fs
 
 rt-open
 
-256 constant #apply-args
-begin-structure /frame
-  field: frame-count     \ the arguments held
-  field: frame-xt        \ the word that runs once they are back on the stack
-  0 +field frame-args    \ the arguments, a1 first
-end-structure
-create frame /frame #apply-args cells + allot
+\ The frame and its layout, /frame and #apply-args, are heap.fs's.
 : arg ( i -- addr ) cells frame frame-args + ;
 : held ( -- n ) frame frame-count @ ;
 \ The n arguments below the closure c into the frame, a1 first.
@@ -104,22 +99,13 @@ lf-rt set-current
 : apply-1 ( a1 f -- r )
   dup scalar? if swap dec exit then
   dup ?ck ck-closure closure-missing 1 = if exact-1 exit then 1 apply-n ;
-\ lean_apply_2 .. lean_apply_16: apply-n with the count fixed.
-: apply-2 ( a1 a2 f -- r ) 2 apply-n ;
-: apply-3 ( a1 .. a3 f -- r ) 3 apply-n ;
-: apply-4 ( a1 .. a4 f -- r ) 4 apply-n ;
-: apply-5 ( a1 .. a5 f -- r ) 5 apply-n ;
-: apply-6 ( a1 .. a6 f -- r ) 6 apply-n ;
-: apply-7 ( a1 .. a7 f -- r ) 7 apply-n ;
-: apply-8 ( a1 .. a8 f -- r ) 8 apply-n ;
-: apply-9 ( a1 .. a9 f -- r ) 9 apply-n ;
-: apply-10 ( a1 .. a10 f -- r ) 10 apply-n ;
-: apply-11 ( a1 .. a11 f -- r ) 11 apply-n ;
-: apply-12 ( a1 .. a12 f -- r ) 12 apply-n ;
-: apply-13 ( a1 .. a13 f -- r ) 13 apply-n ;
-: apply-14 ( a1 .. a14 f -- r ) 14 apply-n ;
-: apply-15 ( a1 .. a15 f -- r ) 15 apply-n ;
-: apply-16 ( a1 .. a16 f -- r ) 16 apply-n ;
+lf-rt-private set-current
+\ lean_apply_2 .. lean_apply_16: apply-n with the count fixed, from one template.
+: apply-word ( n -- )
+  0 <# #s #> 2dup gen-names s" : apply-~ ( a1 .. a^ f -- r ) ^ apply-n ;" gen ;
+: apply-words ( -- ) 17 2 do i apply-word loop ;
+lf-rt set-current
+apply-words
 \ lean_apply_m: the same as apply-n here, every arity taking its arguments on the stack.
 : apply-m ( a1 .. an f n -- r ) apply-n ;
 

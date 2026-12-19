@@ -31,6 +31,12 @@ variable lines
 : ww-w ( "word a b r" -- ) ' u# u# rot execute w= check ;
 : ww-b ( "word a b r" -- ) ' u# u# rot execute w= check ;
 : w-w ( "word a r" -- ) ' u# swap execute w= check ;
+\ Conversions: Nat or Int to a fixed width, a width to Nat or Int, Nat to Int.
+: n-w ( "word a r" -- ) ' n# swap execute w= check ;
+: i-w ( "word a r" -- ) ' i# swap execute w= check ;
+: w-n ( "word a r" -- ) ' u# swap execute nat= check ;
+: w-i ( "word a r" -- ) ' u# swap execute int= check ;
+: n-i ( "word a r" -- ) ' n# swap execute int= check ;
 : ff-f ( "word a b r" -- ) ww-w ;
 : f-w ( "word a r" -- ) w-w ;
 \ Strings as the hex of their UTF-8 bytes ("-" for none), positions and chars in decimal.

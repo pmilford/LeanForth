@@ -40,9 +40,10 @@
 \ freed object is poisoned (every byte $FF, so tag 255) and never reused.
 \
 \ State: the size classes' free lists and bump pointers, the chunk being carved, the
-\ heartbeat count and the persistent marker's stack; one set, single-threaded, until part
-\ P6 gives each task its own. Requires words.fs, slab.fs and outcome.fs. Example: a
-\ constructor of two fields, one of them shared, freed through the worklist.
+\ heartbeat count and the persistent marker's stack, fields of the current task's record
+\ (heap.fs), set up here for each context. Requires words.fs, heap.fs, slab.fs and
+\ outcome.fs. Example: a constructor of two fields, one of them shared, freed through the
+\ worklist.
 \   0 1 3 cells alloc-small constant inner   7 box inner 1 cells + !
 \   1 2 4 cells alloc-small constant outer
 \   inner outer 1 cells + !  inner outer 2 cells + !
@@ -50,10 +51,16 @@
 
 base @ decimal
 require ./words.fs
+require ./heap.fs
 require ../lib/slab.fs
 require ../lib/outcome.fs
+require ../lib/bounds.fs
 
 1 cells 8 <> [if] .( src/rt needs 64-bit cells) cr abort [then]
+\ and a little-endian host: the header's bytes, the scalar fields and Float32's bits are
+\ read and written by byte offset as lean.h does on x86-64 and AArch64 (review L4).
+: little-endian? ( -- flag ) 1 sp@ c@ nip 0<> ;
+little-endian? 0= [if] .( src/rt needs a little-endian host) cr abort [then]
 
 rt-open
 
@@ -86,10 +93,21 @@ macro: obj-tag ( x -- tag ) dup 1 and if 1 rshift else @ 56 rshift then ;macro
 -4303 constant rt-bad-tag       \ an object of another kind than the word needs
 -4304 constant rt-bad-index     \ an index outside the object's fields or elements
 -4305 constant rt-bad-size      \ an object size of 0
+-4308 constant rt-no-room       \ a write past an object's capacity
+-4310 constant rt-internal-panic
+\ lean_internal_panic: Lean's message on stderr, then a THROW no Lean code catches.
+: internal-panic ( addr u -- )
+  stderr >r s" INTERNAL PANIC: " r@ write-file throw r@ write-file throw
+  s\" \n" r> write-file throw rt-internal-panic throw ;
+\ lean_internal_panic_out_of_memory, as Lean meets a failed malloc or a size too large.
+: out-of-memory ( -- ) s" out of memory" internal-panic ;
+\ The bytes of an object of a header and n elements of size bytes each, or out of memory
+\ when they pass a cell's signed range (lean_alloc_array's and lean_alloc_sarray's size).
+: object-bytes ( n size header -- bytes )
+  >r 2dup -1 1 rshift r@ - swap / u> if out-of-memory then * r> + ;
 : ck-live ( o -- o )
   dup ptr-tag tag-reserved = rt-dead-object and throw
   dup rc@ 1 31 lshift u< 0= rt-bad-count and throw ;
-: ck-value ( x -- x ) dup scalar? 0= if ck-live then ;
 : ck-size ( bytes -- bytes ) dup 0= rt-bad-size and throw ;
 
 \ ---- Object layouts (lean.h 190-330); every kind starts with its header cell
@@ -137,28 +155,19 @@ macro: ctor-num-objs ( o -- n ) @ 48 rshift 255 and ;macro
 : mpz-byte-size ( o -- n ) mpz-count @ cells /mpz + ;
 
 lf-rt-private set-current
-\ ---- Allocation by size class
-4096 constant small-max                 \ LEAN_MAX_SMALL_OBJECT_SIZE
-small-max cell / constant #classes
+\ ---- Allocation by size class (the classes, page-next, page-limit: heap.fs)
 65536 constant page-bytes
 page-bytes negate constant page-mask
 64 constant chunk-pages
-begin-structure /class
-  field: class-free     \ the newest freed slot, linked through its first cell; 0 for none
-  field: class-bump     \ the next slot never used, in the class's newest page
-  field: class-end      \ that page's end
-  field: class-size     \ the slot size in bytes
-end-structure
-create classes #classes /class * allot
 : class-at ( i -- class ) /class * classes + ;
-: classes-init ( -- ) #classes 0 do 0 i class-at 2dup class-free ! 2dup class-bump !
-  2dup class-end ! i 1+ cells swap class-size ! drop loop ;
-classes-init
-variable page-next  0 page-next !     \ the next page of the chunk being carved
-variable page-limit 0 page-limit !    \ that chunk's end
-variable heartbeat  0 heartbeat !     \ small objects allocated (Lean's heartbeat)
+\ A context's classes: empty, each knowing its slot size (the record is zeroed).
+: classes-init ( -- )
+  classes #classes 0 do i 1+ cells over class-size ! /class + loop drop ;
+' classes-init context-setup
+\ ALLOCATE's memory, or out of memory as lean_alloc_object's malloc.
+: allocated ( u -- addr ) allocate if drop out-of-memory then ;
 : new-chunk ( -- )
-  chunk-pages 1+ page-bytes * allocate throw page-bytes + page-mask and
+  chunk-pages 1+ page-bytes * allocated page-bytes + page-mask and
   dup page-next ! chunk-pages page-bytes * + page-limit ! ;
 : take-page ( -- page )
   page-next @ page-limit @ u< 0= if new-chunk then page-next @ page-bytes page-next +! ;
@@ -176,7 +185,7 @@ variable heartbeat  0 heartbeat !     \ small objects allocated (Lean's heartbea
 \ Memory for an object of bytes (cell aligned): a slot of its class, or ALLOCATE above
 \ 4,096.
 : obtain ( bytes -- o )
-  dup small-max u> if allocate throw else size-class class-alloc then ;
+  dup small-max u> if allocated else size-class class-alloc then ;
 : poison ( o bytes -- ) 255 fill ;
 
 lf-rt set-current
@@ -207,7 +216,9 @@ create kind-sizes ( tag-promise .. tag-reserved )
   ' page-size , ' closure-byte-size , ' array-byte-size , ' page-size ,
   ' sarray-byte-size , ' string-byte-size , ' mpz-byte-size , ' page-size ,
   ' page-size , ' page-size , ' page-size , ' page-size ,
-: kind-byte-size ( o -- n ) dup ptr-tag tag-promise - cells kind-sizes + @ execute ;
+\ The word of a kind table (one per tag from tag-promise) run on o.
+: by-kind ( o table -- i*x ) over ptr-tag tag-promise - cells + @ execute ;
+: kind-byte-size ( o -- n ) kind-sizes by-kind ;
 : object-byte-size ( o -- n ) dup cs-sz ?dup if nip else kind-byte-size then ;
 \ lean_free_object: give back an object's memory, its children untouched.
 : free-object ( o -- )
@@ -225,8 +236,8 @@ lf-rt-private set-current
   dup rc@ dup 1 > if drop -1 swap +! exit then
   if tuck link! else drop then ;
 : dec-child? ( todo x -- todo' ) ?dup if dec-child then ;
-: dec-fields ( todo addr n -- todo' ) cells bounds ?do i @ dec-child cell +loop ;
-: dec-fields? ( todo addr n -- todo' ) cells bounds ?do i @ dec-child? cell +loop ;
+: dec-fields ( todo addr n -- todo' ) ['] dec-child cells-each ;
+: dec-fields? ( todo addr n -- todo' ) ['] dec-child? cells-each ;
 \ The pointer fields of an object other than a constructor; thunk and ref fields may be 0.
 : no-fields ( o -- addr 0 ) 0 ;
 : closure-fields ( o -- addr n ) dup closure-arg-cptr swap closure-num-fixed ;
@@ -237,7 +248,7 @@ create kind-fields ( tag-promise .. tag-reserved )
   ' no-fields , ' closure-fields , ' array-fields , ' no-fields ,
   ' no-fields , ' no-fields , ' no-fields , ' thunk-fields ,
   ' value-field , ' value-field , ' no-fields , ' no-fields ,
-: other-fields ( o -- addr n ) dup ptr-tag tag-promise - cells kind-fields + @ execute ;
+: other-fields ( o -- addr n ) kind-fields by-kind ;
 : ctor-fields ( o -- addr n ) dup ctor-obj-cptr swap ctor-num-objs ;
 \ lean_del_core: the children's counts down, then the object's memory back.
 : del-ctor ( todo o -- todo' ) dup >r ctor-fields dec-fields r> free-small ;
@@ -260,7 +271,7 @@ lf-rt set-current
 macro: inc ( x -- ) dup 1 and if drop else inc-ref then ;macro
 lf-rt-private set-current
 \ Count up each of n objects (a closure's fixed arguments, an array's elements).
-: inc-cells ( addr n -- ) cells bounds ?do i @ inc cell +loop ;
+: inc-cells ( addr n -- ) ['] inc cells-each ;
 lf-rt set-current
 macro: inc-n ( x n -- ) over 1 and if 2drop else inc-ref-n then ;macro
 macro: dec ( x -- ) dup 1 and if drop else dec-ref then ;macro
@@ -268,13 +279,20 @@ macro: dec ( x -- ) dup 1 and if drop else dec-ref then ;macro
 macro: is-exclusive ( o -- u8 ) @ rc-mask and 1 = 1 and ;macro
 macro: is-shared ( o -- u8 ) @ rc-mask and 1 <> 1 and ;macro
 : is-persistent ( o -- flag ) rc@ 0= ;
-
 lf-rt-private set-current
-\ ---- Persistent objects (object.cpp 567-640), on a stack of cells that grows as needed.
-create marking /slab allot
-1 cells dup slab-limit-max marking slab-init drop
+\ An object made exclusive (lean_ensure_exclusive_*): o itself when it is, else the copy
+\ copy-xt ( o -- r ) makes of it.
+: ensure-exclusive ( o copy-xt -- r ) over is-exclusive if drop exit then execute ;
+
+\ ---- Persistent objects (object.cpp 567-640), on a stack of cells that grows as needed
+\ (marking, heap.fs): empty in each context, its block freed with it.
+: marking-init ( -- ) 1 cells dup slab-limit-max marking slab-init drop ;
+' marking-init context-setup
+: marking-free ( -- ) marking slab-free ;
+' marking-free context-teardown
 : mark-push ( x -- ) marking slab-push ok? 0= abort" mark-persistent: no room" ;
-: push-fields ( addr n -- ) cells bounds ?do i @ ?dup if mark-push then cell +loop ;
+: mark-push? ( x|0 -- ) ?dup if mark-push then ;
+: push-fields ( addr n -- ) ['] mark-push? cells-each ;
 : persist ( o -- ) dup @ rc-mask invert and swap ! ;
 : mark-one ( x -- )
   dup scalar? if drop exit then dup rc@ 0= if drop exit then

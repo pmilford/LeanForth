@@ -579,12 +579,13 @@
   "tokens": 9
  },
  "4c392c9044b8": {
-  "copies": 3,
+  "copies": 4,
   "kind": "shape",
   "members": [
    "src/import/ndjson-emit.fs:buffer-left",
    "src/program/ir-run.fs:irx-data-rise",
-   "src/program/ir-run.fs:irx-return-rise"
+   "src/program/ir-run.fs:irx-return-rise",
+   "src/rt/words.fs:macro-length"
   ],
   "reason": "false positive: the difference of two fields, different records",
   "tokens": 7

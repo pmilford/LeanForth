@@ -3,7 +3,7 @@
 \ around; and cell-counted records, laid down and read back, whose
 \ bounded writers compare a length unsigned, so a length with the top bit
 \ set (a negative u) never fits. No state.
-\ Interface: cell-pair@ cell-pair! cell-triple@ cell-triple! between? upto?
+\ Interface: cell-pair@ cell-pair! cell-triple@ cell-triple! cell-exchange between? upto?
 \ range-at in-ranges? cells-zero? cells= index? cells-index cells-has?
 \ cells-each pairs-each cell-at@ pair-at record-at first-nonzero ascii-upper?
 \ first-or-second one-of2? one-of3? cell-tally cell-spend? epoch+ d+! d-floor
@@ -65,6 +65,8 @@ lf-lib set-current
 \ neighbouring fields.
 : cell-triple@ ( addr -- x1 x2 x3 ) dup @ swap cell+ cell-pair@ ;
 : cell-triple! ( x1 x2 x3 addr -- ) tuck 2 cells + ! cell-pair! ;
+\ The cells at addr1 and addr2 exchanged (the same address leaves it as it was).
+: cell-exchange ( addr1 addr2 -- ) 2dup @ swap @ rot ! swap ! ;
 \ Whether lo <= x <= hi for one of the n pairs (lo, hi) of cells from
 \ a-addr (a table of ranges, such as a character class); n <= 0 holds
 \ none. range-at gives pair k; in-range-at? is in-ranges?'s test of it.

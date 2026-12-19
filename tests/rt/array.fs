@@ -25,6 +25,11 @@ T{ 4 2 alloc-array 0 over array-m-size ! dup 5 box array-push = -> true }T
 T{ leaf dup 1 arr dup inc dup 7 box array-push tuck = 0= swap array-size rot rc@ -> true 2 2 }T
 T{ 9 box 8 box 2 arr dup inc dup 0 5 box array-uset 0 array-get-core swap 0 array-get-core
    -> 5 box 8 box }T
+\ A shared array is copied to (cap + 1) * 2 when cap < 2 * size + 1 (review H4, F2): empty
+\ (cap 0 = 2 * size), and at cap = 2 * size for a non-empty one; the original unchanged.
+: push-shared ( a -- a cap size ) dup inc dup 1 box array-push dup array-capacity swap array-size ;
+T{ mk-empty-array push-shared rot dup array-size swap array-capacity -> 2 1 0 0 }T
+T{ mk-empty-array 1 box array-push push-shared rot dup array-size swap array-capacity -> 6 2 1 2 }T
 \ The copy of an exclusive full array moves the elements (no count changes).
 T{ leaf dup 1 arr 1 box array-push drop rc@ -> 1 }T
 \ ---- Reads: get-core borrows, uget and fget count up, get checks the bounds.
@@ -79,6 +84,16 @@ T{ leaf dup 1 arr array-to-list drop rc@ -> 1 }T   \ the array freed
 \ ---- nat-to-size-t: below 2^64 a cell; above, Lean's out-of-memory panic.
 T{ 5 box nat-to-size-t -1 cell-to-nat nat-to-size-t -> 5 -1 }T
 T{ 2 box 64 box nat-pow ' nat-to-size-t catch nip -> rt-internal-panic }T
+\ Sizes memory cannot hold: out of memory, as Lean's malloc failing (review L5).
+2 box 64 box nat-pow constant 2^64   1 62 lshift box constant 2^62
+T{ 2^64 leaf ' mk-array catch nip nip 2^62 leaf ' mk-array catch nip nip
+   -> rt-internal-panic rt-internal-panic }T
+T{ 2^64 ' mk-empty-array-with-capacity catch nip 2^62 ' mk-empty-array-with-capacity catch nip
+   -> rt-internal-panic rt-internal-panic }T
+T{ 2^62 ' mk-empty-float-array catch nip 1 55 lshift box ' mk-empty-byte-array catch nip
+   -> rt-internal-panic rt-internal-panic }T
+: big-n ( -- n ) 1 63 lshift cell-to-nat ;   \ a big n is counted down before the panic
+T{ big-n dup dup inc leaf ' mk-array catch nip nip swap rc@ -> rt-internal-panic 1 }T
 
 \ ---- ByteArray: mk and data, hash, copySlice.
 : bytes ( u1 .. un n -- b ) 0 box mk-empty-byte-array swap 0 ?do swap byte-array-push loop ;

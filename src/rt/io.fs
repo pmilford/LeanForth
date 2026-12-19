@@ -30,9 +30,10 @@
 \ that give unsupportedOperation (tag 4, details "not supported by the LeanForth
 \ runtime").
 \
-\ State: the panic switches, the three standard handles and streams, a one-byte read
-\ buffer, the errno table; single-threaded until part P6. Requires object.fs, ctor.fs,
-\ closure.fs, nat.fs, array.fs, string.fs and texts.fs.
+\ State: the three standard handles (persistent) and the errno table, made while
+\ loading; the panic switches, the streams and a one-byte read buffer are fields of the
+\ current task's record (heap.fs). Requires object.fs, ctor.fs, closure.fs, nat.fs,
+\ array.fs, string.fs and texts.fs.
 \ Example: a reference, a thunk, a task.
 \   5 box st-mk-ref dup 7 box st-ref-put drop st-ref-get unbox .
 \   ' 1+ 1 0 alloc-closure mk-thunk thunk-get unbox .  3 box task-pure task-get unbox .
@@ -46,6 +47,7 @@ require ./nat.fs
 require ./array.fs
 require ./string.fs
 require ../lib/texts.fs
+require ../lib/bounds.fs
 
 rt-open
 lf-rt set-current
@@ -76,7 +78,6 @@ lf-rt set-current
 : st-ref-ptr-eq ( r1 r2 -- u8 ) = 1 and ;
 
 \ ---- Panics (object.cpp 115-210)
-variable exit-on-panic  false exit-on-panic !
 : set-panic-messages ( flag -- ) panic-messages ! ;
 : set-exit-on-panic ( flag -- ) exit-on-panic ! ;
 lf-rt-private set-current
@@ -90,8 +91,8 @@ lf-rt set-current
 
 \ ---- IO results (lean.h 3160-3200)
 : io-mk-world ( -- w ) 0 box ;
-: io-result-mk-ok ( a -- r ) 0 1 0 alloc-ctor tuck 0 rot ctor-set ;
-: io-result-mk-error ( e -- r ) 1 1 0 alloc-ctor tuck 0 rot ctor-set ;
+: io-result-mk-ok ( a -- r ) 0 ctor-1 ;
+: io-result-mk-error ( e -- r ) 1 ctor-1 ;
 : io-result-is-ok ( r -- flag ) ptr-tag 0= ;
 : io-result-is-error ( r -- flag ) ptr-tag 1 = ;
 : io-result-get-value ( r -- a ) 0 ctor-get ;
@@ -118,35 +119,35 @@ lf-rt set-current
 : io-get-task-state ( t -- u8 ) drop 2 ;
 
 \ ---- IO.Error (Init/System/IOError.lean; io.cpp decode_uv_error_impl)
-: mk-io-user-error ( s -- e ) 18 1 0 alloc-ctor tuck 0 rot ctor-set ;
+: mk-io-user-error ( s -- e ) 18 ctor-1 ;
 : mk-io-error-eof ( x -- e ) drop 17 box ;
 lf-rt-private set-current
 \ Kinds 1-9 hold osCode and details; 10 and 11 a file name too; 0 and 12-16 an Option.
-: code-error ( code details tag -- e )
-  1 4 alloc-ctor tuck 0 rot ctor-set tuck 8 rot ctor-set-uint32 ;
+: code-error ( code details tag -- e ) 1 4 alloc-ctor 0 field! 8 u32-field! ;
 : file-error ( name code details tag -- e )
-  2 4 alloc-ctor tuck 1 rot ctor-set tuck 16 rot ctor-set-uint32 tuck 0 rot ctor-set ;
+  2 4 alloc-ctor 1 field! 16 u32-field! 0 field! ;
 : name-arg ( fname|0 kind -- x )
   10 12 within if ?dup if dup inc else empty-string then exit then
   ?dup if dup inc option-some else 0 box then ;
 : kind-error ( fname|0 code details kind -- e )
   dup 1 10 within if >r rot drop r> code-error exit then
   >r rot r@ name-arg -rot r> file-error ;
-: row, ( errno kind addr u -- ) 2swap swap , , dup , here swap dup allot move align ;
+\ A row of errno-rows: errno, kind, then the text up to the next " as a counted cell.
+: row" ( errno kind "text<quote>" -- ) swap , , [char] " parse dup , bytes, align ;
 create errno-rows   \ errno, kind, the length of libuv's text, the text; errno 0 ends
-1 13 s" operation not permitted" row,  2 11 s" no such file or directory" row,
-3 16 s" no such process" row,  4 10 s" interrupted system call" row,
-5 5 s" i/o error" row,
-6 16 s" no such device or address" row,  7 14 s" argument list too long" row,
-8 12 s" exec format error" row,  9 12 s" bad file descriptor" row,
-11 14 s" resource temporarily unavailable" row,  12 14 s" not enough memory" row,
-13 13 s" permission denied" row,  16 2 s" resource busy or locked" row,
-17 0 s" file already exists" row,  20 15 s" not a directory" row,
-21 15 s" illegal operation on a directory" row,  22 12 s" invalid argument" row,
-23 14 s" file table overflow" row,  24 14 s" too many open files" row,
-27 13 s" file too large" row,  28 14 s" no space left on device" row,
-30 13 s" read-only file system" row,  31 14 s" too many links" row,
-32 3 s" broken pipe" row,  36 12 s" name too long" row,  0 ,
+1 13 row" operation not permitted"  2 11 row" no such file or directory"
+3 16 row" no such process"  4 10 row" interrupted system call"
+5 5 row" i/o error"
+6 16 row" no such device or address"  7 14 row" argument list too long"
+8 12 row" exec format error"  9 12 row" bad file descriptor"
+11 14 row" resource temporarily unavailable"  12 14 row" not enough memory"
+13 13 row" permission denied"  16 2 row" resource busy or locked"
+17 0 row" file already exists"  20 15 row" not a directory"
+21 15 row" illegal operation on a directory"  22 12 row" invalid argument"
+23 14 row" file table overflow"  24 14 row" too many open files"
+27 13 row" file too large"  28 14 row" no space left on device"
+30 13 row" read-only file system"  31 14 row" too many links"
+32 3 row" broken pipe"  36 12 row" name too long"  0 ,
 : row-next ( row -- row' ) dup 2 cells + @ aligned 3 cells + + ;
 : errno-row ( errno -- row|0 )
   errno-rows begin dup @ while 2dup @ = if nip exit then row-next repeat 2drop 0 ;
@@ -186,7 +187,6 @@ create std-class ' drop , ' drop ,
 : open-append ( addr u -- fid ior )
   2dup w/o bin open-file ?dup if 2drop open-write exit then nip nip to-end ;
 create open-modes ' open-read , ' open-write , ' open-new , ' open-rw , ' open-append ,
-create line-byte 1 cells allot
 \ Up to n bytes of fid in a new ByteArray, as an IO result.
 : read-bytes ( fid n -- r )
   1 0 rot alloc-sarray tuck dup sarray-cptr swap sarray-capacity rot read-file
@@ -231,7 +231,7 @@ defer stream-of-handle ( h -- stream )
 : no-stream ( h -- stream ) drop rt-unlinked throw ;
 ' no-stream is stream-of-handle
 lf-rt-private set-current
-create streams 0 , 0 , 0 ,   \ stdin, stdout, stderr: made at the first get
+\ streams (heap.fs): stdin, stdout, stderr, made at the first get.
 : stream ( handle i -- stream )
   cells streams + dup @ ?dup if nip nip exit then swap stream-of-handle tuck swap ! ;
 : set-stream ( s i -- old ) cells streams + dup @ -rot ! ;
@@ -250,11 +250,13 @@ lf-rt set-current
 lf-rt-private set-current
 \ IO.FS.SystemTime and Metadata (io.cpp metadata_core): sizes, one link, a file, time 0.
 : system-time ( sec nsec -- t )
-  0 1 4 alloc-ctor tuck 8 rot ctor-set-uint32 tuck 0 rot cell-to-int ctor-set ;
+  swap cell-to-int swap 0 1 4 alloc-ctor 8 u32-field! 0 field! ;
 : metadata-of ( size -- m )
-  0 2 17 alloc-ctor tuck 16 rot ctor-set-uint64 dup 24 1 ctor-set-uint64
-  dup 32 1 ctor-set-uint8 dup 0 0 0 system-time ctor-set dup 1 0 0 system-time ctor-set ;
-: now-ns ( -- u ) ntime drop ;
+  0 2 17 alloc-ctor 16 u64-field! dup 24 1 ctor-set-uint64 dup 32 1 ctor-set-uint8
+  0 0 system-time swap 0 field! 0 0 system-time swap 1 field! ;
+\ Nanoseconds since 1970: Gforth 1.0's ntime, else (Gforth 0.7.3) utime's microseconds.
+[defined] ntime [if] : now-ns ( -- u ) ntime drop ;
+[else] : now-ns ( -- u ) utime drop 1000 * ; [then]
 lf-rt set-current
 : io-metadata ( fname -- r )
   dup string-text open-read ?dup if nip swap io-error exit then
@@ -263,8 +265,7 @@ lf-rt set-current
 : io-mono-nanos-now ( -- x ) now-ns cell-to-nat ;
 \ lean_get_current_time: seconds and nanoseconds since 1970, two Ints, as an IO result.
 : get-current-time ( -- r )
-  now-ns 1000000000 /mod 0 2 0 alloc-ctor tuck 0 rot cell-to-int ctor-set
-  tuck 1 rot cell-to-int ctor-set io-result-mk-ok ;
+  now-ns 1000000000 /mod cell-to-int swap cell-to-int 0 ctor-2 io-result-mk-ok ;
 : io-get-num-heartbeats ( -- x ) heartbeats@ cell-to-nat ;
 : io-set-heartbeats ( x -- x' ) dup nat-low-bits heartbeats! dec 0 box ;
 \ lean_io_get_random_bytes (n unboxed): n bytes of /dev/urandom.

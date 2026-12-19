@@ -53,7 +53,7 @@ T{ orders golden compare -> 0 }T
 \ ---- Hashes: lean-int-hash 2n, 2(-n-1)+1; lists foldl mixHash from 7.
 T{ 5 big lean-int-hash -3 big lean-int-hash 0 big lean-int-hash -> 10 5 0 }T
 T{ 0 lst lean-list-hash -> 7 }T
-T{ 2 1 lst lean-list-hash 7 4 lean-mix-hash = -> true }T
+T{ 2 1 lst lean-list-hash 7 4 mix-hash = -> true }T
 \ A magnitude past a cell: only its low 64 bits count (UInt64.ofNat).
 : 2^64+3 ( -- i ) 1 big 64 0 do 2 big ar bigint* made loop 3 big ar bigint+ made ;
 T{ 2^64+3 lean-int-hash -> 6 }T

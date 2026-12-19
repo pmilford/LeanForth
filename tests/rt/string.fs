@@ -41,6 +41,9 @@ T{ 1000 appends dup string-len over string-size rot dup 1998 box string-utf8-get
 \ A persistent literal is copied by push, never changed or freed.
 T{ s" lit" persistent-string dup rc@ swap dup $21 string-push s" lit!" text= swap s" lit" text=
    -> 0 true true }T
+\ A literal held by a freed constructor is left alone (review H4, F1).
+s" lit" persistent-string constant held-lit
+T{ 0 1 0 alloc-ctor dup 0 held-lit ctor-set dec held-lit rc@ held-lit ptr-tag -> 0 249 }T
 
 \ ---- Positions: get, next, prev, at-end, valid-pos at every edge.
 : gets ( s -- c0 c1 c2 c3 c10 ) >r r@ 0 box string-utf8-get r@ 1 box string-utf8-get
@@ -116,6 +119,7 @@ T{ s" 123" str dup string-to-nat swap dec -> 123 box }T
 : nm ( -- n ) 0 box s" Lean" str name-mk-str s" Meta" str name-mk-str ;
 T{ 0 box name-hash nm dup name-hash swap dec -> 1723 nm dup name-hash-ptr swap dec }T
 T{ nm nm ' name-eq both -> 1 }T
+T{ 0 box 7 box name-mk-num dup ptr-tag swap dec nm dup ptr-tag swap dec -> 2 1 }T
 T{ nm 0 box s" Lean" str name-mk-str s" Meto" str name-mk-str ' name-eq both -> 0 }T
 T{ nm 0 box name-eq nm dup name-eq -> 0 1 }T
 : hash= ( n1 n2 -- flag ) name-hash swap name-hash = ;

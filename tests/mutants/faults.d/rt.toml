@@ -140,8 +140,8 @@ reason = "String.next steps over the wrong number of bytes after a non-ASCII cha
 [[fault]]
 id = "rt-string-extract-end-inside"
 file = "src/rt/string.fs"
-old = '''  2dup u> if 2 pick over byte-at first-byte? 0= if drop dup then then nip nip ;'''
-new = '''  2dup u> if 2 pick over byte-at first-byte? if drop dup then then nip nip ;'''
+old = '''  2dup in-text? if byte-at first-byte? 0= else 2drop false then ;'''
+new = '''  2dup in-text? if byte-at first-byte? else 2drop false then ;'''
 test = "$GFORTH tests/rt/string.fs"
 reason = "extract's end inside a character is kept: the result is cut in the middle of a character"
 
@@ -196,8 +196,8 @@ reason = "ST.Ref.set never counts the old value down: every replaced value leaks
 [[fault]]
 id = "rt-errno-row-order"
 file = "src/rt/io.fs"
-old = ''': row, ( errno kind addr u -- ) 2swap swap , , dup , here swap dup allot move align ;'''
-new = ''': row, ( errno kind addr u -- ) 2swap , , dup , here swap dup allot move align ;'''
+old = ''': row" ( errno kind "text<quote>" -- ) swap , , [char] " parse dup , bytes, align ;'''
+new = ''': row" ( errno kind "text<quote>" -- ) , , [char] " parse dup , bytes, align ;'''
 test = "$GFORTH tests/rt/io.fs"
 reason = "the errno table's columns are swapped: every OS error becomes the wrong IO.Error"
 
@@ -220,16 +220,16 @@ reason = "a freed handle is never closed: its buffered output is lost and file i
 [[fault]]
 id = "rt-copy-slice-dest-unclamped"
 file = "src/rt/array.fs"
-old = ''': clamp-dest ( doff n dest -- dest doff' n ) rot over sarray-size umin rot ;'''
-new = ''': clamp-dest ( doff n dest -- dest doff' n ) rot rot ;'''
+old = ''': dest-off ( dest doff -- dest doff' ) nat-to-size-t over sarray-size umin ;'''
+new = ''': dest-off ( dest doff -- dest doff' ) nat-to-size-t ;'''
 test = "$GFORTH tests/rt/array.fs"
 reason = "ByteArray.copySlice past the destination's end leaves a gap of old bytes instead of appending"
 
 [[fault]]
 id = "rt-copy-slice-length-unclamped"
 file = "src/rt/array.fs"
-old = '''  2over swap sarray-size swap - umin ;'''
-new = '''  ;'''
+old = '''  over sarray-size over - r> umin >r byte-slot r> true ;'''
+new = '''  r> >r byte-slot r> true ;'''
 test = "$GFORTH tests/rt/array.fs"
 reason = "copySlice copies len bytes even past the source's end: bytes of other memory"
 
@@ -244,7 +244,7 @@ reason = "a ByteArray grows by one byte at each push: quadratic copying, and Lea
 [[fault]]
 id = "rt-nat-to-size-t-big"
 file = "src/rt/array.fs"
-old = '''  dup mpz-count @ 1 > if s" out of memory" internal-panic then nat-low-bits ;'''
+old = '''  dup mpz-count @ 1 > if out-of-memory then nat-low-bits ;'''
 new = '''  nat-low-bits ;'''
 test = "$GFORTH tests/rt/array.fs"
 reason = "a Nat of 2^64 or more is taken modulo 2^64 instead of Lean's out-of-memory panic"
@@ -268,10 +268,10 @@ reason = "ByteArray.hash with the wrong seed: every HashMap keyed by ByteArray h
 [[fault]]
 id = "rt-powmod-square-depth"
 file = "src/rt/math.fs"
-old = '''  >r dup dup 4 pick mulmod swap dec r> dup 1 box nat-shiftr swap dec ;'''
-new = '''  >r dup dup 3 pick mulmod swap dec r> dup 1 box nat-shiftr swap dec ;'''
+old = ''': square-base ( base m -- base' m ) >r dup dup r@ mulmod swap dec r> ;'''
+new = ''': square-base ( base m -- base' m ) >r dup dup over mulmod swap dec r> ;'''
 test = "$GFORTH tests/rt/math.fs"
-reason = "the base is squared modulo r instead of m: Nat.powMod's results are wrong"
+reason = "the base is squared modulo itself instead of m: Nat.powMod's results are wrong"
 
 [[fault]]
 id = "rt-round-even-up"
@@ -320,3 +320,289 @@ old = ''': rt-close ( previous -- ) module-close order- ;'''
 new = ''': rt-close ( previous -- ) module-close ;'''
 test = "$GFORTH tests/rt/order.fs"
 reason = "every runtime file leaves lf-rt in the search order: its floor, fabs and append hide Forth's and the library's"
+
+# The Forth review of 2026-12-19 (tr-p1 review, H4): its six planted faults, F1 and F2 not
+# caught then.
+[[fault]]
+id = "rt-persistent-child-freed"
+file = "src/rt/object.fs"
+old = '''  if tuck link! else drop then ;'''
+new = '''  drop tuck link! ;'''
+test = "$GFORTH tests/rt/object.fs"
+reason = "a persistent child (count 0) of a dying object joins the worklist: a literal is freed and its header overwritten"
+quick = true
+
+[[fault]]
+id = "rt-shared-push-at-twice-size"
+file = "src/rt/array.fs"
+old = '''array-size 2* 1+ u< ;'''
+new = '''array-size 2* u< ;'''
+test = "$GFORTH tests/rt/array.fs"
+reason = "a shared array with capacity 2 * size is copied without growing: a push to an empty one writes past the object"
+quick = true
+
+[[fault]]
+id = "rt-prev-past-end"
+file = "src/rt/string.fs"
+old = '''text-size u> if nip 1- box exit then'''
+new = '''text-size u> if nip box exit then'''
+test = "$GFORTH tests/rt/string.fs"
+reason = "String.prev of a position past the end gives the position itself, not one before it"
+
+[[fault]]
+id = "rt-apply-scalar-leaks"
+file = "src/rt/closure.fs"
+old = '''  dup scalar? if swap dec exit then'''
+new = '''  dup scalar? if nip exit then'''
+test = "$GFORTH tests/rt/closure.fs"
+reason = "apply-1 of an erased function (a scalar) keeps its argument's count: the argument leaks"
+
+[[fault]]
+id = "rt-int-low-bits-unsigned"
+file = "src/rt/fixed.fs"
+old = '''  dup mpz-count cell+ @ swap mpz-sign @ 0< if negate then ;'''
+new = '''  dup mpz-count cell+ @ nip ;'''
+test = "$GFORTH tests/rt/fixed.fs"
+reason = "a negative big Int's low bits lose their sign: Int64.ofInt of -(2^64)-3 is wrong"
+
+[[fault]]
+id = "rt-set-ascii-any-char"
+file = "src/rt/string.fs"
+old = '''  3 pick or 128 u< if set-ascii exit then set-char ;'''
+new = '''  128 u< if set-ascii exit then set-char ;'''
+test = "$GFORTH tests/rt/string.fs"
+reason = "String.set of an ASCII byte to a non-ASCII character takes the one-byte path: the string is no longer UTF-8"
+
+# The runtime's state record (src/rt/heap.fs; review H3).
+[[fault]]
+id = "rt-heap-inline-offset"
+file = "src/rt/heap.fs"
+old = '''  [defined] opt: [if] s" opt: drop ^ heap-compile ;" gen [then] ;'''
+new = '''  [defined] opt: [if] s" opt: drop ^ cell+ heap-compile ;" gen [then] ;'''
+test = "$GFORTH tests/rt/heap.fs"
+reason = "the field words compiled in place reach the next field: compiled code and the words' own calls disagree"
+quick = true
+
+[[fault]]
+id = "rt-heap-panic-default"
+file = "src/rt/heap.fs"
+old = ''': panic-setup ( -- ) true panic-messages ! false exit-on-panic ! ;'''
+new = ''': panic-setup ( -- ) false panic-messages ! false exit-on-panic ! ;'''
+test = "$GFORTH tests/rt/heap.fs"
+reason = "a new context starts with panic messages off: Lean prints them by default"
+
+[[fault]]
+id = "rt-heap-classes-not-set-up"
+file = "src/rt/object.fs"
+old = '''' classes-init context-setup'''
+new = ''' '''
+test = "$GFORTH tests/rt/object.fs"
+reason = "the size classes of a context never learn their slot sizes: every allocation hands out the same slot"
+
+[[fault]]
+id = "rt-heap-arena-shared"
+file = "src/rt/heap.fs"
+old = '''rt-heap heap-arena heap-field arena'''
+new = '''create arena /big-arena allot'''
+test = "$GFORTH tests/rt/heap.fs"
+reason = "the big-number arena is one module cell again, outside the context: a second context's arena has no memory"
+
+# The shared words of the review's H1 (duplicates removed).
+[[fault]]
+id = "rt-boxed-below-at-size"
+file = "src/rt/array.fs"
+old = '''  over scalar? if over unbox u> else drop false then ;'''
+new = '''  over scalar? if over unbox 1- u> else drop false then ;'''
+test = "$GFORTH tests/rt/lean-values.fs"
+reason = "an index equal to the size counts as inside: Array.get! reads past the last element"
+
+[[fault]]
+id = "rt-ensure-exclusive-never-copies"
+file = "src/rt/object.fs"
+old = ''': ensure-exclusive ( o copy-xt -- r ) over is-exclusive if drop exit then execute ;'''
+new = ''': ensure-exclusive ( o copy-xt -- r ) drop ;'''
+test = "$GFORTH tests/rt/string.fs"
+reason = "a shared String or ByteArray is changed in place: its other owners see the change"
+quick = true
+
+[[fault]]
+id = "rt-arena-kind-result"
+file = "src/rt/nat.fs"
+old = '''  2>r nip nip nip cell+ @ 2r> rot execute ;'''
+new = '''  2>r nip nip nip @ 2r> rot execute ;'''
+test = "$GFORTH tests/rt/nat.fs"
+reason = "the big paths' result is read by the operand converter: every big result is wrong"
+
+[[fault]]
+id = "lib-cell-exchange-one-way"
+file = "src/lib/bounds.fs"
+old = ''': cell-exchange ( addr1 addr2 -- ) 2dup @ swap @ rot ! swap ! ;'''
+new = ''': cell-exchange ( addr1 addr2 -- ) 2dup @ swap @ rot ! 2drop ;'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "cell-exchange copies one cell over the other: Array.swap and big-gcd's Euclid step lose a value"
+
+# The inline forms resolved where macro: runs, and the forms (review M2, M5).
+[[fault]]
+id = "rt-inline-form-swapped"
+file = "src/rt/words.fs"
+old = '''  dup entry-form @ form-inline = if macro-body exit then macro-name ;'''
+new = '''  dup entry-form @ form-reference = if macro-body exit then macro-name ;'''
+test = "$GFORTH tests/rt/forms.fs"
+reason = "an entry switched to its reference is still compiled in place, and the inline ones are calls"
+
+[[fault]]
+id = "rt-form-code-ignored"
+file = "src/rt/words.fs"
+old = '''  dup entry-form @ form-code = if macro-name alias-text evaluate exit then'''
+new = '''  dup entry-form @ form-code 1+ = if macro-name alias-text evaluate exit then'''
+test = "$GFORTH tests/rt/forms.fs"
+reason = "an entry switched to a code word keeps its Forth definition: the replacement never runs"
+
+[[fault]]
+id = "rt-inline-check-dropped"
+file = "src/rt/words.fs"
+old = ''': body-check ( "name" -- ) parse-name-across rt-checking if word, else 2drop then ;'''
+new = ''': body-check ( "name" -- ) parse-name-across 2drop ;'''
+test = "$GFORTH tests/rt/checking.fs"
+reason = "the checking variant's inline forms and references lose their checks: a bad field index reads past the object"
+
+[[fault]]
+id = "rt-form-late-unchecked"
+file = "src/rt/words.fs"
+old = '''  parse-name 2dup lf-rt search-wordlist if drop rt-form-late throw then'''
+new = '''  parse-name'''
+test = "$GFORTH tests/rt/forms.fs"
+reason = "a form switched after its entry exists is silently ignored"
+
+# Every write checks its room in the checking variant (review M1); sizes memory cannot
+# hold are out of memory (review L5).
+[[fault]]
+id = "rt-ck-room-dropped"
+file = "src/rt/array.fs"
+old = ''': append ( v r -- r ) ?ck ck-room dup dup array-size slot rot swap !'''
+new = ''': append ( v r -- r ) dup dup array-size slot rot swap !'''
+test = "$GFORTH tests/rt/checking.fs"
+reason = "the checking variant appends an element past the array's capacity, over other memory"
+
+[[fault]]
+id = "rt-ck-text-dropped"
+file = "src/rt/string.fs"
+old = '''  ?ck ck-text 2dup 2>r string-end swap move 2r> swap grow-size ;'''
+new = '''  2dup 2>r string-end swap move 2r> swap grow-size ;'''
+test = "$GFORTH tests/rt/checking.fs"
+reason = "the checking variant writes bytes past the string's capacity"
+
+[[fault]]
+id = "rt-ck-char-dropped"
+file = "src/rt/string.fs"
+old = ''': put-char ( c s -- s ) ?ck ck-char '''
+new = ''': put-char ( c s -- s ) '''
+test = "$GFORTH tests/rt/checking.fs"
+reason = "the checking variant writes a character past the string's capacity"
+
+[[fault]]
+id = "rt-sarray-push-room-short"
+file = "src/rt/array.fs"
+old = '''  dup sarray-size 1+ sarray-ensure-capacity sarray-ensure-exclusive ?ck ck-sroom'''
+new = '''  dup sarray-size sarray-ensure-capacity sarray-ensure-exclusive ?ck ck-sroom'''
+test = "$GFORTH tests/rt/checking.fs"
+reason = "a push into a full byte array writes past its capacity; the checking variant must refuse it"
+
+[[fault]]
+id = "rt-object-bytes-unchecked"
+file = "src/rt/object.fs"
+old = '''  >r 2dup -1 1 rshift r@ - swap / u> if out-of-memory then * r> + ;'''
+new = '''  >r * r> + ;'''
+test = "$GFORTH tests/rt/array.fs"
+reason = "an array of 2^62 elements wraps its byte size: a small object then written far past its end"
+
+[[fault]]
+id = "rt-allocated-unchecked"
+file = "src/rt/object.fs"
+old = ''': allocated ( u -- addr ) allocate if drop out-of-memory then ;'''
+new = ''': allocated ( u -- addr ) allocate throw ;'''
+test = "$GFORTH tests/rt/array.fs"
+reason = "a failed ALLOCATE throws Gforth's code instead of Lean's out-of-memory panic"
+
+[[fault]]
+id = "rt-array-count-no-dec"
+file = "src/rt/array.fs"
+old = ''': array-count ( n -- u ) dup nat-to-size-t swap dec ;'''
+new = ''': array-count ( n -- u ) nat-to-size-t ;'''
+test = "$GFORTH tests/rt/array.fs"
+reason = "mk-array leaks its big size argument, which lean_mk_array counts down"
+
+# The constructor fillers (review M3).
+[[fault]]
+id = "rt-field-store-wrong-index"
+file = "src/rt/ctor.fs"
+old = ''': ctor-2 ( x0 x1 tag -- o ) 2 0 alloc-ctor 1 field! 0 field! ;'''
+new = ''': ctor-2 ( x0 x1 tag -- o ) 2 0 alloc-ctor 0 field! 1 field! ;'''
+test = "$GFORTH tests/rt/ctor.fs"
+reason = "a two-field constructor (List.cons, a pair) gets its fields swapped"
+
+[[fault]]
+id = "rt-u32-field-as-u64"
+file = "src/rt/ctor.fs"
+old = ''': u32-field! ( u o offset -- o ) over >r rot ctor-set-uint32 r> ;'''
+new = ''': u32-field! ( u o offset -- o ) over >r rot ctor-set-uint64 r> ;'''
+test = "$GFORTH tests/rt/ctor.fs"
+reason = "a UInt32 scalar field writes eight bytes, over the next field or past the object"
+
+[[fault]]
+id = "rt-name-hash-of-wrong-part"
+file = "src/rt/string.fs"
+old = ''': name-mk-num ( p v -- n ) dup num-part >r 2 name-ctor r> hash-name ;'''
+new = ''': name-mk-num ( p v -- n ) dup num-part >r 1 name-ctor r> hash-name ;'''
+test = "$GFORTH tests/rt/string.fs"
+reason = "Name.num is built with Name.str's tag"
+
+[[fault]]
+id = "rt-powmod-odd-skipped"
+file = "src/rt/math.fs"
+old = '''  >r r@ nat-low-bits 1 and if times-base then square-base r> halve ;'''
+new = '''  >r r@ nat-low-bits 2 and if times-base then square-base r> halve ;'''
+test = "$GFORTH tests/rt/math.fs"
+reason = "Nat.powMod multiplies at e's next bit instead of its lowest"
+
+# The fixture's conversion rows (review M4).
+[[fault]]
+id = "rt-to-int-unsigned"
+file = "src/rt/fixed.fs"
+old = '''  s" ~-to-int ( u -- i ) ~-sext cell-to-int" text,'''
+new = '''  s" ~-to-int ( u -- i ) cell-to-int" text,'''
+test = "$GFORTH tests/rt/lean-values.fs"
+reason = "Int8.toInt and the other signed widths give the pattern, not the signed value"
+
+[[fault]]
+id = "rt-of-nat-unwrapped"
+file = "src/rt/fixed.fs"
+old = '''  s" ~-of-nat ( x -- u ) nat-low-bits ~-wrap" text,'''
+new = '''  s" ~-of-nat ( x -- u ) nat-low-bits" text,'''
+test = "$GFORTH tests/rt/lean-values.fs"
+reason = "UInt8.ofNat and the other narrow widths keep bits above their width"
+
+# The apply template and the forms' definitions word list (review L2, L6).
+[[fault]]
+id = "rt-apply-template-short"
+file = "src/rt/closure.fs"
+old = ''': apply-words ( -- ) 17 2 do i apply-word loop ;'''
+new = ''': apply-words ( -- ) 16 2 do i apply-word loop ;'''
+test = "$GFORTH tests/rt/closure.fs"
+reason = "lean_apply_16 is missing: code applying 16 arguments does not compile"
+
+[[fault]]
+id = "rt-open-leaves-current"
+file = "src/rt/words.fs"
+old = '''  get-current >r lf-rt-forms set-current nextname constant r> set-current ;'''
+new = '''  lf-rt-forms set-current nextname constant ;'''
+test = "$GFORTH tests/rt/forms.fs"
+reason = "a form switch leaves lf-rt-forms the definitions word list: the caller's next words land there"
+
+[[fault]]
+id = "rt-inline-order-left"
+file = "src/rt/words.fs"
+old = '''  lf-rt-inline order+ evaluate order- r> set-current ;'''
+new = '''  lf-rt-inline order+ evaluate r> set-current ;'''
+test = "$GFORTH tests/rt/order.fs"
+reason = "each inline entry leaves lf-rt-inline in the search order: the order grows and its names hide Forth's"

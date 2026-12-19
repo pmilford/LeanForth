@@ -8,7 +8,7 @@ fault here makes a computation wrong, never a proof accepted. It is on `src/lib/
 checker do not load it.
 
 Status (2026-12-19, branch `tr-p1b`): groups 1 to 9 written and tested alone (`make
-test-rt`, 2137 values of pinned Lean). Nothing calls it yet (P2 is the first caller).
+test-rt`, 2767 values of pinned Lean). Nothing calls it yet (P2 is the first caller).
 
 The runtime's word lists are never left in the search order: each file of `src/rt/` opens
 with `rt-open` and closes with `rt-close` (`words.fs`), so its names (`floor`, `fabs`,
@@ -31,6 +31,7 @@ words, `is-exclusive`) are 0 or 1, not Forth flags.
 | File | What | Lean source |
 |---|---|---|
 | `words.fs` | the word lists, the checking switch, the inline table (`macro:`), the template generator (`gen-macro`, `gen-table`) | — |
+| `heap.fs` | the runtime's state: one record per context (`rt-heap`), its field words | — |
 | `object.fs` | header bits, tags, boxed scalars `n*2+1`, allocation by size class, heartbeats, counts (`inc`, `dec`, `is-exclusive`, `is-shared`, `mark-persistent`), frees by worklist | lean.h 120-700, object.cpp `lean_del_core` |
 | `ctor.fs` | constructors, scalar fields (`ctor-get-uint8` .. `ctor-set-float32`), boxing of `UInt32`/`UInt64`/`USize`/`Float` | lean.h 700-900 |
 | `closure.fs` | `alloc-closure`, `apply-1` .. `apply-16`, `apply-n`, exact, under- and over-application | lean.h 900-1000, apply.cpp |
@@ -47,6 +48,10 @@ words, `is-exclusive`) are 0 or 1, not Forth flags.
 ## Objects and memory
 
 The header cell is Lean's: count in bits 0-31, `m_cs_sz` 32-47, `m_other` 48-55, tag 56-63.
+The runtime needs 64-bit cells and a little-endian host, as Lean's own on x86-64 and
+AArch64 (the scalar fields and Float32's bits are read by byte offset); `src/rt/object.fs`
+refuses to load on any other. A size memory cannot hold (`mk-array` of 2^62, a capacity that
+is not a scalar) and a failed `ALLOCATE` are Lean's out-of-memory panic (`out-of-memory`).
 A count of 0 marks a persistent object (`mark-persistent`, which walks its children with a
 stack, not recursion); `inc` and `dec` leave it alone. Small objects (up to 4096 bytes) come
 from 512 size classes of 8 bytes, each with a free list and a bump pointer in 64 KiB pages
@@ -56,6 +61,19 @@ worklist's link, as Lean's `lean_del_core` does. Larger objects use `ALLOCATE`. 
 is counted per small allocation (`lean_alloc_small_object`: constructors, mpz numbers), none
 for `lean_alloc_object` (closures, arrays, scalar arrays). Freeing is a loop over a worklist,
 never recursion, so a list of a million cells frees in constant stack.
+
+The runtime's state is one record, `rt-heap` (`heap.fs`), a member of `lib/context.fs`'s
+context, reached through one pointer, the user variable `lf-context`: the size classes, the
+chunk being carved, the heartbeat count, mark-persistent's stack, the big-number arena, the
+apply frame, getLine's byte, the cached standard streams and the two panic switches. A task
+that selects a context of its own (part P6's workers) has a heap of its own, set up by each
+file's `context-setup` word as the main one was after loading; `context-free` frees its arena
+and marking stack (not yet its pages). Nothing else is written after loading: the tables,
+the inline table and the generator's buffers are load-time only, and Float bit patterns move
+through the data stack's own top cell (`sp@`), not a scratch cell. Each field word (`classes`,
+`frame`, `panic-messages`, ...) is one fetch of `lf-context` and one literal, compiled in place
+on Gforth 1.0 (`opt:`): `tests/rt/timings.fs` changed by -8 % to +5 % against the module
+variables of before (partial application +5 %, allocation +3 %, Float +0 %, gforth-fast).
 
 The in-place rule: a word that changes an object (`array-push`, `array-uset`, `ctor-set` on
 a reused cell) changes it in place when it is exclusive (count 1); a shared one is copied
@@ -79,7 +97,28 @@ are bit patterns moved through memory to Gforth's float stack.
 
 `macro: NAME ( in -- out ) BODY ;macro` defines `NAME` as `: NAME BODY ;` and, in
 `lf-rt-inline`, an immediate `NAME` that compiles `BODY` in place; code that wants the inline
-forms puts `lf-rt-inline` before `lf-rt` in its search order. All fixed-width and float words
+forms puts `lf-rt-inline` before `lf-rt` in its search order. `BODY`'s words are resolved
+once, when `macro:` runs, in the order the reference is compiled in with `lf-rt-inline`
+first (Gforth's `]] ... [[`), so an inline use compiles the same code whatever the search
+order where it is used (`tests/rt/inline.fs` puts a word list with its own `and`, `+` and
+`unbox` first), and an entry's body holds the inline forms of the entries it uses (`nat-add`
+compiles `1 rshift`, not a call of `unbox`). An inline use takes about 1.7 µs to compile
+(7.8 µs with the EVALUATE at each use of before) and dictionary space as its code does: a
+definition of `ctor-get`, `nat-add` and `uint64-add` inline takes 240 bytes, one of five
+plain words 56. Gforth 1.0 has 7.3 MiB of dictionary free after the runtime loads (7.5 MiB
+at the start), about 30,000 such definitions; emitted code at Mathlib's scale starts Gforth
+with a larger dictionary, `gforth -m 1G` (`--dictionary-size`; 4G works on gforth-fast).
+
+Each entry has one of three forms, the replaceable boundary, chosen before the runtime loads
+(`src/rt/words.fs`, "Forms"): inline (the default), reference (`rt-form-reference NAME`: its
+inline form compiles a call of the reference) and code (`xt rt-form-code NAME`: `NAME` is an
+alias of `xt`, a Gforth `code` or `abi-code` word or any definition of the entry's stack
+effect, and its inline form compiles a call of it). Every caller compiled afterwards, the
+runtime's own (`nat-succ` of `nat-add`, `array-push` of `is-exclusive`) and emitted code,
+gets that form; a switch after the entry exists throws `rt-form-late` (-4307), so a
+replacement loads before `src/rt/words.fs`'s callers. `tests/rt/forms.fs` makes `uint64-add`
+an AMD64 `abi-code` word, `is-exclusive` another definition and `nat-add`'s inline form a
+call, then replays all of `tests/rt/lean-values.txt` with them. All fixed-width and float words
 are entries, with the counts, boxing, `ctor-get`/`ctor-set`, the scalar fields `uint8` and
 `uint64`, `closure-get`/`-set`/`-fun@`, the array reads and sizes and Nat's fast paths (365 in
 all); `tests/rt/inline.fs` runs those on numbers against their references, 64 random trials
@@ -89,11 +128,14 @@ before loading gives the checking variant behind the same names: tag, count, ind
 
 ## Tests and measurements
 
-`make test-rt` (unit, Gforth and gforth-fast): one test file per group, the checking
-variant, the inline forms, and the replay of `tests/rt/lean-values.txt`. `make reference-rt`
+`make test-rt` (unit, Gforth and gforth-fast): one test file per group, the state record,
+the checking variant, the inline forms, their forms, and the replay of
+`tests/rt/lean-values.txt`. `make reference-rt`
 (end to end) makes the fixture again with pinned Lean (`tests/rt/lean_values.py --check`,
-2137 calls: Nat and Int small and big, every fixed width at its edges, Float and its
-saturating conversions; strings on non-ASCII text, 200 `String.hash` and 200 `Name.hash`;
+2767 calls: Nat and Int small and big, every fixed width at its edges, the conversions at
+their edges (Nat and Int to and from every width, across widths, and the signed and unsigned
+division, shifts and products at their edges: 630 rows), Float and its saturating
+conversions; strings on non-ASCII text, 200 `String.hash` and 200 `Name.hash`;
 Array and ByteArray operations, `copySlice` and `ByteArray.hash`; `Nat.powMod`, 215
 `Float.toString`, `frExp`, `scaleB` and the math functions) and fails on any difference.
 `cbrt` and the 23 Float32 functions are checked to one unit in the last place: `cbrt` is

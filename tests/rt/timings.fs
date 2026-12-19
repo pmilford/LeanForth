@@ -24,6 +24,11 @@ create keys 100000 cells allot
   swap dec keys i cells + ! loop ;
 : run-hash-keys ( -- u ) 0 100000 0 do keys i cells + @ string-hash xor loop ;
 : run-free-keys ( -- ) 100000 0 do keys i cells + @ dec loop ;
+\ 1e6 Float additions (the bit patterns through the float stack); 1e5 additions of two Nats
+\ above 2^64 (the big-number arena), each result freed.
+: run-floats ( -- ) 0e float-put 1000000 0 do 1.5e float-put float-add loop drop ;
+: big ( -- x ) s" 36893488147419103232" cstr-to-nat ;
+: run-bigs ( -- ) big big 100000 0 do 2dup nat-add dec loop dec dec ;
 
 start run-exact s" 1e6 apply-2 of an exact closure" ms.
 start run-partial s" 1e6 apply-1 making a partial closure, then apply-1 of it" ms.
@@ -38,4 +43,6 @@ start dec s" freeing it" ms.
 start run-make-keys s" making 1e5 strings key-0 .. key-99999" ms.
 start run-hash-keys drop s" string-hash of those 1e5 strings" ms.
 start run-free-keys s" freeing them" ms.
+start run-floats s" 1e6 float-add" ms.
+start run-bigs s" 1e5 nat-add of two Nats above 2^64, each freed" ms.
 bye

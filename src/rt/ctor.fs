@@ -72,20 +72,29 @@ macro: ctor-set-uint64 ( o offset u -- ) -rot ?ck 8 ?ck ck-scalar /ctor + + ! ;m
 : ctor-set-float32 ( o offset bits -- ) ctor-set-uint32 ;
 \ Boxing (lean.h 3095-3155): UInt8, UInt16 and UInt32 are scalars on 64-bit hosts; UInt64,
 \ USize, Float and Float32 a constructor of tag 0 holding the value (one heartbeat).
+\ Filling a new constructor (consumes x, keeps o): x as object field i, u as the scalar
+\ field at byte offset of the scalar area.
+: field! ( x o i -- o ) over >r rot ctor-set r> ;
+: u32-field! ( u o offset -- o ) over >r rot ctor-set-uint32 r> ;
+: u64-field! ( u o offset -- o ) over >r rot ctor-set-uint64 r> ;
+\ A constructor of tag with one or two object fields and no scalar area (consumes the x).
+: ctor-1 ( x tag -- o ) 1 0 alloc-ctor 0 field! ;
+: ctor-2 ( x0 x1 tag -- o ) 2 0 alloc-ctor 1 field! 0 field! ;
 : box-uint32 ( u -- x ) box ;
 : unbox-uint32 ( x -- u ) unbox ;
-: box-uint64 ( u -- o ) 0 0 8 alloc-ctor tuck 0 rot ctor-set-uint64 ;
+: box-uint64 ( u -- o ) 0 0 8 alloc-ctor 0 u64-field! ;
 : unbox-uint64 ( o -- u ) 0 ctor-get-uint64 ;
-: box-usize ( u -- o ) 0 0 8 alloc-ctor tuck 0 rot ctor-set-usize ;
-: unbox-usize ( o -- u ) 0 ctor-get-usize ;
+\ A USize's box is a UInt64's (its usize field 0 is the scalar area's first cell).
+: box-usize ( u -- o ) box-uint64 ;
+: unbox-usize ( o -- u ) unbox-uint64 ;
 : box-float ( bits -- o ) box-uint64 ;
 : unbox-float ( o -- bits ) unbox-uint64 ;
-: box-float32 ( bits -- o ) 0 0 4 alloc-ctor tuck 0 rot ctor-set-uint32 ;
+: box-float32 ( bits -- o ) 0 0 4 alloc-ctor 0 u32-field! ;
 : unbox-float32 ( o -- bits ) 0 ctor-get-uint32 ;
 \ Lean's List.cons (tag 1: head, tail; List.nil is box 0) and Option.some (tag 1: the
 \ value; none is box 0), the shapes the runtime's own words build (consume x and tail).
-: list-cons ( x tail -- l ) 1 2 0 alloc-ctor tuck 1 rot ctor-set tuck 0 rot ctor-set ;
-: option-some ( x -- o ) 1 1 0 alloc-ctor tuck 0 rot ctor-set ;
+: list-cons ( x tail -- l ) 1 ctor-2 ;
+: option-some ( x -- o ) 1 ctor-1 ;
 
 \ The words of il-speed-kept/rt.fs, with its stack effects.
 : proj ( o i -- x ) ctor-get ;
