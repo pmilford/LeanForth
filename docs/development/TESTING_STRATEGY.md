@@ -1460,8 +1460,12 @@ for each such change whose commit does not name the fault (a merge counts
 only for a text that differs from every parent's), so that an overwritten
 fault, whose file may no longer load and whose guard is then silently off
 (the s1-synth review's B1: 13 faults), cannot pass unnoticed. Changing a
-fault's `old` text (re-targeting it at moved code), its reason or its test
-is free.
+fault's reason or its test is free; since the re-target rule (review
+reuse-out-2 L2) its file and `old` text are named too. A commit that did not
+name a fault it changed is named afterwards by a later commit of the branch
+whose message holds the earlier commit's first 12 hex digits and the fault's
+id (2026-12-19, slice S1's fix round: pushed or reviewed history is never
+rewritten); run the faults it names first (`scripts/mutants.py --only`).
 
 Run it with `GFORTH=...` for another host. On 2026-11-03 (Gforth 1.0) the
 list held 135 faults over `check-declaration.fs`, the checked environment

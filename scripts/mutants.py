@@ -87,6 +87,11 @@ it that parses (first parents), so breaking the list in one commit and
 repairing it, changed, in the next still needs the name. The rule is not
 retroactive: a commit whose own scripts/mutants.py predates it (has no
 RETARGET_RULE line) is held only to naming changes of new, as it was then.
+A commit of the range that did not name a fault it changed is named
+afterwards by a later commit of the range whose message holds both the
+earlier commit's first 12 hex digits and the fault's id (slice S1's fix
+round, 2026-12-19: history is never rewritten, and the reviews cite those
+commits): the change is then named, by the commit that took it over.
 """
 import argparse
 import hashlib
@@ -260,6 +265,12 @@ def names_fault(message, ident):
     return re.search(r"(?<![a-z0-9-])" + re.escape(ident) + r"(?![a-z0-9-])", message) is not None
 
 
+def named_later(messages, commit, ident):
+    """Whether a commit message of the range holds commit's first 12 hex digits and names the
+    fault ident: an earlier commit's unnamed change, named afterwards."""
+    return any(commit[:12] in message and names_fault(message, ident) for message in messages)
+
+
 def unnamed_replacements(root, list_name, base):
     """[(commit, id)] for every commit of BASE..HEAD that changed the file, old or new text of a
     fault that existed before it without naming the fault in its message. A commit whose list
@@ -267,6 +278,7 @@ def unnamed_replacements(root, list_name, base):
     parses."""
     folder = str(Path(list_name).parent / FAULTS_DIR)
     listing = git_text(root, "log", "--format=%H %P", f"{base}..HEAD", "--", list_name, folder)
+    messages = (git_text(root, "log", "--format=%B%x00", f"{base}..HEAD") or "").split("\0")
     problems = []
     for line in (listing or "").splitlines():
         commit, *parents = line.split()
@@ -280,7 +292,8 @@ def unnamed_replacements(root, list_name, base):
         message = git_text(root, "log", "-1", "--format=%B", commit) or ""
         for ident, new in sorted(after.items()):
             olds = [b[ident] for b in before if ident in b]
-            if olds and all(old != new for old in olds) and not names_fault(message, ident):
+            if olds and all(old != new for old in olds) and not names_fault(message, ident) \
+                    and not named_later(messages, commit, ident):
                 problems.append((commit[:12], ident))
     return problems
 
