@@ -115,6 +115,9 @@ begin-structure /ref field: ref-header field: ref-m-value end-structure
 begin-structure /task
   field: task-header field: task-m-value field: task-m-imp
 end-structure
+begin-structure /external   \ lean_external_object; a class is ( finalize-xt foreach-xt )
+  field: external-header field: external-m-class field: external-m-data
+end-structure
 
 \ Fields of the kinds the allocator and the worklist need.
 macro: ctor-num-objs ( o -- n ) @ 48 rshift 255 and ;macro
@@ -238,7 +241,11 @@ create kind-fields ( tag-promise .. tag-reserved )
 : ctor-fields ( o -- addr n ) dup ctor-obj-cptr swap ctor-num-objs ;
 \ lean_del_core: the children's counts down, then the object's memory back.
 : del-ctor ( todo o -- todo' ) dup >r ctor-fields dec-fields r> free-small ;
-: del-other ( todo o -- todo' ) dup >r other-fields dec-fields? r> free-object ;
+\ An external object's finalizer ( data -- ), the first cell of its class, runs first.
+: finalize ( o -- o )
+  dup ptr-tag tag-external = if
+  dup external-m-data @ over external-m-class @ @ execute then ;
+: del-other ( todo o -- todo' ) dup >r other-fields dec-fields? r> finalize free-object ;
 : del-core ( todo o -- todo' )
   dup ptr-tag max-ctor-tag > if del-other else del-ctor then ;
 

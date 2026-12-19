@@ -1,0 +1,307 @@
+\ Lean's thunks, ST and IO references, panics, tasks, IO results and minimal IO (lean.h of
+\ Lean 4.35.0, lines 1510-1585 and 3160-3235; src/runtime/object.cpp 115-210, 520-545,
+\ 1184-1300; src/runtime/io.cpp; Init/System/IOError.lean): group 8 of the runtime
+\ (docs/development/RUNTIME.md). Untrusted.
+\
+\ Thunks (tag 251) hold a value or a closure run once on box 0 (lean_thunk_get_core); a
+\ thunk forced again while it runs is an internal panic (Lean's other thread would wait).
+\ References (tag 253) hold one value; single-threaded (the multi-threaded path of io.cpp
+\ comes with part P6). Panics print a String's text and a newline on stderr unless
+\ messages are off (set-panic-messages), exit 1 when asked (set-exit-on-panic), and give
+\ the default; no backtrace is printed. Tasks (tag 252) run at once, on the spawning
+\ thread: spawn, map and bind give a finished task (m_imp 0), get never waits, cancel
+\ does nothing, the state is always finished (2); prio and sync are ignored.
+\
+\ IO, as Lean 4.35.0 compiles it: an IO function takes no world argument and gives an
+\ IO result, a constructor of one field, ok (tag 0, the value) or error (tag 1, an
+\ IO.Error); a BaseIO function gives its value; an IO action held as a value is a closure
+\ applied to the world token box 0 (io-mk-world). IO.Error's constructors are those of
+\ IOError.lean (alreadyExists 0 .. noSuchThing 16, unexpectedEof box 17, userError 18);
+\ decode-io-error maps an errno as io.cpp's decode_uv_error_impl does, with libuv's
+\ texts, for the errnos in its table (others: otherError, "unknown error"). Gforth's
+\ file words give an ior of -512 - errno. Handles are external objects (tag 254) whose
+\ data is a Forth file id, closed when the last count goes; stdin-handle, stdout-handle
+\ and stderr-handle are persistent. get-stdout and the other streams hold a Lean
+\ IO.FS.Stream made from them by the deferred stream-of-handle, which part P2 sets to the
+\ translated IO.FS.Stream.ofHandle. Approximations: is-tty is always false; lock and
+\ unlock do nothing; metadata gives the size, the type file, one link and time 0 (Gforth
+\ has no stat); the monotonic clocks are the wall clock (Gforth's ntime); getenv's empty
+\ value reads as unset. Processes, directories, symbolic links and the network are stubs
+\ that give unsupportedOperation (tag 4, details "not supported by the LeanForth
+\ runtime").
+\
+\ State: the panic switches, the three standard handles and streams, a one-byte read
+\ buffer, the errno table; single-threaded until part P6. Requires object.fs, ctor.fs,
+\ closure.fs, nat.fs, array.fs, string.fs and texts.fs.
+\ Example: a reference, a thunk, a task.
+\   5 box st-mk-ref dup 7 box st-ref-put drop st-ref-get unbox .
+\   ' 1+ 1 0 alloc-closure mk-thunk thunk-get unbox .  3 box task-pure task-get unbox .
+\   \ prints: 7 1 3
+
+base @ decimal
+require ./object.fs
+require ./ctor.fs
+require ./closure.fs
+require ./nat.fs
+require ./array.fs
+require ./string.fs
+require ../lib/texts.fs
+
+lf-rt-private module-open
+lf-rt set-current
+\ ---- Thunks (lean.h 1510-1545, object.cpp 524-545): small objects, one heartbeat.
+: mk-thunk ( c -- t )
+  tag-thunk 0 /thunk alloc-small 0 over thunk-m-value ! tuck thunk-m-closure ! ;
+: thunk-pure ( v -- t )
+  tag-thunk 0 /thunk alloc-small tuck thunk-m-value ! 0 over thunk-m-closure ! ;
+lf-rt-private set-current
+: take-closure ( t -- c )
+  dup thunk-m-closure @ 0 rot thunk-m-closure ! dup 0= if
+  s" thunk forced while it runs" internal-panic then ;
+lf-rt set-current
+\ lean_thunk_get_core: the closure run once on box 0, its result kept (borrowed).
+: thunk-get-core ( t -- v )
+  dup take-closure 0 box swap apply-1 tuck swap thunk-m-value ! ;
+: thunk-get ( t -- v ) dup thunk-m-value @ ?dup if nip else thunk-get-core then ;
+: thunk-get-own ( t -- v ) thunk-get dup inc ;
+
+\ ---- References (io.cpp 1435-1545), single-threaded; ST and IO alike.
+: st-mk-ref ( a -- r ) tag-ref 0 /ref alloc-small tuck ref-m-value ! ;
+: st-ref-get ( r -- a ) ref-m-value @ dup inc ;
+: st-ref-take ( r -- a ) dup ref-m-value @ 0 rot ref-m-value ! ;
+: st-ref-put ( r a -- x ) over ref-m-value @ ?dup if dec then swap ref-m-value ! 0 box ;
+: st-ref-swap ( r a -- a' )
+  over ref-m-value @ dup 0= if s" null reference read" internal-panic then
+  -rot swap ref-m-value ! ;
+: st-ref-ptr-eq ( r1 r2 -- u8 ) = 1 and ;
+
+\ ---- Panics (object.cpp 115-210)
+variable exit-on-panic  false exit-on-panic !
+: set-panic-messages ( flag -- ) panic-messages ! ;
+: set-exit-on-panic ( flag -- ) exit-on-panic ! ;
+lf-rt-private set-current
+: ?exit-on-panic ( -- ) exit-on-panic @ if 1 (bye) then ;
+lf-rt set-current
+\ lean_panic_fn (consumes msg, a String; gives the default) and its borrowing twin.
+: panic-fn ( default msg -- default )
+  dup >r string-text panic-text r> dec ?exit-on-panic ;
+: panic-fn-borrowed ( default msg -- default ) over inc panic-fn ;
+: sorry ( u8 -- ) drop s" executed 'sorry'" internal-panic ;
+
+\ ---- IO results (lean.h 3160-3200)
+: io-mk-world ( -- w ) 0 box ;
+: io-result-mk-ok ( a -- r ) 0 1 0 alloc-ctor tuck 0 rot ctor-set ;
+: io-result-mk-error ( e -- r ) 1 1 0 alloc-ctor tuck 0 rot ctor-set ;
+: io-result-is-ok ( r -- flag ) ptr-tag 0= ;
+: io-result-is-error ( r -- flag ) ptr-tag 1 = ;
+: io-result-get-value ( r -- a ) 0 ctor-get ;
+: io-result-get-error ( r -- e ) 0 ctor-get ;
+: io-result-take-value ( r -- a ) dup 0 ctor-get dup inc swap dec ;
+: io-ok-unit ( -- r ) 0 box io-result-mk-ok ;
+
+\ ---- Tasks, run at once (object.cpp 1184-1300, io.cpp 1551-1600)
+: task-pure ( a -- t )
+  tag-task 0 /task alloc-small tuck task-m-value ! 0 over task-m-imp ! ;
+: task-spawn ( c prio -- t ) drop 0 box swap apply-1 task-pure ;
+: task-get ( t -- v ) task-m-value @ ;
+: task-get-own ( t -- v ) dup task-get dup inc swap dec ;
+: task-map ( f t prio sync -- t' ) 2drop task-get-own swap apply-1 task-pure ;
+: task-bind ( x f prio sync -- t ) 2drop swap task-get-own swap apply-1 ;
+: io-as-task ( act prio -- t ) drop io-mk-world swap apply-1 task-pure ;
+: io-map-task ( f t prio sync -- t' )
+  2drop task-get-own io-mk-world rot apply-2 task-pure ;
+: io-bind-task ( t f prio sync -- t' ) 2drop swap task-get-own io-mk-world rot apply-2 ;
+: io-wait ( t -- v ) task-get-own ;
+: io-wait-any ( tasks -- v ) 0 ctor-get task-get dup inc ;
+: io-cancel ( t -- x ) drop 0 box ;
+: io-check-canceled ( -- u8 ) 0 ;
+: io-get-task-state ( t -- u8 ) drop 2 ;
+
+\ ---- IO.Error (Init/System/IOError.lean; io.cpp decode_uv_error_impl)
+: mk-io-user-error ( s -- e ) 18 1 0 alloc-ctor tuck 0 rot ctor-set ;
+: mk-io-error-eof ( x -- e ) drop 17 box ;
+lf-rt-private set-current
+\ Kinds 1-9 hold osCode and details; 10 and 11 a file name too; 0 and 12-16 an Option.
+: code-error ( code details tag -- e )
+  1 4 alloc-ctor tuck 0 rot ctor-set tuck 8 rot ctor-set-uint32 ;
+: file-error ( name code details tag -- e )
+  2 4 alloc-ctor tuck 1 rot ctor-set tuck 16 rot ctor-set-uint32 tuck 0 rot ctor-set ;
+: name-arg ( fname|0 kind -- x )
+  10 12 within if ?dup if dup inc else empty-string then exit then
+  ?dup if dup inc option-some else 0 box then ;
+: kind-error ( fname|0 code details kind -- e )
+  dup 1 10 within if >r rot drop r> code-error exit then
+  >r rot r@ name-arg -rot r> file-error ;
+: row, ( errno kind addr u -- ) 2swap swap , , dup , here swap dup allot move align ;
+create errno-rows   \ errno, kind, the length of libuv's text, the text; errno 0 ends
+1 13 s" operation not permitted" row,  2 11 s" no such file or directory" row,
+3 16 s" no such process" row,  4 10 s" interrupted system call" row,
+5 5 s" i/o error" row,
+6 16 s" no such device or address" row,  7 14 s" argument list too long" row,
+8 12 s" exec format error" row,  9 12 s" bad file descriptor" row,
+11 14 s" resource temporarily unavailable" row,  12 14 s" not enough memory" row,
+13 13 s" permission denied" row,  16 2 s" resource busy or locked" row,
+17 0 s" file already exists" row,  20 15 s" not a directory" row,
+21 15 s" illegal operation on a directory" row,  22 12 s" invalid argument" row,
+23 14 s" file table overflow" row,  24 14 s" too many open files" row,
+27 13 s" file too large" row,  28 14 s" no space left on device" row,
+30 13 s" read-only file system" row,  31 14 s" too many links" row,
+32 3 s" broken pipe" row,  36 12 s" name too long" row,  0 ,
+: row-next ( row -- row' ) dup 2 cells + @ aligned 3 cells + + ;
+: errno-row ( errno -- row|0 )
+  errno-rows begin dup @ while 2dup @ = if nip exit then row-next repeat 2drop 0 ;
+: errno-kind ( errno -- addr u kind )
+  errno-row ?dup 0= if s" unknown error" 1 exit then
+  dup 3 cells + over 2 cells + @ rot cell+ @ ;
+lf-rt set-current
+\ lean_decode_io_error: an errno and the file it is about (0 for none) as an IO.Error.
+: decode-io-error ( errno fname|0 -- e ) swap dup errno-kind >r mk-string r> kind-error ;
+\ The errno of one of Gforth's iors (-512 - errno; EIO for its own codes).
+: ior-errno ( ior -- errno ) dup -512 < if -512 swap - else drop 5 then ;
+: io-error ( ior fname|0 -- r ) >r ior-errno r> decode-io-error io-result-mk-error ;
+lf-rt-private set-current
+: ior-result ( ior -- r ) ?dup if 0 io-error else io-ok-unit then ;
+: name-result ( fname ior -- r ) ?dup if swap io-error else drop io-ok-unit then ;
+
+\ ---- Handles: external objects of a class ( finalize-xt foreach-xt ) and data.
+lf-rt set-current
+: alloc-external ( class data -- o )
+  tag-external 0 /external alloc-small tuck external-m-data ! tuck external-m-class ! ;
+: get-external-data ( o -- data ) external-m-data @ ;
+lf-rt-private set-current
+: close-fid ( fid -- ) close-file drop ;
+create handle-class ' close-fid , ' drop ,
+create std-class ' drop , ' drop ,
+: std-handle ( fid -- h )
+  align here >r tag-external 0 /external object-header rc-mask invert and , std-class , ,
+  r> ;
+: fid ( h -- fid ) get-external-data ;
+\ IO.FS.Mode's opening: read, write, writeNew, readWrite, append (io.cpp 395-443).
+: open-read ( addr u -- fid ior ) r/o bin open-file ;
+: open-write ( addr u -- fid ior ) w/o bin create-file ;
+: open-new ( addr u -- fid ior )
+  2dup open-read 0= if close-fid 2drop 0 -529 exit then drop open-write ;
+: open-rw ( addr u -- fid ior ) r/w bin open-file ;
+: to-end ( fid -- fid 0 ) dup >r file-size drop r@ reposition-file drop r> 0 ;
+: open-append ( addr u -- fid ior )
+  2dup w/o bin open-file ?dup if 2drop open-write exit then nip nip to-end ;
+create open-modes ' open-read , ' open-write , ' open-new , ' open-rw , ' open-append ,
+create line-byte 1 cells allot
+\ Up to n bytes of fid in a new ByteArray, as an IO result.
+: read-bytes ( fid n -- r )
+  1 0 rot alloc-sarray tuck dup sarray-cptr swap byte-array-capacity rot read-file
+  ?dup if nip swap dec 0 io-error exit then over sarray-m-size ! io-result-mk-ok ;
+\ The next byte of fid; a read error ends the line, as the end of the file does.
+: next-byte ( fid -- c true | false )
+  line-byte 1 rot read-file or 1 <> if false exit then line-byte c@ true ;
+: line ( fid a -- a' )
+  begin over next-byte while dup >r byte-array-push r> 10 = until then nip ;
+lf-rt set-current
+stdin std-handle constant stdin-handle
+stdout std-handle constant stdout-handle
+stderr std-handle constant stderr-handle
+\ lean_io_prim_handle_mk (borrows fname): a handle, or the error naming the file.
+: io-prim-handle-mk ( fname mode -- r )
+  over string-text rot cells open-modes + @ execute ?dup if nip swap io-error exit then
+  nip handle-class swap alloc-external io-result-mk-ok ;
+\ The handle operations (io.cpp 526-682); each borrows its handle and its argument.
+: io-prim-handle-put-str ( h s -- r ) string-text rot fid write-file ior-result ;
+: io-prim-handle-write ( h a -- r ) sarray-text rot fid write-file ior-result ;
+: io-prim-handle-flush ( h -- r ) fid flush-file ior-result ;
+: io-prim-handle-rewind ( h -- r ) fid 0 0 rot reposition-file ior-result ;
+: io-prim-handle-truncate ( h -- r )
+  fid dup file-position ?dup if nip nip nip ior-result exit then
+  rot resize-file ior-result ;
+: io-prim-handle-is-tty ( h -- u8 ) drop 0 ;
+: io-prim-handle-is-eof ( h -- u8 )
+  fid dup file-position drop rot file-size drop d= 1 and ;
+: io-prim-handle-lock ( h u8 -- r ) 2drop io-ok-unit ;
+: io-prim-handle-try-lock ( h u8 -- r ) 2drop 1 box io-result-mk-ok ;
+: io-prim-handle-unlock ( h -- r ) drop io-ok-unit ;
+\ Handle.read (n unboxed): up to n bytes, fewer at the end of the file.
+: io-prim-handle-read ( h n -- r ) swap fid swap read-bytes ;
+\ Handle.getLine: the bytes up to and with the next LF, "" at the end of the file.
+: io-prim-handle-get-line ( h -- r )
+  fid 0 box mk-empty-byte-array line dup sarray-text mk-string-from-bytes swap dec
+  io-result-mk-ok ;
+
+\ ---- Streams: Lean's IO.FS.Stream, made from a handle by Lean code (part P2).
+-4312 constant rt-unlinked   \ a word whose Lean code is not translated yet
+defer stream-of-handle ( h -- stream )
+: no-stream ( h -- stream ) drop rt-unlinked throw ;
+' no-stream is stream-of-handle
+lf-rt-private set-current
+create streams 0 , 0 , 0 ,   \ stdin, stdout, stderr: made at the first get
+: stream ( handle i -- stream )
+  cells streams + dup @ ?dup if nip nip exit then swap stream-of-handle tuck swap ! ;
+: set-stream ( s i -- old ) cells streams + dup @ -rot ! ;
+lf-rt set-current
+\ lean_get_stdin .. lean_get_stderr (owned) and lean_get_set_stdin .. (consume s).
+: get-stdin ( -- s ) stdin-handle 0 stream dup inc ;
+: get-stdout ( -- s ) stdout-handle 1 stream dup inc ;
+: get-stderr ( -- s ) stderr-handle 2 stream dup inc ;
+: get-set-stdin ( s -- old ) get-stdin dec 0 set-stream ;
+: get-set-stdout ( s -- old ) get-stdout dec 1 set-stream ;
+: get-set-stderr ( s -- old ) get-stderr dec 2 set-stream ;
+
+\ ---- Files by name, time, randomness, environment, exit
+: io-remove-file ( fname -- r ) dup string-text delete-file name-result ;
+: io-rename ( from to -- r ) over string-text rot string-text rename-file name-result ;
+lf-rt-private set-current
+\ IO.FS.SystemTime and Metadata (io.cpp metadata_core): sizes, one link, a file, time 0.
+: system-time ( sec nsec -- t )
+  0 1 4 alloc-ctor tuck 8 rot ctor-set-uint32 tuck 0 rot cell-to-int ctor-set ;
+: metadata-of ( size -- m )
+  0 2 17 alloc-ctor tuck 16 rot ctor-set-uint64 dup 24 1 ctor-set-uint64
+  dup 32 1 ctor-set-uint8 dup 0 0 0 system-time ctor-set dup 1 0 0 system-time ctor-set ;
+: now-ns ( -- u ) ntime drop ;
+lf-rt set-current
+: io-metadata ( fname -- r )
+  dup string-text open-read ?dup if nip swap io-error exit then
+  nip dup file-size drop d>s swap close-fid metadata-of io-result-mk-ok ;
+: io-mono-ms-now ( -- x ) now-ns 1000000 / cell-to-nat ;
+: io-mono-nanos-now ( -- x ) now-ns cell-to-nat ;
+\ lean_get_current_time: seconds and nanoseconds since 1970, two Ints, as an IO result.
+: get-current-time ( -- r )
+  now-ns 1000000000 /mod 0 2 0 alloc-ctor tuck 0 rot cell-to-int ctor-set
+  tuck 1 rot cell-to-int ctor-set io-result-mk-ok ;
+: io-get-num-heartbeats ( -- x ) heartbeats@ cell-to-nat ;
+: io-set-heartbeats ( x -- x' ) dup nat-low-bits heartbeats! dec 0 box ;
+\ lean_io_get_random_bytes (n unboxed): n bytes of /dev/urandom.
+: io-get-random-bytes ( n -- r )
+  s" /dev/urandom" open-read ?dup if nip nip 0 io-error exit then
+  tuck swap read-bytes swap close-fid ;
+: io-getenv ( name -- o )
+  string-text getenv dup if mk-string option-some else 2drop 0 box then ;
+\ lean_io_exit and lean_io_force_exit: the process ends with code (standard out flushed).
+: io-exit ( u8 -- ) stdout flush-file drop (bye) ;
+: io-force-exit ( u8 -- ) io-exit ;
+
+\ ---- Stubs: Lean's IO error unsupportedOperation (tag 4), the arguments dropped.
+lf-rt-private set-current
+: unsupported ( -- r )
+  0 s" not supported by the LeanForth runtime" mk-string 4 code-error io-result-mk-error ;
+lf-rt set-current
+: stub-0 ( -- r ) unsupported ;
+: stub-1 ( x -- r ) drop unsupported ;
+: stub-2 ( x y -- r ) 2drop unsupported ;
+lf-rt-private set-current
+texts-begin
+  s" io-process-spawn 1" text,  s" io-process-child-wait 2" text,
+  s" io-process-child-try-wait 2" text,  s" io-process-child-kill 2" text,
+  s" io-process-child-take-stdin 2" text,  s" io-process-child-pid 1" text,
+  s" io-process-get-pid 0" text,  s" io-process-get-current-dir 0" text,
+  s" io-process-set-current-dir 1" text,  s" io-read-dir 1" text,
+  s" io-create-dir 1" text,
+  s" io-remove-dir 1" text,  s" io-hard-link 2" text,  s" io-symlink-metadata 1" text,
+  s" io-realpath 1" text,  s" io-current-dir 0" text,  s" io-app-path 0" text,
+  s" io-create-tempfile 0" text,  s" io-create-tempdir 0" text,
+texts-end constant stubs
+\ "NAME n" defines NAME as stub-n.
+: stub-one ( x addr u -- false )
+  2dup 2 - 2swap + 1- 1 gen-names s" : ~ ( args -- r ) stub-^ ;" gen drop false ;
+lf-rt set-current
+0 ' stub-one stubs texts-find drop
+
+module-close
+base !

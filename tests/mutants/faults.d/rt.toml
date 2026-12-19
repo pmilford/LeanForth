@@ -176,3 +176,43 @@ old = ''': le-bytes@ ( addr n -- u ) 0 swap 0 ?do over i + c@ i 3 lshift lshift 
 new = ''': le-bytes@ ( addr n -- u ) 0 swap 0 ?do 8 lshift over i + c@ or loop nip ;'''
 test = "$GFORTH tests/lib/hash64.fs"
 reason = "the tail bytes are read most significant first: hashes of lengths not a multiple of 8 differ"
+
+[[fault]]
+id = "rt-thunk-runs-again"
+file = "src/rt/io.fs"
+old = ''': thunk-get ( t -- v ) dup thunk-m-value @ ?dup if nip else thunk-get-core then ;'''
+new = ''': thunk-get ( t -- v ) thunk-get-core ;'''
+test = "$GFORTH tests/rt/io.fs"
+reason = "a thunk's closure is run at every get: its value is computed again, or the second get panics"
+
+[[fault]]
+id = "rt-ref-put-leaks"
+file = "src/rt/io.fs"
+old = ''': st-ref-put ( r a -- x ) over ref-m-value @ ?dup if dec then swap ref-m-value ! 0 box ;'''
+new = ''': st-ref-put ( r a -- x ) swap ref-m-value ! 0 box ;'''
+test = "$GFORTH tests/rt/io.fs"
+reason = "ST.Ref.set never counts the old value down: every replaced value leaks"
+
+[[fault]]
+id = "rt-errno-row-order"
+file = "src/rt/io.fs"
+old = ''': row, ( errno kind addr u -- ) 2swap swap , , dup , here swap dup allot move align ;'''
+new = ''': row, ( errno kind addr u -- ) 2swap , , dup , here swap dup allot move align ;'''
+test = "$GFORTH tests/rt/io.fs"
+reason = "the errno table's columns are swapped: every OS error becomes the wrong IO.Error"
+
+[[fault]]
+id = "rt-task-get-own-uncounted"
+file = "src/rt/io.fs"
+old = ''': task-get-own ( t -- v ) dup task-get dup inc swap dec ;'''
+new = ''': task-get-own ( t -- v ) dup task-get swap dec ;'''
+test = "$GFORTH tests/rt/io.fs"
+reason = "Task.get of an owned task frees the value it hands out"
+
+[[fault]]
+id = "rt-external-not-finalized"
+file = "src/rt/object.fs"
+old = '''  dup external-m-data @ over external-m-class @ @ execute then ;'''
+new = '''  then ;'''
+test = "$GFORTH tests/rt/io.fs"
+reason = "a freed handle is never closed: its buffered output is lost and file ids leak"

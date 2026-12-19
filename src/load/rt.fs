@@ -10,3 +10,4 @@ require ../rt/fixed.fs
 require ../rt/float.fs
 require ../rt/array.fs
 require ../rt/string.fs
+require ../rt/io.fs

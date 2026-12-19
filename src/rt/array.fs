@@ -27,8 +27,13 @@ require ./object.fs
 
 lf-rt-private module-open
 lf-rt set-current
+\ Whether panics print their message (lean_set_panic_messages; on at start, as Lean's).
+variable panic-messages  true panic-messages !
+lf-rt-private set-current
+: panic-line ( addr u -- ) stderr >r r@ write-file throw s\" \n" r> write-file throw ;
+lf-rt set-current
 \ lean_panic_fn with a message text: the message on stderr, the default returned.
-: panic-text ( x addr u -- x ) stderr >r r@ write-file throw s\" \n" r> write-file throw ;
+: panic-text ( x addr u -- x ) panic-messages @ if panic-line else 2drop then ;
 : index-panic ( x -- x ) s" Error: index out of bounds" panic-text ;
 
 \ ---- Array lean_alloc_array: count 1, size and capacity set, the elements not.
