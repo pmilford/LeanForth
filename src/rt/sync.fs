@@ -42,7 +42,6 @@ here ' drop , ' drop , constant sync-class   \ ( finalize-xt foreach-xt ): nothi
 : take! ( addr n -- ) take 0= if deadlock then ;
 \ One more reader, unless written.
 : reader ( addr -- flag ) dup @ 0< if drop false exit then 1 swap +! true ;
-: done ( x -- box0 ) drop 0 box ;
 lf-rt set-current
 : io-basemutex-new ( -- m ) 0 sync-new ;
 : io-basemutex-lock ( m -- box0 ) state 1 take! 0 box ;
@@ -62,8 +61,8 @@ synonym io-basesharedmutex-unlock-read io-baserecmutex-unlock ( m -- box0 )
 synonym io-condvar-new io-basemutex-new ( -- c )
 : io-condvar-wait ( c m -- box0 )
   2drop s" deadlock: Condvar.wait with no other thread to notify it" internal-panic ;
-: io-condvar-notify-one ( c -- box0 ) done ;
-: io-condvar-notify-all ( c -- box0 ) done ;
+: io-condvar-notify-one ( c -- box0 ) drop 0 box ;
+synonym io-condvar-notify-all io-condvar-notify-one ( c -- box0 )
 
 \ ---- promises
 lf-rt-private set-current
