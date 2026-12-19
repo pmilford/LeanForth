@@ -48,7 +48,10 @@ create sbuf 1024 allot  variable s#
   s" Y Cli.unbal 1 Nat Nat" l+ s" F Cli.unbal tobj 1 1 1 tobj" l+
   s" V 2 tobj fap Cli.dup2 0" l+ s" R 2" l+
   s" Y Cli.str 1 Nat String" l+ s" F Cli.str tobj 1 1 1 tobj" l+ s" R 1" l+
-  s" end 1 8 1" l+ ;
+  s" E Cli.gone tobj 0 1 standard all lean_il_test_gone" l+
+  s" Y Cli.callGone 1 Nat Nat" l+ s" F Cli.callGone tobj 1 1 1 tobj" l+
+  s" V 2 tobj fap Cli.gone 0" l+ s" R 2" l+
+  s" end 1 9 2" l+ ;
 : written ( c-addr u -- )
   w/o create-file throw >r sbuf s# @ r@ write-file throw r> close-file throw ;
 cli-seed! cli-seed written
@@ -94,6 +97,7 @@ T{ s" --frob" run$ -> 4 }T
 T{ s" --seed tests/il/fixtures/none.seed" run$ -> 4 }T
 T{ s" noSuchName" run$ -> 4 }T
 T{ s" sumTo" run$ -> 4 }T              \ an argument missing
+T{ s" bump8 x" run$ -> 4 }T             \ a UInt8 that is not digits
 T{ s" sumTo x" run$ -> 4 }T            \ not a Nat
 T{ s" sumTo -1" run$ -> 4 }T
 T{ s" Nat.add 1 2" run$ -> 2 }T        \ an extern: no signature run reads
@@ -117,6 +121,8 @@ T{ s" Cli.str 1" run$ -> 2 }T          \ a scalar where its type needs a String 
 T{ s" mix 18446744073709551615 1" run$ s" mix 18446744073709551616 1" run$ -> 0 4 }T
 T{ s" mix 99999999999999999999999 1" run$ s" mix 1x 1" run$ -> 4 4 }T
 T{ s" --missing" run$ s" --missing --stats" run$ s" --missing sumTo 2" run$ -> 0 0 0 }T
+\ A runtime word the seed names and src/rt lacks: listed, and a call of it stops.
+T{ s" --missing Cli.callGone 1" run$ -> 5 }T
 \ The program is sealed now: a seed of new names loaded after a run is refused.
 s" il-run3.seed" scratch-file 2constant cli-seed3
 0 s# ! s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+
