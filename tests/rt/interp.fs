@@ -13,6 +13,11 @@ lf-rt order+ lf-rt-private order+ lf-rt-hooks order+
 : lean-name ( addr u -- n ) str 0 box swap name-mk-str ;
 : leaf ( -- o ) 0 0 0 alloc-ctor ;
 
+\ ---- The image's hooks before an image sets them: no constant, no function, no names.
+T{ 0 box image-constant 0 box image-function -> false false }T
+: unset-name ( -- code ) 0 box 1 ['] image-name catch nip nip ;
+T{ unset-name -> rt-unlinked }T
+
 \ ---- run-mod-init-core: no image holds no symbol; an image's answer as IO ok of a Bool.
 T{ s" initialize_Init" str dup run-mod-init-core swap dec io-result-take-value -> 0 box }T
 : holds-init ( c-addr u -- flag ) s" initialize_Init" compare 0= ;

@@ -10,8 +10,9 @@ include ../support/checks.fs
 \ Test ALLOCATE and FILE-SIZE: the k-th allocation refused (refuse-at), a stat refused.
 variable allocs  variable refuse-at
 : allocate ( u -- addr ior ) 1 allocs +! allocs @ refuse-at @ = if drop 0 -1 exit then allocate ;
-variable stat-refused
-: file-size ( fid -- ud ior ) stat-refused @ if drop 0 0 -514 exit then file-size ;
+variable stat-refused  variable stat-more
+: file-size ( fid -- ud ior ) stat-refused @ if drop 0 0 -514 exit then file-size
+  rot stat-more @ + -rot ;
 require ../../src/rt/region.fs
 include ../support/scratch.fs
 lf-rt order+ lf-rt-private order+ lf-rt-hooks order+
@@ -232,6 +233,9 @@ T{ two-a img-reset img-base 2 * img hdr-base ! leaf, root! img img# @ put path 2
 \ ---- The file's system errors: a stat refused; an allocation refused, each in turn.
 T{ main-path pattern true stat-refused ! main-path read-alone answer false stat-refused !
    s" failed to stat file 'F': No such file or directory" compare -> 0 }T
+\ A file that is shorter than its stat said when read (it shrank): Lean's short read.
+T{ main-path pattern 8 stat-more ! main-path read-alone answer 0 stat-more !
+   s" failed to read file 'F'" compare -> 0 }T
 : sweep-read ( k -- code ) 0 allocs ! refuse-at ! ['] main-read catch dup 0= if nip then
   0 refuse-at ! ;
 variable sweep-bad
