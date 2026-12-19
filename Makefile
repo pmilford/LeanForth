@@ -1085,12 +1085,16 @@ test-rt:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/rt/io.fs
 	$(RUN) $(GFORTH) tests/rt/math.fs
 	$(RUN) $(GFORTH) tests/rt/order.fs
-	$(RUN) sh -c '$(GFORTH) tests/rt/exit.fs; test $$? -eq 3'
 	$(RUN) $(GFORTH) tests/rt/checking.fs
 	$(RUN) $(GFORTH) tests/rt/inline.fs
 	$(RUN) $(GFORTH) tests/rt/forms.fs
 	$(RUN) $(GFORTH) tests/rt/lean-values.fs
 	$(RUN) $(GFORTH) tests/rt/externs.fs
+
+# io-exit's process exit status (lean_io_exit): Gforth ends with 3. End to end, as the run of a
+# whole process, so that make cover does not count its status 3 as a failed unit test.
+test-rt-exit:
+	$(RUN) sh -c '$(GFORTH) tests/rt/exit.fs; test $$? -eq 3'
 
 # Pinned Lean's values of the runtime's words made again and compared with the committed
 # fixture tests/rt/lean-values.txt (740 calls: Nat, Int, the fixed widths, Float).
@@ -1099,9 +1103,9 @@ reference-rt:
 	$(RUN) python3 tests/rt/lean_values.py --check $(LEAN)
 	$(RUN) python3 tests/rt/externs_values.py --check $(LEAN)
 
-.PHONY: test-rt reference-rt
+.PHONY: test-rt test-rt-exit reference-rt
 test-differential: reference-rt
-test: test-rt
+test: test-rt test-rt-exit
 
 # SHA-256 (src/lib/sha256.fs, a standalone library; docs/development/FORTH_LIBRARY.md):
 # FIPS 180-4's vectors, every split of messages up to 200 bytes, the named
