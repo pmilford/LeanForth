@@ -28,6 +28,10 @@
 \   IO.checkCanceled reads the running task's flag, true too while the manager shuts
 \   down; finalize-task-manager (lean_finalize_task_manager, after main) runs every
 \   task still queued, then there is no manager again.
+\ A THROW out of a task's closure (a runtime word not written yet, an internal panic) ends
+\ the run in Lean's terms: the task stays running for ever, its closure gone; the task that
+\ was current and the waiter's heartbeat count are restored, so a caller that catches it
+\ goes on in a consistent scheduler.
 \ A multi-threaded Lean may legitimately differ where a result depends on timing (the
 \ order of two tasks' effects, a state read while a task runs), and one thread stops
 \ with a deadlock where Lean's would finish: a task run inside a wait that waits for
@@ -131,9 +135,13 @@ defer run-task ( t -- )
   dup handle-finished free-small ;
 
 \ ---- Running a task (lean's run_task)
-\ t's closure, taken, run on box 0 with t the current task and the heartbeat count from 0.
-: run-closure ( t -- v ) current-task @ >r dup current-task ! 0 heartbeats!
-  imp imp-closure cell-take 0 box swap apply-1 r> current-task ! ;
+\ t's closure, taken, run on box 0 with t the current task and the heartbeat count from 0;
+\ the task that was current is current again after it, also after a THROW out of the
+\ closure (lib/bounds.fs's finally; review tr-p3b L5).
+: as-current ( t was -- v ) drop dup current-task ! 0 heartbeats!
+  imp imp-closure cell-take 0 box swap apply-1 ;
+: current-again ( was -- ) current-task ! ;
+: run-closure ( t -- v ) current-task @ ['] as-current ['] current-again finally ;
 \ The count a task keeps of itself let go once it has run to a value.
 : kept-alive ( v t -- v t ) over if dup imp imp-keep-alive @ if dup dec-ref then then ;
 \ A bind whose inner task has not finished: it waits for that task (its new closure's).
@@ -143,8 +151,10 @@ defer run-task ( t -- )
 : (run-task) ( t -- ) dup deleted? if free-task exit then 1 task-runs +!
   dup run-closure swap kept-alive finish ;
 ' (run-task) is run-task
-\ t run as one of Lean's pool workers runs it: on its own heartbeat count.
-: run-worker ( t -- ) heartbeats@ >r run-task r> heartbeats! ;
+\ t run as one of Lean's pool workers runs it: on its own heartbeat count, the waiter's
+\ given back after it (a THROW too).
+: run-from ( t beats -- ) drop run-task ;
+: run-worker ( t -- ) heartbeats@ ['] run-from ['] heartbeats! finally ;
 
 \ ---- Freeing (kind-del!: object.fs's del of a task)
 \ The tasks waiting for a deactivated one, all deleted (each held it), freed.

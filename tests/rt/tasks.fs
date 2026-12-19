@@ -219,7 +219,15 @@ T{ ' add1 c1 7 false alloc-task 1 heap-refusals ! ' queued+ refused -> rt-intern
 T{ 0 heap-refusals ! 7 queued# -> 0 }T
 : wait-self ( w -- v ) drop ta task-get ;
 T{ ' wait-self c1 0 box task-spawn to ta ta ' task-get refused -> rt-internal-panic }T
-0 current-task !   \ the THROW left the run of ta, as a real one ends the program
+\ The THROW out of ta's run left the scheduler as it was (review tr-p3b L5): no task current,
+\ the waiter's heartbeat count back.
+T{ current-task @ -> 0 }T
+: throws ( w -- v ) drop 123 throw ;
+T{ ' throws c1 0 box task-spawn to ta 77 heartbeats! ta ' task-get refused current-task @
+   heartbeats@ -> 123 0 77 }T
+: throws-inside ( w -- v ) drop ['] throws c1 0 box task-spawn task-get-own ;
+T{ ' throws-inside c1 0 box task-spawn to tb 5 heartbeats! tb ' task-get refused current-task @
+   heartbeats@ -> 123 0 5 }T
 
 \ ---- The shutdown runs every task still queued, those it queues too, with canceled
 \ set; then there is no manager.

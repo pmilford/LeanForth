@@ -65,3 +65,21 @@ new = ''': rt-close ( previous -- ) module-close order- ;'''
 test = "$GFORTH tests/rt/order.fs"
 reason = "P3c (review tr-p3b M2): every runtime file leaves lf-rt-hooks in the search order"
 quick = true
+
+[[fault]]
+id = "p3c-throw-leaves-task-current"
+file = "src/rt/tasks.fs"
+old = ''': run-closure ( t -- v ) current-task @ ['] as-current ['] current-again finally ;'''
+new = ''': run-closure ( t -- v ) current-task @ >r 0 as-current r> current-again ;'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "P3c (review tr-p3b L5): a THROW out of a task's closure leaves that task current, so a caller that catches it runs on in a task that is not running"
+quick = true
+
+[[fault]]
+id = "p3c-throw-keeps-worker-beats"
+file = "src/rt/tasks.fs"
+old = ''': run-worker ( t -- ) heartbeats@ ['] run-from ['] heartbeats! finally ;'''
+new = ''': run-worker ( t -- ) heartbeats@ >r run-task r> heartbeats! ;'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "P3c (review tr-p3b L5): a THROW out of a task run by a waiter leaves the task's heartbeat count in place of the waiter's"
+quick = true
