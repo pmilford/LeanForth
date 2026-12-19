@@ -47,6 +47,7 @@ TREE = {
     "src/author/a.fs": "require ../present/p.fs\n",
     "src/front/f.fs": "require ../author/a.fs\nrequire ../import/i.fs\n",
     "src/program/g.fs": "require ../lib/l.fs\n",
+    "src/rt/r.fs": "require ../lib/l.fs\n",
     "src/cli/x.fs": "require ../load/checker.fs\n",
     "src/cli/t.fs": "require ./x.fs\nrequire ../front/f.fs\n",
     "src/load/cli-checker.fs": "require ./checker.fs\nrequire ../cli/x.fs\n",
@@ -55,6 +56,7 @@ TREE = {
     "src/load/import.fs": "require ../import/i.fs\n",
     "src/load/checker.fs": "require ./kernel.fs\nrequire ./import.fs\nrequire ../present/name-text.fs\n",
     "src/load/program.fs": "require ../program/g.fs\n",
+    "src/load/rt.fs": "require ../rt/r.fs\n",
     "src/load/present.fs": "require ../present/p.fs\n",
     "src/load/front.fs": "require ../front/f.fs\n",
     "src/syntax/s.fs": "require ../lib/l.fs\n",
@@ -98,7 +100,7 @@ class CheckLayers(unittest.TestCase):
     def test_clean_tree_passes(self):
         run = self.run_check()
         self.assertEqual(run.returncode, 0, run.stderr)
-        self.assertIn("10 layer entries keep to their layers", run.stdout)
+        self.assertIn("11 layer entries keep to their layers", run.stdout)
 
     def test_kernel_loading_the_front_end_fails(self):
         self.write("src/kernel/k.fs", "require ../core/c.fs\nrequire ../front/f.fs\n")
