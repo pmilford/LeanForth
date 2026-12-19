@@ -79,8 +79,9 @@ an uninitialised constant).
 Together 381,548 function bodies and 973 externs. SHA-256 of the files:
 Init `9d7a2db9b7c58b871f99d94c8d34538c61a41e462c9f27cf9921b976a113059d`, Std
 `be52ba607c1a26c42d5acc7d3642893f6164255387bdffbc930f7093268f10c7`, Lean
-`41cd3c561226e622eeb42549e0872f9cbcbca5ba0c64f4fcdda48616d38f4cf2`. A second dump of
-Init gave the same bytes: the dump is deterministic. Every extern entry of 4.35.0 is
+`45077f46528d7777159c9b20d3f168c13ae2d387b52d9050ce59f4305e48f927` (since the dumper writes a
+constant after its initialiser; two independent dumps of 2026-12-19, the second by the done
+checker, gave these bytes). A second dump of Init gave the same bytes: the dump is deterministic. Every extern entry of 4.35.0 is
 `standard all NAME` (libm's `sin` and the like included); 5,005 init facts are in Lean,
 one in Init (`IO.stdGenRef`), none in Std.
 

@@ -92,7 +92,7 @@ locals stack). Measured 2026-12-19 (gforth-fast, the seeds of slice S1, with `--
 
 | Seeds | Load, compile and initialise | Peak memory | Bodies | Initialised | Failed |
 |---|---:|---:|---:|---:|---:|
-| Init | 0.73 s | 115 MiB | 37,742 | 20,069 | 0 |
+| Init | 0.73 s (0.83-0.86 s on a busy machine, the done check) | 115 MiB | 37,742 | 20,069 | 0 |
 | Init, Std and Lean | 15.0 s | 2.05 GiB | 381,548 | 170,542 | 2,975 |
 
 Init and Std together: 35,509 initialised, 0 failed. Because the Lean seed's
@@ -132,6 +132,11 @@ strings program is near the native one; LeanForth runs every function as compile
 - The runtime is part P1's `src/rt/` (`src/load/rt.fs`). A function that needs a
   runtime word it lacks stops with "runtime word not yet written: NAME" (exit 5);
   `--missing` lists those words.
+- A declaration Lean implements in C (an `extern`, such as `UInt64.add` or
+  `String.toList`) cannot be NAME: `run` stops with "the declaration did not compile"
+  (exit 5). It works when a compiled function calls it (`UInt64.pow` does).
+- A seed of Lean's own modules (`lean.seed`) cannot be run yet: 2,975 of its
+  initialisers need functions Lean keeps in C++, so every such run stops with exit 5.
 - Once a run starts, the program is sealed: nothing more compiles into it in the same
   process (`docs/design/TRANSLATION_ROUTE.md`, section 4).
 - A seed made of a Lean file (`scripts/dump_ir.lean --file`, as the fixtures are) is
