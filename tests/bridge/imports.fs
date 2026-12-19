@@ -3,7 +3,7 @@
 \ an import that no word list holds THROWs bridge-unbound when called (not bound later), an
 \ import-boxed: found by its LEAN-NAME is unboxed, the names are found by src/il's il-find
 \ (the bridge looks up none itself), and once the compiled program is sealed no import is
-\ written.
+\ made or written.
 include support.fs
 : c-A ( -- e ) s" A" cst ;
 \ Imports made after the binding: unbound until bridge-bind, which finds what it can.
@@ -23,5 +23,7 @@ T{ s" No.Such.function" il-find -> 0 }T
 lean-code-seal
 T{ bridge-sealed? -> true }T
 T{ ' bridge-bind catch -> -2 }T
+T{ s" import: late Late.fn" ' evaluate catch nip nip -> -2 }T   \ no import made after the seal
+T{ s" late" lf-bridge-imports search-wordlist -> 0 }T
 T{ c-A const-app? -> 0 }T                          \ bound imports still run
 bye

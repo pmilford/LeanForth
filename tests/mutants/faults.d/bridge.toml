@@ -328,6 +328,14 @@ test = "$GFORTH tests/bridge/inner.fs"
 reason = "is_lt with use_hash: the hash order reversed (the re-check's P1 and L2; expr_lt reaches it only on a hash tie of the expressions)"
 
 [[fault]]
+id = "bridge-import-make-sealed"
+file = "src/bridge/words.fs"
+old = '''  ?unsealed get-current >r lf-bridge-imports set-current >in @ create >in !'''
+new = '''  get-current >r lf-bridge-imports set-current >in @ create >in !'''
+test = "$GFORTH tests/bridge/imports.fs"
+reason = "import: after the seal makes an import and links it to the list head (the re-check's L4: rule 4a for the list head)"
+
+[[fault]]
 id = "bridge-equal-binder-info-only"
 file = "src/bridge/eq.fs"
 old = '''  >r 2dup r> name-fields= if ['] binding-info kind-fields= else 2drop false then ;'''
@@ -387,7 +395,7 @@ reason = "memo-each: the oldest entry skipped (the bridge's caches would keep it
 id = "bridge-imports-unsealed"
 file = "src/bridge/words.fs"
 old = ''': ?unsealed ( -- )
-  bridge-sealed? abort" the kernel bridge is sealed: no import is bound now" ;'''
+  bridge-sealed? abort" the kernel bridge is sealed: no import is made or bound now" ;'''
 new = ''': ?unsealed ( -- ) ;'''
 test = "$GFORTH tests/bridge/imports.fs"
 reason = "the bridge's imports written after the compiled program is sealed (review M3)"
