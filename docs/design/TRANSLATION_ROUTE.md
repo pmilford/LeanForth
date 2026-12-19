@@ -1,8 +1,8 @@
 # The translation route: Lean line -> LeanForth line -> kernel -> IL -> Forth (design, 2026-12-18)
 
 Status: designed; nothing built. The owner asked the coordinating architect to review and approve the
-architecture (2026-12-18); approved the same evening with the amendments below. The seed (section 2a) is the
-owner's open choice: parts P1 and P2 are needed with either seed. Notes under `.claude/work/` are the
+architecture (2026-12-18); approved the same evening with the amendments below. The owner chose seed I (section 2a) the
+same evening, with the process for a new Lean version to be documented (`docs/development/SEED.md`). Notes under `.claude/work/` are the
 project's untracked working notes.
 
 **Amendments of the review.**

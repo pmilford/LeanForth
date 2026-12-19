@@ -2224,7 +2224,12 @@ for Lean programs in Forth). So:
    intermediate language that Forth runs ([TRANSLATION_ROUTE.md](../design/TRANSLATION_ROUTE.md)).
 2. Lean's own parser reading the source, and code from Lean's compiler in the product, are not wanted. A
    one-time seed from pinned Lean for the first start is accepted ("I don't like B, but I think it is probably
-   ok to do"); which seed is open.
+   ok to do"). Later the same evening the owner chose the seed: "yes use the pinned lean intermediate code as
+   one time seed. be sure to document carefully, as if we update to a newer version of lean, we will need the
+   correct process to do it, if required again." So the first start uses the intermediate code pinned Lean
+   stores for Init, Std and Lean, once (seed I of the design); it is discarded when LeanForth's own translated
+   compiler reproduces it, and the steps to make it for a new Lean version are documented with the code
+   (`docs/development/SEED.md`, written with part P2).
 3. The owner asked the coordinating architect to review and approve the architecture ("You review the new
    architecture and approve it"), and to continue only with the new design.
 4. The tree before the change is tagged `pre-complete-rewrite` without a `make daily` run, at the owner's
