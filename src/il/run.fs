@@ -318,12 +318,13 @@ action-of store-backtrace constant gforth-store-backtrace
 : .lean-entry ( ret -- ) >bt-entry ?dup if dup lean-word? if id. cr exit then drop then ;
 : .lean-path ( -- ) ." leanforth run: the Lean declarations on the return path:" cr
   stored-backtrace $@ bounds ?do i @ .lean-entry cell +loop ;
-[else]
-: .lean-path ( -- ) ." leanforth run: --trace-stop needs Gforth 1.0's backtrace" cr ;
-: keep-first-backtrace ( -- ) ;   : gforth-store-backtrace ( -- xt ) ['] noop ;
-[then]
 : traced ( c-addr u -- ) keep-first-backtrace ['] run-name catch
   gforth-store-backtrace is store-backtrace ?dup if nip nip .lean-path throw then ;
+[else]
+\ A Forth without Gforth 1.0's backtrace (review tr-p3c L2): the run, and the stop said.
+: .lean-path ( -- ) ." leanforth run: --trace-stop needs Gforth 1.0's backtrace" cr ;
+: traced ( c-addr u -- ) ['] run-name catch ?dup if nip nip .lean-path throw then ;
+[then]
 : name-run ( c-addr u rn -- ) rn-trace @ if traced exit then run-name ;
 : new-run ( -- rn ) /run allocate throw dup /run erase true over rn-init !
   100000000 load-new ok? 0= if s" no room for the loader" 3 run-fail then over rn-ld ! ;
