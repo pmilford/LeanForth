@@ -3,10 +3,12 @@
 \ words of lf-rt. Untrusted.
 \
 \ internal-get-option-overrides ( unit -- opts ) is lean_internal_get_option_overrides,
-\ Lean.Internal.getOptionOverrides: the options a run's command line set (`lean -D`),
-\ which no compiled program has, so Lean's empty Options, made by Lean's own code through
-\ the export lean_options_get_empty (Lean.Options.getEmpty), as options.cpp's options()
-\ makes it. Pinned Lean's value is `[]` (tests/il/fixtures/Options.lean).
+\ Lean.Internal.getOptionOverrides: the option overrides Lean was built with (Shell.lean's
+\ doc: those set in `stdlib_flags.h`, the stage-0 bootstrap's options; options.cpp's
+\ get_option_overrides), none in a release build, so Lean's empty Options, made by Lean's
+\ own code through the export lean_options_get_empty (Lean.Options.getEmpty), as
+\ options.cpp's options() makes it. Pinned Lean's value is `[]`
+\ (tests/il/fixtures/Options.lean).
 \
 \ State: none of its own (the import's xt, bound by bridge-bind). Example, the seeds of
 \ Lean loaded: 0 box internal-get-option-overrides gives Lean.Options.empty.
