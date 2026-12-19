@@ -33,7 +33,8 @@
 \ was current and the waiter's heartbeat count are restored, so a caller that catches it
 \ goes on in a consistent scheduler.
 \ A multi-threaded Lean may legitimately differ where a result depends on timing (the
-\ order of two tasks' effects, a state read while a task runs), and one thread stops
+\ order of two tasks' effects, a state read while a task runs, an order only a Lean with as
+\ many workers as tasks queued would give), and one thread stops
 \ with a deadlock where Lean's would finish: a task run inside a wait that waits for
 \ what only the suspended waiter below it would make.
 \

@@ -261,7 +261,12 @@ in which two tasks' effects happen (two tasks printing), a state read while a ta
 (`IO.getTaskState` gives running only for the task being run, never for a queued one a
 worker has started), and how far a canceled task got before it checked. And one thread
 stops where Lean's finishes: a task run inside a wait that itself waits for what only the
-suspended waiter below it would make (Lean's waiter is another thread and goes on). The
+suspended waiter below it would make (Lean's waiter is another thread and goes on).
+Demand-first waiting (the task waited for run out of turn) gives an order that some Lean run
+can give, but only a Lean with at least as many workers as tasks queued ahead of it; Lean's
+default is the hardware's concurrency, so a program may print what its usual run does not
+(review tr-p3b L7: two dropped tasks that add to a ref, then main waits a third: Lean prints
+`8` in five of five runs, LeanForth `0`, the dropped tasks not yet run). The
 fixture `tests/il/fixtures/Tasks.lean` holds only programs whose output pinned Lean's
 compiled program prints the same in five runs (`scripts/il_fixtures.py`); its 52 cases
 (one a closed term that makes a promise, computed at its first read) agree
