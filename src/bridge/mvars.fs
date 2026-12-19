@@ -190,9 +190,10 @@ defer lift ( e k m -- r )
 : lift-cached? ( e k -- flag ) cutoff 0= swap likely-shared? or ;
 : lift-origin ( e k m r -- r )
   2 pick cutoff if nip nip nip exit then dup >r swap >r -rot amount r> origin! r> ;
+\ r cached under (e, k), e kept to the end: lift_fn's m_cache and m_saved.
+: lift-remember ( e k m r -- e k m r ) {: e k m r :} e m save  r e k m mv-lift cache-put  e k m r ;
 : lift-cache ( e k m -- r )
-  3dup mv-lift cache-get if >r 3drop r> exit then
-  3dup lift-node 3 pick 2 pick save 2over 2over >r mv-lift r> -rot cache-put lift-origin ;
+  3dup mv-lift cache-get if >r 3drop r> exit then  3dup lift-node lift-remember lift-origin ;
 : (lift) ( e k m -- r )
   over cutoff 3 pick loose-bvar-range u< 0= if 2drop dup inc exit then
   2 pick expr-kind k-bvar = if drop lift-bvar exit then

@@ -6,7 +6,8 @@ for_each_fn.cpp, expr_eq_fn.cpp, library/expr_lt.cpp, instantiate_mvars.cpp, sco
 prints what each gives. `report ()` is run twice: by pinned Lean (`#eval`, its C++) and by
 `bin/leanforth run` on the seed of this file (the bridge's Forth); the lines must agree.
 scripts/bridge_fixtures.py writes tests/bridge/fixtures/BridgeTest.lean from this template, its
-cases (tests/bridge/make_cases.lean) in place of the line CASES below.
+cases (tests/bridge/make_cases.lean's, then the review's probe cases) in place of the line CASES
+below.
 
 Encoding, tokens one space apart, prefix: a name `N k p1 .. pk` (parts `sTEXT`, `nNUM`); a level
 `0`, `+ L`, `M L L`, `I L L`, `u NAME`, `v NAME`; an expression `b N`, `f NAME`, `m NAME`, `s L`,
@@ -305,6 +306,225 @@ unsafe def mvarLines (first : Nat) : Array String := Id.run do
       out := out.push s!"lmvars {k} {i} {lvl r} {ptrEq r l} {wrote m m'}"
   return out
 
+/-! The review's probes (docs/development/forth-reviews/2026-12-19-translation-bridge.md, finding
+M1), each built from `n` (0 at run time) so that no node is a closed term the compiler shares:
+instantiateMVars in `ctxP` (delayed mvars whose values are lifted again: lift_fn's cache, its
+redirect and its origins), levels that reach each branch of mk_max and mk_imax, the input itself
+or a copy, the C++'s 32-bit cuts, and every pair of two separately built lists of terms (`pp`,
+eqv, equal, lt and quickLt of row i against column j). `shareSig` prints which nodes of a
+result are one object. -/
+
+/-- A node's children, in the order `shareSig` visits them. -/
+def children : Expr → List Expr
+  | .app f a => [f, a] | .lam _ t b _ => [t, b] | .forallE _ t b _ => [t, b]
+  | .letE _ t v b _ => [t, v, b] | .mdata _ e => [e] | .proj _ _ e => [e] | _ => []
+
+/-- The sharing in e: `k=j` for each node k (in preorder; the children of a node met before not
+visited again) that is the object node j is; `-` for none, `+` at the end past 400 nodes. -/
+unsafe def shareSig (e : Expr) : String := Id.run do
+  let mut seen : Array Expr := #[]
+  let mut out : Array String := #[]
+  let mut todo : List Expr := [e]
+  for _ in [0:400] do
+    match todo with
+    | [] => break
+    | x :: rest =>
+      todo := rest
+      match seen.findIdx? (ptrEq · x) with
+      | some j => out := out.push s!"{seen.size}={j}"
+      | none => todo := children x ++ todo
+      seen := seen.push x
+  if !todo.isEmpty then out := out.push "+"
+  return if out.isEmpty then "-" else ",".intercalate out.toList
+
+def ctxP : MetavarContext := Id.run do
+  let mut m : MetavarContext := {}
+  m := delay m "dA" ["x"] "pA"
+  m := setE m "pA" (lam1 "w" (ap (mv "dB") [ap (cn "G") [fv "x"]]))
+  m := delay m "dB" ["y"] "pB"
+  m := setE m "pB" (lam1 "v" (fv "y"))
+  m := delay m "dC" ["x"] "pC"
+  m := setE m "pC" (lam1 "w" (ap (mv "dD") [ap (cn "G") [fv "x"], ap (cn "H") [fv "x"]]))
+  m := delay m "dD" ["y", "u"] "pD"
+  m := setE m "pD" (lam1 "v" (lam1 "t" (ap (mv "dE") [ap (cn "K") [fv "y", fv "u"]])))
+  m := delay m "dE" ["q"] "pE"
+  m := setE m "pE" (lam1 "s" (ap (fv "q") [fv "q"]))
+  m := delay m "d0" [] "p0"
+  m := setE m "p0" (lam1 "q" (ap (cn "Z") [.bvar 0, mv "e1"]))
+  m := setE m "e1" (cn "E1")
+  m := delay m "dd" ["x", "x"] "pd"
+  m := setE m "pd" (ap (cn "D") [fv "x"])
+  m := delay m "dX" ["x"] "pX"
+  m := setE m "pX" (ap (cn "X") [ap (mv "dd") [cn "a1", cn "a2"], fv "x"])
+  m := setE m "c1" (mv "c2")
+  m := setE m "c2" (ap (cn "C2") [mv "c3", mv "c3"])
+  m := setE m "c3" (lam1 "x" (ap (cn "C3") [.bvar 0]))
+  m := setL m "l1" (.max (lm "l2") (lm "l2"))
+  m := setL m "l2" (.succ (lm "l3"))
+  m := setL m "l3" (.imax (lm "l4") .zero)
+  m := delay m "dL" ["x"] "pL"
+  m := setE m "pL" (lam1 "a" (lam1 "b" (ap (fv "x") [.bvar 1, .bvar 0])))
+  m := delay m "dU" ["x"] "pU"
+  m := delay m "dN" ["x"] "pN"
+  m := setE m "pN" (ap (cn "N") [mv "free", ap (mv "dA") [fv "x"]])
+  m := delay m "dY" ["x"] "pY"
+  m := setE m "pY" (ap (mv "dY") [fv "x"])
+  -- a lift at cutoff 1 of a result lifted by 3 (the redirect to its origin, by 4, a cache hit)
+  m := delay m "dF" ["x"] "pF"
+  m := setE m "pF" (lam1 "w1" (lam1 "w2" (ap (mv "dG") [lam1 "q" (ap (cn "G") [fv "x"])])))
+  m := delay m "dG" ["y"] "pG"
+  m := setE m "pG" (lam1 "v" (ap (cn "P") [fv "y", lam1 "t" (fv "x")]))
+  -- one value lifted twice by one amount (a cache hit), and by two amounts
+  m := delay m "dH" ["x"] "pH"
+  m := setE m "pH" (lam1 "w" (ap (cn "P") [fv "x", fv "x", lam1 "t" (fv "x")]))
+  -- levels for mk_max's and mk_imax's branches
+  m := setL m "l5" (.max (.param `u) (.param `v))
+  m := setL m "l6" .zero
+  m := setL m "l7" (.succ .zero)
+  m := setL m "l8" (.succ (.succ .zero))
+  m := setL m "l9" (.param `u)
+  return m
+
+def pnames : List String :=
+  ["pA", "pB", "pC", "pD", "pE", "p0", "pd", "pX", "c1", "c2", "c3", "pL", "pN", "pY", "e1", "pF",
+   "pG", "pH"]
+
+unsafe def wroteP (m0 m1 : MetavarContext) : String :=
+  let es := pnames.filterMap fun s =>
+    let b := m1.eAssignment.find? (mi s)
+    if changed (m0.eAssignment.find? (mi s)) b then some s!"{s}={opt b}" else none
+  let ls := ["l1", "l2", "l3", "l4"].filterMap fun s =>
+    let b := m1.lAssignment.find? (li s)
+    if changed (m0.lAssignment.find? (li s)) b then some s!"{s}={(b.map lvl).getD "none"}" else none
+  " ".intercalate (es ++ ls)
+
+def probeExprs (n : Nat) : List Expr :=
+  let z := Expr.bvar n
+  let fz := ap (cn "F") [z]
+  let s := ap (mv "c1") [z]
+  [ lam1 "z" (ap (mv "dA") [fz]),
+    lam1 "z" (lam1 "z2" (ap (mv "dC") [ap (cn "F") [.bvar (n+1), z]])),
+    ap (mv "dA") [cn "A"], lam1 "z" (ap (mv "dA") [z]),
+    lam1 "z" (lam1 "y" (ap (mv "dA") [ap (cn "F") [.bvar (n+1)]])),
+    mv "d0", ap (mv "d0") [cn "A"], ap (mv "d0") [cn "A", cn "B"],
+    ap (mv "dX") [cn "B"], lam1 "z" (ap (mv "dX") [z]), ap (mv "dd") [cn "a", cn "b"],
+    mv "c1", ap (mv "c1") [cn "A"], ap (cn "F") [mv "c1", mv "c2"],
+    .sort (lm "l1"), .const `K [lm "l1", lm "l3", .max (lm "l1") (lm "l2")],
+    ap (mv "dL") [cn "A", cn "B", cn "C"], ap (mv "dL") [cn "A", cn "B"],
+    lam1 "z" (ap (mv "dL") [z, z, z]), ap (mv "dU") [cn "A"],
+    ap (mv "dN") [cn "A"], lam1 "z" (ap (mv "dN") [z]), ap (mv "dY") [cn "A"],
+    lam1 "z" (ap (cn "P") [s, s]),
+    .letE `l (cn "T") (ap (mv "dA") [cn "A"]) (ap (mv "dA") [z]) true,
+    .mdata (KVMap.empty.insert `k (.ofNat 1)) (lam1 "z" (ap (mv "dA") [fz])),
+    .proj `P 1 (lam1 "z" (ap (mv "dC") [fz])),
+    lam1 "z" (ap (cn "P") [ap (mv "dA") [fz], ap (mv "dA") [fz]]),
+    lam1 "z" (let t := ap (mv "dA") [fz]; ap (cn "P") [t, t]),
+    lam1 "z" (ap (mv "dF") [fz]), lam1 "z" (ap (mv "dH") [fz]),
+    lam1 "z" (lam1 "z2" (ap (mv "dH") [ap (cn "F") [.bvar (n+1), z]])) ]
+
+def probeLevels : List Level :=
+  let u : Level := .param `u
+  let v : Level := .param `v
+  let w : Level := .param `w
+  [ lm "l1", .max (lm "l1") (lm "l3"), .imax (lm "l2") (lm "l3"), .succ (lm "l1"),
+    .max (lm "l3") (lm "l2"), .imax (lm "l4") (lm "l1"), .max u (lm "l3"),
+    .max (lm "l5") u, .max v (lm "l5"), .max (lm "l6") u, .max u (lm "l6"),
+    .max (lm "l7") (lm "l8"), .max (lm "l8") (lm "l7"), .max (.succ (lm "l9")) (lm "l9"),
+    .max (lm "l9") (.succ (.succ (lm "l9"))), .max (lm "l9") u, .max (lm "l9") v,
+    .imax u (lm "l7"), .imax u (lm "l6"), .imax (lm "l6") v, .imax (lm "l7") v,
+    .imax (lm "l9") u, .imax (lm "l9") v, .imax w (.max (lm "l7") u),
+    .imax w (.imax u (lm "l7")), .imax w (.imax (lm "l9") v),
+    .imax (lm "l9") (.imax u (.succ v)), .imax (lm "l9") (.max (lm "l6") (lm "l9")),
+    .imax (lm "l9") (.imax v (.max (lm "l6") (lm "l9"))) ]
+
+/-- Names that the probe's terms depend on `n` for: the name s, or another when n is 1000000. -/
+def rn (n : Nat) (s : String) : Name := if n == 1000000 then `other else .mkSimple s
+def rnum (n : Nat) (s : String) (k : Nat) : Name := .mkNum (rn n s) (k + n)
+
+def dvs (n : Nat) : List DataValue :=
+  [.ofNat (1 + n), .ofNat (2 + n), .ofInt (-3 - n), .ofInt (5 + n), .ofSyntax Syntax.missing,
+   .ofString (if n == 1000000 then "q" else "a"), .ofBool (n == 0), .ofBool (n != 0),
+   .ofName (rn n "a")]
+
+/-- The terms compared pair by pair, all made at run time from n. -/
+def pairTerms (n : Nat) : List Expr :=
+  let z := Expr.bvar n
+  let t := Expr.const (rn n "T") []
+  let c := Expr.const (rn n "c") []
+  let u : Level := .param (rn n "u")
+  let v : Level := .param (rn n "v")
+  let kv (k : String) (d : DataValue) : KVMap := KVMap.empty.insert (rn n k) d
+  [ .lam (rn n "x") t z .default, .lam (rn n "y") t z .default, .lam (rn n "x") t z .implicit,
+    .forallE (rn n "x") t z .default, .letE (rn n "y") t c z false, .letE (rn n "z") t c z false,
+    .letE (rn n "y") t c z true ] ++
+  (dvs n).map (fun d => .mdata (kv "k" d) z) ++
+  [ .mdata (kv "j" (.ofNat (1 + n))) z, .mdata KVMap.empty z,
+    .mdata ((kv "k" (.ofNat (1 + n))).insert (rn n "j") (.ofNat (2 + n))) z,
+    .proj (rn n "P") n z, .proj (rn n "P") (1 + n) z, .proj (rn n "Q") n z,
+    .lit (.natVal (5 + n)), .lit (.strVal (if n == 1000000 then "q" else "5")),
+    .lit (.natVal (2^64 + n)), .sort (.max u v), .sort (.max v u), .sort (.imax u v),
+    .sort (.succ u), .sort (.succ v), .sort (.max u (.succ v)), .sort (.succ (.max u v)),
+    .sort (.max (.succ u) v), .sort (.mvar ⟨rn n "w"⟩), .sort (.mvar ⟨rnum n "w" 1⟩),
+    .const (rn n "C") [u], .const (rn n "C") [u, v], .const (rn n "C") [], .const (rn n "C") [v],
+    .const (rn n "C") [u, u], .const (rnum n "C" 1) [], .const (rnum n "Nat" 1) [],
+    .const (.mkStr (rn n "Nat") "add") [], .const (.mkNum (.mkStr (rn n "Nat") "add") n) [],
+    .const (.mkStr (.mkNum .anonymous (3 + n)) "x") [], .const (.mkNum (.mkNum .anonymous (3 + n)) 4) [],
+    .fvar ⟨rn n "x"⟩, .mvar ⟨rn n "x"⟩, .fvar ⟨rnum n "x" 2⟩, .bvar (n + 1),
+    .app (.app c z) z, .app (.app c z) c, .app z (.app c z) ]
+
+/-- `pairTerms` again, as a list of other objects. -/
+@[noinline] def pairTermsB (n : Nat) : List Expr := pairTerms n
+
+/-- The probe's lines: `pm`/`pw` (instantiateMVars in ctxP: result, the input itself, its
+sharing; the assignments written back), `pl` (levels), `ps` (sharing after the other
+functions), `pc` (the input itself or a copy, the 32-bit cuts), `ph` (hasLooseBVar) and `pp`. -/
+unsafe def probeLines (n : Nat) : Array String := Id.run do
+  let mut out : Array String := #[]
+  let m := ctxP
+  for e in probeExprs n, i in [0:100] do
+    let (m', r) := instantiateExprMVarsImp m e
+    out := out.push s!"pm {i} {sig r} {same r e} {shareSig r}"
+    out := out.push s!"pw {i} {wroteP m m'}"
+  for l in probeLevels, i in [0:100] do
+    let (m', r) := instantiateLevelMVarsImp m l
+    out := out.push s!"pl {i} {lvl r} {ptrEq r l} {wroteP m m'}"
+  let z := Expr.bvar n
+  let sx := ap (cn "F") [z, cn "Nat"]
+  let pe := ap (cn "P") [sx, sx]
+  let x0 := Expr.fvar ⟨`w⟩
+  let fx := ap (cn "F") [x0]
+  let pf := ap (cn "P") [fx, fx]
+  let rs := [pe.instantiate1 x0, pe.liftLooseBVars 0 1, pe.replace swapNat, pf.abstract #[x0],
+             pe.instantiate #[x0], pe.instantiateRev #[x0], (lam1 "q" pe).instantiate1 x0,
+             pf.abstractRange 5 #[x0], pe.lowerLooseBVars 0 0, (pe.liftLooseBVars 0 3).lowerLooseBVars 3 3]
+  for r in rs, i in [0:100] do
+    out := out.push s!"ps {i} {sig r} {shareSig r}"
+  let b1 := ap (cn "F") [.bvar (n + 1), z]
+  let hi := Expr.bvar (n + 1048570)
+  let checks : List (String × Expr) :=
+    [("instRev0", b1.instantiateRev #[]), ("inst0", b1.instantiate #[]),
+     ("instRevRange11", b1.instantiateRevRange 1 1 #[x0, x0]),
+     ("instRange11", b1.instantiateRange 1 1 #[x0, x0]), ("abs0", pf.abstract #[]),
+     ("absR0", pf.abstractRange 0 #[x0]), ("lift0", b1.liftLooseBVars 0 0),
+     ("liftBig", b1.liftLooseBVars (2^32) 1), ("liftBigD", b1.liftLooseBVars 0 (2^32 + 1)),
+     ("liftNonScalar", b1.liftLooseBVars (2^63) 1), ("liftMax", b1.liftLooseBVars (2^63 - 1) 1),
+     ("lowerBig", b1.lowerLooseBVars (2^32 + 1) 1), ("lowerLt", b1.lowerLooseBVars 0 1),
+     ("lowerD0", b1.lowerLooseBVars (2^32) (2^32)),
+     ("liftHuge", (Expr.bvar (n + 65536)).liftLooseBVars 0 983000),
+     ("instHigh", hi.instantiate1 x0), ("instRevHigh", hi.instantiateRev #[x0, x0, x0])]
+  for (name, r) in checks do
+    out := out.push s!"pc {name} {sig r} {same r b1}"
+  let hb := [b1.hasLooseBVar (2^32 + 1), b1.hasLooseBVar (2^32), b1.hasLooseBVar (2^63),
+             b1.hasLooseBVar 1, b1.hasLooseBVar 2, hi.hasLooseBVar 1048570,
+             (lam1 "q" (Expr.bvar (n + 65536))).hasLooseBVar 65535]
+  out := out.push s!"ph {hb}"
+  let bs := pairTermsB n
+  let bit (b : Bool) : String := if b then "1" else "0"
+  for a in pairTerms n, i in [0:100] do
+    let row := bs.map fun b => bit (a.eqv b) ++ bit (a.equal b) ++ bit (a.lt b) ++ bit (a.quickLt b)
+    out := out.push s!"pp {i} {String.join row}"
+  return out
+
 unsafe def caseLines (e next : Expr) : List String :=
   let (k, b) := strip e 4
   let xs := fvars k
@@ -354,7 +574,7 @@ unsafe def report (first : Nat) : String := Id.run do
     let next := cs[(i + 1) % cs.size]!
     out := out.push s!"case {i}"
     out := out ++ (caseLines cs[i] next).toArray
-  out := out ++ mvarLines first ++ pairLines first
+  out := out ++ mvarLines first ++ pairLines first ++ probeLines first
   return "\n".intercalate out.toList
 
 /-- The data lines alone (expr-mk-data and expr-mk-app-data, before the other functions exist). -/

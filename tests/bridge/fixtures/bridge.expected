@@ -5330,8 +5330,2339 @@ eqv false false true true
 replace 13197242760592 (S (max (imax u (+ (+ 0))) (max ?m w))) =
 find none none
 findExt none
-lt true false true false false false
+lt false true false true false false
 mvars 8799124822282 (S (max (imax u (+ (+ 0))) (max (+ (+ 0)) w))) ~
+case 254
+data 17592537633786 #0
+body 0 17592537633786 #0 range 1
+inst 17592537633786 #0 =
+inst1 1102069545961 !z
+instRev 17592537633786 #0
+instRange 17592537633786 #0
+instRevRange 17592537633786 #0
+abs 17592537633786 #0 true
+absRange 17592537633786 #0
+lift 52779101057650 #2 ~
+lift13 17592537633786 #0
+lower 17592537633786 #0 ~ true true
+lower10 17592537633786 #0
+loose [true, false]
+eqv false false true true
+replace 1102685904597 !y ~
+find none none
+findExt none
+lt true false true false false false
+mvars 17592537633786 #0 =
+case 255
+data 35186539576422 #1
+body 0 35186539576422 #1 range 2
+inst 35186539576422 #1 =
+inst1 17592537633786 #0
+instRev 35186539576422 #1
+instRange 35186539576422 #1
+instRevRange 35186539576422 #1
+abs 35186539576422 #1 true
+absRange 35186539576422 #1
+lift 70369649708846 #3 ~
+lift13 87963442684191 #4
+lower 35186539576422 #1 ~ true true
+lower10 35186539576422 #1
+loose [false, true]
+eqv false false true true
+replace 35186539576422 #1 =
+find none none
+findExt none
+lt true false true false false false
+mvars 35186539576422 #1 =
+case 256
+data 52779101057650 #2
+body 0 52779101057650 #2 range 3
+inst 52779101057650 #2 =
+inst1 35186539576422 #1
+instRev 52779101057650 #2
+instRange 52779101057650 #2
+instRevRange 52779101057650 #2
+abs 52779101057650 #2 true
+absRange 52779101057650 #2
+lift 87963442684191 #4 ~
+lift13 105554053209401 #5
+lower 52779101057650 #2 ~ true true
+lower10 52779101057650 #2
+loose [false, false]
+eqv false false true true
+replace 52779101057650 #2 =
+find none none
+findExt none
+lt true false true false false false
+mvars 52779101057650 #2 =
+case 257
+data 1152921507360796404 #65535
+body 0 1152921507360796404 #65535 range 65536
+inst 1152921507360796404 #65535 =
+inst1 1152903912891813392 #65534
+instRev 1152921507360796404 #65535
+instRange 1152921507360796404 #65535
+instRevRange 1152921507360796404 #65535
+abs 1152921507360796404 #65535 true
+absRange 1152921507360796404 #65535
+lift 1152956691173777475 #65537 ~
+lift13 1152974283399116949 #65538
+lower 1152921507360796404 #65535 ~ true true
+lower10 1152921507360796404 #65535
+loose [false, false]
+eqv false false true true
+replace 1152921507360796404 #65535 =
+find none none
+findExt none
+lt true false false true false false
+mvars 1152921507360796404 #65535 =
+case 258
+data 1152939097803184836 #65536
+body 0 1152939097803184836 #65536 range 65537
+inst 1152939097803184836 #65536 =
+inst1 1152921507360796404 #65535
+instRev 1152939097803184836 #65536
+instRange 1152939097803184836 #65536
+instRevRange 1152939097803184836 #65536
+abs 1152939097803184836 #65536 true
+absRange 1152939097803184836 #65536
+lift 1152974283399116949 #65538 ~
+lift13 1152991874294492251 #65539
+lower 1152939097803184836 #65536 ~ true true
+lower10 1152939097803184836 #65536
+loose [false, false]
+eqv false false true true
+replace 1152939097803184836 #65536 =
+find none none
+findExt none
+lt true false true false false false
+mvars 1152939097803184836 #65536 =
+case 259
+data 1152956691173777475 #65537
+body 0 1152956691173777475 #65537 range 65538
+inst 1152956691173777475 #65537 =
+inst1 1152939097803184836 #65536
+instRev 1152956691173777475 #65537
+instRange 1152956691173777475 #65537
+instRevRange 1152956691173777475 #65537
+abs 1152956691173777475 #65537 true
+absRange 1152956691173777475 #65537
+lift 1152991874294492251 #65539 ~
+lift13 1153009468637892113 #65540
+lower 1152956691173777475 #65537 ~ true true
+lower10 1152956691173777475 #65537
+loose [false, false]
+eqv false false true true
+replace 1152956691173777475 #65537 =
+find none none
+findExt none
+lt true false true false false false
+mvars 1152956691173777475 #65537 =
+case 260
+data 1759236199980987748 #100000
+body 0 1759236199980987748 #100000 range 100001
+inst 1759236199980987748 #100000 =
+inst1 1759218605533595988 #99999
+instRev 1759236199980987748 #100000
+instRange 1759236199980987748 #100000
+instRevRange 1759236199980987748 #100000
+abs 1759236199980987748 #100000 true
+absRange 1759236199980987748 #100000
+lift 1759271381639012661 #100002 ~
+lift13 1759288977456443835 #100003
+lower 1759236199980987748 #100000 ~ true true
+lower10 1759236199980987748 #100000
+loose [false, false]
+eqv false false true true
+replace 1759236199980987748 #100000 =
+find none none
+findExt none
+lt true false false true false false
+mvars 1759236199980987748 #100000 =
+case 261
+data 18446673705890567533 #1048571
+body 0 18446673705890567533 #1048571 range 1048572
+inst 18446673705890567533 #1048571 =
+inst1 18446656115605768927 #1048570
+instRev 18446673705890567533 #1048571
+instRange 18446673705890567533 #1048571
+instRevRange 18446673705890567533 #1048571
+abs 18446673705890567533 #1048571 true
+absRange 18446673705890567533 #1048571
+lift 18446708893283864972 #1048573 ~
+lift13 18446726482001842380 #1048574
+lower 18446673705890567533 #1048571 ~ true true
+lower10 18446673705890567533 #1048571
+loose [false, false]
+eqv false false true true
+replace 18446673705890567533 #1048571 =
+find none none
+findExt none
+lt true false true false false false
+mvars 18446673705890567533 #1048571 =
+case 262
+data 1152903919074951581 (fun x:Lean.BinderInfo.default T.{} #65535)
+body 1 1152921507360796404 #65535 range 65536
+inst 1152903912891813392 #65534 ~
+inst1 1152903912891813392 #65534
+instRev 1152903912891813392 #65534
+instRange 1152921507360796404 #65535
+instRevRange 1152903912891813392 #65534
+abs 1152903912891813392 #65534 false
+absRange 1152903912891813392 #65534
+lift 1152956691173777475 #65537 ~
+lift13 1152974283399116949 #65538
+lower 1152921507360796404 #65535 ~ true true
+lower10 1152921507360796404 #65535
+loose [false, false, false]
+eqv false false true true
+replace 1152903919074951581 (fun x:Lean.BinderInfo.default T.{} #65535) =
+find none none
+findExt none
+lt true false true false false true
+mvars 1152903919074951581 (fun x:Lean.BinderInfo.default T.{} #65535) =
+case 263
+data 1152921509212916389 (pi x:Lean.BinderInfo.implicit #65535 #65535)
+body 1 1152921507360796404 #65535 range 65536
+inst 1152903912891813392 #65534 ~
+inst1 1152903912891813392 #65534
+instRev 1152903912891813392 #65534
+instRange 1152921507360796404 #65535
+instRevRange 1152903912891813392 #65534
+abs 1152903912891813392 #65534 false
+absRange 1152903912891813392 #65534
+lift 1152956691173777475 #65537 ~
+lift13 1152974283399116949 #65538
+lower 1152921507360796404 #65535 ~ true true
+lower10 1152921507360796404 #65535
+loose [false, false, false]
+eqv false false true true
+replace 1152921509212916389 (pi x:Lean.BinderInfo.implicit #65535 #65535) =
+find none none
+findExt none
+lt false true false true false true
+mvars 1152921509212916389 (pi x:Lean.BinderInfo.implicit #65535 #65535) =
+case 264
+data 1152903926605028315 (fun x:Lean.BinderInfo.strictImplicit T.{} (fun y:Lean.BinderInfo.instImplicit #65535 (#65535 #1)))
+body 2 1152921511448524169 (#65535 #1) range 65536
+inst 1152887425517486058 (#65533 !x.1) ~
+inst1 1152903918065398229 (#65534 #0)
+instRev 1152887427586272371 (#65533 !x.0)
+instRange 1152903918065398229 (#65534 #0)
+instRevRange 1152887427586272371 (#65533 !x.0)
+abs 1152886325259799436 (#65533 #0) false
+absRange 1152887425517486058 (#65533 !x.1)
+lift 1152956694755300245 (#65537 #3) ~
+lift13 1152974288527863643 (#65538 #4)
+lower 1152921511448524169 (#65535 #1) ~ true true
+lower10 1152921511448524169 (#65535 #1)
+loose [false, true, false, false]
+eqv false false true true
+replace 1152903926605028315 (fun x:Lean.BinderInfo.strictImplicit T.{} (fun y:Lean.BinderInfo.instImplicit #65535 (#65535 #1))) =
+find none none
+findExt none
+lt false true true false false true
+mvars 1152903926605028315 (fun x:Lean.BinderInfo.strictImplicit T.{} (fun y:Lean.BinderInfo.instImplicit #65535 (#65535 #1))) =
+case 265
+data 18446656118879166619 (fun x:Lean.BinderInfo.default T.{} #1048571)
+body 1 18446673705890567533 #1048571 range 1048572
+inst 18446656115605768927 #1048570 ~
+inst1 18446656115605768927 #1048570
+instRev 18446656115605768927 #1048570
+instRange 18446673705890567533 #1048571
+instRevRange 18446656115605768927 #1048570
+abs 18446656115605768927 #1048570 false
+absRange 18446656115605768927 #1048570
+lift 18446708893283864972 #1048573 ~
+lift13 18446726482001842380 #1048574
+lower 18446673705890567533 #1048571 ~ true true
+lower10 18446673705890567533 #1048571
+loose [false, false, false]
+eqv false false true true
+replace 18446656118879166619 (fun x:Lean.BinderInfo.default T.{} #1048571) =
+find none none
+findExt none
+lt true false true false false true
+mvars 18446656118879166619 (fun x:Lean.BinderInfo.default T.{} #1048571) =
+case 266
+data 18446673710739535573 (pi x:Lean.BinderInfo.implicit #1048571 #1048571)
+body 1 18446673705890567533 #1048571 range 1048572
+inst 18446656115605768927 #1048570 ~
+inst1 18446656115605768927 #1048570
+instRev 18446656115605768927 #1048570
+instRange 18446673705890567533 #1048571
+instRevRange 18446656115605768927 #1048570
+abs 18446656115605768927 #1048570 false
+absRange 18446656115605768927 #1048570
+lift 18446708893283864972 #1048573 ~
+lift13 18446726482001842380 #1048574
+lower 18446673705890567533 #1048571 ~ true true
+lower10 18446673705890567533 #1048571
+loose [false, false, false]
+eqv false false true true
+replace 18446673710739535573 (pi x:Lean.BinderInfo.implicit #1048571 #1048571) =
+find none none
+findExt none
+lt false true false true false true
+mvars 18446673710739535573 (pi x:Lean.BinderInfo.implicit #1048571 #1048571) =
+case 267
+data 18446656127966333362 (fun x:Lean.BinderInfo.strictImplicit T.{} (fun y:Lean.BinderInfo.instImplicit #1048571 (#1048571 #1)))
+body 2 18446673709618795884 (#1048571 #1) range 1048572
+inst 18446639625559424046 (#1048569 !x.1) ~
+inst1 18446656119465811878 (#1048570 #0)
+instRev 18446639626596410063 (#1048569 !x.0)
+instRange 18446656119465811878 (#1048570 #0)
+instRevRange 18446639626596410063 (#1048569 !x.0)
+abs 18446638526615073928 (#1048569 #0) false
+absRange 18446639625559424046 (#1048569 !x.1)
+lift 18446708895887008998 (#1048573 #3) ~
+lift13 18446726486320197550 (#1048574 #4)
+lower 18446673709618795884 (#1048571 #1) ~ true true
+lower10 18446673709618795884 (#1048571 #1)
+loose [false, true, false, false]
+eqv false false true true
+replace 18446656127966333362 (fun x:Lean.BinderInfo.strictImplicit T.{} (fun y:Lean.BinderInfo.instImplicit #1048571 (#1048571 #1))) =
+find none none
+findExt none
+lt true false true false false true
+mvars 18446656127966333362 (fun x:Lean.BinderInfo.strictImplicit T.{} (fun y:Lean.BinderInfo.instImplicit #1048571 (#1048571 #1))) =
+case 268
+data 17600722897194 (md 1 #0)
+body 0 17600722897194 (md 1 #0) range 1
+inst 17600722897194 (md 1 #0) =
+inst1 1105255390921 (md 1 !z)
+instRev 17600722897194 (md 1 #0)
+instRange 17600722897194 (md 1 #0)
+instRevRange 17600722897194 (md 1 #0)
+abs 17600722897194 (md 1 #0) true
+absRange 17600722897194 (md 1 #0)
+lift 52782603264109 (md 1 #2) ~
+lift13 17600722897194 (md 1 #0)
+lower 17600722897194 (md 1 #0) ~ true true
+lower10 17600722897194 (md 1 #0)
+loose [true, false]
+eqv false false true true
+replace 1107915221862 (md 1 !y) ~
+find none none
+findExt none
+lt true false false true false false
+mvars 17600722897194 (md 1 #0) =
+case 269
+data 17604919752676 (md 2 (f.{} #0))
+body 0 17604919752676 (md 2 (f.{} #0)) range 1
+inst 17604919752676 (md 2 (f.{} #0)) =
+inst1 1109907796608 (md 2 (f.{} !z))
+instRev 17604919752676 (md 2 (f.{} #0))
+instRange 17604919752676 (md 2 (f.{} #0))
+instRevRange 17604919752676 (md 2 (f.{} #0))
+abs 17604919752676 (md 2 (f.{} #0)) true
+absRange 17604919752676 (md 2 (f.{} #0))
+lift 52787241979339 (md 2 (f.{} #2)) ~
+lift13 17604919752676 (md 2 (f.{} #0))
+lower 17604919752676 (md 2 (f.{} #0)) ~ true true
+lower10 17604919752676 (md 2 (f.{} #0))
+loose [true, false]
+eqv false false true true
+replace 1109111590111 (md 2 (f.{} !y)) ~
+find 17597357147867 (f.{} #0) none
+findExt 3384355838 f.{}
+lt false true true false false false
+mvars 17604919752676 (md 2 (f.{} #0)) =
+case 270
+data 17600722897194 (md 0 #0)
+body 0 17600722897194 (md 0 #0) range 1
+inst 17600722897194 (md 0 #0) =
+inst1 1105255390921 (md 0 !z)
+instRev 17600722897194 (md 0 #0)
+instRange 17600722897194 (md 0 #0)
+instRevRange 17600722897194 (md 0 #0)
+abs 17600722897194 (md 0 #0) true
+absRange 17600722897194 (md 0 #0)
+lift 52782603264109 (md 0 #2) ~
+lift13 17600722897194 (md 0 #0)
+lower 17600722897194 (md 0 #0) ~ true true
+lower10 17600722897194 (md 0 #0)
+loose [true, false]
+eqv false false true true
+replace 1107915221862 (md 0 !y) ~
+find none none
+findExt none
+lt true false false true false false
+mvars 17600722897194 (md 0 #0) =
+case 271
+data 35195683079528 (md 1 (md 1 #1))
+body 0 35195683079528 (md 1 (md 1 #1)) range 2
+inst 35195683079528 (md 1 (md 1 #1)) =
+inst1 17604298015331 (md 1 (md 1 #0))
+instRev 35195683079528 (md 1 (md 1 #1))
+instRange 35195683079528 (md 1 (md 1 #1))
+instRevRange 35195683079528 (md 1 (md 1 #1))
+abs 35195683079528 (md 1 (md 1 #1)) true
+absRange 35195683079528 (md 1 (md 1 #1))
+lift 70379397339560 (md 1 (md 1 #3)) ~
+lift13 87970368001001 (md 1 (md 1 #4))
+lower 35195683079528 (md 1 (md 1 #1)) ~ true true
+lower10 35195683079528 (md 1 (md 1 #1))
+loose [false, true]
+eqv false false true true
+replace 35195683079528 (md 1 (md 1 #1)) =
+find none none
+findExt none
+lt false true false true false false
+mvars 35195683079528 (md 1 (md 1 #1)) =
+case 272
+data 2205083021661 (md 1 ?a)
+body 0 2205083021661 (md 1 ?a) range 0
+inst 2205083021661 (md 1 ?a) =
+inst1 2205083021661 (md 1 ?a)
+instRev 2205083021661 (md 1 ?a)
+instRange 2205083021661 (md 1 ?a)
+instRevRange 2205083021661 (md 1 ?a)
+abs 2205083021661 (md 1 ?a) true
+absRange 2205083021661 (md 1 ?a)
+lift 2205083021661 (md 1 ?a) =
+lift13 2205083021661 (md 1 ?a)
+lower 2205083021661 (md 1 ?a) = true true
+lower10 2205083021661 (md 1 ?a)
+loose [false, false]
+eqv false false true true
+replace 2205083021661 (md 1 ?a) =
+find none 2201574919926 ?a
+findExt none
+lt false true false true false false
+mvars 19126359075 (md 1 ((f.{} (g.{} c0.{})) (g.{} c0.{}))) ~
+case 273
+data 2215243960428 (fun x:Lean.BinderInfo.default T.{} (md 1 (#0 ?b)))
+body 1 19803205111200 (md 1 (#0 ?b)) range 1
+inst 3311073024572 (md 1 (!x.0 ?b)) ~
+inst1 3307685973484 (md 1 (!z ?b))
+instRev 3311073024572 (md 1 (!x.0 ?b))
+instRange 19803205111200 (md 1 (#0 ?b))
+instRevRange 3311073024572 (md 1 (!x.0 ?b))
+abs 19803205111200 (md 1 (#0 ?b)) true
+absRange 3311073024572 (md 1 (!x.0 ?b))
+lift 54984389429335 (md 1 (#2 ?b)) ~
+lift13 19803205111200 (md 1 (#0 ?b))
+lower 19803205111200 (md 1 (#0 ?b)) ~ true true
+lower10 19803205111200 (md 1 (#0 ?b))
+loose [true, false, false]
+eqv false false true true
+replace 3315680252464 (fun x:Lean.BinderInfo.default T.{} (md 1 (!y ?b))) ~
+find none 2199875469309 ?b
+findExt none
+lt true false true false false false
+mvars 17842420724 (fun x:Lean.BinderInfo.default T.{} (md 1 (#0 (g.{} c0.{})))) ~
+case 274
+data 17600722897194 (md 1 #0)
+body 0 17600722897194 (md 1 #0) range 1
+inst 17600722897194 (md 1 #0) =
+inst1 1105255390921 (md 1 !z)
+instRev 17600722897194 (md 1 #0)
+instRange 17600722897194 (md 1 #0)
+instRevRange 17600722897194 (md 1 #0)
+abs 17600722897194 (md 1 #0) true
+absRange 17600722897194 (md 1 #0)
+lift 52782603264109 (md 1 #2) ~
+lift13 17600722897194 (md 1 #0)
+lower 17600722897194 (md 1 #0) ~ true true
+lower10 17600722897194 (md 1 #0)
+loose [true, false]
+eqv false false true true
+replace 1107915221862 (md 1 !y) ~
+find none none
+findExt none
+lt true false true false false false
+mvars 17600722897194 (md 1 #0) =
+case 275
+data 17600722897194 (md 1 #0)
+body 0 17600722897194 (md 1 #0) range 1
+inst 17600722897194 (md 1 #0) =
+inst1 1105255390921 (md 1 !z)
+instRev 17600722897194 (md 1 #0)
+instRange 17600722897194 (md 1 #0)
+instRevRange 17600722897194 (md 1 #0)
+abs 17600722897194 (md 1 #0) true
+absRange 17600722897194 (md 1 #0)
+lift 52782603264109 (md 1 #2) ~
+lift13 17600722897194 (md 1 #0)
+lower 17600722897194 (md 1 #0) ~ true true
+lower10 17600722897194 (md 1 #0)
+loose [true, false]
+eqv false false true true
+replace 1107915221862 (md 1 !y) ~
+find none none
+findExt none
+lt false true false true false false
+mvars 17600722897194 (md 1 #0) =
+case 276
+data 17600722897194 (md 1 #0)
+body 0 17600722897194 (md 1 #0) range 1
+inst 17600722897194 (md 1 #0) =
+inst1 1105255390921 (md 1 !z)
+instRev 17600722897194 (md 1 #0)
+instRange 17600722897194 (md 1 #0)
+instRevRange 17600722897194 (md 1 #0)
+abs 17600722897194 (md 1 #0) true
+absRange 17600722897194 (md 1 #0)
+lift 52782603264109 (md 1 #2) ~
+lift13 17600722897194 (md 1 #0)
+lower 17600722897194 (md 1 #0) ~ true true
+lower10 17600722897194 (md 1 #0)
+loose [true, false]
+eqv false false true true
+replace 1107915221862 (md 1 !y) ~
+find none none
+findExt none
+lt false true false true false false
+mvars 17600722897194 (md 1 #0) =
+case 277
+data 17600722897194 (md 1 #0)
+body 0 17600722897194 (md 1 #0) range 1
+inst 17600722897194 (md 1 #0) =
+inst1 1105255390921 (md 1 !z)
+instRev 17600722897194 (md 1 #0)
+instRange 17600722897194 (md 1 #0)
+instRevRange 17600722897194 (md 1 #0)
+abs 17600722897194 (md 1 #0) true
+absRange 17600722897194 (md 1 #0)
+lift 52782603264109 (md 1 #2) ~
+lift13 17600722897194 (md 1 #0)
+lower 17600722897194 (md 1 #0) ~ true true
+lower10 17600722897194 (md 1 #0)
+loose [true, false]
+eqv false false true true
+replace 1107915221862 (md 1 !y) ~
+find none none
+findExt none
+lt false true false true false false
+mvars 17600722897194 (md 1 #0) =
+case 278
+data 17600722897194 (md 1 #0)
+body 0 17600722897194 (md 1 #0) range 1
+inst 17600722897194 (md 1 #0) =
+inst1 1105255390921 (md 1 !z)
+instRev 17600722897194 (md 1 #0)
+instRange 17600722897194 (md 1 #0)
+instRevRange 17600722897194 (md 1 #0)
+abs 17600722897194 (md 1 #0) true
+absRange 17600722897194 (md 1 #0)
+lift 52782603264109 (md 1 #2) ~
+lift13 17600722897194 (md 1 #0)
+lower 17600722897194 (md 1 #0) ~ true true
+lower10 17600722897194 (md 1 #0)
+loose [true, false]
+eqv false false true true
+replace 1107915221862 (md 1 !y) ~
+find none none
+findExt none
+lt true false true false false false
+mvars 17600722897194 (md 1 #0) =
+case 279
+data 17600722897194 (md 2 #0)
+body 0 17600722897194 (md 2 #0) range 1
+inst 17600722897194 (md 2 #0) =
+inst1 1105255390921 (md 2 !z)
+instRev 17600722897194 (md 2 #0)
+instRange 17600722897194 (md 2 #0)
+instRevRange 17600722897194 (md 2 #0)
+abs 17600722897194 (md 2 #0) true
+absRange 17600722897194 (md 2 #0)
+lift 52782603264109 (md 2 #2) ~
+lift13 17600722897194 (md 2 #0)
+lower 17600722897194 (md 2 #0) ~ true true
+lower10 17600722897194 (md 2 #0)
+loose [true, false]
+eqv false false true true
+replace 1107915221862 (md 2 !y) ~
+find none none
+findExt none
+lt true false true false false false
+mvars 17600722897194 (md 2 #0) =
+case 280
+data 17600722897194 (md 2 #0)
+body 0 17600722897194 (md 2 #0) range 1
+inst 17600722897194 (md 2 #0) =
+inst1 1105255390921 (md 2 !z)
+instRev 17600722897194 (md 2 #0)
+instRange 17600722897194 (md 2 #0)
+instRevRange 17600722897194 (md 2 #0)
+abs 17600722897194 (md 2 #0) true
+absRange 17600722897194 (md 2 #0)
+lift 52782603264109 (md 2 #2) ~
+lift13 17600722897194 (md 2 #0)
+lower 17600722897194 (md 2 #0) ~ true true
+lower10 17600722897194 (md 2 #0)
+loose [true, false]
+eqv false false true true
+replace 1107915221862 (md 2 !y) ~
+find none none
+findExt none
+lt true false true false false false
+mvars 17600722897194 (md 2 #0) =
+case 281
+data 17597209781256 (#0.Prod.0)
+body 0 17597209781256 (#0.Prod.0) range 1
+inst 17597209781256 (#0.Prod.0) =
+inst1 1105109088620 (!z.Prod.0)
+instRev 17597209781256 (#0.Prod.0)
+instRange 17597209781256 (#0.Prod.0)
+instRevRange 17597209781256 (#0.Prod.0)
+abs 17597209781256 (#0.Prod.0) true
+absRange 17597209781256 (#0.Prod.0)
+lift 52782329923260 (#2.Prod.0) ~
+lift13 17597209781256 (#0.Prod.0)
+lower 17597209781256 (#0.Prod.0) ~ true true
+lower10 17597209781256 (#0.Prod.0)
+loose [true, false]
+eqv false false true true
+replace 1104964318190 (!y.Prod.0) ~
+find none none
+findExt none
+lt true false true false false false
+mvars 17597209781256 (#0.Prod.0) =
+case 282
+data 52788070818488 ((f.{} #2).Prod.1)
+body 0 52788070818488 ((f.{} #2).Prod.1) range 3
+inst 52788070818488 ((f.{} #2).Prod.1) =
+inst1 35196617829497 ((f.{} #1).Prod.1)
+instRev 52788070818488 ((f.{} #2).Prod.1)
+instRange 52788070818488 ((f.{} #2).Prod.1)
+instRevRange 52788070818488 ((f.{} #2).Prod.1)
+abs 52788070818488 ((f.{} #2).Prod.1) true
+absRange 52788070818488 ((f.{} #2).Prod.1)
+lift 87971622231119 ((f.{} #4).Prod.1) ~
+lift13 105565401807735 ((f.{} #5).Prod.1)
+lower 52788070818488 ((f.{} #2).Prod.1) ~ true true
+lower10 52788070818488 ((f.{} #2).Prod.1)
+loose [false, false]
+eqv false false true true
+replace 52788070818488 ((f.{} #2).Prod.1) =
+find 52781410809174 (f.{} #2) none
+findExt 3384355838 f.{}
+lt false true false true false false
+mvars 52788070818488 ((f.{} #2).Prod.1) =
+case 283
+data 17596534407285 (#0.P.1000)
+body 0 17596534407285 (#0.P.1000) range 1
+inst 17596534407285 (#0.P.1000) =
+inst1 1106854242646 (!z.P.1000)
+instRev 17596534407285 (#0.P.1000)
+instRange 17596534407285 (#0.P.1000)
+instRevRange 17596534407285 (#0.P.1000)
+abs 17596534407285 (#0.P.1000) true
+absRange 17596534407285 (#0.P.1000)
+lift 52784899181535 (#2.P.1000) ~
+lift13 17596534407285 (#0.P.1000)
+lower 17596534407285 (#0.P.1000) ~ true true
+lower10 17596534407285 (#0.P.1000)
+loose [true, false]
+eqv false false true true
+replace 1107742217011 (!y.P.1000) ~
+find none none
+findExt none
+lt true false true false false false
+mvars 17596534407285 (#0.P.1000) =
+case 284
+data 2207409511991 (?b.P.0)
+body 0 2207409511991 (?b.P.0) range 0
+inst 2207409511991 (?b.P.0) =
+inst1 2207409511991 (?b.P.0)
+instRev 2207409511991 (?b.P.0)
+instRange 2207409511991 (?b.P.0)
+instRevRange 2207409511991 (?b.P.0)
+abs 2207409511991 (?b.P.0) true
+absRange 2207409511991 (?b.P.0)
+lift 2207409511991 (?b.P.0) =
+lift13 2207409511991 (?b.P.0)
+lower 2207409511991 (?b.P.0) = true true
+lower10 2207409511991 (?b.P.0)
+loose [false, false]
+eqv false false true true
+replace 2207409511991 (?b.P.0) =
+find none 2199875469309 ?b
+findExt none
+lt false true false true false false
+mvars 10011947373 ((g.{} c0.{}).P.0) ~
+case 285
+data 17597568680750 (#0.Q.0)
+body 0 17597568680750 (#0.Q.0) range 1
+inst 17597568680750 (#0.Q.0) =
+inst1 1107578973468 (!z.Q.0)
+instRev 17597568680750 (#0.Q.0)
+instRange 17597568680750 (#0.Q.0)
+instRevRange 17597568680750 (#0.Q.0)
+abs 17597568680750 (#0.Q.0) true
+absRange 17597568680750 (#0.Q.0)
+lift 52781189980713 (#2.Q.0) ~
+lift13 17597568680750 (#0.Q.0)
+lower 17597568680750 (#0.Q.0) ~ true true
+lower10 17597568680750 (#0.Q.0)
+loose [true, false]
+eqv false false true true
+replace 1104113261512 (!y.Q.0) ~
+find none none
+findExt none
+lt false true false true false false
+mvars 17597568680750 (#0.Q.0) =
+case 286
+data 2212580779605 (fun x:Lean.BinderInfo.default T.{} ((?d1 #0).P.0))
+body 1 19804062535562 ((?d1 #0).P.0) range 1
+inst 3309821128268 ((?d1 !x.0).P.0) ~
+inst1 3309984285292 ((?d1 !z).P.0)
+instRev 3309821128268 ((?d1 !x.0).P.0)
+instRange 19804062535562 ((?d1 #0).P.0)
+instRevRange 3309821128268 ((?d1 !x.0).P.0)
+abs 19804062535562 ((?d1 #0).P.0) true
+absRange 3309821128268 ((?d1 !x.0).P.0)
+lift 54987611923838 ((?d1 #2).P.0) ~
+lift13 19804062535562 ((?d1 #0).P.0)
+lower 19804062535562 ((?d1 #0).P.0) ~ true true
+lower10 19804062535562 ((?d1 #0).P.0)
+loose [true, false, false]
+eqv false false true true
+replace 3312460467615 (fun x:Lean.BinderInfo.default T.{} ((?d1 !y).P.0)) ~
+find none 2203155157281 ?d1
+findExt none
+lt true false true false false false
+mvars 2212580779605 (fun x:Lean.BinderInfo.default T.{} ((?d1 #0).P.0)) =
+case 287
+data 17597679130094 (let y false T.{} #0 #0)
+body 0 17597679130094 (let y false T.{} #0 #0) range 1
+inst 17597679130094 (let y false T.{} #0 #0) =
+inst1 1105440314971 (let y false T.{} !z #0)
+instRev 17597679130094 (let y false T.{} #0 #0)
+instRange 17597679130094 (let y false T.{} #0 #0)
+instRevRange 17597679130094 (let y false T.{} #0 #0)
+abs 17597679130094 (let y false T.{} #0 #0) true
+absRange 17597679130094 (let y false T.{} #0 #0)
+lift 52784567216876 (let y false T.{} #2 #0) ~
+lift13 17597679130094 (let y false T.{} #0 #0)
+lower 17597679130094 (let y false T.{} #0 #0) ~ true true
+lower10 17597679130094 (let y false T.{} #0 #0)
+loose [true, false]
+eqv false false true true
+replace 1107499630678 (let y false T.{} !y !y) ~
+find none none
+findExt 3202786692 T.{}
+lt false true true false false false
+mvars 17597679130094 (let y false T.{} #0 #0) =
+case 288
+data 52787921362859 (let y false #1 #2 (#0 #3))
+body 0 52787921362859 (let y false #1 #2 (#0 #3)) range 3
+inst 52787921362859 (let y false #1 #2 (#0 #3)) =
+inst1 35195162505051 (let y false #0 #1 (#0 #2))
+instRev 52787921362859 (let y false #1 #2 (#0 #3))
+instRange 52787921362859 (let y false #1 #2 (#0 #3))
+instRevRange 52787921362859 (let y false #1 #2 (#0 #3))
+abs 52787921362859 (let y false #1 #2 (#0 #3)) true
+absRange 52787921362859 (let y false #1 #2 (#0 #3))
+lift 87972075909395 (let y false #3 #4 (#0 #5)) ~
+lift13 105565690677147 (let y false #4 #5 (#0 #6))
+lower 52787921362859 (let y false #1 #2 (#0 #3)) ~ true true
+lower10 52787921362859 (let y false #1 #2 (#0 #3))
+loose [false, true]
+eqv false false true true
+replace 53885813671418 (let y false #1 #2 (!y #3)) ~
+find none none
+findExt none
+lt false true false true false false
+mvars 52787921362859 (let y false #1 #2 (#0 #3)) =
+case 289
+data 2214538525478 (fun x:Lean.BinderInfo.default T.{} (let y false #0 ?a (#1 #0)))
+body 1 19803490122549 (let y false #0 ?a (#1 #0)) range 1
+inst 3309301499707 (let y false !x.0 ?a (!x.0 #0)) ~
+inst1 3307894651706 (let y false !z ?a (!z #0))
+instRev 3309301499707 (let y false !x.0 ?a (!x.0 #0))
+instRange 19803490122549 (let y false #0 ?a (#1 #0))
+instRevRange 3309301499707 (let y false !x.0 ?a (!x.0 #0))
+abs 19803490122549 (let y false #0 ?a (#1 #0)) true
+absRange 3309301499707 (let y false !x.0 ?a (!x.0 #0))
+lift 54987428178299 (let y false #2 ?a (#3 #0)) ~
+lift13 19803490122549 (let y false #0 ?a (#1 #0))
+lower 19803490122549 (let y false #0 ?a (#1 #0)) ~ true true
+lower10 19803490122549 (let y false #0 ?a (#1 #0))
+loose [true, false, false]
+eqv false false true true
+replace 3313500881392 (fun x:Lean.BinderInfo.default T.{} (let y false !y ?a (#1 !y))) ~
+find none 2201574919926 ?a
+findExt none
+lt true false true false false false
+mvars 25221592692 (fun x:Lean.BinderInfo.default T.{} (let y false #0 ((f.{} (g.{} c0.{})) (g.{} c0.{})) (#1 #0))) ~
+case 290
+data 17597679130094 (let y true T.{} #0 #0)
+body 0 17597679130094 (let y true T.{} #0 #0) range 1
+inst 17597679130094 (let y true T.{} #0 #0) =
+inst1 1105440314971 (let y true T.{} !z #0)
+instRev 17597679130094 (let y true T.{} #0 #0)
+instRange 17597679130094 (let y true T.{} #0 #0)
+instRevRange 17597679130094 (let y true T.{} #0 #0)
+abs 17597679130094 (let y true T.{} #0 #0) true
+absRange 17597679130094 (let y true T.{} #0 #0)
+lift 52784567216876 (let y true T.{} #2 #0) ~
+lift13 17597679130094 (let y true T.{} #0 #0)
+lower 17597679130094 (let y true T.{} #0 #0) ~ true true
+lower10 17597679130094 (let y true T.{} #0 #0)
+loose [true, false]
+eqv false false true true
+replace 1107499630678 (let y true T.{} !y !y) ~
+find none none
+findExt 3202786692 T.{}
+lt false true true false false false
+mvars 17597679130094 (let y true T.{} #0 #0) =
+case 291
+data 52787921362859 (let y true #1 #2 (#0 #3))
+body 0 52787921362859 (let y true #1 #2 (#0 #3)) range 3
+inst 52787921362859 (let y true #1 #2 (#0 #3)) =
+inst1 35195162505051 (let y true #0 #1 (#0 #2))
+instRev 52787921362859 (let y true #1 #2 (#0 #3))
+instRange 52787921362859 (let y true #1 #2 (#0 #3))
+instRevRange 52787921362859 (let y true #1 #2 (#0 #3))
+abs 52787921362859 (let y true #1 #2 (#0 #3)) true
+absRange 52787921362859 (let y true #1 #2 (#0 #3))
+lift 87972075909395 (let y true #3 #4 (#0 #5)) ~
+lift13 105565690677147 (let y true #4 #5 (#0 #6))
+lower 52787921362859 (let y true #1 #2 (#0 #3)) ~ true true
+lower10 52787921362859 (let y true #1 #2 (#0 #3))
+loose [false, true]
+eqv false false true true
+replace 53885813671418 (let y true #1 #2 (!y #3)) ~
+find none none
+findExt none
+lt false true false true false false
+mvars 52787921362859 (let y true #1 #2 (#0 #3)) =
+case 292
+data 2214538525478 (fun x:Lean.BinderInfo.default T.{} (let y true #0 ?a (#1 #0)))
+body 1 19803490122549 (let y true #0 ?a (#1 #0)) range 1
+inst 3309301499707 (let y true !x.0 ?a (!x.0 #0)) ~
+inst1 3307894651706 (let y true !z ?a (!z #0))
+instRev 3309301499707 (let y true !x.0 ?a (!x.0 #0))
+instRange 19803490122549 (let y true #0 ?a (#1 #0))
+instRevRange 3309301499707 (let y true !x.0 ?a (!x.0 #0))
+abs 19803490122549 (let y true #0 ?a (#1 #0)) true
+absRange 3309301499707 (let y true !x.0 ?a (!x.0 #0))
+lift 54987428178299 (let y true #2 ?a (#3 #0)) ~
+lift13 19803490122549 (let y true #0 ?a (#1 #0))
+lower 19803490122549 (let y true #0 ?a (#1 #0)) ~ true true
+lower10 19803490122549 (let y true #0 ?a (#1 #0))
+loose [true, false, false]
+eqv false false true true
+replace 3313500881392 (fun x:Lean.BinderInfo.default T.{} (let y true !y ?a (#1 !y))) ~
+find none 2201574919926 ?a
+findExt none
+lt true false true false false false
+mvars 25221592692 (fun x:Lean.BinderInfo.default T.{} (let y true #0 ((f.{} (g.{} c0.{})) (g.{} c0.{})) (#1 #0))) ~
+case 293
+data 52787921362859 (let z false #1 #2 (#0 #3))
+body 0 52787921362859 (let z false #1 #2 (#0 #3)) range 3
+inst 52787921362859 (let z false #1 #2 (#0 #3)) =
+inst1 35195162505051 (let z false #0 #1 (#0 #2))
+instRev 52787921362859 (let z false #1 #2 (#0 #3))
+instRange 52787921362859 (let z false #1 #2 (#0 #3))
+instRevRange 52787921362859 (let z false #1 #2 (#0 #3))
+abs 52787921362859 (let z false #1 #2 (#0 #3)) true
+absRange 52787921362859 (let z false #1 #2 (#0 #3))
+lift 87972075909395 (let z false #3 #4 (#0 #5)) ~
+lift13 105565690677147 (let z false #4 #5 (#0 #6))
+lower 52787921362859 (let z false #1 #2 (#0 #3)) ~ true true
+lower10 52787921362859 (let z false #1 #2 (#0 #3))
+loose [false, true]
+eqv false false true true
+replace 53885813671418 (let z false #1 #2 (!y #3)) ~
+find none none
+findExt none
+lt true false true false false false
+mvars 52787921362859 (let z false #1 #2 (#0 #3)) =
+case 294
+data 2218555982 0
+body 0 2218555982 0 range 0
+inst 2218555982 0 =
+inst1 2218555982 0
+instRev 2218555982 0
+instRange 2218555982 0
+instRevRange 2218555982 0
+abs 2218555982 0 true
+absRange 2218555982 0
+lift 2218555982 0 =
+lift13 2218555982 0
+lower 2218555982 0 = true true
+lower10 2218555982 0
+loose [false, false]
+eqv false false true true
+replace 2218555982 0 =
+find none none
+findExt none
+lt true false true false false false
+mvars 2218555982 0 =
+case 295
+data 2593226663 18446744073709551615
+body 0 2593226663 18446744073709551615 range 0
+inst 2593226663 18446744073709551615 =
+inst1 2593226663 18446744073709551615
+instRev 2593226663 18446744073709551615
+instRange 2593226663 18446744073709551615
+instRevRange 2593226663 18446744073709551615
+abs 2593226663 18446744073709551615 true
+absRange 2593226663 18446744073709551615
+lift 2593226663 18446744073709551615 =
+lift13 2593226663 18446744073709551615
+lower 2593226663 18446744073709551615 = true true
+lower10 2593226663 18446744073709551615
+loose [false, false]
+eqv false false true true
+replace 2593226663 18446744073709551615 =
+find none none
+findExt none
+lt true false false true false false
+mvars 2593226663 18446744073709551615 =
+case 296
+data 2218555982 18446744073709551616
+body 0 2218555982 18446744073709551616 range 0
+inst 2218555982 18446744073709551616 =
+inst1 2218555982 18446744073709551616
+instRev 2218555982 18446744073709551616
+instRange 2218555982 18446744073709551616
+instRevRange 2218555982 18446744073709551616
+abs 2218555982 18446744073709551616 true
+absRange 2218555982 18446744073709551616
+lift 2218555982 18446744073709551616 =
+lift13 2218555982 18446744073709551616
+lower 2218555982 18446744073709551616 = true true
+lower10 2218555982 18446744073709551616
+loose [false, false]
+eqv false false true true
+replace 2218555982 18446744073709551616 =
+find none none
+findExt none
+lt true false true false false false
+mvars 2218555982 18446744073709551616 =
+case 297
+data 2218555982 340282366920938463463374607431768211456
+body 0 2218555982 340282366920938463463374607431768211456 range 0
+inst 2218555982 340282366920938463463374607431768211456 =
+inst1 2218555982 340282366920938463463374607431768211456
+instRev 2218555982 340282366920938463463374607431768211456
+instRange 2218555982 340282366920938463463374607431768211456
+instRevRange 2218555982 340282366920938463463374607431768211456
+abs 2218555982 340282366920938463463374607431768211456 true
+absRange 2218555982 340282366920938463463374607431768211456
+lift 2218555982 340282366920938463463374607431768211456 =
+lift13 2218555982 340282366920938463463374607431768211456
+lower 2218555982 340282366920938463463374607431768211456 = true true
+lower10 2218555982 340282366920938463463374607431768211456
+loose [false, false]
+eqv false false true true
+replace 2218555982 340282366920938463463374607431768211456 =
+find none none
+findExt none
+lt false true true false false false
+mvars 2218555982 340282366920938463463374607431768211456 =
+case 298
+data 2781282215 4611686018427387903
+body 0 2781282215 4611686018427387903 range 0
+inst 2781282215 4611686018427387903 =
+inst1 2781282215 4611686018427387903
+instRev 2781282215 4611686018427387903
+instRange 2781282215 4611686018427387903
+instRevRange 2781282215 4611686018427387903
+abs 2781282215 4611686018427387903 true
+absRange 2781282215 4611686018427387903
+lift 2781282215 4611686018427387903 =
+lift13 2781282215 4611686018427387903
+lower 2781282215 4611686018427387903 = true true
+lower10 2781282215 4611686018427387903
+loose [false, false]
+eqv false false true true
+replace 2781282215 4611686018427387903 =
+find none none
+findExt none
+lt true false false true false false
+mvars 2781282215 4611686018427387903 =
+case 299
+data 2406611534 4611686018427387904
+body 0 2406611534 4611686018427387904 range 0
+inst 2406611534 4611686018427387904 =
+inst1 2406611534 4611686018427387904
+instRev 2406611534 4611686018427387904
+instRange 2406611534 4611686018427387904
+instRevRange 2406611534 4611686018427387904
+abs 2406611534 4611686018427387904 true
+absRange 2406611534 4611686018427387904
+lift 2406611534 4611686018427387904 =
+lift13 2406611534 4611686018427387904
+lower 2406611534 4611686018427387904 = true true
+lower10 2406611534 4611686018427387904
+loose [false, false]
+eqv false false true true
+replace 2406611534 4611686018427387904 =
+find none none
+findExt none
+lt true false true false false false
+mvars 2406611534 4611686018427387904 =
+case 300
+data 4209837261 ""
+body 0 4209837261 "" range 0
+inst 4209837261 "" =
+inst1 4209837261 ""
+instRev 4209837261 ""
+instRange 4209837261 ""
+instRevRange 4209837261 ""
+abs 4209837261 "" true
+absRange 4209837261 ""
+lift 4209837261 "" =
+lift13 4209837261 ""
+lower 4209837261 "" = true true
+lower10 4209837261 ""
+loose [false, false]
+eqv false false true true
+replace 4209837261 "" =
+find none none
+findExt none
+lt true false false true false false
+mvars 4209837261 "" =
+case 301
+data 1964374092 "abc"
+body 0 1964374092 "abc" range 0
+inst 1964374092 "abc" =
+inst1 1964374092 "abc"
+instRev 1964374092 "abc"
+instRange 1964374092 "abc"
+instRevRange 1964374092 "abc"
+abs 1964374092 "abc" true
+absRange 1964374092 "abc"
+lift 1964374092 "abc" =
+lift13 1964374092 "abc"
+lower 1964374092 "abc" = true true
+lower10 1964374092 "abc"
+loose [false, false]
+eqv false false true true
+replace 1964374092 "abc" =
+find none none
+findExt none
+lt true false false true false false
+mvars 1964374092 "abc" =
+case 302
+data 1110683542 "â¬"
+body 0 1110683542 "â¬" range 0
+inst 1110683542 "â¬" =
+inst1 1110683542 "â¬"
+instRev 1110683542 "â¬"
+instRange 1110683542 "â¬"
+instRevRange 1110683542 "â¬"
+abs 1110683542 "â¬" true
+absRange 1110683542 "â¬"
+lift 1110683542 "â¬" =
+lift13 1110683542 "â¬"
+lower 1110683542 "â¬" = true true
+lower10 1110683542 "â¬"
+loose [false, false]
+eqv false false true true
+replace 1110683542 "â¬" =
+find none none
+findExt none
+lt false true true false false false
+mvars 1110683542 "â¬" =
+case 303
+data 4164181578 "abd"
+body 0 4164181578 "abd" range 0
+inst 4164181578 "abd" =
+inst1 4164181578 "abd"
+instRev 4164181578 "abd"
+instRange 4164181578 "abd"
+instRevRange 4164181578 "abd"
+abs 4164181578 "abd" true
+absRange 4164181578 "abd"
+lift 4164181578 "abd" =
+lift13 4164181578 "abd"
+lower 4164181578 "abd" = true true
+lower10 4164181578 "abd"
+loose [false, false]
+eqv false false true true
+replace 4164181578 "abd" =
+find none none
+findExt none
+lt false true false true false false
+mvars 4164181578 "abd" =
+case 304
+data 3944470172 (S 0)
+body 0 3944470172 (S 0) range 0
+inst 3944470172 (S 0) =
+inst1 3944470172 (S 0)
+instRev 3944470172 (S 0)
+instRange 3944470172 (S 0)
+instRevRange 3944470172 (S 0)
+abs 3944470172 (S 0) true
+absRange 3944470172 (S 0)
+lift 3944470172 (S 0) =
+lift13 3944470172 (S 0)
+lower 3944470172 (S 0) = true true
+lower10 3944470172 (S 0)
+loose [false, false]
+eqv false false true true
+replace 3944470172 (S 0) =
+find none none
+findExt none
+lt true false false true false false
+mvars 3944470172 (S 0) =
+case 305
+data 3931117990 (S (+ 0))
+body 0 3931117990 (S (+ 0)) range 0
+inst 3931117990 (S (+ 0)) =
+inst1 3931117990 (S (+ 0))
+instRev 3931117990 (S (+ 0))
+instRange 3931117990 (S (+ 0))
+instRevRange 3931117990 (S (+ 0))
+abs 3931117990 (S (+ 0)) true
+absRange 3931117990 (S (+ 0))
+lift 3931117990 (S (+ 0)) =
+lift13 3931117990 (S (+ 0))
+lower 3931117990 (S (+ 0)) = true true
+lower10 3931117990 (S (+ 0))
+loose [false, false]
+eqv false false true true
+replace 3931117990 (S (+ 0)) =
+find none none
+findExt none
+lt true false false true false false
+mvars 3931117990 (S (+ 0)) =
+case 306
+data 8798687802293 (S (max u v))
+body 0 8798687802293 (S (max u v)) range 0
+inst 8798687802293 (S (max u v)) =
+inst1 8798687802293 (S (max u v))
+instRev 8798687802293 (S (max u v))
+instRange 8798687802293 (S (max u v))
+instRevRange 8798687802293 (S (max u v))
+abs 8798687802293 (S (max u v)) true
+absRange 8798687802293 (S (max u v))
+lift 8798687802293 (S (max u v)) =
+lift13 8798687802293 (S (max u v))
+lower 8798687802293 (S (max u v)) = true true
+lower10 8798687802293 (S (max u v))
+loose [false, false]
+eqv false false true true
+replace 8798687802293 (S (max u v)) =
+find none none
+findExt none
+lt true false true false false false
+mvars 8798687802293 (S (max u v)) =
+case 307
+data 8799708505753 (S (imax u 0))
+body 0 8799708505753 (S (imax u 0)) range 0
+inst 8799708505753 (S (imax u 0)) =
+inst1 8799708505753 (S (imax u 0))
+instRev 8799708505753 (S (imax u 0))
+instRange 8799708505753 (S (imax u 0))
+instRevRange 8799708505753 (S (imax u 0))
+abs 8799708505753 (S (imax u 0)) true
+absRange 8799708505753 (S (imax u 0))
+lift 8799708505753 (S (imax u 0)) =
+lift13 8799708505753 (S (imax u 0))
+lower 8799708505753 (S (imax u 0)) = true true
+lower10 8799708505753 (S (imax u 0))
+loose [false, false]
+eqv false false true true
+replace 8799708505753 (S (imax u 0)) =
+find none none
+findExt none
+lt false true false true false false
+mvars 8799708505753 (S (imax u 0)) =
+case 308
+data 8796920685892 (S (imax 0 u))
+body 0 8796920685892 (S (imax 0 u)) range 0
+inst 8796920685892 (S (imax 0 u)) =
+inst1 8796920685892 (S (imax 0 u))
+instRev 8796920685892 (S (imax 0 u))
+instRange 8796920685892 (S (imax 0 u))
+instRevRange 8796920685892 (S (imax 0 u))
+abs 8796920685892 (S (imax 0 u)) true
+absRange 8796920685892 (S (imax 0 u))
+lift 8796920685892 (S (imax 0 u)) =
+lift13 8796920685892 (S (imax 0 u))
+lower 8796920685892 (S (imax 0 u)) = true true
+lower10 8796920685892 (S (imax 0 u))
+loose [false, false]
+eqv false false true true
+replace 8796920685892 (S (imax 0 u)) =
+find none none
+findExt none
+lt true false true false false false
+mvars 8796920685892 (S (imax 0 u)) =
+case 309
+data 4199004869 (S (max (+ (+ 0)) (+ 0)))
+body 0 4199004869 (S (max (+ (+ 0)) (+ 0))) range 0
+inst 4199004869 (S (max (+ (+ 0)) (+ 0))) =
+inst1 4199004869 (S (max (+ (+ 0)) (+ 0)))
+instRev 4199004869 (S (max (+ (+ 0)) (+ 0)))
+instRange 4199004869 (S (max (+ (+ 0)) (+ 0)))
+instRevRange 4199004869 (S (max (+ (+ 0)) (+ 0)))
+abs 4199004869 (S (max (+ (+ 0)) (+ 0))) true
+absRange 4199004869 (S (max (+ (+ 0)) (+ 0)))
+lift 4199004869 (S (max (+ (+ 0)) (+ 0))) =
+lift13 4199004869 (S (max (+ (+ 0)) (+ 0)))
+lower 4199004869 (S (max (+ (+ 0)) (+ 0))) = true true
+lower10 4199004869 (S (max (+ (+ 0)) (+ 0)))
+loose [false, false]
+eqv false false true true
+replace 4199004869 (S (max (+ (+ 0)) (+ 0))) =
+find none none
+findExt none
+lt false true false true false false
+mvars 4199004869 (S (max (+ (+ 0)) (+ 0))) =
+case 310
+data 4402188350696 (S ?m)
+body 0 4402188350696 (S ?m) range 0
+inst 4402188350696 (S ?m) =
+inst1 4402188350696 (S ?m)
+instRev 4402188350696 (S ?m)
+instRange 4402188350696 (S ?m)
+instRevRange 4402188350696 (S ?m)
+abs 4402188350696 (S ?m) true
+absRange 4402188350696 (S ?m)
+lift 4402188350696 (S ?m) =
+lift13 4402188350696 (S ?m)
+lower 4402188350696 (S ?m) = true true
+lower10 4402188350696 (S ?m)
+loose [false, false]
+eqv false false true true
+replace 4402188350696 (S ?m) =
+find none none
+findExt none
+lt true false false true false false
+mvars 1772266319 (S (+ (+ 0))) ~
+case 311
+data 4401113541257 (S (max ?u ?u))
+body 0 4401113541257 (S (max ?u ?u)) range 0
+inst 4401113541257 (S (max ?u ?u)) =
+inst1 4401113541257 (S (max ?u ?u))
+instRev 4401113541257 (S (max ?u ?u))
+instRange 4401113541257 (S (max ?u ?u))
+instRevRange 4401113541257 (S (max ?u ?u))
+abs 4401113541257 (S (max ?u ?u)) true
+absRange 4401113541257 (S (max ?u ?u))
+lift 4401113541257 (S (max ?u ?u)) =
+lift13 4401113541257 (S (max ?u ?u))
+lower 4401113541257 (S (max ?u ?u)) = true true
+lower10 4401113541257 (S (max ?u ?u))
+loose [false, false]
+eqv false false true true
+replace 4401113541257 (S (max ?u ?u)) =
+find none none
+findExt none
+lt true false true false false false
+mvars 1772266319 (S (+ (+ 0))) ~
+case 312
+data 4402209344187 (S (max ?w (+ 0)))
+body 0 4402209344187 (S (max ?w (+ 0))) range 0
+inst 4402209344187 (S (max ?w (+ 0))) =
+inst1 4402209344187 (S (max ?w (+ 0)))
+instRev 4402209344187 (S (max ?w (+ 0)))
+instRange 4402209344187 (S (max ?w (+ 0)))
+instRevRange 4402209344187 (S (max ?w (+ 0)))
+abs 4402209344187 (S (max ?w (+ 0))) true
+absRange 4402209344187 (S (max ?w (+ 0)))
+lift 4402209344187 (S (max ?w (+ 0))) =
+lift13 4402209344187 (S (max ?w (+ 0)))
+lower 4402209344187 (S (max ?w (+ 0))) = true true
+lower10 4402209344187 (S (max ?w (+ 0)))
+loose [false, false]
+eqv false false true true
+replace 4402209344187 (S (max ?w (+ 0))) =
+find none none
+findExt none
+lt false true false true false false
+mvars 3931117990 (S (+ 0)) ~
+case 313
+data 4398708428155 (S (imax ?w ?v))
+body 0 4398708428155 (S (imax ?w ?v)) range 0
+inst 4398708428155 (S (imax ?w ?v)) =
+inst1 4398708428155 (S (imax ?w ?v))
+instRev 4398708428155 (S (imax ?w ?v))
+instRange 4398708428155 (S (imax ?w ?v))
+instRevRange 4398708428155 (S (imax ?w ?v))
+abs 4398708428155 (S (imax ?w ?v)) true
+absRange 4398708428155 (S (imax ?w ?v))
+lift 4398708428155 (S (imax ?w ?v)) =
+lift13 4398708428155 (S (imax ?w ?v))
+lower 4398708428155 (S (imax ?w ?v)) = true true
+lower10 4398708428155 (S (imax ?w ?v))
+loose [false, false]
+eqv false false true true
+replace 4398708428155 (S (imax ?w ?v)) =
+find none none
+findExt none
+lt true false false true false false
+mvars 3931117990 (S (+ 0)) ~
+case 314
+data 4398691880506 (S (imax ?v (+ ?m)))
+body 0 4398691880506 (S (imax ?v (+ ?m))) range 0
+inst 4398691880506 (S (imax ?v (+ ?m))) =
+inst1 4398691880506 (S (imax ?v (+ ?m)))
+instRev 4398691880506 (S (imax ?v (+ ?m)))
+instRange 4398691880506 (S (imax ?v (+ ?m)))
+instRevRange 4398691880506 (S (imax ?v (+ ?m)))
+abs 4398691880506 (S (imax ?v (+ ?m))) true
+absRange 4398691880506 (S (imax ?v (+ ?m)))
+lift 4398691880506 (S (imax ?v (+ ?m))) =
+lift13 4398691880506 (S (imax ?v (+ ?m)))
+lower 4398691880506 (S (imax ?v (+ ?m))) = true true
+lower10 4398691880506 (S (imax ?v (+ ?m)))
+loose [false, false]
+eqv false false true true
+replace 4398691880506 (S (imax ?v (+ ?m))) =
+find none none
+findExt none
+lt false true true false false false
+mvars 3887624776 (S (+ (+ (+ 0)))) ~
+case 315
+data 13194896319188 (S (max p ?v))
+body 0 13194896319188 (S (max p ?v)) range 0
+inst 13194896319188 (S (max p ?v)) =
+inst1 13194896319188 (S (max p ?v))
+instRev 13194896319188 (S (max p ?v))
+instRange 13194896319188 (S (max p ?v))
+instRevRange 13194896319188 (S (max p ?v))
+abs 13194896319188 (S (max p ?v)) true
+absRange 13194896319188 (S (max p ?v))
+lift 13194896319188 (S (max p ?v)) =
+lift13 13194896319188 (S (max p ?v))
+lower 13194896319188 (S (max p ?v)) = true true
+lower10 13194896319188 (S (max p ?v))
+loose [false, false]
+eqv false false true true
+replace 13194896319188 (S (max p ?v)) =
+find none none
+findExt none
+lt true false true false false false
+mvars 8800319958716 (S (max p (+ 0))) ~
+case 316
+data 4402007930956 (S (max (+ ?w) ?w))
+body 0 4402007930956 (S (max (+ ?w) ?w)) range 0
+inst 4402007930956 (S (max (+ ?w) ?w)) =
+inst1 4402007930956 (S (max (+ ?w) ?w))
+instRev 4402007930956 (S (max (+ ?w) ?w))
+instRange 4402007930956 (S (max (+ ?w) ?w))
+instRevRange 4402007930956 (S (max (+ ?w) ?w))
+abs 4402007930956 (S (max (+ ?w) ?w)) true
+absRange 4402007930956 (S (max (+ ?w) ?w))
+lift 4402007930956 (S (max (+ ?w) ?w)) =
+lift13 4402007930956 (S (max (+ ?w) ?w))
+lower 4402007930956 (S (max (+ ?w) ?w)) = true true
+lower10 4402007930956 (S (max (+ ?w) ?w))
+loose [false, false]
+eqv false false true true
+replace 4402007930956 (S (max (+ ?w) ?w)) =
+find none none
+findExt none
+lt true false false true false false
+mvars 3931117990 (S (+ 0)) ~
+case 317
+data 4401352998239 (S (imax (+ 0) ?u))
+body 0 4401352998239 (S (imax (+ 0) ?u)) range 0
+inst 4401352998239 (S (imax (+ 0) ?u)) =
+inst1 4401352998239 (S (imax (+ 0) ?u))
+instRev 4401352998239 (S (imax (+ 0) ?u))
+instRange 4401352998239 (S (imax (+ 0) ?u))
+instRevRange 4401352998239 (S (imax (+ 0) ?u))
+abs 4401352998239 (S (imax (+ 0) ?u)) true
+absRange 4401352998239 (S (imax (+ 0) ?u))
+lift 4401352998239 (S (imax (+ 0) ?u)) =
+lift13 4401352998239 (S (imax (+ 0) ?u))
+lower 4401352998239 (S (imax (+ 0) ?u)) = true true
+lower10 4401352998239 (S (imax (+ 0) ?u))
+loose [false, false]
+eqv false false true true
+replace 4401352998239 (S (imax (+ 0) ?u)) =
+find none none
+findExt none
+lt false true true false false false
+mvars 1772266319 (S (+ (+ 0))) ~
+case 318
+data 13197752282517 (S (max ?v (max ?v p)))
+body 0 13197752282517 (S (max ?v (max ?v p))) range 0
+inst 13197752282517 (S (max ?v (max ?v p))) =
+inst1 13197752282517 (S (max ?v (max ?v p)))
+instRev 13197752282517 (S (max ?v (max ?v p)))
+instRange 13197752282517 (S (max ?v (max ?v p)))
+instRevRange 13197752282517 (S (max ?v (max ?v p)))
+abs 13197752282517 (S (max ?v (max ?v p))) true
+absRange 13197752282517 (S (max ?v (max ?v p)))
+lift 13197752282517 (S (max ?v (max ?v p))) =
+lift13 13197752282517 (S (max ?v (max ?v p)))
+lower 13197752282517 (S (max ?v (max ?v p))) = true true
+lower10 13197752282517 (S (max ?v (max ?v p)))
+loose [false, false]
+eqv false false true true
+replace 13197752282517 (S (max ?v (max ?v p))) =
+find none none
+findExt none
+lt true false false true false false
+mvars 8800218044130 (S (max (+ 0) p)) ~
+case 319
+data 13195834067557 (S (max (max ?w p) ?w))
+body 0 13195834067557 (S (max (max ?w p) ?w)) range 0
+inst 13195834067557 (S (max (max ?w p) ?w)) =
+inst1 13195834067557 (S (max (max ?w p) ?w))
+instRev 13195834067557 (S (max (max ?w p) ?w))
+instRange 13195834067557 (S (max (max ?w p) ?w))
+instRevRange 13195834067557 (S (max (max ?w p) ?w))
+abs 13195834067557 (S (max (max ?w p) ?w)) true
+absRange 13195834067557 (S (max (max ?w p) ?w))
+lift 13195834067557 (S (max (max ?w p) ?w)) =
+lift13 13195834067557 (S (max (max ?w p) ?w))
+lower 13195834067557 (S (max (max ?w p) ?w)) = true true
+lower10 13195834067557 (S (max (max ?w p) ?w))
+loose [false, false]
+eqv false false true true
+replace 13195834067557 (S (max (max ?w p) ?w)) =
+find none none
+findExt none
+lt false true true false false false
+mvars 8796849205196 (S p) ~
+case 320
+data 4401082526025 (S (+ (+ ?w)))
+body 0 4401082526025 (S (+ (+ ?w))) range 0
+inst 4401082526025 (S (+ (+ ?w))) =
+inst1 4401082526025 (S (+ (+ ?w)))
+instRev 4401082526025 (S (+ (+ ?w)))
+instRange 4401082526025 (S (+ (+ ?w)))
+instRevRange 4401082526025 (S (+ (+ ?w)))
+abs 4401082526025 (S (+ (+ ?w))) true
+absRange 4401082526025 (S (+ (+ ?w)))
+lift 4401082526025 (S (+ (+ ?w))) =
+lift13 4401082526025 (S (+ (+ ?w)))
+lower 4401082526025 (S (+ (+ ?w))) = true true
+lower10 4401082526025 (S (+ (+ ?w)))
+loose [false, false]
+eqv false false true true
+replace 4401082526025 (S (+ (+ ?w))) =
+find none none
+findExt none
+lt true false false true false false
+mvars 1772266319 (S (+ (+ 0))) ~
+case 321
+data 4400584399527 (S (max (+ (+ ?w)) ?w))
+body 0 4400584399527 (S (max (+ (+ ?w)) ?w)) range 0
+inst 4400584399527 (S (max (+ (+ ?w)) ?w)) =
+inst1 4400584399527 (S (max (+ (+ ?w)) ?w))
+instRev 4400584399527 (S (max (+ (+ ?w)) ?w))
+instRange 4400584399527 (S (max (+ (+ ?w)) ?w))
+instRevRange 4400584399527 (S (max (+ (+ ?w)) ?w))
+abs 4400584399527 (S (max (+ (+ ?w)) ?w)) true
+absRange 4400584399527 (S (max (+ (+ ?w)) ?w))
+lift 4400584399527 (S (max (+ (+ ?w)) ?w)) =
+lift13 4400584399527 (S (max (+ (+ ?w)) ?w))
+lower 4400584399527 (S (max (+ (+ ?w)) ?w)) = true true
+lower10 4400584399527 (S (max (+ (+ ?w)) ?w))
+loose [false, false]
+eqv false false true true
+replace 4400584399527 (S (max (+ (+ ?w)) ?w)) =
+find none none
+findExt none
+lt false true true false false false
+mvars 1772266319 (S (+ (+ 0))) ~
+case 322
+data 13197082361093 (S (imax p ?w))
+body 0 13197082361093 (S (imax p ?w)) range 0
+inst 13197082361093 (S (imax p ?w)) =
+inst1 13197082361093 (S (imax p ?w))
+instRev 13197082361093 (S (imax p ?w))
+instRange 13197082361093 (S (imax p ?w))
+instRevRange 13197082361093 (S (imax p ?w))
+abs 13197082361093 (S (imax p ?w)) true
+absRange 13197082361093 (S (imax p ?w))
+lift 13197082361093 (S (imax p ?w)) =
+lift13 13197082361093 (S (imax p ?w))
+lower 13197082361093 (S (imax p ?w)) = true true
+lower10 13197082361093 (S (imax p ?w))
+loose [false, false]
+eqv false false true true
+replace 13197082361093 (S (imax p ?w)) =
+find none none
+findExt none
+lt true false true false false false
+mvars 3944470172 (S 0) ~
+case 323
+data 13196996237946 C.{u,?w,(max 0 ?v)}
+body 0 13196996237946 C.{u,?w,(max 0 ?v)} range 0
+inst 13196996237946 C.{u,?w,(max 0 ?v)} =
+inst1 13196996237946 C.{u,?w,(max 0 ?v)}
+instRev 13196996237946 C.{u,?w,(max 0 ?v)}
+instRange 13196996237946 C.{u,?w,(max 0 ?v)}
+instRevRange 13196996237946 C.{u,?w,(max 0 ?v)}
+abs 13196996237946 C.{u,?w,(max 0 ?v)} true
+absRange 13196996237946 C.{u,?w,(max 0 ?v)}
+lift 13196996237946 C.{u,?w,(max 0 ?v)} =
+lift13 13196996237946 C.{u,?w,(max 0 ?v)}
+lower 13196996237946 C.{u,?w,(max 0 ?v)} = true true
+lower10 13196996237946 C.{u,?w,(max 0 ?v)}
+loose [false, false]
+eqv false false true true
+replace 13196996237946 C.{u,?w,(max 0 ?v)} =
+find none none
+findExt 13196996237946 C.{u,?w,(max 0 ?v)}
+lt true false false true false false
+mvars 8797209736154 C.{u,0,(+ 0)} ~
+case 324
+data 4399309155311 C.{?u,0,0}
+body 0 4399309155311 C.{?u,0,0} range 0
+inst 4399309155311 C.{?u,0,0} =
+inst1 4399309155311 C.{?u,0,0}
+instRev 4399309155311 C.{?u,0,0}
+instRange 4399309155311 C.{?u,0,0}
+instRevRange 4399309155311 C.{?u,0,0}
+abs 4399309155311 C.{?u,0,0} true
+absRange 4399309155311 C.{?u,0,0}
+lift 4399309155311 C.{?u,0,0} =
+lift13 4399309155311 C.{?u,0,0}
+lower 4399309155311 C.{?u,0,0} = true true
+lower10 4399309155311 C.{?u,0,0}
+loose [false, false]
+eqv false false true true
+replace 4399309155311 C.{?u,0,0} =
+find none none
+findExt 4399309155311 C.{?u,0,0}
+lt false true false true false false
+mvars 2903239479 C.{(+ (+ 0)),0,0} ~
+case 325
+data 4398320311755 C.{0,0,?u}
+body 0 4398320311755 C.{0,0,?u} range 0
+inst 4398320311755 C.{0,0,?u} =
+inst1 4398320311755 C.{0,0,?u}
+instRev 4398320311755 C.{0,0,?u}
+instRange 4398320311755 C.{0,0,?u}
+instRevRange 4398320311755 C.{0,0,?u}
+abs 4398320311755 C.{0,0,?u} true
+absRange 4398320311755 C.{0,0,?u}
+lift 4398320311755 C.{0,0,?u} =
+lift13 4398320311755 C.{0,0,?u}
+lower 4398320311755 C.{0,0,?u} = true true
+lower10 4398320311755 C.{0,0,?u}
+loose [false, false]
+eqv false false true true
+replace 4398320311755 C.{0,0,?u} =
+find none none
+findExt 4398320311755 C.{0,0,?u}
+lt false true true false false false
+mvars 2308847597 C.{0,0,(+ (+ 0))} ~
+case 326
+data 2831545323 C.{}
+body 0 2831545323 C.{} range 0
+inst 2831545323 C.{} =
+inst1 2831545323 C.{}
+instRev 2831545323 C.{}
+instRange 2831545323 C.{}
+instRevRange 2831545323 C.{}
+abs 2831545323 C.{} true
+absRange 2831545323 C.{}
+lift 2831545323 C.{} =
+lift13 2831545323 C.{}
+lower 2831545323 C.{} = true true
+lower10 2831545323 C.{}
+loose [false, false]
+eqv false false true true
+replace 2831545323 C.{} =
+find none none
+findExt 2831545323 C.{}
+lt true false false true false false
+mvars 2831545323 C.{} =
+case 327
+data 1782701506 Nat.1.{}
+body 0 1782701506 Nat.1.{} range 0
+inst 1782701506 Nat.1.{} =
+inst1 1782701506 Nat.1.{}
+instRev 1782701506 Nat.1.{}
+instRange 1782701506 Nat.1.{}
+instRevRange 1782701506 Nat.1.{}
+abs 1782701506 Nat.1.{} true
+absRange 1782701506 Nat.1.{}
+lift 1782701506 Nat.1.{} =
+lift13 1782701506 Nat.1.{}
+lower 1782701506 Nat.1.{} = true true
+lower10 1782701506 Nat.1.{}
+loose [false, false]
+eqv false false true true
+replace 1782701506 Nat.1.{} =
+find none none
+findExt 1782701506 Nat.1.{}
+lt true false false true false false
+mvars 1782701506 Nat.1.{} =
+case 328
+data 468369887 Nat.add.{}
+body 0 468369887 Nat.add.{} range 0
+inst 468369887 Nat.add.{} =
+inst1 468369887 Nat.add.{}
+instRev 468369887 Nat.add.{}
+instRange 468369887 Nat.add.{}
+instRevRange 468369887 Nat.add.{}
+abs 468369887 Nat.add.{} true
+absRange 468369887 Nat.add.{}
+lift 468369887 Nat.add.{} =
+lift13 468369887 Nat.add.{}
+lower 468369887 Nat.add.{} = true true
+lower10 468369887 Nat.add.{}
+loose [false, false]
+eqv false false true true
+replace 468369887 Nat.add.{} =
+find none none
+findExt 468369887 Nat.add.{}
+lt false true false true false false
+mvars 468369887 Nat.add.{} =
+case 329
+data 421340980 Nat.{}
+body 0 421340980 Nat.{} range 0
+inst 421340980 Nat.{} =
+inst1 421340980 Nat.{}
+instRev 421340980 Nat.{}
+instRange 421340980 Nat.{}
+instRevRange 421340980 Nat.{}
+abs 421340980 Nat.{} true
+absRange 421340980 Nat.{}
+lift 421340980 Nat.{} =
+lift13 421340980 Nat.{}
+lower 421340980 Nat.{} = true true
+lower10 421340980 Nat.{}
+loose [false, false]
+eqv false false true true
+replace 630578061 Int.{} ~
+find none none
+findExt 421340980 Nat.{}
+lt true false true false false false
+mvars 421340980 Nat.{} =
+case 330
+data 3314011158 Nat.add.0.{}
+body 0 3314011158 Nat.add.0.{} range 0
+inst 3314011158 Nat.add.0.{} =
+inst1 3314011158 Nat.add.0.{}
+instRev 3314011158 Nat.add.0.{}
+instRange 3314011158 Nat.add.0.{}
+instRevRange 3314011158 Nat.add.0.{}
+abs 3314011158 Nat.add.0.{} true
+absRange 3314011158 Nat.add.0.{}
+lift 3314011158 Nat.add.0.{} =
+lift13 3314011158 Nat.add.0.{}
+lower 3314011158 Nat.add.0.{} = true true
+lower10 3314011158 Nat.add.0.{}
+loose [false, false]
+eqv false false true true
+replace 3314011158 Nat.add.0.{} =
+find none none
+findExt 3314011158 Nat.add.0.{}
+lt false true true false false false
+mvars 3314011158 Nat.add.0.{} =
+case 331
+data 4050217578 3.x.{}
+body 0 4050217578 3.x.{} range 0
+inst 4050217578 3.x.{} =
+inst1 4050217578 3.x.{}
+instRev 4050217578 3.x.{}
+instRange 4050217578 3.x.{}
+instRevRange 4050217578 3.x.{}
+abs 4050217578 3.x.{} true
+absRange 4050217578 3.x.{}
+lift 4050217578 3.x.{} =
+lift13 4050217578 3.x.{}
+lower 4050217578 3.x.{} = true true
+lower10 4050217578 3.x.{}
+loose [false, false]
+eqv false false true true
+replace 4050217578 3.x.{} =
+find none none
+findExt 4050217578 3.x.{}
+lt false true false true false false
+mvars 4050217578 3.x.{} =
+case 332
+data 1885019917 3.4.{}
+body 0 1885019917 3.4.{} range 0
+inst 1885019917 3.4.{} =
+inst1 1885019917 3.4.{}
+instRev 1885019917 3.4.{}
+instRange 1885019917 3.4.{}
+instRevRange 1885019917 3.4.{}
+abs 1885019917 3.4.{} true
+absRange 1885019917 3.4.{}
+lift 1885019917 3.4.{} =
+lift13 1885019917 3.4.{}
+lower 1885019917 3.4.{} = true true
+lower10 1885019917 3.4.{}
+loose [false, false]
+eqv false false true true
+replace 1885019917 3.4.{} =
+find none none
+findExt 1885019917 3.4.{}
+lt false true true false false false
+mvars 1885019917 3.4.{} =
+case 333
+data 3420602252 [anonymous].{}
+body 0 3420602252 [anonymous].{} range 0
+inst 3420602252 [anonymous].{} =
+inst1 3420602252 [anonymous].{}
+instRev 3420602252 [anonymous].{}
+instRange 3420602252 [anonymous].{}
+instRevRange 3420602252 [anonymous].{}
+abs 3420602252 [anonymous].{} true
+absRange 3420602252 [anonymous].{}
+lift 3420602252 [anonymous].{} =
+lift13 3420602252 [anonymous].{}
+lower 3420602252 [anonymous].{} = true true
+lower10 3420602252 [anonymous].{}
+loose [false, false]
+eqv false false true true
+replace 3420602252 [anonymous].{} =
+find none none
+findExt 3420602252 [anonymous].{}
+lt true false false true false false
+mvars 3420602252 [anonymous].{} =
+case 334
+data 468369887 Nat.add.{}
+body 0 468369887 Nat.add.{} range 0
+inst 468369887 Nat.add.{} =
+inst1 468369887 Nat.add.{}
+instRev 468369887 Nat.add.{}
+instRange 468369887 Nat.add.{}
+instRevRange 468369887 Nat.add.{}
+abs 468369887 Nat.add.{} true
+absRange 468369887 Nat.add.{}
+lift 468369887 Nat.add.{} =
+lift13 468369887 Nat.add.{}
+lower 468369887 Nat.add.{} = true true
+lower10 468369887 Nat.add.{}
+loose [false, false]
+eqv false false true true
+replace 468369887 Nat.add.{} =
+find none none
+findExt 468369887 Nat.add.{}
+lt false true false true false false
+mvars 468369887 Nat.add.{} =
+case 335
+data 1103000958812 !x.1
+body 0 1103000958812 !x.1 range 0
+inst 1103000958812 !x.1 =
+inst1 1103000958812 !x.1
+instRev 1103000958812 !x.1
+instRange 1103000958812 !x.1
+instRevRange 1103000958812 !x.1
+abs 1103000958812 !x.1 true
+absRange 1103000958812 !x.1
+lift 1103000958812 !x.1 =
+lift13 1103000958812 !x.1
+lower 1103000958812 !x.1 = true true
+lower10 1103000958812 !x.1
+loose [false, false]
+eqv false false true true
+replace 1103000958812 !x.1 =
+find none none
+findExt none
+lt true false true false false false
+mvars 1103000958812 !x.1 =
+case 336
+data 2200084585904 ?x.1
+body 0 2200084585904 ?x.1 range 0
+inst 2200084585904 ?x.1 =
+inst1 2200084585904 ?x.1
+instRev 2200084585904 ?x.1
+instRange 2200084585904 ?x.1
+instRevRange 2200084585904 ?x.1
+abs 2200084585904 ?x.1 true
+absRange 2200084585904 ?x.1
+lift 2200084585904 ?x.1 =
+lift13 2200084585904 ?x.1
+lower 2200084585904 ?x.1 = true true
+lower10 2200084585904 ?x.1
+loose [false, false]
+eqv false false true true
+replace 2200084585904 ?x.1 =
+find none 2200084585904 ?x.1
+findExt none
+lt false true false true false false
+mvars 2200084585904 ?x.1 =
+case 337
+data 1100627993719 !x.2
+body 0 1100627993719 !x.2 range 0
+inst 1100627993719 !x.2 =
+inst1 1100627993719 !x.2
+instRev 1100627993719 !x.2
+instRange 1100627993719 !x.2
+instRevRange 1100627993719 !x.2
+abs 1100627993719 !x.2 true
+absRange 1100627993719 !x.2
+lift 1100627993719 !x.2 =
+lift13 1100627993719 !x.2
+lower 1100627993719 !x.2 = true true
+lower10 1100627993719 !x.2
+loose [false, false]
+eqv false false true true
+replace 1100627993719 !x.2 =
+find none none
+findExt none
+lt true false true false false false
+mvars 1100627993719 !x.2 =
+case 338
+data 2199394723027 ?x.2
+body 0 2199394723027 ?x.2 range 0
+inst 2199394723027 ?x.2 =
+inst1 2199394723027 ?x.2
+instRev 2199394723027 ?x.2
+instRange 2199394723027 ?x.2
+instRevRange 2199394723027 ?x.2
+abs 2199394723027 ?x.2 true
+absRange 2199394723027 ?x.2
+lift 2199394723027 ?x.2 =
+lift13 2199394723027 ?x.2
+lower 2199394723027 ?x.2 = true true
+lower10 2199394723027 ?x.2
+loose [false, false]
+eqv false false true true
+replace 2199394723027 ?x.2 =
+find none 2199394723027 ?x.2
+findExt none
+lt false true false true false false
+mvars 2199394723027 ?x.2 =
+case 339
+data 1101888168254 !x
+body 0 1101888168254 !x range 0
+inst 1101888168254 !x =
+inst1 1101888168254 !x
+instRev 1101888168254 !x
+instRange 1101888168254 !x
+instRevRange 1101888168254 !x
+abs 1101888168254 !x true
+absRange 1101888168254 !x
+lift 1101888168254 !x =
+lift13 1101888168254 !x
+lower 1101888168254 !x = true true
+lower10 1101888168254 !x
+loose [false, false]
+eqv false false true true
+replace 1101888168254 !x =
+find none none
+findExt none
+lt true false true false false false
+mvars 1101888168254 !x =
+case 340
+data 2202144694498 ?x
+body 0 2202144694498 ?x range 0
+inst 2202144694498 ?x =
+inst1 2202144694498 ?x
+instRev 2202144694498 ?x
+instRange 2202144694498 ?x
+instRevRange 2202144694498 ?x
+abs 2202144694498 ?x true
+absRange 2202144694498 ?x
+lift 2202144694498 ?x =
+lift13 2202144694498 ?x
+lower 2202144694498 ?x = true true
+lower10 2202144694498 ?x
+loose [false, false]
+eqv false false true true
+replace 2202144694498 ?x =
+find none 2202144694498 ?x
+findExt none
+lt false true false true false false
+mvars 2202144694498 ?x =
+case 341
+data 1101251097903 !x.a
+body 0 1101251097903 !x.a range 0
+inst 1101251097903 !x.a =
+inst1 1101251097903 !x.a
+instRev 1101251097903 !x.a
+instRange 1101251097903 !x.a
+instRevRange 1101251097903 !x.a
+abs 1101251097903 !x.a true
+absRange 1101251097903 !x.a
+lift 1101251097903 !x.a =
+lift13 1101251097903 !x.a
+lower 1101251097903 !x.a = true true
+lower10 1101251097903 !x.a
+loose [false, false]
+eqv false false true true
+replace 1101251097903 !x.a =
+find none none
+findExt none
+lt true false true false false false
+mvars 1101251097903 !x.a =
+case 342
+data 2203190726363 ?x.a
+body 0 2203190726363 ?x.a range 0
+inst 2203190726363 ?x.a =
+inst1 2203190726363 ?x.a
+instRev 2203190726363 ?x.a
+instRange 2203190726363 ?x.a
+instRevRange 2203190726363 ?x.a
+abs 2203190726363 ?x.a true
+absRange 2203190726363 ?x.a
+lift 2203190726363 ?x.a =
+lift13 2203190726363 ?x.a
+lower 2203190726363 ?x.a = true true
+lower10 2203190726363 ?x.a
+loose [false, false]
+eqv false false true true
+replace 2203190726363 ?x.a =
+find none 2203190726363 ?x.a
+findExt none
+lt true false true false false false
+mvars 2203190726363 ?x.a =
+case 343
+data 2216103147306 (fun z:Lean.BinderInfo.default T.{} ((?d1 #0) #0))
+body 1 19800768708981 ((?d1 #0) #0) range 1
+inst 3310635631185 ((?d1 !x.0) !x.0) ~
+inst1 3309256631533 ((?d1 !z) !z)
+instRev 3310635631185 ((?d1 !x.0) !x.0)
+instRange 19800768708981 ((?d1 #0) #0)
+instRevRange 3310635631185 ((?d1 !x.0) !x.0)
+abs 19800768708981 ((?d1 #0) #0) true
+absRange 3310635631185 ((?d1 !x.0) !x.0)
+lift 54986410723033 ((?d1 #2) #2) ~
+lift13 19800768708981 ((?d1 #0) #0)
+lower 19800768708981 ((?d1 #0) #0) ~ true true
+lower10 19800768708981 ((?d1 #0) #0)
+loose [true, false, false]
+eqv false false true true
+replace 3314476919805 (fun z:Lean.BinderInfo.default T.{} ((?d1 !y) !y)) ~
+find none 2203155157281 ?d1
+findExt none
+lt false true false true false true
+mvars 27111189663 (fun z:Lean.BinderInfo.default T.{} ((((P.{} (S.{} #0)) #0) (S.{} #0)) (g.{} c0.{}))) ~
+case 344
+data 54989837041357 (((?d6 #0) #1) #2)
+body 0 54989837041357 (((?d6 #0) #1) #2) range 3
+inst 54989837041357 (((?d6 #0) #1) #2) =
+inst1 38499497585326 (((?d6 !z) #0) #1)
+instRev 54989837041357 (((?d6 #0) #1) #2)
+instRange 54989837041357 (((?d6 #0) #1) #2)
+instRevRange 54989837041357 (((?d6 #0) #1) #2)
+abs 54989837041357 (((?d6 #0) #1) #2) true
+absRange 54989837041357 (((?d6 #0) #1) #2)
+lift 90176984063745 (((?d6 #2) #3) #4) ~
+lift13 107766040566730 (((?d6 #0) #4) #5)
+lower 54989837041357 (((?d6 #0) #1) #2) ~ true true
+lower10 54989837041357 (((?d6 #0) #1) #2)
+loose [true, true]
+eqv false false true true
+replace 56092066782090 (((?d6 !y) #1) #2) ~
+find none 2203122334725 ?d6
+findExt none
+lt true false true false false false
+mvars 52786325471295 ((#1 #0) #2) ~
+case 345
+data 2215150492886 (fun z:Lean.BinderInfo.default T.{} (?d2 (S.{} #0)))
+body 1 19802132199418 (?d2 (S.{} #0)) range 1
+inst 3308883978925 (?d2 (S.{} !x.0)) ~
+inst1 3308128821092 (?d2 (S.{} !z))
+instRev 3308883978925 (?d2 (S.{} !x.0))
+instRange 19802132199418 (?d2 (S.{} #0))
+instRevRange 3308883978925 (?d2 (S.{} !x.0))
+abs 19802132199418 (?d2 (S.{} #0)) true
+absRange 3308883978925 (?d2 (S.{} !x.0))
+lift 54984987696023 (?d2 (S.{} #2)) ~
+lift13 19802132199418 (?d2 (S.{} #0))
+lower 19802132199418 (?d2 (S.{} #0)) ~ true true
+lower10 19802132199418 (?d2 (S.{} #0))
+loose [true, false, false]
+eqv false false true true
+replace 3313583026023 (fun z:Lean.BinderInfo.default T.{} (?d2 (S.{} !y))) ~
+find 17598580752287 (S.{} #0) 2200238989503 ?d2
+findExt none
+lt false true false true false true
+mvars 21200155520 (fun z:Lean.BinderInfo.default T.{} (fun w:Lean.BinderInfo.default T.{} ((S.{} #1) #0))) ~
+case 346
+data 19797957870993 (?k #0)
+body 0 19797957870993 (?k #0) range 1
+inst 19797957870993 (?k #0) =
+inst1 3306221590599 (?k !z)
+instRev 19797957870993 (?k #0)
+instRange 19797957870993 (?k #0)
+instRevRange 19797957870993 (?k #0)
+abs 19797957870993 (?k #0) true
+absRange 19797957870993 (?k #0)
+lift 54980095312140 (?k #2) ~
+lift13 19797957870993 (?k #0)
+lower 19797957870993 (?k #0) ~ true true
+lower10 19797957870993 (?k #0)
+loose [true, false]
+eqv false false true true
+replace 3304013114942 (?k !y) ~
+find none 2201649634396 ?k
+findExt none
+lt true false false true false false
+mvars 17604719497437 (let y false T.{} #0 (#0 #1)) ~
+case 347
+data 37392856836401 ((?f #0) #1)
+body 0 37392856836401 ((?f #0) #1) range 2
+inst 37392856836401 ((?f #0) #1) =
+inst1 20901728109087 ((?f !z) #0)
+instRev 37392856836401 ((?f #0) #1)
+instRange 37392856836401 ((?f #0) #1)
+instRevRange 37392856836401 ((?f #0) #1)
+abs 37392856836401 ((?f #0) #1) true
+absRange 37392856836401 ((?f #0) #1)
+lift 72578561419039 ((?f #2) #3) ~
+lift13 90170126762174 ((?f #0) #4)
+lower 37392856836401 ((?f #0) #1) ~ true true
+lower10 37392856836401 ((?f #0) #1)
+loose [true, true]
+eqv false false true true
+replace 38493725583658 ((?f !y) #1) ~
+find none 2202222345309 ?f
+findExt none
+lt true false false true false false
+mvars 17614225137079 (fun c:Lean.BinderInfo.default T.{} ((#1 #0) ((f.{} (g.{} c0.{})) (g.{} c0.{})))) ~
+case 348
+data 54988480189445 (((?f #0) #1) #2)
+body 0 54988480189445 (((?f #0) #1) #2) range 3
+inst 54988480189445 (((?f #0) #1) #2) =
+inst1 38496119168230 (((?f !z) #0) #1)
+instRev 54988480189445 (((?f #0) #1) #2)
+instRange 54988480189445 (((?f #0) #1) #2)
+instRevRange 54988480189445 (((?f #0) #1) #2)
+abs 54988480189445 (((?f #0) #1) #2) true
+absRange 54988480189445 (((?f #0) #1) #2)
+lift 90172879883017 (((?f #2) #3) #4) ~
+lift13 107769056241778 (((?f #0) #4) #5)
+lower 54988480189445 (((?f #0) #1) #2) ~ true true
+lower10 54988480189445 (((?f #0) #1) #2)
+loose [true, true]
+eqv false false true true
+replace 56092161913074 (((?f !y) #1) #2) ~
+find none 2202222345309 ?f
+findExt none
+lt false true true false false false
+mvars 52795795007874 ((#0 #2) ((f.{} (g.{} c0.{})) (g.{} c0.{}))) ~
+case 349
+data 72575113412259 (?md #3)
+body 0 72575113412259 (?md #3) range 4
+inst 72575113412259 (?md #3) =
+inst1 54981039608249 (?md #2)
+instRev 72575113412259 (?md #3)
+instRange 72575113412259 (?md #3)
+instRevRange 72575113412259 (?md #3)
+abs 72575113412259 (?md #3) true
+absRange 72575113412259 (?md #3)
+lift 107757422415125 (?md #5) ~
+lift13 125349174122975 (?md #6)
+lower 72575113412259 (?md #3) ~ true true
+lower10 72575113412259 (?md #3)
+loose [false, false]
+eqv false false true true
+replace 72575113412259 (?md #3) =
+find none 2202523749141 ?md
+findExt none
+lt false true false true false false
+mvars 70373390218036 (m.{} #3) ~
+case 350
+data 4402188350696 (S ?m)
+body 0 4402188350696 (S ?m) range 0
+inst 4402188350696 (S ?m) =
+inst1 4402188350696 (S ?m)
+instRev 4402188350696 (S ?m)
+instRange 4402188350696 (S ?m)
+instRevRange 4402188350696 (S ?m)
+abs 4402188350696 (S ?m) true
+absRange 4402188350696 (S ?m)
+lift 4402188350696 (S ?m) =
+lift13 4402188350696 (S ?m)
+lower 4402188350696 (S ?m) = true true
+lower10 4402188350696 (S ?m)
+loose [false, false]
+eqv false false true true
+replace 4402188350696 (S ?m) =
+find none none
+findExt none
+lt true false true false false false
+mvars 1772266319 (S (+ (+ 0))) ~
+case 351
+data 19797227526863 (?s #0)
+body 0 19797227526863 (?s #0) range 1
+inst 19797227526863 (?s #0) =
+inst1 3304546251097 (?s !z)
+instRev 19797227526863 (?s #0)
+instRange 19797227526863 (?s #0)
+instRevRange 19797227526863 (?s #0)
+abs 19797227526863 (?s #0) true
+absRange 19797227526863 (?s #0)
+lift 54984034806826 (?s #2) ~
+lift13 19797227526863 (?s #0)
+lower 19797227526863 (?s #0) ~ true true
+lower10 19797227526863 (?s #0)
+loose [true, false]
+eqv false false true true
+replace 3303057932024 (?s !y) ~
+find none 2203215779970 ?s
+findExt none
+lt true false true false false false
+mvars 17597124026742 ((S (+ (+ 0))) #0) ~
+case 352
+data 2208022977250 (pi a:Lean.BinderInfo.implicit ?s (?d2 #0))
+body 1 19798533854598 (?d2 #0) range 1
+inst 3305810562681 (?d2 !x.0) ~
+inst1 3305543567912 (?d2 !z)
+instRev 3305810562681 (?d2 !x.0)
+instRange 19798533854598 (?d2 #0)
+instRevRange 3305810562681 (?d2 !x.0)
+abs 19798533854598 (?d2 #0) true
+absRange 3305810562681 (?d2 !x.0)
+lift 54983203949739 (?d2 #2) ~
+lift13 19798533854598 (?d2 #0)
+lower 19798533854598 (?d2 #0) ~ true true
+lower10 19798533854598 (?d2 #0)
+loose [true, false, false]
+eqv false false true true
+replace 3309897103833 (pi a:Lean.BinderInfo.implicit ?s (?d2 !y)) ~
+find none 2203215779970 ?s
+findExt none
+lt false true false true false true
+mvars 15555226817 (pi a:Lean.BinderInfo.implicit (S (+ (+ 0))) (fun w:Lean.BinderInfo.default T.{} (#1 #0))) ~
+case 353
+data 2205405640586 (?d8 ?a)
+body 0 2205405640586 (?d8 ?a) range 0
+inst 2205405640586 (?d8 ?a) =
+inst1 2205405640586 (?d8 ?a)
+instRev 2205405640586 (?d8 ?a)
+instRange 2205405640586 (?d8 ?a)
+instRevRange 2205405640586 (?d8 ?a)
+abs 2205405640586 (?d8 ?a) true
+absRange 2205405640586 (?d8 ?a)
+lift 2205405640586 (?d8 ?a) =
+lift13 2205405640586 (?d8 ?a)
+lower 2205405640586 (?d8 ?a) = true true
+lower10 2205405640586 (?d8 ?a)
+loose [false, false]
+eqv false false true true
+replace 2205405640586 (?d8 ?a) =
+find none 2202546795488 ?d8
+findExt none
+lt false true false true false false
+mvars 13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) ~
+case 354
+data 3304212532267 (?d7 !x)
+body 0 3304212532267 (?d7 !x) range 0
+inst 3304212532267 (?d7 !x) =
+inst1 3304212532267 (?d7 !x)
+instRev 3304212532267 (?d7 !x)
+instRange 3304212532267 (?d7 !x)
+instRevRange 3304212532267 (?d7 !x)
+abs 3304212532267 (?d7 !x) true
+absRange 3304212532267 (?d7 !x)
+lift 3304212532267 (?d7 !x) =
+lift13 3304212532267 (?d7 !x)
+lower 3304212532267 (?d7 !x) = true true
+lower10 3304212532267 (?d7 !x)
+loose [false, false]
+eqv false false true true
+replace 3304212532267 (?d7 !x) =
+find none 2203023655955 ?d7
+findExt none
+lt true false true false false false
+mvars 1121668346333 ((Q.{} !x) (R.{} ((f.{} (g.{} c0.{})) (g.{} c0.{})))) ~
+case 355
+data 18704857392813 (fun a:Lean.BinderInfo.default #0 ((!x.0 !x.0) #1))
+body 1 36293106736928 ((!x.0 !x.0) #1) range 2
+inst 18703521645728 ((!x.0 !x.0) #0) ~
+inst1 18703521645728 ((!x.0 !x.0) #0)
+instRev 18703521645728 ((!x.0 !x.0) #0)
+instRange 36293106736928 ((!x.0 !x.0) #1)
+instRevRange 18703521645728 ((!x.0 !x.0) #0)
+abs 17602137773966 ((#0 #0) #0) false
+absRange 18703521645728 ((!x.0 !x.0) #0)
+lift 71479251586479 ((!x.0 !x.0) #3) ~
+lift13 89069550900007 ((!x.0 !x.0) #4)
+lower 36293106736928 ((!x.0 !x.0) #1) ~ true true
+lower10 36293106736928 ((!x.0 !x.0) #1)
+loose [false, true, false]
+eqv false false true true
+replace 18705002055551 (fun a:Lean.BinderInfo.default !y ((!x.0 !x.0) #1)) ~
+find none none
+findExt none
+lt true false false true false true
+mvars 18704857392813 (fun a:Lean.BinderInfo.default #0 ((!x.0 !x.0) #1)) =
+case 356
+data 36301094114600 (fun a:Lean.BinderInfo.default #1 (fun a:Lean.BinderInfo.default #0 ((!x.0 !x.1) #2)))
+body 2 53886421470088 ((!x.0 !x.1) #2) range 3
+inst 18703337666477 ((!x.0 !x.1) #0) ~
+inst1 36295057251629 ((!x.0 !x.1) #1)
+instRev 18703337666477 ((!x.0 !x.1) #0)
+instRange 36295057251629 ((!x.0 !x.1) #1)
+instRevRange 18703337666477 ((!x.0 !x.1) #0)
+abs 35194901595834 ((#1 #0) #0) false
+absRange 18702352122920 ((#0 !x.1) #0)
+lift 89070957454522 ((!x.0 !x.1) #4) ~
+lift13 106663316921388 ((!x.0 !x.1) #5)
+lower 53886421470088 ((!x.0 !x.1) #2) ~ true true
+lower10 53886421470088 ((!x.0 !x.1) #2)
+loose [false, false, true, false]
+eqv false false true true
+replace 36305125244782 (fun a:Lean.BinderInfo.default #1 (fun a:Lean.BinderInfo.default !y ((!x.0 !x.1) #2))) ~
+find none none
+findExt none
+lt true false true false false true
+mvars 36301094114600 (fun a:Lean.BinderInfo.default #1 (fun a:Lean.BinderInfo.default #0 ((!x.0 !x.1) #2))) =
+case 357
+data 53901741284460 (fun a:Lean.BinderInfo.default #2 (fun a:Lean.BinderInfo.default #1 (fun a:Lean.BinderInfo.default #0 ((!x.0 !x.2) #3))))
+body 3 71481088517634 ((!x.0 !x.2) #3) range 4
+inst 18702015893533 ((!x.0 !x.2) #0) ~
+inst1 53886128589080 ((!x.0 !x.2) #2)
+instRev 18702015893533 ((!x.0 !x.2) #0)
+instRange 36294217730717 ((!x.0 !x.2) #1)
+instRevRange 18702015893533 ((!x.0 !x.2) #0)
+abs 52785724432678 ((#2 #0) #0) false
+absRange 18700435481784 ((#0 !x.2) #0)
+lift 106661940564252 ((!x.0 !x.2) #5) ~
+lift13 124257005451430 ((!x.0 !x.2) #6)
+lower 71481088517634 ((!x.0 !x.2) #3) ~ true true
+lower10 71481088517634 ((!x.0 !x.2) #3)
+loose [false, false, false, true, false]
+eqv false false true true
+replace 53897735063184 (fun a:Lean.BinderInfo.default #2 (fun a:Lean.BinderInfo.default #1 (fun a:Lean.BinderInfo.default !y ((!x.0 !x.2) #3)))) ~
+find none none
+findExt none
+lt true false false true false true
+mvars 53901741284460 (fun a:Lean.BinderInfo.default #2 (fun a:Lean.BinderInfo.default #1 (fun a:Lean.BinderInfo.default #0 ((!x.0 !x.2) #3)))) =
+case 358
+data 71497080740475 (fun a:Lean.BinderInfo.default #3 (fun a:Lean.BinderInfo.default #2 (fun a:Lean.BinderInfo.default #1 (fun a:Lean.BinderInfo.default #0 ((!x.0 !x.3) #4)))))
+body 4 89073002401728 ((!x.0 !x.3) #4) range 5
+inst 18703541892103 ((!x.0 !x.3) #0) ~
+inst1 71477415770008 ((!x.0 !x.3) #3)
+instRev 18703541892103 ((!x.0 !x.3) #0)
+instRange 36293709491847 ((!x.0 !x.3) #1)
+instRevRange 18703541892103 ((!x.0 !x.3) #0)
+abs 70380173752642 ((#3 #0) #0) false
+absRange 36294934934806 ((#1 !x.3) #0)
+lift 124255093740732 ((!x.0 !x.3) #6) ~
+lift13 141849058612944 ((!x.0 !x.3) #7)
+lower 89073002401728 ((!x.0 !x.3) #4) ~ true true
+lower10 89073002401728 ((!x.0 !x.3) #4)
+loose [false, false, false, false, true, false]
+eqv false false true true
+replace 71494215272294 (fun a:Lean.BinderInfo.default #3 (fun a:Lean.BinderInfo.default #2 (fun a:Lean.BinderInfo.default #1 (fun a:Lean.BinderInfo.default !y ((!x.0 !x.3) #4))))) ~
+find none none
+findExt none
+lt true false false true false true
+mvars 71497080740475 (fun a:Lean.BinderInfo.default #3 (fun a:Lean.BinderInfo.default #2 (fun a:Lean.BinderInfo.default #1 (fun a:Lean.BinderInfo.default #0 ((!x.0 !x.3) #4))))) =
+case 359
+data 3309156884314 (fun a:Lean.BinderInfo.default T.{} (?x.0 !x.0))
+body 1 3302971284509 (?x.0 !x.0) range 0
+inst 3302971284509 (?x.0 !x.0) =
+inst1 3302971284509 (?x.0 !x.0)
+instRev 3302971284509 (?x.0 !x.0)
+instRange 3302971284509 (?x.0 !x.0)
+instRevRange 3302971284509 (?x.0 !x.0)
+abs 19796208088890 (?x.0 #0) false
+absRange 3302971284509 (?x.0 !x.0)
+lift 3302971284509 (?x.0 !x.0) =
+lift13 3302971284509 (?x.0 !x.0)
+lower 3302971284509 (?x.0 !x.0) = true true
+lower10 3302971284509 (?x.0 !x.0)
+loose [false, false, false]
+eqv false false true true
+replace 3309156884314 (fun a:Lean.BinderInfo.default T.{} (?x.0 !x.0)) =
+find none 2201151321731 ?x.0
+findExt none
+lt true false true false false true
+mvars 3309156884314 (fun a:Lean.BinderInfo.default T.{} (?x.0 !x.0)) =
+case 360
+data 17606103539946 (pi a:Lean.BinderInfo.default T.{} (pi b:Lean.BinderInfo.default #0 (#1 #2)))
+body 2 52784572809438 (#1 #2) range 3
+inst 18698692551313 (!x.1 #0) ~
+inst1 35191986822663 (#0 #1)
+instRev 18700026520718 (!x.0 #0)
+instRange 35191986822663 (#0 #1)
+instRevRange 18700026520718 (!x.0 #0)
+abs 17599145482375 (#0 #0) false
+absRange 18698692551313 (!x.1 #0)
+lift 87968411602980 (#3 #4) ~
+lift13 105559761886951 (#4 #5)
+lower 52784572809438 (#1 #2) ~ true true
+lower10 52784572809438 (#1 #2)
+loose [false, true, true, false]
+eqv false false true true
+replace 18705700892638 (pi a:Lean.BinderInfo.default T.{} (pi b:Lean.BinderInfo.default !y (#1 #2))) ~
+find none none
+findExt 3202786692 T.{}
+lt false true false true false true
+mvars 17606103539946 (pi a:Lean.BinderInfo.default T.{} (pi b:Lean.BinderInfo.default #0 (#1 #2))) =
+case 361
+data 35214564203937 <165 chars>
+body 4 105566185198521 (((#0 #1) #4) #5) range 6
+inst 36298750474796 (((!x.0 !x.1) #0) #1) ~
+inst1 89073333071288 (((!z #0) #3) #4)
+instRev 36298328385212 (((!x.3 !x.2) #0) #1)
+instRange 53891005308030 (((!x.1 !x.2) #1) #2)
+instRevRange 36298328385212 (((!x.3 !x.2) #0) #1)
+abs 70385719608986 (((#3 #2) #0) #1) false
+absRange 35201007246407 (((#1 #0) #0) #1)
+lift 140754228341988 (((#2 #3) #6) #7) ~
+lift13 158344912977460 (((#0 #4) #7) #8)
+lower 105566185198521 (((#0 #1) #4) #5) ~ true true
+lower10 105566185198521 (((#0 #1) #4) #5)
+loose [true, true, false, false, true, true]
+eqv false false true true
+replace 36315513031287 <165 chars> ~
+find none none
+findExt none
+lt true false true false false true
+mvars 35214564203937 <165 chars> =
+case 362
+data 17607787910949 (fun a:Lean.BinderInfo.default T.{} (let y true #0 #1 (#0 #2)))
+body 1 35195162505051 (let y true #0 #1 (#0 #2)) range 2
+inst 18700777275444 (let y true !x.0 #0 (#0 #1)) ~
+inst1 18701236721540 (let y true !z #0 (#0 #1))
+instRev 18700777275444 (let y true !x.0 #0 (#0 #1))
+instRange 35195162505051 (let y true #0 #1 (#0 #2))
+instRevRange 18700777275444 (let y true !x.0 #0 (#0 #1))
+abs 17604846952545 (let y true #0 #0 (#0 #1)) false
+absRange 18700777275444 (let y true !x.0 #0 (#0 #1))
+lift 70377578225294 (let y true #2 #3 (#0 #4)) ~
+lift13 87970857849563 (let y true #0 #4 (#0 #5))
+lower 35195162505051 (let y true #0 #1 (#0 #2)) ~ true true
+lower10 35195162505051 (let y true #0 #1 (#0 #2))
+loose [true, true, false]
+eqv false false true true
+replace 18706789346796 (fun a:Lean.BinderInfo.default T.{} (let y true !y #1 (!y #2))) ~
+find none none
+findExt none
+lt false true false true false false
+mvars 17607787910949 (fun a:Lean.BinderInfo.default T.{} (let y true #0 #1 (#0 #2))) =
+case 363
+data 17598310399433 (Nat.{} #0)
+body 0 17598310399433 (Nat.{} #0) range 1
+inst 17598310399433 (Nat.{} #0) =
+inst1 1106040462527 (Nat.{} !z)
+instRev 17598310399433 (Nat.{} #0)
+instRange 17598310399433 (Nat.{} #0)
+instRevRange 17598310399433 (Nat.{} #0)
+abs 17598310399433 (Nat.{} #0) true
+absRange 17598310399433 (Nat.{} #0)
+lift 52785030074052 (Nat.{} #2) ~
+lift13 17598310399433 (Nat.{} #0)
+lower 17598310399433 (Nat.{} #0) ~ true true
+lower10 17598310399433 (Nat.{} #0)
+loose [true, false]
+eqv false false true true
+replace 1108010658403 (Int.{} !y) ~
+find 17598310399433 (Nat.{} #0) none
+findExt 421340980 Nat.{}
+lt true false true false false false
+mvars 17598310399433 (Nat.{} #0) =
+case 364
+data 17605061113666 (fun a:Lean.BinderInfo.default Nat.{} (Nat.{} #1))
+body 1 35189505603657 (Nat.{} #1) range 2
+inst 17598310399433 (Nat.{} #0) ~
+inst1 17598310399433 (Nat.{} #0)
+instRev 17598310399433 (Nat.{} #0)
+instRange 35189505603657 (Nat.{} #1)
+instRevRange 17598310399433 (Nat.{} #0)
+abs 17598310399433 (Nat.{} #0) false
+absRange 17598310399433 (Nat.{} #0)
+lift 70375918162862 (Nat.{} #3) ~
+lift13 87968852430502 (Nat.{} #4)
+lower 35189505603657 (Nat.{} #1) ~ true true
+lower10 35189505603657 (Nat.{} #1)
+loose [false, true, false]
+eqv false false true true
+replace 17602952041747 (fun a:Lean.BinderInfo.default Int.{} (Int.{} #1)) ~
+find 35189505603657 (Nat.{} #1) none
+findExt none
+lt true false true false false true
+mvars 17605061113666 (fun a:Lean.BinderInfo.default Nat.{} (Nat.{} #1)) =
 mvars 0 0 2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c)) ~
 wrote a=2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c))
 mvars 0 1 2205358094883 (g.{} ?c) ~
@@ -5998,3 +8329,177 @@ pairs 62 00000000000000000000000000000000000000000000000000000000000000000000000
 pairs 63 000000000000001100110000001100100011000000000001000000100001001000000011001100110000000000010001001100110011001100110011000000100011001000000000001100110011001000100011000000000001000000110001001000000011001100110000000000010010001000110011001100110011110000100011
 pairs 64 000000000000000100010001000100000001000000000001000000000001000000000011001100110000000000010001000100110011001100110011000000000011000000000000000100010011000000000001000000000001000000010001001000000011001100110000000000010000000000110011001100110011000111000011
 pairs 65 000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000110011001100110001000000000000000000000000000000000000000000000000000000000000000000000000000000000010001000110000000000000000000000110011001100110000000000001100
+pm 0 25048375609 (fun z:Lean.BinderInfo.default T.{} (fun w:Lean.BinderInfo.default T.{} (fun v:Lean.BinderInfo.default T.{} (G.{} (F.{} #2))))) ~ 3=1,5=1
+pw 0 
+pm 1 55661849336 <330 chars> ~ 3=1,5=1,7=1,9=1,11=1,25=18,26=13
+pw 1 
+pm 2 15322907882 (fun w:Lean.BinderInfo.default T.{} (fun v:Lean.BinderInfo.default T.{} (G.{} A.{}))) ~ 3=1
+pw 2 
+pm 3 20625504118 (fun z:Lean.BinderInfo.default T.{} (fun w:Lean.BinderInfo.default T.{} (fun v:Lean.BinderInfo.default T.{} (G.{} #2)))) ~ 3=1,5=1
+pw 3 
+pm 4 28498146798 <164 chars> ~ 3=1,5=1,7=1
+pw 4 
+pm 5 2201649400787 ?d0 = -
+pw 5 p0=14629179811 (fun q:Lean.BinderInfo.default T.{} ((Z.{} #0) E1.{}))
+pm 6 12376101461 ((Z.{} A.{}) E1.{}) ~ -
+pw 6 p0=14629179811 (fun q:Lean.BinderInfo.default T.{} ((Z.{} #0) E1.{}))
+pm 7 16101981883 (((Z.{} A.{}) E1.{}) B.{}) ~ -
+pw 7 p0=14629179811 (fun q:Lean.BinderInfo.default T.{} ((Z.{} #0) E1.{}))
+pm 8 15793356589 ((X.{} (D.{} a2.{})) B.{}) ~ -
+pw 8 
+pm 9 18548736029 (fun z:Lean.BinderInfo.default T.{} ((X.{} (D.{} a2.{})) #0)) ~ -
+pw 9 
+pm 10 6615266054 (D.{} b.{}) ~ -
+pw 10 
+pm 11 20480172620 ((C2.{} (fun x:Lean.BinderInfo.default T.{} (C3.{} #0))) (fun x:Lean.BinderInfo.default T.{} (C3.{} #0))) ~ 8=3
+pw 11 c1=20480172620 ((C2.{} (fun x:Lean.BinderInfo.default T.{} (C3.{} #0))) (fun x:Lean.BinderInfo.default T.{} (C3.{} #0))) c2=20480172620 ((C2.{} (fun x:Lean.BinderInfo.default T.{} (C3.{} #0))) (fun x:Lean.BinderInfo.default T.{} (C3.{} #0)))
+pm 12 22455803794 (((C2.{} (fun x:Lean.BinderInfo.default T.{} (C3.{} #0))) (fun x:Lean.BinderInfo.default T.{} (C3.{} #0))) A.{}) ~ 9=4
+pw 12 c1=20480172620 ((C2.{} (fun x:Lean.BinderInfo.default T.{} (C3.{} #0))) (fun x:Lean.BinderInfo.default T.{} (C3.{} #0))) c2=20480172620 ((C2.{} (fun x:Lean.BinderInfo.default T.{} (C3.{} #0))) (fun x:Lean.BinderInfo.default T.{} (C3.{} #0)))
+pm 13 25962280965 <220 chars> ~ 11=6,12=3
+pw 13 c1=20480172620 ((C2.{} (fun x:Lean.BinderInfo.default T.{} (C3.{} #0))) (fun x:Lean.BinderInfo.default T.{} (C3.{} #0))) c2=20480172620 ((C2.{} (fun x:Lean.BinderInfo.default T.{} (C3.{} #0))) (fun x:Lean.BinderInfo.default T.{} (C3.{} #0)))
+pm 14 4399936415027 (S (+ (imax ?l4 0))) ~ -
+pw 14 l1=(+ (imax ?l4 0)) l2=(+ (imax ?l4 0))
+pm 15 4399070230169 K.{(+ (imax ?l4 0)),(imax ?l4 0),(+ (imax ?l4 0))} ~ -
+pw 15 l1=(+ (imax ?l4 0)) l2=(+ (imax ?l4 0))
+pm 16 11247493441 ((A.{} B.{}) C.{}) ~ -
+pw 16 
+pm 17 15213285413 (fun b:Lean.BinderInfo.default T.{} ((A.{} B.{}) #0)) ~ -
+pw 17 
+pm 18 13901408163 (fun z:Lean.BinderInfo.default T.{} ((#0 #0) #0)) ~ 6=5
+pw 18 
+pm 19 2204989097466 (?dU A.{}) = -
+pw 19 
+pm 20 2203966497989 (?dN A.{}) = -
+pw 20 pN=3317312152207 ((N.{} ?free) (fun w:Lean.BinderInfo.default T.{} (fun v:Lean.BinderInfo.default T.{} (G.{} !x))))
+pm 21 2207943841953 (fun z:Lean.BinderInfo.default T.{} (?dN #0)) = -
+pw 21 pN=3317312152207 ((N.{} ?free) (fun w:Lean.BinderInfo.default T.{} (fun v:Lean.BinderInfo.default T.{} (G.{} !x))))
+pm 22 2204351807450 (?dY A.{}) = -
+pw 22 
+pm 23 38060261683 <267 chars> ~ 10=1,14=9,16=5
+pw 23 c1=20480172620 ((C2.{} (fun x:Lean.BinderInfo.default T.{} (C3.{} #0))) (fun x:Lean.BinderInfo.default T.{} (C3.{} #0))) c2=20480172620 ((C2.{} (fun x:Lean.BinderInfo.default T.{} (C3.{} #0))) (fun x:Lean.BinderInfo.default T.{} (C3.{} #0)))
+pm 24 17651371814 <187 chars> ~ 3=1,5=1,10=1,12=1,14=7
+pw 24 
+pm 25 26633780846 (md 1 (fun z:Lean.BinderInfo.default T.{} (fun w:Lean.BinderInfo.default T.{} (fun v:Lean.BinderInfo.default T.{} (G.{} (F.{} #2)))))) ~ 4=2,6=2
+pw 25 
+pm 26 50516005534 <278 chars> ~ 4=2,6=2,8=2,10=2,22=17,23=12
+pw 26 
+pm 27 33751755787 <227 chars> ~ 6=1,8=1,14=5
+pw 27 
+pm 28 33751755787 <227 chars> ~ 6=1,8=1,14=5
+pw 28 
+pm 29 41802979913 <259 chars> ~ 3=1,5=1,7=1,12=1,19=1,20=15
+pw 29 
+pm 30 25953881032 (fun z:Lean.BinderInfo.default T.{} (fun w:Lean.BinderInfo.default T.{} (((P.{} (F.{} #1)) (F.{} #1)) (fun t:Lean.BinderInfo.default T.{} (F.{} #2))))) ~ 3=1,11=8,13=1,15=9
+pw 30 
+pm 31 37465058571 <204 chars> ~ 3=1,5=1,15=10,17=1,20=12
+pw 31 
+pl 0 (+ (imax ?l4 0)) false l1=(+ (imax ?l4 0)) l2=(+ (imax ?l4 0))
+pl 1 (+ (imax ?l4 0)) false l1=(+ (imax ?l4 0)) l2=(+ (imax ?l4 0))
+pl 2 (imax (+ (imax ?l4 0)) (imax ?l4 0)) false l2=(+ (imax ?l4 0))
+pl 3 (+ (+ (imax ?l4 0))) false l1=(+ (imax ?l4 0)) l2=(+ (imax ?l4 0))
+pl 4 (+ (imax ?l4 0)) false l2=(+ (imax ?l4 0))
+pl 5 (max ?l4 (+ (imax ?l4 0))) false l1=(+ (imax ?l4 0)) l2=(+ (imax ?l4 0))
+pl 6 (max u (imax ?l4 0)) false 
+pl 7 (max u v) false 
+pl 8 (max u v) false 
+pl 9 u false 
+pl 10 u false 
+pl 11 (+ (+ 0)) false 
+pl 12 (+ (+ 0)) false 
+pl 13 (+ u) false 
+pl 14 (+ (+ u)) false 
+pl 15 u false 
+pl 16 (max u v) false 
+pl 17 (max u (+ 0)) false 
+pl 18 0 false 
+pl 19 v false 
+pl 20 v false 
+pl 21 u false 
+pl 22 (imax u v) false 
+pl 23 (max w (max (+ 0) u)) false 
+pl 24 (max w (max u (+ 0))) false 
+pl 25 (imax w (imax u v)) false 
+pl 26 (max u (imax u (+ v))) false 
+pl 27 u false 
+pl 28 (imax u (imax v u)) false 
+ps 0 1117684837236 ((P.{} ((F.{} !w) Nat.{})) ((F.{} !w) Nat.{})) 8=3
+ps 1 35204192132980 ((P.{} ((F.{} #1) Nat.{})) ((F.{} #1) Nat.{})) 8=3
+ps 2 1117269064564 ((P.{} ((F.{} !y) Int.{})) ((F.{} !y) Int.{})) 8=3
+ps 3 17605329373984 ((P.{} (F.{} #0)) (F.{} #0)) 6=3
+ps 4 1117684837236 ((P.{} ((F.{} !w) Nat.{})) ((F.{} !w) Nat.{})) 8=3
+ps 5 1117684837236 ((P.{} ((F.{} !w) Nat.{})) ((F.{} !w) Nat.{})) 8=3
+ps 6 21552180889 (fun q:Lean.BinderInfo.default T.{} ((P.{} ((F.{} #0) Nat.{})) ((F.{} #0) Nat.{}))) 10=5
+ps 7 17605329373984 ((P.{} (F.{} #0)) (F.{} #0)) 6=3
+ps 8 17611389590348 ((P.{} ((F.{} #0) Nat.{})) ((F.{} #0) Nat.{})) 8=3
+ps 9 17611389590348 ((P.{} ((F.{} #0) Nat.{})) ((F.{} #0) Nat.{})) 8=3
+pc instRev0 35196757248577 ((F.{} #1) #0) ~
+pc inst0 35196757248577 ((F.{} #1) #0) =
+pc instRevRange11 35196757248577 ((F.{} #1) #0) ~
+pc instRange11 35196757248577 ((F.{} #1) #0) =
+pc abs0 1113464146784 ((P.{} (F.{} !w)) (F.{} !w)) ~
+pc absR0 1113464146784 ((P.{} (F.{} !w)) (F.{} !w)) ~
+pc lift0 35196757248577 ((F.{} #1) #0) =
+pc liftBig 52786021191392 ((F.{} #2) #1) ~
+pc liftBigD 52786021191392 ((F.{} #2) #1) ~
+pc liftNonScalar 35196757248577 ((F.{} #1) #0) =
+pc liftMax 35196757248577 ((F.{} #1) #0) =
+pc lowerBig 17601766542785 ((F.{} #0) #0) ~
+pc lowerLt 35196757248577 ((F.{} #1) #0) =
+pc lowerD0 35196757248577 ((F.{} #1) #0) =
+pc liftHuge 18446057982126598305 #1048536 ~
+pc instHigh 18446638521445714233 #1048569 ~
+pc instRevHigh 18446603337118000638 #1048567 ~
+ph [true, true, false, true, false, true, true]
+pp 0 11001000100000110011001100110011001100110011001100110011001100110011001100110011001100110011001100110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+pp 1 10001100100000110011001100110011001100110011001100110011001100110011001100110011001100110011001100110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+pp 2 10001000110000110011001100110011001100110011001100110011001100110011001100110011001100110011001100110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+pp 3 00000000000011000011001100110011001100110011001100110011001100110011001100110011001100110011001100110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+pp 4 00000000000000001100100000110011001100110011001100110011001100110011001100110011001100110011001100110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+pp 5 00000000000000001000110000110011001100110011001100110011001100110011001100110011001100110011001100110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+pp 6 00000000000000000000000011000011001100110011001100110011001100110011001100110011001100110011001100110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+pp 7 00000000000000000000000000001100001100110011001100000000000000000000000000110011001100110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+pp 8 00000000000000000000000000000000110000110011001100000000000000000000000000000011001100110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+pp 9 00000000000000000000000000000000000011000000001100000000000000000000000000000011001100110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+pp 10 00000000000000000000000000000000000000001100001100000000000000000000000000000011001100110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+pp 11 00000000000000000000000000000000000000000000110000000000000000000000000000000011001100110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+pp 12 00000000000000000000000000000011001100110011001111000011001100110000000000110011001100110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+pp 13 00000000000000000000000000000011001100110011001100001100000000110000000000110011001100110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+pp 14 00000000000000000000000000000011001100110011001100000011110000110000000000110011001100110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+pp 15 00000000000000000000000000000011001100110011001100000000000011000000000000110011001100110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+pp 16 00000000000000000000000000000011001100110011001100110011001100111100000000110011001100110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+pp 17 00000000000000000000000000000011001100110011001100110011001100110011110000110011001100110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+pp 18 00000000000000000000000000000000001100110011001100000000000000000000000011000011001100110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+pp 19 00000000000000000000000000000000000000000000000000000000000000000000000000001100001100110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+pp 20 00000000000000000000000000000000000000000000000000000000000000000000000000000000110000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+pp 21 00000000000000000000000000000000000000000000000000000000000000000000000000000000000111000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+pp 22 00000000000000000000000000000011001100110011001100110011001100110011001100110011001100111100001000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+pp 23 00000000000000000000000000000011001100110011001100110011001100110011001100110011001100110001110000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+pp 24 00000000000000000000000000000011001100110011001100110011001100110011001100110011001100110001001011000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+pp 25 00110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100111100001000100001000000100010001100000001001100110011001100110011001100110011001100110000000000000000001100110011
+pp 26 00110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110001110000100001000100110010001100010001001100110011001100110011001100110011001100110000000000000000001100110011
+pp 27 00110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110001000111000001000100110011001100010001001100110011001100110011001100110011001100110000000000000000001100110011
+pp 28 00110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110010001000101100001000100010001000000000001100110011001100110011001100110011001100110000000000000000001100110011
+pp 29 00110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001000100001110000110010001100010001001100110011001100110011001100110011001100110000000000000000001100110011
+pp 30 00110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110001000000000001000011000000001100000001001100110011001100110011001100110011001100110000000000000000001100110011
+pp 31 00110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110001000100000001000100111100001100010001001100110011001100110011001100110011001100110000000000000000001100110011
+pp 32 00110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110000000000000001000000000000110000000001001100110011001100110011001100110011001100110000000000000000001100110011
+pp 33 00110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001000100011001000110010001111000011001100110011001100110011001100110011001100110000000000000000001100110011
+pp 34 00110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110010001000100011001000100010001000001100001100110011001100110011001100110011001100110000000000000000001100110011
+pp 35 00110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110000000000000000000000000000000000000000110000110001001100110011001100100011000100010000000000000000001100110011
+pp 36 00110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110000000000000000000000000000000000000000000011000001001100010011001000100011000100000000000000000000001100110011
+pp 37 00110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110000000000000000000000000000000000000000001000101100001100110011001000100011000100000000000000000000001100110011
+pp 38 00110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110000000000000000000000000000000000000000000000000000110000010011001000100011000100000000000000000000001100110011
+pp 39 00110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110000000000000000000000000000000000000000000000100000001011000010001000100010000100000000000000000000001100110011
+pp 40 00110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110000000000000000000000000000000000000000000000000000000000011100001000100010000100000000000000000000001100110011
+pp 41 00110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110000000000000000000000000000000000000000000000010001000100010001110000100011000100010000000000000000001100110011
+pp 42 00110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110000000000000000000000000000000000000000000100010001000100010001000111000011000100010000000000000000001100110011
+pp 43 00110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110000000000000000000000000000000000000000000000000000000000010001000000001100000100000000000000000000001100110011
+pp 44 00110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110000000000000000000000000000000000000000001000100010001000100010001000100010110000000000000000000000001100110011
+pp 45 00110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110000000000000000000000000000000000000000001000110011001100110011001000100011001111000000000000000000001100110011
+pp 46 00110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100111100001100100000001100110011
+pp 47 00110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110000110000000000001100110011
+pp 48 00110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110001001111000000001100110011
+pp 49 00110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100111100001100110011
+pp 50 00110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000110000100000
+pp 51 00110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111000000
+pp 52 00110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001100111100

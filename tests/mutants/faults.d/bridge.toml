@@ -266,3 +266,75 @@ old = '''  2dup nmap-entry ?dup if nip nip dup tl dec 1 rot ctor-set exit then''
 new = '''  2dup nmap-entry ?dup if nip nip 1 rot ctor-set exit then'''
 test = "$GFORTH tests/bridge/maps.fs"
 reason = "name maps: a replaced value not let go"
+
+[[fault]]
+id = "bridge-mvars-lift-cache-swap"
+file = "src/bridge/mvars.fs"
+old = ''': lift-remember ( e k m r -- e k m r ) {: e k m r :} e m save  r e k m mv-lift cache-put  e k m r ;'''
+new = ''': lift-remember ( e k m r -- e k m r ) {: e k m r :} e m save  e r k m mv-lift cache-put  e k m r ;'''
+test = "$GFORTH tests/bridge/mvars.fs"
+reason = "lift_fn's cache: the input stored under the result's key (the review's H1: a lifted value lifted again unlifted)"
+
+[[fault]]
+id = "bridge-mvars-redirect-guard"
+file = "src/bridge/mvars.fs"
+old = '''  3 pick cutoff over u> if 2drop 3drop false exit then'''
+new = '''  3 pick cutoff over u< if 2drop 3drop false exit then'''
+test = "$GFORTH tests/bridge/report.fs"
+reason = "lift_fn's origin redirect: the cutoff test reversed (a lift below the origin's amount not redirected, its result not the cached one)"
+
+[[fault]]
+id = "bridge-mvars-origin-none"
+file = "src/bridge/mvars.fs"
+old = '''  2 pick cutoff if nip nip nip exit then dup >r swap >r -rot amount r> origin! r> ;'''
+new = '''  nip nip nip ;'''
+test = "$GFORTH tests/bridge/report.fs"
+reason = "lift_fn: no origin recorded for a result at cutoff 0 (no redirect, a lift of a lift not shared)"
+
+[[fault]]
+id = "bridge-mvars-lift-uncached"
+file = "src/bridge/mvars.fs"
+old = ''': lift-cached? ( e k -- flag ) cutoff 0= swap likely-shared? or ;'''
+new = ''': lift-cached? ( e k -- flag ) 2drop false ;'''
+test = "$GFORTH tests/bridge/report.fs"
+reason = "lift_fn: whole values never cached (one value lifted twice by one amount gives two objects)"
+
+[[fault]]
+id = "bridge-equal-binder-info-only"
+file = "src/bridge/eq.fs"
+old = '''  >r 2dup r> name-fields= if ['] binding-info kind-fields= else 2drop false then ;'''
+new = '''  >r 2dup r> name-fields= if 2drop true else 2drop false then ;'''
+test = "$GFORTH tests/bridge/report.fs"
+reason = "expr_eq_fn: binder names compared but not binder infos (the review's F2)"
+
+[[fault]]
+id = "bridge-kvmap-lt-end"
+file = "src/bridge/lt.fs"
+old = '''  repeat scalar? 0= swap scalar? and ;'''
+new = '''  repeat scalar? swap scalar? 0= and ;'''
+test = "$GFORTH tests/bridge/report.fs"
+reason = "kvmap <: the longer list below the shorter (the review's F3)"
+
+[[fault]]
+id = "bridge-data-value-bool-lt"
+file = "src/bridge/lt.fs"
+old = ''': bool-v< ( v1 v2 -- flag ) 0 ctor-get-uint8 swap 0 ctor-get-uint8 0= and 0<> ;'''
+new = ''': bool-v< ( v1 v2 -- flag ) 0 ctor-get-uint8 0= swap 0 ctor-get-uint8 and 0<> ;'''
+test = "$GFORTH tests/bridge/report.fs"
+reason = "data value <: true below false"
+
+[[fault]]
+id = "bridge-has-loose-bvar-cut"
+file = "src/bridge/bvars.fs"
+old = '''  unbox u32 ['] probe-step walk-new walk-offsets walk-partial tuck walk-s ! walk-each 0<> 1 and ;'''
+new = '''  unbox ['] probe-step walk-new walk-offsets walk-partial tuck walk-s ! walk-each 0<> 1 and ;'''
+test = "$GFORTH tests/bridge/report.fs"
+reason = "has_loose_bvar: the index not cut to the C++'s 32 bits (the review's F4)"
+
+[[fault]]
+id = "bridge-mk-max-holds"
+file = "src/bridge/level.fs"
+old = '''  2dup holds? if second exit then  2dup swap holds? if first exit then'''
+new = '''  2dup holds? if second exit then  2dup swap holds? if second exit then'''
+test = "$GFORTH tests/bridge/report.fs"
+reason = "mk_max: max (max l2 l) l2 gives l2, not the max (the review's F5)"

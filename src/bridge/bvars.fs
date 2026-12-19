@@ -85,8 +85,10 @@ lf-bridge-private set-current
 \ The walk with n substitutions at addr, rev 1 for reversed.
 : inst-walk ( a n addr rev -- r )
   ['] inst-step replacer tuck walk-s ! tuck walk-subst ! tuck walk-n ! walk-replace ;
+\ a itself when it has no loose bvar, or (forward only, as instantiate_core) n is 0;
+\ instantiate_rev_core tests the bvars alone, so n = 0 reversed makes a copy.
 : instantiate-core ( a n addr rev -- r )
-  2 pick 0= 4 pick has-loose-bvars? 0= or if 2drop drop dup inc exit then inst-walk ;
+  2 pick 0= over 0= and 4 pick has-loose-bvars? 0= or if 2drop drop dup inc exit then inst-walk ;
 \ Both ends scalars, b <= e <= the array's size.
 : in-range? ( b e subst -- flag )
   >r 2dup scalars? 0= if 2drop r> drop false exit then

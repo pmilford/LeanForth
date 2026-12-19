@@ -51,6 +51,17 @@ T{ 0 ctx d1-AB instantiate-expr-mvars split dec
 T{ 1 ctx s" a" mv ' instantiate-expr-mvars rs-checked split dec dec -> }T
 T{ 0 ctx s" u" lmvar ' instantiate-level-mvars rs-checked split dec dec -> }T
 
+\ ---- a lift of a lifted value (the review's H1): in BridgeTest.ctxP, ?dA's x is F z, its
+\ pending value fun w => ?dB (G x) and ?dB's fun v => y, so that y's value G (F #1) is lifted
+\ again under v; pinned Lean gives fun z w v => G (F #2) (bridge.expected's line pm 0).
+lean' BridgeTest.ctxP constant 'ctx-p
+: ctx-p ( -- mctx ) 'ctx-p execute @ dup inc ;   \ a constant's word gives its cell
+: ex~ ( e e' -- flag ) 2dup expr-eqv >r dec dec r> 0<> ;
+: c-T ( -- e ) s" T" cst ;
+: f-z ( i -- e ) s" F" cst swap bv app ;
+T{ ctx-p c-T s" dA" mv 0 f-z app lam instantiate-expr-mvars split swap dec
+   c-T c-T c-T s" G" cst 2 f-z app lam lam lam ex~ -> true }T
+
 \ ---- every block given back (the inputs, the record, its caches and the pair)
 : blocks-after ( xt -- n ) live-blocks @ >r execute live-blocks @ r> - ;
 : run-a ( -- ) 1 ctx s" a" mv instantiate-expr-mvars dec ;
