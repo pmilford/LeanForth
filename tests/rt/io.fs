@@ -1,5 +1,5 @@
-\ Unit tests of src/rt/io.fs (group 8 of the runtime): thunks, references, panics, tasks
-\ run at once, IO results and errors, handles on scratch files (write, read, lines, append,
+\ Unit tests of src/rt/io.fs (group 8 of the runtime): thunks, references, panics (tasks are
+\ tests/rt/tasks.fs's), IO results and errors, handles on scratch files (write, read, lines, append,
 \ writeNew, metadata, rename, remove), time, random bytes, the environment, streams and
 \ the stubs. Run through scripts/with-scratch.sh (tests/support/scratch.fs).
 include ../support/tester.fs
@@ -58,24 +58,6 @@ T{ 5 box io-result-mk-ok dup io-result-is-ok over io-result-is-error rot io-resu
    -> true false 5 box }T
 T{ 3 box io-result-mk-error dup io-result-is-error swap io-result-get-error -> true 3 box }T
 T{ io-mk-world -> 0 box }T
-
-\ ---- Tasks, finished at once: pure, spawn, map, bind and the IO forms.
-: add1 ( x -- y ) unbox 1+ box ;
-: add1-io ( x w -- y ) drop add1 ;
-: to-task ( x -- t ) add1 task-pure ;
-: to-task-io ( x w -- t ) drop to-task ;
-: c1 ( xt -- c ) 1 0 alloc-closure ;
-: c2 ( xt -- c ) 2 0 alloc-closure ;
-T{ 3 box task-pure dup ptr-tag over io-get-task-state rot task-get -> tag-task 2 3 box }T
-T{ ' add1 c1 0 box task-spawn task-get -> 1 box }T   \ run on box 0, as Unit
-T{ ' add1 c1 4 box task-pure 0 box 0 task-map task-get -> 5 box }T
-T{ 4 box task-pure ' to-task c1 0 box 0 task-bind task-get -> 5 box }T
-T{ ' add1 c1 0 box io-as-task task-get -> 1 box }T   \ run on the world, box 0
-T{ ' add1-io c2 6 box task-pure 0 box 0 io-map-task task-get -> 7 box }T
-T{ 6 box task-pure ' to-task-io c2 0 box 0 io-bind-task task-get -> 7 box }T
-T{ leaf dup task-pure io-wait = 8 box task-pure 0 box list-cons io-wait-any -> true 8 box }T
-T{ 1 box task-pure dup io-cancel swap task-get io-check-canceled -> 0 box 1 box 0 }T
-T{ leaf dup task-pure io-wait drop rc@ -> 1 }T   \ the value outlives its task
 
 \ ---- IO.Error: errno, file, Lean's constructor and libuv's text.
 : error-parts ( e -- tag code details-addr u ) dup ptr-tag swap dup ptr-other 2 = if

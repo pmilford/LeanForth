@@ -30,7 +30,8 @@
 \
 \ Counts (lean.h 720-790, object.cpp 334-470): inc and dec, with Lean's fast paths; a
 \ count reaching 0 frees the object and, through a worklist linked in the headers, every
-\ child that reaches 0 with it, never by recursion (lean_del_core). is-exclusive is
+\ child that reaches 0 with it, never by recursion (lean_del_core); a task and a promise
+\ are let go by their own files' words (kind-del!: tasks.fs, sync.fs). is-exclusive is
 \ lean_is_exclusive; is-shared is IR's isShared, its negation (0 or 1, as IR's u8).
 \ mark-persistent sets the count 0 on everything an object reaches (lean_mark_persistent),
 \ on a slab stack.
@@ -41,9 +42,9 @@
 \
 \ State: the size classes' free lists and bump pointers, the chunk being carved, the
 \ heartbeat count and the persistent marker's stack, fields of the current task's record
-\ (heap.fs), set up here for each context. Requires words.fs, heap.fs, slab.fs and
-\ outcome.fs. Example: a constructor of two fields, one of them shared, freed through the
-\ worklist.
+\ (heap.fs), set up here for each context. Requires words.fs, heap.fs, slab.fs,
+\ outcome.fs and xt-table.fs. Example: a constructor of two fields, one of them shared,
+\ freed through the worklist.
 \   0 1 3 cells alloc-small constant inner   7 box inner 1 cells + !
 \   1 2 4 cells alloc-small constant outer
 \   inner outer 1 cells + !  inner outer 2 cells + !
@@ -55,6 +56,7 @@ require ./heap.fs
 require ../lib/slab.fs
 require ../lib/outcome.fs
 require ../lib/bounds.fs
+require ../lib/xt-table.fs
 
 1 cells 8 <> [if] .( src/rt needs 64-bit cells) cr abort [then]
 \ and a little-endian host: the header's bytes, the scalar fields and Float32's bits are
@@ -248,13 +250,8 @@ lf-rt-private set-current
 : array-fields ( o -- addr n ) dup array-cptr swap array-m-size @ ;
 : thunk-fields ( o -- addr n ) thunk-m-value 2 ;
 : value-field ( o -- addr n ) cell+ 1 ;
-\ A task never resolved, resolved with none (box 0): Lean's deactivate_promise.
-: resolve-none ( task -- ) task-m-value dup @ if drop else 0 box swap ! then ;
-\ A promise's one field, its task, resolved with none when it never was, as a promise
-\ is freed (object.cpp 1348-1352).
-: promise-fields ( o -- addr n ) dup promise-m-result @ resolve-none value-field ;
 create kind-fields ( tag-promise .. tag-reserved )
-  ' promise-fields , ' closure-fields , ' array-fields , ' no-fields ,
+  ' value-field , ' closure-fields , ' array-fields , ' no-fields ,
   ' no-fields , ' no-fields , ' no-fields , ' thunk-fields ,
   ' value-field , ' value-field , ' no-fields , ' no-fields ,
 : other-fields ( o -- addr n ) kind-fields by-kind ;
@@ -266,8 +263,14 @@ create kind-fields ( tag-promise .. tag-reserved )
   dup ptr-tag tag-external = if
   dup external-m-data @ over external-m-class @ @ execute then ;
 : del-other ( todo o -- todo' ) dup >r other-fields dec-fields? r> finalize free-object ;
+\ The del of each kind from tag-promise on, del-other unless the file of the kind sets
+\ its own while it loads (kind-del!): tasks.fs a task's (lean's deactivate_task), sync.fs
+\ a promise's (deactivate_promise).
+tag-reserved tag-promise - 1+ ' del-other xt-table: kind-dels
+: kind-del! ( xt tag -- ) tag-promise - kind-dels xt-table! ;
+: del-kind ( todo o -- todo' ) dup ptr-tag tag-promise - kind-dels xt-table@ execute ;
 : del-core ( todo o -- todo' )
-  dup ptr-tag max-ctor-tag > if del-other else del-ctor then ;
+  dup ptr-tag max-ctor-tag > if del-kind else del-ctor then ;
 
 lf-rt set-current
 \ Free an object whose count reached 0 and every child that reaches 0 with it.

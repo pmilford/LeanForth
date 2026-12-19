@@ -4,7 +4,8 @@
 \ Every cell the runtime writes after it has loaded is a field of this record (the size
 \ classes' free lists and bump pointers, the chunk being carved and the heartbeat count
 \ (object.fs), mark-persistent's stack (object.fs), the big-number arena (nat.fs), the
-\ apply frame (closure.fs), getLine's byte and the cached standard streams (io.fs)), but
+\ apply frame (closure.fs), getLine's byte and the cached standard streams (io.fs), the
+\ task manager of one thread: its queues, the task it runs and its state (tasks.fs)), but
 \ three flags that Lean keeps one of for the process, which every task reads: the two
 \ panic switches below (object.cpp's g_panic_messages and g_exit_on_panic) and
 \ IO.initializing (externs.fs, io.cpp's g_initializing). The record is one member of
@@ -26,7 +27,8 @@
 \ Not here yet: a context's pages are not given back when it is freed (the chunks are not
 \ listed; part P6 lists them).
 \
-\ Requires words.fs, context.fs, slab.fs and bignum.fs (the sizes of a slab and an arena).
+\ Requires words.fs, context.fs, slab.fs, fifo.fs and bignum.fs (the sizes of a slab, a
+\ queue and an arena).
 \ Example: the heartbeat count lives in the current task's record.
 \   heartbeats@ 0 0 16 alloc-small drop heartbeats@ swap - .   \ prints: 1
 
@@ -35,6 +37,7 @@ require ./words.fs
 require ../lib/context.fs
 require ../lib/slab.fs
 require ../lib/bignum.fs
+require ../lib/fifo.fs
 
 rt-open
 
@@ -47,6 +50,7 @@ begin-structure /class
   field: class-end      \ that page's end
   field: class-size     \ the slot size in bytes
 end-structure
+10 constant #task-levels                \ a task queue per level: 0 .. 8, dedicated 9
 256 constant #apply-args                \ the most arguments one application moves
 begin-structure /frame
   field: frame-count     \ the arguments held
@@ -66,6 +70,9 @@ begin-structure /rt-heap
   /frame #apply-args cells + +field heap-frame
   field: heap-line-byte                 \ getLine's one-byte buffer
   3 cells +field heap-streams           \ the standard streams, 0 until the first get
+  #task-levels /fifo * +field heap-task-queues   \ the tasks queued at each priority
+  field: heap-current-task              \ the task this context runs, or 0
+  field: heap-task-manager              \ 0 none (tasks run at once), 1 on, 2 stopping
 end-structure
 
 lf-rt set-current
@@ -92,6 +99,9 @@ rt-heap heap-arena-bytes heap-field arena-bytes
 rt-heap heap-frame heap-field frame
 rt-heap heap-line-byte heap-field line-byte
 rt-heap heap-streams heap-field streams
+rt-heap heap-task-queues heap-field task-queues
+rt-heap heap-current-task heap-field current-task
+rt-heap heap-task-manager heap-field task-manager
 lf-rt set-current
 \ Whether panics print their message (on at the start, as Lean's) and whether a panic
 \ ends the process (off): one of each for the process, as Lean's (lean_set_panic_messages

@@ -1,0 +1,216 @@
+\ Unit tests of src/rt/tasks.fs (Lean's tasks on one thread), loaded with the runtime's
+\ checks on (lf-rt-check: a freed object is poisoned, tag 255), in the classes of
+\ docs/development/TEST_COVERAGE_REVIEW.md. Interfaces: the public and private words,
+\ the header's example, stack effects (rs-checked). Without a task manager every task is
+\ finished at once, as Lean's; with one: a spawned task queued by priority (FIFO within
+\ one, the highest first), run when a waiter demands it (the task itself, or the one it
+\ waits for); map and bind waiting, woken when their task finishes, a sync one run at
+\ once by the thread that finishes it; bind's inner task waited for; waitAny's first
+\ finished task in list order; the task states; cancel and its propagation; the shutdown
+\ draining every queue; heartbeats per worker. Refusals: a wait no work can end (an
+\ internal panic, a deadlock), a queue the heap cannot grow. Resources: a task let go
+\ before it runs deleted and freed when its queue reaches it, never run; one that keeps
+\ itself alive (IO.asTask) run and freed. State: two contexts with queues of their own.
+\ Against pinned Lean: tests/il/fixtures/Tasks.lean (tests/il/run-fixtures.py).
+include ../support/tester.fs
+include ../support/checks.fs
+include ../support/heap-watch.fs
+: lf-rt-check ( -- ) ;
+require ../../src/rt/tasks.fs
+lf-rt order+ lf-rt-private order+
+
+: refused ( i*x xt -- code ) catch >r depth 0 ?do drop loop r> ;
+: leaf ( -- o ) 0 0 0 alloc-ctor ;
+: dead? ( o -- flag ) ptr-tag tag-reserved = ;
+: c1 ( xt -- c ) 1 0 alloc-closure ;
+: c2 ( xt -- c ) 2 0 alloc-closure ;
+: add1 ( x -- y ) unbox 1+ box ;
+: add1-io ( x w -- y ) drop add1 ;
+: to-task ( x -- t ) add1 task-pure ;
+: to-task-io ( x w -- t ) drop to-task ;
+: list2 ( t1 t2 -- list ) 0 box list-cons list-cons ;
+\ The tasks run, in order: each logs its number.
+create log 64 cells allot   variable log#
+: log-clear ( -- ) 0 log# ! ;
+: logged ( n -- ) log# @ cells log + ! 1 log# +! ;
+: log@ ( -- n1 .. nk ) log# @ 0 ?do i cells log + @ loop ;
+: marked ( bid w -- bid ) drop dup unbox logged ;
+: mark ( id -- c ) box ['] marked 2 fixed-1 ;   \ a closure that logs id, answers it boxed
+: spawned ( id prio -- t ) >r mark r> box task-spawn ;
+: queued# ( level -- n ) queue-at fifo-count ;
+: waiting? ( t -- flag ) imp dup if imp-closure @ 0<> then ;
+: public? ( addr u -- flag ) lf-rt search-wordlist dup if nip then 0<> ;
+0 value ta   0 value tb   0 value other
+variable effect
+
+\ ---- The interface: Lean's words public, the scheduler's private (ADR 0010).
+T{ s" task-spawn" public? s" task-map" public? s" task-bind" public? s" io-wait-any" public?
+   -> true true true true }T
+T{ s" init-task-manager" public? s" finalize-task-manager" public? s" task-resolve" public?
+   -> true true true }T
+T{ s" demand" public? s" alloc-task" public? s" drain" public? s" task-spawn-core" public?
+   -> false false false false }T
+T{ task-manager @ current-task @ 0 queued# 9 queued# -> tm-none 0 0 0 }T
+T{ 0 box prio-level 8 box prio-level 9 box prio-level 100 box prio-level -> 0 8 9 9 }T
+T{ leaf dup prio-level swap dec 1 box 1 map-prio 1 box 0 map-prio -> 9 sync-prio 1 }T
+
+\ ---- No task manager (the initialisers' time): every task finished at once.
+T{ 3 box task-pure dup ptr-tag over io-get-task-state rot task-get -> tag-task 2 3 box }T
+T{ ' add1 c1 0 box task-spawn dup imp swap task-get -> 0 1 box }T   \ run on box 0, as Unit
+T{ ' add1 c1 4 box task-pure 0 box 0 task-map task-get -> 5 box }T
+T{ 4 box task-pure ' to-task c1 0 box 0 task-bind task-get -> 5 box }T
+T{ ' add1 c1 0 box io-as-task task-get -> 1 box }T   \ run on the world, box 0
+T{ ' add1-io c2 6 box task-pure 0 box 0 io-map-task task-get -> 7 box }T
+T{ 6 box task-pure ' to-task-io c2 0 box 0 io-bind-task task-get -> 7 box }T
+T{ leaf dup task-pure io-wait = 8 box task-pure 0 box list-cons io-wait-any -> true 8 box }T
+T{ 1 box task-pure dup io-cancel swap task-get io-check-canceled -> 0 box 1 box 0 }T
+T{ leaf dup task-pure io-wait drop rc@ -> 1 }T   \ the value outlives its task
+T{ finalize-task-manager task-manager @ -> tm-none }T   \ none to finalize
+
+init-task-manager
+\ ---- Spawn queues the task; a wait runs it.
+T{ log-clear 1 0 spawned to ta ta waiting? 0 queued# log# @ ta rc@ -> true 1 0 1 }T
+T{ ta task-get-own 0 queued# log@ -> 1 box 0 1 }T
+\ Priorities: the highest level first (dedicated, 9 and above, the highest), FIFO in one.
+: five ( -- t1 .. t5 ) 1 0 spawned 2 0 spawned 3 5 spawned 4 9 spawned 5 100 spawned ;
+: decs ( x1 .. xn n -- ) 0 ?do dec loop ;
+: five-run ( -- n9 n5 n0 ) five 9 queued# 5 queued# 0 queued# 2>r >r drain 5 decs r> 2r> ;
+T{ log-clear five-run log@ -> 2 1 2 4 5 3 1 2 }T
+\ A waiter runs the task it waits for first, not the queue's head.
+T{ log-clear 1 0 spawned to ta 2 0 spawned to tb tb task-get-own log@ 0 queued#
+   -> 2 box 2 1 }T
+T{ ta task-get-own log@ 0 queued# -> 1 box 2 1 0 }T
+
+\ ---- map: waiting for its task, woken (queued) when it finishes.
+T{ 7 0 spawned to ta ' add1 c1 ta dup inc 0 box 0 task-map to tb
+   tb waiting? tb imp imp-dep @ ta = ta imp imp-head-dep @ tb = -> true true true }T
+T{ tb task-get-own ta finished? 0 queued# -> 8 box true 0 }T
+T{ ta task-get-own -> 7 box }T
+\ sync: run by the one that finishes the task, at once.
+T{ 7 0 spawned to ta ' add1 c1 ta dup inc 0 box 1 task-map to tb
+   tb imp imp-prio @ ta task-get-own tb finished? tb task-get-own -> sync-prio 7 box true 8 box }T
+\ Of a finished task: sync at once, else queued.
+T{ ' add1 c1 4 box task-pure 0 box 1 task-map dup imp swap task-get-own -> 0 5 box }T
+T{ ' add1 c1 4 box task-pure 0 box 0 task-map dup waiting? 0 queued# rot task-get-own
+   0 queued# -> true 1 5 box 0 }T
+\ Tasks waiting for one task: woken newest first, as Lean's list of dependents.
+: logged-value ( x -- x ) dup unbox logged ;
+T{ log-clear 0 0 spawned to ta  ' logged-value c1 ta dup inc 0 box 1 task-map
+   ' add1 c1 ta dup inc 0 box 1 task-map  ' logged-value c1 swap 0 box 1 task-map
+   ta task-get-own drop task-get-own swap task-get-own log@ -> 1 box 0 box 0 1 0 }T
+
+\ ---- bind: the inner task waited for.
+: add1-of ( v w -- y ) drop add1 ;
+: add1-later ( v -- t ) ['] add1-of 2 fixed-1 0 box task-spawn ;
+T{ 1 0 spawned ' add1-later c1 0 box 0 task-bind task-get-own 0 queued# -> 2 box 0 }T
+T{ 4 box task-pure ' to-task c1 0 box 0 task-bind task-get-own -> 5 box }T
+: binds ( t n -- t' ) 0 ?do ['] add1-later c1 0 box 0 task-bind loop ;
+T{ 0 0 spawned 5 binds task-get-own 0 queued# -> 5 box 0 }T
+T{ 4 box task-pure ' to-task-io c2 0 box 0 io-bind-task task-get-own -> 5 box }T
+: later-io ( v w -- t ) drop add1-later ;
+T{ 1 0 spawned ' later-io c2 0 box 0 io-bind-task task-get-own 0 queued# -> 2 box 0 }T
+\ bind sync of a finished task: at once.
+T{ 4 box task-pure ' to-task c1 0 box 1 task-bind dup imp swap task-get-own -> 0 5 box }T
+
+\ ---- Tasks let go before they run.
+: set-effect ( w -- v ) drop 1 effect +! 3 box ;
+\ Spawned: deleted and canceled, its closure freed, never run; freed when its queue
+\ reaches it.
+T{ 0 effect ! ' set-effect c1 0 box task-spawn to ta ta imp imp-closure @ to tb ta dec
+   ta imp imp-deleted @ ta imp imp-canceled @ ta imp imp-closure @ tb dead?
+   -> true true 0 true }T
+T{ drain effect @ ta dead? 0 queued# -> 0 true 0 }T
+\ IO.asTask keeps itself alive: run, its value let go, freed.
+T{ 0 effect ! ' set-effect c1 0 box io-as-task to ta ta rc@ ta dec ta rc@ -> 2 1 }T
+T{ drain effect @ ta dead? -> 1 true }T
+\ A dependent let go is freed when its task finishes, never run.
+: add1-count ( x -- y ) 1 effect +! add1 ;
+T{ 0 effect ! 1 0 spawned to ta ' add1-count c1 ta dup inc 0 box 0 task-map to tb
+   tb dec tb imp imp-deleted @ -> true }T
+T{ ta task-get-own effect @ tb dead? 0 queued# -> 1 box 0 true 0 }T
+\ The dependent held the last count of its task: both deleted, it freed with the task's
+\ deactivation, the task when its queue reaches it.
+T{ 1 0 spawned to ta ' add1 c1 ta 0 box 0 task-map to tb tb dec
+   ta imp imp-deleted @ tb dead? -> true true }T
+T{ drain ta dead? 0 queued# -> true 0 }T
+\ A task that lets go of itself while it runs: its value let go, the task freed.
+: self-drop ( w -- v ) drop ta dec leaf dup to tb ;
+T{ ' self-drop c1 0 box task-spawn to ta drain ta dead? tb dead? -> true true }T
+\ A bind let go while it runs, its inner task not finished: freed, the inner task too.
+: drop-outer ( v -- t ) drop ta dec 9 0 spawned ;
+T{ 1 0 spawned ' drop-outer c1 0 box 0 task-bind to ta drain ta dead? 0 queued# -> true 0 }T
+
+\ ---- waitAny: the first finished task in list order; else work for the list's tasks,
+\ the first that can be demanded first.
+T{ promised-task to ta ta dup inc 5 box task-pure list2 dup io-wait-any swap dec -> 5 box }T
+T{ log-clear 1 0 spawned 2 0 spawned list2 dup io-wait-any swap dec drain log@ -> 1 box 1 }T
+T{ log-clear ta dup inc 3 0 spawned list2 dup io-wait-any swap dec log@ -> 3 box 3 }T
+T{ ta dup inc 0 box list-cons ' io-wait-any refused -> rt-internal-panic }T  \ no work: deadlock
+T{ 9 box ta task-resolve 8 box ta task-resolve ta task-get-own -> 9 box }T  \ the first kept
+
+\ ---- IO.getTaskState: 0 waiting, 1 running or a promise's, 2 finished (one step first).
+T{ promised-task to ta ta io-get-task-state ' add1 c1 ta dup inc 0 box 0 task-map
+   dup io-get-task-state swap dec -> 1 0 }T
+T{ 2 box ta task-resolve ta io-get-task-state ta dec -> 2 }T
+: own-state ( w -- v ) drop ta io-get-task-state box ;
+T{ ' own-state c1 0 box task-spawn to ta ta io-get-task-state ta task-get-own -> 2 1 box }T
+
+\ ---- IO.cancel and IO.checkCanceled: the running task's flag, inherited by its dependents.
+: canceled-of ( w -- v ) drop io-check-canceled box ;
+: canceled-io ( v w -- v' ) 2drop io-check-canceled box ;
+T{ io-check-canceled -> 0 }T   \ outside a task
+T{ ' canceled-of c1 0 box task-spawn dup io-cancel swap task-get-own -> 0 box 1 box }T
+T{ ' canceled-of c1 0 box task-spawn task-get-own -> 0 box }T
+T{ 3 box task-pure dup io-cancel swap task-get-own -> 0 box 3 box }T   \ finished: nothing
+T{ promised-task to ta ' canceled-io c2 ta dup inc 0 box 0 io-map-task ta io-cancel drop
+   1 box ta task-resolve task-get-own ta dec -> 1 box }T
+
+\ ---- A wait inside a sync task: Lean's panic message, then the wait.
+variable sync-seen
+: sync-probe ( v -- v ) in-sync? sync-seen ! ;
+T{ 0 sync-seen ! 1 0 spawned ' sync-probe c1 swap 0 box 1 task-map task-get-own
+   sync-seen @ in-sync? -> 1 box true false }T
+: get-inside ( v -- v' ) drop 5 0 spawned task-get-own ;
+T{ false set-panic-messages 1 0 spawned ' get-inside c1 swap 0 box 1 task-map task-get-own
+   true set-panic-messages -> 5 box }T
+
+\ ---- Heartbeats: a task run by a waiter counts from 0, the waiter's count kept.
+variable seen-beats
+: beats-of ( w -- v ) drop heartbeats@ seen-beats ! 0 box ;
+T{ ' beats-of c1 0 box task-spawn 1000 heartbeats! task-get-own heartbeats@ seen-beats @
+   -> 0 box 1000 0 }T
+
+\ ---- Tasks spawning tasks; stack effects.
+: spawn-inside ( w -- v ) drop 4 0 spawned task-get-own add1 ;
+T{ log-clear ' spawn-inside c1 0 box task-spawn task-get-own log@ -> 5 box 4 }T
+T{ ' add1 c1 0 box ' task-spawn rs-checked ' task-get-own rs-checked -> 1 box }T
+T{ 3 box task-pure 0 box list-cons dup ' io-wait-any rs-checked swap dec -> 3 box }T
+
+\ ---- Two contexts: each its own queues and manager.
+T{ log-clear 1 0 spawned to ta context-new throw to other other context-use
+   0 queued# task-manager @ -> 0 tm-none }T
+T{ init-task-manager 2 0 spawned to tb 0 queued# -> 1 }T
+T{ context-main context-use 0 queued# ta task-get-own log@ -> 1 1 box 1 }T
+T{ other context-use 0 queued# tb task-get-own log@ 0 queued# -> 1 2 box 1 2 0 }T
+T{ finalize-task-manager context-main context-use other context-free task-manager @
+   -> 0 tm-running }T
+
+\ ---- Refusals: a queue the heap cannot grow; a task that waits for itself.
+T{ ' add1 c1 7 false alloc-task 1 heap-refusals ! ' queued+ refused -> rt-internal-panic }T
+T{ 0 heap-refusals ! 7 queued# -> 0 }T
+: wait-self ( w -- v ) drop ta task-get ;
+T{ ' wait-self c1 0 box task-spawn to ta ta ' task-get refused -> rt-internal-panic }T
+0 current-task !   \ the THROW left the run of ta, as a real one ends the program
+
+\ ---- The shutdown runs every task still queued, those it queues too, with canceled
+\ set; then there is no manager.
+: spawn-more ( w -- v ) drop 2 mark 0 box io-as-task dec 0 box ;
+T{ log-clear ' spawn-more c1 0 box io-as-task dec ' canceled-of c1 0 box task-spawn to ta
+   finalize-task-manager log@ ta task-get-own task-manager @ -> 2 1 box tm-none }T
+T{ ' add1 c1 0 box task-spawn dup imp swap task-get-own -> 0 1 box }T   \ at once again
+
+\ ---- The header's example.
+T{ init-task-manager ' add1 1 0 alloc-closure 0 box task-spawn dup io-get-task-state
+   swap task-get-own unbox finalize-task-manager -> 2 1 }T
+cr .( src/rt/tasks.fs: all tests passed) cr
+bye

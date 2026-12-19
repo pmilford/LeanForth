@@ -12,24 +12,26 @@
 \ Lean's do; notify does nothing. Each is ( m -- box0 ), ( m -- u8 ) for the tries, and
 \ ( -- m ) for new (BaseIO: no world, the value itself).
 \
-\ Promises (object.cpp 1305-1352): a promise (tag 244) holds a task not resolved yet (its
-\ value 0); io-promise-resolve ( v p -- box0 ) gives the task some v once (a second v is
-\ let go, as Lean's resolve does); io-promise-result-opt ( p -- t ) the task, counted up;
-\ freeing a promise resolves its task with none if it never was (object.fs's
-\ promise-fields, Lean's deactivate_promise); waiting for a task not resolved is an
-\ internal panic (io.fs's task-get: Lean's would block). io-promise-new ( -- p ) is an
-\ internal panic while the initialisers run, with Lean's message (no task manager yet).
+\ Promises (object.cpp 1305-1352): a promise (tag 244) holds a task of tasks.fs that has
+\ no closure and is never queued (Lean's promised state); io-promise-resolve
+\ ( v p -- box0 ) finishes it with some v once (a second v is let go, as Lean's resolve
+\ does), which wakes the tasks waiting for it; io-promise-result-opt ( p -- t ) the
+\ task, counted up; freeing a promise resolves its task with none if it never was
+\ (del-promise, Lean's deactivate_promise). Waiting for the task runs the queued tasks
+\ until one resolves it (tasks.fs). io-promise-new ( -- p ) is an internal panic with
+\ Lean's message while there is no task manager (the initialisers run before
+\ init-task-manager, as in Lean's main).
 \ option-get-or-block ( opt -- v ) some's value (opt let go), or for none (a promise
 \ dropped unresolved) Lean's panic message and an internal panic, where Lean's sleeps.
 \
 \ State: none of the runtime's own (each lock's state is in its object). Requires io.fs
-\ and externs.fs. Example:
+\ and tasks.fs. Example:
 \   io-basemutex-new dup io-basemutex-try-lock . dup io-basemutex-try-lock .
 \   io-basemutex-unlock drop   \ prints: 1 0
 
 base @ decimal
 require ./io.fs
-require ./externs.fs
+require ./tasks.fs
 
 rt-open
 lf-rt-private set-current
@@ -72,19 +74,23 @@ lf-rt-private set-current
   s"  (directly or transitively, e.g. via `IO.CancelToken.new`)" err-type
   s"  from an `initialize` block." err-type
   s\"  Construct lazily on first use instead.\n" err-type rt-internal-panic throw ;
-: promised ( p -- addr ) promise-m-result @ task-m-value ;
 \ Lean's panic (printed even with messages off) and its endless sleep, which one thread
 \ never wakes from: an internal panic, unless exit-on-panic ends the run first.
 : dropped ( -- ) s" PANIC: Promise.result!: promise has been dropped" err-type
   s\"  without ever being resolved\n" err-type ?exit-on-panic
   s" deadlock: a promise's value waited for forever" internal-panic ;
 lf-rt set-current
-: io-promise-new ( -- p ) io-initializing if no-manager then
-  0 task-pure tag-promise 0 /promise alloc-small tuck promise-m-result ! ;
-: io-promise-resolve ( v p -- box0 )
-  promised dup @ if drop dec 0 box exit then swap 1 ctor-1 swap ! 0 box ;
+: io-promise-new ( -- p ) manager? 0= if no-manager then
+  promised-task tag-promise 0 /promise alloc-small tuck promise-m-result ! ;
+: io-promise-resolve ( v p -- box0 ) swap option-some swap promise-m-result @ task-resolve
+  0 box ;
 : io-promise-result-opt ( p -- t ) promise-m-result @ dup inc ;
 : option-get-or-block ( opt -- v )
   dup scalar? if drop dropped then dup 0 ctor-get dup inc swap dec ;
+lf-rt-private set-current
+\ deactivate_promise: its task resolved with none if it never was, then let go.
+: del-promise ( todo p -- todo' ) 0 box over promise-m-result @ task-resolve
+  dup >r promise-m-result @ dec-child r> free-small ;
+' del-promise tag-promise kind-del!
 rt-close
 base !

@@ -1,18 +1,14 @@
-\ Lean's thunks, ST and IO references, panics, tasks, IO results and minimal IO (lean.h of
-\ Lean 4.35.0, lines 1510-1585 and 3160-3235; src/runtime/object.cpp 115-210, 520-545,
-\ 1184-1300; src/runtime/io.cpp; Init/System/IOError.lean): group 8 of the runtime
-\ (docs/development/RUNTIME.md). Untrusted.
+\ Lean's thunks, ST and IO references, panics, IO results and minimal IO (lean.h of
+\ Lean 4.35.0, lines 1510-1545 and 3160-3235; src/runtime/object.cpp 115-210, 520-545;
+\ src/runtime/io.cpp; Init/System/IOError.lean): group 8 of the runtime
+\ (docs/development/RUNTIME.md); its tasks are tasks.fs's. Untrusted.
 \
 \ Thunks (tag 251) hold a value or a closure run once on box 0 (lean_thunk_get_core); a
 \ thunk forced again while it runs is an internal panic (Lean's other thread would wait).
 \ References (tag 253) hold one value; single-threaded (the multi-threaded path of io.cpp
 \ comes with part P6). Panics print a String's text and a newline on stderr unless
 \ messages are off (set-panic-messages), exit 1 when asked (set-exit-on-panic), and give
-\ the default; no backtrace is printed. Tasks (tag 252) run at once, on the spawning
-\ thread: spawn, map and bind give a finished task (m_imp 0), get never waits (a
-\ promise's task not resolved yet, sync.fs, is an internal panic, where Lean's would
-\ block), cancel does nothing, the state is finished (2) but for a promise's task
-\ not resolved yet, promised (1, Lean's running/promised); prio and sync are ignored.
+\ the default; no backtrace is printed.
 \
 \ IO, as Lean 4.35.0 compiles it: an IO function takes no world argument and gives an
 \ IO result, a constructor of one field, ok (tag 0, the value) or error (tag 1, an
@@ -36,10 +32,9 @@
 \ loading; the panic switches, the streams and a one-byte read buffer are fields of the
 \ current task's record (heap.fs). Requires object.fs, ctor.fs, closure.fs, nat.fs,
 \ array.fs, string.fs and texts.fs.
-\ Example: a reference, a thunk, a task.
+\ Example: a reference and a thunk.
 \   5 box st-mk-ref dup 7 box st-ref-put drop st-ref-get unbox .
-\   ' 1+ 1 0 alloc-closure mk-thunk thunk-get unbox .  3 box task-pure task-get unbox .
-\   \ prints: 7 1 3
+\   ' 1+ 1 0 alloc-closure mk-thunk thunk-get unbox .   \ prints: 7 1
 
 base @ decimal
 require ./object.fs
@@ -102,30 +97,6 @@ lf-rt set-current
 : io-result-get-error ( r -- e ) io-result-get-value ;
 : io-result-take-value ( r -- a ) dup 0 ctor-get dup inc swap dec ;
 : io-ok-unit ( -- r ) 0 box io-result-mk-ok ;
-
-\ ---- Tasks, run at once (object.cpp 1184-1300, io.cpp 1551-1600)
-: task-pure ( a -- t )
-  tag-task 0 /task alloc-small tuck task-m-value ! 0 over task-m-imp ! ;
-: task-spawn ( c prio -- t ) drop 0 box swap apply-1 task-pure ;
-\ A task never resolved (a promise's) cannot be waited for by one thread: Lean's would
-\ block, so it is an internal panic.
-lf-rt-private set-current
-: unresolved ( -- ) s" a task waited for before its promise is resolved" internal-panic ;
-lf-rt set-current
-: task-get ( t -- v ) task-m-value @ dup 0= if unresolved then ;
-: task-get-own ( t -- v ) dup task-get dup inc swap dec ;
-: task-map ( f t prio sync -- t' ) 2drop task-get-own swap apply-1 task-pure ;
-: task-bind ( x f prio sync -- t ) 2drop swap task-get-own swap apply-1 ;
-: io-as-task ( act prio -- t ) drop io-mk-world swap apply-1 task-pure ;
-: io-map-task ( f t prio sync -- t' )
-  2drop task-get-own io-mk-world rot apply-2 task-pure ;
-: io-bind-task ( t f prio sync -- t' ) 2drop swap task-get-own io-mk-world rot apply-2 ;
-: io-wait ( t -- v ) task-get-own ;
-: io-wait-any ( tasks -- v ) 0 ctor-get task-get dup inc ;
-: io-cancel ( t -- x ) drop 0 box ;
-: io-check-canceled ( -- u8 ) 0 ;
-\ lean_io_get_task_state: 2 finished, 1 a promise's task not resolved yet (promised).
-: io-get-task-state ( t -- u8 ) task-m-value @ 0<> 1 and 1+ ;
 
 \ ---- IO.Error (Init/System/IOError.lean; io.cpp decode_uv_error_impl)
 : mk-io-user-error ( s -- e ) 18 ctor-1 ;

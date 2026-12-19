@@ -203,10 +203,10 @@ reason = "the errno table's columns are swapped: every OS error becomes the wron
 
 [[fault]]
 id = "rt-task-get-own-uncounted"
-file = "src/rt/io.fs"
+file = "src/rt/tasks.fs"
 old = ''': task-get-own ( t -- v ) dup task-get dup inc swap dec ;'''
 new = ''': task-get-own ( t -- v ) dup task-get swap dec ;'''
-test = "$GFORTH tests/rt/io.fs"
+test = "$GFORTH tests/rt/tasks.fs"
 reason = "Task.get of an owned task frees the value it hands out"
 
 [[fault]]

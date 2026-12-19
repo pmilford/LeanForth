@@ -8,6 +8,7 @@ include ../support/tester.fs
 include ../support/checks.fs
 : lf-rt-check ( -- ) ;
 require ../../src/rt/sync.fs
+require ../../src/rt/externs.fs   \ io-mark-end-initialization
 lf-rt order+ lf-rt-private order+
 
 : refused ( i*x xt -- code ) catch >r depth 0 ?do drop loop r> ;
@@ -59,14 +60,17 @@ T{ io-condvar-new dup io-condvar-notify-one over io-condvar-notify-all rot rc@
    -> 0 box 0 box 1 }T
 T{ io-condvar-new io-basemutex-new ' io-condvar-wait refused -> rt-internal-panic }T
 
-\ ---- promises: refused while the initialisers run, as Lean's before its task manager
-T{ io-initializing -> 1 }T
+\ ---- promises: refused while there is no task manager, as Lean's (the initialisers
+\ run before init-task-manager)
 T{ ' io-promise-new refused -> rt-internal-panic }T
 io-mark-end-initialization
+T{ ' io-promise-new refused -> rt-internal-panic }T
+init-task-manager
 : task-of ( p -- t ) io-promise-result-opt ;
 : resolved ( t -- v ) task-m-value @ ;
 T{ io-promise-new dup ptr-tag swap task-of dup rc@ swap resolved -> tag-promise 2 0 }T
-T{ io-promise-new task-of ' task-get refused -> rt-internal-panic }T  \ never resolved
+\ never resolved, nothing queued to resolve it: a deadlock
+T{ io-promise-new task-of ' task-get refused -> rt-internal-panic }T
 \ A promise's task is promised (1) until it is resolved, then finished (2), as
 \ lean_io_get_task_state answers (review tr-p3a H1).
 T{ io-promise-new dup task-of io-get-task-state 5 box rot tuck io-promise-resolve drop

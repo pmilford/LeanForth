@@ -96,7 +96,10 @@ no later initialiser runs; a constant that failed holds no value, so nothing may
   `uncaught exception: boom` on standard error, as Lean's main does, and stops with
   status 5. `Sync.lean` (8 calls of mutexes, condition variables and promises) and
   `Options.lean` (the option overrides) are compared with pinned Lean's `#eval` as
-  `Run.lean` is.
+  `Run.lean` is, and `Tasks.lean` (48 calls of tasks, promises, `IO.waitAny`,
+  cancellation and task states) with what pinned Lean's compiled program prints, the same
+  in five runs (`src/rt/tasks.fs` runs every task on one thread:
+  [RUNTIME.md](../development/RUNTIME.md#tasks-on-one-thread)).
 - `make test-il-init SEED=DIR` runs 458 calls of 257 functions of Init and Std (the
   functions whose arguments and result `run` can read and print, one or two calls each,
   picked by `scripts/il_init_cases.py`), each on DIR's `init.seed` (and `std.seed`),

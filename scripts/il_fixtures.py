@@ -17,6 +17,10 @@ LEAN defaults to the pinned toolchain's lean (.tools of the main checkout, or LE
 - the same, init-error.seed and init-error.expected, of InitError.lean (an initialiser's IO error);
 - the same, sync.seed and sync.expected, of Sync.lean (mutexes, condition variables, promises);
 - the same, options.seed and options.expected, of Options.lean (the option overrides);
+- the same, tasks.seed and tasks.expected, of Tasks.lean (tasks, promises, cancellation), whose
+  wants come from the compiled program, not #eval: the file with a `main` that runs every case is
+  compiled (`lean -c`, `leanc`) and run five times, and every run must print the same (a result
+  that depended on the timing of Lean's threads could not be compared: such a case fails here);
 - tests/il/fixtures/lean-calls.seed, the seed of tests/il/LeanCalls.lean's own module alone
   (scripts/dump_ir.lean --file ... --own), to load on top of the seeds of Init, Std and Lean, and
   lean-calls.expected: for each group `def GROUP (k lo hi : Nat) : String` of the file, a line
@@ -86,7 +90,10 @@ def lean_arg(arg, kind):
 
 # Each fixture: its Lean source and the stem of its seed and expected file.
 FIXTURES = (("Run.lean", "run"), ("InitFail.lean", "init-fail"), ("InitError.lean", "init-error"),
-            ("Sync.lean", "sync"), ("Options.lean", "options"))
+            ("Sync.lean", "sync"), ("Options.lean", "options"), ("Tasks.lean", "tasks"))
+# The fixtures whose wants come from the native program (native_outputs), and its runs.
+NATIVE = {"tasks"}
+NATIVE_RUNS = 5
 RUN_LINE = re.compile(r"-- run: (\S+)(.*?)(?:\s+-- status (\d+))?$")
 
 
@@ -157,20 +164,12 @@ def make(lean, source, stem):
                 print(f"il_fixtures: {name} has no Y record", file=sys.stderr)
                 return 4
             cases.append((name, args, [t for t in sigs[name][:-1] if t != "type"], m.group(3)))
-    evals = []
-    for k, (name, args, top, _) in enumerate(cases):
+    calls = []
+    for name, args, top, _ in cases:
         lean_args = [lean_arg(a, top[i] if i < len(top) else "") for i, a in enumerate(args)]
-        evals.append(f'#eval IO.println "--8<-- {k}"\n#eval {name} {" ".join(lean_args)}')
-    with tempfile.TemporaryDirectory() as tmp:
-        path = pathlib.Path(tmp) / "FixtureEval.lean"
-        path.write_text(source.read_text(encoding="utf-8") + "\n" + "\n".join(evals) + "\n", encoding="utf-8")
-        run = subprocess.run([lean, str(path)], capture_output=True, text=True)
-    if run.returncode != 0:
-        sys.stderr.write(run.stdout + run.stderr)
-        return 1
-    outputs = re.split(r"^--8<-- \d+\n", run.stdout, flags=re.M)[1:]
-    if len(outputs) != len(cases):
-        sys.stderr.write(f"il_fixtures: {len(outputs)} outputs for {len(cases)} cases\n" + run.stdout)
+        calls.append(f'{name} {" ".join(lean_args)}')
+    outputs = (native_outputs if stem in NATIVE else eval_outputs)(lean, source, calls)
+    if outputs is None:
         return 1
     lines = []
     for (name, args, _, status), out in zip(cases, outputs):
@@ -181,6 +180,58 @@ def make(lean, source, stem):
     (FIX / f"{stem}.expected").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"il_fixtures: {source.name}: {len(cases)} cases, seed {seed.stat().st_size} bytes")
     return 0
+
+
+def split_outputs(text, n):
+    """The outputs of n cases, each after its `--8<-- k` line; None, with a message, when not n."""
+    outputs = re.split(r"^--8<-- \d+\n", text, flags=re.M)[1:]
+    if len(outputs) != n:
+        sys.stderr.write(f"il_fixtures: {len(outputs)} outputs for {n} cases\n" + text)
+        return None
+    return outputs
+
+
+def eval_outputs(lean, source, calls):
+    """What `#eval CALL` prints for each call in the elaborated source; None when Lean fails."""
+    evals = "".join(f'#eval IO.println "--8<-- {k}"\n#eval {c}\n' for k, c in enumerate(calls))
+    with tempfile.TemporaryDirectory() as tmp:
+        path = pathlib.Path(tmp) / "FixtureEval.lean"
+        path.write_text(source.read_text(encoding="utf-8") + "\n" + evals, encoding="utf-8")
+        run = subprocess.run([lean, str(path)], capture_output=True, text=True)
+    if run.returncode != 0:
+        sys.stderr.write(run.stdout + run.stderr)
+        return None
+    return split_outputs(run.stdout, len(calls))
+
+
+def native_outputs(lean, source, calls):
+    """What the compiled source prints for each call, as #eval shows a value (repr), with a main
+    that runs them in order; run NATIVE_RUNS times, every run printing the same. None when Lean or
+    leanc fails, or a case's output differs between runs (named)."""
+    main = "".join(f'  IO.println "--8<-- {k}"\n  IO.println (repr ({c}))\n' for k, c in enumerate(calls))
+    leanc = str(pathlib.Path(lean).with_name("leanc"))
+    with tempfile.TemporaryDirectory() as tmp:
+        path, c_file, exe = (pathlib.Path(tmp) / n for n in ("FixtureMain.lean", "main.c", "main"))
+        path.write_text(source.read_text(encoding="utf-8") + "\nunsafe def main : IO Unit := do\n" + main,
+                        encoding="utf-8")
+        for command in ([lean, "-c", str(c_file), str(path)], [leanc, str(c_file), "-o", str(exe)]):
+            run = subprocess.run(command, capture_output=True, text=True, cwd=tmp)
+            if run.returncode != 0:
+                sys.stderr.write(run.stdout + run.stderr)
+                return None
+        runs = [subprocess.run([str(exe)], capture_output=True, text=True, timeout=300)
+                for _ in range(NATIVE_RUNS)]
+    if any(r.returncode != 0 for r in runs):
+        sys.stderr.write("il_fixtures: the compiled program failed\n" + runs[0].stderr)
+        return None
+    outputs = [split_outputs(r.stdout, len(calls)) for r in runs]
+    if any(o is None for o in outputs):
+        return None
+    unstable = [calls[k] for k in range(len(calls)) if len({o[k] for o in outputs}) > 1]
+    if unstable:
+        sys.stderr.write(f"il_fixtures: {source.name}: not the same in {NATIVE_RUNS} runs: {unstable}\n")
+        return None
+    return outputs[0]
 
 
 if __name__ == "__main__":

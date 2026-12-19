@@ -22,9 +22,9 @@ quick = true
 
 [[fault]]
 id = "p3b-promise-state-finished"
-file = "src/rt/io.fs"
-old = ''': io-get-task-state ( t -- u8 ) task-m-value @ 0<> 1 and 1+ ;'''
-new = ''': io-get-task-state ( t -- u8 ) drop 2 ;'''
+file = "src/rt/tasks.fs"
+old = '''  imp dup if imp-closure @ 0= 1 and exit then drop 2 ;'''
+new = '''  imp dup if imp-closure @ 0= 2 and exit then drop 2 ;'''
 test = "$GFORTH tests/rt/sync.fs"
 reason = "P3b (review tr-p3a H1): an unresolved promise's task reads as finished (IO.hasFinished true)"
 quick = true
@@ -90,4 +90,78 @@ old = ''': fifo-find ( x fifo -- i | -1 ) dup fifo-cells slab-count over fifo-he
 new = ''': fifo-find ( x fifo -- i | -1 ) dup fifo-cells slab-count 0 ?do'''
 test = "$GFORTH tests/lib/fifo.fs"
 reason = "P3b: fifo-remove finds a dead unit before the head (a cell already popped) and takes out a live one in its place"
+quick = true
+
+[[fault]]
+id = "p3b-map-runs-at-once"
+file = "src/rt/tasks.fs"
+old = ''': at-once? ( t level -- flag ) sync-prio = swap finished? and manager? 0= or ;'''
+new = ''': at-once? ( t level -- flag ) 2drop true ;'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "P3b (review tr-p3a M1): map or bind of a task not finished waits for it at once, where Lean's adds a dependent and returns"
+quick = true
+
+[[fault]]
+id = "p3b-wait-any-head"
+file = "src/rt/tasks.fs"
+old = ''': done ( t -- t | 0 ) dup finished? 0= if drop 0 then ;'''
+new = ''': done ( t -- t | 0 ) ;'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "P3b (review tr-p3a M2): IO.waitAny gives the list's head, finished or not, where Lean's gives the first finished"
+quick = true
+
+[[fault]]
+id = "p3b-queue-lowest-first"
+file = "src/rt/tasks.fs"
+old = ''': dequeue ( -- t | 0 ) 0 #task-levels 1- do
+  i queue-at dup fifo-count if fifo-pop unloop exit then drop -1 +loop 0 ;'''
+new = ''': dequeue ( -- t | 0 ) #task-levels 0 do
+  i queue-at dup fifo-count if fifo-pop unloop exit then drop loop 0 ;'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "P3b: the queues run the lowest priority first, where Lean's manager takes the highest"
+quick = true
+
+[[fault]]
+id = "p3b-spawn-runs-at-once"
+file = "src/rt/tasks.fs"
+old = '''  >r prio-level r> alloc-task dup enqueue ;'''
+new = '''  >r prio-level r> alloc-task dup run-task ;'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "P3b: a spawned task runs before the spawner goes on, so a task that needs a promise the spawner resolves later deadlocks"
+quick = true
+
+[[fault]]
+id = "p3b-wait-not-demand-first"
+file = "src/rt/tasks.fs"
+old = ''': work ( t|0 -- t'|0 ) ?dup if dup unqueue exit then dequeue ;'''
+new = ''': work ( t|0 -- t'|0 ) drop dequeue ;'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "P3b: a wait runs the queues in order instead of the task it waits for first"
+quick = true
+
+[[fault]]
+id = "p3b-cancel-not-inherited"
+file = "src/rt/tasks.fs"
+old = ''': inherit ( canceled t -- canceled t ) over if true over imp imp-canceled ! then ;'''
+new = ''': inherit ( canceled t -- canceled t ) ;'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "P3b: a task waiting for a canceled one is not canceled when it finishes (Lean's handle_finished propagates it)"
+quick = true
+
+[[fault]]
+id = "p3b-finalize-no-drain"
+file = "src/rt/tasks.fs"
+old = ''': finalize-task-manager ( -- ) manager? if tm-shutting-down task-manager ! drain then'''
+new = ''': finalize-task-manager ( -- ) manager? if tm-shutting-down task-manager ! then'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "P3b: the tasks still queued when main returns never run (lean_finalize_task_manager runs them)"
+quick = true
+
+[[fault]]
+id = "p3b-dropped-task-not-deleted"
+file = "src/rt/tasks.fs"
+old = ''': deactivate ( todo t -- todo' ) imp true over imp-deleted ! true over imp-canceled !'''
+new = ''': deactivate ( todo t -- todo' ) imp true over imp-canceled !'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "P3b: a task whose last count went before it ran is not deleted, so it still runs (on the closure deactivation let go)"
 quick = true

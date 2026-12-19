@@ -46,7 +46,7 @@ rt-needs obj-tag ctor-get alloc-ctor ctor-set mk-string-unchecked string-cstr st
 rt-needs array-get-size array-fget mk-empty-array-with-capacity array-push dec
 rt-needs box-uint64 unbox-uint64 box-usize unbox-usize box unbox scalar?
 rt-needs cstr-to-nat cstr-to-int nat>decimal int>decimal nat-dec-le ptr-tag
-rt-needs io-mark-end-initialization
+rt-needs io-mark-end-initialization init-task-manager finalize-task-manager
 rt-needs tag-mpz tag-string tag-array
 -4440 constant run-throw-base
 \ THROW the exit status n of a run that cannot go on; with a message.
@@ -283,12 +283,16 @@ end-structure
 : checked-call ( i*x info d -- x )
   >r call depth r> <> if s" the function left the data stack unbalanced" 5 run-fail then ;
 : result ( x t tu -- ) {: x t tu :} x t tu ty-kind boxed t tu 0 show cr ;
-\ The compiled program sealed (decls.fs), then NAME run on its arguments.
-: run-name ( c-addr u -- ) lean-code-seal
-  info-of depth {: info d :} info sig-of arguments 2>r info d checked-call 2r> result ;
+\ The compiled program sealed (decls.fs), then NAME run on its arguments, the tasks still
+\ queued run (lean_finalize_task_manager, which Lean's main calls before it shows the
+\ result), and the result printed.
+: run-name ( c-addr u -- ) lean-code-seal info-of depth {: info d :} info sig-of arguments
+  2>r info d checked-call [rt] finalize-task-manager 2r> result ;
 : new-run ( -- rn ) /run allocate throw dup /run erase true over rn-init !
   100000000 load-new ok? 0= if s" no room for the loader" 3 run-fail then over rn-ld ! ;
-: ready ( rn -- ) dup initialise dup .stats init-check ;
+\ The run made ready: initialised, then the task manager started (tasks.fs), as Lean's
+\ main starts it once the initialisers succeeded (EmitC's emitMainFn).
+: ready ( rn -- ) dup initialise dup .stats init-check [rt] init-task-manager ;
 : run-cli ( -- ) new-run {: rn :}
   begin next-arg over while 2dup s" --" string-prefix?
   while rn option 0= if usage then repeat rn ready run-name exit then

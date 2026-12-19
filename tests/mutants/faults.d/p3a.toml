@@ -67,7 +67,7 @@ quick = true
 [[fault]]
 id = "p3a-promise-new-while-initialising"
 file = "src/rt/sync.fs"
-old = ''': io-promise-new ( -- p ) io-initializing if no-manager then'''
+old = ''': io-promise-new ( -- p ) manager? 0= if no-manager then'''
 new = ''': io-promise-new ( -- p )'''
 test = "$GFORTH tests/rt/sync.fs"
 reason = "P3a: IO.Promise.new in an initialiser, which Lean refuses before its task manager runs"
@@ -75,9 +75,9 @@ quick = true
 
 [[fault]]
 id = "p3a-promise-resolved-twice"
-file = "src/rt/sync.fs"
-old = '''  promised dup @ if drop dec 0 box exit then swap 1 ctor-1 swap ! 0 box ;'''
-new = '''  promised swap 1 ctor-1 swap ! 0 box ;'''
+file = "src/rt/tasks.fs"
+old = ''': task-resolve ( v t -- ) dup finished? if drop dec exit then resolve-core ;'''
+new = ''': task-resolve ( v t -- ) dup finished? if task-m-value dup @ dec ! exit then resolve-core ;'''
 test = "$GFORTH tests/rt/sync.fs"
 reason = "P3a: a second resolve replaces the first value (Lean's task_manager::resolve keeps it)"
 quick = true
@@ -93,9 +93,9 @@ quick = true
 
 [[fault]]
 id = "p3a-freed-promise-unresolved"
-file = "src/rt/object.fs"
-old = '''  dup cell+ @ task-m-value dup @ if drop else 0 box swap ! then value-field ;'''
-new = '''  value-field ;'''
+file = "src/rt/sync.fs"
+old = ''': del-promise ( todo p -- todo' ) 0 box over promise-m-result @ task-resolve'''
+new = ''': del-promise ( todo p -- todo' )'''
 test = "$GFORTH tests/rt/sync.fs"
 reason = "P3a: a promise freed unresolved leaves its task unresolved (Lean's deactivate_promise: none)"
 quick = true
