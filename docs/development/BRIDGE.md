@@ -104,12 +104,15 @@ Lean's depth; the others reach Lean's range.
   - `mvars.fs`: write-backs, malformed nodes, the lift cache keyed by its input, and every
     allocation refused in turn (`heap-throw-sweep` of `tests/support/heap-watch.fs`, also in
     `terms.fs` and `maps.fs` for each walk's memo);
-  - `report.fs`: the metavariable, pair and probe lines in-process;
+  - `report.fs`: the whole report in-process, each term case's lines (one term parsed at a
+    time; 11 terms on gforth, 13 on gforth-fast, are too deep for a unit test's stacks and
+    are checked by the differential test alone), then the metavariable, pair and probe lines;
   - `imports.fs`: binding before the seeds initialise, an unbound import's THROW, the
     sealed state;
   - `deep.fs`: the stack overflow THROW of each walk, its records freed.
-- **Planted faults:** `tests/mutants/faults.d/bridge.toml` plants 33 faults, one or more in
-  each function. All 33 were caught on 2026-12-19.
+- **Planted faults:** `tests/mutants/faults.d/bridge.toml` plants 49 faults, one or more in
+  each function (46 in the bridge, 3 in `lib/memo.fs`'s `memo-each` and `lib/bounds.fs`'s
+  `finally`). All 49 were caught on 2026-12-19.
 
 ## Limits and not yet
 

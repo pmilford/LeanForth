@@ -565,6 +565,17 @@ def cases : Array Expr := Id.run do
     out := out.push (expr (line.splitOn " ").toArray 0).1
   return out
 
+/-- The cases' lines, split once and not parsed, and the report lines of case `i` alone, as
+`report` prints them: tests/bridge/report.fs replays them one case at a time, so that a unit test
+(whose stacks are smaller than `run`'s) parses one term, not all of them at once. -/
+def caseTexts : Array String := ((casesText.splitOn "\n").filter (!·.isEmpty)).toArray
+
+def parseCase (s : String) : Expr := (expr (s.splitOn " ").toArray 0).1
+
+unsafe def caseReport (i : Nat) : Array String :=
+  let cs := caseTexts
+  #[s!"case {i}"] ++ (caseLines (parseCase cs[i]!) (parseCase cs[(i + 1) % cs.size]!)).toArray
+
 /-- The report of the cases from `first` on (an argument, so that Lean's compiler does not make
 the report a constant computed when the module is initialised). -/
 unsafe def report (first : Nat) : String := Id.run do
