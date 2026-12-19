@@ -167,7 +167,8 @@ remove-c
 \ A handle that cannot do what is asked answers with the error of the system, never a THROW: writing to
 \ a read handle, reading from a write handle, truncating a handle whose file was closed under it.
 s" some text" write-a
-T{ 0 open-a dup s" x" str dup >r io-prim-handle-put-str io-result-is-error r> dec swap dec -> true }T
+: put-fails? ( h -- flag ) s" x" str tuck io-prim-handle-put-str io-result-is-error swap dec ;
+T{ 0 open-a dup put-fails? swap dec -> true }T
 T{ 1 open-a dup 5 io-prim-handle-read io-result-is-error swap dec -> true }T
 T{ 3 open-a dup dup fid close-fid io-prim-handle-truncate io-result-is-error nip -> true }T   \ the handle is not freed: its file is closed already
 T{ 3 open-a dup 1 io-prim-handle-lock ok-value swap dec -> 0 box }T

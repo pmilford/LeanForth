@@ -266,7 +266,8 @@ constant own-boxes
   ." call of a declaration that did not compile: " info-name@ type cr
   decl-failed-throw throw ;
 : failed, ( info -- ) literal, postpone failed-call ;
-: call, ( info -- )   \ info is callee's: a record with a usable kind (callee refuses info-none)
+\ A usable record: callee refused info-none.
+: call, ( info -- )
   dup info-kind @ info-failed = if failed, exit then
   dup info-xt @ swap info-imm @ if execute else compile, then ;
 \ The arguments of a call, those an extern does not take (erased or void, the
