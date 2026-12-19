@@ -142,6 +142,29 @@ program.
 library for the rest (String.intercalate, splitOn, Nat.repr), so its time for the
 strings program is near the native one; LeanForth runs every function as compiled Forth.
 
+Lean's own library on the three seeds (part P3a, 2026-12-19, the same machine, another
+agent's runs beside it): five groups of `tests/il/LeanCalls.lean` repeated by its `bench
+G TIMES` (each group's calls on k = 0, `TIMES` times), one run each, in seconds. Lean's
+two time themselves (`IO.monoNanosNow`; native: `lean -c` and `leanc -O3` of the file with
+a `main` calling `bench`; `lean --run` the same file). LeanForth's is the whole run of
+`bin/leanforth run --seed init.seed --seed std.seed --seed lean.seed --seed
+lean-calls.seed bench G TIMES` less the whole run of `bench G 0` just before it (loading,
+compiling and initialising the three seeds: 15.0-16.1 s and 2.05 GiB in these runs; 19.4
+to 23.7 s on a busier machine). The three print the same result for every program.
+
+| program | Lean -O3 native | `lean --run` | LeanForth | LeanForth, whole run |
+|---|---:|---:|---:|---:|
+| JSON parse and render, 36 calls × 20,000 | 1.18 | 1.93 | 12.0 | 28.1 |
+| `RBMap`, 20 calls × 1,000 | 2.20 | 38.2 | 16.4 | 31.5 |
+| `PersistentHashMap`, 15 calls × 1,000 | 1.64 | 15.0 | 20.5 | 35.5 |
+| `Std.HashMap`, 20 calls × 1,000 | 1.20 | 7.4 | 16.7 | 31.8 |
+| strings, `Substring` and `Char`, 50 calls × 40,000 | 0.96 | 3.24 | 11.5 | 26.6 |
+
+Here the whole library is Lean's compiled code for `lean --run` too, so it is near the
+native time where the program's own code is little (JSON, strings) and slower where its
+calls are the program's own closures (the maps); LeanForth runs the library as compiled
+Forth, 7 to 13 times the native time.
+
 ## Limits
 
 - The runtime is part P1's `src/rt/` (`src/load/rt.fs`). A function that needs a

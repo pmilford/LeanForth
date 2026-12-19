@@ -499,10 +499,11 @@ def positionCalls : List (String × (Nat → String)) := [
 
 def positions (k lo hi : Nat) : String := runCalls positionCalls k lo hi
 
-/-- For timing (docs/user/RUN.md, "Sizes and speed"): group g's calls run for k = 0 .. times-1, the
-total length of their results. -/
+/-- For timing (docs/user/RUN.md, "Sizes and speed"): group g's calls run `times` times on k = 0
+(written i / times, so that the compiler computes it at each pass), the total length of their
+results. -/
 def groupList : List (Nat → Nat → Nat → String) :=
   [names, levels, exprs, json, formats, rbs, phms, pas, hms, syntaxes, strings, tokens, positions]
 
 def bench (g times : Nat) : Nat :=
-  (List.range times).foldl (fun a k => a + ((groupList.getD g names) k 0 1000).length) 0
+  (List.range times).foldl (fun a i => a + ((groupList.getD g names) (i / times) 0 1000).length) 0

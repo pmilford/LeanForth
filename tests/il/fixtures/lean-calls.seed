@@ -20341,34 +20341,40 @@ F groupList tobj 0
 V 1 tobj fap groupList._closed_25 0
 I 1 1 1 1
 R 1
-F List.foldl._at_.bench.spec_0 tobj 3 1 0 tobj 2 0 tobj 3 0 tobj
-C tobj 3 tobj 2
+F List.foldl._at_.bench.spec_0 tobj 4 1 1 tobj 2 0 tobj 3 0 tobj 4 1 tobj
+C tobj 4 tobj 2
 A List.nil 0 0 0 0
-D 1 1 1 0
-R 2
-A List.cons 1 2 0 0
-V 4 tobj proj 0 3
-I 4 1 1 0
-V 5 tobj proj 1 3
-I 5 1 1 0
-D 3 1 0 0
-V 6 tobj fap groupList 0
-V 7 obj fap groupList._closed_0 0
-V 8 tagged num 0
-V 9 tagged num 1000
-I 1 1 1 0
-V 10 tobj fap List.getD._redArg 3 6 1 7
-V 11 tobj ap 10 3 4 8 9
-V 12 tagged fap String.length 1 11
-D 11 1 1 0
-V 13 tobj fap Nat.add 2 2 12
 D 2 1 1 0
-V 14 tobj fap List.foldl._at_.bench.spec_0 3 1 13 5
-R 14
+R 3
+A List.cons 1 2 0 0
+V 5 tobj proj 0 4
+V 6 tobj proj 1 4
+V 7 tobj fap groupList 0
+V 8 obj fap groupList._closed_0 0
+V 9 tobj fap Nat.div 2 5 1
+V 10 tagged num 0
+V 11 tagged num 1000
+I 2 1 1 0
+V 12 tobj fap List.getD._redArg 3 7 2 8
+V 13 tobj ap 12 3 9 10 11
+V 14 tagged fap String.length 1 13
+D 13 1 1 0
+V 15 tobj fap Nat.add 2 3 14
+D 3 1 1 0
+V 16 tobj fap List.foldl._at_.bench.spec_0 4 1 2 15 6
+R 16
+F List.foldl._at_.bench.spec_0._boxed tobj 4 1 0 tobj 2 0 tobj 3 0 tobj 4 0 tobj
+V 5 tobj fap List.foldl._at_.bench.spec_0 4 1 2 3 4
+D 4 1 1 0
+D 1 1 1 0
+R 5
 F bench tobj 2 1 0 tobj 2 0 tobj
 V 3 tagged num 0
+I 2 1 1 0
 V 4 tobj fap List.range 1 2
-V 5 tobj fap List.foldl._at_.bench.spec_0 3 1 3 4
+V 5 tobj fap List.foldl._at_.bench.spec_0 4 2 1 3 4
+D 4 1 1 0
+D 2 1 1 0
 R 5
 Y bench 2 Nat Nat Nat
-end 1 2573 0
+end 1 2574 0
