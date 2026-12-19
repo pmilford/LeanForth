@@ -116,6 +116,9 @@ T{ 16 io-get-random-bytes ok-value sarray-size 0 io-get-random-bytes ok-value sa
    -> 16 0 }T
 T{ s" HOME" str io-getenv ptr-tag s" LF_SURELY_UNSET_VAR" str io-getenv -> 1 0 box }T
 T{ heartbeats@ io-get-num-heartbeats unbox - 77 box io-set-heartbeats heartbeats@ -> 0 0 box 77 }T
+\ IO.getTID: one thread, so one id, the process's (part P3c: the elaborator's async tasks).
+T{ io-get-tid io-get-tid = -> true }T
+[defined] getpid [if] T{ io-get-tid -> getpid }T [then]
 
 \ ---- Streams: made by the hook stream-of-handle (IO.FS.Stream.ofHandle's export sets it), a
 \ DEFER of lf-rt-hooks, not a word of lf-rt (review tr-p3b M2).

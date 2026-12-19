@@ -205,8 +205,11 @@ compiled callers.
 - IO: `isTty` is false; `lock` does nothing; `metadata` has the size, one link, the type
   file and time 0; the monotonic clocks are the wall clock (Gforth's `ntime`); `getenv`'s
   empty value reads as unset; `get-stdout` and the other streams need Lean's
-  `IO.FS.Stream.ofHandle` (`stream-of-handle`, a hook that the seed's export sets). Processes, directories,
-  symbolic links and the network give `unsupportedOperation`.
+  `IO.FS.Stream.ofHandle` (`stream-of-handle`, a hook that the seed's export sets). `IO.getTID`
+  (`io-get-tid`) is the process id for every task, the one thread's id on Linux (Lean's is the
+  calling thread's, an OS number: under `lean --run` not the process's either; the elaborator
+  keeps it only for its trace). Processes, directories, symbolic links and the network give
+  `unsupportedOperation`.
 - `cbrt`, `exp2`, `log2`, `ceil` and `round` are made of Gforth's float words; the Float32
   functions are computed in binary64 (above).
 

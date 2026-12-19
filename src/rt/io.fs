@@ -247,6 +247,11 @@ lf-rt set-current
 : get-current-time ( -- r )
   now-ns 1000000000 /mod cell-to-int swap cell-to-int 0 ctor-2 io-result-mk-ok ;
 : io-get-num-heartbeats ( -- x ) heartbeats@ cell-to-nat ;
+\ lean_io_get_tid: the calling thread's id. Every task runs on the process's one thread,
+\ whose id on Linux is the process id (process.cpp: syscall(SYS_gettid) in the main
+\ thread); an engine without Gforth's getpid gives 0, as Lean's Emscripten build does.
+[defined] getpid [if] : io-get-tid ( -- u64 ) getpid ;
+[else] : io-get-tid ( -- u64 ) 0 ; [then]
 : io-set-heartbeats ( x -- x' ) dup nat-low-bits heartbeats! dec 0 box ;
 \ lean_io_get_random_bytes (n unboxed): n bytes of /dev/urandom.
 : io-get-random-bytes ( n -- r )
