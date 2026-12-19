@@ -27,13 +27,16 @@ again for a new Lean version, and which parts of LeanForth depend on that versio
 One record a line; fields are separated by one space. A field is bytes: every byte at
 or below space, DEL (0x7F) and `%` is written `%XX` (two hexadecimal digits), and `%`
 alone is the empty text (`src/lib/fields.fs` reads them). The first line is
-`lfseed 2 VERSION GITHASH WHAT` (format 2 since part P3b added `L`), the last `end MODULES FDECLS EXTERNS` with the counts
+`lfseed 2 VERSION GITHASH WHAT` (format 2 since part P3b added `L`; slice 5a added `I`
+and kept the number, the seeds being remade with the reader: an older LeanForth refuses an
+`I` record as malformed), the last `end MODULES FDECLS EXTERNS` with the counts
 the reader checks. Between them, module by module in import order:
 
 | Record | Fields | Meaning |
 | --- | --- | --- |
 | `M` | name, count, imports | a module starts |
 | `L` | name | a closed term of the module (`base._closed_N`, which Lean's compiler extracts), after its `M`: the loader computes it at its first read and keeps it, never at initialisation, as Lean's native code reads one (`lean_obj_once`; EmitC's `emitDeclInit` skips it); an `L` of a function or an extern is malformed |
+| `I` | C symbol | after its `M`: a symbol of the module's initialiser that a compiled program holds (`initialize_M`, and for a module of the module system `runtime_initialize_M` and `meta_initialize_M`: EmitC's `mkModuleInitializationFunctionName`), so that `run-mod-init-core` answers as Lean's executable does (slice 5a: true, the module's `[init]` declarations already ran); written by the library dumps, not by `--file` dumps that run their file's own initialisers; a symbol twice is malformed |
 | `Q` | name, parameters | a declaration that a body uses before the module defines it (a cycle) |
 | `F` | name, result type, count, params (x, borrow 0/1, type) | a function or constant (`Decl.fdecl`); its body follows |
 | `E` | name, type, count, params, count, extern entries | an extern (`Decl.extern`); entries `adhoc B`, `inline B PAT`, `standard B FN`, `opaque` |
@@ -113,21 +116,24 @@ record, of both kinds (`src/il/load.fs`, `r-init`), as `builtin = 1` does. No me
 declaration of 4.35.0's three seeds has a `[builtin_init]` fact, so the comptime phase's
 0 changes nothing for them.
 
-## The seed of Lean 4.35.0 (made 2026-12-18)
+## The seed of Lean 4.35.0 (format 2, made 2026-12-19)
 
 | Seed | Command | Modules | fdecl | extern | Statements | Largest body | Lines | Bytes | Wall | Peak memory |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Init | `dump_ir.lean init.seed Init` | 653 | 37,742 | 676 | 276,190 | 2,712 | 337,429 | 10,355,596 | 4.9 s | 2.0 GB |
-| Std | `dump_ir.lean std.seed Std` | 494 | 38,942 | 100 | 397,747 | 5,305 | 486,333 | 14,901,768 | 7.1 s | 2.3 GB |
-| Lean | `dump_ir.lean lean.seed Lean` | 1,227 | 304,864 | 197 | 4,671,519 | 8,453 | 5,682,465 | 192,427,389 | 96 s | 3.7 GB |
+| Init | `dump_ir.lean init.seed Init` | 653 | 37,742 | 676 | 276,190 | 2,712 | 357,400 | 11,452,467 | 6.6 s | 2.05 GB |
+| Std | `dump_ir.lean std.seed Std` | 494 | 38,942 | 100 | 397,747 | 5,305 | 501,902 | 15,928,192 | 9.3 s | 2.34 GB |
+| Lean | `dump_ir.lean lean.seed Lean` | 1,227 | 304,864 | 197 | 4,671,519 | 8,453 | 5,799,996 | 203,848,615 | 128 s | 3.69 GB |
 
-Together 381,548 function bodies and 973 externs. SHA-256 of the files (part P3a,
-2026-12-19, since init declarations keep their declaration order and `meta` declarations
-come last in their module; the sizes and counts above are unchanged):
-Init `7bd9be58f2bdf48919b0a88ec826727ec571ab5376dc7499cbf36b5474b1222c`, Std
-`8be7d4abcc161e5ad16d231163d18b9ae9038968ae0e339baaef2cd89641a0a6`, Lean
-`96fdef9faafb44b7db2f1a0e9e20103f0ea83cf209a1b52d168b4ac7c0bde7fb`. A second dump of
-Init gave the same bytes: the dump is deterministic. Every extern entry of 4.35.0 is
+Together 381,548 function bodies and 973 externs. Made with `lean --run scripts/dump_ir.lean`
+of pinned Lean 4.35.0 on 2026-12-19 (slice 5a, with the `I` records), wall time and peak
+memory by `/usr/bin/time` on WSL2 with other work running; the bodies and statements are
+those of format 1 (Init's re-checked: 276,190), the lines and bytes grew by the `L` and `I`
+records. SHA-256 of the files: Init
+`588f46300671c38ac2bf3d5309008a9118c8d4410cd21fa07778871d00671ffd`, Std
+`0d25b7bd32570c77e69809b959a6bcca2e1db0b12fcb1693a71d984735526e7b`, Lean
+`f5aa85aaafeb776c9e8c31dba2cb09d8bbd86823c532daf0b8e157df7dd10e12`. The dump is
+deterministic: two further dumps of Init (2026-12-19) gave the same bytes, so the hashes
+are reproducible on any machine with the same toolchain. Every extern entry of 4.35.0 is
 `standard all NAME` (libm's `sin` and the like included); 5,005 init facts are in Lean,
 one in Init (`IO.stdGenRef`), none in Std.
 
