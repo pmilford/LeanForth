@@ -135,6 +135,7 @@ See also [obsolete/README.md](obsolete/README.md) for documents that a newer one
 ## `project/` — status, plans and decisions
 
 - [PROJECT_PROGRESS.md](project/PROJECT_PROGRESS.md) — current status of both product tracks.
+- [STATE_BEFORE_REWRITE.md](project/STATE_BEFORE_REWRITE.md) — what worked and measured on 2026-12-18, before the hand ports of Lean's tactics stopped (tag `pre-complete-rewrite`).
 - [DEVELOPMENT_ROADMAP.md](project/DEVELOPMENT_ROADMAP.md) — milestones, acceptance criteria (the near-term queue was deleted on 2026-11-12; see "Now, next, later" in PROJECT_PROGRESS.md).
 - [PLAN_DRAFT.md](project/PLAN_DRAFT.md) — draft next-level plan (nine phases, about 130 tasks, library gaps, readable-proof mock-ups, owner questions); not approved.
 - [SCALE_ASSESSMENT.md](project/SCALE_ASSESSMENT.md) — memory and CPU needed to check all of Mathlib, what in today's design would not scale, and the recommended data structures (2026-11-02 assessment); its last section says where Lean's kernel spends its time and what LeanForth should do about it.
