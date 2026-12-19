@@ -1,0 +1,151 @@
+# Planted faults of the translation route's slice 5a: Lean's module files read by the runtime
+# (src/rt/region.fs, src/rt/io.fs's strerror, src/rt/object.fs's object-byte-size), the IR
+# interpreter's exports answered from the image (src/rt/interp.fs, src/il/image.fs), the seed's
+# I records (src/il/load.fs, src/il/decls.fs) and the L order of the done check of main
+# (src/il/load.fs); read with faults.toml as one list (scripts/mutants.py).
+
+[[fault]]
+id = "tr5a-githash-unchecked"
+file = "src/rt/region.fs"
+old = ''': githash? ( buf -- flag ) hdr-githash 40 lean-githash compare 0= ;'''
+new = ''': githash? ( buf -- flag ) drop true ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "5a: another Lean's module file (pinned Lean says 'incompatible header') is read as this one's"
+quick = true
+
+[[fault]]
+id = "tr5a-version-3-read"
+file = "src/rt/region.fs"
+old = '''  dup rd-buffer @ hdr-version c@ olean-version <> 9 ?refuse ;'''
+new = '''  ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "5a: a version 3 file (closures as code addresses) is walked as version 2"
+quick = true
+
+[[fault]]
+id = "tr5a-forward-pointer"
+file = "src/rt/region.fs"
+old = ''': view-object ( p view -- addr|0 )
+  view-offset in-view? if 2dup marked? if swap view-begin @ + exit then then 2drop 0 ;'''
+new = ''': view-object ( p view -- addr|0 )
+  view-offset in-view? if swap view-begin @ + exit then 2drop 0 ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "5a: a pointer to no object's start (forward, into an object) is relocated to garbage"
+quick = true
+
+[[fault]]
+id = "tr5a-closure-kind"
+file = "src/rt/region.fs"
+old = '''create kind-spans ' promise-span , ' refused-code , ' array-span , ' refused-kind ,'''
+new = '''create kind-spans ' promise-span , ' promise-span , ' array-span , ' refused-kind ,'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "5a: a closure in a version 2 file is read as an object of two cells"
+quick = true
+
+[[fault]]
+id = "tr5a-mpz-limbs-unchecked"
+file = "src/rt/region.fs"
+old = ''': settle-mpz ( w o -- w o ) gmp? 0= 5 ?refuse dup mpz-from-gmp ;'''
+new = ''': settle-mpz ( w o -- w o ) dup mpz-from-gmp ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "5a: a big number whose limbs are elsewhere, or whose top limb is 0, is read as a number"
+quick = true
+
+[[fault]]
+id = "tr5a-string-nul-unchecked"
+file = "src/rt/region.fs"
+old = ''': settle-string ( o -- o ) dup terminated? 0= 3 ?refuse ;'''
+new = ''': settle-string ( o -- o ) ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "5a: a string without its NUL is read; string-cstr callers read past it"
+quick = true
+
+[[fault]]
+id = "tr5a-own-overlap"
+file = "src/rt/region.fs"
+old = '''  dup deps-clash? 7 ?refuse dup own-clash? 8 ?refuse ;'''
+new = '''  dup deps-clash? 7 ?refuse ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "5a: a part whose range is its dependency's is read; Lean refuses it with its own text"
+quick = true
+
+[[fault]]
+id = "tr5a-gmp-sign-lost"
+file = "src/rt/region.fs"
+old = ''': mpz-from-gmp ( o -- ) dup gmp-size 2dup abs swap mpz-count ! 0< 2* 1+ swap mpz-sign ! ;'''
+new = ''': mpz-from-gmp ( o -- ) dup gmp-size 2dup abs swap mpz-count ! drop 1 swap mpz-sign ! ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "5a: a negative big number in a module file is read as positive"
+quick = true
+
+[[fault]]
+id = "tr5a-strerror-libuv"
+file = "src/rt/region.fs"
+old = ''': errno+ ( s rd -- s' ) swap s" : " push-chars swap rd-ior @ ior-errno strerror push-capital ;'''
+new = ''': errno+ ( s rd -- s' ) swap s" : " push-chars swap rd-ior @ ior-errno errno-kind drop push-capital ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "5a: a folder read says libuv's 'Illegal operation on a directory', not C's strerror that Lean prints"
+quick = true
+
+[[fault]]
+id = "tr5a-eval-const-unboxed"
+file = "src/rt/interp.fs"
+old = '''  ' box-float , ' box , ' box , ' box-uint32 , ' box-uint64 , ' box-usize ,'''
+new = '''  ' box-float , ' box , ' box , ' box-uint32 , ' box , ' box-usize ,'''
+test = "$GFORTH tests/rt/interp.fs"
+reason = "5a: evalConst of a UInt64 constant gives a scalar box where box_t makes an object"
+quick = true
+
+[[fault]]
+id = "tr5a-eval-const-sorry"
+file = "src/rt/interp.fs"
+old = ''': eval-const ( env opts c -- r ) nip 2dup sorry-dep dup scalar? 0='''
+new = ''': eval-const ( env opts c -- r ) nip 2dup sorry-dep dup drop false'''
+test = "$GFORTH tests/rt/interp.fs"
+reason = "5a: evalConst of a declaration that uses sorry runs it instead of Lean's error"
+quick = true
+
+[[fault]]
+id = "tr5a-init-symbol-any"
+file = "src/il/decls.fs"
+old = ''': init-symbol? ( c-addr u -- flag ) lean-inits search-wordlist dup if nip 0<> then ;'''
+new = ''': init-symbol? ( c-addr u -- flag ) 2drop true ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "5a: every module counts as compiled in the image, so Lean never runs an uncompiled module's [init] declarations"
+quick = true
+
+[[fault]]
+id = "tr5a-symbol-twice"
+file = "src/il/load.fs"
+old = ''': r-symbol ( ld -- ld ) dup ld-seed seed-rest rest-field init-symbol-add 0= ?bad 2drop ;'''
+new = ''': r-symbol ( ld -- ld ) dup ld-seed seed-rest rest-field init-symbol-add drop 2drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "5a: a seed that holds one initialiser's symbol twice is accepted"
+quick = true
+
+[[fault]]
+id = "tr5a-lazy-function-compiled"
+file = "src/il/load.fs"
+old = ''': r-decl ( ld -- ld ) decl-of lazy-decl? ?bad dup ld-em @ over decl-of nip emit-decl'''
+new = ''': r-decl ( ld -- ld ) dup ld-em @ over decl-of nip emit-decl'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "done check of main 2026-12-19: an L record before a function's F record is accepted"
+quick = true
+
+[[fault]]
+id = "tr5a-boxed-not-first"
+file = "src/il/image.fs"
+old = '''  2dup function-xt if nip nip true exit then 7 - function-xt ;'''
+new = '''  7 - function-xt ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "5a: evalConst's closure takes a function's unboxed code where Lean's lookup_symbol prefers its _boxed one"
+quick = true
+
+[[fault]]
+id = "tr5a-constant-as-function"
+file = "src/il/image.fs"
+old = '''  dup info-kind @ info-function = if info-xt @ true exit then drop false ;'''
+new = '''  info-xt @ true ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "5a: a constant's or extern's entry is taken as a function's code"
+quick = true

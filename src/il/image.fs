@@ -14,8 +14,9 @@
 \ closure (pap's form); false when it compiled neither as a function.
 \ src/load/run.fs sets the hooks to them, with decls.fs's init-symbol?.
 \
-\ State: none (the image's tables, read-only once sealed). Example (tests/il/image.fs),
-\ with Init's seed loaded: the Name Nat.add, made by the runtime, is compiled.
+\ State: none (the image's tables, read-only once sealed). Example (tests/il/il.fs has
+\ the tests, on a stand-in toString), with Init's seed loaded: the Name Nat.add is
+\ compiled.
 \   0 s" Nat" mk-string name-mk-str s" add" mk-string name-mk-str
 \   dup compiled-function nip .  0 name-string string-text type   \ prints: -1 Nat.add
 
