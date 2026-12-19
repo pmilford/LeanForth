@@ -1118,6 +1118,7 @@ test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/mvars.fs
 	$(RUN) $(GFORTH) tests/bridge/report.fs
 	$(RUN) $(GFORTH) tests/bridge/imports.fs
+	$(RUN) $(GFORTH) tests/bridge/inner.fs
 	$(RUN) $(GFORTH) tests/bridge/deep.fs
 	$(RUN) $(GFORTH) -d 16M tests/bridge/deep.fs
 
