@@ -454,6 +454,16 @@ allowed.
 
 ## Measured
 
+**Latest (2026-12-18, batch 1i).** `make reference-convert-init N=1000 JOBS=3`
+(exit 0, 55 minutes): of the first 1,000 of Init's 9,089 theorems, K 245
+(pinned Lean's term node for node), S 98 (as pinned Lean on the same library),
+U 161 (converted, `check` stops: not supported yet), X 495 not converted, and
+no D, R or E; 2,049 of the 9,089 convert. `make reference-convert-hand` (exit
+0): 24 of the 29 hand proofs convert and equal pinned Lean's terms, their wrong
+twins are refused by both, and each of the 19 wrong texts of
+`tests/convert/wrong` is refused by Lean and stopped or refused by LeanForth.
+The paragraphs below are the earlier measurements.
+
 `make reference-convert-hand` (2026-12-16): of the six hand-translated proofs
 of `tests/front/hand/`, with format-4.5 data (`HAND_ELAB=`, batch 1e) five
 convert, and each is accepted by `check` with pinned Lean's statement and term
