@@ -147,6 +147,10 @@ T{ 5 7 9 three-cells cell-triple! three-cells @ three-cells cell+ @ three-cells 
 T{ three-cells cell-triple@ -> 5 7 9 }T
 T{ 0 some-cells pair-at cell-triple@ 1 some-cells pair-at cell-triple@ -> 4 -1 9 9 -1 0 }T
 T{ -1 0 1 three-cells ' cell-triple! rs-checked three-cells ' cell-triple@ rs-checked -> -1 0 1 }T
+\ cell-take (review tr-p3b S1): the cell's value, 0 left in it; a cell already 0 gives 0.
+variable ct   9 ct !
+T{ ct cell-take ct @ ct cell-take ct @ -> 9 0 0 0 }T
+T{ ct ' cell-take rs-checked -> 0 }T
 \ cell-with (moved from decimal.fs, re-check R6 of simp family slice 2):
 \ any cell, set for the word and given back after it and after a THROW
 \ (passed on with its code), nested; the word's results kept, the return

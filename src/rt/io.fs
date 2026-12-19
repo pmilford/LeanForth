@@ -54,8 +54,7 @@ lf-rt set-current
 : thunk-pure ( v -- t )
   tag-thunk 0 /thunk alloc-small tuck thunk-m-value ! 0 over thunk-m-closure ! ;
 lf-rt-private set-current
-: take-closure ( t -- c )
-  dup thunk-m-closure @ 0 rot thunk-m-closure ! dup 0= if
+: take-closure ( t -- c ) thunk-m-closure cell-take dup 0= if
   s" thunk forced while it runs" internal-panic then ;
 lf-rt set-current
 \ lean_thunk_get_core: the closure run once on box 0, its result kept (borrowed).

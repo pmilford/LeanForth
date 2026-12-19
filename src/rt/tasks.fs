@@ -52,6 +52,7 @@ require ./ctor.fs
 require ./array.fs
 require ./io.fs
 require ../lib/fifo.fs
+require ../lib/bounds.fs
 
 rt-open
 lf-rt-private set-current
@@ -130,11 +131,9 @@ defer run-task ( t -- )
   dup handle-finished free-small ;
 
 \ ---- Running a task (lean's run_task)
-\ An imp's closure, taken: 0 left in it (the task runs, or its closure is let go).
-: take-closure ( imp -- c ) dup imp-closure @ 0 rot imp-closure ! ;
 \ t's closure, taken, run on box 0 with t the current task and the heartbeat count from 0.
 : run-closure ( t -- v ) current-task @ >r dup current-task ! 0 heartbeats!
-  imp take-closure 0 box swap apply-1 r> current-task ! ;
+  imp imp-closure cell-take 0 box swap apply-1 r> current-task ! ;
 \ The count a task keeps of itself let go once it has run to a value.
 : kept-alive ( v t -- v t ) over if dup imp imp-keep-alive @ if dup dec-ref then then ;
 \ A bind whose inner task has not finished: it waits for that task (its new closure's).
@@ -155,7 +154,7 @@ defer run-task ( t -- )
 \ canceled, its closure let go; the task stays until its queue, dependency or run frees
 \ it.
 : deactivate ( todo t -- todo' ) imp true over imp-deleted ! true over imp-canceled !
-  dup free-deps take-closure dec-child? ;
+  dup free-deps imp-closure cell-take dec-child? ;
 : del-task ( todo t -- todo' ) dup finished? if del-other exit then deactivate ;
 ' del-task tag-task kind-del!
 
