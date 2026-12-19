@@ -397,6 +397,7 @@ test-lib:
 	$(RUN) $(GFORTH) tests/lib/blocks.fs
 	$(RUN) $(GFORTH) tests/lib/runs.fs
 	$(RUN) $(GFORTH) tests/lib/intlist.fs
+	$(RUN) $(GFORTH) tests/lib/hash64.fs
 	$(RUN) $(GFORTH) tests/lib/lib.fs
 	$(RUN) $(GFORTH) tests/lib/lib-model.fs
 	$(RUN) $(GFORTH) tests/lib/context.fs
@@ -1053,6 +1054,7 @@ test-rt:
 	$(RUN) $(GFORTH) tests/rt/nat.fs
 	$(RUN) $(GFORTH) tests/rt/fixed.fs
 	$(RUN) $(GFORTH) tests/rt/array.fs
+	$(RUN) $(GFORTH) tests/rt/string.fs
 	$(RUN) $(GFORTH) tests/rt/checking.fs
 	$(RUN) $(GFORTH) tests/rt/inline.fs
 	$(RUN) $(GFORTH) tests/rt/lean-values.fs

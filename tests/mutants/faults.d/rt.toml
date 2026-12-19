@@ -111,3 +111,68 @@ old = '''  over array-fields inc-cells swap dec ;'''
 new = '''  swap dec ;'''
 test = "$GFORTH tests/rt/array.fs"
 reason = "the copy of a shared array shares its elements without counting them up"
+
+[[fault]]
+id = "rt-string-shared-in-place"
+file = "src/rt/string.fs"
+old = '''  over is-exclusive if string-room exit then over string-size + 2* copy-string ;'''
+new = '''  string-room ;'''
+test = "$GFORTH tests/rt/string.fs"
+reason = "a shared string is pushed onto in place: its other owner sees the change"
+quick = true
+
+[[fault]]
+id = "rt-string-room-never-grows"
+file = "src/rt/string.fs"
+old = '''  over string-size + over string-capacity 2dup u> if + copy-string else 2drop then ;'''
+new = '''  over string-size + over string-capacity 2dup u< if + copy-string else 2drop then ;'''
+test = "$GFORTH tests/rt/string.fs"
+reason = "a full string is not grown: push and append write past its capacity"
+
+[[fault]]
+id = "rt-string-lead-size"
+file = "src/rt/string.fs"
+old = ''': lead-size ( c -- n ) 3 rshift lead-sizes + c@ ;'''
+new = ''': lead-size ( c -- n ) 4 rshift lead-sizes + c@ ;'''
+test = "$GFORTH tests/rt/string.fs"
+reason = "String.next steps over the wrong number of bytes after a non-ASCII character"
+
+[[fault]]
+id = "rt-string-extract-end-inside"
+file = "src/rt/string.fs"
+old = '''  2dup u> if 2 pick over byte-at first-byte? 0= if drop dup then then nip nip ;'''
+new = '''  2dup u> if 2 pick over byte-at first-byte? if drop dup then then nip nip ;'''
+test = "$GFORTH tests/rt/string.fs"
+reason = "extract's end inside a character is kept: the result is cut in the middle of a character"
+
+[[fault]]
+id = "rt-string-hash-seed"
+file = "src/rt/string.fs"
+old = ''': string-hash ( s -- u ) string-text 11 murmur64a ;'''
+new = ''': string-hash ( s -- u ) string-text 0 murmur64a ;'''
+test = "$GFORTH tests/rt/string.fs"
+reason = "String.hash differs from Lean's: every hash table keyed by strings orders differently"
+
+[[fault]]
+id = "rt-name-num-big-part"
+file = "src/rt/string.fs"
+old = '''  dup scalar? if unbox exit then dup mpz-count @ 1 = if nat-low-bits else drop 17 then ;'''
+new = '''  dup scalar? if unbox exit then nat-low-bits ;'''
+test = "$GFORTH tests/rt/string.fs"
+reason = "a numeric name part of 2^64 or more is hashed by its low bits, not as 17 as Lean does"
+
+[[fault]]
+id = "hash64-shift"
+file = "src/lib/hash64.fs"
+old = '''47 constant murmur-r'''
+new = '''48 constant murmur-r'''
+test = "$GFORTH tests/lib/hash64.fs"
+reason = "MurmurHash64A's shift differs from hash.cpp: every String.hash differs from Lean's"
+
+[[fault]]
+id = "hash64-tail-order"
+file = "src/lib/hash64.fs"
+old = ''': le-bytes@ ( addr n -- u ) 0 swap 0 ?do over i + c@ i 3 lshift lshift or loop nip ;'''
+new = ''': le-bytes@ ( addr n -- u ) 0 swap 0 ?do 8 lshift over i + c@ or loop nip ;'''
+test = "$GFORTH tests/lib/hash64.fs"
+reason = "the tail bytes are read most significant first: hashes of lengths not a multiple of 8 differ"

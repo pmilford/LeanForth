@@ -9,3 +9,4 @@ require ../rt/nat.fs
 require ../rt/fixed.fs
 require ../rt/float.fs
 require ../rt/array.fs
+require ../rt/string.fs

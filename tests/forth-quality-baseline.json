@@ -1903,6 +1903,14 @@
   "shuffles": 3,
   "words": 6
  },
+ "src/lib/hash64.fs": {
+  "globals": 1,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 2,
+  "shuffles": 1,
+  "words": 13
+ },
  "src/lib/htab.fs": {
   "globals": 0,
   "long lines": 0,
@@ -2372,8 +2380,8 @@
   "long lines": 0,
   "long words": 0,
   "rstack": 18,
-  "shuffles": 4,
-  "words": 40
+  "shuffles": 7,
+  "words": 42
  },
  "src/rt/fixed.fs": {
   "globals": 1,
@@ -2406,6 +2414,14 @@
   "rstack": 10,
   "shuffles": 2,
   "words": 68
+ },
+ "src/rt/string.fs": {
+  "globals": 1,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 45,
+  "shuffles": 26,
+  "words": 93
  },
  "src/rt/words.fs": {
   "globals": 4,

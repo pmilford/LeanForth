@@ -82,6 +82,10 @@ macro: ctor-set ( o i v -- ) -rot ?ck ck-field 1+ cells + ! ;macro
 : unbox-float ( o -- bits ) unbox-uint64 ;
 : box-float32 ( bits -- o ) 0 0 4 alloc-ctor tuck 0 rot ctor-set-uint32 ;
 : unbox-float32 ( o -- bits ) 0 ctor-get-uint32 ;
+\ Lean's List.cons (tag 1: head, tail; List.nil is box 0) and Option.some (tag 1: the
+\ value; none is box 0), the shapes the runtime's own words build (consume x and tail).
+: list-cons ( x tail -- l ) 1 2 0 alloc-ctor tuck 1 rot ctor-set tuck 0 rot ctor-set ;
+: option-some ( x -- o ) 1 1 0 alloc-ctor tuck 0 rot ctor-set ;
 
 \ The words of il-speed-kept/rt.fs, with its stack effects.
 : proj ( o i -- x ) ctor-get ;

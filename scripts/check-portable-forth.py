@@ -130,6 +130,12 @@ BYTE_MODULES = {
         "Lean's constructors hold scalar fields of 1 and 2 bytes (lean_ctor_set_uint8, _uint16)",
     "src/rt/array.fs": "a ByteArray's elements are bytes (lean_byte_array_uget, _uset, _push)",
     "src/rt/words.fs": "the inline table's generator copies template characters, replacing ~ and ^",
+    "src/rt/string.fs":
+        "a Lean String is UTF-8 bytes: positions are byte offsets, characters are decoded "
+        "from their first byte (lean_string_utf8_get, _next, _prev, _set)",
+    "src/lib/hash64.fs":
+        "MurmurHash64A reads its input as bytes, least significant first, as Lean's "
+        "runtime/hash.cpp does",
 }
 # Program files that the program words read in correctness mode (ADR 0019),
 # which refuses REQUIRE, so they cannot load portability.fs themselves; each

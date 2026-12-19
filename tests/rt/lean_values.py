@@ -145,11 +145,89 @@ for target in ["uint8", "uint64", "int8", "int32"]:
         lines.append(f'  IO.println (let a : Float := {a}; '
                      f's!"f-w float-to-{target} {{a.toBits.toNat}} {{(a.to{lean_t}).toBitVec.toNat}}")')
 
+# Strings (src/rt/string.fs): arguments and results as the hex of their UTF-8 bytes ("-"
+# for ""), made in Lean from code points; positions in bytes, inside characters and past
+# the end too; hashes of 200 strings and 200 names.
+POINTS = [0x61, 0x62, 0x7a, 0x41, 0x20, 0x30, 0xe9, 0x3b1, 0x3b2, 0x2200, 0x4e2d, 0x1d538,
+          0x1f600, 0x301, 0x7f, 0x80, 0x7ff, 0x800, 0xffff, 0x10000, 0x10ffff, 0xfffd]
+
+
+def text():
+    return "".join(chr(rng.choice(POINTS)) for _ in range(rng.choice([0, 1, 2, 3, 5, 8, 13, 40])))
+
+
+def hx(s):
+    return s.encode("utf-8").hex() or "-"
+
+
+def lstr(s):
+    return "(mk [" + ",".join(str(ord(c)) for c in s) + "])"
+
+
+def spos(s):
+    return rng.randrange(len(s.encode("utf-8")) + 3)
+
+
+def semit(kind, word, shown, result):
+    lines.append(f'  IO.println s!"{kind} {word} {shown} {{{result}}}"')
+
+
+for _ in range(30):
+    s = text()
+    semit("s-n", "string-length", hx(s), f"{lstr(s)}.length")
+    semit("s-n", "string-utf8-byte-size", hx(s), f"{lstr(s)}.utf8ByteSize")
+for _ in range(200):
+    s = text()
+    semit("s-w", "string-hash", hx(s), f"{lstr(s)}.hash")
+for _ in range(20):
+    s, t, c = text(), text(), rng.choice(POINTS)
+    semit("ss-s", "string-append", f"{hx(s)} {hx(t)}", f"hx ({lstr(s)} ++ {lstr(t)})")
+    semit("sw-s", "string-push", f"{hx(s)} {c}", f"hx ({lstr(s)}.push (Char.ofNat {c}))")
+    i, c = spos(s), rng.choice(POINTS)
+    semit("snw-s", "string-utf8-set", f"{hx(s)} {i} {c}",
+          f"hx (String.Pos.Raw.set {lstr(s)} ⟨{i}⟩ (Char.ofNat {c}))")
+for _ in range(30):
+    s = text()
+    i = spos(s)
+    semit("sn-w", "string-utf8-get", f"{hx(s)} {i}", f"(String.Pos.Raw.get {lstr(s)} ⟨{i}⟩).toNat")
+    semit("sn-n", "string-utf8-next", f"{hx(s)} {i}", f"(String.Pos.Raw.next {lstr(s)} ⟨{i}⟩).byteIdx")
+    semit("sn-n", "string-utf8-prev", f"{hx(s)} {i}", f"(String.Pos.Raw.prev {lstr(s)} ⟨{i}⟩).byteIdx")
+    semit("sn-w", "string-utf8-at-end", f"{hx(s)} {i}",
+          f"(if String.Pos.Raw.atEnd {lstr(s)} ⟨{i}⟩ then 1 else 0)")
+    b, e = spos(s), spos(s)
+    semit("snn-s", "string-utf8-extract", f"{hx(s)} {b} {e}",
+          f"hx (String.Pos.Raw.extract {lstr(s)} ⟨{b}⟩ ⟨{e}⟩)")
+for _ in range(15):
+    s = text()
+    t = s if rng.random() < 0.3 else (s[:-1] if s and rng.random() < 0.3 else text())
+    for word, op in [("string-dec-eq", "decide (a = b)"), ("string-dec-lt", "decide (a < b)")]:
+        semit("ss-w", word, f"{hx(s)} {hx(t)}", f"let a := {lstr(s)}; let b := {lstr(t)}; {bool_(op)}")
+    semit("ss-w", "string-compare", f"{hx(s)} {hx(t)}",
+          f"match compare {lstr(s)} {lstr(t)} with | .lt => 0 | .eq => 1 | .gt => 2")
+for a in nats(10):
+    semit("n-s", "nat-repr", str(a), f"hx (toString {nat(a)})")
+NUMS = [0, 1, 5, 17, 2**32, 2**63 - 1, 2**63, 2**64 - 1, 2**64, 2**70 + 3]
+for _ in range(200):
+    parts = [("s", text()) if rng.random() < 0.7 else ("n", rng.choice(NUMS))
+             for _ in range(rng.choice([1, 1, 2, 3, 4]))]
+    shown = " ".join(f"s {hx(v)}" if k == "s" else f"n {v}" for k, v in parts)
+    expr = "Lean.Name.anonymous"
+    for k, v in parts:
+        expr = f"(Lean.Name.mkStr {expr} {lstr(v)})" if k == "s" else f"(Lean.Name.mkNum {expr} {v})"
+    semit("nm-w", "name-hash", f"{len(parts)} {shown}", f"{expr}.hash")
+
+PRELUDE = ("def mk (cs : List Nat) : String := String.ofList (cs.map Char.ofNat)\n"
+           "def hb (b : UInt8) : String :=\n"
+           "  let d := Nat.toDigits 16 b.toNat\n"
+           "  String.ofList (if d.length == 1 then '0' :: d else d)\n"
+           "def hx (s : String) : String :=\n"
+           "  if s.isEmpty then \"-\" else s.toUTF8.toList.foldl (fun acc b => acc ++ hb b) \"\"\n\n")
+
 # Int arguments are shown with their sign, fixed-width ones as unsigned patterns.
 # In parts of 40 lines: one long do block exceeds Lean's recursion depth.
 PARTS = [lines[i:i + 40] for i in range(0, len(lines), 40)]
-program = "".join(f"def part{k} : IO Unit := do\n" + "\n".join(part) + "\n\n"
-                  for k, part in enumerate(PARTS))
+program = PRELUDE + "".join(f"def part{k} : IO Unit := do\n" + "\n".join(part) + "\n\n"
+                            for k, part in enumerate(PARTS))
 program += "def main : IO Unit := do\n" + "\n".join(f"  part{k}" for k in range(len(PARTS))) + "\n"
 
 

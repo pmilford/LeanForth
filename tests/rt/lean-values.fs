@@ -3,6 +3,7 @@
 \ below, the runtime word, the arguments and Lean's result. A line whose result differs is
 \ shown, and the run fails at the end.
 require ../../src/rt/float.fs
+require ../../src/rt/string.fs
 require ../../src/lib/decimal.fs
 
 variable failures
@@ -29,6 +30,29 @@ variable lines
 : w-w ( "word a r" -- ) ' u# swap execute w= check ;
 : ff-f ( "word a b r" -- ) ww-w ;
 : f-w ( "word a r" -- ) w-w ;
+\ Strings as the hex of their UTF-8 bytes ("-" for none), positions and chars in decimal.
+create hex-bytes 4096 allot
+: hex-digit ( c -- n ) dup [char] a < if [char] 0 - else [char] a - 10 + then ;
+: hex-byte ( addr -- u ) dup c@ hex-digit 4 lshift swap char+ c@ hex-digit or ;
+: hex>bytes ( addr u -- addr' u' )
+  2dup s" -" compare 0= if 2drop hex-bytes 0 exit then
+  2/ dup >r 0 ?do dup i 2* + hex-byte hex-bytes i + c! loop drop hex-bytes r> ;
+: s# ( "hex" -- s ) parse-name hex>bytes mk-string-from-bytes-unchecked ;
+: text= ( s "hex" -- flag ) dup string-text parse-name hex>bytes compare 0= swap dec ;
+: s-n ( "word s r" -- ) ' s# dup rot execute swap dec nat= check ;
+: s-w ( "word s r" -- ) ' s# dup rot execute swap dec w= check ;
+: ss-s ( "word a b r" -- ) ' s# s# dup >r rot execute r> dec text= check ;
+: sw-s ( "word s c r" -- ) ' s# u# rot execute text= check ;
+: snw-s ( "word s i c r" -- ) ' s# u# box u# 3 roll execute text= check ;
+: sn-w ( "word s i r" -- ) ' s# dup u# box 3 roll execute swap dec w= check ;
+: sn-n ( "word s i r" -- ) ' s# dup u# box 3 roll execute swap dec nat= check ;
+: snn-s ( "word s b e r" -- ) ' s# dup u# box u# box 4 roll execute swap dec text= check ;
+: ss-w ( "word a b r" -- ) ' s# s# 2dup 2>r rot execute 2r> dec dec w= check ;
+: n-s ( "word a r" -- ) ' n# swap execute text= check ;
+\ A name of k parts, each "s HEX" or "n DIGITS", built from anonymous.
+: part ( n "kind value" -- n' )
+  parse-name s" s" compare if n# name-mk-num else s# name-mk-str then ;
+: nm-w ( "word k parts r" -- ) ' 0 box u# 0 ?do part loop dup rot execute swap dec w= check ;
 
 include lean-values.txt
 lines @ . .( values of pinned Lean replayed, ) failures @ . .( differ) cr
