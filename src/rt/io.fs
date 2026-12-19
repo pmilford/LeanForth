@@ -253,7 +253,9 @@ lf-rt-private set-current
 : metadata-of ( size -- m )
   0 2 17 alloc-ctor tuck 16 rot ctor-set-uint64 dup 24 1 ctor-set-uint64
   dup 32 1 ctor-set-uint8 dup 0 0 0 system-time ctor-set dup 1 0 0 system-time ctor-set ;
-: now-ns ( -- u ) ntime drop ;
+\ Nanoseconds since 1970: Gforth 1.0's ntime, else (Gforth 0.7.3) utime's microseconds.
+[defined] ntime [if] : now-ns ( -- u ) ntime drop ;
+[else] : now-ns ( -- u ) utime drop 1000 * ; [then]
 lf-rt set-current
 : io-metadata ( fname -- r )
   dup string-text open-read ?dup if nip swap io-error exit then

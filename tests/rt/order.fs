@@ -9,6 +9,7 @@ require ../../src/load/rt.fs
 variable probe
 : in-order? ( wid -- flag ) probe ! get-order false swap 0 ?do swap probe @ = or loop ;
 : forth-xt ( addr u -- xt ) forth-wordlist search-wordlist 0= abort" not Forth's" ;
+[undefined] name>interpret [if] : name>interpret ( nt -- xt ) name>int ; [then]   \ 0.7.3
 : found-xt ( addr u -- xt ) 2dup forth-xt drop find-name name>interpret ;
 T{ lf-rt in-order? lf-rt-private in-order? lf-rt-inline in-order? -> false false false }T
 T{ s" /string" found-xt s" /string" forth-xt = -> true }T

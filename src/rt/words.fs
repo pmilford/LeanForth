@@ -6,12 +6,14 @@
 \ Word lists. lf-rt holds the runtime word set, the boundary that emitted code calls
 \ (Lean's C name without lean_, with - for _: lean_nat_add is nat-add); lf-rt-private its
 \ helpers; lf-rt-inline, for each word of the inline table, an immediate word of the same
-\ name that compiles the word's body in place. No runtime word list is left in the search
+\ name that compiles the word's body in place; lf-rt-forms the forms switched before
+\ loading (below). No runtime word list is left in the search
 \ order (the runtime's names, floor, fabs, append, ..., would hide Forth's and the
 \ library's in files loaded later): src/rt's files open with rt-open, and emitted code and
 \ tests put lf-rt in the search order themselves (lf-rt order+), with lf-rt-inline before
-\ it for the inline forms; the same text is then compiled, so the two forms agree by
-\ construction, and tests/rt/inline.fs runs each against its reference on random values.
+\ it for the inline forms; the same text, resolved in the same search order, is then
+\ compiled, so the two forms agree by construction, and tests/rt/inline.fs runs each
+\ against its reference on random values.
 \
 \ The checking variant. Defining lf-rt-check (any word) before the runtime loads makes
 \ rt-checking true: then the words marked ?ck NAME compile the check NAME (tags, counts,
@@ -21,13 +23,27 @@
 \
 \ Inline table. macro: NAME ( in -- out ) BODY ;macro defines NAME in the current word
 \ list as : NAME BODY ; (the reference definition) and, in lf-rt-inline, an immediate NAME
-\ that EVALUATEs BODY. The stack comment is required; its counts of inputs and outputs are
-\ kept for the tests. BODY may run over several lines and may hold \ comments (to the
-\ line's end), but not ( comments; it must use only public words (lf-rt and Forth's),
-\ since it is compiled wherever an inline form is used. Every entry is kept in a list
-\ (rt-macros, macro-next) for the tests.
+\ that compiles BODY in place: BODY's words are resolved when macro: runs, in the search
+\ order the reference is compiled in with lf-rt-inline first (so an entry's body holds
+\ the inline forms of the entries it uses), by Gforth's ]] ... [[ (postpone mode); a use
+\ compiles the same code whatever the search order where it is used. ?ck NAME in a body
+\ is resolved then too. The stack comment is required; its counts of inputs and outputs
+\ are kept for the tests. BODY may run over several lines and may hold \ comments (to the
+\ line's end), but not ( comments or parsing words. Every entry is kept in a list
+\ (rt-macros, macro-next) for the tests. An inline use costs dictionary space as its code
+\ does (docs/development/RUNTIME.md: emitted code starts Gforth with a larger
+\ dictionary, gforth -m).
 \
-\ State: the three word lists and the list of macros, made while loading, read-only after.
+\ Forms, the replaceable boundary. Each entry has one of three forms, chosen before the
+\ runtime loads and fixed when its macro: runs: inline (the default: the two definitions
+\ above), reference (rt-form-reference NAME: its inline form compiles a call of the
+\ reference) and code (xt rt-form-code NAME: NAME is an alias of xt, a Gforth code word or
+\ any word of the entry's stack effect, and its inline form compiles a call of it). Every
+\ caller compiled afterwards, the runtime's own and emitted code, gets the form, so a
+\ replacement loads before the runtime's files (a switch after the entry exists throws
+\ rt-form-late); macro-form gives an entry's form (tests/rt/forms.fs).
+\
+\ State: the four word lists and the list of macros, made while loading, read-only after.
 \ Requires module.fs, texts.fs (parse-name-across) and bounds.fs (bytes,). Example: a
 \ word, its inline form, and the two used in one definition.
 \   macro: twice ( n -- 2n ) 2* ;macro
@@ -43,6 +59,7 @@ require ../lib/bounds.fs
 wordlist constant lf-rt
 wordlist constant lf-rt-private
 wordlist constant lf-rt-inline
+wordlist constant lf-rt-forms
 \ A runtime file opens with rt-open and closes with rt-close: lf-rt and lf-rt-private are
 \ searched while it loads, and nothing of the runtime once it has loaded.
 : rt-open ( -- previous ) lf-rt order+ lf-rt-private module-open ;
@@ -51,6 +68,17 @@ wordlist constant lf-rt-inline
 
 rt-open
 
+lf-rt set-current
+\ Whether the checking variant is loaded (true when lf-rt-check was defined before
+\ loading).
+[defined] lf-rt-check constant rt-checking
+\ Compile the check NAME in the checking variant; skip NAME otherwise.
+: ?ck ( "name" -- ) parse-name rt-checking if evaluate else 2drop then ; immediate
+\ The forms of an entry (header) and the refusal of a switch made too late.
+0 constant form-inline   1 constant form-reference   2 constant form-code
+-4307 constant rt-form-late
+lf-rt-private set-current
+
 begin-structure /macro   \ laid down from the first field to the last, by macro-record
   field: macro-end       \ the end of its text
   field: macro-outs      \ outputs of the stack comment
@@ -58,6 +86,7 @@ begin-structure /macro   \ laid down from the first field to the last, by macro-
   field: macro-name#     \ NAME's length
   field: macro-text      \ ": NAME BODY ;" laid down in the dictionary
   field: macro-link      \ the entry made before, 0 for the first
+  field: entry-form      \ form-inline, form-reference or form-code (set after)
 end-structure
 variable macros          \ the newest entry of the inline table
 
@@ -69,11 +98,14 @@ variable macros          \ the newest entry of the inline table
   parse-name s" (" compare abort" macro: needs a stack comment"
   0 0 false begin parse-name-across dup 0= abort" ) missing"
   2dup s" )" compare while comment-word repeat 2drop drop ;
-\ Lay down the body's words, each after one space, up to ;macro; a \ skips its line.
+\ Lay down the body's words, each after one space, up to ;macro; a \ skips its line;
+\ ?ck NAME is NAME in the checking variant, else nothing.
+: word, ( addr u -- ) s"  " bytes, bytes, ;
+: body-check ( "name" -- ) parse-name-across rt-checking if word, else 2drop then ;
 : body-word? ( addr u -- flag )
   2dup s" \" compare 0= if 2drop source nip >in ! true exit then
-  2dup s" ;macro" compare 0= if 2drop false exit then
-  s"  " bytes, bytes, true ;
+  2dup s" ?ck" compare 0= if 2drop body-check true exit then
+  2dup s" ;macro" compare 0= if 2drop false exit then word, true ;
 : body, ( "body ;macro" -- )
   begin parse-name-across dup 0= abort" ;macro missing" body-word? 0= until ;
 : name, ( addr u -- ) s" : " bytes, bytes, ;
@@ -84,33 +116,46 @@ variable macros          \ the newest entry of the inline table
   dup macro-text @ over macro-name# @ 2 + chars + swap
   dup macro-length swap macro-name# @ - 4 - ;
 : macro-record ( start name# ins outs -- entry )
-  here align here >r , , , , , macros @ , r> dup macros ! ;
-: inline-form, ( addr u "name" -- )
-  create , , immediate does> dup cell+ @ swap @ evaluate ;
+  here align here >r , , , , , macros @ , form-inline , r> dup macros ! ;
 
 lf-rt set-current
-\ Whether the checking variant is loaded (true when lf-rt-check was defined before
-\ loading).
-[defined] lf-rt-check constant rt-checking
-\ Compile the check NAME in the checking variant; skip NAME otherwise.
-: ?ck ( "name" -- ) parse-name rt-checking if evaluate else 2drop then ; immediate
 \ An entry of the inline table and its parts, for the tests.
 : rt-macros ( -- entry|0 ) macros @ ;
 : macro-next ( entry -- entry'|0 ) macro-link @ ;
 : macro-name ( entry -- addr u ) dup macro-text @ 2 chars + swap macro-name# @ ;
 lf-rt-private set-current
-\ The inline form of an entry, in lf-rt-inline, made by EVALUATE so that it gets NAME.
-: inline-text ( name-addr name-u -- addr u )
-  here s" inline-form, " bytes, -rot bytes, here over - ;
+\ The form switched for NAME before loading: inline (xt 0), reference (0) or code (xt).
+: form-of ( addr u -- xt form )
+  lf-rt-forms search-wordlist 0= if 0 form-inline exit then
+  execute ?dup if form-code exit then 0 form-reference ;
+\ NAME's reference in the current word list: its text, or an alias of its code word.
+: alias-text ( name-addr name-u -- addr u )
+  here s" alias " bytes, -rot bytes, here over - ;
+: reference, ( xt entry -- )
+  dup entry-form @ form-code = if macro-name alias-text evaluate exit then
+  nip dup macro-text @ swap macro-length evaluate ;
+\ NAME's inline form in lf-rt-inline, defined now: its body, or a call of its reference.
+: inline-text ( body-addr body-u name-addr name-u -- addr u )
+  here >r s" : " bytes, bytes, s"  ]] " bytes, bytes, s"  [[ ; immediate" bytes,
+  r> here over - ;
+: inline-body ( entry -- addr u )
+  dup entry-form @ form-inline = if macro-body exit then macro-name ;
 : inline-entry ( entry -- )
-  get-current lf-rt-inline set-current swap dup macro-body rot macro-name inline-text
-  lf-rt-private order+ evaluate order- set-current ;
+  get-current >r lf-rt-inline set-current dup inline-body rot macro-name inline-text
+  lf-rt-inline order+ evaluate order- r> set-current ;
 lf-rt set-current
 : macro-arity ( entry -- ins outs ) macro-outs cell-pair@ swap ;
-\ Define NAME and its inline form from one text (header).
+: macro-form ( entry -- form ) entry-form @ ;
+\ Define NAME and its inline form from one text, in NAME's form (header).
 : macro: ( "name" "comment" "body" -- )
   align here parse-name tuck name, stack-counts body, s"  ;" bytes, macro-record
-  dup macro-text @ over macro-length evaluate inline-entry ;
+  dup macro-name form-of 2 pick entry-form ! over reference, inline-entry ;
+\ Switch NAME's form before the runtime loads (header): to its reference, or to xt.
+: rt-form ( x "name" -- )
+  parse-name 2dup lf-rt search-wordlist if drop rt-form-late throw then
+  get-current >r lf-rt-forms set-current nextname constant r> set-current ;
+: rt-form-reference ( "name" -- ) 0 rt-form ;
+: rt-form-code ( xt "name" -- ) rt-form ;
 lf-rt-private set-current
 
 \ ---- Generated entries: one template text, many words (fixed widths, floats, arities).

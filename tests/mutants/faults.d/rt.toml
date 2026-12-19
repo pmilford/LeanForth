@@ -440,3 +440,36 @@ old = ''': cell-exchange ( addr1 addr2 -- ) 2dup @ swap @ rot ! swap ! ;'''
 new = ''': cell-exchange ( addr1 addr2 -- ) 2dup @ swap @ rot ! 2drop ;'''
 test = "$GFORTH tests/lib/lib.fs"
 reason = "cell-exchange copies one cell over the other: Array.swap and big-gcd's Euclid step lose a value"
+
+# The inline forms resolved where macro: runs, and the forms (review M2, M5).
+[[fault]]
+id = "rt-inline-form-swapped"
+file = "src/rt/words.fs"
+old = '''  dup entry-form @ form-inline = if macro-body exit then macro-name ;'''
+new = '''  dup entry-form @ form-reference = if macro-body exit then macro-name ;'''
+test = "$GFORTH tests/rt/forms.fs"
+reason = "an entry switched to its reference is still compiled in place, and the inline ones are calls"
+
+[[fault]]
+id = "rt-form-code-ignored"
+file = "src/rt/words.fs"
+old = '''  dup entry-form @ form-code = if macro-name alias-text evaluate exit then'''
+new = '''  dup entry-form @ form-code 1+ = if macro-name alias-text evaluate exit then'''
+test = "$GFORTH tests/rt/forms.fs"
+reason = "an entry switched to a code word keeps its Forth definition: the replacement never runs"
+
+[[fault]]
+id = "rt-inline-check-dropped"
+file = "src/rt/words.fs"
+old = ''': body-check ( "name" -- ) parse-name-across rt-checking if word, else 2drop then ;'''
+new = ''': body-check ( "name" -- ) parse-name-across 2drop ;'''
+test = "$GFORTH tests/rt/checking.fs"
+reason = "the checking variant's inline forms and references lose their checks: a bad field index reads past the object"
+
+[[fault]]
+id = "rt-form-late-unchecked"
+file = "src/rt/words.fs"
+old = '''  parse-name 2dup lf-rt search-wordlist if drop rt-form-late throw then'''
+new = '''  parse-name'''
+test = "$GFORTH tests/rt/forms.fs"
+reason = "a form switched after its entry exists is silently ignored"

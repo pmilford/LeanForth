@@ -16,7 +16,7 @@ create nats 0 box , 7 box , max-small box , s" 18446744073709551616" cstr-to-nat
   s" 1267650600228229401496703205376" cstr-to-nat ,
 create ints 0 box , -5 cell-to-int , int-bias negate cell-to-int , s" -18446744073709551617" cstr-to-int ,
   s" 99999999999999999999" cstr-to-int ,
-: pick-of ( table -- x ) trial-rnd 5 umod cells + @ dup inc dup inc ;
+: pick-of ( table -- x ) trial-rnd 0 5 um/mod drop cells + @ dup inc dup inc ;
 
 \ ---- The rules: an argument maker and a comparison of results, by the entry's name.
 : name-is? ( entry addr u -- flag ) rot macro-name compare 0= ;
@@ -121,5 +121,16 @@ variable maker   variable equal   variable ins   variable outs   variable bad
 T{ all-entries 0> bad @ -> true 0 }T
 T{ by-hand by-hand-reads -> true true }T
 T{ by-hand-arrays by-hand-fields by-hand-sets -> true true true }T
+\ An inline use compiles the code macro: resolved, whatever the search order where it is
+\ used (review M2): a word list of other and, +, rshift, unbox and both-small? first.
+wordlist constant hostile
+get-current hostile set-current
+: and ( a b -- c ) 2drop 0 ;  : + ( a b -- c ) 2drop 0 ;  : rshift ( a n -- b ) 2drop 0 ;
+: unbox ( x -- n ) drop 0 ;  : both-small? ( x y -- x y flag ) false ;
+set-current
+: hostile-uses ( -- a b c d )
+  [ hostile >order lf-rt-inline order+ ] 200 100 uint8-add 7 box 8 box nat-add
+  5 box unbox 3 box 4 box nat-dec-lt [ order- previous ] ;
+T{ hostile-uses -> 44 15 box 5 1 }T
 cr .( src/rt: every inline form agrees with its reference) cr
 bye

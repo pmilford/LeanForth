@@ -62,8 +62,8 @@ texts-begin
   s" ^-decLt ( a b -- u8 ) swap ^-get ^-get f< 1 and" text,
   s" ^-decLe ( a b -- u8 ) swap ^-get ^-get f<= 1 and" text,
   s" ^-isnan ( a -- u8 ) ^-get fdup f= 0= 1 and" text,
-  s" ^-isfinite ( a -- u8 ) ^-get fdup f- 0e f= 1 and" text,
-  s" ^-isinf ( a -- u8 ) ^-get fdup fdup f- 0e f= 0= fdup f= and 1 and" text,
+  s" ^-isfinite ( a -- u8 ) ^-get fdup f- f0= 1 and" text,
+  s" ^-isinf ( a -- u8 ) ^-get fdup fdup f- f0= 0= fdup f= and 1 and" text,
   s" ^-to-bits ( a -- u ) ^-canonical" text,
   s" ^-of-bits ( u -- a ) ^-canonical" text,
 texts-end constant float-ops

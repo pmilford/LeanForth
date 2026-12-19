@@ -1062,6 +1062,7 @@ test-rt:
 	$(RUN) sh -c '$(GFORTH) tests/rt/exit.fs; test $$? -eq 3'
 	$(RUN) $(GFORTH) tests/rt/checking.fs
 	$(RUN) $(GFORTH) tests/rt/inline.fs
+	$(RUN) $(GFORTH) tests/rt/forms.fs
 	$(RUN) $(GFORTH) tests/rt/lean-values.fs
 
 # Pinned Lean's values of the runtime's words made again and compared with the committed

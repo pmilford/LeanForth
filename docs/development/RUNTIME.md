@@ -91,7 +91,28 @@ are bit patterns moved through memory to Gforth's float stack.
 
 `macro: NAME ( in -- out ) BODY ;macro` defines `NAME` as `: NAME BODY ;` and, in
 `lf-rt-inline`, an immediate `NAME` that compiles `BODY` in place; code that wants the inline
-forms puts `lf-rt-inline` before `lf-rt` in its search order. All fixed-width and float words
+forms puts `lf-rt-inline` before `lf-rt` in its search order. `BODY`'s words are resolved
+once, when `macro:` runs, in the order the reference is compiled in with `lf-rt-inline`
+first (Gforth's `]] ... [[`), so an inline use compiles the same code whatever the search
+order where it is used (`tests/rt/inline.fs` puts a word list with its own `and`, `+` and
+`unbox` first), and an entry's body holds the inline forms of the entries it uses (`nat-add`
+compiles `1 rshift`, not a call of `unbox`). An inline use takes about 1.7 µs to compile
+(7.8 µs with the EVALUATE at each use of before) and dictionary space as its code does: a
+definition of `ctor-get`, `nat-add` and `uint64-add` inline takes 240 bytes, one of five
+plain words 56. Gforth 1.0 has 7.3 MiB of dictionary free after the runtime loads (7.5 MiB
+at the start), about 30,000 such definitions; emitted code at Mathlib's scale starts Gforth
+with a larger dictionary, `gforth -m 1G` (`--dictionary-size`; 4G works on gforth-fast).
+
+Each entry has one of three forms, the replaceable boundary, chosen before the runtime loads
+(`src/rt/words.fs`, "Forms"): inline (the default), reference (`rt-form-reference NAME`: its
+inline form compiles a call of the reference) and code (`xt rt-form-code NAME`: `NAME` is an
+alias of `xt`, a Gforth `code` or `abi-code` word or any definition of the entry's stack
+effect, and its inline form compiles a call of it). Every caller compiled afterwards, the
+runtime's own (`nat-succ` of `nat-add`, `array-push` of `is-exclusive`) and emitted code,
+gets that form; a switch after the entry exists throws `rt-form-late` (-4307), so a
+replacement loads before `src/rt/words.fs`'s callers. `tests/rt/forms.fs` makes `uint64-add`
+an AMD64 `abi-code` word, `is-exclusive` another definition and `nat-add`'s inline form a
+call, then replays all of `tests/rt/lean-values.txt` with them. All fixed-width and float words
 are entries, with the counts, boxing, `ctor-get`/`ctor-set`, the scalar fields `uint8` and
 `uint64`, `closure-get`/`-set`/`-fun@`, the array reads and sizes and Nat's fast paths (365 in
 all); `tests/rt/inline.fs` runs those on numbers against their references, 64 random trials
@@ -101,8 +122,9 @@ before loading gives the checking variant behind the same names: tag, count, ind
 
 ## Tests and measurements
 
-`make test-rt` (unit, Gforth and gforth-fast): one test file per group, the checking
-variant, the inline forms, and the replay of `tests/rt/lean-values.txt`. `make reference-rt`
+`make test-rt` (unit, Gforth and gforth-fast): one test file per group, the state record,
+the checking variant, the inline forms, their forms, and the replay of
+`tests/rt/lean-values.txt`. `make reference-rt`
 (end to end) makes the fixture again with pinned Lean (`tests/rt/lean_values.py --check`,
 2137 calls: Nat and Int small and big, every fixed width at its edges, Float and its
 saturating conversions; strings on non-ASCII text, 200 `String.hash` and 200 `Name.hash`;
