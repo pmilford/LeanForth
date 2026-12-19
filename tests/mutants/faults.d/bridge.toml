@@ -174,7 +174,7 @@ reason = "Expr.quickLt: hashes not compared first (it is lt)"
 [[fault]]
 id = "bridge-replace-step"
 file = "src/bridge/replace.fs"
-old = ''': replace-step ( e w -- r true | false ) ask some? ;'''
+old = ''': replace-step ( e w -- r true | false ) ask option-val ;'''
 new = ''': replace-step ( e w -- r true | false ) ask dec false ;'''
 test = "$GFORTH tests/bridge/terms.fs"
 reason = "replace: the closure's some ignored"
@@ -354,3 +354,27 @@ old = '''  dup memo-count 0 ?do 2dup i swap memo-value-at swap execute loop 2dro
 new = '''  dup memo-count 1 ?do 2dup i swap memo-value-at swap execute loop 2drop ;'''
 test = "$GFORTH tests/lib/memo.fs"
 reason = "memo-each: the oldest entry skipped (the bridge's caches would keep its Lean object counted)"
+
+[[fault]]
+id = "bridge-imports-unsealed"
+file = "src/bridge/words.fs"
+old = ''': ?unsealed ( -- ) bridge-sealed? abort" the kernel bridge is sealed: no import is bound now" ;'''
+new = ''': ?unsealed ( -- ) ;'''
+test = "$GFORTH tests/bridge/imports.fs"
+reason = "the bridge's imports written after the compiled program is sealed (review M3)"
+
+[[fault]]
+id = "lib-finally-throw-unfreed"
+file = "src/lib/bounds.fs"
+old = '''  >r over >r catch 2r> rot ?dup if >r swap execute r> throw then swap execute ;'''
+new = '''  >r over >r catch 2r> rot ?dup if >r 2drop r> throw then swap execute ;'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "finally: the record not freed when the word THROWs"
+
+[[fault]]
+id = "lib-finally-not-freed"
+file = "src/lib/bounds.fs"
+old = '''  >r over >r catch 2r> rot ?dup if >r swap execute r> throw then swap execute ;'''
+new = '''  >r over >r catch 2r> rot ?dup if >r swap execute r> throw then 2drop ;'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "finally: the record not freed after the word returns"

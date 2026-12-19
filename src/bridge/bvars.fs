@@ -31,7 +31,6 @@ require ../rt/nat.fs
 bridge-open
 lf-bridge-private set-current
 : u32 ( u -- u' ) $ffffffff and ;
-: var? ( e -- flag ) expr-kind dup k-fvar = swap k-mvar = or ;
 : has-var? ( e -- flag ) dup has-fvar? swap has-mvar? or ;
 \ The walk's start below the node, s + offset (walk-s, walk-off).
 : start ( w -- s1 ) dup walk-s @ swap walk-off @ + ;
@@ -143,7 +142,7 @@ lf-bridge-private set-current
     2dup cells swap walk-subst @ + @ 3 pick swap same-var? if nip nip 1+ exit then
   repeat nip nip ;
 : abs-step ( m w -- r true | false )
-  over has-var? 0= if kept exit then over var? 0= if 2drop false exit then
+  over has-var? 0= if kept exit then over local-var? 0= if 2drop false exit then
   tuck var-index ?dup 0= if drop false exit then
   negate over walk-n @ + swap walk-off @ + box expr-mk-bvar true ;
 : abstract-core ( e n subst -- r )

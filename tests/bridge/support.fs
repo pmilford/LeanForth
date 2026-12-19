@@ -27,8 +27,7 @@ lean' Lean.Level.mvar._override constant 'lmvar
 : mv ( c-addr u -- e ) nm 'mvar execute ;
 : sort ( l -- e ) expr-mk-sort ;
 : cst ( c-addr u -- e ) nm 0 box expr-mk-const ;
-: list1 ( x -- l ) >r 1 2 0 alloc-ctor dup 0 r> ctor-set dup 1 0 box ctor-set ;
-: cst-u ( c-addr u l -- e ) list1 >r nm r> expr-mk-const ;
+: cst-u ( c-addr u l -- e ) 0 box list-cons >r nm r> expr-mk-const ;
 : app ( f a -- e ) expr-mk-app ;
 : lam ( t b -- e ) >r >r s" x" nm r> r> 0 expr-mk-lambda ;
 : all ( t b -- e ) >r >r s" x" nm r> r> 0 expr-mk-forall ;

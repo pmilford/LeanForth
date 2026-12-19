@@ -103,6 +103,6 @@ lf-bridge set-current
   r> drop tuck e-rs max swap e-result dup inc true ;
 : scope-insert ( r k1 k2 rs sc -- r' )
   2>r 2r@ nip claim dup r@ fresh rot swap 2r@ drop reuse 2r@ drop cut 2 pick !
-  dup dup inc r@ sc-gens @ dup inc r@ sc-level @ 2r> drop entry 2 pick @ 1 cell2 rot ! ;
+  dup dup inc r@ sc-gens @ dup inc r@ sc-level @ 2r> drop entry 2 pick @ 1 ctor-2 rot ! ;
 bridge-close
 base !

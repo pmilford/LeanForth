@@ -28,8 +28,8 @@
 \ walk of an application's function: walk-each, or walk-spine, which visits
 \ the arguments of the spine but not its partial applications.
 \
-\ walk-run ( e w xt -- r ) runs walk xt ( e w -- r ) on e and frees w (its
-\ memo's results let go), also when the walk THROWs (the THROW passed on).
+\ walk-replace and walk-each free w (and let its memo's results go) also when
+\ the walk THROWs, the THROW passed on (lib/bounds.fs's finally).
 \
 \ Recursion: depth is the expression's depth, on the return stack (16M
 \ cells in bin/leanforth run); the C++ recurses the same way.
@@ -42,6 +42,7 @@
 
 base @ decimal
 require ../lib/memo.fs
+require ../lib/bounds.fs
 require ../lib/xt-table.fs
 require ./expr.fs
 require ../rt/closure.fs
@@ -88,9 +89,6 @@ lf-bridge-private set-current
 \ The record given back, and first its memo's results let go (replace).
 : walk-free ( w -- ) dup walk-memo dup memo-live? if memo-free else drop then free drop ;
 : results-free ( w -- ) dup walk-memo cache-free walk-free ;
-\ xt ( e w -- i*x ) run, then w freed by free-xt ( w -- ), also on a THROW.
-: guarded ( e w xt free-xt -- i*x )
-  >r over >r catch r> swap ?dup if swap r> execute throw then r> execute ;
 \ The memo made with kcells 2 and vcells u, the first time.
 : memo-ready ( u w -- memo ) walk-memo >r 2 swap r@ memo-once ?room r> ;
 : key ( e w -- e off memo ) dup walk-off @ swap walk-memo ;
@@ -125,7 +123,7 @@ defer replace-node ( e w -- r )
   2dup cached? 0= if rebuild exit then 2dup hit if nip nip exit then 2dup rebuild remember ;
 ' (replace-node) is replace-node
 lf-bridge set-current
-: walk-replace ( e w -- r ) ['] replace-node ['] results-free guarded ;
+: walk-replace ( e w -- r ) ['] replace-node ['] results-free finally ;
 lf-bridge-private set-current
 
 \ ---- for each
@@ -167,20 +165,17 @@ lf-bridge-private set-current
 : each-answer ( e w -- x ) tuck each-node walk-n @ ;
 lf-bridge set-current
 \ The walk, then the step's answer: what it left in walk-n.
-: walk-each ( e w -- x ) ['] each-answer ['] walk-free guarded ;
+: walk-each ( e w -- x ) ['] each-answer ['] walk-free finally ;
 
 \ ---- the externs on closures
-lf-bridge-private set-current
-: some ( x -- opt ) >r 1 1 0 alloc-ctor dup 0 r> ctor-set ;
-: some? ( opt -- x true | false )
-  dup scalar? if drop false exit then dup 0 ctor-get dup inc swap dec true ;
 lf-bridge set-current
 \ An Option's value, counted, the Option let go.
-: option-val ( opt -- x true | false ) some? ;
+: option-val ( opt -- x true | false )
+  dup scalar? if drop false exit then dup 0 ctor-get dup inc swap dec true ;
 lf-bridge-private set-current
 \ The closure's answer for e (lean_apply_1 of both, counted once more).
 : ask ( e w -- r ) walk-f @ dup inc swap dup inc swap apply-1 ;
-: replace-step ( e w -- r true | false ) ask some? ;
+: replace-step ( e w -- r true | false ) ask option-val ;
 : found? ( w -- flag ) walk-n @ 0<> ;
 : find-step ( e w -- flag )
   dup found? if 2drop false exit then 2dup ask unbox if walk-n ! false else 2drop true then ;
@@ -188,7 +183,7 @@ lf-bridge-private set-current
 : find-ext-step ( e w -- flag )
   dup found? if 2drop false exit then 2dup ask unbox ?dup 0= if walk-n ! false exit then
   nip nip dup 1 = if drop true exit then 2 <> if internal-panic-unreachable then false ;
-: as-option ( e | 0 -- opt ) ?dup if dup inc some else 0 box then ;
+: as-option ( e | 0 -- opt ) ?dup if dup inc option-some else 0 box then ;
 : closure-walk ( f e xt -- e w ) walk-new rot over walk-f ! ;
 lf-rt set-current
 \ lean_replace_expr, lean_find_expr, lean_find_ext_expr (f and e borrowed).

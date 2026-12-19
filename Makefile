@@ -1117,6 +1117,7 @@ test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/maps.fs
 	$(RUN) $(GFORTH) tests/bridge/mvars.fs
 	$(RUN) $(GFORTH) tests/bridge/report.fs
+	$(RUN) $(GFORTH) tests/bridge/imports.fs
 
 test-bridge-e2e:
 	GFORTH=$(GFORTH) $(RUN) python3 tests/bridge/run-bridge.py

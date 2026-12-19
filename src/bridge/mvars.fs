@@ -37,6 +37,7 @@
 \   mctx e instantiate-expr-mvars   \ the pair (mctx', e with mvars instantiated)
 
 base @ decimal
+require ../lib/bounds.fs
 require ./bvars.fs
 require ./level.fs
 require ./names.fs
@@ -104,7 +105,7 @@ defer lvisit ( l m -- r )
 : lmap ( ls m -- ls' flag )
   over scalar? if drop dup inc false exit then
   over tl over recurse >r >r over hd swap lvisit
-  2dup swap hd <> r> swap r> or if rot drop 1 cell2 true exit then
+  2dup swap hd <> r> swap r> or if rot drop 1 ctor-2 true exit then
   dec dec dup inc false ;
 
 \ ---- applications, shared by the passes
@@ -168,7 +169,7 @@ defer lift ( e k m -- r )
 : origin@ ( e m -- o a true | false ) mv-origin shared-key memo@ dup if drop dup hd swap tl unbox true then ;
 : origin! ( r e a m -- )
   >r 2 pick 0 r@ mv-origin memo-at if r> drop 2drop drop exit then
-  box swap dup inc swap 0 cell2 tuck swap 0 r> mv-origin cache-put dec ;
+  box swap dup inc swap 0 ctor-2 tuck swap 0 r> mv-origin cache-put dec ;
 \ A lift of a lift: the origin lifted by the sum (when the cutoff allows).
 : redirect ( e k m -- r true | false )
   2 pick likely-shared? 0= if 3drop false exit then
@@ -268,7 +269,7 @@ defer resolvable? ( e m -- flag )
 : fid@ ( i m -- fid ) mv-fvars @ swap array-get-core fvar-name ;
 : arg@ ( i m -- v ) mv-args @ dup array-size rot - 1- array-get-core ;
 : old-of ( fid m -- old ) mv-subst nmap@ if dup inc else 0 box then ;
-: old-pair ( i m -- pair ) tuck fid@ dup inc tuck swap old-of 0 cell2 ;
+: old-pair ( i m -- pair ) tuck fid@ dup inc tuck swap old-of 0 ctor-2 ;
 : new-entry ( i m -- o ) tuck arg@ dup inc over mv-depth @ rot mv-scope scope-level s-entry ;
 : bind1 ( saved i m -- saved' ) 2dup old-pair >r 2dup new-entry -rot tuck fid@ swap subst! r> array-push ;
 : bind-fvars ( m -- saved )
@@ -294,7 +295,6 @@ defer resolvable? ( e m -- flag )
 \ ---- pass 2: the visit
 : fvar2 ( e m -- r ) over fvar-name swap lookup-fvar if nip exit then dup inc ;
 : leaf2 ( e m -- r ) over expr-kind k-fvar = if fvar2 else drop dup inc then ;
-: leaf2? ( e -- flag ) expr-kind dup k-fvar = swap k-mvar = or ;
 : mdata2 ( e m -- r ) over mdata-expr swap visit2 update-mdata ;
 : proj2 ( e m -- r ) over proj-expr swap visit2 update-proj ;
 : deeper ( m n -- ) swap mv-depth +! ;
@@ -318,7 +318,7 @@ defer resolvable? ( e m -- flag )
 \ stored in the scope cache when shared (not for a variable).
 : scoped ( e m shared -- r )
   over >r over mv-rscope @ >r 0 2 pick mv-rscope !
-  >r over leaf2? if leaf2 r> drop else 2dup node2 r> if put2 else nip nip then then
+  >r over local-var? if leaf2 r> drop else 2dup node2 r> if put2 else nip nip then then
   r> r> rscope-max ;
 : (visit2) ( e m -- r )
   2dup trivial2? if drop dup inc exit then
@@ -329,23 +329,28 @@ defer resolvable? ( e m -- flag )
 : mv-new ( mctx -- m )
   /mv allocate if out-of-memory then dup /mv erase tuck mv-mctx !
   0 box mk-empty-array-with-capacity over mv-saved !  dup mv-scope scope-init ;
+: mv-caches-free ( m -- )
+  dup mv-lcache cache-free  dup mv-cache1 cache-free  dup mv-rexpr cache-free
+  dup mv-lift cache-free  mv-origin cache-free ;
+: mv-maps-free ( m -- )
+  dup mv-norm1 nmap-free  dup mv-norm2 nmap-free  dup mv-subst nmap-free  mv-rpend nmap-free ;
+\ The record given back: its mctx (when still there), caches, maps, scope cache and the
+\ inputs it kept.
 : mv-free ( m -- )
-  dup mv-lcache cache-free dup mv-cache1 cache-free dup mv-norm1 nmap-free
-  dup mv-norm2 nmap-free dup mv-subst nmap-free dup mv-rexpr cache-free
-  dup mv-rpend nmap-free dup mv-lift cache-free dup mv-origin cache-free
-  dup mv-scope scope-free dup mv-saved @ dec free drop ;
-\ The pair (mctx', r) with the record freed; on a THROW the record freed too.
-: mv-run ( x m xt -- pair )
-  over >r catch r> swap ?dup if swap dup mv-mctx @ dec mv-free throw then
-  dup mv-mctx @ rot 0 cell2 swap mv-free ;
-: level-run ( l m -- r ) tuck lvisit swap drop ;
-: passes ( e m -- r )
+  dup mv-mctx @ ?dup if dec then  dup mv-caches-free  dup mv-maps-free
+  dup mv-scope scope-free  dup mv-saved @ dec  free drop ;
+\ The pair (mctx', r), the mctx moved out of the record (its field cleared).
+: mv-pair ( r m -- pair ) mv-mctx dup @ swap off swap 0 ctor-2 ;
+: level-run ( l m -- pair ) tuck lvisit swap mv-pair ;
+: both-passes ( e m -- r )
   ['] visit1 over mv-visit ! tuck visit1 over mv-delayed @ 0= if nip exit then
   ['] visit2 2 pick mv-visit ! tuck swap visit2 swap dec ;
+: passes ( e m -- pair ) tuck both-passes swap mv-pair ;
+\ x's instantiation by xt ( x m -- pair ) in a record of its own, freed (with its mctx
+\ when it is still there) also on a THROW (lib/bounds.fs's finally); x let go after.
+: mv-run ( mctx x xt -- pair ) {: x xt :} mv-new x swap xt ['] mv-free finally x dec ;
 lf-rt set-current
-: instantiate-level-mvars ( mctx l -- pair )
-  swap mv-new over >r ['] level-run mv-run r> dec ;
-: instantiate-expr-mvars ( mctx e -- pair )
-  swap mv-new over >r ['] passes mv-run r> dec ;
+: instantiate-level-mvars ( mctx l -- pair ) ['] level-run mv-run ;
+: instantiate-expr-mvars ( mctx e -- pair ) ['] passes mv-run ;
 bridge-close
 base !

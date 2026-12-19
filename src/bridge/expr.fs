@@ -88,6 +88,8 @@ lf-bridge set-current
 : const-name ( e -- n ) 0 ctor-get ;          : const-levels ( e -- ls ) 1 ctor-get ;
 : lit-value ( e -- l ) 0 ctor-get ;
 : app? ( e -- flag ) expr-kind k-app = ;
+\ An fvar or an mvar (a local or a metavariable).
+: local-var? ( e -- flag ) expr-kind dup k-fvar = swap k-mvar = or ;
 \ An application's head, and its number of arguments.
 : get-app-fn ( e -- f ) begin dup app? while app-fn repeat ;
 : app-args# ( e -- n ) 0 swap begin dup app? while app-fn swap 1+ swap repeat drop ;

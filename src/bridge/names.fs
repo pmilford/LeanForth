@@ -8,8 +8,7 @@
 \ bucket). nmap@ ( name map -- x true | false ) finds x (borrowed);
 \ nmap! ( x name map -- ) puts x (consumed; the name, borrowed, counted
 \ once more for a new pair), box 0 to take the entry out; nmap-free
-\ ( map -- ) lets every bucket go. Making cells (cell2 ( a b tag -- o ), a
-\ constructor of two fields) is public for the other files of the bridge.
+\ ( map -- ) lets every bucket go.
 \
 \ Example (with the runtime loaded):
 \   create m /memo allot  m /memo erase
@@ -22,8 +21,6 @@ base @ decimal
 require ./replace.fs
 
 bridge-open
-lf-bridge set-current
-: cell2 ( a b tag -- o ) 2 0 alloc-ctor >r r@ 1 rot ctor-set r@ 0 rot ctor-set r> ;
 lf-bridge-private set-current
 : bucket ( name map -- list ) swap name-hash 0 rot memo@ 0= if 0 box then ;
 : entry-of ( name list -- pair | 0 )
@@ -36,7 +33,7 @@ lf-bridge set-current
   nmap-entry dup if tl dup present? dup 0= if nip then then ;
 : nmap! ( x name map -- )
   2dup nmap-entry ?dup if nip nip dup tl dec 1 rot ctor-set exit then
-  >r dup inc swap 0 cell2 dup hd r@ bucket 1 cell2 r> bucket! ;
+  >r dup inc swap 0 ctor-2 dup hd r@ bucket 1 ctor-2 r> bucket! ;
 : nmap-free ( map -- ) cache-free ;
 bridge-close
 base !

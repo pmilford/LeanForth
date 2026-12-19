@@ -235,10 +235,10 @@ end-structure
 : load-one ( c-addr u rn -- ) {: rn :}
   false rn rn-ld @ load-seed dup ok? 0= if rn seed-failed then drop
   1 rn rn-seeds +! ;
-\ Every seed compiled: the modules initialised in their order (unless --no-init),
-\ then the end of initialisation marked, as Lean's main does before running (load-init
+\ Every seed compiled: the modules initialised in their order (unless --no-init:
+\ then load-bind alone), then the end of initialisation marked, as Lean's main does before running (load-init
 \ refuses only a sealed program, which loads no seed: nothing is pending then).
-: initialise ( rn -- ) dup rn-init @ if dup rn-ld @ load-init drop then drop
+: initialise ( rn -- ) dup rn-init @ if dup rn-ld @ load-init drop else load-bind then drop
   [rt] io-mark-end-initialization ;
 \ A failed initialiser stops the run before NAME (status 5), as Lean's main stops
 \ before user code when a module's initialiser returns an error (EmitC's

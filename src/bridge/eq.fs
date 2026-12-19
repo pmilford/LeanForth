@@ -24,6 +24,7 @@
 base @ decimal
 require ../lib/memo.fs
 require ../lib/xt-table.fs
+require ../lib/bounds.fs
 require ./level.fs
 require ../rt/ir.fs
 
@@ -135,7 +136,7 @@ defer eq-node ( a b eq root -- flag )
 \ The comparison with a record of its own, freed also on a THROW.
 : eq-run ( a b binders -- u8 )
   /eq allocate if out-of-memory then dup /eq erase tuck eq-binders !
-  dup >r ['] eq-root catch r> swap ?dup if swap eq-free throw then eq-free 1 and ;
+  ['] eq-root ['] eq-free finally 1 and ;
 : eq ( a b binders -- u8 ) >r 2dup decided if nip nip r> drop 1 and exit then r> eq-run ;
 lf-rt set-current
 : expr-eqv ( a b -- u8 ) false eq ;
