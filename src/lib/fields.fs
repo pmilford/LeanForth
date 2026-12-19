@@ -1,0 +1,69 @@
+\ Lines of space-separated fields with %XX escapes: the record format of
+\ LeanForth's seed files (docs/development/SEED.md) and of any line format
+\ whose fields may hold arbitrary bytes. A general text tool with no Lean
+\ knowledge; untrusted.
+\
+\ A line is fields separated by one space each. A field's bytes are its
+\ text, except that %XX (two hex digits, either case) stands for the byte
+\ XX, and a field that is % alone is the empty text. A writer escapes every
+\ byte at or below a space, DEL and % itself, so a field never holds a
+\ space and every text, the empty one included, has exactly one form.
+\
+\ field-next ( c-addr u -- c-addr' u' f-addr f-u ) splits the next field
+\ off a line: the field's bytes as they stand (escapes not undone) and the
+\ rest of the line after its one separating space; at the end of the line
+\ the field is empty (f-u 0) and the rest stays empty. Two spaces in a row
+\ give an empty field between them, which every reader refuses.
+\ field-decode ( f-addr f-u -- f-addr f-u' outcome ) undoes the escapes in
+\ place (a field never grows when decoded): ok, or invalid for a % not
+\ followed by two hex digits, a field that is empty, or a % alone that is
+\ not the whole field. field-number ( f-addr f-u -- u true | false ) reads
+\ a field of decimal digits, at most a cell's worth (digits>u of
+\ decimal.fs). Cost: one pass over the field's bytes; no memory.
+\
+\ Example: two fields, the second an escaped text with a space in it.
+\   : show ( c-addr u -- ) field-next type ."  / " field-next field-decode
+\     drop type ."  / " nip . ;
+\   s" ab c%20d%25" show   \ prints: ab / c d% / 0
+\
+\ Interface: field-next field-decode field-number.
+\ State: none. Requires module.fs, outcome.fs, bytes.fs and decimal.fs.
+\ Loads in decimal whatever BASE is.
+
+base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
+require ./module.fs
+require ./outcome.fs
+require ./bytes.fs
+require ./decimal.fs
+
+lf-lib-private module-open
+\ The value of a hex digit, or -1.
+: hex-value ( c -- n )
+  dup [char] 0 - 10 u< if [char] 0 - exit then
+  32 or dup [char] a - 6 u< if [char] a - 10 + exit then drop -1 ;
+\ The byte of the two hex digits at addr, or -1.
+: hex-pair ( addr -- n )
+  dup c@ hex-value swap char+ c@ hex-value 2dup or 0< if 2drop -1 else swap 16 * + then ;
+\ One step of the decoding: the escape or byte at src copied to dst.
+: decode-escape ( src u dst -- src' u' dst' ok? )
+  over 3 < if false exit then >r over char+ hex-pair dup 0< if drop r> false exit then
+  r@ c! 3 /string r> char+ true ;
+: decode-step ( src u dst -- src' u' dst' ok? )
+  2 pick c@ [char] % = if decode-escape exit then
+  >r over c@ r@ c! 1 /string r> char+ true ;
+\ Decode the field in place; dst is where the next byte goes.
+: decode-all ( src u dst -- dst' ok? )
+  begin over while decode-step 0= if nip nip false exit then repeat nip nip true ;
+lf-lib set-current
+\ The next field of a line and the rest of the line after its space.
+: field-next ( c-addr u -- c-addr' u' f-addr f-u )
+  2dup bl byte-scan 2swap 2 pick - 2swap dup if 1 /string then 2swap ;
+\ Undo the field's %XX escapes in place; % alone is the empty text.
+: field-decode ( f-addr f-u -- f-addr f-u' outcome )
+  dup 0= if outcome-invalid exit then
+  2dup s" %" compare 0= if drop 0 outcome-ok exit then
+  over swap over decode-all >r over - r> flag>outcome ;
+\ A field of decimal digits as a number, if it fits in a cell.
+: field-number ( f-addr f-u -- u true | false ) digits>u ;
+module-close
+base !   \ the BASE this file was loaded with

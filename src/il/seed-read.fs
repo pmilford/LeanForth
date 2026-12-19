@@ -1,0 +1,224 @@
+\ The seed reader: LeanForth's seed file (pinned Lean's IR, written once by
+\ scripts/dump_ir.lean; docs/development/SEED.md, "The seed file") read
+\ record by record into IL records (il.fs). Untrusted, development input:
+\ a fault here makes compiled code wrong, never a proof accepted.
+\
+\ A seed is lines of fields (lib/fields.fs). The first is `lfseed 1 VERSION
+\ GITHASH WHAT`; the last `end MODULES FDECLS EXTERNS`; between them each
+\ module's records: M (the module and its imports), Q (a declaration used
+\ before it is defined), F and E (a declaration), X (export name), Y (a
+\ signature for run), N (an init fact), B (implemented_by). F is followed
+\ by its body, one statement a line in preorder (V J S T U W I D X C A O R
+\ G Z, Basic.lean's forms by SEED.md's letters).
+\
+\ seed-open ( c-addr u arena seed -- outcome ) opens the file c-addr u and
+\ reads its first line; seed-close ( seed -- ). seed-record ( seed -- tag
+\ outcome ) reads the next top-level record: its letter (a character, M Q
+\ F E X Y N B), or 0 for the end line. For F and E the declaration is
+\ read, body and all, into the arena (emptied first) and seed-decl ( seed
+\ -- decl ) gives it; for the others seed-rest ( seed -- c-addr u ) gives
+\ the record's fields after the letter, valid until the next seed-record.
+\ Outcomes: ok; invalid for a malformed record (seed-line# gives its line),
+\ an unknown version, a file that ends without its end line; full for a
+\ line longer than 16 MiB, a declaration larger than the arena or nested
+\ deeper than 10,000; the file's own read errors as bytes.fs gives them.
+\ seed-totals ( seed -- modules fdecls externs ) the end line's counts.
+\
+\ Example (tests/il/seed-read.fs runs it on a fixture): count the F records.
+\   create sr /seed allot  1000000 il-arena-new drop constant ar
+\   s" tests/il/fixtures/ex.seed" ar sr seed-open drop
+\   0 begin sr seed-record drop ?dup while [char] F = - repeat . sr seed-close
+\
+\ State: none of its own; a /seed record per reader, one task at a time.
+
+base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
+require ../lib/module.fs
+require ../lib/outcome.fs
+require ../lib/bytes.fs
+require ../lib/fields.fs
+require ../lib/decimal.fs
+require ../lib/xt-table.fs
+require ./il.fs
+
+lf-il-private module-open
+lf-il set-current
+begin-structure /seed
+  /reader +field seed-reader
+  2 cells +field seed-line    \ the unread fields of the current line
+  field: seed-arena
+  field: seed-decl
+  field: seed-depth           \ nesting of the body being read
+  field: seed-modules  field: seed-fdecls  field: seed-externs
+end-structure
+lf-il-private set-current
+16777216 constant seed-line-limit
+10000 constant seed-depth-limit
+16777216 constant seed-count-limit
+: bad ( -- ) outcome-invalid seed-fail ;
+: ?bad ( flag -- ) if bad then ;
+\ The next field of the current line; one that must be there.
+: next-field ( sr -- sr c-addr u ) dup seed-line 2@ field-next 2>r 2 pick seed-line 2! 2r> ;
+: need ( sr -- sr c-addr u ) next-field dup 0= ?bad ;
+: line-done ( sr -- sr ) next-field nip ?bad ;
+: num ( sr -- sr n ) need field-number 0= ?bad ;
+: amount ( sr -- sr n ) num dup seed-count-limit u< 0= ?bad ;
+: flag ( sr -- sr f ) num dup 2 u< 0= ?bad 0<> ;
+: arena ( sr n -- sr addr ) over seed-arena @ il-allot ;
+\ A field decoded into a text record in the arena.
+: >text ( sr c-addr u -- sr text )
+  field-decode ok? 0= ?bad rot over cell+ arena >r -rot dup r@ ! r@ cell+ swap move r> ;
+: text ( sr -- sr text ) need >text ;
+
+create type-names
+s" float" counted, s" u8" counted, s" u16" counted, s" u32" counted, s" u64" counted,
+s" usize" counted, s" erased" counted, s" obj" counted, s" tobj" counted,
+s" float32" counted, s" struct" counted, s" union" counted, s" tagged" counted,
+s" void" counted, 0 c, align
+create expr-names
+s" ctor" counted, s" reset" counted, s" reuse" counted, s" proj" counted,
+s" uproj" counted, s" sproj" counted, s" fap" counted, s" pap" counted, s" ap" counted,
+s" box" counted, s" unbox" counted, s" num" counted, s" str" counted,
+s" isShared" counted, 0 c, align
+: named ( sr table -- sr k ) >r need r> counted-index 0= ?bad ;
+\ A type; a struct's or union's name and members are read and dropped.
+: ty ( sr -- sr code ) type-names named dup ty-struct ty-union 1+ within if
+  >r next-field 2drop amount 0 ?do recurse drop loop r> then ;
+: arg ( sr -- sr a ) need 2dup s" _" compare 0= if 2drop -1 else field-number 0= ?bad then ;
+\ Arrays: a count, then each item (a cell, or three).
+: cells-array ( sr n -- sr array ) dup >r 1+ cells arena r> over ! ;
+: triples ( sr n -- sr array ) dup >r /il-triple * cell+ arena r> over ! ;
+: args ( sr -- sr array ) amount cells-array dup items 0 ?do over arg nip over i item ! loop ;
+: param ( sr p -- sr ) >r num r@ param-x ! flag r@ param-borrow ! ty r> param-ty ! ;
+: params ( sr -- sr array ) amount triples dup items 0 ?do 2dup i triple param drop loop ;
+: info ( sr -- sr info )
+  /ctor-info arena >r text r@ ci-name ! num r@ ci-cidx ! num r@ ci-size !
+  num r@ ci-usize ! num r@ ci-ssize ! r> ;
+\ Read a field with reader ( sr -- sr x ) into the record's field.
+: read-into ( sr rec field-xt reader-xt -- sr rec ) 2>r swap r> execute rot tuck r> execute ! ;
+: n! ( sr rec field-xt -- sr rec ) ['] num read-into ;
+: f! ( sr rec field-xt -- sr rec ) ['] flag read-into ;
+: t! ( sr rec field-xt -- sr rec ) ['] ty read-into ;
+: a! ( sr rec field-xt -- sr rec ) ['] arg read-into ;
+: ys! ( sr rec field-xt -- sr rec ) ['] args read-into ;
+: text! ( sr rec field-xt -- sr rec ) ['] text read-into ;
+: info! ( sr rec field-xt -- sr rec ) ['] info read-into ;
+
+\ ---- expressions: one reader per kind, ( sr e -- sr e )
+: x! ( sr e -- sr e ) ['] expr-x n! ;
+: e-ctor ( sr e -- sr e ) ['] expr-info info! ['] expr-ys ys! ;
+: e-reset ( sr e -- sr e ) ['] expr-i n! x! ;
+: e-reuse ( sr e -- sr e ) x! ['] expr-info info! ['] expr-updt f! ['] expr-ys ys! ;
+: e-proj ( sr e -- sr e ) ['] expr-i n! x! ;
+: e-sproj ( sr e -- sr e ) ['] expr-i n! ['] expr-offset n! x! ;
+: e-call ( sr e -- sr e ) ['] expr-name text! ['] expr-ys ys! ;
+: e-ap ( sr e -- sr e ) x! ['] expr-ys ys! ;
+: e-box ( sr e -- sr e ) ['] expr-ty t! x! ;
+\ A Nat literal: its value when it fits in a cell, else its digits.
+: e-num ( sr e -- sr e )
+  >r need 2dup field-number if nip nip r@ expr-lit ! r> exit then
+  2dup decimal-digits? 0= ?bad >text r@ expr-lit ! true r@ expr-big ! r> ;
+: e-str ( sr e -- sr e ) ['] expr-lit text! ;
+14 ' bad xt-table: expr-readers
+' e-ctor il-ctor expr-readers xt-table!    ' e-reset il-reset expr-readers xt-table!
+' e-reuse il-reuse expr-readers xt-table!  ' e-proj il-proj expr-readers xt-table!
+' e-proj il-uproj expr-readers xt-table!   ' e-sproj il-sproj expr-readers xt-table!
+' e-call il-fap expr-readers xt-table!     ' e-call il-pap expr-readers xt-table!
+' e-ap il-ap expr-readers xt-table!        ' e-box il-box expr-readers xt-table!
+' x! il-unbox expr-readers xt-table!       ' e-num il-num expr-readers xt-table!
+' e-str il-str expr-readers xt-table!      ' x! il-isshared expr-readers xt-table!
+: expr ( sr -- sr e )
+  expr-names named >r /il-expr arena r> over expr-kind ! dup expr-kind @ expr-readers xt-table@ execute ;
+
+\ ---- statements: one reader per letter, ( sr node -- sr node )
+: read-line ( sr -- sr )
+  dup seed-reader reader-line dup ok? 0= if seed-fail then drop 2 pick seed-line 2! ;
+: kind! ( node k -- node ) over node-kind ! ;
+defer body ( sr -- sr node )
+: deeper ( sr -- sr ) 1 over seed-depth +! dup seed-depth @ seed-depth-limit > if outcome-full seed-fail then ;
+: shallower ( sr -- sr ) -1 over seed-depth +! ;
+: s-vdecl ( sr node -- sr node ) il-vdecl kind! ['] node-x n! ['] node-ty t! ['] node-e ['] expr read-into ;
+: s-jdecl ( sr node -- sr node ) il-jdecl kind! ['] node-j n! ['] node-xs ['] params read-into
+  >r line-done deeper body swap shallower swap r@ node-v ! r> ;
+: s-set ( sr node -- sr node ) il-set kind! ['] node-x n! ['] node-i n! ['] node-y a! ;
+: s-settag ( sr node -- sr node ) il-settag kind! ['] node-x n! ['] node-i n! ;
+: s-uset ( sr node -- sr node ) il-uset kind! ['] node-x n! ['] node-i n! ['] node-y n! ;
+: s-sset ( sr node -- sr node ) il-sset kind! ['] node-x n! ['] node-i n! ['] node-offset n! ['] node-y n! ['] node-ty t! ;
+: s-count ( sr node -- sr node ) il-inc kind! ['] node-x n! ['] node-i n! ['] node-c f! ['] node-persistent f! ;
+: s-dec ( sr node -- sr node ) s-count il-dec kind! ;
+: s-del ( sr node -- sr node ) il-del kind! ['] node-x n! ;
+\ An alternative: its line (A with a ctor info, or O) and its body.
+: alt ( sr a -- sr )
+  >r read-line need 2dup s" A" compare 0= if 2drop info dup ci-cidx @ r@ alt-cidx ! r@ alt-info !
+  else s" O" compare ?bad -1 r@ alt-cidx ! then line-done body r> alt-body ! ;
+: alts ( sr -- sr array )
+  amount triples swap line-done deeper swap
+  dup items 0 ?do 2dup i triple alt drop loop swap shallower swap ;
+: s-case ( sr node -- sr node ) il-case kind! ['] node-tid text! ['] node-x n! ['] node-ty t! ['] node-cs ['] alts read-into ;
+: s-ret ( sr node -- sr node ) il-ret kind! ['] node-y a! ;
+: s-jmp ( sr node -- sr node ) il-jmp kind! ['] node-j n! ['] node-ys ys! ;
+: s-unreachable ( sr node -- sr node ) il-unreachable kind! ;
+128 ' bad xt-table: stmt-readers
+' s-vdecl char V stmt-readers xt-table!   ' s-jdecl char J stmt-readers xt-table!
+' s-set char S stmt-readers xt-table!     ' s-settag char T stmt-readers xt-table!
+' s-uset char U stmt-readers xt-table!    ' s-sset char W stmt-readers xt-table!
+' s-count char I stmt-readers xt-table!   ' s-dec char D stmt-readers xt-table!
+' s-del char X stmt-readers xt-table!     ' s-case char C stmt-readers xt-table!
+' s-ret char R stmt-readers xt-table!     ' s-jmp char G stmt-readers xt-table!
+' s-unreachable char Z stmt-readers xt-table!
+\ One statement's line, read into a new node (case: with its alternatives).
+: letter ( c-addr u -- c ) 1 <> ?bad c@ ;
+: stmt ( sr -- sr node )
+  read-line need letter >r /il-node arena r> stmt-readers xt-table@ execute >r line-done r> ;
+: terminal? ( node -- flag ) node-kind @ il-case il-unreachable 1+ within ;
+\ A body: statements chained by node-next until a terminal one.
+: chain ( sr node -- sr ) begin dup terminal? 0= while >r stmt dup r> node-next ! repeat drop ;
+:noname ( sr -- sr node ) stmt dup >r chain r> ; is body
+
+\ ---- declarations
+: d-head ( sr decl -- sr decl ) ['] decl-name text! ['] decl-ty t! ['] decl-xs ['] params read-into ;
+: f-decl ( sr -- sr )
+  /il-decl arena il-fdecl over decl-kind ! d-head >r line-done body r@ decl-body ! r> over seed-decl !
+  1 over seed-fdecls +! ;
+\ An extern entry (adhoc B, inline B PATTERN, standard B FN, opaque): the
+\ C name is FN of the first standard entry whose backend B is all or c.
+create entry-names
+s" adhoc" counted, s" inline" counted, s" standard" counted, s" opaque" counted, 0 c, align
+create entry-fields 1 , 2 , 2 , 0 ,
+: skip ( sr n -- sr ) 0 ?do need 2drop loop ;
+: c-backend? ( c-addr u -- flag ) 2dup s" all" compare 0= >r s" c" compare 0= r> or ;
+: backend? ( sr decl -- sr decl flag )
+  >r need field-decode ok? 0= ?bad c-backend? r> swap over decl-cname @ 0= and ;
+: c-name ( sr decl -- sr decl ) backend? if ['] decl-cname text! else >r 1 skip r> then ;
+: entry ( sr decl -- sr decl )
+  >r entry-names named dup 2 = if drop r> c-name exit then cells entry-fields + @ skip r> ;
+: e-decl ( sr -- sr )
+  /il-decl arena il-extern over decl-kind ! d-head over amount nip 0 ?do entry loop
+  >r line-done r> over seed-decl ! 1 over seed-externs +! ;
+: header ( sr -- outcome )
+  read-line need s" lfseed" compare ?bad need s" 1" compare ?bad drop outcome-ok ;
+: end-line ( sr -- )
+  amount over seed-modules ! amount over seed-fdecls @ <> ?bad amount over seed-externs @ <> ?bad
+  line-done drop ;
+: record ( sr -- tag )
+  dup seed-reader reader-more? 0= ?bad read-line need 2dup s" end" compare 0= if 2drop end-line 0 exit then
+  letter dup [char] F = if drop f-decl drop [char] F exit then
+  dup [char] E = if drop e-decl drop [char] E exit then nip ;
+
+lf-il set-current
+\ Open a seed file, read with arena.
+: seed-open ( c-addr u arena seed -- outcome )
+  dup /seed erase tuck seed-arena ! >r 65536 seed-line-limit r@ seed-reader reader-init
+  dup ok? 0= if r> drop nip nip exit then drop
+  reader-strict r@ seed-reader reader-rules! r@ seed-reader reader-open
+  dup ok? if drop r> ['] header catch dup if nip seed-caught else drop then else r> drop then ;
+: seed-close ( seed -- ) seed-reader dup reader-close drop reader-free ;
+\ The next record's letter, 0 at the end line.
+: seed-record ( seed -- tag outcome )
+  dup seed-arena @ il-empty 0 over seed-depth ! ['] record catch
+  ?dup if seed-caught nip 0 swap else outcome-ok then ;
+: seed-rest ( seed -- c-addr u ) seed-line 2@ ;
+: seed-line# ( seed -- n ) seed-reader reader-line# ;
+: seed-totals ( seed -- modules fdecls externs )
+  dup seed-modules @ over seed-fdecls @ rot seed-externs @ ;
+module-close
+base !   \ the BASE this file was loaded with
