@@ -46,13 +46,13 @@ lf-rt order+
 
 lf-rt-private module-open
 
-begin-structure /macro
-  field: macro-link      \ the entry made before, 0 for the first
-  field: macro-ins       \ inputs of the stack comment
+begin-structure /macro   \ laid down from the first field to the last, by macro-record
+  field: macro-end       \ the end of its text
   field: macro-outs      \ outputs of the stack comment
-  field: macro-text      \ ": NAME BODY ;" laid down in the dictionary
-  field: macro-length    \ the text's length in characters
+  field: macro-ins       \ inputs of the stack comment
   field: macro-name#     \ NAME's length
+  field: macro-text      \ ": NAME BODY ;" laid down in the dictionary
+  field: macro-link      \ the entry made before, 0 for the first
 end-structure
 variable macros          \ the newest entry of the inline table
 
@@ -72,15 +72,14 @@ variable macros          \ the newest entry of the inline table
 : body, ( "body ;macro" -- )
   begin parse-name-across dup 0= abort" ;macro missing" body-word? 0= until ;
 : name, ( addr u -- ) s" : " bytes, bytes, ;
-\ The text's start and length once its end is laid down.
-: text-end ( start -- start u ) s"  ;" bytes, here over - ;
+\ The length of an entry's text.
+: macro-length ( entry -- u ) dup macro-end @ swap macro-text @ - ;
 \ The body within an entry's text: after ": NAME", before " ;".
 : macro-body ( entry -- addr u )
   dup macro-text @ over macro-name# @ 2 + chars + swap
-  dup macro-length @ swap macro-name# @ - 4 - ;
-: macro-record ( ins outs start u name# -- entry )
-  align here /macro allot >r r@ macro-name# ! r@ macro-length ! r@ macro-text !
-  r@ macro-outs ! r@ macro-ins ! macros @ r@ macro-link ! r> dup macros ! ;
+  dup macro-length swap macro-name# @ - 4 - ;
+: macro-record ( start name# ins outs -- entry )
+  here align here >r , , , , , macros @ , r> dup macros ! ;
 : inline-form, ( addr u "name" -- )
   create , , immediate does> dup cell+ @ swap @ evaluate ;
 
@@ -96,16 +95,17 @@ lf-rt set-current
 : macro-name ( entry -- addr u ) dup macro-text @ 2 chars + swap macro-name# @ ;
 lf-rt-private set-current
 \ The inline form of an entry, in lf-rt-inline, made by EVALUATE so that it gets NAME.
+: inline-text ( name-addr name-u -- addr u )
+  here s" inline-form, " bytes, -rot bytes, here over - ;
 : inline-entry ( entry -- )
-  get-current >r lf-rt-inline set-current dup macro-body rot macro-name
-  here >r s" inline-form, " bytes, bytes, r> here over -
-  lf-rt-private order+ evaluate order- r> set-current ;
+  get-current lf-rt-inline set-current swap dup macro-body rot macro-name inline-text
+  lf-rt-private order+ evaluate order- set-current ;
 lf-rt set-current
 : macro-arity ( entry -- ins outs ) dup macro-ins @ swap macro-outs @ ;
 \ Define NAME and its inline form from one text (header).
 : macro: ( "name" "comment" "body" -- )
-  parse-name 2>r stack-counts align here 2r@ name, body, text-end
-  2r> nip macro-record dup macro-text @ over macro-length @ evaluate inline-entry ;
+  align here parse-name tuck name, stack-counts body, s"  ;" bytes, macro-record
+  dup macro-text @ over macro-length evaluate inline-entry ;
 lf-rt-private set-current
 
 module-close
