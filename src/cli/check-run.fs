@@ -626,18 +626,20 @@ create ck-line ck-line-room 2 + allot
   1 ck-state ck-remade +! lf-sched-free ck-workers ;
 \ A failed phase is kept as the one that failed.
 : ck-fail ( outcome phase -- outcome ) over ok? if drop else ck-state ck-failed ! then ;
+\ The phase k ended with outcome: its time taken, a failure kept as k's.
+: ck-phased ( outcome k -- outcome ) dup ck-phase-end ck-fail ;
 \ Staging an export checked against a snapshot goes on in the phase that
 \ loaded the snapshot (ck-snapshot-import), so the time is both's.
 : ck-stage-phase ( c-addr u checked? -- outcome )
   ck-importing? 0= if ck-phase-begin then
-  ck-staged ck-staging ck-phase-end ck-staging ck-fail ;
+  ck-staged ck-staging ck-phased ;
 \ After an import's feed: the input as the import pass reads it.
 : ck-import-input ( -- outcome )
   ck-passing? if ck-import imp-input else outcome-ok then ;
 : ck-fed-all ( -- outcome )
   ck-fed dup ok? if drop ck-import-input then dup ok? if ck-print! ck-workers then ;
 : ck-feed-phase ( -- outcome )
-  ck-phase-begin ck-fed-all ck-feeding ck-phase-end ck-feeding ck-fail ;
+  ck-phase-begin ck-fed-all ck-feeding ck-phased ;
 \ Stage and feed the export c-addr u (see the header).
 : ck-loading ( c-addr u checked? -- outcome )
   ck-stage-phase dup ok? 0= if exit then drop ck-stage-facts
@@ -656,7 +658,7 @@ create ck-line ck-line-room 2 + allot
   true ck-stage stage-any-version! ck-stage stage-produce
   dup ok? if drop ck-stage stage-seal then ;
 : ck-produce-phase ( xt -- outcome )
-  ck-phase-begin ck-producing ck-staging ck-phase-end ck-staging ck-fail ;
+  ck-phase-begin ck-producing ck-staging ck-phased ;
 : ck-produce ( xt -- outcome )
   ck-produce-phase dup ok? if drop ck-stage-facts ck-feed-phase then
   dup ok? if ck-input-facts then dup ck-state ck-loaded ! ;
@@ -1291,7 +1293,7 @@ end-structure
   dup ok? 0= if true ck-state ck-snap-bad ! then ;
 : ck-snap-phase ( c-addr u fuel -- outcome )
   ck-phase-begin ['] ck-snap-tier ck-snap-opened ck-snap-fails
-  ck-staging ck-phase-end ck-staging ck-fail ;
+  ck-staging ck-phased ;
 \ After the feed: one slot read per input declaration, else the
 \ snapshot is refused, as staging is.
 : ck-snap-slots ( outcome -- outcome' )

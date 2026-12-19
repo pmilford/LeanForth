@@ -83,7 +83,7 @@ def cases : Array (String × Declaration) := #[
   ("ax-sort-5", ax (nm "X13") [] (.sort (.succ (.succ (.succ (.succ (.succ .zero))))))),
   ("ax-of-def", ax (nm "X10") [] (app (c "F") (c "dt"))),
   ("ax-poly-zero", ax (nm "X11") [] (pi (cu "P" [.zero]) A)),
-  ("thm-axiom", th (nm "th1") [] A (c "a")),
+  ("thm-of-ax", th (nm "th1") [] A (c "a")),
   ("thm-id", th (nm "th2") [] (pi A A) (lam A (.bvar 0))),
   ("thm-app", th (nm "th3") [] A (app (c "f") (c "a"))),
   ("thm-dependent", th (nm "th4") [] (pi T (pi (app (c "F") (.bvar 0)) (app (c "F") (.bvar 1))))
@@ -153,7 +153,7 @@ def cases : Array (String × Declaration) := #[
   ("mutual-mixed", .mutualDefnDecl [dval (nm "M2") [] T (c "t") (safety := .unsafe),
     dval (nm "M3") [] T (c "t") (safety := .partial)]),
   -- Accepted by Lean, not supported by LeanForth's kernel yet (differences.txt).
-  ("unsupported-unsafe-axiom", ax (nm "U1") [] prop (unsafe? := true)),
+  ("unsupported-unsafe-ax", ax (nm "U1") [] prop (unsafe? := true)),
   ("unsupported-unsafe-def", df (nm "U2") [] T (c "t") (safety := .unsafe)),
   ("unsupported-partial-def", df (nm "U3") [] T (c "t") (safety := .partial)),
   ("unsupported-unsafe-opaque", op (nm "U4") [] T (c "t") (unsafe? := true)),

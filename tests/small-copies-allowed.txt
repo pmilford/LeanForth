@@ -91,3 +91,23 @@ src/bridge/mvars.fs:lsucc  Level.succ's case of the level table (visit_level), b
 src/bridge/mvars.fs:sort1  Expr.sort's case of pass 1's table (visit_sort), beside lsucc, Level.succ's case of the level table: two node kinds, each with its accessor and update
 src/rt/sync.fs:io-condvar-notify-one  Lean's lean_io_condvar_notify_one, an entry point of its own under the runtime's naming rule: on one thread it notifies no one and gives Unit, the body that Task.cancel's and other externs' have by accident
 src/rt/facts.fs:internal-get-default-max-heartbeat  Lean's lean_internal_get_default_max_heartbeat, an entry point of its own under the runtime's naming rule: the build's default, 0 (no limit), the body that other externs' have by accident
+src/import/lean-records.fs:lrw-key  the record layer's writer (lrw-w) given to lib/json-write's word, as each JSON writer of src/ binds its own (rp-w, emit's, the step log's); moved here from author/export.fs's lfx-key
+src/import/lean-records.fs:lrw-u  the record layer's writer given to jw-u (see lrw-key); moved from author/export.fs's lfx-u
+src/import/lean-records.fs:lrw-string  the record layer's writer given to jw-string (see lrw-key); moved from author/export.fs's lfx-string
+src/import/lean-records.fs:lrw-list-end  the record layer's writer given to jw-close-array (see lrw-key); moved from author/export.fs
+src/import/lean-records.fs:lrw-ok?  the record layer's own outcome cell read (moved from author/export.fs's lfx-ok?), not another writer's
+src/import/lean-records.fs:lrw-open  the record layer's writer given to jw-open-object (see lrw-key); moved from author/export.fs
+src/import/lean-records.fs:lrw-close  the record layer's writer given to jw-close-object (see lrw-key); moved from author/export.fs
+src/bridge/add-decl.fs:counted  a borrowed argument made an owned one before it is handed on (Lean's inc of an @& argument), not ShareCommon's quick share
+src/bridge/decl.fs:decl-val  a field of Lean's Declaration (the Val of a simple kind), not an Expr's or a List's
+src/bridge/decl.fs:decl-defs  a field of Lean's Declaration (mutualDefnDecl's list), beside decl-val at the same cell
+src/bridge/decl.fs:val-cval  a field of a declaration's Val (its ConstantVal), not an Expr's or a List's
+src/bridge/decl.fs:cval-name  a field of Lean's ConstantVal (the name), not an Expr's
+src/bridge/decl.fs:cval-params  a field of Lean's ConstantVal (the universe parameters), not an Expr's or a List's
+src/bridge/decl.fs:cval-type  a field of Lean's ConstantVal (the type), not an Expr's
+src/bridge/kexc.fs:except-error  Lean's Except.error (tag 0), not EStateM's result (io.fs, whose ok is tag 0)
+src/bridge/kexc.fs:except-ok  Lean's Except.ok (tag 1), not Option.some or EStateM's error
+src/bridge/kexc.fs:kexc-unknown  Kernel.Exception.unknownConstant (env, name), not a pair
+src/bridge/kexc.fs:kexc-declared  Kernel.Exception.alreadyDeclared (env, name), not a list cell
+src/bridge/session.fs:ks-line  the add path's record sink on check-run.fs's stage; the bridge may not load cli/check-lf.fs, whose lfc-line is the same (scripts/check-layers.py, BRIDGE_CHECKER)
+src/bridge/session.fs:tier  the stage's name tier, as check-lf.fs's lfc-tier, which the bridge may not load (see ks-line)

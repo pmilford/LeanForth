@@ -12,7 +12,7 @@ ax-long-name: accepted
 ax-sort-5: accepted
 ax-of-def: accepted
 ax-poly-zero: accepted
-thm-axiom: accepted
+thm-of-ax: accepted
 thm-id: accepted
 thm-app: accepted
 thm-dependent: accepted
@@ -73,7 +73,7 @@ bad-thm-poly-not-prop: refused thmTypeIsNotProp
 mutual-empty: refused other: invalid empty mutual definition
 mutual-safe: refused other: invalid mutual definition, declaration is not tagged as unsafe/partial
 mutual-mixed: refused other: invalid mutual definition, declarations must have the same safety annotation
-unsupported-unsafe-axiom: accepted
+unsupported-unsafe-ax: accepted
 unsupported-unsafe-def: accepted
 unsupported-partial-def: accepted
 unsupported-unsafe-opaque: accepted

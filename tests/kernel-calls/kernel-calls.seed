@@ -1230,7 +1230,7 @@ V 1 tobj fap base._closed_48 0
 I 1 1 1 1
 R 1
 F cases._closed_0 obj 0
-V 1 obj str unsupported-unsafe-axiom
+V 1 obj str unsupported-unsafe-ax
 R 1
 F cases._closed_1 obj 0
 V 1 obj str U1
@@ -3829,7 +3829,7 @@ I 2 1 0 1
 V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
 R 3
 F cases._closed_444 obj 0
-V 1 obj str thm-axiom
+V 1 obj str thm-of-ax
 R 1
 F cases._closed_445 obj 0
 V 1 obj str th1
