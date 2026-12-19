@@ -105,10 +105,6 @@ end-structure
 : deleted? ( t -- flag ) imp imp-deleted @ ;
 \ A finished task's value, counted up, and the task let go (lean_task_get_own's end).
 : value-own ( t -- v ) dup task-m-value @ dup inc swap dec ;
-\ A closure of xt with its first one or two arguments fixed.
-: fixed-1 ( a xt arity -- c ) 1 alloc-closure tuck 0 rot closure-set ;
-: fixed-2 ( a b xt arity -- c )
-  2 alloc-closure tuck 1 rot closure-set tuck 0 rot closure-set ;
 
 defer run-task ( t -- )
 \ t queued, or run at once for sync (lean's enqueue_core).

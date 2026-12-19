@@ -6,7 +6,8 @@
 \ the count of arguments fixed so far and those arguments (lean_closure_object; the token
 \ stands for m_fun, which is the boxed version of a Lean function). Unlike lean.h, a
 \ function of more than 16 arguments takes them on the stack too, so there is one calling
-\ convention. alloc-closure counts no heartbeat (lean_alloc_object).
+\ convention. alloc-closure counts no heartbeat (lean_alloc_object); fixed-1 and fixed-2
+\ make one with its first arguments fixed (mk_closure_N_1, mk_closure_N_2).
 \
 \ Application, as apply.cpp's lean_apply_1 .. lean_apply_16 and lean_apply_n: the function
 \ comes last, as EXECUTE's token does, apply-2 ( a1 a2 f -- r ); every argument and the
@@ -64,6 +65,11 @@ lf-rt set-current
 macro: closure-get ( c i -- a ) cells swap closure-arg-cptr + @ ;macro
 macro: closure-set ( c i a -- ) -rot cells swap closure-arg-cptr + ! ;macro
 macro: closure-fun@ ( c -- xt ) closure-fun @ ;macro
+\ A closure of xt (of arity) with its first one or two arguments fixed (consumed): the
+\ C++ runtime's mk_closure_N_1 and mk_closure_N_2 (object.h), which the task manager uses.
+: fixed-1 ( a xt arity -- c ) 1 alloc-closure tuck 0 rot closure-set ;
+: fixed-2 ( a b xt arity -- c )
+  2 alloc-closure tuck 1 rot closure-set tuck 0 rot closure-set ;
 lf-rt-private set-current
 \ Exactly the arguments missing: the fixed ones below, then the word.
 : exact-n ( a1 .. an c n -- r )

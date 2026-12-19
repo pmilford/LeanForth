@@ -20,6 +20,12 @@ T{ ' sum3 3 2 alloc-closure dup 1 5 box closure-set 1 closure-get unbox -> 5 }T
 T{ 4 box ' unbox 1 closure apply-1 -> 4 }T
 T{ 1 box 2 box ' ordered 2 closure apply-2 unbox -> 12 }T
 T{ ' ordered 2 1 alloc-closure dup 0 1 box closure-set 2 box swap apply-1 unbox -> 12 }T
+\ fixed-1 and fixed-2 (mk_closure_N_1, mk_closure_N_2; review tr-p3b R2): the arguments
+\ fixed first, in order; count 1.
+T{ 1 box ' ordered 2 fixed-1 dup rc@ swap 2 box swap apply-1 unbox -> 1 12 }T
+T{ 1 box 2 box ' sum3 3 fixed-2 dup closure-num-fixed swap 4 box swap apply-1 unbox -> 2 7 }T
+: ordered3 ( x y z -- w ) unbox rot unbox 100 * rot unbox 10 * + + box ;
+T{ 1 box 2 box ' ordered3 3 fixed-2 3 box swap apply-1 unbox -> 123 }T
 \ Partial application keeps the order of fixed and new arguments; an exclusive closure's
 \ memory is reused.
 T{ 1 box ' ordered 2 closure apply-1 2 box swap apply-1 unbox -> 12 }T
