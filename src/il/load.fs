@@ -84,9 +84,19 @@ end-structure
   rest-field field-number 0= if outcome-invalid seed-fail then ;
 
 \ ---- initialising a module (IO results as lean.h's: ctor 0 ok, 1 error, field 0)
-rt-needs obj-tag ctor-get inc dec mark-persistent
+rt-needs obj-tag ctor-get inc dec mark-persistent string-text
+\ An error result's IO.Error printed as Lean's lean_io_result_show_error prints it
+\ ("uncaught exception: TEXT" on standard error), by IO.Error.toString, which a seed
+\ exports as lean_io_error_to_string (its X record binds the runtime word's name, found
+\ when an error comes): nothing printed without it, or when it THROWs.
+: to-string-xt ( -- xt | 0 ) s" io-error-to-string" il-find ;
+: error-text ( r xt -- ) >r 0 [rt] ctor-get dup [rt] inc r> execute
+  s" uncaught exception: " stderr write-file drop
+  dup [rt] string-text stderr write-line drop [rt] dec ;
+: show-error ( r -- )
+  to-string-xt ?dup if ['] error-text catch if 2drop then exit then drop ;
 \ The value of an ok result (taken: counted once more, the result let go).
-: io-value ( r -- v ) dup [rt] obj-tag if decl-failed-throw throw then
+: io-value ( r -- v ) dup [rt] obj-tag if show-error decl-failed-throw throw then
   dup 0 [rt] ctor-get dup [rt] inc swap [rt] dec ;
 \ The function of a record, or a THROW when it did not compile.
 : callable ( info -- xt )

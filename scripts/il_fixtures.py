@@ -12,7 +12,8 @@ LEAN defaults to the pinned toolchain's lean (.tools of the main checkout, or LE
   prints in pinned Lean (a top-level String argument quoted for Lean, as run takes it unquoted);
 - the same, init-fail.seed and init-fail.expected, of InitFail.lean, whose run lines end in
   `-- status N`: the case gets a line `status N` after its want, the exit status bin/leanforth run
-  must stop with, printing no result (a constant's initialiser fails; review tr-s1 H1).
+  must stop with, printing no result (a constant's initialiser fails; review tr-s1 H1);
+- the same, init-error.seed and init-error.expected, of InitError.lean (an initialiser's IO error).
 
 tests/il/run-fixtures.py compares bin/leanforth run with these (docs/development/SEED.md, step 6).
 Exit 0 when done, 1 when Lean fails, 4 for a malformed run line.
@@ -75,7 +76,7 @@ def lean_arg(arg, kind):
 
 
 # Each fixture: its Lean source and the stem of its seed and expected file.
-FIXTURES = (("Run.lean", "run"), ("InitFail.lean", "init-fail"))
+FIXTURES = (("Run.lean", "run"), ("InitFail.lean", "init-fail"), ("InitError.lean", "init-error"))
 RUN_LINE = re.compile(r"-- run: (\S+)(.*?)(?:\s+-- status (\d+))?$")
 
 

@@ -85,7 +85,7 @@ reason = "P2: a case alternative is taken for its own constructor index"
 [[fault]]
 id = "il-io-error-accepted"
 file = "src/il/load.fs"
-old = '''dup [rt] obj-tag if decl-failed-throw throw then'''
+old = '''dup [rt] obj-tag if show-error decl-failed-throw throw then'''
 new = '''dup [rt] obj-tag drop'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "P2: an initialiser whose IO result is an error fails (EmitC's emitDeclInit returns it)"

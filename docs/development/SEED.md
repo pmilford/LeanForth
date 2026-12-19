@@ -60,14 +60,45 @@ memory images, whose layout changes between versions. LeanForth's reader reads I
 seed in 0.1 s and Lean's in 1.7 s (gforth-fast, 2026-12-18).
 
 Order. Lean keeps a module's IR sorted by name and does not store the order it compiled
-declarations in, which a module's initialisation needs. The dumper rebuilds one (its
-header says how): a body comes after every body of the module it uses, except around a
-cycle, where `Q` records announce the declarations used early, and a constant with an
-init function comes after that function (slice S1, 2026-12-19: a `builtin_initialize`
-constant's own body is unreachable, so without this edge it came before the closed
-constants its init function reads, and 245 initialisers of the Lean seed failed reading
-an uninitialised constant, counted when the loader still ran every initialiser after a
-failure).
+declarations in (`declOrderExt`, `LCNF/PhaseExt.lean`, is not persistent), which a
+module's initialisation needs: EmitC's module initialiser runs the declarations in
+that order. The dumper rebuilds one (its header says how) from what Lean does store:
+
+- a body comes after every body of the module it uses, except around a cycle, where
+  `Q` records announce the declarations used early;
+- a constant with an init function comes after that function (slice S1, 2026-12-19: a
+  `builtin_initialize` constant's own body is unreachable, so without this edge it came
+  before the closed constants its init function reads, and 245 initialisers of the Lean
+  seed failed reading an uninitialised constant);
+- an init declaration comes after the one of the same attribute declared before it in
+  the module. The init attributes are the one place where Lean stores declaration order:
+  `registerInitAttr` sets `preserveOrder` (`Compiler/InitAttr.lean`, `Attributes.lean`),
+  so each module's `[init]` and `[builtin_init]` entries, and so its `N` records of each
+  kind, are in the order the declarations were made, and the initialisers' effects
+  depend on it (part P3a, 2026-12-19: ordered by source position and name alone, 3,397
+  init declarations of the Lean seed came before one declared earlier, and the
+  initialisation stopped at the builtin simproc `reduceIte`, whose `[builtin_simproc]`
+  attribute ran before its registration: `registerBuiltinSimprocCore` had not run, so
+  `addSimprocBuiltinAttrCore` threw "`reduceIte` is not a builtin simproc");
+- a module's `meta` declarations come after its others: a module of the module system
+  has two initialisers, `runtime_initialize_M` and `meta_initialize_M`, run in that order
+  (`emitLegacyInitFn`); 2,372 declarations of the Lean seed are `meta`, 6 of them with
+  init facts.
+
+`tests/il/run-fixtures.py --seed-dir DIR` (`make test-il-init SEED=DIR`) checks the first
+two edges' facts on each seed: no constant before its init function, no init declaration
+before one of its module declared earlier.
+
+The `builtin` flag. A module's initialiser takes `builtin` (EmitC's `emitDeclInit`): with
+it, `[builtin_init]` declarations run as `[init]` ones do; without it, only `[init]`
+ones. Lean's own executable runs Init, Std and Lean with it (`lean_initialize`), and so
+does the `main` EmitC writes for any program (`initialize_Main(1 /* builtin */)`); the
+interpreter passes 0 when it runs an imported module's compiled initialiser
+(`ir_interpreter.cpp`), and the comptime phase (`meta_initialize_M`) passes 0 for its own
+declarations. `bin/leanforth run` is a compiled program: the loader runs every `N`
+record, of both kinds (`src/il/load.fs`, `r-init`), as `builtin = 1` does. No meta
+declaration of 4.35.0's three seeds has a `[builtin_init]` fact, so the comptime phase's
+0 changes nothing for them.
 
 ## The seed of Lean 4.35.0 (made 2026-12-18)
 
@@ -77,12 +108,13 @@ failure).
 | Std | `dump_ir.lean std.seed Std` | 494 | 38,942 | 100 | 397,747 | 5,305 | 486,333 | 14,901,768 | 7.1 s | 2.3 GB |
 | Lean | `dump_ir.lean lean.seed Lean` | 1,227 | 304,864 | 197 | 4,671,519 | 8,453 | 5,682,465 | 192,427,389 | 96 s | 3.7 GB |
 
-Together 381,548 function bodies and 973 externs. SHA-256 of the files:
-Init `9d7a2db9b7c58b871f99d94c8d34538c61a41e462c9f27cf9921b976a113059d`, Std
-`be52ba607c1a26c42d5acc7d3642893f6164255387bdffbc930f7093268f10c7`, Lean
-`45077f46528d7777159c9b20d3f168c13ae2d387b52d9050ce59f4305e48f927` (since the dumper writes a
-constant after its initialiser; two independent dumps of 2026-12-19, the second by the done
-checker, gave these bytes). A second dump of Init gave the same bytes: the dump is deterministic. Every extern entry of 4.35.0 is
+Together 381,548 function bodies and 973 externs. SHA-256 of the files (part P3a,
+2026-12-19, since init declarations keep their declaration order and `meta` declarations
+come last in their module; the sizes and counts above are unchanged):
+Init `7bd9be58f2bdf48919b0a88ec826727ec571ab5376dc7499cbf36b5474b1222c`, Std
+`8be7d4abcc161e5ad16d231163d18b9ae9038968ae0e339baaef2cd89641a0a6`, Lean
+`96fdef9faafb44b7db2f1a0e9e20103f0ea83cf209a1b52d168b4ac7c0bde7fb`. A second dump of
+Init gave the same bytes: the dump is deterministic. Every extern entry of 4.35.0 is
 `standard all NAME` (libm's `sin` and the like included); 5,005 init facts are in Lean,
 one in Init (`IO.stdGenRef`), none in Std.
 

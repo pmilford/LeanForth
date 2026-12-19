@@ -1,0 +1,38 @@
+# Planted faults of the translation route's part P3a: the build's facts (src/rt/facts.fs) and
+# the loader's report of an initialiser's IO error (src/il/load.fs); read with faults.toml as
+# one list (scripts/mutants.py).
+
+[[fault]]
+id = "p3a-linker-flags-swapped"
+file = "src/rt/facts.fs"
+old = ''': get-linker-flags ( static? -- s ) if linker-static else linker-shared then text-string ;'''
+new = ''': get-linker-flags ( static? -- s ) if linker-shared else linker-static then text-string ;'''
+test = "$GFORTH tests/rt/facts.fs"
+reason = "P3a: a static link given the shared link's flags (Lake's linkStatic := true default)"
+quick = true
+
+[[fault]]
+id = "p3a-text-piece-uncounted"
+file = "src/rt/facts.fs"
+old = ''': +t ( addr c-addr u -- addr ) dup >r bytes, r> over +! ;'''
+new = ''': +t ( addr c-addr u -- addr ) dup >r bytes, r> drop ;'''
+test = "$GFORTH tests/rt/facts.fs"
+reason = "P3a: a text built of pieces keeps the length of none of them: every flag text is empty"
+quick = true
+
+[[fault]]
+id = "p3a-max-small-nat"
+file = "src/rt/facts.fs"
+old = ''': max-small-nat ( unit -- n ) drop max-small box ;'''
+new = ''': max-small-nat ( unit -- n ) drop max-small 1- box ;'''
+test = "$GFORTH tests/rt/facts.fs"
+reason = "P3a: Lean.maxSmallNat one below LEAN_MAX_SMALL_NAT (the compiler's literal boxing reads it)"
+quick = true
+
+[[fault]]
+id = "p3a-io-error-not-shown"
+file = "src/il/load.fs"
+old = ''': io-value ( r -- v ) dup [rt] obj-tag if show-error decl-failed-throw throw then'''
+new = ''': io-value ( r -- v ) dup [rt] obj-tag if decl-failed-throw throw then'''
+test = "GFORTH=$GFORTH python3 tests/il/run-fixtures.py"
+reason = "P3a: an initialiser's IO error stops the run without the line Lean's main prints"

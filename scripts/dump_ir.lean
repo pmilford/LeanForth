@@ -10,7 +10,8 @@ The first form imports the modules ROOT... (for example Init, or Std, or Lean) a
 imported module whose name has one of the ROOTs as a prefix, in import order, all its IR declarations.
 The second elaborates FILE.lean (its own imports, Init by default) and writes the file's declarations
 as module `Main`, after the declarations of the imported modules that they reach (calls, closures,
-init functions), each in its own module record: a small self-contained seed for tests.
+init functions, and the exported functions the runtime calls that its imports declare: runtimeCalls),
+each in its own module record: a small self-contained seed for tests.
 For each module it writes its IR declarations
 (Lean.IR.Decl, the 26 forms of Lean/Compiler/IR/Basic.lean), its [init] and [builtin_init] facts,
 its [export] names and its implemented_by facts. The form is one record per line, its fields
@@ -19,10 +20,14 @@ separated by one space (docs/development/SEED.md, "The seed file"); a summary go
 Order. Lean keeps a module's IR sorted by name (sortDecls, IR/CompilerM.lean) and does not store the
 order it compiled the declarations in (declOrderExt is not persistent, LCNF/PhaseExt.lean). The dump
 rebuilds an order the loader can run initialisation in: a depth-first post-order over the module's
-own references (a body after every same-module body it calls or reads, and a constant after its init
-function, except around a cycle), the
-roots taken by the source position of the nearest enclosing declaration that has one (declRangeExt),
-then by name. In the file mode the file's own declarations keep the order Lean compiled them in.
+own references (a body after every same-module body it calls or reads, a constant after its init
+function, and an init declaration after the one of its attribute declared before it, except around a
+cycle), the roots taken first the module's runtime declarations, then its `meta` ones (EmitC's
+`runtime_initialize_` and `meta_initialize_` functions, in that order), each by the source position of
+the nearest enclosing declaration that has one (declRangeExt), then by name. The init attributes keep
+their entries in declaration order (`preserveOrder`), which is the one exact order Lean stores: the
+initialisers' effects depend on it. In the file mode the file's own declarations keep the order Lean
+compiled them in.
 Records `Q` name the declarations a body uses before the module defines them (a cycle), with their
 parameter counts; records `Y` give the Lean signature of a declaration whose arguments and result
 are all of the types `bin/leanforth run` reads and prints (docs/user/RUN.md).
@@ -140,15 +145,27 @@ partial def srcLine (env : Environment) (n : Name) : Nat :=
 def initFn? (env : Environment) (n : Name) : Option Name :=
   getBuiltinInitFnNameFor? env n <|> getInitFnNameFor? env n
 
+/-- Each init declaration of a module after the one declared before it: the attribute's entries in
+declaration order (`registerInitAttr` sets `preserveOrder`, Attributes.lean), one chain per
+attribute (`[init]`, `[builtin_init]`). -/
+def initChain (names : Array Name) : Std.HashMap Name Name := Id.run do
+  let mut prev : Std.HashMap Name Name := {}
+  for i in [1:names.size] do prev := prev.insert names[i]! names[i-1]!
+  return prev
+
 /-- The module's declarations in a runnable order (see the header). A constant with an init
 function (`[init]`, `[builtin_init]`) comes after that function and what it uses: its own body is
-`unreachable`, its value the function's, which Lean compiles before it. -/
-def order (env : Environment) (ds : Array Decl) : Array Decl := Id.run do
+`unreachable`, its value the function's, which Lean compiles before it. Init declarations keep the
+order they were declared in (`prev`): their effects depend on it (a builtin simproc's attribute
+needs its registration, `registerBuiltinSimprocCore`). A module's `meta` declarations come after the
+others, as EmitC's module initialiser runs the runtime phase, then the comptime one. -/
+def order (env : Environment) (ds : Array Decl) (prev : Std.HashMap Name Name) : Array Decl := Id.run do
   let mut byName : Std.HashMap Name Decl := {}
   for d in ds do byName := byName.insert (declName d) d
+  let key := fun (d : Decl) => (isMarkedMeta env (declName d), srcLine env (declName d))
   let roots := ds.qsort fun a b =>
-    let la := srcLine env (declName a); let lb := srcLine env (declName b)
-    la < lb || (la == lb && Name.quickLt (declName a) (declName b))
+    let (ma, la) := key a; let (mb, lb) := key b
+    (!ma && mb) || (ma == mb && (la < lb || (la == lb && Name.quickLt (declName a) (declName b))))
   let mut seen : NameSet := {}
   let mut out : Array Decl := #[]
   -- iterative post-order: (name, children pushed?)
@@ -166,6 +183,7 @@ def order (env : Environment) (ds : Array Decl) : Array Decl := Id.run do
           | .fdecl _ _ _ b _ => refs #[] b
           | .extern .. => #[]
         let cs := match initFn? env n with | some f => cs.push f | none => cs
+        let cs := match prev[n]? with | some p => #[p] ++ cs | none => cs
         for c in cs.reverse do
           if byName.contains c && !seen.contains c then stack := stack.push (c, false)
   return out
@@ -191,11 +209,26 @@ partial def sigDesc (np : Nat) (e : Lean.Expr) (acc : Array String) : Option Str
     else do sigDesc np b (acc.push (← tyDesc d))
   | _ => if acc.size == np then do some s!"{np} {String.intercalate " " (acc.toList ++ [← tyDesc e])}" else none
 
-def initRecords (env : Environment) (kind : String) (attr : ParametricAttribute Name) (i : Nat)
-    (keep : Name → Bool) : Array String :=
+/-- An init attribute's entries of module `i` in declaration order (`preserveOrder`): the
+`.olean`'s, then the `.ir`'s not among them (InitAttr.lean's `runInitAttrForMod` reads them so). -/
+def initEntries (env : Environment) (attr : ParametricAttribute Name) (i : Nat) : Array (Name × Name) :=
   let es := attr.ext.getModuleEntries env i
-  let es := es ++ (attr.ext.getModuleIREntries env i).filter (!es.contains ·)
+  es ++ (attr.ext.getModuleIREntries env i).filter (!es.contains ·)
+
+/-- The entries of the module being elaborated (the file mode's `Main`), in declaration order. -/
+def ownInitEntries (env : Environment) (attr : ParametricAttribute Name) : Array (Name × Name) :=
+  let (decls, m) := attr.ext.getState env
+  decls.toArray.reverse.filterMap fun n => (m.find? n).map (n, ·)
+
+def initRecords (kind : String) (es : Array (Name × Name)) (keep : Name → Bool) : Array String :=
   es.filter (keep ·.1) |>.map fun (d, f) => s!"N {kind} {nm d} {if f.isAnonymous then "%" else nm f}"
+
+/-- A module's N records and the chains of its init declarations (`order`). -/
+def initFacts (regular builtin : Array (Name × Name)) (keep : Name → Bool) :
+    Array String × Std.HashMap Name Name :=
+  let rs := regular.filter (keep ·.1); let bs := builtin.filter (keep ·.1)
+  (initRecords "init" rs keep ++ initRecords "builtin" bs keep,
+   (initChain (rs.map (·.1))).fold (·.insert) (initChain (bs.map (·.1))))
 
 /-- The records of one module: header, forward uses, declarations with their facts, init facts. -/
 def moduleRecords (env : Environment) (mn : Name) (imps : Array Name) (ds : Array Decl)
@@ -298,9 +331,9 @@ def dumpRoots (out : String) (roots : List String) : IO UInt32 := do
     let mn := env.header.moduleNames[i]
     unless rootNames.any (·.isPrefixOf mn) do continue
     let ir := declMapExt.getModuleIREntries env i
-    let ds := order env (if ir.isEmpty then declMapExt.getModuleEntries env i else ir)
-    let inits := initRecords env "init" regularInitAttr i (fun _ => true) ++
-      initRecords env "builtin" builtinInitAttr i (fun _ => true)
+    let (inits, prev) := initFacts (initEntries env regularInitAttr i)
+      (initEntries env builtinInitAttr i) (fun _ => true)
+    let ds := order env (if ir.isEmpty then declMapExt.getModuleEntries env i else ir) prev
     let imps := env.header.moduleData[i]!.imports.map (·.module)
     let recs := moduleRecords env mn imps ds inits env.header.moduleData[i]!.constNames
     t := t.add ds recs.size
@@ -310,6 +343,12 @@ def dumpRoots (out : String) (roots : List String) : IO UInt32 := do
   h.flush
   report (toString roots) t (clashCount all) t0 t1 (← IO.monoMsNow)
 
+/-- The exported Lean functions that the runtime itself calls, as Lean's C++ does: a file's seed
+holds those its imports declare (closure passes over a name no imported module holds). IO.Error.toString prints an initialiser's error
+(lean_io_result_show_error). -/
+def runtimeCalls : Array Name :=
+  #[``IO.Error.toString]
+
 def dumpFile (out file : String) : IO UInt32 := do
   let t0 ← IO.monoMsNow
   let input ← IO.FS.readFile file
@@ -318,22 +357,23 @@ def dumpFile (out file : String) : IO UInt32 := do
   let t1 ← IO.monoMsNow
   let own := (declMapExt.getEntries env).toArray.reverse
   let deps := closure env (own.foldl (fun acc d => match d with
-    | .fdecl _ _ _ b _ => refs acc b | _ => acc) #[])
+    | .fdecl _ _ _ b _ => refs acc b | _ => acc) runtimeCalls)
   let h ← IO.FS.Handle.mk out .write
   header h file
   let mut t : Totals := {}
   let mut all : Array (Array Decl) := #[]
   for h' : i in [:env.header.moduleNames.size] do
     let some ds := deps[i]? | continue
-    let ds := order env ds
     let keep := fun n => ds.any (declName · == n)
-    let inits := initRecords env "init" regularInitAttr i keep ++
-      initRecords env "builtin" builtinInitAttr i keep
+    let (inits, prev) := initFacts (initEntries env regularInitAttr i)
+      (initEntries env builtinInitAttr i) keep
+    let ds := order env ds prev
     let recs := moduleRecords env env.header.moduleNames[i] #[] ds inits #[]
     t := t.add ds recs.size
     all := all.push ds
     h.putStrLn (String.intercalate "\n" recs.toList)
-  let inits := own.filterMap fun d => (initFn? env (declName d)).map fun f => s!"N init {nm (declName d)} {nm f}"
+  let mine := fun n => own.any (declName · == n)
+  let (inits, _) := initFacts (ownInitEntries env regularInitAttr) (ownInitEntries env builtinInitAttr) mine
   let recs := moduleRecords env `Main #[] own inits #[]
   t := t.add own recs.size
   all := all.push own

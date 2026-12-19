@@ -15,9 +15,13 @@ any other difference, or a run that stops for another reason, fails, and the fai
 by reason. With --seed-dir, every DIR/*.seed is first checked for the dumper's order of
 initialisation: each constant with an init function (an `N` record) must come after that function
 (slice S1: the Lean seed once had 206 constants before it, and their initialisers read closed
-constants not yet made). Without --expected, `run --stats` of each seed of STATS (no NAME) must
+constants not yet made), and a module's init declarations must come in the order they were
+declared, the order of its N records of one kind (part P3a: 3,397 did not in the Lean seed, and
+the attribute of the builtin simproc reduceIte ran before its registration). Without --expected, `run --stats` of each seed of STATS (no NAME) must
 also print its pinned line and exit 5: init-fail.seed's initialisation stops at its first failure,
-as Lean's EmitC returns at the first error (the review of the S1 fix round, M1). Exit 0 when no
+as Lean's EmitC returns at the first error (the review of the S1 fix round, M1), and the run of
+each seed of STDERR must print its line on standard error and exit 5 (an initialiser's IO error
+printed as Lean's main prints it). Exit 0 when no
 case fails, the order holds and the pinned lines are printed, 1 otherwise.
 """
 import argparse
@@ -34,10 +38,15 @@ FIX = ROOT / "tests/il/fixtures"
 
 
 # The fixtures run without --seed-dir: each expected file and its seed.
-FIXTURES = (("run.expected", "run.seed"), ("init-fail.expected", "init-fail.seed"))
+FIXTURES = (("run.expected", "run.seed"), ("init-fail.expected", "init-fail.seed"),
+            ("init-error.expected", "init-error.seed"))
 # A seed run with --stats and no NAME, and a line its statistics must hold: init-fail.seed makes
+# the 28 constants of Init that IO.Error.toString reads (the dumper adds it to a file's seed) and
 # k._closed_0, then k._closed_1's initialiser fails and no later one runs (withErrRet).
-STATS = (("init-fail.seed", "initialised 1 failed 1"),)
+STATS = (("init-fail.seed", "initialised 29 failed 1"),)
+# A seed run with no NAME, and the line its standard error must hold: init-error.seed's second
+# initialiser fails with an IO error, which Lean's main prints so (lean_io_result_show_error).
+STDERR = (("init-error.seed", "uncaught exception: boom"),)
 
 
 def cases(path, seed=None):
@@ -69,6 +78,26 @@ def early_inits(path):
                 if first.get(const, -1) < first.get(fn, -1):
                     early.append(const)
     return early
+
+
+def unordered_inits(path):
+    """The init declarations of a seed that come before one of their module declared before them:
+    a module's N records of one kind are in declaration order (the init attributes keep it), and
+    the initialisers' effects depend on it (a builtin simproc's attribute needs its registration)."""
+    first, last, late = {}, {}, []
+    with open(path, encoding="utf-8") as f:
+        for k, line in enumerate(f):
+            if line.startswith("M "):
+                last = {}
+            elif line.startswith(("F ", "E ")):
+                first.setdefault(line.split(" ", 2)[1], k)
+            elif line.startswith("N "):
+                _, kind, decl, _ = line.split()
+                at = first.get(decl, -1)
+                if at < last.get(kind, -1):
+                    late.append(decl)
+                last[kind] = max(at, last.get(kind, -1))
+    return late
 
 
 def reason(code, out):
@@ -109,13 +138,19 @@ def run_case(case, seed_dir):
 
 
 def stats_differ():
-    """A message for each seed of STATS whose `run --stats` lacks its line or does not exit 5."""
+    """A message for each seed of STATS whose `run --stats` lacks its line or does not exit 5, and of
+    STDERR whose run lacks its line on standard error or does not exit 5."""
     bad = []
     for seed, line in STATS:
         command = [str(ROOT / "bin/leanforth"), "run", "--stats", "--seed", str(FIX / seed)]
         run = subprocess.run(command, capture_output=True, text=True, timeout=300)
         if run.returncode != 5 or line not in run.stdout.splitlines():
             bad.append(f"{seed}: want {line!r} and exit 5, got exit {run.returncode}: {run.stdout!r}")
+    for seed, line in STDERR:
+        command = [str(ROOT / "bin/leanforth"), "run", "--seed", str(FIX / seed)]
+        run = subprocess.run(command, capture_output=True, text=True, timeout=300)
+        if run.returncode != 5 or line not in run.stderr.splitlines():
+            bad.append(f"{seed}: want {line!r} on stderr and exit 5, got exit {run.returncode}: {run.stderr!r}")
     return bad
 
 
@@ -134,6 +169,11 @@ def main(argv):
         if consts:
             print(f"run-fixtures: {seed.name}: {len(consts)} constants before their init function, "
                   f"first {consts[0]}")
+        late = unordered_inits(seed)
+        early += len(late)
+        if late:
+            print(f"run-fixtures: {seed.name}: {len(late)} init declarations before one declared "
+                  f"before them, first {late[0]}")
     if opts.expected:
         todo = list(cases(opts.expected))
     else:

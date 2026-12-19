@@ -76,7 +76,8 @@ no later initialiser runs; a constant that failed holds no value, so nothing may
   compares each output with pinned Lean's `#eval` (part of `make test`), and the 2 of
   `InitFail.lean`, constants whose initialisers call `dbgSleep`, which the runtime lacks:
   each must stop with status 5 and print no value, and `run --stats` on its seed must
-  print `initialised 1 failed 1` (the first failure ends the initialisation).
+  print `initialised 29 failed 1` (the first failure ends the initialisation; the 28 before
+  are Init's constants that `IO.Error.toString` reads, which every file seed holds).
 - `make test-il-init SEED=DIR` runs 458 calls of 257 functions of Init and Std (the
   functions whose arguments and result `run` can read and print, one or two calls each,
   picked by `scripts/il_init_cases.py`), each on DIR's `init.seed` (and `std.seed`),
