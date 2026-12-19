@@ -238,7 +238,7 @@ lf-rt-private set-current
 \ lean_task_map_core and lean_task_bind_core: a task waiting for t (x), or run at once.
 : task-map-core ( f t prio sync keep -- t' ) >r map-prio 2dup at-once?
   if drop r> drop map-now exit then r> map-later ;
-: task-bind-core ( x f prio sync keep -- t ) >r map-prio >r swap r> 2dup at-once?
+: task-bind-core ( x f prio sync keep -- t ) >r map-prio rot swap 2dup at-once?
   if drop r> drop bind-now exit then r> bind-later ;
 \ io.cpp's lean_io_as_task_fn and lean_io_bind_task_fn: an action run on the world.
 : io-as-task-fn ( act w -- v ) drop io-mk-world swap apply-1 ;
