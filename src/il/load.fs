@@ -33,6 +33,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/module.fs
+require ../lib/bounds.fs
 require ../lib/outcome.fs
 require ../lib/fields.fs
 require ../lib/slab.fs
@@ -60,19 +61,22 @@ end-structure
   rest-field field-number 0= if outcome-invalid seed-fail then ;
 
 \ ---- initialising a module (IO results as lean.h's: ctor 0 ok, 1 error, field 0)
-rt: io-tag obj-tag   rt: io-get ctor-get   rt: rt-inc inc   rt: rt-dec dec
-rt: rt-persistent mark-persistent
+rt-needs obj-tag ctor-get inc dec mark-persistent
 \ The value of an ok result (taken: counted once more, the result let go).
-: io-value ( r -- v ) dup io-tag if decl-failed-throw throw then dup 0 io-get dup rt-inc swap rt-dec ;
+: io-value ( r -- v ) dup [rt] obj-tag if decl-failed-throw throw then
+  dup 0 [rt] ctor-get dup [rt] inc swap [rt] dec ;
 \ The function of a record, or a THROW when it did not compile.
-: callable ( info -- xt ) dup info-kind @ info-function <> if decl-failed-throw throw then info-xt @ ;
+: callable ( info -- xt )
+  dup info-kind @ info-function <> if decl-failed-throw throw then info-xt @ ;
 \ An IO action run on the world (box 0): its value.
 : io-run ( info -- v ) callable 1 swap execute io-value ;
-: init-value ( info -- v ) dup info-initfn @ ?dup if nip io-run exit then info-thunk @ execute ;
+: init-value ( info -- v )
+  dup info-initfn @ ?dup if nip io-run exit then info-thunk @ execute ;
 \ A constant's object value marked persistent (a scalar or unboxed one left).
-: persistent ( info v -- v ) swap info-obj @ if dup 1 and 0= if dup rt-persistent then then ;
+: persistent ( info v -- v )
+  swap info-obj @ if dup 1 and 0= if dup [rt] mark-persistent then then ;
 : init-constant ( info -- ) dup init-value over swap persistent swap info-cell @ ! ;
-: init-io ( info -- ) io-run rt-dec ;
+: init-io ( info -- ) io-run [rt] dec ;
 : init-one ( info -- )
   dup info-kind @ info-constant = if init-constant exit then
   dup info-io @ if init-io exit then drop ;
@@ -91,17 +95,18 @@ create why-names s" a call of a name with no usable declaration" counted,
   s" a form without runtime words" counted, s" no room" counted,
   s" a malformed body" counted, 0 c, align
 : failed-report ( ld -- ) dup ld-verbose @ 0= if drop exit then
-  ." not compiled: " dup ld-seed seed-decl @ decl-name @ text@ type ."  ("
+  ." not compiled: " dup ld-seed seed-decl @ decl-name @ cell-count type ."  ("
   why-names swap ld-em @ emit-why 1- counted-nth count type ." )" cr ;
 : note-decl ( ld -- )
-  dup ld-seed seed-decl @ decl-name @ text@ info-find over ld-module slab-push
+  dup ld-seed seed-decl @ decl-name @ cell-count info-find over ld-module slab-push
   ok? 0= if outcome-full seed-fail then drop ;
-: r-decl ( ld -- ld ) dup ld-em @ over ld-seed seed-decl @ emit-decl ok? 0= if dup failed-report then
+: r-decl ( ld -- ld )
+  dup ld-em @ over ld-seed seed-decl @ emit-decl ok? 0= if dup failed-report then
   dup note-decl ;
 : r-forward ( ld -- ld )
   dup ld-em @ over ld-seed seed-rest rest-field 2swap rest-number nip nip emit-forward ;
 : r-module ( ld -- ld ) dup module-end ;
-: sig-keep ( info c-addr u -- ) here >r dup , here swap dup allot move align r> swap info-sig ! ;
+: sig-keep ( info c-addr u -- ) here -rot cell-counted, swap info-sig ! ;
 : r-sig ( ld -- ld ) dup ld-seed seed-rest rest-field info-make -rot sig-keep ;
 \ N KIND DECL FN: FN's info as DECL's init function, or DECL an IO Unit initialiser.
 : r-init ( ld -- ld )
@@ -121,13 +126,15 @@ lf-il set-current
 : load-new ( arena-size -- loader outcome )
   /loader allocate if 2drop 0 outcome-full exit then dup /loader erase
   swap il-arena-new ok-then? 0= if swap free drop 0 swap exit then over ld-arena !
-  dup ld-arena @ emit-new ok-then? 0= if >r dup ld-arena @ il-arena-free free drop 0 r> exit then
+  dup ld-arena @ emit-new ok-then? 0=
+  if >r dup ld-arena @ il-arena-free free drop 0 r> exit then
   over ld-em ! cell ld-module-limit 2 pick ld-module slab-init ;
 : load-free ( loader -- )
   dup ld-em @ emit-free dup ld-arena @ il-arena-free dup ld-module slab-free free drop ;
 : load-seed ( c-addr u init? loader -- outcome )
   tuck ld-init? ! >r r@ ld-arena @ r@ ld-seed seed-open dup ok? if
-    drop r@ ['] records catch ?dup if nip seed-caught then r@ ld-seed seed-close then r> drop ;
+    drop r@ ['] records catch ?dup if nip seed-caught then
+    r@ ld-seed seed-close then r> drop ;
 : load-line ( loader -- n ) ld-seed seed-line# ;
 : load-emitter ( loader -- em ) ld-em @ ;
 : load-inits ( loader -- ok failed ) dup ld-init-ok @ swap ld-init-failed @ ;

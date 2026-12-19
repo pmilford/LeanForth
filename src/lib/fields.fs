@@ -45,25 +45,26 @@ lf-lib-private module-open
 \ The byte of the two hex digits at addr, or -1.
 : hex-pair ( addr -- n )
   dup c@ hex-value swap char+ c@ hex-value 2dup or 0< if 2drop -1 else swap 16 * + then ;
-\ One step of the decoding: the escape or byte at src copied to dst.
-: decode-escape ( src u dst -- src' u' dst' ok? )
-  over 3 < if false exit then >r over char+ hex-pair dup 0< if drop r> false exit then
-  r@ c! 3 /string r> char+ true ;
-: decode-step ( src u dst -- src' u' dst' ok? )
-  2 pick c@ [char] % = if decode-escape exit then
-  >r over c@ r@ c! 1 /string r> char+ true ;
-\ Decode the field in place; dst is where the next byte goes.
-: decode-all ( src u dst -- dst' ok? )
-  begin over while decode-step 0= if nip nip false exit then repeat nip nip true ;
+\ The byte at src, and the bytes it takes: 1, or 3 for an escape; 0 0 for
+\ a % without two hex digits before end.
+: byte-at ( src end -- c n )
+  over c@ [char] % <> if drop c@ 1 exit then
+  over - 3 < if drop 0 0 exit then char+ hex-pair dup 0< if drop 0 0 else 3 then ;
+\ The field decoded in place, its new length; false at a bad escape.
+\ Locals: the read and the write position move at different speeds.
+: decode-all ( c-addr u -- u' flag ) {: start u | src dst :}
+  start dup to src to dst
+  begin src start u + u< while src start u + byte-at dup 0= if 2drop 0 false exit then
+    src + to src  dst c!  dst char+ to dst repeat dst start - true ;
 lf-lib set-current
 \ The next field of a line and the rest of the line after its space.
 : field-next ( c-addr u -- c-addr' u' f-addr f-u )
-  2dup bl byte-scan 2swap 2 pick - 2swap dup if 1 /string then 2swap ;
+  2dup 2dup bl byte-scan nip - 2>r r@ /string dup if 1 /string then 2r> ;
 \ Undo the field's %XX escapes in place; % alone is the empty text.
 : field-decode ( f-addr f-u -- f-addr f-u' outcome )
   dup 0= if outcome-invalid exit then
   2dup s" %" compare 0= if drop 0 outcome-ok exit then
-  over swap over decode-all >r over - r> flag>outcome ;
+  over swap decode-all flag>outcome ;
 \ A field of decimal digits as a number, if it fits in a cell.
 : field-number ( f-addr f-u -- u true | false )
   2dup decimal-digits? if digits>u exit then 2drop false ;

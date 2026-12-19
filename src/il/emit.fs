@@ -152,7 +152,7 @@ defer walk ( em xt node -- )
 : assign ( em var -- )
   2dup slot-cell dup @ if drop 2drop exit then >r drop dup em-nslots @ 1+ dup r> ! swap em-nslots ! ;
 : assign-params ( em xs -- ) dup items 0 ?do 2dup i triple param-x @ assign loop 2drop ;
-: same-text? ( text1 text2 -- flag ) >r text@ r> text@ compare 0= ;
+: same-text? ( text1 text2 -- flag ) >r cell-count r> cell-count compare 0= ;
 : ret-of? ( node x -- flag ) over node-kind @ il-ret = -rot swap node-y @ = and ;
 \ `let x := f ys; ret x` with f the declaration compiled, ys of its arity.
 : tail-call? ( em node -- flag )
@@ -245,7 +245,7 @@ create ty-suffixes s" float" counted, s" uint8" counted, s" uint16" counted,
 : uproj, ( em e ty -- ) drop x-i, s" ctor-get-usize" rt, ;
 : sproj, ( em e ty -- )
   >r 2dup expr-x @ var, dup expr-i @ cells swap expr-offset @ + literal, s" ctor-get-" r> typed-rt, ;
-: callee ( e -- info ) expr-name @ text@ info-find dup 0= if why-callee emit-fail then ;
+: callee ( e -- info ) expr-name @ cell-count info-find dup 0= if why-callee emit-fail then ;
 \ What compiled code calls in place of a declaration that did not compile.
 : failed-call ( info -- ) ." call of a declaration that did not compile: " info-name@ type cr
   decl-failed-throw throw ;
@@ -277,11 +277,11 @@ create ty-suffixes s" float" counted, s" uint8" counted, s" uint16" counted,
   em e expr-x @ var, ty boxed-own? if em s" unbox-" ty typed-rt, exit then s" unbox" rt, ;
 : big-nat, ( c-addr u -- ) postpone sliteral s" cstr-to-nat" rt, ;
 : num, {: em e ty -- :}
-  e expr-big @ if e expr-lit @ text@ big-nat, exit then
+  e expr-big @ if e expr-lit @ cell-count big-nat, exit then
   ty obj-type? 0= if e expr-lit @ literal, exit then
   e expr-lit @ dup 0< if u>decimal big-nat, exit then 2* 1+ literal, ;
 : str, ( em e ty -- )
-  drop nip expr-lit @ text@ 2dup utf8-count >r postpone sliteral r> literal,
+  drop nip expr-lit @ cell-count 2dup utf8-count >r postpone sliteral r> literal,
   s" mk-string-unchecked" rt, ;
 : isshared, ( em e ty -- ) drop expr-x @ var, s" is-shared" rt, ;
 : bad-form ( em x ty | em node -- ) why-other emit-fail ;
@@ -364,7 +364,7 @@ create inc-names s" inc" counted, s" inc-n" counted, s" inc-ref" counted,
 \ Start the word: a constant's nameless one, or a function's of its name.
 : start-word {: em decl -- :}
   decl decl-xs @ items 0= if :noname exit then
-  decl decl-name @ text@ 2dup info-make dup em swap fwd-note >r lean-code ['] : named-in
+  decl decl-name @ cell-count 2dup info-make dup em swap fwd-note >r lean-code ['] : named-in
   info-function r@ info-kind ! latestxt r> info-xt ! ;
 : body-word, {: em decl -- :}
   decl decl-xs @ items em em-nslots @ frame-enter,
@@ -373,11 +373,11 @@ create inc-names s" inc" counted, s" inc-n" counted, s" inc-ref" counted,
 : cell-make ( info -- ) dup info-name@ lean-code ['] create named-in here 0 , swap info-cell ! ;
 \ A constant's record: its cell (made once) and the word that computes it.
 : constant-done ( xt decl -- )
-  decl-name @ text@ info-make dup info-cell @ 0= if dup cell-make then
+  decl-name @ cell-count info-make dup info-cell @ 0= if dup cell-make then
   info-constant over info-kind ! info-thunk ! ;
 \ A finished function: the deferred word used before it is set to it.
 : word-done ( em decl -- )
-  decl-name @ text@ info-find info-xt @ swap em-fwd @ ?dup if defer! else drop then ;
+  decl-name @ cell-count info-find info-xt @ swap em-fwd @ ?dup if defer! else drop then ;
 : compile-decl {: em decl -- :}
   em decl prepare em decl start-word em decl body-word,
   decl decl-xs @ items 0= if decl constant-done else em decl word-done then 1 em em-bodies +! ;
@@ -387,8 +387,8 @@ create inc-names s" inc" counted, s" inc-n" counted, s" inc-ref" counted,
   0 swap decl-xs @ dup items 64 min 0 ?do dup i triple param-ty @ ty-erased = if
     swap 1 i lshift or swap then loop drop ;
 : extern-done ( em decl -- )
-  dup erased-mask over decl-name @ text@ info-make info-skip !
-  dup decl-name @ text@ info-make >r dup decl-cname @ ?dup 0= if dup decl-name @ then nip text@
+  dup erased-mask over decl-name @ cell-count info-make info-skip !
+  dup decl-name @ cell-count info-make >r dup decl-cname @ ?dup 0= if dup decl-name @ then nip cell-count
   rot em-buf rt-name 2dup rt-need rt-xt r@ info-imm ! r@ info-xt ! info-extern r> info-kind ! ;
 : why-of ( code -- why )
   emit-throw-base over - dup 1 /whys within if nip exit then drop
@@ -399,7 +399,7 @@ create inc-names s" inc" counted, s" inc-n" counted, s" inc-ref" counted,
   postpone [ [defined] clear-litstack [if] clear-litstack [then]
   code why-of dup em em-why ! cells em em-failed + 1 swap +!
   em em-fwd @ ?dup if ['] forward-failed swap defer! then
-  info-failed decl decl-name @ text@ info-make info-kind ! ;
+  info-failed decl decl-name @ cell-count info-make info-kind ! ;
 lf-il set-current
 : emit-new ( arena -- em outcome )
   /emit allocate if 2drop 0 outcome-full exit then dup /emit erase tuck em-arena !
@@ -411,7 +411,7 @@ lf-il set-current
   r> if noname defer latestxt over info-xt ! info-function swap info-kind ! exit then
   dup cell-make info-constant swap info-kind ! ;
 : emit-decl ( em decl -- outcome )
-  dup decl-name @ text@ info-make over decl-xs @ items over info-arity !
+  dup decl-name @ cell-count info-make over decl-xs @ items over info-arity !
   over decl-ty @ obj-type? swap info-obj !
   dup decl-kind @ il-extern = if extern-done outcome-ok exit then
   2dup ['] compile-decl catch ?dup if nip nip abandon outcome-unsupported exit then

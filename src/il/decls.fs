@@ -23,13 +23,15 @@
 \ rt-unknown-throw when rt-need never named it: imm? is true for an
 \ immediate (inline) word, which a caller executes instead of
 \ compiling. rt-callable ( c-addr u -- xt ) an xt that runs it, for
-\ callers outside compiled code; `rt: NAME RUNTIME` defines NAME as a
-\ word that runs it (load.fs, run.fs). rt-name ( c-addr u buf -- buf u' )
+\ callers outside compiled code. Forth code that calls the runtime
+\ (load.fs, run.fs) names the words it uses with `rt-needs NAME...`
+\ (between definitions) and calls each as `[rt] NAME` inside a definition,
+\ which compiles it, or runs an immediate one in place. rt-name ( c-addr u buf -- buf u' )
 \ the runtime word's name for a C function name, by the naming rule of
 \ the design: `lean_` dropped, each `_` a `-` (lean_nat_add: nat-add),
 \ made in the caller's buffer of 255 bytes. rt-missing ( -- names uses ) the
 \ count of distinct missing words and of compiled uses of them;
-\ rt-missing-each ( xt -- ) runs xt ( c-addr u uses -- ) on each.
+\ rt-missing-each ( xt -- ) runs xt ( uses c-addr u -- ) on each.
 \
 \ Example: a missing runtime word is made once and counted per use.
 \   create buf 255 allot
@@ -41,6 +43,8 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/module.fs
+require ../lib/bounds.fs
+require ../lib/bytes.fs
 require ./il.fs
 
 [undefined] lf-rt [if] table constant lf-rt [then]
@@ -64,18 +68,19 @@ begin-structure /lean-info
   field: info-thunk    \ constant: the word that computes it
   field: info-initfn   \ the info of its init function (an N fact), or 0
   field: info-io       \ an IO Unit init declaration (N fact without a function)
-  field: info-sig      \ the signature for run (counted text), or 0
+  field: info-sig      \ the signature for run (cell-counted text), or 0
   field: info-obj      \ its result is an object (a constant's value is marked persistent)
-  field: info-skip     \ extern: bit i set when parameter i is erased (not passed, as in C)
-  field: info-name     \ its name (counted text in the dictionary)
+  field: info-skip     \ extern: bit i set when parameter i is erased (not passed in C)
+  field: info-name     \ its name (cell-counted text in the dictionary)
 end-structure
 -4310 constant rt-missing-throw
 -4311 constant decl-failed-throw
--4312 constant rt-unknown-throw   \ a runtime word nobody passed to rt-need: an emitter error
+\ A runtime word nobody passed to rt-need: an emitter error.
+-4312 constant rt-unknown-throw
 lf-il-private set-current
 \ Define a word of name c-addr u in wid with xt ( -- ) of a defining word.
-: named-in ( c-addr u wid xt -- ) get-current >r swap set-current >r nextname r> execute
-  r> set-current ;
+: named-in ( c-addr u wid xt -- )
+  get-current >r swap set-current -rot nextname execute r> set-current ;
 : info-body ( xt -- info ) >body ;
 lf-il set-current
 \ The record of a declaration's name; found or made.
@@ -83,34 +88,37 @@ lf-il set-current
 : info-make ( c-addr u -- info )
   2dup info-find ?dup if nip nip exit then
   2dup lean-decls ['] create named-in here /lean-info allot dup /lean-info erase
-  >r here r@ info-name ! dup , here swap dup allot move align r> ;
+  here over info-name ! -rot cell-counted, ;
 \ A record's name.
-: info-name@ ( info -- c-addr u ) info-name @ dup cell+ swap @ ;
+: info-name@ ( info -- c-addr u ) info-name @ cell-count ;
 
 \ ---- the runtime word set
 lf-il-private set-current
 : rt-byte ( c -- c' ) dup [char] _ = if drop [char] - then ;
 : lean-prefixed? ( c-addr u -- flag ) 5 min s" lean_" compare 0= ;
-\ For rt-missing-each: one not-yet word's name and uses given to xt.
-: each-missing ( xt nt -- xt true ) name>interpret >body dup cell+ count rot @ 3 pick execute true ;
+\ A not-yet word's name and uses; for rt-missing-each, given to xt.
+: missing@ ( body -- uses c-addr u ) dup @ swap cell+ count ;
+: each-missing ( xt nt -- xt true )
+  name>interpret >body over >r missing@ r> execute true ;
+\ C's name without lean_, at most 255 bytes; each _ a -, in place.
+: unprefixed ( c-addr u -- c-addr' u' ) 2dup lean-prefixed? if 5 /string then 255 min ;
+: dashes ( c-addr u -- ) bounds ?do i c@ rt-byte i c! loop ;
 lf-il set-current
 \ The runtime word's name of a C function's name, made in buf (255 bytes).
-: rt-name ( c-addr u buf -- buf u' )
-  >r 2dup lean-prefixed? if 5 /string then 255 min tuck r@ swap move r> swap
-  2dup bounds ?do i c@ rt-byte i c! loop ;
+: rt-name ( c-addr u buf -- buf u' ) >r unprefixed tuck r@ swap move r> swap 2dup dashes ;
 lf-il-private set-current
 \ A not-yet word: its use count, then its name.
 \ On standard error, so that a run's output stays its result.
 : not-yet ( body -- )
-  s" runtime word not yet written: " stderr write-file drop cell+ count stderr write-line drop
-  rt-missing-throw throw ;
+  s" runtime word not yet written: " stderr write-file drop
+  cell+ count stderr write-line drop rt-missing-throw throw ;
 : missing-make ( c-addr u -- xt )
-  2dup lf-rt-missing ['] create named-in 0 , dup c, here swap dup allot move align
-  latestxt does> not-yet ;
+  2dup lf-rt-missing ['] create named-in 0 , counted, align latestxt does> not-yet ;
 \ The not-yet word of a name, one more use counted.
 : missing-xt ( c-addr u -- xt )
   lf-rt-missing search-wordlist 0= if rt-unknown-throw throw then 1 over >body +! ;
-: sum-missing ( names uses nt -- names' uses' true ) name>interpret >body @ + swap 1+ swap true ;
+: sum-missing ( names uses nt -- names' uses' true )
+  name>interpret >body @ + swap 1+ swap true ;
 lf-il set-current
 \ Make the not-yet word of a runtime word's name when lf-rt lacks it.
 : rt-need ( c-addr u -- )
@@ -122,12 +130,12 @@ lf-il set-current
 \ An xt that runs the runtime word of a name: the word itself, or for an
 \ immediate (inline) one a nameless word that it compiled. It may make
 \ words, so it runs only between definitions.
-: rt-callable ( c-addr u -- xt ) 2dup rt-need rt-xt if >r :noname r> execute postpone ; then ;
-\ Define NAME as a word that runs the runtime word RUNTIME (inlined when it
-\ is immediate), for Forth code that calls the runtime (load.fs, run.fs).
-: rt: ( "name" "runtime" -- )
-  >in @ parse-name 2drop parse-name rt-need >in ! : parse-name rt-xt if execute else compile, then
-  postpone ; ;
+: rt-callable ( c-addr u -- xt )
+  2dup rt-need rt-xt if >r :noname r> execute postpone ; then ;
+\ The runtime words named on the rest of the line made ready for [rt].
+: rt-needs ( "name"... -- ) begin parse-name dup while rt-need repeat 2drop ;
+\ Compile a call of the runtime word NAME, or run it when immediate.
+: [rt] ( "name" -- ) parse-name rt-xt if execute else compile, then ; immediate
 \ The missing runtime words: how many, and their compiled uses; each one.
 : rt-missing ( -- names uses ) 0 0 ['] sum-missing lf-rt-missing traverse-wordlist ;
 : rt-missing-each ( xt -- ) ['] each-missing lf-rt-missing traverse-wordlist drop ;

@@ -51,6 +51,7 @@
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/module.fs
 require ../lib/outcome.fs
+require ../lib/bounds.fs
 
 [undefined] lf-il [if]
 wordlist constant lf-il  wordlist constant lf-il-private
@@ -102,7 +103,7 @@ begin-structure /il-expr
   field: expr-ys     \ ctor reuse fap pap ap: the arguments
   field: expr-name   \ fap pap: the callee (text)
   field: expr-ty     \ box: x's type
-  field: expr-lit    \ num: the value, or 0 when big; str: the text; num big: digits (text)
+  field: expr-lit    \ num: the value, or its digits (a text) when big; str: the text
   field: expr-big    \ num: true when the value is kept as its decimal digits
 end-structure
 begin-structure /ctor-info
@@ -112,16 +113,16 @@ begin-structure /il-decl
   field: decl-kind  field: decl-name  field: decl-ty  field: decl-xs  field: decl-body
   field: decl-cname
 end-structure
-3 cells constant /il-triple     \ a Param or an Alt
+\ A Param and an Alt: the records of the arrays of triples.
+begin-structure /il-triple
+  field: param-x  field: param-borrow  field: param-ty
+end-structure
+begin-structure /il-alt  field: alt-cidx  field: alt-info  field: alt-body  end-structure
 \ The k-th item of an array (0-based) and its count.
 : item ( array k -- addr ) cells + cell+ ;
 : triple ( array k -- addr ) /il-triple * + cell+ ;
 : items ( array -- n ) @ ;
-\ A text record's bytes.
-: text@ ( text -- c-addr u ) dup cell+ swap @ ;
-\ A Param's or an Alt's fields.
-: param-x ( p -- a ) ;  : param-borrow ( p -- a ) cell+ ;  : param-ty ( p -- a ) 2 cells + ;
-: alt-cidx ( a -- a ) ;  : alt-info ( a -- a ) cell+ ;  : alt-body ( a -- a ) 2 cells + ;
+\ A text record is cell-counted (bounds.fs's cell-count reads it).
 
 \ ---- the arena and the outcome carried by a THROW
 -4300 constant seed-throw-base
@@ -129,7 +130,9 @@ end-structure
 : seed-fail ( outcome -- ) seed-throw-base swap - throw ;
 : seed-caught ( code -- outcome )
   dup seed-throw-base swap - dup outcome? if nip exit then drop throw ;
-begin-structure /il-arena  field: arena-base  field: arena-size  field: arena-used  end-structure
+begin-structure /il-arena
+  field: arena-base  field: arena-size  field: arena-used
+end-structure
 \ A new arena of size bytes (outcome full, and 0, when the heap has no room).
 : il-arena-new ( size -- arena outcome )
   /il-arena allocate if drop 0 outcome-full exit then
@@ -140,9 +143,10 @@ begin-structure /il-arena  field: arena-base  field: arena-size  field: arena-us
 : il-empty ( arena -- ) 0 swap arena-used ! ;
 lf-il-private set-current
 \ Take n bytes (rounded up to cells) at the arena's end: their offset.
+\ THROW full unless the arena holds end bytes.
+: room? ( end arena -- ) arena-size @ u> if outcome-full seed-fail then ;
 : arena-claim ( n arena -- offset )
-  dup arena-used @ rot aligned over + dup 3 pick arena-size @ u> if outcome-full seed-fail then
-  rot arena-used ! ;
+  dup >r arena-used @ dup rot aligned + dup r@ room? r> arena-used ! ;
 lf-il set-current
 \ n zeroed, aligned bytes of the arena, or a THROW of outcome full.
 : il-allot ( n arena -- addr ) 2dup arena-claim swap arena-base @ + tuck swap erase ;
