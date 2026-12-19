@@ -16,11 +16,15 @@ LEAN defaults to the pinned toolchain's lean (.tools of the main checkout, or LE
   must stop with, printing no result (a constant's initialiser fails; review tr-s1 H1);
 - the same, init-error.seed and init-error.expected, of InitError.lean (an initialiser's IO error);
 - the same, sync.seed and sync.expected, of Sync.lean (mutexes, condition variables, promises);
-- the same, options.seed and options.expected, of Options.lean (the option overrides);
+- the same, options.seed and options.expected, of Options.lean (the option overrides), dumped with
+  --reached (Lean.Shell's initialisers are most of Lean: only those its code reaches);
 - the same, tasks.seed and tasks.expected, of Tasks.lean (tasks, promises, cancellation), whose
   wants come from the compiled program, not #eval: the file with a `main` that runs every case is
   compiled (`lean -c`, `leanc`) and run five times, and every run must print the same (a result
   that depended on the timing of Lean's threads could not be compared: such a case fails here);
+- the same, natively, init-imports.seed and init-imports.expected of InitImports.lean, which imports
+  InitOrderA.lean: compiled first in a scratch folder (lean -o, lean -c), found on LEAN_PATH by the
+  dumper and lean -c, and linked into the program (an imported module's initialisers, review M4);
 - tests/il/fixtures/lean-calls.seed, the seed of tests/il/LeanCalls.lean's own module alone
   (scripts/dump_ir.lean --file ... --own), to load on top of the seeds of Init, Std and Lean, and
   lean-calls.expected: for each group `def GROUP (k lo hi : Nat) : String` of the file, a line
@@ -35,6 +39,7 @@ import json
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -90,9 +95,16 @@ def lean_arg(arg, kind):
 
 # Each fixture: its Lean source and the stem of its seed and expected file.
 FIXTURES = (("Run.lean", "run"), ("InitFail.lean", "init-fail"), ("InitError.lean", "init-error"),
-            ("Sync.lean", "sync"), ("Options.lean", "options"), ("Tasks.lean", "tasks"))
+            ("Sync.lean", "sync"), ("Options.lean", "options"), ("Tasks.lean", "tasks"),
+            ("InitImports.lean", "init-imports"))
 # The fixtures whose wants come from the native program (native_outputs), and its runs.
-NATIVE = {"tasks"}
+NATIVE = {"tasks", "init-imports"}
+# The modules of tests/il/fixtures a fixture imports: compiled first (lean -o, found on LEAN_PATH by
+# the dumper and by lean -c), and linked into its native program.
+IMPORTS = {"init-imports": ("InitOrderA.lean",)}
+# The dumper's flags of a fixture: Options.lean imports Lean.Shell, whose initialisers are most of
+# Lean (24 MB of seed): its seed keeps only those its code reaches (SEED.md, the file mode).
+FLAGS = {"options": ("--reached",)}
 NATIVE_RUNS = 5
 RUN_LINE = re.compile(r"-- run: (\S+)(.*?)(?:\s+-- status (\d+))?$")
 
@@ -113,11 +125,12 @@ def main(argv):
     return make_calls(lean) if only in (None, "lean-calls") else 0
 
 
-def dump(lean, seed, source, *flags):
+def dump(lean, seed, source, *flags, env=None):
     """Run scripts/dump_ir.lean --file on source into seed; its exit status."""
     # Paths relative to the checkout, so that the seed's first line names no machine's folders.
     run = subprocess.run([lean, "--run", "scripts/dump_ir.lean", str(seed.relative_to(ROOT)), "--file",
-                          str(source.relative_to(ROOT)), *flags], capture_output=True, text=True, cwd=ROOT)
+                          str(source.relative_to(ROOT)), *flags], capture_output=True, text=True,
+                         cwd=ROOT, env=env)
     sys.stderr.write(run.stderr)
     return run.returncode
 
@@ -149,10 +162,34 @@ def make_calls(lean):
     return 0
 
 
+def compiled(lean, lib, names):
+    """The modules names (files of tests/il/fixtures) compiled in lib, each NAME.olean and NAME.c, in
+    order; the environment that finds them (LEAN_PATH), or None when Lean fails."""
+    for name in names:
+        stem = pathlib.Path(name).stem
+        shutil.copy(FIX / name, lib)
+        run = subprocess.run([lean, "-o", f"{stem}.olean", "-c", f"{stem}.c", name],
+                             capture_output=True, text=True, cwd=lib)
+        if run.returncode != 0:
+            sys.stderr.write(run.stdout + run.stderr)
+            return None
+    return {**os.environ, "LEAN_PATH": lib}
+
+
 def make(lean, source, stem):
     """The seed and expected file of one fixture source; the exit status."""
+    with tempfile.TemporaryDirectory() as lib:
+        env = compiled(lean, lib, IMPORTS.get(stem, ()))
+        if env is None:
+            return 1
+        links = [str(pathlib.Path(lib) / f"{pathlib.Path(n).stem}.c") for n in IMPORTS.get(stem, ())]
+        return make_in(lean, source, stem, env, links)
+
+
+def make_in(lean, source, stem, env, links):
+    """make, with the imports compiled: env finds them, links are their C files."""
     seed = FIX / f"{stem}.seed"
-    if dump(lean, seed, source):
+    if dump(lean, seed, source, *FLAGS.get(stem, ()), env=env):
         return 1
     sigs = signatures(seed)
     cases = []
@@ -168,7 +205,8 @@ def make(lean, source, stem):
     for name, args, top, _ in cases:
         lean_args = [lean_arg(a, top[i] if i < len(top) else "") for i, a in enumerate(args)]
         calls.append(f'{name} {" ".join(lean_args)}')
-    outputs = (native_outputs if stem in NATIVE else eval_outputs)(lean, source, calls)
+    outputs = (native_outputs(lean, source, calls, env, links) if stem in NATIVE
+               else eval_outputs(lean, source, calls))
     if outputs is None:
         return 1
     lines = []
@@ -204,18 +242,20 @@ def eval_outputs(lean, source, calls):
     return split_outputs(run.stdout, len(calls))
 
 
-def native_outputs(lean, source, calls):
+def native_outputs(lean, source, calls, env=None, links=()):
     """What the compiled source prints for each call, as #eval shows a value (repr), with a main
     that runs them in order; run NATIVE_RUNS times, every run printing the same. None when Lean or
-    leanc fails, or a case's output differs between runs (named)."""
+    leanc fails, or a case's output differs between runs (named). env finds the modules it
+    imports, links are their C files."""
     main = "".join(f'  IO.println "--8<-- {k}"\n  IO.println (repr ({c}))\n' for k, c in enumerate(calls))
     leanc = str(pathlib.Path(lean).with_name("leanc"))
     with tempfile.TemporaryDirectory() as tmp:
         path, c_file, exe = (pathlib.Path(tmp) / n for n in ("FixtureMain.lean", "main.c", "main"))
         path.write_text(source.read_text(encoding="utf-8") + "\nunsafe def main : IO Unit := do\n" + main,
                         encoding="utf-8")
-        for command in ([lean, "-c", str(c_file), str(path)], [leanc, str(c_file), "-o", str(exe)]):
-            run = subprocess.run(command, capture_output=True, text=True, cwd=tmp)
+        for command in ([lean, "-c", str(c_file), str(path)],
+                        [leanc, str(c_file), *links, "-o", str(exe)]):
+            run = subprocess.run(command, capture_output=True, text=True, cwd=tmp, env=env)
             if run.returncode != 0:
                 sys.stderr.write(run.stdout + run.stderr)
                 return None

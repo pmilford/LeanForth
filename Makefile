@@ -787,9 +787,14 @@ test-il-lean:
 	@if [ -z "$(SEED)" ]; then echo "test-il-lean: skipped: no SEED=DIR, the folder of init.seed, std.seed and lean.seed (docs/development/SEED.md)"; \
 	else GFORTH=$(GFORTH) $(RUN) python3 tests/il/lean-calls.py --seed-dir $(SEED) --jobs 2; fi
 
-.PHONY: test-il test-il-run-e2e test-il-init test-il-lean
+# The fixture seeds as the dumper makes them today (part P3b, review tr-p3a M4): each committed
+# seed of tests/il/fixtures dumped again by pinned Lean into a scratch folder, compared byte for byte.
+test-il-seed-fresh:
+	$(RUN) python3 tests/il/seed-fresh.py $(LEAN) run init-fail init-error sync options tasks init-imports
+
+.PHONY: test-il test-il-run-e2e test-il-init test-il-lean test-il-seed-fresh
 test: test-il test-il-run-e2e
-test-differential: test-il-init test-il-lean
+test-differential: test-il-init test-il-lean test-il-seed-fresh
 
 # Program track, phase 2 (docs/programming/PROGRAM_IR.md and PROGRAM_RECEIPTS.md):
 # the receipt schema and its examples, the IR reader, and the copies of the

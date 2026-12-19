@@ -6,7 +6,7 @@ LEAN defaults to the pinned toolchain's lean (.tools of the main checkout, or LE
 - tests/bridge/fixtures/BridgeTest.lean: tests/bridge/fixtures/Bridge.lean with its CASES line
   replaced by the cases of `lean --run tests/bridge/make_cases.lean`, the review's probe cases
   (probe_cases below) and the re-check's (recheck_cases), as a string literal;
-- tests/bridge/fixtures/bridge.seed: its seed (scripts/dump_ir.lean --file), the Lean code the
+- tests/bridge/fixtures/bridge.seed: its seed (scripts/dump_ir.lean --file --reached), the Lean code the
   test runs in Forth;
 - tests/bridge/fixtures/bridge.expected: what `#eval IO.println (BridgeTest.report 0)` prints in
   pinned Lean, one line a result (Lean's C++ under test);
@@ -140,8 +140,9 @@ def main(argv):
         source = FIX / "BridgeTest.lean"
         source.write_text(template.replace("\nCASES\n", "\n" + literal + "\n", 1), encoding="utf-8")
         seed = FIX / "bridge.seed"
+        # --reached: of Lean's initialisers (most of Lean) only those the test's code reaches.
         dump = run([lean, "--run", "scripts/dump_ir.lean", str(seed.relative_to(ROOT)), "--file",
-                    str(source.relative_to(ROOT))])
+                    str(source.relative_to(ROOT)), "--reached"])
         if dump.returncode != 0:
             return 1
         probe = pathlib.Path(tmp) / "BridgeEval.lean"

@@ -237,3 +237,12 @@ new = '''  2swap stderr write-file drop stderr write-line drop ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/bridge-calls.fs"
 reason = "P3b (review tr-p3a R2): the label is printed after the text (\"boomuncaught exception: \")"
 quick = true
+
+[[fault]]
+id = "p3b-file-mode-drops-import-inits"
+file = "scripts/dump_ir.lean"
+old = '''  let start := if reached then runtimeCalls else runtimeCalls ++ importedInits env'''
+new = '''  let start := runtimeCalls'''
+test = "python3 tests/il/seed-fresh.py $LEAN init-imports"
+reason = "P3b (review tr-p3a M4): the file mode keeps only the imported initialisers the file reaches; Lean's main runs them all"
+quick = true

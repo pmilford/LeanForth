@@ -25,8 +25,10 @@ E USize.ofNatLT usize 2 1 1 tobj 2 0 erased 1 standard all lean_usize_of_nat
 E Array.mk obj 2 1 0 erased 2 0 tobj 1 standard all lean_array_mk
 E Array.size tagged 2 1 0 erased 2 1 obj 1 standard all lean_array_get_size
 E Array.getInternalBorrowed tobj 4 1 0 erased 2 1 obj 3 1 tobj 4 0 erased 1 standard all lean_array_fget_borrowed
+E ByteArray.size tagged 1 1 1 obj 1 standard all lean_byte_array_size
 E String.ofList obj 1 1 0 tobj 1 standard all lean_string_mk
 Y String.ofList 1 List Char String
+E panicCore tobj 3 1 0 erased 2 1 tobj 3 0 obj 1 standard all lean_panic_fn_borrowed
 M Init.Data.List.Basic 0
 F List.reverseAux._redArg tobj 2 1 0 tobj 2 0 tobj
 C tobj 1 tobj 2
@@ -84,7 +86,13 @@ M Init.Data.UInt.BasicAux 0
 E UInt32.add u32 2 1 0 u32 2 0 u32 1 standard all lean_uint32_add
 Y UInt32.add 2 UInt32 UInt32 UInt32
 E UInt64.ofNat u64 1 1 1 tobj 1 standard all lean_uint64_of_nat
+E UInt64.toNat tobj 1 1 0 u64 1 standard all lean_uint64_to_nat
+Y UInt64.toNat 1 UInt64 Nat
+E UInt8.toUInt64 u64 1 1 0 u8 1 standard all lean_uint8_to_uint64
+Y UInt8.toUInt64 1 UInt8 UInt64
 E USize.ofNat usize 1 1 1 tobj 1 standard all lean_usize_of_nat
+M Init.Data.String.Bootstrap 0
+E String.Internal.append obj 2 1 0 obj 2 1 obj 1 standard all lean_string_append
 M Init.Data.Repr 0
 L _private.Init.Data.Repr.0.Nat.reprArray._closed_0
 L _private.Init.Data.Repr.0.Nat.reprArray._closed_1
@@ -334,16 +342,150 @@ I 12 1 1 0
 R 12
 Y Nat.reprFast 1 Nat String
 M Init.Util 0
+L mkPanicMessage._closed_2
+L mkPanicMessage._closed_0
+L mkPanicMessage._closed_1
+L mkPanicMessageWithDecl._closed_0
 E dbgSleep tobj 3 1 0 erased 2 0 u32 3 0 tobj 1 standard all lean_dbg_sleep
+F mkPanicMessage._closed_2 obj 0
+V 1 obj str :%20
+R 1
+F mkPanicMessage._closed_0 obj 0
+V 1 obj str PANIC%20at%20
+R 1
+F mkPanicMessage._closed_1 obj 0
+V 1 obj str :
+R 1
+F mkPanicMessageWithDecl._closed_0 obj 0
+V 1 obj str %20
+R 1
+F mkPanicMessageWithDecl obj 5 1 1 obj 2 1 obj 3 0 tobj 4 0 tobj 5 1 obj
+V 6 obj fap mkPanicMessage._closed_0 0
+I 6 1 0 1
+V 7 obj fap String.Internal.append 2 6 2
+V 8 obj fap mkPanicMessageWithDecl._closed_0 0
+V 9 obj fap String.Internal.append 2 7 8
+V 10 obj fap String.Internal.append 2 9 1
+V 11 obj fap mkPanicMessage._closed_1 0
+V 12 obj fap String.Internal.append 2 10 11
+V 13 obj fap Nat.reprFast 1 3
+V 14 obj fap String.Internal.append 2 12 13
+D 13 1 0 0
+V 15 obj fap String.Internal.append 2 14 11
+V 16 obj fap Nat.reprFast 1 4
+V 17 obj fap String.Internal.append 2 15 16
+D 16 1 0 0
+V 18 obj fap mkPanicMessage._closed_2 0
+V 19 obj fap String.Internal.append 2 17 18
+V 20 obj fap String.Internal.append 2 19 5
+R 20
+Y mkPanicMessageWithDecl 5 String String Nat Nat String String
+M Init.System.ST 0
+E ST.Prim.mkRef tobj 4 1 0 erased 2 0 erased 3 0 tobj 4 0 void 1 standard all lean_st_mk_ref
 M Init.Data.UInt.Basic 0
 E UInt64.add u64 2 1 0 u64 2 0 u64 1 standard all lean_uint64_add
 Y UInt64.add 2 UInt64 UInt64 UInt64
+E UInt64.lor u64 2 1 0 u64 2 0 u64 1 standard all lean_uint64_lor
+Y UInt64.lor 2 UInt64 UInt64 UInt64
+E UInt64.shiftLeft u64 2 1 0 u64 2 0 u64 1 standard all lean_uint64_shift_left
+Y UInt64.shiftLeft 2 UInt64 UInt64 UInt64
+M Init.Data.ByteArray.Basic 0
+E ByteArray.get! u8 2 1 1 obj 2 1 tobj 1 standard all lean_byte_array_get
 M Init.Data.String.Defs 0
 E String.append obj 2 1 0 obj 2 1 obj 1 standard all lean_string_append
 M Init.Data.String.Basic 0
 E String.Pos.Raw.get u32 2 1 1 obj 2 1 tobj 1 standard all lean_string_utf8_get
 M Init.Data.String.Modify 0
 E String.Pos.Raw.set obj 3 1 0 obj 2 1 tobj 3 0 u32 1 standard all lean_string_utf8_set
+M Init.Data.ByteArray.Extra 0
+L ByteArray.toUInt64LE!._closed_1
+L ByteArray.toUInt64LE!._closed_0
+L ByteArray.toUInt64LE!._closed_2
+L ByteArray.toUInt64LE!._closed_3
+F ByteArray.toUInt64LE!._closed_1 obj 0
+V 1 obj str ByteArray.toUInt64LE!
+R 1
+F ByteArray.toUInt64LE!._closed_0 obj 0
+V 1 obj str Init.Data.ByteArray.Extra
+R 1
+F ByteArray.toUInt64LE!._closed_2 obj 0
+V 1 obj str assertion%20violation:%20bs.size%20==%208%0A%20%20
+R 1
+F ByteArray.toUInt64LE!._closed_3 obj 0
+V 1 obj fap ByteArray.toUInt64LE!._closed_2 0
+V 2 tagged num 2
+V 3 tagged num 21
+V 4 obj fap ByteArray.toUInt64LE!._closed_1 0
+V 5 obj fap ByteArray.toUInt64LE!._closed_0 0
+V 6 obj fap mkPanicMessageWithDecl 5 5 4 3 2 1
+R 6
+F panic._at_.ByteArray.toUInt64LE!.spec_0._boxed_const_1 tobj 0
+V 1 u64 num 0
+V 2 tobj box u64 1
+R 2
+F panic._at_.ByteArray.toUInt64LE!.spec_0 u64 1 1 0 obj
+V 2 tobj fap panic._at_.ByteArray.toUInt64LE!.spec_0._boxed_const_1 0
+V 3 tobj fap panicCore 3 _ 2 1
+V 4 u64 unbox 3
+D 3 1 1 0
+R 4
+F ByteArray.toUInt64LE! u64 1 1 1 obj
+V 2 tagged fap ByteArray.size 1 1
+V 3 tagged num 8
+V 4 u8 fap Nat.decEq 2 2 3
+C UInt8 4 u8 2
+A Bool.false 0 0 0 0
+V 5 obj fap ByteArray.toUInt64LE!._closed_3 0
+I 5 1 0 1
+V 6 u64 fap panic._at_.ByteArray.toUInt64LE!.spec_0 1 5
+R 6
+A Bool.true 1 0 0 0
+V 7 tagged num 7
+V 8 u8 fap ByteArray.get! 2 1 7
+V 9 u64 fap UInt8.toUInt64 1 8
+V 10 u64 num 56
+V 11 u64 fap UInt64.shiftLeft 2 9 10
+V 12 tagged num 6
+V 13 u8 fap ByteArray.get! 2 1 12
+V 14 u64 fap UInt8.toUInt64 1 13
+V 15 u64 num 48
+V 16 u64 fap UInt64.shiftLeft 2 14 15
+V 17 u64 fap UInt64.lor 2 11 16
+V 18 tagged num 5
+V 19 u8 fap ByteArray.get! 2 1 18
+V 20 u64 fap UInt8.toUInt64 1 19
+V 21 u64 num 40
+V 22 u64 fap UInt64.shiftLeft 2 20 21
+V 23 u64 fap UInt64.lor 2 17 22
+V 24 tagged num 4
+V 25 u8 fap ByteArray.get! 2 1 24
+V 26 u64 fap UInt8.toUInt64 1 25
+V 27 u64 num 32
+V 28 u64 fap UInt64.shiftLeft 2 26 27
+V 29 u64 fap UInt64.lor 2 23 28
+V 30 tagged num 3
+V 31 u8 fap ByteArray.get! 2 1 30
+V 32 u64 fap UInt8.toUInt64 1 31
+V 33 u64 num 24
+V 34 u64 fap UInt64.shiftLeft 2 32 33
+V 35 u64 fap UInt64.lor 2 29 34
+V 36 tagged num 2
+V 37 u8 fap ByteArray.get! 2 1 36
+V 38 u64 fap UInt8.toUInt64 1 37
+V 39 u64 num 16
+V 40 u64 fap UInt64.shiftLeft 2 38 39
+V 41 u64 fap UInt64.lor 2 35 40
+V 42 tagged num 1
+V 43 u8 fap ByteArray.get! 2 1 42
+V 44 u64 fap UInt8.toUInt64 1 43
+V 45 u64 num 8
+V 46 u64 fap UInt64.shiftLeft 2 44 45
+V 47 u64 fap UInt64.lor 2 41 46
+V 48 tagged num 0
+V 49 u8 fap ByteArray.get! 2 1 48
+V 50 u64 fap UInt8.toUInt64 1 49
+V 51 u64 fap UInt64.lor 2 47 50
+R 51
 M Init.System.IOError 0
 L IO.Error.fopenErrorToString._closed_2
 L IO.Error.fopenErrorToString._closed_0
@@ -869,6 +1011,75 @@ I 157 1 0 0
 D 1 1 0 0
 R 157
 X IO.Error.toString lean_io_error_to_string
+M Init.System.IO 0
+E IO.getRandomBytes obj 2 1 0 usize 2 0 void 1 standard all lean_io_get_random_bytes
+M Init.Data.Random 0
+F mkStdGen obj 1 1 1 tobj
+V 2 tagged num 2147483562
+V 3 tobj fap Nat.div 2 1 2
+V 4 tobj fap Nat.mod 2 1 2
+V 5 tagged num 2147483398
+V 6 tobj fap Nat.mod 2 3 5
+D 3 1 1 0
+V 7 tagged num 1
+V 8 tobj fap Nat.add 2 4 7
+D 4 1 1 0
+V 9 tobj fap Nat.add 2 6 7
+D 6 1 1 0
+V 10 obj ctor StdGen.mk 0 2 0 0 2 8 9
+R 10
+F _private.Init.Data.Random.0.initFn._@.Init.Data.Random.2456098205._hygCtx._hyg.2 obj 1 1 0 void
+V 2 usize num 8
+V 3 obj fap IO.getRandomBytes 2 2 _
+C obj 3 obj 2
+A EST.Out.ok 0 1 0 0
+V 4 tobj proj 0 3
+J 5 2 6 0 tobj 7 0 u8
+V 8 u64 fap ByteArray.toUInt64LE! 1 4
+D 4 1 1 0
+V 9 tobj fap UInt64.toNat 1 8
+V 10 obj fap mkStdGen 1 9
+D 9 1 1 0
+V 11 tobj fap ST.Prim.mkRef 4 _ _ 10 _
+J 12 1 13 0 obj
+R 13
+C UInt8 7 u8 2
+A Bool.false 0 0 0 0
+S 6 0 11
+G 12 1 6
+A Bool.true 1 0 0 0
+V 14 obj ctor EST.Out.ok 0 1 0 0 1 11
+G 12 1 14
+V 15 u8 isShared 3
+C UInt8 15 u8 2
+A Bool.false 0 0 0 0
+G 5 2 3 15
+A Bool.true 1 0 0 0
+I 4 1 1 0
+D 3 1 1 0
+G 5 2 _ 15
+A EST.Out.error 1 1 0 0
+V 16 tobj proj 0 3
+J 17 2 18 0 tobj 19 0 u8
+J 20 1 21 0 obj
+R 21
+C UInt8 19 u8 2
+A Bool.false 0 0 0 0
+G 20 1 18
+A Bool.true 1 0 0 0
+V 22 obj ctor EST.Out.error 1 1 0 0 1 16
+G 20 1 22
+V 23 u8 isShared 3
+C UInt8 23 u8 2
+A Bool.false 0 0 0 0
+G 17 2 3 23
+A Bool.true 1 0 0 0
+I 16 1 1 0
+D 3 1 1 0
+G 17 2 _ 23
+F IO.stdGenRef tobj 0
+Z
+N init IO.stdGenRef _private.Init.Data.Random.0.initFn._@.Init.Data.Random.2456098205._hygCtx._hyg.2
 M Main 0
 L k._closed_0
 L k._closed_1
@@ -938,4 +1149,4 @@ F useKn._boxed tobj 1 1 0 tobj
 V 2 tobj fap useKn 1 1
 D 1 1 1 0
 R 2
-end 11 55 24
+end 17 70 34

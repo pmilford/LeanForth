@@ -42,21 +42,23 @@ FIX = ROOT / "tests/il/fixtures"
 # The fixtures run without --seed-dir: each expected file and its seed.
 FIXTURES = (("run.expected", "run.seed"), ("init-fail.expected", "init-fail.seed"),
             ("init-error.expected", "init-error.seed"), ("sync.expected", "sync.seed"),
-            ("options.expected", "options.seed"), ("tasks.expected", "tasks.seed"))
+            ("options.expected", "options.seed"), ("tasks.expected", "tasks.seed"),
+            ("init-imports.expected", "init-imports.seed"))
 # A seed run with options and no NAME, and the lines its output must hold: init-fail.seed makes
-# its two constants of Init that are not closed terms (System.Platform.numBits, Nat.reprArray),
-# then k's initialiser fails (it reads its closed term, which calls dbgSleep) and no later one
-# runs (withErrRet); its 31 closed terms, the 28 that IO.Error.toString reads among them, are read
-# at their first use, never initialised (review tr-p3a M3); with --keep-going (a development aid
+# its four constants of Init that are not closed terms (System.Platform.numBits, Nat.reprArray, a
+# boxed constant, and IO.stdGenRef, whose initialiser every file seed holds: Lean's main runs every
+# imported module's, review tr-p3a M4), then k's initialiser fails (it reads its closed term, which
+# calls dbgSleep) and no later one runs (withErrRet); its 39 closed terms, the 28 that
+# IO.Error.toString reads among them, are read at their first use, never initialised (M3); with --keep-going (a development aid
 # that departs from Lean on purpose) every later one runs too and each failure is listed, and the
 # run still exits 5.
 # run.seed holds the Lean functions of Init that export an extern's C name (lean_string_pushn is
 # String.Internal.pushnImpl; the dumper follows an extern to them), so load binds them and no
 # runtime word is missing (the done check of the bridge, 2026-12-19: toString of an Option met
 # four missing). The exit status each run must end with is last.
-STATS = ((["--stats"], "init-fail.seed", ["initialised 2 failed 1"], 5),
+STATS = ((["--stats"], "init-fail.seed", ["initialised 4 failed 1"], 5),
          (["--keep-going", "--stats"], "init-fail.seed",
-          ["initialised 2 failed 2",
+          ["initialised 4 failed 2",
            "initialisation failed: kn (THROW -4410, runtime word not yet written: dbg-sleep)"], 5),
          (["--stats"], "run.seed", ["exports bound as runtime words 8", "runtime words missing 0 uses 0"],
           0))

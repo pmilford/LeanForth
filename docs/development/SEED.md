@@ -265,6 +265,21 @@ extern's C name (`lean_string_pushn` is `String.Internal.pushnImpl`, as Lean's l
 resolves it), with its `X` record, so that load binds it (part P3b: `toString` of an
 `Option` met four runtime words missing before).
 
+Every initialiser of a file's imports. Lean's `main` runs every imported module's
+initialiser, of both attributes, whether or not the program reaches the declaration
+(review tr-p3a M4: an import's `initialize pushA "A1"` that nothing calls still appends to
+the log `main` reads). So the file mode starts its closure from every init declaration of
+every import as well as from the file's own code (`importedInits`), and the seed holds
+them, in Lean's order: `tests/il/fixtures/InitImports.lean`, which imports
+`InitOrderA.lean`, prints `["A1", "A2", "A3", "B1", "B2", "15"]` natively and in
+`bin/leanforth run` (without them, `["A3", "B1", "B2", "13"]`). For a file that imports
+`Lean`, this is most of Lean (24 MB for `Options.lean`, which imports `Lean.Shell`): such a
+file is loaded with `--own` on top of the library seeds, which hold every initialiser, or,
+for a test fixture that must load alone, dumped with `--reached`, which keeps of its
+imports' initialisers only those its code reaches. That is not Lean's start-up, and is
+used only by `options.seed` (`scripts/il_fixtures.py`) and the bridge's `bridge.seed`
+(`scripts/bridge_fixtures.py`), whose results do not depend on the initialisers left out.
+
 ## What in the Forth code depends on the Lean version
 
 | Dependence | Where | Detected by |

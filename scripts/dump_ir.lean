@@ -11,8 +11,10 @@ imported module whose name has one of the ROOTs as a prefix, in import order, al
 The second elaborates FILE.lean (its own imports, Init by default) and writes the file's declarations
 as module `Main`, after the declarations of the imported modules that they reach (calls, closures,
 init functions, the Lean function that exports an extern's C name, and the exported functions the
-runtime calls that its imports declare: runtimeCalls),
-each in its own module record: a small self-contained seed for tests. With --own it writes the
+runtime calls that its imports declare: runtimeCalls) and every init declaration of every import
+(Lean's main runs them all), each in its own module record: a small self-contained seed for tests.
+With --reached, of the imports' initialisers only those the file's code reaches (a file that imports
+Lean, whose initialisers are most of Lean; not Lean's start-up). With --own it writes the
 file's module alone, to load after the seeds of the modules it imports (bin/leanforth run --seed
 init.seed --seed std.seed --seed lean.seed --seed OUT), as Lean loads a module on top of its imports.
 For each module it writes its IR declarations
@@ -389,9 +391,22 @@ def runtimeCalls : Array Name :=
   #[``IO.Error.toString, Name.mkNum `_private.Lean.Data.Options 0 ++ `Lean.Options.getEmpty,
     Name.mkNum `_private.Lean.Util.Profile 0 ++ `Lean.get_profiler]
 
-/-- The seed of FILE.lean: its imports' declarations that it reaches, then its own as module
-`Main`; with `own`, its own alone, to load on top of the seeds of the modules it imports. -/
-def dumpFile (out file : String) (own : Bool := false) : IO UInt32 := do
+/-- Every init declaration of the imported modules, of both attributes: Lean's `main` runs every
+imported module's initialiser (`initialize_M` of each import), whether or not the file's code
+reaches the declaration (review tr-p3a M4: `initialize pushA "A1"` in an import, which nothing
+calls, still runs before `main`). `closure` adds each one's init function. -/
+def importedInits (env : Environment) : Array Name := Id.run do
+  let mut acc := #[]
+  for i in [:env.header.moduleNames.size] do
+    acc := acc ++ (initEntries env regularInitAttr i ++ initEntries env builtinInitAttr i).map (·.1)
+  return acc
+
+/-- The seed of FILE.lean: its imports' declarations that it reaches, every initialiser of its
+imports among them, then its own as module `Main`; with `own`, its own alone, to load on top of
+the seeds of the modules it imports; with `reached`, of its imports' initialisers only those its
+code reaches (a seed of a file that imports Lean, whose initialisers are most of Lean: not Lean's
+start-up, documented in SEED.md). -/
+def dumpFile (out file : String) (own : Bool := false) (reached : Bool := false) : IO UInt32 := do
   let t0 ← IO.monoMsNow
   let input ← IO.FS.readFile file
   let some env ← Elab.runFrontend input {} file `Main
@@ -399,8 +414,9 @@ def dumpFile (out file : String) (own : Bool := false) : IO UInt32 := do
   let t1 ← IO.monoMsNow
   let onlyOwn := own
   let own := (declMapExt.getEntries env).toArray.reverse
+  let start := if reached then runtimeCalls else runtimeCalls ++ importedInits env
   let deps := if onlyOwn then {} else closure env (own.foldl (fun acc d => match d with
-    | .fdecl _ _ _ b _ => refs acc b | _ => acc) runtimeCalls)
+    | .fdecl _ _ _ b _ => refs acc b | _ => acc) start)
   let h ← IO.FS.Handle.mk out .write
   header h file
   let mut t : Totals := {}
@@ -430,6 +446,8 @@ unsafe def main (argv : List String) : IO UInt32 := do
   match argv with
   | [out, "--file", file] => enableInitializersExecution; dumpFile out file
   | [out, "--file", file, "--own"] => enableInitializersExecution; dumpFile out file true
+  | [out, "--file", file, "--reached"] =>
+    enableInitializersExecution; dumpFile out file (reached := true)
   | out :: roots@(_ :: _) => dumpRoots out roots
-  | _ => IO.eprintln "usage: lean --run scripts/dump_ir.lean OUT ROOT... | OUT --file FILE.lean [--own]"
+  | _ => IO.eprintln "usage: lean --run scripts/dump_ir.lean OUT ROOT... | OUT --file FILE.lean [--own | --reached]"
          return 4
