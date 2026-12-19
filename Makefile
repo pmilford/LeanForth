@@ -768,8 +768,17 @@ test-il:
 test-il-run-e2e:
 	GFORTH=$(GFORTH) $(RUN) python3 tests/il/run-fixtures.py
 
-.PHONY: test-il test-il-run-e2e
+# Slice S1: Init's and Std's own functions (466 calls with printable types) run by bin/leanforth
+# run on the seeds against pinned Lean's #eval (tests/il/fixtures/init-eval.expected, made by
+# scripts/il_init_cases.py). The seeds are not committed: SEED=DIR names the folder of init.seed
+# and std.seed (docs/development/SEED.md, step 3); without it the target says so and passes.
+test-il-init:
+	@if [ -z "$(SEED)" ]; then echo "test-il-init: skipped: no SEED=DIR, the folder of init.seed and std.seed (docs/development/SEED.md, step 3)"; \
+	else GFORTH=$(GFORTH) $(RUN) python3 tests/il/run-fixtures.py --expected tests/il/fixtures/init-eval.expected --seed-dir $(SEED) --jobs 3; fi
+
+.PHONY: test-il test-il-run-e2e test-il-init
 test: test-il test-il-run-e2e
+test-differential: test-il-init
 
 # Program track, phase 2 (docs/programming/PROGRAM_IR.md and PROGRAM_RECEIPTS.md):
 # the receipt schema and its examples, the IR reader, and the copies of the

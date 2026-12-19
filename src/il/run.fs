@@ -82,10 +82,11 @@ create lean-types s" Nat" counted, s" Int" counted, s" Bool" counted,
 \ The text before that comma, and the rest after it.
 : item-next ( c-addr u -- rest-addr rest-u item-addr item-u )
   2dup comma-at {: a u k :} a k + u k - dup if 1 /string then a k ;
-\ The inside of text that starts with open and ends with the character close.
+\ The inside of text that starts with open and ends with the character close, as
+\ it is (a String's or a Char's spaces are its own).
 : enclosed ( c-addr u o-addr o-u close -- c-addr' u' ) {: a u o ou close :}
   u ou < if bad-arg then a ou o ou compare if bad-arg then
-  u ou = if bad-arg then a u + 1- c@ close <> if bad-arg then a ou + u ou - 1- trim ;
+  u ou = if bad-arg then a u + 1- c@ close <> if bad-arg then a ou + u ou - 1- ;
 : strip ( c-addr u -- c-addr' u' )
   trim dup if over c@ [char] ( = if s" (" [char] ) enclosed then then ;
 
@@ -217,7 +218,9 @@ end-structure
 : usage ( -- )
   ." usage: run [--seed FILE]... [--no-init] [--stats] [--missing] [--verbose]" cr
   s"   NAME ARG..." 4 run-fail ;
-: command-arg ( -- c-addr u ) next-arg dup 0= if usage then ;
+\ The next argument; an empty one is an argument (an empty String), only the end
+\ of the command line has no address.
+: command-arg ( -- c-addr u ) next-arg over 0= if usage then ;
 : seed-failed ( outcome rn -- )
   swap outcome-full = if s" no room for the seed" 3 run-fail then
   ." leanforth run: a seed file that cannot be read or is malformed, line "
@@ -269,7 +272,7 @@ end-structure
 : new-run ( -- rn ) /run allocate throw dup /run erase true over rn-init !
   100000000 load-new ok? 0= if s" no room for the loader" 3 run-fail then over rn-ld ! ;
 : run-cli ( -- ) new-run {: rn :}
-  begin next-arg dup while 2dup s" --" string-prefix?
+  begin next-arg over while 2dup s" --" string-prefix?
   while rn option 0= if usage then repeat rn initialise rn .stats run-name exit then
   2drop rn initialise rn .stats rn rn-stats @ rn rn-missing @ or ?exit
   rn rn-seeds @ 0= if usage then ;

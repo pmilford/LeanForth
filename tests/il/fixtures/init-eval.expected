@@ -1,0 +1,1380 @@
+case Array.range	0
+seeds init
+want "#[]"
+case Array.range	3
+seeds init
+want "#[0, 1, 2]"
+case BitVec.adcb	true	false	true
+seeds init
+want "(true, false)"
+case BitVec.adcb	false	true	false
+seeds init
+want "(false, true)"
+case Bool.Internal.not	true
+seeds init
+want "false"
+case Bool.Internal.not	false
+seeds init
+want "true"
+case Bool.atLeastTwo	true	false	true
+seeds init
+want "true"
+case Bool.atLeastTwo	false	true	false
+seeds init
+want "false"
+case Bool.beq	true	false
+seeds init
+want "false"
+case Bool.beq	false	true
+seeds init
+want "false"
+case Bool.ctorIdx	true
+seeds init
+want "1"
+case Bool.ctorIdx	false
+seeds init
+want "0"
+case Bool.toInt	true
+seeds init
+want "1"
+case Bool.toInt	false
+seeds init
+want "0"
+case Bool.toNat	true
+seeds init
+want "1"
+case Bool.toNat	false
+seeds init
+want "0"
+case Bool.xor	true	false
+seeds init
+want "true"
+case Bool.xor	false	true
+seeds init
+want "true"
+case ByteArray.utf8DecodeChar?.assemble₂	0	200
+seeds init
+want "none"
+case ByteArray.utf8DecodeChar?.assemble₂	200	0
+seeds init
+want "none"
+case ByteArray.utf8DecodeChar?.assemble₃	0	200	0
+seeds init
+want "none"
+case ByteArray.utf8DecodeChar?.assemble₃	200	0	200
+seeds init
+want "none"
+case ByteArray.utf8DecodeChar?.assemble₄	0	200	0	200
+seeds init
+want "none"
+case ByteArray.utf8DecodeChar?.assemble₄	200	0	200	0
+seeds init
+want "none"
+case ByteArray.utf8DecodeChar?.isInvalidContinuationByte	0
+seeds init
+want "true"
+case ByteArray.utf8DecodeChar?.isInvalidContinuationByte	200
+seeds init
+want "true"
+case ByteArray.utf8DecodeChar?.verify₂	0	200
+seeds init
+want "false"
+case ByteArray.utf8DecodeChar?.verify₂	200	0
+seeds init
+want "false"
+case ByteArray.utf8DecodeChar?.verify₃	0	200	0
+seeds init
+want "false"
+case ByteArray.utf8DecodeChar?.verify₃	200	0	200
+seeds init
+want "false"
+case ByteArray.utf8DecodeChar?.verify₄	0	200	0	200
+seeds init
+want "false"
+case ByteArray.utf8DecodeChar?.verify₄	200	0	200	0
+seeds init
+want "false"
+case Char.isAlpha	'a'
+seeds init
+want "true"
+case Char.isAlpha	'Z'
+seeds init
+want "true"
+case Char.isAlphanum	'a'
+seeds init
+want "true"
+case Char.isAlphanum	'Z'
+seeds init
+want "true"
+case Char.isDigit	'a'
+seeds init
+want "false"
+case Char.isDigit	'Z'
+seeds init
+want "false"
+case Char.isHexDigit	'a'
+seeds init
+want "true"
+case Char.isHexDigit	'Z'
+seeds init
+want "false"
+case Char.isLower	'a'
+seeds init
+want "true"
+case Char.isLower	'Z'
+seeds init
+want "false"
+case Char.isUpper	'a'
+seeds init
+want "false"
+case Char.isUpper	'Z'
+seeds init
+want "true"
+case Char.isWhitespace	'a'
+seeds init
+want "false"
+case Char.isWhitespace	'Z'
+seeds init
+want "false"
+case Char.numCodePoints
+seeds init
+want "1112064"
+case Char.numSurrogates
+seeds init
+want "2048"
+case Char.ofNat	0
+seeds init
+want "'\\x00'"
+case Char.ofNat	3
+seeds init
+want "'\\x03'"
+case Char.ofUInt8	0
+seeds init
+want "'\\x00'"
+case Char.ofUInt8	200
+seeds init
+want "'È'"
+case Char.quote	'a'
+seeds init
+want "\"'a'\""
+case Char.quote	'Z'
+seeds init
+want "\"'Z'\""
+case Char.repr	'a'
+seeds init
+want "\"'a'\""
+case Char.repr	'Z'
+seeds init
+want "\"'Z'\""
+case Char.succ?	'a'
+seeds init
+want "some 'b'"
+case Char.succ?	'Z'
+seeds init
+want "some '['"
+case Char.succMany?	0	'Z'
+seeds init
+want "some 'Z'"
+case Char.succMany?	3	'7'
+seeds init
+want "some ':'"
+case Char.toLower	'a'
+seeds init
+want "'a'"
+case Char.toLower	'Z'
+seeds init
+want "'z'"
+case Char.toNat	'a'
+seeds init
+want "97"
+case Char.toNat	'Z'
+seeds init
+want "90"
+case Char.toString	'a'
+seeds init
+want "\"a\""
+case Char.toString	'Z'
+seeds init
+want "\"Z\""
+case Char.toUInt8	'a'
+seeds init
+want "97"
+case Char.toUInt8	'Z'
+seeds init
+want "90"
+case Char.toUpper	'a'
+seeds init
+want "'A'"
+case Char.toUpper	'Z'
+seeds init
+want "'Z'"
+case Char.utf8Size	'a'
+seeds init
+want "1"
+case Char.utf8Size	'Z'
+seeds init
+want "1"
+case Float.Model.UnpackedFloat.decreaseExponent	0	0	42
+seeds init
+want "(0, 0)"
+case Float.Model.UnpackedFloat.decreaseExponent	3	42	-7
+seeds init
+want "(1688849860263936, -7)"
+case Float.Model.totalExponent	0	0
+seeds init
+want "1"
+case Float.Model.totalExponent	3	42
+seeds init
+want "44"
+case IO.Error.fopenErrorToString	hello world		4000000000	none
+seeds init
+want "\"hello world (error code: 4000000000)\\n  file: \""
+case IO.Error.fopenErrorToString		  Lean4 	7	some "abc"
+seeds init
+want "\" (error code: 7, abc)\\n  file:   Lean4 \""
+case IO.Error.otherErrorToString	hello world	7	some "  Lean4 "
+seeds init
+want "\"hello world (error code: 7,   Lean4 )\""
+case IO.Error.otherErrorToString		4000000000	none
+seeds init
+want "\" (error code: 4000000000)\""
+case ISize.size
+seeds init
+want "18446744073709551616"
+case Int.Cooper.resolve_left	-7	0	42	-7	0
+seeds init
+want "0"
+case Int.Cooper.resolve_left	0	42	-7	0	42
+seeds init
+want "0"
+case Int.Cooper.resolve_left_inv	-7	0	42
+seeds init
+want "-6"
+case Int.Cooper.resolve_left_inv	0	42	-7
+seeds init
+want "0"
+case Int.Internal.Linear.abs	-7
+seeds init
+want "7"
+case Int.Internal.Linear.abs	0
+seeds init
+want "0"
+case Int.Internal.Linear.cdiv	-7	0
+seeds init
+want "0"
+case Int.Internal.Linear.cdiv	0	42
+seeds init
+want "0"
+case Int.Internal.Linear.cmod	-7	0
+seeds init
+want "-7"
+case Int.Internal.Linear.cmod	0	42
+seeds init
+want "0"
+case Int.Internal.Linear.emod_le_cert	-7	0
+seeds init
+want "false"
+case Int.Internal.Linear.emod_le_cert	0	42
+seeds init
+want "false"
+case Int.Nonneg.num_cert	-7
+seeds init
+want "false"
+case Int.Nonneg.num_cert	0
+seeds init
+want "true"
+case Int.bdiv	-7	3
+seeds init
+want "-2"
+case Int.bdiv	0	10
+seeds init
+want "0"
+case Int.bmod	-7	3
+seeds init
+want "-1"
+case Int.bmod	0	10
+seeds init
+want "0"
+case Int.ctorIdx	-7
+seeds init
+want "1"
+case Int.ctorIdx	0
+seeds init
+want "0"
+case Int.fdiv	-7	0
+seeds init
+want "0"
+case Int.fdiv	0	42
+seeds init
+want "0"
+case Int.fmod	-7	0
+seeds init
+want "-7"
+case Int.fmod	0	42
+seeds init
+want "0"
+case Int.gcd	-7	0
+seeds init
+want "7"
+case Int.gcd	0	42
+seeds init
+want "42"
+case Int.lcm	-7	0
+seeds init
+want "0"
+case Int.lcm	0	42
+seeds init
+want "0"
+case Int.negOfNat	0
+seeds init
+want "0"
+case Int.negOfNat	3
+seeds init
+want "-3"
+case Int.not	-7
+seeds init
+want "6"
+case Int.not	0
+seeds init
+want "-1"
+case Int.pow	-7	3
+seeds init
+want "-343"
+case Int.pow	0	10
+seeds init
+want "0"
+case Int.repr	-7
+seeds init
+want "\"-7\""
+case Int.repr	0
+seeds init
+want "\"0\""
+case Int.shiftLeft	-7	3
+seeds init
+want "-56"
+case Int.shiftLeft	0	10
+seeds init
+want "0"
+case Int.shiftRight	-7	3
+seeds init
+want "-1"
+case Int.shiftRight	0	10
+seeds init
+want "0"
+case Int.sign	-7
+seeds init
+want "-1"
+case Int.sign	0
+seeds init
+want "0"
+case Int.subNatNat	0	3
+seeds init
+want "-3"
+case Int.subNatNat	3	10
+seeds init
+want "-7"
+case Int.toNat	-7
+seeds init
+want "0"
+case Int.toNat	0
+seeds init
+want "0"
+case Int.toNat?	-7
+seeds init
+want "none"
+case Int.toNat?	0
+seeds init
+want "some 0"
+case Int.trailingZeros	-7
+seeds init
+want "0"
+case Int.trailingZeros	0
+seeds init
+want "0"
+case Int16.size
+seeds init
+want "65536"
+case Int32.size
+seeds init
+want "4294967296"
+case Int64.size
+seeds init
+want "18446744073709551616"
+case Int8.size
+seeds init
+want "256"
+case Lean.Data.AC.insert	0	[3, 1]
+seeds init
+want "[0, 3, 1]"
+case Lean.Data.AC.insert	3	[3, 1, 2]
+seeds init
+want "[3, 1, 2, 3]"
+case Lean.Data.AC.mergeIdem	[3]
+seeds init
+want "[3]"
+case Lean.Data.AC.mergeIdem	[3, 1]
+seeds init
+want "[3, 1]"
+case Lean.Data.AC.sort	[3]
+seeds init
+want "[3]"
+case Lean.Data.AC.sort	[3, 1]
+seeds init
+want "[1, 3]"
+case Lean.Grind.isLE	0	3
+seeds init
+want "true"
+case Lean.Grind.isLE	3	10
+seeds init
+want "true"
+case Lean.Grind.isLt	0	3
+seeds init
+want "true"
+case Lean.Grind.isLt	3	10
+seeds init
+want "true"
+case Lean.Grind.offset	0	3
+seeds init
+want "3"
+case Lean.Grind.offset	3	10
+seeds init
+want "13"
+case Lean.Meta.Simp.defaultMaxSteps
+seeds init
+want "100000"
+case Lean.Syntax.decodeCharLit	hello world
+seeds init
+want "some 'e'"
+case Lean.Syntax.decodeCharLit	
+seeds init
+want "some 'A'"
+case Lean.Syntax.decodeNatLitVal?	hello world
+seeds init
+want "none"
+case Lean.Syntax.decodeNatLitVal?	
+seeds init
+want "none"
+case Lean.Syntax.decodeStrLit	hello world
+seeds init
+want "none"
+case Lean.Syntax.decodeStrLit	
+seeds init
+want "none"
+case Lean.defaultMaxRecDepth
+seeds init
+want "512"
+case Lean.firstFrontendMacroScope
+seeds init
+want "1"
+case Lean.githash
+seeds init
+want "\"eb6cafb7290e8bd5f2937522d8d804f58f02bafc\""
+case Lean.idBeginEscape
+seeds init
+want "'«'"
+case Lean.idEndEscape
+seeds init
+want "'»'"
+case Lean.isGreek	'a'
+seeds init
+want "false"
+case Lean.isGreek	'Z'
+seeds init
+want "false"
+case Lean.isIdBeginEscape	'a'
+seeds init
+want "false"
+case Lean.isIdBeginEscape	'Z'
+seeds init
+want "false"
+case Lean.isIdEndEscape	'a'
+seeds init
+want "false"
+case Lean.isIdEndEscape	'Z'
+seeds init
+want "false"
+case Lean.isIdFirst	'a'
+seeds init
+want "true"
+case Lean.isIdFirst	'Z'
+seeds init
+want "true"
+case Lean.isIdFirstAscii	0
+seeds init
+want "false"
+case Lean.isIdFirstAscii	200
+seeds init
+want "false"
+case Lean.isIdRest	'a'
+seeds init
+want "true"
+case Lean.isIdRest	'Z'
+seeds init
+want "true"
+case Lean.isIdRestAscii	0
+seeds init
+want "false"
+case Lean.isIdRestAscii	200
+seeds init
+want "false"
+case Lean.isLetterLike	'a'
+seeds init
+want "false"
+case Lean.isLetterLike	'Z'
+seeds init
+want "false"
+case Lean.isNumericSubscript	'a'
+seeds init
+want "false"
+case Lean.isNumericSubscript	'Z'
+seeds init
+want "false"
+case Lean.isSubScriptAlnum	'a'
+seeds init
+want "false"
+case Lean.isSubScriptAlnum	'Z'
+seeds init
+want "false"
+case Lean.maxRecDepthErrorMessage
+seeds init
+want "\"maximum recursion depth has been reached\\nuse `set_option maxRecDepth <num>` to increase limit\\nuse `set_option diagnostics true` to get diagnostic information\""
+case Lean.origin
+seeds init
+want "\"leanprover/lean4\""
+case Lean.reservedMacroScope
+seeds init
+want "0"
+case Lean.toolchain
+seeds init
+want "\"leanprover/lean4:4.35.0\""
+case Lean.version.isRelease
+seeds init
+want "true"
+case Lean.version.major
+seeds init
+want "4"
+case Lean.version.minor
+seeds init
+want "35"
+case Lean.version.patch
+seeds init
+want "0"
+case Lean.version.specialDesc
+seeds init
+want "\"\""
+case Lean.versionString
+seeds init
+want "\"4.35.0\""
+case Lean.versionStringCore
+seeds init
+want "\"4.35.0\""
+case List.and	[true]
+seeds init
+want "true"
+case List.and	[true, false]
+seeds init
+want "false"
+case List.or	[true]
+seeds init
+want "true"
+case List.or	[true, false]
+seeds init
+want "true"
+case List.range	0
+seeds init
+want "[]"
+case List.range	3
+seeds init
+want "[0, 1, 2]"
+case Nat.Internal.Linear.fixedVar
+seeds init
+want "100000000"
+case Nat.blt	0	3
+seeds init
+want "true"
+case Nat.blt	3	10
+seeds init
+want "true"
+case Nat.ctorIdx	0
+seeds init
+want "0"
+case Nat.ctorIdx	3
+seeds init
+want "1"
+case Nat.digitChar	0
+seeds init
+want "'0'"
+case Nat.digitChar	3
+seeds init
+want "'3'"
+case Nat.lcm	0	3
+seeds init
+want "0"
+case Nat.lcm	3	10
+seeds init
+want "30"
+case Nat.max	0	3
+seeds init
+want "3"
+case Nat.max	3	10
+seeds init
+want "10"
+case Nat.min	0	3
+seeds init
+want "0"
+case Nat.min	3	10
+seeds init
+want "3"
+case Nat.nextPowerOfTwo	0
+seeds init
+want "1"
+case Nat.nextPowerOfTwo	3
+seeds init
+want "4"
+case Nat.ofDigitChars	0	['a', 'b']	10
+seeds init
+want "50"
+case Nat.ofDigitChars	3	['a', 'b']	37
+seeds init
+want "530"
+case Nat.reprFast	0
+seeds init
+want "\"0\""
+case Nat.reprFast	3
+seeds init
+want "\"3\""
+case Nat.sqrt	0
+seeds init
+want "0"
+case Nat.sqrt	3
+seeds init
+want "1"
+case Nat.sqrt.iter	0	3
+seeds init
+want "0"
+case Nat.sqrt.iter	3	10
+seeds init
+want "1"
+case Nat.subDigitChar	0
+seeds init
+want "'₀'"
+case Nat.subDigitChar	3
+seeds init
+want "'₃'"
+case Nat.superDigitChar	0
+seeds init
+want "'⁰'"
+case Nat.superDigitChar	3
+seeds init
+want "'³'"
+case Nat.testBit	0	3
+seeds init
+want "false"
+case Nat.testBit	3	10
+seeds init
+want "false"
+case Nat.toDigits	0	3
+seeds init
+want "['3']"
+case Nat.toDigits	3	10
+seeds init
+want "['1', '0', '1']"
+case Nat.toDigitsCore	0	3	10	['a']
+seeds init
+want "['a', 'a']"
+case Nat.toDigitsCore	3	10	37	['a', 'b']
+seeds init
+want "['1', '1', '0', '1', 'a', 'b']"
+case Nat.toSubDigits	0
+seeds init
+want "['₀']"
+case Nat.toSubDigits	3
+seeds init
+want "['₃']"
+case Nat.toSubDigitsAux	0	['a', 'b']
+seeds init
+want "['₀', 'a', 'b']"
+case Nat.toSubDigitsAux	3	['a', 'b']
+seeds init
+want "['₃', 'a', 'b']"
+case Nat.toSubscriptString	0
+seeds init
+want "\"₀\""
+case Nat.toSubscriptString	3
+seeds init
+want "\"₃\""
+case Nat.toSuperDigits	0
+seeds init
+want "['⁰']"
+case Nat.toSuperDigits	3
+seeds init
+want "['³']"
+case Nat.toSuperDigitsAux	0	['a', 'b']
+seeds init
+want "['⁰', 'a', 'b']"
+case Nat.toSuperDigitsAux	3	['a', 'b']
+seeds init
+want "['³', 'a', 'b']"
+case Nat.toSuperscriptString	0
+seeds init
+want "\"⁰\""
+case Nat.toSuperscriptString	3
+seeds init
+want "\"³\""
+case Std.Format.defIndent
+seeds init
+want "2"
+case Std.Format.defUnicode
+seeds init
+want "true"
+case Std.Format.defWidth
+seeds init
+want "120"
+case String.Internal.toArray	hello world
+seeds init
+want "#['h', 'e', 'l', 'l', 'o', ' ', 'w', 'o', 'r', 'l', 'd']"
+case String.Internal.toArray	
+seeds init
+want "#[]"
+case String.back	hello world
+seeds init
+want "'d'"
+case String.back	
+seeds init
+want "'A'"
+case String.back?	hello world
+seeds init
+want "some 'd'"
+case String.back?	
+seeds init
+want "none"
+case String.capitalize	hello world
+seeds init
+want "\"Hello world\""
+case String.capitalize	
+seeds init
+want "\"\""
+case String.crlfToLf	hello world
+seeds init
+want "\"hello world\""
+case String.crlfToLf	
+seeds init
+want "\"\""
+case String.decapitalize	hello world
+seeds init
+want "\"hello world\""
+case String.decapitalize	
+seeds init
+want "\"\""
+case String.front	hello world
+seeds init
+want "'h'"
+case String.front	
+seeds init
+want "'A'"
+case String.front?	hello world
+seeds init
+want "some 'h'"
+case String.front?	
+seeds init
+want "none"
+case String.intercalate	hello world	["ab", "cd"]
+seeds init
+want "\"abhello worldcd\""
+case String.intercalate		["ab", "cd"]
+seeds init
+want "\"abcd\""
+case String.isEmpty	hello world
+seeds init
+want "false"
+case String.isEmpty	
+seeds init
+want "true"
+case String.isInt	hello world
+seeds init
+want "false"
+case String.isInt	
+seeds init
+want "false"
+case String.isNat	hello world
+seeds init
+want "false"
+case String.isNat	
+seeds init
+want "false"
+case String.isPrefixOf	hello world	
+seeds init
+want "false"
+case String.isPrefixOf		  Lean4 
+seeds init
+want "true"
+case String.join	["ab"]
+seeds init
+want "\"ab\""
+case String.join	["ab", "cd"]
+seeds init
+want "\"abcd\""
+case String.lengthAssumingAscii	hello world
+seeds init
+want "11"
+case String.lengthAssumingAscii	
+seeds init
+want "0"
+case String.pushn	hello world	'Z'	10
+seeds init
+want "\"hello worldZZZZZZZZZZ\""
+case String.pushn		'7'	37
+seeds init
+want "\"7777777777777777777777777777777777777\""
+case String.quote	hello world
+seeds init
+want "\"\\\"hello world\\\"\""
+case String.quote	
+seeds init
+want "\"\\\"\\\"\""
+case String.removeLeadingSpaces	hello world
+seeds init
+want "\"hello world\""
+case String.removeLeadingSpaces	
+seeds init
+want "\"\""
+case String.singleton	'a'
+seeds init
+want "\"a\""
+case String.singleton	'Z'
+seeds init
+want "\"Z\""
+case String.toInt!	hello world
+seeds init
+want "Int expected\nbacktrace:\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(+0x9621e05) [0x707a5ae21e05]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(+0x9618987) [0x707a5ae18987]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(lean_panic_fn_borrowed+0x2b) [0x707a5ae18a6b]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(panicCore [boxed]+0xf) [0x707a54ce1e0f]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(+0x9603a23) [0x707a5ae03a23]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(+0x9601f30) [0x707a5ae01f30]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(+0x9603bd6) [0x707a5ae03bd6]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(+0x9601f30) [0x707a5ae01f30]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(+0x95ffc28) [0x707a5adffc28]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(+0x95fef55) [0x707a5adfef55]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(+0x95fe6b7) [0x707a5adfe6b7]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(+0x95fdb64) [0x707a5adfdb64]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(lean_eval_const+0x2d) [0x707a5adfde4d]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.evalConst [arity↓] spec at Lean.Elab.Command.elabEvalCoreUnsafe[λ] spec at Lean.Elab.Command.elabEvalCoreUnsafe+0x136) [0x707a5a566166]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabEvalCoreUnsafe._elam_1 [arity↓] spec at Lean.Elab.Command.elabEvalCoreUnsafe+0x1479) [0x707a5a56ec99]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabEvalCoreUnsafe [λ]+0x7dd) [0x707a5a570a5d]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabEvalCoreUnsafe [boxed, λ]+0x72) [0x707a5a570dc2]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/7>+0xf33) [0x707a5ae2fff3]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.withSavedPartialInfoContext [arity↓, private] spec at Lean.Elab.withSaveInfoContext spec at Lean.Elab.Command.elabEvalCoreUnsafe+0x147) [0x707a5a574027]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.withSaveInfoContext [boxed] spec at Lean.Elab.Command.elabEvalCoreUnsafe+0x33) [0x707a5a574993]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/7>+0x786) [0x707a5ae2f846]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.withDeclNameForAuxNaming [arity↓] spec at Lean.Elab.Term.withDeclName+0x3a7) [0x707a56aca887]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.withDeclNameForAuxNaming [boxed] spec at Lean.Elab.Term.withDeclName+0x3d) [0x707a56acaefd]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/7>+0x786) [0x707a5ae2f846]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.withSavedPartialInfoContext [arity↓, private] spec at Lean.Elab.withSaveParentDeclInfoContext spec at Lean.Elab.Term.withDeclName+0x147) [0x707a56acda67]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Term.withDeclName [arity↓]+0x223) [0x707a56ace5b3]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabEvalCoreUnsafe [λ]+0xbb) [0x707a5a574b6b]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabEvalCoreUnsafe [boxed, λ]+0x34) [0x707a5a574bf4]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/7>+0x786) [0x707a5ae2f846]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Term.withoutAutoBoundImplicit [arity↓]+0x1eb) [0x707a56b3720b]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.runTermElabM [λ, arity↓]+0x757) [0x707a56c26517]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.runTermElabM [boxed, λ, arity↓]+0x31) [0x707a56c26c41]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/8>+0xc4f) [0x707a5ae3116f]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Term.elabBinders [λ, arity↓]+0xbc) [0x707a56d073ac]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Term.elabBinders [boxed, λ, arity↓]+0x29) [0x707a56d07459]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/8>+0x7b2) [0x707a5ae30cd2]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Term.elabBindersEx [λ, arity↓]+0x139) [0x707a56d06a59]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Term.elabBindersEx [boxed, λ, arity↓]+0x37) [0x707a56d06b87]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/7>+0x436) [0x707a5ae2f4f6]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Term.universeConstraintsCheckpoint [arity↓]+0x98) [0x707a56b4a528]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Term.elabBinders [boxed]+0xca) [0x707a56d079da]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/7>+0xdf0) [0x707a5ae2feb0]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.withSavedPartialInfoContext [arity↓, private] spec at Lean.Elab.withSaveParentDeclInfoContext spec at Lean.Elab.Term.withDeclName+0x147) [0x707a56acda67]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Term.withAutoBoundImplicit.loop [arity↓, private]+0x5c0) [0x707a56b35890]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Term.withAutoBoundImplicit [arity↓]+0x40a) [0x707a56b36afa]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Term.withAutoBoundImplicit [boxed]+0x3c) [0x707a56b36f0c]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/7>+0x786) [0x707a5ae2f846]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.withSavedPartialInfoContext [arity↓, private] spec at Lean.Elab.withSaveInfoContext spec at Lean.Elab.Command.liftTermElabM+0x147) [0x707a56c22ba7]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.liftTermElabM [λ, arity↓]+0x38) [0x707a56c23508]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.liftTermElabM [boxed, λ, arity↓]+0x28) [0x707a56c238d8]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/7>+0x941) [0x707a5ae2fa01]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Term.TermElabM.run [arity↓]+0x1f0) [0x707a56b48a60]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.liftTermElabM [λ, arity↓]+0x42) [0x707a56c23a32]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.liftTermElabM [boxed, λ, arity↓]+0x1d) [0x707a56c23bed]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/3>+0xb5b) [0x707a5ae296bb]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.runCore [arity↓, private]+0xe00) [0x707a56b9ce00]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.liftTermElabM [arity↓]+0x24c) [0x707a56c23eac]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.runTermElabM [boxed]+0x18) [0x707a56c27018]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/3>+0x8ff) [0x707a5ae2945f]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.withEnv [arity↓] spec at Lean.Elab.Command.elabEvalCoreUnsafe+0x90) [0x707a5a575190]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabEvalCoreUnsafe [λ]+0x56) [0x707a5a575506]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/3>+0xaf1) [0x707a5ae29651]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(IO.withStderr [arity↓] spec at IO.FS.withIsolatedStreams spec at Lean.Elab.Command.elabEvalCoreUnsafe+0x52) [0x707a5a575f72]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(IO.withStderr [boxed] spec at IO.FS.withIsolatedStreams spec at Lean.Elab.Command.elabEvalCoreUnsafe+0x1b) [0x707a5a5762eb]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/3>+0x970) [0x707a5ae294d0]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(IO.withStdout [arity↓] spec at IO.FS.withIsolatedStreams spec at Lean.Elab.Command.elabEvalCoreUnsafe+0x52) [0x707a5a576452]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(IO.withStdout [boxed] spec at IO.FS.withIsolatedStreams spec at Lean.Elab.Command.elabEvalCoreUnsafe+0x1b) [0x707a5a5767cb]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/3>+0x970) [0x707a5ae294d0]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(IO.withStdin [arity↓] spec at IO.FS.withIsolatedStreams spec at Lean.Elab.Command.elabEvalCoreUnsafe+0x52) [0x707a5a575b12]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(IO.FS.withIsolatedStreams [arity↓] spec at Lean.Elab.Command.elabEvalCoreUnsafe+0x106) [0x707a5a576926]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabEvalCoreUnsafe+0x480) [0x707a5a5791f0]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabEval+0xaf) [0x707a5a57c6ef]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabEval [boxed]+0xf) [0x707a5a57c7bf]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/3>+0xaf1) [0x707a5ae29651]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.withInfoTreeContext [arity↓] spec at Lean.Elab.Command.elabCommandUsing+0xcf) [0x707a56bfdbcf]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.withInfoTreeContext [boxed] spec at Lean.Elab.Command.elabCommandUsing+0x1b) [0x707a56bfe16b]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/3>+0x970) [0x707a5ae294d0]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabCommandUsing [private]+0x26e) [0x707a56bfee1e]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabCommand.go [boxed, λ, private]+0xf) [0x707a56c179ff]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/3>+0xb5b) [0x707a5ae296bb]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabCommand.go [λ, private]+0x46d) [0x707a56c0160d]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabCommand.go [boxed, λ, private]+0xf) [0x707a56c01fcf]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/3>+0x8ff) [0x707a5ae2945f]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.withLogging spec at Lean.Elab.Command.elabCommand.go+0x41) [0x707a56c00ff1]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabCommand+0x13) [0x707a56c0a433]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabCommandTopLevel [λ]+0x47e) [0x707a56c1c18e]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabCommandTopLevel [boxed, λ]+0xf) [0x707a56c1c89f]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/3>+0x970) [0x707a5ae294d0]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.withInitQuotContext+0x7da) [0x707a56c19dfa]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabCommandTopLevel [λ]+0x72d) [0x707a56c1d02d]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabCommandTopLevel [boxed, λ]+0x13) [0x707a56c1d473]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/1>+0xba4) [0x707a5ae25a74]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.profileitIOUnsafe [λ, arity↓]+0xb) [0x707a5547c71b]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/1>+0xb5a) [0x707a5ae25a2a]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/1>+0xb5a) [0x707a5ae25a2a]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(lean_profileit+0x83) [0x707a5adf6133]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.profileitIOUnsafe [arity↓]+0x82) [0x707a5547c892]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabCommandTopLevel+0x3e9) [0x707a56c1d8d9]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Language.Lean.process.doElab [boxed, λ, private]+0x38) [0x707a57c27038]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/3>+0x8ff) [0x707a5ae2945f]\n0"
+case String.toInt!	
+seeds init
+want "Int expected\nbacktrace:\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(+0x9621e05) [0x707a5ae21e05]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(+0x9618987) [0x707a5ae18987]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(lean_panic_fn_borrowed+0x2b) [0x707a5ae18a6b]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(panicCore [boxed]+0xf) [0x707a54ce1e0f]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(+0x9603a23) [0x707a5ae03a23]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(+0x9601f30) [0x707a5ae01f30]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(+0x9603bd6) [0x707a5ae03bd6]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(+0x9601f30) [0x707a5ae01f30]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(+0x95ffc28) [0x707a5adffc28]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(+0x95fef55) [0x707a5adfef55]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(+0x95fe6b7) [0x707a5adfe6b7]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(+0x95fdb64) [0x707a5adfdb64]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(lean_eval_const+0x2d) [0x707a5adfde4d]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.evalConst [arity↓] spec at Lean.Elab.Command.elabEvalCoreUnsafe[λ] spec at Lean.Elab.Command.elabEvalCoreUnsafe+0x136) [0x707a5a566166]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabEvalCoreUnsafe._elam_1 [arity↓] spec at Lean.Elab.Command.elabEvalCoreUnsafe+0x1479) [0x707a5a56ec99]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabEvalCoreUnsafe [λ]+0x7dd) [0x707a5a570a5d]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabEvalCoreUnsafe [boxed, λ]+0x72) [0x707a5a570dc2]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/7>+0xf33) [0x707a5ae2fff3]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.withSavedPartialInfoContext [arity↓, private] spec at Lean.Elab.withSaveInfoContext spec at Lean.Elab.Command.elabEvalCoreUnsafe+0x147) [0x707a5a574027]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.withSaveInfoContext [boxed] spec at Lean.Elab.Command.elabEvalCoreUnsafe+0x33) [0x707a5a574993]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/7>+0x786) [0x707a5ae2f846]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.withDeclNameForAuxNaming [arity↓] spec at Lean.Elab.Term.withDeclName+0x3a7) [0x707a56aca887]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.withDeclNameForAuxNaming [boxed] spec at Lean.Elab.Term.withDeclName+0x3d) [0x707a56acaefd]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/7>+0x786) [0x707a5ae2f846]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.withSavedPartialInfoContext [arity↓, private] spec at Lean.Elab.withSaveParentDeclInfoContext spec at Lean.Elab.Term.withDeclName+0x147) [0x707a56acda67]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Term.withDeclName [arity↓]+0x223) [0x707a56ace5b3]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabEvalCoreUnsafe [λ]+0xbb) [0x707a5a574b6b]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabEvalCoreUnsafe [boxed, λ]+0x34) [0x707a5a574bf4]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/7>+0x786) [0x707a5ae2f846]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Term.withoutAutoBoundImplicit [arity↓]+0x1eb) [0x707a56b3720b]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.runTermElabM [λ, arity↓]+0x757) [0x707a56c26517]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.runTermElabM [boxed, λ, arity↓]+0x31) [0x707a56c26c41]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/8>+0xc4f) [0x707a5ae3116f]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Term.elabBinders [λ, arity↓]+0xbc) [0x707a56d073ac]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Term.elabBinders [boxed, λ, arity↓]+0x29) [0x707a56d07459]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/8>+0x7b2) [0x707a5ae30cd2]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Term.elabBindersEx [λ, arity↓]+0x139) [0x707a56d06a59]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Term.elabBindersEx [boxed, λ, arity↓]+0x37) [0x707a56d06b87]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/7>+0x436) [0x707a5ae2f4f6]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Term.universeConstraintsCheckpoint [arity↓]+0x98) [0x707a56b4a528]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Term.elabBinders [boxed]+0xca) [0x707a56d079da]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/7>+0xdf0) [0x707a5ae2feb0]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.withSavedPartialInfoContext [arity↓, private] spec at Lean.Elab.withSaveParentDeclInfoContext spec at Lean.Elab.Term.withDeclName+0x147) [0x707a56acda67]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Term.withAutoBoundImplicit.loop [arity↓, private]+0x5c0) [0x707a56b35890]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Term.withAutoBoundImplicit [arity↓]+0x40a) [0x707a56b36afa]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Term.withAutoBoundImplicit [boxed]+0x3c) [0x707a56b36f0c]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/7>+0x786) [0x707a5ae2f846]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.withSavedPartialInfoContext [arity↓, private] spec at Lean.Elab.withSaveInfoContext spec at Lean.Elab.Command.liftTermElabM+0x147) [0x707a56c22ba7]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.liftTermElabM [λ, arity↓]+0x38) [0x707a56c23508]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.liftTermElabM [boxed, λ, arity↓]+0x28) [0x707a56c238d8]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/7>+0x941) [0x707a5ae2fa01]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Term.TermElabM.run [arity↓]+0x1f0) [0x707a56b48a60]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.liftTermElabM [λ, arity↓]+0x42) [0x707a56c23a32]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.liftTermElabM [boxed, λ, arity↓]+0x1d) [0x707a56c23bed]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/3>+0xb5b) [0x707a5ae296bb]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.runCore [arity↓, private]+0xe00) [0x707a56b9ce00]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.liftTermElabM [arity↓]+0x24c) [0x707a56c23eac]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.runTermElabM [boxed]+0x18) [0x707a56c27018]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/3>+0x8ff) [0x707a5ae2945f]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.withEnv [arity↓] spec at Lean.Elab.Command.elabEvalCoreUnsafe+0x90) [0x707a5a575190]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabEvalCoreUnsafe [λ]+0x56) [0x707a5a575506]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/3>+0xaf1) [0x707a5ae29651]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(IO.withStderr [arity↓] spec at IO.FS.withIsolatedStreams spec at Lean.Elab.Command.elabEvalCoreUnsafe+0x52) [0x707a5a575f72]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(IO.withStderr [boxed] spec at IO.FS.withIsolatedStreams spec at Lean.Elab.Command.elabEvalCoreUnsafe+0x1b) [0x707a5a5762eb]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/3>+0x970) [0x707a5ae294d0]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(IO.withStdout [arity↓] spec at IO.FS.withIsolatedStreams spec at Lean.Elab.Command.elabEvalCoreUnsafe+0x52) [0x707a5a576452]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(IO.withStdout [boxed] spec at IO.FS.withIsolatedStreams spec at Lean.Elab.Command.elabEvalCoreUnsafe+0x1b) [0x707a5a5767cb]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/3>+0x970) [0x707a5ae294d0]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(IO.withStdin [arity↓] spec at IO.FS.withIsolatedStreams spec at Lean.Elab.Command.elabEvalCoreUnsafe+0x52) [0x707a5a575b12]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(IO.FS.withIsolatedStreams [arity↓] spec at Lean.Elab.Command.elabEvalCoreUnsafe+0x106) [0x707a5a576926]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabEvalCoreUnsafe+0x480) [0x707a5a5791f0]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabEval+0xaf) [0x707a5a57c6ef]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabEval [boxed]+0xf) [0x707a5a57c7bf]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/3>+0xaf1) [0x707a5ae29651]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.withInfoTreeContext [arity↓] spec at Lean.Elab.Command.elabCommandUsing+0xcf) [0x707a56bfdbcf]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.withInfoTreeContext [boxed] spec at Lean.Elab.Command.elabCommandUsing+0x1b) [0x707a56bfe16b]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/3>+0x970) [0x707a5ae294d0]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabCommandUsing [private]+0x26e) [0x707a56bfee1e]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabCommand.go [boxed, λ, private]+0xf) [0x707a56c179ff]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/3>+0xb5b) [0x707a5ae296bb]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabCommand.go [λ, private]+0x46d) [0x707a56c0160d]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabCommand.go [boxed, λ, private]+0xf) [0x707a56c01fcf]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/3>+0x8ff) [0x707a5ae2945f]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.withLogging spec at Lean.Elab.Command.elabCommand.go+0x41) [0x707a56c00ff1]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabCommand+0x13) [0x707a56c0a433]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabCommandTopLevel [λ]+0x47e) [0x707a56c1c18e]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabCommandTopLevel [boxed, λ]+0xf) [0x707a56c1c89f]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/3>+0x970) [0x707a5ae294d0]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.withInitQuotContext+0x7da) [0x707a56c19dfa]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabCommandTopLevel [λ]+0x72d) [0x707a56c1d02d]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabCommandTopLevel [boxed, λ]+0x13) [0x707a56c1d473]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/1>+0xba4) [0x707a5ae25a74]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.profileitIOUnsafe [λ, arity↓]+0xb) [0x707a5547c71b]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/1>+0xb5a) [0x707a5ae25a2a]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/1>+0xb5a) [0x707a5ae25a2a]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(lean_profileit+0x83) [0x707a5adf6133]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.profileitIOUnsafe [arity↓]+0x82) [0x707a5547c892]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Elab.Command.elabCommandTopLevel+0x3e9) [0x707a56c1d8d9]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(Lean.Language.Lean.process.doElab [boxed, λ, private]+0x38) [0x707a57c27038]\n/home/peter/code/LeanForth/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/../lib/lean/libleanshared.so(<apply/3>+0x8ff) [0x707a5ae2945f]\n0"
+case String.toInt?	hello world
+seeds init
+want "none"
+case String.toInt?	
+seeds init
+want "none"
+case String.toLower	hello world
+seeds init
+want "\"hello world\""
+case String.toLower	
+seeds init
+want "\"\""
+case String.toNat?	hello world
+seeds init
+want "none"
+case String.toNat?	
+seeds init
+want "none"
+case String.toUpper	hello world
+seeds init
+want "\"HELLO WORLD\""
+case String.toUpper	
+seeds init
+want "\"\""
+case String.utf8EncodeChar	'a'
+seeds init
+want "[97]"
+case String.utf8EncodeChar	'Z'
+seeds init
+want "[90]"
+case String.utf8EncodeCharFast	'a'
+seeds init
+want "[97]"
+case String.utf8EncodeCharFast	'Z'
+seeds init
+want "[90]"
+case System.FilePath.exeExtension
+seeds init
+want "\"\""
+case System.FilePath.extSeparator
+seeds init
+want "'.'"
+case System.FilePath.pathSeparator
+seeds init
+want "'/'"
+case System.FilePath.pathSeparators
+seeds init
+want "['/']"
+case System.Platform.isEmscripten
+seeds init
+want "false"
+case System.Platform.isLinux
+seeds init
+want "true"
+case System.Platform.isOSX
+seeds init
+want "false"
+case System.Platform.isWindows
+seeds init
+want "false"
+case System.Platform.numBits
+seeds init
+want "64"
+case System.Platform.target
+seeds init
+want "\"x86_64-unknown-linux-gnu\""
+case System.SearchPath.separator
+seeds init
+want "':'"
+case System.Uri.UriEscape.decodeUri	hello world
+seeds init
+want "\"hello world\""
+case System.Uri.UriEscape.decodeUri	
+seeds init
+want "\"\""
+case System.Uri.UriEscape.letterA
+seeds init
+want "65"
+case System.Uri.UriEscape.letterF
+seeds init
+want "70"
+case System.Uri.UriEscape.lettera
+seeds init
+want "97"
+case System.Uri.UriEscape.letterf
+seeds init
+want "102"
+case System.Uri.UriEscape.nine
+seeds init
+want "57"
+case System.Uri.UriEscape.rfc3986ReservedChars
+seeds init
+want "[';', ':', '?', '#', '[', ']', '@', '&', '=', '+', '$', ',', '!', '\\'', '(', ')', '*', '%', ' ']"
+case System.Uri.UriEscape.uriEscapeAsciiChar	'a'
+seeds init
+want "\"a\""
+case System.Uri.UriEscape.uriEscapeAsciiChar	'Z'
+seeds init
+want "\"Z\""
+case System.Uri.UriEscape.zero
+seeds init
+want "48"
+case System.Uri.escapeUri	hello world
+seeds init
+want "\"hello%20world\""
+case System.Uri.escapeUri	
+seeds init
+want "\"\""
+case System.Uri.unescapeUri	hello world
+seeds init
+want "\"hello world\""
+case System.Uri.unescapeUri	
+seeds init
+want "\"\""
+case UInt16.ofInt	-7
+seeds init
+want "65529"
+case UInt16.ofInt	0
+seeds init
+want "0"
+case UInt16.ofNatClamp	0
+seeds init
+want "0"
+case UInt16.ofNatClamp	3
+seeds init
+want "3"
+case UInt16.pow	70	3
+seeds init
+want "15320"
+case UInt16.pow	65535	10
+seeds init
+want "1"
+case UInt16.size
+seeds init
+want "65536"
+case UInt32.ofInt	-7
+seeds init
+want "4294967289"
+case UInt32.ofInt	0
+seeds init
+want "0"
+case UInt32.ofNatClamp	0
+seeds init
+want "0"
+case UInt32.ofNatClamp	3
+seeds init
+want "3"
+case UInt32.pow	4000000000	3
+seeds init
+want "0"
+case UInt32.pow	7	10
+seeds init
+want "282475249"
+case UInt32.size
+seeds init
+want "4294967296"
+case UInt64.ofInt	-7
+seeds init
+want "18446744073709551609"
+case UInt64.ofInt	0
+seeds init
+want "0"
+case UInt64.ofNatClamp	0
+seeds init
+want "0"
+case UInt64.ofNatClamp	3
+seeds init
+want "3"
+case UInt64.pow	9223372036854775813	3
+seeds init
+want "9223372036854775933"
+case UInt64.pow	5	10
+seeds init
+want "9765625"
+case UInt64.size
+seeds init
+want "18446744073709551616"
+case UInt8.ofInt	-7
+seeds init
+want "249"
+case UInt8.ofInt	0
+seeds init
+want "0"
+case UInt8.ofNatClamp	0
+seeds init
+want "0"
+case UInt8.ofNatClamp	3
+seeds init
+want "3"
+case UInt8.pow	0	3
+seeds init
+want "0"
+case UInt8.pow	200	10
+seeds init
+want "0"
+case UInt8.size
+seeds init
+want "256"
+case UInt8.toAsciiLower	0
+seeds init
+want "0"
+case UInt8.toAsciiLower	200
+seeds init
+want "200"
+case UInt8.toAsciiUpper	0
+seeds init
+want "0"
+case UInt8.toAsciiUpper	200
+seeds init
+want "200"
+case USize.ofInt	-7
+seeds init
+want "18446744073709551609"
+case USize.ofInt	0
+seeds init
+want "0"
+case USize.ofNatClamp	0
+seeds init
+want "0"
+case USize.ofNatClamp	3
+seeds init
+want "3"
+case USize.pow	12345	3
+seeds init
+want "1881365963625"
+case USize.pow	0	10
+seeds init
+want "0"
+case USize.size
+seeds init
+want "18446744073709551616"
+case Unit.unit
+seeds init
+want "()"
+case WellFounded.Nat.eager	0
+seeds init
+want "0"
+case WellFounded.Nat.eager	3
+seeds init
+want "3"
+case addParenHeuristic	hello world
+seeds init
+want "\"(hello world)\""
+case addParenHeuristic	
+seeds init
+want "\"\""
+case hash64	9223372036854775813
+seeds init
+want "13243058764592417957"
+case hash64	5
+seeds init
+want "4019686727737642149"
+case hexDigitRepr	0
+seeds init
+want "\"0\""
+case hexDigitRepr	3
+seeds init
+want "\"3\""
+case instInhabitedBool.default
+seeds init
+want "false"
+case stdRange
+seeds init
+want "(1, 2147483562)"
+case Std.DHashMap.Internal.scrambleHash	9223372036854775813
+seeds init std
+want "9223512776490647557"
+case Std.DHashMap.Internal.scrambleHash	5
+seeds init std
+want "5"
+case Std.DTreeMap.Internal.delta
+seeds init std
+want "3"
+case Std.DTreeMap.Internal.ratio
+seeds init std
+want "2"
+case Std.Http.Header.TransferEncoding.Validate	#["ab"]
+seeds init std
+want "true"
+case Std.Http.Header.TransferEncoding.Validate	#["ab", "cd"]
+seeds init std
+want "true"
+case Std.Http.Internal.Char.bws	'a'
+seeds init std
+want "false"
+case Std.Http.Internal.Char.bws	'Z'
+seeds init std
+want "false"
+case Std.Http.Internal.Char.ctext	'a'
+seeds init std
+want "true"
+case Std.Http.Internal.Char.ctext	'Z'
+seeds init std
+want "true"
+case Std.Http.Internal.Char.etagc	'a'
+seeds init std
+want "true"
+case Std.Http.Internal.Char.etagc	'Z'
+seeds init std
+want "true"
+case Std.Http.Internal.Char.fieldContent	'a'
+seeds init std
+want "true"
+case Std.Http.Internal.Char.fieldContent	'Z'
+seeds init std
+want "true"
+case Std.Http.Internal.Char.fieldVchar	'a'
+seeds init std
+want "true"
+case Std.Http.Internal.Char.fieldVchar	'Z'
+seeds init std
+want "true"
+case Std.Http.Internal.Char.isAlphaByte	0
+seeds init std
+want "false"
+case Std.Http.Internal.Char.isAlphaByte	200
+seeds init std
+want "false"
+case Std.Http.Internal.Char.isAlphaNum	0
+seeds init std
+want "false"
+case Std.Http.Internal.Char.isAlphaNum	200
+seeds init std
+want "false"
+case Std.Http.Internal.Char.isAscii	'a'
+seeds init std
+want "true"
+case Std.Http.Internal.Char.isAscii	'Z'
+seeds init std
+want "true"
+case Std.Http.Internal.Char.isAsciiAlphaNumChar	'a'
+seeds init std
+want "true"
+case Std.Http.Internal.Char.isAsciiAlphaNumChar	'Z'
+seeds init std
+want "true"
+case Std.Http.Internal.Char.isAsciiByte	0
+seeds init std
+want "true"
+case Std.Http.Internal.Char.isAsciiByte	200
+seeds init std
+want "false"
+case Std.Http.Internal.Char.isDigitByte	0
+seeds init std
+want "false"
+case Std.Http.Internal.Char.isDigitByte	200
+seeds init std
+want "false"
+case Std.Http.Internal.Char.isFragmentChar	0
+seeds init std
+want "false"
+case Std.Http.Internal.Char.isFragmentChar	200
+seeds init std
+want "false"
+case Std.Http.Internal.Char.isHexDigit	'a'
+seeds init std
+want "true"
+case Std.Http.Internal.Char.isHexDigit	'Z'
+seeds init std
+want "false"
+case Std.Http.Internal.Char.isHexDigitByte	0
+seeds init std
+want "false"
+case Std.Http.Internal.Char.isHexDigitByte	200
+seeds init std
+want "false"
+case Std.Http.Internal.Char.isPChar	0
+seeds init std
+want "false"
+case Std.Http.Internal.Char.isPChar	200
+seeds init std
+want "false"
+case Std.Http.Internal.Char.isQueryChar	0
+seeds init std
+want "false"
+case Std.Http.Internal.Char.isQueryChar	200
+seeds init std
+want "false"
+case Std.Http.Internal.Char.isQueryDataChar	0
+seeds init std
+want "false"
+case Std.Http.Internal.Char.isQueryDataChar	200
+seeds init std
+want "false"
+case Std.Http.Internal.Char.isSubDelims	0
+seeds init std
+want "false"
+case Std.Http.Internal.Char.isSubDelims	200
+seeds init std
+want "false"
+case Std.Http.Internal.Char.isUnreserved	0
+seeds init std
+want "false"
+case Std.Http.Internal.Char.isUnreserved	200
+seeds init std
+want "false"
+case Std.Http.Internal.Char.isUserInfoChar	0
+seeds init std
+want "false"
+case Std.Http.Internal.Char.isUserInfoChar	200
+seeds init std
+want "false"
+case Std.Http.Internal.Char.isValidDomainNameChar	'a'
+seeds init std
+want "true"
+case Std.Http.Internal.Char.isValidDomainNameChar	'Z'
+seeds init std
+want "true"
+case Std.Http.Internal.Char.isValidSchemeChar	'a'
+seeds init std
+want "true"
+case Std.Http.Internal.Char.isValidSchemeChar	'Z'
+seeds init std
+want "true"
+case Std.Http.Internal.Char.obsText	'a'
+seeds init std
+want "false"
+case Std.Http.Internal.Char.obsText	'Z'
+seeds init std
+want "false"
+case Std.Http.Internal.Char.ows	'a'
+seeds init std
+want "false"
+case Std.Http.Internal.Char.ows	'Z'
+seeds init std
+want "false"
+case Std.Http.Internal.Char.qdtext	'a'
+seeds init std
+want "true"
+case Std.Http.Internal.Char.qdtext	'Z'
+seeds init std
+want "true"
+case Std.Http.Internal.Char.quotedPairChar	'a'
+seeds init std
+want "true"
+case Std.Http.Internal.Char.quotedPairChar	'Z'
+seeds init std
+want "true"
+case Std.Http.Internal.Char.quotedStringChar	'a'
+seeds init std
+want "true"
+case Std.Http.Internal.Char.quotedStringChar	'Z'
+seeds init std
+want "true"
+case Std.Http.Internal.Char.reasonPhraseChar	'a'
+seeds init std
+want "true"
+case Std.Http.Internal.Char.reasonPhraseChar	'Z'
+seeds init std
+want "true"
+case Std.Http.Internal.Char.rws	'a'
+seeds init std
+want "false"
+case Std.Http.Internal.Char.rws	'Z'
+seeds init std
+want "false"
+case Std.Http.Internal.Char.tchar	'a'
+seeds init std
+want "true"
+case Std.Http.Internal.Char.tchar	'Z'
+seeds init std
+want "true"
+case Std.Http.Internal.Char.vchar	'a'
+seeds init std
+want "true"
+case Std.Http.Internal.Char.vchar	'Z'
+seeds init std
+want "true"
+case Std.Http.Internal.isToken	hello world
+seeds init std
+want "false"
+case Std.Http.Internal.isToken	
+seeds init std
+want "false"
+case Std.Http.Internal.quoteHttpString!	hello world
+seeds init std
+want "\"\\\"hello world\\\"\""
+case Std.Http.Internal.quoteHttpString!	
+seeds init std
+want "\"\\\"\\\"\""
+case Std.Http.Internal.quoteHttpString?	hello world
+seeds init std
+want "some \"\\\"hello world\\\"\""
+case Std.Http.Internal.quoteHttpString?	
+seeds init std
+want "some \"\\\"\\\"\""
+case Std.Http.Internal.unquoteHttpString?	hello world
+seeds init std
+want "none"
+case Std.Http.Internal.unquoteHttpString?	
+seeds init std
+want "some \"\""
+case Std.Http.URI.hexDigit	0
+seeds init std
+want "48"
+case Std.Http.URI.hexDigit	200
+seeds init std
+want "255"
+case Std.Http.URI.hexDigitToUInt8?	0
+seeds init std
+want "none"
+case Std.Http.URI.hexDigitToUInt8?	200
+seeds init std
+want "none"
+case Std.Http.URI.isValidDomainLabel	hello world
+seeds init std
+want "false"
+case Std.Http.URI.isValidDomainLabel	
+seeds init std
+want "false"
+case Std.Http.isKnownStatusCode	70
+seeds init std
+want "false"
+case Std.Http.isKnownStatusCode	65535
+seeds init std
+want "false"
+case Std.Sat.AIG.toGraphviz.invEdgeStyle	true
+seeds init std
+want "\" [color=red]\""
+case Std.Sat.AIG.toGraphviz.invEdgeStyle	false
+seeds init std
+want "\" [color=blue]\""
+case Std.Time.instToStringDuration.leftPad	0	
+seeds init std
+want "\"\""
+case Std.Time.instToStringDuration.leftPad	3	  Lean4 
+seeds init std
+want "\"  Lean4 \""

@@ -19,7 +19,8 @@ separated by one space (docs/development/SEED.md, "The seed file"); a summary go
 Order. Lean keeps a module's IR sorted by name (sortDecls, IR/CompilerM.lean) and does not store the
 order it compiled the declarations in (declOrderExt is not persistent, LCNF/PhaseExt.lean). The dump
 rebuilds an order the loader can run initialisation in: a depth-first post-order over the module's
-own references (a body after every same-module body it calls or reads, except around a cycle), the
+own references (a body after every same-module body it calls or reads, and a constant after its init
+function, except around a cycle), the
 roots taken by the source position of the nearest enclosing declaration that has one (declRangeExt),
 then by name. In the file mode the file's own declarations keep the order Lean compiled them in.
 Records `Q` name the declarations a body uses before the module defines them (a cycle), with their
@@ -136,7 +137,12 @@ partial def srcLine (env : Environment) (n : Name) : Nat :=
   | some r => r.range.pos.line
   | none => if n.isAnonymous then 1000000000 else srcLine env n.getPrefix
 
-/-- The module's declarations in a runnable order (see the header). -/
+def initFn? (env : Environment) (n : Name) : Option Name :=
+  getBuiltinInitFnNameFor? env n <|> getInitFnNameFor? env n
+
+/-- The module's declarations in a runnable order (see the header). A constant with an init
+function (`[init]`, `[builtin_init]`) comes after that function and what it uses: its own body is
+`unreachable`, its value the function's, which Lean compiles before it. -/
 def order (env : Environment) (ds : Array Decl) : Array Decl := Id.run do
   let mut byName : Std.HashMap Name Decl := {}
   for d in ds do byName := byName.insert (declName d) d
@@ -159,6 +165,7 @@ def order (env : Environment) (ds : Array Decl) : Array Decl := Id.run do
         let cs := match byName[n]! with
           | .fdecl _ _ _ b _ => refs #[] b
           | .extern .. => #[]
+        let cs := match initFn? env n with | some f => cs.push f | none => cs
         for c in cs.reverse do
           if byName.contains c && !seen.contains c then stack := stack.push (c, false)
   return out
@@ -189,9 +196,6 @@ def initRecords (env : Environment) (kind : String) (attr : ParametricAttribute 
   let es := attr.ext.getModuleEntries env i
   let es := es ++ (attr.ext.getModuleIREntries env i).filter (!es.contains ·)
   es.filter (keep ·.1) |>.map fun (d, f) => s!"N {kind} {nm d} {if f.isAnonymous then "%" else nm f}"
-
-def initFn? (env : Environment) (n : Name) : Option Name :=
-  getBuiltinInitFnNameFor? env n <|> getInitFnNameFor? env n
 
 /-- The records of one module: header, forward uses, declarations with their facts, init facts. -/
 def moduleRecords (env : Environment) (mn : Name) (imps : Array Name) (ds : Array Decl)
