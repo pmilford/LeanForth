@@ -1,7 +1,7 @@
 \ Unit tests of the bridge's branches the differential test cannot reach through the externs
 \ (src/bridge/): words that Lean's own code never meets in these forms, called directly
 \ through the private word list (ADR 0010): the level flags of expr.fs, level.fs's equality of
-\ levels of unequal depth under one hash and its order of equal levels, eq.fs's kinds with no
+\ levels of unequal depth under one hash, its order of equal levels and by hash, eq.fs's kinds with no
 \ node, lt.fs's name values and shared lists, names.fs's names of one hash (numbers of 2^64 and
 \ more hash alike), scope.fs's walk down past several levels, replace.fs's step of no kind and
 \ walk without a cache, bvars.fs's indexes past a scalar, and mvars.fs's lift of an unshared node
@@ -35,6 +35,10 @@ T{ s" u" param s" v" param level-mk-max s" u" param succ s" v" param level-mk-ma
 T{ s" u" param dup 0 level-lt? -> false }T          \ the same object
 T{ s" u" param s" u" param 0 level-lt? -> false }T  \ equal, two objects
 T{ s" u" param s" v" param 0 level-lt? -> true }T   \ the names decide
+\ With the hash (quickLt's), equal depth and kind: the hashes decide, the smaller below. Lean
+\ hashes u as 2600233236 and v as 689783931, so v is below u, against the names' order.
+T{ s" u" param level-hash s" v" param level-hash -> 2600233236 689783931 }T
+T{ s" u" param s" v" param true level-lt? s" v" param s" u" param true level-lt? -> false true }T
 
 \ ---- eq.fs: a kind with no comparison, and a panic on a kind with no node
 T{ 1 box 2 box atom= -> true }T

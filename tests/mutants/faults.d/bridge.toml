@@ -320,6 +320,14 @@ test = "GFORTH=$GFORTH python3 tests/bridge/run-bridge.py --deep"
 reason = "bin/leanforth run with the stacks before the review's M5 (the re-check's L1): a term a million levels deep overflows instantiate1's or eqv's native recursion"
 
 [[fault]]
+id = "bridge-level-hash-order"
+file = "src/bridge/level.fs"
+old = '''  a b lt-depth ?dup if exit then  a b lt-kind ?dup if exit then  a b h lt-hash ;'''
+new = '''  a b lt-depth ?dup if exit then  a b lt-kind ?dup if exit then  b a h lt-hash ;'''
+test = "$GFORTH tests/bridge/inner.fs"
+reason = "is_lt with use_hash: the hash order reversed (the re-check's P1 and L2; expr_lt reaches it only on a hash tie of the expressions)"
+
+[[fault]]
 id = "bridge-equal-binder-info-only"
 file = "src/bridge/eq.fs"
 old = '''  >r 2dup r> name-fields= if ['] binding-info kind-fields= else 2drop false then ;'''
