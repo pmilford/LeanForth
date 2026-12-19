@@ -791,7 +791,7 @@ test-il-lean:
 # seed of tests/il/fixtures dumped again by pinned Lean into a scratch folder, compared byte for byte.
 test-il-seed-fresh:
 	$(RUN) python3 tests/il/seed-fresh.py $(LEAN) run init-fail init-error sync options tasks init-imports \
-	  frontend
+	  frontend import
 
 # Lean's front end (tests/il/fixtures/Frontend.lean: Lean.Elab.runFrontend on `prelude` and
 # `#check Type`, part P3c) on the seeds of Init, Std and Lean in SEED=DIR, its own seed on top,
