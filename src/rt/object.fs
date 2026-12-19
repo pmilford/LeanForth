@@ -89,6 +89,18 @@ macro: obj-tag ( x -- tag ) dup 1 and if 1 rshift else @ 56 rshift then ;macro
 -4303 constant rt-bad-tag       \ an object of another kind than the word needs
 -4304 constant rt-bad-index     \ an index outside the object's fields or elements
 -4305 constant rt-bad-size      \ an object size of 0
+-4308 constant rt-no-room       \ a write past an object's capacity
+-4310 constant rt-internal-panic
+\ lean_internal_panic: Lean's message on stderr, then a THROW no Lean code catches.
+: internal-panic ( addr u -- )
+  stderr >r s" INTERNAL PANIC: " r@ write-file throw r@ write-file throw
+  s\" \n" r> write-file throw rt-internal-panic throw ;
+\ lean_internal_panic_out_of_memory, as Lean meets a failed malloc or a size too large.
+: out-of-memory ( -- ) s" out of memory" internal-panic ;
+\ The bytes of an object of a header and n elements of size bytes each, or out of memory
+\ when they pass a cell's signed range (lean_alloc_array's and lean_alloc_sarray's size).
+: object-bytes ( n size header -- bytes )
+  >r 2dup -1 1 rshift r@ - swap / u> if out-of-memory then * r> + ;
 : ck-live ( o -- o )
   dup ptr-tag tag-reserved = rt-dead-object and throw
   dup rc@ 1 31 lshift u< 0= rt-bad-count and throw ;
@@ -148,8 +160,10 @@ page-bytes negate constant page-mask
 : classes-init ( -- )
   classes #classes 0 do i 1+ cells over class-size ! /class + loop drop ;
 ' classes-init context-setup
+\ ALLOCATE's memory, or out of memory as lean_alloc_object's malloc.
+: allocated ( u -- addr ) allocate if drop out-of-memory then ;
 : new-chunk ( -- )
-  chunk-pages 1+ page-bytes * allocate throw page-bytes + page-mask and
+  chunk-pages 1+ page-bytes * allocated page-bytes + page-mask and
   dup page-next ! chunk-pages page-bytes * + page-limit ! ;
 : take-page ( -- page )
   page-next @ page-limit @ u< 0= if new-chunk then page-next @ page-bytes page-next +! ;
@@ -167,7 +181,7 @@ page-bytes negate constant page-mask
 \ Memory for an object of bytes (cell aligned): a slot of its class, or ALLOCATE above
 \ 4,096.
 : obtain ( bytes -- o )
-  dup small-max u> if allocate throw else size-class class-alloc then ;
+  dup small-max u> if allocated else size-class class-alloc then ;
 : poison ( o bytes -- ) 255 fill ;
 
 lf-rt set-current

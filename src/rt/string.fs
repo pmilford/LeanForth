@@ -95,16 +95,21 @@ lf-rt-private set-current
   over string-size + over string-capacity 2dup u> if + copy-string else 2drop then ;
 : ensure-room ( s extra -- r )
   over is-exclusive if string-room exit then over string-size + 2* copy-string ;
-\ The u bytes at addr, of n code points, after the bytes of s (the room is there).
-: add-bytes ( s addr u n -- s )
-  3 pick string-m-length +! 2 pick string-end swap dup >r move r>
-  over string-m-size +! terminate ;
-\ The character c's bytes after s's, not counted in m_length (the room is there).
-: add-char ( s c -- s ) over string-end utf8-put over string-m-size +! terminate ;
+\ Bytes after s's, then its 0; m_length is the caller's (+length). The room is there:
+\ the checking variant checks it (rt-no-room).
+: text-room? ( u s -- flag ) tuck string-size + swap string-capacity u> 0= ;
+: ck-text ( addr u s -- addr u s ) 2dup text-room? 0= rt-no-room and throw ;
+: ck-char ( c s -- c s ) over utf8-size over text-room? 0= rt-no-room and throw ;
+: grow-size ( s u -- s ) over string-m-size +! terminate ;
+\ The u bytes at addr; the character c's bytes; n more code points.
+: put-bytes ( addr u s -- s )
+  ?ck ck-text 2dup 2>r string-end swap move 2r> swap grow-size ;
+: put-char ( c s -- s ) ?ck ck-char tuck string-end utf8-put grow-size ;
+: +length ( s n -- s ) over string-m-length +! ;
 
 lf-rt set-current
 \ lean_string_push (consumes s).
-: string-push ( s c -- r ) swap 5 ensure-room swap add-char 1 over string-m-length +! ;
+: string-push ( s c -- r ) swap 5 ensure-room put-char 1 +length ;
 lf-rt-private set-current
 \ The characters of addr u, each pushed onto s (lean_mk_string_lossy_recover).
 : push-chars ( s addr u -- s' )
@@ -117,7 +122,7 @@ lf-rt set-current
 : mk-string ( addr u -- s ) mk-string-from-bytes ;
 \ lean_string_append (consumes s1, borrows s2).
 : string-append ( s1 s2 -- r )
-  dup >r text-size ensure-room r> dup string-text rot string-len add-bytes ;
+  dup >r text-size ensure-room r@ string-text rot put-bytes r> string-len +length ;
 
 \ ---- Comparisons and hashes (object.cpp 2195-2227, 2550-2597)
 lf-rt-private set-current
@@ -194,34 +199,41 @@ lf-rt-private set-current
   over u> 0= if 2drop false exit then
   over text-size over u> if byte-at first-byte? else 2drop false then ;
 \ extract's end: at most the text's end; inside a character, the text's end.
+: inside-char? ( s u -- flag )
+  2dup in-text? if byte-at first-byte? 0= else 2drop false then ;
 : extract-end ( s e -- e' )
-  over text-size tuck 2dup u< if drop else nip then
-  2dup u> if 2 pick over byte-at first-byte? 0= if drop dup then then nip nip ;
+  over text-size umin 2dup inside-char? if drop text-size exit then nip ;
 : extract-bytes ( s b e -- addr u )
   >r over r> extract-end over - >r swap string-cptr + r> ;
+\ The characters of s from byte b up to e (cells), or "".
+: extract-range ( s b e -- r )
+  >r 2dup r@ extract-start? if r> extract-bytes mk-string-from-bytes-unchecked exit then
+  r> drop 2drop empty-string ;
 lf-rt set-current
 \ lean_string_utf8_extract: the characters from b up to e; lean_string_utf8_extract_fast.
-: string-utf8-extract ( s b e -- r )
-  pos-cell >r pos-cell r> 2>r dup 2r@ extract-start? 2r> rot
-  if extract-bytes mk-string-from-bytes-unchecked else 2drop drop empty-string then ;
+: string-utf8-extract ( s b e -- r ) pos-cell >r pos-cell r> extract-range ;
 : string-utf8-extract-fast ( s b e -- r )
   unbox swap unbox swap 2dup u< 0= if 2drop drop empty-string exit then
   over - >r swap string-cptr + r> mk-string-from-bytes-unchecked ;
 lf-rt-private set-current
 \ An ASCII byte replaced by an ASCII c, in place when exclusive.
-: set-ascii ( s c n -- r ) rot string-ensure-exclusive dup >r string-cptr + c! r> ;
-\ A character replaced in a new string: the bytes before n, c, those after the old one.
-: set-char ( s c n -- r )
-  >r over text-size 5 + 1 swap 0 alloc-string terminate 2 pick string-cptr r@ 0 add-bytes
-  swap add-char over r@ 2dup byte-at lead-size + text-from 0 add-bytes r> drop
-  over string-len over string-m-length ! swap dec ;
-: set-at ( s c n -- r )
-  2 pick over byte-at dup 128 u< 3 pick 128 u< and if drop set-ascii exit then
-  first-byte? if set-char else 2drop then ;
+: set-ascii ( c s n -- r ) swap string-ensure-exclusive tuck string-cptr + rot swap c! ;
+\ A character replaced in a new string r: room for s's bytes and one character more, the
+\ bytes of s before n, c, the bytes after the character at n, s's length.
+: room-for ( s -- r ) text-size 5 + 1 swap 0 alloc-string terminate ;
+: prefix ( s n r -- s n r ) >r 2dup swap string-cptr swap r> put-bytes ;
+: suffix ( s n r -- s r ) >r over swap 2dup byte-at lead-size + text-from r> put-bytes ;
+: same-length ( s r -- s r ) over string-len over string-m-length ! ;
+: set-char ( c s n -- r )
+  rot >r over room-for prefix r> swap put-char suffix same-length swap dec ;
+\ At a character's first byte: in place when it and c are ASCII, else a new string.
+: set-at ( c s n -- r )
+  2dup byte-at dup first-byte? 0= if 2drop nip exit then
+  3 pick or 128 u< if set-ascii exit then set-char ;
 lf-rt set-current
 \ lean_string_utf8_set (consumes s): the character at i replaced by c.
 : string-utf8-set ( s i c -- r )
-  swap pos-cell 2 pick over in-text? if set-at else 2drop then ;
+  -rot pos-cell 2dup in-text? if set-at exit then drop nip ;
 
 \ ---- Lists, byte arrays, numbers, literals
 lf-rt-private set-current

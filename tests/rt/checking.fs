@@ -7,6 +7,7 @@ include ../support/checks.fs
 require ../../src/rt/ctor.fs
 require ../../src/rt/closure.fs
 require ../../src/rt/nat.fs
+require ../../src/rt/string.fs
 lf-rt order+ lf-rt-private order+
 
 : refused ( i*x xt -- code ) catch >r depth 0 ?do drop loop r> ;
@@ -44,6 +45,16 @@ T{ leaf 1 box ' nat-big-add refused -> rt-bad-tag }T
 T{ 1 box leaf ' int-big-mul refused -> rt-bad-tag }T
 T{ s" 18446744073709551616" cstr-to-nat dup dec 1 box ' nat-big-compare refused -> rt-dead-object }T
 T{ 3 box 1 box nat-big-sub -> 2 box }T
+\ Every write checks its room (review M1): an element, bytes, a character, a byte array's.
+: one-of-one ( -- a ) 1 box mk-empty-array-with-capacity 1 box swap append ;
+T{ one-of-one array-size -> 1 }T
+T{ 2 box one-of-one ' append refused -> rt-no-room }T
+T{ s" ab" mk-string string-capacity -> 3 }T
+T{ s" c" s" ab" mk-string ' put-bytes refused -> rt-no-room }T
+T{ char c s" ab" mk-string ' put-char refused -> rt-no-room }T
+T{ s" ab" mk-string char c string-push s" de" mk-string string-append string-len -> 5 }T
+T{ 0 box mk-empty-byte-array ' ck-sroom refused -> rt-no-room }T
+T{ 0 box mk-empty-byte-array 7 byte-array-push 8 byte-array-push sarray-size -> 2 }T
 \ A child owned only by its dying parent dies with it (poisoned here); a shared one lives.
 T{ leaf 0 1 0 alloc-ctor 2dup 0 rot ctor-set dec ptr-tag -> 255 }T
 T{ leaf dup inc 0 1 0 alloc-ctor 2dup 0 rot ctor-set dec rc@ -> 1 }T

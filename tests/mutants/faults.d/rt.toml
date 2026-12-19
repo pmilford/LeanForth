@@ -140,8 +140,8 @@ reason = "String.next steps over the wrong number of bytes after a non-ASCII cha
 [[fault]]
 id = "rt-string-extract-end-inside"
 file = "src/rt/string.fs"
-old = '''  2dup u> if 2 pick over byte-at first-byte? 0= if drop dup then then nip nip ;'''
-new = '''  2dup u> if 2 pick over byte-at first-byte? if drop dup then then nip nip ;'''
+old = '''  2dup in-text? if byte-at first-byte? 0= else 2drop false then ;'''
+new = '''  2dup in-text? if byte-at first-byte? else 2drop false then ;'''
 test = "$GFORTH tests/rt/string.fs"
 reason = "extract's end inside a character is kept: the result is cut in the middle of a character"
 
@@ -220,16 +220,16 @@ reason = "a freed handle is never closed: its buffered output is lost and file i
 [[fault]]
 id = "rt-copy-slice-dest-unclamped"
 file = "src/rt/array.fs"
-old = ''': clamp-dest ( doff n dest -- dest doff' n ) rot over sarray-size umin rot ;'''
-new = ''': clamp-dest ( doff n dest -- dest doff' n ) rot rot ;'''
+old = ''': dest-off ( dest doff -- dest doff' ) nat-to-size-t over sarray-size umin ;'''
+new = ''': dest-off ( dest doff -- dest doff' ) nat-to-size-t ;'''
 test = "$GFORTH tests/rt/array.fs"
 reason = "ByteArray.copySlice past the destination's end leaves a gap of old bytes instead of appending"
 
 [[fault]]
 id = "rt-copy-slice-length-unclamped"
 file = "src/rt/array.fs"
-old = '''  2over swap sarray-size swap - umin ;'''
-new = '''  ;'''
+old = '''  over sarray-size over - r> umin >r byte-slot r> true ;'''
+new = '''  r> >r byte-slot r> true ;'''
 test = "$GFORTH tests/rt/array.fs"
 reason = "copySlice copies len bytes even past the source's end: bytes of other memory"
 
@@ -244,7 +244,7 @@ reason = "a ByteArray grows by one byte at each push: quadratic copying, and Lea
 [[fault]]
 id = "rt-nat-to-size-t-big"
 file = "src/rt/array.fs"
-old = '''  dup mpz-count @ 1 > if s" out of memory" internal-panic then nat-low-bits ;'''
+old = '''  dup mpz-count @ 1 > if out-of-memory then nat-low-bits ;'''
 new = '''  nat-low-bits ;'''
 test = "$GFORTH tests/rt/array.fs"
 reason = "a Nat of 2^64 or more is taken modulo 2^64 instead of Lean's out-of-memory panic"
@@ -368,8 +368,8 @@ reason = "a negative big Int's low bits lose their sign: Int64.ofInt of -(2^64)-
 [[fault]]
 id = "rt-set-ascii-any-char"
 file = "src/rt/string.fs"
-old = '''dup 128 u< 3 pick 128 u< and'''
-new = '''dup 128 u< 3 pick 1114112 u< and'''
+old = '''  3 pick or 128 u< if set-ascii exit then set-char ;'''
+new = '''  128 u< if set-ascii exit then set-char ;'''
 test = "$GFORTH tests/rt/string.fs"
 reason = "String.set of an ASCII byte to a non-ASCII character takes the one-byte path: the string is no longer UTF-8"
 
@@ -473,3 +473,61 @@ old = '''  parse-name 2dup lf-rt search-wordlist if drop rt-form-late throw then
 new = '''  parse-name'''
 test = "$GFORTH tests/rt/forms.fs"
 reason = "a form switched after its entry exists is silently ignored"
+
+# Every write checks its room in the checking variant (review M1); sizes memory cannot
+# hold are out of memory (review L5).
+[[fault]]
+id = "rt-ck-room-dropped"
+file = "src/rt/array.fs"
+old = ''': append ( v r -- r ) ?ck ck-room dup dup array-size slot rot swap !'''
+new = ''': append ( v r -- r ) dup dup array-size slot rot swap !'''
+test = "$GFORTH tests/rt/checking.fs"
+reason = "the checking variant appends an element past the array's capacity, over other memory"
+
+[[fault]]
+id = "rt-ck-text-dropped"
+file = "src/rt/string.fs"
+old = '''  ?ck ck-text 2dup 2>r string-end swap move 2r> swap grow-size ;'''
+new = '''  2dup 2>r string-end swap move 2r> swap grow-size ;'''
+test = "$GFORTH tests/rt/checking.fs"
+reason = "the checking variant writes bytes past the string's capacity"
+
+[[fault]]
+id = "rt-ck-char-dropped"
+file = "src/rt/string.fs"
+old = ''': put-char ( c s -- s ) ?ck ck-char '''
+new = ''': put-char ( c s -- s ) '''
+test = "$GFORTH tests/rt/checking.fs"
+reason = "the checking variant writes a character past the string's capacity"
+
+[[fault]]
+id = "rt-sarray-push-room-short"
+file = "src/rt/array.fs"
+old = '''  dup sarray-size 1+ sarray-ensure-capacity sarray-ensure-exclusive ?ck ck-sroom'''
+new = '''  dup sarray-size sarray-ensure-capacity sarray-ensure-exclusive ?ck ck-sroom'''
+test = "$GFORTH tests/rt/checking.fs"
+reason = "a push into a full byte array writes past its capacity; the checking variant must refuse it"
+
+[[fault]]
+id = "rt-object-bytes-unchecked"
+file = "src/rt/object.fs"
+old = '''  >r 2dup -1 1 rshift r@ - swap / u> if out-of-memory then * r> + ;'''
+new = '''  >r * r> + ;'''
+test = "$GFORTH tests/rt/array.fs"
+reason = "an array of 2^62 elements wraps its byte size: a small object then written far past its end"
+
+[[fault]]
+id = "rt-allocated-unchecked"
+file = "src/rt/object.fs"
+old = ''': allocated ( u -- addr ) allocate if drop out-of-memory then ;'''
+new = ''': allocated ( u -- addr ) allocate throw ;'''
+test = "$GFORTH tests/rt/array.fs"
+reason = "a failed ALLOCATE throws Gforth's code instead of Lean's out-of-memory panic"
+
+[[fault]]
+id = "rt-array-count-no-dec"
+file = "src/rt/array.fs"
+old = ''': array-count ( n -- u ) dup nat-to-size-t swap dec ;'''
+new = ''': array-count ( n -- u ) nat-to-size-t ;'''
+test = "$GFORTH tests/rt/array.fs"
+reason = "mk-array leaks its big size argument, which lean_mk_array counts down"

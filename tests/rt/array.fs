@@ -84,6 +84,16 @@ T{ leaf dup 1 arr array-to-list drop rc@ -> 1 }T   \ the array freed
 \ ---- nat-to-size-t: below 2^64 a cell; above, Lean's out-of-memory panic.
 T{ 5 box nat-to-size-t -1 cell-to-nat nat-to-size-t -> 5 -1 }T
 T{ 2 box 64 box nat-pow ' nat-to-size-t catch nip -> rt-internal-panic }T
+\ Sizes memory cannot hold: out of memory, as Lean's malloc failing (review L5).
+2 box 64 box nat-pow constant 2^64   1 62 lshift box constant 2^62
+T{ 2^64 leaf ' mk-array catch nip nip 2^62 leaf ' mk-array catch nip nip
+   -> rt-internal-panic rt-internal-panic }T
+T{ 2^64 ' mk-empty-array-with-capacity catch nip 2^62 ' mk-empty-array-with-capacity catch nip
+   -> rt-internal-panic rt-internal-panic }T
+T{ 2^62 ' mk-empty-float-array catch nip 1 55 lshift box ' mk-empty-byte-array catch nip
+   -> rt-internal-panic rt-internal-panic }T
+: big-n ( -- n ) 1 63 lshift cell-to-nat ;   \ a big n is counted down before the panic
+T{ big-n dup dup inc leaf ' mk-array catch nip nip swap rc@ -> rt-internal-panic 1 }T
 
 \ ---- ByteArray: mk and data, hash, copySlice.
 : bytes ( u1 .. un n -- b ) 0 box mk-empty-byte-array swap 0 ?do swap byte-array-push loop ;

@@ -52,12 +52,7 @@ rt-open
 : full? ( outcome -- outcome flag ) dup outcome-full = dup if grow then ;
 
 lf-rt set-current
--4310 constant rt-internal-panic
 -4311 constant rt-arena-fault    \ bignum.fs refused an operation as malformed
-\ lean_internal_panic: Lean's message on stderr, then a THROW no Lean code catches.
-: internal-panic ( addr u -- )
-  stderr >r s" INTERNAL PANIC: " r@ write-file throw r@ write-file throw
-  s\" \n" r> write-file throw rt-internal-panic throw ;
 -1 1 rshift constant max-small          \ LEAN_MAX_SMALL_NAT
 1 31 lshift constant int-bias           \ 2^31: LEAN_MAX_SMALL_INT is int-bias - 1
 \ A number argument checked in the checking variant: a scalar or a live mpz object.
