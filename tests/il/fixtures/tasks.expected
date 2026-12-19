@@ -100,3 +100,5 @@ case stateThenResolve	4
 want "\"false 5\""
 case isResolvedPoll	4
 want "\"false 8\""
+case prioSyncValue	0
+want "\"[task, main] 0\""

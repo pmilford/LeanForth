@@ -52,6 +52,8 @@ T{ s" demand" public? s" alloc-task" public? s" drain" public? s" task-spawn-cor
    -> false false false false }T
 T{ task-manager @ current-task @ 0 queued# 9 queued# -> tm-none 0 0 0 }T
 T{ 0 box prio-level 8 box prio-level 9 box prio-level 100 box prio-level -> 0 8 9 9 }T
+T{ $ffffffff box prio-level $100000003 box prio-level $fffffffe box prio-level
+   -> sync-prio 3 9 }T   \ cast to unsigned, as Lean passes it (review tr-p3b L1)
 T{ leaf dup prio-level swap dec 1 box 1 map-prio 1 box 0 map-prio -> 9 sync-prio 1 }T
 
 \ ---- No task manager (the initialisers' time): every task finished at once.

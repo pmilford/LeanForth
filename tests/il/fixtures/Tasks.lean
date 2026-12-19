@@ -236,6 +236,14 @@ unsafe def isResolvedPoll (n : Nat) : String := pureIO (do
   let r ← p.isResolved
   q.resolve n
   return s!"{r} {p.result!.get}") ""
+-- A priority of 2^32-1 is LEAN_SYNC_PRIO once Lean casts it to unsigned (review tr-p3b L1): the
+-- task runs at once, on the spawner.
+unsafe def prioSyncValue (n : Nat) : String := pureIO (do
+  let r ← IO.mkRef ([] : List String)
+  let t ← BaseIO.asTask (prio := 4294967295) (r.modify (· ++ ["task"]))
+  r.modify (· ++ ["main"])
+  let _ ← IO.wait t
+  return s!"{← r.get} {n}") ""
 
 -- run: spawnGet 21
 -- run: spawnMany 3
@@ -288,3 +296,4 @@ unsafe def isResolvedPoll (n : Nat) : String := pureIO (do
 -- run: pollFinished 47
 -- run: stateThenResolve 4
 -- run: isResolvedPoll 4
+-- run: prioSyncValue 0

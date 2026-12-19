@@ -68,6 +68,10 @@ F List.reverse._redArg tobj 1 1 0 tobj
 V 2 tagged ctor List.nil 0 0 0 0 0
 V 3 tobj fap List.reverseAux._redArg 2 1 2
 R 3
+F List.appendTR._redArg tobj 2 1 0 tobj 2 0 tobj
+V 3 tobj fap List.reverse._redArg 1 1
+V 4 tobj fap List.reverseAux._redArg 2 3 2
+R 4
 F List.range.loop tobj 2 1 0 tobj 2 0 tobj
 V 3 tagged num 0
 V 4 u8 fap Nat.decEq 2 1 3
@@ -1320,6 +1324,8 @@ L mapTasksIO._closed_0
 L syncMapChain._closed_0
 L cancelPropagates._closed_0
 L stateWaiting._closed_0
+L prioSyncValue._lam_0._closed_0
+L prioSyncValue._lam_1._closed_0
 Q deep._lam_0 3
 F pureIO._redArg._lam_0 obj 2 1 0 obj 2 0 void
 V 3 obj ap 1 1 _
@@ -3664,4 +3670,104 @@ V 3 obj fap spawnGet._closed_0 0
 V 4 tobj fap pureIO._redArg 2 2 3
 R 4
 Y isResolvedPoll 1 Nat String
-end 20 364 53
+F prioSyncValue._lam_0._closed_0 obj 0
+V 1 obj str task
+R 1
+F prioSyncValue._lam_0 tagged 3 1 1 tobj 2 0 tobj 3 0 void
+V 4 tobj fap ST.Prim.Ref.take 4 _ _ 1 _
+V 5 obj fap prioSyncValue._lam_0._closed_0 0
+I 5 1 0 1
+V 6 obj ctor List.cons 1 2 0 0 2 5 2
+V 7 tobj fap List.appendTR._redArg 2 4 6
+V 8 tagged fap ST.Prim.Ref.put 5 _ _ 1 7 _
+R 8
+F prioSyncValue._lam_0._boxed tagged 3 1 0 tobj 2 0 tobj 3 0 tagged
+V 4 tagged fap prioSyncValue._lam_0 3 1 2 3
+D 1 1 1 0
+R 4
+F List.foldl._at_.List.toString._at_.prioSyncValue.spec_0.spec_0 obj 2 1 0 obj 2 1 tobj
+C tobj 2 tobj 2
+A List.nil 0 0 0 0
+R 1
+A List.cons 1 2 0 0
+V 3 tobj proj 0 2
+V 4 tobj proj 1 2
+V 5 obj fap List.foldl._at_.List.toString._at_.spawnMany.spec_2.spec_2._closed_0 0
+V 6 obj fap String.append 2 1 5
+V 7 obj fap String.append 2 6 3
+V 8 obj fap List.foldl._at_.List.toString._at_.prioSyncValue.spec_0.spec_0 2 7 4
+R 8
+F List.foldl._at_.List.toString._at_.prioSyncValue.spec_0.spec_0._boxed obj 2 1 0 obj 2 0 tobj
+V 3 obj fap List.foldl._at_.List.toString._at_.prioSyncValue.spec_0.spec_0 2 1 2
+D 2 1 1 0
+R 3
+F List.toString._at_.prioSyncValue.spec_0 obj 1 1 1 tobj
+C tobj 1 tobj 2
+A List.nil 0 0 0 0
+V 2 obj fap List.toString._at_.spawnMany.spec_2._closed_0 0
+I 2 1 0 1
+R 2
+A List.cons 1 2 0 0
+V 3 tobj proj 1 1
+C tobj 3 tobj 2
+A List.nil 0 0 0 0
+V 4 tobj proj 0 1
+V 5 obj fap List.toString._at_.spawnMany.spec_2._closed_1 0
+I 5 1 0 1
+V 6 obj fap String.append 2 5 4
+V 7 obj fap List.toString._at_.spawnMany.spec_2._closed_2 0
+V 8 obj fap String.append 2 6 7
+R 8
+O
+V 9 tobj proj 0 1
+V 10 obj fap List.toString._at_.spawnMany.spec_2._closed_1 0
+I 10 1 0 1
+V 11 obj fap String.append 2 10 9
+V 12 obj fap List.foldl._at_.List.toString._at_.prioSyncValue.spec_0.spec_0 2 11 3
+V 13 u32 num 93
+V 14 obj fap String.push 2 12 13
+R 14
+F List.toString._at_.prioSyncValue.spec_0._boxed obj 1 1 0 tobj
+V 2 obj fap List.toString._at_.prioSyncValue.spec_0 1 1
+D 1 1 1 0
+R 2
+F prioSyncValue._lam_1._closed_0 obj 0
+V 1 obj str main
+R 1
+F prioSyncValue._lam_1 obj 3 1 0 tobj 2 0 tobj 3 0 void
+I 1 2 1 0
+V 4 tobj fap ST.Prim.mkRef 4 _ _ 1 _
+I 4 1 1 0
+V 5 obj pap prioSyncValue._lam_0._boxed 2 4 1
+V 6 tagged num 4294967295
+V 7 obj fap BaseIO.asTask 4 _ 5 6 _
+V 8 tobj fap ST.Prim.Ref.take 4 _ _ 4 _
+V 9 obj fap prioSyncValue._lam_1._closed_0 0
+I 9 1 0 1
+V 10 obj ctor List.cons 1 2 0 0 2 9 1
+V 11 tobj fap List.appendTR._redArg 2 8 10
+V 12 tagged fap ST.Prim.Ref.put 5 _ _ 4 11 _
+V 13 tobj fap IO.wait 3 _ 7 _
+D 13 1 1 0
+V 14 tobj fap ST.Prim.Ref.get 4 _ _ 4 _
+D 4 1 1 0
+V 15 obj fap List.toString._at_.prioSyncValue.spec_0 1 14
+D 14 1 1 0
+V 16 obj fap mapOfPure._closed_1 0
+V 17 obj fap String.append 2 15 16
+V 18 obj fap Nat.reprFast 1 2
+V 19 obj fap String.append 2 17 18
+D 18 1 0 0
+V 20 obj ctor EST.Out.ok 0 1 0 0 1 19
+R 20
+F prioSyncValue._lam_1._boxed obj 3 1 0 tobj 2 0 tobj 3 0 tagged
+V 4 obj fap prioSyncValue._lam_1 3 1 2 3
+R 4
+F prioSyncValue obj 1 1 0 tobj
+V 2 tagged ctor List.nil 0 0 0 0 0
+V 3 obj pap prioSyncValue._lam_1._boxed 2 2 1
+V 4 obj fap spawnGet._closed_0 0
+V 5 tobj fap pureIO._redArg 2 3 4
+R 5
+Y prioSyncValue 1 Nat String
+end 20 376 53

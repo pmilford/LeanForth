@@ -73,9 +73,11 @@ end-structure
 : imp ( t -- imp ) task-m-imp @ ;
 : finished? ( t -- flag ) task-m-value @ 0<> ;
 : manager? ( -- flag ) task-manager @ tm-none <> ;
-\ A priority, Lean's boxed Nat, as a level: 0 .. 8, else dedicated.
-: prio-level ( prio -- level )
-  dup scalar? if unbox dedicated min else drop dedicated then ;
+\ A priority, Lean's boxed Nat, as a level: lean_unbox(prio) as the unsigned Lean passes
+\ (review tr-p3b L1), so 2^32-1 is LEAN_SYNC_PRIO (run at once by the spawner) and 2^32+k
+\ is k; 0 .. 8, else dedicated.
+: prio-level ( prio -- level ) dup scalar? 0= if drop dedicated exit then
+  unbox $ffffffff and dup $ffffffff = if drop sync-prio exit then dedicated min ;
 : map-prio ( prio sync -- level ) if drop sync-prio else prio-level then ;
 
 \ ---- The queues: one FIFO per level (lib/fifo.fs), the context's own.
