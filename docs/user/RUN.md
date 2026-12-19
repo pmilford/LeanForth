@@ -249,15 +249,23 @@ Forth, 7 to 14 times the native time.
   ```
 
   as `lean --run` of the same file prints (`prelude` then `#check Type`; `frontend 1`
-  is `#check Prop`, `Prop : Type`): `make test-il-frontend SEED=DIR`, about 20 s and 2.1
-  GiB a run with gforth-fast. The elaboration runs on Lean's own `Meta` code, its tasks
-  (Lean's `Elab.async`) on the one-thread task manager; no kernel call is made. A file
-  that imports (`#check Nat`, which needs `import Init`) stops: reading an `.olean`
-  needs `compacted-region-read` (Lean's compacted regions, not written yet), reached from
-  `Lean.Elab.runFrontend` through `Lean.Language.Lean.process`'s header task,
-  `Lean.Elab.processHeaderCore`, `Lean.importModules` and `importModulesCore` to
-  `readModuleDataPartsOfMod` (`frontendImports 2`, with `LEAN_PATH` the toolchain's
-  `lib/lean`, and `--trace-stop`).
+  is `#check Prop`, `Prop : Type`; `frontend 3` `#check fun (α : Type) (a : α) => a`,
+  `fun α a => a : (α : Type) → α → α`; `frontend 6` `#check Type 3 → Prop`, `Type 3 → Prop
+  : Type 4`): `make test-il-frontend SEED=DIR`, about 20 s and 2.1 GiB a run with
+  gforth-fast. The elaboration runs on Lean's own `Meta` code, its tasks (Lean's
+  `Elab.async`) on the one-thread task manager; `#check` makes no kernel call. Two stops
+  remain, both pieces not written yet (found with `--trace-stop`):
+  - a declaration (`frontend 4`, `def T : Type 1 := Type`; `frontend 5`, `axiom A : Prop`)
+    stops at `elab-add-decl`, the kernel's `add_decl` (`Lean.Environment.addDeclCore`),
+    reached from `Lean.Elab.runFrontend` through `SnapshotTree.runAndReport`, the task of
+    `Lean.Core.wrapAsyncAsSnapshot`, `Lean.addDeclCore`'s `doAdd` and
+    `Lean.Environment.addDeclAux`;
+  - a file that imports (`#check Nat`, which needs `import Init`) stops at
+    `compacted-region-read` (reading an `.olean`, Lean's compacted regions), reached from
+    `Lean.Elab.runFrontend` through `SnapshotTree.runAndReport`, the header task of
+    `Lean.Language.Lean.process`, `Lean.Elab.processHeaderCore`, `Lean.importModules` and
+    `importModulesCore` to `readModuleDataPartsOfMod` (`frontendImports 2`, with
+    `LEAN_PATH` the toolchain's `lib/lean`).
 - Results print on one line; Lean breaks values longer than 120 columns over lines.
 - A String inside a list may not contain a comma or a bracket; escapes in quoted Strings
   are not read.

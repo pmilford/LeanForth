@@ -9,7 +9,11 @@ it is no closed term.
 import Lean
 open Lean
 
-def inputs : Array String := #["prelude\n#check Type", "prelude\n#check Prop", "#check Nat"]
+/-- The inputs: #check of a sort, of Prop, of Nat (which needs `import Init`), of a lambda, a
+definition, an axiom, an arrow. -/
+def inputs : Array String := #["prelude\n#check Type", "prelude\n#check Prop", "#check Nat",
+  "prelude\n#check fun (α : Type) (a : α) => a", "prelude\ndef T : Type 1 := Type\n#check T",
+  "prelude\naxiom A : Prop\n#check A", "prelude\n#check Type 3 → Prop"]
 
 /-- runFrontend on input k, the search path first set from LEAN_PATH when `path`. -/
 unsafe def frontendOf (path : Bool) (k : Nat) : String :=
@@ -27,3 +31,5 @@ unsafe def frontendImports (k : Nat) : String := frontendOf true k
 
 -- run: frontend 0
 -- run: frontend 1
+-- run: frontend 3
+-- run: frontend 6
