@@ -6,7 +6,8 @@ result written as ⏎). tests/il/lean-calls.py compares each line with pinned Le
 same call, made into tests/il/fixtures/lean-calls.expected with the program's own seed
 (lean-calls.seed, `scripts/dump_ir.lean OUT --file tests/il/LeanCalls.lean --own`) by
 scripts/il_fixtures.py. The argument k (0 in the runs) enters every call, so that no call is a
-closed term that Lean's compiler would compute in the module's initialiser.
+closed term, which Lean's compiler would extract and compute at its first use (lean_obj_once),
+not in the call.
 -/
 import Lean
 open Lean

@@ -1,5 +1,6 @@
-lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc tests/il/fixtures/InitFail.lean
+lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc tests/il/fixtures/InitFail.lean
 M Init.Prelude 0
+L System.Platform.numBits._closed_0
 E Nat.add tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_add
 E Nat.pow tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_pow
 E Nat.decEq u8 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_dec_eq
@@ -85,6 +86,11 @@ Y UInt32.add 2 UInt32 UInt32 UInt32
 E UInt64.ofNat u64 1 1 1 tobj 1 standard all lean_uint64_of_nat
 E USize.ofNat usize 1 1 1 tobj 1 standard all lean_usize_of_nat
 M Init.Data.Repr 0
+L _private.Init.Data.Repr.0.Nat.reprArray._closed_0
+L _private.Init.Data.Repr.0.Nat.reprArray._closed_1
+L _private.Init.Data.Repr.0.Nat.reprArray._closed_2
+L Nat.reprFast._closed_1
+L Nat.reprFast._closed_0
 F Nat.digitChar u32 1 1 1 tobj
 V 2 tagged num 0
 V 3 u8 fap Nat.decEq 2 1 2
@@ -339,6 +345,26 @@ E String.Pos.Raw.get u32 2 1 1 obj 2 1 tobj 1 standard all lean_string_utf8_get
 M Init.Data.String.Modify 0
 E String.Pos.Raw.set obj 3 1 0 obj 2 1 tobj 3 0 u32 1 standard all lean_string_utf8_set
 M Init.System.IOError 0
+L IO.Error.fopenErrorToString._closed_2
+L IO.Error.fopenErrorToString._closed_0
+L IO.Error.fopenErrorToString._closed_1
+L IO.Error.otherErrorToString._closed_0
+L IO.Error.toString._closed_14
+L IO.Error.toString._closed_15
+L IO.Error.toString._closed_13
+L IO.Error.toString._closed_10
+L IO.Error.toString._closed_1
+L IO.Error.toString._closed_7
+L IO.Error.toString._closed_6
+L IO.Error.toString._closed_9
+L IO.Error.toString._closed_11
+L IO.Error.toString._closed_5
+L IO.Error.toString._closed_0
+L IO.Error.toString._closed_4
+L IO.Error.toString._closed_2
+L IO.Error.toString._closed_8
+L IO.Error.toString._closed_3
+L IO.Error.toString._closed_12
 F _private.Init.System.IOError.0.IO.Error.downCaseFirst obj 1 1 0 obj
 V 2 tagged num 0
 V 3 u32 fap String.Pos.Raw.get 2 1 2
@@ -844,6 +870,11 @@ D 1 1 0 0
 R 157
 X IO.Error.toString lean_io_error_to_string
 M Main 0
+L k._closed_0
+L k._closed_1
+L kn._lam_0._closed_0
+L kn._closed_0
+L kn._closed_1
 F k._lam_0 u64 1 1 0 tagged
 V 2 u64 num 42
 R 2

@@ -27,12 +27,13 @@ again for a new Lean version, and which parts of LeanForth depend on that versio
 One record a line; fields are separated by one space. A field is bytes: every byte at
 or below space, DEL (0x7F) and `%` is written `%XX` (two hexadecimal digits), and `%`
 alone is the empty text (`src/lib/fields.fs` reads them). The first line is
-`lfseed 1 VERSION GITHASH WHAT`, the last `end MODULES FDECLS EXTERNS` with the counts
+`lfseed 2 VERSION GITHASH WHAT` (format 2 since part P3b added `L`), the last `end MODULES FDECLS EXTERNS` with the counts
 the reader checks. Between them, module by module in import order:
 
 | Record | Fields | Meaning |
 | --- | --- | --- |
 | `M` | name, count, imports | a module starts |
+| `L` | name | a closed term of the module (`base._closed_N`, which Lean's compiler extracts), after its `M`: the loader computes it at its first read and keeps it, never at initialisation, as Lean's native code reads one (`lean_obj_once`; EmitC's `emitDeclInit` skips it); an `L` of a function or an extern is malformed |
 | `Q` | name, parameters | a declaration that a body uses before the module defines it (a cycle) |
 | `F` | name, result type, count, params (x, borrow 0/1, type) | a function or constant (`Decl.fdecl`); its body follows |
 | `E` | name, type, count, params, count, extern entries | an extern (`Decl.extern`); entries `adhoc B`, `inline B PAT`, `standard B FN`, `opaque` |
@@ -193,7 +194,9 @@ room for about 170 (`src/il/frame.fs`).
    initialiser of Lean's start-up runs; a failure names its declaration, and `--verbose`
    or `--stats` the runtime word or the error it stopped at: a fact of the build or a
    runtime word that the new Lean's initialisers reach, `src/rt/facts.fs`,
-   `src/rt/sync.fs`, or an order the dumper must keep). The initialisation stops at the
+   `src/rt/sync.fs`, or an order the dumper must keep; part P3b, 2026-12-19: the three
+   report `initialised 27568 failed 0`, their 145,949 closed terms, `L` records, left to
+   their first read as in Lean's native code). The initialisation stops at the
    first failure, as Lean's does; to see every failure of a new seed in one run, add
    `--keep-going`, a development aid that departs from Lean on purpose: every later
    initialiser runs too (one that reads a constant that failed may then fail for that
@@ -255,7 +258,7 @@ resolves it), with its `X` record, so that load binds it (part P3b: `toString` o
 | Dependence | Where | Detected by |
 | --- | --- | --- |
 | The 26 IR forms and their fields | `src/il/il.fs`, `seed-read.fs`, `emit.fs` | `seed_compare.py` (IR types); the reader refuses an unknown letter or name (outcome invalid, with the line) |
-| The seed format version, Lean's version and githash | `seed-read.fs` (`lfseed 1`, `pinned-version`, `pinned-githash`) | the reader refuses another version, or a seed of another Lean, at line 1 |
+| The seed format version, Lean's version and githash | `seed-read.fs` (`lfseed 2`, `pinned-version`, `pinned-githash`) | the reader refuses another version, or a seed of another Lean, at line 1 |
 | The C emitter's rules (boxing, literals, reset/reuse, tail calls) | `emit.fs` | reading `LCNF/EmitC.lean`'s diff (step 5); `tests/il/` against `#eval` |
 | `lean.h`: object header, tags, scalar boxing `2n+1`, IO results (ctor 0 ok, 1 error) | the runtime; `emit.fs` (box of literals), `load.fs` (IO results) | `seed_compare.py` (lean.h layout) |
 | Runtime word names (C names of externs and inline functions) | `src/il/RUNTIME_WORDS.md`, `src/rt/`, `decls.fs`'s `rt-name` | `seed_compare.py` (inline names, with `--seed` the externs); the load reports every runtime word it lacks with its uses |
@@ -274,7 +277,7 @@ line, with the outcome given (`tests/il/il.fs` reaches each).
 | Nesting of a struct or union type | 256 | full | none on 4.35.0 |
 | A line | 16 MiB | refused (the byte reader's outcome) | |
 | A name's F or E record | once a process | invalid | no name twice over Init, Std and Lean (Lean's environment holds each name once; a module loaded twice is refused) |
-| The fields of a record | exactly the table's above: `M` its count of imports, `Q` a name and a number, `X` and `B` two names, `Y` a signature whose types are the names `run` knows with their arguments (`List`, `Array`, `Option`, `IO` one, `Prod` two), `N` `init` or `builtin` and two names; the first line `lfseed 1 VERSION GITHASH WHAT`; any other letter is no record | invalid | every record of Init, Std and Lean (2026-12-19; the done check of the bridge found a field too many loaded) |
+| The fields of a record | exactly the table's above: `M` its count of imports, `L` a name, `Q` a name and a number, `X` and `B` two names, `Y` a signature whose types are the names `run` knows with their arguments (`List`, `Array`, `Option`, `IO` one, `Prod` two), `N` `init` or `builtin` and two names; the first line `lfseed 2 VERSION GITHASH WHAT`; any other letter is no record | invalid | every record of Init, Std and Lean (2026-12-19; the done check of the bridge found a field too many loaded) |
 | The name of an `X`, `Y` or `N` record (and `N`'s init function) | an `F`, `E` or `Q` record before it, in this seed or one loaded earlier | invalid | the dumper writes each after its declaration; `B` names a constant that need not be compiled (327 of 329 are constructors or the like) and is not checked |
 | The control-flow shadow of one body | an eighth of the data stack's cells, at most 65,536 entries (512 at Gforth's default, 65,536 under `run`'s `-d 16M`) | the function is not compiled (no room) | 242 at most |
 

@@ -44,18 +44,20 @@ FIXTURES = (("run.expected", "run.seed"), ("init-fail.expected", "init-fail.seed
             ("init-error.expected", "init-error.seed"), ("sync.expected", "sync.seed"),
             ("options.expected", "options.seed"), ("tasks.expected", "tasks.seed"))
 # A seed run with options and no NAME, and the lines its output must hold: init-fail.seed makes
-# the 28 constants of Init that IO.Error.toString reads (the dumper adds it to a file's seed) and
-# k._closed_0, then k._closed_1's initialiser fails and no later one runs (withErrRet); with
-# --keep-going (a development aid that departs from Lean on purpose) every later one runs too and
-# each failure is listed, and the run still exits 5.
+# its two constants of Init that are not closed terms (System.Platform.numBits, Nat.reprArray),
+# then k's initialiser fails (it reads its closed term, which calls dbgSleep) and no later one
+# runs (withErrRet); its 31 closed terms, the 28 that IO.Error.toString reads among them, are read
+# at their first use, never initialised (review tr-p3a M3); with --keep-going (a development aid
+# that departs from Lean on purpose) every later one runs too and each failure is listed, and the
+# run still exits 5.
 # run.seed holds the Lean functions of Init that export an extern's C name (lean_string_pushn is
 # String.Internal.pushnImpl; the dumper follows an extern to them), so load binds them and no
 # runtime word is missing (the done check of the bridge, 2026-12-19: toString of an Option met
 # four missing). The exit status each run must end with is last.
-STATS = ((["--stats"], "init-fail.seed", ["initialised 29 failed 1"], 5),
+STATS = ((["--stats"], "init-fail.seed", ["initialised 2 failed 1"], 5),
          (["--keep-going", "--stats"], "init-fail.seed",
-          ["initialised 32 failed 3",
-           "initialisation failed: kn._closed_1 (THROW -4410, runtime word not yet written: dbg-sleep)"], 5),
+          ["initialised 2 failed 2",
+           "initialisation failed: kn (THROW -4410, runtime word not yet written: dbg-sleep)"], 5),
          (["--stats"], "run.seed", ["exports bound as runtime words 8", "runtime words missing 0 uses 0"],
           0))
 # A seed run with --keep-going and a NAME: it stops with status 5 before NAME, never a result.

@@ -277,7 +277,7 @@ end-structure
 \ The arguments, one for each type before the result; the result's type.
 : arguments ( sig-addr sig-u -- i*x t tu )
   2dup ty-skip dup 0= if 2drop exit then 2>r one-arg 2r> recurse ;
-: call ( info -- x ) dup callable? ?dup if nip execute exit then info-cell @ @ ;
+: call ( info -- x ) dup callable? ?dup if nip execute exit then constant-value ;
 \ The call, the data stack checked: one result in place of the arguments,
 \ at depth d (a body that leaves another count stops the run, status 5).
 : checked-call ( i*x info d -- x )

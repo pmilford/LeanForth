@@ -231,8 +231,9 @@ worker has started), and how far a canceled task got before it checked. And one 
 stops where Lean's finishes: a task run inside a wait that itself waits for what only the
 suspended waiter below it would make (Lean's waiter is another thread and goes on). The
 fixture `tests/il/fixtures/Tasks.lean` holds only programs whose output pinned Lean's
-compiled program prints the same in five runs (`scripts/il_fixtures.py`); its 48 cases
-agree (`tests/il/run-fixtures.py`).
+compiled program prints the same in five runs (`scripts/il_fixtures.py`); its 49 cases
+(one a closed term that makes a promise, computed at its first read) agree
+(`tests/il/run-fixtures.py`).
 
 ## Not here yet
 

@@ -88,15 +88,17 @@ no later initialiser runs; a constant that failed holds no value, so nothing may
   which `toString` of an `Option` and `Format`'s layout reach); and the 2 of
   `InitFail.lean`, constants whose initialisers call `dbgSleep`, which the runtime lacks:
   each must stop with status 5 and print no value, and `run --stats` on its seed must
-  print `initialised 29 failed 1` (the first failure ends the initialisation; the 28 before
-  are Init's constants that `IO.Error.toString` reads, which every file seed holds);
-  `run --keep-going --stats` must print `initialised 32 failed 3` and each failure, and
+  print `initialised 2 failed 1` (the first failure ends the initialisation; the 2 before
+  are Init's constants that are not closed terms; its 31 closed terms, among them the 28
+  that `IO.Error.toString` reads, are computed at their first use, never initialised, as
+  in Lean's native code); `run --keep-going --stats` must print `initialised 2 failed 2`
+  and each failure, and
   `run --keep-going` of `useK 5` must still stop with status 5 and print nothing; and
   `InitError.lean`, whose second `initialize` throws `IO.userError "boom"`: the run prints
   `uncaught exception: boom` on standard error, as Lean's main does, and stops with
   status 5. `Sync.lean` (8 calls of mutexes, condition variables and promises) and
   `Options.lean` (the option overrides) are compared with pinned Lean's `#eval` as
-  `Run.lean` is, and `Tasks.lean` (48 calls of tasks, promises, `IO.waitAny`,
+  `Run.lean` is, and `Tasks.lean` (49 calls of tasks, promises (one in a closed term), `IO.waitAny`,
   cancellation and task states) with what pinned Lean's compiled program prints, the same
   in five runs (`src/rt/tasks.fs` runs every task on one thread:
   [RUNTIME.md](../development/RUNTIME.md#tasks-on-one-thread)).

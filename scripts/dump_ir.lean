@@ -31,7 +31,9 @@ the nearest enclosing declaration that has one (declRangeExt), then by name. The
 their entries in declaration order (`preserveOrder`), which is the one exact order Lean stores: the
 initialisers' effects depend on it. In the file mode the file's own declarations keep the order Lean
 compiled them in.
-Records `Q` name the declarations a body uses before the module defines them (a cycle), with their
+Records `L`, after the module's `M`, name its closed terms, which the loader reads on first use and
+never initialises, as Lean's native code does (format 2, part P3b). Records `Q` name the
+declarations a body uses before the module defines them (a cycle), with their
 parameter counts; records `Y` give the Lean signature of a declaration whose arguments and result
 are all of the types `bin/leanforth run` reads and prints (docs/user/RUN.md).
 -/
@@ -233,10 +235,23 @@ def initFacts (regular builtin : Array (Name × Name)) (keep : Name → Bool) :
   (initRecords "init" rs keep ++ initRecords "builtin" bs keep,
    (initChain (rs.map (·.1))).fold (·.insert) (initChain (bs.map (·.1))))
 
-/-- The records of one module: header, forward uses, declarations with their facts, init facts. -/
+/-- A closed term the compiler extracted (`ExtractClosed`: `base._closed_N`), which EmitC never
+initialises and reads on first use (`lean_obj_once`, EmitC's `emitLeanFunReference` and
+`emitDeclInit`). `isClosedTermName` reads a cache that is not persistent, so it knows the module
+being compiled only (the file mode's own); an imported one is known by its name. -/
+def closedTerm? (env : Environment) : Decl → Bool
+  | .fdecl f xs .. => xs.isEmpty && (isClosedTermName env f || match f with
+    | .str _ s => s.startsWith "_closed_" && s.length > 8 && (s.toList.drop 8).all Char.isDigit
+    | _ => false)
+  | .extern .. => false
+
+/-- The records of one module: header, closed terms, forward uses, declarations with their facts,
+init facts. -/
 def moduleRecords (env : Environment) (mn : Name) (imps : Array Name) (ds : Array Decl)
     (inits : Array String) (consts : Array Name) : Array String := Id.run do
   let mut recs : Array String := #[s!"M {nm mn} {imps.size}" ++ String.join (imps.toList.map (" " ++ nm ·))]
+  for d in ds do
+    if closedTerm? env d then recs := recs.push s!"L {nm (declName d)}"
   let mut np : Std.HashMap Name Nat := {}
   for d in ds do
     np := np.insert (declName d) (match d with | .fdecl _ xs .. | .extern _ xs .. => xs.size)
@@ -288,7 +303,7 @@ an extern's C function is, as Lean's linker resolves it (`lean_string_pushn` is
 `String.Internal.pushnImpl`, compiled in Init). -/
 def exporters (env : Environment) : Std.HashMap String Name := Id.run do
   let mut m : Std.HashMap String Name := {}
-  for h : i in [:env.header.moduleNames.size] do
+  for i in [:env.header.moduleNames.size] do
     for (n, c) in exportAttr.ext.getModuleEntries env i do m := m.insert (toString c) n
   return m
 
@@ -320,7 +335,7 @@ def closure (env : Environment) (start : Array Name) : Std.HashMap Nat (Array De
   return out
 
 def header (h : IO.FS.Handle) (what : String) : IO Unit :=
-  h.putStrLn s!"lfseed 1 {enc Lean.versionString} {enc Lean.githash} {enc what}"
+  h.putStrLn s!"lfseed 2 {enc Lean.versionString} {enc Lean.githash} {enc what}"
 
 def report (what : String) (t : Totals) (clashes : Nat) (t0 t1 t2 : Nat) : IO UInt32 := do
   IO.eprintln s!"dump_ir: {what}: modules {t.mods}, fdecl {t.fdecls}, extern {t.externs}, statements {t.nstmts}, lines {t.lines + 1}"

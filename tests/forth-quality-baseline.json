@@ -1464,7 +1464,7 @@
   "words": 23
  },
  "src/il/emit.fs": {
-  "globals": 5,
+  "globals": 6,
   "long lines": 0,
   "long words": 0,
   "rstack": 58,

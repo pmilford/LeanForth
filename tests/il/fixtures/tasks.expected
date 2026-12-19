@@ -32,6 +32,8 @@ case mapList	15
 want "\"33\""
 case promiseBefore	16
 want "\"16\""
+case closedPromise	1
+want "\"5 1\""
 case promiseMapAfter	17
 want "\"18\""
 case promiseBindAfter	18

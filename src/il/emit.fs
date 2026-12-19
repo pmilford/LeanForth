@@ -10,10 +10,12 @@
 \ argn -- result ) of its Lean name in lean-code; a declaration with none
 \ is a constant: a cell of its name and a nameless word that computes it
 \ (load.fs runs it when the module loads, as Lean's module initialiser
-\ does). Every variable is a slot of the word's frame (frame.fs); a
-\ statement leaves the data stack as it found it. A runtime word takes
-\ its arguments in the order of Lean's C function (lean_ctor_set(o, i,
-\ v): ( o i v -- )). Forms:
+\ does), except a closed term (an L record: lazy-mark), computed at its first
+\ read and kept, as Lean's lean_obj_once (the image's one write after it is
+\ sealed; one thread, so no lock). Every variable is a slot of the word's
+\ frame (frame.fs); a statement leaves the data stack as it found it. A
+\ runtime word takes its arguments in the order of Lean's C function
+\ (lean_ctor_set(o, i, v): ( o i v -- )). Forms:
 \ - vdecl: the value, then a store to the slot; ret: the value, the frame
 \   removed, EXIT; inc dec del set setTag uset sset: runtime words;
 \ - case: the scrutinee (obj-tag of an object, the scalar itself), then
@@ -24,9 +26,9 @@
 \   forward (AHEAD), resolved by THEN where the body starts;
 \ - a self tail call (`let x := f ys; ret x` in f) stores ys in the
 \   parameters and branches back (BEGIN ... AGAIN, EmitC's goto _start);
-\ - fap: a constant's cell read, else the arguments and a call: of the
-\   Lean word, or of the runtime word (lf-rt, decls.fs) of an extern's C
-\   name, an immediate one executed (inlined); pap: alloc-closure and
+\ - fap: a constant's cell read (lazy@ for a closed term), else the arguments
+\   and a call: of the Lean word, or of the runtime word (lf-rt, decls.fs) of
+\   an extern's C name, an immediate one executed (inlined); pap: alloc-closure and
 \   closure-set; ap: apply-1 .. apply-16, apply-m beyond; an erased
 \   argument is box 0;
 \ - literals as EmitC makes them: a Nat below 2^63 its box, a larger one
@@ -53,7 +55,9 @@
 \ a call of it THROWs decl-failed-throw. emit-count ( em why -- n ) how
 \ many failed for a reason; emit-stats ( em -- bodies statements slots
 \ cf ) the bodies compiled, their statements, the largest frame and the
-\ deepest control-flow stack.
+\ deepest control-flow stack. lazy-mark ( info -- ) makes a constant a closed
+\ term (before its uses are compiled); constant-value ( info -- v ) reads a
+\ constant, a closed term computed first when unread.
 \
 \ Example (tests/il/il.fs runs it on its own seeds): after
 \ the declarations of `double` are emitted, `21 2* 1+ double 2/ .` prints
@@ -257,6 +261,20 @@ constant own-boxes
 : sproj, ( em e ty -- )
   >r 2dup expr-x @ var, dup expr-i @ cells swap expr-offset @ + literal,
   s" ctor-get-" r> typed-rt, ;
+\ ---- constants: a cell read; a closed term's computed at its first read
+rt-needs mark-persistent
+\ A constant's object value marked persistent (a scalar or unboxed one left).
+: persistent ( info v -- v )
+  swap info-obj @ if dup 1 and 0= if dup [rt] mark-persistent then then ;
+1 constant lazy-unread  2 constant lazy-read
+\ A closed term's value computed by its word, kept in its cell, marked persistent and
+\ read from then on (lean_obj_once_cold); a THROW leaves it unread.
+: once ( info -- ) dup info-thunk @ execute over swap persistent over info-cell @ !
+  lazy-read swap info-lazy ! ;
+: lazy@ ( info -- v ) dup info-lazy @ lazy-unread = if dup once then info-cell @ @ ;
+\ A constant's read: its cell, or for a closed term lazy@ of its record.
+: const, ( info -- ) dup info-lazy @ if literal, postpone lazy@ exit then
+  info-cell @ literal, postpone @ ;
 \ The record of a call's callee; a name never declared has none usable.
 : no-callee ( info -- info ) dup 0= if why-callee emit-fail then ;
 : callee ( e -- info ) expr-name @ cell-count info-find no-callee
@@ -283,7 +301,7 @@ constant own-boxes
 : ys-fewer ( e info -- e info ) ys# < 0= if why-other emit-fail then ;
 : fap, ( em e ty -- )
   drop dup callee ys-fit dup info-kind @ info-constant =
-  if info-cell @ literal, postpone @ 2drop exit then
+  if const, 2drop exit then
   dup >r info-skip @ swap expr-ys @ swap kept-args, r> call, ;
 : closure, ( info n -- ) over info-xt @ literal, swap info-arity @ literal, literal,
   s" alloc-closure" rt, ;
@@ -491,6 +509,8 @@ lf-il set-current
   >r info-make r@ over info-arity ! nip dup info-kind @ info-none <> if r> 2drop exit then
   r> if noname defer latestxt over info-xt ! info-function swap info-kind ! exit then
   dup cell-make info-constant swap info-kind ! ;
+: lazy-mark ( info -- ) lazy-unread swap info-lazy ! ;
+: constant-value ( info -- v ) dup info-lazy @ if lazy@ exit then info-cell @ @ ;
 lf-il-private set-current
 \ A declaration's arity and whether it gives an object, in its record.
 : decl-info ( decl -- decl ) dup decl-name @ cell-count info-make

@@ -3,10 +3,11 @@
 \ record by record into IL records (il.fs). Untrusted, development input:
 \ a fault here makes compiled code wrong, never a proof accepted.
 \
-\ A seed is lines of fields (lib/fields.fs). The first is `lfseed 1 VERSION
+\ A seed is lines of fields (lib/fields.fs). The first is `lfseed 2 VERSION
 \ GITHASH WHAT`, of pinned Lean's version and githash only; the last `end
 \ MODULES FDECLS EXTERNS`; between them each
-\ module's records: M (the module and its imports), Q (a declaration used
+\ module's records: M (the module and its imports), L (a closed term, read
+\ on first use; format 2), Q (a declaration used
 \ before it is defined), F and E (a declaration), X (export name), Y (a
 \ signature for run), N (an init fact), B (implemented_by). F is followed
 \ by its body, one statement a line in preorder (V J S T U W I D X C A O R
@@ -14,13 +15,13 @@
 \
 \ seed-open ( c-addr u arena seed -- outcome ) opens the file c-addr u and
 \ reads its first line; seed-close ( seed -- ). seed-record ( seed -- tag
-\ outcome ) reads the next top-level record: its letter (a character, M Q
-\ F E X Y N B), or 0 for the end line. For F and E the declaration is
+\ outcome ) reads the next top-level record: its letter (a character, M L
+\ Q F E X Y N B), or 0 for the end line. For F and E the declaration is
 \ read, body and all, into the arena (emptied first) and seed-decl ( seed
 \ -- decl ) gives it; for the others seed-rest ( seed -- c-addr u ) gives
 \ the record's fields after the letter, valid until the next seed-record,
-\ once their shape is checked (SEED.md's table: M's count of imports, two
-\ names for X and B, Q's name and number, N's kind and two names, a Y's
+\ once their shape is checked (SEED.md's table: M's count of imports, one
+\ name for L, two for X and B, Q's name and number, N's kind and two names, a Y's
 \ signature; any other letter is malformed). The loader checks the names.
 \ Outcomes: ok; invalid for a malformed record (seed-line# ( seed -- n ),
 \ the lines read, gives its line, also after seed-close), an index or count
@@ -254,17 +255,18 @@ create entry-fields 1 , 2 , 2 , 0 ,
 : pinned-version ( -- c-addr u ) s" 4.35.0" ;
 : pinned-githash ( -- c-addr u ) s" eb6cafb7290e8bd5f2937522d8d804f58f02bafc" ;
 : header ( sr -- outcome )
-  read-line need s" lfseed" compare ?bad need s" 1" compare ?bad
+  read-line need s" lfseed" compare ?bad need s" 2" compare ?bad
   need pinned-version compare ?bad need pinned-githash compare ?bad need 2drop line-done
   drop outcome-ok ;
 : end-line ( sr -- )
   amount over seed-modules ! amount over seed-fdecls @ <> ?bad
   amount over seed-externs @ <> ?bad line-done drop ;
-\ ---- the records the loader reads (M Q X Y N B): their fields checked, left unread
+\ ---- the records the loader reads (M L Q X Y N B): their fields checked, left unread
 : names ( sr n -- sr ) 0 ?do need 2drop loop ;
 create init-kinds s" init" counted, s" builtin" counted, 0 c, align
 : m-shape ( sr -- sr ) 1 names amount names ;
 : q-shape ( sr -- sr ) 1 names num drop ;
+: one-name ( sr -- sr ) 1 names ;
 : two-names ( sr -- sr ) 2 names ;
 : n-shape ( sr -- sr ) init-kinds named drop 2 names ;
 \ A Y record's signature: a count n, then n argument types and the result in prefix
@@ -276,6 +278,7 @@ create init-kinds s" init" counted, s" builtin" counted, 0 c, align
 ' m-shape char M shapes xt-table!     ' q-shape char Q shapes xt-table!
 ' two-names char X shapes xt-table!   ' two-names char B shapes xt-table!
 ' y-shape char Y shapes xt-table!     ' n-shape char N shapes xt-table!
+' one-name char L shapes xt-table!
 \ A record of letter c checked (any other letter refused), its fields kept for seed-rest.
 : keep-fields ( sr -- sr ) dup seed-line over seed-fields 2 cells move ;
 : check-shape ( sr c -- sr ) shapes xt-table@ swap keep-fields swap execute line-done ;

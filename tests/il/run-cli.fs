@@ -28,7 +28,7 @@ T{ s" --seed tests/il/fixtures/run.seed" run$ -> 4 }T   \ loaded again: refused
 s" il-run.seed" scratch-file 2constant cli-seed
 create sbuf 4096 allot  variable s#
 : l+ ( c-addr u -- ) tuck sbuf s# @ + swap move s# +! 10 sbuf s# @ + c! 1 s# +! ;
-: cli-seed! ( -- ) 0 s# ! s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+ s" M Cli.A 0" l+
+: cli-seed! ( -- ) 0 s# ! s" lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+ s" M Cli.A 0" l+
   s" F Cli.ty tobj 2 1 0 erased 2 1 tobj" l+ s" R 2" l+ s" Y Cli.ty 2 type Nat Nat" l+
   s" F Cli.bad tobj 1 1 1 tobj" l+
   s" V 2 tobj fap Cli.none 1 1" l+ s" R 2" l+ s" Y Cli.bad 1 Nat Nat" l+
@@ -54,14 +54,14 @@ T{ line{ s" --seed" arg+ cli-seed arg+ }line -> 0 }T
 
 \ A second seed, without a name: loaded, nothing run.
 s" il-run2.seed" scratch-file 2constant cli-seed2
-0 s# ! s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+
+0 s# ! s" lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+
 s" M Cli.B 0" l+ s" F Cli.two tobj 0" l+
 s" V 1 tobj num 2" l+ s" R 1" l+ s" end 1 1 0" l+ cli-seed2 written
 T{ line{ s" --seed" arg+ cli-seed2 arg+ }line -> 0 }T
 \ A seed whose function nests jumps past the reader's depth limit (257 levels): full, status 3
 \ ("no room for the seed"), before any name runs.
 s" il-run5.seed" scratch-file 2constant cli-seed5
-0 s# ! s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+
+0 s# ! s" lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+
 s" M Cli.E 0" l+ s" F Cli.deep tobj 1 1 1 tobj" l+
 : nest ( -- ) 257 0 do s" J 1 0" l+ loop ; nest s" R 1" l+ s" end 1 1 0" l+ cli-seed5 written
 T{ line{ s" --seed" arg+ cli-seed5 arg+ }line -> 3 }T
@@ -70,7 +70,7 @@ T{ line{ s" --seed" arg+ cli-seed5 arg+ }line -> 3 }T
 \ result made from the constant's empty cell with status 0 (review tr-s1 H1);
 \ --verbose names it.
 s" il-run4.seed" scratch-file 2constant cli-seed4
-0 s# ! s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+
+0 s# ! s" lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+
 s" M Cli.D 0" l+ s" F Cli.k u64 0" l+ s" V 1 u64 fap Cli.gone 0" l+ s" R 1" l+
 s" F Cli.useK u64 1 1 1 tobj" l+
 s" V 2 u64 fap Cli.k 0" l+ s" R 2" l+ s" Y Cli.useK 1 Nat UInt64" l+ s" end 1 2 0" l+
@@ -81,7 +81,7 @@ T{ line{ s" --verbose" arg+ s" --seed" arg+ cli-seed4 arg+ s" Cli.useK" arg+ s" 
 \ is made), and --stats lists each failure; the run still stops with status 5 before
 \ NAME, with and without a NAME, never a result.
 s" il-run6.seed" scratch-file 2constant cli-seed6
-0 s# ! s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+
+0 s# ! s" lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+
 s" M Cli.K 0" l+ s" F Cli.k1 u64 0" l+ s" V 1 u64 fap Cli.gone 0" l+ s" R 1" l+
 s" F Cli.k2 tobj 0" l+ s" V 1 tobj num 2" l+ s" R 1" l+
 s" F Cli.useK2 tobj 1 1 1 tobj" l+
@@ -92,7 +92,7 @@ T{ line{ s" --keep-going" arg+ s" --stats" arg+ s" --seed" arg+ cli-seed6 arg+
 \ A malformed record the loader reads (the done check of the bridge, 2026-12-19): an X of a
 \ name never declared, and one with a field too many, refused at their line (status 4).
 s" il-run8.seed" scratch-file 2constant cli-seed8
-: x-head ( -- ) 0 s# ! s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+ ;
+: x-head ( -- ) 0 s# ! s" lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+ ;
 : x-seed ( c-addr u -- ) l+ s" end 1 1 0" l+ cli-seed8 written ;
 x-head s" M Cli.X 0" l+ s" F Cli.x tobj 0" l+ s" V 1 tobj num 1" l+ s" R 1" l+
 s" X No.Such.Decl lean_il_no_such" x-seed
@@ -102,7 +102,7 @@ T{ line{ s" --seed" arg+ cli-seed8 arg+ }line -> 4 }T
 x-head s" M Cli.X3 0" l+ s" X Cli.x lean_il_cli_x" l+ s" end 1 0 0" l+ cli-seed8 written
 T{ line{ s" --seed" arg+ cli-seed8 arg+ }line -> 0 }T   \ well formed: loaded
 s" il-run7.seed" scratch-file 2constant cli-seed7
-0 s# ! s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+
+0 s# ! s" lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+
 s" M Cli.L 0" l+ s" F Cli.l1 u64 0" l+ s" V 1 u64 fap Cli.gone 0" l+ s" R 1" l+
 s" end 1 1 0" l+ cli-seed7 written
 T{ line{ s" --keep-going" arg+ s" --seed" arg+ cli-seed7 arg+ }line -> 5 }T
@@ -167,7 +167,7 @@ T{ s" --missing" run$ s" --missing --stats" run$ s" --missing sumTo 2" run$ -> 0
 T{ s" --missing Cli.callGone 1" run$ -> 5 }T
 \ The program is sealed now: a seed of new names loaded after a run is refused.
 s" il-run3.seed" scratch-file 2constant cli-seed3
-0 s# ! s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+
+0 s# ! s" lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+
 s" M Cli.C 0" l+
 s" F Cli.three tobj 0" l+ s" V 1 tobj num 3" l+ s" R 1" l+ s" end 1 1 0" l+ cli-seed3 written
 T{ line{ s" --seed" arg+ cli-seed3 arg+ }line s" Cli.three" info-find -> 4 0 }T

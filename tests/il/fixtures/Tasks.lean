@@ -6,7 +6,7 @@ NAME ARG...` whose output must equal what pinned Lean's compiled program prints 
 il_fixtures.py compiles this file with a main that runs every case (lean -c, leanc), runs it five
 times and keeps it only when every run prints the same (a result that depends on the timing of
 Lean's threads could not be compared). Each case is a pure function running its IO action with
-unsafeIO, its argument used throughout so that no task is a closed term. Promises are always
+unsafeIO, its argument used throughout so that no task is a closed term (closedPromise excepted). Promises are always
 resolved before they are let go (Promise.result! of a dropped promise sleeps forever in Lean).
 -/
 unsafe def pureIO (x : IO α) (d : α) : α := match unsafeIO x with | .ok v => v | .error _ => d
@@ -106,6 +106,10 @@ unsafe def promiseResolvedTwice (n : Nat) : String := pureIO (do
   p.resolve n
   p.resolve (n + 1)
   return s!"{t.get} {p.result!.get}") ""
+-- A closed term (review tr-p3a M3): `promiseBefore 5` is extracted as closedPromise._closed_N,
+-- which makes a promise; Lean refuses IO.Promise.new while the initialisers run, so the term must
+-- be computed at its first read, as Lean's native code does, or the initialisation fails.
+unsafe def closedPromise (n : Nat) : String := promiseBefore 5 ++ s!" {n}"
 
 -- IO.waitAny: the first finished task of the list, in list order.
 unsafe def waitAnyPure (n : Nat) : String := pureIO (do
@@ -235,6 +239,7 @@ unsafe def pollFinished (n : Nat) : String := pureIO (do
 -- run: dedicatedSpawn 14
 -- run: mapList 15
 -- run: promiseBefore 16
+-- run: closedPromise 1
 -- run: promiseMapAfter 17
 -- run: promiseBindAfter 18
 -- run: promiseSyncMap 19

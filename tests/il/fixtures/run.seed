@@ -1,5 +1,7 @@
-lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc tests/il/fixtures/Run.lean
+lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc tests/il/fixtures/Run.lean
 M Init.Prelude 0
+L System.Platform.numBits._closed_0
+L Char.ofNat._closed_0
 E Nat.add tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_add
 E Nat.mul tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_mul
 E Nat.pow tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_pow
@@ -158,6 +160,7 @@ V 5 tobj fap Id.instMonad._lam_5 4 1 2 3 4
 D 3 1 1 0
 R 5
 M Init.Data.Int.Basic 0
+L Int.instInhabited._closed_0
 E Int.ofNat tobj 1 1 0 tobj 1 standard all lean_nat_to_int
 Y Int.ofNat 1 Nat Int
 F Int.instInhabited._closed_0 tobj 0
@@ -493,6 +496,30 @@ V 11 obj pap StateT.instMonad._redArg._lam_0 2 4 9
 V 12 tobj ap 8 4 _ _ 10 11
 R 12
 M Init.Data.Format.Basic 0
+L Std.Format.instInhabitedSpaceResult.default._closed_0
+L Std.Format.isEmpty._closed_0
+L _private.Init.Data.Format.Basic.0.Std.Format.spaceUptoLine._closed_0
+L _private.Init.Data.Format.Basic.0.Std.Format.be._redArg._lam_6._closed_0
+L _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._lam_1._closed_0
+L _private.Init.Data.Format.Basic.0.Std.Format.be._redArg._closed_0
+L _private.Init.Data.Format.Basic.0.Std.Format.be._redArg._closed_1
+L _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_10
+L _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_9
+L _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_8
+L _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_7
+L _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_6
+L _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_5
+L _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_4
+L _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_11
+L _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_12
+L _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_13
+L panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_0
+L panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_1
+L panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_2
+L panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_3
+L panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_4
+L panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_5
+L panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_6
 F Std.Format.FlattenBehavior.ctorIdx tobj 1 1 0 u8
 C UInt8 1 u8 2
 A Std.Format.FlattenBehavior.allOrNone 0 0 0 0
@@ -1807,6 +1834,21 @@ I 9 1 0 0
 D 8 1 1 0
 R 9
 M Init.Data.Repr 0
+L _private.Init.Data.Repr.0.Nat.reprArray._closed_0
+L _private.Init.Data.Repr.0.Nat.reprArray._closed_1
+L _private.Init.Data.Repr.0.Nat.reprArray._closed_2
+L Nat.reprFast._closed_1
+L Nat.reprFast._closed_0
+L hexDigitRepr._closed_0
+L Char.quoteCore._closed_2
+L Char.quoteCore._closed_1
+L Char.quoteCore._closed_0
+L Char.quoteCore._closed_5
+L Char.quoteCore._closed_3
+L Char.quoteCore._closed_4
+L String.quote._closed_0
+L String.quote._closed_1
+L String.quote._closed_2
 F Nat.digitChar u32 1 1 1 tobj
 V 2 tagged num 0
 V 3 u8 fap Nat.decEq 2 1 2
@@ -2205,6 +2247,12 @@ I 7 1 0 1
 R 7
 Y String.quote 1 String String
 M Init.Data.ToString.Basic 0
+L addParenHeuristic._closed_4
+L addParenHeuristic._closed_5
+L addParenHeuristic._closed_2
+L addParenHeuristic._closed_0
+L addParenHeuristic._closed_1
+L addParenHeuristic._closed_3
 F addParenHeuristic._closed_4 obj 0
 V 1 obj str )
 R 1
@@ -2318,6 +2366,7 @@ Y UInt64.mul 2 UInt64 UInt64 UInt64
 E USize.mul usize 2 1 0 usize 2 0 usize 1 standard all lean_usize_mul
 Y USize.mul 2 USize USize USize
 M Init.Data.String.Defs 0
+L String.join._closed_0
 F _private.Init.Data.Nat.Basic.0.Nat.repeatTR.loop._at_.String.Internal.pushnImpl.spec_0 obj 3 1 0 u32 2 0 tobj 3 0 obj
 V 4 tagged num 0
 V 5 u8 fap Nat.decEq 2 2 4
@@ -2729,6 +2778,26 @@ R 7
 X String.Internal.isPrefixOfImpl lean_string_isprefixof
 Y String.Internal.isPrefixOfImpl 2 String String Bool
 M Init.System.IOError 0
+L IO.Error.fopenErrorToString._closed_2
+L IO.Error.fopenErrorToString._closed_0
+L IO.Error.fopenErrorToString._closed_1
+L IO.Error.otherErrorToString._closed_0
+L IO.Error.toString._closed_14
+L IO.Error.toString._closed_15
+L IO.Error.toString._closed_13
+L IO.Error.toString._closed_10
+L IO.Error.toString._closed_1
+L IO.Error.toString._closed_7
+L IO.Error.toString._closed_6
+L IO.Error.toString._closed_9
+L IO.Error.toString._closed_11
+L IO.Error.toString._closed_5
+L IO.Error.toString._closed_0
+L IO.Error.toString._closed_4
+L IO.Error.toString._closed_2
+L IO.Error.toString._closed_8
+L IO.Error.toString._closed_3
+L IO.Error.toString._closed_12
 F _private.Init.System.IOError.0.IO.Error.downCaseFirst obj 1 1 0 obj
 V 2 tagged num 0
 V 3 u32 fap String.Pos.Raw.get 2 1 2
@@ -3289,6 +3358,62 @@ D 1 1 0 0
 V 7 tobj fap List.foldl._at_.Std.Format.joinSep._at_.Lean.Syntax.formatStxAux.spec_2.spec_2 3 2 6 4
 R 7
 M Main 0
+L useTwice._closed_0
+L useTwice._closed_1
+L nested._closed_0
+L greet._closed_0
+L shout._closed_0
+L List.mapTR.loop._at_.names.spec_0._closed_0
+L List.mapTR.loop._at_.offsets.spec_0._closed_0
+L escapes._closed_0
+L escapes._closed_1
+L optStr._closed_0
+L optStr._closed_1
+L optStr._closed_2
+L pushed._closed_0
+L prefixes._closed_0
+L prefixes._closed_1
+L prefixes._closed_2
+L prefixes._closed_3
+L prefixes._closed_4
+L prefixes._closed_5
+L prefixes._closed_6
+L prefixes._closed_7
+L subEq._closed_0
+L subEq._closed_1
+L subEq._closed_2
+L subEq._closed_3
+L subEq._closed_4
+L subEq._closed_5
+L subEq._closed_6
+L List.repr'._at_.Prod.repr._at_.pretty.spec_0.spec_0._redArg._closed_0
+L List.repr'._at_.Prod.repr._at_.pretty.spec_0.spec_0._redArg._closed_1
+L List.repr'._at_.Prod.repr._at_.pretty.spec_0.spec_0._redArg._closed_2
+L List.repr'._at_.Prod.repr._at_.pretty.spec_0.spec_0._redArg._closed_3
+L List.repr'._at_.Prod.repr._at_.pretty.spec_0.spec_0._redArg._closed_4
+L List.repr'._at_.Prod.repr._at_.pretty.spec_0.spec_0._redArg._closed_5
+L List.repr'._at_.Prod.repr._at_.pretty.spec_0.spec_0._redArg._closed_6
+L List.repr'._at_.Prod.repr._at_.pretty.spec_0.spec_0._redArg._closed_7
+L List.repr'._at_.Prod.repr._at_.pretty.spec_0.spec_0._redArg._closed_8
+L List.repr'._at_.Prod.repr._at_.pretty.spec_0.spec_0._redArg._closed_9
+L List.repr'._at_.Prod.repr._at_.pretty.spec_0.spec_0._redArg._closed_10
+L Prod.repr._at_.pretty.spec_0._redArg._closed_0
+L Prod.repr._at_.pretty.spec_0._redArg._closed_1
+L Prod.repr._at_.pretty.spec_0._redArg._closed_2
+L Prod.repr._at_.pretty.spec_0._redArg._closed_3
+L Prod.repr._at_.pretty.spec_0._redArg._closed_4
+L pretty._closed_0
+L quoted._closed_0
+L quoted._closed_1
+L List.foldl._at_.List.toString._at_._private.Main.0.initFn.«_@».Main.4177668731._hygCtx._hyg.2.spec_0.spec_0._closed_0
+L _private.Main.0.initFn._closed_0._@.Main.4177668731._hygCtx._hyg.2
+L _private.Main.0.initFn._closed_1._@.Main.4177668731._hygCtx._hyg.2
+L _private.Main.0.initFn._closed_2._@.Main.4177668731._hygCtx._hyg.2
+L _private.Main.0.initFn._closed_3._@.Main.4177668731._hygCtx._hyg.2
+L _private.Main.0.initFn._closed_4._@.Main.4177668731._hygCtx._hyg.2
+L _private.Main.0.initFn._closed_5._@.Main.4177668731._hygCtx._hyg.2
+L _private.Main.0.initFn._closed_6._@.Main.4177668731._hygCtx._hyg.2
+L aInitLength._closed_0
 Q isEven 1
 F double tobj 1 1 1 tobj
 V 2 tobj fap Nat.add 2 1 1

@@ -1,5 +1,8 @@
-lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc tests/il/fixtures/Options.lean
+lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc tests/il/fixtures/Options.lean
 M Init.Prelude 0
+L Lean.Name.hasMacroScopes._closed_0
+L UInt64.size._closed_0
+L System.Platform.numBits._closed_0
 E UInt32.toNat tobj 1 1 0 u32 1 standard all lean_uint32_to_nat
 Y UInt32.toNat 1 UInt32 Nat
 E System.Platform.getNumBits tobj 1 1 0 tagged 1 standard all lean_system_platform_nbits
@@ -162,6 +165,7 @@ V 5 tobj fap Id.instMonad._lam_5 4 1 2 3 4
 D 3 1 1 0
 R 5
 M Init.Data.Int.Basic 0
+L Int.instInhabited._closed_0
 E Int.ofNat tobj 1 1 0 tobj 1 standard all lean_nat_to_int
 Y Int.ofNat 1 Nat Int
 E Int.sub tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_int_sub
@@ -488,6 +492,30 @@ I 7 1 1 0
 D 3 1 1 0
 G 8 2 _ 16
 M Init.Data.Format.Basic 0
+L Std.Format.instInhabitedSpaceResult.default._closed_0
+L _private.Init.Data.Format.Basic.0.Std.Format.spaceUptoLine._closed_0
+L Std.Format.isEmpty._closed_0
+L _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._lam_1._closed_0
+L _private.Init.Data.Format.Basic.0.Std.Format.be._redArg._closed_0
+L _private.Init.Data.Format.Basic.0.Std.Format.be._redArg._closed_1
+L _private.Init.Data.Format.Basic.0.Std.Format.be._redArg._lam_6._closed_0
+L _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_10
+L _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_9
+L _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_8
+L _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_7
+L _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_6
+L _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_5
+L _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_4
+L _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_11
+L _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_12
+L _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_13
+L panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_0
+L panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_1
+L panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_2
+L panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_3
+L panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_4
+L panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_5
+L panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_6
 F Std.Format.instInhabitedSpaceResult.default._closed_0 obj 0
 V 1 tagged num 0
 V 2 u8 num 0
@@ -1801,6 +1829,21 @@ V 1 tagged num 120
 R 1
 Y Std.Format.defWidth 0 Nat
 M Init.Data.Repr 0
+L Char.quoteCore._closed_2
+L Char.quoteCore._closed_1
+L Char.quoteCore._closed_0
+L hexDigitRepr._closed_0
+L Char.quoteCore._closed_3
+L Char.quoteCore._closed_4
+L Char.quoteCore._closed_5
+L String.quote._closed_0
+L String.quote._closed_1
+L String.quote._closed_2
+L Nat.reprFast._closed_1
+L _private.Init.Data.Repr.0.Nat.reprArray._closed_0
+L _private.Init.Data.Repr.0.Nat.reprArray._closed_1
+L _private.Init.Data.Repr.0.Nat.reprArray._closed_2
+L Nat.reprFast._closed_0
 F Char.quoteCore._closed_2 obj 0
 V 1 obj str \"
 R 1
@@ -2197,6 +2240,10 @@ I 12 1 1 0
 R 12
 Y Nat.reprFast 1 Nat String
 M Init.Util 0
+L mkPanicMessageWithDecl._closed_0
+L mkPanicMessage._closed_2
+L mkPanicMessage._closed_0
+L mkPanicMessage._closed_1
 F mkPanicMessageWithDecl._closed_0 obj 0
 V 1 obj str %20
 R 1
@@ -2232,6 +2279,7 @@ V 20 obj fap String.Internal.append 2 19 5
 R 20
 Y mkPanicMessageWithDecl 5 String String Nat Nat String String
 M Init.Meta.Defs 0
+L Lean.Name.isInaccessibleUserName._closed_0
 F Lean.Name.isInaccessibleUserName._closed_0 obj 0
 V 1 obj str _inaccessible
 R 1
@@ -2533,6 +2581,8 @@ E UInt64.decLt u8 2 1 0 u64 2 0 u64 1 standard all lean_uint64_dec_lt
 M Init.Data.String.PosRaw 0
 E String.getUTF8Byte u8 3 1 1 obj 2 0 tobj 3 0 erased 1 standard all lean_string_get_byte_fast
 M Init.Data.String.Defs 0
+L String.join._closed_0
+L String.instInhabitedSlice._closed_0
 F String.join._closed_0 obj 0
 V 1 obj str %
 R 1
@@ -2762,6 +2812,8 @@ D 11 1 1 0
 V 16 tobj fap Substring.Raw.nextn 3 1 10 3
 R 16
 M Init.Data.Int.Repr 0
+L Int.repr._closed_0
+L Int.repr._closed_1
 F Int.repr._closed_0 tobj 0
 V 1 tagged num 0
 V 2 tobj fap Int.ofNat 1 1
@@ -2794,6 +2846,26 @@ Y Int.repr 1 Int String
 M Init.Data.Ord.String 0
 E String.compare u8 2 1 1 obj 2 1 obj 1 standard all lean_string_compare
 M Init.System.IOError 0
+L IO.Error.toString._closed_14
+L IO.Error.toString._closed_15
+L IO.Error.toString._closed_13
+L IO.Error.fopenErrorToString._closed_2
+L IO.Error.toString._closed_10
+L IO.Error.toString._closed_1
+L IO.Error.fopenErrorToString._closed_0
+L IO.Error.otherErrorToString._closed_0
+L IO.Error.toString._closed_7
+L IO.Error.toString._closed_6
+L IO.Error.toString._closed_9
+L IO.Error.toString._closed_11
+L IO.Error.toString._closed_5
+L IO.Error.fopenErrorToString._closed_1
+L IO.Error.toString._closed_0
+L IO.Error.toString._closed_4
+L IO.Error.toString._closed_2
+L IO.Error.toString._closed_8
+L IO.Error.toString._closed_3
+L IO.Error.toString._closed_12
 F IO.Error.toString._closed_14 obj 0
 V 1 obj str no%20such%20thing
 R 1
@@ -3304,6 +3376,31 @@ X IO.Error.toString lean_io_error_to_string
 M Init.System.IO 0
 E IO.initializing u8 1 1 0 void 1 standard all lean_io_initializing
 M Init.Data.ToString.Name 0
+L _private.Init.Data.ToString.Name.0.Lean.Name.escape._closed_0
+L _private.Init.Data.ToString.Name.0.Lean.Name.escape._closed_1
+L _private.Init.Data.ToString.Name.0.Lean.Name.escape._closed_2
+L _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscape._redArg._closed_2
+L _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscape._redArg._closed_1
+L _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscape._redArg._closed_0
+L _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscape._redArg._closed_3
+L _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_0
+L _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_1
+L _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_2
+L _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_3
+L _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_4
+L _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_5
+L _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_6
+L _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_7
+L _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_8
+L _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_9
+L Lean.Name.toStringWithSep._closed_0
+L _private.Init.Data.ToString.Name.0.Lean.Name.toStringWithToken.maybePseudoSyntax._closed_0
+L _private.Init.Data.ToString.Name.0.Lean.Name.toStringWithToken.maybePseudoSyntax._closed_1
+L _private.Init.Data.ToString.Name.0.Lean.Name.toStringWithToken.maybePseudoSyntax._closed_2
+L _private.Init.Data.ToString.Name.0.Lean.Name.toStringWithToken.maybePseudoSyntax._closed_3
+L _private.Init.Data.ToString.Name.0.Lean.Name.toStringWithToken.maybePseudoSyntax._closed_4
+L _private.Init.Data.ToString.Name.0.Lean.Name.toStringWithToken.maybePseudoSyntax._closed_5
+L Lean.Name.toStringWithToken._closed_0
 F _private.Init.Data.ToString.Name.0.Lean.Name.escape._closed_0 obj 0
 V 1 obj str %
 R 1
@@ -3961,6 +4058,34 @@ V 11 u8 num 0
 V 12 obj fap Lean.Name.toStringWithSep._at_.Lean.Name.toStringWithToken._at_.Lean.Name.toString.spec_0.spec_0 3 3 11 1
 R 12
 M Init.Data.Format.Syntax 0
+L Lean.Syntax.formatStxAux._closed_0
+L Lean.Syntax.formatStxAux._closed_2
+L Lean.Syntax.formatStxAux._closed_3
+L Lean.Syntax.formatStxAux._closed_4
+L Lean.Syntax.formatStxAux._closed_1
+L Lean.Syntax.formatStxAux._closed_5
+L Lean.Syntax.formatStxAux._closed_6
+L Lean.Syntax.formatStxAux._closed_7
+L Lean.Syntax.formatStxAux._closed_8
+L Lean.Syntax.formatStxAux._closed_9
+L Lean.Syntax.formatStxAux._closed_10
+L Lean.Syntax.formatStxAux._closed_11
+L Lean.Syntax.formatStxAux._closed_13
+L Lean.Syntax.formatStxAux._closed_12
+L Lean.Syntax.formatStxAux._closed_14
+L _private.Init.Data.Format.Syntax.0.Lean.Syntax.formatInfo._closed_0
+L _private.Init.Data.Format.Syntax.0.Lean.Syntax.formatInfo._closed_1
+L _private.Init.Data.Format.Syntax.0.Lean.Syntax.formatInfo._closed_2
+L _private.Init.Data.Format.Syntax.0.Lean.Syntax.formatInfo._closed_3
+L Lean.Syntax.formatStxAux._closed_15
+L Lean.Syntax.formatStxAux._closed_17
+L Lean.Syntax.formatStxAux._closed_18
+L Lean.Syntax.formatStxAux._closed_19
+L Lean.Syntax.formatStxAux._closed_16
+L Lean.Syntax.formatStxAux._closed_20
+L Lean.Syntax.formatStxAux._closed_21
+L Lean.Syntax.formatStxAux._closed_22
+L Lean.Syntax.formatStxAux._closed_23
 Q Lean.Syntax.formatStxAux 4
 F Lean.Syntax.formatStxAux._closed_0 obj 0
 V 1 obj str [
@@ -4449,6 +4574,8 @@ A Bool.true 1 0 0 0
 R 2
 N builtin _private.Lean.ImportingFlag.0.Lean.importingRef _private.Lean.ImportingFlag.0.Lean.initFn._@.Lean.ImportingFlag.1124607303._hygCtx._hyg.2
 M Lean.Data.KVMap 0
+L Lean.DataValue.str._closed_0
+L Lean.DataValue.str._closed_1
 F Lean.DataValue.str._closed_0 obj 0
 V 1 obj str false
 R 1
@@ -5398,6 +5525,11 @@ A Std.DTreeMap.Internal.Impl.leaf 1 0 0 0
 V 10 u8 num 0
 R 10
 M Lean.Data.Options 0
+L Lean.registerOption._closed_0
+L Lean.registerOption._closed_1
+L Lean.Options.empty._closed_0
+L Lean.registerOption._closed_2
+L Lean.registerOption._closed_3
 F Lean.registerOption._closed_0 obj 0
 V 1 obj str Failed%20to%20register%20option:%20Options%20can%20only%20be%20registered%20during%20initialization
 R 1
@@ -5597,6 +5729,8 @@ R 3
 X _private.Lean.Util.Profile.0.Lean.get_profiler lean_get_profiler
 N builtin Lean.profiler _private.Lean.Util.Profile.0.Lean.initFn._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4
 M Lean.Shell 0
+L Lean.Options.set._at_._private.Lean.Shell.0.Lean.setConfigOption.spec_0._closed_0
+L Lean.Options.set._at_._private.Lean.Shell.0.Lean.setConfigOption.spec_0._closed_1
 E _private.Lean.Shell.0.Lean.Internal.getOptionOverrides obj 1 1 0 tagged 1 standard all lean_internal_get_option_overrides
 F Lean.Options.set._at_._private.Lean.Shell.0.Lean.setConfigOption.spec_0._closed_0 obj 0
 V 1 obj str trace
@@ -5650,6 +5784,17 @@ I 4 1 1 0
 D 1 1 1 0
 G 6 2 _ 19
 M Main 0
+L List.foldl._at_.List.toString._at_.overridesText.spec_1.spec_1._closed_0
+L List.foldl._at_.List.toString._at_.overridesText.spec_1.spec_1._closed_1
+L List.foldl._at_.List.toString._at_.overridesText.spec_1.spec_1._closed_2
+L List.toString._at_.overridesText.spec_1._closed_0
+L List.toString._at_.overridesText.spec_1._closed_1
+L List.toString._at_.overridesText.spec_1._closed_2
+L overridesText._closed_0
+L profiled._closed_0
+L profiledOn._closed_0
+L profiledOn._closed_1
+L profiledOn._closed_2
 F List.foldl._at_.List.toString._at_.overridesText.spec_1.spec_1._closed_0 obj 0
 V 1 obj str ,%20
 R 1

@@ -4,7 +4,8 @@
 \ emits for a module does (Lean/Compiler/LCNF/EmitC.lean, emitDeclInit): in
 \ declaration order, a constant with an init function (an N record) gets
 \ that IO action's value, an IO Unit init declaration is run, and every
-\ other constant is evaluated; each value is marked persistent; the first
+\ other constant but a closed term is evaluated (a closed term, an L record,
+\ is computed at its first read: emit.fs); each value is marked persistent; the first
 \ that fails ends the initialisation (withErrRet returns its error). As in Lean's
 \ native code, where every module is linked before any initialiser runs,
 \ all the code is compiled first: an initialiser may call an extern that a
@@ -12,7 +13,9 @@
 \ String.Internal.containsImpl, is called 180,000 lines before it is
 \ compiled in Init's seed). Untrusted.
 \
-\ Records: M starts a module; Q makes a forward word or cell
+\ Records: M starts a module; L marks a closed term, computed at its first
+\ read and never initialised (EmitC's lean_obj_once), before its F record; an L
+\ of a function is malformed; Q makes a forward word or cell
 \ (emit-forward); F and E are compiled (emit-decl); Y keeps a
 \ declaration's signature for run (info-sig, the record's fields); N
 \ sets an init fact; X binds a function exported under a C name
@@ -91,7 +94,7 @@ end-structure
   rest-field field-number 0= if outcome-invalid seed-fail then ;
 
 \ ---- initialising a module (IO results as lean.h's: ctor 0 ok, 1 error, field 0)
-rt-needs obj-tag ctor-get inc dec mark-persistent string-text
+rt-needs obj-tag ctor-get inc dec string-text
 \ An error result's IO.Error printed as Lean's lean_io_result_show_error prints it
 \ ("uncaught exception: TEXT" on standard error), by IO.Error.toString, which a seed
 \ exports as lean_io_error_to_string (its X record binds the runtime word's name, found
@@ -112,13 +115,11 @@ rt-needs obj-tag ctor-get inc dec mark-persistent string-text
 : io-run ( info -- v ) callable 1 swap execute io-value ;
 : init-value ( info -- v )
   dup info-initfn @ ?dup if nip io-run exit then info-thunk @ execute ;
-\ A constant's object value marked persistent (a scalar or unboxed one left).
-: persistent ( info v -- v )
-  swap info-obj @ if dup 1 and 0= if dup [rt] mark-persistent then then ;
 : init-constant ( info -- ) dup init-value over swap persistent swap info-cell @ ! ;
 : init-io ( info -- ) io-run [rt] dec ;
-\ Initialise one declaration: true when it had something to initialise.
-: init-one ( info -- flag )
+\ Initialise one declaration: true when it had something to initialise (a closed term
+\ has not: it is computed at its first read, EmitC's emitDeclInit skips it).
+: init-one ( info -- flag ) dup info-lazy @ if drop false exit then
   dup info-kind @ info-constant = if init-constant true exit then
   dup info-io @ if init-io true exit then drop false ;
 \ A failed initialisation counted and the first one kept; with load-verbose or
@@ -148,9 +149,14 @@ create why-names s" a call of a name with no usable declaration" counted,
 : failed-report ( ld -- ) dup ld-verbose @ 0= if drop exit then
   ." not compiled: " dup ld-seed seed-decl @ decl-name @ cell-count type ."  ("
   why-names swap ld-em @ emit-why 1- counted-nth count type ." )" cr ;
+\ A declaration kept for initialisation; one an L record made a closed term must be a
+\ constant (one that failed to compile is kept as failed), else the seed is
+\ malformed.
+: lazy-call? ( info -- flag )
+  dup info-lazy @ 0<> swap info-kind @ info-function info-extern one-of2? and ;
 : note-decl ( ld -- )
-  dup ld-seed seed-decl @ decl-name @ cell-count info-find over ld-pending slab-push
-  ok? 0= if outcome-full seed-fail then drop ;
+  dup ld-seed seed-decl @ decl-name @ cell-count info-find dup lazy-call? ?bad
+  over ld-pending slab-push ok? 0= if outcome-full seed-fail then drop ;
 \ A name's second F or E record (emit-decl refuses it): kept for the caller's message,
 \ the seed refused.
 : twice ( ld -- ) dup ld-seed seed-decl @ decl-name @ cell-count info-find swap ld-twice !
@@ -161,6 +167,7 @@ create why-names s" a call of a name with no usable declaration" counted,
 : r-forward ( ld -- ld )
   dup ld-em @ over ld-seed seed-rest rest-field 2swap rest-number nip nip emit-forward ;
 : r-module ( ld -- ld ) ;
+: r-lazy ( ld -- ld ) dup ld-seed seed-rest rest-field info-make lazy-mark 2drop ;
 \ The declaration an X, Y or N record names (seed-read.fs checked the record's fields):
 \ refused, the seed malformed, when no F, E or Q record declared it.
 : declared ( c-addr u -- info ) info-find dup 0= ?bad ;
@@ -198,7 +205,7 @@ create why-names s" a call of a name with no usable declaration" counted,
 ' r-decl char F record-readers xt-table!   ' r-decl char E record-readers xt-table!
 ' r-forward char Q record-readers xt-table! ' r-module char M record-readers xt-table!
 ' r-sig char Y record-readers xt-table!    ' r-init char N record-readers xt-table!
-' r-export char X record-readers xt-table!
+' r-export char X record-readers xt-table!  ' r-lazy char L record-readers xt-table!
 : records ( ld -- outcome )
   begin dup ld-seed seed-record ok-then? while
     ?dup 0= if drop outcome-ok exit then record-readers xt-table@ execute

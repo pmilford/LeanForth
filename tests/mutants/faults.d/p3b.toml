@@ -165,3 +165,48 @@ new = ''': deactivate ( todo t -- todo' ) imp true over imp-canceled !'''
 test = "$GFORTH tests/rt/tasks.fs"
 reason = "P3b: a task whose last count went before it ran is not deleted, so it still runs (on the closure deactivation let go)"
 quick = true
+
+[[fault]]
+id = "p3b-closed-term-initialised"
+file = "src/il/load.fs"
+old = ''': init-one ( info -- flag ) dup info-lazy @ if drop false exit then'''
+new = ''': init-one ( info -- flag )'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "P3b (review tr-p3a M3): a closed term is computed while the module initialises, not at its first read"
+quick = true
+
+[[fault]]
+id = "p3b-closed-term-not-kept"
+file = "src/il/emit.fs"
+old = ''': lazy@ ( info -- v ) dup info-lazy @ lazy-unread = if dup once then info-cell @ @ ;'''
+new = ''': lazy@ ( info -- v ) dup info-lazy @ if dup once then info-cell @ @ ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "P3b (review tr-p3a M3): a closed term is computed again at every read (Lean computes it once)"
+quick = true
+
+[[fault]]
+id = "p3b-closed-term-read-as-cell"
+file = "src/il/emit.fs"
+old = ''': const, ( info -- ) dup info-lazy @ if literal, postpone lazy@ exit then'''
+new = ''': const, ( info -- ) dup info-lazy @ if info-cell @ literal, postpone @ exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "P3b (review tr-p3a M3): compiled code reads a closed term's cell, unset before its first read"
+quick = true
+
+[[fault]]
+id = "p3b-closed-function-accepted"
+file = "src/il/load.fs"
+old = '''  dup ld-seed seed-decl @ decl-name @ cell-count info-find dup lazy-call? ?bad'''
+new = '''  dup ld-seed seed-decl @ decl-name @ cell-count info-find'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "P3b: an L record of a function or an extern loads (a malformed seed accepted)"
+quick = true
+
+[[fault]]
+id = "p3b-seed-format-unchecked"
+file = "src/il/seed-read.fs"
+old = '''  read-line need s" lfseed" compare ?bad need s" 2" compare ?bad'''
+new = '''  read-line need s" lfseed" compare ?bad need 2drop'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "P3b: a seed of format 1, whose closed terms are unmarked, loads (every closed term then initialised)"
+quick = true
