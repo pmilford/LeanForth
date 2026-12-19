@@ -102,8 +102,8 @@ reason = "S1: a not-yet word bound to an export no longer counts as missing"
 [[fault]]
 id = "s1-init-per-module"
 file = "src/il/load.fs"
-old = ''': r-module ( ld -- ld ) ;'''
-new = ''': r-module ( ld -- ld ) dup inits dup ld-pending slab-clear ;'''
+old = ''': r-module ( ld -- ld ) lazies-closed ;'''
+new = ''': r-module ( ld -- ld ) lazies-closed dup inits dup ld-pending slab-clear ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "S1: every module compiled before any initialiser runs, as Lean's linked code is (an extern a later module exports)"
 

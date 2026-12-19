@@ -15,7 +15,8 @@
 \
 \ Records: M starts a module; L marks a closed term, computed at its first
 \ read and never initialised (EmitC's lean_obj_once), before its F record; an L
-\ of a function is malformed; Q makes a forward word or cell
+\ of a function, of a name already known or never declared in its module, and an
+\ N record of a closed term are malformed; Q makes a forward word or cell
 \ (emit-forward); F and E are compiled (emit-decl); Y keeps a
 \ declaration's signature for run (info-sig, the record's fields); N
 \ sets an init fact; X binds a function exported under a C name
@@ -84,7 +85,8 @@ begin-structure /loader
   field: ld-first-failed     \ the info of the first initialisation that failed, or 0
   field: ld-bound            \ the exports bound as runtime words
   field: ld-twice            \ the info of a name declared a second time, or 0
-  255 +field ld-name         \ a runtime word's name being made (rt-name)
+  field: ld-lazy-open        \ the module's L records whose F record has not come yet
+  255 +field ld-name        \ a runtime word's name being made (rt-name)
 end-structure
 16777216 constant ld-pending-limit
 \ The next field of a record's rest, decoded; a number.
@@ -154,9 +156,13 @@ create why-names s" a call of a name with no usable declaration" counted,
 \ malformed.
 : lazy-call? ( info -- flag )
   dup info-lazy @ 0<> swap info-kind @ info-function info-extern one-of2? and ;
+\ An L record's declaration come: one fewer open in ld.
+: lazy-closed ( ld info -- ld info ) dup info-lazy @ if -1 2 pick ld-lazy-open +! then ;
 : note-decl ( ld -- )
   dup ld-seed seed-decl @ decl-name @ cell-count info-find dup lazy-call? ?bad
-  over ld-pending slab-push ok? 0= if outcome-full seed-fail then drop ;
+  lazy-closed over ld-pending slab-push ok? 0= if outcome-full seed-fail then drop ;
+\ At a module's end: an L record whose F record never came is malformed (review tr-p3b H1).
+: lazies-closed ( ld -- ld ) dup ld-lazy-open @ ?bad ;
 \ A name's second F or E record (emit-decl refuses it): kept for the caller's message,
 \ the seed refused.
 : twice ( ld -- ) dup ld-seed seed-decl @ decl-name @ cell-count info-find swap ld-twice !
@@ -166,16 +172,23 @@ create why-names s" a call of a name with no usable declaration" counted,
   ok? 0= if dup failed-report then dup note-decl ;
 : r-forward ( ld -- ld )
   dup ld-em @ over ld-seed seed-rest rest-field 2swap rest-number nip nip emit-forward ;
-: r-module ( ld -- ld ) ;
-: r-lazy ( ld -- ld ) dup ld-seed seed-rest rest-field info-make lazy-mark 2drop ;
+: r-module ( ld -- ld ) lazies-closed ;
+\ L NAME: a closed term, named before any record uses it (EmitC's closed terms are static:
+\ no other module reads one); a name already known is malformed (review tr-p3b H1: its
+\ uses were compiled as plain reads, and its cell would never be written).
+: fresh ( c-addr u -- info ) 2dup info-find ?bad info-make ;
+: r-lazy ( ld -- ld ) 1 over ld-lazy-open +!
+  dup ld-seed seed-rest rest-field fresh lazy-mark 2drop ;
 \ The declaration an X, Y or N record names (seed-read.fs checked the record's fields):
 \ refused, the seed malformed, when no F, E or Q record declared it.
 : declared ( c-addr u -- info ) info-find dup 0= ?bad ;
+\ The declaration of an N record: never a closed term, which nothing initialises.
+: initialised ( c-addr u -- info ) declared dup info-lazy @ ?bad ;
 : sig-keep ( info c-addr u -- ) here -rot cell-counted, swap info-sig ! ;
 : r-sig ( ld -- ld ) dup ld-seed seed-rest rest-field declared -rot sig-keep ;
 \ N KIND DECL FN: FN's info as DECL's init function, or DECL an IO Unit initialiser.
 : r-init ( ld -- ld )
-  dup ld-seed seed-rest rest-field 2drop rest-field declared >r rest-field
+  dup ld-seed seed-rest rest-field 2drop rest-field initialised >r rest-field
   dup 0= if 2drop 2drop true r> info-io ! exit then declared r> info-initfn ! 2drop ;
 \ X NAME CNAME: the function NAME as the runtime word of CNAME (an xt that
 \ gives its trailing void parameters box 0 first, when it has any).
@@ -208,7 +221,7 @@ create why-names s" a call of a name with no usable declaration" counted,
 ' r-export char X record-readers xt-table!  ' r-lazy char L record-readers xt-table!
 : records ( ld -- outcome )
   begin dup ld-seed seed-record ok-then? while
-    ?dup 0= if drop outcome-ok exit then record-readers xt-table@ execute
+    ?dup 0= if lazies-closed drop outcome-ok exit then record-readers xt-table@ execute
   repeat nip ;
 
 \ The loader's parts, each kept in it when made; all given back on a failure.
@@ -241,7 +254,7 @@ lf-il-private set-current
 lf-il set-current
 : load-seed ( c-addr u init? loader -- outcome )
   lean-code-sealed? if 2drop 2drop outcome-invalid exit then
-  tuck ld-init? ! >r r@ ld-arena @ r@ ld-seed seed-open
+  tuck ld-init? ! >r 0 r@ ld-lazy-open ! r@ ld-arena @ r@ ld-seed seed-open
   dup ok? if drop r@ read-records then
   dup ok? r@ ld-init? @ and if drop r@ load-init then r> drop ;
 : load-line ( loader -- n ) ld-seed seed-line# ;

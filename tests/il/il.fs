@@ -488,6 +488,22 @@ T{ seed{ s" M Lz.B 0" l+ s" L Lz.f" l+ s" F Lz.f tobj 1 1 1 tobj" l+ s" R 1" l+
    s" end 1 1 0" l+ }seed loaded ld load-line -> outcome-invalid 5 }T
 T{ seed{ s" M Lz.C 0" l+ s" L Lz.e" l+ s" E Lz.e tobj 0 1 standard all lean_il_lz_e" l+
    s" end 1 0 1" l+ }seed loaded ld load-line -> outcome-invalid 4 }T
+\ Review tr-p3b H1: an L record of a name already known (after its F record, or in a later
+\ seed than its F), an N record of a closed term, and an L whose F never comes in its module
+\ (at the next M, or at the end): each refused at its line, never a constant left unwritten.
+T{ seed{ s" M Lz.D 0" l+ s" F Lz.k2 tobj 0" l+ s" V 1 tobj num 7" l+ s" R 1" l+ s" L Lz.k2" l+
+   s" end 1 1 0" l+ }seed loaded ld load-line -> outcome-invalid 6 }T
+T{ seed{ s" M Lz.E 0" l+ s" L Lz.plain" l+ s" end 1 0 0" l+ }seed loaded ld load-line
+   -> outcome-invalid 3 }T
+T{ seed{ s" M Lz.G 0" l+ s" L Lz.n" l+ s" F Lz.n tobj 0" l+ s" V 1 tobj num 1" l+ s" R 1" l+
+   s" N init Lz.n %" l+ s" end 1 1 0" l+ }seed loaded ld load-line -> outcome-invalid 7 }T
+T{ seed{ s" M Lz.H 0" l+ s" L Lz.never" l+ s" end 1 0 0" l+ }seed loaded ld load-line
+   -> outcome-invalid 4 }T
+T{ seed{ s" M Lz.I 0" l+ s" L Lz.never2" l+ s" M Lz.J 0" l+ s" end 2 0 0" l+ }seed loaded
+   ld load-line -> outcome-invalid 4 }T
+\ An L and its F in one module, then another module: loaded (the count starts again).
+T{ seed{ s" M Lz.K 0" l+ s" L Lz.k4" l+ s" F Lz.k4 tobj 0" l+ s" V 1 tobj num 4" l+ s" R 1" l+
+   s" M Lz.L 0" l+ s" end 2 1 0" l+ }seed loaded -> outcome-ok }T
 
 \ ---- Branch coverage round (S1c)
 \ rt, runs an immediate runtime word (a test's own unbox) instead of compiling a call of it.
