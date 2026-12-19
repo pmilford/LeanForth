@@ -312,6 +312,14 @@ test = "$GFORTH tests/bridge/report.fs"
 reason = "scope_cache: the node's result scope overwritten by the outer one instead of merged by max (the re-check's M1: a delayed mvar nested in its own argument, BridgeTest.nestExprs 22 and 40, gives wrong terms)"
 
 [[fault]]
+id = "bridge-run-stacks-small"
+file = "scripts/leanforth-run.sh"
+old = '''  "$GFORTH" -m 1G -d 64M -r 128M -l 64M "$root/src/load/run.fs"'''
+new = '''  "$GFORTH" -m 1G -d 16M -r 16M -l 64M "$root/src/load/run.fs"'''
+test = "GFORTH=$GFORTH python3 tests/bridge/run-bridge.py --deep"
+reason = "bin/leanforth run with the stacks before the review's M5 (the re-check's L1): a term a million levels deep overflows instantiate1's or eqv's native recursion"
+
+[[fault]]
 id = "bridge-equal-binder-info-only"
 file = "src/bridge/eq.fs"
 old = '''  >r 2dup r> name-fields= if ['] binding-info kind-fields= else 2drop false then ;'''

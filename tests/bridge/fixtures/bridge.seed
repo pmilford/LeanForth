@@ -5319,6 +5319,10 @@ F Lean.instInhabitedExpr obj 0
 V 1 obj fap Lean.instInhabitedExpr._closed_2 0
 I 1 1 0 1
 R 1
+F Lean.Expr.hash u64 1 1 1 obj
+V 2 u64 fap Lean.Expr.data 1 1
+V 3 u64 fap Lean.Expr.Data.hash 1 2
+R 3
 F Lean.Expr.looseBVarRange tobj 1 1 1 obj
 V 2 u64 fap Lean.Expr.data 1 1
 V 3 u32 fap Lean.Expr.Data.looseBVarRange 1 2
@@ -5374,6 +5378,12 @@ R 3
 O
 I 1 1 0 0
 R 1
+F Lean.Expr.hasLooseBVars u8 1 1 1 obj
+V 2 tagged num 0
+V 3 tobj fap Lean.Expr.looseBVarRange 1 1
+V 4 u8 fap Nat.decLt 2 2 3
+D 3 1 1 0
+R 4
 E Lean.Expr.hasLooseBVar u8 2 1 1 obj 2 1 tobj 1 standard all lean_expr_has_loose_bvar
 E Lean.Expr.lowerLooseBVars obj 3 1 1 obj 2 1 tobj 3 1 tobj 1 standard all lean_expr_lower_loose_bvars
 E Lean.Expr.liftLooseBVars obj 3 1 1 obj 2 1 tobj 3 1 tobj 1 standard all lean_expr_lift_loose_bvars
@@ -20088,6 +20098,97 @@ F _private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_.BridgeTest.
 V 6 obj fap _private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_.BridgeTest.report.spec_0 5 1 2 3 4 5
 D 1 1 0 0
 R 6
+F BridgeTest.deepBuild obj 2 1 0 tobj 2 0 obj
+V 3 tagged num 0
+V 4 u8 fap Nat.decEq 2 1 3
+C UInt8 4 u8 2
+A Bool.true 1 0 0 0
+D 1 1 1 0
+R 2
+A Bool.false 0 0 0 0
+V 5 tagged num 1
+V 6 tobj fap Nat.sub 2 1 5
+D 1 1 1 0
+V 7 obj fap BridgeTest.mvarExprs._closed_15 0
+I 7 1 0 1
+V 8 obj fap Lean.Expr.app._override 2 7 2
+V 9 obj fap BridgeTest.deepBuild 2 6 8
+R 9
+F BridgeTest.spineDepth tobj 2 1 1 obj 2 0 tobj
+C obj 1 obj 2
+A Lean.Expr.app._impl 5 2 0 8
+V 3 obj proj 1 1
+V 4 tagged num 1
+V 5 tobj fap Nat.add 2 2 4
+D 2 1 1 0
+V 6 tobj fap BridgeTest.spineDepth 2 3 5
+R 6
+O
+R 2
+F BridgeTest.spineDepth._boxed tobj 2 1 0 obj 2 0 tobj
+V 3 tobj fap BridgeTest.spineDepth 2 1 2
+D 1 1 0 0
+R 3
+F BridgeTest.deepBuildB obj 2 1 0 tobj 2 0 obj
+V 3 obj fap BridgeTest.deepBuild 2 1 2
+R 3
+F BridgeTest.deepCheck obj 1 1 0 tobj
+V 2 tagged num 0
+V 3 obj fap Lean.Expr.bvar._override 1 2
+I 3 1 0 0
+I 1 2 1 0
+V 4 obj fap BridgeTest.deepBuild 2 1 3
+V 5 obj str x
+V 6 tobj fap Lean.Name.mkStr1 1 5
+V 7 obj fap Lean.Expr.fvar._override 1 6
+V 8 obj fap Lean.Expr.instantiate1 2 4 7
+D 7 1 0 0
+V 9 obj str deep%20
+V 10 obj fap Nat.reprFast 1 1
+V 11 obj fap String.append 2 9 10
+D 10 1 0 0
+V 12 obj str %20
+V 13 obj fap String.append 2 11 12
+V 14 tobj fap BridgeTest.spineDepth 2 8 2
+V 15 obj fap Nat.reprFast 1 14
+V 16 obj fap String.append 2 13 15
+D 15 1 0 0
+V 17 obj fap String.append 2 16 12
+V 18 u64 fap Lean.Expr.hash 1 8
+V 19 tobj fap UInt64.toNat 1 18
+V 20 obj fap Nat.reprFast 1 19
+V 21 obj fap String.append 2 17 20
+D 20 1 0 0
+V 22 obj fap String.append 2 21 12
+J 23 1 24 1 obj
+V 25 obj fap String.append 2 22 24
+V 26 obj fap String.append 2 25 12
+D 12 1 0 0
+V 27 obj fap BridgeTest.deepBuildB 2 1 3
+V 28 u8 fap Lean.Expr.eqv 2 4 27
+D 27 1 0 0
+D 4 1 0 0
+C UInt8 28 u8 2
+A Bool.false 0 0 0 0
+V 29 obj str false
+V 30 obj fap String.append 2 26 29
+D 29 1 0 0
+R 30
+A Bool.true 1 0 0 0
+V 31 obj str true
+V 32 obj fap String.append 2 26 31
+D 31 1 0 0
+R 32
+V 33 u8 fap Lean.Expr.hasLooseBVars 1 8
+D 8 1 0 0
+C UInt8 33 u8 2
+A Bool.false 0 0 0 0
+V 34 obj str false
+G 23 1 34
+A Bool.true 1 0 0 0
+V 35 obj str true
+G 23 1 35
+Y BridgeTest.deepCheck 1 Nat String
 F _private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_.BridgeTest.dataReport.spec_0._redArg obj 3 1 1 obj 2 0 obj 3 0 tobj
 V 4 tobj proj 1 1
 V 5 tobj proj 2 1
@@ -20143,4 +20244,4 @@ F _private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_.BridgeTest.
 V 6 obj fap _private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_.BridgeTest.dataReport.spec_0 5 1 2 3 4 5
 D 1 1 0 0
 R 6
-end 41 1747 122
+end 41 1754 122

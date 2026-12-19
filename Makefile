@@ -1124,6 +1124,7 @@ test-bridge:
 
 test-bridge-e2e:
 	GFORTH=$(GFORTH) $(RUN) python3 tests/bridge/run-bridge.py
+	GFORTH=$(GFORTH) $(RUN) python3 tests/bridge/run-bridge.py --deep
 
 .PHONY: test-bridge test-bridge-e2e
 test: test-bridge test-bridge-e2e

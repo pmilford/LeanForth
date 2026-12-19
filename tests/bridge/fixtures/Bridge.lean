@@ -768,6 +768,32 @@ unsafe def report (first : Nat) : String := Id.run do
   out := out ++ mvarLines first ++ pairLines first ++ probeLines first
   return "\n".intercalate out.toList
 
+/-! The run's stacks (the re-check's L1, docs/development/BRIDGE.md "Recursion"): a term `n`
+deep, `F (F (... #0))`, built at run time by a loop, through instantiate1 (the replace walk's
+native recursion) and eqv against a second build (the comparison's); only the stacks of
+`bin/leanforth run` hold a million levels. Its depth is counted by a loop. -/
+
+/-- `F` applied k times to e, by a self tail call (a loop in Lean's IR and in the IL). -/
+def deepBuild : Nat → Expr → Expr
+  | 0, e => e
+  | k + 1, e => deepBuild k (.app (cn "F") e)
+
+/-- The number of applications down e's argument spine, by a self tail call. -/
+def spineDepth : Expr → Nat → Nat
+  | .app _ a, k => spineDepth a (k + 1)
+  | _, k => k
+
+/-- `deepBuild` again, as another object (a call the compiler does not share with the first). -/
+@[noinline] def deepBuildB (k : Nat) (e : Expr) : Expr := deepBuild k e
+
+set_option compiler.extract_closed false in
+/-- One line: n, the depth of instantiate1's result, its hash (which its leaf, the fvar,
+decides) and whether it has loose bvars, and eqv of two builds. -/
+def deepCheck (n : Nat) : String :=
+  let a := deepBuild n (.bvar 0)
+  let r := a.instantiate1 (.fvar ⟨`x⟩)
+  s!"deep {n} {spineDepth r 0} {r.hash} {r.hasLooseBVars} {a.eqv (deepBuildB n (.bvar 0))}"
+
 set_option compiler.extract_closed false in
 /-- The data lines alone (expr-mk-data and expr-mk-app-data, before the other functions exist). -/
 def dataReport (first : Nat) : String := Id.run do

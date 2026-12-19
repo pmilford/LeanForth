@@ -2,10 +2,13 @@
 """The bridge's differential test (docs/development/BRIDGE.md): bin/leanforth run of the Lean
 function BridgeTest.report (or another, with --name) on tests/bridge/fixtures/bridge.seed, its
 lines against pinned Lean's in tests/bridge/fixtures/bridge.expected (scripts/bridge_fixtures.py).
-  python3 tests/bridge/run-bridge.py [--name NAME] [--only WORD...]
+  python3 tests/bridge/run-bridge.py [--name NAME] [--only WORD...] [--deep]
 --only compares only the expected lines whose first word is one of WORD (and `case`), for a
-report of fewer lines (BridgeTest.dataReport prints `case` and `data`). Prints `N of M lines
-equal` and the first differences; exit 0 when all are equal, 1 otherwise, 2 when the run fails.
+report of fewer lines (BridgeTest.dataReport prints `case` and `data`). --deep runs
+BridgeTest.deepCheck on the depth of tests/bridge/fixtures/bridge-deep.expected (a million) and
+compares its line: the term fits only run's stacks (the re-check's L1, BRIDGE.md "Recursion").
+Prints `N of M lines equal` and the first differences; exit 0 when all are equal, 1 otherwise,
+2 when the run fails.
 GFORTH names the engine as for bin/leanforth.
 """
 import argparse
@@ -49,14 +52,19 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--name", default="BridgeTest.report")
     ap.add_argument("--only", nargs="*")
+    ap.add_argument("--deep", action="store_true")
     args = ap.parse_args()
+    expected, arg = FIX / "bridge.expected", "0"
+    if args.deep:
+        expected = FIX / "bridge-deep.expected"
+        args.name, arg = "BridgeTest.deepCheck", expected.read_text(encoding="utf-8").split()[1]
     run = subprocess.run([str(ROOT / "bin/leanforth"), "run", "--seed", str(FIX / "bridge.seed"),
-                          args.name, "0"], capture_output=True, text=True)
+                          args.name, arg], capture_output=True, text=True)
     got = unquote(run.stdout) if run.returncode == 0 else None
     if got is None:
         print(f"run-bridge: bin/leanforth run exited {run.returncode}: {(run.stderr or run.stdout)[-800:]}")
         return 2
-    want = (FIX / "bridge.expected").read_text(encoding="utf-8").splitlines()
+    want = expected.read_text(encoding="utf-8").splitlines()
     if args.only:
         keep = set(args.only) | {"case"}
         want = [w for w in want if w.split(" ", 1)[0] in keep]

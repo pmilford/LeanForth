@@ -80,7 +80,11 @@ measurement of the same day):
 
 At `-d 16M` the data stack filled first (THROW -3 near 2M for instantiate, 0.5-0.7M for
 `eqv`), so `run`'s data stack was raised with its return stack. `eqv` reaches about half of
-Lean's depth; the others reach Lean's range.
+Lean's depth; the others reach Lean's range. `run-bridge.py --deep` (in `make test-bridge-e2e`)
+pins these stacks: `BridgeTest.deepCheck 1000000` runs a term a million levels deep through
+`instantiate1` and `eqv` by `bin/leanforth run` and must print pinned Lean's line
+(`tests/bridge/fixtures/bridge-deep.expected`). With `-r 16M` it stops with THROW -5, with
+`-d 16M` with THROW -3 (fault `bridge-run-stacks-small`).
 
 ## Tests
 
