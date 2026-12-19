@@ -41,7 +41,8 @@ rt-needs inc dec mk-string string-append string-text rt-no-interpreter
 : boxed-first ( c-addr u -- xt true | false )
   2dup function-xt if nip nip true exit then 7 - function-xt ;
 lf-il set-current
-: name-string ( n escape -- s ) over [rt] inc s" Lean.Name.toString" need-function execute ;
+: name-string ( n escape -- s )
+  over [rt] inc s" Lean.Name.toString" need-function execute ;
 lf-il-private set-current
 \ The text of n's boxed name, made by the Lean strings it is kept in.
 : boxed-name ( n -- s ) 1 name-string s" ._boxed" [rt] mk-string

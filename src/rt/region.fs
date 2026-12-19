@@ -5,42 +5,42 @@
 \ (lean_compacted_region_read and _free), Lean/CompactedRegion.lean. Untrusted: a module
 \ file feeds the elaborator only; nothing here is evidence for a proof.
 \
-\ compacted-region-read ( fname deps -- r ) reads the file fname (a String, borrowed) whose
-\ pointers may also point into the regions of deps (an Array of CompactedRegion, borrowed:
-\ readModuleDataPartsOfMod passes a module's main part, then its server part) and gives an
-\ IO result: ok of the pair (root, region), or a userError with Lean's text ("failed to read
-\ file 'F', invalid header", "... incompatible header", "failed to open file 'F': ...").
-\ compacted-region-free ( region -- r ) frees a region read so (consumed): IO Unit. The
-\ region's objects are persistent (count 0): no inc or dec reaches them, and none may be
-\ used after the free (Lean's rule).
+\ compacted-region-read ( fname deps -- r ) reads the file fname (a String, borrowed)
+\ whose pointers may also point into the regions of deps (an Array of CompactedRegion,
+\ borrowed: readModuleDataPartsOfMod passes a module's main part, then its server part)
+\ and gives an IO result: ok of the pair (root, region), or a userError with Lean's text
+\ ("failed to read file 'F', invalid header", "... incompatible header", "failed to open
+\ file 'F': ..."). compacted-region-free ( region -- r ) frees a region read so
+\ (consumed): IO Unit. The region's objects are persistent (count 0): no inc or dec
+\ reaches them, and none may be used after the free (Lean's rule).
 \
-\ The file (version 2): the header (olean-header, 88 bytes), the saved address of the root,
-\ then the objects one after another, each cell aligned, every child before its parents (the
-\ compactor's order); a pointer is a saved address: the file's base address (the header's)
-\ plus the object's offset in the file, or an address in a dependency's range. The reader
-\ always relocates (no mmap at the base address yet): one walk (region-walk) over the
-\ objects rewrites each pointer to the object's address in memory and each big number from
-\ GMP's layout to the runtime's (reversibly: mpz-from-gmp, mpz-to-gmp). A malformed file is
-\ a userError ("failed to read 'F': malformed region: ..."), never a crash or a wrong object:
-\ every object inside the file and of a kind a module file holds (closures, external
-\ objects, struct arrays refused), its size holding its fields, every pointer to the start
-\ of an object read before it or of a dependency's object, a string ending in its NUL, a big
-\ number in GMP's layout with its limbs after it. Values are trusted as Lean trusts them (a
-\ String's length, a Name's cached hash).
+\ The file (version 2): the header (olean-header, 88 bytes), the saved address of the
+\ root, then the objects one after another, each cell aligned, every child before its
+\ parents (the compactor's order); a pointer is a saved address: the file's base address
+\ (the header's) plus the object's offset in the file, or an address in a dependency's
+\ range. The reader always relocates (no mmap at the base address yet): one walk
+\ (region-walk) over the objects rewrites each pointer to the object's address in memory
+\ and each big number from GMP's layout to the runtime's (reversibly: mpz-from-gmp,
+\ mpz-to-gmp). A malformed file is a userError ("failed to read 'F': malformed region:
+\ ..."), never a crash or a wrong object: every object inside the file and of a kind a
+\ module file holds (closures, external objects, struct arrays refused), its size holding
+\ its fields, every pointer to the start of an object read before it or of a dependency's
+\ object, a string ending in its NUL, a big number in GMP's layout with its limbs after
+\ it. Values are trusted as Lean trusts them (a String's length, a Name's cached hash).
 \
 \ The format's facts a writer needs too are here once: the header's fields (olean-header),
 \ the base address of a module (region-base) and of its next part (part-base), each kind's
-\ fixed part, size and pointer fields (region-head, region-span, region-fields) and the walk
-\ that runs a caller's actions on them (region-walk, on a /walk record).
+\ fixed part, size and pointer fields (region-head, region-span, region-fields) and the
+\ walk that runs a caller's actions on them (region-walk, on a /walk record).
 \
 \ The region object (module.cpp 176-206): constructor 0, fields filePath and root, usize
 \ size, baseAddr, bufferOffset, a uint8 isMemoryMapped (0). Its buffer: the file's bytes,
-\ then its object map (one bit a cell, set at each object's start), read when the region is
-\ a later file's dependency.
+\ then its object map (one bit a cell, set at each object's start), read when the region
+\ is a later file's dependency.
 \
-\ State: none (a record per read, freed at its end). Requires io.fs, externs.fs (the build's
-\ githash), bits.fs, texts.fs and u32.fs. Example (Lean's userError hook set, as a seed's
-\ IO.userError sets it):
+\ State: none (a record per read, freed at its end). Requires io.fs, externs.fs (the
+\ build's githash), bits.fs, texts.fs and u32.fs. Example (Lean's userError hook set, as a
+\ seed's IO.userError sets it):
 \   s" Init/Prelude.olean" mk-string mk-empty-array compacted-region-read
 \   dup io-result-is-ok .  io-result-get-value 1 ctor-get compacted-region-free drop
 \   \ prints -1 (the file read and freed)
@@ -102,7 +102,7 @@ end-structure
   tuck view-base ! tuck view-size ! 2dup view-begin ! swap over view-size @ aligned +
   swap view-bits ! ;
 : view-offset ( p view -- view off ) tuck view-base @ - ;
-: in-view? ( view off -- view off flag ) dup 7 and 0= over 3 pick view-size @ u< and ;
+: in-view? ( view off -- view off flag ) 2dup swap view-size @ u< over 7 and 0= and ;
 : marked? ( view off -- flag ) 3 rshift swap view-bits @ bit@ ;
 \ The memory address of the object at saved address p, when one starts there, else 0.
 : view-object ( p view -- addr|0 )
@@ -142,7 +142,7 @@ lf-rt-private set-current
 : ctor-span ( o -- bytes ) dup cs-sz swap ctor-num-objs cells /ctor + over u> 3 ?refuse ;
 : array-span ( o -- bytes ) capacity /array swap cell elements ;
 : elem-size ( o -- n ) sarray-elem-size dup 0= 3 ?refuse ;
-: scalar-array-span ( o -- bytes ) dup elem-size swap capacity swap /sarray -rot elements ;
+: scalar-array-span ( o -- bytes ) >r /sarray r@ capacity r> elem-size elements ;
 : string-span ( o -- bytes ) capacity /string-object swap 1 elements ;
 : gmp-size ( o -- n ) 12 + s32-le@ ;   \ GMP's _mp_size: the limbs, signed as the number
 : mpz-span ( o -- bytes ) gmp-size abs dup 0= 5 ?refuse /mpz swap cell elements ;
@@ -152,39 +152,41 @@ lf-rt-private set-current
 : thunk-span ( o -- bytes ) thunk-m-closure @ 0<> 4 ?refuse /thunk ;
 : task-span ( o -- bytes ) task-m-imp @ 0<> 4 ?refuse /task ;
 : ref-span ( o -- bytes ) drop /ref ;
-\ Each kind's fixed part, its span and its pointer fields, from tag-promise to tag-reserved
-\ (a thunk's value only: its closure is 0).
-create kind-heads /promise , /closure , /array , /array , /sarray , /string-object , /mpz ,
-  /thunk , /task , /ref , /external , cell ,
+\ Each kind's fixed part, its span and its pointer fields, from tag-promise to
+\ tag-reserved (a thunk's value only: its closure is 0).
+create kind-heads /promise , /closure , /array , /array , /sarray , /string-object ,
+  /mpz , /thunk , /task , /ref , /external , cell ,
 create kind-spans ' promise-span , ' refused-code , ' array-span , ' refused-kind ,
-  ' scalar-array-span , ' string-span , ' mpz-span , ' thunk-span , ' task-span , ' ref-span ,
-  ' refused-kind , ' refused-kind ,
+  ' scalar-array-span , ' string-span , ' mpz-span , ' thunk-span , ' task-span ,
+  ' ref-span , ' refused-kind , ' refused-kind ,
 create kind-pointers ' value-field , ' closure-fields , ' array-fields , ' no-fields ,
-  ' no-fields , ' no-fields , ' no-fields , ' value-field , ' value-field , ' value-field ,
-  ' no-fields , ' no-fields ,
+  ' no-fields , ' no-fields , ' no-fields , ' value-field , ' value-field ,
+  ' value-field , ' no-fields , ' no-fields ,
 : big? ( o -- flag ) ptr-tag max-ctor-tag > ;
 : kind-cell ( o table -- x ) swap ptr-tag tag-promise - cells + @ ;
 lf-rt set-current
 \ A region's object o: the bytes of its fixed part (its header read); its bytes, unaligned
-\ (its fixed part in memory), refused (THROW) for a kind no module file holds or a size that
-\ does not hold its fields; its pointer fields.
+\ (its fixed part in memory), refused (THROW) for a kind no module file holds or a size
+\ that does not hold its fields; its pointer fields.
 : region-head ( o -- bytes ) dup big? if kind-heads kind-cell else drop /ctor then ;
 : region-span ( o -- bytes ) dup big? if kind-spans by-kind else ctor-span then ;
 : region-fields ( o -- addr n ) dup big? if kind-pointers by-kind else ctor-fields then ;
 lf-rt-private set-current
-: fields-each ( w addr n -- w ) cells bounds ?do i over walk-field-xt @ execute cell +loop ;
+: fields-each ( w addr n -- w )
+  cells bounds ?do i over walk-field-xt @ execute cell +loop ;
 \ The next object's bytes, every part of it inside the file.
 : object-span ( w -- w bytes ) cell head at-obj region-head head at-obj region-span room ;
 : object-step ( w -- w ) object-span >r at-obj region-fields fields-each
   at-obj over walk-object-xt @ execute r> aligned over walk-next +! ;
 lf-rt set-current
-\ Run w's actions on each object from w's next to its end: the field action on each pointer
-\ field, then the object action; refused (THROW) at an object not inside the range.
+\ Run w's actions on each object from w's next to its end: the field action on each
+\ pointer field, then the object action; refused (THROW) at an object not inside the
+\ range.
 : region-walk ( w -- w ) begin at-obj over walk-end @ u< while object-step repeat ;
 
 \ ---- Big numbers: GMP's layout in a module file (header, int32 alloc, int32 signed size,
-\ the limbs' address, the limbs) and the runtime's (header, sign cell, count cell, the limbs),
-\ in place; mpz-to-gmp gives the limbs the saved address addr (a writer's).
+\ the limbs' address, the limbs) and the runtime's (header, sign cell, count cell, the
+\ limbs), in place; mpz-to-gmp gives the limbs the saved address addr (a writer's).
 : mpz-from-gmp ( o -- ) dup gmp-size 2dup abs swap mpz-count ! 0< 2* 1+ swap mpz-sign ! ;
 lf-rt-private set-current
 : gmp! ( alloc size o -- ) tuck 12 + u32-le! 8 + u32-le! ;
@@ -201,7 +203,7 @@ lf-rt-private set-current
 \ The memory address of the object at saved address p, else refused.
 : relocated ( p w -- addr )
   2dup own view-object ?dup if nip nip exit then deps views-object dup 0= 1 ?refuse ;
-: relocate ( w addr -- w ) dup @ dup 1 and if 2drop exit then 2 pick relocated swap ! ;
+: relocate ( w addr -- w ) dup @ 1 and if drop exit then 2dup @ swap relocated swap ! ;
 : terminated? ( s -- flag )
   dup string-m-size @ ?dup if 1- swap string-cptr + c@ 0= else drop false then ;
 : top-limb ( o -- u ) dup gmp-size abs 1- cells /mpz + + @ ;
@@ -219,17 +221,19 @@ begin-structure /reading
   field: rd-name  field: rd-deps  field: rd-fid  field: rd-ior  field: rd-size
   field: rd-got  field: rd-buffer  field: rd-root
 end-structure
-\ Failures of the file's reading: THROW io-throw - k, for the message word k of io-failures.
+\ Failures of the file's reading: THROW io-throw - k, for the message word k of
+\ io-failures.
 -4330 constant io-throw
 : ?io-fail ( flag k -- ) swap if io-throw swap - throw then drop ;
 : ?ior ( rd ior k -- rd ) over if >r over rd-ior ! r> io-throw swap - throw then 2drop ;
 : region-memory ( size -- buf )
   dup aligned swap map-bytes 2dup + allocated dup >r rot + swap erase r> ;
-: open-it ( rd -- rd ) dup rd-name @ string-text open-read swap >r 0 ?ior r> over rd-fid ! ;
+: open-it ( rd -- rd )
+  dup rd-name @ string-text open-read swap >r 0 ?ior r> over rd-fid ! ;
 : size-it ( rd -- rd ) dup rd-fid @ file-size nip swap >r 1 ?ior r> over rd-size ! ;
 : buffer-it ( rd -- rd ) dup rd-size @ region-memory over rd-buffer ! ;
-: read-it ( rd -- rd ) dup rd-buffer @ over rd-size @ 2 pick rd-fid @ read-file
-  swap >r 2 ?ior r> over rd-got ! ;
+: file-of ( rd -- addr u fid ) >r r@ rd-buffer @ r@ rd-size @ r> rd-fid @ ;
+: read-it ( rd -- rd ) dup file-of read-file swap >r 2 ?ior r> over rd-got ! ;
 : close-it ( rd -- rd ) dup rd-fid cell-take ?dup if close-fid then ;
 \ module.cpp's order: the header read and checked, then the whole file read.
 : header-it ( rd -- rd ) dup rd-got @ olean-header u< 3 ?io-fail
@@ -250,7 +254,8 @@ end-structure
   dup #deps 0 ?do dup rd-deps @ i array-get-core over i 1+ view-at region-view loop ;
 \ Lean's checks of the ranges (sort_and_validate_dep_regions).
 : dep-clash? ( rd i -- flag ) 2dup view-at span 2swap swap 1 view-at swap 1- overlaps? ;
-: deps-clash? ( rd -- flag ) false over walk-#views @ 2 max 2 ?do over i dep-clash? or loop nip ;
+: deps-clash? ( rd -- flag )
+  false over walk-#views @ 2 max 2 ?do over i dep-clash? or loop nip ;
 : own-clash? ( rd -- flag ) dup own data-span rot dup 1 view-at swap walk-#views @ 1-
   overlaps? ;
 : views-it ( rd -- rd ) views-alloc own-view dep-views
@@ -277,11 +282,13 @@ end-structure
 : quoted ( rd addr u -- s ) mk-string swap rd-name @ string-append s" '" push-chars ;
 : push-capital ( s addr u -- s' )
   dup if over c@ toupper >r 1 /string rot r> string-push -rot then push-chars ;
-: errno+ ( s rd -- s' ) swap s" : " push-chars swap rd-ior @ ior-errno strerror push-capital ;
+: errno+ ( s rd -- s' )
+  swap s" : " push-chars swap rd-ior @ ior-errno strerror push-capital ;
 : open-failed ( rd -- s ) dup s" failed to open file '" quoted swap errno+ ;
 : stat-failed ( rd -- s ) dup s" failed to stat file '" quoted swap errno+ ;
 : read-failed ( rd -- s ) dup s" failed to read file '" quoted swap errno+ ;
-: header-invalid ( rd -- s ) s" failed to read file '" quoted s" , invalid header" push-chars ;
+: header-invalid ( rd -- s )
+  s" failed to read file '" quoted s" , invalid header" push-chars ;
 : header-incompatible ( rd -- s )
   s" failed to read file '" quoted s" , incompatible header" push-chars ;
 : read-short ( rd -- s ) s" failed to read file '" quoted ;
@@ -302,7 +309,8 @@ create io-failures ' open-failed , ' stat-failed , ' read-failed , ' header-inva
 lf-rt set-current
 \ lean_compacted_region_read (fname and deps borrowed): IO (root × CompactedRegion).
 : compacted-region-read ( fname deps -- r ) new-reading dup ['] read-parts catch
-  ?dup 0= if drop succeeded exit then nip dup ours? if failed exit then swap discard throw ;
+  ?dup 0= if drop succeeded exit then
+  nip dup ours? if failed exit then swap discard throw ;
 \ lean_compacted_region_free (region consumed): its root made a scalar, the region let go,
 \ its buffer freed; IO Unit.
 : compacted-region-free ( region -- r )

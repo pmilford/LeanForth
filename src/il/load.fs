@@ -159,10 +159,10 @@ create why-names s" a call of a name with no usable declaration" counted,
 \ A declaration that is no constant: an extern, or an F record of parameters.
 : no-constant? ( decl -- flag ) dup decl-kind @ il-extern = swap decl-xs @ items 0<> or ;
 \ The F or E record of a name an L record marked: refused unless a constant, by the record
-\ itself, before it is compiled (a function whose body did not compile was let through when
-\ its compiled kind was asked: the done check of main, 2026-12-19).
-: lazy-decl? ( decl -- flag ) dup decl-name @ cell-count info-find dup if info-lazy @ then 0<>
-  swap no-constant? and ;
+\ itself, before it is compiled (a function whose body did not compile was let through
+\ when its compiled kind was asked: the done check of main, 2026-12-19).
+: lazy-decl? ( decl -- flag )
+  dup decl-name @ cell-count info-find dup if info-lazy @ then 0<> swap no-constant? and ;
 \ An L record's declaration come: one fewer open in ld.
 : lazy-closed ( ld info -- ld info ) 2dup info-lazy @ if -1 swap ld-lazy-open +! exit then
   drop ;

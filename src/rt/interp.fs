@@ -93,7 +93,8 @@ create type-boxes
 : closure-of ( c arity -- r ) >r dup image-function 0= if no-code then nip
   r> 0 alloc-closure 1 ctor-1 ;
 : decl-arity ( decl -- n ) 1 ctor-get array-size ;
-: run-decl ( c decl -- r ) dup decl-arity ?dup if nip closure-of exit then 2 ctor-get constant-of ;
+: run-decl ( c decl -- r )
+  dup decl-arity ?dup if nip closure-of exit then 2 ctor-get constant-of ;
 \ Option's none is box 0, a scalar; some is an object.
 : decl-run ( c opt -- r ) dup scalar? if drop unknown-text except-error exit then
   dup 0 ctor-get rot swap run-decl swap dec ;

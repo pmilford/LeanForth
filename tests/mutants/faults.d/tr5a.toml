@@ -81,8 +81,8 @@ quick = true
 [[fault]]
 id = "tr5a-strerror-libuv"
 file = "src/rt/region.fs"
-old = ''': errno+ ( s rd -- s' ) swap s" : " push-chars swap rd-ior @ ior-errno strerror push-capital ;'''
-new = ''': errno+ ( s rd -- s' ) swap s" : " push-chars swap rd-ior @ ior-errno errno-kind drop push-capital ;'''
+old = '''  swap s" : " push-chars swap rd-ior @ ior-errno strerror push-capital ;'''
+new = '''  swap s" : " push-chars swap rd-ior @ ior-errno errno-kind drop push-capital ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
 reason = "5a: a folder read says libuv's 'Illegal operation on a directory', not C's strerror that Lean prints"
 quick = true

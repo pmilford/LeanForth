@@ -32,9 +32,17 @@ $ bin/leanforth run --seed tests/il/fixtures/run.seed splitSum '(3, 4)'
 ## Usage
 
 ```
-bin/leanforth run [--seed FILE]... [--no-init] [--stats] [--missing] [--verbose] [--keep-going] [--trace-stop]
-    [NAME ARG...]
+bin/leanforth run [--lean-path DIR] [--seed FILE]... [--no-init] [--stats] [--missing] [--verbose]
+    [--keep-going] [--trace-stop] [NAME ARG...]
 ```
+
+- `--lean-path DIR` (slice 5a) puts DIR first in `LEAN_PATH`, where Lean's own
+  `importModules`, run as Forth words, finds the module files (`.olean`) of an `import`:
+  for `import Init`, pinned Lean's own, the folder `lib/lean` of the toolchain (`lean
+  --print-prefix` prints the toolchain's folder). There is no default folder; without the
+  option, `LEAN_PATH` as set is used. A `--lean-path` without DIR is a malformed command
+  line (status 4). The launcher handles it among the leading options
+  ([MODULE_FILES.md](../development/MODULE_FILES.md)).
 
 - `--seed FILE` loads a seed file; several are loaded in the order given (the seeds of
   Init, Std and Lean: `--seed init.seed --seed std.seed --seed lean.seed`). Every
@@ -124,6 +132,19 @@ no later initialiser runs; a constant that failed holds no value, so nothing may
   initialisation. Without SEED it says it skipped: the seeds are made, not committed
   (`docs/development/SEED.md`). On 2026-12-19: 458 of 458 agree, in 158 s at three runs
   at a time.
+- `make test-il-import SEED=DIR` (slice 5a) runs Lean's `importModules` of Init (without
+  and with its extensions) and of Std on the seeds, with pinned Lean's module files
+  (`--lean-path`), and compares the counts (modules, constants, each extension's entries)
+  with `lean --run`'s: on 2026-12-19, 3 of 3 agree (Init: 653 modules, 65,972 constants,
+  407,664 entries of 114 extensions), in 60 s at two runs at a time.
+- `make test-il-frontend SEED=DIR` runs Lean's front end (`Lean.Elab.runFrontend`) on 15
+  inputs against `lean --run`: four with `prelude`, and eleven that `import Init`. On
+  2026-12-19, 11 agree (`#check Type`, `#check Nat`, `#check Nat.add_comm`, `#check (by simp
+  : 2 + 2 = 4)`, `#check` of a lambda and of a proposition, `#print Nat.add`, `#reduce 2 +
+  2`, ...); 4 stop, exit 5, at the kernel's `add-decl` (`runtime word not yet written:
+  elab-add-decl`): `#eval 2 + 2`, `example : 2 + 2 = 4 := by decide`, `theorem two : 2 + 2
+  = 4 := rfl` and a `def` with `#eval`. Those four do not work yet: every declaration and
+  every `#eval` goes through `add-decl`, the kernel's work of another slice.
 
 ## Sizes and speed
 
