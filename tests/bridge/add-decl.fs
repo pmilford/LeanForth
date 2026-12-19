@@ -297,6 +297,8 @@ T{ s" A" nm 1 ck-stage staged-name@ same-name? s" t" nm 0 ck-stage staged-name@ 
    -> false false }T
 T{ s" t" nm 3 nm# 1 ck-stage staged-name@ same-name? 0 box 1 ck-stage staged-name@ same-name?
    -> false false }T
+\ A Lean name longer than the tier's, the same last part: X.t is not t.
+T{ s" X" nm s" t" mk-string name-mk-str 1 ck-stage staged-name@ same-name? -> false }T
 ck-release
 \ The same ConstantInfo twice: two declarations of one name, never accepted.
 T{ ax-A decl-val 0 cinfo-new dup dup inc 2 exprs thm-t 100000 ks-run ok? ks-own? -> false false }T
@@ -341,6 +343,7 @@ s" u" one kd kd-params !
 T{ l-mvar undeclared s" u" lv succ undeclared s" v" lv undeclared s" v" nm name-eq
    -> 0 0 1 }T
 T{ s" u" lv s" v" lv level-mk-imax undeclared s" v" nm name-eq -> 1 }T
+T{ s" v" lv s" u" lv level-mk-max undeclared s" v" nm name-eq -> 1 }T
 previous
 \ The slot of the last refusal (-1 for a run refused before its slots).
 T{ env1 ref s" q" A A thm add drop ks-slot ks-own? -> 1 true }T
