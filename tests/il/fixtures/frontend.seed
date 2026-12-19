@@ -8,6 +8,16 @@ L inputs._closed_4
 L inputs._closed_5
 L inputs._closed_6
 L inputs._closed_7
+L inputs._closed_8
+L inputs._closed_9
+L inputs._closed_10
+L inputs._closed_11
+L inputs._closed_12
+L inputs._closed_13
+L inputs._closed_14
+L inputs._closed_15
+L inputs._closed_16
+L inputs._closed_17
 L frontendOf._lam_0._closed_0
 L frontendOf._lam_0._closed_1
 L frontendOf._lam_0._closed_2
@@ -38,32 +48,92 @@ F inputs._closed_6 obj 0
 V 1 obj str prelude%0A#check%20Type%203%20→%20Prop
 R 1
 F inputs._closed_7 obj 0
-V 1 obj fap inputs._closed_6 0
-V 2 obj fap inputs._closed_5 0
-V 3 obj fap inputs._closed_4 0
-V 4 obj fap inputs._closed_3 0
-V 5 obj fap inputs._closed_2 0
-V 6 obj fap inputs._closed_1 0
-V 7 obj fap inputs._closed_0 0
-V 8 tagged num 7
-V 9 obj fap Array.mkEmpty 2 _ 8
+V 1 obj str #check%20Nat.add_comm
+R 1
+F inputs._closed_8 obj 0
+V 1 obj str #eval%202%20+%202
+R 1
+F inputs._closed_9 obj 0
+V 1 obj str #check%20(by%20simp%20:%202%20+%202%20=%204)
+R 1
+F inputs._closed_10 obj 0
+V 1 obj str example%20:%202%20+%202%20=%204%20:=%20by%20decide
+R 1
+F inputs._closed_11 obj 0
+V 1 obj str theorem%20two%20:%202%20+%202%20=%204%20:=%20rfl
+R 1
+F inputs._closed_12 obj 0
+V 1 obj str def%20f%20(n%20:%20Nat)%20:%20Nat%20:=%20n%20+%201%0A#eval%20f%202
+R 1
+F inputs._closed_13 obj 0
+V 1 obj str #check%20(fun%20x%20=>%20x%20+%201%20:%20Nat%20→%20Nat)
+R 1
+F inputs._closed_14 obj 0
+V 1 obj str #print%20Nat.add
+R 1
+F inputs._closed_15 obj 0
+V 1 obj str #reduce%202%20+%202
+R 1
+F inputs._closed_16 obj 0
+V 1 obj str #check%20∀%20n%20:%20Nat,%20n%20+%200%20=%20n
+R 1
+F inputs._closed_17 obj 0
+V 1 obj fap inputs._closed_16 0
+V 2 obj fap inputs._closed_15 0
+V 3 obj fap inputs._closed_14 0
+V 4 obj fap inputs._closed_13 0
+V 5 obj fap inputs._closed_12 0
+V 6 obj fap inputs._closed_11 0
+V 7 obj fap inputs._closed_10 0
+V 8 obj fap inputs._closed_9 0
+V 9 obj fap inputs._closed_8 0
+V 10 obj fap inputs._closed_7 0
+V 11 obj fap inputs._closed_6 0
+V 12 obj fap inputs._closed_5 0
+V 13 obj fap inputs._closed_4 0
+V 14 obj fap inputs._closed_3 0
+V 15 obj fap inputs._closed_2 0
+V 16 obj fap inputs._closed_1 0
+V 17 obj fap inputs._closed_0 0
+V 18 tagged num 17
+V 19 obj fap Array.mkEmpty 2 _ 18
+I 17 1 0 1
+V 20 obj fap Array.push 3 _ 19 17
+I 16 1 0 1
+V 21 obj fap Array.push 3 _ 20 16
+I 15 1 0 1
+V 22 obj fap Array.push 3 _ 21 15
+I 14 1 0 1
+V 23 obj fap Array.push 3 _ 22 14
+I 13 1 0 1
+V 24 obj fap Array.push 3 _ 23 13
+I 12 1 0 1
+V 25 obj fap Array.push 3 _ 24 12
+I 11 1 0 1
+V 26 obj fap Array.push 3 _ 25 11
+I 10 1 0 1
+V 27 obj fap Array.push 3 _ 26 10
+I 9 1 0 1
+V 28 obj fap Array.push 3 _ 27 9
+I 8 1 0 1
+V 29 obj fap Array.push 3 _ 28 8
 I 7 1 0 1
-V 10 obj fap Array.push 3 _ 9 7
+V 30 obj fap Array.push 3 _ 29 7
 I 6 1 0 1
-V 11 obj fap Array.push 3 _ 10 6
+V 31 obj fap Array.push 3 _ 30 6
 I 5 1 0 1
-V 12 obj fap Array.push 3 _ 11 5
+V 32 obj fap Array.push 3 _ 31 5
 I 4 1 0 1
-V 13 obj fap Array.push 3 _ 12 4
+V 33 obj fap Array.push 3 _ 32 4
 I 3 1 0 1
-V 14 obj fap Array.push 3 _ 13 3
+V 34 obj fap Array.push 3 _ 33 3
 I 2 1 0 1
-V 15 obj fap Array.push 3 _ 14 2
+V 35 obj fap Array.push 3 _ 34 2
 I 1 1 0 1
-V 16 obj fap Array.push 3 _ 15 1
-R 16
+V 36 obj fap Array.push 3 _ 35 1
+R 36
 F inputs obj 0
-V 1 obj fap inputs._closed_7 0
+V 1 obj fap inputs._closed_17 0
 I 1 1 0 1
 R 1
 Y inputs 0 Array String
@@ -200,4 +270,4 @@ V 2 u8 num 1
 V 3 obj fap frontendOf 2 2 1
 R 3
 Y frontendImports 1 Nat String
-end 1 23 0
+end 1 33 0
