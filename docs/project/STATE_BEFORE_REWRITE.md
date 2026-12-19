@@ -36,6 +36,13 @@ The new route is not designed yet; this page does not describe it beyond the own
 | LeanForth text reader and command line (`src/author`, `src/cli`) | 8,400 |
 | Tests and comparison harnesses (`tests`) | 167,000 |
 
+## Not completely tested
+
+This tree is tagged `pre-complete-rewrite` at the owner's request (2026-12-18) without a `make daily` run:
+the last full nightly run passed on 2026-12-14, on an older tree. What ran on this tree is each batch's
+change tier and the push checks, with the pinned-Lean comparisons of the Lean cache. Gforth 0.7.3 and the
+whole-suite coverage ratchet have not run on it. `make tag-check` therefore does not pass for this tag.
+
 ## Why the route changes
 
 Lean's own elaborator and tactic framework are about 175,000 lines of Lean (`Lean/Meta`, `Lean/Elab`), Mathlib's
