@@ -392,6 +392,7 @@ test-lib:
 	$(RUN) $(GFORTH) tests/lib/memo.fs
 	$(RUN) $(GFORTH) tests/lib/pqueue.fs
 	$(RUN) $(GFORTH) tests/lib/decimal.fs
+	$(RUN) $(GFORTH) tests/lib/fields.fs
 	$(RUN) $(GFORTH) tests/lib/bits.fs
 	$(RUN) $(GFORTH) tests/lib/texts.fs
 	$(RUN) $(GFORTH) tests/lib/blocks.fs
@@ -754,6 +755,21 @@ test-program-differential:
 
 test-program-stack-differential:
 	LEAN=$(LEAN) GFORTH=$(GFORTH) $(RUN) bash tests/program/stack-differential.sh
+
+# The translation route, part P2 (src/il/, docs/development/SEED.md): the reader, emitter and
+# loader on the stub runtime of tests/il/stub-rt.fs, the check of what the emitter compiles,
+# and bin/leanforth run on the fixture seed against pinned Lean's #eval
+# (tests/il/fixtures, made by scripts/il_fixtures.py). Gforth and Python 3 only.
+test-il:
+	$(RUN) $(SCRATCH) $(GFORTH) tests/il/il.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/il/run-cli.fs
+	$(RUN) python3 tests/il/emit-words.py
+
+test-il-run-e2e:
+	GFORTH=$(GFORTH) $(RUN) python3 tests/il/run-fixtures.py
+
+.PHONY: test-il test-il-run-e2e
+test: test-il test-il-run-e2e
 
 # Program track, phase 2 (docs/programming/PROGRAM_IR.md and PROGRAM_RECEIPTS.md):
 # the receipt schema and its examples, the IR reader, and the copies of the
