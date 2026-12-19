@@ -643,7 +643,7 @@
   "src/il/emit.fs": {
    "blocks": 429,
    "never_run": 1,
-   "reason": "unreachable: emit.fs:312 bad-form, the default of the expression and statement dispatch tables: seed-read.fs builds only the 13 statement and 13 expression kinds the tables fill, refusing any other letter or keyword as a malformed seed"
+   "reason": "unreachable: emit.fs:321 bad-form, the default of the expression and statement dispatch tables: seed-read.fs builds only the 13 statement and 13 expression kinds the tables fill, refusing any other letter or keyword as a malformed seed"
   },
   "src/import/checker-input.fs": {
    "blocks": 292,
@@ -1211,6 +1211,16 @@
    "blocks": 28,
    "never_run": 1,
    "reason": "measured 2026-11-12 at 3ac0558, not yet reviewed"
+  },
+  "src/rt/nat.fs": {
+   "blocks": 300,
+   "never_run": 3,
+   "reason": "unreachable: nat.fs:145 and :146 far-shiftr's panic needs a Nat of 2^32 bits or more (512 MiB), and nat.fs:155 is the block after nat-shiftl's too-big, which always THROWs"
+  },
+  "src/rt/string.fs": {
+   "blocks": 271,
+   "never_run": 1,
+   "reason": "unreachable: string.fs:284 name-part: equal hashes of two names whose parents differ in being the anonymous name would need a collision of Name.hash (mix-hash of 1723 against that of a non-anonymous parent); equal hashes with different parts are tested"
   }
  },
  "runs": 2759

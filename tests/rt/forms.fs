@@ -55,6 +55,14 @@ T{ s" rt-form-reference box" ' evaluate refused -> rt-form-late }T
 create long-name 300 allot  long-name 300 char x fill
 T{ long-name 300 s" y" gen-names s" ~ ~" ' gen refused -> rt-gen-long }T
 T{ s" ab" s" cd" gen-names s" 1 constant ~^" gen abcd -> 1 }T
+\ macro: refuses a definition without a stack comment, a comment never closed and a body without
+\ its ;macro (each an abort, -2); a \ in the body skips the rest of its line.
+T{ s" macro: zz-bad1 1 + ;macro" ' evaluate refused -> -2 }T
+T{ s" macro: zz-bad2 ( a -- b" ' evaluate refused -> -2 }T
+T{ s" macro: zz-bad3 ( a -- b ) 1 +" ' evaluate refused -> -2 }T
+macro: zz-twice ( x -- y )  \ a comment inside the body, skipped: dup 7 + ;macro
+  dup + ;macro
+T{ 4 zz-twice -> 8 }T
 cr .( src/rt/words.fs: the forms switch every caller) cr
 \ The replay of pinned Lean's 2767 values with the two replacements in place (it ends the run).
 include lean-values.fs

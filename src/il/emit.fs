@@ -266,9 +266,8 @@ constant own-boxes
   ." call of a declaration that did not compile: " info-name@ type cr
   decl-failed-throw throw ;
 : failed, ( info -- ) literal, postpone failed-call ;
-: call, ( info -- )
+: call, ( info -- )   \ info is callee's: a record with a usable kind (callee refuses info-none)
   dup info-kind @ info-failed = if failed, exit then
-  dup info-kind @ info-none = if drop why-callee emit-fail then
   dup info-xt @ swap info-imm @ if execute else compile, then ;
 \ The arguments of a call, those an extern does not take (erased or void, the
 \ bits of skip) left out: y compiled unless bit 0 of skip leaves it out, skip moved

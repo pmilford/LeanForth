@@ -132,6 +132,21 @@ T{ 0 box -1 cell-to-nat name-mk-num name-hash 1723 -1 mix-hash = -> true }T
 T{ 0 box 2 box 70 box nat-pow name-mk-num name-hash 1723 17 mix-hash = -> true }T
 \ Freeing a name frees its string (worklist), leaving a shared string alive.
 T{ s" k" str dup inc 0 box over name-mk-str dec rc@ -> 1 }T
+\ ---- Branch coverage round (S1c). Positions beyond 2^64 (values of pinned Lean's String.Pos.Raw.next,
+\ prev and isValid on "abc" at 2^64: 2^64+1, 2^64-1, false).
+2 box 64 box nat-pow constant pos64
+T{ s" abc" str dup pos64 string-utf8-next nat-repr dup string-utf8-byte-size swap dec swap dec
+   -> 20 box }T
+T{ s" abc" str dup pos64 string-utf8-next swap dec nat-repr s" 18446744073709551617" text= -> true }T
+T{ s" abc" str dup pos64 string-utf8-prev swap dec nat-repr s" 18446744073709551615" text= -> true }T
+T{ s" abc" str dup pos64 string-is-valid-pos swap dec -> 0 }T
+\ Names with equal hashes: a Name.num whose number is a Name.str's string hash; and two numbers above 2^64
+\ (hashed as 17); lean_name_eq walks the parts and finds them different.
+: hash-str ( -- n ) 0 box s" k" str name-mk-str ;
+: hash-num ( -- n ) 0 box s" k" str string-hash cell-to-nat name-mk-num ;
+T{ hash-str hash-num hash= hash-str hash-num ' name-eq both -> true 0 }T
+T{ 0 box pos64 name-mk-num 0 box pos64 2 box nat-mul name-mk-num hash= -> true }T
+T{ 0 box pos64 name-mk-num 0 box pos64 2 box nat-mul name-mk-num ' name-eq both -> 0 }T
 \ Interfaces: the return stack stays balanced.
 T{ s" ab" str $63 ' string-push rs-checked s" abc" text= -> true }T
 cr .( src/rt/string.fs: all tests passed) cr

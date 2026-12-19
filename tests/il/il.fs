@@ -360,6 +360,10 @@ T{ s" tests/il/fixtures/run.seed" ar2 sr seed-open drop sr seed-record nip
    sr seed-rest s" Init.Prelude 0" compare sr seed-line# sr seed-close
    -> outcome-ok 0 2 }T
 
+\ A declaration record kept (its arena stays), for the sealed emitter's test at the end.
+create sr3 /seed allot
+: f-decl ( -- decl ) begin sr3 seed-record drop [char] F = until sr3 seed-decl @ ;
+s" tests/il/fixtures/run.seed" ar2 sr3 seed-open drop f-decl constant a-decl
 \ ---- load.fs: the fixture seed, its functions called as Forth words
 T{ s" tests/il/fixtures/run.seed" loaded -> outcome-ok }T
 T{ 21 box lean' double execute -> 42 box }T
@@ -386,6 +390,22 @@ T{ ld load-twice once-seed loaded once-seed loaded ld load-line
 T{ ld load-twice info-name@ s" Once.f" compare -> 0 }T   \ named for run's message (review tr-s1 L5)
 T{ 5 box lean' Once.f execute -> 5 box }T
 
+\ ---- Branch coverage round (S1c)
+\ rt, runs an immediate runtime word (a test's own unbox) instead of compiling a call of it.
+get-current lf-rt set-current
+: unbox ( -- ) postpone 1 postpone rshift ; immediate
+set-current
+T{ seed{ s" M Imm.A 0" l+ s" F Imm.unbox u8 1 1 1 tobj" l+ s" V 2 u8 unbox 1" l+ s" R 2" l+
+   s" end 1 1 0" l+ }seed loaded 9 box lean' Imm.unbox execute -> outcome-ok 9 }T
+\ A pending list with no room: the declaration's note refuses (full), never a THROW.
+1000000 load-new drop constant ld3
+lf-il-private order+
+: limit-pending ( ld -- ) ld-pending dup slab-unit swap dup slab-free 0 swap slab-init drop ;
+lf-il-private order-
+ld3 limit-pending
+T{ seed{ s" M Pend.A 0" l+ s" F Pend.f tobj 1 1 1 tobj" l+ s" R 1" l+ s" end 1 1 0" l+ }seed
+   true ld3 load-seed -> outcome-full }T
+ld3 load-free
 \ ---- exports (X records): a Lean function as the runtime word of its C name
 \ Exp.early calls lean_exp_late before Exp.late is bound to it (in a later module);
 \ Exp.impl has a trailing
@@ -476,5 +496,8 @@ T{ x-seed false ld2 load-seed ld2 load-init ld2 load-bound ld2 load-failed
    -> outcome-invalid outcome-invalid 0 0 }T
 T{ ' noop s" il-test-sealed" rt-bind s" il-test-sealed" lf-rt-missing search-wordlist
    -> false 0 }T
+\ The emitter refuses a forward declaration and a declaration once the program is sealed.
+T{ ld2 load-emitter s" Sealed.fwd" 0 ' emit-forward catch nip nip nip nip seed-caught -> outcome-invalid }T
+T{ ld2 load-emitter a-decl emit-decl -> outcome-invalid }T
 ld2 load-free
 bye
