@@ -2,7 +2,7 @@
 
 Status: designed; nothing built. The owner asked the coordinating architect to review and approve the
 architecture (2026-12-18); approved the same evening with the amendments below. The owner chose seed I (section 2a) the
-same evening, with the process for a new Lean version to be documented (`docs/development/SEED.md`). Notes under `.claude/work/` are the
+same evening, with the process for a new Lean version to be documented (a seed page in the development documentation, written with part P2). Notes under `.claude/work/` are the
 project's untracked working notes.
 
 **Amendments of the review.**

@@ -2229,7 +2229,7 @@ for Lean programs in Forth). So:
    correct process to do it, if required again." So the first start uses the intermediate code pinned Lean
    stores for Init, Std and Lean, once (seed I of the design); it is discarded when LeanForth's own translated
    compiler reproduces it, and the steps to make it for a new Lean version are documented with the code
-   (`docs/development/SEED.md`, written with part P2).
+   (a seed page in the development documentation, written with part P2).
 3. The owner asked the coordinating architect to review and approve the architecture ("You review the new
    architecture and approve it"), and to continue only with the new design.
 4. The tree before the change is tagged `pre-complete-rewrite` without a `make daily` run, at the owner's
