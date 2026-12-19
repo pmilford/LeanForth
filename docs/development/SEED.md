@@ -63,7 +63,19 @@ seed in 0.1 s and Lean's in 1.7 s (gforth-fast, 2026-12-18).
 Order. Lean keeps a module's IR sorted by name and does not store the order it compiled
 declarations in (`declOrderExt`, `LCNF/PhaseExt.lean`, is not persistent), which a
 module's initialisation needs: EmitC's module initialiser runs the declarations in
-that order. The dumper rebuilds one (its header says how) from what Lean does store:
+that order. The dumper rebuilds an order of the same dependencies (its header says how)
+from what Lean does store, not Lean's own order, in two ways (review tr-p3a L5):
+
+- within a module, declarations are ordered by source position and name, with the edges
+  below; only each init attribute's chain (`initChain`) is exactly Lean's order;
+- across modules, the seeds loaded as `--seed init.seed --seed std.seed --seed
+  lean.seed` initialise all of Init, then all of Std, then all of Lean, while
+  `initialize_Lean` runs each Std module at its first import, between Lean modules: a
+  valid topological order of the imports, not Lean's.
+
+No difference has been seen from either (Init, Std and Lean initialise with `failed 0`;
+the probes of the review, one module and two, print what native Lean prints). The
+edges:
 
 - a body comes after every body of the module it uses, except around a cycle, where
   `Q` records announce the declarations used early;
