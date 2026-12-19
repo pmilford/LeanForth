@@ -30,9 +30,10 @@
 \ the runtime word's name for a C function name, by the naming rule of
 \ the design: `lean_` dropped, each `_` a `-` (lean_nat_add: nat-add),
 \ made in the caller's buffer of 255 bytes (false for a longer one).
-\ rt-bind ( xt c-addr u -- ) makes a Lean function exported under a C name
-\ (the seed's X record) the runtime word of that name when lf-rt lacks it:
-\ its not-yet word runs xt from then on and no longer counts as missing.
+\ rt-bind ( xt c-addr u -- flag ) makes a Lean function exported under a C
+\ name (the seed's X record) the runtime word of that name when lf-rt lacks
+\ it (true): its not-yet word runs xt from then on and no longer counts as
+\ missing; false, nothing done, when lf-rt has the word.
 \ rt-missing ( -- names uses ) the count of distinct missing words and of
 \ compiled uses of them; rt-missing-each ( xt -- ) runs xt ( uses c-addr u
 \ -- ) on each. lean-code-seal ( -- ) seals the compiled program
@@ -76,7 +77,8 @@ begin-structure /lean-info
   field: info-io       \ an IO Unit init declaration (N fact without a function)
   field: info-sig      \ the signature for run (cell-counted text), or 0
   field: info-obj      \ its result is an object (a constant's value is marked persistent)
-  field: info-skip     \ extern: bit i set when parameter i is erased (not passed in C)
+  field: info-skip     \ extern: bit i set when parameter i is erased or void (not passed in C)
+  field: info-voids    \ function: its trailing void parameters (an export's C call leaves them out)
   field: info-name     \ its name (cell-counted text in the dictionary)
   field: info-declared \ its F or E record was read (a second is refused)
 end-structure
@@ -162,10 +164,11 @@ lf-il set-current
 : [rt] ( "name" -- ) parse-name rt-xt if execute else compile, then ; immediate
 \ A Lean function's xt as the runtime word of a C name it is exported under
 \ ([export], the seed's X record): its not-yet word, made when no body has
-\ named it yet, runs xt from now on (lf-rt's own word, when it has one, stays).
-: rt-bind ( xt c-addr u -- )
-  2dup lf-rt search-wordlist if drop 2drop drop exit then
-  2dup rt-need lf-rt-missing search-wordlist drop >body cell+ ! ;
+\ named it yet, runs xt from now on; true. lf-rt's own word, when it has one,
+\ stays: false.
+: rt-bind ( xt c-addr u -- flag )
+  2dup lf-rt search-wordlist if drop 2drop drop false exit then
+  2dup rt-need lf-rt-missing search-wordlist drop >body cell+ ! true ;
 \ The missing runtime words: how many, and their compiled uses; each one.
 : rt-missing ( -- names uses ) 0 0 ['] sum-missing lf-rt-missing traverse-wordlist ;
 : rt-missing-each ( xt -- ) ['] each-missing lf-rt-missing traverse-wordlist drop ;

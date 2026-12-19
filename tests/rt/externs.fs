@@ -5,6 +5,7 @@ include ../support/tester.fs
 include ../support/checks.fs
 require ../../src/rt/ir.fs
 require ../../src/rt/externs.fs
+require ../../src/lib/decimal.fs
 lf-rt order+
 
 \ del-object: an object's memory back, its children untouched; a scalar left alone.
@@ -31,5 +32,34 @@ T{ def a2 huge array-get-borrowed def = -> true }T            \ a big Nat index:
 T{ def a2 1 box ' array-get-borrowed rs-checked -> 9 box }T
 T{ a2 1 ' array-uget-borrowed rs-checked a2 1 box ' array-fget-borrowed rs-checked
    -> 9 box 9 box }T
+
+\ Objects: is-scalar and is-exclusive-obj as 0/1, ptr-addr the address, void-mk lets x
+\ go, runtime-mark-persistent marks (count 0, never freed), runtime-forget keeps o.
+T{ 7 box is-scalar leaf is-scalar -> 1 0 }T
+T{ leaf dup is-exclusive-obj swap dup inc is-exclusive-obj -> 1 0 }T
+T{ leaf dup ptr-addr = -> true }T
+T{ heartbeats@ leaf void-mk heartbeats@ rot - -> 0 box 1 }T
+T{ leaf dup inc dup void-mk swap rc@ -> 0 box 1 }T
+T{ leaf runtime-mark-persistent dup rc@ swap dup dec rc@ -> 0 0 }T
+T{ leaf dup runtime-mark-multi-threaded = -> true }T
+T{ leaf dup inc dup runtime-forget swap rc@ -> 0 box 2 }T
+\ IO.initializing: true while the initialisers run, false once they are marked done.
+T{ io-initializing io-mark-end-initialization io-initializing -> 1 0 }T
+T{ 1 2 ' uint64-mix-hash rs-checked 0 box ' get-githash rs-checked drop -> 16582581243253999004 }T
+
+\ Pinned Lean's values (tests/rt/externs-values.txt, made by tests/rt/externs_values.py):
+\ a kind word, the Forth that computes the value, }= and Lean's result.
+variable compare-xt  variable lean-rows  variable differ
+: w-same ( u -- flag ) parse-name decimal>u = ;
+: i-same ( x -- flag ) int>decimal parse-name compare 0= ;
+\ The text after }= and its space (the text interpreter took the space).
+: s-same ( s -- flag ) dup string-cstr swap string-size 1- 0 parse compare 0= ;
+: w{ ( -- ) ['] w-same compare-xt ! ;
+: i{ ( -- ) ['] i-same compare-xt ! ;
+: s{ ( -- ) ['] s-same compare-xt ! ;
+: }= ( x "result" -- ) compare-xt @ execute 1 lean-rows +!
+  0= if 1 differ +! ." differs from Lean: " source type cr then ;
+include externs-values.txt
+T{ lean-rows @ differ @ -> 42 0 }T
 cr .( src/rt/ir.fs and externs.fs: all tests passed) cr
 bye

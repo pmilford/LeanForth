@@ -40,6 +40,7 @@ rt-needs obj-tag ctor-get alloc-ctor ctor-set mk-string-unchecked string-cstr st
 rt-needs array-get-size array-fget mk-empty-array-with-capacity array-push dec
 rt-needs box-uint64 unbox-uint64 box-usize unbox-usize box unbox scalar?
 rt-needs cstr-to-nat cstr-to-int nat>decimal int>decimal nat-dec-le ptr-tag
+rt-needs io-mark-end-initialization
 rt-needs tag-mpz tag-string tag-array
 -4440 constant run-throw-base
 \ THROW the exit status n of a run that cannot go on, with a message.
@@ -222,8 +223,12 @@ end-structure
   ." leanforth run: a seed file that cannot be read or is malformed, line "
   rn-ld @ load-line .u cr run-throw-base 4 - throw ;
 : load-one ( c-addr u rn -- ) {: rn :}
-  rn rn-init @ rn rn-ld @ load-seed dup ok? 0= if rn seed-failed then drop
+  false rn rn-ld @ load-seed dup ok? 0= if rn seed-failed then drop
   1 rn rn-seeds +! ;
+\ Every seed compiled: the modules initialised in their order (unless --no-init),
+\ then the end of initialisation marked, as Lean's main does before running.
+: initialise ( rn -- ) dup rn-init @ if dup rn-ld @ load-init then drop
+  [rt] io-mark-end-initialization ;
 : option ( c-addr u rn -- flag ) {: c u rn :}
   c u s" --seed" compare 0= if command-arg rn load-one true exit then
   c u s" --no-init" compare 0= if false rn rn-init ! true exit then
@@ -235,7 +240,8 @@ end-structure
 : .missing ( uses c-addr u -- ) ." missing " type space .u cr ;
 : .stats ( rn -- ) dup rn-missing @ if ['] .missing rt-missing-each then
   dup rn-stats @ 0= if drop exit then rn-ld @ dup load-emitter emit-stats .emit
-  load-inits ." initialised " swap .u ."  failed " .u cr
+  dup load-inits ." initialised " swap .u ."  failed " .u cr
+  load-bound ." exports bound as runtime words " .u cr
   rt-missing ." runtime words missing " swap .u ."  uses " .u cr ;
 \ NAME's record, and the types of its signature after their count.
 : info-of ( c-addr u -- info ) 2dup info-find ?dup if nip nip exit then
@@ -264,8 +270,9 @@ end-structure
   100000000 load-new ok? 0= if s" no room for the loader" 3 run-fail then over rn-ld ! ;
 : run-cli ( -- ) new-run {: rn :}
   begin next-arg dup while 2dup s" --" string-prefix?
-  while rn option 0= if usage then repeat rn .stats run-name exit then
-  2drop rn .stats rn rn-stats @ rn rn-missing @ or ?exit rn rn-seeds @ 0= if usage then ;
+  while rn option 0= if usage then repeat rn initialise rn .stats run-name exit then
+  2drop rn initialise rn .stats rn rn-stats @ rn rn-missing @ or ?exit
+  rn rn-seeds @ 0= if usage then ;
 : status ( code -- n ) dup run-throw-base swap - dup 1 6 within if nip exit then drop
   ." leanforth run: the run stopped with THROW " . cr 5 ;
 lf-il set-current

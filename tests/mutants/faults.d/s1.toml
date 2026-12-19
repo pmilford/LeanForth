@@ -33,3 +33,84 @@ old = '''  dup scalar? if 2dup unbox swap array-size u< else false then ;'''
 new = '''  dup scalar? if 2dup unbox swap array-size u< else true then ;'''
 test = "$GFORTH tests/rt/externs.fs"
 reason = "S1: a big Nat index (an object) is out of bounds, never unboxed"
+
+[[fault]]
+id = "s1-mix-hash-shift"
+file = "src/rt/externs.fs"
+old = '''  mix-m * dup 47 rshift xor mix-m xor xor mix-m * ;'''
+new = '''  mix-m * dup 48 rshift xor mix-m xor xor mix-m * ;'''
+test = "$GFORTH tests/rt/externs.fs"
+reason = "S1: Lean's mixHash shifts by 47 (pinned Lean's values)"
+
+[[fault]]
+id = "s1-strict-and-or"
+file = "src/rt/externs.fs"
+old = ''': strict-and ( b1 b2 -- b ) and ;'''
+new = ''': strict-and ( b1 b2 -- b ) or ;'''
+test = "$GFORTH tests/rt/externs.fs"
+reason = "S1: strictAnd is and"
+
+[[fault]]
+id = "s1-forget-frees"
+file = "src/rt/externs.fs"
+old = ''': runtime-forget ( o -- box0 ) drop 0 box ;'''
+new = ''': runtime-forget ( o -- box0 ) dec 0 box ;'''
+test = "$GFORTH tests/rt/externs.fs"
+reason = "S1: Runtime.forget keeps its object (never freed), it does not let it go"
+
+[[fault]]
+id = "s1-void-mk-kept"
+file = "src/rt/externs.fs"
+old = ''': void-mk ( x -- box0 ) dec 0 box ;'''
+new = ''': void-mk ( x -- box0 ) drop 0 box ;'''
+test = "$GFORTH tests/rt/externs.fs"
+reason = "S1: lean_void_mk lets its argument go"
+
+[[fault]]
+id = "s1-export-voids-dropped"
+file = "src/il/load.fs"
+old = '''  >r :noname r@ info-voids @ voids, r> info-xt @ compile, postpone ; ;'''
+new = '''  >r :noname r> info-xt @ compile, postpone ; ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "S1: an export's trailing void parameters get box 0, as Lean's C call of it passes them"
+
+[[fault]]
+id = "s1-trailing-voids-all"
+file = "src/il/emit.fs"
+old = ''': trailing-voids ( decl -- n ) decl-xs @ 0 begin 2dup void-from-end? while 1+ repeat nip ;'''
+new = ''': trailing-voids ( decl -- n ) decl-xs @ 0 swap dup items 0 ?do dup i void-param? if swap 1+ swap then loop drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "S1: only the void parameters at the end count, not one in the middle"
+
+[[fault]]
+id = "s1-bind-overrides-rt"
+file = "src/il/decls.fs"
+old = '''  2dup lf-rt search-wordlist if drop 2drop drop false exit then
+  2dup rt-need'''
+new = '''  2dup rt-need'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "S1: lf-rt's own word of a C name stays when a Lean function is exported under it"
+
+[[fault]]
+id = "s1-bound-counted-missing"
+file = "src/il/decls.fs"
+old = ''': unbound ( nt -- body flag ) name>interpret >body dup cell+ @ 0= ;'''
+new = ''': unbound ( nt -- body flag ) name>interpret >body true ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "S1: a not-yet word bound to an export no longer counts as missing"
+
+[[fault]]
+id = "s1-init-per-module"
+file = "src/il/load.fs"
+old = ''': r-module ( ld -- ld ) ;'''
+new = ''': r-module ( ld -- ld ) dup inits dup ld-pending slab-clear ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "S1: every module compiled before any initialiser runs, as Lean's linked code is (an extern a later module exports)"
+
+[[fault]]
+id = "s1-initializing-stays"
+file = "src/rt/externs.fs"
+old = ''': io-mark-end-initialization ( -- ) 0 initializing ! ;'''
+new = ''': io-mark-end-initialization ( -- ) ;'''
+test = "$GFORTH tests/rt/externs.fs"
+reason = "S1: IO.initializing is false once the initialisers are done"

@@ -42,7 +42,7 @@ words, `is-exclusive`) are 0 or 1, not Forth flags.
 | `io.fs` | thunks, `ST`/`IO` references, panics on a `String`, tasks run at once, IO results and `IO.Error`, handles on files, time, random bytes, the environment, exit; stubs for processes, directories and the network | lean.h 1510-1585, 3160-3235; object.cpp; io.cpp |
 | `math.fs` | `Nat.powMod`, `Float.toString`, `frExp`, `scaleB`, the C math functions (`sin` .. `pow`, `sinf` ..) | lean.h 1807, 3076-3085; object.cpp 1629, 1922-2010 |
 | `ir.fs` | the IR forms' own words beyond the groups: `del-object` (`del`), `internal-panic-unreachable` (`unreachable`) | lean.h `lean_del_object`, EmitC.lean |
-| `externs.fs` | externs that Init, Std and Lean call and the groups lack (slice S1): the borrowed array reads | lean.h `lean_array_get_borrowed` .. |
+| `externs.fs` | externs that Init, Std and Lean call and the groups lack (slice S1): the borrowed array reads, `mixHash`, `Int64.toInt`, strict `or`/`and`, pointer and object tests, `IO.initializing` and its end, the build's facts (version, platform, githash); values against pinned Lean in `tests/rt/externs-values.txt` (`tests/rt/externs_values.py`) | lean.h 348-3490, io.cpp 76-84 and 1612-1634, platform.cpp |
 
 ## Objects and memory
 

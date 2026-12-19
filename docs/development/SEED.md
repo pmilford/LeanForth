@@ -36,7 +36,7 @@ the reader checks. Between them, module by module in import order:
 | `Q` | name, parameters | a declaration that a body uses before the module defines it (a cycle) |
 | `F` | name, result type, count, params (x, borrow 0/1, type) | a function or constant (`Decl.fdecl`); its body follows |
 | `E` | name, type, count, params, count, extern entries | an extern (`Decl.extern`); entries `adhoc B`, `inline B PAT`, `standard B FN`, `opaque` |
-| `X` | name, C name | `[export]` |
+| `X` | name, C name | `[export]`: the loader binds the function as the runtime word of the C name when `src/rt` lacks one (an extern Lean implements in Lean, such as `lean_string_contains`; 220 over the three seeds) |
 | `Y` | name, count, types in prefix form, result | the Lean signature, for `bin/leanforth run` |
 | `N` | `init` or `builtin`, declaration, init function or `%` | an `[init]` or `[builtin_init]` fact |
 | `B` | name, implementation | `implemented_by` (already applied in the IR) |

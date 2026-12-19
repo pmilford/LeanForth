@@ -136,8 +136,8 @@ defer walk ( em xt node -- )
   drop 2drop ; is walk
 
 \ ---- variables: slots and join points
-: bigger ( em n -- em ) dup il-count-limit u< 0= if why-other emit-fail then
-  1+ over em-size @ max over em-size ! ;
+\ (Each index is below il-count-limit: the reader refuses a larger one, review M3.)
+: bigger ( em n -- em ) 1+ over em-size @ max over em-size ! ;
 : params-bigger ( em xs -- em )
   dup items 0 ?do dup i triple param-x @ swap >r bigger r> loop drop ;
 : note-size ( em node -- em )
@@ -405,10 +405,17 @@ create inc-names s" inc" counted, s" inc-n" counted, s" inc-ref" counted,
 \ The deferred word made for a function used before its declaration.
 : fwd-note ( em info -- )
   dup info-kind @ info-function = if info-xt @ swap em-fwd ! else 2drop then ;
+\ The void parameters at the end of a function's (the IO world of an IO action):
+\ whether parameter k from the end (0 the last) is one, and how many there are.
+: void-param? ( xs i -- flag ) triple param-ty @ ty-void = ;
+: void-from-end? ( xs k -- flag )
+  over items swap - dup 0> if 1- void-param? else 2drop false then ;
+: trailing-voids ( decl -- n ) decl-xs @ 0 begin 2dup void-from-end? while 1+ repeat nip ;
 \ Start the word: a constant's nameless one, or a function's of its name.
 : start-word ( em decl -- ) {: em decl :}
   decl decl-xs @ items 0= if :noname exit then
   decl decl-name @ cell-count 2dup info-make dup em swap fwd-note >r
+  decl trailing-voids r@ info-voids !
   lean-code ['] : named-in info-function r@ info-kind ! latestxt r> info-xt ! ;
 : body-word, ( em decl -- ) {: em decl :}
   decl decl-xs @ items em em-nslots @ frame-enter,

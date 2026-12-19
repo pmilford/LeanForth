@@ -47,7 +47,8 @@ create sbuf 1024 allot  variable s#
   s" E Cli.dup2 tobj 0 1 standard all lean_il_test_two" l+
   s" Y Cli.unbal 1 Nat Nat" l+ s" F Cli.unbal tobj 1 1 1 tobj" l+
   s" V 2 tobj fap Cli.dup2 0" l+ s" R 2" l+
-  s" end 1 7 1" l+ ;
+  s" Y Cli.str 1 Nat String" l+ s" F Cli.str tobj 1 1 1 tobj" l+ s" R 1" l+
+  s" end 1 8 1" l+ ;
 : written ( c-addr u -- )
   w/o create-file throw >r sbuf s# @ r@ write-file throw r> close-file throw ;
 cli-seed! cli-seed written
@@ -106,6 +107,11 @@ T{ s" buildTree 100000" run$ -> 0 }T
 T{ s" Cli.ty 7" run$ s" Cli.bad 1" run$ s" Cli.tree 1" run$ s" Cli.big 1" run$ -> 0 5 2 2 }T
 T{ s" Cli.someInt -3" run$ s" Cli.half 1" run$ -> 0 2 }T   \ some (-3); a Float argument
 T{ s" Cli.unbal 1" run$ -> 5 }T       \ a value too many left on the stack
+T{ s" Cli.str 1" run$ -> 2 }T          \ a scalar where its type needs a String object
+\ A UInt64 argument up to 2^64-1; one more is refused.
+T{ s" mix 18446744073709551615 1" run$ s" mix 18446744073709551616 1" run$ -> 0 4 }T
+T{ s" mix 99999999999999999999999 1" run$ s" mix 1x 1" run$ -> 4 4 }T
+T{ s" --missing" run$ s" --missing --stats" run$ s" --missing sumTo 2" run$ -> 0 0 0 }T
 \ The program is sealed now: a seed of new names loaded after a run is refused.
 s" il-run3.seed" scratch-file 2constant cli-seed3
 0 s# ! s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+

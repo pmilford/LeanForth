@@ -381,6 +381,63 @@ T{ rooms wide loaded swap rooms swap - -> outcome-ok 1 }T
   s" R 1" l+ s" end 1 1 0" l+ }seed ;
 T{ once-seed loaded once-seed loaded ld load-line -> outcome-ok outcome-invalid 4 }T
 T{ 5 box lean' Once.f execute -> 5 box }T
+
+\ ---- exports (X records): a Lean function as the runtime word of its C name
+\ Exp.early calls lean_exp_late before Exp.late is bound to it (in a later module);
+\ Exp.impl has a trailing
+\ void (the IO world), which its binding passes as box 0; lf-rt's own nat-add stays;
+\ a constant, a name never declared and a C name over 255 bytes bind nothing.
+: x-long ( -- ) s" X Exp.impl " text+ 256 0 do s" x" text+ loop s" " l+ ;
+: exp-seed ( -- c-addr u ) seed{ s" M Exp.A 0" l+
+  s" E Exp.early tobj 1 1 1 tobj 1 standard all lean_exp_late" l+
+  s" F Exp.useEarly tobj 1 1 1 tobj" l+ s" V 2 tobj fap Exp.early 1 1" l+ s" R 2" l+
+  s" F Exp.c tobj 0" l+ s" V 1 tobj num 3" l+ s" V 2 tobj fap Exp.early 1 1" l+ s" R 2" l+
+  s" F Exp.impl tobj 3 1 1 tobj 2 1 tobj 3 0 void" l+ s" V 4 tobj fap Unit.natAdd 2 1 2" l+
+  s" R 4" l+ s" X Exp.impl lean_exp_add" l+  x-long
+  s" E Exp.add tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_exp_add" l+
+  s" F Exp.use tobj 1 1 1 tobj" l+ s" V 2 tobj fap Exp.add 2 1 1" l+ s" R 2" l+
+  s" M Exp.B 0" l+
+  s" F Exp.late tobj 1 1 1 tobj" l+ s" V 2 tobj fap Unit.natAdd 2 1 1" l+ s" R 2" l+
+  s" X Exp.late lean_exp_late" l+ s" X Exp.late lean_nat_add" l+
+  s" F Exp.konst tobj 0" l+ s" V 1 tobj num 7" l+ s" R 1" l+ s" X Exp.konst lean_exp_konst" l+
+  s" X Exp.never lean_exp_never" l+
+  s" F Exp.two tobj 3 1 1 tobj 2 0 void 3 0 void" l+ s" R 1" l+
+  s" F Exp.mid tobj 3 1 1 tobj 2 0 void 3 1 tobj" l+ s" R 1" l+
+  s" end 2 8 2" l+ }seed ;
+: voids-of ( c-addr u -- n ) info-find info-voids @ ;
+T{ ld load-bound exp-seed loaded ld load-bound rot - -> outcome-ok 2 }T
+T{ 5 box lean' Exp.use execute 4 box lean' Exp.useEarly execute -> 10 box 8 box }T
+\ Exp.c, initialised after every module compiled (as Lean's linked code is), calls
+\ the extern that the later module Exp.B implements.
+T{ lean' Exp.c execute @ -> 6 box }T
+T{ s" Exp.impl" voids-of s" Exp.two" voids-of s" Exp.mid" voids-of s" Exp.late" voids-of
+   -> 1 2 0 0 }T
+T{ s" exp-konst" lf-rt-missing search-wordlist s" exp-never" lf-rt-missing search-wordlist
+   -> 0 0 }T
+T{ s" nat-add" lf-rt search-wordlist nip -> -1 }T
+\ Bound words no longer count as missing, nor are they listed.
+T{ 0 seen ! ' saw rt-missing-each seen @ missing-names = -> true }T
+: exp? ( flag uses c-addr u -- flag' ) s" exp-" string-prefix? nip or ;
+T{ false ' exp? rt-missing-each -> false }T
+
+\ ---- 65 parameters, one past the skip mask's width: a call passes each one; an
+\ extern whose 65th parameter is erased, and one with a C name over 255 bytes, refused.
+: n+ ( n -- ) s"  " text+ 0 <# #s #> text+ ;
+\ n parameters, the last of type ty (owned), the others borrowed objects.
+: params+ ( n ty-addr ty-u -- ) 2>r dup n+ dup 1 ?do i n+ s"  1 tobj" text+ loop
+  n+ s"  0 " text+ 2r> text+ ;
+: args+ ( n -- ) dup n+ 0 do 1 n+ loop ;
+: wide-seed ( -- c-addr u ) seed{ s" M Wide.A 0" l+
+  s" F Wide.p65 tobj" text+ 65 s" tobj" params+ s" " l+ s" R 65" l+
+  s" F Wide.call tobj 1 1 1 tobj" l+ s" V 2 tobj fap Wide.p65" text+ 65 args+ s" " l+ s" R 2" l+
+  s" E Wide.e65 tobj" text+ 65 s" erased" params+ s"  1 standard all lean_nat_add" l+
+  s" E Wide.long tobj 1 1 1 tobj 1 standard all lean_" text+ 256 0 do s" x" text+ loop s" " l+
+  s" end 1 2 2" l+ }seed ;
+: types ( -- n ) ld load-emitter why-type emit-count ;
+T{ types wide-seed loaded types rot - -> outcome-ok 2 }T
+T{ 7 box lean' Wide.call execute -> 7 box }T
+T{ s" Wide.e65" info-find info-kind @ s" Wide.long" info-find info-kind @
+   -> info-failed info-failed }T
 ld load-free
 
 \ ---- every allocation refused in turn: the loader fails closed (full), never a THROW

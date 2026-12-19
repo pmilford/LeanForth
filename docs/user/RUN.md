@@ -37,8 +37,10 @@ bin/leanforth run [--seed FILE]... [--no-init] [--stats] [--missing] [--verbose]
 
 - `--seed FILE` loads a seed file; several are loaded in the order given (the seeds of
   Init, Std and Lean: `--seed init.seed --seed std.seed --seed lean.seed`). Every
-  declaration is compiled; each module's constants and `initialize` declarations are
-  run when the module has been loaded, as Lean's module initialiser does.
+  declaration is compiled; then each module's constants and `initialize` declarations
+  are run, module by module in import order, as Lean's module initialisers are once its
+  native code is linked (so an initialiser may call a function that a later module
+  exports under a C name, `@[export]`).
 - `--no-init` skips that initialisation (constants then read as 0: for measuring the
   compilation only).
 - `--stats` prints the bodies compiled, their statements, the largest frame and

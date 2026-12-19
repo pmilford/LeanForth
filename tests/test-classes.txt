@@ -69,7 +69,7 @@ test-run-records                   unit    one premise check runs bin/leanforth 
 test-bignum                        unit
 test-bigint                        unit
 test-rt                            unit    tests/rt/*.fs: the Lean runtime's word groups, checking variant, inline forms
-reference-rt                       e2e     lean_values.py --check: pinned Lean's values of the runtime's words made again
+reference-rt                       e2e     lean_values.py and externs_values.py --check: pinned Lean's values of the runtime's words made again
 test-sha256                        unit
 test-sections                      unit
 test-lib-standalone                unit

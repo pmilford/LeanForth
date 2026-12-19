@@ -8,13 +8,34 @@
 \ element's count alone; an index out of bounds panics as array-get does (def counted
 \ up, Lean's message).
 \
-\ State: none. Requires array.fs. Example:
+\ Scalars and objects (lean.h 348, 767, 2293, 2815, 3170, 3236, 3453; io.cpp 1612-1634):
+\ uint64-mix-hash ( h k -- h' ) (MurmurHash2's 64-bit step, Lean's mixHash),
+\ int64-to-int-sint ( u -- x ), strict-or and strict-and ( b1 b2 -- b ), is-scalar and
+\ is-exclusive-obj ( x -- u8 ), ptr-addr ( o -- usize ), void-mk ( x -- box0 ) (x let
+\ go), runtime-mark-persistent and runtime-mark-multi-threaded ( o -- o ) (one thread:
+\ the second leaves o as it is), runtime-forget ( o -- box0 ) (o kept, never freed).
+\
+\ Initialisation (io.cpp 76-84): io-initializing ( -- u8 ), 1 while the modules'
+\ initialisers run, as IO.initializing, until io-mark-end-initialization ( -- ), which
+\ the loader's caller runs once they are done (bin/leanforth run, before NAME); one
+\ flag for the process, as Lean's g_initializing is.
+\
+\ The build's facts (lean.h 3461-3490, platform.cpp, version.h): each ( unit -- x ) with
+\ the value of the pinned Lean 4.35.0 build the seeds come from (x86_64 Linux, release,
+\ no LLVM back end, not stage 0), the word size the host's cell: version-get-major
+\ -minor -patch -is-release -special-desc, system-platform-nbits -windows -osx -linux
+\ -emscripten -target, get-githash, internal-is-stage0, internal-has-llvm-backend.
+\
+\ State: the initialisation flag (one cell, the process's). Requires fixed.fs,
+\ array.fs and string.fs. Example:
 \   0 box mk-empty-array-with-capacity 7 box array-push
 \   dup 0 array-uget-borrowed unbox .  0 box over 3 box array-get-borrowed unbox .
 \   \ prints: 7 0 (and Lean's index message on standard error)
 
 base @ decimal
+require ./fixed.fs
 require ./array.fs
+require ./string.fs
 
 rt-open
 lf-rt set-current
@@ -27,6 +48,46 @@ lf-rt-private set-current
 lf-rt set-current
 : array-get-borrowed ( def a i -- x )
   in-bounds? if rot drop array-fget-borrowed exit then array-get ;
+
+\ ---- scalars and objects
+lf-rt-private set-current
+$c6a4a7935bd1e995 constant mix-m
+lf-rt set-current
+: uint64-mix-hash ( h k -- h' )
+  mix-m * dup 47 rshift xor mix-m xor xor mix-m * ;
+: int64-to-int-sint ( u -- x ) int64-to-int ;
+: strict-or ( b1 b2 -- b ) or ;
+: strict-and ( b1 b2 -- b ) and ;
+: is-scalar ( x -- u8 ) 1 and ;
+: is-exclusive-obj ( o -- u8 ) is-exclusive ;
+: ptr-addr ( o -- usize ) ;
+: void-mk ( x -- box0 ) dec 0 box ;
+: runtime-mark-persistent ( o -- o ) dup mark-persistent ;
+: runtime-mark-multi-threaded ( o -- o ) ;
+: runtime-forget ( o -- box0 ) drop 0 box ;
+
+\ ---- initialisation
+lf-rt-private set-current
+create initializing 1 ,
+lf-rt set-current
+: io-initializing ( -- u8 ) initializing @ ;
+: io-mark-end-initialization ( -- ) 0 initializing ! ;
+
+\ ---- the build's facts, as the pinned Lean build has them
+: version-get-major ( unit -- x ) drop 4 box ;
+: version-get-minor ( unit -- x ) drop 35 box ;
+: version-get-patch ( unit -- x ) drop 0 box ;
+: version-get-is-release ( unit -- u8 ) drop 1 ;
+: version-get-special-desc ( unit -- s ) drop s" " mk-string ;
+: system-platform-nbits ( unit -- x ) drop 1 cells 8 * box ;
+: system-platform-windows ( unit -- u8 ) drop 0 ;
+: system-platform-osx ( unit -- u8 ) drop 0 ;
+: system-platform-linux ( unit -- u8 ) drop 1 ;
+: system-platform-emscripten ( unit -- u8 ) drop 0 ;
+: system-platform-target ( unit -- s ) drop s" x86_64-unknown-linux-gnu" mk-string ;
+: get-githash ( unit -- s ) drop s" eb6cafb7290e8bd5f2937522d8d804f58f02bafc" mk-string ;
+: internal-is-stage0 ( unit -- u8 ) drop 0 ;
+: internal-has-llvm-backend ( unit -- u8 ) drop 0 ;
 lf-rt-private set-current
 rt-close
 base !

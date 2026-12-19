@@ -1,26 +1,37 @@
 \ The loader: a whole seed file (seed-read.fs) compiled declaration by
-\ declaration (emit.fs), module by module in the seed's order, and each
-\ module initialised when its last record has been read, as the
-\ initialiser that Lean 4.35.0 emits for a module does
-\ (Lean/Compiler/LCNF/EmitC.lean, emitDeclInit): in declaration order, a
-\ constant with an init function (an N record) gets that IO action's
-\ value, an IO Unit init declaration is run, and every other constant is
-\ evaluated; each value is marked persistent. Untrusted.
+\ declaration (emit.fs), module by module in the seed's order; then the
+\ modules initialised in that order, as the initialiser that Lean 4.35.0
+\ emits for a module does (Lean/Compiler/LCNF/EmitC.lean, emitDeclInit): in
+\ declaration order, a constant with an init function (an N record) gets
+\ that IO action's value, an IO Unit init declaration is run, and every
+\ other constant is evaluated; each value is marked persistent. As in Lean's
+\ native code, where every module is linked before any initialiser runs,
+\ all the code is compiled first: an initialiser may call an extern that a
+\ later module implements (lean_string_contains, an export of
+\ String.Internal.containsImpl, is called 180,000 lines before it is
+\ compiled in Init's seed). Untrusted.
 \
 \ Records: M starts a module; Q makes a forward word or cell
 \ (emit-forward); F and E are compiled (emit-decl); Y keeps a
 \ declaration's signature for run (info-sig, the record's fields); N
-\ sets an init fact; X (export names) and B (implemented_by, already
-\ applied by Lean's compiler in the IR) are read and not needed.
+\ sets an init fact; X binds a function exported under a C name
+\ (`@[export]`) as the runtime word of that name when lf-rt lacks it
+\ (decls.fs's rt-bind; an extern implemented in Lean, such as
+\ lean_string_intercalate, is called through it), its trailing void
+\ parameters given box 0 as Lean's C code gives them; B (implemented_by,
+\ already applied by Lean's compiler in the IR) is read and not needed.
 \
 \ load-new ( arena-size -- loader outcome ) a loader, its arena and its
 \ emitter; load-free ( loader -- ). load-seed ( c-addr u init? loader --
-\ outcome ) reads and compiles the seed file c-addr u, initialising each
-\ module when init? is true: ok, or the reader's outcome (invalid with
+\ outcome ) reads and compiles the seed file c-addr u, then, when init? is
+\ true, initialises every module read and not initialised yet (load-init
+\ ( loader -- ) does that alone, after several seeds compiled with init?
+\ false): ok, or the reader's outcome (invalid with
 \ load-line ( loader -- n ) the line, full, a file error); a declaration
 \ that does not compile, or a constant whose initialisation THROWs, is
 \ counted, not an error. load-emitter ( loader -- em ) for emit-stats and
-\ emit-count; load-inits ( loader -- ok failed ) the initialisations.
+\ emit-count; load-inits ( loader -- ok failed ) the initialisations;
+\ load-bound ( loader -- n ) the exports bound as runtime words.
 \ With load-verbose ( loader -- ) set, each failure is printed with its
 \ reason.
 \
@@ -46,14 +57,16 @@ require ./emit.fs
 lf-il-private module-open
 begin-structure /loader
   /seed +field ld-seed
-  /slab +field ld-module     \ the infos of the current module's declarations, in order
+  /slab +field ld-pending    \ the infos of the declarations not initialised yet, in order
   field: ld-arena
   field: ld-em
   field: ld-init?
   field: ld-verbose
   field: ld-init-ok  field: ld-init-failed
+  field: ld-bound            \ the exports bound as runtime words
+  255 +field ld-name         \ a runtime word's name being made (rt-name)
 end-structure
-16777216 constant ld-module-limit
+16777216 constant ld-pending-limit
 \ The next field of a record's rest, decoded; a number.
 : rest-field ( c-addr u -- c-addr' u' f-addr f-u )
   field-next field-decode ok? 0= if outcome-invalid seed-fail then ;
@@ -81,16 +94,15 @@ rt-needs obj-tag ctor-get inc dec mark-persistent
 : init-one ( info -- flag )
   dup info-kind @ info-constant = if init-constant true exit then
   dup info-io @ if init-io true exit then drop false ;
-: init-failed ( ld info code -- ld )
-  drop over ld-verbose @ if ." initialisation failed: " dup info-name@ type cr then drop
-  1 over ld-init-failed +! ;
+\ A failed initialisation counted; with load-verbose, its name and THROW code printed.
+: init-failed ( ld info code -- ld ) 2 pick ld-verbose @ if
+    ." initialisation failed: " over info-name@ type ."  (THROW " dup 0 .r ." )" cr then
+  2drop 1 over ld-init-failed +! ;
 : init-try ( ld info -- ld )
   dup ['] init-one catch ?dup if nip init-failed exit then
   nip if 1 over ld-init-ok +! then ;
-: module-init ( ld -- )
-  dup ld-init? @ 0= if drop exit then
-  dup ld-module slab-data 0 ?do dup i cells + @ rot swap init-try swap loop 2drop ;
-: module-end ( ld -- ) dup module-init ld-module slab-clear ;
+: inits ( ld -- )
+  dup ld-pending slab-data 0 ?do dup i cells + @ rot swap init-try swap loop 2drop ;
 
 \ ---- the records
 create why-names s" a call of a name with no usable declaration" counted,
@@ -100,7 +112,7 @@ create why-names s" a call of a name with no usable declaration" counted,
   ." not compiled: " dup ld-seed seed-decl @ decl-name @ cell-count type ."  ("
   why-names swap ld-em @ emit-why 1- counted-nth count type ." )" cr ;
 : note-decl ( ld -- )
-  dup ld-seed seed-decl @ decl-name @ cell-count info-find over ld-module slab-push
+  dup ld-seed seed-decl @ decl-name @ cell-count info-find over ld-pending slab-push
   ok? 0= if outcome-full seed-fail then drop ;
 : r-decl ( ld -- ld )
   dup ld-em @ over ld-seed seed-decl @ emit-decl dup outcome-invalid = if seed-fail then
@@ -108,21 +120,34 @@ create why-names s" a call of a name with no usable declaration" counted,
   dup note-decl ;
 : r-forward ( ld -- ld )
   dup ld-em @ over ld-seed seed-rest rest-field 2swap rest-number nip nip emit-forward ;
-: r-module ( ld -- ld ) dup module-end ;
+: r-module ( ld -- ld ) ;
 : sig-keep ( info c-addr u -- ) here -rot cell-counted, swap info-sig ! ;
 : r-sig ( ld -- ld ) dup ld-seed seed-rest rest-field info-make -rot sig-keep ;
 \ N KIND DECL FN: FN's info as DECL's init function, or DECL an IO Unit initialiser.
 : r-init ( ld -- ld )
   dup ld-seed seed-rest rest-field 2drop rest-field info-make >r rest-field
   dup 0= if 2drop 2drop true r> info-io ! exit then info-make r> info-initfn ! 2drop ;
+\ X NAME CNAME: the function NAME as the runtime word of CNAME (an xt that
+\ gives its trailing void parameters box 0 first, when it has any).
+: voids, ( n -- ) 0 ?do 1 postpone literal loop ;
+: export-xt ( info -- xt ) dup info-voids @ 0= if info-xt @ exit then
+  >r :noname r@ info-voids @ voids, r> info-xt @ compile, postpone ; ;
+: bind ( ld info c-addr u -- ld ) 3 pick ld-name rt-name 0= if drop exit then
+  rot export-xt -rot rt-bind if 1 over ld-bound +! then ;
+\ An exported function's info, 0 when it did not compile to a function.
+: exported ( c-addr u -- info | 0 )
+  info-find dup if dup info-kind @ info-function <> if drop 0 then then ;
+: r-export ( ld -- ld ) dup ld-seed seed-rest rest-field exported >r rest-field 2swap 2drop
+  r> ?dup if -rot bind exit then 2drop ;
 : r-skip ( ld -- ld ) ;
 128 ' r-skip xt-table: record-readers
 ' r-decl char F record-readers xt-table!   ' r-decl char E record-readers xt-table!
 ' r-forward char Q record-readers xt-table! ' r-module char M record-readers xt-table!
 ' r-sig char Y record-readers xt-table!    ' r-init char N record-readers xt-table!
+' r-export char X record-readers xt-table!
 : records ( ld -- outcome )
   begin dup ld-seed seed-record ok-then? while
-    ?dup 0= if module-end outcome-ok exit then record-readers xt-table@ execute
+    ?dup 0= if drop outcome-ok exit then record-readers xt-table@ execute
   repeat nip ;
 
 \ The loader's parts, each kept in it when made; all given back on a failure.
@@ -130,24 +155,27 @@ create why-names s" a call of a name with no usable declaration" counted,
   il-arena-new ok-then? if over ld-arena ! outcome-ok then ;
 : loader-emitter ( ld -- ld outcome )
   dup ld-arena @ emit-new ok-then? if over ld-em ! outcome-ok then ;
-: loader-module ( ld -- ld outcome ) dup ld-module >r cell ld-module-limit r> slab-init ;
+: loader-pending ( ld -- ld outcome ) dup ld-pending >r cell ld-pending-limit r> slab-init ;
 \ The emitter is made last, so a failure gives back the arena alone.
 : load-undo ( ld outcome -- 0 outcome )
   over ld-arena @ ?dup if il-arena-free then swap free drop 0 swap ;
 lf-il set-current
 : load-new ( arena-size -- loader outcome )
   /loader allocate if 2drop 0 outcome-full exit then dup /loader erase swap loader-arena
-  dup ok? if drop loader-module then dup ok? if drop loader-emitter then
+  dup ok? if drop loader-pending then dup ok? if drop loader-emitter then
   dup ok? 0= if load-undo then ;
 : load-free ( loader -- )
-  dup ld-em @ emit-free dup ld-arena @ il-arena-free dup ld-module slab-free free drop ;
+  dup ld-em @ emit-free dup ld-arena @ il-arena-free dup ld-pending slab-free free drop ;
+: load-init ( loader -- ) dup inits ld-pending slab-clear ;
 : load-seed ( c-addr u init? loader -- outcome )
   tuck ld-init? ! >r r@ ld-arena @ r@ ld-seed seed-open dup ok? if
     drop r@ ['] records catch ?dup if nip seed-caught then
-    r@ ld-seed seed-close then r> drop ;
+    r@ ld-seed seed-close then
+  dup ok? r@ ld-init? @ and if r@ load-init then r> drop ;
 : load-line ( loader -- n ) ld-seed seed-line# ;
 : load-emitter ( loader -- em ) ld-em @ ;
 : load-inits ( loader -- ok failed ) dup ld-init-ok @ swap ld-init-failed @ ;
+: load-bound ( loader -- n ) ld-bound @ ;
 : load-verbose ( loader -- ) true swap ld-verbose ! ;
 module-close
 base !   \ the BASE this file was loaded with

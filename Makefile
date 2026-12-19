@@ -1085,6 +1085,7 @@ test-rt:
 reference-rt:
 	python3 scripts/lean_pin.py check '$(LEAN)'
 	$(RUN) python3 tests/rt/lean_values.py --check $(LEAN)
+	$(RUN) python3 tests/rt/externs_values.py --check $(LEAN)
 
 .PHONY: test-rt reference-rt
 test-differential: reference-rt
