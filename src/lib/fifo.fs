@@ -31,11 +31,12 @@
 \ fifo-remove fifo-clear. State: none of its own; every word takes a queue
 \ record made by the caller (in the dictionary or inside a larger record),
 \ which owns its heap block until fifo-free. One queue is single-threaded;
-\ separate queues are independent. Requires slab.fs and module.fs; helpers
-\ are private in lf-lib-private (ADR 0010). Loads in decimal whatever BASE
-\ is, then restores it.
+\ separate queues are independent. Requires portability.fs, slab.fs and
+\ module.fs; helpers are private in lf-lib-private (ADR 0010). Loads in
+\ decimal whatever BASE is, then restores it.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
+require ./portability.fs
 require ./slab.fs
 require ./module.fs
 
