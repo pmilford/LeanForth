@@ -1,0 +1,30 @@
+# Planted faults of translation-route slice 4a (the add path of Lean's front end to
+# LeanForth's kernel; docs/development/BRIDGE.md "Adding declarations"): the shared record
+# layer of Lean exports (src/import/lean-records.fs), read with faults.toml as one list
+# (scripts/mutants.py). Each is caught by tests/core/lean-records.fs (seconds) or the
+# bridge's unit tests (tests/bridge/add-decl.fs).
+
+# ---- lean-records.fs: the shared record layer
+[[fault]]
+id = "tr4a-records-enum-unchecked"
+file = "src/import/lean-records.fs"
+old = ''': lrw-invalid ( -- c-addr u ) outcome-invalid lrw-refuse s" " ;'''
+new = ''': lrw-invalid ( -- c-addr u ) s" opaque" ;'''
+test = "$GFORTH tests/core/lean-records.fs"
+reason = "an enumeration code out of range written as its first word (a hint 3 as opaque, a safety 3 as unsafe)"
+
+[[fault]]
+id = "tr4a-records-sent-after-refusal"
+file = "src/import/lean-records.fs"
+old = '''lrw-w jw-end lrw-refuse lrw-ok? if lrw-sent lrw-refuse then ;'''
+new = '''lrw-w jw-end lrw-refuse lrw-sent lrw-refuse ;'''
+test = "$GFORTH tests/core/lean-records.fs"
+reason = "a line sent after a refusal (a prefix of a text, or a line after the sink refused)"
+
+[[fault]]
+id = "tr4a-records-binder-info-shifted"
+file = "src/import/lean-records.fs"
+old = '''  case 1 of s" implicit" endof 2 of s" strictImplicit" endof'''
+new = '''  case 2 of s" implicit" endof 1 of s" strictImplicit" endof'''
+test = "$GFORTH tests/core/lean-records.fs"
+reason = "Lean's binder information codes 1 and 2 swapped (implicit written strictImplicit)"

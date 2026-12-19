@@ -331,23 +331,23 @@ reason = "TB2: no hypothesis found under the name (findFromUserName? lost)"
 [[fault]]
 id = "tb2b-lete-nondep-false"
 file = "src/author/export.fs"
-old = '''  dup lf-let-nondep s" nondep" lfx-flag dup lf-let-type s" type" lfx-ref'''
-new = '''  false s" nondep" lfx-flag dup lf-let-type s" type" lfx-ref'''
+old = '''  dup lf-let-nondep s" nondep" lrw-flag dup lf-let-type s" type" lfx-ref'''
+new = '''  false s" nondep" lrw-flag dup lf-let-type s" type" lfx-ref'''
 test = "$GFORTH tests/author/author.fs"
 reason = "TB2: a have written as a let (nondep false)"
 
 [[fault]]
 id = "tb2b-lete-value-body"
 file = "src/author/export.fs"
-old = '''  lf-let-value s" value" lfx-ref lfx-close ;'''
-new = '''  lf-let-body s" value" lfx-ref lfx-close ;'''
+old = '''  lf-let-value s" value" lfx-ref lrw-expr-close ;'''
+new = '''  lf-let-body s" value" lfx-ref lrw-expr-close ;'''
 test = "GFORTH=$GFORTH python3 tests/front/tactics/batch-b/check.py"
 reason = "TB2: the letE record's value is the body (a different claim, which the kernel refuses)"
 
 [[fault]]
 id = "tb2b-lete-malformed-written"
 file = "src/author/export.fs"
-old = '''  dup lf-let-well? if lfx-let-record else drop outcome-unsupported lfx-refuse then ;'''
+old = '''  dup lf-let-well? if lfx-let-record else 2drop outcome-unsupported lrw-refuse then ;'''
 new = '''  lfx-let-record ;'''
 test = "$GFORTH tests/author/author.fs"
 reason = "TB2: a let whose second part is no lambda written as a record"
@@ -355,8 +355,8 @@ reason = "TB2: a let whose second part is no lambda written as a record"
 [[fault]]
 id = "tb2b-lete-name-zero"
 file = "src/author/export.fs"
-old = '''  dup lf-let-binder lf-pres-binder-name drop s" name" lfx-member'''
-new = '''  0 s" name" lfx-member'''
+old = '''  dup lf-let-binder lf-pres-binder-name drop s" name" lrw-member'''
+new = '''  0 s" name" lrw-member'''
 test = "$GFORTH tests/author/author.fs"
 reason = "TB2: the letE record's name written as anonymous (0), not its binder's"
 

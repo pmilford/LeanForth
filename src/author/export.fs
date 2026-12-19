@@ -25,10 +25,11 @@
 \ constants are not written: a checked run refuses stubs (library.fs), and
 \ the library's declarations are in its own export. Binder names and kinds
 \ come from the presentation side table, as the words recorded them; Lean's
-\ kernel ignores them. Each line is one JSON text of lib/json-write.fs,
-\ which refuses bytes that are not UTF-8, with each object's keys in
-\ Lean's order (sorted; the writer's sorted mode refuses any other) and
-\ the names' strings escaped as Lean's Json.compress escapes them.
+\ kernel ignores them. The lines are framed by the record layer the
+\ kernel bridge's writer shares (import/lean-records.fs): one JSON text a
+\ line, which refuses bytes that are not UTF-8, with each object's keys in
+\ Lean's order and the names' strings escaped as Lean's Json.compress
+\ escapes them.
 \
 \ Same format, not the same bytes (review L1; ADR 0017 Amendment 2): each
 \ record has the form and key order of the pinned exporter's, but the
@@ -54,20 +55,20 @@
 \ the declarations reach every node, the records are lf-author-export's,
 \ byte for byte (tests/front/handover.fs). The first outcome that is
 \ not ok stops the writing and is returned: the sink's; the JSON writer's (full
-\ for a line longer than lfx-line-capacity, invalid for a name that is not
+\ for a line longer than lrw-line-capacity, invalid for a name that is not
 \ UTF-8); full for no heap for the numbering tables; unsupported for a node
 \ no record holds (none the words build). Example, with a sink that types:
 \   : show ( c-addr u -- outcome ) type cr outcome-ok ;
 \   lf-author-begin s" theorem t Prop explicit: p p := p end t" lf-author-text drop
 \   ' show lf-author-export .   \ the export's lines, then 0 (ok)
-\ State: one context record, lfx (the sink, the outcome so far, the JSON
-\ writer, the line being built and the addresses of the numbering tables,
-\ heap blocks freed before lf-author-export returns).
+\ State: one context record, lfx (the addresses of the numbering tables,
+\ heap blocks freed before lf-author-export returns, and whether only the
+\ nodes reached are written); the sink, the outcome and the line being
+\ built are the record layer's (lean-records.fs, its own context record).
 
 require ../lib/lib.fs
 require ../lib/bytes.fs
 require ../lib/blocks.fs
-require ../lib/json-write.fs
 require ../lib/decimal.fs
 require ../core/terms.fs
 require ../core/let-terms.fs
@@ -82,52 +83,17 @@ require ../core/tagged-sort-boundary.fs
 require ../core/mvar-leaves.fs
 require ../core/reach.fs
 require ../present/binder-table.fs
+require ../import/lean-records.fs
 require ./constants.fs
 
-4096 constant lfx-line-capacity
-4 constant lfx-depth   \ objects and arrays open at once: {"thm":{"all":[...]}}
-64 constant lfx-key-room   \ the open objects' last keys, for the sorted mode
-
 begin-structure /lfx
-  field: lfx-sink           \ xt ( c-addr u -- outcome )
-  field: lfx-outcome        \ ok, or the first refusal
   field: lfx-expr-table     \ heap: per term node, its expression number, or -1
   field: lfx-level-table    \ heap: per level, its level number
   field: lfx-height-table   \ heap: per declaration, a definition's height
   field: lfx-mark-table     \ heap: per term node, a cell: reached from a value
-  field: lfx-length         \ bytes of the line built so far
   field: lfx-reaching       \ true: only the nodes the declarations reach
-  lfx-depth lfx-key-room jw-size +field lfx-writer
-  lfx-line-capacity +field lfx-line
 end-structure
 /lfx context-record: lfx
-: lfx-w ( -- writer ) lfx lfx-writer ;
-\ Lean's key order and string escapes (review S7); a line's limit.
-: lfx-setup ( -- )
-  lfx-depth lfx-key-room lfx-w jw-init drop lfx-line-capacity lfx-w jw-limit !
-  true lfx-w jw-sorted ! true lfx-w jw-lean ! ;
-' lfx-setup context-setup
-
-\ The outcome so far: the first refusal stays.
-: lfx-ok? ( -- flag ) lfx lfx-outcome @ ok? ;
-: lfx-refuse ( outcome -- ) lfx lfx-outcome outcome-first! ;
-
-\ A line: one JSON text into the line buffer (the writer's limit keeps it
-\ inside), then to the sink, unless something was refused.
-: lfx-append ( c-addr u -- )
-  tuck lfx lfx-line lfx lfx-length @ + swap move lfx lfx-length +! ;
-: lfx-begin ( -- ) 0 lfx lfx-length ! ['] lfx-append lfx-w jw-start ;
-: lfx-sent ( -- outcome ) lfx lfx-line lfx lfx-length @ lfx lfx-sink @ execute ;
-: lfx-emit ( -- ) lfx-w jw-end lfx-refuse lfx-ok? if lfx-sent lfx-refuse then ;
-\ JSON values: objects, keys, numbers, strings, number members.
-: lfx-open ( -- ) lfx-w jw-open-object ;
-: lfx-close ( -- ) lfx-w jw-close-object ;
-: lfx-key ( c-addr u -- ) lfx-w jw-key ;
-: lfx-u ( u -- ) lfx-w jw-u ;
-: lfx-member ( u c-addr u -- ) lfx-key lfx-u ;
-: lfx-inner ( c-addr u -- ) lfx-key lfx-open ;
-: lfx-record ( u c-addr u -- ) lfx-begin lfx-open lfx-member ;
-
 \ The nodes written: every node, or only those the declarations reach
 \ (core/reach.fs) for lf-author-export-reached.
 : lfx-reaching? ( -- flag ) lfx lfx-reaching @ ;
@@ -152,30 +118,10 @@ end-structure
   lfx lfx-expr-table heap-release lfx lfx-level-table heap-release
   lfx lfx-height-table heap-release lfx lfx-mark-table heap-release ;
 
-\ The metadata: LeanForth's words wrote the records, in format 3.1.0, by
-\ the rules of the pinned Lean.
-: lfx-text ( c-addr u key-addr key-u -- ) lfx-key lfx-w jw-string ;
-: lfx-version ( c-addr u -- ) s" version" lfx-text ;
-: lfx-exporter ( -- )
-  s" exporter" lfx-inner s" leanforth" s" name" lfx-text s" 0.1.0-dev" lfx-version
-  lfx-close ;
-: lfx-lean ( -- )
-  s" lean" lfx-inner s" none" s" githash" lfx-text s" 4.35.0" lfx-version lfx-close ;
-: lfx-meta ( -- )
-  lfx-begin lfx-open s" meta" lfx-inner lfx-exporter
-  s" format" lfx-inner s" 3.1.0" lfx-version lfx-close lfx-lean lfx-close lfx-close
-  lfx-emit ;
-
-\ Names: {"in":ID,"str":{"pre":P,"str":"text"}} or {"in":ID,"num":{"i":N,"pre":P}}.
-: lfx-name-str ( id -- )
-  s" str" lfx-inner dup lf-name-prefix@ s" pre" lfx-member lf-name-text s" str" lfx-text ;
-: lfx-name-num ( id -- )
-  s" num" lfx-inner dup lf-name-payload s" i" lfx-member
-  lf-name-prefix@ s" pre" lfx-member ;
-: lfx-name ( id -- )
-  dup s" in" lfx-record
-  dup lf-name-num? if lfx-name-num else lfx-name-str then
-  lfx-close lfx-close lfx-emit ;
+\ Names, in ID order (lean-records.fs writes each record).
+: lfx-name-str ( id -- ) dup dup lf-name-prefix@ swap lf-name-text lrw-name-str ;
+: lfx-name-num ( id -- ) dup dup lf-name-prefix@ swap lf-name-payload lrw-name-num ;
+: lfx-name ( id -- ) dup lf-name-num? if lfx-name-num else lfx-name-str then ;
 : lfx-names ( -- ) lf-name-count @ 1 ?do i lfx-name loop ;
 
 \ Levels: {"il":N,"succ":L}, "max":[A,B], "imax":[A,B] or "param":NAME.
@@ -185,95 +131,86 @@ end-structure
 : lfx-level-node? ( level -- flag ) 0 lf-level-count @ within ;
 : lfx-level-of ( level -- n ) dup lfx-level-node? if lfx-level# else drop -1 then ;
 : lfx-level-ref ( level -- n )
-  lfx-level-of dup 0< if outcome-unsupported lfx-refuse 0 max then ;
-: lfx-pair ( slot c-addr u -- )
-  lfx-key lfx-w jw-open-array dup node-first @ lfx-level-ref lfx-u
-  node-second @ lfx-level-ref lfx-u lfx-w jw-close-array ;
+  lfx-level-of dup 0< if outcome-unsupported lrw-refuse 0 max then ;
+: lfx-pair ( n slot -- n l1 l2 )
+  dup node-first @ lfx-level-ref swap node-second @ lfx-level-ref ;
 \ Two CASEs, one arm per tag written (zero never is); any other tag is
 \ refused (unsupported), never written as another level (review S6).
-: lfx-binary-level ( slot -- )
-  dup node-tag @ case lf-level-tag-max of s" max" lfx-pair endof
-    lf-level-tag-imax of s" imax" lfx-pair endof
-    nip outcome-unsupported lfx-refuse endcase ;
-: lfx-level-body ( slot -- )
+: lfx-binary-level ( n slot -- )
+  dup node-tag @ case lf-level-tag-max of lfx-pair lrw-max endof
+    lf-level-tag-imax of lfx-pair lrw-imax endof
+    nip nip outcome-unsupported lrw-refuse endcase ;
+: lfx-level-line ( n slot -- )
   dup node-tag @ case
-    lf-level-tag-succ of node-first @ lfx-level-ref s" succ" lfx-member endof
-    lf-level-tag-param of node-first @ s" param" lfx-member endof
+    lf-level-tag-succ of node-first @ lfx-level-ref lrw-succ endof
+    lf-level-tag-param of node-first @ lrw-param endof
     >r lfx-binary-level r> endcase ;
 : lfx-zero? ( level -- flag ) lf-level-slot node-tag @ lf-level-tag-zero = ;
-: lfx-level-line ( n slot -- ) swap s" il" lfx-record lfx-level-body lfx-close lfx-emit ;
 : lfx-level ( next level -- next' )
   dup lfx-zero? if 0 swap lfx-level! exit then
   dup lfx-level-wanted? 0= if -1 swap lfx-level! exit then
   2dup lfx-level! lf-level-slot over swap lfx-level-line 1+ ;
 : lfx-levels ( -- ) 1 lf-level-count @ 0 ?do i lfx-level loop drop ;
 
-\ Expressions: {"ie":N, then the node's own member}. A reference to a
+\ Expressions, numbered from 0 (lean-records.fs places "ie" in each
+\ record by Lean's key order). A reference to a
 \ projection's leaf, which no record holds (the words never make one,
 \ values.fs), to a node not wanted, or to no node of the store (a
 \ declaration's value -1, review fe1f M1) is refused (unsupported), never
 \ written as a number.
 : lfx-node? ( term -- flag ) 0 lf-term-count @ within ;
 : lfx-expr-of ( term -- n ) dup lfx-node? if lfx-expr# else drop -1 then ;
-: lfx-expr-ref ( term -- n ) lfx-expr-of dup 0< if outcome-unsupported lfx-refuse then ;
-: lfx-ref ( term c-addr u -- ) rot lfx-expr-ref 0 max -rot lfx-member ;
-: lfx-sort ( term -- ) lf-term-first@ lfx-level-ref s" sort" lfx-member ;
-: lfx-bvar ( term -- ) lf-term-first@ s" bvar" lfx-member ;
-: lfx-app ( term -- )
-  s" app" lfx-inner dup lf-term-second@ s" arg" lfx-ref lf-term-first@ s" fn" lfx-ref
-  lfx-close ;
-: lfx-info ( kind -- c-addr u )
-  case lf-binder-implicit of s" implicit" endof
-    lf-binder-strict of s" strictImplicit" endof
-    lf-binder-instance of s" instImplicit" endof s" default" rot endcase ;
-: lfx-binder ( term c-addr u -- )
-  lfx-inner dup lf-pres-binder-name lfx-info s" binderInfo" lfx-text
-  over lf-term-second@ s" body" lfx-ref s" name" lfx-member
-  lf-term-first@ s" type" lfx-ref lfx-close ;
+: lfx-expr-ref ( term -- n ) lfx-expr-of dup 0< if outcome-unsupported lrw-refuse then ;
+: lfx-ref0 ( term -- n ) lfx-expr-ref 0 max ;
+: lfx-ref ( term c-addr u -- ) rot lfx-ref0 -rot lrw-member ;
+\ Each node's record ( n term -- ), n its number.
+: lfx-sort ( n term -- ) lf-term-first@ lfx-level-ref lrw-sort ;
+: lfx-bvar ( n term -- ) lf-term-first@ lrw-bvar ;
+: lfx-app ( n term -- )
+  dup lf-term-first@ lfx-ref0 swap lf-term-second@ lfx-ref0 lrw-app ;
+\ A binder's name and kind come from the presentation side table, as the
+\ words recorded them; its kinds are Lean's binder information codes.
+: lfx-binder ( term -- )
+  dup lf-pres-binder-name lrw-binder-info over lf-term-second@ s" body" lfx-ref
+  s" name" lrw-member lf-term-first@ s" type" lfx-ref lrw-expr-close ;
+: lfx-lam ( n term -- ) swap s" lam" lrw-expr-open lfx-binder ;
+: lfx-forall ( n term -- ) swap s" forallE" lrw-expr-open lfx-binder ;
 \ A let, LET (v, fun x : T => b) (core/let-terms.fs): Lean's letE record,
 \ body, name, nondep, type and value, the name its binder's (the tactics'
 \ have and let, plan row TB2; the binder's own record is written too). A
 \ let whose second part is no lambda is malformed: no record holds it.
-: lfx-flag ( flag c-addr u -- ) lfx-key lfx-w jw-bool ;
-: lfx-let-record ( term -- )
-  s" letE" lfx-inner dup lf-let-body s" body" lfx-ref
-  dup lf-let-binder lf-pres-binder-name drop s" name" lfx-member
-  dup lf-let-nondep s" nondep" lfx-flag dup lf-let-type s" type" lfx-ref
-  lf-let-value s" value" lfx-ref lfx-close ;
-: lfx-let ( term -- )
-  dup lf-let-well? if lfx-let-record else drop outcome-unsupported lfx-refuse then ;
+\ letE's members: body, name, nondep, type and value.
+: lfx-let-record ( n term -- )
+  swap s" letE" lrw-expr-open dup lf-let-body s" body" lfx-ref
+  dup lf-let-binder lf-pres-binder-name drop s" name" lrw-member
+  dup lf-let-nondep s" nondep" lrw-flag dup lf-let-type s" type" lfx-ref
+  lf-let-value s" value" lfx-ref lrw-expr-close ;
+: lfx-let ( n term -- )
+  dup lf-let-well? if lfx-let-record else 2drop outcome-unsupported lrw-refuse then ;
 : lfx-levels-of ( addr count -- )
-  s" us" lfx-key lfx-w jw-open-array
-  0 ?do dup i lf-cref-pair@ drop lfx-level-ref lfx-u loop drop lfx-w jw-close-array ;
-: lfx-const ( term -- )
-  s" const" lfx-inner lf-const-slot
-  dup lf-cref-name@ drop s" name" lfx-member lf-cref-pairs lfx-levels-of lfx-close ;
-: lfx-lit ( term -- ) lf-lit-cell u>decimal s" natVal" lfx-text ;
+  s" us" lrw-list
+  0 ?do dup i lf-cref-pair@ drop lfx-level-ref lrw-u loop drop lrw-list-end ;
+: lfx-const ( n term -- )
+  swap s" const" lrw-expr-open lf-const-slot
+  dup lf-cref-name@ drop s" name" lrw-member lf-cref-pairs lfx-levels-of lrw-expr-close ;
+: lfx-lit ( n term -- ) lf-lit-cell u>decimal lrw-nat ;
 \ A string literal (statement slice C's s"), as lean4export writes one.
-: lfx-str ( term -- ) lf-str-text s" strVal" lfx-text ;
-: lfx-proj ( term -- )
-  s" proj" lfx-inner dup lf-proj-leaf lf-proj-idx s" idx" lfx-member
-  dup lf-proj-struct s" struct" lfx-ref lf-proj-leaf lf-proj-name s" typeName" lfx-member
-  lfx-close ;
+: lfx-str ( n term -- ) lf-str-text lrw-str ;
+: lfx-proj ( n term -- )
+  swap s" proj" lrw-expr-open dup lf-proj-leaf lf-proj-idx s" idx" lrw-member
+  dup lf-proj-struct s" struct" lfx-ref lf-proj-leaf lf-proj-name s" typeName" lrw-member
+  lrw-expr-close ;
 \ Two CASEs, one arm per tag the words build.
-: lfx-other ( term tag -- )
+: lfx-other ( n term tag -- )
   case lf-tag-constant of lfx-const endof lf-tag-lit of lfx-lit endof
     lf-tag-projection of lfx-proj endof lf-tag-let of lfx-let endof
     lf-tag-let-nondep of lfx-let endof  lf-tag-str of lfx-str endof
-    >r drop outcome-unsupported lfx-refuse r> endcase ;
-: lfx-body ( term -- )
+    nip nip outcome-unsupported lrw-refuse endcase ;
+: lfx-expr-line ( n term -- )
   dup lf-term-tag@ case
     lf-tag-symbolic-sort of lfx-sort endof lf-tag-bvar of lfx-bvar endof
-    lf-tag-app of lfx-app endof lf-tag-lam of s" lam" lfx-binder endof
-    lf-tag-pi of s" forallE" lfx-binder endof  dup >r lfx-other r> endcase ;
-\ Lean's key order: the members app, bvar, const and forallE come before
-\ "ie", the others after it.
-lf-tag-app lf-tag-bvar lf-tag-constant lf-tag-pi 4 lf-tags constant lfx-before-ie
-: lfx-ie-last? ( term -- flag ) lfx-before-ie lf-term-in? ;
-: lfx-ie ( n -- ) s" ie" lfx-member ;
-: lfx-expr-members ( n term -- )
-  dup lfx-ie-last? if lfx-body lfx-ie else swap lfx-ie lfx-body then ;
-: lfx-expr-line ( n term -- ) lfx-begin lfx-open lfx-expr-members lfx-close lfx-emit ;
+    lf-tag-app of lfx-app endof lf-tag-lam of lfx-lam endof
+    lf-tag-pi of lfx-forall endof  dup >r lfx-other r> endcase ;
 \ A projection's leaf is no expression of its own: the projection holds
 \ it; a node not wanted is none either.
 : lfx-skip? ( term -- flag ) dup lf-proj-leaf? swap lfx-wanted? 0= or ;
@@ -306,24 +243,20 @@ lf-tag-app lf-tag-bvar lf-tag-constant lf-tag-pi 4 lf-tags constant lfx-before-i
 
 \ Declarations: {"thm":{...}}, {"def":{...}}, {"axiom":{...}}.
 : lfx-params ( decl -- )
-  s" levelParams" lfx-key lfx-w jw-open-array dup lf-fdecl-universe
-  swap lf-fdecl-universes @ ['] lfx-u cells-each lfx-w jw-close-array ;
-: lfx-all ( decl -- )
-  s" all" lfx-key lfx-w jw-open-array lf-fdecl-name @ lfx-u lfx-w jw-close-array ;
-: lfx-head ( decl -- ) dup lfx-params lf-fdecl-name @ s" name" lfx-member ;
+  s" levelParams" lrw-list dup lf-fdecl-universe
+  swap lf-fdecl-universes @ ['] lrw-u cells-each lrw-list-end ;
+: lfx-all ( decl -- ) s" all" lrw-list lf-fdecl-name @ lrw-u lrw-list-end ;
+: lfx-head ( decl -- ) dup lfx-params lf-fdecl-name @ s" name" lrw-member ;
 : lfx-typed ( decl -- ) lf-fdecl-type @ s" type" lfx-ref ;
 : lfx-valued ( decl -- ) lf-fdecl-value @ s" value" lfx-ref ;
-: lfx-decl-open ( c-addr u -- ) lfx-begin lfx-open lfx-inner ;
-: lfx-decl-close ( -- ) lfx-close lfx-close lfx-emit ;
 : lfx-thm ( decl -- )
-  s" thm" lfx-decl-open dup lfx-all dup lfx-head dup lfx-typed lfx-valued lfx-decl-close ;
+  s" thm" lrw-decl-open dup lfx-all dup lfx-head dup lfx-typed lfx-valued lrw-decl-close ;
 : lfx-axiom ( decl -- )
-  s" axiom" lfx-decl-open false s" isUnsafe" lfx-key lfx-w jw-bool dup lfx-head lfx-typed
-  lfx-decl-close ;
-: lfx-hints ( height -- ) s" hints" lfx-inner s" regular" lfx-member lfx-close ;
+  s" axiom" lrw-decl-open false lrw-unsafe dup lfx-head lfx-typed lrw-decl-close ;
+\ A definition: regular hints (code 2) of its height, safe (code 1).
 : lfx-def ( height decl -- )
-  s" def" lfx-decl-open dup lfx-all swap lfx-hints dup lfx-head
-  s" safe" s" safety" lfx-text dup lfx-typed lfx-valued lfx-decl-close ;
+  s" def" lrw-decl-open dup lfx-all 2 rot lrw-hints dup lfx-head
+  1 lrw-safety dup lfx-typed lfx-valued lrw-decl-close ;
 : lfx-definition ( i -- )
   dup lfa-decl lf-fdecl-value @ lfx-value-height 2dup swap lfx-height!
   swap lfa-decl lfx-def ;
@@ -345,9 +278,8 @@ lf-tag-app lf-tag-bvar lf-tag-constant lf-tag-pi 4 lf-tags constant lfx-before-i
 : lfx-declarations ( -- ) lfa-decl-count 0 ?do i lfx-in-order loop ;
 
 \ Public word; see the header.
-: lfx-start ( sink -- ) lfx lfx-sink ! outcome-ok lfx lfx-outcome ! ;
-: lfx-records ( -- ) lfx-meta lfx-names lfx-levels lfx-exprs lfx-declarations ;
-: lfx-write ( -- ) lfx-tables if lfx-records else outcome-full lfx-refuse then lfx-free ;
+: lfx-records ( -- ) lrw-meta lfx-names lfx-levels lfx-exprs lfx-declarations ;
+: lfx-write ( -- ) lfx-tables if lfx-records else outcome-full lrw-refuse then lfx-free ;
 \ A metavariable among the nodes to be written refuses the run before any
 \ line is: elaboration is incomplete (ADR 0021 D2), whatever the front end
 \ believes. Every node: one anywhere in the stores (core/mvar-leaves.fs);
@@ -358,17 +290,17 @@ lf-tag-app lf-tag-bvar lf-tag-constant lf-tag-pi 4 lf-tags constant lfx-before-i
 \ the kernel's check of a .lf text were each read and checked, and every
 \ name lfx-name writes has a well-formed chain.
 : lfx-unwritable? ( -- flag ) lfx-holes? lf-name-audit-all? 0= or ;
-: lfx-checked ( -- ) lfx-unwritable? if outcome-invalid lfx-refuse else lfx-write then ;
+: lfx-checked ( -- ) lfx-unwritable? if outcome-invalid lrw-refuse else lfx-write then ;
 \ The roots: each theorem's, definition's and axiom's type and value.
 : lfx-root ( i -- )
   dup lfa-decl-kind lf-decl-stub < 0= if drop exit then
   lfa-decl dup lf-fdecl-type @ lf-reach-term lf-fdecl-value @ lf-reach-term ;
 : lfx-roots ( -- ) lfa-decl-count 0 ?do i lfx-root loop lf-reach-sweep ;
 : lfx-reach-write ( -- )
-  lf-reach-open if lfx-roots lfx-checked else outcome-full lfx-refuse then
+  lf-reach-open if lfx-roots lfx-checked else outcome-full lrw-refuse then
   lf-reach-close ;
 : lfx-export ( sink reaching -- outcome )
-  lfx lfx-reaching ! lfx-start lfx-reaching? if lfx-reach-write else lfx-checked then
-  lfx lfx-outcome @ ;
+  lfx lfx-reaching ! lrw-start lfx-reaching? if lfx-reach-write else lfx-checked then
+  lrw-outcome ;
 : lf-author-export ( sink -- outcome ) false lfx-export ;
 : lf-author-export-reached ( sink -- outcome ) true lfx-export ;

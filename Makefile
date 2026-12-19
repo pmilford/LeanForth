@@ -1306,6 +1306,15 @@ reference-author:
 .PHONY: test-author test-author-e2e reference-author
 test: test-author test-author-e2e
 
+# The record layer of Lean exports that the authoring words' writer and the
+# kernel bridge's share (src/import/lean-records.fs): every record's line in
+# Lean's key order, the refusals (a code out of range, the sink's, a full
+# line, bytes not UTF-8), outside the checker. Gforth only.
+test-lean-records:
+	$(RUN) $(GFORTH) tests/core/lean-records.fs
+.PHONY: test-lean-records
+test: test-lean-records
+
 # The front end's first steps (plan FE1a-c, FE1f, FE1g-2, FE6a, ADR 0021):
 # the natural reader's syntax trees and refusals, the metavariable context,
 # the Meta layer's level unification and instantiation, the hand-over of a

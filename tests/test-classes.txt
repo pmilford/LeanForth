@@ -86,6 +86,7 @@ test-syntax                        unit    tests/syntax/stx.fs and parse.fs: the
 test-convert                       unit    tests/convert/convert.fs and library.fs: the converter's table on Init's grammar, its library answers and exit codes
 test-instances                     unit
 test-author                        unit
+test-lean-records                  unit    tests/core/lean-records.fs: the record layer of Lean exports (lean-records.fs)
 test-front                         unit
 test-front-defeq-stuck             unit    tests/front/defeq-stuck.fs: getStuckMVar? complete and its isDefEq use
 test-front-binder-hint             unit    tests/front/binder-hint.fs: binderNameHint resolved (simp's and rw's results)

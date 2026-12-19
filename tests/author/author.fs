@@ -848,8 +848,8 @@ variable calls
 : refusing ( c-addr u -- outcome ) 2drop 1 calls +! outcome-invalid ;
 T{ s" theorem t Prop explicit: p p := p end t" run 0 calls ! ' refusing lf-author-export
    calls @ -> outcome-ok outcome-invalid 1 }T
-T{ 20 lfx lfx-writer jw-limit ! export-now -> outcome-full }T
-lfx-line-capacity lfx lfx-writer jw-limit !
+T{ 20 lrw-w jw-limit ! export-now -> outcome-full }T
+lrw-line-capacity lrw-w jw-limit !
 T{ 0 0 lf-tag-let lf-term-binary nip export-now -> true outcome-unsupported }T
 \ A let and a have (the tactics' let and have, plan row TB2): Lean's letE
 \ record with its nondep flag and its binder's name, after the record of
