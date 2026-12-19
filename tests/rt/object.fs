@@ -106,5 +106,9 @@ T{ 0 0 ctor dup mark-persistent dup 5 inc-ref-n rc@ 0 0 ctor dup 4 inc-ref-n dup
 : no-room-marking ( -- ) marking slab-free 1 cells 0 marking slab-init drop ;
 T{ no-room-marking 0 0 ctor dup ' mark-persistent catch nip swap rc@ marking-free marking-init -> -2 1 }T
 T{ 0 0 ctor dup mark-persistent rc@ -> 0 }T
+\ sharecommon-quick: the object itself (Lean's shareCommon' is a := a), a new reference to
+\ the borrowed argument.
+T{ 0 0 ctor dup sharecommon-quick 2dup = swap rc@ rot dup dec dec -> true 2 }T
+T{ 7 box sharecommon-quick -> 7 box }T
 cr .( src/rt/object.fs: all tests passed) cr
 bye

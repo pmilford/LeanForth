@@ -210,6 +210,10 @@ compiled callers.
   calling thread's, an OS number: under `lean --run` not the process's either; the elaborator
   keeps it only for its trace). Processes, directories, symbolic links and the network give
   `unsupportedOperation`.
+- `ShareCommon.shareCommon'` (`sharecommon-quick`) gives its argument itself, as its Lean
+  definition (`a := a`) says; Lean's C++ also makes equal sub-objects one object, which
+  only pointer equality (`ptrEq`, `ptrAddrUnsafe`) and the memory used can see (part P3c:
+  the elaborator's `shareCommonPreDefs` before each definition).
 - `cbrt`, `exp2`, `log2`, `ceil` and `round` are made of Gforth's float words; the Float32
   functions are computed in binary64 (above).
 

@@ -315,6 +315,11 @@ lf-rt set-current
 \ lean_mark_persistent: count 0 on x and on every object it reaches.
 : mark-persistent ( x -- )
   mark-push begin marking slab-count while marking slab-pop mark-one repeat ;
+\ lean_sharecommon_quick, ShareCommon.shareCommon' (Init/ShareCommon.lean: `def
+\ shareCommon' (a : @& α) : α := a`): a itself, a new reference to the borrowed a. Lean's
+\ C++ also makes equal sub-objects one object (sharecommon.cpp), which only pointer
+\ equality (ptrEq, ptrAddrUnsafe) and the memory used can see.
+: sharecommon-quick ( a -- a ) dup inc ;
 
 rt-close
 base !
