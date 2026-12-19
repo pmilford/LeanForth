@@ -28,18 +28,22 @@ require ./float.fs
 require ./string.fs
 
 rt-open
-\ ---- Nat.powMod: square and multiply over e's bits, every step's old values freed.
+\ ---- Nat.powMod: square and multiply over e's bits, every step's old values freed. The
+\ state is ( r base m e ): the result, b squared at each bit, the modulus, e shifted down.
 : mulmod ( x y m -- z ) >r nat-mul dup r> nat-mod swap dec ;
-: odd-step ( m r base e -- m r' base e )
-  dup nat-low-bits 1 and if >r 2dup 4 pick mulmod rot dec swap r> then ;
-: square-step ( m r base e -- m r base' e' )
-  >r dup dup 4 pick mulmod swap dec r> dup 1 box nat-shiftr swap dec ;
+: times-base ( r base m -- r' base m ) >r 2dup r@ mulmod rot dec swap r> ;
+: square-base ( base m -- base' m ) >r dup dup r@ mulmod swap dec r> ;
+: halve ( e -- e' ) dup 1 box nat-shiftr swap dec ;
+: powmod-step ( r base m e -- r' base' m e' )
+  >r r@ nat-low-bits 1 and if times-base then square-base r> halve ;
+\ r = 1 mod m and base = b mod m; e counted up, as each step counts its old e down.
+: powmod-start ( b e m -- r base m e )
+  rot over nat-mod >r 1 box over nat-mod r> 2swap swap dup inc ;
 lf-rt set-current
 \ lean_nat_powmod (borrows b, e, m).
 : nat-powmod ( b e m -- r )
   dup 0 box = if drop nat-pow exit then
-  rot over nat-mod over 1 box swap nat-mod swap 3 roll dup inc
-  begin dup 0 box <> while odd-step square-step repeat drop dec nip ;
+  powmod-start begin dup 0 box <> while powmod-step repeat 2drop dec ;
 
 lf-rt-private set-current
 \ ---- A Float's parts: |x| = m * 2^e with m below 2^53 (e -1074 for a subnormal).
@@ -79,7 +83,7 @@ lf-rt-private set-current
 : frexp-parts ( bits -- bits' e )
   dup sign-mask and swap float-split normalize 53 + >r
   frac-mask and or 1022 52 lshift or r> ;
-: pair ( a b -- p ) 0 2 0 alloc-ctor tuck 1 rot ctor-set tuck 0 rot ctor-set ;
+: pair ( a b -- p ) 0 ctor-2 ;
 lf-rt set-current
 : float-frexp ( a -- p )
   dup finite-nonzero? if frexp-parts else 0 then cell-to-int swap box-float swap pair ;

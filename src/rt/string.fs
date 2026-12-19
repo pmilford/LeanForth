@@ -275,8 +275,9 @@ lf-rt-private set-current
 \ Name.num's number as Name.hash mixes it: below 2^64 itself, else 17.
 : num-part ( v -- u )
   dup scalar? if unbox exit then dup mpz-count @ 1 = if nat-low-bits else drop 17 then ;
-: mk-name ( p x tag hash -- n )
-  >r 2 8 alloc-ctor dup 16 r> ctor-set-uint64 tuck 1 rot ctor-set tuck 0 rot ctor-set ;
+\ A Name.str or Name.num (tag) of p and x; then its hash, of p's and x's part u.
+: name-ctor ( p x tag -- n ) 2 8 alloc-ctor 1 field! 0 field! ;
+: hash-name ( n u -- n ) over 0 ctor-get name-hash swap mix-hash swap 16 u64-field! ;
 \ One step of lean_name_eq's walk of two names of equal hash: 1 equal, 0 not, -1 go on.
 : part-eq? ( n1 n2 -- flag )
   over ptr-tag >r 1 ctor-get swap 1 ctor-get r> 1 = if string-eq else nat-eq then ;
@@ -286,8 +287,8 @@ lf-rt-private set-current
   over scalar? over scalar? or if 0 exit then -1 ;
 lf-rt set-current
 \ Name.str p s and Name.num p v (consume p and s or v), hashed as Name.hash.
-: name-mk-str ( p s -- n ) over name-hash over string-hash mix-hash 1 swap mk-name ;
-: name-mk-num ( p v -- n ) over name-hash over num-part mix-hash 2 swap mk-name ;
+: name-mk-str ( p s -- n ) dup string-hash >r 1 name-ctor r> hash-name ;
+: name-mk-num ( p v -- n ) dup num-part >r 2 name-ctor r> hash-name ;
 \ lean_name_eq (borrows both).
 : name-eq ( n1 n2 -- u8 )
   2dup = if 2drop 1 exit then over scalar? over scalar? or if 2drop 0 exit then

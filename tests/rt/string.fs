@@ -119,6 +119,7 @@ T{ s" 123" str dup string-to-nat swap dec -> 123 box }T
 : nm ( -- n ) 0 box s" Lean" str name-mk-str s" Meta" str name-mk-str ;
 T{ 0 box name-hash nm dup name-hash swap dec -> 1723 nm dup name-hash-ptr swap dec }T
 T{ nm nm ' name-eq both -> 1 }T
+T{ 0 box 7 box name-mk-num dup ptr-tag swap dec nm dup ptr-tag swap dec -> 2 1 }T
 T{ nm 0 box s" Lean" str name-mk-str s" Meto" str name-mk-str ' name-eq both -> 0 }T
 T{ nm 0 box name-eq nm dup name-eq -> 0 1 }T
 : hash= ( n1 n2 -- flag ) name-hash swap name-hash = ;

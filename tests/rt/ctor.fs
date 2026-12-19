@@ -49,5 +49,15 @@ T{ pc rc@ pc ptr-tag pc ctor-num-objs pc 0 ctor-get unbox pc 1 ctor-get unbox ->
 T{ pc dec pc inc pc rc@ -> 0 }T
 \ Interfaces: the return stack stays balanced.
 T{ sc 8 5 ' ctor-set-uint16 rs-checked -> }T
+\ Filling a new constructor (review M3): object fields by index, scalars by offset.
+: fields ( o -- x0 x1 tag ) dup 0 ctor-get over 1 ctor-get rot ptr-tag ;
+T{ 1 box 2 box 3 ctor-2 fields 4 box 5 ctor-1 dup 0 ctor-get swap ptr-tag
+   -> 1 box 2 box 3 4 box 5 }T
+T{ 1 box 0 box list-cons fields 6 box option-some dup 0 ctor-get swap ptr-tag
+   -> 1 box 0 box 1 6 box 1 }T
+T{ 7 box 2 1 0 alloc-ctor 1 field! 1 ctor-get -> 7 box }T
+: high-set ( -- o ) 0 0 8 alloc-ctor dup 0 -1 ctor-set-uint64 ;
+T{ 5 high-set 0 u32-field! 0 ctor-get-uint64 6 high-set 0 u64-field! 0 ctor-get-uint64
+   -> $ffffffff00000005 6 }T
 cr .( src/rt/ctor.fs: all tests passed) cr
 bye
