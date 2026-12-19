@@ -2019,8 +2019,8 @@
   "globals": 0,
   "long lines": 0,
   "long words": 0,
-  "rstack": 6,
-  "shuffles": 1,
+  "rstack": 8,
+  "shuffles": 0,
   "words": 4
  },
  "src/lib/node.fs": {

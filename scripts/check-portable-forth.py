@@ -137,6 +137,8 @@ BYTE_MODULES = {
     "src/rt/ctor.fs":
         "Lean's constructors hold scalar fields of 1 and 2 bytes (lean_ctor_set_uint8, _uint16)",
     "src/rt/array.fs": "a ByteArray's elements are bytes (lean_byte_array_uget, _uset, _push)",
+    "src/rt/object.fs": "the host's byte order tested once while loading (little-endian?): lean.h's "
+                        "header and scalar fields are laid out for a little-endian host",
     "src/rt/words.fs": "the inline table's generator copies template characters, replacing ~ and ^",
     "src/rt/string.fs":
         "a Lean String is UTF-8 bytes: positions are byte offsets, characters are decoded "

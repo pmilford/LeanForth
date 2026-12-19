@@ -41,9 +41,9 @@
 \   lf-lib set-current
 \   : quadruple ( n -- 4n ) twice twice ;
 \   module-close
-\   5 quadruple .  s" twice" find-name 0= .   \ prints: 20 -1
+\   5 quadruple .  s" twice" find-name 0= .
 \   7 s" seven" lf-lib-private ' constant named-in
-\   s" seven" lf-lib-private search-wordlist drop execute .   \ prints: 7
+\   s" seven" lf-lib-private search-wordlist drop execute .   \ prints: 20 -1 7
 
 [undefined] lf-lib [if]
 wordlist constant lf-lib
@@ -57,7 +57,7 @@ wordlist constant lf-lib-private
 : module-close ( previous -- ) set-current order- ;
 [defined] nextname [if]
 : named-in ( c-addr u wid xt -- )
-  get-current >r swap set-current -rot nextname execute r> set-current ;
+  get-current >r >r set-current nextname r> execute r> set-current ;
 [then]
 : evaluate-in ( c-addr u wid -- ) get-current >r set-current evaluate r> set-current ;
 lf-lib order+

@@ -83,7 +83,8 @@ def main(argv):
     with tempfile.TemporaryDirectory() as tmp:
         src = pathlib.Path(tmp) / "ExternsValues.lean"
         src.write_text(program())
-        out = subprocess.run([args[0], "--run", str(src)], capture_output=True, text=True, timeout=600)
+        out = subprocess.run([args[0], "-DwarningAsError=true", "--run", str(src)], capture_output=True,
+                             text=True, timeout=600)
     if out.returncode != 0:
         print(out.stdout + out.stderr, file=sys.stderr)
         return 1

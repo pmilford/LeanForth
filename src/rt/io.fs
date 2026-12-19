@@ -96,7 +96,8 @@ lf-rt set-current
 : io-result-is-ok ( r -- flag ) ptr-tag 0= ;
 : io-result-is-error ( r -- flag ) ptr-tag 1 = ;
 : io-result-get-value ( r -- a ) 0 ctor-get ;
-: io-result-get-error ( r -- e ) 0 ctor-get ;
+\ An error's field is an ok result's value field (lean.h: both lean_ctor_get(r, 0)).
+: io-result-get-error ( r -- e ) io-result-get-value ;
 : io-result-take-value ( r -- a ) dup 0 ctor-get dup inc swap dec ;
 : io-ok-unit ( -- r ) 0 box io-result-mk-ok ;
 

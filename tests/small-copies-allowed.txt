@@ -36,3 +36,16 @@ src/lib/prefix-table.fs:pt-fail3  for the reviewer (converter slice 1a): three c
 src/front/meta-tactic/elim.fs:lf-elim-targets#  the eliminator information's target count (its fourth cell); meta-induction.fs's lf-rinfo-major reads another record's fourth cell, the major premise
 src/front/meta-tactic/ext.fs:mex-count  data-index.fs's kind of the ext records: their count, the rix unused, as refl-data.fs's rfl-count is the refl records'; each kind reads its own store
 src/cli/leanforth-convert.fs:cvl-no  the walk's answer no, beside cvl-unsure; it calls cvl-answer, not lf-env-unhold's word
+src/il/emit.fs:ty-bit  a type's bit in emit.fs's masks of IL types; meta-env.fs's me-bit is the front end's metavariable bit; 1 swap lshift, one idiomatic phrase, has no library word
+src/rt/array.fs:slot  an Array's element address (lean_array_cptr); float-slot is a FloatArray's (lean_float_array_cptr), whose header is a scalar array's: the two offsets agree by lean.h's layout, not by meaning
+src/rt/array.fs:float-slot  a FloatArray's element address (lean_float_array_cptr); slot is an Array's (lean_array_cptr): the two offsets agree by lean.h's layout, not by meaning
+src/rt/array.fs:byte-array-size  lean_byte_array_size, a runtime word of its own C name; lean.h gives lean_float_array_size the same body
+src/rt/array.fs:float-array-size  lean_float_array_size, a runtime word of its own C name; lean.h gives lean_byte_array_size the same body
+src/rt/ctor.fs:option-some  Option.some's constructor (tag 1, one field); io.fs's io-result-mk-error is lean_io_result_mk_error, another type's constructor of the same shape
+src/rt/io.fs:io-result-mk-error  lean_io_result_mk_error (EStateM.Result.error, tag 1, one field); ctor.fs's option-some is Option.some, another type's constructor of the same shape
+src/rt/externs.fs:runtime-forget  lean_runtime_forget: the object kept, never freed (it consumes o), a unit result; runtime-hold borrows o, io-cancel and version-get-patch are other functions whose one-thread or 4.35.0 value is box 0
+src/rt/externs.fs:runtime-hold  lean_runtime_hold: o borrowed, a unit result; runtime-forget consumes and keeps o, io-cancel and version-get-patch are other functions whose value is box 0 here
+src/rt/externs.fs:version-get-patch  Lean.version.patch of 4.35.0, which is 0 (box 0); the other words of this body are unit results
+src/rt/io.fs:io-cancel  IO.cancel on one thread: nothing to cancel, a unit result (part P6 cancels); the other words of this body are other functions
+src/rt/io.fs:close-fid  a Handle's finalizer (its external class's first cell); ir-reader.fs's ir-close-file is the program reader's own close of its input
+src/rt/io.fs:open-read  IO.FS.Mode.read's opening, one row of the table open-modes beside open-write, open-new, open-rw and open-append; text-run.fs's text-file-open is that library's private helper

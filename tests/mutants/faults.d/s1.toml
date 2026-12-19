@@ -214,8 +214,8 @@ reason = "S1 re-check: evaluate-in gives back the compilation word list it found
 [[fault]]
 id = "s1-named-in-current-list"
 file = "src/lib/module.fs"
-old = '''  get-current >r swap set-current -rot nextname execute r> set-current ;'''
-new = '''  get-current >r nip -rot nextname execute r> set-current ;'''
+old = '''  get-current >r >r set-current nextname r> execute r> set-current ;'''
+new = '''  get-current >r >r drop nextname r> execute r> set-current ;'''
 test = "$GFORTH tests/lib/module.fs"
 reason = "S1 re-check: named-in defines the word in the list it is given, not the current one"
 

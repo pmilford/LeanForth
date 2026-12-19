@@ -52,7 +52,9 @@ T{ leaf dup runtime-hold swap rc@ -> 0 box 1 }T
 : arr1 ( -- a ) 0 box mk-empty-array-with-capacity 7 box array-push ;
 : marked? ( o -- flag ) @ $80 48 lshift and 0<> ;
 T{ arr1 dup array-mark-linear tuck = swap marked? -> true true }T
-T{ arr1 dup inc dup array-mark-linear 2dup = >r marked? swap dup rc@ swap marked? r> -> true 1 false false }T
+: mark-shared ( a -- copy-marked? count a-marked? same? )
+  dup inc dup array-mark-linear 2dup = >r marked? swap dup rc@ swap marked? r> ;
+T{ arr1 mark-shared -> true 1 false false }T
 T{ arr1 array-mark-linear arr1 array-propagate-mark marked? -> true }T
 T{ arr1 arr1 array-propagate-mark marked? -> false }T
 : bytes2 ( u1 u2 -- a ) 0 box mk-empty-byte-array rot byte-array-push swap byte-array-push ;
