@@ -48,18 +48,18 @@ lf-rt set-current
 : io-basemutex-lock ( m -- box0 ) state 1 take! 0 box ;
 : io-basemutex-try-lock ( m -- u8 ) state 1 take 1 and ;
 : io-basemutex-unlock ( m -- box0 ) state 0 swap ! 0 box ;
-: io-baserecmutex-new ( -- m ) 0 sync-new ;
+synonym io-baserecmutex-new io-basemutex-new ( -- m )
 : io-baserecmutex-lock ( m -- box0 ) state 1 swap +! 0 box ;
 : io-baserecmutex-try-lock ( m -- u8 ) state 1 swap +! 1 ;
 : io-baserecmutex-unlock ( m -- box0 ) state dup @ 1- 0 max swap ! 0 box ;
-: io-basesharedmutex-new ( -- m ) 0 sync-new ;
+synonym io-basesharedmutex-new io-basemutex-new ( -- m )
 : io-basesharedmutex-write ( m -- box0 ) state -1 take! 0 box ;
 : io-basesharedmutex-try-write ( m -- u8 ) state -1 take 1 and ;
-: io-basesharedmutex-unlock-write ( m -- box0 ) state 0 swap ! 0 box ;
+synonym io-basesharedmutex-unlock-write io-basemutex-unlock ( m -- box0 )
 : io-basesharedmutex-read ( m -- box0 ) state reader 0= if deadlock then 0 box ;
 : io-basesharedmutex-try-read ( m -- u8 ) state reader 1 and ;
-: io-basesharedmutex-unlock-read ( m -- box0 ) state dup @ 1- 0 max swap ! 0 box ;
-: io-condvar-new ( -- c ) 0 sync-new ;
+synonym io-basesharedmutex-unlock-read io-baserecmutex-unlock ( m -- box0 )
+synonym io-condvar-new io-basemutex-new ( -- c )
 : io-condvar-wait ( c m -- box0 )
   2drop s" deadlock: Condvar.wait with no other thread to notify it" internal-panic ;
 : io-condvar-notify-one ( c -- box0 ) done ;

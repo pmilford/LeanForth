@@ -77,12 +77,15 @@ T{ io-promise-new 3 box over ' io-promise-resolve rs-checked swap rc@ -> 0 box 1
 T{ io-promise-new dup task-of swap dec dup resolved swap dup dead? swap dec -> 0 box false }T
 T{ io-promise-new 4 box over io-promise-resolve drop dup task-of swap dec resolved obj-tag
    -> 1 }T  \ freed resolved: still some
-T{ io-promise-new dup task-of dup >r drop dec r@ dec r> dead? -> true }T  \ the last count
+T{ io-promise-new dup task-of swap dec dup dec dead? -> true }T  \ the last count
 T{ io-promise-new dup task-of drop task-of rc@ -> 3 }T
 
 \ ---- option-get-or-block: some's value, none a panic that never returns
 T{ 6 box 1 ctor-1 option-get-or-block -> 6 box }T
-T{ leaf dup 1 ctor-1 dup >r option-get-or-block tuck = r> dead? rot rc@ -> true true 1 }T
+\ some's value taken: the same object, the option freed, the value's count as before.
+: taken ( -- same? freed? rc )
+  leaf dup 1 ctor-1 dup >r option-get-or-block tuck = r> dead? rot rc@ ;
+T{ taken -> true true 1 }T
 T{ 0 box ' option-get-or-block refused -> rt-internal-panic }T
 
 \ The header's example.
