@@ -10,7 +10,9 @@
 \ and cuts the slab, so each cell is moved at most once per time the queue
 \ halves: a push and a pop cost constant time, amortised, and memory is at
 \ most twice the cells queued (the slab doubles as it fills, from 16).
-\ fifo-remove takes the first unit holding a value out of the middle
+\ fifo-remove takes the first unit holding a value out: the head's as
+\ fifo-pop takes it (constant time: a caller that removes cells in the order
+\ they went in pays no more than pops), another out of the middle
 \ (slab-remove, the later ones moved down one): linear in the queue's
 \ length, for a caller that takes a cell out of turn now and then.
 \
@@ -80,6 +82,7 @@ lf-lib set-current
 \ The oldest cell equal to x taken out, the order of the others kept: true; false
 \ when no cell is x.
 : fifo-remove ( x fifo -- flag ) tuck fifo-find dup 0< if 2drop false exit then
+  over fifo-head @ over = if drop fifo-take drop true exit then
   swap fifo-cells slab-remove true ;
 : fifo-clear ( fifo -- ) 0 over fifo-head ! fifo-cells slab-clear ;
 

@@ -78,6 +78,11 @@ T{ blocks -> 0 }T
 lf-lib-private order+
 : churn ( n -- ) 0 ?do i q fifo-push drop q fifo-pop drop loop ;
 T{ 8 q ups 10000 churn q fifo-count q fifo-cells slab-count 17 < -> 8 true }T
+\ The same with each oldest cell removed by value (review tr-p3b L3: the head's taken as a pop
+\ takes it, in constant time, the dead units given back too).
+: churn-remove ( n -- ) 0 ?do i 8 + q fifo-push drop i q fifo-remove drop loop ;
+T{ q fifo-clear 8 q ups 10000 churn-remove q fifo-count q fifo-cells slab-count 17 < -> 8 true }T
+T{ 10000 q fifo-remove 10001 q fifo-remove q fifo-pop q fifo-count -> true true 10002 5 }T
 lf-lib-private order-
 q fifo-free
 
