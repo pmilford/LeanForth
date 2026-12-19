@@ -4,7 +4,8 @@ entries of src/load/ (make check-layers).
 
 CheckLayers: the check on small trees of its own: a clean tree passes; an entry that loads a
 higher layer, the checker loading more of present/ than the run records' name text, a library
-loading the data model, the data model loading the kernel, src/main.fs loading a module through
+loading the data model, the data model loading the kernel, the intermediate language loading
+the kernel (the S1 fix-round review, L1), src/main.fs loading a module through
 no entry, a test requiring src/main.fs outside WHOLE_LOADS, a stale WHOLE_LOADS row, a Gforth
 that loads a file the closure lacks and a Gforth that fails each fail, naming the file.
 
@@ -134,6 +135,12 @@ class CheckLayers(unittest.TestCase):
         self.write("src/core/c.fs", "require ../lib/l.fs\nrequire ../kernel/k.fs\n")
         self.fails("src/lib/l.fs loads src/core/c.fs: src/lib uses only lib",
                    "src/core/c.fs loads src/kernel/k.fs: src/core uses only core, lib")
+
+    def test_the_intermediate_language_keeps_to_lib_rt_and_il(self):
+        self.write("src/il/e.fs", "require ../lib/l.fs\nrequire ../rt/r.fs\nrequire ./d.fs\n")
+        self.write("src/il/d.fs", "require ../kernel/k.fs\n")
+        err = self.fails("src/il/d.fs loads src/kernel/k.fs: src/il uses only il, lib, rt")
+        self.assertNotIn("src/il/e.fs", err)
 
     def test_main_loading_a_module_through_no_entry_fails(self):
         self.write("src/program/h.fs", ": h ;\n")

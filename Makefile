@@ -1795,6 +1795,7 @@ test-log:
 	GFORTH=$(GFORTH) $(RUN) python3 tests/present/check_outline.py
 	GFORTH=$(GFORTH) $(RUN) python3 tests/core/check_log_catalogue.py
 	$(RUN) python3 tests/core/check_log_isolation.py
+	$(RUN) python3 tests/core/test_check_log_isolation.py
 
 # The proof outline of every declaration of a Lean export (or of the one
 # named NAME), or with DETAIL=1 every step of its derivation log: bin/leanforth

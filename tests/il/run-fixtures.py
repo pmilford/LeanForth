@@ -15,7 +15,10 @@ any other difference, or a run that stops for another reason, fails, and the fai
 by reason. With --seed-dir, every DIR/*.seed is first checked for the dumper's order of
 initialisation: each constant with an init function (an `N` record) must come after that function
 (slice S1: the Lean seed once had 206 constants before it, and their initialisers read closed
-constants not yet made). Exit 0 when no case fails and the order holds, 1 otherwise.
+constants not yet made). Without --expected, `run --stats` of each seed of STATS (no NAME) must
+also print its pinned line and exit 5: init-fail.seed's initialisation stops at its first failure,
+as Lean's EmitC returns at the first error (the review of the S1 fix round, M1). Exit 0 when no
+case fails, the order holds and the pinned lines are printed, 1 otherwise.
 """
 import argparse
 import collections
@@ -32,6 +35,9 @@ FIX = ROOT / "tests/il/fixtures"
 
 # The fixtures run without --seed-dir: each expected file and its seed.
 FIXTURES = (("run.expected", "run.seed"), ("init-fail.expected", "init-fail.seed"))
+# A seed run with --stats and no NAME, and a line its statistics must hold: init-fail.seed makes
+# k._closed_0, then k._closed_1's initialiser fails and no later one runs (withErrRet).
+STATS = (("init-fail.seed", "initialised 1 failed 1"),)
 
 
 def cases(path, seed=None):
@@ -102,6 +108,17 @@ def run_case(case, seed_dir):
         f"{' '.join(args)}: want {want!r}, got {got!r} (exit {run.returncode}) {run.stderr[-300:]}"
 
 
+def stats_differ():
+    """A message for each seed of STATS whose `run --stats` lacks its line or does not exit 5."""
+    bad = []
+    for seed, line in STATS:
+        command = [str(ROOT / "bin/leanforth"), "run", "--stats", "--seed", str(FIX / seed)]
+        run = subprocess.run(command, capture_output=True, text=True, timeout=300)
+        if run.returncode != 5 or line not in run.stdout.splitlines():
+            bad.append(f"{seed}: want {line!r} and exit 5, got exit {run.returncode}: {run.stdout!r}")
+    return bad
+
+
 def main(argv):
     parser = argparse.ArgumentParser()
     parser.add_argument("--expected", type=pathlib.Path)
@@ -134,7 +151,10 @@ def main(argv):
     for kind, text in results:
         if kind == "missing":
             print("  missing runtime word, " + text)
-    return 1 if failed or early else 0
+    stats = [] if opts.expected else stats_differ()
+    for text in stats:
+        print("run-fixtures: --stats " + text)
+    return 1 if failed or early or stats else 0
 
 
 if __name__ == "__main__":

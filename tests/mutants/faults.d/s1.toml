@@ -69,7 +69,7 @@ reason = "S1: lean_void_mk lets its argument go"
 [[fault]]
 id = "s1-export-voids-dropped"
 file = "src/il/load.fs"
-old = '''  >r :noname r@ info-voids @ voids, r> info-xt @ compile, postpone ; ;'''
+old = '''  >r :noname r@ c-voids voids, r> info-xt @ compile, postpone ; ;'''
 new = '''  >r :noname r> info-xt @ compile, postpone ; ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "S1: an export's trailing void parameters get box 0, as Lean's C call of it passes them"
@@ -234,3 +234,27 @@ old = '''  over 1 and if drop else >r over r> arg, then 1 rshift ;'''
 new = '''  over 1 and if drop else >r over r> arg, then ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "S1 re-check: the skip mask moves on with each parameter"
+
+[[fault]]
+id = "s1-inits-past-first-failure"
+file = "src/il/load.fs"
+old = '''  ?do i @ init-try 0= if leave then cell +loop drop ;'''
+new = '''  ?do i @ init-try drop cell +loop drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "S1 fix-round review M1: the initialisation stops at the first failure, as EmitC's withErrRet returns the first error; no later initialiser runs"
+
+[[fault]]
+id = "s1-c-callable-ignores-voids"
+file = "src/il/load.fs"
+old = '''  dup info-kind @ info-function = swap info-voids @ 0< 0= and ;'''
+new = '''  info-kind @ info-function = ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "S1 fix-round review L2 (its fault F1): an export with no C form is not bound; export-xt refuses the -1 itself, so the miss fails at once and never loops 2^64 times"
+
+[[fault]]
+id = "s1-export-xt-takes-negative-voids"
+file = "src/il/load.fs"
+old = ''': c-voids ( info -- n ) info-voids @ dup 0< if decl-failed-throw throw then ;'''
+new = ''': c-voids ( info -- n ) info-voids @ ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "S1 fix-round review L2: export-xt refuses a void count of -1 (no C form) itself"

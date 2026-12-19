@@ -4,7 +4,8 @@
 \ emits for a module does (Lean/Compiler/LCNF/EmitC.lean, emitDeclInit): in
 \ declaration order, a constant with an init function (an N record) gets
 \ that IO action's value, an IO Unit init declaration is run, and every
-\ other constant is evaluated; each value is marked persistent. As in Lean's
+\ other constant is evaluated; each value is marked persistent; the first
+\ that fails ends the initialisation (withErrRet returns its error). As in Lean's
 \ native code, where every module is linked before any initialiser runs,
 \ all the code is compiled first: an initialiser may call an extern that a
 \ later module implements (lean_string_contains, an export of
@@ -28,9 +29,11 @@
 \ ( loader -- outcome ) does that alone, after several seeds compiled with
 \ init? false): ok, or the reader's outcome (invalid with
 \ load-line ( loader -- n ) the line, full, a file error); a declaration
-\ that does not compile, or a constant whose initialisation THROWs, is
-\ counted, not an error. Both refuse a sealed program (decls.fs's
-\ lean-code-seal): invalid, nothing read or run. load-emitter ( loader -- em
+\ that does not compile is counted, not an error, and so is a constant whose
+\ initialisation THROWs, which ends that initialisation: the declarations after
+\ it are not initialised, as EmitC's emitDeclInit returns at the first error.
+\ Both refuse a sealed program (decls.fs's lean-code-seal): invalid, nothing
+\ read or run. load-emitter ( loader -- em
 \ ) for emit-stats and emit-count; load-inits ( loader -- ok failed ) the
 \ initialisations; load-failed ( loader -- info | 0 ) the first declaration
 \ whose initialisation failed, which a caller must not run past (Lean's
@@ -108,10 +111,13 @@ rt-needs obj-tag ctor-get inc dec mark-persistent
 : first-failed ( ld info -- ld ) over ld-first-failed dup @ if 2drop else ! then ;
 : init-failed ( ld info code -- ld ) 2>r dup ld-verbose @ if 2r@ .init-failed then
   2r> drop first-failed 1 over ld-init-failed +! ;
-: init-try ( ld info -- ld )
-  dup ['] init-one catch ?dup if nip init-failed exit then
-  nip if 1 over ld-init-ok +! then ;
-: inits ( ld -- ) dup ld-pending slab-data cells bounds ?do i @ init-try cell +loop drop ;
+\ Initialise one declaration; go? false when it failed: the rest are not run, as
+\ EmitC's emitDeclInit returns at the first error (withErrRet) and Lean's main stops.
+: init-try ( ld info -- ld go? )
+  dup ['] init-one catch ?dup if nip init-failed false exit then
+  nip if 1 over ld-init-ok +! then true ;
+: inits ( ld -- ) dup ld-pending slab-data cells bounds
+  ?do i @ init-try 0= if leave then cell +loop drop ;
 
 \ ---- the records
 create why-names s" a call of a name with no usable declaration" counted,
@@ -142,8 +148,11 @@ create why-names s" a call of a name with no usable declaration" counted,
 \ X NAME CNAME: the function NAME as the runtime word of CNAME (an xt that
 \ gives its trailing void parameters box 0 first, when it has any).
 : voids, ( n -- ) 0 ?do 1 postpone literal loop ;
-: export-xt ( info -- xt ) dup info-voids @ 0= if info-xt @ exit then
-  >r :noname r@ info-voids @ voids, r> info-xt @ compile, postpone ; ;
+\ A function's count of trailing void parameters; a THROW for one with no C form
+\ (-1, emit.fs's export-voids), which c-callable? keeps from export-xt: never a loop.
+: c-voids ( info -- n ) info-voids @ dup 0< if decl-failed-throw throw then ;
+: export-xt ( info -- xt ) dup c-voids 0= if info-xt @ exit then
+  >r :noname r@ c-voids voids, r> info-xt @ compile, postpone ; ;
 \ xt bound as the runtime word of C name c-addr u (made in ld's buffer); counted.
 : bound+ ( ld flag -- ld ) if 1 over ld-bound +! then ;
 : bind ( xt c-addr u ld -- ld )

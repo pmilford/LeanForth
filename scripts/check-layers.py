@@ -12,8 +12,9 @@ stderr) when:
   1. an entry's closure (require, include and needs, comments too, as scripts/test-tier.py
      follows them) holds a file of a folder its layer may not use (ENTRIES); the checker
      entry may load only CHECKER_PRESENT of present/, the name text of run records;
-  2. a file of src/lib loads anything outside src/lib, or a file of src/core anything but lib
-     and core (src/README.md's rules); or src/main.fs loads a module that no entry and no
+  2. a file of src/lib loads anything outside src/lib, a file of src/core anything but lib
+     and core, of src/rt anything but lib and rt, or of src/il anything but lib, rt and il
+     (FOLDER_RULES; src/README.md's rules); or src/main.fs loads a module that no entry and no
      file of src/cli loads (every module comes in through a layer);
   3. a test file under tests/ requires src/main.fs and is not in WHOLE_LOADS, the tests of the
      whole load itself: any other test requires the entries it needs (the command line's are
@@ -51,8 +52,11 @@ ENTRIES = {
 # (import/run-record.fs): the only modules of present/ the checker loads.
 CHECKER_PRESENT = {"src/present/binder-table.fs", "src/present/name-text.fs", "src/present/print-job.fs",
                    "src/present/print-names.fs"}
+# What a folder's files may load: the translation route's intermediate language uses the
+# libraries and the runtime, never the checker's layers (the S1 fix-round review, L1); the
+# kernel bridge (part P4a) uses them and the intermediate language, no kernel, core or import yet.
 FOLDER_RULES = {"lib": {"lib"}, "core": {"lib", "core"}, "rt": {"lib", "rt"},
-                "bridge": {"lib", "rt", "bridge"}}
+                "il": {"lib", "rt", "il"}, "bridge": {"lib", "rt", "il", "bridge"}}
 # Tests that require src/main.fs because the whole load is what they test; every other test
 # requires the entries it needs (the command line's: src/load/cli-checker.fs for exports,
 # src/load/cli.fs with a LeanForth text).
