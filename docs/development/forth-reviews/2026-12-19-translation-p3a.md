@@ -1,7 +1,7 @@
 # Forth review: translation route part P3a (branch tr-p3a)
 
-Range reviewed: `eafac3be..eeed5ca5` (11 commits, head eeed5ca5). Logged range `eafac3be..385134b3`: the review's
-range, then its fix round on branch tr-p3b (`6759cf2f..385134b3`, after the merge of tr-p4d, whose commits are logged
+Range reviewed: `eafac3be..eeed5ca5` (11 commits, head eeed5ca5). Logged range `eafac3be..da3a0caf`: the review's
+range, then its fix round on branch tr-p3b (`6759cf2f..da3a0caf`, after the merge of tr-p4d, whose commits are logged
 in their own rows), through the last commit that changes Forth source.
 Findings: 1 high, 4 medium, 5 low; reuse: 1 blocking (R1), 1 low (R2); style: 2 (S1, S2).
 Verdict: **changes requested**. H1 is a wrong answer where Lean's is different. M1-M4 are differences from Lean: in each, Lean completes and LeanForth stops or skips initialisers. R1 blocks under step 3a.
@@ -34,6 +34,11 @@ Each finding was fixed in its own commit, with a test that fails without it and,
 | R2 the labelled stderr line | 385134b3 (lib/bounds.fs `err-labelled`) | tests/il/bridge-calls.fs, tests/lib/lib.fs | p3b-err-labelled-label-last |
 | S1 promise-fields' raw offset | 519e38bc | tests/rt/sync.fs | p3a-freed-promise-unresolved |
 | S2 profileit's four items | no change needed (the review's own conclusion) | | |
+
+The final checks of the branch found three more, each fixed in its own commit: emit-words.py refused
+`postpone lazy@` (b62a262b: `lazy@` listed as a glue word in RUNTIME_WORDS.md), `make
+cover-changed` found `rt-last-missing`'s empty case never run (9083d3bf, a test), and pre-tier's duplicate checks
+found `listed?` and seed-read.fs's `names` copying existing words (da3a0caf: `cell-pair@`, `skip`).
 
 The same branch also has 77a21098 (`run --keep-going`), 74b98af3 (seed records with a field too many or a name
 never declared refused) and 956fd6a1 with 8ea8005b (a file's seed brings the Lean function that exports an
