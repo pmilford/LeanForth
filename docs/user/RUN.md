@@ -169,7 +169,7 @@ had run before their registration), the build's facts (`src/rt/facts.fs`), the l
 promises of one thread (`src/rt/sync.fs`) and the option overrides
 (`src/bridge/options.fs`) were what the earlier stops needed. 204 runtime words are still
 not written (`--missing`); no initialiser calls them: LLVM's and libuv's functions, the
-kernel's and the elaborator's C++, the compacted regions and the like
+kernel's and the elaborator's C++ and the like
 ([RUNTIME.md](../development/RUNTIME.md#not-here-yet)).
 
 The programs of `tests/il/bench/Bench.lean`, timed by `python3 scripts/il_bench.py
@@ -229,9 +229,10 @@ Forth, 7 to 14 times the native time.
   `String.toList`) cannot be NAME: `run` stops with "the declaration did not compile"
   (exit 5). It works when a compiled function calls it (`UInt64.pow` does).
 - With `lean.seed`, a function that reaches Lean's kernel or elaborator in C++
-  (`kernel-check`, `add-decl`, `eval-const`, ...), the compacted regions of `.olean`
-  files or LLVM stops with "runtime word not yet written" (exit 5); its initialisation
-  itself completes.
+  (`kernel-check`, `add-decl`, ...) or LLVM stops with "runtime word not yet written"
+  (exit 5); its initialisation itself completes. Code that `eval-const` would hand to
+  Lean's IR interpreter (a constant the seeds did not compile) stops too: LeanForth has
+  no IR interpreter. `.olean` files are read (slice 5a, `--lean-path`).
 - The runtime has one thread: a lock it holds, a condition variable's wait, a promise
   never resolved and `IO.Promise.new` in an initialiser are internal panics (exit 5),
   where Lean's threads would wait or Lean refuses ([RUNTIME.md](../development/RUNTIME.md)).
@@ -281,12 +282,10 @@ Forth, 7 to 14 times the native time.
     reached from `Lean.Elab.runFrontend` through `SnapshotTree.runAndReport`, the task of
     `Lean.Core.wrapAsyncAsSnapshot`, `Lean.addDeclCore`'s `doAdd` and
     `Lean.Environment.addDeclAux`;
-  - a file that imports (`#check Nat`, which needs `import Init`) stops at
-    `compacted-region-read` (reading an `.olean`, Lean's compacted regions), reached from
-    `Lean.Elab.runFrontend` through `SnapshotTree.runAndReport`, the header task of
-    `Lean.Language.Lean.process`, `Lean.Elab.processHeaderCore`, `Lean.importModules` and
-    `importModulesCore` to `readModuleDataPartsOfMod` (`frontendImports 2`, with
-    `LEAN_PATH` the toolchain's `lib/lean`).
+  - a file that imports (`#check Nat`, which needs `import Init`) stopped at
+    `compacted-region-read` (reading an `.olean`) until slice 5a, then at
+    `run-mod-init-core` and `eval-const`; all three are written now, and such files run
+    with `--lean-path` (above: 7 of 11 inputs agree, 4 stop at `elab-add-decl`).
 - Results print on one line; Lean breaks values longer than 120 columns over lines.
 - A String inside a list may not contain a comma or a bracket; escapes in quoted Strings
   are not read.
