@@ -395,18 +395,26 @@ reason = "the bridge's imports written after the compiled program is sealed (rev
 [[fault]]
 id = "lib-finally-throw-unfreed"
 file = "src/lib/bounds.fs"
-old = ''': finally ( i*x x xt free-xt -- j*x ) {: x xt free :} x xt catch x free execute throw ;'''
-new = ''': finally ( i*x x xt free-xt -- j*x ) {: x xt free :} x xt catch dup 0= if x free execute then throw ;'''
+old = '''  x xt catch ?dup if x free catch if drop then throw then x free execute ;'''
+new = '''  x xt catch ?dup if throw then x free execute ;'''
 test = "$GFORTH tests/lib/lib.fs"
 reason = "finally: the record not freed when the word THROWs"
 
 [[fault]]
 id = "lib-finally-not-freed"
 file = "src/lib/bounds.fs"
-old = ''': finally ( i*x x xt free-xt -- j*x ) {: x xt free :} x xt catch x free execute throw ;'''
-new = ''': finally ( i*x x xt free-xt -- j*x ) {: x xt free :} x xt catch dup if x free execute then throw ;'''
+old = '''  x xt catch ?dup if x free catch if drop then throw then x free execute ;'''
+new = '''  x xt catch ?dup if x free catch if drop then throw then ;'''
 test = "$GFORTH tests/lib/lib.fs"
 reason = "finally: the record not freed after the word returns"
+
+[[fault]]
+id = "lib-finally-first-error-lost"
+file = "src/lib/bounds.fs"
+old = '''  x xt catch ?dup if x free catch if drop then throw then x free execute ;'''
+new = '''  x xt catch ?dup if x free execute throw then x free execute ;'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "finally: when the word and the free both THROW, the free's code passed on in place of the word's, the first (the re-check's L3)"
 
 [[fault]]
 id = "bridge-mvars-overflow-unfreed"
