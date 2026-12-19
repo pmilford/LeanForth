@@ -9,7 +9,8 @@ no code hides behind a string holding \\ or ( ; comments, string texts and
 the exact load-time assertion `[if] .( ... ) cr abort [then]` removed;
 every other token checked, also inside [if] ... [then] and after ' or
 [']); and, N7 of the third review, in every layer but the two that run
-program text by design (src/author/, src/program/), no word that looks a
+program text by design (src/author/, src/program/, and the translation
+route's src/rt/, src/il/, src/bridge/), no word that looks a
 name up or runs text (EVALUATE, FIND, INCLUDED and the like), and an
 INCLUDED or REQUIRED counted as a load of the string before it:
 1. In src/kernel/, a file names no log word but the protocol: the hot test
@@ -80,11 +81,17 @@ SWITCHES = {
 }
 NAME_LOOKUP = {"evaluate", "find", "sfind", "find-name", "search-wordlist", "included",
                "required", "include-file",
-               "execute-parsing", "(find)"}
+               "execute-parsing", "(find)", "evaluate-in"}
 # The layers that run program text by design (the authoring words and the
-# verified-program runner evaluate what a user wrote); every other layer may
+# verified-program runner evaluate what a user wrote; the translation route's
+# runtime, intermediate language and bridge build their word tables from text
+# and compile Lean's programs to Forth words, and scripts/check-layers.py keeps
+# the kernel, core and import layers from loading them); every other layer may
 # not look a name up or run text.
-RUNS_TEXT = {"author", "program"}
+RUNS_TEXT = {"author", "program", "rt", "il", "bridge"}
+# The one library file that defines a text-running word, evaluate-in, for those
+# layers: the word is itself in NAME_LOOKUP, so no other layer may name it.
+DEFINES_TEXT_WORD = {pathlib.Path("src/lib/module.fs"): {"evaluate", "evaluate-in"}}
 FIELD = re.compile(r"(logrec|logmark|logcref)-|lf-logs-|lf-logp-|lf-logopt-")
 LOG_WORD = re.compile(r"lf-log|lf-rule-|lf-bound-|lf-kind-(a|b|out)$|(logrec|logmark|logcref)-|"
                       r"lf-logs-|lf-logp-|lf-logopt-")
@@ -319,7 +326,7 @@ def main():
             continue
         tokens = words(path)
         problems += layer_problems(path, tokens, log_words(tokens))
-        lookups = sorted(NAME_LOOKUP & set(tokens))
+        lookups = sorted((NAME_LOOKUP & set(tokens)) - DEFINES_TEXT_WORD.get(path, set()))
         if lookups and path.parts[1] not in RUNS_TEXT:
             problems.append(f"{path}: looks names up or runs text: {lookups}")
         stores = field_stores(tokens)
