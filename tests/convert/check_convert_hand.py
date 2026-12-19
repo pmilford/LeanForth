@@ -176,7 +176,8 @@ def wrong_texts(syntax, snapshot, data, work):
                          f"Lean {'refuses' if refused else 'ACCEPTS'}")
             if not stopped or not refused:
                 bugs.append(f"{lines[-1]}; expected the stop {WRONG_STOPS[stem]!r}: {err.strip()}")
-        elif code != 0:
+            continue
+        if code != 0:
             lines.append(f"wrong/{stem}: exit {code}, expected converted: {err.strip()}")
         else:
             lean = "refuses" if refused else "ACCEPTS"

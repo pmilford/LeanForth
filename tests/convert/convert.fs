@@ -475,6 +475,8 @@ T{ s" mutual theorem P5m.trivial : 1 = 1 := by rfl end namespace P5m theorem g5 
    s" structure S where x : Nat deriving Repr theorem t : 0 = 0 := by rfl" lost?
    s" @[ext] theorem Qux.e : 0 = 0 := by rfl theorem t : 0 = 0 := by rfl" lost?
    s" attribute [ext] Foo.bar theorem t : 0 = 0 := by rfl" lost? -> true true true true true true }T
+\ A declaration kind the table does not name (coinductive): its names are lost.
+T{ s" coinductive C : Prop where | mk : C → C theorem t : 0 = 0 := by rfl" lost? -> true }T
 T{ s" @[simp] theorem Qux.e : 0 = 0 := by rfl theorem t : 0 = 0 := by rfl" lost?
    s" attribute [inline] Foo.bar theorem t : 0 = 0 := by rfl" lost?
    s" attribute [-simp] Foo.bar theorem t : 0 = 0 := by rfl" lost?
@@ -722,6 +724,9 @@ T{ s" attribute [local simp] Foo.bar attribute [local simp, -simp] bar theorem t
    s" not converted: t: a simp attribute set for the scope alone (attribute [local simp] ..) (Lean.Parser.Tactic.simpaArgsRest)" t= -> true }T
 T{ s" attribute [local simp] zork theorem t : Foo.bar = bar := by simp" why
    s" not converted: t: a simp attribute set for the scope alone (attribute [local simp] ..) (Lean.Parser.Tactic.simp) at 1:60" t= -> true }T
+\ An erased name with no constant where the attribute stands stops the same way.
+T{ s" attribute [-simp] zork theorem t : Foo.bar = bar := by simp" why
+   s" a simp attribute set for the scope alone" search nip nip -> true }T
 T{ s" attribute [local simp] Foo.bar theorem t : Foo.bar = bar := by simp only [Foo.bar]; simp_all only" conv
    s" theorem t Foo.bar bar = := by by-simp-only[ ' Foo.bar ] by-simp-all-only[ ] end t" t= -> true }T
 T{ s" attribute [-simp] Foo.bar theorem t (n : Nat) : n = n := by cases n <;> simp only [Foo.bar]" why
