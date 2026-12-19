@@ -42,8 +42,9 @@ bin/leanforth run [--seed FILE]... [--no-init] [--stats] [--missing] [--verbose]
   are run, module by module in import order, as Lean's module initialisers are once its
   native code is linked (so an initialiser may call a function that a later module
   exports under a C name, `@[export]`).
-- `--no-init` skips that initialisation (constants then read as 0: for measuring the
-  compilation only).
+- `--no-init` skips that initialisation, for measuring the compilation only: no constant
+  holds its value then, so with a `NAME` the run exits with status 5 and never runs it,
+  as `--keep-going` does.
 - `--stats` prints the bodies compiled, their statements, the largest frame and
   control-flow depth, each initialisation that failed (`initialisation failed: NAME
   (THROW n, runtime word not yet written: WORD)`, the last part when that was the cause),

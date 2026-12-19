@@ -24,6 +24,8 @@
 \ name the one that failed). --keep-going, a development aid that departs from
 \ Lean on purpose, runs every initialiser after a failed one too and lists each
 \ failure (with --verbose or --stats); the run still exits 5 and never runs NAME.
+\ --no-init (for measuring the compilation) skips the initialisation and, with a
+\ NAME, exits 5 without running it.
 \
 \ Example (docs/user/RUN.md):
 \   bin/leanforth run --seed tests/il/fixtures/run.seed sumTo 10   \ prints 55
@@ -242,6 +244,10 @@ end-structure
 : init-stop ( info -- ) ." leanforth run: the initialisation of " info-name@ type
   ."  failed" cr 5 stop ;
 : init-check ( rn -- ) rn-ld @ load-failed ?dup if init-stop then ;
+\ --no-init leaves every constant unwritten, so NAME is never run after it (review tr-p3b
+\ L8, --keep-going's rule): status 5.
+: no-init-stop ( rn -- ) rn-init @ ?exit
+  ." leanforth run: --no-init skipped the initialisation; NAME is not run" cr 5 stop ;
 \ The options that set a switch of rn.
 : switch ( c-addr u rn -- flag ) {: c u rn :}
   c u s" --no-init" compare 0= if false rn rn-init ! true exit then
@@ -296,7 +302,7 @@ end-structure
 : ready ( rn -- ) dup initialise dup .stats init-check [rt] init-task-manager ;
 : run-cli ( -- ) new-run {: rn :}
   begin next-arg over while 2dup s" --" string-prefix?
-  while rn option 0= if usage then repeat rn ready run-name exit then
+  while rn option 0= if usage then repeat rn ready rn no-init-stop run-name exit then
   2drop rn ready rn rn-stats @ rn rn-missing @ or ?exit
   rn rn-seeds @ 0= if usage then ;
 : status ( code -- n ) dup run-throw-base swap - dup 1 6 within if nip exit then drop

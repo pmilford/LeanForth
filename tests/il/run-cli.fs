@@ -131,7 +131,9 @@ T{ line{ s" strLen" arg+ s" " arg+ }line -> 0 }T
 T{ s" aInitLength 1" run$ -> 0 }T
 
 \ ---- the options, and each way a command line is refused
-T{ s" --no-init --verbose sumTo 3" run$ -> 0 }T
+\ --no-init: the seeds compiled, never initialised, so no NAME runs (review tr-p3b L8): 5.
+T{ s" --no-init --verbose sumTo 3" run$ -> 5 }T
+T{ s" --no-init --stats" run$ -> 0 }T
 T{ s" buildTree 50" run$ -> 0 }T
 T{ s" " run$ -> 4 }T                   \ no seed and no name
 T{ s" --seed" run$ -> 4 }T             \ --seed without its file
