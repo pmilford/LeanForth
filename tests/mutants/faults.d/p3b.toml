@@ -1,0 +1,248 @@
+# Planted faults of the translation route's part P3b: the review fixes of part P3a and the
+# tasks of one thread (src/rt/io.fs, src/rt/sync.fs, src/rt/object.fs, src/il/load.fs,
+# src/il/run.fs, scripts/dump_ir.lean); read with faults.toml as one list (scripts/mutants.py).
+
+[[fault]]
+id = "p3b-keep-going-runs-name"
+file = "src/il/load.fs"
+old = ''': first-failed ( ld info -- ld ) over ld-first-failed dup @ if 2drop else ! then ;'''
+new = ''': first-failed ( ld info -- ld ) over ld-keep-going @ if drop exit then over ld-first-failed dup @ if 2drop else ! then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/run-cli.fs"
+reason = "P3b: a --keep-going run whose initialiser failed keeps no first failure, so it runs NAME and reports a result (exit 0)"
+quick = true
+
+[[fault]]
+id = "p3b-keep-going-stops"
+file = "src/il/load.fs"
+old = ''': go-on? ( ld go? -- ld flag ) over ld-keep-going @ or ;'''
+new = ''': go-on? ( ld go? -- ld flag ) ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "P3b: load-keep-going stops at the first failed initialiser, as the default does"
+quick = true
+
+[[fault]]
+id = "p3b-promise-state-finished"
+file = "src/rt/tasks.fs"
+old = '''  imp dup if imp-closure @ 0= 1 and exit then drop 2 ;'''
+new = '''  imp dup if imp-closure @ 0= 2 and exit then drop 2 ;'''
+test = "$GFORTH tests/rt/sync.fs"
+reason = "P3b (review tr-p3a H1): an unresolved promise's task reads as finished (IO.hasFinished true)"
+quick = true
+
+[[fault]]
+id = "p3b-seed-record-extra-field"
+file = "src/il/seed-read.fs"
+old = ''': check-shape ( sr c -- sr ) shapes xt-table@ swap keep-fields swap execute line-done ;'''
+new = ''': check-shape ( sr c -- sr ) shapes xt-table@ swap keep-fields swap execute ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "P3b (the done check of the bridge): an M, Q, X, Y, N or B record with a field too many loads as if it had none"
+quick = true
+
+[[fault]]
+id = "p3b-seed-record-undeclared-name"
+file = "src/il/load.fs"
+old = ''': r-sig ( ld -- ld ) dup ld-seed seed-rest rest-field declared -rot sig-keep ;'''
+new = ''': r-sig ( ld -- ld ) dup ld-seed seed-rest rest-field info-make -rot sig-keep ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "P3b (the done check of the bridge): a Y record of a name no F, E or Q record declared loads, as before the fix"
+quick = true
+
+[[fault]]
+id = "p3b-seed-export-undeclared"
+file = "src/il/load.fs"
+old = ''': exported ( c-addr u -- info | 0 ) declared dup c-callable? 0= if drop 0 then ;'''
+new = ''': exported ( c-addr u -- info | 0 ) info-find dup if dup c-callable? 0= if drop 0 then then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/run-cli.fs"
+reason = "P3b (the done check of the bridge): X No.Such.Decl CNAME binds nothing and loads (exit 0), as before the fix"
+quick = true
+
+[[fault]]
+id = "p3b-fifo-newest-first"
+file = "src/lib/fifo.fs"
+old = ''': fifo-take ( fifo -- x ) dup fifo-live drop @ swap 1 over fifo-head +!'''
+new = ''': fifo-take ( fifo -- x ) dup fifo-live 1- cells + @ swap 1 over fifo-head +!'''
+test = "$GFORTH tests/lib/fifo.fs"
+reason = "P3b: fifo-pop gives the newest cell, not the oldest (Lean's task queues are FIFO)"
+quick = true
+
+[[fault]]
+id = "p3b-fifo-never-compacts"
+file = "src/lib/fifo.fs"
+old = ''': fifo-dead-half? ( fifo -- flag ) dup fifo-head @ 2* swap fifo-cells slab-count < 0= ;'''
+new = ''': fifo-dead-half? ( fifo -- flag ) drop false ;'''
+test = "$GFORTH tests/lib/fifo.fs"
+reason = "P3b: the dead units before the head are never given back, so a queue under churn grows without bound and meets its limit"
+quick = true
+
+[[fault]]
+id = "p3b-fifo-remove-kept"
+file = "src/lib/fifo.fs"
+old = '''  swap fifo-cells slab-remove true ;'''
+new = '''  2drop true ;'''
+test = "$GFORTH tests/lib/fifo.fs"
+reason = "P3b: fifo-remove reports the cell taken out but leaves it queued (a deleted task would still run)"
+quick = true
+
+[[fault]]
+id = "p3b-fifo-remove-dead"
+file = "src/lib/fifo.fs"
+old = ''': fifo-find ( x fifo -- i | -1 ) dup fifo-cells slab-count over fifo-head @ ?do'''
+new = ''': fifo-find ( x fifo -- i | -1 ) dup fifo-cells slab-count 0 ?do'''
+test = "$GFORTH tests/lib/fifo.fs"
+reason = "P3b: fifo-remove finds a dead unit before the head (a cell already popped) and takes out a live one in its place"
+quick = true
+
+[[fault]]
+id = "p3b-map-runs-at-once"
+file = "src/rt/tasks.fs"
+old = ''': at-once? ( t level -- flag ) sync-prio = swap finished? and manager? 0= or ;'''
+new = ''': at-once? ( t level -- flag ) 2drop true ;'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "P3b (review tr-p3a M1): map or bind of a task not finished waits for it at once, where Lean's adds a dependent and returns"
+quick = true
+
+[[fault]]
+id = "p3b-wait-any-head"
+file = "src/rt/tasks.fs"
+old = ''': done ( t -- t | 0 ) dup finished? 0= if drop 0 then ;'''
+new = ''': done ( t -- t | 0 ) ;'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "P3b (review tr-p3a M2): IO.waitAny gives the list's head, finished or not, where Lean's gives the first finished"
+quick = true
+
+[[fault]]
+id = "p3b-queue-lowest-first"
+file = "src/rt/tasks.fs"
+old = ''': dequeue ( -- t | 0 ) 0 #task-levels 1- do
+  i queue-at dup fifo-count if fifo-pop unloop exit then drop -1 +loop 0 ;'''
+new = ''': dequeue ( -- t | 0 ) #task-levels 0 do
+  i queue-at dup fifo-count if fifo-pop unloop exit then drop loop 0 ;'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "P3b: the queues run the lowest priority first, where Lean's manager takes the highest"
+quick = true
+
+[[fault]]
+id = "p3b-spawn-runs-at-once"
+file = "src/rt/tasks.fs"
+old = '''  >r prio-level r> alloc-task dup enqueue ;'''
+new = '''  >r prio-level r> alloc-task dup run-task ;'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "P3b: a spawned task runs before the spawner goes on, so a task that needs a promise the spawner resolves later deadlocks"
+quick = true
+
+[[fault]]
+id = "p3b-wait-not-demand-first"
+file = "src/rt/tasks.fs"
+old = ''': work ( t|0 -- t'|0 ) ?dup if dup unqueue exit then dequeue ;'''
+new = ''': work ( t|0 -- t'|0 ) drop dequeue ;'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "P3b: a wait runs the queues in order instead of the task it waits for first"
+quick = true
+
+[[fault]]
+id = "p3b-cancel-not-inherited"
+file = "src/rt/tasks.fs"
+old = ''': inherit ( canceled t -- canceled t ) over if true over imp imp-canceled ! then ;'''
+new = ''': inherit ( canceled t -- canceled t ) ;'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "P3b: a task waiting for a canceled one is not canceled when it finishes (Lean's handle_finished propagates it)"
+quick = true
+
+[[fault]]
+id = "p3b-finalize-no-drain"
+file = "src/rt/tasks.fs"
+old = ''': finalize-task-manager ( -- ) manager? if tm-shutting-down task-manager ! drain then'''
+new = ''': finalize-task-manager ( -- ) manager? if tm-shutting-down task-manager ! then'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "P3b: the tasks still queued when main returns never run (lean_finalize_task_manager runs them)"
+quick = true
+
+[[fault]]
+id = "p3b-dropped-task-not-deleted"
+file = "src/rt/tasks.fs"
+old = ''': deactivate ( todo t -- todo' ) imp true over imp-deleted ! true over imp-canceled !'''
+new = ''': deactivate ( todo t -- todo' ) imp true over imp-canceled !'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "P3b: a task whose last count went before it ran is not deleted, so it still runs (on the closure deactivation let go)"
+quick = true
+
+[[fault]]
+id = "p3b-closed-term-initialised"
+file = "src/il/load.fs"
+old = ''': init-one ( info -- flag ) dup info-lazy @ if drop false exit then'''
+new = ''': init-one ( info -- flag )'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "P3b (review tr-p3a M3): a closed term is computed while the module initialises, not at its first read"
+quick = true
+
+[[fault]]
+id = "p3b-closed-term-not-kept"
+file = "src/il/emit.fs"
+old = ''': lazy@ ( info -- v ) dup info-lazy @ lazy-unread = if dup once then info-cell @ @ ;'''
+new = ''': lazy@ ( info -- v ) dup info-lazy @ if dup once then info-cell @ @ ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "P3b (review tr-p3a M3): a closed term is computed again at every read (Lean computes it once)"
+quick = true
+
+[[fault]]
+id = "p3b-closed-term-read-as-cell"
+file = "src/il/emit.fs"
+old = ''': const, ( info -- ) dup info-lazy @ if literal, postpone lazy@ exit then'''
+new = ''': const, ( info -- ) dup info-lazy @ if info-cell @ literal, postpone @ exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "P3b (review tr-p3a M3): compiled code reads a closed term's cell, unset before its first read"
+quick = true
+
+[[fault]]
+id = "p3b-closed-function-accepted"
+file = "src/il/load.fs"
+old = '''  dup ld-seed seed-decl @ decl-name @ cell-count info-find dup lazy-call? ?bad'''
+new = '''  dup ld-seed seed-decl @ decl-name @ cell-count info-find'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "P3b: an L record of a function or an extern loads (a malformed seed accepted)"
+quick = true
+
+[[fault]]
+id = "p3b-seed-format-unchecked"
+file = "src/il/seed-read.fs"
+old = '''  read-line need s" lfseed" compare ?bad need s" 2" compare ?bad'''
+new = '''  read-line need s" lfseed" compare ?bad need 2drop'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "P3b: a seed of format 1, whose closed terms are unmarked, loads (every closed term then initialised)"
+quick = true
+
+[[fault]]
+id = "p3b-counted-piece-uncounted"
+file = "src/lib/bounds.fs"
+old = ''': counted+ ( addr c-addr u -- addr ) 2dup bytes, nip over +! ;'''
+new = ''': counted+ ( addr c-addr u -- addr ) 2dup bytes, nip drop ;'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "P3b (review tr-p3a R1): a piece is laid down but not counted, so the text reads shorter"
+quick = true
+
+[[fault]]
+id = "p3b-counted-unaligned"
+file = "src/lib/bounds.fs"
+old = ''': }counted ( addr -- addr ) align ;'''
+new = ''': }counted ( addr -- addr ) ;'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "P3b (review tr-p3a R1): HERE is left unaligned after a built text, so the next , is misaligned"
+quick = true
+
+[[fault]]
+id = "p3b-err-labelled-label-last"
+file = "src/lib/bounds.fs"
+old = '''  stderr write-file drop stderr write-line drop ;'''
+new = '''  2swap stderr write-file drop stderr write-line drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/bridge-calls.fs"
+reason = "P3b (review tr-p3a R2): the label is printed after the text (\"boomuncaught exception: \")"
+quick = true
+
+[[fault]]
+id = "p3b-file-mode-drops-import-inits"
+file = "scripts/dump_ir.lean"
+old = '''  let start := if reached then runtimeCalls else runtimeCalls ++ importedInits env'''
+new = '''  let start := runtimeCalls'''
+test = "python3 tests/il/seed-fresh.py $LEAN init-imports"
+reason = "P3b (review tr-p3a M4): the file mode keeps only the imported initialisers the file reaches; Lean's main runs them all"
+quick = true

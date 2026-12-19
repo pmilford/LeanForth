@@ -1,0 +1,96 @@
+\ Lean 4.35.0's mutexes, condition variables and promises for a runtime of one thread
+\ (part P3a of the translation route; docs/development/RUNTIME.md): runtime/mutex.cpp and
+\ object.cpp's promises, under their rule names (lean_io_basemutex_new is
+\ io-basemutex-new). Untrusted.
+\
+\ Mutexes are external objects, as Lean's (lean_alloc_external), whose data cell is the
+\ lock's state: a base mutex 0 free or 1 held; a recursive one the count of locks (one
+\ thread holds them all); a shared one 0 free, -1 written, n > 0 read n times. Lean's lock
+\ of a held lock blocks until another thread lets it go; with one thread nothing ever
+\ does, so it is an internal panic (deadlock), as is a condition variable's wait (no other
+\ thread can notify it). try-lock, try-write and try-read answer 0 on a held lock, as
+\ Lean's do; notify does nothing. Each is ( m -- box0 ), ( m -- u8 ) for the tries, and
+\ ( -- m ) for new (BaseIO: no world, the value itself).
+\
+\ Promises (object.cpp 1305-1352): a promise (tag 244) holds a task of tasks.fs that has
+\ no closure and is never queued (Lean's promised state); io-promise-resolve
+\ ( v p -- box0 ) finishes it with some v once (a second v is let go, as Lean's resolve
+\ does), which wakes the tasks waiting for it; io-promise-result-opt ( p -- t ) the
+\ task, counted up; freeing a promise resolves its task with none if it never was
+\ (del-promise, Lean's deactivate_promise). Waiting for the task runs the queued tasks
+\ until one resolves it (tasks.fs). io-promise-new ( -- p ) is an internal panic with
+\ Lean's message while there is no task manager (the initialisers run before
+\ init-task-manager, as in Lean's main).
+\ option-get-or-block ( opt -- v ) some's value (opt let go), or for none (a promise
+\ dropped unresolved) Lean's panic message and an internal panic, where Lean's sleeps.
+\
+\ State: none of the runtime's own (each lock's state is in its object). Requires io.fs
+\ and tasks.fs. Example:
+\   io-basemutex-new dup io-basemutex-try-lock . dup io-basemutex-try-lock .
+\   io-basemutex-unlock drop   \ prints: 1 0
+
+base @ decimal
+require ./io.fs
+require ./tasks.fs
+
+rt-open
+lf-rt-private set-current
+here ' drop , ' drop , constant sync-class   \ ( finalize-xt foreach-xt ): nothing to free
+: sync-new ( state -- o ) sync-class swap alloc-external ;
+: state ( o -- addr ) external-m-data ;
+: deadlock ( -- ) s" deadlock: a lock held by the one thread that runs" internal-panic ;
+\ The state set to n when it is 0 (true), else left (false).
+: take ( addr n -- flag ) over @ if 2drop false exit then swap ! true ;
+: take! ( addr n -- ) take 0= if deadlock then ;
+\ One more reader, unless written.
+: reader ( addr -- flag ) dup @ 0< if drop false exit then 1 swap +! true ;
+lf-rt set-current
+: io-basemutex-new ( -- m ) 0 sync-new ;
+: io-basemutex-lock ( m -- box0 ) state 1 take! 0 box ;
+: io-basemutex-try-lock ( m -- u8 ) state 1 take 1 and ;
+: io-basemutex-unlock ( m -- box0 ) state 0 swap ! 0 box ;
+synonym io-baserecmutex-new io-basemutex-new ( -- m )
+: io-baserecmutex-lock ( m -- box0 ) state 1 swap +! 0 box ;
+: io-baserecmutex-try-lock ( m -- u8 ) state 1 swap +! 1 ;
+: io-baserecmutex-unlock ( m -- box0 ) state dup @ 1- 0 max swap ! 0 box ;
+synonym io-basesharedmutex-new io-basemutex-new ( -- m )
+: io-basesharedmutex-write ( m -- box0 ) state -1 take! 0 box ;
+: io-basesharedmutex-try-write ( m -- u8 ) state -1 take 1 and ;
+synonym io-basesharedmutex-unlock-write io-basemutex-unlock ( m -- box0 )
+: io-basesharedmutex-read ( m -- box0 ) state reader 0= if deadlock then 0 box ;
+: io-basesharedmutex-try-read ( m -- u8 ) state reader 1 and ;
+synonym io-basesharedmutex-unlock-read io-baserecmutex-unlock ( m -- box0 )
+synonym io-condvar-new io-basemutex-new ( -- c )
+: io-condvar-wait ( c m -- box0 )
+  2drop s" deadlock: Condvar.wait with no other thread to notify it" internal-panic ;
+: io-condvar-notify-one ( c -- box0 ) drop 0 box ;
+synonym io-condvar-notify-all io-condvar-notify-one ( c -- box0 )
+
+\ ---- promises
+lf-rt-private set-current
+\ lean_promise_new's internal panic, its message in pieces (object.cpp 1306-1311).
+counted{ s" `IO.Promise.new` called before the task manager is running; this" counted+
+  s"  typically happens when called (directly or transitively, e.g. via" counted+
+  s"  `IO.CancelToken.new`) from an `initialize` block. Construct lazily on" counted+
+  s"  first use instead." counted+ }counted constant no-manager-text
+: no-manager ( -- ) no-manager-text cell-count internal-panic ;
+\ Lean's panic (printed even with messages off) and its endless sleep, which one thread
+\ never wakes from: an internal panic, unless exit-on-panic ends the run first.
+: dropped ( -- ) s" PANIC: Promise.result!: promise has been dropped" err-type
+  s\"  without ever being resolved\n" err-type ?exit-on-panic
+  s" deadlock: a promise's value waited for forever" internal-panic ;
+lf-rt set-current
+: io-promise-new ( -- p ) manager? 0= if no-manager then
+  promised-task tag-promise 0 /promise alloc-small tuck promise-m-result ! ;
+: io-promise-resolve ( v p -- box0 ) swap option-some swap promise-m-result @ task-resolve
+  0 box ;
+: io-promise-result-opt ( p -- t ) promise-m-result @ dup inc ;
+: option-get-or-block ( opt -- v )
+  dup scalar? if drop dropped then dup 0 ctor-get dup inc swap dec ;
+lf-rt-private set-current
+\ deactivate_promise: its task resolved with none if it never was, then let go.
+: del-promise ( todo p -- todo' ) 0 box over promise-m-result @ task-resolve
+  dup >r promise-m-result @ dec-child r> free-small ;
+' del-promise tag-promise kind-del!
+rt-close
+base !

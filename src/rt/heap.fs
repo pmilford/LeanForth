@@ -4,10 +4,16 @@
 \ Every cell the runtime writes after it has loaded is a field of this record (the size
 \ classes' free lists and bump pointers, the chunk being carved and the heartbeat count
 \ (object.fs), mark-persistent's stack (object.fs), the big-number arena (nat.fs), the
-\ apply frame (closure.fs), getLine's byte and the cached standard streams (io.fs)), but
-\ three flags that Lean keeps one of for the process, which every task reads: the two
-\ panic switches below (object.cpp's g_panic_messages and g_exit_on_panic) and
-\ IO.initializing (externs.fs, io.cpp's g_initializing). The record is one member of
+\ apply frame (closure.fs), getLine's byte and the cached standard streams (io.fs), the
+\ task manager of one thread: its queues, the task it runs, its state, the tasks it ran
+\ and the looks of IO.getTaskState since a task last ran (tasks.fs)), but
+\ four process-wide exceptions, as Lean keeps one of each for the process: the two
+\ panic switches below (object.cpp's g_panic_messages and g_exit_on_panic),
+\ IO.initializing (externs.fs, io.cpp's g_initializing), and the cells of the compiled
+\ program's closed terms, written at their first read (src/il/emit.fs's once, Lean's
+\ lean_obj_once; review tr-p3b M3: no lock yet, and the value lives in the heap of the
+\ context that read it first, so until part P6 adds Lean's lock and a heap that outlives
+\ contexts, one task alone runs compiled code). The record is one member of
 \ lib/context.fs's
 \ context, rt-heap, so it is reached through one pointer, the user variable lf-context:
 \ each task that selects a context of its own (part P6's workers, lib/task.fs's jobs) has
@@ -16,6 +22,8 @@
 \ blocks they own with context-teardown, so a new context starts with the state the main
 \ one had right after loading. The rest of the runtime is read-only after loading: its
 \ tables, the inline table and the generator's buffers are written only while files load.
+\ The program image is one for the process too: lean-code's words, the loader's info
+\ records and lf-rt-hooks' DEFERs are written before lean-code-seal, read-only after it.
 \
 \ Field words. Each field has a word ( -- addr ) of the same name the runtime used before
 \ the record (classes, page-next, arena, frame, ...): one fetch of
@@ -26,7 +34,8 @@
 \ Not here yet: a context's pages are not given back when it is freed (the chunks are not
 \ listed; part P6 lists them).
 \
-\ Requires words.fs, context.fs, slab.fs and bignum.fs (the sizes of a slab and an arena).
+\ Requires words.fs, context.fs, slab.fs, fifo.fs and bignum.fs (the sizes of a slab, a
+\ queue and an arena).
 \ Example: the heartbeat count lives in the current task's record.
 \   heartbeats@ 0 0 16 alloc-small drop heartbeats@ swap - .   \ prints: 1
 
@@ -35,6 +44,7 @@ require ./words.fs
 require ../lib/context.fs
 require ../lib/slab.fs
 require ../lib/bignum.fs
+require ../lib/fifo.fs
 
 rt-open
 
@@ -47,6 +57,7 @@ begin-structure /class
   field: class-end      \ that page's end
   field: class-size     \ the slot size in bytes
 end-structure
+10 constant #task-levels                \ a task queue per level: 0 .. 8, dedicated 9
 256 constant #apply-args                \ the most arguments one application moves
 begin-structure /frame
   field: frame-count     \ the arguments held
@@ -66,6 +77,12 @@ begin-structure /rt-heap
   /frame #apply-args cells + +field heap-frame
   field: heap-line-byte                 \ getLine's one-byte buffer
   3 cells +field heap-streams           \ the standard streams, 0 until the first get
+  #task-levels /fifo * +field heap-task-queues   \ the tasks queued at each priority
+  field: heap-current-task              \ the task this context runs, or 0
+  field: heap-task-manager              \ 0 none (tasks run at once), 1 on, 2 stopping
+  field: heap-task-runs                 \ the tasks run so far
+  field: heap-idle-looks                \ looks at unfinished tasks since a task last ran
+  field: heap-looked-runs               \ heap-task-runs when that count began
 end-structure
 
 lf-rt set-current
@@ -92,6 +109,12 @@ rt-heap heap-arena-bytes heap-field arena-bytes
 rt-heap heap-frame heap-field frame
 rt-heap heap-line-byte heap-field line-byte
 rt-heap heap-streams heap-field streams
+rt-heap heap-task-queues heap-field task-queues
+rt-heap heap-current-task heap-field current-task
+rt-heap heap-task-manager heap-field task-manager
+rt-heap heap-task-runs heap-field task-runs
+rt-heap heap-idle-looks heap-field idle-looks
+rt-heap heap-looked-runs heap-field looked-runs
 lf-rt set-current
 \ Whether panics print their message (on at the start, as Lean's) and whether a panic
 \ ends the process (off): one of each for the process, as Lean's (lean_set_panic_messages

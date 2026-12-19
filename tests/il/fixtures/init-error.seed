@@ -1,0 +1,1119 @@
+lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc tests/il/fixtures/InitError.lean
+M Init.Prelude 0
+L System.Platform.numBits._closed_0
+E Nat.add tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_add
+E Nat.pow tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_pow
+E Nat.decEq u8 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_dec_eq
+E Nat.decLt u8 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_dec_lt
+E Nat.sub tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_sub
+E Nat.div tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_div
+E Nat.mod tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_mod
+E System.Platform.getNumBits tobj 1 1 0 tagged 1 standard all lean_system_platform_nbits
+F System.Platform.numBits._closed_0 tobj 0
+V 1 tagged ctor PUnit.unit 0 0 0 0 0
+V 2 tobj fap System.Platform.getNumBits 1 1
+R 2
+F System.Platform.numBits tobj 0
+V 1 tobj fap System.Platform.numBits._closed_0 0
+I 1 1 1 1
+R 1
+Y System.Platform.numBits 0 Nat
+E UInt32.toNat tobj 1 1 0 u32 1 standard all lean_uint32_to_nat
+Y UInt32.toNat 1 UInt32 Nat
+E UInt32.decLe u8 2 1 0 u32 2 0 u32 1 standard all lean_uint32_dec_le
+E USize.ofNatLT usize 2 1 1 tobj 2 0 erased 1 standard all lean_usize_of_nat
+E Array.mk obj 2 1 0 erased 2 0 tobj 1 standard all lean_array_mk
+E Array.size tagged 2 1 0 erased 2 1 obj 1 standard all lean_array_get_size
+E Array.getInternalBorrowed tobj 4 1 0 erased 2 1 obj 3 1 tobj 4 0 erased 1 standard all lean_array_fget_borrowed
+E ByteArray.size tagged 1 1 1 obj 1 standard all lean_byte_array_size
+E String.ofList obj 1 1 0 tobj 1 standard all lean_string_mk
+Y String.ofList 1 List Char String
+E panicCore tobj 3 1 0 erased 2 1 tobj 3 0 obj 1 standard all lean_panic_fn_borrowed
+M Init.Data.List.Basic 0
+F List.reverseAux._redArg tobj 2 1 0 tobj 2 0 tobj
+C tobj 1 tobj 2
+A List.nil 0 0 0 0
+R 2
+A List.cons 1 2 0 0
+V 3 tobj proj 0 1
+V 4 tobj proj 1 1
+J 5 2 6 0 tobj 7 0 u8
+J 8 1 9 0 obj
+V 10 tobj fap List.reverseAux._redArg 2 4 9
+R 10
+C UInt8 7 u8 2
+A Bool.false 0 0 0 0
+S 6 1 2
+G 8 1 6
+A Bool.true 1 0 0 0
+V 11 obj ctor List.cons 1 2 0 0 2 3 2
+G 8 1 11
+V 12 u8 isShared 1
+C UInt8 12 u8 2
+A Bool.false 0 0 0 0
+G 5 2 1 12
+A Bool.true 1 0 0 0
+I 4 1 1 0
+I 3 1 1 0
+D 1 1 1 0
+G 5 2 _ 12
+F List.reverse._redArg tobj 1 1 0 tobj
+V 2 tagged ctor List.nil 0 0 0 0 0
+V 3 tobj fap List.reverseAux._redArg 2 1 2
+R 3
+F List.range.loop tobj 2 1 0 tobj 2 0 tobj
+V 3 tagged num 0
+V 4 u8 fap Nat.decEq 2 1 3
+C UInt8 4 u8 2
+A Bool.true 1 0 0 0
+D 1 1 1 0
+R 2
+A Bool.false 0 0 0 0
+V 5 tagged num 1
+V 6 tobj fap Nat.sub 2 1 5
+D 1 1 1 0
+I 6 1 1 0
+V 7 obj ctor List.cons 1 2 0 0 2 6 2
+V 8 tobj fap List.range.loop 2 6 7
+R 8
+Y List.range.loop 2 Nat List Nat List Nat
+F List.range tobj 1 1 0 tobj
+V 2 tagged ctor List.nil 0 0 0 0 0
+V 3 tobj fap List.range.loop 2 1 2
+R 3
+Y List.range 1 Nat List Nat
+M Init.Data.UInt.BasicAux 0
+E UInt32.add u32 2 1 0 u32 2 0 u32 1 standard all lean_uint32_add
+Y UInt32.add 2 UInt32 UInt32 UInt32
+E UInt64.toNat tobj 1 1 0 u64 1 standard all lean_uint64_to_nat
+Y UInt64.toNat 1 UInt64 Nat
+E UInt8.toUInt64 u64 1 1 0 u8 1 standard all lean_uint8_to_uint64
+Y UInt8.toUInt64 1 UInt8 UInt64
+E USize.ofNat usize 1 1 1 tobj 1 standard all lean_usize_of_nat
+M Init.Data.String.Bootstrap 0
+E String.Internal.append obj 2 1 0 obj 2 1 obj 1 standard all lean_string_append
+M Init.Data.Repr 0
+L _private.Init.Data.Repr.0.Nat.reprArray._closed_0
+L _private.Init.Data.Repr.0.Nat.reprArray._closed_1
+L _private.Init.Data.Repr.0.Nat.reprArray._closed_2
+L Nat.reprFast._closed_1
+L Nat.reprFast._closed_0
+F Nat.digitChar u32 1 1 1 tobj
+V 2 tagged num 0
+V 3 u8 fap Nat.decEq 2 1 2
+C UInt8 3 u8 2
+A Bool.false 0 0 0 0
+V 4 tagged num 1
+V 5 u8 fap Nat.decEq 2 1 4
+C UInt8 5 u8 2
+A Bool.false 0 0 0 0
+V 6 tagged num 2
+V 7 u8 fap Nat.decEq 2 1 6
+C UInt8 7 u8 2
+A Bool.false 0 0 0 0
+V 8 tagged num 3
+V 9 u8 fap Nat.decEq 2 1 8
+C UInt8 9 u8 2
+A Bool.false 0 0 0 0
+V 10 tagged num 4
+V 11 u8 fap Nat.decEq 2 1 10
+C UInt8 11 u8 2
+A Bool.false 0 0 0 0
+V 12 tagged num 5
+V 13 u8 fap Nat.decEq 2 1 12
+C UInt8 13 u8 2
+A Bool.false 0 0 0 0
+V 14 tagged num 6
+V 15 u8 fap Nat.decEq 2 1 14
+C UInt8 15 u8 2
+A Bool.false 0 0 0 0
+V 16 tagged num 7
+V 17 u8 fap Nat.decEq 2 1 16
+C UInt8 17 u8 2
+A Bool.false 0 0 0 0
+V 18 tagged num 8
+V 19 u8 fap Nat.decEq 2 1 18
+C UInt8 19 u8 2
+A Bool.false 0 0 0 0
+V 20 tagged num 9
+V 21 u8 fap Nat.decEq 2 1 20
+C UInt8 21 u8 2
+A Bool.false 0 0 0 0
+V 22 tagged num 10
+V 23 u8 fap Nat.decEq 2 1 22
+C UInt8 23 u8 2
+A Bool.false 0 0 0 0
+V 24 tagged num 11
+V 25 u8 fap Nat.decEq 2 1 24
+C UInt8 25 u8 2
+A Bool.false 0 0 0 0
+V 26 tagged num 12
+V 27 u8 fap Nat.decEq 2 1 26
+C UInt8 27 u8 2
+A Bool.false 0 0 0 0
+V 28 tagged num 13
+V 29 u8 fap Nat.decEq 2 1 28
+C UInt8 29 u8 2
+A Bool.false 0 0 0 0
+V 30 tagged num 14
+V 31 u8 fap Nat.decEq 2 1 30
+C UInt8 31 u8 2
+A Bool.false 0 0 0 0
+V 32 tagged num 15
+V 33 u8 fap Nat.decEq 2 1 32
+C UInt8 33 u8 2
+A Bool.false 0 0 0 0
+V 34 u32 num 42
+R 34
+A Bool.true 1 0 0 0
+V 35 u32 num 102
+R 35
+A Bool.true 1 0 0 0
+V 36 u32 num 101
+R 36
+A Bool.true 1 0 0 0
+V 37 u32 num 100
+R 37
+A Bool.true 1 0 0 0
+V 38 u32 num 99
+R 38
+A Bool.true 1 0 0 0
+V 39 u32 num 98
+R 39
+A Bool.true 1 0 0 0
+V 40 u32 num 97
+R 40
+A Bool.true 1 0 0 0
+V 41 u32 num 57
+R 41
+A Bool.true 1 0 0 0
+V 42 u32 num 56
+R 42
+A Bool.true 1 0 0 0
+V 43 u32 num 55
+R 43
+A Bool.true 1 0 0 0
+V 44 u32 num 54
+R 44
+A Bool.true 1 0 0 0
+V 45 u32 num 53
+R 45
+A Bool.true 1 0 0 0
+V 46 u32 num 52
+R 46
+A Bool.true 1 0 0 0
+V 47 u32 num 51
+R 47
+A Bool.true 1 0 0 0
+V 48 u32 num 50
+R 48
+A Bool.true 1 0 0 0
+V 49 u32 num 49
+R 49
+A Bool.true 1 0 0 0
+V 50 u32 num 48
+R 50
+Y Nat.digitChar 1 Nat Char
+F Nat.toDigitsCore tobj 4 1 1 tobj 2 0 tobj 3 0 tobj 4 0 tobj
+V 5 tagged num 0
+V 6 u8 fap Nat.decEq 2 2 5
+C UInt8 6 u8 2
+A Bool.true 1 0 0 0
+D 3 1 1 0
+D 2 1 1 0
+R 4
+A Bool.false 0 0 0 0
+V 7 tobj fap Nat.mod 2 3 1
+V 8 u32 fap Nat.digitChar 1 7
+D 7 1 1 0
+V 9 tobj fap Nat.div 2 3 1
+D 3 1 1 0
+V 10 u8 fap Nat.decEq 2 9 5
+C UInt8 10 u8 2
+A Bool.false 0 0 0 0
+V 11 tagged num 1
+V 12 tobj fap Nat.sub 2 2 11
+D 2 1 1 0
+V 13 tobj box u32 8
+V 14 obj ctor List.cons 1 2 0 0 2 13 4
+V 15 tobj fap Nat.toDigitsCore 4 1 12 9 14
+R 15
+A Bool.true 1 0 0 0
+D 9 1 1 0
+D 2 1 1 0
+V 16 tobj box u32 8
+V 17 obj ctor List.cons 1 2 0 0 2 16 4
+R 17
+Y Nat.toDigitsCore 4 Nat Nat Nat List Char List Char
+F Nat.toDigits tobj 2 1 1 tobj 2 0 tobj
+V 3 tagged num 1
+V 4 tobj fap Nat.add 2 2 3
+V 5 tagged ctor List.nil 0 0 0 0 0
+V 6 tobj fap Nat.toDigitsCore 4 1 4 2 5
+R 6
+Y Nat.toDigits 2 Nat Nat List Char
+E USize.repr obj 1 1 0 usize 1 standard all lean_string_of_usize
+Y USize.repr 1 USize String
+F _private.Init.Data.Repr.0.Nat.reprArray._closed_0 tobj 0
+V 1 tagged num 128
+V 2 tobj fap List.range 1 1
+R 2
+F List.mapTR.loop._at_._private.Init.Data.Repr.0.Nat.reprArray.spec_0 tobj 2 1 0 tobj 2 0 tobj
+C tobj 1 tobj 2
+A List.nil 0 0 0 0
+V 3 tobj fap List.reverse._redArg 1 2
+R 3
+A List.cons 1 2 0 0
+V 4 tobj proj 0 1
+V 5 tobj proj 1 1
+J 6 2 7 0 tobj 8 0 u8
+V 9 usize fap USize.ofNat 1 4
+D 4 1 1 0
+V 10 obj fap USize.repr 1 9
+J 11 1 12 0 obj
+V 13 tobj fap List.mapTR.loop._at_._private.Init.Data.Repr.0.Nat.reprArray.spec_0 2 5 12
+R 13
+C UInt8 8 u8 2
+A Bool.false 0 0 0 0
+S 7 1 2
+S 7 0 10
+G 11 1 7
+A Bool.true 1 0 0 0
+V 14 obj ctor List.cons 1 2 0 0 2 10 2
+G 11 1 14
+V 15 u8 isShared 1
+C UInt8 15 u8 2
+A Bool.false 0 0 0 0
+G 6 2 1 15
+A Bool.true 1 0 0 0
+I 5 1 1 0
+I 4 1 1 0
+D 1 1 1 0
+G 6 2 _ 15
+F _private.Init.Data.Repr.0.Nat.reprArray._closed_1 tobj 0
+V 1 tagged ctor List.nil 0 0 0 0 0
+V 2 tobj fap _private.Init.Data.Repr.0.Nat.reprArray._closed_0 0
+I 2 1 1 1
+V 3 tobj fap List.mapTR.loop._at_._private.Init.Data.Repr.0.Nat.reprArray.spec_0 2 2 1
+R 3
+F _private.Init.Data.Repr.0.Nat.reprArray._closed_2 obj 0
+V 1 tobj fap _private.Init.Data.Repr.0.Nat.reprArray._closed_1 0
+I 1 1 1 1
+V 2 obj fap Array.mk 2 _ 1
+R 2
+F _private.Init.Data.Repr.0.Nat.reprArray obj 0
+V 1 obj fap _private.Init.Data.Repr.0.Nat.reprArray._closed_2 0
+I 1 1 0 1
+R 1
+Y _private.Init.Data.Repr.0.Nat.reprArray 0 Array String
+F Nat.reprFast._closed_1 tobj 0
+V 1 tobj fap System.Platform.numBits 0
+V 2 tagged num 2
+V 3 tobj fap Nat.pow 2 2 1
+R 3
+F Nat.reprFast._closed_0 tobj 0
+V 1 obj fap _private.Init.Data.Repr.0.Nat.reprArray 0
+V 2 tagged fap Array.size 2 _ 1
+R 2
+F Nat.reprFast obj 1 1 0 tobj
+V 2 obj fap _private.Init.Data.Repr.0.Nat.reprArray 0
+V 3 tobj fap Nat.reprFast._closed_0 0
+V 4 u8 fap Nat.decLt 2 1 3
+C UInt8 4 u8 2
+A Bool.false 0 0 0 0
+V 5 tobj fap Nat.reprFast._closed_1 0
+V 6 u8 fap Nat.decLt 2 1 5
+C UInt8 6 u8 2
+A Bool.false 0 0 0 0
+V 7 tagged num 10
+V 8 tobj fap Nat.toDigits 2 7 1
+V 9 obj fap String.ofList 1 8
+R 9
+A Bool.true 1 0 0 0
+V 10 usize fap USize.ofNatLT 2 1 _
+D 1 1 1 0
+V 11 obj fap USize.repr 1 10
+R 11
+A Bool.true 1 0 0 0
+V 12 tobj fap Array.getInternalBorrowed 4 _ 2 1 _
+D 1 1 1 0
+I 12 1 1 0
+R 12
+Y Nat.reprFast 1 Nat String
+M Init.Util 0
+L mkPanicMessage._closed_2
+L mkPanicMessage._closed_0
+L mkPanicMessage._closed_1
+L mkPanicMessageWithDecl._closed_0
+F mkPanicMessage._closed_2 obj 0
+V 1 obj str :%20
+R 1
+F mkPanicMessage._closed_0 obj 0
+V 1 obj str PANIC%20at%20
+R 1
+F mkPanicMessage._closed_1 obj 0
+V 1 obj str :
+R 1
+F mkPanicMessageWithDecl._closed_0 obj 0
+V 1 obj str %20
+R 1
+F mkPanicMessageWithDecl obj 5 1 1 obj 2 1 obj 3 0 tobj 4 0 tobj 5 1 obj
+V 6 obj fap mkPanicMessage._closed_0 0
+I 6 1 0 1
+V 7 obj fap String.Internal.append 2 6 2
+V 8 obj fap mkPanicMessageWithDecl._closed_0 0
+V 9 obj fap String.Internal.append 2 7 8
+V 10 obj fap String.Internal.append 2 9 1
+V 11 obj fap mkPanicMessage._closed_1 0
+V 12 obj fap String.Internal.append 2 10 11
+V 13 obj fap Nat.reprFast 1 3
+V 14 obj fap String.Internal.append 2 12 13
+D 13 1 0 0
+V 15 obj fap String.Internal.append 2 14 11
+V 16 obj fap Nat.reprFast 1 4
+V 17 obj fap String.Internal.append 2 15 16
+D 16 1 0 0
+V 18 obj fap mkPanicMessage._closed_2 0
+V 19 obj fap String.Internal.append 2 17 18
+V 20 obj fap String.Internal.append 2 19 5
+R 20
+Y mkPanicMessageWithDecl 5 String String Nat Nat String String
+M Init.System.ST 0
+E ST.Prim.mkRef tobj 4 1 0 erased 2 0 erased 3 0 tobj 4 0 void 1 standard all lean_st_mk_ref
+M Init.Data.UInt.Basic 0
+E UInt64.lor u64 2 1 0 u64 2 0 u64 1 standard all lean_uint64_lor
+Y UInt64.lor 2 UInt64 UInt64 UInt64
+E UInt64.shiftLeft u64 2 1 0 u64 2 0 u64 1 standard all lean_uint64_shift_left
+Y UInt64.shiftLeft 2 UInt64 UInt64 UInt64
+M Init.Data.ByteArray.Basic 0
+E ByteArray.get! u8 2 1 1 obj 2 1 tobj 1 standard all lean_byte_array_get
+M Init.Data.String.Defs 0
+E String.append obj 2 1 0 obj 2 1 obj 1 standard all lean_string_append
+M Init.Data.String.Basic 0
+E String.Pos.Raw.get u32 2 1 1 obj 2 1 tobj 1 standard all lean_string_utf8_get
+M Init.Data.String.Modify 0
+E String.Pos.Raw.set obj 3 1 0 obj 2 1 tobj 3 0 u32 1 standard all lean_string_utf8_set
+M Init.Data.ByteArray.Extra 0
+L ByteArray.toUInt64LE!._closed_1
+L ByteArray.toUInt64LE!._closed_0
+L ByteArray.toUInt64LE!._closed_2
+L ByteArray.toUInt64LE!._closed_3
+F ByteArray.toUInt64LE!._closed_1 obj 0
+V 1 obj str ByteArray.toUInt64LE!
+R 1
+F ByteArray.toUInt64LE!._closed_0 obj 0
+V 1 obj str Init.Data.ByteArray.Extra
+R 1
+F ByteArray.toUInt64LE!._closed_2 obj 0
+V 1 obj str assertion%20violation:%20bs.size%20==%208%0A%20%20
+R 1
+F ByteArray.toUInt64LE!._closed_3 obj 0
+V 1 obj fap ByteArray.toUInt64LE!._closed_2 0
+V 2 tagged num 2
+V 3 tagged num 21
+V 4 obj fap ByteArray.toUInt64LE!._closed_1 0
+V 5 obj fap ByteArray.toUInt64LE!._closed_0 0
+V 6 obj fap mkPanicMessageWithDecl 5 5 4 3 2 1
+R 6
+F panic._at_.ByteArray.toUInt64LE!.spec_0._boxed_const_1 tobj 0
+V 1 u64 num 0
+V 2 tobj box u64 1
+R 2
+F panic._at_.ByteArray.toUInt64LE!.spec_0 u64 1 1 0 obj
+V 2 tobj fap panic._at_.ByteArray.toUInt64LE!.spec_0._boxed_const_1 0
+V 3 tobj fap panicCore 3 _ 2 1
+V 4 u64 unbox 3
+D 3 1 1 0
+R 4
+F ByteArray.toUInt64LE! u64 1 1 1 obj
+V 2 tagged fap ByteArray.size 1 1
+V 3 tagged num 8
+V 4 u8 fap Nat.decEq 2 2 3
+C UInt8 4 u8 2
+A Bool.false 0 0 0 0
+V 5 obj fap ByteArray.toUInt64LE!._closed_3 0
+I 5 1 0 1
+V 6 u64 fap panic._at_.ByteArray.toUInt64LE!.spec_0 1 5
+R 6
+A Bool.true 1 0 0 0
+V 7 tagged num 7
+V 8 u8 fap ByteArray.get! 2 1 7
+V 9 u64 fap UInt8.toUInt64 1 8
+V 10 u64 num 56
+V 11 u64 fap UInt64.shiftLeft 2 9 10
+V 12 tagged num 6
+V 13 u8 fap ByteArray.get! 2 1 12
+V 14 u64 fap UInt8.toUInt64 1 13
+V 15 u64 num 48
+V 16 u64 fap UInt64.shiftLeft 2 14 15
+V 17 u64 fap UInt64.lor 2 11 16
+V 18 tagged num 5
+V 19 u8 fap ByteArray.get! 2 1 18
+V 20 u64 fap UInt8.toUInt64 1 19
+V 21 u64 num 40
+V 22 u64 fap UInt64.shiftLeft 2 20 21
+V 23 u64 fap UInt64.lor 2 17 22
+V 24 tagged num 4
+V 25 u8 fap ByteArray.get! 2 1 24
+V 26 u64 fap UInt8.toUInt64 1 25
+V 27 u64 num 32
+V 28 u64 fap UInt64.shiftLeft 2 26 27
+V 29 u64 fap UInt64.lor 2 23 28
+V 30 tagged num 3
+V 31 u8 fap ByteArray.get! 2 1 30
+V 32 u64 fap UInt8.toUInt64 1 31
+V 33 u64 num 24
+V 34 u64 fap UInt64.shiftLeft 2 32 33
+V 35 u64 fap UInt64.lor 2 29 34
+V 36 tagged num 2
+V 37 u8 fap ByteArray.get! 2 1 36
+V 38 u64 fap UInt8.toUInt64 1 37
+V 39 u64 num 16
+V 40 u64 fap UInt64.shiftLeft 2 38 39
+V 41 u64 fap UInt64.lor 2 35 40
+V 42 tagged num 1
+V 43 u8 fap ByteArray.get! 2 1 42
+V 44 u64 fap UInt8.toUInt64 1 43
+V 45 u64 num 8
+V 46 u64 fap UInt64.shiftLeft 2 44 45
+V 47 u64 fap UInt64.lor 2 41 46
+V 48 tagged num 0
+V 49 u8 fap ByteArray.get! 2 1 48
+V 50 u64 fap UInt8.toUInt64 1 49
+V 51 u64 fap UInt64.lor 2 47 50
+R 51
+M Init.System.IOError 0
+L IO.Error.fopenErrorToString._closed_2
+L IO.Error.fopenErrorToString._closed_0
+L IO.Error.fopenErrorToString._closed_1
+L IO.Error.otherErrorToString._closed_0
+L IO.Error.toString._closed_14
+L IO.Error.toString._closed_15
+L IO.Error.toString._closed_13
+L IO.Error.toString._closed_10
+L IO.Error.toString._closed_1
+L IO.Error.toString._closed_7
+L IO.Error.toString._closed_6
+L IO.Error.toString._closed_9
+L IO.Error.toString._closed_11
+L IO.Error.toString._closed_5
+L IO.Error.toString._closed_0
+L IO.Error.toString._closed_4
+L IO.Error.toString._closed_2
+L IO.Error.toString._closed_8
+L IO.Error.toString._closed_3
+L IO.Error.toString._closed_12
+F _private.Init.System.IOError.0.IO.Error.downCaseFirst obj 1 1 0 obj
+V 2 tagged num 0
+V 3 u32 fap String.Pos.Raw.get 2 1 2
+V 4 u32 num 65
+V 5 u8 fap UInt32.decLe 2 4 3
+C UInt8 5 u8 2
+A Bool.false 0 0 0 0
+V 6 obj fap String.Pos.Raw.set 3 1 2 3
+R 6
+A Bool.true 1 0 0 0
+V 7 u32 num 90
+V 8 u8 fap UInt32.decLe 2 3 7
+C UInt8 8 u8 2
+A Bool.false 0 0 0 0
+V 9 obj fap String.Pos.Raw.set 3 1 2 3
+R 9
+A Bool.true 1 0 0 0
+V 10 u32 num 32
+V 11 u32 fap UInt32.add 2 3 10
+V 12 obj fap String.Pos.Raw.set 3 1 2 11
+R 12
+Y _private.Init.System.IOError.0.IO.Error.downCaseFirst 1 String String
+F IO.Error.fopenErrorToString._closed_2 obj 0
+V 1 obj str ,%20
+R 1
+F IO.Error.fopenErrorToString._closed_0 obj 0
+V 1 obj str %20(error%20code:%20
+R 1
+F IO.Error.fopenErrorToString._closed_1 obj 0
+V 1 obj str )%0A%20%20file:%20
+R 1
+F IO.Error.fopenErrorToString obj 4 1 0 obj 2 1 obj 3 0 u32 4 0 tobj
+C tobj 4 tobj 2
+A Option.none 0 0 0 0
+V 5 obj fap _private.Init.System.IOError.0.IO.Error.downCaseFirst 1 1
+V 6 obj fap IO.Error.fopenErrorToString._closed_0 0
+V 7 obj fap String.append 2 5 6
+V 8 tobj fap UInt32.toNat 1 3
+V 9 obj fap Nat.reprFast 1 8
+V 10 obj fap String.append 2 7 9
+D 9 1 0 0
+V 11 obj fap IO.Error.fopenErrorToString._closed_1 0
+V 12 obj fap String.append 2 10 11
+V 13 obj fap String.append 2 12 2
+R 13
+A Option.some 1 1 0 0
+V 14 tobj proj 0 4
+I 14 1 1 0
+D 4 1 0 0
+V 15 obj fap _private.Init.System.IOError.0.IO.Error.downCaseFirst 1 1
+V 16 obj fap IO.Error.fopenErrorToString._closed_0 0
+V 17 obj fap String.append 2 15 16
+V 18 tobj fap UInt32.toNat 1 3
+V 19 obj fap Nat.reprFast 1 18
+V 20 obj fap String.append 2 17 19
+D 19 1 0 0
+V 21 obj fap IO.Error.fopenErrorToString._closed_2 0
+V 22 obj fap String.append 2 20 21
+V 23 obj fap _private.Init.System.IOError.0.IO.Error.downCaseFirst 1 14
+V 24 obj fap String.append 2 22 23
+D 23 1 0 0
+V 25 obj fap IO.Error.fopenErrorToString._closed_1 0
+V 26 obj fap String.append 2 24 25
+V 27 obj fap String.append 2 26 2
+R 27
+Y IO.Error.fopenErrorToString 4 String String UInt32 Option String String
+F IO.Error.otherErrorToString._closed_0 obj 0
+V 1 obj str )
+R 1
+F IO.Error.otherErrorToString obj 3 1 0 obj 2 0 u32 3 0 tobj
+C tobj 3 tobj 2
+A Option.none 0 0 0 0
+V 4 obj fap _private.Init.System.IOError.0.IO.Error.downCaseFirst 1 1
+V 5 obj fap IO.Error.fopenErrorToString._closed_0 0
+V 6 obj fap String.append 2 4 5
+V 7 tobj fap UInt32.toNat 1 2
+V 8 obj fap Nat.reprFast 1 7
+V 9 obj fap String.append 2 6 8
+D 8 1 0 0
+V 10 obj fap IO.Error.otherErrorToString._closed_0 0
+V 11 obj fap String.append 2 9 10
+R 11
+A Option.some 1 1 0 0
+V 12 tobj proj 0 3
+I 12 1 1 0
+D 3 1 0 0
+V 13 obj fap _private.Init.System.IOError.0.IO.Error.downCaseFirst 1 1
+V 14 obj fap IO.Error.fopenErrorToString._closed_0 0
+V 15 obj fap String.append 2 13 14
+V 16 tobj fap UInt32.toNat 1 2
+V 17 obj fap Nat.reprFast 1 16
+V 18 obj fap String.append 2 15 17
+D 17 1 0 0
+V 19 obj fap IO.Error.fopenErrorToString._closed_2 0
+V 20 obj fap String.append 2 18 19
+V 21 obj fap _private.Init.System.IOError.0.IO.Error.downCaseFirst 1 12
+V 22 obj fap String.append 2 20 21
+D 21 1 0 0
+V 23 obj fap IO.Error.otherErrorToString._closed_0 0
+V 24 obj fap String.append 2 22 23
+R 24
+Y IO.Error.otherErrorToString 3 String UInt32 Option String String
+F IO.Error.toString._closed_14 obj 0
+V 1 obj str no%20such%20thing
+R 1
+F IO.Error.toString._closed_15 obj 0
+V 1 obj str end%20of%20file
+R 1
+F IO.Error.toString._closed_13 obj 0
+V 1 obj str inappropriate%20type
+R 1
+F IO.Error.toString._closed_10 obj 0
+V 1 obj str no%20such%20file%20or%20directory
+R 1
+F IO.Error.toString._closed_1 obj 0
+V 1 obj str resource%20busy
+R 1
+F IO.Error.toString._closed_7 obj 0
+V 1 obj str protocol%20error
+R 1
+F IO.Error.toString._closed_6 obj 0
+V 1 obj str illegal%20operation
+R 1
+F IO.Error.toString._closed_9 obj 0
+V 1 obj str interrupted%20system%20call
+R 1
+F IO.Error.toString._closed_11 obj 0
+V 1 obj str invalid%20argument
+R 1
+F IO.Error.toString._closed_5 obj 0
+V 1 obj str directory%20not%20empty
+R 1
+F IO.Error.toString._closed_0 obj 0
+V 1 obj str already%20exists
+R 1
+F IO.Error.toString._closed_4 obj 0
+V 1 obj str hardware%20fault
+R 1
+F IO.Error.toString._closed_2 obj 0
+V 1 obj str resource%20vanished
+R 1
+F IO.Error.toString._closed_8 obj 0
+V 1 obj str time%20expired
+R 1
+F IO.Error.toString._closed_3 obj 0
+V 1 obj str unsupported%20operation
+R 1
+F IO.Error.toString._closed_12 obj 0
+V 1 obj str resource%20exhausted
+R 1
+F IO.Error.toString obj 1 1 0 tobj
+J 2 2 3 0 u32 4 0 obj
+V 5 tagged ctor Option.none 0 0 0 0 0
+V 6 obj fap IO.Error.otherErrorToString 3 4 3 5
+R 6
+C tobj 1 tobj 19
+A IO.Error.alreadyExists 0 2 0 4
+V 7 tobj proj 0 1
+I 7 1 1 0
+C tobj 7 tobj 2
+A Option.none 0 0 0 0
+V 8 u32 sproj 2 0 1
+V 9 obj proj 1 1
+I 9 1 0 0
+D 1 1 0 0
+V 10 obj fap IO.Error.toString._closed_0 0
+V 11 obj ctor Option.some 1 1 0 0 1 9
+I 10 1 0 1
+V 12 obj fap IO.Error.otherErrorToString 3 10 8 11
+R 12
+A Option.some 1 1 0 0
+V 13 u32 sproj 2 0 1
+V 14 obj proj 1 1
+I 14 1 0 0
+D 1 1 0 0
+V 15 tobj proj 0 7
+J 16 2 17 0 tobj 18 0 u8
+V 19 obj fap IO.Error.toString._closed_0 0
+J 20 1 21 0 obj
+I 19 1 0 1
+V 22 obj fap IO.Error.fopenErrorToString 4 19 15 13 21
+D 15 1 1 0
+R 22
+C UInt8 18 u8 2
+A Bool.false 0 0 0 0
+S 17 0 14
+G 20 1 17
+A Bool.true 1 0 0 0
+V 23 obj ctor Option.some 1 1 0 0 1 14
+G 20 1 23
+V 24 u8 isShared 7
+C UInt8 24 u8 2
+A Bool.false 0 0 0 0
+G 16 2 7 24
+A Bool.true 1 0 0 0
+I 15 1 1 0
+D 7 1 1 0
+G 16 2 _ 24
+A IO.Error.otherError 1 1 0 4
+V 25 u32 sproj 1 0 1
+V 26 obj proj 0 1
+I 26 1 0 0
+D 1 1 0 0
+G 2 2 25 26
+A IO.Error.resourceBusy 2 1 0 4
+V 27 u32 sproj 1 0 1
+V 28 obj proj 0 1
+I 28 1 0 0
+D 1 1 0 0
+V 29 obj fap IO.Error.toString._closed_1 0
+V 30 obj ctor Option.some 1 1 0 0 1 28
+I 29 1 0 1
+V 31 obj fap IO.Error.otherErrorToString 3 29 27 30
+R 31
+A IO.Error.resourceVanished 3 1 0 4
+V 32 u32 sproj 1 0 1
+V 33 obj proj 0 1
+I 33 1 0 0
+D 1 1 0 0
+V 34 obj fap IO.Error.toString._closed_2 0
+V 35 obj ctor Option.some 1 1 0 0 1 33
+I 34 1 0 1
+V 36 obj fap IO.Error.otherErrorToString 3 34 32 35
+R 36
+A IO.Error.unsupportedOperation 4 1 0 4
+V 37 u32 sproj 1 0 1
+V 38 obj proj 0 1
+I 38 1 0 0
+D 1 1 0 0
+V 39 obj fap IO.Error.toString._closed_3 0
+V 40 obj ctor Option.some 1 1 0 0 1 38
+I 39 1 0 1
+V 41 obj fap IO.Error.otherErrorToString 3 39 37 40
+R 41
+A IO.Error.hardwareFault 5 1 0 4
+V 42 u32 sproj 1 0 1
+D 1 1 0 0
+V 43 obj fap IO.Error.toString._closed_4 0
+V 44 tagged ctor Option.none 0 0 0 0 0
+I 43 1 0 1
+V 45 obj fap IO.Error.otherErrorToString 3 43 42 44
+R 45
+A IO.Error.unsatisfiedConstraints 6 1 0 4
+V 46 u32 sproj 1 0 1
+D 1 1 0 0
+V 47 obj fap IO.Error.toString._closed_5 0
+V 48 tagged ctor Option.none 0 0 0 0 0
+I 47 1 0 1
+V 49 obj fap IO.Error.otherErrorToString 3 47 46 48
+R 49
+A IO.Error.illegalOperation 7 1 0 4
+V 50 u32 sproj 1 0 1
+V 51 obj proj 0 1
+I 51 1 0 0
+D 1 1 0 0
+V 52 obj fap IO.Error.toString._closed_6 0
+V 53 obj ctor Option.some 1 1 0 0 1 51
+I 52 1 0 1
+V 54 obj fap IO.Error.otherErrorToString 3 52 50 53
+R 54
+A IO.Error.protocolError 8 1 0 4
+V 55 u32 sproj 1 0 1
+V 56 obj proj 0 1
+I 56 1 0 0
+D 1 1 0 0
+V 57 obj fap IO.Error.toString._closed_7 0
+V 58 obj ctor Option.some 1 1 0 0 1 56
+I 57 1 0 1
+V 59 obj fap IO.Error.otherErrorToString 3 57 55 58
+R 59
+A IO.Error.timeExpired 9 1 0 4
+V 60 u32 sproj 1 0 1
+V 61 obj proj 0 1
+I 61 1 0 0
+D 1 1 0 0
+V 62 obj fap IO.Error.toString._closed_8 0
+V 63 obj ctor Option.some 1 1 0 0 1 61
+I 62 1 0 1
+V 64 obj fap IO.Error.otherErrorToString 3 62 60 63
+R 64
+A IO.Error.interrupted 10 2 0 4
+V 65 obj proj 0 1
+I 65 1 0 0
+V 66 u32 sproj 2 0 1
+V 67 obj proj 1 1
+I 67 1 0 0
+D 1 1 0 0
+V 68 obj fap IO.Error.toString._closed_9 0
+V 69 obj ctor Option.some 1 1 0 0 1 67
+I 68 1 0 1
+V 70 obj fap IO.Error.fopenErrorToString 4 68 65 66 69
+D 65 1 0 0
+R 70
+A IO.Error.noFileOrDirectory 11 2 0 4
+V 71 obj proj 0 1
+I 71 1 0 0
+V 72 u32 sproj 2 0 1
+D 1 1 0 0
+V 73 obj fap IO.Error.toString._closed_10 0
+V 74 tagged ctor Option.none 0 0 0 0 0
+I 73 1 0 1
+V 75 obj fap IO.Error.fopenErrorToString 4 73 71 72 74
+D 71 1 0 0
+R 75
+A IO.Error.invalidArgument 12 2 0 4
+V 76 tobj proj 0 1
+I 76 1 1 0
+C tobj 76 tobj 2
+A Option.none 0 0 0 0
+V 77 u32 sproj 2 0 1
+V 78 obj proj 1 1
+I 78 1 0 0
+D 1 1 0 0
+V 79 obj fap IO.Error.toString._closed_11 0
+V 80 obj ctor Option.some 1 1 0 0 1 78
+I 79 1 0 1
+V 81 obj fap IO.Error.otherErrorToString 3 79 77 80
+R 81
+A Option.some 1 1 0 0
+V 82 u32 sproj 2 0 1
+V 83 obj proj 1 1
+I 83 1 0 0
+D 1 1 0 0
+V 84 tobj proj 0 76
+J 85 2 86 0 tobj 87 0 u8
+V 88 obj fap IO.Error.toString._closed_11 0
+J 89 1 90 0 obj
+I 88 1 0 1
+V 91 obj fap IO.Error.fopenErrorToString 4 88 84 82 90
+D 84 1 1 0
+R 91
+C UInt8 87 u8 2
+A Bool.false 0 0 0 0
+S 86 0 83
+G 89 1 86
+A Bool.true 1 0 0 0
+V 92 obj ctor Option.some 1 1 0 0 1 83
+G 89 1 92
+V 93 u8 isShared 76
+C UInt8 93 u8 2
+A Bool.false 0 0 0 0
+G 85 2 76 93
+A Bool.true 1 0 0 0
+I 84 1 1 0
+D 76 1 1 0
+G 85 2 _ 93
+A IO.Error.permissionDenied 13 2 0 4
+V 94 tobj proj 0 1
+C tobj 94 tobj 2
+A Option.none 0 0 0 0
+V 95 u32 sproj 2 0 1
+V 96 obj proj 1 1
+I 96 1 0 0
+D 1 1 0 0
+G 2 2 95 96
+A Option.some 1 1 0 0
+I 94 1 0 0
+V 97 u32 sproj 2 0 1
+V 98 obj proj 1 1
+I 98 1 0 0
+D 1 1 0 0
+V 99 tobj proj 0 94
+I 99 1 1 0
+D 94 1 0 0
+V 100 tagged ctor Option.none 0 0 0 0 0
+V 101 obj fap IO.Error.fopenErrorToString 4 98 99 97 100
+D 99 1 1 0
+R 101
+A IO.Error.resourceExhausted 14 2 0 4
+V 102 tobj proj 0 1
+I 102 1 1 0
+C tobj 102 tobj 2
+A Option.none 0 0 0 0
+V 103 u32 sproj 2 0 1
+V 104 obj proj 1 1
+I 104 1 0 0
+D 1 1 0 0
+V 105 obj fap IO.Error.toString._closed_12 0
+V 106 obj ctor Option.some 1 1 0 0 1 104
+I 105 1 0 1
+V 107 obj fap IO.Error.otherErrorToString 3 105 103 106
+R 107
+A Option.some 1 1 0 0
+V 108 u32 sproj 2 0 1
+V 109 obj proj 1 1
+I 109 1 0 0
+D 1 1 0 0
+V 110 tobj proj 0 102
+J 111 2 112 0 tobj 113 0 u8
+V 114 obj fap IO.Error.toString._closed_12 0
+J 115 1 116 0 obj
+I 114 1 0 1
+V 117 obj fap IO.Error.fopenErrorToString 4 114 110 108 116
+D 110 1 1 0
+R 117
+C UInt8 113 u8 2
+A Bool.false 0 0 0 0
+S 112 0 109
+G 115 1 112
+A Bool.true 1 0 0 0
+V 118 obj ctor Option.some 1 1 0 0 1 109
+G 115 1 118
+V 119 u8 isShared 102
+C UInt8 119 u8 2
+A Bool.false 0 0 0 0
+G 111 2 102 119
+A Bool.true 1 0 0 0
+I 110 1 1 0
+D 102 1 1 0
+G 111 2 _ 119
+A IO.Error.inappropriateType 15 2 0 4
+V 120 tobj proj 0 1
+I 120 1 1 0
+C tobj 120 tobj 2
+A Option.none 0 0 0 0
+V 121 u32 sproj 2 0 1
+V 122 obj proj 1 1
+I 122 1 0 0
+D 1 1 0 0
+V 123 obj fap IO.Error.toString._closed_13 0
+V 124 obj ctor Option.some 1 1 0 0 1 122
+I 123 1 0 1
+V 125 obj fap IO.Error.otherErrorToString 3 123 121 124
+R 125
+A Option.some 1 1 0 0
+V 126 u32 sproj 2 0 1
+V 127 obj proj 1 1
+I 127 1 0 0
+D 1 1 0 0
+V 128 tobj proj 0 120
+J 129 2 130 0 tobj 131 0 u8
+V 132 obj fap IO.Error.toString._closed_13 0
+J 133 1 134 0 obj
+I 132 1 0 1
+V 135 obj fap IO.Error.fopenErrorToString 4 132 128 126 134
+D 128 1 1 0
+R 135
+C UInt8 131 u8 2
+A Bool.false 0 0 0 0
+S 130 0 127
+G 133 1 130
+A Bool.true 1 0 0 0
+V 136 obj ctor Option.some 1 1 0 0 1 127
+G 133 1 136
+V 137 u8 isShared 120
+C UInt8 137 u8 2
+A Bool.false 0 0 0 0
+G 129 2 120 137
+A Bool.true 1 0 0 0
+I 128 1 1 0
+D 120 1 1 0
+G 129 2 _ 137
+A IO.Error.noSuchThing 16 2 0 4
+V 138 tobj proj 0 1
+I 138 1 1 0
+C tobj 138 tobj 2
+A Option.none 0 0 0 0
+V 139 u32 sproj 2 0 1
+V 140 obj proj 1 1
+I 140 1 0 0
+D 1 1 0 0
+V 141 obj fap IO.Error.toString._closed_14 0
+V 142 obj ctor Option.some 1 1 0 0 1 140
+I 141 1 0 1
+V 143 obj fap IO.Error.otherErrorToString 3 141 139 142
+R 143
+A Option.some 1 1 0 0
+V 144 u32 sproj 2 0 1
+V 145 obj proj 1 1
+I 145 1 0 0
+D 1 1 0 0
+V 146 tobj proj 0 138
+J 147 2 148 0 tobj 149 0 u8
+V 150 obj fap IO.Error.toString._closed_14 0
+J 151 1 152 0 obj
+I 150 1 0 1
+V 153 obj fap IO.Error.fopenErrorToString 4 150 146 144 152
+D 146 1 1 0
+R 153
+C UInt8 149 u8 2
+A Bool.false 0 0 0 0
+S 148 0 145
+G 151 1 148
+A Bool.true 1 0 0 0
+V 154 obj ctor Option.some 1 1 0 0 1 145
+G 151 1 154
+V 155 u8 isShared 138
+C UInt8 155 u8 2
+A Bool.false 0 0 0 0
+G 147 2 138 155
+A Bool.true 1 0 0 0
+I 146 1 1 0
+D 138 1 1 0
+G 147 2 _ 155
+A IO.Error.unexpectedEof 17 0 0 0
+V 156 obj fap IO.Error.toString._closed_15 0
+I 156 1 0 1
+R 156
+A IO.Error.userError 18 1 0 0
+V 157 obj proj 0 1
+I 157 1 0 0
+D 1 1 0 0
+R 157
+X IO.Error.toString lean_io_error_to_string
+M Init.System.IO 0
+E IO.getRandomBytes obj 2 1 0 usize 2 0 void 1 standard all lean_io_get_random_bytes
+M Init.Data.Random 0
+F mkStdGen obj 1 1 1 tobj
+V 2 tagged num 2147483562
+V 3 tobj fap Nat.div 2 1 2
+V 4 tobj fap Nat.mod 2 1 2
+V 5 tagged num 2147483398
+V 6 tobj fap Nat.mod 2 3 5
+D 3 1 1 0
+V 7 tagged num 1
+V 8 tobj fap Nat.add 2 4 7
+D 4 1 1 0
+V 9 tobj fap Nat.add 2 6 7
+D 6 1 1 0
+V 10 obj ctor StdGen.mk 0 2 0 0 2 8 9
+R 10
+F _private.Init.Data.Random.0.initFn._@.Init.Data.Random.2456098205._hygCtx._hyg.2 obj 1 1 0 void
+V 2 usize num 8
+V 3 obj fap IO.getRandomBytes 2 2 _
+C obj 3 obj 2
+A EST.Out.ok 0 1 0 0
+V 4 tobj proj 0 3
+J 5 2 6 0 tobj 7 0 u8
+V 8 u64 fap ByteArray.toUInt64LE! 1 4
+D 4 1 1 0
+V 9 tobj fap UInt64.toNat 1 8
+V 10 obj fap mkStdGen 1 9
+D 9 1 1 0
+V 11 tobj fap ST.Prim.mkRef 4 _ _ 10 _
+J 12 1 13 0 obj
+R 13
+C UInt8 7 u8 2
+A Bool.false 0 0 0 0
+S 6 0 11
+G 12 1 6
+A Bool.true 1 0 0 0
+V 14 obj ctor EST.Out.ok 0 1 0 0 1 11
+G 12 1 14
+V 15 u8 isShared 3
+C UInt8 15 u8 2
+A Bool.false 0 0 0 0
+G 5 2 3 15
+A Bool.true 1 0 0 0
+I 4 1 1 0
+D 3 1 1 0
+G 5 2 _ 15
+A EST.Out.error 1 1 0 0
+V 16 tobj proj 0 3
+J 17 2 18 0 tobj 19 0 u8
+J 20 1 21 0 obj
+R 21
+C UInt8 19 u8 2
+A Bool.false 0 0 0 0
+G 20 1 18
+A Bool.true 1 0 0 0
+V 22 obj ctor EST.Out.error 1 1 0 0 1 16
+G 20 1 22
+V 23 u8 isShared 3
+C UInt8 23 u8 2
+A Bool.false 0 0 0 0
+G 17 2 3 23
+A Bool.true 1 0 0 0
+I 16 1 1 0
+D 3 1 1 0
+G 17 2 _ 23
+F IO.stdGenRef tobj 0
+Z
+N init IO.stdGenRef _private.Init.Data.Random.0.initFn._@.Init.Data.Random.2456098205._hygCtx._hyg.2
+M Main 0
+L _private.Main.0.initFn._closed_0._@.Main.652253582._hygCtx._hyg.2
+L _private.Main.0.initFn._closed_1._@.Main.652253582._hygCtx._hyg.2
+F _private.Main.0.initFn._@.Main.403197246._hygCtx._hyg.2 obj 1 1 0 void
+V 2 tagged num 1
+V 3 tobj fap ST.Prim.mkRef 4 _ _ 2 _
+V 4 obj ctor EST.Out.ok 0 1 0 0 1 3
+R 4
+F _private.Main.0.initFn.«_@».Main.403197246._hygCtx._hyg.2._boxed obj 1 1 0 tagged
+V 2 obj fap _private.Main.0.initFn._@.Main.403197246._hygCtx._hyg.2 1 1
+R 2
+F trail tobj 0
+Z
+F _private.Main.0.initFn._closed_0._@.Main.652253582._hygCtx._hyg.2 obj 0
+V 1 obj str boom
+R 1
+F _private.Main.0.initFn._closed_1._@.Main.652253582._hygCtx._hyg.2 tobj 0
+V 1 obj fap _private.Main.0.initFn._closed_0._@.Main.652253582._hygCtx._hyg.2 0
+I 1 1 0 1
+V 2 obj ctor IO.Error.userError 18 1 0 0 1 1
+R 2
+F _private.Main.0.initFn._@.Main.652253582._hygCtx._hyg.2 obj 1 1 0 void
+V 2 tobj fap _private.Main.0.initFn._closed_1._@.Main.652253582._hygCtx._hyg.2 0
+I 2 1 1 1
+V 3 obj ctor EST.Out.error 1 1 0 0 1 2
+R 3
+F _private.Main.0.initFn.«_@».Main.652253582._hygCtx._hyg.2._boxed obj 1 1 0 tagged
+V 2 obj fap _private.Main.0.initFn._@.Main.652253582._hygCtx._hyg.2 1 1
+R 2
+F answer tobj 1 1 1 tobj
+V 2 tagged num 1
+V 3 tobj fap Nat.add 2 1 2
+R 3
+Y answer 1 Nat Nat
+F answer._boxed tobj 1 1 0 tobj
+V 2 tobj fap answer 1 1
+D 1 1 1 0
+R 2
+N init trail _private.Main.0.initFn._@.Main.403197246._hygCtx._hyg.2
+N init _private.Main.0.initFn._@.Main.652253582._hygCtx._hyg.2 %
+end 17 65 31

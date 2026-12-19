@@ -11,6 +11,9 @@ require ../rt/float.fs
 require ../rt/array.fs
 require ../rt/string.fs
 require ../rt/io.fs
+require ../rt/tasks.fs
 require ../rt/math.fs
 require ../rt/ir.fs
 require ../rt/externs.fs
+require ../rt/facts.fs
+require ../rt/sync.fs

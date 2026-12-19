@@ -85,9 +85,8 @@ reason = "S1: only the void parameters at the end count, not one in the middle"
 [[fault]]
 id = "s1-bind-overrides-rt"
 file = "src/il/decls.fs"
-old = '''  2dup lf-rt search-wordlist if drop 2drop drop false exit then
-  2dup rt-need'''
-new = '''  2dup rt-need'''
+old = '''  2dup lf-rt search-wordlist if drop 2drop drop bind-shadowed exit then'''
+new = '''  2dup 2drop'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "S1: lf-rt's own word of a C name stays when a Lean function is exported under it"
 
@@ -102,8 +101,8 @@ reason = "S1: a not-yet word bound to an export no longer counts as missing"
 [[fault]]
 id = "s1-init-per-module"
 file = "src/il/load.fs"
-old = ''': r-module ( ld -- ld ) ;'''
-new = ''': r-module ( ld -- ld ) dup inits dup ld-pending slab-clear ;'''
+old = ''': r-module ( ld -- ld ) lazies-closed ;'''
+new = ''': r-module ( ld -- ld ) lazies-closed dup inits dup ld-pending slab-clear ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "S1: every module compiled before any initialiser runs, as Lean's linked code is (an extern a later module exports)"
 
@@ -190,7 +189,7 @@ reason = "S1 review M1: a seed of export records alone is refused once the progr
 [[fault]]
 id = "s1-bind-sealed-accepted"
 file = "src/il/decls.fs"
-old = '''  lean-code-sealed? if 2drop drop false exit then'''
+old = '''lean-code-sealed? if 2drop drop bind-sealed exit then'''
 new = ''''''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "S1 review M1: rt-bind writes nothing into a sealed program"
@@ -238,7 +237,7 @@ reason = "S1 re-check: the skip mask moves on with each parameter"
 [[fault]]
 id = "s1-inits-past-first-failure"
 file = "src/il/load.fs"
-old = '''  ?do i @ init-try 0= if leave then cell +loop drop ;'''
+old = '''  ?do i @ init-try go-on? 0= if leave then cell +loop drop ;'''
 new = '''  ?do i @ init-try drop cell +loop drop ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "S1 fix-round review M1: the initialisation stops at the first failure, as EmitC's withErrRet returns the first error; no later initialiser runs"

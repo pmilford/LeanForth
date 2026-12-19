@@ -4,13 +4,19 @@ file (development only; docs/development/SEED.md is the manual, docs/design/TRAN
 the reason). Untrusted: the seed is compiled code, never evidence for a proof.
 
   lean --run scripts/dump_ir.lean OUT ROOT...
-  lean --run scripts/dump_ir.lean OUT --file FILE.lean
+  lean --run scripts/dump_ir.lean OUT --file FILE.lean [--own]
 
 The first form imports the modules ROOT... (for example Init, or Std, or Lean) and writes, for every
 imported module whose name has one of the ROOTs as a prefix, in import order, all its IR declarations.
 The second elaborates FILE.lean (its own imports, Init by default) and writes the file's declarations
 as module `Main`, after the declarations of the imported modules that they reach (calls, closures,
-init functions), each in its own module record: a small self-contained seed for tests.
+init functions, the Lean function that exports an extern's C name, and the exported functions the
+runtime calls that its imports declare: runtimeCalls) and every init declaration of every import
+(Lean's main runs them all), each in its own module record: a small self-contained seed for tests.
+With --reached, of the imports' initialisers only those the file's code reaches (a file that imports
+Lean, whose initialisers are most of Lean; not Lean's start-up). With --own it writes the
+file's module alone, to load after the seeds of the modules it imports (bin/leanforth run --seed
+init.seed --seed std.seed --seed lean.seed --seed OUT), as Lean loads a module on top of its imports.
 For each module it writes its IR declarations
 (Lean.IR.Decl, the 26 forms of Lean/Compiler/IR/Basic.lean), its [init] and [builtin_init] facts,
 its [export] names and its implemented_by facts. The form is one record per line, its fields
@@ -19,11 +25,17 @@ separated by one space (docs/development/SEED.md, "The seed file"); a summary go
 Order. Lean keeps a module's IR sorted by name (sortDecls, IR/CompilerM.lean) and does not store the
 order it compiled the declarations in (declOrderExt is not persistent, LCNF/PhaseExt.lean). The dump
 rebuilds an order the loader can run initialisation in: a depth-first post-order over the module's
-own references (a body after every same-module body it calls or reads, and a constant after its init
-function, except around a cycle), the
-roots taken by the source position of the nearest enclosing declaration that has one (declRangeExt),
-then by name. In the file mode the file's own declarations keep the order Lean compiled them in.
-Records `Q` name the declarations a body uses before the module defines them (a cycle), with their
+own references (a body after every same-module body it calls or reads, a constant after its init
+function, and an init declaration after the one of its attribute declared before it, except around a
+cycle), the roots taken first the module's runtime declarations, then its `meta` ones (EmitC's
+`runtime_initialize_` and `meta_initialize_` functions, in that order), each by the source position of
+the nearest enclosing declaration that has one (declRangeExt), then by name. The init attributes keep
+their entries in declaration order (`preserveOrder`), which is the one exact order Lean stores: the
+initialisers' effects depend on it. In the file mode the file's own declarations keep the order Lean
+compiled them in.
+Records `L`, after the module's `M`, name its closed terms, which the loader reads on first use and
+never initialises, as Lean's native code does (format 2, part P3b). Records `Q` name the
+declarations a body uses before the module defines them (a cycle), with their
 parameter counts; records `Y` give the Lean signature of a declaration whose arguments and result
 are all of the types `bin/leanforth run` reads and prints (docs/user/RUN.md).
 -/
@@ -140,15 +152,27 @@ partial def srcLine (env : Environment) (n : Name) : Nat :=
 def initFn? (env : Environment) (n : Name) : Option Name :=
   getBuiltinInitFnNameFor? env n <|> getInitFnNameFor? env n
 
+/-- Each init declaration of a module after the one declared before it: the attribute's entries in
+declaration order (`registerInitAttr` sets `preserveOrder`, Attributes.lean), one chain per
+attribute (`[init]`, `[builtin_init]`). -/
+def initChain (names : Array Name) : Std.HashMap Name Name := Id.run do
+  let mut prev : Std.HashMap Name Name := {}
+  for i in [1:names.size] do prev := prev.insert names[i]! names[i-1]!
+  return prev
+
 /-- The module's declarations in a runnable order (see the header). A constant with an init
 function (`[init]`, `[builtin_init]`) comes after that function and what it uses: its own body is
-`unreachable`, its value the function's, which Lean compiles before it. -/
-def order (env : Environment) (ds : Array Decl) : Array Decl := Id.run do
+`unreachable`, its value the function's, which Lean compiles before it. Init declarations keep the
+order they were declared in (`prev`): their effects depend on it (a builtin simproc's attribute
+needs its registration, `registerBuiltinSimprocCore`). A module's `meta` declarations come after the
+others, as EmitC's module initialiser runs the runtime phase, then the comptime one. -/
+def order (env : Environment) (ds : Array Decl) (prev : Std.HashMap Name Name) : Array Decl := Id.run do
   let mut byName : Std.HashMap Name Decl := {}
   for d in ds do byName := byName.insert (declName d) d
+  let key := fun (d : Decl) => (isMarkedMeta env (declName d), srcLine env (declName d))
   let roots := ds.qsort fun a b =>
-    let la := srcLine env (declName a); let lb := srcLine env (declName b)
-    la < lb || (la == lb && Name.quickLt (declName a) (declName b))
+    let (ma, la) := key a; let (mb, lb) := key b
+    (!ma && mb) || (ma == mb && (la < lb || (la == lb && Name.quickLt (declName a) (declName b))))
   let mut seen : NameSet := {}
   let mut out : Array Decl := #[]
   -- iterative post-order: (name, children pushed?)
@@ -166,6 +190,7 @@ def order (env : Environment) (ds : Array Decl) : Array Decl := Id.run do
           | .fdecl _ _ _ b _ => refs #[] b
           | .extern .. => #[]
         let cs := match initFn? env n with | some f => cs.push f | none => cs
+        let cs := match prev[n]? with | some p => #[p] ++ cs | none => cs
         for c in cs.reverse do
           if byName.contains c && !seen.contains c then stack := stack.push (c, false)
   return out
@@ -191,16 +216,50 @@ partial def sigDesc (np : Nat) (e : Lean.Expr) (acc : Array String) : Option Str
     else do sigDesc np b (acc.push (← tyDesc d))
   | _ => if acc.size == np then do some s!"{np} {String.intercalate " " (acc.toList ++ [← tyDesc e])}" else none
 
-def initRecords (env : Environment) (kind : String) (attr : ParametricAttribute Name) (i : Nat)
-    (keep : Name → Bool) : Array String :=
+/-- An init attribute's entries of module `i` in declaration order (`preserveOrder`): the
+`.olean`'s, then the `.ir`'s not among them (InitAttr.lean's `runInitAttrForMod` reads them so). -/
+def initEntries (env : Environment) (attr : ParametricAttribute Name) (i : Nat) : Array (Name × Name) :=
   let es := attr.ext.getModuleEntries env i
-  let es := es ++ (attr.ext.getModuleIREntries env i).filter (!es.contains ·)
+  es ++ (attr.ext.getModuleIREntries env i).filter (!es.contains ·)
+
+/-- The entries of the module being elaborated (the file mode's `Main`), in declaration order. -/
+def ownInitEntries (env : Environment) (attr : ParametricAttribute Name) : Array (Name × Name) :=
+  let (decls, m) := attr.ext.getState env
+  decls.toArray.reverse.filterMap fun n => (m.find? n).map (n, ·)
+
+def initRecords (kind : String) (es : Array (Name × Name)) (keep : Name → Bool) : Array String :=
   es.filter (keep ·.1) |>.map fun (d, f) => s!"N {kind} {nm d} {if f.isAnonymous then "%" else nm f}"
 
-/-- The records of one module: header, forward uses, declarations with their facts, init facts. -/
+/-- A module's N records and the chains of its init declarations (`order`). -/
+def initFacts (regular builtin : Array (Name × Name)) (keep : Name → Bool) :
+    Array String × Std.HashMap Name Name :=
+  let rs := regular.filter (keep ·.1); let bs := builtin.filter (keep ·.1)
+  (initRecords "init" rs keep ++ initRecords "builtin" bs keep,
+   (initChain (rs.map (·.1))).fold (·.insert) (initChain (bs.map (·.1))))
+
+/-- A closed term the compiler extracted (`ExtractClosed`: `base._closed_N`), which EmitC never
+initialises and reads on first use (`lean_obj_once`, EmitC's `emitLeanFunReference` and
+`emitDeclInit`). `isClosedTermName` reads a cache that is not persistent, so it knows the module
+being compiled only (the file mode's own); an imported one is known by its name and by being no
+kernel constant (ExtractClosed's declarations are the compiler's alone, `saveMono`). A declaration
+with an init fact is never one: a user's `initialize Foo._closed_1 : IO.Ref Nat ← ...` or
+`def Bar._closed_2 : Nat := ...` is an ordinary constant (review tr-p3b L2). -/
+def closedName? : Name → Bool
+  | .str _ s => s.startsWith "_closed_" && s.length > 8 && (s.toList.drop 8).all Char.isDigit
+  | _ => false
+
+def closedTerm? (env : Environment) : Decl → Bool
+  | .fdecl f xs .. => xs.isEmpty && !hasInitAttr env f && !isIOUnitInitFn env f &&
+    (isClosedTermName env f || (closedName? f && !env.contains f))
+  | .extern .. => false
+
+/-- The records of one module: header, closed terms, forward uses, declarations with their facts,
+init facts. -/
 def moduleRecords (env : Environment) (mn : Name) (imps : Array Name) (ds : Array Decl)
     (inits : Array String) (consts : Array Name) : Array String := Id.run do
   let mut recs : Array String := #[s!"M {nm mn} {imps.size}" ++ String.join (imps.toList.map (" " ++ nm ·))]
+  for d in ds do
+    if closedTerm? env d then recs := recs.push s!"L {nm (declName d)}"
   let mut np : Std.HashMap Name Nat := {}
   for d in ds do
     np := np.insert (declName d) (match d with | .fdecl _ xs .. | .extern _ xs .. => xs.size)
@@ -247,8 +306,51 @@ def Totals.add (t : Totals) (ds : Array Decl) (lines : Nat) : Totals := Id.run d
     | .extern .. => t := { t with externs := t.externs + 1 }
   return t
 
-/-- The imported declarations `start` reaches, by module index. -/
+/-- The imported declarations that export each C name (`[export]`), by the name: the Lean function
+an extern's C function is, as Lean's linker resolves it (`lean_string_pushn` is
+`String.Internal.pushnImpl`, compiled in Init). -/
+def exporters (env : Environment) : Std.HashMap String Name := Id.run do
+  let mut m : Std.HashMap String Name := {}
+  for i in [:env.header.moduleNames.size] do
+    for (n, c) in exportAttr.ext.getModuleEntries env i do m := m.insert (toString c) n
+  return m
+
+/-- Every (declaration, C name) of `[export]`: the imported modules', then those of `own`. -/
+def exportPairs (env : Environment) (own : Array Decl) : Array (Name × Name) := Id.run do
+  let mut ps := #[]
+  for i in [:env.header.moduleNames.size] do
+    ps := ps ++ exportAttr.ext.getModuleEntries env i
+  for d in own do
+    if let some c := getExportNameFor? env (declName d) then ps := ps.push (declName d, c)
+  return ps
+
+/-- The C names two declarations export, each with the two: two definitions of one symbol, which
+Lean's link refuses, and which the loader would bind twice (review tr-p3b M2). -/
+def exportClashes (ps : Array (Name × Name)) : Array String := Id.run do
+  let mut m : Std.HashMap String Name := {}
+  let mut out := #[]
+  for (n, c) in ps do
+    match m[toString c]? with
+    | some o => if o != n then out := out.push s!"{c} by {o} and {n}"
+    | none => m := m.insert (toString c) n
+  return out
+
+/-- True when no C name is exported twice; each clash named on standard error otherwise. -/
+def noExportClash (ps : Array (Name × Name)) : IO Bool := do
+  let cs := exportClashes ps
+  for c in cs do IO.eprintln s!"dump_ir: two declarations export the C name {c}"
+  return cs.isEmpty
+
+/-- The Lean functions an extern's standard entries name by their C name. -/
+def exportedImpls (ex : Std.HashMap String Name) (e : ExternAttrData) : Array Name :=
+  e.entries.foldl (fun acc en => match en with
+    | .standard _ f => match ex[f]? with | some n => acc.push n | none => acc
+    | _ => acc) #[]
+
+/-- The imported declarations `start` reaches, by module index: through calls, closures and init
+functions, and from an extern to the Lean function that exports its C name. -/
 def closure (env : Environment) (start : Array Name) : Std.HashMap Nat (Array Decl) := Id.run do
+  let ex := exporters env
   let mut seen : NameSet := {}
   let mut todo := start
   let mut out : Std.HashMap Nat (Array Decl) := {}
@@ -260,12 +362,14 @@ def closure (env : Environment) (start : Array Name) : Std.HashMap Nat (Array De
     if let some i := env.getModuleIdxFor? n then
       if let some d := findEnvDecl env n then
         out := out.insert i ((out.getD i #[]).push d)
-        if let .fdecl _ _ _ b _ := d then todo := todo ++ refs #[] b
+        match d with
+        | .fdecl _ _ _ b _ => todo := todo ++ refs #[] b
+        | .extern _ _ _ e => todo := todo ++ exportedImpls ex e
       if let some f := initFn? env n then todo := todo.push f
   return out
 
 def header (h : IO.FS.Handle) (what : String) : IO Unit :=
-  h.putStrLn s!"lfseed 1 {enc Lean.versionString} {enc Lean.githash} {enc what}"
+  h.putStrLn s!"lfseed 2 {enc Lean.versionString} {enc Lean.githash} {enc what}"
 
 def report (what : String) (t : Totals) (clashes : Nat) (t0 t1 t2 : Nat) : IO UInt32 := do
   IO.eprintln s!"dump_ir: {what}: modules {t.mods}, fdecl {t.fdecls}, extern {t.externs}, statements {t.nstmts}, lines {t.lines + 1}"
@@ -289,6 +393,7 @@ def dumpRoots (out : String) (roots : List String) : IO UInt32 := do
   let t0 ← IO.monoMsNow
   let rootNames := roots.map String.toName
   let env ← importModules (rootNames.toArray.map ({ module := · })) {}
+  unless ← noExportClash (exportPairs env #[]) do return 1
   let t1 ← IO.monoMsNow
   let h ← IO.FS.Handle.mk out .write
   header h (String.intercalate "," roots)
@@ -298,9 +403,9 @@ def dumpRoots (out : String) (roots : List String) : IO UInt32 := do
     let mn := env.header.moduleNames[i]
     unless rootNames.any (·.isPrefixOf mn) do continue
     let ir := declMapExt.getModuleIREntries env i
-    let ds := order env (if ir.isEmpty then declMapExt.getModuleEntries env i else ir)
-    let inits := initRecords env "init" regularInitAttr i (fun _ => true) ++
-      initRecords env "builtin" builtinInitAttr i (fun _ => true)
+    let (inits, prev) := initFacts (initEntries env regularInitAttr i)
+      (initEntries env builtinInitAttr i) (fun _ => true)
+    let ds := order env (if ir.isEmpty then declMapExt.getModuleEntries env i else ir) prev
     let imps := env.header.moduleData[i]!.imports.map (·.module)
     let recs := moduleRecords env mn imps ds inits env.header.moduleData[i]!.constNames
     t := t.add ds recs.size
@@ -310,30 +415,58 @@ def dumpRoots (out : String) (roots : List String) : IO UInt32 := do
   h.flush
   report (toString roots) t (clashCount all) t0 t1 (← IO.monoMsNow)
 
-def dumpFile (out file : String) : IO UInt32 := do
+/-- The exported Lean functions that the runtime itself calls, as Lean's C++ does: a file's seed
+holds those its imports declare (closure passes over a name no imported module holds). IO.Error.toString prints an initialiser's error
+(lean_io_result_show_error); Options.getEmpty (lean_options_get_empty) is the value of
+lean_internal_get_option_overrides; get_profiler (lean_get_profiler) reads the option that
+lean_profileit tests. -/
+def runtimeCalls : Array Name :=
+  #[``IO.Error.toString, Name.mkNum `_private.Lean.Data.Options 0 ++ `Lean.Options.getEmpty,
+    Name.mkNum `_private.Lean.Util.Profile 0 ++ `Lean.get_profiler]
+
+/-- Every init declaration of the imported modules, of both attributes: Lean's `main` runs every
+imported module's initialiser (`initialize_M` of each import), whether or not the file's code
+reaches the declaration (review tr-p3a M4: `initialize pushA "A1"` in an import, which nothing
+calls, still runs before `main`). `closure` adds each one's init function. -/
+def importedInits (env : Environment) : Array Name := Id.run do
+  let mut acc := #[]
+  for i in [:env.header.moduleNames.size] do
+    acc := acc ++ (initEntries env regularInitAttr i ++ initEntries env builtinInitAttr i).map (·.1)
+  return acc
+
+/-- The seed of FILE.lean: its imports' declarations that it reaches, every initialiser of its
+imports among them, then its own as module `Main`; with `own`, its own alone, to load on top of
+the seeds of the modules it imports; with `reached`, of its imports' initialisers only those its
+code reaches (a seed of a file that imports Lean, whose initialisers are most of Lean: not Lean's
+start-up, documented in SEED.md). -/
+def dumpFile (out file : String) (own : Bool := false) (reached : Bool := false) : IO UInt32 := do
   let t0 ← IO.monoMsNow
   let input ← IO.FS.readFile file
   let some env ← Elab.runFrontend input {} file `Main
     | IO.eprintln s!"dump_ir: {file} did not elaborate"; return 1
   let t1 ← IO.monoMsNow
+  let onlyOwn := own
   let own := (declMapExt.getEntries env).toArray.reverse
-  let deps := closure env (own.foldl (fun acc d => match d with
-    | .fdecl _ _ _ b _ => refs acc b | _ => acc) #[])
+  unless ← noExportClash (exportPairs env own) do return 1
+  let start := if reached then runtimeCalls else runtimeCalls ++ importedInits env
+  let deps := if onlyOwn then {} else closure env (own.foldl (fun acc d => match d with
+    | .fdecl _ _ _ b _ => refs acc b | _ => acc) start)
   let h ← IO.FS.Handle.mk out .write
   header h file
   let mut t : Totals := {}
   let mut all : Array (Array Decl) := #[]
   for h' : i in [:env.header.moduleNames.size] do
     let some ds := deps[i]? | continue
-    let ds := order env ds
     let keep := fun n => ds.any (declName · == n)
-    let inits := initRecords env "init" regularInitAttr i keep ++
-      initRecords env "builtin" builtinInitAttr i keep
+    let (inits, prev) := initFacts (initEntries env regularInitAttr i)
+      (initEntries env builtinInitAttr i) keep
+    let ds := order env ds prev
     let recs := moduleRecords env env.header.moduleNames[i] #[] ds inits #[]
     t := t.add ds recs.size
     all := all.push ds
     h.putStrLn (String.intercalate "\n" recs.toList)
-  let inits := own.filterMap fun d => (initFn? env (declName d)).map fun f => s!"N init {nm (declName d)} {nm f}"
+  let mine := fun n => own.any (declName · == n)
+  let (inits, _) := initFacts (ownInitEntries env regularInitAttr) (ownInitEntries env builtinInitAttr) mine
   let recs := moduleRecords env `Main #[] own inits #[]
   t := t.add own recs.size
   all := all.push own
@@ -346,5 +479,9 @@ unsafe def main (argv : List String) : IO UInt32 := do
   initSearchPath (← findSysroot (← IO.appPath).toString)
   match argv with
   | [out, "--file", file] => enableInitializersExecution; dumpFile out file
+  | [out, "--file", file, "--own"] => enableInitializersExecution; dumpFile out file true
+  | [out, "--file", file, "--reached"] =>
+    enableInitializersExecution; dumpFile out file (reached := true)
   | out :: roots@(_ :: _) => dumpRoots out roots
-  | _ => IO.eprintln "usage: lean --run scripts/dump_ir.lean OUT ROOT... | OUT --file FILE.lean"; return 4
+  | _ => IO.eprintln "usage: lean --run scripts/dump_ir.lean OUT ROOT... | OUT --file FILE.lean [--own | --reached]"
+         return 4

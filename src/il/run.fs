@@ -5,7 +5,8 @@
 \ file, and evaluates `il-run 100 + (bye)`). Untrusted: a run is a program run, never
 \ evidence for a proof.
 \
-\   run [--seed FILE]... [--no-init] [--stats] [--missing] [--verbose] NAME ARG...
+\   run [--seed FILE]... [--no-init] [--stats] [--missing] [--verbose] [--keep-going]
+\       [--trace-stop] NAME ARG...
 \
 \ The seeds are loaded in the order given (docs/development/SEED.md). The
 \ function's Lean signature is its Y record: its argument and result
@@ -19,13 +20,21 @@
 \ dictionary), 4 a malformed command line, seed or ARG, or a NAME with no
 \ signature, 5 the run THROWs (a runtime word not written yet, a panic) or
 \ a constant's initialiser failed (the initialisation stops at the first
-\ failure and the run before NAME, as Lean's main does; --verbose names the
-\ one that failed).
+\ failure and the run before NAME, as Lean's main does; --verbose and --stats
+\ name the one that failed). --keep-going, a development aid that departs from
+\ Lean on purpose, runs every initialiser after a failed one too and lists each
+\ failure (with --verbose or --stats); the run still exits 5 and never runs NAME.
+\ --no-init (for measuring the compilation) skips the initialisation and, with a
+\ NAME, exits 5 without running it. --trace-stop (a development aid, part P3c) prints,
+\ when NAME's run THROWs, the Lean declarations on the return path at the THROW,
+\ innermost first: the call chain to a runtime word not written yet.
 \
 \ Example (docs/user/RUN.md):
 \   bin/leanforth run --seed tests/il/fixtures/run.seed sumTo 10   \ prints 55
 \
-\ State: a run record for the one run of a process.
+\ State: a run record for the one run of a process. --trace-stop also sets Gforth's
+\ store-backtrace, a DEFER that every thread shares, while NAME runs, and gives it back
+\ after, a THROW too (review tr-p3c L3): a thread that THROWs meanwhile keeps its first.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/module.fs
@@ -43,7 +52,7 @@ rt-needs obj-tag ctor-get alloc-ctor ctor-set mk-string-unchecked string-cstr st
 rt-needs array-get-size array-fget mk-empty-array-with-capacity array-push dec
 rt-needs box-uint64 unbox-uint64 box-usize unbox-usize box unbox scalar?
 rt-needs cstr-to-nat cstr-to-int nat>decimal int>decimal nat-dec-le ptr-tag
-rt-needs io-mark-end-initialization
+rt-needs io-mark-end-initialization init-task-manager finalize-task-manager
 rt-needs tag-mpz tag-string tag-array
 -4440 constant run-throw-base
 \ THROW the exit status n of a run that cannot go on; with a message.
@@ -52,22 +61,11 @@ rt-needs tag-mpz tag-string tag-array
 : bad-arg ( -- ) s" an argument does not fit its type" 4 run-fail ;
 
 \ ---- types: the prefix-notation text of a Y record
-create lean-types s" Nat" counted, s" Int" counted, s" Bool" counted,
-  s" String" counted, s" Char" counted, s" UInt8" counted, s" UInt16" counted,
-  s" UInt32" counted, s" UInt64" counted, s" USize" counted, s" Float" counted,
-  s" Unit" counted, s" List" counted, s" Array" counted, s" Option" counted,
-  s" IO" counted, s" Prod" counted, s" type" counted, 0 c, align
-0 constant t-nat  1 constant t-int  2 constant t-bool  3 constant t-string
-4 constant t-char  5 constant t-u8  6 constant t-u16  7 constant t-u32  8 constant t-u64
-9 constant t-usize  10 constant t-float  11 constant t-unit  12 constant t-list
-13 constant t-array
-14 constant t-option  15 constant t-io  16 constant t-prod  17 constant t-type
-18 constant /types
+\ (seed-read.fs has the table of type names, the kinds and their arities)
 \ A type's kind and the text of its first argument type.
 : first-field ( c-addr u -- f-addr f-u ) field-next 2>r 2drop 2r> ;
 : ty-kind ( t u -- k ) first-field lean-types counted-index 0= if t-float then ;
 : ty-arg ( t u -- t' u' ) field-next 2drop ;
-: ty-arity ( k -- n ) dup t-prod = if drop 2 exit then t-list t-io 1+ within 1 and ;
 \ The text after one whole type.
 : ty-skip ( t u -- t' u' ) 2dup ty-kind ty-arity >r ty-arg r> 0 ?do recurse loop ;
 \ The types passed raw (not boxed) as a function's own argument or result.
@@ -217,9 +215,11 @@ create lean-types s" Nat" counted, s" Int" counted, s" Bool" counted,
 \ ---- the command line
 begin-structure /run
   field: rn-ld  field: rn-init  field: rn-stats  field: rn-seeds  field: rn-missing
+  field: rn-trace
 end-structure
 : usage ( -- )
-  ." usage: run [--seed FILE]... [--no-init] [--stats] [--missing] [--verbose]" cr
+  ." usage: run [--seed FILE]... [--no-init] [--stats] [--missing] [--verbose]"
+  ."  [--keep-going] [--trace-stop]" cr
   s"   NAME ARG..." 4 run-fail ;
 \ The next argument; an empty one is an argument (an empty String), only the end
 \ of the command line has no address.
@@ -249,21 +249,32 @@ end-structure
 : init-stop ( info -- ) ." leanforth run: the initialisation of " info-name@ type
   ."  failed" cr 5 stop ;
 : init-check ( rn -- ) rn-ld @ load-failed ?dup if init-stop then ;
+\ --no-init leaves every constant unwritten, so NAME is never run after it (review tr-p3b
+\ L8, --keep-going's rule): status 5.
+: no-init-stop ( rn -- ) rn-init @ ?exit
+  ." leanforth run: --no-init skipped the initialisation; NAME is not run" cr 5 stop ;
 \ The options that set a switch of rn.
 : switch ( c-addr u rn -- flag ) {: c u rn :}
   c u s" --no-init" compare 0= if false rn rn-init ! true exit then
-  c u s" --stats" compare 0= if true rn rn-stats ! true exit then
+  c u s" --trace-stop" compare 0= if true rn rn-trace ! true exit then
   c u s" --missing" compare 0= if true rn rn-missing ! true exit then false ;
+\ The options that set a switch of rn's loader (--stats one of rn's too).
+: loader-switch ( c-addr u rn -- flag ) {: c u rn :} rn rn-ld @ {: ld :}
+  c u s" --verbose" compare 0= if ld load-verbose true exit then
+  c u s" --keep-going" compare 0= if ld load-keep-going true exit then
+  c u s" --stats" compare 0= if true rn rn-stats ! ld load-list-inits true exit then
+  c u rn switch ;
 : option ( c-addr u rn -- flag ) {: c u rn :}
   c u s" --seed" compare 0= if command-arg rn load-one true exit then
-  c u s" --verbose" compare 0= if rn rn-ld @ load-verbose true exit then c u rn switch ;
+  c u rn loader-switch ;
 : .emit ( bodies statements slots cf -- ) {: b s f c :} ." bodies " b .u
   ."  statements " s .u ."  largest frame " f .u ."  control-flow depth " c .u cr ;
 : .missing ( uses c-addr u -- ) ." missing " type space .u cr ;
+: .binds ( ld -- ) dup load-bound ." exports bound as runtime words " .u cr
+  load-shadowed ." exports shadowed by runtime words " .u cr ;
 : .stats ( rn -- ) dup rn-missing @ if ['] .missing rt-missing-each then
   dup rn-stats @ 0= if drop exit then rn-ld @ dup load-emitter emit-stats .emit
-  dup load-inits ." initialised " swap .u ."  failed " .u cr
-  load-bound ." exports bound as runtime words " .u cr
+  dup load-inits ." initialised " swap .u ."  failed " .u cr .binds
   rt-missing ." runtime words missing " swap .u ."  uses " .u cr ;
 \ NAME's record, and the types of its signature after their count.
 : info-of ( c-addr u -- info ) 2dup info-find ?dup if nip nip exit then
@@ -279,21 +290,50 @@ end-structure
 \ The arguments, one for each type before the result; the result's type.
 : arguments ( sig-addr sig-u -- i*x t tu )
   2dup ty-skip dup 0= if 2drop exit then 2>r one-arg 2r> recurse ;
-: call ( info -- x ) dup callable? ?dup if nip execute exit then info-cell @ @ ;
+: call ( info -- x ) dup callable? ?dup if nip execute exit then constant-value ;
 \ The call, the data stack checked: one result in place of the arguments,
 \ at depth d (a body that leaves another count stops the run, status 5).
 : checked-call ( i*x info d -- x )
   >r call depth r> <> if s" the function left the data stack unbalanced" 5 run-fail then ;
 : result ( x t tu -- ) {: x t tu :} x t tu ty-kind boxed t tu 0 show cr ;
-\ The compiled program sealed (decls.fs), then NAME run on its arguments.
-: run-name ( c-addr u -- ) lean-code-seal
-  info-of depth {: info d :} info sig-of arguments 2>r info d checked-call 2r> result ;
+\ The compiled program sealed (decls.fs), then NAME run on its arguments, the tasks still
+\ queued run (lean_finalize_task_manager, which Lean's main calls before it shows the
+\ result), and the result printed.
+: run-name ( c-addr u -- ) lean-code-seal info-of depth {: info d :} info sig-of arguments
+  2>r info d checked-call [rt] finalize-task-manager 2r> result ;
+\ --trace-stop: the compiled Lean functions (words of lean-code) that Gforth's stored
+\ backtrace names at the run's first THROW: each return address names the word called
+\ there, so a function called directly is named, one entered by EXECUTE (NAME itself, a
+\ closure's or a task's function) is not, its own callees are. While NAME runs, Gforth's
+\ store-backtrace keeps the first THROW's (the deepest), which a CATCH that throws again
+\ (lib/bounds.fs's finally, around each task's run) would otherwise replace.
+[defined] stored-backtrace [defined] >bt-entry and [if]
+action-of store-backtrace constant gforth-store-backtrace
+\ store-backtrace while NAME runs: only the first THROW's is stored.
+: store-first ( -- ) stored-backtrace $@len 0= if gforth-store-backtrace execute then ;
+: keep-first-backtrace ( -- )
+  stored-backtrace $free ['] store-first is store-backtrace nothrow ;
+: lean-word? ( nt -- flag ) dup name>string lean-code search-wordlist
+  if swap name>interpret = exit then drop false ;
+: .lean-entry ( ret -- ) >bt-entry ?dup if dup lean-word? if id. cr exit then drop then ;
+: .lean-path ( -- ) ." leanforth run: the Lean declarations on the return path:" cr
+  stored-backtrace $@ bounds ?do i @ .lean-entry cell +loop ;
+: traced ( c-addr u -- ) keep-first-backtrace ['] run-name catch
+  gforth-store-backtrace is store-backtrace ?dup if nip nip .lean-path throw then ;
+[else]
+\ A Forth without Gforth 1.0's backtrace (review tr-p3c L2): the run, and the stop said.
+: .lean-path ( -- ) ." leanforth run: --trace-stop needs Gforth 1.0's backtrace" cr ;
+: traced ( c-addr u -- ) ['] run-name catch ?dup if nip nip .lean-path throw then ;
+[then]
+: name-run ( c-addr u rn -- ) rn-trace @ if traced exit then run-name ;
 : new-run ( -- rn ) /run allocate throw dup /run erase true over rn-init !
   100000000 load-new ok? 0= if s" no room for the loader" 3 run-fail then over rn-ld ! ;
-: ready ( rn -- ) dup initialise dup .stats init-check ;
+\ The run made ready: initialised, then the task manager started (tasks.fs), as Lean's
+\ main starts it once the initialisers succeeded (EmitC's emitMainFn).
+: ready ( rn -- ) dup initialise dup .stats init-check [rt] init-task-manager ;
 : run-cli ( -- ) new-run {: rn :}
   begin next-arg over while 2dup s" --" string-prefix?
-  while rn option 0= if usage then repeat rn ready run-name exit then
+  while rn option 0= if usage then repeat rn ready rn no-init-stop rn name-run exit then
   2drop rn ready rn rn-stats @ rn rn-missing @ or ?exit
   rn rn-seeds @ 0= if usage then ;
 : status ( code -- n ) dup run-throw-base swap - dup 1 6 within if nip exit then drop

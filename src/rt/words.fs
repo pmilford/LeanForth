@@ -43,7 +43,12 @@
 \ replacement loads before the runtime's files (a switch after the entry exists throws
 \ rt-form-late); macro-form gives an entry's form (tests/rt/forms.fs).
 \
-\ State: the four word lists and the list of macros, made while loading, read-only after.
+\ Hooks. export-hook NAME makes NAME a DEFER in lf-rt-hooks: the runtime calls it where
+\ Lean's C++ calls a function that Lean's own code exports under that C name
+\ (lean_stream_of_handle), and a seed's export sets it.
+\
+\ State: the five word lists and the list of macros, made while loading, read-only after
+\ (a hook is set while a seed loads, before the program is sealed).
 \ Requires module.fs, texts.fs (parse-name-across) and bounds.fs (bytes,). Example: a
 \ word, its inline form, and the two used in one definition.
 \   macro: twice ( n -- 2n ) 2* ;macro
@@ -60,14 +65,21 @@ wordlist constant lf-rt
 wordlist constant lf-rt-private
 wordlist constant lf-rt-inline
 wordlist constant lf-rt-forms
-\ A runtime file opens with rt-open and closes with rt-close: lf-rt and lf-rt-private are
-\ searched while it loads, and nothing of the runtime once it has loaded.
-: rt-open ( -- previous ) lf-rt order+ lf-rt-private module-open ;
-: rt-close ( previous -- ) module-close order- ;
+\ The runtime's stand-ins for Lean functions that the C++ runtime calls by their C name
+\ but Lean's code defines (io.cpp's extern "C" declarations of an [export]): each a DEFER,
+\ set to the export when a seed binds it (decls.fs's rt-bind, review tr-p3b M2).
+wordlist constant lf-rt-hooks
+\ A runtime file opens with rt-open and closes with rt-close: lf-rt, lf-rt-hooks and
+\ lf-rt-private are searched while it loads, and nothing of the runtime once it has
+\ loaded.
+: rt-open ( -- previous ) lf-rt-hooks order+ lf-rt order+ lf-rt-private module-open ;
+: rt-close ( previous -- ) module-close order- order- ;
 [then]
 
 rt-open
 
+\ Define NAME, a stand-in for an export of that runtime name, as a DEFER in lf-rt-hooks.
+: export-hook ( "name" -- ) get-current lf-rt-hooks set-current defer set-current ;
 lf-rt set-current
 \ Whether the checking variant is loaded (true when lf-rt-check was defined before
 \ loading).

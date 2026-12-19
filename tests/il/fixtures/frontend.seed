@@ -1,0 +1,203 @@
+lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc tests/il/fixtures/Frontend.lean
+M Main 0
+L inputs._closed_0
+L inputs._closed_1
+L inputs._closed_2
+L inputs._closed_3
+L inputs._closed_4
+L inputs._closed_5
+L inputs._closed_6
+L inputs._closed_7
+L frontendOf._lam_0._closed_0
+L frontendOf._lam_0._closed_1
+L frontendOf._lam_0._closed_2
+L frontendOf._lam_0._closed_3
+L frontendOf._lam_0._closed_4
+L frontendOf._lam_0._closed_5
+L frontendOf._closed_0
+L frontendOf._closed_1
+F inputs._closed_0 obj 0
+V 1 obj str prelude%0A#check%20Type
+R 1
+F inputs._closed_1 obj 0
+V 1 obj str prelude%0A#check%20Prop
+R 1
+F inputs._closed_2 obj 0
+V 1 obj str #check%20Nat
+R 1
+F inputs._closed_3 obj 0
+V 1 obj str prelude%0A#check%20fun%20(α%20:%20Type)%20(a%20:%20α)%20=>%20a
+R 1
+F inputs._closed_4 obj 0
+V 1 obj str prelude%0Adef%20T%20:%20Type%201%20:=%20Type%0A#check%20T
+R 1
+F inputs._closed_5 obj 0
+V 1 obj str prelude%0Aaxiom%20A%20:%20Prop%0A#check%20A
+R 1
+F inputs._closed_6 obj 0
+V 1 obj str prelude%0A#check%20Type%203%20→%20Prop
+R 1
+F inputs._closed_7 obj 0
+V 1 obj fap inputs._closed_6 0
+V 2 obj fap inputs._closed_5 0
+V 3 obj fap inputs._closed_4 0
+V 4 obj fap inputs._closed_3 0
+V 5 obj fap inputs._closed_2 0
+V 6 obj fap inputs._closed_1 0
+V 7 obj fap inputs._closed_0 0
+V 8 tagged num 7
+V 9 obj fap Array.mkEmpty 2 _ 8
+I 7 1 0 1
+V 10 obj fap Array.push 3 _ 9 7
+I 6 1 0 1
+V 11 obj fap Array.push 3 _ 10 6
+I 5 1 0 1
+V 12 obj fap Array.push 3 _ 11 5
+I 4 1 0 1
+V 13 obj fap Array.push 3 _ 12 4
+I 3 1 0 1
+V 14 obj fap Array.push 3 _ 13 3
+I 2 1 0 1
+V 15 obj fap Array.push 3 _ 14 2
+I 1 1 0 1
+V 16 obj fap Array.push 3 _ 15 1
+R 16
+F inputs obj 0
+V 1 obj fap inputs._closed_7 0
+I 1 1 0 1
+R 1
+Y inputs 0 Array String
+F frontendOf._lam_0._closed_0 obj 0
+V 1 obj str <input>
+R 1
+F frontendOf._lam_0._closed_1 obj 0
+V 1 obj str Frontend
+R 1
+F frontendOf._lam_0._closed_2 tobj 0
+V 1 obj fap frontendOf._lam_0._closed_1 0
+I 1 1 0 1
+V 2 tobj fap Lean.Name.mkStr1 1 1
+R 2
+F frontendOf._lam_0._closed_3 obj 0
+V 1 tagged num 0
+V 2 obj fap Array.mkEmpty 2 _ 1
+R 2
+F frontendOf._lam_0._closed_4 obj 0
+V 1 obj str failed
+R 1
+F frontendOf._lam_0._closed_5 obj 0
+V 1 obj str ok
+R 1
+F frontendOf._lam_0 obj 4 1 1 obj 2 1 tobj 3 0 u8 4 0 void
+J 5 1 6 1 obj
+I 6 1 0 0
+V 7 obj ctor Except.ok 1 1 0 0 1 6
+R 7
+J 8 1 9 0 tobj
+V 10 obj ctor Except.error 0 1 0 0 1 9
+R 10
+J 11 0
+V 12 obj fap inputs 0
+V 13 tobj fap Array.get!InternalBorrowed 4 _ 1 12 2
+V 14 obj fap Lean.Options.empty 0
+V 15 obj fap frontendOf._lam_0._closed_0 0
+V 16 tobj fap frontendOf._lam_0._closed_2 0
+V 17 u32 num 0
+V 18 tagged ctor Option.none 0 0 0 0 0
+V 19 u8 num 0
+V 20 obj fap frontendOf._lam_0._closed_3 0
+I 20 1 0 1
+I 16 1 1 1
+I 15 1 0 1
+I 14 1 0 1
+I 13 1 1 0
+V 21 obj fap Lean.Elab.runFrontend 16 13 14 15 16 17 18 18 19 20 20 19 18 18 18 18 _
+C obj 21 obj 2
+A EST.Out.ok 0 1 0 0
+V 22 tobj proj 0 21
+I 22 1 1 0
+D 21 1 0 0
+C tobj 22 tobj 2
+A Option.none 0 0 0 0
+V 23 obj fap frontendOf._lam_0._closed_4 0
+G 5 1 23
+A Option.some 1 1 0 0
+D 22 1 0 0
+V 24 obj fap frontendOf._lam_0._closed_5 0
+G 5 1 24
+A EST.Out.error 1 1 0 0
+V 25 tobj proj 0 21
+I 25 1 1 0
+D 21 1 0 0
+G 8 1 25
+V 26 tagged fap Lean.enableInitializersExecution 1 _
+C UInt8 3 u8 2
+A Bool.false 0 0 0 0
+G 11 0
+A Bool.true 1 0 0 0
+V 27 tagged ctor List.nil 0 0 0 0 0
+V 28 obj fap Lean.addSearchPathFromEnv 2 27 _
+C obj 28 obj 2
+A EST.Out.ok 0 1 0 0
+V 29 tobj proj 0 28
+I 29 1 1 0
+D 28 1 0 0
+V 30 tobj fap Lean.searchPathRef 0
+V 31 tobj fap ST.Prim.Ref.swap 5 _ _ 30 29 _
+D 31 1 1 0
+G 11 0
+A EST.Out.error 1 1 0 0
+V 32 tobj proj 0 28
+I 32 1 1 0
+D 28 1 0 0
+G 8 1 32
+F frontendOf._lam_0._boxed obj 4 1 0 obj 2 0 tobj 3 0 tagged 4 0 tagged
+V 5 u8 unbox 3
+V 6 obj fap frontendOf._lam_0 4 1 2 5 4
+D 2 1 1 0
+D 1 1 0 0
+R 6
+F frontendOf._closed_0 obj 0
+V 1 obj str %
+R 1
+F frontendOf._closed_1 obj 0
+V 1 obj str error:%20
+R 1
+F frontendOf obj 2 1 0 u8 2 0 tobj
+V 3 obj fap frontendOf._closed_0 0
+V 4 tobj box u8 1
+I 3 1 0 1
+V 5 obj pap frontendOf._lam_0._boxed 3 3 2 4
+V 6 tobj fap unsafeBaseIO._redArg 1 5
+C obj 6 obj 2
+A Except.error 0 1 0 0
+V 7 tobj proj 0 6
+I 7 1 1 0
+D 6 1 0 0
+V 8 obj fap frontendOf._closed_1 0
+V 9 obj fap IO.Error.toString 1 7
+I 8 1 0 1
+V 10 obj fap String.append 2 8 9
+D 9 1 0 0
+R 10
+A Except.ok 1 1 0 0
+V 11 tobj proj 0 6
+I 11 1 1 0
+D 6 1 0 0
+R 11
+Y frontendOf 2 Bool Nat String
+F frontendOf._boxed obj 2 1 0 tagged 2 0 tobj
+V 3 u8 unbox 1
+V 4 obj fap frontendOf 2 3 2
+R 4
+F frontend obj 1 1 0 tobj
+V 2 u8 num 0
+V 3 obj fap frontendOf 2 2 1
+R 3
+Y frontend 1 Nat String
+F frontendImports obj 1 1 0 tobj
+V 2 u8 num 1
+V 3 obj fap frontendOf 2 2 1
+R 3
+Y frontendImports 1 Nat String
+end 1 23 0

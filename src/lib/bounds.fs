@@ -3,12 +3,13 @@
 \ around; and cell-counted records, laid down and read back, whose
 \ bounded writers compare a length unsigned, so a length with the top bit
 \ set (a negative u) never fits. No state.
-\ Interface: cell-pair@ cell-pair! cell-triple@ cell-triple! cell-exchange between? upto?
+\ Interface: cell-pair@ cell-pair! cell-triple@ cell-triple! cell-exchange cell-take
+\ between? upto?
 \ range-at in-ranges? cells-zero? cells= index? cells-index cells-has?
 \ cells-each pairs-each cell-at@ pair-at record-at first-nonzero ascii-upper?
 \ first-or-second one-of2? one-of3? cell-tally cell-spend? epoch+ d+! d-floor
 \ timed /steady steady steady-raise cell-with finally bytes, cell-counted, cell-count
-\ cell-counted= cell-counted! cell-counted+!
+\ counted{ counted+ }counted err-labelled cell-counted= cell-counted! cell-counted+!
 \ cell-counted-left cell-counted+?. Requires portability.fs, outcome.fs
 \ (any?, 2dup-under) and module.fs; helpers are private in lf-lib-private
 \ (ADR 0010).
@@ -67,6 +68,8 @@ lf-lib set-current
 : cell-triple! ( x1 x2 x3 addr -- ) tuck 2 cells + ! cell-pair! ;
 \ The cells at addr1 and addr2 exchanged (the same address leaves it as it was).
 : cell-exchange ( addr1 addr2 -- ) 2dup @ swap @ rot ! swap ! ;
+\ The cell at addr, 0 left in its place (a closure taken from its record to be run once).
+: cell-take ( addr -- x ) dup @ swap 0 swap ! ;
 \ Whether lo <= x <= hi for one of the n pairs (lo, hi) of cells from
 \ a-addr (a table of ranges, such as a character class); n <= 0 holds
 \ none. range-at gives pair k; in-range-at? is in-ranges?'s test of it.
@@ -202,6 +205,18 @@ lf-lib set-current
 : bytes, ( c-addr u -- ) here swap dup allot move ;
 : cell-counted, ( c-addr u -- ) dup , bytes, align ;
 : cell-count ( addr -- addr' n ) dup cell+ swap @ ;
+\ A cell-counted text laid down from pieces, for a text longer than one S" (a message,
+\ a list of flags): counted{ starts an empty one at HERE, counted+ appends a piece and
+\ counts it, }counted aligns HERE after it; the address is the text's, as for
+\ cell-count. Example: counted{ s" ab" counted+ s" cd" counted+ }counted cell-count
+\ gives the text abcd.
+: counted{ ( -- addr ) here 0 , ;
+: counted+ ( addr c-addr u -- addr ) 2dup bytes, nip over +! ;
+: }counted ( addr -- addr ) align ;
+\ A line on standard error: the label c-addr2 u2, then the text c-addr1 u1 (a name, a
+\ message); a failed write is ignored, as a report on the way to a THROW must not fail.
+: err-labelled ( c-addr1 u1 c-addr2 u2 -- )
+  stderr write-file drop stderr write-line drop ;
 \ Whether two cell-counted texts hold the same bytes (one COMPARE, no
 \ memory; the IL emitter's test of a self call, src/il/emit.fs).
 : cell-counted= ( text1 text2 -- flag ) >r cell-count r> cell-count compare 0= ;

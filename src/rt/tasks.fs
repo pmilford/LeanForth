@@ -1,0 +1,278 @@
+\ Lean 4.35.0's tasks on one thread (part P3b of the translation route;
+\ docs/development/RUNTIME.md, "Tasks on one thread"): the task manager of
+\ src/runtime/object.cpp 722-1303 (lean_task_spawn_core .. lean_io_wait_any_core) and
+\ io.cpp's IO forms (1545-1600), under their rule names (lean_task_map_core is
+\ task-map-core). Untrusted.
+\
+\ Before init-task-manager (Lean's main calls lean_init_task_manager once the modules
+\ are initialised) there is no task manager: spawn, map and bind run at once and give
+\ a finished task, as Lean's do. With it, the rules of Lean's manager, run by one thread:
+\ - Task.spawn and IO.asTask queue a task (FIFO within its priority, the highest of
+\   0 .. 8 and dedicated, 9 and above, first), and the spawner goes on, as Lean's does
+\   while a worker starts;
+\ - map and bind make a task that waits for t (a continuation in t's list, the newest
+\   first, as lean_task_imp's m_head_dep); when t finishes it is queued, or with sync
+\   run at once by the thread that finished t (LEAN_SYNC_PRIO); map and bind with sync
+\   of a finished task run at once;
+\ - Task.get, IO.wait and IO.waitAny run queued tasks until theirs has finished: first
+\   the task waited for itself (or the one it waits for, followed), else the queue's
+\   next, each as a pool worker runs it (its heartbeat count from 0, the waiter's kept);
+\   with nothing left to run and the task not finished, a deadlock: an internal panic;
+\ - IO.getTaskState (IO.hasFinished, Promise.isResolved) only reads, as Lean's does, but
+\   after look-patience looks at unfinished tasks, of any task, with no task run since, a
+\   look runs one such step: Lean's workers run between looks, so a loop polling tasks
+\   ends (an approximation forced by one thread without suspendable tasks: RUNTIME.md);
+\ - a task whose last count goes before it finished is deleted and canceled (its
+\   closure let go, never run, unless it keeps itself alive: IO.asTask, mapTask and
+\   bindTask do), and freed when its queue, its dependency or its run reaches it;
+\ - IO.cancel sets a task's flag, which its dependents inherit when it finishes;
+\   IO.checkCanceled reads the running task's flag, true too while the manager shuts
+\   down; finalize-task-manager (lean_finalize_task_manager, after main) runs every
+\   task still queued, then there is no manager again.
+\ A THROW out of a task's closure (a runtime word not written yet, an internal panic) ends
+\ the run in Lean's terms: the task stays running for ever, its closure gone; the task
+\ that was current and the waiter's heartbeat count are restored, so a caller that
+\ catches it goes on in a consistent scheduler.
+\ A multi-threaded Lean may legitimately differ where a result depends on timing (the
+\ order of two tasks' effects, a state read while a task runs, an order only a Lean with
+\ as many workers as tasks queued would give), and one thread stops with a deadlock
+\ where Lean's would finish: a task run inside a wait that waits for what only the
+\ suspended waiter below it would make.
+\
+\ State: the queues (lib/fifo.fs, one per priority), the task being run and the
+\ manager's state are fields of the current context's record (heap.fs), so two
+\ contexts schedule independently; each queue's block is made by context-setup and
+\ freed by context-teardown. A task not finished holds an imp record (lean_task_imp),
+\ a small object of its own, never counted. Requires object.fs, closure.fs, ctor.fs,
+\ array.fs, io.fs and fifo.fs. Example: a task queued, run at the 16th look at it.
+\   : add1 ( x -- y ) unbox 1+ box ;   init-task-manager
+\   ' add1 1 0 alloc-closure 0 box task-spawn dup io-get-task-state .
+\   15 0 do dup io-get-task-state drop loop  dup io-get-task-state .
+\   task-get-own unbox .  finalize-task-manager   \ prints: 0 2 1
+\ (the first look reads it queued; the 16th's step ran it: finished; Unit's box 0 plus 1
+\ is 1).
+
+base @ decimal
+require ./object.fs
+require ./closure.fs
+require ./ctor.fs
+require ./array.fs
+require ./io.fs
+require ../lib/fifo.fs
+require ../lib/bounds.fs
+require ../lib/u32.fs
+
+rt-open
+lf-rt-private set-current
+begin-structure /imp   \ lean_task_imp: what a task not finished needs
+  field: imp-header      \ a small object's header (the imp is never counted)
+  field: imp-closure     \ the closure run on box 0; 0 while it runs, and for a promise
+  field: imp-head-dep    \ the newest task waiting for this one, linked by imp-next-dep
+  field: imp-next-dep    \ the next task of the waiting list this one is in
+  field: imp-dep         \ the task this one waits for, or 0 (LeanForth's, for demand)
+  field: imp-prio        \ the level 0 .. 9, or sync-prio
+  field: imp-canceled
+  field: imp-keep-alive  \ the task holds a count of itself until it has run
+  field: imp-deleted     \ its last count went before it finished
+end-structure
+-1 constant sync-prio   \ LEAN_SYNC_PRIO: run by the thread that finishes the dependency
+9 constant dedicated    \ Task.Priority.dedicated, and any level above LEAN_MAX_PRIO (8)
+0 constant tm-none  1 constant tm-running  2 constant tm-shutting-down
+1 26 lshift constant queue-limit
+: imp ( t -- imp ) task-m-imp @ ;
+: finished? ( t -- flag ) task-m-value @ 0<> ;
+: manager? ( -- flag ) task-manager @ tm-none <> ;
+\ A priority, Lean's boxed Nat, as a level: lean_unbox(prio) as the unsigned Lean passes
+\ (review tr-p3b L1), so 2^32-1 is LEAN_SYNC_PRIO (run at once by the spawner) and 2^32+k
+\ is k; 0 .. 8, else dedicated.
+: prio-level ( prio -- level ) dup scalar? 0= if drop dedicated exit then
+  unbox u32-mask and dup u32-mask = if drop sync-prio exit then dedicated min ;
+: map-prio ( prio sync -- level ) if drop sync-prio else prio-level then ;
+
+\ ---- The queues: one FIFO per level (lib/fifo.fs), the context's own.
+: queue-at ( level -- fifo ) /fifo * task-queues + ;
+: queues-init ( -- ) #task-levels 0 do queue-limit i queue-at fifo-init drop loop ;
+' queues-init context-setup
+: queues-free ( -- ) #task-levels 0 do i queue-at fifo-free loop ;
+' queues-free context-teardown
+: queue-of ( t -- fifo ) imp imp-prio @ queue-at ;
+: queued+ ( t -- ) dup queue-of fifo-push ok? 0= if out-of-memory then ;
+\ The task queued first at the highest level, taken out; 0 when none is queued.
+: dequeue ( -- t | 0 ) 0 #task-levels 1- do
+  i queue-at dup fifo-count if fifo-pop unloop exit then drop -1 +loop 0 ;
+: unqueue ( t -- ) dup queue-of fifo-remove drop ;
+
+\ ---- Tasks and their imp (lean's alloc_task, alloc_task_imp, free_task)
+: blank-imp ( -- imp ) tag-task 0 /imp alloc-small dup cell+ /imp cell - erase ;
+: new-imp ( c level keep -- imp ) blank-imp tuck imp-keep-alive ! tuck imp-prio !
+  tuck imp-closure ! ;
+: task-of-imp ( imp -- t ) tag-task 0 /task alloc-small tuck task-m-imp !
+  0 over task-m-value ! ;
+\ A task of closure c not run yet; one that keeps itself alive holds a count of itself.
+: alloc-task ( c level keep -- t ) dup >r new-imp task-of-imp r> if dup inc-ref then ;
+: free-task ( t -- ) dup imp ?dup if free-small then free-small ;
+: deleted? ( t -- flag ) imp imp-deleted @ ;
+\ A finished task's value, counted up, and the task let go (lean_task_get_own's end).
+: value-own ( t -- v ) dup task-m-value @ dup inc swap dec ;
+
+defer run-task ( t -- )
+\ t queued, or run at once for sync (lean's enqueue_core).
+: enqueue ( t -- ) dup imp imp-prio @ sync-prio = if run-task exit then queued+ ;
+\ t2 to run once t1 has finished (lean's add_dep): queued now when t1 has.
+: add-dep ( t1 t2 -- ) over finished? if nip enqueue exit then
+  2dup imp imp-dep ! over imp imp-head-dep @ over imp imp-next-dep !
+  swap imp imp-head-dep ! ;
+\ The list of the tasks waiting for imp's task, taken from it, and xt ( x t -- x ) run
+\ on each of its tasks, the next one read first (xt may free t).
+: deps-taken ( imp -- it|0 ) dup imp-head-dep @ 0 rot imp-head-dep ! ;
+: deps-each ( x it xt -- x ) swap begin ?dup while
+  dup imp imp-next-dep @ >r swap dup >r execute r> r> repeat drop ;
+\ A task waiting for one that finished: canceled with it, then queued, or freed when
+\ deleted (lean's handle_finished, one task of the list).
+: inherit ( canceled t -- canceled t ) over if true over imp imp-canceled ! then ;
+: unlinked ( t -- t ) dup imp 0 over imp-next-dep ! 0 swap imp-dep ! ;
+: wake ( canceled t -- canceled ) inherit unlinked dup deleted? if free-task exit then
+  enqueue ;
+: handle-finished ( imp -- ) dup imp-canceled @ swap deps-taken ['] wake deps-each drop ;
+\ t finished with v (lean's resolve_core): its waiters woken, its imp given back.
+: resolve-core ( v t -- ) tuck task-m-value ! dup imp 0 rot task-m-imp !
+  dup handle-finished free-small ;
+
+\ ---- Running a task (lean's run_task)
+\ t's closure, taken, run on box 0 with t the current task and the heartbeat count from 0;
+\ the task that was current is current again after it, also after a THROW out of the
+\ closure (lib/bounds.fs's finally; review tr-p3b L5).
+: as-current ( t was -- v ) drop dup current-task ! 0 heartbeats!
+  imp imp-closure cell-take 0 box swap apply-1 ;
+: current-again ( was -- ) current-task ! ;
+: run-closure ( t -- v ) current-task @ ['] as-current ['] current-again finally ;
+\ The count a task keeps of itself let go once it has run to a value.
+: kept-alive ( v t -- v t ) over if dup imp imp-keep-alive @ if dup dec-ref then then ;
+\ A bind whose inner task has not finished: it waits for that task (its new closure's).
+: bound-again ( t -- ) dup imp imp-closure @ 0 closure-get swap add-dep ;
+: finish ( v t -- ) dup deleted? if free-task ?dup if dec then exit then
+  over if resolve-core exit then nip bound-again ;
+: (run-task) ( t -- ) dup deleted? if free-task exit then 1 task-runs +!
+  dup run-closure swap kept-alive finish ;
+' (run-task) is run-task
+\ t run as one of Lean's pool workers runs it: on its own heartbeat count, the waiter's
+\ given back after it (a THROW too).
+: run-from ( t beats -- ) drop run-task ;
+: run-worker ( t -- ) heartbeats@ ['] run-from ['] heartbeats! finally ;
+
+\ ---- Freeing (kind-del!: object.fs's del of a task)
+\ The tasks waiting for a deactivated one, all deleted (each held it), freed.
+: free-dep ( x t -- x ) free-task ;
+: free-deps ( imp -- ) 0 swap deps-taken ['] free-dep deps-each drop ;
+\ lean's deactivate_task_core: a task not finished whose last count went, deleted and
+\ canceled, its closure let go; the task stays until its queue, dependency or run frees
+\ it.
+: deactivate ( todo t -- todo' ) imp true over imp-deleted ! true over imp-canceled !
+  dup free-deps imp-closure cell-take dec-child? ;
+: del-task ( todo t -- todo' ) dup finished? if del-other exit then deactivate ;
+' del-task tag-task kind-del!
+
+\ ---- Waiting
+\ The task to run first for work toward t, not finished: t when queued, else the one it
+\ waits for, followed; 0 when the chain ends at a task only other work can finish (one
+\ running, or a promise's). A task waited for is never finished (it is woken first).
+: demand ( t -- t' | 0 ) begin dup imp dup imp-closure @ 0= if 2drop 0 exit then
+  imp-dep @ ?dup while nip repeat ;
+\ The next task to run for work toward a demand, taken out of its queue; 0 for none.
+: work ( t|0 -- t'|0 ) ?dup if dup unqueue exit then dequeue ;
+\ One task run, the one demanded or the queue's next: false when there is none.
+: ran? ( t|0 -- flag ) work dup if run-worker true then ;
+: step ( t -- flag ) demand ran? ;
+\ A look at t (IO.getTaskState): Lean's only reads, and its workers run between looks.
+\ Here a look runs one step only after look-patience looks at unfinished tasks, over all
+\ tasks, with no task run since (review tr-p3c M1): a loop polling one task or several
+\ ends, and a program that looks a few times before making what the task waits for is
+\ read as Lean reads it. Any patience is a legal schedule; 16 is a judgment.
+16 constant look-patience
+: looks-restart ( -- ) 0 idle-looks ! task-runs @ looked-runs ! ;
+: idle-looks+ ( -- n ) task-runs @ looked-runs @ <> if looks-restart then
+  1 idle-looks +! idle-looks @ ;
+: poll ( t -- ) idle-looks+ look-patience < if drop exit then step drop ;
+: task-deadlock ( -- ) s" deadlock: no task left to run can finish the task waited for"
+  internal-panic ;
+\ Lean's panic for a wait inside a sync task (task_manager::wait_for), which then waits.
+: in-sync? ( -- flag ) current-task @ dup if imp imp-prio @ sync-prio = then ;
+: sync-get ( -- ) 0 s" `Task.get` called from a `(sync := true)` task" panic-text drop
+  ?exit-on-panic ;
+: ?sync-get ( -- ) in-sync? if sync-get then ;
+: wait-for ( t -- ) dup finished? 0= if ?sync-get then
+  begin dup finished? 0= while dup step 0= if task-deadlock then repeat drop ;
+: done ( t -- t | 0 ) dup finished? 0= if drop 0 then ;
+: any-step ( list -- flag ) ['] demand list-first ran? ;
+\ Every task still queued run, the last that runs queueing more included (a pool's drain).
+: drain ( -- ) begin dequeue ?dup while run-worker repeat ;
+
+\ ---- Lean's task words (lean.h 1547-1584, object.cpp 1184-1303, io.cpp 1545-1600)
+lf-rt set-current
+\ lean_init_task_manager and lean_finalize_task_manager (the second runs every task
+\ still queued, the manager shutting down, then leaves none).
+: init-task-manager ( -- ) tm-running task-manager ! ;
+: finalize-task-manager ( -- ) manager? if tm-shutting-down task-manager ! drain then
+  tm-none task-manager ! ;
+\ lean_task_pure: a finished task of a.
+: task-pure ( a -- t )
+  tag-task 0 /task alloc-small tuck task-m-value ! 0 over task-m-imp ! ;
+\ lean_task_get (borrowed; the waiting rules above) and lean_task_get_own (t let go).
+: task-get ( t -- v ) dup wait-for task-m-value @ ;
+: task-get-own ( t -- v ) dup task-get dup inc swap dec ;
+\ task_manager::resolve: t finished with v, or v let go when t already is (a promise's).
+: task-resolve ( v t -- ) dup finished? if drop dec exit then resolve-core ;
+lf-rt-private set-current
+\ A promise's task (lean_promise_new): no closure, never queued, finished by task-resolve.
+: promised-task ( -- t ) 0 0 false alloc-task ;
+\ lean_task_spawn_core (prio a Nat, boxed): c run at once without a manager, else queued.
+: task-spawn-core ( c prio keep -- t )
+  manager? 0= if 2drop 0 box swap apply-1 task-pure exit then
+  >r prio-level r> alloc-task dup enqueue ;
+\ The closures of Lean's task_map_fn, task_bind_fn1 and task_bind_fn2 (on box 0).
+: task-map-fn ( f t w -- v ) drop value-own swap apply-1 ;
+: task-bind-fn2 ( t w -- v ) drop value-own ;
+\ The running task goes on as the inner task u: it will wait for u (run-task's 0).
+: continue-as ( u -- 0 ) ['] task-bind-fn2 2 fixed-1 current-task @ imp imp-closure ! 0 ;
+: task-bind-fn1 ( x f w -- v | 0 ) drop swap value-own swap apply-1
+  dup finished? if value-own exit then continue-as ;
+\ Whether map or bind of t runs at once: no manager, or sync of a finished task.
+: at-once? ( t level -- flag ) sync-prio = swap finished? and manager? 0= or ;
+\ A task of closure c waiting for t.
+: later ( t c level keep -- t' ) alloc-task tuck add-dep ;
+: map-now ( f t -- t' ) task-get-own swap apply-1 task-pure ;
+: map-later ( f t level keep -- t' ) 2>r tuck ['] task-map-fn 3 fixed-2 2r> later ;
+: bind-now ( f x -- t ) task-get-own swap apply-1 ;
+: bind-later ( f x level keep -- t ) 2>r tuck swap ['] task-bind-fn1 3 fixed-2 2r> later ;
+\ lean_task_map_core and lean_task_bind_core: a task waiting for t (x), or run at once.
+: task-map-core ( f t prio sync keep -- t' ) >r map-prio 2dup at-once?
+  if drop r> drop map-now exit then r> map-later ;
+: task-bind-core ( x f prio sync keep -- t ) >r map-prio rot swap 2dup at-once?
+  if drop r> drop bind-now exit then r> bind-later ;
+\ io.cpp's lean_io_as_task_fn and lean_io_bind_task_fn: an action run on the world.
+: io-as-task-fn ( act w -- v ) drop io-mk-world swap apply-1 ;
+: io-bind-task-fn ( f a -- v ) io-mk-world rot apply-2 ;
+: io-task-fn ( f -- c ) ['] io-bind-task-fn 2 fixed-1 ;
+lf-rt set-current
+\ lean_task_spawn, lean_task_map and lean_task_bind (lean.h's, prio a Nat, sync a flag).
+: task-spawn ( c prio -- t ) false task-spawn-core ;
+: task-map ( f t prio sync -- t' ) false task-map-core ;
+: task-bind ( x f prio sync -- t ) false task-bind-core ;
+\ BaseIO.asTask, mapTask and bindTask: tasks that keep themselves alive until they run.
+: io-as-task ( act prio -- t )
+  swap ['] io-as-task-fn 2 fixed-1 swap true task-spawn-core ;
+: io-map-task ( f t prio sync -- t' ) 2>r >r io-task-fn r> 2r> true task-map-core ;
+: io-bind-task ( t f prio sync -- t' ) 2>r io-task-fn 2r> true task-bind-core ;
+: io-wait ( t -- v ) task-get-own ;
+\ lean_io_wait_any (borrows the List): the value of its first finished task, counted up.
+: io-wait-any ( tasks -- v ) begin dup ['] done list-first ?dup 0= while
+  dup any-step 0= if task-deadlock then repeat nip task-m-value @ dup inc ;
+: io-cancel ( t -- box0 ) imp ?dup if true swap imp-canceled ! then 0 box ;
+: io-check-canceled ( -- u8 ) current-task @ dup if
+  imp imp-canceled @ task-manager @ tm-shutting-down = or then 1 and ;
+\ lean_io_get_task_state: 0 waiting (queued, or waiting for another), 1 running or a
+\ promise's, 2 finished; a task not finished polled first (a step after look-patience).
+: io-get-task-state ( t -- u8 ) dup finished? 0= if dup poll then
+  imp dup if imp-closure @ 0= 1 and exit then drop 2 ;
+rt-close
+base !

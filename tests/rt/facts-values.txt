@@ -1,0 +1,17 @@
+w{ 0 box closure-max-args unbox }= 16
+w{ 0 box max-small-nat unbox }= 9223372036854775807
+w{ 0 box libuv-version unbox }= 77824
+w{ 0 box openssl-version unbox }= 811597824
+w{ 0 box internal-get-default-max-heartbeat unbox }= 0
+w{ 0 box internal-get-default-max-memory unbox }= 0
+w{ 0 box internal-get-believer-trust-level }= 1024
+w{ 0 box internal-is-debug }= 0
+w{ 0 box internal-is-multi-thread }= 1
+w{ 0 box internal-has-address-sanitizer }= 0
+w{ 0 box internal-get-default-verbose }= 1
+s{ 0 box internal-get-build-type }= Release
+s{ 0 box get-leanc-extra-flags }=  -fstack-clash-protection -ffp-contract=off -fdata-sections -ffunction-sections -fPIC -fvisibility=hidden
+s{ 0 box get-leanc-internal-flags }= --sysroot ROOT -nostdinc -isystem ROOT/include/clang
+s{ 0 box get-internal-linker-flags }= --sysroot ROOT -L ROOT/lib -L ROOT/lib/glibc -lc -lc_nonshared -Wl,--as-needed -l:ld.so -Wl,--no-as-needed -lpthread_nonshared -Wl,--as-needed -Wl,-Bstatic -lgmp -lunwind -luv -lssl -lcrypto -Wl,-Bdynamic -Wl,--no-as-needed -fuse-ld=lld
+s{ 1 get-linker-flags }=   -Wl,--start-group -lleancpp -lLean -Wl,--end-group -lStd -Wl,--start-group -lInit -lleanrt -Wl,--end-group -Wl,-Bstatic -lc++ -lc++abi -Wl,-Bdynamic -lLake -lLeanExport -Wl,--as-needed -lgmp -luv -lssl -lcrypto -lpthread -ldl -lrt -Wl,--no-as-needed -Wl,--gc-sections -lm -ldl -pthread
+s{ 0 get-linker-flags }=   -Wl,-Bstatic -lc++ -lc++abi -Wl,-Bdynamic -Wl,--as-needed -lLake_shared -Wl,--no-as-needed -Wl,-Bsymbolic -Wl,--as-needed -lgmp -luv -lssl -lcrypto -lpthread -ldl -lrt -Wl,--no-as-needed -Wl,--gc-sections -lm -ldl -pthread

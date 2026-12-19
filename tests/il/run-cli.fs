@@ -18,13 +18,7 @@ variable allocs-left  -1 allocs-left !
 require ../../src/il/run.fs
 
 \ ---- a command line of the test's own: argv's vector of C strings
-create av 64 cells allot   create cbuf 16384 allot   variable c#   variable n#
-: c-keep ( c-addr u -- p ) cbuf c# @ + {: c u p :} c p u move 0 p u + c! u 1+ c# +! p ;
-: arg+ ( c-addr u -- ) c-keep av n# @ cells + ! 1 n# +! ;
-: line{ ( -- ) 0 c# ! 0 n# ! s" run" arg+ ;
-: }line ( -- n ) av argv ! n# @ argc ! il-run ;
-: words+ ( c-addr u -- ) begin dup while field-next arg+ repeat 2drop ;
-: run$ ( c-addr u -- n ) line{ words+ }line ;
+include ../support/run-args.fs
 
 \ ---- the fixture seed loaded once (a name is declared once a process)
 T{ s" --stats --seed tests/il/fixtures/run.seed" run$ -> 0 }T
@@ -34,24 +28,32 @@ T{ s" --seed tests/il/fixtures/run.seed" run$ -> 4 }T   \ loaded again: refused
 s" il-run.seed" scratch-file 2constant cli-seed
 create sbuf 4096 allot  variable s#
 : l+ ( c-addr u -- ) tuck sbuf s# @ + swap move s# +! 10 sbuf s# @ + c! 1 s# +! ;
-: cli-seed! ( -- ) 0 s# ! s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+ s" M Cli.A 0" l+
-  s" Y Cli.ty 2 type Nat Nat" l+ s" F Cli.ty tobj 2 1 0 erased 2 1 tobj" l+ s" R 2" l+
-  s" Y Cli.bad 1 Nat Nat" l+ s" F Cli.bad tobj 1 1 1 tobj" l+
-  s" V 2 tobj fap Cli.none 1 1" l+ s" R 2" l+
-  s" Y Cli.tree 1 Nat Tree" l+ s" F Cli.tree tobj 1 1 1 tobj" l+ s" R 1" l+
-  s" Y Cli.big 1 Nat Nat" l+ s" F Cli.big tobj 1 1 1 tobj" l+
-  s" V 2 obj ctor Cli.P 0 1 0 0 1 1" l+ s" R 2" l+
-  s" Y Cli.someInt 1 Int Option Int" l+ s" F Cli.someInt tobj 1 1 1 tobj" l+
-  s" V 2 obj ctor Option.some 1 1 0 0 1 1" l+ s" R 2" l+
-  s" Y Cli.half 1 Float Float" l+ s" F Cli.half tobj 1 1 1 tobj" l+ s" R 1" l+
+: cli-seed! ( -- ) 0 s# ! s" lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+ s" M Cli.A 0" l+
+  s" F Cli.ty tobj 2 1 0 erased 2 1 tobj" l+ s" R 2" l+ s" Y Cli.ty 2 type Nat Nat" l+
+  s" F Cli.bad tobj 1 1 1 tobj" l+
+  s" V 2 tobj fap Cli.none 1 1" l+ s" R 2" l+ s" Y Cli.bad 1 Nat Nat" l+
+  s" F Cli.tree tobj 1 1 1 tobj" l+ s" R 1" l+ s" Y Cli.tree 1 Nat IO Nat" l+
+  s" F Cli.big tobj 1 1 1 tobj" l+
+  s" V 2 obj ctor Cli.P 0 1 0 0 1 1" l+ s" R 2" l+ s" Y Cli.big 1 Nat Nat" l+
+  s" F Cli.someInt tobj 1 1 1 tobj" l+
+  s" V 2 obj ctor Option.some 1 1 0 0 1 1" l+ s" R 2" l+ s" Y Cli.someInt 1 Int Option Int" l+
+  s" F Cli.half tobj 1 1 1 tobj" l+ s" R 1" l+ s" Y Cli.half 1 Float Float" l+
   s" E Cli.dup2 tobj 0 1 standard all lean_il_test_two" l+
-  s" Y Cli.unbal 1 Nat Nat" l+ s" F Cli.unbal tobj 1 1 1 tobj" l+
-  s" V 2 tobj fap Cli.dup2 0" l+ s" R 2" l+
-  s" Y Cli.str 1 Nat String" l+ s" F Cli.str tobj 1 1 1 tobj" l+ s" R 1" l+
+  s" F Cli.unbal tobj 1 1 1 tobj" l+
+  s" V 2 tobj fap Cli.dup2 0" l+ s" R 2" l+ s" Y Cli.unbal 1 Nat Nat" l+
+  s" F Cli.str tobj 1 1 1 tobj" l+ s" R 1" l+ s" Y Cli.str 1 Nat String" l+
   s" E Cli.gone tobj 0 1 standard all lean_il_test_gone" l+
-  s" Y Cli.callGone 1 Nat Nat" l+ s" F Cli.callGone tobj 1 1 1 tobj" l+
-  s" V 2 tobj fap Cli.gone 0" l+ s" R 2" l+
-  s" end 1 9 2" l+ ;
+  s" F Cli.callGone tobj 1 1 1 tobj" l+
+  s" V 2 tobj fap Cli.gone 0" l+ s" R 2" l+ s" Y Cli.callGone 1 Nat Nat" l+
+  s" F Cli.callsGone tobj 1 1 1 tobj" l+
+  s" V 2 tobj fap Cli.callGone 1 1" l+ s" R 2" l+ s" Y Cli.callsGone 1 Nat Nat" l+
+  s" E BaseIO.asTask obj 4 1 0 erased 2 0 obj 3 0 tobj 4 0 void 1 standard all lean_io_as_task" l+
+  s" E Task.get tobj 2 1 0 erased 2 0 obj 1 standard all lean_task_get_own" l+
+  s" F Cli.taskGone tobj 1 1 0 tobj" l+ s" V 2 tobj fap Cli.callGone 1 1" l+ s" R 2" l+
+  s" F Cli.spawnGone tobj 1 1 1 tobj" l+ s" V 2 obj pap Cli.taskGone 0" l+
+  s" V 3 tobj num 0" l+ s" V 4 obj fap BaseIO.asTask 4 _ 2 3 _" l+
+  s" V 5 tobj fap Task.get 2 _ 4" l+ s" R 5" l+ s" Y Cli.spawnGone 1 Nat Nat" l+
+  s" end 1 12 4" l+ ;
 : written ( c-addr u -- )
   w/o create-file throw >r sbuf s# @ r@ write-file throw r> close-file throw ;
 cli-seed! cli-seed written
@@ -60,14 +62,14 @@ T{ line{ s" --seed" arg+ cli-seed arg+ }line -> 0 }T
 
 \ A second seed, without a name: loaded, nothing run.
 s" il-run2.seed" scratch-file 2constant cli-seed2
-0 s# ! s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+
+0 s# ! s" lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+
 s" M Cli.B 0" l+ s" F Cli.two tobj 0" l+
 s" V 1 tobj num 2" l+ s" R 1" l+ s" end 1 1 0" l+ cli-seed2 written
 T{ line{ s" --seed" arg+ cli-seed2 arg+ }line -> 0 }T
 \ A seed whose function nests jumps past the reader's depth limit (257 levels): full, status 3
 \ ("no room for the seed"), before any name runs.
 s" il-run5.seed" scratch-file 2constant cli-seed5
-0 s# ! s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+
+0 s# ! s" lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+
 s" M Cli.E 0" l+ s" F Cli.deep tobj 1 1 1 tobj" l+
 : nest ( -- ) 257 0 do s" J 1 0" l+ loop ; nest s" R 1" l+ s" end 1 1 0" l+ cli-seed5 written
 T{ line{ s" --seed" arg+ cli-seed5 arg+ }line -> 3 }T
@@ -76,12 +78,42 @@ T{ line{ s" --seed" arg+ cli-seed5 arg+ }line -> 3 }T
 \ result made from the constant's empty cell with status 0 (review tr-s1 H1);
 \ --verbose names it.
 s" il-run4.seed" scratch-file 2constant cli-seed4
-0 s# ! s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+
+0 s# ! s" lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+
 s" M Cli.D 0" l+ s" F Cli.k u64 0" l+ s" V 1 u64 fap Cli.gone 0" l+ s" R 1" l+
-s" Y Cli.useK 1 Nat UInt64" l+ s" F Cli.useK u64 1 1 1 tobj" l+
-s" V 2 u64 fap Cli.k 0" l+ s" R 2" l+ s" end 1 2 0" l+ cli-seed4 written
+s" F Cli.useK u64 1 1 1 tobj" l+
+s" V 2 u64 fap Cli.k 0" l+ s" R 2" l+ s" Y Cli.useK 1 Nat UInt64" l+ s" end 1 2 0" l+
+cli-seed4 written
 T{ line{ s" --verbose" arg+ s" --seed" arg+ cli-seed4 arg+ s" Cli.useK" arg+ s" 5" arg+ }line
    -> 5 }T
+\ --keep-going, a development aid: the initialisers after a failed one run too (Cli.k2
+\ is made), and --stats lists each failure; the run still stops with status 5 before
+\ NAME, with and without a NAME, never a result.
+s" il-run6.seed" scratch-file 2constant cli-seed6
+0 s# ! s" lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+
+s" M Cli.K 0" l+ s" F Cli.k1 u64 0" l+ s" V 1 u64 fap Cli.gone 0" l+ s" R 1" l+
+s" F Cli.k2 tobj 0" l+ s" V 1 tobj num 2" l+ s" R 1" l+
+s" F Cli.useK2 tobj 1 1 1 tobj" l+
+s" V 2 tobj fap Cli.k2 0" l+ s" R 2" l+ s" Y Cli.useK2 1 Nat Nat" l+ s" end 1 3 0" l+
+cli-seed6 written
+T{ line{ s" --keep-going" arg+ s" --stats" arg+ s" --seed" arg+ cli-seed6 arg+
+   s" Cli.useK2" arg+ s" 5" arg+ }line s" Cli.k2" info-find info-cell @ @ -> 5 5 }T   \ 2, boxed
+\ A malformed record the loader reads (the done check of the bridge, 2026-12-19): an X of a
+\ name never declared, and one with a field too many, refused at their line (status 4).
+s" il-run8.seed" scratch-file 2constant cli-seed8
+: x-head ( -- ) 0 s# ! s" lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+ ;
+: x-seed ( c-addr u -- ) l+ s" end 1 1 0" l+ cli-seed8 written ;
+x-head s" M Cli.X 0" l+ s" F Cli.x tobj 0" l+ s" V 1 tobj num 1" l+ s" R 1" l+
+s" X No.Such.Decl lean_il_no_such" x-seed
+T{ line{ s" --seed" arg+ cli-seed8 arg+ }line -> 4 }T
+x-head s" M Cli.X2 0" l+ s" X Cli.x lean_il_cli_x extra" x-seed
+T{ line{ s" --seed" arg+ cli-seed8 arg+ }line -> 4 }T
+x-head s" M Cli.X3 0" l+ s" X Cli.x lean_il_cli_x" l+ s" end 1 0 0" l+ cli-seed8 written
+T{ line{ s" --seed" arg+ cli-seed8 arg+ }line -> 0 }T   \ well formed: loaded
+s" il-run7.seed" scratch-file 2constant cli-seed7
+0 s# ! s" lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+
+s" M Cli.L 0" l+ s" F Cli.l1 u64 0" l+ s" V 1 u64 fap Cli.gone 0" l+ s" R 1" l+
+s" end 1 1 0" l+ cli-seed7 written
+T{ line{ s" --keep-going" arg+ s" --seed" arg+ cli-seed7 arg+ }line -> 5 }T
 
 
 \ ---- every fixture case: NAME and its arguments, separated by tabs; but
@@ -98,7 +130,7 @@ create case-line 1024 allot
   begin case-line 1024 fid read-line throw while case-line swap 2dup case? if
     case-run if 1+ then swap 1+ swap else 2drop then repeat drop ;
 s" tests/il/fixtures/run.expected" r/o open-file throw constant expected
-T{ expected cases -> 44 0 }T
+T{ expected cases -> 58 0 }T
 expected close-file throw
 \ An empty argument is an empty String, not the end of the command line; an
 \ `initialize` constant holds the value its init function made (slice S1):
@@ -107,7 +139,9 @@ T{ line{ s" strLen" arg+ s" " arg+ }line -> 0 }T
 T{ s" aInitLength 1" run$ -> 0 }T
 
 \ ---- the options, and each way a command line is refused
-T{ s" --no-init --verbose sumTo 3" run$ -> 0 }T
+\ --no-init: the seeds compiled, never initialised, so no NAME runs (review tr-p3b L8): 5.
+T{ s" --no-init --verbose sumTo 3" run$ -> 5 }T
+T{ s" --no-init --stats" run$ -> 0 }T
 T{ s" buildTree 50" run$ -> 0 }T
 T{ s" " run$ -> 4 }T                   \ no seed and no name
 T{ s" --seed" run$ -> 4 }T             \ --seed without its file
@@ -141,9 +175,21 @@ T{ s" mix 99999999999999999999999 1" run$ s" mix 1x 1" run$ -> 4 4 }T
 T{ s" --missing" run$ s" --missing --stats" run$ s" --missing sumTo 2" run$ -> 0 0 0 }T
 \ A runtime word the seed names and src/rt lacks: listed, and a call of it stops.
 T{ s" --missing Cli.callGone 1" run$ -> 5 }T
+\ --trace-stop: the Lean declarations on the return path of that stop (part P3c).
+: traced$ ( c-addr u -- n addr u ) ['] run$ >string-execute ;
+: path-has? ( addr u c-addr2 u2 -- flag ) search nip nip ;
+T{ s" --trace-stop Cli.callsGone 1" traced$ 2dup s" return path:" path-has? -rot
+   2dup s" Cli.callGone" path-has? -rot s" not-yet" path-has? -> 5 true true false }T
+T{ s" --trace-stop Cli.callGone 1" traced$ 2dup s" return path:" path-has? -rot
+   s" Cli.callGone" path-has? -> 5 true false }T   \ NAME itself is entered by EXECUTE
+T{ s" Cli.callGone 1" traced$ s" return path:" path-has? -> 5 false }T
+T{ s" --trace-stop sumTo 3" traced$ s" return path:" path-has? -> 0 false }T
+\ A stop inside a task, which lib/bounds.fs's finally rethrows around the task's run: the
+\ path still names the task's calls (review tr-p3c L4: the first THROW's backtrace kept).
+T{ s" --trace-stop Cli.spawnGone 1" traced$ s" Cli.callGone" path-has? -> 5 true }T
 \ The program is sealed now: a seed of new names loaded after a run is refused.
 s" il-run3.seed" scratch-file 2constant cli-seed3
-0 s# ! s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+
+0 s# ! s" lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+
 s" M Cli.C 0" l+
 s" F Cli.three tobj 0" l+ s" V 1 tobj num 3" l+ s" R 1" l+ s" end 1 1 0" l+ cli-seed3 written
 T{ line{ s" --seed" arg+ cli-seed3 arg+ }line s" Cli.three" info-find -> 4 0 }T

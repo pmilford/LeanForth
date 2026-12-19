@@ -26,6 +26,25 @@ are in `lf-rt-private`. Argument order is the C order; application puts the func
 `a1 a2 f apply-2`, `a1 .. an f n apply-n`. Results that are `uint8_t` in C (the `dec-`
 words, `is-exclusive`) are 0 or 1, not Forth flags.
 
+### Exports and runtime words
+
+A C name that Lean's own code exports (`@[export lean_stream_of_handle]`) is defined by that
+export, as Lean's link resolves the C++ runtime's `extern "C"` declaration to it (review
+tr-p3b M2). `src/il/decls.fs`'s `rt-bind` decides it for each `X` record of a seed: a hook
+of the runtime (a DEFER in `lf-rt-hooks`, made by `export-hook`: `stream-of-handle`) is set
+to the export; a name `lf-rt` lacks gets a not-yet word that runs the export; a word of
+`lf-rt`'s own of that name is a second definition, which stays and is reported
+(`bin/leanforth run --stats`: `exports shadowed by runtime words N`, each named with
+`--verbose`). `scripts/dump_ir.lean` refuses two declarations that export one C name.
+Every such word is reviewed: deleted, so that Lean's own runs, or kept with its reason here.
+On the seeds of Init, Std and Lean (2026-12-19) there were 2, both deleted; now 0 are
+shadowed and 223 exports are bound:
+
+| Runtime word | Lean's export | Decision | Reason |
+| --- | --- | --- | --- |
+| `mk-io-user-error` | `IO.userError` (`lean_mk_io_user_error`) | deleted | Lean's own is the translation; the runtime does not call it |
+| `mk-io-error-eof` | `IO.Error.mkEofError` (`lean_mk_io_error_eof`) | deleted | the same |
+
 ## The files
 
 | File | What | Lean source |
@@ -40,10 +59,13 @@ words, `is-exclusive`) are 0 or 1, not Forth flags.
 | `float.fs` | `Float` and `Float32` as bit patterns: arithmetic, comparisons, saturating conversions | lean.h 3076-3416 |
 | `array.fs` | `Array`, `ByteArray` and `FloatArray` with the in-place rule; `Array.mk` and `toList`, `copySlice`, `ByteArray.hash`, `nat-to-size-t` | lean.h 1030-1400, object.cpp 500-510, 2600-2760 |
 | `string.fs` | `String` (UTF-8, length in code points, byte positions), `Substring`'s slices, decimal text, string literals as persistent objects, `Name`'s hash | lean.h 1398-1510, 3238-3252; object.cpp 2031-2598, 2820-2853 |
-| `io.fs` | thunks, `ST`/`IO` references, panics on a `String`, tasks run at once, IO results and `IO.Error`, handles on files, time, random bytes, the environment, exit; stubs for processes, directories and the network | lean.h 1510-1585, 3160-3235; object.cpp; io.cpp |
+| `io.fs` | thunks, `ST`/`IO` references, panics on a `String`, IO results and `IO.Error`, handles on files, time, random bytes, the environment, exit; stubs for processes, directories and the network | lean.h 1510-1585, 3160-3235; object.cpp; io.cpp |
 | `math.fs` | `Nat.powMod`, `Float.toString`, `frExp`, `scaleB`, the C math functions (`sin` .. `pow`, `sinf` ..) | lean.h 1807, 3076-3085; object.cpp 1629, 1922-2010 |
 | `ir.fs` | the IR forms' own words beyond the groups: `del-object` (`del`), `internal-panic-unreachable` (`unreachable`) | lean.h `lean_del_object`, EmitC.lean |
 | `externs.fs` | externs that Init, Std and Lean call and the groups lack (slice S1): the borrowed array reads, `ByteArray.beq`, the linear marks of arrays, scalar arrays and strings (`markLinear`, `propagateMark`; copies do not panic on a marked object, as Lean's profiling aid does), `mixHash`, `Int64.toInt`, strict `or`/`and`, pointer and object tests, `Expr.data`, `IO.initializing` and its end, the build's facts (version, platform, githash, the manual's root, lean.h's object limits); values against pinned Lean in `tests/rt/externs-values.txt` (`tests/rt/externs_values.py`) | lean.h 348-3497, io.cpp 76-84 and 1612-1634, platform.cpp, version.h |
+| `facts.fs` | the build's facts that Lean's initialisers read (part P3a): `closureMaxArgs`, `maxSmallNat`, the libuv and OpenSSL versions, the machine's core count (`lib/task.fs`), the debug, thread and sanitizer flags, the default verbosity, heartbeat and memory limits, trust level and build type, leanc's and the linker's flags; values against pinned Lean in `tests/rt/facts-values.txt` (`tests/rt/facts_values.py`) | lean.h, platform.cpp, options.cpp, Lean/Compiler/FFI.lean, Lean/Shell.lean |
+| `tasks.fs` | Lean's task manager run by one thread (part P3b): `Task.spawn`, `map`, `bind`, `get`, `IO.asTask`, `mapTask`, `bindTask`, `wait`, `waitAny`, `cancel`, `checkCanceled`, `getTaskState`, with their priorities, dependents, deletion and cancellation, and the manager's start and end around `main` ([below](#tasks-on-one-thread)); against pinned Lean's compiled program by `tests/il/fixtures/Tasks.lean` | object.cpp 722-1303, io.cpp 1545-1600, EmitC's main |
+| `sync.fs` | mutexes (base, recursive, shared), condition variables and promises for one thread (part P3a): a lock's state in its external object; a lock the one thread would wait for forever, a condition variable's wait, `IO.Promise.new` while the initialisers run and a dropped promise's `result!` are internal panics; a promise's task is a task of `tasks.fs` that is never queued (Lean's promised state), resolved once, with `none` when the promise is freed unresolved (`del-promise`); against pinned Lean by `tests/il/fixtures/Sync.lean` | mutex.cpp, object.cpp 1305-1352, io.cpp 1637-1649 |
 
 ## Objects and memory
 
@@ -71,8 +93,17 @@ file's `context-setup` word as the main one was after loading; `context-free` fr
 and marking stack (not yet its pages). Three flags are the process's, as Lean keeps them,
 so that every task reads what the main task set: the two panic switches `panic-messages` and
 `exit-on-panic` (`heap.fs`; Lean's `g_panic_messages` and `g_exit_on_panic`, `object.cpp`)
-and IO.initializing (`externs.fs`; `g_initializing`, `io.cpp`). Nothing else is written
-after loading: the tables,
+and IO.initializing (`externs.fs`; `g_initializing`, `io.cpp`). A fourth is the compiled
+program's closed terms (`src/il/emit.fs`'s `once`, Lean's `lean_obj_once`): each cell is
+written at its first read, during a run (review tr-p3b M3). Lean takes the once token's lock
+there (`lean_obj_once_cold`, `object.cpp` 2941-2950) and its heap outlives every thread;
+LeanForth takes no lock, and the value is allocated in the heap of the context that reads it
+first, so until part P6 adds the lock and a heap that outlives contexts (or computes every
+closed term before the first `context-new`), one task alone runs compiled code. The program
+image is the process's too, one program for every context: the words of `lean-code`, the
+loader's info records and the hooks of `lf-rt-hooks` are written while seeds load, before
+`lean-code-seal`, and only read after it (`rt-bind` refuses once sealed; review tr-p3c I1).
+Nothing else is written after loading: the tables,
 the inline table and the generator's buffers are load-time only, and Float bit patterns move
 through the data stack's own top cell (`sp@`), not a scratch cell. Each field word (`classes`,
 `frame`, `streams`, ...) is one fetch of `lf-context` and one literal, compiled in place
@@ -172,15 +203,93 @@ compiled callers.
 - `Float.toBits` and `ofBits` give every NaN as the one quiet NaN, as `object.cpp`'s do.
 - `ByteArray.get!` and `set!` out of bounds are quiet (lean.h's give 0 and the array
   unchanged without a message); `Array`'s print Lean's message.
-- Tasks run at once on the spawning thread; `IO.cancel` does nothing; every task is
-  finished. A thunk forced while it runs is an internal panic (Lean's would wait).
+- Tasks follow Lean's task manager on one thread ([below](#tasks-on-one-thread)). A thunk
+  forced while it runs is an internal panic (Lean's would wait).
 - IO: `isTty` is false; `lock` does nothing; `metadata` has the size, one link, the type
   file and time 0; the monotonic clocks are the wall clock (Gforth's `ntime`); `getenv`'s
-  empty value reads as unset; `get-stdout` and the other streams need P2's
-  `IO.FS.Stream.ofHandle` (`stream-of-handle`, a deferred word). Processes, directories,
-  symbolic links and the network give `unsupportedOperation`.
+  empty value reads as unset; `get-stdout` and the other streams need Lean's
+  `IO.FS.Stream.ofHandle` (`stream-of-handle`, a hook that the seed's export sets). `IO.getTID`
+  (`io-get-tid`) is the process id in `main`, as Linux gives the main thread, and the
+  process id plus 1 in every task: one id for all tasks and not main's, as a Lean with one
+  pool worker gives (Lean's is the calling thread's, an OS number; under `lean --run` main
+  is not the process's thread either; the elaborator keeps it only for its trace).
+  `IO.Process.getPID` (`io-process-get-pid`) is the process id. Processes, directories, symbolic links and the network give
+  `unsupportedOperation`.
+- `ShareCommon.shareCommon'` (`sharecommon-quick`) gives its argument itself, as its Lean
+  definition (`a := a`) says; Lean's C++ also makes equal sub-objects one object, which
+  only pointer equality (`ptrEq`, `ptrAddrUnsafe`) and the memory used can see (part P3c:
+  the elaborator's `shareCommonPreDefs` before each definition).
 - `cbrt`, `exp2`, `log2`, `ceil` and `round` are made of Gforth's float words; the Float32
   functions are computed in binary64 (above).
+
+## Tasks on one thread
+
+`tasks.fs` (part P3b of the translation route, 2026-12-19) is `object.cpp`'s task manager
+with one thread doing all the work. Lean's `main` (EmitC's `emitMainFn`) initialises the
+modules, then calls `lean_init_task_manager`, runs `main`, then
+`lean_finalize_task_manager`; `bin/leanforth run` does the same around NAME. The rules:
+
+- **No manager** (the initialisers, before `init-task-manager`): spawn, map and bind run
+  at once and give a finished task, as Lean's do; `IO.Promise.new` is Lean's panic.
+- **Spawn** (`Task.spawn`, `IO.asTask`) queues the task, first in first out within its
+  priority, the highest of 0 to 8 and the dedicated level (9 and above) first
+  (`lib/fifo.fs`, one queue each), and the spawner goes on, as Lean's does while a worker
+  starts. A task of `LEAN_SYNC_PRIO` runs at once.
+- **Map and bind** of a task not finished add a dependent to its list (newest first, as
+  `m_head_dep`); when it finishes each dependent is queued, or run at once by the thread
+  that finished it when it was made with `sync := true`. Of a finished task, with sync,
+  they run at once.
+- **Waiting** (`Task.get`, `IO.wait`, `IO.waitAny`) runs queued tasks until the task waited
+  for has finished: the task itself when it is queued, else the one it waits for
+  (followed), else the next of the queues. Each runs as a pool worker would: its heartbeat
+  count from 0 and the waiter's kept, `IO.checkCanceled` reading its flag. With nothing
+  left to run and the task not finished, the program is deadlocked: an internal panic.
+  `IO.waitAny` gives the first task of the list that has finished, as `wait_any_check`.
+- **`IO.getTaskState`** (and `IO.hasFinished`, `IO.Promise.isResolved`) only reads the
+  state, as Lean's `lean_io_get_task_state` does. In Lean the tasks progress because its
+  worker threads run between two looks; here nothing runs unless the one thread runs it.
+  So after `look-patience` (16) looks at unfinished tasks, of any task, with no task run
+  since, a look runs one step of the queues (review tr-p3c M1): a loop polling one task
+  or several in turn ends, and a program that looks fewer times before it makes what the
+  task waits for reads what Lean reads. This is an **approximation** of Lean's workers,
+  forced by one thread without suspendable tasks, and it can still differ: a task stepped
+  at the 16th look that then waits for what only the poller would make after it is a
+  deadlock, an internal panic (status 5), where Lean finishes; and a task that runs until
+  it is canceled, stepped by a look, runs for ever where Lean's poller goes on. The real
+  cure is suspendable tasks (a stack of their own for each task, so that a task waiting
+  gives the thread back). Lean's front end looks once and then waits or goes another way
+  (`traceBlock`, `SnapshotTask.get?`, `AddConstAsyncResult.commitCheckEnv`); only the
+  server's loops poll.
+- **Deletion and cancellation**: a task whose last count goes before it finished is
+  canceled and its closure let go unrun (unless it keeps itself alive: `IO.asTask`,
+  `mapTask`, `bindTask`); its record is freed when its queue, its dependency or its run
+  reaches it. `IO.cancel` sets the flag, which the dependents inherit when the task
+  finishes; `IO.checkCanceled` is the running task's flag, and true while the manager
+  shuts down. `lean_finalize_task_manager` runs every task still queued.
+
+**State.** The queues, the task being run and the manager's state are fields of the
+current context's `rt-heap` record (`heap.fs`), so two contexts (part P6's workers)
+schedule independently; a queue's block is made by `context-setup` and freed by
+`context-teardown`. A task not finished holds an imp record (`lean_task_imp`), a small
+object of its own that is never counted. The process-wide state stays the three flags
+above (the panic switches and `IO.initializing`) and the closed terms' cells, as Lean keeps
+them.
+
+**Where a multi-threaded Lean may differ.** A result that depends on timing: the order
+in which two tasks' effects happen (two tasks printing), a state read while a task runs
+(`IO.getTaskState` gives running only for the task being run, never for a queued one a
+worker has started), and how far a canceled task got before it checked. And one thread
+stops where Lean's finishes: a task run inside a wait that itself waits for what only the
+suspended waiter below it would make (Lean's waiter is another thread and goes on).
+Demand-first waiting (the task waited for run out of turn) gives an order that some Lean run
+can give, but only a Lean with at least as many workers as tasks queued ahead of it; Lean's
+default is the hardware's concurrency, so a program may print what its usual run does not
+(review tr-p3b L7: two dropped tasks that add to a ref, then main waits a third: Lean prints
+`8` in five of five runs, LeanForth `0`, the dropped tasks not yet run). The
+fixture `tests/il/fixtures/Tasks.lean` holds only programs whose output pinned Lean's
+compiled program prints the same in five runs (`scripts/il_fixtures.py`); its 54 cases
+(one a closed term that makes a promise, computed at its first read) agree
+(`tests/il/run-fixtures.py`).
 
 ## Not here yet
 
@@ -189,6 +298,12 @@ compiled callers.
 graph negative so that no object of it is exclusive again: refused as a runtime word not
 written yet until P6, `externs.fs`, since leaving the object as it is would answer
 `isExclusiveUnsafe` otherwise than Lean); the per-task arenas and heaps of part P6 (the
-runtime is single-threaded). `Int`'s bit
+runtime is single-threaded, so `sync.fs`'s locks never wait and a promise's task is
+resolved by the one thread or never, and `tasks.fs` runs every task on it). The words no initialiser of Init, Std or Lean calls
+(part P3a, 2026-12-19: 204, listed by `bin/leanforth run --seed ... --missing`): LLVM's
+82, libuv's 77, the kernel's and the elaborator's C++ (`kernel-check`, `kernel-whnf`,
+`kernel-is-def-eq`, `add-decl`, `eval-const`, `mk-cases-on`, ...), the compacted
+regions, `dynlib`, the profiler's totals, `ShareCommon`, `dbg-trace` and the setters of
+`internalSetMaxHeartbeat` and the like. `Int`'s bit
 operations, `Float.ofScientific` and `ByteArray.toList` are Lean code in 4.35.0 (no
 `extern`), translated by part P2 onto these words.

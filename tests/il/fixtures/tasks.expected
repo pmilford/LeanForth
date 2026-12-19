@@ -1,0 +1,108 @@
+case spawnGet	21
+want "\"42\""
+case spawnMany	3
+want "\"[0, 3, 6, 9, 12, 15, 18, 21, 24, 27]\""
+case spawnThousand	2
+want "\"501500\""
+case mapChain	4
+want "\"10\""
+case mapSync	5
+want "\"8\""
+case mapOfPure	6
+want "\"7 8\""
+case bindPure	7
+want "\"8\""
+case bindSpawn	8
+want "\"24\""
+case bindChain	9
+want "\"14\""
+case bindChainLong	1
+want "\"201\""
+case bindSync	10
+want "\"14\""
+case taskOfTask	11
+want "\"16\""
+case spawnInSpawn	12
+want "\"14\""
+case deepSpawn	13
+want "\"21\""
+case dedicatedSpawn	14
+want "\"15 16 17\""
+case mapList	15
+want "\"33\""
+case promiseBefore	16
+want "\"16\""
+case closedPromise	1
+want "\"5 1\""
+case promiseMapAfter	17
+want "\"18\""
+case promiseBindAfter	18
+want "\"54\""
+case promiseSyncMap	19
+want "\"95\""
+case promiseInTask	20
+want "\"60\""
+case promiseByMap	21
+want "\"31\""
+case promiseDropped	22
+want "\"(true, 22)\""
+case promiseResolvedTwice	23
+want "\"23 23\""
+case waitAnyPure	24
+want "\"24\""
+case waitAnyFirst	25
+want "\"25\""
+case waitAnySpawned	26
+want "\"33\""
+case waitAnyError	27
+want "\"error bad 27\""
+case asTaskOk	28
+want "\"ok 29\""
+case asTaskError	29
+want "\"error bad 29\""
+case asTaskRef	30
+want "\"30\""
+case mapTaskIO	31
+want "\"62 31\""
+case mapTaskError	32
+want "\"error no 32\""
+case bindTaskIO	33
+want "\"34\""
+case bindTaskError	34
+want "\"error inner 34\""
+case priorities	35
+want "\"36 37 38 39\""
+case asTaskDedicated	36
+want "\"144\""
+case mapTasksIO	37
+want "\"75\""
+case syncMapChain	38
+want "\"79\""
+case cancelLoop	39
+want "\"39\""
+case canceledOutside	40
+want "\"false 40\""
+case canceledInTask	41
+want "\"(false, 41)\""
+case cancelFinished	42
+want "\"42\""
+case cancelPropagates	43
+want "\"(true, 43)\""
+case stateFinished	44
+want "\"finished\""
+case statePromise	45
+want "\"running finished 45\""
+case stateWaiting	46
+want "\"waiting 46\""
+case pollFinished	47
+want "\"48\""
+case stateThenResolve	4
+want "\"false 5\""
+case isResolvedPoll	4
+want "\"false 8\""
+case alternatingPoll	4
+want "\"11\""
+case twoLooksThenResolve	4
+want "\"false false 5\""
+case prioSyncValue	0
+want "\"[task, main] 0\""

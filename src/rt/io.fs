@@ -1,16 +1,14 @@
-\ Lean's thunks, ST and IO references, panics, tasks, IO results and minimal IO (lean.h of
-\ Lean 4.35.0, lines 1510-1585 and 3160-3235; src/runtime/object.cpp 115-210, 520-545,
-\ 1184-1300; src/runtime/io.cpp; Init/System/IOError.lean): group 8 of the runtime
-\ (docs/development/RUNTIME.md). Untrusted.
+\ Lean's thunks, ST and IO references, panics, IO results and minimal IO (lean.h of
+\ Lean 4.35.0, lines 1510-1545 and 3160-3235; src/runtime/object.cpp 115-210, 520-545;
+\ src/runtime/io.cpp; Init/System/IOError.lean): group 8 of the runtime
+\ (docs/development/RUNTIME.md); its tasks are tasks.fs's. Untrusted.
 \
 \ Thunks (tag 251) hold a value or a closure run once on box 0 (lean_thunk_get_core); a
 \ thunk forced again while it runs is an internal panic (Lean's other thread would wait).
 \ References (tag 253) hold one value; single-threaded (the multi-threaded path of io.cpp
 \ comes with part P6). Panics print a String's text and a newline on stderr unless
 \ messages are off (set-panic-messages), exit 1 when asked (set-exit-on-panic), and give
-\ the default; no backtrace is printed. Tasks (tag 252) run at once, on the spawning
-\ thread: spawn, map and bind give a finished task (m_imp 0), get never waits, cancel
-\ does nothing, the state is always finished (2); prio and sync are ignored.
+\ the default; no backtrace is printed.
 \
 \ IO, as Lean 4.35.0 compiles it: an IO function takes no world argument and gives an
 \ IO result, a constructor of one field, ok (tag 0, the value) or error (tag 1, an
@@ -22,22 +20,21 @@
 \ file words give an ior of -512 - errno. Handles are external objects (tag 254) whose
 \ data is a Forth file id, closed when the last count goes; stdin-handle, stdout-handle
 \ and stderr-handle are persistent. get-stdout and the other streams hold a Lean
-\ IO.FS.Stream made from them by the deferred stream-of-handle, which part P2 sets to the
-\ translated IO.FS.Stream.ofHandle. Approximations: is-tty is always false; lock and
-\ unlock do nothing; metadata gives the size, the type file, one link and time 0 (Gforth
-\ has no stat); the monotonic clocks are the wall clock (Gforth's ntime); getenv's empty
-\ value reads as unset. Processes, directories, symbolic links and the network are stubs
-\ that give unsupportedOperation (tag 4, details "not supported by the LeanForth
-\ runtime").
+\ IO.FS.Stream made from them by the hook stream-of-handle (lf-rt-hooks), which a seed's
+\ export of IO.FS.Stream.ofHandle (lean_stream_of_handle) sets. Approximations: is-tty is
+\ always false; lock and unlock do nothing; metadata gives the size, the type file, one
+\ link and time 0 (Gforth has no stat); the monotonic clocks are the wall clock (Gforth's
+\ ntime); getenv's empty value reads as unset. Processes, directories, symbolic links and
+\ the network are stubs that give unsupportedOperation (tag 4, details "not supported by
+\ the LeanForth runtime").
 \
 \ State: the three standard handles (persistent) and the errno table, made while
 \ loading; the panic switches, the streams and a one-byte read buffer are fields of the
 \ current task's record (heap.fs). Requires object.fs, ctor.fs, closure.fs, nat.fs,
 \ array.fs, string.fs and texts.fs.
-\ Example: a reference, a thunk, a task.
+\ Example: a reference and a thunk.
 \   5 box st-mk-ref dup 7 box st-ref-put drop st-ref-get unbox .
-\   ' 1+ 1 0 alloc-closure mk-thunk thunk-get unbox .  3 box task-pure task-get unbox .
-\   \ prints: 7 1 3
+\   ' 1+ 1 0 alloc-closure mk-thunk thunk-get unbox .   \ prints: 7 1
 
 base @ decimal
 require ./object.fs
@@ -57,8 +54,7 @@ lf-rt set-current
 : thunk-pure ( v -- t )
   tag-thunk 0 /thunk alloc-small tuck thunk-m-value ! 0 over thunk-m-closure ! ;
 lf-rt-private set-current
-: take-closure ( t -- c )
-  dup thunk-m-closure @ 0 rot thunk-m-closure ! dup 0= if
+: take-closure ( t -- c ) thunk-m-closure cell-take dup 0= if
   s" thunk forced while it runs" internal-panic then ;
 lf-rt set-current
 \ lean_thunk_get_core: the closure run once on box 0, its result kept (borrowed).
@@ -101,27 +97,10 @@ lf-rt set-current
 : io-result-take-value ( r -- a ) dup 0 ctor-get dup inc swap dec ;
 : io-ok-unit ( -- r ) 0 box io-result-mk-ok ;
 
-\ ---- Tasks, run at once (object.cpp 1184-1300, io.cpp 1551-1600)
-: task-pure ( a -- t )
-  tag-task 0 /task alloc-small tuck task-m-value ! 0 over task-m-imp ! ;
-: task-spawn ( c prio -- t ) drop 0 box swap apply-1 task-pure ;
-: task-get ( t -- v ) task-m-value @ ;
-: task-get-own ( t -- v ) dup task-get dup inc swap dec ;
-: task-map ( f t prio sync -- t' ) 2drop task-get-own swap apply-1 task-pure ;
-: task-bind ( x f prio sync -- t ) 2drop swap task-get-own swap apply-1 ;
-: io-as-task ( act prio -- t ) drop io-mk-world swap apply-1 task-pure ;
-: io-map-task ( f t prio sync -- t' )
-  2drop task-get-own io-mk-world rot apply-2 task-pure ;
-: io-bind-task ( t f prio sync -- t' ) 2drop swap task-get-own io-mk-world rot apply-2 ;
-: io-wait ( t -- v ) task-get-own ;
-: io-wait-any ( tasks -- v ) 0 ctor-get task-get dup inc ;
-: io-cancel ( t -- x ) drop 0 box ;
-: io-check-canceled ( -- u8 ) 0 ;
-: io-get-task-state ( t -- u8 ) drop 2 ;
-
-\ ---- IO.Error (Init/System/IOError.lean; io.cpp decode_uv_error_impl)
-: mk-io-user-error ( s -- e ) 18 ctor-1 ;
-: mk-io-error-eof ( x -- e ) drop 17 box ;
+\ ---- IO.Error (Init/System/IOError.lean; io.cpp decode_uv_error_impl).
+\ lean_mk_io_user_error and lean_mk_io_error_eof are Lean's own exports (IO.userError,
+\ IO.Error.mkEofError), bound from the seed (review tr-p3b M2; RUNTIME.md, "Exports and
+\ runtime words").
 lf-rt-private set-current
 \ Kinds 1-9 hold osCode and details; 10 and 11 a file name too; 0 and 12-16 an Option.
 : code-error ( code details tag -- e ) 1 4 alloc-ctor 0 field! 8 u32-field! ;
@@ -228,7 +207,7 @@ stderr std-handle constant stderr-handle
 
 \ ---- Streams: Lean's IO.FS.Stream, made from a handle by Lean code (part P2).
 -4312 constant rt-unlinked   \ a word whose Lean code is not translated yet
-defer stream-of-handle ( h -- stream )
+export-hook stream-of-handle ( h -- stream )   \ IO.FS.Stream.ofHandle's export
 : no-stream ( h -- stream ) drop rt-unlinked throw ;
 ' no-stream is stream-of-handle
 lf-rt-private set-current
@@ -268,6 +247,17 @@ lf-rt set-current
 : get-current-time ( -- r )
   now-ns 1000000000 /mod cell-to-int swap cell-to-int 0 ctor-2 io-result-mk-ok ;
 : io-get-num-heartbeats ( -- x ) heartbeats@ cell-to-nat ;
+lf-rt-private set-current
+\ The process id: Gforth's getpid, 0 on an engine without it (as Lean's Emscripten build).
+: process-id ( -- u ) [defined] getpid [if] getpid [else] 0 [then] ;
+lf-rt set-current
+\ lean_io_process_get_pid (IO.Process.getPID, a BaseIO: it cannot fail): the process id.
+: io-process-get-pid ( -- u32 ) process-id ;
+\ lean_io_get_tid: the calling thread's id (process.cpp: syscall(SYS_gettid)). Main's is
+\ the process id, as Linux gives the main thread; a task's is the process id plus 1, one
+\ id for every task and not main's, as a Lean with one pool worker gives (review tr-p3c
+\ L1).
+: io-get-tid ( -- u64 ) process-id current-task @ if 1+ then ;
 : io-set-heartbeats ( x -- x' ) dup nat-low-bits heartbeats! dec 0 box ;
 \ lean_io_get_random_bytes (n unboxed): n bytes of /dev/urandom.
 : io-get-random-bytes ( n -- r )
@@ -292,7 +282,7 @@ texts-begin
   s" io-process-spawn 1" text,  s" io-process-child-wait 2" text,
   s" io-process-child-try-wait 2" text,  s" io-process-child-kill 2" text,
   s" io-process-child-take-stdin 2" text,  s" io-process-child-pid 1" text,
-  s" io-process-get-pid 0" text,  s" io-process-get-current-dir 0" text,
+  s" io-process-get-current-dir 0" text,
   s" io-process-set-current-dir 1" text,  s" io-read-dir 1" text,
   s" io-create-dir 1" text,
   s" io-remove-dir 1" text,  s" io-hard-link 2" text,  s" io-symlink-metadata 1" text,

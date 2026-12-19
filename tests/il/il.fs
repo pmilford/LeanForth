@@ -96,7 +96,7 @@ create sbuf 200000 allot  variable s#
 : text+ ( c-addr u -- ) tuck sbuf s# @ + swap move s# +! ;
 : l+ ( c-addr u -- ) text+ s\" \n" text+ ;
 \ The header of pinned Lean's seeds (seed-read.fs refuses another).
-: head+ ( -- ) s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc unit" l+ ;
+: head+ ( -- ) s" lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc unit" l+ ;
 : seed{ ( -- ) 0 s# ! head+ ;
 : }seed ( -- c-addr u )
   unit-seed w/o create-file throw >r sbuf s# @ r@ write-file throw r> close-file throw
@@ -264,7 +264,6 @@ s" F Unit.badJmp tobj 1 1 1 tobj" l+  s" J 1 1 2 0 tobj" l+  s" R 2" l+  s" G 1 
 s" F Unit.badFap tobj 1 1 1 tobj" l+  s" V 2 tobj fap Unit.add3 2 1 1" l+  s" R 2" l+
 s" F Unit.papFull tobj 1 1 1 tobj" l+  s" V 2 obj pap Unit.add3 1 1" l+  s" R 2" l+
 s" F Unit.unassigned tobj 1 1 1 tobj" l+  s" V 3 tobj num 1" l+  s" R 2" l+
-s" Y Unit.ghost 1 Nat Nat" l+
 s" F Unit.callsGhost tobj 1 1 1 tobj" l+  s" V 2 tobj fap Unit.ghost 1 1" l+  s" R 2" l+
 s" F Unit.papFailed tobj 1 1 1 tobj" l+  s" V 2 obj pap Unit.callsNothing 0" l+  s" R 2" l+
 s" F Unit.papConst tobj 1 1 1 tobj" l+  s" V 2 obj pap Unit.seven 0" l+  s" R 2" l+
@@ -305,19 +304,25 @@ T{ ld load-emitter s" Unit.add3" 1 emit-forward s" Unit.add3" info-find info-kin
 \ ---- malformed seeds: closed, at their line
 : bad-seed ( c-addr u -- outcome line ) l+ }seed loaded ld load-line ;
 : body-of ( -- ) seed{ s" M Unit.C 0" l+ s" F Unit.m tobj 1 1 1 tobj" l+ ;
-T{ 0 s# ! s" lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc u" bad-seed
+T{ 0 s# ! s" lfseed 3 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc u" bad-seed
+   -> outcome-invalid 1 }T
+\ format 1, before closed terms were marked (L records, part P3b)
+T{ 0 s# ! s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc u" bad-seed
    -> outcome-invalid 1 }T
 \ review tr-p2 L5: a seed of another Lean version or githash
-T{ 0 s# ! s" lfseed 1 4.34.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc u" bad-seed
+T{ 0 s# ! s" lfseed 2 4.34.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc u" bad-seed
    -> outcome-invalid 1 }T
-T{ 0 s# ! s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafd u" bad-seed
+T{ 0 s# ! s" lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafd u" bad-seed
    -> outcome-invalid 1 }T
 : versioned ( c-addr u -- outcome line ) 0 s# ! l+ s" M V.A 0" l+ s" end 1 0 0" l+ }seed
   loaded ld load-line ;
-T{ s" lfseed 1 4.34.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc u" versioned
+T{ s" lfseed 2 4.34.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc u" versioned
    -> outcome-invalid 1 }T
-T{ s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafd u" versioned
+T{ s" lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafd u" versioned
    -> outcome-invalid 1 }T
+T{ s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc u" versioned
+   -> outcome-invalid 1 }T
+T{ s" lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc u" versioned drop -> outcome-ok }T
 \ review tr-p2 M3: variable, join point and argument indexes of 2^24 or more
 T{ body-of s" V 16777216 tobj num 5" bad-seed -> outcome-invalid 4 }T
 T{ body-of s" V 2305843009213693952 tobj num 5" bad-seed -> outcome-invalid 4 }T
@@ -344,6 +349,42 @@ T{ body-of s" V 2 tobj num 12a" bad-seed -> outcome-invalid 4 }T
 T{ seed{ s" E Unit.e tobj 0 1 bogus" bad-seed -> outcome-invalid 2 }T
 T{ seed{ s" Q Unit%zz 1" bad-seed -> outcome-invalid 2 }T
 T{ seed{ s" Q Unit.q x" bad-seed -> outcome-invalid 2 }T
+\ The records the loader reads (the done check of the bridge, 2026-12-19): a field too
+\ many or too few, a kind or a type that is none, a letter that is no record, and a name
+\ no F, E or Q record declared, each refused at its line.
+\ (Each seed ends well, so that only the record can refuse it.)
+: rec-ends ( c-addr u end-addr end-u -- outcome line ) 2>r seed{ s" M Unit.R 0" l+ l+ 2r>
+  bad-seed ;
+: rec-of ( c-addr u -- outcome line ) s" end 1 0 0" rec-ends ;
+: m-of ( c-addr u -- outcome line ) s" end 2 0 0" rec-ends ;
+T{ s" X Unit.add3 lean_il_x extra" rec-of -> outcome-invalid 3 }T
+T{ s" X Unit.add3" rec-of -> outcome-invalid 3 }T
+T{ s" X No.Such.Decl lean_il_x" rec-of -> outcome-invalid 3 }T
+T{ s" Y Unit.add3 0 Nat Nat" rec-of -> outcome-invalid 3 }T
+T{ s" Y Unit.add3 1 Nat" rec-of -> outcome-invalid 3 }T
+T{ s" Y Unit.add3 1 Nat Tree" rec-of -> outcome-invalid 3 }T
+T{ s" Y Unit.add3 1 Nat List" rec-of -> outcome-invalid 3 }T
+T{ s" Y Unit.add3 x Nat" rec-of -> outcome-invalid 3 }T
+T{ s" Y No.Such.Decl 1 Nat Nat" rec-of -> outcome-invalid 3 }T
+T{ s" N init Unit.ten Unit.mkTen extra" rec-of -> outcome-invalid 3 }T
+T{ s" N boot Unit.ten Unit.mkTen" rec-of -> outcome-invalid 3 }T
+T{ s" N init No.Such.Decl %" rec-of -> outcome-invalid 3 }T
+T{ s" N init Unit.ten No.Such.Decl" rec-of -> outcome-invalid 3 }T
+T{ s" M Unit.S 2 Init" m-of -> outcome-invalid 3 }T
+T{ s" M Unit.S 0 Init" m-of -> outcome-invalid 3 }T
+T{ s" M Unit.S 1 Init" m-of -> outcome-ok 4 }T
+T{ s" Q Unit.q 1 2" rec-of -> outcome-invalid 3 }T
+T{ s" B Unit.add3 Unit.add3 extra" rec-of -> outcome-invalid 3 }T
+T{ s" B Unit.add3" rec-of -> outcome-invalid 3 }T
+T{ s" K Unit.add3" rec-of -> outcome-invalid 3 }T
+T{ s" L Unit.lz extra" rec-of -> outcome-invalid 3 }T
+T{ s" B Unit.add3 Unit.add3" rec-of -> outcome-ok 4 }T
+T{ s" lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc u v" versioned
+   -> outcome-invalid 1 }T
+T{ seed{ s" M Unit.R 0" l+ s" F Unit.rr tobj 0" l+ s" V 1 tobj num 0" l+ s" R 1" l+
+   s" Y Unit.rr 2 List Prod Nat Bool Option Nat Nat" l+ s" X Unit.rr lean_il_test_rr" l+
+   s" B Unit.rr Unit.rr" l+ s" M Unit.S 1 Init" l+ s" end 2 1 0" l+ }seed loaded
+   s" Unit.rr" info-find info-sig @ cell-count nip -> outcome-ok 35 }T
 : deep ( -- c-addr u ) body-of 257 0 do s" J 1 0" l+ loop s" R 1" l+ }seed ;
 T{ deep loaded -> outcome-full }T
 T{ s" /nonexistent/il-unit.seed" loaded ok? -> false }T
@@ -361,7 +402,7 @@ T{ 256 deep-ty loaded -> outcome-ok }T
 create sr /seed allot  1000000 il-arena-new drop constant ar2
 : f-records ( -- n ) 0 begin sr seed-record drop ?dup while [char] F = - repeat ;
 T{ s" tests/il/fixtures/run.seed" ar2 sr seed-open f-records sr seed-totals
-   sr seed-close -> outcome-ok 166 12 166 41 }T
+   sr seed-close -> outcome-ok 390 31 390 76 }T
 T{ s" tests/il/fixtures/run.seed" ar2 sr seed-open drop sr seed-record nip
    sr seed-rest s" Init.Prelude 0" compare sr seed-line# sr seed-close
    -> outcome-ok 0 2 }T
@@ -397,6 +438,75 @@ T{ ld load-twice once-seed loaded once-seed loaded ld load-line
 T{ ld load-twice info-name@ s" Once.f" compare -> 0 }T   \ named for run's message (review tr-s1 L5)
 T{ 5 box lean' Once.f execute -> 5 box }T
 
+\ ---- load-keep-going (a development aid, not Lean's behaviour): every initialiser after a
+\ failed one runs, each failure listed (KG.miss's names the runtime word it lacks); the
+\ first failure is still the one load-failed gives.
+: kg-seed ( -- c-addr u ) seed{ s" M KG.A 0" l+
+  s" E KG.gone tobj 0 1 standard all lean_il_kg_gone" l+
+  s" F KG.bad obj 1 1 1 obj" l+ s" V 2 obj ctor EStateM.Result.error 1 1 0 0 1 1" l+
+  s" R 2" l+ s" F KG.after tobj 0" l+ s" V 1 tobj num 5" l+ s" R 1" l+
+  s" F KG.miss tobj 0" l+ s" V 1 tobj fap KG.gone 0" l+ s" R 1" l+
+  s" F KG.last tobj 0" l+ s" V 1 tobj num 6" l+ s" R 1" l+
+  s" N init KG.bad %" l+ s" end 1 4 1" l+ }seed ;
+1000000 load-new drop constant kg
+T{ kg load-keep-going kg load-list-inits kg-seed true kg load-seed kg load-inits
+   -> outcome-ok 2 2 }T
+T{ kg load-failed info-name@ s" KG.bad" compare lean' KG.last execute @ -> 0 6 box }T
+T{ rt-last-missing s" il-kg-gone" compare -> 0 }T
+\ in a context where no runtime word not written has run yet: none (0 0)
+lf-il-private order+
+T{ missing-last @ 0 missing-last ! rt-last-missing rot missing-last ! -> 0 0 }T
+lf-il-private order-
+kg load-free
+
+\ ---- closed terms (L records, review tr-p3a M3): never initialised, computed at the first
+\ read and kept, as Lean 4.35's lean_obj_once; one whose computation THROWs fails at that
+\ read, not at initialisation, and is read again next time; run reads one by name.
+: lz-seed ( -- c-addr u ) seed{ s" M Lz.A 0" l+ s" L Lz.k" l+ s" L Lz.bad" l+
+  s" F Lz.k tobj 0" l+ s" V 1 tobj num 7" l+ s" R 1" l+
+  s" E Lz.gone tobj 0 1 standard all lean_il_lz_gone" l+
+  s" F Lz.bad tobj 0" l+ s" V 1 tobj fap Lz.gone 0" l+ s" R 1" l+
+  s" F Lz.plain tobj 0" l+ s" V 1 tobj num 8" l+ s" R 1" l+
+  s" F Lz.use tobj 1 1 1 tobj" l+ s" V 2 tobj fap Lz.k 0" l+ s" R 2" l+
+  s" L Lz.s" l+ s" F Lz.s obj 0" l+ s" V 1 obj str ab" l+ s" R 1" l+
+  s" F Lz.useS obj 1 1 1 tobj" l+ s" V 2 obj fap Lz.s 0" l+ s" R 2" l+
+  s" end 1 6 1" l+ }seed ;
+1000000 load-new drop constant lz
+: lazy-of ( c-addr u -- n ) info-find info-lazy @ ;
+T{ lz-seed true lz load-seed lz load-inits s" Lz.k" lazy-of -> outcome-ok 1 0 1 }T
+T{ s" Lz.k" info-find info-cell @ @ s" Lz.plain" info-find constant-value -> 0 8 box }T
+T{ 5 box lean' Lz.use execute s" Lz.k" lazy-of -> 7 box 2 }T
+T{ s" Lz.k" info-find info-cell @ @ 6 box lean' Lz.use execute -> 7 box 7 box }T
+\ computed once: the same object at every read (a second computation would make another)
+T{ 0 box lean' Lz.useS execute 1 box lean' Lz.useS execute = s" Lz.s" lazy-of -> true 2 }T
+\ and marked persistent, as lean_obj_once_cold marks it (review tr-p3b L6: count 0, never freed)
+T{ s" Lz.s" info-find info-cell @ @ rc@ -> 0 }T
+T{ s" Lz.bad" info-find ' constant-value catch nip s" Lz.bad" lazy-of
+   -> rt-missing-throw 1 }T
+T{ s" Lz.bad" info-find ' constant-value catch nip -> rt-missing-throw }T
+lz load-free
+\ An L record of a function, or of an extern: the seed malformed at the declaration.
+T{ seed{ s" M Lz.B 0" l+ s" L Lz.f" l+ s" F Lz.f tobj 1 1 1 tobj" l+ s" R 1" l+
+   s" end 1 1 0" l+ }seed loaded ld load-line -> outcome-invalid 5 }T
+T{ seed{ s" M Lz.C 0" l+ s" L Lz.e" l+ s" E Lz.e tobj 0 1 standard all lean_il_lz_e" l+
+   s" end 1 0 1" l+ }seed loaded ld load-line -> outcome-invalid 4 }T
+\ Review tr-p3b H1: an L record of a name already known (after its F record, or in a later
+\ seed than its F), an N record of a closed term, and an L whose F never comes in its module
+\ (at the next M, or at the end): each refused at its line, never a constant left unwritten.
+T{ seed{ s" M Lz.D 0" l+ s" F Lz.k2 tobj 0" l+ s" V 1 tobj num 7" l+ s" R 1" l+ s" L Lz.k2" l+
+   s" end 1 1 0" l+ }seed loaded ld load-line -> outcome-invalid 6 }T
+T{ seed{ s" M Lz.E 0" l+ s" L Lz.plain" l+ s" end 1 0 0" l+ }seed loaded ld load-line
+   -> outcome-invalid 3 }T
+T{ seed{ s" M Lz.G 0" l+ s" L Lz.n" l+ s" F Lz.n tobj 0" l+ s" V 1 tobj num 1" l+ s" R 1" l+
+   s" N init Lz.n %" l+ s" end 1 1 0" l+ }seed loaded ld load-line -> outcome-invalid 7 }T
+T{ seed{ s" M Lz.H 0" l+ s" L Lz.never" l+ s" end 1 0 0" l+ }seed loaded ld load-line
+   -> outcome-invalid 4 }T
+T{ seed{ s" M Lz.I 0" l+ s" L Lz.never2" l+ s" M Lz.J 0" l+ s" end 2 0 0" l+ }seed loaded
+   ld load-line -> outcome-invalid 4 }T
+\ An L and its F in one module, then another module: loaded (the count starts again).
+T{ seed{ s" M Lz.K 0" l+ s" L Lz.k4" l+ s" F Lz.k4 tobj 0" l+ s" V 1 tobj num 4" l+ s" R 1" l+
+   s" M Lz.L 0" l+ s" end 2 1 0" l+ }seed loaded -> outcome-ok }T
+
 \ ---- Branch coverage round (S1c)
 \ rt, runs an immediate runtime word (a test's own unbox) instead of compiling a call of it.
 get-current lf-rt set-current
@@ -417,7 +527,8 @@ ld3 load-free
 \ Exp.early calls lean_exp_late before Exp.late is bound to it (in a later module);
 \ Exp.impl has a trailing
 \ void (the IO world), which its binding passes as box 0; lf-rt's own nat-add stays;
-\ a constant, a name never declared and a C name over 255 bytes bind nothing.
+\ a constant and a C name over 255 bytes bind nothing (an X of a name never declared
+\ makes the seed malformed: below).
 : x-long ( -- ) s" X Exp.impl " text+ 256 0 do s" x" text+ loop s" " l+ ;
 : exp-seed ( -- c-addr u ) seed{ s" M Exp.A 0" l+
   s" E Exp.early tobj 1 1 1 tobj 1 standard all lean_exp_late" l+
@@ -431,12 +542,16 @@ ld3 load-free
   s" F Exp.late tobj 1 1 1 tobj" l+ s" V 2 tobj fap Unit.natAdd 2 1 1" l+ s" R 2" l+
   s" X Exp.late lean_exp_late" l+ s" X Exp.late lean_nat_add" l+
   s" F Exp.konst tobj 0" l+ s" V 1 tobj num 7" l+ s" R 1" l+ s" X Exp.konst lean_exp_konst" l+
-  s" X Exp.never lean_exp_never" l+
   s" F Exp.two tobj 3 1 1 tobj 2 0 void 3 0 void" l+ s" R 1" l+
   s" F Exp.mid tobj 3 1 1 tobj 2 0 void 3 1 tobj" l+ s" R 1" l+ s" X Exp.mid lean_exp_mid" l+
   s" end 2 8 2" l+ }seed ;
 : voids-of ( c-addr u -- n ) info-find info-voids @ ;
-T{ ld load-bound exp-seed loaded ld load-bound rot - -> outcome-ok 2 }T
+\ The bound exports and the shadowed ones (X Exp.late lean_nat_add: lf-rt's own nat-add stays,
+\ reported, review tr-p3b M2).
+: binds ( -- bound shadowed ) ld load-bound ld load-shadowed ;
+: binds-of ( c-addr u -- bound shadowed outcome ) 2>r binds 2r> loaded >r binds rot - -rot
+  swap - swap r> ;
+T{ exp-seed binds-of -> 2 1 outcome-ok }T
 T{ 5 box lean' Exp.use execute 4 box lean' Exp.useEarly execute -> 10 box 8 box }T
 \ Exp.c, initialised after every module compiled (as Lean's linked code is), calls
 \ the extern that the later module Exp.B implements.
@@ -478,6 +593,16 @@ T{ types wide-seed loaded types rot - -> outcome-ok 2 }T
 T{ 7 box lean' Wide.call execute -> 7 box }T
 T{ s" Wide.e65" info-find info-kind @ s" Wide.long" info-find info-kind @
    -> info-failed info-failed }T
+\ ---- a hook (lf-rt-hooks, review tr-p3b M2): the export of its C name sets it, as Lean's link
+\ resolves the C++ runtime's extern "C" declaration to the export; il-find finds it, and it
+\ is never a not-yet word.
+lf-rt-private order+  export-hook il-test-hook  lf-rt-private order-
+: hook-seed ( -- c-addr u ) seed{ s" M Hook.A 0" l+ s" F Hook.f tobj 1 1 1 tobj" l+
+  s" V 2 tobj fap Unit.natAdd 2 1 1" l+ s" R 2" l+ s" X Hook.f lean_il_test_hook" l+
+  s" end 1 1 0" l+ }seed ;
+T{ hook-seed binds-of -> 1 0 outcome-ok }T
+T{ 4 box s" il-test-hook" il-find execute s" il-test-hook" lf-rt-missing search-wordlist
+   -> 8 box 0 }T
 ld load-free
 
 \ ---- every allocation refused in turn: the loader fails closed (full), never a THROW

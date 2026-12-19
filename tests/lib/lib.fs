@@ -147,6 +147,10 @@ T{ 5 7 9 three-cells cell-triple! three-cells @ three-cells cell+ @ three-cells 
 T{ three-cells cell-triple@ -> 5 7 9 }T
 T{ 0 some-cells pair-at cell-triple@ 1 some-cells pair-at cell-triple@ -> 4 -1 9 9 -1 0 }T
 T{ -1 0 1 three-cells ' cell-triple! rs-checked three-cells ' cell-triple@ rs-checked -> -1 0 1 }T
+\ cell-take (review tr-p3b S1): the cell's value, 0 left in it; a cell already 0 gives 0.
+variable ct   9 ct !
+T{ ct cell-take ct @ ct cell-take ct @ -> 9 0 0 0 }T
+T{ ct ' cell-take rs-checked -> 0 }T
 \ cell-with (moved from decimal.fs, re-check R6 of simp family slice 2):
 \ any cell, set for the word and given back after it and after a THROW
 \ (passed on with its code), nested; the word's results kept, the return
@@ -263,6 +267,16 @@ T{ 1 cells most-fits? 8 cells most-fits? 3 most-fits? -> true true true true tru
 create counted-cells 3 , 7 , 8 , 9 ,
 T{ counted-cells cell-count swap counted-cells cell+ = -> 3 true }T
 T{ counted-cells cell-count drop 2 cells + @ counted-cells ' cell-count rs-checked nip -> 9 3 }T
+\ counted{ counted+ }counted (review R1 of the translation route's part P3a): the
+\ pieces joined and counted at the address counted{ gave, HERE aligned after them; no
+\ piece, an empty one.
+T{ here counted{ s" ab" counted+ s" " counted+ s" cde" counted+ }counted tuck = swap
+   cell-count s" abcde" compare -> true 0 }T
+T{ align counted{ s" abc" counted+ }counted cell-count + aligned here = -> true }T
+T{ counted{ }counted cell-count nip -> 0 }T
+\ err-labelled (review R2 of the translation route's part P3a): a line on standard
+\ error, label first (tests/il/bridge-calls.fs reads one back); nothing left on the stack.
+T{ s" printed on purpose" s" tests/lib/lib.fs err-labelled: " err-labelled -> }T
 \ cell-counted= (tr-s1, review R1 of tr-p2): equal bytes, a byte or the
 \ length different, two empty texts, the rs check.
 create ct-abc s" abc" cell-counted,  create ct-abd s" abd" cell-counted,

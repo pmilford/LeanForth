@@ -85,7 +85,7 @@ reason = "P2: a case alternative is taken for its own constructor index"
 [[fault]]
 id = "il-io-error-accepted"
 file = "src/il/load.fs"
-old = '''dup [rt] obj-tag if decl-failed-throw throw then'''
+old = '''dup [rt] obj-tag if show-error decl-failed-throw throw then'''
 new = '''dup [rt] obj-tag drop'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "P2: an initialiser whose IO result is an error fails (EmitC's emitDeclInit returns it)"
@@ -197,8 +197,8 @@ reason = "review tr-p2 M5: reset of a shared object gives box 0, so the reuse ma
 [[fault]]
 id = "il-seed-version-unchecked"
 file = "src/il/seed-read.fs"
-old = '''  need pinned-version compare ?bad need pinned-githash compare ?bad drop outcome-ok ;'''
-new = '''  drop outcome-ok ;'''
+old = '''  need pinned-version compare ?bad need pinned-githash compare ?bad need 2drop line-done'''
+new = '''  need 2drop need 2drop need 2drop line-done'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "review tr-p2 L5: a seed of another Lean version or githash is refused at its first line"
 

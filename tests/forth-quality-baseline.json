@@ -159,6 +159,22 @@
   "shuffles": 8,
   "words": 120
  },
+ "src/bridge/options.fs": {
+  "globals": 1,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 0,
+  "shuffles": 0,
+  "words": 1
+ },
+ "src/bridge/profile.fs": {
+  "globals": 1,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 0,
+  "shuffles": 0,
+  "words": 3
+ },
  "src/bridge/replace.fs": {
   "globals": 2,
   "long lines": 0,
@@ -1448,7 +1464,7 @@
   "words": 23
  },
  "src/il/emit.fs": {
-  "globals": 5,
+  "globals": 6,
   "long lines": 0,
   "long words": 0,
   "rstack": 58,
@@ -1480,7 +1496,7 @@
   "words": 35
  },
  "src/il/run.fs": {
-  "globals": 9,
+  "globals": 8,
   "long lines": 0,
   "long words": 0,
   "rstack": 33,
@@ -1488,7 +1504,7 @@
   "words": 88
  },
  "src/il/seed-read.fs": {
-  "globals": 6,
+  "globals": 9,
   "long lines": 0,
   "long words": 0,
   "rstack": 36,

@@ -27,12 +27,13 @@ again for a new Lean version, and which parts of LeanForth depend on that versio
 One record a line; fields are separated by one space. A field is bytes: every byte at
 or below space, DEL (0x7F) and `%` is written `%XX` (two hexadecimal digits), and `%`
 alone is the empty text (`src/lib/fields.fs` reads them). The first line is
-`lfseed 1 VERSION GITHASH WHAT`, the last `end MODULES FDECLS EXTERNS` with the counts
+`lfseed 2 VERSION GITHASH WHAT` (format 2 since part P3b added `L`), the last `end MODULES FDECLS EXTERNS` with the counts
 the reader checks. Between them, module by module in import order:
 
 | Record | Fields | Meaning |
 | --- | --- | --- |
 | `M` | name, count, imports | a module starts |
+| `L` | name | a closed term of the module (`base._closed_N`, which Lean's compiler extracts), after its `M`: the loader computes it at its first read and keeps it, never at initialisation, as Lean's native code reads one (`lean_obj_once`; EmitC's `emitDeclInit` skips it); an `L` of a function or an extern is malformed |
 | `Q` | name, parameters | a declaration that a body uses before the module defines it (a cycle) |
 | `F` | name, result type, count, params (x, borrow 0/1, type) | a function or constant (`Decl.fdecl`); its body follows |
 | `E` | name, type, count, params, count, extern entries | an extern (`Decl.extern`); entries `adhoc B`, `inline B PAT`, `standard B FN`, `opaque` |
@@ -60,14 +61,57 @@ memory images, whose layout changes between versions. LeanForth's reader reads I
 seed in 0.1 s and Lean's in 1.7 s (gforth-fast, 2026-12-18).
 
 Order. Lean keeps a module's IR sorted by name and does not store the order it compiled
-declarations in, which a module's initialisation needs. The dumper rebuilds one (its
-header says how): a body comes after every body of the module it uses, except around a
-cycle, where `Q` records announce the declarations used early, and a constant with an
-init function comes after that function (slice S1, 2026-12-19: a `builtin_initialize`
-constant's own body is unreachable, so without this edge it came before the closed
-constants its init function reads, and 245 initialisers of the Lean seed failed reading
-an uninitialised constant, counted when the loader still ran every initialiser after a
-failure).
+declarations in (`declOrderExt`, `LCNF/PhaseExt.lean`, is not persistent), which a
+module's initialisation needs: EmitC's module initialiser runs the declarations in
+that order. The dumper rebuilds an order of the same dependencies (its header says how)
+from what Lean does store, not Lean's own order, in two ways (review tr-p3a L5):
+
+- within a module, declarations are ordered by source position and name, with the edges
+  below; only each init attribute's chain (`initChain`) is exactly Lean's order;
+- across modules, the seeds loaded as `--seed init.seed --seed std.seed --seed
+  lean.seed` initialise all of Init, then all of Std, then all of Lean, while
+  `initialize_Lean` runs each Std module at its first import, between Lean modules: a
+  valid topological order of the imports, not Lean's.
+
+No difference has been seen from either (Init, Std and Lean initialise with `failed 0`;
+the probes of the review, one module and two, print what native Lean prints). The
+edges:
+
+- a body comes after every body of the module it uses, except around a cycle, where
+  `Q` records announce the declarations used early;
+- a constant with an init function comes after that function (slice S1, 2026-12-19: a
+  `builtin_initialize` constant's own body is unreachable, so without this edge it came
+  before the closed constants its init function reads, and 245 initialisers of the Lean
+  seed failed reading an uninitialised constant);
+- an init declaration comes after the one of the same attribute declared before it in
+  the module. The init attributes are the one place where Lean stores declaration order:
+  `registerInitAttr` sets `preserveOrder` (`Compiler/InitAttr.lean`, `Attributes.lean`),
+  so each module's `[init]` and `[builtin_init]` entries, and so its `N` records of each
+  kind, are in the order the declarations were made, and the initialisers' effects
+  depend on it (part P3a, 2026-12-19: ordered by source position and name alone, 3,397
+  init declarations of the Lean seed came before one declared earlier, and the
+  initialisation stopped at the builtin simproc `reduceIte`, whose `[builtin_simproc]`
+  attribute ran before its registration: `registerBuiltinSimprocCore` had not run, so
+  `addSimprocBuiltinAttrCore` threw "`reduceIte` is not a builtin simproc");
+- a module's `meta` declarations come after its others: a module of the module system
+  has two initialisers, `runtime_initialize_M` and `meta_initialize_M`, run in that order
+  (`emitLegacyInitFn`); 2,372 declarations of the Lean seed are `meta`, 6 of them with
+  init facts.
+
+`tests/il/run-fixtures.py --seed-dir DIR` (`make test-il-init SEED=DIR`) checks the second
+two edges' facts on each seed: no constant before its init function, no init declaration
+before one of its module declared earlier.
+
+The `builtin` flag. A module's initialiser takes `builtin` (EmitC's `emitDeclInit`): with
+it, `[builtin_init]` declarations run as `[init]` ones do; without it, only `[init]`
+ones. Lean's own executable runs Init, Std and Lean with it (`lean_initialize`), and so
+does the `main` EmitC writes for any program (`initialize_Main(1 /* builtin */)`); the
+interpreter passes 0 when it runs an imported module's compiled initialiser
+(`ir_interpreter.cpp`), and the comptime phase (`meta_initialize_M`) passes 0 for its own
+declarations. `bin/leanforth run` is a compiled program: the loader runs every `N`
+record, of both kinds (`src/il/load.fs`, `r-init`), as `builtin = 1` does. No meta
+declaration of 4.35.0's three seeds has a `[builtin_init]` fact, so the comptime phase's
+0 changes nothing for them.
 
 ## The seed of Lean 4.35.0 (made 2026-12-18)
 
@@ -77,12 +121,13 @@ failure).
 | Std | `dump_ir.lean std.seed Std` | 494 | 38,942 | 100 | 397,747 | 5,305 | 486,333 | 14,901,768 | 7.1 s | 2.3 GB |
 | Lean | `dump_ir.lean lean.seed Lean` | 1,227 | 304,864 | 197 | 4,671,519 | 8,453 | 5,682,465 | 192,427,389 | 96 s | 3.7 GB |
 
-Together 381,548 function bodies and 973 externs. SHA-256 of the files:
-Init `9d7a2db9b7c58b871f99d94c8d34538c61a41e462c9f27cf9921b976a113059d`, Std
-`be52ba607c1a26c42d5acc7d3642893f6164255387bdffbc930f7093268f10c7`, Lean
-`45077f46528d7777159c9b20d3f168c13ae2d387b52d9050ce59f4305e48f927` (since the dumper writes a
-constant after its initialiser; two independent dumps of 2026-12-19, the second by the done
-checker, gave these bytes). A second dump of Init gave the same bytes: the dump is deterministic. Every extern entry of 4.35.0 is
+Together 381,548 function bodies and 973 externs. SHA-256 of the files (part P3a,
+2026-12-19, since init declarations keep their declaration order and `meta` declarations
+come last in their module; the sizes and counts above are unchanged):
+Init `7bd9be58f2bdf48919b0a88ec826727ec571ab5376dc7499cbf36b5474b1222c`, Std
+`8be7d4abcc161e5ad16d231163d18b9ae9038968ae0e339baaef2cd89641a0a6`, Lean
+`96fdef9faafb44b7db2f1a0e9e20103f0ea83cf209a1b52d168b4ac7c0bde7fb`. A second dump of
+Init gave the same bytes: the dump is deterministic. Every extern entry of 4.35.0 is
 `standard all NAME` (libm's `sin` and the like included); 5,005 init facts are in Lean,
 one in Init (`IO.stdGenRef`), none in Std.
 
@@ -157,7 +202,21 @@ room for about 170 (`src/il/frame.fs`).
    extern that came needs a runtime word, `src/il/RUNTIME_WORDS.md`); and load all
    three: `bin/leanforth run --seed .claude/work/seed/init.seed --stats` (and the same
    with `--seed` given three times, Init, Std and Lean) must report every body
-   compiled and no reader error. The emitter refuses struct and union types (the
+   compiled and no reader error, and, with the three, `failed 0` (part P3a: every
+   initialiser of Lean's start-up runs; a failure names its declaration, and `--verbose`
+   or `--stats` the runtime word or the error it stopped at: a fact of the build or a
+   runtime word that the new Lean's initialisers reach, `src/rt/facts.fs`,
+   `src/rt/sync.fs`, or an order the dumper must keep; part P3b, 2026-12-19: the three
+   report `initialised 27568 failed 0`, their 145,949 closed terms, `L` records, left to
+   their first read as in Lean's native code). The initialisation stops at the
+   first failure, as Lean's does; to see every failure of a new seed in one run, add
+   `--keep-going`, a development aid that departs from Lean on purpose: every later
+   initialiser runs too (one that reads a constant that failed may then fail for that
+   reason alone), `--stats` lists each failure with its THROW code and the runtime word
+   it lacks, and the run still exits 5 and runs no NAME. `python3 tests/il/run-fixtures.py --expected
+   tests/il/fixtures/init-eval.expected --seed-dir DIR` also checks each seed's order of
+   initialisation (no constant before its init function, no init declaration before one
+   declared earlier in its module). The emitter refuses struct and union types (the
    function is not compiled); count them in each new seed, `grep -cE ' (struct|union) ' NEW.seed`,
    which is 0 on 4.35.0's three: any other count needs the emitter to handle them
    first.
@@ -191,15 +250,43 @@ room for about 170 (`src/il/frame.fs`).
    syntax data, the fixtures of `tests/il/` (`python3 scripts/il_fixtures.py`, which
    dumps the fixture seed and records pinned Lean's `#eval` outputs), and this page's
    table. The fixtures pass when `make test-il test-il-run-e2e` does (every case of
-   `tests/il/fixtures/run.expected` agreeing with the new Lean's `#eval`). Then run
-   `make check` once.
+   `tests/il/fixtures/run.expected` agreeing with the new Lean's `#eval`), and the
+   library's functions when `make test-il-init SEED=DIR` (458 calls of Init and Std) and
+   `make test-il-lean SEED=DIR` (364 of Lean, `tests/il/LeanCalls.lean`'s own seed, dumped
+   with `--own`, on top of the three) and `make test-il-frontend SEED=DIR` (Lean's front
+   end on `prelude` and `#check`, `tests/il/fixtures/Frontend.lean`) do. Then run `make check` once.
+
+A file's own module alone. `scripts/dump_ir.lean OUT --file FILE.lean --own` writes only
+the file's module `Main` (its declarations and `N` records, none of its imports'), to load
+after the seeds of the modules it imports: `bin/leanforth run --seed init.seed --seed
+std.seed --seed lean.seed --seed OUT NAME ARG...`, as Lean loads a module on top of its
+imports (part P3a). Without `--own` the file's seed holds copies of the declarations it
+reaches and is loaded alone; an extern it reaches brings the Lean function that exports the
+extern's C name (`lean_string_pushn` is `String.Internal.pushnImpl`, as Lean's linker
+resolves it), with its `X` record, so that load binds it (part P3b: `toString` of an
+`Option` met four runtime words missing before).
+
+Every initialiser of a file's imports. Lean's `main` runs every imported module's
+initialiser, of both attributes, whether or not the program reaches the declaration
+(review tr-p3a M4: an import's `initialize pushA "A1"` that nothing calls still appends to
+the log `main` reads). So the file mode starts its closure from every init declaration of
+every import as well as from the file's own code (`importedInits`), and the seed holds
+them, in Lean's order: `tests/il/fixtures/InitImports.lean`, which imports
+`InitOrderA.lean`, prints `["A1", "A2", "A3", "B1", "B2", "15"]` natively and in
+`bin/leanforth run` (without them, `["A3", "B1", "B2", "13"]`). For a file that imports
+`Lean`, this is most of Lean (24 MB for `Options.lean`, which imports `Lean.Shell`): such a
+file is loaded with `--own` on top of the library seeds, which hold every initialiser, or,
+for a test fixture that must load alone, dumped with `--reached`, which keeps of its
+imports' initialisers only those its code reaches. That is not Lean's start-up, and is
+used only by `options.seed` (`scripts/il_fixtures.py`) and the bridge's `bridge.seed`
+(`scripts/bridge_fixtures.py`), whose results do not depend on the initialisers left out.
 
 ## What in the Forth code depends on the Lean version
 
 | Dependence | Where | Detected by |
 | --- | --- | --- |
 | The 26 IR forms and their fields | `src/il/il.fs`, `seed-read.fs`, `emit.fs` | `seed_compare.py` (IR types); the reader refuses an unknown letter or name (outcome invalid, with the line) |
-| The seed format version, Lean's version and githash | `seed-read.fs` (`lfseed 1`, `pinned-version`, `pinned-githash`) | the reader refuses another version, or a seed of another Lean, at line 1 |
+| The seed format version, Lean's version and githash | `seed-read.fs` (`lfseed 2`, `pinned-version`, `pinned-githash`) | the reader refuses another version, or a seed of another Lean, at line 1 |
 | The C emitter's rules (boxing, literals, reset/reuse, tail calls) | `emit.fs` | reading `LCNF/EmitC.lean`'s diff (step 5); `tests/il/` against `#eval` |
 | `lean.h`: object header, tags, scalar boxing `2n+1`, IO results (ctor 0 ok, 1 error) | the runtime; `emit.fs` (box of literals), `load.fs` (IO results) | `seed_compare.py` (lean.h layout) |
 | Runtime word names (C names of externs and inline functions) | `src/il/RUNTIME_WORDS.md`, `src/rt/`, `decls.fs`'s `rt-name` | `seed_compare.py` (inline names, with `--seed` the externs); the load reports every runtime word it lacks with its uses |
@@ -218,6 +305,8 @@ line, with the outcome given (`tests/il/il.fs` reaches each).
 | Nesting of a struct or union type | 256 | full | none on 4.35.0 |
 | A line | 16 MiB | refused (the byte reader's outcome) | |
 | A name's F or E record | once a process | invalid | no name twice over Init, Std and Lean (Lean's environment holds each name once; a module loaded twice is refused) |
+| The fields of a record | exactly the table's above: `M` its count of imports, `L` a name, `Q` a name and a number, `X` and `B` two names, `Y` a signature whose types are the names `run` knows with their arguments (`List`, `Array`, `Option`, `IO` one, `Prod` two), `N` `init` or `builtin` and two names; the first line `lfseed 2 VERSION GITHASH WHAT`; any other letter is no record | invalid | every record of Init, Std and Lean (2026-12-19; the done check of the bridge found a field too many loaded) |
+| The name of an `X`, `Y` or `N` record (and `N`'s init function) | an `F`, `E` or `Q` record before it, in this seed or one loaded earlier | invalid | the dumper writes each after its declaration; `B` names a constant that need not be compiled (327 of 329 are constructors or the like) and is not checked |
 | The control-flow shadow of one body | an eighth of the data stack's cells, at most 65,536 entries (512 at Gforth's default, 65,536 under `run`'s `-d 16M`) | the function is not compiled (no room) | 242 at most |
 
 The reader keeps its line count after it closes the file

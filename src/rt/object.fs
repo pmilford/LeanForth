@@ -30,7 +30,8 @@
 \
 \ Counts (lean.h 720-790, object.cpp 334-470): inc and dec, with Lean's fast paths; a
 \ count reaching 0 frees the object and, through a worklist linked in the headers, every
-\ child that reaches 0 with it, never by recursion (lean_del_core). is-exclusive is
+\ child that reaches 0 with it, never by recursion (lean_del_core); a task and a promise
+\ are let go by their own files' words (kind-del!: tasks.fs, sync.fs). is-exclusive is
 \ lean_is_exclusive; is-shared is IR's isShared, its negation (0 or 1, as IR's u8).
 \ mark-persistent sets the count 0 on everything an object reaches (lean_mark_persistent),
 \ on a slab stack.
@@ -41,9 +42,9 @@
 \
 \ State: the size classes' free lists and bump pointers, the chunk being carved, the
 \ heartbeat count and the persistent marker's stack, fields of the current task's record
-\ (heap.fs), set up here for each context. Requires words.fs, heap.fs, slab.fs and
-\ outcome.fs. Example: a constructor of two fields, one of them shared, freed through the
-\ worklist.
+\ (heap.fs), set up here for each context. Requires words.fs, heap.fs, slab.fs,
+\ outcome.fs and xt-table.fs. Example: a constructor of two fields, one of them shared,
+\ freed through the worklist.
 \   0 1 3 cells alloc-small constant inner   7 box inner 1 cells + !
 \   1 2 4 cells alloc-small constant outer
 \   inner outer 1 cells + !  inner outer 2 cells + !
@@ -55,6 +56,7 @@ require ./heap.fs
 require ../lib/slab.fs
 require ../lib/outcome.fs
 require ../lib/bounds.fs
+require ../lib/xt-table.fs
 
 1 cells 8 <> [if] .( src/rt needs 64-bit cells) cr abort [then]
 \ and a little-endian host: the header's bytes, the scalar fields and Float32's bits are
@@ -136,6 +138,7 @@ begin-structure /ref field: ref-header field: ref-m-value end-structure
 begin-structure /task
   field: task-header field: task-m-value field: task-m-imp
 end-structure
+begin-structure /promise field: promise-header field: promise-m-result end-structure
 begin-structure /external   \ lean_external_object; a class is ( finalize-xt foreach-xt )
   field: external-header field: external-m-class field: external-m-data
 end-structure
@@ -248,7 +251,7 @@ lf-rt-private set-current
 : thunk-fields ( o -- addr n ) thunk-m-value 2 ;
 : value-field ( o -- addr n ) cell+ 1 ;
 create kind-fields ( tag-promise .. tag-reserved )
-  ' no-fields , ' closure-fields , ' array-fields , ' no-fields ,
+  ' value-field , ' closure-fields , ' array-fields , ' no-fields ,
   ' no-fields , ' no-fields , ' no-fields , ' thunk-fields ,
   ' value-field , ' value-field , ' no-fields , ' no-fields ,
 : other-fields ( o -- addr n ) kind-fields by-kind ;
@@ -260,8 +263,15 @@ create kind-fields ( tag-promise .. tag-reserved )
   dup ptr-tag tag-external = if
   dup external-m-data @ over external-m-class @ @ execute then ;
 : del-other ( todo o -- todo' ) dup >r other-fields dec-fields? r> finalize free-object ;
+\ The del of each kind from tag-promise on, del-other unless the file of the kind sets
+\ its own while it loads (kind-del!): tasks.fs a task's (lean's deactivate_task), sync.fs
+\ a promise's (deactivate_promise).
+tag-reserved tag-promise - 1+ ' del-other xt-table: kind-dels
+: kind-del! ( xt tag -- ) context-sealed? abort" object.fs: kind-del! after context-new"
+  tag-promise - kind-dels xt-table! ;
+: del-kind ( todo o -- todo' ) dup ptr-tag tag-promise - kind-dels xt-table@ execute ;
 : del-core ( todo o -- todo' )
-  dup ptr-tag max-ctor-tag > if del-other else del-ctor then ;
+  dup ptr-tag max-ctor-tag > if del-kind else del-ctor then ;
 
 lf-rt set-current
 \ Free an object whose count reached 0 and every child that reaches 0 with it.
@@ -305,6 +315,11 @@ lf-rt set-current
 \ lean_mark_persistent: count 0 on x and on every object it reaches.
 : mark-persistent ( x -- )
   mark-push begin marking slab-count while marking slab-pop mark-one repeat ;
+\ lean_sharecommon_quick, ShareCommon.shareCommon' (Init/ShareCommon.lean: `def
+\ shareCommon' (a : @& α) : α := a`): a itself, a new reference to the borrowed a. Lean's
+\ C++ also makes equal sub-objects one object (sharecommon.cpp), which only pointer
+\ equality (ptrEq, ptrAddrUnsafe) and the memory used can see.
+: sharecommon-quick ( a -- a ) dup inc ;
 
 rt-close
 base !

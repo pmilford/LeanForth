@@ -1,0 +1,141 @@
+# Planted faults of the translation route's part P3c: the fixes of the P3b re-check
+# (src/il/load.fs, src/il/decls.fs, src/il/emit.fs, src/il/run.fs, src/rt/tasks.fs,
+# src/rt/words.fs, src/rt/closure.fs, src/rt/object.fs, src/lib/fifo.fs); read with
+# faults.toml as one list (scripts/mutants.py).
+
+[[fault]]
+id = "p3c-lazy-of-known-name"
+file = "src/il/load.fs"
+old = ''': fresh ( c-addr u -- info ) 2dup info-find ?bad info-make ;'''
+new = ''': fresh ( c-addr u -- info ) info-make ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "P3c (review tr-p3b H1): an L record of a name already compiled marks it lazy, so its cell is never written and reads as 0"
+quick = true
+
+[[fault]]
+id = "p3c-lazy-never-declared"
+file = "src/il/load.fs"
+old = ''': lazies-closed ( ld -- ld ) dup ld-lazy-open @ ?bad ;'''
+new = ''': lazies-closed ( ld -- ld ) ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "P3c (review tr-p3b H1): an L record whose F record never comes is accepted, exit 0"
+quick = true
+
+[[fault]]
+id = "p3c-init-of-closed-term"
+file = "src/il/load.fs"
+old = ''': initialised ( c-addr u -- info ) declared dup info-lazy @ ?bad ;'''
+new = ''': initialised ( c-addr u -- info ) declared ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "P3c (review tr-p3b H1): an N record of a closed term is accepted; its init function never runs and its opaque body panics at the first read"
+quick = true
+
+[[fault]]
+id = "p3c-shadowed-export-silent"
+file = "src/il/decls.fs"
+old = '''  2dup lf-rt search-wordlist if drop 2drop drop bind-shadowed exit then'''
+new = '''  2dup lf-rt search-wordlist if drop 2drop drop bind-sealed exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "P3c (review tr-p3b M2): a hand-written lf-rt word of an exported C name wins silently, never counted or listed"
+quick = true
+
+[[fault]]
+id = "p3c-hook-not-set"
+file = "src/il/decls.fs"
+old = '''  2dup lf-rt-hooks search-wordlist if nip nip defer! bind-bound exit then'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "P3c (review tr-p3b M2): the export of a hook's C name makes a not-yet word and leaves the hook (stream-of-handle) unset, so the runtime's call of it throws"
+quick = true
+
+[[fault]]
+id = "p3c-hooks-left-open"
+file = "src/rt/words.fs"
+old = ''': rt-close ( previous -- ) module-close order- order- ;'''
+new = ''': rt-close ( previous -- ) module-close order- ;'''
+test = "$GFORTH tests/rt/order.fs"
+reason = "P3c (review tr-p3b M2): every runtime file leaves lf-rt-hooks in the search order"
+quick = true
+
+[[fault]]
+id = "p3c-throw-leaves-task-current"
+file = "src/rt/tasks.fs"
+old = ''': run-closure ( t -- v ) current-task @ ['] as-current ['] current-again finally ;'''
+new = ''': run-closure ( t -- v ) current-task @ >r 0 as-current r> current-again ;'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "P3c (review tr-p3b L5): a THROW out of a task's closure leaves that task current, so a caller that catches it runs on in a task that is not running"
+quick = true
+
+[[fault]]
+id = "p3c-throw-keeps-worker-beats"
+file = "src/rt/tasks.fs"
+old = ''': run-worker ( t -- ) heartbeats@ ['] run-from ['] heartbeats! finally ;'''
+new = ''': run-worker ( t -- ) heartbeats@ >r run-task r> heartbeats! ;'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "P3c (review tr-p3b L5): a THROW out of a task run by a waiter leaves the task's heartbeat count in place of the waiter's"
+quick = true
+
+[[fault]]
+id = "p3c-closed-term-not-persistent"
+file = "src/il/emit.fs"
+old = ''': once ( info -- ) dup info-thunk @ execute over swap persistent over info-cell @ !'''
+new = ''': once ( info -- ) dup info-thunk @ execute over info-cell @ !'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "P3c (review tr-p3b L6): a closed term's value is kept without being marked persistent, so a later dec frees what the cell still holds"
+quick = true
+
+[[fault]]
+id = "p3c-trace-every-word"
+file = "src/il/run.fs"
+old = '''  if swap name>interpret = exit then drop false ;'''
+new = '''  if drop then drop true ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/run-cli.fs"
+reason = "P3c: --trace-stop names every word on the return path, the runtime's too, not only the compiled Lean functions"
+quick = true
+
+[[fault]]
+id = "p3c-trace-not-printed"
+file = "src/il/run.fs"
+old = ''': traced ( c-addr u -- ) keep-first-backtrace ['] run-name catch
+  gforth-store-backtrace is store-backtrace ?dup if nip nip .lean-path throw then ;'''
+new = ''': traced ( c-addr u -- ) keep-first-backtrace ['] run-name catch
+  gforth-store-backtrace is store-backtrace ?dup if nip nip throw then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/run-cli.fs"
+reason = "P3c: --trace-stop prints nothing when the run stops"
+quick = true
+
+[[fault]]
+id = "p3c-look-patience-one"
+file = "src/rt/tasks.fs"
+old = '''16 constant look-patience'''
+new = '''1 constant look-patience'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "P3c review M1: every look at an unfinished task runs a step, so a task that waits for what the looker makes after its look waits for ever"
+quick = true
+
+[[fault]]
+id = "p3c-looks-never-reset"
+file = "src/rt/tasks.fs"
+old = ''': looks-restart ( -- ) 0 idle-looks ! task-runs @ looked-runs ! ;'''
+new = ''': looks-restart ( -- ) task-runs @ looked-runs ! ;'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "P3c review M1: the looks are counted from the first ever, not from the last task run, so a look steps too soon"
+quick = true
+
+[[fault]]
+id = "p3c-trace-store-always"
+file = "src/il/run.fs"
+old = ''': store-first ( -- ) stored-backtrace $@len 0= if gforth-store-backtrace execute then ;'''
+new = ''': store-first ( -- ) gforth-store-backtrace execute ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/run-cli.fs"
+reason = "P3c review L4: --trace-stop keeps the last THROW's backtrace, so a stop inside a task shows only the frames above the rethrow of its run"
+quick = true
+
+[[fault]]
+id = "p3c-task-tid-is-main"
+file = "src/rt/io.fs"
+old = ''': io-get-tid ( -- u64 ) process-id current-task @ if 1+ then ;'''
+new = ''': io-get-tid ( -- u64 ) process-id ;'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "P3c review L1: IO.getTID in a task equals main's, where Lean's pool worker is another thread"
+quick = true

@@ -78,5 +78,6 @@ bytes is refused (never cut short). A C name that a Lean function is exported un
 Compiled code also uses Lean's compiled words (lean-code), the frame's primitives
 (`frame.fs`: `@localn !localn lp+! >l` on Gforth 1.0, their 0.7.3 names), `LITERAL`
 and `SLITERAL`, the control words `IF ELSE THEN AHEAD BEGIN AGAIN EXIT`, `DUP DROP = @`
-(case dispatch and a constant's cell), `XOR` (isShared) and `failed-call` (a call of a declaration that
-did not compile). `tests/il/emit-words.py` checks that `emit.fs` compiles nothing else.
+(case dispatch and a constant's cell), `XOR` (isShared), `failed-call` (a call of a declaration that
+did not compile) and `lazy@` (a closed term's read: computed once, at its first, as Lean's
+`lean_obj_once`; part P3b). `tests/il/emit-words.py` checks that `emit.fs` compiles nothing else.

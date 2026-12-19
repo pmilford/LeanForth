@@ -1,0 +1,7 @@
+case overridesText	3
+want "\"[]3\""
+case profiled	4
+want "5"
+case profiledOn	4
+want "5"
+status 5

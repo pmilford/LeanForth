@@ -1,0 +1,5996 @@
+lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc tests/il/fixtures/Options.lean
+M Init.Prelude 0
+L Lean.Name.hasMacroScopes._closed_0
+L UInt64.size._closed_0
+L System.Platform.numBits._closed_0
+E UInt32.toNat tobj 1 1 0 u32 1 standard all lean_uint32_to_nat
+Y UInt32.toNat 1 UInt32 Nat
+E System.Platform.getNumBits tobj 1 1 0 tagged 1 standard all lean_system_platform_nbits
+E mixHash u64 2 1 0 u64 2 0 u64 1 standard all lean_uint64_mix_hash
+Y mixHash 2 UInt64 UInt64 UInt64
+E Nat.ble u8 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_dec_le
+E USize.decEq u8 2 1 0 usize 2 0 usize 1 standard all lean_usize_dec_eq
+E Array.getInternalBorrowed tobj 4 1 0 erased 2 1 obj 3 1 tobj 4 0 erased 1 standard all lean_array_fget_borrowed
+E String.hash u64 1 1 1 obj 1 standard all lean_string_hash
+E String.decEq u8 2 1 1 obj 2 1 obj 1 standard all lean_string_dec_eq
+F Lean.Name.hasMacroScopes._closed_0 obj 0
+V 1 obj str _hyg
+R 1
+E String.utf8ByteSize tagged 1 1 1 obj 1 standard all lean_string_utf8_byte_size
+E UInt32.decLe u8 2 1 0 u32 2 0 u32 1 standard all lean_uint32_dec_le
+E Nat.div tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_div
+F instInhabitedOfMonad._redArg tobj 2 1 0 obj 2 0 tobj
+V 3 obj proj 0 1
+I 3 1 0 0
+D 1 1 0 0
+V 4 tobj proj 1 3
+I 4 1 1 0
+D 3 1 0 0
+V 5 tobj ap 4 2 _ 2
+R 5
+E Array.toList tobj 2 1 0 erased 2 0 obj 1 standard all lean_array_to_list
+E UInt64.ofNatLT u64 2 1 1 tobj 2 0 erased 1 standard all lean_uint64_of_nat
+F UInt64.size._closed_0 tobj 0
+V 1 tobj num 18446744073709551616
+R 1
+E Nat.decLt u8 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_dec_lt
+F Lean.Name.num._override tobj 2 1 0 tobj 2 0 tobj
+J 3 2 4 0 u64 5 0 u64
+V 6 u64 fap mixHash 2 4 5
+V 7 obj ctor Lean.Name.num._impl 2 2 0 8 2 1 2
+W 7 2 0 6 u64
+R 7
+J 8 1 9 0 u64
+V 10 tobj fap UInt64.size._closed_0 0
+V 11 u8 fap Nat.decLt 2 2 10
+C UInt8 11 u8 2
+A Bool.false 0 0 0 0
+V 12 u64 num 17
+G 3 2 9 12
+A Bool.true 1 0 0 0
+V 13 u64 fap UInt64.ofNatLT 2 2 _
+G 3 2 9 13
+C tobj 1 tobj 2
+A Lean.Name.anonymous._impl 0 0 0 0
+V 14 u64 num 1723
+G 8 1 14
+O
+V 15 u64 sproj 2 0 1
+G 8 1 15
+F System.Platform.numBits._closed_0 tobj 0
+V 1 tagged ctor PUnit.unit 0 0 0 0 0
+V 2 tobj fap System.Platform.getNumBits 1 1
+R 2
+F System.Platform.numBits tobj 0
+V 1 tobj fap System.Platform.numBits._closed_0 0
+I 1 1 1 1
+R 1
+Y System.Platform.numBits 0 Nat
+E Lean.Name.beq u8 2 1 1 tobj 2 1 tobj 1 standard all lean_name_eq
+F Lean.Name.str._override tobj 2 1 0 tobj 2 0 obj
+J 3 1 4 0 u64
+V 5 u64 fap String.hash 1 2
+V 6 u64 fap mixHash 2 4 5
+V 7 obj ctor Lean.Name.str._impl 1 2 0 8 2 1 2
+W 7 2 0 6 u64
+R 7
+C tobj 1 tobj 2
+A Lean.Name.anonymous._impl 0 0 0 0
+V 8 u64 num 1723
+G 3 1 8
+O
+V 9 u64 sproj 2 0 1
+G 3 1 9
+E USize.ofNatLT usize 2 1 1 tobj 2 0 erased 1 standard all lean_usize_of_nat
+F Lean.Name.hasMacroScopes u8 1 1 1 tobj
+C tobj 1 tobj 3
+A Lean.Name.anonymous._impl 0 0 0 0
+V 2 u8 num 0
+R 2
+A Lean.Name.str._impl 1 2 0 8
+V 3 obj proj 1 1
+V 4 obj fap Lean.Name.hasMacroScopes._closed_0 0
+V 5 u8 fap String.decEq 2 3 4
+R 5
+A Lean.Name.num._impl 2 2 0 8
+V 6 tobj proj 0 1
+V 7 u8 fap Lean.Name.hasMacroScopes 1 6
+R 7
+E Nat.pow tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_pow
+E Nat.decEq u8 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_dec_eq
+E Nat.mod tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_mod
+E UInt32.decEq u8 2 1 0 u32 2 0 u32 1 standard all lean_uint32_dec_eq
+F Lean.Name.mkStr2 tobj 2 1 0 obj 2 0 obj
+V 3 tagged ctor Lean.Name.anonymous._impl 0 0 0 0 0
+V 4 tobj fap Lean.Name.str._override 2 3 1
+V 5 tobj fap Lean.Name.str._override 2 4 2
+R 5
+E panicCore tobj 3 1 0 erased 2 1 tobj 3 0 obj 1 standard all lean_panic_fn_borrowed
+E Nat.sub tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_sub
+E Nat.mul tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_mul
+E UInt8.decLe u8 2 1 0 u8 2 0 u8 1 standard all lean_uint8_dec_le
+E UInt64.decEq u8 2 1 0 u64 2 0 u64 1 standard all lean_uint64_dec_eq
+E Array.mk obj 2 1 0 erased 2 0 tobj 1 standard all lean_array_mk
+F Lean.Name.mkStr1 tobj 1 1 0 obj
+V 2 tagged ctor Lean.Name.anonymous._impl 0 0 0 0 0
+V 3 tobj fap Lean.Name.str._override 2 2 1
+R 3
+E Array.size tagged 2 1 0 erased 2 1 obj 1 standard all lean_array_get_size
+E Nat.decLe u8 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_dec_le
+E String.ofList obj 1 1 0 tobj 1 standard all lean_string_mk
+Y String.ofList 1 List Char String
+E Nat.add tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_add
+E UInt8.decEq u8 2 1 0 u8 2 0 u8 1 standard all lean_uint8_dec_eq
+M Init.Control.Id 0
+F Id.instMonad._lam_4 tobj 4 1 0 erased 2 0 erased 3 1 tobj 4 1 tobj
+I 3 1 1 0
+R 3
+F Id.instMonad._lam_4._boxed tobj 4 1 0 tobj 2 0 tobj 3 0 tobj 4 0 tobj
+V 5 tobj fap Id.instMonad._lam_4 4 1 2 3 4
+D 4 1 1 0
+D 3 1 1 0
+R 5
+F Id.instMonad._lam_2 tobj 2 1 0 erased 2 1 tobj
+I 2 1 1 0
+R 2
+F Id.instMonad._lam_2._boxed tobj 2 1 0 tobj 2 0 tobj
+V 3 tobj fap Id.instMonad._lam_2 2 1 2
+D 2 1 1 0
+R 3
+F Id.instMonad._lam_5 tobj 4 1 0 erased 2 0 erased 3 1 tobj 4 0 tobj
+V 5 tagged ctor PUnit.unit 0 0 0 0 0
+V 6 tobj ap 4 1 5
+R 6
+F Id.instMonad._lam_1 tobj 4 1 0 erased 2 0 erased 3 1 tobj 4 1 tobj
+I 3 1 1 0
+R 3
+F Id.instMonad._lam_3 tobj 4 1 0 erased 2 0 erased 3 0 tobj 4 0 tobj
+V 5 tagged ctor PUnit.unit 0 0 0 0 0
+V 6 tobj ap 4 1 5
+V 7 tobj ap 3 1 6
+R 7
+F Id.instMonad._lam_1._boxed tobj 4 1 0 tobj 2 0 tobj 3 0 tobj 4 0 tobj
+V 5 tobj fap Id.instMonad._lam_1 4 1 2 3 4
+D 4 1 1 0
+D 3 1 1 0
+R 5
+F Id.instMonad._lam_6 tobj 4 1 0 erased 2 0 erased 3 0 tobj 4 0 tobj
+V 5 tobj ap 4 1 3
+R 5
+F Id.instMonad._lam_0 tobj 4 1 0 erased 2 0 erased 3 0 tobj 4 0 tobj
+V 5 tobj ap 3 1 4
+R 5
+F Id.instMonad._lam_5._boxed tobj 4 1 0 tobj 2 0 tobj 3 0 tobj 4 0 tobj
+V 5 tobj fap Id.instMonad._lam_5 4 1 2 3 4
+D 3 1 1 0
+R 5
+M Init.Data.Int.Basic 0
+L Int.instInhabited._closed_0
+E Int.ofNat tobj 1 1 0 tobj 1 standard all lean_nat_to_int
+Y Int.ofNat 1 Nat Int
+E Int.sub tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_int_sub
+F Int.instInhabited._closed_0 tobj 0
+V 1 tagged num 0
+V 2 tobj fap Int.ofNat 1 1
+R 2
+E Int.natAbs tobj 1 1 1 tobj 1 standard all lean_nat_abs
+E Int.decLt u8 2 1 1 tobj 2 1 tobj 1 standard all lean_int_dec_lt
+F Int.toNat tobj 1 1 1 tobj
+V 2 tagged num 0
+V 3 tobj fap Int.instInhabited._closed_0 0
+V 4 u8 fap Int.decLt 2 1 3
+C UInt8 4 u8 2
+A Bool.false 0 0 0 0
+V 5 tobj fap Int.natAbs 1 1
+R 5
+A Bool.true 1 0 0 0
+R 2
+Y Int.toNat 1 Int Nat
+E Int.add tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_int_add
+M Init.Data.List.Basic 0
+F List.reverseAux._redArg tobj 2 1 0 tobj 2 0 tobj
+C tobj 1 tobj 2
+A List.nil 0 0 0 0
+R 2
+A List.cons 1 2 0 0
+V 3 tobj proj 0 1
+V 4 tobj proj 1 1
+J 5 2 6 0 tobj 7 0 u8
+J 8 1 9 0 obj
+V 10 tobj fap List.reverseAux._redArg 2 4 9
+R 10
+C UInt8 7 u8 2
+A Bool.false 0 0 0 0
+S 6 1 2
+G 8 1 6
+A Bool.true 1 0 0 0
+V 11 obj ctor List.cons 1 2 0 0 2 3 2
+G 8 1 11
+V 12 u8 isShared 1
+C UInt8 12 u8 2
+A Bool.false 0 0 0 0
+G 5 2 1 12
+A Bool.true 1 0 0 0
+I 4 1 1 0
+I 3 1 1 0
+D 1 1 1 0
+G 5 2 _ 12
+F List.range.loop tobj 2 1 0 tobj 2 0 tobj
+V 3 tagged num 0
+V 4 u8 fap Nat.decEq 2 1 3
+C UInt8 4 u8 2
+A Bool.true 1 0 0 0
+D 1 1 1 0
+R 2
+A Bool.false 0 0 0 0
+V 5 tagged num 1
+V 6 tobj fap Nat.sub 2 1 5
+D 1 1 1 0
+I 6 1 1 0
+V 7 obj ctor List.cons 1 2 0 0 2 6 2
+V 8 tobj fap List.range.loop 2 6 7
+R 8
+Y List.range.loop 2 Nat List Nat List Nat
+F List.range tobj 1 1 0 tobj
+V 2 tagged ctor List.nil 0 0 0 0 0
+V 3 tobj fap List.range.loop 2 1 2
+R 3
+Y List.range 1 Nat List Nat
+F List.reverse._redArg tobj 1 1 0 tobj
+V 2 tagged ctor List.nil 0 0 0 0 0
+V 3 tobj fap List.reverseAux._redArg 2 1 2
+R 3
+M Init.Data.Nat.Bitwise.Basic 0
+E Nat.shiftRight tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_shiftr
+M Init.Data.UInt.BasicAux 0
+E UInt32.toUInt8 u8 1 1 0 u32 1 standard all lean_uint32_to_uint8
+Y UInt32.toUInt8 1 UInt32 UInt8
+E USize.ofNat usize 1 1 1 tobj 1 standard all lean_usize_of_nat
+E UInt32.add u32 2 1 0 u32 2 0 u32 1 standard all lean_uint32_add
+Y UInt32.add 2 UInt32 UInt32 UInt32
+M Init.Data.String.Bootstrap 0
+E String.Internal.next tobj 2 1 1 obj 2 1 tobj 1 standard all lean_string_utf8_next
+E String.Internal.posOf tobj 2 1 0 obj 2 0 u32 1 standard all lean_string_posof
+E String.Internal.extract obj 3 1 1 obj 2 1 tobj 3 1 tobj 1 standard all lean_string_utf8_extract
+E String.Internal.length tobj 1 1 1 obj 1 standard all lean_string_length
+E String.push obj 2 1 0 obj 2 0 u32 1 standard all lean_string_push
+Y String.push 2 String Char String
+E String.Internal.foldl obj 3 1 0 obj 2 0 obj 3 0 obj 1 standard all lean_string_foldl
+E String.Internal.contains u8 2 1 0 obj 2 0 u32 1 standard all lean_string_contains
+Y String.Internal.contains 2 String Char Bool
+E String.Internal.offsetOfPos tobj 2 1 0 obj 2 0 tobj 1 standard all lean_string_offsetofpos
+E String.Internal.pushn obj 3 1 0 obj 2 0 u32 3 0 tobj 1 standard all lean_string_pushn
+Y String.Internal.pushn 3 String Char Nat String
+E String.Internal.append obj 2 1 0 obj 2 1 obj 1 standard all lean_string_append
+E String.Internal.isEmpty u8 1 1 0 obj 1 standard all lean_string_isempty
+Y String.Internal.isEmpty 1 String Bool
+M Init.Control.State 0
+F StateT.instMonad._redArg._lam_5 tobj 3 1 0 obj 2 0 tobj 3 0 obj
+V 4 tobj proj 1 3
+J 5 2 6 0 tobj 7 0 u8
+V 8 tobj proj 1 1
+I 8 1 1 0
+D 1 1 0 0
+J 9 1 10 0 obj
+V 11 tobj ap 8 2 _ 10
+R 11
+C UInt8 7 u8 2
+A Bool.false 0 0 0 0
+S 6 0 2
+G 9 1 6
+A Bool.true 1 0 0 0
+V 12 obj ctor Prod.mk 0 2 0 0 2 2 4
+G 9 1 12
+V 13 u8 isShared 3
+C UInt8 13 u8 2
+A Bool.false 0 0 0 0
+V 14 tobj proj 0 3
+D 14 1 1 0
+G 5 2 3 13
+A Bool.true 1 0 0 0
+I 4 1 1 0
+D 3 1 1 0
+G 5 2 _ 13
+F StateT.instMonad._redArg._lam_6 tobj 4 1 0 obj 2 0 tobj 3 0 tobj 4 0 obj
+V 5 tobj proj 0 4
+I 5 1 1 0
+V 6 tobj proj 1 4
+I 6 1 1 0
+D 4 1 0 0
+V 7 obj pap StateT.instMonad._redArg._lam_5 2 1 5
+V 8 tagged ctor PUnit.unit 0 0 0 0 0
+V 9 tobj ap 2 2 8 6
+V 10 tobj ap 3 4 _ _ 9 7
+R 10
+F StateT.instMonad._redArg._lam_2 tobj 3 1 0 tobj 2 0 tobj 3 0 obj
+V 4 tobj proj 0 3
+V 5 tobj proj 1 3
+J 6 2 7 0 tobj 8 0 u8
+V 9 tobj ap 1 1 4
+J 10 1 11 0 obj
+V 12 tobj ap 2 2 _ 11
+R 12
+C UInt8 8 u8 2
+A Bool.false 0 0 0 0
+S 7 0 9
+G 10 1 7
+A Bool.true 1 0 0 0
+V 13 obj ctor Prod.mk 0 2 0 0 2 9 5
+G 10 1 13
+V 14 u8 isShared 3
+C UInt8 14 u8 2
+A Bool.false 0 0 0 0
+G 6 2 3 14
+A Bool.true 1 0 0 0
+I 5 1 1 0
+I 4 1 1 0
+D 3 1 1 0
+G 6 2 _ 14
+F StateT.instMonad._redArg._lam_3 tobj 4 1 0 obj 2 0 tobj 3 0 tobj 4 0 obj
+V 5 tobj proj 0 4
+I 5 1 1 0
+V 6 tobj proj 1 4
+I 6 1 1 0
+D 4 1 0 0
+V 7 tobj proj 1 1
+I 7 1 1 0
+D 1 1 0 0
+V 8 tagged ctor PUnit.unit 0 0 0 0 0
+V 9 tobj ap 2 2 8 6
+V 10 obj pap StateT.instMonad._redArg._lam_2 2 5 7
+V 11 tobj ap 3 4 _ _ 9 10
+R 11
+F StateT.instMonad._redArg._lam_4 tobj 6 1 0 obj 2 0 erased 3 0 erased 4 0 tobj 5 0 tobj 6 0 tobj
+V 7 obj proj 0 1
+I 7 1 0 0
+V 8 tobj proj 1 1
+I 8 2 1 0
+D 1 1 0 0
+V 9 obj pap StateT.instMonad._redArg._lam_3 3 7 5 8
+V 10 tobj ap 4 1 6
+V 11 tobj ap 8 4 _ _ 10 9
+R 11
+F StateT.bind._redArg._lam_0 tobj 2 1 0 tobj 2 0 obj
+V 3 tobj proj 0 2
+I 3 1 1 0
+V 4 tobj proj 1 2
+I 4 1 1 0
+D 2 1 0 0
+V 5 tobj ap 1 2 3 4
+R 5
+F StateT.instMonad._redArg._lam_8 tobj 2 1 0 tobj 2 0 obj
+V 3 tobj proj 1 2
+I 3 1 1 0
+D 2 1 0 0
+V 4 tagged ctor PUnit.unit 0 0 0 0 0
+V 5 tobj ap 1 2 4 3
+R 5
+F StateT.instMonad._redArg._lam_7 tobj 6 1 0 obj 2 0 erased 3 0 erased 4 0 tobj 5 0 tobj 6 0 tobj
+V 7 obj proj 0 1
+I 7 1 0 0
+V 8 tobj proj 1 1
+I 8 2 1 0
+D 1 1 0 0
+V 9 obj pap StateT.instMonad._redArg._lam_6 3 7 5 8
+V 10 tobj ap 4 1 6
+V 11 tobj ap 8 4 _ _ 10 9
+R 11
+F StateT.instMonad._redArg._lam_0 tobj 3 1 0 tobj 2 0 tobj 3 0 obj
+V 4 tobj proj 1 3
+J 5 2 6 0 tobj 7 0 u8
+J 8 1 9 0 obj
+V 10 tobj ap 2 2 _ 9
+R 10
+C UInt8 7 u8 2
+A Bool.false 0 0 0 0
+S 6 0 1
+G 8 1 6
+A Bool.true 1 0 0 0
+V 11 obj ctor Prod.mk 0 2 0 0 2 1 4
+G 8 1 11
+V 12 u8 isShared 3
+C UInt8 12 u8 2
+A Bool.false 0 0 0 0
+V 13 tobj proj 0 3
+D 13 1 1 0
+G 5 2 3 12
+A Bool.true 1 0 0 0
+I 4 1 1 0
+D 3 1 1 0
+G 5 2 _ 12
+F StateT.instMonad._redArg._lam_9 tobj 6 1 0 obj 2 0 erased 3 0 erased 4 0 tobj 5 0 tobj 6 0 tobj
+V 7 tobj proj 1 1
+I 7 1 1 0
+D 1 1 0 0
+V 8 obj pap StateT.instMonad._redArg._lam_8 1 5
+V 9 tobj ap 4 1 6
+V 10 tobj ap 7 4 _ _ 9 8
+R 10
+F StateT.bind tobj 8 1 0 erased 2 0 erased 3 0 obj 4 0 erased 5 0 erased 6 0 tobj 7 0 tobj 8 0 tobj
+V 9 tobj proj 1 3
+I 9 1 1 0
+D 3 1 0 0
+V 10 obj pap StateT.bind._redArg._lam_0 1 7
+V 11 tobj ap 6 1 8
+V 12 tobj ap 9 4 _ _ 11 10
+R 12
+F StateT.map._redArg._lam_0 tobj 3 1 0 tobj 2 0 tobj 3 0 obj
+V 4 tobj proj 0 3
+V 5 tobj proj 1 3
+J 6 2 7 0 tobj 8 0 u8
+V 9 tobj ap 1 1 4
+J 10 1 11 0 obj
+V 12 tobj ap 2 2 _ 11
+R 12
+C UInt8 8 u8 2
+A Bool.false 0 0 0 0
+S 7 0 9
+G 10 1 7
+A Bool.true 1 0 0 0
+V 13 obj ctor Prod.mk 0 2 0 0 2 9 5
+G 10 1 13
+V 14 u8 isShared 3
+C UInt8 14 u8 2
+A Bool.false 0 0 0 0
+G 6 2 3 14
+A Bool.true 1 0 0 0
+I 5 1 1 0
+I 4 1 1 0
+D 3 1 1 0
+G 6 2 _ 14
+F StateT.map tobj 8 1 0 erased 2 0 erased 3 0 obj 4 0 erased 5 0 erased 6 0 tobj 7 0 tobj 8 0 tobj
+V 9 obj proj 0 3
+I 9 1 0 0
+V 10 tobj proj 1 3
+I 10 1 1 0
+D 3 1 0 0
+V 11 tobj proj 1 9
+I 11 1 1 0
+D 9 1 0 0
+V 12 tobj ap 7 1 8
+V 13 obj pap StateT.map._redArg._lam_0 2 6 11
+V 14 tobj ap 10 4 _ _ 12 13
+R 14
+F StateT.instMonad._redArg._lam_1 tobj 6 1 0 obj 2 0 erased 3 0 erased 4 0 tobj 5 0 tobj 6 0 tobj
+V 7 obj proj 0 1
+I 7 1 0 0
+V 8 tobj proj 1 1
+I 8 1 1 0
+D 1 1 0 0
+V 9 tobj proj 1 7
+I 9 1 1 0
+D 7 1 0 0
+V 10 tobj ap 5 1 6
+V 11 obj pap StateT.instMonad._redArg._lam_0 2 4 9
+V 12 tobj ap 8 4 _ _ 10 11
+R 12
+F StateT.pure tobj 6 1 0 erased 2 0 erased 3 0 obj 4 0 erased 5 0 tobj 6 0 tobj
+V 7 obj proj 0 3
+J 8 2 9 0 tobj 10 0 u8
+V 11 tobj proj 1 7
+I 11 1 1 0
+D 7 1 0 0
+J 12 1 13 0 obj
+V 14 tobj ap 11 2 _ 13
+R 14
+C UInt8 10 u8 2
+A Bool.false 0 0 0 0
+S 9 1 6
+S 9 0 5
+G 12 1 9
+A Bool.true 1 0 0 0
+V 15 obj ctor Prod.mk 0 2 0 0 2 5 6
+G 12 1 15
+V 16 u8 isShared 3
+C UInt8 16 u8 2
+A Bool.false 0 0 0 0
+V 17 tobj proj 1 3
+D 17 1 1 0
+G 8 2 3 16
+A Bool.true 1 0 0 0
+I 7 1 1 0
+D 3 1 1 0
+G 8 2 _ 16
+M Init.Data.Format.Basic 0
+L Std.Format.instInhabitedSpaceResult.default._closed_0
+L _private.Init.Data.Format.Basic.0.Std.Format.spaceUptoLine._closed_0
+L Std.Format.isEmpty._closed_0
+L _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._lam_1._closed_0
+L _private.Init.Data.Format.Basic.0.Std.Format.be._redArg._closed_0
+L _private.Init.Data.Format.Basic.0.Std.Format.be._redArg._closed_1
+L _private.Init.Data.Format.Basic.0.Std.Format.be._redArg._lam_6._closed_0
+L _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_10
+L _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_9
+L _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_8
+L _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_7
+L _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_6
+L _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_5
+L _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_4
+L _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_11
+L _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_12
+L _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_13
+L panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_0
+L panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_1
+L panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_2
+L panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_3
+L panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_4
+L panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_5
+L panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_6
+F Std.Format.instInhabitedSpaceResult.default._closed_0 obj 0
+V 1 tagged num 0
+V 2 u8 num 0
+V 3 obj ctor _private.Init.Data.Format.Basic.0.Std.Format.SpaceResult.mk 0 1 0 2 1 1
+W 3 1 0 2 u8
+W 3 1 1 2 u8
+R 3
+F Std.Format.FlattenAllowability.shouldFlatten u8 1 1 1 tobj
+C tobj 1 tobj 2
+A Std.Format.FlattenAllowability.allow 0 0 0 1
+V 2 u8 sproj 0 0 1
+C UInt8 2 u8 2
+A Bool.true 1 0 0 0
+R 2
+O
+V 3 u8 num 0
+R 3
+O
+V 4 u8 num 0
+R 4
+F _private.Init.Data.Format.Basic.0.Std.Format.spaceUptoLine._closed_0 obj 0
+V 1 tagged num 1
+V 2 u8 num 0
+V 3 obj ctor _private.Init.Data.Format.Basic.0.Std.Format.SpaceResult.mk 0 1 0 2 1 1
+W 3 1 0 2 u8
+W 3 1 1 2 u8
+R 3
+F _private.Init.Data.Format.Basic.0.Std.Format.spaceUptoLine obj 4 1 0 tobj 2 0 u8 3 0 tobj 4 0 tobj
+J 5 1 6 0 u8
+V 7 tobj fap Int.ofNat 1 4
+V 8 u8 fap Int.decLt 2 7 3
+C UInt8 8 u8 2
+A Bool.false 0 0 0 0
+D 7 1 1 0
+D 3 1 1 0
+V 9 u8 num 1
+V 10 tagged num 0
+V 11 obj ctor _private.Init.Data.Format.Basic.0.Std.Format.SpaceResult.mk 0 1 0 2 1 10
+W 11 1 0 9 u8
+W 11 1 1 8 u8
+R 11
+A Bool.true 1 0 0 0
+V 12 tobj fap Int.sub 2 3 7
+D 7 1 1 0
+D 3 1 1 0
+V 13 tobj fap Int.toNat 1 12
+D 12 1 1 0
+V 14 obj ctor _private.Init.Data.Format.Basic.0.Std.Format.SpaceResult.mk 0 1 0 2 1 13
+W 14 1 0 6 u8
+W 14 1 1 6 u8
+R 14
+C tobj 1 tobj 8
+A Std.Format.nil 0 0 0 0
+D 4 1 1 0
+D 3 1 1 0
+V 15 obj fap Std.Format.instInhabitedSpaceResult.default._closed_0 0
+I 15 1 0 1
+R 15
+A Std.Format.line 1 0 0 0
+D 4 1 1 0
+D 3 1 1 0
+C UInt8 2 u8 2
+A Bool.false 0 0 0 0
+V 16 u8 num 1
+V 17 tagged num 0
+V 18 obj ctor _private.Init.Data.Format.Basic.0.Std.Format.SpaceResult.mk 0 1 0 2 1 17
+W 18 1 0 16 u8
+W 18 1 1 2 u8
+R 18
+A Bool.true 1 0 0 0
+V 19 obj fap _private.Init.Data.Format.Basic.0.Std.Format.spaceUptoLine._closed_0 0
+I 19 1 0 1
+R 19
+A Std.Format.align 2 0 0 1
+C UInt8 2 u8 2
+A Bool.false 0 0 0 0
+D 1 1 0 0
+G 5 1 2
+A Bool.true 1 0 0 0
+V 20 u8 sproj 0 0 1
+D 1 1 0 0
+C UInt8 20 u8 2
+A Bool.false 0 0 0 0
+D 4 1 1 0
+D 3 1 1 0
+V 21 tagged num 0
+V 22 obj ctor _private.Init.Data.Format.Basic.0.Std.Format.SpaceResult.mk 0 1 0 2 1 21
+W 22 1 0 20 u8
+W 22 1 1 20 u8
+R 22
+A Bool.true 1 0 0 0
+V 23 u8 num 0
+G 5 1 23
+A Std.Format.text 3 1 0 0
+D 4 1 1 0
+D 3 1 1 0
+V 24 obj proj 0 1
+I 24 3 0 0
+D 1 1 0 0
+V 25 u32 num 10
+V 26 tobj fap String.Internal.posOf 2 24 25
+I 26 1 1 0
+V 27 tobj fap String.Internal.offsetOfPos 2 24 26
+J 28 1 29 0 u8
+C UInt8 2 u8 2
+A Bool.false 0 0 0 0
+V 30 obj ctor _private.Init.Data.Format.Basic.0.Std.Format.SpaceResult.mk 0 1 0 2 1 27
+W 30 1 0 29 u8
+W 30 1 1 2 u8
+R 30
+A Bool.true 1 0 0 0
+V 31 obj ctor _private.Init.Data.Format.Basic.0.Std.Format.SpaceResult.mk 0 1 0 2 1 27
+W 31 1 0 29 u8
+W 31 1 1 29 u8
+R 31
+V 32 tagged fap String.utf8ByteSize 1 24
+D 24 1 0 0
+V 33 u8 fap Nat.decEq 2 26 32
+D 26 1 1 0
+C UInt8 33 u8 2
+A Bool.false 0 0 0 0
+V 34 u8 num 1
+G 28 1 34
+A Bool.true 1 0 0 0
+V 35 u8 num 0
+G 28 1 35
+A Std.Format.nest 4 2 0 0
+V 36 tobj proj 0 1
+I 36 1 1 0
+V 37 tobj proj 1 1
+I 37 1 1 0
+D 1 1 0 0
+V 38 tobj fap Int.sub 2 3 36
+D 36 1 1 0
+D 3 1 1 0
+V 39 obj fap _private.Init.Data.Format.Basic.0.Std.Format.spaceUptoLine 4 37 2 38 4
+R 39
+A Std.Format.append 5 2 0 0
+V 40 tobj proj 0 1
+I 40 1 1 0
+V 41 tobj proj 1 1
+I 41 1 1 0
+D 1 1 0 0
+I 4 1 1 0
+I 3 1 1 0
+V 42 obj fap _private.Init.Data.Format.Basic.0.Std.Format.spaceUptoLine 4 40 2 3 4
+V 43 u8 sproj 1 0 42
+V 44 tobj proj 0 42
+I 44 1 1 0
+V 45 u8 fap Nat.decLt 2 4 44
+C UInt8 45 u8 2
+A Bool.false 0 0 0 0
+C UInt8 43 u8 2
+A Bool.false 0 0 0 0
+D 42 1 0 0
+V 46 tobj fap Nat.sub 2 4 44
+D 4 1 1 0
+V 47 obj fap _private.Init.Data.Format.Basic.0.Std.Format.spaceUptoLine 4 41 2 3 46
+V 48 u8 sproj 1 0 47
+V 49 u8 sproj 1 1 47
+V 50 tobj proj 0 47
+J 51 2 52 0 tobj 53 0 u8
+V 54 tobj fap Nat.add 2 44 50
+D 50 1 1 0
+D 44 1 1 0
+J 55 1 56 0 obj
+R 56
+C UInt8 53 u8 2
+A Bool.false 0 0 0 0
+S 52 0 54
+G 55 1 52
+A Bool.true 1 0 0 0
+V 57 obj ctor _private.Init.Data.Format.Basic.0.Std.Format.SpaceResult.mk 0 1 0 2 1 54
+W 57 1 0 48 u8
+W 57 1 1 49 u8
+G 55 1 57
+V 58 u8 isShared 47
+C UInt8 58 u8 2
+A Bool.false 0 0 0 0
+G 51 2 47 58
+A Bool.true 1 0 0 0
+I 50 1 1 0
+D 47 1 1 0
+G 51 2 _ 58
+A Bool.true 1 0 0 0
+D 44 1 1 0
+D 41 1 1 0
+D 4 1 1 0
+D 3 1 1 0
+R 42
+A Bool.true 1 0 0 0
+D 44 1 1 0
+D 41 1 1 0
+D 4 1 1 0
+D 3 1 1 0
+R 42
+A Std.Format.group 6 1 0 1
+V 59 tobj proj 0 1
+I 59 1 1 0
+D 1 1 0 0
+V 60 u8 num 1
+V 61 obj fap _private.Init.Data.Format.Basic.0.Std.Format.spaceUptoLine 4 59 60 3 4
+R 61
+A Std.Format.tag 7 2 0 0
+V 62 tobj proj 1 1
+I 62 1 1 0
+D 1 1 0 0
+V 63 obj fap _private.Init.Data.Format.Basic.0.Std.Format.spaceUptoLine 4 62 2 3 4
+R 63
+F _private.Init.Data.Format.Basic.0.Std.Format.spaceUptoLine' obj 3 1 0 tobj 2 0 tobj 3 0 tobj
+C tobj 1 tobj 2
+A List.nil 0 0 0 0
+D 3 1 1 0
+D 2 1 1 0
+V 4 obj fap Std.Format.instInhabitedSpaceResult.default._closed_0 0
+I 4 1 0 1
+R 4
+A List.cons 1 2 0 0
+V 5 tobj proj 0 1
+I 5 1 1 0
+V 6 tobj proj 1 5
+I 6 1 1 0
+C tobj 6 tobj 2
+A List.nil 0 0 0 0
+D 5 1 1 0
+V 7 tobj proj 1 1
+I 7 1 1 0
+D 1 1 0 0
+V 8 obj fap _private.Init.Data.Format.Basic.0.Std.Format.spaceUptoLine' 3 7 2 3
+R 8
+A List.cons 1 2 0 0
+V 9 tobj proj 0 6
+I 9 1 1 0
+V 10 tobj proj 1 1
+I 10 1 1 0
+D 1 1 0 0
+V 11 tobj proj 0 5
+V 12 u8 sproj 2 0 5
+J 13 2 14 0 tobj 15 0 u8
+V 16 tobj proj 1 6
+J 17 2 18 0 tobj 19 0 u8
+V 20 tobj proj 0 9
+I 20 1 1 0
+V 21 tobj proj 1 9
+I 21 1 1 0
+D 9 1 1 0
+V 22 u8 fap Std.Format.FlattenAllowability.shouldFlatten 1 11
+I 3 2 1 0
+V 23 tobj fap Int.ofNat 1 3
+I 2 1 1 0
+V 24 tobj fap Int.ofNat 1 2
+V 25 tobj fap Int.add 2 23 24
+D 24 1 1 0
+D 23 1 1 0
+V 26 tobj fap Int.sub 2 25 21
+D 21 1 1 0
+D 25 1 1 0
+V 27 obj fap _private.Init.Data.Format.Basic.0.Std.Format.spaceUptoLine 4 20 22 26 3
+V 28 u8 sproj 1 0 27
+V 29 tobj proj 0 27
+I 29 1 1 0
+V 30 u8 fap Nat.decLt 2 3 29
+C UInt8 30 u8 2
+A Bool.false 0 0 0 0
+C UInt8 28 u8 2
+A Bool.false 0 0 0 0
+D 27 1 0 0
+J 31 1 32 0 obj
+J 33 1 34 0 obj
+V 35 tobj fap Nat.sub 2 3 29
+D 3 1 1 0
+V 36 obj fap _private.Init.Data.Format.Basic.0.Std.Format.spaceUptoLine' 3 34 2 35
+V 37 u8 sproj 1 0 36
+V 38 u8 sproj 1 1 36
+V 39 tobj proj 0 36
+J 40 2 41 0 tobj 42 0 u8
+V 43 tobj fap Nat.add 2 29 39
+D 39 1 1 0
+D 29 1 1 0
+J 44 1 45 0 obj
+R 45
+C UInt8 42 u8 2
+A Bool.false 0 0 0 0
+S 41 0 43
+G 44 1 41
+A Bool.true 1 0 0 0
+V 46 obj ctor _private.Init.Data.Format.Basic.0.Std.Format.SpaceResult.mk 0 1 0 2 1 43
+W 46 1 0 37 u8
+W 46 1 1 38 u8
+G 44 1 46
+V 47 u8 isShared 36
+C UInt8 47 u8 2
+A Bool.false 0 0 0 0
+G 40 2 36 47
+A Bool.true 1 0 0 0
+I 39 1 1 0
+D 36 1 1 0
+G 40 2 _ 47
+C UInt8 19 u8 2
+A Bool.false 0 0 0 0
+S 18 1 10
+S 18 0 32
+G 33 1 18
+A Bool.true 1 0 0 0
+V 48 obj ctor List.cons 1 2 0 0 2 32 10
+G 33 1 48
+C UInt8 15 u8 2
+A Bool.false 0 0 0 0
+S 14 1 16
+G 31 1 14
+A Bool.true 1 0 0 0
+V 49 obj ctor _private.Init.Data.Format.Basic.0.Std.Format.WorkGroup.mk 0 2 0 1 2 11 16
+W 49 2 0 12 u8
+G 31 1 49
+A Bool.true 1 0 0 0
+D 29 1 1 0
+X 18
+D 16 1 1 0
+X 14
+D 11 1 1 0
+D 10 1 1 0
+D 3 1 1 0
+D 2 1 1 0
+R 27
+A Bool.true 1 0 0 0
+D 29 1 1 0
+X 18
+D 16 1 1 0
+X 14
+D 11 1 1 0
+D 10 1 1 0
+D 3 1 1 0
+D 2 1 1 0
+R 27
+V 50 u8 isShared 6
+C UInt8 50 u8 2
+A Bool.false 0 0 0 0
+V 51 tobj proj 0 6
+D 51 1 1 0
+G 17 2 6 50
+A Bool.true 1 0 0 0
+I 16 1 1 0
+D 6 1 1 0
+G 17 2 _ 50
+V 52 u8 isShared 5
+C UInt8 52 u8 2
+A Bool.false 0 0 0 0
+V 53 tobj proj 1 5
+D 53 1 1 0
+G 13 2 5 52
+A Bool.true 1 0 0 0
+I 11 1 1 0
+D 5 1 1 0
+G 13 2 _ 52
+F Std.Format.isEmpty._closed_0 obj 0
+V 1 obj str %
+R 1
+F _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._lam_1._closed_0 obj 0
+V 1 obj str %0A
+R 1
+F _private.Init.Data.Format.Basic.0.Std.Format.be._redArg._lam_0 tobj 4 1 0 tobj 2 0 u8 3 0 tobj 4 0 tobj
+V 5 obj ctor _private.Init.Data.Format.Basic.0.Std.Format.WorkGroup.mk 0 2 0 1 2 1 4
+W 5 2 0 2 u8
+V 6 obj ctor List.cons 1 2 0 0 2 5 3
+R 6
+F _private.Init.Data.Format.Basic.0.Std.Format.be._redArg._closed_0 obj 0
+V 1 obj str %20
+R 1
+F _private.Init.Data.Format.Basic.0.Std.Format.be._redArg._closed_1 tobj 0
+V 1 obj fap _private.Init.Data.Format.Basic.0.Std.Format.be._redArg._closed_0 0
+V 2 tobj fap String.Internal.length 1 1
+R 2
+F Std.Format.FlattenBehavior.ctorIdx tobj 1 1 0 u8
+C UInt8 1 u8 2
+A Std.Format.FlattenBehavior.allOrNone 0 0 0 0
+V 2 tagged num 0
+R 2
+A Std.Format.FlattenBehavior.fill 1 0 0 0
+V 3 tagged num 1
+R 3
+F Std.Format.instBEqFlattenBehavior.beq u8 2 1 0 u8 2 0 u8
+V 3 tobj fap Std.Format.FlattenBehavior.ctorIdx 1 1
+V 4 tobj fap Std.Format.FlattenBehavior.ctorIdx 1 2
+V 5 u8 fap Nat.decEq 2 3 4
+D 4 1 1 0
+D 3 1 1 0
+R 5
+F _private.Init.Data.Format.Basic.0.Std.Format.pushGroup._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_1 obj 5 1 0 u8 2 0 tobj 3 0 tobj 4 1 tobj 5 0 obj
+J 6 1 7 0 u8
+V 8 obj ctor Std.Format.FlattenAllowability.allow 0 0 0 1 0
+W 8 0 0 7 u8
+V 9 obj ctor _private.Init.Data.Format.Basic.0.Std.Format.WorkGroup.mk 0 2 0 1 2 8 2
+W 9 2 0 1 u8
+V 10 obj ctor List.cons 1 2 0 0 2 9 3
+V 11 obj ctor Prod.mk 0 2 0 0 2 10 5
+R 11
+V 12 tobj proj 1 5
+V 13 u8 num 0
+V 14 u8 fap Std.Format.instBEqFlattenBehavior.beq 2 1 13
+V 15 obj ctor Std.Format.FlattenAllowability.allow 0 0 0 1 0
+W 15 0 0 14 u8
+I 2 1 1 0
+V 16 obj ctor _private.Init.Data.Format.Basic.0.Std.Format.WorkGroup.mk 0 2 0 1 2 15 2
+W 16 2 0 1 u8
+V 17 tagged ctor List.nil 0 0 0 0 0
+V 18 obj ctor List.cons 1 2 0 0 2 16 17
+V 19 tobj fap Nat.sub 2 4 12
+I 19 1 1 0
+I 12 1 1 0
+V 20 obj fap _private.Init.Data.Format.Basic.0.Std.Format.spaceUptoLine' 3 18 12 19
+J 21 1 22 0 obj
+V 23 u8 sproj 1 1 20
+D 20 1 0 0
+C UInt8 23 u8 2
+A Bool.false 0 0 0 0
+V 24 tobj proj 0 22
+I 24 1 1 0
+D 22 1 0 0
+V 25 u8 fap Nat.decLe 2 24 19
+D 19 1 1 0
+D 24 1 1 0
+G 6 1 25
+A Bool.true 1 0 0 0
+D 22 1 0 0
+D 19 1 1 0
+V 26 u8 num 0
+G 6 1 26
+V 27 u8 sproj 1 0 20
+V 28 tobj proj 0 20
+I 28 1 1 0
+V 29 u8 fap Nat.decLt 2 19 28
+C UInt8 29 u8 2
+A Bool.false 0 0 0 0
+C UInt8 27 u8 2
+A Bool.false 0 0 0 0
+V 30 tobj fap Nat.sub 2 19 28
+I 12 1 1 0
+I 3 1 1 0
+V 31 obj fap _private.Init.Data.Format.Basic.0.Std.Format.spaceUptoLine' 3 3 12 30
+V 32 u8 sproj 1 0 31
+V 33 u8 sproj 1 1 31
+V 34 tobj proj 0 31
+J 35 2 36 0 tobj 37 0 u8
+V 38 tobj fap Nat.add 2 28 34
+D 34 1 1 0
+D 28 1 1 0
+J 39 1 40 0 obj
+G 21 1 40
+C UInt8 37 u8 2
+A Bool.false 0 0 0 0
+S 36 0 38
+G 39 1 36
+A Bool.true 1 0 0 0
+V 41 obj ctor _private.Init.Data.Format.Basic.0.Std.Format.SpaceResult.mk 0 1 0 2 1 38
+W 41 1 0 32 u8
+W 41 1 1 33 u8
+G 39 1 41
+V 42 u8 isShared 31
+C UInt8 42 u8 2
+A Bool.false 0 0 0 0
+G 35 2 31 42
+A Bool.true 1 0 0 0
+I 34 1 1 0
+D 31 1 1 0
+G 35 2 _ 42
+A Bool.true 1 0 0 0
+D 28 1 1 0
+I 20 1 0 0
+G 21 1 20
+A Bool.true 1 0 0 0
+D 28 1 1 0
+I 20 1 0 0
+G 21 1 20
+F _private.Init.Data.Format.Basic.0.Std.Format.be._redArg._lam_6._closed_0 obj 0
+V 1 obj str unreachable
+R 1
+F _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_10 tobj 0
+V 1 obj pap Id.instMonad._lam_6 0
+R 1
+F _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_9 tobj 0
+V 1 obj pap Id.instMonad._lam_5._boxed 0
+R 1
+F _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_8 tobj 0
+V 1 obj pap Id.instMonad._lam_4._boxed 0
+R 1
+F _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_7 tobj 0
+V 1 obj pap Id.instMonad._lam_3 0
+R 1
+F _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_6 tobj 0
+V 1 obj pap Id.instMonad._lam_2._boxed 0
+R 1
+F _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_5 tobj 0
+V 1 obj pap Id.instMonad._lam_1._boxed 0
+R 1
+F _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_4 tobj 0
+V 1 obj pap Id.instMonad._lam_0 0
+R 1
+F _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_11 obj 0
+V 1 tobj fap _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_5 0
+V 2 tobj fap _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_4 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 obj ctor Functor.mk 0 2 0 0 2 2 1
+R 3
+F _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_12 obj 0
+V 1 tobj fap _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_9 0
+V 2 tobj fap _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_8 0
+V 3 tobj fap _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_7 0
+V 4 tobj fap _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_6 0
+V 5 obj fap _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_11 0
+I 1 1 1 1
+I 2 1 1 1
+I 3 1 1 1
+I 4 1 1 1
+I 5 1 0 1
+V 6 obj ctor Applicative.mk 0 5 0 0 5 5 4 3 2 1
+R 6
+F _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_13 obj 0
+V 1 tobj fap _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_10 0
+V 2 obj fap _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_12 0
+I 1 1 1 1
+I 2 1 0 1
+V 3 obj ctor Monad.mk 0 2 0 0 2 2 1
+R 3
+F panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_0 tobj 0
+V 1 obj fap _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_13 0
+I 1 1 0 1
+V 2 obj pap StateT.instMonad._redArg._lam_1 1 1
+R 2
+F panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_1 tobj 0
+V 1 obj fap _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_13 0
+I 1 1 0 1
+V 2 obj pap StateT.instMonad._redArg._lam_4 1 1
+R 2
+F panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_2 tobj 0
+V 1 obj fap _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_13 0
+I 1 1 0 1
+V 2 obj pap StateT.instMonad._redArg._lam_7 1 1
+R 2
+F panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_3 tobj 0
+V 1 obj fap _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_13 0
+I 1 1 0 1
+V 2 obj pap StateT.instMonad._redArg._lam_9 1 1
+R 2
+F panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_4 tobj 0
+V 1 obj fap _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_13 0
+I 1 1 0 1
+V 2 obj pap StateT.map 3 _ _ 1
+R 2
+F panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_5 tobj 0
+V 1 obj fap _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_13 0
+I 1 1 0 1
+V 2 obj pap StateT.pure 3 _ _ 1
+R 2
+F panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_6 tobj 0
+V 1 obj fap _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._closed_13 0
+I 1 1 0 1
+V 2 obj pap StateT.bind 3 _ _ 1
+R 2
+F panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2 obj 2 1 0 obj 2 0 obj
+V 3 tobj fap panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_0 0
+V 4 tobj fap panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_1 0
+V 5 tobj fap panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_2 0
+V 6 tobj fap panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_3 0
+V 7 tobj fap panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_4 0
+I 3 1 1 1
+I 7 1 1 1
+V 8 obj ctor Functor.mk 0 2 0 0 2 7 3
+V 9 tobj fap panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_5 0
+I 6 1 1 1
+I 5 1 1 1
+I 4 1 1 1
+I 9 1 1 1
+V 10 obj ctor Applicative.mk 0 5 0 0 5 8 9 4 5 6
+V 11 tobj fap panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2._closed_6 0
+I 11 1 1 1
+V 12 obj ctor Monad.mk 0 2 0 0 2 10 11
+V 13 tagged ctor PUnit.unit 0 0 0 0 0
+V 14 tobj fap instInhabitedOfMonad._redArg 2 12 13
+V 15 tobj fap panicCore 3 _ 14 1
+D 14 1 1 0
+V 16 obj ap 15 1 2
+R 16
+F Std.Format.instBEqFlattenAllowability.beq u8 2 1 1 tobj 2 1 tobj
+C tobj 1 tobj 2
+A Std.Format.FlattenAllowability.allow 0 0 0 1
+C tobj 2 tobj 2
+A Std.Format.FlattenAllowability.allow 0 0 0 1
+V 3 u8 sproj 0 0 2
+C UInt8 3 u8 2
+A Bool.false 0 0 0 0
+V 4 u8 sproj 0 0 1
+C UInt8 4 u8 2
+A Bool.false 0 0 0 0
+V 5 u8 num 1
+R 5
+A Bool.true 1 0 0 0
+R 3
+A Bool.true 1 0 0 0
+V 6 u8 sproj 0 0 1
+R 6
+O
+V 7 u8 num 0
+R 7
+A Std.Format.FlattenAllowability.disallow 1 0 0 0
+C tobj 2 tobj 2
+A Std.Format.FlattenAllowability.disallow 1 0 0 0
+V 8 u8 num 1
+R 8
+O
+V 9 u8 num 0
+R 9
+F _private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0 obj 3 1 1 tobj 2 0 tobj 3 0 obj
+C tobj 2 tobj 2
+A List.nil 0 0 0 0
+V 4 tagged ctor PUnit.unit 0 0 0 0 0
+V 5 obj ctor Prod.mk 0 2 0 0 2 4 3
+R 5
+A List.cons 1 2 0 0
+V 6 tobj proj 0 2
+V 7 tobj proj 1 6
+I 7 1 1 0
+C tobj 7 tobj 2
+A List.nil 0 0 0 0
+V 8 tobj proj 1 2
+I 8 1 1 0
+D 2 1 0 0
+V 9 obj fap _private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0 3 1 8 3
+R 9
+A List.cons 1 2 0 0
+I 6 1 1 0
+V 10 tobj proj 0 7
+I 10 1 1 0
+V 11 tobj proj 1 2
+J 12 2 13 0 tobj 14 0 u8
+V 15 tobj proj 0 6
+I 15 1 1 0
+V 16 u8 sproj 2 0 6
+D 6 1 1 0
+V 17 tobj proj 1 7
+J 18 2 19 0 tobj 20 0 u8
+V 21 tobj proj 0 10
+V 22 tobj proj 1 10
+V 23 tobj proj 2 10
+J 24 2 25 0 tobj 26 0 u8
+J 27 0
+V 28 obj proj 0 3
+V 29 tobj proj 1 3
+J 30 2 31 0 tobj 32 0 u8
+I 29 1 1 0
+V 33 tobj fap Int.ofNat 1 29
+V 34 u8 fap Int.decLt 2 33 22
+C UInt8 34 u8 2
+A Bool.false 0 0 0 0
+D 33 1 1 0
+D 29 1 1 0
+V 35 tobj fap Int.toNat 1 22
+D 22 1 1 0
+V 36 obj fap _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._lam_1._closed_0 0
+V 37 u32 num 32
+I 35 1 1 0
+I 36 1 0 1
+V 38 obj fap String.Internal.pushn 3 36 37 35
+V 39 obj fap String.Internal.append 2 28 38
+D 38 1 0 0
+J 40 1 41 0 obj
+V 42 tobj fap _private.Init.Data.Format.Basic.0.Std.Format.be._redArg._lam_0 4 15 16 11 17
+V 43 obj fap _private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0 3 1 42 41
+R 43
+C UInt8 32 u8 2
+A Bool.false 0 0 0 0
+S 31 1 35
+S 31 0 39
+G 40 1 31
+A Bool.true 1 0 0 0
+V 44 obj ctor _private.Init.Data.Format.Basic.0.Std.Format.State.mk 0 2 0 0 2 39 35
+G 40 1 44
+A Bool.true 1 0 0 0
+V 45 obj fap Std.Format.isEmpty._closed_0 0
+V 46 u32 num 32
+V 47 tobj fap Int.sub 2 22 33
+D 33 1 1 0
+D 22 1 1 0
+V 48 tobj fap Int.toNat 1 47
+D 47 1 1 0
+I 45 1 0 1
+V 49 obj fap String.Internal.pushn 3 45 46 48
+V 50 obj fap String.Internal.append 2 28 49
+V 51 tobj fap String.Internal.length 1 49
+D 49 1 0 0
+V 52 tobj fap Nat.add 2 29 51
+D 51 1 1 0
+D 29 1 1 0
+J 53 1 54 0 obj
+V 55 tobj fap _private.Init.Data.Format.Basic.0.Std.Format.be._redArg._lam_0 4 15 16 11 17
+V 56 obj fap _private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0 3 1 55 54
+R 56
+C UInt8 32 u8 2
+A Bool.false 0 0 0 0
+S 31 1 52
+S 31 0 50
+G 53 1 31
+A Bool.true 1 0 0 0
+V 57 obj ctor _private.Init.Data.Format.Basic.0.Std.Format.State.mk 0 2 0 0 2 50 52
+G 53 1 57
+V 58 u8 isShared 3
+C UInt8 58 u8 2
+A Bool.false 0 0 0 0
+G 30 2 3 58
+A Bool.true 1 0 0 0
+I 29 1 1 0
+I 28 1 1 0
+D 3 1 1 0
+G 30 2 _ 58
+J 59 1 60 0 u8
+C UInt8 60 u8 2
+A Bool.false 0 0 0 0
+G 27 0
+A Bool.true 1 0 0 0
+D 22 1 1 0
+V 61 tobj fap _private.Init.Data.Format.Basic.0.Std.Format.be._redArg._lam_0 4 15 16 11 17
+V 62 obj fap _private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0 3 1 61 3
+R 62
+C tobj 21 tobj 8
+A Std.Format.nil 0 0 0 0
+X 25
+D 23 1 1 0
+D 22 1 1 0
+X 19
+X 13
+V 63 tobj fap _private.Init.Data.Format.Basic.0.Std.Format.be._redArg._lam_0 4 15 16 11 17
+V 64 obj fap _private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0 3 1 63 3
+R 64
+A Std.Format.line 1 0 0 0
+X 25
+D 23 1 1 0
+X 19
+X 13
+C UInt8 16 u8 2
+A Std.Format.FlattenBehavior.allOrNone 0 0 0 0
+V 65 u8 fap Std.Format.FlattenAllowability.shouldFlatten 1 15
+C UInt8 65 u8 2
+A Bool.false 0 0 0 0
+V 66 obj proj 0 3
+J 67 2 68 0 tobj 69 0 u8
+V 70 tobj fap Int.toNat 1 22
+D 22 1 1 0
+V 71 obj fap _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._lam_1._closed_0 0
+V 72 u32 num 32
+I 70 1 1 0
+I 71 1 0 1
+V 73 obj fap String.Internal.pushn 3 71 72 70
+V 74 obj fap String.Internal.append 2 66 73
+D 73 1 0 0
+J 75 1 76 0 obj
+V 77 tobj fap _private.Init.Data.Format.Basic.0.Std.Format.be._redArg._lam_0 4 15 16 11 17
+V 78 obj fap _private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0 3 1 77 76
+R 78
+C UInt8 69 u8 2
+A Bool.false 0 0 0 0
+S 68 1 70
+S 68 0 74
+G 75 1 68
+A Bool.true 1 0 0 0
+V 79 obj ctor _private.Init.Data.Format.Basic.0.Std.Format.State.mk 0 2 0 0 2 74 70
+G 75 1 79
+V 80 u8 isShared 3
+C UInt8 80 u8 2
+A Bool.false 0 0 0 0
+V 81 tobj proj 1 3
+D 81 1 1 0
+G 67 2 3 80
+A Bool.true 1 0 0 0
+I 66 1 1 0
+D 3 1 1 0
+G 67 2 _ 80
+A Bool.true 1 0 0 0
+D 22 1 1 0
+V 82 obj proj 0 3
+V 83 tobj proj 1 3
+J 84 2 85 0 tobj 86 0 u8
+V 87 obj fap _private.Init.Data.Format.Basic.0.Std.Format.be._redArg._closed_0 0
+V 88 obj fap String.Internal.append 2 82 87
+V 89 tobj fap _private.Init.Data.Format.Basic.0.Std.Format.be._redArg._closed_1 0
+V 90 tobj fap Nat.add 2 83 89
+D 83 1 1 0
+J 91 1 92 0 obj
+V 93 tobj fap _private.Init.Data.Format.Basic.0.Std.Format.be._redArg._lam_0 4 15 16 11 17
+V 94 obj fap _private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0 3 1 93 92
+R 94
+C UInt8 86 u8 2
+A Bool.false 0 0 0 0
+S 85 1 90
+S 85 0 88
+G 91 1 85
+A Bool.true 1 0 0 0
+V 95 obj ctor _private.Init.Data.Format.Basic.0.Std.Format.State.mk 0 2 0 0 2 88 90
+G 91 1 95
+V 96 u8 isShared 3
+C UInt8 96 u8 2
+A Bool.false 0 0 0 0
+G 84 2 3 96
+A Bool.true 1 0 0 0
+I 83 1 1 0
+I 82 1 1 0
+D 3 1 1 0
+G 84 2 _ 96
+A Std.Format.FlattenBehavior.fill 1 0 0 0
+V 97 tobj fap Int.toNat 1 22
+D 22 1 1 0
+V 98 u8 fap Std.Format.FlattenAllowability.shouldFlatten 1 15
+D 15 1 1 0
+C UInt8 98 u8 2
+A Bool.false 0 0 0 0
+V 99 obj proj 0 3
+J 100 2 101 0 tobj 102 0 u8
+V 103 obj fap _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._lam_1._closed_0 0
+V 104 u32 num 32
+I 97 1 1 0
+I 103 1 0 1
+V 105 obj fap String.Internal.pushn 3 103 104 97
+V 106 obj fap String.Internal.append 2 99 105
+D 105 1 0 0
+J 107 1 108 0 obj
+V 109 obj fap _private.Init.Data.Format.Basic.0.Std.Format.pushGroup._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_1 5 16 17 11 1 108
+V 110 tobj proj 0 109
+I 110 1 1 0
+V 111 tobj proj 1 109
+I 111 1 1 0
+D 109 1 0 0
+V 112 obj fap _private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0 3 1 110 111
+R 112
+C UInt8 102 u8 2
+A Bool.false 0 0 0 0
+S 101 1 97
+S 101 0 106
+G 107 1 101
+A Bool.true 1 0 0 0
+V 113 obj ctor _private.Init.Data.Format.Basic.0.Std.Format.State.mk 0 2 0 0 2 106 97
+G 107 1 113
+V 114 u8 isShared 3
+C UInt8 114 u8 2
+A Bool.false 0 0 0 0
+V 115 tobj proj 1 3
+D 115 1 1 0
+G 100 2 3 114
+A Bool.true 1 0 0 0
+I 99 1 1 0
+D 3 1 1 0
+G 100 2 _ 114
+A Bool.true 1 0 0 0
+V 116 obj fap _private.Init.Data.Format.Basic.0.Std.Format.be._redArg._closed_0 0
+V 117 tobj fap _private.Init.Data.Format.Basic.0.Std.Format.be._redArg._closed_1 0
+V 118 tobj fap Nat.sub 2 1 117
+I 11 1 1 0
+I 17 1 1 0
+V 119 obj fap _private.Init.Data.Format.Basic.0.Std.Format.pushGroup._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_1 5 16 17 11 118 3
+D 118 1 1 0
+V 120 tobj proj 0 119
+I 120 1 1 0
+C tobj 120 tobj 2
+A List.cons 1 2 0 0
+V 121 tobj proj 0 120
+V 122 tobj proj 1 119
+I 122 1 1 0
+D 119 1 0 0
+V 123 tobj proj 0 121
+V 124 u8 fap Std.Format.FlattenAllowability.shouldFlatten 1 123
+C UInt8 124 u8 2
+A Bool.false 0 0 0 0
+D 120 1 0 0
+V 125 obj proj 0 122
+J 126 2 127 0 tobj 128 0 u8
+V 129 obj fap _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._lam_1._closed_0 0
+V 130 u32 num 32
+I 97 1 1 0
+I 129 1 0 1
+V 131 obj fap String.Internal.pushn 3 129 130 97
+V 132 obj fap String.Internal.append 2 125 131
+D 131 1 0 0
+J 133 1 134 0 obj
+V 135 obj fap _private.Init.Data.Format.Basic.0.Std.Format.pushGroup._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_1 5 16 17 11 1 134
+V 136 tobj proj 0 135
+I 136 1 1 0
+V 137 tobj proj 1 135
+I 137 1 1 0
+D 135 1 0 0
+V 138 obj fap _private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0 3 1 136 137
+R 138
+C UInt8 128 u8 2
+A Bool.false 0 0 0 0
+S 127 1 97
+S 127 0 132
+G 133 1 127
+A Bool.true 1 0 0 0
+V 139 obj ctor _private.Init.Data.Format.Basic.0.Std.Format.State.mk 0 2 0 0 2 132 97
+G 133 1 139
+V 140 u8 isShared 122
+C UInt8 140 u8 2
+A Bool.false 0 0 0 0
+V 141 tobj proj 1 122
+D 141 1 1 0
+G 126 2 122 140
+A Bool.true 1 0 0 0
+I 125 1 1 0
+D 122 1 1 0
+G 126 2 _ 140
+A Bool.true 1 0 0 0
+D 97 1 1 0
+D 17 1 1 0
+D 11 1 1 0
+V 142 obj proj 0 122
+V 143 tobj proj 1 122
+J 144 2 145 0 tobj 146 0 u8
+V 147 obj fap String.Internal.append 2 142 116
+V 148 tobj fap Nat.add 2 143 117
+D 143 1 1 0
+J 149 1 150 0 obj
+V 151 obj fap _private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0 3 1 120 150
+R 151
+C UInt8 146 u8 2
+A Bool.false 0 0 0 0
+S 145 1 148
+S 145 0 147
+G 149 1 145
+A Bool.true 1 0 0 0
+V 152 obj ctor _private.Init.Data.Format.Basic.0.Std.Format.State.mk 0 2 0 0 2 147 148
+G 149 1 152
+V 153 u8 isShared 122
+C UInt8 153 u8 2
+A Bool.false 0 0 0 0
+G 144 2 122 153
+A Bool.true 1 0 0 0
+I 143 1 1 0
+I 142 1 1 0
+D 122 1 1 0
+G 144 2 _ 153
+O
+D 120 1 1 0
+D 97 1 1 0
+D 17 1 1 0
+D 11 1 1 0
+V 154 tobj proj 1 119
+I 154 1 1 0
+D 119 1 0 0
+V 155 obj fap _private.Init.Data.Format.Basic.0.Std.Format.be._redArg._lam_6._closed_0 0
+I 155 1 0 1
+V 156 obj fap panic._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_2 2 155 154
+R 156
+A Std.Format.align 2 0 0 1
+X 25
+D 23 1 1 0
+X 19
+X 13
+V 157 u8 sproj 0 0 21
+D 21 1 0 0
+V 158 u8 fap Std.Format.FlattenAllowability.shouldFlatten 1 15
+C UInt8 158 u8 2
+A Bool.false 0 0 0 0
+G 59 1 158
+A Bool.true 1 0 0 0
+C UInt8 157 u8 2
+A Bool.false 0 0 0 0
+G 59 1 158
+A Bool.true 1 0 0 0
+G 27 0
+A Std.Format.text 3 1 0 0
+X 13
+V 159 obj proj 0 21
+J 160 2 161 0 tobj 162 0 u8
+V 163 u32 num 10
+I 159 1 0 0
+V 164 tobj fap String.Internal.posOf 2 159 163
+V 165 tagged fap String.utf8ByteSize 1 159
+V 166 u8 fap Nat.decEq 2 164 165
+C UInt8 166 u8 2
+A Bool.false 0 0 0 0
+V 167 obj proj 0 3
+J 168 2 169 0 tobj 170 0 u8
+V 171 tagged num 0
+V 172 obj fap String.Internal.extract 3 159 171 164
+V 173 obj fap String.Internal.append 2 167 172
+D 172 1 0 0
+V 174 tobj fap Int.toNat 1 22
+V 175 obj fap _private.Init.Data.Format.Basic.0.Std.Format.instMonadPrettyFormatStateMState._lam_1._closed_0 0
+V 176 u32 num 32
+I 174 1 1 0
+I 175 1 0 1
+V 177 obj fap String.Internal.pushn 3 175 176 174
+V 178 obj fap String.Internal.append 2 173 177
+D 177 1 0 0
+J 179 1 180 0 obj
+V 181 tobj fap String.Internal.next 2 159 164
+D 164 1 1 0
+V 182 obj fap String.Internal.extract 3 159 181 165
+D 181 1 1 0
+D 159 1 0 0
+J 183 1 184 0 obj
+J 185 1 186 0 obj
+J 187 1 188 0 obj
+V 189 tagged ctor Std.Format.FlattenAllowability.disallow 1 0 0 0 0
+V 190 u8 fap Std.Format.instBEqFlattenAllowability.beq 2 15 189
+C UInt8 190 u8 2
+A Bool.false 0 0 0 0
+D 15 1 1 0
+V 191 obj fap _private.Init.Data.Format.Basic.0.Std.Format.pushGroup._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_1 5 16 188 11 1 180
+V 192 tobj proj 0 191
+I 192 1 1 0
+V 193 tobj proj 1 191
+I 193 1 1 0
+D 191 1 0 0
+V 194 obj fap _private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0 3 1 192 193
+R 194
+A Bool.true 1 0 0 0
+V 195 tobj fap _private.Init.Data.Format.Basic.0.Std.Format.be._redArg._lam_0 4 15 16 11 188
+V 196 obj fap _private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0 3 1 195 180
+R 196
+C UInt8 20 u8 2
+A Bool.false 0 0 0 0
+S 19 0 186
+G 187 1 19
+A Bool.true 1 0 0 0
+V 197 obj ctor List.cons 1 2 0 0 2 186 17
+G 187 1 197
+C UInt8 26 u8 2
+A Bool.false 0 0 0 0
+S 25 0 184
+G 185 1 25
+A Bool.true 1 0 0 0
+V 198 obj ctor _private.Init.Data.Format.Basic.0.Std.Format.WorkItem.mk 0 3 0 0 3 184 22 23
+G 185 1 198
+C UInt8 162 u8 2
+A Bool.false 0 0 0 0
+S 161 0 182
+G 183 1 161
+A Bool.true 1 0 0 0
+V 199 obj ctor Std.Format.text 3 1 0 0 1 182
+G 183 1 199
+C UInt8 170 u8 2
+A Bool.false 0 0 0 0
+S 169 1 174
+S 169 0 178
+G 179 1 169
+A Bool.true 1 0 0 0
+V 200 obj ctor _private.Init.Data.Format.Basic.0.Std.Format.State.mk 0 2 0 0 2 178 174
+G 179 1 200
+V 201 u8 isShared 3
+C UInt8 201 u8 2
+A Bool.false 0 0 0 0
+V 202 tobj proj 1 3
+D 202 1 1 0
+G 168 2 3 201
+A Bool.true 1 0 0 0
+I 167 1 1 0
+D 3 1 1 0
+G 168 2 _ 201
+A Bool.true 1 0 0 0
+D 164 1 1 0
+X 161
+X 25
+D 23 1 1 0
+D 22 1 1 0
+X 19
+V 203 obj proj 0 3
+V 204 tobj proj 1 3
+J 205 2 206 0 tobj 207 0 u8
+V 208 obj fap String.Internal.append 2 203 159
+V 209 tobj fap String.Internal.length 1 159
+D 159 1 0 0
+V 210 tobj fap Nat.add 2 204 209
+D 209 1 1 0
+D 204 1 1 0
+J 211 1 212 0 obj
+V 213 tobj fap _private.Init.Data.Format.Basic.0.Std.Format.be._redArg._lam_0 4 15 16 11 17
+V 214 obj fap _private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0 3 1 213 212
+R 214
+C UInt8 207 u8 2
+A Bool.false 0 0 0 0
+S 206 1 210
+S 206 0 208
+G 211 1 206
+A Bool.true 1 0 0 0
+V 215 obj ctor _private.Init.Data.Format.Basic.0.Std.Format.State.mk 0 2 0 0 2 208 210
+G 211 1 215
+V 216 u8 isShared 3
+C UInt8 216 u8 2
+A Bool.false 0 0 0 0
+G 205 2 3 216
+A Bool.true 1 0 0 0
+I 204 1 1 0
+I 203 1 1 0
+D 3 1 1 0
+G 205 2 _ 216
+V 217 u8 isShared 21
+C UInt8 217 u8 2
+A Bool.false 0 0 0 0
+G 160 2 21 217
+A Bool.true 1 0 0 0
+I 159 1 1 0
+D 21 1 1 0
+G 160 2 _ 217
+A Std.Format.nest 4 2 0 0
+X 13
+V 218 tobj proj 0 21
+I 218 1 1 0
+V 219 tobj proj 1 21
+I 219 1 1 0
+D 21 1 0 0
+V 220 tobj fap Int.add 2 22 218
+D 218 1 1 0
+D 22 1 1 0
+J 221 1 222 0 obj
+J 223 1 224 0 obj
+V 225 tobj fap _private.Init.Data.Format.Basic.0.Std.Format.be._redArg._lam_0 4 15 16 11 224
+V 226 obj fap _private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0 3 1 225 3
+R 226
+C UInt8 20 u8 2
+A Bool.false 0 0 0 0
+S 19 0 222
+G 223 1 19
+A Bool.true 1 0 0 0
+V 227 obj ctor List.cons 1 2 0 0 2 222 17
+G 223 1 227
+C UInt8 26 u8 2
+A Bool.false 0 0 0 0
+S 25 1 220
+S 25 0 219
+G 221 1 25
+A Bool.true 1 0 0 0
+V 228 obj ctor _private.Init.Data.Format.Basic.0.Std.Format.WorkItem.mk 0 3 0 0 3 219 220 23
+G 221 1 228
+A Std.Format.append 5 2 0 0
+V 229 tobj proj 0 21
+I 229 1 1 0
+V 230 tobj proj 1 21
+I 230 1 1 0
+D 21 1 0 0
+V 231 tagged num 0
+I 22 1 1 0
+J 232 1 233 0 obj
+V 234 obj ctor _private.Init.Data.Format.Basic.0.Std.Format.WorkItem.mk 0 3 0 0 3 230 22 23
+J 235 1 236 0 obj
+J 237 1 238 0 obj
+V 239 tobj fap _private.Init.Data.Format.Basic.0.Std.Format.be._redArg._lam_0 4 15 16 11 238
+V 240 obj fap _private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0 3 1 239 3
+R 240
+C UInt8 14 u8 2
+A Bool.false 0 0 0 0
+S 13 1 236
+S 13 0 233
+G 237 1 13
+A Bool.true 1 0 0 0
+V 241 obj ctor List.cons 1 2 0 0 2 233 236
+G 237 1 241
+C UInt8 20 u8 2
+A Bool.false 0 0 0 0
+S 19 0 234
+G 235 1 19
+A Bool.true 1 0 0 0
+V 242 obj ctor List.cons 1 2 0 0 2 234 17
+G 235 1 242
+C UInt8 26 u8 2
+A Bool.false 0 0 0 0
+S 25 2 231
+S 25 0 229
+G 232 1 25
+A Bool.true 1 0 0 0
+V 243 obj ctor _private.Init.Data.Format.Basic.0.Std.Format.WorkItem.mk 0 3 0 0 3 229 22 231
+G 232 1 243
+A Std.Format.group 6 1 0 1
+X 13
+V 244 tobj proj 0 21
+I 244 1 1 0
+V 245 u8 sproj 1 0 21
+D 21 1 0 0
+V 246 u8 fap Std.Format.FlattenAllowability.shouldFlatten 1 15
+C UInt8 246 u8 2
+A Bool.false 0 0 0 0
+J 247 1 248 0 obj
+V 249 tagged ctor List.nil 0 0 0 0 0
+J 250 1 251 0 obj
+V 252 tobj fap _private.Init.Data.Format.Basic.0.Std.Format.be._redArg._lam_0 4 15 16 11 17
+V 253 obj fap _private.Init.Data.Format.Basic.0.Std.Format.pushGroup._at_._private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0.spec_1 5 245 251 252 1 3
+V 254 tobj proj 0 253
+I 254 1 1 0
+V 255 tobj proj 1 253
+I 255 1 1 0
+D 253 1 0 0
+V 256 obj fap _private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0 3 1 254 255
+R 256
+C UInt8 20 u8 2
+A Bool.false 0 0 0 0
+S 19 1 249
+S 19 0 248
+G 250 1 19
+A Bool.true 1 0 0 0
+V 257 obj ctor List.cons 1 2 0 0 2 248 249
+G 250 1 257
+C UInt8 26 u8 2
+A Bool.false 0 0 0 0
+S 25 0 244
+G 247 1 25
+A Bool.true 1 0 0 0
+V 258 obj ctor _private.Init.Data.Format.Basic.0.Std.Format.WorkItem.mk 0 3 0 0 3 244 22 23
+G 247 1 258
+A Bool.true 1 0 0 0
+J 259 1 260 0 obj
+J 261 1 262 0 obj
+V 263 tobj fap _private.Init.Data.Format.Basic.0.Std.Format.be._redArg._lam_0 4 15 16 11 262
+V 264 obj fap _private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0 3 1 263 3
+R 264
+C UInt8 20 u8 2
+A Bool.false 0 0 0 0
+S 19 0 260
+G 261 1 19
+A Bool.true 1 0 0 0
+V 265 obj ctor List.cons 1 2 0 0 2 260 17
+G 261 1 265
+C UInt8 26 u8 2
+A Bool.false 0 0 0 0
+S 25 0 244
+G 259 1 25
+A Bool.true 1 0 0 0
+V 266 obj ctor _private.Init.Data.Format.Basic.0.Std.Format.WorkItem.mk 0 3 0 0 3 244 22 23
+G 259 1 266
+A Std.Format.tag 7 2 0 0
+X 13
+V 267 tobj proj 1 21
+I 267 1 1 0
+D 21 1 0 0
+V 268 tagged num 1
+V 269 tobj fap Nat.add 2 23 268
+D 23 1 1 0
+J 270 1 271 0 obj
+J 272 1 273 0 obj
+V 274 tobj fap _private.Init.Data.Format.Basic.0.Std.Format.be._redArg._lam_0 4 15 16 11 273
+V 275 obj fap _private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0 3 1 274 3
+R 275
+C UInt8 20 u8 2
+A Bool.false 0 0 0 0
+S 19 0 271
+G 272 1 19
+A Bool.true 1 0 0 0
+V 276 obj ctor List.cons 1 2 0 0 2 271 17
+G 272 1 276
+C UInt8 26 u8 2
+A Bool.false 0 0 0 0
+S 25 2 269
+S 25 0 267
+G 270 1 25
+A Bool.true 1 0 0 0
+V 277 obj ctor _private.Init.Data.Format.Basic.0.Std.Format.WorkItem.mk 0 3 0 0 3 267 22 269
+G 270 1 277
+V 278 u8 isShared 10
+C UInt8 278 u8 2
+A Bool.false 0 0 0 0
+G 24 2 10 278
+A Bool.true 1 0 0 0
+I 23 1 1 0
+I 22 1 1 0
+I 21 1 1 0
+D 10 1 1 0
+G 24 2 _ 278
+V 279 u8 isShared 7
+C UInt8 279 u8 2
+A Bool.false 0 0 0 0
+V 280 tobj proj 0 7
+D 280 1 1 0
+G 18 2 7 279
+A Bool.true 1 0 0 0
+I 17 1 1 0
+D 7 1 1 0
+G 18 2 _ 279
+V 281 u8 isShared 2
+C UInt8 281 u8 2
+A Bool.false 0 0 0 0
+V 282 tobj proj 0 2
+D 282 1 1 0
+G 12 2 2 281
+A Bool.true 1 0 0 0
+I 11 1 1 0
+D 2 1 1 0
+G 12 2 _ 281
+F Std.Format.prettyM._at_.Std.Format.pretty.spec_0 obj 4 1 0 tobj 2 1 tobj 3 0 tobj 4 0 obj
+V 5 tagged ctor Std.Format.FlattenAllowability.disallow 1 0 0 0 0
+V 6 u8 num 0
+V 7 tobj fap Int.ofNat 1 3
+V 8 tagged num 0
+V 9 obj ctor _private.Init.Data.Format.Basic.0.Std.Format.WorkItem.mk 0 3 0 0 3 1 7 8
+V 10 tagged ctor List.nil 0 0 0 0 0
+V 11 obj ctor List.cons 1 2 0 0 2 9 10
+V 12 obj ctor _private.Init.Data.Format.Basic.0.Std.Format.WorkGroup.mk 0 2 0 1 2 5 11
+W 12 2 0 6 u8
+V 13 obj ctor List.cons 1 2 0 0 2 12 10
+V 14 obj fap _private.Init.Data.Format.Basic.0.Std.Format.be._at_.Std.Format.prettyM._at_.Std.Format.pretty.spec_0.spec_0 3 2 13 4
+R 14
+F Std.Format.pretty obj 4 1 0 tobj 2 1 tobj 3 0 tobj 4 0 tobj
+V 5 obj fap Std.Format.isEmpty._closed_0 0
+I 5 1 0 1
+V 6 obj ctor _private.Init.Data.Format.Basic.0.Std.Format.State.mk 0 2 0 0 2 5 4
+V 7 obj fap Std.Format.prettyM._at_.Std.Format.pretty.spec_0 4 1 2 3 6
+V 8 tobj proj 1 7
+I 8 1 1 0
+D 7 1 0 0
+V 9 obj proj 0 8
+I 9 1 0 0
+D 8 1 1 0
+R 9
+F Std.Format.defWidth tobj 0
+V 1 tagged num 120
+R 1
+Y Std.Format.defWidth 0 Nat
+M Init.Data.Repr 0
+L Char.quoteCore._closed_2
+L Char.quoteCore._closed_1
+L Char.quoteCore._closed_0
+L hexDigitRepr._closed_0
+L Char.quoteCore._closed_3
+L Char.quoteCore._closed_4
+L Char.quoteCore._closed_5
+L String.quote._closed_0
+L String.quote._closed_1
+L String.quote._closed_2
+L Nat.reprFast._closed_1
+L _private.Init.Data.Repr.0.Nat.reprArray._closed_0
+L _private.Init.Data.Repr.0.Nat.reprArray._closed_1
+L _private.Init.Data.Repr.0.Nat.reprArray._closed_2
+L Nat.reprFast._closed_0
+F Char.quoteCore._closed_2 obj 0
+V 1 obj str \"
+R 1
+F Char.quoteCore._closed_1 obj 0
+V 1 obj str \'
+R 1
+F Char.quoteCore._closed_0 obj 0
+V 1 obj str \x
+R 1
+F Nat.digitChar u32 1 1 1 tobj
+V 2 tagged num 0
+V 3 u8 fap Nat.decEq 2 1 2
+C UInt8 3 u8 2
+A Bool.false 0 0 0 0
+V 4 tagged num 1
+V 5 u8 fap Nat.decEq 2 1 4
+C UInt8 5 u8 2
+A Bool.false 0 0 0 0
+V 6 tagged num 2
+V 7 u8 fap Nat.decEq 2 1 6
+C UInt8 7 u8 2
+A Bool.false 0 0 0 0
+V 8 tagged num 3
+V 9 u8 fap Nat.decEq 2 1 8
+C UInt8 9 u8 2
+A Bool.false 0 0 0 0
+V 10 tagged num 4
+V 11 u8 fap Nat.decEq 2 1 10
+C UInt8 11 u8 2
+A Bool.false 0 0 0 0
+V 12 tagged num 5
+V 13 u8 fap Nat.decEq 2 1 12
+C UInt8 13 u8 2
+A Bool.false 0 0 0 0
+V 14 tagged num 6
+V 15 u8 fap Nat.decEq 2 1 14
+C UInt8 15 u8 2
+A Bool.false 0 0 0 0
+V 16 tagged num 7
+V 17 u8 fap Nat.decEq 2 1 16
+C UInt8 17 u8 2
+A Bool.false 0 0 0 0
+V 18 tagged num 8
+V 19 u8 fap Nat.decEq 2 1 18
+C UInt8 19 u8 2
+A Bool.false 0 0 0 0
+V 20 tagged num 9
+V 21 u8 fap Nat.decEq 2 1 20
+C UInt8 21 u8 2
+A Bool.false 0 0 0 0
+V 22 tagged num 10
+V 23 u8 fap Nat.decEq 2 1 22
+C UInt8 23 u8 2
+A Bool.false 0 0 0 0
+V 24 tagged num 11
+V 25 u8 fap Nat.decEq 2 1 24
+C UInt8 25 u8 2
+A Bool.false 0 0 0 0
+V 26 tagged num 12
+V 27 u8 fap Nat.decEq 2 1 26
+C UInt8 27 u8 2
+A Bool.false 0 0 0 0
+V 28 tagged num 13
+V 29 u8 fap Nat.decEq 2 1 28
+C UInt8 29 u8 2
+A Bool.false 0 0 0 0
+V 30 tagged num 14
+V 31 u8 fap Nat.decEq 2 1 30
+C UInt8 31 u8 2
+A Bool.false 0 0 0 0
+V 32 tagged num 15
+V 33 u8 fap Nat.decEq 2 1 32
+C UInt8 33 u8 2
+A Bool.false 0 0 0 0
+V 34 u32 num 42
+R 34
+A Bool.true 1 0 0 0
+V 35 u32 num 102
+R 35
+A Bool.true 1 0 0 0
+V 36 u32 num 101
+R 36
+A Bool.true 1 0 0 0
+V 37 u32 num 100
+R 37
+A Bool.true 1 0 0 0
+V 38 u32 num 99
+R 38
+A Bool.true 1 0 0 0
+V 39 u32 num 98
+R 39
+A Bool.true 1 0 0 0
+V 40 u32 num 97
+R 40
+A Bool.true 1 0 0 0
+V 41 u32 num 57
+R 41
+A Bool.true 1 0 0 0
+V 42 u32 num 56
+R 42
+A Bool.true 1 0 0 0
+V 43 u32 num 55
+R 43
+A Bool.true 1 0 0 0
+V 44 u32 num 54
+R 44
+A Bool.true 1 0 0 0
+V 45 u32 num 53
+R 45
+A Bool.true 1 0 0 0
+V 46 u32 num 52
+R 46
+A Bool.true 1 0 0 0
+V 47 u32 num 51
+R 47
+A Bool.true 1 0 0 0
+V 48 u32 num 50
+R 48
+A Bool.true 1 0 0 0
+V 49 u32 num 49
+R 49
+A Bool.true 1 0 0 0
+V 50 u32 num 48
+R 50
+Y Nat.digitChar 1 Nat Char
+F hexDigitRepr._closed_0 obj 0
+V 1 obj str %
+R 1
+F hexDigitRepr obj 1 1 1 tobj
+V 2 u32 fap Nat.digitChar 1 1
+V 3 obj fap hexDigitRepr._closed_0 0
+I 3 1 0 1
+V 4 obj fap String.push 2 3 2
+R 4
+Y hexDigitRepr 1 Nat String
+F _private.Init.Data.Repr.0.Char.quoteCore.smallCharToHex obj 1 1 0 u32
+V 2 tobj fap UInt32.toNat 1 1
+V 3 tagged num 16
+V 4 tagged num 4
+V 5 tobj fap Nat.shiftRight 2 2 4
+V 6 tobj fap Nat.mod 2 2 3
+D 2 1 1 0
+V 7 obj fap hexDigitRepr 1 5
+D 5 1 1 0
+V 8 obj fap hexDigitRepr 1 6
+D 6 1 1 0
+V 9 obj fap String.Internal.append 2 7 8
+D 8 1 0 0
+R 9
+F Char.quoteCore._closed_3 obj 0
+V 1 obj str \\
+R 1
+F Char.quoteCore._closed_4 obj 0
+V 1 obj str \t
+R 1
+F Char.quoteCore._closed_5 obj 0
+V 1 obj str \n
+R 1
+F Char.quoteCore obj 2 1 0 u32 2 0 u8
+J 3 0
+V 4 obj fap Char.quoteCore._closed_0 0
+V 5 obj fap _private.Init.Data.Repr.0.Char.quoteCore.smallCharToHex 1 1
+I 4 1 0 1
+V 6 obj fap String.Internal.append 2 4 5
+D 5 1 0 0
+R 6
+J 7 0
+V 8 tobj fap UInt32.toNat 1 1
+V 9 tagged num 31
+V 10 u8 fap Nat.decLe 2 8 9
+D 8 1 1 0
+C UInt8 10 u8 2
+A Bool.false 0 0 0 0
+V 11 u32 num 127
+V 12 u8 fap UInt32.decEq 2 1 11
+C UInt8 12 u8 2
+A Bool.false 0 0 0 0
+V 13 obj fap hexDigitRepr._closed_0 0
+I 13 1 0 1
+V 14 obj fap String.push 2 13 1
+R 14
+A Bool.true 1 0 0 0
+G 3 0
+A Bool.true 1 0 0 0
+G 3 0
+V 15 u32 num 10
+V 16 u8 fap UInt32.decEq 2 1 15
+C UInt8 16 u8 2
+A Bool.false 0 0 0 0
+V 17 u32 num 9
+V 18 u8 fap UInt32.decEq 2 1 17
+C UInt8 18 u8 2
+A Bool.false 0 0 0 0
+V 19 u32 num 92
+V 20 u8 fap UInt32.decEq 2 1 19
+C UInt8 20 u8 2
+A Bool.false 0 0 0 0
+V 21 u32 num 34
+V 22 u8 fap UInt32.decEq 2 1 21
+C UInt8 22 u8 2
+A Bool.false 0 0 0 0
+C UInt8 2 u8 2
+A Bool.false 0 0 0 0
+V 23 u32 num 39
+V 24 u8 fap UInt32.decEq 2 1 23
+C UInt8 24 u8 2
+A Bool.false 0 0 0 0
+G 7 0
+A Bool.true 1 0 0 0
+V 25 obj fap Char.quoteCore._closed_1 0
+I 25 1 0 1
+R 25
+A Bool.true 1 0 0 0
+G 7 0
+A Bool.true 1 0 0 0
+V 26 obj fap Char.quoteCore._closed_2 0
+I 26 1 0 1
+R 26
+A Bool.true 1 0 0 0
+V 27 obj fap Char.quoteCore._closed_3 0
+I 27 1 0 1
+R 27
+A Bool.true 1 0 0 0
+V 28 obj fap Char.quoteCore._closed_4 0
+I 28 1 0 1
+R 28
+A Bool.true 1 0 0 0
+V 29 obj fap Char.quoteCore._closed_5 0
+I 29 1 0 1
+R 29
+F String.quote._lam_0 obj 3 1 0 u8 2 0 obj 3 0 u32
+V 4 obj fap Char.quoteCore 2 3 1
+V 5 obj fap String.Internal.append 2 2 4
+D 4 1 0 0
+R 5
+F String.quote._lam_0._boxed obj 3 1 0 tagged 2 0 obj 3 0 tobj
+V 4 u8 unbox 1
+V 5 u32 unbox 3
+D 3 1 1 0
+V 6 obj fap String.quote._lam_0 3 4 2 5
+R 6
+F String.quote._closed_0 obj 0
+V 1 u8 num 1
+V 2 tobj box u8 1
+V 3 obj pap String.quote._lam_0._boxed 1 2
+R 3
+F String.quote._closed_1 obj 0
+V 1 obj str "
+R 1
+F String.quote._closed_2 obj 0
+V 1 obj str ""
+R 1
+F String.quote obj 1 1 0 obj
+I 1 1 0 0
+V 2 u8 fap String.Internal.isEmpty 1 1
+C UInt8 2 u8 2
+A Bool.false 0 0 0 0
+V 3 obj fap String.quote._closed_0 0
+V 4 obj fap String.quote._closed_1 0
+I 4 1 0 1
+I 3 1 0 1
+V 5 obj fap String.Internal.foldl 3 3 4 1
+V 6 obj fap String.Internal.append 2 5 4
+R 6
+A Bool.true 1 0 0 0
+D 1 1 0 0
+V 7 obj fap String.quote._closed_2 0
+I 7 1 0 1
+R 7
+Y String.quote 1 String String
+F Nat.reprFast._closed_1 tobj 0
+V 1 tobj fap System.Platform.numBits 0
+V 2 tagged num 2
+V 3 tobj fap Nat.pow 2 2 1
+R 3
+F _private.Init.Data.Repr.0.Nat.reprArray._closed_0 tobj 0
+V 1 tagged num 128
+V 2 tobj fap List.range 1 1
+R 2
+E USize.repr obj 1 1 0 usize 1 standard all lean_string_of_usize
+Y USize.repr 1 USize String
+F List.mapTR.loop._at_._private.Init.Data.Repr.0.Nat.reprArray.spec_0 tobj 2 1 0 tobj 2 0 tobj
+C tobj 1 tobj 2
+A List.nil 0 0 0 0
+V 3 tobj fap List.reverse._redArg 1 2
+R 3
+A List.cons 1 2 0 0
+V 4 tobj proj 0 1
+V 5 tobj proj 1 1
+J 6 2 7 0 tobj 8 0 u8
+V 9 usize fap USize.ofNat 1 4
+D 4 1 1 0
+V 10 obj fap USize.repr 1 9
+J 11 1 12 0 obj
+V 13 tobj fap List.mapTR.loop._at_._private.Init.Data.Repr.0.Nat.reprArray.spec_0 2 5 12
+R 13
+C UInt8 8 u8 2
+A Bool.false 0 0 0 0
+S 7 1 2
+S 7 0 10
+G 11 1 7
+A Bool.true 1 0 0 0
+V 14 obj ctor List.cons 1 2 0 0 2 10 2
+G 11 1 14
+V 15 u8 isShared 1
+C UInt8 15 u8 2
+A Bool.false 0 0 0 0
+G 6 2 1 15
+A Bool.true 1 0 0 0
+I 5 1 1 0
+I 4 1 1 0
+D 1 1 1 0
+G 6 2 _ 15
+F _private.Init.Data.Repr.0.Nat.reprArray._closed_1 tobj 0
+V 1 tagged ctor List.nil 0 0 0 0 0
+V 2 tobj fap _private.Init.Data.Repr.0.Nat.reprArray._closed_0 0
+I 2 1 1 1
+V 3 tobj fap List.mapTR.loop._at_._private.Init.Data.Repr.0.Nat.reprArray.spec_0 2 2 1
+R 3
+F _private.Init.Data.Repr.0.Nat.reprArray._closed_2 obj 0
+V 1 tobj fap _private.Init.Data.Repr.0.Nat.reprArray._closed_1 0
+I 1 1 1 1
+V 2 obj fap Array.mk 2 _ 1
+R 2
+F _private.Init.Data.Repr.0.Nat.reprArray obj 0
+V 1 obj fap _private.Init.Data.Repr.0.Nat.reprArray._closed_2 0
+I 1 1 0 1
+R 1
+F Nat.reprFast._closed_0 tobj 0
+V 1 obj fap _private.Init.Data.Repr.0.Nat.reprArray 0
+V 2 tagged fap Array.size 2 _ 1
+R 2
+F Nat.toDigitsCore tobj 4 1 1 tobj 2 0 tobj 3 0 tobj 4 0 tobj
+V 5 tagged num 0
+V 6 u8 fap Nat.decEq 2 2 5
+C UInt8 6 u8 2
+A Bool.true 1 0 0 0
+D 3 1 1 0
+D 2 1 1 0
+R 4
+A Bool.false 0 0 0 0
+V 7 tobj fap Nat.mod 2 3 1
+V 8 u32 fap Nat.digitChar 1 7
+D 7 1 1 0
+V 9 tobj fap Nat.div 2 3 1
+D 3 1 1 0
+V 10 u8 fap Nat.decEq 2 9 5
+C UInt8 10 u8 2
+A Bool.false 0 0 0 0
+V 11 tagged num 1
+V 12 tobj fap Nat.sub 2 2 11
+D 2 1 1 0
+V 13 tobj box u32 8
+V 14 obj ctor List.cons 1 2 0 0 2 13 4
+V 15 tobj fap Nat.toDigitsCore 4 1 12 9 14
+R 15
+A Bool.true 1 0 0 0
+D 9 1 1 0
+D 2 1 1 0
+V 16 tobj box u32 8
+V 17 obj ctor List.cons 1 2 0 0 2 16 4
+R 17
+Y Nat.toDigitsCore 4 Nat Nat Nat List Char List Char
+F Nat.toDigits tobj 2 1 1 tobj 2 0 tobj
+V 3 tagged num 1
+V 4 tobj fap Nat.add 2 2 3
+V 5 tagged ctor List.nil 0 0 0 0 0
+V 6 tobj fap Nat.toDigitsCore 4 1 4 2 5
+R 6
+Y Nat.toDigits 2 Nat Nat List Char
+F Nat.reprFast obj 1 1 0 tobj
+V 2 obj fap _private.Init.Data.Repr.0.Nat.reprArray 0
+V 3 tobj fap Nat.reprFast._closed_0 0
+V 4 u8 fap Nat.decLt 2 1 3
+C UInt8 4 u8 2
+A Bool.false 0 0 0 0
+V 5 tobj fap Nat.reprFast._closed_1 0
+V 6 u8 fap Nat.decLt 2 1 5
+C UInt8 6 u8 2
+A Bool.false 0 0 0 0
+V 7 tagged num 10
+V 8 tobj fap Nat.toDigits 2 7 1
+V 9 obj fap String.ofList 1 8
+R 9
+A Bool.true 1 0 0 0
+V 10 usize fap USize.ofNatLT 2 1 _
+D 1 1 1 0
+V 11 obj fap USize.repr 1 10
+R 11
+A Bool.true 1 0 0 0
+V 12 tobj fap Array.getInternalBorrowed 4 _ 2 1 _
+D 1 1 1 0
+I 12 1 1 0
+R 12
+Y Nat.reprFast 1 Nat String
+M Init.Util 0
+L mkPanicMessageWithDecl._closed_0
+L mkPanicMessage._closed_2
+L mkPanicMessage._closed_0
+L mkPanicMessage._closed_1
+F mkPanicMessageWithDecl._closed_0 obj 0
+V 1 obj str %20
+R 1
+E ptrAddrUnsafe usize 2 1 0 erased 2 1 tobj 1 standard all lean_ptr_addr
+F mkPanicMessage._closed_2 obj 0
+V 1 obj str :%20
+R 1
+F mkPanicMessage._closed_0 obj 0
+V 1 obj str PANIC%20at%20
+R 1
+F mkPanicMessage._closed_1 obj 0
+V 1 obj str :
+R 1
+F mkPanicMessageWithDecl obj 5 1 1 obj 2 1 obj 3 0 tobj 4 0 tobj 5 1 obj
+V 6 obj fap mkPanicMessage._closed_0 0
+I 6 1 0 1
+V 7 obj fap String.Internal.append 2 6 2
+V 8 obj fap mkPanicMessageWithDecl._closed_0 0
+V 9 obj fap String.Internal.append 2 7 8
+V 10 obj fap String.Internal.append 2 9 1
+V 11 obj fap mkPanicMessage._closed_1 0
+V 12 obj fap String.Internal.append 2 10 11
+V 13 obj fap Nat.reprFast 1 3
+V 14 obj fap String.Internal.append 2 12 13
+D 13 1 0 0
+V 15 obj fap String.Internal.append 2 14 11
+V 16 obj fap Nat.reprFast 1 4
+V 17 obj fap String.Internal.append 2 15 16
+D 16 1 0 0
+V 18 obj fap mkPanicMessage._closed_2 0
+V 19 obj fap String.Internal.append 2 17 18
+V 20 obj fap String.Internal.append 2 19 5
+R 20
+Y mkPanicMessageWithDecl 5 String String Nat Nat String String
+M Init.Meta.Defs 0
+L Lean.Name.isInaccessibleUserName._closed_0
+F Lean.Name.isInaccessibleUserName._closed_0 obj 0
+V 1 obj str _inaccessible
+R 1
+F Lean.idBeginEscape u32 0
+V 1 u32 num 171
+R 1
+Y Lean.idBeginEscape 0 Char
+F Lean.Name.replacePrefix tobj 3 1 0 tobj 2 1 tobj 3 1 tobj
+C tobj 1 tobj 3
+A Lean.Name.anonymous._impl 0 0 0 0
+C tobj 2 tobj 2
+A Lean.Name.anonymous._impl 0 0 0 0
+I 3 1 1 0
+R 3
+O
+R 1
+A Lean.Name.str._impl 1 2 0 8
+V 4 tobj proj 0 1
+I 4 1 1 0
+V 5 obj proj 1 1
+I 5 1 0 0
+V 6 u8 fap Lean.Name.beq 2 1 2
+D 1 1 0 0
+C UInt8 6 u8 2
+A Bool.false 0 0 0 0
+V 7 tobj fap Lean.Name.replacePrefix 3 4 2 3
+V 8 tobj fap Lean.Name.str._override 2 7 5
+R 8
+A Bool.true 1 0 0 0
+D 5 1 0 0
+D 4 1 1 0
+I 3 1 1 0
+R 3
+A Lean.Name.num._impl 2 2 0 8
+V 9 tobj proj 0 1
+I 9 1 1 0
+V 10 tobj proj 1 1
+I 10 1 1 0
+V 11 u8 fap Lean.Name.beq 2 1 2
+D 1 1 0 0
+C UInt8 11 u8 2
+A Bool.false 0 0 0 0
+V 12 tobj fap Lean.Name.replacePrefix 3 9 2 3
+V 13 tobj fap Lean.Name.num._override 2 12 10
+R 13
+A Bool.true 1 0 0 0
+D 10 1 1 0
+D 9 1 1 0
+I 3 1 1 0
+R 3
+F Lean.Name.getRoot tobj 1 1 1 tobj
+C tobj 1 tobj 2
+A Lean.Name.anonymous._impl 0 0 0 0
+R 1
+O
+V 2 tobj proj 0 1
+C tobj 2 tobj 2
+A Lean.Name.anonymous._impl 0 0 0 0
+I 1 1 1 0
+R 1
+O
+V 3 tobj fap Lean.Name.getRoot 1 2
+R 3
+F Lean.isLetterLike u8 1 1 0 u32
+J 2 0
+V 3 u32 num 256
+V 4 u8 fap UInt32.decLe 2 3 1
+C UInt8 4 u8 2
+A Bool.false 0 0 0 0
+R 4
+A Bool.true 1 0 0 0
+V 5 u32 num 383
+V 6 u8 fap UInt32.decLe 2 1 5
+R 6
+J 7 0
+V 8 u32 num 192
+V 9 u8 fap UInt32.decLe 2 8 1
+C UInt8 9 u8 2
+A Bool.false 0 0 0 0
+G 2 0
+A Bool.true 1 0 0 0
+V 10 u32 num 255
+V 11 u8 fap UInt32.decLe 2 1 10
+C UInt8 11 u8 2
+A Bool.false 0 0 0 0
+G 2 0
+A Bool.true 1 0 0 0
+V 12 u32 num 215
+V 13 u8 fap UInt32.decEq 2 1 12
+C UInt8 13 u8 2
+A Bool.false 0 0 0 0
+C UInt8 11 u8 2
+A Bool.false 0 0 0 0
+G 2 0
+A Bool.true 1 0 0 0
+V 14 u32 num 247
+V 15 u8 fap UInt32.decEq 2 1 14
+C UInt8 15 u8 2
+A Bool.false 0 0 0 0
+R 11
+A Bool.true 1 0 0 0
+G 2 0
+A Bool.true 1 0 0 0
+G 2 0
+J 16 0
+V 17 u32 num 119964
+V 18 u8 fap UInt32.decLe 2 17 1
+C UInt8 18 u8 2
+A Bool.false 0 0 0 0
+G 7 0
+A Bool.true 1 0 0 0
+V 19 u32 num 120223
+V 20 u8 fap UInt32.decLe 2 1 19
+C UInt8 20 u8 2
+A Bool.false 0 0 0 0
+G 7 0
+A Bool.true 1 0 0 0
+R 20
+J 21 0
+V 22 u32 num 8448
+V 23 u8 fap UInt32.decLe 2 22 1
+C UInt8 23 u8 2
+A Bool.false 0 0 0 0
+G 16 0
+A Bool.true 1 0 0 0
+V 24 u32 num 8527
+V 25 u8 fap UInt32.decLe 2 1 24
+C UInt8 25 u8 2
+A Bool.false 0 0 0 0
+G 16 0
+A Bool.true 1 0 0 0
+R 25
+J 26 0
+V 27 u32 num 7936
+V 28 u8 fap UInt32.decLe 2 27 1
+C UInt8 28 u8 2
+A Bool.false 0 0 0 0
+G 21 0
+A Bool.true 1 0 0 0
+V 29 u32 num 8190
+V 30 u8 fap UInt32.decLe 2 1 29
+C UInt8 30 u8 2
+A Bool.false 0 0 0 0
+G 21 0
+A Bool.true 1 0 0 0
+R 30
+J 31 0
+V 32 u32 num 970
+V 33 u8 fap UInt32.decLe 2 32 1
+C UInt8 33 u8 2
+A Bool.false 0 0 0 0
+G 26 0
+A Bool.true 1 0 0 0
+V 34 u32 num 1019
+V 35 u8 fap UInt32.decLe 2 1 34
+C UInt8 35 u8 2
+A Bool.false 0 0 0 0
+G 26 0
+A Bool.true 1 0 0 0
+R 35
+J 36 0
+V 37 u32 num 913
+V 38 u8 fap UInt32.decLe 2 37 1
+C UInt8 38 u8 2
+A Bool.false 0 0 0 0
+G 31 0
+A Bool.true 1 0 0 0
+V 39 u32 num 937
+V 40 u8 fap UInt32.decLe 2 1 39
+C UInt8 40 u8 2
+A Bool.false 0 0 0 0
+G 31 0
+A Bool.true 1 0 0 0
+V 41 u32 num 928
+V 42 u8 fap UInt32.decEq 2 1 41
+C UInt8 42 u8 2
+A Bool.false 0 0 0 0
+C UInt8 40 u8 2
+A Bool.false 0 0 0 0
+G 31 0
+A Bool.true 1 0 0 0
+V 43 u32 num 931
+V 44 u8 fap UInt32.decEq 2 1 43
+C UInt8 44 u8 2
+A Bool.false 0 0 0 0
+R 40
+A Bool.true 1 0 0 0
+G 31 0
+A Bool.true 1 0 0 0
+G 31 0
+V 45 u32 num 945
+V 46 u8 fap UInt32.decLe 2 45 1
+C UInt8 46 u8 2
+A Bool.false 0 0 0 0
+G 36 0
+A Bool.true 1 0 0 0
+V 47 u32 num 969
+V 48 u8 fap UInt32.decLe 2 1 47
+C UInt8 48 u8 2
+A Bool.false 0 0 0 0
+G 36 0
+A Bool.true 1 0 0 0
+V 49 u32 num 955
+V 50 u8 fap UInt32.decEq 2 1 49
+C UInt8 50 u8 2
+A Bool.false 0 0 0 0
+C UInt8 48 u8 2
+A Bool.false 0 0 0 0
+G 36 0
+A Bool.true 1 0 0 0
+R 48
+A Bool.true 1 0 0 0
+G 36 0
+Y Lean.isLetterLike 1 Char Bool
+F Lean.idEndEscape u32 0
+V 1 u32 num 187
+R 1
+Y Lean.idEndEscape 0 Char
+F Lean.isSubScriptAlnum u8 1 1 0 u32
+J 2 0
+V 3 u32 num 11388
+V 4 u8 fap UInt32.decEq 2 1 3
+R 4
+J 5 0
+V 6 u32 num 7522
+V 7 u8 fap UInt32.decLe 2 6 1
+C UInt8 7 u8 2
+A Bool.false 0 0 0 0
+G 2 0
+A Bool.true 1 0 0 0
+V 8 u32 num 7530
+V 9 u8 fap UInt32.decLe 2 1 8
+C UInt8 9 u8 2
+A Bool.false 0 0 0 0
+G 2 0
+A Bool.true 1 0 0 0
+R 9
+J 10 0
+V 11 u32 num 8336
+V 12 u8 fap UInt32.decLe 2 11 1
+C UInt8 12 u8 2
+A Bool.false 0 0 0 0
+G 5 0
+A Bool.true 1 0 0 0
+V 13 u32 num 8348
+V 14 u8 fap UInt32.decLe 2 1 13
+C UInt8 14 u8 2
+A Bool.false 0 0 0 0
+G 5 0
+A Bool.true 1 0 0 0
+R 14
+V 15 u32 num 8320
+V 16 u8 fap UInt32.decLe 2 15 1
+C UInt8 16 u8 2
+A Bool.false 0 0 0 0
+G 10 0
+A Bool.true 1 0 0 0
+V 17 u32 num 8329
+V 18 u8 fap UInt32.decLe 2 1 17
+C UInt8 18 u8 2
+A Bool.false 0 0 0 0
+G 10 0
+A Bool.true 1 0 0 0
+R 18
+Y Lean.isSubScriptAlnum 1 Char Bool
+F Lean.Name.isInaccessibleUserName u8 1 1 0 tobj
+C tobj 1 tobj 3
+A Lean.Name.str._impl 1 2 0 8
+V 2 obj proj 1 1
+I 2 2 0 0
+D 1 1 0 0
+V 3 u32 num 10013
+V 4 u8 fap String.Internal.contains 2 2 3
+C UInt8 4 u8 2
+A Bool.false 0 0 0 0
+V 5 obj fap Lean.Name.isInaccessibleUserName._closed_0 0
+V 6 u8 fap String.decEq 2 2 5
+D 2 1 0 0
+R 6
+A Bool.true 1 0 0 0
+D 2 1 0 0
+R 4
+A Lean.Name.num._impl 2 2 0 8
+V 7 tobj proj 0 1
+I 7 1 1 0
+D 1 1 0 0
+V 8 u8 fap Lean.Name.isInaccessibleUserName 1 7
+R 8
+O
+D 1 1 1 0
+V 9 u8 num 0
+R 9
+M Init.System.ST 0
+E ST.Prim.Ref.swap tobj 5 1 0 erased 2 0 erased 3 1 tobj 4 0 tobj 5 0 void 1 standard all lean_st_ref_swap
+E ST.Prim.Ref.get tobj 4 1 0 erased 2 0 erased 3 1 tobj 4 0 void 1 standard all lean_st_ref_get
+E ST.Prim.mkRef tobj 4 1 0 erased 2 0 erased 3 0 tobj 4 0 void 1 standard all lean_st_mk_ref
+M Init.Data.UInt.Basic 0
+E UInt64.decLt u8 2 1 0 u64 2 0 u64 1 standard all lean_uint64_dec_lt
+M Init.Data.String.PosRaw 0
+E String.getUTF8Byte u8 3 1 1 obj 2 0 tobj 3 0 erased 1 standard all lean_string_get_byte_fast
+M Init.Data.String.Defs 0
+L String.join._closed_0
+L String.instInhabitedSlice._closed_0
+F String.join._closed_0 obj 0
+V 1 obj str %
+R 1
+F String.instInhabitedSlice._closed_0 obj 0
+V 1 tagged num 0
+V 2 obj fap String.join._closed_0 0
+I 2 1 0 1
+V 3 obj ctor String.Slice.mk 0 3 0 0 3 2 1 1
+R 3
+F String.instInhabitedSlice obj 0
+V 1 obj fap String.instInhabitedSlice._closed_0 0
+I 1 1 0 1
+R 1
+F String.Internal.isEmptyImpl u8 1 1 0 obj
+V 2 tagged fap String.utf8ByteSize 1 1
+D 1 1 0 0
+V 3 tagged num 0
+V 4 u8 fap Nat.decEq 2 2 3
+R 4
+X String.Internal.isEmptyImpl lean_string_isempty
+Y String.Internal.isEmptyImpl 1 String Bool
+F _private.Init.Data.Nat.Basic.0.Nat.repeatTR.loop._at_.String.Internal.pushnImpl.spec_0 obj 3 1 0 u32 2 0 tobj 3 0 obj
+V 4 tagged num 0
+V 5 u8 fap Nat.decEq 2 2 4
+C UInt8 5 u8 2
+A Bool.true 1 0 0 0
+D 2 1 1 0
+R 3
+A Bool.false 0 0 0 0
+V 6 tagged num 1
+V 7 tobj fap Nat.sub 2 2 6
+D 2 1 1 0
+V 8 obj fap String.push 2 3 1
+V 9 obj fap _private.Init.Data.Nat.Basic.0.Nat.repeatTR.loop._at_.String.Internal.pushnImpl.spec_0 3 1 7 8
+R 9
+F String.Internal.pushnImpl obj 3 1 0 obj 2 0 u32 3 0 tobj
+V 4 obj fap _private.Init.Data.Nat.Basic.0.Nat.repeatTR.loop._at_.String.Internal.pushnImpl.spec_0 3 2 3 1
+R 4
+X String.Internal.pushnImpl lean_string_pushn
+Y String.Internal.pushnImpl 3 String Char Nat String
+E String.append obj 2 1 0 obj 2 1 obj 1 standard all lean_string_append
+M Init.Data.String.Basic 0
+E String.Pos.next tagged 3 1 1 obj 2 1 tobj 3 0 erased 1 standard all lean_string_utf8_next_fast
+E String.Pos.Raw.atEnd u8 2 1 1 obj 2 1 tobj 1 standard all lean_string_utf8_at_end
+E String.Pos.Raw.next tobj 2 1 1 obj 2 1 tobj 1 standard all lean_string_utf8_next
+F String.Pos.Raw.offsetOfPosAux tobj 4 1 1 obj 2 1 tobj 3 0 tobj 4 0 tobj
+V 5 u8 fap Nat.ble 2 2 3
+C UInt8 5 u8 2
+A Bool.false 0 0 0 0
+V 6 u8 fap String.Pos.Raw.atEnd 2 1 3
+C UInt8 6 u8 2
+A Bool.false 0 0 0 0
+V 7 tobj fap String.Pos.Raw.next 2 1 3
+D 3 1 1 0
+V 8 tagged num 1
+V 9 tobj fap Nat.add 2 4 8
+D 4 1 1 0
+V 10 tobj fap String.Pos.Raw.offsetOfPosAux 4 1 2 7 9
+R 10
+A Bool.true 1 0 0 0
+D 3 1 1 0
+R 4
+A Bool.true 1 0 0 0
+D 3 1 1 0
+R 4
+F String.Internal.offsetOfPosImpl tobj 2 1 0 obj 2 0 tobj
+V 3 tagged num 0
+V 4 tobj fap String.Pos.Raw.offsetOfPosAux 4 1 2 3 3
+D 2 1 1 0
+D 1 1 0 0
+R 4
+X String.Internal.offsetOfPosImpl lean_string_offsetofpos
+E String.decodeChar u32 3 1 1 obj 2 1 tobj 3 0 erased 1 standard all lean_string_utf8_get_fast
+E String.Pos.Raw.extract obj 3 1 1 obj 2 1 tobj 3 1 tobj 1 standard all lean_string_utf8_extract
+F String.Slice.Pos.get? tobj 2 1 1 obj 2 1 tobj
+V 3 obj proj 0 1
+V 4 tobj proj 1 1
+V 5 tobj proj 2 1
+V 6 tobj fap Nat.sub 2 5 4
+V 7 u8 fap Nat.decEq 2 2 6
+D 6 1 1 0
+C UInt8 7 u8 2
+A Bool.false 0 0 0 0
+V 8 tobj fap Nat.add 2 4 2
+V 9 u32 fap String.decodeChar 3 3 8 _
+D 8 1 1 0
+V 10 tobj box u32 9
+V 11 obj ctor Option.some 1 1 0 0 1 10
+R 11
+A Bool.true 1 0 0 0
+V 12 tagged ctor Option.none 0 0 0 0 0
+R 12
+E String.Pos.Raw.isValid u8 2 1 1 obj 2 1 tobj 1 standard all lean_string_is_valid_pos
+E String.Pos.Raw.get u32 2 1 1 obj 2 1 tobj 1 standard all lean_string_utf8_get
+M Init.Data.String.Modify 0
+E String.Pos.Raw.set obj 3 1 0 obj 2 1 tobj 3 0 u32 1 standard all lean_string_utf8_set
+M Init.Data.String.Pattern.Basic 0
+E String.Slice.Pattern.Internal.memcmpStr u8 7 1 1 obj 2 1 obj 3 1 tobj 4 1 tobj 5 1 tobj 6 0 erased 7 0 erased 1 standard all lean_string_memcmp
+M Init.Data.String.Iterate 0
+F WellFounded.opaqueFix₃._at_.String.Internal.foldlImpl.spec_0._redArg obj 5 1 0 obj 2 1 tobj 3 1 obj 4 0 tobj 5 0 obj
+V 6 u8 fap Nat.decEq 2 4 2
+C UInt8 6 u8 2
+A Bool.false 0 0 0 0
+V 7 u32 fap String.decodeChar 3 3 4 _
+V 8 tagged fap String.Pos.next 3 3 4 _
+D 4 1 1 0
+V 9 tobj box u32 7
+I 1 1 0 0
+V 10 obj ap 1 2 5 9
+V 11 obj fap WellFounded.opaqueFix₃._at_.String.Internal.foldlImpl.spec_0._redArg 5 1 2 3 8 10
+R 11
+A Bool.true 1 0 0 0
+D 4 1 1 0
+D 1 1 0 0
+R 5
+F String.Internal.foldlImpl obj 3 1 0 obj 2 0 obj 3 0 obj
+V 4 tagged fap String.utf8ByteSize 1 3
+V 5 tagged num 0
+V 6 obj fap WellFounded.opaqueFix₃._at_.String.Internal.foldlImpl.spec_0._redArg 5 1 4 3 5 2
+D 3 1 0 0
+R 6
+X String.Internal.foldlImpl lean_string_foldl
+M Init.Data.String.Search 0
+F WellFounded.opaqueFix₃._at_.String.Internal.posOfImpl.spec_0._redArg tobj 5 1 1 tobj 2 1 obj 3 0 u32 4 0 tobj 5 1 tobj
+V 6 u8 fap Nat.decEq 2 4 1
+C UInt8 6 u8 2
+A Bool.false 0 0 0 0
+V 7 u32 fap String.decodeChar 3 2 4 _
+V 8 u8 fap UInt32.decEq 2 7 3
+C UInt8 8 u8 2
+A Bool.false 0 0 0 0
+V 9 tagged ctor Option.none 0 0 0 0 0
+V 10 tagged fap String.Pos.next 3 2 4 _
+D 4 1 1 0
+V 11 tobj fap WellFounded.opaqueFix₃._at_.String.Internal.posOfImpl.spec_0._redArg 5 1 2 3 10 9
+R 11
+A Bool.true 1 0 0 0
+V 12 obj ctor Option.some 1 1 0 0 1 4
+R 12
+A Bool.true 1 0 0 0
+D 4 1 1 0
+I 5 1 1 0
+R 5
+F String.Internal.posOfImpl tobj 2 1 0 obj 2 0 u32
+V 3 tagged num 0
+V 4 tagged fap String.utf8ByteSize 1 1
+V 5 tagged ctor Option.none 0 0 0 0 0
+V 6 tobj fap WellFounded.opaqueFix₃._at_.String.Internal.posOfImpl.spec_0._redArg 5 4 1 2 3 5
+D 1 1 0 0
+C tobj 6 tobj 2
+A Option.none 0 0 0 0
+R 4
+A Option.some 1 1 0 0
+V 7 tobj proj 0 6
+I 7 1 1 0
+D 6 1 0 0
+R 7
+X String.Internal.posOfImpl lean_string_posof
+F WellFounded.opaqueFix₃._at_.String.Slice.contains._at_.String.Internal.containsImpl.spec_0.spec_0._redArg u8 4 1 1 obj 2 0 u32 3 0 tobj 4 0 u8
+V 5 obj proj 0 1
+V 6 tobj proj 1 1
+V 7 tobj proj 2 1
+V 8 tobj fap Nat.sub 2 7 6
+V 9 u8 fap Nat.decEq 2 3 8
+D 8 1 1 0
+C UInt8 9 u8 2
+A Bool.false 0 0 0 0
+V 10 tobj fap Nat.add 2 6 3
+D 3 1 1 0
+V 11 u32 fap String.decodeChar 3 5 10 _
+V 12 u8 fap UInt32.decEq 2 11 2
+C UInt8 12 u8 2
+A Bool.false 0 0 0 0
+V 13 tagged fap String.Pos.next 3 5 10 _
+D 10 1 1 0
+V 14 tobj fap Nat.sub 2 13 6
+V 15 u8 fap WellFounded.opaqueFix₃._at_.String.Slice.contains._at_.String.Internal.containsImpl.spec_0.spec_0._redArg 4 1 2 14 12
+R 15
+A Bool.true 1 0 0 0
+D 10 1 1 0
+R 12
+A Bool.true 1 0 0 0
+D 3 1 1 0
+R 4
+F String.Slice.contains._at_.String.Internal.containsImpl.spec_0 u8 2 1 0 u32 2 1 obj
+V 3 tagged num 0
+V 4 u8 num 0
+V 5 u8 fap WellFounded.opaqueFix₃._at_.String.Slice.contains._at_.String.Internal.containsImpl.spec_0.spec_0._redArg 4 2 1 3 4
+R 5
+F String.Internal.containsImpl u8 2 1 0 obj 2 0 u32
+V 3 tagged num 0
+V 4 tagged fap String.utf8ByteSize 1 1
+V 5 obj ctor String.Slice.mk 0 3 0 0 3 1 3 4
+V 6 u8 fap String.Slice.contains._at_.String.Internal.containsImpl.spec_0 2 2 5
+D 5 1 0 0
+R 6
+X String.Internal.containsImpl lean_string_contains
+Y String.Internal.containsImpl 2 String Char Bool
+M Init.Data.String.Substring 0
+F Substring.Raw.nextn tobj 3 1 1 obj 2 0 tobj 3 0 tobj
+V 4 tagged num 0
+V 5 u8 fap Nat.decEq 2 2 4
+C UInt8 5 u8 2
+A Bool.true 1 0 0 0
+D 2 1 1 0
+R 3
+A Bool.false 0 0 0 0
+V 6 obj proj 0 1
+V 7 tobj proj 1 1
+V 8 tobj proj 2 1
+V 9 tagged num 1
+V 10 tobj fap Nat.sub 2 2 9
+D 2 1 1 0
+V 11 tobj fap Nat.add 2 7 3
+V 12 u8 fap Nat.decEq 2 11 8
+C UInt8 12 u8 2
+A Bool.false 0 0 0 0
+D 3 1 1 0
+V 13 tobj fap String.Pos.Raw.next 2 6 11
+D 11 1 1 0
+V 14 tobj fap Nat.sub 2 13 7
+D 13 1 1 0
+V 15 tobj fap Substring.Raw.nextn 3 1 10 14
+R 15
+A Bool.true 1 0 0 0
+D 11 1 1 0
+V 16 tobj fap Substring.Raw.nextn 3 1 10 3
+R 16
+M Init.Data.Int.Repr 0
+L Int.repr._closed_0
+L Int.repr._closed_1
+F Int.repr._closed_0 tobj 0
+V 1 tagged num 0
+V 2 tobj fap Int.ofNat 1 1
+R 2
+F Int.repr._closed_1 obj 0
+V 1 obj str -
+R 1
+F Int.repr obj 1 1 1 tobj
+V 2 tobj fap Int.repr._closed_0 0
+V 3 u8 fap Int.decLt 2 1 2
+C UInt8 3 u8 2
+A Bool.false 0 0 0 0
+V 4 tobj fap Int.natAbs 1 1
+V 5 obj fap Nat.reprFast 1 4
+R 5
+A Bool.true 1 0 0 0
+V 6 tobj fap Int.natAbs 1 1
+V 7 tagged num 1
+V 8 tobj fap Nat.sub 2 6 7
+D 6 1 1 0
+V 9 obj fap Int.repr._closed_1 0
+V 10 tobj fap Nat.add 2 8 7
+D 8 1 1 0
+V 11 obj fap Nat.reprFast 1 10
+I 9 1 0 1
+V 12 obj fap String.append 2 9 11
+D 11 1 0 0
+R 12
+Y Int.repr 1 Int String
+M Init.Data.Ord.String 0
+E String.compare u8 2 1 1 obj 2 1 obj 1 standard all lean_string_compare
+M Init.System.IOError 0
+L IO.Error.toString._closed_14
+L IO.Error.toString._closed_15
+L IO.Error.toString._closed_13
+L IO.Error.fopenErrorToString._closed_2
+L IO.Error.toString._closed_10
+L IO.Error.toString._closed_1
+L IO.Error.fopenErrorToString._closed_0
+L IO.Error.otherErrorToString._closed_0
+L IO.Error.toString._closed_7
+L IO.Error.toString._closed_6
+L IO.Error.toString._closed_9
+L IO.Error.toString._closed_11
+L IO.Error.toString._closed_5
+L IO.Error.fopenErrorToString._closed_1
+L IO.Error.toString._closed_0
+L IO.Error.toString._closed_4
+L IO.Error.toString._closed_2
+L IO.Error.toString._closed_8
+L IO.Error.toString._closed_3
+L IO.Error.toString._closed_12
+F IO.Error.toString._closed_14 obj 0
+V 1 obj str no%20such%20thing
+R 1
+F IO.Error.toString._closed_15 obj 0
+V 1 obj str end%20of%20file
+R 1
+F IO.Error.toString._closed_13 obj 0
+V 1 obj str inappropriate%20type
+R 1
+F IO.Error.fopenErrorToString._closed_2 obj 0
+V 1 obj str ,%20
+R 1
+F IO.Error.toString._closed_10 obj 0
+V 1 obj str no%20such%20file%20or%20directory
+R 1
+F IO.Error.toString._closed_1 obj 0
+V 1 obj str resource%20busy
+R 1
+F _private.Init.System.IOError.0.IO.Error.downCaseFirst obj 1 1 0 obj
+V 2 tagged num 0
+V 3 u32 fap String.Pos.Raw.get 2 1 2
+V 4 u32 num 65
+V 5 u8 fap UInt32.decLe 2 4 3
+C UInt8 5 u8 2
+A Bool.false 0 0 0 0
+V 6 obj fap String.Pos.Raw.set 3 1 2 3
+R 6
+A Bool.true 1 0 0 0
+V 7 u32 num 90
+V 8 u8 fap UInt32.decLe 2 3 7
+C UInt8 8 u8 2
+A Bool.false 0 0 0 0
+V 9 obj fap String.Pos.Raw.set 3 1 2 3
+R 9
+A Bool.true 1 0 0 0
+V 10 u32 num 32
+V 11 u32 fap UInt32.add 2 3 10
+V 12 obj fap String.Pos.Raw.set 3 1 2 11
+R 12
+F IO.Error.fopenErrorToString._closed_0 obj 0
+V 1 obj str %20(error%20code:%20
+R 1
+F IO.Error.otherErrorToString._closed_0 obj 0
+V 1 obj str )
+R 1
+F IO.Error.otherErrorToString obj 3 1 0 obj 2 0 u32 3 0 tobj
+C tobj 3 tobj 2
+A Option.none 0 0 0 0
+V 4 obj fap _private.Init.System.IOError.0.IO.Error.downCaseFirst 1 1
+V 5 obj fap IO.Error.fopenErrorToString._closed_0 0
+V 6 obj fap String.append 2 4 5
+V 7 tobj fap UInt32.toNat 1 2
+V 8 obj fap Nat.reprFast 1 7
+V 9 obj fap String.append 2 6 8
+D 8 1 0 0
+V 10 obj fap IO.Error.otherErrorToString._closed_0 0
+V 11 obj fap String.append 2 9 10
+R 11
+A Option.some 1 1 0 0
+V 12 tobj proj 0 3
+I 12 1 1 0
+D 3 1 0 0
+V 13 obj fap _private.Init.System.IOError.0.IO.Error.downCaseFirst 1 1
+V 14 obj fap IO.Error.fopenErrorToString._closed_0 0
+V 15 obj fap String.append 2 13 14
+V 16 tobj fap UInt32.toNat 1 2
+V 17 obj fap Nat.reprFast 1 16
+V 18 obj fap String.append 2 15 17
+D 17 1 0 0
+V 19 obj fap IO.Error.fopenErrorToString._closed_2 0
+V 20 obj fap String.append 2 18 19
+V 21 obj fap _private.Init.System.IOError.0.IO.Error.downCaseFirst 1 12
+V 22 obj fap String.append 2 20 21
+D 21 1 0 0
+V 23 obj fap IO.Error.otherErrorToString._closed_0 0
+V 24 obj fap String.append 2 22 23
+R 24
+Y IO.Error.otherErrorToString 3 String UInt32 Option String String
+F IO.Error.toString._closed_7 obj 0
+V 1 obj str protocol%20error
+R 1
+F IO.Error.toString._closed_6 obj 0
+V 1 obj str illegal%20operation
+R 1
+F IO.Error.toString._closed_9 obj 0
+V 1 obj str interrupted%20system%20call
+R 1
+F IO.userError tobj 1 1 0 obj
+V 2 obj ctor IO.Error.userError 18 1 0 0 1 1
+R 2
+X IO.userError lean_mk_io_user_error
+F IO.Error.toString._closed_11 obj 0
+V 1 obj str invalid%20argument
+R 1
+F IO.Error.toString._closed_5 obj 0
+V 1 obj str directory%20not%20empty
+R 1
+F IO.Error.fopenErrorToString._closed_1 obj 0
+V 1 obj str )%0A%20%20file:%20
+R 1
+F IO.Error.fopenErrorToString obj 4 1 0 obj 2 1 obj 3 0 u32 4 0 tobj
+C tobj 4 tobj 2
+A Option.none 0 0 0 0
+V 5 obj fap _private.Init.System.IOError.0.IO.Error.downCaseFirst 1 1
+V 6 obj fap IO.Error.fopenErrorToString._closed_0 0
+V 7 obj fap String.append 2 5 6
+V 8 tobj fap UInt32.toNat 1 3
+V 9 obj fap Nat.reprFast 1 8
+V 10 obj fap String.append 2 7 9
+D 9 1 0 0
+V 11 obj fap IO.Error.fopenErrorToString._closed_1 0
+V 12 obj fap String.append 2 10 11
+V 13 obj fap String.append 2 12 2
+R 13
+A Option.some 1 1 0 0
+V 14 tobj proj 0 4
+I 14 1 1 0
+D 4 1 0 0
+V 15 obj fap _private.Init.System.IOError.0.IO.Error.downCaseFirst 1 1
+V 16 obj fap IO.Error.fopenErrorToString._closed_0 0
+V 17 obj fap String.append 2 15 16
+V 18 tobj fap UInt32.toNat 1 3
+V 19 obj fap Nat.reprFast 1 18
+V 20 obj fap String.append 2 17 19
+D 19 1 0 0
+V 21 obj fap IO.Error.fopenErrorToString._closed_2 0
+V 22 obj fap String.append 2 20 21
+V 23 obj fap _private.Init.System.IOError.0.IO.Error.downCaseFirst 1 14
+V 24 obj fap String.append 2 22 23
+D 23 1 0 0
+V 25 obj fap IO.Error.fopenErrorToString._closed_1 0
+V 26 obj fap String.append 2 24 25
+V 27 obj fap String.append 2 26 2
+R 27
+Y IO.Error.fopenErrorToString 4 String String UInt32 Option String String
+F IO.Error.toString._closed_0 obj 0
+V 1 obj str already%20exists
+R 1
+F IO.Error.toString._closed_4 obj 0
+V 1 obj str hardware%20fault
+R 1
+F IO.Error.toString._closed_2 obj 0
+V 1 obj str resource%20vanished
+R 1
+F IO.Error.toString._closed_8 obj 0
+V 1 obj str time%20expired
+R 1
+F IO.Error.toString._closed_3 obj 0
+V 1 obj str unsupported%20operation
+R 1
+F IO.Error.toString._closed_12 obj 0
+V 1 obj str resource%20exhausted
+R 1
+F IO.Error.toString obj 1 1 0 tobj
+J 2 2 3 0 u32 4 0 obj
+V 5 tagged ctor Option.none 0 0 0 0 0
+V 6 obj fap IO.Error.otherErrorToString 3 4 3 5
+R 6
+C tobj 1 tobj 19
+A IO.Error.alreadyExists 0 2 0 4
+V 7 tobj proj 0 1
+I 7 1 1 0
+C tobj 7 tobj 2
+A Option.none 0 0 0 0
+V 8 u32 sproj 2 0 1
+V 9 obj proj 1 1
+I 9 1 0 0
+D 1 1 0 0
+V 10 obj fap IO.Error.toString._closed_0 0
+V 11 obj ctor Option.some 1 1 0 0 1 9
+I 10 1 0 1
+V 12 obj fap IO.Error.otherErrorToString 3 10 8 11
+R 12
+A Option.some 1 1 0 0
+V 13 u32 sproj 2 0 1
+V 14 obj proj 1 1
+I 14 1 0 0
+D 1 1 0 0
+V 15 tobj proj 0 7
+J 16 2 17 0 tobj 18 0 u8
+V 19 obj fap IO.Error.toString._closed_0 0
+J 20 1 21 0 obj
+I 19 1 0 1
+V 22 obj fap IO.Error.fopenErrorToString 4 19 15 13 21
+D 15 1 1 0
+R 22
+C UInt8 18 u8 2
+A Bool.false 0 0 0 0
+S 17 0 14
+G 20 1 17
+A Bool.true 1 0 0 0
+V 23 obj ctor Option.some 1 1 0 0 1 14
+G 20 1 23
+V 24 u8 isShared 7
+C UInt8 24 u8 2
+A Bool.false 0 0 0 0
+G 16 2 7 24
+A Bool.true 1 0 0 0
+I 15 1 1 0
+D 7 1 1 0
+G 16 2 _ 24
+A IO.Error.otherError 1 1 0 4
+V 25 u32 sproj 1 0 1
+V 26 obj proj 0 1
+I 26 1 0 0
+D 1 1 0 0
+G 2 2 25 26
+A IO.Error.resourceBusy 2 1 0 4
+V 27 u32 sproj 1 0 1
+V 28 obj proj 0 1
+I 28 1 0 0
+D 1 1 0 0
+V 29 obj fap IO.Error.toString._closed_1 0
+V 30 obj ctor Option.some 1 1 0 0 1 28
+I 29 1 0 1
+V 31 obj fap IO.Error.otherErrorToString 3 29 27 30
+R 31
+A IO.Error.resourceVanished 3 1 0 4
+V 32 u32 sproj 1 0 1
+V 33 obj proj 0 1
+I 33 1 0 0
+D 1 1 0 0
+V 34 obj fap IO.Error.toString._closed_2 0
+V 35 obj ctor Option.some 1 1 0 0 1 33
+I 34 1 0 1
+V 36 obj fap IO.Error.otherErrorToString 3 34 32 35
+R 36
+A IO.Error.unsupportedOperation 4 1 0 4
+V 37 u32 sproj 1 0 1
+V 38 obj proj 0 1
+I 38 1 0 0
+D 1 1 0 0
+V 39 obj fap IO.Error.toString._closed_3 0
+V 40 obj ctor Option.some 1 1 0 0 1 38
+I 39 1 0 1
+V 41 obj fap IO.Error.otherErrorToString 3 39 37 40
+R 41
+A IO.Error.hardwareFault 5 1 0 4
+V 42 u32 sproj 1 0 1
+D 1 1 0 0
+V 43 obj fap IO.Error.toString._closed_4 0
+V 44 tagged ctor Option.none 0 0 0 0 0
+I 43 1 0 1
+V 45 obj fap IO.Error.otherErrorToString 3 43 42 44
+R 45
+A IO.Error.unsatisfiedConstraints 6 1 0 4
+V 46 u32 sproj 1 0 1
+D 1 1 0 0
+V 47 obj fap IO.Error.toString._closed_5 0
+V 48 tagged ctor Option.none 0 0 0 0 0
+I 47 1 0 1
+V 49 obj fap IO.Error.otherErrorToString 3 47 46 48
+R 49
+A IO.Error.illegalOperation 7 1 0 4
+V 50 u32 sproj 1 0 1
+V 51 obj proj 0 1
+I 51 1 0 0
+D 1 1 0 0
+V 52 obj fap IO.Error.toString._closed_6 0
+V 53 obj ctor Option.some 1 1 0 0 1 51
+I 52 1 0 1
+V 54 obj fap IO.Error.otherErrorToString 3 52 50 53
+R 54
+A IO.Error.protocolError 8 1 0 4
+V 55 u32 sproj 1 0 1
+V 56 obj proj 0 1
+I 56 1 0 0
+D 1 1 0 0
+V 57 obj fap IO.Error.toString._closed_7 0
+V 58 obj ctor Option.some 1 1 0 0 1 56
+I 57 1 0 1
+V 59 obj fap IO.Error.otherErrorToString 3 57 55 58
+R 59
+A IO.Error.timeExpired 9 1 0 4
+V 60 u32 sproj 1 0 1
+V 61 obj proj 0 1
+I 61 1 0 0
+D 1 1 0 0
+V 62 obj fap IO.Error.toString._closed_8 0
+V 63 obj ctor Option.some 1 1 0 0 1 61
+I 62 1 0 1
+V 64 obj fap IO.Error.otherErrorToString 3 62 60 63
+R 64
+A IO.Error.interrupted 10 2 0 4
+V 65 obj proj 0 1
+I 65 1 0 0
+V 66 u32 sproj 2 0 1
+V 67 obj proj 1 1
+I 67 1 0 0
+D 1 1 0 0
+V 68 obj fap IO.Error.toString._closed_9 0
+V 69 obj ctor Option.some 1 1 0 0 1 67
+I 68 1 0 1
+V 70 obj fap IO.Error.fopenErrorToString 4 68 65 66 69
+D 65 1 0 0
+R 70
+A IO.Error.noFileOrDirectory 11 2 0 4
+V 71 obj proj 0 1
+I 71 1 0 0
+V 72 u32 sproj 2 0 1
+D 1 1 0 0
+V 73 obj fap IO.Error.toString._closed_10 0
+V 74 tagged ctor Option.none 0 0 0 0 0
+I 73 1 0 1
+V 75 obj fap IO.Error.fopenErrorToString 4 73 71 72 74
+D 71 1 0 0
+R 75
+A IO.Error.invalidArgument 12 2 0 4
+V 76 tobj proj 0 1
+I 76 1 1 0
+C tobj 76 tobj 2
+A Option.none 0 0 0 0
+V 77 u32 sproj 2 0 1
+V 78 obj proj 1 1
+I 78 1 0 0
+D 1 1 0 0
+V 79 obj fap IO.Error.toString._closed_11 0
+V 80 obj ctor Option.some 1 1 0 0 1 78
+I 79 1 0 1
+V 81 obj fap IO.Error.otherErrorToString 3 79 77 80
+R 81
+A Option.some 1 1 0 0
+V 82 u32 sproj 2 0 1
+V 83 obj proj 1 1
+I 83 1 0 0
+D 1 1 0 0
+V 84 tobj proj 0 76
+J 85 2 86 0 tobj 87 0 u8
+V 88 obj fap IO.Error.toString._closed_11 0
+J 89 1 90 0 obj
+I 88 1 0 1
+V 91 obj fap IO.Error.fopenErrorToString 4 88 84 82 90
+D 84 1 1 0
+R 91
+C UInt8 87 u8 2
+A Bool.false 0 0 0 0
+S 86 0 83
+G 89 1 86
+A Bool.true 1 0 0 0
+V 92 obj ctor Option.some 1 1 0 0 1 83
+G 89 1 92
+V 93 u8 isShared 76
+C UInt8 93 u8 2
+A Bool.false 0 0 0 0
+G 85 2 76 93
+A Bool.true 1 0 0 0
+I 84 1 1 0
+D 76 1 1 0
+G 85 2 _ 93
+A IO.Error.permissionDenied 13 2 0 4
+V 94 tobj proj 0 1
+C tobj 94 tobj 2
+A Option.none 0 0 0 0
+V 95 u32 sproj 2 0 1
+V 96 obj proj 1 1
+I 96 1 0 0
+D 1 1 0 0
+G 2 2 95 96
+A Option.some 1 1 0 0
+I 94 1 0 0
+V 97 u32 sproj 2 0 1
+V 98 obj proj 1 1
+I 98 1 0 0
+D 1 1 0 0
+V 99 tobj proj 0 94
+I 99 1 1 0
+D 94 1 0 0
+V 100 tagged ctor Option.none 0 0 0 0 0
+V 101 obj fap IO.Error.fopenErrorToString 4 98 99 97 100
+D 99 1 1 0
+R 101
+A IO.Error.resourceExhausted 14 2 0 4
+V 102 tobj proj 0 1
+I 102 1 1 0
+C tobj 102 tobj 2
+A Option.none 0 0 0 0
+V 103 u32 sproj 2 0 1
+V 104 obj proj 1 1
+I 104 1 0 0
+D 1 1 0 0
+V 105 obj fap IO.Error.toString._closed_12 0
+V 106 obj ctor Option.some 1 1 0 0 1 104
+I 105 1 0 1
+V 107 obj fap IO.Error.otherErrorToString 3 105 103 106
+R 107
+A Option.some 1 1 0 0
+V 108 u32 sproj 2 0 1
+V 109 obj proj 1 1
+I 109 1 0 0
+D 1 1 0 0
+V 110 tobj proj 0 102
+J 111 2 112 0 tobj 113 0 u8
+V 114 obj fap IO.Error.toString._closed_12 0
+J 115 1 116 0 obj
+I 114 1 0 1
+V 117 obj fap IO.Error.fopenErrorToString 4 114 110 108 116
+D 110 1 1 0
+R 117
+C UInt8 113 u8 2
+A Bool.false 0 0 0 0
+S 112 0 109
+G 115 1 112
+A Bool.true 1 0 0 0
+V 118 obj ctor Option.some 1 1 0 0 1 109
+G 115 1 118
+V 119 u8 isShared 102
+C UInt8 119 u8 2
+A Bool.false 0 0 0 0
+G 111 2 102 119
+A Bool.true 1 0 0 0
+I 110 1 1 0
+D 102 1 1 0
+G 111 2 _ 119
+A IO.Error.inappropriateType 15 2 0 4
+V 120 tobj proj 0 1
+I 120 1 1 0
+C tobj 120 tobj 2
+A Option.none 0 0 0 0
+V 121 u32 sproj 2 0 1
+V 122 obj proj 1 1
+I 122 1 0 0
+D 1 1 0 0
+V 123 obj fap IO.Error.toString._closed_13 0
+V 124 obj ctor Option.some 1 1 0 0 1 122
+I 123 1 0 1
+V 125 obj fap IO.Error.otherErrorToString 3 123 121 124
+R 125
+A Option.some 1 1 0 0
+V 126 u32 sproj 2 0 1
+V 127 obj proj 1 1
+I 127 1 0 0
+D 1 1 0 0
+V 128 tobj proj 0 120
+J 129 2 130 0 tobj 131 0 u8
+V 132 obj fap IO.Error.toString._closed_13 0
+J 133 1 134 0 obj
+I 132 1 0 1
+V 135 obj fap IO.Error.fopenErrorToString 4 132 128 126 134
+D 128 1 1 0
+R 135
+C UInt8 131 u8 2
+A Bool.false 0 0 0 0
+S 130 0 127
+G 133 1 130
+A Bool.true 1 0 0 0
+V 136 obj ctor Option.some 1 1 0 0 1 127
+G 133 1 136
+V 137 u8 isShared 120
+C UInt8 137 u8 2
+A Bool.false 0 0 0 0
+G 129 2 120 137
+A Bool.true 1 0 0 0
+I 128 1 1 0
+D 120 1 1 0
+G 129 2 _ 137
+A IO.Error.noSuchThing 16 2 0 4
+V 138 tobj proj 0 1
+I 138 1 1 0
+C tobj 138 tobj 2
+A Option.none 0 0 0 0
+V 139 u32 sproj 2 0 1
+V 140 obj proj 1 1
+I 140 1 0 0
+D 1 1 0 0
+V 141 obj fap IO.Error.toString._closed_14 0
+V 142 obj ctor Option.some 1 1 0 0 1 140
+I 141 1 0 1
+V 143 obj fap IO.Error.otherErrorToString 3 141 139 142
+R 143
+A Option.some 1 1 0 0
+V 144 u32 sproj 2 0 1
+V 145 obj proj 1 1
+I 145 1 0 0
+D 1 1 0 0
+V 146 tobj proj 0 138
+J 147 2 148 0 tobj 149 0 u8
+V 150 obj fap IO.Error.toString._closed_14 0
+J 151 1 152 0 obj
+I 150 1 0 1
+V 153 obj fap IO.Error.fopenErrorToString 4 150 146 144 152
+D 146 1 1 0
+R 153
+C UInt8 149 u8 2
+A Bool.false 0 0 0 0
+S 148 0 145
+G 151 1 148
+A Bool.true 1 0 0 0
+V 154 obj ctor Option.some 1 1 0 0 1 145
+G 151 1 154
+V 155 u8 isShared 138
+C UInt8 155 u8 2
+A Bool.false 0 0 0 0
+G 147 2 138 155
+A Bool.true 1 0 0 0
+I 146 1 1 0
+D 138 1 1 0
+G 147 2 _ 155
+A IO.Error.unexpectedEof 17 0 0 0
+V 156 obj fap IO.Error.toString._closed_15 0
+I 156 1 0 1
+R 156
+A IO.Error.userError 18 1 0 0
+V 157 obj proj 0 1
+I 157 1 0 0
+D 1 1 0 0
+R 157
+X IO.Error.toString lean_io_error_to_string
+M Init.System.IO 0
+E IO.initializing u8 1 1 0 void 1 standard all lean_io_initializing
+M Init.Data.ToString.Name 0
+L _private.Init.Data.ToString.Name.0.Lean.Name.escape._closed_0
+L _private.Init.Data.ToString.Name.0.Lean.Name.escape._closed_1
+L _private.Init.Data.ToString.Name.0.Lean.Name.escape._closed_2
+L _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscape._redArg._closed_2
+L _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscape._redArg._closed_1
+L _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscape._redArg._closed_0
+L _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscape._redArg._closed_3
+L _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_0
+L _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_1
+L _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_2
+L _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_3
+L _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_4
+L _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_5
+L _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_6
+L _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_7
+L _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_8
+L _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_9
+L Lean.Name.toStringWithSep._closed_0
+L _private.Init.Data.ToString.Name.0.Lean.Name.toStringWithToken.maybePseudoSyntax._closed_0
+L _private.Init.Data.ToString.Name.0.Lean.Name.toStringWithToken.maybePseudoSyntax._closed_1
+L _private.Init.Data.ToString.Name.0.Lean.Name.toStringWithToken.maybePseudoSyntax._closed_2
+L _private.Init.Data.ToString.Name.0.Lean.Name.toStringWithToken.maybePseudoSyntax._closed_3
+L _private.Init.Data.ToString.Name.0.Lean.Name.toStringWithToken.maybePseudoSyntax._closed_4
+L _private.Init.Data.ToString.Name.0.Lean.Name.toStringWithToken.maybePseudoSyntax._closed_5
+L Lean.Name.toStringWithToken._closed_0
+F _private.Init.Data.ToString.Name.0.Lean.Name.escape._closed_0 obj 0
+V 1 obj str %
+R 1
+F WellFounded.opaqueFix₃._at_.String.Slice.contains._at_._private.Init.Data.ToString.Name.0.Lean.Name.toStringWithSep.maybeEscape.spec_0.spec_0._redArg u8 3 1 1 obj 2 0 tobj 3 0 u8
+V 4 obj proj 0 1
+V 5 tobj proj 1 1
+V 6 tobj proj 2 1
+V 7 tobj fap Nat.sub 2 6 5
+V 8 u8 fap Nat.decEq 2 2 7
+D 7 1 1 0
+C UInt8 8 u8 2
+A Bool.false 0 0 0 0
+V 9 tobj fap Nat.add 2 5 2
+D 2 1 1 0
+V 10 u32 fap String.decodeChar 3 4 9 _
+V 11 u32 num 187
+V 12 u8 fap UInt32.decEq 2 10 11
+C UInt8 12 u8 2
+A Bool.false 0 0 0 0
+V 13 tagged fap String.Pos.next 3 4 9 _
+D 9 1 1 0
+V 14 tobj fap Nat.sub 2 13 5
+V 15 u8 fap WellFounded.opaqueFix₃._at_.String.Slice.contains._at_._private.Init.Data.ToString.Name.0.Lean.Name.toStringWithSep.maybeEscape.spec_0.spec_0._redArg 3 1 14 12
+R 15
+A Bool.true 1 0 0 0
+D 9 1 1 0
+R 12
+A Bool.true 1 0 0 0
+D 2 1 1 0
+R 3
+F String.Slice.contains._at_._private.Init.Data.ToString.Name.0.Lean.Name.toStringWithSep.maybeEscape.spec_0 u8 1 1 1 obj
+V 2 tagged num 0
+V 3 u8 num 0
+V 4 u8 fap WellFounded.opaqueFix₃._at_.String.Slice.contains._at_._private.Init.Data.ToString.Name.0.Lean.Name.toStringWithSep.maybeEscape.spec_0.spec_0._redArg 3 1 2 3
+R 4
+F _private.Init.Data.ToString.Name.0.Lean.Name.escape._closed_1 obj 0
+V 1 u32 fap Lean.idBeginEscape 0
+V 2 obj fap _private.Init.Data.ToString.Name.0.Lean.Name.escape._closed_0 0
+I 2 1 0 1
+V 3 obj fap String.push 2 2 1
+R 3
+F _private.Init.Data.ToString.Name.0.Lean.Name.escape._closed_2 obj 0
+V 1 u32 fap Lean.idEndEscape 0
+V 2 obj fap _private.Init.Data.ToString.Name.0.Lean.Name.escape._closed_0 0
+I 2 1 0 1
+V 3 obj fap String.push 2 2 1
+R 3
+F String.Slice.Pos.skipWhile._at_._private.Init.Data.ToString.Name.0.Lean.Name.toStringWithSep.maybeEscape.spec_1 tobj 2 1 1 obj 2 0 tobj
+V 3 obj proj 0 1
+V 4 tobj proj 1 1
+V 5 tobj proj 2 1
+V 6 tobj fap Nat.add 2 4 2
+J 7 0
+V 8 tagged fap String.Pos.next 3 3 6 _
+V 9 tobj fap Nat.sub 2 8 6
+D 6 1 1 0
+V 10 tobj fap Nat.add 2 2 9
+D 9 1 1 0
+V 11 tagged num 1
+V 12 tobj fap Nat.add 2 2 11
+V 13 u8 fap Nat.ble 2 12 10
+D 12 1 1 0
+C UInt8 13 u8 2
+A Bool.false 0 0 0 0
+D 10 1 1 0
+R 2
+A Bool.true 1 0 0 0
+D 2 1 1 0
+V 14 tobj fap String.Slice.Pos.skipWhile._at_._private.Init.Data.ToString.Name.0.Lean.Name.toStringWithSep.maybeEscape.spec_1 2 1 10
+R 14
+J 15 1 16 0 u8
+C UInt8 16 u8 2
+A Bool.false 0 0 0 0
+D 6 1 1 0
+R 2
+A Bool.true 1 0 0 0
+G 7 0
+V 17 tagged num 0
+V 18 tobj fap Nat.sub 2 5 6
+V 19 u8 fap Nat.decEq 2 17 18
+D 18 1 1 0
+C UInt8 19 u8 2
+A Bool.false 0 0 0 0
+V 20 u32 fap String.decodeChar 3 3 6 _
+J 21 0
+V 22 u32 num 95
+V 23 u8 fap UInt32.decEq 2 20 22
+C UInt8 23 u8 2
+A Bool.false 0 0 0 0
+V 24 u32 num 39
+V 25 u8 fap UInt32.decEq 2 20 24
+C UInt8 25 u8 2
+A Bool.false 0 0 0 0
+V 26 u32 num 33
+V 27 u8 fap UInt32.decEq 2 20 26
+C UInt8 27 u8 2
+A Bool.false 0 0 0 0
+V 28 u32 num 63
+V 29 u8 fap UInt32.decEq 2 20 28
+C UInt8 29 u8 2
+A Bool.false 0 0 0 0
+V 30 u8 fap Lean.isLetterLike 1 20
+C UInt8 30 u8 2
+A Bool.false 0 0 0 0
+V 31 u8 fap Lean.isSubScriptAlnum 1 20
+G 15 1 31
+A Bool.true 1 0 0 0
+G 15 1 30
+A Bool.true 1 0 0 0
+G 7 0
+A Bool.true 1 0 0 0
+G 7 0
+A Bool.true 1 0 0 0
+G 7 0
+A Bool.true 1 0 0 0
+G 7 0
+J 32 0
+V 33 u32 num 48
+V 34 u8 fap UInt32.decLe 2 33 20
+C UInt8 34 u8 2
+A Bool.false 0 0 0 0
+G 21 0
+A Bool.true 1 0 0 0
+V 35 u32 num 57
+V 36 u8 fap UInt32.decLe 2 20 35
+C UInt8 36 u8 2
+A Bool.false 0 0 0 0
+G 21 0
+A Bool.true 1 0 0 0
+G 7 0
+J 37 0
+V 38 u32 num 97
+V 39 u8 fap UInt32.decLe 2 38 20
+C UInt8 39 u8 2
+A Bool.false 0 0 0 0
+G 32 0
+A Bool.true 1 0 0 0
+V 40 u32 num 122
+V 41 u8 fap UInt32.decLe 2 20 40
+C UInt8 41 u8 2
+A Bool.false 0 0 0 0
+G 32 0
+A Bool.true 1 0 0 0
+G 7 0
+V 42 u32 num 65
+V 43 u8 fap UInt32.decLe 2 42 20
+C UInt8 43 u8 2
+A Bool.false 0 0 0 0
+G 37 0
+A Bool.true 1 0 0 0
+V 44 u32 num 90
+V 45 u8 fap UInt32.decLe 2 20 44
+C UInt8 45 u8 2
+A Bool.false 0 0 0 0
+G 37 0
+A Bool.true 1 0 0 0
+G 7 0
+A Bool.true 1 0 0 0
+D 6 1 1 0
+R 2
+F _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscape._redArg._closed_2 obj 0
+V 1 obj str value%20is%20none
+R 1
+F _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscape._redArg._closed_1 obj 0
+V 1 obj str Option.get!
+R 1
+F _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscape._redArg._closed_0 obj 0
+V 1 obj str Init.Data.Option.BasicAux
+R 1
+F _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscape._redArg._closed_3 obj 0
+V 1 obj fap _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscape._redArg._closed_2 0
+V 2 tagged num 14
+V 3 tagged num 22
+V 4 obj fap _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscape._redArg._closed_1 0
+V 5 obj fap _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscape._redArg._closed_0 0
+V 6 obj fap mkPanicMessageWithDecl 5 5 4 3 2 1
+R 6
+F panic._at_._private.Init.Data.ToString.Name.0.Lean.Name.toStringWithSep.maybeEscape.spec_2 obj 1 1 0 obj
+V 2 obj fap String.instInhabitedSlice 0
+V 3 tobj fap panicCore 3 _ 2 1
+R 3
+F _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_0 u8 0
+V 1 u32 num 95
+V 2 u8 fap UInt32.toUInt8 1 1
+R 2
+F _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_1 u8 0
+V 1 u32 num 39
+V 2 u8 fap UInt32.toUInt8 1 1
+R 2
+F _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_2 u8 0
+V 1 u32 num 33
+V 2 u8 fap UInt32.toUInt8 1 1
+R 2
+F _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_3 u8 0
+V 1 u32 num 63
+V 2 u8 fap UInt32.toUInt8 1 1
+R 2
+F _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_4 u8 0
+V 1 u32 num 48
+V 2 u8 fap UInt32.toUInt8 1 1
+R 2
+F _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_5 u8 0
+V 1 u32 num 57
+V 2 u8 fap UInt32.toUInt8 1 1
+R 2
+F _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_6 u8 0
+V 1 u32 num 65
+V 2 u8 fap UInt32.toUInt8 1 1
+R 2
+F _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_7 u8 0
+V 1 u32 num 90
+V 2 u8 fap UInt32.toUInt8 1 1
+R 2
+F _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_8 u8 0
+V 1 u32 num 97
+V 2 u8 fap UInt32.toUInt8 1 1
+R 2
+F _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_9 u8 0
+V 1 u32 num 122
+V 2 u8 fap UInt32.toUInt8 1 1
+R 2
+F _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest u8 2 1 1 obj 2 0 tobj
+J 3 0
+V 4 tagged num 1
+V 5 tobj fap Nat.add 2 2 4
+D 2 1 1 0
+V 6 u8 fap _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest 2 1 5
+R 6
+V 7 tagged fap String.utf8ByteSize 1 1
+V 8 u8 fap Nat.decLt 2 2 7
+C UInt8 8 u8 2
+A Bool.false 0 0 0 0
+D 2 1 1 0
+V 9 u8 num 1
+R 9
+A Bool.true 1 0 0 0
+I 2 1 1 0
+V 10 u8 fap String.getUTF8Byte 3 1 2 _
+J 11 0
+V 12 u8 fap _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_0 0
+V 13 u8 fap UInt8.decEq 2 10 12
+C UInt8 13 u8 2
+A Bool.false 0 0 0 0
+V 14 u8 fap _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_1 0
+V 15 u8 fap UInt8.decEq 2 10 14
+C UInt8 15 u8 2
+A Bool.false 0 0 0 0
+V 16 u8 fap _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_2 0
+V 17 u8 fap UInt8.decEq 2 10 16
+C UInt8 17 u8 2
+A Bool.false 0 0 0 0
+V 18 u8 fap _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_3 0
+V 19 u8 fap UInt8.decEq 2 10 18
+C UInt8 19 u8 2
+A Bool.false 0 0 0 0
+D 2 1 1 0
+R 19
+A Bool.true 1 0 0 0
+G 3 0
+A Bool.true 1 0 0 0
+G 3 0
+A Bool.true 1 0 0 0
+G 3 0
+A Bool.true 1 0 0 0
+G 3 0
+J 20 0
+V 21 u8 fap _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_4 0
+V 22 u8 fap UInt8.decLe 2 21 10
+C UInt8 22 u8 2
+A Bool.false 0 0 0 0
+G 11 0
+A Bool.true 1 0 0 0
+V 23 u8 fap _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_5 0
+V 24 u8 fap UInt8.decLe 2 10 23
+C UInt8 24 u8 2
+A Bool.false 0 0 0 0
+G 11 0
+A Bool.true 1 0 0 0
+G 3 0
+J 25 0
+V 26 u8 fap _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_6 0
+V 27 u8 fap UInt8.decLe 2 26 10
+C UInt8 27 u8 2
+A Bool.false 0 0 0 0
+G 20 0
+A Bool.true 1 0 0 0
+V 28 u8 fap _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_7 0
+V 29 u8 fap UInt8.decLe 2 10 28
+C UInt8 29 u8 2
+A Bool.false 0 0 0 0
+G 20 0
+A Bool.true 1 0 0 0
+G 3 0
+V 30 u8 fap _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_8 0
+V 31 u8 fap UInt8.decLe 2 30 10
+C UInt8 31 u8 2
+A Bool.false 0 0 0 0
+G 25 0
+A Bool.true 1 0 0 0
+V 32 u8 fap _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_9 0
+V 33 u8 fap UInt8.decLe 2 10 32
+C UInt8 33 u8 2
+A Bool.false 0 0 0 0
+G 25 0
+A Bool.true 1 0 0 0
+G 3 0
+F _private.Init.Data.ToString.Name.0.Lean.Name.toStringWithSep.maybeEscape obj 3 1 0 u8 2 0 obj 3 0 u8
+J 4 0
+V 5 tagged num 0
+V 6 tagged fap String.utf8ByteSize 1 2
+I 2 1 0 0
+V 7 obj ctor String.Slice.mk 0 3 0 0 3 2 5 6
+V 8 u8 fap String.Slice.contains._at_._private.Init.Data.ToString.Name.0.Lean.Name.toStringWithSep.maybeEscape.spec_0 1 7
+D 7 1 0 0
+C UInt8 8 u8 2
+A Bool.false 0 0 0 0
+V 9 obj fap _private.Init.Data.ToString.Name.0.Lean.Name.escape._closed_1 0
+I 9 1 0 1
+V 10 obj fap String.append 2 9 2
+D 2 1 0 0
+V 11 obj fap _private.Init.Data.ToString.Name.0.Lean.Name.escape._closed_2 0
+V 12 obj fap String.append 2 10 11
+R 12
+A Bool.true 1 0 0 0
+R 2
+J 13 1 14 0 u8
+C UInt8 14 u8 2
+A Bool.false 0 0 0 0
+G 4 0
+A Bool.true 1 0 0 0
+R 2
+J 15 4 16 0 tobj 17 0 obj 18 0 tobj 19 0 tobj
+V 20 tobj fap String.Slice.Pos.skipWhile._at_._private.Init.Data.ToString.Name.0.Lean.Name.toStringWithSep.maybeEscape.spec_1 2 17 16
+D 17 1 0 0
+V 21 tobj fap Nat.sub 2 19 18
+D 18 1 1 0
+D 19 1 1 0
+V 22 u8 fap Nat.decEq 2 20 21
+D 21 1 1 0
+D 20 1 1 0
+G 13 1 22
+J 23 4 24 0 tobj 25 0 tobj 26 0 tobj 27 0 u8
+C UInt8 27 u8 2
+A Bool.false 0 0 0 0
+D 26 1 1 0
+D 24 1 1 0
+V 28 obj fap _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscape._redArg._closed_3 0
+I 28 1 0 1
+V 29 obj fap panic._at_._private.Init.Data.ToString.Name.0.Lean.Name.toStringWithSep.maybeEscape.spec_2 1 28
+V 30 tobj proj 1 29
+I 30 1 1 0
+V 31 tobj proj 2 29
+I 31 1 1 0
+G 15 4 25 29 30 31
+A Bool.true 1 0 0 0
+I 24 1 1 0
+I 26 1 1 0
+I 2 1 0 0
+V 32 obj ctor String.Slice.mk 0 3 0 0 3 2 26 24
+G 15 4 25 32 26 24
+J 33 0
+V 34 tagged num 0
+V 35 tagged fap String.utf8ByteSize 1 2
+I 2 1 0 0
+V 36 obj ctor Substring.Raw.mk 0 3 0 0 3 2 34 35
+V 37 tagged num 1
+V 38 tobj fap Substring.Raw.nextn 3 36 37 34
+D 36 1 0 0
+V 39 u8 fap String.Pos.Raw.isValid 2 2 38
+C UInt8 39 u8 2
+A Bool.false 0 0 0 0
+G 23 4 35 34 38 39
+A Bool.true 1 0 0 0
+V 40 u8 fap String.Pos.Raw.isValid 2 2 35
+C UInt8 40 u8 2
+A Bool.false 0 0 0 0
+G 23 4 35 34 38 40
+A Bool.true 1 0 0 0
+V 41 u8 fap Nat.ble 2 38 35
+G 23 4 35 34 38 41
+J 42 1 43 0 u32
+V 44 u32 num 95
+V 45 u8 fap UInt32.decEq 2 43 44
+C UInt8 45 u8 2
+A Bool.false 0 0 0 0
+V 46 u8 fap Lean.isLetterLike 1 43
+C UInt8 46 u8 2
+A Bool.false 0 0 0 0
+G 13 1 46
+A Bool.true 1 0 0 0
+G 33 0
+A Bool.true 1 0 0 0
+G 33 0
+J 47 1 48 0 u32
+V 49 u32 num 97
+V 50 u8 fap UInt32.decLe 2 49 48
+C UInt8 50 u8 2
+A Bool.false 0 0 0 0
+G 42 1 48
+A Bool.true 1 0 0 0
+V 51 u32 num 122
+V 52 u8 fap UInt32.decLe 2 48 51
+C UInt8 52 u8 2
+A Bool.false 0 0 0 0
+G 42 1 48
+A Bool.true 1 0 0 0
+G 33 0
+J 53 1 54 0 u32
+V 55 u32 num 65
+V 56 u8 fap UInt32.decLe 2 55 54
+C UInt8 56 u8 2
+A Bool.false 0 0 0 0
+G 47 1 54
+A Bool.true 1 0 0 0
+V 57 u32 num 90
+V 58 u8 fap UInt32.decLe 2 54 57
+C UInt8 58 u8 2
+A Bool.false 0 0 0 0
+G 47 1 54
+A Bool.true 1 0 0 0
+G 33 0
+J 59 0
+V 60 tagged num 0
+V 61 tagged fap String.utf8ByteSize 1 2
+I 2 1 0 0
+V 62 obj ctor String.Slice.mk 0 3 0 0 3 2 60 61
+V 63 tobj fap String.Slice.Pos.get? 2 62 60
+D 62 1 0 0
+C tobj 63 tobj 2
+A Option.none 0 0 0 0
+V 64 u32 num 65
+G 53 1 64
+A Option.some 1 1 0 0
+V 65 tobj proj 0 63
+I 65 1 1 0
+D 63 1 0 0
+V 66 u32 unbox 65
+D 65 1 1 0
+G 53 1 66
+J 67 0
+V 68 tagged num 1
+V 69 u8 fap _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest 2 2 68
+C UInt8 69 u8 2
+A Bool.false 0 0 0 0
+G 59 0
+A Bool.true 1 0 0 0
+G 13 1 69
+C UInt8 1 u8 2
+A Bool.false 0 0 0 0
+R 2
+A Bool.true 1 0 0 0
+V 70 tagged num 0
+V 71 tagged fap String.utf8ByteSize 1 2
+V 72 u8 fap Nat.decLt 2 70 71
+C UInt8 72 u8 2
+A Bool.false 0 0 0 0
+V 73 obj fap _private.Init.Data.ToString.Name.0.Lean.Name.escape._closed_1 0
+I 73 1 0 1
+V 74 obj fap String.append 2 73 2
+D 2 1 0 0
+V 75 obj fap _private.Init.Data.ToString.Name.0.Lean.Name.escape._closed_2 0
+V 76 obj fap String.append 2 74 75
+R 76
+A Bool.true 1 0 0 0
+C UInt8 3 u8 2
+A Bool.false 0 0 0 0
+V 77 u8 fap String.getUTF8Byte 3 2 70 _
+J 78 0
+V 79 u8 fap _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_0 0
+V 80 u8 fap UInt8.decEq 2 77 79
+C UInt8 80 u8 2
+A Bool.false 0 0 0 0
+G 59 0
+A Bool.true 1 0 0 0
+G 67 0
+J 81 0
+V 82 u8 fap _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_6 0
+V 83 u8 fap UInt8.decLe 2 82 77
+C UInt8 83 u8 2
+A Bool.false 0 0 0 0
+G 78 0
+A Bool.true 1 0 0 0
+V 84 u8 fap _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_7 0
+V 85 u8 fap UInt8.decLe 2 77 84
+C UInt8 85 u8 2
+A Bool.false 0 0 0 0
+G 78 0
+A Bool.true 1 0 0 0
+G 67 0
+V 86 u8 fap _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_8 0
+V 87 u8 fap UInt8.decLe 2 86 77
+C UInt8 87 u8 2
+A Bool.false 0 0 0 0
+G 81 0
+A Bool.true 1 0 0 0
+V 88 u8 fap _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_9 0
+V 89 u8 fap UInt8.decLe 2 77 88
+C UInt8 89 u8 2
+A Bool.false 0 0 0 0
+G 81 0
+A Bool.true 1 0 0 0
+G 67 0
+A Bool.true 1 0 0 0
+G 4 0
+F Lean.Name.toStringWithSep._closed_0 obj 0
+V 1 obj str [anonymous]
+R 1
+F Lean.Name.toStringWithSep._at_.Lean.Name.toStringWithToken._at_.Lean.Name.toString.spec_0.spec_0 obj 3 1 1 obj 2 0 u8 3 0 tobj
+C tobj 3 tobj 3
+A Lean.Name.anonymous._impl 0 0 0 0
+V 4 obj fap Lean.Name.toStringWithSep._closed_0 0
+I 4 1 0 1
+R 4
+A Lean.Name.str._impl 1 2 0 8
+V 5 tobj proj 0 3
+C tobj 5 tobj 2
+A Lean.Name.anonymous._impl 0 0 0 0
+V 6 obj proj 1 3
+I 6 1 0 0
+D 3 1 0 0
+V 7 u8 num 0
+V 8 obj fap _private.Init.Data.ToString.Name.0.Lean.Name.toStringWithSep.maybeEscape 3 2 6 7
+R 8
+O
+I 5 1 1 0
+V 9 obj proj 1 3
+I 9 1 0 0
+D 3 1 0 0
+V 10 obj fap Lean.Name.toStringWithSep._at_.Lean.Name.toStringWithToken._at_.Lean.Name.toString.spec_0.spec_0 3 1 2 5
+V 11 obj fap String.append 2 10 1
+V 12 u8 num 0
+V 13 obj fap _private.Init.Data.ToString.Name.0.Lean.Name.toStringWithSep.maybeEscape 3 2 9 12
+V 14 obj fap String.append 2 11 13
+D 13 1 0 0
+R 14
+A Lean.Name.num._impl 2 2 0 8
+V 15 tobj proj 0 3
+C tobj 15 tobj 2
+A Lean.Name.anonymous._impl 0 0 0 0
+V 16 tobj proj 1 3
+I 16 1 1 0
+D 3 1 0 0
+V 17 obj fap Nat.reprFast 1 16
+R 17
+O
+I 15 1 1 0
+V 18 tobj proj 1 3
+I 18 1 1 0
+D 3 1 0 0
+V 19 obj fap Lean.Name.toStringWithSep._at_.Lean.Name.toStringWithToken._at_.Lean.Name.toString.spec_0.spec_0 3 1 2 15
+V 20 obj fap String.append 2 19 1
+V 21 obj fap Nat.reprFast 1 18
+V 22 obj fap String.append 2 20 21
+D 21 1 0 0
+R 22
+F _private.Init.Data.ToString.Name.0.Lean.Name.toStringWithToken.maybePseudoSyntax._closed_0 obj 0
+V 1 obj str _
+R 1
+F _private.Init.Data.ToString.Name.0.Lean.Name.toStringWithToken.maybePseudoSyntax._closed_1 tobj 0
+V 1 obj fap _private.Init.Data.ToString.Name.0.Lean.Name.toStringWithToken.maybePseudoSyntax._closed_0 0
+I 1 1 0 1
+V 2 tobj fap Lean.Name.mkStr1 1 1
+R 2
+F _private.Init.Data.ToString.Name.0.Lean.Name.toStringWithToken.maybePseudoSyntax._closed_2 obj 0
+V 1 obj str ?
+R 1
+F _private.Init.Data.ToString.Name.0.Lean.Name.toStringWithToken.maybePseudoSyntax._closed_3 tobj 0
+V 1 obj fap _private.Init.Data.ToString.Name.0.Lean.Name.toStringWithToken.maybePseudoSyntax._closed_2 0
+V 2 tagged fap String.utf8ByteSize 1 1
+R 2
+F _private.Init.Data.ToString.Name.0.Lean.Name.toStringWithToken.maybePseudoSyntax._closed_4 obj 0
+V 1 obj str #
+R 1
+F _private.Init.Data.ToString.Name.0.Lean.Name.toStringWithToken.maybePseudoSyntax._closed_5 tobj 0
+V 1 obj fap _private.Init.Data.ToString.Name.0.Lean.Name.toStringWithToken.maybePseudoSyntax._closed_4 0
+V 2 tagged fap String.utf8ByteSize 1 1
+R 2
+F _private.Init.Data.ToString.Name.0.Lean.Name.toStringWithToken.maybePseudoSyntax u8 1 1 1 tobj
+V 2 tobj fap _private.Init.Data.ToString.Name.0.Lean.Name.toStringWithToken.maybePseudoSyntax._closed_1 0
+V 3 u8 fap Lean.Name.beq 2 1 2
+V 4 u8 num 1
+C UInt8 3 u8 2
+A Bool.false 0 0 0 0
+V 5 tobj fap Lean.Name.getRoot 1 1
+C tobj 5 tobj 2
+A Lean.Name.str._impl 1 2 0 8
+V 6 obj proj 1 5
+I 6 1 0 0
+D 5 1 0 0
+J 7 0
+V 8 obj fap _private.Init.Data.ToString.Name.0.Lean.Name.toStringWithToken.maybePseudoSyntax._closed_2 0
+V 9 tagged fap String.utf8ByteSize 1 6
+V 10 tobj fap _private.Init.Data.ToString.Name.0.Lean.Name.toStringWithToken.maybePseudoSyntax._closed_3 0
+V 11 u8 fap Nat.decLe 2 10 9
+C UInt8 11 u8 2
+A Bool.false 0 0 0 0
+D 6 1 0 0
+R 11
+A Bool.true 1 0 0 0
+V 12 tagged num 0
+V 13 u8 fap String.Slice.Pattern.Internal.memcmpStr 7 6 8 12 12 10 _ _
+D 6 1 0 0
+R 13
+V 14 obj fap _private.Init.Data.ToString.Name.0.Lean.Name.toStringWithToken.maybePseudoSyntax._closed_4 0
+V 15 tagged fap String.utf8ByteSize 1 6
+V 16 tobj fap _private.Init.Data.ToString.Name.0.Lean.Name.toStringWithToken.maybePseudoSyntax._closed_5 0
+V 17 u8 fap Nat.decLe 2 16 15
+C UInt8 17 u8 2
+A Bool.false 0 0 0 0
+G 7 0
+A Bool.true 1 0 0 0
+V 18 tagged num 0
+V 19 u8 fap String.Slice.Pattern.Internal.memcmpStr 7 6 14 18 18 16 _ _
+C UInt8 19 u8 2
+A Bool.false 0 0 0 0
+G 7 0
+A Bool.true 1 0 0 0
+D 6 1 0 0
+R 4
+O
+D 5 1 1 0
+R 3
+A Bool.true 1 0 0 0
+R 4
+F Lean.Name.toStringWithToken._closed_0 obj 0
+V 1 obj str .
+R 1
+F Lean.Name.toStringWithToken._at_.Lean.Name.toString.spec_0 obj 2 1 0 tobj 2 0 u8
+V 3 obj fap Lean.Name.toStringWithToken._closed_0 0
+C UInt8 2 u8 2
+A Bool.false 0 0 0 0
+V 4 obj fap Lean.Name.toStringWithSep._at_.Lean.Name.toStringWithToken._at_.Lean.Name.toString.spec_0.spec_0 3 3 2 1
+R 4
+A Bool.true 1 0 0 0
+I 1 1 1 0
+V 5 u8 fap Lean.Name.isInaccessibleUserName 1 1
+C UInt8 5 u8 2
+A Bool.false 0 0 0 0
+V 6 u8 fap Lean.Name.hasMacroScopes 1 1
+C UInt8 6 u8 2
+A Bool.false 0 0 0 0
+V 7 u8 fap _private.Init.Data.ToString.Name.0.Lean.Name.toStringWithToken.maybePseudoSyntax 1 1
+C UInt8 7 u8 2
+A Bool.false 0 0 0 0
+V 8 obj fap Lean.Name.toStringWithSep._at_.Lean.Name.toStringWithToken._at_.Lean.Name.toString.spec_0.spec_0 3 3 2 1
+R 8
+A Bool.true 1 0 0 0
+V 9 obj fap Lean.Name.toStringWithSep._at_.Lean.Name.toStringWithToken._at_.Lean.Name.toString.spec_0.spec_0 3 3 6 1
+R 9
+A Bool.true 1 0 0 0
+V 10 obj fap Lean.Name.toStringWithSep._at_.Lean.Name.toStringWithToken._at_.Lean.Name.toString.spec_0.spec_0 3 3 5 1
+R 10
+A Bool.true 1 0 0 0
+V 11 u8 num 0
+V 12 obj fap Lean.Name.toStringWithSep._at_.Lean.Name.toStringWithToken._at_.Lean.Name.toString.spec_0.spec_0 3 3 11 1
+R 12
+M Init.Data.Format.Syntax 0
+L Lean.Syntax.formatStxAux._closed_0
+L Lean.Syntax.formatStxAux._closed_2
+L Lean.Syntax.formatStxAux._closed_3
+L Lean.Syntax.formatStxAux._closed_4
+L Lean.Syntax.formatStxAux._closed_1
+L Lean.Syntax.formatStxAux._closed_5
+L Lean.Syntax.formatStxAux._closed_6
+L Lean.Syntax.formatStxAux._closed_7
+L Lean.Syntax.formatStxAux._closed_8
+L Lean.Syntax.formatStxAux._closed_9
+L Lean.Syntax.formatStxAux._closed_10
+L Lean.Syntax.formatStxAux._closed_11
+L Lean.Syntax.formatStxAux._closed_13
+L Lean.Syntax.formatStxAux._closed_12
+L Lean.Syntax.formatStxAux._closed_14
+L _private.Init.Data.Format.Syntax.0.Lean.Syntax.formatInfo._closed_0
+L _private.Init.Data.Format.Syntax.0.Lean.Syntax.formatInfo._closed_1
+L _private.Init.Data.Format.Syntax.0.Lean.Syntax.formatInfo._closed_2
+L _private.Init.Data.Format.Syntax.0.Lean.Syntax.formatInfo._closed_3
+L Lean.Syntax.formatStxAux._closed_15
+L Lean.Syntax.formatStxAux._closed_17
+L Lean.Syntax.formatStxAux._closed_18
+L Lean.Syntax.formatStxAux._closed_19
+L Lean.Syntax.formatStxAux._closed_16
+L Lean.Syntax.formatStxAux._closed_20
+L Lean.Syntax.formatStxAux._closed_21
+L Lean.Syntax.formatStxAux._closed_22
+L Lean.Syntax.formatStxAux._closed_23
+Q Lean.Syntax.formatStxAux 4
+F Lean.Syntax.formatStxAux._closed_0 obj 0
+V 1 obj str [
+R 1
+F Lean.Syntax.formatStxAux._closed_2 tobj 0
+V 1 obj fap Lean.Syntax.formatStxAux._closed_0 0
+V 2 tobj fap String.Internal.length 1 1
+R 2
+F Lean.Syntax.formatStxAux._closed_3 tobj 0
+V 1 tobj fap Lean.Syntax.formatStxAux._closed_2 0
+I 1 1 1 1
+V 2 tobj fap Int.ofNat 1 1
+R 2
+F Lean.Syntax.formatStxAux._closed_4 tobj 0
+V 1 obj fap Lean.Syntax.formatStxAux._closed_0 0
+I 1 1 0 1
+V 2 obj ctor Std.Format.text 3 1 0 0 1 1
+R 2
+F Lean.Syntax.formatStxAux._closed_1 obj 0
+V 1 obj str ]
+R 1
+F Lean.Syntax.formatStxAux._closed_5 tobj 0
+V 1 obj fap Lean.Syntax.formatStxAux._closed_1 0
+I 1 1 0 1
+V 2 obj ctor Std.Format.text 3 1 0 0 1 1
+R 2
+F Lean.Syntax.formatStxAux._closed_6 obj 0
+V 1 obj str <missing>
+R 1
+F Lean.Syntax.formatStxAux._closed_7 tobj 0
+V 1 obj fap Lean.Syntax.formatStxAux._closed_6 0
+I 1 1 0 1
+V 2 obj ctor Std.Format.text 3 1 0 0 1 1
+R 2
+F List.mapTR.loop._at_.Lean.Syntax.formatStxAux.spec_1 tobj 5 1 0 tobj 2 0 u8 3 1 tobj 4 0 tobj 5 0 tobj
+C tobj 4 tobj 2
+A List.nil 0 0 0 0
+D 1 1 1 0
+V 6 tobj fap List.reverse._redArg 1 5
+R 6
+A List.cons 1 2 0 0
+V 7 tobj proj 0 4
+V 8 tobj proj 1 4
+J 9 2 10 0 tobj 11 0 u8
+I 1 1 1 0
+V 12 tobj fap Lean.Syntax.formatStxAux 4 1 2 3 7
+J 13 1 14 0 obj
+V 15 tobj fap List.mapTR.loop._at_.Lean.Syntax.formatStxAux.spec_1 5 1 2 3 8 14
+R 15
+C UInt8 11 u8 2
+A Bool.false 0 0 0 0
+S 10 1 5
+S 10 0 12
+G 13 1 10
+A Bool.true 1 0 0 0
+V 16 obj ctor List.cons 1 2 0 0 2 12 5
+G 13 1 16
+V 17 u8 isShared 4
+C UInt8 17 u8 2
+A Bool.false 0 0 0 0
+G 9 2 4 17
+A Bool.true 1 0 0 0
+I 8 1 1 0
+I 7 1 1 0
+D 4 1 1 0
+G 9 2 _ 17
+F List.foldl._at_.Std.Format.joinSep._at_.Lean.Syntax.formatStxAux.spec_2.spec_2 tobj 3 1 0 tobj 2 0 tobj 3 0 tobj
+C tobj 3 tobj 2
+A List.nil 0 0 0 0
+D 1 1 1 0
+R 2
+A List.cons 1 2 0 0
+V 4 tobj proj 0 3
+V 5 tobj proj 1 3
+J 6 2 7 0 tobj 8 0 u8
+I 1 1 1 0
+J 9 1 10 0 obj
+V 11 obj ctor Std.Format.append 5 2 0 0 2 10 4
+V 12 tobj fap List.foldl._at_.Std.Format.joinSep._at_.Lean.Syntax.formatStxAux.spec_2.spec_2 3 1 11 5
+R 12
+C UInt8 8 u8 2
+A Bool.false 0 0 0 0
+T 7 5
+S 7 1 1
+S 7 0 2
+G 9 1 7
+A Bool.true 1 0 0 0
+V 13 obj ctor Std.Format.append 5 2 0 0 2 2 1
+G 9 1 13
+V 14 u8 isShared 3
+C UInt8 14 u8 2
+A Bool.false 0 0 0 0
+G 6 2 3 14
+A Bool.true 1 0 0 0
+I 5 1 1 0
+I 4 1 1 0
+D 3 1 1 0
+G 6 2 _ 14
+F Std.Format.joinSep._at_.Lean.Syntax.formatStxAux.spec_2 tobj 2 1 0 tobj 2 0 tobj
+C tobj 1 tobj 2
+A List.nil 0 0 0 0
+D 2 1 1 0
+V 3 tagged ctor Std.Format.nil 0 0 0 0 0
+R 3
+A List.cons 1 2 0 0
+V 4 tobj proj 1 1
+C tobj 4 tobj 2
+A List.nil 0 0 0 0
+D 2 1 1 0
+V 5 tobj proj 0 1
+I 5 1 1 0
+D 1 1 0 0
+R 5
+O
+I 4 1 1 0
+V 6 tobj proj 0 1
+I 6 1 1 0
+D 1 1 0 0
+V 7 tobj fap List.foldl._at_.Std.Format.joinSep._at_.Lean.Syntax.formatStxAux.spec_2.spec_2 3 2 6 4
+R 7
+F Lean.Syntax.formatStxAux._closed_8 obj 0
+V 1 obj str ..
+R 1
+F Lean.Syntax.formatStxAux._closed_9 tobj 0
+V 1 obj fap Lean.Syntax.formatStxAux._closed_8 0
+I 1 1 0 1
+V 2 obj ctor Std.Format.text 3 1 0 0 1 1
+R 2
+F Lean.Syntax.formatStxAux._closed_10 obj 0
+V 1 obj str null
+R 1
+F Lean.Syntax.formatStxAux._closed_11 tobj 0
+V 1 obj fap Lean.Syntax.formatStxAux._closed_10 0
+I 1 1 0 1
+V 2 tobj fap Lean.Name.mkStr1 1 1
+R 2
+F Lean.Syntax.formatStxAux._closed_13 obj 0
+V 1 obj str Parser
+R 1
+F Lean.Syntax.formatStxAux._closed_12 obj 0
+V 1 obj str Lean
+R 1
+F Lean.Syntax.formatStxAux._closed_14 tobj 0
+V 1 obj fap Lean.Syntax.formatStxAux._closed_13 0
+V 2 obj fap Lean.Syntax.formatStxAux._closed_12 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 tobj fap Lean.Name.mkStr2 2 2 1
+R 3
+F _private.Init.Data.Format.Syntax.0.Lean.Syntax.formatInfo._closed_0 obj 0
+V 1 obj str :
+R 1
+F _private.Init.Data.Format.Syntax.0.Lean.Syntax.formatInfo._closed_1 tobj 0
+V 1 obj fap _private.Init.Data.Format.Syntax.0.Lean.Syntax.formatInfo._closed_0 0
+I 1 1 0 1
+V 2 obj ctor Std.Format.text 3 1 0 0 1 1
+R 2
+F _private.Init.Data.Format.Syntax.0.Lean.Syntax.formatInfo._closed_2 obj 0
+V 1 obj str !:
+R 1
+F _private.Init.Data.Format.Syntax.0.Lean.Syntax.formatInfo._closed_3 tobj 0
+V 1 obj fap _private.Init.Data.Format.Syntax.0.Lean.Syntax.formatInfo._closed_2 0
+I 1 1 0 1
+V 2 obj ctor Std.Format.text 3 1 0 0 1 1
+R 2
+F _private.Init.Data.Format.Syntax.0.Lean.Syntax.formatInfo tobj 3 1 0 u8 2 0 tobj 3 0 tobj
+C UInt8 1 u8 2
+A Bool.true 1 0 0 0
+C tobj 2 tobj 3
+A Lean.SourceInfo.original 0 4 0 0
+V 4 obj proj 0 2
+I 4 1 0 0
+V 5 tobj proj 1 2
+I 5 1 1 0
+V 6 obj proj 2 2
+I 6 1 0 0
+V 7 tobj proj 3 2
+I 7 1 1 0
+D 2 1 0 0
+V 8 obj proj 0 4
+I 8 1 0 0
+V 9 tobj proj 1 4
+I 9 1 1 0
+V 10 tobj proj 2 4
+I 10 1 1 0
+D 4 1 0 0
+V 11 obj fap String.Pos.Raw.extract 3 8 9 10
+D 10 1 1 0
+D 9 1 1 0
+D 8 1 0 0
+V 12 obj fap String.quote 1 11
+V 13 obj ctor Std.Format.text 3 1 0 0 1 12
+V 14 tobj fap _private.Init.Data.Format.Syntax.0.Lean.Syntax.formatInfo._closed_1 0
+I 14 4 1 1
+V 15 obj ctor Std.Format.append 5 2 0 0 2 13 14
+V 16 obj proj 0 6
+I 16 1 0 0
+V 17 tobj proj 1 6
+I 17 1 1 0
+V 18 tobj proj 2 6
+I 18 1 1 0
+D 6 1 0 0
+V 19 obj fap Nat.reprFast 1 5
+V 20 obj ctor Std.Format.text 3 1 0 0 1 19
+V 21 obj ctor Std.Format.append 5 2 0 0 2 15 20
+V 22 obj ctor Std.Format.append 5 2 0 0 2 21 14
+V 23 obj ctor Std.Format.append 5 2 0 0 2 22 3
+V 24 obj ctor Std.Format.append 5 2 0 0 2 23 14
+V 25 obj fap Nat.reprFast 1 7
+V 26 obj ctor Std.Format.text 3 1 0 0 1 25
+V 27 obj ctor Std.Format.append 5 2 0 0 2 24 26
+V 28 obj ctor Std.Format.append 5 2 0 0 2 27 14
+V 29 obj fap String.Pos.Raw.extract 3 16 17 18
+D 18 1 1 0
+D 17 1 1 0
+D 16 1 0 0
+V 30 obj fap String.quote 1 29
+V 31 obj ctor Std.Format.text 3 1 0 0 1 30
+V 32 obj ctor Std.Format.append 5 2 0 0 2 28 31
+R 32
+A Lean.SourceInfo.synthetic 1 2 0 1
+V 33 u8 sproj 2 0 2
+C UInt8 33 u8 2
+A Bool.false 0 0 0 0
+V 34 tobj proj 0 2
+I 34 1 1 0
+V 35 tobj proj 1 2
+I 35 1 1 0
+D 2 1 0 0
+V 36 obj fap Nat.reprFast 1 34
+V 37 obj ctor Std.Format.text 3 1 0 0 1 36
+V 38 tobj fap _private.Init.Data.Format.Syntax.0.Lean.Syntax.formatInfo._closed_1 0
+I 38 2 1 1
+V 39 obj ctor Std.Format.append 5 2 0 0 2 37 38
+V 40 obj ctor Std.Format.append 5 2 0 0 2 39 3
+V 41 obj ctor Std.Format.append 5 2 0 0 2 40 38
+V 42 obj fap Nat.reprFast 1 35
+V 43 obj ctor Std.Format.text 3 1 0 0 1 42
+V 44 obj ctor Std.Format.append 5 2 0 0 2 41 43
+R 44
+A Bool.true 1 0 0 0
+V 45 tobj proj 0 2
+I 45 1 1 0
+V 46 tobj proj 1 2
+I 46 1 1 0
+D 2 1 0 0
+V 47 obj fap Nat.reprFast 1 45
+V 48 obj ctor Std.Format.text 3 1 0 0 1 47
+V 49 tobj fap _private.Init.Data.Format.Syntax.0.Lean.Syntax.formatInfo._closed_3 0
+I 49 1 1 1
+V 50 obj ctor Std.Format.append 5 2 0 0 2 48 49
+V 51 obj ctor Std.Format.append 5 2 0 0 2 50 3
+V 52 tobj fap _private.Init.Data.Format.Syntax.0.Lean.Syntax.formatInfo._closed_1 0
+I 52 1 1 1
+V 53 obj ctor Std.Format.append 5 2 0 0 2 51 52
+V 54 obj fap Nat.reprFast 1 46
+V 55 obj ctor Std.Format.text 3 1 0 0 1 54
+V 56 obj ctor Std.Format.append 5 2 0 0 2 53 55
+R 56
+O
+D 2 1 1 0
+R 3
+O
+D 2 1 1 0
+R 3
+F Lean.Syntax.formatStxAux._closed_15 obj 0
+V 1 obj str (
+R 1
+F Lean.Syntax.formatStxAux._closed_17 tobj 0
+V 1 obj fap Lean.Syntax.formatStxAux._closed_15 0
+V 2 tobj fap String.Internal.length 1 1
+R 2
+F Lean.Syntax.formatStxAux._closed_18 tobj 0
+V 1 tobj fap Lean.Syntax.formatStxAux._closed_17 0
+I 1 1 1 1
+V 2 tobj fap Int.ofNat 1 1
+R 2
+F Lean.Syntax.formatStxAux._closed_19 tobj 0
+V 1 obj fap Lean.Syntax.formatStxAux._closed_15 0
+I 1 1 0 1
+V 2 obj ctor Std.Format.text 3 1 0 0 1 1
+R 2
+F Lean.Syntax.formatStxAux._closed_16 obj 0
+V 1 obj str )
+R 1
+F Lean.Syntax.formatStxAux._closed_20 tobj 0
+V 1 obj fap Lean.Syntax.formatStxAux._closed_16 0
+I 1 1 0 1
+V 2 obj ctor Std.Format.text 3 1 0 0 1 1
+R 2
+F Lean.Syntax.formatStxAux._closed_21 tobj 0
+V 1 tagged ctor List.nil 0 0 0 0 0
+V 2 tobj fap Lean.Syntax.formatStxAux._closed_9 0
+I 2 1 1 1
+V 3 obj ctor List.cons 1 2 0 0 2 2 1
+R 3
+F Lean.Syntax.formatStxAux._closed_22 obj 0
+V 1 obj str `
+R 1
+F Lean.Syntax.formatStxAux._closed_23 tobj 0
+V 1 obj fap Lean.Syntax.formatStxAux._closed_22 0
+I 1 1 0 1
+V 2 obj ctor Std.Format.text 3 1 0 0 1 1
+R 2
+F Lean.Syntax.formatStxAux tobj 4 1 0 tobj 2 0 u8 3 1 tobj 4 0 tobj
+J 5 1 6 0 tobj
+V 7 tobj fap Lean.Syntax.formatStxAux._closed_3 0
+V 8 tobj fap Lean.Syntax.formatStxAux._closed_4 0
+I 8 1 1 1
+V 9 obj ctor Std.Format.append 5 2 0 0 2 8 6
+V 10 tobj fap Lean.Syntax.formatStxAux._closed_5 0
+I 10 1 1 1
+V 11 obj ctor Std.Format.append 5 2 0 0 2 9 10
+I 7 1 1 1
+V 12 obj ctor Std.Format.nest 4 2 0 0 2 7 11
+V 13 u8 num 0
+V 14 obj ctor Std.Format.group 6 1 0 1 1 12
+W 14 1 0 13 u8
+R 14
+C tobj 4 tobj 4
+A Lean.Syntax.missing 0 0 0 0
+D 1 1 1 0
+V 15 tobj fap Lean.Syntax.formatStxAux._closed_7 0
+I 15 1 1 1
+R 15
+A Lean.Syntax.node 1 3 0 0
+V 16 tobj proj 0 4
+I 16 1 1 0
+V 17 tobj proj 1 4
+I 17 1 1 0
+V 18 obj proj 2 4
+I 18 1 0 0
+D 4 1 0 0
+V 19 tagged num 1
+V 20 tobj fap Nat.add 2 3 19
+J 21 0
+V 22 tobj fap Array.toList 2 _ 18
+V 23 tagged ctor List.nil 0 0 0 0 0
+V 24 tobj fap List.mapTR.loop._at_.Lean.Syntax.formatStxAux.spec_1 5 1 2 20 22 23
+D 20 1 1 0
+V 25 tagged ctor Std.Format.line 1 0 0 0 0
+V 26 tobj fap Std.Format.joinSep._at_.Lean.Syntax.formatStxAux.spec_2 2 24 25
+G 5 1 26
+J 27 1 28 0 tobj
+V 29 u8 fap Nat.decLt 2 28 20
+D 28 1 1 0
+C UInt8 29 u8 2
+A Bool.false 0 0 0 0
+G 21 0
+A Bool.true 1 0 0 0
+D 20 1 1 0
+D 18 1 0 0
+D 1 1 1 0
+V 30 tobj fap Lean.Syntax.formatStxAux._closed_9 0
+I 30 1 1 1
+G 5 1 30
+V 31 tobj fap Lean.Syntax.formatStxAux._closed_11 0
+V 32 u8 fap Lean.Name.beq 2 17 31
+C UInt8 32 u8 2
+A Bool.false 0 0 0 0
+V 33 tobj fap Lean.Syntax.formatStxAux._closed_14 0
+V 34 tagged ctor Lean.Name.anonymous._impl 0 0 0 0 0
+V 35 tobj fap Lean.Name.replacePrefix 3 17 33 34
+V 36 u8 num 1
+V 37 obj fap Lean.Name.toStringWithToken._at_.Lean.Name.toString.spec_0 2 35 36
+V 38 obj ctor Std.Format.text 3 1 0 0 1 37
+V 39 tobj fap _private.Init.Data.Format.Syntax.0.Lean.Syntax.formatInfo 3 2 16 38
+J 40 1 41 0 tobj
+V 42 obj ctor List.cons 1 2 0 0 2 39 41
+V 43 tagged ctor Std.Format.line 1 0 0 0 0
+V 44 tobj fap Std.Format.joinSep._at_.Lean.Syntax.formatStxAux.spec_2 2 42 43
+V 45 tobj fap Lean.Syntax.formatStxAux._closed_18 0
+V 46 tobj fap Lean.Syntax.formatStxAux._closed_19 0
+I 46 1 1 1
+V 47 obj ctor Std.Format.append 5 2 0 0 2 46 44
+V 48 tobj fap Lean.Syntax.formatStxAux._closed_20 0
+I 48 1 1 1
+V 49 obj ctor Std.Format.append 5 2 0 0 2 47 48
+I 45 1 1 1
+V 50 obj ctor Std.Format.nest 4 2 0 0 2 45 49
+V 51 u8 num 0
+V 52 obj ctor Std.Format.group 6 1 0 1 1 50
+W 52 1 0 51 u8
+R 52
+J 53 1 54 0 u8
+C UInt8 54 u8 2
+A Bool.false 0 0 0 0
+V 55 tobj fap Array.toList 2 _ 18
+V 56 tagged ctor List.nil 0 0 0 0 0
+V 57 tobj fap List.mapTR.loop._at_.Lean.Syntax.formatStxAux.spec_1 5 1 2 20 55 56
+D 20 1 1 0
+G 40 1 57
+A Bool.true 1 0 0 0
+D 20 1 1 0
+D 18 1 0 0
+D 1 1 1 0
+V 58 tobj fap Lean.Syntax.formatStxAux._closed_21 0
+I 58 1 1 1
+G 40 1 58
+J 59 1 60 0 tobj
+V 61 u8 fap Nat.decLt 2 60 20
+D 60 1 1 0
+G 53 1 61
+V 62 tagged num 0
+V 63 tagged fap Array.size 2 _ 18
+V 64 u8 fap Nat.decLt 2 62 63
+C UInt8 64 u8 2
+A Bool.false 0 0 0 0
+G 53 1 32
+A Bool.true 1 0 0 0
+C tobj 1 tobj 2
+A Option.none 0 0 0 0
+I 20 1 1 0
+G 59 1 20
+A Option.some 1 1 0 0
+V 65 tobj proj 0 1
+I 65 1 1 0
+G 59 1 65
+A Bool.true 1 0 0 0
+D 17 1 1 0
+D 16 1 1 0
+V 66 tagged num 0
+V 67 tagged fap Array.size 2 _ 18
+V 68 u8 fap Nat.decLt 2 66 67
+C UInt8 68 u8 2
+A Bool.false 0 0 0 0
+G 21 0
+A Bool.true 1 0 0 0
+C tobj 1 tobj 2
+A Option.none 0 0 0 0
+I 20 1 1 0
+G 27 1 20
+A Option.some 1 1 0 0
+V 69 tobj proj 0 1
+I 69 1 1 0
+G 27 1 69
+A Lean.Syntax.atom 2 2 0 0
+D 1 1 1 0
+V 70 tobj proj 0 4
+I 70 1 1 0
+V 71 obj proj 1 4
+I 71 1 0 0
+D 4 1 0 0
+V 72 obj fap String.quote 1 71
+V 73 obj ctor Std.Format.text 3 1 0 0 1 72
+V 74 tobj fap _private.Init.Data.Format.Syntax.0.Lean.Syntax.formatInfo 3 2 70 73
+R 74
+A Lean.Syntax.ident 3 4 0 0
+D 1 1 1 0
+V 75 tobj proj 0 4
+I 75 1 1 0
+V 76 tobj proj 2 4
+I 76 1 1 0
+D 4 1 0 0
+V 77 tobj fap Lean.Syntax.formatStxAux._closed_23 0
+V 78 u8 num 1
+V 79 obj fap Lean.Name.toStringWithToken._at_.Lean.Name.toString.spec_0 2 76 78
+V 80 obj ctor Std.Format.text 3 1 0 0 1 79
+I 77 1 1 1
+V 81 obj ctor Std.Format.append 5 2 0 0 2 77 80
+V 82 tobj fap _private.Init.Data.Format.Syntax.0.Lean.Syntax.formatInfo 3 2 75 81
+R 82
+F Lean.Syntax.formatStx tobj 3 1 0 tobj 2 0 tobj 3 0 u8
+V 4 tagged num 0
+V 5 tobj fap Lean.Syntax.formatStxAux 4 2 3 4 1
+R 5
+M Lean.ImportingFlag 0
+F _private.Lean.ImportingFlag.0.Lean.initFn._@.Lean.ImportingFlag.1124607303._hygCtx._hyg.2 obj 1 1 0 void
+V 2 u8 num 0
+V 3 tobj box u8 2
+V 4 tobj fap ST.Prim.mkRef 4 _ _ 3 _
+V 5 obj ctor EST.Out.ok 0 1 0 0 1 4
+R 5
+F _private.Lean.ImportingFlag.0.Lean.importingRef tobj 0
+Z
+F Lean.initializing u8 1 1 0 void
+V 2 u8 fap IO.initializing 1 _
+C UInt8 2 u8 2
+A Bool.false 0 0 0 0
+V 3 tobj fap _private.Lean.ImportingFlag.0.Lean.importingRef 0
+V 4 tobj fap ST.Prim.Ref.get 4 _ _ 3 _
+V 5 u8 unbox 4
+D 4 1 1 0
+R 5
+A Bool.true 1 0 0 0
+R 2
+N builtin _private.Lean.ImportingFlag.0.Lean.importingRef _private.Lean.ImportingFlag.0.Lean.initFn._@.Lean.ImportingFlag.1124607303._hygCtx._hyg.2
+M Lean.Data.KVMap 0
+L Lean.DataValue.str._closed_0
+L Lean.DataValue.str._closed_1
+F Lean.DataValue.str._closed_0 obj 0
+V 1 obj str false
+R 1
+F Lean.DataValue.str._closed_1 obj 0
+V 1 obj str true
+R 1
+F Lean.DataValue.str obj 1 1 0 obj
+C obj 1 obj 6
+A Lean.DataValue.ofString 0 1 0 0
+V 2 obj proj 0 1
+I 2 1 0 0
+D 1 1 0 0
+R 2
+A Lean.DataValue.ofBool 1 0 0 1
+V 3 u8 sproj 0 0 1
+D 1 1 0 0
+C UInt8 3 u8 2
+A Bool.false 0 0 0 0
+V 4 obj fap Lean.DataValue.str._closed_0 0
+I 4 1 0 1
+R 4
+A Bool.true 1 0 0 0
+V 5 obj fap Lean.DataValue.str._closed_1 0
+I 5 1 0 1
+R 5
+A Lean.DataValue.ofName 2 1 0 0
+V 6 tobj proj 0 1
+I 6 1 1 0
+D 1 1 0 0
+V 7 u8 num 1
+V 8 obj fap Lean.Name.toStringWithToken._at_.Lean.Name.toString.spec_0 2 6 7
+R 8
+A Lean.DataValue.ofNat 3 1 0 0
+V 9 tobj proj 0 1
+I 9 1 1 0
+D 1 1 0 0
+V 10 obj fap Nat.reprFast 1 9
+R 10
+A Lean.DataValue.ofInt 4 1 0 0
+V 11 tobj proj 0 1
+I 11 1 1 0
+D 1 1 0 0
+V 12 obj fap Int.repr 1 11
+D 11 1 1 0
+R 12
+A Lean.DataValue.ofSyntax 5 1 0 0
+V 13 tobj proj 0 1
+I 13 1 1 0
+D 1 1 0 0
+V 14 tagged ctor Option.none 0 0 0 0 0
+V 15 u8 num 0
+V 16 tobj fap Lean.Syntax.formatStx 3 13 14 15
+V 17 tobj fap Std.Format.defWidth 0
+V 18 tagged num 0
+V 19 obj fap Std.Format.pretty 4 16 17 18 18
+R 19
+X Lean.DataValue.str lean_data_value_to_string
+M Lean.Data.Name 0
+F Lean.Name.quickCmpAux u8 2 1 1 tobj 2 1 tobj
+C tobj 1 tobj 3
+A Lean.Name.anonymous._impl 0 0 0 0
+C tobj 2 tobj 2
+A Lean.Name.anonymous._impl 0 0 0 0
+V 3 u8 num 1
+R 3
+O
+V 4 u8 num 0
+R 4
+A Lean.Name.str._impl 1 2 0 8
+C tobj 2 tobj 2
+A Lean.Name.str._impl 1 2 0 8
+V 5 tobj proj 0 1
+V 6 obj proj 1 1
+V 7 tobj proj 0 2
+V 8 obj proj 1 2
+V 9 u8 fap String.compare 2 6 8
+C UInt8 9 u8 2
+A Ordering.eq 1 0 0 0
+V 10 u8 fap Lean.Name.quickCmpAux 2 5 7
+R 10
+O
+R 9
+O
+V 11 u8 num 2
+R 11
+A Lean.Name.num._impl 2 2 0 8
+C tobj 2 tobj 3
+A Lean.Name.anonymous._impl 0 0 0 0
+V 12 u8 num 2
+R 12
+A Lean.Name.str._impl 1 2 0 8
+V 13 u8 num 0
+R 13
+A Lean.Name.num._impl 2 2 0 8
+V 14 tobj proj 0 1
+V 15 tobj proj 1 1
+V 16 tobj proj 0 2
+V 17 tobj proj 1 2
+V 18 u8 fap Nat.decLt 2 15 17
+C UInt8 18 u8 2
+A Bool.false 0 0 0 0
+V 19 u8 fap Nat.decEq 2 15 17
+C UInt8 19 u8 2
+A Bool.false 0 0 0 0
+V 20 u8 num 2
+R 20
+A Bool.true 1 0 0 0
+V 21 u8 fap Lean.Name.quickCmpAux 2 14 16
+R 21
+A Bool.true 1 0 0 0
+V 22 u8 num 0
+R 22
+F Lean.Name.isPrefixOf u8 2 1 1 tobj 2 1 tobj
+C tobj 2 tobj 2
+A Lean.Name.anonymous._impl 0 0 0 0
+V 3 u8 fap Lean.Name.beq 2 1 2
+R 3
+O
+V 4 tobj proj 0 2
+V 5 u8 fap Lean.Name.beq 2 1 2
+C UInt8 5 u8 2
+A Bool.false 0 0 0 0
+V 6 u8 fap Lean.Name.isPrefixOf 2 1 4
+R 6
+A Bool.true 1 0 0 0
+R 5
+F _private.Lean.Data.Name.0.Lean.Name.quickCmpImpl u8 2 1 1 tobj 2 1 tobj
+J 3 2 4 0 u64 5 0 u64
+V 6 u8 fap UInt64.decLt 2 4 5
+C UInt8 6 u8 2
+A Bool.false 0 0 0 0
+V 7 u8 fap UInt64.decEq 2 4 5
+C UInt8 7 u8 2
+A Bool.false 0 0 0 0
+V 8 u8 num 2
+R 8
+A Bool.true 1 0 0 0
+V 9 u8 fap Lean.Name.quickCmpAux 2 1 2
+R 9
+A Bool.true 1 0 0 0
+V 10 u8 num 0
+R 10
+J 11 1 12 0 u64
+C tobj 2 tobj 2
+A Lean.Name.anonymous._impl 0 0 0 0
+V 13 u64 num 1723
+G 3 2 12 13
+O
+V 14 u64 sproj 2 0 2
+G 3 2 12 14
+V 15 usize fap ptrAddrUnsafe 2 _ 1
+V 16 usize fap ptrAddrUnsafe 2 _ 2
+V 17 u8 fap USize.decEq 2 15 16
+C UInt8 17 u8 2
+A Bool.false 0 0 0 0
+C tobj 1 tobj 2
+A Lean.Name.anonymous._impl 0 0 0 0
+V 18 u64 num 1723
+G 11 1 18
+O
+V 19 u64 sproj 2 0 1
+G 11 1 19
+A Bool.true 1 0 0 0
+V 20 u8 num 1
+R 20
+M Lean.Data.NameMap.Basic 0
+F Std.DTreeMap.Internal.Impl.insert._at_.Lean.NameMap.insert.spec_0._redArg tobj 3 1 0 tobj 2 0 tobj 3 0 tobj
+C tobj 3 tobj 2
+A Std.DTreeMap.Internal.Impl.inner 0 5 0 0
+V 4 tobj proj 0 3
+V 5 tobj proj 1 3
+V 6 tobj proj 2 3
+V 7 tobj proj 3 3
+V 8 tobj proj 4 3
+J 9 2 10 0 tobj 11 0 u8
+V 12 u8 fap _private.Lean.Data.Name.0.Lean.Name.quickCmpImpl 2 1 5
+C UInt8 12 u8 3
+A Ordering.lt 0 0 0 0
+D 4 1 1 0
+V 13 tobj fap Std.DTreeMap.Internal.Impl.insert._at_.Lean.NameMap.insert.spec_0._redArg 3 1 2 7
+V 14 tagged num 1
+C tobj 8 tobj 2
+A Std.DTreeMap.Internal.Impl.inner 0 5 0 0
+V 15 tobj proj 0 8
+V 16 tobj proj 0 13
+I 16 1 1 0
+V 17 tobj proj 1 13
+I 17 1 1 0
+V 18 tobj proj 2 13
+I 18 1 1 0
+V 19 tobj proj 3 13
+I 19 1 1 0
+V 20 tobj proj 4 13
+I 20 1 1 0
+V 21 tagged num 3
+V 22 tobj fap Nat.mul 2 21 15
+V 23 u8 fap Nat.decLt 2 22 16
+D 22 1 1 0
+C UInt8 23 u8 2
+A Bool.false 0 0 0 0
+D 20 1 1 0
+D 19 1 1 0
+D 18 1 1 0
+D 17 1 1 0
+V 24 tobj fap Nat.add 2 14 16
+D 16 1 1 0
+V 25 tobj fap Nat.add 2 24 15
+D 24 1 1 0
+J 26 1 27 0 obj
+R 27
+C UInt8 11 u8 2
+A Bool.false 0 0 0 0
+S 10 3 13
+S 10 0 25
+G 26 1 10
+A Bool.true 1 0 0 0
+V 28 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 25 5 6 13 8
+G 26 1 28
+A Bool.true 1 0 0 0
+J 29 2 30 0 tobj 31 0 u8
+V 32 tobj proj 0 19
+V 33 tobj proj 0 20
+V 34 tobj proj 1 20
+V 35 tobj proj 2 20
+V 36 tobj proj 3 20
+V 37 tobj proj 4 20
+V 38 tagged num 2
+V 39 tobj fap Nat.mul 2 38 32
+V 40 u8 fap Nat.decLt 2 33 39
+D 39 1 1 0
+C UInt8 40 u8 2
+A Bool.false 0 0 0 0
+I 37 1 1 0
+I 36 1 1 0
+I 35 1 1 0
+I 34 1 1 0
+J 41 2 42 0 tobj 43 0 u8
+V 44 tobj fap Nat.add 2 14 16
+D 16 1 1 0
+V 45 tobj fap Nat.add 2 44 15
+D 44 1 1 0
+J 46 3 47 0 tobj 48 0 tobj 49 0 tobj
+V 50 tobj fap Nat.add 2 47 49
+D 49 1 1 0
+D 47 1 1 0
+J 51 1 52 0 obj
+J 53 1 54 0 obj
+R 54
+C UInt8 31 u8 2
+A Bool.false 0 0 0 0
+S 30 4 52
+S 30 3 48
+S 30 2 35
+S 30 1 34
+S 30 0 45
+G 53 1 30
+A Bool.true 1 0 0 0
+V 55 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 45 34 35 48 52
+G 53 1 55
+C UInt8 43 u8 2
+A Bool.false 0 0 0 0
+S 42 4 8
+S 42 3 37
+S 42 2 6
+S 42 1 5
+S 42 0 50
+G 51 1 42
+A Bool.true 1 0 0 0
+V 56 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 50 5 6 37 8
+G 51 1 56
+V 57 tobj fap Nat.add 2 14 32
+J 58 1 59 0 tobj
+V 60 tobj fap Nat.add 2 57 59
+D 59 1 1 0
+D 57 1 1 0
+J 61 1 62 0 obj
+V 63 tobj fap Nat.add 2 14 15
+C tobj 37 tobj 2
+A Std.DTreeMap.Internal.Impl.inner 0 5 0 0
+V 64 tobj proj 0 37
+I 64 1 1 0
+G 46 3 63 62 64
+A Std.DTreeMap.Internal.Impl.leaf 1 0 0 0
+V 65 tagged num 0
+G 46 3 63 62 65
+C UInt8 11 u8 2
+A Bool.false 0 0 0 0
+S 10 4 36
+S 10 3 19
+S 10 2 18
+S 10 1 17
+S 10 0 60
+G 61 1 10
+A Bool.true 1 0 0 0
+V 66 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 60 17 18 19 36
+G 61 1 66
+C tobj 36 tobj 2
+A Std.DTreeMap.Internal.Impl.inner 0 5 0 0
+V 67 tobj proj 0 36
+I 67 1 1 0
+G 58 1 67
+A Std.DTreeMap.Internal.Impl.leaf 1 0 0 0
+V 68 tagged num 0
+G 58 1 68
+V 69 u8 isShared 20
+C UInt8 69 u8 2
+A Bool.false 0 0 0 0
+V 70 tobj proj 4 20
+D 70 1 1 0
+V 71 tobj proj 3 20
+D 71 1 1 0
+V 72 tobj proj 2 20
+D 72 1 1 0
+V 73 tobj proj 1 20
+D 73 1 1 0
+V 74 tobj proj 0 20
+D 74 1 1 0
+G 41 2 20 69
+A Bool.true 1 0 0 0
+D 20 1 1 0
+G 41 2 _ 69
+A Bool.true 1 0 0 0
+X 10
+V 75 tobj fap Nat.add 2 14 16
+D 16 1 1 0
+V 76 tobj fap Nat.add 2 75 15
+D 75 1 1 0
+V 77 tobj fap Nat.add 2 14 15
+V 78 tobj fap Nat.add 2 77 33
+D 77 1 1 0
+I 8 1 0 0
+J 79 1 80 0 obj
+J 81 2 82 0 tobj 83 0 u8
+J 84 1 85 0 obj
+R 85
+C UInt8 83 u8 2
+A Bool.false 0 0 0 0
+S 82 4 80
+S 82 3 19
+S 82 2 18
+S 82 1 17
+S 82 0 76
+G 84 1 82
+A Bool.true 1 0 0 0
+V 86 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 76 17 18 19 80
+G 84 1 86
+V 87 u8 isShared 8
+C UInt8 87 u8 2
+A Bool.false 0 0 0 0
+V 88 tobj proj 4 8
+D 88 1 1 0
+V 89 tobj proj 3 8
+D 89 1 1 0
+V 90 tobj proj 2 8
+D 90 1 1 0
+V 91 tobj proj 1 8
+D 91 1 1 0
+V 92 tobj proj 0 8
+D 92 1 1 0
+G 81 2 8 87
+A Bool.true 1 0 0 0
+D 8 1 1 0
+G 81 2 _ 87
+C UInt8 31 u8 2
+A Bool.false 0 0 0 0
+S 30 4 8
+S 30 3 20
+S 30 2 6
+S 30 1 5
+S 30 0 78
+G 79 1 30
+A Bool.true 1 0 0 0
+V 93 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 78 5 6 20 8
+G 79 1 93
+V 94 u8 isShared 13
+C UInt8 94 u8 2
+A Bool.false 0 0 0 0
+V 95 tobj proj 4 13
+D 95 1 1 0
+V 96 tobj proj 3 13
+D 96 1 1 0
+V 97 tobj proj 2 13
+D 97 1 1 0
+V 98 tobj proj 1 13
+D 98 1 1 0
+V 99 tobj proj 0 13
+D 99 1 1 0
+G 29 2 13 94
+A Bool.true 1 0 0 0
+D 13 1 1 0
+G 29 2 _ 94
+A Std.DTreeMap.Internal.Impl.leaf 1 0 0 0
+V 100 tobj proj 3 13
+I 100 1 1 0
+C tobj 100 tobj 2
+A Std.DTreeMap.Internal.Impl.inner 0 5 0 0
+V 101 tobj proj 4 13
+V 102 tobj proj 1 13
+V 103 tobj proj 2 13
+J 104 2 105 0 tobj 106 0 u8
+V 107 tagged num 3
+I 101 1 1 0
+J 108 1 109 0 obj
+J 110 1 111 0 obj
+R 111
+C UInt8 11 u8 2
+A Bool.false 0 0 0 0
+S 10 4 109
+S 10 3 100
+S 10 2 103
+S 10 1 102
+S 10 0 107
+G 110 1 10
+A Bool.true 1 0 0 0
+V 112 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 107 102 103 100 109
+G 110 1 112
+C UInt8 106 u8 2
+A Bool.false 0 0 0 0
+S 105 3 101
+S 105 2 6
+S 105 1 5
+S 105 0 14
+G 108 1 105
+A Bool.true 1 0 0 0
+V 113 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 14 5 6 101 101
+G 108 1 113
+V 114 u8 isShared 13
+C UInt8 114 u8 2
+A Bool.false 0 0 0 0
+V 115 tobj proj 3 13
+D 115 1 1 0
+V 116 tobj proj 0 13
+D 116 1 1 0
+G 104 2 13 114
+A Bool.true 1 0 0 0
+I 101 1 1 0
+I 103 1 1 0
+I 102 1 1 0
+D 13 1 1 0
+G 104 2 _ 114
+A Std.DTreeMap.Internal.Impl.leaf 1 0 0 0
+V 117 tobj proj 4 13
+I 117 1 1 0
+C tobj 117 tobj 2
+A Std.DTreeMap.Internal.Impl.inner 0 5 0 0
+V 118 tobj proj 1 13
+V 119 tobj proj 2 13
+J 120 2 121 0 tobj 122 0 u8
+V 123 tobj proj 1 117
+V 124 tobj proj 2 117
+J 125 2 126 0 tobj 127 0 u8
+V 128 tagged num 3
+J 129 1 130 0 obj
+J 131 1 132 0 obj
+J 133 1 134 0 obj
+R 134
+C UInt8 11 u8 2
+A Bool.false 0 0 0 0
+S 10 4 132
+S 10 3 130
+S 10 2 124
+S 10 1 123
+S 10 0 128
+G 133 1 10
+A Bool.true 1 0 0 0
+V 135 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 128 123 124 130 132
+G 133 1 135
+C UInt8 122 u8 2
+A Bool.false 0 0 0 0
+S 121 4 100
+S 121 2 6
+S 121 1 5
+S 121 0 14
+G 131 1 121
+A Bool.true 1 0 0 0
+V 136 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 14 5 6 100 100
+G 131 1 136
+C UInt8 127 u8 2
+A Bool.false 0 0 0 0
+S 126 4 100
+S 126 3 100
+S 126 2 119
+S 126 1 118
+S 126 0 14
+G 129 1 126
+A Bool.true 1 0 0 0
+V 137 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 14 118 119 100 100
+G 129 1 137
+V 138 u8 isShared 117
+C UInt8 138 u8 2
+A Bool.false 0 0 0 0
+V 139 tobj proj 4 117
+D 139 1 1 0
+V 140 tobj proj 3 117
+D 140 1 1 0
+V 141 tobj proj 0 117
+D 141 1 1 0
+G 125 2 117 138
+A Bool.true 1 0 0 0
+I 124 1 1 0
+I 123 1 1 0
+D 117 1 1 0
+G 125 2 _ 138
+V 142 u8 isShared 13
+C UInt8 142 u8 2
+A Bool.false 0 0 0 0
+V 143 tobj proj 4 13
+D 143 1 1 0
+V 144 tobj proj 3 13
+D 144 1 1 0
+V 145 tobj proj 0 13
+D 145 1 1 0
+G 120 2 13 142
+A Bool.true 1 0 0 0
+I 119 1 1 0
+I 118 1 1 0
+D 13 1 1 0
+G 120 2 _ 142
+A Std.DTreeMap.Internal.Impl.leaf 1 0 0 0
+V 146 tagged num 2
+J 147 1 148 0 obj
+R 148
+C UInt8 11 u8 2
+A Bool.false 0 0 0 0
+S 10 4 117
+S 10 3 13
+S 10 0 146
+G 147 1 10
+A Bool.true 1 0 0 0
+V 149 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 146 5 6 13 117
+G 147 1 149
+A Ordering.eq 1 0 0 0
+D 6 1 1 0
+D 5 1 1 0
+J 150 1 151 0 obj
+R 151
+C UInt8 11 u8 2
+A Bool.false 0 0 0 0
+S 10 2 2
+S 10 1 1
+G 150 1 10
+A Bool.true 1 0 0 0
+V 152 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 4 1 2 7 8
+G 150 1 152
+A Ordering.gt 2 0 0 0
+D 4 1 1 0
+V 153 tobj fap Std.DTreeMap.Internal.Impl.insert._at_.Lean.NameMap.insert.spec_0._redArg 3 1 2 8
+V 154 tagged num 1
+C tobj 7 tobj 2
+A Std.DTreeMap.Internal.Impl.inner 0 5 0 0
+V 155 tobj proj 0 7
+V 156 tobj proj 0 153
+I 156 1 1 0
+V 157 tobj proj 1 153
+I 157 1 1 0
+V 158 tobj proj 2 153
+I 158 1 1 0
+V 159 tobj proj 3 153
+I 159 1 1 0
+V 160 tobj proj 4 153
+I 160 1 1 0
+V 161 tagged num 3
+V 162 tobj fap Nat.mul 2 161 155
+V 163 u8 fap Nat.decLt 2 162 156
+D 162 1 1 0
+C UInt8 163 u8 2
+A Bool.false 0 0 0 0
+D 160 1 1 0
+D 159 1 1 0
+D 158 1 1 0
+D 157 1 1 0
+V 164 tobj fap Nat.add 2 154 155
+V 165 tobj fap Nat.add 2 164 156
+D 156 1 1 0
+D 164 1 1 0
+J 166 1 167 0 obj
+R 167
+C UInt8 11 u8 2
+A Bool.false 0 0 0 0
+S 10 4 153
+S 10 0 165
+G 166 1 10
+A Bool.true 1 0 0 0
+V 168 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 165 5 6 7 153
+G 166 1 168
+A Bool.true 1 0 0 0
+J 169 2 170 0 tobj 171 0 u8
+V 172 tobj proj 0 159
+V 173 tobj proj 1 159
+V 174 tobj proj 2 159
+V 175 tobj proj 3 159
+V 176 tobj proj 4 159
+V 177 tobj proj 0 160
+V 178 tagged num 2
+V 179 tobj fap Nat.mul 2 178 177
+V 180 u8 fap Nat.decLt 2 172 179
+D 179 1 1 0
+C UInt8 180 u8 2
+A Bool.false 0 0 0 0
+I 176 1 1 0
+I 175 1 1 0
+I 174 1 1 0
+I 173 1 1 0
+J 181 2 182 0 tobj 183 0 u8
+V 184 tobj fap Nat.add 2 154 155
+V 185 tobj fap Nat.add 2 184 156
+D 156 1 1 0
+J 186 3 187 0 tobj 188 0 tobj 189 0 tobj
+V 190 tobj fap Nat.add 2 187 189
+D 189 1 1 0
+D 187 1 1 0
+J 191 1 192 0 obj
+J 193 1 194 0 obj
+R 194
+C UInt8 171 u8 2
+A Bool.false 0 0 0 0
+S 170 4 192
+S 170 3 188
+S 170 2 174
+S 170 1 173
+S 170 0 185
+G 193 1 170
+A Bool.true 1 0 0 0
+V 195 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 185 173 174 188 192
+G 193 1 195
+C UInt8 183 u8 2
+A Bool.false 0 0 0 0
+S 182 4 160
+S 182 3 176
+S 182 2 158
+S 182 1 157
+S 182 0 190
+G 191 1 182
+A Bool.true 1 0 0 0
+V 196 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 190 157 158 176 160
+G 191 1 196
+J 197 1 198 0 tobj
+V 199 tobj fap Nat.add 2 184 198
+D 198 1 1 0
+D 184 1 1 0
+J 200 1 201 0 obj
+V 202 tobj fap Nat.add 2 154 177
+C tobj 176 tobj 2
+A Std.DTreeMap.Internal.Impl.inner 0 5 0 0
+V 203 tobj proj 0 176
+I 203 1 1 0
+G 186 3 202 201 203
+A Std.DTreeMap.Internal.Impl.leaf 1 0 0 0
+V 204 tagged num 0
+G 186 3 202 201 204
+C UInt8 11 u8 2
+A Bool.false 0 0 0 0
+S 10 4 175
+S 10 0 199
+G 200 1 10
+A Bool.true 1 0 0 0
+V 205 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 199 5 6 7 175
+G 200 1 205
+C tobj 175 tobj 2
+A Std.DTreeMap.Internal.Impl.inner 0 5 0 0
+V 206 tobj proj 0 175
+I 206 1 1 0
+G 197 1 206
+A Std.DTreeMap.Internal.Impl.leaf 1 0 0 0
+V 207 tagged num 0
+G 197 1 207
+V 208 u8 isShared 159
+C UInt8 208 u8 2
+A Bool.false 0 0 0 0
+V 209 tobj proj 4 159
+D 209 1 1 0
+V 210 tobj proj 3 159
+D 210 1 1 0
+V 211 tobj proj 2 159
+D 211 1 1 0
+V 212 tobj proj 1 159
+D 212 1 1 0
+V 213 tobj proj 0 159
+D 213 1 1 0
+G 181 2 159 208
+A Bool.true 1 0 0 0
+D 159 1 1 0
+G 181 2 _ 208
+A Bool.true 1 0 0 0
+X 10
+V 214 tobj fap Nat.add 2 154 155
+V 215 tobj fap Nat.add 2 214 156
+D 156 1 1 0
+V 216 tobj fap Nat.add 2 214 172
+D 214 1 1 0
+I 7 1 0 0
+J 217 1 218 0 obj
+J 219 2 220 0 tobj 221 0 u8
+J 222 1 223 0 obj
+R 223
+C UInt8 221 u8 2
+A Bool.false 0 0 0 0
+S 220 4 160
+S 220 3 218
+S 220 2 158
+S 220 1 157
+S 220 0 215
+G 222 1 220
+A Bool.true 1 0 0 0
+V 224 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 215 157 158 218 160
+G 222 1 224
+V 225 u8 isShared 7
+C UInt8 225 u8 2
+A Bool.false 0 0 0 0
+V 226 tobj proj 4 7
+D 226 1 1 0
+V 227 tobj proj 3 7
+D 227 1 1 0
+V 228 tobj proj 2 7
+D 228 1 1 0
+V 229 tobj proj 1 7
+D 229 1 1 0
+V 230 tobj proj 0 7
+D 230 1 1 0
+G 219 2 7 225
+A Bool.true 1 0 0 0
+D 7 1 1 0
+G 219 2 _ 225
+C UInt8 171 u8 2
+A Bool.false 0 0 0 0
+S 170 4 159
+S 170 3 7
+S 170 2 6
+S 170 1 5
+S 170 0 216
+G 217 1 170
+A Bool.true 1 0 0 0
+V 231 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 216 5 6 7 159
+G 217 1 231
+V 232 u8 isShared 153
+C UInt8 232 u8 2
+A Bool.false 0 0 0 0
+V 233 tobj proj 4 153
+D 233 1 1 0
+V 234 tobj proj 3 153
+D 234 1 1 0
+V 235 tobj proj 2 153
+D 235 1 1 0
+V 236 tobj proj 1 153
+D 236 1 1 0
+V 237 tobj proj 0 153
+D 237 1 1 0
+G 169 2 153 232
+A Bool.true 1 0 0 0
+D 153 1 1 0
+G 169 2 _ 232
+A Std.DTreeMap.Internal.Impl.leaf 1 0 0 0
+V 238 tobj proj 3 153
+I 238 1 1 0
+C tobj 238 tobj 2
+A Std.DTreeMap.Internal.Impl.inner 0 5 0 0
+V 239 tobj proj 4 153
+V 240 tobj proj 1 153
+V 241 tobj proj 2 153
+J 242 2 243 0 tobj 244 0 u8
+V 245 tobj proj 1 238
+V 246 tobj proj 2 238
+J 247 2 248 0 tobj 249 0 u8
+V 250 tagged num 3
+I 239 2 1 0
+J 251 1 252 0 obj
+I 239 1 1 0
+J 253 1 254 0 obj
+J 255 1 256 0 obj
+R 256
+C UInt8 11 u8 2
+A Bool.false 0 0 0 0
+S 10 4 254
+S 10 3 252
+S 10 2 246
+S 10 1 245
+S 10 0 250
+G 255 1 10
+A Bool.true 1 0 0 0
+V 257 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 250 245 246 252 254
+G 255 1 257
+C UInt8 244 u8 2
+A Bool.false 0 0 0 0
+S 243 3 239
+S 243 0 154
+G 253 1 243
+A Bool.true 1 0 0 0
+V 258 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 154 240 241 239 239
+G 253 1 258
+C UInt8 249 u8 2
+A Bool.false 0 0 0 0
+S 248 4 239
+S 248 3 239
+S 248 2 6
+S 248 1 5
+S 248 0 154
+G 251 1 248
+A Bool.true 1 0 0 0
+V 259 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 154 5 6 239 239
+G 251 1 259
+V 260 u8 isShared 238
+C UInt8 260 u8 2
+A Bool.false 0 0 0 0
+V 261 tobj proj 4 238
+D 261 1 1 0
+V 262 tobj proj 3 238
+D 262 1 1 0
+V 263 tobj proj 0 238
+D 263 1 1 0
+G 247 2 238 260
+A Bool.true 1 0 0 0
+I 246 1 1 0
+I 245 1 1 0
+D 238 1 1 0
+G 247 2 _ 260
+V 264 u8 isShared 153
+C UInt8 264 u8 2
+A Bool.false 0 0 0 0
+V 265 tobj proj 3 153
+D 265 1 1 0
+V 266 tobj proj 0 153
+D 266 1 1 0
+G 242 2 153 264
+A Bool.true 1 0 0 0
+I 239 1 1 0
+I 241 1 1 0
+I 240 1 1 0
+D 153 1 1 0
+G 242 2 _ 264
+A Std.DTreeMap.Internal.Impl.leaf 1 0 0 0
+V 267 tobj proj 4 153
+I 267 1 1 0
+C tobj 267 tobj 2
+A Std.DTreeMap.Internal.Impl.inner 0 5 0 0
+V 268 tobj proj 1 153
+V 269 tobj proj 2 153
+J 270 2 271 0 tobj 272 0 u8
+V 273 tagged num 3
+J 274 1 275 0 obj
+J 276 1 277 0 obj
+R 277
+C UInt8 11 u8 2
+A Bool.false 0 0 0 0
+S 10 4 267
+S 10 3 275
+S 10 2 269
+S 10 1 268
+S 10 0 273
+G 276 1 10
+A Bool.true 1 0 0 0
+V 278 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 273 268 269 275 267
+G 276 1 278
+C UInt8 272 u8 2
+A Bool.false 0 0 0 0
+S 271 4 238
+S 271 2 6
+S 271 1 5
+S 271 0 154
+G 274 1 271
+A Bool.true 1 0 0 0
+V 279 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 154 5 6 238 238
+G 274 1 279
+V 280 u8 isShared 153
+C UInt8 280 u8 2
+A Bool.false 0 0 0 0
+V 281 tobj proj 4 153
+D 281 1 1 0
+V 282 tobj proj 3 153
+D 282 1 1 0
+V 283 tobj proj 0 153
+D 283 1 1 0
+G 270 2 153 280
+A Bool.true 1 0 0 0
+I 269 1 1 0
+I 268 1 1 0
+D 153 1 1 0
+G 270 2 _ 280
+A Std.DTreeMap.Internal.Impl.leaf 1 0 0 0
+V 284 tagged num 2
+J 285 1 286 0 obj
+R 286
+C UInt8 11 u8 2
+A Bool.false 0 0 0 0
+S 10 4 153
+S 10 3 267
+S 10 0 284
+G 285 1 10
+A Bool.true 1 0 0 0
+V 287 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 284 5 6 267 153
+G 285 1 287
+V 288 u8 isShared 3
+C UInt8 288 u8 2
+A Bool.false 0 0 0 0
+G 9 2 3 288
+A Bool.true 1 0 0 0
+I 8 1 1 0
+I 7 1 1 0
+I 6 1 1 0
+I 5 1 1 0
+I 4 1 1 0
+D 3 1 1 0
+G 9 2 _ 288
+A Std.DTreeMap.Internal.Impl.leaf 1 0 0 0
+V 289 tagged num 1
+V 290 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 289 1 2 3 3
+R 290
+F Std.DTreeMap.Internal.Impl.Const.get?._at_.Lean.NameMap.find?.spec_0._redArg tobj 2 1 1 tobj 2 1 tobj
+C tobj 1 tobj 2
+A Std.DTreeMap.Internal.Impl.inner 0 5 0 0
+V 3 tobj proj 1 1
+V 4 tobj proj 2 1
+V 5 tobj proj 3 1
+V 6 tobj proj 4 1
+V 7 u8 fap _private.Lean.Data.Name.0.Lean.Name.quickCmpImpl 2 2 3
+C UInt8 7 u8 3
+A Ordering.lt 0 0 0 0
+V 8 tobj fap Std.DTreeMap.Internal.Impl.Const.get?._at_.Lean.NameMap.find?.spec_0._redArg 2 5 2
+R 8
+A Ordering.eq 1 0 0 0
+I 4 1 1 0
+V 9 obj ctor Option.some 1 1 0 0 1 4
+R 9
+A Ordering.gt 2 0 0 0
+V 10 tobj fap Std.DTreeMap.Internal.Impl.Const.get?._at_.Lean.NameMap.find?.spec_0._redArg 2 6 2
+R 10
+A Std.DTreeMap.Internal.Impl.leaf 1 0 0 0
+V 11 tagged ctor Option.none 0 0 0 0 0
+R 11
+F Std.DTreeMap.Internal.Impl.contains._at_.Lean.NameMap.contains.spec_0._redArg u8 2 1 1 tobj 2 1 tobj
+C tobj 2 tobj 2
+A Std.DTreeMap.Internal.Impl.inner 0 5 0 0
+V 3 tobj proj 1 2
+V 4 tobj proj 3 2
+V 5 tobj proj 4 2
+V 6 u8 fap _private.Lean.Data.Name.0.Lean.Name.quickCmpImpl 2 1 3
+C UInt8 6 u8 3
+A Ordering.lt 0 0 0 0
+V 7 u8 fap Std.DTreeMap.Internal.Impl.contains._at_.Lean.NameMap.contains.spec_0._redArg 2 1 4
+R 7
+A Ordering.eq 1 0 0 0
+V 8 u8 num 1
+R 8
+A Ordering.gt 2 0 0 0
+V 9 u8 fap Std.DTreeMap.Internal.Impl.contains._at_.Lean.NameMap.contains.spec_0._redArg 2 1 5
+R 9
+A Std.DTreeMap.Internal.Impl.leaf 1 0 0 0
+V 10 u8 num 0
+R 10
+M Lean.Data.Options 0
+L Lean.registerOption._closed_0
+L Lean.registerOption._closed_1
+L Lean.Options.empty._closed_0
+L Lean.registerOption._closed_2
+L Lean.registerOption._closed_3
+F Lean.registerOption._closed_0 obj 0
+V 1 obj str Failed%20to%20register%20option:%20Options%20can%20only%20be%20registered%20during%20initialization
+R 1
+F Lean.registerOption._closed_1 tobj 0
+V 1 obj fap Lean.registerOption._closed_0 0
+I 1 1 0 1
+V 2 tobj fap IO.userError 1 1
+R 2
+F Lean.Options.empty._closed_0 obj 0
+V 1 u8 num 0
+V 2 tagged ctor Std.DTreeMap.Internal.Impl.leaf 1 0 0 0 0
+V 3 obj ctor _private.Lean.Data.Options.0.Lean.Options.mk 0 1 0 1 1 2
+W 3 1 0 1 u8
+R 3
+F Lean.Options.empty obj 0
+V 1 obj fap Lean.Options.empty._closed_0 0
+I 1 1 0 1
+R 1
+F _private.Lean.Data.Options.0.Lean.Options.getEmpty obj 1 1 0 tagged
+V 2 obj fap Lean.Options.empty 0
+I 2 1 0 1
+R 2
+X _private.Lean.Data.Options.0.Lean.Options.getEmpty lean_options_get_empty
+F Lean.registerOption._closed_2 obj 0
+V 1 obj str Invalid%20option%20declaration%20`
+R 1
+F _private.Lean.Data.Options.0.Lean.initFn._@.Lean.Data.Options.2861175937._hygCtx._hyg.2 obj 1 1 0 void
+V 2 tagged ctor Std.DTreeMap.Internal.Impl.leaf 1 0 0 0 0
+V 3 tobj fap ST.Prim.mkRef 4 _ _ 2 _
+V 4 obj ctor EST.Out.ok 0 1 0 0 1 3
+R 4
+F _private.Lean.Data.Options.0.Lean.optionDeclsRef tobj 0
+Z
+F Lean.registerOption._closed_3 obj 0
+V 1 obj str `:%20Option%20already%20exists
+R 1
+F Lean.registerOption obj 3 1 0 tobj 2 0 obj 3 0 void
+V 4 u8 fap Lean.initializing 1 _
+C UInt8 4 u8 2
+A Bool.false 0 0 0 0
+D 2 1 0 0
+D 1 1 1 0
+V 5 tobj fap Lean.registerOption._closed_1 0
+I 5 1 1 1
+V 6 obj ctor EST.Out.error 1 1 0 0 1 5
+R 6
+A Bool.true 1 0 0 0
+V 7 tobj fap _private.Lean.Data.Options.0.Lean.optionDeclsRef 0
+V 8 tobj fap ST.Prim.Ref.get 4 _ _ 7 _
+V 9 u8 fap Std.DTreeMap.Internal.Impl.contains._at_.Lean.NameMap.contains.spec_0._redArg 2 1 8
+C UInt8 9 u8 2
+A Bool.false 0 0 0 0
+V 10 tobj fap Std.DTreeMap.Internal.Impl.insert._at_.Lean.NameMap.insert.spec_0._redArg 3 1 2 8
+V 11 tagged ctor PUnit.unit 0 0 0 0 0
+V 12 tobj fap ST.Prim.Ref.swap 5 _ _ 7 10 _
+D 12 1 1 0
+V 13 obj ctor EST.Out.ok 0 1 0 0 1 11
+R 13
+A Bool.true 1 0 0 0
+D 8 1 1 0
+D 2 1 0 0
+V 14 obj fap Lean.registerOption._closed_2 0
+V 15 obj fap Lean.Name.toStringWithToken._at_.Lean.Name.toString.spec_0 2 1 9
+I 14 1 0 1
+V 16 obj fap String.append 2 14 15
+D 15 1 0 0
+V 17 obj fap Lean.registerOption._closed_3 0
+V 18 obj fap String.append 2 16 17
+V 19 tobj fap IO.userError 1 18
+V 20 obj ctor EST.Out.error 1 1 0 0 1 19
+R 20
+X Lean.registerOption lean_register_option
+N builtin _private.Lean.Data.Options.0.Lean.optionDeclsRef _private.Lean.Data.Options.0.Lean.initFn._@.Lean.Data.Options.2861175937._hygCtx._hyg.2
+M Lean.Util.Profile 0
+E Lean.profileit tobj 5 1 0 erased 2 1 obj 3 1 obj 4 0 tobj 5 0 tobj 1 standard all lean_profileit
+F _private.Lean.Util.Profile.0.Lean.initFn._closed_0._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4 obj 0
+V 1 obj str profiler
+R 1
+F _private.Lean.Util.Profile.0.Lean.initFn._closed_1._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4 tobj 0
+V 1 obj fap _private.Lean.Util.Profile.0.Lean.initFn._closed_0._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4 0
+I 1 1 0 1
+V 2 tobj fap Lean.Name.mkStr1 1 1
+R 2
+F _private.Lean.Util.Profile.0.Lean.initFn._closed_2._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4 obj 0
+V 1 obj str show%20exclusive%20execution%20times%20of%20various%20Lean%20components%0A%0ASee%20also%20`trace.profiler`%20for%20an%20alternative%20profiling%20system%20with%20structured%20output.
+R 1
+F _private.Lean.Util.Profile.0.Lean.initFn._closed_3._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4 obj 0
+V 1 tagged ctor Option.none 0 0 0 0 0
+V 2 obj fap _private.Lean.Util.Profile.0.Lean.initFn._closed_2._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4 0
+V 3 u8 num 0
+V 4 tobj box u8 3
+I 2 1 0 1
+V 5 obj ctor Lean.Option.Decl.mk 0 3 0 0 3 4 2 1
+R 5
+F _private.Lean.Util.Profile.0.Lean.initFn._closed_4._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4 obj 0
+V 1 obj str Lean
+R 1
+F _private.Lean.Util.Profile.0.Lean.initFn._closed_5._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4 tobj 0
+V 1 obj fap _private.Lean.Util.Profile.0.Lean.initFn._closed_0._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4 0
+V 2 obj fap _private.Lean.Util.Profile.0.Lean.initFn._closed_4._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 tobj fap Lean.Name.mkStr2 2 2 1
+R 3
+F Lean.Option.register._at_._private.Lean.Util.Profile.0.Lean.initFn.«_@».Lean.Util.Profile.2256275618._hygCtx._hyg.4.spec_0 obj 4 1 0 tobj 2 1 obj 3 0 tobj 4 0 void
+V 5 tobj proj 0 2
+V 6 obj proj 1 2
+V 7 tobj proj 2 2
+V 8 obj ctor Lean.DataValue.ofBool 1 0 0 1 0
+V 9 u8 unbox 5
+W 8 0 0 9 u8
+I 7 1 1 0
+I 6 1 0 0
+I 1 2 1 0
+V 10 obj ctor Lean.OptionDecl.mk 0 5 0 0 5 1 3 8 6 7
+V 11 obj fap Lean.registerOption 3 1 10 _
+C obj 11 obj 2
+A EST.Out.ok 0 1 0 0
+J 12 2 13 0 tobj 14 0 u8
+I 5 1 1 0
+V 15 obj ctor Lean.Option.mk 0 2 0 0 2 1 5
+J 16 1 17 0 obj
+R 17
+C UInt8 14 u8 2
+A Bool.false 0 0 0 0
+S 13 0 15
+G 16 1 13
+A Bool.true 1 0 0 0
+V 18 obj ctor EST.Out.ok 0 1 0 0 1 15
+G 16 1 18
+V 19 u8 isShared 11
+C UInt8 19 u8 2
+A Bool.false 0 0 0 0
+V 20 tobj proj 0 11
+D 20 1 1 0
+G 12 2 11 19
+A Bool.true 1 0 0 0
+D 11 1 1 0
+G 12 2 _ 19
+A EST.Out.error 1 1 0 0
+D 1 1 1 0
+V 21 tobj proj 0 11
+J 22 2 23 0 tobj 24 0 u8
+J 25 1 26 0 obj
+R 26
+C UInt8 24 u8 2
+A Bool.false 0 0 0 0
+G 25 1 23
+A Bool.true 1 0 0 0
+V 27 obj ctor EST.Out.error 1 1 0 0 1 21
+G 25 1 27
+V 28 u8 isShared 11
+C UInt8 28 u8 2
+A Bool.false 0 0 0 0
+G 22 2 11 28
+A Bool.true 1 0 0 0
+I 21 1 1 0
+D 11 1 1 0
+G 22 2 _ 28
+F _private.Lean.Util.Profile.0.Lean.initFn._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4 obj 1 1 0 void
+V 2 tobj fap _private.Lean.Util.Profile.0.Lean.initFn._closed_1._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4 0
+V 3 obj fap _private.Lean.Util.Profile.0.Lean.initFn._closed_3._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4 0
+V 4 tobj fap _private.Lean.Util.Profile.0.Lean.initFn._closed_5._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4 0
+I 4 1 1 1
+I 2 1 1 1
+V 5 obj fap Lean.Option.register._at_._private.Lean.Util.Profile.0.Lean.initFn.«_@».Lean.Util.Profile.2256275618._hygCtx._hyg.4.spec_0 4 2 3 4 _
+R 5
+F Lean.profiler obj 0
+Z
+F Lean.Option.get._at_._private.Lean.Util.Profile.0.Lean.get_profiler.spec_0 u8 2 1 1 obj 2 1 obj
+V 3 tobj proj 0 2
+V 4 tobj proj 1 2
+V 5 tobj proj 0 1
+V 6 tobj fap Std.DTreeMap.Internal.Impl.Const.get?._at_.Lean.NameMap.find?.spec_0._redArg 2 5 3
+C tobj 6 tobj 2
+A Option.none 0 0 0 0
+V 7 u8 unbox 4
+R 7
+A Option.some 1 1 0 0
+V 8 tobj proj 0 6
+I 8 1 1 0
+D 6 1 0 0
+C obj 8 obj 2
+A Lean.DataValue.ofBool 1 0 0 1
+V 9 u8 sproj 0 0 8
+D 8 1 0 0
+R 9
+O
+D 8 1 1 0
+V 10 u8 unbox 4
+R 10
+F _private.Lean.Util.Profile.0.Lean.get_profiler u8 1 1 0 obj
+V 2 obj fap Lean.profiler 0
+V 3 u8 fap Lean.Option.get._at_._private.Lean.Util.Profile.0.Lean.get_profiler.spec_0 2 1 2
+D 1 1 0 0
+R 3
+X _private.Lean.Util.Profile.0.Lean.get_profiler lean_get_profiler
+N builtin Lean.profiler _private.Lean.Util.Profile.0.Lean.initFn._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4
+M Lean.Shell 0
+L Lean.Options.set._at_._private.Lean.Shell.0.Lean.setConfigOption.spec_0._closed_0
+L Lean.Options.set._at_._private.Lean.Shell.0.Lean.setConfigOption.spec_0._closed_1
+E _private.Lean.Shell.0.Lean.Internal.getOptionOverrides obj 1 1 0 tagged 1 standard all lean_internal_get_option_overrides
+F Lean.Options.set._at_._private.Lean.Shell.0.Lean.setConfigOption.spec_0._closed_0 obj 0
+V 1 obj str trace
+R 1
+F Lean.Options.set._at_._private.Lean.Shell.0.Lean.setConfigOption.spec_0._closed_1 tobj 0
+V 1 obj fap Lean.Options.set._at_._private.Lean.Shell.0.Lean.setConfigOption.spec_0._closed_0 0
+I 1 1 0 1
+V 2 tobj fap Lean.Name.mkStr1 1 1
+R 2
+F Lean.Options.set._at_.Lean.Option.set._at_._private.Lean.Shell.0.Lean.ShellOptions.process.spec_1.spec_1 obj 3 1 0 obj 2 0 tobj 3 0 u8
+V 4 tobj proj 0 1
+V 5 u8 sproj 1 0 1
+J 6 2 7 0 tobj 8 0 u8
+V 9 obj ctor Lean.DataValue.ofBool 1 0 0 1 0
+W 9 0 0 3 u8
+I 2 1 1 0
+V 10 tobj fap Std.DTreeMap.Internal.Impl.insert._at_.Lean.NameMap.insert.spec_0._redArg 3 2 9 4
+C UInt8 5 u8 2
+A Bool.false 0 0 0 0
+V 11 tobj fap Lean.Options.set._at_._private.Lean.Shell.0.Lean.setConfigOption.spec_0._closed_1 0
+V 12 u8 fap Lean.Name.isPrefixOf 2 11 2
+D 2 1 1 0
+J 13 1 14 0 obj
+W 14 1 0 12 u8
+R 14
+C UInt8 8 u8 2
+A Bool.false 0 0 0 0
+S 7 0 10
+G 13 1 7
+A Bool.true 1 0 0 0
+V 15 obj ctor _private.Lean.Data.Options.0.Lean.Options.mk 0 1 0 1 1 10
+G 13 1 15
+A Bool.true 1 0 0 0
+D 2 1 1 0
+J 16 1 17 0 obj
+R 17
+C UInt8 8 u8 2
+A Bool.false 0 0 0 0
+S 7 0 10
+G 16 1 7
+A Bool.true 1 0 0 0
+V 18 obj ctor _private.Lean.Data.Options.0.Lean.Options.mk 0 1 0 1 1 10
+W 18 1 0 5 u8
+G 16 1 18
+V 19 u8 isShared 1
+C UInt8 19 u8 2
+A Bool.false 0 0 0 0
+G 6 2 1 19
+A Bool.true 1 0 0 0
+I 4 1 1 0
+D 1 1 1 0
+G 6 2 _ 19
+M Main 0
+L List.foldl._at_.List.toString._at_.overridesText.spec_1.spec_1._closed_0
+L List.foldl._at_.List.toString._at_.overridesText.spec_1.spec_1._closed_1
+L List.foldl._at_.List.toString._at_.overridesText.spec_1.spec_1._closed_2
+L List.toString._at_.overridesText.spec_1._closed_0
+L List.toString._at_.overridesText.spec_1._closed_1
+L List.toString._at_.overridesText.spec_1._closed_2
+L overridesText._closed_0
+L profiled._closed_0
+L profiledOn._closed_0
+L profiledOn._closed_1
+L profiledOn._closed_2
+F List.foldl._at_.List.toString._at_.overridesText.spec_1.spec_1._closed_0 obj 0
+V 1 obj str ,%20
+R 1
+F List.foldl._at_.List.toString._at_.overridesText.spec_1.spec_1._closed_1 obj 0
+V 1 obj str (
+R 1
+F List.foldl._at_.List.toString._at_.overridesText.spec_1.spec_1._closed_2 obj 0
+V 1 obj str )
+R 1
+F List.foldl._at_.List.toString._at_.overridesText.spec_1.spec_1 obj 2 1 0 obj 2 0 tobj
+C tobj 2 tobj 2
+A List.nil 0 0 0 0
+R 1
+A List.cons 1 2 0 0
+V 3 tobj proj 0 2
+I 3 1 1 0
+V 4 tobj proj 1 2
+I 4 1 1 0
+D 2 1 0 0
+V 5 tobj proj 0 3
+I 5 1 1 0
+V 6 tobj proj 1 3
+I 6 1 1 0
+D 3 1 1 0
+V 7 obj fap List.foldl._at_.List.toString._at_.overridesText.spec_1.spec_1._closed_0 0
+V 8 obj fap String.append 2 1 7
+V 9 obj fap List.foldl._at_.List.toString._at_.overridesText.spec_1.spec_1._closed_1 0
+V 10 u8 num 1
+V 11 obj fap Lean.Name.toStringWithToken._at_.Lean.Name.toString.spec_0 2 5 10
+I 9 1 0 1
+V 12 obj fap String.Internal.append 2 9 11
+D 11 1 0 0
+V 13 obj fap String.Internal.append 2 12 7
+V 14 obj fap Lean.DataValue.str 1 6
+V 15 obj fap String.Internal.append 2 13 14
+D 14 1 0 0
+V 16 obj fap List.foldl._at_.List.toString._at_.overridesText.spec_1.spec_1._closed_2 0
+V 17 obj fap String.Internal.append 2 15 16
+V 18 obj fap String.append 2 8 17
+D 17 1 0 0
+V 19 obj fap List.foldl._at_.List.toString._at_.overridesText.spec_1.spec_1 2 18 4
+R 19
+F List.toString._at_.overridesText.spec_1._closed_0 obj 0
+V 1 obj str []
+R 1
+F List.toString._at_.overridesText.spec_1._closed_1 obj 0
+V 1 obj str [
+R 1
+F List.toString._at_.overridesText.spec_1._closed_2 obj 0
+V 1 obj str ]
+R 1
+F List.toString._at_.overridesText.spec_1 obj 1 1 0 tobj
+C tobj 1 tobj 2
+A List.nil 0 0 0 0
+V 2 obj fap List.toString._at_.overridesText.spec_1._closed_0 0
+I 2 1 0 1
+R 2
+A List.cons 1 2 0 0
+V 3 tobj proj 1 1
+C tobj 3 tobj 2
+A List.nil 0 0 0 0
+V 4 tobj proj 0 1
+I 4 1 1 0
+D 1 1 0 0
+V 5 tobj proj 0 4
+I 5 1 1 0
+V 6 tobj proj 1 4
+I 6 1 1 0
+D 4 1 1 0
+V 7 obj fap List.toString._at_.overridesText.spec_1._closed_1 0
+V 8 obj fap List.foldl._at_.List.toString._at_.overridesText.spec_1.spec_1._closed_1 0
+V 9 u8 num 1
+V 10 obj fap Lean.Name.toStringWithToken._at_.Lean.Name.toString.spec_0 2 5 9
+I 8 1 0 1
+V 11 obj fap String.Internal.append 2 8 10
+D 10 1 0 0
+V 12 obj fap List.foldl._at_.List.toString._at_.overridesText.spec_1.spec_1._closed_0 0
+V 13 obj fap String.Internal.append 2 11 12
+V 14 obj fap Lean.DataValue.str 1 6
+V 15 obj fap String.Internal.append 2 13 14
+D 14 1 0 0
+V 16 obj fap List.foldl._at_.List.toString._at_.overridesText.spec_1.spec_1._closed_2 0
+V 17 obj fap String.Internal.append 2 15 16
+I 7 1 0 1
+V 18 obj fap String.append 2 7 17
+D 17 1 0 0
+V 19 obj fap List.toString._at_.overridesText.spec_1._closed_2 0
+V 20 obj fap String.append 2 18 19
+R 20
+O
+I 3 1 1 0
+V 21 tobj proj 0 1
+I 21 1 1 0
+D 1 1 0 0
+V 22 tobj proj 0 21
+I 22 1 1 0
+V 23 tobj proj 1 21
+I 23 1 1 0
+D 21 1 1 0
+V 24 obj fap List.toString._at_.overridesText.spec_1._closed_1 0
+V 25 obj fap List.foldl._at_.List.toString._at_.overridesText.spec_1.spec_1._closed_1 0
+V 26 u8 num 1
+V 27 obj fap Lean.Name.toStringWithToken._at_.Lean.Name.toString.spec_0 2 22 26
+I 25 1 0 1
+V 28 obj fap String.Internal.append 2 25 27
+D 27 1 0 0
+V 29 obj fap List.foldl._at_.List.toString._at_.overridesText.spec_1.spec_1._closed_0 0
+V 30 obj fap String.Internal.append 2 28 29
+V 31 obj fap Lean.DataValue.str 1 23
+V 32 obj fap String.Internal.append 2 30 31
+D 31 1 0 0
+V 33 obj fap List.foldl._at_.List.toString._at_.overridesText.spec_1.spec_1._closed_2 0
+V 34 obj fap String.Internal.append 2 32 33
+I 24 1 0 1
+V 35 obj fap String.append 2 24 34
+D 34 1 0 0
+V 36 obj fap List.foldl._at_.List.toString._at_.overridesText.spec_1.spec_1 2 35 3
+V 37 u32 num 93
+V 38 obj fap String.push 2 36 37
+R 38
+F Std.DTreeMap.Internal.Impl.foldrM._at_.overridesText.spec_0 tobj 2 1 0 tobj 2 1 tobj
+C tobj 2 tobj 2
+A Std.DTreeMap.Internal.Impl.inner 0 5 0 0
+V 3 tobj proj 1 2
+V 4 tobj proj 2 2
+V 5 tobj proj 3 2
+V 6 tobj proj 4 2
+V 7 tobj fap Std.DTreeMap.Internal.Impl.foldrM._at_.overridesText.spec_0 2 1 6
+I 4 1 1 0
+I 3 1 1 0
+V 8 obj ctor Prod.mk 0 2 0 0 2 3 4
+V 9 obj ctor List.cons 1 2 0 0 2 8 7
+V 10 tobj fap Std.DTreeMap.Internal.Impl.foldrM._at_.overridesText.spec_0 2 9 5
+R 10
+A Std.DTreeMap.Internal.Impl.leaf 1 0 0 0
+R 1
+F Std.DTreeMap.Internal.Impl.foldrM._at_.overridesText.spec_0._boxed tobj 2 1 0 tobj 2 0 tobj
+V 3 tobj fap Std.DTreeMap.Internal.Impl.foldrM._at_.overridesText.spec_0 2 1 2
+D 2 1 1 0
+R 3
+F overridesText._closed_0 obj 0
+V 1 tagged ctor PUnit.unit 0 0 0 0 0
+V 2 obj fap _private.Lean.Shell.0.Lean.Internal.getOptionOverrides 1 1
+R 2
+F overridesText obj 1 1 0 tobj
+V 2 obj fap overridesText._closed_0 0
+V 3 tobj proj 0 2
+V 4 tagged ctor List.nil 0 0 0 0 0
+V 5 tobj fap Std.DTreeMap.Internal.Impl.foldrM._at_.overridesText.spec_0 2 4 3
+V 6 obj fap List.toString._at_.overridesText.spec_1 1 5
+V 7 obj fap Nat.reprFast 1 1
+V 8 obj fap String.append 2 6 7
+D 7 1 0 0
+R 8
+Y overridesText 1 Nat String
+F profiled._lam_0 tobj 2 1 1 tobj 2 0 tagged
+V 3 tagged num 1
+V 4 tobj fap Nat.add 2 1 3
+R 4
+F profiled._lam_0._boxed tobj 2 1 0 tobj 2 0 tagged
+V 3 tobj fap profiled._lam_0 2 1 2
+D 1 1 1 0
+R 3
+F profiled._closed_0 obj 0
+V 1 obj str probe
+R 1
+F profiled tobj 1 1 0 tobj
+V 2 obj pap profiled._lam_0._boxed 1 1
+V 3 obj fap profiled._closed_0 0
+V 4 obj fap Lean.Options.empty 0
+V 5 tagged ctor Lean.Name.anonymous._impl 0 0 0 0 0
+V 6 tobj fap Lean.profileit 5 _ 3 4 2 5
+R 6
+Y profiled 1 Nat Nat
+F profiledOn._closed_0 obj 0
+V 1 obj str profiler
+R 1
+F profiledOn._closed_1 tobj 0
+V 1 obj fap profiledOn._closed_0 0
+I 1 1 0 1
+V 2 tobj fap Lean.Name.mkStr1 1 1
+R 2
+F profiledOn._closed_2 obj 0
+V 1 u8 num 1
+V 2 tobj fap profiledOn._closed_1 0
+V 3 obj fap Lean.Options.empty 0
+I 2 1 1 1
+I 3 1 0 1
+V 4 obj fap Lean.Options.set._at_.Lean.Option.set._at_._private.Lean.Shell.0.Lean.ShellOptions.process.spec_1.spec_1 3 3 2 1
+R 4
+F profiledOn tobj 1 1 0 tobj
+V 2 obj pap profiled._lam_0._boxed 1 1
+V 3 obj fap profiled._closed_0 0
+V 4 obj fap profiledOn._closed_2 0
+V 5 tagged ctor Lean.Name.anonymous._impl 0 0 0 0 0
+V 6 tobj fap Lean.profileit 5 _ 3 4 2 5
+R 6
+Y profiledOn 1 Nat Nat
+end 36 288 72

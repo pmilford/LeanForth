@@ -203,10 +203,10 @@ reason = "the errno table's columns are swapped: every OS error becomes the wron
 
 [[fault]]
 id = "rt-task-get-own-uncounted"
-file = "src/rt/io.fs"
+file = "src/rt/tasks.fs"
 old = ''': task-get-own ( t -- v ) dup task-get dup inc swap dec ;'''
 new = ''': task-get-own ( t -- v ) dup task-get swap dec ;'''
-test = "$GFORTH tests/rt/io.fs"
+test = "$GFORTH tests/rt/tasks.fs"
 reason = "Task.get of an owned task frees the value it hands out"
 
 [[fault]]
@@ -316,7 +316,7 @@ reason = "Float.toBits shows the NaN's sign and payload, which Lean makes one qu
 [[fault]]
 id = "rt-order-left-open"
 file = "src/rt/words.fs"
-old = ''': rt-close ( previous -- ) module-close order- ;'''
+old = ''': rt-close ( previous -- ) module-close order- order- ;'''
 new = ''': rt-close ( previous -- ) module-close ;'''
 test = "$GFORTH tests/rt/order.fs"
 reason = "every runtime file leaves lf-rt in the search order: its floor, fabs and append hide Forth's and the library's"

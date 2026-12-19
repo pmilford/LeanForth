@@ -55,6 +55,14 @@ T{ 1 box 2 box 3 ctor-2 fields 4 box 5 ctor-1 dup 0 ctor-get swap ptr-tag
    -> 1 box 2 box 3 4 box 5 }T
 T{ 1 box 0 box list-cons fields 6 box option-some dup 0 ctor-get swap ptr-tag
    -> 1 box 0 box 1 6 box 1 }T
+\ list-first (review tr-p3b R1): the first nonzero answer from the head on; 0 for none and
+\ for nil; the list borrowed (its count kept).
+: over4 ( x -- y | 0 ) unbox dup 4 > and ;
+: l3 ( -- l ) 3 box 5 box 9 box 0 box list-cons list-cons list-cons ;
+T{ l3 dup ' over4 list-first swap dup rc@ swap dec -> 5 1 }T
+T{ 0 box ' over4 list-first -> 0 }T
+: never ( x -- 0 ) drop 0 ;
+T{ l3 dup ' never list-first swap dec -> 0 }T
 T{ 7 box 2 1 0 alloc-ctor 1 field! 1 ctor-get -> 7 box }T
 : high-set ( -- o ) 0 0 8 alloc-ctor dup 0 -1 ctor-set-uint64 ;
 T{ 5 high-set 0 u32-field! 0 ctor-get-uint64 6 high-set 0 u64-field! 0 ctor-get-uint64

@@ -1,0 +1,12 @@
+case frontend	0
+seeds init std lean tests/il/fixtures/frontend.seed
+want "Type : Type 1\n\"ok\""
+case frontend	1
+seeds init std lean tests/il/fixtures/frontend.seed
+want "Prop : Type\n\"ok\""
+case frontend	3
+seeds init std lean tests/il/fixtures/frontend.seed
+want "fun α a => a : (α : Type) → α → α\n\"ok\""
+case frontend	6
+seeds init std lean tests/il/fixtures/frontend.seed
+want "Type 3 → Prop : Type 4\n\"ok\""

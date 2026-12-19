@@ -89,3 +89,5 @@ src/bridge/bvars.fs:from-start?  instantiate's test of a bvar at or past the wal
 src/bridge/bvars.fs:at-start?  the test of a bvar at the walk's start (instantiate.cpp's vidx == offset), beside from-start?'s order test: two tests, not one
 src/bridge/mvars.fs:lsucc  Level.succ's case of the level table (visit_level), beside sort1, Expr.sort's case of pass 1's table: two node kinds, each with its accessor and update
 src/bridge/mvars.fs:sort1  Expr.sort's case of pass 1's table (visit_sort), beside lsucc, Level.succ's case of the level table: two node kinds, each with its accessor and update
+src/rt/sync.fs:io-condvar-notify-one  Lean's lean_io_condvar_notify_one, an entry point of its own under the runtime's naming rule: on one thread it notifies no one and gives Unit, the body that Task.cancel's and other externs' have by accident
+src/rt/facts.fs:internal-get-default-max-heartbeat  Lean's lean_internal_get_default_max_heartbeat, an entry point of its own under the runtime's naming rule: the build's default, 0 (no limit), the body that other externs' have by accident

@@ -25,6 +25,8 @@ as the C signatures do. The two exceptions are `instantiate-expr-mvars` and
 | `expr-lt`, `expr-quick-lt` | `library/expr_lt.cpp` | `lt.fs` |
 | `replace-expr`, `find-expr`, `find-ext-expr` | `kernel/replace_fn.cpp`, `for_each_fn.cpp` | `replace.fs` |
 | `instantiate-expr-mvars`, `instantiate-level-mvars` | `library/instantiate_mvars.cpp`, `scope_cache.h` | `mvars.fs`, `scope.fs`, `names.fs` |
+| `internal-get-option-overrides` (Lean's empty Options, by the export `lean_options_get_empty`; part P3a) | `util/options.cpp` 59-65 | `options.fs` |
+| `profileit` (the function run, as with the option `profiler` off, read through the export `lean_get_profiler`; with it on an internal panic; part P3a) | `library/time_task.cpp` 85-90 | `profile.fs` |
 
 `words.fs` holds the import mechanism. `import:` names a Lean function the C++ calls back,
 such as `Lean.Expr.app._override` or `lean_assign_mvar`, by its C name or its Lean name.
