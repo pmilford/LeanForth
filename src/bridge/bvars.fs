@@ -27,15 +27,16 @@ base @ decimal
 require ./replace.fs
 require ./level.fs
 require ../rt/nat.fs
+require ../lib/u32.fs
 
 bridge-open
 lf-bridge-private set-current
-: u32 ( u -- u' ) $ffffffff and ;
+: u32 ( u -- u' ) u32-mask and ;
 : has-var? ( e -- flag ) dup has-fvar? swap has-mvar? or ;
 \ The walk's start below the node, s + offset (walk-s, walk-off).
 : start ( w -- s1 ) dup walk-s @ swap walk-off @ + ;
 \ Nothing at or past the start (or the start overflows 32 bits): m kept.
-: below? ( m w -- flag ) start dup $100000000 u< 0= if 2drop true exit then
+: below? ( m w -- flag ) start dup u32-mask u> if 2drop true exit then
   swap loose-bvar-range u< 0= ;
 : from-start? ( m w -- flag ) start box swap bvar-idx nat-le ;
 : at-start? ( m w -- flag ) start box swap bvar-idx nat-eq ;

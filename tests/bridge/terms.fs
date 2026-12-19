@@ -82,7 +82,7 @@ T{ c-T 0 bv lam c-T 0 bv lam ' expr-equal on2 -> 1 }T
 T{ c-A c-B ' expr-eqv on2 -> 0 }T
 T{ c-A 0 bv lam c-B 0 bv lam ' expr-eqv on2 -> 0 }T          \ domains differ
 \ e' given e's data (a hash collision), so that the comparison reaches the children.
-: forge-data ( e e' -- e e' ) over obj-data over dup ctor-num-objs cells rot ctor-set-uint64 ;
+: forge-data ( e e' -- e e' ) over expr-data over dup ctor-num-objs cells rot ctor-set-uint64 ;
 T{ c-A 0 bv lam c-B 0 bv lam forge-data ' expr-eqv on2 -> 0 }T
 T{ s" s" str-lit s" s" str-lit ' expr-eqv on2 -> 1 }T          \ two objects, one text
 T{ s" sa" str-lit s" sb" str-lit forge-data ' expr-eqv on2 -> 0 }T
@@ -127,10 +127,12 @@ T{ s" Nat" cst 0 bv app 'swap-nat closure swap ' replace-expr on2
    s" Int" cst s" y" fv app ex= -> true }T
 T{ c-A 'swap-nat closure swap ' replace-expr on2 c-A ex= -> true }T
 : found ( opt -- x true | false ) option-val ;
-T{ 'const-app? closure c-T s" F" cst c-A app lam ' find-expr on2 found >r s" F" cst c-A app ex= r> -> true true }T
+\ opt's value equal to e (consumed), and found; false when opt is none.
+: found= ( opt e -- flag true | false ) swap found if ex= true else dec false then ;
+T{ 'const-app? closure c-T s" F" cst c-A app lam ' find-expr on2 s" F" cst c-A app found= -> true true }T
 T{ 'const-app? closure c-A ' find-expr on2 found -> false }T
 T{ 'step closure c-T s" C" cst lam ' find-ext-expr on2 found -> false }T    \ a lambda: done
-T{ 'step closure s" F" cst c-T c-A lam app ' find-ext-expr on2 found >r s" F" cst ex= r> -> true true }T
+T{ 'step closure s" F" cst c-T c-A lam app ' find-ext-expr on2 s" F" cst found= -> true true }T
 
 \ ---- each allocation refused in turn (heap-throw-sweep): the walks' records and memos give
 \ the answer or the out-of-memory panic, never another; the counts are the calls'

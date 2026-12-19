@@ -42,6 +42,7 @@ require ./bvars.fs
 require ./level.fs
 require ./names.fs
 require ./scope.fs
+require ../lib/u32.fs
 
 bridge-open
 lf-bridge-private set-current
@@ -89,9 +90,9 @@ defer lvisit ( l m -- r )
 : lsucc ( l m -- r ) over level-arg swap lvisit update-succ ;
 : lmax ( l m -- r )
   over level-arg over lvisit >r over level-rhs swap lvisit r> swap update-max ;
-\ zero or param (or not a level)
-: lnone ( l m -- r ) 2drop internal-panic-unreachable 0 ;
-6 ' lnone xt-table: lnodes
+\ A kind no visit reaches: zero and param have no mvar (Lean's lean_unreachable).
+: no-node ( x m -- 0 ) 2drop internal-panic-unreachable 0 ;
+6 ' no-node xt-table: lnodes
 ' lsucc 1 lnodes xt-table!   ' lmax 2 lnodes xt-table!   ' lmax 3 lnodes xt-table!
 : lnode ( l m -- r ) over level-kind lnodes xt-table@ execute ;
 : lmvar ( l m -- r ) {: l m :}
@@ -152,8 +153,7 @@ defer visit1 ( e m -- r )
   e  e binding-domain m visit1  e binding-body m visit1  update-binding ;
 : let1 ( e m -- r ) {: e m :}
   e  e let-type m visit1  e let-value m visit1  e let-body m visit1  update-let ;
-: none1 ( e m -- r ) 2drop internal-panic-unreachable 0 ;
-12 ' none1 xt-table: nodes1
+12 ' no-node xt-table: nodes1
 ' sort1 k-sort nodes1 xt-table!     ' const1 k-const nodes1 xt-table!
 ' app1 k-app nodes1 xt-table!       ' binding1 k-lam nodes1 xt-table!
 ' binding1 k-pi nodes1 xt-table!    ' let1 k-let nodes1 xt-table!
@@ -169,7 +169,7 @@ defer visit1 ( e m -- r )
 \ ---- lift_fn: k is cutoff * 2^32 + amount
 defer lift ( e k m -- r )
 : cutoff ( k -- c ) 32 rshift ;
-: amount ( k -- a ) $ffffffff and ;
+: amount ( k -- a ) u32-mask and ;
 : under ( k -- k' ) 1 32 lshift + ;
 : lift-bvar ( e k -- r ) amount box swap bvar-idx swap nat-add expr-mk-bvar ;
 : origin@ ( e m -- o a true | false )
@@ -180,7 +180,7 @@ defer lift ( e k m -- r )
 \ A lift of a lift: the origin lifted by the sum (when the cutoff allows).
 : redirect ( e k m -- r true | false ) {: e k m :}
   e likely-shared? 0= if false exit then  e m origin@ 0= if false exit then {: o s :}
-  k cutoff s u> if false exit then  o  s k amount + $ffffffff and  m lift true ;
+  k cutoff s u> if false exit then  o  s k amount + u32-mask and  m lift true ;
 : l-mdata ( e k m -- r ) {: e k m :} e  e mdata-expr k m lift  update-mdata ;
 : l-proj ( e k m -- r ) {: e k m :} e  e proj-expr k m lift  update-proj ;
 : l-app ( e k m -- r ) {: e k m :} e  e app-fn k m lift  e app-arg k m lift  update-app ;
@@ -320,7 +320,7 @@ defer resolvable? ( e m -- flag )
 : let2 ( e m -- r ) {: e m :}
   e  e let-type m visit2  e let-value m visit2
   m 1 deeper  e let-body m visit2  m -1 deeper  update-let ;
-12 ' none1 xt-table: nodes2
+12 ' no-node xt-table: nodes2
 ' app2 k-app nodes2 xt-table!       ' binding2 k-lam nodes2 xt-table!
 ' binding2 k-pi nodes2 xt-table!    ' let2 k-let nodes2 xt-table!
 ' mdata2 k-mdata nodes2 xt-table!   ' proj2 k-proj nodes2 xt-table!

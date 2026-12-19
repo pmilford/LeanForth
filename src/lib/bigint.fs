@@ -99,8 +99,6 @@ lf-lib-private module-open
 : mags ( a b -- ma mb ) int-mag swap int-mag swap ;
 : signs ( a b -- sa sb ) @ swap @ swap ;
 : negative? ( i -- flag ) @ 0< ;
-\ -1, 0 or 1 as n is negative, 0 or positive.
-: signum ( n -- s ) dup 0< swap 0> - ;
 \ x - 1 and x + 1, with the number 1 made at the top first (it stays as
 \ scratch, given back with the build it is made in).
 : one-above ( x arena -- x one arena true | -1 outcome false )

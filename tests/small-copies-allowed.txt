@@ -49,3 +49,43 @@ src/rt/externs.fs:version-get-patch  Lean.version.patch of 4.35.0, which is 0 (b
 src/rt/io.fs:io-cancel  IO.cancel on one thread: nothing to cancel, a unit result (part P6 cancels); the other words of this body are other functions
 src/rt/io.fs:close-fid  a Handle's finalizer (its external class's first cell); ir-reader.fs's ir-close-file is the program reader's own close of its input
 src/rt/io.fs:open-read  IO.FS.Mode.read's opening, one row of the table open-modes beside open-write, open-new, open-rw and open-append; text-run.fs's text-file-open is that library's private helper
+# The kernel bridge (src/bridge, translation route part P4a): Lean's constructor fields and updates, one word each.
+src/bridge/expr.fs:app-fn  Expr.app's fn (field 0; expr.h app_fn): the field reader Lean's C++ has (lean.h's lean_ctor_get at that field), one word a field
+src/bridge/expr.fs:app-arg  Expr.app's arg (field 1; expr.h app_arg): the field reader Lean's C++ has (lean.h's lean_ctor_get at that field), one word a field
+src/bridge/expr.fs:binding-name  Expr.lam's and forallE's binderName (field 0; binding_name): the field reader Lean's C++ has (lean.h's lean_ctor_get at that field), one word a field
+src/bridge/expr.fs:binding-domain  Expr.lam's and forallE's binderType (field 1; binding_domain): the field reader Lean's C++ has (lean.h's lean_ctor_get at that field), one word a field
+src/bridge/expr.fs:binding-body  Expr.lam's and forallE's body (field 2; binding_body): the field reader Lean's C++ has (lean.h's lean_ctor_get at that field), one word a field
+src/bridge/expr.fs:let-name  Expr.letE's declName (field 0; let_name): the field reader Lean's C++ has (lean.h's lean_ctor_get at that field), one word a field
+src/bridge/expr.fs:let-type  Expr.letE's type (field 1; let_type): the field reader Lean's C++ has (lean.h's lean_ctor_get at that field), one word a field
+src/bridge/expr.fs:let-value  Expr.letE's value (field 2; let_value): the field reader Lean's C++ has (lean.h's lean_ctor_get at that field), one word a field
+src/bridge/expr.fs:mdata-data  Expr.mdata's data (field 0; mdata_data): the field reader Lean's C++ has (lean.h's lean_ctor_get at that field), one word a field
+src/bridge/expr.fs:mdata-expr  Expr.mdata's expr (field 1; mdata_expr): the field reader Lean's C++ has (lean.h's lean_ctor_get at that field), one word a field
+src/bridge/expr.fs:proj-sname  Expr.proj's typeName (field 0; proj_sname): the field reader Lean's C++ has (lean.h's lean_ctor_get at that field), one word a field
+src/bridge/expr.fs:proj-idx  Expr.proj's idx (field 1; proj_idx): the field reader Lean's C++ has (lean.h's lean_ctor_get at that field), one word a field
+src/bridge/expr.fs:proj-expr  Expr.proj's struct (field 2; proj_struct): the field reader Lean's C++ has (lean.h's lean_ctor_get at that field), one word a field
+src/bridge/expr.fs:bvar-idx  Expr.bvar's deBruijnIndex (field 0; bvar_idx): the field reader Lean's C++ has (lean.h's lean_ctor_get at that field), one word a field
+src/bridge/expr.fs:fvar-name  Expr.fvar's fvarId (field 0; fvar_name): the field reader Lean's C++ has (lean.h's lean_ctor_get at that field), one word a field
+src/bridge/expr.fs:mvar-name  Expr.mvar's mvarId (field 0; mvar_name): the field reader Lean's C++ has (lean.h's lean_ctor_get at that field), one word a field
+src/bridge/expr.fs:sort-level  Expr.sort's u (field 0; sort_level): the field reader Lean's C++ has (lean.h's lean_ctor_get at that field), one word a field
+src/bridge/expr.fs:const-name  Expr.const's declName (field 0; const_name): the field reader Lean's C++ has (lean.h's lean_ctor_get at that field), one word a field
+src/bridge/expr.fs:const-levels  Expr.const's us (field 1; const_levels): the field reader Lean's C++ has (lean.h's lean_ctor_get at that field), one word a field
+src/bridge/expr.fs:lit-value  Expr.lit's literal (field 0; lit_value): the field reader Lean's C++ has (lean.h's lean_ctor_get at that field), one word a field
+src/bridge/expr.fs:level-arg  Level.succ's and max's first level (field 0; level.h succ_of, max_lhs): the field reader Lean's C++ has (lean.h's lean_ctor_get at that field), one word a field
+src/bridge/expr.fs:level-rhs  Level.max's and imax's second level (field 1; max_rhs, imax_rhs): the field reader Lean's C++ has (lean.h's lean_ctor_get at that field), one word a field
+src/bridge/expr.fs:hd  List.cons's head and Prod.mk's fst (field 0; head, the first of a pair): the field reader Lean's C++ has (lean.h's lean_ctor_get at that field), one word a field
+src/bridge/expr.fs:tl  List.cons's tail and Prod.mk's snd (field 1; tail, the second of a pair): the field reader Lean's C++ has (lean.h's lean_ctor_get at that field), one word a field
+src/bridge/level.fs:level-id  Level.param's and Level.mvar's name (field 0; param_id, mvar_id), read by level equality's name test: the field reader Lean's C++ has (lean.h's lean_ctor_get at that field), one word a field
+src/bridge/mvars.fs:d-fvars  DelayedMetavarAssignment's fvars (field 0; instantiate_mvars.cpp's get_delayed_mvar_assignment): the field reader Lean's C++ has (lean.h's lean_ctor_get at that field), one word a field
+src/bridge/mvars.fs:d-pending  DelayedMetavarAssignment's mvarIdPending (field 1): the field reader Lean's C++ has (lean.h's lean_ctor_get at that field), one word a field
+src/bridge/mvars.fs:s-value  a substitution entry's value (field 0, its depth and scope the scalars after it; instantiate_mvars.cpp's fvar substitution), a record of its own
+src/bridge/scope.fs:up  a generation node's parent (field 0; scope_cache.h's gen list), a record of its own
+src/bridge/scope.fs:e-result  a scope cache entry's result (field 0; scope_cache.h's entry), a record of its own
+src/bridge/scope.fs:e-gens  a scope cache entry's generation node (field 1; scope_cache.h's entry), a record of its own
+src/bridge/expr.fs:update-mdata  Expr.updateMData! (expr.cpp update_mdata): one update word a constructor, as Lean has, each with its constructor
+src/bridge/expr.fs:update-sort  Expr.updateSort! (update_sort): one update word a constructor, as Lean has, each with its constructor
+src/bridge/expr.fs:update-const  Expr.updateConst! (update_const): one update word a constructor, as Lean has, each with its constructor
+src/bridge/expr.fs:update-succ  Level.updateSucc! (level.cpp update_succ): one update word a constructor, as Lean has, each with its constructor
+src/bridge/bvars.fs:from-start?  instantiate's test of a bvar at or past the walk's start (instantiate.cpp's vidx >= offset), beside at-start?'s equality: two tests, not one
+src/bridge/bvars.fs:at-start?  the test of a bvar at the walk's start (instantiate.cpp's vidx == offset), beside from-start?'s order test: two tests, not one
+src/bridge/mvars.fs:lsucc  Level.succ's case of the level table (visit_level), beside sort1, Expr.sort's case of pass 1's table: two node kinds, each with its accessor and update
+src/bridge/mvars.fs:sort1  Expr.sort's case of pass 1's table (visit_sort), beside lsucc, Level.succ's case of the level table: two node kinds, each with its accessor and update

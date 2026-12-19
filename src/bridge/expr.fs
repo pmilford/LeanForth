@@ -24,7 +24,7 @@
 \ let-name let-type let-value let-body let-nondep mdata-data mdata-expr
 \ proj-sname proj-idx proj-expr bvar-idx fvar-name mvar-name sort-level
 \ const-name const-levels lit-value level-arg level-rhs), app? get-app-fn
-\ app-args#, the data words (obj-data expr-hash loose-bvar-range
+\ app-args#, the data words (expr-hash loose-bvar-range
 \ has-loose-bvars? has-fvar? has-expr-mvar? has-level-mvar? has-level-param?
 \ has-mvar?), level-kind level-data level-hash level-depth level-has-mvar?
 \ level-has-param?, the List and Prod fields hd tl and both-cons?, the update
@@ -41,6 +41,7 @@ base @ decimal
 require ./words.fs
 require ./data.fs
 require ../rt/ctor.fs
+require ../lib/u32.fs
 
 bridge-open
 \ ---- Lean functions C++ calls (each consumes its arguments, as C's obj_arg)
@@ -88,29 +89,28 @@ lf-bridge set-current
 : const-name ( e -- n ) 0 ctor-get ;          : const-levels ( e -- ls ) 1 ctor-get ;
 : lit-value ( e -- l ) 0 ctor-get ;
 : app? ( e -- flag ) expr-kind k-app = ;
-\ An fvar or an mvar (a local or a metavariable).
-: local-var? ( e -- flag ) expr-kind dup k-fvar = swap k-mvar = or ;
+\ An fvar or an mvar (a local or a metavariable): Lean's kinds 1 and 2.
+: local-var? ( e -- flag ) expr-kind k-fvar k-mvar 1+ within ;
 \ An application's head, and its number of arguments.
 : get-app-fn ( e -- f ) begin dup app? while app-fn repeat ;
 : app-args# ( e -- n ) 0 swap begin dup app? while app-fn swap 1+ swap repeat drop ;
 
-\ ---- the cached data
-: obj-data ( o -- u ) dup ctor-num-objs cells ctor-get-uint64 ;
-: expr-hash ( e -- u ) obj-data $ffffffff and ;
-: loose-bvar-range ( e -- n ) obj-data 44 rshift ;
+\ ---- the cached data (rt's expr-data: the scalar past the objects, a level's too)
+: expr-hash ( e -- u ) expr-data u32-mask and ;
+: loose-bvar-range ( e -- n ) expr-data 44 rshift ;
 : has-loose-bvars? ( e -- flag ) loose-bvar-range 0<> ;
 lf-bridge-private set-current
-: data-bit? ( o n -- flag ) swap obj-data swap rshift 1 and 0<> ;
+: data-bit? ( o n -- flag ) swap expr-data swap rshift 1 and 0<> ;
 lf-bridge set-current
 : has-fvar? ( e -- flag ) 40 data-bit? ;
 : has-expr-mvar? ( e -- flag ) 41 data-bit? ;
 : has-level-mvar? ( e -- flag ) 42 data-bit? ;
 : has-level-param? ( e -- flag ) 43 data-bit? ;
-: has-mvar? ( e -- flag ) obj-data 3 41 lshift and 0<> ;
+: has-mvar? ( e -- flag ) expr-data 3 41 lshift and 0<> ;
 \ zero's data is Lean's mkData 2221.
-: level-data ( l -- u ) dup scalar? if drop 2221 else obj-data then ;
-: level-hash ( l -- u ) level-data $ffffffff and ;
-: level-depth ( l -- n ) level-data 40 rshift $ffffffff and ;
+: level-data ( l -- u ) dup scalar? if drop 2221 else expr-data then ;
+: level-hash ( l -- u ) level-data u32-mask and ;
+: level-depth ( l -- n ) level-data 40 rshift u32-mask and ;
 : level-has-mvar? ( l -- flag ) level-data 32 rshift 1 and 0<> ;
 : level-has-param? ( l -- flag ) level-data 33 rshift 1 and 0<> ;
 : level-arg ( l -- l' ) 0 ctor-get ;          : level-rhs ( l -- l' ) 1 ctor-get ;

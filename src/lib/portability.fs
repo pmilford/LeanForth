@@ -1,9 +1,9 @@
 \ Portability adapter: Forth-2012 definitions of the few words the project
 \ uses that are not in the Forth-2012 core word set (-ROT, BOUNDS, .S,
-\ NDROP, 3DUP ...), plus the standard structure words and the standard streams,
-\ and env-cells, an environment query of a stack size. Each host word is
-\ compiled only when the host lacks it; under Gforth 1.0 this file defines
-\ only max-n, ndrop, 3dup, 3drop and env-cells. No state, no dependencies but
+\ NDROP, 3DUP, SIGNUM ...), plus the standard structure words and the standard
+\ streams, and env-cells, an environment query of a stack size. Each host word
+\ is compiled only when the host lacks it; under Gforth 1.0 this file defines
+\ only max-n, ndrop, 3dup, 3drop, signum and env-cells. No state, no dependencies but
 \ the streams' (below).
 \ Host assumption: cells are two's complement and arithmetic wraps, as on
 \ every current host (Forth-2012 itself does not require it). upto? and
@@ -28,6 +28,9 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 \ The n cells below n dropped, n >= 0 (a negative n is a fault of the
 \ caller's): a common extension, not Forth-2012; Gforth has none.
 [undefined] ndrop [if] : ndrop ( xn .. x1 n -- ) 0 ?do drop loop ; [then]
+\ -1, 0 or 1 as n is negative, 0 or positive: a common extension Gforth lacks
+\ (bigint.fs's signs and the kernel bridge's level order, src/bridge/level.fs).
+[undefined] signum [if] : signum ( n -- -1|0|1 ) dup 0< swap 0> - ; [then]
 \ A range for ?DO: the end and the start of u address units from addr.
 [undefined] bounds [if] : bounds ( addr u -- addr+u addr ) over + swap ; [then]
 \ A word that does nothing, for a table or hook that needs an execution

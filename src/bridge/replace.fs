@@ -97,6 +97,8 @@ lf-bridge-private set-current
 \ Into a binder's body and out: the offset counts the binder.
 : in ( w -- w ) dup walk-depth @ over walk-off +! ;
 : out ( w -- ) dup walk-depth @ negate swap walk-off +! ;
+\ run ( e w xt -- i*x ) on a binder's body, w's offset counting the binder meanwhile.
+: in-body ( e w xt run -- i*x ) {: w xt run :} w in xt run execute w out ;
 : cached? ( e w -- flag ) walk-shared @ ?dup if execute else drop false then ;
 
 \ ---- replace
@@ -105,7 +107,7 @@ defer replace-node ( e w -- r )
 : remember ( e w r -- r ) {: e w r :} r e w key cache-put r ;
 : sub ( e w xt -- e w x' ) >r over r> execute over replace-node ;
 : sub-last ( e w xt -- e x' ) >r over r> execute swap replace-node ;
-: sub-under ( e w xt -- e x' ) over >r swap in swap sub-last r> out ;
+: sub-under ( e w xt -- e x' ) ['] sub-last in-body ;
 : leaf ( e w -- r ) drop dup inc ;
 : in-mdata ( e w -- r ) ['] mdata-expr sub-last update-mdata ;
 : in-proj ( e w -- r ) ['] proj-expr sub-last update-proj ;
@@ -140,7 +142,7 @@ defer each-node ( e w -- )
   0 over memo-ready drop key memo-claim ?room drop false ;
 : visit ( e w xt -- ) >r swap r> execute swap each-node ;
 : visit-head ( e w -- ) >r app-fn r@ r> walk-head @ execute ;
-: visit-under ( e w xt -- ) over >r swap in swap visit r> out ;
+: visit-under ( e w xt -- ) ['] visit in-body ;
 : no-children ( e w -- ) 2drop ;
 : of-mdata ( e w -- ) ['] mdata-expr visit ;
 : of-proj ( e w -- ) ['] proj-expr visit ;
@@ -193,12 +195,13 @@ lf-bridge-private set-current
   nip nip dup 1 = if drop true exit then 2 <> if internal-panic-unreachable then false ;
 : as-option ( e | 0 -- opt ) ?dup if dup inc option-some else 0 box then ;
 : closure-walk ( f e xt -- e w ) walk-new rot over walk-f ! ;
+\ The node found by step's walk of p over e, its spines by shape ( w -- w ), as an Option.
+: find-run ( p e step shape -- opt ) {: step shape :}
+  step closure-walk walk-nodes shape execute walk-each as-option ;
 lf-rt set-current
 \ lean_replace_expr, lean_find_expr, lean_find_ext_expr (f and e borrowed).
 : replace-expr ( f e -- r ) ['] replace-step closure-walk walk-shared-nodes walk-replace ;
-: find-expr ( p e -- opt )
-  ['] find-step closure-walk walk-nodes walk-partial walk-each as-option ;
-: find-ext-expr ( p e -- opt )
-  ['] find-ext-step closure-walk walk-nodes walk-spines walk-each as-option ;
+: find-expr ( p e -- opt ) ['] find-step ['] walk-partial find-run ;
+: find-ext-expr ( p e -- opt ) ['] find-ext-step ['] walk-spines find-run ;
 bridge-close
 base !

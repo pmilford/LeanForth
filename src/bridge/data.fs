@@ -31,9 +31,9 @@
 base @ decimal
 require ./words.fs
 require ../rt/externs.fs
+require ../lib/u32.fs
 
 bridge-open
-$ffffffff constant low32
 \ A Nat argument as a number below limit+1, else the internal panic of text c-addr u.
 : small-nat ( x limit c-addr u -- n )
   2>r over scalar? 0= if 2r> internal-panic then
@@ -46,19 +46,19 @@ $ffffffff constant low32
 : bvar-range ( u -- n ) 44 rshift ;
 : app-depth ( fdata adata -- n ) approx-depth swap approx-depth max 1+ 255 min ;
 : app-range ( fdata adata -- n ) bvar-range swap bvar-range max ;
-: app-hash ( fdata adata -- u ) uint64-mix-hash low32 and ;
+: app-hash ( fdata adata -- u ) uint64-mix-hash u32-mask and ;
 \ (fData | aData) & (15 << 40): the four flags of either.
 : app-flags ( fdata adata -- u ) or 15 40 lshift and ;
 lf-rt set-current
 : expr-mk-data ( h range depth fv em lm lp -- u )
   expr-flags >r 255 min 32 lshift >r expr-range 44 lshift
-  swap low32 and + r> + r> + ;
+  swap u32-mask and + r> + r> + ;
 : expr-mk-app-data ( fdata adata -- u )
   2dup app-flags >r 2dup app-hash >r 2dup app-depth 32 lshift >r
   app-range 44 lshift r> or r> or r> or ;
 : level-mk-data ( h depth mv p -- u )
   33 lshift swap 32 lshift + >r
   16777215 s" universe level depth is too big" small-nat 40 lshift
-  swap low32 and + r> + ;
+  swap u32-mask and + r> + ;
 bridge-close
 base !

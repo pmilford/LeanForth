@@ -30,6 +30,7 @@ require ../lib/xt-table.fs
 require ./expr.fs
 require ../rt/string.fs
 require ../rt/nat.fs
+require ../lib/portability.fs
 
 bridge-open
 lf-bridge set-current
@@ -39,7 +40,6 @@ lf-bridge-private set-current
 : name-len ( n -- k )
   0 swap begin dup scalar? 0= while 0 ctor-get swap 1+ swap repeat drop ;
 : prefixes ( n k -- n' ) 0 ?do 0 ctor-get loop ;
-: sign ( n -- -1|0|1 ) dup 0< swap 0> - ;
 lf-bridge set-current
 \ -1, 0 or 1 as x is below, neither or above y by xt ( x y -- flag ), a strict order.
 : by-lt ( x y xt -- -1|0|1 ) {: x y xt :}
@@ -62,7 +62,7 @@ lf-bridge-private set-current
 lf-bridge set-current
 : name<=> ( n1 n2 -- -1|0|1 ) {: n1 n2 :}  n1 name-len n2 name-len {: k1 k2 :}
   n1 k1 k2 min k1 swap - prefixes  n2 k1 k2 min k2 swap - prefixes  same-len<=>
-  ?dup if exit then  k1 k2 - sign ;
+  ?dup if exit then  k1 k2 - signum ;
 : name< ( n1 n2 -- flag ) name<=> 0< ;
 
 \ ---- equality
@@ -138,9 +138,10 @@ defer lt-rec ( a b hash? -- flag )
     level-arg swap level-arg swap r> lt-rec exit then
   level-rhs swap level-rhs swap r> lt-rec ;
 \ is_lt's tests before the structure: -1 a below, 1 above, 0 undecided.
-: lt-depth ( a b -- r ) level-depth swap level-depth swap - sign ;
-: lt-kind ( a b -- r ) level-kind swap level-kind swap - sign ;
-: lt-hash ( a b hash? -- r ) if level-hash swap level-hash swap - sign else 2drop 0 then ;
+: lt-depth ( a b -- r ) level-depth swap level-depth swap - signum ;
+: lt-kind ( a b -- r ) level-kind swap level-kind swap - signum ;
+: lt-hash ( a b hash? -- r )
+  if level-hash swap level-hash swap - signum else 2drop 0 then ;
 lf-bridge set-current
 lf-bridge-private set-current
 : level-tests ( a b hash? -- n ) {: a b h :}

@@ -282,8 +282,8 @@ reason = "lift_fn's cache: the input stored under the result's key (the review's
 [[fault]]
 id = "bridge-mvars-redirect-guard"
 file = "src/bridge/mvars.fs"
-old = '''  k cutoff s u> if false exit then  o  s k amount + $ffffffff and  m lift true ;'''
-new = '''  k cutoff s u< if false exit then  o  s k amount + $ffffffff and  m lift true ;'''
+old = '''  k cutoff s u> if false exit then  o  s k amount + u32-mask and  m lift true ;'''
+new = '''  k cutoff s u< if false exit then  o  s k amount + u32-mask and  m lift true ;'''
 test = "$GFORTH tests/bridge/report.fs"
 reason = "lift_fn's origin redirect: the cutoff test reversed (a lift below the origin's amount not redirected, its result not the cached one)"
 

@@ -21,7 +21,8 @@ T{ 0 box s" a" put s" a" get -> false }T       \ taken out
 T{ 5 box s" a" put s" a" get -> 5 box true }T  \ put back
 T{ n-a dup m nmap@ rot dec -> 5 box true }T
 \ Two names of the same string are one key; a.1 and a are two.
-T{ s" a" nm 1 nm# dup >r 6 box swap m nmap! r> dup m nmap@ rot dec -> 6 box true }T
+: a.1-put-get ( -- x flag ) s" a" nm 1 nm# dup >r 6 box swap m nmap! r> dup m nmap@ rot dec ;
+T{ a.1-put-get -> 6 box true }T
 T{ s" a" get -> 5 box true }T
 \ Values counted: a value held by the map lives until replaced or the map is freed.
 s" v" mk-string constant v
@@ -69,7 +70,8 @@ T{ sc scope-pop 6 at-key -> 0 false }T                       \ no level left to 
 T{ v dup inc 7 0 store v = -> true }T
 T{ v rc@ -> 3 }T                        \ the test's, the entry's and the one given back
 v dec
-T{ 7 at-key >r nip dec r> -> true }T
+: held? ( -- flag ) 7 at-key >r nip dec r> ;   \ the result let go, the flag kept
+T{ held? -> true }T
 T{ sc scope-free v rc@ -> 1 }T
 T{ live-blocks @ sc scope-init 40 box 8 0 store drop sc scope-free live-blocks @ - -> 0 }T
 
