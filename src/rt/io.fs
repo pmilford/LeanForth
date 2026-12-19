@@ -20,8 +20,8 @@
 \ file words give an ior of -512 - errno. Handles are external objects (tag 254) whose
 \ data is a Forth file id, closed when the last count goes; stdin-handle, stdout-handle
 \ and stderr-handle are persistent. get-stdout and the other streams hold a Lean
-\ IO.FS.Stream made from them by the deferred stream-of-handle, which part P2 sets to the
-\ translated IO.FS.Stream.ofHandle. Approximations: is-tty is always false; lock and
+\ IO.FS.Stream made from them by the hook stream-of-handle (lf-rt-hooks), which a seed's
+\ export of IO.FS.Stream.ofHandle (lean_stream_of_handle) sets. Approximations: is-tty is always false; lock and
 \ unlock do nothing; metadata gives the size, the type file, one link and time 0 (Gforth
 \ has no stat); the monotonic clocks are the wall clock (Gforth's ntime); getenv's empty
 \ value reads as unset. Processes, directories, symbolic links and the network are stubs
@@ -98,9 +98,9 @@ lf-rt set-current
 : io-result-take-value ( r -- a ) dup 0 ctor-get dup inc swap dec ;
 : io-ok-unit ( -- r ) 0 box io-result-mk-ok ;
 
-\ ---- IO.Error (Init/System/IOError.lean; io.cpp decode_uv_error_impl)
-: mk-io-user-error ( s -- e ) 18 ctor-1 ;
-: mk-io-error-eof ( x -- e ) drop 17 box ;
+\ ---- IO.Error (Init/System/IOError.lean; io.cpp decode_uv_error_impl). lean_mk_io_user_error
+\ and lean_mk_io_error_eof are Lean's own exports (IO.userError, IO.Error.mkEofError), bound
+\ from the seed (review tr-p3b M2; docs/development/RUNTIME.md, "Exports and runtime words").
 lf-rt-private set-current
 \ Kinds 1-9 hold osCode and details; 10 and 11 a file name too; 0 and 12-16 an Option.
 : code-error ( code details tag -- e ) 1 4 alloc-ctor 0 field! 8 u32-field! ;
@@ -207,7 +207,7 @@ stderr std-handle constant stderr-handle
 
 \ ---- Streams: Lean's IO.FS.Stream, made from a handle by Lean code (part P2).
 -4312 constant rt-unlinked   \ a word whose Lean code is not translated yet
-defer stream-of-handle ( h -- stream )
+export-hook stream-of-handle ( h -- stream )   \ IO.FS.Stream.ofHandle's export
 : no-stream ( h -- stream ) drop rt-unlinked throw ;
 ' no-stream is stream-of-handle
 lf-rt-private set-current

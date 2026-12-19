@@ -10,12 +10,14 @@
 \   it is, the xt a call compiles, its arity, a constant's cell and
 \   initialiser, its init facts and its signature for run;
 \ - lf-rt: the runtime word set, P1's src/rt/ (made empty here when no
-\   runtime is loaded yet); lf-rt-missing: a counted not-yet word for each
-\   runtime word the emitter asked for and lf-rt lacks, which THROWs
-\   rt-missing-throw naming the word when it runs.
+\   runtime is loaded yet), and lf-rt-hooks, the runtime's stand-ins (DEFERs)
+\   for the Lean functions that the C++ runtime calls by an exported C name;
+\   lf-rt-missing: a counted not-yet word for each runtime word the emitter
+\   asked for and lf-rt lacks, which THROWs rt-missing-throw naming the word
+\   when it runs.
 \
-\ il-find ( c-addr u -- xt | 0 ) the word of a name: a runtime word (lf-rt), a
-\ not-yet word (lf-rt-missing) or a compiled Lean function (lean-code), in that
+\ il-find ( c-addr u -- xt | 0 ) the word of a name: a runtime word (lf-rt, then
+\ lf-rt-hooks), a not-yet word (lf-rt-missing) or a compiled Lean function (lean-code), in that
 \ order, else 0; another layer binds its imports by it and looks up nothing itself
 \ (the kernel bridge, src/load/run.fs).
 \ info-find ( c-addr u -- info | 0 ) the record of a name; info-make
@@ -34,11 +36,13 @@
 \ the runtime word's name for a C function name, by the naming rule of
 \ the design: `lean_` dropped, each `_` a `-` (lean_nat_add: nat-add),
 \ made in the caller's buffer of 255 bytes (false for a longer one).
-\ rt-bind ( xt c-addr u -- flag ) makes a Lean function exported under a C
-\ name (the seed's X record) the runtime word of that name when lf-rt lacks
-\ it (true): its not-yet word runs xt from then on and no longer counts as
-\ missing; false, nothing done, when lf-rt has the word or the program is
-\ sealed.
+\ rt-bind ( xt c-addr u -- n ) makes a Lean function exported under a C name
+\ (the seed's X record) the runtime word of that name, by Lean's rule that the
+\ export defines the C name (review tr-p3b M2): a hook of the name is set to xt
+\ (DEFER!), else its not-yet word runs xt from then on and no longer counts as
+\ missing (bind-bound); a word of lf-rt's own of that name is a second
+\ definition, which stays and is reported (bind-shadowed, for the caller's
+\ count and list); a sealed program binds nothing (bind-sealed).
 \ rt-missing ( -- names uses ) the count of distinct missing words and of
 \ compiled uses of them; rt-missing-each ( xt -- ) runs xt ( uses c-addr u
 \ -- ) on each; rt-last-missing ( -- c-addr u ) the name of the not-yet word
@@ -65,6 +69,7 @@ require ../lib/context.fs
 require ./il.fs
 
 [undefined] lf-rt [if] table constant lf-rt [then]
+[undefined] lf-rt-hooks [if] table constant lf-rt-hooks [then]
 lf-il-private module-open
 lf-il set-current
 table constant lean-code
@@ -100,10 +105,13 @@ end-structure
 -4412 constant rt-unknown-throw
 lf-il-private set-current
 : info-body ( xt -- info ) >body ;
+\ A runtime word of a name: lf-rt's own, else a hook.
+: rt-search ( c-addr u -- xt n | 0 )
+  2dup lf-rt search-wordlist ?dup if 2swap 2drop exit then lf-rt-hooks search-wordlist ;
 lf-il set-current
 \ The word of a name: a runtime word, a not-yet word or compiled Lean code.
 : il-find ( c-addr u -- xt | 0 )
-  2dup lf-rt search-wordlist if nip nip exit then
+  2dup rt-search if nip nip exit then
   2dup lf-rt-missing search-wordlist if nip nip exit then
   lean-code search-wordlist 0= if 0 then ;
 \ The record of a declaration's name; found or made.
@@ -163,11 +171,11 @@ lf-il-private set-current
 lf-il set-current
 \ Make the not-yet word of a runtime word's name when lf-rt lacks it.
 : rt-need ( c-addr u -- )
-  2dup lf-rt search-wordlist if drop 2drop exit then
+  2dup rt-search if drop 2drop exit then
   2dup lf-rt-missing search-wordlist if drop 2drop exit then missing-make drop ;
 \ The runtime word of a name, or its not-yet word with a use counted.
 : rt-xt ( c-addr u -- xt imm? )
-  2dup lf-rt search-wordlist ?dup if 2swap 2drop 1 = exit then missing-xt false ;
+  2dup rt-search ?dup if 2swap 2drop 1 = exit then missing-xt false ;
 \ An xt that runs the runtime word of a name: the word itself, or for an
 \ immediate (inline) one a nameless word that it compiled. It may make
 \ words, so it runs only between definitions.
@@ -177,14 +185,18 @@ lf-il set-current
 : rt-needs ( "name"... -- ) begin parse-name dup while rt-need repeat 2drop ;
 \ Compile a call of the runtime word NAME, or run it when immediate.
 : [rt] ( "name" -- ) parse-name rt-xt if execute else compile, then ; immediate
+\ What rt-bind did.
+1 constant bind-bound   0 constant bind-sealed   -1 constant bind-shadowed
+lf-il-private set-current
+\ The not-yet word of a name, made when no body has named it yet, set to run xt.
+: missing-set ( xt c-addr u -- ) 2dup rt-need lf-rt-missing search-wordlist drop >body cell+ ! ;
+lf-il set-current
 \ A Lean function's xt as the runtime word of a C name it is exported under
-\ ([export], the seed's X record): its not-yet word, made when no body has
-\ named it yet, runs xt from now on; true. lf-rt's own word, when it has one,
-\ stays: false; a sealed program binds nothing: false.
-: rt-bind ( xt c-addr u -- flag )
-  lean-code-sealed? if 2drop drop false exit then
-  2dup lf-rt search-wordlist if drop 2drop drop false exit then
-  2dup rt-need lf-rt-missing search-wordlist drop >body cell+ ! true ;
+\ ([export], the seed's X record): a hook set, else the not-yet word set; lf-rt's own
+\ word stays, reported; a sealed program binds nothing.
+: rt-bind ( xt c-addr u -- n ) lean-code-sealed? if 2drop drop bind-sealed exit then
+  2dup lf-rt-hooks search-wordlist if nip nip defer! bind-bound exit then
+  2dup lf-rt search-wordlist if drop 2drop drop bind-shadowed exit then missing-set bind-bound ;
 \ The missing runtime words: how many, and their compiled uses; each one.
 : rt-missing ( -- names uses ) 0 0 ['] sum-missing lf-rt-missing traverse-wordlist ;
 : rt-missing-each ( xt -- ) ['] each-missing lf-rt-missing traverse-wordlist drop ;

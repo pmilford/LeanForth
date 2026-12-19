@@ -544,7 +544,12 @@ ld3 load-free
   s" F Exp.mid tobj 3 1 1 tobj 2 0 void 3 1 tobj" l+ s" R 1" l+ s" X Exp.mid lean_exp_mid" l+
   s" end 2 8 2" l+ }seed ;
 : voids-of ( c-addr u -- n ) info-find info-voids @ ;
-T{ ld load-bound exp-seed loaded ld load-bound rot - -> outcome-ok 2 }T
+\ The bound exports and the shadowed ones (X Exp.late lean_nat_add: lf-rt's own nat-add stays,
+\ reported, review tr-p3b M2).
+: binds ( -- bound shadowed ) ld load-bound ld load-shadowed ;
+: binds-of ( c-addr u -- bound shadowed outcome ) 2>r binds 2r> loaded >r binds rot - -rot
+  swap - swap r> ;
+T{ exp-seed binds-of -> 2 1 outcome-ok }T
 T{ 5 box lean' Exp.use execute 4 box lean' Exp.useEarly execute -> 10 box 8 box }T
 \ Exp.c, initialised after every module compiled (as Lean's linked code is), calls
 \ the extern that the later module Exp.B implements.
@@ -586,6 +591,16 @@ T{ types wide-seed loaded types rot - -> outcome-ok 2 }T
 T{ 7 box lean' Wide.call execute -> 7 box }T
 T{ s" Wide.e65" info-find info-kind @ s" Wide.long" info-find info-kind @
    -> info-failed info-failed }T
+\ ---- a hook (lf-rt-hooks, review tr-p3b M2): the export of its C name sets it, as Lean's link
+\ resolves the C++ runtime's extern "C" declaration to the export; il-find finds it, and it
+\ is never a not-yet word.
+lf-rt-private order+  export-hook il-test-hook  lf-rt-private order-
+: hook-seed ( -- c-addr u ) seed{ s" M Hook.A 0" l+ s" F Hook.f tobj 1 1 1 tobj" l+
+  s" V 2 tobj fap Unit.natAdd 2 1 1" l+ s" R 2" l+ s" X Hook.f lean_il_test_hook" l+
+  s" end 1 1 0" l+ }seed ;
+T{ hook-seed binds-of -> 1 0 outcome-ok }T
+T{ 4 box s" il-test-hook" il-find execute s" il-test-hook" lf-rt-missing search-wordlist
+   -> 8 box 0 }T
 ld load-free
 
 \ ---- every allocation refused in turn: the loader fails closed (full), never a THROW

@@ -48,12 +48,16 @@ bin/leanforth run [--seed FILE]... [--no-init] [--stats] [--missing] [--verbose]
   control-flow depth, each initialisation that failed (`initialisation failed: NAME
   (THROW n, runtime word not yet written: WORD)`, the last part when that was the cause),
   the initialisations done and failed (0 or 1: the first failure ends the
-  initialisation), and the runtime words not written yet with their uses.
+  initialisation), the exports bound as runtime words, the exports shadowed by runtime
+  words (a Lean function exported under a C name whose runtime word `lf-rt` writes by hand:
+  Lean's own export defines the name, so each is listed in `docs/development/RUNTIME.md`
+  with the reason it is kept), and the runtime words not written yet with their uses.
 - `--missing` lists those runtime words, one line each: `missing NAME USES` (the word's
   name in `lf-rt`, Lean's C name without `lean_` and with `-` for `_`, and how many
   calls of the compiled code name it).
 - `--verbose` prints each declaration that does not compile and the initialisation
-  that fails, with the reason.
+  that fails, with the reason, and each export shadowed by a runtime word (`export
+  shadowed by a runtime word of lf-rt: NAME`).
 - `--keep-going` is a development aid that departs from Lean on purpose: after a failed
   initialiser every later one still runs, so that one run lists every failure (with
   `--stats` or `--verbose`), for walking the stops of a new seed. An initialiser that

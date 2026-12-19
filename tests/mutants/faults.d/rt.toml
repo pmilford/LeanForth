@@ -316,7 +316,7 @@ reason = "Float.toBits shows the NaN's sign and payload, which Lean makes one qu
 [[fault]]
 id = "rt-order-left-open"
 file = "src/rt/words.fs"
-old = ''': rt-close ( previous -- ) module-close order- ;'''
+old = ''': rt-close ( previous -- ) module-close order- order- ;'''
 new = ''': rt-close ( previous -- ) module-close ;'''
 test = "$GFORTH tests/rt/order.fs"
 reason = "every runtime file leaves lf-rt in the search order: its floor, fabs and append hide Forth's and the library's"

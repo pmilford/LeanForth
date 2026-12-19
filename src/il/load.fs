@@ -20,8 +20,8 @@
 \ (emit-forward); F and E are compiled (emit-decl); Y keeps a
 \ declaration's signature for run (info-sig, the record's fields); N
 \ sets an init fact; X binds a function exported under a C name
-\ (`@[export]`) as the runtime word of that name when lf-rt lacks it
-\ (decls.fs's rt-bind; an extern implemented in Lean, such as
+\ (`@[export]`) as the runtime word of that name, a hook set or a word lf-rt
+\ lacks (decls.fs's rt-bind; an extern implemented in Lean, such as
 \ lean_string_intercalate, is called through it), its trailing void
 \ parameters given box 0 as Lean's C code gives them; B (implemented_by,
 \ already applied by Lean's compiler in the IR) is read and not needed.
@@ -42,7 +42,9 @@
 \ initialisations; load-failed ( loader -- info | 0 ) the first declaration
 \ whose initialisation failed, which a caller must not run past (Lean's
 \ main stops before user code: EmitC's emitDeclInit returns the error);
-\ load-bound ( loader -- n ) the exports bound as runtime words; load-twice
+\ load-bound ( loader -- n ) the exports bound as runtime words (a hook of lf-rt-hooks
+\ set, or a not-yet word); load-shadowed ( loader -- n ) the exports whose runtime word
+\ lf-rt writes by hand (listed with load-verbose); load-twice
 \ ( loader -- info | 0 ) the name whose second declaration made a seed invalid.
 \ With load-verbose ( loader -- ) set, each failure is printed with its
 \ reason; with load-list-inits ( loader -- ), each failed initialisation alone
@@ -84,6 +86,7 @@ begin-structure /loader
   field: ld-init-ok  field: ld-init-failed
   field: ld-first-failed     \ the info of the first initialisation that failed, or 0
   field: ld-bound            \ the exports bound as runtime words
+  field: ld-shadowed         \ the exports whose runtime name lf-rt's own word holds
   field: ld-twice            \ the info of a name declared a second time, or 0
   field: ld-lazy-open        \ the module's L records whose F record has not come yet
   255 +field ld-name        \ a runtime word's name being made (rt-name)
@@ -198,10 +201,15 @@ create why-names s" a call of a name with no usable declaration" counted,
 : c-voids ( info -- n ) info-voids @ dup 0< if decl-failed-throw throw then ;
 : export-xt ( info -- xt ) dup c-voids 0= if info-xt @ exit then
   >r :noname r@ c-voids voids, r> info-xt @ compile, postpone ; ;
-\ xt bound as the runtime word of C name c-addr u (made in ld's buffer); counted.
-: bound+ ( ld flag -- ld ) if 1 over ld-bound +! then ;
-: bind ( xt c-addr u ld -- ld )
-  dup >r ld-name rt-name if rt-bind else drop false then r> swap bound+ ;
+\ rt-bind's outcome n counted; a shadowed export's runtime name listed with load-verbose
+\ (review tr-p3b M2: never kept silently).
+: bound+ ( ld n -- ld ) bind-bound = if 1 over ld-bound +! then ;
+: .shadowed ( c-addr u -- ) ." export shadowed by a runtime word of lf-rt: " type cr ;
+: shadowed+ ( ld c-addr u -- ld ) 2 pick ld-verbose @ if .shadowed else 2drop then
+  1 over ld-shadowed +! ;
+\ xt bound as the runtime word of C name c-addr u (its name made in ld's buffer).
+: bind ( xt c-addr u ld -- ld ) {: ld :} ld ld-name rt-name 0= if drop ld exit then
+  {: xt a u :} ld xt a u rt-bind dup bind-shadowed = if drop a u shadowed+ exit then bound+ ;
 \ Whether an exported function binds: not when it did not compile to a function or has
 \ no C form (a void parameter before another one: emit.fs's export-voids).
 : c-callable? ( info -- flag )
@@ -262,6 +270,7 @@ lf-il set-current
 : load-inits ( loader -- ok failed ) dup ld-init-ok @ swap ld-init-failed @ ;
 : load-failed ( loader -- info | 0 ) ld-first-failed @ ;
 : load-bound ( loader -- n ) ld-bound @ ;
+: load-shadowed ( loader -- n ) ld-shadowed @ ;
 : load-twice ( loader -- info | 0 ) ld-twice @ ;
 : load-verbose ( loader -- ) true swap ld-verbose ! ;
 : load-list-inits ( loader -- ) true swap ld-list ! ;

@@ -12,7 +12,7 @@ variable open-refused
 : open-file ( c-addr u fam -- fid ior ) open-refused @ if drop 2drop 0 -514 exit then open-file ;
 require ../../src/rt/io.fs
 include ../support/scratch.fs
-lf-rt order+ lf-rt-private order+
+lf-rt order+ lf-rt-private order+ lf-rt-hooks order+
 
 : str ( addr u -- s ) mk-string ;
 : text= ( s addr u -- flag ) rot dup >r string-text compare 0= r> dec ;
@@ -71,8 +71,8 @@ T{ 17 s" g" str decode-io-error 0 ctor-get 0 ctor-get dup inc s" g" text= -> tru
 T{ 5 0 decode-io-error error-parts s" i/o error" compare -> 5 5 0 }T
 T{ 9999 0 decode-io-error error-parts s" unknown error" compare -> 1 9999 0 }T
 T{ -514 ior-errno -4 ior-errno -> 2 5 }T
-T{ s" boom" str mk-io-user-error dup ptr-tag swap 0 ctor-get dup inc s" boom" text= 0 mk-io-error-eof
-   -> 18 true 17 box }T
+\ IO.userError and IO.Error.mkEofError are Lean's exports, not runtime words (review tr-p3b M2).
+T{ s" mk-io-user-error" lf-rt search-wordlist s" mk-io-error-eof" lf-rt search-wordlist -> 0 0 }T
 
 \ ---- Handles on scratch files.
 s" rt-io-a.txt" scratch-file 2constant file-a
@@ -117,7 +117,10 @@ T{ 16 io-get-random-bytes ok-value sarray-size 0 io-get-random-bytes ok-value sa
 T{ s" HOME" str io-getenv ptr-tag s" LF_SURELY_UNSET_VAR" str io-getenv -> 1 0 box }T
 T{ heartbeats@ io-get-num-heartbeats unbox - 77 box io-set-heartbeats heartbeats@ -> 0 0 box 77 }T
 
-\ ---- Streams: made by the deferred stream-of-handle (P2's Stream.ofHandle).
+\ ---- Streams: made by the hook stream-of-handle (IO.FS.Stream.ofHandle's export sets it), a
+\ DEFER of lf-rt-hooks, not a word of lf-rt (review tr-p3b M2).
+T{ s" stream-of-handle" lf-rt search-wordlist s" stream-of-handle" lf-rt-hooks search-wordlist
+   nip -> 0 -1 }T
 T{ ' get-stdout catch -> rt-unlinked }T
 : handle-as-stream ( h -- s ) io-result-mk-ok ;
 ' handle-as-stream is stream-of-handle

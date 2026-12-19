@@ -26,6 +26,25 @@ are in `lf-rt-private`. Argument order is the C order; application puts the func
 `a1 a2 f apply-2`, `a1 .. an f n apply-n`. Results that are `uint8_t` in C (the `dec-`
 words, `is-exclusive`) are 0 or 1, not Forth flags.
 
+### Exports and runtime words
+
+A C name that Lean's own code exports (`@[export lean_stream_of_handle]`) is defined by that
+export, as Lean's link resolves the C++ runtime's `extern "C"` declaration to it (review
+tr-p3b M2). `src/il/decls.fs`'s `rt-bind` decides it for each `X` record of a seed: a hook
+of the runtime (a DEFER in `lf-rt-hooks`, made by `export-hook`: `stream-of-handle`) is set
+to the export; a name `lf-rt` lacks gets a not-yet word that runs the export; a word of
+`lf-rt`'s own of that name is a second definition, which stays and is reported
+(`bin/leanforth run --stats`: `exports shadowed by runtime words N`, each named with
+`--verbose`). `scripts/dump_ir.lean` refuses two declarations that export one C name.
+Every such word is reviewed: deleted, so that Lean's own runs, or kept with its reason here.
+On the seeds of Init, Std and Lean (2026-12-19) there were 2, both deleted; now 0 are
+shadowed and 223 exports are bound:
+
+| Runtime word | Lean's export | Decision | Reason |
+| --- | --- | --- | --- |
+| `mk-io-user-error` | `IO.userError` (`lean_mk_io_user_error`) | deleted | Lean's own is the translation; the runtime does not call it |
+| `mk-io-error-eof` | `IO.Error.mkEofError` (`lean_mk_io_error_eof`) | deleted | the same |
+
 ## The files
 
 | File | What | Lean source |
@@ -179,8 +198,8 @@ compiled callers.
   forced while it runs is an internal panic (Lean's would wait).
 - IO: `isTty` is false; `lock` does nothing; `metadata` has the size, one link, the type
   file and time 0; the monotonic clocks are the wall clock (Gforth's `ntime`); `getenv`'s
-  empty value reads as unset; `get-stdout` and the other streams need P2's
-  `IO.FS.Stream.ofHandle` (`stream-of-handle`, a deferred word). Processes, directories,
+  empty value reads as unset; `get-stdout` and the other streams need Lean's
+  `IO.FS.Stream.ofHandle` (`stream-of-handle`, a hook that the seed's export sets). Processes, directories,
   symbolic links and the network give `unsupportedOperation`.
 - `cbrt`, `exp2`, `log2`, `ceil` and `round` are made of Gforth's float words; the Float32
   functions are computed in binary64 (above).

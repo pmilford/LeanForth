@@ -315,6 +315,32 @@ def exporters (env : Environment) : Std.HashMap String Name := Id.run do
     for (n, c) in exportAttr.ext.getModuleEntries env i do m := m.insert (toString c) n
   return m
 
+/-- Every (declaration, C name) of `[export]`: the imported modules', then those of `own`. -/
+def exportPairs (env : Environment) (own : Array Decl) : Array (Name × Name) := Id.run do
+  let mut ps := #[]
+  for i in [:env.header.moduleNames.size] do
+    ps := ps ++ exportAttr.ext.getModuleEntries env i
+  for d in own do
+    if let some c := getExportNameFor? env (declName d) then ps := ps.push (declName d, c)
+  return ps
+
+/-- The C names two declarations export, each with the two: two definitions of one symbol, which
+Lean's link refuses, and which the loader would bind twice (review tr-p3b M2). -/
+def exportClashes (ps : Array (Name × Name)) : Array String := Id.run do
+  let mut m : Std.HashMap String Name := {}
+  let mut out := #[]
+  for (n, c) in ps do
+    match m[toString c]? with
+    | some o => if o != n then out := out.push s!"{c} by {o} and {n}"
+    | none => m := m.insert (toString c) n
+  return out
+
+/-- True when no C name is exported twice; each clash named on standard error otherwise. -/
+def noExportClash (ps : Array (Name × Name)) : IO Bool := do
+  let cs := exportClashes ps
+  for c in cs do IO.eprintln s!"dump_ir: two declarations export the C name {c}"
+  return cs.isEmpty
+
 /-- The Lean functions an extern's standard entries name by their C name. -/
 def exportedImpls (ex : Std.HashMap String Name) (e : ExternAttrData) : Array Name :=
   e.entries.foldl (fun acc en => match en with
@@ -367,6 +393,7 @@ def dumpRoots (out : String) (roots : List String) : IO UInt32 := do
   let t0 ← IO.monoMsNow
   let rootNames := roots.map String.toName
   let env ← importModules (rootNames.toArray.map ({ module := · })) {}
+  unless ← noExportClash (exportPairs env #[]) do return 1
   let t1 ← IO.monoMsNow
   let h ← IO.FS.Handle.mk out .write
   header h (String.intercalate "," roots)
@@ -420,6 +447,7 @@ def dumpFile (out file : String) (own : Bool := false) (reached : Bool := false)
   let t1 ← IO.monoMsNow
   let onlyOwn := own
   let own := (declMapExt.getEntries env).toArray.reverse
+  unless ← noExportClash (exportPairs env own) do return 1
   let start := if reached then runtimeCalls else runtimeCalls ++ importedInits env
   let deps := if onlyOwn then {} else closure env (own.foldl (fun acc d => match d with
     | .fdecl _ _ _ b _ => refs acc b | _ => acc) start)

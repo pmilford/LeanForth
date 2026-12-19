@@ -45,14 +45,16 @@ T{ 4 box s" profiled" il-find execute -> 5 box }T
 \ src/il/load.fs's report of an initialiser's IO error, by the seed's IO.Error.toString:
 \ the result borrowed, and io-value's failure after it.
 lf-il-private order+
-: boom ( -- r ) s" boom" mk-string mk-io-user-error io-result-mk-error ;
+\ IO.userError, the seed's export of lean_mk_io_user_error (review tr-p3b M2).
+: user-error ( s -- e ) s" mk-io-user-error" il-find execute ;
+: boom ( -- r ) s" boom" mk-string user-error io-result-mk-error ;
 T{ boom dup ' show-error rs-checked rc@ -> 1 }T
 \ review tr-p3a L3: the error r holds still counted once after IO.Error.toString took it.
 T{ boom dup ' show-error rs-checked 0 ctor-get rc@ -> 1 }T
 T{ boom ' io-value catch nip -> decl-failed-throw }T
 \ review tr-p3a L4: with no IO.Error.toString in the seed (0) nothing is printed, and one that
 \ THROWs (a runtime word it reaches not written) prints nothing either; r as it was.
-: unshown ( -- r ) s" unshown" mk-string mk-io-user-error io-result-mk-error ;
+: unshown ( -- r ) s" unshown" mk-string user-error io-result-mk-error ;
 : thrown ( e -- ) drop -4410 throw ;
 T{ unshown dup 0 show-error-by dup rc@ swap 0 ctor-get rc@ -> 1 1 }T
 T{ unshown dup ' thrown show-error-by rc@ -> 1 }T

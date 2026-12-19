@@ -38,3 +38,30 @@ new = ''': poll ( t -- ) dup step drop look ;'''
 test = "$GFORTH tests/rt/tasks.fs"
 reason = "P3c (review tr-p3b M1): IO.getTaskState runs a task at the first look, which deadlocks when that task waits for what the looker makes after the look (Lean only reads)"
 quick = true
+
+[[fault]]
+id = "p3c-shadowed-export-silent"
+file = "src/il/decls.fs"
+old = '''  2dup lf-rt search-wordlist if drop 2drop drop bind-shadowed exit then missing-set bind-bound ;'''
+new = '''  2dup lf-rt search-wordlist if drop 2drop drop bind-sealed exit then missing-set bind-bound ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "P3c (review tr-p3b M2): a hand-written lf-rt word of an exported C name wins silently, never counted or listed"
+quick = true
+
+[[fault]]
+id = "p3c-hook-not-set"
+file = "src/il/decls.fs"
+old = '''  2dup lf-rt-hooks search-wordlist if nip nip defer! bind-bound exit then'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "P3c (review tr-p3b M2): the export of a hook's C name makes a not-yet word and leaves the hook (stream-of-handle) unset, so the runtime's call of it throws"
+quick = true
+
+[[fault]]
+id = "p3c-hooks-left-open"
+file = "src/rt/words.fs"
+old = ''': rt-close ( previous -- ) module-close order- order- ;'''
+new = ''': rt-close ( previous -- ) module-close order- ;'''
+test = "$GFORTH tests/rt/order.fs"
+reason = "P3c (review tr-p3b M2): every runtime file leaves lf-rt-hooks in the search order"
+quick = true
