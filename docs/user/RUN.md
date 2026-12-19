@@ -44,12 +44,12 @@ bin/leanforth run [--seed FILE]... [--no-init] [--stats] [--missing] [--verbose]
 - `--no-init` skips that initialisation (constants then read as 0: for measuring the
   compilation only).
 - `--stats` prints the bodies compiled, their statements, the largest frame and
-  control-flow depth, the initialisations done and failed, and the runtime words not
-  written yet with their uses.
+  control-flow depth, the initialisations done and failed (0 or 1: the first failure
+  ends the initialisation), and the runtime words not written yet with their uses.
 - `--missing` lists those runtime words, one line each: `missing NAME USES` (the word's
   name in `lf-rt`, Lean's C name without `lean_` and with `-` for `_`, and how many
   calls of the compiled code name it).
-- `--verbose` prints each declaration that does not compile and each initialisation
+- `--verbose` prints each declaration that does not compile and the initialisation
   that fails, with the reason.
 - `NAME` is a declaration with a signature the seed records (its `Y` record): its
   arguments and result are of the types Nat and Int (of any size), Bool, String, Char, UInt8, UInt16,
@@ -66,15 +66,17 @@ argument, or a NAME without a signature, 5 the run stopped (a runtime word not w
 yet, a panic, a fault) or an initialiser failed. As Lean's `main` stops before any user
 code when a module's initialiser fails, `run` stops before NAME (and with no NAME, after
 loading) when a constant's or an `initialize` declaration's initialisation failed,
-printing the first one's name (`--verbose` lists each); a constant that failed holds no
-value, so nothing may read it.
+printing its name (`--verbose` also prints the reason). The initialisation stops at that
+first failure, as Lean's does (the initialiser EmitC writes returns the first error), so
+no later initialiser runs; a constant that failed holds no value, so nothing may read it.
 
 ## Checked against pinned Lean
 
 - `tests/il/run-fixtures.py` runs the 45 cases of `tests/il/fixtures/Run.lean` and
   compares each output with pinned Lean's `#eval` (part of `make test`), and the 2 of
   `InitFail.lean`, constants whose initialisers call `dbgSleep`, which the runtime lacks:
-  each must stop with status 5 and print no value.
+  each must stop with status 5 and print no value, and `run --stats` on its seed must
+  print `initialised 1 failed 1` (the first failure ends the initialisation).
 - `make test-il-init SEED=DIR` runs 458 calls of 257 functions of Init and Std (the
   functions whose arguments and result `run` can read and print, one or two calls each,
   picked by `scripts/il_init_cases.py`), each on DIR's `init.seed` (and `std.seed`),
@@ -93,14 +95,16 @@ locals stack). Measured 2026-12-19 (gforth-fast, the seeds of slice S1, with `--
 | Seeds | Load, compile and initialise | Peak memory | Bodies | Initialised | Failed |
 |---|---:|---:|---:|---:|---:|
 | Init | 0.73 s (0.83-0.86 s on a busy machine, the done check) | 115 MiB | 37,742 | 20,069 | 0 |
-| Init, Std and Lean | 15.0 s | 2.05 GiB | 381,548 | 170,542 | 2,975 |
+| Init, Std and Lean | 23.4 s (measured again after the fix round, a busy machine: Init alone 1.39 s) | 2.11 GiB | 381,548 | 37,703 | 1 |
 
-Init and Std together: 35,509 initialised, 0 failed. Because the Lean seed's
-initialisers do not all succeed yet, a run on it stops with status 5 before NAME. Of
-them, 2,283 stop at a runtime word not written yet
-(2,214 at `expr-mk-data` and 47 at `level-mk-data`, the kernel's C++ functions that part
-P4 translates), 358 return an IO error and 334 fault (mostly reading what an earlier
-failed initialiser left unset).
+Init and Std together: 35,509 initialised, 0 failed. With the Lean seed, the
+initialisation stops at its first failure, as Lean's does: after 2,194 of Lean's
+initialisations, `Lean.Level.data._override._closed_0` needs the runtime word
+`level-mk-data`, one of the kernel's C++ functions that part P4 translates, so no later
+initialiser runs and a run on it stops with status 5 before NAME. (Until the fix round of
+2026-12-19, review M1, the loader ran every initialiser after a failure, unlike Lean:
+170,542 initialised and 2,975 failed, most at `expr-mk-data` and `level-mk-data`, the
+rest reading what an earlier failed initialiser left unset.)
 
 The programs of `tests/il/bench/Bench.lean`, timed by `python3 scripts/il_bench.py
 OUT_DIR` on 2026-12-19 on one machine (10 cores, WSL2, nothing else heavy running, one
@@ -135,8 +139,9 @@ strings program is near the native one; LeanForth runs every function as compile
 - A declaration Lean implements in C (an `extern`, such as `UInt64.add` or
   `String.toList`) cannot be NAME: `run` stops with "the declaration did not compile"
   (exit 5). It works when a compiled function calls it (`UInt64.pow` does).
-- A seed of Lean's own modules (`lean.seed`) cannot be run yet: 2,975 of its
-  initialisers need functions Lean keeps in C++, so every such run stops with exit 5.
+- A seed of Lean's own modules (`lean.seed`) cannot be run yet: its initialisation
+  stops at its first failure, an initialiser that needs a function Lean keeps in C++
+  (`level-mk-data`), so every such run stops with exit 5.
 - Once a run starts, the program is sealed: nothing more compiles into it in the same
   process (`docs/design/TRANSLATION_ROUTE.md`, section 4).
 - A seed made of a Lean file (`scripts/dump_ir.lean --file`, as the fixtures are) is

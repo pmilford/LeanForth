@@ -66,7 +66,8 @@ cycle, where `Q` records announce the declarations used early, and a constant wi
 init function comes after that function (slice S1, 2026-12-19: a `builtin_initialize`
 constant's own body is unreachable, so without this edge it came before the closed
 constants its init function reads, and 245 initialisers of the Lean seed failed reading
-an uninitialised constant).
+an uninitialised constant, counted when the loader still ran every initialiser after a
+failure).
 
 ## The seed of Lean 4.35.0 (made 2026-12-18)
 

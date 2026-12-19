@@ -154,8 +154,6 @@ s" F Unit.big tobj 0" l+  s" V 1 tobj num 99999999999999999999" l+  s" R 1" l+
 s" F Unit.mkTen obj 1 1 1 obj" l+  s" V 2 tobj num 10" l+
   s" V 3 obj ctor EStateM.Result.ok 0 1 0 0 1 2" l+  s" R 3" l+
 s" F Unit.ten tobj 0" l+  s" V 1 tobj num 0" l+  s" R 1" l+
-s" F Unit.bad obj 1 1 1 obj" l+  s" V 2 obj ctor EStateM.Result.error 1 1 0 0 1 1" l+
-  s" R 2" l+
 s" E Unit.noC tobj 1 1 1 struct Unit.St 2 u8 u64 2 standard llvm lean_x opaque" l+
 s" E Unit.imm tobj 0 1 standard all lean_il_test_imm" l+
 s" F Unit.callImm tobj 0" l+  s" V 1 tobj fap Unit.imm 0" l+  s" R 1" l+
@@ -195,12 +193,18 @@ s" F Unit.keepOld tobj 1 1 1 tobj" l+  s" V 2 obj ctor Unit.P 0 1 0 0 1 1" l+
 s" F Unit.pobj obj 0" l+  s" V 1 obj ctor Unit.P 0 1 0 0 1 _" l+  s" R 1" l+
 s" F Unit.sharedConst u8 0" l+  s" V 1 obj fap Unit.pobj 0" l+  s" V 2 u8 isShared 1" l+
   s" R 2" l+
+\ The last initialisations: Unit.bad's IO action fails, so Unit.afterBad is not
+\ initialised, as EmitC's emitDeclInit returns at the first error (the review of the S1
+\ fix round, M1).
+s" F Unit.bad obj 1 1 1 obj" l+  s" V 2 obj ctor EStateM.Result.error 1 1 0 0 1 1" l+
+  s" R 2" l+
+s" F Unit.afterBad tobj 0" l+  s" V 1 tobj num 5" l+  s" R 1" l+
 s" Y Unit.add3 1 Nat Nat" l+
 s" X Unit.add3 Unit.add3" l+
 s" B Unit.add3 Unit.add3" l+
 s" N init Unit.ten Unit.mkTen" l+
 s" N init Unit.bad %" l+
-s" end 1 39 7" l+
+s" end 1 40 7" l+
 }seed 2constant forms-seed
 \ Runtime words shadowed for these tests (the later definition in lf-rt is
 \ found): is-shared is lean_is_shared by the naming rule, which isShared
@@ -228,6 +232,8 @@ T{ 3 box-uint64 lean' Unit.unboxed execute -> 3 }T
 T{ lean' Unit.seven execute @ lean' Unit.ten execute @ -> 7 box 10 box }T
 T{ lean' Unit.hello execute @ string-size -> 9 }T
 T{ ld load-inits -> 9 1 }T   \ Unit.bad fails; Unit.big is made by cstr-to-nat
+\ The initialisation stopped at Unit.bad: Unit.afterBad's cell holds nothing.
+T{ lean' Unit.afterBad execute @ ld load-failed info-name@ s" Unit.bad" compare -> 0 0 }T
 T{ lean' Unit.big execute @ s" 99999999999999999999" cstr-to-nat nat-dec-eq -> 1 }T
 T{ 5 box lean' Unit.callW execute -> 10 box }T
 T{ 1 box lean' Unit.incPersistent execute 1 box lean' Unit.decPersistent execute -> 0 1 }T

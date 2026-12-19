@@ -18,8 +18,9 @@
 \ run cannot read or print, 3 a resource limit (the heap, the
 \ dictionary), 4 a malformed command line, seed or ARG, or a NAME with no
 \ signature, 5 the run THROWs (a runtime word not written yet, a panic) or
-\ a constant's initialiser failed (the run stops before NAME, as Lean's
-\ main does; --verbose names every failed one).
+\ a constant's initialiser failed (the initialisation stops at the first
+\ failure and the run before NAME, as Lean's main does; --verbose names the
+\ one that failed).
 \
 \ Example (docs/user/RUN.md):
 \   bin/leanforth run --seed tests/il/fixtures/run.seed sumTo 10   \ prints 55
