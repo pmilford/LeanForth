@@ -3,7 +3,8 @@
 \
 \ A Float is held unboxed as its IEEE 754 binary64 bit pattern in a cell, a Float32 as its
 \ binary32 pattern (lean_float_to_bits is the identity on it); each operation moves the
-\ pattern through memory onto Gforth's float stack, computes and stores the result back.
+\ pattern through the data stack's top cell onto Gforth's float stack, computes and stores
+\ the result back.
 \ Float32 arithmetic is done in binary64 and rounded once to binary32, which gives the
 \ binary32 result for + - * / (binary64 has more than 2*24+2 bits). Conversions to the
 \ integer widths saturate as lean.h's do (NaN gives 0; lean_float_to_int8 and the others).
@@ -16,8 +17,8 @@
 \ Each word is an entry of the inline table, from the templates below (words.fs gen-macro:
 \ ^ is float or float32, ~ an integer family of fixed.fs).
 \
-\ State: one scratch cell for the moves (single-threaded). Requires words.fs and fixed.fs,
-\ and Gforth's floating-point word set; Float32's moves assume little-endian cells.
+\ State: none. Requires words.fs and fixed.fs, Gforth's floating-point word set and sp@;
+\ Float32's moves assume little-endian cells.
 \ Example: 1.5 + 2.25 as Floats, its bits, and 1e300 saturated to a UInt8.
 \   1.5e float-put 2.25e float-put float-add float-get f.   \ prints: 3.75
 \   1e300 float-put float-to-uint8 .                         \ prints: 255
@@ -27,13 +28,14 @@ require ./words.fs
 require ./fixed.fs
 
 rt-open
-create float-cell 2 cells allot
 lf-rt set-current
-\ A pattern onto the float stack and back.
-: float-get ( u -- ) ( F: -- r ) float-cell dfaligned tuck ! df@ ;
-: float-put ( F: r -- ) ( -- u ) float-cell dfaligned dup df! @ ;
-: float32-get ( u -- ) ( F: -- r ) float-cell dfaligned tuck ! sf@ ;
-: float32-put ( F: r -- ) ( -- u ) float-cell dfaligned 0 over ! dup sf! @ ;
+\ A pattern onto the float stack and back, through the data stack's own top cell (sp@ is
+\ its address, cell aligned, so dfaligned): no scratch memory. A Float32 is the low four
+\ bytes of its cell (little-endian, which object.fs checks).
+: float-get ( u -- ) ( F: -- r ) sp@ df@ drop ;
+: float-put ( F: r -- ) ( -- u ) 0 sp@ df! ;
+: float32-get ( u -- ) ( F: -- r ) sp@ sf@ drop ;
+: float32-put ( F: r -- ) ( -- u ) 0 sp@ sf! ;
 \ 2^n as a float, exactly.
 : float-2^ ( n -- ) ( F: -- r ) 1e 0 ?do 2e f* loop ;
 \ The saturating conversions of lean.h to an unsigned or signed width of bits.

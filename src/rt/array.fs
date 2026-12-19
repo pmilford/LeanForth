@@ -21,8 +21,8 @@
 \ here: Lean's linear marks (lean_array_mark_linear, lean_sarray_mark_linear); ByteArray's
 \ toList and the like are Lean code, translated in part P2.
 \
-\ State: the panic switch. Requires object.fs, ctor.fs, nat.fs and hash64.fs. Example:
-\ three pushes in place, then a shared copy.
+\ State: none of its own (the panic switch is heap.fs's). Requires object.fs, ctor.fs,
+\ nat.fs and hash64.fs. Example: three pushes in place, then a shared copy.
 \   mk-empty-array 1 box array-push 2 box array-push 3 box array-push
 \   dup inc dup 0 9 box array-uset  array-size swap array-size . .   \ prints: 3 3
 
@@ -38,8 +38,7 @@ lf-rt set-current
 : nat-to-size-t ( x -- u )
   dup scalar? if unbox exit then
   dup mpz-count @ 1 > if s" out of memory" internal-panic then nat-low-bits ;
-\ Whether panics print their message (lean_set_panic_messages; on at start, as Lean's).
-variable panic-messages  true panic-messages !
+\ Whether panics print their message: panic-messages (heap.fs; lean_set_panic_messages).
 lf-rt-private set-current
 : panic-line ( addr u -- ) stderr >r r@ write-file throw s\" \n" r> write-file throw ;
 lf-rt set-current

@@ -30,9 +30,10 @@
 \ that give unsupportedOperation (tag 4, details "not supported by the LeanForth
 \ runtime").
 \
-\ State: the panic switches, the three standard handles and streams, a one-byte read
-\ buffer, the errno table; single-threaded until part P6. Requires object.fs, ctor.fs,
-\ closure.fs, nat.fs, array.fs, string.fs and texts.fs.
+\ State: the three standard handles (persistent) and the errno table, made while
+\ loading; the panic switches, the streams and a one-byte read buffer are fields of the
+\ current task's record (heap.fs). Requires object.fs, ctor.fs, closure.fs, nat.fs,
+\ array.fs, string.fs and texts.fs.
 \ Example: a reference, a thunk, a task.
 \   5 box st-mk-ref dup 7 box st-ref-put drop st-ref-get unbox .
 \   ' 1+ 1 0 alloc-closure mk-thunk thunk-get unbox .  3 box task-pure task-get unbox .
@@ -76,7 +77,6 @@ lf-rt set-current
 : st-ref-ptr-eq ( r1 r2 -- u8 ) = 1 and ;
 
 \ ---- Panics (object.cpp 115-210)
-variable exit-on-panic  false exit-on-panic !
 : set-panic-messages ( flag -- ) panic-messages ! ;
 : set-exit-on-panic ( flag -- ) exit-on-panic ! ;
 lf-rt-private set-current
@@ -186,7 +186,6 @@ create std-class ' drop , ' drop ,
 : open-append ( addr u -- fid ior )
   2dup w/o bin open-file ?dup if 2drop open-write exit then nip nip to-end ;
 create open-modes ' open-read , ' open-write , ' open-new , ' open-rw , ' open-append ,
-create line-byte 1 cells allot
 \ Up to n bytes of fid in a new ByteArray, as an IO result.
 : read-bytes ( fid n -- r )
   1 0 rot alloc-sarray tuck dup sarray-cptr swap sarray-capacity rot read-file
@@ -231,7 +230,7 @@ defer stream-of-handle ( h -- stream )
 : no-stream ( h -- stream ) drop rt-unlinked throw ;
 ' no-stream is stream-of-handle
 lf-rt-private set-current
-create streams 0 , 0 , 0 ,   \ stdin, stdout, stderr: made at the first get
+\ streams (heap.fs): stdin, stdout, stderr, made at the first get.
 : stream ( handle i -- stream )
   cells streams + dup @ ?dup if nip nip exit then swap stream-of-handle tuck swap ! ;
 : set-stream ( s i -- old ) cells streams + dup @ -rot ! ;

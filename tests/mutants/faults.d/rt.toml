@@ -372,3 +372,37 @@ old = '''dup 128 u< 3 pick 128 u< and'''
 new = '''dup 128 u< 3 pick 1114112 u< and'''
 test = "$GFORTH tests/rt/string.fs"
 reason = "String.set of an ASCII byte to a non-ASCII character takes the one-byte path: the string is no longer UTF-8"
+
+# The runtime's state record (src/rt/heap.fs; review H3).
+[[fault]]
+id = "rt-heap-inline-offset"
+file = "src/rt/heap.fs"
+old = '''  [defined] opt: [if] s" opt: drop ^ heap-compile ;" gen [then] ;'''
+new = '''  [defined] opt: [if] s" opt: drop ^ cell+ heap-compile ;" gen [then] ;'''
+test = "$GFORTH tests/rt/heap.fs"
+reason = "the field words compiled in place reach the next field: compiled code and the words' own calls disagree"
+quick = true
+
+[[fault]]
+id = "rt-heap-panic-default"
+file = "src/rt/heap.fs"
+old = ''': panic-setup ( -- ) true panic-messages ! false exit-on-panic ! ;'''
+new = ''': panic-setup ( -- ) false panic-messages ! false exit-on-panic ! ;'''
+test = "$GFORTH tests/rt/heap.fs"
+reason = "a new context starts with panic messages off: Lean prints them by default"
+
+[[fault]]
+id = "rt-heap-classes-not-set-up"
+file = "src/rt/object.fs"
+old = '''' classes-init context-setup'''
+new = ''' '''
+test = "$GFORTH tests/rt/object.fs"
+reason = "the size classes of a context never learn their slot sizes: every allocation hands out the same slot"
+
+[[fault]]
+id = "rt-heap-arena-shared"
+file = "src/rt/heap.fs"
+old = '''rt-heap heap-arena heap-field arena'''
+new = '''create arena /big-arena allot'''
+test = "$GFORTH tests/rt/heap.fs"
+reason = "the big-number arena is one module cell again, outside the context: a second context's arena has no memory"

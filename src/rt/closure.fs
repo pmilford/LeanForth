@@ -19,9 +19,10 @@
 \ the word runs, which Lean does after the call; no count differs at any point a Lean
 \ program can see.
 \
-\ State: one buffer of 256 cells holds the arguments while they move below the fixed ones;
-\ it is free again before any word runs, so nested applications share it (one task; part
-\ P6 gives each task its own). More than 256 arguments are refused (THROW rt-bad-index).
+\ State: one buffer of 256 cells, frame, a field of the current task's record (heap.fs),
+\ holds the arguments while they move below the fixed ones; it is free again before any
+\ word runs, so nested applications share it. More than 256 arguments are refused (THROW
+\ rt-bad-index).
 \ The checking variant refuses an f that is neither a scalar nor a closure (rt-bad-tag).
 \ Requires object.fs. Example: + as a closure of arity 2; fixing 3 gives a closure that
 \ adds 3.
@@ -32,13 +33,7 @@ require ./object.fs
 
 rt-open
 
-256 constant #apply-args
-begin-structure /frame
-  field: frame-count     \ the arguments held
-  field: frame-xt        \ the word that runs once they are back on the stack
-  0 +field frame-args    \ the arguments, a1 first
-end-structure
-create frame /frame #apply-args cells + allot
+\ The frame and its layout, /frame and #apply-args, are heap.fs's.
 : arg ( i -- addr ) cells frame frame-args + ;
 : held ( -- n ) frame frame-count @ ;
 \ The n arguments below the closure c into the frame, a1 first.

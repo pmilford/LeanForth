@@ -21,9 +21,10 @@
 \ unless the result is 0 or 1. Not here yet: Nat.powMod (lean_nat_powmod), Int's bit
 \ operations.
 \
-\ State: the scratch arena, one, single-threaded (part P6 gives each task its own); its
-\ memory grows to the largest operation seen, from 1 MiB. Requires object.fs, bignum.fs,
-\ bigint.fs, bits.fs, outcome.fs and ucell.fs. Example: (2^64 + 1)^2, then mod 7.
+\ State: the scratch arena, a field of the current task's record (heap.fs); its memory, 1
+\ MiB in a new context, grows to the largest operation seen and is freed with the context.
+\ Requires object.fs, bignum.fs, bigint.fs, bits.fs, outcome.fs and ucell.fs. Example:
+\ (2^64 + 1)^2, then mod 7.
 \   2 box 64 box nat-pow 1 box nat-add dup nat-mul dup nat>decimal type
 \   7 box nat-mod unbox .   \ prints: 340282366920938463500268095579187314689 2
 
@@ -37,14 +38,14 @@ require ../lib/ucell.fs
 
 rt-open
 
-\ ---- The scratch arena
-create arena /big-arena allot
-variable arena-mem
-variable arena-bytes
+\ ---- The scratch arena (arena, arena-mem, arena-bytes: heap.fs)
 : arena-reset ( -- )
   arena-mem @ arena-bytes @ arena big-arena-init big-max-limit arena big-limit! ;
 : arena-new ( bytes -- ) dup allocate throw arena-mem ! arena-bytes ! arena-reset ;
-1 20 lshift arena-new
+: arena-setup ( -- ) 1 20 lshift arena-new ;
+' arena-setup context-setup
+: arena-free ( -- ) arena-mem @ ?dup if free drop then 0 arena-mem ! 0 arena-bytes ! ;
+' arena-free context-teardown
 \ Twice the room; the old memory is freed only once the new is had.
 : grow ( -- ) arena-mem @ arena-bytes @ 2* arena-new free throw ;
 \ A full arena grown (the caller runs its operation again).

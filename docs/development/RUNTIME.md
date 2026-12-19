@@ -31,6 +31,7 @@ words, `is-exclusive`) are 0 or 1, not Forth flags.
 | File | What | Lean source |
 |---|---|---|
 | `words.fs` | the word lists, the checking switch, the inline table (`macro:`), the template generator (`gen-macro`, `gen-table`) | — |
+| `heap.fs` | the runtime's state: one record per context (`rt-heap`), its field words | — |
 | `object.fs` | header bits, tags, boxed scalars `n*2+1`, allocation by size class, heartbeats, counts (`inc`, `dec`, `is-exclusive`, `is-shared`, `mark-persistent`), frees by worklist | lean.h 120-700, object.cpp `lean_del_core` |
 | `ctor.fs` | constructors, scalar fields (`ctor-get-uint8` .. `ctor-set-float32`), boxing of `UInt32`/`UInt64`/`USize`/`Float` | lean.h 700-900 |
 | `closure.fs` | `alloc-closure`, `apply-1` .. `apply-16`, `apply-n`, exact, under- and over-application | lean.h 900-1000, apply.cpp |
@@ -54,6 +55,19 @@ worklist's link, as Lean's `lean_del_core` does. Larger objects use `ALLOCATE`. 
 is counted per small allocation (`lean_alloc_small_object`: constructors, mpz numbers), none
 for `lean_alloc_object` (closures, arrays, scalar arrays). Freeing is a loop over a worklist,
 never recursion, so a list of a million cells frees in constant stack.
+
+The runtime's state is one record, `rt-heap` (`heap.fs`), a member of `lib/context.fs`'s
+context, reached through one pointer, the user variable `lf-context`: the size classes, the
+chunk being carved, the heartbeat count, mark-persistent's stack, the big-number arena, the
+apply frame, getLine's byte, the cached standard streams and the two panic switches. A task
+that selects a context of its own (part P6's workers) has a heap of its own, set up by each
+file's `context-setup` word as the main one was after loading; `context-free` frees its arena
+and marking stack (not yet its pages). Nothing else is written after loading: the tables,
+the inline table and the generator's buffers are load-time only, and Float bit patterns move
+through the data stack's own top cell (`sp@`), not a scratch cell. Each field word (`classes`,
+`frame`, `panic-messages`, ...) is one fetch of `lf-context` and one literal, compiled in place
+on Gforth 1.0 (`opt:`): `tests/rt/timings.fs` changed by -8 % to +5 % against the module
+variables of before (partial application +5 %, allocation +3 %, Float +0 %, gforth-fast).
 
 The in-place rule: a word that changes an object (`array-push`, `array-uset`, `ctor-set` on
 a reused cell) changes it in place when it is exclusive (count 1); a shared one is copied
