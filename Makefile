@@ -764,6 +764,7 @@ test-program-stack-differential:
 test-il:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/il/il.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/il/run-cli.fs
+	$(RUN) $(GFORTH) tests/il/bridge-calls.fs
 	$(RUN) $(GFORTH) tests/il/seed-open.fs
 	$(RUN) python3 tests/il/emit-words.py
 

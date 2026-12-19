@@ -1,0 +1,34 @@
+\ Unit tests of src/bridge/options.fs and src/bridge/profile.fs (part P3a), the runtime
+\ words that call Lean's exports: on the seed of tests/il/fixtures/Options.lean, loaded and
+\ bound by bin/leanforth run's own words (src/load/run.fs), the option overrides are Lean's
+\ empty Options (the same object each time), and profileit runs its function on Unit with
+\ the profiler off, borrowing category and options, and stops with an internal panic with
+\ it on. tests/il/run-fixtures.py compares the same seed's runs with pinned Lean.
+\ Run from the repository root:  gforth tests/il/bridge-calls.fs
+include ../support/tester.fs
+include ../support/checks.fs
+require ../../src/load/run.fs
+include ../support/run-args.fs
+lf-rt order+
+
+\ The seed loaded, its imports bound and its constants initialised by one run (prints 5).
+T{ s" --seed tests/il/fixtures/options.seed profiled 4" run$ -> 0 }T
+: overrides ( -- o ) 0 box internal-get-option-overrides ;
+\ Options.empty: constructor 0, its map an empty tree (Std's leaf, constructor 1 of no
+\ fields: box 1), hasTrace false.
+T{ overrides dup obj-tag over 0 ctor-get rot 8 ctor-get-uint8 -> 0 1 box 0 }T
+T{ overrides overrides = -> true }T
+T{ 7 box ' internal-get-option-overrides rs-checked overrides = -> true }T
+\ profileit with the profiler off: the closure's value at Unit.
+: answer ( unit -- n ) drop 41 box ;
+: fn ( -- c ) ['] answer 1 0 alloc-closure ;
+: category ( -- s ) s" probe" mk-string ;
+T{ category overrides fn 0 box profileit -> 41 box }T
+T{ category overrides fn 0 box ' profileit rs-checked -> 41 box }T
+\ category and options borrowed: their counts as before.
+T{ category dup overrides fn 0 box profileit drop rc@ -> 1 }T
+\ with the profiler on (the fixture's profiledOn): an internal panic, no value.
+T{ 4 box s" profiledOn" il-find ' execute catch nip nip -> rt-internal-panic }T
+T{ 4 box s" profiled" il-find execute -> 5 box }T
+cr .( tests/il/bridge-calls.fs: all tests passed) cr
+bye

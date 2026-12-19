@@ -163,7 +163,7 @@ to 23.7 s on a busier machine). The three print the same result for every progra
 Here the whole library is Lean's compiled code for `lean --run` too, so it is near the
 native time where the program's own code is little (JSON, strings) and slower where its
 calls are the program's own closures (the maps); LeanForth runs the library as compiled
-Forth, 7 to 13 times the native time.
+Forth, 7 to 14 times the native time.
 
 ## Limits
 

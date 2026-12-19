@@ -18,13 +18,7 @@ variable allocs-left  -1 allocs-left !
 require ../../src/il/run.fs
 
 \ ---- a command line of the test's own: argv's vector of C strings
-create av 64 cells allot   create cbuf 16384 allot   variable c#   variable n#
-: c-keep ( c-addr u -- p ) cbuf c# @ + {: c u p :} c p u move 0 p u + c! u 1+ c# +! p ;
-: arg+ ( c-addr u -- ) c-keep av n# @ cells + ! 1 n# +! ;
-: line{ ( -- ) 0 c# ! 0 n# ! s" run" arg+ ;
-: }line ( -- n ) av argv ! n# @ argc ! il-run ;
-: words+ ( c-addr u -- ) begin dup while field-next arg+ repeat 2drop ;
-: run$ ( c-addr u -- n ) line{ words+ }line ;
+include ../support/run-args.fs
 
 \ ---- the fixture seed loaded once (a name is declared once a process)
 T{ s" --stats --seed tests/il/fixtures/run.seed" run$ -> 0 }T
