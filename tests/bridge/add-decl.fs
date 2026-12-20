@@ -257,6 +257,16 @@ s" A" prop 0 ax decl-val 0 cinfo-new env2 ref list-cons constant k-dep
 T{ k-dep ref s" q" type0 prop 1 def add dup
    s" LeanForth: the kernel's re-check of the visible constant 't' failed: " says?
    swap s" ; 'q' is not added" says? -> true true }T
+\ A checked object moved under a name another checked object held (Lean code inserts a
+\ side add's foo : B where foo : A was added): the kernel refuses bar's re-check in its
+\ own slot, which the refusal names.
+env1 ref s" B" prop 0 ax add took constant e-ab
+e-ab ref s" foo" s" B" cst 0 ax add took constant e-side
+e-ab ref s" foo" A 0 ax add took ref s" bar" A s" foo" cst thm add took constant e-bar
+e-side hd ref e-bar ref list-cons constant e-moved
+T{ e-moved ref s" q" type0 prop 1 def add dup
+   s" LeanForth: the kernel's re-check of the visible constant 'bar' failed: " says?
+   swap s" ; 'q' is not added" says? -> true true }T
 \ Backtracked: env1 does not have t, which env2 added.
 T{ env1 ref s" w" s" t" cst prop thm add exc# -> 0 }T
 \ Universe levels: A.{0} for a constant of none; an undeclared parameter; one twice.
