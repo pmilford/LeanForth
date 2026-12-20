@@ -25,15 +25,21 @@
 - M4 set of all session slots: 0.69 ms (100), 7.2 ms (1000).
 
 ## Half done / open
-- pre-tier.sh failures still to fix: 7 shape-duplicate findings of check-duplicates.py (lf-input-step-print,
-  kss-slot-rules?, feed-context-step/feed-levels-step, stage.fs record-resolve, 3 new groups), style
-  ratchet growth (shuffles/rstack in input, feed, stage, env-session, environment, blocks; feed
-  globals 7>6). Fixed: small copies, export list, blocks.fs example, ADR approval lines.
-- No logged Forth review yet (reviewer's job).
-- CLI demo (check --snapshot init.lfsn F.lf stepwise per `end NAME`) NOT started.
-- Not run: make cover-changed BASE=da1fb97d, Init comparison targets, make test.
-- FORTH_LIBRARY.md profile for block-grow0 / bit-off, docs/README index: not done.
+- BLOCKER: tests/front/instances.fs fails since commit 179a5dc6 (core: terms/names/input),
+  base da1fb97d passes: its heap refusal sweep (refusals-ok?, line 122) hits
+  "whnf-cases: no room" building full-goal at k=4 (term store full after the k=3 refused run).
+  Not yet diagnosed. Suspects: names.fs lf-nview-tier (0 when not viewed), terms.fs live/finder.
+  (finder now 0 = the probe, so no address into the record; did not fix it.)
+- make cover-changed BASE=da1fb97d JOBS=2 (522 s): FAILED, 94 never-run blocks on changed lines
+  (env-session 21, terms 19, stage 18, feed 14, environment 9, input 8, names 2, blocks 2, bits 1;
+  mostly refusal branches); test files failing under coverage: contexts-main.fs (passes plainly,
+  exit 0), instances.fs (the blocker), bits.fs (fixed since).
+- pre-tier.sh: 7 shape-duplicate findings (check-duplicates.py), style ratchet growth
+  (shuffles/rstack in input, feed, stage, env-session, environment, blocks; feed globals 7>6).
+  Fixed: small copies, export list, blocks.fs example, ADR approval lines, portable-Forth test line.
+- No logged Forth review yet. CLI demo (check --snapshot init.lfsn F.lf per `end NAME`) NOT started.
+- Not run: Init comparison targets, make test. FORTH_LIBRARY.md profiles for block-grow0/bit-off.
 
 ## Exact next step
-Run make cover-changed BASE=da1fb97d, then the duplicate groups (python3 scripts/check-duplicates.py --explain KEY), rerun scripts/pre-tier.sh with
-GFORTH=/home/peter/code/LeanForth/.tools/gforth/bin/gforth.
+Diagnose tests/front/instances.fs (bisect inside 179a5dc6: names.fs lf-name-tier pointer first),
+then cover the 94 blocks with refusal tests, then duplicates/ratchet, then pre-tier again.
