@@ -216,10 +216,34 @@ begin-structure /lf-cand
   field: lf-cand-sealed     \ true once handed over or a view: nothing more recorded
   field: lf-cand-lost       \ true when a lookup found no room: published full
   field: lf-cand-saved      \ true: the snapshot's loader fills it (lf-env-saved!)
+  field: lf-cand-set        \ the visible set the check sees, or 0: every slot
   field: lf-cand-held       \ the stamp: the environment the check began on, its
                             \ full check passed (lf-env-held?); 0 for none. Last.
 end-structure
 /lf-cand context-record: lf-env-cand
+\ Visible sets (ADR 0012 E3 and E5 as amended 2026-12-19; plan 8.2.1g;
+\ kernel/env-session.fs, which admits them). A check may carry a set of
+\ the slots it may see (lf-env-begin-in), as Lean's elaborator hands its
+\ kernel an environment of its own choosing: the base's slots, every
+\ one of them (rule ii), and a bit for each session slot from there to
+\ the set's length; a slot outside it is no match of any name query
+\ (lf-env-match?, lf-env-passes?), no read (lf-env-readable) and so no
+\ dependency the publisher's re-check passes (env-publish.fs). The set
+\ names the environment it was admitted in, by identity. 0 is every
+\ slot: every check outside a session, unchanged.
+begin-structure /lf-vset
+  field: lf-vset-env        \ the identity of the environment it was admitted in
+  field: lf-vset-base       \ the base's slots: every one below it is visible
+  field: lf-vset-length     \ the slots it covers; none from there on is in it
+  field: lf-vset-bits       \ heap: a bit per slot from the base on
+end-structure
+: lf-env-set ( -- set|0 ) lf-env-cand lf-cand-set @ ;
+: lf-vset-has? ( d set -- flag )
+  2dup lf-vset-base @ u< if 2drop true exit then
+  2dup lf-vset-length @ u< 0= if 2drop false exit then
+  tuck lf-vset-base @ - swap lf-vset-bits @ bit@ ;
+: lf-env-visible? ( d -- flag ) lf-env-set ?dup if lf-vset-has? else drop true then ;
+
 \ The dependencies' slots, ascending: a growable array, as long as the
 \ check needs (plan task 6.2.0).
 1 cells context-slab: lf-cand-deps
@@ -512,6 +536,30 @@ end-structure
   lf-env-serial @ max-n = if drop 0 outcome-full exit then
   lf-input-count lf-env-bytes allocate0 if 2drop 0 outcome-full exit then
   lf-env-made ;
+\ Growing the current environment by the declarations a session step
+\ added (ADR 0012 E3 as amended 2026-12-19; kernel/env-session.fs): the
+\ environment, made over this context's input with fingerprint old
+\ before the step (core/input.fs's lf-input-step), gets a slot for each
+\ new declaration, not final, and the input's new fingerprint; its
+\ identity, slots and pools stay. A new block is made, the record copied
+\ into it and made current in one cell, the old one freed: ok; invalid,
+\ nothing changed, inside a job, without a live current environment
+\ bound to old, for an input that is not intact or has fewer
+\ declarations than it has slots; full when the heap has no room.
+: lf-env-grow-ok? ( old -- flag )
+  lf-env dup lf-env-live? 0= if 2drop false exit then
+  tuck lf-envh-input @ = lf-input-intact? and swap lf-env-length lf-input-count upto? and
+  context-in-job? 0= and ;
+: lf-env-copied ( new env -- new ) dup lf-env-length lf-env-bytes >r over r> move ;
+: lf-env-unpublished-from ( new -- new )
+  lf-input-count over lf-env-length ?do i over lf-env-slot lf-slot-invalid! loop ;
+: lf-env-grown ( new -- )
+  lf-env-unpublished-from lf-input-count over lf-envh-length !
+  lf-input-fingerprint over lf-envh-input ! lf-env free drop lf-envs lf-envs-current ! ;
+: lf-env-grow ( old -- outcome )
+  lf-env-grow-ok? 0= if outcome-invalid exit then
+  lf-input-count lf-env-bytes allocate0 if drop outcome-full exit then
+  lf-env lf-env-copied lf-env-grown outcome-ok ;
 \ Free a live environment and its pool's blocks: ok, or invalid when it
 \ is not live or inside a job (nothing is freed) or FREE fails on its
 \ record. Its identity is cleared first and it stops being current.
@@ -644,6 +692,25 @@ end-structure
 : lf-env-begin ( i -- outcome )
   dup lf-log-begin
   lf-diag-clear lf-env-clear lf-env-spent? if lf-env-spent else lf-env-start then ;
+\ The check of declaration i with a visible set (above): lf-env-begin,
+\ then the set kept in the candidate: ok; invalid, as lf-env-begin, or
+\ for a set that is not 0 and was admitted in another environment.
+: lf-vset-ours? ( set -- flag ) ?dup if lf-vset-env @ lf-env-id = else true then ;
+: lf-env-begin-in ( i set -- outcome )
+  swap lf-env-begin dup ok? 0= if nip exit then drop
+  dup lf-vset-ours? 0= if drop lf-env-clear outcome-invalid exit then
+  lf-env-cand lf-cand-set ! outcome-ok ;
+\ A replay of slot d's lookups in set (kernel/env-session.fs, rule iv):
+\ a snapshot of the slots below d, recording queries as a check does, of
+\ no open slot, so nothing can be published from it: ok; invalid without
+\ a valid current environment, inside a job, for d out of range or a set
+\ of another environment. lf-env-clear ends it.
+: lf-env-replaying ( d set -- outcome )
+  lf-env-clear context-in-job? if 2drop outcome-invalid exit then
+  dup lf-vset-ours? 0= if 2drop outcome-invalid exit then
+  lf-env-current 0= if 2drop outcome-invalid exit then
+  >r over r> lf-env-in? 0= if 2drop outcome-invalid exit then
+  lf-env-cand lf-cand-set ! lf-env swap over lf-env-snap! drop outcome-ok ;
 \ A snapshot of every slot, for queries once a run has ended: ok, or
 \ invalid without a valid current environment. It is not a check.
 : lf-env-view ( -- outcome )
@@ -654,12 +721,14 @@ end-structure
 : lf-env-finish ( outcome -- ) outcome-sane lf-env-cand lf-cand-outcome ! lf-env-unhold ;
 
 \ Reading slots in the snapshot. lf-env-readable gives slot d when the
-\ snapshot may read it (d below its declaration, slot d final);
+\ snapshot may read it (d below its declaration, slot d final, and in
+\ the check's visible set);
 \ lf-env-accepted gives (slot ok) when slot d is also accepted, else
 \ (0 invalid), recording lf-diag-env-handle.
 : lf-env-below? ( d env i -- d env flag ) >r over 0 r> within ;
 : lf-env-readable ( d -- slot true | false )
-  lf-env-i2 lf-env-snapshot 0= if drop false exit then
+  lf-env-i2 dup lf-env-visible? 0= if drop false exit then
+  lf-env-snapshot 0= if drop false exit then
   lf-env-below? if lf-env-slot lf-final-slot else 2drop false then ;
 \ For a run's driver (cli/check-run.fs, import/run-record.fs): whether the
 \ current environment is the run's own, by identity id (0: none), never by
@@ -702,6 +771,7 @@ end-structure
 \ Unchecked: the names are valid in an audited name store, and limit is
 \ between 0 and the current environment's length.
 : lf-env-match? ( name test d -- flag )
+  dup lf-env-visible? 0= if drop 2drop false exit then
   >r over r@ lf-input-name lf-name-same?
   if r> lf-env lf-env-slot swap execute nip else r> drop 2drop false then ;
 : lf-env-scan-first ( name test limit -- d|-1 )
@@ -713,7 +783,8 @@ end-structure
 \ first (ADR 0016 C4): the same answers in time proportional to the
 \ chain. Each declaration of the chain below limit passing test counts;
 \ the first is the last one met.
-: lf-env-passes? ( test d -- flag ) lf-env lf-env-slot swap execute ;
+: lf-env-passes? ( test d -- flag )
+  dup lf-env-visible? 0= if 2drop false exit then lf-env lf-env-slot swap execute ;
 : lf-env-chain-step ( test limit d -- test limit d flag )
   2dup > if 2 pick over lf-env-passes? else false then ;
 : lf-env-chain-first ( name test limit -- d|-1 )

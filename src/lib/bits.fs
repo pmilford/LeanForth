@@ -59,10 +59,10 @@ lf-lib-private set-current
 : bit-cell ( i a-addr -- a-addr' mask )
   over cell-bits / cells + swap cell-bits mod 1 swap lshift ;
 lf-lib set-current
-\ Bit i of the set at a-addr: read, set. (No caller clears a bit: the
-\ sets are erased whole.)
+\ Bit i of the set at a-addr: read, set, clear.
 : bit@ ( i a-addr -- flag ) bit-cell swap @ and 0<> ;
 : bit-on ( i a-addr -- ) bit-cell over @ or swap ! ;
+: bit-off ( i a-addr -- ) bit-cell invert over @ and swap ! ;
 lf-lib-private set-current
 
 \ One halving of lo..hi at mid: above mid when element mid is below.

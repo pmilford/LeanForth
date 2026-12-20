@@ -24,12 +24,13 @@
 \   variable buf  0 buf !
 \   100 buf block-zeroed .  buf @ 99 + c@ .     \ 0 0: ok, zeroed
 \   200 buf block-resize .                      \ 0: ok, the first 100 kept
+\   300 200 buf block-grow0 .  buf @ 299 + c@ . \ 0 0: grown, the new part zeroed
 \   buf heap-release  buf @ .  buf heap-release  \ 0: freed, then nothing
 \   64 heap-claim . free .                      \ -1 0: a block as a flag
-\   \ prints: 0 0 0 0 -1 0
+\   \ prints: 0 0 0 0 0 -1 0
 \
 \ Interface: heap-claim heap-release allocate0 block-zeroed block-resize
-\ block-reused block-free. State:
+\ block-grow0 block-reused block-free. State:
 \ none. Requires outcome.fs and module.fs; no helpers: every word is
 \ public, in lf-lib.
 
@@ -57,6 +58,14 @@ get-current lf-lib set-current   \ every word below is public, in lf-lib
 : block-resize ( u a-addr -- outcome )
   >r 1 max r@ @ ?dup if swap resize else allocate then
   if drop r> drop outcome-full else r> ! outcome-ok then ;
+\ The cell's block of old address units grown to u, the new units
+\ erased (a growable zeroed array; a block of 0 units may be none, the
+\ cell 0): ok, also when u is not above old (nothing changed), or full
+\ with the cell and its block unchanged.
+: block-grow0 ( u old a-addr -- outcome )
+  >r 2dup u> 0= if 2drop r> drop outcome-ok exit then
+  over r@ block-resize dup ok? 0= if nip nip r> drop exit then drop
+  tuck - swap r> @ + swap erase outcome-ok ;
 \ A module's block of u units kept for reuse: the cell's block erased
 \ when it holds one (made earlier with the same u), else a new zeroed
 \ one: true, or false when the heap refuses (the cell then unchanged).

@@ -189,6 +189,7 @@ create pinned-meta
   dup stage-lines slab-clear dup stage-noted slab-clear
   0 over stage-mdata ! 0 over stage-marks ! 0 over stage-other ! maps-again ;
 : stage-rollback ( stage -- outcome )
+  dup stage-base @ if staging-empty swap stage-state ! outcome-ok exit then
   dup stage-start over stage-tier tier-rollback ['] own-clear ok-with
   staging-empty stage-state! ;
 \ After a read: filled, or rolled back (the read's outcome stays; a
@@ -214,11 +215,12 @@ create pinned-meta
 \ numbers): xt ( e stage -- outcome ) on each, stopping at the first
 \ outcome that is not ok.
 : input-exprs ( stage -- n ) stage-tier tier-exprs cons-numbers ;
-: exprs-walk ( stage xt -- outcome )
-  over input-exprs 0 ?do
+: exprs-walk-from ( first stage xt -- outcome )
+  rot 2 pick input-exprs swap ?do
     i 2 pick 2 pick execute dup ok? 0= if nip nip unloop exit then drop
     i 2 pick stage-tier expr-next i -
   +loop 2drop outcome-ok ;
+: exprs-walk ( stage xt -- outcome ) 0 -rot exprs-walk-from ;
 
 \ Constants. What a constant of name n resolves to: its declaration + 1,
 \ or 0 when several declarations have the name; false when none has.
@@ -396,6 +398,92 @@ binder-reaches
 : stage-extend ( stage -- outcome )
   dup staging-filled stage-in? 0= if drop outcome-invalid exit then
   dup maps-again ['] tier-marked ok-with staging-empty stage-state! ;
+
+\ ---- A session (ADR 0012 E1 and ADR 0016 C3 as amended 2026-12-19;
+\ plan 8.2.1g; kernel/env-session.fs). stage-session ( base stage --
+\ outcome ) makes an empty session stage over a sealed base stage: its
+\ tier is an open tier over the base's (compact-tier.fs's tier-extend),
+\ which the term and name views read beside the base (core/terms.fs's
+\ lf-term-session, core/names.fs's lf-name-session), so equal names,
+\ levels and expressions are one number across the two, as in Lean's
+\ environment of an imported part and a local one; the stage is sealed,
+\ at rest, and never sealed for good: ok, invalid when the base is not
+\ sealed or is itself a session, or full (stage-free then frees what was
+\ made). stage-step ( xt stage -- outcome ) stages one step, the lines a
+\ producer hands over (as stage-produce: xt ( -- outcome ) gives each to
+\ stage-line), above the records of the earlier steps, which stay, and
+\ with the earlier steps' declarations kept: the step's constants
+\ resolve among the session's declarations, then the base's (a name
+\ the base has resolves at the check, payload 0), and a recursor a type
+\ of the session generates; any other is unknown, and the step is
+\ refused. ok, the stage at rest again with the step's records and
+\ declarations; any other outcome, or a THROW (passed on), gives the
+\ step back: the tier to the mark the step took, the declarations, lines
+\ and name array as before it. stage-unstep ( stage -- outcome ) gives
+\ the last step back after it was staged (a later layer refused it):
+\ ok, or invalid for no session, a stage not at rest, or a tier mark no
+\ longer valid (a step since). Neither marks mdata reach (the
+\ presentation's aid; the kernel never reads it). stage-step-first
+\ ( stage -- d e ) gives the last step's first declaration and first
+\ expression number.
+: stage-session? ( stage -- flag ) stage-base @ 0<> ;
+: session-start ( stage -- outcome )
+  dup stage-base @ stage-tier over stage-tier tier-extend dup ok? 0= if nip exit then
+  drop slabs-start ;
+: session-ok? ( base -- flag ) dup stage-sealed? swap stage-session? 0= and ;
+: stage-session ( base stage -- outcome )
+  over session-ok? 0= if 2drop outcome-invalid exit then
+  dup /stage erase tuck stage-base ! dup session-start ['] tier-marked ok-with
+  ['] export-start ok-with staging-sealed stage-state! ;
+: stage-step-first ( stage -- d e ) dup stage-step-decls @ swap stage-step-exprs @ ;
+\ The step's counts, kept to give it back.
+: step-counts! ( stage -- )
+  dup stage-decls over stage-step-decls ! dup stage-lines slab-count over stage-step-lines !
+  dup stage-by-name slab-count over stage-step-names !
+  dup input-exprs swap stage-step-exprs ! ;
+: step-open ( stage -- outcome )
+  dup stage-session? over stage-sealed? and 0= if drop outcome-invalid exit then
+  dup step-counts! dup maps-again ['] tier-marked ok-with staging-empty stage-state! ;
+\ Giving the step back: the name chains, newest declaration first, then
+\ the slabs cut to the step's counts and the tier rolled back.
+: unchain ( d stage -- )
+  2dup staged-prev@ -rot tuck staged-name@ ?dup if swap stage-by-name fields! else 2drop then ;
+: unchained ( stage -- )
+  dup stage-step-decls @ over stage-decls 2dup < if
+    1- do i over unchain -1 +loop
+  else 2drop then drop ;
+: step-cut ( stage -- )
+  dup stage-step-decls @ over stage-decl-records slab-cut
+  dup stage-step-lines @ over stage-lines slab-cut
+  dup stage-step-names @ swap stage-by-name slab-cut ;
+: step-back ( stage -- outcome )
+  dup stage-start over stage-tier tier-mark-valid? 0= if drop outcome-invalid exit then
+  dup unchained dup step-cut dup stage-start over stage-tier tier-rollback
+  staging-sealed stage-state! ;
+\ Sealing a step: the array covers every name, the step's constants
+\ resolve; the tier stays open.
+: base-has? ( n base -- flag )
+  2dup stage-by-name slab-count u< if stage-by-name fields@ 0<> else 2drop false then ;
+: session-resolve ( e stage -- outcome )
+  2dup stage-tier expr-a@ over resolution if -rot resolved exit then
+  2dup stage-tier expr-a@ over stage-base @ base-has? if 0 -rot resolved exit then
+  2dup stage-tier expr-a@ over generated-name? if 0 -rot resolved exit then
+  tuck stage-tier expr-a@ swap unknown-constant ;
+: step-resolve ( e stage -- outcome )
+  2dup stage-tier expr-tag@ tag-const = if session-resolve else 2drop outcome-ok then ;
+: step-seal ( stage -- outcome )
+  dup names-covered dup ok? 0= if nip exit then drop
+  dup stage-step-exprs @ over ['] step-resolve exprs-walk-from
+  dup ok? if staging-sealed stage-state! else nip then ;
+: step-read ( xt stage -- outcome ) 0 swap ['] produced stage-reading ;
+: step-staged ( xt stage -- outcome )
+  dup >r ['] step-read catch ?dup if nip nip r> step-back drop throw then
+  dup ok? if drop r@ step-seal then
+  dup ok? 0= if r@ step-back drop then r> drop ;
+: stage-step ( xt stage -- outcome )
+  dup step-open ok-then? 0= if nip exit then step-staged ;
+: stage-unstep ( stage -- outcome )
+  dup stage-session? over stage-sealed? and 0= if drop outcome-invalid exit then step-back ;
 
 \ ---- Finding declarations (after sealing; unchecked numbers as above).
 \ The newest declaration of name n; the one staged before d of the same

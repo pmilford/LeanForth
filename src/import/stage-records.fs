@@ -124,6 +124,11 @@ begin-structure /stage
   5 cells +field stage-meta          \ then its texts, numbers in the tier's texts
   field: stage-continued             \ true: reads continue a tier (stage-continue)
   /slab +field stage-noted           \ then: the read's constant names, a bitset
+  field: stage-base                  \ a session's sealed base stage (stage-session), or 0
+  field: stage-step-decls            \ a session step: the declarations before it,
+  field: stage-step-lines            \ the lines,
+  field: stage-step-names            \ the name array's entries,
+  field: stage-step-exprs            \ and the first expression number of the step
 end-structure
 : export>stage ( export -- stage ) 0 stage-export - ;
 : record>stage ( record -- stage ) record-export @ export>stage ;

@@ -542,7 +542,7 @@ create lf-input-slabs ' lf-lit-limbs , ' lf-str-bytes ,
 : lf-input-stepping? ( -- flag ) lf-input-state lf-inrec-stepping @ ;
 : lf-input-old ( -- addr ) lf-input-state lf-inrec-old-marks ;
 : lf-input-old-mark ( k -- mark ) /store-mark * lf-input-old + ;
-: lf-input-marks-size ( -- u ) 0 lf-inrec-old-marks 0 lf-inrec-marks - ;
+: lf-input-marks-size ( -- u ) 0 lf-inrec-session 0 lf-inrec-marks - ;
 : lf-input-saved ( -- )
   lf-input-state >r r@ lf-inrec-marks r@ lf-inrec-old-marks lf-input-marks-size move
   lf-input-tier-mark r@ lf-inrec-old-tier-mark /tier-mark move
@@ -555,7 +555,7 @@ create lf-input-slabs ' lf-lit-limbs , ' lf-str-bytes ,
   lf-input-borrowed? 0= and ;
 : lf-input-open ( -- outcome )
   lf-input-open-ok? 0= if outcome-invalid exit then
-  lf-input-saved true lf-input-state dup lf-inrec-stepping ! lf-inrec-sealed off
+  lf-input-saved lf-input-state true over lf-inrec-stepping ! lf-inrec-sealed off
   outcome-ok ;
 \ The step's records in the fingerprint: each store's span from its old
 \ mark, with its count and generation, as lf-fp-store mixes them from 0.
@@ -603,7 +603,7 @@ create lf-input-slabs ' lf-lit-limbs , ' lf-str-bytes ,
   dup lf-input-decl lf-idecl-prev @ swap lf-input-name lf-input-newest-cell ! ;
 : lf-input-unlinked ( -- )
   4 lf-input-old-mark mark-count @ lf-input-count
-  2dup < if 1- ?do i lf-input-unlink -1 +loop else 2drop then ;
+  2dup < if 1- do i lf-input-unlink -1 +loop else 2drop then ;
 : lf-old-store-back ( k -- flag ) dup lf-input-old-mark swap lf-input-store lf-mark-back ;
 : lf-old-slab-back ( k -- flag )
   dup /slab-mark * lf-input-state lf-inrec-old-slab-marks + swap lf-input-slab

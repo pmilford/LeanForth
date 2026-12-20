@@ -119,6 +119,17 @@ begin-structure /feed
   field: feed-copies#      \ the copies made
   field: feed-source       \ lf-feed-shared's source context, or 0
   /lf-idecl +field feed-decl
+  field: feed-sstage       \ lf-feed-session's session stage, or 0
+  field: feed-from         \ the first expression fed (a step's)
+  field: feed-levels-done  \ a session's levels fed, mapped in feed-levels
+  field: feed-exprs-done   \ its expressions fed, with a bit each in feed-dirty
+  field: feed-decls-done   \ the session stage's declarations fed
+  field: feed-levels-cells \ the cells of feed-levels
+  field: feed-dirty-cells  \ the cells of feed-dirty
+  field: feed-copies-before  \ a step: the copies, the level context's
+  field: feed-lscope-before  \ parameters, and the expressions fed, before it
+  field: feed-exprs-before
+  /lf-tview-mark +field feed-view-mark   \ and the term view's mark
 end-structure
 
 : feed-tier ( feed -- tier ) feed-stage @ stage-tier ;
@@ -181,7 +192,8 @@ here feed-settings - /feed-setting / constant feed-settings#
   dup feed-exprs# bits>cells swap feed-dirty feed-block ;
 : feed-maps ( feed -- outcome )
   dup feed-levels# over feed-levels feed-block dup ok? 0= if nip exit then
-  drop feed-expr-map ;
+  drop dup feed-levels# over feed-levels-cells !
+  dup feed-exprs# bits>cells over feed-dirty-cells ! feed-expr-map ;
 : feed-level! ( index l feed -- ) feed-levels @ swap cells + ! ;
 : feed-level@ ( l feed -- index ) feed-levels @ cell-at@ ;
 : feed-handle ( l feed -- index identity )
@@ -453,7 +465,7 @@ lf-form-mdata tag-mdata feed-form!
 : feed-place ( e feed -- outcome )
   2dup feed-dirty? if feed-expr exit then 2dup feed-tier expr-tag@ feed-leaf ;
 : feed-each ( feed xt -- outcome )
-  >r 0 begin over feed-exprs# over > while
+  >r dup feed-from @ begin over feed-exprs# over > while
     dup 2 pick feed-where ! 2dup swap r@ execute dup ok? 0= if r> drop nip nip exit then
     drop 2dup swap feed-span +
   repeat r> drop 2drop outcome-ok ;
@@ -632,10 +644,18 @@ here feed-kinds - 1 cells / constant feed-kinds#
 \ ends any earlier term view and attaches the stage's tier as the terms'
 \ view (core/terms.fs) after its names.
 : feed-unview ( -- ) lf-term-viewed? if lf-term-detach drop then ;
+\ Room for a session's expressions above the base's (core/terms.fs's
+\ lf-term-session): 2^22, about 4 million, so that 2 x (Init's
+\ 6.6 million expressions plus it) stays far below 2^31.
+4194304 constant feed-session-room
+: feed-sessioned ( feed -- outcome )
+  feed-sstage @ ?dup 0= if outcome-ok exit then
+  stage-tier dup lf-name-session ok-then? 0= if exit then
+  feed-session-room lf-term-session ;
 : feed-fresh ( feed -- outcome )
   feed-unview lf-input-reset lf-term-reset lf-level-reset lf-cref-reset
   lf-lscope-context-reset dup feed-tier lf-name-attach dup ok? 0= if nip exit then
-  drop feed-tier lf-term-attach ;
+  drop dup feed-tier lf-term-attach dup ok? 0= if nip exit then drop feed-sessioned ;
 : feed-session ( feed -- outcome ) drop lf-ssession-begin flag>outcome ;
 : feed-end ( feed -- outcome ) feed-members @ if outcome-invalid else lf-input-end then ;
 
@@ -707,9 +727,16 @@ here feed-shared-steps - 1 cells / feed-steps# <>
 : feed-set ( stage feed binder-hook decl-hook -- feed )
   2>r dup /feed erase tuck feed-stage !
   2r> 2 pick feed-decl-hook ! over feed-binder-hook ! ;
+\ A session's feed keeps its maps for the steps (see "A session" below),
+\ with the counts fed so far.
+: feed-done ( feed -- )
+  dup feed-levels# over feed-levels-done ! dup feed-exprs# over feed-exprs-done !
+  dup feed-sstage @ ?dup if stage-decls else 0 then swap feed-decls-done ! ;
+: feed-ended ( outcome feed -- outcome )
+  over ok? over feed-sstage @ 0<> and if feed-done else feed-free then ;
 : feed-go ( feed -- outcome )
   dup feed-stage @ stage-sealed? 0= if drop outcome-invalid exit then
-  dup ['] feed-run catch ?dup if >r drop feed-free r> throw then swap feed-free ;
+  dup ['] feed-run catch ?dup if >r drop feed-free r> throw then swap feed-ended ;
 : lf-feed-hooked ( stage feed binder-hook decl-hook -- outcome ) feed-set feed-go ;
 : lf-feed ( stage feed -- outcome ) 0 0 lf-feed-hooked ;
 \ The shared feed (see "Shared input" in the header): this context shares
@@ -720,5 +747,103 @@ here feed-shared-steps - 1 cells / feed-steps# <>
 \ THROW passes on as from lf-feed.
 : lf-feed-shared ( stage feed source -- outcome )
   >r 0 0 feed-set r> over feed-source ! feed-go ;
+\ ---- A session (ADR 0012 E1 and ADR 0016 C3 as amended 2026-12-19;
+\ plan 8.2.1g; kernel/env-session.fs). lf-feed-session ( stage session
+\ feed -- outcome ) is lf-feed of the base stage with a session stage over
+\ it (import/stage.fs's stage-session): the names are made in the
+\ session's tier and the term view reads it too (core/names.fs's
+\ lf-name-session, core/terms.fs's lf-term-session), and the input's end
+\ marks it (core/input.fs's session mark); on ok the feed keeps its maps
+\ -- the levels' map and the expressions' bits and copies -- for the
+\ steps, until feed-free. lf-feed-step ( feed -- outcome ) feeds the
+\ declarations the session stage gained since the last step (its
+\ stage-step), above the input's marks, as lf-feed fed the base's: the
+\ input opened (core/input.fs's lf-input-open), the maps grown, the new
+\ levels, the new expressions read in place (the live end raised first,
+\ terms.fs's lf-term-live!), the new declarations added, the level
+\ session renewed (symbolic-session.fs) and the step ended
+\ (lf-input-step): ok; any failure (lf-feed's outcomes, or invalid for
+\ a feed with no session or a step open) gives the step back -- the term
+\ view's entries and live end, the copies, the bits, the level context,
+\ the session stage's step (stage-unstep) and the input (lf-input-unstep)
+\ as before it; feed-at then gives where it stopped. lf-feed-unstep
+\ ( feed -- outcome ) gives back the last step, in the stage too, after
+\ it ended, while no other came after it (env-session.fs, when a later
+\ layer refused the step): ok, or the first refusal of stage-unstep and
+\ lf-input-unstep.
+\ A map grown for n cells, to twice its cells at least, the new ones 0.
+: feed-cells! ( n cells-addr block-addr -- outcome )
+  >r 2dup @ > 0= if 2drop r> drop outcome-ok exit then
+  dup @ >r swap r@ 2* max tuck swap ! cells r> cells r> block-grow0 ;
+: feed-maps-step ( feed -- outcome )
+  dup feed-levels# over feed-levels-cells 2 pick feed-levels feed-cells!
+  dup ok? 0= if nip exit then drop
+  dup feed-exprs# bits>cells over feed-dirty-cells rot feed-dirty feed-cells! ;
+\ The step's levels and expressions are those from the done counts on;
+\ each step word takes ( feed k ), k counted from there.
+: feed-new-levels ( feed -- n ) dup feed-levels# swap feed-levels-done @ - ;
+: feed-param-step ( feed k -- feed outcome )
+  over feed-levels-done @ + over feed-tier feed-level-param ;
+: feed-context-step ( feed -- outcome )
+  dup feed-new-levels ['] feed-param-step ok-each nip ;
+: feed-level-step ( feed k -- feed outcome ) over feed-levels-done @ + over feed-level ;
+: feed-levels-step ( feed -- outcome )
+  dup feed-new-levels ['] feed-level-step ok-each nip ;
+: feed-live ( feed -- outcome ) feed-exprs# 2* lf-term-live! ;
+: feed-exprs-step ( feed -- outcome )
+  dup feed-exprs-done @ over feed-from ! dup feed-live ok-then? 0= if exit then
+  feed-exprs-all ;
+: feed-decl-step ( feed k -- feed outcome ) over feed-decls-done @ + feed-decl-at ;
+: feed-decls-step ( feed -- outcome )
+  dup feed-sstage @ stage-decls over feed-decls-done @ - ['] feed-decl-step ok-each nip ;
+: feed-renew ( feed -- outcome ) drop lf-ssession-renew flag>outcome ;
+: feed-step-end ( feed -- outcome ) feed-members @ if outcome-invalid else lf-input-step then ;
+\ The step's marks, taken before the input opens.
+: feed-step-marks ( feed -- outcome )
+  dup feed-copies# @ over feed-copies-before ! lf-lscope-context-count @ over feed-lscope-before !
+  dup feed-exprs-done @ over feed-exprs-before ! feed-view-mark lf-term-view-mark ;
+: feed-step-ok? ( feed -- flag )
+  dup feed-sstage @ dup if stage-sealed? then swap feed-source @ 0= and lf-term-session? and ;
+: feed-step-open ( feed -- outcome )
+  dup feed-step-ok? 0= if drop outcome-invalid exit then
+  dup feed-sstage @ over feed-stage ! feed-step-marks dup ok? 0= if exit then
+  drop lf-input-open ;
+create feed-step-steps
+  ' feed-capacities , ' feed-maps-step , ' feed-context-step , ' feed-levels-step ,
+  ' feed-exprs-step , ' feed-room , ' feed-decls-step , ' feed-renew , ' feed-step-end ,
+here feed-step-steps - 1 cells / constant feed-step-steps#
+: feed-step-run ( feed k -- feed outcome ) cells feed-step-steps + @ over swap execute ;
+\ Giving a step back: the term view first (its entries read the session's
+\ records), then the bits of the step's expressions, the copies, the level
+\ context, the session stage's step (stage-unstep, which rolls the tier
+\ back to the mark the step took, above the input's), and the input last
+\ (lf-input-unstep, to the input's old marks).
+: feed-bits-back ( feed -- )
+  dup feed-exprs-before @ over feed-exprs# swap ?do i over feed-dirty @ bit-off loop drop ;
+: feed-lscope-back ( feed -- )
+  feed-lscope-before @ lf-lscope-context-count ! lf-lscope-advance lf-ssession-renew drop ;
+: feed-unstaged ( feed -- outcome ) feed-sstage @ ?dup if stage-unstep else outcome-invalid then ;
+: feed-step-back ( feed -- outcome )
+  dup feed-view-mark lf-term-view-back >r dup feed-bits-back
+  dup feed-copies-before @ over feed-copies# ! dup feed-lscope-back
+  feed-unstaged lf-input-unstep outcome-and r> outcome-and ;
+: feed-stepped ( feed -- outcome )
+  feed-step-steps# ['] feed-step-run ok-each nip ;
+: lf-feed-step ( feed -- outcome )
+  dup feed-step-open dup ok? 0= if swap feed-unstaged drop exit then drop
+  dup ['] feed-stepped catch ?dup if >r drop dup feed-step-back drop r> throw then
+  dup ok? if drop feed-done outcome-ok else swap feed-step-back drop then ;
+: feed-undone ( feed -- )
+  dup feed-levels# over feed-levels-done ! dup feed-exprs# over feed-exprs-done !
+  dup feed-sstage @ stage-step-first drop swap feed-decls-done ! ;
+: lf-feed-unstep ( feed -- outcome )
+  dup feed-step-ok? 0= if drop outcome-invalid exit then
+  dup feed-step-back dup ok? if drop feed-undone outcome-ok else nip then ;
+
+\ The base feed of a session: the session stage must be over the stage.
+: lf-feed-session ( stage session feed -- outcome )
+  over stage-base @ 3 pick <> if drop 2drop outcome-invalid exit then
+  >r swap r> 0 0 feed-set tuck feed-sstage ! feed-go ;
+
 \ Detaching the names of a stage ends its term view too (core/names.fs).
 :noname ( -- ) feed-unview ; is lf-name-detach-hook

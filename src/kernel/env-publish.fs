@@ -610,10 +610,15 @@ context-unbalanced constant lf-env-unbalanced
 \ dependencies and the outcome published; the log then stops recording.
 : lf-env-logged-publish ( outcome fault? -- outcome fault? )
   over >r lf-env-limit lf-cand-count@ r> lf-log-publish ;
-: lf-env-step ( xt i -- outcome fault? )
-  context-in-job? if 2drop outcome-invalid true exit then
-  dup lf-env-begin ok? 0= if 2drop outcome-invalid true exit then
+\ lf-env-step-in is lf-env-step with the check's visible set
+\ (environment.fs's lf-env-begin-in; kernel/env-session.fs): a dependency
+\ outside it is not readable, so the re-check above refuses it (E4 as
+\ amended 2026-12-19). lf-env-step is it with every slot visible.
+: lf-env-step-in ( xt i set -- outcome fault? )
+  context-in-job? if drop 2drop outcome-invalid true exit then
+  over swap lf-env-begin-in ok? 0= if 2drop outcome-invalid true exit then
   lf-env-checked lf-env-logged-publish lf-input-rollback ok? 0= or ;
+: lf-env-step ( xt i -- outcome fault? ) 0 lf-env-step-in ;
 
 \ The serial run's contexts (G-P6). After a check threw, the run goes on
 \ in a new context from maker ( -- context ior ), which must make an

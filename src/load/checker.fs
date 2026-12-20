@@ -15,3 +15,4 @@ require ./import.fs
 require ../kernel/verdict-version.fs
 require ../kernel/env-snapshot.fs
 require ../kernel/env-import.fs
+require ../kernel/env-session.fs
