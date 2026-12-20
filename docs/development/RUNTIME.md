@@ -302,9 +302,11 @@ written yet until P6, `externs.fs`, since leaving the object as it is would answ
 `isExclusiveUnsafe` otherwise than Lean); the per-task arenas and heaps of part P6 (the
 runtime is single-threaded, so `sync.fs`'s locks never wait and a promise's task is
 resolved by the one thread or never, and `tasks.fs` runs every task on it). The words no initialiser of Init, Std or Lean calls
-(part P3a, 2026-12-19: 204, listed by `bin/leanforth run --seed ... --missing`): LLVM's
-82, libuv's 77, the kernel's and the elaborator's C++ (`kernel-check`, `kernel-whnf`,
-`kernel-is-def-eq`, `add-decl`, `mk-cases-on`, ...), `dynlib`, the profiler's totals, `ShareCommon`, `dbg-trace` and the setters of
+(slices 4a and 5a, 2026-12-19: 191, listed by `bin/leanforth run --seed ... --missing`; 204
+at part P3a): LLVM's 82, libuv's 77, the elaborator's C++ (`mk-cases-on`, ...; slice 4a wrote
+`add-decl`, `elab-add-decl`, their without-checking twins, `kernel-check`, `kernel-whnf` and
+`kernel-is-def-eq`, [BRIDGE.md](BRIDGE.md) "Adding declarations"), `dynlib`, the profiler's
+totals, `ShareCommon`, `dbg-trace` and the setters of
 `internalSetMaxHeartbeat` and the like. Of the module files (slice 5a, [MODULE_FILES.md](MODULE_FILES.md)):
 the writer (`compacted-region-save`, `saveModuleData`), reading by `mmap` at the saved base
 address (every file is read and relocated), version 3 files (closures as code), and Lean's

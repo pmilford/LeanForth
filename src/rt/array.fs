@@ -126,9 +126,14 @@ lf-rt set-current
 
 \ ---- Lists (lean_array_mk, lean_array_to_list: Lean's List.toArrayImpl and
 \ Array.toListImpl), both consuming their argument; the elements counted up.
-lf-rt-private set-current
+\ The number of cells of a List (borrowed); public, for the kernel bridge.
 : list-length ( l -- n )
   0 swap begin dup scalar? 0= while 1 ctor-get swap 1+ swap repeat drop ;
+\ The index of the first element of the Array a (borrowed) that xt ( x -- flag )
+\ accepts, or -1; public, for the kernel bridge.
+: array-index ( a xt -- i | -1 ) {: xt :} -1 swap dup array-size 0 ?do
+  dup i array-get-core xt execute if nip i swap leave then loop drop ;
+lf-rt-private set-current
 : list-into ( l a -- a ) swap begin dup scalar? 0= while
   dup 0 ctor-get dup inc rot append swap 1 ctor-get repeat drop ;
 : cons-at ( a l i -- a l' ) >r over r> array-uget swap list-cons ;

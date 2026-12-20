@@ -112,7 +112,7 @@ reason = "converter 1f item 1: a private constant's _private.M.0 prefixes taken 
 [[fault]]
 id = "fconv1f-internal-registered"
 file = "src/cli/leanforth-convert.fs"
-old = '''  dup cvl-str? 0= if drop true exit then lfc-tier name-text@ 1 min s" _" compare 0= ;'''
+old = '''  dup cvl-str? 0= if drop true exit then ck-tier name-text@ 1 min s" _" compare 0= ;'''
 new = '''  dup cvl-str? 0= if drop true exit then drop false ;'''
 test = "$GFORTH tests/convert/library.fs"
 reason = "converter 1f item 1: a constant whose last part starts with _ registers its prefixes (Lean's registerNamePrefixes skips it)"
@@ -146,8 +146,8 @@ reason = "converter 1f item 1: the marks' memory refused and the parse goes on, 
 [[fault]]
 id = "fconv1f-unfold-no-beta"
 file = "src/cli/leanforth-convert.fs"
-old = '''  cvl-args slab-2pop cvw cvw-env @ cvl-bind cvw cvw-env ! lfc-tier expr-b@ ;'''
-new = '''  cvl-args slab-2pop 2drop lfc-tier expr-b@ ;'''
+old = '''  cvl-args slab-2pop cvw cvw-env @ cvl-bind cvw cvw-env ! ck-tier expr-b@ ;'''
+new = '''  cvl-args slab-2pop 2drop ck-tier expr-b@ ;'''
 test = "$GFORTH tests/convert/library.fs"
 reason = "converter 1f item 2: an unfolded value's variable not bound to its argument (Lean's deltaBetaDefinition instantiates it)"
 
@@ -202,8 +202,8 @@ reason = "converter 1f item 2: a walk cut off after cvl-walk-most steps answered
 [[fault]]
 id = "fconv1f-match-first-binder"
 file = "src/cli/leanforth-convert.fs"
-old = '''  lfc-tier expr-a@ dup cvw cvw-base @ = if 1 cvl-answer exit then'''
-new = '''  lfc-tier expr-a@ dup cvw cvw-base @ = if 1 cvl-answer exit then dup lfc-decl if drop 1 cvl-answer exit then'''
+old = '''  ck-tier expr-a@ dup cvw cvw-base @ = if 1 cvl-answer exit then'''
+new = '''  ck-tier expr-a@ dup cvw cvw-base @ = if 1 cvl-answer exit then dup lfc-decl if drop 1 cvl-answer exit then'''
 test = "$GFORTH tests/convert/library.fs"
 reason = "converter 1f item 2: any constant head matched (only the type's head n, or what unfolds to it)"
 
@@ -412,7 +412,7 @@ reason = "converter 1g item 0: a hidden binder's sort written _"
 [[fault]]
 id = "fconv1g-left-max"
 file = "src/cli/convert-stored.fs"
-old = '''  dup lfc-tier level-a@ recurse swap lfc-tier level-b@ recurse or ;'''
+old = '''  dup ck-tier level-a@ recurse swap ck-tier level-b@ recurse or ;'''
 new = '''  drop false ;'''
 test = "$GFORTH tests/convert/library.fs"
 reason = "converter 1g item 0: a universe left to elaboration inside a max not seen"

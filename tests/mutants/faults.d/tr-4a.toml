@@ -1,0 +1,526 @@
+# Planted faults of translation-route slice 4a (the add path of Lean's front end to
+# LeanForth's kernel; docs/development/BRIDGE.md "Adding declarations"): the shared record
+# layer of Lean exports (src/import/lean-records.fs) and the trust boundary of the add path,
+# the object writer (bridge/export.fs), the verdict, the visible-set rule and the insert
+# (bridge/session.fs, decl.fs), with the add path's checks (bridge/add-decl.fs); read with
+# faults.toml as one list (scripts/mutants.py). Each is caught by tests/core/lean-records.fs,
+# the bridge's unit tests (tests/bridge/add-decl.fs) or tests/scripts/test_check_layers.py,
+# in seconds.
+
+# ---- lean-records.fs: the shared record layer
+[[fault]]
+id = "tr4a-records-enum-unchecked"
+file = "src/import/lean-records.fs"
+old = ''': lrw-invalid ( -- c-addr u ) outcome-invalid lrw-refuse s" " ;'''
+new = ''': lrw-invalid ( -- c-addr u ) s" opaque" ;'''
+test = "$GFORTH tests/core/lean-records.fs"
+reason = "an enumeration code out of range written as its first word (a hint 3 as opaque, a safety 3 as unsafe)"
+
+[[fault]]
+id = "tr4a-records-sent-after-refusal"
+file = "src/import/lean-records.fs"
+old = '''lrw-w jw-end lrw-refuse lrw-ok? if lrw-sent lrw-refuse then ;'''
+new = '''lrw-w jw-end lrw-refuse lrw-sent lrw-refuse ;'''
+test = "$GFORTH tests/core/lean-records.fs"
+reason = "a line sent after a refusal (a prefix of a text, or a line after the sink refused)"
+
+[[fault]]
+id = "tr4a-records-binder-info-shifted"
+file = "src/import/lean-records.fs"
+old = '''  case 1 of s" implicit" endof 2 of s" strictImplicit" endof'''
+new = '''  case 2 of s" implicit" endof 1 of s" strictImplicit" endof'''
+test = "$GFORTH tests/core/lean-records.fs"
+reason = "Lean's binder information codes 1 and 2 swapped (implicit written strictImplicit)"
+
+# ---- export.fs: the object writer
+[[fault]]
+id = "tr4a-writer-app-swapped"
+file = "src/bridge/export.fs"
+old = '''e app-fn expr# e app-arg expr# e expr-new {: f a ie :} ie f a lrw-app ie ;'''
+new = '''e app-fn expr# e app-arg expr# e expr-new {: f a ie :} ie a f lrw-app ie ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "an application written with its function and argument swapped"
+
+[[fault]]
+id = "tr4a-writer-binder-body-type"
+file = "src/bridge/export.fs"
+old = '''  ie key ku lrw-expr-open e binding-info lrw-binder-info b s" body" lrw-member'''
+new = '''  ie key ku lrw-expr-open e binding-info lrw-binder-info t s" body" lrw-member'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a binder's body written as its domain (forall x : A, B as forall x : A, A)"
+
+[[fault]]
+id = "tr4a-writer-let-nondep-true"
+file = "src/bridge/export.fs"
+old = '''  e let-nondep 0<> e let-name name# e let-type expr# e let-value expr# e let-body expr#'''
+new = '''  false e let-name name# e let-type expr# e let-value expr# e let-body expr#'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a let written nondep true (Lean's kernel then may not unfold it)"
+
+[[fault]]
+id = "tr4a-writer-levels-dropped"
+file = "src/bridge/export.fs"
+old = '''  s" us" lrw-list e const-levels ['] level, list-each lrw-list-end lrw-expr-close ie ;'''
+new = '''  s" us" lrw-list lrw-list-end lrw-expr-close ie ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a constant's universe levels not written (P.{1} written as P)"
+
+[[fault]]
+id = "tr4a-writer-value-as-type"
+file = "src/bridge/export.fs"
+old = ''': m-value ( val kind -- ) val-value expr# s" value" lrw-member ;'''
+new = ''': m-value ( val kind -- ) drop val-type expr# s" value" lrw-member ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a declaration's value written as its type (a theorem checked against a proof of nothing)"
+
+[[fault]]
+id = "tr4a-writer-visible-skipped"
+file = "src/bridge/export.fs"
+old = ''': cinfos, ( array -- ) dup array-size 0 ?do dup i array-uget-borrowed cinfo, loop drop ;'''
+new = ''': cinfos, ( array -- ) drop ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "the visible ConstantInfos not written: the kernel checks the declaration without them"
+
+[[fault]]
+id = "tr4a-writer-safety-safe"
+file = "src/bridge/export.fs"
+old = '''  dup kind-defn val-safety lrw-safety dup m-type kind-defn m-value lrw-decl-close ;'''
+new = '''  dup kind-defn val-safety drop 1 lrw-safety dup m-type kind-defn m-value lrw-decl-close ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a definition's safety written safe whatever it is (an unsafe definition checked as safe)"
+
+[[fault]]
+id = "tr4a-writer-opaque-default"
+file = "src/bridge/export.fs"
+old = '''    kind-thm of thm-line endof drop opaque-line 0 endcase ;'''
+new = '''    kind-thm of drop opaque-line endof drop opaque-line 0 endcase ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a theorem written as an opaque definition"
+
+
+# ---- session.fs: the verdict, the visible set and the insert
+[[fault]]
+id = "tr4a-verdict-slots-unread"
+file = "src/bridge/session.fs"
+old = '''  lf-input-count 0 ?do i lf-env-accepted nip ok? 0= if i ks-bad! unloop exit then loop'''
+new = '''  0 0 ?do i lf-env-accepted nip ok? 0= if i ks-bad! unloop exit then loop'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "the slots' verdicts not read: a refused declaration reported accepted and inserted"
+
+[[fault]]
+id = "tr4a-verdict-count-unchecked"
+file = "src/bridge/session.fs"
+old = '''  lf-input-count bx-records = ck-stage stage-decls bx-records = and ;'''
+new = '''  true ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a run that checked fewer declarations than were written taken as a verdict"
+
+[[fault]]
+id = "tr4a-verdict-own-name-unchecked"
+file = "src/bridge/session.fs"
+old = '''  2dup part= 0= if 2drop false exit then swap name-pre swap ck-tier name-prefix@ recurse ;'''
+new = '''  2drop true ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "the last slot taken as the declaration's without its name compared"
+
+[[fault]]
+id = "tr4a-verdict-part-text-unread"
+file = "src/bridge/session.fs"
+old = '''  ck-tier name-text@ rot string-text compare 0= ;'''
+new = '''  2drop drop true ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "name parts of equal tag taken as equal (A and t)"
+
+[[fault]]
+id = "tr4a-verdict-own-slot"
+file = "src/bridge/session.fs"
+old = '''  dup lf-input-count 1- = ks ks-bad-own ! lf-env-outcome outcome-invalid outcome-and ;'''
+new = '''  true ks ks-bad-own ! lf-env-outcome outcome-invalid outcome-and ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "any slot's refusal taken as the declaration's own"
+
+[[fault]]
+id = "tr4a-visible-any-object"
+file = "src/bridge/session.fs"
+old = '''  tuck cinfo-name swap dup inc swap dup inc environment-find option-held = ;'''
+new = '''  tuck cinfo-name swap dup inc swap dup inc environment-find option-held 0<> nip ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a ConstantInfo visible when Lean's map has any object of its name (a replaced one re-checked as if current)"
+
+[[fault]]
+id = "tr4a-visible-every-inserted"
+file = "src/bridge/session.fs"
+old = '''  over ks-finds? if dup inc array-push else drop then ;'''
+new = '''  drop dup inc array-push ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "every inserted ConstantInfo visible, also one Lean backtracked over"
+
+[[fault]]
+id = "tr4a-insert-not-the-kept"
+file = "src/bridge/session.fs"
+old = ''': ks-insert ( kenv val kind -- kenv' ) cinfo-new dup inc dup kept! environment-add ;'''
+new = ''': ks-insert ( kenv val kind -- kenv' ) 2dup cinfo-new kept! cinfo-new environment-add ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "Lean's map given another ConstantInfo than the one the session keeps as checked"
+
+
+# ---- decl.fs: the fields
+[[fault]]
+id = "tr4a-insert-kind-axiom"
+file = "src/bridge/decl.fs"
+old = ''': cinfo-new ( val kind -- cinfo ) over inc ctor-1 ;'''
+new = ''': cinfo-new ( val kind -- cinfo ) drop dup inc 0 ctor-1 ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "every ConstantInfo inserted as an axiom (a definition's value lost)"
+
+
+# ---- add-decl.fs: the add path
+[[fault]]
+id = "tr4a-add-unchecked-constant"
+file = "src/bridge/add-decl.fs"
+old = '''  dup ks-inserted? 0= if drop const-name unchecked-exc exit then'''
+new = '''  dup drop'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a constant LeanForth's kernel never checked (from an .olean or added without it) used as checked"
+
+[[fault]]
+id = "tr4a-add-declared-ignored"
+file = "src/bridge/add-decl.fs"
+old = '''  kd kd-name @ find+ if kenv+ kd kd-name @ counted kexc-declared else 0 then ;'''
+new = '''  0 ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a name already declared added again"
+
+[[fault]]
+id = "tr4a-add-unsafe-allowed"
+file = "src/bridge/add-decl.fs"
+old = ''': ?unsafe ( code -- exc | 0 ) dup 1 = if drop 0 else unsafe-exc then ;'''
+new = ''': ?unsafe ( code -- exc | 0 ) drop 0 ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "unsafe and partial declarations sent to the kernel (not supported)"
+
+[[fault]]
+id = "tr4a-add-level-count-ignored"
+file = "src/bridge/add-decl.fs"
+old = '''  2dup counts? 0= if count-exc exit then drop const-levels levels-exc ;'''
+new = '''  drop const-levels levels-exc ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a constant given the wrong number of universe levels"
+
+[[fault]]
+id = "tr4a-add-fuel-ignored"
+file = "src/bridge/add-decl.fs"
+old = ''': fuel-of ( hb -- fuel ) ?dup 0= if default-fuel then ;'''
+new = ''': fuel-of ( hb -- fuel ) drop default-fuel ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "Lean's heartbeat limit not passed to the kernel as fuel"
+
+[[fault]]
+id = "tr4a-add-cancel-ignored"
+file = "src/bridge/add-decl.fs"
+old = '''  dup scalar? if drop false exit then 0 ctor-get 0 box token-set? 0<> ;'''
+new = '''  drop false ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a cancelled elaboration's declaration checked and added"
+
+[[fault]]
+id = "tr4a-add-refused-inserted"
+file = "src/bridge/add-decl.fs"
+old = '''  over swap kd kd-visible @ -rot ks-run dup ok? if drop accepted exit then refusal ;'''
+new = '''  over swap kd kd-visible @ -rot ks-run drop accepted ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a declaration the kernel refused inserted into Lean's map"
+
+[[fault]]
+id = "tr4a-add-no-check-adds"
+file = "src/bridge/add-decl.fs"
+old = ''': add-decl-without-checking ( kenv decl -- r ) no-check ;'''
+new = ''': add-decl-without-checking ( kenv decl -- r ) drop except-ok ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a declaration added without LeanForth's kernel check"
+
+[[fault]]
+id = "tr4a-add-deep-swallowed"
+file = "src/bridge/add-decl.fs"
+old = '''  dup deep? 0= if throw then drop give-back kexc-deep false ;'''
+new = '''  drop give-back kexc-deep false ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "every THROW (the runtime's out-of-memory panic too) reported as deep recursion"
+
+
+# ---- kexc.fs: the messages
+[[fault]]
+id = "tr4a-kexc-parts-reversed"
+file = "src/bridge/kexc.fs"
+old = '''  dup >r name-pre dup scalar? if drop else recurse s" ." msg+ then r> name-part+ ;'''
+new = '''  dup >r r> name-part+ swap name-pre dup scalar? if drop else recurse then ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a name's parts printed in the wrong order or not all (a.b.3 as 3)"
+
+
+# ---- decl.fs: the fields
+[[fault]]
+id = "tr4a-decl-safety-offset"
+file = "src/bridge/decl.fs"
+old = ''': defn-safety ( val -- code ) 4 cells ctor-get-uint8 ;'''
+new = ''': defn-safety ( val -- code ) 3 cells ctor-get-uint8 ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a definition's safety read from the wrong byte (every definition safe)"
+
+
+# ---- check-layers.py: the add path's loads
+[[fault]]
+id = "tr4a-layers-bridge-any-checker"
+file = "scripts/check-layers.py"
+old = '''                if folder(used) not in allowed and used not in BRIDGE_CHECKER.get(path, ()):'''
+new = '''                if folder(used) not in allowed and path not in BRIDGE_CHECKER:'''
+test = "python3 tests/scripts/test_check_layers.py CheckLayers"
+reason = "a file of the add path may load any file of the checker"
+
+[[fault]]
+id = "tr4a-layers-run-cli-open"
+file = "scripts/check-layers.py"
+old = '''            elif entry == "src/load/run.fs" and where == "cli" and path not in RUN_CLI:'''
+new = '''            elif entry == "src/load/run.fs" and where == "cli" and path in RUN_CLI:'''
+test = "python3 tests/scripts/test_check_layers.py CheckLayers"
+reason = "the run entry may load any file of cli/"
+
+[[fault]]
+id = "tr4a-writer-nat-big-zero"
+file = "src/bridge/export.fs"
+old = '''  dup obj-tag if 0 ctor-get string-text else 0 ctor-get nat>decimal then ;'''
+new = '''  dup obj-tag if 0 ctor-get string-text else 0 ctor-get dup scalar? if nat>decimal else drop s" 0" then then ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "F1 of the review: a big Nat literal written as 0 (the probe then accepts PN 0 from PN 2^70)"
+
+[[fault]]
+id = "tr4a-writer-str-nul-cut"
+file = "src/bridge/export.fs"
+old = '''  dup obj-tag if 0 ctor-get string-text else 0 ctor-get nat>decimal then ;'''
+new = '''  dup obj-tag if 0 ctor-get string-text 2dup 0 scan nip - else 0 ctor-get nat>decimal then ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "F3 of the review: a string literal cut at its first NUL"
+
+[[fault]]
+id = "tr4a-writer-levels-rotated"
+file = "src/bridge/export.fs"
+old = '''  s" us" lrw-list e const-levels ['] level, list-each lrw-list-end lrw-expr-close ie ;'''
+new = '''  s" us" lrw-list e const-levels dup scalar? 0= if dup tl ['] level, list-each hd level, else drop then lrw-list-end lrw-expr-close ie ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "F2 of the review: a constant's universe levels written in another order (reversed for two)"
+
+[[fault]]
+id = "tr4a-writer-params-rotated"
+file = "src/bridge/export.fs"
+old = '''  dup val-params s" levelParams" lrw-list ['] name, list-each lrw-list-end'''
+new = '''  dup val-params s" levelParams" lrw-list dup scalar? 0= if dup tl ['] name, list-each hd name, else drop then lrw-list-end'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "F4 of the review: a declaration's universe parameters written in another order"
+
+[[fault]]
+id = "tr4a-writer-name-str-empty"
+file = "src/bridge/export.fs"
+old = '''  dup name-str? if name-last string-text lrw-name-str exit then'''
+new = '''  dup name-str? if name-last string-text drop 0 lrw-name-str exit then'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a name part's text written empty"
+
+[[fault]]
+id = "tr4a-writer-name-num-zero"
+file = "src/bridge/export.fs"
+old = '''  name-last small lrw-name-num ;'''
+new = '''  name-last small drop 0 lrw-name-num ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a name's number part written 0"
+
+[[fault]]
+id = "tr4a-writer-name-pre-zero"
+file = "src/bridge/export.fs"
+old = '''  dup name-pre recurse over name-new {: n pre in :} in pre n name-line in ;'''
+new = '''  dup name-pre recurse over name-new {: n pre in :} in 0 n name-line in ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a name part's prefix written anonymous"
+
+[[fault]]
+id = "tr4a-writer-succ-zero"
+file = "src/bridge/export.fs"
+old = ''': level-succ ( l -- il ) dup level-arg level# swap level-new tuck swap lrw-succ ;'''
+new = ''': level-succ ( l -- il ) dup level-arg level# drop 0 swap level-new tuck swap lrw-succ ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a succ level's argument written zero"
+
+[[fault]]
+id = "tr4a-writer-param-zero"
+file = "src/bridge/export.fs"
+old = ''': level-param ( l -- il ) dup level-arg name# swap level-new tuck swap lrw-param ;'''
+new = ''': level-param ( l -- il ) dup level-arg name# drop 0 swap level-new tuck swap lrw-param ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a universe parameter level's name written anonymous"
+
+[[fault]]
+id = "tr4a-writer-max-imax-swapped"
+file = "src/bridge/export.fs"
+old = '''  il a b l level-kind l-max = if lrw-max else lrw-imax then il ;'''
+new = '''  il a b l level-kind l-max = if lrw-imax else lrw-max then il ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "max written as imax and imax as max"
+
+[[fault]]
+id = "tr4a-writer-pair-reversed"
+file = "src/bridge/export.fs"
+old = '''  il a b l level-kind l-max = if lrw-max else lrw-imax then il ;'''
+new = '''  il b a l level-kind l-max = if lrw-max else lrw-imax then il ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a max or imax level's arguments written in reverse"
+
+[[fault]]
+id = "tr4a-writer-bvar-zero"
+file = "src/bridge/export.fs"
+old = ''': bvar-line ( e -- ie ) dup bvar-idx small swap expr-new tuck swap lrw-bvar ;'''
+new = ''': bvar-line ( e -- ie ) dup bvar-idx small drop 0 swap expr-new tuck swap lrw-bvar ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a bound variable's index written 0"
+
+[[fault]]
+id = "tr4a-writer-sort-zero"
+file = "src/bridge/export.fs"
+old = ''': sort-line ( e -- ie ) dup sort-level level# swap expr-new tuck swap lrw-sort ;'''
+new = ''': sort-line ( e -- ie ) dup sort-level level# drop 0 swap expr-new tuck swap lrw-sort ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "every Sort written as Prop"
+
+[[fault]]
+id = "tr4a-writer-const-name-off"
+file = "src/bridge/export.fs"
+old = '''  ie s" const" lrw-expr-open n s" name" lrw-member'''
+new = '''  ie s" const" lrw-expr-open n 1+ s" name" lrw-member'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a constant's name written as the next name record"
+
+[[fault]]
+id = "tr4a-writer-binder-default"
+file = "src/bridge/export.fs"
+old = '''  ie key ku lrw-expr-open e binding-info lrw-binder-info b s" body" lrw-member'''
+new = '''  ie key ku lrw-expr-open 0 lrw-binder-info b s" body" lrw-member'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "every binder written default"
+
+[[fault]]
+id = "tr4a-writer-binder-name-off"
+file = "src/bridge/export.fs"
+old = '''  n s" name" lrw-member t s" type" lrw-member lrw-expr-close ie ;'''
+new = '''  n 1+ s" name" lrw-member t s" type" lrw-member lrw-expr-close ie ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a binder's name written as the next name record"
+
+[[fault]]
+id = "tr4a-writer-let-type-value-swapped"
+file = "src/bridge/export.fs"
+old = '''  2r> swap s" type" lrw-member s" value" lrw-member ;'''
+new = '''  2r> s" type" lrw-member s" value" lrw-member ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a let's type and value written swapped"
+
+[[fault]]
+id = "tr4a-writer-lit-kind-swapped"
+file = "src/bridge/export.fs"
+old = '''  e lit-value obj-tag if lrw-str else lrw-nat then ie ;'''
+new = '''  e lit-value obj-tag if lrw-nat else lrw-str then ie ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a string literal written as a Nat and a Nat as a string"
+
+[[fault]]
+id = "tr4a-writer-proj-idx-zero"
+file = "src/bridge/export.fs"
+old = '''  ie s" proj" lrw-expr-open i s" idx" lrw-member s s" struct" lrw-member'''
+new = '''  ie s" proj" lrw-expr-open i 0 and s" idx" lrw-member s s" struct" lrw-member'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a projection's index written 0"
+
+[[fault]]
+id = "tr4a-writer-proj-struct-off"
+file = "src/bridge/export.fs"
+old = '''  ie s" proj" lrw-expr-open i s" idx" lrw-member s s" struct" lrw-member'''
+new = '''  ie s" proj" lrw-expr-open i s" idx" lrw-member s 1+ s" struct" lrw-member'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a projection's structure written as the next expression"
+
+[[fault]]
+id = "tr4a-writer-mdata-own-number"
+file = "src/bridge/export.fs"
+old = ''': mdata# ( e -- ie ) dup mdata-expr expr# tuck swap bx bx-exprs numbered! ;'''
+new = ''': mdata# ( e -- ie ) expr-new ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "an mdata node numbered as itself, its expression never written"
+
+[[fault]]
+id = "tr4a-writer-all-empty"
+file = "src/bridge/export.fs"
+old = ''': m-all ( val kind -- ) val-all s" all" lrw-list ['] name, list-each lrw-list-end ;'''
+new = ''': m-all ( val kind -- ) val-all drop s" all" lrw-list lrw-list-end ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a declaration's all list written empty"
+
+[[fault]]
+id = "tr4a-writer-decl-name-off"
+file = "src/bridge/export.fs"
+old = '''  val-name name# s" name" lrw-member ;'''
+new = '''  val-name name# 1+ s" name" lrw-member ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a declaration's name written as the next name record"
+
+[[fault]]
+id = "tr4a-writer-type-off"
+file = "src/bridge/export.fs"
+old = ''': m-type ( val -- ) val-type expr# s" type" lrw-member ;'''
+new = ''': m-type ( val -- ) val-type expr# 1+ s" type" lrw-member ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a declaration's type written as the next expression"
+
+[[fault]]
+id = "tr4a-writer-unsafe-false"
+file = "src/bridge/export.fs"
+old = ''': m-unsafe ( val kind -- ) val-safety 0= lrw-unsafe ;'''
+new = ''': m-unsafe ( val kind -- ) 2drop false lrw-unsafe ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "an unsafe axiom or opaque written safe"
+
+[[fault]]
+id = "tr4a-writer-hints-opaque"
+file = "src/bridge/export.fs"
+old = '''  s" def" lrw-decl-open dup kind-defn m-all dup kind-defn val-hints lrw-hints dup m-head'''
+new = '''  s" def" lrw-decl-open dup kind-defn m-all dup kind-defn val-hints 2drop 0 0 lrw-hints dup m-head'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "every definition's hints written opaque"
+
+[[fault]]
+id = "tr4a-writer-mutual-skipped"
+file = "src/bridge/export.fs"
+old = '''  kind-mutual = if decl-defs ['] defn, list-each else drop no-record drop then ;'''
+new = '''  kind-mutual = if drop else drop no-record drop then ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a mutual block's definitions not written"
+
+[[fault]]
+id = "tr4a-writer-cinfo-as-axiom"
+file = "src/bridge/export.fs"
+old = '''  dup obj-tag dup simple-kind? if swap 0 ctor-get swap bx-val exit then'''
+new = '''  dup obj-tag dup simple-kind? if swap 0 ctor-get swap drop kind-axiom bx-val exit then'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "every visible ConstantInfo written as an axiom"
+
+[[fault]]
+id = "tr4a-verdict-culprit-unnamed"
+file = "src/bridge/add-decl.fs"
+old = ''': unowned ( outcome -- exc ) culprit dup 0< if drop no-verdict else seen-exc then ;'''
+new = ''': unowned ( outcome -- exc ) no-verdict ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "L2: a visible constant's failed re-check not named"
+
+[[fault]]
+id = "tr4a-verdict-stale-unsought"
+file = "src/bridge/add-decl.fs"
+old = '''  dup array-size ks-slot tuck u> if nip exit then drop ['] out-of-view? array-index ;'''
+new = '''  dup array-size ks-slot tuck u> if nip exit then 2drop -1 ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "L2: a stage refused before its slots: the constant out of view not sought"

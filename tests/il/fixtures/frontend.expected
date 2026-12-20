@@ -7,39 +7,114 @@ want "Prop : Type\n\"ok\""
 case frontend	3
 seeds init std lean tests/il/fixtures/frontend.seed
 want "fun α a => a : (α : Type) → α → α\n\"ok\""
+case frontend	4
+seeds init std lean tests/il/fixtures/frontend.seed
+want "T : Type 1\n\"ok\""
+case frontend	5
+seeds init std lean tests/il/fixtures/frontend.seed
+want "A : Prop\n\"ok\""
 case frontend	6
 seeds init std lean tests/il/fixtures/frontend.seed
 want "Type 3 → Prop : Type 4\n\"ok\""
+case frontend	7
+seeds init std lean tests/il/fixtures/frontend.seed
+want "b : B\n\"ok\""
+case frontend	8
+seeds init std lean tests/il/fixtures/frontend.seed
+want "<input>:3:4: error(lean.unknownIdentifier): Unknown constant `lcAny`\nid1 : (α : Sort u_1) → α → α\n\"failed\""
+case frontend	9
+seeds init std lean tests/il/fixtures/frontend.seed
+want "<input>:3:4: error(lean.unknownIdentifier): Unknown constant `lcAny`\nK : (α : Sort u_1) → (β : Sort u_2) → α → β → α\n\"failed\""
+case frontend	10
+seeds init std lean tests/il/fixtures/frontend.seed
+want "tp (h : P) : P\n\"ok\""
+case frontend	11
+seeds init std lean tests/il/fixtures/frontend.seed
+want "<input>:4:26: error: Type mismatch\n  h\nhas type\n  P\nbut is expected to have type\n  Q\n<input>:4:0: error: internal exception #3\n\"failed\""
+case frontend	12
+seeds init std lean tests/il/fixtures/frontend.seed
+want "O : Type\n\"ok\""
+case frontend	13
+seeds init std lean tests/il/fixtures/frontend.seed
+want "<input>:2:21: error: Type mismatch\n  Prop\nhas type\n  Type\nof sort `Type 1` but is expected to have type\n  Prop\nof sort `Type`\n<input>:2:0: error: internal exception #3\n\"failed\""
+case frontend	14
+seeds init std lean tests/il/fixtures/frontend.seed
+want "<input>:3:6: error: `A` has already been declared\n\"failed\""
+case frontend	15
+seeds init std lean tests/il/fixtures/frontend.seed
+want "\"ok\""
+case frontend	16
+seeds init std lean tests/il/fixtures/frontend.seed
+want "<input>:2:18: error: Type mismatch\n  Type\nhas type\n  Type 1\nof sort `Type 2` but is expected to have type\n  Prop\nof sort `Type`\n\"failed\""
+case frontend	17
+seeds init std lean tests/il/fixtures/frontend.seed
+want "arr : Sort u_1 → Sort u_2 → Sort (imax u_1 u_2)\n\"ok\""
+case frontend	18
+seeds init std lean tests/il/fixtures/frontend.seed
+want "twice (f : Prop → Prop) (p : Prop) : Prop\n\"ok\""
+case frontend	19
+seeds init std lean tests/il/fixtures/frontend.seed
+want "nc : Type\n\"ok\""
+case frontend	20
+seeds init std lean tests/il/fixtures/frontend.seed
+want "<input>:2:18: error: Type mismatch\n  fun x => x\nhas type\n  ?m.1 → ?m.1\nbut is expected to have type\n  Prop\n\"failed\""
+case frontend	21
+seeds init std lean tests/il/fixtures/frontend.seed
+want "<input>:3:0: warning: Definition `ff` is a proposition; use `theorem` instead of `def`\n\nNote: This linter can be disabled with `set_option linter.defProp false`\nff : A → A\n\"ok\""
+case frontend	22
+seeds init std lean tests/il/fixtures/frontend.seed
+want "AB : Type\n\"ok\""
+case frontend	23
+seeds init std lean tests/il/fixtures/frontend.seed
+want "th2 : ∀ (P : Prop), P → P\n\"ok\""
+case frontend	24
+seeds init std lean tests/il/fixtures/frontend.seed
+want "Ax : Prop\n\"ok\""
+case frontend	25
+seeds init std lean tests/il/fixtures/frontend.seed
+want "<input>:3:7: error: too many explicit universe levels for `Bx`\n\"failed\""
+case frontend	26
+seeds init std lean tests/il/fixtures/frontend.seed
+want "<input>:4:7: error(lean.dependsOnNoncomputable): `c` not supported by code generator; consider marking definition as `noncomputable`\noc : C\ntc (P : Prop) (p : P) : P\n\"failed\""
+case frontend	27
+seeds init std lean tests/il/fixtures/frontend.seed
+want "d3 (x : d2) : d1\n\"ok\""
+case frontend	28
+seeds init std lean tests/il/fixtures/frontend.seed
+want "<input>:4:15: error: Application type mismatch: The argument\n  Prop\nhas type\n  Type\nof sort `Type 1` but is expected to have type\n  Prop\nof sort `Type` in the application\n  F Prop\n\"failed\""
 case frontendImports	2
 seeds init std lean tests/il/fixtures/frontend.seed
 want "Nat : Type\n\"ok\""
-case frontendImports	7
+case frontendImports	31
 seeds init std lean tests/il/fixtures/frontend.seed
 want "Nat.add_comm (n m : Nat) : n + m = m + n\n\"ok\""
-case frontendImports	8
+case frontendImports	32
 seeds init std lean tests/il/fixtures/frontend.seed
 want "4\n\"ok\""
-case frontendImports	9
+case frontendImports	33
 seeds init std lean tests/il/fixtures/frontend.seed
 want "of_eq_true (eq_self 4) : 4 = 4\n\"ok\""
-case frontendImports	10
+case frontendImports	34
 seeds init std lean tests/il/fixtures/frontend.seed
 want "\"ok\""
-case frontendImports	11
+case frontendImports	35
 seeds init std lean tests/il/fixtures/frontend.seed
 want "\"ok\""
-case frontendImports	12
+case frontendImports	36
 seeds init std lean tests/il/fixtures/frontend.seed
 want "3\n\"ok\""
-case frontendImports	13
+case frontendImports	37
 seeds init std lean tests/il/fixtures/frontend.seed
 want "fun x => x + 1 : Nat → Nat\n\"ok\""
-case frontendImports	14
+case frontendImports	38
 seeds init std lean tests/il/fixtures/frontend.seed
 want "@[instance_reducible] protected def Nat.add : Nat → Nat → Nat :=\nfun x x_1 => Nat.brecOn (motive := fun x => Nat → Nat) x_1 Nat.add._f x\n\"ok\""
-case frontendImports	15
+case frontendImports	39
 seeds init std lean tests/il/fixtures/frontend.seed
 want "4\n\"ok\""
-case frontendImports	16
+case frontendImports	40
 seeds init std lean tests/il/fixtures/frontend.seed
 want "∀ (n : Nat), n + 0 = n : Prop\n\"ok\""
+case frontendImports	41
+seeds init std lean tests/il/fixtures/frontend.seed
+want "u : P\n\"ok\""

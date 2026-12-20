@@ -11,7 +11,9 @@ make every test of the lower one re-run for a change up there. Fails (exit 1, ea
 stderr) when:
   1. an entry's closure (require, include and needs, comments too, as scripts/test-tier.py
      follows them) holds a file of a folder its layer may not use (ENTRIES); the checker
-     entry may load only CHECKER_PRESENT of present/, the name text of run records;
+     entry may load only CHECKER_PRESENT of present/, the name text of run records, and the
+     run entry the same and of cli/ only RUN_CLI, the checker's run that the kernel bridge's
+     add path drives;
   2. a file of src/lib loads anything outside src/lib, a file of src/core anything but lib
      and core, of src/rt anything but lib and rt, or of src/il anything but lib, rt and il
      (FOLDER_RULES; src/README.md's rules); or src/main.fs loads a module that no entry and no
@@ -39,7 +41,7 @@ ENTRIES = {
     "src/load/program.fs": {"lib", "program"},
     "src/load/rt.fs": {"lib", "rt"},
     "src/load/bridge.fs": {"lib", "rt", "bridge"},
-    "src/load/run.fs": {"lib", "rt", "bridge", "il"},
+    "src/load/run.fs": {"lib", "rt", "bridge", "il", "core", "kernel", "import", "present", "cli"},
     "src/load/present.fs": {"lib", "core", "present"},
     "src/load/front.fs": {"lib", "core", "present", "author", "import", "front"},
     "src/load/cli-checker.fs": {"lib", "core", "kernel", "import", "present", "cli"},
@@ -52,11 +54,18 @@ ENTRIES = {
 # (import/run-record.fs): the only modules of present/ the checker loads.
 CHECKER_PRESENT = {"src/present/binder-table.fs", "src/present/name-text.fs", "src/present/print-job.fs",
                    "src/present/print-names.fs"}
+# The kernel bridge's add path (bridge/session.fs) drives the checker's run; the run entry loads
+# no other file of cli/.
+RUN_CLI = {"src/cli/check-run.fs"}
 # What a folder's files may load: the translation route's intermediate language uses the
 # libraries and the runtime, never the checker's layers (the S1 fix-round review, L1); the
 # kernel bridge (part P4a) uses them and the intermediate language, no kernel, core or import yet.
 FOLDER_RULES = {"lib": {"lib"}, "core": {"lib", "core"}, "rt": {"lib", "rt"},
                 "il": {"lib", "rt", "il"}, "bridge": {"lib", "rt", "il", "bridge"}}
+# The files of the kernel bridge's add path (slice 4a, docs/development/BRIDGE.md) and the one
+# file of the checker each may load besides: the export record layer and the checker's run.
+BRIDGE_CHECKER = {"src/bridge/export.fs": {"src/import/lean-records.fs"},
+                  "src/bridge/session.fs": {"src/cli/check-run.fs"}}
 # Tests that require src/main.fs because the whole load is what they test; every other test
 # requires the entries it needs (the command line's: src/load/cli-checker.fs for exports,
 # src/load/cli.fs with a LeanForth text).
@@ -116,9 +125,12 @@ def entry_problems():
                     problems.append(f"{entry} loads {path}, which is no entry")
             elif where not in allowed:
                 problems.append(f"{entry} loads {path}: its layer uses only {', '.join(sorted(allowed))}")
-            elif entry == "src/load/checker.fs" and where == "present" and path not in CHECKER_PRESENT:
+            elif entry in ("src/load/checker.fs", "src/load/run.fs") and where == "present" \
+                    and path not in CHECKER_PRESENT:
                 problems.append(f"{entry} loads {path}: the checker loads of present/ only the name text "
                                 "of run records (CHECKER_PRESENT)")
+            elif entry == "src/load/run.fs" and where == "cli" and path not in RUN_CLI:
+                problems.append(f"{entry} loads {path}: the run entry loads of cli/ only RUN_CLI")
     return problems
 
 
@@ -127,7 +139,7 @@ def folder_problems():
     for name, allowed in FOLDER_RULES.items():
         for path in sorted(glob.glob(f"src/{name}/*.fs")):
             for used in loads(path):
-                if folder(used) not in allowed:
+                if folder(used) not in allowed and used not in BRIDGE_CHECKER.get(path, ()):
                     problems.append(f"{path} loads {used}: src/{name} uses only {', '.join(sorted(allowed))}")
     if os.path.isfile("src/main.fs"):
         layered = set().union(*(closure(e) for e in ENTRIES if os.path.isfile(e)))

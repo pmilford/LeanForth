@@ -808,9 +808,29 @@ test-il-import:
 	@if [ -z "$(SEED)" ]; then echo "test-il-import: skipped: no SEED=DIR, the folder of init.seed, std.seed and lean.seed (docs/development/SEED.md)"; \
 	else GFORTH=$(GFORTH) $(RUN) python3 tests/il/run-fixtures.py --expected tests/il/fixtures/import.expected --seed-dir $(SEED) --lean-path "$$($(LEAN) --print-prefix)/lib/lean" --jobs 2; fi
 
-.PHONY: test-il test-il-run-e2e test-il-init test-il-lean test-il-frontend test-il-import test-il-seed-fresh
+# The runner's listed differences (tests/il/fixtures/frontend.differences), without Lean or Gforth.
+test-run-fixtures-unit:
+	$(RUN) python3 tests/scripts/test_run_fixtures.py
+test: test-run-fixtures-unit
+
+.PHONY: test-il test-il-run-e2e test-il-init test-il-lean test-il-frontend test-il-import test-il-seed-fresh \
+  test-run-fixtures-unit
 test: test-il test-il-run-e2e
 test-differential: test-il-init test-il-lean test-il-frontend test-il-import test-il-seed-fresh
+
+# Translation route slice 4a (docs/development/BRIDGE.md, "Adding declarations"): 122
+# hand-built declarations through lean_elab_add_decl, pinned Lean's verdicts and exceptions
+# (tests/kernel-calls/lean.expected, made by scripts/kernel_calls.py --make) against bin/leanforth
+# run on the seeds of Init, Std and Lean (SEED=DIR), the known differences listed with their
+# reasons (tests/kernel-calls/differences.txt); and the comparison's own unit tests.
+test-kernel-calls:
+	@if [ -z "$(SEED)" ]; then echo "test-kernel-calls: skipped: no SEED=DIR, the folder of init.seed, std.seed and lean.seed (docs/development/SEED.md)"; \
+	else GFORTH=$(GFORTH) $(RUN) python3 scripts/kernel_calls.py --seed-dir $(SEED); fi
+test-kernel-calls-unit:
+	$(RUN) python3 tests/scripts/test_kernel_calls.py
+.PHONY: test-kernel-calls test-kernel-calls-unit
+test: test-kernel-calls-unit
+test-differential: test-kernel-calls
 
 # Program track, phase 2 (docs/programming/PROGRAM_IR.md and PROGRAM_RECEIPTS.md):
 # the receipt schema and its examples, the IR reader, and the copies of the
@@ -1158,6 +1178,7 @@ test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/inner.fs
 	$(RUN) $(GFORTH) tests/bridge/deep.fs
 	$(RUN) $(GFORTH) -d 16M tests/bridge/deep.fs
+	$(RUN) $(GFORTH) tests/bridge/add-decl.fs
 
 test-bridge-e2e:
 	GFORTH=$(GFORTH) $(RUN) python3 tests/bridge/run-bridge.py
@@ -1316,6 +1337,15 @@ reference-author:
 
 .PHONY: test-author test-author-e2e reference-author
 test: test-author test-author-e2e
+
+# The record layer of Lean exports that the authoring words' writer and the
+# kernel bridge's share (src/import/lean-records.fs): every record's line in
+# Lean's key order, the refusals (a code out of range, the sink's, a full
+# line, bytes not UTF-8), outside the checker. Gforth only.
+test-lean-records:
+	$(RUN) $(GFORTH) tests/core/lean-records.fs
+.PHONY: test-lean-records
+test: test-lean-records
 
 # The front end's first steps (plan FE1a-c, FE1f, FE1g-2, FE6a, ADR 0021):
 # the natural reader's syntax trees and refusals, the metavariable context,

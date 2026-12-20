@@ -193,8 +193,8 @@ reason = "statement slice C: a string literal's type Nat, not String (Lean's Lit
 [[fault]]
 id = "sc-string-record-nat"
 file = "src/author/export.fs"
-old = ''': lfx-str ( term -- ) lf-str-text s" strVal" lfx-text ;'''
-new = ''': lfx-str ( term -- ) lf-str-text s" natVal" lfx-text ;'''
+old = ''': lfx-str ( n term -- ) lf-str-text lrw-str ;'''
+new = ''': lfx-str ( n term -- ) lf-str-text lrw-nat ;'''
 test = "$GFORTH tests/front/tactics/ascription/test.fs"
 reason = "statement slice C: a string literal written to the kernel as a natural-number record"
 

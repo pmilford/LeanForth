@@ -152,6 +152,28 @@ class CheckLayers(unittest.TestCase):
         err = self.fails("src/bridge/d.fs loads src/core/c.fs: src/bridge uses only bridge, il, lib, rt")
         self.assertNotIn("src/bridge/e.fs", err)
 
+    def test_the_add_path_loads_only_its_named_files_of_the_checker(self):
+        # export.fs may load the record layer, session.fs the checker's run; no other file.
+        self.write("src/import/lean-records.fs", "require ../core/c.fs\n")
+        self.write("src/cli/check-run.fs", "require ../kernel/k.fs\nrequire ../import/i.fs\n"
+                   "require ../present/name-text.fs\n")
+        self.write("src/bridge/export.fs", "require ../import/lean-records.fs\n")
+        self.write("src/bridge/session.fs", "require ../cli/check-run.fs\nrequire ./export.fs\n")
+        self.write("src/load/run.fs", "require ./checker.fs\nrequire ../bridge/session.fs\n"
+                   "require ./bridge.fs\nrequire ../il/n.fs\n")
+        run = self.run_check()
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.write("src/bridge/export.fs", "require ../import/lean-records.fs\nrequire ../import/i.fs\n")
+        self.write("src/bridge/session.fs", "require ../cli/x.fs\n")
+        err = self.fails("src/bridge/export.fs loads src/import/i.fs: src/bridge uses only",
+                         "src/bridge/session.fs loads src/cli/x.fs: src/bridge uses only",
+                         "src/load/run.fs loads src/cli/x.fs: the run entry loads of cli/ only RUN_CLI")
+        self.assertNotIn("lean-records.fs", err)
+
+    def test_the_run_entry_loads_only_the_name_text_of_present(self):
+        self.write("src/load/run.fs", "require ./bridge.fs\nrequire ../il/n.fs\nrequire ../present/p.fs\n")
+        self.fails("src/load/run.fs loads src/present/p.fs: the checker loads of present/ only")
+
     def test_main_loading_a_module_through_no_entry_fails(self):
         self.write("src/program/h.fs", ": h ;\n")
         self.write("src/main.fs", TREE["src/main.fs"] + "require ./program/h.fs\n")

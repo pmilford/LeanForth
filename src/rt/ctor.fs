@@ -98,7 +98,13 @@ macro: ctor-set-uint64 ( o offset u -- ) -rot ?ck 8 ?ck ck-scalar /ctor + + ! ;m
 \ from its head on; 0 when every answer is 0 (a walk of the cells, no recursion).
 : list-first ( l xt -- y | 0 ) {: xt :} begin dup scalar? 0= while
   dup 0 ctor-get xt execute ?dup if nip exit then 1 ctor-get repeat drop 0 ;
+\ xt ( x -- ) on each element of the List l (borrowed), from its head on.
+: list-each ( l xt -- ) {: xt :} begin dup scalar? 0= while
+  dup 0 ctor-get xt execute 1 ctor-get repeat drop ;
 : option-some ( x -- o ) 1 ctor-1 ;
+\ Lean's Except: error (tag 0) and ok (tag 1), each holding x.
+: except-error ( x -- r ) 0 ctor-1 ;
+: except-ok ( x -- r ) 1 ctor-1 ;
 
 \ The words of il-speed-kept/rt.fs, with its stack effects.
 : proj ( o i -- x ) ctor-get ;

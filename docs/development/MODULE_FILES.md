@@ -9,7 +9,9 @@ processes a file that says `import Init`.
 
 Module files feed only the elaborator: they hold the environment's declarations and the
 extensions' entries that elaboration reads. Nothing read from them is marked as checked by
-the kernel or written to the kernel's store. Today the module files are pinned Lean's own,
+the kernel or written to the kernel's store: a declaration of the file that names an imported
+constant is refused by LeanForth's kernel ("the constant 'Eq' was not checked by LeanForth's
+kernel", [BRIDGE.md](BRIDGE.md)) until the imports are checked. Today the module files are pinned Lean's own,
 from the toolchain's `lib/lean`; they are read only until LeanForth builds Init from source
 and writes them itself (owner, 2026-12-19). The writer and that rebuild are the next steps
 (see [What the writer will need](#what-the-writer-will-need)).

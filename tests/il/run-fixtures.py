@@ -15,7 +15,11 @@ of DIR its `seeds` line names (`init`, `init std`: DIR/init.seed, DIR/std.seed; 
 is a seed of the checkout, tests/il/fixtures/frontend.seed after the library's). A case whose run
 stops at a runtime word not written yet (one src/rt lacks) is counted as such, not as a failure;
 any other difference, or a run that stops for another reason, fails, and the failures are counted
-by reason. With --seed-dir, every DIR/*.seed is first checked for the dumper's order of
+by reason. A case FILE's differences file (the same name with `.differences`, as
+tests/il/fixtures/frontend.differences) lists, `ARGS<TAB>LeanForth's output as a JSON string<TAB>why`,
+must give exactly that output, exit 0, and still differ from Lean's: it is counted as a listed
+difference, never as agreeing; any other output, an output equal to Lean's (the entry is then
+stale) or an entry that names no case fails. With --seed-dir, every DIR/*.seed is first checked for the dumper's order of
 initialisation: each constant with an init function (an `N` record) must come after that function
 (slice S1: the Lean seed once had 206 constants before it, and their initialisers read closed
 constants not yet made), and a module's init declarations must come in the order they were
@@ -140,7 +144,30 @@ def stopped(run, status):
     return run.returncode == status and all(line.startswith("leanforth run: ") for line in lines)
 
 
-def run_case(case, seed_dir, lean_path=None):
+def differences(expected):
+    """{ARGS: LeanForth's output} of the differences file beside the case file expected, or {}."""
+    path = expected.with_suffix(".differences")
+    listed = {}
+    for line in path.read_text(encoding="utf-8").splitlines() if path.exists() else []:
+        if line.strip() and not line.startswith("#"):
+            args, ours, _why = line.split("\t")
+            listed[args] = json.loads(ours)
+    return listed
+
+
+def listed_kind(case, run, listed):
+    """("listed", None) when a run gives the output its case's differences entry lists and that
+    output still differs from Lean's; otherwise a failure."""
+    args, want, ours, got = " ".join(case[0]), case[2], listed[" ".join(case[0])], run.stdout.rstrip("\n")
+    if run.returncode == 0 and got == ours and got != want:
+        return "listed", None
+    if run.returncode == 0 and got == want:
+        return "agrees, but listed as a difference", f"{args}: remove its differences entry"
+    return "not the listed difference", f"{args}: listed {ours!r}, got {got!r} (exit {run.returncode}), " \
+        f"Lean prints {want!r}"
+
+
+def run_case(case, seed_dir, lean_path=None, listed=None):
     args, seeds, want, status, seed = case
     files = [str(seed)] if seeds is None else [str(ROOT / s if "/" in s else seed_dir / f"{s}.seed")
                                                 for s in seeds]
@@ -148,6 +175,8 @@ def run_case(case, seed_dir, lean_path=None):
         + [x for f in files for x in ("--seed", f)] + args
     run = subprocess.run(command, capture_output=True, text=True, timeout=300)
     got = run.stdout.rstrip("\n")
+    if listed and " ".join(args) in listed:
+        return listed_kind(case, run, listed)
     if status is not None:
         if stopped(run, status):
             return "agree", None
@@ -210,15 +239,18 @@ def main(argv):
             print(f"run-fixtures: {seed.name}: {len(late)} init declarations before one declared "
                   f"before them, first {late[0]}")
     if opts.expected:
-        todo = list(cases(opts.expected))
+        todo, listed = list(cases(opts.expected)), differences(opts.expected)
     else:
-        todo = [c for expected, seed in FIXTURES for c in cases(FIX / expected, FIX / seed)]
+        todo, listed = [c for expected, seed in FIXTURES for c in cases(FIX / expected, FIX / seed)], {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, opts.jobs)) as pool:
-        results = list(pool.map(lambda c: run_case(c, opts.seed_dir, opts.lean_path), todo))
+        results = list(pool.map(lambda c: run_case(c, opts.seed_dir, opts.lean_path, listed), todo))
+    named = {" ".join(c[0]) for c in todo}
+    results += [("a differences entry of no case", key) for key in listed if key not in named]
     tally = collections.Counter(kind for kind, _ in results)
-    failed = [(kind, text) for kind, text in results if kind not in ("agree", "missing")]
-    print(f"run-fixtures: {tally['agree']} of {len(todo)} agree with pinned Lean, {tally['missing']} need "
-          f"runtime words not written yet, {len(failed)} fail")
+    failed = [(kind, text) for kind, text in results if kind not in ("agree", "missing", "listed")]
+    print(f"run-fixtures: {tally['agree']} of {len(todo)} agree with pinned Lean, {tally['listed']} differ "
+          f"as their differences file lists, {tally['missing']} need runtime words not written yet, "
+          f"{len(failed)} fail")
     for kind, count in collections.Counter(k for k, _ in failed).most_common():
         print(f"  {count} {kind}")
     for _, text in failed:

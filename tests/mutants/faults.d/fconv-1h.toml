@@ -87,8 +87,8 @@ reason = "converter 1h item 2: an auto-bound m : Type u_1 → Type u_2 (no sort)
 [[fault]]
 id = "fconv1h-left-body-skipped"
 file = "src/cli/convert-stored.fs"
-old = '''  dup lfc-tier expr-a@ recurse swap lfc-tier expr-b@ recurse or ;'''
-new = '''  lfc-tier expr-a@ recurse ;'''
+old = '''  dup ck-tier expr-a@ recurse swap ck-tier expr-b@ recurse or ;'''
+new = '''  ck-tier expr-a@ recurse ;'''
 test = "$GFORTH tests/convert/library.fs"
 reason = "converter 1h item 2: a left universe in an arrow's body (Type u_2 of m) is not seen"
 
@@ -177,8 +177,8 @@ reason = "converter 1h item 3: the dependence is read from a later binder of ano
 [[fault]]
 id = "fconv1h-depends-shift"
 file = "src/cli/convert-stored.fs"
-old = '''  over lfc-tag tag-app <> - swap lfc-tier expr-b@ swap cvs-uses? ;'''
-new = '''  swap lfc-tier expr-b@ swap cvs-uses? ;'''
+old = '''  over lfc-tag tag-app <> - swap ck-tier expr-b@ swap cvs-uses? ;'''
+new = '''  swap ck-tier expr-b@ swap cvs-uses? ;'''
 test = "$GFORTH tests/convert/library.fs"
 reason = "converter 1h item 3: a binder's body is read without its own variable"
 
@@ -193,7 +193,7 @@ reason = "converter 1h item 3: the dependence is read at the wrong variable"
 [[fault]]
 id = "fconv1h-depends-uncleaned"
 file = "src/cli/convert-stored.fs"
-old = '''  1- 0 ?do lfc-tier expr-a@ loop lfc-tier expr-b@ true ;'''
+old = '''  1- 0 ?do ck-tier expr-a@ loop ck-tier expr-b@ true ;'''
 new = '''  drop false ;'''
 test = "$GFORTH tests/convert/library.fs"
 reason = "converter 1h item 3: an optParam's default counts as a dependence"
@@ -327,8 +327,8 @@ reason = "withOpenDeclFnCore: an only, hiding or renaming open runs its body as 
 [[fault]]
 id = "fconv1h-fix-depends-deep"
 file = "src/cli/convert-stored.fs"
-old = '''  lfc-tier expr-a@ cvs-cleaned dup cvs-deep? if cvn-unplaced then'''
-new = '''  lfc-tier expr-a@ cvs-cleaned'''
+old = '''  ck-tier expr-a@ cvs-cleaned dup cvs-deep? if cvn-unplaced then'''
+new = '''  ck-tier expr-a@ cvs-cleaned'''
 test = "$GFORTH tests/convert/library.fs"
 reason = "review finding 3: a binder type of any depth walked by the recursive dependence test, past the host's return stack"
 

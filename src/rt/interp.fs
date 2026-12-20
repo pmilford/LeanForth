@@ -69,8 +69,6 @@ lf-rt set-current
 lf-rt-private set-current
 \ Lean's C++ prints a name unescaped (name.cpp's operator<<: display_name, escape false).
 : name+ ( s n -- s' ) 0 image-name tuck string-append swap dec ;
-: except-error ( s -- r ) 0 ctor-1 ;
-: except-ok ( v -- r ) 1 ctor-1 ;
 : sorry-text ( d -- s ) s" cannot evaluate code because '" mk-string swap name+
   s" ' uses 'sorry' and/or contains errors" push-chars ;
 : unknown-text ( c -- s ) s" (interpreter) unknown declaration '" mk-string swap name+

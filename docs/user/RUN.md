@@ -142,14 +142,30 @@ no later initialiser runs; a constant that failed holds no value, so nothing may
   (`--lean-path`), and compares the counts (modules, constants, each extension's entries)
   with `lean --run`'s: on 2026-12-19, 3 of 3 agree (Init: 653 modules, 65,972 constants,
   407,664 entries of 114 extensions), in 60 s at two runs at a time.
-- `make test-il-frontend SEED=DIR` runs Lean's front end (`Lean.Elab.runFrontend`) on 15
-  inputs against `lean --run`: four with `prelude`, and eleven that `import Init`. On
-  2026-12-19, 11 agree (`#check Type`, `#check Nat`, `#check Nat.add_comm`, `#check (by simp
-  : 2 + 2 = 4)`, `#check` of a lambda and of a proposition, `#print Nat.add`, `#reduce 2 +
-  2`, ...); 4 stop, exit 5, at the kernel's `add-decl` (`runtime word not yet written:
-  elab-add-decl`): `#eval 2 + 2`, `example : 2 + 2 = 4 := by decide`, `theorem two : 2 + 2
-  = 4 := rfl` and a `def` with `#eval`. Those four do not work yet: every declaration and
-  every `#eval` goes through `add-decl`, the kernel's work of another slice.
+- `make test-il-frontend SEED=DIR` runs Lean's front end (`Lean.Elab.runFrontend`) on 40
+  inputs against `lean --run`: 28 with `prelude` (axioms, definitions, theorems, opaque
+  constants and examples, each checked by LeanForth's kernel, slice 4a), and 12 that
+  `import Init`. On 2026-12-19, 35 agree (the 28, and `#check Type`, `#check Nat`, `#check
+  Nat.add_comm`, `#check (by simp : 2 + 2 = 4)`, `#check` of a lambda and of a proposition,
+  `#print Nat.add`, `#reduce 2 + 2`); 5 differ from Lean's output as
+  `tests/il/fixtures/frontend.differences` lists, never counted as agreeing. With `import
+  Init`, a declaration whose terms name an imported constant is refused by LeanForth's kernel,
+  failing closed: the imported constants are read from pinned Lean's module files and not
+  checked by LeanForth's kernel yet (the next slice). So `theorem two : 2 + 2 = 4 := rfl`
+  prints `<input>:1:8: error: (kernel) LeanForth: the constant 'Eq' was not checked by
+  LeanForth's kernel` where Lean prints nothing, and `example : 2 + 2 = 4 := by decide` the
+  same at 1:0; `#eval 2 + 2` prints `<input>:1:0: error: (kernel) LeanForth: unsafe
+  declarations are not supported yet: '_private.Frontend.0._eval'` where Lean prints `4`
+  (`#eval` adds an unsafe definition, which LeanForth's kernel does not take yet), and a
+  `def f` with `#eval f 2` both errors where Lean prints `3`, so `#eval` of a session
+  definition stops at the kernel, before its compilation. When the kernel refuses a theorem
+  or a definition, Lean's `addDecl` adds it again as an axiom of the same type
+  (`addAsAxiom`), and when that fails too as one of type `sorryAx Prop true`: LeanForth's kernel checks
+  each such axiom like any declaration, so it refuses both when their types name an imported
+  constant, and takes the first when its type is in view (input 41: `theorem t : P := (fun (_
+  : Nat) => p) 0` is refused for `Nat`, then `t : P` is taken as an axiom and `theorem u : P
+  := t` is checked against it, as Lean's code does). Each run still exits 0 and prints
+  `"failed"`, Lean's `runFrontend` answer for a file with errors.
 
 ## Sizes and speed
 
@@ -283,14 +299,13 @@ Forth, 7 to 14 times the native time.
   `Elab.async`) on the one-thread task manager; `#check` makes no kernel call. Two stops
   remain, both pieces not written yet (found with `--trace-stop`):
   - a declaration (`frontend 4`, `def T : Type 1 := Type`; `frontend 5`, `axiom A : Prop`)
-    stops at `elab-add-decl`, the kernel's `add_decl` (`Lean.Environment.addDeclCore`),
-    reached from `Lean.Elab.runFrontend` through `SnapshotTree.runAndReport`, the task of
-    `Lean.Core.wrapAsyncAsSnapshot`, `Lean.addDeclCore`'s `doAdd` and
-    `Lean.Environment.addDeclAux`;
+    stopped at `elab-add-decl`, the kernel's `add_decl` (`Lean.Environment.addDeclCore`),
+    until slice 4a wrote it on LeanForth's kernel ([BRIDGE.md](../development/BRIDGE.md));
   - a file that imports (`#check Nat`, which needs `import Init`) stopped at
     `compacted-region-read` (reading an `.olean`) until slice 5a, then at
     `run-mod-init-core` and `eval-const`; all three are written now, and such files run
-    with `--lean-path` (above: 7 of 11 inputs agree, 4 stop at `elab-add-decl`).
+    with `--lean-path` (above: a declaration that names an imported constant is refused by
+    the kernel, as the imports are not checked yet).
 - Results print on one line; Lean breaks values longer than 120 columns over lines.
 - A String inside a list may not contain a comma or a bracket; escapes in quoted Strings
   are not read.

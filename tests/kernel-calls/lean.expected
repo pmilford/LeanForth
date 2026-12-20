@@ -1,0 +1,122 @@
+ax-prop: accepted
+ax-proof: accepted
+ax-arrow: accepted
+ax-sort-u: accepted
+ax-sort-max: accepted
+ax-sort-imax: accepted
+ax-dependent: accepted
+ax-poly-arrow: accepted
+ax-type-2: accepted
+ax-numbered-name: accepted
+ax-long-name: accepted
+ax-sort-5: accepted
+ax-of-def: accepted
+ax-poly-zero: accepted
+thm-of-ax: accepted
+thm-id: accepted
+thm-app: accepted
+thm-dependent: accepted
+thm-beta: accepted
+thm-poly: accepted
+thm-delta: accepted
+thm-delta-back: accepted
+thm-proof-irrelevance: accepted
+thm-higher: accepted
+thm-mdata: accepted
+def-type: accepted
+def-id: accepted
+def-const: accepted
+def-poly: accepted
+def-prop: accepted
+def-proof: accepted
+def-abbrev: accepted
+def-opaque-hint: accepted
+def-let: accepted
+def-beta: accepted
+def-fun: accepted
+def-applied: accepted
+def-eta: accepted
+def-unused-level: accepted
+def-height-5: accepted
+def-mdata: accepted
+opaque-const: accepted
+opaque-type: accepted
+opaque-poly: accepted
+opaque-proof: accepted
+bad-already-declared: refused alreadyDeclared
+bad-already-declared-def: refused alreadyDeclared
+bad-unknown-in-type: refused unknownConstant
+bad-unknown-in-value: refused unknownConstant
+bad-value-type: refused declTypeMismatch
+bad-proof-of-other: refused declTypeMismatch
+bad-thm-not-prop: refused thmTypeIsNotProp
+bad-level-count-few: refused other: incorrect number of universe levels parameters for 'P', #1 expected, #0 provided
+bad-level-count-many: refused other: incorrect number of universe levels parameters for 'A', #0 expected, #1 provided
+bad-undeclared-level: refused other: invalid reference to undefined universe level parameter 'u'
+bad-duplicate-level: refused other: failed to add declaration to environment, duplicate universe level parameter: 'u'
+bad-fvar: refused declHasFVars
+bad-mvar: refused declHasMVars
+bad-loose-bvar: refused other: type checker does not support loose bound variables, replace them with free variables before invoking it
+bad-function-expected: refused funExpected
+bad-app-type: refused appTypeMismatch
+bad-type-expected: refused typeExpected
+bad-domain-type: refused typeExpected
+bad-body-type: refused typeExpected
+bad-let-value: refused letTypeMismatch
+bad-opaque-value: refused declTypeMismatch
+bad-def-type: refused funExpected
+bad-level-count-value: refused other: incorrect number of universe levels parameters for 'P', #1 expected, #2 provided
+bad-undeclared-level-value: refused other: invalid reference to undefined universe level parameter 'v'
+bad-mvar-value: refused declHasMVars
+bad-fvar-value: refused declHasFVars
+bad-thm-poly-not-prop: refused thmTypeIsNotProp
+mutual-empty: refused other: invalid empty mutual definition
+mutual-safe: refused other: invalid mutual definition, declaration is not tagged as unsafe/partial
+mutual-mixed: refused other: invalid mutual definition, declarations must have the same safety annotation
+unsupported-unsafe-ax: accepted
+unsupported-unsafe-def: accepted
+unsupported-partial-def: accepted
+unsupported-unsafe-opaque: accepted
+unsupported-mutual-unsafe: accepted
+unsupported-quot: refused unknownConstant
+nat-big-ok: accepted true
+nat-big-off1: refused declTypeMismatch
+nat-big-mod64: refused declTypeMismatch
+nat-2pow64-vs-0: refused declTypeMismatch
+nat-2pow64-ok: accepted true
+nat-small-ok: accepted true
+str-ok: accepted true
+str-diff-last: refused declTypeMismatch
+str-nul-cut: refused declTypeMismatch
+name-dot-ok: accepted true
+name-dot-bad: refused thmTypeIsNotProp
+name-dot-bad-rev: refused thmTypeIsNotProp
+name-num-ok: accepted true
+name-num-bad: refused thmTypeIsNotProp
+name-empty-part: accepted true
+name-quote-ok: accepted true
+name-quote-bad: refused thmTypeIsNotProp
+name-anonymous: accepted true
+level-mvar: refused declHasMVars
+level-mvar-const: refused declHasMVars
+level-succ-2000: accepted true
+level-order-ok: accepted true
+level-order-bad: refused declTypeMismatch
+let-nondep-true: accepted true
+def-all-empty: accepted true
+def-all-other: accepted true
+def-hints-max: accepted true
+binder-infos: accepted true
+mdata-nested: accepted true
+thm-notprop-mvar-value: refused thmTypeIsNotProp
+declared-and-dup: refused alreadyDeclared
+dup-and-mvar: refused other: failed to add declaration to environment, duplicate universe level parameter: 'u'
+count-then-unknown: refused other: incorrect number of universe levels parameters for 'A', #0 expected, #1 provided
+fork-replaced: refused declTypeMismatch
+fork-kept: accepted true
+unchecked-insert: accepted true
+unchecked-replace: accepted true
+unchecked-replace-old-type: refused declTypeMismatch
+unchecked-dep-of-visible: accepted true
+checked-object-moved: accepted true
+checked-object-moved-bad: refused declTypeMismatch

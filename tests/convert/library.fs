@@ -50,8 +50,8 @@ T{ s" Nat" cvl-space? s" Nat.add" cvl-space? s" Nat.add_comm" cvl-space? s" Nat.
    -> true true true true }T
 T{ s" Nat.succ" cvl-space? s" _private" cvl-space? s" _private.Init" cvl-space? s" zork.y" cvl-space?
    -> false false false false }T
-: num ( n u -- n' ) lfc-tier name-num throw ;
-: str ( n c-addr u -- n' ) lfc-tier name-str throw ;
+: num ( n u -- n' ) ck-tier name-num throw ;
+: str ( n c-addr u -- n' ) ck-tier name-str throw ;
 T{ s" Nat" cvl-name 7 num cvl-internal? s" Nat.add._f" cvl-name cvl-internal? s" Nat.add" cvl-name
    cvl-internal? -> true true false }T
 : odd-private ( -- n ) s" _private.Init" cvl-name 0 num s" Qq" str ;
@@ -95,8 +95,8 @@ T{ s" min" 0 0 resolves -> rn-absent }T
 T{ 0 2 s" Nat.succ_le_succ" cv-depends? 1 2 s" Nat.succ_le_succ" cv-depends?
    0 1 s" Nat.succ_le_succ" cv-depends? -> true true false }T
 \ typeMatchesBaseName on a head alone (cvl-matches: 1, 0, -1 unsure).
-: k-const ( c-addr u -- e ) cvl-name 0 lfc-tier expr-const throw ;
-: k-app ( f a -- e ) lfc-tier expr-app throw ;
+: k-const ( c-addr u -- e ) cvl-name 0 ck-tier expr-const throw ;
+: k-app ( f a -- e ) ck-tier expr-app throw ;
 : k-apps ( f a n -- e ) 0 ?do tuck k-app swap loop drop ;
 : nat ( -- e ) s" Nat" k-const ;
 : matches ( e c-addr u -- r ) cvl-name swap cvl-matches ;
@@ -115,10 +115,10 @@ T{ s" GE.ge" k-const nat 4 k-apps dup s" LE.le" matches swap s" LT.lt" matches -
 T{ s" GE.ge" k-const nat 1 k-apps s" LE.le" matches s" outParam" k-const nat k-app s" Nat" matches
    -> 0 1 }T
 T{ s" Nat.lt" k-const nat 2 k-apps s" Nat.le" matches nat s" LT.lt" matches -> 0 0 }T
-T{ s" x" k-const s" Nat" matches 0 lfc-tier expr-bvar throw s" Nat" matches -> 0 0 }T
+T{ s" x" k-const s" Nat" matches 0 ck-tier expr-bvar throw s" Nat" matches -> 0 0 }T
 \ optParam α d is α: its value's second variable, the first argument.
 T{ s" optParam" k-const nat k-app s" x" k-const k-app s" Nat" matches
-   1 lfc-tier expr-bvar throw s" Nat" matches -> 1 0 }T
+   1 ck-tier expr-bvar throw s" Nat" matches -> 1 0 }T
 \ Nat.add has a smart unfolding: unsure whatever its status.
 T{ s" Nat.add" cvl-decl drop cvl-opaque? s" GE.ge" cvl-decl drop cvl-opaque? -> true false }T
 T{ s" Nat.rec" k-const s" Nat" matches s" Nat.add" k-const nat 2 k-apps s" Nat" matches -> -1 -1 }T
@@ -126,15 +126,15 @@ T{ nat nat 300 k-apps s" LT.lt" matches -> -1 }T
 \ A sort, a Pi and a literal match nothing; mdata is unsure.
 : type-of ( c-addr u -- e ) cvl-decl drop ck-stage staged-type@ ;
 T{ s" Nat" type-of s" Nat" matches s" Nat.succ_le_succ" type-of s" Nat" matches -> 0 0 }T
-T{ 0 lfc-tier expr-nat throw s" Nat" matches nat lfc-tier expr-mdata throw s" Nat" matches
+T{ 0 ck-tier expr-nat throw s" Nat" matches nat ck-tier expr-mdata throw s" Nat" matches
    -> 0 -1 }T
 \ The step table's bounds (review of batch 1f M1): a let, dependent or
 \ not, is unsure (whnfCore's zeta may reach the head); a Pi and a string
 \ literal match nothing; a tag outside the table is unsure.
-: k-let ( nondep? -- e ) 0 swap let-head nat nat nat lfc-tier expr-let throw ;
+: k-let ( nondep? -- e ) 0 swap let-head nat nat nat ck-tier expr-let throw ;
 T{ false k-let s" Nat" matches true k-let s" Nat" matches -> -1 -1 }T
-T{ 0 0 pi-head nat nat lfc-tier expr-make throw s" Nat" matches
-   0 lfc-tier expr-str throw s" Nat" matches -> 0 0 }T
+T{ 0 0 pi-head nat nat ck-tier expr-make throw s" Nat" matches
+   0 ck-tier expr-str throw s" Nat" matches -> 0 0 }T
 T{ 0 cvl-step-of 21 cvl-step-of 13 cvl-step-of -> ' cvl-unsure ' cvl-unsure ' cvl-unsure }T
 T{ 16 cvl-step-of 2 cvl-step-of 9 cvl-step-of 12 cvl-step-of -> ' cvl-no ' cvl-no ' cvl-no ' cvl-no }T
 \ A refused claim stops the theorem, as the memory running out.

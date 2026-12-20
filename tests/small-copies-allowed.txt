@@ -91,5 +91,23 @@ src/bridge/mvars.fs:lsucc  Level.succ's case of the level table (visit_level), b
 src/bridge/mvars.fs:sort1  Expr.sort's case of pass 1's table (visit_sort), beside lsucc, Level.succ's case of the level table: two node kinds, each with its accessor and update
 src/rt/sync.fs:io-condvar-notify-one  Lean's lean_io_condvar_notify_one, an entry point of its own under the runtime's naming rule: on one thread it notifies no one and gives Unit, the body that Task.cancel's and other externs' have by accident
 src/rt/facts.fs:internal-get-default-max-heartbeat  Lean's lean_internal_get_default_max_heartbeat, an entry point of its own under the runtime's naming rule: the build's default, 0 (no limit), the body that other externs' have by accident
-src/rt/interp.fs:except-error  Except.error of the interpreter's answers (Lean's Except, constructor 0 of one field), not an IO result: io-result-mk-ok's layout by coincidence of the two types
-src/rt/interp.fs:except-ok  Except.ok of the interpreter's answers (Lean's Except, constructor 1 of one field), not an Option or an IO result: option-some's and io-result-mk-error's layout by coincidence of the types
+src/import/lean-records.fs:lrw-key  the record layer's writer (lrw-w) given to lib/json-write's word, as each JSON writer of src/ binds its own (rp-w, emit's, the step log's); moved here from author/export.fs's lfx-key
+src/import/lean-records.fs:lrw-u  the record layer's writer given to jw-u (see lrw-key); moved from author/export.fs's lfx-u
+src/import/lean-records.fs:lrw-string  the record layer's writer given to jw-string (see lrw-key); moved from author/export.fs's lfx-string
+src/import/lean-records.fs:lrw-list-end  the record layer's writer given to jw-close-array (see lrw-key); moved from author/export.fs
+src/import/lean-records.fs:lrw-ok?  the record layer's own outcome cell read (moved from author/export.fs's lfx-ok?), not another writer's
+src/import/lean-records.fs:lrw-open  the record layer's writer given to jw-open-object (see lrw-key); moved from author/export.fs
+src/import/lean-records.fs:lrw-close  the record layer's writer given to jw-close-object (see lrw-key); moved from author/export.fs
+src/bridge/add-decl.fs:counted  a borrowed argument made an owned one before it is handed on (Lean's inc of an @& argument), not ShareCommon's quick share
+src/bridge/decl.fs:decl-val  a field of Lean's Declaration (the Val of a simple kind), not an Expr's or a List's
+src/bridge/decl.fs:decl-defs  a field of Lean's Declaration (mutualDefnDecl's list), beside decl-val at the same cell
+src/bridge/decl.fs:val-cval  a field of a declaration's Val (its ConstantVal), not an Expr's or a List's
+src/bridge/decl.fs:cval-name  a field of Lean's ConstantVal (the name), not an Expr's
+src/bridge/decl.fs:cval-params  a field of Lean's ConstantVal (the universe parameters), not an Expr's or a List's
+src/bridge/decl.fs:cval-type  a field of Lean's ConstantVal (the type), not an Expr's
+src/bridge/kexc.fs:kexc-unknown  Kernel.Exception.unknownConstant (env, name), not a pair
+src/bridge/kexc.fs:kexc-declared  Kernel.Exception.alreadyDeclared (env, name), not a list cell
+src/bridge/expr.fs:name-last  a field of Lean's Name (the last part: a String or a Nat), not a List's tail or a Level's right side
+src/bridge/expr.fs:name-pre  a field of Lean's Name (its prefix), not a List's head or another record's first field
+src/rt/ctor.fs:except-error  Lean's Except.error (constructor 0 of one field, moved from bridge/kexc.fs and rt/interp.fs), not an IO result: io-result-mk-ok's layout by coincidence of the two types
+src/rt/ctor.fs:except-ok  Lean's Except.ok (constructor 1 of one field), not an Option or an IO result: option-some's and io-result-mk-error's layout by coincidence of the types

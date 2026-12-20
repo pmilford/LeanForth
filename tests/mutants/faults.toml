@@ -5761,8 +5761,8 @@ reason = "8.2.1d: a declaration takes a library constant's name, which Lean refu
 [[fault]]
 id = "lf-export-app-swapped"
 file = "src/author/export.fs"
-old = '''  s" app" lfx-inner dup lf-term-second@ s" arg" lfx-ref lf-term-first@ s" fn" lfx-ref'''
-new = '''  s" app" lfx-inner dup lf-term-first@ s" arg" lfx-ref lf-term-second@ s" fn" lfx-ref'''
+old = '''  dup lf-term-first@ lfx-ref0 swap lf-term-second@ lfx-ref0 lrw-app ;'''
+new = '''  dup lf-term-second@ lfx-ref0 swap lf-term-first@ lfx-ref0 lrw-app ;'''
 test = "GFORTH=$GFORTH python3 tests/author/check_author.py"
 reason = "8.2.1c: the export swaps function and argument: the kernel checks another term than the words built"
 quick = true
@@ -5798,8 +5798,8 @@ reason = "8.2.1d: extending a stage drops the library's declarations, so the tex
 [[fault]]
 id = "lf-export-max-imax-swapped"
 file = "src/author/export.fs"
-old = '''  dup node-tag @ case lf-level-tag-max of s" max" lfx-pair endof'''
-new = '''  dup node-tag @ case lf-level-tag-max of s" imax" lfx-pair endof'''
+old = '''  dup node-tag @ case lf-level-tag-max of lfx-pair lrw-max endof'''
+new = '''  dup node-tag @ case lf-level-tag-max of lfx-pair lrw-imax endof'''
 test = "GFORTH=$GFORTH python3 tests/author/check_author.py --records"
 reason = "H1: max and imax swapped: 06-universes's PairSort checked as Type (imax u v); its record's type differs from the words' term"
 quick = true
@@ -5807,24 +5807,24 @@ quick = true
 [[fault]]
 id = "lf-export-level-params-reversed"
 file = "src/author/export.fs"
-old = '''  swap lf-fdecl-universes @ ['] lfx-u cells-each lfx-w jw-close-array ;'''
-new = '''  swap lf-fdecl-universes @ dup 0 ?do over over 1- i - cells + @ lfx-u loop 2drop lfx-w jw-close-array ;'''
+old = '''  swap lf-fdecl-universes @ ['] lrw-u cells-each lrw-list-end ;'''
+new = '''  swap lf-fdecl-universes @ dup 0 ?do over over 1- i - cells + @ lrw-u loop 2drop lrw-list-end ;'''
 test = "GFORTH=$GFORTH python3 tests/author/check_author.py --records"
 reason = "H1: a declaration's universe parameters reversed: PairSort.{v, u} for PairSort.{u, v}"
 
 [[fault]]
 id = "lf-export-universe-arguments-first"
 file = "src/author/export.fs"
-old = '''  0 ?do dup i lf-cref-pair@ drop lfx-level-ref lfx-u loop drop lfx-w jw-close-array ;'''
-new = '''  0 ?do dup 0 lf-cref-pair@ drop lfx-level-ref lfx-u loop drop lfx-w jw-close-array ;'''
+old = '''  0 ?do dup i lf-cref-pair@ drop lfx-level-ref lrw-u loop drop lrw-list-end ;'''
+new = '''  0 ?do dup 0 lf-cref-pair@ drop lfx-level-ref lrw-u loop drop lrw-list-end ;'''
 test = "GFORTH=$GFORTH python3 tests/author/check_author.py --records"
 reason = "H1: every universe argument written as the first: 06-universes's PairOf names PairSort.{v, v}, not PairSort.{v, u}"
 
 [[fault]]
 id = "lf-export-numeric-part"
 file = "src/author/export.fs"
-old = '''  s" num" lfx-inner dup lf-name-payload s" i" lfx-member'''
-new = '''  s" num" lfx-inner dup lf-name-payload 1+ s" i" lfx-member'''
+old = ''': lfx-name-num ( id -- ) dup dup lf-name-prefix@ swap lf-name-payload lrw-name-num ;'''
+new = ''': lfx-name-num ( id -- ) dup dup lf-name-prefix@ swap lf-name-payload 1+ lrw-name-num ;'''
 test = "GFORTH=$GFORTH python3 tests/author/check_author.py --records"
 reason = "H1: numeric name parts written one too high: 21-numeric-name's _private....0.twice declared as ....1.twice"
 
@@ -5846,25 +5846,27 @@ reason = "M1: the look-ahead makes group words of the text in ( comments and not
 
 [[fault]]
 id = "lf-export-ie-first-always"
-file = "src/author/export.fs"
-old = '''  dup lfx-ie-last? if lfx-body lfx-ie else swap lfx-ie lfx-body then ;'''
-new = '''  swap lfx-ie lfx-body ;'''
+file = "src/import/lean-records.fs"
+old = '''  rot lrw lrw-pending ! lrw-begin lrw-open 2dup lrw-before-ie? 0= if lrw-ie then lrw-key ;'''
+new = '''  rot lrw lrw-pending ! lrw-begin lrw-open lrw-ie lrw-key ;'''
 test = "$GFORTH tests/author/author.fs"
 reason = "S7: \"ie\" always first, not in Lean's key order; the writer's sorted mode then refuses app, bvar, const and forallE lines"
 
 [[fault]]
 id = "lf-export-python-escapes"
-file = "src/author/export.fs"
-old = '''  true lfx-w jw-sorted ! true lfx-w jw-lean ! ;'''
-new = '''  true lfx-w jw-sorted ! ;'''
+file = "src/import/lean-records.fs"
+old = '''  true lrw-w jw-sorted ! true lrw-w jw-lean ! ;'''
+new = '''  true lrw-w jw-sorted ! ;'''
 test = "$GFORTH tests/author/author.fs"
 reason = "S7: names' strings escaped as Python's json escapes them (a tab as \\t), not as Lean's Json.compress (\\u0009)"
 
 [[fault]]
 id = "lf-export-unknown-level-tag"
 file = "src/author/export.fs"
-old = '''    nip outcome-unsupported lfx-refuse endcase ;'''
-new = '''    nip endcase ;'''
+old = '''    lf-level-tag-imax of lfx-pair lrw-imax endof
+    nip nip outcome-unsupported lrw-refuse endcase ;'''
+new = '''    lf-level-tag-imax of lfx-pair lrw-imax endof
+    nip nip endcase ;'''
 test = "$GFORTH tests/author/author.fs"
 reason = "S6: a level of a tag the format has no record for is written without its member instead of refused"
 
@@ -5919,7 +5921,7 @@ reason = "M2: a bare projection leaf accepted as a proof, argument or binder typ
 [[fault]]
 id = "lf-export-leaf-reference-written"
 file = "src/author/export.fs"
-old = ''': lfx-expr-ref ( term -- n ) lfx-expr-of dup 0< if outcome-unsupported lfx-refuse then ;'''
+old = ''': lfx-expr-ref ( term -- n ) lfx-expr-of dup 0< if outcome-unsupported lrw-refuse then ;'''
 new = ''': lfx-expr-ref ( term -- n ) lfx-expr-of ;'''
 test = "$GFORTH tests/author/author.fs"
 reason = "M2: a reference to a projection's leaf written as a number (-1), which the stage refuses as a bad reference of an export the user never sees"
@@ -13048,8 +13050,8 @@ quick = true
 [[fault]]
 id = "fe-check-lf-all-nodes"
 file = "src/cli/check-lf.fs"
-old = '''  ['] lfc-line lfc-reached? if lf-author-export-reached else lf-author-export then ;'''
-new = '''  ['] lfc-line lf-author-export ;'''
+old = '''  ['] ck-stage-line lfc-reached? if lf-author-export-reached else lf-author-export then ;'''
+new = '''  ['] ck-stage-line lf-author-export ;'''
 test = "$GFORTH tests/front/handover.fs"
 reason = "FE1f: a natural text is written whole, so an unused hole refuses its records"
 quick = true
@@ -20454,8 +20456,10 @@ reason = "S2 merge B: a leaf found in one part of an application is missed unles
 [[fault]]
 id = "fe-annotation-to-writer"
 file = "src/author/export.fs"
-old = '''    >r drop outcome-unsupported lfx-refuse r> endcase ;'''
-new = '''    >r drop r> endcase ;'''
+old = '''    lf-tag-let-nondep of lfx-let endof  lf-tag-str of lfx-str endof
+    nip nip outcome-unsupported lrw-refuse endcase ;'''
+new = '''    lf-tag-let-nondep of lfx-let endof  lf-tag-str of lfx-str endof
+    nip nip endcase ;'''
 test = "$GFORTH tests/front/handover.fs"
 reason = "S2 merge B: the export writer leaves a node no record holds (a smart-unfolding marker) out of the export without refusing it"
 

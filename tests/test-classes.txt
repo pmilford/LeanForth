@@ -58,8 +58,11 @@ test-il-run-e2e                    e2e     bin/leanforth run on tests/il/fixture
 test-il-seed-fresh                 e2e     the fixture seeds of tests/il/fixtures against pinned Lean's dumper today
 test-il-init                       e2e     Init's and Std's functions run on the seeds (SEED=DIR) against pinned Lean's #eval
 test-il-lean                       e2e     Lean's own functions run on the seeds of Init, Std and Lean (SEED=DIR) against pinned Lean's #eval
-test-il-frontend                   e2e     Lean.Elab.runFrontend (prelude, #check Type; import Init, reading pinned Lean's module files) on the seeds of Init, Std and Lean (SEED=DIR) against lean --run
+test-il-frontend                   e2e     Lean.Elab.runFrontend (prelude: #check, axioms, definitions, theorems, opaque, examples; import Init, reading pinned Lean's module files) on the seeds of Init, Std and Lean (SEED=DIR) against lean --run
 test-il-import                     e2e     Lean's importModules of Init and Std (pinned Lean's module files) on the seeds (SEED=DIR): counts against lean --run
+test-run-fixtures-unit             unit    tests/scripts/test_run_fixtures.py: the listed differences of tests/il/run-fixtures.py
+test-kernel-calls                  e2e     122 hand-built declarations through lean_elab_add_decl and lean_add_decl on the seeds (SEED=DIR) against lean --run (scripts/kernel_calls.py)
+test-kernel-calls-unit             unit    tests/scripts/test_kernel_calls.py: the comparison of scripts/kernel_calls.py
 test-program-verify                unit
 test-program-ir-run                unit
 test-program-verify-driver         unit    the verify driver with stand-ins for Lean, the exporter and the checker
@@ -87,6 +90,7 @@ test-syntax                        unit    tests/syntax/stx.fs and parse.fs: the
 test-convert                       unit    tests/convert/convert.fs and library.fs: the converter's table on Init's grammar, its library answers and exit codes
 test-instances                     unit
 test-author                        unit
+test-lean-records                  unit    tests/core/lean-records.fs: the record layer of Lean exports (lean-records.fs)
 test-front                         unit
 test-front-defeq-stuck             unit    tests/front/defeq-stuck.fs: getStuckMVar? complete and its isDefEq use
 test-front-binder-hint             unit    tests/front/binder-hint.fs: binderNameHint resolved (simp's and rw's results)

@@ -114,6 +114,12 @@ lf-bridge set-current
 : level-has-mvar? ( l -- flag ) level-data 32 rshift 1 and 0<> ;
 : level-has-param? ( l -- flag ) level-data 33 rshift 1 and 0<> ;
 : level-arg ( l -- l' ) 0 ctor-get ;          : level-rhs ( l -- l' ) 1 ctor-get ;
+\ Level kinds (level-kind); zero is box 0.
+0 constant l-zero   1 constant l-succ   2 constant l-max    3 constant l-imax
+4 constant l-param  5 constant l-mvar
+\ Names: anonymous (box 0), Name.str 1 (prefix, String), Name.num 2 (prefix, Nat).
+: name-str? ( n -- flag ) obj-tag 1 = ;
+: name-pre ( n -- n' ) 0 ctor-get ;           : name-last ( n -- x ) 1 ctor-get ;
 \ Lists and pairs (List's cons and Prod's mk): head or first, tail or second.
 : hd ( list -- x ) 0 ctor-get ;               : tl ( list -- list' ) 1 ctor-get ;
 : both-cons? ( l1 l2 -- l1 l2 flag ) over scalar? over scalar? or 0= ;

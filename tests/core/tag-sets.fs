@@ -38,8 +38,6 @@ require ../../src/load/front.fs
   dup lf-tag-app = over lf-tag-projection = or over lf-tag-bvar = or
   over lf-tag-symbolic-sort = or over lf-tag-constant = or over lf-tag-lit = or
   swap lf-tag-proj = or ;
-: old-before-ie ( tag -- flag )
-  dup lf-tag-app = over lf-tag-bvar = or over lf-tag-constant = or swap lf-tag-pi = or ;
 : old-mck ( tag -- flag ) lf-tag-projection lf-tag-annotation =any ;
 : old-kab ( tag -- flag ) dup old-let swap lf-tag-annotation = or ;
 : old-meq-one-head ( tag -- flag ) lf-tag-constant lf-tag-symbolic-sort =any ;
@@ -64,7 +62,6 @@ create extremes max-n , max-n invert , 63 , 64 , -1 , 0 , 31 , 32 ,
 : in-pp-leaf ( tag -- flag ) lf-pp-leaf-tags lf-tag-in? ;
 : in-pp-applied ( tag -- flag ) lf-pp-applied-tags lf-tag-in? ;
 : in-sought ( tag -- flag ) lfa-sought-tags lf-tag-in? ;
-: in-before-ie ( tag -- flag ) lfx-before-ie lf-tag-in? ;
 : in-mck ( tag -- flag ) mck-unported lf-tag-in? ;
 : in-kab ( tag -- flag ) kab-unported lf-tag-in? ;
 : in-meq-one-head ( tag -- flag ) lf-meq-one-head-tags lf-tag-in? ;
@@ -91,8 +88,8 @@ T{ ' lf-pp-leaf-kind? ' old-pp-leaf-kind agree? ' in-pp-leaf-kind ' old-pp-leaf-
 T{ ' lf-pp-pair-kind? ' old-pp-pair-kind agree? ' in-pp-pair-kind ' old-pp-pair-kind agree? -> true true }T
 T{ ' lf-pp-applied-tag? ' old-pp-applied agree? ' in-pp-applied ' old-pp-applied agree? -> true true }T
 T{ ' in-pp-leaf ' old-pp-leaf agree? -> true }T
-\ author/build.fs, export.fs.
-T{ ' in-sought ' old-sought agree? ' in-before-ie ' old-before-ie agree? -> true true }T
+\ author/build.fs (export.fs's lines put ie by key order: import/lean-records.fs).
+T{ ' in-sought ' old-sought agree? -> true }T
 
 \ Each set's members, pinned by count: a set that loses or gains a tag
 \ fails even where its users' tests do not reach that tag.
@@ -104,8 +101,8 @@ T{ lf-sort-tags members lf-fvar-mvar-tags members lf-whnf-normal-tags members lf
 T{ dd-false-tags members dd-simple-tags members mck-unported members kab-unported members -> 5 7 2 3 }T
 T{ lf-pp-app-tags members lf-pp-leaf-kinds members lf-pp-pair-kinds members lf-pp-leaf-tags members
    lf-pp-applied-tags members -> 2 5 3 8 5 }T
-T{ lfa-sought-tags members lfx-before-ie members lf-meq-one-head-tags members lf-nest-restore-tags members
-   -> 7 4 2 2 }T
+T{ lfa-sought-tags members lf-meq-one-head-tags members lf-nest-restore-tags members
+   -> 7 2 2 }T
 
 \ lf-term-in? reads the term's tag, not the index (the reviewer's fault
 \ that reduced it to lf-tag-in? survived tests/core/terms.fs): a Sort and

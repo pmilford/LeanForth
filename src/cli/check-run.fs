@@ -39,6 +39,10 @@
 \   (ck-read-outcome, ck-loaded?), and ck-phase-failed tells which phase
 \   failed (ck-staging, ck-feeding), -1 for none; or, for an export that
 \   does not open, ck-unopened instead (ck-opening);
+\ - ck-produce ( xt -- outcome ), instead of ck-load: the records a
+\   producer xt ( -- outcome ) gives the stage line by line (ck-stage
+\   stage-line), of any exporter, staged, sealed and fed as ck-load's
+\   export is (the kernel bridge's add path, bridge/session.fs);
 \ - ck-check ( -- ) checks every declaration in a new environment, kept
 \   current, its dependency pool starting with room for lf-env-pool-start
 \   (it grows); ck-outcome is then ok when every slot ended final and the run
@@ -110,13 +114,16 @@
 \ file reports none;
 \ getenv reads the engine bin/leanforth ran, where a host without it
 \ reports none.
-\ State: four shared globals, ck-stage (/stage), ck-feeding-record and
-\ ck-worker-feed (/feed) and ck-state (the run's facts and settings), not
-\ context records, because they own heap blocks, as checker-input.fs's
-\ records do: one run at a time, in any context, its input and environment
-\ landing in the context current while it runs (a parallel run's workers
-\ are the scheduler's, lf-sched). Only the driving task writes them. The command line's own
-\ options and counts are context records (cli/leanforth.fs, tally.fs).
+\ State: module-level records, not context records, because they own heap
+\ blocks, as checker-input.fs's records do: ck-stage (/stage),
+\ ck-feeding-record and ck-worker-feed (/feed), ck-state (the run's facts and
+\ settings), ck-snap, ck-out, ck-import and ck-line. One run at a time in the
+\ process, in any context, its input and environment landing in the context
+\ current while it runs (a parallel run's workers are the scheduler's,
+\ lf-sched). Only the driving task writes them: `leanforth check` once per
+\ run, and the kernel bridge's add path (bridge/session.fs, ks-run) once per
+\ declaration added. The command line's own options and counts are context
+\ records (cli/leanforth.fs, tally.fs).
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/lib.fs
@@ -295,6 +302,9 @@ create ck-snap /snap allot  ck-snap snap-init   \ the snapshot loaded (a base)
 create ck-out /snap allot  ck-out snap-init     \ the snapshot written
 create ck-import /imp allot  ck-import /imp erase   \ what an import pass takes from it
 create ck-stage /stage allot  ck-stage /stage erase
+\ The stage's name, level and expression tier; a record line given to the stage.
+: ck-tier ( -- tier ) ck-stage stage-tier ;
+: ck-stage-line ( c-addr u -- outcome ) ck-stage stage-line ;
 create ck-feeding-record /feed allot  ck-feeding-record /feed erase
 create ck-worker-feed /feed allot  ck-worker-feed /feed erase
 
@@ -521,7 +531,7 @@ create ck-line ck-line-room 2 + allot
 \ the feed does not read), and its size and names.
 : ck-stage-facts ( -- )
   ck-stage stage-unmap ck-stage stage-allocated ck-state ck-stage-bytes !
-  ck-stage stage-tier tier-names cons-numbers ck-state ck-names# ! ;
+  ck-tier tier-names cons-numbers ck-state ck-names# ! ;
 \ The terms: the input's term numbers, those read in place from the
 \ stage (core/terms.fs) and the store's (the feed's copies).
 : ck-input-facts ( -- )
@@ -622,18 +632,20 @@ create ck-line ck-line-room 2 + allot
   1 ck-state ck-remade +! lf-sched-free ck-workers ;
 \ A failed phase is kept as the one that failed.
 : ck-fail ( outcome phase -- outcome ) over ok? if drop else ck-state ck-failed ! then ;
+\ The phase k ended with outcome: its time taken, a failure kept as k's.
+: ck-phased ( outcome k -- outcome ) dup ck-phase-end ck-fail ;
 \ Staging an export checked against a snapshot goes on in the phase that
 \ loaded the snapshot (ck-snapshot-import), so the time is both's.
 : ck-stage-phase ( c-addr u checked? -- outcome )
   ck-importing? 0= if ck-phase-begin then
-  ck-staged ck-staging ck-phase-end ck-staging ck-fail ;
+  ck-staged ck-staging ck-phased ;
 \ After an import's feed: the input as the import pass reads it.
 : ck-import-input ( -- outcome )
   ck-passing? if ck-import imp-input else outcome-ok then ;
 : ck-fed-all ( -- outcome )
   ck-fed dup ok? if drop ck-import-input then dup ok? if ck-print! ck-workers then ;
 : ck-feed-phase ( -- outcome )
-  ck-phase-begin ck-fed-all ck-feeding ck-phase-end ck-feeding ck-fail ;
+  ck-phase-begin ck-fed-all ck-feeding ck-phased ;
 \ Stage and feed the export c-addr u (see the header).
 : ck-loading ( c-addr u checked? -- outcome )
   ck-stage-phase dup ok? 0= if exit then drop ck-stage-facts
@@ -642,6 +654,20 @@ create ck-line ck-line-room 2 + allot
   dup ck-state ck-checked-read ! >r 2dup ck-state ck-export 2! r> ;
 : ck-load ( c-addr u checked? -- outcome ) ck-export! ck-loading dup ck-state ck-loaded !
   ;
+\ Records a producer makes in this process instead of an export file (the
+\ kernel bridge's add path, bridge/session.fs; import/stage.fs's
+\ stage-produce): xt ( -- outcome ) gives each line to the stage
+\ (ck-stage-line), the stage taking records of any exporter
+\ (LeanForth's own), then sealed, its facts kept and fed as ck-load's.
+: ck-producing ( xt -- outcome )
+  ck-log2-least ck-stage stage-init dup ok? 0= if nip exit then drop
+  true ck-stage stage-any-version! ck-stage stage-produce
+  dup ok? if drop ck-stage stage-seal then ;
+: ck-produce-phase ( xt -- outcome )
+  ck-phase-begin ck-producing ck-staging ck-phased ;
+: ck-produce ( xt -- outcome )
+  ck-produce-phase dup ok? if drop ck-stage-facts ck-feed-phase then
+  dup ok? if ck-input-facts then dup ck-state ck-loaded ! ;
 
 \ ---- Fuel used (see the header). Step 4 of check-declaration, the
 \ declared type's type, is the first that runs inference.
@@ -1236,7 +1262,7 @@ end-structure
 : ck-layer-loaded ( k -- outcome ) ck-layer dup ok? if 1 ck-state ck-layers +! then ;
 : ck-layers-load ( -- outcome )
   ck-lay-ids-made dup ok? 0= if exit then drop
-  ck-snap snap-n @ ck-stage stage-tier tier-names cons-numbers
+  ck-snap snap-n @ ck-tier tier-names cons-numbers
   ck-layer-names 2@ nip ['] ck-layer-loaded ok-each nip nip ;
 \ A base of an older verdict version inside the window is carried alone
 \ or with an export; with layers (plan step 6.2.5c7), or with an export
@@ -1273,7 +1299,7 @@ end-structure
   dup ok? 0= if true ck-state ck-snap-bad ! then ;
 : ck-snap-phase ( c-addr u fuel -- outcome )
   ck-phase-begin ['] ck-snap-tier ck-snap-opened ck-snap-fails
-  ck-staging ck-phase-end ck-staging ck-fail ;
+  ck-staging ck-phased ;
 \ After the feed: one slot read per input declaration, else the
 \ snapshot is refused, as staging is.
 : ck-snap-slots ( outcome -- outcome' )
