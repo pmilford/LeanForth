@@ -72,6 +72,11 @@
    "never_run": 2,
    "reason": "unreachable: bvars.fs:51 shift-step's last 2drop false, and bvars.fs:83 inst-bvar's k 0< exit: a bvar passes below? or inst-step's range test exactly when its index is below the start or offset (range = index + 1, saturated at 2^20 - 1 past it), so a bvar that gets here has index at or past the start (from-start? true) and offset (k not negative)"
   },
+  "src/bridge/module-export.fs": {
+   "blocks": 608,
+   "never_run": 3,
+   "reason": "unreachable: module-export.fs:420 unwritten?'s drop false exit (every name of a module's constNames is indexed in the constants map, or the run was refused before complete), and module-export.fs:426 first-unwritten's drop 0 with module-export.fs:430 complete's 'constants left unwritten' (each constant written is counted once by done!, so the count falls short of left only when a module's constant is unwritten, which first-unwritten finds): kept so that a count that disagrees still fails closed"
+  },
   "src/cli/check-json.fs": {
    "blocks": 301,
    "never_run": 11,
