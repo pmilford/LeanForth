@@ -794,6 +794,8 @@ the first checker is `make reference-first-checker` and
 
 ## Amendment 3 (2026-12-19): the input grows a step at a time; visible sets (slice 6a1, plan 8.2.1g)
 
+Approval status: proposed (approved to build 2026-12-19, [OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md) section "The kernel's input may grow during a run; Lean's relaxed mode for unsafe and partial (2026-12-19)"; the merge gate is open)
+
 Approved to build by the owner on 2026-12-19 (`docs/project/OWNER_DECISIONS.md`, "The kernel's
 input may grow during a run"); the merge still needs the owner's sight of the evidence below and an
 independent review of the exact change (the gate of `AGENTS.md`).

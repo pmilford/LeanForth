@@ -1467,6 +1467,8 @@ with the exact commands. Lean sources: `src/Lean/Expr.lean` SHA-256
 
 ## Amendment 4 (2026-12-19): C3's tiers in a session (slice 6a1, plan 8.2.1g)
 
+Approval status: proposed (approved to build 2026-12-19, [OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md) section "The kernel's input may grow during a run; Lean's relaxed mode for unsafe and partial (2026-12-19)"; the merge gate is open)
+
 C3 keeps two tiers: a sealed input tier and a scratch tier emptied after each check. A session
 (ADR 0012 Amendment 3) adds one case: the input is a sealed base tier and one *open* session tier over
 it (`tier-extend`), which takes the scratch tier's place for the name view (core/names.fs's

@@ -343,7 +343,8 @@ T{ store-lams lf-term-input-binder@ swap lf-term-input-binder@
 : live-cell ( -- addr ) lf-term-view lf-tview-live ;
 : lowered ( -- base live ) base-cell @ live-cell @ 30 base-cell ! 30 live-cell ! ;
 : raised ( base live -- ) live-cell ! base-cell ! ;
-T{ lowered 31 lf-term-input-binder@ >r raised r> -> false }T
+: past-input ( -- flag ) lowered 31 lf-term-input-binder@ >r raised r> ;
+T{ past-input -> false }T
 T{ 31 lf-term-input-binder@ nip nip -> true }T
 unstage
 \ The fields the feed gives an input literal (core/literals.fs,

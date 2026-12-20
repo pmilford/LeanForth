@@ -27,7 +27,7 @@
 \   300 200 buf block-grow0 .  buf @ 299 + c@ . \ 0 0: grown, the new part zeroed
 \   buf heap-release  buf @ .  buf heap-release  \ 0: freed, then nothing
 \   64 heap-claim . free .                      \ -1 0: a block as a flag
-\   \ prints: 0 0 0 0 0 -1 0
+\   \ prints: 0 0 0 0 0 0 -1 0
 \
 \ Interface: heap-claim heap-release allocate0 block-zeroed block-resize
 \ block-grow0 block-reused block-free. State:
