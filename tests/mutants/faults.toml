@@ -3528,8 +3528,9 @@ reason = "the review's H1: under a name view the name order audits the entry sto
 [[fault]]
 id = "names-unview-keeps-generation"
 file = "src/core/names.fs"
-old = ''': lf-name-unview ( -- ) lf-name-tier tier-free 0 lf-name-view lf-nview-input ! lf-name-reset ;'''
-new = ''': lf-name-unview ( -- ) lf-name-tier tier-free 0 lf-name-view lf-nview-input ! ;'''
+old = '''  lf-name-scratch tier-free lf-name-view dup lf-nview-input off lf-nview-tier off
+  lf-name-reset ;'''
+new = '''  lf-name-scratch tier-free lf-name-view dup lf-nview-input off lf-nview-tier off ;'''
 test = "$GFORTH tests/core/check-declaration-ndjson.fs"
 reason = "the review's L1: a failed attach keeps the generation, so the input fed before still looks intact"
 
@@ -8783,7 +8784,7 @@ id = "fx9-input-intact-always"
 file = "src/core/input.fs"
 old = '''  lf-input-sealed? ['] store-mark-valid? lf-input-all? and
   ['] slab-mark-valid? lf-input-slabs-all? and
-  lf-name-used @ lf-input-bytes @ >= and ;'''
+  lf-name-used @ lf-input-bytes @ >= and lf-input-session-valid? and ;'''
 new = '''  true ;'''
 test = "$GFORTH tests/core/environment.fs"
 reason = "rvS12 L3: lf-input-intact? always true (killable since kernel-validity-1: the environment's input rows)"

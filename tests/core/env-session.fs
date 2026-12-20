@@ -53,6 +53,29 @@ create step-name 128 allot  variable step-len
 : slot-outcome ( d -- outcome ) lf-env lf-env-slot lf-slot-outcome@ ;
 : slot-accepted? ( d -- flag ) lf-env lf-env-slot lf-slot-accepted? ;
 
+\ ---- The whole run of the dependent fixture, for the stepwise one at
+\ the end: per declaration, its outcome, axiom set, number of
+\ dependencies and of lookups.
+create whole /stage allot  whole /stage erase
+create whole-feed /feed allot  whole-feed /feed erase
+create facts 13 4 * cells allot
+: fact ( k d -- addr ) 4 * + cells facts + ;
+: slot-facts ( d -- outcome axioms deps looks )
+  lf-env lf-env-slot dup lf-slot-outcome@ over lf-slot-axioms @ 2 pick lf-slot-count @
+  3 roll lf-slot-looked @ ;
+: keep-facts ( d -- ) dup >r slot-facts 3 r@ fact ! 2 r@ fact ! 1 r@ fact ! 0 r> fact ! ;
+: fact@ ( k j -- x ) swap fact @ ;
+: same-facts? ( d k -- flag )
+  swap slot-facts 4 pick 3 fact@ = >r 3 pick 2 fact@ = >r 2 pick 1 fact@ = >r
+  over 0 fact@ = r> and r> and r> and nip ;
+T{ 12 whole stage-init -> outcome-ok }T
+T{ s" tests/cli/dependent.ndjson" whole stage-load-unchecked -> outcome-ok }T
+T{ whole whole-feed lf-feed -> outcome-ok }T
+T{ 20000000 64 lf-check-input nip -> outcome-ok }T
+T{ lf-input-count -> 13 }T
+13 0 [do] [i] keep-facts [loop]
+lf-env lf-env-free drop lf-name-detach whole-feed feed-free whole stage-free
+
 \ ---- Before a session: refused.
 T{ s" c1" 0 add -> -1 0 outcome-invalid }T
 T{ 0 0 kss-set -> 0 outcome-invalid }T
@@ -99,6 +122,8 @@ T{ 8 7 6 3 slots! kss-set swap set-ctu ! -> outcome-ok }T
 T{ 3 1 slots! kss-set -> 0 outcome-invalid }T
 T{ 99 1 slots! kss-set -> 0 outcome-invalid }T
 T{ 9 1 slots! kss-set -> 0 outcome-invalid }T
+\ w (slot 10), rejected, its lookups the same in any set: still refused.
+T{ 10 1 slots! kss-set -> 0 outcome-invalid }T
 T{ 6 6 2 slots! kss-set -> 0 outcome-invalid }T
 \ (f) a missing dependency: t without c, u without t; rule (iv).
 T{ 7 1 slots! kss-set -> 0 outcome-invalid }T
@@ -110,6 +135,12 @@ T{ 7 6 2 slots! kss-set nip -> outcome-ok }T
 T{ s" c2" set-base @ add -> 11 1 outcome-ok }T
 \ (b) two forks combined: both c's; rule (i).
 T{ 11 6 2 slots! kss-set -> 0 outcome-invalid }T
+\ Rule (i) alone, on a set made without the others (rule iv refuses the
+\ two c's too: c' recorded no c): c and c' are not alone, t is.
+kss-set-new drop constant raw
+6 raw kss-join drop  11 raw kss-join drop  7 raw kss-join drop
+T{ 6 raw kss-alone? 11 raw kss-alone? 7 raw kss-alone? -> false false true }T
+raw kss-set-free
 \ (a) the branch of c backed out, c' re-added: t's recorded c is slot 6,
 \ the set's is 11; rule (iv).
 T{ 7 11 2 slots! kss-set -> 0 outcome-invalid }T
@@ -119,8 +150,17 @@ variable set-c'
 T{ 11 1 slots! kss-set swap set-c' ! -> outcome-ok }T
 T{ s" t" set-c' @ add -> 12 1 outcome-ok }T
 T{ 12 11 2 slots! kss-set nip -> outcome-ok }T
-\ u in {c'}: t is not visible, the check rejects (unknown constant).
+\ u in {c'}: t is not visible, the check rejects (unknown constant), and
+\ every answer its check recorded is a slot of the set, or none.
 T{ s" u" set-c' @ add nip nip outcome-ok = -> false }T
+: answer-in? ( set k slot -- set flag )
+  lf-slot-look nip lf-look-slot+1 ?dup 0= if true exit then 1- over lf-vset-has? ;
+: answers-in? ( d set -- flag )
+  swap lf-env lf-env-slot dup kss-looked 0 ?do
+    2dup i swap answer-in? nip 0= if 2drop false unloop exit then
+  loop 2drop true ;
+13 set-c' @ answers-in? s" a check in a set records answers of the set only" must
+12 set-c' @ answers-in? s" t' recorded answers of its set only" must
 \ (c) many `_example`s, each in the base-only set: each accepted, a new
 \ slot; two in one set: rule (i).
 T{ s" example" set-base @ add -> 14 1 outcome-ok }T
@@ -186,6 +226,28 @@ sweep
 sweep-bad @ 0= s" a refused allocation gives full, the session as before" must
 sweep-fulls @ 0> s" the sweep refused some allocation before the checks" must
 .( heap sweep of kss-add: ) sweep-k @ . .( runs, ) sweep-fulls @ . .( refused before the checks) cr
+
+\ ---- The dependent fixture stepwise in the default set: Eq's block,
+\ rfl, Two.swap_swap, Two.swap_swap_first, Two.cases_first, each with
+\ the facts of its whole run (whole slots 4-6, 8, 9, 10, 12).
+variable dep-first
+T{ s" dep-eq" 0 add rot dep-first ! -> 3 outcome-ok }T
+dep-first @ 4 same-facts? dep-first @ 1+ 5 same-facts? and dep-first @ 2 + 6 same-facts? and
+s" Eq's block as in the whole run" must
+: step-as-whole ( c-addr u k -- ) >r 0 add nip ok? swap r> same-facts? and s" a dependent step as in the whole run" must ;
+\ Rule (iv)'s replay of Eq's block asks for names its check made beyond
+\ the base's (published in the environment's own tier, copied into the
+\ session's tier for the replay): its scratch is thrown away, the
+\ session's names as before.
+: names# ( -- n ) lf-name-tier tier-names cons-numbers ;
+names#
+T{ dep-first @ 2 + dep-first @ 1+ dep-first @ 3 slots! kss-set nip -> outcome-ok }T
+\ A block split: refused.
+T{ dep-first @ 1+ 1 slots! kss-set -> 0 outcome-invalid }T
+T{ dep-first @ 1+ dep-first @ 2 slots! kss-set -> 0 outcome-invalid }T
+names# = s" a set's replay leaves no name in the session" must
+s" dep-rfl" 8 step-as-whole  s" dep-swap-swap" 9 step-as-whole
+s" dep-swap-swap-first" 10 step-as-whole  s" dep-cases-first" 12 step-as-whole
 
 kss-close
 T{ kss-ready? -> false }T

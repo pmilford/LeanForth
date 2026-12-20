@@ -17,7 +17,9 @@
 \ (environment.fs's /lf-vset, lf-env-begin-in), chosen by the caller, as
 \ Lean's elaborator chooses the environment each declaration is checked
 \ in (every `example`, every failed branch, is checked and taken back).
-\ The kernel admits a set (kss-set) only when:
+\ The kernel admits a set (kss-set) only when (a block of inductive
+\ types, added as one declaration, counting as one slot: all its slots
+\ or none):
 \   (i)   it holds at most one slot per name;
 \   (ii)  it holds the whole base;
 \   (iii) it holds no session slot with a base slot's name;
@@ -146,7 +148,8 @@ end-structure
   over lf-input-name lf-input-newest begin dup 0< 0= while
     dup 3 pick 3 pick kss-chain-ok? 0= if drop 2drop false exit then lf-input-before
   repeat drop 2drop true ;
-\ Rule (iv): d's recorded lookups asked again in the set, below d. A key
+\ Rule (iv): d's recorded lookups asked again in the set, below d (below
+\ its block's first, for a member after it). A key
 \ of a name beyond the base's names (the environment's own tier,
 \ environment.fs's seal) names the same name in this context first; a
 \ name the session's tier does not hold is made above its mark, and
@@ -167,11 +170,22 @@ end-structure
   lf-env-early? if drop false exit then
   dup kss-looked lf-cand-looked@ = 0= if drop false exit then
   dup kss-looked 0 ?do i over kss-answer? 0= if drop false unloop exit then loop drop true ;
+\ A block's members after its first were published with the first's
+\ lookups, recorded at its check: they are asked again at the first.
 : kss-same? ( d set -- flag )
-  over swap lf-env-replaying ok? 0= if drop false exit then
+  over lf-env-first-of swap lf-env-replaying ok? 0= if drop false exit then
   lf-env lf-env-slot kss-replayed? lf-env-clear lf-input-rollback ok? and ;
+\ An inductive block was added as one declaration (Lean's addDecl,
+\ environment.cpp:225-269): a set holds its slots all or none.
+: kss-member? ( first e -- flag ) dup lf-input-count u< if lf-env-first-of = else 2drop false then ;
+: kss-block-in? ( d set -- flag )
+  swap lf-env-first-of dup begin 2dup kss-member? while
+    dup 3 pick lf-vset-has? 0= if drop 2drop false exit then 1+
+  repeat 2drop drop true ;
 \ Every rule, for every slot of the set, in slot order.
-: kss-slot-rules? ( d set -- flag ) 2dup kss-alone? if kss-same? else 2drop false then ;
+: kss-slot-rules? ( d set -- flag )
+  2dup kss-alone? 0= if 2drop false exit then
+  2dup kss-block-in? 0= if 2drop false exit then kss-same? ;
 : kss-rules? ( set -- flag )
   dup lf-vset-length @ kss-base# ?do
     i over kss-bit bit@ if i over kss-slot-rules? 0= if drop false unloop exit then then

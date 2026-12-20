@@ -1,0 +1,109 @@
+# Planted faults of the kernel's session (slice 6a1, plan 8.2.1g; src/kernel/env-session.fs,
+# the visible sets of src/kernel/environment.fs, the input's step of src/core/input.fs): one
+# for each rule of kss-set, the marks, the scratch and the answers a set's replay compares.
+# tests/core/env-session.fs catches each.
+
+[[fault]]
+id = "session-rule-i-off"
+file = "src/kernel/env-session.fs"
+old = '''  dup kss-base# u< if drop r> drop false exit then r> lf-vset-has? 0= ;'''
+new = '''  dup kss-base# u< if drop r> drop false exit then r> 2drop true ;'''
+test = "$GFORTH tests/core/env-session.fs"
+reason = "rule (i) off: a set may hold two session slots of one name"
+
+[[fault]]
+id = "session-rule-ii-off"
+file = "src/kernel/environment.fs"
+old = '''  2dup lf-vset-base @ u< if 2drop true exit then'''
+new = '''  2dup lf-vset-base @ u< if 2drop false exit then'''
+test = "$GFORTH tests/core/env-session.fs"
+reason = "rule (ii) off: a set does not hold the base"
+
+[[fault]]
+id = "session-rule-iii-off"
+file = "src/kernel/env-session.fs"
+old = '''  dup kss-base# u< if drop r> drop false exit then'''
+new = '''  dup kss-base# u< if drop r> drop true exit then'''
+test = "$GFORTH tests/core/env-session.fs"
+reason = "rule (iii) off: a set may hold a session slot with a base slot's name"
+
+[[fault]]
+id = "session-rule-iv-off"
+file = "src/kernel/env-session.fs"
+old = '''  2dup kss-block-in? 0= if 2drop false exit then kss-same? ;'''
+new = '''  2dup kss-block-in? 0= if 2drop false exit then 2drop true ;'''
+test = "$GFORTH tests/core/env-session.fs"
+reason = "rule (iv) off: a session slot joins a set whose answers differ from its check's"
+
+[[fault]]
+id = "session-block-split"
+file = "src/kernel/env-session.fs"
+old = '''  2dup kss-block-in? 0= if 2drop false exit then kss-same? ;'''
+new = '''  kss-same? ;'''
+test = "$GFORTH tests/core/env-session.fs"
+reason = "a set may hold part of an inductive block"
+
+[[fault]]
+id = "session-stale-answer"
+file = "src/kernel/env-session.fs"
+old = '''  nip lf-look-at cell+ @ r> = ;'''
+new = '''  nip lf-look-at cell+ @ r> 2drop true ;'''
+test = "$GFORTH tests/core/env-session.fs"
+reason = "a set's replay accepts a lookup answer other than the recorded one"
+
+[[fault]]
+id = "session-refused-slot-admitted"
+file = "src/kernel/env-session.fs"
+old = '''  lf-env lf-env-slot dup lf-slot-final? swap lf-slot-accepted? and ;'''
+new = '''  lf-env lf-env-slot lf-slot-final? ;'''
+test = "$GFORTH tests/core/env-session.fs"
+reason = "a rejected session slot may join a set"
+
+[[fault]]
+id = "session-scratch-kept"
+file = "src/kernel/env-session.fs"
+old = '''  lf-env lf-env-slot kss-replayed? lf-env-clear lf-input-rollback ok? and ;'''
+new = '''  lf-env lf-env-slot kss-replayed? lf-env-clear ;'''
+test = "$GFORTH tests/core/env-session.fs"
+reason = "a set's replay leaves its names in the session's tier"
+gap = "no lookup the fixtures record names a name the session's tier lacks (every key's name was staged), so no replay of them makes one; the rollback guards a key of a name only a check made"
+
+[[fault]]
+id = "session-store-mark-kept"
+file = "src/core/input.fs"
+old = '''  ['] lf-mark-ok? lf-input-all? and ;'''
+new = ''';'''
+test = "$GFORTH tests/core/env-session.fs"
+reason = "a step does not move the stores' marks: the next check's rollback removes it"
+
+[[fault]]
+id = "session-tier-mark-kept"
+file = "src/core/input.fs"
+old = '''  lf-input-tier-mark lf-input-session tier-mark ok? and'''
+new = ''''''
+test = "$GFORTH tests/core/env-session.fs"
+reason = "a step does not move the session tier's mark: the next check's rollback removes its names"
+
+[[fault]]
+id = "session-set-ignored"
+file = "src/kernel/environment.fs"
+old = '''  dup lf-env-visible? 0= if 2drop false exit then lf-env lf-env-slot swap execute ;'''
+new = '''  lf-env lf-env-slot swap execute ;'''
+test = "$GFORTH tests/core/env-session.fs"
+reason = "a name query of a check in a set finds a slot outside it"
+
+[[fault]]
+id = "session-grow-unbound"
+file = "src/kernel/environment.fs"
+old = '''  lf-input-fingerprint over lf-envh-input ! lf-env free drop lf-envs lf-envs-current ! ;'''
+new = '''  lf-env free drop lf-envs lf-envs-current ! ;'''
+test = "$GFORTH tests/core/env-session.fs"
+reason = "a grown environment keeps the old input's fingerprint"
+
+[[fault]]
+id = "session-unlink-skips-one"
+file = "src/core/input.fs"
+old = '''  2dup < if 1- do i lf-input-unlink -1 +loop else 2drop then ;'''
+new = '''  2dup < if 1- ?do i lf-input-unlink -1 +loop else 2drop then ;'''
+test = "$GFORTH tests/core/env-session.fs"
+reason = "a step of one declaration given back keeps it in the name index (the loop skips it)"

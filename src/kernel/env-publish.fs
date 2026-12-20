@@ -676,9 +676,11 @@ context-unbalanced constant lf-env-unbalanced
 \ A block's member after its first, whose slot is final, was published
 \ with the first (ADR 0015 B5): it is not checked again. Any other final
 \ slot is still a fault when the run reaches it.
-: lf-env-trailing? ( i -- flag )
-  dup lf-input-decl lf-idecl-header ?dup 0= if drop false exit then
-  lf-hdr-first lf-more-field <> ;
+\ (lf-env-first-of gives the block's first, or i itself outside a block:
+\ the declaration whose check recorded i's lookups; env-session.fs.)
+: lf-env-first-of ( i -- first )
+  dup lf-input-decl lf-idecl-header ?dup if nip lf-hdr-first lf-more-field then ;
+: lf-env-trailing? ( i -- flag ) dup lf-env-first-of <> ;
 : lf-env-published? ( i -- flag )
   dup lf-env-trailing? swap lf-env lf-env-slot lf-slot-final? and ;
 : lf-env-next ( check maker i -- check maker fault? )

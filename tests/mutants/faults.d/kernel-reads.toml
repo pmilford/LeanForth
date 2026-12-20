@@ -93,8 +93,8 @@ reason = "store-identities off by the capacity: an identity read from the record
 [[fault]]
 id = "kr1-tin-at-offset"
 file = "src/core/terms.fs"
-old = ''': lf-tin-at ( index -- addr ) 1 rshift /quad * lf-context @ lf-tview-records-at + @ + ;'''
-new = ''': lf-tin-at ( index -- addr ) 1 rshift /quad * lf-context @ lf-tview-base-at + @ + ;'''
+old = ''': lf-tin-base-at ( index -- addr ) 1 rshift /quad * lf-context @ lf-tview-records-at + @ + ;'''
+new = ''': lf-tin-base-at ( index -- addr ) 1 rshift /quad * lf-context @ lf-tview-base-at + @ + ;'''
 test = "$GFORTH tests/core/check-declaration-ndjson.fs"
 reason = "the fused read takes the records address from another field of the view (its base)"
 
