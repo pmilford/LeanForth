@@ -44,12 +44,18 @@
 \
 \ State: one context record, ks (the inserted ConstantInfos, a Lean Array,
 \ and a pointer memo of them, freed with the context; the run's inputs and
-\ its first failure), so that each context keeps its own session.
-\ Single-threaded, as Lean's elaborator calls the kernel from the task that
-\ runs the command.
+\ its first failure), so that each context keeps its own session. The
+\ kernel's run is not per context: ks-run drives check-run.fs's module-level
+\ records (ck-state, ck-stage, ck-feeding-record, ck-worker-feed, ck-snap,
+\ ck-out, ck-import and ck-line), which every add writes. So adds run one at
+\ a time in the process: Lean's elaborator calls the kernel from the task
+\ that runs the command, and no Lean code that could run a task is called
+\ while an add runs. Those records move into a context record before tasks
+\ or workers add declarations (a plan row).
 
 base @ decimal
 require ../lib/memo.fs
+require ./replace.fs
 require ../cli/check-run.fs
 require ./export.fs
 
@@ -71,13 +77,12 @@ end-structure
 ' ks-free context-teardown
 : inserted ( -- array ) ks ks-array @ ?dup 0= if mk-empty-array dup ks ks-array ! then ;
 \ The object an Option holds, or 0 (the Option let go).
-: some-of ( opt -- x | 0 ) dup scalar? if drop 0 exit then dup 0 ctor-get swap dec ;
 \ A ConstantInfo's name, by its Val (every kind's first field).
 : cinfo-name ( cinfo -- n ) 0 ctor-get val-name ;
 lf-bridge set-current
 : ks-inserted? ( cinfo -- flag ) 0 ks ks-set memo-at 0<> ;
 : ks-finds? ( kenv cinfo -- flag )
-  tuck cinfo-name swap dup inc swap dup inc environment-find some-of = ;
+  tuck cinfo-name swap dup inc swap dup inc environment-find option-held = ;
 lf-bridge-private set-current
 : visible+ ( array cinfo kenv -- array' )
   over ks-finds? if dup inc array-push else drop then ;
@@ -88,8 +93,7 @@ lf-bridge set-current
 
 \ ---- The run: written, staged, sealed and fed, then checked.
 lf-bridge-private set-current
-: ks-line ( c-addr u -- outcome ) ck-stage stage-line ;
-: ks-produce ( -- outcome ) ks ks-cinfos @ ks ks-decl @ ['] ks-line bx-export ;
+: ks-produce ( -- outcome ) ks ks-cinfos @ ks ks-decl @ ['] ck-stage-line bx-export ;
 \ Slot d, not accepted, as the run's failure: its outcome, invalid when that reads ok.
 : ks-bad! ( d -- outcome )
   dup ks ks-bad-slot ! dup ck-kept kept-code @ ks ks-bad-code !
@@ -100,14 +104,13 @@ lf-bridge-private set-current
   outcome-ok ;
 \ A Lean Name and a name of the stage's tier (sealed: read, not sought) equal,
 \ part by part: Lean's tags (anonymous 0, str 1, num 2) are the tier's.
-: tier ( -- tier ) ck-stage stage-tier ;
 : part= ( n id -- flag )
-  2dup tier name-tag@ swap obj-tag <> if 2drop false exit then
-  swap 1 ctor-get swap over scalar? if tier name-number@ swap unbox = exit then
-  tier name-text@ rot string-text compare 0= ;
+  2dup ck-tier name-tag@ swap obj-tag <> if 2drop false exit then
+  swap name-last swap over scalar? if ck-tier name-number@ swap unbox = exit then
+  ck-tier name-text@ rot string-text compare 0= ;
 : same-name? ( n id -- flag )
   over scalar? if nip 0= exit then dup 0= if 2drop false exit then
-  2dup part= 0= if 2drop false exit then swap 0 ctor-get swap tier name-prefix@ recurse ;
+  2dup part= 0= if 2drop false exit then swap name-pre swap ck-tier name-prefix@ recurse ;
 \ The declaration's own slot, the last, holds its name (a simple kind's).
 : own-name? ( -- flag )
   ks ks-decl @ decl-val val-name lf-input-count 1- ck-stage staged-name@ same-name? ;

@@ -63,9 +63,9 @@ lf-bridge set-current
 : msg-u+ ( s u -- s' ) box nat>decimal msg+ ;
 lf-bridge-private set-current
 : name-part+ ( s name -- s' )
-  dup obj-tag 1 = if 1 ctor-get string-text else 1 ctor-get nat>decimal then msg+ ;
+  dup name-str? if name-last string-text else name-last nat>decimal then msg+ ;
 : parts+ ( s name -- s' )
-  dup >r 0 ctor-get dup scalar? if drop else recurse s" ." msg+ then r> name-part+ ;
+  dup >r name-pre dup scalar? if drop else recurse s" ." msg+ then r> name-part+ ;
 lf-bridge set-current
 : msg-name+ ( s name -- s' ) dup scalar? if drop s" [anonymous]" msg+ else parts+ then ;
 : kexc-text ( c-addr u -- x ) msg-new kexc-other ;

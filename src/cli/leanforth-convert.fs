@@ -57,7 +57,7 @@ is cv-aliases
 \ applied, which no unfolding makes a pi; a definition (Subrelation,
 \ LE.le, Not), a bound variable or any other head stops (review of
 \ batches 1g-1h, H1).
-: cvl-head ( e -- n ) lfc-head dup lfc-tag tag-const = if lfc-tier expr-a@ else drop -1
+: cvl-head ( e -- n ) lfc-head dup lfc-tag tag-const = if ck-tier expr-a@ else drop -1
   then ;
 : cvl-elim-tag? ( d k -- d flag ) ea-elim-tag over swap elab-tagged? ;
 : cvl-eliminator? ( d -- flag )
@@ -66,7 +66,7 @@ is cv-aliases
 : cvl-inductive? ( n -- flag ) \ tier name n an inductive type
   lfc-decl if ck-stage staged-kind@ kind-type = else false then ;
 : cvl-rigid? ( d -- flag ) \ its conclusion a sort or an inductive type applied
-  ck-stage staged-type@ lfc-tier expr-pi-end
+  ck-stage staged-type@ ck-tier expr-pi-end
   dup lfc-tag tag-sort = if drop true else cvl-head cvl-inductive? then ;
 : cvl-named-why ( d -- why | 0 )
   dup cvl-eliminator? if drop c" a named argument to an eliminator" exit then
@@ -88,20 +88,20 @@ is cv-named-why
 \ (a part of none); an open of it then fails where Lean's does not.
 1 cells context-slab: cvl-spaces
 : cvl-bits ( -- a-addr ) 0 cvl-spaces slab-at ;
-: cvl-str? ( n -- flag ) lfc-tier name-tag@ tag-name-str = ;
-: cvl-up ( n -- n' ) lfc-tier name-prefix@ ;
+: cvl-str? ( n -- flag ) ck-tier name-tag@ tag-name-str = ;
+: cvl-up ( n -- n' ) ck-tier name-prefix@ ;
 : cvl-root ( n -- n' ) begin dup cvl-up dup while nip repeat drop ;
 : cvl-all-str? ( n -- flag )
   begin dup while dup cvl-str? 0= if drop false exit then cvl-up repeat drop true ;
-: cvl-private? ( n -- flag ) cvl-root dup cvl-str? if lfc-tier name-text@ s" _private"
+: cvl-private? ( n -- flag ) cvl-root dup cvl-str? if ck-tier name-text@ s" _private"
   compare 0= else drop false then ;
 : cvl-part ( prefix n -- n' ) \ n's last part after prefix, in the tier (-1: not there)
-  lfc-tier name-text@ lfc-tier name-seek-str drop ;
+  ck-tier name-text@ ck-tier name-seek-str drop ;
 : cvl-user ( n -- n' ) \ the parts after its last number part (-1: not in the tier)
   dup cvl-str? 0= if drop 0 exit then dup cvl-up recurse dup 0< if nip exit then
   swap cvl-part ;
 : cvl-internal? ( n -- flag ) \ a last part Lean registers no namespace for
-  dup cvl-str? 0= if drop true exit then lfc-tier name-text@ 1 min s" _" compare 0= ;
+  dup cvl-str? 0= if drop true exit then ck-tier name-text@ 1 min s" _" compare 0= ;
 : cvl-mark ( n -- ) begin dup while dup cvl-bits bit-on cvl-up repeat drop ;
 : cvl-mark-user ( n -- ) \ the prefixes of n's user name
   dup cvl-internal? if drop exit then cvl-up dup cvl-private? if cvl-user then
@@ -115,9 +115,9 @@ is cv-named-why
 : cvl-space? ( c-addr u -- flag )
   cvl-spaces slab-count 0= if cvl-marked then cvl-space-name
   dup 0 cvl-spaces slab-count cell-bits * within if cvl-bits bit@ else drop false then ;
-: cvl-domain ( e -- n ) lfc-tier expr-a@ cvl-head ;
+: cvl-domain ( e -- n ) ck-tier expr-a@ cvl-head ;
 : cvl-explicit? ( e -- flag ) lfc-tag tag-pi = ;
-: cvl-next ( e -- e' ) lfc-tier expr-b@ ;
+: cvl-next ( e -- e' ) ck-tier expr-b@ ;
 \ Lean's addLValArg (Elab/App.lean:1735-1778): the first binder of any
 \ kind whose type matches tier name n (typeMatchesBaseName, below);
 \ explicit, its place among the explicit binders; else Lean passes the
@@ -151,19 +151,19 @@ end-structure
 : cvl-no ( x -- x ) 0 cvl-answer ;
 : cvl-unsure ( x -- x ) -1 cvl-answer ;
 : cvl-arg+ ( e -- e' ) \ an application: its argument waits, its function next
-  dup lfc-tier expr-b@ cvw cvw-env @ cvl-args slab-2push cv-room lfc-tier expr-a@ ;
+  dup ck-tier expr-b@ cvw cvw-env @ cvl-args slab-2push cv-room ck-tier expr-a@ ;
 : cvl-node ( env -- addr ) 1- cvl-envs slab-at ;
 : cvl-nth ( i env -- env' ) \ i nodes on; 0 past the list
   swap 0 ?do dup 0= if leave then cvl-node cvl-node-next @ loop ;
 : cvl-bvar ( e -- e' ) \ its closure; a binder of the telescope matches nothing
-  lfc-tier expr-a@ cvw cvw-env @ cvl-nth ?dup 0= if 0 cvl-no exit then
+  ck-tier expr-a@ cvw cvw-env @ cvl-nth ?dup 0= if 0 cvl-no exit then
   cvl-node dup cvl-node-env @ cvw cvw-env ! cvl-node-e @ ;
 : cvl-bind ( e env next -- node ) \ a new node over next
   cvl-envs slab-claim-one cv-room tuck cvl-node-next ! tuck cvl-node-env !
   tuck cvl-node-e ! drop cvl-envs slab-count ;
 : cvl-lam ( e -- e' ) \ beta: its variable bound to the first argument
   cvl-args slab-count 0= if cvl-no exit then
-  cvl-args slab-2pop cvw cvw-env @ cvl-bind cvw cvw-env ! lfc-tier expr-b@ ;
+  cvl-args slab-2pop cvw cvw-env @ cvl-bind cvw cvw-env ! ck-tier expr-b@ ;
 : cvl-kind ( d -- kind ) ck-stage staged-kind@ ;
 : cvl-iota? ( d -- flag ) cvl-kind kind-recursor kind-quot one-of2? ;
 : cvl-has? ( d xt -- flag ) execute dup if nip then ;
@@ -181,7 +181,7 @@ end-structure
   dup cvl-kind kind-def = 0= if cvl-iota? if 0 cvl-unsure else 0 cvl-no then exit then
   dup cvl-opaque? if cvl-unsure exit then cvl-def ;
 : cvl-const ( e -- e' )
-  lfc-tier expr-a@ dup cvw cvw-base @ = if 1 cvl-answer exit then
+  ck-tier expr-a@ dup cvw cvw-base @ = if 1 cvl-answer exit then
   lfc-decl if cvl-unfold else 0 cvl-no then ;
 \ The step of each tag (core/compact-exprs.fs: 1 bvar .. 20 mdata), a
 \ table laid down at load and only read: a sort, a Pi (9 .. 12) and a
@@ -209,9 +209,9 @@ constant cvl-steps
   c" dot notation past a binder whose type may unfold to the type's head" cv-stop-here ;
 : cvl-count ( k e -- k' e ) dup cvl-explicit? if swap 1+ swap then ;
 : cvl-explicits ( e -- k ) \ its explicit binders
-  0 swap begin dup lfc-tier expr-pi? while cvl-count cvl-next repeat drop ;
+  0 swap begin dup ck-tier expr-pi? while cvl-count cvl-next repeat drop ;
 : cvl-binder ( n e -- e' true | false ) \ the first binder whose type matches n
-  begin dup lfc-tier expr-pi? while 2dup lfc-tier expr-a@ cvl-matches
+  begin dup ck-tier expr-pi? while 2dup ck-tier expr-a@ cvl-matches
     dup 0< if cvl-may-unfold then if nip true exit then cvl-next repeat 2drop false ;
 : cvl-by-name ( -- ) \ an implicit binder, which Lean fills as (x := e)
   c" dot notation Lean passes by a binder's name" cv-stop-here ;
@@ -226,7 +226,7 @@ is cv-self
   ;
 \ An explicit binder from the k-th on whose type is optParam or autoParam.
 : cvl-defaults ( k e -- flag )
-  begin dup lfc-tier expr-pi? while dup cvl-explicit?
+  begin dup ck-tier expr-pi? while dup cvl-explicit?
     if over if swap 1- swap else dup cvl-domain cvl-default? if 2drop true exit then then
     then
     cvl-next repeat 2drop false ;
@@ -236,11 +236,11 @@ is cv-default?
 \ The text of tier name n (string parts only), built in convert's names.
 : cvl-spell ( n -- c-addr u )
   dup 0= if drop 0 0 exit then
-  dup lfc-tier name-tag@ tag-name-str <> if drop c" a name with a number part"
+  dup ck-tier name-tag@ tag-name-str <> if drop c" a name with a number part"
     cv-stop-here then
-  dup lfc-tier name-prefix@ recurse cv-keep rot lfc-tier name-text@ cv-join ;
+  dup ck-tier name-prefix@ recurse cv-keep rot ck-tier name-text@ cv-join ;
 :noname ( c-addr u -- c-addr' u' true | false )
-  cvl-decl 0= if false exit then ck-stage staged-type@ lfc-tier expr-pi-end cvl-head
+  cvl-decl 0= if false exit then ck-stage staged-type@ ck-tier expr-pi-end cvl-head
   dup 0< if drop false else cvl-spell true then ;
 is cv-result
 

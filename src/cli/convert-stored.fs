@@ -25,7 +25,7 @@ require ./leanforth-convert.fs
 
 \ ---- A binder of the stored type: the Pi i deep, its name and kind.
 : cvs-pi ( e i -- e' flag ) \ e's binder i (a Pi), and whether it is there
-  lfc-tier swap expr-pi-after 2dup expr-pi? nip ;
+  ck-tier swap expr-pi-after 2dup expr-pi? nip ;
 \ The elaboration data's kind of binder i: its record holds one per
 \ leading Pi (the reader refuses one that does not fit, ed-lead-fits?).
 : cvs-own ( d i -- kind true | false )
@@ -34,7 +34,7 @@ require ./leanforth-convert.fs
   elab-binder-kinds drop swap cells + @ true ;
 : cvs-kind ( d e i -- kind ) rot swap cvs-own if nip exit then lfc-tag tag-pi - ;
 : cvs-name ( e -- c-addr u ) \ the binder's name; empty for an anonymous or hygienic one
-  lfc-tier expr-payload@ dup lfc-tier name-tag@ tag-name-str <> if drop 0 0 exit then
+  ck-tier expr-payload@ dup ck-tier name-tag@ tag-name-str <> if drop 0 0 exit then
   cvl-spell ;
 : cvs-pi-of ( d i -- e flag ) swap ck-stage staged-type@ swap cvs-pi ; \ d's binder i
 \ Lean's name of binder i: the elaboration data's (format 4.5's
@@ -69,21 +69,21 @@ defer cvs-term ( e d -- )   \ e under d arrows of its own
 \ Bound variable k under d arrows: an arrow's (k < d: it is used, so
 \ dependent) is refused; else the local the k-d-th binder out is.
 : cvs-local ( e d -- c-addr u )
-  swap lfc-tier expr-a@ swap - dup 0< if cvs-cannot then cvs cvs-top @ swap -
+  swap ck-tier expr-a@ swap - dup 0< if cvs-cannot then cvs cvs-top @ swap -
   cv-local-name ;
 : cvs-bvar ( e d -- ) cvs-local cv-tick ;
-: cvs-ltag ( l -- tag ) lfc-tier level-tag@ ;
+: cvs-ltag ( l -- tag ) ck-tier level-tag@ ;
 : cvs-succs ( l -- l' n ) \ below its successors, and how many
-  0 swap begin dup cvs-ltag tag-level-succ = while lfc-tier level-a@ swap 1+ swap repeat
+  0 swap begin dup cvs-ltag tag-level-succ = while ck-tier level-a@ swap 1+ swap repeat
   swap ;
-: cvs-level-name ( l -- c-addr u ) lfc-tier level-name@ cvl-spell ;
+: cvs-level-name ( l -- c-addr u ) ck-tier level-name@ cvl-spell ;
 : cvs-declared? ( l -- flag ) cvs-level-name cv-univs cv-listed? ;
 \ A universe left to elaboration (implicit.fs's cv-left?) is not written.
 : cvs-param ( l -- )
   dup cvs-declared? 0= if c" a universe Lean leaves to elaboration" cv-stop-kept then
   cvs-level-name cv-writable cv-word ;
 defer cvs-level ( l -- )
-: cvs-two ( l -- ) dup lfc-tier level-a@ cvs-level lfc-tier level-b@ cvs-level ;
+: cvs-two ( l -- ) dup ck-tier level-a@ cvs-level ck-tier level-b@ cvs-level ;
 : cvs-base ( l -- ) \ a level that is no successor: a name, max, imax
   dup cvs-ltag dup tag-level-param = if drop cvs-param exit then
   dup tag-level-max = if drop cvs-two s" max" cv-word exit then
@@ -92,27 +92,27 @@ defer cvs-level ( l -- )
 is cvs-level
 : cvs-zero? ( l -- flag ) cvs-ltag tag-level-zero = ;
 : cvs-type ( l -- ) \ Sort (L+1): Type, or L Type
-  lfc-tier level-a@ dup cvs-zero? if drop else cvs-level then s" Type" cv-word ;
+  ck-tier level-a@ dup cvs-zero? if drop else cvs-level then s" Type" cv-word ;
 : cvs-sort ( e -- )
-  lfc-tier expr-a@ dup cvs-zero? if drop s" Prop" cv-word exit then
+  ck-tier expr-a@ dup cvs-zero? if drop s" Prop" cv-word exit then
   dup cvs-ltag tag-level-succ = if cvs-type exit then cvs-level s" Sort" cv-word ;
 : cvs-$ ( -- ) s" $" cv-word ;
 \ e's last n arguments, the first first, each at depth d, xt after each.
 : cvs-args ( e d n xt -- )
   over 0= if 2drop 2drop exit then
-  2>r over lfc-tier expr-a@ over 2r@ swap 1- swap recurse
-  swap lfc-tier expr-b@ swap cvs-term 2r> nip execute ;
+  2>r over ck-tier expr-a@ over 2r@ swap 1- swap recurse
+  swap ck-tier expr-b@ swap cvs-term 2r> nip execute ;
 : cvs-count ( name -- n ) -1 swap lfc-decl if nip lfc-all then ; \ binders; -1: unknown
 : cvs-const ( e d f n -- ) \ a constant with every binder given: a1 .. an @ NAME
-  over lfc-tier expr-a@ dup >r cvs-count over <> if cvs-cannot then
+  over ck-tier expr-a@ dup >r cvs-count over <> if cvs-cannot then
   nip ['] noop cvs-args r> cvl-spell cv-as-read s" @" cv-pair ;
 : cvs-local-app ( e d f n -- ) >r over cvs-local cv-tick r> ['] cvs-$ cvs-args ;
 : cvs-app ( e d -- )
-  over lfc-tier expr-app-spine over lfc-tag dup tag-const = if drop cvs-const exit then
+  over ck-tier expr-app-spine over lfc-tag dup tag-const = if drop cvs-const exit then
   tag-bvar = if cvs-local-app exit then cvs-cannot ;
 : cvs-arrow ( e d -- ) \ a default binder its body does not use
   over lfc-tag tag-pi <> if cvs-cannot then
-  over lfc-tier expr-a@ over cvs-term swap lfc-tier expr-b@ swap 1+ cvs-term
+  over ck-tier expr-a@ over cvs-term swap ck-tier expr-b@ swap 1+ cvs-term
   s" ->" cv-word ;
 :noname ( e d -- )
   over lfc-tag dup tag-bvar = if drop cvs-bvar exit then
@@ -121,7 +121,7 @@ is cvs-level
   tag-pi tag-let within if cvs-arrow exit then cvs-cannot ;
 is cvs-term
 64 constant cvs-deepest   \ a type deeper than this is not walked (the host's recursion)
-: cvs-deep? ( t -- flag ) lfc-tier expr-data@ lf-data-depth cvs-deepest > ;
+: cvs-deep? ( t -- flag ) ck-tier expr-data@ lf-data-depth cvs-deepest > ;
 : cvs-written ( t -- ) dup cvs-deep? if cvs-cannot then 0 cvs-term ;
 \ A binder Lean bound itself whose type holds a universe left to
 \ elaboration (implicit.fs's cv-left?), in a sort the type would write (a
@@ -136,13 +136,13 @@ is cvs-term
 : cvs-left-level? ( l -- flag ) \ a universe in it left to elaboration
   cvs-succs drop dup cvs-ltag tag-level-param = if cvs-declared? 0= exit then
   dup cvs-max? 0= if drop false exit then
-  dup lfc-tier level-a@ recurse swap lfc-tier level-b@ recurse or ;
+  dup ck-tier level-a@ recurse swap ck-tier level-b@ recurse or ;
 : cvs-parts? ( e tag -- e flag ) \ an application or a binder: two parts
   dup tag-app = swap tag-pi tag-let within or ;
 : cvs-left-in? ( e -- flag ) \ the depth cvs-written allows
-  dup lfc-tag dup tag-sort = if drop lfc-tier expr-a@ cvs-left-level? exit then
+  dup lfc-tag dup tag-sort = if drop ck-tier expr-a@ cvs-left-level? exit then
   cvs-parts? 0= if drop false exit then
-  dup lfc-tier expr-a@ recurse swap lfc-tier expr-b@ recurse or ;
+  dup ck-tier expr-a@ recurse swap ck-tier expr-b@ recurse or ;
 : cvs-left-type? ( t -- flag )
   dup cvs-deep? if drop false exit then cvs-left-in? ;
 : cvs-as-stored? ( -- flag ) \ hidden, or a `variable`'s
@@ -151,7 +151,7 @@ is cvs-term
 : cvs-binder-of ( t -- ) dup cvs-hole? if drop s" _" cv-word else cvs-written then ;
 :noname ( c-addr u i base -- )
   over + 1- cvs cvs-top ! cvs-decl drop 2dup cvs-binder 2drop cvs cvs-called 2!
-  cvs-pi-of drop lfc-tier expr-a@ cvs-binder-of ;
+  cvs-pi-of drop ck-tier expr-a@ cvs-binder-of ;
 is cv-binder-type
 
 \ ---- Whether binder j's type mentions binder k < j (convert/named.fs's
@@ -164,11 +164,11 @@ is cv-binder-type
 \ deeper than cvs-deepest, stops the theorem.
 defer cvs-uses? ( e i -- flag )   \ e mentions bound variable i (one more under a binder)
 : cvs-part-uses? ( e i -- flag ) \ an application's two parts, a binder's domain and body
-  2dup swap lfc-tier expr-a@ swap cvs-uses? if 2drop true exit then
-  over lfc-tag tag-app <> - swap lfc-tier expr-b@ swap cvs-uses? ;
+  2dup swap ck-tier expr-a@ swap cvs-uses? if 2drop true exit then
+  over lfc-tag tag-app <> - swap ck-tier expr-b@ swap cvs-uses? ;
 :noname ( e i -- flag )
-  over lfc-tier expr-data@ lf-data-loose over > 0= if 2drop false exit then
-  over lfc-tag dup tag-bvar = if drop swap lfc-tier expr-a@ = exit then
+  over ck-tier expr-data@ lf-data-loose over > 0= if 2drop false exit then
+  over lfc-tag dup tag-bvar = if drop swap ck-tier expr-a@ = exit then
   cvs-parts? 0= if cvn-unplaced then cvs-part-uses? ;
 is cvs-uses?
 : cvs-annotation ( e -- n ) \ the arguments of the annotation heading e, or 0
@@ -176,12 +176,12 @@ is cvs-uses?
   dup s" outParam" cvl-name = swap s" semiOutParam" cvl-name = or 1 and ;
 : cvs-strip ( e -- e' true | e false ) \ consumeTypeAnnotations' one step
   dup cvs-annotation ?dup 0= if false exit then
-  over lfc-tier expr-app-spine nip over <> if drop false exit then
-  1- 0 ?do lfc-tier expr-a@ loop lfc-tier expr-b@ true ;
+  over ck-tier expr-app-spine nip over <> if drop false exit then
+  1- 0 ?do ck-tier expr-a@ loop ck-tier expr-b@ true ;
 : cvs-cleaned ( e -- e ) begin cvs-strip 0= until ;
 :noname ( k j c-addr u -- flag )
   cvl-decl 0= if cvn-unplaced then over cvs-pi-of 0= if cvn-unplaced then
-  lfc-tier expr-a@ cvs-cleaned dup cvs-deep? if cvn-unplaced then
+  ck-tier expr-a@ cvs-cleaned dup cvs-deep? if cvn-unplaced then
   -rot swap - 1- cvs-uses? ;
 is cv-depends?
 
@@ -195,7 +195,7 @@ is cv-depends?
 begin-structure /cvd  field: cvd-type  field: cvd-k  end-structure
 /cvd context-record: cvd
 : cvd-of-type? ( ctor -- flag )
-  ck-stage staged-name@ lfc-tier name-prefix@ cvd cvd-type @ = ;
+  ck-stage staged-name@ ck-tier name-prefix@ cvd cvd-type @ = ;
 : cvd-field? ( x p -- x flag ) elab-projection@ cvd cvd-k @ = nip swap cvd-of-type? and ;
 : cvd-subobject ( d -- kind ) cvl-names? 0= if drop cv-field-unknown exit then
   elab-tag-subobject elab-tagged? cv-field-subobject and ;

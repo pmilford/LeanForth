@@ -78,8 +78,8 @@ reason = "@ on a variable counts only its written type's explicit binders: @h wi
 [[fault]]
 id = "at-full-explicit-only"
 file = "src/cli/check-lf.fs"
-old = '''  ck-stage staged-type@ dup lfc-tier expr-pis swap lfc-tier expr-pi-end'''
-new = '''  ck-stage staged-type@ dup lfc-telescope drop swap lfc-tier expr-pi-end'''
+old = '''  ck-stage staged-type@ dup ck-tier expr-pis swap ck-tier expr-pi-end'''
+new = '''  ck-stage staged-type@ dup lfc-telescope drop swap ck-tier expr-pi-end'''
 test = "$GFORTH tests/front/elab.fs"
 reason = "the command line's full count (lfn-library-full) counts only explicit binders, so @ NAME on a library constant takes too few values"
 

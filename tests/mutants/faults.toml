@@ -13050,8 +13050,8 @@ quick = true
 [[fault]]
 id = "fe-check-lf-all-nodes"
 file = "src/cli/check-lf.fs"
-old = '''  ['] lfc-line lfc-reached? if lf-author-export-reached else lf-author-export then ;'''
-new = '''  ['] lfc-line lf-author-export ;'''
+old = '''  ['] ck-stage-line lfc-reached? if lf-author-export-reached else lf-author-export then ;'''
+new = '''  ['] ck-stage-line lf-author-export ;'''
 test = "$GFORTH tests/front/handover.fs"
 reason = "FE1f: a natural text is written whole, so an unused hole refuses its records"
 quick = true

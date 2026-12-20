@@ -77,17 +77,14 @@ end-structure
 : expr-new ( e -- ie ) bx bx-exprs bx bx-expr# next ;
 \ A small Nat (a scalar) as a cell, else unsupported (0).
 : small ( nat -- u ) dup scalar? if unbox else drop no-record then ;
-\ xt ( x -- ) on each element of a Lean List.
-: each ( list xt -- ) {: xt :}
-  begin dup scalar? 0= while dup hd xt execute tl repeat drop ;
 
 \ ---- Names: anonymous (box 0), Name.str 1 (pre, String), Name.num 2 (pre, Nat).
 : name-line ( in pre n -- )
-  dup obj-tag 1 = if 1 ctor-get string-text lrw-name-str exit then
-  1 ctor-get small lrw-name-num ;
+  dup name-str? if name-last string-text lrw-name-str exit then
+  name-last small lrw-name-num ;
 : name# ( n -- in )
   dup scalar? if drop 0 exit then dup bx bx-names known if nip exit then
-  dup 0 ctor-get recurse over name-new {: n pre in :} in pre n name-line in ;
+  dup name-pre recurse over name-new {: n pre in :} in pre n name-line in ;
 : name. ( n -- ) name# drop ;
 : name, ( n -- ) name# lrw-u ;
 
@@ -97,10 +94,10 @@ defer level# ( l -- il )
 : level-param ( l -- il ) dup level-arg name# swap level-new tuck swap lrw-param ;
 : level-pair ( l -- il ) {: l :}
   l level-arg level# l level-rhs level# l level-new {: a b il :}
-  il a b l level-kind 2 = if lrw-max else lrw-imax then il ;
+  il a b l level-kind l-max = if lrw-max else lrw-imax then il ;
 : level-line ( l -- il )
-  dup level-kind case 1 of level-succ endof 4 of level-param endof
-    2 of level-pair endof 3 of level-pair endof nip no-record swap endcase ;
+  dup level-kind case l-succ of level-succ endof l-param of level-param endof
+    l-max of level-pair endof l-imax of level-pair endof nip no-record swap endcase ;
 :noname ( l -- il )
   dup scalar? if drop 0 exit then dup bx bx-levels known if nip exit then level-line ;
 is level#
@@ -114,20 +111,20 @@ defer expr# ( e -- ie )
 : app-line ( e -- ie ) {: e :}
   e app-fn expr# e app-arg expr# e expr-new {: f a ie :} ie f a lrw-app ie ;
 : const-line ( e -- ie ) {: e :}
-  e const-name name# e const-levels ['] level. each e expr-new {: n ie :}
+  e const-name name# e const-levels ['] level. list-each e expr-new {: n ie :}
   ie s" const" lrw-expr-open n s" name" lrw-member
-  s" us" lrw-list e const-levels ['] level, each lrw-list-end lrw-expr-close ie ;
+  s" us" lrw-list e const-levels ['] level, list-each lrw-list-end lrw-expr-close ie ;
 : binder-line ( e c-addr u -- ie ) {: e key ku :}
   e binding-name name# e binding-domain expr# e binding-body expr# e expr-new
   {: n t b ie :}
   ie key ku lrw-expr-open e binding-info lrw-binder-info b s" body" lrw-member
   n s" name" lrw-member t s" type" lrw-member lrw-expr-close ie ;
-: let-members ( n t v b -- )
-  s" body" lrw-member 2>r s" name" lrw-member false s" nondep" lrw-flag
+: let-members ( nondep n t v b -- )
+  s" body" lrw-member 2>r s" name" lrw-member s" nondep" lrw-flag
   2r> swap s" type" lrw-member s" value" lrw-member ;
 : let-line ( e -- ie ) {: e :}
-  e let-name name# e let-type expr# e let-value expr# e let-body expr# e expr-new {: ie :}
-  ie s" letE" lrw-expr-open let-members lrw-expr-close ie ;
+  e let-nondep 0<> e let-name name# e let-type expr# e let-value expr# e let-body expr#
+  e expr-new {: ie :} ie s" letE" lrw-expr-open let-members lrw-expr-close ie ;
 \ A literal: Literal.natVal 0 (a Nat) or strVal 1 (a String).
 : lit-text ( lit -- c-addr u )
   dup obj-tag if 0 ctor-get string-text else 0 ctor-get nat>decimal then ;
@@ -154,27 +151,27 @@ is expr#
 
 \ ---- Declarations: a Val's names, levels and expressions first, then its line.
 : val-parts ( val kind -- ) {: val kind :}
-  val val-name name. val val-params ['] name. each val val-type expr# drop
+  val val-name name. val val-params ['] name. list-each val val-type expr# drop
   val kind val-value ?dup if expr# drop then
-  val kind val-all ?dup if ['] name. each then ;
-: m-all ( val kind -- ) val-all s" all" lrw-list ['] name, each lrw-list-end ;
+  val kind val-all ?dup if ['] name. list-each then ;
+: m-all ( val kind -- ) val-all s" all" lrw-list ['] name, list-each lrw-list-end ;
 : m-head ( val -- )
-  dup val-params s" levelParams" lrw-list ['] name, each lrw-list-end
+  dup val-params s" levelParams" lrw-list ['] name, list-each lrw-list-end
   val-name name# s" name" lrw-member ;
 : m-type ( val -- ) val-type expr# s" type" lrw-member ;
 : m-value ( val kind -- ) val-value expr# s" value" lrw-member ;
 : m-unsafe ( val kind -- ) val-safety 0= lrw-unsafe ;
 : axiom-line ( val -- )
   s" axiom" lrw-decl-open dup kind-axiom m-unsafe dup m-head m-type lrw-decl-close ;
-: defn-line ( val -- ) {: v :}
-  s" def" lrw-decl-open v kind-defn m-all v kind-defn val-hints lrw-hints v m-head
-  v kind-defn val-safety lrw-safety v m-type v kind-defn m-value lrw-decl-close ;
-: thm-line ( val -- ) {: v :}
-  s" thm" lrw-decl-open v kind-thm m-all v m-head v m-type v kind-thm m-value
+: defn-line ( val -- )
+  s" def" lrw-decl-open dup kind-defn m-all dup kind-defn val-hints lrw-hints dup m-head
+  dup kind-defn val-safety lrw-safety dup m-type kind-defn m-value lrw-decl-close ;
+: thm-line ( val -- )
+  s" thm" lrw-decl-open dup kind-thm m-all dup m-head dup m-type kind-thm m-value
   lrw-decl-close ;
-: opaque-line ( val -- ) {: v :}
-  s" opaque" lrw-decl-open v kind-opaque m-all v kind-opaque m-unsafe v m-head v m-type
-  v kind-opaque m-value lrw-decl-close ;
+: opaque-line ( val -- )
+  s" opaque" lrw-decl-open dup kind-opaque m-all dup kind-opaque m-unsafe dup m-head
+  dup m-type kind-opaque m-value lrw-decl-close ;
 \ The line of a Val of a simple kind (0 .. 3: the callers ask simple-kind?).
 : val-line ( val kind -- )
   case kind-axiom of axiom-line endof kind-defn of defn-line endof
@@ -188,7 +185,7 @@ is expr#
 : defn, ( val -- ) kind-defn bx-val ;
 : decl, ( decl -- )
   dup decl-kind dup simple-kind? if swap decl-val swap bx-val exit then
-  kind-mutual = if decl-defs ['] defn, each else drop no-record drop then ;
+  kind-mutual = if decl-defs ['] defn, list-each else drop no-record drop then ;
 lf-bridge set-current
 : bx-export ( cinfos decl sink -- outcome )
   lrw-start bx-ready lrw-meta swap cinfos, decl, bx-empty lrw-outcome ;

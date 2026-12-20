@@ -109,5 +109,5 @@ src/bridge/kexc.fs:except-error  Lean's Except.error (tag 0), not EStateM's resu
 src/bridge/kexc.fs:except-ok  Lean's Except.ok (tag 1), not Option.some or EStateM's error
 src/bridge/kexc.fs:kexc-unknown  Kernel.Exception.unknownConstant (env, name), not a pair
 src/bridge/kexc.fs:kexc-declared  Kernel.Exception.alreadyDeclared (env, name), not a list cell
-src/bridge/session.fs:ks-line  the add path's record sink on check-run.fs's stage; the bridge may not load cli/check-lf.fs, whose lfc-line is the same (scripts/check-layers.py, BRIDGE_CHECKER)
-src/bridge/session.fs:tier  the stage's name tier, as check-lf.fs's lfc-tier, which the bridge may not load (see ks-line)
+src/bridge/expr.fs:name-last  a field of Lean's Name (the last part: a String or a Nat), not a List's tail or a Level's right side
+src/bridge/expr.fs:name-pre  a field of Lean's Name (its prefix), not a List's head or another record's first field

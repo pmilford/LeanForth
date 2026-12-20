@@ -102,10 +102,9 @@ end-structure
 \ store looked up in the stage's tier part by part, prefix first, without
 \ adding any (-1: no such name; as deep as the name has parts), then its
 \ one declaration.
-: lfc-tier ( -- tier ) ck-stage stage-tier ;
 : lfc-part ( prefix id -- n )
-  dup lf-name-num? if lf-name-payload lfc-tier name-seek-num drop exit then
-  lf-name-text lfc-tier name-seek-str drop ;
+  dup lf-name-num? if lf-name-payload ck-tier name-seek-num drop exit then
+  lf-name-text ck-tier name-seek-str drop ;
 : lfc-name ( id -- n )
   dup 0= if exit then dup lf-name-prefix@ recurse dup 0< if nip exit then swap lfc-part ;
 \ The one declaration of tier name n (none for a name several have).
@@ -131,12 +130,12 @@ end-structure
 \ Not or Ne too; further arguments are given with $), or -1 when the
 \ telescope ends in a term Lean's whnf reduces before a head shows: an
 \ application of a lambda (beta), a let, a projection or metadata.
-: lfc-tag ( e -- tag ) lfc-tier expr-tag@ ;
+: lfc-tag ( e -- tag ) ck-tier expr-tag@ ;
 : lfc-explicit ( n e -- n' ) lfc-tag tag-pi = if 1+ then ;
 : lfc-telescope ( e -- n e' )
-  0 swap begin dup lfc-tier expr-pi? while
-    tuck lfc-explicit swap lfc-tier expr-b@ repeat ;
-: lfc-head ( e -- e' ) lfc-tier expr-app-fn ;
+  0 swap begin dup ck-tier expr-pi? while
+    tuck lfc-explicit swap ck-tier expr-b@ repeat ;
+: lfc-head ( e -- e' ) ck-tier expr-app-fn ;
 : lfc-redex-tag? ( tag -- flag )
   dup tag-lam tag-pi within over let-tag? or over tag-let-body = or
   over tag-proj = or swap tag-mdata = or ;
@@ -161,7 +160,7 @@ end-structure
 \ After @ (reader.fs's lfn-library-full): every binder of the telescope
 \ (core/compact-exprs.fs's expr-pis), -1 when what follows reduces.
 : lfc-all ( d -- n )
-  ck-stage staged-type@ dup lfc-tier expr-pis swap lfc-tier expr-pi-end
+  ck-stage staged-type@ dup ck-tier expr-pis swap ck-tier expr-pi-end
   lfc-unfolds? if drop -1 then ;
 : lfc-full ( name -- arity true | false ) ['] lfc-all lfc-counted ;
 ' lfc-full is lfn-library-full
@@ -231,7 +230,6 @@ end-structure
 \ Its declarations into the stage, after the library's (stage-extend):
 \ records of LeanForth's own exporter, so of another exporter than the
 \ pinned one, which the stage takes only when asked.
-: lfc-line ( c-addr u -- outcome ) ck-stage stage-line ;
 \ A natural text's declarations come from the front end's hand-over
 \ (front/handover.fs): when any did (author/form.fs, lfa-front-made?),
 \ also in a text that turned to the kernel form after them, only what the
@@ -240,7 +238,7 @@ end-structure
 \ kernel-form text, is written whole, as before (review fe1f L3).
 : lfc-reached? ( -- flag ) lfa-front-made? ;
 : lfc-write ( -- outcome )
-  ['] lfc-line lfc-reached? if lf-author-export-reached else lf-author-export then ;
+  ['] ck-stage-line lfc-reached? if lf-author-export-reached else lf-author-export then ;
 : lfc-extended ( -- outcome ) lfc-library? if ck-stage stage-extend else outcome-ok then ;
 : lfc-produce ( -- outcome )
   lfc-extended dup ok? 0= if exit then drop

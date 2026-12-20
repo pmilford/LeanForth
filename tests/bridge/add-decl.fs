@@ -127,6 +127,9 @@ T{ ax-A decl-val 0 cinfo-new 1 exprs thm-t written bx-records -> outcome-ok 2 }T
 T{ s\" {\"in\":1,\"str\":{\"pre\":0,\"str\":\"A\"}}" holds? s\" {\"in\":2,\"str\":{\"pre\":0,\"str\":\"t\"}}" holds?
    -> true true }T
 T{ s\" {\"axiom\":{\"isUnsafe\":false,\"levelParams\":[],\"name\":1,\"type\":0}}" holds? -> true }T
+\ A theorem's ConstantInfo written as a theorem; an unsafe axiom's flag.
+T{ thm-t decl-val 2 cinfo-new 1 exprs ax-A written s\" {\"thm\":{\"all\":[" holds? -> outcome-ok true }T
+T{ mk-empty-array s" U" prop 1 ax written s\" \"isUnsafe\":true" holds? -> outcome-ok true }T
 \ Levels, a universe parameter with a number in its name: k.{u.3} : Sort (imax u.3 (max u.3 1)).
 : poly ( -- decl ) s" u" nm 3 nm# {: p :} p dup inc 'param execute {: l :}
   s" k" nm p dup inc 0 box list-cons l dup inc zero succ level-mk-max l swap level-mk-imax
@@ -137,11 +140,11 @@ T{ s\" {\"in\":2,\"str\":{\"pre\":0,\"str\":\"u\"}}" holds? s\" {\"in\":3,\"num\
 T{ s\" {\"il\":1,\"param\":3}" holds? s\" {\"il\":2,\"succ\":0}" holds? -> true true }T
 T{ s\" {\"il\":3,\"max\":[1,2]}" holds? s\" {\"il\":4,\"imax\":[1,3]}" holds? -> true true }T
 T{ s\" {\"ie\":0,\"sort\":4}" holds? s\" \"levelParams\":[3]" holds? -> true true }T
-\ A literal, a projection, a let (its nondep flag written false) under mdata (written as
+\ A literal, a projection, a let (nondep false) under mdata (written as
 \ the expression it holds): def n : Prop := mdata (let x : Prop := A; P.0 7).
 : lits ( -- decl ) s" n" nm own {: n all :}
   n none prop cval
-  s" x" nm prop A s" P" nm 0 box 7 nat-lit expr-mk-proj 1 expr-mk-let 0 box swap expr-mk-mdata
+  s" x" nm prop A s" P" nm 0 box 7 nat-lit expr-mk-proj 0 expr-mk-let 0 box swap expr-mk-mdata
   0 box all 1 defn-val 1 decl ;
 T{ mk-empty-array lits written -> outcome-ok }T
 \ (Each Prop is its own object, so its own record: the stage shares them.)
@@ -180,6 +183,45 @@ T{ mk-empty-array app-def written -> outcome-ok }T
 T{ s\" {\"const\":{\"name\":2,\"us\":[1]},\"ie\":1}" holds? s\" {\"il\":1,\"succ\":0}" holds?
    -> true true }T
 T{ s\" {\"app\":{\"arg\":2,\"fn\":1},\"ie\":3}" holds? -> true }T
+\ Every field the writer gives, each with a value a wrong field would change (the
+\ trust boundary: tr-4a.toml's tr4a-writer-* faults). A big Nat literal (2^70) and a
+\ string with a quote, a newline, a backslash, a NUL and UTF-8 text:
+\ def b : Prop := (fun x y => x) 2^70 "a\"b\nc\\d\0e \u00e9", its bvar 1.
+: big ( -- nat ) 1 35 lshift cell-to-nat dup nat-mul ;
+: big-lit ( nat -- e ) >r 0 1 0 alloc-ctor dup 0 r> ctor-set 'lit execute ;
+: odd-text ( -- c-addr u ) s\" a\"b\nc\\d\x00e \xc3\xa9" ;
+: lits2 ( -- decl ) s" b" prop  prop prop 1 bv lam lam big big-lit app odd-text str-lit app 1 def ;
+T{ mk-empty-array lits2 written s\" {\"ie\":6,\"natVal\":\"1180591620717411303424\"}" holds?
+   -> outcome-ok true }T
+T{ s\" {\"ie\":8,\"strVal\":\"a\\\"b\\nc\\\\d\\u0000e \xc3\xa9\"}" holds? s\" {\"bvar\":1,\"ie\":3}" holds?
+   -> true true }T
+\ Two universe parameters, a constant at two levels, a succ of a succ, binder infos,
+\ a let whose nondep flag is set, a projection's index 1:
+\ def k.{u v} : Sort 2 := let y : Sort 1 := Q.{0, 1}; fun {{x : y}} => (x).1.
+: two-params ( -- list ) s" u" nm s" v" nm 0 box list-cons list-cons ;
+: two-levels ( -- list ) zero zero succ 0 box list-cons list-cons ;
+: inst-lam ( t b -- e ) >r >r s" x" nm r> r> 3 expr-mk-lambda ;
+: fields ( -- decl ) s" k" nm own {: n all :}
+  n two-params zero succ succ sort cval
+  s" y" nm zero succ sort s" Q" nm two-levels expr-mk-const
+  0 bv s" S" nm 1 box 0 bv expr-mk-proj inst-lam 1 expr-mk-let
+  1 regular all 1 defn-val 1 decl ;
+T{ mk-empty-array fields written s\" \"levelParams\":[2,3],\"name\":1," holds? -> outcome-ok true }T
+T{ s\" {\"const\":{\"name\":5,\"us\":[0,4]},\"ie\":2}" holds? s\" {\"il\":2,\"succ\":1}" holds?
+   -> true true }T
+T{ s\" {\"ie\":5,\"proj\":{\"idx\":1,\"struct\":4,\"typeName\":7}}" holds? -> true }T
+T{ s\" {\"ie\":6,\"lam\":{\"binderInfo\":\"instImplicit\",\"body\":5,\"name\":6,\"type\":3}}" holds?
+   -> true }T
+T{ s\" {\"ie\":7,\"letE\":{\"body\":6,\"name\":4,\"nondep\":true,\"type\":1,\"value\":2}}" holds?
+   -> true }T
+\ Names that print alike: a.b (two parts) and «a.b» (one); X.1 and X.«1».
+: alike ( -- decl ) s" w" prop
+  s" a" nm s" b" nm. 0 box expr-mk-const s" a.b" nm 0 box expr-mk-const app
+  s" X" nm 1 nm# 0 box expr-mk-const app s" X" nm s" 1" nm. 0 box expr-mk-const app 1 def ;
+T{ mk-empty-array alike written s\" {\"in\":3,\"str\":{\"pre\":2,\"str\":\"b\"}}" holds?
+   -> outcome-ok true }T
+T{ s\" {\"in\":4,\"str\":{\"pre\":0,\"str\":\"a.b\"}}" holds? s\" {\"in\":6,\"num\":{\"i\":1,\"pre\":5}}" holds?
+   s\" {\"in\":8,\"str\":{\"pre\":7,\"str\":\"1\"}}" holds? -> true true true }T
 
 \ ---- add-decl.fs over the double: accepted, in Lean's order of refusals.
 variable e0  0 box e0 !
@@ -209,6 +251,12 @@ T{ k-foreign ref s" u" cB cB all cB 0 bv lam thm add s" was not checked" says? -
 s" A" prop 0 ax decl-val 0 cinfo-new env1 list-cons constant k-replaced
 T{ k-replaced ks-visible array-size -> 0 }T
 T{ k-replaced ref s" v" A A thm add s" was not checked" says? -> true }T
+\ A visible constant whose re-check fails (t, whose type names A, which an object the
+\ session did not insert replaced): the refusal names t, then the declaration.
+s" A" prop 0 ax decl-val 0 cinfo-new env2 ref list-cons constant k-dep
+T{ k-dep ref s" q" type0 prop 1 def add dup
+   s" LeanForth: the kernel's re-check of the visible constant 't' failed: " says?
+   swap s" ; 'q' is not added" says? -> true true }T
 \ Backtracked: env1 does not have t, which env2 added.
 T{ env1 ref s" w" s" t" cst prop thm add exc# -> 0 }T
 \ Universe levels: A.{0} for a constant of none; an undeclared parameter; one twice.
@@ -287,7 +335,7 @@ T{ env1 ref 0 box A A kernel-is-def-eq s" Lean.Kernel.isDefEq is not available" 
 T{ env1 ref 0 box A kernel-whnf exc# env1 ref 0 box A kernel-check exc# -> 12 12 }T
 
 \ ---- The run's verdict, read: the slots counted, the declaration's own name, part by part.
-s" m" lmvar constant l-mvar
+s" m" lmvar constant m-level
 lf-bridge-private order+
 : staged ( array decl -- ) ks ks-decl ! ks ks-cinfos ! 100000 ck-start true ck-any-version!
   ['] ks-produce ck-produce drop ;
@@ -340,7 +388,7 @@ T{ d-t decl-val outcome-unknown outcome-exc 0 ctor-get string-text
 \ The first universe parameter not declared: none for a level metavariable (an add
 \ refuses it first, as a metavariable).
 s" u" one kd kd-params !
-T{ l-mvar undeclared s" u" lv succ undeclared s" v" lv undeclared s" v" nm name-eq
+T{ m-level undeclared s" u" lv succ undeclared s" v" lv undeclared s" v" nm name-eq
    -> 0 0 1 }T
 T{ s" u" lv s" v" lv level-mk-imax undeclared s" v" nm name-eq -> 1 }T
 T{ s" v" lv s" u" lv level-mk-max undeclared s" v" nm name-eq -> 1 }T

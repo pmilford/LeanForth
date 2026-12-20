@@ -61,6 +61,11 @@ T{ 1 box 0 box list-cons fields 6 box option-some dup 0 ctor-get swap ptr-tag
 : l3 ( -- l ) 3 box 5 box 9 box 0 box list-cons list-cons list-cons ;
 T{ l3 dup ' over4 list-first swap dup rc@ swap dec -> 5 1 }T
 T{ 0 box ' over4 list-first -> 0 }T
+\ list-each: each element from the head on, the list borrowed; nil runs nothing.
+variable total
+: sum+ ( x -- ) unbox total +! ;
+T{ 0 total ! l3 dup ' sum+ list-each dup rc@ swap dec total @ -> 1 17 }T
+T{ 7 total ! 0 box ' sum+ list-each total @ -> 7 }T
 : never ( x -- 0 ) drop 0 ;
 T{ l3 dup ' never list-first swap dec -> 0 }T
 T{ 7 box 2 1 0 alloc-ctor 1 field! 1 ctor-get -> 7 box }T

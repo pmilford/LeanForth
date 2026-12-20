@@ -151,16 +151,16 @@ reason = "converter 1c: a binder's kind read from the export's node, which lean4
 [[fault]]
 id = "fconv-stored-dependent"
 file = "src/cli/convert-stored.fs"
-old = '''  swap lfc-tier expr-a@ swap - dup 0< if cvs-cannot then cvs cvs-top @ swap -'''
-new = '''  swap lfc-tier expr-a@ swap - cvs cvs-top @ swap -'''
+old = '''  swap ck-tier expr-a@ swap - dup 0< if cvs-cannot then cvs cvs-top @ swap -'''
+new = '''  swap ck-tier expr-a@ swap - cvs cvs-top @ swap -'''
 test = "$GFORTH tests/convert/library.fs"
 reason = "converter 1c: a dependent arrow written as a plain one, its bound variable named by an outer local"
 
 [[fault]]
 id = "fconv-stored-count"
 file = "src/cli/convert-stored.fs"
-old = '''  over lfc-tier expr-a@ dup >r cvs-count over <> if cvs-cannot then'''
-new = '''  over lfc-tier expr-a@ dup >r cvs-count drop'''
+old = '''  over ck-tier expr-a@ dup >r cvs-count over <> if cvs-cannot then'''
+new = '''  over ck-tier expr-a@ dup >r cvs-count drop'''
 test = "$GFORTH tests/convert/library.fs"
 reason = "converter 1c: a constant applied to fewer arguments than its binders written with @, which takes one for each"
 

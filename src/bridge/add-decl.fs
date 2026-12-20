@@ -45,8 +45,15 @@
 \   env 0 0 decl 0 box elab-add-decl   \ Except.ok env' or Except.error x
 \
 \ State: one context record, kd (the call's Kernel.Environment, visible
-\ ConstantInfos and universe parameters), so that each context adds its
-\ own; one call at a time in a context.
+\ ConstantInfos, and the declaration's name and universe parameters, which
+\ the audit's walk callbacks read there rather than in the walk record:
+\ walk-new's record has no room for them); one call at a time in a context.
+\ The kernel's run is not per context: ks-run drives check-run.fs's
+\ module-level records (ck-state, ck-stage, ck-feeding-record,
+\ ck-worker-feed, ck-snap, ck-out, ck-import and ck-line), which every add
+\ writes, so adds run one at a time in the process (session.fs; a plan row
+\ moves them into a context record before tasks or workers add).
+\ rules is a table laid down while loading, read only after.
 
 base @ decimal
 require ./replace.fs
@@ -71,7 +78,7 @@ end-structure
 : fuel-of ( hb -- fuel ) ?dup 0= if default-fuel then ;
 : counted ( x -- x ) dup inc ;
 : kenv+ ( -- kenv ) kd kd-kenv @ counted ;
-: find+ ( name -- cinfo | 0 ) kenv+ swap counted environment-find some-of ;
+: find+ ( name -- cinfo | 0 ) kenv+ swap counted environment-find option-held ;
 : text-exc ( s -- exc ) kexc-other ;
 \ The text c-addr u with the declaration's name: "... 'n'" .
 : named ( c-addr u -- s ) msg-new kd kd-name @ msg-name+ s" '" msg+ ;
@@ -90,16 +97,15 @@ end-structure
 \ The first universe parameter of l not declared, or 0 (C++'s get_undef_param).
 : param-undeclared ( l -- name | 0 ) level-arg dup kd kd-params @ member? if drop 0 then ;
 : undeclared ( l -- name | 0 )
-  dup scalar? if drop 0 exit then dup level-kind case
-    1 of level-arg recurse endof 4 of param-undeclared endof 5 of drop 0 endof
+  dup scalar? if drop 0 exit then dup level-kind case l-succ of level-arg recurse endof
+    l-param of param-undeclared endof l-mvar of drop 0 endof
     drop dup level-arg recurse ?dup if nip else level-rhs recurse then 0 endcase ;
 : undefined-text ( -- c-addr u )
   s" invalid reference to undefined universe level parameter" ;
 : undeclared-exc ( name -- exc )
   undefined-text msg-new s"  '" msg+ swap msg-name+ s" '" msg+ text-exc ;
 : level-exc ( l -- exc | 0 ) undeclared dup if undeclared-exc then ;
-: levels-exc ( list -- exc | 0 )
-  begin dup scalar? 0= while dup hd level-exc ?dup if nip exit then tl repeat drop 0 ;
+: levels-exc ( list -- exc | 0 ) ['] level-exc list-first ;
 
 \ ---- Constants (infer_constant's order: unknown, the count, each level).
 : params# ( cinfo -- u ) 0 ctor-get val-params list-length ;
@@ -136,11 +142,13 @@ end-structure
   if s" LeanForth: partial declarations are not supported yet: '"
   else s" LeanForth: unsafe declarations are not supported yet: '" then named text-exc ;
 : ?unsafe ( code -- exc | 0 ) dup 1 = if drop 0 else unsafe-exc then ;
+: terms-audit ( val kind -- exc | 0 )
+  over val-type expr-audit ?dup if nip nip exit then
+  val-value ?dup if expr-audit else 0 then ;
 : audit ( val kind -- exc | 0 ) {: v k :}
   v val-name kd kd-name ! v val-params kd kd-params ! declared ?dup if exit then
   v val-params repeated ?dup if repeated-exc exit then
-  v k val-safety ?unsafe ?dup if exit then
-  v val-type expr-audit ?dup if exit then v k val-value ?dup if expr-audit else 0 then ;
+  v k val-safety ?unsafe ?dup if exit then v k terms-audit ;
 
 \ ---- Mutual blocks, quotients and inductive types (never to the kernel in this slice).
 : other-safety? ( code list -- flag )
@@ -164,29 +172,27 @@ end-structure
   kexc-text ;
 
 \ ---- The kernel's verdict as Lean's exception.
-\ Lean's heading of the rule a diagnostic code reports (type_checker.cpp's
-\ and environment.cpp's exceptions), or 0 0.
-: rule-4 ( code -- c-addr u | 0 0 )
-  case lf-diag-undeclared-param of undefined-text endof
-    lf-diag-duplicate-param of s" duplicate universe level parameter" endof
-    0 0 rot endcase ;
-: rule-3 ( code -- c-addr u | 0 0 )
-  case lf-diag-already-declared of s" already declared" endof
-    lf-diag-level-count of s" incorrect number of universe levels" endof
-    lf-diag-not-defeq of s" type mismatch" endof dup rule-4 rot endcase ;
-: rule-2 ( code -- c-addr u | 0 0 )
-  case lf-diag-argument-apart of s" application type mismatch" endof
-    lf-diag-value-apart of s" declaration type mismatch" endof
-    lf-diag-let-value-apart of s" declaration type mismatch" endof
-    dup rule-3 rot endcase ;
-: type-expected? ( code -- flag )
-  dup lf-diag-type-expected lf-diag-not-proposition within swap lf-diag-body-type = or ;
-: rule-text ( code -- c-addr u | 0 0 )
-  dup type-expected? if drop s" type expected" exit then
-  case lf-diag-function-expected of s" function expected" endof
-    lf-diag-invalid-proj of s" invalid projection" endof dup rule-2 rot endcase ;
+\ Lean's heading of the rule each diagnostic code reports (type_checker.cpp's
+\ and environment.cpp's exceptions), in core/diagnostics.fs's catalogue
+\ layout; the last entry, lf-diag-none, has no text and stands for every
+\ other code.
+create rules
+  lf-diag-type-expected s" type expected" lf-diag-entry,
+  lf-diag-domain-type s" type expected" lf-diag-entry,
+  lf-diag-body-type s" type expected" lf-diag-entry,
+  lf-diag-function-expected s" function expected" lf-diag-entry,
+  lf-diag-invalid-proj s" invalid projection" lf-diag-entry,
+  lf-diag-argument-apart s" application type mismatch" lf-diag-entry,
+  lf-diag-value-apart s" declaration type mismatch" lf-diag-entry,
+  lf-diag-let-value-apart s" declaration type mismatch" lf-diag-entry,
+  lf-diag-already-declared s" already declared" lf-diag-entry,
+  lf-diag-level-count s" incorrect number of universe levels" lf-diag-entry,
+  lf-diag-not-defeq s" type mismatch" lf-diag-entry,
+  lf-diag-undeclared-param undefined-text lf-diag-entry,
+  lf-diag-duplicate-param s" duplicate universe level parameter" lf-diag-entry,
+  lf-diag-none 0 0 lf-diag-entry,
 : rule-msg ( code -- s )
-  dup rule-text ?dup if msg-new nip exit then drop
+  dup rules lf-diag-entry-in lf-diag-entry-name ?dup if msg-new nip exit then drop
   s" LeanForth: LeanForth's kernel refused it, diagnostic " msg-new swap msg-u+ ;
 : loose-text ( -- c-addr u )
   s" type checker does not support loose bound variables, "
@@ -201,13 +207,29 @@ end-structure
 : no-verdict ( outcome -- exc )
   s" LeanForth: the kernel's run of '" named s"  ended without a verdict: " msg+
   swap outcome-text msg+ text-exc ;
+\ The visible constant whose re-check failed: the failed slot's, else (a stage refused
+\ before its slots) the first that names a constant out of view (one replaced by an
+\ object the session did not insert), its own universe parameters declared.
+: visible ( -- array | 0 ) kd kd-visible @ ;
+: out-of-view? ( cinfo -- flag )
+  dup obj-tag swap 0 ctor-get dup val-params kd kd-params ! swap terms-audit
+  dup if dec true then ;
+: culprit ( -- slot | -1 ) visible ?dup 0= if -1 exit then
+  dup array-size ks-slot tuck u> if nip exit then drop ['] out-of-view? array-index ;
+: seen-text ( outcome slot -- s )
+  visible swap array-uget-borrowed cinfo-name
+  s" LeanForth: the kernel's re-check of the visible constant '" msg-new swap msg-name+
+  s" ' failed: " msg+ swap outcome-text msg+ ;
+: seen-exc ( outcome slot -- exc )
+  seen-text s" ; '" msg+ kd kd-name @ msg-name+ s" ' is not added" msg+ text-exc ;
+: unowned ( outcome -- exc ) culprit dup 0< if drop no-verdict else seen-exc then ;
 : undecided-exc ( -- exc )
   s" LeanForth: LeanForth's kernel gave no verdict on '" named text-exc ;
 : limit-exc ( outcome -- exc | 0 )
   dup outcome-exhausted = if drop kexc-timeout exit then
   outcome-full = if kexc-memory else 0 then ;
 : outcome-exc ( val outcome -- exc )
-  dup limit-exc ?dup if nip nip exit then ks-own? 0= if nip no-verdict exit then
+  dup limit-exc ?dup if nip nip exit then ks-own? 0= if nip unowned exit then
   dup outcome-rejected = swap outcome-invalid = or if refused-exc exit then
   drop undecided-exc ;
 \ A THROW of the data or return stack's overflow is Lean's deep recursion.
@@ -218,13 +240,14 @@ end-structure
   dup scalar? if drop false exit then 0 ctor-get 0 box token-set? 0<> ;
 : release ( -- ) kd kd-visible @ ?dup if dec then 0 kd kd-visible ! ;
 : give-back ( -- ) release kd kd-kenv @ dec ;
-: checked ( val kind decl fuel -- r flag ) {: v k decl fuel :}
-  kd kd-visible @ decl fuel ks-run release
-  dup ok? if drop kd kd-kenv @ v k ks-insert true exit then
-  v swap outcome-exc kd kd-kenv @ dec false ;
-: simple ( decl fuel -- r flag ) {: decl fuel :}
-  decl decl-val decl decl-kind 2dup audit ?dup if nip nip give-back false exit then
-  decl fuel checked ;
+: decl-vk ( decl -- val kind ) dup decl-val swap decl-kind ;
+: refusal ( decl outcome -- exc false )
+  swap decl-val swap outcome-exc release kd kd-kenv @ dec false ;
+: accepted ( decl -- kenv' true ) release kd kd-kenv @ swap decl-vk ks-insert true ;
+: checked ( decl fuel -- r flag )
+  over swap kd kd-visible @ -rot ks-run dup ok? if drop accepted exit then refusal ;
+: simple ( decl fuel -- r flag )
+  over decl-vk audit ?dup if nip nip give-back false exit then checked ;
 : kadd ( kenv decl fuel cancel -- r flag ) {: kenv decl fuel cancel :}
   kenv kd kd-kenv ! 0 kd kd-visible !
   cancel cancelled? if kenv dec kexc-interrupted false exit then

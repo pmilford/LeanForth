@@ -347,9 +347,11 @@ create lf-diag-catalogue
   lf-diag-has-mvars s" rejected: declaration has metavariables (M)" lf-diag-entry,
   lf-diag-none s" unknown code" lf-diag-entry,
 : lf-diag-end? ( code entry -- flag ) lf-diag-entry-code tuck = swap lf-diag-none = or ;
-\ The entry of code, or the last entry.
-: lf-diag-entry ( code -- entry )
-  lf-diag-catalogue begin 2dup lf-diag-end? 0= while lf-diag-entry-next repeat nip ;
+\ The entry of code in table (laid down as lf-diag-catalogue is, its last entry
+\ lf-diag-none's), or the last entry.
+: lf-diag-entry-in ( code table -- entry )
+  begin 2dup lf-diag-end? 0= while lf-diag-entry-next repeat nip ;
+: lf-diag-entry ( code -- entry ) lf-diag-catalogue lf-diag-entry-in ;
 
 \ Printing: the code's name, the site and the numbers, or "no diagnostic".
 : lf-diag-name ( code -- c-addr u ) lf-diag-entry lf-diag-entry-name ;

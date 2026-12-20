@@ -112,7 +112,7 @@
   "words": 52
  },
  "src/bridge/add-decl.fs": {
-  "globals": 3,
+  "globals": 4,
   "long lines": 0,
   "long words": 0,
   "rstack": 2,

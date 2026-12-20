@@ -181,6 +181,9 @@ lf-bridge set-current
 \ An Option's value, counted, the Option let go.
 : option-val ( opt -- x true | false )
   dup scalar? if drop false exit then dup 0 ctor-get dup inc swap dec true ;
+\ An Option's value not counted, or 0, the Option let go: the value lives only
+\ while another reference holds it (an environment's map).
+: option-held ( opt -- x | 0 ) dup scalar? if drop 0 exit then dup 0 ctor-get swap dec ;
 lf-bridge-private set-current
 \ The closure's answer for e (lean_apply_1 of both, counted once more).
 : ask ( e w -- r ) walk-f @ dup inc swap dup inc swap apply-1 ;

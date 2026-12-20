@@ -74,6 +74,12 @@ T{ 0 box mk-empty-byte-array 5 byte-array-push dup inc copy-byte-array dup sarra
 T{ list3 array-mk dup array-size over array-capacity rot dup 0 array-get-core swap 2 array-get-core
    -> 3 3 1 box 3 box }T
 T{ 0 box array-mk dup array-size swap array-capacity -> 0 0 }T
+\ array-index: the first element accepted, from index 0; -1 for none and for an empty
+\ Array; the Array borrowed.
+: even? ( x -- flag ) unbox 1 and 0= ;
+T{ list3 array-mk dup ' even? array-index swap dec 0 box array-mk dup ' even? array-index
+   swap dec -> 1 -1 }T
+T{ 3 box 5 box 0 box list-cons list-cons array-mk dup ' even? array-index swap dec -> -1 }T
 T{ leaf dup 0 box list-cons array-mk drop rc@ -> 1 }T   \ the list freed
 T{ 7 box 8 box 9 box 3 arr array-to-list dup 0 ctor-get over 1 ctor-get 1 ctor-get 1 ctor-get
    rot 1 ctor-get 0 ctor-get -> 9 box 0 box 8 box }T

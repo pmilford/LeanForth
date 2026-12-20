@@ -114,13 +114,16 @@
 \ file reports none;
 \ getenv reads the engine bin/leanforth ran, where a host without it
 \ reports none.
-\ State: four shared globals, ck-stage (/stage), ck-feeding-record and
-\ ck-worker-feed (/feed) and ck-state (the run's facts and settings), not
-\ context records, because they own heap blocks, as checker-input.fs's
-\ records do: one run at a time, in any context, its input and environment
-\ landing in the context current while it runs (a parallel run's workers
-\ are the scheduler's, lf-sched). Only the driving task writes them. The command line's own
-\ options and counts are context records (cli/leanforth.fs, tally.fs).
+\ State: module-level records, not context records, because they own heap
+\ blocks, as checker-input.fs's records do: ck-stage (/stage),
+\ ck-feeding-record and ck-worker-feed (/feed), ck-state (the run's facts and
+\ settings), ck-snap, ck-out, ck-import and ck-line. One run at a time in the
+\ process, in any context, its input and environment landing in the context
+\ current while it runs (a parallel run's workers are the scheduler's,
+\ lf-sched). Only the driving task writes them: `leanforth check` once per
+\ run, and the kernel bridge's add path (bridge/session.fs, ks-run) once per
+\ declaration added. The command line's own options and counts are context
+\ records (cli/leanforth.fs, tally.fs).
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/lib.fs
@@ -299,6 +302,9 @@ create ck-snap /snap allot  ck-snap snap-init   \ the snapshot loaded (a base)
 create ck-out /snap allot  ck-out snap-init     \ the snapshot written
 create ck-import /imp allot  ck-import /imp erase   \ what an import pass takes from it
 create ck-stage /stage allot  ck-stage /stage erase
+\ The stage's name, level and expression tier; a record line given to the stage.
+: ck-tier ( -- tier ) ck-stage stage-tier ;
+: ck-stage-line ( c-addr u -- outcome ) ck-stage stage-line ;
 create ck-feeding-record /feed allot  ck-feeding-record /feed erase
 create ck-worker-feed /feed allot  ck-worker-feed /feed erase
 
@@ -525,7 +531,7 @@ create ck-line ck-line-room 2 + allot
 \ the feed does not read), and its size and names.
 : ck-stage-facts ( -- )
   ck-stage stage-unmap ck-stage stage-allocated ck-state ck-stage-bytes !
-  ck-stage stage-tier tier-names cons-numbers ck-state ck-names# ! ;
+  ck-tier tier-names cons-numbers ck-state ck-names# ! ;
 \ The terms: the input's term numbers, those read in place from the
 \ stage (core/terms.fs) and the store's (the feed's copies).
 : ck-input-facts ( -- )
@@ -651,7 +657,7 @@ create ck-line ck-line-room 2 + allot
 \ Records a producer makes in this process instead of an export file (the
 \ kernel bridge's add path, bridge/session.fs; import/stage.fs's
 \ stage-produce): xt ( -- outcome ) gives each line to the stage
-\ (ck-stage stage-line), the stage taking records of any exporter
+\ (ck-stage-line), the stage taking records of any exporter
 \ (LeanForth's own), then sealed, its facts kept and fed as ck-load's.
 : ck-producing ( xt -- outcome )
   ck-log2-least ck-stage stage-init dup ok? 0= if nip exit then drop
@@ -1256,7 +1262,7 @@ end-structure
 : ck-layer-loaded ( k -- outcome ) ck-layer dup ok? if 1 ck-state ck-layers +! then ;
 : ck-layers-load ( -- outcome )
   ck-lay-ids-made dup ok? 0= if exit then drop
-  ck-snap snap-n @ ck-stage stage-tier tier-names cons-numbers
+  ck-snap snap-n @ ck-tier tier-names cons-numbers
   ck-layer-names 2@ nip ['] ck-layer-loaded ok-each nip nip ;
 \ A base of an older verdict version inside the window is carried alone
 \ or with an export; with layers (plan step 6.2.5c7), or with an export
