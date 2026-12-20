@@ -225,7 +225,14 @@ create kind-sizes ( tag-promise .. tag-reserved )
 \ The word of a kind table (one per tag from tag-promise) run on o.
 : by-kind ( o table -- i*x ) over ptr-tag tag-promise - cells + @ execute ;
 : kind-byte-size ( o -- n ) kind-sizes by-kind ;
-: object-byte-size ( o -- n ) dup cs-sz ?dup if nip else kind-byte-size then ;
+\ Arrays, scalar arrays, strings and closures go by their kind always (object.cpp
+\ 214-236): a module file's have m_cs_sz 1 (lean_set_non_heap_header_for_big).
+: sized-by-kind? ( o -- flag )
+  ptr-tag dup tag-closure tag-array 1+ within swap tag-sarray tag-string 1+ within or ;
+\ lean_object_byte_size: those by their kind, another object by its m_cs_sz, by its kind
+\ when that is 0.
+: object-byte-size ( o -- n )
+  dup sized-by-kind? 0= if dup cs-sz ?dup if nip exit then then kind-byte-size ;
 \ lean_free_object: give back an object's memory, its children untouched.
 : free-object ( o -- )
   dup ptr-tag max-ctor-tag > if dup kind-byte-size dealloc else free-small then ;

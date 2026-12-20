@@ -20,7 +20,8 @@
 \
 \ File-format words (sectioned files, src/lib/sections.fs): u32-le! and
 \ u32-le@ write and read one field as four bytes, least significant first,
-\ on any host; u32s>le and le>u32s do so for n fields, copying the block
+\ on any host, and s32-le@ reads them as a signed number; u32s>le and
+\ le>u32s do so for n fields, copying the block
 \ whole when the host keeps a packed field in memory in that same order
 \ (checked once while loading: u32-block?), and field by field otherwise.
 \ u32s>le-fields and le>u32s-fields, the field-by-field versions, are
@@ -37,7 +38,7 @@
 \   \ prints: 7 -1
 \
 \ Interface: u32s u32-mask u32@ u32! u32-native u32-sound? u32-bytes@
-\ u32-bytes! u32-le! u32-le@ u32s>le le>u32s u32-block? u32s>le-fields
+\ u32-bytes! u32-le! u32-le@ s32-le@ u32s>le le>u32s u32-block? u32s>le-fields
 \ le>u32s-fields. Requires portability.fs and module.fs; helpers are
 \ private in lf-lib-private (ADR 0010).
 
@@ -109,6 +110,9 @@ synonym u32! l! ( u addr -- )
 \ the names the file formats use.
 : u32-le! ( u c-addr -- ) u32-bytes! ;
 : u32-le@ ( c-addr -- u ) u32-bytes@ ;
+\ The same four bytes read as a signed number, -2^31 .. 2^31-1 (a file's int32 field):
+\ the sign bit flipped, then -2^31 taken away, which is exact in a cell of any width.
+: s32-le@ ( c-addr -- n ) u32-le@ [ 1 31 lshift negate ] literal tuck xor swap - ;
 
 lf-lib-private set-current
 \ Whether packed memory is already little-endian: the field 1 has its one

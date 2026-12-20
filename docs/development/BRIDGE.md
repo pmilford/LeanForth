@@ -185,7 +185,8 @@ it gives no terms"`, never a term or a yes.
   known differences (`differences.txt`, the list above), 0 failing. `python3 scripts/kernel_calls.py --make
   [LEAN]` remakes the seed and `lean.expected`.
 - **Front end:** `make test-il-frontend SEED=DIR` runs `Lean.Elab.runFrontend` on the 28
-  inputs of `tests/il/fixtures/Frontend.lean`, 24 of them `prelude` inputs of axioms,
+  `prelude` inputs of `tests/il/fixtures/Frontend.lean` (and on 12 that import Init, slice 5a:
+  [RUN.md](../user/RUN.md), their 5 differences in `frontend.differences`), 24 of them inputs of axioms,
   definitions, theorems, opaque constants and examples (several in one input, 10 with errors:
   type mismatches, a redeclaration, too many universe levels, the code generator's), and
   compares the messages and results with pinned Lean's. On 2026-12-19: 28 of 28 agree, in
@@ -245,11 +246,15 @@ it gives no terms"`, never a term or a yes.
   slice 4a. They stay counted as missing runtime words (`bin/leanforth run --missing`).
   `add-decl`, `elab-add-decl`, their without-checking twins and the three kernel-debug words
   are written (slice 4a, above).
-- Inductive types, structures and `import Init` do not reach the kernel yet (2026-12-19,
-  `bin/leanforth run --seed ... --seed tests/il/fixtures/frontend.seed --trace-stop` with
-  `frontend 29`, `frontend 30` and `frontendImports 2`, about 24 s each): the inductive type and
-  the structure are refused, failing closed, with `(kernel) LeanForth: quotient and inductive
-  declarations are not supported yet`, and the later `#check` finds no constant; `import Init`
-  (with `LEAN_PATH` on the toolchain's `lib/lean`) stops with THROW -4410 at
-  `compacted-region-read`, in `readModuleDataPartsOfMod` of `importModulesCore`.
+- Inductive types and structures do not reach the kernel yet (2026-12-19, `bin/leanforth run
+  --seed ... --seed tests/il/fixtures/frontend.seed --trace-stop` with `frontend 29` and
+  `frontend 30`, about 24 s each): they are refused, failing closed, with `(kernel)
+  LeanForth: quotient and inductive declarations are not supported yet`, and the later
+  `#check` finds no constant.
+- With `import Init` (slice 5a reads pinned Lean's module files), the imported constants are in
+  Lean's environment but were not inserted by LeanForth's kernel, so a declaration whose terms
+  name one is refused, failing closed (`the constant 'Eq' was not checked by LeanForth's
+  kernel`), and so are the axioms Lean's `addAsAxiom` then tries for it; `#eval`'s unsafe
+  `_eval` is refused as unsafe (2026-12-19, `frontendImports 32` to `36` and `41`, listed in
+  `tests/il/fixtures/frontend.differences`). Checking the imports is the next slice.
 - `expr-dbg-to-string` is not ported. Init, Std and Lean use it once.

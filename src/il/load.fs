@@ -24,7 +24,9 @@
 \ lacks (decls.fs's rt-bind; an extern implemented in Lean, such as
 \ lean_string_intercalate, is called through it), its trailing void
 \ parameters given box 0 as Lean's C code gives them; B (implemented_by,
-\ already applied by Lean's compiler in the IR) is read and not needed.
+\ already applied by Lean's compiler in the IR) is read and not needed; I keeps the C
+\ symbol of one of the module's initialisers as the image's (decls.fs's init-symbol-add,
+\ for lean_run_mod_init_core); a symbol twice is malformed.
 \
 \ load-new ( arena-size -- loader outcome ) a loader, its arena and its
 \ emitter; load-free ( loader -- ). load-seed ( c-addr u init? loader --
@@ -154,16 +156,18 @@ create why-names s" a call of a name with no usable declaration" counted,
 : failed-report ( ld -- ) dup ld-verbose @ 0= if drop exit then
   ." not compiled: " dup ld-seed seed-decl @ decl-name @ cell-count type ."  ("
   why-names swap ld-em @ emit-why 1- counted-nth count type ." )" cr ;
-\ A declaration kept for initialisation; one an L record made a closed term must be a
-\ constant (one that failed to compile is kept as failed), else the seed is
-\ malformed.
-: lazy-call? ( info -- flag )
-  dup info-lazy @ 0<> swap info-kind @ info-function info-extern one-of2? and ;
+\ A declaration that is no constant: an extern, or an F record of parameters.
+: no-constant? ( decl -- flag ) dup decl-kind @ il-extern = swap decl-xs @ items 0<> or ;
+\ The F or E record of a name an L record marked: refused unless a constant, by the record
+\ itself, before it is compiled (a function whose body did not compile was let through
+\ when its compiled kind was asked: the done check of main, 2026-12-19).
+: lazy-decl? ( decl -- flag )
+  dup decl-name @ cell-count info-find dup if info-lazy @ then 0<> swap no-constant? and ;
 \ An L record's declaration come: one fewer open in ld.
 : lazy-closed ( ld info -- ld info ) 2dup info-lazy @ if -1 swap ld-lazy-open +! exit then
   drop ;
 : note-decl ( ld -- )
-  dup ld-seed seed-decl @ decl-name @ cell-count info-find dup lazy-call? ?bad lazy-closed
+  dup ld-seed seed-decl @ decl-name @ cell-count info-find lazy-closed
   over ld-pending slab-push ok? 0= if outcome-full seed-fail then drop ;
 \ At a module's end: an L record whose F record never came is malformed (review tr-p3b
 \ H1).
@@ -172,7 +176,9 @@ create why-names s" a call of a name with no usable declaration" counted,
 \ the seed refused.
 : twice ( ld -- ) dup ld-seed seed-decl @ decl-name @ cell-count info-find swap ld-twice !
   outcome-invalid seed-fail ;
-: r-decl ( ld -- ld ) dup ld-em @ over ld-seed seed-decl @ emit-decl
+\ A declaration kept for initialisation (one that failed to compile is kept as failed).
+: decl-of ( ld -- ld decl ) dup ld-seed seed-decl @ ;
+: r-decl ( ld -- ld ) decl-of lazy-decl? ?bad dup ld-em @ over decl-of nip emit-decl
   dup outcome-invalid = if drop dup twice then
   ok? 0= if dup failed-report then dup note-decl ;
 : r-forward ( ld -- ld )
@@ -224,12 +230,20 @@ create why-names s" a call of a name with no usable declaration" counted,
 : r-export ( ld -- ld ) >r
   r@ ld-seed seed-rest rest-field exported ?dup
   if export-xt -rot export-cname r> bind exit then 2drop r> ;
+\ I SYMBOL: the C symbol of one of the module's initialisers (runtime_, meta_ or plain
+\ initialize_, EmitC's names), which the image holds from now on; P SYMBOL: one its seed
+\ cut (--reached); a symbol twice is malformed (a module's initialiser is defined once).
+: symbol-field ( ld -- ld c-addr' u' c-addr u ) dup ld-seed seed-rest rest-field ;
+: symbol-add ( ld c-addr' u' c-addr u n -- ld ) init-symbol-add 0= ?bad 2drop ;
+: r-symbol ( ld -- ld ) symbol-field init-held symbol-add ;
+: r-cut ( ld -- ld ) symbol-field init-cut symbol-add ;
 : r-skip ( ld -- ld ) ;
 128 ' r-skip xt-table: record-readers
 ' r-decl char F record-readers xt-table!   ' r-decl char E record-readers xt-table!
 ' r-forward char Q record-readers xt-table! ' r-module char M record-readers xt-table!
 ' r-sig char Y record-readers xt-table!    ' r-init char N record-readers xt-table!
 ' r-export char X record-readers xt-table!  ' r-lazy char L record-readers xt-table!
+' r-symbol char I record-readers xt-table!  ' r-cut char P record-readers xt-table!
 : records ( ld -- outcome )
   begin dup ld-seed seed-record ok-then? while
     ?dup 0= if lazies-closed drop outcome-ok exit then record-readers xt-table@ execute

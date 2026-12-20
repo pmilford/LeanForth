@@ -5,8 +5,10 @@
 \ file, and evaluates `il-run 100 + (bye)`). Untrusted: a run is a program run, never
 \ evidence for a proof.
 \
-\   run [--seed FILE]... [--no-init] [--stats] [--missing] [--verbose] [--keep-going]
-\       [--trace-stop] NAME ARG...
+\   run [--lean-path DIR] [--seed FILE]... [--no-init] [--stats] [--missing] [--verbose]
+\       [--keep-going] [--trace-stop] NAME ARG...
+\ (--lean-path DIR, the folder of the module files an import reads, is the launcher's:
+\ scripts/leanforth-run.sh puts DIR first in LEAN_PATH and passes the rest here.)
 \
 \ The seeds are loaded in the order given (docs/development/SEED.md). The
 \ function's Lean signature is its Y record: its argument and result
@@ -46,6 +48,7 @@ require ../lib/xt-table.fs
 require ./il.fs
 require ./decls.fs
 require ./load.fs
+require ./image.fs
 
 lf-il-private module-open
 rt-needs obj-tag ctor-get alloc-ctor ctor-set mk-string-unchecked string-cstr string-size
@@ -218,8 +221,8 @@ begin-structure /run
   field: rn-trace
 end-structure
 : usage ( -- )
-  ." usage: run [--seed FILE]... [--no-init] [--stats] [--missing] [--verbose]"
-  ."  [--keep-going] [--trace-stop]" cr
+  ." usage: run [--lean-path DIR] [--seed FILE]... [--no-init] [--stats] [--missing]"
+  ."  [--verbose] [--keep-going] [--trace-stop]" cr
   s"   NAME ARG..." 4 run-fail ;
 \ The next argument; an empty one is an argument (an empty String), only the end
 \ of the command line has no address.

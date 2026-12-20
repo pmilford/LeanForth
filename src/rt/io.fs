@@ -129,11 +129,22 @@ create errno-rows   \ errno, kind, the length of libuv's text, the text; errno 0
 30 13 row" read-only file system"  31 14 row" too many links"
 32 3 row" broken pipe"  36 12 row" name too long"  0 ,
 : row-next ( row -- row' ) dup 2 cells + @ aligned 3 cells + + ;
-: errno-row ( errno -- row|0 )
-  errno-rows begin dup @ while 2dup @ = if nip exit then row-next repeat 2drop 0 ;
+: row-find ( errno rows -- row|0 )
+  begin dup @ while 2dup @ = if nip exit then row-next repeat 2drop 0 ;
+: row-text ( row -- addr u ) dup 3 cells + swap 2 cells + @ ;
+: errno-row ( errno -- row|0 ) errno-rows row-find ;
 : errno-kind ( errno -- addr u kind )
-  errno-row ?dup 0= if s" unknown error" 1 exit then
-  dup 3 cells + over 2 cells + @ rot cell+ @ ;
+  errno-row ?dup 0= if s" unknown error" 1 exit then dup row-text rot cell+ @ ;
+\ C's strerror of the errnos whose glibc text is not libuv's (glibc's words): Lean's C++
+\ prints strerror where it reads a file itself (module.cpp's lean_compacted_region_read).
+create glibc-rows
+5 0 row" Input/output error"  12 0 row" Cannot allocate memory"
+16 0 row" Device or resource busy"  17 0 row" File exists"  21 0 row" Is a directory"
+23 0 row" Too many open files in system"  36 0 row" File name too long"  0 ,
+\ strerror's text of an errno: glibc's own row, else libuv's (its first letter glibc's in
+\ capital, which a caller writes).
+: strerror ( errno -- addr u )
+  dup glibc-rows row-find ?dup if nip row-text exit then errno-kind drop ;
 lf-rt set-current
 \ lean_decode_io_error: an errno and the file it is about (0 for none) as an IO.Error.
 : decode-io-error ( errno fname|0 -- e ) swap dup errno-kind >r mk-string r> kind-error ;
@@ -208,8 +219,13 @@ stderr std-handle constant stderr-handle
 \ ---- Streams: Lean's IO.FS.Stream, made from a handle by Lean code (part P2).
 -4312 constant rt-unlinked   \ a word whose Lean code is not translated yet
 export-hook stream-of-handle ( h -- stream )   \ IO.FS.Stream.ofHandle's export
-: no-stream ( h -- stream ) drop rt-unlinked throw ;
-' no-stream is stream-of-handle
+\ A hook of one argument whose export no seed has bound yet.
+: hook-unlinked ( x -- ) drop rt-unlinked throw ;
+' hook-unlinked is stream-of-handle
+\ IO.userError's export (lean_mk_io_user_error): the runtime's IO errors made of a text
+\ (region.fs) are userErrors, as Lean's C++ io_result_mk_error makes them.
+export-hook mk-io-user-error ( s -- e )
+' hook-unlinked is mk-io-user-error
 lf-rt-private set-current
 \ streams (heap.fs): stdin, stdout, stderr, made at the first get.
 : stream ( handle i -- stream )

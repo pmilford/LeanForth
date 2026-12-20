@@ -1,5 +1,8 @@
 lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc tests/il/fixtures/Tasks.lean
 M Init.Prelude 0
+I runtime_initialize_Init_Prelude
+I meta_initialize_Init_Prelude
+I initialize_Init_Prelude
 L System.Platform.numBits._closed_0
 E Nat.add tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_add
 E Nat.mul tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_mul
@@ -31,12 +34,18 @@ E String.ofList obj 1 1 0 tobj 1 standard all lean_string_mk
 Y String.ofList 1 List Char String
 E panicCore tobj 3 1 0 erased 2 1 tobj 3 0 obj 1 standard all lean_panic_fn_borrowed
 M Init.Core 0
+I runtime_initialize_Init_Core
+I meta_initialize_Init_Core
+I initialize_Init_Core
 E Task.pure obj 2 1 0 erased 2 0 tobj 1 standard all lean_task_pure
 E Task.get tobj 2 1 0 erased 2 0 obj 1 standard all lean_task_get_own
 E Task.spawn obj 3 1 0 erased 2 0 tobj 3 0 tobj 1 standard all lean_task_spawn
 E Task.map obj 6 1 0 erased 2 0 erased 3 0 tobj 4 0 obj 5 0 tobj 6 0 u8 1 standard all lean_task_map
 E Task.bind obj 6 1 0 erased 2 0 erased 3 0 obj 4 0 obj 5 0 tobj 6 0 u8 1 standard all lean_task_bind
 M Init.Data.List.Basic 0
+I runtime_initialize_Init_Data_List_Basic
+I meta_initialize_Init_Data_List_Basic
+I initialize_Init_Data_List_Basic
 F List.reverseAux._redArg tobj 2 1 0 tobj 2 0 tobj
 C tobj 1 tobj 2
 A List.nil 0 0 0 0
@@ -94,6 +103,9 @@ V 3 tobj fap List.range.loop 2 1 2
 R 3
 Y List.range 1 Nat List Nat
 M Init.Data.UInt.BasicAux 0
+I runtime_initialize_Init_Data_UInt_BasicAux
+I meta_initialize_Init_Data_UInt_BasicAux
+I initialize_Init_Data_UInt_BasicAux
 E UInt32.add u32 2 1 0 u32 2 0 u32 1 standard all lean_uint32_add
 Y UInt32.add 2 UInt32 UInt32 UInt32
 E UInt64.toNat tobj 1 1 0 u64 1 standard all lean_uint64_to_nat
@@ -102,10 +114,16 @@ E UInt8.toUInt64 u64 1 1 0 u8 1 standard all lean_uint8_to_uint64
 Y UInt8.toUInt64 1 UInt8 UInt64
 E USize.ofNat usize 1 1 1 tobj 1 standard all lean_usize_of_nat
 M Init.Data.String.Bootstrap 0
+I runtime_initialize_Init_Data_String_Bootstrap
+I meta_initialize_Init_Data_String_Bootstrap
+I initialize_Init_Data_String_Bootstrap
 E String.push obj 2 1 0 obj 2 0 u32 1 standard all lean_string_push
 Y String.push 2 String Char String
 E String.Internal.append obj 2 1 0 obj 2 1 obj 1 standard all lean_string_append
 M Init.Data.Repr 0
+I runtime_initialize_Init_Data_Repr
+I meta_initialize_Init_Data_Repr
+I initialize_Init_Data_Repr
 L _private.Init.Data.Repr.0.Nat.reprArray._closed_0
 L _private.Init.Data.Repr.0.Nat.reprArray._closed_1
 L _private.Init.Data.Repr.0.Nat.reprArray._closed_2
@@ -354,6 +372,9 @@ I 12 1 1 0
 R 12
 Y Nat.reprFast 1 Nat String
 M Init.Util 0
+I runtime_initialize_Init_Util
+I meta_initialize_Init_Util
+I initialize_Init_Util
 L mkPanicMessage._closed_2
 L mkPanicMessage._closed_0
 L mkPanicMessage._closed_1
@@ -392,24 +413,45 @@ V 20 obj fap String.Internal.append 2 19 5
 R 20
 Y mkPanicMessageWithDecl 5 String String Nat Nat String String
 M Init.System.ST 0
+I runtime_initialize_Init_System_ST
+I meta_initialize_Init_System_ST
+I initialize_Init_System_ST
 E ST.Prim.mkRef tobj 4 1 0 erased 2 0 erased 3 0 tobj 4 0 void 1 standard all lean_st_mk_ref
 E ST.Prim.Ref.get tobj 4 1 0 erased 2 0 erased 3 1 tobj 4 0 void 1 standard all lean_st_ref_get
 E ST.Prim.Ref.take tobj 4 1 0 erased 2 0 erased 3 1 tobj 4 0 void 1 standard all lean_st_ref_take
 E ST.Prim.Ref.put tagged 5 1 0 erased 2 0 erased 3 1 tobj 4 0 tobj 5 0 void 1 standard all lean_st_ref_put
 M Init.Data.UInt.Basic 0
+I runtime_initialize_Init_Data_UInt_Basic
+I meta_initialize_Init_Data_UInt_Basic
+I initialize_Init_Data_UInt_Basic
 E UInt64.lor u64 2 1 0 u64 2 0 u64 1 standard all lean_uint64_lor
 Y UInt64.lor 2 UInt64 UInt64 UInt64
 E UInt64.shiftLeft u64 2 1 0 u64 2 0 u64 1 standard all lean_uint64_shift_left
 Y UInt64.shiftLeft 2 UInt64 UInt64 UInt64
 M Init.Data.ByteArray.Basic 0
+I runtime_initialize_Init_Data_ByteArray_Basic
+I meta_initialize_Init_Data_ByteArray_Basic
+I initialize_Init_Data_ByteArray_Basic
 E ByteArray.get! u8 2 1 1 obj 2 1 tobj 1 standard all lean_byte_array_get
 M Init.Data.String.Defs 0
+I runtime_initialize_Init_Data_String_Defs
+I meta_initialize_Init_Data_String_Defs
+I initialize_Init_Data_String_Defs
 E String.append obj 2 1 0 obj 2 1 obj 1 standard all lean_string_append
 M Init.Data.String.Basic 0
+I runtime_initialize_Init_Data_String_Basic
+I meta_initialize_Init_Data_String_Basic
+I initialize_Init_Data_String_Basic
 E String.Pos.Raw.get u32 2 1 1 obj 2 1 tobj 1 standard all lean_string_utf8_get
 M Init.Data.String.Modify 0
+I runtime_initialize_Init_Data_String_Modify
+I meta_initialize_Init_Data_String_Modify
+I initialize_Init_Data_String_Modify
 E String.Pos.Raw.set obj 3 1 0 obj 2 1 tobj 3 0 u32 1 standard all lean_string_utf8_set
 M Init.Data.ByteArray.Extra 0
+I runtime_initialize_Init_Data_ByteArray_Extra
+I meta_initialize_Init_Data_ByteArray_Extra
+I initialize_Init_Data_ByteArray_Extra
 L ByteArray.toUInt64LE!._closed_1
 L ByteArray.toUInt64LE!._closed_0
 L ByteArray.toUInt64LE!._closed_2
@@ -499,6 +541,9 @@ V 50 u64 fap UInt8.toUInt64 1 49
 V 51 u64 fap UInt64.lor 2 47 50
 R 51
 M Init.System.IOError 0
+I runtime_initialize_Init_System_IOError
+I meta_initialize_Init_System_IOError
+I initialize_Init_System_IOError
 L IO.Error.fopenErrorToString._closed_2
 L IO.Error.fopenErrorToString._closed_0
 L IO.Error.fopenErrorToString._closed_1
@@ -1024,6 +1069,9 @@ D 1 1 0 0
 R 157
 X IO.Error.toString lean_io_error_to_string
 M Init.System.IO 0
+I runtime_initialize_Init_System_IO
+I meta_initialize_Init_System_IO
+I initialize_Init_System_IO
 L IO.TaskState.toString._closed_0
 L IO.TaskState.toString._closed_1
 L IO.TaskState.toString._closed_2
@@ -1120,6 +1168,9 @@ E IO.getTaskState u8 3 1 0 erased 2 1 obj 3 0 void 1 standard all lean_io_get_ta
 E IO.wait tobj 3 1 0 erased 2 0 obj 3 0 void 1 standard all lean_io_wait
 E IO.waitAny tobj 4 1 0 erased 2 1 tobj 3 0 erased 4 0 void 1 standard all lean_io_wait_any
 M Init.Data.Random 0
+I runtime_initialize_Init_Data_Random
+I meta_initialize_Init_Data_Random
+I initialize_Init_Data_Random
 F mkStdGen obj 1 1 1 tobj
 V 2 tagged num 2147483562
 V 3 tobj fap Nat.div 2 1 2
@@ -1187,6 +1238,9 @@ F IO.stdGenRef tobj 0
 Z
 N init IO.stdGenRef _private.Init.Data.Random.0.initFn._@.Init.Data.Random.2456098205._hygCtx._hyg.2
 M Init.System.Promise 0
+I runtime_initialize_Init_System_Promise
+I meta_initialize_Init_System_Promise
+I initialize_Init_System_Promise
 L IO.Promise.result!._redArg._closed_0
 E IO.Promise.new tobj 3 1 0 erased 2 0 erased 3 0 void 1 standard all lean_io_promise_new
 E IO.Promise.resolve tagged 4 1 0 erased 2 0 tobj 3 1 tobj 4 0 void 1 standard all lean_io_promise_resolve
@@ -1222,6 +1276,9 @@ O
 V 6 u8 num 0
 R 6
 M Init.Task 0
+I runtime_initialize_Init_Task
+I meta_initialize_Init_Task
+I initialize_Init_Task
 Q _private.Init.Task.0.Task.mapList.go._redArg 5
 F _private.Init.Task.0.Task.mapList.go._redArg._lam_0 tobj 3 1 0 tobj 2 0 tobj 3 0 tagged
 V 4 tobj fap List.reverse._redArg 1 1

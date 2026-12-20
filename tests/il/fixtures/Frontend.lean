@@ -14,7 +14,12 @@ definition, an axiom, an arrow; then (7 on, slice 4a: the declarations LeanForth
 axioms, definitions, theorems, opaque constants and examples, with universe parameters, several
 in one input, and wrong ones (each refused by the elaborator before the kernel); 29 and 30 an
 inductive type and a structure, which LeanForth's kernel does not take yet (no run line: their
-chains are followed with bin/leanforth run --trace-stop, docs/development/BRIDGE.md). -/
+chains are followed with bin/leanforth run --trace-stop, docs/development/BRIDGE.md); then (31 on)
+inputs that import Init (slice 5b): #check of a theorem, #eval, simp and decide, a theorem and a
+definition (which reach the kernel's add-decl), #print, #reduce, a proposition; 41 a theorem whose
+value names Nat, which LeanForth's kernel refuses while Init is not checked, and then takes as an
+axiom (Lean's addDecl falls back to addAsAxiom), as a later theorem shows. The inputs that
+LeanForth runs differently are listed, with the reason, in frontend.differences. -/
 def inputs : Array String := #["prelude\n#check Type", "prelude\n#check Prop", "#check Nat",
   "prelude\n#check fun (α : Type) (a : α) => a", "prelude\ndef T : Type 1 := Type\n#check T",
   "prelude\naxiom A : Prop\n#check A", "prelude\n#check Type 3 → Prop",
@@ -41,7 +46,12 @@ def inputs : Array String := #["prelude\n#check Type", "prelude\n#check Prop", "
   "prelude\ndef d1 : Type := Prop\ndef d2 : Type := d1\ndef d3 (x : d2) : d1 := x\n#check d3",
   "prelude\naxiom F : Prop → Prop\naxiom fp : (p : Prop) → F p\ntheorem tf : F Prop := fp Prop",
   "prelude\ninductive N : Type where\n  | z : N\n  | s : N → N\n#check N.s",
-  "prelude\nstructure Pt : Type where\n  x : Prop\n  y : Prop\n#check Pt.x"]
+  "prelude\nstructure Pt : Type where\n  x : Prop\n  y : Prop\n#check Pt.x",
+  "#check Nat.add_comm", "#eval 2 + 2", "#check (by simp : 2 + 2 = 4)",
+  "example : 2 + 2 = 4 := by decide", "theorem two : 2 + 2 = 4 := rfl",
+  "def f (n : Nat) : Nat := n + 1\n#eval f 2", "#check (fun x => x + 1 : Nat → Nat)",
+  "#print Nat.add", "#reduce 2 + 2", "#check ∀ n : Nat, n + 0 = n",
+  "axiom P : Prop\naxiom p : P\ntheorem t : P := (fun (_ : Nat) => p) 0\ntheorem u : P := t\n#check u"]
 
 /-- runFrontend on input k, the search path first set from LEAN_PATH when `path`. -/
 unsafe def frontendOf (path : Bool) (k : Nat) : String :=
@@ -85,3 +95,15 @@ unsafe def frontendImports (k : Nat) : String := frontendOf true k
 -- run: frontend 26
 -- run: frontend 27
 -- run: frontend 28
+-- run: frontendImports 2
+-- run: frontendImports 31
+-- run: frontendImports 32
+-- run: frontendImports 33
+-- run: frontendImports 34
+-- run: frontendImports 35
+-- run: frontendImports 36
+-- run: frontendImports 37
+-- run: frontendImports 38
+-- run: frontendImports 39
+-- run: frontendImports 40
+-- run: frontendImports 41

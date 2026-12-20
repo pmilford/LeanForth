@@ -105,9 +105,9 @@ src/bridge/decl.fs:val-cval  a field of a declaration's Val (its ConstantVal), n
 src/bridge/decl.fs:cval-name  a field of Lean's ConstantVal (the name), not an Expr's
 src/bridge/decl.fs:cval-params  a field of Lean's ConstantVal (the universe parameters), not an Expr's or a List's
 src/bridge/decl.fs:cval-type  a field of Lean's ConstantVal (the type), not an Expr's
-src/bridge/kexc.fs:except-error  Lean's Except.error (tag 0), not EStateM's result (io.fs, whose ok is tag 0)
-src/bridge/kexc.fs:except-ok  Lean's Except.ok (tag 1), not Option.some or EStateM's error
 src/bridge/kexc.fs:kexc-unknown  Kernel.Exception.unknownConstant (env, name), not a pair
 src/bridge/kexc.fs:kexc-declared  Kernel.Exception.alreadyDeclared (env, name), not a list cell
 src/bridge/expr.fs:name-last  a field of Lean's Name (the last part: a String or a Nat), not a List's tail or a Level's right side
 src/bridge/expr.fs:name-pre  a field of Lean's Name (its prefix), not a List's head or another record's first field
+src/rt/ctor.fs:except-error  Lean's Except.error (constructor 0 of one field, moved from bridge/kexc.fs and rt/interp.fs), not an IO result: io-result-mk-ok's layout by coincidence of the two types
+src/rt/ctor.fs:except-ok  Lean's Except.ok (constructor 1 of one field), not an Option or an IO result: option-some's and io-result-mk-error's layout by coincidence of the types

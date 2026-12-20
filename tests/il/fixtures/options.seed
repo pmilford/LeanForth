@@ -1,5 +1,8 @@
 lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc tests/il/fixtures/Options.lean
 M Init.Prelude 0
+P runtime_initialize_Init_Prelude
+P meta_initialize_Init_Prelude
+P initialize_Init_Prelude
 L Lean.Name.hasMacroScopes._closed_0
 L UInt64.size._closed_0
 L System.Platform.numBits._closed_0
@@ -122,6 +125,9 @@ Y String.ofList 1 List Char String
 E Nat.add tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_add
 E UInt8.decEq u8 2 1 0 u8 2 0 u8 1 standard all lean_uint8_dec_eq
 M Init.Control.Id 0
+P runtime_initialize_Init_Control_Id
+P meta_initialize_Init_Control_Id
+P initialize_Init_Control_Id
 F Id.instMonad._lam_4 tobj 4 1 0 erased 2 0 erased 3 1 tobj 4 1 tobj
 I 3 1 1 0
 R 3
@@ -165,6 +171,9 @@ V 5 tobj fap Id.instMonad._lam_5 4 1 2 3 4
 D 3 1 1 0
 R 5
 M Init.Data.Int.Basic 0
+P runtime_initialize_Init_Data_Int_Basic
+P meta_initialize_Init_Data_Int_Basic
+P initialize_Init_Data_Int_Basic
 L Int.instInhabited._closed_0
 E Int.ofNat tobj 1 1 0 tobj 1 standard all lean_nat_to_int
 Y Int.ofNat 1 Nat Int
@@ -188,6 +197,9 @@ R 2
 Y Int.toNat 1 Int Nat
 E Int.add tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_int_add
 M Init.Data.List.Basic 0
+P runtime_initialize_Init_Data_List_Basic
+P meta_initialize_Init_Data_List_Basic
+P initialize_Init_Data_List_Basic
 F List.reverseAux._redArg tobj 2 1 0 tobj 2 0 tobj
 C tobj 1 tobj 2
 A List.nil 0 0 0 0
@@ -241,14 +253,23 @@ V 2 tagged ctor List.nil 0 0 0 0 0
 V 3 tobj fap List.reverseAux._redArg 2 1 2
 R 3
 M Init.Data.Nat.Bitwise.Basic 0
+P runtime_initialize_Init_Data_Nat_Bitwise_Basic
+P meta_initialize_Init_Data_Nat_Bitwise_Basic
+P initialize_Init_Data_Nat_Bitwise_Basic
 E Nat.shiftRight tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_shiftr
 M Init.Data.UInt.BasicAux 0
+P runtime_initialize_Init_Data_UInt_BasicAux
+P meta_initialize_Init_Data_UInt_BasicAux
+P initialize_Init_Data_UInt_BasicAux
 E UInt32.toUInt8 u8 1 1 0 u32 1 standard all lean_uint32_to_uint8
 Y UInt32.toUInt8 1 UInt32 UInt8
 E USize.ofNat usize 1 1 1 tobj 1 standard all lean_usize_of_nat
 E UInt32.add u32 2 1 0 u32 2 0 u32 1 standard all lean_uint32_add
 Y UInt32.add 2 UInt32 UInt32 UInt32
 M Init.Data.String.Bootstrap 0
+P runtime_initialize_Init_Data_String_Bootstrap
+P meta_initialize_Init_Data_String_Bootstrap
+P initialize_Init_Data_String_Bootstrap
 E String.Internal.next tobj 2 1 1 obj 2 1 tobj 1 standard all lean_string_utf8_next
 E String.Internal.posOf tobj 2 1 0 obj 2 0 u32 1 standard all lean_string_posof
 E String.Internal.extract obj 3 1 1 obj 2 1 tobj 3 1 tobj 1 standard all lean_string_utf8_extract
@@ -265,6 +286,9 @@ E String.Internal.append obj 2 1 0 obj 2 1 obj 1 standard all lean_string_append
 E String.Internal.isEmpty u8 1 1 0 obj 1 standard all lean_string_isempty
 Y String.Internal.isEmpty 1 String Bool
 M Init.Control.State 0
+P runtime_initialize_Init_Control_State
+P meta_initialize_Init_Control_State
+P initialize_Init_Control_State
 F StateT.instMonad._redArg._lam_5 tobj 3 1 0 obj 2 0 tobj 3 0 obj
 V 4 tobj proj 1 3
 J 5 2 6 0 tobj 7 0 u8
@@ -492,6 +516,9 @@ I 7 1 1 0
 D 3 1 1 0
 G 8 2 _ 16
 M Init.Data.Format.Basic 0
+P runtime_initialize_Init_Data_Format_Basic
+P meta_initialize_Init_Data_Format_Basic
+P initialize_Init_Data_Format_Basic
 L Std.Format.instInhabitedSpaceResult.default._closed_0
 L _private.Init.Data.Format.Basic.0.Std.Format.spaceUptoLine._closed_0
 L Std.Format.isEmpty._closed_0
@@ -1829,6 +1856,9 @@ V 1 tagged num 120
 R 1
 Y Std.Format.defWidth 0 Nat
 M Init.Data.Repr 0
+P runtime_initialize_Init_Data_Repr
+P meta_initialize_Init_Data_Repr
+P initialize_Init_Data_Repr
 L Char.quoteCore._closed_2
 L Char.quoteCore._closed_1
 L Char.quoteCore._closed_0
@@ -2240,6 +2270,9 @@ I 12 1 1 0
 R 12
 Y Nat.reprFast 1 Nat String
 M Init.Util 0
+P runtime_initialize_Init_Util
+P meta_initialize_Init_Util
+P initialize_Init_Util
 L mkPanicMessageWithDecl._closed_0
 L mkPanicMessage._closed_2
 L mkPanicMessage._closed_0
@@ -2279,6 +2312,9 @@ V 20 obj fap String.Internal.append 2 19 5
 R 20
 Y mkPanicMessageWithDecl 5 String String Nat Nat String String
 M Init.Meta.Defs 0
+P runtime_initialize_Init_Meta_Defs
+P meta_initialize_Init_Meta_Defs
+P initialize_Init_Meta_Defs
 L Lean.Name.isInaccessibleUserName._closed_0
 F Lean.Name.isInaccessibleUserName._closed_0 obj 0
 V 1 obj str _inaccessible
@@ -2573,14 +2609,26 @@ D 1 1 1 0
 V 9 u8 num 0
 R 9
 M Init.System.ST 0
+P runtime_initialize_Init_System_ST
+P meta_initialize_Init_System_ST
+P initialize_Init_System_ST
 E ST.Prim.Ref.swap tobj 5 1 0 erased 2 0 erased 3 1 tobj 4 0 tobj 5 0 void 1 standard all lean_st_ref_swap
 E ST.Prim.Ref.get tobj 4 1 0 erased 2 0 erased 3 1 tobj 4 0 void 1 standard all lean_st_ref_get
 E ST.Prim.mkRef tobj 4 1 0 erased 2 0 erased 3 0 tobj 4 0 void 1 standard all lean_st_mk_ref
 M Init.Data.UInt.Basic 0
+P runtime_initialize_Init_Data_UInt_Basic
+P meta_initialize_Init_Data_UInt_Basic
+P initialize_Init_Data_UInt_Basic
 E UInt64.decLt u8 2 1 0 u64 2 0 u64 1 standard all lean_uint64_dec_lt
 M Init.Data.String.PosRaw 0
+P runtime_initialize_Init_Data_String_PosRaw
+P meta_initialize_Init_Data_String_PosRaw
+P initialize_Init_Data_String_PosRaw
 E String.getUTF8Byte u8 3 1 1 obj 2 0 tobj 3 0 erased 1 standard all lean_string_get_byte_fast
 M Init.Data.String.Defs 0
+P runtime_initialize_Init_Data_String_Defs
+P meta_initialize_Init_Data_String_Defs
+P initialize_Init_Data_String_Defs
 L String.join._closed_0
 L String.instInhabitedSlice._closed_0
 F String.join._closed_0 obj 0
@@ -2625,6 +2673,9 @@ X String.Internal.pushnImpl lean_string_pushn
 Y String.Internal.pushnImpl 3 String Char Nat String
 E String.append obj 2 1 0 obj 2 1 obj 1 standard all lean_string_append
 M Init.Data.String.Basic 0
+P runtime_initialize_Init_Data_String_Basic
+P meta_initialize_Init_Data_String_Basic
+P initialize_Init_Data_String_Basic
 E String.Pos.next tagged 3 1 1 obj 2 1 tobj 3 0 erased 1 standard all lean_string_utf8_next_fast
 E String.Pos.Raw.atEnd u8 2 1 1 obj 2 1 tobj 1 standard all lean_string_utf8_at_end
 E String.Pos.Raw.next tobj 2 1 1 obj 2 1 tobj 1 standard all lean_string_utf8_next
@@ -2678,10 +2729,19 @@ R 12
 E String.Pos.Raw.isValid u8 2 1 1 obj 2 1 tobj 1 standard all lean_string_is_valid_pos
 E String.Pos.Raw.get u32 2 1 1 obj 2 1 tobj 1 standard all lean_string_utf8_get
 M Init.Data.String.Modify 0
+P runtime_initialize_Init_Data_String_Modify
+P meta_initialize_Init_Data_String_Modify
+P initialize_Init_Data_String_Modify
 E String.Pos.Raw.set obj 3 1 0 obj 2 1 tobj 3 0 u32 1 standard all lean_string_utf8_set
 M Init.Data.String.Pattern.Basic 0
+P runtime_initialize_Init_Data_String_Pattern_Basic
+P meta_initialize_Init_Data_String_Pattern_Basic
+P initialize_Init_Data_String_Pattern_Basic
 E String.Slice.Pattern.Internal.memcmpStr u8 7 1 1 obj 2 1 obj 3 1 tobj 4 1 tobj 5 1 tobj 6 0 erased 7 0 erased 1 standard all lean_string_memcmp
 M Init.Data.String.Iterate 0
+P runtime_initialize_Init_Data_String_Iterate
+P meta_initialize_Init_Data_String_Iterate
+P initialize_Init_Data_String_Iterate
 F WellFounded.opaqueFix₃._at_.String.Internal.foldlImpl.spec_0._redArg obj 5 1 0 obj 2 1 tobj 3 1 obj 4 0 tobj 5 0 obj
 V 6 u8 fap Nat.decEq 2 4 2
 C UInt8 6 u8 2
@@ -2706,6 +2766,9 @@ D 3 1 0 0
 R 6
 X String.Internal.foldlImpl lean_string_foldl
 M Init.Data.String.Search 0
+P runtime_initialize_Init_Data_String_Search
+P meta_initialize_Init_Data_String_Search
+P initialize_Init_Data_String_Search
 F WellFounded.opaqueFix₃._at_.String.Internal.posOfImpl.spec_0._redArg tobj 5 1 1 tobj 2 1 obj 3 0 u32 4 0 tobj 5 1 tobj
 V 6 u8 fap Nat.decEq 2 4 1
 C UInt8 6 u8 2
@@ -2782,6 +2845,9 @@ R 6
 X String.Internal.containsImpl lean_string_contains
 Y String.Internal.containsImpl 2 String Char Bool
 M Init.Data.String.Substring 0
+P runtime_initialize_Init_Data_String_Substring
+P meta_initialize_Init_Data_String_Substring
+P initialize_Init_Data_String_Substring
 F Substring.Raw.nextn tobj 3 1 1 obj 2 0 tobj 3 0 tobj
 V 4 tagged num 0
 V 5 u8 fap Nat.decEq 2 2 4
@@ -2812,6 +2878,9 @@ D 11 1 1 0
 V 16 tobj fap Substring.Raw.nextn 3 1 10 3
 R 16
 M Init.Data.Int.Repr 0
+P runtime_initialize_Init_Data_Int_Repr
+P meta_initialize_Init_Data_Int_Repr
+P initialize_Init_Data_Int_Repr
 L Int.repr._closed_0
 L Int.repr._closed_1
 F Int.repr._closed_0 tobj 0
@@ -2844,8 +2913,14 @@ D 11 1 0 0
 R 12
 Y Int.repr 1 Int String
 M Init.Data.Ord.String 0
+P runtime_initialize_Init_Data_Ord_String
+P meta_initialize_Init_Data_Ord_String
+P initialize_Init_Data_Ord_String
 E String.compare u8 2 1 1 obj 2 1 obj 1 standard all lean_string_compare
 M Init.System.IOError 0
+P runtime_initialize_Init_System_IOError
+P meta_initialize_Init_System_IOError
+P initialize_Init_System_IOError
 L IO.Error.toString._closed_14
 L IO.Error.toString._closed_15
 L IO.Error.toString._closed_13
@@ -3374,8 +3449,14 @@ D 1 1 0 0
 R 157
 X IO.Error.toString lean_io_error_to_string
 M Init.System.IO 0
+P runtime_initialize_Init_System_IO
+P meta_initialize_Init_System_IO
+P initialize_Init_System_IO
 E IO.initializing u8 1 1 0 void 1 standard all lean_io_initializing
 M Init.Data.ToString.Name 0
+P runtime_initialize_Init_Data_ToString_Name
+P meta_initialize_Init_Data_ToString_Name
+P initialize_Init_Data_ToString_Name
 L _private.Init.Data.ToString.Name.0.Lean.Name.escape._closed_0
 L _private.Init.Data.ToString.Name.0.Lean.Name.escape._closed_1
 L _private.Init.Data.ToString.Name.0.Lean.Name.escape._closed_2
@@ -4058,6 +4139,9 @@ V 11 u8 num 0
 V 12 obj fap Lean.Name.toStringWithSep._at_.Lean.Name.toStringWithToken._at_.Lean.Name.toString.spec_0.spec_0 3 3 11 1
 R 12
 M Init.Data.Format.Syntax 0
+P runtime_initialize_Init_Data_Format_Syntax
+P meta_initialize_Init_Data_Format_Syntax
+P initialize_Init_Data_Format_Syntax
 L Lean.Syntax.formatStxAux._closed_0
 L Lean.Syntax.formatStxAux._closed_2
 L Lean.Syntax.formatStxAux._closed_3
@@ -4553,6 +4637,9 @@ V 4 tagged num 0
 V 5 tobj fap Lean.Syntax.formatStxAux 4 2 3 4 1
 R 5
 M Lean.ImportingFlag 0
+P runtime_initialize_Lean_ImportingFlag
+P meta_initialize_Lean_ImportingFlag
+P initialize_Lean_ImportingFlag
 F _private.Lean.ImportingFlag.0.Lean.initFn._@.Lean.ImportingFlag.1124607303._hygCtx._hyg.2 obj 1 1 0 void
 V 2 u8 num 0
 V 3 tobj box u8 2
@@ -4574,6 +4661,9 @@ A Bool.true 1 0 0 0
 R 2
 N builtin _private.Lean.ImportingFlag.0.Lean.importingRef _private.Lean.ImportingFlag.0.Lean.initFn._@.Lean.ImportingFlag.1124607303._hygCtx._hyg.2
 M Lean.Data.KVMap 0
+P runtime_initialize_Lean_Data_KVMap
+P meta_initialize_Lean_Data_KVMap
+P initialize_Lean_Data_KVMap
 L Lean.DataValue.str._closed_0
 L Lean.DataValue.str._closed_1
 F Lean.DataValue.str._closed_0 obj 0
@@ -4634,6 +4724,9 @@ V 19 obj fap Std.Format.pretty 4 16 17 18 18
 R 19
 X Lean.DataValue.str lean_data_value_to_string
 M Lean.Data.Name 0
+P runtime_initialize_Lean_Data_Name
+P meta_initialize_Lean_Data_Name
+P initialize_Lean_Data_Name
 F Lean.Name.quickCmpAux u8 2 1 1 tobj 2 1 tobj
 C tobj 1 tobj 3
 A Lean.Name.anonymous._impl 0 0 0 0
@@ -4742,6 +4835,9 @@ A Bool.true 1 0 0 0
 V 20 u8 num 1
 R 20
 M Lean.Data.NameMap.Basic 0
+P runtime_initialize_Lean_Data_NameMap_Basic
+P meta_initialize_Lean_Data_NameMap_Basic
+P initialize_Lean_Data_NameMap_Basic
 F Std.DTreeMap.Internal.Impl.insert._at_.Lean.NameMap.insert.spec_0._redArg tobj 3 1 0 tobj 2 0 tobj 3 0 tobj
 C tobj 3 tobj 2
 A Std.DTreeMap.Internal.Impl.inner 0 5 0 0
@@ -5525,6 +5621,9 @@ A Std.DTreeMap.Internal.Impl.leaf 1 0 0 0
 V 10 u8 num 0
 R 10
 M Lean.Data.Options 0
+P runtime_initialize_Lean_Data_Options
+P meta_initialize_Lean_Data_Options
+P initialize_Lean_Data_Options
 L Lean.registerOption._closed_0
 L Lean.registerOption._closed_1
 L Lean.Options.empty._closed_0
@@ -5604,6 +5703,9 @@ R 20
 X Lean.registerOption lean_register_option
 N builtin _private.Lean.Data.Options.0.Lean.optionDeclsRef _private.Lean.Data.Options.0.Lean.initFn._@.Lean.Data.Options.2861175937._hygCtx._hyg.2
 M Lean.Util.Profile 0
+P runtime_initialize_Lean_Util_Profile
+P meta_initialize_Lean_Util_Profile
+P initialize_Lean_Util_Profile
 E Lean.profileit tobj 5 1 0 erased 2 1 obj 3 1 obj 4 0 tobj 5 0 tobj 1 standard all lean_profileit
 F _private.Lean.Util.Profile.0.Lean.initFn._closed_0._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4 obj 0
 V 1 obj str profiler
@@ -5729,6 +5831,9 @@ R 3
 X _private.Lean.Util.Profile.0.Lean.get_profiler lean_get_profiler
 N builtin Lean.profiler _private.Lean.Util.Profile.0.Lean.initFn._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4
 M Lean.Shell 0
+P runtime_initialize_Lean_Shell
+P meta_initialize_Lean_Shell
+P initialize_Lean_Shell
 L Lean.Options.set._at_._private.Lean.Shell.0.Lean.setConfigOption.spec_0._closed_0
 L Lean.Options.set._at_._private.Lean.Shell.0.Lean.setConfigOption.spec_0._closed_1
 E _private.Lean.Shell.0.Lean.Internal.getOptionOverrides obj 1 1 0 tagged 1 standard all lean_internal_get_option_overrides

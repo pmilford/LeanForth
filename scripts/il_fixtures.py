@@ -99,7 +99,7 @@ def lean_arg(arg, kind):
 # Each fixture: its Lean source and the stem of its seed and expected file.
 FIXTURES = (("Run.lean", "run"), ("InitFail.lean", "init-fail"), ("InitError.lean", "init-error"),
             ("Sync.lean", "sync"), ("Options.lean", "options"), ("Tasks.lean", "tasks"),
-            ("InitImports.lean", "init-imports"), ("Frontend.lean", "frontend"))
+            ("InitImports.lean", "init-imports"), ("Frontend.lean", "frontend"), ("Import.lean", "import"))
 # The fixtures whose wants come from the native program (native_outputs), and its runs.
 NATIVE = {"tasks", "init-imports"}
 # The modules of tests/il/fixtures a fixture imports: compiled first (lean -o, found on LEAN_PATH by
@@ -107,12 +107,14 @@ NATIVE = {"tasks", "init-imports"}
 IMPORTS = {"init-imports": ("InitOrderA.lean",)}
 # The dumper's flags of a fixture: Options.lean imports Lean.Shell, whose initialisers are most of
 # Lean (24 MB of seed): its seed keeps only those its code reaches (SEED.md, the file mode).
-FLAGS = {"options": ("--reached",), "frontend": ("--own",)}
+FLAGS = {"options": ("--reached",), "frontend": ("--own",), "import": ("--own",)}
 # The fixtures whose seed is their own module alone (--own), run on top of the library seeds: the
 # `seeds` line of each case (tests/il/run-fixtures.py --seed-dir DIR: DIR/init.seed, ...), and
 # whose wants come from `lean --run` of the file with a main (Lean's own code, natively compiled,
-# run by its interpreter: Lean.Elab.runFrontend, part P3c).
-SEEDS = {"frontend": "init std lean tests/il/fixtures/frontend.seed"}
+# run by its interpreter: Lean.Elab.runFrontend, part P3c), with LEAN_PATH the toolchain's module
+# files (lib/lean; slice 5a: their `import Init`, and Import.lean's importModules, read them).
+SEEDS = {"frontend": "init std lean tests/il/fixtures/frontend.seed",
+         "import": "init std lean tests/il/fixtures/import.seed"}
 NATIVE_RUNS = 5
 RUN_LINE = re.compile(r"-- run: (\S+)(.*?)(?:\s+-- status (\d+))?$")
 
@@ -259,12 +261,21 @@ def with_main(source, calls):
     return source.read_text(encoding="utf-8") + "\nunsafe def main : IO Unit := do\n" + main
 
 
+def module_dir(lean):
+    """The folder of the toolchain's module files (PREFIX/lib/lean), which LEAN_PATH names for the
+    fixtures that import (tests/il/run-fixtures.py --lean-path gives bin/leanforth the same)."""
+    run = subprocess.run([lean, "--print-prefix"], capture_output=True, text=True, check=True)
+    return str(pathlib.Path(run.stdout.strip()) / "lib" / "lean")
+
+
 def run_outputs(lean, source, calls):
     """What `lean --run` of the source with that main prints for each call; None when it fails."""
+    env = {**os.environ, "LEAN_PATH": module_dir(lean)}
     with tempfile.TemporaryDirectory() as tmp:
         path = pathlib.Path(tmp) / "FixtureRun.lean"
         path.write_text(with_main(source, calls), encoding="utf-8")
-        run = subprocess.run([lean, "--run", str(path)], capture_output=True, text=True, timeout=600)
+        run = subprocess.run([lean, "--run", str(path)], capture_output=True, text=True, timeout=600,
+                             env=env)
     if run.returncode != 0:
         sys.stderr.write(run.stdout + run.stderr)
         return None

@@ -2235,3 +2235,20 @@ for Lean programs in Forth). So:
 4. The tree before the change is tagged `pre-complete-rewrite` without a `make daily` run, at the owner's
    request ([STATE_BEFORE_REWRITE.md](STATE_BEFORE_REWRITE.md)).
 5. General-purpose libraries stay with the project; those the new code does not load move to a tracked folder.
+
+## Module files made by pinned Lean, until Init is built from source (2026-12-19)
+
+Question asked: "May LeanForth read module files made by pinned Lean as downloaded data, until it can build
+Init from source itself and reproduce them?" Owner: "yes, we can read module files by pinned lean until we
+can build init from source ... we need to ensure that the rebuild step is kept as a todo item and that we
+design in ways that make the implementation work todo it easier."
+
+- The module files (`.olean` and its parts) of Init, Std, Lean and Mathlib are data for the elaborator
+  only. They never make a declaration accepted: the kernel checks every declaration against its own store.
+- LeanForth reads Lean's own format and will write the same format, so that a module built from source can
+  be compared with Lean's file byte for byte (study of 2026-12-19; a format of LeanForth's own was rejected:
+  more code and no exact test).
+- The rebuild is planned work, not an option: plan 9.4.9d (the writer, tested by re-saving Lean's files
+  byte for byte) and 9.4.9e (Init, Std and Lean built from source by LeanForth; then the downloaded module
+  files and the one-time seed are dropped). The reader keeps the format's facts in one place for both
+  directions.

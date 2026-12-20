@@ -20,6 +20,7 @@ variable allocs-left  -1 allocs-left !
 : allocate ( u -- addr ior ) allocs-left @ 0= if drop 0 -59 exit then
   allocs-left @ 0> if -1 allocs-left +! then allocate ;
 require ../../src/il/load.fs
+require ../../src/il/image.fs
 lf-rt >order
 
 \ ---- il.fs: the arena
@@ -490,6 +491,46 @@ T{ seed{ s" M Lz.B 0" l+ s" L Lz.f" l+ s" F Lz.f tobj 1 1 1 tobj" l+ s" R 1" l+
    s" end 1 1 0" l+ }seed loaded ld load-line -> outcome-invalid 5 }T
 T{ seed{ s" M Lz.C 0" l+ s" L Lz.e" l+ s" E Lz.e tobj 0 1 standard all lean_il_lz_e" l+
    s" end 1 0 1" l+ }seed loaded ld load-line -> outcome-invalid 4 }T
+\ The done check of main (2026-12-19): an L before a function whose body does not compile
+\ (a call of a name never declared) is refused too, at its record, before it is compiled.
+T{ seed{ s" M Lz.F 0" l+ s" L Lz.g" l+ s" F Lz.g tobj 1 1 1 tobj" l+
+   s" V 2 tobj fap Lz.nowhere 1 1" l+ s" R 2" l+ s" end 1 1 0" l+ }seed loaded ld load-line
+   s" Lz.g" info-find info-kind @ -> outcome-invalid 6 info-none }T
+\ An I record: the C symbol of a module's initialiser, held by the image from then on; a P
+\ record: one its seed cut (--reached); the same symbol twice, in either, is malformed.
+T{ seed{ s" M Sym.A 0" l+ s" I initialize_Sym_A" l+ s" P initialize_Sym_Ac" l+ s" end 1 0 0" l+
+   }seed loaded s" initialize_Sym_A" init-symbol? s" initialize_Sym_Ac" init-symbol?
+   s" initialize_Sym_B" init-symbol? -> outcome-ok init-held init-cut 0 }T
+T{ seed{ s" M Sym.D 0" l+ s" I initialize_Sym_D" l+ s" P initialize_Sym_D" l+ s" end 1 0 0" l+
+   }seed loaded ld load-line -> outcome-invalid 4 }T
+T{ seed{ s" M Sym.E 0" l+ s" P" l+ s" end 1 0 0" l+ }seed loaded ld load-line
+   -> outcome-invalid 3 }T
+T{ seed{ s" M Sym.B 0" l+ s" I initialize_Sym_B" l+ s" I initialize_Sym_B" l+ s" end 1 0 0" l+
+   }seed loaded ld load-line -> outcome-invalid 4 }T
+T{ seed{ s" M Sym.C 0" l+ s" I" l+ s" end 1 0 0" l+ }seed loaded ld load-line
+   -> outcome-invalid 3 }T
+
+\ ---- the image's answers to the interpreter's exports (image.fs), before any toString: a
+\ refusal; then on a stand-in Lean.Name.toString that gives a name's last component.
+: img-name ( c-addr u -- n ) mk-string 0 box swap name-mk-str ;
+.( a "the image has no compiled Lean.Name.toString" line on stderr is expected) cr
+: img-refused ( n -- code ) dup 1 ['] name-string catch nip nip swap dec ;
+T{ s" Img.k" img-name img-refused -> rt-no-interpreter }T
+: img-seed ( -- c-addr u ) seed{ s" M Img.A 0" l+
+  s" F Lean.Name.toString obj 2 1 1 obj 2 1 u8" l+ s" V 3 obj proj 1 1" l+ s" I 3 1 1 0" l+
+  s" R 3" l+ s" F k tobj 0" l+ s" V 1 tobj num 7" l+ s" R 1" l+
+  s" F g tobj 1 1 1 tobj" l+ s" R 1" l+ s" F h tobj 1 1 1 tobj" l+ s" R 1" l+
+  s" F h._boxed tobj 1 1 1 tobj" l+ s" R 1" l+ s" end 1 5 0" l+ }seed ;
+T{ img-seed loaded -> outcome-ok }T
+: img-text= ( n escape c-addr u -- flag ) 2>r name-string dup string-text 2r> compare 0= swap dec ;
+: img-ask ( c-addr u xt -- x... ) >r img-name dup r> execute rot dec ;
+: img-none ( c-addr u xt -- flag ) >r img-name dup r> execute swap dec ;
+T{ s" k" img-name dup 0 s" k" img-text= swap dec -> true }T
+T{ s" k" ' compiled-constant img-ask -> 7 box true }T
+T{ s" g" ' compiled-constant img-none s" none" ' compiled-constant img-none -> false false }T
+T{ s" g" ' compiled-function img-ask -> lean' g true }T
+T{ s" h" ' compiled-function img-ask -> lean' h._boxed true }T
+T{ s" k" ' compiled-function img-none s" none" ' compiled-function img-none -> false false }T
 \ Review tr-p3b H1: an L record of a name already known (after its F record, or in a later
 \ seed than its F), an N record of a closed term, and an L whose F never comes in its module
 \ (at the next M, or at the end): each refused at its line, never a constant left unwritten.

@@ -3,7 +3,8 @@
 \ NDROP, 3DUP, SIGNUM ...), plus the standard structure words and the standard
 \ streams, and env-cells, an environment query of a stack size. Each host word
 \ is compiled only when the host lacks it; under Gforth 1.0 this file defines
-\ only max-n, ndrop, 3dup, 3drop, signum and env-cells. No state, no dependencies but
+\ only max-n, ndrop, 3dup, 3drop, signum and env-cells (TOUPPER, a Gforth word, is defined
+\ on a host that lacks it). No state, no dependencies but
 \ the streams' (below).
 \ Host assumption: cells are two's complement and arithmetic wraps, as on
 \ every current host (Forth-2012 itself does not require it). upto? and
@@ -21,6 +22,8 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 [undefined] 0<= [if] : 0<= ( n -- flag ) 0> 0= ; [then]
 [undefined] 0>= [if] : 0>= ( n -- flag ) 0< 0= ; [then]
 [undefined] -rot [if] : -rot ( x1 x2 x3 -- x3 x1 x2 ) rot rot ; [then]
+[undefined] toupper [if]
+: toupper ( c -- c' ) dup [char] a [char] z 1+ within bl and - ; [then]
 \ Three cells copied, or dropped: common extensions that neither Gforth has.
 [undefined] 3dup [if]
   : 3dup ( x1 x2 x3 -- x1 x2 x3 x1 x2 x3 ) {: x1 x2 x3 :} x1 x2 x3 x1 x2 x3 ; [then]

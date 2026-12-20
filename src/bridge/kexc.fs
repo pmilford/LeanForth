@@ -4,8 +4,8 @@
 \ text of an `other` exception, built as the C++ kernel's messages are.
 \ Untrusted: an exception only refuses. LeanForth-specific: Lean's objects.
 \
-\ Except: except-ok ( x -- r ) Except.ok x (tag 1), except-error ( x -- r )
-\ Except.error x (tag 0); each consumes x.
+\ Except: rt/ctor.fs's except-ok ( x -- r ) Except.ok x (tag 1) and except-error
+\ ( x -- r ) Except.error x (tag 0); each consumes x.
 \ Kernel.Exception, each constructor consuming its fields:
 \   kexc-unknown ( env name -- x )          unknownConstant 0
 \   kexc-declared ( env name -- x )         alreadyDeclared 1
@@ -40,8 +40,6 @@ require ./decl.fs
 
 bridge-open
 lf-bridge set-current
-: except-error ( x -- r ) 0 ctor-1 ;
-: except-ok ( x -- r ) 1 ctor-1 ;
 : kexc-unknown ( env name -- x ) 0 ctor-2 ;
 : kexc-declared ( env name -- x ) 1 ctor-2 ;
 lf-bridge-private set-current

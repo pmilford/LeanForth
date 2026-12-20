@@ -33,6 +33,12 @@ the nearest enclosing declaration that has one (declRangeExt), then by name. The
 their entries in declaration order (`preserveOrder`), which is the one exact order Lean stores: the
 initialisers' effects depend on it. In the file mode the file's own declarations keep the order Lean
 compiled them in.
+Records `I`, right after the module's `M`, give the C symbols of its initialisers, as EmitC names
+them (`mkModuleInitializationFunctionName`: `runtime_initialize_`, `meta_initialize_` and
+`initialize_` of a module-system file, `initialize_` of another): the loader keeps them as the
+symbols of its image, which `lean_run_mod_init_core` looks up as Lean's looks them up in its
+executable (`lookup_symbol_in_cur_exe`). A file's seed writes them for each import it writes, except
+with --reached (not every initialiser of an import runs then), never for `Main`.
 Records `L`, after the module's `M`, name its closed terms, which the loader reads on first use and
 never initialises, as Lean's native code does (format 2, part P3b). Records `Q` name the
 declarations a body uses before the module defines them (a cycle), with their
@@ -256,8 +262,10 @@ def closedTerm? (env : Environment) : Decl → Bool
 /-- The records of one module: header, closed terms, forward uses, declarations with their facts,
 init facts. -/
 def moduleRecords (env : Environment) (mn : Name) (imps : Array Name) (ds : Array Decl)
-    (inits : Array String) (consts : Array Name) : Array String := Id.run do
+    (inits : Array String) (consts : Array Name) (syms : Array String := #[]) (cut := false) :
+    Array String := Id.run do
   let mut recs : Array String := #[s!"M {nm mn} {imps.size}" ++ String.join (imps.toList.map (" " ++ nm ·))]
+  recs := recs ++ syms.map (s!"{if cut then "P" else "I"} {·}")
   for d in ds do
     if closedTerm? env d then recs := recs.push s!"L {nm (declName d)}"
   let mut np : Std.HashMap Name Nat := {}
@@ -368,6 +376,16 @@ def closure (env : Environment) (start : Array Name) : Std.HashMap Nat (Array De
       if let some f := initFn? env n then todo := todo.push f
   return out
 
+/-- The C symbols of module `i`'s initialisers, as EmitC's `main` emits them: a module-system file
+gets `emitInitFn .runtime`, `emitInitFn .comptime` and `emitLegacyInitFn` (the `.all` name), any
+other file `emitInitFn .all`. -/
+def initSymbols (env : Environment) (i : Nat) : Array String :=
+  let mn := env.header.moduleNames[i]!
+  let pkg? := env.getModulePackageByIdx? i
+  let phases := if env.header.moduleData[i]!.isModule then #[IRPhases.runtime, .comptime, .all]
+    else #[.all]
+  phases.map (mkModuleInitializationFunctionName mn pkg? ·)
+
 def header (h : IO.FS.Handle) (what : String) : IO Unit :=
   h.putStrLn s!"lfseed 2 {enc Lean.versionString} {enc Lean.githash} {enc what}"
 
@@ -408,6 +426,7 @@ def dumpRoots (out : String) (roots : List String) : IO UInt32 := do
     let ds := order env (if ir.isEmpty then declMapExt.getModuleEntries env i else ir) prev
     let imps := env.header.moduleData[i]!.imports.map (·.module)
     let recs := moduleRecords env mn imps ds inits env.header.moduleData[i]!.constNames
+      (initSymbols env i)
     t := t.add ds recs.size
     all := all.push ds
     h.putStrLn (String.intercalate "\n" recs.toList)
@@ -461,7 +480,8 @@ def dumpFile (out file : String) (own : Bool := false) (reached : Bool := false)
     let (inits, prev) := initFacts (initEntries env regularInitAttr i)
       (initEntries env builtinInitAttr i) keep
     let ds := order env ds prev
-    let recs := moduleRecords env env.header.moduleNames[i] #[] ds inits #[]
+    let recs := moduleRecords env env.header.moduleNames[i] #[] ds inits #[] (initSymbols env i)
+      (cut := reached)
     t := t.add ds recs.size
     all := all.push ds
     h.putStrLn (String.intercalate "\n" recs.toList)

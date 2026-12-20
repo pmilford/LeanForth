@@ -144,6 +144,9 @@ BYTE_MODULES = {
         "a Lean String is UTF-8 bytes: positions are byte offsets, characters are decoded "
         "from their first byte (lean_string_utf8_get, _next, _prev, _set)",
     "src/rt/io.fs": "Handle.getLine reads a file a byte at a time, up to its LF byte",
+    "src/rt/region.fs":
+        "a module file's header has byte fields (version, flags: module.cpp's olean_header), a "
+        "String object ends in its NUL byte, and an errno text's first letter is capitalised",
     "src/lib/hash64.fs":
         "MurmurHash64A reads its input as bytes, least significant first, as Lean's "
         "runtime/hash.cpp does",

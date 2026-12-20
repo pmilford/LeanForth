@@ -1503,6 +1503,14 @@
   "shuffles": 1,
   "words": 11
  },
+ "src/il/image.fs": {
+  "globals": 1,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 2,
+  "shuffles": 1,
+  "words": 10
+ },
  "src/il/load.fs": {
   "globals": 3,
   "long lines": 0,
@@ -2575,6 +2583,14 @@
   "shuffles": 1,
   "words": 2
  },
+ "src/rt/interp.fs": {
+  "globals": 1,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 4,
+  "shuffles": 1,
+  "words": 25
+ },
  "src/rt/io.fs": {
   "globals": 7,
   "long lines": 0,
@@ -2606,6 +2622,14 @@
   "rstack": 13,
   "shuffles": 2,
   "words": 68
+ },
+ "src/rt/region.fs": {
+  "globals": 4,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 39,
+  "shuffles": 11,
+  "words": 123
  },
  "src/rt/string.fs": {
   "globals": 1,

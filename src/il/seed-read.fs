@@ -6,8 +6,8 @@
 \ A seed is lines of fields (lib/fields.fs). The first is `lfseed 2 VERSION
 \ GITHASH WHAT`, of pinned Lean's version and githash only; the last `end
 \ MODULES FDECLS EXTERNS`; between them each
-\ module's records: M (the module and its imports), L (a closed term, read
-\ on first use; format 2), Q (a declaration used
+\ module's records: M (the module and its imports), I (the C symbol of one of
+\ its initialisers), L (a closed term, read on first use; format 2), Q (a declaration used
 \ before it is defined), F and E (a declaration), X (export name), Y (a
 \ signature for run), N (an init fact), B (implemented_by). F is followed
 \ by its body, one statement a line in preorder (V J S T U W I D X C A O R
@@ -15,13 +15,13 @@
 \
 \ seed-open ( c-addr u arena seed -- outcome ) opens the file c-addr u and
 \ reads its first line; seed-close ( seed -- ). seed-record ( seed -- tag
-\ outcome ) reads the next top-level record: its letter (a character, M L
+\ outcome ) reads the next top-level record: its letter (a character, M I L
 \ Q F E X Y N B), or 0 for the end line. For F and E the declaration is
 \ read, body and all, into the arena (emptied first) and seed-decl ( seed
 \ -- decl ) gives it; for the others seed-rest ( seed -- c-addr u ) gives
 \ the record's fields after the letter, valid until the next seed-record,
 \ once their shape is checked (SEED.md's table: M's count of imports, one
-\ name for L, two for X and B, Q's name and number, N's kind and two names, a Y's
+\ name for I and L, two for X and B, Q's name and number, N's kind and two names, a Y's
 \ signature; any other letter is malformed). The loader checks the names.
 \ Outcomes: ok; invalid for a malformed record (seed-line# ( seed -- n ),
 \ the lines read, gives its line, also after seed-close), an index or count
@@ -261,7 +261,7 @@ create entry-fields 1 , 2 , 2 , 0 ,
 : end-line ( sr -- )
   amount over seed-modules ! amount over seed-fdecls @ <> ?bad
   amount over seed-externs @ <> ?bad line-done drop ;
-\ ---- the records the loader reads (M L Q X Y N B): their fields checked, left unread
+\ ---- the records the loader reads (M I L Q X Y N B): their fields checked, left unread
 create init-kinds s" init" counted, s" builtin" counted, 0 c, align
 \ Each a record's fields after its letter, names read by skip (the loader checks them).
 : m-shape ( sr -- sr ) 1 skip amount skip ;
@@ -278,7 +278,8 @@ create init-kinds s" init" counted, s" builtin" counted, 0 c, align
 ' m-shape char M shapes xt-table!     ' q-shape char Q shapes xt-table!
 ' two-names char X shapes xt-table!   ' two-names char B shapes xt-table!
 ' y-shape char Y shapes xt-table!     ' n-shape char N shapes xt-table!
-' one-name char L shapes xt-table!
+' one-name char L shapes xt-table!     ' one-name char I shapes xt-table!
+' one-name char P shapes xt-table!
 \ A record of letter c checked (any other letter refused), its fields kept for seed-rest.
 : keep-fields ( sr -- sr ) dup seed-line over seed-fields 2 cells move ;
 : check-shape ( sr c -- sr ) shapes xt-table@ swap keep-fields swap execute line-done ;

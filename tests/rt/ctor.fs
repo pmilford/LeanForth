@@ -55,6 +55,9 @@ T{ 1 box 2 box 3 ctor-2 fields 4 box 5 ctor-1 dup 0 ctor-get swap ptr-tag
    -> 1 box 2 box 3 4 box 5 }T
 T{ 1 box 0 box list-cons fields 6 box option-some dup 0 ctor-get swap ptr-tag
    -> 1 box 0 box 1 6 box 1 }T
+\ Except (moved here from rt/interp.fs and bridge/kexc.fs): error tag 0, ok tag 1, one field.
+T{ 7 box except-error dup 0 ctor-get over ptr-tag rot ctor-num-objs -> 7 box 0 1 }T
+T{ 8 box except-ok dup 0 ctor-get over ptr-tag rot ctor-num-objs -> 8 box 1 1 }T
 \ list-first (review tr-p3b R1): the first nonzero answer from the head on; 0 for none and
 \ for nil; the list borrowed (its count kept).
 : over4 ( x -- y | 0 ) unbox dup 4 > and ;

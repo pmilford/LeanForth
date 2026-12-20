@@ -82,3 +82,39 @@ want "d3 (x : d2) : d1\n\"ok\""
 case frontend	28
 seeds init std lean tests/il/fixtures/frontend.seed
 want "<input>:4:15: error: Application type mismatch: The argument\n  Prop\nhas type\n  Type\nof sort `Type 1` but is expected to have type\n  Prop\nof sort `Type` in the application\n  F Prop\n\"failed\""
+case frontendImports	2
+seeds init std lean tests/il/fixtures/frontend.seed
+want "Nat : Type\n\"ok\""
+case frontendImports	31
+seeds init std lean tests/il/fixtures/frontend.seed
+want "Nat.add_comm (n m : Nat) : n + m = m + n\n\"ok\""
+case frontendImports	32
+seeds init std lean tests/il/fixtures/frontend.seed
+want "4\n\"ok\""
+case frontendImports	33
+seeds init std lean tests/il/fixtures/frontend.seed
+want "of_eq_true (eq_self 4) : 4 = 4\n\"ok\""
+case frontendImports	34
+seeds init std lean tests/il/fixtures/frontend.seed
+want "\"ok\""
+case frontendImports	35
+seeds init std lean tests/il/fixtures/frontend.seed
+want "\"ok\""
+case frontendImports	36
+seeds init std lean tests/il/fixtures/frontend.seed
+want "3\n\"ok\""
+case frontendImports	37
+seeds init std lean tests/il/fixtures/frontend.seed
+want "fun x => x + 1 : Nat → Nat\n\"ok\""
+case frontendImports	38
+seeds init std lean tests/il/fixtures/frontend.seed
+want "@[instance_reducible] protected def Nat.add : Nat → Nat → Nat :=\nfun x x_1 => Nat.brecOn (motive := fun x => Nat → Nat) x_1 Nat.add._f x\n\"ok\""
+case frontendImports	39
+seeds init std lean tests/il/fixtures/frontend.seed
+want "4\n\"ok\""
+case frontendImports	40
+seeds init std lean tests/il/fixtures/frontend.seed
+want "∀ (n : Nat), n + 0 = n : Prop\n\"ok\""
+case frontendImports	41
+seeds init std lean tests/il/fixtures/frontend.seed
+want "u : P\n\"ok\""
