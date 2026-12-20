@@ -496,10 +496,15 @@ T{ seed{ s" M Lz.C 0" l+ s" L Lz.e" l+ s" E Lz.e tobj 0 1 standard all lean_il_l
 T{ seed{ s" M Lz.F 0" l+ s" L Lz.g" l+ s" F Lz.g tobj 1 1 1 tobj" l+
    s" V 2 tobj fap Lz.nowhere 1 1" l+ s" R 2" l+ s" end 1 1 0" l+ }seed loaded ld load-line
    s" Lz.g" info-find info-kind @ -> outcome-invalid 6 info-none }T
-\ An I record: the C symbol of a module's initialiser, held by the image from then on; the
-\ same symbol twice is malformed.
-T{ seed{ s" M Sym.A 0" l+ s" I initialize_Sym_A" l+ s" end 1 0 0" l+ }seed loaded
-   s" initialize_Sym_A" init-symbol? s" initialize_Sym_B" init-symbol? -> outcome-ok true false }T
+\ An I record: the C symbol of a module's initialiser, held by the image from then on; a P
+\ record: one its seed cut (--reached); the same symbol twice, in either, is malformed.
+T{ seed{ s" M Sym.A 0" l+ s" I initialize_Sym_A" l+ s" P initialize_Sym_Ac" l+ s" end 1 0 0" l+
+   }seed loaded s" initialize_Sym_A" init-symbol? s" initialize_Sym_Ac" init-symbol?
+   s" initialize_Sym_B" init-symbol? -> outcome-ok init-held init-cut 0 }T
+T{ seed{ s" M Sym.D 0" l+ s" I initialize_Sym_D" l+ s" P initialize_Sym_D" l+ s" end 1 0 0" l+
+   }seed loaded ld load-line -> outcome-invalid 4 }T
+T{ seed{ s" M Sym.E 0" l+ s" P" l+ s" end 1 0 0" l+ }seed loaded ld load-line
+   -> outcome-invalid 3 }T
 T{ seed{ s" M Sym.B 0" l+ s" I initialize_Sym_B" l+ s" I initialize_Sym_B" l+ s" end 1 0 0" l+
    }seed loaded ld load-line -> outcome-invalid 4 }T
 T{ seed{ s" M Sym.C 0" l+ s" I" l+ s" end 1 0 0" l+ }seed loaded ld load-line

@@ -108,8 +108,8 @@ quick = true
 [[fault]]
 id = "tr5a-init-symbol-any"
 file = "src/il/decls.fs"
-old = ''': init-symbol? ( c-addr u -- flag ) lean-inits search-wordlist dup if nip 0<> then ;'''
-new = ''': init-symbol? ( c-addr u -- flag ) 2drop true ;'''
+old = ''': init-symbol? ( c-addr u -- n ) lean-inits search-wordlist if execute else 0 then ;'''
+new = ''': init-symbol? ( c-addr u -- n ) 2drop init-held ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "5a: every module counts as compiled in the image, so Lean never runs an uncompiled module's [init] declarations"
 quick = true
@@ -117,8 +117,8 @@ quick = true
 [[fault]]
 id = "tr5a-symbol-twice"
 file = "src/il/load.fs"
-old = ''': r-symbol ( ld -- ld ) dup ld-seed seed-rest rest-field init-symbol-add 0= ?bad 2drop ;'''
-new = ''': r-symbol ( ld -- ld ) dup ld-seed seed-rest rest-field init-symbol-add drop 2drop ;'''
+old = ''': symbol-add ( ld c-addr' u' c-addr u n -- ld ) init-symbol-add 0= ?bad 2drop ;'''
+new = ''': symbol-add ( ld c-addr' u' c-addr u n -- ld ) init-symbol-add drop 2drop ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "5a: a seed that holds one initialiser's symbol twice is accepted"
 quick = true
@@ -157,4 +157,67 @@ old = ''': s32-le@ ( c-addr -- n ) u32-le@ [ 1 31 lshift negate ] literal tuck x
 new = ''': s32-le@ ( c-addr -- n ) u32-le@ ;'''
 test = "$GFORTH tests/lib/lib.fs"
 reason = "5a: a negative int32 field of a module file (a big number's GMP size) is read as a large positive one"
+quick = true
+
+[[fault]]
+id = "tr5a-rc-unchecked"
+file = "src/rt/region.fs"
+old = ''': persistent ( o -- o ) dup rc@ 0<> 10 ?refuse ;'''
+new = ''': persistent ( o -- o ) ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "review tr-5a H1: an object with a reference count is read; releasing it frees memory inside the region's buffer"
+quick = true
+
+[[fault]]
+id = "tr5a-elements-wrap"
+file = "src/rt/region.fs"
+old = ''': elements ( fixed n unit -- bytes ) over 48 rshift 0<> 0 ?refuse * + ;'''
+new = ''': elements ( fixed n unit -- bytes ) * + ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "review tr-5a M1: a capacity whose bytes wrap a cell reads as a small object with a huge capacity"
+quick = true
+
+[[fault]]
+id = "tr5a-map-dirty"
+file = "src/rt/region.fs"
+old = '''  dup aligned swap map-bytes 2dup + allocated dup >r rot + swap erase r> ;'''
+new = '''  dup aligned swap map-bytes 2dup + allocated dup >r rot + 2drop r> ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "review tr-5a M2: an object map left as an earlier use left its memory accepts a pointer into an object"
+quick = true
+
+[[fault]]
+id = "tr5a-capacity-unchecked"
+file = "src/rt/region.fs"
+old = ''': capacity ( o -- cap ) dup array-m-size @ swap array-m-capacity @ tuck u> 3 ?refuse ;'''
+new = ''': capacity ( o -- cap ) array-m-capacity @ ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "5a: an array, scalar array or string whose size is above its capacity is read; its reads run past its bytes"
+quick = true
+
+[[fault]]
+id = "tr5a-ctor-size-unchecked"
+file = "src/rt/region.fs"
+old = ''': ctor-span ( o -- bytes ) dup cs-sz swap ctor-num-objs cells /ctor + over u> 3 ?refuse ;'''
+new = ''': ctor-span ( o -- bytes ) cs-sz ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "5a: a constructor whose size does not hold its object fields is read; its fields lie in the next object"
+quick = true
+
+[[fault]]
+id = "tr5a-init-cut-answered"
+file = "src/rt/interp.fs"
+old = '''  2dup image-init? dup 0< if drop cut-init then nip nip 0> ;'''
+new = '''  2dup image-init? nip nip 0> ;'''
+test = "$GFORTH tests/rt/interp.fs"
+reason = "review tr-5a L6: a module whose initialisers a --reached seed cut answers false, so Lean runs its [init] declarations again"
+quick = true
+
+[[fault]]
+id = "tr5a-cut-record-held"
+file = "src/il/load.fs"
+old = ''': r-cut ( ld -- ld ) symbol-field init-cut symbol-add ;'''
+new = ''': r-cut ( ld -- ld ) symbol-field init-held symbol-add ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "review tr-5a L6: a P record (an initialiser the seed cut) reads as held, so the import skips its [init] declarations"
 quick = true

@@ -2611,9 +2611,9 @@
   "globals": 4,
   "long lines": 0,
   "long words": 0,
-  "rstack": 43,
-  "shuffles": 14,
-  "words": 112
+  "rstack": 39,
+  "shuffles": 11,
+  "words": 123
  },
  "src/rt/string.fs": {
   "globals": 1,

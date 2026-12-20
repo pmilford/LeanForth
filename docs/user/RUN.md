@@ -42,7 +42,12 @@ bin/leanforth run [--lean-path DIR] [--seed FILE]... [--no-init] [--stats] [--mi
   --print-prefix` prints the toolchain's folder). There is no default folder; without the
   option, `LEAN_PATH` as set is used. A `--lean-path` without DIR is a malformed command
   line (status 4). The launcher handles it among the leading options
-  ([MODULE_FILES.md](../development/MODULE_FILES.md)).
+  ([MODULE_FILES.md](../development/MODULE_FILES.md)). An import needs seeds that record
+  every module initialiser the program holds (the library seeds do); a seed dumped with
+  `--reached` keeps only some of them and marks the module as cut, so the import of such a
+  module's file stops with status 5 and `leanforth: the seed cut the initialisers of
+  SYMBOL (a --reached seed); a module file's import needs them` on standard error, rather
+  than skip or repeat that module's `[init]` declarations.
 
 - `--seed FILE` loads a seed file; several are loaded in the order given (the seeds of
   Init, Std and Lean: `--seed init.seed --seed std.seed --seed lean.seed`). Every

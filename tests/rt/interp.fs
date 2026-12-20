@@ -20,10 +20,15 @@ T{ unset-name -> rt-unlinked }T
 
 \ ---- run-mod-init-core: no image holds no symbol; an image's answer as IO ok of a Bool.
 T{ s" initialize_Init" str dup run-mod-init-core swap dec io-result-take-value -> 0 box }T
-: holds-init ( c-addr u -- flag ) s" initialize_Init" compare 0= ;
+: holds-init ( c-addr u -- n ) 2dup s" initialize_Cut" compare 0= >r
+  s" initialize_Init" compare 0= 1 and r> or ;
 ' holds-init is image-init?
 T{ s" initialize_Init" str dup run-mod-init-core swap dec io-result-take-value -> 1 box }T
 T{ s" initialize_Std" str dup run-mod-init-core swap dec io-result-take-value -> 0 box }T
+\ One the seed cut (a P record of a --reached seed): refused, the symbol on standard error.
+.( a "the seed cut the initialisers of initialize_Cut" line on stderr is expected) cr
+: cut-code ( -- code ) s" initialize_Cut" str dup ['] run-mod-init-core catch nip swap dec ;
+T{ cut-code -> rt-init-cut }T
 
 \ ---- eval-const on stand-ins: a Name's text is its last component; the hooks give their
 \ answers from the variables below and consume their arguments, as Lean's exports do.

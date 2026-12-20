@@ -24,7 +24,8 @@
 \ interpreter.prefer_native defaults to true, so its executable's code runs too.
 \
 \ Hooks: the Lean exports decl-get-sorry-dep and ir-find-env-decl ( env n -- opt ),
-\ both owned, bound from the seed's X records; image-init? ( c-addr u -- flag ),
+\ both owned, bound from the seed's X records; image-init? ( c-addr u -- n ) (1: the
+\ image holds the initialiser of that C symbol, 0: not, -1: its seed cut it, a P record),
 \ image-name ( n escape -- s ) (Name.toString of the image, n borrowed),
 \ image-constant ( n -- v true | false ) and image-function ( n -- xt true | false )
 \ (n borrowed), the image's answers that src/il's loader sets (src/load/run.fs).
@@ -43,23 +44,33 @@ require ./closure.fs
 rt-open
 lf-rt set-current
 -4313 constant rt-no-interpreter   \ IR that Lean's interpreter would run, not compiled
+-4314 constant rt-init-cut   \ a module initialiser that a --reached seed cut
 export-hook decl-get-sorry-dep ( env n -- opt )   \ Lean.IR.getSorryDep's export
 export-hook ir-find-env-decl ( env n -- opt )     \ Lean.IR.findInterpDecl's export
-defer image-init? ( c-addr u -- flag )
+defer image-init? ( c-addr u -- n )
 defer image-name ( n escape -- s )
 defer image-constant ( n -- v true | false )
 defer image-function ( n -- xt true | false )
 lf-rt-private set-current
 : no-image ( n -- false ) drop false ;
-:noname ( c-addr u -- flag ) 2drop false ; is image-init?
+:noname ( c-addr u -- n ) 2drop 0 ; is image-init?
 :noname ( n escape -- s ) 2drop rt-unlinked throw ; is image-name
 ' no-image is image-constant  ' no-image is image-function
+\ A module whose initialisers the seed cut (dump_ir.lean --reached): true would skip its
+\ [init] declarations, false would run them a second time; neither is Lean's answer.
+: cut-init ( c-addr u -- )
+  s" leanforth: the seed cut the initialisers of " err-type err-type
+  s\"  (a --reached seed); a module file's import needs them\n" err-type
+  rt-init-cut throw ;
+: init-answer ( c-addr u -- flag )
+  2dup image-init? dup 0< if drop cut-init then nip nip 0> ;
 lf-rt set-current
-: run-mod-init-core ( sym -- r ) string-text image-init? 1 and box io-result-mk-ok ;
+: run-mod-init-core ( sym -- r ) string-text init-answer 1 and box io-result-mk-ok ;
 lf-rt-private set-current
 \ Lean's C++ prints a name unescaped (name.cpp's operator<<: display_name, escape false).
 : name+ ( s n -- s' ) 0 image-name tuck string-append swap dec ;
 : except-error ( s -- r ) 0 ctor-1 ;
+: except-ok ( v -- r ) 1 ctor-1 ;
 : sorry-text ( d -- s ) s" cannot evaluate code because '" mk-string swap name+
   s" ' uses 'sorry' and/or contains errors" push-chars ;
 : unknown-text ( c -- s ) s" (interpreter) unknown declaration '" mk-string swap name+
@@ -88,9 +99,9 @@ create type-boxes
 \ call_boxed does): Except.ok, or the error of box_t's struct and union.
 : constant-of ( c t -- r )
   dup type-box ?dup 0= if 2drop s" not implemented yet" mk-string except-error exit then
-  >r type-index object-type? swap value-of r> execute swap if dup inc then 1 ctor-1 ;
+  >r type-index object-type? swap value-of r> execute swap if dup inc then except-ok ;
 : closure-of ( c arity -- r ) >r dup image-function 0= if no-code then nip
-  r> 0 alloc-closure 1 ctor-1 ;
+  r> 0 alloc-closure except-ok ;
 : decl-arity ( decl -- n ) 1 ctor-get array-size ;
 : run-decl ( c decl -- r )
   dup decl-arity ?dup if nip closure-of exit then 2 ctor-get constant-of ;

@@ -126,8 +126,14 @@ so that case has no Lean answer.
 
 - Every file is read whole with plain file reads (no `mmap`) and relocated; a module's
   memory is its three files' bytes plus a bit for each 8 bytes.
-- The dependency search for each pointer is linear in the dependencies (two at most: the
-  server part's one, the private part's two), and the overlap check quadratic in them.
+- The dependency search for each pointer is linear in the dependencies: two at most for a
+  module's parts (the server part's one, the private part's two), as `importModules` reads
+  them. A caller that passes many regions as dependencies (Lean's `readModuleDataParts`
+  takes any array) pays that search for every pointer, and the overlap check of the
+  regions with each other (`deps-clash?`) is quadratic in them: Lean sorts its regions'
+  ranges once for 9000 and more; LeanForth does not yet, as no caller passes more than two.
+- An object with a reference count other than 0 is refused: Lean's compactor writes every
+  object persistent, and a counted one, released, would be freed inside the file's buffer.
 - Version 3 (closures as code) is refused.
 
 ## Measured (2026-12-19, WSL2, 10 cores, other work running)

@@ -29,14 +29,15 @@ or below space, DEL (0x7F) and `%` is written `%XX` (two hexadecimal digits), an
 alone is the empty text (`src/lib/fields.fs` reads them). The first line is
 `lfseed 2 VERSION GITHASH WHAT` (format 2 since part P3b added `L`; slice 5a added `I`
 and kept the number, the seeds being remade with the reader: an older LeanForth refuses an
-`I` record as malformed), the last `end MODULES FDECLS EXTERNS` with the counts
+`I` record as malformed; `P` too), the last `end MODULES FDECLS EXTERNS` with the counts
 the reader checks. Between them, module by module in import order:
 
 | Record | Fields | Meaning |
 | --- | --- | --- |
 | `M` | name, count, imports | a module starts |
 | `L` | name | a closed term of the module (`base._closed_N`, which Lean's compiler extracts), after its `M`: the loader computes it at its first read and keeps it, never at initialisation, as Lean's native code reads one (`lean_obj_once`; EmitC's `emitDeclInit` skips it); an `L` of a function or an extern is malformed |
-| `I` | C symbol | after its `M`: a symbol of the module's initialiser that a compiled program holds (`initialize_M`, and for a module of the module system `runtime_initialize_M` and `meta_initialize_M`: EmitC's `mkModuleInitializationFunctionName`), so that `run-mod-init-core` answers as Lean's executable does (slice 5a: true, the module's `[init]` declarations already ran); written by every dump but `--reached`'s (whose seed keeps only the initialisers its code reaches, so not every module's ran); a symbol twice is malformed |
+| `I` | C symbol | after its `M`: a symbol of the module's initialiser that a compiled program holds (`initialize_M`, and for a module of the module system `runtime_initialize_M` and `meta_initialize_M`: EmitC's `mkModuleInitializationFunctionName`), so that `run-mod-init-core` answers as Lean's executable does (slice 5a: true, the module's `[init]` declarations already ran); written by every dump but `--reached`'s, which writes `P` instead; a symbol twice is malformed |
+| `P` | C symbol | after its `M`, in a `--reached` seed only: a symbol of the module's initialiser that the seed cut (it keeps only the initialisers its code reaches, so not every module's ran); `run-mod-init-core` on it stops the run (`rt-init-cut`, status 5, the symbol on standard error), as neither answer is Lean's; the same symbol twice, in `I` or `P`, is malformed |
 | `Q` | name, parameters | a declaration that a body uses before the module defines it (a cycle) |
 | `F` | name, result type, count, params (x, borrow 0/1, type) | a function or constant (`Decl.fdecl`); its body follows |
 | `E` | name, type, count, params, count, extern entries | an extern (`Decl.extern`); entries `adhoc B`, `inline B PAT`, `standard B FN`, `opaque` |

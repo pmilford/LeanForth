@@ -26,7 +26,11 @@
 \ module file holds (closures, external objects, struct arrays refused), its size holding
 \ its fields, every pointer to the start of an object read before it or of a dependency's
 \ object, a string ending in its NUL, a big number in GMP's layout with its limbs after
-\ it. Values are trusted as Lean trusts them (a String's length, a Name's cached hash).
+\ it, a reference count of 0 (persistent, as Lean's compactor writes every object). Values
+\ are trusted as Lean trusts them (a String's length, a Name's cached hash). Each
+\ dependency is a CompactedRegion that compacted-region-read made: Lean.CompactedRegion
+\ is a public structure, and one built by hand (unsafe, undefined behaviour in Lean's C++
+\ too) would make the reader read its object map at an arbitrary address.
 \
 \ The format's facts a writer needs too are here once: the header's fields (olean-header),
 \ the base address of a module (region-base) and of its next part (part-base), each kind's
@@ -88,10 +92,14 @@ texts-begin
   s" region_reader: dep regions have overlapping `base_addr` ranges" text,
   s" region_reader: own region overlaps a dep region's `base_addr` range" text,
   s" version 3 (closures) is not supported by the LeanForth runtime" text,
+  s" malformed region: an object with a reference count (a module file's are persistent)"
+  text,
 texts-end constant refusals
-10 constant #refusals
+11 constant #refusals
 : refuse ( k -- ) region-throw swap - throw ;
-: ?refuse ( flag k -- ) swap if refuse then drop ;
+\ THROW base - k when flag is true.
+: ?code ( flag k base -- ) swap - swap if throw then drop ;
+: ?refuse ( flag k -- ) region-throw ?code ;
 \ The index of a THROW code among n codes from base down (base - code), else -1.
 : code-index ( code base n -- k|-1 ) >r swap - dup r> u< 0= if drop -1 then ;
 : refusal ( code -- k|-1 ) region-throw #refusals code-index ;
@@ -147,7 +155,14 @@ lf-rt-private set-current
 : elem-size ( o -- n ) sarray-elem-size dup 0= 3 ?refuse ;
 : scalar-array-span ( o -- bytes ) >r /sarray r@ capacity r> elem-size elements ;
 : string-span ( o -- bytes ) capacity /string-object swap 1 elements ;
-: gmp-size ( o -- n ) 12 + s32-le@ ;   \ GMP's _mp_size: the limbs, signed as the number
+\ A big number in a module file: lean.h's mpz_object under GMP, the header then GMP's
+\ __mpz_struct (int32 _mp_alloc, int32 _mp_size: the limbs, signed as the number, and the
+\ limbs' address); the same size as the runtime's fixed part.
+begin-structure /gmp-mpz
+  field: gmp-header  4 +field gmp-alloc  4 +field gmp-size-field  field: gmp-limbs
+end-structure
+/gmp-mpz /mpz <> [if] .( region.fs: GMP's mpz_object is not /mpz) cr abort [then]
+: gmp-size ( o -- n ) gmp-size-field s32-le@ ;
 : mpz-span ( o -- bytes ) gmp-size abs dup 0= 5 ?refuse /mpz swap cell elements ;
 : refused-kind ( o -- bytes ) drop 2 refuse ;
 : refused-code ( o -- bytes ) drop 4 refuse ;
@@ -192,10 +207,10 @@ lf-rt set-current
 \ limbs), in place; mpz-to-gmp gives the limbs the saved address addr (a writer's).
 : mpz-from-gmp ( o -- ) dup gmp-size 2dup abs swap mpz-count ! 0< 2* 1+ swap mpz-sign ! ;
 lf-rt-private set-current
-: gmp! ( alloc size o -- ) tuck 12 + u32-le! 8 + u32-le! ;
+: gmp! ( alloc size o -- ) tuck gmp-size-field u32-le! gmp-alloc u32-le! ;
 lf-rt set-current
 : mpz-to-gmp ( addr o -- )
-  >r r@ mpz-count @ dup r@ mpz-sign @ * r@ gmp! r> 2 cells + ! ;
+  >r r@ mpz-count @ dup r@ mpz-sign @ * r@ gmp! r> gmp-limbs ! ;
 
 lf-rt-private set-current
 \ ---- The reader's actions: each pointer relocated, each object checked and marked
@@ -211,11 +226,14 @@ lf-rt-private set-current
   dup string-m-size @ ?dup if 1- swap string-cptr + c@ 0= else drop false then ;
 : top-limb ( o -- u ) dup gmp-size abs 1- cells /mpz + + @ ;
 \ GMP's limbs pointer of o (a saved address) is its own limbs', and the top limb is not 0.
-: gmp? ( w o -- w o flag )
-  dup 2 cells + @ 2 pick own-address over /mpz + = over top-limb 0<> and ;
+: limbs-here? ( w o -- w o flag ) 2dup gmp-limbs @ swap own-address over /mpz + = ;
+: gmp? ( w o -- w o flag ) limbs-here? over top-limb 0<> and ;
 : settle-string ( o -- o ) dup terminated? 0= 3 ?refuse ;
 : settle-mpz ( w o -- w o ) gmp? 0= 5 ?refuse dup mpz-from-gmp ;
-: settle ( w o -- w ) dup ptr-tag tag-string = if settle-string then
+\ Each object persistent (count 0: released, a counted one would be freed inside the
+\ buffer), a string ended, a big number in the runtime's layout, then marked.
+: persistent ( o -- o ) dup rc@ 0<> 10 ?refuse ;
+: settle ( w o -- w ) persistent dup ptr-tag tag-string = if settle-string then
   dup ptr-tag tag-mpz = if settle-mpz then over own mark ;
 
 \ ---- One read: its walk, then its file's name, the file, its buffer and the root
@@ -226,31 +244,43 @@ begin-structure /reading
 end-structure
 \ Failures of the file's reading: THROW io-throw - k, for the message word k of
 \ io-failures.
--4330 constant io-throw
-: ?io-fail ( flag k -- ) swap if io-throw swap - throw then drop ;
+-4340 constant io-throw
+io-throw region-throw #refusals - < 0=
+[if] .( region.fs: THROW codes overlap) cr abort [then]
+: ?io-fail ( flag k -- ) io-throw ?code ;
 : ?ior ( rd ior k -- rd ) over if >r over rd-ior ! r> io-throw swap - throw then 2drop ;
+\ ?ior on a step's result x and ior, x kept.
+: ?ior-x ( rd x ior k -- rd x ) rot >r ?ior r> ;
 : region-memory ( size -- buf )
   dup aligned swap map-bytes 2dup + allocated dup >r rot + swap erase r> ;
-: open-it ( rd -- rd )
-  dup rd-name @ string-text open-read swap >r 0 ?ior r> over rd-fid ! ;
-: size-it ( rd -- rd ) dup rd-fid @ file-size nip swap >r 1 ?ior r> over rd-size ! ;
+: open-it ( rd -- rd ) dup rd-name @ string-text open-read 0 ?ior-x over rd-fid ! ;
+: size-it ( rd -- rd ) dup rd-fid @ file-size nip 1 ?ior-x over rd-size ! ;
 : buffer-it ( rd -- rd ) dup rd-size @ region-memory over rd-buffer ! ;
 : file-of ( rd -- addr u fid ) >r r@ rd-buffer @ r@ rd-size @ r> rd-fid @ ;
-: read-it ( rd -- rd ) dup file-of read-file swap >r 2 ?ior r> over rd-got ! ;
+: read-it ( rd -- rd ) dup file-of read-file 2 ?ior-x over rd-got ! ;
 : close-it ( rd -- rd ) dup rd-fid cell-take ?dup if close-fid then ;
-\ module.cpp's order: the header read and checked, then the whole file read.
+\ The header checked, in module.cpp's order and with its texts; module.cpp reads the
+\ header's 88 bytes first, file-it reads the whole file first (a large file that is no
+\ module file is read whole before it is refused).
 : header-it ( rd -- rd ) dup rd-got @ olean-header u< 3 ?io-fail
   dup rd-buffer @ dup olean? 0= 3 ?io-fail compatible? 0= 4 ?io-fail ;
 : complete-it ( rd -- rd ) dup rd-got @ over rd-size @ u< 5 ?io-fail
   dup rd-buffer @ hdr-version c@ olean-version <> 9 ?refuse ;
 : file-it ( rd -- rd ) open-it size-it buffer-it read-it close-it header-it complete-it ;
-\ The views: the file's own, then each dependency's (Lean's CompactedRegion fields).
-: region-buffer ( r -- addr ) dup 1 ctor-get swap 4 ctor-get-usize - ;
+\ CompactedRegion (module.cpp 176-206): fields filePath and root, the usize slots size,
+\ baseAddr and bufferOffset, the uint8 isMemoryMapped after them.
+0 constant cr-path  1 constant cr-root  2 constant cr-size  3 constant cr-base
+4 constant cr-offset  5 cells constant cr-mmap  3 cells 1+ constant cr-scalars
+: region-root@ ( r -- o ) cr-root ctor-get ;
+: region-size@ ( r -- u ) cr-size ctor-get-usize ;
+: region-base@ ( r -- u ) cr-base ctor-get-usize ;
+: region-buffer ( r -- addr ) dup region-root@ swap cr-offset ctor-get-usize - ;
+\ The views: the file's own, then each dependency's.
 : region-view ( r view -- )
-  >r dup region-buffer over 2 ctor-get-usize rot 3 ctor-get-usize r> view! ;
+  >r dup region-buffer over region-size@ rot region-base@ r> view! ;
 : #deps ( rd -- n ) rd-deps @ array-size ;
 : views-alloc ( rd -- rd )
-  dup #deps 1+ dup /view * allocated 2 pick walk-views ! over walk-#views ! ;
+  dup #deps 1+ 2dup swap walk-#views ! /view * allocated over walk-views ! ;
 : own-view ( rd -- rd )
   dup >r rd-buffer @ dup r@ rd-size @ rot hdr-base @ r@ own view! r> ;
 : dep-views ( rd -- rd )
@@ -263,20 +293,24 @@ end-structure
   overlaps? ;
 : views-it ( rd -- rd ) views-alloc own-view dep-views
   dup deps-clash? 7 ?refuse dup own-clash? 8 ?refuse ;
-: walk-set ( rd -- rd ) dup rd-size @ objects-start u< 6 ?refuse
-  dup rd-buffer @ dup objects-start + 2 pick walk-next ! over rd-size @ + over walk-end !
+: walk-range ( rd -- rd ) dup rd-buffer @ objects-start + over walk-next !
+  dup rd-buffer @ over rd-size @ + over walk-end ! ;
+: walk-actions ( w -- w )
   ['] relocate over walk-field-xt ! ['] settle over walk-object-xt ! ;
+: walk-set ( rd -- rd ) dup rd-size @ objects-start u< 6 ?refuse walk-range walk-actions ;
 : root-it ( rd -- rd ) dup rd-buffer @ olean-header + @ dup 1 and 0<> 6 ?refuse
   over relocated over rd-root ! ;
 : read-parts ( rd -- rd ) file-it views-it walk-set region-walk root-it ;
 
 \ ---- The result: the pair (root, region), or Lean's userError
 : slot! ( u o i -- o ) over >r rot ctor-set-usize r> ;
-: region-head! ( rd -- rd r ) 0 2 3 cells 1+ alloc-ctor
-  over rd-name @ dup inc swap 0 field! over rd-root @ swap 1 field! ;
-: region-object ( rd -- r ) region-head! over rd-size @ swap 2 slot!
-  over own view-base @ swap 3 slot! over rd-root @ 2 pick rd-buffer @ - swap 4 slot!
-  nip dup 5 cells 0 ctor-set-uint8 ;
+: region-head! ( rd -- rd r ) 0 2 cr-scalars alloc-ctor
+  over rd-name @ dup inc swap cr-path field! over rd-root @ swap cr-root field! ;
+: root-offset ( rd -- u ) dup rd-root @ swap rd-buffer @ - ;
+: region-slots ( rd r -- rd r )
+  over rd-size @ swap cr-size slot! over own view-base @ swap cr-base slot! ;
+: region-object ( rd -- r ) region-head! region-slots
+  over root-offset swap cr-offset slot! nip dup cr-mmap 0 ctor-set-uint8 ;
 : forget ( rd -- ) dup walk-views @ ?dup if free throw then free throw ;
 : discard ( rd -- ) close-it dup rd-buffer @ ?dup if free throw then forget ;
 : succeeded ( rd -- r ) dup rd-root @ over region-object 0 ctor-2 io-result-mk-ok
@@ -289,14 +323,13 @@ end-structure
   swap s" : " push-chars swap rd-ior @ ior-errno strerror push-capital ;
 : open-failed ( rd -- s ) dup s" failed to open file '" quoted swap errno+ ;
 : stat-failed ( rd -- s ) dup s" failed to stat file '" quoted swap errno+ ;
-: read-failed ( rd -- s ) dup s" failed to read file '" quoted swap errno+ ;
-: header-invalid ( rd -- s )
-  s" failed to read file '" quoted s" , invalid header" push-chars ;
-: header-incompatible ( rd -- s )
-  s" failed to read file '" quoted s" , incompatible header" push-chars ;
-: read-short ( rd -- s ) s" failed to read file '" quoted ;
+\ Lean's text of a short read, and the start of the other read failures'.
+: read-file-text ( rd -- s ) s" failed to read file '" quoted ;
+: read-failed ( rd -- s ) dup read-file-text swap errno+ ;
+: header-invalid ( rd -- s ) read-file-text s" , invalid header" push-chars ;
+: header-incompatible ( rd -- s ) read-file-text s" , incompatible header" push-chars ;
 create io-failures ' open-failed , ' stat-failed , ' read-failed , ' header-invalid ,
-  ' header-incompatible , ' read-short ,
+  ' header-incompatible , ' read-file-text ,
 6 constant #io-failures
 : io-failure ( code -- k|-1 ) io-throw #io-failures code-index ;
 : refused ( rd k -- s ) >r s" failed to read '" quoted s" : " push-chars
@@ -317,6 +350,6 @@ lf-rt set-current
 \ lean_compacted_region_free (region consumed): its root made a scalar, the region let go,
 \ its buffer freed; IO Unit.
 : compacted-region-free ( region -- r )
-  dup region-buffer swap dup 1 0 box ctor-set dec free throw io-ok-unit ;
+  dup region-buffer swap dup cr-root 0 box ctor-set dec free throw io-ok-unit ;
 rt-close
 base !

@@ -262,9 +262,10 @@ def closedTerm? (env : Environment) : Decl → Bool
 /-- The records of one module: header, closed terms, forward uses, declarations with their facts,
 init facts. -/
 def moduleRecords (env : Environment) (mn : Name) (imps : Array Name) (ds : Array Decl)
-    (inits : Array String) (consts : Array Name) (syms : Array String := #[]) : Array String := Id.run do
+    (inits : Array String) (consts : Array Name) (syms : Array String := #[]) (cut := false) :
+    Array String := Id.run do
   let mut recs : Array String := #[s!"M {nm mn} {imps.size}" ++ String.join (imps.toList.map (" " ++ nm ·))]
-  recs := recs ++ syms.map (s!"I {·}")
+  recs := recs ++ syms.map (s!"{if cut then "P" else "I"} {·}")
   for d in ds do
     if closedTerm? env d then recs := recs.push s!"L {nm (declName d)}"
   let mut np : Std.HashMap Name Nat := {}
@@ -479,8 +480,8 @@ def dumpFile (out file : String) (own : Bool := false) (reached : Bool := false)
     let (inits, prev) := initFacts (initEntries env regularInitAttr i)
       (initEntries env builtinInitAttr i) keep
     let ds := order env ds prev
-    let recs := moduleRecords env env.header.moduleNames[i] #[] ds inits #[]
-      (if reached then #[] else initSymbols env i)
+    let recs := moduleRecords env env.header.moduleNames[i] #[] ds inits #[] (initSymbols env i)
+      (cut := reached)
     t := t.add ds recs.size
     all := all.push ds
     h.putStrLn (String.intercalate "\n" recs.toList)

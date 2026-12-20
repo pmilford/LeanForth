@@ -231,16 +231,19 @@ create why-names s" a call of a name with no usable declaration" counted,
   r@ ld-seed seed-rest rest-field exported ?dup
   if export-xt -rot export-cname r> bind exit then 2drop r> ;
 \ I SYMBOL: the C symbol of one of the module's initialisers (runtime_, meta_ or plain
-\ initialize_, EmitC's names), which the image holds from now on; a symbol twice is
-\ malformed (a module's initialiser is defined once).
-: r-symbol ( ld -- ld ) dup ld-seed seed-rest rest-field init-symbol-add 0= ?bad 2drop ;
+\ initialize_, EmitC's names), which the image holds from now on; P SYMBOL: one its seed
+\ cut (--reached); a symbol twice is malformed (a module's initialiser is defined once).
+: symbol-field ( ld -- ld c-addr' u' c-addr u ) dup ld-seed seed-rest rest-field ;
+: symbol-add ( ld c-addr' u' c-addr u n -- ld ) init-symbol-add 0= ?bad 2drop ;
+: r-symbol ( ld -- ld ) symbol-field init-held symbol-add ;
+: r-cut ( ld -- ld ) symbol-field init-cut symbol-add ;
 : r-skip ( ld -- ld ) ;
 128 ' r-skip xt-table: record-readers
 ' r-decl char F record-readers xt-table!   ' r-decl char E record-readers xt-table!
 ' r-forward char Q record-readers xt-table! ' r-module char M record-readers xt-table!
 ' r-sig char Y record-readers xt-table!    ' r-init char N record-readers xt-table!
 ' r-export char X record-readers xt-table!  ' r-lazy char L record-readers xt-table!
-' r-symbol char I record-readers xt-table!
+' r-symbol char I record-readers xt-table!  ' r-cut char P record-readers xt-table!
 : records ( ld -- outcome )
   begin dup ld-seed seed-record ok-then? while
     ?dup 0= if lazies-closed drop outcome-ok exit then record-readers xt-table@ execute

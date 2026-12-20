@@ -279,6 +279,7 @@ create init-kinds s" init" counted, s" builtin" counted, 0 c, align
 ' two-names char X shapes xt-table!   ' two-names char B shapes xt-table!
 ' y-shape char Y shapes xt-table!     ' n-shape char N shapes xt-table!
 ' one-name char L shapes xt-table!     ' one-name char I shapes xt-table!
+' one-name char P shapes xt-table!
 \ A record of letter c checked (any other letter refused), its fields kept for seed-rest.
 : keep-fields ( sr -- sr ) dup seed-line over seed-fields 2 cells move ;
 : check-shape ( sr c -- sr ) shapes xt-table@ swap keep-fields swap execute line-done ;

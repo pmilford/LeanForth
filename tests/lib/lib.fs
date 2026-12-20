@@ -52,6 +52,11 @@ T{ 2 1 fb' >= execute 1 2 fb' >= execute 1 2 fb' <= execute 2 1 fb' <= execute
 T{ 0 fb' 0<= execute 1 fb' 0<= execute -1 fb' 0>= execute 0 fb' 0>= execute
    -> true false false true }T
 T{ 1 2 3 fb' -rot execute -> 3 1 2 }T
+\ toupper: the letters a to z made capitals, every other character kept (region.fs's errno text)
+T{ char a fb' toupper execute char z fb' toupper execute char A fb' toupper execute
+   -> char a toupper char z toupper char A toupper }T
+T{ char ` fb' toupper execute char { fb' toupper execute char : fb' toupper execute
+   -> char ` char { char : }T
 T{ 1 2 3 4 3 fb' ndrop execute 5 0 fb' ndrop execute -> 1 5 }T
 T{ 1 2 fb' noop execute -> 1 2 }T
 T{ fb' max-n execute fb' cell execute -> max-n cell }T

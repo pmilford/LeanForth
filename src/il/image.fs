@@ -22,7 +22,6 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/module.fs
-require ../lib/bounds.fs
 require ./il.fs
 require ./decls.fs
 require ./emit.fs

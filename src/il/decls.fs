@@ -49,10 +49,11 @@
 \ that ran last in this task, for a caller's message on rt-missing-throw ("" when
 \ none ran). lean-code-seal ( -- ) seals the compiled program
 \ (lean-code-sealed? ( -- flag )): emit.fs compiles nothing more.
-\ init-symbol-add ( c-addr u -- flag ) keeps c-addr u as the C symbol of a module
-\ initialiser the image holds (the seed's I record): false, nothing kept, when the
-\ image holds it already or is sealed; init-symbol? ( c-addr u -- flag ) whether it
-\ holds it (lean_run_mod_init_core's lookup, src/rt/interp.fs's image-init?).
+\ init-symbol-add ( c-addr u n -- flag ) keeps c-addr u as the C symbol of a module
+\ initialiser, n init-held when the image holds it (the seed's I record), init-cut when
+\ its seed cut it (a P record, dump_ir --reached): false, nothing kept, when the image
+\ knows the symbol already or is sealed; init-symbol? ( c-addr u -- n ) n or 0 for one
+\ it does not know (lean_run_mod_init_core's lookup, src/rt/interp.fs's image-init?).
 \
 \ Example: a missing runtime word is made once and counted per use.
 \   create buf 255 allot
@@ -136,9 +137,10 @@ variable sealed
 lf-il set-current
 : lean-code-seal ( -- ) true sealed ! ;
 : lean-code-sealed? ( -- flag ) sealed @ ;
-: init-symbol? ( c-addr u -- flag ) lean-inits search-wordlist dup if nip 0<> then ;
-: init-symbol-add ( c-addr u -- flag ) 2dup init-symbol? lean-code-sealed? or
-  if 2drop false exit then lean-inits ['] create named-in true ;
+1 constant init-held  -1 constant init-cut
+: init-symbol? ( c-addr u -- n ) lean-inits search-wordlist if execute else 0 then ;
+: init-symbol-add ( c-addr u n -- flag ) {: c u n :} c u init-symbol? lean-code-sealed? or
+  if false exit then n c u lean-inits ['] constant named-in true ;
 
 \ ---- the runtime word set
 lf-il-private set-current

@@ -7,9 +7,13 @@
 \ malformed in one way. Run through scripts/with-scratch.sh (tests/support/scratch.fs).
 include ../support/tester.fs
 include ../support/checks.fs
-\ Test ALLOCATE and FILE-SIZE: the k-th allocation refused (refuse-at), a stat refused.
-variable allocs  variable refuse-at
-: allocate ( u -- addr ior ) 1 allocs +! allocs @ refuse-at @ = if drop 0 -1 exit then allocate ;
+\ Test ALLOCATE and FILE-SIZE: the k-th allocation refused (refuse-at), memory handed back
+\ as an earlier use left it (dirty: every byte $FF), a stat refused or larger than the file.
+variable allocs  variable refuse-at  variable dirty
+: soiled ( u addr ior -- addr ior ) dup 0= dirty @ and if >r tuck swap $ff fill r> exit then
+  rot drop ;
+: allocate ( u -- addr ior ) 1 allocs +! allocs @ refuse-at @ = if drop 0 -1 exit then
+  dup allocate soiled ;
 variable stat-refused  variable stat-more
 : file-size ( fid -- ud ior ) stat-refused @ if drop 0 0 -514 exit then file-size
   rot stat-more @ + -rot ;
@@ -209,6 +213,43 @@ T{ img-reset olean-header 2 + img# ! 6 refused? -> true }T
 T{ img-reset 0 0 64 obj root! 0 refused? -> true }T
 T{ img-reset 4 img# +! 0 refused? -> true }T
 T{ img-reset tag-array 0 1 obj root! 1 cell, 1 48 lshift cell, 0 refused? -> true }T
+\ Capacities whose bytes wrap a cell (2^61 cells, 2^64-1 bytes, 2^61 8-byte elements):
+\ refused before the product is formed, never read as a small object (review tr-5a M1).
+T{ img-reset tag-array 0 1 obj root! 0 cell, 1 61 lshift cell, 0 refused? -> true }T
+T{ img-reset tag-array 0 1 obj root! 0 cell, 1 61 lshift 1+ cell, 0 refused? -> true }T
+T{ img-reset tag-string 0 1 obj root! 1 cell, -1 cell, 1 cell, 0 refused? -> true }T
+T{ img-reset tag-sarray 8 1 obj root! 0 cell, 1 61 lshift cell, 0 refused? -> true }T
+T{ img-reset tag-sarray 127 1 obj root! 0 cell, 1 48 lshift 1- cell, 0 refused? -> true }T
+\ m_other 128: the linear mark's bit alone (externs.fs), an element size of 0.
+T{ img-reset tag-sarray 128 1 obj root! 1 cell, 1 cell, 3 refused? -> true }T
+\ The review's other probes: a scalar array's size above its capacity, constructor sizes
+\ below their fields, a big number of size -2^31 and one whose limb is 0, a string whose
+\ NUL the file's end cuts, a thunk of the pointer 0.
+T{ img-reset tag-sarray 1 1 obj root! 2 cell, 1 cell, 0 cell, 3 refused? -> true }T
+T{ img-reset 0 1 4 obj root! 0 cell, 3 refused? -> true }T
+T{ img-reset 0 1 9 obj root! 0 cell, 3 refused? -> true }T
+T{ img-reset 0 255 8 obj root! 3 refused? -> true }T
+T{ img-reset 1 1 -2147483648 big, root! 0 refused? -> true }T
+T{ img-reset 0 0 -1 big, root! 5 refused? -> true }T
+T{ img-reset s" hi" str-obj, root! img# @ 6 - img# ! 0 refused? -> true }T
+T{ img-reset 0 thunk, root! 1 refused? -> true }T
+\ Pointers to the header (offsets 0 and 80), to the root's slot, and to the object itself
+\ (a cycle: its fields are relocated before it is marked).
+T{ img-reset img-base points 1 refused? -> true }T
+T{ img-reset img-base 80 + points 1 refused? -> true }T
+T{ img-reset img-base olean-header + points 1 refused? -> true }T
+T{ img-reset 0 1 ctor-start dup root! cell, 1 refused? -> true }T
+\ A reference count (review tr-5a H1): Lean's compactor writes every object persistent
+\ (count 0); a counted one, read, would be freed inside the buffer when released.
+: counted ( p rc -- p ) over img hdr-base @ - img + +! ;
+T{ img-reset leaf, 1 counted root! 10 refused? -> true }T
+T{ img-reset leaf, $ffffffff counted root! 10 refused? -> true }T
+T{ img-reset leaf, 1 counted points 10 refused? -> true }T
+T{ img-reset s" hi" str-obj, 2 counted root! 10 refused? -> true }T
+\ Memory handed back dirty (review tr-5a M2): the object map is cleared before the walk, so a
+\ pointer into an object is still refused, and a well-formed region still reads.
+T{ true dirty ! img-reset s" hi" str-obj, 8 + points 1 refused? false dirty ! -> true }T
+T{ true dirty ! all-kinds img-root ptr-tag false dirty ! -> 3 }T
 \ Version 3 (closures as code addresses): refused, as LeanForth's runtime holds no code pointer.
 T{ img-reset leaf, root! 3 img hdr-version c! 9 refused? -> true }T
 \ The fixture with another base address (64 KiB on): every pointer outside its range.
