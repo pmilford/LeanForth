@@ -18,6 +18,7 @@ segmentation fault on a version 2 file marked 3 (2026-12-19), and LeanForth refu
 
 Usage: python3 tests/rt/region_fixture.py [--check] LEAN   (--check: make reference-rt)
 """
+import os
 import pathlib
 import subprocess
 import sys
@@ -66,7 +67,12 @@ def forth_text(text):
 
 
 def compile_fixture(lean):
-    """The three parts, made in a scratch folder (lean -o writes the IR files beside them too)."""
+    """The three parts, made in a scratch folder (lean -o writes the IR files beside them too).
+
+    Run by the real Lean (LEANFORTH_LEAN, which make exports), never the Lean cache: the cache
+    replays only the file named by -o, not the .server and .private parts written beside it.
+    """
+    lean = os.environ.get("LEANFORTH_LEAN") or lean
     with tempfile.TemporaryDirectory() as tmp:
         src = pathlib.Path(tmp) / f"{NAME}.lean"
         src.write_bytes((FIXTURES / f"{NAME}.lean").read_bytes())
