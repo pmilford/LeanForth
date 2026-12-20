@@ -216,14 +216,20 @@ T{ ' heap-run ' ok-or-full? rt-internal-panic heap-throw-sweep nip -> 0 }T
 \ ---- The module files: pinned Lean's Init.Prelude, counted.
 : lean-lib ( -- c-addr u ) s" LF_LEAN_LIB" getenv dup 0= if 2drop s" (LF_LEAN_LIB unset)" then ;
 : read-run ( c-addr u dir u' -- outcome ) 0 sent ! ['] line-tallied mx-run ;
+\ Only with LF_LEAN_LIB (make test-module-export sets it; a coverage run does not).
+: count-module ( n name -- n' ) drop 1+ ;
+s" LF_LEAN_LIB" getenv nip 0<> [IF]
 T{ s" Init.Prelude" lean-lib read-run sent @ -> outcome-ok 70712 }T
 T{ mx-modules mx-constants mx-written mx-partial mx-duplicates -> 1 2340 2287 32 0 }T
 T{ 0 mx-unsafe 1 mx-unsafe 3 mx-unsafe -> 8 11 2 }T
+T{ 0 ' count-module mx-each-module -> 1 }T
+[ELSE] .( Init.Prelude not read: LF_LEAN_LIB unset) cr [THEN]
+\ A module's main file: under the folder of the last run.
 : prelude-file ( -- s ) s" Init.Prelude" [ lf-bridge-private >order ] dotted [ previous ]
   dup mx-main-file swap dec ;
 T{ prelude-file dup string-text s" /Init/Prelude.olean" search nip nip swap dec -> true }T
-: count-module ( n name -- n' ) drop 1+ ;
-T{ 0 ' count-module mx-each-module -> 1 }T
+\ After a run that wrote given module data, no module was read.
+T{ world run 0 ' count-module mx-each-module -> outcome-ok 0 }T
 T{ s" No.Such" lean-lib read-run s" No/Such.olean' of module No.Such does not exist" says-part?
    -> outcome-invalid true }T
 T{ s" A..B" lean-lib read-run s" ill-formed import" says? -> outcome-invalid true }T
