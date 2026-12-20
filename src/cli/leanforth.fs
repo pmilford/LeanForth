@@ -320,9 +320,10 @@ manifest: cli-manifest
 \ amendment 3): a snapshot of an older verdict version loads, its results
 \ reported as stale, never as this build's verdicts.
 : cli-stale? ( -- flag ) cli-state opt-stale @ ;
-\ check --olean MODULE --lean-path DIR (translation route slice 6d; docs/user/CHECK.md,
-\ "Module files"): the constants of MODULE's module files and of every module it
-\ imports, from DIR, written for the kernel and checked, instead of an export.
+\ check --olean MODULE --lean-path DIR (translation route slice 6d;
+\ docs/user/COMMAND_LINE.md, "Lean's module files"): the constants of MODULE's module
+\ files and of every module it imports, from DIR, written for the kernel and checked,
+\ instead of an export.
 : cli-olean? ( -- flag ) cli-state opt-olean @ 0<> ;
 : cli-olean ( -- c-addr u ) cli-state opt-olean 2@ ;
 : cli-lean-path ( -- c-addr u ) cli-state opt-lean-path 2@ ;

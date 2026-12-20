@@ -39,18 +39,17 @@ started.
 - check --olean Init --jobs 1: 15:30.85 wall, peak 842 MB. export --jobs 1 and leanchecker
   were still running when these notes were written (scratch measure/log).
 
-## Half done (not committed when written; committed next as WIP)
+## Done since the first notes (committed)
 
-- Style ratchet fixes (lines over 90 chars, words over 5 lines split; baseline entries
-  added for the constant tables of decl.fs, expr.fs, module-export.fs). Bridge tests pass
-  after them; test-olean, the CLI tests and the 6 updated faults not re-run yet.
-- docs/user/COMMAND_LINE.md: the --olean section and row written. Not yet:
-  docs/development/MODULE_FILES.md section "Constants written for the kernel" (the anchor
-  the user page links to), with the measures above.
+- Style ratchet holds (lines over 90 chars, words over 5 lines split; baseline entries for
+  the constant tables of decl.fs, expr.fs, module-export.fs). Focused tests pass after it:
+  make test-module-export test-olean test-cli-forth; all 49 planted faults caught again.
+- docs/development/MODULE_FILES.md "Constants written for the kernel" with the measures;
+  docs/user/COMMAND_LINE.md section and row. check-docs passes.
+- Measures complete: olean --jobs 1 930.6 s (862 MB), export --jobs 1 787.1 s (651 MB),
+  leanchecker --fresh Init 38.2 s (529 MB), same day, one at a time.
 
 ## Next steps, in order
 
-1. Run `make test-module-export test-olean` (GFORTH=, LEAN= absolute), the CLI unit test
-   (tests/cli/leanforth.fs) and the 6 re-texted faults (`scripts/mutants.py --only ...`).
-2. Write the MODULE_FILES.md section; update its intro (module files now reach the kernel).
-3. `scripts/pre-tier.sh`, `make cover-changed BASE=tr-4a`; commit; final report.
+1. scripts/pre-tier.sh, make cover-changed BASE=tr-4a (GFORTH=, LEAN= absolute); fix gaps.
+2. Commit; final report to the coordinator.
