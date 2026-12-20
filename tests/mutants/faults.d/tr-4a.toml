@@ -524,3 +524,12 @@ old = '''  dup array-size ks-slot tuck u> if nip exit then drop ['] out-of-view?
 new = '''  dup array-size ks-slot tuck u> if nip exit then 2drop -1 ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "L2: a stage refused before its slots: the constant out of view not sought"
+
+# ---- rt/ctor.fs: the Except constructors the add path gives Lean (merge review of tr-4a, low)
+[[fault]]
+id = "tr4a-except-ok-tag"
+file = "src/rt/ctor.fs"
+old = ''': except-ok ( x -- r ) 1 ctor-1 ;'''
+new = ''': except-ok ( x -- r ) 0 ctor-1 ;'''
+test = "$GFORTH tests/rt/ctor.fs"
+reason = "Except.ok built with error's tag 0: a kernel verdict read back by Lean as an error"
