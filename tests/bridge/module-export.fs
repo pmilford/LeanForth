@@ -218,11 +218,46 @@ T{ odd-all s" malformed list of names" refused -> outcome-invalid true }T
 : string-name ( -- datas ) s" a" nm 1 exprs s" a" mk-string type1 0 axiom 1 exprs data-of
   1 datas ;
 T{ string-name s" the constant 'a' is malformed" refused -> outcome-invalid true }T
+\ A constant's name in constNames that is not a Name.
+: scalar-name ( -- datas ) 3 box 1 exprs s" a" ax 1 exprs data-of 1 datas ;
+T{ scalar-name run -> outcome-invalid }T
+\ A constructor met before its type: its block written from it.
+: ctor-first ( -- datas ) ctor-T block-T rec-T 3 module 1 datas ;
+T{ ctor-first run mx-written -> outcome-ok 3 }T
+: odd-ctor ( -- datas ) s" C" nm type1 3 box 0 ctor one ;
+T{ odd-ctor s" malformed constructor" refused -> outcome-invalid true }T
+\ An inductive type's "all" or constructors that are not names; a recursor's rules that
+\ are not rules.
+: odd-ind-all ( -- datas ) s" T" nm 3 box none 0 induct one ;
+T{ odd-ind-all s" malformed list of names" refused -> outcome-invalid true }T
+: odd-ctors ( -- datas ) s" T" nm dup names1 3 box 0 induct one ;
+T{ odd-ctors s" malformed list of names" refused -> outcome-invalid true }T
+: odd-rules ( -- datas ) s" T" nm dup names1 none 0 induct
+  s" T.rec" nm s" T" nm names1 3 box none list-cons 0 recursor 2 module 1 datas ;
+T{ odd-rules s" malformed recursor rules" refused -> outcome-invalid true }T
+\ A type listed twice in its block's "all": written once.
+: twice-all ( -- datas ) s" T" nm s" T" nm dup names1 list-cons none 0 induct one ;
+T{ twice-all run mx-written -> outcome-ok 1 }T
+\ A Nat literal where no Nat is: no dependency written for it.
+: no-nat ( -- datas ) s" a" nm type1 5 nat-lit 1 defn one ;
+T{ no-nat run mx-written -> outcome-ok 1 }T
+\ A node of an expression that is not an expression (a Name), in a twin theorem's type.
+: name-node-t ( -- e ) type1 s" q" nm app ;
+T{ ' name-node-t twin-refused -> outcome-unsupported true }T
 \ A's "all" is [B] and B's [A]: A is never written.
 : round-all ( -- datas )
   s" A" nm s" B" nm names1 none 0 induct s" B" nm s" A" nm names1 none 0 induct 2 module
   1 datas ;
 T{ round-all s" the constant 'A' was not written" refused -> outcome-invalid true }T
+\ The same, after a module written whole and a constant left out.
+: round-after ( -- datas )
+  s" a" ax 1 module s" u" nm type1 1 axiom
+  s" A" nm s" B" nm names1 none 0 induct s" B" nm s" A" nm names1 none 0 induct 3 module
+  2 datas ;
+T{ round-after s" the constant 'A' was not written" refused -> outcome-invalid true }T
+\ Of two refusals the first one's reason is kept.
+: two-refusals ( x -- ) drop [ lf-bridge-private >order ] s" one" msg-new invalid
+  s" two" msg-new invalid [ previous ] ;
 : rec-of-none ( -- datas ) s" R" nm s" X" nm names1 none 0 recursor one ;
 T{ rec-of-none s" unknown constant 'X'" refused -> outcome-invalid true }T
 : odd-member ( -- datas )
@@ -286,6 +321,8 @@ T{ s" A..B" lean-lib read-run s" ill-formed import" says? -> outcome-invalid tru
 T{ s" RegionFixture" s" tests/rt/fixtures" read-run
    s" object file 'tests/rt/fixtures/Init.olean' of module Init does not exist" says?
    -> outcome-invalid true }T
+\ The module read so far (its imports refused): one.
+T{ 0 ' count-module mx-each-module -> 1 }T
 s" Bad.olean" scratch-file 2constant bad-file
 s" not a module file" bad-file put-file
 T{ s" Bad" scratch-folder read-run s" (none)" says? 0= -> outcome-invalid true }T
@@ -321,6 +358,7 @@ T{ string-import 1 exprs md ' m-imported private-run s" malformed import" says?
    -> outcome-invalid true }T
 T{ mk-empty-array ' m-shaped private-run s" malformed module data of M" says?
    -> outcome-invalid true }T
+T{ 0 ' two-refusals private-run s" one" says? -> outcome-invalid true }T
 \ An IO error without a text: the module named.
 : m-unread ( e -- ) io-result-mk-error s" M" nm [ lf-bridge-private >order ] unread
   [ previous ] drop ;
@@ -333,4 +371,6 @@ T{ 3 box 7 ctor-1 ' m-unread private-run s" failed to read module M" says?
 s" RegionFixture.olean.server" scratch-file delete-file drop
 T{ s" RegionFixture" scratch-folder read-run s" (none)" says? 0= -> outcome-invalid true }T
 mx-free
+\ No module before a run.
+T{ 0 ' count-module mx-each-module -> 0 }T
 bye
